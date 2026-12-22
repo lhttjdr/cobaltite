@@ -70,8 +70,28 @@ pub fn find(
     wrong(format_args!("{} is not an item of {program}, or one which is not supported", name.text))
 }
 
-/// Puts a value into an item, which is `target`. It has to fit as it is.
+/// Puts a value into an item, which is `target`. It has to fit as it is. A text goes in as its bytes in UTF-8.
 pub fn give(name: &str, kind: &Kind, target: &mut [u8], value: &Value) -> Result<(), Wrong> {
+    give_in(name, kind, target, value, None)
+}
+
+/// As [`give`], with a text which is not national as the bytes of its characters in `encoding`, the encoding in
+/// which the source of the program is read (`None`: UTF-8), as a literal of the program has them. A character
+/// which the encoding has no code for, or more than one, is refused.
+pub fn give_in(name: &str, kind: &Kind, target: &mut [u8], value: &Value, encoding: Option<&str>) -> Result<(), Wrong> {
+    if let (Value::Text(t), false, false) = (value, kind.is_national(), charset::ebcdic()) {
+        if !cobaltite_core::util::is_utf8(encoding) && !t.is_ascii() && !matches!(kind, Kind::Number(_) | Kind::Floating(_) | Kind::Pointer(_)) {
+            let bytes = cobaltite_core::util::encode_with(t, encoding).map_err(|c| {
+                let encoding = encoding.unwrap_or("UTF-8");
+                Wrong::Text(format!(
+                    "in the description of the input, not supported: {t:?} for {name} has {c:?}, for which {encoding}, the encoding in which the source of the program is read, has no code, or more than one"
+                ))
+            })?;
+            return give_text_bytes(name, kind, target, &bytes, t).map_err(|_| {
+                Wrong::Text(format!("in the description of the input, {t:?} is too long for {name}, which has {} bytes, and it has {} in {}", target.len(), bytes.len(), encoding.unwrap_or("UTF-8")))
+            });
+        }
+    }
     let size = target.len();
     match (value, kind) {
         (Value::Bytes(b), _) if b.len() == size => target.copy_from_slice(b),
@@ -223,6 +243,8 @@ pub fn parameter_record(items: &[Item], number: usize, p: &Parameter) -> Result<
 /// description tells in `p`. `items` are those of the program, `record` the one of the
 /// parameter; `area` gives where the area of an item which is named starts, as for [`find`],
 /// with the parameter at 0. Gives the ranges of bytes which are not known, by `rest = "unknown"`.
+/// Texts go in in `encoding`, see [`give_in`].
+#[allow(clippy::too_many_arguments)]
 pub fn fill_parameter(
     number: usize,
     p: &Parameter,
@@ -231,10 +253,11 @@ pub fn fill_parameter(
     program: &str,
     bytes: &mut [u8],
     area: &mut dyn FnMut(usize, usize) -> Result<usize, Wrong>,
+    encoding: Option<&str>,
 ) -> Result<Vec<Range<usize>>, Wrong> {
     let record = &items[record];
     if let Some(value) = &p.value {
-        return give(&p.name, record.kind, bytes, value).map(|()| Vec::new());
+        return give_in(&p.name, record.kind, bytes, value, encoding).map(|()| Vec::new());
     }
     if matches!(p.rest, Some(Rest::Spaces | Rest::Initialized)) {
         bytes.fill(charset::local(b' '));
@@ -260,7 +283,7 @@ pub fn fill_parameter(
             return Err(Wrong::Text(format!("in the description of the input, {} is not in the parameter {}", name.text, p.name)));
         }
         is_told[range.clone()].fill(true);
-        give(&name.text, d.kind, &mut bytes[range], value)?;
+        give_in(&name.text, d.kind, &mut bytes[range], value, encoding)?;
     }
     if p.rest == Some(Rest::Unknown) {
         let mut out: Vec<Range<usize>> = Vec::new();

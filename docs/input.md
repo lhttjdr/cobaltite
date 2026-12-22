@@ -1658,6 +1658,12 @@ system property `cobaltite.database.log` ([java.md](java.md#a-database-through-j
   - `ROWID` sends the text of the ROWID which a statement put into it, without the spaces which fill it. The
     manuals tell nothing of its bytes ("you can assume nothing about its contents", 4-7), and the database
     gives a ROWID as a text (Table 4-7 on 4-14, note 6). Oracle Free took it in `WHERE ROWID =`.
+  - The answers of a description compare a `RAW`, `LONG RAW`, `VARRAW` or `LONG VARRAW` as bytes. Bytes which are a
+    text in UTF-8 match that text in `with`; any bytes match `{ hex = "..." }`, such as X'0102ABFF', or the bytes of
+    日 in a source in Shift_JIS (`{ hex = "93FA" }`). They are not read as U+FFFD, which other bytes would be too, and
+    a statement which does not compare them goes on (varsend.cbl).
+  - A `ROWID` is its text in ASCII; other bytes are refused, naming them.
+  - Test `raw_bytes_compared_as_bytes_and_rowid_as_ascii_g_4_6`, which the Java translation runs too.
   - `DATE` sends a DATE of the database, from its 7 bytes (4-4); `BOOLEAN` a BOOLEAN, TRUE for "TRUE", "true"
     and integers other than 0, FALSE for "FALSE", "false" and 0 (Programmer's Guide 23, 4.1.2.24). A block of
     PL/SQL gives them back as such. Oracle Free took them in `INSERT` and `WHERE`, and gave back a DATE plus 1 and
@@ -2783,3 +2789,7 @@ COBOL 8.0), and what comes later overrides what comes before it:
 - GnuCOBOL (`gc`) takes the `$` further right in fixed and variable format, as cobc 3.2 does (measured); without a dialect the lines are read so as well.
 - An indented line of free format is no directive, as in the tests of Koopa, and as a `$` line of PL/SQL in a block of `EXEC SQL` has it. Outside such a block it is refused for every dialect, never left out without a word: cobc 3.2 takes it as a directive (measured), and no page of Micro Focus tells what its compiler does.
 - One rule for the column, `cobsql::dollar_column` of cobaltite-rules, for the reader, the look for `PREPROCESS(cobsql)` before parsing and the semantics. Test `mf_dollar_column` (cobaltite-parser).
+- The look before parsing reads the lines of directives in the encoding of the sources (`--encoding`, or that of
+  the project). Bytes which are no character of it, and a character which column 72 of fixed format cuts in two,
+  are refused with the line and column, not read as U+FFFD (HHBUCHCOMP08; test
+  `cobsql_pre_scan_in_shift_jis_and_euc_jp_hhbuchcomp08`, cobaltite-rules).

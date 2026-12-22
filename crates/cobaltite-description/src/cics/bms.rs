@@ -11,6 +11,8 @@
 pub struct Mapset {
     /// The label of DFHMSD.
     pub name: String,
+    /// The encoding of the file of macros (None: UTF-8), in which INITIAL has its bytes.
+    pub encoding: Option<String>,
     pub ctrl: Ctrl,
     /// The types of extended attributes in the symbolic map, by DSATTS (or EXTATT=YES).
     /// CURSLOC=YES: RECEIVE MAP flags the field which has the cursor.
@@ -99,6 +101,8 @@ pub struct Field {
     pub is_cursor: bool,
     /// INITIAL or XINIT.
     pub initial: Vec<u8>,
+    /// Whether it is the text of INITIAL, in the encoding of the mapset, rather than the bytes of XINIT.
+    pub is_text: bool,
     pub occurs: usize,
     /// JUSTIFY of input: to the right, and filled with zeros rather than blanks.
     pub is_right: bool,
@@ -161,70 +165,130 @@ enum Operand {
 /// Micro Focus also takes lower case outside quotes, as upper case (CASXB0032), a
 /// continuation which begins in columns 2 to 16 (CASXB0027), blank lines (CASXB0033), and
 /// TITLE, EJECT, SPACE and PRINT, which it ignores (CASXB0003).
-fn statements(text: &str) -> Result<Vec<Statement>, Problem> {
-    let lines: Vec<&str> = text.lines().map(|l| l.trim_end_matches('\r')).collect();
+///
+/// The columns are bytes of the file, in `encoding` (None: UTF-8). A character whose bytes are in
+/// both columns 71 and 72 is refused, as it is not known whether column 72 then continues the line,
+/// and so are bytes which are no character of the encoding, naming them: they are never read as
+/// some other character.
+fn statements(source: &[u8], encoding: Option<&str>) -> Result<Vec<Statement>, Problem> {
+    let lines = lines_of(source);
     let mut out = Vec::new();
     let mut i = 0;
+    // Whether column 72 of a line, from 1 on, has a mark which continues it.
+    let marked = |l: &[u8], number: usize| -> Result<bool, Problem> {
+        if l.len() > 71 && l[..72].iter().any(|b| !b.is_ascii()) {
+            let starts = cobaltite_core::util::character_starts_with(l, encoding);
+            if !starts[71] {
+                let start = (0..71).rev().find(|&k| starts[k]).unwrap_or(0);
+                let end = (72..l.len()).find(|&k| starts[k]).unwrap_or(l.len());
+                let bytes: String = l[start..end].iter().map(|b| format!("{b:02X}")).collect();
+                return Err((format!("the character X'{bytes}' is in columns 71 and 72, so it is not known whether column 72 continues the line"), number));
+            }
+        }
+        Ok(l.get(71).copied().unwrap_or(b' ') != b' ')
+    };
+    // The bytes of columns 1 to 71 of a line, which have to be characters of the encoding. They
+    // stay bytes: a text in quotes is put on the screen as its bytes are in the file.
+    let code = |l: &[u8], number: usize| -> Result<Vec<u8>, Problem> {
+        let part = &l[..l.len().min(71)];
+        cobaltite_core::util::decode_strict_with(part, encoding).map_err(|why| (why, number))?;
+        Ok(part.to_vec())
+    };
     while i < lines.len() {
         let first = i;
         let line = lines[i];
         i += 1;
-        let column = |l: &str, n: usize| l.as_bytes().get(n).copied().unwrap_or(b' ');
-        if line.starts_with('*') {
+        if line.first() == Some(&b'*') {
             // A comment which is continued goes on on the next line (CASXB0056).
-            while column(lines[i - 1], 71) != b' ' && i < lines.len() {
+            while marked(lines[i - 1], i)? && i < lines.len() {
                 i += 1;
             }
             continue;
         }
-        if line.trim().is_empty() {
+        if line.iter().all(u8::is_ascii_whitespace) {
             continue;
         }
-        let code = |l: &str| String::from_utf8_lossy(&l.as_bytes()[..l.len().min(71)]).into_owned();
-        let mut all = code(line);
-        let mut continued = column(line, 71) != b' ';
+        let mut continued = marked(line, first + 1)?;
+        let mut all = code(line, first + 1)?;
         while continued {
             let Some(next) = lines.get(i) else { return Err(("the last line is continued, but there is no line after it".into(), i)) };
             i += 1;
-            let rest = code(next);
-            let in_quotes = all.bytes().filter(|&b| b == b'\'').count() % 2 == 1;
+            continued = marked(next, i)?;
+            let rest = code(next, i)?;
+            // No byte of a character of more than one byte is a quote in Shift_JIS, EUC-JP or UTF-8.
+            let in_quotes = all.iter().filter(|&&b| b == b'\'').count() % 2 == 1;
             if in_quotes {
                 // A text in quotes goes on in column 16 (dfhp3cf, CASXB0027).
-                if !rest.starts_with(&" ".repeat(15)) {
+                if !rest.starts_with(&[b' '; 15]) {
                     return Err(("a text in quotes which is continued goes on in column 16".into(), i));
                 }
-                all.push_str(&rest[15..]);
+                all.extend_from_slice(&rest[15..]);
             } else {
-                let kept = all.trim_end().len();
+                let kept = all.trim_ascii_end().len();
                 all.truncate(kept);
-                let begins = rest.len() - rest.trim_start().len();
+                let begins = rest.len() - rest.trim_ascii_start().len();
                 if !(1..=15).contains(&begins) {
                     return Err(("a continued line goes on in one of columns 2 to 16".into(), i));
                 }
-                all.push_str(rest.trim());
+                all.extend_from_slice(rest.trim_ascii());
             }
-            continued = column(next, 71) != b' ';
         }
-        let label = (!line.starts_with(' ')).then(|| all.split(' ').next().unwrap_or_default().to_ascii_uppercase());
-        let after_label = if label.is_some() { all.split_once(' ').map_or("", |x| x.1) } else { &all };
-        let after_label = after_label.trim_start();
-        let (verb, operands) = after_label.split_once(' ').unwrap_or((after_label, ""));
-        let verb = verb.to_ascii_uppercase();
+        let split_once = |t: &'_ [u8]| -> (Vec<u8>, Vec<u8>) {
+            match t.iter().position(|&b| b == b' ') {
+                Some(k) => (t[..k].to_vec(), t[k + 1..].to_vec()),
+                None => (t.to_vec(), Vec::new()),
+            }
+        };
+        let (label, after_label) = match line.first() != Some(&b' ') {
+            true => {
+                let (label, rest) = split_once(&all);
+                (Some(word_of(&label).map_err(|e| (e, first + 1))?), rest)
+            }
+            false => (None, all.clone()),
+        };
+        let (verb, operands) = split_once(after_label.trim_ascii_start());
+        let verb = word_of(&verb).map_err(|e| (e, first + 1))?;
         if verb.is_empty() {
             return Err(("a statement needs an operation after its label".into(), first + 1));
         }
         if matches!(verb.as_str(), "TITLE" | "EJECT" | "SPACE" | "PRINT") {
             continue;
         }
-        let operands = operands_of(operands.trim_start()).map_err(|e| (e, first + 1))?;
+        let operands = operands_of(operands.trim_ascii_start()).map_err(|e| (e, first + 1))?;
         out.push(Statement { label, verb, operands, line: first + 1 });
     }
     Ok(out)
 }
 
+/// The lines of a file, without the `\r` of `\r\n`, as `str::lines` has them.
+fn lines_of(source: &[u8]) -> Vec<&[u8]> {
+    let source = source.strip_suffix(b"\n").unwrap_or(source);
+    if source.is_empty() {
+        return Vec::new();
+    }
+    source.split(|&b| b == b'\n').map(|l| l.strip_suffix(b"\r").unwrap_or(l)).collect()
+}
+
+/// A label, an operation, a keyword or a value which is not in quotes, in upper case. They are of
+/// letters, digits and signs of ASCII; other bytes are refused, as no macro of BMS has them.
+fn word_of(bytes: &[u8]) -> Result<String, String> {
+    ascii_of(bytes, "outside quotes").map(|w| w.to_ascii_uppercase())
+}
+
+/// Bytes which have to be ASCII, `place` in the macros: other bytes are refused, naming them.
+fn ascii_of(bytes: &[u8], place: &str) -> Result<String, String> {
+    match bytes.is_ascii() {
+        true => Ok(String::from_utf8(bytes.to_vec()).expect("it is ASCII")),
+        false => Err(format!(
+            "the bytes X'{}' {place} are not ASCII, which the labels, operations, operands, pictures and XINIT of the macros are",
+            bytes.iter().filter(|b| !b.is_ascii()).map(|b| format!("{b:02X}")).collect::<String>()
+        )),
+    }
+}
+
 /// `KEY=value,KEY=(a,b),KEY='text'`, up to the first blank outside quotes.
-fn operands_of(text: &str) -> Result<Vec<(String, Operand)>, String> {
-    let bytes = text.as_bytes();
+fn operands_of(bytes: &[u8]) -> Result<Vec<(String, Operand)>, String> {
+    let text = String::from_utf8_lossy(bytes);
     let mut at = 0;
     let mut out = Vec::new();
     while at < bytes.len() && bytes[at] != b' ' {
@@ -232,7 +296,7 @@ fn operands_of(text: &str) -> Result<Vec<(String, Operand)>, String> {
         while at < bytes.len() && !matches!(bytes[at], b'=' | b',' | b' ') {
             at += 1;
         }
-        let key = text[start..at].to_ascii_uppercase();
+        let key = word_of(&bytes[start..at])?;
         if key.is_empty() {
             return Err(format!("an operand has no name: {text}"));
         }
@@ -295,7 +359,7 @@ fn value(bytes: &[u8], at: &mut usize) -> Result<Operand, String> {
             while *at < bytes.len() && !matches!(bytes[*at], b',' | b' ' | b')' | b'(') {
                 *at += 1;
             }
-            let word = String::from_utf8_lossy(&bytes[start..*at]).to_ascii_uppercase();
+            let word = word_of(&bytes[start..*at])?;
             // A word followed by a text in quotes, as X'C1C2'.
             if bytes.get(*at) == Some(&b'(') {
                 return Err(format!("a value cannot have a parenthesis after {word}"));
@@ -326,12 +390,18 @@ impl Operand {
     }
 }
 
-/// Reads a file of macros. Only what SEND MAP needs is taken; operands for other devices,
-/// for the language of the symbolic map, and the like, are not looked at.
+/// Reads a file of macros in UTF-8, see [`mapset_in`].
 pub fn mapset(text: &str) -> Result<Mapset, Problem> {
+    mapset_in(text.as_bytes(), None)
+}
+
+/// Reads a file of macros, whose bytes are in `encoding` (None: UTF-8). Only what SEND MAP needs
+/// is taken; operands for other devices, for the language of the symbolic map, and the like, are
+/// not looked at.
+pub fn mapset_in(source: &[u8], encoding: Option<&str>) -> Result<Mapset, Problem> {
     let mut mapset: Option<Mapset> = None;
     let mut ended = false;
-    for s in statements(text)? {
+    for s in statements(source, encoding)? {
         let line = s.line;
         let wrong = |what: String| Err((what, line));
         if ended {
@@ -354,7 +424,7 @@ pub fn mapset(text: &str) -> Result<Mapset, Problem> {
                     return wrong("there is only one mapset in a file (BMSCH1013E)".into());
                 }
                 let Some(name) = s.label.clone() else { return wrong("DFHMSD needs a label, the name of the mapset (BMSCH1021E)".into()) };
-                let mut m = Mapset { name, ctrl: Ctrl::default(), cursloc: false, dsatts: Vec::new(), maps: Vec::new() };
+                let mut m = Mapset { name, encoding: encoding.map(str::to_string), ctrl: Ctrl::default(), cursloc: false, dsatts: Vec::new(), maps: Vec::new() };
                 for (key, v) in &s.operands {
                     match key.as_str() {
                         "CTRL" => m.ctrl = ctrl(v).map_err(|e| (e, line))?,
@@ -454,7 +524,7 @@ pub fn mapset(text: &str) -> Result<Mapset, Problem> {
                 let Some(map) = mapset.as_mut().and_then(|m| m.maps.last_mut()) else {
                     return wrong("DFHMDF comes before DFHMDI (BMSCH1072S)".into());
                 };
-                let field = field(&s, map).map_err(|e| (e, line))?;
+                let field = field(&s, map, encoding).map_err(|e| (e, line))?;
                 if let Some(name) = &field.name {
                     if map.fields.iter().any(|f| f.name.as_ref() == Some(name)) {
                         return wrong(format!("the map {} has two fields {name} (BMSCH1047E)", map.name));
@@ -468,7 +538,7 @@ pub fn mapset(text: &str) -> Result<Mapset, Problem> {
     }
     match mapset {
         None => Err(("there is no DFHMSD (BMSCH1012S)".into(), 1)),
-        Some(_) if !ended => Err(("the mapset does not end with DFHMSD TYPE=FINAL (CASXB0002)".into(), text.lines().count())),
+        Some(_) if !ended => Err(("the mapset does not end with DFHMSD TYPE=FINAL (CASXB0002)".into(), lines_of(source).len())),
         Some(m) if m.maps.is_empty() => Err(("the mapset has no map (BMSCH1096S)".into(), 1)),
         Some(m) => Ok(m),
     }
@@ -521,9 +591,11 @@ fn picture_length(picture: &str) -> Option<usize> {
     Some(n)
 }
 
-fn field(s: &Statement, map: &Map) -> Result<Field, String> {
+fn field(s: &Statement, map: &Map, encoding: Option<&str>) -> Result<Field, String> {
     let name = s.label.clone();
     let (mut pos, mut length, mut attrb, mut initial, mut occurs) = (None, None, None, None::<Vec<u8>>, 1);
+    // Whether INITIAL is a text, rather than the bytes of XINIT.
+    let mut is_text = false;
     let (mut right, mut zero) = (None, None);
     let mut pictures = Vec::new();
     for (key, v) in &s.operands {
@@ -549,18 +621,24 @@ fn field(s: &Statement, map: &Map) -> Result<Field, String> {
             },
             "ATTRB" => attrb = Some(v.words()),
             "INITIAL" => match v {
-                Operand::Quoted(t) => initial = Some(t.clone()),
+                Operand::Quoted(t) => {
+                    initial = Some(t.clone());
+                    is_text = true;
+                }
                 _ => return Err("INITIAL is a text in quotes".into()),
             },
             "XINIT" => {
                 let hex = match v {
-                    Operand::Quoted(t) => String::from_utf8_lossy(t).into_owned(),
+                    Operand::Quoted(t) => ascii_of(t, "in XINIT")?,
                     _ => v.word().unwrap_or_default().to_string(),
                 };
                 let bytes: Option<Vec<u8>> =
                     (hex.len() % 2 == 0).then(|| (0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).ok()).collect()).flatten();
                 match bytes {
-                    Some(b) => initial = Some(b),
+                    Some(b) => {
+                        initial = Some(b);
+                        is_text = false;
+                    }
                     None => return Err("XINIT has an even number of hexadecimal digits (CASXB0009, CASXB0010)".into()),
                 }
             }
@@ -573,7 +651,7 @@ fn field(s: &Statement, map: &Map) -> Result<Field, String> {
                 return Err("not supported: GRPNAME, as no page found shows the symbolic map of a group (searched dfhp473, dfhp4b00178, dfhp3bn)".into())
             }
             "PICIN" | "PICOUT" => match v {
-                Operand::Quoted(t) => pictures.push(String::from_utf8_lossy(t).into_owned()),
+                Operand::Quoted(t) => pictures.push(ascii_of(t, &format!("in {key}"))?),
                 _ => return Err(format!("{key} is a picture in quotes")),
             },
             "JUSTIFY" => {
@@ -632,12 +710,16 @@ fn field(s: &Statement, map: &Map) -> Result<Field, String> {
     }
     let mut initial = initial.unwrap_or_default();
     // Micro Focus cuts it to LENGTH (BMSCH1083W).
+    // A character whose bytes LENGTH cuts is refused: what BMS then puts on the screen is not told.
+    if is_text && initial.len() > length && !cobaltite_core::util::character_starts_with(&initial, encoding)[length] {
+        return Err(format!("LENGTH={length} cuts a character of INITIAL in two; the pages do not say what BMS then does (BMSCH1083W)"));
+    }
     initial.truncate(length);
     // LEFT goes with BLANK and RIGHT with ZERO; without JUSTIFY, RIGHT,ZERO with NUM and
     // LEFT,BLANK without it (dfhp473).
     let is_right = right.or(zero).unwrap_or(attribute & bits::NUMERIC != 0 && attribute & bits::PROTECTED == 0);
     let is_zero = zero.unwrap_or(is_right);
-    Ok(Field { name, at, length, attribute, is_cursor, initial, occurs, is_right, is_zero })
+    Ok(Field { name, at, length, attribute, is_cursor, initial, is_text, occurs, is_right, is_zero })
 }
 
 /// Where a field of a map is in its symbolic map: from the start of the record, the length
@@ -650,6 +732,33 @@ pub struct Symbolic {
     pub length_at: usize,
     pub attribute_at: usize,
     pub data_at: usize,
+}
+
+impl Mapset {
+    /// The first field with a text of INITIAL which is not ASCII, if the mapset is in another
+    /// encoding than `program`, that of the source of the program which sends it: the bytes of such
+    /// a text would not be those which the program has for its characters.
+    pub fn text_in_other_encoding(&self, program: Option<&str>) -> Option<(&Map, &Field)> {
+        if same_encoding(self.encoding.as_deref(), program) {
+            return None;
+        }
+        self.maps.iter().flat_map(|m| m.fields.iter().map(move |f| (m, f))).find(|(_, f)| f.is_text && !f.initial.is_ascii())
+    }
+}
+
+/// Whether two encodings, as `--encoding` names them (None: UTF-8), are the same: by their names,
+/// or by the WHATWG encoding which their labels name, except windows-1252, which Latin-1 is not
+/// (`cobaltite_core::util::decode_bytes_with`).
+pub fn same_encoding(a: Option<&str>, b: Option<&str>) -> bool {
+    let name = |e: Option<&str>| e.map(|e| e.trim().to_ascii_lowercase().replace('_', "-")).filter(|e| !e.is_empty()).unwrap_or_else(|| "utf-8".to_string());
+    let (a, b) = (name(a), name(b));
+    if a == b {
+        return true;
+    }
+    match (encoding_rs::Encoding::for_label(a.as_bytes()), encoding_rs::Encoding::for_label(b.as_bytes())) {
+        (Some(x), Some(y)) => x == y && x != encoding_rs::WINDOWS_1252,
+        _ => false,
+    }
 }
 
 impl Map {
@@ -711,21 +820,34 @@ impl Screen {
     }
 
     /// The lines which have something to show, as the operator sees them: with numbers from
-    /// 1 on, attribute bytes, nulls and fields with DRK as blanks.
-    pub fn shown(&self) -> Vec<String> {
+    /// 1 on, attribute bytes, nulls and fields with DRK as blanks. The bytes are characters of
+    /// `encoding`, that of the source of the program (None: UTF-8): a character of more than one
+    /// byte, all of them shown, is itself, with blanks after it for its bytes beyond two (the
+    /// columns of a wide character); bytes which are no character are blanks.
+    pub fn shown(&self, encoding: Option<&str>) -> Vec<String> {
         let mut out = Vec::new();
         for line in 0..self.lines {
-            let text: String = (line * self.columns..(line + 1) * self.columns)
-                .map(|i| {
-                    let hidden = self.attributes[i].is_some() || self.attribute_of(i).is_some_and(|a| a & bits::INTENSITY == bits::DARK);
-                    match self.data[i] {
-                        _ if hidden => ' ',
-                        0 => ' ',
-                        b if b.is_ascii_graphic() => b as char,
-                        _ => ' ',
+            let start = line * self.columns;
+            let row = &self.data[start..start + self.columns];
+            let visible = |i: usize| {
+                let hidden = self.attributes[i].is_some() || self.attribute_of(i).is_some_and(|a| a & bits::INTENSITY == bits::DARK);
+                !hidden && self.data[i] != 0
+            };
+            let mut text = String::new();
+            let characters = match row.is_ascii() {
+                true => (0..row.len()).map(|k| (k..k + 1, Some(row[k] as char))).collect(),
+                false => cobaltite_core::util::characters_with(row, encoding),
+            };
+            for (range, c) in characters {
+                match c {
+                    Some(c) if range.len() == 1 && (c.is_ascii_graphic() || !c.is_ascii() && !c.is_control()) && visible(start + range.start) => text.push(c),
+                    Some(c) if range.len() > 1 && !c.is_control() && range.clone().all(|k| visible(start + k)) => {
+                        text.push(c);
+                        text.extend(std::iter::repeat_n(' ', range.len().saturating_sub(2)));
                     }
-                })
-                .collect();
+                    _ => text.extend(std::iter::repeat_n(' ', range.len())),
+                }
+            }
             let text = text.trim_end();
             if !text.is_empty() {
                 out.push(format!("{:02}|{text}", line + 1));
@@ -989,5 +1111,58 @@ X        DFHMSD TYPE=FINAL
         assert_eq!((attribute_byte(0x30), attribute_byte(0), attribute_byte(0x20)), (b'0', b' ', b'-'));
         assert_eq!(attribute_bits(b'Y'), Some(0x28));
         assert_eq!(attribute_bits(0), None);
+    }
+
+    /// The bytes of a file of macros in Shift_JIS or EUC-JP: a text in quotes keeps the bytes of the file, also
+    /// across a continuation in column 16 (dfhp3cf, "Writing BMS macros"), and also of 表, whose second byte is
+    /// X'5C' in Shift_JIS.
+    #[test]
+    fn macros_in_shift_jis_and_euc_jp_dfhp3cf() {
+        for encoding in ["Shift_JIS", "EUC-JP"] {
+            let enc = |t: &str| cobaltite_core::util::encode_with(t, Some(encoding)).unwrap();
+            let text = "S        DFHMSD TYPE=MAP\nM1       DFHMDI SIZE=(2,40)\nA        DFHMDF POS=(1,1),LENGTH=8,INITIAL='日本表示'\n";
+            // 45 bytes up to the quote, then 13 characters of 2 bytes to column 71, a mark in 72.
+            let first = format!("B        DFHMDF POS=(2,1),LENGTH=30,INITIAL='{}", "日".repeat(13));
+            let source = [enc(text), enc(&first), b"X\n".to_vec(), enc("               本本'\nS        DFHMSD TYPE=FINAL\n")].concat();
+            let m = mapset_in(&source, Some(encoding)).unwrap();
+            assert_eq!(m.encoding.as_deref(), Some(encoding));
+            let f = &m.maps[0].fields;
+            assert_eq!((f[0].initial.clone(), f[0].is_text), (enc("日本表示"), true), "{encoding}");
+            assert_eq!(f[1].initial, enc(&format!("{}本本", "日".repeat(13))), "{encoding}");
+            // XINIT is bytes, whatever the encoding.
+            let xinit = enc("S        DFHMSD TYPE=MAP\nM1       DFHMDI SIZE=(1,8)\nA        DFHMDF POS=(1,1),LENGTH=2,XINIT=81FD\nS        DFHMSD TYPE=FINAL\n");
+            let m = mapset_in(&xinit, Some(encoding)).unwrap();
+            assert_eq!((m.maps[0].fields[0].initial.as_slice(), m.maps[0].fields[0].is_text), (&[0x81, 0xFD][..], false));
+        }
+    }
+
+    /// What the bytes of a file of macros cannot be: bytes which are no character of the encoding, named, never
+    /// read as U+FFFD; a character in both columns 71 and 72, where column 72 would continue the line (dfhp3cf);
+    /// LENGTH which cuts a character of INITIAL (BMSCH1083W cuts INITIAL to LENGTH, not a character); and bytes
+    /// which are not ASCII outside quotes.
+    #[test]
+    fn what_the_bytes_of_macros_cannot_be_dfhp3cf_bmsch1083w() {
+        let head = "S        DFHMSD TYPE=MAP\nM1       DFHMDI SIZE=(2,40)\n";
+        let tail = "S        DFHMSD TYPE=FINAL\n";
+        for (encoding, bad) in [("Shift_JIS", [0x81, 0xFD]), ("EUC-JP", [0x8E, 0xFF])] {
+            let enc = |t: &str| cobaltite_core::util::encode_with(t, Some(encoding)).unwrap();
+            let wrong = |source: Vec<u8>, expected: &str| {
+                let e = mapset_in(&source, Some(encoding)).unwrap_err();
+                assert!(e.0.contains(expected), "{encoding}: {e:?}");
+                e.1
+            };
+            let source = [enc(head), b"A        DFHMDF POS=(1,1),LENGTH=4,INITIAL='".to_vec(), bad.to_vec(), enc("'\n"), enc(tail)].concat();
+            let hex = format!("{:02X}{:02X}", bad[0], bad[1]);
+            assert_eq!(wrong(source, &format!("bytes X'{hex}' at offset 44 are no character of {encoding}")), 3);
+            // One byte more before the 13 characters: the last is in columns 71 and 72.
+            let line = format!("A        DFHMDF POS=(1,1),LENGTH=30,INITIAL='a{}", "日".repeat(13));
+            let source = [enc(head), enc(&line), b"\n".to_vec(), enc(tail)].concat();
+            let both = format!("X'{}'", enc("日").iter().map(|b| format!("{b:02X}")).collect::<String>());
+            assert_eq!(wrong(source, &format!("the character {both} is in columns 71 and 72")), 3);
+            let source = enc(&format!("{head}A        DFHMDF POS=(1,1),LENGTH=3,INITIAL='日本'\n{tail}"));
+            wrong(source, "LENGTH=3 cuts a character of INITIAL in two");
+            let source = enc(&format!("{head}日本     DFHMDF POS=(1,1),LENGTH=3\n{tail}"));
+            wrong(source, "outside quotes are not ASCII");
+        }
     }
 }

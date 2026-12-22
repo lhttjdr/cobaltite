@@ -1004,8 +1004,8 @@ final class CobolDescription {
         for (Map.Entry<String, Object> e : table("with", item).map.entrySet()) {
             String name = e.getKey();
             Cell cell = cellOf(e.getValue());
-            if (cell == null || cell.is == Cell.Is.VALUE && cell.value.isBytes()) {
-                throw problem(name + " must be a text, a number, true, false, a date, a time, a timestamp or { null = true }", e.getValue());
+            if (cell == null) {
+                throw problem(name + " must be a text, a number, true, false, a date, a time, a timestamp, bytes as { hex = \"00FF\" } or { null = true }", e.getValue());
             }
             String n = name;
             while (n.startsWith(":")) {

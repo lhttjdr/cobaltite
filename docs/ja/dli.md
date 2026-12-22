@@ -123,4 +123,8 @@ DL/I LOG X'A1' 'text'
 - 状況 `AM` は PROCOPT から来ます：機能に対しては `G`、`I`、`R`、`D`、`A`、パス呼び出しに対しては `P` です。
 - I/O PCB の `GU` は、`now` からの日付と時刻、順序番号、`mod`、`user`、`group` を設定します。拡張タイムスタンプのタイムゾーンのオフセットは設定しません。
 - バイトは、プログラムのほかの部分と同じく ASCII または UTF-8 であり、EBCDIC ではないので、キーはこの順序です。
+- IMS の名前は ASCII です。記述の名前（`must have from 1 to 8 characters of ASCII`）と、プログラムがバイトで与える名前をバイトとして比べます。
+  - ほかのバイトを含む名前（Shift_JIS や EUC-JP で読んだソースの日本語の文字や、文字でないバイト）は何も指さないので、呼び出しは IMS が知らない名前に対して終えるとおりに終わります：SSA のセグメントなら `AC`、そのフィールドなら `AK`、機能なら `AD`。別の文字としては決して読みません（U+FFFD として読むとそうなります）。
+  - ASCII でない宛先への `CHNG` は拒否されます。
+  - テスト `names_which_are_not_ascii_name_nothing`、`names_of_the_description_are_ascii`、`chng_to_a_destination_which_is_not_ascii`（crates/cobaltite-interp/tests/dli.rs）。
 - `CHARSET"EBCDIC"` では、`EXEC DLI` はプログラムのコンパイル時に、記述の `ims` はプログラムの開始前に拒否するので、`CALL 'CBLTDLI'` も拒否します。記述のセグメントとキー、プログラムの機能コード、セグメント名、検索引数、DIB と PCB の状況コードと名前は変換されません。

@@ -1,0 +1,21 @@
+format = 1
+
+# The texts go into the data of the program in Shift_JIS, the encoding of its source.
+[cics]
+transaction = "取引"
+terminal = "端末"
+commarea = { value = "日本" }
+
+[[cics.input]]
+aid = "ENTER"
+text = "日本"
+
+[[cics.retrieve]]
+data = "日本語"
+
+# 8 bytes in Shift_JIS, the key in the first 4.
+[[cics.files]]
+name = "F"
+key = { start = 1, length = 4 }
+record-length = 8
+records = ["日本ABCD"]

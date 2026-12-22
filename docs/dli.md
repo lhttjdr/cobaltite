@@ -140,6 +140,14 @@ Calls, commands and options which are not supported are refused by name. Transla
 - `GU` of the I/O PCB sets the date and time from `now`, the sequence number, `mod`, `user` and `group`. The offset of the
   time zone in the extended time stamp is not set.
 - Bytes are in ASCII or UTF-8 as for the rest of a program, not in EBCDIC, so keys are in this order.
+- Names of IMS are ASCII: the names of the description (`must have from 1 to 8 characters of ASCII`), and the names
+  which a program gives as bytes are compared with them as bytes.
+  - A name with other bytes, Japanese characters of a source in Shift_JIS or EUC-JP or no characters at all, names
+    nothing, so the call ends as IMS ends it for a name which it does not know: `AC` for the segment of an SSA, `AK`
+    for its field, `AD` for the function. It is never read as other characters, as U+FFFD would be.
+  - `CHNG` to a destination which is not ASCII is refused.
+  - Tests `names_which_are_not_ascii_name_nothing`, `names_of_the_description_are_ascii` and
+    `chng_to_a_destination_which_is_not_ascii` (crates/cobaltite-interp/tests/dli.rs).
 - With `CHARSET"EBCDIC"`, `EXEC DLI` is refused when the program is compiled, and `ims` of the description before the
   program starts, so also `CALL 'CBLTDLI'`: the segments and keys of the description, the function codes, segment names
   and search arguments of the program, and the status codes and names in the DIB and the PCBs are not converted.

@@ -250,19 +250,19 @@ fn cobsql_pre_scan_of_the_start() {
     use cobaltite_rules::cobsql::{leading_sets, Layout};
     let first = format!("{:<72}{}", "000100$SET P(cobsql) END-C MODE=ANSI ENDP", "SEQ00001");
     let fixed = format!("{first}\n      * comment\n\n      $DISPLAY X\n      $SET NOSEG *> why\n       IDENTIFICATION DIVISION.\n      $SET LATER\n");
-    assert_eq!(leading_sets(fixed.as_bytes(), Layout::Fixed), ["P(cobsql) END-C MODE=ANSI ENDP", "NOSEG"]);
-    assert_eq!(leading_sets(fixed.as_bytes(), Layout::Variable), [format!("P(cobsql) END-C MODE=ANSI ENDP{}SEQ00001", " ".repeat(31)), "NOSEG".to_string()]);
+    assert_eq!(leading_sets(fixed.as_bytes(), Layout::Fixed, None).unwrap(), ["P(cobsql) END-C MODE=ANSI ENDP", "NOSEG"]);
+    assert_eq!(leading_sets(fixed.as_bytes(), Layout::Variable, None).unwrap(), [format!("P(cobsql) END-C MODE=ANSI ENDP{}SEQ00001", " ".repeat(31)), "NOSEG".to_string()]);
     // Not in column 7, or in a literal *>.
-    assert_eq!(leading_sets("       $SET P(cobsql)\n".as_bytes(), Layout::Fixed), [""; 0]);
-    assert_eq!(leading_sets("      $SET CONSTANT A \"*>\"\n".as_bytes(), Layout::Fixed), ["CONSTANT A \"*>\""]);
+    assert_eq!(leading_sets("       $SET P(cobsql)\n".as_bytes(), Layout::Fixed, None).unwrap(), [""; 0]);
+    assert_eq!(leading_sets("      $SET CONSTANT A \"*>\"\n".as_bytes(), Layout::Fixed, None).unwrap(), ["CONSTANT A \"*>\""]);
     let free = "*> first\n* old comment\n$set p(cobsql) end-c\n$SET NOSEG\nIDENTIFICATION DIVISION.\n";
-    assert_eq!(leading_sets(free.as_bytes(), Layout::Free), ["p(cobsql) end-c", "NOSEG"]);
-    assert_eq!(leading_sets("  $SET P(cobsql)\n".as_bytes(), Layout::Free), [""; 0]);
+    assert_eq!(leading_sets(free.as_bytes(), Layout::Free, None).unwrap(), ["p(cobsql) end-c", "NOSEG"]);
+    assert_eq!(leading_sets("  $SET P(cobsql)\n".as_bytes(), Layout::Free, None).unwrap(), [""; 0]);
     // SOURCEFORMAT changes how the next lines are read.
-    assert_eq!(leading_sets("      $SET SOURCEFORMAT\"FREE\"\n$SET P(cobsql)\n".as_bytes(), Layout::Fixed), ["SOURCEFORMAT\"FREE\"", "P(cobsql)"]);
+    assert_eq!(leading_sets("      $SET SOURCEFORMAT\"FREE\"\n$SET P(cobsql)\n".as_bytes(), Layout::Fixed, None).unwrap(), ["SOURCEFORMAT\"FREE\"", "P(cobsql)"]);
     // Where it ends.
     for stop in ["       COPY X.\n", "      $IF X DEFINED\n", "      >>SOURCE FREE\n", "       IDENTIFICATION DIVISION.\n"] {
-        assert_eq!(leading_sets(format!("{stop}      $SET P(cobsql)\n").as_bytes(), Layout::Fixed), [""; 0], "{stop}");
+        assert_eq!(leading_sets(format!("{stop}      $SET P(cobsql)\n").as_bytes(), Layout::Fixed, None).unwrap(), [""; 0], "{stop}");
     }
 }
 
@@ -303,9 +303,9 @@ fn cobsql_pre_scan_bytes_and_formats() {
     use cobaltite_rules::cobsql::{leading_sets, of_source, Layout};
     // 6 + "$SET CONSTANT A " (16) + a literal of 24 characters of 2 bytes each in quotes (50) = 72 bytes, then ` X`.
     let line = format!("000100$SET CONSTANT A \"{}\" X\n", "é".repeat(24));
-    assert_eq!(leading_sets(line.as_bytes(), Layout::Fixed), [format!("CONSTANT A \"{}\"", "é".repeat(24))]);
+    assert_eq!(leading_sets(line.as_bytes(), Layout::Fixed, None).unwrap(), [format!("CONSTANT A \"{}\"", "é".repeat(24))]);
     let quoted = "      $SET CONSTANT A \"SOURCEFORMAT(FREE)\"\n$SET P(cobsql)\n";
-    assert_eq!(leading_sets(quoted.as_bytes(), Layout::Fixed), ["CONSTANT A \"SOURCEFORMAT(FREE)\""]);
+    assert_eq!(leading_sets(quoted.as_bytes(), Layout::Fixed, None).unwrap(), ["CONSTANT A \"SOURCEFORMAT(FREE)\""]);
     let free = b"$SET P(cobsql) END-C MODE=ANSI ENDP\nIDENTIFICATION DIVISION.\n";
     assert_eq!(of_source(&[], free, Layout::Fixed), Ok(None));
     let c = of_source(&["SOURCEFORMAT\"FREE\"".into()], free, Layout::Fixed).unwrap().unwrap();
@@ -326,4 +326,30 @@ fn cobsql_with_nopreprocess() {
         assert!(why.contains("NOPREPROCESS") && why.contains("HRCDRHCDIR56"), "{outside:?} {sets:?}: {why}");
     }
     assert_eq!(chosen(&["NOPREPROCESS".into()], &[]), Ok(None));
+}
+
+/// The lines of directives at the start of a source in Shift_JIS or EUC-JP are read in that encoding, their columns
+/// being bytes ($SET statements in source code, HHBUCHCOMP08 of Visual COBOL 11.0): a literal keeps its characters,
+/// also 表, whose second byte is X'5C' in Shift_JIS; bytes which are no character of the encoding are refused with
+/// their line and column, never read as U+FFFD; so is a character which column 72 of fixed format cuts in two.
+#[test]
+fn cobsql_pre_scan_in_shift_jis_and_euc_jp_hhbuchcomp08() {
+    use cobaltite_rules::cobsql::{leading_sets, of_source_in, Layout};
+    for (encoding, bad) in [("Shift_JIS", [0x81u8, 0xFD]), ("EUC-JP", [0x8E, 0xFF])] {
+        let enc = |t: &str| cobaltite_core::util::encode_with(t, Some(encoding)).unwrap();
+        let text = enc("      $SET CONSTANT A \"日本表\"\n      $SET P(cobsql) CSQLT=ORACLE\n       IDENTIFICATION DIVISION.\n");
+        assert_eq!(leading_sets(&text, Layout::Fixed, Some(encoding)).unwrap(), ["CONSTANT A \"日本表\"", "P(cobsql) CSQLT=ORACLE"], "{encoding}");
+        assert!(of_source_in(&[], &text, Layout::Fixed, Some(encoding)).unwrap().is_some(), "{encoding}");
+        let hex = format!("{:02X}{:02X}", bad[0], bad[1]);
+        let text = [enc("      $SET P(cobsql)\n      $SET CONSTANT A \""), bad.to_vec(), enc("\"\n")].concat();
+        assert_eq!(leading_sets(&text, Layout::Fixed, Some(encoding)), Err(format!("line 2, column 24: bytes X'{hex}' are no character of {encoding}")));
+        let refused = of_source_in(&[], &text, Layout::Fixed, Some(encoding)).unwrap_err();
+        assert!(refused.starts_with("not supported: the directives at the start of the source: line 2, column 24"), "{refused}");
+        // 23 bytes up to the quote, then 25 characters of 2 bytes: the 25th is in columns 72 and 73.
+        let text = enc(&format!("      $SET CONSTANT A \"{}\"\n", "日".repeat(25)));
+        assert_eq!(leading_sets(&text, Layout::Fixed, Some(encoding)), Err("line 1: a character of the line of directives is in both columns 72 and 73".to_string()));
+        // In free format there is no column 72.
+        let text = enc(&format!("$SET CONSTANT A \"{}\"\n", "日".repeat(40)));
+        assert_eq!(leading_sets(&text, Layout::Free, Some(encoding)).unwrap(), [format!("CONSTANT A \"{}\"", "日".repeat(40))]);
+    }
 }

@@ -296,7 +296,7 @@ impl Ctx {
                 DataArea::Parameter(n) if n as usize > i => Err(Wrong::Text(statements::missing_parameter(&p.parameters[n as usize]))),
                 _ => Ok(0),
             };
-            if !given::fill_parameter(i, given, record, &items, &p.name, &mut bytes, &mut area).map_err(text_of)?.is_empty() {
+            if !given::fill_parameter(i, given, record, &items, &p.name, &mut bytes, &mut area, None).map_err(text_of)?.is_empty() {
                 return Err(format!("not supported in compiled programs: `rest = \"unknown\"` for the parameter {}", given.name));
             }
             all.push(bytes);
@@ -359,7 +359,9 @@ impl Ctx {
 /// makes. [`cbl_parameter_addresses`] and [`cbl_parameter_lengths`] tell then where they are.
 #[no_mangle]
 pub extern "C" fn cbl_parameters(ctx: &mut Ctx) -> u64 {
-    ctx.prepare_cics();
+    if let Err(text) = ctx.prepare_cics() {
+        ctx.not_given(&text);
+    }
     if let Err(text) = ctx.prepare_dli() {
         ctx.not_given(&text);
     }

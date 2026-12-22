@@ -60,7 +60,7 @@ aid = "PF3"
 | `load` | `LOAD` が返すもの。プログラムの名前ごとに書きます：`TABLE1 = "..."` |
 | `templates` | `DOCUMENT CREATE` と `INSERT` の `TEMPLATE` が使う文書テンプレート。名前ごとに書きます：`GREET = "Hello, &WHO;!"` |
 | `web` | HTTP サーバーとしての CICS が受けたリクエスト。最初のタスクが受け取ります：`method`、`path`、`version`（`"HTTP/1.1"` など）、`scheme`（`"http"` か `"https"`）、`host`、必要なら `port`、`query`（エスケープされた形）、`headers`（`[{ name = "Accept", value = "text/html" }]` など）、`body`。USER プロトコルのメッセージは `user = true` と `body` です |
-| `mapsets` | BMS のマップセット。名前ごとに、マクロのファイルのパス（記述のあるフォルダーから）を `S = "s.bms"` のように、またはマクロそのものを `{ source = "..." }` で与えます。それらの `SEND MAP` は画面を組み立てます。[BMS マップセット](#bms-マップセット) を参照してください |
+| `mapsets` | BMS のマップセット。名前ごとに、マクロのファイルのパス（記述のあるフォルダーから）を `S = "s.bms"` のように、またはマクロを `{ path = "..." }` か `{ source = "..." }` で与えます。マクロが UTF-8 でなければ、どちらにも `encoding` を付けます（[マップセットのエンコーディング](#マップセットのエンコーディング) を参照）。それらの `SEND MAP` は画面を組み立てます。[BMS マップセット](#bms-マップセット) を参照してください |
 | `screen` | 端末の行数と桁数、つまりその `DEFINE TYPETERM` の DEFSCREEN。なければそのページのとおり `[24, 80]` です（HRMTRHCSDS08） |
 | `page` | `ACCUM` のページサイズ、つまり同じ定義の PAGESIZE。なければこれも `[24, 80]` です |
 | `paging` | `PAGING` のため：`retrieve` と `purge` は CSPG の要求のコード、つまり SIT の PGRET と PGPURGE で、デフォルトはありません（dfha2_sitparm_descriptions）。たとえば `"P/"` と `"T/"` です。`chain` と `copy` は、リージョンに PGCHAIN と PGCOPY があればそのコードで、規則は PGRET と同じです（dfha2_pgchain、dfha2_pgcopy）。`ati` は端末に ATI があるかどうかで、あれば CSPG はタスクの終わりにひとりでに始まります（dfhp320）。要求は `input` の `text` 付きの入力です |
@@ -279,6 +279,23 @@ CICS トランスレータのオプションのうち、プログラムの動作
 - `RESP2` は、その条件について API リファレンスにあるものです。
 - バイトは、プログラムのほかの部分と同じく ASCII または UTF-8 であり、EBCDIC ではありません。そのためファイルはこの順序で、`DFHAID` のキーは 3270 と同じ文字ですが、バイトは異なります。`PF22` と `CLRPARTN` には ASCII のものがありません。
 - 組み込みの登録集は `DFHBMSCA` の値を持ちません。それを使うプログラムには IBM の登録集が必要です。
+- コマンドが実行時に与える名前（`PROGRAM`、`FILE`、`QUEUE`、`MAP`、`MAPSET`、`TRANSID`、`CHANNEL`、`CONTAINER` など）は、その文字のソースのエンコーディング（`--encoding`）でのバイトで、CALL が与える名前と同じです（HRLHLHPDF902）。
+  - そのため Shift_JIS や EUC-JP で読んだプログラムの `LINK PROGRAM('日本語')` は、その PROGRAM-ID のプログラムを見つけます。記述にある日本語名のキューやファイルも、その文字で見つかります。
+  - エンコーディングの文字でないバイトは、コマンドが何かをする前に、オプションとバイトを示して拒否されます（`not supported: PROGRAM of EXEC CICS LINK: bytes X'81FD' at offset 0 are no character of Shift_JIS`）。U+FFFD としては読まず、別の名前の `PGMIDERR` や `NOTFND` にはなりません。
+  - テスト `cics_names_*`（crates/cobaltite-interp/tests/cics_names_in_source_encoding.rs）。
+- CICS がプログラムのデータに入れるものも、リテラルと同じくソースのエンコーディングです：記述のテキストと、CICS が与える名前です。
+  - `cics` のテキスト（`commarea`、`input`、`retrieve`、`files`・`ts`・`td` のレコード、`tctua`、`load`、`templates`）は、その文字のそのエンコーディングでのバイトです。そのため `records = ['日本ABCD']` は Shift_JIS と EUC-JP で 8 バイトで、レコードの長さとキーの位置はそのバイトで数えます。`{ hex = "..." }` はそのままです。
+  - ASCII でないテキストは、プログラムが分かったとき、タスクの開始前に読み直します。ASCII だけの記述はどのエンコーディングでも同じです。合わないレコードはそのとき報告されます（UTF-8 でも）。
+  - `cics.assign` の値と入力の `values` も、同じバイトで項目に入ります。
+  - `ASSIGN PROGRAM`、`INVOKINGPROG`、`RETURNPROG`、`CHANNEL` はそのバイトで名前を与えます（dfhp4_assign、CALL と同じく HRLHLHPDF902）。`RETRIEVE` は `RTRANSID`、`RTERMID`、`QUEUE` の名前（dfhp4_retrieve）、`EIBTRNID`、`EIBTRMID` はトランザクションと端末です。`EIBRSRCE`、`EIBDS`、`EIBREQID` には、コマンドが与えた名前のバイトが入ります。
+  - エンコーディングにコードがない文字（Shift_JIS の 한）や、コードが複数ある文字（∪ は Shift_JIS の X'81BE' と X'879B'）は、タスクの開始前、またはコマンドが何かをする前に、その文字を示して拒否されます：`not supported: text has '한', for which Shift_JIS, the encoding in which the source of the program is read, has no code, or more than one`。
+  - そのバイトで CICS が与える長さ（`ASSIGN PROGRAM` は 8）より長い名前は拒否されます：`日本語` は Shift_JIS で 6 バイト、UTF-8 では 9 バイトです。
+  - 記述の名前もこのバイトで数えます：`transaction`、`terminal`、`rtransid`、`rtermid` は最大 4 バイトで、`'端末'` は Shift_JIS と EUC-JP では入りますが、UTF-8 では入りません（`terminal has 4 bytes at most in the encoding of the source`）。`transactions`（4）、`load`（8）、`templates`（48）の名前も同じです。EIB のフィールドに入らないテキストは切り詰めず拒否します。
+  - オペレーターがマップに入力するもの（入力の `values`、dfhp4_receivemap）もこのバイトです：`LENGTH=4` のフィールドの `'日本'` は Shift_JIS で X'93FA967B' で、NAMEL は 4 です。CSPG のチェーン要求（`C/取引`）のトランザクションもこのバイトで、最大 4 バイトです。エンコーディングの文字でない入力バイトは、要求を送る ENTER では拒否し、ほかのキーでは 16 進で示します（`PF3 X'81FD'`）。
+  - ソースが異なるエンコーディングで読まれたプログラムどうしは、`cics` のテキストを一度だけ読むため、タスクの開始前に拒否されます：`not supported: EXEC CICS with programs whose sources are read in different encodings`。
+  - `web.body` は UTF-8 のままです：クライアントが送るものだからです。
+  - まだソースのエンコーディングでないもの：記述のほかの部分のテキスト（`accept`、`parm`、`parameters`、`calls`）は UTF-8 です。
+  - テスト `cics_texts_*`（crates/cobaltite-interp/tests/cics_names_in_source_encoding.rs）、コンパイルのケース `cics-texts-shift-jis-mf`（apps/cobaltite-cli/tests/compile）。
 - `--dialect ibm` も ASCII で実行します。データを EBCDIC にするのは Micro Focus の `CHARSET"EBCDIC"` だけです（下記）。
 
 #### `CHARSET"EBCDIC"`
@@ -323,6 +340,22 @@ Micro Focus と同じく：
 - 1 つのファイルにはマップセットが 1 つだけで、`DFHMSD TYPE=FINAL` で終わり（CASXB0002）、これは DFHMDI に書いてもよく（CASXB0058）、そのラベルは別のものでもかまいません（BMSCH1040W、警告のみ）。
 - `LENGTH` より長い `INITIAL` は切り詰めます（BMSCH1083W）。
 - DFHMSD と DFHMDI の両方に `CTRL` があれば DFHMDI のものは無視します（CASXB0049）。
+
+#### マップセットのエンコーディング
+
+マクロのファイルはマップセットの `encoding` が示すエンコーディングで読み、それがなければ UTF-8 です。引用符の中のテキストは、ファイルにあるバイトのまま画面に書かれます。
+
+- 71 桁目と 72 桁目はファイルのバイトで、アセンブラーと同じです（dfhp3cf）。
+- 次のものは、行とバイトを示して拒否されます：
+  - エンコーディングの文字でないバイト；
+  - バイトが 71 桁目と 72 桁目の両方にある文字。72 桁目が行を継続するかどうかがわからないためです；
+  - `INITIAL` の文字を二つに切る `LENGTH`（BMSCH1083W は `INITIAL` を `LENGTH` に切り詰めますが、半分の文字をどうするかを示すページはありません）；
+  - 引用符の外、`PICIN`、`PICOUT`、`XINIT` にある ASCII でないバイト。
+- `XINIT` はエンコーディングによらずバイトです。
+- ソースをマップセットと別のエンコーディングで読むプログラムは、`INITIAL` が ASCII でないマップを送れません。そのバイトはプログラムがその文字に持つバイトではないので、`SEND MAP` は両方のエンコーディングを示して拒否されます。`encoding` が `--encoding` と同じなら、画面にはその文字が出ます。
+- `{ source = "..." }` は、その文字の `encoding` でのバイトです。エンコーディングにない文字や、複数のバイト列が表す文字は拒否されます。
+- 画面は複数バイトの文字をその文字として 2 桁幅で示し、文字でないバイトは空白にします。
+- テスト `macros_in_shift_jis_and_euc_jp_dfhp3cf` と `what_the_bytes_of_macros_cannot_be_dfhp3cf_bmsch1083w`（crates/cobaltite-description）、`cics_names_mapset_*`（crates/cobaltite-interp）。
 
 ほかのマクロ（`COPY` など）はエラーで、メッセージにあるエラーもエラーです：
 
@@ -699,6 +732,8 @@ out-of-service = true
 CICS Web サポートは HTTP サーバーとしての CICS のもので、リクエストは `cics.web` にあり、最初のタスクが受け取ります。`START` が開始したタスクにはないので、そのコマンドは `INVREQ` 1 です。EIBFN は CICS TS 5.3 の API リファレンス（SC34-7402-00）のものです。
 
 リクエスト：
+
+- ASCII でない URL の `WEB PARSE URL` と、ASCII でない `MEDIATYPE` の `WEB SEND` は、バイトを示して拒否されます。URL（RFC 3986, 2）とメディアタイプ（RFC 6838, 4.2）は ASCII で、API リファレンスはほかのバイトを CICS がどう扱うかを示していません（テスト `cics_names_url_and_media_type_which_are_not_ascii_dfhp4_webparseurl`）。
 
 - リクエストのテキストはプログラムの文字で、CICS が LOCALCCSID のコードページで渡すのと同じです。変換のオプションがなければ、本文は「no code page conversion takes place」です（WEB RECEIVE）。
 - フォームフィールドとクエリーパラメーターの名前はページのとおり大文字小文字を区別せずに比べ、ヘッダーの名前も RFC 7230 のとおり区別しません。

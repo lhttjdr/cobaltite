@@ -113,15 +113,38 @@ impl<'a> Machine<'a> {
     // -- the task ------------------------------------------------------------
 
     /// Makes the EIB, if a program needs one.
-    pub(crate) fn prepare_cics(&mut self) {
+    /// The texts of `cics` are read again in the encoding of the source of the first program
+    /// (`Description::with_cics_in`), as the program has its data.
+    pub(crate) fn prepare_cics(&mut self) -> Result1<()> {
+        if !self.programs.iter().any(|p| p.cics.is_some()) {
+            return Ok(());
+        }
+        // The texts of `cics` are read once, in the encoding of the sources, which EXEC CICS takes for every program
+        // (`source_encoding`): programs read in different encodings would need them in each, so they are refused.
+        let encoding = self.programs[0].source_encoding.clone();
+        if let Some(other) = self.programs.iter().find(|p| p.source_encoding != encoding) {
+            return Err(Problem::Text(format!(
+                "not supported: EXEC CICS with programs whose sources are read in different encodings: {} in {}, {} in {}",
+                self.programs[0].name,
+                encoding.as_deref().unwrap_or("UTF-8"),
+                other.name,
+                other.source_encoding.as_deref().unwrap_or("UTF-8")
+            )));
+        }
+        // Before the run starts nobody else has the description, so `make_mut` changes it in place; were it shared,
+        // the copy would be the one this run and its statements use, as they all take it from `described`.
+        if let Some(d) = self.described.as_mut() {
+            std::rc::Rc::make_mut(&mut d.description).with_cics_in(encoding.as_deref()).map_err(|e| Problem::Text(e.to_string()))?;
+        }
         let description = self.described.as_ref().and_then(|d| d.description.cics.clone());
-        let Some(cics) = description.filter(|_| self.programs.iter().any(|p| p.cics.is_some())) else { return };
+        let Some(cics) = description else { return Ok(()) };
         let start = self.memory.len();
         self.memory.resize(start + EIB_SIZE, 0);
         self.cics.eib = Some(start);
         self.cics.state.stores = Stores::new(&cics);
         let now = self.time_now().ok();
-        self.cics.state.unknown = eib::first(&mut self.memory[start..start + EIB_SIZE], &cics, now.as_ref());
+        self.cics.state.unknown = eib::first(&mut self.memory[start..start + EIB_SIZE], &cics, now.as_ref(), encoding.as_deref())?;
+        Ok(())
     }
 
     /// Where the EIB is, for the EXTERNAL record which stands for it.
@@ -170,7 +193,8 @@ impl<'a> Machine<'a> {
                         self.memory.resize(start + record.size, 0);
                         self.current.parameters.push(Some(start..self.memory.len()));
                         self.tell_addresses()?;
-                        self.fill_parameter(0, &c.given, record, start)?;
+                        let encoding = self.programs[0].source_encoding.clone();
+                        self.fill_parameter(0, &c.given, record, start, encoding.as_deref())?;
                         self.current.parameters.clear();
                         length
                     }
@@ -700,6 +724,10 @@ impl<'a> Executes for Machine<'a> {
     fn program_named(&self, name: &str) -> Option<(usize, bool)> {
         let found = self.programs.iter().position(|p| p.parent.is_none() && p.name.eq_ignore_ascii_case(name))?;
         Some((found, self.programs[found].cics.is_some()))
+    }
+
+    fn source_encoding(&self) -> Option<&str> {
+        self.programs[self.current.program].source_encoding.as_deref()
     }
 
     fn delayed(&self) -> u64 {

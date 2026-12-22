@@ -1,0 +1,8 @@
+format = 1
+
+# 한 has no code in Shift_JIS, the encoding of the source: refused before the task starts.
+[cics]
+
+[[cics.input]]
+aid = "ENTER"
+text = "한"

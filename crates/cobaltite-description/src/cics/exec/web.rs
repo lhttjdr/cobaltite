@@ -426,7 +426,13 @@ pub trait Webs: Executes {
     fn parses_url(&mut self, c: &Command<Self::Parts>) -> Done<()> {
         let n = self.count(c, "URLLENGTH")?.expect("URLLENGTH is there");
         let n = usize::try_from(n).unwrap_or(0);
-        let url = String::from_utf8_lossy(self.sent_bytes(c, "URL", self.part_of(c, "URL", n)?, n)?).into_owned();
+        let url = self.sent_bytes(c, "URL", self.part_of(c, "URL", n)?, n)?;
+        // A URL has only ASCII characters (RFC 3986, 2); the API reference does not say what WEB PARSE
+        // URL does with other bytes, which would also be read as no character or as another one.
+        if !url.is_ascii() {
+            return wrong(format!("not supported: a URL with the bytes {}, which are not ASCII, as a URL has only ASCII characters (RFC 3986, 2) and the API reference does not say what WEB PARSE URL does with others: {}", hex_of(url), c.text));
+        }
+        let url = String::from_utf8(url.to_vec()).expect("it is ASCII");
         if url.contains('#') {
             return wrong(format!("not supported: a URL with a fragment, as the API reference does not say what WEB PARSE URL does with it: {}", c.text));
         }
@@ -746,7 +752,12 @@ pub trait Webs: Executes {
         if has(c, "MEDIATYPE") {
             let n = self.area_in(c, "MEDIATYPE")?.unwrap_or(0).min(56);
             let given = self.sent_bytes(c, "MEDIATYPE", self.part_of(c, "MEDIATYPE", n)?, n)?.to_vec();
-            let given = String::from_utf8_lossy(&given).trim_end().to_string();
+        // "up to 56 alphanumeric characters, including appropriate punctuation": the media types of
+        // RFC 6838 (4.2) are ASCII; what CICS does with other bytes is not told.
+        if !given.is_ascii() {
+            return wrong(format!("not supported: a MEDIATYPE with the bytes {}, which are not ASCII, as media types are ASCII (RFC 6838, 4.2) and the API reference does not say what CICS does with others: {}", hex_of(&given), c.text));
+        }
+        let given = String::from_utf8(given).expect("it is ASCII").trim_end().to_string();
             // "CICS checks that the format of the media type is correct": "up to 56 alphanumeric
             // characters, including appropriate punctuation, but not spaces".
             if !is_media_type(&given) {
@@ -1023,4 +1034,9 @@ fn unescape(text: &[u8]) -> Option<Vec<u8>> {
         i += 1;
     }
     Some(out)
+}
+
+/// The bytes which are not ASCII in some bytes, as X'..' of COBOL, for messages.
+fn hex_of(bytes: &[u8]) -> String {
+    format!("X'{}'", bytes.iter().filter(|b| !b.is_ascii()).map(|b| format!("{b:02X}")).collect::<String>())
 }

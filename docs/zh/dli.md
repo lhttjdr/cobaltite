@@ -123,4 +123,8 @@ DL/I LOG X'A1' 'text'
 - 状态 `AM` 来自 PROCOPT：函数对应 `G`、`I`、`R`、`D` 或 `A`，路径调用对应 `P`。
 - 对 I/O PCB 的 `GU` 根据 `now` 设置日期和时间，并设置序号、`mod`、`user` 和 `group`。扩展时间戳中的时区偏移不设置。
 - 字节与程序的其余部分一样是 ASCII 或 UTF-8，不是 EBCDIC，所以键按这种顺序排列。
+- IMS 的名称是 ASCII：描述中的名称（`must have from 1 to 8 characters of ASCII`），程序以字节给出的名称按字节与之比较。
+  - 含其他字节的名称（以 Shift_JIS 或 EUC-JP 读入的源码中的日文字符，或根本不是字符的字节）不指向任何东西，所以调用按 IMS 对不认识的名称的方式结束：SSA 的段为 `AC`，其字段为 `AK`，功能为 `AD`。它从不被读成其他字符（读成 U+FFFD 就是这样）。
+  - 发往非 ASCII 目的地的 `CHNG` 被拒绝。
+  - 测试 `names_which_are_not_ascii_name_nothing`、`names_of_the_description_are_ascii` 和 `chng_to_a_destination_which_is_not_ascii`（crates/cobaltite-interp/tests/dli.rs）。
 - 在 `CHARSET"EBCDIC"` 下，`EXEC DLI` 在编译程序时被拒绝，描述的 `ims` 在程序开始前被拒绝，所以 `CALL 'CBLTDLI'` 也被拒绝：描述的段和键、程序的功能码、段名和搜索参数，以及 DIB 和 PCB 中的状态码和名字都不做转换。
