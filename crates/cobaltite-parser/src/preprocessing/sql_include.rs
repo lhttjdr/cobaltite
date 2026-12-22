@@ -35,6 +35,8 @@ pub struct SqlInclude {
     /// What the statements use of the syntax of some dialects, for strict mode.
     dialect_uses: Vec<DialectUse>,
     problems: Vec<String>,
+    /// The bytes of the members which are no character of the encoding.
+    bad_bytes: crate::bad_bytes::MemberBytes,
     /// Whether the Ctrl-Z after the text of an included file is cut, see
     /// [`cobaltite_core::util::read_source_file_with`].
     cuts_ctrl_z: bool,
@@ -64,6 +66,7 @@ impl SqlInclude {
             handled: Vec::new(),
             dialect_uses: Vec::new(),
             problems: Vec::new(),
+            bad_bytes: Default::default(),
             cuts_ctrl_z,
             dialect: None,
             members: None,
@@ -94,6 +97,12 @@ impl SqlInclude {
     /// Problems met while expanding statements (e.g. missing files).
     pub fn problems(&self) -> &[String] {
         &self.problems
+    }
+
+    /// The bytes of the members which are no character of the encoding, each with the token of its
+    /// U+FFFD ([`crate::bad_bytes`]); each file once.
+    pub fn bad_bytes(&self) -> &[(Option<cobaltite_core::TokenRef>, String)] {
+        &self.bad_bytes.found
     }
 
     fn nxt1(&mut self) -> Option<Data> {
@@ -287,7 +296,7 @@ impl SqlInclude {
             return false;
         }
 
-        let text = match cobaltite_core::util::read_source_file_with(&include_file, self.cuts_ctrl_z) {
+        let text = match self.bad_bytes.read(&include_file, self.cuts_ctrl_z, &self.project, self.dialect) {
             Ok(text) => text,
             Err(_) => {
                 self.problems.push(format!("IOException while opening SQL include file {}", include_file.display()));

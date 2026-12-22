@@ -49,6 +49,8 @@ pub struct CopyInclude {
     /// What the statements use of the syntax of some dialects, for strict mode.
     dialect_uses: Vec<DialectUse>,
     problems: Vec<String>,
+    /// The bytes of the copybooks which are no character of the encoding.
+    bad_bytes: crate::bad_bytes::MemberBytes,
     /// Whether the warning of PANVALET with LIBRARIAN was given.
     warned_of_both: bool,
 }
@@ -77,6 +79,7 @@ impl CopyInclude {
             handled: Vec::new(),
             dialect_uses: Vec::new(),
             problems: Vec::new(),
+            bad_bytes: Default::default(),
             warned_of_both: false,
         }
     }
@@ -152,6 +155,12 @@ impl CopyInclude {
     /// errors.
     pub fn problems(&self) -> &[String] {
         &self.problems
+    }
+
+    /// The bytes of the copybooks which are no character of the encoding, each with the token of its
+    /// U+FFFD ([`crate::bad_bytes`]); each file once.
+    pub fn bad_bytes(&self) -> &[(Option<cobaltite_core::TokenRef>, String)] {
+        &self.bad_bytes.found
     }
 
     fn nxt1(&mut self) -> Option<Data> {
@@ -411,7 +420,7 @@ impl CopyInclude {
             self.problems.push(format!("Recursive inclusion of copybook {}", found.display()));
             return false;
         }
-        let text = match cobaltite_core::util::read_source_file_with(&found, !dialect.keeps_ctrl_z()) {
+        let text = match self.bad_bytes.read(&found, !dialect.keeps_ctrl_z(), &self.project, self.dialect) {
             Ok(text) => text,
             Err(_) => {
                 self.problems.push(format!("IOException while opening copybook {}", found.display()));
@@ -585,7 +594,7 @@ impl CopyInclude {
         }
 
         let cuts_ctrl_z = !self.dialect.is_some_and(|d| d.keeps_ctrl_z());
-        let text = match cobaltite_core::util::read_source_file_with(&copybook, cuts_ctrl_z) {
+        let text = match self.bad_bytes.read(&copybook, cuts_ctrl_z, &self.project, self.dialect) {
             Ok(text) => text,
             Err(_) => {
                 self.problems.push(format!("IOException while opening copybook {}", copybook.display()));

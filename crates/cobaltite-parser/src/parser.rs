@@ -17,7 +17,9 @@ use cobaltite_core::{Data, Position, Tag, TokenRef};
 use cobaltite_grammars::dialects::{CodeTarget, Dialect};
 
 use crate::preprocessing::{CopyInclude, Replace, SqlInclude};
-use crate::tokens::cobol_tokens;
+use crate::tokens::{cobol_tokens, columns_for};
+use cobaltite_core::sources::{line_endings, LineSplitter};
+use cobaltite_core::util::BadSourceBytes;
 
 /// How files get parsed. Turned into a [`StandardCobolProject`] by
 /// [`CobolParser::new`]; use [`CobolParser::with_project`] for other
@@ -370,10 +372,25 @@ impl CobolParser {
 
     /// Reads and parses a file. The encoding is UTF-8 unless set otherwise
     /// with `COBALTITE_ENCODING` (see [`cobaltite_core::util::read_source_file`]).
+    ///
+    /// Bytes which are no character of the encoding are read as U+FFFD, as Koopa reads them, and
+    /// told ([`crate::bad_bytes`]): a warning, an error when executing.
     pub fn parse_file(&self, path: impl AsRef<Path>) -> std::io::Result<ParseResults> {
         let path = path.as_ref();
-        let text = cobaltite_core::util::read_source_file_with(path, !self.dialect.is_some_and(|d| d.keeps_ctrl_z()))?;
-        Ok(self.parse_text(Some(path), &text))
+        let (text, bad) = cobaltite_core::util::read_source_file_checked(path, !self.dialect.is_some_and(|d| d.keeps_ctrl_z()))?;
+        Ok(self.parse_read(Some(path), &text, &bad))
+    }
+
+    /// As [`CobolParser::parse_text`], for text read with
+    /// [`cobaltite_core::util::read_source_file_checked`]: `bad` are its bytes which were no
+    /// character of the encoding, told as [`CobolParser::parse_file`] tells them.
+    pub fn parse_read(&self, file: Option<&Path>, text: &str, bad: &[BadSourceBytes]) -> ParseResults {
+        self.parse(file, text, None, bad)
+    }
+
+    /// As [`CobolParser::parse_again`], for text read as for [`CobolParser::parse_read`].
+    pub fn parse_again_read(&self, file: Option<&Path>, text: &str, kept: &mut KeptParse, bad: &[BadSourceBytes]) -> ParseResults {
+        self.parse(file, text, Some(kept), bad)
     }
 
     /// Parses text. `file`, if given, is used to pick the grammar rule
@@ -383,21 +400,21 @@ impl CobolParser {
     /// The file's extension does not always tell a copybook from a program:
     /// a file which is not a program is also tried as a copybook.
     pub fn parse_text(&self, file: Option<&Path>, text: &str) -> ParseResults {
-        self.parse(file, text, None)
+        self.parse(file, text, None, &[])
     }
 
     /// As [`CobolParser::parse_text`], but faster if only a few things changed
     /// since the last time with the same `kept`. Gives exactly the same.
     pub fn parse_again(&self, file: Option<&Path>, text: &str, kept: &mut KeptParse) -> ParseResults {
-        self.parse(file, text, Some(kept))
+        self.parse(file, text, Some(kept), &[])
     }
 
-    fn parse(&self, file: Option<&Path>, text: &str, mut kept: Option<&mut KeptParse>) -> ParseResults {
+    fn parse(&self, file: Option<&Path>, text: &str, mut kept: Option<&mut KeptParse>, bad: &[BadSourceBytes]) -> ParseResults {
         let start = Instant::now();
         let kind = self.project.parser_for(file);
-        let mut results = self.do_parse(file, text, kind, kept.as_deref_mut());
+        let mut results = self.do_parse(file, text, kind, kept.as_deref_mut(), bad);
         if !results.valid && file.is_some() && matches!(kind, ParserKind::CompilationGroup) {
-            let copybook = self.do_parse(file, text, ParserKind::Copybook, kept);
+            let copybook = self.do_parse(file, text, ParserKind::Copybook, kept, bad);
             if copybook.valid {
                 results = copybook;
             }
@@ -411,7 +428,7 @@ impl CobolParser {
         self.parse_text(None, text)
     }
 
-    fn do_parse(&self, file: Option<&Path>, text: &str, kind: ParserKind, kept: Option<&mut KeptParse>) -> ParseResults {
+    fn do_parse(&self, file: Option<&Path>, text: &str, kind: ParserKind, kept: Option<&mut KeptParse>, bad: &[BadSourceBytes]) -> ParseResults {
         let grammars = &*self.grammars;
         let cobol = grammars.grammar_id(cobaltite_grammars::COBOL).expect("the COBOL grammar");
 
@@ -541,6 +558,30 @@ impl CobolParser {
                 parse.messages().error(None, problem);
             } else {
                 parse.messages().warn(None, problem);
+            }
+        }
+        // Bytes which are no character of the encoding, in the source and in what it includes: a
+        // program with them is not executed (crate::bad_bytes).
+        let mut bad_bytes = Vec::new();
+        if !bad.is_empty() {
+            let splitter = match file {
+                Some(f) => LineSplitter::for_file(f, text, line_endings::choices()),
+                None => LineSplitter::with_line_endings(None, text, line_endings::choices()),
+            };
+            bad_bytes = crate::bad_bytes::placed(splitter.with_column_rule(columns_for(&self.project, file, self.dialect)), text, bad);
+        }
+        if let Some(copy) = parse.source_mut().find_source::<CopyInclude>() {
+            bad_bytes.extend(copy.bad_bytes().iter().cloned());
+        }
+        if let Some(sql) = parse.source_mut().find_source::<SqlInclude>() {
+            bad_bytes.extend(sql.bad_bytes().iter().cloned());
+        }
+        for (token, problem) in bad_bytes {
+            if self.executing {
+                accepts = false;
+                parse.messages().error(token, problem);
+            } else {
+                parse.messages().warn(token, problem);
             }
         }
         // Statements which may be cut at column 72: a remark only, see `ProgramArea::cut_lines`.

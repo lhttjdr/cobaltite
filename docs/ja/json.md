@@ -98,6 +98,7 @@
 | `check.syntax.unparsable` | ファイルを解析できない |
 | `check.syntax.skipped` | 文法が知らず、読み飛ばす句 |
 | `check.preprocessing.problem` | 前処理の問題。copybook が見つからないなど |
+| `check.encoding.bytes` | ソース、copybook またはメンバーの中で、その符号化の文字でないバイト |
 | `check.dialect.strict` | 方言にない構文（--strict） |
 | `check.names.undefined` | 定義されていない名前 |
 | `check.names.no-procedure` | 存在しない節または段落 |

@@ -100,6 +100,19 @@ impl Graph {
 pub struct Unit {
     pub lines: Vec<String>,
     pub interface: Vec<Value>,
+    /// The bytes of the source and of what it includes which are no character of the encoding, which
+    /// the graph reads as U+FFFD: filled in by whoever parsed the source.
+    pub bad_bytes: Vec<BadBytes>,
+}
+
+/// Bytes which are no character of the encoding, where the parser has their U+FFFD.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BadBytes {
+    pub file: String,
+    pub line: u32,
+    pub column: u32,
+    /// The message of the parser, `bytes X'..' are no character of ...`.
+    pub text: String,
 }
 
 /// The unit of one source file, with every edge.
@@ -112,7 +125,7 @@ pub fn unit(tree: &Rc<Tree>, model: &Model, source: &Source) -> Unit {
 /// [`unit`], in the same order.
 pub fn unit_with(tree: &Rc<Tree>, model: &Model, source: &Source, with_reaches: bool) -> Unit {
     let g = build_with(tree, model, source, with_reaches);
-    Unit { lines: g.lines().collect(), interface: g.interface }
+    Unit { lines: g.lines().collect(), interface: g.interface, bad_bytes: Vec::new() }
 }
 
 /// Where the source file is.

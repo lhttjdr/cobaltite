@@ -191,10 +191,16 @@ impl CobaltiteBackend {
 
     /// Parses text as the contents of `path` and keeps the parse.
     pub fn parse_text(&self, path: &str, text: String, settings: &ParserSettings) -> Result<ParseResult, ApiError> {
+        self.parse_read(path, text, Vec::new(), settings)
+    }
+
+    /// As [`CobaltiteBackend::parse_text`], for text read with [`session::read_source_checked`]:
+    /// `bad` are its bytes which were no character of the encoding, which the messages tell.
+    pub fn parse_read(&self, path: &str, text: String, bad: Vec<cobaltite_core::util::BadSourceBytes>, settings: &ParserSettings) -> Result<ParseResult, ApiError> {
         let path = path.to_string();
         let settings = settings.clone();
         self.main.call(move |w| {
-            let parsed = w.session.parse_text(&path, text, &settings)?;
+            let parsed = w.session.parse_read(&path, text, bad, &settings)?;
             w.next_id += 1;
             let id = w.next_id;
             w.parses.insert(id, parsed.retained);
@@ -264,12 +270,25 @@ impl CobaltiteBackend {
         let (job, root, unit) = (job.clone(), root.to_path_buf(), unit.to_string());
         let answer = self.batch.call(move |w| {
             let (lines, read) = cobaltite_core::inputs::recorded(|| -> Result<cobaltite_graph::Unit, ApiError> {
-                let session::Parsed { retained, .. } = w.session.parse_file(&job.file, &job.settings)?;
+                let session::Parsed { result, retained } = w.session.parse_file(&job.file, &job.settings)?;
                 let tree = retained.tree.clone().ok_or_else(|| ApiError::new(format!("{}: could not be parsed", job.file)))?;
                 let model = semantics::model(&retained, session::rules(&job.settings)?);
                 let parse_sql = |sql: &str| w.session.parse_sql(sql);
                 let source = cobaltite_graph::Source { unit: &unit, root: &root, file: Path::new(&job.file), parse_sql: &parse_sql };
-                Ok(cobaltite_graph::unit_with(&tree, &model, &source, with_reaches))
+                let mut graph = cobaltite_graph::unit_with(&tree, &model, &source, with_reaches);
+                // Bytes which are no character of the encoding, which the graph has as U+FFFD (cobaltite_parser::bad_bytes).
+                graph.bad_bytes = result
+                    .messages
+                    .iter()
+                    .filter(|m| cobaltite_parser::bad_bytes::is_message(&m.text))
+                    .map(|m| cobaltite_graph::BadBytes {
+                        file: m.resource.clone().unwrap_or_else(|| job.file.clone()),
+                        line: m.line.unwrap_or(0),
+                        column: m.column.unwrap_or(0),
+                        text: m.text.clone(),
+                    })
+                    .collect();
+                Ok(graph)
             });
             let shown = |paths: std::collections::BTreeSet<std::path::PathBuf>| paths.into_iter().map(|p| p.to_string_lossy().into_owned()).collect();
             Ok((lines, ReadInputs { folders: shown(read.folders), files: shown(read.files), variables: read.variables.into_iter().collect() }))
@@ -503,8 +522,8 @@ impl Backend for CobaltiteBackend {
     }
 
     fn parse(&self, request: &ParseRequest) -> Result<ParseResult, ApiError> {
-        let text = session::read_source(&request.path, &request.settings)?;
-        self.parse_text(&request.path, text, &request.settings)
+        let (text, bad) = session::read_source_checked(&request.path, &request.settings)?;
+        self.parse_read(&request.path, text, bad, &request.settings)
     }
 
     fn query_xpath(&self, parse_id: ParseId, xpath: &str) -> Result<QueryResult, ApiError> {

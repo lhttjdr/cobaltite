@@ -130,6 +130,16 @@ IBM 方言では、マルチバイト文字（ソースの符号化で 2 バイ�
 - GC はどれも継続します。cobc 3.2 もそうです（実測、[evidence.md](evidence.md#utf8-source-columns)）。
 - テスト `ibm_literals_with_multibyte_characters_are_not_continued`（apps/cobaltite-cli/tests/input.rs）。
 
+エンコーディングの文字でないバイトは、読み込むところではどこでも報告します：ソース、copybook（COPY）、`-INC` や `++INCLUDE` のメンバー、EXEC SQL INCLUDE のメンバー。読み込みでは Koopa と同じくそれらを一つの U+FFFD に置き換えるので、解析と生の構文木は変わりません。
+
+- メッセージは U+FFFD の位置（パーサーの他のメッセージと同じ行と列）で、バイトとエンコーディングを示します：`` BOOK.cpy:1:29: bytes X'8A' are no character of UTF-8, the encoding of the sources (--encoding, or `encoding` of the project) ``。
+- 解析と `check` では警告です。`run`、`compile` などの実行はそのようなプログラムを拒否し、何も実行しません。どの方言でも同じです。
+- `--json` では ID `check.encoding.bytes` になります（[json.md](json.md)）。`analyze` は manifest のユニットの `bad_bytes` に挙げます（[graph-export.md](graph-export.md)）。同じファイルは何回コピーされても一度だけ報告します。
+- `cobaltite format` はそのようなファイルを拒否し、最初のバイトとその行を示します。
+- 文法ファイル（`.kg`）はソースのエンコーディングにかかわらず UTF-8 です。UTF-8 の文字でないバイトは、ファイルを示すエラーになります。
+- エディターから渡されるテキストはすでにデコードされているので、報告するバイトはありません。
+- テスト：`crates/cobaltite-parser/tests/bad_bytes.rs`（Shift_JIS を UTF-8 として、EUC-JP を Shift_JIS として読む場合、copybook、-INC、EXEC SQL INCLUDE）、`apps/cobaltite-cli/tests/bad_bytes.rs`（`check --json`、`run --json`、`analyze`）、`shift_jis_stays_shift_jis`（apps/cobaltite-cli/tests/format.rs）。
+
 次のものは、ソースのバイトが分からないので拒否します：
 
 - そのエンコーディングの文字でないバイトを持つリテラル（たとえば `--encoding` なしで Shift_JIS のファイルを UTF-8 として読んだとき）。

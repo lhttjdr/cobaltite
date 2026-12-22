@@ -134,6 +134,16 @@ In the dialect IBM a literal with a multibyte character, one of more than one by
 - GC continues all of them; cobc 3.2 does (measured, [evidence.md](evidence.md#utf8-source-columns)).
 - Test `ibm_literals_with_multibyte_characters_are_not_continued` (apps/cobaltite-cli/tests/input.rs).
 
+Bytes which are no character of the encoding are told wherever they are read: in the source, a copybook (COPY), a member of `-INC` or `++INCLUDE`, and a member of EXEC SQL INCLUDE. The reader puts one U+FFFD in their place, as Koopa does, so the parse and the raw tree stay as they were.
+
+- The message names the bytes and the encoding at the place of their U+FFFD, the line and column of the parser's other messages: `` BOOK.cpy:1:29: bytes X'8A' are no character of UTF-8, the encoding of the sources (--encoding, or `encoding` of the project) ``.
+- Parsing and `check` warn; `run`, `compile` and every other execution refuse such a program and execute nothing. The same in every dialect.
+- `--json` gives it the ID `check.encoding.bytes` ([json.md](json.md)); `analyze` lists it under `bad_bytes` of the unit in the manifest ([graph-export.md](graph-export.md)). Each file is told once, however often it is copied.
+- `cobaltite format` refuses such a file, naming the first bytes and their line.
+- The grammar files (`.kg`) are UTF-8 whatever the encoding of the sources: bytes which are no character of UTF-8 are an error naming the file.
+- Text given by an editor, which has already decoded the bytes, has none to tell.
+- Tests: `crates/cobaltite-parser/tests/bad_bytes.rs` (Shift_JIS read as UTF-8, EUC-JP read as Shift_JIS, copybooks, -INC and EXEC SQL INCLUDE), `apps/cobaltite-cli/tests/bad_bytes.rs` (`check --json`, `run --json`, `analyze`), `shift_jis_stays_shift_jis` (apps/cobaltite-cli/tests/format.rs).
+
 Refused, as the bytes of the source are then not known:
 
 - a literal with bytes which are no character of the encoding, as when a file in Shift_JIS is read as UTF-8 without `--encoding`;

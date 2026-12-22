@@ -873,7 +873,9 @@ fn literals_in_the_encoding_of_the_source() {
     assert_eq!(without_cr(&written), [literal, &b"\n"[..]].concat());
     let out = run(&["run", "--format", "FREE", "p.cob"]);
     let messages = String::from_utf8_lossy(&out.stderr);
-    assert!(out.status.code() != Some(0) && messages.contains("the literal has bytes which are no character of UTF-8"), "{messages}");
+    // The reader tells each byte at its place, and nothing runs (docs/input.md, the encoding of the
+    // source); the refusal of the literal when it is lowered is not reached any more.
+    assert!(out.status.code() != Some(0) && messages.contains("p.cob: error: 12:14: bytes X'82' are no character of UTF-8"), "{messages}");
 }
 
 /// The columns of fixed format count bytes of `--encoding`: a katakana of half width has one byte in
@@ -1214,11 +1216,22 @@ fn pro_cobol_comment_lines_of_a_block_are_read() {
     }
 }
 
+/// Whether a line which the areas take ran, or, with bytes which are no character of EUC-JP, the reader
+/// refused it.
+fn taken_by_the_reader(bytes: &[u8], code: i32, messages: &str) -> bool {
+    match bytes {
+        b"\xff" => code != 0 && messages.contains("bytes X'FF' are no character of EUC-JP"),
+        _ => code == 0,
+    }
+}
+
 /// Where the columns are bytes (MF HRCDRHCDIRCH, IBM SC27-8713-03, p. 809, GnuCOBOL measured), a character
 /// whose bytes are not known makes the area of the text after it unknown, and is refused before the
 /// end of column 72: one of JIS X 0212 in EUC-JP (three bytes, which encoding_rs decodes and never
 /// encodes) and U+FFFD for bytes which are no character. In a comment line, after column 72, and last on
-/// a short line, where no text follows whose area it could change, it is taken.
+/// a short line, where no text follows whose area it could change, it is taken. The reader refuses
+/// U+FFFD there all the same, as it refuses any bytes which are no character when executing (docs/input.md,
+/// the encoding of the source): the areas are checked with it as before, its taking with JIS X 0212.
 #[test]
 fn characters_of_unknown_bytes_in_the_areas() {
     let p = Place::new("unknown-bytes");
@@ -1243,12 +1256,12 @@ fn characters_of_unknown_bytes_in_the_areas() {
             ];
             for line in taken {
                 let (code, out, messages) = run(&line, dialect);
-                assert!(code == 0 && out.ends_with("K\n"), "{dialect}: {code} {out} {messages}");
+                assert!(taken_by_the_reader(bytes, code, &messages) && (code != 0 || out.ends_with("K\n")), "{dialect}: {code} {out} {messages}");
             }
             // At the edge of the bound: from column 69 it ends by column 72 even with four bytes, from 70 it may not.
             let edge = |column: usize| [format!("{:<width$}", "           DISPLAY 'A'. *>", width = column - 1).as_bytes(), bytes].concat();
             let (code, out, messages) = run(&edge(69), dialect);
-            assert!(code == 0 && out == "A\nK\n", "{dialect}: {code} {out} {messages}");
+            assert!(taken_by_the_reader(bytes, code, &messages) && (code != 0 || out == "A\nK\n"), "{dialect}: {code} {out} {messages}");
             let (code, out, messages) = run(&edge(70), dialect);
             let what = format!("line 4: not supported: U+{:04X} in column 70", c as u32);
             assert!(code != 0 && out.is_empty() && messages.contains(&what), "{dialect}: {code} {out} {messages}");
@@ -1366,10 +1379,12 @@ fn utf8_characters_across_an_area_are_refused() {
         let variable = ["--format", "VARIABLE", "--dialect", dialect];
         refused("12345é    DISPLAY 'D'.", &variable, "U+00E9 in columns 6 to 7, counted in bytes of UTF-8, across the end of column 6, where an area of the format VARIABLE ends");
         refused("123456é   DISPLAY 'D'.", &variable, "U+00E9 in columns 7 to 8, counted in bytes of UTF-8, across the end of column 7, where an area of the format VARIABLE ends");
-        // X'FF', no character of UTF-8: refused in program text, taken in a comment line.
+        // X'FF', no character of UTF-8: refused in program text, and by the reader also in a comment
+        // line, as any bytes which are no character are when executing (docs/input.md, the encoding of the source).
         let (code, out, messages) = run(b"           DISPLAY 'A'. *> \xff X", &fixed);
         assert!(code != 0 && out.is_empty() && messages.contains("line 4: not supported: U+FFFD in column 28 of a line in the format FIXED, bytes which are no character of UTF-8"), "{dialect}: {code} {out} {messages}");
-        runs(b"      * \xff X", &fixed);
+        let (code, out, messages) = run(b"      * \xff X", &fixed);
+        assert!(code != 0 && out.is_empty() && messages.contains("4:9: bytes X'FF' are no character of UTF-8"), "{dialect}: {code} {out} {messages}");
     }
     // In a copybook, whose lines name it, and from `check`, which warns.
     p.write("K.cpy", &format!("{}\n", at_72("           DISPLAY 'C'", "é")));
@@ -1974,17 +1989,24 @@ fn characters_of_unknown_bytes_in_variable_format() {
         let (code, out, messages) = run(&[comment.as_bytes(), b"\xff X"].concat(), dialect, "EUC-JP");
         let what = format!("line 4: not supported: U+FFFD in column {} of a line in the format VARIABLE", comment.len() + 1);
         assert!(code != 0 && out.is_empty() && messages.contains(&what), "{dialect}: {code} {out} {messages}");
-        for line in [b"      * \xff X".to_vec(), [comment.as_bytes(), b"\xff  "].concat()] {
-            let (code, out, messages) = run(&line, dialect, "EUC-JP");
-            assert!(code == 0 && out.ends_with("K\n"), "{dialect}: {code} {out} {messages}");
+        // Taken by the areas: X'FF' is refused by the reader all the same, as any bytes which are no
+        // character are when executing (docs/input.md, the encoding of the source); one of JIS X 0212
+        // (three bytes, which encoding_rs never encodes) is taken.
+        for bytes in [&b"\x8f\xb0\xa1"[..], b"\xff"] {
+            let c = cobaltite_core::util::decode_bytes_with(bytes, Some("EUC-JP")).chars().next().unwrap();
+            for line in [[b"      * ", bytes, b" X"].concat(), [comment.as_bytes(), bytes, b"  "].concat()] {
+                let (code, out, messages) = run(&line, dialect, "EUC-JP");
+                assert!(taken_by_the_reader(bytes, code, &messages) && (code != 0 || out.ends_with("K\n")), "{dialect}: {code} {out} {messages}");
+            }
+            let edge = |column: usize| [format!("{:<width$}", "           DISPLAY 'A'. *>", width = column - 1).as_bytes(), bytes].concat();
+            for column in [246, 247] {
+                let (code, out, messages) = run(&edge(column), dialect, "EUC-JP");
+                assert!(taken_by_the_reader(bytes, code, &messages) && (code != 0 || out == "A\nK\n"), "{dialect} {column}: {code} {out} {messages}");
+            }
+            let (code, out, messages) = run(&edge(248), dialect, "EUC-JP");
+            let what = format!("line 4: not supported: U+{:04X} in column 248", c as u32);
+            assert!(code != 0 && out.is_empty() && messages.contains(&what), "{dialect}: {code} {out} {messages}");
         }
-        let edge = |column: usize| [format!("{:<width$}", "           DISPLAY 'A'. *>", width = column - 1).as_bytes(), b"\xff"].concat();
-        for column in [246, 247] {
-            let (code, out, messages) = run(&edge(column), dialect, "EUC-JP");
-            assert!(code == 0 && out == "A\nK\n", "{dialect} {column}: {code} {out} {messages}");
-        }
-        let (code, out, messages) = run(&edge(248), dialect, "EUC-JP");
-        assert!(code != 0 && out.is_empty() && messages.contains("line 4: not supported: U+FFFD in column 248"), "{dialect}: {code} {out} {messages}");
     }
     let split = [format!("{:<249}", "           DISPLAY 'A").as_bytes(), b"\x82\xa0\n      -    'YZ'."].concat();
     let (code, out, messages) = run(&split, "GC", "Shift_JIS");

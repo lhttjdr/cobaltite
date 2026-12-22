@@ -130,6 +130,16 @@ WS-RATE = 1.0825
 - GC 全部续写；cobc 3.2 也是如此（实测，[evidence.md](evidence.md#utf8-source-columns)）。
 - 测试 `ibm_literals_with_multibyte_characters_are_not_continued`（apps/cobaltite-cli/tests/input.rs）。
 
+不是该编码字符的字节，在读入的地方都会报告：源程序、copybook（COPY）、`-INC` 或 `++INCLUDE` 的成员，以及 EXEC SQL INCLUDE 的成员。读入时像 Koopa 一样用一个 U+FFFD 代替它们，所以解析结果和原始语法树不变。
+
+- 消息在其 U+FFFD 的位置（与解析器其他消息相同的行和列）给出字节和编码：`` BOOK.cpy:1:29: bytes X'8A' are no character of UTF-8, the encoding of the sources (--encoding, or `encoding` of the project) ``。
+- 解析和 `check` 给出警告；`run`、`compile` 以及其他所有执行都拒绝这样的程序，什么也不执行。所有方言都一样。
+- `--json` 给它的 ID 是 `check.encoding.bytes`（[json.md](json.md)）；`analyze` 把它列在 manifest 中该单元的 `bad_bytes` 下（[graph-export.md](graph-export.md)）。每个文件不论被复制多少次只报告一次。
+- `cobaltite format` 拒绝这样的文件，并给出第一处字节和所在行。
+- 语法文件（`.kg`）不论源程序的编码如何都是 UTF-8：不是 UTF-8 字符的字节是一个指明该文件的错误。
+- 编辑器给出的文本已经解码过，没有可报告的字节。
+- 测试：`crates/cobaltite-parser/tests/bad_bytes.rs`（把 Shift_JIS 当作 UTF-8 读、把 EUC-JP 当作 Shift_JIS 读、copybook、-INC 和 EXEC SQL INCLUDE），`apps/cobaltite-cli/tests/bad_bytes.rs`（`check --json`、`run --json`、`analyze`），`shift_jis_stays_shift_jis`（apps/cobaltite-cli/tests/format.rs）。
+
 以下情况会被拒绝，因为这时源程序的字节无法得知：
 
 - 字面量中有不是该编码字符的字节，例如没有 `--encoding` 时把 Shift_JIS 文件当作 UTF-8 读取；

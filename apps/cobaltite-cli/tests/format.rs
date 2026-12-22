@@ -149,7 +149,18 @@ fn shift_jis_stays_shift_jis() {
     let mut broken = text.into_bytes();
     let at = broken.iter().position(|&b| b == b'"').unwrap() + 1;
     broken.insert(at, 0xFF);
-    assert!(matches!(format_bytes(&parser, None, &broken, None, true), Err(Refusal::NotEncoded(_))));
+    let line = 1 + broken[..at].iter().filter(|&&b| b == b'\n').count();
+    let refused = |how: String| Err(Refusal::NotEncoded(how));
+    assert_eq!(format_bytes(&parser, None, &broken, None, true), refused(format!("its bytes X'FF' on line {line} are no character of UTF-8")));
+    // EUC-JP read as Shift_JIS: B4, C1 and BB are half-width katakana there, and FA, which begins a
+    // character, is none before the quote (cobaltite_parser::bad_bytes).
+    let euc = program(&[(12, "DISPLAY \"\u{6F22}\u{5B57}\"."), (12, "STOP RUN.")]);
+    let bytes = cobaltite_core::util::encode_with(&euc, Some("EUC-JP")).unwrap();
+    let line = 1 + euc[..euc.find('\u{6F22}').unwrap()].matches('\n').count();
+    assert_eq!(format_bytes(&parser, None, &bytes, Some("Shift_JIS"), true), refused(format!("its bytes X'FA' on line {line} are no character of Shift_JIS")));
+    // Shift_JIS read as UTF-8 has four, one for each byte: the first is named.
+    let sjis = cobaltite_core::util::encode_with(&euc, Some("Shift_JIS")).unwrap();
+    assert_eq!(format_bytes(&parser, None, &sjis, None, true), refused(format!("its bytes X'8A' on line {line} and 3 more are no character of UTF-8")));
 }
 
 /// What cannot be parsed, and what the parser did not understand, is not formatted
@@ -1215,7 +1226,7 @@ fn the_command_with_a_project() {
     // Without the project: not UTF-8, so refused, and left as it is.
     let out = run(&["format", file_s]);
     assert_eq!(out.status.code(), Some(1), "{}", String::from_utf8_lossy(&out.stderr));
-    assert!(String::from_utf8_lossy(&out.stderr).contains("not all of its bytes are characters"), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("are no character of UTF-8"), "{}", String::from_utf8_lossy(&out.stderr));
     assert_eq!(std::fs::read(&file).unwrap(), sjis(&messy));
     // With it: --check lists the file and changes nothing.
     let out = run(&["format", "--project", root_s, "--check", file_s]);
