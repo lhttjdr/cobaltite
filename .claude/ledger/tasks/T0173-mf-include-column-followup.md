@@ -7,11 +7,11 @@ size: S
 estimate_h: 0.4
 actual_min: 22
 progress: 100
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0173-include-truncinc
+branch: t0173-include-truncinc
 depends: [T0167, T0122]
-claims: [docs/{,zh/,ja/}evidence.md#micro-focus-include-column]
+claims: [crates/cobaltite-rules options.rs TRUNCINC, MF include specs/tests, docs evidence.md#micro-focus-include-column]
 evidence: [HETE0En8QamYlmViTKEfDA (VC 12.0, ++INCLUDE column 8), J4cMXaAKOg3eOwXUuYa1dg (VC 12.0 PANVALET, Area A or B), BRiMJM_KwBhc0QKOTiep9A (VC 12.0 TRUNCINC, $SET Initial), lEF4ca4sYyeWktZC6C4gow (VC 12.0 Key to Compiler Directives), HRCDRHCDIRCC (VC 11.0 ja), SE 4.0 SP2 cyadir.htm + classic/lrcomp.htm 18.4.2]
 commits: []
 updated: 2026-12-22 07:06

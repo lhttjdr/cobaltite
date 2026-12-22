@@ -8,19 +8,19 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 46/51 merged, 0 active, 1 blocked | 88% of 101.39999999999999 h | 30.5 | 12.1 h | see 进度 | 0 without estimate |
-| Medium priority | 2/26 merged, 0 active, 2 blocked | 15% of 22.2 h | 1.5 | 18.8 h | see 进度 | 14 without estimate |
+| High priority | 46/51 merged, 4 active, 0 blocked | 88% of 101.39999999999999 h | 30.5 | 12.1 h | see 进度 | 0 without estimate |
+| Medium priority | 2/26 merged, 1 active, 2 blocked | 15% of 22.2 h | 1.5 | 18.8 h | see 进度 | 14 without estimate |
 | Low priority | 0/34 merged, 0 active, 7 blocked | 0% of 0.3 h | 0.0 | 0.3 h | see 进度 | 33 without estimate |
 
 ## Tasks
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T0103](tasks/T0103-mf-2x-partial-open.md) | MF 2.1–2.3: grammar marks for the 16 syntaxes in PARTIAL_OPEN (485 checks) | grammar-engineer | high | blocked | 20% | T0102 |
-| [T0120](tasks/T0120-cics-dli-ebcdic.md) | CICS and DL/I under CHARSET\"EBCDIC\" (set by DIALECT\"ENTCOBOL\"): check EBCDIC support, then lift or keep the refusal | runtime-engineer | high | planned | 0% | T0119, T0171, T0174 |
-| [T0162](tasks/T0162-cobsql-prescan.md) | MF COBSQL (b): pre-scan that sets sql=oracle in the CLI and Project::settings_for | procobol-engineer | high | planned | 0% | T0122 |
+| [T0103](tasks/T0103-mf-2x-partial-open.md) | MF 2.1–2.3: grammar marks for the 16 syntaxes in PARTIAL_OPEN (485 checks) | grammar-engineer | high | running | 20% | T0102 |
+| [T0120](tasks/T0120-cics-dli-ebcdic.md) | CICS and DL/I under CHARSET\"EBCDIC\" (set by DIALECT\"ENTCOBOL\"): check EBCDIC support, then lift or keep the refusal | runtime-engineer | high | running | 0% | T0119, T0171, T0174 |
+| [T0162](tasks/T0162-cobsql-prescan.md) | MF COBSQL (b): pre-scan that sets sql=oracle in the CLI and Project::settings_for | procobol-engineer | high | running | 0% | T0122 |
+| [T0176](tasks/T0176-procobol-line-rules-include.md) | Pro*COBOL line rules are never applied to copybooks and EXEC SQL INCLUDE members | procobol-engineer | high | running | 0% | T0175 |
 | [T0163](tasks/T0163-cobsql-refusals-lint.md) | MF COBSQL (c): semantics refusals and lint SQL007 (CSQL-I-003) | procobol-engineer | high | planned | 0% | T0162 |
-| [T0176](tasks/T0176-procobol-line-rules-include.md) | Pro*COBOL line rules are never applied to copybooks and EXEC SQL INCLUDE members | procobol-engineer | high | planned | 0% | T0175 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0032](tasks/done/T0032-mf-adis-checks.md) | Micro Focus screen: remaining checks against Adis | runtime-engineer | high | merged | 100% |  |
@@ -69,6 +69,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0175](tasks/done/T0175-utf8-byte-columns-impl.md) | UTF-8 sources in MF/IBM/GC: count columns in bytes (implementation of T0172) | runtime-engineer | high | merged | 100% | T0169 |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
+| [T0173](tasks/T0173-mf-include-column-followup.md) | MF ++INCLUDE column conflict: fetch VC 12.0 pages; TRUNCINC first-line rule; pin BASIS in fixed format | grammar-engineer | medium | running | 100% | T0167, T0122 |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |
 | [T0038](tasks/T0038-mf-functions-13-15.md) | MF intrinsic functions of levels 13 to 15 | manual-researcher | medium | blocked | 0% |  |
 | [T0007](tasks/T0007-java-plsql-blocks.md) | Java: run the PL/SQL interpreter blocks (last NOT_YET of item 39) | java-engineer | medium | planned | 0% |  |
@@ -91,7 +92,6 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0118](tasks/T0118-hitachi-fujitsu-no-communication.md) | Hitachi and Fujitsu run rules: no ISO communication module (Hitachi CD/SEND/RECEIVE belong to OpenTP1) | runtime-engineer | medium | planned | 0% |  |
 | [T0159](tasks/T0159-lsp-incremental-model.md) | LSP: rebuild the semantic model only for what changed | runtime-engineer | medium | planned | 0% | T0148 |
 | [T0161](tasks/T0161-lsp-hover-completion.md) | LSP: hover and completion (now -32601) | runtime-engineer | medium | planned | 0% | T0148 |
-| [T0173](tasks/T0173-mf-include-column-followup.md) | MF ++INCLUDE column conflict: fetch VC 12.0 pages; TRUNCINC first-line rule; pin BASIS in fixed format | grammar-engineer | medium | planned | 100% | T0167, T0122 |
 | [T0177](tasks/T0177-variable-250-ibm-mb-continuation.md) | Variable format not cut at column 250; IBM 'literal with multibyte characters cannot be continued' not enforced | runtime-engineer | medium | planned | 0% | T0175 |
 | [T0027](tasks/done/T0027-mfunit-extras.md) | MF Unit Testing Framework: reports of failed cases, metadata, data-driven, coverage | runtime-engineer | medium | merged | 100% |  |
 | [T0110](tasks/done/T0110-ibm-rest-of-area-followups.md) | IBM rest of record area: refusal names the search; RL207A use-check false positive; examine the other NIST stops | runtime-engineer | medium | merged | 100% | T0107 |

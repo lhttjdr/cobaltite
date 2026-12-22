@@ -2,7 +2,7 @@
 id: T0120
 title: "CICS and DL/I under CHARSET\"EBCDIC\" (set by DIALECT\"ENTCOBOL\"): check EBCDIC support, then lift or keep the refusal"
 owner: runtime-engineer
-state: planned
+state: running
 priority: high
 size: M
 estimate_h: 2
@@ -10,10 +10,10 @@ actual_min: 0
 progress: 0
 started:
 finished:
-worktree:
-branch:
+worktree: ../koopa-rs-t0120-cics-ebcdic
+branch: t0120-cics-ebcdic
 depends: [T0119, T0171, T0174]
-claims:
+claims: [CICS/DLI CHARSET"EBCDIC" refusal in cobaltite-interp/ir/native, docs cics.md]
   - crates/cobaltite-interp/src/cics.rs (charset check only)
   - crates/cobaltite-interp/src/dli.rs (charset check only)
   - docs/{,zh/,ja/}cics.md, dli.md

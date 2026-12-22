@@ -7,9 +7,9 @@ size: M
 estimate_h: 2
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0162-cobsql-prescan
+branch: t0162-cobsql-prescan
 depends: [T0122]
 claims: [apps/cobaltite-cli, Project::settings_for]
 evidence: [tasks/T0122-cobsql-implementation.md Result (design, page IDs incl. qzy1742952329320); docs/todo.md COBSQL paragraph]

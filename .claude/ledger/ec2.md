@@ -135,3 +135,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 08:30 T0175 used 3 (rules manual_pages 2/2; target/tmp and release removed)
 - 2026-12-22 08:36 merge-196 (batch 196: T0102, T0122, T0174, T0175) used 20 (green first run: 207 binaries, 2419 passed, 0 failed; check 0 warnings; golden full/NIST Java IBM 380/392 GC 383/403 ISO 382/403 0 different/NIST compile 392/403/403; no conflicts; overview only line endings; main a8fa11029 pushed; merge-196 dirs removed)
 - 2026-12-22 08:38 merge-196: In use empty, no cargo: box.sh down (i-01d8cb329526417eb terminated)
+- 2026-12-22 09:15 PM: user approved a box for one round (T0103 T0162 T0120 T0176 T0173 + batch 197), then down. Deadline: tips committed green by 11:20, batch 197 at 11:30, box down before the 3 h limit.

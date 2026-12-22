@@ -7,9 +7,9 @@ size: S
 estimate_h: 0.8
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0176-procobol-include
+branch: t0176-procobol-include
 depends: [T0175]
 claims: [crates/cobaltite-cobol compiler_directives.rs replaced(), crates/cobaltite-procobol oracle.rs line rules]
 evidence: [see T0123/T0157 Pro*COBOL FORMAT pages]
