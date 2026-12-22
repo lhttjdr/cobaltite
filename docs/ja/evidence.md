@@ -1974,6 +1974,7 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
 - **GnuCOBOL の実測**（cobc 3.2、MSYS2 版、`-std=default`、`mf`、`ibm`、EUC-JP、テ = X'A5C6'）：
   - `DISPLAY 'C'` の後、X'A5' が 72 桁目、X'C6' が 73 桁目：「'?' is not defined」で、コンパイルしません。
   - 同じ位置でリテラルの中、引用符がその後にあるとき：「continuation character expected」。
+  - 同じ位置で、継続行に続くリテラルの中：コンパイルでき、リテラルには X'A5' だけが残ります（`YZ` の前の出力は `a5 59 5a`）。Shift_JIS で あ = X'82A0' が 72 桁目と 73 桁目にあるときも同じで、X'82' が残ります（2026-12-22 に実測、台帳 T0177）。
   - X'A5' が 6 桁目、X'C6' が 7 桁目：「invalid indicator '?' at column 7」。
   - 同じ文字が注記行（7 桁目が `*`）の 72 桁目と 73 桁目にあるとき：コンパイルして実行します。
   - 可変形式（`-fformat=variable`）：EUC の半角カタカナ 3 文字（6 バイト）と `*` は注記行になり、Shift_JIS（3 バイト）ではその行はプログラムテキストです。
@@ -2148,3 +2149,34 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
 - CHARSET、Visual COBOL 11.0 の HRCDRHCDIR1T：英数字のデータを受け取るか返すライブラリ ルーチンは EBCDIC では動作しない（そのデータは ASCII である必要がある）とだけあり、コマンド ラインには触れていません。
 - Server Express 2.0 の Programmer's Guide to Writing Programs 8.11（`prnals`）：DISPLAY、ACCEPT、システムに渡す名前を変換するとあり、コマンド ラインは挙げていません。
 - `ACCEPT … FROM COMMAND-LINE` も `CHARSET"EBCDIC"` では拒否します（`ACCEPT` の拡張で、8.11.2 は EBCDIC のデータではサポートされないとしています）。
+
+<a id="variable-format-column-250"></a>
+
+## 可変形式の行の終わり、IBM のマルチバイト文字を含むリテラル
+
+2026-12-22 に調査（台帳 T0177）。可変形式のプログラムテキストは 250 桁目で終わり、ほかの桁と同じくバイトで数えます（[utf8-source-columns](#utf8-source-columns)）。GnuCOBOL はその後のテキストを無視します。Micro Focus は上限しか示さないので、その後のテキストは拒否します。IBM には可変形式がありません。別に、IBM はマルチバイト文字を含むリテラルの継続を認めません。
+
+- **Micro Focus：上限だけ。**
+  - "The only difference from fixed format is that the B area has no fixed right margin, though for practical purposes this implementation restricts the maximum length of a source line to 250 single-byte or 125 double-byte characters"（Enterprise Developer 2.1、`HRLHLHINTR01U999`。Enterprise Developer 2.1 から 11.0 の日本語版も同じ。Visual COBOL 11.0 `ErOIdWdzdhiEX9h8JCbgXw`、12.0 `OBGYGeKWSP4ZyaeXvNcpBQ`）。
+  - 250 桁目より後のテキストをコンパイラーがどう扱うか（切る、エラー、読み続ける）を述べるページは見つかりませんでした。
+- **IBM：可変形式なし。** 参照形式は固定形式（B 領域は 72 桁目まで）か拡張形式（B 領域は 252 桁目まで）で、`SRCFORMAT` で選びます（COBOL for Linux on x86 1.2、SC28-3117-01、45 ページ）。Cobaltite の VARIABLE は Micro Focus の形式で、拡張形式はサポートしないので、IBM 方言では 250 桁目より後のテキストを拒否します。
+- **IBM：継続するリテラル。** "The following items cannot be continued: Multibyte user-defined words; DBCS literals; Alphanumeric literals containing multibyte characters; National literals containing multibyte characters"。16 進表記のリテラルは継続できます（SC28-3117-01、48 ページ。日本語リテラルは 35 ページも）。Enterprise COBOL 6.4 は DBCS 文字について同じことを述べます（SC27-8713-03、58 ページ）。
+- **Micro Focus：継続する DBCS リテラル。** N リテラルは "can not be split over two lines"（`HRLHLHDBCS01S012`）、DBCS リテラルは "cannot be continued across lines"（`HRLHLHDBCS01S013`。Enterprise Developer 2.1。Visual COBOL 3.0 から 11.0 の日本語のページも同じ：「N 定数を複数行にわたって続けることはできない」、「複数行にわたって DBCS 定数を記述することはできない」）。混合リテラルは継続できます："A mixed literal cannot be continued across lines. This restriction has been removed"（`HRLHLHDBCS01S015`）。そのとおり拒否します。間の空白行はリテラルを終わらせません（IBM："A blank line can be anywhere in a program"、SC28-3117-01、51 ページ）。
+- **GnuCOBOL、実測**（cobc 3.2.0、MSYS2 ucrt64、`-fformat=variable`、注記がなければソースは UTF-8）：
+
+| 場合 | cobc 3.2 |
+| --- | --- |
+| `DISPLAY 'A'` と 248 から 250 桁目の `'B'`（250 バイトの行） | `AB` を表示 |
+| 同じく `'B'` が 251 から 253 桁目 | `A` を表示：無視。`-std=mf`、`-std=ibm` も同じ |
+| `'B'` が 249 から 251 桁目 | "continuation character expected"：リテラルが 250 桁目で閉じていない |
+| 250 桁目の `X` | "'X' cannot be used here"：250 桁目はプログラムテキスト |
+| 250 から 252 バイト目の あ | バイト X'E3' について "... is not defined"：最初のバイトが残る |
+| 249 桁目までのリテラル、250 と 251 バイト目の é、`'YZ'` で継続 | コンパイルできる。出力の末尾は `c3 59 5a`（`-std=mf`、`ibm` も同じ） |
+| 同じく Shift_JIS の あ（X'82A0'） | コンパイルできる。出力の末尾は `82 59 5a` |
+| 250 桁目より後にテキストがある注記行（7 桁目が `*`） | コンパイルできる |
+
+- **決定**：GC は cobc と同じく 250 桁目より後のテキストを無視します。MF、IBM とその他の方言は、注記行以外の行のそこにある空白でないテキストを拒否します。250 桁目をまたぐ文字はすべての方言で拒否し、GC でも cobc が壊れたバイトを残すので拒否します。Pro\*COBOL は自身のメッセージ（IRECLEN）のままです。IBM 方言では、符号化で 2 バイト以上の文字を含むリテラルを継続する継続行を拒否します。
+- **探して見つからなかったもの**（2026-12-22）：
+  - ローカルの `reference/micro-focus/`（Enterprise Developer 2.1 から 12.0、Visual COBOL 2.0 から 12.0、英語と日本語）："250 single-byte"、「最長 250」：`HRLHLHINTR01U999` と `HRLHLHINTR01U008` だけ。"too long"、"exceed"：COBSQL（CSQL-F-046、コマンド行）と OpenESQL（COBDB0101、COBDB0119）のメッセージ、サンプル プログラムだけで、ソース行のものはありません。
+- **テスト**：`variable_format_ends_at_column_250`、`ibm_literals_with_multibyte_characters_are_not_continued`、`characters_of_unknown_bytes_in_variable_format`、`utf8_characters_across_an_area_are_refused`（apps/cobaltite-cli/tests/input.rs）。
+

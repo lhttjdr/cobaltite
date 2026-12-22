@@ -496,6 +496,8 @@ Enterprise Developer 9.0 的同一页面相同，10.0 和 11.0 没有这个页�
 | --- | --- |
 | 固定、自由、可变、TANDEM 格式 | ✔ |
 | 每字符多字节的编码中固定格式和可变格式的列 | ◐ MF、IBM、GC 和 Pro\*COBOL 按 `--encoding` 的字节计数，包括 UTF-8，副本文件也一样；其他方言用 Koopa 的列。UTF-8：IBM ◐，因为 Enterprise COBOL for z/OS 只读取 EBCDIC 源程序（SC27-8714-03，第 353 页），而直接证据，即列是字节位置（SC28-3117-01，第 648 页），来自 COBOL for Linux on x86 1.2，它不是该方言的版本；GC ✔（cobc 3.2，实测），MF ◐，因为它的页面只对自由格式（UTF8 的 256 字节，`qEqyn_rdUHZxTI1S~ofKyA`）和一般意义上的列（术语表）这样说；Pro\*COBOL 从 11.1 起拒绝非 ASCII 的 UTF-8。不执行：跨过区末尾的字符、字节数未知的字符，以及按字节计列时的 UTF-16（[input.md](input.md#源程序的编码)） |
+| 可变格式程序文本的结尾 | ◐ 第 250 列，按字节计数。GC ✔：其后的文本被忽略（cobc 3.2，实测）；MF ◐：其后的文本被拒绝，因为其页面只给出上限 "250 single-byte or 125 double-byte characters"（HRLHLHINTR01U999，`OBGYGeKWSP4ZyaeXvNcpBQ`）；IBM：拒绝，因为不支持其扩展源格式（B 区到第 252 列，SC28-3117-01，第 45 页），`PROCESS` 或 `CBL` 语句中的 `SRCFORMAT` 也被拒绝（SC28-3118-01，第 284 页）；其他方言拒绝。跨第 250 列的字符不执行（[input.md](input.md#源程序的编码)） |
+| 含多字节字符的字面量的续写 | IBM ✔ 拒绝，DBCS 字面量也拒绝（SC28-3117-01，第 48 页；DBCS 字符见 SC27-8713-03，第 58 页）；MF ✔ 续写混合字面量（HRLHLHDBCS01S015，"This restriction has been removed"），拒绝 N 或 G 字面量（HRLHLHDBCS01S012、HRLHLHDBCS01S013）；GC 全部续写（[input.md](input.md#源程序的编码)） |
 | 其他格式，例如 GnuCOBOL 的 COBOLX | ✘ |
 | 条件编译：`>>IF`、`>>EVALUATE`、`$IF` | ✔ |
 | 带 `PREFIXING`、`SUFFIXING` 和 `JOINING` 的 `COPY` | ◐ 依据 Micro Focus 的手册（Visual COBOL 11.0 的 HRLHLHCOMP02），没有与编译器比较过 ²³ |
@@ -731,7 +733,7 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../crates/cobaltite-rules/src
 
 `SORT` 总是保持键相同的记录和表元素的原有顺序。cobc 3.2 对表不这样做，即使有 `DUPLICATES` 也是如此。如果程序的两个 `SORT` 使用同一个工作文件，而只有第二个有 `COLLATING SEQUENCE`，cobc 对两者都使用它。
 
-在下一行继续的字面量，一直到第 72 列都含有空格，即使文件中因编辑器删除而没有这些空格也是如此。在 VARIABLE 格式中是第 250 列，与 cobc 3.2 相同。按 IBM 的手册，并且对 GnuCOBOL 以外的所有其他方言，`REPLACING` 和 `REPLACE` 查找调试行中的单词时，就像 `D` 不存在一样：对 cobc 3.2 而言，这些行是注释。如果程序是 `WITH DEBUGGING MODE`，`cobaltite run` 和 `java` 会执行这些行。对 cobc 而言，该子句也适用于文件中其后的所有程序。在 `REPLACING` 和 `REPLACE` 比较的文本中，按标准（4.2.1，分隔符）和 Micro Focus 的语言参考，连字符不是分隔符：`==AB1234==` 不匹配 `AB1234-NAME` 中的部分。括号和冒号是分隔符，所以像 `==(TAG)==` 这样的伪文本会在 `(TAG)-WEEK` 中匹配，与 Micro Focus 关于部分单词替换的示例相同。库文本可以在冒号中放置占位符，如 `:TAG:-NAME` 中的 `:TAG:`，用于部分单词替换（Visual COBOL 11.0 的 HRLHLHCOMP02，“The COPY Statement”）：它是单词的一部分，段名中也是如此（`:TAG:-SQL-ERROR-00.`）；单独出现时（`:CLAUSES:`）当作 REPLACING 要在那里放入的文本（测试 `placeholder_paragraph_names` 和 `issue_66_and_54_replacing`，在 crates/cobaltite-parser/tests/issues.rs）。
+在下一行继续的字面量，一直到第 72 列都含有空格，即使文件中因编辑器删除而没有这些空格也是如此。在 VARIABLE 格式中是第 250 列，与 cobc 3.2 相同；其后的文本不是程序文本，GC 忽略它，其他方言拒绝它（[input.md](input.md#源程序的编码)）。按 IBM 的手册，并且对 GnuCOBOL 以外的所有其他方言，`REPLACING` 和 `REPLACE` 查找调试行中的单词时，就像 `D` 不存在一样：对 cobc 3.2 而言，这些行是注释。如果程序是 `WITH DEBUGGING MODE`，`cobaltite run` 和 `java` 会执行这些行。对 cobc 而言，该子句也适用于文件中其后的所有程序。在 `REPLACING` 和 `REPLACE` 比较的文本中，按标准（4.2.1，分隔符）和 Micro Focus 的语言参考，连字符不是分隔符：`==AB1234==` 不匹配 `AB1234-NAME` 中的部分。括号和冒号是分隔符，所以像 `==(TAG)==` 这样的伪文本会在 `(TAG)-WEEK` 中匹配，与 Micro Focus 关于部分单词替换的示例相同。库文本可以在冒号中放置占位符，如 `:TAG:-NAME` 中的 `:TAG:`，用于部分单词替换（Visual COBOL 11.0 的 HRLHLHCOMP02，“The COPY Statement”）：它是单词的一部分，段名中也是如此（`:TAG:-SQL-ERROR-00.`）；单独出现时（`:CLAUSES:`）当作 REPLACING 要在那里放入的文本（测试 `placeholder_paragraph_names` 和 `issue_66_and_54_replacing`，在 crates/cobaltite-parser/tests/issues.rs）。
 
 带 `USE FOR DEBUGGING` 的节只在使用 `--debugging` 时执行，相当于 GnuCOBOL 的 `COB_SET_DEBUG=1` 和 IBM 的运行时选项 `DEBUG`。`cobaltite java` 略去这些节，因为 Java 没有这样的开关。`DEBUG-ITEM` 中的内容由规则 `debug-item` 决定。IBM 的手册没有说明 `DEBUG-LINE` 中的行号如何存放，也没有说明 `DEBUG-CONTENTS` 有多长。我们存放前面补零的行号，`DEBUG-CONTENTS` 中为 30 个字符。在以下情况中，我们不照 cobc 3.2 的做法，因为那必定是错误：
 

@@ -1641,6 +1641,18 @@ fn ibm(s: &Setting, _: &Rules) -> Effect {
         ("SQL", _) => only(s, &["ATTACH", "FLAG", "LINECOUNT", "MARGINS", "ONEPASS", "SOURCE", "TWOPASS", "VERSION", "XREF"]),
         ("SQLIMS", _) => only(s, &[]),
         ("EXIT" | "EX" | "ADATA", _) => Refused("which cannot be in the source"),
+        // SRCFORMAT of COBOL for Linux on x86 "cannot be specified in a PROCESS (or CBL) statement", only to
+        // cob2, in COBOPT or in a configuration file (SC28-3118-01, p. 284); EXTEND is the extended source
+        // format, whose lines end at column 252 (SC28-3117-01, p. 45), which Cobaltite does not read.
+        ("SRCFORMAT" | "SF", Some("EXTEND" | "E")) => Refused(
+            "which cannot be in a PROCESS or CBL statement, only given to cob2, in COBOPT or in a configuration file \
+             (COBOL for Linux on x86 1.2, SC28-3118-01, p. 284); its extended source format, whose lines end at column \
+             252 (SC28-3117-01, p. 45), is not supported",
+        ),
+        ("SRCFORMAT" | "SF", _) => Refused(
+            "which cannot be in a PROCESS or CBL statement, only given to cob2, in COBOPT or in a configuration file \
+             (COBOL for Linux on x86 1.2, SC28-3118-01, p. 284)",
+        ),
         ("OUTDD" | "OUT", Some("SYSOUT")) | ("WORD" | "WD", Some("CICS")) | ("XMLPARSE" | "XP", Some("XMLSS" | "X")) => Effect::None,
         ("NOADATA" | "NOCICS" | "NODEF" | "NODEFINE" | "NOEX" | "NOEXIT" | "NOSQL" | "NOSQLIMS" | "NOWD" | "NOWORD", None) => Effect::None,
         (name, _) if without_no(name, IBM_WITHOUT_EFFECT) => Effect::None,
@@ -3509,6 +3521,14 @@ mod tests {
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }
         assert_eq!(refusals(Dialect::Ibm, Line::Process("LIST,FOO(1)".into()), Place::BeforeAll), ["there is no option FOO(1)"]);
+        // SRCFORMAT "cannot be specified in a PROCESS (or CBL) statement" (COBOL for Linux on x86 1.2,
+        // SC28-3118-01, p. 284), and its EXTEND, the extended source format of 252 columns (SC28-3117-01,
+        // p. 45), is not read: refused, not taken as the fixed format.
+        for (option, extended) in [("SRCFORMAT(EXTEND)", true), ("SF(E)", true), ("SRCFORMAT(COMPAT)", false), ("SF(C)", false)] {
+            let all = refusals(Dialect::Ibm, Line::Process(option.into()), Place::BeforeAll);
+            assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {option}, which cannot be in a PROCESS or CBL statement")), "{all:?}");
+            assert!(all[0].contains("SC28-3118-01, p. 284") && all[0].contains("SC28-3117-01, p. 45") == extended, "{all:?}");
+        }
         let set = refusals(Dialect::Ibm, Line::Set("TRUNC".into()), Place::BeforeAll);
         assert_eq!(set, ["not supported: the option TRUNC, as the compiler has no SET directive"]);
         assert_eq!(refusals(Dialect::Ibm, Line::Other("PROPAGATE".into()), Place::InProgram), ["not supported: the directive PROPAGATE"]);

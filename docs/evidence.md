@@ -1992,6 +1992,7 @@ Checked on 2026-12-22 (ledger T0169). No manual tells in which area the compiler
 - **GnuCOBOL, measured** (cobc 3.2, MSYS2 build, `-std=default`, `mf` and `ibm`, EUC-JP, テ = X'A5C6'):
   - X'A5' in column 72 and X'C6' in 73, after `DISPLAY 'C'`: "'?' is not defined", nothing compiled.
   - The same inside a literal whose quote follows: "continuation character expected".
+  - The same inside a literal which goes on in a continuation line: compiled, the literal keeps X'A5' alone (output `a5 59 5a` before `YZ`); in Shift_JIS, あ = X'82A0' in columns 72 and 73, the same with X'82' (measured 2026-12-22, ledger T0177).
   - X'A5' in column 6 and X'C6' in 7: "invalid indicator '?' at column 7".
   - The same character at 72 and 73 of a comment line (`*` in column 7): compiled and run.
   - Variable format (`-fformat=variable`): three EUC katakana of half width (six bytes) and `*` make a comment line; in Shift_JIS (three bytes) the line is program text.
@@ -2166,3 +2167,34 @@ The page of 2022 lists STRING_SPLIT, LTRIM, RTRIM and TRIM among what is new, bu
 - CHARSET, HRCDRHCDIR1T of Visual COBOL 11.0: only that library routines which take or give alphanumeric data do not work with EBCDIC, as that data has to be ASCII; nothing on the command line.
 - 8.11 of the Programmer's Guide to Writing Programs of Server Express 2.0 (`prnals`): converted for DISPLAY, ACCEPT and names given to the system; the command line is not named.
 - `ACCEPT … FROM COMMAND-LINE` is refused with `CHARSET"EBCDIC"` too (an extension of `ACCEPT`, which 8.11.2 says is not supported with EBCDIC data).
+
+<a id="variable-format-column-250"></a>
+
+## The end of a line of variable format; IBM literals with multibyte characters
+
+Researched on 2026-12-22 (ledger T0177). The program text of variable format ends at column 250, counted in bytes as the other columns ([utf8-source-columns](#utf8-source-columns)). GnuCOBOL ignores the text after it; Micro Focus gives only the limit, so text after it is refused there; IBM has no variable format. Separately, IBM lets no literal with multibyte characters be continued.
+
+- **Micro Focus: the limit, nothing more.**
+  - "The only difference from fixed format is that the B area has no fixed right margin, though for practical purposes this implementation restricts the maximum length of a source line to 250 single-byte or 125 double-byte characters" (Enterprise Developer 2.1, `HRLHLHINTR01U999`; the same in the Japanese copies of Enterprise Developer 2.1 to 11.0; Visual COBOL 11.0 `ErOIdWdzdhiEX9h8JCbgXw`, 12.0 `OBGYGeKWSP4ZyaeXvNcpBQ`).
+  - No page found tells what the compiler does with text after column 250: cut, error or read on.
+- **IBM: no variable format.** Its reference format is fixed (area B to column 72) or extended (area B to column 252), chosen by `SRCFORMAT` (COBOL for Linux on x86 1.2, SC28-3117-01, p. 45). Cobaltite's VARIABLE is the format of Micro Focus; the extended format is not supported, so text after column 250 is refused in the dialect IBM.
+- **IBM: continued literals.** "The following items cannot be continued: Multibyte user-defined words; DBCS literals; Alphanumeric literals containing multibyte characters; National literals containing multibyte characters", while literals in hexadecimal notation may be (SC28-3117-01, p. 48; national literals also p. 35). Enterprise COBOL 6.4 says the same of DBCS characters (SC27-8713-03, p. 58).
+- **Micro Focus: continued DBCS literals.** An N literal "can not be split over two lines" (`HRLHLHDBCS01S012`), a DBCS literal "cannot be continued across lines" (`HRLHLHDBCS01S013`; Enterprise Developer 2.1; Japanese pages of Visual COBOL 3.0 to 11.0 the same: 「N 定数を複数行にわたって続けることはできない」, 「複数行にわたって DBCS 定数を記述することはできない」). A mixed literal may be continued: "A mixed literal cannot be continued across lines. This restriction has been removed" (`HRLHLHDBCS01S015`). Refused accordingly; a blank line between does not end a literal (IBM: "A blank line can be anywhere in a program", SC28-3117-01, p. 51).
+- **GnuCOBOL, measured** (cobc 3.2.0, MSYS2 ucrt64; `-fformat=variable`; sources in UTF-8 unless noted):
+
+| Case | cobc 3.2 |
+| --- | --- |
+| `DISPLAY 'A'` and `'B'` in columns 248 to 250 (a line of 250 bytes) | shows `AB` |
+| the same with `'B'` in columns 251 to 253 | shows `A`: ignored; the same with `-std=mf` and `-std=ibm` |
+| `'B'` in columns 249 to 251 | "continuation character expected": the literal ends open at 250 |
+| `X` in column 250 | "'X' cannot be used here": column 250 is program text |
+| あ in bytes 250 to 252 | "... is not defined" for the byte X'E3': the first byte stays |
+| a literal to column 249, é in bytes 250 and 251, continued with `'YZ'` | compiles; output ends `c3 59 5a` (also `-std=mf`, `ibm`) |
+| the same in Shift_JIS with あ (X'82A0') | compiles; output ends `82 59 5a` |
+| a comment line (`*` in column 7) with text after column 250 | compiles |
+
+- **Decision**: GC ignores the text after column 250, as cobc does; MF, IBM and the other dialects refuse non-blank text there in lines which are not comment lines; a character across column 250 is refused for all, for GC because cobc keeps broken bytes. Pro\*COBOL keeps its own message (IRECLEN). In the dialect IBM a continuation line which goes on with a literal holding a character of more than one byte in the encoding is refused.
+- **Searched without a result** (2026-12-22):
+  - Local `reference/micro-focus/` (Enterprise Developer 2.1 to 12.0, Visual COBOL 2.0 to 12.0, English and Japanese): "250 single-byte", 「最長 250」: only `HRLHLHINTR01U999` and `HRLHLHINTR01U008`; "too long", "exceed": only messages of COBSQL (CSQL-F-046, command line), OpenESQL (COBDB0101, COBDB0119) and a sample program, none on source lines.
+- **Tests**: `variable_format_ends_at_column_250`, `ibm_literals_with_multibyte_characters_are_not_continued`, `characters_of_unknown_bytes_in_variable_format`, `utf8_characters_across_an_area_are_refused` (apps/cobaltite-cli/tests/input.rs).
+
