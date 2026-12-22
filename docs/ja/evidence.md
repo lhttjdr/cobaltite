@@ -2662,3 +2662,28 @@ ODPI-C はホスト変数のバイトをそのまま渡せます。接続が NLS
 - データベースの文字セットは CONNECT の後で初めて分かります（T0249 のセッションブロック）が、エンコーディングは ODPI-C の接続時に決まります。したがって接続は常に NLS_LANG の文字セットを使う必要があり、これは Pro\*COBOL の OCI と同じです。データベースの文字セットが異なれば、Cobaltite の変換表ではなく Oracle が変換します。
 - JDBC Developer's Guide 19、4.4.3「Class oracle.sql.CHAR」（GUID-CFA6BCB6）：「All Oracle JDBC drivers handle all character data in the Java UCS2 character set. Using the oracle.sql.CHAR does not prevent conversions between the database character set and UCS2 character set」。GUID-98B72A83：「oracle.sql.CHAR is not an exact representation of the data in Oracle format. oracle.sql.CHAR is constructed from java.lang.String」。第 19 章「Globalization Support」：NLS_LANG は「has no effect」。したがって JDBC では CHAR データのデータベース上のバイトは得られません。RAW にキャストする SQL（UTL_RAW）なら得られますが、文が変わってしまいます。
 - テスト用の JA16SJIS データベース：gvenzl/oracle-free（`tools/oracle-db.sh` のイメージ）のデータベースは作成済みで、文字セットを設定する手段はありません（README に記載なし）。oracle/docker-images の `OracleDatabase/SingleInstance/dockerfiles/23.26.0/Containerfile.free` は download.oracle.com の RPM から Oracle Free を構築し、その `createDB.sh` は `oracle-free-26ai configure` でデータベースを作る前に `ORACLE_CHARACTERSET`（既定値 AL32UTF8）を `oracle-free-26ai.conf` の `CHARSET` に書き込みます。したがってこのイメージの初回起動で `-e ORACLE_CHARACTERSET=JA16SJIS` を指定すれば JA16SJIS のデータベースが得られます。まだ試していません。
+
+<a id="two-code-characters"></a>
+
+## Micro Focus と IBM：名前、REPLACING、定数で 2 つのコードを持つ同じ文字（T0281、2026-12-23）
+
+Shift_JIS で 2 つのコードを持つ文字、たとえば ≒ の X'8790'（NEC 13 区）と X'81E0'（JIS X 0208）、纊 の X'ED40'（NEC 選定 IBM 拡張）と X'FA5C'（IBM 拡張）は、異なる 2 つの文字として扱う。利用者語、COPY REPLACING と REPLACE の照合、翻訳時の英数字定数と DBCS 定数の比較のいずれにも当てはまる。マニュアルが比べるのは表現であり、文字ではない。この 2 つのコードそのものを挙げるページはない。各国文字定数は結果がわからない。どの表で変換するかをマニュアルが述べていないためである。
+
+- Micro Focus の利用者語（HRLHLHDBCS01S007、Enterprise Developer 2.1 英語版、Visual COBOL と Enterprise Developer 3.0 から 11.0 の日本語版；Server Express 5.1 WrapPack 2 の `lhdbcs01`）：「ある文字が DBCS および SBCS の両方に含まれている場合、その DBCS および SBCS の表現は等しいとは見なされない。」語はその表現で決まり、DBCS の中で 1 文字が 2 つのコードを持つ場合も同じである。
+- Micro Focus の REPLACING と REPLACE（Enterprise Developer 2.1 の HRLHLHCOMP02 と HRLHLHCOMP03）：原文は “if, and only if, the ordered sequence of text-words ... is equal, character for character” のときに一致する（日本語版では「一字一句同じである場合のみ」）。大文字と小文字を同じとみなすのは「COBOL 文字集合」だけで、DBCS の英字は含まない（HRLHLHCOMP02）。
+- Micro Focus の DBCS と NCHAR の比較条件（HRLHLHDBCS0ZU902 と HRLHLHEDBC0T）：「DBCS 文字を 2 進数として解釈し、その文字を表すビット パターンの数値に基づいて、文字の照合順序を決定する」；「データの変換、編集、または逆編集は行われない」。
+- Micro Focus の英数字比較（HRLHLHPDF60C）：「指定された文字照合順序に基づいて行われる」。PROGRAM COLLATING SEQUENCE で別の順序を指定しない限り、固有の順序である。
+- Micro Focus の各国文字定数（HRLHLHCLANU014F003）：「実行時の定数の値は、その定数の翻訳時の値を実行時の値に変換した結果の各国語文字列となる」。表を挙げていないので、X'8790' と X'81E0' が同じ UTF-16 になるかは書かれていない。SOURCE-ENCODING（GUID-8D8BB85B）と RUNTIME-ENCODING（GUID-12D27CD2）にもない。
+- IBM Enterprise COBOL 6.4 Language Reference：DBCS の利用者語では “DBCS-encoded uppercase and lowercase letters are not equivalent”（12 ページ）；“DBCS comparisons ... The comparison is based on the binary collating sequence of the hexadecimal values of the DBCS characters”（277 ページ）；REPLACE は “equal, character for character”（702 ページ）。ソースは EBCDIC で、CCSID は Programming Guide 6.4 の表 47（CODEPAGE、354 ページ）にあり、Shift_JIS のこの組は現れない。
+- IBM COBOL for Linux on x86 1.2：DBCS の比較は COLLSEQ(LOCALE) でない限り 2 進（Language Reference “DBCS comparisons”、250 ページ）；翻訳時のロケールがソースのコード ページ（IBM-943 など）を決める（Programming Guide 第 10 章、199 から 202 ページ）。COLLSEQ(LOCALE) ではロケールの順序になり、この組の順序を説明するページはここにない。
+- GnuCOBOL 3.2（`cobc -std=default`、`mf`、`ibm`、2026-12-23 に実行；GnuCOBOL だけの根拠）：X'8790' と X'81E0' の `'≒'` は等しくない；一方のコードで書いた REPLACE と COPY REPLACING は他方に一致しない；コードだけが違うデータ名は別の 2 つの名前である。
+
+探したが見つからなかったもの：
+
+- `reference/micro-focus/**/*.htm*`（全バージョン、日本語と英語）の 外字、機種依存、NEC 選定、IBM 拡張、同一の文字、Windows-31J、MS932、CP932、IBM-943、SJIS：USAGE のページ（機種依存性）と、コピーブックを SJIS で保存するツール（MDCLGEN、GUID-9F3D1A75）だけ。
+- Visual COBOL 11.0 の指令 NCHAR（HRCDRHCDIR4J）、JAPANESE（HRCDRHCDIR8V）、DBCS（HRCDRHCDIR2I）、DBCHECK（HRCDRHCDIR2H）：DBCHECK は DBCS 定数が有効な 16 ビット文字だけかを調べる；2 つのコードに触れるものはない。
+- 「Shift-JIS 文字エンコード」（GUID-5DA8A03E、JVM COBOL の配布の下；amc.rocketsoftware.co.jp の ED110、VC80、VC100、VC110 は同じページ；`reference/micro-focus/t0281/` に保存）：プラットフォームによって「異なる Shift-JIS 文字セットがサポートされている可能性があります」；等しいかどうかはない。microfocus.com のアドレス（`10252761.microfocus.com/documentation/cobol/30pu12/`）は名前解決できない。
+- 「サポートされている国別コード」（HHDATHCONF03、amc.rocketsoftware.co.jp の VC110 と VC30）：実行時の EBCDIC と ASCII の変換の MFCODESET 表で、コンパイラではない。
+- Net Express 5.0 の日本語 PDF（`reference/micro-focus/net-express-5.0-ja`）：pdftotext で読める日本語が得られず、検索していない。
+- Enterprise COBOL 6.1 の日本語版 Language Reference（SC43-3031-04）：pdftotext で読める日本語が得られない。
+- Micro Focus と NEC・IBM 拡張文字についての Web 検索 2 回（日本語と英語）：IBM-943 と IBM-932 についての IBM のページと、Shift_JIS 一般のページだけ。

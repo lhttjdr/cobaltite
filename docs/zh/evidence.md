@@ -2661,3 +2661,28 @@ ODPI-C 可以原样传递宿主变量的字节：连接以 NLS_LANG 的字符集
 - 数据库的字符集要到 CONNECT 之后才知道（T0249 的会话块），而编码在 ODPI-C 连接时就已确定。因此连接必须始终采用 NLS_LANG 的字符集，与 Pro\*COBOL 的 OCI 相同；数据库字符集不同时由 Oracle 转换，而不是 Cobaltite 的转换表。
 - JDBC Developer's Guide 19，4.4.3 “Class oracle.sql.CHAR”（GUID-CFA6BCB6）：“All Oracle JDBC drivers handle all character data in the Java UCS2 character set. Using the oracle.sql.CHAR does not prevent conversions between the database character set and UCS2 character set”；GUID-98B72A83：“oracle.sql.CHAR is not an exact representation of the data in Oracle format. oracle.sql.CHAR is constructed from java.lang.String”。第 19 章 “Globalization Support”：NLS_LANG “has no effect”。因此 JDBC 拿不到 CHAR 数据在数据库中的字节；只有转换为 RAW 的 SQL（UTL_RAW）可以，但那会改变语句。
 - 测试用的 JA16SJIS 数据库：gvenzl/oracle-free（`tools/oracle-db.sh` 使用的镜像）的数据库是预先建好的，没有设置字符集的选项（其 README 中没有）。oracle/docker-images 的 `OracleDatabase/SingleInstance/dockerfiles/23.26.0/Containerfile.free` 从 download.oracle.com 的 RPM 构建 Oracle Free，其 `createDB.sh` 在 `oracle-free-26ai configure` 建库之前把 `ORACLE_CHARACTERSET`（默认 AL32UTF8）写入 `oracle-free-26ai.conf` 的 `CHARSET`。因此首次启动该镜像时加 `-e ORACLE_CHARACTERSET=JA16SJIS` 即可得到 JA16SJIS 数据库；尚未试过。
+
+<a id="two-code-characters"></a>
+
+## Micro Focus 和 IBM：名字、REPLACING 和字面量中有两个编码的同一字符（T0281，2026-12-23）
+
+在 Shift_JIS 中有两个编码的字符，如 ≒ 的 X'8790'（NEC 13 区）和 X'81E0'（JIS X 0208），或 纊 的 X'ED40'（NEC 选定 IBM 扩展）和 X'FA5C'（IBM 扩展），算作两个不同的字符。这适用于用户定义字、COPY REPLACING 和 REPLACE 的匹配，以及编译时字母数字和 DBCS 字面量的比较。手册比较的是表示，不是字符。没有页面直接提到这两个编码。国家字面量的结果未知，因为手册没有说用哪张表转换。
+
+- Micro Focus 用户定义字（HRLHLHDBCS01S007，Enterprise Developer 2.1 英文版、Visual COBOL 和 Enterprise Developer 3.0 至 11.0 日文版；Server Express 5.1 WrapPack 2 的 `lhdbcs01`）：“Where a character exists in both the DBCS and SBCS character sets, its DBCS and SBCS representations will not be regarded as equivalent.” 因此字由其表示决定，DBCS 中一个字符有两个编码时也一样。
+- Micro Focus REPLACING 和 REPLACE（Enterprise Developer 2.1 的 HRLHLHCOMP02 和 HRLHLHCOMP03）：文本“if, and only if, the ordered sequence of text-words ... is equal, character for character”时匹配。大小写只对 “the COBOL character set” 折叠，不对 DBCS 字母（HRLHLHCOMP02：“each lower-case letter is equivalent to the corresponding upper-case letter as specified for the COBOL character set”）。
+- Micro Focus DBCS 和 NCHAR 比较条件（HRLHLHDBCS0ZU902 和 HRLHLHEDBC0T）：“the collating sequence used is based on the numeric values of the bit patterns representing the characters, interpreted as if they were binary numbers”；“No conversion, editing, or de-editing is done”。
+- Micro Focus 字母数字比较（HRLHLHPDF60C）：按 “a specified collating sequence of characters”，除非 PROGRAM COLLATING SEQUENCE 指定其他序列，否则为本机序列。
+- Micro Focus 国家字面量（HRLHLHCLANU014F003）：运行时的值 “results from converting the compile-time value of the literal to its runtime equivalent”。没有说用哪张表，所以 X'8790' 和 X'81E0' 是否得到相同的 UTF-16 没有说明。SOURCE-ENCODING（GUID-8D8BB85B）和 RUNTIME-ENCODING（GUID-12D27CD2）也没有说。
+- IBM Enterprise COBOL 6.4 Language Reference：DBCS 用户定义字 “DBCS-encoded uppercase and lowercase letters are not equivalent”（第 12 页）；“DBCS comparisons ... The comparison is based on the binary collating sequence of the hexadecimal values of the DBCS characters”（第 277 页）；REPLACE “equal, character for character”（第 702 页）。源程序是 EBCDIC，CCSID 见 Programming Guide 6.4 的表 47（CODEPAGE，第 354 页），其中不出现 Shift_JIS 的这种编码对。
+- IBM COBOL for Linux on x86 1.2：DBCS 比较按二进制，除非 COLLSEQ(LOCALE)（Language Reference “DBCS comparisons”，第 250 页）；编译时的 locale 决定源程序的代码页，如 IBM-943（Programming Guide 第 10 章，第 199 至 202 页）。COLLSEQ(LOCALE) 时按 locale 的顺序，这里没有页面说明这对编码的顺序。
+- GnuCOBOL 3.2（`cobc -std=default`、`mf` 和 `ibm`，2026-12-23 运行；只作为 GnuCOBOL 的证据）：X'8790' 和 X'81E0' 的 `'≒'` 比较不相等；用一个编码写的 REPLACE 和 COPY REPLACING 不匹配另一个编码；只有编码不同的数据名是两个名字。
+
+查过但没有结果：
+
+- `reference/micro-focus/**/*.htm*`（所有版本，日文和英文）中的 外字、機種依存、NEC 選定、IBM 拡張、同一の文字、Windows-31J、MS932、CP932、IBM-943 和 SJIS：只有 USAGE 页面（機種依存性）和把副本保存为 SJIS 的工具（MDCLGEN，GUID-9F3D1A75）。
+- Visual COBOL 11.0 的指令 NCHAR（HRCDRHCDIR4J）、JAPANESE（HRCDRHCDIR8V）、DBCS（HRCDRHCDIR2I）和 DBCHECK（HRCDRHCDIR2H）：DBCHECK 检查 DBCS 字面量是否只含有效的 16 位字符；都没有说到两个编码。
+- “Shift-JIS 文字エンコード”（GUID-5DA8A03E，在 JVM COBOL 的部署之下；amc.rocketsoftware.co.jp 的 ED110、VC80、VC100 和 VC110 是同一页面；保存在 `reference/micro-focus/t0281/`）：各平台 “may support different Shift-JIS character sets”；没有说相等。它在 microfocus.com 的地址（`10252761.microfocus.com/documentation/cobol/30pu12/`）无法解析。
+- “サポートされている国別コード”（HHDATHCONF03，amc.rocketsoftware.co.jp 的 VC110 和 VC30）：运行时 EBCDIC 与 ASCII 转换的 MFCODESET 表，与编译器无关。
+- Net Express 5.0 的日文 PDF（`reference/micro-focus/net-express-5.0-ja`）：pdftotext 得不到可读的日文，所以没有搜索。
+- Enterprise COBOL 6.1 的日文 Language Reference（SC43-3031-04）：pdftotext 也得不到可读的日文。
+- 两次网络搜索（日文和英文），关于 Micro Focus 与 NEC 或 IBM 扩展字符：只有 IBM 关于 IBM-943 和 IBM-932 的页面和关于 Shift_JIS 的一般页面。
