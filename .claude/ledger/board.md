@@ -8,21 +8,27 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 46/53 merged, 6 active, 0 blocked | 93% of 103.39999999999999 h | 31.9 | 7.3 h | see 进度 | 0 without estimate |
-| Medium priority | 2/26 merged, 2 active, 2 blocked | 15% of 22.2 h | 1.8 | 18.8 h | see 进度 | 14 without estimate |
+| High priority | 46/55 merged, 8 active, 0 blocked | 98% of 105.39999999999999 h | 35.9 | 1.8 h | see 进度 | 0 without estimate |
+| Medium priority | 2/26 merged, 2 active, 2 blocked | 19% of 22.2 h | 2.4 | 18.0 h | see 进度 | 14 without estimate |
 | Low priority | 0/34 merged, 0 active, 7 blocked | 0% of 0.3 h | 0.0 | 0.3 h | see 进度 | 33 without estimate |
 
 ## Tasks
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T0163](tasks/T0163-cobsql-refusals-lint.md) | MF COBSQL (c): semantics refusals and lint SQL007 (CSQL-I-003) | procobol-engineer | high | running | 0% | T0162 |
-| [T0179](tasks/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | running | 0% | T0120 |
-| [T0103](tasks/T0103-mf-2x-partial-open.md) | MF 2.1–2.3: grammar marks for the 16 syntaxes in PARTIAL_OPEN (485 checks) | grammar-engineer | high | review | 53% | T0102 |
-| [T0120](tasks/T0120-cics-dli-ebcdic.md) | CICS and DL/I under CHARSET\"EBCDIC\" (set by DIALECT\"ENTCOBOL\"): check EBCDIC support, then lift or keep the refusal | runtime-engineer | high | review | 100% | T0119, T0171, T0174 |
-| [T0162](tasks/T0162-cobsql-prescan.md) | MF COBSQL (b): pre-scan that sets sql=oracle in the CLI and Project::settings_for | procobol-engineer | high | review | 100% | T0122 |
-| [T0176](tasks/T0176-procobol-line-rules-include.md) | Pro*COBOL line rules are never applied to copybooks and EXEC SQL INCLUDE members | procobol-engineer | high | review | 100% | T0175 |
-| [T0178](tasks/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | planned | 0% | T0176 |
+| [T0103](tasks/T0103-mf-2x-partial-open.md) | MF 2.1–2.3: grammar marks for the 16 syntaxes in PARTIAL_OPEN (485 checks) | grammar-engineer | high | ready-to-merge | 100% | T0102 |
+| [T0120](tasks/T0120-cics-dli-ebcdic.md) | CICS and DL/I under CHARSET\"EBCDIC\" (set by DIALECT\"ENTCOBOL\"): check EBCDIC support, then lift or keep the refusal | runtime-engineer | high | ready-to-merge | 100% | T0119, T0171, T0174 |
+| [T0162](tasks/T0162-cobsql-prescan.md) | MF COBSQL (b): pre-scan that sets sql=oracle in the CLI and Project::settings_for | procobol-engineer | high | ready-to-merge | 100% | T0122 |
+| [T0163](tasks/T0163-cobsql-refusals-lint.md) | MF COBSQL (c): semantics refusals and lint SQL007 (CSQL-I-003) | procobol-engineer | high | ready-to-merge | 87% | T0162 |
+| [T0176](tasks/T0176-procobol-line-rules-include.md) | Pro*COBOL line rules are never applied to copybooks and EXEC SQL INCLUDE members | procobol-engineer | high | ready-to-merge | 100% | T0175 |
+| [T0178](tasks/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | ready-to-merge | 100% | T0176 |
+| [T0179](tasks/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | ready-to-merge | 100% | T0120 |
+| [T0180](tasks/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | ready-to-merge | 100% | T0179 |
+| [T0182](tasks/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-22)
+
+Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
+
+ after column 7 in fixed format; an indented `$SET` in free format is silently dropped by the parser | grammar-engineer | high | planned | 0% | T0177, T0163 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0032](tasks/done/T0032-mf-adis-checks.md) | Micro Focus screen: remaining checks against Adis | runtime-engineer | high | merged | 100% |  |
@@ -71,8 +77,8 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0175](tasks/done/T0175-utf8-byte-columns-impl.md) | UTF-8 sources in MF/IBM/GC: count columns in bytes (implementation of T0172) | runtime-engineer | high | merged | 100% | T0169 |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
-| [T0177](tasks/T0177-variable-250-ibm-mb-continuation.md) | Variable format not cut at column 250; IBM 'literal with multibyte characters cannot be continued' not enforced | runtime-engineer | medium | running | 0% | T0175 |
 | [T0173](tasks/T0173-mf-include-column-followup.md) | MF ++INCLUDE column conflict: fetch VC 12.0 pages; TRUNCINC first-line rule; pin BASIS in fixed format | grammar-engineer | medium | ready-to-merge | 100% | T0167, T0122 |
+| [T0177](tasks/T0177-variable-250-ibm-mb-continuation.md) | Variable format not cut at column 250; IBM 'literal with multibyte characters cannot be continued' not enforced | runtime-engineer | medium | ready-to-merge | 100% | T0175 |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |
 | [T0038](tasks/T0038-mf-functions-13-15.md) | MF intrinsic functions of levels 13 to 15 | manual-researcher | medium | blocked | 0% |  |
 | [T0007](tasks/T0007-java-plsql-blocks.md) | Java: run the PL/SQL interpreter blocks (last NOT_YET of item 39) | java-engineer | medium | planned | 0% |  |
@@ -135,7 +141,8 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0056](tasks/T0056-java-used-accessors.md) | Java: generate only the accessors that are used | java-engineer | low | planned | 0% |  |
 | [T0057](tasks/T0057-java-constants-and-spaces.md) | Java: keep constant names; readable initial values of spaces | java-engineer | low | planned | 0% |  |
 | [T0160](tasks/T0160-lsp-adaptive-pause.md) | LSP: shorter or adaptive wait before analysis (PAUSE 250 ms) | runtime-engineer | low | planned | 0% | T0148 |
-| [T0155](tasks/T0155-undefined-call-release-holes.md) | IBM rest of area: undefined bytes passed by CALL USING, unchecked after CALL, RELEASE FROM (holes since T0110) | runtime-engineer | 2 | running | 0% | T0134 |
+| [T0181](tasks/T0181-undefined-reads-through-pointer-global.md) | IBM rest of area: unchecked reads of marked bytes through a BY VALUE pointer in a callee and of a GLOBAL FD record in a nested program; RETURNING forget test | runtime-engineer | 2 | review | 100% | T0155 |
+| [T0155](tasks/T0155-undefined-call-release-holes.md) | IBM rest of area: undefined bytes passed by CALL USING, unchecked after CALL, RELEASE FROM (holes since T0110) | runtime-engineer | 2 | ready-to-merge | 100% | T0134 |
 | [T0144](tasks/T0144-openesql-odbc-run.md) | OpenESQL: run EXEC SQL through ODBC (CONNECT forms, SQLSTATE to SQLCODE, binding, kind) | procobol-engineer | 2 | blocked | 80% | T0131 |
 | [T0127](tasks/T0127-docs-phase2-plan.md) | Docs phase 2 — split big docs, chapter folders, path rewrite (to be split) | pm | 1 | planned | 0% | T0125, T0126, T0069, T0060, T0061, T0106, T0107 |
 | [T0133](tasks/T0133-nist-java-gc-javac-flake.md) | NIST Java GC flake under load — "1 not compiled by javac", then "Could not find or load main class | java-engineer | 3 | planned | 0% |  |
@@ -144,6 +151,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0150](tasks/T0150-mq-interpreter-mode.md) | IBM MQ: Rust client (feature mq) and interpreter mode \"ibm-mq\" for CALL 'MQ...' | runtime-engineer | 2 | planned | 0% | T0140, T0149 |
 | [T0151](tasks/T0151-mq-native-java-mock.md) | IBM MQ: native same-or-refuse, Java refusal, mock mode with two-way tests | runtime-engineer | 3 | planned | 0% | T0150 |
 | [T0152](tasks/T0152-java-initialize-replacing-occurs.md) | Java: INITIALIZE REPLACING of an OCCURS item translates to code javac rejects (no index) | java-engineer | 2 | planned | 0% | T0143 |
+| [T0183](tasks/T0183-undefined-global-external-short-read.md) | IBM rest of area: short READ of a parent's GLOBAL file by a nested program, or of an EXTERNAL file, leaves no marks (unchecked later use) | runtime-engineer | 2 | planned | 0% | T0181 |
 | [T0124](tasks/done/T0124-sqlda-float-ibm-hex.md) | Method 4 FLOAT (4) buffers under IBM rules (COMP-1 hexadecimal?) | manual-researcher, then procobol-engineer | 2 | merged | 100% | T0109 |
 | [T0125](tasks/done/T0125-docs-toc-openers.md) | Docs phase 1a/c/d — docs/README.md table of contents, root README link, uniform openers | docs-writer | 1 | merged | 100% |  |
 | [T0126](tasks/done/T0126-docs-design-diagrams.md) | Docs phase 1b — four design diagrams as SVG | docs-writer | 1 | merged | 100% |  |

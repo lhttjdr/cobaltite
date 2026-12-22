@@ -8,6 +8,7 @@ stale: check with `pgrep` before trusting them.
 ## In use
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
+- T0181 runtime-engineer since 2026-12-22 10:46: round 2: check, interp, java, cli compile, NIST 79
 
 
 ## Log
@@ -142,3 +143,26 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 09:41 T0120 used 15 (interp cics_options/cics/dli/ebcdic/options, rules manual_pages, cli compile 7/7 no Skipped, workspace check 0 warnings; target/tmp removed; box left up for others)
 - 2026-12-22 09:42 T0173 used 5 (fix round: parser dialects, semantics options, manual_pages, cli copybooks, workspace check 0 warnings; target/tmp and release removed; box left up)
 - 2026-12-22 09:43 T0103 used 35 (box left up: batch 197 round)
+- 2026-12-22 09:47 T0176 used 3 (review tests: check 0 warnings, rules lib 35/35, cli input 31/31; target/tmp removed; box left up)
+- 2026-12-22 09:55 T0179 used 6 (workspace check 0 warnings, description lib 21, interp cics 59/cics_options 15/described/ebcdic, cli compile all no Skipped; target/tmp removed; box left up for the round)
+- 2026-12-22 09:56 T0120 used 8 (review fixes: interp cics 59/cics_options 17/dli 14/ebcdic 12, manual_pages 2/2, cli compile 7/7 no Skipped, check 0 warnings; target/tmp removed; box left up for others)
+- 2026-12-22 10:00 T0179 used 4 (after merging t0120: workspace check 0 warnings, description lib 21, interp cics 59/cics_options 17/described 10/dli 14/ebcdic 15, rules manual_pages 2, cli compile 1/1 no Skipped; target/tmp removed; box left up for the round)
+- 2026-12-22 09:59 T0103 used 20 (second round; box left up for batch 197)
+- 2026-12-22 10:01 T0178 used 7 (workspace check 0 warnings x2, rules lib 36 + manual_pages 2, cobol lib 12, grammars pro_cobol 1, cli input 32/32, interp sql 116/116; target/tmp removed; box left up for the round)
+- 2026-12-22 10:00 T0162 used 6 (fix round: workspace check 0 warnings, rules cobsql 14 + manual_pages 2, project 28, interp cobsql 5, backend all, lsp, cli input 31/project 2/format 35; target/tmp removed; box left up for others)
+- 2026-12-22 10:04 T0177 used 15 (workspace check 0 warnings x2; cobol/parser/semantics/interp/rules 1433 passed 0 failed; cli input 32/32, format 35/35; golden full release 3/3; manual_pages 2/2; target/tmp and release removed; box left up for the round)
+- 2026-12-22 10:06 T0163 used 18 (workspace check 0 warnings x3; interp cobsql 8, rules cobsql 14 + manual_pages 2, lint 8 + all lint/semantics, cli input 31 + project 2, project lib 28, backend project 15, after merging t0162 6a15bd497; target/tmp removed; box left up for others)
+- 2026-12-22 10:07 T0162 used 3 (re-review fixes: workspace check 0 warnings, rules cobsql 14 + manual_pages 2, project 28, cli input 32; target/tmp removed; box left up for others)
+- 2026-12-22 10:08 T0155 used 10 (check 0 warnings, runtime/interp/java files_and_calls+keyed_and_sorted/cli compile/manual_pages, NIST 79 programs (16 named + IC + ST) plain/Java/compiled unchanged; target/tmp and release removed; box left up for the round)
+- 2026-12-22 10:11 T0179 used 4 (review fixes: workspace check 0 warnings, description lib 21, interp cics 59/cics_options 17/described 10/ebcdic 18/micro_focus 126, rules manual_pages 2, cli compile 1/1 no Skipped; target/tmp removed; box left up for the round)
+- 2026-12-22 10:14 T0178 used 9 (host variables round: workspace check 0 warnings x2, core+parser+semantics+interp 64 binaries 1300/0, cli input 33/33, copybooks 5/5, manual_pages 2/2, golden full release 3/3; target/tmp and release removed; box left up for the round)
+- 2026-12-22 10:20 T0177 used 12 (fix rounds: check 0 warnings x2; rules+cobol 101/0; cobol/parser/semantics/interp/rules 1366/0; cli input 33/33, format 35/35; golden full release 3/3; manual_pages 2/2; target/tmp and release removed; box left up for the round)
+- 2026-12-22 10:20 T0180 used 6 (workspace check 0 warnings, description lib 21, interp cics 59/cics_options 18/described 10/ebcdic 18, cli compile 1/1, manual_pages 2; target/tmp removed; box left up for the round)
+- 2026-12-22 10:25 T0155 used 12 (round 2: check 0 warnings, runtime/native/interp/ir, java files_and_calls+keyed_and_sorted, cli compile, manual_pages, NIST 79 plain/Java/compiled unchanged; target/tmp and release removed; box left up for the round)
+- 2026-12-22 10:25 T0178 used 6 (review fixes: workspace check 0 warnings, cli input 33/33 x3, rules lib 36, manual_pages 2, cobol lib 12; target/tmp removed; box left up for the round)
+- 2026-12-22 10:27 T0103 used 27 (third round: e463a520b check 0 warnings, diagrams 10/10, dialects 122/122, manual_pages 2/2, semantics+interp 43 ok, golden full release 510/510 + 459/459; ad88dae96 and 9bee27518 check/diagrams/dialects/manual_pages green; diagnostic diagrams runs x3; target/tmp removed; box left up)
+- 2026-12-22 10:29 T0163 used 20 (second round, registration line forgotten, logged here: check workspace 0 warnings x3, interp cobsql 13 + sql 116, rules cobsql 14 + manual_pages 2, lint, semantics, project lib 28, cli input 32 + project 2, backend project 15, after merging t0162 101381c48; target/tmp removed; box left up for others)
+- 2026-12-22 10:38 T0163 used 8 (re-review round: check workspace 0 warnings x2, interp cobsql 13 + sql 116, rules cobsql 14 + manual_pages 2, cli input 33, semantics + lint ok; target/tmp removed; box left up for others)
+- 2026-12-22 10:41 T0181 used 10 (check 0 warnings, interp all, java files_and_calls+keyed_and_sorted, cli compile, manual_pages, NIST 79 plain/Java/compiled unchanged; target/tmp and release removed; box left up for the round)
+- 2026-12-22 10:42 T0103 used 15 (READ order MF<19 and MF<18 variants, INVOKE: check 0 warnings x4, diagrams/dialects, manual_pages, semantics+interp 43 ok x3, golden full release 510/510 + 459/459 x3; RM pair specs-only set; diagnostic runs x3; target/tmp removed; box left up)
+- 2026-12-22 10:48 T0103 used 5 (constructor rule: check 0 warnings, diagrams 10/10, dialects 122/122, manual_pages 2/2, semantics+interp 43 ok, golden full release 510/510 + 459/459; target/tmp removed; box left up)
