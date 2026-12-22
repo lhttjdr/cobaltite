@@ -13,7 +13,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_ir::undefined;
-use cobaltite_ir::{Condition, FileId, Operand, Operation, Place};
+use cobaltite_ir::{Condition, End, FileId, Operand, Operation, Place};
 
 use crate::syntax::{position, Result};
 use crate::texts::quoted;
@@ -23,6 +23,12 @@ impl Translator<'_> {
     /// Whether a file of the program can have undefined bytes.
     pub fn tracks_undefined(&self) -> bool {
         undefined::has_tracked(self.ir)
+    }
+
+    /// The program whose storage the marks which it makes are in, as `Cobol.forget` forgets only
+    /// those (`cobaltite_ir::undefined::own_watched`).
+    fn owner(&self) -> String {
+        quoted(self.ir.name.as_bytes())
     }
 
     /// Whether READ can leave bytes of the record area of this file undefined.
@@ -93,14 +99,51 @@ impl Translator<'_> {
         if !operations.iter().all(|o| undefined::is_followed(o)) || !ends.iter().all(|e| undefined::end_is_followed(e)) {
             // The marks of what its operations which are not followed can change are forgotten,
             // or all if that is not known (`undefined::forgotten`).
-            let changed: Option<Vec<&Place>> = operations.iter().filter(|o| !undefined::is_followed(o)).map(|o| undefined::forgotten(o)).collect::<Option<Vec<_>>>().map(|v| v.concat());
+            let forgotten: Option<Vec<&Place>> = operations.iter().filter(|o| !undefined::is_followed(o)).map(|o| undefined::forgotten(o)).collect::<Option<Vec<_>>>().map(|v| v.concat());
             // What STRING, UNSTRING and INSPECT use is checked first (`undefined::forgetting_uses`).
             let read: Vec<&Place> = operations.iter().filter(|o| !undefined::is_followed(o)).flat_map(|o| undefined::forgetting_uses(o)).collect();
             for line in self.check_places(&read)? {
                 self.method.line(line);
             }
-            let ends_known = ends.iter().all(|e| undefined::end_is_followed(e) || undefined::end_forgotten(e).is_some());
-            match changed.filter(|_| ends_known) {
+            // What its operations which are followed use, such as the copies for BY CONTENT, which
+            // no operation before put something into; then the arguments of a CALL
+            // (`undefined::call_uses`). Not after an operation which forgets all marks.
+            let mut used: Vec<Cow<Place>> = Vec::new();
+            let mut set: Vec<&Place> = Vec::new();
+            let same = |a: &Place, b: &Place| format!("{a:?}") == format!("{b:?}");
+            let mut forgets_all = false;
+            for o in &operations {
+                if !undefined::is_followed(o) {
+                    match undefined::forgotten(o) {
+                        Some(places) => set.extend(places),
+                        None => {
+                            forgets_all = true;
+                            break;
+                        }
+                    }
+                    continue;
+                }
+                // As the interpreter: a MOVE uses only the bytes which reach its receiving item.
+                let mut these: Vec<Cow<Place>> = match self.ir.carries_undefined {
+                    true => undefined::uses(o).into_iter().map(Cow::Borrowed).collect(),
+                    false => undefined::used(self.ir, o),
+                };
+                these.retain(|p| !set.iter().any(|s| same(s, p)));
+                used.extend(these);
+                set.extend(changed(o));
+            }
+            if !forgets_all {
+                used.extend(ends.iter().flat_map(|e| undefined::call_uses(e)).map(Cow::Borrowed));
+            }
+            let used: Vec<&Place> = used.iter().map(|p| &**p).collect();
+            for line in self.check_places(&used)? {
+                self.method.line(line);
+            }
+            // A CALL forgets the marks of what the program called can change (`undefined::call_forgotten`).
+            let called: Vec<&Place> = ends.iter().flat_map(|e| undefined::call_forgotten(e)).collect();
+            let ends_known = ends.iter().all(|e| undefined::end_is_followed(e) || undefined::end_forgotten(e).is_some() || matches!(e, End::Call { .. }));
+            let forgotten: Option<Vec<&Place>> = forgotten.map(|a| [a, called].concat());
+            match forgotten.filter(|_| ends_known) {
                 Some(places) => {
                     for p in places {
                         if let Some(area) = self.watched_area(p)? {
@@ -108,7 +151,7 @@ impl Translator<'_> {
                         }
                     }
                 }
-                None => self.method.line("Cobol.forget();"),
+                None => self.method.line(format!("Cobol.forget({});", self.owner())),
             }
             return Ok(());
         }
@@ -173,7 +216,8 @@ impl Translator<'_> {
         let (Some(_), Operation::Move { to, .. }) = (self.carried(o), o) else { return Ok(false) };
         for t in to {
             let area = self.watched_area(t)?.expect("what a watched item is moved to is watched");
-            self.method.line(format!("Cobol.carry({taken}, {area}, {});", undefined::is_justified(t)));
+            let owner = self.owner();
+            self.method.line(format!("Cobol.carry({taken}, {area}, {}, {owner});", undefined::is_justified(t)));
         }
         Ok(true)
     }
@@ -213,7 +257,7 @@ impl Translator<'_> {
     pub fn read_to(&self, file: FileId, area: &str) -> Option<String> {
         let name = &self.fields.files[file];
         let file_name = quoted(self.ir.files[file].name.as_bytes());
-        self.tracks_file(file).then(|| format!("Cobol.readTo({area}, {name}.length(), {file_name});"))
+        self.tracks_file(file).then(|| format!("Cobol.readTo({area}, {name}.length(), {file_name}, {});", self.owner()))
     }
 
     /// Before WRITE or REWRITE: what checks the part of the record which is written.
@@ -229,7 +273,8 @@ impl Translator<'_> {
 /// what they [carry](undefined::carries) can go with the bytes: MOVE; INITIALIZE, "as if a series of
 /// implicit MOVE statements" ("INITIALIZE statement", p. 352 of the Language Reference of 6.4); and
 /// WRITE and REWRITE FROM, "equivalent to ... MOVE identifier-1 TO record-name-1" and then the WRITE
-/// or REWRITE ("FROM phrase", pp. 304, 432 and 473). RELEASE forgets the marks.
+/// or REWRITE ("FROM phrase", pp. 304, 432 and 473). RELEASE FROM checks its sending item as used,
+/// as a program with SORT carries no marks.
 fn carries_in(s: &Tree) -> bool {
     matches!(s.name(), Some("moveStatement" | "initializeStatement")) || is_write(s)
 }

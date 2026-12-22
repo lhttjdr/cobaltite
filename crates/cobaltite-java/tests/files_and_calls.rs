@@ -647,6 +647,64 @@ fn undefined_rest_of_area() {
     assert!(shown.ends_with("FAILED") && !shown.contains('|'), "{shown:?}");
 }
 
+/// A CALL uses its arguments, BY REFERENCE and BY CONTENT ("CALL statement", pp. 320 and 321 of the
+/// Language Reference of 6.4): passing bytes which READ left undefined is the error. After it only
+/// the marks of the arguments are forgotten. RELEASE ... FROM is a MOVE and then the RELEASE
+/// ("RELEASE statement", p. 430): the MOVE uses its sending item, and the marks stay after it.
+#[test]
+fn undefined_passed_and_released() {
+    let main = |name: &str, procedure: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '@/{name}.dat' FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
+             FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 9.\n\
+             01 W PIC X(3) VALUE 'XYZ'.\nPROCEDURE DIVISION.\n\
+             OPEN OUTPUT F. MOVE 'ABC' TO R. MOVE 3 TO L. WRITE R. CLOSE F. OPEN INPUT F. READ F.\n{procedure}\nSTOP RUN.\n"
+        )
+    };
+    let sub = |name: &str| {
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nLINKAGE SECTION.\n01 K PIC X(3).\nPROCEDURE DIVISION USING K.\nDISPLAY 'CALLED ' K. GOBACK.\n")
+    };
+    let calls = [
+        ("UPASSR", "CALL 'UPASSRS' USING R. DISPLAY 'NO'."),
+        ("UPASSC", "CALL 'UPASSCS' USING BY CONTENT R. DISPLAY 'NO'."),
+        ("UPASSP", "CALL 'UPASSPS' USING R(1:3). DISPLAY R(1:3) '|'. DISPLAY R."),
+        ("UPASSW", "CALL 'UPASSWS' USING W. DISPLAY W '|'. DISPLAY R(3:2)."),
+        ("UPASSB", "CALL 'UPASSBS' USING BY CONTENT R(1:3). DISPLAY R(4:1)."),
+    ];
+    let groups: Vec<Vec<String>> = calls.iter().map(|(name, procedure)| vec![main(name, procedure), sub(&format!("{name}S"))]).collect();
+    check_groups("undefined passed by call", &groups, &[]);
+    // STRING in a program called forgets only the marks of its own storage, not those of its caller.
+    let callee = "IDENTIFICATION DIVISION.\nPROGRAM-ID. UKEPTS.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+                  SELECT G ASSIGN TO '@/UKEPTS.dat' FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
+                  FD G RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 GR PIC X(6).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(6).\n\
+                  PROCEDURE DIVISION.\nSTRING 'X' DELIMITED BY SIZE INTO W. DISPLAY 'DONE'. GOBACK.\n";
+    let caller = main("UKEPT", "CALL 'UKEPTS'. DISPLAY R(1:3) '|'. DISPLAY R.");
+    check_groups("undefined kept by callee", &[vec![caller, callee.to_string()]], &[]);
+    // Nor does a program called without such a file, also not at the end of the INPUT PROCEDURE of its SORT.
+    let callee = "IDENTIFICATION DIVISION.\nPROGRAM-ID. UKSRTS.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT W ASSIGN TO 'w'.\n\
+                  DATA DIVISION.\nFILE SECTION.\nSD W.\n01 SR.\n 05 SK PIC X(3).\nPROCEDURE DIVISION.\nM SECTION. M1.\n\
+                  SORT W ASCENDING KEY SK INPUT PROCEDURE GIVE OUTPUT PROCEDURE TAKE. GOBACK.\n\
+                  GIVE SECTION. G1. RELEASE SR FROM 'XYZ'.\nTAKE SECTION. T1. RETURN W AT END DISPLAY 'NONE' NOT AT END DISPLAY SR END-RETURN.\n";
+    let caller = main("UKSRT", "CALL 'UKSRTS'. DISPLAY R(1:3) '|'. DISPLAY R.");
+    check_groups("undefined kept by callee with SORT", &[vec![caller, callee.to_string()]], &[]);
+    let sorted = |name: &str, release: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '@/{name}.dat' FILE STATUS S.\nSELECT W ASSIGN TO 'w'.\nDATA DIVISION.\nFILE SECTION.\n\
+             FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).\nSD W.\n01 SR.\n 05 SK PIC X(3).\n 05 SREST PIC X(3).\n\
+             WORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 9.\nPROCEDURE DIVISION.\nM SECTION. M1.\n\
+             OPEN OUTPUT F. MOVE 'ABC' TO R. MOVE 3 TO L. WRITE R. CLOSE F.\n\
+             SORT W ASCENDING KEY SK INPUT PROCEDURE GIVE OUTPUT PROCEDURE TAKE. STOP RUN.\n\
+             GIVE SECTION. G1. OPEN INPUT F. READ F. {release} CLOSE F.\n\
+             TAKE SECTION. T1. RETURN W AT END DISPLAY 'NONE' NOT AT END DISPLAY SR '|' END-RETURN.\n"
+        )
+    };
+    let releases = [("URELR", "RELEASE SR FROM R."), ("DRELP", "RELEASE SR FROM R(1:3)."), ("URELD", "RELEASE SR FROM R(1:3). DISPLAY R.")];
+    let groups: Vec<Vec<String>> = releases.iter().map(|(name, release)| vec![sorted(name, release)]).collect();
+    check_groups("undefined released", &groups, &[]);
+}
+
 /// An index item given to another program, as IC106A and IC207A do: its bytes go there.
 #[test]
 fn passed_indexes() {

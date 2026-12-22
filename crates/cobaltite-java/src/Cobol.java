@@ -2478,13 +2478,17 @@ final class Cobol {
      * undefined any more, all are forgotten at statements which change storage in ways which
      * are not followed, and a program which uses them ends.
      */
-    private record Undefined(char[] all, int from, int to, String file) {}
+    private record Undefined(char[] all, int from, int to, String file, String owner) {}
 
     private static final List<Undefined> undefined = new ArrayList<>();
 
-    /** Forgets all undefined bytes. */
-    static void forget() {
-        undefined.clear();
+    /**
+     * Forgets the undefined bytes of the storage of the program {@code owner}, which made them: a statement of
+     * it which changes storage in ways which are not followed can change only those. The marks of other programs
+     * stay, as cobaltite_ir::undefined::own_watched tells.
+     */
+    static void forget(String owner) {
+        undefined.removeIf(u -> owner.equals(u.owner));
         taken.clear();
         unknown.clear();
     }
@@ -2685,11 +2689,11 @@ final class Cobol {
     }
 
     /** After a READ which gave a record of `length` characters to this area. */
-    static void readTo(Area area, int length, String file) {
+    static void readTo(Area area, int length, String file, String owner) {
         defines(area);
         if (length < area.size) {
             int at = area.offset();
-            undefined.add(new Undefined(area.root(), at + length, at + area.size, file));
+            undefined.add(new Undefined(area.root(), at + length, at + area.size, file, owner));
         }
     }
 
@@ -2710,10 +2714,10 @@ final class Cobol {
                 continue;
             }
             if (u.from < Math.min(from, u.to)) {
-                rest.add(new Undefined(all, u.from, Math.min(from, u.to), u.file));
+                rest.add(new Undefined(all, u.from, Math.min(from, u.to), u.file, u.owner));
             }
             if (Math.max(to, u.from) < u.to) {
-                rest.add(new Undefined(all, Math.max(to, u.from), u.to, u.file));
+                rest.add(new Undefined(all, Math.max(to, u.from), u.to, u.file, u.owner));
             }
         }
         undefined.clear();
@@ -2733,7 +2737,7 @@ final class Cobol {
         List<Undefined> marks = new ArrayList<>();
         for (Undefined u : undefined) {
             if (u.all == all && u.from < at + area.size && at < u.to) {
-                marks.add(new Undefined(null, Math.max(u.from, at) - at, Math.min(u.to, at + area.size) - at, u.file));
+                marks.add(new Undefined(null, Math.max(u.from, at) - at, Math.min(u.to, at + area.size) - at, u.file, null));
             }
         }
         taken.add(new Taken(area.size, marks));
@@ -2744,7 +2748,7 @@ final class Cobol {
      * {@code justified} ("Alignment rules", p. 174, and "JUSTIFIED clause", p. 198 of the Language Reference of 6.4),
      * gets their marks.
      */
-    static void carry(int n, Area area, boolean justified) {
+    static void carry(int n, Area area, boolean justified, String owner) {
         Taken t = taken.get(n);
         int at = area.offset();
         char[] all = area.root();
@@ -2753,7 +2757,7 @@ final class Cobol {
             int from = Math.max(u.from + shift, 0);
             int to = Math.min(u.to + shift, area.size);
             if (from < to) {
-                undefined.add(new Undefined(all, at + from, at + to, u.file));
+                undefined.add(new Undefined(all, at + from, at + to, u.file, owner));
             }
         }
     }

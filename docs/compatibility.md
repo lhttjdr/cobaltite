@@ -1622,25 +1622,44 @@ This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefine
   - An elementary item moved to a numeric or edited item is converted, which uses all of it.
   - `WRITE ... FROM`, `REWRITE ... FROM` and `INITIALIZE` move the same way ("FROM phrase", pp. 304,
     432 and 473; "INITIALIZE statement", p. 352), in Java too: the record gets the marks before the part
-    which is written is checked. `RELEASE` forgets them.
+    which is written is checked.
+  - `RELEASE ... FROM` is a `MOVE` and then the `RELEASE` ("RELEASE statement", p. 430). As a program
+    with `SORT` carries no marks, that `MOVE` uses its sending item. `RELEASE` changes nothing else in
+    storage, so the marks stay after it.
   - Java follows this in these statements only; in others the sending item is checked as used.
 - That can only be told while all which changes the memory is seen. `ACCEPT` puts its value into the
   whole of its item, so it forgets only the marks of that item.
   - `STRING` changes only the part of its item which it fills ("STRING statement", p. 461), `INSPECT`
     only some characters, and what `UNSTRING` changes is not followed either. So all that these use is
-    checked, their receiving items too, and then all marks are forgotten, as at `CALL` and the like.
+    checked, their receiving items too, and then all marks are forgotten, as at `INVOKE`, `EXEC CICS`
+    and the like.
   - A program with such a statement does not carry marks with `MOVE`: there a `MOVE` of undefined bytes
     is the error, as the use of undefined bytes stays refused.
   - Nor are marks carried into storage which other programs use: `LINKAGE`, `EXTERNAL` and `GLOBAL`
     items. A `MOVE` of undefined bytes to them is the error.
   - Nor does a program carry marks which can go back to the program which called it (`USING`, or a
     `GOBACK`, `EXIT PROGRAM` or end of its procedure division which can be reached), unless it is the
-    first program of the run. A `CALL` in its caller forgets all marks, also those of its own
-    `WORKING-STORAGE`, which keeps its contents until the next call; so there a `MOVE` of undefined
-    bytes is the error.
+    first program of the run. Its own `WORKING-STORAGE` keeps its contents until the next call, and
+    marks carried there would have to be kept across the calls; this is not done, so there a `MOVE` of
+    undefined bytes is the error.
     - In Java the first program of the run is the one whose class gets `main`, which no other
       program calls; it need not be the first source (`ksub.cbl kmain.cbl` starts with `KMAIN`).
       Every program which others call is never the first.
+- A statement which is not followed and does not tell what it changes forgets only the marks of its
+  program's own storage, which only that program marks. So `STRING` in a program called leaves the
+  undefined bytes of its caller's record undefined.
+- A `CALL` uses its arguments, and passing undefined bytes is the error, at the `CALL`.
+  - Evidence: `BY REFERENCE` the item "occupies the same storage area as the data item in the called
+    program", and `BY CONTENT` the program called gets its value ("CALL statement", pp. 320 and 321).
+    No program called checks what its `LINKAGE` items have, so it cannot carry the marks.
+  - After the `CALL` only the marks of its `BY REFERENCE` arguments and its `RETURNING` item are
+    forgotten: the rest of a record which was passed in part stays undefined.
+  - The marks of a record which is `GLOBAL`, `EXTERNAL` or of a `GLOBAL` file, or whose address a
+    statement takes, stay too, though another program can change it: a later use of its undefined
+    bytes is refused rather than let through.
+  - A program with a `CALL` still carries no marks with `MOVE`.
+  - What the program called puts after the end of its argument, into the rest of the record, keeps the
+    marks: a later use of those bytes is refused.
 - What `ACCEPT ... FROM ENVIRONMENT` of Micro Focus leaves undefined is not carried either:
   HRLHLHPDF801 says only that the item is undefined, so a `MOVE` of it is the error.
 - Only the program's own items in the record area, and the items to which a `MOVE` carries its bytes, are

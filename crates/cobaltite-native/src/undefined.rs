@@ -53,12 +53,6 @@ impl Ctx {
     }
 }
 
-/// Forgets all marks, before a statement which changes storage in ways which are not followed.
-#[no_mangle]
-pub unsafe extern "C" fn cbl_forget(ctx: *mut Ctx) {
-    (*ctx).undefined.marks.clear();
-}
-
 /// The bytes of the item `name` are used.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_used(ctx: *mut Ctx, ptr: *const u8, len: u64, name: u32) {

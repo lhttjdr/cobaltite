@@ -819,10 +819,16 @@ These [options in the source](compatibility.md#options-in-the-source) change wha
   `SSRANGE(ZLEN)` in Java.
 - GnuCOBOL: `CALLFH`, `REMOVE`.
 
-For IBM, using the rest of the record area after a shorter record is told only up to a statement which is not followed,
-such as `ACCEPT`, `STRING` or `CALL`, not through items which point into the area, and not for a file whose records
+For IBM, using the rest of the record area after a shorter record is told only up to a statement of the same program which
+is not followed and does not tell what it changes, such as `STRING` or `INSPECT`, not through items which point into the area, and not for a file whose records
 all have the length of the area by their descriptions, though one which is read can be shorter. After a `READ` which fails
 the whole record area is undefined as well ("READ statement notes" in the Language Reference of 6.4); that is not told.
+
+For IBM, bytes of the rest of the record area which a program called puts there keep their marks, so a later use of
+them is refused though they are defined: those after the end of an argument `BY REFERENCE`, which it can reach up to
+the end of the record, and those of `GLOBAL`, `EXTERNAL` or addressed records which a statement of it changes in ways
+which are not followed. Open: following what a program called changes there, in the interpreter, Java and compiled
+programs alike.
 
 A `MOVE` from a numeric item of `USAGE DISPLAY` whose characters are not digits to another one of `USAGE DISPLAY`
 (also an edited one) moves the number which `run.invalid-zoned` reads. For GnuCOBOL that is not what cobc 3.2 does: it
