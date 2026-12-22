@@ -2010,14 +2010,12 @@ fn currency_symbol(value: &str, family: &str, by_picture_symbol: bool) -> Result
 }
 
 /// Why `value` cannot be a currency string with PICTURE SYMBOL (literal-6).
-/// The encoding of the file of a node: UTF-8 for a file which began with the byte order mark of UTF-8, which
-/// overrides SOURCE-ENCODING (GUID-8D8BB85B), else that of the sources.
+/// The encoding of the file of a node, in which it was read: UTF-8 for a file which began with the byte order mark
+/// of UTF-8, which overrides SOURCE-ENCODING (GUID-8D8BB85B); that of an `[[override]]` of the project for a copybook;
+/// else that of the sources (cobaltite_cobol::util::file_encoding, whose settings the parse of this thread left).
 fn file_encoding(node: &Rc<Tree>) -> Option<String> {
     let file = node.start_token().and_then(|t| t.start().resource().cloned());
-    match file.is_some_and(|f| cobaltite_core::util::was_read_with_byte_order_mark(std::path::Path::new(&*f))) {
-        true => Some("UTF-8".to_string()),
-        false => cobaltite_core::util::source_encoding(),
-    }
+    cobaltite_cobol::util::file_encoding(file.as_deref())
 }
 
 fn currency_string(value: &str, family: &str, encoding: Option<&str>) -> Result<(), String> {

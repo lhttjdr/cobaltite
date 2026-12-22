@@ -309,3 +309,34 @@ fn byte_order_mark_of_utf16_is_refused_guid_8d8bb85b() {
         assert!(format!("{out}{errors}").contains(&format!("the byte order mark of {name}, which makes it {name} for Micro Focus")), "{out} {errors}");
     }
 }
+
+/// The currency string of Micro Focus has at most 32 bytes (HRLHLHPDF205), bytes of the encoding of the file it is
+/// in: eleven kanji are 22 bytes of Shift_JIS and 33 of UTF-8. A copybook with the byte order mark of UTF-8 under a
+/// program in Shift_JIS counts them in UTF-8 (GUID-8D8BB85B), and one with an `[[override]]` in its own encoding.
+#[test]
+fn currency_string_counts_bytes_of_its_file_hrlhlhpdf205_guid_8d8bb85b() {
+    let eleven = "漢字漢字漢字漢字漢字漢";
+    let sjis: Vec<u8> = eleven.chars().flat_map(|c| if c == '漢' { [0x8A, 0xBF] } else { [0x8E, 0x9A] }).collect();
+    let book = |mark: &[u8], literal: &[u8]| [mark, b"       SPECIAL-NAMES.\n           CURRENCY SIGN IS\n               '", literal, b"'\n               WITH PICTURE SYMBOL '#'.\n"].concat();
+    let program = b"       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       ENVIRONMENT DIVISION.\n       CONFIGURATION SECTION.\n           COPY BOOK.\n       PROCEDURE DIVISION.\n           STOP RUN.\n";
+    let long = "can only have 32 bytes, by HRLHLHPDF205";
+    let f = Folder::new("currency", &[("P.cbl", program.to_vec()), ("copy/BOOK.cpy", book(b"", &sjis)), ("cobaltite.toml", project("Shift_JIS", None))]);
+    let check = |f: &Folder| texts(&document(&f.0, &["check", "--json", "--project", ".", "P.cbl"]));
+    // In Shift_JIS, 22 bytes.
+    let all = check(&f);
+    assert!(!all.iter().any(|(_, t)| t.contains(long) || t.contains("no character")), "{all:?}");
+    // With the mark, in UTF-8: 33 bytes.
+    std::fs::write(f.0.join("copy/BOOK.cpy"), book(MARK, eleven.as_bytes())).unwrap();
+    let all = check(&f);
+    assert!(all.iter().any(|(_, t)| t.contains(long)), "{all:?}");
+    // With an `[[override]]` of UTF-8, without the mark: 33 bytes too.
+    std::fs::write(f.0.join("copy/BOOK.cpy"), book(b"", eleven.as_bytes())).unwrap();
+    std::fs::write(f.0.join("cobaltite.toml"), project("Shift_JIS", Some("UTF-8"))).unwrap();
+    let all = check(&f);
+    assert!(all.iter().any(|(_, t)| t.contains(long)), "{all:?}");
+    // And one of Shift_JIS under a program in UTF-8: 22 bytes.
+    std::fs::write(f.0.join("copy/BOOK.cpy"), book(b"", &sjis)).unwrap();
+    std::fs::write(f.0.join("cobaltite.toml"), project("UTF-8", Some("Shift_JIS"))).unwrap();
+    let all = check(&f);
+    assert!(!all.iter().any(|(_, t)| t.contains(long) || t.contains("no character")), "{all:?}");
+}
