@@ -126,8 +126,89 @@ fn moves() {
 fn nodbspace() {
     let data = "01 R.\n   05 N PIC N(3) VALUE N\"日\".";
     assert_eq!(shown(&source("NODBSPACE", "", data, "    DISPLAY R"), SJIS), bytes(&[&NICHI, b"    \n"]));
-    // DBSPACE"MIXED" is refused, as its page does not tell which spaces it pads with.
-    refused(&source("DBSPACE\"MIXED\"", "", data, "    DISPLAY R"), Some(Platform::Windows), Some(SJIS), "HRCDRHCDIR2J");
+    // DBSPACE"MIXED" is a form of DBSPACE, which makes the DBCS space that of the system (HRCDRHCDIR2J).
+    assert_eq!(shown(&source("DBSPACE\"MIXED\"", "", data, "    DISPLAY R"), SJIS), bytes(&[&NICHI, &SPACE, &SPACE, b"\n"]));
+}
+
+/// DBSPACE"MIXED" (HRCDRHCDIR2J): in IF, EVALUATE and PERFORM UNTIL a PIC G or N item is equal to SPACE if each pair
+/// of bytes is a DBCS space or two spaces of one byte, an alphanumeric item if it has spaces of one byte and DBCS
+/// spaces mixed, these anywhere but within it, and of two data items of different lengths without a difference
+/// within the shorter the rest of the longer is compared with SPACE so. Not equal is the opposite.
+#[test]
+fn dbspace_mixed_comparisons_hrcdrhcdir2j() {
+    let data = "01 X PIC X(6).\n01 Y PIC X(4) VALUE \"AB\".\n01 N PIC N(2).\n01 I PIC 9 VALUE 0.\n01 S2 PIC X(2) VALUE SPACES.";
+    let procedure = "    MOVE X\"208140208140\" TO X\n\
+                     \x20   IF X = SPACE DISPLAY \"1\" END-IF\n\
+                     \x20   IF X NOT = SPACES DISPLAY \"NO\" END-IF\n\
+                     \x20   EVALUATE X WHEN SPACE DISPLAY \"2\" END-EVALUATE\n\
+                     \x20   EVALUATE TRUE WHEN X = SPACE DISPLAY \"3\" END-EVALUATE\n\
+                     \x20   PERFORM UNTIL X = SPACE OR I = 5 ADD 1 TO I END-PERFORM\n\
+                     \x20   DISPLAY I\n\
+                     \x20   MOVE X\"414220208140\" TO X\n\
+                     \x20   IF X = Y DISPLAY \"5\" END-IF\n\
+                     \x20   IF Y NOT = X DISPLAY \"NO\" END-IF\n\
+                     \x20   MOVE S2 TO N\n\
+                     \x20   IF N = SPACE DISPLAY \"6\" END-IF\n\
+                     \x20   MOVE X\"208140204120\" TO X\n\
+                     \x20   IF X = SPACE DISPLAY \"NO\" ELSE DISPLAY \"7\" END-IF";
+    assert_eq!(shown(&source("DBSPACE\"MIXED\"", "", data, procedure), SJIS), b"1\n2\n3\n0\n5\n6\n7\n");
+    // With DBSPACE they are not equal, by the general rule.
+    let procedure = "    MOVE X\"208140208140\" TO X\n    IF X = SPACE DISPLAY \"NO\" ELSE DISPLAY \"1\" END-IF\n\
+                     \x20   MOVE S2 TO N\n    IF N = SPACE DISPLAY \"NO\" ELSE DISPLAY \"2\" END-IF";
+    assert_eq!(shown(&source("DBSPACE", "", data, procedure), SJIS), b"1\n2\n");
+    // The order of DBSPACE and NODBSPACE after it counts: they turn MIXED off.
+    assert_eq!(shown(&source("DBSPACE\"MIXED\" DBSPACE", "", data, procedure), SJIS), b"1\n2\n");
+}
+
+/// DBSPACE"MIXED" defines only the comparisons for equal or not equal in IF, EVALUATE and PERFORM UNTIL of data items
+/// with SPACE or with each other (HRCDRHCDIR2J). Others, with a literal, of a level 88, of SEARCH, or for an order, are
+/// by the general rule where the relation holds or fails by it as it would of equal operands, and stop the program where
+/// it does not: `X >= SPACE` and `SPACE <= X` go on with DBCS spaces in X, `X > SPACE` and `X <= SPACE` stop.
+/// CHARSET"EBCDIC" with it
+/// is undefined, a directive which sets DBSPACE after it is not told, and its DBCS space needs the code page.
+#[test]
+fn dbspace_mixed_refusals_hrcdrhcdir2j() {
+    let data = "01 X PIC X(6).\n   88 EMPTY VALUE SPACE.\n01 Y PIC X(4) VALUE \"AB\".";
+    let set = "DBSPACE\"MIXED\"";
+    let refusal = cobaltite_runtime::MIXED_SPACES;
+    for statement in ["IF X > SPACE DISPLAY \"GT\" END-IF", "IF X <= SPACE DISPLAY \"LE\" END-IF", "IF EMPTY DISPLAY \"EMPTY\" END-IF"] {
+        let procedure = format!("    MOVE X\"208140208140\" TO X\n    {statement}");
+        let shown = String::from_utf8_lossy(&shown(&source(set, "", data, &procedure), SJIS)).into_owned();
+        assert!(shown.contains(refusal), "{statement}: {shown}");
+    }
+    let procedure = "    MOVE X\"414220208140\" TO X\n    IF X = \"AB\" DISPLAY \"AB\" END-IF";
+    let shown_ab = String::from_utf8_lossy(&shown(&source(set, "", data, procedure), SJIS)).into_owned();
+    assert!(shown_ab.contains(refusal), "{shown_ab}");
+    // Where both rules give the same, it goes on.
+    let procedure = "    MOVE \"AB\" TO X\n    IF X = \"AB\" DISPLAY \"AB\" END-IF\n    IF X > SPACE DISPLAY \"GT\" END-IF\n\
+                     \x20   MOVE SPACES TO X\n    IF EMPTY DISPLAY \"EMPTY\" END-IF";
+    assert_eq!(shown(&source(set, "", data, procedure), SJIS), b"AB\nGT\nEMPTY\n");
+    let procedure = "    MOVE X\"208140208140\" TO X\n    IF X >= SPACE DISPLAY \"GE\" END-IF\n\
+                     \x20   IF SPACE <= X DISPLAY \"LE\" END-IF\n\
+                     \x20   EVALUATE X WHEN SPACE THRU \"Z\" DISPLAY \"IN\" END-EVALUATE";
+    assert_eq!(shown(&source(set, "", data, procedure), SJIS), b"GE\nLE\nIN\n");
+    // SEARCH and SEARCH ALL, whose WHEN the page does not name: the same, also for the order by which SEARCH ALL
+    // halves the table.
+    let table = "01 T.\n   05 E OCCURS 3 ASCENDING KEY K INDEXED BY I.\n      10 K PIC X(4).";
+    let all = "    SEARCH ALL E AT END DISPLAY \"NONE\"\n      WHEN K(I) = \"AB\" DISPLAY \"FOUND\" END-SEARCH";
+    let serial = "    SET I TO 1\n    SEARCH E AT END DISPLAY \"NONE\"\n      WHEN K(I) = SPACE DISPLAY \"SP\" END-SEARCH";
+    let run = |keys: &str, statement: &str| {
+        let procedure = format!("    MOVE X\"{keys}\" TO T\n{statement}");
+        String::from_utf8_lossy(&shown(&source(set, "", table, &procedure), SJIS)).into_owned()
+    };
+    assert_eq!(run("414120204142202041432020", all), "FOUND\n");
+    assert_eq!(run("414120204142202020202020", serial), "SP\n");
+    assert_eq!(run("414120204143202041442020", all), "NONE\n");
+    for (keys, statement) in [("414120204142814041432020", all), ("414120202081402041432020", serial)] {
+        let shown = run(keys, statement);
+        assert!(shown.contains(refusal), "{keys}: {shown}");
+    }
+    let win = Some(Platform::Windows);
+    let procedure = "    IF X = SPACE DISPLAY \"S\" END-IF";
+    refused(&source("DBSPACE\"MIXED\" CHARSET\"EBCDIC\"", "", data, procedure), win, Some(SJIS), "HRCDRHCDIR2J");
+    refused(&source("CHARSET\"EBCDIC\" DBSPACE\"MIXED\"", "", data, procedure), win, Some(SJIS), "HRCDRHCDIR2J");
+    refused(&source("DBSPACE\"MIXED\" NCHAR\"2\"", "", data, procedure), win, Some(SJIS), "no page tells whether the rules of MIXED");
+    refused(&source(set, "", data, procedure), win, None, "give the encoding of the source");
 }
 
 /// The VALUE of a DBCS item is a DBCS literal (HRLHLHDBCS0X, VC 11.0 en 6Tlwicy59myjFRX_0OWDvA) or SPACE
@@ -215,7 +296,7 @@ fn dbcs_compare_with_alphanumeric_refused() {
             assert!(e.iter().any(|e| e.contains(page)), "{condition} {page}: {e:?}");
         }
     }
-    // SPACE is compared; DBSPACE"MIXED", which is refused, would only widen that (HRCDRHCDIR2J).
+    // SPACE is compared; DBSPACE"MIXED" only widens what is equal to it (HRCDRHCDIR2J, `dbspace_mixed_comparisons_hrcdrhcdir2j`).
     assert!(lowered(&source("", "", data, "    IF N = SPACE DISPLAY \"Y\" END-IF"), win, Some(SJIS)).is_ok());
 }
 

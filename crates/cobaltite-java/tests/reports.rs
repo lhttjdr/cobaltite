@@ -83,3 +83,20 @@ fn before_reporting() {
     let procedure = "PERFORM G. MOVE '2' TO K1. PERFORM G. MOVE '3' TO K1. PERFORM G.";
     check("report-declaratives", &[(&format!("CONTROLS FINAL K1 {PAGE}"), &groups, declaratives, procedure)]);
 }
+
+/// RWHARDPAGE of Micro Focus (HRCDRHCDIR5T): a form feed after the last line of a page in place of the empty lines,
+/// also after a full page; with TERMPAGE, the default, the last page is still filled (HRCDRHCDIR6Y). Java prints what
+/// the interpreter prints, which `hard_pages_of_micro_focus` of cobaltite-interp pins.
+#[test]
+fn hard_pages_of_micro_focus_hrcdrhcdir5t() {
+    let all = format!("01 TYPE RH LINE 1.@RH01 TYPE PH LINE 2.@PH{DETAIL}01 TYPE PF LINE 9.@PF01 TYPE RF LINE 10.@RF");
+    let full = format!("01 TYPE PH LINE 1.@PH{DETAIL}01 TYPE PF LINE 10.@PF");
+    let last = format!("01 TYPE PH LINE 1.@PH{DETAIL}");
+    let groups = [
+        ("$SET RWHARDPAGE NOTERMPAGE\n", "RHP0", &all, "PERFORM G 6 TIMES."),
+        ("$SET RWHARDPAGE NOTERMPAGE\n", "RHP1", &full, "PERFORM G 7 TIMES."),
+        ("$SET RWHARDPAGE\n", "RHP2", &last, "PERFORM G 2 TIMES."),
+    ]
+    .map(|(set, name, groups, procedure)| vec![format!("{set}{}", report(name, PAGE, groups, "", procedure))]);
+    check_groups_by("report-hard-pages", &groups, &[], Dialect::MicroFocus);
+}

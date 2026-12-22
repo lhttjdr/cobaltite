@@ -994,6 +994,34 @@ pub unsafe extern "C" fn cbl_compare(ctx: *mut Ctx, program: u32, at: u32, ai: u
     }
 }
 
+/// [MF] [`cbl_compare`] with DBSPACE"MIXED" (HRCDRHCDIR2J): `space` is the DBCS space, its first byte high;
+/// `defined` is 1 if the page defines the comparison (see `Mixed` in cobaltite-runtime); `relation` is the code of the
+/// relation, see `relation_holds` there.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_compare_mixed(
+    ctx: *mut Ctx,
+    program: u32,
+    at: u32,
+    ai: u32,
+    ap: *const u8,
+    al: u64,
+    bt: u32,
+    bi: u32,
+    bp: *const u8,
+    bl: u64,
+    space: u32,
+    defined: u32,
+    relation: u32,
+) -> i32 {
+    let ctx = &mut *ctx;
+    let mixed = cobaltite_runtime::Mixed { space: (space as u16).to_be_bytes(), defined: defined != 0 };
+    let result = cobaltite_runtime::compare_mixed(ctx.source(at, ai, bytes(ap, al)), ctx.source(bt, bi, bytes(bp, bl)), ctx.meta.programs[program as usize].collation.as_ref(), mixed, |o| cobaltite_runtime::relation_holds(relation, o));
+    match result {
+        Ok(o) => ordering(o),
+        Err(fault) => ctx.fault(fault),
+    }
+}
+
 /// The LIKE condition of RM/COBOL. `how` has 1 for TRIMMED LEFT, 2 for TRIMMED RIGHT, 4 for
 /// CASE-INSENSITIVE and 8 if the pattern is an item, whose trailing spaces are not part of it.
 #[no_mangle]

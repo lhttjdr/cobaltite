@@ -1595,7 +1595,8 @@ impl Lowerer<'_> {
     fn if_statement(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         // What is in the branches is looked at even if the condition is not
         // supported, to find everything which is not.
-        let condition = self.condition(&part(s, "condition")?);
+        // [MF] Its comparisons are of those which DBSPACE"MIXED" defines (HRCDRHCDIR2J).
+        let condition = self.with_mixed(true, || self.condition(&part(s, "condition")?));
         let body = |n: &str| s.child_named(n).and_then(|p| p.child_named("nestedStatements"));
         let (result, condition) = match condition {
             Ok(c) => (Ok(()), c),
@@ -1607,7 +1608,7 @@ impl Lowerer<'_> {
     }
 
     fn evaluate(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
-        let subjects = s.children_named("subject").iter().map(|n| self.subject(n)).collect::<Result<Vec<_>>>()?;
+        let subjects = s.children_named("subject").iter().map(|n| self.with_mixed(true, || self.subject(n))).collect::<Result<Vec<_>>>()?;
         let after = self.block();
         // Those of a WHEN without statements, which shares the next ones.
         let mut pending: Option<Condition> = None;
@@ -1623,7 +1624,7 @@ impl Lowerer<'_> {
                     }
                     let mut all: Option<Condition> = None;
                     for (subject, object) in subjects.iter().zip(&objects) {
-                        let c = self.selection(subject, object)?;
+                        let c = self.with_mixed(true, || self.selection(subject, object))?;
                         // Each subject and object of a value is a simple condition, for coverage; one of TRUE or FALSE
                         // has its own.
                         let c = if matches!(subject, Subject::Value(..)) { self.observed(c, object) } else { c };
@@ -1816,7 +1817,8 @@ impl Lowerer<'_> {
     /// `node`: an `until`, or what has one.
     fn until(&self, node: &Rc<Tree>) -> Result<Condition> {
         match node.child_named("condition") {
-            Some(c) => self.condition(&c),
+            // [MF] Its comparisons are of those which DBSPACE"MIXED" defines (HRCDRHCDIR2J).
+            Some(c) => self.with_mixed(true, || self.condition(&c)),
             None if upper(node).ends_with("UNTIL EXIT") || upper(node).ends_with("NO LIMIT") => Ok(Condition::Always(false)),
             None => unsupported(node),
         }

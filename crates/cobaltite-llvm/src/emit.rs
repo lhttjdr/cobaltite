@@ -56,6 +56,7 @@ declare i64 @cbl_target(ptr, i32, i64)
 declare i32 @cbl_order(ptr, i32, i32)
 declare i32 @cbl_order_floating(ptr, i32, i32, i1 zeroext)
 declare i32 @cbl_compare(ptr, i32, i32, i32, ptr, i64, i32, i32, ptr, i64)
+declare i32 @cbl_compare_mixed(ptr, i32, i32, i32, ptr, i64, i32, i32, ptr, i64, i32, i32, i32)
 declare zeroext i1 @cbl_class(ptr, i32, ptr, i64, i32)
 declare void @cbl_move_from(ptr, i32, i32, ptr, i64, i32)
 declare void @cbl_move_to(ptr, i32, ptr, i64)
@@ -1595,6 +1596,21 @@ impl<'a> Gen<'a> {
                 let (bt, bi, bp, bl, _) = self.source(b);
                 let program = self.program;
                 let order = self.call("i32", "cbl_compare", &format!("ptr %ctx, i32 {program}, i32 {at}, i32 {ai}, ptr {ap}, i64 {al}, i32 {bt}, i32 {bi}, ptr {bp}, i64 {bl}"));
+                self.relation(&order, *relation)
+            }
+            // [MF] DBSPACE"MIXED" (HRCDRHCDIR2J): the DBCS space as a number of two bytes, the first one high.
+            Condition::MixedTexts(a, relation, b, mixed) => {
+                let (at, ai, ap, al, _) = self.source(a);
+                let (bt, bi, bp, bl, _) = self.source(b);
+                let program = self.program;
+                let space = u16::from_be_bytes(mixed.space);
+                let defined = u8::from(mixed.defined);
+                let code = relation_code(*relation);
+                let order = self.call(
+                    "i32",
+                    "cbl_compare_mixed",
+                    &format!("ptr %ctx, i32 {program}, i32 {at}, i32 {ai}, ptr {ap}, i64 {al}, i32 {bt}, i32 {bi}, ptr {bp}, i64 {bl}, i32 {space}, i32 {defined}, i32 {code}"),
+                );
                 self.relation(&order, *relation)
             }
             Condition::Class(p, class) => {
@@ -3974,5 +3990,17 @@ fn decision_of(c: &Condition) -> Option<usize> {
         Condition::Not(a) => decision_of(a),
         Condition::And(a, b) | Condition::Or(a, b) => decision_of(a).or_else(|| decision_of(b)),
         _ => None,
+    }
+}
+
+/// The code of a relation for `cbl_compare_mixed`, as `relation_holds` of cobaltite-runtime has it.
+fn relation_code(relation: Relation) -> u32 {
+    match relation {
+        Relation::Less => 0,
+        Relation::LessOrEqual => 1,
+        Relation::Equal => 2,
+        Relation::NotEqual => 3,
+        Relation::GreaterOrEqual => 4,
+        Relation::Greater => 5,
     }
 }

@@ -59,6 +59,10 @@ pub struct Settings {
     /// DBSPACE of Micro Focus: a DBCS space is the one of the system, which is that of the code set;
     /// with NODBSPACE it is x"2020". The default from MF"8" on (HRCDRHCDIR2J).
     pub dbcs_space: bool,
+    /// DBSPACE"MIXED" of Micro Focus, which sets DBSPACE: in IF, EVALUATE and PERFORM UNTIL a data item is equal to
+    /// SPACE also with DBCS spaces and spaces of one byte mixed, and of two data items of different lengths the rest
+    /// of the longer is compared with SPACE so (HRCDRHCDIR2J). DBSPACE and NODBSPACE turn it off.
+    pub dbcs_space_mixed: bool,
     /// DBCSSOSI of Micro Focus: DBCS literals have shift-out and shift-in characters around them
     /// (HRCDRHCDIR8M). NODBCSSOSI is the default.
     pub dbcs_sosi: bool,
@@ -838,6 +842,7 @@ impl Settings {
             n_is_dbcs,
             dbcs: None,
             dbcs_space,
+            dbcs_space_mixed: false,
             dbcs_sosi: false,
             dbcs_check: true,
             nchar: false,
@@ -1361,7 +1366,16 @@ impl Settings {
             return Err(refused(&format!("the option {}", s.text), "as FOLD-CALL-NAME is not known with CASE"));
         }
         if family == Family::MicroFocus {
-            self.take_dbcs(s);
+            if let Err(why) = self.take_dbcs(s) {
+                *self = before;
+                return Err(refused(&format!("the option {}", s.text), why));
+            }
+            // "The behavior of a program compiled with DBSPACE(MIXED) and CHARSET(EBCDIC) is undefined" (HRCDRHCDIR2J),
+            // in either order.
+            if self.dbcs_space_mixed && self.rules.storage.ebcdic == Some(true) {
+                *self = before;
+                return Err(refused(&format!("the option {}", s.text), "as with DBSPACE\"MIXED\" and CHARSET\"EBCDIC\" together what a program does is undefined (HRCDRHCDIR2J)"));
+            }
             // "NCHAR and DBCS are mutually exclusive directives" (HRCDRHCDIR4J), in either order.
             if self.nchar && self.dbcs_given {
                 *self = before;
@@ -1438,7 +1452,7 @@ impl Settings {
     /// "3" and MF"7" set DBCS"2", COBOL370 and MF above 7 DBCS"3" (HRCDRHCDIR2I); DBCS"2", SAA,
     /// VSC2"2" and "3", COBOL370 and MF above 7 set DBSPACE (HRCDRHCDIR2I, HRCDRHCDIR2J); XOPEN"4",
     /// which XOPEN without a level is, DBCS"3" (HRCDRHCDIR7E). The directives refused are not here.
-    fn take_dbcs(&mut self, s: &Setting) {
+    fn take_dbcs(&mut self, s: &Setting) -> Result<(), &'static str> {
         let name = s.name.replace('-', "").to_uppercase();
         let level = s.whole.first().and_then(|a| a.parse::<u8>().ok());
         let dbcs = match (name.as_str(), s.whole.len(), level) {
@@ -1478,7 +1492,20 @@ impl Settings {
             _ => {}
         }
         let arguments: Vec<&str> = s.whole.iter().map(String::as_str).collect();
-        self.dbcs_space = dbspace_by(&name, &arguments).unwrap_or(self.dbcs_space);
+        let dbcs_space = dbspace_by(&name, &arguments);
+        self.dbcs_space = dbcs_space.unwrap_or(self.dbcs_space);
+        // DBSPACE"MIXED" sets DBSPACE and its rules for SPACE; DBSPACE and NODBSPACE, the other forms of the directive,
+        // turn the rules off (HRCDRHCDIR2J). Whether a directive which sets DBSPACE as its dependency, such as NCHAR"2"
+        // or MF"8", keeps them, no page tells.
+        match (name.as_str(), arguments.as_slice()) {
+            ("DBSPACE", [m]) if is_mixed(m) => self.dbcs_space_mixed = true,
+            ("DBSPACE" | "NODBSPACE", []) => self.dbcs_space_mixed = false,
+            _ if dbcs_space.is_some() && self.dbcs_space_mixed => {
+                return Err("after DBSPACE\"MIXED\", as it sets DBSPACE, and no page tells whether the rules of MIXED for SPACE stay (HRCDRHCDIR2J)");
+            }
+            _ => {}
+        }
+        Ok(())
     }
 
     /// [MF] The level of DBCS, 0 for NODBCS: given, or else the default of the platform, DBCS"3" on
@@ -2772,15 +2799,21 @@ pub fn mapped_name(name: &str) -> String {
 /// [MF] Whether a directive, by its name without hyphens in upper case and its arguments, turns DBSPACE
 /// on or off, also "immediately" as another directive's dependency: DBSPACE and NODBSPACE; DBCS"2",
 /// SAA at any level (its page names none), VSC2"2" and "3", COBOL370 and MF above 7 set it
-/// (HRCDRHCDIR2I, HRCDRHCDIR2J). `None` if it does not change it.
+/// (HRCDRHCDIR2I, HRCDRHCDIR2J), and so does DBSPACE"MIXED". `None` if it does not change it.
 pub fn dbspace_by(name: &str, arguments: &[&str]) -> Option<bool> {
     let level = arguments.first().and_then(|a| a.trim().parse::<u8>().ok());
     match (name, arguments.len(), level) {
+        ("DBSPACE", 1, _) if is_mixed(arguments[0]) => Some(true),
         ("DBSPACE", 0, _) | ("DBCS", 1, Some(2)) | ("NCHAR" | "JAPANESE", 0, _) | ("NCHAR" | "JAPANESE", 1, Some(2)) | ("SAA", _, _) | ("VSC2", 1, Some(2 | 3)) | ("COBOL370", 0, _) => Some(true),
         ("MF" | "MFLEVEL", 1, Some(n)) if n > 7 => Some(true),
         ("NODBSPACE", 0, _) => Some(false),
         _ => None,
     }
+}
+
+/// [MF] Whether the value of DBSPACE is MIXED (HRCDRHCDIR2J), with or without its quotes.
+fn is_mixed(value: &str) -> bool {
+    value.trim().trim_matches(['"', '\'']).eq_ignore_ascii_case("MIXED")
 }
 
 /// The directives which DIALECT sets for this dialect of Micro Focus, as after `$SET`, if they are
@@ -3579,7 +3612,8 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // (HRCDRHCDIR2I).
         ("DBCS", None) if is_plain => Refused("as its page does not tell which level DBCS without a number is (HRCDRHCDIR2I)"),
         ("NODBCS" | "NODBCHECK" | "NODBSPACE" | "DBSPACE", _) if is_plain => Effect::None,
-        ("DBSPACE", Some("MIXED")) => Refused("as then a comparison with SPACE also takes two spaces of one byte for a DBCS space, which is not done here (HRCDRHCDIR2J)"),
+        // DBSPACE"MIXED" too, whose comparisons with SPACE lowering makes `Condition::MixedTexts` of cobaltite-ir (HRCDRHCDIR2J).
+        ("DBSPACE", Some("MIXED")) => Effect::None,
         // XML GENERATE and XML PARSE are those of XMLSS, the default (GUID-958A71F1); COMPAT is refused. PRESERVECASE,
         // the default, keeps the case of the names, and NOPRESERVECASE upper-cases those of XML GENERATE (HRCDRHCDIRC9).
         ("XMLPARSE", Some("XMLSS")) => Effect::None,
@@ -4526,6 +4560,33 @@ mod tests {
         assert!(Rules::of(Dialect::MicroFocus).with_syntax("MF:NE5.1").mf_has_communication());
         assert!(!Rules::of(Dialect::MicroFocus).with_syntax("MF:2.1").mf_has_communication());
         assert_eq!(at("MF:NE4.0", "FLAGCD"), at("MF:12", "FLAGCD"));
+    }
+
+    /// DBSPACE"MIXED" sets DBSPACE and its rules for SPACE; DBSPACE and NODBSPACE, the other forms of the directive,
+    /// turn them off. A directive which sets DBSPACE after it is refused, as no page tells whether the rules stay, and
+    /// so is CHARSET"EBCDIC" with it, in either order, which the page calls undefined (HRCDRHCDIR2J).
+    #[test]
+    fn micro_focus_dbspace_mixed_hrcdrhcdir2j() {
+        let set = |text: &str| set(Dialect::MicroFocus, text);
+        let of = |text: &str| { let s = set(text); (s.dbcs_space, s.dbcs_space_mixed) };
+        assert_eq!(of(""), (true, false));
+        assert_eq!(of("NODBSPACE DBSPACE\"MIXED\""), (true, true));
+        assert_eq!(of("DBSPACE(MIXED)"), (true, true));
+        assert_eq!(of("DBSPACE\"MIXED\" DBSPACE"), (true, false));
+        assert_eq!(of("DBSPACE\"MIXED\" NODBSPACE"), (false, false));
+        assert_eq!(of("NCHAR\"2\" DBSPACE\"MIXED\""), (true, true));
+        assert_eq!(dbspace_by("DBSPACE", &["\"MIXED\""]), Some(true));
+        assert_eq!(dbspace_by("DBSPACE", &["mixed"]), Some(true));
+        let refused = |text: &str| refusals(Dialect::MicroFocus, Line::Set(text.into()), Place::BeforeAll);
+        for (text, last) in [("DBSPACE\"MIXED\" NCHAR\"2\"", "NCHAR\"2\""), ("DBSPACE\"MIXED\" JAPANESE", "JAPANESE"), ("DBSPACE\"MIXED\" SAA", "SAA")] {
+            let all = refused(text);
+            assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {last}, after DBSPACE\"MIXED\"")) && all[0].contains("HRCDRHCDIR2J"), "{text}: {all:?}");
+        }
+        for (text, last) in [("DBSPACE\"MIXED\" CHARSET\"EBCDIC\"", "CHARSET\"EBCDIC\""), ("CHARSET\"EBCDIC\" DBSPACE\"MIXED\"", "DBSPACE\"MIXED\"")] {
+            let all = refused(text);
+            assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {last}, as with DBSPACE\"MIXED\" and CHARSET\"EBCDIC\"")), "{text}: {all:?}");
+        }
+        assert!(refused("DBSPACE\"MIXED\" CHARSET\"ASCII\"").is_empty());
     }
 
     /// The level of DBCS and DBSPACE, given or set by other directives "immediately" (HRCDRHCDIR2I,

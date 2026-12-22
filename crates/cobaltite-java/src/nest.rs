@@ -494,7 +494,7 @@ fn condition(c: &mut Condition, f: Change) {
             expression(a, f);
             expression(b, f);
         }
-        Condition::Texts(a, _, b) => {
+        Condition::Texts(a, _, b) | Condition::MixedTexts(a, _, b, _) => {
             operand(a, f);
             operand(b, f);
         }

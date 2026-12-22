@@ -2444,6 +2444,18 @@ What each page answers, and where the rest was looked for; the conclusions are i
   - Neither tells what is left of a lost change, so reading it is refused.
 - STICKY-LINKAGE, HRCDRHCDIR6S of Visual COBOL 11.0: "2" is told in full, with an example, which is the test.
 
+<a id="dbspace-mixed"></a>
+
+## Micro Focus: DBSPACE"MIXED" (T0228, 2026-12-22)
+
+Researched on 2026-12-22 (ledger T0228). Only HRCDRHCDIR2J defines `DBSPACE"MIXED"`: comparisons for equal or not equal in IF, EVALUATE and PERFORM UNTIL of a data item with SPACE, or of two data items of different lengths; undefined with `CHARSET(EBCDIC)`. Cobaltite executes these and refuses at run time any other comparison where the rules of the page would change the result. Conclusion: [compatibility.md](compatibility.md#national-and-dbcs-items-of-micro-focus).
+
+- HRCDRHCDIR2J (Visual COBOL 11.0 ja): the three rules (PIC G/N by pairs; alphanumeric with both spaces, DBCS spaces not aligned but within the item; the rest of the longer item), the statements IF, EVALUATE, PERFORM UNTIL, and EBCDIC undefined. Its description of the directive as a whole makes SPACE the system's DBCS space, which `MIXED` as a form of `DBSPACE` shares.
+- HRLHLHDBCS01S008 (ED 2.1 en, ED 10.0 and 11.0 ja): the DBCS space depends on DBCS and DBSPACE; nothing on MIXED.
+- COBOL 4.0.5 for DG/UX `changes.html`: NCHAR(2) DBSPACE as defaults; nothing on MIXED.
+- No other page in `reference/` names `DBSPACE"MIXED"`; none tells whether a directive which sets DBSPACE as its dependency keeps MIXED.
+- Web: the English page on docs.rocketsoftware.com is served only by script (the HTML has no text); microfocus.com redirects. Nothing more found.
+
 <a id="convspace-utf8"></a>
 
 ## CONVSPACE and NODBSPACE with U+3000 in a source in UTF-8
@@ -2496,7 +2508,7 @@ The evidence supports "keep" for IBM Enterprise COBOL: IBM's own COBOL/370 was c
 - HRCDRHCDIR0X (コンパイラ指令の読み方): "最初の行" allows the directive only in a `$SET` before the first line of COBOL code.
 - The 10 pages with "初期": 1F 1G 1M 1U 2F 2P 3M 5H 5I 7Z; the refusal quotes the word of each page.
 - Scan of the 337 `HRCDRHCDIR*.html` pages of the same manual for the `$SET` line: 125 give "最初の行" and 10 "初期", 135 directive names in all (the table `INITIAL` in options.rs).
-- Left: HRCDRHCDIR2S (`DIRECTIVES-IN-COMMENTS`, a change to reading the source; done by T0226, see [Micro Focus: DIRECTIVES-IN-COMMENTS](#micro-focus-directives-in-comments-t0226-2026-12-22)), HRCDRHCDIR64 (`SPZERO`: no list of the operations it covers; "$SET: 任意"; done by T0227, see [Micro Focus: SPZERO](#mf-spzero)), HRCDRHCDIR2J (`DBSPACE"MIXED"`: new comparisons with `SPACE`, undefined with `CHARSET(EBCDIC)`).
+- Left: HRCDRHCDIR2S (`DIRECTIVES-IN-COMMENTS`, a change to reading the source; done by T0226, see [Micro Focus: DIRECTIVES-IN-COMMENTS](#micro-focus-directives-in-comments-t0226-2026-12-22)), HRCDRHCDIR64 (`SPZERO`: no list of the operations it covers; "$SET: 任意"; done by T0227, see [Micro Focus: SPZERO](#mf-spzero)), HRCDRHCDIR2J (`DBSPACE"MIXED"`: new comparisons with `SPACE`, undefined with `CHARSET(EBCDIC)`; done by T0228, see [Micro Focus: DBSPACE"MIXED"](#dbspace-mixed)).
 
 ## Micro Focus: DIRECTIVES-IN-COMMENTS (T0226, 2026-12-22)
 

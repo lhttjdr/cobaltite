@@ -665,7 +665,7 @@ pub fn condition_uses(condition: &Condition) -> Vec<&Place> {
             expression(a, &mut out);
             expression(b, &mut out);
         }
-        Condition::Texts(a, _, b) => {
+        Condition::Texts(a, _, b) | Condition::MixedTexts(a, _, b, _) => {
             operand(a, &mut out);
             operand(b, &mut out);
         }

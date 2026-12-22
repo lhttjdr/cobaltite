@@ -1116,3 +1116,47 @@ fn spzero_refused_hrcdrhcdir64() {
     assert!(errors.iter().any(|e| *e == expected), "{errors:?}");
     check_groups_by("mf-nospzero", &[vec![program("NOSPZERO")]], &[], Dialect::MicroFocus);
 }
+
+/// DBSPACE"MIXED" (HRCDRHCDIR2J) in Java, by its own `Cobol.compareMixed`, the same as `compare_mixed` of the interpreter:
+/// in IF, EVALUATE and PERFORM UNTIL an alphanumeric item is equal to SPACE with spaces of one byte and DBCS spaces mixed,
+/// and of two data items of different lengths the rest of the longer is compared with SPACE so. A comparison which the page
+/// does not define (an order, a literal, a level 88) stops the program with the text of the interpreter where the rules
+/// differ. The DBCS space is that of the code page of the source, Shift JIS here; Java has no DBCS items.
+#[test]
+fn dbspace_mixed_hrcdrhcdir2j() {
+    let program = |name: &str, data: &str, statements: &str| format!("$SET DBSPACE\"MIXED\"\n{}", source(name, data, &format!("{statements} STOP RUN.")));
+    let data = "01 X PIC X(6).\n   88 EMPTY VALUE SPACE.\n01 Y PIC X(4) VALUE 'AB'.\n01 I PIC 9 VALUE 0.\n\
+                01 T.\n   05 E OCCURS 3 ASCENDING KEY K INDEXED BY J.\n      10 K PIC X(4).";
+    let defined = "MOVE X\"208140208140\" TO X IF X = SPACE DISPLAY '1' END-IF IF X NOT = SPACES DISPLAY 'NO' END-IF \
+                   EVALUATE X WHEN SPACE DISPLAY '2' END-EVALUATE EVALUATE TRUE WHEN X = SPACE DISPLAY '3' END-EVALUATE \
+                   PERFORM UNTIL X = SPACE OR I = 5 ADD 1 TO I END-PERFORM DISPLAY I \
+                   MOVE X\"414220208140\" TO X IF X = Y DISPLAY '5' END-IF IF Y NOT = X DISPLAY 'NO' END-IF \
+                   MOVE 'AB' TO X IF X = 'AB' DISPLAY 'AB' END-IF IF X > SPACE DISPLAY 'GT' END-IF \
+                   MOVE SPACES TO X IF EMPTY DISPLAY 'EMPTY' END-IF \
+                   MOVE X\"208140208140\" TO X IF X >= SPACE DISPLAY 'GE' END-IF IF SPACE <= X DISPLAY 'LE' END-IF \
+                   EVALUATE X WHEN SPACE THRU 'Z' DISPLAY 'IN' END-EVALUATE \
+                   MOVE X\"414120204142202041432020\" TO T \
+                   SEARCH ALL E AT END DISPLAY 'NONE' WHEN K(J) = 'AB' DISPLAY 'FOUND' END-SEARCH \
+                   MOVE X\"414120204142202020202020\" TO T SET J TO 1 \
+                   SEARCH E AT END DISPLAY 'NONE' WHEN K(J) = SPACE DISPLAY 'SP' END-SEARCH \
+                   MOVE X\"208140204120\" TO X IF X = SPACE DISPLAY 'NO' ELSE DISPLAY '7' END-IF";
+    let undefined = [
+        "MOVE X\"208140208140\" TO X DISPLAY 'BEFORE' IF X > SPACE DISPLAY 'GT' END-IF DISPLAY 'AFTER'",
+        "MOVE X\"208140208140\" TO X DISPLAY 'BEFORE' IF EMPTY DISPLAY 'EMPTY' END-IF DISPLAY 'AFTER'",
+        "MOVE X\"208140208140\" TO X DISPLAY 'BEFORE' IF X <= SPACE DISPLAY 'LE' END-IF DISPLAY 'AFTER'",
+        "MOVE X\"414120204142814041432020\" TO T DISPLAY 'BEFORE' SEARCH ALL E WHEN K(J) = 'AB' DISPLAY 'AB' END-SEARCH DISPLAY 'AFTER'",
+        "MOVE X\"414120202081402041432020\" TO T DISPLAY 'BEFORE' SET J TO 1 SEARCH E WHEN K(J) = SPACE DISPLAY 'SP' END-SEARCH DISPLAY 'AFTER'",
+        "MOVE X\"414220208140\" TO X DISPLAY 'BEFORE' IF X = 'AB' DISPLAY 'AB' END-IF DISPLAY 'AFTER'",
+    ];
+    cobaltite_core::util::set_thread_source_encoding(Some("Shift_JIS")).unwrap();
+    let groups = [vec![program("MX0", data, defined)]];
+    let shown = common::interpreted_by(&groups[0], Dialect::MicroFocus);
+    check_groups_by("mf-dbspace-mixed", &groups, &[], Dialect::MicroFocus);
+    let refused: Vec<Vec<String>> = undefined.iter().enumerate().map(|(i, s)| vec![program(&format!("MX{}", i + 1), data, s)]).collect();
+    let interpreted = common::interpreted_failure(&refused[0], Dialect::MicroFocus);
+    let failures = common::java_failures("mf-dbspace-mixed-refused", &refused, Dialect::MicroFocus);
+    cobaltite_core::util::set_thread_source_encoding(None).unwrap();
+    assert_eq!(shown, "1\n2\n3\n0\n5\nAB\nGT\nEMPTY\nGE\nLE\nIN\nFOUND\nSP\n7\n");
+    assert!(interpreted.contains(cobaltite_runtime::MIXED_SPACES), "{interpreted}");
+    assert_eq!(failures.matches(cobaltite_runtime::MIXED_SPACES).count(), undefined.len(), "{failures}");
+}

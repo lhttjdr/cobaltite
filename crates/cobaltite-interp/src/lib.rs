@@ -1852,6 +1852,12 @@ impl<'a> Machine<'a> {
                 let (x, y) = (self.settled(a)?, self.settled(b)?);
                 relation.holds(compare(self.source(x.as_ref().unwrap_or(a))?, self.source(y.as_ref().unwrap_or(b))?, self.collation())?)
             }
+            // [MF] DBSPACE"MIXED" (HRCDRHCDIR2J).
+            Condition::MixedTexts(a, relation, b, mixed) => {
+                let (x, y) = (self.settled(a)?, self.settled(b)?);
+                let (x, y) = (self.source(x.as_ref().unwrap_or(a))?, self.source(y.as_ref().unwrap_or(b))?);
+                relation.holds(cobaltite_runtime::compare_mixed(x, y, self.collation(), *mixed, |o| relation.holds(o))?)
+            }
             Condition::Addresses(a, relation, b) => relation.holds(self.address(a)?.cmp(&self.address(b)?)),
             Condition::Same(a, b) => self.same(a, b.as_ref())?,
             Condition::Class(p, class) => {
