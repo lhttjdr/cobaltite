@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.0
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree: ../koopa-rs-t0268-java-names-followup
 branch: t0268-java-names-followup
 depends: [T0264, T0266]
@@ -33,3 +33,5 @@ Tests name the manual pages; docs java.md and compatibility.md en/zh/ja.
 ## Result
 
 ## Notes for others
+- 2026-12-23 pm note (from batch 212): docs/compatibility.md:708 row "Names which literals give" still says ◐ as Java does not yet; T0266 covers Java (row ~5283). Fix the row in en/zh/ja here.
+- 2026-12-23 06:13 pm: dispatched from main 626fdc19d (box up).

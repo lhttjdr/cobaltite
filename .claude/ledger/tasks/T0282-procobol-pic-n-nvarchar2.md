@@ -1,0 +1,31 @@
+---
+id: T0282
+title: "Pro*COBOL: bind PIC N host variables as NVARCHAR2 in NLS_NCHAR (national BindKind)"
+owner: procobol-engineer
+priority: medium
+size: M
+estimate_h: 2.5
+actual_min: 0
+progress: 0
+state: planned
+worktree: ../koopa-rs-t0282-pic-n-nvarchar2
+branch: t0282-pic-n-nvarchar2
+depends: [T0252]
+claims: [crates/cobaltite-plsql-base (BindKind), crates/cobaltite-description sql binds, Java mirror]
+evidence: [tasks/T0252-procobol-raw-bytes-runtime.md Result/Open]
+updated: 2026-12-23
+---
+
+## Brief
+
+With NLS_LANG bytes (T0252), a PIC N host variable holding a character outside NLS_LANG's set is refused, because it is sent as VARCHAR2 in that set, while Pro*COBOL sends it in NLS_NCHAR. Add a national BindKind and bind PIC N as NVARCHAR2 (NLS_NCHAR), Rust and Java equal, with Oracle tests; cite the Pro*COBOL pages for PIC N / NLS_NCHAR.
+
+## Time
+
+## Log
+
+- 2026-12-23 pm: created from T0252 Open.
+
+## Result
+
+## Notes for others

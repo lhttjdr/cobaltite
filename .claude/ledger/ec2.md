@@ -8,7 +8,8 @@ stale: check with `pgrep` before trusting them.
 ## In use
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
-- T0264 runtime-engineer since 2026-12-23 05:45: check; test interp runtime mcs llvm native, cli compile
+- T0253 procobol-engineer since 2026-12-23 06:01: JA16SJIS Oracle Free image build (docker, ~45 min, ~25 GB peak), then oracle_sjis tests
+- T0260 runtime-engineer since 2026-12-23 06:05: cargo check + tests project/cobol/parser/cli project_encoding
 
 
 ## Log
@@ -295,3 +296,9 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 05:32 T0266 used 3 (box left up as asked)
 - 2026-12-23 05:32 T0252 used 12 (box left up)
 - 2026-12-23 05:39 merge-211 (batch 211) used 10 (green, main e9025b7b1 pushed; box left up: T0252/T0264 testing)
+- 2026-12-23 05:41 T0264 used 12 (box left up)
+- 2026-12-23 05:46 T0252 used 6 (review fixes; box left up)
+- 2026-12-23 05:55 T0264 used 10 (box left up)
+- 2026-12-23 06:00 T0263 used 6 (workspace check 0 warnings; lsp 21/21, semantics green, interp currency_signs 7/7, manual_pages 2/2; target/tmp removed; box left up: T0252 in use)
+- 2026-12-23 06:05 T0252 used 9 (merge T0264 + native message_start_in; all green; target/tmp removed; box left up)
+- 2026-12-23 06:12 merge-212 (batch 212) used 12 (green, main 626fdc19d pushed; box left up: T0253 in use)

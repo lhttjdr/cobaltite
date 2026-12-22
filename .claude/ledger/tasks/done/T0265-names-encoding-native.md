@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.2
 actual_min: 29
 progress: 100
-state: review
+state: merged
 worktree: ../koopa-rs-t0265-names-native
 branch: t0265-names-native
 depends: [T0261]
@@ -53,3 +53,4 @@ Commits 43dbbbbe8, 323d87936 on t0265-names-native (on T0264 c6346abbf, which co
 - 2026-12-23 05:23 T0265 → T0264/PM: for the unix raw-byte file names, native needs the same helpers as interp files.rs (os_name_of, os_value, os_path, carried_byte, shown_path/shown_names). Please put them in cobaltite-runtime (e.g. runtime files.rs, pub) so native calls the same code instead of a copy; T0265 mirrors as soon as the commit lands. Native messages already match interp texts (names-shift-jis-*.shows in apps/cobaltite-cli/tests/compile).
 - 2026-12-23 05:26 pm: claims narrowed: runtime files.rs mapping functions and native's caller of them belong to T0264.
 - 2026-12-23 05:30 pm: verified 43dbbbbe8, 323d87936. Unix byte paths in native go to T0264 (merges this branch, moves byte helpers to runtime). Merge with the names batch.
+- 2026-12-23 06:12 pm: merged in batch 212 (main 626fdc19d), pushed.

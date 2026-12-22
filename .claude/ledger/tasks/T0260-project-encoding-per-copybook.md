@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.0
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree: ../koopa-rs-t0260-project-encoding
 branch: t0260-project-encoding
 depends: [T0259]
@@ -22,6 +22,7 @@ updated: 2026-12-23
 Part C of the T0257 audit (tasks/done/T0257-lossy-decoding-audit.md, Result, "Site lists per fix", item C). Do the sites listed there; invalid bytes are reported naming the file/item and the hex bytes, never silently replaced (except the sites the audit says must stay lossy for Koopa-compatible raw output). Tests with Shift_JIS and EUC-JP input; docs en/zh/ja where behaviour changes.
 
 ## Time
+- 2026-12-23 05:53 → (open) runtime-engineer
 
 ## Log
 
@@ -30,3 +31,4 @@ Part C of the T0257 audit (tasks/done/T0257-lossy-decoding-audit.md, Result, "Si
 ## Result
 
 ## Notes for others
+- 2026-12-23 05:53 pm: dispatched (box up; worktree from main e9025b7b1).

@@ -29,3 +29,4 @@ Replace the private-use escapes of T0252 by byte values from the Oracle back end
 ## Result
 
 ## Notes for others
+- 2026-12-23 pm note (from T0252 Open): COBALTITE_DATABASE_LOG writes escapes as private-use characters; byte values fix it.

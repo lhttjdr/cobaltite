@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.7
 actual_min: 29
 progress: 100
-state: review
+state: merged
 worktree: ../koopa-rs-t0266-names-java
 branch: t0266-names-java
 depends: [T0261]
@@ -56,3 +56,4 @@ Open (to T0268 per PM): class-library names from data; dd_ variable set by the p
 - 2026-12-23 05:17 pm note (user decision via T0264): on unix, file names go to the OS as the program bytes unchanged; windows as characters. Do the same.
 - 2026-12-23 05:27 pm: verified 047558c25. Decisions: unix refusal when JVM bytes differ stays (env as paths too); SORT/MERGE USING/GIVING check added in this task. Rest to T0268.
 - 2026-12-23 05:32 pm: verified e0211d8d8; merges with the names batch (212).
+- 2026-12-23 06:12 pm: merged in batch 212 (main 626fdc19d), pushed.

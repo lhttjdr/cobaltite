@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.8
 actual_min: 17
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0261-names-encoding
 branch: t0261-names-encoding
 depends: [T0258]
@@ -71,3 +71,4 @@ OK: EBCDIC ENTRY now ASCII matches CALL (test runs it, HRCDRHCDIR1T); CALL X"91"
 
 ## Notes for others
 - 2026-12-23 05:10 pm: fix 8f8f41ee6 verified (MAPNAME refusal only under MAPNAME); ready-to-merge only together with T0264-T0266; sha relayed to them.
+- 2026-12-23 06:12 pm: merged in batch 212 (main 626fdc19d), pushed.

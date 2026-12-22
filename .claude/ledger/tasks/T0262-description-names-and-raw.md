@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.6
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree: ../koopa-rs-t0262-description-names
 branch: t0262-description-names
 depends: [T0258, T0252]
@@ -30,3 +30,4 @@ Part K-M of the T0257 audit (tasks/done/T0257-lossy-decoding-audit.md, Result, "
 ## Result
 
 ## Notes for others
+- 2026-12-23 06:13 pm: dispatched from main 626fdc19d (box up).

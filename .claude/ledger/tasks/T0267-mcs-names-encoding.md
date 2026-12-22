@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.0
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree: ../koopa-rs-t0267-mcs-names
 branch: t0267-mcs-names
 depends: [T0264, T0265]
@@ -29,3 +29,4 @@ cobaltite-mcs `cd.rs` still reads queue and terminal names lossily (UTF-8 with U
 ## Result
 
 ## Notes for others
+- 2026-12-23 06:13 pm: dispatched from main 626fdc19d (box up).
