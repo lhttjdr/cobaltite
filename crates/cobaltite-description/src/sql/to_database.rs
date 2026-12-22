@@ -3,9 +3,9 @@
 //! for each FETCH the rows which it fetched.
 
 use super::interpreted::Answers;
-use cobaltite_plsql_base::{Answered, Bind, Failed};
+use cobaltite_plsql_base::{Answered, Failed};
 
-use super::database::{bound, state_of_ora, BindKind, Bound, Chars, Database, Described, LobDone, LobInto, LobKind, LobOp, LobType, Returning, Scroll, TableKind, Texts};
+use super::database::{bound, state_of_ora, Bind, BindKind, Bound, Chars, Database, Described, LobDone, LobInto, LobKind, LobOp, LobType, Returning, Scroll, TableKind, Texts};
 use super::*;
 use crate::ItemName;
 
@@ -14,7 +14,7 @@ const SELECTED: &str = "SELECT INTO";
 
 impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// What the database of `[database]` gives to a statement.
-    pub(super) fn from_database(&mut self, s: &Sql<M::Place>, other: Option<&str>, values: &[(String, Option<String>)]) -> Done<Answer> {
+    pub(super) fn from_database(&mut self, s: &Sql<M::Place>, other: Option<&str>, values: &[(String, Option<HostSent>)]) -> Done<Answer> {
         let text = short(&s.text);
         let refuse = |why: &str| wrong(format!("not supported with a database yet: {why}: {text}"));
         if s.oracle.is_none() {
@@ -245,6 +245,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if kinds_given.is_some() && block {
             return refuse("a block of PL/SQL with a descriptor or an SQLDA");
         }
+        // The texts go to the database as the bytes of the host variables, in the character set
+        // of NLS_LANG, in which the connection is made (Pro*COBOL Programmer's Guide 12.2, 4-33,
+        // 4-34; GUID-372A5104); characters which an item does not hold in it, as those of PIC N,
+        // are encoded in it (see `HostSent`).
+        let texts = Texts::of(self.description);
+        let bytes_of = |v: &HostSent| -> Done<Chars> {
+            match &v.bytes {
+                Some(b) => Ok(b.clone()),
+                None => texts.put(&v.text).or_else(|why| wrong(format!("{why}: {text}"))),
+            }
+        };
         let columns: Vec<Vec<Bind>> = if let Some(kinds) = &kinds_given {
             // With FOR n, n values of each item, one after the other (`ansi_values`,
             // `oracle_values`): the n elements of a column, as those of a host table.
@@ -255,8 +266,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             values
                 .chunks(n)
                 .zip(kinds)
-                .map(|(elements, &kind)| elements.iter().map(|(_, v)| Bind { value: v.clone(), kind }).collect())
-                .collect()
+                .map(|(elements, &kind)| elements.iter().map(|(_, v)| Ok(Bind { value: v.as_ref().map(bytes_of).transpose()?, kind })).collect::<Done<Vec<Bind>>>())
+                .collect::<Done<_>>()?
         } else {
             let each = |h: &Host<M::Place>| if table_n.is_some() && h.occurs.is_some() { table_n.expect("it has tables") } else { 1 };
             if hosts.iter().map(|h| each(h)).sum::<usize>() != values.len() {
@@ -274,7 +285,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let mut column = Vec::new();
                     for j in 0..k {
                         let one = if h.occurs.is_some() && table_n.is_some() { h.occurrence(j as u64 + 1) } else { (*h).clone() };
-                        column.push(Bind { value: Some(self.handle_of(&one)?.to_string()), kind });
+                        column.push(Bind { value: Some(Chars::from(self.handle_of(&one)?.to_string())), kind });
                     }
                     columns.push(column);
                     at += k;
@@ -293,9 +304,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         (Some(e), Some(_)) if e.kind.is_raw() => {
                             let one = if k > 1 { h.occurrence(j as u64 + 1) } else { (*h).clone() };
                             let (data, _) = self.external_data(&one, e)?;
-                            Some(data.iter().map(|b| format!("{b:02X}")).collect())
+                            Some(Chars::from(data.iter().map(|b| format!("{b:02X}")).collect::<String>()))
                         }
-                        _ => v.clone(),
+                        _ => v.as_ref().map(bytes_of).transpose()?,
                     };
                     column.push(Bind { value, kind });
                 }
@@ -352,7 +363,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 let value = match &after.value {
                     None => None,
-                    Some(v) => Some(value_of(v, after.is_number()).or_else(wrong)?),
+                    Some(v) => Some(value_of(texts, v, after.is_number()).or_else(wrong)?),
                 };
                 sets.push((item_name(&hosts[i].name), value));
             }
@@ -373,8 +384,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 Some(Named::Literal(name)) => Some(name.to_uppercase()),
                 Some(Named::Host(name)) => {
                     let at = hosts.iter().position(|h| h.name.trim_start_matches(':').eq_ignore_ascii_case(&name));
-                    match at.and_then(|i| binds[i].value.as_deref()) {
-                        Some(v) => Some(v.trim().to_uppercase()),
+                    // The name is the characters of the host variable, as AT of other statements.
+                    match at.and_then(|i| values.get(i)).and_then(|(_, v)| v.as_ref()) {
+                        Some(v) => Some(v.text.trim().to_uppercase()),
                         None => return wrong(format!("the database of AT :{name} is NULL: {text}")),
                     }
                 }
@@ -417,14 +429,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // Bytes which would not reach a database of the character set of the client as they are
         // (GUID-372A5104), now that it is known which database that is.
         self.as_they_are()?;
-        let texts = Texts::of(self.description);
         let db = &mut InText { db: &mut **self.session.database.as_mut().expect("it is opened"), texts };
         let answered: Answered<Answer> = match &s.action {
             SqlAction::Execute if first == "CONNECT" => {
                 if has("ALTER") {
                     return refuse("ALTER AUTHORIZATION");
                 }
-                let value = |i: usize| binds.get(i).and_then(|b| b.value.clone()).unwrap_or_default();
+                // The user, the password and the database are given to the connection as the
+                // characters of their host variables (`Database::connect`).
+                let value = |i: usize| values.get(i).and_then(|(_, v)| v.as_ref()).map(|v| v.text.clone()).unwrap_or_default();
                 let (user, password) = if has("IDENTIFIED") {
                     (value(0), value(1))
                 } else {
@@ -489,8 +502,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             for (v, r) in one.iter().zip(&returning) {
                                 row.push(match (v, r) {
                                     (None, _) => Cell::Null,
-                                    (Some(v), Returning::Number) => Cell::Value(value_of(v, true).or_else(wrong)?),
-                                    (Some(v), Returning::Text) => Cell::Value(value_of(v, false).or_else(wrong)?),
+                                    (Some(v), Returning::Number) => Cell::Value(value_of_text(v, true).or_else(wrong)?),
+                                    (Some(v), Returning::Text) => Cell::Value(value_of_text(v, false).or_else(wrong)?),
                                     (Some(v), Returning::Boolean) => Cell::Boolean(v.eq_ignore_ascii_case("TRUE")),
                                     (Some(_), Returning::Lob(..)) => Cell::Value(Value::Text(String::new())),
                                 });
@@ -564,7 +577,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         return Ok(Answer::of_database(None, Vec::new(), Ending { code: -2118, state: Some("24000".into()), message, ..Ending::default() }));
                     };
                     t = format!("{}ROWID = CHARTOROWID(:{}){}", &t[..from], given.len() + 1, &t[to..]);
-                    given.push(Bind { value: Some(rowid.clone()), kind: BindKind::Text });
+                    given.push(Bind { value: Some(Chars::from(rowid.as_str())), kind: BindKind::Text });
                 }
                 let changes = ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&first);
                 db.execute(&t, &mut given).map(|n| if changes { changed(first, n, nothing_found, mode) } else { done(None) })
@@ -596,22 +609,22 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     t = format!("{} INTO :{}", t.trim_end(), places.len() + 1);
                     places.push(None);
                 }
-                let mut given: Vec<Given> = places.iter().map(|p| match p {
-                    Some(i) if variables.contains_key(&hosts[*i].name) => Given::Cursor(variables[&hosts[*i].name].clone()),
-                    Some(i) if hosts[*i].occurs.is_some() => Given::Table { kind: kinds[*i], elements: columns[*i].iter().map(|b| b.value.clone()).collect() },
-                    Some(i) => Given::One(binds[*i].clone()),
-                    None => Given::One(Bind { value: None, kind: BindKind::of_number(returns_number) }),
+                let mut given: Vec<Bound> = places.iter().map(|p| match p {
+                    Some(i) if variables.contains_key(&hosts[*i].name) => Bound::Cursor(variables[&hosts[*i].name].clone()),
+                    Some(i) if hosts[*i].occurs.is_some() => Bound::Table { kind: kinds[*i], elements: columns[*i].iter().map(|b| b.value.clone()).collect() },
+                    Some(i) => Bound::One(binds[*i].clone()),
+                    None => Bound::One(Bind { value: None, kind: BindKind::of_number(returns_number) }),
                 }).collect();
                 let mut answers = Answers::new(self.description, &mut *self.given, names.clone());
                 match db.execute_block_answered(&t, &mut given, &mut answers) {
                     Err(e) => Err(e),
                     Ok(_) => {
-                        let sets = table_sets(&places, &given, &hosts)?;
+                        let sets = table_sets(texts, &places, &given, &hosts)?;
                         let row = match places.iter().position(Option::is_none).map(|i| &given[i]) {
                             None => None,
-                            Some(Given::One(Bind { value: None, .. })) => Some(vec![vec![Cell::Null]]),
-                            Some(Given::One(Bind { value: Some(v), kind })) => Some(vec![vec![Cell::Value(value_of(v, *kind == BindKind::Number).or_else(wrong)?)]]),
-                            Some(Given::Table { .. } | Given::Cursor(_)) => return refuse("CALL ... INTO which returns a host table"),
+                            Some(Bound::One(Bind { value: None, .. })) => Some(vec![vec![Cell::Null]]),
+                            Some(Bound::One(Bind { value: Some(v), kind })) => Some(vec![vec![Cell::Value(value_of(texts, v, *kind == BindKind::Number).or_else(wrong)?)]]),
+                            Some(Bound::Table { .. } | Bound::Cursor(_)) => return refuse("CALL ... INTO which returns a host table"),
                         };
                         // Its cursor variables are open, as `open_variables` takes them, with the
                         // rows in the database.
@@ -660,7 +673,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         let row = match places.iter().position(Option::is_none).map(|i| &given[i]) {
                             None => None,
                             Some(Bind { value: None, .. }) => Some(vec![vec![Cell::Null]]),
-                            Some(Bind { value: Some(v), kind }) => Some(vec![vec![Cell::Value(value_of(v, *kind == BindKind::Number).or_else(wrong)?)]]),
+                            Some(Bind { value: Some(v), kind }) => Some(vec![vec![Cell::Value(value_of(texts, v, *kind == BindKind::Number).or_else(wrong)?)]]),
                         };
                         Ok(Answer::of_database(row, sets(&at, &back)?, Ending::default()))
                     }
@@ -694,7 +707,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         for (&i, after) in at.iter().zip(&given) {
                             let value = match &after.value {
                                 None => None,
-                                Some(v) => Some(value_of(v, after.is_number()).or_else(wrong)?),
+                                Some(v) => Some(value_of(texts, v, after.is_number()).or_else(wrong)?),
                             };
                             back.push((item_name_at(&hosts[i].name, r as u64 + 1), value));
                         }
@@ -705,15 +718,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     // The host variables of USING, one for each bind variable of the block, the
                     // host tables as PL/SQL tables (G 6-10 to 6-13, 9-21).
                     let places: Vec<Option<usize>> = at.iter().map(|&i| Some(i)).collect();
-                    let mut given: Vec<Given> = at.iter().map(|&i| match hosts[i].occurs {
-                        Some(_) => Given::Table { kind: kinds[i], elements: columns[i].iter().map(|b| b.value.clone()).collect() },
-                        None => Given::One(binds[i].clone()),
+                    let mut given: Vec<Bound> = at.iter().map(|&i| match hosts[i].occurs {
+                        Some(_) => Bound::Table { kind: kinds[i], elements: columns[i].iter().map(|b| b.value.clone()).collect() },
+                        None => Bound::One(binds[i].clone()),
                     }).collect();
                     let names = bound(other.unwrap_or_default()).map(|(_, n)| n).unwrap_or_default();
                     let mut answers = Answers::new(self.description, &mut *self.given, names);
                     return match db.execute_block_answered(&t, &mut given, &mut answers) {
                         Err(e) => finish(Err(e), &text),
-                        Ok(_) => Ok(Answer::of_database(None, table_sets(&places, &given, &hosts)?, Ending::default())),
+                        Ok(_) => Ok(Answer::of_database(None, table_sets(texts, &places, &given, &hosts)?, Ending::default())),
                     };
                 }
                 let mut given = chosen(&at);
@@ -961,17 +974,10 @@ fn sent_kind(code: i32, what: &str) -> Done<BindKind> {
     }
 }
 
-/// A bind variable of a block of PL/SQL with host tables or cursor variables, as [`Bound`] with
-/// the texts of the program as characters.
-enum Given {
-    One(Bind),
-    Table { kind: TableKind, elements: Vec<Option<String>> },
-    Cursor(String),
-}
-
-/// The database with the texts of the program as characters, as [`Executing`] has them still: what
-/// it sends is encoded, and what comes back decoded, with [`Texts`], in the character set in
-/// which the connection is made (T0271).
+/// The database with the texts of statements and of what comes back as characters, as
+/// [`Executing`] has them still: the text of a statement is encoded, and what comes back
+/// decoded, with [`Texts`], in the character set in which the connection is made. The values of
+/// the host variables go as their bytes (T0271).
 struct InText<'d> {
     db: &'d mut dyn Database,
     texts: Texts,
@@ -993,80 +999,44 @@ impl InText<'_> {
         }
     }
 
-    fn sent(&self, binds: &[Bind]) -> Answered<Vec<database::Bind>> {
-        binds.iter().map(|b| Ok(database::Bind { value: b.value.as_deref().map(|v| self.chars(v)).transpose()?, kind: b.kind })).collect()
-    }
-
-    fn back(&self, binds: &mut [Bind], sent: Vec<database::Bind>) -> Answered<()> {
-        for (b, s) in binds.iter_mut().zip(sent) {
-            b.value = s.value.as_ref().map(|c| self.text(c)).transpose()?;
-        }
-        Ok(())
-    }
-
     fn connect(&mut self, user: &str, password: &str, using: Option<&str>) -> Answered<()> {
         self.db.connect(user, password, using).map_err(|f| self.failed(f))
     }
 
     fn execute(&mut self, text: &str, binds: &mut [Bind]) -> Answered<u64> {
-        let (text, mut sent) = (self.chars(text)?, self.sent(binds)?);
-        let done = self.db.execute(&text, &mut sent).map_err(|f| self.failed(f));
-        self.back(binds, sent)?;
-        done
+        let text = self.chars(text)?;
+        self.db.execute(&text, binds).map_err(|f| self.failed(f))
     }
 
     fn execute_answered(&mut self, text: &str, binds: &mut [Bind], answers: &mut dyn cobaltite_plsql::Sql) -> Answered<u64> {
-        let (text, mut sent) = (self.chars(text)?, self.sent(binds)?);
-        let done = self.db.execute_answered(&text, &mut sent, answers).map_err(|f| self.failed(f));
-        self.back(binds, sent)?;
-        done
+        let text = self.chars(text)?;
+        self.db.execute_answered(&text, binds, answers).map_err(|f| self.failed(f))
     }
 
-    fn execute_block_answered(&mut self, text: &str, binds: &mut [Given], answers: &mut dyn cobaltite_plsql::Sql) -> Answered<u64> {
+    fn execute_block_answered(&mut self, text: &str, binds: &mut [Bound], answers: &mut dyn cobaltite_plsql::Sql) -> Answered<u64> {
         let text = self.chars(text)?;
-        let mut sent = Vec::new();
-        for b in binds.iter() {
-            sent.push(match b {
-                Given::One(b) => Bound::One(self.sent(std::slice::from_ref(b))?.remove(0)),
-                Given::Table { kind, elements } => {
-                    Bound::Table { kind: *kind, elements: elements.iter().map(|e| e.as_deref().map(|v| self.chars(v)).transpose()).collect::<Answered<_>>()? }
-                }
-                Given::Cursor(name) => Bound::Cursor(name.clone()),
-            });
-        }
-        let done = self.db.execute_block_answered(&text, &mut sent, answers).map_err(|f| self.failed(f));
-        for (b, s) in binds.iter_mut().zip(sent) {
-            match (b, s) {
-                (Given::One(b), Bound::One(s)) => self.back(std::slice::from_mut(b), vec![s])?,
-                (Given::Table { elements, .. }, Bound::Table { elements: got, .. }) => {
-                    *elements = got.iter().map(|e| e.as_ref().map(|c| self.text(c)).transpose()).collect::<Answered<_>>()?;
-                }
-                _ => {}
-            }
-        }
-        done
+        self.db.execute_block_answered(&text, binds, answers).map_err(|f| self.failed(f))
     }
 
     fn execute_many(&mut self, text: &str, rows: &[Vec<Bind>]) -> (u64, Answered<()>) {
-        let sent = self.chars(text).and_then(|t| Ok((t, rows.iter().map(|r| self.sent(r)).collect::<Answered<Vec<_>>>()?)));
-        let (text, rows) = match sent {
-            Ok(sent) => sent,
+        let text = match self.chars(text) {
+            Ok(text) => text,
             Err(e) => return (0, Err(e)),
         };
-        let (n, done) = self.db.execute_many(&text, &rows);
+        let (n, done) = self.db.execute_many(&text, rows);
         (n, done.map_err(|f| self.failed(f)))
     }
 
     fn returning(&mut self, text: &str, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
-        let (text, sent) = (self.chars(text)?, self.sent(binds)?);
-        let (count, rows) = self.db.returning(&text, &sent, into).map_err(|f| self.failed(f))?;
+        let text = self.chars(text)?;
+        let (count, rows) = self.db.returning(&text, binds, into).map_err(|f| self.failed(f))?;
         let rows = rows.iter().map(|r| r.iter().map(|v| v.as_ref().map(|c| self.text(c)).transpose()).collect()).collect::<Answered<_>>()?;
         Ok((count, rows))
     }
 
     fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool, locators: &[bool]) -> Answered<()> {
-        let (text, sent) = (self.chars(text)?, self.sent(binds)?);
-        self.db.open(cursor, &text, &sent, scrollable, locators).map_err(|f| self.failed(f))
+        let text = self.chars(text)?;
+        self.db.open(cursor, &text, binds, scrollable, locators).map_err(|f| self.failed(f))
     }
 
     /// The columns, each with its name as characters.
@@ -1213,26 +1183,26 @@ fn item_name_at(host: &str, n: u64) -> ItemName {
 /// scalar, and for a host table an item for each element which its PL/SQL table has after the
 /// block, as `"EMP-NAME(1)"`. A host table of the block which is not bound to a parameter keeps
 /// its elements, as none comes back.
-fn table_sets<P>(places: &[Option<usize>], given: &[Given], hosts: &[&Host<P>]) -> Done<Vec<(ItemName, Option<Value>)>> {
+fn table_sets<P>(texts: Texts, places: &[Option<usize>], given: &[Bound], hosts: &[&Host<P>]) -> Done<Vec<(ItemName, Option<Value>)>> {
     let mut sets = Vec::new();
     for (p, b) in places.iter().zip(given) {
         let Some(i) = p else { continue };
         let host = hosts[*i].name.as_str();
         match b {
             // The database keeps it, as the cursor of its name.
-            Given::Cursor(_) => {}
-            Given::One(b) => {
+            Bound::Cursor(_) => {}
+            Bound::One(b) => {
                 let value = match &b.value {
                     None => None,
-                    Some(v) => Some(value_of(v, b.is_number()).or_else(wrong)?),
+                    Some(v) => Some(value_of(texts, v, b.is_number()).or_else(wrong)?),
                 };
                 sets.push((item_name(host), value));
             }
-            Given::Table { kind, elements } => {
+            Bound::Table { kind, elements } => {
                 for (j, e) in elements.iter().enumerate() {
                     let value = match e {
                         None => None,
-                        Some(v) => Some(value_of(v, *kind == TableKind::Number).or_else(wrong)?),
+                        Some(v) => Some(value_of(texts, v, *kind == TableKind::Number).or_else(wrong)?),
                     };
                     sets.push((item_name_at(host, j as u64 + 1), value));
                 }
@@ -1242,7 +1212,12 @@ fn table_sets<P>(places: &[Option<usize>], given: &[Given], hosts: &[&Host<P>]) 
     Ok(sets)
 }
 
-fn value_of(text: &str, number: bool) -> Result<Value, String> {
+/// What a bind variable got back, the bytes of the connection, as a value (see [`Texts::got`]).
+fn value_of(texts: Texts, chars: &Chars, number: bool) -> Result<Value, String> {
+    value_of_text(&texts.got(chars)?, number)
+}
+
+fn value_of_text(text: &str, number: bool) -> Result<Value, String> {
     if !number {
         return Ok(Value::Text(text.to_string()));
     }

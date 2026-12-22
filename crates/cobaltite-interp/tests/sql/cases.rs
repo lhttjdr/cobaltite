@@ -3961,6 +3961,23 @@ fn cursor_variables_of_pro_cobol() {
     assert!(why(dynamic).contains("cursor variables are not supported in dynamic SQL"));
 }
 
+/// LOB WRITE takes the bytes of its buffer, a VARCHAR as far as its length, in the character set
+/// of NLS_LANG (Pro*COBOL Programmer's Guide 12.2, 4-33; 10.2, 13-17), and AMOUNT counts
+/// characters: X'82A0' of JA16SJIS is one, あ, which READ gives back as the same bytes.
+#[test]
+fn lob_write_from_a_varchar_in_the_bytes_of_nls_lang_4_33() {
+    let decl = "01 A-CLOB SQL-CLOB. 01 BUF PIC X(5). 01 VBUF PIC X(12) VARYING. 01 AMT PIC S9(9) COMP. 01 LEN PIC S9(9) COMP.";
+    let procedure = "EXEC SQL ALLOCATE :A-CLOB END-EXEC. EXEC SQL SELECT C INTO :A-CLOB FROM T FOR UPDATE END-EXEC.
+        MOVE 0 TO LEN. EXEC SQL LOB TRIM :A-CLOB TO :LEN END-EXEC.
+        MOVE X'82A0' TO VBUF-ARR. MOVE 2 TO VBUF-LEN. MOVE 1 TO AMT. EXEC SQL LOB WRITE :AMT FROM :VBUF INTO :A-CLOB END-EXEC.
+        EXEC SQL LOB DESCRIBE :A-CLOB GET LENGTH INTO :LEN END-EXEC. DISPLAY LEN.
+        MOVE 5 TO AMT. EXEC SQL LOB READ :AMT FROM :A-CLOB INTO :BUF END-EXEC. IF BUF = X'82A0202020' DISPLAY 'READ X82A0' END-IF.";
+    let program = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{decl}\nPROCEDURE DIVISION.\n{procedure}\n");
+    let toml = format!("environment = {{ NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }}\n{}", answer("SELECT C INTO ...", "rows = [['HELLO']]"));
+    let (out, result, _) = outcome_with(&toml, &program, Some(OracleOptions::of(&[&Vec::<String>::new()]).unwrap()));
+    assert_eq!((out.as_str(), result), ("+000000001\nREAD X82A0\n", Ok(0)));
+}
+
 #[test]
 fn lobs_of_pro_cobol() {
     let program = |procedure: &str| {
@@ -5481,6 +5498,34 @@ fn host_text_in_the_character_set_of_the_client() {
     let without = "environment = { NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\", NLS_NCHAR = false }\n";
     let (_, result, _) = outcome_for(&into_k(without), national, true);
     assert!(result.as_ref().unwrap_err().contains("not supported: the text of :K, a PIC N host variable, which holds national characters in UTF-16 here (AL16UTF16), while the character set of NLS_NCHAR, or of NLS_LANG without it, is JA16SJIS"), "{result:?}");
+}
+
+/// With `plsql = "interpreter"` texts reach the interpreter as they reach Oracle: in the character
+/// set of NLS_LANG, in which OCI converts them (Pro*COBOL Programmer's Guide 12.2, 4-33;
+/// Database Globalization Support Guide 19, GUID-372A5104). A character which the set does not
+/// have is put as Oracle Free 23.26.4 puts it in JA16SJIS, é as e and ā as X'8148' (？) (see
+/// nls.rs, "ONE_WAY_SJIS"), or refused where the set refuses
+/// it, as US7ASCII does; both in the text of a statement and in a value, here of PIC N, which
+/// goes in that set too (input.md, "The same character set as the database").
+#[test]
+fn texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104() {
+    const INTERPRETER: &str = "[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n";
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC.");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n01 NAME PIC X(5).\n01 K PIC N(2) VALUE N'\u{E9}\u{101}'.\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let japanese = format!("environment = {{ NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\", NLS_NCHAR = \"AL16UTF16\" }}\n{INTERPRETER}");
+    let ascii = format!("environment = {{ NLS_LANG = false, NLS_NCHAR = \"AL16UTF16\" }}\n{INTERPRETER}");
+    let text = "SQL{EXECUTE BEGIN :NAME := '\u{E9}\u{101}'; END;}. IF NAME = X'6581482020' DISPLAY 'TEXT X658148' END-IF.";
+    let value = "SQL{EXECUTE BEGIN :NAME := :K; END;}. IF NAME = X'6581482020' DISPLAY 'VALUE X658148' END-IF.";
+    let (out, result, _) = outcome_for(&japanese, &program(text), true);
+    assert_eq!((out.as_str(), result), ("TEXT X658148\n", Ok(0)));
+    let (out, result, _) = outcome_for(&japanese, &program(value), true);
+    assert_eq!((out.as_str(), result), ("VALUE X658148\n", Ok(0)));
+    for procedure in [text, value] {
+        let (_, result, _) = outcome_for(&ascii, &program(procedure), true);
+        assert!(result.as_ref().is_err_and(|e| e.contains("the character \u{E9} (U+00E9) in a text for the database, which the character set of NLS_LANG, in which it is sent, does not have")), "{procedure}: {result:?}");
+    }
 }
 
 /// Pro*COBOL embeds CREATE PACKAGE and CREATE PACKAGE BODY (Pro*COBOL Programmer's Guide 23,

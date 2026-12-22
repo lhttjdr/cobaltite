@@ -2419,9 +2419,10 @@ final class CobolDatabase {
                 try {
                     bytes = client.encode(text);
                 } catch (CobolDescription.Why why) {
-                    int c = why.getMessage().codePointAt(0);
-                    throw new CobolSql.Wrong("not supported: the character " + new String(Character.toChars(c)) + " (U+" + String.format(Locale.ROOT, "%04X", c)
-                            + ") in a text for the database, which the character set of NLS_LANG, in which it is sent, does not have");
+                    // The log never decides whether a statement runs: a character which the set
+                    // does not have is logged as the bytes of the text in UTF-8, in which JDBC
+                    // takes it.
+                    bytes = text.getBytes(StandardCharsets.UTF_8);
                 }
             }
             return List.of("bytes", hex(bytes));

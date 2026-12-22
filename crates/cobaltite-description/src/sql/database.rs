@@ -43,18 +43,28 @@ impl Chars {
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
+
+    /// The bytes of a text for a connection in UTF-8, as the inner one of the interpreter of
+    /// PL/SQL. For a connection in the character set of NLS_LANG a text is encoded in it
+    /// ([`Texts::put`]); only ASCII is the same bytes there (`From<&str>`).
+    pub fn utf8(text: impl AsRef<str>) -> Chars {
+        Chars(text.as_ref().as_bytes().to_vec())
+    }
 }
 
-/// The bytes of a text in UTF-8: for ASCII, such as the digits of a NUMBER or a message of
-/// Cobaltite, the same in every character set of the client; and those of a connection in UTF-8.
+/// The bytes of a text which is ASCII, such as the digits of a NUMBER or a statement of
+/// Cobaltite: the same in every character set of the client. Any other text is
+/// [`Chars::utf8`] or encoded with [`Texts::put`].
 impl From<&str> for Chars {
     fn from(text: &str) -> Chars {
+        debug_assert!(text.is_ascii(), "Chars::from takes ASCII; for UTF-8 use Chars::utf8: {text:?}");
         Chars(text.as_bytes().to_vec())
     }
 }
 
 impl From<String> for Chars {
     fn from(text: String) -> Chars {
+        debug_assert!(text.is_ascii(), "Chars::from takes ASCII; for UTF-8 use Chars::utf8: {text:?}");
         Chars(text.into_bytes())
     }
 }
@@ -490,7 +500,7 @@ impl Texts {
     /// The bytes of a text for the database.
     pub fn put(self, text: &str) -> Result<Chars, String> {
         match self.0 {
-            None => Ok(Chars::from(text)),
+            None => Ok(Chars::utf8(text)),
             Some(c) => c.encode_exact(text).map(Chars).map_err(|ch| {
                 format!(
                     "not supported: the character {ch} (U+{:04X}) in a text for the database, which the character set of NLS_LANG, in which \

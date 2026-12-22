@@ -16,6 +16,7 @@ use cobaltite_runtime::{display_as, Decimal, Floating, Kind, Number, Signs, Repr
 
 use crate::given::{give, give_text_bytes};
 use crate::{words, Answer, Cell, Column, Description, Ending, MapMessage, Value};
+use database::Chars;
 
 pub mod database;
 mod datetime;
@@ -135,6 +136,36 @@ pub struct Seen {
     /// [`Seen::code`] is, and for one which only the precompiler executes, such as ALLOCATE
     /// DESCRIPTOR, it is there.
     pub ending: Option<Ending>,
+}
+
+/// What a host variable sends (T0271): its characters, for the answers of the description and
+/// for [`Seen`], and the bytes which go to a database, those which the item holds in the
+/// character set of NLS_LANG, in which Pro*COBOL sends them as they are (Pro*COBOL Programmer's
+/// Guide 12.2, 4-33, 4-34; Database Globalization Support Guide 19, GUID-372A5104).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct HostSent {
+    pub(crate) text: String,
+    /// `None` for characters which the item does not hold in that character set, as those of a
+    /// PIC N item (UTF-16 here) and the text of a LOB of the answers: they are encoded in it
+    /// where they are sent (see `to_database`).
+    pub(crate) bytes: Option<Chars>,
+}
+
+impl HostSent {
+    /// Characters which are not the bytes of an item, as the digits of a number. ASCII is the same
+    /// bytes in each character set of the client.
+    fn of_text(text: String) -> HostSent {
+        let bytes = text.is_ascii().then(|| Chars::from(text.as_str()));
+        HostSent { text, bytes }
+    }
+}
+
+/// The values of the host variables of a statement, by their names: `None` for NULL.
+type Values = Vec<(String, Option<HostSent>)>;
+
+/// Their characters, as [`Seen::values`] and the answers of the description have them.
+fn texts_of(values: &[(String, Option<HostSent>)]) -> Vec<(String, Option<String>)> {
+    values.iter().map(|(n, v)| (n.clone(), v.as_ref().map(|s| s.text.clone()))).collect()
 }
 
 /// What the statements of all programs have left behind.
@@ -1813,8 +1844,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let Some(name) = self.host_value(h)? else {
                     return wrong(format!("the database of AT {} is NULL: {}", h.name, short(&s.text)));
                 };
-                values.push((h.name.clone(), Some(name.clone())));
-                Some((format!("AT {}", h.name), name.trim().to_uppercase()))
+                let named = name.text.trim().to_uppercase();
+                values.push((h.name.clone(), Some(name)));
+                Some((format!("AT {}", h.name), named))
             }
         };
         // The values of a descriptor of ANSI dynamic SQL, for the bind variables of the statement.
@@ -1850,7 +1882,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         };
         // What it executes is only known in part, so there is no answer for it.
         let partial = other.as_ref().is_some_and(|t| t.contains(PART));
-        self.seen = Some(Seen { dynamic: dynamic.clone(), executes, values: values.clone(), code: None, partial, ending: None });
+        self.seen = Some(Seen { dynamic: dynamic.clone(), executes, values: texts_of(&values), code: None, partial, ending: None });
         if partial {
             return self.not_known(s, other.as_deref().unwrap_or_default());
         }
@@ -2210,7 +2242,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     // -- answers -------------------------------------------------------------
 
-    fn answered(&mut self, s: &Sql<M::Place>, other: Option<&str>, values: &[(String, Option<String>)]) -> Done<Result2> {
+    fn answered(&mut self, s: &Sql<M::Place>, other: Option<&str>, values: &[(String, Option<HostSent>)]) -> Done<Result2> {
         let description = self.description;
         if matches!(s.action, SqlAction::Open { .. }) && s.open_esql.is_some_and(|o| o.check_dup_cursor && !o.ansi92_entry) {
             if let Some(Open { ended_by: None, .. }) = self.session.open.get(&self.cursor_key()) {
@@ -2226,7 +2258,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         let from_database: Answer;
         let answer = match self.to_the_database(s, other) {
-            false => self.answer(s, other, values),
+            // The answers are for the characters of the values.
+            false => self.answer(s, other, &texts_of(values)),
             // What the database refuses is refused: the rows which an OPEN left in the session
             // are none, and a FETCH would else get NOT FOUND from them.
             true => {
@@ -2798,7 +2831,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// RAW, LONG RAW, VARRAW and LONG VARRAW, which are their bytes as hexadecimal characters,
     /// which the database makes the same RAW, as EXEC SQL VAR sends them (Pro*COBOL Programmer's
     /// Guide 10.2, 4-6 to 4-8, Table 11-2 on 11-12; the same for VAR, 4-34 to 4-36).
-    fn descriptor_value(&self, h: &Host<M::Place>) -> Done<Option<String>> {
+    fn descriptor_value(&self, h: &Host<M::Place>) -> Done<Option<HostSent>> {
         if let Some(e) = &h.external {
             if e.kind.is_raw() {
                 if let Some(i) = &h.indicator {
@@ -2807,16 +2840,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     }
                 }
                 let (data, _) = self.external_data(h, e)?;
-                return Ok(Some(data.iter().map(|b| format!("{b:02X}")).collect()));
+                return Ok(Some(HostSent::of_text(data.iter().map(|b| format!("{b:02X}")).collect())));
             }
         }
         self.host_value(h)
     }
 
-    /// What is in a host variable, as a text.
-    fn host_value(&self, h: &Host<M::Place>) -> Done<Option<String>> {
+    /// What is in a host variable: its characters, and the bytes which go to a database (see
+    /// [`HostSent`]).
+    fn host_value(&self, h: &Host<M::Place>) -> Done<Option<HostSent>> {
         if let Some(value) = self.handle_value(h)? {
-            return Ok(value);
+            return Ok(value.map(HostSent::of_text));
         }
         if let Some(i) = &h.indicator {
             if self.number(i)?.is_negative() {
@@ -2824,7 +2858,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
         }
         if h.external.as_ref().is_some_and(|e| e.kind == ExternalType::Boolean) {
-            return self.boolean_in(h).map(Some);
+            return self.boolean_in(h).map(|b| Some(HostSent::of_text(b)));
         }
         if let Some(e) = &h.external {
             if matches!(
@@ -2841,11 +2875,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             ) {
                 if let HostValue::Item(p) = &h.value {
                     match self.m.kind(p) {
-                        Kind::Number(_) => return Ok(Some(written(self.number(p)?))),
-                        Kind::Floating(f) if f.is_hexadecimal() => return Ok(Some(written(self.m.hexadecimal(p)?))),
+                        Kind::Number(_) => return Ok(Some(HostSent::of_text(written(self.number(p)?)))),
+                        Kind::Floating(f) if f.is_hexadecimal() => return Ok(Some(HostSent::of_text(written(self.m.hexadecimal(p)?)))),
                         Kind::Floating(_) => {
                             let shown = display_as(Style::Readable, self.m.kind(p), self.m.bytes(p)?)?;
-                            return Ok(Some(String::from_utf8_lossy(&shown).trim().to_string()));
+                            return Ok(Some(HostSent::of_text(String::from_utf8_lossy(&shown).trim().to_string())));
                         }
                         _ => {}
                     }
@@ -2871,41 +2905,40 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 _ => None,
             };
             match internal {
-                Some(Ok(text)) => return Ok(Some(text)),
+                Some(Ok(text)) => return Ok(Some(HostSent::of_text(text))),
                 Some(Err(why)) => return wrong(format!("{}: {why}", name())),
                 None => {}
             }
             let text = match e.kind {
                 // CHARF does not strip trailing blanks on input (G 4-23); STRING and CHARZ are
                 // terminated by LOW-VALUE (4-7).
-                ExternalType::Char | ExternalType::CharF | ExternalType::Long => self.chars(data, name())?,
+                ExternalType::Char | ExternalType::CharF | ExternalType::Long => self.sent_chars(data, name(), false)?,
                 ExternalType::Varchar2 | ExternalType::Varchar | ExternalType::LongVarchar => {
-                    self.chars(data, name())?.trim_end_matches(' ').to_string()
+                    self.sent_chars(data, name(), true)?
                 }
                 ExternalType::String | ExternalType::CharZ => {
                     let end = data.iter().position(|&b| b == 0).unwrap_or(data.len());
-                    let text = self.chars(&data[..end], name())?;
-                    if e.kind == ExternalType::String { text.trim_end_matches(' ').to_string() } else { text }
+                    self.sent_chars(&data[..end], name(), e.kind == ExternalType::String)?
                 }
-                ExternalType::Raw | ExternalType::LongRaw | ExternalType::Varraw | ExternalType::LongVarraw => String::from_utf8_lossy(data).into_owned(),
+                ExternalType::Raw | ExternalType::LongRaw | ExternalType::Varraw | ExternalType::LongVarraw => HostSent::of_text(String::from_utf8_lossy(data).into_owned()),
                 // The manuals tell nothing of its bytes: "you can assume nothing about its
                 // contents" (G 10.2, 4-7); 8.0.5 says that its size is system-specific (4-14).
                 // Here it holds the text of the ROWID, which a statement puts there filled with
                 // spaces, as the database gives a ROWID as a text (Table 4-7 on 4-14, note 6),
                 // and that text without the spaces goes back.
-                ExternalType::Rowid => String::from_utf8_lossy(data).trim_end_matches(' ').to_string(),
-                _ => self.chars(data, name())?.trim_end_matches(' ').to_string(),
+                ExternalType::Rowid => HostSent::of_text(String::from_utf8_lossy(data).trim_end_matches(' ').to_string()),
+                _ => self.sent_chars(data, name(), true)?,
             };
             return Ok(Some(text));
         }
         match &h.value {
-            HostValue::Varying { .. } => self.host_text(&h.value).map(Some),
+            HostValue::Varying { .. } => self.host_sent(&h.value).map(Some),
             HostValue::Item(p) => match self.m.kind(p) {
-                Kind::Number(_) => Ok(Some(written(self.number(p)?))),
-                Kind::Floating(f) if f.is_hexadecimal() => Ok(Some(written(self.m.hexadecimal(p)?))),
+                Kind::Number(_) => Ok(Some(HostSent::of_text(written(self.number(p)?)))),
+                Kind::Floating(f) if f.is_hexadecimal() => Ok(Some(HostSent::of_text(written(self.m.hexadecimal(p)?)))),
                 Kind::Floating(_) => {
                     let shown = display_as(Style::Readable, self.m.kind(p), self.m.bytes(p)?)?;
-                    Ok(Some(String::from_utf8_lossy(&shown).trim().to_string()))
+                    Ok(Some(HostSent::of_text(String::from_utf8_lossy(&shown).trim().to_string())))
                 }
                 // OpenESQL without ALLOWNULLCHAR sends the characters up to the first NUL of a
                 // PIC X host variable (HRDBRHSQLO04 of Visual COBOL 11.0).
@@ -2913,10 +2946,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 Kind::Text | Kind::RightText if self.cuts_at_null || self.detects_dates.is_some() => {
                     let bytes = self.m.bytes(p)?;
                     let end = bytes.iter().position(|&b| b == 0).filter(|_| self.cuts_at_null).unwrap_or(bytes.len());
-                    let text = self.chars(&bytes[..end], self.m.name(p))?.trim_end_matches(' ').to_string();
-                    Ok(Some(self.detects_dates.and_then(|o| datetime::detected(&text, &o)).unwrap_or(text)))
+                    let sent = self.sent_chars(&bytes[..end], self.m.name(p), true)?;
+                    Ok(Some(match self.detects_dates.and_then(|o| datetime::detected(&sent.text, &o)) {
+                        Some(date) => HostSent::of_text(date),
+                        None => sent,
+                    }))
                 }
-                _ => self.host_text(&h.value).map(Some),
+                _ => self.host_sent(&h.value).map(Some),
             },
         }
     }
@@ -2955,7 +2991,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     }
 
     /// `rows`: how many of the tables are used.
-    fn host_values(&self, all: &[Host<M::Place>], rows: Option<u64>) -> Done<Vec<(String, Option<String>)>> {
+    fn host_values(&self, all: &[Host<M::Place>], rows: Option<u64>) -> Done<Values> {
         let mut out = Vec::new();
         for h in all {
             match rows.filter(|_| h.occurs.is_some()) {
@@ -2968,6 +3004,36 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
         }
         Ok(out)
+    }
+
+    /// What a host variable of characters sends: the bytes of `bytes` as they are, in the
+    /// character set of NLS_LANG, in which Pro*COBOL sends them (Pro*COBOL Programmer's Guide
+    /// 12.2, 4-33; GUID-372A5104), with the characters which they are ([`Executing::chars`],
+    /// which refuses what is not taken). `trim`: without the spaces at the end, which is the same
+    /// on the bytes, as X'20' is no part of a code of more bytes in the sets of NLS_LANG.
+    fn sent_chars(&self, bytes: &[u8], name: &str, trim: bool) -> Done<HostSent> {
+        let text = self.chars(bytes, name)?;
+        let (text, bytes) = match trim {
+            true => (text.trim_end_matches(' ').to_string(), &bytes[..bytes.iter().rposition(|&b| b != b' ').map_or(0, |i| i + 1)]),
+            false => (text, bytes),
+        };
+        Ok(HostSent { text, bytes: Some(Chars(bytes.to_vec())) })
+    }
+
+    /// As [`Executing::host_text`], with the bytes which go to a database (see [`HostSent`]).
+    fn host_sent(&self, value: &HostValue<M::Place>) -> Done<HostSent> {
+        match value {
+            HostValue::Item(p) if self.m.kind(p).is_national() => self.host_text(value).map(HostSent::of_text),
+            HostValue::Item(p) => self.sent_chars(self.m.bytes(p)?, self.m.name(p), true),
+            HostValue::Varying { length, text } => {
+                let n = self.number(length)?;
+                let size = self.m.size(text)?;
+                match n.to_integer().and_then(|n| usize::try_from(n).ok()).filter(|&n| n <= size) {
+                    Some(n) => self.sent_chars(self.m.bytes_part(text, 0, n)?, self.m.name(text), false),
+                    None => wrong(format!("the length of {} is not from 0 to {}", self.m.name(text), size)),
+                }
+            }
+        }
     }
 
     /// The characters. Spaces at the end of an item of fixed length do not count.
@@ -3280,7 +3346,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// The bind values which the SQLDA `d` addresses, for OPEN or EXECUTE of the prepared
     /// statement `text` (Pro*COBOL Programmer's Guide 11-6, 11-7, 11-11 to 11-13). `rows`: for
     /// how many rows, with FOR n of host tables; `None` or 1 without it.
-    fn oracle_values(&self, d: &OracleSqlda<M::Place>, text: &str, rows: Option<u64>) -> Done<Vec<(String, Option<String>)>> {
+    fn oracle_values(&self, d: &OracleSqlda<M::Place>, text: &str, rows: Option<u64>) -> Done<Values> {
         let room = self.sqlda_room(d)?;
         let (names, strange) = oracle_binds(text);
         if strange {
@@ -3331,7 +3397,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         // CHARF (96) (Table 11-2 on 11-12).
                         1 | 8 | 96 => {
                             let p = self.m.at_number_address(at, len as usize, Kind::Text, &what)?;
-                            self.host_text(&HostValue::Item(p))?
+                            self.host_sent(&HostValue::Item(p))?
                         }
                         3 => {
                             let size = len as usize;
@@ -3342,7 +3408,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                                 _ => return wrong(format!("not supported: BNDDVLN({j}) is {len} for the external datatype 3 (INTEGER), which has to be the size of PIC S9(n) COMP: 2, 4 or 8 bytes (Pro*COBOL Programmer's Guide 11-12)")),
                             };
                             let p = self.m.at_number_address(at, size, binary(digits), &what)?;
-                            written(self.number(&p)?)
+                            HostSent::of_text(written(self.number(&p)?))
                         }
                         other => {
                             let (e, kind) = match method4_type(other, len as usize, &format!("BNDDVTYP({j})"), self.method4_format(d, j, "BND", other)?, d.is_little, d.binary_floats) {
@@ -3351,7 +3417,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             };
                             let p = self.m.at_number_address(at, len as usize, kind, &what)?;
                             let h = Host { name: name.clone(), value: HostValue::Item(p), indicator: None, occurs: None, external: Some(e), arraylen: None, handle: None, binary: false };
-                            self.descriptor_value(&h)?.unwrap_or_default()
+                            self.descriptor_value(&h)?.unwrap_or_else(|| HostSent::of_text(String::new()))
                         }
                     })
                 };
@@ -4512,7 +4578,7 @@ struct AnsiEntry<P> {
 }
 
 enum AnsiData<P> {
-    Value(Host<P>, Vec<Option<String>>),
+    Value(Host<P>, Vec<Option<HostSent>>),
     Ref(Host<P>),
 }
 
@@ -5297,7 +5363,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     /// The values of the items of a descriptor, for the bind variables of a statement, by their
     /// names. `None` for NULL. `rows`: FOR n of the statement.
-    fn ansi_values(&self, o: OracleOptions, d: &AnsiDescriptor<M::Place>, text: &str, names: &[Option<String>], rows: Option<i64>) -> Done<Vec<(String, Option<String>)>> {
+    fn ansi_values(&self, o: OracleOptions, d: &AnsiDescriptor<M::Place>, text: &str, names: &[Option<String>], rows: Option<i64>) -> Done<Values> {
         let key = self.ansi_key(d)?;
         let area = self.session.descriptors.get(&key).map_or_else(|| wrong(format!("the descriptor {} is not allocated", key.1)), Ok)?;
         if names.len() as i64 != area.count {

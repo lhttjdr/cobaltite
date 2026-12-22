@@ -208,7 +208,7 @@ impl Codec {
     /// it is, without the blanks at its end; those of ODPI-C, DPI-, are not of the database.
     fn fail(self, e: oracle::Error) -> Failed {
         match e.db_error().filter(|_| e.kind() == ErrorKind::OciError) {
-            Some(d) => Failed::Database { code: d.code(), message: Chars(d.message_bytes().trim_ascii_end().to_vec()) },
+            Some(d) => Failed::Database { code: d.code(), message: Chars(super::nls::trim_end_in(self.0, d.message_bytes()).to_vec()) },
             None => Failed::Refused(format!("the Oracle client failed: {e}")),
         }
     }
@@ -341,7 +341,7 @@ fn given_back(codec: Codec, statement: &Statement, i: usize, b: &Bind) -> Answer
             let t: Option<Timestamp> = statement.bind_value(i).map_err(fail)?;
             Ok(t.map(|t| {
                 let sign = if t.year() < 0 { "-" } else { "" };
-                Chars::from(format!("{sign}{:04}-{:02}-{:02} {:02}:{:02}:{:02}", t.year().abs(), t.month(), t.day(), t.hour(), t.minute(), t.second()))
+                Chars::utf8(format!("{sign}{:04}-{:02}-{:02} {:02}:{:02}:{:02}", t.year().abs(), t.month(), t.day(), t.hour(), t.minute(), t.second()))
             }))
         }
         // A locator is a LOB of the database, which a block leaves as it was: its handle stays.
@@ -349,11 +349,11 @@ fn given_back(codec: Codec, statement: &Statement, i: usize, b: &Bind) -> Answer
         // A RAW which a block gave back, as hexadecimal characters.
         BindKind::Raw => {
             let v: Option<Vec<u8>> = statement.bind_value(i).map_err(fail)?;
-            Ok(v.map(|bytes| Chars::from(bytes.iter().map(|b| format!("{b:02X}")).collect::<String>())))
+            Ok(v.map(|bytes| Chars::utf8(bytes.iter().map(|b| format!("{b:02X}")).collect::<String>())))
         }
         // A text in the character set of the connection, as it is.
         BindKind::Text => Ok(statement.bind_value::<_, Option<CharBytes>>(i).map_err(fail)?.map(|b| Chars(b.into_vec()))),
-        _ => Ok(statement.bind_value::<_, Option<String>>(i).map_err(fail)?.map(Chars::from)),
+        _ => Ok(statement.bind_value::<_, Option<String>>(i).map_err(fail)?.map(Chars::utf8)),
     }
 }
 
@@ -653,9 +653,9 @@ impl Database for Oracle {
                     Column::Lob(lobs, *handle)
                 }
                 Returning::Boolean => Column::Text(
-                    statement.returned_values::<_, Option<bool>>(i).map_err(fail)?.into_iter().map(|b| b.map(|x| Chars::from(if x { "TRUE" } else { "FALSE" }))).collect(),
+                    statement.returned_values::<_, Option<bool>>(i).map_err(fail)?.into_iter().map(|b| b.map(|x| Chars::utf8(if x { "TRUE" } else { "FALSE" }))).collect(),
                 ),
-                Returning::Number => Column::Text(statement.returned_values::<_, Option<String>>(i).map_err(fail)?.into_iter().map(|v| v.map(Chars::from)).collect()),
+                Returning::Number => Column::Text(statement.returned_values::<_, Option<String>>(i).map_err(fail)?.into_iter().map(|v| v.map(Chars::utf8)).collect()),
                 // In the character set of the connection, as it is (`Codec`).
                 Returning::Text => Column::Text(statement.returned_values::<_, Option<CharBytes>>(i).map_err(fail)?.into_iter().map(|b| b.map(|b| Chars(b.into_vec()))).collect()),
             };
@@ -1264,8 +1264,8 @@ mod plsql_cases {
     /// in UTF-8, whose texts are their bytes in UTF-8 (`Chars`).
     fn in_utf8(db: &mut dyn Database, block: &str, binds: &mut [cobaltite_plsql_base::Bind]) -> cobaltite_plsql_base::Answered<u64> {
         let text = |c: Chars| String::from_utf8(c.0).expect("UTF-8");
-        let mut sent: Vec<Bind> = binds.iter().map(|b| Bind { value: b.value.as_deref().map(Chars::from), kind: b.kind }).collect();
-        let done = db.execute(&Chars::from(block), &mut sent);
+        let mut sent: Vec<Bind> = binds.iter().map(|b| Bind { value: b.value.as_deref().map(Chars::utf8), kind: b.kind }).collect();
+        let done = db.execute(&Chars::utf8(block), &mut sent);
         for (b, s) in binds.iter_mut().zip(sent) {
             b.value = s.value.map(text);
         }
@@ -1301,7 +1301,7 @@ mod plsql_cases {
             let (before, after) = setup(&source).unwrap();
             if !probe {
                 for s in &before {
-                    db.execute(&Chars::from(s.as_str()), &mut []).unwrap_or_else(|e| panic!("{}: {s}: {e:?}", file.display()));
+                    db.execute(&Chars::utf8(s.as_str()), &mut []).unwrap_or_else(|e| panic!("{}: {s}: {e:?}", file.display()));
                 }
                 db.commit().unwrap();
             }
@@ -1332,7 +1332,7 @@ mod plsql_cases {
             }
             if !probe {
                 for s in &after {
-                    db.execute(&Chars::from(s.as_str()), &mut []).unwrap_or_else(|e| panic!("{}: {s}: {e:?}", file.display()));
+                    db.execute(&Chars::utf8(s.as_str()), &mut []).unwrap_or_else(|e| panic!("{}: {s}: {e:?}", file.display()));
                 }
             }
         }
@@ -1433,7 +1433,7 @@ mod in_the_character_set_of_nls_lang {
             LobDone::Data(LobData::Chars(t)) => assert_eq!(t, sjis_of("\u{3042}\u{2252}A")),
             _ => panic!("no text"),
         }
-        let query = Chars::from("SELECT TO_CLOB(UNISTR('\\3042')) FROM DUAL");
+        let query = Chars::utf8("SELECT TO_CLOB(UNISTR('\\3042')) FROM DUAL");
         for locators in [false, true, false] {
             db.open("C2", &query, &[], false, &[locators]).unwrap();
             let into = [locators.then(|| LobInto { handles: vec![2], kind: LobKind::Clob })];

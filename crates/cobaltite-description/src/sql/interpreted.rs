@@ -33,7 +33,7 @@ impl<'d> Inner<'d> {
     /// SESSIONTIMEZONE or DBTIMEZONE of the database which the block runs in, as text.
     fn zone_text(&mut self, query: &str) -> Answered<String> {
         let _ = self.db.close(SELECTED);
-        self.db.open(SELECTED, &Chars::from(query), &[], false, &[]).map_err(inner_failed)?;
+        self.db.open(SELECTED, &Chars::utf8(query), &[], false, &[]).map_err(inner_failed)?;
         let rows = self.db.fetch(SELECTED, 1, &[]).map_err(inner_failed);
         let _ = self.db.close(SELECTED);
         match rows?.into_iter().next().and_then(|r| r.into_iter().next()) {
@@ -45,7 +45,7 @@ impl<'d> Inner<'d> {
 
 /// A bind of the interpreter for its database, which is connected to in UTF-8.
 fn to_inner(b: &Bind) -> database::Bind {
-    database::Bind { value: b.value.as_deref().map(Chars::from), kind: b.kind }
+    database::Bind { value: b.value.as_deref().map(Chars::utf8), kind: b.kind }
 }
 
 /// A text which the database in UTF-8 gave.
@@ -156,7 +156,7 @@ impl Sql for Inner<'_> {
         let text_of = |v: Option<String>| Bind { value: v, kind: BindKind::Text };
         let given = [text_of(Some(text.into())), number(Some(if query { "1" } else { "0" }.into())), number(None), number(None), text_of(None), text_of(None)];
         let mut sent: Vec<database::Bind> = given.iter().map(to_inner).collect();
-        self.db.execute(&Chars::from(PARSE), &mut sent).map_err(inner_failed)?;
+        self.db.execute(&Chars::utf8(PARSE), &mut sent).map_err(inner_failed)?;
         let binds = sent.into_iter().map(from_inner).collect::<Answered<Vec<_>>>()?;
         let int = |b: &Bind| b.value.as_deref().and_then(|v| v.trim().parse::<i64>().ok()).unwrap_or_default();
         let code = int(&binds[3]);
@@ -172,11 +172,11 @@ impl Sql for Inner<'_> {
         let binds: Vec<database::Bind> = s.binds.iter().map(|(_, b)| to_inner(b)).collect();
         if !s.query {
             let mut binds = binds;
-            let count = self.db.execute(&Chars::from(s.text), &mut binds).map_err(inner_failed)?;
+            let count = self.db.execute(&Chars::utf8(s.text), &mut binds).map_err(inner_failed)?;
             return Ok(Executed { rows: Vec::new(), count });
         }
         let _ = self.db.close(SELECTED);
-        self.db.open(SELECTED, &Chars::from(s.text), &binds, false, &[]).map_err(inner_failed)?;
+        self.db.open(SELECTED, &Chars::utf8(s.text), &binds, false, &[]).map_err(inner_failed)?;
         let rows = self.db.fetch(SELECTED, 2, &[]).map_err(inner_failed);
         let _ = self.db.close(SELECTED);
         let rows = rows?.iter().map(|r| r.iter().map(bind_of).collect::<Answered<Vec<_>>>()).collect::<Answered<Vec<_>>>()?;
@@ -184,7 +184,7 @@ impl Sql for Inner<'_> {
     }
 
     fn describe(&mut self, text: &str) -> Answered<Vec<Column>> {
-        let columns = self.db.describe(&Chars::from(text)).map_err(inner_failed)?;
+        let columns = self.db.describe(&Chars::utf8(text)).map_err(inner_failed)?;
         columns
             .into_iter()
             .map(|c| {
@@ -204,7 +204,7 @@ impl Sql for Inner<'_> {
         self.next += 1;
         let handle = self.next;
         let binds: Vec<database::Bind> = s.binds.iter().map(|(_, b)| to_inner(b)).collect();
-        self.db.open(&Inner::name(handle), &Chars::from(s.text), &binds, false, &[]).map_err(inner_failed)?;
+        self.db.open(&Inner::name(handle), &Chars::utf8(s.text), &binds, false, &[]).map_err(inner_failed)?;
         Ok(handle)
     }
 
@@ -224,7 +224,7 @@ impl Sql for Inner<'_> {
     fn execute_bulk(&mut self, s: &Statement) -> Answered<Executed> {
         let binds: Vec<database::Bind> = s.binds.iter().map(|(_, b)| to_inner(b)).collect();
         let _ = self.db.close(SELECTED);
-        self.db.open(SELECTED, &Chars::from(s.text), &binds, false, &[]).map_err(inner_failed)?;
+        self.db.open(SELECTED, &Chars::utf8(s.text), &binds, false, &[]).map_err(inner_failed)?;
         let mut cells = Vec::new();
         let fetched = loop {
             match self.db.fetch(SELECTED, 1000, &[]) {
@@ -254,13 +254,13 @@ impl Sql for Inner<'_> {
 
     fn execute_returning(&mut self, s: &Statement, kinds: &[ReturnKind], kept: u64) -> Answered<(u64, Vec<Vec<Bind>>)> {
         let (binds, into) = returning_binds(s, kinds);
-        let got = self.db.returning_plsql(&Chars::from(s.text), &binds, &into, kept).map_err(inner_failed)?;
+        let got = self.db.returning_plsql(&Chars::utf8(s.text), &binds, &into, kept).map_err(inner_failed)?;
         returning_rows(kinds, got)
     }
 
     fn execute_returning_bulk(&mut self, s: &Statement, kinds: &[ReturnKind], held: Option<u64>) -> Answered<(u64, Vec<Vec<Bind>>)> {
         let (binds, into) = returning_binds(s, kinds);
-        let got = self.db.returning_plsql_bulk(&Chars::from(s.text), &binds, &into, held).map_err(inner_failed)?;
+        let got = self.db.returning_plsql_bulk(&Chars::utf8(s.text), &binds, &into, held).map_err(inner_failed)?;
         returning_rows(kinds, got)
     }
 
@@ -268,7 +268,7 @@ impl Sql for Inner<'_> {
     /// 23, chapter 7): USER, UID, SYS_GUID as RAWTOHEX (a RAW of 16 bytes) and
     /// SYS_CONTEXT(namespace, attribute).
     fn session(&mut self, ask: SessionAsk<'_>) -> Answered<SessionValue> {
-        let text_of = |v: &str| database::Bind { value: Some(Chars::from(v)), kind: BindKind::Text };
+        let text_of = |v: &str| database::Bind { value: Some(Chars::utf8(v)), kind: BindKind::Text };
         let (text, binds): (&str, Vec<database::Bind>) = match ask {
             SessionAsk::User => ("SELECT USER FROM DUAL", vec![]),
             SessionAsk::Uid => ("SELECT UID FROM DUAL", vec![]),
@@ -279,7 +279,7 @@ impl Sql for Inner<'_> {
             ),
         };
         let _ = self.db.close(SELECTED);
-        self.db.open(SELECTED, &Chars::from(text), &binds, false, &[]).map_err(inner_failed)?;
+        self.db.open(SELECTED, &Chars::utf8(text), &binds, false, &[]).map_err(inner_failed)?;
         let rows = self.db.fetch(SELECTED, 1, &[]).map_err(inner_failed);
         let _ = self.db.close(SELECTED);
         let cell = rows?.first().and_then(|r| r.first()).cloned().unwrap_or(Cell::Null);
@@ -718,7 +718,7 @@ impl Interpreted {
         }
         let Some(inner) = self.inner.as_mut() else { return Err(Failed::Refused(WITHOUT_CONNECT.into())) };
         let mut sent: Vec<database::Bind> = binds.iter().map(to_inner).collect();
-        let done = inner.execute(&Chars::from(text), &mut sent).map_err(failed_inner);
+        let done = inner.execute(&Chars::utf8(text), &mut sent).map_err(failed_inner);
         for (b, s) in binds.iter_mut().zip(sent) {
             *b = from_inner(s)?;
         }
@@ -740,13 +740,23 @@ impl Program {
     fn text(self, c: &Chars) -> database::Answered<String> {
         match self.0 {
             None => String::from_utf8(c.0.clone()).map_err(|e| database::Failed::Refused(format!("not supported: a text for the interpreter of PL/SQL which is not UTF-8: {e}"))),
-            Some(set) => set.decode(&c.0).map_err(|why| database::Failed::Refused(format!("not supported: a text for the interpreter of PL/SQL which is not of the character set of NLS_LANG: {why}"))),
+            // Strictly: `decode` reads a code of JA16SJIS or JA16EUC which is no character as
+            // U+FFFD, as Oracle does, which no host variable of the program has sent; such bytes
+            // are refused, as `Executing::chars` records them before (T0249).
+            Some(set) => match set.decode(&c.0) {
+                Ok(text) if !text.contains('\u{FFFD}') => Ok(text),
+                Ok(_) => Err(database::Failed::Refused(format!(
+                    "not supported: a text for the interpreter of PL/SQL which is not of the character set of NLS_LANG: it has bytes which are no character of it, in X'{}'",
+                    super::nls::hex(&c.0)
+                ))),
+                Err(why) => Err(database::Failed::Refused(format!("not supported: a text for the interpreter of PL/SQL which is not of the character set of NLS_LANG: {why}"))),
+            },
         }
     }
 
     fn chars(self, text: &str, what: &str) -> database::Answered<Chars> {
         match self.0 {
-            None => Ok(Chars::from(text)),
+            None => Ok(Chars::utf8(text)),
             Some(set) => set.encode(text).map(Chars).map_err(|ch| {
                 database::Failed::Refused(format!(
                     "not supported: the character {ch} (U+{:04X}) in {what} of the interpreter of PL/SQL, which the character set of NLS_LANG does not have",
@@ -779,7 +789,7 @@ impl Program {
     fn inward(self, c: &Chars) -> database::Answered<Chars> {
         match self.0 {
             None => Ok(c.clone()),
-            Some(_) => self.text(c).map(Chars::from),
+            Some(_) => self.text(c).map(Chars::utf8),
         }
     }
 
@@ -1133,14 +1143,22 @@ mod tests {
         // U+00E9 of US7ASCII (JA16SJIS puts its replacement character, as Oracle converts).
         let e = db.execute(&Chars(vec![0x82]), &mut []).unwrap_err();
         assert!(matches!(&e, database::Failed::Refused(m) if m.starts_with("not supported: a text for the interpreter of PL/SQL which is not of the character set of NLS_LANG")), "{e:?}");
+        // X'85', which `decode` reads as U+FFFD as Oracle does, is refused too, in a value, and
+        // in a text for the inner connection, as a piece of a CLOB (T0287 review L4).
+        let mut binds = [database::Bind { value: None, kind: BindKind::Text }, database::Bind { value: Some(Chars(vec![0x41, 0x85])), kind: BindKind::Text }];
+        let e = db.execute(&sjis("BEGIN :1 := :2; END;"), &mut binds).unwrap_err();
+        assert!(matches!(&e, database::Failed::Refused(m) if m.contains("it has bytes which are no character of it, in X'4185'")), "{e:?}");
+        let program = Program(Some(Charset::ShiftJis { tilde: false }));
+        assert!(matches!(program.inward(&Chars(vec![0x85])), Err(database::Failed::Refused(m)) if m.contains("X'85'")));
+        assert_eq!(program.inward(&sjis("\u{3042}")).ok(), Some(Chars::utf8("\u{3042}")));
         let mut db = Interpreted::new(None, 23).with_client(Some(Charset::UsAscii));
         let mut binds = [database::Bind { value: None, kind: BindKind::Text }];
-        let e = db.execute(&Chars::from("BEGIN :1 := UNISTR('\\00E9'); END;"), &mut binds).unwrap_err();
+        let e = db.execute(&Chars::utf8("BEGIN :1 := UNISTR('\\00E9'); END;"), &mut binds).unwrap_err();
         assert!(matches!(&e, database::Failed::Refused(m) if m.starts_with("not supported: the character \u{e9} (U+00E9) in a value of the interpreter of PL/SQL")), "{e:?}");
         // Without NLS_LANG the texts are UTF-8.
         let mut db = Interpreted::new(None, 23);
         let mut binds = [database::Bind { value: None, kind: BindKind::Text }];
-        db.execute(&Chars::from("BEGIN :1 := '\u{3042}'; END;"), &mut binds).unwrap();
-        assert_eq!(binds[0].value, Some(Chars::from("\u{3042}")));
+        db.execute(&Chars::utf8("BEGIN :1 := '\u{3042}'; END;"), &mut binds).unwrap();
+        assert_eq!(binds[0].value, Some(Chars::utf8("\u{3042}")));
     }
 }
