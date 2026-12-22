@@ -1,0 +1,4 @@
+format = 1
+
+[cics]
+mapsets = { S = { path = "cics-names-shift-jis-mf.bms", encoding = "Shift_JIS" } }

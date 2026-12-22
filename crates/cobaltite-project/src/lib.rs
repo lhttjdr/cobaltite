@@ -137,7 +137,7 @@ impl Project {
 
     /// `s` with what PREPROCESS(cobsql) says for the file, see [`Project::settings_with`].
     fn with_cobsql(&self, path: &Path, mut s: ParserSettings) -> Result<ParserSettings, String> {
-        use cobaltite_rules::cobsql::{named_twice, of_source, Layout};
+        use cobaltite_rules::cobsql::{named_twice, of_source_in, Layout};
         use std::io::Read;
         if s.dialect != cobaltite_api::Dialect::Mf {
             return Ok(s);
@@ -153,7 +153,9 @@ impl Project {
             cobaltite_api::SourceFormat::Variable => Layout::Variable,
             _ => Layout::Fixed,
         };
-        let Some(cobsql) = of_source(&outside, &head, layout)? else { return Ok(s) };
+        // Its lines of directives are read in the encoding of the sources, as `outside_directives` reads files.
+        let encoding = Some(s.encoding.trim()).filter(|e| !e.is_empty()).map(str::to_string).or_else(cobaltite_core::util::source_encoding);
+        let Some(cobsql) = of_source_in(&outside, &head, layout, encoding.as_deref())? else { return Ok(s) };
         // `sql = "none"` is the default, which the cobaltite.toml that a project proposes also writes (crate::detect),
         // so it is no other precompiler.
         if !matches!(s.sql, cobaltite_api::SqlPrecompiler::None | cobaltite_api::SqlPrecompiler::Oracle) {

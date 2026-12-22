@@ -1216,6 +1216,7 @@ plsql = "database"                    # "database"、"interpreter" または "mo
   - `NUMBER` と `VARNUM` は、そのバイトが表す数を送ります（4-7、4-8、4-38 の Table 4-13）。
   - `RAW`、`LONG RAW`、`VARRAW`、`LONG VARRAW` は、そのバイトの 16 進文字を送ります。データベースは RAW が要るところではそれを同じ RAW にし、文字が要るところでは RAW はその同じ文字です（SQL Language Reference 23、「Implicit Data Conversion」）。Oracle Free は `RAW`、`LONG RAW`、`VARCHAR2` の列と、`RAW` の列との `WHERE` でこのとおりになりました。
   - `ROWID` は、文がそこに入れた ROWID のテキストを、埋めた空白なしで送ります。マニュアルはそのバイトについて何も述べず（「you can assume nothing about its contents」、4-7）、データベースは ROWID をテキストで返します（4-14 の Table 4-7、注 6）。Oracle Free は `WHERE ROWID =` でそれを受け付けました。
+  - テキストを比べる記述の応答に対しては、`RAW`、`LONG RAW`、`VARRAW`、`LONG VARRAW` はそのバイトを UTF-8 とするテキスト、`ROWID` はその ASCII のテキストです。ほかのバイト（Shift_JIS や EUC-JP で読んだソースの日本語の文字など）は、バイトを示して拒否されます。U+FFFD としては読みません。それでは別の値も同じになるためです（テスト `raw_bytes_which_are_no_text_are_refused_g_4_6` と `rowid_bytes_which_are_not_ascii_are_refused_g_4_7`）。
   - `DATE` はその 7 バイト（4-4）からデータベースの DATE として送ります。`BOOLEAN` は BOOLEAN として送り、"TRUE"、"true" と 0 以外の整数は TRUE、"FALSE"、"false" と 0 は FALSE です（Programmer's Guide 23、4.1.2.24）。PL/SQL ブロックも同じ型で返します。Oracle Free は `INSERT` と `WHERE` でそれらを受け付け、1 を足した DATE と BOOLEAN の `NOT` を返しました。そのあと BOOLEAN の `PIC X(5)` は `FALSE` です。
   - 拒否するもの：PL/SQL ブロックの raw 系（文字が返ってくるため）、そしてブロックの `DATE` か `BOOLEAN` のホスト表（文字の PL/SQL 表にバインドされてしまうため）。
   - テスト：tests/oracle/varsend、varrowid、vardate（PL/SQL のインタプリタでも）。crates/cobaltite-interp/tests/sql/cases.rs の `var_rowid_of_pro_cobol`。
@@ -1885,3 +1886,4 @@ cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
 - GnuCOBOL（`gc`）は cobc 3.2 と同じく（実測）、固定形式と可変形式ではより右の `$` も受け付けます。方言を指定しない場合も同様に読みます。
 - 自由形式で字下げした行は指令ではありません。Koopa のテストと同じで、`EXEC SQL` ブロックの中の PL/SQL の `$` 行もそうです。このブロックの外では、どの方言でも拒否され、黙って捨てられることはありません。cobc 3.2 はこれを指令として扱い（実測）、Micro Focus にはそのコンパイラの扱いを述べたページがありません。
 - 桁の規則は cobaltite-rules の `cobsql::dollar_column` ひとつだけで、読み取り、構文解析前の `PREPROCESS(cobsql)` の検索、意味解析のすべてがこれを使います。テスト `mf_dollar_column`（cobaltite-parser）。
+- 構文解析前の検索は、指令の行をソースのエンコーディング（`--encoding` またはプロジェクトのもの）で読みます。その文字でないバイトと、固定形式の 72 桁目が二つに切る文字は、行と桁を示して拒否され、U+FFFD としては読みません（HHBUCHCOMP08、テスト `cobsql_pre_scan_in_shift_jis_and_euc_jp_hhbuchcomp08`、cobaltite-rules）。

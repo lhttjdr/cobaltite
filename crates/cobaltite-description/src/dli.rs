@@ -153,12 +153,13 @@ pub(super) fn ims(all: &dyn TableLike, at: &Item, source: &str) -> Read<Ims> {
     Ok(out)
 }
 
-/// A name in upper case, of 8 characters at most.
+/// A name in upper case, of 8 characters of ASCII at most: the names of IMS are of letters, digits
+/// and a few signs, and a program gives them as bytes, which are compared with these (`dli::exec`).
 fn name(key: &str, item: &Item) -> Read<String> {
     let name = text(key, item)?;
     match name.len() {
-        1..=8 if !name.contains(' ') => Ok(name.to_uppercase()),
-        _ => Err((format!("{key} must have from 1 to 8 characters, and no spaces"), item.span())),
+        1..=8 if !name.contains(' ') && name.is_ascii() => Ok(name.to_uppercase()),
+        _ => Err((format!("{key} must have from 1 to 8 characters of ASCII, and no spaces"), item.span())),
     }
 }
 

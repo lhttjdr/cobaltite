@@ -1216,6 +1216,7 @@ plsql = "database"                    # "database"、"interpreter" 或 "mock"
   - `NUMBER` 和 `VARNUM` 发送其字节所表示的数（4-7、4-8，4-38 的 Table 4-13）。
   - `RAW`、`LONG RAW`、`VARRAW` 和 `LONG VARRAW` 发送其字节的十六进制字符。数据库在需要 RAW 的地方把它们变成同样的 RAW，在需要字符的地方 RAW 也就是这些字符（SQL Language Reference 23，“Implicit Data Conversion”）。Oracle Free 对 `RAW`、`LONG RAW`、`VARCHAR2` 列以及带 `RAW` 列的 `WHERE` 都给出了这样的结果。
   - `ROWID` 发送语句放进去的 ROWID 文本，不带填充的空格。手册对其字节什么都没说（“you can assume nothing about its contents”，4-7），而数据库以文本给出 ROWID（4-14 的 Table 4-7，注 6）。Oracle Free 在 `WHERE ROWID =` 中接受了它。
+  - 对于按文本比较的描述应答，`RAW`、`LONG RAW`、`VARRAW` 或 `LONG VARRAW` 是其字节按 UTF-8 构成的文本，`ROWID` 是其 ASCII 文本。其他字节（如以 Shift_JIS 或 EUC-JP 读入的源码中的日文字符）被拒绝并指出字节，而不是读成 U+FFFD，否则另一个值也会是它（测试 `raw_bytes_which_are_no_text_are_refused_g_4_6` 和 `rowid_bytes_which_are_not_ascii_are_refused_g_4_7`）。
   - `DATE` 由其 7 个字节（4-4）作为数据库的 DATE 发送；`BOOLEAN` 作为 BOOLEAN 发送，"TRUE"、"true" 和非 0 整数为 TRUE，"FALSE"、"false" 和 0 为 FALSE（Programmer's Guide 23，4.1.2.24）。PL/SQL 块也以同样的类型还回它们。Oracle Free 在 `INSERT` 和 `WHERE` 中接受了它们，并还回了加 1 后的 DATE 和 BOOLEAN 的 `NOT`；之后 BOOLEAN 的 `PIC X(5)` 中为 `FALSE`。
   - 拒绝：PL/SQL 块中的 raw 类，因为块会还回字符；以及块中 `DATE` 或 `BOOLEAN` 的宿主表，因为它会被绑定到字符的 PL/SQL 表。
   - 测试：tests/oracle/varsend、varrowid 和 vardate（也用 PL/SQL 解释器）；crates/cobaltite-interp/tests/sql/cases.rs 的 `var_rowid_of_pro_cobol`。
@@ -1884,3 +1885,4 @@ cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
 - GnuCOBOL（`gc`）与 cobc 3.2 一样（实测），在固定格式和可变格式中也接受更靠右的 `$`；不指定方言时同样这样读。
 - 自由格式中缩进的行不是指令，这与 Koopa 的测试一致，`EXEC SQL` 块中 PL/SQL 的 `$` 行也是这样。在这类块之外，所有方言都拒绝它，绝不会不声不响地丢弃：cobc 3.2 把它当作指令（实测），而 Micro Focus 没有页面说明其编译器如何处理。
 - 列的规则只有一条，即 cobaltite-rules 的 `cobsql::dollar_column`，读取器、解析前查找 `PREPROCESS(cobsql)` 的步骤和语义分析都用它。测试 `mf_dollar_column`（cobaltite-parser）。
+- 解析前的查找按源码编码（`--encoding` 或项目的编码）读取指令行。不是该编码字符的字节，以及被固定格式第 72 列切成两半的字符，被拒绝并指出行和列，不会读成 U+FFFD（HHBUCHCOMP08；测试 `cobsql_pre_scan_in_shift_jis_and_euc_jp_hhbuchcomp08`，cobaltite-rules）。

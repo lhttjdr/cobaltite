@@ -906,6 +906,10 @@ impl Executes for Run<'_> {
         Some((found, all[found].cics.is_some()))
     }
 
+    fn source_encoding(&self) -> Option<&str> {
+        self.ctx().meta.source_encoding.as_deref()
+    }
+
     fn delayed(&self) -> u64 {
         self.ctx().described.as_ref().map_or(0, |d| d.time.delayed.get())
     }

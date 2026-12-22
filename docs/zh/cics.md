@@ -60,7 +60,7 @@ aid = "PF3"
 | `load` | `LOAD` 按程序名给出的内容：`TABLE1 = "..."` |
 | `templates` | `DOCUMENT CREATE` 和 `INSERT` 的 `TEMPLATE` 所用的文档模板，按名称给出：`GREET = "Hello, &WHO;!"` |
 | `web` | 作为 HTTP 服务器的 CICS 收到的请求，由第一个任务得到：`method`、`path`、`version`（如 `"HTTP/1.1"`）、`scheme`（`"http"` 或 `"https"`）、`host`，以及可选的 `port`、`query`（转义形式）、`headers`（如 `[{ name = "Accept", value = "text/html" }]`）和 `body`；USER 协议的消息则写 `user = true` 和 `body` |
-| `mapsets` | BMS 映像集，按名称给出：其宏文件的路径（从描述所在的文件夹算起），如 `S = "s.bms"`，或带有宏本身的 `{ source = "..." }`。对这些映像集的 `SEND MAP` 会生成屏幕，见 [BMS 映像集](#bms-映像集) |
+| `mapsets` | BMS 映像集，按名称给出：其宏文件的路径（从描述所在的文件夹算起），如 `S = "s.bms"`，或带有宏的 `{ path = "..." }` 或 `{ source = "..." }`，宏不是 UTF-8 时都加上 `encoding`（见 [映像集的编码](#映像集的编码)）。对这些映像集的 `SEND MAP` 会生成屏幕，见 [BMS 映像集](#bms-映像集) |
 | `screen` | 终端的行数和列数，即其 `DEFINE TYPETERM` 的 DEFSCREEN；没有时为 `[24, 80]`，与该页面一致（HRMTRHCSDS08） |
 | `page` | `ACCUM` 的页面大小，即同一定义的 PAGESIZE，没有时也为 `[24, 80]` |
 | `paging` | 用于 `PAGING`：`retrieve` 和 `purge` 是 CSPG 请求的代码，即 SIT 的 PGRET 和 PGPURGE，它们没有默认值（dfha2_sitparm_descriptions），例如 `"P/"` 和 `"T/"`；`chain` 和 `copy` 是区域有 PGCHAIN 和 PGCOPY 时它们的代码，规则与 PGRET 相同（dfha2_pgchain、dfha2_pgcopy）；`ati` 表示终端是否有 ATI，有 ATI 时 CSPG 在任务结束时自行启动（dfhp320）。请求是 `input` 中带 `text` 的输入 |
@@ -279,6 +279,10 @@ CICS 翻译器的选项，凡是改变程序行为的都会照做，在这里属
 - `RESP2` 是 API 参考中为该条件给出的值。
 - 字节与程序的其余部分一样是 ASCII 或 UTF-8，不是 EBCDIC。所以文件按这种顺序排列，`DFHAID` 的键与 3270 上是相同的字符，但字节不同。`PF22` 和 `CLRPARTN` 在 ASCII 中没有对应字节。
 - 内置的拷贝簿没有 `DFHBMSCA` 的值。使用其中某个值的程序需要 IBM 的拷贝簿。
+- 命令在运行时给出的名称（`PROGRAM`、`FILE`、`QUEUE`、`MAP`、`MAPSET`、`TRANSID`、`CHANNEL`、`CONTAINER` 等）是其字符在源码编码（`--encoding`）中的字节，与 CALL 给出的名称相同（HRLHLHPDF902）。
+  - 因此以 Shift_JIS 或 EUC-JP 读入的程序中的 `LINK PROGRAM('日本語')` 会找到 PROGRAM-ID 为它的程序，描述中日文名称的队列或文件也按其字符找到。
+  - 不是该编码字符的字节在命令执行任何操作之前被拒绝，并指出选项和字节（`not supported: PROGRAM of EXEC CICS LINK: bytes X'81FD' at offset 0 are no character of Shift_JIS`），不会读成 U+FFFD，否则会对另一个名称给出 `PGMIDERR` 或 `NOTFND`。
+  - 测试 `cics_names_*`（crates/cobaltite-interp/tests/cics_names_in_source_encoding.rs）。
 - `--dialect ibm` 也以 ASCII 运行：只有 Micro Focus 的 `CHARSET"EBCDIC"` 使数据成为 EBCDIC（见下）。
 
 #### `CHARSET"EBCDIC"`
@@ -323,6 +327,22 @@ CICS 翻译器的选项，凡是改变程序行为的都会照做，在这里属
 - 一个文件中只有一个映像集，到 `DFHMSD TYPE=FINAL` 结束（CASXB0002），它也可以写在 DFHMDI 上（CASXB0058），其标号可以不同（BMSCH1040W，只是警告）。
 - 比 `LENGTH` 长的 `INITIAL` 被截断（BMSCH1083W）。
 - DFHMSD 和 DFHMDI 都有 `CTRL` 时，DFHMDI 的被忽略（CASXB0049）。
+
+#### 映像集的编码
+
+宏文件按映像集的 `encoding` 给出的编码读取，没有它时为 UTF-8；引号中的文本按其在文件中的字节写到屏幕上。
+
+- 第 71 列和第 72 列是文件的字节，与汇编程序相同（dfhp3cf）。
+- 以下情况被拒绝，并指出行和字节：
+  - 不是该编码字符的字节；
+  - 字节同时位于第 71 列和第 72 列的字符，因为此时不知道第 72 列是否续行；
+  - 把 `INITIAL` 的一个字符切成两半的 `LENGTH`（BMSCH1083W 把 `INITIAL` 截到 `LENGTH`，没有页面说明半个字符怎么处理）；
+  - 引号外、`PICIN`、`PICOUT` 和 `XINIT` 中不是 ASCII 的字节。
+- `XINIT` 是字节，与编码无关。
+- 源码以不同于映像集的编码读入的程序，不能发送 `INITIAL` 不是 ASCII 的映像：其字节不是程序中这些字符的字节，所以 `SEND MAP` 被拒绝，并指出两个编码。`encoding` 与 `--encoding` 相同时，屏幕显示这些字符。
+- `{ source = "..." }` 是其字符在 `encoding` 中的字节；编码中没有的字符，或由多个字节序列表示的字符，被拒绝。
+- 屏幕把多字节字符显示为它本身，占两列；不是字符的字节显示为空白。
+- 测试 `macros_in_shift_jis_and_euc_jp_dfhp3cf` 和 `what_the_bytes_of_macros_cannot_be_dfhp3cf_bmsch1083w`（crates/cobaltite-description）、`cics_names_mapset_*`（crates/cobaltite-interp）。
 
 其他宏（如 `COPY`）是错误，消息中的错误也是：
 
@@ -699,6 +719,8 @@ out-of-service = true
 CICS Web 支持是作为 HTTP 服务器的 CICS 的支持，请求为 `cics.web`，由第一个任务得到；由 `START` 启动的任务没有请求，因此其命令为 `INVREQ` 1。EIBFN 取自 CICS TS 5.3 的 API 参考（SC34-7402-00）。
 
 请求：
+
+- URL 不是 ASCII 的 `WEB PARSE URL` 和 `MEDIATYPE` 不是 ASCII 的 `WEB SEND` 被拒绝，并指出字节：URL（RFC 3986, 2）和媒体类型（RFC 6838, 4.2）是 ASCII，API 参考没有说明 CICS 如何处理其他字节（测试 `cics_names_url_and_media_type_which_are_not_ascii_dfhp4_webparseurl`）。
 
 - 请求中的文本是程序的字符，就像 CICS 以 LOCALCCSID 的代码页给出它们一样；没有转换选项时，正文“no code page conversion takes place”（WEB RECEIVE）。
 - 表单字段和查询参数的名称按页面所说不区分大小写比较，头的名称也按 RFC 7230 不区分大小写。

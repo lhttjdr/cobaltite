@@ -332,29 +332,54 @@ fn paging(all: &dyn TableLike, at: &Item) -> Read<Paging> {
     Ok(Paging { retrieve, purge, chain, copy, ati })
 }
 
-/// A mapset: the path of its file of macros, from the folder of the description, or
-/// `{ source = "..." }` with the macros themselves.
+/// A mapset: the path of its file of macros, from the folder of the description, or a table with
+/// `path` or `source` (the macros themselves) and `encoding`, the encoding of the bytes of the file
+/// (UTF-8 if it is not there), as `--encoding` names them. Its texts in quotes go to the screen as
+/// their bytes are; a program whose source is read in another encoding cannot send a map with texts
+/// which are not ASCII (see `cics::exec::bms`).
 fn mapset(name: &str, item: &Item, folder: &Path) -> Read<bms::Mapset> {
-    let (source, file) = match item.as_str() {
+    let read = |path: &str| {
+        let path = folder.join(path);
+        let bytes = std::fs::read(&path).map_err(|e| (format!("the mapset {name}, {}: {e}", path.display()), item.span()))?;
+        Ok::<_, (String, Option<std::ops::Range<usize>>)>((bytes, path.display().to_string()))
+    };
+    let (source, file, encoding) = match item.as_str() {
         Some(path) => {
-            let path = folder.join(path);
-            let source = std::fs::read_to_string(&path).map_err(|e| (format!("the mapset {name}, {}: {e}", path.display()), item.span()))?;
-            (source, path.display().to_string())
+            let (bytes, file) = read(path)?;
+            (bytes, file, None)
         }
         None => {
-            let wrong = || (format!("the mapset {name} is the path of a file, or {{ source = \"...\" }}"), item.span());
+            let wrong = || (format!("the mapset {name} is the path of a file, or {{ path = \"...\" }} or {{ source = \"...\" }}, maybe with encoding"), item.span());
             let t = item.as_table_like().ok_or_else(wrong)?;
-            let mut source = None;
+            let (mut path, mut source, mut encoding) = (None, None, None);
             for (key, value) in t.iter() {
                 match key {
+                    "path" => path = Some(text(key, value)?),
                     "source" => source = Some(text(key, value)?),
+                    "encoding" => {
+                        let e = text(key, value)?;
+                        cobaltite_core::util::check_encoding(&e).map_err(|why| (format!("encoding of the mapset {name}: {why}"), value.span()))?;
+                        encoding = Some(e);
+                    }
                     _ => return Err(unknown(key, "a mapset", value)),
                 }
             }
-            (source.ok_or_else(wrong)?, "its source".to_string())
+            match (path, source) {
+                (Some(path), None) => {
+                    let (bytes, file) = read(&path)?;
+                    (bytes, file, encoding)
+                }
+                // The text of the description is Unicode: it is the bytes of its characters in the encoding.
+                (None, Some(source)) => {
+                    let bytes = cobaltite_core::util::encode_with(&source, encoding.as_deref())
+                        .map_err(|c| (format!("the mapset {name}: its source has {c:?}, which is no character of {}", encoding.as_deref().unwrap_or("UTF-8")), item.span()))?;
+                    (bytes, "its source".to_string(), encoding)
+                }
+                _ => return Err(wrong()),
+            }
         }
     };
-    bms::mapset(&source).map_err(|(message, line)| (format!("the mapset {name}, {file}, line {line}: {message}"), item.span()))
+    bms::mapset_in(&source, encoding.as_deref()).map_err(|(message, line)| (format!("the mapset {name}, {file}, line {line}: {message}"), item.span()))
 }
 
 /// A name in upper case, as CICS has them.

@@ -29,7 +29,19 @@ pub trait Maps: Executes {
             None => self.name_in(c, "MAP")?.unwrap_or_default(),
         };
         match all.get(&name.to_uppercase()) {
-            Some(m) => Ok(Some(m.clone())),
+            Some(m) => {
+                if let Some((map, field)) = m.text_in_other_encoding(self.source_encoding()) {
+                    return wrong(format!(
+                        "not supported: INITIAL of {} in the map {} of the mapset {name}, which is in {}, has characters which are not ASCII, but the source of the program is read in {}: their bytes would not be those of the program; give the mapset the encoding of the source as `encoding`: {}",
+                        field.name.as_deref().unwrap_or("a constant field"),
+                        map.name,
+                        m.encoding.as_deref().unwrap_or("UTF-8"),
+                        self.source_encoding().unwrap_or("UTF-8"),
+                        c.text
+                    ));
+                }
+                Ok(Some(m.clone()))
+            }
             None => wrong(format!("the description of the input has no mapset {name}: {}", c.text)),
         }
     }
@@ -98,7 +110,7 @@ pub trait Maps: Executes {
             Some(at) => at,
             None => ic.unwrap_or(0),
         };
-        let mut shown = screen.shown();
+        let mut shown = screen.shown(self.source_encoding());
         shown.push(format!("cursor {:02},{:02}", screen.cursor / columns + 1, screen.cursor % columns + 1));
         self.state_mut().screen = Some(screen);
         Ok(self.tells(c, &shown)?)
@@ -235,7 +247,7 @@ pub trait Maps: Executes {
         }
         screen.cursor = cursor;
         let mut out = vec![format!("page {number}")];
-        out.extend(screen.shown());
+        out.extend(screen.shown(self.source_encoding()));
         out.push(format!("cursor {:02},{:02}", cursor / columns + 1, cursor % columns + 1));
         self.state_mut().screen = Some(screen);
         out

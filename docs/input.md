@@ -1609,6 +1609,10 @@ system property `cobaltite.database.log` ([java.md](java.md#a-database-through-j
   - `ROWID` sends the text of the ROWID which a statement put into it, without the spaces which fill it. The
     manuals tell nothing of its bytes ("you can assume nothing about its contents", 4-7), and the database
     gives a ROWID as a text (Table 4-7 on 4-14, note 6). Oracle Free took it in `WHERE ROWID =`.
+  - With the answers of a description, which compare texts, a `RAW`, `LONG RAW`, `VARRAW` or `LONG VARRAW` is the
+    text whose bytes in UTF-8 it has, and a `ROWID` its text in ASCII. Other bytes, such as Japanese characters of a
+    source in Shift_JIS or EUC-JP, are refused, naming them, rather than read as U+FFFD, which another value is too
+    (tests `raw_bytes_which_are_no_text_are_refused_g_4_6` and `rowid_bytes_which_are_not_ascii_are_refused_g_4_7`).
   - `DATE` sends a DATE of the database, from its 7 bytes (4-4); `BOOLEAN` a BOOLEAN, TRUE for "TRUE", "true"
     and integers other than 0, FALSE for "FALSE", "false" and 0 (Programmer's Guide 23, 4.1.2.24). A block of
     PL/SQL gives them back as such. Oracle Free took them in `INSERT` and `WHERE`, and gave back a DATE plus 1 and
@@ -2728,3 +2732,7 @@ COBOL 8.0), and what comes later overrides what comes before it:
 - GnuCOBOL (`gc`) takes the `$` further right in fixed and variable format, as cobc 3.2 does (measured); without a dialect the lines are read so as well.
 - An indented line of free format is no directive, as in the tests of Koopa, and as a `$` line of PL/SQL in a block of `EXEC SQL` has it. Outside such a block it is refused for every dialect, never left out without a word: cobc 3.2 takes it as a directive (measured), and no page of Micro Focus tells what its compiler does.
 - One rule for the column, `cobsql::dollar_column` of cobaltite-rules, for the reader, the look for `PREPROCESS(cobsql)` before parsing and the semantics. Test `mf_dollar_column` (cobaltite-parser).
+- The look before parsing reads the lines of directives in the encoding of the sources (`--encoding`, or that of
+  the project). Bytes which are no character of it, and a character which column 72 of fixed format cuts in two,
+  are refused with the line and column, not read as U+FFFD (HHBUCHCOMP08; test
+  `cobsql_pre_scan_in_shift_jis_and_euc_jp_hhbuchcomp08`, cobaltite-rules).

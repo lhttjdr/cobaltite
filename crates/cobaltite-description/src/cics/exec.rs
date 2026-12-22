@@ -240,6 +240,10 @@ pub trait Executes {
     /// The program which is not in another one with this name, as LINK, XCTL and START find
     /// it, and whether it went through the translator of CICS.
     fn program_named(&self, name: &str) -> Option<(usize, bool)>;
+    /// The encoding in which the source of the program which executes the command is read (None:
+    /// UTF-8), as `cobaltite_ir::Program::source_encoding`: the names which it gives at run time
+    /// are the bytes of their characters in it, as those which CALL gives.
+    fn source_encoding(&self) -> Option<&str>;
     /// How many seconds the clock went on by DELAY and the like.
     fn delayed(&self) -> u64;
     /// The time, without any time passing by it.
@@ -273,7 +277,13 @@ pub trait Executes {
         bytes.truncate(*longest);
         // With CHARSET"EBCDIC" the name is EBCDIC, and what it is compared with ASCII.
         let bytes = cobaltite_runtime::charset::to_ascii_bytes(&bytes);
-        Ok(Some(String::from_utf8_lossy(&bytes).trim_end_matches([' ', '\0']).to_string()))
+        // The characters of the bytes in the encoding of the source, as CALL reads the name of a
+        // program: bytes which are no character of it are refused, naming them, as they would name
+        // another resource, or none.
+        let what = format!("{name} of EXEC CICS {}", c.command.name());
+        let text = cobaltite_core::util::decode_strict_with(&bytes, self.source_encoding())
+            .map_err(|why| Problem::Text(format!("not supported: {what}: {why}, the encoding in which the source is read")))?;
+        Ok(Some(text.trim_end_matches([' ', '\0']).to_string()))
     }
 
     fn count(&self, c: &Command<Self::Parts>, name: &str) -> Result<Option<i128>, Problem> {

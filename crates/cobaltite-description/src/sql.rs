@@ -2868,13 +2868,31 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let text = self.chars(&data[..end], name())?;
                     if e.kind == ExternalType::String { text.trim_end_matches(' ').to_string() } else { text }
                 }
-                ExternalType::Raw | ExternalType::LongRaw | ExternalType::Varraw | ExternalType::LongVarraw => String::from_utf8_lossy(data).into_owned(),
+                // The answers of the description compare texts (`with` has no bytes), so the bytes are
+                // those of a text in UTF-8, as the description has them; other bytes would be read as
+                // U+FFFD, which another value is too, and are refused, naming them.
+                ExternalType::Raw | ExternalType::LongRaw | ExternalType::Varraw | ExternalType::LongVarraw => match std::str::from_utf8(data) {
+                    Ok(text) => text.to_string(),
+                    // With a database the statements go to it, which gets the hexadecimal characters
+                    // of the bytes (`to_database`), as here.
+                    Err(_) if self.description.database.as_ref().is_some_and(|d| d.connect.is_some()) => nls::hex(data),
+                    Err(_) => {
+                        return wrong(format!(
+                            "not supported: {} of {} has the bytes X'{}', which are no text of UTF-8, and the answers of the description compare texts",
+                            name(),
+                            e.kind.name(),
+                            nls::hex(data)
+                        ))
+                    }
+                },
                 // The manuals tell nothing of its bytes: "you can assume nothing about its
                 // contents" (G 10.2, 4-7); 8.0.5 says that its size is system-specific (4-14).
                 // Here it holds the text of the ROWID, which a statement puts there filled with
                 // spaces, as the database gives a ROWID as a text (Table 4-7 on 4-14, note 6),
                 // and that text without the spaces goes back.
-                ExternalType::Rowid => String::from_utf8_lossy(data).trim_end_matches(' ').to_string(),
+                // The text of a ROWID is ASCII ("base 64", SQL Language Reference, ROWID Pseudocolumn).
+                ExternalType::Rowid if data.is_ascii() => String::from_utf8(data.to_vec()).expect("it is ASCII").trim_end_matches(' ').to_string(),
+                ExternalType::Rowid => return wrong(format!("not supported: {} of ROWID has the bytes X'{}', which no ROWID has: it is the text which a statement put into it, in ASCII", name(), nls::hex(data))),
                 _ => self.chars(data, name())?.trim_end_matches(' ').to_string(),
             };
             return Ok(Some(text));

@@ -702,6 +702,10 @@ impl<'a> Executes for Machine<'a> {
         Some((found, self.programs[found].cics.is_some()))
     }
 
+    fn source_encoding(&self) -> Option<&str> {
+        self.programs[self.current.program].source_encoding.as_deref()
+    }
+
     fn delayed(&self) -> u64 {
         self.described.as_ref().map_or(0, |d| d.time.delayed.get())
     }

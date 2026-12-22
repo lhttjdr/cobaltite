@@ -647,6 +647,7 @@ name = "cobaltite-description"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "cobaltite-core",
  "cobaltite-mcs",
  "cobaltite-plsql",
  "cobaltite-plsql-base",
