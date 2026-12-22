@@ -20,6 +20,8 @@
        01 L PIC 9.
        01 W PIC X(4) VALUE "four".
        01 N PIC S9(4) COMP.
+       01 MAPO.
+          05 FLD PIC X(6).
        LINKAGE SECTION.
        01 DFHCOMMAREA.
           05 CA PIC X(4).
@@ -45,6 +47,9 @@
       * Exactly the bytes which WRITEQ TS sends are checked (p. 864):
       * with LENGTH they start at the item, or where a subscript or
       * reference modification says, and can go on past it.
+      * SEND MAP sends the fields of the symbolic map.
+           MOVE R(1:3) TO MAPO.
+           EXEC CICS SEND MAP('M') FROM(MAPO) END-EXEC.
            MOVE 3 TO N.
            EXEC CICS WRITEQ TS QUEUE('USNT') FROM(FR-A) LENGTH(N)
            END-EXEC.

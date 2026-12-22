@@ -2165,7 +2165,7 @@ fn undefined_bytes_sent_by_cics_commands() {
         format!(
             "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO '{}/f' FILE STATUS S.\n\
              DATA DIVISION.\nFILE SECTION.\nFD F RECORD VARYING FROM 1 TO 8 DEPENDING ON L.\n01 R PIC X(6).\n01 FR. 05 FR-A PIC X(3). 05 FR-B PIC X(3).\n01 T. 05 E PIC XX OCCURS 3.\n01 PR. 05 PP POINTER.\n\
-             WORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(4) VALUE 'four'.\n01 X6 PIC X(6) VALUE 'sixsix'.\n01 N PIC S9(4) COMP.\n01 RC PIC S9(8) COMP.\n01 K PIC XX.\nLINKAGE SECTION.\n01 LV PIC X(4).\n\
+             WORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(4) VALUE 'four'.\n01 X6 PIC X(6) VALUE 'sixsix'.\n01 N PIC S9(4) COMP.\n01 RC PIC S9(8) COMP.\n01 K PIC XX.\n01 MAPO. 05 FLD PIC X(6).\nLINKAGE SECTION.\n01 LV PIC X(4).\n\
              PROCEDURE DIVISION.\nOPEN OUTPUT F MOVE 'ABC' TO R MOVE 3 TO L WRITE R CLOSE F OPEN INPUT F READ F.\n{procedure}\nEND PROGRAM P.\n",
             folder.display()
         )
@@ -2237,6 +2237,11 @@ fn undefined_bytes_sent_by_cics_commands() {
     assert!(out.ends_with("+00000013\n") && result == Err(undefined.clone()), "{out}{result:?}");
     let (out, result, _) = outcome(file, &main(&format!("{} DISPLAY R '|'. CICS{{RETURN}}.", read("01"))));
     assert!(out.ends_with("+00000000\n01aaaa|\n") && result.is_ok(), "{out}{result:?}");
+    // SEND MAP sends the fields of its symbolic map, which a MOVE of R filled with undefined bytes.
+    let (out, result, _) = outcome(toml, &main("MOVE R TO MAPO. CICS{SEND MAP('M') FROM(MAPO)}. DISPLAY 'no'."));
+    assert!(out.is_empty() && result.as_ref().is_err_and(|e| e.starts_with("MAPO") && e.contains("READ left it undefined")), "{out}{result:?}");
+    let (out, result, _) = outcome(toml, &main("MOVE R(1:3) TO MAPO. CICS{SEND MAP('M') FROM(MAPO)}. DISPLAY 'ok'. CICS{RETURN}."));
+    assert!(out.ends_with("ok\n") && result.is_ok(), "{out}{result:?}");
     // SET puts an address into the pointer, which is then defined, as the bytes which INTO gets.
     let read = "CICS{WRITEQ TS QUEUE('Q') FROM(W)}. CICS{READQ TS QUEUE('Q') SET(PP) LENGTH(N) ITEM(1)}.";
     let (out, result, _) = outcome(toml, &main(&format!("{read} SET ADDRESS OF LV TO PP. DISPLAY LV '|'. CICS{{RETURN}}.")));
