@@ -515,6 +515,13 @@ digits, an even number, are taken; others are refused with the page. The manuals
 `X"…"` (BKRFRFSTRCRF2.1.2.2), and stays so (tests `hexadecimal_numeric_literals` of the parser and the
 interpreter, and `acu_extensions`).
 
+A `VALUE` on `COMP-5` and `COMP-X` may go beyond the 9s of the picture, up to what the bytes hold: `PIC 9(4) COMP-5 VALUE H"8AE9"` runs, with 35561.
+
+- "The value that can be stored is limited to the largest binary number for which the allocated storage has space", and TRUNC does not apply (HRLHLHCLANU943); a VALUE is in "the range of values indicated by the PICTURE clause or the USAGE clause" (HRLHLHPDF40R).
+- Refused: a value beyond the bytes (`PIC S9(4) COMP-5 VALUE H"8AE9"`), a negative value without S, dropped decimal digits that are not zeros.
+- `COMP`, `BINARY`, `COMP-3` and `DISPLAY` keep the limit of the picture.
+- Details and tests: [semantic-rules.md](semantic-rules.md) (`comp-5 = "wraps"`); search record in [evidence.md](evidence.md#mf-comp5-value-storage).
+
 ### Parameterized sections of Micro Focus
 
 Visual COBOL and Enterprise Developer 9.0 have sections with parameters and a `RETURNING` item (GUID-5F718DAC,

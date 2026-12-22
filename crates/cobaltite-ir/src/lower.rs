@@ -1393,7 +1393,14 @@ impl<'a> Lowerer<'a> {
             Kind::Dbcs(Some(space), _) => match &literal {
                 Operand::Text(_) if is_dbcs_literal => Some(Kind::Dbcs(Some(*space), DbcsForm::Left)),
                 Operand::Figurative(Figurative::Space) => Some(Kind::Dbcs(Some(*space), DbcsForm::Left)),
-                _ => return error(&clause, "an item of class DBCS needs a DBCS literal or SPACE as its VALUE (HRLHLHDBCS0X, HRLHLHDBCS01U777)"),
+                // [MF] A quoted literal is alphanumeric, also with DBCS characters (HRLHLHDBCS01S015);
+                // quoted NCHAR literals need NCHAR, which excludes DBCS (HRCDRHCDIR4J).
+                _ => return error(
+                    &clause,
+                    "an item of class DBCS needs a DBCS literal (G\"...\" or N\"...\") or SPACE as its VALUE (HRLHLHDBCS0X, \
+                     HRLHLHDBCS01U777): a quoted literal is alphanumeric even with DBCS characters (HRLHLHDBCS01S015), and \
+                     quoted NCHAR literals need the directive NCHAR, which excludes DBCS (HRCDRHCDIR4J)",
+                ),
             },
             Kind::National | Kind::RightNational | Kind::NationalEdited(_) => {
                 self.check_characters(&literal, &clause)?;
@@ -1405,6 +1412,37 @@ impl<'a> Lowerer<'a> {
                     Operand::Figurative(cobaltite_runtime::Figurative::Zero) => cobaltite_runtime::Decimal::ZERO,
                     _ => return error(&clause, "a number needs a numeric VALUE"),
                 };
+                // [MF] COMP-5 and COMP-X: "the value that can be stored is limited to the largest
+                // binary number for which the allocated storage has space" (HRLHLHCLANU943), and a
+                // VALUE must be "within the range of values indicated by the PICTURE clause or the
+                // USAGE clause" without "truncation of non-zero digits" (HRLHLHPDF40R). So the
+                // bytes, not the 9s, are the limit: PIC 9(4) COMP-5 VALUE H"8AE9" is 35561.
+                if let Repr::Wrapped { .. } = n.repr {
+                    if number.is_negative() && !n.signed {
+                        return error(&clause, "the VALUE is negative, and the PICTURE has no sign (HRLHLHPDF40R)");
+                    }
+                    let dropped = u32::try_from(number.scale - n.scale).ok().filter(|&d| d > 0);
+                    let loses = dropped.is_some_and(|d| 10i128.checked_pow(d).map_or(number.value != 0, |unit| number.value % unit != 0));
+                    if loses {
+                        return error(&clause, "the VALUE has more decimal digits than the PICTURE, and they are not zeros (HRLHLHPDF40R)");
+                    }
+                    let value = number.rescaled(n.scale, false);
+                    let bits = 8 * bytes.len() as u32;
+                    let (low, high) = match n.signed {
+                        true => (-(num_bigint::BigInt::from(1u8) << (bits - 1)), num_bigint::BigInt::from(1u8) << (bits - 1)),
+                        false => (num_bigint::BigInt::ZERO, num_bigint::BigInt::from(1u8) << bits),
+                    };
+                    if value < low || value >= high {
+                        let size = match bytes.len() {
+                            1 => "1 byte".to_string(),
+                            n => format!("{n} bytes"),
+                        };
+                        return error(&clause, format!("the VALUE does not fit the {size} of the COMP-5 or COMP-X item (HRLHLHCLANU943)"));
+                    }
+                    // Not checked by the picture: it wraps only what does not fit the bytes.
+                    n.put(&mut bytes, number, false, false);
+                    return self.everywhere(id, bytes);
+                }
                 if (number.is_negative() && !n.signed) || !n.put(&mut bytes, number, false, true) {
                     return error(&clause, "the VALUE does not fit the PICTURE");
                 }

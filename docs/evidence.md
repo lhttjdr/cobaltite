@@ -2242,3 +2242,15 @@ Researched on 2026-12-22 (ledger T0177). The program text of variable format end
 - GnuCOBOL, cobc 3.2 measured with `-std=default` and `-std=mf`: `$SET`, `$IF`/`$ELSE`/`$END` and `$DISPLAY` with the `$` in column 8 or 12, after a tab, and indented in free format are all taken and done (`$SET CONSTANT` in column 12 made `$IF ... DEFINED` hold; `$DISPLAY` printed its text); a `$DISPLAY` after other text on the line is "invalid symbol '$'".
 - Inside a block of `EXEC SQL` an indented `$` line is not refused, whatever the precompiler: for Micro Focus a free-format line without `*`, `/`, `D` or `$` in column 1 is a "normal source line" (qEqyn_rdUHZxTI1S~ofKyA), so it is text of the statement for the SQL preprocessor; cobc 3.2 compiles no `EXEC SQL` (a syntax error, measured; it also calls the `$IF` of PL/SQL there an "invalid IF directive"), so a precompiler of GnuCOBOL takes the block first. Reading indented directives of GC outside such blocks is open (todo.md).
 - Found on the way: a `$IF` after a sequence number in columns 1 to 6 did not open a branch, so both branches were compiled; and a tab padded to its stop before a directive left the end of the line to be read again as program text. Both are fixed, tests in `mf_dollar_column`.
+
+<a id="mf-comp5-value-storage"></a>
+
+## Micro Focus: VALUE above the picture on COMP-5 and COMP-X
+
+**Searched on 2026-12-22 (ledger T0191, T0192).** A VALUE on COMP-5 and COMP-X is limited by the storage, not the picture: `PIC 9(4) COMP-5 VALUE H"8AE9"` is 35561. COMP, BINARY, COMP-3 and DISPLAY keep the picture limit. Conclusion: [semantic-rules.md](semantic-rules.md) (`comp-5 = "wraps"`).
+
+- `reference/micro-focus/enterprise-developer-2.1-en/` and `enterprise-developer-11.0-ja/`: HRLHLHCLANU943 (the storage limits COMP-5 and COMP-X, "not affected by the TRUNC, COMP, and ALIGN Compiler directives"; an H value is a number laid out in machine order), HRLHLHCLANU014F002 (H"nn" numeric literals), HRLHLHPDF40R (VALUE within "the range of values indicated by the PICTURE clause or the USAGE clause", no truncation of non-zero digits).
+- `visual-cobol-11.0-en/`: x8Z6XLzodKj7q_Fs5M9XZQ (VALUE clause, same rule). oeQ~lmEDunT01ly3h64sHA (format rules of another dialect) and tGuHT1MntqOzDg9S7O22DA (Report Section VALUE) say only "PICTURE clause"; NwOth74Esi1T1AIdlMUCvg is the ACUCOBOL USAGE page, not MF native.
+- `visual-cobol-11.0-ja/`: HRCDRHCDIR73 (TRUNC names only COMP, BINARY and COMP-4) and HRCDRHCDIR20 (COMP-5"2").
+- Examples with a VALUE above the 9s on COMP-X: `server-express-4.0-sp2/uiadis.htm` (`pic 9(2) comp-x value 126`), `uisckb.htm` (`pic 99 comp-x value 255`), the same in `object-cobol-4.1/`. No such example in the Visual COBOL or Enterprise Developer folders, and no COMP-5 example with an H VALUE in any folder.
+- Compiler messages (`vcedmessages-12.0-en/`, COBCH*.html of VC 3.0–11.0 ja, SE 4.0 SP2 error pages): no message on a VALUE above the picture.

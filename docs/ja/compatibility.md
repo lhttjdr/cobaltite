@@ -383,6 +383,13 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 
 `H"nn"` は数で、その 16 進数字の 2 進値です："hexadecimal binary values can be attributed to numeric literals by expressing literals as: H"nn" ... nn can be repeated up to 8 times, but the number of hexadecimal digits must be even"（Visual COBOL と Enterprise Developer 3.0 から 11.0 の HRLHLHCLANU014F002。Object COBOL 4.1 から Net Express 6.0 の lrclan）。そのため `COMP-5` 項目の `VALUE H"8AE9"` は 35561 です。2 から 16 桁で偶数個のものを受け付け、それ以外はページを示して拒否します。レベル 10 より前のマニュアルにはありません（MPE/iX 5.0 の COBOL for UNIX、DG/UX の cobol-4.0.5、Level II COBOL）。そのため 10 未満では厳密モードが報告します。`DISPLAY` が何を表示するかはページに書かれていないので、拒否します。`ACU` では `H"…"` は `X"…"` と同じく文字定数で（BKRFRFSTRCRF2.1.2.2）、そのままです（パーサーとインタープリターのテスト `hexadecimal_numeric_literals`、および `acu_extensions`）。
 
+`COMP-5` と `COMP-X` の `VALUE` は PICTURE の 9 の数を超えて、バイトが保持できる値まで書けます：`PIC 9(4) COMP-5 VALUE H"8AE9"` は 35561 として動きます。
+
+- "The value that can be stored is limited to the largest binary number for which the allocated storage has space" で、TRUNC は効きません（HRLHLHCLANU943）。VALUE は "the range of values indicated by the PICTURE clause or the USAGE clause" の中です（HRLHLHPDF40R）。
+- 拒否：バイトに収まらない値（`PIC S9(4) COMP-5 VALUE H"8AE9"`）、S のない負の値、ゼロでない小数桁が落ちる値。
+- `COMP`、`BINARY`、`COMP-3`、`DISPLAY` は PICTURE の制限のままです。
+- 詳細とテスト：[semantic-rules.md](semantic-rules.md)（`comp-5 = "wraps"`）。調査記録は [evidence.md](evidence.md#mf-comp5-value-storage)。
+
 ### Micro Focus のパラメーター化セクション
 
 Visual COBOL と Enterprise Developer 9.0 では、セクションがパラメーターと `RETURNING` 項目を持てます（GUID-5F718DAC、HRLHLHPDF601）。`PERFORM` が引数を与え（GUID-FF194F09 の書き方 4）、関数としても使えます（GUID-7241BE36）。10.0 と 11.0 には、これらのページも `PERFORM` の書き方 4 もありません。ページには MF の印があるので、ほかの方言の `FLAG` はパラメーター、引数、`RETURNING` を報告します。`check` は次を調べます：

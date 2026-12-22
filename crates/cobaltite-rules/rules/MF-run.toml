@@ -75,7 +75,9 @@ max-digits = 38
 return-code = "s9(9)-comp-5"
 # TRUNC"ANSI" (HRCDRHCDIR73).
 binary = "picture"
-# (HRLHLHCLANU943, and HRCDRHCDIR20 with the default COMP-5"2")
+# (HRLHLHCLANU943, and HRCDRHCDIR20 with the default COMP-5"2"). A VALUE of COMP-5 and COMP-X is
+# limited by the bytes as well, not by the 9s (HRLHLHCLANU943, HRLHLHPDF40R; pic 99 comp-x value 255
+# in uisckb.htm of Server Express 4.0 SP2). From a manual.
 comp-5 = "wraps"
 # Not with TRUNC"ACU", see options.rs.
 comp-5-moves = "as-others"
