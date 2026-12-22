@@ -182,7 +182,8 @@ impl<'a> Machine<'a> {
     /// not open ends the run.
     pub(crate) fn unlock(&mut self, id: FileId, open_needed: bool) -> Result1<()> {
         if open_needed && self.home(id).connection.mode.is_none() {
-            let name = &self.programs[self.current.program].files[id].name;
+            let programs = self.programs;
+            let name = &programs[self.current.program].files[id].name;
             return Err(Problem::Text(files::not_known_text("unlocking", name, files::UNLOCK_NOT_OPEN)));
         }
         self.done("unlocking", id, *b"00", false)
@@ -225,6 +226,14 @@ impl<'a> Machine<'a> {
             }
             Err(status) => status,
         };
+        // [MF] NOKEYCHECK: keys which do not match, which the page leaves to the I/O that names them (HRCDRHCDIR3Z).
+        if status == *b"39" {
+            let programs = self.programs;
+            let name = &programs[self.current.program].files[id].name;
+            if let Some(why) = self.home(id).connection.opened.refused_open(name) {
+                return Err(Problem::Text(why));
+            }
+        }
         if status[0] == b'0' {
             if let Some(page) = self.page(id)? {
                 let (started, line) = self.home(id).connection.opened.start_page(page);

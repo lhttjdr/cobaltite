@@ -118,6 +118,14 @@ pub struct Program {
     /// SWITCH-TYPE"1" of Micro Focus: the switches it sets and tests are its own, see
     /// [`Settings::own_switches`](cobaltite_rules::options::Settings::own_switches).
     pub own_switches: bool,
+    /// SWITCH-TYPE"2" of Micro Focus: the switches of the run unit are shared, and a switch which a program that has
+    /// ended since set is refused where a program called after that reads it (HRCDRHCDIR6V), see
+    /// [`Settings::iso_switches`](cobaltite_rules::options::Settings::iso_switches).
+    pub iso_switches: bool,
+    /// COMP of Micro Focus without a value: a store of a number which does not fit a binary item (USAGE COMP, COMP-4,
+    /// BINARY) is refused when it happens, MOVE as well as arithmetic, with ON SIZE ERROR or without (HRCDRHCDIR1Z), see
+    /// [`Settings::comp_overflow_undefined`](cobaltite_rules::options::Settings::comp_overflow_undefined).
+    pub comp_overflow_undefined: bool,
     /// A LINE SEQUENTIAL file can be opened I-O: GnuCOBOL, and Micro Focus without NOREWRITE-LS (HRCDRHCDIR5Q).
     pub rewrites_lines: bool,
     /// COMMAND-LINE-LINKAGE of Micro Focus (GUID-5C6BEF2F, HRRTRHRTCF05): as the first program of the run it gets
@@ -265,6 +273,17 @@ pub struct Entry {
 }
 
 impl Program {
+    /// [MF] Whether it has STICKY-LINKAGE"2", with which a parameter which a call does not pass keeps the link of the
+    /// call before (HRCDRHCDIR6S).
+    pub fn keeps_all_links(&self) -> bool {
+        self.based.iter().any(|b| b.kept)
+    }
+
+    /// Whether a CALL of it passes a copy, BY CONTENT or of a literal, which is gone after the call.
+    pub fn passes_copies(&self) -> bool {
+        self.blocks.iter().any(|b| matches!(&b.end, End::Call { arguments, .. } if arguments.iter().any(|a| a.is_copy)))
+    }
+
     /// Whether what is at this address of its memory is one of [`Program::local`]: each call
     /// has it of its own, also one before the program came back.
     pub fn is_local(&self, address: usize) -> bool {
@@ -374,6 +393,10 @@ pub struct Keyed {
     pub keys: Vec<Key>,
     /// RELATIVE KEY
     pub number: Option<Place>,
+    /// KEYCHECK of Micro Focus, the default: keys of an indexed file which do not match those of the file give 39 at
+    /// OPEN. With NOKEYCHECK such an OPEN is refused when it happens (HRCDRHCDIR3Z), see
+    /// [`Settings::checks_keys`](cobaltite_rules::options::Settings::checks_keys).
+    pub checks_keys: bool,
 }
 
 /// How READ finds a record: by one of [`Keyed::keys`] for a key.

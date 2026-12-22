@@ -1143,6 +1143,9 @@ impl<'a> Translator<'a> {
             let Some(n) = b.parameter else { continue };
             let field = to.parameters.get(n).and_then(|p| p.name.clone());
             let address = match call.arguments.get(n) {
+                // [MF] STICKY-LINKAGE"2": a parameter which the call does not pass keeps its link (HRCDRHCDIR6S), which
+                // the field of the class keeps from the call before, and NULL at the first call and after CANCEL.
+                None if b.kept => continue,
                 None => "0L".to_string(),
                 // A copy BY CONTENT or BY VALUE is a piece of storage of its own, until the
                 // program comes back.

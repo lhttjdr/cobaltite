@@ -402,6 +402,57 @@ fn parameter_count_check_off_is_not_supported() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// COMP of Micro Focus without a value (HRCDRHCDIR1Z) and SWITCH-TYPE"2" (HRCDRHCDIR6V): `run` refuses a number which
+/// does not fit a binary item, and a switch read after the program which set it ended, when they happen, which compiled
+/// code does not check, so a program with COMP, and SET of a switch with SWITCH-TYPE"2" in a run of more than one
+/// program, are refused (T0216).
+#[test]
+fn comp_and_iso_switches_are_not_supported() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("t0216-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let cases: [(&str, &[&str], &str); 3] = [
+        (
+            "COMP",
+            &["IDENTIFICATION DIVISION.", "PROGRAM-ID. CP.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 B PIC 99 COMP.",
+              "PROCEDURE DIVISION.", "    ADD 1 TO B", "    STOP RUN."],
+            "not supported when compiling: CP with the directive COMP without a value, as compiled code does not refuse a store of a number which does not fit a binary item (HRCDRHCDIR1Z)",
+        ),
+        (
+            "SWITCH-TYPE\"2\"",
+            &["IDENTIFICATION DIVISION.", "PROGRAM-ID. SW1.", "ENVIRONMENT DIVISION.", "CONFIGURATION SECTION.",
+              "SPECIAL-NAMES. SWITCH-1 IS S1 ON IS S1-ON.", "PROCEDURE DIVISION.", "    SET S1 TO ON", "    CALL \"SW2\"",
+              "    STOP RUN.", "END PROGRAM SW1.", "IDENTIFICATION DIVISION.", "PROGRAM-ID. SW2.", "PROCEDURE DIVISION.",
+              "    EXIT PROGRAM.", "END PROGRAM SW2."],
+            "not supported when compiling: SET of a switch where the programs share them as ISO 2002 has it (SWITCH-TYPE\"2\" of Micro Focus)",
+        ),
+        // STICKY-LINKAGE"2" (HRCDRHCDIR6S): a link kept to a copy BY CONTENT, which the interpreter refuses.
+        (
+            "STICKY-LINKAGE\"2\"",
+            &["IDENTIFICATION DIVISION.", "PROGRAM-ID. SL1.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 PARAM PIC X VALUE \"a\".",
+              "PROCEDURE DIVISION.", "    CALL \"SL2\" USING BY CONTENT PARAM", "    CALL \"SL2\"", "    STOP RUN.", "END PROGRAM SL1.",
+              "IDENTIFICATION DIVISION.", "PROGRAM-ID. SL2.", "DATA DIVISION.", "LINKAGE SECTION.", "01 LINK-1 PIC X.",
+              "PROCEDURE DIVISION USING LINK-1.", "    DISPLAY LINK-1", "    EXIT PROGRAM.", "END PROGRAM SL2."],
+            "not supported when compiling: SL2 with STICKY-LINKAGE\"2\" in a run which passes copies (BY CONTENT or of literals)",
+        ),
+    ];
+    for (i, (set, lines, expected)) in cases.iter().enumerate() {
+        let source = work.join(format!("t0216-{i}.cbl"));
+        let text = format!("      $SET {set}\n") + &lines.iter().map(|l| format!("       {l}\n")).collect::<String>();
+        fs::write(&source, text).unwrap();
+        let program = work.join(format!("t0216-{i}"));
+        let o = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&source).arg("-o").arg(&program).output().unwrap();
+        assert_eq!(o.status.code(), Some(1), "{set}: {}", shown(&o));
+        let errors = String::from_utf8_lossy(&o.stderr);
+        assert!(errors.contains(expected), "{set}: {errors}");
+        assert!(!program.exists());
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// IBM: a run in which a program takes the address of a LINKAGE item ("ADDRESS OF", p. 19 of the
 /// Language Reference of 6.4) and a CALL passes an item of a record which READ can leave shorter
 /// ("READ statement notes") BY REFERENCE is refused, as `run` refuses it

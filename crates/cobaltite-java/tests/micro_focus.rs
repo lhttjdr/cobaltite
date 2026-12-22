@@ -700,6 +700,35 @@ fn parameter_count_check_off_hrcdrhcdir51() {
     assert!(with("$SET PARAMCOUNTCHECK\n", "LINKAGE SECTION.\n01 A PIC X.\n", " USING A").is_ok());
 }
 
+/// The run-time directives of T0216 in Java. STICKY-LINKAGE"2" (HRCDRHCDIR6S): a parameter which a call does not pass
+/// keeps its link from the call before, which the field of the class keeps. NOKEYCHECK (HRCDRHCDIR3Z) and COMP without a
+/// value (HRCDRHCDIR1Z), whose cases the interpreter refuses when they happen, are refused when they are translated, and
+/// so is SET of a switch with SWITCH-TYPE"2" (HRCDRHCDIR6V) where the run has more than one program.
+#[test]
+fn run_time_directives_t0216() {
+    let caller = "$SET STICKY-LINKAGE\"2\"\nIDENTIFICATION DIVISION.\nPROGRAM-ID. SL1.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+                  01 PARAM PIC X VALUE 'a'.\nPROCEDURE DIVISION.\nCALL 'SL2' USING PARAM\nCALL 'SL2'\nSTOP RUN.\n";
+    let called = "$SET STICKY-LINKAGE\"2\"\nIDENTIFICATION DIVISION.\nPROGRAM-ID. SL2.\nDATA DIVISION.\nLINKAGE SECTION.\n\
+                  01 LINK-1 PIC X.\nPROCEDURE DIVISION USING LINK-1.\nDISPLAY LINK-1\nEXIT PROGRAM.\n";
+    check_groups_by("mf-sticky-linkage-2", &[vec![caller.to_string(), called.to_string()]], &[], Dialect::MicroFocus);
+    let errors_of = |sources: &[String]| translated_together(sources, Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    let comp = format!("$SET COMP\n{}", source("CP", "01 B PIC 99 COMP.", "ADD 1 TO B. STOP RUN."));
+    assert!(errors_of(&[comp]).iter().any(|e| e == cobaltite_java::COMP_OVERFLOW));
+    let select = "SELECT F ASSIGN TO 'nokeycheck.dat' ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY K.";
+    let keyed = format!("$SET NOKEYCHECK\n{}", with_files("NK", select, "FD F.\n01 R.\n   03 K PIC XX.", "01 X PIC X.", "OPEN INPUT F. CLOSE F. STOP RUN."));
+    assert!(errors_of(&[keyed]).iter().any(|e| e == cobaltite_java::NO_KEY_CHECK));
+    let set = "$SET SWITCH-TYPE\"2\"\nIDENTIFICATION DIVISION.\nPROGRAM-ID. SW1.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n\
+               SPECIAL-NAMES. SWITCH-1 IS S1 ON IS S1-ON.\nPROCEDURE DIVISION.\nSET S1 TO ON\nCALL 'SW2'\nSTOP RUN.\n";
+    let other = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SW2.\nPROCEDURE DIVISION.\nEXIT PROGRAM.\n";
+    // A link kept to a copy BY CONTENT, which the interpreter refuses at the call which would use it.
+    let by_content = caller.replace("USING PARAM", "USING BY CONTENT PARAM");
+    let errors = errors_of(&[by_content, called.to_string()]);
+    assert!(errors.iter().any(|e| e == cobaltite_java::KEPT_COPY), "{errors:?}");
+    let expected = format!("not supported in Java: {}", cobaltite_java::ISO_SWITCHES);
+    let errors = errors_of(&[set.to_string(), other.to_string()]);
+    assert!(errors.iter().any(|e| *e == expected), "{errors:?}");
+}
+
 /// COMMAND-LINE-LINKAGE (GUID-5C6BEF2F): the first program gets the command line as its parameter, but in Java a
 /// program with parameters is not run first. Called by another program it is as without.
 #[test]

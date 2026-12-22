@@ -18,7 +18,10 @@ impl Machine<'_> {
             Outside::CountArguments(to) => {
                 let count = self.all_arguments()?.len();
                 let range = self.range(to)?;
-                move_to(&to.kind, &mut self.memory[range], Source::Literal(Decimal::new(count as i128, 0), 1))?;
+                let source = Source::Literal(Decimal::new(count as i128, 0), 1);
+                // [MF] COMP without a value (HRCDRHCDIR1Z).
+                self.comp_fits(to, &range, source)?;
+                move_to(&to.kind, &mut self.memory[range], source)?;
                 true
             }
             Outside::ChooseArgument(n) => {

@@ -406,6 +406,12 @@ pub fn put_converted(kind: &Kind, target: &mut [u8], line: &[u8], name: &str) ->
     }
 }
 
+/// [MF] Whether [`put_converted`] would put a number which does not fit `target`, a binary item,
+/// which is refused with the directive COMP without a value (HRCDRHCDIR1Z).
+pub fn converted_overflows(kind: &Kind, target: &[u8], line: &[u8]) -> bool {
+    matches!(kind, Kind::Number(_)) && functions::typed_number(line).is_some_and(|n| crate::moves::comp_overflows(kind, target, n, false))
+}
+
 /// Why a program which was called cannot use one of its parameters.
 pub fn missing_parameter(name: &str) -> String {
     format!("{name} is used, but the program was called without it")

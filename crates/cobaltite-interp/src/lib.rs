@@ -225,7 +225,7 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     let declared = None;
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
     let forgetting = programs.iter().map(undefined::forgetting).collect();
-    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default() };
+    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default() };
     m.set_switches(switches);
     // [MF] A run starts with the system exception handler of the class library.
     cobaltite_runtime::objects::set_own_system_handler(false);
@@ -368,6 +368,12 @@ struct Machine<'a> {
     switches: [Option<bool>; LAST_SWITCH as usize + 1],
     /// The switches as the run started, which a program with switches of its own starts with.
     first_switches: [Option<bool>; LAST_SWITCH as usize + 1],
+    /// [MF] SWITCH-TYPE"2": for each shared switch which a program with it set last, the number of programs before
+    /// it then, and the fewest there were since; fewer means that it has ended (HRCDRHCDIR6V), see `switch`.
+    switch_setters: [Option<(usize, usize)>; LAST_SWITCH as usize + 1],
+    /// [MF] STICKY-LINKAGE"2": the linkage records, by program and number, whose kept link is to a copy BY CONTENT
+    /// of the call which passed it last (HRCDRHCDIR6S), see `tell_addresses`.
+    pub(crate) kept_copies: HashSet<(usize, usize)>,
     /// `None` if nothing tells it.
     debugging: Option<bool>,
     /// Control just came back from what was performed, or from a SORT. This leaves an
@@ -844,7 +850,9 @@ impl<'a> Machine<'a> {
         };
         cobaltite_ir::check_parameter_count(&self.programs[id], arguments.len()).map_err(Problem::Text)?;
         let parameters = self.parameters_for(id, arguments)?;
-        let copies = match self.programs.iter().any(|p| p.uses_pointers) {
+        // [MF] STICKY-LINKAGE"2" keeps links, also to copies, see `tell_addresses`.
+        let keeps = self.programs[id].based.iter().any(|b| b.kept);
+        let copies = match keeps || self.programs.iter().any(|p| p.uses_pointers) {
             true => arguments.iter().filter(|a| a.is_copy).map(|a| self.range(&a.place)).collect::<Result1<_>>()?,
             false => Vec::new(),
         };
@@ -991,6 +999,7 @@ impl<'a> Machine<'a> {
         self.cics.left(self.callers.len());
         let depth = self.callers.len();
         self.not_understood.retain(|n| n.0 <= depth);
+        self.came_back_to(depth);
         let left = std::mem::replace(&mut self.current, caller);
         if self.programs[left.program].buckets.as_ref().is_some_and(|b| b.sticky) {
             let sticky = left.performs.into_iter().filter(|p| p.debugs.is_none()).collect();
@@ -1009,6 +1018,8 @@ impl<'a> Machine<'a> {
             Some(Returning::Item(to)) => {
                 let range = self.range(to)?;
                 let operand = Operand::Item(from.clone());
+                // [MF] COMP without a value: CALL RETURNING into a binary item (HRCDRHCDIR1Z).
+                self.comp_fits(to, &range, Source::Item(&from.kind, &given))?;
                 move_to(&to.kind, &mut self.memory[range], Source::Item(&from.kind, &given)).map_err(|f| not_valid(f, &operand, &given))?;
             }
             Some(Returning::Nothing) => {}
@@ -1017,6 +1028,7 @@ impl<'a> Machine<'a> {
                 let return_code = &self.programs[self.current.program].return_code;
                 let range = self.range(return_code)?;
                 let operand = Operand::Item(from.clone());
+                self.comp_fits(return_code, &range, Source::Item(&from.kind, &given))?;
                 move_to(&return_code.kind, &mut self.memory[range], Source::Item(&from.kind, &given)).map_err(|f| not_valid(f, &operand, &given))?;
             }
             None => {
@@ -1073,6 +1085,8 @@ impl<'a> Machine<'a> {
         if let Some(l) = self.loaded[id].as_mut().filter(|l| !l.is_cancelled) {
             l.is_cancelled = true;
             let base = l.base;
+            // [MF] STICKY-LINKAGE"2": in the initial state links are NULL again (HRCDRHCDIR6S).
+            self.kept_copies.retain(|&(program, _)| program != id);
             self.close_files(id)?;
             self.forget(base..base + self.programs[id].memory.len());
         }
@@ -1156,6 +1170,7 @@ impl<'a> Machine<'a> {
                 }
                 None if self.current.declarative == Some(procedure) => {
                     let needed_by = self.callers.pop().expect("the program which had the error");
+                    self.came_back_to(self.callers.len());
                     std::mem::replace(&mut self.current, needed_by).then
                 }
                 None => next,
@@ -1280,6 +1295,12 @@ impl<'a> Machine<'a> {
                 let mut moved_over = false;
                 for t in to {
                     let range = self.range(t)?;
+                    // [MF] COMP without a value: a MOVE of a number which does not fit a binary item (HRCDRHCDIR1Z).
+                    if self.programs[self.current.program].comp_overflow_undefined
+                        && cobaltite_runtime::comp_overflows_by_move(&t.kind, &self.memory[range.clone()], source).map_err(|f| not_valid(f, from, &copy))?
+                    {
+                        return Err(Problem::Text(cobaltite_runtime::comp_overflow_text(&t.name)));
+                    }
                     self.defines(&range);
                     let byte_moves = self.programs[self.current.program].byte_moves;
                     if let (true, Operand::Item(p)) = (moved_over, from) {
@@ -1365,7 +1386,10 @@ impl<'a> Machine<'a> {
             Operation::Free { pointer } => self.free(pointer)?,
             Operation::Unlock { file, open_needed } => self.unlock(*file, *open_needed)?,
             Operation::ForgetException => self.forget_exception(),
-            Operation::Switch { number, on } => *self.switch_of_program(*number) = Some(*on),
+            Operation::Switch { number, on } => {
+                *self.switch_of_program(*number) = Some(*on);
+                self.set_by_program(*number);
+            }
             Operation::Pause { text } => self.pause(text)?,
             Operation::Accept { to, from } => self.accept(to, *from)?,
             Operation::Fill { to, pieces } => {
@@ -1541,6 +1565,28 @@ impl<'a> Machine<'a> {
         })
     }
 
+    /// [MF] COMP without a value: refuses a store by the rules of MOVE of `source` into `to`, a
+    /// binary item, which does not fit it (HRCDRHCDIR1Z). A source which is not valid is told
+    /// by the MOVE which follows, with what it says of it.
+    pub(crate) fn comp_fits(&self, to: &Place, range: &std::ops::Range<usize>, source: Source) -> Result1<()> {
+        if !self.programs[self.current.program].comp_overflow_undefined {
+            return Ok(());
+        }
+        match cobaltite_runtime::comp_overflows_by_move(&to.kind, &self.memory[range.clone()], source) {
+            Ok(true) => Err(Problem::Text(cobaltite_runtime::comp_overflow_text(&to.name))),
+            Ok(false) | Err(_) => Ok(()),
+        }
+    }
+
+    /// The same for what was typed or found outside, which is a number if `to` is numeric, see
+    /// [`statements::put_converted`].
+    pub(crate) fn comp_fits_typed(&self, to: &Place, range: &std::ops::Range<usize>, line: &[u8]) -> Result1<()> {
+        if self.programs[self.current.program].comp_overflow_undefined && statements::converted_overflows(&to.kind, &self.memory[range.clone()], line) {
+            return Err(Problem::Text(cobaltite_runtime::comp_overflow_text(&to.name)));
+        }
+        Ok(())
+    }
+
     fn store(&mut self, store: &Store, number: impl Arithmetic, checked: bool, unchecked: Unchecked) -> Result1<()> {
         self.put_result(&store.to, number, store.rounded, checked, unchecked)
     }
@@ -1552,6 +1598,10 @@ impl<'a> Machine<'a> {
     /// The same for a target of an arithmetic statement, see [`statements::put_result`].
     fn put_result(&mut self, to: &Place, number: impl Arithmetic, rounded: bool, checked: bool, unchecked: Unchecked) -> Result1<()> {
         let range = self.range(to)?;
+        // [MF] COMP without a value: a number which does not fit a binary item, also with ON SIZE ERROR (HRCDRHCDIR1Z).
+        if self.programs[self.current.program].comp_overflow_undefined && cobaltite_runtime::comp_overflows(&to.kind, &self.memory[range.clone()], number.clone(), rounded) {
+            return Err(Problem::Text(cobaltite_runtime::comp_overflow_text(&to.name)));
+        }
         // Before anything is raised, defined or stored.
         statements::check_result(&to.kind, range.len(), &number, rounded, checked, unchecked)?;
         if self.asks_exceptions && !checked {

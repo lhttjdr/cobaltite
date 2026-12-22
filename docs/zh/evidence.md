@@ -2398,3 +2398,29 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
   - 在 Server Express 4.0 SP2、Net Express 5.0、Enterprise Developer 2.1（英文）和 Visual COBOL 11.0（英文和日文）中找“打印文件”（FDCLEAR"3"）的定义：没有，只有 ADV（HRCDRHCDIR7J）和 FILETYPE（HRCDRHCDIR37）用到这个词；
   - Server Express 4.0 SP2 的 cyadir 中的 SEQUENTIAL"ANSI"：除“符合 ANSI 的记录顺序文件”外没有更多；
   - 地址为 8 字节时 LITVAL-SIZE（HRCDRHCDIR47）和系统区（HRLHLHPDF804）哪个优先：两个页面都没有说，所以此时拒绝 LITVAL-SIZE。
+
+## Micro Focus：不带值的 COMP、NOKEYCHECK、SWITCH-TYPE"2" 和 STICKY-LINKAGE"2"（T0216，2026-12-22）
+
+各页面的回答，以及其余部分在哪里查找过；结论见 [compatibility.md](compatibility.md) 的“运行时指令，第二批”。
+
+- COMP，Visual COBOL 11.0 的 HRCDRHCDIR1Z（8.0 相同）：不带值时，二进制 COMP 项目的代码“在数值溢出时以非 ANSI 的方式动作”，只应在不会溢出或需要“已定义（但非标准）”的动作时使用。Object COBOL 4.1 的 cyadir 措辞相同（为 T0209 查找过）。两者都没有说明动作本身，因此二进制项目的溢出被拒绝。
+- 为什么“把 COMP 项目当作 COMP-X 处理”不能定义这种动作：
+  - HRCDRHCDIR1Z 和 Object COBOL 4.1 的 cyadir 说，对“涉及 COMP 数据项目的某些语句”，通过把它们当作 COMP-X 来生成紧凑的代码。两者都没有指出是哪些语句。
+  - 一个超出 PICTURE 但没有超出存储的数，COMP-X 会完整保留（HRLHLHCLANU943），ANSI 则会截断。某条语句得到哪一种，没有写明。
+  - 两个页面都没有说 COMP-X 处理就是溢出时“已定义（但非标准）”的动作，也没有说超出存储时会怎样。
+- 为什么 MOVE 和其他存储也被拒绝，而不只是算术：
+  - Object COBOL 4.1 的 prwrit（性能调优指南）说 COMP “不生成检查数值溢出的代码”，并“改变对 USAGE COMP 数据项目的算术的动作”。
+  - 指令页面说的是“涉及 COMP 数据项目的语句”，包括 MOVE、ACCEPT 和 INITIALIZE。prwrit 提到的是算术，但没有说其他语句不变。
+  - 因此，向二进制项目存入放不下的数时一律拒绝。放得下的数照不带该指令时存储，因为两种读法在这一点上一致。
+- 为什么 COMP-4 和 BINARY 也算 COMP 项目：Visual COBOL 11.0 的 HRLHLHPDF40Q（USAGE 子句）说 USAGE IS BINARY 和 USAGE IS COMPUTATIONAL-4 都“与 USAGE IS COMPUTATIONAL 等价”。COMP-5 和 COMP-X 不受 COMP 影响（HRLHLHCLANU943）。
+- 由运行时系统而不是程序代码完成的存储保持原样：EXEC SQL 的宿主变量（由 SQL 库转换）和屏幕 ACCEPT。页面说的是编译器生成的代码。
+- KEYCHECK：
+  - Visual COBOL 11.0 的 HRCDRHCDIR3Z 和 Server Express 4.0 SP2 的 cyadir：带 NOKEYCHECK 时 OPEN 不检查键，指名不匹配的键的输入输出得到 3/9。
+  - Server Express 4.0 SP2 的 mgfile：KEYCHECK 关闭时，文件处理程序仍检查程序的键是文件的键的子集，因此程序可以只指名部分备用键。
+  - Server Express 4.0 SP2 的 lhpdf209：键必须与创建文件时相同，“在某些环境中可以配置”。
+  - 都没有说明不指名键的输入输出对键不匹配的文件做什么，因此拒绝那个 OPEN。
+- SWITCH-TYPE：
+  - Visual COBOL 11.0 的 HRCDRHCDIR6V：“2”在运行单元内共享开关，但“A 结束后再调用 B，A 所做的更改会丢失”。
+  - Visual COBOL 11.0 以及 Enterprise Developer 3.0 至 11.0 的 HRLHLHPDF60J（开关状态条件）：带“2”时，可以在运行单元的任何元素中测试该条件。
+  - 两者都没有说明丢失的更改之后剩下什么，因此拒绝读取。
+- STICKY-LINKAGE，Visual COBOL 11.0 的 HRCDRHCDIR6S：“2”有完整说明和示例，示例即测试。

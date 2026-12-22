@@ -404,7 +404,9 @@ impl Lowerer<'_> {
         if organization == Organization::Lines && file.records.iter().any(|&r| self.has_national(r)) {
             return error(description, format!("the records of {name} have national characters, which are not for LINE SEQUENTIAL files"));
         }
-        let keyed = (is_indexed || is_relative).then_some(Keyed { access, keys, number });
+        // [MF] NOKEYCHECK counts for indexed files only (HRCDRHCDIR3Z).
+        let checks_keys = self.program.settings.checks_keys || !is_indexed;
+        let keyed = (is_indexed || is_relative).then_some(Keyed { access, keys, number, checks_keys });
         if keyed.is_some() && organization == Organization::Lines || file.is_sort_file && (keyed.is_some() || length.is_some()) {
             return unsupported(select);
         }

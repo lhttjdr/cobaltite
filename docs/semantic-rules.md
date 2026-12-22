@@ -523,8 +523,8 @@ Twelve rules have values which are only for Micro Focus:
     beyond their bytes, so those stay refused there.
   - No page gives the value of a floating-point target whose number does not fit; computing with `COMP-1` and
     `COMP-2` is refused for Micro Focus before that.
-    The `COMP` directive, whose overflow is "defined (but nonstandard)" but not described, is refused
-    (HRCDRHCDIR1Z).
+    With the `COMP` directive, whose overflow is "defined (but nonstandard)" but not described, a number
+    which does not fit a binary item is refused when it is stored, before these rules (HRCDRHCDIR1Z; T0216).
   - `HOSTARITHMETIC` counts for the whole program wherever its `$SET` is: here for the whole source, the last one
     counting.
   - `not-on-size-error-alone = "no-phrase"`: the page is "ON SIZE ERROR Phrase Not Specified"

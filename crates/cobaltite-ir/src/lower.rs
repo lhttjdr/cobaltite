@@ -585,6 +585,8 @@ fn program<'a>(
         calls_statically: p.settings.calls_statically(),
         exit_closes_files: p.settings.rm == Some(false),
         own_switches: p.settings.own_switches,
+        iso_switches: p.settings.iso_switches,
+        comp_overflow_undefined: p.settings.comp_overflow_is_undefined(),
         rewrites_lines: rewrites_lines(&l.rules, &p.settings),
         command_line_linkage: p.settings.command_line_linkage,
         checks_parameter_count: p.settings.checks_parameter_count,
@@ -986,7 +988,14 @@ impl<'a> Lowerer<'a> {
             };
             let place = match (item.section, shared) {
                 (_, Some(place)) => place,
-                _ if self.is_based(i) || self.is_by_reference_local(i) || item.section == Section::Linkage && self.unknown.addressed.contains(&(self.id, i)) && self.returning != Some(i) => {
+                // [MF] With STICKY-LINKAGE"2" a parameter which a call does not pass keeps its link from the call before
+                // (HRCDRHCDIR6S), which the address of a based record keeps (`Based::kept`).
+                _ if self.is_based(i)
+                    || self.is_by_reference_local(i)
+                    || item.section == Section::Linkage
+                        && (self.unknown.addressed.contains(&(self.id, i)) || self.program.settings.keeps_all_links && self.parameters.contains(&i))
+                        && self.returning != Some(i) =>
+                {
                     match self.based_record(i, self.parameters.iter().position(|&x| x == i)) {
                         Ok(area) => {
                             if item.section == Section::LocalStorage {

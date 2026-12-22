@@ -111,11 +111,25 @@ impl<'a> Machine<'a> {
     /// The special registers ADDRESS OF of parameters get what the program was called with.
     pub(crate) fn tell_addresses(&mut self) -> Result1<()> {
         let id = self.current.program;
-        for based in &self.programs[id].based {
+        for (number, based) in self.programs[id].based.iter().enumerate() {
             let address = match (based.parameter, based.unlinked) {
-                (Some(n), _) => match self.current.parameters.get(n).cloned().flatten() {
-                    Some(p) => self.address_at(p.start, &based.name)?,
-                    None => 0,
+                (Some(n), _) => match self.current.parameters.get(n).cloned() {
+                    Some(Some(p)) => {
+                        if based.kept && self.current.copies.iter().any(|c| c.contains(&p.start)) {
+                            self.kept_copies.insert((id, number));
+                        } else {
+                            self.kept_copies.remove(&(id, number));
+                        }
+                        self.address_at(p.start, &based.name)?
+                    }
+                    // [MF] STICKY-LINKAGE"2": not passed, it keeps the link of the call before, which is NULL in the
+                    // initial state, as the program's data is then as at first (HRCDRHCDIR6S). A link to a copy BY
+                    // CONTENT is to what was made for that call: what is there after it the page does not tell.
+                    None if based.kept && self.kept_copies.contains(&(id, number)) => {
+                        return Err(Problem::Text(kept_copy(&based.name)));
+                    }
+                    None if based.kept => continue,
+                    _ => 0,
                 },
                 (None, true) => 0,
                 (None, false) => continue,
@@ -275,6 +289,16 @@ impl<'a> Machine<'a> {
         let has_gnucobol_pointers = self.rules().has_gnucobol_pointers();
         self.addresses.get_mut().cancelled(id, has_gnucobol_pointers);
     }
+}
+
+/// [MF] Why a program with STICKY-LINKAGE"2" called without a parameter which a call before passed BY CONTENT is
+/// refused (HRCDRHCDIR6S).
+fn kept_copy(name: &str) -> String {
+    format!(
+        "not supported: {name} is not passed, and with STICKY-LINKAGE\"2\" of Micro Focus it keeps the link of the call \
+         before, which passed it BY CONTENT: that copy was made for the call, and what is there after it its page does \
+         not tell (HRCDRHCDIR6S)"
+    )
 }
 
 fn address_in(pointer: &Place, bytes: &[u8]) -> u64 {

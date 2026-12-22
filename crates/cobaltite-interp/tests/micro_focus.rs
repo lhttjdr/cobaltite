@@ -310,12 +310,20 @@ fn float_arithmetic_refused_before_size_errors() {
 }
 
 /// The COMP directive gives "defined (but nonstandard) behavior on overflow" (cyadir of Object COBOL 4.1; HRCDRHCDIR1Z
-/// of Visual COBOL 11.0: "ANSI 規格ではない方法で動作します"), which no page describes: it is refused, so the program
-/// does not run.
+/// of Visual COBOL 11.0: "ANSI 規格ではない方法で動作します"), which no page describes. The option is accepted, and a
+/// number which does not fit a binary item is refused when it is stored, also with ON SIZE ERROR, before the size error
+/// rules of T0211 count; the other stores are in tests/mf_run_time_directives.rs (T0216).
 #[test]
 fn comp_directive_overflow_hrcdrhcdir1z() {
-    let errors = lowered_as(&fixed("COMP", "01 B PIC 99 COMP VALUE 13.", "    ADD 150 TO B"), SourceFormat::FIXED, None).unwrap_err();
-    assert!(errors.iter().any(|e| e.contains("not supported: the option COMP, as its page does not tell what COMP items do when a number does not fit (HRCDRHCDIR1Z)")), "{errors:?}");
+    let programs = lowered_as(&fixed("COMP", "01 B PIC 99 COMP VALUE 13.", "    ADD 150 TO B ON SIZE ERROR DISPLAY 'SE' END-ADD"), SourceFormat::FIXED, None).unwrap();
+    let mut out = Vec::new();
+    let text = match run(&programs, &mut out, &mut Vec::new()) {
+        Err(Failure::Program { text, .. }) => text,
+        other => panic!("{other:?}"),
+    };
+    assert!(out.is_empty(), "{}", String::from_utf8_lossy(&out));
+    assert!(text.contains("not supported: a number which does not fit B, a binary item, with the directive COMP without a value of Micro Focus"), "{text}");
+    assert!(text.contains("(HRCDRHCDIR1Z)"), "{text}");
 }
 
 /// The content of a file which is written with records of 3 and 6 bytes, and
@@ -1935,8 +1943,8 @@ fn sticky_linkage() {
         let out = run(set);
         assert!(out.starts_with("aa\n") && out != "aa\naa\n" && out.contains("LINK-2"), "{set}: {out}");
     }
-    let e = lowered_as(&source("STICKY-LINKAGE\"2\""), SourceFormat::FIXED, None).unwrap_err();
-    assert!(e.iter().any(|e| e.contains("not supported: the option STICKY-LINKAGE\"2\", as parameters which a call does not pass are not kept from the call before")), "{e:?}");
+    // STICKY-LINKAGE"2" keeps all links (T0216): see sticky_linkage_2_hrcdrhcdir6s in mf_run_time_directives.rs.
+    assert_eq!(run("STICKY-LINKAGE\"2\""), "aa\naa\n");
 }
 
 /// In a recursive program each call has its own items of DECLARE and of parameterized

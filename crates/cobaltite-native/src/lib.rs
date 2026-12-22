@@ -1524,6 +1524,12 @@ pub unsafe extern "C" fn cbl_open(ctx: *mut Ctx, file: u32, areas: *const Areas,
         Ok(Err(device)) => ctx.open_device(file, device, mode),
         Err(status) => status,
     };
+    // [MF] NOKEYCHECK, as `cobaltite run` (HRCDRHCDIR3Z).
+    if status == *b"39" {
+        if let Some(why) = ctx.files[file as usize].opened.refused_open(&ctx.meta.files[file as usize].name) {
+            ctx.fail(&why);
+        }
+    }
     if status[0] == b'0' && ctx.meta.files[file as usize].has_linage {
         ctx.opening = Some((status, no_rewind));
         return true;
