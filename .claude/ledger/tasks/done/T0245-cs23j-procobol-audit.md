@@ -16,7 +16,7 @@ depends: []
 claims: [none in the repo]
 evidence: [kept outside the repo]
 commits: []
-updated: 2026-12-23 03:35
+updated: 2026-12-23 03:08
 ---
 
 ## Brief
@@ -47,4 +47,4 @@ Audit done; results kept outside the repo (path given to the PM). No commits, no
 Box runs to confirm P2/P3/P4: commands in the outside file.
 
 ## Notes for others
-- 2026-12-23 03:35 pm: verified (outside file present, worktree clean); closed. Follow-ups T0248, T0249, T0250.
+- 2026-12-23 03:08 pm: verified (outside file present, worktree clean); closed. Follow-ups T0248, T0249, T0250.

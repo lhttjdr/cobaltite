@@ -7,14 +7,15 @@ size: M
 estimate_h: 1.5
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree: ../koopa-rs-t0246-mf-p64
 branch: t0246-mf-p64
 depends: [T0242]
 claims: [crates/cobaltite-rules/src/options.rs, crates/cobaltite-ir/src/rules.rs, crates/cobaltite-ir/src/calls.rs, crates/cobaltite-interp, crates/cobaltite-java (RETURN-CODE size), docs/compatibility.md, docs/semantic-rules.md]
 evidence: [HRCDRHCDIR92 (ED 2.3 P64; cob64 sets P64), HRCDRHCDIR5S (RTNCODE-SIZE"8" = RETURN-CODE S9(18) COMP, 8 bytes)]
 commits: []
-updated: 2026-12-23 03:20
+updated: 2026-12-23 04:08
+started: 2026-12-23 04:08
 ---
 
 ## Brief
@@ -30,3 +31,4 @@ Cobaltite refuses every MF run with P64. P64 sets RTNCODE-SIZE"8", INTLEVEL"5" a
 ## Result
 
 ## Notes for others
+- 2026-12-23 04:08 pm: dispatched (box down; write uncommitted, pre-review, test next round).

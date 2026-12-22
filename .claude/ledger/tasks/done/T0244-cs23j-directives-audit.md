@@ -14,7 +14,7 @@ depends: []
 claims: [none in the repo]
 evidence: [kept outside the repo]
 commits: []
-updated: 2026-12-23 03:20
+updated: 2026-12-23 03:05
 finished: 2026-12-23 03:02
 started: 2026-12-23 02:56
 ---
@@ -43,4 +43,4 @@ Proposed product work (generic):
 - Confirmation needs a run on the next box round; commands are in the outside file (PM has the path).
 
 ## Notes for others
-- 2026-12-23 03:20 pm: verified (outside file present, repo untouched); closed. Follow-ups T0246, T0247.
+- 2026-12-23 03:05 pm: verified (outside file present, repo untouched); closed. Follow-ups T0246, T0247.

@@ -272,3 +272,10 @@ Batch 206 (T0159, T0235) green on the first full run: 2677 passed, golden full, 
 Batch 207 (T0234, T0236) green on the first full run: 2688 passed, golden full, NIST unchanged. T0234: 3.6 h estimate (GEN-SQLCA split off to T0237), about 0.7 h actual over three review rounds (factor about 0.2 on the narrowed scope); review found a real per-connection bug each round, worth the rounds. T0236: 1.6 h estimate, about 0.5 h actual (factor 0.3); a design with the old code kept under cfg(test) for equivalence tests made review fast and the equality run clean. Change: for algorithm rewrites, require the old code under cfg(test) plus an equality test on the corpus as standard.
 
 Batch 208 first run red (2 failures, one per task tip). T0239's author filtered with `-p A -p B --test x`: the `--test` filter applies to every package, so interp ran only tests/micro_focus.rs and missed micro_focus_dbcs.rs. Change for briefs: run whole packages without --test filters when claiming "interp passed", or list each binary by name and count result lines. T0241's doc example broke a docs-reading test elsewhere (rules files.rs): briefs touching docs/semantic-rules.md examples must run -p cobaltite-rules --test files.
+
+## Batch 209 (2026-12-23 04:07)
+
+- T0242 est 0.5 h, actual ~0.7 h (38 min agent + pm): scope grew (unset platform refused, LF pinning).
+- T0248 est 1.0 h, actual ~0.55 h (31 min).
+- T0249 est 1.5 h, actual ~0.85 h (51 min).
+- Retro: research-only audits (T0244 6 min, T0245 8 min vs 0.6-0.8 h) are XS: size them 0.15 h. A box stopped itself during setup (idle check counted setup); fixed in setup.sh. Merge found a pre-existing test race (dialog.rs shared rules file), fixed in c10451df3.

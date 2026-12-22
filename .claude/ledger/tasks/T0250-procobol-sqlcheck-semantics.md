@@ -14,7 +14,7 @@ depends: [T0248]
 claims: [Pro*COBOL option parsing, SQLCHECK handling, docs/input.md]
 evidence: [Pro*COBOL 19c SQLCHECK, RELEASE_CURSOR, HOLD_CURSOR, MAXLITERAL option pages]
 commits: []
-updated: 2026-12-23 03:35
+updated: 2026-12-23 03:08
 ---
 
 ## Brief

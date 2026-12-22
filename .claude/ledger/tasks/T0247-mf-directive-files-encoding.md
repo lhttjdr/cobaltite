@@ -7,14 +7,15 @@ size: S
 estimate_h: 0.8
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree: ../koopa-rs-t0247-mf-directive-files
 branch: t0247-mf-directive-files
 depends: [T0242]
 claims: [crates/cobaltite-rules/src/directives.rs, crates/cobaltite-rules/tests/mf_directives.rs, docs/semantic-rules.md, docs/evidence.md]
 evidence: [HHBUCHCOMP09 (ED 2.3: a cobol.dir directive the compiler rejects is skipped); cycomp, cycobc (SE 4.0 SP2 ja, single-quoted parameters)]
 commits: []
-updated: 2026-12-23 03:20
+updated: 2026-12-23 04:08
+started: 2026-12-23 04:08
 ---
 
 ## Brief
@@ -34,3 +35,4 @@ Start after T0242 is committed (it changes Directives::gather). Docs en/zh/ja.
 ## Result
 
 ## Notes for others
+- 2026-12-23 04:08 pm: dispatched (box down; write uncommitted, pre-review, test next round).

@@ -267,3 +267,9 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 02:45 T0239 used 7 (batch-208 fix; box left up per PM)
 - 2026-12-23 02:49 merge-208 (batch 208 rerun) used 5 (green, main d007f8ec3 pushed); targets of merge-208, t0238-t0241 removed; down (In use empty, no cargo)
 - 2026-12-23 02:50 pm: box i-0a5aa7cb2dae2f655 verified terminated (launched 17:27Z). Round about 0.45 h incl. the batch 208 rerun, about $1.0 with tax. Batch 208 pushed (main d007f8ec3).
+- 2026-12-23 03:29 box up i-0b0d118c53dc717dc (Spot c7a.32xlarge ~$2.03/h) for T0242, T0248, T0249 and batch 209 (user rule: start when blocked on tests).
+- 2026-12-23 03:38 i-0b0d118c53dc717dc stopped itself during setup (idle check counted setup time; fixed in setup.sh: not idle before /var/lib/tools, 30-min setup cap). ~$0.35 lost.
+- 2026-12-23 03:41 box up i-09240bbef0001a41b (Spot c7a.32xlarge) for T0242, T0248, T0249 and batch 209.
+- 2026-12-23 03:51 T0242 used 8 (box left up: T0248/T0249 in use per PM)
+- 2026-12-23 03:57 T0249 used 25
+- 2026-12-23 04:06 merge-209 (batch 209) used 20 (green after test-race fix c10451df3; main c10451df3 pushed); down (In use empty, no cargo)
