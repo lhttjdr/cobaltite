@@ -155,6 +155,7 @@ WS-RATE = 1.0825
 - 对 Micro Focus 来说两个码位是两个字符：DBCS 字符按字节比较（HRLHLHDBCS0ZU902、HRLHLHDBCS01S007），RUNTIME-ENCODING 与源程序编码相同时字面量不转换（SOURCE-ENCODING GUID-8D8BB85B、RUNTIME-ENCODING GUID-12D27CD2）。因此 X'8790' 的 `MOVE '≒'` 不等于 X'81E0' 的字面量。
 - 读取器按位置记录每个这样的字符的码位，源程序和每个 copybook 都记录；字面量取自身 token 的码位，跨续行字面量、COPY 和 COPY REPLACING 都成立。一个字面量可以同时有两种码位。
 - 解释器中适用于 VALUE、88 值、MOVE、比较、DISPLAY、WRITE FROM、`ALL` 和 78 常量中的字母数字字面量。编译后的程序和 Java 从 IR 取得相同的字节，显示和写出的也相同；EXEC SQL 文本尚未覆盖（T0273）。
+- `analyze` 的图能区分两种码位：`Statement` 的文本中有编码回去得不到的码位时带 `bytes`，即源程序中文本的十六进制（[graph-export.md](graph-export.md#有两种码位的字符)）。
 - 拒绝：不是从文件读取的文本（例如语言服务器从编辑器得到的文本）；字面量所在节点中某字符出现在多处且码位不同、无法得知字面量是哪一个（例如名字中有 X'ED40' 的 纊、字面量中有 X'FA5C' 的 78 常量）；含有这种字符的国家字面量（`N"…"`），因为其运行时的值来自一个没有任何页面指明表的转换（HRLHLHCLANU014F003）。
 - 测试：`crates/cobaltite-interp/tests/two_code_literals.rs`；编译后：`apps/cobaltite-cli/tests/compile/two-codes-mf.cbl`，字节见 `two-codes-mf.bytes`；Java：`crates/cobaltite-java/tests/two_code_literals.rs`。
 

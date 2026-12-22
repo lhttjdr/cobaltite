@@ -138,7 +138,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 | `Program` | プログラム（入れ子のものも含む） | `name`、`source`（そのファイル）、`dialect`、`entries`（ENTRY 名）、`using`（仮引数の ID、順に）、`analysed`（解析に失敗したら false） |
 | `Section` | 手続き部の節 | `name`、`declarative` |
 | `Paragraph` | 段落 | `name` |
-| `Statement` | 文 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` など）、`text`（書かれたとおりのソース、200 文字まで、トークンの順に作る：トークンの間に続く空白、改行、注釈は空白 1 つ、間に何もないトークンはつなげたまま（`G-1`、`A-1B (3:2)`）、継続された語やリテラルは 1 つにまとめ、COPY REPLACING や REPLACE の置き換え後のテキストは置き換えた位置に置く（`(TAG)-WEEK` は `PAYROLL-WEEK`））、`ends`（STOP RUN、GOBACK、EXIT PROGRAM のとき `stop-run`、`goback`、`exit-program`）、`mqi`（IBM MQ の CALL：`MQOPEN` など。[IBM MQ](#ibm-mq)） |
+| `Statement` | 文 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` など）、`text`（書かれたとおりのソース、200 文字まで、トークンの順に作る：トークンの間に続く空白、改行、注釈は空白 1 つ、間に何もないトークンはつなげたまま（`G-1`、`A-1B (3:2)`）、継続された語やリテラルは 1 つにまとめ、COPY REPLACING や REPLACE の置き換え後のテキストは置き換えた位置に置く（`(TAG)-WEEK` は `PAYROLL-WEEK`））、`ends`（STOP RUN、GOBACK、EXIT PROGRAM のとき `stop-run`、`goback`、`exit-program`）、`mqi`（IBM MQ の CALL：`MQOPEN` など。[IBM MQ](#ibm-mq)）、`bytes`（`text` のある文字のソースでのコードがテキストから分からないとき。[二つのコードを持つ文字](#二つのコードを持つ文字)） |
 | `BasicBlock` | 続けて実行される文の並び | `statements`（その文の ID、順に） |
 | `DataItem` | データ記述項 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` など）、`picture`、`usage`（`display`、`binary`、`packed`、`national` など）、`occurs`（最大回数）、`occurs_depending`、`redefines`（ID）、`offset`、`length`、`offset_varies`（[データフロー](#データフロー)） |
 | `Definitions` | データ項目の、その読み取りに届く書き込みの集合（[データフロー](#データフロー)） | `item`（データ項目の ID）。位置はない |
@@ -150,6 +150,16 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 | `Routine` | CALL が指す実行時のルーチン：Micro Focus Unit Testing Framework、DL/I、Pro*COBOL のルーチン、IBM MQ の呼び出し | `name`、`kind`（`unit-test`、`dli`、`oracle`、`mq`）、`mq` では `page`（IBM MQ リファレンスのページ） |
 | `Container` | CICS のコンテナ | `channel`、`name` |
 | `Transaction` | CICS のトランザクション | `name` |
+
+### 二つのコードを持つ文字
+
+`Statement` の `text` に、テキストをエンコードして得られるコードとは別のコードをソースで持つ文字があるとき、`bytes` を持つ。ファイルのエンコーディングで書いたテキストを、ソースのコードのまま 16 進（1 バイトに大文字 2 桁）で表したもの。そのような文字がなければ `bytes` はなく、ほかのプログラムの行は以前と同じである。
+
+- Shift_JIS では ≒ が X'8790'（NEC 13 区）と X'81E0'（JIS X 0208）、纊 が X'ED40'（NEC 選定 IBM 拡張）と X'FA5C'（IBM 拡張）で、デコードするとそれぞれ一つの文字になる。Micro Focus では二つのコードは二つの文字である（HRLHLHDBCS0ZU902。[input.md](input.md#ソースのエンコーディング)）。
+- エンコードして得られるコードは WHATWG Encoding Standard のもの：≒ は X'81E0'、纊 は X'FA5C'。X'81E0' の `MOVE '≒' TO A` には `bytes` がなく、X'8790' のものには `bytes` `4D4F5645202787902720544F2041` がある。
+- `bytes` は `text` と同じ文字（200 文字まで）を表し、間は空白 1 つ（X'20'）。一つのリテラルが両方のコードを持つこともある。copybook から来た文は copybook のコードを持つ。
+- そのような文字のコードが分からないときも `bytes` はない：トークンの残りと別のエンコーディングのファイルの文字、読み込みで自分のバイトが見えなかった文字。ID と名前はテキストのまま。
+- 単位のキーはそのファイルのバイトのハッシュなので（[単位、キー、マニフェスト](#単位キーマニフェスト)）、コードだけを変えても単位は変わる。変えていない単位のキーと行はそのまま。
 
 ## 辺
 
@@ -902,6 +912,7 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
   - 入れ子のプログラム
   - PROGRAM-ID が同じ 2 つのプログラム
   - 1 つの段落を変えても、ほかの段落の ID が変わらないこと
+  - Shift_JIS の二つのコードを持つ文字（≒ X'8790' と X'81E0'）：エンコードして得られないコードのときだけ `bytes` があること。copybook から来た文と、一つのリテラルに両方のコードがある場合も同じ。コードだけを変えた後の上層
 - 上層：
   - ソースの変更
   - copybook の変更（それを COPY するすべての単位が変わり、ほかは変わらない）

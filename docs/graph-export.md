@@ -190,7 +190,7 @@ Only here are the properties flat.
 | `Program` | a program, a nested one included | `name`, `source` (its file), `dialect`, `entries` (the ENTRY names), `using` (the ids of the formal parameters, in order), `analysed` (false if the analysis failed) |
 | `Section` | a section of the procedure division | `name`, `declarative` |
 | `Paragraph` | a paragraph | `name` |
-| `Statement` | a statement | `verb` (`MOVE`, `EXEC SQL`, `EXEC CICS`, ...), `text` (the source as written, at most 200 characters, from the tokens in order: each run of spaces, line ends and comments between them is one space, tokens with nothing between them stay together, as in `G-1` or `A-1B (3:2)`, a continued word or literal is one piece, and the text of COPY REPLACING or REPLACE stands where it replaces, as `PAYROLL-WEEK` for `(TAG)-WEEK`), `ends` for STOP RUN, GOBACK and EXIT PROGRAM (`stop-run`, `goback`, `exit-program`), `mqi` for a CALL of IBM MQ (`MQOPEN`, ...; [IBM MQ](#ibm-mq)) |
+| `Statement` | a statement | `verb` (`MOVE`, `EXEC SQL`, `EXEC CICS`, ...), `text` (the source as written, at most 200 characters, from the tokens in order: each run of spaces, line ends and comments between them is one space, tokens with nothing between them stay together, as in `G-1` or `A-1B (3:2)`, a continued word or literal is one piece, and the text of COPY REPLACING or REPLACE stands where it replaces, as `PAYROLL-WEEK` for `(TAG)-WEEK`), `ends` for STOP RUN, GOBACK and EXIT PROGRAM (`stop-run`, `goback`, `exit-program`), `mqi` for a CALL of IBM MQ (`MQOPEN`, ...; [IBM MQ](#ibm-mq)), `bytes` where a character of `text` has a code of the encoding which the text does not tell ([Characters with two codes](#characters-with-two-codes)) |
 | `BasicBlock` | statements run one after the other | `statements` (their ids, in order) |
 | `DataItem` | a data description entry | `name`, `level`, `section` (`file`, `working-storage`, `local-storage`, `linkage`, ...), `picture`, `usage` (`display`, `binary`, `packed`, `national`, ...), `occurs` (the most), `occurs_depending`, `redefines` (an id), `offset`, `length`, `offset_varies` ([Data flow](#data-flow)) |
 | `Definitions` | a set of the writes of a data item that reach a read of it ([Data flow](#data-flow)) | `item` (the id of the data item); no position |
@@ -202,6 +202,16 @@ Only here are the properties flat.
 | `Routine` | a routine of the run-time system which a CALL names: of the Micro Focus Unit Testing Framework, of DL/I, of Pro*COBOL; a call of IBM MQ | `name`, `kind` (`unit-test`, `dli`, `oracle`, `mq`), `page` for `mq` (the page of the IBM MQ reference) |
 | `Container` | a CICS container | `channel`, `name` |
 | `Transaction` | a CICS transaction | `name` |
+
+### Characters with two codes
+
+A `Statement` whose `text` has a character with another code in the source than the one which encoding the text gives has `bytes`: the text in the encodings of its files, as hex (two upper-case digits a byte), with the code of the source. Without such a character there is no `bytes`, so the lines of other programs are what they were.
+
+- In Shift_JIS ≒ is X'8790' (NEC row 13) and X'81E0' (JIS X 0208), 纊 X'ED40' (NEC-selected IBM extension) and X'FA5C' (IBM extension); decoding makes one character of each pair. For Micro Focus the two codes are two characters (HRLHLHDBCS0ZU902; [input.md](input.md#the-encoding-of-the-source)).
+- The code which encoding gives is that of the WHATWG Encoding Standard: X'81E0' for ≒, X'FA5C' for 纊. `MOVE '≒' TO A` of X'81E0' has no `bytes`; of X'8790' it has `bytes` `4D4F5645202787902720544F2041`.
+- `bytes` covers the same characters as `text` (at most 200), the gaps one space (X'20'). One literal may have both codes; a statement from a copybook has the codes of the copybook.
+- No `bytes` either where the code of such a character is not known: a character of a file in another encoding than the rest of its token, or one whose own bytes the reader did not see. Ids and names stay text.
+- The key of a unit hashes the bytes of its files ([Units, keys and the manifest](#units-keys-and-the-manifest)), so changing only a code changes the unit; the units not changed keep their keys and lines.
 
 ## Edges
 
@@ -1276,6 +1286,7 @@ the JSON lines, sorted, compared with a file next to the program. The cases:
   - nested programs;
   - two programs with one PROGRAM-ID;
   - a change in one paragraph which leaves the ids of the others;
+  - a character with two codes of Shift_JIS (≒ X'8790' and X'81E0'): `bytes` only for the code which encoding does not give, also from a copybook and with both codes in one literal, and an upper layer after changing only a code;
 - the upper layer:
   - a changed source;
   - a changed copybook (every unit that copies it, and no other);
