@@ -235,6 +235,9 @@ fn with_comment(line: &str) -> String {
 fn cobsql_refused_items_and_lines() {
     let cases: Vec<(Vec<String>, Vec<String>, &str)> = vec![
         (vec!["       01 P USAGE POINTER.".into()], vec![], "a pointer item outside a copybook"),
+        (vec!["       01 P USAGE PROCEDURE-POINTER.".into()], vec![], "a pointer item outside a copybook"),
+        (vec!["       01 E PIC X(10) IS EXTERNAL-FORM.".into()], vec![], "an external-form item outside a copybook"),
+        (vec!["       01 W PIC X.".into(), "       THREAD-LOCAL-STORAGE SECTION.".into(), "       01 L PIC X.".into()], vec![], "the Thread-Local-Storage Section outside a copybook"),
         (vec!["           EXEC SQL INCLUDE SQLCA END-EXEC".into(), "       01 X PIC X.".into()], vec![], "an SQL statement without a period after it in the Data Division"),
         (vec!["       LOCAL-STORAGE SECTION.".into(), "       01 L PIC X.".into()], vec![], "the Local-Storage Section outside a copybook"),
         (vec!["       01 X PIC X.".into(), "           88 Y VALUE 'A'.".into()], vec![], "a level-88 item outside a copybook"),
@@ -274,6 +277,14 @@ fn cobsql_refused_items_and_lines() {
 fn cobsql_dir() {
     let folder = std::env::temp_dir().join(format!("cobaltite-cobsql-dir-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
+    // Removed also when an assertion fails.
+    struct Gone(std::path::PathBuf);
+    impl Drop for Gone {
+        fn drop(&mut self) {
+            _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+    let _gone = Gone(folder.clone());
     let analyze = |with_file: bool| {
         let file = folder.join("cobsql.dir");
         if with_file {
@@ -292,7 +303,6 @@ fn cobsql_dir() {
     assert!(found.iter().any(|e| e.contains("cobsql.dir, which COBSQL reads")), "{found:?}");
     let found = analyze(false);
     assert!(!found.iter().any(|e| e.contains("cobsql.dir")), "{found:?}");
-    _ = std::fs::remove_dir_all(&folder);
 }
 
 /// After `>>` the start ends too, as after `$IF`: the look before parsing does not work out directives of ISO 2002

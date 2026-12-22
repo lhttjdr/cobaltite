@@ -1362,3 +1362,24 @@ fn cobsql_refused_by_the_project() {
     let messages = out + &messages;
     assert!(code != 0 && messages.contains("the option MODE of Pro*COBOL both in PREPROCESS(cobsql)"), "{messages}");
 }
+
+/// With PREPROCESS(cobsql), Pro*COBOL 8 and later reject pointers and level-88 items, "To overcome this you need to put
+/// these items into copybooks which are not opened by Pro*COBOL" (Oracle 8 and Rocket COBOL, usv1742952511467): in a
+/// copybook of COPY they are not refused for that, in a file of EXEC SQL INCLUDE, which Pro*COBOL opens, they are.
+#[test]
+fn cobsql_items_in_copybooks() {
+    let p = Place::new("cobsql-copybooks");
+    let program = |data: &str| format!("      $SET P(cobsql) END-C ENDP\n{}", fixed(&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n    DISPLAY 'A'.\n")));
+    let items = fixed("01 PTR USAGE POINTER.\n01 X PIC X.\n    88 Y VALUE 'A'.\n");
+    p.write("copied.cob", &program("COPY ITEMS."));
+    p.write("ITEMS.cpy", &items);
+    p.write("included.cob", &program("EXEC SQL INCLUDE PINC END-EXEC."));
+    for name in ["PINC", "PINC.cpy", "PINC.cbl", "PINC.cob"] {
+        p.write(name, &items);
+    }
+    let messages = |file: &str| p.run(&["run", "--dialect", "MF", "--preprocess", "-I", ".", file]).2;
+    let copied = messages("copied.cob");
+    assert!(copied.contains("a program with PREPROCESS(cobsql)") && !copied.contains("a pointer item") && !copied.contains("a level-88 item"), "{copied}");
+    let included = messages("included.cob");
+    assert!(included.contains("a pointer item outside a copybook") && included.contains("a level-88 item outside a copybook"), "{included}");
+}

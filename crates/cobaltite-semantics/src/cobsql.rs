@@ -20,10 +20,21 @@ pub(crate) fn refuse(model: &mut Model, tree: &Rc<Tree>, directives: &Directives
     if !model.programs.iter().any(|p| p.settings.cobsql.is_some()) {
         return;
     }
-    // The text of copybooks has the name of its file; Pro*COBOL does not open the copybooks of COPY (usv1742952511467).
+    // The text of the source itself, not of a file which it brings in.
     let main: Option<Rc<str>> = tree.tokens_after_preprocessing().first().and_then(|t| t.start().resource().cloned());
     let is_main = |t: &TokenRef| t.start().resource() == main.as_ref();
-    let copied = |node: &Rc<Tree>| node.start_token().is_some_and(|t| !is_main(&t));
+    // Only the text of copybooks which COPY (or -INC and ++INCLUDE) brought in: Pro*COBOL opens the files of EXEC SQL
+    // INCLUDE itself, so what is in them is not exempt (usv1742952511467: "copybooks which are not opened by
+    // Pro*COBOL"). The preprocessing notes the file of each such statement (`Tree::copybook`); EXEC SQL INCLUDE
+    // notes none.
+    let mut books = Vec::new();
+    copybooks(tree, &mut books);
+    // The names of files may be written differently (relative, with ./): the same file on disk, or else the same path.
+    let same = |b: &std::path::Path, r: &std::path::Path| match (b.canonicalize(), r.canonicalize()) {
+        (Ok(b), Ok(r)) => b == r,
+        _ => b == r,
+    };
+    let copied = |node: &Rc<Tree>| node.start_token().is_some_and(|t| t.start().resource().is_some_and(|r| books.iter().any(|b| same(b, std::path::Path::new(&**r)))));
     let dir = directives.folders.iter().map(|f| f.join("cobsql.dir")).find(|f| f.is_file());
     // All tokens of the source, comments too.
     let all = tree.tokens();
@@ -63,7 +74,7 @@ pub(crate) fn refuse(model: &mut Model, tree: &Rc<Tree>, directives: &Directives
                 let first = division.start_position().map_or(i32::MAX, |p| p.linenumber);
                 let last = division.end_position().map_or(0, |p| p.linenumber);
                 let comment = all.iter().enumerate().any(|(i, t)| {
-                    is_main(t)
+                    is_main(t) && !t.has_tag(Tag::IDENTIFICATION_AREA)
                         && (first..=last).contains(&t.start().linenumber)
                         && (t.text().trim_start().starts_with("*>") || (t.text() == "*" && all.get(i + 1).is_some_and(|n| n.text().starts_with('>'))))
                 });
@@ -101,4 +112,14 @@ fn ends_with_period(exec: &Rc<Tree>, tokens: &[TokenRef]) -> bool {
     let same = |t: &TokenRef| t.start().position_in_file == last.start().position_in_file && t.start().resource() == last.start().resource();
     let Some(at) = tokens.iter().position(same) else { return false };
     tokens[at + 1..].iter().find(|t| counts(t)).is_some_and(|t| t.text() == ".")
+}
+
+/// The files of the COPY statements (and -INC, ++INCLUDE) which the preprocessing applied, in a tree.
+fn copybooks(node: &Rc<Tree>, out: &mut Vec<std::path::PathBuf>) {
+    if node.is_applied() {
+        out.extend(node.copybook().map(std::path::Path::to_path_buf));
+    }
+    for c in node.children() {
+        copybooks(&c, out);
+    }
 }
