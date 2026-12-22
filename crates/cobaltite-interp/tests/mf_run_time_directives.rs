@@ -194,3 +194,77 @@ fn key_check_hrcdrhcdir3z() {
     assert!(out.starts_with("AAX 00\n") && !out.contains("F2 39"), "{out}");
     assert!(out.contains(&cobaltite_runtime::keyed::unchecked_keys_text("F2")), "{out}");
 }
+
+/// COMP without a value (HRCDRHCDIR1Z) with NOT ON SIZE ERROR alone on a binary item: the number which does not fit is
+/// refused as with ON SIZE ERROR or without a phrase, and the phrase is not taken. Without the directive Micro Focus
+/// treats the statement as one without a phrase, "the NOT ON SIZE phrase, if specified, is ignored"
+/// (yaGIFm~isanvDJYFRzN45g; docs/evidence.md#not-on-size-error-alone, T0211). What fits takes the phrase.
+#[test]
+fn comp_without_value_not_on_size_error_alone_hrcdrhcdir1z() {
+    let data = "01 B PIC 99 COMP VALUE 13.";
+    let refusal = "not supported: a number which does not fit B, a binary item, with the directive COMP without a value of Micro Focus";
+    let execute = |set: &str, procedure: &str| shown(&program(set, data, &format!("    DISPLAY \"BEFORE\"\n{procedure}\n    DISPLAY \"AFTER\"")));
+    let out = execute("COMP", "    ADD 150 TO B NOT ON SIZE ERROR DISPLAY \"NOT\" END-ADD");
+    assert!(out.starts_with("BEFORE\n") && !out.contains("NOT\n") && !out.contains("AFTER") && out.contains(refusal), "{out}");
+    assert!(out.contains("(HRCDRHCDIR1Z)"), "{out}");
+    assert_eq!(execute("COMP", "    ADD 1 TO B NOT ON SIZE ERROR DISPLAY \"NOT\" END-ADD\n    DISPLAY B"), "BEFORE\nNOT\n14\nAFTER\n");
+}
+
+/// COMP without a value (HRCDRHCDIR1Z) does not change COMP-X items, which are not "COMP items" of the page: they keep
+/// the rules of "COMPUTATIONAL-X and COMPUTATIONAL-5 Formats" (gor1gbCfj_mv7KpGDb7mTQ, T0211): without a phrase the
+/// result which fits the byte is stored, and with ON SIZE ERROR or NOT ON SIZE ERROR alone "only arithmetic results
+/// falling within this range [of the 9s] ... are stored", the NOT phrase skipped at a size error (X~izEPBZ_fizqEGvwTzZCw).
+#[test]
+fn comp_without_value_comp_x_target_gor1gbcfj() {
+    let data = "01 X PIC 99 COMP-X VALUE 13.\n01 N PIC 999.";
+    let execute = |set: &str, procedure: &str| shown(&program(set, data, &format!("{procedure}\n    MOVE X TO N\n    DISPLAY N")));
+    for set in ["COMP", ""] {
+        assert_eq!(execute(set, "    ADD 150 TO X"), "163\n", "{set}");
+        assert_eq!(execute(set, "    ADD 150 TO X ON SIZE ERROR DISPLAY \"SE\" END-ADD"), "SE\n013\n", "{set}");
+        assert_eq!(execute(set, "    ADD 150 TO X NOT ON SIZE ERROR DISPLAY \"NOT\" END-ADD"), "013\n", "{set}");
+        assert_eq!(execute(set, "    ADD 1 TO X NOT ON SIZE ERROR DISPLAY \"NOT\" END-ADD"), "NOT\n014\n", "{set}");
+    }
+}
+
+/// A program which writes F1, then does `statement` (a SORT or MERGE of the work file W with OUTPUT PROCEDURE SHOW-IT)
+/// on the same indexed file through F1 or F2, whose key is in the third byte, and shows what it returns.
+fn sorting_two_keys(options: &str, path: &std::path::Path, statement: &str) -> String {
+    let path = path.display();
+    fixed(
+        options,
+        &format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F1 ASSIGN TO\n    '{path}'\n    ORGANIZATION INDEXED ACCESS DYNAMIC\n    RECORD KEY K1.\n\
+             SELECT F2 ASSIGN TO\n    '{path}'\n    ORGANIZATION INDEXED ACCESS DYNAMIC\n    RECORD KEY K2.\n\
+             SELECT W ASSIGN TO 'SORTWK'.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F1.\n01 R1.\n    03 K1 PIC XX.\n    03 X1 PIC X.\nFD F2.\n01 R2.\n    03 X2 PIC XX.\n\
+             \x20   03 K2 PIC X.\nSD W.\n01 RW PIC XXX.\nWORKING-STORAGE SECTION.\n01 E PIC X VALUE 'N'.\nPROCEDURE DIVISION.\nMAIN-PARA.\n\
+             \x20   OPEN OUTPUT F1\n    MOVE 'AAX' TO R1 WRITE R1\n    MOVE 'BBX' TO R1 WRITE R1\n    CLOSE F1\n\
+             \x20   {statement}\n    DISPLAY 'DONE'\n    STOP RUN.\n\
+             SHOW-IT.\n    PERFORM UNTIL E = 'Y'\n        RETURN W AT END MOVE 'Y' TO E\n        NOT AT END DISPLAY RW END-RETURN\n\
+             \x20   END-PERFORM."
+        ),
+    )
+}
+
+/// NOKEYCHECK (HRCDRHCDIR3Z) for the file of SORT USING: the open which SORT does gives 3/9 with KEYCHECK where the keys do
+/// not match, and with NOKEYCHECK the page does not tell what I/O other than that which names such a key does, so it is
+/// refused as OPEN is (T0216), not ended with the 3/9 which NOKEYCHECK would not give; so is that of MERGE USING. Where
+/// the keys match, it sorts.
+#[test]
+fn key_check_sort_using_hrcdrhcdir3z() {
+    let path = std::env::temp_dir().join(format!("cobaltite-keycheck-sort-{}", std::process::id()));
+    let sort = |using: &str| format!("SORT W ON DESCENDING KEY RW USING {using}\n        OUTPUT PROCEDURE SHOW-IT");
+    let checked = shown(&sorting_two_keys("", &path, &sort("F2")));
+    // The 39 ends the run as one of OPEN does, as SORT sets the status of the file (run.sort.file-status of MF).
+    assert!(checked.contains("opening F2 (") && checked.contains("failed with the status 39") && !checked.contains("DONE"), "{checked}");
+    let unchecked = shown(&sorting_two_keys("NOKEYCHECK", &path, &sort("F2")));
+    let matching = shown(&sorting_two_keys("NOKEYCHECK", &path, &sort("F1")));
+    // MERGE opens its files of USING the same way.
+    let merged = shown(&sorting_two_keys("NOKEYCHECK", &path, "MERGE W ON ASCENDING KEY RW USING F1 F2\n        OUTPUT PROCEDURE SHOW-IT"));
+    let _ = std::fs::remove_file(&path);
+    assert!(unchecked.contains(&cobaltite_runtime::keyed::unchecked_keys_text("F2")) && unchecked.contains("NOKEYCHECK"), "{unchecked}");
+    assert!(!unchecked.contains("status 39") && !unchecked.contains("DONE") && !unchecked.contains("AAX"), "{unchecked}");
+    assert_eq!(matching, "BBX\nAAX\nDONE\n");
+    assert!(merged.contains(&cobaltite_runtime::keyed::unchecked_keys_text("F2")) && !merged.contains("status 39") && !merged.contains("DONE"), "{merged}");
+}

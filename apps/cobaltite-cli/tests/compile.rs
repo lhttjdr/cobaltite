@@ -482,3 +482,27 @@ fn addresses_kept_of_passed_records_are_not_supported() {
     assert!(!program.exists());
     fs::remove_dir_all(&work).unwrap();
 }
+
+/// [MF] NOKEYCHECK (HRCDRHCDIR3Z): the compiled program refuses the open which SORT USING does of a file whose keys do
+/// not match, as OPEN and `run` do (tests/compile/nokeycheck-sort-mf.cbl), instead of ending with the 39 which only
+/// KEYCHECK gives; the SORT of the file whose keys match is done first.
+#[test]
+fn sort_using_a_file_with_unchecked_keys_is_not_supported() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("nokeycheck-sort-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let source = Path::new(PROGRAMS).join("nokeycheck-sort-mf.cbl");
+    let program = work.join("nokeys");
+    let compiled = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&source).arg("-o").arg(&program).output().unwrap();
+    assert!(compiled.status.success(), "{}", shown(&compiled));
+    let executed = Command::new(&program).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+    let out = shown(&executed);
+    assert!(String::from_utf8_lossy(&executed.stdout).starts_with("BBX\nAAX\nF1 SORTED\n"), "{out}");
+    assert!(out.contains(&cobaltite_runtime::keyed::unchecked_keys_text("F2")), "{out}");
+    assert!(!out.contains("F2 SORTED") && !out.contains("status 39"), "{out}");
+    assert_ne!(executed.status.code(), Some(0), "{out}");
+    fs::remove_dir_all(&work).unwrap();
+}

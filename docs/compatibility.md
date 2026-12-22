@@ -3524,7 +3524,7 @@ Changed by this test:
   - Java and compiled programs do not check it, so they refuse a program with it.
 - `NOKEYCHECK` (HRCDRHCDIR3Z): the file handler does not check the keys of an indexed file at `OPEN`, and only I/O which names a key that does not match gets 3/9.
   - Here the keys of a file are those of the program. Keys which do not match show only as records which do not fit them when `OPEN` reads the file (a value twice in a key without `DUPLICATES`); `KEYCHECK`, the default, gives 39 there.
-  - With `NOKEYCHECK` that `OPEN` is refused, by `run` and by compiled programs, as the page does not tell what I/O which names no key does with such a file. Files whose keys match, and other 39s, are as with `KEYCHECK`.
+  - With `NOKEYCHECK` that `OPEN` is refused, and so is the open which `SORT` or `MERGE` does for a file of `USING`, by `run` and by compiled programs, as the page does not tell what I/O which names no key does with such a file. Files whose keys match, and other 39s, are as with `KEYCHECK`.
   - `NOKEYCHECK` lets a program name only some of the alternate keys of a file (mgfile of Server Express 4.0 SP2). Where the file keeps an order of its records for the others, which is not read without them, its `OPEN` is refused too; otherwise it is opened.
   - Java refuses an indexed file with it. `$SET` can have it anywhere, here between programs.
 - `SWITCH-TYPE"2"` (HRCDRHCDIR6V): the switches of ISO 2002, which all programs of the run unit share.

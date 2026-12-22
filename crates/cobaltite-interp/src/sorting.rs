@@ -118,6 +118,14 @@ impl<'a> Machine<'a> {
             }
             Err(status) => status,
         };
+        // [MF] NOKEYCHECK: keys which do not match, which the page leaves to the I/O that names them, so the 3/9
+        // of the open is not what the run would get (HRCDRHCDIR3Z), as in OPEN.
+        if status == *b"39" {
+            let name = &self.description(id).name;
+            if let Some(why) = self.file(id).refused_open(name) {
+                return Err(Problem::Text(why));
+            }
+        }
         self.pass_output(id)?;
         if status[0] != b'0' && self.rules().sorts_without_files {
             self.set_sort_return(FAILED)?;

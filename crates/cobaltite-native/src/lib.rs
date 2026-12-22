@@ -2090,6 +2090,12 @@ impl Ctx {
             Ok(Err(device)) => self.open_device(file, device, mode),
             Err(status) => status,
         };
+        // [MF] NOKEYCHECK, as OPEN and `cobaltite run` (HRCDRHCDIR3Z).
+        if status == *b"39" {
+            if let Some(why) = self.files[file as usize].opened.refused_open(&self.meta.files[file as usize].name) {
+                self.fail(&why);
+            }
+        }
         self.pass_output(file);
         if status[0] != b'0' && self.rules_of(file).sorts_without_files {
             self.set_sort_return(sort_return, sorting::FAILED);
