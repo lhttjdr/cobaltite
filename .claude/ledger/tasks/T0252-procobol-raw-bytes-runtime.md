@@ -30,3 +30,4 @@ From the T0251 research (tasks/done or tasks/T0251-…, Result): with the byte A
 ## Result
 
 ## Notes for others
+- 2026-12-23 pm: note from T0253: add the JA16SJIS test database lines to docs/input.md (near :1228 and :1786-1792, en/zh/ja); flip the tests/oracle-sjis/*.out files from refusal to FETCHED bytes (delete the "--- refused" part).

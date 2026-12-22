@@ -273,3 +273,6 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 03:51 T0242 used 8 (box left up: T0248/T0249 in use per PM)
 - 2026-12-23 03:57 T0249 used 25
 - 2026-12-23 04:06 merge-209 (batch 209) used 20 (green after test-race fix c10451df3; main c10451df3 pushed); down (In use empty, no cargo)
+- 2026-12-23 04:31 box up i-0baa484a0b50b4ea6 (Spot c7a.32xlarge) for T0246, T0247, T0251 and batch 210.
+- 2026-12-23 04:36 T0247 used 4 (green, de2b08b74; box left up: others in use)
+- 2026-12-23 04:40 T0251 used 8 (vendor/oracle tests 7/7 with Oracle Free, oracle-test.sh green; box left up: T0247/T0246)
