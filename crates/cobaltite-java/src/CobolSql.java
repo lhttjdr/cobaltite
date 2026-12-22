@@ -9891,6 +9891,8 @@ final class CobolSql {
             }
             List<Integer> units = piece.equals("One") ? new ArrayList<>(data.subList(0, (int) amount)) : data;
             CobolDatabase.LobOp op = new CobolDatabase.LobOp("Write");
+            // For the log of the database, which writes the text of an NCLOB as it is (`database::Logged`).
+            op.lobKind = kind;
             op.handle = handle;
             op.at = at;
             if (kind.equals("Blob")) {

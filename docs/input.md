@@ -1523,6 +1523,11 @@ a file, `run` and compiled programs write into it a line of JSON for each call, 
 and the type it is sent as: `Text` (a VARCHAR2), `Number`, `Date`, `Boolean` or `Raw` (a RAW, as the hexadecimal characters of its bytes), and `Blob`, `Clob`, `Nclob` or `Bfile` for a locator of a LOB. The Java translation, through JDBC, writes the same lines with the
 system property `cobaltite.database.log` ([java.md](java.md#a-database-through-jdbc)).
 
+The log has the bytes which the database gets. A text which is ASCII is a JSON string; any other text (of the statement, a value,
+an element of a host table, a piece of a CLOB) is `["bytes","<hex>"]`, its bytes in the character set of NLS_LANG, in which the
+connection is made (UTF-8 without one), as X'8790' of JA16SJIS is `["bytes","8790"]` (Pro*COBOL Programmer's Guide 12.2, 4-33;
+Globalization Support Guide 19, GUID-372A5104). The text of an NCLOB, which goes in UTF-8, is a JSON string.
+
 - `OPEN` executes the query and fetches nothing; each `FETCH` fetches its own row then. So an error of a row
   comes with the `FETCH` of that row, and `NEXTVAL` in the select list is only for the rows which are
   fetched. `SQLERRD(3)` counts the rows fetched so far.

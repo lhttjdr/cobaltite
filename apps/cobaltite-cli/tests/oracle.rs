@@ -657,7 +657,7 @@ fn make_sample_schema(at: &str, statements: &[String]) {
     let mut db = cobaltite_description::sql::Oracle::new(at.to_string(), None);
     db.connect("SCOTT", "TIGER", None).unwrap_or_else(|e| panic!("SCOTT/TIGER, which tools/oracle-db.sh makes: {e:?}"));
     for s in statements {
-        db.execute(s, &mut []).unwrap_or_else(|e| panic!("{s}: {e:?}"));
+        db.execute(&s.as_str().into(), &mut []).unwrap_or_else(|e| panic!("{s}: {e:?}"));
     }
     db.commit().unwrap();
     db.disconnect().unwrap();
@@ -740,8 +740,8 @@ fn host_length_with_the_database() {
     let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
     let mut db = cobaltite_description::sql::Oracle::new(at.clone(), None);
     db.connect("COBALTITE", "COBALTITE", None).unwrap_or_else(|e| panic!("COBALTITE/COBALTITE, which tools/oracle-db.sh makes: {e:?}"));
-    let _ = db.execute("DROP TABLE LINT_HOSTS", &mut []);
-    db.execute("CREATE TABLE LINT_HOSTS (NAME VARCHAR2(20), CODE CHAR(5), AMOUNT NUMBER(10))", &mut []).unwrap();
+    let _ = db.execute(&"DROP TABLE LINT_HOSTS".into(), &mut []);
+    db.execute(&"CREATE TABLE LINT_HOSTS (NAME VARCHAR2(20), CODE CHAR(5), AMOUNT NUMBER(10))".into(), &mut []).unwrap();
     db.commit().unwrap();
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-lint-host-{}", std::process::id()));
     fs::create_dir_all(&work).unwrap();
@@ -773,7 +773,7 @@ fn host_length_with_the_database() {
     assert_eq!(ours.len(), 2, "{text}");
     assert!(ours[0].contains("host variable A has 10 characters, shorter than column LINT_HOSTS.NAME: VARCHAR2 of 20 characters"), "{text}");
     assert!(ours[1].contains("host variable B has 4 characters, shorter than column LINT_HOSTS.CODE: CHAR of 5 characters"), "{text}");
-    db.execute("DROP TABLE LINT_HOSTS", &mut []).unwrap();
+    db.execute(&"DROP TABLE LINT_HOSTS".into(), &mut []).unwrap();
     db.commit().unwrap();
     db.disconnect().unwrap();
     let _ = fs::remove_dir_all(&work);

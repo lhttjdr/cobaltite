@@ -1184,6 +1184,8 @@ plsql = "database"                    # "database"、"interpreter" または "mo
 
 データベースに送るものは記録できます。環境変数 `COBALTITE_DATABASE_LOG` がファイルを示すと、`run` とコンパイルしたプログラムは呼び出しごとに JSON を 1 行書きます。たとえば `["execute","UPDATE T SET N = :1",[["5","Number"]]]` で、テキスト、各バインド変数の値（NULL は null）、送る型（`Text`（VARCHAR2）、`Number`、`Date`、`Boolean`、`Raw`（RAW。バイトの 16 進文字）、および LOB のロケータでは `Blob`、`Clob`、`Nclob`、`Bfile`）です。JDBC による Java の翻訳は、システム・プロパティ `cobaltite.database.log` で同じ行を書きます（[java.md](java.md#jdbc-によるデータベース)）。
 
+ログにはデータベースが受け取るバイトを書きます。ASCII のテキストは JSON 文字列、それ以外のテキスト（文、値、ホスト表の要素、CLOB の断片）は `["bytes","<hex>"]` で、接続の文字セットである NLS_LANG の文字セット（ないときは UTF-8）でのバイトです。たとえば JA16SJIS の X'8790' は `["bytes","8790"]` です（Pro*COBOL Programmer's Guide 12.2、4-33。Globalization Support Guide 19、GUID-372A5104）。NCLOB のテキストは UTF-8 で送るので JSON 文字列です。
+
 - `OPEN` は問合せを実行しますが、行は取り出しません。その後の各 `FETCH` が自分の行を取り出します。そのため、ある行のエラーはその行の `FETCH` で返り、選択リストの `NEXTVAL` は取り出された行についてだけ評価されます。`SQLERRD(3)` はそれまでに取り出した行数です。
 - 日付・時刻・間隔・LOB・RAW・BOOLEAN の列は、文字ホスト変数に入るときにデータベースが変換します。Pro\*COBOL が文字ホスト変数に対して行う変換と同じです：
   - `DATE`、`TIMESTAMP`、`TIMESTAMP WITH TIME ZONE`、間隔は、セッションの形式のテキストです：`NLS_DATE_FORMAT`、`NLS_TIMESTAMP_FORMAT`、`NLS_TIMESTAMP_TZ_FORMAT`（Pro\*COBOL Programmer's Guide 10.2 の 4-36「Explicit Control Over DATE String Format」、23 の 4.12）。文字ホスト変数を `DATE` 列に入れるときも、データベースが同じ形式で変換します（10.2、4-36）。

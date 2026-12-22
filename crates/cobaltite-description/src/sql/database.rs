@@ -16,7 +16,89 @@
 use crate::Cell;
 use cobaltite_runtime::Decimal;
 
-pub use cobaltite_plsql_base::{Answered, Bind, BindKind, Failed, LobType};
+pub use cobaltite_plsql_base::{BindKind, LobType};
+
+/// A text which a [`Database`] takes or gives: the bytes of the character set in which its
+/// connection is made, that of NLS_LANG for the connection of the program, as OCI makes it for
+/// Pro*COBOL (Pro*COBOL Programmer's Guide 12.2, 4-33, 4-34; Database Globalization Support
+/// Guide 19, "Should the NLS_LANG Setting Match the Database Character Set?", GUID-372A5104), and
+/// UTF-8 for the inner connection of the interpreter of PL/SQL. They are not the bytes of a RAW,
+/// which are `Value::Bytes`; the database converts them where its own character set is another.
+#[derive(Clone, Default, PartialEq, Eq, Hash)]
+pub struct Chars(pub Vec<u8>);
+
+impl Chars {
+    pub fn as_bytes(&self) -> &[u8] {
+        &self.0
+    }
+
+    /// The text, if it is ASCII, which is the same bytes in every character set of the client.
+    pub fn ascii(&self) -> Option<&str> {
+        match self.0.is_ascii() {
+            true => std::str::from_utf8(&self.0).ok(),
+            false => None,
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+}
+
+/// The bytes of a text in UTF-8: for ASCII, such as the digits of a NUMBER or a message of
+/// Cobaltite, the same in every character set of the client; and those of a connection in UTF-8.
+impl From<&str> for Chars {
+    fn from(text: &str) -> Chars {
+        Chars(text.as_bytes().to_vec())
+    }
+}
+
+impl From<String> for Chars {
+    fn from(text: String) -> Chars {
+        Chars(text.into_bytes())
+    }
+}
+
+/// ASCII as its text, anything else as its bytes in hexadecimal, as `X'8790'`.
+impl std::fmt::Debug for Chars {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self.ascii() {
+            Some(t) => write!(f, "{t:?}"),
+            None => write!(f, "X'{}'", hex(&self.0)),
+        }
+    }
+}
+
+/// A bind variable for the database.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Bind {
+    /// `None` for NULL. A text as its [`Chars`]; the others as the ASCII texts which `Bind` of
+    /// cobaltite-plsql-base has: a NUMBER as its digits, a DATE as `YYYY-MM-DD HH:MI:SS` (with `-`
+    /// before a year BC), a BOOLEAN as `TRUE` or `FALSE`, a RAW as the hexadecimal characters of
+    /// its bytes, a locator of a LOB as its handle in the program.
+    pub value: Option<Chars>,
+    /// What the database takes it as.
+    pub kind: BindKind,
+}
+
+impl Bind {
+    /// It is a NUMBER.
+    pub fn is_number(&self) -> bool {
+        self.kind == BindKind::Number
+    }
+}
+
+/// Why a statement failed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Failed {
+    /// ORA-n: the number, and the message with ORA-n in front, as the database gave it, in the
+    /// character set of the connection.
+    Database { code: i32, message: Chars },
+    /// What is not supported, which is refused: a message of Cobaltite.
+    Refused(String),
+}
+
+pub type Answered<T> = Result<T, Failed>;
 
 /// Where a FETCH moves a scrollable cursor (Pro*COBOL Programmer's Guide 23, 5.6.1.3).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -38,7 +120,7 @@ pub enum Bound {
     One(Bind),
     /// A host table: one value for each element which is passed, `None` for NULL, of the type
     /// which Pro*COBOL binds it as.
-    Table { kind: TableKind, elements: Vec<Option<String>> },
+    Table { kind: TableKind, elements: Vec<Option<Chars>> },
     /// A cursor variable of SQL-CURSOR, a REF CURSOR which the block, or the procedure which it
     /// calls, opens (Pro*COBOL Programmer's Guide 10.2, 6-23, 6-24). It is passed not open, and
     /// after the block it is the cursor of this name, from which [`Database::fetch`] fetches until
@@ -75,11 +157,14 @@ pub struct LobInto {
     pub kind: LobKind,
 }
 
-/// What a LOB holds: the bytes of a BLOB or a BFILE, the characters of a CLOB or an NCLOB.
+/// What a LOB holds: the bytes of a BLOB or a BFILE; the characters of a CLOB in the character
+/// set of the connection, as any text ([`Chars`]); those of an NCLOB, which the client gets in
+/// UTF-8 (the national character set, Pro*COBOL Programmer's Guide 12.2, 4-33).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum LobData {
     Bytes(Vec<u8>),
-    Text(String),
+    Chars(Chars),
+    National(String),
 }
 
 /// A statement of LOBs, for the LOBs of the database, each by the handle of its locator
@@ -149,7 +234,8 @@ pub enum LobDone {
 /// query (OCI Developer's Guide 19c, Table 8-13, "Attributes of Columns of Tables or Views").
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Described {
-    pub name: String,
+    /// In the character set of the connection, as any text ([`Chars`]).
+    pub name: Chars,
     /// The internal datatype of Pro*COBOL Programmer's Guide 10.2, Table 11-1 on 11-11.
     pub code: i32,
     /// The maximum size in bytes, OCI_ATTR_DATA_SIZE: of strings and raws, and 22 for a NUMBER;
@@ -185,11 +271,11 @@ pub trait Database {
     fn connect(&mut self, user: &str, password: &str, using: Option<&str>) -> Answered<()>;
     /// A statement which is not a query. A block of PL/SQL, or CALL, changes `binds` to what it
     /// gives back. The rows which it changed, for SQLERRD(3).
-    fn execute(&mut self, text: &str, binds: &mut [Bind]) -> Answered<u64>;
+    fn execute(&mut self, text: &Chars, binds: &mut [Bind]) -> Answered<u64>;
     /// A block of PL/SQL or another statement, as [`Database::execute`]; the interpreter of
     /// PL/SQL without a database takes the statements of SQL of a block to `answers`, the answers
     /// of the description of the input.
-    fn execute_answered(&mut self, text: &str, binds: &mut [Bind], answers: &mut dyn cobaltite_plsql::Sql) -> Answered<u64> {
+    fn execute_answered(&mut self, text: &Chars, binds: &mut [Bind], answers: &mut dyn cobaltite_plsql::Sql) -> Answered<u64> {
         let _ = answers;
         self.execute(text, binds)
     }
@@ -197,11 +283,11 @@ pub trait Database {
     /// `text`, in order. They are bound to PL/SQL tables of `INDEX BY BINARY_INTEGER` (Pro*COBOL
     /// Programmer's Guide 10.2, 6-10 to 6-13), and the block changes each table to the elements
     /// which the PL/SQL table has after it. The rows which it changed (SQLERRD(3)): 1 for a block.
-    fn execute_block(&mut self, text: &str, binds: &mut [Bound]) -> Answered<u64>;
+    fn execute_block(&mut self, text: &Chars, binds: &mut [Bound]) -> Answered<u64>;
     /// A block of PL/SQL or CALL with host tables, as [`Database::execute_block`]; the interpreter
     /// of PL/SQL without a database takes the statements of SQL of a block to `answers`, the
     /// answers of the description of the input, as [`Database::execute_answered`] does.
-    fn execute_block_answered(&mut self, text: &str, binds: &mut [Bound], answers: &mut dyn cobaltite_plsql::Sql) -> Answered<u64> {
+    fn execute_block_answered(&mut self, text: &Chars, binds: &mut [Bound], answers: &mut dyn cobaltite_plsql::Sql) -> Answered<u64> {
         let _ = answers;
         self.execute_block(text, binds)
     }
@@ -209,18 +295,18 @@ pub trait Database {
     /// the binds of one element of the tables (Pro*COBOL Programmer's Guide 10.2, 7-9 to 7-12).
     /// The rows which it processed, also when it stopped at an error, which is then the second
     /// (7-6).
-    fn execute_many(&mut self, text: &str, rows: &[Vec<Bind>]) -> (u64, Answered<()>);
+    fn execute_many(&mut self, text: &Chars, rows: &[Vec<Bind>]) -> (u64, Answered<()>);
     /// INSERT, UPDATE or DELETE with RETURNING ... INTO, whose bind variables are `binds` and
     /// then one for each host variable of INTO ([`Returning`]): the rows which it changed, and
     /// for each of them what it returned, NULL as `None`; a locator as an empty text for a LOB.
-    fn returning(&mut self, text: &str, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<String>>>)>;
+    fn returning(&mut self, text: &Chars, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<Chars>>>)>;
     /// As [`Database::returning`] for the RETURNING INTO statement of a block of PL/SQL (LR 23,
     /// ch. 14, "RETURNING INTO Clause"): when the statement returned more rows than `kept`,
     /// which PL/SQL tells as ORA-01422, the statement's changes are undone, as PL/SQL rolls back
     /// a statement which fails, and `count` with no row is given back for the caller to raise
     /// it. `kept` is 1 for a statement of its own and for the first iteration of a FORALL, and 0
     /// for the later iterations of a FORALL (measured on Oracle AI Database 26ai Free 23.26.4).
-    fn returning_plsql(&mut self, text: &str, binds: &[Bind], into: &[Returning], _kept: u64) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
+    fn returning_plsql(&mut self, text: &Chars, binds: &[Bind], into: &[Returning], _kept: u64) -> Answered<(u64, Vec<Vec<Option<Chars>>>)> {
         self.returning(text, binds, into)
     }
     /// As [`Database::returning`] for RETURNING BULK COLLECT INTO collections (LR 23, ch. 13,
@@ -230,16 +316,16 @@ pub trait Database {
     /// them): then PL/SQL raises ORA-22165 and the changes are undone, as PL/SQL undoes a
     /// statement which fails (measured on Oracle Free 23.26.4). Without a savepoint to go back
     /// to, the default keeps them.
-    fn returning_plsql_bulk(&mut self, text: &str, binds: &[Bind], into: &[Returning], _held: Option<u64>) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
+    fn returning_plsql_bulk(&mut self, text: &Chars, binds: &[Bind], into: &[Returning], _held: Option<u64>) -> Answered<(u64, Vec<Vec<Option<Chars>>>)> {
         self.returning(text, binds, into)
     }
     /// Opens a cursor for a query, and fetches nothing yet; `scrollable` for one whose rows
     /// [`Database::scroll`] fetches in any order; `locators` for the columns which are locators
     /// of LOBs, `true` from the first (see `Cursor::locators`), which it must get as locators.
-    fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool, locators: &[bool]) -> Answered<()>;
+    fn open(&mut self, cursor: &str, text: &Chars, binds: &[Bind], scrollable: bool, locators: &[bool]) -> Answered<()>;
     /// The columns of the select list of `text`, which is not executed and whose bind variables
     /// need no values: none if it is no query (Pro*COBOL Programmer's Guide 10.2, 11-25).
-    fn describe(&mut self, text: &str) -> Answered<Vec<Described>>;
+    fn describe(&mut self, text: &Chars) -> Answered<Vec<Described>>;
     /// The row of a scrollable cursor where `to` moves it, and its number, counted from 1; `None`
     /// when there is none there. The columns of `into` which are locators of LOBs, by their handles,
     /// get the LOBs of the row, which the database keeps for the handle of the row: a column of a
@@ -263,9 +349,10 @@ pub trait Database {
     fn charset(&self) -> Option<String> {
         None
     }
-    /// It takes the bytes of host variables in the character set of NLS_LANG and gives those of
-    /// the database, as OCI does for Pro*COBOL, with the codes which would not come back from their
-    /// characters as the escapes of `nls::Charset::decode_exact` (see `Executing::exact`).
+    /// The bytes of its texts ([`Chars`]) reach the database as they are, and those of the
+    /// database come back as they are, as OCI does for Pro*COBOL: Oracle Database connected to in
+    /// the character set of NLS_LANG (see `Executing::exact`). Not so for the interpreter of
+    /// PL/SQL, which has characters.
     fn carries_bytes(&self) -> bool {
         false
     }
@@ -365,7 +452,7 @@ pub fn open(description: &crate::Description) -> Result<Box<dyn Database>, Strin
     match (d.plsql, database) {
         (crate::Plsql::Interpreter, database) => {
             let version = d.version.expect("plsql = \"interpreter\" has the version of kind");
-            Ok(Box::new(super::interpreted::Interpreted::new(database, version)))
+            Ok(Box::new(super::interpreted::Interpreted::new(database, version).with_client(Texts::of(description).0)))
         }
         (_, Some(database)) => Ok(database),
         (_, None) => unreachable!("without connect only the blocks of plsql = \"interpreter\" are for the database"),
@@ -384,6 +471,49 @@ fn client(description: &crate::Description, plsql: crate::Plsql) -> Option<(Stri
         return None;
     }
     super::client_charset_of(description, false).ok().flatten()
+}
+
+/// How the texts of a program go to the database of its description, as [`Chars`], and come
+/// back: in the character set of NLS_LANG, in which the connection of the program is made (see
+/// [`client`]; with `plsql = "interpreter"` the interpreter takes them in it), and in UTF-8 where
+/// the description tells none or one which is not supported. A code which would not come back
+/// from its character is an escape inside Cobaltite (`nls::Charset::decode_exact`), until the
+/// values of host variables are bytes themselves (T0271).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Texts(pub(crate) Option<super::nls::Charset>);
+
+impl Texts {
+    pub fn of(description: &crate::Description) -> Texts {
+        Texts(super::client_charset_of(description, false).ok().flatten().map(|(_, c)| c))
+    }
+
+    /// The bytes of a text for the database.
+    pub fn put(self, text: &str) -> Result<Chars, String> {
+        match self.0 {
+            None => Ok(Chars::from(text)),
+            Some(c) => c.encode_exact(text).map(Chars).map_err(|ch| {
+                format!(
+                    "not supported: the character {ch} (U+{:04X}) in a text for the database, which the character set of NLS_LANG, in which \
+                     it is sent, does not have",
+                    u32::from(ch)
+                )
+            }),
+        }
+    }
+
+    /// The text of bytes which the database gave.
+    pub fn got(self, chars: &Chars) -> Result<String, String> {
+        match self.0 {
+            None => String::from_utf8(chars.0.clone()).map_err(|e| format!("the Oracle client gave a text which is not UTF-8: {e}")),
+            Some(c) => c.decode_exact(&chars.0).map_err(|why| format!("not supported: a text which the database gave, which is not of the character set of NLS_LANG: {why}")),
+        }
+    }
+
+    /// The message of an error which the database gave; bytes which
+    /// are not of the character set are shown as the Oracle client shows them, with U+FFFD.
+    pub fn message(self, chars: &Chars) -> String {
+        self.got(chars).unwrap_or_else(|_| String::from_utf8_lossy(&chars.0).into_owned())
+    }
 }
 
 /// COBALTITE_DATABASE_LOG: a file into which what is asked of the database is written (see [`Logged`]).
@@ -421,6 +551,8 @@ enum Json<'a> {
     Null,
     Text(&'a str),
     Owned(String),
+    /// A text for the database: see [`chars_json`].
+    Chars(&'a Chars),
     Bool(bool),
     Number(u64),
     List(Vec<Json<'a>>),
@@ -434,6 +566,10 @@ impl Json<'_> {
             Json::Number(n) => out.push_str(&n.to_string()),
             Json::Text(t) => quote(t, out),
             Json::Owned(t) => quote(t, out),
+            Json::Chars(c) => match c.ascii() {
+                Some(t) => quote(t, out),
+                None => Json::List(vec![Json::Text("bytes"), Json::Owned(hex(&c.0))]).write(out),
+            },
             Json::List(items) => {
                 out.push('[');
                 for (i, item) in items.iter().enumerate() {
@@ -471,6 +607,13 @@ fn text_or_null(v: Option<&str>) -> Json<'_> {
     v.map_or(Json::Null, Json::Text)
 }
 
+/// A text for the database in the log: one which is ASCII as a JSON string, any other as
+/// `["bytes", "<hex>"]`, the bytes which the database gets (see [`Chars`]), so that a log is the
+/// same whatever the character set (and the Java runtime writes the same).
+fn chars_json(v: Option<&Chars>) -> Json<'_> {
+    v.map_or(Json::Null, Json::Chars)
+}
+
 /// The name of a `BindKind` in the log: Text, Number, Date, Boolean, or the kind of a LOB.
 fn kind_name(kind: BindKind) -> &'static str {
     match kind {
@@ -499,7 +642,7 @@ fn lob_kind_name(kind: LobKind) -> &'static str {
 }
 
 fn binds_json(binds: &[Bind]) -> Json<'_> {
-    Json::List(binds.iter().map(|b| Json::List(vec![text_or_null(b.value.as_deref()), Json::Text(kind_name(b.kind))])).collect())
+    Json::List(binds.iter().map(|b| Json::List(vec![chars_json(b.value.as_ref()), Json::Text(kind_name(b.kind))])).collect())
 }
 
 /// The locator of each column of INTO: `null`, or the kind of its LOB and the handles of its
@@ -541,7 +684,9 @@ fn lob_json(op: &LobOp) -> Vec<Json<'_>> {
         LobOp::Write { ref handle, ref at, ref data } => {
             let data = match data {
                 LobData::Bytes(b) => Json::List(vec![Json::Text("Bytes"), Json::Owned(hex(b))]),
-                LobData::Text(t) => Json::List(vec![Json::Text("Text"), Json::Text(t)]),
+                LobData::Chars(c) => Json::List(vec![Json::Text("Text"), Json::Chars(c)]),
+                // An NCLOB in UTF-8, as the client sends it.
+                LobData::National(t) => Json::List(vec![Json::Text("Text"), Json::Text(t)]),
             };
             vec![Json::Text("Write"), Json::Number(*handle), at.map_or(Json::Null, Json::Number), data]
         }
@@ -583,16 +728,16 @@ impl Database for Logged {
         self.inner.connect(user, password, using)
     }
 
-    fn execute(&mut self, text: &str, binds: &mut [Bind]) -> Answered<u64> {
-        self.log(vec![Json::Text("execute"), Json::Text(text), binds_json(binds)]);
+    fn execute(&mut self, text: &Chars, binds: &mut [Bind]) -> Answered<u64> {
+        self.log(vec![Json::Text("execute"), Json::Chars(text), binds_json(binds)]);
         self.inner.execute(text, binds)
     }
 
-    fn execute_block(&mut self, text: &str, binds: &mut [Bound]) -> Answered<u64> {
+    fn execute_block(&mut self, text: &Chars, binds: &mut [Bound]) -> Answered<u64> {
         let all = binds
             .iter()
             .map(|b| match b {
-                Bound::One(b) => Json::List(vec![text_or_null(b.value.as_deref()), Json::Text(kind_name(b.kind))]),
+                Bound::One(b) => Json::List(vec![chars_json(b.value.as_ref()), Json::Text(kind_name(b.kind))]),
                 Bound::Cursor(name) => Json::List(vec![Json::Text("cursor"), Json::Text(name)]),
                 Bound::Table { kind, elements } => {
                     let kind = match kind {
@@ -600,20 +745,20 @@ impl Database for Logged {
                         TableKind::Char => "Char",
                         TableKind::Varchar2 => "Varchar2",
                     };
-                    Json::List(vec![Json::Text(kind), Json::List(elements.iter().map(|e| text_or_null(e.as_deref())).collect())])
+                    Json::List(vec![Json::Text(kind), Json::List(elements.iter().map(|e| chars_json(e.as_ref())).collect())])
                 }
             })
             .collect();
-        self.log(vec![Json::Text("execute_block"), Json::Text(text), Json::List(all)]);
+        self.log(vec![Json::Text("execute_block"), Json::Chars(text), Json::List(all)]);
         self.inner.execute_block(text, binds)
     }
 
-    fn execute_many(&mut self, text: &str, rows: &[Vec<Bind>]) -> (u64, Answered<()>) {
-        self.log(vec![Json::Text("execute_many"), Json::Text(text), Json::List(rows.iter().map(|r| binds_json(r)).collect())]);
+    fn execute_many(&mut self, text: &Chars, rows: &[Vec<Bind>]) -> (u64, Answered<()>) {
+        self.log(vec![Json::Text("execute_many"), Json::Chars(text), Json::List(rows.iter().map(|r| binds_json(r)).collect())]);
         self.inner.execute_many(text, rows)
     }
 
-    fn returning(&mut self, text: &str, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
+    fn returning(&mut self, text: &Chars, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<Chars>>>)> {
         let kinds: Vec<Json> = into
             .iter()
             .map(|r| match r {
@@ -623,26 +768,26 @@ impl Database for Logged {
                 Returning::Lob(_, kind) => Json::Text(lob_kind_name(*kind)),
             })
             .collect();
-        self.log(vec![Json::Text("returning"), Json::Text(text), binds_json(binds), Json::List(kinds)]);
+        self.log(vec![Json::Text("returning"), Json::Chars(text), binds_json(binds), Json::List(kinds)]);
         self.inner.returning(text, binds, into)
     }
 
-    fn returning_plsql(&mut self, text: &str, binds: &[Bind], into: &[Returning], kept: u64) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
+    fn returning_plsql(&mut self, text: &Chars, binds: &[Bind], into: &[Returning], kept: u64) -> Answered<(u64, Vec<Vec<Option<Chars>>>)> {
         self.inner.returning_plsql(text, binds, into, kept)
     }
 
-    fn returning_plsql_bulk(&mut self, text: &str, binds: &[Bind], into: &[Returning], held: Option<u64>) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
+    fn returning_plsql_bulk(&mut self, text: &Chars, binds: &[Bind], into: &[Returning], held: Option<u64>) -> Answered<(u64, Vec<Vec<Option<Chars>>>)> {
         self.inner.returning_plsql_bulk(text, binds, into, held)
     }
 
-    fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool, locators: &[bool]) -> Answered<()> {
+    fn open(&mut self, cursor: &str, text: &Chars, binds: &[Bind], scrollable: bool, locators: &[bool]) -> Answered<()> {
         let which = Json::List(locators.iter().map(|&b| Json::Bool(b)).collect());
-        self.log(vec![Json::Text("open"), Json::Text(cursor), Json::Text(text), binds_json(binds), Json::Bool(scrollable), which]);
+        self.log(vec![Json::Text("open"), Json::Text(cursor), Json::Chars(text), binds_json(binds), Json::Bool(scrollable), which]);
         self.inner.open(cursor, text, binds, scrollable, locators)
     }
 
-    fn describe(&mut self, text: &str) -> Answered<Vec<Described>> {
-        self.log(vec![Json::Text("describe"), Json::Text(text)]);
+    fn describe(&mut self, text: &Chars) -> Answered<Vec<Described>> {
+        self.log(vec![Json::Text("describe"), Json::Chars(text)]);
         self.inner.describe(text)
     }
 
@@ -1179,6 +1324,40 @@ mod tests {
         let e = refused(&format!("{interpreter}[database.session.userenv]\nsid = \"1\"\nSID = \"2\"\n"));
         assert!(e.contains("userenv has SID more than once"), "{e}");
         assert_eq!(read(interpreter).unwrap().database.unwrap().plsql, Plsql::Interpreter);
+    }
+
+    /// The texts of a database are the bytes of the character set of its connection, that of
+    /// NLS_LANG for the program (Pro*COBOL Programmer's Guide 12.2, 4-33; GUID-372A5104): the log
+    /// of COBALTITE_DATABASE_LOG writes one which is ASCII as a string and any other as its bytes,
+    /// so that X'8790' of JA16SJIS is X'8790' there, and not a character which stands for it.
+    #[test]
+    fn texts_are_bytes_of_the_connection_guid_372a5104() {
+        let json = |v: Option<&Chars>| {
+            let mut out = String::new();
+            chars_json(v).write(&mut out);
+            out
+        };
+        assert_eq!(json(Some(&Chars::from("SELECT 'A\"B' FROM DUAL"))), r#""SELECT 'A\"B' FROM DUAL""#);
+        assert_eq!(json(Some(&Chars(vec![0x87, 0x90]))), r#"["bytes","8790"]"#);
+        assert_eq!(json(Some(&Chars(vec![b'A', 0x82, 0xA0]))), r#"["bytes","4182A0"]"#);
+        assert_eq!(json(None), "null");
+        assert_eq!(format!("{:?}", Chars::from("ABC")), r#""ABC""#);
+        assert_eq!(format!("{:?}", Chars(vec![0x87, 0x90])), "X'8790'");
+        // The texts of the program in the character set of NLS_LANG, and in UTF-8 without it.
+        let read = |t: &str| crate::Description::parse(&format!("format = 1\n{t}"), "in.toml", std::path::Path::new("")).unwrap();
+        let sjis = Texts::of(&read("environment = { NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }"));
+        assert_eq!(sjis.put("\u{3042}A"), Ok(Chars(vec![0x82, 0xA0, b'A'])));
+        assert_eq!(sjis.got(&Chars(vec![0x82, 0xA0, b'A'])).as_deref(), Ok("\u{3042}A"));
+        // Until the values of host variables are bytes (T0271), a code which would not come back
+        // from its character is an escape inside, which goes back to its bytes.
+        let nec = sjis.got(&Chars(vec![0x87, 0x90])).unwrap();
+        assert_eq!(sjis.put(&nec), Ok(Chars(vec![0x87, 0x90])));
+        let utf8 = Texts::of(&read(""));
+        assert_eq!(utf8.put("\u{3042}"), Ok(Chars("\u{3042}".as_bytes().to_vec())));
+        assert!(utf8.got(&Chars(vec![0x82, 0xA0])).unwrap_err().contains("not UTF-8"));
+        assert_eq!(utf8.message(&Chars(vec![b'O', 0xFF])), "O\u{FFFD}");
+        let e = Texts::of(&read("environment = { NLS_LANG = false }")).put("\u{3042}").unwrap_err();
+        assert!(e.starts_with("not supported: the character \u{3042} (U+3042) in a text for the database"), "{e}");
     }
 
     /// Pro*COBOL Programmer's Guide 26, Table 8-4 (error-handling-and-diagnostics.html of the
