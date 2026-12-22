@@ -76,7 +76,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR2N", "DETECT-LOCK", Accepted, &[], &["DETECT-LOCK", "NODETECT-LOCK"]),
     ("HRCDRHCDIR2O", "DG", Whole, &["DG"], &["NODG"]),
     ("HRCDRHCDIR2P", "DIALECT", Accepted, &[], &[r#"DIALECT"MF""#]),
-    ("HRCDRHCDIR2S", "DIRECTIVES-IN-COMMENTS", Whole, &["DIRECTIVES-IN-COMMENTS"], &["NODIRECTIVES-IN-COMMENTS"]),
+    ("HRCDRHCDIR2S", "DIRECTIVES-IN-COMMENTS", Accepted, &[], &["DIRECTIVES-IN-COMMENTS", "NODIRECTIVES-IN-COMMENTS"]),
     ("HRCDRHCDIR2U", "ECHO", Accepted, &[], &["ECHO", "NOECHO"]),
     ("HRCDRHCDIR2V", "ECHOALL", Accepted, &[], &["ECHOALL", "NOECHOALL"]),
     ("HRCDRHCDIR2Y", "ERRLIST", Accepted, &[], &["ERRLIST", "NOERRLIST", r#"ERRLIST"EMBED""#, r#"ERRLIST"TERSE""#, r#"ERRLIST"END""#, r#"ERRLIST"VERBOSE""#]),
@@ -312,7 +312,7 @@ fn apply(form: &str) -> Vec<String> {
 fn each_directive_of_the_list() {
     assert_eq!(DIRECTIVES.len(), 277);
     let count = |v: Verdict| DIRECTIVES.iter().filter(|d| d.2 == v).count();
-    assert_eq!([count(Whole), count(Partly), count(Accepted)], [66, 33, 178]);
+    assert_eq!([count(Whole), count(Partly), count(Accepted)], [65, 33, 179]);
     for &(page, name, verdict, refused, accepted) in DIRECTIVES {
         assert!(page.starts_with("HRCDRHCDIR") || page.starts_with("GUID-"), "{name}: {page}");
         assert_eq!(verdict == Accepted, refused.is_empty(), "{name} ({page})");

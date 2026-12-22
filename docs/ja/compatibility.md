@@ -2431,7 +2431,7 @@ Micro Focus の指令の書き方（Visual COBOL 11.0 の HRCDRHCDIR0X と HHBUC
 
 Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 376 の名前、430 ページ中 371 ページ、HRCDRHCDIR01）を 1 つずつ、名前、`NO` の形、パラメータの値でここのオプションと照らし合わせました。そのうち 103 には当時（2026-12-17）規則がなく、既定の形が効果なしで受け入れられる場合を除き、未知の指令として拒否していました：62 は .NET と JVM のコード用（`IL…`、`JVM…`、`JAVA-…`、`DOTNET`、`MANAGED-FNC-PARAM-BY`）で、Cobaltite はそのようなコードを生成しません。残りは 41 で、まだ規則のないものは todo.md に挙げています。
 
-**すべての指令を 1 つずつ実測（2026-12-19）。** Visual COBOL 11.0 日本語マニュアルにページがある 277 個の指令のうち、178 個は受け付け、33 個は一部を拒否、66 個は全体を拒否します（`ARITHMETIC"OSVS"` は 2026-12-22 から受け付けます。`LIBRARIAN` と `PANVALET` も同様で、`HOSTARITHMETIC`、`NATIVE-FLOATING-POINT`、`SSRANGE"3"`（下記の再監査を参照）も同様です。`NCHAR` と `JAPANESE` もレベル 1 以外は同様です。`PARAMCOUNTCHECK` と `PRESERVECASE` はその時から全体を受け付けます。「未定義の場合は起きたときに拒否」を参照。`KEYCHECK` と `STICKY-LINKAGE` も同様です。「実行時の指令、第 2 弾」を参照。`RWHARDPAGE` も同様です。「報告書のページと Initial の指令」を参照）。拒否される形式にはすべて理由が付きます。理由なしで拒否されるのは、ページが許さない形式だけです（下記参照）。
+**すべての指令を 1 つずつ実測（2026-12-19）。** Visual COBOL 11.0 日本語マニュアルにページがある 277 個の指令のうち、179 個は受け付け、33 個は一部を拒否、65 個は全体を拒否します（`ARITHMETIC"OSVS"` は 2026-12-22 から受け付けます。`LIBRARIAN` と `PANVALET` も同様で、`HOSTARITHMETIC`、`NATIVE-FLOATING-POINT`、`SSRANGE"3"`（下記の再監査を参照）も同様です。`NCHAR` と `JAPANESE` もレベル 1 以外は同様です。`PARAMCOUNTCHECK` と `PRESERVECASE` はその時から全体を受け付けます。「未定義の場合は起きたときに拒否」を参照。`KEYCHECK` と `STICKY-LINKAGE` も同様です。「実行時の指令、第 2 弾」を参照。`RWHARDPAGE` も同様です。「報告書のページと Initial の指令」を参照。`DIRECTIVES-IN-COMMENTS` も同様です。「注記行の指令」を参照）。拒否される形式にはすべて理由が付きます。理由なしで拒否されるのは、ページが許さない形式だけです（下記参照）。
 
 テストの方法：
 
@@ -2442,7 +2442,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 全体を拒否（`NO` 形式以外のすべて）：
 
 - 33 個は .NET と JVM のコード用で、Cobaltite はこれを生成しません：`DOTNET`、`ILSTATIC` とほか 31 個の `IL…` 指令。
-- ほかの 33 個。理由はこの節または `options.rs` のテストにあります：
+- ほかの 32 個。理由はこの節または `options.rs` のテストにあります：
 
 | 指令 | ページ | 指令 | ページ |
 |---|---|---|---|
@@ -2457,12 +2457,11 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 | `DB2` | HRCDRHCDIR7Z | `OUTDD` | HRCDRHCDIR4Z |
 | `DEFAULTCALLS` | HRCDRHCDIR2M | `PCOMP` | HRCDRHCDIRC1 |
 | `DG` | HRCDRHCDIR2O | `PROTECT-LINKAGE` | HRCDRHCDIR5A |
-| `DIRECTIVES-IN-COMMENTS` | HRCDRHCDIR2S | `SIGN-FIXUP` | HRCDRHCDIR98 |
-| `FASTCALL` | HRCDRHCDIR30 | `USE` | HRCDRHCDIR74 |
-| `FCDREG` | HRCDRHCDIR34 | `WB` | HRCDRHCDIR78 |
-| `HOSTFD` | HRCDRHCDIR8S | `WB2` | HRCDRHCDIR79 |
-| `INDD` | HRCDRHCDIR3O | `WB3` | HRCDRHCDIR7A |
-| `INITCALL` | HRCDRHCDIR3Q | | |
+| `FASTCALL` | HRCDRHCDIR30 | `SIGN-FIXUP` | HRCDRHCDIR98 |
+| `FCDREG` | HRCDRHCDIR34 | `USE` | HRCDRHCDIR74 |
+| `HOSTFD` | HRCDRHCDIR8S | `WB` | HRCDRHCDIR78 |
+| `INDD` | HRCDRHCDIR3O | `WB2` | HRCDRHCDIR79 |
+| `INITCALL` | HRCDRHCDIR3Q | `WB3` | HRCDRHCDIR7A |
 
 一部を拒否（一部の値、またはデフォルトでオンの指令の `NO` 形式）：
 
@@ -2572,7 +2571,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
   - これがあると `JSON GENERATE` は拒否します。ページは `XML GENERATE` しか挙げていないためです。
   - これがあると `PROPERTY` は拒否します。ページはそのときプロパティの外部名を大文字にしますが、ここではそうしないためです。
 - プログラムの中の `LITVAL-SIZE`（「$SET：任意」、HRCDRHCDIR47）は、そのページを理由に拒否します。ここではプログラムの設定はその前の設定だからです。プログラムの間では受け付けます。
-- 同じ監査から拒否のままのもの：`DIRECTIVES-IN-COMMENTS`（2S）、`SPZERO`（64）、`DBSPACE"MIXED"`（2J）。それぞれ理由があります。`RWHARDPAGE` は T0217 から受け付けます。「報告書のページと Initial の指令」を参照。
+- 同じ監査から拒否のままのもの：`SPZERO`（64）、`DBSPACE"MIXED"`（2J）。それぞれ理由があります。`RWHARDPAGE` は T0217 から受け付けます。「報告書のページと Initial の指令」を参照。`DIRECTIVES-IN-COMMENTS` は T0226 から受け付けます。「注記行の指令」を参照。
 - テスト：options.rs の `micro_focus_run_time_refusals_t0205` と mf_directives.rs の各行。interp の micro_focus.rs の `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a`、`comp_packed_hrcdrhcdir1z`、`symbolic_characters_from_zero_hrcdrhcdir6w`、`parameter_count_check_hrcdrhcdir51`、`names_upper_case_without_preservecase_hrcdrhcdirc9` と、micro_focus_probes.rs の PROBE14。cobaltite-java の micro_focus.rs の `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a` と `parameter_count_check_off_hrcdrhcdir51`。cobaltite-cli の compile.rs の `parameter_count_check_off_is_not_supported` とプログラム `division-undefined-mf.cbl`。
 
 **実行時の指令、第 2 弾（T0216、2026-12-22）。** 監査で残っていた指令をさらに 4 つ受け付けます。ページが定めていない場合は、プログラムがそこに達したときに拒否します。
@@ -2612,7 +2611,16 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
   - そのような指令をプログラムの間やプログラムの中に書くと、そのページとページの文言とともに拒否します。デフォルト値、`NO` 形式、ハイフン付きの名前（`$SET TERMPAGE`、`NOALTER`、`NO-SOURCETABSTOP`）も同じです。以前は設定を変えない場合には通していました。
   - 「$SET: 任意」の指令はどこでも書けます（`KEYCHECK`、HRCDRHCDIR3Z）。
 - テスト：options.rs の `micro_focus_late_initial_directives_t0217` と mf_directives.rs の `RWHARDPAGE` の行、interp reports.rs の `hard_pages_of_micro_focus`。
-- 後の一括に残すもの：ソースの読み方を変える `DIRECTIVES-IN-COMMENTS`（HRCDRHCDIR2S）。`SPZERO`（HRCDRHCDIR64）は、どの操作が空白をゼロとして扱うかをページが述べておらず、`$SET` でどこでも変えられますが、ここでは数値の読み方は実行単位全体の 1 つの規則です。`DBSPACE"MIXED"`（HRCDRHCDIR2J）は `SPACE` との新しい比較です。
+- 後の一括に残すもの：`SPZERO`（HRCDRHCDIR64）は、どの操作が空白をゼロとして扱うかをページが述べておらず、`$SET` でどこでも変えられますが、ここでは数値の読み方は実行単位全体の 1 つの規則です。`DBSPACE"MIXED"`（HRCDRHCDIR2J）は `SPACE` との新しい比較です。
+
+**注記行の指令（T0226、2026-12-22）。** `DIRECTIVES-IN-COMMENTS` を受け付けます。これが有効な間、7 桁目がアスタリスクで、アスタリスクの後の最初の要素が `$SET` の注記行は、その `$SET` として読みます。
+
+- ページの記述："$SET can appear anywhere on a line, provided it is the first thing on the line. However, if this directive is set, the $SET statement is processed even if the line is a comment line (asterisk in column 7)"（Object COBOL 4.1 の cyadir。Visual COBOL 8.0 と 11.0 の HRCDRHCDIR2S、Server Express 4.0 SP2 も同じ内容です）。
+- 既定は `NODIRECTIVES-IN-COMMENTS` で、どの `DIALECT` も設定しません。「$SET: 任意」：ソースの外、その行より前の `$SET`（その行より後のものはその行に効きません）、注記行の中の `$SET` のどれからでも有効で、コピーブックでも同じです。
+- 受け付けるもの：アスタリスクと `$SET` の間の空白、1 桁目から 6 桁目の一連番号、小文字、後に続く行内注記、固定形式と可変形式。継続される行と継続行の間では、その位置の `$SET` 行と同じです。
+- 注記行のままのもの：`*>` や `$SET` の前にほかの文字がある行。`$SET` が行の最初の要素ではなくなるためです。`$IF`、`$DISPLAY` など `$SET` でない指令。
+- 有効な間は拒否するもの：ページがほかの注記行を挙げていないためです。7 桁目が `/` の注記行と、自由形式で 1 桁目が `*` または `/` の注記行で、最初の要素が `$SET` のもの。そのような行のあるプログラムは実行せず、解析では警告します。
+- テスト：cobaltite-parser の micro_focus.rs と options.rs の `directives_in_comments_hrcdrhcdir2s`、cobaltite-grammars の directives.rs の `set_in_a_comment_line_hrcdrhcdir2s`、mf_directives.rs の該当行。
 
 **プログラムごとのスイッチ（SWITCH-TYPE、HRCDRHCDIR6V）。** Micro Focus では、デフォルトの SWITCH-TYPE"1" のとおり、各プログラムが自分のスイッチを持ちます：
 
@@ -3023,7 +3031,7 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
 - Visual COBOL 11.0 の指令のアルファベット順一覧（HRCDRHCDIR0W）の残り 111 の指令は、これまで理由なしに拒否していましたが、それぞれのページから扱いを決めました（2026-12-17。options.rs のテスト `micro_focus_rest_of_the_list` がそれぞれを固定し、既定値は受け付けます）。
   - 実装したもの：`OLDNEXTSENTENCE`（HRCDRHCDIR4Q）で `NEXT SENTENCE` は `CONTINUE` と同じになり、`ALPHASTART"0"`（HRCDRHCDIR15）で `ALPHABET` 句の数は文字を 0 から数え、66 は `B` になります。`OLDBLANKLINE`（HRCDRHCDIR4O）で画面節の `BLANK LINE` は `ERASE EOL` のように項目の右だけを消します。
   - 効果なしで受け付けるもの：ページが .NET または JVM COBOL 専用とする指令（`ILGEN` ほかの `IL` 指令、`JVMGEN`、`JVMCLASSPATH`、`JVMDECIMAL`、`JVMTARGET`、`MANAGED-FNC-PARAM-BY`）の `NO` 形。`NO` なしは拒否します。ここのプログラムはそのようなコードにコンパイルされないためです。オブジェクトコード、中間コード、プログラムを Java から呼ぶクラスのための `FASTLINK`、`FIXOPT`、`INTLEVEL`、`LOCALCOUNT`、`PROGID-INT-NAME`、`JAVA-CALLABLE`。どのみち拒否するものにだけ効く `PRINT-EXT`（ファイル名のない `ASSIGN TO PRINTER`）、`SHARE-OUTDD`（複数のスレッドによる `OUTDD`）、`DISPSIGN`（メインフレームの方言）、`NLS-CURRENCY-LENGTH`（`NLS`）、`OLDSTRMIX`（各国語項目）、`DATA`（`AMODE`）。
-  - 理由を付けて拒否するもの：ページがソースに書くことを認めない `WB`、`WB2`、`WB3`、`LNKALIGN`。ファイルから指令を読む `USE`。`"EXTSM"` 以外の `CALLSORT`。`"0"` 以外の `DATACOMPRESS`、`KEYCOMPRESS`、`IDXFORMAT` と、`IXNLSKEY`、`IXNUMKEY`、`LOCKTYPE"1"` と `"2"`、`FCDREG`。ここではファイルをその形やそのブロックとともに保たないためです。`ACTUAL-PARAMS`、`DIRECTIVES-IN-COMMENTS`、`NCHAR"1"`、`JAPANESE"1"`、`OLDCOPY`。ここではソースをそのように読まないためです（`LIBRARIAN` と `PANVALET` は受け付けます。上記参照）。`"0"` と `"1"` 以外の `SYMBSTART`（`"0"` は 2026-12-22 から受け付けます）。`CURRENT-DATE"DDMMYY"`。特殊レジスタ `CURRENT-DATE` をサポートしないためです。CICS のための `CALL-RECOVERY` と `DATA-CONTEXT`。そしてページの説明が足りないか、その動作をここで行わない `CMPR2`、`DE-EDIT"1"`、`DEFAULTCALLS`、`FASTCALL`、`INITCALL`、`INITIAL"2"`、`"ALL"` 以外の `LINKALIAS`、`"4"` を超える、またはアドレスが 8 バイトのときの `LITVAL-SIZE`、`NLS`、`NUMPROC`、`OLDREADINTO`、`PROTECT-LINKAGE`、`SIGN-FIXUP`（`RWHARDPAGE` は T0217 から受け付けます）。
+  - 理由を付けて拒否するもの：ページがソースに書くことを認めない `WB`、`WB2`、`WB3`、`LNKALIGN`。ファイルから指令を読む `USE`。`"EXTSM"` 以外の `CALLSORT`。`"0"` 以外の `DATACOMPRESS`、`KEYCOMPRESS`、`IDXFORMAT` と、`IXNLSKEY`、`IXNUMKEY`、`LOCKTYPE"1"` と `"2"`、`FCDREG`。ここではファイルをその形やそのブロックとともに保たないためです。`ACTUAL-PARAMS`、`NCHAR"1"`、`JAPANESE"1"`、`OLDCOPY`。ここではソースをそのように読まないためです（`LIBRARIAN`、`PANVALET`、T0226 からの `DIRECTIVES-IN-COMMENTS` は受け付けます。上記参照）。`"0"` と `"1"` 以外の `SYMBSTART`（`"0"` は 2026-12-22 から受け付けます）。`CURRENT-DATE"DDMMYY"`。特殊レジスタ `CURRENT-DATE` をサポートしないためです。CICS のための `CALL-RECOVERY` と `DATA-CONTEXT`。そしてページの説明が足りないか、その動作をここで行わない `CMPR2`、`DE-EDIT"1"`、`DEFAULTCALLS`、`FASTCALL`、`INITCALL`、`INITIAL"2"`、`"ALL"` 以外の `LINKALIAS`、`"4"` を超える、またはアドレスが 8 バイトのときの `LITVAL-SIZE`、`NLS`、`NUMPROC`、`OLDREADINTO`、`PROTECT-LINKAGE`、`SIGN-FIXUP`（`RWHARDPAGE` は T0217 から受け付けます）。
 - `HOSTARITHMETIC` はどこでも、`NATIVE-FLOATING-POINT` は最初のプログラムの前で受け付けます（2026-12-22）。
   - `HOSTARITHMETIC`（Visual COBOL 8.0 と 11.0 の HRCDRHCDIR8C。Server Express 4.0 SP2 の cyadir も同じ文）は規則 `run.size-error-decimal = "host-arithmetic"` を設定します（2026-12-22 から）。`ON SIZE ERROR` がないとき、`DISPLAY` や `COMP-3` のターゲットに大きすぎる結果は上位の桁を失い、あるときはターゲットは変わりません。
   - ページが除く場合（浮動小数点のソース、`**` や関数、31 桁を超えるもの）と数字編集のターゲットは、指令がないときと同じく未定義です：そのようなサイズエラーでプログラムは終わります（[semantic-rules.md](semantic-rules.md#micro-focus)）。Micro Focus の `COMP-6` 項目は引き続き拒否します。

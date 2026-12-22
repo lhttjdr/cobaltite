@@ -2478,4 +2478,15 @@ NOT ON SIZE ERROR だけのときターゲットを変えないかどうかは�
 - HRCDRHCDIR0X（コンパイラ指令の読み方）：「最初の行」は COBOL のコードの第 1 行目の前の `$SET` でだけ指令を認めます。
 - 「初期」の 10 ページ：1F 1G 1M 1U 2F 2P 3M 5H 5I 7Z。拒否のメッセージはそれぞれのページの文言を引用します。
 - 同じマニュアルの 337 の `HRCDRHCDIR*.html` ページの `$SET` 行を走査：125 が「最初の行」、10 が「初期」、合計 135 の指令名（options.rs の表 `INITIAL`）。
-- 残したもの：HRCDRHCDIR2S（`DIRECTIVES-IN-COMMENTS`、ソースの読み方の変更）、HRCDRHCDIR64（`SPZERO`：対象の操作の一覧なし。「$SET: 任意」）、HRCDRHCDIR2J（`DBSPACE"MIXED"`：`SPACE` との新しい比較、`CHARSET(EBCDIC)` では未定義）。
+- 残したもの：HRCDRHCDIR2S（`DIRECTIVES-IN-COMMENTS`、ソースの読み方の変更。T0226 で対応済み。[Micro Focus：DIRECTIVES-IN-COMMENTS](#micro-focusdirectives-in-commentst02262026-12-22) を参照）、HRCDRHCDIR64（`SPZERO`：対象の操作の一覧なし。「$SET: 任意」）、HRCDRHCDIR2J（`DBSPACE"MIXED"`：`SPACE` との新しい比較、`CHARSET(EBCDIC)` では未定義）。
+
+## Micro Focus：DIRECTIVES-IN-COMMENTS（T0226、2026-12-22）
+
+この指令が有効な間、7 桁目がアスタリスクの注記行で最初の要素である `$SET` を処理します。`$SET` のあるほかの注記行はどのページも挙げていないため拒否します。上記の T0217 が残した HRCDRHCDIR2S の項目はこれで片付きます。
+
+- Visual COBOL 8.0 と 11.0（日本語）HRCDRHCDIR2S：既定は NODIRECTIVES-IN-COMMENTS、段階は構文チェック、「$SET: 任意」。`$SET` が行の最初の要素なら、注記行（7 桁目がアスタリスク）でも処理されます。
+- Object COBOL 4.1 の `cyadir`（英語）：同じ内容の英文 "processed even if the line is a comment line (asterisk in column 7)"。Server Express 1.0 から 5.1 の `cyadir` と Object COBOL Developer Suite 4.1.40、4.2 にもこのページがあり、Server Express 4.0 SP2 の内容は同じです。
+- Visual COBOL 11.0 の HHBUCHCOMP08：通常の `$SET` 行の `$` は 7 桁目に必要です。注記行には触れていません。
+- Net Express 3.1 と 4.0 の `dbxdbi`：注記の中の `$$XDB` は、この指令があるときだけ XDB SQL Option プリプロセッサーが読みます。ここでは XDB をサポートしないため、関係しません。
+- Visual COBOL 9.0（英語、UNIX）GUID-D6A9BC2F（MFUPP）：この指令で MF 以外の方言から `$SET` 行を隠せます。ページ以上の規則はありません。
+- 探したが見つからなかったもの：`/` の注記行、自由形式（1 桁目が `*` または `/` の注記行）、この指令のもとでの注記行の `$IF`/`$DISPLAY` についてのページ。前の 2 つは拒否し、最後のものは注記のままです。ページが `$SET` だけを挙げているためです。

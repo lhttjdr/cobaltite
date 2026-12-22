@@ -3647,7 +3647,8 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("FCDREG", _) if is_plain => Refused("as the FCD and the key definition block of a file are not kept here (HRCDRHCDIR34)"),
         // The source.
         ("ACTUALPARAMS", _) => Refused("as parameterized classes are not supported here (HRCDRHCDIR11)"),
-        ("DIRECTIVESINCOMMENTS", _) if is_plain => Refused("as $SET in a comment line is not read here (HRCDRHCDIR2S)"),
+        // The source is read so, see `Dialect::directives_in_comments_after` in cobaltite-grammars (HRCDRHCDIR2S).
+        ("DIRECTIVESINCOMMENTS" | "NODIRECTIVESINCOMMENTS", _) if is_plain => Effect::None,
         // NCHAR"2", and NCHAR and JAPANESE without a value, are taken by `Settings::take_dbcs` (HRCDRHCDIR4J,
         // HRCDRHCDIR8V); what needs the table of the double-byte characters which match those of one byte is
         // refused where a statement needs it (HRLHLHEDBC0Y), see cobaltite-ir. NCHAR"1" is for compatibility
@@ -4664,7 +4665,6 @@ mod tests {
             ("LOCKTYPE\"2\"", "as locks are only those of the run here, not of other programs or in a file (HRCDRHCDIR4A)"),
             ("FCDREG", "as the FCD and the key definition block of a file are not kept here (HRCDRHCDIR34)"),
             ("ACTUAL-PARAMS\"P1\"", "as parameterized classes are not supported here (HRCDRHCDIR11)"),
-            ("DIRECTIVES-IN-COMMENTS", "as $SET in a comment line is not read here (HRCDRHCDIR2S)"),
             ("NCHAR\"1\"", nchar),
             ("JAPANESE\"1\"", nchar),
             ("NCHAR\"3\"", "as its value is 1 or 2 (HRCDRHCDIR4J)"),
@@ -4688,6 +4688,20 @@ mod tests {
             ("SIGN-FIXUP", "as its page only tells that it is partly as NUMPROC(NOPFD) of the mainframe (HRCDRHCDIR98)"),
         ] {
             assert_eq!(refused(wrong), [format!("not supported: the option {wrong}, {why}")], "{wrong}");
+        }
+    }
+
+    /// DIRECTIVES-IN-COMMENTS and its default NODIRECTIVES-IN-COMMENTS (HRCDRHCDIR2S of Visual COBOL 8.0 and 11.0) change
+    /// no setting: the source is read so (`Dialect::directives_in_comments_after` in cobaltite-grammars, tested in
+    /// cobaltite-parser). "$SET: 任意": also in a program, and from outside the source.
+    #[test]
+    fn directives_in_comments_hrcdrhcdir2s() {
+        let plain = set(Dialect::MicroFocus, "");
+        for text in ["DIRECTIVES-IN-COMMENTS", "NODIRECTIVES-IN-COMMENTS", "DIRECTIVESINCOMMENTS", "/DIRECTIVES-IN-COMMENTS"] {
+            for place in [Place::Outside, Place::BeforeAll, Place::BetweenPrograms, Place::InProgram] {
+                assert_eq!(refusals(Dialect::MicroFocus, Line::Set(text.into()), place), [""; 0], "{text} {place:?}");
+            }
+            assert!(set(Dialect::MicroFocus, text).does_same(&plain), "{text}");
         }
     }
 

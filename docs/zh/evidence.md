@@ -2477,4 +2477,15 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
 - HRCDRHCDIR0X（コンパイラ指令の読み方）：“最初の行”只允许把指令写在 COBOL 代码第一行之前的 `$SET` 中。
 - 写“初期”的 10 个页面：1F 1G 1M 1U 2F 2P 3M 5H 5I 7Z；拒绝信息引用每个页面自己的原话。
 - 扫描同一手册 337 个 `HRCDRHCDIR*.html` 页面的 `$SET` 行：125 个写“最初の行”，10 个写“初期”，共 135 个指令名（options.rs 的 `INITIAL` 表）。
-- 留下：HRCDRHCDIR2S（`DIRECTIVES-IN-COMMENTS`，改变源程序的读法）、HRCDRHCDIR64（`SPZERO`：没有列出涉及哪些操作；“$SET: 任意”）、HRCDRHCDIR2J（`DBSPACE"MIXED"`：与 `SPACE` 的新比较，`CHARSET(EBCDIC)` 时未定义）。
+- 留下：HRCDRHCDIR2S（`DIRECTIVES-IN-COMMENTS`，改变源程序的读法；已由 T0226 完成，见 [Micro Focus：DIRECTIVES-IN-COMMENTS](#micro-focusdirectives-in-commentst02262026-12-22)）、HRCDRHCDIR64（`SPZERO`：没有列出涉及哪些操作；“$SET: 任意”）、HRCDRHCDIR2J（`DBSPACE"MIXED"`：与 `SPACE` 的新比较，`CHARSET(EBCDIC)` 时未定义）。
+
+## Micro Focus：DIRECTIVES-IN-COMMENTS（T0226，2026-12-22）
+
+该指令有效时，第 7 列为星号的注释行中作为第一个内容的 `$SET` 会被处理；其他含 `$SET` 的注释行没有页面提到，因此拒绝。上文 T0217 留下的 HRCDRHCDIR2S 一项由此解决。
+
+- Visual COBOL 8.0 和 11.0（日文）HRCDRHCDIR2S：默认 NODIRECTIVES-IN-COMMENTS，阶段为语法检查，“$SET: 任意”；`$SET` 是行中第一个内容时，即使该行是注释行（第 7 列为星号）也会处理。
+- Object COBOL 4.1 的 `cyadir`（英文）：同样内容的英文，"processed even if the line is a comment line (asterisk in column 7)"；Server Express 1.0 到 5.1 的 `cyadir` 以及 Object COBOL Developer Suite 4.1.40 和 4.2 都有该页；Server Express 4.0 SP2 的内容相同。
+- Visual COBOL 11.0 的 HHBUCHCOMP08：普通 `$SET` 行的 `$` 必须在第 7 列；没有提到注释行。
+- Net Express 3.1 和 4.0 的 `dbxdbi`：只有使用该指令时，XDB SQL Option 预处理器才读取注释中的 `$$XDB`；这里不支持 XDB，因此与此无关。
+- Visual COBOL 9.0（英文，UNIX）GUID-D6A9BC2F（MFUPP）：该指令可以让 MF 以外的方言看不到 `$SET` 行；没有页面以外的规则。
+- 搜索过但没有找到：关于 `/` 注释行、自由格式（第 1 列为 `*` 或 `/` 的注释行）、以及该指令下注释行中的 `$IF`/`$DISPLAY` 的页面。前两者拒绝；后者仍为注释，因为页面只提到 `$SET`。

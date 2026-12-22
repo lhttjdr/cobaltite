@@ -105,10 +105,11 @@ fn debugging_indicator_end(text: &str, program_text_from: usize) -> Option<usize
 }
 
 /// Takes the sequence number, the indicator and the whitespace which a
-/// directive starts with out of its tree.
+/// directive starts with out of its tree; for a `$SET` in a comment line (DIRECTIVES-IN-COMMENTS of Micro
+/// Focus, HRCDRHCDIR2S) the `*` in column 7 and the `$` after it (`inComment` of the Directives grammar).
 fn strip_leading_areas(node: &Rc<Tree>, stripped: &mut Vec<TokenRef>) {
     while let Some(child) = node.child(0) {
-        if child.is_node_named("sequenceNumber") || child.is_node_named("indicator") {
+        if child.is_node_named("sequenceNumber") || child.is_node_named("indicator") || child.is_node_named("inComment") {
             stripped.extend(child.tokens());
         } else if let Some(t) = child.token() {
             if !t.has_tag(Tag::WHITESPACE) {
@@ -929,6 +930,8 @@ impl ProgramArea {
                 let pipe_comments = self.pipe_directives.as_ref().map_or(self.pipe_comments, |after| after(tree, self.pipe_comments));
                 // Its text does not reach `tokenize_line`, only its leading areas do.
                 self.check_kept_spaces_in_directive(tree);
+                // The `$` of a `$SET` in a comment line follows the `*` of column 7 (HRCDRHCDIR2S).
+                let in_comment = tree.descendant(&["mf", "set", "inComment"]).is_some();
                 let mut stripped = Vec::new();
                 strip_leading_areas(tree, &mut stripped);
                 for t in stripped {
@@ -937,7 +940,9 @@ impl ProgramArea {
                     let format = SourceFormat::for_token(&t);
                     let indicator = if format == SourceFormat::FREE { 0 } else { 6 };
                     if t.text() == "$" && columns_before(&t) > indicator {
-                        self.check_dollar(&t, format);
+                        if !in_comment {
+                            self.check_dollar(&t, format);
+                        }
                         self.pending.push_back(Data::Token(t));
                         continue;
                     }

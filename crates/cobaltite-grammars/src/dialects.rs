@@ -1070,6 +1070,25 @@ impl Dialect {
             .with_local_formats(self.has_local_formats())
             .with_local_format_directives(move |directive, before| self.local_formats_after(directive, before))
             .with_line_end_literals(self.has_line_end_literals(), move |directive, before| self.line_end_literals_after(directive, before))
+            .with_directives_in_comments(self.has_directives_in_comments(), move |directive, before| self.directives_in_comments_after(directive, before))
+    }
+
+    /// Whether DIRECTIVES-IN-COMMENTS of Micro Focus holds before the source, by the directives from outside it:
+    /// a `$SET` first in a comment line with an asterisk in column 7 is processed (HRCDRHCDIR2S of Visual COBOL 8.0
+    /// and 11.0; cyadir of Object COBOL 4.1). Its default is NODIRECTIVES-IN-COMMENTS, and no DIALECT sets it.
+    fn has_directives_in_comments(&self) -> bool {
+        self.name == "MF" && self.outside.is_some_and(|o| o.outside.iter().fold(false, |is, t| by_switch("DIRECTIVESINCOMMENTS", t, is)))
+    }
+
+    /// The same after this directive, when it held or did not before: `$SET` with DIRECTIVES-IN-COMMENTS or
+    /// NODIRECTIVES-IN-COMMENTS, which can be anywhere ("$SET: 任意", HRCDRHCDIR2S), also in a comment line.
+    pub fn directives_in_comments_after(&self, directive: &Rc<Tree>, before: bool) -> bool {
+        if self.name != "MF" {
+            return before;
+        }
+        let Some(text) = set_text(directive) else { return before };
+        let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
+        by_switch("DIRECTIVESINCOMMENTS", &text, before)
     }
 
     /// Whether ALPHA-LIT-CONT"CR" of Micro Focus holds before the source, by the directives from
@@ -2153,6 +2172,9 @@ pub fn set_text(directive: &Rc<Tree>) -> Option<String> {
     let text = directive.all_text();
     let number = directive.descendant(&["mf", "sequenceNumber"]).map_or(0, |n| n.all_text().len());
     let text = text.get(number..)?.trim_start();
+    // The `*` of a comment line before the `$`, with DIRECTIVES-IN-COMMENTS (HRCDRHCDIR2S), until ProgramArea takes it out.
+    let in_comment = directive.descendant(&["mf", "set", "inComment"]).is_some();
+    let text = if in_comment { text.strip_prefix('*').unwrap_or(text).trim_start() } else { text };
     let text = text.strip_prefix('$').or_else(|| text.strip_prefix(">>")).unwrap_or(text).trim_start();
     let rest = text.get(3..).filter(|_| text.get(..3).is_some_and(|s| s.eq_ignore_ascii_case("SET")))?;
     rest.starts_with(|c: char| c.is_whitespace() || c == '"' || c == '\'').then(|| rest.trim().to_string())

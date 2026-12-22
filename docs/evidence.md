@@ -2496,4 +2496,15 @@ The evidence supports "keep" for IBM Enterprise COBOL: IBM's own COBOL/370 was c
 - HRCDRHCDIR0X (コンパイラ指令の読み方): "最初の行" allows the directive only in a `$SET` before the first line of COBOL code.
 - The 10 pages with "初期": 1F 1G 1M 1U 2F 2P 3M 5H 5I 7Z; the refusal quotes the word of each page.
 - Scan of the 337 `HRCDRHCDIR*.html` pages of the same manual for the `$SET` line: 125 give "最初の行" and 10 "初期", 135 directive names in all (the table `INITIAL` in options.rs).
-- Left: HRCDRHCDIR2S (`DIRECTIVES-IN-COMMENTS`, a change to reading the source), HRCDRHCDIR64 (`SPZERO`: no list of the operations it covers; "$SET: 任意"), HRCDRHCDIR2J (`DBSPACE"MIXED"`: new comparisons with `SPACE`, undefined with `CHARSET(EBCDIC)`).
+- Left: HRCDRHCDIR2S (`DIRECTIVES-IN-COMMENTS`, a change to reading the source; done by T0226, see [Micro Focus: DIRECTIVES-IN-COMMENTS](#micro-focus-directives-in-comments-t0226-2026-12-22)), HRCDRHCDIR64 (`SPZERO`: no list of the operations it covers; "$SET: 任意"), HRCDRHCDIR2J (`DBSPACE"MIXED"`: new comparisons with `SPACE`, undefined with `CHARSET(EBCDIC)`).
+
+## Micro Focus: DIRECTIVES-IN-COMMENTS (T0226, 2026-12-22)
+
+The `$SET` first in a comment line with an asterisk in column 7 is processed while the directive holds; other comment lines with `$SET` are refused, as no page names them. This settles the HRCDRHCDIR2S item left by T0217 above.
+
+- Visual COBOL 8.0 and 11.0 (ja), HRCDRHCDIR2S: default NODIRECTIVES-IN-COMMENTS, phase syntax check, "$SET: 任意"; `$SET` is processed in a comment line "(7 桁目にアスタリスクがある場合)" when it is the first thing on the line.
+- Object COBOL 4.1 `cyadir` (en): the same text in English, "processed even if the line is a comment line (asterisk in column 7)"; Server Express 1.0 to 5.1 `cyadir` and Object COBOL Developer Suite 4.1.40 and 4.2 have the page; the text of Server Express 4.0 SP2 is the same.
+- HHBUCHCOMP08 of Visual COBOL 11.0: the `$` of an ordinary `$SET` line must be in column 7; it says nothing of comment lines.
+- Net Express 3.1 and 4.0 `dbxdbi`: `$$XDB` in comments is picked up by the XDB SQL Option preprocessor only with this directive; XDB is not supported here, so nothing follows from it.
+- Visual COBOL 9.0 (en, UNIX) GUID-D6A9BC2F (MFUPP): the directive can hide `$SET` lines from dialects other than MF; no rule beyond the page.
+- Searched and not found: any page on a `/` comment line, on free format (comment lines with `*` or `/` in column 1), or on `$IF`/`$DISPLAY` in comment lines with this directive. The first two are refused; the last stay comments, as the page names only `$SET`.

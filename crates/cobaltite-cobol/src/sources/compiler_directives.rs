@@ -66,6 +66,9 @@ pub struct CompilerDirectives {
     /// Whether the lines now get [`Tag::LINE_END_LITERALS`], see [`CompilerDirectives::with_line_end_literals`].
     line_end_literals: bool,
     line_end_directives: Option<Box<dyn Fn(&Rc<Tree>, bool) -> bool>>,
+    /// Whether a `$SET` in a comment line is a directive now, see [`CompilerDirectives::with_directives_in_comments`].
+    in_comments: bool,
+    in_comments_directives: Option<Box<dyn Fn(&Rc<Tree>, bool) -> bool>>,
     /// See [`CompilerDirectives::with_format_directives`].
     format_directives: Option<Box<dyn Fn(&Rc<Tree>) -> Option<SourceFormat>>>,
     /// See [`CompilerDirectives::with_character_directives`].
@@ -185,6 +188,8 @@ impl CompilerDirectives {
             local_format_directives: None,
             line_end_literals: false,
             line_end_directives: None,
+            in_comments: false,
+            in_comments_directives: None,
             format_directives: None,
             character_directives: None,
             cards: true,
@@ -258,6 +263,9 @@ impl CompilerDirectives {
     /// `$` in column 1 is a "normal source line" (qEqyn_rdUHZxTI1S~ofKyA), so inside the block it is text of the
     /// statement which the SQL preprocessor gets (as a `$IF` of PL/SQL); cobc 3.2 does not compile `EXEC SQL` at
     /// all (a syntax error, measured), so a precompiler of GnuCOBOL takes the block, lines and all, before it does.
+    ///
+    /// Also the comment lines which start with `$SET` where DIRECTIVES-IN-COMMENTS does not tell what it does with
+    /// them, see [`CompilerDirectives::with_directives_in_comments`].
     pub fn indented_directives(&self) -> &[String] {
         &self.indented
     }
@@ -288,6 +296,61 @@ impl CompilerDirectives {
              compiler does with it, and cobc 3.2 of GnuCOBOL takes it as a directive (evidence.md, mf-dollar-column)",
             first.start().linenumber,
             word.to_ascii_uppercase()
+        ));
+    }
+
+    /// Takes note of a comment line which starts with `$SET` while DIRECTIVES-IN-COMMENTS holds, where its page
+    /// does not tell that it is processed: it names only "a comment line (asterisk in column 7)" (HRCDRHCDIR2S of
+    /// Visual COBOL 8.0 and 11.0; cyadir of Object COBOL 4.1 and Server Express 4.0 SP2). So not one with `/` in
+    /// column 7, nor one with `*` or `/` in column 1 of free format. Those with `*` in column 7 are directives
+    /// (`inComment` of the Directives grammar); one of them which the grammar does not read is noted too, as the
+    /// page makes it a `$SET` line. `*>` is no such line, as `$SET` is not the first thing on it.
+    fn check_comment_set(&mut self, line: &[Data]) {
+        if !self.in_comments {
+            return;
+        }
+        let Some(first) = line.iter().find_map(|d| d.as_token()) else { return };
+        if first.start().column() != 1 {
+            return;
+        }
+        let column = match self.format {
+            SourceFormat::FREE => 1,
+            SourceFormat::FIXED | SourceFormat::VARIABLE => 7,
+            _ => return,
+        };
+        // The character in that column, by the place of each character, as one of several bytes may take more
+        // than one column.
+        let column_of = |i: usize| tokens::subtoken(first, i, i + 1).start().column();
+        let Some(at) = (0..first.len()).find(|&i| column_of(i) >= column) else { return };
+        let Some(indicator) = first.char_at(at).filter(|_| column_of(at) == column) else { return };
+        if !matches!(indicator, '*' | '/') {
+            return;
+        }
+        let rest: String = first.text().chars().skip(at + 1).collect();
+        let rest = rest.trim_start();
+        let is_set = rest.get(..4).is_some_and(|w| w.eq_ignore_ascii_case("$SET"))
+            && rest[4..].chars().next().is_none_or(|c| c.is_whitespace() || c == '"' || c == '\'');
+        if !is_set {
+            return;
+        }
+        let resource = first.start().resource_name().map(|r| format!("{r}: ")).unwrap_or_default();
+        // With `*` in column 7 the page makes the line a $SET; this one the Directives grammar does not read as one, so
+        // it is refused as such a `$SET` line would be, not left a comment.
+        if indicator == '*' && column == 7 {
+            self.indented.push(format!(
+                "{resource}line {}: not supported: a $SET in a comment line, with DIRECTIVES-IN-COMMENTS, which is not read as \
+                 a $SET here: with the directive the page makes the line a $SET statement (HRCDRHCDIR2S of Visual COBOL 11.0; \
+                 cyadir of Object COBOL 4.1)",
+                first.start().linenumber
+            ));
+            return;
+        }
+        let place = if column == 1 { format!("{indicator} in column 1 of free format") } else { "/ in column 7".to_string() };
+        self.indented.push(format!(
+            "{resource}line {}: not supported: $SET in a comment line with {place}, with DIRECTIVES-IN-COMMENTS: its page \
+             tells that $SET is processed in a comment line with an asterisk in column 7, and of no other comment line \
+             (HRCDRHCDIR2S of Visual COBOL 11.0; cyadir of Object COBOL 4.1)",
+            first.start().linenumber
         ));
     }
 
@@ -358,6 +421,17 @@ impl CompilerDirectives {
     /// [`Tag::LINE_END_LITERALS`] while it holds.
     pub fn with_line_end_literals(self, at_first: bool, after: impl Fn(&Rc<Tree>, bool) -> bool + 'static) -> CompilerDirectives {
         CompilerDirectives { line_end_literals: at_first, line_end_directives: Some(Box::new(after)), ..self }
+    }
+
+    /// Whether a `$SET` in a comment line is a directive at first, and after each directive, when it was
+    /// or was not before: DIRECTIVES-IN-COMMENTS of Micro Focus, "the $SET statement is processed even if
+    /// the line is a comment line (asterisk in column 7)", where it is "the first thing on the line"
+    /// (HRCDRHCDIR2S of Visual COBOL 8.0 and 11.0; cyadir of Object COBOL 4.1, Server Express 4.0 SP2).
+    /// The Directives grammar takes such a line (`inComment` of its `set`); without this it stays the
+    /// comment line it is. A `$SET` first in a comment line which its page does not name, with `/` in
+    /// column 7 or in free format, is noted in [`CompilerDirectives::indented_directives`] while it holds.
+    pub fn with_directives_in_comments(self, at_first: bool, after: impl Fn(&Rc<Tree>, bool) -> bool + 'static) -> CompilerDirectives {
+        CompilerDirectives { in_comments: at_first, in_comments_directives: Some(Box::new(after)), ..self }
     }
 
     /// Whether the format which a copybook sets ends with it, as the standard has it, which is
@@ -482,6 +556,10 @@ impl CompilerDirectives {
         // a directive. The precompiler sees all lines, also those which a directive leaves out.
         let in_block = self.precompiled.is_some_and(|e| e.inside);
         let directive = if in_block { None } else { (self.parser)(&line, self.format) };
+        // A `$SET` in a comment line only while DIRECTIVES-IN-COMMENTS holds (HRCDRHCDIR2S); a comment line otherwise.
+        let in_comment = |d: &Directive| d.tree.descendant(&["mf", "set", "inComment"]).is_some();
+        let in_comments = self.in_comments;
+        let directive = directive.filter(|d| in_comments || !in_comment(d));
         if let (Some(exec), None) = (self.precompiled, &directive) {
             self.precompiled = Some(exec_after(&line, self.format, exec));
         }
@@ -492,6 +570,7 @@ impl CompilerDirectives {
         if directive.is_none() {
             if was_active && !self.blocks.inside {
                 self.check_indented(&line);
+                self.check_comment_set(&line);
             }
             self.blocks = exec_after(&line, self.format, self.blocks);
         }
@@ -573,6 +652,9 @@ impl CompilerDirectives {
         }
         if let Some(after) = &self.line_end_directives {
             self.line_end_literals = after(&directive, self.line_end_literals);
+        }
+        if let Some(after) = &self.in_comments_directives {
+            self.in_comments = after(&directive, self.in_comments);
         }
         if let Some((characters, after)) = &self.character_directives {
             characters.set(after(&directive, characters.get()));
