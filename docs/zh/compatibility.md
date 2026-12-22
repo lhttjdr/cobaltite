@@ -990,7 +990,7 @@ COBOL 85 的 1989 年修正（ISO 1989:1985/Amd 1）的 42 个函数，就是 CO
 
 `NUMVAL-C` 采用其第二个实参中的货币符号，否则采用程序的货币符号。其中的字母必须大小写一致。对大多数格式不正确的文本，cobc 3.2 都能得出一个数，而 `cobaltite run` 会出错终止；cobc 3.2 的 `TEST-NUMVAL-C` 只认识符号的第一个字符。这两点都不予遵循。
 
-`CURRENCY SIGN` 的字面量可以是任何字母数字字面量，因此也可以是十六进制字面量：`X"40"` 就是 `@`，与 cobc 3.2 相同。没有 `PICTURE SYMBOL` 时它必须是一个字符；有它时，图像中的符号是 `PICTURE SYMBOL` 的字面量。
+`CURRENCY SIGN` 的字面量可以是任何字母数字字面量，因此也可以是十六进制字面量：`X"40"` 就是 `@`，与 cobc 3.2 相同。没有 `PICTURE SYMBOL` 时它必须是一个字符；有它时，图像中的符号是 `PICTURE SYMBOL` 的字面量。十六进制字面量只能由成对的十六进制数字组成：`X"+4"` 被拒绝。
 
 各编译器排除的字符会被拒绝：
 
@@ -1004,6 +1004,7 @@ COBOL 85 的 1989 年修正（ISO 1989:1985/Amd 1）的 42 个函数，就是 CO
 - 当该字符串不是符号本身时，例如 `"EUR" WITH PICTURE SYMBOL "@"`，图像中该符号的第一次出现给数据项的长度加上该字符串的字符数，之后每次出现加 1；编辑时在符号所在的位置放入该字符串，固定插入和浮动插入都是如此；从该数据项移出时再去掉它（Enterprise COBOL 6.4 Language Reference 第 210 页和第 221–223 页，HRLHLHPDF40G）。
 - 当零使数据项全为空格或全为星号时（`BLANK WHEN ZERO`，或每一位都是 `Z` 或 `*`，第 224 页），该字符串所加的位置也是如此。
 - 没有 `PICTURE SYMBOL` 的小写符号，例如 `"f"`，对 IBM 和 Micro Focus 按所写的放入；对 IBM，`"F"` 和 `"f"` 是不同的符号（第 129–130 页），只有大小写不同的两个符号会被拒绝，因为这里按大写读取图像（测试 `symbols_in_lower_case`）。
+- 对 IBM，图像中与货币符号大小写不同的字母不是该符号：符号为 `"f"` 时，`PIC FF9.99` 被拒绝（"Unlike all other PICTURE clause symbols, currency symbols are case sensitive"，第 129 页）。Micro Focus 把它当作同一个符号（HRLHLHPDF205），这里的其他方言也是如此。选项 `CURRENCY('f')` 的符号同样如此。
 - cobc 3.2 只放入符号，GnuCOBOL 照此执行。
 - 没有第二个实参时，`NUMVAL-C` 对 Micro Focus 取货币字符串（HRLHLHPDF711），对 IBM 取 “the currency symbol specified for the program”（第 607 页）；GnuCOBOL 没有说明，因此被拒绝。
 
@@ -3153,6 +3154,8 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
   - `CBL` 和 `PROCESS` 中的 `MDECK` 被拒绝："You cannot specify the MDECK option in a PROCESS (or CBL) statement"（第 386 页）。默认值 `NOMDECK` 被接受，与 `NOADATA` 和 `NOEXIT` 一样。
   - 默认值 `NOJAVAIOP`（`NOJIOP`）被接受，不起作用（第 379 页）。`JAVAIOP`（`JIOP`）仍被拒绝。
   - `CURRENCY` 为数字、`A B C D E G N P R S U V X Z` 之一或其小写、空格或 `* + - / , . ; ( ) " =` 之一时被拒绝，因为字面量不得是这些字符（第 358 页）。
+  - `CURRENCY` 的字面量保留大小写：`CURRENCY('f')` 使符号为 `f`，而不是 `F`（第 358 页；测试 `ibm_currency_literal_case_quotes_hex_sc27_8714_03_p358`）。它必须写在双引号或单引号中，因此 `CURRENCY(F)` 和表意常量被拒绝，以 null 结尾的字面量、DBCS 字面量和国家字面量也被拒绝。
+  - 十六进制字面量被接受，因为该页允许它：`CURRENCY(X'24')` 是 `$`。其字节按源程序的编码解释为字符，与 `CURRENCY SIGN` 子句相同。在该编码中不是一个字符的字节被拒绝。
 - `TRUNC(OPT)` 与 `TRUNC(STD)` 相同，但标记为 `open`：只有在数字能放进其 PICTURE 时结果才是确定的。
 - `ARITH(EXTEND)` 以 31 位数字计算。浮点以及不精确的乘方在该选项下会被拒绝。`COMBINED-DATETIME` 与 `INTDATE(LILIAN)` 一起使用时也会被拒绝。
 - `cobaltite java` 拒绝 `ARITH(EXTEND)` 和 `DISPSIGN(SEP)`，以及 `SSRANGE(ZLEN)` 下的引用修饰。
@@ -3166,7 +3169,7 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
 - 被拒绝的是 `NUMCHECK` 在针对二进制数据项时带 `ABD`：带 `BIN`、不带任何数据类型，或带多个类型而既无 `BIN` 也无 `NOBIN`，对这些情况 6.4 版 Programming Guide 中的 "NUMCHECK" 没有说明。二进制数据项（但不是 `COMP-5`）的数值位数多于其 PICTURE 时，在其作为发送项使用之处会使程序终止。手册没有说明是哪些用法：6.4 版 Language Reference 只说 2002 年标准定义了这些术语。没有说明的是：二进制数据项作为下标、在引用修饰中、作为 `OCCURS DEPENDING ON` 的对象、作为 `CALL` 的实参（那里的 "Restriction" 对 `BY REFERENCE` 只提到 `ZON` 和 `PAC`），或在 `PERFORM … TIMES` 和 `VARYING`、`SET`、`SEARCH` 和 `GO TO … DEPENDING ON` 中时是否被检查。在大型机不检查的某些地方进行检查，或者反之，会使程序在本应继续执行之处终止，或者反之。按同样的数据类型规则，针对区位十进制数或压缩十进制数带 `ABD` 的 `NUMCHECK` 也被拒绝。这样的无效数字在这里同样会使程序终止（上文的规则 `run.invalid-zoned`），但终止于读取其值之处，而不是 `NUMCHECK` 检查它之处：在每条语句之前检查每个发送项，带 `ALPHNUM` 时也检查移入数字的字母数字发送项，带 `LAX` 时某些值算作有效（6.4 版 Programming Guide 中的 "NUMCHECK"，SC27-8714-03，第 388-390 页）。`NUMCHECK` 带 `MSG` 时不起作用，因为它只增加一条消息。
 - 被拒绝的是 `ARITH(EXTEND)` 下的浮点运算，它以 128 位的十六进制浮点计算（6.4 版 Programming Guide 中的 "Intermediate results and arithmetic precision" 和 "Floating-point data and intermediate results"）。对此手册没有说明：每次运算的结果有多少位十六进制数字，以及如何舍入到这些位数；定点数据项从这样的数中获得多少位数字（"Conversions and precision" 对 `COMP-1` 给出 9 位、对 `COMP-2` 给出 18 位，对扩展精度则没有说明）；以及 `SQRT` 和 `LOG` 等浮点函数在扩展精度下的结果。在 `ARITH(COMPAT)` 下，运算结果取最接近的可表示数，如上文所述；而扩展精度下的函数需要的不止于此。
 
-用 cobc 3.2 探明的情况：它接受 `$SET` 和 `>>SET` 之后的任何名称，而它不认识的名称，例如 `TRUNC`、`APOST` 和 `IBMCOMP`，不起作用。它忽略 `CBL`、`PROCESS` 和 `>>PROPAGATE`，并给出警告。我们也这样做。因此 `CBL` 或 `PROCESS` 行中的 `DEFINE` 不会给 `>>DEFINE … AS PARAMETER` 提供值（用 `-std=default`、`ibm` 和 `mf` 实测；测试 `gnucobol_ignores_define_in_cbl_cobc_3_2_measured`）。我们不支持而它支持的内容会被拒绝：`ASSIGN` 的其他值、`CALLFH` 和 `REMOVE`，在后者下 cobc 3.2 什么都编译不了。`ADDRSV`、`ADDSYN`、`MAKESYN` 和 `OVERRIDE` 从其所在位置起改变保留字，在拷贝簿中以及对其后的程序也是如此。`COMP1"BINARY"` 使 `COMP-1` 成为与 `BINARY-SHORT SIGNED` 相同的数据项，其 PICTURE 不起作用；文件中最后一个 `COMP1` 对整个文件有效，无论它在何处（规则 `storage.comp-1`，`"float"` 或 `"binary-short"`）。`ASSIGN"EXTERNAL"` 和 `ASSIGN"DYNAMIC"` 对其后 `ASSIGN` 子句中的名称有效，在同一程序中也是如此，即使位于 `ASSIGN` 与名称之间，对其后的程序也有效。在 `ASSIGN"EXTERNAL"` 之后，这样的名称在未声明之处不会成为数据项。
+用 cobc 3.2 探明的情况：它接受 `$SET` 和 `>>SET` 之后的任何名称，而它不认识的名称，例如 `TRUNC`、`APOST` 和 `IBMCOMP`，不起作用。它忽略 `CBL`、`PROCESS` 和 `>>PROPAGATE`，并给出警告。我们也这样做。因此 `CBL` 或 `PROCESS` 行中的 `DEFINE` 不会给 `>>DEFINE … AS PARAMETER` 提供值（用 `-std=default`、`ibm` 和 `mf` 实测；测试 `gnucobol_ignores_define_in_cbl_cobc_3_2_measured`）。读取器按给它的方言跳过该 `DEFINE` 以及 `NODEFINE`。以库方式调用时，若解析时没有给方言，或给的方言与规则所针对的不同，程序会被拒绝，而不是在它们被另作处理的情况下运行：GnuCOBOL 的规则下它们已生效时，IBM 的规则下它们被忽略时（6.4 版 Programming Guide，SC27-8714-03，第 360-361 页；测试 `define_in_cbl_read_otherwise_refused_cobc_3_2_measured_sc27_8714_03_pp_360_361`）。我们不支持而它支持的内容会被拒绝：`ASSIGN` 的其他值、`CALLFH` 和 `REMOVE`，在后者下 cobc 3.2 什么都编译不了。`ADDRSV`、`ADDSYN`、`MAKESYN` 和 `OVERRIDE` 从其所在位置起改变保留字，在拷贝簿中以及对其后的程序也是如此。`COMP1"BINARY"` 使 `COMP-1` 成为与 `BINARY-SHORT SIGNED` 相同的数据项，其 PICTURE 不起作用；文件中最后一个 `COMP1` 对整个文件有效，无论它在何处（规则 `storage.comp-1`，`"float"` 或 `"binary-short"`）。`ASSIGN"EXTERNAL"` 和 `ASSIGN"DYNAMIC"` 对其后 `ASSIGN` 子句中的名称有效，在同一程序中也是如此，即使位于 `ASSIGN` 与名称之间，对其后的程序也有效。在 `ASSIGN"EXTERNAL"` 之后，这样的名称在未声明之处不会成为数据项。
 
 ### cobc 的选项
 

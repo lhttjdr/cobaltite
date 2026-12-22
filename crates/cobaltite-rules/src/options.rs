@@ -1021,6 +1021,26 @@ impl Settings {
         Family::of(&self.rules) == Some(Family::Ibm)
     }
 
+    /// Why DEFINE in a CBL or PROCESS line was not taken as these rules take it when the source was read: `ignored`
+    /// tells whether the reader ignored it. GnuCOBOL ignores the whole line (cobc 3.2, measured), so its DEFINE gives
+    /// no parameter; for IBM it gives one ("DEFINE" in the Programming Guide of 6.4, SC27-8714-03, pp. 360-361). The
+    /// reader does so by the dialect it is given (`ignoring_process_defines` of cobaltite-cobol), which a library
+    /// caller may not give, or give another one than these rules are for; the other families refuse the line anyway.
+    pub fn process_defines_read_otherwise(&self, ignored: bool) -> Option<&'static str> {
+        match (Family::of(&self.rules), ignored) {
+            (Some(Family::GnuCobol), false) => Some(
+                "not supported: DEFINE or NODEFINE in a CBL or PROCESS line which counted when the source was read, as cobc 3.2 \
+                 ignores the line (measured); the parser has to read the source with the dialect GC",
+            ),
+            (Some(Family::Ibm), true) => Some(
+                "not supported: DEFINE or NODEFINE in a CBL or PROCESS line which was ignored when the source was read, as for IBM they \
+                 count (Enterprise COBOL 6.4 Programming Guide, SC27-8714-03, pp. 360-361); the parser has to \
+                 read the source with the dialect IBM",
+            ),
+            _ => None,
+        }
+    }
+
     /// Takes the options of a line. Gives why some are refused.
     pub fn apply(&mut self, line: &Line, place: Place) -> Vec<String> {
         // Of the others nothing is known, and their programs are not executed.
@@ -1861,14 +1881,7 @@ fn ibm(s: &Setting, _: &Rules) -> Effect {
         ("INITIAL", None) => Effect::Initial(true),
         ("NOINITIAL", None) => Effect::Initial(false),
         ("NOCURRENCY" | "NOCURR", None) => Effect::Currency(None),
-        // "CURRENCY" in the Programming Guide of 6.4 (SC27-8714-03, p. 358): one character, which must not be a
-        // digit, one of the letters A, B, C, D, E, G, N, P, R, S, U, V, X, Z or their lower case, the space or
-        // one of * + - / , . ; ( ) " =.
-        ("CURRENCY" | "CURR", Some(sign)) if sign.chars().count() == 1 && sign.chars().all(is_ibm_currency_refused) => Refused(
-            "as the literal must not be a digit, A, B, C, D, E, G, N, P, R, S, U, V, X, Z, the space or one of * + - / , . ; ( ) \" = \
-             (Enterprise COBOL 6.4 Programming Guide, SC27-8714-03, p. 358)",
-        ),
-        ("CURRENCY" | "CURR", Some(sign)) if sign.chars().count() == 1 => Effect::Currency(sign.chars().next()),
+        ("CURRENCY" | "CURR", _) => ibm_currency(s),
         ("DEFINE" | "DEF", _) if !s.arguments.is_empty() => Effect::None,
         ("VLR", Some("COMPAT" | "C")) => Effect::CheckVarying(true),
         ("VLR", Some("STANDARD" | "S")) => Effect::CheckVarying(false),
@@ -1909,7 +1922,7 @@ fn ibm(s: &Setting, _: &Rules) -> Effect {
         ("NOADATA" | "NOCICS" | "NODEF" | "NODEFINE" | "NOEX" | "NOEXIT" | "NOMD" | "NOMDECK" | "NOSQL" | "NOSQLIMS" | "NOWD" | "NOWORD", None) => Effect::None,
         (name, _) if without_no(name, IBM_WITHOUT_EFFECT) => Effect::None,
         (
-            "AR" | "ARITH" | "CURR" | "CURRENCY" | "DEF" | "DEFINE" | "DISPSIGN" | "DS" | "INTDATE" | "JAVAIOP" | "JIOP" | "LP" | "NS" | "NSYMBOL" | "OPTFILE" | "OUT"
+            "AR" | "ARITH" | "DEF" | "DEFINE" | "DISPSIGN" | "DS" | "INTDATE" | "JAVAIOP" | "JIOP" | "LP" | "NS" | "NSYMBOL" | "OPTFILE" | "OUT"
             | "OUTDD" | "PGMN" | "PGMNAME" | "QUA" | "QUALIFY" | "TRUNC" | "VLR" | "WD" | "WORD" | "XMLPARSE" | "XP",
             _,
         ) => Refused(""),
@@ -1947,6 +1960,62 @@ fn numcheck_ends(arguments: &[String]) -> (bool, bool) {
 const NUMCHECK_ZONED: &str = "as a zoned or packed number which is not valid ends the program here where its value is read, \
                               not where NUMCHECK checks it: before each statement for each sending item, with ALPHNUM and \
                               LAX as the Enterprise COBOL 6.4 Programming Guide tells (SC27-8714-03, pp. 388-390)";
+
+/// [IBM] CURRENCY(literal) ("CURRENCY" in the Programming Guide of 6.4, SC27-8714-03, p. 358): "a valid COBOL
+/// alphanumeric literal (optionally a hexadecimal literal) that represents a single character", delimited "with
+/// either quotation marks or apostrophes", and not a figurative constant, a null-terminated, DBCS or national
+/// literal. It is read from the option as written, as `arguments` are in upper case and the case of the sign
+/// counts. The bytes of a hexadecimal literal are a character in the encoding of the source, as for the
+/// CURRENCY SIGN clause (`currency_literal` in cobaltite-semantics). The character must not be a digit, one of
+/// the letters A, B, C, D, E, G, N, P, R, S, U, V, X, Z or their lower case, the space or one of
+/// * + - / , . ; ( ) " =.
+fn ibm_currency(s: &Setting) -> Effect {
+    const FORM: &str = "as its literal must be one alphanumeric or hexadecimal literal in quotation marks or apostrophes, \
+                        not a figurative constant, a null-terminated, DBCS or national literal, which represents a single \
+                        character (Enterprise COBOL 6.4 Programming Guide, SC27-8714-03, p. 358)";
+    const HEX: &str = "as the bytes of its hexadecimal literal are not one character in the encoding of the source \
+                       (Enterprise COBOL 6.4 Programming Guide, SC27-8714-03, p. 358)";
+    const SIGN: &str = "as the literal must not be a digit, A, B, C, D, E, G, N, P, R, S, U, V, X, Z, the space or one of \
+                        * + - / , . ; ( ) \" = (Enterprise COBOL 6.4 Programming Guide, SC27-8714-03, p. 358)";
+    let inside = s.text.split_once('(').and_then(|(_, rest)| rest.strip_suffix(')')).map(str::trim);
+    let Some(inside) = inside.filter(|_| s.whole.len() == 1) else { return Refused(FORM) };
+    // `'it''s'`: what is between the quotes, with a doubled quote for one.
+    let quoted = |text: &str| -> Option<String> {
+        let quote = text.chars().next().filter(|c| matches!(c, '"' | '\''))?;
+        let inner = text[1..].strip_suffix(quote)?;
+        let doubled = format!("{quote}{quote}");
+        let pieces: Vec<&str> = inner.split(doubled.as_str()).collect();
+        (!pieces.iter().any(|p| p.contains(quote))).then(|| pieces.join(&quote.to_string()))
+    };
+    let hex = inside.strip_prefix(['X', 'x']).filter(|rest| rest.starts_with(['"', '\'']));
+    let value = match hex {
+        Some(hex) => {
+            let Some(digits) = quoted(hex) else { return Refused(FORM) };
+            // Only hexadecimal digits, in pairs: `from_str_radix` would also take a sign, as in X'+4'.
+            if digits.len() % 2 != 0 || !digits.chars().all(|c| c.is_ascii_hexdigit()) {
+                return Refused(FORM);
+            }
+            let bytes: Vec<u8> = (0..digits.len() / 2).map(|i| u8::from_str_radix(&digits[2 * i..2 * i + 2], 16).expect("hexadecimal digits")).collect();
+            let text = cobaltite_core::util::decode_bytes(&bytes);
+            if text.contains('\u{FFFD}') {
+                return Refused(HEX);
+            }
+            text
+        }
+        // Without quotes (a figurative constant too), or with Z, G, N or NX before them.
+        None => match quoted(inside) {
+            Some(value) => value,
+            None => return Refused(FORM),
+        },
+    };
+    let mut chars = value.chars();
+    match (chars.next(), chars.next()) {
+        (Some(c), None) if is_ibm_currency_refused(c) => Refused(SIGN),
+        (Some(c), None) => Effect::Currency(Some(c)),
+        _ if hex.is_some() => Refused(HEX),
+        _ => Refused(FORM),
+    }
+}
 
 /// [IBM] Whether the character cannot be the literal of CURRENCY ("CURRENCY" in the Programming Guide of 6.4,
 /// SC27-8714-03, p. 358).
@@ -3985,6 +4054,46 @@ mod tests {
             let all = refusals(Dialect::Ibm, Line::Process(option.clone()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {option}, as the literal must not be")), "{sign}: {all:?}");
             assert!(all[0].ends_with("(Enterprise COBOL 6.4 Programming Guide, SC27-8714-03, p. 358)"), "{all:?}");
+        }
+    }
+
+    /// Enterprise COBOL 6.4 Programming Guide, SC27-8714-03, p. 358: CURRENCY(literal), where the literal is "a valid
+    /// COBOL alphanumeric literal (optionally a hexadecimal literal) that represents a single character", delimited
+    /// "with either quotation marks or apostrophes", and not "a figurative constant", "a null-terminated literal", "a
+    /// DBCS literal" or "a national literal". The case of the literal is kept; the bytes of a hexadecimal literal are
+    /// a character in the encoding of the source (UTF-8 here), as for the CURRENCY SIGN clause.
+    #[test]
+    fn ibm_currency_literal_case_quotes_hex_sc27_8714_03_p358() {
+        let refused = |option: &str| refusals(Dialect::Ibm, Line::Process(option.into()), Place::BeforeAll);
+        // The case counts.
+        assert_eq!(cbl("CURRENCY('f')").currency, Some('f'));
+        assert_eq!(cbl("CURR(\"l\")").currency, Some('l'));
+        assert_eq!(cbl("CURRENCY('F')").currency, Some('F'));
+        assert_eq!(cbl("curr('w')").currency, Some('w'));
+        // Spaces inside the parentheses, and an apostrophe written twice.
+        assert_eq!(cbl("CURRENCY( '#' )").currency, Some('#'));
+        assert_eq!(cbl("CURRENCY('''')").currency, Some('\''));
+        // Hexadecimal literals.
+        assert_eq!(cbl("CURRENCY(X'24')").currency, Some('$'));
+        assert_eq!(cbl("CURRENCY(x\"40\")").currency, Some('@'));
+        assert_eq!(cbl("CURRENCY(X'C2A3')").currency, Some('£'));
+        assert_eq!(cbl("CURRENCY(X'66')").currency, Some('f'));
+        assert_eq!(cbl("NOCURRENCY CURRENCY('f') NOCURR").currency, None);
+        let form = "as its literal must be one alphanumeric or hexadecimal literal in quotation marks or apostrophes, not a \
+                    figurative constant, a null-terminated, DBCS or national literal, which represents a single character \
+                    (Enterprise COBOL 6.4 Programming Guide, SC27-8714-03, p. 358)";
+        for option in ["CURRENCY(F)", "CURR(L)", "CURRENCY(QUOTE)", "CURRENCY(SPACE)", "CURRENCY(Z'F')", "CURRENCY(G'F')", "CURRENCY(N'F')", "CURRENCY(NX'0046')", "CURRENCY('FF')", "CURRENCY('')", "CURRENCY", "CURRENCY('F')('L')", "CURRENCY(X'4')", "CURRENCY(X'GG')", "CURRENCY(X'+4')", "CURRENCY(X'-1')"] {
+            assert_eq!(refused(option), [format!("not supported: the option {option}, {form}")], "{option}");
+        }
+        let hex = "as the bytes of its hexadecimal literal are not one character in the encoding of the source \
+                   (Enterprise COBOL 6.4 Programming Guide, SC27-8714-03, p. 358)";
+        for option in ["CURRENCY(X'FF')", "CURRENCY(X'4142')", "CURRENCY(X'')"] {
+            assert_eq!(refused(option), [format!("not supported: the option {option}, {hex}")], "{option}");
+        }
+        // A hexadecimal literal for a character of the list is refused as that character is.
+        for option in ["CURRENCY(X'31')", "CURRENCY(X'45')", "CURRENCY(X'65')", "CURRENCY(X'20')", "CURRENCY(X'2A')", "CURRENCY(x'3d')"] {
+            let all = refused(option);
+            assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {option}, as the literal must not be")), "{all:?}");
         }
     }
 

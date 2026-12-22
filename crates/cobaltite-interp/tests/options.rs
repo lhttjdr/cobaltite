@@ -103,6 +103,24 @@ fn ibm_digits() {
     }
 }
 
+/// CURRENCY keeps the case of its literal (Programming Guide of 6.4, SC27-8714-03, p. 358), which goes through the
+/// parser as it is written, and editing puts in the sign in that case. A currency symbol is case sensitive (the
+/// CURRENCY SIGN clause, Language Reference of Enterprise COBOL 6.4, p. 129), so that with `f` an `F` in a picture
+/// is no symbol, and the item is refused.
+#[test]
+fn ibm_currency_option_case_sc27_8714_03_p358_language_reference_p129() {
+    let edited = "MOVE 12.5 TO A DISPLAY A";
+    with(IBM, "       CBL CURRENCY('f')", "01 A PIC ff9.99.", edited, "f12.50\n");
+    with(IBM, "       CBL CURR(\"w\")", "01 A PIC w(3)9.99.", edited, " w12.50\n");
+    with(IBM, "       CBL CURRENCY(X'66')", "01 A PIC ff9.99.", edited, "f12.50\n");
+    with(IBM, "       CBL CURRENCY(x'40')", "01 A PIC @@9.99.", edited, "@12.50\n");
+    let errors = lowered(IBM, &format!("       CBL CURRENCY('f')\n{}", program("T", "01 A PIC FF9.99.", edited))).map(|_| ()).unwrap_err();
+    let why = "picture FF9.99 has 'F', which is not the currency symbol 'f', as currency symbols are case sensitive (the CURRENCY SIGN clause, p. 129 of the Language Reference of Enterprise COBOL 6.4)";
+    assert!(errors.iter().any(|e| e.contains(why)), "{errors:?}");
+    let errors = lowered(IBM, &format!("       CBL CURRENCY(F)\n{}", program("T", "01 A PIC FF9.99.", edited))).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: the option CURRENCY(F), as its literal must be one alphanumeric or hexadecimal literal")), "{errors:?}");
+}
+
 #[test]
 fn ibm_others() {
     with(IBM, "       CBL APOST", "01 X PIC X(3) VALUE QUOTE.", "DISPLAY X QUOTE", "''''\n");
@@ -305,6 +323,33 @@ fn gnucobol_ignores_define_in_cbl_cobc_3_2_measured() {
         assert_eq!(shown(GC, "GC", &source(option)), "NOX\n", "{option}");
         assert_eq!(shown(IBM, "IBM", &source(option)), "X\n", "{option}");
     }
+}
+
+/// A library caller can give the parser no dialect, or another one than the rules are for. DEFINE or NODEFINE in a
+/// CBL line is then read otherwise than the rules take it: given to `>>DEFINE … AS PARAMETER` (or the parameters
+/// dropped) where cobc 3.2 ignores the line (measured), or ignored where IBM takes it (Programming Guide of 6.4,
+/// SC27-8714-03, pp. 360-361). That is refused, not executed.
+#[test]
+fn define_in_cbl_read_otherwise_refused_cobc_3_2_measured_sc27_8714_03_pp_360_361() {
+    let condition = ">>DEFINE X AS PARAMETER\n>>IF X DEFINED\nDISPLAY 'X'\n>>ELSE\nDISPLAY 'NOX'\n>>END-IF";
+    let source = |option: &str| format!("{option}\n{}", program("T", "01 N PIC 9.", condition));
+    let refused = |errors: Vec<String>, why: &str| assert!(errors.iter().any(|e| e.contains(why)), "{errors:?}");
+    let counted = "not supported: DEFINE or NODEFINE in a CBL or PROCESS line which counted when the source was read, as cobc 3.2 ignores the line (measured)";
+    let ignored = "not supported: DEFINE or NODEFINE in a CBL or PROCESS line which was ignored when the source was read, as for IBM they count (Enterprise COBOL 6.4 Programming Guide, SC27-8714-03, pp. 360-361)";
+    let options = ["       CBL DEFINE(X=1)", "       CBL DEF(X)", "       PROCESS DEF(X=1),APOST", "       CBL NODEFINE", "       PROCESS APOST,NODEF"];
+    for option in options {
+        // The rules of GnuCOBOL, the source read with no dialect or as IBM, which take the line.
+        refused(lowered(GC, &source(option)).map(|_| ()).unwrap_err(), counted);
+        refused(lowered_read_as(GC, Some("IBM"), &source(option)).map(|_| ()).unwrap_err(), counted);
+        // The rules of IBM, the source read as GnuCOBOL, which ignores it.
+        refused(lowered_read_as(IBM, Some("GC"), &source(option)).map(|_| ()).unwrap_err(), ignored);
+        // Read as the rules take it: no refusal.
+        assert!(lowered(IBM, &source(option)).is_ok(), "{option}");
+        assert!(lowered_read_as(IBM, Some("IBM"), &source(option)).is_ok(), "{option}");
+        assert!(lowered_read_as(GC, Some("GC"), &source(option)).is_ok(), "{option}");
+    }
+    // A line without DEFINE or NODEFINE is not looked at so.
+    assert!(lowered(GC, &source("       CBL APOST")).is_ok());
 }
 
 /// Measured with cobc 3.2: ASSIGN in a program counts for the names in the ASSIGN clauses after

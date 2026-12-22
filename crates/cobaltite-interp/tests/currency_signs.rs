@@ -57,6 +57,10 @@ fn refused(names: &str, picture: &str, dialect: Dialect, expected: &str) {
 #[test]
 fn hexadecimal_literals() {
     for dialect in DIALECTS {
+        // Only hexadecimal digits, in pairs: no sign, as `from_str_radix` would take.
+        for literal in ["X\"+4\"", "X\"-1\"", "X\"4\"", "X\"G0\""] {
+            refused(&format!("CURRENCY SIGN IS {literal}"), "9", dialect, "as it is not a right hexadecimal literal");
+        }
         assert_eq!(shown("CURRENCY SIGN IS X\"40\"", "@@9.99", dialect), "[ @5.00]\n", "{dialect:?}");
         assert_eq!(shown("CURRENCY SIGN IS X'40'", "@@9.99", dialect), "[ @5.00]\n", "{dialect:?}");
         assert_eq!(shown("CURRENCY SIGN IS X\"24\"", "$$9.99", dialect), "[ $5.00]\n", "{dialect:?}");
@@ -193,7 +197,9 @@ fn currency_strings() {
 /// A currency symbol in lower case, which IBM and Micro Focus allow (p. 129-130 of the Language Reference of
 /// Enterprise COBOL 6.4; HRLHLHPDF205): without PICTURE SYMBOL it is also the currency string, which editing puts
 /// in as it is. Micro Focus takes the symbol in upper case in a picture as the same symbol; for IBM "D" and "d"
-/// are different symbols, and two which differ only in case are refused, as pictures are read here in upper case.
+/// are different symbols ("Unlike all other PICTURE clause symbols, currency symbols are case sensitive", p. 129),
+/// so that with "f" an "F" in a picture is no symbol and the item is refused, and two which differ only in case
+/// are refused, as pictures are read here in upper case.
 #[test]
 fn symbols_in_lower_case() {
     for dialect in [Dialect::Ibm, Dialect::MicroFocus] {
@@ -201,6 +207,12 @@ fn symbols_in_lower_case() {
         assert_eq!(shown("CURRENCY SIGN IS \"EUR\" WITH PICTURE SYMBOL \"f\"", "f9.99", dialect), "[EUR5.00]\n", "{dialect:?}");
     }
     assert_eq!(shown("CURRENCY SIGN IS \"f\"", "FF9.99", Dialect::MicroFocus), "[ f5.00]\n");
+    let case = "which is not the currency symbol 'f', as currency symbols are case sensitive (the CURRENCY SIGN clause, p. 129 of the Language Reference of Enterprise COBOL 6.4)";
+    refused("CURRENCY SIGN IS \"f\"", "FF9.99", Dialect::Ibm, &format!("picture FF9.99 has 'F', {case}"));
+    refused("CURRENCY SIGN IS \"f\"", "fF9.99", Dialect::Ibm, &format!("picture fF9.99 has 'F', {case}"));
+    refused("CURRENCY SIGN IS \"EUR\" WITH PICTURE SYMBOL \"f\"", "F9.99", Dialect::Ibm, &format!("picture F9.99 has 'F', {case}"));
+    // Upper case symbols are not changed by it.
+    assert_eq!(shown("CURRENCY SIGN IS \"F\"", "FF9.99", Dialect::Ibm), "[ F5.00]\n");
     refused("CURRENCY SIGN IS \"F\" CURRENCY SIGN IS \"f\"", "9", Dialect::Ibm, "\"F\" and \"f\", which differ only in case");
 }
 
