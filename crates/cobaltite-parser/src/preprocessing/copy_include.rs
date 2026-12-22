@@ -157,9 +157,17 @@ impl CopyInclude {
         &self.problems
     }
 
-    /// The codes of the characters of the members read which the encoding has more than one code for.
-    pub fn source_bytes(&self) -> &cobaltite_core::sources::SourceBytes {
-        &self.bad_bytes.codes
+    /// The codes of the characters of the members read which the encoding has more than one code for,
+    /// and of the other files whose codes it shares ([`Self::with_codes`]).
+    pub fn source_bytes(&self) -> cobaltite_core::sources::SourceBytes {
+        self.bad_bytes.codes.borrow().clone()
+    }
+
+    /// Notes the codes of the members it reads in these, which the other stages of the parse share,
+    /// and which its replacing phrases compare ([`crate::tokens::cobol_tokens_with_codes`]).
+    pub fn with_codes(mut self, codes: crate::bad_bytes::SharedCodes) -> Self {
+        self.bad_bytes.codes = codes;
+        self
     }
 
     /// The bytes of the copybooks which are no character of the encoding, each with the token of its
@@ -628,11 +636,11 @@ impl CopyInclude {
             }
             // [Fujitsu] One group of DISJOINING and JOINING after another (p. 430 of V12.2).
             (None, Some(_)) => {
-                let all: Vec<_> = copy.children_named("joining").iter().filter_map(phrases_for_joining).flat_map(|p| p.iter().cloned().collect::<Vec<_>>()).collect();
+                let all: Vec<_> = copy.children_named("joining").iter().filter_map(|j| phrases_for_joining(j, &self.bad_bytes.codes)).flat_map(|p| p.iter().cloned().collect::<Vec<_>>()).collect();
                 (!all.is_empty()).then(|| Rc::new(all))
             }
             (None, None) if instructions.is_empty() => None,
-            (None, None) => Some(all_phrases_from(&instructions, self.debugging_lines)),
+            (None, None) => Some(all_phrases_from(&instructions, self.debugging_lines, &self.bad_bytes.codes)),
         };
 
         let Some(replaced) = replaced(copy) else { return false };

@@ -764,6 +764,18 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../crates/cobaltite-rules/src
 
 在下一行继续的字面量，一直到第 72 列都含有空格，即使文件中因编辑器删除而没有这些空格也是如此。在 VARIABLE 格式中是第 250 列，与 cobc 3.2 相同；其后的文本不是程序文本，GC 忽略它，其他方言拒绝它（[input.md](input.md#源程序的编码)）。按 IBM 的手册，并且对 GnuCOBOL 以外的所有其他方言，`REPLACING` 和 `REPLACE` 查找调试行中的单词时，就像 `D` 不存在一样：对 cobc 3.2 而言，这些行是注释。如果程序是 `WITH DEBUGGING MODE`，`cobaltite run` 和 `java` 会执行这些行。对 cobc 而言，该子句也适用于文件中其后的所有程序。在 `REPLACING` 和 `REPLACE` 比较的文本中，按标准（4.2.1，分隔符）和 Micro Focus 的语言参考，连字符不是分隔符：`==AB1234==` 不匹配 `AB1234-NAME` 中的部分。括号和冒号是分隔符，所以像 `==(TAG)==` 这样的伪文本会在 `(TAG)-WEEK` 中匹配，与 Micro Focus 关于部分单词替换的示例相同。IBM 也是如此：“parenthesis can also be used as delimiters, as in (TAG)”（Enterprise COBOL 6.4 Language Reference，SC27-8713-03，第 693-694 页），所以在 IBM 方言下，`(TAG)-ERR-NO` 经 `REPLACING ==(TAG)== BY ==X==` 成为 `X-ERR-NO`（测试 `ibm_replaces_parts_of_words_in_parentheses_lr_6_4_p_694`）。库文本可以在冒号中放置占位符，如 `:TAG:-NAME` 中的 `:TAG:`，用于部分单词替换（Visual COBOL 11.0 的 HRLHLHCOMP02，“The COPY Statement”）：它是单词的一部分，段名中也是如此（`:TAG:-SQL-ERROR-00.`）；单独出现时（`:CLAUSES:`）当作 REPLACING 要在那里放入的文本（测试 `placeholder_paragraph_names` 和 `issue_66_and_54_replacing`，在 crates/cobaltite-parser/tests/issues.rs）。
 
+`REPLACING` 和 `REPLACE` 逐字符匹配文本，同一字符的两个编码算两个字符（T0281）。
+- 例：Shift_JIS 的 ≒ 有 X'8790'（NEC 第 13 区）和 X'81E0'（JIS X 0208），纊 有 X'ED40' 和 X'FA5C'。解码后每对都是同一个 Unicode 字符，所以读取时保留这类字符各自的编码；含其中一个编码的伪文本、单词和字面量，不匹配含另一个编码的库文本，`LEADING` 和 `TRAILING` 也一样。
+- Micro Focus：COPY（HRLHLHCOMP02）和 REPLACE（HRLHLHCOMP03）"if, and only if, ... equal, character for character" 时才匹配；一个字符的两种表示不视为等价（HRLHLHDBCS01S007）。IBM Enterprise COBOL 6.4 语言参考 p.702 相同。调查记录在 [evidence.md](evidence.md#two-code-characters)。
+- 不是从文件读入的文本（编辑器）只有 Unicode 字符，用不同编码读入的文件的编码无法比较：这两种情况按文本判断。
+- 测试：crates/cobaltite-parser/tests/two_codes.rs。
+
+用户定义的名字和字面量的比较也区分这两个编码（T0281）。
+- 名字：数据名、条件名、文件名、段落名和节名，只在这类字符的编码上不同的，是两个名字；引用找到用相同编码写的定义，限定符（`OF`、`IN`）也找到用相同编码写的组、文件或节。没有定义使用其编码的引用是未定义的，消息会说明有同样字符但编码不同的名字（HRLHLHDBCS01S007）。
+- 字面量保留源程序的编码（T0276），所以关系条件、`88 VALUE ... THRU` 和 `EVALUATE` 比较字节：DBCS 字面量 `G"..."` 按编码的二进制值（HRLHLHDBCS0ZU902），字母数字字面量按本机排序序列（HRLHLHPDF60C）。含这类字符的 DBCS 字面量，在哪个编码下都是 DBCS 字面量。
+- 含这类字符的国家字面量被拒绝：手册没有指出转换它们的表（HRLHLHCLANU014F003；测试 `national_literals_with_two_code_characters_refused_hrlhlhclanu014f003`）。
+- 测试：crates/cobaltite-interp/tests/two_code_comparisons.rs。
+
 带 `USE FOR DEBUGGING` 的节只在使用 `--debugging` 时执行，相当于 GnuCOBOL 的 `COB_SET_DEBUG=1` 和 IBM 的运行时选项 `DEBUG`。`cobaltite java` 略去这些节，因为 Java 没有这样的开关。`DEBUG-ITEM` 中的内容由规则 `debug-item` 决定。IBM 的手册没有说明 `DEBUG-LINE` 中的行号如何存放，也没有说明 `DEBUG-CONTENTS` 有多长。我们存放前面补零的行号，`DEBUG-CONTENTS` 中为 30 个字符。在以下情况中，我们不照 cobc 3.2 的做法，因为那必定是错误：
 
 - cobc 的 `LENGTH OF DEBUG-ITEM` 总是 86，即使对某个数据项而言 `DEBUG-CONTENTS` 更长。

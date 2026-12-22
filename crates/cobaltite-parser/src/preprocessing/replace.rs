@@ -25,6 +25,8 @@ pub struct Replace {
     grammars: Arc<Grammars>,
     grammar: &'static str,
     debugging_lines: bool,
+    /// The codes of the files of the parse, which its phrases compare ([`crate::bad_bytes::SharedCodes`]).
+    codes: crate::bad_bytes::SharedCodes,
     pending: VecDeque<Data>,
     handled: Vec<Rc<Tree>>,
     /// What the statements use of the syntax of some dialects, for strict mode.
@@ -43,11 +45,17 @@ impl Replace {
             grammars,
             grammar,
             debugging_lines,
+            codes: Default::default(),
             pending: VecDeque::new(),
             handled: Vec::new(),
             dialect_uses: Vec::new(),
             problems: Vec::new(),
         }
+    }
+
+    /// The codes of the files of the parse, which its phrases compare.
+    pub fn with_codes(self, codes: crate::bad_bytes::SharedCodes) -> Replace {
+        Replace { codes, ..self }
     }
 
     /// REPLACE statements which could not be handled.
@@ -119,7 +127,7 @@ impl Replace {
         } else if replace.has_child("replacing") {
             let also = replace.descendant(&["replacing", "also"]).is_some();
             let instructions = statement::replacement_instructions(&replace);
-            ReplacementData::new(true, !also, all_phrases_from(&instructions, self.debugging_lines))
+            ReplacementData::new(true, !also, all_phrases_from(&instructions, self.debugging_lines, &self.codes))
         } else {
             // Something strange is afoot, like someone messing with the
             // grammar.

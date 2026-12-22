@@ -54,7 +54,7 @@ pub(crate) fn references(model: &mut Model, options: &Options) {
         let written = items.iter().enumerate().filter(|(_, x)| x.copy_of.is_none());
         let entries = written.map(|(i, x)| (Rc::as_ptr(&x.node), i)).collect();
         let (references, issues, reported) = (Vec::new(), Vec::new(), HashSet::new());
-        let mut r = Resolver { model, id, rules: &model.programs[id].settings.rules, cics, dli, hirdb, pro_cobol: options.pro_cobol, declared: declared.as_deref(), in_host_name: false, clash: false, entries, in_type: None, provided: None, procedure_names: model.programs[id].procedures.iter().map(|p| p.name.as_str()).collect(), locals: HashSet::new(), visible: HashSet::new(), references, issues, reported, dereferences: Vec::new() };
+        let mut r = Resolver { model, id, rules: &model.programs[id].settings.rules, cics, dli, hirdb, pro_cobol: options.pro_cobol, declared: declared.as_deref(), in_host_name: false, clash: false, entries, in_type: None, provided: None, procedure_names: model.programs[id].procedures.iter().map(|p| p.name.as_str()).collect(), locals: HashSet::new(), visible: HashSet::new(), references, issues, reported, dereferences: Vec::new(), codes: &options.source_bytes, written: None, in_other_codes: false };
         r.walk(&unit, Place::default());
         let (references, issues, dereferences) = (r.references, r.issues, r.dereferences);
         let p = &mut model.programs[id];
@@ -121,6 +121,15 @@ struct Resolver<'a> {
     dereferences: Vec<Dereference>,
     /// Undefined names are reported once.
     reported: HashSet<(String, bool)>,
+    /// The codes of the characters of the source which the encoding has more than one code for
+    /// ([`Options::source_bytes`]): a name with one of them is not that with the other
+    /// ([`Self::written_alike`]).
+    codes: &'a cobaltite_core::sources::SourceBytes,
+    /// The name being added is not defined, but one of its text is, in other codes.
+    in_other_codes: bool,
+    /// The name whose definitions are looked for, and its qualifiers, which they and their containers
+    /// must be written alike with.
+    written: Option<(Rc<Tree>, Vec<Rc<Tree>>)>,
 }
 
 impl Resolver<'_> {
@@ -752,7 +761,10 @@ impl Resolver<'_> {
         }
         // The function, even if an item has the name, as cobc 3.2 does with -fintrinsics.
         let is_function = wanted.is_empty() && self.rules.provided.is_intrinsic_without_function(&name);
+        // Its definitions are those of this name which are written alike.
+        self.written = Some((node.clone(), qualifiers.to_vec()));
         let (mut found, clash) = if is_function { (Vec::new(), false) } else { self.host_candidates(&name, &wanted) };
+        self.written = None;
         if let (true, Some(table)) = (found.len() > 1, key_of) {
             let own: Vec<Target> = found.iter().copied().filter(|t| self.is_in_table(*t, table)).collect();
             if own.len() == 1 {
@@ -830,8 +842,10 @@ impl Resolver<'_> {
             }
         };
         self.clash = clash;
+        self.in_other_codes = matches!(outcome, Outcome::Undefined) && !self.candidates(&name, &wanted).is_empty();
         self.add(name, wanted, node, outcome, false);
         self.clash = false;
+        self.in_other_codes = false;
     }
 
     /// The source text of the value of a constant which holds here.
@@ -1027,6 +1041,7 @@ impl Resolver<'_> {
                 .map(|&definition| Target { program: id, definition })
                 .filter(|t| id == self.id || p.is_global(t.definition))
                 .filter(|t| qualifies(&self.chain(*t), qualifiers))
+                .filter(|t| self.written.as_ref().is_none_or(|(w, q)| self.written_alike(w, t) && self.qualified_alike(t, q)))
                 .filter(|t| kept(t))
                 .collect();
             // [MF] What a block declares is only known in it, and goes before others there.
@@ -1107,13 +1122,11 @@ impl Resolver<'_> {
     }
 
     /// Qualifiers are references, too: to the containing items.
-    fn qualifiers(&mut self, nodes: &[Rc<Tree>], target: Target) {
-        let model = self.model;
-        let p = &model.programs[target.program];
-        let Some(item) = self.item_of(target) else {
-            // The name of a switch.
-            return nodes.iter().for_each(|n| self.data(n, &[], None));
-        };
+    /// The items which contain the item of a definition, innermost first, and the file of its record,
+    /// which qualifiers name; `None` for a definition of no item, as a switch.
+    fn containers(&self, target: Target) -> Option<Vec<Definition>> {
+        let p = &self.model.programs[target.program];
+        let item = self.item_of(target)?;
         let mut containers: Vec<Definition> = Vec::new();
         let mut at = if matches!(target.definition, Definition::Item(_)) { p.items[item].parent } else { Some(item) };
         while let Some(i) = at {
@@ -1121,14 +1134,44 @@ impl Resolver<'_> {
             at = p.items[i].parent;
         }
         containers.extend(p.items[p.record_of(item)].file.map(Definition::File));
+        Some(containers)
+    }
+
+    /// Whether a container has the name of a qualifier, written alike ([`Self::written_alike`]).
+    fn names_container(&self, program: ProgramId, d: Definition, node: &Tree, name: &str) -> bool {
+        let p = &self.model.programs[program];
+        let named = match d {
+            Definition::Item(i) => p.items[i].name.as_deref() == Some(name),
+            Definition::File(i) => p.files[i].name == name,
+            _ => false,
+        };
+        named && self.written_alike(node, &Target { program, definition: d })
+    }
+
+    /// Whether the qualifiers name containers of the definition, in order, each written as the
+    /// container is: a qualifier with a character in another code names another group
+    /// (HRLHLHDBCS01S007), as [`Self::qualifiers`] finds them.
+    fn qualified_alike(&self, t: &Target, nodes: &[Rc<Tree>]) -> bool {
+        if nodes.is_empty() || self.codes.is_empty() {
+            return true;
+        }
+        let Some(containers) = self.containers(*t) else { return true };
+        let mut containers = containers.into_iter();
+        nodes.iter().all(|n| {
+            let name = name_of(n);
+            containers.any(|d| self.names_container(t.program, d, n, &name))
+        })
+    }
+
+    fn qualifiers(&mut self, nodes: &[Rc<Tree>], target: Target) {
+        let Some(containers) = self.containers(target) else {
+            // The name of a switch.
+            return nodes.iter().for_each(|n| self.data(n, &[], None));
+        };
         let mut containers = containers.into_iter();
         for n in nodes {
             let name = name_of(n);
-            let found = containers.find(|d| match *d {
-                Definition::Item(i) => p.items[i].name.as_ref() == Some(&name),
-                Definition::File(i) => p.files[i].name == name,
-                _ => false,
-            });
+            let found = containers.find(|d| self.names_container(target.program, *d, n, &name));
             if let Some(definition) = found {
                 let outcome = Outcome::Resolved(Target { program: target.program, definition });
                 self.references.push(Reference { name, qualifiers: Vec::new(), node: n.clone(), outcome });
@@ -1153,11 +1196,13 @@ impl Resolver<'_> {
         let name = name_of(name_node);
         let model = self.model;
         let p = &model.programs[self.id];
-        let named: Vec<usize> = (0..p.procedures.len()).filter(|&i| p.procedures[i].name == name).collect();
+        let alike = |i: &usize| self.written_alike(name_node, &Target { program: self.id, definition: Definition::Procedure(*i) });
+        let named: Vec<usize> = (0..p.procedures.len()).filter(|&i| p.procedures[i].name == name).filter(alike).collect();
         let found: Vec<usize> = match &section {
             Some(s) => {
-                let s = name_of(s);
-                let in_s = |i: &usize| p.procedures[*i].section.is_some_and(|x| p.procedures[x].name == s);
+                let (node, s) = (s, name_of(s));
+                let alike = |x: usize| self.written_alike(node, &Target { program: self.id, definition: Definition::Procedure(x) });
+                let in_s = |i: &usize| p.procedures[*i].section.is_some_and(|x| p.procedures[x].name == s && alike(x));
                 named.into_iter().filter(in_s).collect()
             }
             None => {
@@ -1181,12 +1226,34 @@ impl Resolver<'_> {
             }
         }
         let qualifiers = section.iter().map(|s| name_of(s)).collect();
+        self.in_other_codes = matches!(outcome, Outcome::Undefined) && p.procedures.iter().any(|x| x.name == name);
         self.add(name, qualifiers, name_node, outcome, true);
+        self.in_other_codes = false;
+    }
+
+    /// Whether the name of a definition is written as `node` is, whose text is the same: two codes
+    /// of one character, as X'8790' and X'81E0' of ≒ or X'ED40' and X'FA5C' of 纊 in Shift_JIS, are
+    /// two characters, and so names with them are two names (HRLHLHDBCS01S007 of Visual COBOL: "its
+    /// DBCS and SBCS representations will not be regarded as equivalent"; T0281,
+    /// docs/evidence.md "two-code-characters"). Where a code is not known, the text decides
+    /// ([`cobaltite_core::sources::SourceBytes::same_codes`]).
+    fn written_alike(&self, node: &Tree, t: &Target) -> bool {
+        if self.codes.is_empty() {
+            return true;
+        }
+        let Some(name) = self.model.programs[t.program].name_node(t.definition) else { return true };
+        let tokens = |n: &Tree| -> Vec<cobaltite_core::TokenRef> { n.tokens_after_preprocessing().into_iter().filter(counts).collect() };
+        self.codes.same_characters(&tokens(node), &tokens(name))
     }
 
     fn add(&mut self, name: String, qualifiers: Vec<String>, node: &Rc<Tree>, outcome: Outcome, procedure: bool) {
         let full = std::iter::once(&name).chain(&qualifiers).map(|s| s.as_str()).collect::<Vec<_>>().join(" OF ");
         let what = match &outcome {
+            Outcome::Undefined if self.in_other_codes => Some(format!(
+                "{} is not defined: a name of the same characters is, but in other codes of the encoding of the source, \
+                 and two codes of one character are two characters (HRLHLHDBCS01S007)",
+                if procedure { format!("the section or paragraph {full}") } else { full.clone() }
+            )),
             Outcome::Undefined if procedure => Some(format!("there is no section or paragraph {full}")),
             Outcome::Undefined => Some(format!("{full} is not defined")),
             // Pro*COBOL: "Qualify elementary names to avoid ambiguity", as GROUP.ITEM (Pro*COBOL

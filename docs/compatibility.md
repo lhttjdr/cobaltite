@@ -1155,6 +1155,18 @@ paragraph (`:TAG:-SQL-ERROR-00.`), and where it stands alone (`:CLAUSES:`) it is
 REPLACING puts there (tests `placeholder_paragraph_names` and `issue_66_and_54_replacing` in
 crates/cobaltite-parser/tests/issues.rs).
 
+`REPLACING` and `REPLACE` match text character for character, and two codes of one character are two characters (T0281).
+- Example: ≒ at X'8790' (NEC row 13) and at X'81E0' (JIS X 0208) of Shift_JIS, or 纊 at X'ED40' and X'FA5C'. Decoding gives one character of Unicode for each pair, so the reader keeps the code of each such character, and pseudo-text, words and literals with it in one code do not match library text with the other, also with `LEADING` and `TRAILING`.
+- Micro Focus: COPY (HRLHLHCOMP02) and REPLACE (HRLHLHCOMP03) match "if, and only if, ... equal, character for character"; two representations of a character are not taken as equivalent (HRLHLHDBCS01S007). IBM Enterprise COBOL 6.4 Language Reference p.702 says the same. The search is in [evidence.md](evidence.md#two-code-characters).
+- Text which is not read from a file (an editor) has only the character of Unicode, and files read in different encodings have codes which cannot be compared: there the text decides.
+- Tests: crates/cobaltite-parser/tests/two_codes.rs.
+
+User-defined names and comparisons of literals tell the two codes apart too (T0281).
+- Names: data-names, condition-names, file names, paragraph and section names which differ only in the code of such a character are two names; a reference finds the definition written in its codes, and a qualifier (`OF`, `IN`) the group, file or section written in its codes. One whose codes no definition has is not defined, and the message says that a name of the same characters is, in other codes (HRLHLHDBCS01S007).
+- Literals keep the code of the source (T0276), so relation conditions, `88 VALUE ... THRU`, and `EVALUATE` compare the bytes: DBCS literals `G"..."` by the binary value of their codes (HRLHLHDBCS0ZU902), alphanumeric ones by the native collating sequence (HRLHLHPDF60C). A DBCS literal with such a character is a DBCS literal in either code.
+- National literals with such a character are refused: the table which converts them is not named (HRLHLHCLANU014F003; test `national_literals_with_two_code_characters_refused_hrlhlhclanu014f003`).
+- Tests: crates/cobaltite-interp/tests/two_code_comparisons.rs.
+
 Sections with `USE FOR DEBUGGING` are only performed with `--debugging`, as with `COB_SET_DEBUG=1` for
 GnuCOBOL and the run-time option `DEBUG` for IBM. `cobaltite java` leaves them out, as there is no such switch for Java. What `DEBUG-ITEM` has is the rule `debug-item`. The
 manual of IBM does not say how `DEBUG-LINE` has the line, nor how long `DEBUG-CONTENTS` is. We put the
