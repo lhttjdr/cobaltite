@@ -3673,6 +3673,12 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   - `DISPLAY` and `STOP` with a literal convert what they show to ASCII, `ACCEPT` converts what it gets to EBCDIC,
     also for a number. The name of a program in an item is converted for `CALL`, `CANCEL` and `SET … TO ENTRY`; a
     literal is the name itself.
+  - What the description of the input gives programs is EBCDIC, as all data, in `run` and in compiled programs alike:
+    - `parm`, `parameters` and what a program which is not there sets by `calls`: texts are converted, also into
+      groups and edited items, and `rest = "spaces"` is `X"40"`;
+    - numbers are put as by a `MOVE`: zoned digits `X"F0"` to `X"F9"` with the sign of IBM, packed and binary numbers
+      as they are; `{ hex = … }` gives the bytes themselves;
+    - a text with characters beyond ASCII is refused before the first program starts, as for literals.
   - Records of line sequential files, of files written with `ADVANCING` and of printers are ASCII on disk: they are
     converted after `READ` and before `WRITE`, `REWRITE` and the lines of reports (8.11.1). So spaces at the end are
     left out, tabs become spaces and a NUL comes before a control character as for ASCII records: `X"05"` is written
@@ -3698,10 +3704,11 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
     `CURRENT-DATE`; `ORD`, `CHAR`, `MAX`, `MIN`, `ORD-MAX` and `ORD-MIN` take the bytes themselves, in the order of
     EBCDIC (`ORD("A")` is 194), and so do `HEX-OF` and `BIT-OF`, and what `HEX-TO-CHAR` and `BIT-TO-CHAR` give. The
     currency sign of `NUMVAL-C` is that of the program, in EBCDIC as a literal.
-  - Refused for now, with the reason: national and DBCS items (also `NATIONAL-OF` and `DISPLAY-OF`),
+  - Refused for now, with the reason: national and DBCS items (also `NATIONAL-OF` and `DISPLAY-OF`), `COMMAND-LINE-LINKAGE` where the program gets the command line (no manual tells whether it is converted; see [evidence](evidence.md#micro-focus-command-line-linkage-with-charsetebcdic)),
     the extensions of Micro Focus to `ACCEPT` and `DISPLAY` (8.11.2 says that they are not supported with EBCDIC
-    data), the screen, the communication module, `EXEC SQL`, `EXEC CICS`, `EXEC DLI`, XML and JSON, objects and
-    debugging. Java refuses `CHARSET"EBCDIC"`. `NATIVE"EBCDIC"` without it is refused, as it would
+    data), the screen, the communication module, `EXEC SQL`, the commands of `EXEC CICS` which read the description
+    of the input or write to the output, `EXEC DLI`, XML and JSON, objects and debugging. The other commands of
+    `EXEC CICS` run in EBCDIC, with the EIB ([CICS](cics.md#charsetebcdic)). Java refuses `CHARSET"EBCDIC"`. `NATIVE"EBCDIC"` without it is refused, as it would
     compare ASCII characters in the order of EBCDIC; `CHARSET"ASCII"` sets `NATIVE"ASCII"` at once (HRCDRHCDIR4I).
   - The dialects which set it (`DIALECT"OSVS"`, `"DOSVS"`, `"VSC21"` to `"VSC24"`, `"COBOL370"` to `"COBOL372"`,
     `"ENTCOBOL"`, `"MVS"`, `"OS390"` and `"BS2000"`) set the directives of their pages, and are refused with the
@@ -4206,7 +4213,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   - A program which another calls is as without it, as the directive page says it is only for the top program
     of the run unit.
   - In Java a program with parameters is not run first, so the translation refuses it there.
-  - The page shows the parameter only by its example: it does not say whether the name of the program is in the text, nor how the arguments are separated, which are taken from `ACCEPT ... FROM COMMAND-LINE`. The page of `command_line_linkage` (HRRTRHRTCF05) is not among the manuals here and could not be fetched (2026-12-17).
+  - The page shows the parameter only by its example: it does not say whether the name of the program is in the text, nor how the arguments are separated, which are taken from `ACCEPT ... FROM COMMAND-LINE`. The page of `command_line_linkage` (HRRTRHRTCF05, in Japanese for Visual COBOL 3.0 to 11.0 and Enterprise Developer 5.0 to 11.0 in `reference/micro-focus/`) shows the same structure and says only that the text is the arguments which are passed; it answers neither question either.
 - The directives of Micro Focus for .NET and JVM code (HRCDRHCDIR01 of Visual COBOL 11.0) are left out, as Cobaltite does not produce such code. All the others have a rule here, or are accepted, refused or without effect by the lists of [options.rs](../crates/cobaltite-rules/src/options.rs).
 - `DECLARE"1"` of Micro Focus (GUID-7A717371; GUID-E7356F19 for the `DECLARE` statement): the items of `DECLARE`
   are in the LOCAL-STORAGE SECTION and keep what they have from one entry into their section or paragraph to the
@@ -4921,7 +4928,7 @@ the interpreter.
 | `DESCRIBE`, `PREPARE ... INTO` | ◐ for the `SQLDA` of Db2, without `INPUT` and labels |
 | `OPEN`, `FETCH`, `EXECUTE` with a descriptor | ◐ for the `SQLDA` of Db2 with pointers, with the `SQLTYPE` 448, 452, 456, 480, 484, 492, 496, 500 and 504; host-variable arrays for a rowset of `FETCH` and for `EXECUTE` with `FOR n ROWS`. Compiled programs refuse 480 of IBM, which is hexadecimal |
 | Result sets of procedures | ✘ |
-| `EXEC CICS` | ◐ only with `--input`; the [common commands](cics.md#commands). Tasks which `START` starts are executed one after the other, in an order which is Cobaltite's own, as the API reference leaves it to CICS. Commands for files and queues with `SYSID` of a remote system of the description are shipped to its files and queues; `START` there is only written; `LINK` and `CANCEL` there are refused ([function shipping](cics.md#function-shipping)). Containers take code pages by IANA name or CCSID and `CONVERTST(NOCONVERT)`; data whose CCSID would change is refused, except between the UTF-16 CCSIDs 1200, 1201 and 1202 ([conversion of containers](cics.md#conversion-of-containers)) |
+| `EXEC CICS` | ◐ only with `--input`; the [common commands](cics.md#commands). Tasks which `START` starts are executed one after the other, in an order which is Cobaltite's own, as the API reference leaves it to CICS. Commands for files and queues with `SYSID` of a remote system of the description are shipped to its files and queues; `START` there is only written; `LINK` and `CANCEL` there are refused ([function shipping](cics.md#function-shipping)). Containers take code pages by IANA name or CCSID and `CONVERTST(NOCONVERT)`; data whose CCSID would change is refused, except between the UTF-16 CCSIDs 1200, 1201 and 1202 ([conversion of containers](cics.md#conversion-of-containers)). With `CHARSET"EBCDIC"` only the commands whose characters are names and texts which CICS sets run, with the EIB in EBCDIC, and `LINK` and `XCTL` to programs which only the description tells of, whose values are put converted to EBCDIC; the rest is refused ([CHARSET"EBCDIC"](cics.md#charsetebcdic)) |
 | `EXEC DLI`, `CALL 'CBLTDLI'`, `CALL 'AIBTDLI'` | ◐ only with `--input`, which has the PCBs, the databases and the messages; the [common calls and commands](dli.md#calls-and-commands) |
 | `JSON GENERATE`, `XML GENERATE` | ◐ for IBM, Micro Focus and GnuCOBOL, see [XML and JSON](#xml-and-json) |
 | `JSON PARSE`, `XML PARSE` | ◐ for IBM and Micro Focus; cobc 3.2 does not have them |
@@ -5055,7 +5062,7 @@ position.
 | The communication module | ✔ with the messages of a description of the input, or the system of `COBALTITE_MCS` |
 | Pointers, `ADDRESS OF`, `ALLOCATE`, `FREE`, `BASED`, `PROCEDURE-POINTER`, `FUNCTION-POINTER`, `PROGRAM-POINTER`, `SET … TO ENTRY` | ✔ as the interpreter has them, with its addresses |
 | `EXEC SQL`, also `PREPARE`, `EXECUTE`, cursors, `DESCRIBE`, an `SQLDA` and `WHENEVER` | ✔ with a description of the input, which has [what it gives](input.md#sql), as `run --input` |
-| `EXEC CICS` | ◐ with a description of the input, as `run --input`; `LINK` ends the run as not supported where a program at the new link level has storage which still has a `COMMAREA` or whose address was given (see [native.md](native.md)); the tasks which `START` starts come after the first one, as with `run`; function shipping and the code pages of containers as with `run` |
+| `EXEC CICS` | ◐ with a description of the input, as `run --input`; `LINK` ends the run as not supported where a program at the new link level has storage which still has a `COMMAREA` or whose address was given (see [native.md](native.md)); the tasks which `START` starts come after the first one, as with `run`; function shipping and the code pages of containers as with `run`. With `CHARSET"EBCDIC"` only the commands whose characters are names and texts which CICS sets run, with the EIB in EBCDIC, and `LINK` and `XCTL` to programs which only the description tells of, whose values are put converted to EBCDIC; the rest is refused ([CHARSET"EBCDIC"](cics.md#charsetebcdic)) |
 | DL/I | ◐ `EXEC DLI` with a description of the input, as `run --input`, and the PCBs as the parameters of the first program, and `CALL 'CBLTDLI'` and `CALL 'AIBTDLI'` |
 | `JSON GENERATE`, `JSON PARSE`, `XML GENERATE`, `XML PARSE` | ✔ as `run` has them |
 | Object-oriented COBOL | ◐ for Micro Focus, of classes written in COBOL, with Base and Behavior of the class library and the NilObject, which `NIL` and a null object reference refer to, CharacterArray, ByteArray, the collections and the classes of intrinsic data, class extensions, the `PROCEDURE DIVISION` of a class and `WITH DATA`, and SortedCollection, Callback, entryCallback, Filename and the ExceptionManager with "raiseException" of Base, whose sort method, method, program and exception handler the runtime calls, as `run` has them; refused when it is executed: an item which is not an object reference after `RETURNING` of "invoke" of a Callback or an entryCallback. For IBM ✘ |

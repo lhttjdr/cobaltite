@@ -264,6 +264,8 @@ pub trait Executes {
         let Some(Value::Name(operand, longest)) = option(c, name) else { return Ok(None) };
         let mut bytes = self.characters(operand, *longest)?;
         bytes.truncate(*longest);
+        // With CHARSET"EBCDIC" the name is EBCDIC, and what it is compared with ASCII.
+        let bytes = cobaltite_runtime::charset::to_ascii_bytes(&bytes);
         Ok(Some(String::from_utf8_lossy(&bytes).trim_end_matches([' ', '\0']).to_string()))
     }
 
@@ -350,9 +352,11 @@ pub trait Executes {
         if length < size {
             return wrong(format!("{name} sets {size} characters, but {} has only {length}", self.target(p).name));
         }
+        // CICS makes the text in the characters of the program: EBCDIC with CHARSET"EBCDIC".
+        let text = cobaltite_runtime::charset::from_ascii_bytes(text);
         let target = self.bytes_mut(at, size);
-        target.fill(b' ');
-        target[..text.len()].copy_from_slice(text);
+        target.fill(cobaltite_runtime::charset::local(b' '));
+        target[..text.len()].copy_from_slice(&text);
         Ok(())
     }
 

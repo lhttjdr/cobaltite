@@ -143,6 +143,9 @@ after it as with `MOVE`. An edited item gets its characters as they are.
 A value has to fit: it is an error if characters or digits would be lost. `{ hex = "000C" }`
 gives the bytes as they are for any item, and needs exactly as many as that has.
 
+With `CHARSET"EBCDIC"` of Micro Focus texts and numbers are put in EBCDIC, as all data; a text beyond ASCII is
+refused before the run starts ([compatibility](compatibility.md), `CHARSET"EBCDIC"`).
+
 ## Parameters
 
 Each has the name of a parameter, and either `value` for all of it, or `values` for the items

@@ -2154,3 +2154,15 @@ The page of 2022 lists STRING_SPLIT, LTRIM, RTRIM and TRIM among what is new, bu
 - Visual COBOL 12.0, TRUNCINC, BRiMJM_KwBhc0QKOTiep9A: "$SET: Initial", a value from 8 to 255, default `TRUNCINC"10"`.
 - Visual COBOL 12.0, Key to Compiler Directives, lEF4ca4sYyeWktZC6C4gow: "Initial" means "only allowed on a $SET statement before the first line of COBOL code".
 - Visual COBOL 11.0 (Japanese), HRCDRHCDIRCC: "$SET： 最初の行", the translation of Initial. Server Express 4.0 SP2 has no TRUNCINC (`TRUNCCOPY` covered the names of `++INCLUDE` there).
+
+<a id="micro-focus-command-line-linkage-with-charsetebcdic"></a>
+
+## Micro Focus: COMMAND-LINE-LINKAGE with CHARSET"EBCDIC"
+
+**Searched on 2026-12-22.** No page tells whether the command line which `COMMAND-LINE-LINKAGE` gives the main program is converted to EBCDIC with `CHARSET"EBCDIC"`. Cobaltite refuses that before the program starts, in `run` and compiled programs; without a parameter the program runs. Conclusion: [compatibility.md](compatibility.md), `CHARSET"EBCDIC"`.
+
+- COMMAND-LINE-LINKAGE, GUID-5C6BEF2F of Visual COBOL 11.0 (Japanese): the parameter (a length and the text), nothing on EBCDIC or CHARSET.
+- The tunable `command_line_linkage`, HRRTRHRTCF05 of Visual COBOL 3.0 to 11.0 and Enterprise Developer 5.0 to 11.0 (Japanese, all in `reference/micro-focus/`): nothing on EBCDIC.
+- CHARSET, HRCDRHCDIR1T of Visual COBOL 11.0: only that library routines which take or give alphanumeric data do not work with EBCDIC, as that data has to be ASCII; nothing on the command line.
+- 8.11 of the Programmer's Guide to Writing Programs of Server Express 2.0 (`prnals`): converted for DISPLAY, ACCEPT and names given to the system; the command line is not named.
+- `ACCEPT … FROM COMMAND-LINE` is refused with `CHARSET"EBCDIC"` too (an extension of `ACCEPT`, which 8.11.2 says is not supported with EBCDIC data).

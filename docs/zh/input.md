@@ -132,6 +132,8 @@ keys = ["4711{Tab}Smith{Enter}", "{F3}"]
 
 值必须放得下：如果会丢失字符或数字位，就是错误。`{ hex = "000C" }` 为任何数据项按原样给出字节，且字节数必须与该数据项的字节数完全相同。
 
+使用 Micro Focus 的 `CHARSET"EBCDIC"` 时，文本和数字和所有数据一样以 EBCDIC 放入；含 ASCII 以外字符的文本在运行开始前被拒绝（[兼容性](compatibility.md)，`CHARSET"EBCDIC"`）。
+
 ## 参数
 
 每个参数有参数的名字，以及表示全部内容的 `value` 或表示其中各数据项的 `values`。如果这些不是全部内容，`rest` 说明其余部分的内容：`"spaces"`、`"low-values"`、`"initialized"`（数字为零，其他为空格），或 `"unknown"`。没有它就是错误。末尾的参数可以省略；此时调用程序时不带这些参数，`cobaltite sql` 除外（见下文）。

@@ -2741,6 +2741,10 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
   - ゾーン 10 進数の数字は `X"F0"` から `X"F9"` で、符号はメインフレームと同じく数字の中にあります：正の数は `X"C0"` から `X"C9"`、負の数は `X"D0"` から `X"D9"` です（HRLHLHCLANU933）。分離符号は `X"4E"` または `X"60"` です。このとき `SIGN"ASCII"` の符号の付いた数字は読みません。`SIGN` がそう書いているのは ASCII のデータについてだけだからです。
   - 文字はバイトで比較します。つまり EBCDIC の順序で、小文字、大文字、それから数字です（8.11.3）。`ALPHABET … IS NATIVE` はこの順序です。このとき `STANDARD-1`、`STANDARD-2`、`ASCII` は拒否します。
   - `DISPLAY` とリテラル付きの `STOP` は表示するものを ASCII に、`ACCEPT` は受け取ったものを EBCDIC に変換します。数でも同じです。項目の中のプログラム名は `CALL`、`CANCEL`、`SET … TO ENTRY` のときに変換します。リテラルは名前そのものです。
+  - 入力の記述がプログラムに与えるものは、すべてのデータと同じく EBCDIC です。`run` でもコンパイルしたプログラムでも同じです。
+    - `parm`、`parameters`、存在しないプログラムが `calls` で設定するもの：テキストは変換します。集団項目や編集項目に入れるときも同じで、`rest = "spaces"` は `X"40"` です。
+    - 数は `MOVE` と同じように入れます。ゾーン数字は `X"F0"` から `X"F9"` で符号は IBM の形、パック数と 2 進数はそのままです。`{ hex = … }` はバイトそのものです。
+    - ASCII 以外の文字を含むテキストは、リテラルと同じく、最初のプログラムが始まる前に拒否します。
   - 行順ファイル、`ADVANCING` で書くファイル、プリンターのレコードはディスク上では ASCII です：`READ` の後で変換し、`WRITE`、`REWRITE`、報告書の行は書く前に変換します（8.11.1）。そのため末尾の空白を省くこと、タブを空白にすること、制御文字の前に NUL を置くことは ASCII のレコードと同じです：`X"05"` は NUL とタブとして書かれます。`FILE STATUS` はすべてのデータと同じく EBCDIC で、ファイル名はリテラルでも項目の中でも ASCII に変換します。
   - 「Both the called and the calling programs must be compiled with the same setting for the CHARSET directive」（8.11.1）。そのため一つの実行の文字集合は一つで、`run` もコンパイルしたプログラムも、両方が混ざったプログラムは拒否します。
   - DISPLAY 形式の表（HRLHLHACHA01）は、`X"C0"` と `X"D0"` を Net Express 3.1、Visual COBOL 8.0 と 11.0、Enterprise Developer 11.0 のマニュアルでは `(` と `)`、Object COBOL 4.1 と Server Express 2.0 のマニュアル（lracha）では `{` と `}` としています。`{` と `}` を採ります：符号の表（HRLHLHCLANU933）がこれらのバイトに示すのはそれで、CDRA も同じです。一方 `(` と `)` は CCSID 37 では `X"4D"` と `X"5D"` です。
@@ -2748,7 +2752,7 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
   - `SORT` と `MERGE` は文字をバイトの順序、つまり EBCDIC の順序で、数を値で並べます。レコードを埋めるのは EBCDIC の空白です。
   - 編集項目は ASCII と同じように作ってから変換します：符号、小数点、空白、通貨記号、アスタリスク、挿入文字は EBCDIC で、編集項目からの `MOVE` もそのように読みます。
   - 組み込み関数は同じ ASCII の文字で処理し、EBCDIC の文字を返します（`UPPER-CASE`、`NUMVAL`、`CURRENT-DATE` など）。`ORD`、`CHAR`、`MAX`、`MIN`、`ORD-MAX`、`ORD-MIN` はバイトそのものを EBCDIC の順序で扱います（`ORD("A")` は 194）。`HEX-OF` と `BIT-OF`、`HEX-TO-CHAR` と `BIT-TO-CHAR` の結果も同じです。`NUMVAL-C` の通貨記号はプログラムのもので、リテラルと同じく EBCDIC です。
-  - 今のところ理由とともに拒否するもの：national 項目、DBCS 項目（`NATIONAL-OF` と `DISPLAY-OF` も）、Micro Focus による `ACCEPT` と `DISPLAY` の拡張（8.11.2 は EBCDIC のデータではサポートされないとしています）、画面、通信モジュール、`EXEC SQL`、`EXEC CICS`、`EXEC DLI`、XML と JSON、オブジェクト、デバッグ。Java は `CHARSET"EBCDIC"` を拒否します。それなしの `NATIVE"EBCDIC"` は、ASCII の文字を EBCDIC の順序で比較することになるので拒否します。`CHARSET"ASCII"` はすぐに `NATIVE"ASCII"` を設定します（HRCDRHCDIR4I）。
+  - 今のところ理由とともに拒否するもの：national 項目、DBCS 項目（`NATIONAL-OF` と `DISPLAY-OF` も）、プログラムがコマンド ラインを受け取る場合の `COMMAND-LINE-LINKAGE`（変換するかどうかを述べたマニュアルがありません。[証拠](evidence.md#micro-focus-command-line-linkage-with-charsetebcdic)を参照）、Micro Focus による `ACCEPT` と `DISPLAY` の拡張（8.11.2 は EBCDIC のデータではサポートされないとしています）、画面、通信モジュール、`EXEC SQL`、入力の記述を読むか出力に書く `EXEC CICS` のコマンド、`EXEC DLI`、XML と JSON、オブジェクト、デバッグ。`EXEC CICS` のほかのコマンドは EIB とともに EBCDIC で実行します（[CICS](cics.md#charsetebcdic)）。Java は `CHARSET"EBCDIC"` を拒否します。それなしの `NATIVE"EBCDIC"` は、ASCII の文字を EBCDIC の順序で比較することになるので拒否します。`CHARSET"ASCII"` はすぐに `NATIVE"ASCII"` を設定します（HRCDRHCDIR4I）。
   - これを設定する方言（`DIALECT"OSVS"`、`"DOSVS"`、`"VSC21"` から `"VSC24"`、`"COBOL370"` から `"COBOL372"`、`"ENTCOBOL"`、`"MVS"`、`"OS390"`、`"BS2000"`）は、ページにある指令を設定し、ほかの `DIALECT` と同じく、そのうちサポートしない最初の指令を理由に拒否します：`DIALECT"OSVS"` では `NOANS85`、`DIALECT"MVS"` では `COBFSTATCONV` です。方言は、そのページの指令がすべてサポートされるときだけ受け付けます（HRCDRHCDIR2P）。一つずつ調べた結果（2026-12-17。options.rs のテスト `micro_focus_dialects_and_what_keeps_them_refused` が一覧を固定）：`ACU`、`ANS85`、`MF` は受け付けます。残りは次の指令で拒否されます（それぞれを拒否する理由と調べたことは下を参照）：
     - 残りでいちばん近い `"VSC23"`、`"VSC24"`、`"COBOL370"` から `"COBOL372"`、`"ENTCOBOL"`、`"OS390"`：`COBFSTATCONV`、`HOSTFD`、`INDD`、`OUTDD` だけで拒否されます。
     - `"VSC21"` と `"VSC22"`：さらに `NOANS85`。
@@ -2886,7 +2890,7 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
   - パラメーターのない最初のプログラムは何も受け取りません。パラメーターが複数あるとき、それが `BY VALUE` のとき、記述に `parm` か `parameters` があるとき、CICS か IMS のときは、メッセージを出して実行を終えます。
   - ほかのプログラムから呼ばれるプログラムは、指令がないときと同じです。指令のページによると、実行単位の最上位プログラムにだけ有効だからです。
   - Java ではパラメーターのあるプログラムを最初に実行しないため、翻訳で拒否します。
-  - ページはこのパラメーターを例でしか示していません。テキストにプログラム名が含まれるかどうか、引数をどう区切るかは書かれておらず、`ACCEPT ... FROM COMMAND-LINE` に合わせています。`command_line_linkage` のページ（HRRTRHRTCF05）はここのマニュアルになく、取得もできませんでした（2026-12-17）。
+  - ページはこのパラメーターを例でしか示していません。テキストにプログラム名が含まれるかどうか、引数をどう区切るかは書かれておらず、`ACCEPT ... FROM COMMAND-LINE` に合わせています。`command_line_linkage` のページ（HRRTRHRTCF05。`reference/micro-focus/` に Visual COBOL 3.0 から 11.0 と Enterprise Developer 5.0 から 11.0 の日本語版があります）も同じ構造を示し、テキストは渡される実際の引数だとしか言っておらず、どちらの問いにも答えていません。
 - Micro Focus の .NET と JVM のコード用の指令（Visual COBOL 11.0 の HRCDRHCDIR01）は扱いません。Cobaltite はそのようなコードを生成しないためです。ほかの指令はすべて、ここに規則があるか、[options.rs](../../crates/cobaltite-rules/src/options.rs) の一覧によって受け付け、拒否、または効果なしになります。
 - Micro Focus の `DECLARE"1"`（GUID-7A717371。`DECLARE` 文は GUID-E7356F19）：`DECLARE` の項目は局所記憶節に置かれ、節や段落に入るたびに前の内容を保ちます。そのため `PERFORM` の後に実行前の値へ戻すことはしません。既定の `DECLARE"2"` では入るたびに新たに割り当て、値のない項目の内容はそのとき未定義です。ページによると `DECLARE"1"` はパラメーター化セクションを含むプログラムではサポートされないため、そこでは拒否します。1 と 2 以外の値も拒否します。
 - Micro Focus の `EOF-1A`（GUID-F58A04C3）：文字 x"1A" でソース ファイルが終わり、その後ろ（その行の行末を除く）は読みません。コピーファイルの中では `COPY` の後からソースを読み続けます。`NOEOF-1A` では普通の文字として扱います。どちらが既定かは、ページのとおりプラットフォームによります：Windows では `EOF-1A`、UNIX では `NOEOF-1A` です。プラットフォームは規則のもので（`platform = "windows"` または `"unix"`）、ソースを読むコンピューターではありません。わからないときは、ソースを終わらせる x"1A" のあるプログラムは実行しません。ソースがどこで終わるかがわからないためです。x"00" x"1A" は文字 x"1A" で（`NULL-ESCAPE`）、ファイルの末尾でも同じです（Object COBOL 4.1 の fhfile、30.2.1.1："except when preceded by a null character"）。そのため Micro Focus のソースは末尾の x"1A" を残して読みます。ほかの方言のソースは、x"1A" だけの行であってもそれを除いて読みます。
@@ -3290,7 +3294,7 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 | `DESCRIBE`、`PREPARE ... INTO` | ◐ Db2 の `SQLDA` について。`INPUT` とラベルは不可 |
 | 記述子付きの `OPEN`、`FETCH`、`EXECUTE` | ◐ ポインタを伴う Db2 の `SQLDA` について。`SQLTYPE` 448、452、456、480、484、492、496、500、504。ホスト変数配列は `FETCH` の行セットと `FOR n ROWS` 付きの `EXECUTE` で可。コンパイルしたプログラムは IBM の 480（16 進）を拒否する |
 | プロシージャの結果セット | ✘ |
-| `EXEC CICS` | ◐ `--input` 付きでのみ；[一般的なコマンド](cics.md#コマンド)。`START` が開始するタスクは一つずつ、Cobaltite 独自の順序で実行される。API リファレンスが順序を CICS に任せているため。記述のリモートシステムの `SYSID` を持つファイルとキューのコマンドは、そのシステムのファイルとキューにシップされる。そこへの `START` は書き出されるだけで、`LINK` と `CANCEL` は拒否される（[機能シップ](cics.md#function-shipping)）。コンテナは IANA の名前か CCSID のコードページと `CONVERTST(NOCONVERT)` を受け付け、CCSID が変わるデータは拒否される。ただし UTF-16 の CCSID 1200、1201、1202 の間は変換する（[コンテナの変換](cics.md#conversion-of-containers)） |
+| `EXEC CICS` | ◐ `--input` 付きでのみ；[一般的なコマンド](cics.md#コマンド)。`START` が開始するタスクは一つずつ、Cobaltite 独自の順序で実行される。API リファレンスが順序を CICS に任せているため。記述のリモートシステムの `SYSID` を持つファイルとキューのコマンドは、そのシステムのファイルとキューにシップされる。そこへの `START` は書き出されるだけで、`LINK` と `CANCEL` は拒否される（[機能シップ](cics.md#function-shipping)）。コンテナは IANA の名前か CCSID のコードページと `CONVERTST(NOCONVERT)` を受け付け、CCSID が変わるデータは拒否される。ただし UTF-16 の CCSID 1200、1201、1202 の間は変換する（[コンテナの変換](cics.md#conversion-of-containers)）。`CHARSET"EBCDIC"` では、文字が名前と CICS の設定するテキストだけのコマンドだけを EIB を EBCDIC にして実行し、記述だけが伝えるプログラムへの `LINK` と `XCTL` も実行して、その値を EBCDIC に変換して入れます。残りは拒否します（[CHARSET"EBCDIC"](cics.md#charsetebcdic)） |
 | `EXEC DLI`、`CALL 'CBLTDLI'`、`CALL 'AIBTDLI'` | ◐ `--input` 付きでのみ。それが PCB、データベース、メッセージを持つ；[一般的な呼び出しとコマンド](dli.md#呼び出しとコマンド) |
 | `JSON GENERATE`、`XML GENERATE` | ◐ IBM、Micro Focus、GnuCOBOL について。[XML と JSON](#xml-と-json) を参照 |
 | `JSON PARSE`、`XML PARSE` | ◐ IBM と Micro Focus について；cobc 3.2 は持っていない |
@@ -3397,7 +3401,7 @@ COBOL で定義されていないことが二つあり、`cobaltite run` と異�
 | 通信モジュール | ✔ 入力の記述のメッセージ、または `COBALTITE_MCS` のシステムで |
 | ポインタ、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED`、`PROCEDURE-POINTER`、`FUNCTION-POINTER`、`PROGRAM-POINTER`、`SET … TO ENTRY` | ✔ インタプリタと同じく、そのアドレスで |
 | `EXEC SQL`。`PREPARE`、`EXECUTE`、カーソル、`DESCRIBE`、`SQLDA`、`WHENEVER` も | ✔ 入力の記述で。それが[返すもの](input.md#sql)を持つ。`run --input` と同じ |
-| `EXEC CICS` | ◐ 入力の記述で。`run --input` と同じ。新しいリンクレベルのプログラムが、まだ `COMMAREA` を持つ記憶域またはアドレスが渡された記憶域を持つ場合、`LINK` はサポートしていないものとして実行を終了させる（[native.md](native.md) を参照）。`START` が開始するタスクは、`run` と同じく最初のタスクの後に来る。機能シップとコンテナのコードページは `run` と同じ |
+| `EXEC CICS` | ◐ 入力の記述で。`run --input` と同じ。新しいリンクレベルのプログラムが、まだ `COMMAREA` を持つ記憶域またはアドレスが渡された記憶域を持つ場合、`LINK` はサポートしていないものとして実行を終了させる（[native.md](native.md) を参照）。`START` が開始するタスクは、`run` と同じく最初のタスクの後に来る。機能シップとコンテナのコードページは `run` と同じ。`CHARSET"EBCDIC"` では、文字が名前と CICS の設定するテキストだけのコマンドだけを EIB を EBCDIC にして実行し、記述だけが伝えるプログラムへの `LINK` と `XCTL` も実行して、その値を EBCDIC に変換して入れます。残りは拒否します（[CHARSET"EBCDIC"](cics.md#charsetebcdic)） |
 | DL/I | ◐ 入力の記述での `EXEC DLI`。`run --input` と同じ。PCB は最初のプログラムのパラメータとして。`CALL 'CBLTDLI'` と `CALL 'AIBTDLI'` も |
 | `JSON GENERATE`、`JSON PARSE`、`XML GENERATE`、`XML PARSE` | ✔ `run` と同じ |
 | オブジェクト指向 COBOL | ◐ Micro Focus の COBOL で書かれたクラス、クラスライブラリの Base と Behavior、`NIL` と空のオブジェクト参照が指す NilObject、CharacterArray、ByteArray、コレクションのクラス、組み込みデータのクラス、クラス拡張、クラスの `PROCEDURE DIVISION`、`WITH DATA`、そして SortedCollection、Callback、entryCallback、Filename、Base の "raiseException" を含む ExceptionManager（その並べ替えメソッド、メソッド、プログラム、例外ハンドラは実行時ライブラリが呼び出す）を含む、`run` と同じ。実行時に拒否：Callback または entryCallback の "invoke" の `RETURNING` の後の、オブジェクト参照でないデータ項目。IBM は ✘ |

@@ -2136,3 +2136,15 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
 - Visual COBOL 12.0、TRUNCINC、BRiMJM_KwBhc0QKOTiep9A：「$SET: Initial」、値は 8 から 255、既定は `TRUNCINC"10"`。
 - Visual COBOL 12.0、Key to Compiler Directives、lEF4ca4sYyeWktZC6C4gow：「Initial」は「only allowed on a $SET statement before the first line of COBOL code」の意味。
 - Visual COBOL 11.0（日本語）HRCDRHCDIRCC：「$SET： 最初の行」が Initial の訳。Server Express 4.0 SP2 には TRUNCINC がありません（そこでは `TRUNCCOPY` が `++INCLUDE` の名前も扱いました）。
+
+<a id="micro-focus-command-line-linkage-with-charsetebcdic"></a>
+
+## Micro Focus：CHARSET"EBCDIC" での COMMAND-LINE-LINKAGE
+
+**2026-12-22 に調査。** `COMMAND-LINE-LINKAGE` がメイン プログラムに渡すコマンド ラインを `CHARSET"EBCDIC"` で EBCDIC に変換するかどうかを述べたページはありません。Cobaltite はこの場合をプログラムの開始前に拒否します。`run` でもコンパイルしたプログラムでも同じで、パラメーターがなければプログラムは実行します。結論は [compatibility.md](compatibility.md) の `CHARSET"EBCDIC"` にあります。
+
+- COMMAND-LINE-LINKAGE、Visual COBOL 11.0（日本語）の GUID-5C6BEF2F：パラメーター（長さとテキスト）だけで、EBCDIC や CHARSET には触れていません。
+- チューナー `command_line_linkage`、Visual COBOL 3.0 から 11.0 と Enterprise Developer 5.0 から 11.0（日本語、すべて `reference/micro-focus/`）の HRRTRHRTCF05：EBCDIC には触れていません。
+- CHARSET、Visual COBOL 11.0 の HRCDRHCDIR1T：英数字のデータを受け取るか返すライブラリ ルーチンは EBCDIC では動作しない（そのデータは ASCII である必要がある）とだけあり、コマンド ラインには触れていません。
+- Server Express 2.0 の Programmer's Guide to Writing Programs 8.11（`prnals`）：DISPLAY、ACCEPT、システムに渡す名前を変換するとあり、コマンド ラインは挙げていません。
+- `ACCEPT … FROM COMMAND-LINE` も `CHARSET"EBCDIC"` では拒否します（`ACCEPT` の拡張で、8.11.2 は EBCDIC のデータではサポートされないとしています）。

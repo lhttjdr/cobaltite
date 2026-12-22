@@ -209,6 +209,23 @@ pub trait Control: Executes {
         let (at, length) = self.target_at(p)?;
         let t = self.target(p);
         let (name, kind) = (t.name.to_string(), t.kind.clone());
+        // With CHARSET"EBCDIC" a text of the description, which is ASCII, is put in EBCDIC: as CICS TS and an
+        // Enterprise Server region in EBCDIC give it (HCOMCMJCLOS027 of Enterprise Developer 11.0).
+        if let (crate::Value::Text(text), true) = (value, cobaltite_runtime::charset::ebcdic()) {
+            if !matches!(kind, cobaltite_runtime::Kind::Text) || !text.is_ascii() {
+                return wrong(format!(
+                    "not supported: {name} gets {text:?} of the description of the input with CHARSET\"EBCDIC\", as a text is converted to EBCDIC here only when it is ASCII and the item alphanumeric"
+                ));
+            }
+            if text.len() > length {
+                return wrong(format!("{text:?} is too long for {name}, which has {length} bytes"));
+            }
+            let target = self.bytes_mut(at, length);
+            target.fill(cobaltite_runtime::charset::local(b' '));
+            target[..text.len()].copy_from_slice(&cobaltite_runtime::charset::from_ascii_bytes(text.as_bytes()));
+            return Ok(());
+        }
+        // A number is put as by a MOVE, so with CHARSET"EBCDIC" zoned digits are EBCDIC (`given::give`).
         crate::given::give(&name, &kind, self.bytes_mut(at, length), value)?;
         Ok(())
     }
