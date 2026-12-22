@@ -670,9 +670,24 @@ fn undefined_passed_and_released() {
         ("UPASSC", "CALL 'UPASSCS' USING BY CONTENT R. DISPLAY 'NO'."),
         ("UPASSP", "CALL 'UPASSPS' USING R(1:3). DISPLAY R(1:3) '|'. DISPLAY R."),
         ("UPASSW", "CALL 'UPASSWS' USING W. DISPLAY W '|'. DISPLAY R(3:2)."),
+        ("UPASSB", "CALL 'UPASSBS' USING BY CONTENT R(1:3). DISPLAY R(4:1)."),
     ];
     let groups: Vec<Vec<String>> = calls.iter().map(|(name, procedure)| vec![main(name, procedure), sub(&format!("{name}S"))]).collect();
     check_groups("undefined passed by call", &groups, &[]);
+    // STRING in a program called forgets only the marks of its own storage, not those of its caller.
+    let callee = "IDENTIFICATION DIVISION.\nPROGRAM-ID. UKEPTS.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+                  SELECT G ASSIGN TO '@/UKEPTS.dat' FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
+                  FD G RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 GR PIC X(6).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(6).\n\
+                  PROCEDURE DIVISION.\nSTRING 'X' DELIMITED BY SIZE INTO W. DISPLAY 'DONE'. GOBACK.\n";
+    let caller = main("UKEPT", "CALL 'UKEPTS'. DISPLAY R(1:3) '|'. DISPLAY R.");
+    check_groups("undefined kept by callee", &[vec![caller, callee.to_string()]], &[]);
+    // Nor does a program called without such a file, also not at the end of the INPUT PROCEDURE of its SORT.
+    let callee = "IDENTIFICATION DIVISION.\nPROGRAM-ID. UKSRTS.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT W ASSIGN TO 'w'.\n\
+                  DATA DIVISION.\nFILE SECTION.\nSD W.\n01 SR.\n 05 SK PIC X(3).\nPROCEDURE DIVISION.\nM SECTION. M1.\n\
+                  SORT W ASCENDING KEY SK INPUT PROCEDURE GIVE OUTPUT PROCEDURE TAKE. GOBACK.\n\
+                  GIVE SECTION. G1. RELEASE SR FROM 'XYZ'.\nTAKE SECTION. T1. RETURN W AT END DISPLAY 'NONE' NOT AT END DISPLAY SR END-RETURN.\n";
+    let caller = main("UKSRT", "CALL 'UKSRTS'. DISPLAY R(1:3) '|'. DISPLAY R.");
+    check_groups("undefined kept by callee with SORT", &[vec![caller, callee.to_string()]], &[]);
     let sorted = |name: &str, release: &str| {
         format!(
             "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\

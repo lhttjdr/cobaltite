@@ -25,6 +25,12 @@ impl Translator<'_> {
         undefined::has_tracked(self.ir)
     }
 
+    /// The program whose storage the marks which it makes are in, as `Cobol.forget` forgets only
+    /// those (`cobaltite_ir::undefined::own_watched`).
+    fn owner(&self) -> String {
+        quoted(self.ir.name.as_bytes())
+    }
+
     /// Whether READ can leave bytes of the record area of this file undefined.
     pub fn tracks_file(&self, file: FileId) -> bool {
         undefined::tracks(&self.ir.rules, &self.ir.files[file])
@@ -117,7 +123,11 @@ impl Translator<'_> {
                     }
                     continue;
                 }
-                let mut these: Vec<Cow<Place>> = undefined::uses(o).into_iter().map(Cow::Borrowed).collect();
+                // As the interpreter: a MOVE uses only the bytes which reach its receiving item.
+                let mut these: Vec<Cow<Place>> = match self.ir.carries_undefined {
+                    true => undefined::uses(o).into_iter().map(Cow::Borrowed).collect(),
+                    false => undefined::used(self.ir, o),
+                };
                 these.retain(|p| !set.iter().any(|s| same(s, p)));
                 used.extend(these);
                 set.extend(changed(o));
@@ -130,12 +140,9 @@ impl Translator<'_> {
                 self.method.line(line);
             }
             // A CALL forgets the marks of what the program called can change (`undefined::call_forgotten`).
-            let called: Option<Vec<&Place>> = (ends.iter().filter(|e| matches!(e, End::Call { .. })))
-                .map(|e| undefined::call_forgotten(self.ir, e))
-                .collect::<Option<Vec<_>>>()
-                .map(|v| v.concat());
+            let called: Vec<&Place> = ends.iter().flat_map(|e| undefined::call_forgotten(e)).collect();
             let ends_known = ends.iter().all(|e| undefined::end_is_followed(e) || undefined::end_forgotten(e).is_some() || matches!(e, End::Call { .. }));
-            let forgotten: Option<Vec<&Place>> = forgotten.zip(called).map(|(a, b)| [a, b].concat());
+            let forgotten: Option<Vec<&Place>> = forgotten.map(|a| [a, called].concat());
             match forgotten.filter(|_| ends_known) {
                 Some(places) => {
                     for p in places {
@@ -144,7 +151,7 @@ impl Translator<'_> {
                         }
                     }
                 }
-                None => self.method.line("Cobol.forget();"),
+                None => self.method.line(format!("Cobol.forget({});", self.owner())),
             }
             return Ok(());
         }
@@ -209,7 +216,8 @@ impl Translator<'_> {
         let (Some(_), Operation::Move { to, .. }) = (self.carried(o), o) else { return Ok(false) };
         for t in to {
             let area = self.watched_area(t)?.expect("what a watched item is moved to is watched");
-            self.method.line(format!("Cobol.carry({taken}, {area}, {});", undefined::is_justified(t)));
+            let owner = self.owner();
+            self.method.line(format!("Cobol.carry({taken}, {area}, {}, {owner});", undefined::is_justified(t)));
         }
         Ok(true)
     }
@@ -249,7 +257,7 @@ impl Translator<'_> {
     pub fn read_to(&self, file: FileId, area: &str) -> Option<String> {
         let name = &self.fields.files[file];
         let file_name = quoted(self.ir.files[file].name.as_bytes());
-        self.tracks_file(file).then(|| format!("Cobol.readTo({area}, {name}.length(), {file_name});"))
+        self.tracks_file(file).then(|| format!("Cobol.readTo({area}, {name}.length(), {file_name}, {});", self.owner()))
     }
 
     /// Before WRITE or REWRITE: what checks the part of the record which is written.

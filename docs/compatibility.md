@@ -1628,20 +1628,24 @@ This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefine
     items. A `MOVE` of undefined bytes to them is the error.
   - Nor does a program carry marks which can go back to the program which called it (`USING`, or a
     `GOBACK`, `EXIT PROGRAM` or end of its procedure division which can be reached), unless it is the
-    first program of the run. A statement of its caller which forgets all marks forgets also those of
-    its own `WORKING-STORAGE`, which keeps its contents until the next call; so there a `MOVE` of
+    first program of the run. Its own `WORKING-STORAGE` keeps its contents until the next call, and
+    marks carried there would have to be kept across the calls; this is not done, so there a `MOVE` of
     undefined bytes is the error.
     - In Java the first program of the run is the one whose class gets `main`, which no other
       program calls; it need not be the first source (`ksub.cbl kmain.cbl` starts with `KMAIN`).
       Every program which others call is never the first.
+- A statement which is not followed and does not tell what it changes forgets only the marks of its
+  program's own storage, which only that program marks. So `STRING` in a program called leaves the
+  undefined bytes of its caller's record undefined.
 - A `CALL` uses its arguments, and passing undefined bytes is the error, at the `CALL`.
   - Evidence: `BY REFERENCE` the item "occupies the same storage area as the data item in the called
     program", and `BY CONTENT` the program called gets its value ("CALL statement", pp. 320 and 321).
     No program called checks what its `LINKAGE` items have, so it cannot carry the marks.
   - After the `CALL` only the marks of its `BY REFERENCE` arguments and its `RETURNING` item are
     forgotten: the rest of a record which was passed in part stays undefined.
-  - All marks are forgotten there when such a record is `GLOBAL` or `EXTERNAL`, or a statement takes its
-    address, as another program can change it then.
+  - The marks of a record which is `GLOBAL`, `EXTERNAL` or of a `GLOBAL` file, or whose address a
+    statement takes, stay too, though another program can change it: a later use of its undefined
+    bytes is refused rather than let through.
   - A program with a `CALL` still carries no marks with `MOVE`.
   - What the program called puts after the end of its argument, into the rest of the record, keeps the
     marks: a later use of those bytes is refused.

@@ -1082,7 +1082,7 @@ impl<'a> Machine<'a> {
             }
         } else if !undefined::end_is_followed(end) {
             if undefined::end_forgotten(end).is_none() {
-                self.undefined.clear();
+                self.forget_own();
             }
         } else if !self.undefined.is_empty() {
             self.check_all(&undefined::end_uses(end))?;

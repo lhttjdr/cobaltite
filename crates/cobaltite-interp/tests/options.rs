@@ -584,6 +584,64 @@ fn ibm_rest_of_area_passed_by_call() {
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
+/// The address which CALL passes BY CONTENT is put into a copy, which forgets nothing else: the
+/// arguments after it are checked ("CALL statement", pp. 320 and 321 of the Language Reference of
+/// 6.4). OMITTED passes nothing. The record of a GLOBAL file keeps its
+/// marks after the CALL, though another program can change it: a later use is refused rather than
+/// let through ("READ statement notes").
+#[test]
+fn ibm_rest_of_area_passed_with_addresses() {
+    let long = "with-a-name-so-long-that-the-names-of-its-files-go-past-column-72";
+    let folder = std::env::temp_dir().join(format!("cobaltite-options-{}-addresses-{long}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let undefined = cobaltite_ir::undefined::message("R", "F");
+    let cases = [
+        ("", "CALL 'SUB' USING BY CONTENT ADDRESS OF W R", undefined.clone()),
+        ("", "CALL 'SUB' USING BY CONTENT ADDRESS OF W R(1:3)\n    DISPLAY R", format!("CALLED ABC\n{undefined}")),
+        ("", "CALL 'SUB' USING OMITTED R(1:3)\n    DISPLAY R", format!("CALLED ABC\n{undefined}")),
+        (" IS GLOBAL", "CALL 'SUB' USING OMITTED R(1:3)\n    DISPLAY R", format!("CALLED ABC\n{undefined}")),
+    ];
+    for (global, procedure, expected) in cases {
+        let text = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO\n    '@/a'\n    FILE STATUS S.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F{global} RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 9.\n\
+             01 W PIC X(3) VALUE 'XYZ'.\nPROCEDURE DIVISION.\n    OPEN OUTPUT F MOVE 'ABC' TO R MOVE 3 TO L WRITE R CLOSE F\n    OPEN INPUT F READ F\n    {procedure}\n    GOBACK.\nEND PROGRAM T.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 Q USAGE POINTER.\n01 K PIC X(3).\nPROCEDURE DIVISION USING Q K.\n    DISPLAY 'CALLED ' K\n    GOBACK.\nEND PROGRAM SUB."
+        );
+        let source: String = text.replace('@', folder.to_str().unwrap()).lines().map(|l| continued(&format!("       {l}")) + "\n").collect();
+        shows(IBM, &source, &expected);
+    }
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// A statement of a program called which forgets all marks, such as STRING, forgets only those of
+/// its own storage: the bytes which READ left undefined in the record of its caller stay so, and a
+/// later use of them there is the error ("READ statement notes" of the Language Reference of 6.4).
+#[test]
+fn ibm_rest_of_area_kept_by_callee() {
+    let long = "with-a-name-so-long-that-the-names-of-its-files-go-past-column-72";
+    let folder = std::env::temp_dir().join(format!("cobaltite-options-{}-callee-{long}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let text = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO\n    '@/p'\n    FILE STATUS S.\n\
+                DATA DIVISION.\nFILE SECTION.\nFD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 9.\n\
+                PROCEDURE DIVISION.\n    OPEN OUTPUT F MOVE 'ABC' TO R MOVE 3 TO L WRITE R CLOSE F\n    OPEN INPUT F READ F\n    CALL 'SUB'\n    DISPLAY R(1:3) '|'\n    DISPLAY R\n    GOBACK.\nEND PROGRAM T.\n\
+                IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT G ASSIGN TO\n    '@/q'\n    FILE STATUS S.\n\
+                DATA DIVISION.\nFILE SECTION.\nFD G RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 GR PIC X(6).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(6).\n\
+                PROCEDURE DIVISION.\n    STRING 'X' DELIMITED BY SIZE INTO W\n    DISPLAY 'DONE'\n    GOBACK.\nEND PROGRAM SUB.";
+    let source: String = text.replace('@', folder.to_str().unwrap()).lines().map(|l| continued(&format!("       {l}")) + "\n").collect();
+    shows(IBM, &source, &format!("DONE\nABC|\n{}", cobaltite_ir::undefined::message("R", "F")));
+    // A program called without a file which can leave bytes undefined forgets nothing, also at the
+    // end of the INPUT PROCEDURE of its SORT, as compiled programs and Java.
+    let sub = text.split("IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.").next().unwrap().to_string()
+        + "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT W ASSIGN TO 'w'.\n\
+           DATA DIVISION.\nFILE SECTION.\nSD W.\n01 SR.\n 05 SK PIC X(3).\nPROCEDURE DIVISION.\nM SECTION.\nM1.\n\
+           \x20   SORT W ASCENDING KEY SK\n      INPUT PROCEDURE GIVE OUTPUT PROCEDURE TAKE\n    GOBACK.\nGIVE SECTION.\nG1.\n    RELEASE SR FROM 'XYZ'.\n\
+           TAKE SECTION.\nT1.\n    RETURN W AT END DISPLAY 'NONE'\n      NOT AT END DISPLAY SR\n    END-RETURN.\nEND PROGRAM SUB.";
+    let source: String = sub.replace('@', folder.to_str().unwrap()).lines().map(|l| continued(&format!("       {l}")) + "\n").collect();
+    shows(IBM, &source, &format!("XYZ\nABC|\n{}", cobaltite_ir::undefined::message("R", "F")));
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
 /// RELEASE ... FROM is "MOVE identifier-1 TO record-name-1" and then the RELEASE ("RELEASE
 /// statement", FROM phrase, p. 430 of the Language Reference of 6.4): the MOVE uses the bytes which
 /// READ left undefined ("READ statement notes"), as a program with SORT carries no marks. RELEASE
