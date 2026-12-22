@@ -7,7 +7,7 @@ size: M
 estimate_h: 1.2
 actual_min: 43
 progress: 100
-state: ready-to-merge
+state: review
 worktree: ../koopa-rs-t0204-mf-directives-b1
 branch: t0204-mf-directives-b1
 depends: [T0198, T0199]

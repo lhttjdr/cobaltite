@@ -7,8 +7,8 @@ size: M
 estimate_h: 1.2
 actual_min: 0
 progress: 0
-state: planned
-worktree: (from main after batch 199)
+state: running
+worktree: ../koopa-rs-t0211-mf-size-error
 branch: t0211-mf-size-error
 depends: [T0209, T0196, T0192]
 claims: [crates/cobaltite-runtime/src/number.rs put (~558), MF-run.toml comp-5/truncation, interp/native arithmetic store paths, docs semantic-rules.md]
@@ -22,3 +22,5 @@ Implement T0209: documented — (1) HOSTARITHMETIC DISPLAY/COMP-3/COMP-6 target,
 ## Log
 ## Result
 ## Notes for others
+
+- 2026-12-22 15:40 pm: dispatched (code only, box down; tests in the next approved round).

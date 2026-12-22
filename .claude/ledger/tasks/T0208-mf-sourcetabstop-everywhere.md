@@ -7,9 +7,9 @@ size: S
 estimate_h: 0.5
 actual_min: 0
 progress: 0
-state: planned
-worktree: (from main after T0197 merges)
-branch: t0208-mf-sourcetabstop-everywhere
+state: running
+worktree: ../koopa-rs-t0208-mf-sourcetabstop
+branch: t0208-mf-sourcetabstop
 depends: [T0197]
 claims: [crates/cobaltite-parser/src/tokens.rs (~122), crates/cobaltite-project config tab settings, backend session tab settings]
 evidence: tasks/T0197-mf-tab-length-detect.md (Notes for others); HRCDRHCDIRCE
@@ -24,3 +24,5 @@ Defect: with SOURCETABSTOP"n" and no --tab-length, check/run split lines countin
 ## Notes for others
 
 - PM: --project + --dialect MF message falls back to Stops(8) (main.rs:856, review doubt 1) -> handle with project tab settings.
+
+- 2026-12-22 15:40 pm: dispatched (code only, box down; tests in the next approved round).

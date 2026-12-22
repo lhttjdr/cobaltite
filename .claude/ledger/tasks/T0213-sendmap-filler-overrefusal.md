@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.25
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree: ../koopa-rs-t0213-sendmap-filler
 branch: t0213-sendmap-filler
 depends: [T0188]
@@ -27,3 +27,5 @@ After T0188 merges: SEND MAP FROM(map) without cics.mapsets checks the whole sym
 ## Result
 
 ## Notes for others
+
+- 2026-12-22 15:40 pm: dispatched (code only, box down; tests in the next approved round).

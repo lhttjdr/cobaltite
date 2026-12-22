@@ -7,9 +7,9 @@ size: M
 estimate_h: 2
 actual_min: 0
 progress: 0
-state: planned
-worktree: (create from main when dispatched)
-branch: mf-directives-runtime-refusals
+state: running
+worktree: ../koopa-rs-t0205-mf-runtime-refusals
+branch: t0205-mf-runtime-refusals
 depends: [T0204]
 claims: [crates/cobaltite-rules/src/options.rs and the runtime files named in the evidence]
 evidence: tasks/T0198-audit-mf-directives-1.md (B3), tasks/T0199-audit-mf-directives-2.md
@@ -28,3 +28,5 @@ NOCHECKDIV (refuse only division by zero, VC 12.0 Z6vC1BSsRIsd7rmAXRBZ4A), COMP 
 ## Notes for others (pm 15:11)
 - From T0204 review (tasks/T0204-mf-directives-batch-options.md): add page to LITVAL-SIZE "not before a program" refusal; late "Initial" directives that change nothing still pass (general gap, options.rs ~1293).
 - From T0204 delta review: compatibility.md (en/zh/ja) CURRENCY-SIGN refusal line should mention lower-case non-symbol letters (only evidence.md does).
+
+- 2026-12-22 15:40 pm: dispatched (code only, box down; tests in the next approved round).

@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.5
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree: ../koopa-rs-t0214-procobol-options-fu
 branch: t0214-procobol-options-fu
 depends: [T0202]
@@ -32,3 +32,5 @@ Tests name pages; docs en/zh/ja if behaviour changes.
 ## Result
 
 ## Notes for others
+
+- 2026-12-22 15:40 pm: dispatched (code only, box down; tests in the next approved round).
