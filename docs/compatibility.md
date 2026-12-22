@@ -246,7 +246,7 @@ syntax which the standard does not have and strict mode does not report.
 
 How precompilers, compilers, dialects and databases relate is drawn in [precompilers.md](precompilers.md).
 
-Pro\*COBOL of Oracle is taken with `--sql oracle` (`sql = "oracle"`); `--sql oracle:8.0.5` (`pro-cobol = "8.0.5"`) chooses a version for
+Pro\*COBOL of Oracle is taken with `--sql oracle` (`sql = "oracle"`); `--sql oracle:8.0.5` (`sql = "oracle:8.0.5"` or `pro-cobol = "8.0.5"`) chooses a version for
 strict mode (note ¹⁵), and otherwise the SQL of all versions is taken, so
 each row tells how far that version's programs are understood. The columns are those above, and
 **Running**: how far `--input` executes its SQL, with answers from a [description](input.md#sql).
@@ -271,7 +271,7 @@ names them at each point: for example the pseudotypes, `WHENEVER ... DO CALL`, a
 `COMMIT ... RELEASE`, which follows the syntax diagram of 26. Precompilers 1.8 was read only for such
 points.
 
-¹⁵ With `--strict`, `--sql oracle:V` (`pro-cobol = "V"` in a `cobaltite.toml`) reports what came after
+¹⁵ With `--strict`, `--sql oracle:V` (`sql = "oracle:V"` or `pro-cobol = "V"` in a `cobaltite.toml`) reports what came after
 version V, with the page which says so (the test `versions_of_pro_cobol` of the parser). `--sql oracle` alone is 26.
 What is reported:
 

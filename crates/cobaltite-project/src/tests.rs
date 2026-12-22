@@ -254,6 +254,91 @@ fn versions_of_pro_cobol() {
     assert!(wrong("[source]\nsql = \"oracle\"\npro-cobol = \"8.2\"\n").contains("unknown version of Pro*COBOL `8.2`"));
 }
 
+/// `sql = "oracle:19"` is `--sql oracle:19` (T0187): `sql = "oracle"` with `pro-cobol = "19"`, in
+/// `[source]` and in an `[[override]]`, with the versions of cobaltite_grammars::pro_cobol.
+#[test]
+fn sql_with_the_version_of_pro_cobol() {
+    for v in cobaltite_grammars::pro_cobol::VERSIONS {
+        let c = Config::parse(&format!("[source]\nsql = \"oracle:{v}\"\n")).unwrap();
+        assert_eq!((c.source.sql, c.source.pro_cobol.as_str()), (SqlPrecompiler::Oracle, *v));
+        assert_eq!(c, Config::parse(&format!("[source]\nsql = \"oracle\"\npro-cobol = \"{v}\"\n")).unwrap());
+    }
+    let text = "[source]\nsql = \"oracle:19\" # the one of the host\n\
+                [[override]]\nfiles = \"old/**\"\nsql = \"oracle:8.0.5\"\n\
+                [[override]]\nfiles = \"new/**\"\nsql = \"oracle\"\n\
+                [[override]]\nfiles = \"db2/**\"\nsql = \"db2\"\n\
+                [[override]]\nfiles = \"same/**\"\nsql = 'oracle:12.2'\npro-cobol = \"12.2\"\n";
+    let p = Project::new(Path::new("x"), Config::parse(text).unwrap()).unwrap();
+    let at = |f: &str| {
+        let s = p.settings_for(Path::new(f));
+        (s.sql, s.pro_cobol)
+    };
+    assert_eq!(at("x/A.cbl"), (SqlPrecompiler::Oracle, "19".into()));
+    assert_eq!(at("x/old/A.cbl"), (SqlPrecompiler::Oracle, "8.0.5".into()));
+    // As sql = "oracle" with no pro-cobol: the latest.
+    assert_eq!(at("x/new/A.cbl"), (SqlPrecompiler::Oracle, "".into()));
+    assert_eq!(at("x/db2/A.cbl"), (SqlPrecompiler::Db2, "".into()));
+    assert_eq!(at("x/same/A.cbl"), (SqlPrecompiler::Oracle, "12.2".into()));
+    let inline = Config::parse("override = [{ files = \"a\", sql = \"oracle:21\" }]\n").unwrap();
+    assert_eq!(inline.overrides[0].pro_cobol.as_deref(), Some("21"));
+
+    // Refused, with the line and what is accepted.
+    let wrong = |t: &str| Config::parse(t).unwrap_err();
+    let accepted = format!(
+        "expected one of \"none\", \"oracle\", \"db2\", \"hirdb\", \"openesql\", or \"oracle:\" and a version of Pro*COBOL: {}",
+        cobaltite_grammars::pro_cobol::VERSIONS.join(", ")
+    );
+    for (text, message, line) in [
+        ("[source]\nsql = \"oracle:8.2\"\n", "unknown version of Pro*COBOL in sql = \"oracle:8.2\"", 2),
+        ("[source]\nsql = \"oracle:\"\n", "unknown version of Pro*COBOL in sql = \"oracle:\"", 2),
+        ("[source]\nsql = \"oracle\"\n[[override]]\nfiles = \"a\"\nsql = \"oracle:23.4\"\n", "unknown version of Pro*COBOL in sql = \"oracle:23.4\"", 5),
+        ("[source]\nsql = \"db2:12\"\n", "unknown sql \"db2:12\"", 2),
+        ("[source]\nsql = \"pro*cobol\"\n", "unknown sql \"pro*cobol\"", 2),
+    ] {
+        let e = wrong(text);
+        assert_eq!((e.message.as_str(), e.line), (format!("{message}, {accepted}").as_str(), Some(line)), "{text}");
+    }
+    let e = wrong("[source]\nsql = \"oracle:19\"\npro-cobol = \"8.0.5\"\n");
+    assert_eq!(e.message, "sql = \"oracle:19\" and pro-cobol = \"8.0.5\" disagree: give the version of Pro*COBOL in one of them");
+    assert_eq!(e.line, Some(3));
+    let e = wrong("[[override]]\nfiles = \"a\"\nsql = \"oracle:19\"\npro-cobol = \"26\"\n");
+    assert!(e.message.contains("disagree"), "{e:?}");
+    // The lines of other messages are where they were.
+    assert_eq!(wrong("[source]\nsql = \"oracle:19\"\ntab-length = 0\n").message, "tab-length must be at least 1");
+    assert_eq!(wrong("[source]\nsql = \"oracle:19\"\nformat = \"wide\"\n").line, Some(3));
+
+    // The names listed are those of serde, all of them.
+    for sql in crate::config::SQL {
+        let c = Config { source: Source { sql, ..Source::default() }, ..Config::default() };
+        assert_eq!(Config::parse(&update("", &c).unwrap()).unwrap().source.sql, sql);
+    }
+}
+
+/// update keeps `sql = "oracle:19"` and gives it the new version, without a pro-cobol beside it.
+#[test]
+fn updates_of_sql_with_a_version() {
+    let text = "[source]\nsql = \"oracle:19\" # the host\nstrict = true\n";
+    let mut c = Config::parse(text).unwrap();
+    assert_eq!(update(text, &c).unwrap(), text);
+    c.source.pro_cobol = "8.0.5".into();
+    let new = update(text, &c).unwrap();
+    assert_eq!(new, "[source]\nsql = \"oracle:8.0.5\" # the host\nstrict = true\n");
+    assert_eq!(Config::parse(&new).unwrap(), c);
+    c.source.pro_cobol = String::new();
+    let new = update(text, &c).unwrap();
+    assert_eq!(new, "[source]\nsql = \"oracle\" # the host\nstrict = true\n");
+    assert_eq!(Config::parse(&new).unwrap(), c);
+    c.source.sql = SqlPrecompiler::Db2;
+    assert_eq!(Config::parse(&update(text, &c).unwrap()).unwrap(), c);
+    // Both given: both change.
+    let both = "[source]\nsql = \"oracle:19\"\npro-cobol = \"19\"\n";
+    let mut c = Config::parse(both).unwrap();
+    c.source.pro_cobol = "21".into();
+    let new = update(both, &c).unwrap();
+    assert_eq!(new, "[source]\nsql = \"oracle:21\"\npro-cobol = \"21\"\n");
+    assert_eq!(Config::parse(&new).unwrap(), c);
+}
+
 #[test]
 fn dialog_system_for_some_files() {
     let text = "[source]\ndialog-system = \"character\"\n[[override]]\nfiles = \"gui/**\"\ndialog-system = \"by-names\"\n";

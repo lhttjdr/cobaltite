@@ -274,10 +274,120 @@ fn one_or_more<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<String>, D:
     })
 }
 
+/// The names which `sql` takes, as serde writes them. A match with no `_`, so that a new
+/// precompiler has to be listed.
+fn sql_name(sql: SqlPrecompiler) -> &'static str {
+    match sql {
+        SqlPrecompiler::None => "none",
+        SqlPrecompiler::Oracle => "oracle",
+        SqlPrecompiler::Db2 => "db2",
+        SqlPrecompiler::HiRdb => "hirdb",
+        SqlPrecompiler::OpenEsql => "openesql",
+    }
+}
+
+pub(crate) const SQL: [SqlPrecompiler; 5] =
+    [SqlPrecompiler::None, SqlPrecompiler::Oracle, SqlPrecompiler::Db2, SqlPrecompiler::HiRdb, SqlPrecompiler::OpenEsql];
+
+/// `sql = "oracle:19"` in `[source]` or an `[[override]]`: the version of Pro*COBOL after the name, as
+/// with `--sql oracle:19`. It stands for `sql = "oracle"` with `pro-cobol = "19"`.
+#[derive(Default)]
+struct SqlVersions {
+    /// Where a value `"oracle:V"` is in the text, to read it as `"oracle"`.
+    spans: Vec<std::ops::Range<usize>>,
+    source: Option<String>,
+    /// By the place of the `[[override]]`.
+    overrides: Vec<Option<String>>,
+}
+
+impl SqlVersions {
+    fn of(text: &str) -> Result<SqlVersions, ConfigError> {
+        let mut found = SqlVersions::default();
+        // One which is not TOML: the deserializer says why.
+        let Ok(doc) = toml_edit::Document::parse(text) else { return Ok(found) };
+        if let Some(source) = doc.get("source").and_then(Item::as_table_like) {
+            found.source = found.one(text, source)?;
+        }
+        match doc.get("override") {
+            Some(Item::ArrayOfTables(a)) => {
+                for t in a.iter() {
+                    let v = found.one(text, t)?;
+                    found.overrides.push(v);
+                }
+            }
+            Some(Item::Value(Value::Array(a))) => {
+                for t in a.iter() {
+                    let v = match t.as_inline_table() {
+                        Some(t) => found.one(text, t)?,
+                        None => None,
+                    };
+                    found.overrides.push(v);
+                }
+            }
+            _ => {}
+        }
+        Ok(found)
+    }
+
+    fn one(&mut self, text: &str, table: &dyn toml_edit::TableLike) -> Result<Option<String>, ConfigError> {
+        let Some((item, given)) = table.get("sql").and_then(|i| Some((i, i.as_str()?))) else { return Ok(None) };
+        let span = item.span();
+        let names = SQL.map(sql_name);
+        if names.contains(&given) {
+            return Ok(None);
+        }
+        let accepted = || {
+            let versions = cobaltite_grammars::pro_cobol::VERSIONS.join(", ");
+            let names = names.map(|n| format!("\"{n}\"")).join(", ");
+            format!("expected one of {names}, or \"oracle:\" and a version of Pro*COBOL: {versions}")
+        };
+        let Some(version) = given.strip_prefix("oracle:") else {
+            return Err(ConfigError::at(text, &format!("unknown sql \"{given}\", {}", accepted()), span));
+        };
+        let Some(version) = cobaltite_grammars::pro_cobol::version(version) else {
+            return Err(ConfigError::at(text, &format!("unknown version of Pro*COBOL in sql = \"{given}\", {}", accepted()), span));
+        };
+        if let Some(other) = table.get("pro-cobol").and_then(Item::as_str).filter(|p| *p != version) {
+            let span = table.get("pro-cobol").and_then(Item::span);
+            return Err(ConfigError::at(
+                text,
+                &format!("sql = \"{given}\" and pro-cobol = \"{other}\" disagree: give the version of Pro*COBOL in one of them"),
+                span,
+            ));
+        }
+        // A parsed document has the places of its values.
+        let Some(span) = span else { return Err(ConfigError::new(format!("sql = \"{given}\": not found in the text"))) };
+        self.spans.push(span);
+        Ok(Some(version.to_string()))
+    }
+
+    /// The text with `"oracle"` for each `"oracle:V"`. Only those values change, so lines stay
+    /// where they were for the messages of the deserializer.
+    fn text(&self, text: &str) -> String {
+        let mut out = text.to_string();
+        let mut spans = self.spans.clone();
+        spans.sort_by_key(|s| std::cmp::Reverse(s.start));
+        for s in spans {
+            out.replace_range(s, "\"oracle\"");
+        }
+        out
+    }
+}
+
 impl Config {
     pub fn parse(text: &str) -> Result<Config, ConfigError> {
+        let versioned = SqlVersions::of(text)?;
+        let plain = versioned.text(text);
         let mut config: Config =
-            toml_edit::de::from_str(text).map_err(|e| ConfigError::at(text, e.message(), e.span()))?;
+            toml_edit::de::from_str(&plain).map_err(|e| ConfigError::at(&plain, e.message(), e.span()))?;
+        if let Some(v) = versioned.source {
+            config.source.pro_cobol = v;
+        }
+        for (o, v) in config.overrides.iter_mut().zip(versioned.overrides) {
+            if v.is_some() {
+                o.pro_cobol = v;
+            }
+        }
         config.check()?;
         // Without it FORMAT=VARIABLE of Pro*COBOL gives the format of a file (Project::imply_format).
         config.source_format_given = text.parse::<DocumentMut>().ok().is_some_and(|d| d.get("source").and_then(|s| s.get("format")).is_some());
@@ -341,6 +451,7 @@ pub fn update(text: &str, config: &Config) -> Result<String, ConfigError> {
         text.parse().map_err(|e: toml_edit::TomlError| ConfigError::at(text, e.message(), e.span()))?;
     let write = |c: &Config| toml_edit::ser::to_document(c).map_err(|e| ConfigError::new(e.to_string()));
     let (before, after) = (write(&old)?, write(config)?);
+    let had_pro_cobol = doc.get("source").and_then(|s| s.get("pro-cobol")).is_some();
     for section in ["project", "source", "copybooks", "parser", "cics"] {
         // By key, as one which is not set (`None`) is not there.
         let was = values(&before, section);
@@ -369,6 +480,21 @@ pub fn update(text: &str, config: &Config) -> Result<String, ConfigError> {
                 }
                 None => {
                     here.insert(&key, Item::Value(new.decorated(" ", "")));
+                }
+            }
+        }
+    }
+    // `sql = "oracle:19"`, still Oracle, with another version: the version goes there too, so that the
+    // two do not disagree, and no `pro-cobol` is added beside it.
+    if old.source.pro_cobol != config.source.pro_cobol {
+        if let Some(here) = doc.get_mut("source").and_then(Item::as_table_like_mut) {
+            if let Some(v) = here.get_mut("sql").and_then(Item::as_value_mut).filter(|v| v.as_str().is_some_and(|s| s.starts_with("oracle:"))) {
+                let version = &config.source.pro_cobol;
+                let decor = v.decor().clone();
+                *v = Value::from(if version.is_empty() { "oracle".to_string() } else { format!("oracle:{version}") });
+                *v.decor_mut() = decor;
+                if !had_pro_cobol {
+                    here.remove("pro-cobol");
                 }
             }
         }
