@@ -240,3 +240,8 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 22:56 T0226 used 9 (check, related tests, golden full, NIST samples; target/tmp and target/release removed)
 - 2026-12-22 23:05 merge-203 (batch 203: T0230 T0226 T0206 T0232) used 13 (green, main 227b88e88 pushed; target dirs of merge-203 and the four task worktrees removed); down (In use empty, no cargo). Box up 22:44 to 2026-12-22 23:05.
 - 2026-12-22 23:06 pm: box i-0e15933fa3151b1f7 verified terminated (launched 13:45Z, down about 14:05Z). Round about 0.35 h, about $0.75 with tax. Batch 203 pushed (main 227b88e88).
+- 2026-12-23 00:04 pm: box up for T0228+T0229 tests and batch 204 (user rule: start when blocked only on tests)
+- 2026-12-23 00:10 T0229 used 6 (check --tests 0 warnings; rules cics_translator 9/9, options 38/38, manual_pages 2/2; interp cics 61/61, cics_options 21/21; target/tmp removed; box left up for batch 204)
+- 2026-12-23 00:11 T0228 used 7 (check 0 warnings, related tests green; target/tmp removed; box left up for batch 204)
+- 2026-12-23 00:15 merge-204 (batch 204: T0228 T0229) used 12 (green, main ba9b42ad1 pushed; target dirs of merge-204, t0228, t0229 removed); down (In use empty, no cargo)
+- 2026-12-23 pm: box i-0d19ca9016209f8b3 verified terminated (launched 15:02Z). Round about 0.6 h, about $1.3 with tax. Batch 204 pushed (main ba9b42ad1).

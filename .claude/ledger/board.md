@@ -1,4 +1,4 @@
-# Board (updated 2026-12-22)
+# Board (updated 2026-12-23)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,15 +8,14 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 87/89 merged, 1 active, 0 blocked | 100% of 135.0 h | 54.0 | 0.5 h | see 进度 | 1 without estimate |
-| Medium priority | 24/51 merged, 1 active, 3 blocked | 45% of 46.2 h | 13.9 | 25.5 h | see 进度 | 14 without estimate |
+| High priority | 88/89 merged, 0 active, 0 blocked | 100% of 135.0 h | 55.5 | 0.0 h | see 进度 | 1 without estimate |
+| Medium priority | 25/51 merged, 0 active, 3 blocked | 46% of 46.2 h | 14.1 | 25.2 h | see 进度 | 14 without estimate |
 | Low priority | 5/41 merged, 0 active, 7 blocked | 39% of 5.1 h | 0.9 | 3.1 h | see 进度 | 33 without estimate |
 
 ## Tasks
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T0228](tasks/T0228-mf-dbspace-mixed.md) | MF DBSPACE"MIXED" (HRCDRHCDIR2J): SPACE comparisons in interp, LLVM and Java | runtime-engineer | high | running | 45% | T0217 |
 | [T0127](tasks/T0127-docs-phase2-plan.md) | Docs phase 2 — split big docs, chapter folders, path rewrite (to be split) | pm | high | planned | 0% | T0125, T0126, T0069, T0060, T0061, T0106, T0107 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
@@ -85,7 +84,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-22)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-23)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -108,10 +107,10 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0225](tasks/done/T0225-ibm-not-on-size-error-alone-research.md) | Research - IBM NOT ON SIZE ERROR alone at a size error (LR p.296 "truncation" vs NIST/ANSI keep); third-party sources and errata | manual-researcher | high | merged | 100% |  |
 | [T0226](tasks/done/T0226-mf-directives-in-comments.md) | MF DIRECTIVES-IN-COMMENTS (HRCDRHCDIR2S): directives in comment lines in source preprocessing | grammar-engineer | high | merged | 100% | T0217 |
 | [T0227](tasks/done/T0227-mf-spzero.md) | MF SPZERO (HRCDRHCDIR64): research which operations it covers and per-program setting, then implement or refuse | manual-researcher | high | merged | 100% | T0217 |
+| [T0228](tasks/done/T0228-mf-dbspace-mixed.md) | MF DBSPACE"MIXED" (HRCDRHCDIR2J): SPACE comparisons in interp, LLVM and Java | runtime-engineer | high | merged | 100% | T0217 |
 | [T0232](tasks/done/T0232-mf-spzero-runtime.md) | MF SPZERO at run time - spaces as 0 in numeric DISPLAY items for statements compiled under it; refuse the uncovered cases | runtime-engineer | high | merged | 100% | T0227 |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
-| [T0229](tasks/T0229-openesql-cics-options.md) | OpenESQL narrower refusals and GEN-SQLCA; CICS NOLENGTH/CICSECM per command | procobol-engineer | medium | review | 60% | T0206 |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |
 | [T0038](tasks/T0038-mf-functions-13-15.md) | MF intrinsic functions of levels 13 to 15 | manual-researcher | medium | blocked | 0% |  |
 | [T0144](tasks/T0144-openesql-odbc-run.md) | OpenESQL: run EXEC SQL through ODBC (CONNECT forms, SQLSTATE to SQLCODE, binding, kind) | procobol-engineer | medium | blocked | 80% | T0131 |
@@ -160,6 +159,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0213](tasks/done/T0213-sendmap-filler-overrefusal.md) | SEND MAP FROM without mapsets checks only the named fields, not FILLER | runtime-engineer | medium | merged | 100% | T0188 |
 | [T0218](tasks/done/T0218-mf-columns-past-line-convspace-utf8.md) | MF byte columns: Position::column past line end, CONVSPACE U+3000 in UTF-8 | grammar-engineer | medium | merged | 100% | T0215 |
 | [T0224](tasks/done/T0224-mf-nokeycheck-sort-message.md) | MF NOKEYCHECK - SORT USING refuses with a correct message; COMP directive tests for NOT ON SIZE ERROR alone and COMP-X | runtime-engineer | medium | merged | 100% | T0216 |
+| [T0229](tasks/done/T0229-openesql-cics-options.md) | OpenESQL narrower refusals and GEN-SQLCA; CICS NOLENGTH/CICSECM per command | procobol-engineer | medium | merged | 100% | T0206 |
 | [T0230](tasks/done/T0230-compat-mf-directive-counts.md) | compatibility.md MF directive counts - refused-whole 66 vs 33 + 35 listed (off by 2, since before batch 202) | docs-writer | medium | merged | 100% |  |
 | [T0233](tasks/done/T0233-triage-leftover-worktrees.md) | Triage the uncommitted changes in 6 leftover worktrees (keep as task/commit, or discard) | rules-reviewer | medium | merged | 100% |  |
 | [T0005](tasks/done/T0005-c6-memory-real-size.md) | C6: measure parser memory on a program of real size | grammar-engineer | medium | dropped | 0% |  |
@@ -208,7 +208,6 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0153](tasks/done/T0153-reference-registration-3.md) | reference/: register files saved after batch 191 (Unicode ch. 3, MQ structure pages, ...) | manual-researcher | low | merged | 100% |  |
 | [T0222](tasks/done/T0222-cleanup-merged-worktrees.md) | Remove worktrees (and local branches) of merged tasks after batch 201 | pm | low | merged | 100% | T0211, T0216, T0218, T0219, T0221, T0135, T0152, T0133 |
 | [T0223](tasks/done/T0223-java-test-protocol-ids.md) | Java test helpers (cobaltite-java tests/common/mod.rs, tests/sql.rs) - same id-less JVM line protocol as the NIST driver had | java-engineer | low | merged | 100% | T0133 |
-| [T0200](tasks/T0200-audit-ibm-gc-esql-directives.md) | Audit refused directives - IBM, CICS, OpenESQL, GnuCOBOL, others | manual-researcher | high (user request 2026-12-22) | review | 100% |  |
 | [T0189](tasks/done/T0189-feedback-procobol-mbcs-tab-host-whenever.md) | Feedback: Pro*COBOL multibyte/tab in EXEC SQL lines, ambiguous host name, WHENEVER DO PERFORM undefined section | manual-researcher | high (user feedback 2026-12-22) | merged | 100% |  |
 | [T0190](tasks/done/T0190-feedback-mf-dbcs-strictness.md) | Feedback: MF DBCS strictness (PIC N VALUE alnum, MOVE to shorter alnum, comparisons) | manual-researcher | high (user feedback 2026-12-22) | merged | 100% |  |
 | [T0191](tasks/done/T0191-feedback-mf-comp5-hex-value.md) | Feedback: VALUE h'8AE9' on PIC 9(4) COMP-5 (MF) | manual-researcher | high (user feedback 2026-12-22) | merged | 100% |  |
@@ -220,6 +219,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0197](tasks/done/T0197-mf-tab-length-detect.md) | MF: format detection never picks tab length 4 | grammar-engineer | high (downstream production directives, 2026-12-22) | merged | 100% | T0195 |
 | [T0198](tasks/done/T0198-audit-mf-directives-1.md) | Audit refused directives - Micro Focus part 1 | manual-researcher | high (user request 2026-12-22) | merged | 100% |  |
 | [T0199](tasks/done/T0199-audit-mf-directives-2.md) | Audit refused directives - Micro Focus part 2 | manual-researcher | high (user request 2026-12-22) | merged | 100% |  |
+| [T0200](tasks/done/T0200-audit-ibm-gc-esql-directives.md) | Audit refused directives - IBM, CICS, OpenESQL, GnuCOBOL, others | manual-researcher | high (user request 2026-12-22) | merged | 100% |  |
 | [T0201](tasks/done/T0201-audit-procobol-cobsql-options.md) | Audit refused directives - Pro*COBOL and COBSQL options | manual-researcher | high (user request 2026-12-22) | merged | 100% |  |
 | [T0202](tasks/done/T0202-procobol-options-batch-b1.md) | Pro*COBOL options batch B1 - accept listing/output/check options, default-only values, reasons+pages for every refusal | procobol-engineer | high (audit 2026-12-22) | merged | 100% | T0201 |
 | [T0203](tasks/done/T0203-procobol-cwh-sql99-prefetch-research.md) | Research - CWH_SQL99 (WITH HOLD on ROLLBACK), PREFETCH 10000-65535, options in both P(cobsql) and --precompiler-option | manual-researcher | high (audit 2026-12-22) | merged | 100% |  |

@@ -7,7 +7,7 @@ size: M
 estimate_h: 1
 actual_min: 15
 progress: 100
-state: review
+state: merged
 worktree: none (read-only audit of main)
 branch: none
 depends: []
@@ -130,3 +130,4 @@ Line = options.rs at bcd69d2bc. Size: S < 1 h, M 1-3 h.
 - PM: the search records above belong in docs/evidence.md (+zh, ja), which is outside this read-only task's claims. Give them to whichever task implements batch A or F.
 - PM: two over-acceptances seen (outside the refusal audit). MDECK is in IBM_WITHOUT_EFFECT (options.rs:1570), but PG 6.4 says "You cannot specify the MDECK option in a PROCESS (or CBL) statement". CURRENCY(A) or a digit is accepted though PG 6.4 forbids them.
 - PM: docs/compatibility.md:4497 ("a number which is not valid does not stop the program here") contradicts IBM-run.toml:25 and compatibility.md:1727-1731.
+- 2026-12-23 pm: merged in batch 204 (main ba9b42ad1, pushed); 2663 passed, golden full, NIST unchanged.
