@@ -258,14 +258,102 @@ pub trait Database {
     fn last_rowid(&self) -> Option<String>;
     /// A statement of LOBs.
     fn lob(&mut self, op: LobOp) -> Answered<LobDone>;
+    /// The character set of the database of the connection now (NLS_CHARACTERSET of
+    /// NLS_DATABASE_PARAMETERS), `None` without one, or for one which is no Oracle Database.
+    fn charset(&self) -> Option<String> {
+        None
+    }
 }
 
-/// The database of `[database]`, before CONNECT: Oracle Database at `connect`, with the
-/// interpreter of PL/SQL of the version of `kind` for its blocks if it says
-/// `plsql = "interpreter"`, which without `connect` executes only the blocks.
-pub fn open(d: &crate::Database) -> Result<Box<dyn Database>, String> {
+/// The language and territory of each session, from NLS_LANG of the description of the input,
+/// which a database sets after CONNECT, so that neither the environment of the process (which
+/// OCI, and so ODPI-C, reads) nor the locale of the JVM (which the JDBC driver takes) decides
+/// them (Database Globalization Support Guide 19, "Choosing a Locale with the NLS_LANG
+/// Environment Variable", GUID-86A29834; Database Installation Guide 19, GUID-78A71337: JDBC
+/// maps the locale of the JVM).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SessionNls {
+    pub language: String,
+    pub territory: String,
+}
+
+/// Where the guide tells what NLS_LANG is.
+const NLS_LANG_PAGE: &str = "Database Globalization Support Guide 19, \"Choosing a Locale with the NLS_LANG Environment Variable\", GUID-86A29834";
+
+/// [`SessionNls`] of the environment of a description; `None` for the values of the instance:
+///
+/// - NLS_LANG `language_territory.charset`: those, of which the character set is not for the
+///   session but for the host variables (see `nls`);
+/// - without the language (`_JAPAN.JA16SJIS`): AMERICAN, as "If the language is not specified,
+///   then the value defaults to AMERICAN"; with only the character set (`.JA16SJIS`) AMERICAN
+///   and its territory AMERICA (NLS_LANG FAQ of Oracle, item 5; SQL*Plus User's Guide 19, 11.2,
+///   GUID-EABC3386: "derived from the language value, and so is set to AMERICA");
+/// - NLS_LANG not set (`false`), or not in the description: the session keeps the values of the
+///   instance, NLS_LANGUAGE and NLS_TERRITORY of NLS_INSTANCE_PARAMETERS ("Overriding Language
+///   and Territory Specifications", GUID-1344B558; Database Reference 19, NLS_LANGUAGE
+///   GUID-0DD64F19, NLS_TERRITORY GUID-161ABCAF: overridden only "if the client is OCI-based and
+///   the NLS_LANG client setting (environment variable) is defined");
+/// - without the territory (`JAPANESE.JA16SJIS`, `JAPANESE_.JA16SJIS`) it is refused: "the value
+///   is derived from the language value", and no guide says which territory that is.
+pub fn session_nls(description: &crate::Description) -> Result<Option<SessionNls>, String> {
+    let found = description.environment.iter().find(|(n, _)| cobaltite_runtime::outside::is_same_variable(n, "NLS_LANG"));
+    let Some((_, Some(value))) = found else { return Ok(None) };
+    let locale = value.rsplit_once('.').map_or(value.as_str(), |(l, _)| l).trim();
+    if locale.is_empty() {
+        return Ok(Some(SessionNls { language: "AMERICAN".into(), territory: "AMERICA".into() }));
+    }
+    let without_territory = || {
+        format!(
+            "not supported: NLS_LANG = {value:?} without a territory, which is then \"derived from the language value\" ({NLS_LANG_PAGE}), \
+             but no guide says which territory that is: NLS_LANG has to be language_territory.charset, such as JAPANESE_JAPAN.JA16SJIS"
+        )
+    };
+    let Some((language, territory)) = locale.split_once('_') else { return Err(without_territory()) };
+    let (language, territory) = (language.trim(), territory.trim());
+    if territory.is_empty() {
+        return Err(without_territory());
+    }
+    let language = if language.is_empty() { "AMERICAN" } else { language };
+    // The names of Oracle have letters and blanks (Globalization Support Guide 19 and 23, Tables
+    // A-1 and A-3); digits and hyphens are taken too, nothing which could end the quotes.
+    let named = |s: &str| s.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, ' ' | '-'));
+    if !named(language) || !named(territory) {
+        return Err(format!(
+            "NLS_LANG = {value:?} has no language and territory of Oracle, whose names have letters and blanks only (Database Globalization \
+             Support Guide 19, Tables A-1 and A-3), as language_territory.charset ({NLS_LANG_PAGE})"
+        ));
+    }
+    Ok(Some(SessionNls { language: language.to_ascii_uppercase(), territory: territory.to_ascii_uppercase() }))
+}
+
+/// The block which a database executes after CONNECT, in one round trip: it sets the language
+/// and territory of the session, to `nls` or to those of the instance (see [`session_nls`]), and
+/// gives the character set of the database into its one bind variable (Globalization Support
+/// Guide 19, "Overriding Default Values for NLS_LANGUAGE and NLS_TERRITORY During a Session",
+/// GUID-7ADAF88C; "Should the NLS_LANG Setting Match the Database Character Set?",
+/// GUID-372A5104).
+pub fn session_block(nls: Option<&SessionNls>) -> String {
+    let set = match nls {
+        Some(n) => format!("L := '{}'; T := '{}';", n.language, n.territory),
+        None => "SELECT MAX(DECODE(PARAMETER, 'NLS_LANGUAGE', VALUE)), MAX(DECODE(PARAMETER, 'NLS_TERRITORY', VALUE)) INTO L, T \
+                 FROM NLS_INSTANCE_PARAMETERS;"
+            .to_string(),
+    };
+    format!(
+        "DECLARE L VARCHAR2(128); T VARCHAR2(128); BEGIN {set} \
+         EXECUTE IMMEDIATE 'ALTER SESSION SET NLS_LANGUAGE = ''' || L || ''' NLS_TERRITORY = ''' || T || ''''; \
+         SELECT VALUE INTO :CS FROM NLS_DATABASE_PARAMETERS WHERE PARAMETER = 'NLS_CHARACTERSET'; END;"
+    )
+}
+
+/// The database of `[database]` of a description, before CONNECT: Oracle Database at `connect`,
+/// with the interpreter of PL/SQL of the version of `kind` for its blocks if it says
+/// `plsql = "interpreter"`, which without `connect` executes only the blocks. Its sessions have
+/// the language and territory of [`session_nls`].
+pub fn open(description: &crate::Description) -> Result<Box<dyn Database>, String> {
+    let d = description.database.as_ref().ok_or("the description of the input has no [database]")?;
     let database = match &d.connect {
-        Some(connect) => Some(logged(oracle(connect, d.version)?)?),
+        Some(connect) => Some(logged(oracle(connect, d.version, session_nls(description)?)?)?),
         None => None,
     };
     match (d.plsql, database) {
@@ -290,12 +378,12 @@ fn logged(inner: Box<dyn Database>) -> Result<Box<dyn Database>, String> {
 }
 
 #[cfg(feature = "oracle")]
-fn oracle(connect: &str, version: Option<u16>) -> Result<Box<dyn Database>, String> {
-    Ok(Box::new(super::oracle::Oracle::new(connect.to_string(), version)))
+fn oracle(connect: &str, version: Option<u16>, nls: Option<SessionNls>) -> Result<Box<dyn Database>, String> {
+    Ok(Box::new(super::oracle::Oracle::new(connect.to_string(), version).with_nls(nls)))
 }
 
 #[cfg(not(feature = "oracle"))]
-fn oracle(_: &str, _: Option<u16>) -> Result<Box<dyn Database>, String> {
+fn oracle(_: &str, _: Option<u16>, _: Option<SessionNls>) -> Result<Box<dyn Database>, String> {
     Err("not supported: the description of the input has connect of [database], but this was built without Oracle (the cargo feature \"oracle\")".into())
 }
 
@@ -582,6 +670,10 @@ impl Database for Logged {
 
     fn last_rowid(&self) -> Option<String> {
         self.inner.last_rowid()
+    }
+
+    fn charset(&self) -> Option<String> {
+        self.inner.charset()
     }
 }
 
@@ -953,6 +1045,46 @@ mod tests {
         assert!(e.message.contains("database with connect cannot be there with sql or other-sql"), "{e}");
         read("other-sql = { sqlcode = 0 }\n[database]\nkind = \"oracle\"\nconnect = \"//h:1521/X\"\nplsql = \"mock\"").unwrap();
         read("other-sql = { sqlcode = 0 }\n[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"").unwrap();
+    }
+
+    /// The language and territory of the sessions, from NLS_LANG of the description and never from
+    /// the environment of the process or the locale of the JVM (Database Globalization Support
+    /// Guide 19, "Choosing a Locale with the NLS_LANG Environment Variable", GUID-86A29834;
+    /// without NLS_LANG those of the instance, "Overriding Language and Territory
+    /// Specifications", GUID-1344B558, Database Reference 19 GUID-0DD64F19, GUID-161ABCAF; set in
+    /// one block, "Overriding Default Values for NLS_LANGUAGE and NLS_TERRITORY During a
+    /// Session", GUID-7ADAF88C).
+    #[test]
+    fn session_language_and_territory_from_nls_lang_guid_86a29834() {
+        let nls = |t: &str| session_nls(&crate::Description::parse(&format!("format = 1\n{t}"), "in.toml", std::path::Path::new("")).unwrap());
+        let of = |l: &str, t: &str| Some(SessionNls { language: l.into(), territory: t.into() });
+        assert_eq!(nls("environment = { NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }"), Ok(of("JAPANESE", "JAPAN")));
+        assert_eq!(nls("environment = { NLS_LANG = \"japanese_japan.ja16sjis\" }"), Ok(of("JAPANESE", "JAPAN")));
+        assert_eq!(nls("environment = { NLS_LANG = \"JAPANESE_JAPAN\" }"), Ok(of("JAPANESE", "JAPAN")));
+        assert_eq!(nls("environment = { NLS_LANG = \"SIMPLIFIED CHINESE_CHINA.ZHS16GBK\" }"), Ok(of("SIMPLIFIED CHINESE", "CHINA")));
+        assert_eq!(nls("environment = { NLS_LANG = \"AMERICAN_UNITED KINGDOM.AL32UTF8\" }"), Ok(of("AMERICAN", "UNITED KINGDOM")));
+        // "If the language is not specified, then the value defaults to AMERICAN."
+        assert_eq!(nls("environment = { NLS_LANG = \"_JAPAN.JA16SJIS\" }"), Ok(of("AMERICAN", "JAPAN")));
+        // Only the character set: AMERICAN_AMERICA (NLS_LANG FAQ item 5; SQL*Plus 19, GUID-EABC3386).
+        assert_eq!(nls("environment = { NLS_LANG = \".JA16SJIS\" }"), Ok(of("AMERICAN", "AMERICA")));
+        // Not set, or not in the description: those of the instance (GUID-1344B558).
+        assert_eq!(nls("environment = { NLS_LANG = false }"), Ok(None));
+        assert_eq!(nls(""), Ok(None));
+        // One block: the values, or those of NLS_INSTANCE_PARAMETERS, and the character set of the database.
+        let block = session_block(of("JAPANESE", "JAPAN").as_ref());
+        assert!(block.contains("L := 'JAPANESE'; T := 'JAPAN';") && block.contains("ALTER SESSION SET NLS_LANGUAGE = ''' || L || ''' NLS_TERRITORY = ''' || T"), "{block}");
+        assert!(block.contains("SELECT VALUE INTO :CS FROM NLS_DATABASE_PARAMETERS WHERE PARAMETER = 'NLS_CHARACTERSET'"), "{block}");
+        assert!(session_block(None).contains("FROM NLS_INSTANCE_PARAMETERS"));
+        // Without the territory, which "is derived from the language value", no guide says which.
+        for v in ["JAPANESE.JA16SJIS", "JAPANESE_.JA16SJIS", "JAPANESE"] {
+            let e = nls(&format!("environment = {{ NLS_LANG = \"{v}\" }}")).unwrap_err();
+            assert!(e.starts_with(&format!("not supported: NLS_LANG = \"{v}\" without a territory")), "{e}");
+        }
+        // Names of Tables A-1 and A-3 have letters and blanks: a quote or a period is none.
+        for v in ["JAPANESE_JA'PAN.JA16SJIS", "JAPANESE_JA.PAN.JA16SJIS"] {
+            let e = nls(&format!("environment = {{ NLS_LANG = \"{v}\" }}")).unwrap_err();
+            assert!(e.contains("has no language and territory of Oracle"), "{e}");
+        }
     }
 
     /// `[database.session]`: the values of USER, UID and SYS_CONTEXT('USERENV', parameter) for

@@ -317,6 +317,85 @@ fn one_way(table: &[(char, u32)], c: char) -> Option<Vec<u8>> {
     Some(code.to_be_bytes().into_iter().skip_while(|b| *b == 0).collect())
 }
 
+/// With the character set of the client the same as that of the database, Oracle converts nothing
+/// (Globalization Support Guide 19, "Should the NLS_LANG Setting Match the Database Character
+/// Set?", GUID-372A5104): it stores the bytes of a host variable as they are, and gives those of
+/// the database. Cobaltite sends and gets characters, so it can only do the same where the bytes
+/// come back from the characters as they were.
+impl Charset {
+    /// The first code of `bytes` which does not come back as it is from the character which this
+    /// set reads it as: the code, the character, and what that becomes (`None` if it is refused).
+    /// `None` if all do, or if the bytes are no text of the set (which is refused before).
+    pub(crate) fn first_changed(self, bytes: &[u8]) -> Option<(Vec<u8>, char, Option<Vec<u8>>)> {
+        let text = self.decode(bytes).ok()?;
+        let mut at = 0;
+        for c in text.chars() {
+            let back = self.encode_char(c).ok();
+            if let Some(b) = back.as_ref().filter(|b| bytes[at..].starts_with(b)) {
+                at += b.len();
+                continue;
+            }
+            // The code of the character: the shortest bytes from here which are read as it alone.
+            let rest = bytes.len() - at;
+            let n = (1..=rest.min(4)).find(|&n| self.decode(&bytes[at..at + n]).is_ok_and(|t| t.chars().eq(std::iter::once(c)))).unwrap_or(1);
+            return Some((bytes[at..at + n].to_vec(), c, back));
+        }
+        None
+    }
+
+    /// The codes which this set reads as `c`, if it has more than one (vendor codes of the same
+    /// character in JA16SJIS, such as X'81E0' and X'8790' for U+2252, or X'ED40' and X'FA5C' for
+    /// U+7E8A); empty otherwise.
+    pub(crate) fn several_codes(self, c: char) -> &'static [Vec<u8>] {
+        static SJIS: OnceLock<HashMap<char, Vec<Vec<u8>>>> = OnceLock::new();
+        static SJIS_TILDE: OnceLock<HashMap<char, Vec<Vec<u8>>>> = OnceLock::new();
+        static EUC: OnceLock<HashMap<char, Vec<Vec<u8>>>> = OnceLock::new();
+        static EUC_TILDE: OnceLock<HashMap<char, Vec<Vec<u8>>>> = OnceLock::new();
+        let table = match self {
+            Charset::ShiftJis { tilde: false } => &SJIS,
+            Charset::ShiftJis { tilde: true } => &SJIS_TILDE,
+            Charset::Euc { tilde: false } => &EUC,
+            Charset::Euc { tilde: true } => &EUC_TILDE,
+            // Each character of UTF-8 and ASCII has one code.
+            _ => return &[],
+        };
+        table.get_or_init(|| self.duplicates()).get(&c).map(Vec::as_slice).unwrap_or(&[])
+    }
+
+    /// The characters of the Japanese sets which more than one code is read as, with those codes.
+    fn duplicates(self) -> HashMap<char, Vec<Vec<u8>>> {
+        let mut codes: Vec<Vec<u8>> = (0x80..=0xFFu8).map(|b| vec![b]).collect();
+        match self {
+            Charset::ShiftJis { .. } => {
+                for lead in (0x81..=0x9Fu8).chain(0xE0..=0xFC) {
+                    codes.extend((0x40..=0x7Eu8).chain(0x80..=0xFC).map(|t| vec![lead, t]));
+                }
+            }
+            _ => {
+                codes.extend((0xA1..=0xDFu8).map(|k| vec![0x8E, k]));
+                for a in 0xA1..=0xFEu8 {
+                    for b in 0xA1..=0xFEu8 {
+                        codes.push(vec![a, b]);
+                        codes.push(vec![0x8F, a, b]);
+                    }
+                }
+            }
+        }
+        let mut all: HashMap<char, Vec<Vec<u8>>> = HashMap::new();
+        for code in codes {
+            let Ok(text) = self.decode(&code) else { continue };
+            let mut chars = text.chars();
+            if let (Some(c), None) = (chars.next(), chars.next()) {
+                if c != '\u{FFFD}' {
+                    all.entry(c).or_default().push(code);
+                }
+            }
+        }
+        all.retain(|_, codes| codes.len() > 1);
+        all
+    }
+}
+
 fn kana(b: u8) -> char {
     char::from_u32(0xFF61 + u32::from(b - 0xA1)).expect("a half-width katakana")
 }
@@ -346,7 +425,7 @@ fn garbled(bytes: &[u8]) -> String {
     )
 }
 
-fn hex(bytes: &[u8]) -> String {
+pub(crate) fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02X}")).collect()
 }
 
@@ -535,5 +614,28 @@ mod tests {
             assert_eq!(s.encode("\u{EA}"), Err('\u{EA}'));
             assert_eq!(e.encode("\u{EA}"), Ok(b"\x8F\xAB\xB4".to_vec()));
         }
+    }
+
+    /// With the same character set on the client and in the database Oracle converts nothing
+    /// (Globalization Support Guide 19, GUID-372A5104): the bytes which would not come back as
+    /// they are, and the characters which more than one code is read as.
+    #[test]
+    fn codes_which_do_not_come_back_as_they_are_guid_372a5104() {
+        let s = sjis(false);
+        // The NEC-selected IBM extension X'ED40' is U+7E8A, which goes to the IBM extension X'FA5C'.
+        assert_eq!(s.first_changed(b"A\x82\xa0\xED\x40"), Some((b"\xED\x40".to_vec(), '\u{7E8A}', Some(b"\xFA\x5C".to_vec()))));
+        // The NEC row 13 X'8790' is U+2252, which goes to X'81E0' of JIS X 0208.
+        assert_eq!(s.first_changed(b"\x87\x90"), Some((b"\x87\x90".to_vec(), '\u{2252}', Some(b"\x81\xE0".to_vec()))));
+        // A byte which is no character is U+FFFD, which goes to the replacement character X'8148'.
+        assert_eq!(s.first_changed(b"\x80"), Some((b"\x80".to_vec(), '\u{FFFD}', Some(b"\x81\x48".to_vec()))));
+        assert_eq!(s.first_changed(b"A\x82\xa0\xFA\x5C\x81\xE0\x81\x60"), None);
+        assert_eq!(Charset::Al32Utf8.first_changed("\u{3042}".as_bytes()), None);
+        assert!(s.several_codes('\u{7E8A}').contains(&b"\xED\x40".to_vec()));
+        assert!(s.several_codes('\u{7E8A}').contains(&b"\xFA\x5C".to_vec()));
+        assert!(s.several_codes('\u{2252}').contains(&b"\x87\x90".to_vec()));
+        assert!(s.several_codes('\u{3042}').is_empty());
+        assert!(Charset::Al32Utf8.several_codes('\u{2252}').is_empty());
+        // JA16EUC has no NEC and IBM rows: あ has one code.
+        assert!(euc(false).several_codes('\u{3042}').is_empty());
     }
 }

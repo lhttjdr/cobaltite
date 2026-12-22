@@ -36,7 +36,9 @@ pub fn open(o: &Options) -> Result<Option<Box<dyn Schema>>, Failed> {
     }
     let path = &o.inputs[0];
     let desc = Description::read(path).map_err(|e| Failed(e.to_string(), 2))?;
-    let Some(db) = desc.database.as_ref().filter(|d| d.connect.is_some()) else { return Ok(None) };
+    if !desc.database.as_ref().is_some_and(|d| d.connect.is_some()) {
+        return Ok(None);
+    }
     let user = std::env::var("COBALTITE_DATABASE_USER").ok().filter(|s| !s.is_empty());
     let password = std::env::var("COBALTITE_DATABASE_PASSWORD").ok().filter(|s| !s.is_empty());
     let (user, password) = match (user, password) {
@@ -48,7 +50,7 @@ pub fn open(o: &Options) -> Result<Option<Box<dyn Schema>>, Failed> {
             ))
         }
     };
-    let mut db = database::open(db).map_err(|e| Failed(format!("{}: the database: {e}", path.display()), 3))?;
+    let mut db = database::open(&desc).map_err(|e| Failed(format!("{}: the database: {e}", path.display()), 3))?;
     db.connect(&user, &password, None).map_err(|e| Failed(format!("{}: the database of [database]: {}", path.display(), why(e)), 3))?;
     Ok(Some(Box::new(Oracle { db, cache: HashMap::new(), next: 0 })))
 }

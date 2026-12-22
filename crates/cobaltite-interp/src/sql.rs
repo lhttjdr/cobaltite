@@ -263,9 +263,21 @@ impl Machine<'_> {
                 let size = self.range(&args[0].place)?.len();
                 let message = self.sql.last_message.clone().unwrap_or_default();
                 let limit = if max < 0 { 0 } else { usize::try_from(max).unwrap_or(usize::MAX).min(size).min(512) };
-                let text = prefix_text(&message, limit);
-                self.oracle_put_text(args[0], text, "SQLGLM")?;
-                self.oracle_put(args[2], text.len() as i128)?;
+                if !matches!(&*args[0].place.kind, Kind::Text | Kind::RightText) {
+                    return Err(Problem::Text(format!("CALL \"SQLGLM\": {} is not PIC X", args[0].place.name)));
+                }
+                // In bytes of the character set of NLS_LANG, as SQLERRMC (`sql::message_start`).
+                let bytes = match self.described.as_ref().map(|d| d.description.clone()) {
+                    Some(d) => sql::message_start(&d, &message, limit).map_err(Problem::Text)?,
+                    None => prefix_text(&message, limit).as_bytes().to_vec(),
+                };
+                let range = self.range(&args[0].place)?;
+                let kind = args[0].place.kind.clone();
+                cobaltite_description::given::give_text_bytes(&args[0].place.name, &kind, &mut self.memory[range], &bytes, &message).map_err(|w| match w {
+                    Wrong::Text(t) => Problem::Text(t),
+                    Wrong::Fault(f) => Problem::Fault(f),
+                })?;
+                self.oracle_put(args[2], bytes.len() as i128)?;
             }
             // "SQLSTM ... blank padded to the length of the buffer. STMLEN returns the actual
             // number of bytes in the returned statement text, not counting the blank padding.

@@ -1,0 +1,11 @@
+format = 1
+# Answers for samecharset.cbl: the statement of EXECUTE IMMEDIATE fails as Oracle Database Free
+# fails it (ORA-00942), and the ORACA has its text with U+FFFD, which is not refused, as it does
+# not come from the database (Database Globalization Support Guide 19, GUID-372A5104).
+environment = { NLS_LANG = "AMERICAN_AMERICA.AL32UTF8" }
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "DELETE FROM CBL_NO_SUCH_TABLE ..."
+sqlcode = -942
+message = "ORA-00942: table or view \"COBALTITE\".\"CBL_NO_SUCH_TABLE\" does not exist\nHelp: https://docs.oracle.com/error-help/db/ora-00942/"

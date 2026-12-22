@@ -2582,3 +2582,20 @@ T0200 で拒否している IBM、GnuCOBOL、OpenESQL の指令を監査した�
 - 付録 D の 11 番目の欄には HP の再版で見出しがありません（`language-reference-81.htm` から `-83.htm`）。その唯一の値 `ER` は、凡例「MFER Word reserved as part of Early Release syntax」によって読みます。
 - `TYPEDEF`（付録 D では `ER`）と `INVOKED`（`MFER`）は `changes.1` のとおりに扱います：MF(10) で予約し、MFOO で予約します。リリースノートは出荷されたリリースが予約する語を述べています。
 - ファイル名のマッピング（`dd_`、`COBDATA`）：`changes.1` は見つかっていない COBOL System Reference を参照しており、再版の User Guide（73 ページ）には記述がありません。実行時 `MF:3.2` はそのレベル 10、すなわち Object COBOL 4.1 の手順に従います。
+
+## Pro\*COBOL：セッションの言語と地域（T0249、2026-12-23）
+
+Cobaltite の動作は [input.md](input.md#セッションの言語と地域) にあります。以下は読んだ資料と、まだ残っている点です。
+
+- Database Globalization Support Guide 19 と 23（`reference/oracle/dl-nls/setting-up-19.html`、`-23.html`）：GUID-86A29834（NLS_LANG の構成。「If the language is not specified, then the value defaults to AMERICAN」、「If the territory is not specified, then the value is derived from the language value」、`_` がないとき値は「is parsed as a language name」）、GUID-1344B558（「If the NLS_LANG parameter is not set, then the server session environment remains initialized with values of NLS_LANGUAGE, NLS_TERRITORY, and other NLS instance parameters」。9.2 と 10.2 も同じ）、GUID-7ADAF88C（ALTER SESSION で上書き）、GUID-372A5104（文字セットが同じときは変換しない）。
+- Database Reference 19 の NLS_LANGUAGE（GUID-0DD64F19）と NLS_TERRITORY（GUID-161ABCAF）、23 と 26 も同じ：インスタンスの値は「is overridden by a client-side value if the client uses the Oracle JDBC driver or if the client is OCI-based and the NLS_LANG client setting (environment variable) is defined」。
+- Database Installation Guide 19、GUID-78A71337：「Oracle JDBC maps the default locale of the Java VM ... to the Oracle Database language and territory settings」。JDBC Developer's Guide 19：NLS_LANG は JDBC には「has no effect」。
+- Oracle の NLS_LANG FAQ（oracle.com、faq-nls-lang）：項目 5、`.WE8MSWIN1252` は AMERICAN_AMERICA。項目 4、`ITALIAN_.WE8MSWIN1252` は ITALY。項目 7、NLS_LANG がなければ NLS_INSTANCE_PARAMETERS の値。SQL*Plus User's Guide 19、11.2（GUID-EABC3386）：デフォルトの言語の地域は AMERICA。
+- Oracle8i NLS Guide 8.1.5（1999）：「If territory is not specified, the value defaults to America」。9.2 からは「derived from the language value」で、新しいマニュアルを採ります。
+
+見つからなかったもの：
+
+- 各言語からどの地域が導かれるか：`setting-up-19/23.html`、`loc-appendix-A-locale-data.html`（言語と地域の一覧のみで、名前は英字と空白だけ）、Globalization Support Guide 19 の「Customizing Locale Data」（Locale Builder はデフォルトを示さない）、8.1.5 の付録、NLS_LANG FAQ（ITALIAN から ITALY のみ）。そのため地域のない NLS_LANG は拒否します。
+- Pro\*COBOL Programmer's Guide 19（データ型とホスト変数）：NLS_LANG が設定されていない場合の記述はありません。Administrator's Reference 19 for Linux and UNIX：NLS_LANG のデフォルトはありません。
+- 404：`19/jjdbc/JDBC-and-globalization-support.html`、`19/nlspg/programming-in-multilingual-environment.html`、`19/lnoci/oci-globalization-support.html`、`19/nlspg/database-globalization-support-guide.pdf`、`19/ladbi/setting-language-preferences-for-client-connections.html`。
+- 未確認：Java のロケールから Oracle の言語と地域への対応（GDK LocaleMapper）。Cobaltite は CONNECT の後で自分でセッションを設定するので、これは使いません。

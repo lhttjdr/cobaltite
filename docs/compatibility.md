@@ -349,6 +349,7 @@ What came with which version: [compatibility-notes.md](compatibility-notes.md#no
   blocks of PL/SQL with cursor variables, dynamic SQL of methods 1 to 4 and the descriptors of ANSI dynamic SQL, in the
   interpreter and compiled programs
   ([A database for Pro\*COBOL](input.md#a-database-for-procobol)).
+- With a database each session has the language and territory of NLS_LANG of the description, or of the instance without it, not those of the process or the JVM (GUID-86A29834, GUID-1344B558). SQLERRMC, SQLERRML and `CALL "SQLGLM"` count bytes of the character set of NLS_LANG (19, 8.3.4.4, 8-11), and where that is the character set of the database, which then converts nothing (GUID-372A5104), bytes which would not stay the same are refused ([character sets](input.md#character-sets)).
 - The lines of the source and of the members of `EXEC SQL INCLUDE` (not of copybooks of COPY, GUID-0499C071) are read as FORMAT and IRECLEN of Pro\*COBOL say: with FORMAT=ANSI, the default, only in the format
   FIXED, with FORMAT=VARIABLE (from 11.1 on) in the format VARIABLE, and no text after column IRECLEN; another
   program is not executed. Columns and IRECLEN count bytes of `--encoding` (indirect evidence, decided by the user

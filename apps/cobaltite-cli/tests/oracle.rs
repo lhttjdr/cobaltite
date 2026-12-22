@@ -114,7 +114,8 @@ fn args(name: &str) -> Vec<String> {
 /// Its kind has the major version 23, which CONNECT checks the server has.
 fn with_database(work: &Path, name: &str, interpreter: bool) -> PathBuf {
     let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
-    let more = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.database"))).unwrap_or_default();
+    // `<name>.database` beside the program, in `tests/oracle` or in `tests/oracle-refused`.
+    let more = [PROGRAMS, REFUSED].iter().find_map(|dir| fs::read_to_string(Path::new(dir).join(format!("{name}.database"))).ok()).unwrap_or_default();
     let (file, plsql) = if interpreter { ("interpreter", "plsql = \"interpreter\"\n") } else { ("database", "") };
     let path = work.join(format!("{name}-{file}.toml"));
     fs::write(&path, format!("format = 1\n{more}\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n{plsql}")).unwrap();

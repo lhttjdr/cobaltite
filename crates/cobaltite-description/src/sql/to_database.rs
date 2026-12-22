@@ -223,8 +223,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         if self.session.database.is_none() {
             // Only statements of `[database]` come here (`to_the_database`).
-            let d = self.description.database.as_ref().expect("a statement for the database has [database]");
-            self.session.database = Some(database::open(d).or_else(wrong)?);
+            self.session.database = Some(database::open(self.description).or_else(wrong)?);
         }
         // The host variables of the values, for whether they are numbers.
         let hosts: Vec<&Host<M::Place>> = match (&s.action, self.program.cursor.map(|c| &c.query)) {
@@ -412,8 +411,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             None => 1,
         };
         let into_ansi = s.into_ansi.is_some();
+        self.session.database.as_mut().expect("it is opened").at(&connection);
+        // Bytes which would not reach a database of the character set of the client as they are
+        // (GUID-372A5104), now that it is known which database that is.
+        self.as_they_are()?;
         let db = self.session.database.as_mut().expect("it is opened");
-        db.at(&connection);
         let answered: Answered<Answer> = match &s.action {
             SqlAction::Execute if first == "CONNECT" => {
                 if has("ALTER") {

@@ -329,12 +329,16 @@ fn oracle_put_number(ctx: &mut Ctx, arg: (*mut u8, u64, u32), n: i128, what: &st
 }
 
 fn oracle_put_text(ctx: &mut Ctx, arg: (*mut u8, u64, u32), text: &str, what: &str) {
+    oracle_put_bytes(ctx, arg, text.as_bytes(), what);
+}
+
+fn oracle_put_bytes(ctx: &mut Ctx, arg: (*mut u8, u64, u32), bytes: &[u8], what: &str) {
     let (ptr, len, kind) = arg;
     let kind = ctx.kind(kind).clone();
     if !matches!(kind, Kind::Text | Kind::RightText) {
         ctx.fail(&format!("CALL \"{what}\": argument is not PIC X"));
     }
-    if let Err(fault) = move_to(&kind, unsafe { bytes_mut(ptr, len) }, Source::Text(text.as_bytes())) {
+    if let Err(fault) = move_to(&kind, unsafe { bytes_mut(ptr, len) }, Source::Text(bytes)) {
         ctx.fault(fault);
     }
 }
@@ -415,9 +419,20 @@ pub unsafe extern "C" fn cbl_oracle_call(ctx: *mut Ctx, name: *const u8, len: u6
             let max = oracle_number(ctx, args[1], "MAX-SIZE");
             let size = args[0].1 as usize;
             let limit = if max < 0 { 0 } else { usize::try_from(max).unwrap_or(usize::MAX).min(size).min(512) };
-            let text = oracle_prefix(&message.unwrap_or_default(), limit).to_string();
-            oracle_put_text(ctx, args[0], &text, "SQLGLM");
-            oracle_put_number(ctx, args[2], text.len() as i128, "MSG-LENGTH");
+            let message = message.unwrap_or_default();
+            // MSG-TEXT is PIC X, checked before the message, as in the interpreter and Java.
+            if !matches!(ctx.kind(args[0].2), Kind::Text | Kind::RightText) {
+                ctx.fail("CALL \"SQLGLM\": argument is not PIC X");
+            }
+            // In bytes of the character set of NLS_LANG, as SQLERRMC (`sql::message_start`).
+            let made = ctx.described.as_ref().map(|d| sql::message_start(&d.description, &message, limit));
+            let bytes = match made {
+                Some(Ok(bytes)) => bytes,
+                Some(Err(text)) => ctx.fail(&text),
+                None => oracle_prefix(&message, limit).as_bytes().to_vec(),
+            };
+            oracle_put_bytes(ctx, args[0], &bytes, "SQLGLM");
+            oracle_put_number(ctx, args[2], bytes.len() as i128, "MSG-LENGTH");
         }
         "SQLGLS" => {
             oracle_need(ctx, &routine, args.len(), 3);

@@ -305,6 +305,11 @@ final class CobolDatabase {
 
         /** The ROWID of the last row which the last statement inserted, updated or deleted: `Database::last_rowid`. */
         String lastRowid();
+
+        /** `Database::charset`: the character set of the database of the connection now; null without one. */
+        default String charset() {
+            return null;
+        }
     }
 
     /** What `execute_many` gives. */
@@ -316,24 +321,93 @@ final class CobolDatabase {
      * system property cobaltite.database.log, each thing which is asked of the database is written into that file, as the Rust
      * does with the environment variable COBALTITE_DATABASE_LOG, so that a test sees that both send the same.
      */
-    static Database open(CobolDescription.Database d) {
+    static Database open(CobolDescription.Description description) {
+        CobolDescription.Database d = description.database;
         if (d.plsql().equals("interpreter")) {
             throw new CobolSql.Wrong("not supported in Java yet: plsql = \"interpreter\" of [database], as the interpreter of PL/SQL is not in the Java runtime");
         }
         // Only statements of `[database]` come here (`toTheDatabase`): with connect, as the blocks of plsql = "mock" are answered.
+        SessionNls nls = sessionNls(description);
         // As the Rust built without its cargo feature "oracle": without the driver there is no database.
         try {
             Class.forName("oracle.jdbc.OracleDriver");
         } catch (ClassNotFoundException e) {
             throw new CobolSql.Wrong(WITHOUT_DRIVER);
         }
-        Database database = new Jdbc(d.connect(), d.version(), CobolSql.rowidUsed);
+        Database database = new Jdbc(d.connect(), d.version(), CobolSql.rowidUsed, nls);
         String log = System.getProperty("cobaltite.database.log");
         return log == null ? database : new Logged(database, log);
     }
 
     /** Why there is no database without the Oracle JDBC driver. */
     static final String WITHOUT_DRIVER = "not supported: the description of the input has connect of [database], but the Oracle JDBC driver (oracle.jdbc.OracleDriver, as in ojdbc11) is not on the class path";
+
+    /** `SessionNls` of database.rs: the language and territory of each session, from NLS_LANG of the description of the input. */
+    record SessionNls(String language, String territory) {
+    }
+
+    /** `NLS_LANG_PAGE` of database.rs. */
+    private static final String NLS_LANG_PAGE = "Database Globalization Support Guide 19, \"Choosing a Locale with the NLS_LANG Environment Variable\", GUID-86A29834";
+
+    /**
+     * `session_nls` of database.rs; null for the values of the instance. The JDBC driver takes the locale of the JVM, not NLS_LANG
+     * (Database Installation Guide 19, GUID-78A71337), so the session is set as OCI would set it (GUID-1344B558, GUID-86A29834).
+     */
+    static SessionNls sessionNls(CobolDescription.Description description) {
+        String value = null;
+        for (Map.Entry<String, String> e : description.environment.entrySet()) {
+            if (CobolSql.isSameVariable(e.getKey(), "NLS_LANG")) {
+                value = e.getValue();
+                break;
+            }
+        }
+        if (value == null) {
+            return null;
+        }
+        int dot = value.lastIndexOf('.');
+        String locale = CobolSql.trim(dot < 0 ? value : value.substring(0, dot));
+        if (locale.isEmpty()) {
+            return new SessionNls("AMERICAN", "AMERICA");
+        }
+        String withoutTerritory = "not supported: NLS_LANG = " + CobolSql.debug(value) + " without a territory, which is then \"derived from the language value\" ("
+                + NLS_LANG_PAGE + "), but no guide says which territory that is: NLS_LANG has to be language_territory.charset, such as JAPANESE_JAPAN.JA16SJIS";
+        int under = locale.indexOf('_');
+        if (under < 0) {
+            throw new CobolSql.Wrong(withoutTerritory);
+        }
+        String language = CobolSql.trim(locale.substring(0, under));
+        String territory = CobolSql.trim(locale.substring(under + 1));
+        if (territory.isEmpty()) {
+            throw new CobolSql.Wrong(withoutTerritory);
+        }
+        if (language.isEmpty()) {
+            language = "AMERICAN";
+        }
+        if (!oracleName(language) || !oracleName(territory)) {
+            throw new CobolSql.Wrong("NLS_LANG = " + CobolSql.debug(value) + " has no language and territory of Oracle, whose names have letters and blanks only (Database "
+                    + "Globalization Support Guide 19, Tables A-1 and A-3), as language_territory.charset (" + NLS_LANG_PAGE + ")");
+        }
+        return new SessionNls(CobolSql.asciiUpper(language), CobolSql.asciiUpper(territory));
+    }
+
+    /** The names of Oracle: letters and blanks, and digits and hyphens are taken too (`session_nls`). */
+    private static boolean oracleName(String s) {
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (!(c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == ' ' || c == '-')) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** `session_block` of database.rs: the language and territory, or those of the instance, and the character set of the database. */
+    static String sessionBlock(SessionNls nls) {
+        String set = nls != null ? "L := '" + nls.language() + "'; T := '" + nls.territory() + "';"
+                : "SELECT MAX(DECODE(PARAMETER, 'NLS_LANGUAGE', VALUE)), MAX(DECODE(PARAMETER, 'NLS_TERRITORY', VALUE)) INTO L, T FROM NLS_INSTANCE_PARAMETERS;";
+        return "DECLARE L VARCHAR2(128); T VARCHAR2(128); BEGIN " + set + " EXECUTE IMMEDIATE 'ALTER SESSION SET NLS_LANGUAGE = ''' || L || ''' NLS_TERRITORY = ''' || T "
+                + "|| ''''; SELECT VALUE INTO :CS FROM NLS_DATABASE_PARAMETERS WHERE PARAMETER = 'NLS_CHARACTERSET'; END;";
+    }
 
     /** `variable_cursor`: the name of the cursor of the database of the cursor variable of a handle, unique in the run. */
     static String variableCursor(long handle) {
@@ -652,7 +726,13 @@ final class CobolDatabase {
         /** The locators of ALLOCATE before the connection where they are: their empty LOBs are made when it connects. */
         private final List<LobPending> pendingLobs = new ArrayList<>();
 
-        Jdbc(String connect, Integer version, boolean rowidUsed) {
+        /** The language and territory which each session gets after CONNECT: `SessionNls`. */
+        private final SessionNls nls;
+        /** The character set of the database of each connection, by its name. */
+        private final Map<String, String> charsets = new HashMap<>();
+
+        Jdbc(String connect, Integer version, boolean rowidUsed, SessionNls nls) {
+            this.nls = nls;
             this.connect = connect;
             this.version = version;
             this.rowidUsed = rowidUsed;
@@ -661,6 +741,11 @@ final class CobolDatabase {
         @Override
         public String lastRowid() {
             return rowid;
+        }
+
+        @Override
+        public String charset() {
+            return connections.containsKey(current) ? charsets.get(current) : null;
         }
 
         /**
@@ -835,6 +920,22 @@ final class CobolDatabase {
             if (version != null) {
                 checkVersion(c, at);
             }
+            // The language and territory of NLS_LANG of the description, or else of the instance, not those of the locale of the JVM,
+            // which the driver took; and the character set of the database, in one round trip (`session_block`).
+            String charset;
+            try (CallableStatement s = c.prepareCall(sessionBlock(nls))) {
+                s.registerOutParameter(1, Types.VARCHAR);
+                s.execute();
+                charset = s.getString(1);
+            } catch (SQLException e) {
+                try {
+                    c.close();
+                } catch (SQLException ignored) {
+                    // It is gone already.
+                }
+                throw failed(e);
+            }
+            charsets.put(current, charset);
             // The one which it replaces ends, and its transaction is rolled back, as ODPI-C does when it closes one.
             Connection was = connections.put(current, c);
             if (was != null) {
@@ -2476,6 +2577,11 @@ final class CobolDatabase {
         @Override
         public String lastRowid() {
             return inner.lastRowid();
+        }
+
+        @Override
+        public String charset() {
+            return inner.charset();
         }
     }
 
