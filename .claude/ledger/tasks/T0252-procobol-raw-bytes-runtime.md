@@ -31,3 +31,4 @@ From the T0251 research (tasks/done or tasks/T0251-…, Result): with the byte A
 
 ## Notes for others
 - 2026-12-23 pm: note from T0253: add the JA16SJIS test database lines to docs/input.md (near :1228 and :1786-1792, en/zh/ja); flip the tests/oracle-sjis/*.out files from refusal to FETCHED bytes (delete the "--- refused" part).
+- 2026-12-23 pm: note from T0251 (tasks/T0251-…, Result): ODPI-C statement cache — the same SQL text prepared first without lob_locator and then with it reuses the cached statement (CLOB defined as LONG) and fails ORA-03106; the runtime prepares texts both ways, check and handle it (vendor/oracle README.cobaltite.md). Tests of vendor/oracle run via `cp Cargo.lock vendor/oracle/ && cargo test --manifest-path vendor/oracle/Cargo.toml ...` (not -p oracle).

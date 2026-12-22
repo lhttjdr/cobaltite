@@ -2,7 +2,7 @@
 id: T0263
 title: "LSP: report editor text vs project encoding mismatch and U+FFFD in open documents; semantics currency size refusal"
 owner: grammar-engineer
-priority: medium
+priority: high (user 2026-12-23: Japanese names)
 size: S
 estimate_h: 0.9
 actual_min: 0

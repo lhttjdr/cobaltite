@@ -7,7 +7,7 @@ size: M
 estimate_h: 1.5
 actual_min: 32
 progress: 85
-state: review
+state: running
 worktree: ../koopa-rs-t0246-mf-p64
 branch: t0246-mf-p64
 depends: [T0242]
@@ -25,6 +25,7 @@ Cobaltite refuses every MF run with P64. P64 sets RTNCODE-SIZE"8", INTLEVEL"5" a
 ## Time
 - 2026-12-23 04:08 → 04:22 runtime-engineer (14 min)
 - 2026-12-23 04:29 → 04:39 runtime-engineer (10 min)
+- 2026-12-23 04:41 → (open) runtime-engineer
 - 2026-12-23 04:22 → 04:30 reviewer (8 min)
 
 ## Log

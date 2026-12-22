@@ -2,7 +2,7 @@
 id: T0262
 title: "CICS/DLI names strict, BMS 71-byte cut bug, mapset encoding, SQL RAW/ROWID as bytes; cobsql $SET lines"
 owner: procobol-engineer
-priority: medium
+priority: high (user 2026-12-23: Japanese names)
 size: S
 estimate_h: 1.6
 actual_min: 0
