@@ -250,3 +250,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 00:59 T0161 used 4 (lsp tests 20/20, workspace check clean, manual_pages ok; box left up: T0159/T0231 in use)
 - 2026-12-23 01:01 T0231 used 6 (check 0 warnings, rules/cobol/semantics/interp green, golden full 3/3; target/tmp+release deleted; box left up per PM)
 - 2026-12-23 01:06 merge-205 (batch 205) used 8 (green, main a4439ab93 pushed; targets of merge-205, t0231, t0161 removed; box left up: T0159 in use)
+- 2026-12-23 01:14 T0235 used 4 (box left up: T0159 in use)
