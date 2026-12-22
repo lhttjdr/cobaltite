@@ -132,7 +132,7 @@ What the server does after `didChange` (apps/cobaltite-lsp):
 - The semantic model is made again whole, once for each parse (`Worker::model`), in `index_parsed`. `index_parsed` then makes the index entry of the file (`find`: programs, calls, copies, tables, messages, summaries of the calls).
 - `Projects::add` checks the calls between the programs, `Analysis::check` takes the names from the cached model and turns all messages into diagnostics, and `publishDiagnostics` follows.
 - A request that needs the analysis (`definition`, `documentSymbol`) makes it at once, without the wait.
-- The editor sends the whole text with each change (`TextDocumentSyncKind::FULL`). Hover and completion are not offered: the server answers -32601.
+- The editor sends the whole text with each change (`TextDocumentSyncKind::FULL`). Hover and completion were not offered then: the server answered -32601. They are now, from the same names as `definition`; their latency was not measured.
 
 How it was measured:
 

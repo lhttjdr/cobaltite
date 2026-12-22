@@ -5,12 +5,13 @@ use std::path::Path;
 use std::sync::Arc;
 
 use cobaltite_api::{
-    ApiError, Backend, CopyEntry, Expansion, FileIndex, Message, OutlineItem, OutlineKind, ParseId, ParserSettings, Place,
-    Severity,
+    ApiError, Backend, CopyEntry, DefinitionInfo, Expansion, FileIndex, Message, OutlineItem, OutlineKind, ParseId, ParserSettings,
+    Place, Severity,
 };
 use cobaltite_backend::{session::read_source, CobaltiteBackend, Names};
 use lsp_types::{
-    Diagnostic, DiagnosticRelatedInformation, DiagnosticSeverity, DocumentSymbol, Location, Position, Range, SymbolKind, Url,
+    CompletionItem, CompletionItemKind, Diagnostic, DiagnosticRelatedInformation, DiagnosticSeverity, DocumentSymbol, Hover,
+    HoverContents, Location, MarkupContent, MarkupKind, Position, Range, SymbolKind, Url,
 };
 
 use crate::text::Text;
@@ -37,6 +38,8 @@ struct Found {
     names: Option<Names>,
     /// The copybooks whose text is in the file.
     copybooks: HashSet<String>,
+    /// Where each program is, nested ones too: the offsets of its first and last token.
+    programs: Vec<(usize, usize)>,
 }
 
 /// Files as they are on disk, which is how the parser read them.
@@ -97,6 +100,8 @@ impl Analysis {
         self.symbols = result.outline.iter().map(|i| self.symbol(i)).collect();
         let lines = result.expansions.iter().flat_map(|e| &e.lines).map(|l| l.resource.clone());
         let copybooks = result.expansions.iter().map(|e| e.resource.clone()).chain(lines).collect();
+        let mut programs = Vec::new();
+        programs_in(&result.outline, &mut programs);
         self.found = Some(Found {
             parse: result.parse_id,
             messages: result.messages,
@@ -104,6 +109,7 @@ impl Analysis {
             entry,
             names: None,
             copybooks,
+            programs,
         });
         Ok(())
     }
@@ -271,6 +277,130 @@ impl Analysis {
         // It can also be one which was missing, or come before another one.
         resource != self.resource
             && (found.copybooks.contains(resource) || found.entry.copies.iter().any(|c| stem(&c.name) == stem(resource)))
+    }
+
+    /// What to show while the pointer rests on a name: the declaration of what it stands for
+    /// (all of them where it is ambiguous), or what is known of a name which comes with the
+    /// compiler, CICS or HiRDB. `None` where there is no name, or one which is not declared.
+    pub fn hover(&self, position: Position) -> Option<Hover> {
+        let found = self.found.as_ref()?;
+        let names = found.names.as_ref()?;
+        let offset = self.text.offset(position);
+        let is_at = |p: &Place| self.is_at(p, offset);
+        let (place, value) = match names.uses.iter().find(|u| is_at(&u.place)) {
+            Some(u) if !u.definitions.is_empty() => {
+                let all = u.definitions.iter().filter_map(|&i| names.definitions.get(i));
+                (&u.place, all.map(|d| self.describe(d)).collect::<Vec<_>>().join("\n\n---\n\n"))
+            }
+            Some(u) => {
+                let known = u.built_in.as_ref()?;
+                let name = self.text.slice(u.place.start?, u.place.end?);
+                let known = if known.is_empty() { String::new() } else { format!("\n\n{known}") };
+                (&u.place, format!("**built-in** `{name}`{known}"))
+            }
+            None => {
+                let d = names.definitions.iter().find(|d| is_at(&d.place))?;
+                (&d.place, self.describe(d))
+            }
+        };
+        let contents = HoverContents::Markup(MarkupContent { kind: MarkupKind::Markdown, value });
+        Some(Hover { contents, range: self.own_range(place) })
+    }
+
+    /// A declaration in Markdown: what it is, its clauses, where its bytes are, and where it is.
+    fn describe(&self, d: &DefinitionInfo) -> String {
+        let mut out = format!("**{}** `{}`", d.kind, d.name);
+        match &*d.kind {
+            _ if d.detail.is_empty() => {}
+            // Not COBOL: "of table T".
+            "index" => out += &format!("\n\n{}", d.detail),
+            _ => out += &format!("\n\n```cobol\n{}\n```", d.detail),
+        }
+        if let Some(layout) = &d.layout {
+            out += &format!("\n\n{layout}");
+        }
+        let line = d.place.line.map(|l| format!(", line {l}")).unwrap_or_default();
+        if self.is_own(&d.place.resource) {
+            out += &format!("\n\nDefined in this file{line}");
+        } else {
+            let resource = d.place.resource.as_deref().unwrap_or_default();
+            let name = Path::new(resource).file_name().unwrap_or_default().to_string_lossy();
+            out += &format!("\n\nDefined in copybook `{name}`{line}");
+        }
+        out
+    }
+
+    /// What can be written at a position: the names which the program there declares, and the
+    /// reserved words of the dialect (see [`crate::words::reserved`]).
+    pub fn completions(&self, position: Position) -> Vec<CompletionItem> {
+        let mut out = Vec::new();
+        if let Some((found, names)) = self.found.as_ref().and_then(|f| Some((f, f.names.as_ref()?))) {
+            let offset = self.text.offset(position);
+            let mut seen = HashSet::new();
+            // Those which are in an item by TYPE or SAME AS are there by the name of what they copy.
+            let declared = names.definitions.iter().filter(|d| d.copy_of.is_none() && in_scope(&found.programs, offset, &d.place));
+            for d in declared {
+                let label = d.name.split(" OF ").next().unwrap_or(&d.name).to_string();
+                if !seen.insert((label.to_ascii_uppercase(), d.kind.clone())) {
+                    continue;
+                }
+                let detail = if d.detail.is_empty() { d.kind.clone() } else { format!("{}: {}", d.kind, d.detail) };
+                out.push(CompletionItem {
+                    sort_text: Some(format!("0 {label}")),
+                    label,
+                    kind: Some(completion_kind(&d.kind)),
+                    detail: Some(detail),
+                    ..Default::default()
+                });
+            }
+        }
+        for word in crate::words::reserved(&self.settings).iter() {
+            out.push(CompletionItem {
+                label: word.clone(),
+                kind: Some(CompletionItemKind::KEYWORD),
+                sort_text: Some(format!("1 {word}")),
+                ..Default::default()
+            });
+        }
+        out
+    }
+}
+
+/// The places of all programs in an outline, nested ones too.
+fn programs_in(outline: &[OutlineItem], out: &mut Vec<(usize, usize)>) {
+    for item in outline {
+        if item.kind == OutlineKind::Program {
+            out.push((item.start, item.end));
+        }
+        programs_in(&item.children, out);
+    }
+}
+
+/// Whether a declaration is in the program at an offset, rather than in another one of the
+/// file: the innermost one there, or, after the end of all, the last one before it (where the
+/// next statement is being written). A declaration of a copybook is where the copybook is
+/// inserted. Names which a containing program declares GLOBAL are not told apart from its
+/// others, so these are not offered within the programs which it contains.
+fn in_scope(programs: &[(usize, usize)], offset: usize, place: &Place) -> bool {
+    let containing = programs.iter().filter(|(s, e)| *s <= offset && offset <= *e).min_by_key(|(s, e)| e - s);
+    let before = || programs.iter().filter(|(s, _)| *s <= offset).max_by_key(|(s, e)| (*e, usize::MAX - s));
+    let Some(&(start, end)) = containing.or_else(before) else { return programs.len() <= 1 };
+    let Some(at) = place.start else { return programs.len() <= 1 };
+    let end = end.max(offset);
+    let in_nested = programs.iter().any(|&(s, e)| s > start && e <= end && (s..=e).contains(&at));
+    (start..=end).contains(&at) && !in_nested
+}
+
+fn completion_kind(kind: &str) -> CompletionItemKind {
+    match kind {
+        "paragraph" => CompletionItemKind::FUNCTION,
+        "section" => CompletionItemKind::MODULE,
+        "record" | "group item" | "linkage record" | "communication record" => CompletionItemKind::STRUCT,
+        "data item" | "renaming" | "index" => CompletionItemKind::VARIABLE,
+        "condition name" => CompletionItemKind::ENUM_MEMBER,
+        "constant" => CompletionItemKind::CONSTANT,
+        "file" | "sort file" => CompletionItemKind::FILE,
+        _ => CompletionItemKind::REFERENCE,
     }
 }
 

@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version = "1.91"
-description = "Language server for COBOL: diagnostics, outline and go to definition in editors"
+description = "Language server for COBOL: diagnostics, outline, go to definition, hover and completion in editors"
 
 [dependencies]
 cobaltite-api = { path = "../../crates/cobaltite-api" }

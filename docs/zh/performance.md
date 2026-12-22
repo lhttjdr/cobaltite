@@ -134,7 +134,7 @@
 - 语义模型对每次解析整体重建一次（`Worker::model`），在 `index_parsed` 中进行。随后 `index_parsed` 生成文件的索引条目（`find`：程序、调用、副本、表、消息、调用摘要）。
 - `Projects::add` 检查程序之间的调用，`Analysis::check` 从缓存的模型取得名称并把所有消息转成诊断，然后发送 `publishDiagnostics`。
 - 需要分析结果的请求（`definition`、`documentSymbol`）会立即进行分析，不等待。
-- 编辑器每次修改都发送全文（`TextDocumentSyncKind::FULL`）。不提供 hover 和 completion：服务器回答 -32601。
+- 编辑器每次修改都发送全文（`TextDocumentSyncKind::FULL`）。当时不提供 hover 和 completion：服务器回答 -32601。现在已提供，与 `definition` 使用相同的名称；其延迟尚未测量。
 
 测量方法：
 

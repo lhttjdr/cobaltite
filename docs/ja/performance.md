@@ -134,7 +134,7 @@
 - 意味モデルは解析ごとに一度、まるごと作り直される（`Worker::model`）。これは `index_parsed` の中で行われ、続いて `index_parsed` がファイルの索引エントリーを作る（`find`：プログラム、呼び出し、コピー、表、メッセージ、呼び出しの要約）。
 - `Projects::add` がプログラム間の呼び出しを検査し、`Analysis::check` がキャッシュされたモデルから名前を取り、すべてのメッセージを診断に変えて `publishDiagnostics` を送る。
 - 解析結果が要る要求（`definition`、`documentSymbol`）は待たずにすぐ解析する。
-- エディターは変更のたびに全文を送る（`TextDocumentSyncKind::FULL`）。hover と completion は提供しておらず、サーバーは -32601 を返す。
+- エディターは変更のたびに全文を送る（`TextDocumentSyncKind::FULL`）。当時 hover と completion は提供しておらず、サーバーは -32601 を返していた。現在は提供している。`definition` と同じ名前から答えるが、その遅延は測っていない。
 
 測り方：
 
