@@ -66,7 +66,7 @@ pub use forty::Forty;
 pub use float::Float;
 pub use formatted::{DateForm, DateTimeFormat, Moment, TimeForm, Zone};
 pub use floating::{compare_floating, nearest_to_zero, Floating};
-pub use moves::{class_test, compare, binary_digits, display_as, display_computed, figurative_bytes, forward_overlap, move_overlapping, moved_over, move_to, Class, Figurative, Source, Style};
+pub use moves::{class_test, compare, binary_digits, display_as, display_computed, figurative_bytes, forward_overlap, move_overlapping, moved_over, move_to, nchar_converted, Class, Figurative, Source, Style};
 pub use national::{change_case, characters_of_national, national, national_figurative, reverse};
 pub use number::{is_little, set_invalid_zoned, InvalidZoned, Number, Repr, SignPlace, Signs};
 pub use pointer::Pointer;
@@ -80,9 +80,38 @@ pub enum DbcsForm {
     Left,
     /// JUSTIFIED RIGHT (HRLHLHDBCS0S).
     Right,
-    /// DBCS-edited: for each character, whether it is a `B`, where a DBCS space is put in, or
-    /// else a `G` or `N` (HRLHLHDBCS0T).
-    Edited(Vec<bool>),
+    /// DBCS-edited: for each character, the two bytes put in there, or `None` for a `G` or `N`.
+    /// A `B` of the directive DBCS puts in a DBCS space (HRLHLHDBCS0T); a `B`, `/` or `0` of
+    /// NCHAR-EDITED its double-byte character (HRLHLHEDBC0N).
+    Edited(Vec<Option<[u8; 2]>>),
+}
+
+/// [MF] The code set of the characters of class NCHAR, Shift JIS or EUC (HRLHLHEDBC0N): which bytes
+/// make a DBCS character. By it a MOVE from an alphanumeric or alphabetic item tells the DBCS
+/// characters, "moved unchanged", from those of one byte, which are converted (HRLHLHEDBC0Y G1, G4).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum NcharCode {
+    ShiftJis,
+    Euc,
+}
+
+impl NcharCode {
+    /// Whether a DBCS character starts with this byte. In EUC, X"8E" and X"8F" start the
+    /// half-width katakana and the characters of three bytes, which are no DBCS characters.
+    pub fn is_lead(self, b: u8) -> bool {
+        match self {
+            NcharCode::ShiftJis => matches!(b, 0x81..=0x9F | 0xE0..=0xFC),
+            NcharCode::Euc => matches!(b, 0xA1..=0xFE),
+        }
+    }
+
+    /// Whether a DBCS character can end with this byte.
+    pub fn is_trail(self, b: u8) -> bool {
+        match self {
+            NcharCode::ShiftJis => matches!(b, 0x40..=0x7E | 0x80..=0xFC),
+            NcharCode::Euc => matches!(b, 0xA1..=0xFE),
+        }
+    }
 }
 
 /// How the bytes of an item are to be understood.
@@ -104,8 +133,10 @@ pub enum Kind {
     /// National-edited, or numeric-edited with USAGE NATIONAL.
     NationalEdited(Editing),
     /// Characters of two bytes, with the space of two bytes of their code page if it is known
-    /// (Micro Focus, HRLHLHDBCS01S008), otherwise `None` (IBM), and how a MOVE fills it.
-    Dbcs(Option<[u8; 2]>, DbcsForm),
+    /// (Micro Focus, HRLHLHDBCS01S008), otherwise `None` (IBM), how a MOVE fills it, and for class
+    /// NCHAR of Micro Focus (HRLHLHEDBC01) the code set by which a MOVE from an alphanumeric item
+    /// converts (HRLHLHEDBC0Y G1, G4); `None` for class DBCS, to which it moves the bytes (HRLHLHDBCS16).
+    Dbcs(Option<[u8; 2]>, DbcsForm, Option<NcharCode>),
     /// USAGE POINTER and the like.
     Pointer(Pointer),
     /// USAGE OBJECT REFERENCE: which object it refers to, as a number, or 0 for none.
@@ -162,6 +193,20 @@ pub enum Fault {
     DbcsSpace,
     /// An item with DBCS characters would be padded with half a DBCS space.
     DbcsHalfSpace,
+    /// [MF] A MOVE to an item of class NCHAR would convert this byte of an alphanumeric item, a
+    /// character of one byte other than a space, into "the equivalent double-byte character"
+    /// (HRLHLHEDBC0Y G1, G4), whose table no manual has.
+    NcharSingleByte(u8),
+    /// [MF] An alphanumeric item moved to an item of class NCHAR has the first byte of a DBCS
+    /// character without a byte which can end it, of which no page tells.
+    NcharHalfCharacter,
+    /// [MF] In EUC, x"8E" and the byte after it: a katakana of half width, of two bytes, which a
+    /// MOVE to an item of class NCHAR would convert into "the equivalent double-byte character"
+    /// (HRLHLHEDBC0Y), whose table no manual has.
+    NcharEucKatakana(u8),
+    /// [MF] In EUC, x"8F" and the two bytes after it: a character of three bytes, which is not a
+    /// DBCS character, moved to an item of class NCHAR (HRLHLHEDBC0Y).
+    NcharEucThreeBytes([u8; 2]),
     /// There is no address for a pointer, or one which is too long for it.
     NotPointer,
     /// Only another object reference can be set into one, and it is not shown.
@@ -178,6 +223,28 @@ impl fmt::Display for Fault {
             Fault::NotCharacters => write!(f, "this cannot be converted from or to national characters, as it is not valid UTF-8 or UTF-16"),
             Fault::DbcsSpace => write!(f, "not supported: spaces in an item with USAGE DISPLAY-1, as its code page is not known"),
             Fault::DbcsHalfSpace => write!(f, "not supported: padding DBCS characters with an odd number of bytes, half a DBCS space"),
+            Fault::NcharSingleByte(b) => write!(
+                f,
+                "not supported: moving the character x\"{b:02X}\" of one byte to an item of class NCHAR, as NCHAR turns it into \
+                 \"the equivalent double-byte character\" (HRLHLHEDBC0Y), and no manual of any edition has that table: only a \
+                 space has a rule, which makes it a DBCS space (HRCDRHCDIR4J)"
+            ),
+            Fault::NcharHalfCharacter => write!(
+                f,
+                "not supported: moving to an item of class NCHAR the first byte of a DBCS character without a byte which can end \
+                 it, of which no page tells (HRLHLHEDBC0Y)"
+            ),
+            Fault::NcharEucKatakana(b) => write!(
+                f,
+                "not supported: moving the EUC character x\"8E{b:02X}\", a katakana of half width in two bytes, to an item of \
+                 class NCHAR, as NCHAR turns it into \"the equivalent double-byte character\" (HRLHLHEDBC0Y), and no manual of \
+                 any edition has that table"
+            ),
+            Fault::NcharEucThreeBytes([a, b]) => write!(
+                f,
+                "not supported: moving the EUC character x\"8F{a:02X}{b:02X}\" of three bytes to an item of class NCHAR, which \
+                 holds characters of two bytes, of which no page tells (HRLHLHEDBC0Y)"
+            ),
             Fault::NotPointer => write!(f, "this is not an address for the pointer"),
             Fault::NotObject => write!(f, "an object reference can only be set to another one, and has nothing to be shown or moved"),
             Fault::LargePower => write!(f, "not supported: a power with so many digits, or such a large exponent"),

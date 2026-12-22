@@ -223,8 +223,16 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         models_of.resize(programs.len(), k);
     }
     let mut lowered: Vec<ir::Program> = lowered.into_iter().flatten().collect();
-    for (program, lowered) in programs.iter().zip(&lowered) {
-        let is_wide = |u: &cobaltite_semantics::Usage| matches!(u, cobaltite_semantics::Usage::Display1);
+    for (n, (program, lowered)) in programs.iter().zip(&lowered).enumerate() {
+        let nchar = models[models_of[n]].programs.iter().any(|p| p.settings.nchar);
+        // DISPLAY-1, and USAGE NCHAR or JAPANESE of Micro Focus under NCHAR (HRLHLHEDBC0O): the Java runtime has no
+        // DBCS items. Without the directive they are only bytes of a group used as a whole, and lowering refuses all
+        // else with them.
+        let is_wide = |u: &cobaltite_semantics::Usage| match u {
+            cobaltite_semantics::Usage::Display1 => true,
+            cobaltite_semantics::Usage::Other(u) => nchar && (u == "NCHAR" || u == "JAPANESE"),
+            _ => false,
+        };
         for i in program.items.iter().filter(|i| is_wide(&i.usage)) {
             let text = format!("not supported in Java: {}, which has DBCS characters", i.name.as_deref().unwrap_or("FILLER"));
             errors.extend(syntax::error::<()>(&i.node, text).err());

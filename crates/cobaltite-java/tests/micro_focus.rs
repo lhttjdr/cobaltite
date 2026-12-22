@@ -670,6 +670,21 @@ fn command_line_linkage() {
     assert!(errors.iter().any(|e| e == expected), "{errors:?}");
 }
 
+/// NCHAR: items of class NCHAR, PIC N, NCHAR-EDITED without a USAGE and USAGE NCHAR (HRLHLHEDBC0N, HRLHLHEDBC0O), are refused, as the Java
+/// runtime has no DBCS items and so not the converting MOVE of the interpreter (HRLHLHEDBC0Y).
+#[test]
+fn nchar_items_refused_hrlhlhedbc0o() {
+    let program = "$SET NCHAR\"2\"\nIDENTIFICATION DIVISION.\nPROGRAM-ID. NC.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+                   01 U PIC N(2) USAGE NCHAR.\n01 P PIC N(2).\n01 E PIC NBN0.\nPROCEDURE DIVISION.\nDISPLAY U P E STOP RUN.\n";
+    cobaltite_core::util::set_thread_source_encoding(Some("Shift_JIS")).unwrap();
+    let errors = translated_together(&[program.to_string()], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    cobaltite_core::util::set_thread_source_encoding(None).unwrap();
+    for name in ["U", "P", "E"] {
+        let expected = format!("not supported in Java: {name}, which has DBCS characters");
+        assert!(errors.iter().any(|e| *e == expected), "{errors:?}");
+    }
+}
+
 /// A currency string which is not its symbol (HRLHLHPDF205, HRLHLHPDF40G), as "EUR" WITH PICTURE SYMBOL "@" or a
 /// symbol in lower case, which the interpreter puts in (`currency_strings` in `currency_signs.rs` of
 /// cobaltite-interp), while the editing of Java puts in the symbol of the picture, in upper case.

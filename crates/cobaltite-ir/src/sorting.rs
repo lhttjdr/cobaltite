@@ -240,7 +240,7 @@ fn floating_key<T>(name: &Tree) -> Result<T> {
 fn check_key(kind: &Kind, node: &Rc<Tree>) -> Result<()> {
     match kind {
         Kind::Number(Number { repr: Repr::National(_), .. }) => error(node, "a key cannot be a number with USAGE NATIONAL"),
-        Kind::Dbcs(None, _) => error(node, "a key cannot have DBCS characters"),
+        Kind::Dbcs(None, ..) => error(node, "a key cannot have DBCS characters"),
         _ => Ok(()),
     }
 }

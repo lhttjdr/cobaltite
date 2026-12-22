@@ -854,26 +854,41 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../crates/cobaltite-rules/src
 - `LENGTH` 和 `BYTE-LENGTH` 接受 DBCS 字面量（HRLHLHDBCS01S014）和 DBCS 数据项，以字节计，与国家字符以外任何类的数据项相同（HRLHLHPDF70O）；IBM 的 `LENGTH` 不接受 DBCS 数据项（其 6.4 Language Reference 第 583 页）。
 - 其他函数不接受 DBCS 字面量，因为其页面没有说明它们按一个字节还是两个字节取字符，而 `REVERSE` 和 `UPPER-CASE` 必须知道这一点（测试见 `micro_focus_dbcs.rs`）。
 
-指令 `NCHAR"2"`（以及不带值的 `NCHAR` 和 `JAPANESE`）自 2026-12-22 起被接受；只有需要“对应的双字节字符”对照表的操作，在需要它的语句处被拒绝。
+指令 `NCHAR"2"`（以及不带值的 `NCHAR` 和 `JAPANESE`）自 2026-12-22 起被接受。从字母数字数据项到 NCHAR 数据项的 `MOVE` 也会执行：只有遇到空格以外的单字节字符时才使程序停止，因为任何版本的手册都没有“对应的双字节字符”对照表（[evidence.md](evidence.md)）。
 
-- 此时 `PIC N` 属于 NCHAR 类，每个字符 2 个字节，采用源程序的代码页（Shift JIS 或 EUC）（HRCDRHCDIR4J、HRCDRHCDIR8V）。
-- “NCHAR 和 DBCS 是互斥的指令”（HRCDRHCDIR4J）：与 `NCHAR` 一起给出的 `DBCS` 无论顺序如何都被拒绝（`NODBCS` 不算），`PIC G` 和 G 字面量也被拒绝，即使 `DBCS"3"` 只是 Windows 的默认值。
+- 由 `N` 组成的图形（也可带 `B`、`/` 或 `0`，即 NCHAR-EDITED，不带 `USAGE`），以及带这种图形的 `USAGE NCHAR` 或 `JAPANESE`，构成 NCHAR 类数据项，每个字符 2 个字节，采用源程序的代码页（Shift JIS 或 EUC）；`SYNCHRONIZED` 被忽略，`BLANK WHEN ZERO` 被拒绝（HRCDRHCDIR4J、HRCDRHCDIR8V、HRLHLHEDBC0O）。没有该指令时 `USAGE NCHAR` 被拒绝，因为这些扩展由该指令开启（HRLHLHEDBC01）。
+- “NCHAR 和 DBCS 是互斥的指令”（HRCDRHCDIR4J）：与 `NCHAR` 一起给出的 `DBCS` 无论顺序如何都被拒绝（`NODBCS` 不算），`PIC G` 和 G 字面量也被拒绝。默认的 `LANGLEVEL"24"` 立即设置的 `DBCS"3"`（HRCDRHCDIR4E）不是程序给出的 `DBCS`，因此单独的 `NCHAR"2"` 在 Windows 上也能执行。
 - `NCHAR"2"` 设置 `DBSPACE`，因此 DBCS 空格在 Shift JIS 中为 X"8140"，在 EUC 中为 X"A1A1"（HRCDRHCDIR2J、HRLHLHEDBC0N）；其后的 `NODBSPACE` 按指令顺序重新设为 x"2020"。
-- 执行：没有 `VALUE` 的数据项为单字节空格（lhedbc01.htm “Spaces”）；`VALUE` 中的 NCHAR 字面量和 `SPACE`（HRLHLHEDBC0P）；从 NCHAR 到 NCHAR 的 `MOVE`，用 DBCS 空格填充（HRLHLHEDBC0Y G3）；从 NCHAR 到长度相同或更短的字母数字数据项的 `MOVE`，字节不变（G2）；`SPACE` 和不带 `REPLACING` 的 `INITIALIZE`，给出 DBCS 空格（Net Express 5.1 WP1 的 lhedbc01.htm）。
-- 拒绝：从字母数字、字母或组数据项到 NCHAR 数据项的 `MOVE`（HRLHLHEDBC0Y G1、G4），因为任何版本的手册都没有那张对照表；`VALUE` 或 `MOVE` 中的字母数字字面量；`NCHAR"1"`，除空格的扩展外没有页面描述它的规则（HRCDRHCDIR4J）。
-- 按 DBCS 规则拒绝，尽管 NCHAR 的页面给出了更多（见 todo.md）：从 NCHAR 到更长的字母数字数据项的 `MOVE`，G2 用单字节空格填充（按 HRLHLHDBCS16 拒绝）；把 `ZERO`、`QUOTE`、`HIGH-VALUE` 和 `LOW-VALUE` 送入 NCHAR 数据项（HRLHLHDBCS01U777）；`IS JAPANESE`（HRLHLHDBCS0ZU903）；`ACCEPT`（HRLHLHDBCS11）。
-- 按 NCHAR 的页面拒绝：`INITIALIZE ... REPLACING DBCS`、`NATIONAL` 或 `NATIONAL-EDITED`，因为 NCHAR 数据项属于 NCHAR 类别（HRLHLHEDBC0W）；屏幕上向 NCHAR 数据项的 `ACCEPT`，包括作为一个字段输入的、含有它们的组（块模式、`MS`），因为这需要那张对照表（HRLHLHEDBC0V 格式 4 和 5）。
+- 代码集是区域设置（locale）的代码集。在 UTF-8 区域设置下，DBCS 空格输出为单字节空格（Rocket 白皮书 MFWPV3-2402-00MFB，第 4 页），没有页面说明此时 NCHAR 类是什么：Shift JIS 和 EUC 以外的编码被拒绝。
+- 执行：没有 `VALUE` 的数据项为单字节空格（lhedbc01.htm “Spaces”）；`VALUE` 中的 N 字面量和 `SPACE`（HRLHLHEDBC0P）；`SPACE` 和不带 `REPLACING` 的 `INITIALIZE`，给出 DBCS 空格（Net Express 5.1 WP1 的 lhedbc01.htm）。
+
+`MOVE` 按 HRLHLHEDBC0Y 的表执行：
+
+| 发送项 | 接收项 | 结果 |
+| --- | --- | --- |
+| NCHAR 数据项或 N 字面量 | NCHAR、NCHAR-EDITED、JUSTIFIED NCHAR | 字节不变，用 DBCS 空格填充（G3、G4、G5） |
+| NCHAR 数据项或 N 字面量 | 不带 `JUSTIFIED` 的字母数字 | 字节不变，截断或用单字节空格填充（G2） |
+| 字母数字、字母或组数据项 | NCHAR、NCHAR-EDITED | DBCS 字符不变，x"20" 变为一个 DBCS 空格（G1、G4；HRCDRHCDIR4J）；其他字节使程序停止 |
+| 字母数字字面量（包括十六进制）或带它的 `ALL` | NCHAR、NCHAR-EDITED | 在降级（lower）程序时同样转换；其他单字节字符此时被拒绝 |
+| NCHAR 以外的任何项 | JUSTIFIED NCHAR | 错误（S2） |
+| NCHAR-EDITED | 任何项 | 错误（S1） |
+
+- 只转换被传送的部分：被截掉的部分不检查。DBCS 字符的首字节后面没有能结束它的字节时，程序也停止。EUC 中的半角片假名（x"8E" 加一个字节）和三字节字符（x"8F" 加两个字节）同样使程序停止，消息给出它们的长度；`MOVE CORRESPONDING` 对每一对作同样的检查。
+- NCHAR-EDITED 对 `B` 放入 X"8140"/X"A1A1"，对 `0` 放入 X"824F"/X"A3B0"，在 EUC 中对 `/` 放入 X"A1BF"（HRLHLHEDBC0N）。拒绝：Shift JIS 中的 `/`，各版本都印为 x"851E"，这不是 Shift JIS 的字符；带 `NODBSPACE` 的 `B`，它可能是 X"8140" 也可能是 x"2020"（HRCDRHCDIR2J）。
+- 本机程序用同一个运行时传送。Java 拒绝 NCHAR 类数据项，因为它没有 DBCS 数据项。
 - 比较按字节进行，两个 NCHAR 操作数中较短的用 DBCS 空格填充；长度不同的组数据项被拒绝，因为页面只对 DBCS 操作数填充（HRLHLHEDBC0T）。`STRING`、`UNSTRING` 和 `INSPECT` 拒绝混合操作数（HRLHLHEDBC0X、HRLHLHEDBC10、HRLHLHEDBC11）。
-- 尚未完成：`MOVE` 拒绝的运行时形式（发送项的空格和 DBCS 字符照常传送，其他字节使程序停止），以及 todo.md 中列出的其余部分。
 
-`USAGE NCHAR` 或 `JAPANESE` 的数据项是 Micro Focus 对双字节字符的扩展，它们可以布局，但会被拒绝：
+仍被拒绝的，各附上未作规定的页面：
 
-- 图形中每个 `N`、`B`、`/` 和 `0` 占 2 个字节，`SYNCHRONIZED` 被忽略（Visual COBOL 和 Enterprise Developer 3.0 到 11.0 的 HRLHLHEDBC0N、HRLHLHEDBC0O）。因此含有它们的记录可以布局，也可以整体移动和写出。这些数据项本身会被拒绝。
-- 它们的字符采用区域设置（locale）的代码页，即 Shift JIS 或 EUC（HRLHLHEDBC0N；Object COBOL 4.1 的 National Language Support）。
-- 代码页决定 `MOVE` 填充和比较补齐所用的双字节空格（HRLHLHEDBC0T、HRLHLHEDBC0Y）。
-- `MOVE` 还会把单字节字符变成对应的双字节字符，但没有手册给出这张对照表。
+- `VALUE` 中只含 DBCS 字符的带引号字面量，以及 `VALUE` 或 `MOVE` 中的 `ZERO`、`HIGH-VALUE`、`LOW-VALUE` 或 `QUOTE`。Net Express 5.1 WP1 把它们算作 NCHAR 字面量（lhedbc01.htm “NCHAR Literals”“Figurative Constants”，带有值），但 Visual COBOL 把 NCHAR 章的字面量交给 DBCS 章（HRLHLHEDBC01S010），那里带引号的字面量是字母数字的（HRLHLHDBCS01S015），只有 `SPACE` 是 DBCS 字面量（HRLHLHDBCS01U777）。`VALUE` 中的字母数字字面量是错误（HRLHLHEDBC0P）。
+- `IS JAPANESE`：没有页面说明哪些字节对是有效的双字节字符，而且 Net Express 5.1 WP1 把全为空格的数据项算在内，Visual COBOL 则不算（lhedbc0u.htm、HRLHLHEDBC0U）。
+- `ACCEPT` 格式 1，它不转换，但没有页面说明较短的行用什么填充（HRLHLHEDBC0V）；屏幕上的 `ACCEPT`，它用同一张缺失的表转换单字节字符（HRLHLHEDBC0V 格式 4 和 5），包括作为一个字段输入的、含有 NCHAR 数据项的组（块模式、`MS`）。
+- `INITIALIZE ... REPLACING DBCS`、`NATIONAL` 或 `NATIONAL-EDITED`，因为 NCHAR 数据项属于 NCHAR 类别（HRLHLHEDBC0W）；`REPLACING NCHAR`，语法尚未支持（todo.md）。
+- `NCHAR"1"`，除空格的扩展外没有页面描述它的规则（HRCDRHCDIR4J）。
 
-查过的手册：Visual COBOL 和 Enterprise Developer 3.0 到 11.0 的日文手册、Net Express 3.0 到 4.0、Server Express 1.0 到 5.0，以及 Object COBOL 4.1。
+含有 `USAGE NCHAR` 或 `JAPANESE` 数据项的记录在没有该指令时也能布局，图形中每个 `N`、`B`、`/` 和 `0` 占 2 个字节（Visual COBOL 和 Enterprise Developer 3.0 到 11.0 的 HRLHLHEDBC0N、HRLHLHEDBC0O），可以整体移动和写出。
+
+“对应的双字节字符”对照表查过的手册：Visual COBOL 和 Enterprise Developer 3.0 到 11.0 的日文手册、Net Express 3.0 到 4.0、Server Express 1.0 到 5.0，以及 Object COBOL 4.1，2026-12 又查了一次（[evidence.md](evidence.md)）。
 
 `DISPLAY` 显示 IBM 的带符号数字时，与 `DISPSIGN(COMPAT)`（其编译器的默认值）相同：没有小数点，符号在最后一位数字中，因此 `-12.2` 显示为 `12K`。正数只有在是区位十进制时才有这样的字母（`12B`）。这里区位十进制数总是带有该字母；而在大型机上，向其所属组项移入无符号数字之后则不带。为便于阅读，可在规则文件的 `[run]` 下设置 `display-numbers = "readable"`。这是 GnuCOBOL 的做法。使用 `-std=ibm`（`--rules GC,GC+IBM`）时显示为 `122-`。
 
@@ -3366,7 +3381,7 @@ HRRTRHRTCF02 的 53 个调节项中，以下会改变 Cobaltite 的结果，按�
 
 ## 翻译为 Java
 
-`cobaltite java` 为每个程序生成一个类，适用于 Java 17 或更高版本，并拒绝含有任何不支持内容的程序。它遵循 `--dialect IBM` 的规则，以及 `--dialect GC`、`--dialect ISO:1985` 和 `--dialect MF` 的几乎全部规则。对 Micro Focus 来说，这些规则还包括：没有 `VALUE` 的数据为空格、40 位的算术、它对数字的 `DISPLAY`，以及保留数字最后几个字节（连同符号）的 `COMP-5` 和 `COMP-X`（也包括 `BINARY(n)` 和 `COMP-5(n)`），还有它的文件：带头部的长度不同的记录，以及 `LINE SEQUENTIAL`。层级 78 的常量、`TYPEDEF`、`FDCLEAR`、`DECLARE`、带参数的节和指针也会被翻译；节的 `BY REFERENCE` 参数就是实参的存储，节按名称使用该实参或两次得到同一个记录时也是如此。递归程序也会被翻译。Micro Focus 的 `COMP-1` 和 `COMP-2` 在 `cobaltite run` 执行它们的范围内被翻译：传送、带指数显示以及在组项中使用；用它们计算和比较则两者都拒绝。作为整体使用的组项中 `USAGE NCHAR` 或 `JAPANESE` 的数据项就是该组项的字节，因为 `cobaltite run` 拒绝对它们的其他一切使用。需要其他规则的程序会被拒绝，并给出规则名称，例如 `run.arithmetic = "limited-31"`：参见 [todo.md](../todo.md#translating-to-java)。
+`cobaltite java` 为每个程序生成一个类，适用于 Java 17 或更高版本，并拒绝含有任何不支持内容的程序。它遵循 `--dialect IBM` 的规则，以及 `--dialect GC`、`--dialect ISO:1985` 和 `--dialect MF` 的几乎全部规则。对 Micro Focus 来说，这些规则还包括：没有 `VALUE` 的数据为空格、40 位的算术、它对数字的 `DISPLAY`，以及保留数字最后几个字节（连同符号）的 `COMP-5` 和 `COMP-X`（也包括 `BINARY(n)` 和 `COMP-5(n)`），还有它的文件：带头部的长度不同的记录，以及 `LINE SEQUENTIAL`。层级 78 的常量、`TYPEDEF`、`FDCLEAR`、`DECLARE`、带参数的节和指针也会被翻译；节的 `BY REFERENCE` 参数就是实参的存储，节按名称使用该实参或两次得到同一个记录时也是如此。递归程序也会被翻译。Micro Focus 的 `COMP-1` 和 `COMP-2` 在 `cobaltite run` 执行它们的范围内被翻译：传送、带指数显示以及在组项中使用；用它们计算和比较则两者都拒绝。有指令 `NCHAR` 时，NCHAR 类数据项（`PIC N`、`USAGE NCHAR` 或 `JAPANESE`）被拒绝，因为 Java 运行时没有 DBCS 数据项；`cobaltite run` 执行它们（HRLHLHEDBC0O、HRLHLHEDBC0Y）。没有该指令时，作为整体使用的组项中 `USAGE NCHAR` 或 `JAPANESE` 的数据项就是该组项的字节，因为 `cobaltite run` 拒绝对它们的其他一切使用。需要其他规则的程序会被拒绝，并给出规则名称，例如 `run.arithmetic = "limited-31"`：参见 [todo.md](../todo.md#translating-to-java)。
 
 | | 状态 |
 | --- | --- |

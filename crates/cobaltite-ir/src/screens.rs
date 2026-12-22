@@ -658,6 +658,18 @@ impl<'a> Lowerer<'a> {
     }
 
     fn can_type(&self, place: &Place, node: &Rc<Tree>) -> Result<()> {
+        // NCHAR: ACCEPT formats 4 and 5 turn the characters of one byte typed into an item of class NCHAR into "their
+        // double-byte equivalent" (HRLHLHEDBC0V), whose table no manual of any edition has (docs/evidence.md).
+        if matches!(&*place.kind, Kind::Dbcs(Some(_), _, Some(_))) {
+            return error(
+                node,
+                format!(
+                    "not supported: ACCEPT for {} on the screen, which is of class NCHAR: characters of one byte typed into it are converted \
+                     into \"their double-byte equivalent\" (HRLHLHEDBC0V), and no manual has that table",
+                    place.name
+                ),
+            );
+        }
         let is_number = matches!(&*place.kind, Kind::Number(_)) || matches!(&*place.kind, Kind::Edited(e) if e.is_numeric);
         match can_edit(&place.kind) && !(is_number && place.size > MAX_FIXED) && !matches!(&*place.kind, Kind::Number(n) if n.digits > 18) {
             true => Ok(()),

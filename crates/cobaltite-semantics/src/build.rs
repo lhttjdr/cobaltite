@@ -1481,6 +1481,9 @@ impl DataBuilder<'_> {
         };
         let usage = own_usage.or(national_group.then_some(Usage::National)).or(inherited).unwrap_or(match picture.as_ref().map(|p| p.category) {
             Some(Category::National) if self.p.settings.n_is_dbcs == Some(true) => Usage::Display1,
+            // Under NCHAR an item whose picture has N with B, / or 0 is NCHAR-EDITED,
+            // of class NCHAR like PIC N (HRLHLHEDBC0N, HRLHLHEDBC0O).
+            Some(Category::NationalEdited) if self.p.settings.nchar && self.p.settings.n_is_dbcs == Some(true) => Usage::Display1,
             Some(Category::National | Category::NationalEdited) => Usage::National,
             Some(Category::Dbcs) => Usage::Display1,
             _ => Usage::Display,
