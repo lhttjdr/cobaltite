@@ -1,4 +1,4 @@
-# Board (updated 2026-12-23 06:56)
+# Board (updated 2026-12-23 07:28)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,31 +8,36 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 138/155 merged, 13 active, 0 blocked | 85% of 229.8 h | 77.0 | 34.7 h | see 进度 | 2 without estimate |
-| Medium priority | 31/55 merged, 2 active, 3 blocked | 61% of 52.1 h | 16.6 | 20.1 h | see 进度 | 13 without estimate |
+| High priority | 141/163 merged, 10 active, 1 blocked | 86% of 241.6 h | 81.4 | 33.4 h | see 进度 | 1 without estimate |
+| Medium priority | 33/56 merged, 0 active, 3 blocked | 63% of 52.6 h | 16.8 | 19.6 h | see 进度 | 13 without estimate |
 | Low priority | 5/42 merged, 0 active, 8 blocked | 39% of 5.6 h | 1.0 | 3.4 h | see 进度 | 33 without estimate |
 
 ## Tasks
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T0023](tasks/T0023-calls-null-argument.md) | CALL ... USING NULL without BY VALUE: which dialects, what is passed | procobol-engineer | high | running | 0% |  |
-| [T0250](tasks/T0250-procobol-sqlcheck-semantics.md) | Pro*COBOL SQLCHECK=SEMANTICS name checks, PL/SQL under SYNTAX, option value checks | procobol-engineer | high | running | 0% | T0248 |
-| [T0253](tasks/T0253-oracle-free-ja16sjis-tests.md) | JA16SJIS Oracle Free container for tests, and byte-preservation tests | procobol-engineer | high | running | 75% |  |
-| [T0256](tasks/T0256-mf-sort-return-size.md) | MF SORT-RETURN as S9(4) COMP (HRLHLHCLANU020), independent of RTNCODE-SIZE | runtime-engineer | high | running | 60% | T0246 |
-| [T0271](tasks/T0271-sql-byte-values.md) | Pro*COBOL: carry CHAR text as bytes (byte-valued Bind/Cell) instead of private-use escapes | procobol-engineer | high | running | 0% | T0252 |
-| [T0277](tasks/T0277-literal-bytes-backends.md) | T0273 S3: native and Java tests, docs | java-engineer | high | running | 5% | T0276 |
-| [T0280](tasks/T0280-literal-bytes-json.md) | T0273 S6: optional hex bytes field in CFG/DFD JSON | runtime-engineer | high | running | 5% | T0276 |
-| [T0281](tasks/T0281-two-code-replacing-names.md) | T0273 S7: two-code characters in REPLACE/REPLACING matching and user-defined names (research first) | grammar-engineer | high | running | 45% | T0276 |
-| [T0283](tasks/T0283-member-bom-encoding.md) | Copybook encoding: a member's own byte order mark sets its encoding (GUID-8D8BB85B); LSP warns on COBALTITE_ENCODING mismatch | grammar-engineer | high | running | 0% | T0260, T0275 |
-| [T0285](tasks/T0285-component-names-callback-bytes.md) | Names follow-up: component signal/socket/method names strict (interp components.rs); Callback getMessage returns the program's bytes; two-code env keys Java vs interp | runtime-engineer | high | running | 60% | T0268 |
-| [T0286](tasks/T0286-cics-texts-java-raw.md) | Encoding direction: CICS texts put into program items (ASSIGN PROGRAM, description cics.input, commarea) in the source encoding; Java RAW/ROWID strict | runtime-engineer | high | running | 0% | T0262 |
-| [T0262](tasks/T0262-description-names-and-raw.md) | CICS/DLI names strict, BMS 71-byte cut bug, mapset encoding, SQL RAW/ROWID as bytes; cobsql $SET lines | procobol-engineer | high | ready-to-merge | 100% | T0258, T0252 |
-| [T0276](tasks/T0276-literal-bytes-ir.md) | T0273 S2: IR bytes_of uses the recorded codes; interpreter tests | runtime-engineer | high | ready-to-merge | 100% | T0275 |
+| [T0023](tasks/T0023-calls-null-argument.md) | CALL ... USING NULL without BY VALUE: which dialects, what is passed | procobol-engineer | high | running | 75% |  |
+| [T0283](tasks/T0283-member-bom-encoding.md) | Copybook encoding: a member's own byte order mark sets its encoding (GUID-8D8BB85B); LSP warns on COBALTITE_ENCODING mismatch | grammar-engineer | high | running | 100% | T0260, T0275 |
+| [T0286](tasks/T0286-cics-texts-java-raw.md) | Encoding direction: CICS texts put into program items (ASSIGN PROGRAM, description cics.input, commarea) in the source encoding; Java RAW/ROWID strict | runtime-engineer | high | running | 100% | T0262 |
+| [T0288](tasks/T0288-sql-bytes-s2a.md) | T0271 S2a: send side in bytes | procobol-engineer | high | running | 0% | T0287 |
+| [T0287](tasks/T0287-sql-bytes-s1.md) | T0271 S1: Chars type and byte-valued Database boundary (bridge keeps it green) | procobol-engineer | high | review | 100% |  |
+| [T0250](tasks/T0250-procobol-sqlcheck-semantics.md) | Pro*COBOL SQLCHECK=SEMANTICS name checks, PL/SQL under SYNTAX, option value checks | procobol-engineer | high | ready-to-merge | 100% | T0248 |
+| [T0253](tasks/T0253-oracle-free-ja16sjis-tests.md) | JA16SJIS Oracle Free container for tests, and byte-preservation tests | procobol-engineer | high | ready-to-merge | 100% |  |
+| [T0277](tasks/T0277-literal-bytes-backends.md) | T0273 S3: native and Java tests, docs | java-engineer | high | ready-to-merge | 100% | T0276 |
+| [T0280](tasks/T0280-literal-bytes-json.md) | T0273 S6: optional hex bytes field in CFG/DFD JSON | runtime-engineer | high | ready-to-merge | 100% | T0276 |
+| [T0281](tasks/T0281-two-code-replacing-names.md) | T0273 S7: two-code characters in REPLACE/REPLACING matching and user-defined names (research first) | grammar-engineer | high | ready-to-merge | 100% | T0276 |
+| [T0262](tasks/T0262-description-names-and-raw.md) | CICS/DLI names strict, BMS 71-byte cut bug, mapset encoding, SQL RAW/ROWID as bytes; cobsql $SET lines | procobol-engineer | high | blocked | 100% | T0258, T0252 |
 | [T0127](tasks/T0127-docs-phase2-plan.md) | Docs phase 2 — split big docs, chapter folders, path rewrite (to be split) | pm | high | planned | 0% | T0125, T0126, T0069, T0060, T0061, T0106, T0107 |
+| [T0271](tasks/T0271-sql-byte-values.md) | Pro*COBOL: carry CHAR text as bytes (byte-valued Bind/Cell) instead of private-use escapes | procobol-engineer | high | planned | 10% | T0252 |
 | [T0273](tasks/T0273-source-literals-keep-bytes.md) | Shift_JIS literals with two-code characters keep the source bytes (instead of refusing) | runtime-engineer | high | planned | 10% | T0274 |
-| [T0279](tasks/T0279-literal-bytes-sql.md) | T0273 S5: EXEC SQL text with the recorded codes to Oracle | procobol-engineer | high | planned | 0% | T0276, T0274 |
-| [T0282](tasks/T0282-procobol-pic-n-nvarchar2.md) | Pro*COBOL: bind PIC N host variables as NVARCHAR2 in NLS_NCHAR (national BindKind) | procobol-engineer | high | planned | 0% | T0252 |
+| [T0279](tasks/T0279-literal-bytes-sql.md) | T0273 S5: EXEC SQL text with the recorded codes to Oracle | procobol-engineer | high | planned | 0% | T0290 |
+| [T0282](tasks/T0282-procobol-pic-n-nvarchar2.md) | Pro*COBOL: bind PIC N host variables as NVARCHAR2 in NLS_NCHAR (national BindKind) | procobol-engineer | high | planned | 0% | T0288 |
+| [T0289](tasks/T0289-sql-bytes-s2b.md) | T0271 S2b: receive side in bytes, escapes removed, docs | procobol-engineer | high | planned | 0% | T0288 |
+| [T0290](tasks/T0290-sql-bytes-s3.md) | T0271 S3: SQL text as Chars with Codes | procobol-engineer | high | planned | 0% | T0288 |
+| [T0291](tasks/T0291-sql-bytes-s4a.md) | T0271 S4a: Java mirror and cross-checks | java-engineer | high | planned | 0% | T0289, T0290 |
+| [T0292](tasks/T0292-sql-bytes-s4b.md) | T0271 S4b: JDBC byte access measured (getCHAR/setCHAR), implement or refuse | java-engineer | high | planned | 0% | T0291, T0253 |
+| [T0293](tasks/T0293-sql-bytes-s5.md) | T0271 S5: end-to-end JA16SJIS suite and docs | procobol-engineer | high | planned | 0% | T0289, T0290, T0253 |
+| [T0295](tasks/T0295-description-texts-source-encoding.md) | Rest of the description texts in the source encoding (accept, parm, calls, environment, WEB EXTRACT) | runtime-engineer | high | planned | 0% | T0286 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0032](tasks/done/T0032-mf-adis-checks.md) | Micro Focus screen: remaining checks against Adis | runtime-engineer | high | merged | 100% |  |
@@ -100,7 +105,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-23 06:56)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-23 07:28)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -159,6 +164,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0252](tasks/done/T0252-procobol-raw-bytes-runtime.md) | Pro*COBOL raw bytes (b): Rust runtime connects in NLS_LANG's character set and carries bytes | procobol-engineer | high | merged | 100% | T0251 |
 | [T0254](tasks/done/T0254-mf-directive-apostrophe-quotes.md) | Micro Focus directives - parameters in apostrophes as well as quotation marks? | manual-researcher | high | merged | 100% |  |
 | [T0255](tasks/done/T0255-mf-cobol-dir-rejected-skip-old-levels.md) | MF: skip a cobol.dir directive the compiler rejects, at levels up to ED 2.x / SE 4.0 | runtime-engineer | high | merged | 100% | T0246, T0247 |
+| [T0256](tasks/done/T0256-mf-sort-return-size.md) | MF SORT-RETURN as S9(4) COMP (HRLHLHCLANU020), independent of RTNCODE-SIZE | runtime-engineer | high | merged | 100% | T0246 |
 | [T0257](tasks/done/T0257-lossy-decoding-audit.md) | Audit: bytes decoded with silent U+FFFD replacement (sources, copybooks, runtime names) | runtime-engineer | high | merged | 100% |  |
 | [T0258](tasks/done/T0258-checked-decoding-core.md) | Checked decoding in cobaltite-core (decode_checked_with, decode_strict_with, read_source_file_checked) | grammar-engineer | high | merged | 100% |  |
 | [T0259](tasks/done/T0259-invalid-bytes-diagnostics.md) | Report invalid source/copybook bytes (parser, backend, format, grammar files) | grammar-engineer | high | merged | 100% | T0258 |
@@ -174,11 +180,11 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0270](tasks/done/T0270-sjis-two-code-literals-audit.md) | Audit: Shift_JIS codes with two encodings in source literals (X'8790' vs X'81E0') through decode, IR, interp, native, Java, SQL text | runtime-engineer | high | merged | 100% |  |
 | [T0274](tasks/done/T0274-sjis-two-code-silent-paths.md) | Shift_JIS two-code characters: refuse EXEC SQL text that would change; DO CALL literal and ENTRY MAPNAME through strict bytes; X'8790' tests | procobol-engineer | high | merged | 100% | T0252, T0264 |
 | [T0275](tasks/done/T0275-literal-bytes-reader.md) | T0273 S1: reader records the codes of two-code characters by position (core/parser) | grammar-engineer | high | merged | 100% | batch 212 |
+| [T0276](tasks/done/T0276-literal-bytes-ir.md) | T0273 S2: IR bytes_of uses the recorded codes; interpreter tests | runtime-engineer | high | merged | 100% | T0275 |
 | [T0278](tasks/done/T0278-literal-bytes-format.md) | T0273 S4: formatter puts the recorded codes back | grammar-engineer | high | merged | 100% | T0275 |
+| [T0285](tasks/done/T0285-component-names-callback-bytes.md) | Names follow-up: component signal/socket/method names strict (interp components.rs); Callback getMessage returns the program's bytes; two-code env keys Java vs interp | runtime-engineer | high | merged | 100% | T0268 |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
-| [T0284](tasks/T0284-mcs-started-by-and-java-cd.md) | MCS names follow-up: --started-by / COBALTITE_STARTED_BY counted in the source encoding; Java CD names | runtime-engineer | medium | running | 0% | T0267, T0268 |
-| [T0272](tasks/T0272-tag-replacing-evaluate-tests.md) | Tests: IBM (TAG) partial-word COPY REPLACING; interpreter EVALUATE WHEN data-name (HRLHLHPDF903) | grammar-engineer | medium | ready-to-merge | 100% |  |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |
 | [T0038](tasks/T0038-mf-functions-13-15.md) | MF intrinsic functions of levels 13 to 15 | manual-researcher | medium | blocked | 0% |  |
 | [T0144](tasks/T0144-openesql-odbc-run.md) | OpenESQL: run EXEC SQL through ODBC (CONNECT forms, SQLSTATE to SQLCODE, binding, kind) | procobol-engineer | medium | blocked | 80% | T0131 |
@@ -201,6 +207,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0118](tasks/T0118-hitachi-fujitsu-no-communication.md) | Hitachi and Fujitsu run rules: no ISO communication module (Hitachi CD/SEND/RECEIVE belong to OpenTP1) | runtime-engineer | medium | planned | 0% |  |
 | [T0150](tasks/T0150-mq-interpreter-mode.md) | IBM MQ: Rust client (feature mq) and interpreter mode \"ibm-mq\" for CALL 'MQ...' | runtime-engineer | medium | planned | 0% | T0140, T0149 |
 | [T0237](tasks/T0237-openesql-gen-sqlca.md) | OpenESQL GEN-SQLCA: a generated SQLCA in the data division | procobol-engineer | medium | planned | 0% | T0234 |
+| [T0294](tasks/T0294-java-messages-names.md) | Java class-library messages show non-ASCII method names garbled (does not understand, Callback q(c.message)); Windows env keys by characters | java-engineer | medium | planned | 0% | T0285 |
 | [T0027](tasks/done/T0027-mfunit-extras.md) | MF Unit Testing Framework: reports of failed cases, metadata, data-driven, coverage | runtime-engineer | medium | merged | 100% |  |
 | [T0110](tasks/done/T0110-ibm-rest-of-area-followups.md) | IBM rest of record area: refusal names the search; RL207A use-check false positive; examine the other NIST stops | runtime-engineer | medium | merged | 100% | T0107 |
 | [T0124](tasks/done/T0124-sqlda-float-ibm-hex.md) | Method 4 FLOAT (4) buffers under IBM rules (COMP-1 hexadecimal?) | manual-researcher, then procobol-engineer | medium | merged | 100% | T0109 |
@@ -232,6 +239,8 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0234](tasks/done/T0234-openesql-remaining-options.md) | OpenESQL remaining options: BEHAVIOR=UNOPTIMIZED, AUTOCOMMIT, ESQLVERSION=2.0, TRANSACTION=AUTO (GEN-SQLCA split to T0237) | procobol-engineer | medium | merged | 100% | T0229, T0231 |
 | [T0235](tasks/done/T0235-mf-no-version-reserved-words.md) | MF without a version: rules say 'the last level' but the reserved-word lists give none | grammar-engineer | medium | merged | 100% | T0161 |
 | [T0236](tasks/done/T0236-uses-analyze-superlinear.md) | uses::analyze grows faster than the file (16/78/378 ms at 3k/10k/30k): walk the flow once, not per step | runtime-engineer | medium | merged | 100% | T0159 |
+| [T0272](tasks/done/T0272-tag-replacing-evaluate-tests.md) | Tests: IBM (TAG) partial-word COPY REPLACING; interpreter EVALUATE WHEN data-name (HRLHLHPDF903) | grammar-engineer | medium | merged | 100% |  |
+| [T0284](tasks/done/T0284-mcs-started-by-and-java-cd.md) | MCS names follow-up: --started-by / COBALTITE_STARTED_BY counted in the source encoding; Java CD names | runtime-engineer | medium | merged | 100% | T0267, T0268 |
 | [T0005](tasks/done/T0005-c6-memory-real-size.md) | C6: measure parser memory on a program of real size | grammar-engineer | medium | dropped | 0% |  |
 | [T0065](tasks/done/T0065-ibm-mq.md) | IBM MQ: execute MQI calls | manual-researcher | medium | dropped | 0% |  |
 | [T0115](tasks/done/T0115-mq-mock.md) | MQ step 2: [mq] mode \"mock\": MQI calls answered by the description | runtime-engineer | medium | dropped | 0% | T0114 |

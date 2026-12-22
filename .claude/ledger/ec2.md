@@ -8,9 +8,8 @@ stale: check with `pgrep` before trusting them.
 ## In use
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
-- T0285 runtime-engineer since 2026-12-23 06:54: check + tests runtime/interp/java (worktree t0285-component-names)
-- T0253 procobol-engineer since 2026-12-23 06:01: JA16SJIS Oracle Free image build (docker, ~45 min, ~25 GB peak), then oracle_sjis tests
-- T0256 runtime-engineer since 2026-12-23 06:53: cargo test -p cobaltite-interp micro_focus, cobaltite-cli compile sort-return (worktree t0256-mf-sort-return)
+- T0286 runtime-engineer since 2026-12-23 07:20: check, description/interp sql/java tests, tools/oracle-test.sh (worktree t0286-cics-texts)
+- T0023 procobol-engineer since 2026-12-23 07:17: check, interp pointers/sql, java sql/pointers, cli compile, oracle-test.sh (worktree t0023-call-using-null)
 
 
 ## Log
@@ -315,3 +314,17 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 06:53 T0272 used 4 (box left up: others in use)
 - 2026-12-23 06:54 T0276 used 12 (box left up: others in use)
 - 2026-12-23 06:55 merge-213 (batch 213) used 20 (green, main 4bef3684a pushed; box left up: T0253 T0256 T0285 in use)
+- 2026-12-23 07:02 T0256 used 9
+- 2026-12-23 07:03 T0284 used 5 (box left up: others in use)
+- 2026-12-23 07:04 T0285 used 20
+- 2026-12-23 07:07 T0250 used 10 (box left up: others in use)
+- 2026-12-23 07:07 T0281 used 25
+- 2026-12-23 07:10 T0253 used 69 (JA16SJIS image built in ~55 min incl. DB creation; container cobaltite-oracle-ja16sjis left up on 1522 for the batch; box left up: others in use)
+- 2026-12-23 07:11 T0280 used 12 (check workspace 0 warnings; core 1, graph+backend green, cli graph 34 + bad_bytes 4, manual_pages 2; target/tmp removed; box left up: others in use)
+- 2026-12-23 07:14 T0277 used 15 (box left up: others in use)
+- 2026-12-23 07:16 merge-214 (batch 214) used 10 (red: cli oracle with_the_database_and_with_the_answers, varsend RAW X'0102ABFF' refused by T0262 bf1938246; main untouched; box left up: others in use)
+- 2026-12-23 07:16 T0283 used 10
+- 2026-12-23 07:16 T0286 used 12 (box left up: T0283, T0287, merge-214 in use)
+- 2026-12-23 07:23 T0287 used 11 (box left up: T0286, T0023, merge-214b in use)
+- 2026-12-23 07:25 merge-214b (batch 214 without T0262) used 15 (green: 2819/0 in 226 result lines, check 0 warnings, golden/NIST Java/NIST compile 0, cli compile 12, manual_pages 2, oracle-test 31+5; main d8963a744 pushed; target dirs not deleted: box was going down (3 h limit) when cleanup ran)
+- 2026-12-23 07:26 i-0baa484a0b50b4ea6 ended at its 3 h limit (04:30-07:27, ~$6.1); terminated. New box started 07:28 for T0283, T0286, T0023, T0288 and batch 215 (user rule: blocked on tests → start).

@@ -77,3 +77,4 @@ Total about 15 h (estimate was 6 h). Order: S1 → S2 → S3; S4 beside S2; S5 a
 ## Notes for others
 - 2026-12-23 05:53 pm: dispatched (box up; worktree from main e9025b7b1).
 - 2026-12-23 05:58 pm: design accepted. Steps as tasks T0275 (S1) T0276 (S2) T0277 (S3) T0278 (S4) T0279 (S5) T0280 (S6, JSON bytes field: yes, for the indexer); S7 separate T0281 with research first. S1 after batch 212.
+- 2026-12-23 07:16 pm: S3 (T0277) ready-to-merge; only S5 (T0279) left, after T0290.

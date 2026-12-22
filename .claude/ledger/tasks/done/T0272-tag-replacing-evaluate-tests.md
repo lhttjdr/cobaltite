@@ -7,7 +7,7 @@ size: XS
 estimate_h: 0.3
 actual_min: 6
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0272-tag-evaluate-tests
 branch: t0272-tag-evaluate-tests
 depends: []
@@ -39,3 +39,4 @@ Done in 07367ec2c (branch t0272-tag-evaluate-tests): `ibm_replaces_parts_of_word
 ## Notes for others
 - 2026-12-23 06:48 pm: dispatched from main 626fdc19d.
 - 2026-12-23 06:53 pm: verified 07367ec2c; ready-to-merge.
+- 2026-12-23 07:28 pm: merged in batch 214 (main d8963a744, pushed).

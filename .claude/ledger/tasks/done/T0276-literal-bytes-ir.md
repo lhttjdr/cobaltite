@@ -7,7 +7,7 @@ size: M
 estimate_h: 3.5
 actual_min: 22
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0276-literal-bytes-ir
 branch: t0276-literal-bytes-ir
 depends: [T0275]
@@ -51,3 +51,4 @@ Done. Commit cf3b7dc19 on t0276-literal-bytes-ir (from t0275 e9f121254).
 - 2026-12-23 pm note (from T0278): core util.rs now has decode_checked_kept (decoder that keeps the recorded codes) on branch t0278-literal-bytes-format; reuse instead of writing another.
 - 2026-12-23 06:50 pm note (from T0281): keep the national-literal refusal (HRLHLHCLANU014F003) in this task; T0281 will add names and literal comparison tests after you commit, using sem::Options::source_bytes. EC2 disk was full; cleared.
 - 2026-12-23 06:54 pm: verified cf3b7dc19; ready-to-merge. T0277, T0280 branched from it; T0281 resumes.
+- 2026-12-23 07:28 pm: merged in batch 214 (main d8963a744, pushed).
