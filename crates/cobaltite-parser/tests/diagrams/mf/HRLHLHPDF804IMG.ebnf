@@ -11,6 +11,7 @@ known: ACCEPT SN1 | FLAG"COBOL370" flagged | the same words as format 1 (HRLHLHP
 known: ACCEPT SN1 | FLAG"OS390" flagged | the same words as format 1 (HRLHLHPDF801IMG), which has no box
 known: ACCEPT SN1 | FLAG"ENTCOBOL" flagged | the same words as format 1 (HRLHLHPDF801IMG), which has no box
 known: ACCEPT SN1 | FLAG"ISO2002" flagged | the same words as format 1 (HRLHLHPDF801IMG), which has no box
+known: ACCEPT SN1 AT POSITION NUMBER ID3 | MF:16,MF:17,MF:18 flagged (sourced) | POSITION is a word of ACCEPT and DISPLAY in the chapter for RM/COBOL of the English 2.1 (HRLHLHDRMF01U915 names HRLHLHDRMF06IMG: [LINE ...][POSITION {identifier-4 | literal-3}]), which the grammar shares with the AT phrase (dtColPos); the pictures of the Language Reference of 2.1 to 2.2 Update 2 have no POSITION after AT (HRLHLHPDF804IMG to 822IMG of ED21, same bytes to ED22U2), and the picture with POSITION on ED23 has no readable page of 2.3 that names it (bytes of 4.0), so it does not date POSITION earlier than 4.0
 ---
 ACCEPT screen-name
 [ AT {| LINE NUMBER { identifier-2 | integer-1 } | { COLUMN | <MF: COL> | POSITION } NUMBER { identifier-3 | integer-2 } |}

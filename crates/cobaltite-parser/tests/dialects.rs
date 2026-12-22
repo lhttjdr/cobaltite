@@ -681,6 +681,115 @@ fn micro_focus_statements_by_level_and_drawing() {
     assert_eq!(versions("MF", p, "SET P UP BY LENGTH OF A."), none);
 }
 
+/// Syntax which the pages of Enterprise Developer 2.1 to 2.3 (levels 16 to 18) do not have, and
+/// which came with a later version: strict mode reports it before its level (T0103; the specs of the
+/// diagrams say `before: flagged` or have a picture of 2.x without it). From level 19: ACCEPT FROM
+/// DATE-AND-TIME and DAY-AND-TIME (lrpdf802 of 2.1 to 3.0 has neither, GUID-2C833D31), ACCEPT FROM
+/// ENVIRONMENT, format 6 (first drawn in 4.0, GUID-8DFE6307), ON EXCEPTION and ON OVERFLOW of CHAIN
+/// (lrpdf812 of 2.1 to 3.0, GUID-0A73140E), the class tests DBCS, KANJI and JAPANESE (2.3 Update 1;
+/// HRLHLHDBCS0ZU903 of ED21 to ED23 "are not supported", GUID-30277FCB), $REGION and $END-REGION
+/// (2.3 Update 1; no GUID-9D3EA245 in ED21 to ED23, GUID-C858519F), and of managed COBOL the
+/// contains-expression, the reference modification in square brackets and the property initializers
+/// (the page of expressions GUID-CF8F85BD of ED21 to ED23; GUID-8A3CA9A1, GUID-9B718B40,
+/// GUID-D98D505C, GUID-0DF76551). From level 18: = for TO in SET (GUID-EB68BB01 of ED23, TO alone
+/// in ED21 to ED22U2), SERIALIZABLE in the class header (GUID-FCE41781 of
+/// ED23, not of ED21 to ED22U2), NUMERIC SIGN TRAILING without SEPARATE (GUID-120E9C49 of 2.3) and
+/// the number of bytes after BINARY, COMP-4 and COMP-5 (GUID-19C46888 of 2.3); from level 19 after
+/// COMPUTATIONAL too (GUID-2A637728 of 4.0).
+#[test]
+fn micro_focus_2x_later_syntax_by_level() {
+    // The versions from level 16 on, those of the diagrams (tests/diagrams.rs).
+    let mf = Dialect::from_name("MF").unwrap();
+    let from_16: Vec<String> =
+        mf.all_versions().filter(|d| d.micro_focus_level().unwrap() >= 16).map(|d| d.version.unwrap().to_string()).collect();
+    let before = |level: u32| -> Vec<String> {
+        mf.all_versions()
+            .filter(|d| (16..level).contains(&d.micro_focus_level().unwrap()))
+            .map(|d| d.version.unwrap().to_string())
+            .collect()
+    };
+    let versions = |data: &str, statement: &str| -> Vec<String> {
+        versions("MF", data, statement).into_iter().filter(|v| from_16.contains(v)).collect()
+    };
+    let d = "01 A PIC X(30). 01 N PIC X(8). 01 W PIC X(3).";
+    for (statement, level) in [
+        ("ACCEPT A FROM DATE-AND-TIME.", 19),
+        ("ACCEPT A FROM DAY-AND-TIME.", 19),
+        ("ACCEPT A FROM ENVIRONMENT N ON EXCEPTION MOVE \"EXC\" TO W END-ACCEPT.", 19),
+        ("CHAIN \"P2\" ON EXCEPTION MOVE \"EXC\" TO W END-CHAIN.", 19),
+        ("CHAIN \"P2\" ON OVERFLOW MOVE \"OVF\" TO W END-CHAIN.", 19),
+        ("IF A IS DBCS CONTINUE END-IF.", 19),
+        ("IF A IS KANJI CONTINUE END-IF.", 19),
+        ("IF A IS JAPANESE CONTINUE END-IF.", 19),
+    ] {
+        assert_eq!(versions(d, statement), before(level), "{statement}");
+    }
+    // What the pages of 2.1 to 3.0 do have stays at every level.
+    for statement in ["ACCEPT A FROM DATE YYYYMMDD.", "CHAIN \"P2\" USING A.", "IF A IS ALPHABETIC CONTINUE END-IF."] {
+        assert_eq!(versions(d, statement), Vec::<String>::new(), "{statement}");
+    }
+    for level in ["MF:18", "MF:16"] {
+        assert_ne!(directive_warnings("      $REGION R1\n      $END-REGION", level), 0, "{level}");
+    }
+    assert_eq!(directive_warnings("      $REGION R1\n      $END-REGION", "MF:19"), 0);
+    // Managed COBOL, in a method of a class.
+    let method = |data: &str, statement: &str| {
+        format!(
+            "CLASS-ID C1.\nMETHOD-ID M1.\nLOCAL-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{statement}\n\
+             GOBACK.\nEND METHOD.\nEND CLASS C1.\n"
+        )
+    };
+    let at = |source: &str, dialect: &str| objections(source, dialect);
+    let locals = "01 S STRING. 01 O TYPE C1. 01 L LIST[STRING].";
+    for (statement, level) in [
+        ("IF L CONTAINS \"a\" CONTINUE END-IF", 19),
+        ("SET S TO S[1:2]", 19),
+        ("SET O TO NEW C1(PROPERTY F1 = \"a\")", 19),
+        ("SET O TO NEW C1(PROP F1 = \"a\")", 19),
+    ] {
+        let source = method(locals, statement);
+        assert_eq!(at(&source, &format!("MF:{level}")), [""; 0], "{statement}");
+        assert_ne!(at(&source, &format!("MF:{}", level - 1)), [""; 0], "{statement}");
+        assert_ne!(at(&source, "MF:16"), [""; 0], "{statement}");
+    }
+    // A subscript in square brackets and a named argument stay at level 16 (GUID-FB81E549; PARAM,
+    // Cumulative Changes 12.0, p. 92).
+    assert_eq!(at(&method(locals, "SET S TO L[1]"), "MF:16"), [""; 0]);
+    // = for TO in SET from level 18 (GUID-EB68BB01 of ED23; TO alone in ED21 to ED22U2).
+    assert_eq!(at(&method(locals, "SET S = \"a\""), "MF:18"), [""; 0]);
+    assert_ne!(at(&method(locals, "SET S = \"a\""), "MF:17"), [""; 0]);
+    assert_eq!(at(&method(locals, "SET S TO \"a\""), "MF:16"), [""; 0]);
+    let serializable = "CLASS-ID C1 SERIALIZABLE.\nMETHOD-ID M1.\nPROCEDURE DIVISION.\nGOBACK.\nEND METHOD.\nEND CLASS C1.\n";
+    assert_eq!(at(serializable, "MF:18"), [""; 0]);
+    assert_ne!(at(serializable, "MF:17"), [""; 0]);
+    // NUMERIC SIGN IS TRAILING without SEPARATE from level 18: HRLHLHDRMF01U908 of 2.3 draws
+    // GUID-120E9C49, where SEPARATE is optional; SPECIAL-NAMES of the English 2.1 (GUID-E680C92B) and
+    // HRLHLHDRMF04IMG of 2.1 to 2.2 Update 2 have it required.
+    let sign = |clause: &str| {
+        format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. CONFIGURATION SECTION.\n\
+             SPECIAL-NAMES. {clause}.\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        )
+    };
+    assert_eq!(at(&sign("NUMERIC SIGN IS TRAILING"), "MF:18"), [""; 0]);
+    assert_ne!(at(&sign("NUMERIC SIGN IS TRAILING"), "MF:17"), [""; 0]);
+    assert_ne!(at(&sign("NUMERIC SIGN TRAILING"), "MF:16"), [""; 0]);
+    assert_eq!(at(&sign("NUMERIC SIGN IS TRAILING SEPARATE"), "MF:16"), [""; 0]);
+    // The number of bytes after BINARY, COMP-4 and COMP-5 from level 18 (GUID-19C46888 of the
+    // chapter for RM/COBOL of 2.3; GUID-BA7A2ACD of the English 2.1 has none), after COMPUTATIONAL
+    // from level 19 (GUID-2A637728 of 4.0). BIT is in GUID-BA7A2ACD of the English 2.1.
+    for (entry, level) in [
+        ("01 X1 USAGE BINARY (2).", 18),
+        ("01 X1 USAGE COMP-4 (2).", 18),
+        ("01 X1 USAGE COMPUTATIONAL-5 (2).", 18),
+        ("01 X1 USAGE COMPUTATIONAL (2).", 19),
+        ("01 X1 USAGE COMP (2).", 19),
+    ] {
+        assert_eq!(versions(entry, "DISPLAY X1."), before(level), "{entry}");
+    }
+    assert_eq!(versions("01 X1 PIC 9(4) USAGE BINARY.", "DISPLAY X1."), Vec::<String>::new());
+}
+
 /// Syntax which Micro Focus has by the Language Reference of Visual COBOL 8.0
 /// (`reference/micro-focus/visual-cobol-8.0-ja`), and which was taken for that of others.
 #[test]
@@ -4189,9 +4298,9 @@ fn micro_focus_managed_by_level() {
 /// 2.1 Update 1, CC p. 95), PARAM before a named argument and optional parameters (2.2, CC p. 92).
 /// From level 17: parameters and RETURNING in the header of a method or a delegate, and CONSTANT
 /// on a field (2.2 Update 1, CC pp. 87 and 88). From level 18: TYPE OF type-name[ANY] (2.3, CC p.
-/// 81), generic iterators and the class conditions DBCS, KANJI and JAPANESE (2.3 Update 1, CC pp.
-/// 75 and 76), which HRLHLHDBCS0ZU903 of Enterprise Developer 2.1 and lhdbcs0z of Net Express 5.0
-/// call "not supported".
+/// 81) and generic iterators. From level 19: the class conditions DBCS, KANJI and JAPANESE (2.3
+/// Update 1, CC pp. 75 and 76), which HRLHLHDBCS0ZU903 of Enterprise Developer 2.1 to 2.3 and lhdbcs0z
+/// of Net Express 5.0 call "not supported" (GUID-30277FCB; the level follows the pages of 2.3).
 #[test]
 fn micro_focus_managed_by_the_lists_of_changes() {
     // Reported: an objection of strict mode, or text which no rule took, which is reported as skipped
@@ -4244,7 +4353,7 @@ fn micro_focus_managed_by_the_lists_of_changes() {
     by_level(&method("01 S STRING.", "DISPLAY TYPE OF Dictionary[ANY ANY]::FullName"), 18);
     by_level("CLASS-ID C1.\nITERATOR-ID I1 YIELDING R AS T USING T.\nGOBACK.\nEND ITERATOR.\nEND CLASS C1.\n", 18);
     for class in ["DBCS", "KANJI", "JAPANESE"] {
-        by_level(&program("01 A PIC X(4).", &format!("IF A IS {class} DISPLAY A END-IF.")), 18);
+        by_level(&program("01 A PIC X(4).", &format!("IF A IS {class} DISPLAY A END-IF.")), 19);
     }
     // What had these words before is taken at the levels before: a named argument without PARAM, as
     // custom attributes have it, subscripts in parentheses and the header of a procedure division.

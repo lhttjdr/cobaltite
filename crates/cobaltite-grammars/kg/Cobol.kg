@@ -410,7 +410,9 @@ def classIdParagraph =
         )*
       | [IS] modifier
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) attributeClause
-      | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) 'SERIALIZABLE'   # [MF managed COBOL] GUID-FCE41781
+      # [MF] SERIALIZABLE from level 18: the class header of 2.1 to 2.2 Update 2 (GUID-FCE41781 of ED21
+      # to ED22U2) does not draw it, that of 2.3 does.
+      | %only(MF>=18 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) 'SERIALIZABLE'   # [MF managed COBOL] GUID-FCE41781
       )*
       [.]
 end
@@ -1523,7 +1525,11 @@ def numericSignIs = %except(IBM ILE TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONM
     # [MF] Before level 20 no LEADING and no CHARACTER: TRAILING SEPARATE (lrpdf204 and HRLHLHPDF205
     # of 3.0) and TRAILING alone (GUID-120E9C49 of 3.0 to 11.0).
     ( leading:  %except(MF<20) LEADING
-    | trailing: TRAILING
+    # [MF] TRAILING without SEPARATE from level 18: SPECIAL-NAMES of the English 2.1 (GUID-E680C92B)
+    # and the chapter for RM/COBOL of 2.1 to 2.2 Update 2 (HRLHLHDRMF04IMG of HRLHLHDRMF01U908) have
+    # SEPARATE required; HRLHLHDRMF01U908 of 2.3 draws GUID-120E9C49, where it is optional.
+    | (%at (TRAILING SEPARATE)) (trailing: TRAILING)
+    | trailing: %except(MF<18) TRAILING
     )
     [separate: SEPARATE [%except(MF<20) CHARACTER]]
 end
@@ -3755,9 +3761,14 @@ def usageOperand =
     | %only(HITACHI) 'VARIANT'                             # * Hitachi: for OLE.
     # [MF] HRLHLHPDF40Q: with the number of bytes, 1 to 16. [RM] So BINARY, COMPUTATIONAL-4 and
     # COMPUTATIONAL-5, not COMPUTATIONAL (USAGE Clause, p. 140 of the RM/COBOL Language Reference Manual).
-    | %only(MF RM FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ( (BINARY | COMPUTATIONAL-4 | COMP-4 | COMPUTATIONAL-5 | COMP-5)
+    # [MF] The number of bytes from level 18 with BINARY, COMP-4 and COMP-5: the USAGE of the English
+    # 2.1 (GUID-BA7A2ACD named by HRLHLHPDF40Q) has none; the chapter for RM/COBOL of 2.3
+    # (HRLHLHDRMF01U909 of ED23 draws GUID-19C46888) has BINARY(n), COMP-4(n) and COMP-5(n). With
+    # COMPUTATIONAL from level 19: only the picture of 4.0 draws it (GUID-2A637728); the picture on
+    # the site of 2.3 has no readable page of 2.3 that names it, so it does not date it earlier.
+    | %only(MF>=18 RM FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ( (BINARY | COMPUTATIONAL-4 | COMP-4 | COMPUTATIONAL-5 | COMP-5)
                   '(' integer ')' )
-    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ( (COMPUTATIONAL | COMP) '(' integer ')' )
+    | %only(MF>=19 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ( (COMPUTATIONAL | COMP) '(' integer ')' )
     | %except(FLAGOSVS FLAGDOSVS ICONANS85) BINARY                                # *ANSI85
     | %only(GC) BINARY-C-LONG [SIGNED | UNSIGNED]
     | %except(IBM ILE TANDEM MF<12 ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) BINARY-CHAR   [SIGNED | UNSIGNED]     # *ISO2002 *MF
@@ -4887,7 +4898,10 @@ def acceptFromOther = %except(IBM TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     | %except(MF) SCREEN [dtLineColPositioning] [sizePhrase]               # [ACUCOBOL-GT]
     | %except(MF) THREAD HANDLE
     | %except(MF) WINDOW HANDLE
-    | ENVIRONMENT ( identifier | %except(MF) alphanumericLiteral ) ![onException | notOnException]   # [MF] a data item (GUID-8DFE6307 rules)
+    # [MF] Format 6 from level 19: first drawn in 4.0; 2.1 to 3.0 draw formats 1 to 5 (lrpdf801 to
+    # lrpdf805), and the English 2.1 has the exception phrases only with ENVIRONMENT-NAME and
+    # ENVIRONMENT-VALUE (GUID-8DFE6307, before: flagged).
+    | %except(MF<19) ENVIRONMENT ( identifier | %except(MF) alphanumericLiteral ) ![onException | notOnException]   # [MF] a data item (GUID-8DFE6307 rules)
     )
     [ %except(MF) (%at (onException | notOnException)) ![onException | notOnException] ]
 end
@@ -4933,7 +4947,8 @@ def acceptFromDate = %except(STDNUC2)
     | %except(IBM ILE TANDEM MF FUJITSU ISO) (CENTURY-DATE | CENTURY-DAY)
     # Micro Focus: YYYYMMDD and YYYYDDD only after DATE and DAY (HRLHLHPDF801).
     | %except(IBM ILE TANDEM FUJITSU ACU RM MF ISO) (YEAR | YYYYMMDD | YYYYDDD)
-    | %only(RM MF) ('DATE-AND-TIME' | 'DAY-AND-TIME')
+    # [MF] From level 19: lrpdf802 of 2.1 to 3.0 has neither (GUID-2C833D31), HRLHLHPDF801 of 4.0 both.
+    | %only(RM MF>=19) ('DATE-AND-TIME' | 'DAY-AND-TIME')
     | %except(IBM ILE TANDEM FUJITSU ACU RM MF ISO) 'MICROSECOND-TIME'
     )
 end
@@ -5164,7 +5179,8 @@ end
 def chainStatement = %only(MF>=3 GC ACU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     CHAIN (identifier | literal)
     [ chainUsing ]
-    [ %only(MF ACU) (onException | onOverflow) ]   # [MF] HRLHLHPDF806; [ACU] p. 6-119
+    # [MF] From level 19: lrpdf812 of 2.1 to 3.0 has neither phrase (GUID-0A73140E).
+    [ %only(MF>=19 ACU) (onException | onOverflow) ]   # [MF] HRLHLHPDF806; [ACU] p. 6-119
     [`end : END-CHAIN]
 end
 
@@ -7197,8 +7213,9 @@ end
 private def contentList = '(' (contentList | argument)+ ')' end
 
 # [MF managed COBOL] SET SIZE OF with a value for each dimension (GUID-C49355E8).
+# [MF] = for TO from level 18, as in setOther.
 def setSizes = %only(MF ICONNET ICONJVM)
-    (sizeOf: ('SIZE' [OF] identifier)) (to: (TO | '=')) (sizeValue)+
+    (sizeOf: ('SIZE' [OF] identifier)) (to: (TO | %only(MF>=18 ICONNET ICONJVM) '=')) (sizeValue)+
   where private def sizeValue = (%not somethingFollowingAStatement) (identifier | integer) end
 end
 
@@ -7214,7 +7231,10 @@ private def setOther =
 
     ( %only(MF) (%at ('SIZE' [OF] identifier (TO | '=') (identifier | integer) (%not somethingFollowingAStatement) (identifier | integer))) setSizes
     | (setTarget)+
-      ( to: (TO | %only(MF ICONNET ICONJVM) '=') (
+      # [MF managed COBOL] = for TO from level 18: the SET statement of the JVM COBOL reference of 2.3
+      # draws it, that of 2.1 to 2.2 Update 2 TO alone (GUID-EB68BB01); lrpdfc50 to lrpdfc53 of 2.1 to
+      # 3.0 have TO alone too (GUID-C49355E8, GUID-924AD690, GUID-7E83ECBD, GUID-CAD90412).
+      ( to: (TO | %only(MF>=18 ICONNET ICONJVM) '=') (
           on:  %except(ICONANS85) ON                           # STD Format 3 (switch setting)
         | off: %except(ICONANS85) OFF                          # STD Format 3 (switch setting)
 
@@ -8523,7 +8543,9 @@ end
 
 def index = %only(MF)
     # ANY is no subscript: it is of the type arguments of TYPE OF (typeArguments).
-    '[' (%not ANY) argument (argument)* [ ':' [argument] ] ']'
+    # [MF] With a colon it is a reference modification, from level 19: the pages of 2.1 to 2.3 have
+    # square brackets for subscripts only (GUID-9B718B40, before: flagged; GUID-FB81E549).
+    '[' (%not ANY) argument (argument)* [ %only(MF>=19) ':' [argument] ] ']'
 end
 
 def managedArguments =
@@ -8536,8 +8558,10 @@ def managedArgument =
     # a property (GUID-CF8F85BD); NAME before a property in an attribute (GUID-88EDFF44).
     # [MF] PARAM and PARAMETER, before the named arguments of a method, came with 2.2 (level 16;
     # Cumulative Changes 12.0, p. 92); a name and = alone are of custom attributes, which had them
-    # before.
-    [ [ %only(MF>=16) ('PARAM' | 'PARAMETER') | %only(MF) ('PROP' | PROPERTY | 'NAME') ] parameterName '=' ]
+    # before. PROP and PROPERTY from level 19: the page of expressions of 2.1 to 2.3 (GUID-CF8F85BD of
+    # ED21 to ED23) has no property initializer, nor has any page of the managed COBOL reference of 2.1
+    # (GUID-0DF76551, GUID-D98D505C, before: flagged).
+    [ [ %only(MF>=16) ('PARAM' | 'PARAMETER') | %only(MF>=19) ('PROP' | PROPERTY) | %only(MF) 'NAME' ] parameterName '=' ]
     ( anonymousMethod
     | addressOf
     | %only(MF FUJITSU) omitted: OMITTED    # [MF] HRLHLHCLAN33IMG; [Fujitsu] in-line method invocation, p. 515 of V12.2
@@ -8968,7 +8992,9 @@ end
 # [MF managed COBOL] expression-1 CONTAINS expression-2 (GUID-CF8F85BD).
 def containsCondition =
     # [MF] IS and NOT before CONTAINS: new in the JVM COBOL reference of 12.0 (GUID-8A3CA9A1), level 24.
-    relationOperand [%only(MF>=24) (%at ([IS] [NOT] 'CONTAINS')) [IS] [not: NOT]] (%only(MF) 'CONTAINS' relationOperand)
+    # From level 19: the page of expressions of 2.1 to 2.3 (GUID-CF8F85BD of ED21 to ED23) draws no
+    # contains-expression, and no page of 2.1 uses CONTAINS so (GUID-8A3CA9A1, before: flagged).
+    relationOperand [%only(MF>=24) (%at ([IS] [NOT] 'CONTAINS')) [IS] [not: NOT]] (%only(MF>=19) 'CONTAINS' relationOperand)
 end
 
 # RM/COBOL: the pattern is a regular expression. The mark is at the keyword, as what
@@ -8994,15 +9020,16 @@ def classType =
     # DBCS and KANJI are Micro Focus (HRLHLHPDF60H, HRLHLHDBCS0ZU903 of Enterprise Developer 11.0).
     | %except(FLAGOSVS FLAGDOSVS ICONANS85) ALPHABETIC-LOWER
     | %except(FLAGOSVS FLAGDOSVS ICONANS85) ALPHABETIC-UPPER
-    # [MF] From level 18: the class conditions DBCS, KANJI and JAPANESE came with 2.3 Update 1
+    # [MF] From level 19: the class conditions DBCS, KANJI and JAPANESE came with 2.3 Update 1
     # (Cumulative Changes 12.0, p. 76); HRLHLHDBCS0ZU903 of Enterprise Developer 2.1 and lhdbcs0z of
     # Net Express and Server Express 5.0 say that DBCS and KANJI "are not supported", and the page of
-    # 3.0 tells what all three do.
-    | %except(MF<18 TANDEM ACU RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) DBCS
-    | %except(MF<18 TANDEM ACU RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) KANJI
+    # 3.0 tells what all three do. 2.3 Update 1 is level 18 too, but the level follows the pages of 2.3
+    # (HRLHLHDBCS0ZU903 of ED23: "DBCS and KANJI class tests are not supported"; GUID-30277FCB).
+    | %except(MF<19 TANDEM ACU RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) DBCS
+    | %except(MF<19 TANDEM ACU RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) KANJI
     # Micro Focus, with DBCS and KANJI (HRLHLHDBCS0ZU903 of Enterprise Developer 11.0).
     # [Fujitsu] Of the Micro Focus native functions (class condition, 10.4.1.1, p. 497 of V12.2).
-    | %only(MF>=18 FUJITSU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) 'JAPANESE'
+    | %only(MF>=19 FUJITSU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) 'JAPANESE'
     # Micro Focus: HRLHLHPDF608IMG of Visual COBOL 8.0.
     | %except(ACU RM MF ISO<2002) BOOLEAN
     | %except(IBM ILE TANDEM FUJITSU ACU RM MF ISO<2014) INFINITY
