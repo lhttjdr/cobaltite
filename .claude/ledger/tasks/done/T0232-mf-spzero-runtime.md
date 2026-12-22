@@ -7,7 +7,7 @@ size: M
 estimate_h: 0.8
 actual_min: 33
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0227-mf-spzero
 branch: t0227-mf-spzero
 depends: [T0227]
@@ -59,3 +59,4 @@ Then commit all of the worktree diff (code, tests, T0227 docs, reference/README.
 - 2026-12-22 22:37 pm: written; PM decision: RM not resetting SPZERO per VC 11.0 HRCDRHCDIR5R is right (later manual wins, evidence.md rule). Pre-review dispatched.
 - 2026-12-22 22:44 pm: pre-review PASS; two small fixes sent (flag reset at run end, HOST-NUM message).
 - 2026-12-22 22:55 pm: e153575ea verified (includes T0227 docs); ready-to-merge (batch 203). Test-round extras: $SET as first child, Machine::number passes non-163 faults.
+- 2026-12-22 23:06 pm: merged in batch 203, main 227b88e88 pushed.

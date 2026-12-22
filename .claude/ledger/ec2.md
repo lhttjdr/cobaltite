@@ -239,3 +239,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 22:55 T0232 used 18 (box left up for batch 203)
 - 2026-12-22 22:56 T0226 used 9 (check, related tests, golden full, NIST samples; target/tmp and target/release removed)
 - 2026-12-22 23:05 merge-203 (batch 203: T0230 T0226 T0206 T0232) used 13 (green, main 227b88e88 pushed; target dirs of merge-203 and the four task worktrees removed); down (In use empty, no cargo). Box up 22:44 to 2026-12-22 23:05.
+- 2026-12-22 23:06 pm: box i-0e15933fa3151b1f7 verified terminated (launched 13:45Z, down about 14:05Z). Round about 0.35 h, about $0.75 with tax. Batch 203 pushed (main 227b88e88).

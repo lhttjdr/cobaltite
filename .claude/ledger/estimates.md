@@ -133,6 +133,11 @@ One row per finished or dropped task, appended by the PM.
 - 2026-12-22 T0209 research (est 0.5, actual 0.2, f 0.4); T0220 research (est 0.5, actual 0.18, f 0.37); T0225 research (est 0.3, actual 0.3, f 1.0: third-party search, NIST VPL found).
 - 2026-12-22 T0217 (M, est 1.3 h, actual 0.63 h, f 0.49): scope split (first group only), one pre-review round.
 - 2026-12-22 T0224 (S, est 0.3 h, actual 0.7 h, f 2.33): grew to native + compile fixture; pre-review caught test data that could not produce status 39.
+- 2026-12-22 T0206 (S, est 0.8 h, actual 0.3 h, f 0.38): split first; defects with known pages and a cobc measurement.
+- 2026-12-22 T0226 (S, est 0.6 h, actual 0.65 h, f 1.08): grammar + preprocessing, one pre-review round.
+- 2026-12-22 T0227 research (est 0.3, actual 0.28, f 0.94).
+- 2026-12-22 T0230 docs (est 0.2, actual 0.07, f 0.33).
+- 2026-12-22 T0232 (M, est 0.8 h, actual 0.55 h, f 0.69): research done first; two small pre-review fixes; one real bug found by its own EC2 run.
 
 ## Retrospectives
 
@@ -255,3 +260,5 @@ Batch 200 (7 tasks; T0211 pulled after a re-review bug, committed later for the 
 Batch 201 (8 tasks + 3 research) red on the first full run (IBM NIST, 35 subtests: T0211 set IBM NOT ON SIZE ERROR alone to truncate from the literal LR p.296), green on the second after research T0225 (NISTIR 5510: COBOL/370 certified against CCVS85 4.2, so keep): 181 binaries, 2629 passed, golden full, NIST unchanged (IBM 380 Java / 392 compiled). Box: two rounds, 0.62 h + 0.3 h, about $2.1 with tax. Median |factor-1| of the 8 implementation tasks: 0.59 (200: 0.27), worse: tasks with several review rounds ran 1.4-2.2x, protocol fixes by a warm author ran 0.25x; median factor 1.0. Changes: implementation factor 0.73 -> 0.8; a task that changes a dialect rule exercised by NIST runs that dialect's NIST in full in its own round; merge-tester keeps the box up when red and one small fix is expected; research agents edit a task worktree, never the main checkout (T0225 had to be moved by hand); old backlog items are checked against tasks/done Results before dispatch (T0135 was already done).
 
 Batch 202 (T0217, T0224) green on the first full run: 2635 passed, golden full, NIST unchanged; box about 0.35 h, about $0.75 with tax. Pre-reviews caught one impossible test (T0224) and two over-cautious refusals (T0217 RWHARDPAGE) before any EC2 minute. Small follow-ups that grow across back ends (T0224: interp then native then fixture) run 2x+; change: briefs for a refusal name every back end that shares the path (interp, native, Java) up front.
+
+Batch 203 (T0206 T0226 T0230 T0232 + research T0227) green on the first full run: 2652 passed, golden full, NIST unchanged; box about 0.35 h, about $0.75 with tax. Median |factor-1| of the 4 implementation/docs tasks: 0.46 (202: two tasks, 0.92). Tasks preceded by a research task (T0232 after T0227) or split before dispatch (T0206) landed under the estimate; grammar work (T0226) near 1.0. Today 4 batches (200-203) went through with about 2.6 h of box time, about $6 with tax in total for the day after 15:00. Change: keep research-before-implementation for directives whose page is vague; keep the >6-items split rule.

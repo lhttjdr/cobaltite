@@ -9,7 +9,7 @@ actual_min: 17
 progress: 100
 started: 2026-12-22 21:56
 finished: 2026-12-22 22:13
-state: review
+state: merged
 worktree: ../koopa-rs-t0227-mf-spzero
 branch: t0227-mf-spzero
 depends: [T0217]
@@ -54,3 +54,4 @@ Open: none for research. compatibility.md:1811 and 3555 need updating with the r
 - 2026-12-22 21:55 pm: dispatched (box down).
 - 2026-12-22 22:13 manual-researcher: the 7 saved pages are in the worktree's reference/micro-focus/t0227/, which .gitignore excludes; copy them to the main checkout's reference/micro-focus/t0227/ before the worktree is removed (SHA256SUMS lines already added). I also edited reference/README.md, reference/SHA256SUMS and docs/{zh,ja}/evidence.md, which the brief asked for but claims do not list.
 - 2026-12-22 22:14 pm: research done; 7 pages copied to the main checkout reference/micro-focus/t0227. Docs stay uncommitted in the worktree; T0232 implements in the same worktree and commits both.
+- 2026-12-22 23:06 pm: merged in batch 203, main 227b88e88 pushed.

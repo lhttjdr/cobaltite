@@ -7,7 +7,7 @@ size: M
 estimate_h: 0.8
 actual_min: 18
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0206-ibm-gc-option-defects
 branch: t0206-ibm-gc-option-defects
 depends: [T0204]
@@ -51,3 +51,4 @@ Open (not in scope, for the PM): CURRENCY(X'nn') still refused (audit #23); `par
 - 2026-12-22 22:08 pm: written (9 files); claims widened to the cobol/grammars lines it touched; pre-review dispatched.
 - 2026-12-22 22:13 pm: pre-review PASS; blocked on the next box round (golden full: GC preprocessing). Follow-up T0231.
 - 2026-12-22 22:52 pm: 04b486e22 verified; ready-to-merge (batch 203). Test-round change: one test CURRENCY E→F (p.358).
+- 2026-12-22 23:06 pm: merged in batch 203, main 227b88e88 pushed.

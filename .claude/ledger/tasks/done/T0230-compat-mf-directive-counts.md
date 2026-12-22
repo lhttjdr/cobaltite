@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.2
 actual_min: 4
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0230-compat-counts
 branch: t0230-compat-counts
 depends: []
@@ -39,3 +39,4 @@ Docs-only, commit 2febd934c in t0230-compat-counts: docs/{,zh/,ja/}compatibility
 ## Notes for others
 - 2026-12-22 21:55 pm: dispatched (box down).
 - 2026-12-22 21:59 pm: 2febd934c verified (docs only); ready-to-merge, manual_pages in the next batch.
+- 2026-12-22 23:06 pm: merged in batch 203, main 227b88e88 pushed.

@@ -8,7 +8,7 @@ estimate_h: 0.6
 actual_min: 39
 progress: 100
 started: 2026-12-22 21:56
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0226-mf-directives-in-comments
 branch: t0226-mf-directives-in-comments
 depends: [T0217]
@@ -67,3 +67,4 @@ Open: none. nist.rs has no MF run, so the "MF NIST samples" are the IBM/GC/ISO19
 - 2026-12-22 22:27 pm: pre-review PASS; two small fixes sent (malformed *$SET under the flag must be refused, not silent; mark the old Left line).
 - 2026-12-22 22:29 pm: both fixes verified in the diff; blocked on the box round (golden full).
 - 2026-12-22 22:56 pm: 6e4a85a03 verified (on T0230 2febd934c); ready-to-merge (batch 203).
+- 2026-12-22 23:06 pm: merged in batch 203, main 227b88e88 pushed.
