@@ -86,6 +86,11 @@ pub(crate) fn refuse(model: &mut Model, tree: &Rc<Tree>, directives: &Directives
                 once(clause, &format!("a constant in a VALUE clause {PRO_COBOL_8}"), "usv1742952511467");
             }
         }
+        // As the page does not tell which constants it means (docs/evidence.md, mf-cobsql), the definitions of
+        // constants (level 78) are refused too, outside copybooks: for either reading.
+        if let Some(c) = p.constants.iter().find(|c| !c.by_directive && !copied(&c.node)) {
+            once(&c.node, &format!("a constant of level 78 {PRO_COBOL_8}, as \"constants in a Value clause\" may mean it"), "usv1742952511467");
+        }
         for c in p.conditions.iter().filter(|c| !copied(&c.node)) {
             once(&c.node, &format!("a level-88 item {PRO_COBOL_8}"), "usv1742952511467");
         }
@@ -97,9 +102,16 @@ pub(crate) fn refuse(model: &mut Model, tree: &Rc<Tree>, directives: &Directives
         if p.parent.is_none() {
             let tokens = p.node.tokens_after_preprocessing();
             // The SQLCA and ORACA of Oracle hold COMP items, which COBSQL converts (SE 4.0 SP2 dbcsql.htm; Pro*COBOL 26ai
-            // F.1.2): the values of their fields are the same, their bytes are not. So the areas themselves, outside SQL
-            // statements, are refused (MOVE SQLCA, REDEFINES SQLCA, a reference modification of it), and their fields
-            // (SQLCODE OF SQLCA) are not. The SQLDA of dynamic SQL method 4 is refused wherever it is named.
+            // F.1.2): the values of their fields are the same, their bytes are not. No page gives a SQLCA of COMP-5 for
+            // COBSQL which could be taken instead. So, outside SQL statements, each item of them which holds a binary
+            // item, the areas themselves too, is refused where its bytes are used (MOVE SQLCA, DISPLAY SQLERRM,
+            // REDEFINES, reference modification); binary fields read by value (SQLCODE OF SQLCA, SQLERRD(3)) and the
+            // other fields are not. A COPY of them is no use of their bytes. The SQLDA of dynamic SQL method 4 is
+            // refused wherever it is named.
+            let holding: Vec<String> = (0..p.items.len())
+                .filter(|&id| area(id) && !p.items[id].children.is_empty() && holds_binary(&p.items, id))
+                .filter_map(|id| p.items[id].name.as_ref().map(|n| n.to_ascii_uppercase()))
+                .collect();
             let inside: Vec<i32> = all_below(&p.node, "execSQLStatement").iter().flat_map(|e| e.tokens_after_preprocessing()).map(|t| t.start().position_in_file).collect();
             let words: Vec<&TokenRef> = tokens.iter().filter(|t| counts(t)).collect();
             for (i, t) in words.iter().enumerate() {
@@ -108,8 +120,8 @@ pub(crate) fn refuse(model: &mut Model, tree: &Rc<Tree>, directives: &Directives
                 let at = || p.node.find(*t).unwrap_or_else(|| p.node.clone());
                 if word == "SQLDA" {
                     once(&at(), "the SQLDA, whose binary items COBSQL converts", "SE 4.0 SP2 dbcsql.htm");
-                } else if (word == "SQLCA" || word == "ORACA") && !inside.contains(&t.start().position_in_file) && !["OF", "IN"].contains(&before.as_str()) && !before.chars().all(|c| c.is_ascii_digit()) {
-                    once(&at(), &format!("the bytes of the {word}, whose binary items COBSQL converts to COMP-5; its fields can be read"), "SE 4.0 SP2 dbcsql.htm, Pro*COBOL 26ai F.1.2");
+                } else if holding.contains(&word) && !inside.contains(&t.start().position_in_file) && !["OF", "IN", "COPY"].contains(&before.as_str()) && !before.chars().all(|c| c.is_ascii_digit()) {
+                    once(&at(), &format!("the bytes of {word}, which holds binary items that COBSQL converts to COMP-5; its binary fields can be read by value"), "SE 4.0 SP2 dbcsql.htm, Pro*COBOL 26ai F.1.2");
                 }
             }
             if let Some(t) = tokens.iter().find(|t| counts(t) && t.has_tag(Tag::FREE)) {
@@ -170,4 +182,9 @@ fn copybooks(node: &Rc<Tree>, out: &mut Vec<std::path::PathBuf>) {
     for c in node.children() {
         copybooks(&c, out);
     }
+}
+
+/// Whether an item, or one in it, is of USAGE COMP, COMP-4 or BINARY.
+fn holds_binary(items: &[crate::DataItem], id: usize) -> bool {
+    items[id].usage == Usage::Binary || items[id].children.iter().any(|&c| holds_binary(items, c))
 }

@@ -365,7 +365,7 @@ fn cobsql_keepcomp_nomakesyn_still_refused() {
 /// area, REDEFINES, reference modification), the values of their fields are read. The SQLDA is refused.
 #[test]
 fn cobsql_sqlca_bytes_refused() {
-    let sqlca = ["       01 SQLCA.", "           05 SQLCAID PIC X(8).", "           05 SQLCABC PIC S9(9) COMP.", "           05 SQLCODE PIC S9(9) COMP."];
+    let sqlca = ["       01 SQLCA.", "           05 SQLCAID PIC X(8).", "           05 SQLCABC PIC S9(9) COMP.", "           05 SQLCODE PIC S9(9) COMP.", "           05 SQLERRM.", "               49 SQLERRML PIC S9(4) COMP.", "               49 SQLERRMC PIC X(70).", "           05 SQLERRD PIC S9(9) COMP OCCURS 6."];
     let refused = |procedure: &[&str], data: &[&str]| {
         let data: Vec<&str> = sqlca.iter().copied().chain(data.iter().copied()).collect();
         errors(&cobsql_program(true, &data, procedure), SourceFormat::FIXED, true)
@@ -376,10 +376,19 @@ fn cobsql_sqlca_bytes_refused() {
         (vec![], vec!["       01 OTHER-VIEW REDEFINES SQLCA PIC X(16)."]),
     ] {
         let found = refused(&procedure, &data);
-        assert!(found.iter().any(|e| e.contains("the bytes of the SQLCA") && e.contains("dbcsql.htm")), "{procedure:?} {data:?}: {found:?}");
+        assert!(found.iter().any(|e| e.contains("the bytes of SQLCA") && e.contains("dbcsql.htm")), "{procedure:?} {data:?}: {found:?}");
     }
-    let found = refused(&["           DISPLAY SQLCODE OF SQLCA SQLCAID IN SQLCA."], &[]);
-    assert!(!found.iter().any(|e| e.contains("SQLCA")), "{found:?}");
+    // A group in it which holds a binary item: SQLERRM, with SQLERRML.
+    for procedure in ["           DISPLAY SQLERRM.", "           MOVE SQLERRM OF SQLCA TO SAVED.", "           DISPLAY SQLERRM(1:2)."] {
+        let found = refused(&[procedure], &["       01 SAVED PIC X(16)."]);
+        assert!(found.iter().any(|e| e.contains("the bytes of SQLERRM")), "{procedure}: {found:?}");
+    }
+    // Fields: binary ones by value, the others as they are.
+    let found = refused(&["           DISPLAY SQLCODE OF SQLCA SQLCAID IN SQLCA SQLERRML SQLERRMC SQLERRD(3)."], &[]);
+    assert!(!found.iter().any(|e| e.contains("the bytes of")), "{found:?}");
+    // A SQLCA of COMP-5 only is not converted: its bytes are used.
+    let comp5 = ["       01 SQLCA.", "           05 SQLCODE PIC S9(9) COMP-5.", "       01 SAVED PIC X(4)."];
+    assert_eq!(errors(&cobsql_program(true, &comp5, &["           MOVE SQLCA TO SAVED."]), SourceFormat::FIXED, true), [""; 0]);
     let found = refused(&[], &["       01 SQLDA.", "           05 SQLN PIC S9(4) COMP-5."]);
     assert!(found.iter().any(|e| e.contains("the SQLDA")), "{found:?}");
 }
@@ -392,6 +401,9 @@ fn cobsql_constant_in_value_refused() {
     let data = ["       78 LIMIT VALUE 10.", "       01 N PIC 9(4) VALUE LIMIT."];
     let found = errors(&cobsql_program(true, &data, &[]), SourceFormat::FIXED, true);
     assert!(found.iter().any(|e| e.contains("a constant in a VALUE clause outside a copybook")), "{found:?}");
+    // The definition alone too, for the other reading (docs/evidence.md, mf-cobsql).
+    let found = errors(&cobsql_program(true, &["       78 LIMIT VALUE 10."], &[]), SourceFormat::FIXED, true);
+    assert!(found.iter().any(|e| e.contains("a constant of level 78 outside a copybook")), "{found:?}");
     assert_eq!(errors(&cobsql_program(false, &data, &[]), SourceFormat::FIXED, true), [""; 0]);
     assert_eq!(errors(&cobsql_program(true, &["       01 N PIC 9(4) VALUE 10."], &[]), SourceFormat::FIXED, true), [""; 0]);
 }
