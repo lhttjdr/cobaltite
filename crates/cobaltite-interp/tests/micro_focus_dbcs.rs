@@ -445,3 +445,18 @@ fn nchar2_moves() {
 fn nchar2_initial_value_sbcs_spaces() {
     assert_eq!(shown(&source("NCHAR\"2\"", "", "01 E PIC N(2).", "    DISPLAY E"), SJIS), b"    \n");
 }
+
+/// NCHAR"2": comparisons take the bytes, the shorter of two DBCS operands padded with DBCS spaces
+/// (HRLHLHEDBC0T); a group of the same length is compared byte by byte, one of another length is refused, as
+/// the page pads only DBCS operands. In STRING, UNSTRING and INSPECT all operands are NCHAR if one is
+/// (HRLHLHEDBC0X, HRLHLHEDBC10, HRLHLHEDBC11), as with DBCS (HRLHLHDBCS19).
+#[test]
+fn nchar2_comparisons_and_strings() {
+    let data = "01 N PIC N(2) VALUE N\"日\".\n01 M PIC N(1) VALUE N\"日\".\n01 G4.\n   05 GX PIC X(2) VALUE X\"93FA\".\n   05 GY PIC X(2) VALUE X\"8140\".\n\
+                01 G3.\n   05 G3X PIC X(3).\n01 X PIC X(4).";
+    let procedure = "    IF N = M DISPLAY \"EQ\" END-IF\n    IF N = G4 DISPLAY \"G4\" END-IF";
+    assert_eq!(shown(&source("NCHAR\"2\"", "", data, procedure), SJIS), b"EQ\nG4\n");
+    let win = Some(Platform::Windows);
+    refused(&source("NCHAR\"2\"", "", data, "    IF N = G3 DISPLAY \"G3\" END-IF"), win, Some(SJIS), "(HRLHLHEDBC0T)");
+    refused(&source("NCHAR\"2\"", "", data, "    STRING N X DELIMITED BY SIZE INTO X"), win, Some(SJIS), "if one item or literal of this statement is of class DBCS, all are");
+}

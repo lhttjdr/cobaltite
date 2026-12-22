@@ -846,7 +846,8 @@ Micro Focus でも国別項目は次の理由で拒否されます。指令 `DBC
 - `NCHAR"2"` は `DBSPACE` を設定するので、DBCS の空白はシフト JIS で X"8140"、EUC で X"A1A1" です（HRCDRHCDIR2J、HRLHLHEDBC0N）。
 - 実行するもの：`VALUE` のない項目の 1 バイトの空白（lhedbc01.htm「Spaces」）。`VALUE` の NCHAR リテラルと `SPACE`（HRLHLHEDBC0P）。NCHAR から NCHAR と英数字項目への `MOVE`。バイトはそのままで、DBCS の空白で埋めます（HRLHLHEDBC0Y G2、G3）。`SPACE`（Net Express 5.1 WP1 の lhedbc01.htm）。
 - 拒否するもの：英数字、英字、集団項目から NCHAR 項目への `MOVE`（HRLHLHEDBC0Y G1、G4）。どの版のマニュアルにもその表がないためです。`VALUE` や `MOVE` の英数字リテラル。`NCHAR"1"`。空白の展開のほかにその規則を記すページがないためです（HRCDRHCDIR4J）。
-- まだのもの：`MOVE` の拒否を実行時に行う形（送り出し側の空白と DBCS 文字は転記し、ほかのバイトでプログラムを止める）と、NCHAR の規則が DBCS の章と違うところ（`STRING`、`UNSTRING`、`INSPECT` の混在したオペランド、長さの違う英数字項目との比較）。todo.md にあります。
+- 比較はバイトで行い、2 つの NCHAR オペランドの短いほうを DBCS の空白で埋めます。長さの違う集団項目は拒否します。ページが埋めるのは DBCS のオペランドだけだからです（HRLHLHEDBC0T）。`STRING`、`UNSTRING`、`INSPECT` は混在したオペランドを拒否します（HRLHLHEDBC0X、HRLHLHEDBC10、HRLHLHEDBC11）。
+- まだのもの：`MOVE` の拒否を実行時に行う形（送り出し側の空白と DBCS 文字は転記し、ほかのバイトでプログラムを止める）と、todo.md に挙げた残り。
 
 `USAGE NCHAR` または `JAPANESE` の項目は、2 バイト文字のための Micro Focus の拡張で、配置はされますが拒否されます：
 

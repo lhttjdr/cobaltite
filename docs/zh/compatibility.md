@@ -846,7 +846,8 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../crates/cobaltite-rules/src
 - `NCHAR"2"` 设置 `DBSPACE`，因此 DBCS 空格在 Shift JIS 中为 X"8140"，在 EUC 中为 X"A1A1"（HRCDRHCDIR2J、HRLHLHEDBC0N）。
 - 执行：没有 `VALUE` 的数据项为单字节空格（lhedbc01.htm “Spaces”）；`VALUE` 中的 NCHAR 字面量和 `SPACE`（HRLHLHEDBC0P）；从 NCHAR 到 NCHAR 和到字母数字数据项的 `MOVE`，字节不变，用 DBCS 空格填充（HRLHLHEDBC0Y G2、G3）；`SPACE`（Net Express 5.1 WP1 的 lhedbc01.htm）。
 - 拒绝：从字母数字、字母或组数据项到 NCHAR 数据项的 `MOVE`（HRLHLHEDBC0Y G1、G4），因为任何版本的手册都没有那张对照表；`VALUE` 或 `MOVE` 中的字母数字字面量；`NCHAR"1"`，除空格的扩展外没有页面描述它的规则（HRCDRHCDIR4J）。
-- 尚未完成：`MOVE` 拒绝的运行时形式（发送项的空格和 DBCS 字符照常传送，其他字节使程序停止），以及 NCHAR 规则与 DBCS 一章不同之处（`STRING`、`UNSTRING` 和 `INSPECT` 的混合操作数，与长度不同的字母数字数据项的比较）；见 todo.md。
+- 比较按字节进行，两个 NCHAR 操作数中较短的用 DBCS 空格填充；长度不同的组数据项被拒绝，因为页面只对 DBCS 操作数填充（HRLHLHEDBC0T）。`STRING`、`UNSTRING` 和 `INSPECT` 拒绝混合操作数（HRLHLHEDBC0X、HRLHLHEDBC10、HRLHLHEDBC11）。
+- 尚未完成：`MOVE` 拒绝的运行时形式（发送项的空格和 DBCS 字符照常传送，其他字节使程序停止），以及 todo.md 中列出的其余部分。
 
 `USAGE NCHAR` 或 `JAPANESE` 的数据项是 Micro Focus 对双字节字符的扩展，它们可以布局，但会被拒绝：
 

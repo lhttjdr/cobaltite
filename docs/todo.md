@@ -849,7 +849,6 @@ compares random programs; it does not make any with files yet.
 **NCHAR"2" of Micro Focus, the rest (T0207, T0210).** The directive is accepted and `PIC N` runs on the DBCS items ([compatibility.md](compatibility.md)); still open:
 
 - `MOVE` from an alphanumeric, alphabetic or group item to an NCHAR item is refused when the program is lowered; by HRLHLHEDBC0Y and HRCDRHCDIR4J it could run, refusing at run time only a sender byte other than a space or a DBCS character.
-- Where the NCHAR chapter differs from the DBCS one: mixed operands of `STRING`, `UNSTRING` and `INSPECT` are not allowed (HRLHLHEDBC0X, 10, 11; `OLDSTRMIX`, HRCDRHCDIR4S), and a comparison with an alphanumeric item of another length is not described (HRLHLHEDBC0T).
 - `NCHAR` with `DBCS` given (exclusive, HRCDRHCDIR4J), a UTF-8 locale (white paper MFWPV3-2402-00MFB), explicit `USAGE NCHAR`, NCHAR-EDITED with `/` and `0`, `QUOTE` under `APOST`, `ACCEPT` formats 4 and 5, `IS JAPANESE`.
 
 ## Compile programs

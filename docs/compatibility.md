@@ -1295,7 +1295,8 @@ The directive `NCHAR"2"` (also `NCHAR` and `JAPANESE` without a value) is accept
 - `NCHAR"2"` sets `DBSPACE`, so the DBCS space is X"8140" in Shift JIS and X"A1A1" in EUC (HRCDRHCDIR2J, HRLHLHEDBC0N).
 - Executed: SBCS spaces in items without `VALUE` (lhedbc01.htm "Spaces"), NCHAR literals and `SPACE` in `VALUE` (HRLHLHEDBC0P), `MOVE` from NCHAR to NCHAR and to alphanumeric items, bytes unchanged, padded with DBCS spaces (HRLHLHEDBC0Y G2, G3), `SPACE` (lhedbc01.htm of Net Express 5.1 WP1).
 - Refused: `MOVE` from an alphanumeric, alphabetic or group item to an NCHAR item (HRLHLHEDBC0Y G1, G4), as no manual of any edition has the table; an alphanumeric literal in `VALUE` or `MOVE`; `NCHAR"1"`, whose rules no page describes beyond the expansion of spaces (HRCDRHCDIR4J).
-- Not yet done: the run-time form of the `MOVE` refusal (spaces and DBCS characters of the sender would move, other bytes stop the program), and the NCHAR rules where they differ from those of the DBCS chapter (mixed operands of `STRING`, `UNSTRING` and `INSPECT`, comparisons with alphanumeric items of another length); open in todo.md.
+- Comparisons take the bytes, the shorter of two NCHAR operands padded with DBCS spaces; a group of another length is refused, as the page pads only DBCS operands (HRLHLHEDBC0T). `STRING`, `UNSTRING` and `INSPECT` refuse mixed operands (HRLHLHEDBC0X, HRLHLHEDBC10, HRLHLHEDBC11).
+- Not yet done: the run-time form of the `MOVE` refusal (spaces and DBCS characters of the sender would move, other bytes stop the program) and the rest listed in todo.md.
 
 Items with `USAGE NCHAR` or `JAPANESE`, the extensions of Micro Focus for characters of two bytes, are laid out
 but refused:

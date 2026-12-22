@@ -365,6 +365,24 @@ impl Lowerer<'_> {
         if !allowed(a, a_literal) || !allowed(b, b_literal) {
             return error(node, "an item of class DBCS can only be compared with another, a group, a DBCS literal or SPACE (HRLHLHDBCS0ZU902, HRLHLHDBCS01U777)");
         }
+        // With NCHAR"2" the page pads the shorter with DBCS spaces only where both are DBCS operands
+        // (HRLHLHEDBC0T), so a group of another length than the NCHAR operand is refused.
+        if self.program.settings.nchar {
+            let size = |o: &Operand| match o {
+                Operand::Item(p) if p.part.is_none() && p.has_fixed_length() => Some(p.size),
+                Operand::Text(t) => Some(t.len()),
+                _ => None,
+            };
+            for (o, other) in [(a, b), (b, a)] {
+                let Operand::Item(p) = o else { continue };
+                if o.dbcs_space().is_none() && (size(o).is_none() || size(o) != size(other)) {
+                    return error(
+                        node,
+                        format!("not supported: comparing {} with an item of class NCHAR of another length, as the page pads only DBCS operands (HRLHLHEDBC0T)", p.name),
+                    );
+                }
+            }
+        }
         Ok(())
     }
 
