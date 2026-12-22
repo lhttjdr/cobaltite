@@ -122,6 +122,9 @@ pub struct PrecompilerLine<'a> {
     pub in_block: bool,
     /// Whether it had a tab, which may have become spaces already.
     pub tab: bool,
+    /// Whether it is a line of a copybook, which the precompiler does not read, where a block starts:
+    /// only such lines of copybooks are handed over, see [`CompilerDirectives::with_precompiler_lines`].
+    pub in_copybook: bool,
 }
 
 /// What a precompiler does not take of a line, or takes otherwise than it is read here.
@@ -178,7 +181,9 @@ impl CompilerDirectives {
     /// Checks each line which the precompiler reads with `check`: those of the source and of the
     /// members which it copies in itself ([`CompilerDirectives::with_precompiler_members`]), not those
     /// of copybooks, as "Copy statements are not parsed by Pro*COBOL" (Programmer's Guide 26, 2.2.8,
-    /// GUID-0499C071; 10.2, 2-10). See [`CompilerDirectives::precompiler_problems`].
+    /// GUID-0499C071; 10.2, 2-10). Of a copybook only a line where a block of the precompiler starts is
+    /// handed over, with `in_copybook`: the precompiler does not see that block either, and the compiler
+    /// would get it as it is. See [`CompilerDirectives::precompiler_problems`].
     pub fn with_precompiler_lines(self, check: impl Fn(&PrecompilerLine) -> Vec<LineProblem> + 'static) -> CompilerDirectives {
         CompilerDirectives { precompiler_lines: Some(PrecompilerLines { check: Box::new(check), problems: Vec::new(), refused: Vec::new() }), ..self }
     }
@@ -188,7 +193,8 @@ impl CompilerDirectives {
     /// copy of the file named in the statement" (Programmer's Guide 26, 2.3.3, GUID-807D6563; 10.2, 2-15),
     /// and FORMAT and IRECLEN, which "cannot be entered inline", hold for the whole input (GUID-B054DAC4,
     /// GUID-251BA944). A copybook of COPY, also in a member, is the compiler's, and so is a member of
-    /// EXEC SQL INCLUDE in a copybook, which the precompiler does not see.
+    /// EXEC SQL INCLUDE in a copybook, which the precompiler does not see: its statement is handed over
+    /// with `in_copybook` ([`CompilerDirectives::with_precompiler_lines`]).
     pub fn with_precompiler_members(self, members: PrecompilerMembers) -> CompilerDirectives {
         CompilerDirectives { precompiler_members: Some(members), ..self }
     }
@@ -215,13 +221,14 @@ impl CompilerDirectives {
         let Some(lines) = &mut self.precompiler_lines else { return };
         let Some(first) = line.iter().find_map(|d| d.as_token()) else { return };
         // A line of a copybook, unless it and all which hold it are members which the precompiler copies in.
-        if let Some(replaced) = first.replaced() {
-            let Some(members) = &self.precompiler_members else { return };
-            let members = members.borrow();
-            let member = |r: &Rc<Replaced>| members.iter().any(|m| Rc::ptr_eq(m, r));
-            if !std::iter::successors(Some(replaced), |r| r.context.as_ref()).all(member) {
-                return;
-            }
+        let in_copybook = first.replaced().is_some_and(|replaced| {
+            let members = self.precompiler_members.as_ref().map(|m| m.borrow());
+            let member = |r: &Rc<Replaced>| members.as_ref().is_some_and(|m| m.iter().any(|m| Rc::ptr_eq(m, r)));
+            !std::iter::successors(Some(replaced), |r| r.context.as_ref()).all(member)
+        });
+        // Of a copybook only a line where a block starts, which the precompiler does not see either.
+        if in_copybook && !self.precompiled.is_some_and(|e| !e.inside && exec_after(line, self.format, e).touched) {
+            return;
         }
         let tokens: Vec<&TokenRef> = line.iter().filter_map(|d| d.as_token()).filter(|t| !t.has_tag(Tag::END_OF_LINE)).collect();
         let text: Vec<char> = tokens.iter().flat_map(|t| t.text().chars().collect::<Vec<_>>()).collect();
@@ -232,7 +239,7 @@ impl CompilerDirectives {
         // A tab which became spaces leaves a range of its place for each of them.
         let tab = tokens.iter().any(|t| t.text().contains('\t') || t.ranges().windows(2).any(|r| r[0].start.position_in_file == r[1].start.position_in_file));
         let in_block = self.precompiled.is_some_and(|e| e.inside || exec_after(line, self.format, e).touched);
-        let facts = PrecompilerLine { format: self.format, text: &text, in_block, tab };
+        let facts = PrecompilerLine { format: self.format, text: &text, in_block, tab, in_copybook };
         // As the lines of a copybook or member name it (ProgramArea::problems).
         let resource = first.start().resource_name().map(str::to_string);
         let at = format!("{}line {}", resource.as_deref().map(|r| format!("{r}: ")).unwrap_or_default(), first.start().linenumber);

@@ -1241,6 +1241,17 @@ FORMAT, the format in which Pro\*COBOL reads the source, has to agree with the f
 - The lines of the source and of the members of `EXEC SQL INCLUDE` are checked, also of a member of a member: "each EXEC SQL INCLUDE statement is replaced by a copy of the file named in the statement" (26, 2.3.3, GUID-807D6563; 10.2, 2-15), and FORMAT and IRECLEN cannot be entered inline, so they hold for the whole input. A refusal names the member and its line (test `pro_cobol_line_rules_in_include_members`).
 - Copybooks of COPY are not checked, also in a member, as "Copy statements are not parsed by Pro\*COBOL" (26, 2.2.8, GUID-0499C071; 10.2, 2-10).
 
+<a id="procobol-exec-sql-in-copy"></a>
+
+A block of `EXEC SQL` (or ORACLE, TOOLS, IAF) in a copybook of COPY is refused, also in a copybook of a member of `EXEC SQL INCLUDE`: Pro\*COBOL never reads it, so it is neither precompiled nor expanded and would reach the COBOL compiler as it is. `run`, `compile`, `java`, `sql` and `ir` name the copybook and the line where the block starts (test `pro_cobol_exec_sql_in_a_copybook_of_copy`).
+
+- 9.0 to 26: "Copy statements are not parsed by Pro\*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables or contain embedded SQL statements. Instead, use the INCLUDE precompiler statement" (26, 2.2.8, GUID-0499C071; 9.0 and 9.2, 2-14; 10.2 and 11.1, 2-10; 12.2, 2-11; 19, 2-12).
+- 8.1.5 and 8.1.6: "Copy statements are not supported by Pro\*COBOL. Instead, use the INCLUDE precompiler statement" (8.1.6, 2-14).
+- 8.0.5: "If a file contains embedded SQL, you must INCLUDE it because only INCLUDEd files are precompiled" (8.0.5, INCLUDE Statements, 2-12).
+- `EXEC SQL` in a member of `EXEC SQL INCLUDE` runs, and so does a copybook which names EXEC SQL only in a comment or a literal. Without `--sql oracle` nothing changes.
+- `PREPROCESS(cobsql)` of Micro Focus is not covered: its programs are refused as a whole for now.
+- Still open: host variables defined in a copybook of COPY, which the same sentence forbids, are not refused yet.
+
 | Value | Manual | What Cobaltite does |
 |---|---|---|
 | `ANSI`, the default | Columns 1 to 6 for a sequence number, 7 the indicator, area A 8 to 11, area B 12 to 72 (26, Coding Areas, GUID-776F3ADD; 10.2, 2-8). 8.0.5 adds: "You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)" (Programmer's Guide 8.0.5, 3-2); the later guides drop the parenthesis and do not speak of columns 73 to 80 | Only the format FIXED, whose program text ends at column 72 too. Columns 73 to 80 are ignored, as 8.0.5 says, the older guide counting where the later ones are silent; FIXED leaves them out as well, so nothing is told about them (a lint rule which shows text there is open in todo.md). Also when FORMAT is not given (decided by the user, 2026-12-22). A line read in the format FREE, VARIABLE or TANDEM is refused, also after a `$SET SOURCEFORMAT` of Micro Focus |

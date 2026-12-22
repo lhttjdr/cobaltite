@@ -916,6 +916,17 @@ FORMAT，即 Pro\*COBOL 读取源程序的格式，必须与 Cobaltite 读取它
 - 检查源程序的行和 `EXEC SQL INCLUDE` 成员的行，成员中的成员也一样：“each EXEC SQL INCLUDE statement is replaced by a copy of the file named in the statement”（26，2.3.3，GUID-807D6563；10.2，2-15），而 FORMAT 和 IRECLEN 不能在程序中给出，所以对整个输入有效。拒绝时给出成员名和行号（测试 `pro_cobol_line_rules_in_include_members`）。
 - COPY 的副本文件的行不检查，在成员中也一样，因为“Copy statements are not parsed by Pro\*COBOL”（26，2.2.8，GUID-0499C071；10.2，2-10）。
 
+<a id="procobol-exec-sql-in-copy"></a>
+
+COPY 的副本文件中的 `EXEC SQL`（或 ORACLE、TOOLS、IAF）块被拒绝，`EXEC SQL INCLUDE` 成员中的 COPY 副本文件也一样：Pro\*COBOL 从不读取它，因此它既不被预编译也不被展开，会原样交给 COBOL 编译器。`run`、`compile`、`java`、`sql` 和 `ir` 指出副本文件和块开始的行（测试 `pro_cobol_exec_sql_in_a_copybook_of_copy`）。
+
+- 9.0 到 26：“Copy statements are not parsed by Pro\*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables or contain embedded SQL statements. Instead, use the INCLUDE precompiler statement”（26，2.2.8，GUID-0499C071；9.0 和 9.2，2-14；10.2 和 11.1，2-10；12.2，2-11；19，2-12）。
+- 8.1.5 和 8.1.6：“Copy statements are not supported by Pro\*COBOL. Instead, use the INCLUDE precompiler statement”（8.1.6，2-14）。
+- 8.0.5：“If a file contains embedded SQL, you must INCLUDE it because only INCLUDEd files are precompiled”（8.0.5，INCLUDE Statements，2-12）。
+- `EXEC SQL INCLUDE` 成员中的 `EXEC SQL` 照常执行；只在注释或字面量中写有 EXEC SQL 的副本文件也照常执行。不指定 `--sql oracle` 时没有变化。
+- Micro Focus 的 `PREPROCESS(cobsql)` 不在此列：其程序目前整体被拒绝。
+- 仍未处理：同一句话也禁止在 COPY 副本文件中定义宿主变量，这一点尚未拒绝。
+
 | 取值 | 手册 | Cobaltite 的做法 |
 |---|---|---|
 | `ANSI`（默认） | 第 1 到 6 列为序号，第 7 列为指示区，A 区为 8 到 11 列，B 区为 12 到 72 列（26，Coding Areas，GUID-776F3ADD；10.2，2-8）。8.0.5 还写道：“You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)”（Programmer's Guide 8.0.5，3-2）；后来的指南删去了括号中的话，不再提第 73 到 80 列 | 只接受 FIXED 格式，它的程序正文同样到第 72 列为止。第 73 到 80 列按 8.0.5 所说被忽略：后来的指南没有说到时，以较早的指南为准；FIXED 格式同样略去这些列，因此不给出任何提示（显示这些列中文本的 lint 规则列在 todo.md 中，尚未实现）。没有给出 FORMAT 时也一样（用户于 2026-12-22 决定）。按 FREE、VARIABLE 或 TANDEM 格式读取的行被拒绝，Micro Focus 的 `$SET SOURCEFORMAT` 之后的行也一样 |

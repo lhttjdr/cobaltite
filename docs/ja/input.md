@@ -916,6 +916,17 @@ FORMAT は Pro\*COBOL がソースを読む形式で、Cobaltite がそれを読
 - ソースの行と `EXEC SQL INCLUDE` のメンバーの行を検査します。メンバーの中のメンバーも同じです。「each EXEC SQL INCLUDE statement is replaced by a copy of the file named in the statement」（26、2.3.3、GUID-807D6563；10.2、2-15）であり、FORMAT と IRECLEN はプログラム中で指定できないので、入力全体に効きます。拒否するときはメンバー名と行番号を示します（テスト `pro_cobol_line_rules_in_include_members`）。
 - COPY の登録集の行は、メンバーの中でも検査しません。「Copy statements are not parsed by Pro\*COBOL」（26、2.2.8、GUID-0499C071；10.2、2-10）だからです。
 
+<a id="procobol-exec-sql-in-copy"></a>
+
+COPY の登録集にある `EXEC SQL`（または ORACLE、TOOLS、IAF）のブロックは拒否します。`EXEC SQL INCLUDE` のメンバーの中の COPY の登録集でも同じです。Pro\*COBOL はそれを読まないので、プリコンパイルも展開もされず、そのまま COBOL コンパイラに渡ってしまいます。`run`、`compile`、`java`、`sql` と `ir` は登録集とブロックが始まる行を示します（テスト `pro_cobol_exec_sql_in_a_copybook_of_copy`）。
+
+- 9.0 から 26：「Copy statements are not parsed by Pro\*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables or contain embedded SQL statements. Instead, use the INCLUDE precompiler statement」（26、2.2.8、GUID-0499C071；9.0 と 9.2、2-14；10.2 と 11.1、2-10；12.2、2-11；19、2-12）。
+- 8.1.5 と 8.1.6：「Copy statements are not supported by Pro\*COBOL. Instead, use the INCLUDE precompiler statement」（8.1.6、2-14）。
+- 8.0.5：「If a file contains embedded SQL, you must INCLUDE it because only INCLUDEd files are precompiled」（8.0.5、INCLUDE Statements、2-12）。
+- `EXEC SQL INCLUDE` のメンバーの中の `EXEC SQL` は実行します。EXEC SQL をコメントやリテラルの中にだけ書いた登録集も実行します。`--sql oracle` がなければ何も変わりません。
+- Micro Focus の `PREPROCESS(cobsql)` は対象外です。そのプログラムは今のところ全体を拒否します。
+- 未対応：同じ文は COPY の登録集でのホスト変数の定義も禁じていますが、これはまだ拒否しません。
+
 | 値 | マニュアル | Cobaltite の扱い |
 |---|---|---|
 | `ANSI`（既定値） | 1 から 6 桁目は一連番号、7 桁目は標識領域、A 領域は 8 から 11 桁目、B 領域は 12 から 72 桁目（26、Coding Areas、GUID-776F3ADD；10.2、2-8）。8.0.5 には「You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)」ともあります（Programmer's Guide 8.0.5、3-2）。後のガイドは括弧内を削り、73 から 80 桁目には触れません | FIXED 形式だけを受け付けます。FIXED のプログラム本文も 72 桁目で終わります。73 から 80 桁目は 8.0.5 のとおり無視します。後のガイドが触れない点は古いガイドに従うためです。FIXED 形式もこれらの桁を除くため、何も知らせません（そこのテキストを示す lint 規則は todo.md に未着手として載せています）。FORMAT を指定しない場合も同じです（ユーザーが 2026-12-22 に決定）。FREE、VARIABLE、TANDEM 形式で読む行は拒否します。Micro Focus の `$SET SOURCEFORMAT` の後の行も同じです |
