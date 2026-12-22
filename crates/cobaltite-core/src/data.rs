@@ -28,6 +28,9 @@ struct Place {
     /// The columns of the characters of the line. Only there if these differ
     /// from their positions.
     columns: Option<Rc<[i32]>>,
+    /// The positions in the line of the tabs which were padded with spaces to their stops, so that a
+    /// tab is known also where it became one space ([`Position::is_tab`]).
+    tabs: Option<Rc<[i32]>>,
 }
 
 /// A position in a resource. All counters are 1-based, and counted in
@@ -51,7 +54,7 @@ impl Position {
         linenumber: i32,
         position_in_line: i32,
     ) -> Position {
-        let place = resource.map(|resource| Rc::new(Place { resource: Some(resource), columns: None }));
+        let place = resource.map(|resource| Rc::new(Place { resource: Some(resource), columns: None, tabs: None }));
         Position { place, position_in_file, linenumber, position_in_line }
     }
 
@@ -63,6 +66,12 @@ impl Position {
         self.place.as_ref().and_then(|p| p.columns.as_ref()).and_then(column).unwrap_or(self.position_in_line)
     }
 
+    /// Whether this is the place of a tab which was padded with spaces to its stop
+    /// ([`tokens::with_tab_stops`]): each of its spaces starts there, also where it is only one.
+    pub fn is_tab(&self) -> bool {
+        self.place.as_ref().and_then(|p| p.tabs.as_ref()).is_some_and(|t| t.contains(&self.position_in_line))
+    }
+
     pub(crate) fn with_columns(self, columns: &Option<Rc<[i32]>>) -> Position {
         if columns.is_none() && self.place.as_ref().is_none_or(|p| p.columns.is_none()) {
             return self;
@@ -71,7 +80,8 @@ impl Position {
         let place = if resource.is_none() && columns.is_none() {
             None
         } else {
-            Some(Rc::new(Place { resource, columns: columns.clone() }))
+            let tabs = self.place.as_ref().and_then(|p| p.tabs.clone());
+            Some(Rc::new(Place { resource, columns: columns.clone(), tabs }))
         };
         Position { place, ..self }
     }
@@ -817,11 +827,15 @@ pub mod tokens {
         let (mut text, mut ranges) = (String::new(), Vec::<Range>::new());
         let mut column = places.first().map_or(1, |p| p.position_in_line);
         let mut was_padded = true;
+        let mut tabs = Vec::new();
         for (&c, place) in chars.iter().zip(&places) {
             if let Some(slot) = usize::try_from(place.position_in_line - 1).ok().and_then(|i| columns.get_mut(i)) {
                 *slot = column;
             }
             let padded = c == '\t' && every.is_some();
+            if padded {
+                tabs.push(place.position_in_line);
+            }
             let width = every.filter(|_| padded).map_or(1, |n| n - (column as usize - 1) % n);
             for _ in 0..width {
                 text.push(if padded { ' ' } else { c });
@@ -833,7 +847,7 @@ pub mod tokens {
             was_padded = padded;
             column += width as i32;
         }
-        let columns = Rc::new(Place { resource: line.start().resource().cloned(), columns: Some(Rc::from(columns)) });
+        let columns = Rc::new(Place { resource: line.start().resource().cloned(), columns: Some(Rc::from(columns)), tabs: Some(Rc::from(tabs)) });
         let ranges: Vec<Range> = ranges.into_iter().map(|r| Range::new(r.start.with_place(&columns), r.end.with_place(&columns))).collect();
         Token::from_parts(text, Ranges::from_vec(ranges), line.tags(), line.replaced().cloned())
     }

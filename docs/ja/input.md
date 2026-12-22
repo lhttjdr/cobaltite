@@ -98,7 +98,7 @@ WS-RATE = 1.0825
 
 固定形式または可変形式の行で、テキストがどの領域にあるか分からないとき、プログラムは実行しません。プログラムを読むだけのコマンドは代わりに警告を出します（[evidence.md](evidence.md#characters-across-the-end-of-an-area)）：
 
-- 空白とタブ以外の文字が領域の終わりをまたぐとき：固定形式では 6、7、72 桁目の後、可変形式では 6、7、250 桁目の後（注記行では 6、7 桁目の後）、TANDEM では 1 桁目の後。テスト `characters_across_the_end_of_an_area`、`characters_across_in_copybooks_and_warnings`、`variable_format_ends_at_column_250`。
+- 空白とタブ以外の文字が領域の終わりをまたぐとき：固定形式では 6、7、72 桁目の後、可変形式では 6、7、250 桁目の後（注記行では 6、7 桁目の後）、TANDEM では 1 桁目の後。固定形式の Pro\*COBOL のブロックの行では、代わりに Pro\*COBOL の規則によります（[ブロック内の領域の境目](#procobol-block-area-ends)）。テスト `characters_across_the_end_of_an_area`、`characters_across_in_copybooks_and_warnings`、`variable_format_ends_at_column_250`。
   - 桁をバイトで数える場合（MF、IBM、GC と Pro\*COBOL）、こうして分かれた文字をコンパイラーがどの領域に入れるかを述べるページは見つかりませんでした。Micro Focus は Object COBOL 4.1 から Visual COBOL 12.0 まで調べましたが、DBCS コードの 2 つの半分を分けないことはプログラマーの責任であること（HRLHLHDBCS01S015、Server Express 4.0 SP2 `lhdbcs01.htm`）と、B 領域がバイトで 72 桁目までであること（COBCH0570、`qfg1742953180060`）しか述べていません。Enterprise COBOL は DBCS の語、リテラル、注記を次の行へ続けられません（SC27-8713-03、12、48、58、117 ページ）。GC については、cobc 3.2 が `-std=default`、`mf`、`ibm` で、6 桁目か 7 桁目の後ではこうした行を拒否し（「invalid indicator」）、72 桁目の後では文字の最初のバイトを残します。それは文字ではなく、リテラルの外では定義されていない語になり、継続するリテラルの中ではそのままコンパイルされます（実測、EUC-JP と Shift_JIS も UTF-8 と同じ）。
   - MF、IBM、GC では、こうして分かれた UTF-8 の文字も拒否します（テスト `utf8_characters_across_an_area_are_refused`）。Micro Focus には分かれた UTF-8 のバイト列についての規則がありません。IBM COBOL for Linux on x86 はマルチバイト文字を含む語とリテラルを次の行へ続けられません（SC28-3117-01、12、48 ページ）。cobc 3.2 は 6 桁目または 7 桁目の後では「invalid indicator」とし、72 桁目（可変形式では 250 桁目）の後ではその文字の先頭のバイトを残し、それはもう文字ではありません（実測）。Cobaltite はそうしたバイトを実行しません。
   - それ以外（ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO）では、こうした文字の桁数は Cobaltite 独自の約束で、全角文字は 2 桁です。これらの方言のマニュアルはそれを示していません。拒否はこの約束に基づくもので、上のページに基づくものではありません。
@@ -952,6 +952,12 @@ COPY の登録集にある `EXEC SQL`（または ORACLE、TOOLS、IAF）のブ�
 - `EXEC SQL INCLUDE` のメンバーの中の `EXEC SQL` は実行します。EXEC SQL をコメントやリテラルの中にだけ書いた登録集も実行します。`--sql oracle` がなければ何も変わりません。登録集の中でコンパイルされない `$IF` の分岐にあるブロックは拒否しません。コンパイラがそこで捨てるからです。
 - Micro Focus の `PREPROCESS(cobsql)` は対象外です。そのプログラムは今のところ全体を拒否します。
 - 記述項が COPY の登録集にあるホスト変数は、SQL 文が使うところで拒否します。同じ文がそこでの「definitions of Host variables」を禁じているからです。標識変数、登録集からの項を含む集団項目、メンバーの中の登録集でも同じで、DECLARE_SECTION=YES でも NO でも変わりません。プリコンパイラはどちらでもその記述項を読まないからです。メッセージは登録集と記述項の行を示します。どの SQL 文も使わない登録集の項目はコンパイラのものです（テスト `pro_cobol_host_variables_in_a_copybook_of_copy`）。
+- 同じ理由で、名前が見つかったプログラム（その名前を持つ最も内側のプログラム）の中では、COPY の登録集にある項目は Pro\*COBOL にとってホスト変数名をあいまいにしません。ただし選ばれた記述項は、Pro\*COBOL が生成するコードの中で COBOL コンパイラにとっても一意でなければなりません。生成コードはホスト変数を `CALL "SQLADR" USING item IN group ...` として渡し、解析した集団項目で修飾します（README のバグ 634854、693570、631374。[evidence.md](evidence.md#procobol-areas-tabs-host-whenever)）。コンパイラはほかの記述項にない修飾の組を求めます（Object COBOL 4.1、2.6.5.1；Enterprise Developer 2.1、HRLHLHCLANU045F001）。テスト `host_name_in_source_group_with_copy_twins_passes`、`host_name_level01_with_copy_twins_is_refused`、`host_name_group_outside_declare_section_is_not_a_qualifier`、`pro_cobol_host_variables_in_a_copybook_of_copy`：
+  - プログラムか `EXEC SQL INCLUDE` のメンバーにある記述項が一つで、Pro\*COBOL が読む集団項目の下にあり、その名前で COPY のものを含むすべての記述項に対して一意になる（`G-PROG.H` と `G-COPY.H`）：実行します；
+  - 登録集に同名の項目がある 01 レベルの項目、Pro\*COBOL に集団項目が見えない項目（登録集にある、または DECLARE_SECTION=YES か MODE=ANSI で宣言節の外にある）、集団項目で一意にならない項目：修飾の規則を示して拒否します；
+  - Pro\*COBOL が読む記述項が二つ：あいまい、PCB-00224（Error Messages 9.2、A96525-01、p. 43-9）；
+  - 登録集にしかない：上のとおり拒否します。入れ子のプログラムでは、外側のプログラムの GLOBAL 項目はその代わりになりません。DECLARE_SECTION=YES で宣言節に登録集の記述項しかない場合も拒否します。
+  - 二つの推論で、どのページにも書かれていません：01 レベルの項目は修飾なしで生成される（例は集団項目しか示していない）、COPY の登録集にある集団項目は修飾の連なりに入らない（GUID-0499C071 から。宣言節の外の集団項目についてはバグ 634854 が同じことを示す）。
 
 | 値 | マニュアル | Cobaltite の扱い |
 |---|---|---|
@@ -973,18 +979,29 @@ IRECLEN は入力行の長さで、ガイドの記述どおりに受け付けま
 | ORECLEN との関係 | 「The value you specify for IRECLEN should not exceed the value of ORECLEN」（同じページ）。ORECLEN の既定値は 80（26、GUID-0CB1B401） | IRECLEN が ORECLEN より大きければ拒否します（ユーザーが 2026-12-22 に決定）。FORMAT=VARIABLE の例は ORECLEN なしで IRECLEN=300 を指定しており（26、GUID-B871F7A4）、これと矛盾します。ここでは ORECLEN=300 以上が必要です |
 
 - IRECLEN 桁より後のテキストは拒否します。Pro\*COBOL がそれをどう扱うかを書いたページがないためです。FORMAT=ANSI で既定値 80 なら、行の 73 から 80 桁目は見出し領域で、その後にテキストは置けません。
-- タブの後のテキストが何桁目になるかを書いたページはないため、EXEC SQL のブロックの行にタブがあれば拒否します。Micro Focus がそれを空白にした後でも同じです。
+- タブの後のテキストが何桁目になるかを書いたページはないため、EXEC SQL のブロックの行にタブがあれば拒否します。Micro Focus がそれを空白にした後でも、空白一つだけになった場合も含めて同じです。ブロック内のコメント行の 7 桁目より後のタブは受け付けます。そこのテキストはすべてコメントだからです（[後述](#procobol-block-area-ends)）。
 - 桁、IRECLEN、ORECLEN は、ソースを読むエンコーディング（`--encoding`）のバイトで数えます。ユーザーが 2026-12-22 に決めました。根拠は間接的で、入力行についてそう書いたページはありません（[evidence.md](evidence.md#procobol-multibyte-columns)）：
   - バグ 265143 と 606918（8.0.5 と 10.1 の README）は、生成する行をバイトで切ります：「72 *bytes* not columns」；
   - Pro\*C はソースを NLS_LANG の文字セットのバイトとして読みます（COMP_CHARSET、Pro\*C/C++ 9.2）；
   - コーディング領域は「can be overridden by your compiler's rules」（26、GUID-776F3ADD）。
 - そのため Shift_JIS や EUC の行は、バイト数が収まれば実行します。テキストはバイトで IRECLEN 桁までです。Cobaltite もこうしたソースをバイトで読むので（[ソースのエンコーディング](#ソースのエンコーディング)）、EUC の半角カタカナは 2 桁になり、ブロック内でその後のテキストが 73 桁目から 80 桁目に移って無視されることがあります。同じ行は Shift_JIS では B 領域に残ります（テスト `pro_cobol_columns_of_euc_and_shift_jis`、[evidence.md](evidence.md#euc-halfwidth-kana-columns)）。
-- 72 桁目と 73 桁目にまたがる全角文字や Shift_JIS の § のように、ブロックの領域の境目をまたぐ文字は、Pro\*COBOL がどの領域に入れるかをどのガイドも書いていないので拒否します。バイト数のわからない文字（文字にならないバイトを表す U+FFFD や、Shift_JIS の U+FFE8 から U+FFEE のようにそのエンコーディングにない文字）は、後のテキストの桁がわからないため、どの行でも拒否します。
+- 72 桁目と 73 桁目にまたがる全角文字や Shift_JIS の § のように、ブロックの行で 6/7、7/8、72/73 桁の境目をまたぐ文字は、Pro\*COBOL がどの領域に入れるかをどのガイドも書いていないので拒否します（拒否しない場合は[コメント行と領域の境目](#procobol-block-area-ends)を参照）。バイト数のわからない文字（文字にならないバイトを表す U+FFFD や、Shift_JIS の U+FFE8 から U+FFEE のようにそのエンコーディングにない文字）は、後のテキストの桁がわからないため、どの行でも拒否します。
 - UTF-8 として読むソースは、11.1 からコメントも含めて ASCII だけです：「Pro*COBOL does not support source code written with Unicode. If you want to set UTF8 to locale, source code should be written with only ASCII code」（11.1、B28428-03、4-30；26、GUID-E8EED541）。バージョンのない kind もこの規則です。11.1 より前（`oracle:10.2` 以前）では、UTF-8 の行もほかのエンコーディングと同じくバイトで数えます。Cobaltite も Pro\*COBOL のソースを UTF-8 のバイトで桁を数えて読むので、拒否するのは IRECLEN より後のテキストと、ブロックの領域の終わりをまたぐ文字だけです。
 - `format` のないプロジェクトでは、FORMAT=VARIABLE は各ファイル自身の `sql` とオプション（`--precompiler-option` を含む）で形式を決めます。ほかのプリコンパイラや FORMAT=VARIABLE のないオプションでは `[source]` の形式のままです。
 - VARIABLE の 253 桁は「with the FORMAT=VARIABLE IRECLEN=300 options」のときだけ成り立ちます。Cobaltite 自身の VARIABLE 形式は 250 桁目までで（[compatibility.md](compatibility.md) を参照）、この限界は Oracle のどのページにも基づきません。IRECLEN がそれより大きいとき、250 桁目より後のテキストはこの限界によって拒否します。
 - FORMAT のページは残りをプラットフォームに任せています：「The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler.」
 - テスト：`comp5_is_refused`、`format_values`、`ireclen_values`、`input_line_problems_by_format_and_ireclen`、`input_line_problems_by_counting`（crates/cobaltite-rules）、`oracle_options`（crates/cobaltite-interp/tests/sql）、`pro_cobol_format_and_ireclen`、`pro_cobol_line_rules_in_include_members`（apps/cobaltite-cli/tests/input.rs）、`pro_cobol_format_variable`（crates/cobaltite-project）。
+
+<a id="procobol-block-area-ends"></a>
+
+EXEC SQL のブロックで Pro\*COBOL が読む内容を変える領域の境目は、6/7、7/8、72/73 の三つだけです。コメント行は 7 桁目より後を検査せず、SQL のコメントの中で 72/73 をまたぐ文字はそのまま読みます（[evidence.md](evidence.md#procobol-areas-tabs-host-whenever)）。
+
+- **11/12、A 領域の終わり。** 検査しません。EXEC SQL は B 領域「columns 12 through 72」に置きます（26、Coding Areas、GUID-776F3ADD；19c、2.2.4、2-10）が、A 領域についての唯一のメッセージはキーワードの始まる位置だけを扱います：「PCB-00403 EXEC statement cannot begin in Area A」（Error Messages 9.2、A96525-01、p. 43-19；11.2、E17766-03、p. 108-15）。マルチバイト文字が EXEC の E になることはないので、どちらの領域でも同じに読まれます。
+- **コメント行。** ブロック内で 7 桁目（バイトで数える）が `*` の行は、領域の境目も 7 桁目より後のタブも検査しません：「COBOL comment lines start with an asterisk (*) in the indicator area」（26、Comments、GUID-EA15DD4C；19c、2.2.6、2-10）。そのテキストはすべてコメントです。7 桁目より前のタブは標識領域を動かすので、従来どおり拒否します。7 桁目が `/` の行は SQL のテキストとして検査します。そのページはアスタリスクしか挙げていないからです。
+- **SQL のコメント。** SQL のコメントの中で 72/73 をまたぐ文字は読みます。その行がリテラルの外で `--` か `*>` で始めたコメント、または `/* ... */` の中で、ブロックの前の行で始まったものも含みます。Pro\*COBOL がどのバイトを残してもコメントに意味はないからです（「columns 73 through 80 are ignored」、8.0.5、3-2）。コメントを始めたり終えたりするのは 8 から 72 桁目だけです。リテラルが次の行に続くのは継続行で、その引用符からだけです（26、Continuation Lines、GUID-11119814；19c、2.2.7、2-10）。Cobaltite もそう読みます。END-EXEC の後は COBOL のテキストなので（「END-EXEC.    -- illegal Comment」、GUID-EA15DD4C）、そこではコメントと見なしません。
+- **拒否のまま：** どの行でも 6/7 または 7/8 をまたぐ文字。リテラルの中、語の中（`:A--B` のような語の中の `--` はコメントを始めません）、END-EXEC の後で 72/73 をまたぐ文字。
+- **COBOL 側。** Pro\*COBOL はコンパイラがソースを読む前にブロックの行をコメントにするので、コンパイラのための桁の検査（[ソースのエンコーディング](#ソースのエンコーディング)）は、固定形式のブロックの行で領域の境目をまたぐ文字を上の規則に任せます。こうした行の規則は一つなので、二つの検査が食い違うことはありません。
+- テスト：`pro_cobol_comment_lines_of_a_block_have_no_area_check`、`pro_cobol_multibyte_across_72_in_an_sql_comment_is_read`、`pro_cobol_sql_comments_over_lines_of_a_block`（crates/cobaltite-rules）、`pro_cobol_comment_lines_of_a_block_are_read`（apps/cobaltite-cli/tests/input.rs、`run` を通して）。
 
 ### Pro\*COBOL のデータベース
 

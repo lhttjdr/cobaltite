@@ -259,7 +259,14 @@ impl ProgramArea {
     /// which is not ASCII in a source in UTF-8 (kind `unicode`, GUID-E8EED541), whatever its columns.
     /// When `executing`, the problems of the precompiler are told on their own, so such a line has no
     /// text here at all.
-    pub fn problems_but(&self, refused: &[RefusedLine], executing: bool) -> Vec<String> {
+    ///
+    /// A character across the end of an area on a line of a block in fixed format which the precompiler
+    /// read (`block`, [`crate::sources::CompilerDirectives::precompiler_block_lines`]) is the
+    /// precompiler's alone: it comments the lines of a block out before the compiler reads the source, and
+    /// its check refuses such a character only where it changes what the precompiler reads. For Pro*COBOL
+    /// that leaves out comment lines, the end of area A, and the end of area B in a comment of SQL
+    /// (input.md, procobol-block-area-ends); one rule, so the two checks cannot differ.
+    pub fn problems_but(&self, refused: &[RefusedLine], block: &[(Option<String>, i32)], executing: bool) -> Vec<String> {
         let same = |p: &AreaProblem, r: &RefusedLine| {
             r.resource == p.resource
                 && r.line == p.line
@@ -268,6 +275,7 @@ impl ProgramArea {
         let mut out: Vec<String> = Vec::new();
         for p in &self.problems {
             match refused.iter().find(|r| same(p, r)) {
+                None if p.kind == "across" && block.iter().any(|(resource, line)| *resource == p.resource && *line == p.line) => {}
                 None => out.push(p.text.clone()),
                 Some(_) if executing => {}
                 Some(r) => {

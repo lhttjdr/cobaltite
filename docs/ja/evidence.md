@@ -1925,6 +1925,34 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
   - Shift_JIS、EUC などのマルチバイト文字セット（`--encoding`）のソースを拒否するページはなく、README はそれらが使われていることを示しています（652497、1885390）。Oracle が Pro\*COBOL の行について示す単位はバイト（265143）で、推論では Pro\*C はソースを NLS_LANG の文字セットのバイトとして読み、ガイドは行の形式をコンパイラに任せています。入力の桁と IRECLEN については間接的で、直接そう書いたページはありません。
   - タブ：どのリリースのページにもありません。
 
+<a id="procobol-areas-tabs-host-whenever"></a>
+
+## Pro*COBOL：ブロック内の領域の境目、タブ、COPY とホスト変数名、WHENEVER DO PERFORM
+
+2026-12-22 に確認（台帳 T0189、T0194 で反映）。EXEC SQL のブロックで A 領域が関係するのは、EXEC キーワードの始まる位置だけです（PCB-00403）。コメント行と SQL のコメントは、7 桁目より後のどの領域の境目にも左右されません。Pro\*COBOL は COPY を解析しません。DO PERFORM の飛び先がなければ COBOL コンパイラが報告します（COBCH0348）。タブを何桁と数えるかを書いたページはありません。Cobaltite の扱いは [input.md](input.md#procobol-block-area-ends) にあります。
+
+- **見つかったもの。**
+  - Pro\*COBOL 26：GUID-776F3ADD、GUID-EA15DD4C、GUID-11119814、GUID-0499C071、GUID-1F3428EE、GUID-3B5CE55B、GUID-97E271FE、GUID-CA276F71、GUID-0B66770E（`reference/oracle/pro-cobol-26-programmers-guide-ja/`）。
+  - Pro\*COBOL 19c E96466-02：2-9/2-10、2-12、2-17 から 2-19、4-18、8-14 から 8-17、14-6。
+  - Database Error Messages 9.2 A96525-01、pp. 43-9 と 43-19、11.2 E17766-03、p. 108-15：PCB-00223、PCB-00224、PCB-00403。8.0.5 と 10.2 にもあります。
+  - Visual COBOL/ED Messages 12.0、COBCH0348（ovb1742952362934、docs-be.rocketsoftware.com/api/bundle/vcedmessages_rg_120/page/ から取得）。
+  - SE 4.0 SP2 classic/emsynt.htm と utcsin.htm、Object COBOL Developer Suite 4.2 cyadir.htm（CHANGE-MESSAGE）。
+  - Visual COBOL 12.0 for VS cpe1742952510998（CP）。
+- **探したが見つからなかったもの。**
+  - Programmer's Guide 8.0.5、8.1.5、9.2、10.2、11.1、11.2、12.1、12.2、18、19、21、23、26（`reference/oracle/` の PDF のテキスト）：tab、tab stop、2.2.4 以外の area A/B、PCB-。タブについても、領域の境目のマルチバイト文字についても記述はありません。
+  - Database Error Messages 12.1、12.2、18、19、21：PCB の章がありません（PCB-00403 は 0 件）。
+  - docs.oracle.com/en/error-help/db/pcb-00403/、pcb-00224、pcb-00223：404。ora-01403 は 200 を返すので、PCB のコードがないだけです。
+  - Visual COBOL 12.0 for VS の COBSQL のページ（`reference/micro-focus/visual-cobol-12.0-en/` の 13 ページ）：タブの規則はありません。
+  - MF のメッセージ一覧：0348 の重大度はありません。
+  - 2026-12-22 の Web 検索："Pro*COBOL precompiler tab character source line column" は HP/Compaq COBOL のタブ位置、Actian Ingres ESQL、Sun f77 のタブ形式、MF の 73 から 80 桁目だけでした。"Pro*COBOL PCB-S-00224 ambiguously referenced variable COPY copybook" は IBM のページだけでした。"Pro*COBOL プリコンパイル タブ 全角 コメント EXEC SQL 桁 エラー" は手元の Oracle のガイドだけでした。
+- **生成コードがホスト変数をどう書くか（2026-12-22 追記）。** Pro\*COBOL はホスト変数を `CALL "SQLADR" USING <item> IN <group> ...` として渡し、解析した宣言の集団項目で修飾します。
+  - バグ 634854（8.0.4/8.0.5 で修正。11.1 の日本語 README、E05740-04、`reference/oracle/pro-cobol-11.1-readme-ja/procobol_readme.htm`；10.1 の日本語 README、ch09.htm）：MODE=ANSI で宣言節が `01 EMP-REC-VARS. 10 EMP-REC.` の下から始まるとき、修正後は `EMP-NAME-LEN IN EMP-NAME` で、宣言節の外の集団項目は入りません。
+  - バグ 693570（同じ README）：`01 EMP-REC` に FILLER の集団項目があると `TEST-NUMBER IN EMP-NUMBER IN EMP-REC` が生成され、コンパイルエラーになりました。
+  - バグ 631374（8.0.5 の README、`reference/oracle/pro-cobol-1.8-8.0.5-readme/w28.htm`；11.1 の日本語 README）：`01 EMPNAME. 49 EMPNAME-LEN` が `EMPNAME-LEN` と生成されていたのを `EMPNAME-LEN IN EMPNAME` に修正。
+  - コンパイラ側：「The complete set of qualifiers for a data-name must not be the same as any partial set of qualifiers for another data-name」（Object COBOL 4.1 LR 2.6.5.1、lrclan.htm；Enterprise Developer 2.1、HRLHLHCLANU045F001；Net Express 5.1 WP1 lhclan.htm）。
+  - 推論で、明記はありません：01 レベルのホスト変数は修飾なしで生成される。COPY の登録集の集団項目は修飾の連なりに入らない（GUID-0499C071）。
+  - 探したが見つからなかったもの：Programmer's Guide 8.0.5 から 26（生成コードの SQLADR、"generated code"、SQ0001、SQLCTX、qualif、IN/OF。26 の 5.8.1.1 の SQ0001 FILLER リテラルと WHENEVER STOP の注記だけ）；Pro\*COBOL Supplement 1.8 ch1.htm（SQL 側の `:GROUP.ITEM` は完全修飾、8.0.5 から削除）；Getting Started for Windows 10.1 と 10.2；Database Error Messages 9.2 と 11.2（PCB-00223/00224 は COBOL の有効範囲に触れない）；2026-12-22 の Web 検索 "CALL "SQLADR" USING" "IN" Pro*COBOL generated code（Oracle のガイド A58232 ch04、A96109 とそのミラーだけ）。Oracle support はログインが必要で、試していません。
+
 <a id="euc-halfwidth-kana-columns"></a>
 
 ## Micro Focus と Pro\*COBOL：桁の中の EUC 半角カタカナ

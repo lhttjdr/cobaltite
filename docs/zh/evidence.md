@@ -1924,6 +1924,34 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
   - Shift_JIS、EUC 或其他多字节字符集（`--encoding`）的源代码没有任何页面拒绝，README 表明这些字符集在使用中（652497、1885390）。Oracle 为 Pro\*COBOL 的行指明的单位是字节（265143），按推断 Pro\*C 把源代码当作 NLS_LANG 字符集的字节来读，指南把行的格式交给编译器。对输入的列和 IRECLEN 来说，这是间接的：没有页面直接这样说。
   - 制表符：各版都没有页面提到。
 
+<a id="procobol-areas-tabs-host-whenever"></a>
+
+## Pro*COBOL：块中的区边界、制表符、COPY 与宿主变量名、WHENEVER DO PERFORM
+
+2026-12-22 查证（台账 T0189，在 T0194 中实施）。在 EXEC SQL 块中，A 区只关系到 EXEC 关键字从哪里开始（PCB-00403）。注释行和 SQL 注释不受第 7 列之后任何区边界的影响。Pro\*COBOL 不解析 COPY。DO PERFORM 的目标不存在时由 COBOL 编译器报告（COBCH0348）。没有哪一页说明制表符怎样计列。Cobaltite 的做法见 [input.md](input.md#procobol-block-area-ends)。
+
+- **找到的。**
+  - Pro\*COBOL 26：GUID-776F3ADD、GUID-EA15DD4C、GUID-11119814、GUID-0499C071、GUID-1F3428EE、GUID-3B5CE55B、GUID-97E271FE、GUID-CA276F71 和 GUID-0B66770E（`reference/oracle/pro-cobol-26-programmers-guide-ja/`）。
+  - Pro\*COBOL 19c E96466-02：2-9/2-10、2-12、2-17 至 2-19、4-18、8-14 至 8-17、14-6。
+  - Database Error Messages 9.2 A96525-01，pp. 43-9 和 43-19，以及 11.2 E17766-03，p. 108-15：PCB-00223、PCB-00224 和 PCB-00403。8.0.5 和 10.2 也有。
+  - Visual COBOL/ED Messages 12.0，COBCH0348（ovb1742952362934，经 docs-be.rocketsoftware.com/api/bundle/vcedmessages_rg_120/page/ 取得）。
+  - SE 4.0 SP2 classic/emsynt.htm 和 utcsin.htm；Object COBOL Developer Suite 4.2 cyadir.htm（CHANGE-MESSAGE）。
+  - Visual COBOL 12.0 for VS cpe1742952510998（CP）。
+- **查过但无结果。**
+  - Programmer's Guide 8.0.5、8.1.5、9.2、10.2、11.1、11.2、12.1、12.2、18、19、21、23、26（`reference/oracle/` 中 PDF 的文本）：tab、tab stop、2.2.4 以外的 area A/B、PCB-；没有关于制表符或区边界上多字节字符的内容。
+  - Database Error Messages 12.1、12.2、18、19、21：没有 PCB 一章（PCB-00403 零命中）。
+  - docs.oracle.com/en/error-help/db/pcb-00403/、pcb-00224、pcb-00223：404。ora-01403 返回 200，所以只是没有 PCB 代码。
+  - Visual COBOL 12.0 for VS 的 COBSQL 页面（`reference/micro-focus/visual-cobol-12.0-en/` 中的 13 页）：没有制表符规则。
+  - MF 消息列表：没有 0348 的严重级别。
+  - 2026-12-22 的网络搜索："Pro*COBOL precompiler tab character source line column" 只找到 HP/Compaq COBOL 的制表位、Actian Ingres ESQL、Sun f77 的 tab 格式和 MF 的第 73 到 80 列。"Pro*COBOL PCB-S-00224 ambiguously referenced variable COPY copybook" 只找到 IBM 的页面。"Pro*COBOL プリコンパイル タブ 全角 コメント EXEC SQL 桁 エラー" 只找到已有的 Oracle 指南。
+- **生成的代码如何指称宿主变量（2026-12-22 补充）。** Pro\*COBOL 以 `CALL "SQLADR" USING <item> IN <group> ...` 传递宿主变量，用它解析到的声明所在的组来限定。
+  - Bug 634854（8.0.4/8.0.5 修正；11.1 日文 README，E05740-04，`reference/oracle/pro-cobol-11.1-readme-ja/procobol_readme.htm`；10.1 日文 README，ch09.htm）：MODE=ANSI 且声明节从 `01 EMP-REC-VARS. 10 EMP-REC.` 之下开始时，修正后为 `EMP-NAME-LEN IN EMP-NAME`，不含声明节之外的组。
+  - Bug 693570（同上 README）：`01 EMP-REC` 中有 FILLER 组时生成 `TEST-NUMBER IN EMP-NUMBER IN EMP-REC`，导致编译错误。
+  - Bug 631374（8.0.5 的 README，`reference/oracle/pro-cobol-1.8-8.0.5-readme/w28.htm`；11.1 日文 README）：`01 EMPNAME. 49 EMPNAME-LEN` 曾生成 `EMPNAME-LEN`，修正为 `EMPNAME-LEN IN EMPNAME`。
+  - 编译器一侧："The complete set of qualifiers for a data-name must not be the same as any partial set of qualifiers for another data-name"（Object COBOL 4.1 LR 2.6.5.1，lrclan.htm；Enterprise Developer 2.1，HRLHLHCLANU045F001；Net Express 5.1 WP1 lhclan.htm）。
+  - 推断，没有明文：01 级宿主变量生成时不带限定；COPY 副本文件中的组不进入限定链（GUID-0499C071）。
+  - 查过但无结果：Programmer's Guide 8.0.5 至 26（生成代码中的 SQLADR、"generated code"、SQ0001、SQLCTX、qualif、IN/OF；只有 26 的 5.8.1.1 中 SQ0001 FILLER 字面量和 WHENEVER STOP 的说明）；Pro\*COBOL Supplement 1.8 ch1.htm（SQL 一侧的 `:GROUP.ITEM` 须完全限定，8.0.5 起删去）；Getting Started for Windows 10.1 和 10.2；Database Error Messages 9.2 和 11.2（PCB-00223/00224 不涉及 COBOL 作用域）；2026-12-22 网络搜索 "CALL "SQLADR" USING" "IN" Pro*COBOL generated code（只有 Oracle 指南 A58232 ch04、A96109 及其镜像）。Oracle support 需要登录，未尝试。
+
 <a id="euc-halfwidth-kana-columns"></a>
 
 ## Micro Focus 与 Pro\*COBOL：列中的 EUC 半角片假名

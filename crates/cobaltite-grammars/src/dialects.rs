@@ -1044,9 +1044,10 @@ impl Dialect {
                         true => None,
                         false => cobaltite_core::util::source_encoding(),
                     };
-                    let facts = cobaltite_rules::oracle::InputLine { format: line.format.name(), text: line.text, in_block: line.in_block, tab: line.tab, encoding: encoding.as_deref(), in_copybook: line.in_copybook };
-                    let found = cobaltite_rules::oracle::input_line_problems(input, &facts);
-                    found.into_iter().map(|(kind, text, refused)| cobaltite_cobol::sources::LineProblem { kind, text, refused }).collect()
+                    let facts = cobaltite_rules::oracle::InputLine { format: line.format.name(), text: line.text, in_block: line.in_block, tab: line.tab, in_comment: line.in_comment, encoding: encoding.as_deref(), in_copybook: line.in_copybook };
+                    // And whether it leaves a comment /* ... */ of SQL open for the next line of the block.
+                    let (found, open) = cobaltite_rules::oracle::input_line_check(input, &facts);
+                    (found.into_iter().map(|(kind, text, refused)| cobaltite_cobol::sources::LineProblem { kind, text, refused }).collect(), open)
                 })
             }
             None => directives,

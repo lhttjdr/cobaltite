@@ -54,7 +54,7 @@ pub(crate) fn references(model: &mut Model, options: &Options) {
         let written = items.iter().enumerate().filter(|(_, x)| x.copy_of.is_none());
         let entries = written.map(|(i, x)| (Rc::as_ptr(&x.node), i)).collect();
         let (references, issues, reported) = (Vec::new(), Vec::new(), HashSet::new());
-        let mut r = Resolver { model, id, rules: &model.programs[id].settings.rules, cics, dli, hirdb, pro_cobol: options.pro_cobol, declared: declared.as_deref(), in_host_name: false, entries, in_type: None, provided: None, locals: HashSet::new(), visible: HashSet::new(), references, issues, reported, dereferences: Vec::new() };
+        let mut r = Resolver { model, id, rules: &model.programs[id].settings.rules, cics, dli, hirdb, pro_cobol: options.pro_cobol, declared: declared.as_deref(), in_host_name: false, clash: false, entries, in_type: None, provided: None, locals: HashSet::new(), visible: HashSet::new(), references, issues, reported, dereferences: Vec::new() };
         r.walk(&unit, Place::default());
         let (references, issues, dereferences) = (r.references, r.issues, r.dereferences);
         let p = &mut model.programs[id];
@@ -97,6 +97,9 @@ struct Resolver<'a> {
     declared: Option<&'a [HashSet<ItemId>]>,
     /// At a host variable of an SQL statement.
     in_host_name: bool,
+    /// The name being added is a host variable which Pro*COBOL takes, but which its generated code names
+    /// by qualifiers that do not tell it apart for the compiler ([`Self::host_candidates`]).
+    clash: bool,
     /// The items by their node.
     entries: HashMap<*const Tree, ItemId>,
     /// The TYPEDEF whose description we are in.
@@ -745,7 +748,7 @@ impl Resolver<'_> {
         }
         // The function, even if an item has the name, as cobc 3.2 does with -fintrinsics.
         let is_function = wanted.is_empty() && self.rules.provided.is_intrinsic_without_function(&name);
-        let mut found = if is_function { Vec::new() } else { self.host_candidates(&name, &wanted) };
+        let (mut found, clash) = if is_function { (Vec::new(), false) } else { self.host_candidates(&name, &wanted) };
         if let (true, Some(table)) = (found.len() > 1, key_of) {
             let own: Vec<Target> = found.iter().copied().filter(|t| self.is_in_table(*t, table)).collect();
             if own.len() == 1 {
@@ -822,7 +825,9 @@ impl Resolver<'_> {
                 Outcome::Ambiguous(found)
             }
         };
+        self.clash = clash;
         self.add(name, wanted, node, outcome, false);
+        self.clash = false;
     }
 
     /// The source text of the value of a constant which holds here.
@@ -922,15 +927,81 @@ impl Resolver<'_> {
     /// Programmer's Guide 10.2, 2-17 and 2-18; 12.2, 2-19 and 2-20). Without any, the name is
     /// resolved as in COBOL, and refused as not in a Declare Section by
     /// `pro_cobol::check_declare_sections`.
-    fn host_candidates(&self, name: &str, qualifiers: &[String]) -> Vec<Target> {
+    ///
+    /// In the scope so found (the innermost program which has any), an item whose entry, or the entry of a
+    /// group which holds it, is in a copybook of COPY is not one which Pro*COBOL reads: "Copy statements are
+    /// not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain
+    /// definitions of Host variables" (Programmer's Guide 26, 2.2.8, GUID-0499C071; 19c, 2-12; 10.2, 2-10).
+    /// - Two or more entries which it reads: those, ambiguous among themselves (PCB-00224, Error Messages
+    ///   9.2, A96525-01, p. 43-9).
+    /// - Only entries in copybooks: those, refused by `pro_cobol::refuse_host_variables_in_copybooks`. A
+    ///   GLOBAL item of a containing program does not stand in for them, as the scope stays where it is.
+    /// - One entry which it reads: that one, if the code it generates names it uniquely for the compiler.
+    ///   It passes the host variable as `CALL "SQLADR" USING item IN group ...`, qualified by the groups of
+    ///   the entry as it parsed them: only those inside the Declare Section with MODE=ANSI (README bug
+    ///   634854, Japanese README of 11.1, E05740-04; 10.1, ch09), and `EMPNAME-LEN IN EMPNAME` (bug 631374,
+    ///   README of 8.0.5). The compiler needs a set of qualifiers which no other entry of the name has
+    ///   ("The complete set of qualifiers for a data-name must not be the same as any partial set of
+    ///   qualifiers for another data-name", Object COBOL 4.1, 2.6.5.1; Enterprise Developer 2.1,
+    ///   HRLHLHCLANU045F001). Two inferences, which no page states: an item of level 01 is generated without
+    ///   qualifiers, and groups in copybooks of COPY are left out of the chain, as GUID-0499C071 says
+    ///   Pro*COBOL does not parse them. Otherwise all entries, ambiguous, with the second value true, so that
+    ///   [`Self::add`] tells why.
+    fn host_candidates(&self, name: &str, qualifiers: &[String]) -> (Vec<Target>, bool) {
+        let mut found = Vec::new();
         if let Some(declared) = self.declared.filter(|_| self.in_host_name) {
             let is_declared = |t: &Target| self.item_of(*t).is_some_and(|i| declared[t.program].contains(&i));
-            let found = self.candidates_where(name, qualifiers, &is_declared);
-            if !found.is_empty() {
-                return found;
-            }
+            found = self.candidates_where(name, qualifiers, &is_declared);
         }
-        self.candidates(name, qualifiers)
+        if found.is_empty() {
+            found = self.candidates(name, qualifiers);
+        }
+        if !(self.pro_cobol && self.in_host_name) {
+            return (found, false);
+        }
+        let (_, read): (Vec<Target>, Vec<Target>) = found.iter().copied().partition(|t| self.in_copybook_of_copy(*t));
+        match read.as_slice() {
+            [] => (found, false),
+            [one] => {
+                // As the compiler resolves the generated reference: the innermost program with an entry
+                // which these qualifiers fit, COPY ones included.
+                let generated = self.generated_qualifiers(*one);
+                match self.candidates(name, &generated).as_slice() {
+                    [only] if *only == *one => (read, false),
+                    _ => {
+                        let mut all = self.candidates(name, &generated);
+                        if !all.contains(one) {
+                            all.push(*one);
+                        }
+                        (all, true)
+                    }
+                }
+            }
+            _ => (read, false),
+        }
+    }
+
+    /// The groups by which the code which Pro*COBOL generates names a host variable, innermost first: those
+    /// above it which have a name, which Pro*COBOL reads (not in a copybook of COPY) and, with
+    /// DECLARE_SECTION=YES or MODE=ANSI, which are in a Declare Section (see [`Self::host_candidates`]).
+    fn generated_qualifiers(&self, t: Target) -> Vec<String> {
+        let Some(item) = self.item_of(t) else { return Vec::new() };
+        let p = &self.model.programs[t.program];
+        let copied = |i: ItemId| p.items[i].node.start_token().is_some_and(|token| token.replaced().is_some_and(|r| r.copybook().is_some()));
+        let declared = |i: ItemId| self.declared.is_none_or(|d| d[t.program].contains(&i));
+        std::iter::successors(p.items[item].parent, |&i| p.items[i].parent)
+            .filter(|&i| !copied(i) && declared(i))
+            .filter_map(|i| p.items[i].name.clone())
+            .collect()
+    }
+
+    /// Whether the entry of the item, or of a group which holds it, is in a copybook of COPY (also one
+    /// of a member of EXEC SQL INCLUDE), not in the program or in a member which a precompiler copies in.
+    fn in_copybook_of_copy(&self, t: Target) -> bool {
+        let Some(item) = self.item_of(t) else { return false };
+        let p = &self.model.programs[t.program];
+        std::iter::successors(Some(item), |&i| p.items[i].parent)
+            .any(|i| p.items[i].node.start_token().is_some_and(|token| token.replaced().is_some_and(|r| r.copybook().is_some())))
     }
 
     /// Definitions with this name and these qualifiers; from the innermost
@@ -1117,6 +1188,17 @@ impl Resolver<'_> {
             // Pro*COBOL: "Qualify elementary names to avoid ambiguity", as GROUP.ITEM (Pro*COBOL
             // Programmer's Guide 10.2, 4-17 and 4-18; 12.2, 4-18 and 4-19); its message PCB-00224
             // (Error Messages 9.2 to 11.2).
+            // One entry which Pro*COBOL takes, which its generated code names by qualifiers that do not tell
+            // it apart from the others for the compiler (`Self::host_candidates`).
+            Outcome::Ambiguous(t) if self.clash => Some(format!(
+                "{full} has {} definitions: Pro*COBOL takes one, as it does not read copybooks of COPY (Programmer's Guide 26, \
+                 2.2.8, GUID-0499C071) nor, with DECLARE_SECTION=YES or MODE=ANSI, items outside a Declare Section (10.2, \
+                 2-15), but its generated code names it only by the groups it reads (CALL \"SQLADR\" USING item IN group, \
+                 README bugs 634854 and 631374, E05740-04), and those do not tell it apart from the others for the COBOL \
+                 compiler, which needs a unique set of qualifiers (HRLHLHCLANU045F001); put it in a group which Pro*COBOL \
+                 reads and whose name no other definition has",
+                t.len()
+            )),
             Outcome::Ambiguous(t) if self.pro_cobol && self.in_host_name => Some(format!(
                 "{full} is ambiguous: it has {} definitions; Pro*COBOL refuses it with PCB-00224 \"Ambiguously referenced variable\", \
                  and asks to qualify it as GROUP.ITEM (Pro*COBOL Programmer's Guide 10.2, 4-17 and 4-18). It runs if it is \

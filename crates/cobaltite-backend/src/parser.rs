@@ -226,8 +226,9 @@ impl Parser for GrammarParser {
             parse.source_mut().find_source::<SourceCharacters>().map(|a| a.problems().to_vec()).unwrap_or_default();
         // With the message of Pro*COBOL instead where it refuses the same line.
         let refused = parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.precompiler_refused_lines().to_vec()).unwrap_or_default();
+        let block = parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.precompiler_block_lines().to_vec()).unwrap_or_default();
         let executing = opts.executing;
-        unclear.extend(parse.source_mut().find_source::<ProgramArea>().map(|a| a.problems_but(&refused, executing)).unwrap_or_default());
+        unclear.extend(parse.source_mut().find_source::<ProgramArea>().map(|a| a.problems_but(&refused, &block, executing)).unwrap_or_default());
         // Indented lines of free format which look like directives (CompilerDirectives::indented_directives).
         unclear.extend(parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.indented_directives().to_vec()).unwrap_or_default());
         for problem in unclear {

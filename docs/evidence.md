@@ -1944,6 +1944,34 @@ Checked on 2026-12-22 for [input.md](input.md#procobol-ireclen) (ledger T0139). 
   - A source in Shift_JIS, EUC or another multibyte set (`--encoding`) is refused by no page, and the READMEs show such sets in use (652497, 1885390). The unit that Oracle names for Pro\*COBOL lines is bytes (265143), Pro\*C by inference reads its source as bytes of the NLS_LANG set, and the guide leaves the format of lines to the compiler. For the input columns and IRECLEN this is indirect: no page says it.
   - Tabs: no page of any release.
 
+<a id="procobol-areas-tabs-host-whenever"></a>
+
+## Pro*COBOL: area ends in blocks, tabs, COPY and host names, WHENEVER DO PERFORM
+
+Checked on 2026-12-22 (ledger T0189, applied in T0194). In a block of EXEC SQL, area A matters only for where the EXEC keyword starts (PCB-00403). Comment lines and SQL comments do not depend on any area end after column 7. Pro\*COBOL does not parse COPY. A missing DO PERFORM target is reported by the COBOL compiler (COBCH0348). No page tells how a tab is counted. What Cobaltite does: [input.md](input.md#procobol-block-area-ends).
+
+- **Found.**
+  - Pro\*COBOL 26: GUID-776F3ADD, GUID-EA15DD4C, GUID-11119814, GUID-0499C071, GUID-1F3428EE, GUID-3B5CE55B, GUID-97E271FE, GUID-CA276F71 and GUID-0B66770E (`reference/oracle/pro-cobol-26-programmers-guide-ja/`).
+  - Pro\*COBOL 19c E96466-02: 2-9/2-10, 2-12, 2-17 to 2-19, 4-18, 8-14 to 8-17, 14-6.
+  - Database Error Messages 9.2 A96525-01, pp. 43-9 and 43-19, and 11.2 E17766-03, p. 108-15: PCB-00223, PCB-00224 and PCB-00403. 8.0.5 and 10.2 have them as well.
+  - Visual COBOL/ED Messages 12.0, COBCH0348 (ovb1742952362934, fetched through docs-be.rocketsoftware.com/api/bundle/vcedmessages_rg_120/page/).
+  - SE 4.0 SP2 classic/emsynt.htm and utcsin.htm; Object COBOL Developer Suite 4.2 cyadir.htm (CHANGE-MESSAGE).
+  - Visual COBOL 12.0 for VS cpe1742952510998 (CP).
+- **Searched without a result.**
+  - Programmer's Guides 8.0.5, 8.1.5, 9.2, 10.2, 11.1, 11.2, 12.1, 12.2, 18, 19, 21, 23, 26 (text of the PDFs in `reference/oracle/`): tab, tab stop, area A/B outside 2.2.4, PCB-; nothing on tabs or on multibyte characters at area ends.
+  - Database Error Messages 12.1, 12.2, 18, 19, 21: no PCB chapter (0 hits for PCB-00403).
+  - docs.oracle.com/en/error-help/db/pcb-00403/, pcb-00224, pcb-00223: 404. ora-01403 answers 200, so the PCB codes are simply absent.
+  - COBSQL pages of Visual COBOL 12.0 for VS (the 13 in `reference/micro-focus/visual-cobol-12.0-en/`): no tab rule.
+  - MF message lists: no severity for 0348.
+  - Web searches on 2026-12-22: "Pro*COBOL precompiler tab character source line column" found only HP/Compaq COBOL tab stops, Actian Ingres ESQL, Sun f77 tab format and MF columns 73 to 80. "Pro*COBOL PCB-S-00224 ambiguously referenced variable COPY copybook" found only IBM pages. "Pro*COBOL プリコンパイル タブ 全角 コメント EXEC SQL 桁 エラー" found only the Oracle guides already held.
+- **How the generated code names a host variable (follow-up, 2026-12-22).** Pro\*COBOL passes it as `CALL "SQLADR" USING <item> IN <group> ...`, qualified by the groups of its declaration as Pro\*COBOL parsed it.
+  - Bug 634854 (fixed in 8.0.4/8.0.5; Japanese README of 11.1, E05740-04, `reference/oracle/pro-cobol-11.1-readme-ja/procobol_readme.htm`; Japanese README of 10.1, ch09.htm): with MODE=ANSI and a Declare Section below `01 EMP-REC-VARS. 10 EMP-REC.`, the fix gives `EMP-NAME-LEN IN EMP-NAME`, without the groups outside the Declare Section.
+  - Bug 693570 (same READMEs): a FILLER group in `01 EMP-REC` gave `TEST-NUMBER IN EMP-NUMBER IN EMP-REC` and compile errors.
+  - Bug 631374 (README of 8.0.5, `reference/oracle/pro-cobol-1.8-8.0.5-readme/w28.htm`; Japanese README of 11.1): `01 EMPNAME. 49 EMPNAME-LEN` was generated as `EMPNAME-LEN`, fixed to `EMPNAME-LEN IN EMPNAME`.
+  - The compiler side: "The complete set of qualifiers for a data-name must not be the same as any partial set of qualifiers for another data-name" (Object COBOL 4.1 LR 2.6.5.1, lrclan.htm; Enterprise Developer 2.1, HRLHLHCLANU045F001; Net Express 5.1 WP1 lhclan.htm).
+  - Inferred, not stated: a level-01 host variable is generated without qualifiers; groups in copybooks of COPY are left out of the chain (GUID-0499C071).
+  - Searched without a result: Programmer's Guides 8.0.5 to 26 (SQLADR in generated code, "generated code", SQ0001, SQLCTX, qualif, IN/OF; only SQ0001 FILLER literals in 26, 5.8.1.1, and the WHENEVER STOP note); Pro\*COBOL Supplement 1.8 ch1.htm (`:GROUP.ITEM` fully qualified on the SQL side, dropped from 8.0.5 on); Getting Started for Windows 10.1 and 10.2; Database Error Messages 9.2 and 11.2 (PCB-00223/00224 say nothing of the COBOL scope); web search on 2026-12-22 for "CALL "SQLADR" USING" "IN" Pro*COBOL generated code (only Oracle guides A58232 ch04, A96109 and mirrors). Oracle support was not reachable without login.
+
 <a id="euc-halfwidth-kana-columns"></a>
 
 ## Micro Focus and Pro\*COBOL: EUC half-width katakana in the columns
