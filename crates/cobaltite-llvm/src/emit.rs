@@ -496,6 +496,12 @@ impl<'a> Gen<'a> {
         if !matches!(programs[0].unit, Unit::Program) {
             self.refuse(format_args!("{} is not a program, and a run starts with the first program", programs[0].name));
         }
+        if let Some((program, position, text)) = cobaltite_ir::undefined::refused_call(programs) {
+            let (before, at) = (self.program, self.position.clone());
+            (self.program, self.position) = (program, position);
+            self.refuse(text);
+            (self.program, self.position) = (before, at);
+        }
         if let Some(r) = &programs[0].returning {
             self.refuse(format_args!("{} gives back {} with RETURNING, so it has to be called by another program", programs[0].name, r.name));
         }

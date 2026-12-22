@@ -239,6 +239,9 @@ pub struct Program {
     /// The records of its own storage which other programs use too: GLOBAL ones, and EXTERNAL ones
     /// if they are there. A MOVE does not carry marks into them, see [`undefined::carries`].
     pub global_storage: Vec<Range<usize>>,
+    /// Whether a statement of it takes or sets the address of a LINKAGE item, see
+    /// [`undefined::refused_call`].
+    pub addresses_linkage: bool,
 }
 
 /// [MF] An entry point which an ENTRY statement sets, another way into the program which is called

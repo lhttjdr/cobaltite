@@ -643,6 +643,30 @@ fn ibm_rest_of_area_global_and_returning() {
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
+/// A program called can keep the address of a LINKAGE item ("ADDRESS OF", p. 19 of the Language
+/// Reference of 6.4), and read a record through it after a later READ left its rest undefined
+/// ("READ statement notes"): a run which takes such an address and passes an item of such a record
+/// BY REFERENCE is refused before it starts.
+#[test]
+fn ibm_rest_of_area_address_kept() {
+    let long = "with-a-name-so-long-that-the-names-of-its-files-go-past-column-72";
+    let folder = std::env::temp_dir().join(format!("cobaltite-options-{}-kept-{long}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let refused = "not supported: R is passed BY REFERENCE, and a program of the run takes the address of a LINKAGE item: a program called could keep the address of the record (\"ADDRESS OF\", p. 19 of the Language Reference of 6.4) and read it later, when a shorter record left its rest undefined (\"READ statement notes\"), which is not followed";
+    for (argument, expected) in [("R", refused.to_string()), ("W", "CALLED XYZ\n".to_string())] {
+        let text = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO\n    '@/k'\n    FILE STATUS S.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 9.\n\
+             01 W PIC X(3) VALUE 'XYZ'.\nPROCEDURE DIVISION.\n    CALL 'SUB' USING {argument}\n    GOBACK.\nEND PROGRAM T.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 P USAGE POINTER.\nLINKAGE SECTION.\n01 K PIC X(3).\nPROCEDURE DIVISION USING K.\n\
+             \x20   SET P TO ADDRESS OF K\n    DISPLAY 'CALLED ' K\n    GOBACK.\nEND PROGRAM SUB."
+        );
+        let source: String = text.replace('@', folder.to_str().unwrap()).lines().map(|l| continued(&format!("       {l}")) + "\n").collect();
+        shows(IBM, &source, &expected);
+    }
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
 /// A statement of a program called which forgets all marks, such as STRING, forgets only those of
 /// its own storage: the bytes which READ left undefined in the record of its caller stay so, and a
 /// later use of them there is the error ("READ statement notes" of the Language Reference of 6.4).

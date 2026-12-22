@@ -207,6 +207,33 @@ pub fn call_uses<'a>(program: &'a Program, end: &'a End) -> Vec<&'a Place> {
     out
 }
 
+/// A CALL of a run which is refused before the run: one which passes BY REFERENCE an item of a
+/// record which READ can leave shorter ([`tracks`]), when a program of the run takes or sets the
+/// address of a LINKAGE item ([`Program::addresses_linkage`]). The program called can keep that
+/// address of the record ("ADDRESS OF", p. 19 of the Language Reference of 6.4) and read the
+/// record through it in a later call, after another READ left its rest undefined ("READ statement
+/// notes"), which is not followed. The index of the program, the position of the CALL and why.
+pub fn refused_call(programs: &[Program]) -> Option<(usize, Position, String)> {
+    if !programs.iter().any(|p| p.addresses_linkage) {
+        return None;
+    }
+    let overlap = |a: &Place, b: &Place| a.area == b.area && extent(a).start < extent(b).end && extent(b).start < extent(a).end;
+    for (i, program) in programs.iter().enumerate() {
+        let records: Vec<&Place> = program.files.iter().filter(|f| tracks(&program.rules, f)).map(|f| &f.record).collect();
+        for b in &program.blocks {
+            let End::Call { arguments, .. } = &b.end else { continue };
+            if let Some(a) = arguments.iter().find(|a| matches!(a.passing, crate::Passing::Reference) && records.iter().any(|r| overlap(&a.place, r))) {
+                let text = format!(
+                    "not supported: {} is passed BY REFERENCE, and a program of the run takes the address of a LINKAGE item: a program called could keep the address of the record (\"ADDRESS OF\", p. 19 of the Language Reference of 6.4) and read it later, when a shorter record left its rest undefined (\"READ statement notes\"), which is not followed",
+                    a.place.name
+                );
+                return Some((i, b.end_position.clone(), text));
+            }
+        }
+    }
+    None
+}
+
 /// What a CALL can change of the storage of the program which calls, so that only the marks of
 /// those bytes are forgotten: each argument BY REFERENCE, and the item of RETURNING. All other
 /// marks stay, so that what is not followed is refused rather than let through: what the program

@@ -1646,6 +1646,9 @@ This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefine
     ("ADDRESS OF", p. 19); and the records of `GLOBAL` files, which a contained program uses as its own.
     So passing part of such a record `BY REFERENCE`, or calling with undefined bytes in a `GLOBAL`
     record, is the error too.
+  - A run in which a program takes or sets the address of a `LINKAGE` item and a `CALL` passes an item
+    of such a record `BY REFERENCE` is refused before it starts: the program called could keep the
+    address and read the record in a later call, which is not followed.
   - After the `CALL` only the marks of its `BY REFERENCE` arguments and its `RETURNING` item are
     forgotten: the rest of a record which was passed in part stays undefined.
   - The marks of a record which is `GLOBAL`, `EXTERNAL` or of a `GLOBAL` file, or whose address a
