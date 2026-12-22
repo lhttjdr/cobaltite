@@ -869,6 +869,8 @@ Micro Focus でも国別項目は次の理由で拒否されます。指令 `DBC
 - `NCHAR"2"` は `DBSPACE` を設定するので、DBCS の空白はシフト JIS で X"8140"、EUC で X"A1A1" です（HRCDRHCDIR2J、HRLHLHEDBC0N）。その後の `NODBSPACE` は指令の順序どおり x"2020" に戻します。
 - コードセットはロケールのものです。UTF-8 のロケールでは DBCS の空白は 1 バイトの空白として出力され（Rocket ホワイトペーパー MFWPV3-2402-00MFB、4 ページ）、そのとき NCHAR 字類が何かを述べるページはありません：シフト JIS と EUC 以外のエンコーディングは拒否します。
 - 実行するもの：`VALUE` のない項目は 1 バイトの空白（lhedbc01.htm「Spaces」）。`VALUE` の N 定数と `SPACE`（HRLHLHEDBC0P）。`SPACE` と `REPLACING` のない `INITIALIZE` は DBCS の空白（Net Express 5.1 WP1 の lhedbc01.htm）。
+- `INITIALIZE ... REPLACING NCHAR` または `JAPANESE` は、NCHAR 範疇の項目だけを `MOVE` と同じように初期化します。N 定数と `SPACE` は DBCS の空白で埋め、英数字定数と項目は下の表のとおり変換します。両方を指定すること、`DBCS` や `NATIONAL` と一緒に指定することは、そのページの構文規則によりエラーです（HRLHLHEDBC0W、COBOL 3.2 の additional-topics-49.htm）。`NATIONAL-EDITED` は一緒に指定でき、NCHAR 項目を指しません。`BY` の後の `ZERO`、`QUOTE`、`HIGH-VALUE` と数値は `MOVE` と同じく拒否し、拡張を有効にする指令 `NCHAR` がなければ両方の範疇を拒否します（HRLHLHEDBC01）。テスト `nchar2_initialize_replacing_nchar_hrlhlhedbc0w`。
+- 字類条件 `JAPANESE` と、`INITIALIZE` の範疇 `NCHAR` と `JAPANESE` は、水準 10（`MF:10`）からの構文です。COBOL 3.2 の Additional Topics の NCHAR の章にあり（HP が MPE/iX 5.0 向けに印刷した additional-topics-49.htm）、Net Express 5.0（lhedbc0u.htm、lhedbc0w.htm）と Enterprise Developer 2.1（HRLHLHEDBC0U、HRLHLHEDBC0W）にもあります。`DBCS` と `KANJI` は水準 19 からのままです。テスト `nchar_extension_of_cobol_3_2_additional_topics_49`。
 
 `MOVE` は HRLHLHEDBC0Y の表どおりです：
 
@@ -891,7 +893,7 @@ Micro Focus でも国別項目は次の理由で拒否されます。指令 `DBC
 - `VALUE` の DBCS 文字だけの引用符付き定数、および `VALUE` や `MOVE` の `ZERO`、`HIGH-VALUE`、`LOW-VALUE`、`QUOTE`。Net Express 5.1 WP1 はこれらを NCHAR 定数とします（lhedbc01.htm「NCHAR Literals」「Figurative Constants」、値つき）が、Visual COBOL は NCHAR の章の定数を DBCS の章に任せ（HRLHLHEDBC01S010）、そこでは引用符付き定数は英数字で（HRLHLHDBCS01S015）、DBCS 定数になるのは `SPACE` だけです（HRLHLHDBCS01U777）。`VALUE` の英数字定数はエラーです（HRLHLHEDBC0P）。
 - `IS JAPANESE`：どのバイトの組が正しい 2 バイト文字かを述べるページがなく、空白だけの項目を Net Express 5.1 WP1 は含め、Visual COBOL は含めません（lhedbc0u.htm、HRLHLHEDBC0U）。
 - 形式 1 の `ACCEPT` は変換しませんが、短い行を何で埋めるかを述べるページがありません（HRLHLHEDBC0V）。画面の `ACCEPT` は、同じ欠けた表で 1 バイト文字を変換します（HRLHLHEDBC0V の形式 4 と 5）。NCHAR 項目を持つ集団項目を 1 つのフィールドとして入力する場合（ブロックモード、`MS`）も同じです。
-- `INITIALIZE ... REPLACING DBCS`、`NATIONAL`、`NATIONAL-EDITED` は、NCHAR 項目が NCHAR 範疇なので拒否します（HRLHLHEDBC0W）。`REPLACING NCHAR` は構文がまだありません（todo.md）。
+- `INITIALIZE ... REPLACING DBCS`、`NATIONAL`、`NATIONAL-EDITED` は、NCHAR 項目が NCHAR 範疇なので拒否します（HRLHLHEDBC0W）。
 - `NCHAR"1"` は、空白の拡張のほかにその規則を述べるページがありません（HRCDRHCDIR4J）。
 
 `USAGE NCHAR` や `JAPANESE` の項目を持つレコードは指令がなくても配置でき、PICTURE の `N`、`B`、`/`、`0` はそれぞれ 2 バイトです（Visual COBOL と Enterprise Developer 3.0 から 11.0 の HRLHLHEDBC0N、HRLHLHEDBC0O）。まとめて転記し、書き出せます。

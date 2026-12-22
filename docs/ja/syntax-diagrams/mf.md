@@ -591,7 +591,7 @@ The second count of 11.0: images under other headings than the general format, E
 | COPY 文 / 書き方 3 の一般形式 (富士通の構文) `GUID-76466D08-3D72-4B33-93C4-CD7C45D0159B` | HRLHLHCOMP02 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-76466D08-3D72-4B33-93C4-CD7C45D0159B.ebnf) 5.0-12.0 | ✔ (known: 7, before: flagged) |
 | COPY 文 / 書き方 4 の一般形式 (富士通の構文) `GUID-88A576ED-F9BF-4AA1-8DEB-A197565C68A6` | HRLHLHCOMP02 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-88A576ED-F9BF-4AA1-8DEB-A197565C68A6.ebnf) 5.0-12.0 | ✔ (known: 7, before: flagged) |
 | 正書法の表現 / 正書法の表現 `HRLHLHCPRO06IMG` | HRLHLHCPRO01U066 | – | – 構文ではない |
-| 字類条件 / 字類条件 `GUID-30277FCB-100A-4407-9EB1-AE222EE707EB` | HRLHLHDBCS0ZU903 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-30277FCB-100A-4407-9EB1-AE222EE707EB.ebnf) 3.0-12.0 | ✔ (before: flagged) |
+| 字類条件 / 字類条件 `GUID-30277FCB-100A-4407-9EB1-AE222EE707EB` | HRLHLHDBCS0ZU903 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-30277FCB-100A-4407-9EB1-AE222EE707EB.ebnf) 3.0-12.0 | ✔ (known: 1, before: flagged) |
 | DATA SIZE 句 / DATA SIZE 句 `HRLHLHDDGI01IMG` | HRLHLHDDGI01U905 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHDDGI01IMG.ebnf) 2.1-12.0 | ✔ |
 | INDEX SIZE 句 / INDEX SIZE 句 `HRLHLHDDGI02IMG` | HRLHLHDDGI01U906 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHDDGI02IMG.ebnf) 2.1-12.0 | ✔ |
 | CALL 文 (DG I COBOL) / CALL 文 `HRLHLHDDGI03IMG` | HRLHLHDDGI01U914 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHDDGI03IMG.ebnf) 2.1-12.0 | ✔ |

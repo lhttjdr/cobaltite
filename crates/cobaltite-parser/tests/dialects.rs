@@ -686,7 +686,7 @@ fn micro_focus_statements_by_level_and_drawing() {
 /// diagrams say `before: flagged` or have a picture of 2.x without it). From level 19: ACCEPT FROM
 /// DATE-AND-TIME and DAY-AND-TIME (lrpdf802 of 2.1 to 3.0 has neither, GUID-2C833D31), ACCEPT FROM
 /// ENVIRONMENT, format 6 (first drawn in 4.0, GUID-8DFE6307), ON EXCEPTION and ON OVERFLOW of CHAIN
-/// (lrpdf812 of 2.1 to 3.0, GUID-0A73140E), the class tests DBCS, KANJI and JAPANESE (2.3 Update 1;
+/// (lrpdf812 of 2.1 to 3.0, GUID-0A73140E), the class tests DBCS and KANJI (2.3 Update 1;
 /// HRLHLHDBCS0ZU903 of ED21 to ED23 "are not supported", GUID-30277FCB), $REGION and $END-REGION
 /// (2.3 Update 1; no GUID-9D3EA245 in ED21 to ED23, GUID-C858519F), and of managed COBOL the
 /// contains-expression, the reference modification in square brackets and the property initializers
@@ -722,7 +722,8 @@ fn micro_focus_2x_later_syntax_by_level() {
         ("CHAIN \"P2\" ON OVERFLOW MOVE \"OVF\" TO W END-CHAIN.", 19),
         ("IF A IS DBCS CONTINUE END-IF.", 19),
         ("IF A IS KANJI CONTINUE END-IF.", 19),
-        ("IF A IS JAPANESE CONTINUE END-IF.", 19),
+        // JAPANESE is older, of the NCHAR extension from level 10 (additional-topics-49.htm of COBOL 3.2,
+        // HRLHLHEDBC0U of the English 2.1): it stays at every level, below.
         // The NOT phrase of READ before the one without NOT: AT END first in HRLHLHPDFB06IMG, B09 and
         // B10 (.gif), which the English 2.1 page HRLHLHPDFB02 names; any order in the pictures of 2.2
         // Update 2 on (double bars), and no page of 2.2 Update 2 or 2.3 shows the fixed order.
@@ -736,6 +737,7 @@ fn micro_focus_2x_later_syntax_by_level() {
         "ACCEPT A FROM DATE YYYYMMDD.",
         "CHAIN \"P2\" USING A.",
         "IF A IS ALPHABETIC CONTINUE END-IF.",
+        "IF A IS JAPANESE CONTINUE END-IF.",
         "READ F AT END MOVE \"E\" TO W NOT AT END MOVE \"N\" TO W END-READ.",
         "READ F INVALID KEY MOVE \"E\" TO W NOT INVALID KEY MOVE \"N\" TO W END-READ.",
         "READ F NOT AT END MOVE \"N\" TO W END-READ.",
@@ -4490,7 +4492,7 @@ fn micro_focus_managed_by_level() {
 /// 2.1 Update 1, CC p. 95), PARAM before a named argument and optional parameters (2.2, CC p. 92).
 /// From level 17: parameters and RETURNING in the header of a method or a delegate, and CONSTANT
 /// on a field (2.2 Update 1, CC pp. 87 and 88). From level 18: TYPE OF type-name[ANY] (2.3, CC p.
-/// 81) and generic iterators. From level 19: the class conditions DBCS, KANJI and JAPANESE (2.3
+/// 81) and generic iterators. From level 19: the class conditions DBCS and KANJI (2.3
 /// Update 1, CC pp. 75 and 76), which HRLHLHDBCS0ZU903 of Enterprise Developer 2.1 to 2.3 and lhdbcs0z
 /// of Net Express 5.0 call "not supported" (GUID-30277FCB; the level follows the pages of 2.3).
 #[test]
@@ -4544,7 +4546,8 @@ fn micro_focus_managed_by_the_lists_of_changes() {
     by_level(&method("01 T TYPE System.Type.", "SET T TO TYPE OF List[ANY]"), 18);
     by_level(&method("01 S STRING.", "DISPLAY TYPE OF Dictionary[ANY ANY]::FullName"), 18);
     by_level("CLASS-ID C1.\nITERATOR-ID I1 YIELDING R AS T USING T.\nGOBACK.\nEND ITERATOR.\nEND CLASS C1.\n", 18);
-    for class in ["DBCS", "KANJI", "JAPANESE"] {
+    // JAPANESE is of the NCHAR extension from level 10 (additional-topics-49.htm of COBOL 3.2, HRLHLHEDBC0U).
+    for class in ["DBCS", "KANJI"] {
         by_level(&program("01 A PIC X(4).", &format!("IF A IS {class} DISPLAY A END-IF.")), 19);
     }
     // What had these words before is taken at the levels before: a named argument without PARAM, as

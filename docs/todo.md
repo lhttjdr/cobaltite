@@ -847,10 +847,6 @@ GnuCOBOL does is found out by running cobc, never by reading the source of
 libcob, which is under the LGPL. `crates/cobaltite-interp/examples/fuzz_cobc.rs`
 compares random programs; it does not make any with files yet.
 
-**NCHAR"2" of Micro Focus, the rest (T0207, T0210, T0212).** The directive, the converting `MOVE` and the other NCHAR rules run or are refused with their pages ([compatibility.md](compatibility.md)); still open:
-
-- `INITIALIZE ... REPLACING NCHAR` or `JAPANESE` (HRLHLHEDBC0W): the grammar has no such category.
-
 ## Compile programs
 
 `cobaltite compile` makes native programs with LLVM, as [native.md](native.md) tells. It

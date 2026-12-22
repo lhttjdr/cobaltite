@@ -830,6 +830,46 @@ fn nchar2_initialize() {
     }
 }
 
+/// NCHAR"2": INITIALIZE ... REPLACING NCHAR or JAPANESE "causes data items of category NCHAR to be
+/// initialized", and only them (HRLHLHEDBC0W; additional-topics-49.htm of the Additional Topics of COBOL 3.2
+/// as HP printed it for MPE/iX 5.0), as by MOVE: an N literal padded with DBCS spaces, an alphanumeric literal
+/// converted as HRLHLHEDBC0Y converts it, x"20" to one DBCS space. "NCHAR and JAPANESE may not be specified
+/// together or in conjunction with DBCS or NATIONAL" (the same pages).
+#[test]
+fn nchar2_initialize_replacing_nchar_hrlhlhedbc0w() {
+    let data = "01 R.\n   05 N PIC N(3) VALUE N\"日\".\n   05 X PIC X(2) VALUE \"ab\".";
+    for category in ["NCHAR", "JAPANESE"] {
+        let procedure = format!("    INITIALIZE R REPLACING {category} BY N\"本\"\n    DISPLAY R");
+        assert_eq!(shown(&source("NCHAR\"2\"", "", data, &procedure), SJIS), bytes(&[&HON, &SPACE, &SPACE, b"ab\n"]), "{category}");
+        let procedure = format!("    INITIALIZE R REPLACING {category} BY \"本 \"\n    DISPLAY R");
+        assert_eq!(shown_sjis(&source("NCHAR\"2\"", "", data, &procedure)), bytes(&[&HON, &SPACE, &SPACE, b"ab\n"]), "{category}");
+    }
+    // With ALPHANUMERIC as well, each item by its own category.
+    let procedure = "    INITIALIZE R REPLACING ALPHANUMERIC BY \"cd\" NCHAR BY SPACE\n    DISPLAY R";
+    assert_eq!(shown(&source("NCHAR\"2\"", "", data, procedure), SJIS), bytes(&[&SPACE, &SPACE, &SPACE, b"cd\n"]));
+    // NATIONAL-EDITED, which the syntax rule allows with NCHAR, names no item of the category NCHAR.
+    let procedure = "    INITIALIZE R REPLACING NATIONAL-EDITED BY SPACE NCHAR BY N\"本\"\n    DISPLAY R";
+    assert_eq!(shown(&source("NCHAR\"2\"", "", data, procedure), SJIS), bytes(&[&HON, &SPACE, &SPACE, b"ab\n"]));
+    let win = Some(Platform::Windows);
+    // What comes after BY goes as by MOVE, which refuses these for an item of class NCHAR (HRLHLHEDBC0Y).
+    for figurative in ["ZERO", "QUOTE", "HIGH-VALUE"] {
+        let procedure = format!("    INITIALIZE R REPLACING NCHAR BY {figurative}");
+        refused(&source("NCHAR\"2\"", "", data, &procedure), win, Some(SJIS), &format!("not supported: moving {figurative} to N, which is of class NCHAR"));
+    }
+    let procedure = "    INITIALIZE R REPLACING JAPANESE BY 12";
+    refused(&source("NCHAR\"2\"", "", data, procedure), win, Some(SJIS), "to N, which is of class NCHAR");
+    // Without the directive NCHAR no item is of the category NCHAR (HRLHLHEDBC01).
+    for category in ["NCHAR", "JAPANESE"] {
+        let procedure = format!("    INITIALIZE R REPLACING {category} BY SPACE");
+        let plain = "01 R.\n   05 X PIC X(2) VALUE \"ab\".";
+        refused(&source("", "", plain, &procedure), win, Some(SJIS), &format!("not supported: INITIALIZE with REPLACING {category} without the directive NCHAR"));
+    }
+    for pair in ["NCHAR BY N\"本\" JAPANESE BY N\"日\"", "NCHAR BY N\"本\" DBCS BY N\"日\"", "JAPANESE BY N\"本\" NATIONAL BY N\"日\""] {
+        let procedure = format!("    INITIALIZE R REPLACING {pair}");
+        refused(&source("NCHAR\"2\"", "", data, &procedure), win, Some(SJIS), "REPLACING NCHAR and JAPANESE cannot be given together, nor with DBCS or NATIONAL (HRLHLHEDBC0W)");
+    }
+}
+
 /// NCHAR"2": what is still refused. ZERO, QUOTE, HIGH-VALUE and LOW-VALUE moved to an item of class NCHAR: as
 /// alphanumeric figurative constants their characters would be converted by the table no manual has (HRLHLHEDBC0Y);
 /// Net Express 5.1 WP1 gives NCHAR values only where nothing but an NCHAR literal is allowed (lhedbc01.htm

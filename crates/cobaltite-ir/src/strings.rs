@@ -129,6 +129,23 @@ impl Lowerer<'_> {
                             }
                         }
                     }
+                    // [MF] "NCHAR and JAPANESE may not be specified together or in conjunction with DBCS or
+                    // NATIONAL" (HRLHLHEDBC0W; additional-topics-49.htm of COBOL 3.2).
+                    let nchar = all.iter().filter(|r| matches!(r.0.as_str(), "NCHAR" | "JAPANESE")).count();
+                    if nchar > 1 || nchar == 1 && all.iter().any(|r| matches!(r.0.as_str(), "DBCS" | "NATIONAL")) {
+                        return error(&n, "REPLACING NCHAR and JAPANESE cannot be given together, nor with DBCS or NATIONAL (HRLHLHEDBC0W)");
+                    }
+                    // [MF] They are of the NCHAR extension, which the directive NCHAR or JAPANESE turns on (HRLHLHEDBC01,
+                    // HRCDRHCDIR4J); without it no item is of the category NCHAR, and no page tells what they do then.
+                    if let Some(r) = all.iter().find(|r| matches!(r.0.as_str(), "NCHAR" | "JAPANESE")).filter(|_| !self.program.settings.nchar) {
+                        return error(
+                            &r.2,
+                            format!(
+                                "not supported: INITIALIZE with REPLACING {} without the directive NCHAR, which turns on the extension of the category NCHAR (HRLHLHEDBC01, HRLHLHEDBC0W)",
+                                r.0
+                            ),
+                        );
+                    }
                     replacing = Some(all);
                 }
                 _ => return unsupported(&n),
@@ -187,7 +204,13 @@ impl Lowerer<'_> {
             // [MF] COMP without a value: a number after BY goes by MOVE, which refuses at run time
             // one which does not fit a binary item (HRCDRHCDIR1Z).
             let comp = self.program.settings.comp_overflow_is_undefined();
-            if replacing.iter().flatten().any(|r| matches!(r.1, Operand::Item(_)) || comp && matches!(r.1, Operand::Number(..))) {
+            // [MF] REPLACING NCHAR or JAPANESE BY an alphanumeric literal: as a MOVE to the items of the
+            // category NCHAR, which converts the characters of one byte (HRLHLHEDBC0Y).
+            let nchar = self.program.settings.nchar;
+            let converts = |r: &(String, Operand, Rc<Tree>, bool)| {
+                nchar && matches!(r.0.as_str(), "NCHAR" | "JAPANESE") && !r.3 && !matches!(r.1, Operand::Figurative(Figurative::Space))
+            };
+            if replacing.iter().flatten().any(|r| matches!(r.1, Operand::Item(_)) || comp && matches!(r.1, Operand::Number(..)) || converts(r)) {
                 self.initialize_by_moves(&place, item, replacing.as_deref().unwrap_or_default(), sets_pointers, s)?;
             } else {
                 let pieces = self.owner(&place).initial(item, &replacing, sets_pointers)?;
@@ -711,13 +734,23 @@ impl Lowerer<'_> {
         if let Kind::Dbcs(Some(_), ..) = kind {
             let mut found = all.iter().filter(|r| matches!(r.0.as_str(), "DBCS" | "NATIONAL" | "NATIONAL-EDITED"));
             let first = found.next();
-            // With NCHAR, PIC N is of the category NCHAR, which only REPLACING NCHAR or JAPANESE initializes,
-            // and these do not go with DBCS or NATIONAL (HRLHLHEDBC0W).
+            // REPLACING NCHAR or JAPANESE: "data items of category NCHAR" are initialized (HRLHLHEDBC0W;
+            // additional-topics-49.htm of COBOL 3.2); the two do not go together, nor with DBCS or NATIONAL,
+            // see `initialize`, but NATIONAL-EDITED may be there too, which names no item of the category NCHAR.
+            let nchar = all.iter().find(|r| matches!(r.0.as_str(), "NCHAR" | "JAPANESE"));
+            if self.program.settings.nchar && nchar.is_some() {
+                return Ok(nchar);
+            }
+            // With NCHAR, PIC N is of the category NCHAR, which only REPLACING NCHAR or JAPANESE initializes
+            // (HRLHLHEDBC0W).
             if let (true, Some(r)) = (self.program.settings.nchar, first) {
                 return error(
                     &r.2,
                     format!("not supported: INITIALIZE of {name} with REPLACING {}, as with NCHAR it is of the category NCHAR, which only REPLACING NCHAR or JAPANESE initializes (HRLHLHEDBC0W)", r.0),
                 );
+            }
+            if self.program.settings.nchar {
+                return Ok(None);
             }
             if let (Some(_), Some(r)) = (first, found.next()) {
                 return error(&r.2, format!("not supported: INITIALIZE of {name} with REPLACING of more than one of DBCS, NATIONAL and NATIONAL-EDITED, as HRLHLHDBCS14 does not tell which"));

@@ -480,6 +480,34 @@ fn hexadecimal_numeric_literals() {
     assert!(complained.iter().any(|c| c.contains("which came with 10")), "{complained:?}");
 }
 
+/// The NCHAR extension of COBOL 3.2, level 10 (chapter 6 "Procedure Division" of the Language Reference -
+/// Additional Topics of COBOL for UNIX as HP printed it for MPE/iX 5.0, additional-topics-49.htm): the class
+/// test JAPANESE, older than DBCS and KANJI of level 19 (lhedbc0u.htm of Net Express 5.0, HRLHLHEDBC0U), and
+/// NCHAR and JAPANESE as categories of INITIALIZE ... REPLACING (lhedbc0w.htm of Net Express 5.0,
+/// HRLHLHEDBC0W). No manual of the levels before has them.
+#[test]
+fn nchar_extension_of_cobol_3_2_additional_topics_49() {
+    let source = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 G.\n 05 N PIC N(2) USAGE NCHAR.\n\
+                  PROCEDURE DIVISION.\nIF N IS JAPANESE DISPLAY 'J' END-IF.\nIF N IS NOT JAPANESE DISPLAY 'K' END-IF.\n\
+                  INITIALIZE G REPLACING NCHAR BY SPACE.\nINITIALIZE G REPLACING JAPANESE DATA BY SPACE.\nSTOP RUN.\n";
+    for level in ["MF:10", "MF:11", "MF:12", "MF:18", "MF:19", "MF"] {
+        let r = parse(source, config(level, SourceFormat::FREE));
+        assert_eq!(complaints(&r), Vec::<String>::new(), "{level}");
+        let tree = r.tree.as_ref().unwrap();
+        assert_eq!(count(tree, "classType"), 2, "{level}");
+        assert_eq!(count(tree, "categoryName"), 2, "{level}");
+    }
+    let initialize = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 G PIC X.\n\
+                      PROCEDURE DIVISION.\nINITIALIZE G REPLACING NCHAR BY SPACE.\nSTOP RUN.\n";
+    let complained = complaints(&parse(initialize, config("MF:9", SourceFormat::FREE)));
+    assert!(complained.iter().any(|c| c.contains("which came with 10")), "{complained:?}");
+    // DBCS and KANJI stay of level 19 (Cumulative Changes 12.0, p. 76; HRLHLHDBCS0ZU903 of 2.3).
+    let dbcs = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 X PIC X(2).\n\
+                PROCEDURE DIVISION.\nIF X IS KANJI DISPLAY 'K' END-IF.\nSTOP RUN.\n";
+    let complained = complaints(&parse(dbcs, config("MF:10", SourceFormat::FREE)));
+    assert!(complained.iter().any(|c| c.contains("which came with 19")), "{complained:?}");
+}
+
 /// EOF-1A (GUID-F58A04C3): a character x"1A" ends the source file. Without it, as by default on UNIX, it is a
 /// character as others.
 #[test]
