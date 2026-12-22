@@ -8,8 +8,7 @@ stale: check with `pgrep` before trusting them.
 ## In use
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
-- T0259 grammar-engineer since 2026-12-23 05:01: cargo check/test (parser, backend, cli, kg, grammars, golden full, semantics, interp)
-- T0265 runtime-engineer since 2026-12-23 05:02: cargo test -p cobaltite-llvm -p cobaltite-native, cli --test compile
+- T0264 runtime-engineer since 2026-12-23 05:45: check; test interp runtime mcs llvm native, cli compile
 
 
 ## Log
@@ -284,3 +283,15 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 04:57 T0261 used 5
 - 2026-12-23 05:00 T0246 used 3 (box left up as asked)
 - 2026-12-23 05:06 merge-210 (batch 210 rerun with T0246 fix 98072b8bd) used 12 (green: 2721/0 in 214 result lines, golden/NIST Java/NIST compile 0, oracle-test 30/30, vendor/oracle char_bytes 3+4 ignored and 7/7; main 08dd8b250 pushed; box left up: T0259/T0264/T0265/T0266)
+- 2026-12-23 05:10 T0261 used 6
+- 2026-12-23 05:13 T0259 used 12 (box left up: others in use)
+- 2026-12-23 05:16 T0264 used 9 (box left up: T0265/T0266 in use)
+- 2026-12-23 05:21 T0259 used 8 (box left up)
+- 2026-12-23 05:23 T0255 used 10
+- 2026-12-23 05:23 T0264 used 6 (box left up)
+- 2026-12-23 05:25 T0255 used 2
+- 2026-12-23 05:27 T0266 used 12 (box left up as asked)
+- 2026-12-23 05:30 T0265 used 28 (check clean, llvm/native/runtime, compile 12/12; target/tmp removed; box left up per brief)
+- 2026-12-23 05:32 T0266 used 3 (box left up as asked)
+- 2026-12-23 05:32 T0252 used 12 (box left up)
+- 2026-12-23 05:39 merge-211 (batch 211) used 10 (green, main e9025b7b1 pushed; box left up: T0252/T0264 testing)
