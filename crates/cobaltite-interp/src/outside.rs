@@ -3,7 +3,7 @@
 
 use cobaltite_ir::{Operand, Outside, Place};
 use cobaltite_rules::Surroundings;
-use cobaltite_runtime::outside::{is_same_variable, name_of_variable, variable};
+use cobaltite_runtime::outside::{is_same_variable, trimmed_name, variable};
 use cobaltite_runtime::{move_to, Decimal, Source};
 
 use crate::exceptions::Exception;
@@ -94,7 +94,12 @@ impl Machine<'_> {
     }
 
     fn name_of_variable(&self, name: &Operand) -> Result1<String> {
-        Ok(name_of_variable(&self.characters(name, 1)?))
+        let bytes = self.characters(name, 1)?;
+        let what = match name {
+            Operand::Item(p) => format!("the name of the environment variable in {}", p.name),
+            _ => "the name of the environment variable".to_string(),
+        };
+        Ok(self.name_in_source(trimmed_name(&bytes), &what)?)
     }
 
     /// Whether there is one.

@@ -150,6 +150,14 @@ A name which a literal gives is the characters of the literal in the encoding of
 - Refused when the program is lowered: a name with bytes which are no character of the encoding, as a hexadecimal literal can give: `ENTRY X"81FD": bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read`.
 - Test file `crates/cobaltite-interp/tests/names_in_source_encoding.rs` (Shift_JIS and EUC-JP).
 
+`cobaltite run` reads the names which a program gives at run time in the encoding of its source too, so `CALL "日本語"` or `CALL N` with N holding 日本語 finds the program 日本語.
+
+- This holds for CALL and CANCEL (a program or an entry point), INVOKE (a method), the name of a file in ASSIGN, the name and the value of an environment variable, the names which "respondsTo", "implements" and the methods of Callback and SortedCollection take, and the KEY of ENABLE and DISABLE.
+- A path which the program sets in an environment variable, which the filename mapping of Micro Focus reads (BKFHFHNAMEU002), becomes the characters of the path, as the name in ASSIGN does.
+- Refused before the statement does anything: a name with bytes which are no character of the encoding, such as `CALL X"81FD"` in Shift_JIS: `not supported: the name of the program: bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read`. An item is named in the message (`the name of the program in N`), and so are the variable and the file.
+- Not yet: the names of queues and terminals in the area of a CD, which the communication module passes on as UTF-8; native code and `cobaltite java`.
+- Test file `crates/cobaltite-interp/tests/run_time_names_in_source_encoding.rs` (Shift_JIS and EUC-JP).
+
 ## Keys
 
 `keys` has what is typed for each `ACCEPT` on the screen, which `--dialect MF`

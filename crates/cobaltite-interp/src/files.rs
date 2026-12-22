@@ -149,13 +149,31 @@ impl<'a> Machine<'a> {
         let name = self.characters(&file.assigned, 1)?;
         // The name is in the characters of the run unit (8.11.1 of prnals).
         let name = cobaltite_runtime::charset::to_ascii_bytes(&name);
-        let name = String::from_utf8_lossy(&name);
+        // Its characters are those of the encoding of the source, as those of a literal (T0261).
+        let name = self.name_in_source(&name, &format!("the name to which the file {} is assigned", file.name))?;
         let name = name.trim_end_matches([' ', '\0']);
         let described = match &self.described {
             Some(d) => d.file(name).map_err(Problem::Text)?,
             None => None,
         };
-        match described.map_or_else(|| path(name, file.mapping, |n| self.changed.variable(n)), Ok) {
+        // The value of a variable which the program has set is in that encoding too.
+        let refused = std::cell::RefCell::new(None);
+        let value = |n: &str| {
+            let decode = |bytes: &[u8]| {
+                self.programs[self.current.program].name_of_bytes(bytes).map_err(|why| {
+                    format!("not supported: the value of the environment variable {n}, which gives the file {}: {why}, the encoding in which the source is read", file.name)
+                })
+            };
+            self.changed.variable_with(n, decode).unwrap_or_else(|why| {
+                refused.borrow_mut().get_or_insert(why);
+                None
+            })
+        };
+        let located = described.map_or_else(|| path(name, file.mapping, value), Ok);
+        if let Some(why) = refused.into_inner() {
+            return Err(Problem::Text(why));
+        }
+        match located {
             Ok(path) => Ok(Ok(Ok(path))),
             Err(cobaltite_runtime::files::Unlocated::Device(device)) => Ok(Ok(Err(device))),
             Err(cobaltite_runtime::files::Unlocated::Status(status)) => Ok(Err(status)),
@@ -170,7 +188,8 @@ impl<'a> Machine<'a> {
             _ => {
                 let name = self.characters(&file.assigned, 1)?;
                 let name = cobaltite_runtime::charset::to_ascii_bytes(&name);
-                Ok(String::from_utf8_lossy(&name).trim_end_matches([' ', '\0']).into())
+                let name = self.name_in_source(&name, &format!("the name to which the file {} is assigned", file.name))?;
+                Ok(name.trim_end_matches([' ', '\0']).into())
             }
         }
     }

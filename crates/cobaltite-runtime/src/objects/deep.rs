@@ -177,7 +177,7 @@ fn sort_message<H: Host>(h: &H, method: &str, argument: &H::Arg) -> Result<Strin
     if name.len() > 30 {
         return wrong(format!("not supported: a name of {} characters for a SortedCollection, as \"the maximum message length is 30 characters\" and the pages do not tell what happens to a longer one", name.len()));
     }
-    Ok(String::from_utf8_lossy(name).into_owned())
+    h.name_in(name, &format!("the name which {} gives to {of}", h.name_of(argument)))
 }
 
 /// [MF] What "deepCopy" makes: "a copy of this collection, with a copy of all the elements in

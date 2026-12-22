@@ -49,7 +49,13 @@ pub fn variable(name: &str) -> Option<OsString> {
 
 /// The name of a variable which a program gives: without spaces or NUL at the end.
 pub fn name_of_variable(name: &[u8]) -> String {
-    String::from_utf8_lossy(name).trim_end_matches([' ', '\0']).to_string()
+    String::from_utf8_lossy(trimmed_name(name)).into_owned()
+}
+
+/// The bytes of the name of a variable which a program gives, without spaces or NUL at the end: the interpreter
+/// reads them in the encoding of the source.
+pub fn trimmed_name(name: &[u8]) -> &[u8] {
+    &name[..name.iter().rposition(|b| !matches!(b, b' ' | 0)).map_or(0, |i| i + 1)]
 }
 
 impl Changed {
@@ -58,6 +64,16 @@ impl Changed {
         match self.variables.get(&key(name)) {
             Some(value) => Some(String::from_utf8_lossy(value).into_owned().into()),
             None => variable(name),
+        }
+    }
+
+    /// For finding files: one which the program has set, whose bytes `decode` reads, in the encoding of the
+    /// source, or of this computer. Bytes which are no character of that encoding are an error, never U+FFFD,
+    /// as the path would be another one.
+    pub fn variable_with(&self, name: &str, decode: impl FnOnce(&[u8]) -> Result<String, String>) -> Result<Option<OsString>, String> {
+        match self.variables.get(&key(name)) {
+            Some(value) => decode(value).map(|v| Some(v.into())),
+            None => Ok(variable(name)),
         }
     }
 
