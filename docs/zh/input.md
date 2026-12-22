@@ -146,7 +146,9 @@ WS-RATE = 1.0825
 以下情况会被拒绝，因为这时源程序的字节无法得知：
 
 - 字面量中有不是该编码字符的字节，例如没有 `--encoding` 时把 Shift_JIS 文件当作 UTF-8 读取；
-- 该编码中有不止一种字节序列表示的字符，例如 Shift_JIS 的 NEC 选定 IBM 扩展字符（X'ED40' 和 X'FA5C' 都是 U+7E8A）。
+- 该编码中有不止一种字节序列表示的字符，例如 Shift_JIS 的 NEC 选定 IBM 扩展字符（X'ED40' 和 X'FA5C' 都是 U+7E8A）和 NEC 第 13 区（X'8790' 和 JIS X 0208 的 X'81E0' 都是 U+2252）；
+- Pro\*COBOL 的 `WHENEVER ... DO CALL` 的名字也一样，它像 CALL 的字面量那样以源程序的字节传递：ｱ 在 Shift_JIS 中是 X'B1'，不是 UTF-8 的字节（测试 `whenever_do_call_in_the_encoding_of_the_source`）；
+- Pro\*COBOL 语句的文本也一样，但只限于数据库原样保存其字节的情况（[与数据库相同的字符集](#与数据库相同的字符集)）。
 
 同一程序的源文件编码不同时，`cobaltite java` 会拒绝，因为它把所有源文件的字面量按同一种编码转换。
 
@@ -967,6 +969,10 @@ Cobaltite 像 OCI 为 Pro\*COBOL 所做的那样，以 NLS_LANG 的字符集连�
 
 - 以该字符集传送的有：语句文本；CHAR、VARCHAR2、LONG 和 CLOB 数据的值（绑定变量、绑定到 PL/SQL 表的宿主表元素、行、块和 RETURNING 返回的值、LOB READ 和 WRITE 的分段）；DESCRIBE 的列名（也以该字符集写入 Method 4 的 SQLDA，11-9）；错误消息（ODPI-C `dpiCommonCreateParams.encoding`；[vendor/oracle/README.cobaltite.md](../../vendor/oracle/README.cobaltite.md)）。NCHAR、NVARCHAR2 和 NCLOB 数据仍为 UTF-8。
 - 从其字符转换回来后字节不同的码位，也原样到达数据库：NEC 第 13 区的 X'8790'（U+2252，X'81E0' 也是它）、X'ED40'（U+7E8A，X'FA5C' 也是它），以及不是字符的字节。在 Cobaltite 内部，它们是私用平面 15 和 16 中代表其字节的字符（sql/nls.rs 的 `decode_exact`）。
+- 数据库的字符集与 NLS_LANG 相同时拒绝：语句的文本，或 OPEN 所打开游标的查询中，含有源程序编码里不止一个码位的字符，或不是该编码字符的字节。消息中写出该字符及其码位。
+  - Pro\*COBOL 以源程序的字节发送文本，这样的数据库会原样保存。Cobaltite 只有字符：在 Shift_JIS 中 ≒（U+2252）是 JIS X 0208 的 X'81E0' 或 NEC 第 13 区的 X'8790'，纊（U+7E8A）是 X'ED40' 或 X'FA5C'。
+  - 字符集不同时照常执行，因为数据库把两个码位都转换成同一个字符；使用描述文件的应答时也照常执行，应答针对的是字符。
+  - Java 相同。测试：`statement_text_with_two_codes_guid_372a5104`（cobaltite-interp tests/sql/cases.rs，Java 也运行），以及使用 Oracle Database Free 的 tests/oracle-refused/twocodes.cbl（Shift_JIS 源程序，两端都是 AL32UTF8；`run`、编译后和 Java）。
 - 拒绝：`PIC N` 宿主变量中有 NLS_LANG 字符集没有的字符，因为它以该字符集发送，而 Pro\*COBOL 以 NLS_NCHAR 的字符集发送（4-33）；数据库中不是 NLS_LANG 字符的字节放入 `PIC N` 宿主变量；NCHAR 数据中、NLS_LANG 为 JA16SJIS 或 JA16EUC 时描述文件的应答中、以及数据库不传送字节时错误消息中的私用平面 15 和 16 的字符，因为它会被当作字节；不是 ASCII 的用户名或口令。
 - ODPI-C 的语句缓存关闭。同一文本一次带 LOB 定位符、一次不带地准备时，会拿到另一次的语句，服务器回答 ORA-03106（在 Oracle Database Free 23.26.4 上实测）。
 - 使用 PL/SQL 解释器（`plsql = "interpreter"`）时，它处理的是字符而不是字节，Cobaltite 像以前一样以 UTF-8 连接，因此数据库的字符集与 NLS_LANG 的相同时，Cobaltite 拒绝不能保持原字节的值。发送时：从其字符转换回来后字节不同的值。取回时：该字符集中有多个码位对应的字符（U+7E8A，在 X'ED40' 和 X'FA5C'），以及 U+FFFD。这只针对数据库放入宿主变量的值，不针对程序自身的文本，如 ORACA 中的文本。

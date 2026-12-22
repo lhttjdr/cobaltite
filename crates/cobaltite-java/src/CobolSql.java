@@ -801,6 +801,8 @@ final class CobolSql {
         /** `for_the_database`: why only the database of [database] decides whether it is executed. */
         String forTheDatabase;
         String encoding;
+        /** `bytes_not_known`: why the bytes which the source has for its text are not known. */
+        String bytesNotKnown;
 
         Sql copy() {
             Sql s = new Sql();
@@ -831,6 +833,7 @@ final class CobolSql {
             s.refusedByDatabase = refusedByDatabase;
             s.forTheDatabase = forTheDatabase;
             s.encoding = encoding;
+            s.bytesNotKnown = bytesNotKnown;
             return s;
         }
     }
@@ -1308,6 +1311,7 @@ final class CobolSql {
             s.refusedByDatabase = (String) m.get("refused_by_database");
             s.forTheDatabase = (String) m.get("for_the_database");
             s.encoding = (String) m.get("encoding");
+            s.bytesNotKnown = (String) m.get("bytes_not_known");
             return s;
         }
 
@@ -3698,6 +3702,23 @@ final class CobolSql {
             return db != null && db.equalsIgnoreCase(set);
         }
 
+        /**
+         * `Executing::source_bytes_kept`: refuses a statement of Pro*COBOL whose bytes in the source are not known (`bytes_not_known`),
+         * at a database which has the character set of the client, which keeps the bytes of the source that Pro*COBOL sends (GUID-372A5104).
+         */
+        void sourceBytesKept(Sql s) {
+            if (s.bytesNotKnown == null || s.oracle == null || session.database == null || session.database.charset() == null) {
+                return;
+            }
+            CobolDescription.Pair<String, Charset> c = clientCharset(false);
+            if (c == null) {
+                throw notTold(false, "the text of the statement");
+            }
+            if (sameCharset(c.first)) {
+                throw wrong("not supported: " + shortly(s.text) + ", as " + s.bytesNotKnown + ", and Pro*COBOL sends the bytes of the source: " + SAME_CHARSET);
+            }
+        }
+
         /** `Executing::as_they_are` */
         void asTheyAre() {
             String why = changed;
@@ -4138,6 +4159,7 @@ final class CobolSql {
                 return;
             }
             session.unknown = null;
+            sourceBytesKept(s);
             if (s.oracle != null) {
                 List<String> w = CobolDescription.words(s.text);
                 boolean commits = !w.isEmpty() && (w.get(0).equals("COMMIT") && !w.contains("FORCE") || DEFINITIONS.contains(w.get(0)));

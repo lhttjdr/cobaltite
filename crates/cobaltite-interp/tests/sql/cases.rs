@@ -5351,12 +5351,79 @@ fn literals_in_the_encoding_of_the_source() {
     let twice = source(&format!("MOVE '{}' TO NAME.", sjis(b"\xed\x40")));
     let errors = shift_jis(|| lowered(&twice)).map(|p| p.len()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("not supported: the character \u{7E8A} (U+7E8A) in a literal")), "{errors:?}");
+    // NEC row 13 and JIS X 0208: X'8790' and X'81E0' are both U+2252.
+    let nec = source(&format!("MOVE '{}' TO NAME.", sjis(b"\x87\x90")));
+    let errors = shift_jis(|| lowered(&nec)).map(|p| p.len()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: the character \u{2252} (U+2252) in a literal")), "{errors:?}");
     let broken = source(&format!("MOVE '{}' TO NAME.", sjis(b"A\x82")));
     let errors = shift_jis(|| lowered(&broken)).map(|p| p.len()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("the literal has bytes which are no character of Shift_JIS, the encoding in which the source is read")), "{errors:?}");
     // A file in Shift_JIS read as UTF-8.
     let errors = lowered(&broken).map(|p| p.len()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("the literal has bytes which are no character of UTF-8, the encoding in which the source is read: --encoding")), "{errors:?}");
+}
+
+/// Pro*COBOL sends the text of a statement with the bytes of the source, which a database with the
+/// character set of NLS_LANG keeps as they are (Database Globalization Support Guide 19, "Should the
+/// NLS_LANG Setting Match the Database Character Set?", GUID-372A5104); Cobaltite has its
+/// characters. Of a character which more than one code of Shift_JIS is, X'8790' (NEC row 13) and
+/// X'81E0' (JIS X 0208) for U+2252, X'ED40' and X'FA5C' for U+7E8A, the bytes are not known, so
+/// such a statement is refused there when it is executed (`oracle-refused/twocodes` of
+/// cobaltite-cli). Without a database the answers are for its characters, which it is executed with.
+#[test]
+fn statement_text_with_two_codes_guid_372a5104() {
+    use cobaltite_ir::Operation;
+    let sjis = |bytes: &[u8]| cobaltite_core::util::decode_bytes_with(bytes, Some("Shift_JIS"));
+    let not_known = |procedure: &str, encoded: bool| -> Vec<(String, Option<String>)> {
+        let lower = || lowered_for(&source(procedure), true).unwrap();
+        let programs = if encoded { shift_jis(lower) } else { lower() };
+        let sqls = programs[0].blocks.iter().flat_map(|b| &b.operations).filter_map(|(o, _)| match o {
+            Operation::Sql(s) => Some((s.text.clone(), s.bytes_not_known.clone())),
+            _ => None,
+        });
+        sqls.collect()
+    };
+    let why = |c: &str, codes: &str, of: &str| Some(format!("the character {c} (U+{:04X}) of {of} is {codes} of Shift_JIS, and which of them the source has is not known", u32::from(c.chars().next().unwrap())));
+    let (nec, ibm, not) = (sjis(b"\x87\x90"), sjis(b"\xed\x40"), sjis(b"\xee\xf9"));
+    let insert = |c: &str| format!("INSERT INTO T VALUES ('{c}')");
+    for (c, codes) in [(&nec, "X'81E0' and X'8790'"), (&ibm, "X'ED40' and X'FA5C'"), (&not, "X'81CA', X'EEF9' and X'FA54'")] {
+        assert_eq!(not_known(&format!("SQL{{{}}}.", insert(c)), true), [(insert(c), why(c, codes, "its text"))]);
+    }
+    // OPEN sends the query of DECLARE.
+    let open = not_known(&format!("SQL{{DECLARE C CURSOR FOR SELECT A FROM T WHERE A = '{nec}'}}. SQL{{OPEN C}}."), true);
+    assert!(open.contains(&("OPEN C".into(), why(&nec, "X'81E0' and X'8790'", "the query of C"))), "{open:?}");
+    // Bytes which are no character of Shift_JIS.
+    let broken = sjis(b"A\x82");
+    let bad = Some("its text has bytes which are no character of Shift_JIS, the encoding in which the source is read".to_string());
+    assert_eq!(not_known(&format!("SQL{{{}}}.", insert(&broken)), true), [(insert(&broken), bad)]);
+    // One code, and the source in UTF-8.
+    let one = sjis(b"\x82\xa0");
+    assert_eq!(not_known(&format!("SQL{{{}}}.", insert(&one)), true), [(insert(&one), None)]);
+    assert_eq!(not_known(&format!("SQL{{{}}}.", insert(&nec)), false), [(insert(&nec), None)]);
+    // The answers, in the interpreter and in Java alike.
+    let toml = format!("environment = {{ NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }}\n{}", answer(&insert(&nec), "sqlcode = 0"));
+    let program = source(&format!("SQL{{{}}}. DISPLAY 'SENT'.", insert(&nec)));
+    assert_eq!(shift_jis(|| outcome_for(&toml, &program, true)).0, "SENT\n");
+}
+
+/// WHENEVER ... DO CALL passes the name with the bytes of the source, as CALL does with a literal
+/// (Pro*COBOL Programmer's Guide 10.2, 8-13, E-68): ｱ is X'B1' in Shift_JIS, not EF BD B1 of UTF-8;
+/// ≒, which X'81E0' and X'8790' both are, is refused.
+#[test]
+fn whenever_do_call_in_the_encoding_of_the_source() {
+    let sjis = |bytes: &[u8]| cobaltite_core::util::decode_bytes_with(bytes, Some("Shift_JIS"));
+    let called = |name: &str| {
+        let programs = shift_jis(|| lowered_for(&source(&format!("SQL{{WHENEVER SQLERROR DO CALL '{name}'}}. SQL{{COMMIT}}.")), true));
+        programs.map(|p| {
+            p[0].blocks.iter().filter_map(|b| match &b.end {
+                cobaltite_ir::End::Call { program: cobaltite_ir::Operand::Text(t), .. } => Some(t.clone()),
+                _ => None,
+            }).collect::<Vec<_>>()
+        })
+    };
+    assert_eq!(called(&sjis(b"\xb1")).unwrap(), [b"\xb1".to_vec()]);
+    let errors = called(&sjis(b"\x87\x90")).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: DO CALL \u{2252}, as Shift_JIS has no single sequence of bytes for the character \u{2252} (U+2252)")), "{errors:?}");
 }
 
 /// Pro*COBOL takes and gives the text of PIC X host variables in the character set of NLS_LANG,

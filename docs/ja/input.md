@@ -146,7 +146,9 @@ IBM 方言では、マルチバイト文字（ソースの符号化で 2 バイ�
 次のものは、ソースのバイトが分からないので拒否します：
 
 - そのエンコーディングの文字でないバイトを持つリテラル（たとえば `--encoding` なしで Shift_JIS のファイルを UTF-8 として読んだとき）。
-- そのエンコーディングで複数のバイト列が表す文字（たとえば Shift_JIS の NEC 選定 IBM 拡張文字。X'ED40' と X'FA5C' はどちらも U+7E8A）。
+- そのエンコーディングで複数のバイト列が表す文字（たとえば Shift_JIS の NEC 選定 IBM 拡張文字。X'ED40' と X'FA5C' はどちらも U+7E8A。NEC 13 区も同じで、X'8790' と JIS X 0208 の X'81E0' はどちらも U+2252）。
+- Pro\*COBOL の `WHENEVER ... DO CALL` の名前も同じです。CALL のリテラルと同じくソースのバイトで渡します。ｱ は Shift_JIS で X'B1' で、UTF-8 のバイトではありません（テスト `whenever_do_call_in_the_encoding_of_the_source`）。
+- Pro\*COBOL の文のテキストも同じですが、データベースがそのバイトをそのまま保存する場合だけです（[データベースと同じ文字セット](#データベースと同じ文字セット)）。
 
 一つのプログラムのソースのエンコーディングが異なるとき、`cobaltite java` はそれを拒否します。すべてのソースのリテラルを一つのエンコーディングで変換するからです。
 
@@ -967,6 +969,10 @@ Cobaltite は、OCI が Pro\*COBOL のためにするのと同じく NLS_LANG �
 
 - その文字セットで送受信するもの：文のテキスト、CHAR、VARCHAR2、LONG と CLOB のデータの値（バインド変数、PL/SQL 表にバインドするホスト表の要素、行、ブロックと RETURNING が返す値、LOB READ と WRITE の各部分）、DESCRIBE の列名（Method 4 の SQLDA にもこの文字セットで入る、11-9）、エラーのメッセージ（ODPI-C `dpiCommonCreateParams.encoding`、[vendor/oracle/README.cobaltite.md](../../vendor/oracle/README.cobaltite.md)）。NCHAR、NVARCHAR2 と NCLOB のデータは UTF-8 のままです。
 - 文字から戻すと同じバイトにならないコードも、そのままデータベースに届きます。NEC 13 区の X'8790'（U+2252 で、X'81E0' も同じ文字）、X'ED40'（U+7E8A で、X'FA5C' も同じ）、文字でないバイトです。Cobaltite の内部では、そのバイトを表す私用面 15 と 16 の文字になります（sql/nls.rs の `decode_exact`）。
+- データベースの文字セットが NLS_LANG のものと同じとき拒否するもの：文のテキスト、または OPEN が開くカーソルの問合せに、ソースのエンコーディングで複数のコードを持つ文字か、その文字でないバイトがある文。メッセージはその文字とコードを示します。
+  - Pro\*COBOL はテキストをソースのバイトで送り、そのようなデータベースはそれをそのまま保存します。Cobaltite には文字しかありません。Shift_JIS で ≒（U+2252）は JIS X 0208 の X'81E0' か NEC 13 区の X'8790'、纊（U+7E8A）は X'ED40' か X'FA5C' です。
+  - 文字セットが異なるときは実行します。データベースはどちらのコードも同じ文字に変換するからです。記述ファイルの応答でも実行します。応答は文字に対するものです。
+  - Java も同じです。テスト：`statement_text_with_two_codes_guid_372a5104`（cobaltite-interp tests/sql/cases.rs、Java でも実行）、Oracle Database Free では tests/oracle-refused/twocodes.cbl（Shift_JIS のソース、両側とも AL32UTF8。`run`、コンパイル後、Java）。
 - 拒否するもの：NLS_LANG の文字セットにない文字を持つ `PIC N` のホスト変数。その文字セットで送るためで、Pro\*COBOL は NLS_NCHAR の文字セットで送ります（4-33）。データベースのバイトで NLS_LANG の文字でないものを `PIC N` のホスト変数に入れること。NCHAR のデータ、NLS_LANG が JA16SJIS か JA16EUC のときの記述ファイルの応答、データベースがバイトを運ばないときのエラーのメッセージにある私用面 15 と 16 の文字。バイトと取り違えるためです。ASCII でないユーザー名とパスワード。
 - ODPI-C の文キャッシュは使いません。同じテキストを LOB ロケータありとなしで一度ずつ準備すると、もう一方の文が使われ、サーバーは ORA-03106 を返しました（Oracle Database Free 23.26.4 で実測）。
 - PL/SQL インタプリタ（`plsql = "interpreter"`）はバイトでなく文字を扱うので、Cobaltite は以前どおり UTF-8 で接続します。そのうえで、データベースの文字セットが NLS_LANG のものと同じとき、Cobaltite は同じバイトのままにならない値を拒否します。送るときは、文字から戻すと同じバイトにならないもの。受け取るときは、その文字セットで複数のコードが読まれる文字（U+7E8A は X'ED40' と X'FA5C'）と U+FFFD。これはデータベースがホスト変数に入れる値だけが対象で、ORACA のテキストのようなプログラム自身のテキストは対象外です。

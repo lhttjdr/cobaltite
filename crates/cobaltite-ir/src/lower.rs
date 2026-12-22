@@ -1943,6 +1943,9 @@ impl<'a> Lowerer<'a> {
     }
 
     /// Editing where the currency symbol of `picture` stands for a currency string of PICTURE SYMBOL.
+    /// The string is ASCII, whose bytes are the same in every encoding of a source: a picture with
+    /// one of other characters is refused (`Picture` of the semantics; the test
+    /// `currency_string_beyond_ascii_is_refused_in_a_picture_hrlhlhpdf205`).
     pub fn with_currency_string(&self, editing: Editing, picture: &str) -> Editing {
         match self.program.pictures.currency_string(picture) {
             Some((symbol, string)) => editing.with_currency_string(symbol, string.as_bytes()),

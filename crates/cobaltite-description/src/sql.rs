@@ -1424,6 +1424,24 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         self.session.database.as_ref().and_then(|d| d.charset()).is_some_and(|d| d.eq_ignore_ascii_case(set))
     }
 
+    /// Refuses a statement of Pro*COBOL whose bytes in the source are not known
+    /// ([`Sql::bytes_not_known`]), such as U+2252, which X'81E0' and X'8790' of Shift_JIS both are,
+    /// at a database which has the character set of the client: Pro*COBOL sends the bytes of the
+    /// source, which it keeps as they are (GUID-372A5104), while Cobaltite sends characters. Where
+    /// the character sets differ the database converts either to the same character; without a
+    /// database the answers are for the characters.
+    fn source_bytes_kept(&self, s: &Sql<M::Place>) -> Done<()> {
+        let Some(why) = s.bytes_not_known.as_ref().filter(|_| s.oracle.is_some()) else { return Ok(()) };
+        if self.session.database.as_ref().and_then(|d| d.charset()).is_none() {
+            return Ok(());
+        }
+        match self.client_charset(false)? {
+            Some((set, _)) if self.same_charset(&set) => wrong(format!("not supported: {}, as {why}, and Pro*COBOL sends the bytes of the source: {SAME_CHARSET}", short(&s.text))),
+            Some(_) => Ok(()),
+            None => Err(self.not_told(false, "the text of the statement")),
+        }
+    }
+
     /// Refuses the statement, at the connection where it is executed, if the database has the
     /// character set of the client and a host variable has bytes which would not reach it as
     /// they are (see [`Executing::chars`]).
@@ -1837,6 +1855,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return self.not_known(s, other.as_deref().unwrap_or_default());
         }
         self.session.unknown = None;
+        self.source_bytes_kept(s)?;
         // Pro*COBOL: what must be done before a transaction is committed (13-7, 13-9).
         if s.oracle.is_some() {
             let w = words(&s.text);
