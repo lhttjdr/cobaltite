@@ -12,6 +12,9 @@ pub enum ReturnCode {
     /// S9(9) as a COMP-5, but displayed with the digits of its description, or
     /// more if needed. The same for indexes.
     Integer9,
+    /// RETURN-CODE as with `Integer9`, but in 8 bytes with 18 digits: PIC S9(18) COMP of
+    /// RTNCODE-SIZE"8" of Micro Focus (HRCDRHCDIR5S). Indexes are as with `Integer9`.
+    Integer18,
 }
 
 /// Which digits an intermediate result has.
@@ -609,7 +612,7 @@ run_rules! {
     separate_signs_are_zero: bool = "separate-signs-without-value", |v| choice(v, &[("as-others", false), ("zero", true)]);
     /// The digits which a number can have.
     max_digits: u32 = "max-digits", |v| digits(v, 38);
-    return_code: ReturnCode = "return-code", |v| choice(v, &[("s9(4)-binary", ReturnCode::Binary4), ("s9(9)-comp-5", ReturnCode::Integer9)]);
+    return_code: ReturnCode = "return-code", |v| choice(v, &[("s9(4)-binary", ReturnCode::Binary4), ("s9(9)-comp-5", ReturnCode::Integer9), ("s9(18)-comp-5", ReturnCode::Integer18)]);
     /// BINARY and COMP only hold numbers with the digits of the picture. Otherwise
     /// all which fit their bytes, as COMP-5 does.
     cuts_binaries: bool = "binary", |v| choice(v, &[("bytes", false), ("picture", true)]);

@@ -857,6 +857,13 @@ impl<'a> Translator<'a> {
         let interfaces = self.interfaces.clone();
         let to = &interfaces[id];
         let name = &self.world.names[id];
+        // As in the interpreter: RETURN-CODE of other sizes through the system area (HRCDRHCDIR5S) ends the run when the
+        // CALL is made, and nothing of it is done. `if (true)` keeps the statements after it reachable for javac.
+        if let Err(text) = cobaltite_ir::check_return_codes(self.ir, to.ir, call.returning) {
+            let text = crate::texts::quoted(text.as_bytes());
+            self.method.line(format!("if (true) {{\n    throw new IllegalStateException({text});\n}}"));
+            return Ok(());
+        }
         let copy_of = |p: &Place| call.copy_of(p);
         // The program gets the storage, and so also what is after the last
         // occurrence of an OCCURS DEPENDING ON.
@@ -974,7 +981,8 @@ impl<'a> Translator<'a> {
                 format!("{object}.systemArea()")
             } else if self.world.uses_return_code {
                 self.uses_return_code = true;
-                if is_outer { format!("(long) {object}.returnCode") } else { "(long) returnCode".into() }
+                let widen = if to.ir.return_code.size == 8 { "" } else { "(long) " };
+                return_code_in_area(to.ir, &if is_outer { format!("{widen}{object}.returnCode") } else { format!("{widen}returnCode") })
             } else {
                 "0L".into()
             };
@@ -1068,7 +1076,7 @@ impl<'a> Translator<'a> {
         }
         if self.world.uses_return_code && is_outer && call.returning.is_none() && !gives {
             self.uses_return_code = true;
-            self.method.line(format!("returnCode = {object}.returnCode;"));
+            self.method.line(format!("returnCode = {};", return_code_in_area(to.ir, &format!("{object}.returnCode"))));
         }
         for (a, _, p) in &passed {
             if p.changes && !is_based(p) && copy_of(a).is_none() && call.address_of(a).is_none() && self.shared_storage(p, a)?.is_none() {
@@ -1087,13 +1095,14 @@ impl<'a> Translator<'a> {
             if !is_outer {
                 return self.no(format!("CALL with RETURNING of {name}, which is contained in another program"));
             }
-            // A MOVE of its RETURN-CODE, which an int holds.
+            // A MOVE of its RETURN-CODE, which an int holds, or a long with RTNCODE-SIZE"8" (HRCDRHCDIR5S).
             let code = format!("{object}.returnCode");
             let code = match floating_of(a) {
                 Some(_) => assigned(&self.path(a)?, &code),
                 None => {
                     let target = self.path(a)?;
-                    let value = self.stored_any(Num::new(code, PRIMARY, Type::Int, i32::MAX as u128 + 1, 0, true), a, false)?;
+                    let (java, max) = if to.ir.return_code.size == 8 { (Type::Long, i64::MAX as u128 + 1) } else { (Type::Int, i32::MAX as u128 + 1) };
+                    let value = self.stored_any(Num::new(code, PRIMARY, java, max, 0, true), a, false)?;
                     assigned(&target, &value)
                 }
             };
@@ -1462,6 +1471,16 @@ pub(crate) fn changed_by(o: &Operation) -> Vec<&Place> {
 fn is_ibm(p: &ir::Program) -> bool {
     use ir::ProgramNames::*;
     matches!(p.rules.program_names, IbmCompat | IbmLongUpper | IbmLongMixed)
+}
+
+/// [MF] `code`, the RETURN-CODE of `p`, as it is in its system area: a MOVE to COMP-5 of the size of the area
+/// (HRLHLHPDF804), which with RTNCODE-SIZE"8" and addresses of 4 bytes keeps its low 4 bytes, as in the
+/// interpreter.
+pub(crate) fn return_code_in_area(p: &ir::Program, code: &str) -> String {
+    match area_of(p) {
+        Some(4) if p.return_code.size == 8 => format!("((long) (int) {code})"),
+        _ => code.to_string(),
+    }
 }
 
 /// For Micro Focus a program without RETURNING in its header gives back the system area,

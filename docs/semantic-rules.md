@@ -126,7 +126,10 @@ Micro Focus it decides:
   file is neither read nor written: the program ends at the first `READ` or `WRITE` of a line, with a
   message that tells how to set it;
 - whether the options `-C` of `$COBDIR/etc/cobopt` and of `COBOPT` count: on UNIX alone
-  (GUID-BC811861).
+  (GUID-BC811861);
+- the size of `RETURN-CODE` with `P64` from level 20 on: 8 bytes on UNIX (HRCDRHCDIR5S). On Windows, and without
+  `platform`, such programs get layouts but are not run, as the pages disagree there (see `P64` in
+  [compatibility.md](compatibility.md)).
 
 Two changes are visible where `platform` is not set:
 
@@ -135,6 +138,13 @@ Two changes are visible where `platform` is not set:
 - With `$COBDIR/etc/cobopt` present or `COBOPT` set, even empty, every Micro Focus source is refused
   before it is read, with a message that names the file or the variable and the `platform` setting.
   Before, they were read on UNIX hosts and ignored on Windows.
+
+A `RETURN-CODE` of 8 bytes (`RTNCODE-SIZE"8"` of Micro Focus) reaches the system as its low 32 bits. No page
+tells what the system gets from 8 bytes, so this is what Cobaltite does, not what a manual states.
+
+- The interpreter, compiled programs and Java all keep the low 32 bits.
+- The exit status of the run is then the low byte, as with 4 bytes.
+- `run --json` reports these 32 bits as "returned", so a value beyond them shows as another number.
 
 ### Where a rule comes from
 
