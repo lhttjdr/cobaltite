@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.7
 actual_min: 8
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0258-checked-decoding
 branch: t0258-checked-decoding
 depends: []
@@ -54,3 +54,4 @@ Doubts for callers (not defects of this commit):
 
 ## Notes for others
 - 2026-12-23 04:49 pm: review passed (no bug); ready-to-merge. Column/line-ending/encoding-name doubts relayed to T0259.
+- 2026-12-23 05:07 pm: merged in batch 210 (main 08dd8b250, 2721 passed, golden full, NIST same, oracle 30/30, vendor char_bytes 7/7).

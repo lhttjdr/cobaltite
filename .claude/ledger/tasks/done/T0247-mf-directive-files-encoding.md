@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.8
 actual_min: 24
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0247-mf-directive-files
 branch: t0247-mf-directive-files
 depends: [T0242]
@@ -92,3 +92,4 @@ Checked and fine:
 - 2026-12-23 04:20 runtime-engineer → PM: (1) docs/input.md (en/zh/ja, after the list "The directives count in the order…") and docs/compatibility.md ("Files of directives and the options of cob", ~line 3372) need a bullet: files of directives and cobopt are read in --encoding, bytes that are no characters are an error; a file name in single quotes is refused (HRCDRHCDIR0X); a cobol.dir directive the compiler rejects is refused at every level (HHBUCHCOMP09; evidence.md#mf-directive-files). Both files are claimed by T0246/T0251; add at merge or extend my claims. (2) crates/cobaltite-project/src/lib.rs directives_key (outside_directives cache) does not include the encoding; since gather now decodes by source_encoding(), the key should include settings.encoding and the thread encoding should be set before gather. Unclaimed; extend claims if wanted. (3) Follow-ups after T0246: refuse MF directive parameters in single quotes in options.rs `settings` (OOCTRL'-W'); skipping cobol.dir rejections at levels ≤18 (SE 4.0 SP2, ED 2.x, COBOL Server 2.3J-era) needs options.rs to mark compiler rejections and Directives to mark cobol.dir lines.
 - 2026-12-23 04:23 runtime-engineer → PM: Notes (1) and (2) of 04:20 done after the claim extension; (3) only the options.rs single-quote item moves to the PM's research task, the cobol.dir skip follow-up stays.
 - 2026-12-23 04:37 pm: verified de2b08b74 (trailer, clean, no ledger files); ready-to-merge.
+- 2026-12-23 05:07 pm: merged in batch 210 (main 08dd8b250, 2721 passed, golden full, NIST same, oracle 30/30, vendor char_bytes 7/7).

@@ -7,7 +7,7 @@ size: M
 estimate_h: 1.5
 actual_min: 46
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0246-mf-p64
 branch: t0246-mf-p64
 depends: [T0242]
@@ -90,3 +90,4 @@ OK: options.rs P64/RTNCODE-SIZE/XOPEN order and platform cases tested; IR sizes 
 - 2026-12-23 04:51 pm: verified 9d141f38e; ready-to-merge.
 - 2026-12-23 04:57 pm: batch 210 red: 9d141f38e procedures.rs:939 always emits (int) program.returnCode → javac -Werror redundant cast in 11 java tests; sent back for a fix commit; run all cobaltite-java binaries.
 - 2026-12-23 05:01 pm: fix 98072b8bd verified (all cobaltite-java 425/425); ready-to-merge; batch 210 rerun.
+- 2026-12-23 05:07 pm: merged in batch 210 (main 08dd8b250, 2721 passed, golden full, NIST same, oracle 30/30, vendor char_bytes 7/7).

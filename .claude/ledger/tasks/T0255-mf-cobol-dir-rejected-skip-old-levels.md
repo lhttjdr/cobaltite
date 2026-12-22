@@ -7,14 +7,15 @@ size: S
 estimate_h: 0.8
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree: ../koopa-rs-t0255-mf-cobol-dir-skip
 branch: t0255-mf-cobol-dir-skip
 depends: [T0246, T0247]
 claims: [crates/cobaltite-rules/src/options.rs, crates/cobaltite-rules/src/directives.rs, docs/semantic-rules.md]
 evidence: [HHBUCHCOMP09 of ED 2.3 and SE 4.0 SP2 cycobc (continue without the rejected directive); HHBUCHCOMP09 of VC 3.0-11.0 and ED 3.0-11.0 (compilation ends) — fetched into reference/ by T0247]
 commits: []
-updated: 2026-12-23
+updated: 2026-12-23 05:20
+started: 2026-12-23 05:20
 ---
 
 ## Brief

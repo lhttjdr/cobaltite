@@ -7,14 +7,15 @@ size: L
 estimate_h: 3.5
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree: ../koopa-rs-t0252-procobol-raw-bytes-runtime
 branch: t0252-procobol-raw-bytes-runtime
 depends: [T0251]
 claims: [EXEC SQL runtime (cobaltite-description sql/oracle, interp sql), docs/input.md, docs/compatibility.md]
 evidence: [Globalization 19 GUID-372A5104; ODPI-C dpiCommonCreateParams.encoding; JDBC 19 GUID-CFA6BCB6 (Java stays UCS2)]
 commits: []
-updated: 2026-12-23
+updated: 2026-12-23 05:20
+started: 2026-12-23 05:20
 ---
 
 ## Brief

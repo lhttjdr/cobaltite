@@ -280,3 +280,9 @@ Batch 208 first run red (2 failures, one per task tip). T0239's author filtered 
 - T0249 est 1.5 h, actual ~0.85 h (51 min).
 - Retro: research-only audits (T0244 6 min, T0245 8 min vs 0.6-0.8 h) are XS: size them 0.15 h. A box stopped itself during setup (idle check counted setup); fixed in setup.sh. Merge found a pre-existing test race (dialog.rs shared rules file), fixed in c10451df3.
 - Lesson 2026-12-23 batch 210: a change to emitted Java must run every cobaltite-java test binary (javac -Werror), not filtered ones.
+
+## Batch 210 (2026-12-23 05:18)
+
+- T0246 est 1.5 h, actual ~0.85 h incl. a red-batch fix (redundant javac cast; filtered Java tests missed it).
+- T0247 est 0.8 h, actual ~0.4 h. T0251 est 1.4 h, actual ~0.45 h. T0258 est 0.7 h, actual ~0.1 h.
+- Retro: estimates still high by ~2x for well-briefed S/M tasks; next factor recompute should lower it. Red batch cost one rerun (~12 min box).

@@ -7,7 +7,7 @@ size: M
 estimate_h: 1.4
 actual_min: 25
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0251-procobol-raw-bytes
 branch: t0251-procobol-raw-bytes
 depends: [T0249]
@@ -120,3 +120,4 @@ Doubts:
 - 2026-12-23 04:08 pm: dispatched (box down; write uncommitted, pre-review, test next round).
 - 2026-12-23 04:14 pm: split approved: T0251 = (a) vendor/oracle encoding setter + byte API (statements from bytes, CHAR bind/fetch, CLOB, errors, column names as bytes), plus the evidence section already written; T0252 = (b) Rust runtime; T0253 = (c) JA16SJIS Oracle Free container + byte tests. Design approved: connect always in the NLS_LANG character set (as OCI under Pro*COBOL). Java keeps the T0249 refusal (JDBC GUID-CFA6BCB6), listed as an expected cross-check difference.
 - 2026-12-23 04:41 pm: verified 7657aceb5, e1803f3b3; ready-to-merge.
+- 2026-12-23 05:07 pm: merged in batch 210 (main 08dd8b250, 2721 passed, golden full, NIST same, oracle 30/30, vendor char_bytes 7/7).

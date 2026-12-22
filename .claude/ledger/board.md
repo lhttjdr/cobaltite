@@ -1,4 +1,4 @@
-# Board (updated 2026-12-23 04:44)
+# Board (updated 2026-12-23 05:07)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,7 +8,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 118/134 merged, 4 active, 1 blocked | 92% of 179.0 h | 69.6 | 13.7 h | see 进度 | 1 without estimate |
+| High priority | 122/134 merged, 7 active, 1 blocked | 94% of 179.0 h | 70.1 | 11.5 h | see 进度 | 1 without estimate |
 | Medium priority | 31/56 merged, 0 active, 3 blocked | 59% of 53.8 h | 16.6 | 22.1 h | see 进度 | 14 without estimate |
 | Low priority | 5/42 merged, 0 active, 8 blocked | 39% of 5.6 h | 1.0 | 3.4 h | see 进度 | 33 without estimate |
 
@@ -16,22 +16,18 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T0246](tasks/T0246-mf-p64-rtncode-size-8.md) | MF P64: execute RTNCODE-SIZE\"8\" and allow P64 runs | runtime-engineer | high | running | 85% | T0242 |
-| [T0258](tasks/T0258-checked-decoding-core.md) | Checked decoding in cobaltite-core (decode_checked_with, decode_strict_with, read_source_file_checked) | grammar-engineer | high | running | 0% |  |
-| [T0247](tasks/T0247-mf-directive-files-encoding.md) | MF directive files: source encoding, rejected cobol.dir directives, single-quoted parameters | runtime-engineer | high | ready-to-merge | 100% | T0242 |
-| [T0251](tasks/T0251-procobol-raw-bytes-equal-charsets.md) | Pro*COBOL raw bytes (a): vendor/oracle byte API and connection encoding | procobol-engineer | high | ready-to-merge | 100% | T0249 |
+| [T0252](tasks/T0252-procobol-raw-bytes-runtime.md) | Pro*COBOL raw bytes (b): Rust runtime connects in NLS_LANG's character set and carries bytes | procobol-engineer | high | running | 0% | T0251 |
+| [T0255](tasks/T0255-mf-cobol-dir-rejected-skip-old-levels.md) | MF: skip a cobol.dir directive the compiler rejects, at levels up to ED 2.x / SE 4.0 | runtime-engineer | high | running | 0% | T0246, T0247 |
+| [T0259](tasks/T0259-invalid-bytes-diagnostics.md) | Report invalid source/copybook bytes (parser, backend, format, grammar files) | grammar-engineer | high | running | 60% | T0258 |
+| [T0261](tasks/T0261-names-in-source-encoding.md) | Names in the source encoding (F): IR records the encoding; strict name helper; IR name sites | runtime-engineer | high | running | 100% | T0258 |
+| [T0264](tasks/T0264-names-encoding-interp.md) | Names in the source encoding (G): interpreter, runtime, MCS | runtime-engineer | high | running | 0% | T0261 |
+| [T0265](tasks/T0265-names-encoding-native.md) | Names in the source encoding (H+I): LLVM emit and native runtime | runtime-engineer | high | running | 0% | T0261 |
+| [T0266](tasks/T0266-names-encoding-java.md) | Names in the source encoding (J): Java translation and runtime | java-engineer | high | running | 0% | T0261 |
 | [T0253](tasks/T0253-oracle-free-ja16sjis-tests.md) | JA16SJIS Oracle Free container for tests, and byte-preservation tests | procobol-engineer | high | blocked | 75% |  |
 | [T0127](tasks/T0127-docs-phase2-plan.md) | Docs phase 2 — split big docs, chapter folders, path rewrite (to be split) | pm | high | planned | 0% | T0125, T0126, T0069, T0060, T0061, T0106, T0107 |
-| [T0252](tasks/T0252-procobol-raw-bytes-runtime.md) | Pro*COBOL raw bytes (b): Rust runtime connects in NLS_LANG's character set and carries bytes | procobol-engineer | high | planned | 0% | T0251 |
-| [T0255](tasks/T0255-mf-cobol-dir-rejected-skip-old-levels.md) | MF: skip a cobol.dir directive the compiler rejects, at levels up to ED 2.x / SE 4.0 | runtime-engineer | high | planned | 0% | T0246, T0247 |
-| [T0259](tasks/T0259-invalid-bytes-diagnostics.md) | Report invalid source/copybook bytes (parser, backend, format, grammar files) | grammar-engineer | high | planned | 0% | T0258 |
 | [T0260](tasks/T0260-project-encoding-per-copybook.md) | Project: [[override]] encoding for copybooks by their own path; warn when --encoding meets a project encoding | runtime-engineer | high | planned | 0% | T0259 |
-| [T0261](tasks/T0261-names-in-source-encoding.md) | Names in the source encoding (F): IR records the encoding; strict name helper; IR name sites | runtime-engineer | high | planned | 0% | T0258 |
 | [T0262](tasks/T0262-description-names-and-raw.md) | CICS/DLI names strict, BMS 71-byte cut bug, mapset encoding, SQL RAW/ROWID as bytes; cobsql $SET lines | procobol-engineer | high | planned | 0% | T0258, T0252 |
 | [T0263](tasks/T0263-lsp-encoding-mismatch.md) | LSP: report editor text vs project encoding mismatch and U+FFFD in open documents; semantics currency size refusal | grammar-engineer | high | planned | 0% | T0259 |
-| [T0264](tasks/T0264-names-encoding-interp.md) | Names in the source encoding (G): interpreter, runtime, MCS | runtime-engineer | high | planned | 0% | T0261 |
-| [T0265](tasks/T0265-names-encoding-native.md) | Names in the source encoding (H+I): LLVM emit and native runtime | runtime-engineer | high | planned | 0% | T0261 |
-| [T0266](tasks/T0266-names-encoding-java.md) | Names in the source encoding (J): Java translation and runtime | java-engineer | high | planned | 0% | T0261 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0032](tasks/done/T0032-mf-adis-checks.md) | Micro Focus screen: remaining checks against Adis | runtime-engineer | high | merged | 100% |  |
@@ -99,7 +95,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-23 04:44)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-23 05:07)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -150,10 +146,14 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0242](tasks/done/T0242-platform-line-endings-cobopt.md) | LINE SEQUENTIAL line endings and COBOPT follow the configured platform, not the host machine | runtime-engineer | high | merged | 100% | T0241 |
 | [T0244](tasks/done/T0244-cs23j-directives-audit.md) | Directive profile audit (details kept locally) | manual-researcher | high | merged | 100% |  |
 | [T0245](tasks/done/T0245-cs23j-procobol-audit.md) | Pro*COBOL option profile audit (details kept locally) | procobol-engineer | high | merged | 100% |  |
+| [T0246](tasks/done/T0246-mf-p64-rtncode-size-8.md) | MF P64: execute RTNCODE-SIZE\"8\" and allow P64 runs | runtime-engineer | high | merged | 100% | T0242 |
+| [T0247](tasks/done/T0247-mf-directive-files-encoding.md) | MF directive files: source encoding, rejected cobol.dir directives, single-quoted parameters | runtime-engineer | high | merged | 100% | T0242 |
 | [T0248](tasks/done/T0248-procobol-include-option.md) | Pro*COBOL INCLUDE= option: search list for EXEC SQL INCLUDE | procobol-engineer | high | merged | 100% |  |
 | [T0249](tasks/done/T0249-procobol-nls-session-and-bytes.md) | Pro*COBOL: NLS session from the description, SQLERRMC in bytes, no silent change of JA16SJIS values | procobol-engineer | high | merged | 100% |  |
+| [T0251](tasks/done/T0251-procobol-raw-bytes-equal-charsets.md) | Pro*COBOL raw bytes (a): vendor/oracle byte API and connection encoding | procobol-engineer | high | merged | 100% | T0249 |
 | [T0254](tasks/done/T0254-mf-directive-apostrophe-quotes.md) | Micro Focus directives - parameters in apostrophes as well as quotation marks? | manual-researcher | high | merged | 100% |  |
 | [T0257](tasks/done/T0257-lossy-decoding-audit.md) | Audit: bytes decoded with silent U+FFFD replacement (sources, copybooks, runtime names) | runtime-engineer | high | merged | 100% |  |
+| [T0258](tasks/done/T0258-checked-decoding-core.md) | Checked decoding in cobaltite-core (decode_checked_with, decode_strict_with, read_source_file_checked) | grammar-engineer | high | merged | 100% |  |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |
