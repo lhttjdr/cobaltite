@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.5
 actual_min: 21
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0274-sjis-two-code-paths
 branch: t0274-sjis-two-code-paths
 depends: [T0252, T0264]
@@ -58,3 +58,4 @@ Commit 3f18e0ec1 (branch t0274-sjis-two-code-paths, from main 626fdc19d).
 - 2026-12-23 06:13 pm: dispatched from main 626fdc19d (box up).
 - 2026-12-23 06:35 procobol-engineer (for PM): touched paths beyond the brief's claims, each small: cobaltite-runtime/src/sql.rs (one serde field + map line), cobaltite-description/src/sql.rs (one method `source_bytes_kept` + one call before the commit hook; outside T0262's RAW/ROWID parts, merge should be clean), cli tests/oracle.rs (REFUSED_ALSO_IN_JAVA + ojdbc lock), interp tests currency_signs.rs (one fn appended). For T0273: statement text of non-ASCII where the source encoding is not the NLS_LANG charset (e.g. Shift_JIS source, NLS_LANG AL32UTF8) differs from Pro*COBOL for every non-ASCII char, not only two-code ones.
 - 2026-12-23 06:35 pm: verified 3f18e0ec1; out-of-claim edits accepted; ready-to-merge (batch 213).
+- 2026-12-23 06:55 pm: merged in batch 213 (main 4bef3684a), pushed.

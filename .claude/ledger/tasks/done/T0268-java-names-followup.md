@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.0
 actual_min: 24
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0268-java-names-followup
 branch: t0268-java-names-followup
 depends: [T0264, T0266]
@@ -54,3 +54,4 @@ Commit 16d9f47e1 on t0268-java-names-followup (from main 626fdc19d).
 - 2026-12-23 pm note (from batch 212): docs/compatibility.md:708 row "Names which literals give" still says ◐ as Java does not yet; T0266 covers Java (row ~5283). Fix the row in en/zh/ja here.
 - 2026-12-23 06:13 pm: dispatched from main 626fdc19d (box up).
 - 2026-12-23 06:38 pm: verified 16d9f47e1; ready-to-merge (batch 213). Open items -> T0285.
+- 2026-12-23 06:55 pm: merged in batch 213 (main 4bef3684a), pushed.

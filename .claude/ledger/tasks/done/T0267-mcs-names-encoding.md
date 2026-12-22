@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.0
 actual_min: 13
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0267-mcs-names
 branch: t0267-mcs-names
 depends: [T0264, T0265]
@@ -51,3 +51,4 @@ Commit 54604857b on t0267-mcs-names (from main 626fdc19d).
 ## Notes for others
 - 2026-12-23 06:13 pm: dispatched from main 626fdc19d (box up).
 - 2026-12-23 06:27 pm: verified 54604857b; ready-to-merge. Open items -> T0284.
+- 2026-12-23 06:55 pm: merged in batch 213 (main 4bef3684a), pushed.

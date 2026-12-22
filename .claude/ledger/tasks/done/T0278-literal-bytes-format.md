@@ -7,7 +7,7 @@ size: S
 estimate_h: 2.0
 actual_min: 6
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0278-literal-bytes-format
 branch: t0278-literal-bytes-format
 depends: [T0275]
@@ -39,3 +39,4 @@ Done (commit d45314bd4 on t0278-literal-bytes-format, from t0275 e9f121254). `co
 - 2026-12-23 06:34 pm: dispatched from t0275-literal-bytes-reader e9f121254.
 - 2026-12-23 06:40 T0278: touched crates/cobaltite-core/src/util.rs (one additive pub fn `decode_checked_kept` after `decode_checked_with`) outside the format claim; T0276/S5 may reuse it.
 - 2026-12-23 06:40 pm: verified d45314bd4; core decode_checked_kept accepted; ready-to-merge.
+- 2026-12-23 06:55 pm: merged in batch 213 (main 4bef3684a), pushed.

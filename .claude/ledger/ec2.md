@@ -8,9 +8,8 @@ stale: check with `pgrep` before trusting them.
 ## In use
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
+- T0285 runtime-engineer since 2026-12-23 06:54: check + tests runtime/interp/java (worktree t0285-component-names)
 - T0253 procobol-engineer since 2026-12-23 06:01: JA16SJIS Oracle Free image build (docker, ~45 min, ~25 GB peak), then oracle_sjis tests
-- T0276 runtime-engineer since 2026-12-23 06:42: cargo check + test -p cobaltite-ir -p cobaltite-semantics -p cobaltite-interp (worktree t0276-literal-bytes-ir)
-- merge-213 (batch 213) merge-engineer since 2026-12-23 06:46: full merge test (worktree merge-213)
 - T0256 runtime-engineer since 2026-12-23 06:53: cargo test -p cobaltite-interp micro_focus, cobaltite-cli compile sort-return (worktree t0256-mf-sort-return)
 
 
@@ -314,3 +313,5 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 06:49 T0276: disk was 100% full (396M free; 71G worktrees, 14G docker); deleted target/ of merge-210 and merge-211 (batches pushed) to continue
 - 2026-12-23 06:49 merge-213 freed disk (was 100% full, 396 MB left; check failed 'No space left on device'): removed w/merge-210, merge-211, merge-212 and all target/tmp, 19 GB free; docker holds 14 GB (cobaltite-oracle-ja16sjis)
 - 2026-12-23 06:53 T0272 used 4 (box left up: others in use)
+- 2026-12-23 06:54 T0276 used 12 (box left up: others in use)
+- 2026-12-23 06:55 merge-213 (batch 213) used 20 (green, main 4bef3684a pushed; box left up: T0253 T0256 T0285 in use)

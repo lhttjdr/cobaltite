@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.0
 actual_min: 21
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0260-project-encoding
 branch: t0260-project-encoding
 depends: [T0259]
@@ -39,3 +39,4 @@ Done (09508da39, branch t0260-project-encoding): [[override]] encoding applies t
 ## Notes for others
 - 2026-12-23 05:53 pm: dispatched (box up; worktree from main e9025b7b1).
 - 2026-12-23 06:15 pm: verified 09508da39; out-of-claim edits accepted (parser/cobol/api/backend/cli). Needs golden full in the batch. T0275 told to merge this branch now. BOM per member + LSP warning -> T0283.
+- 2026-12-23 06:55 pm: merged in batch 213 (main 4bef3684a), pushed.

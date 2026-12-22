@@ -7,7 +7,7 @@ size: M
 estimate_h: 3.0
 actual_min: 19
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0275-literal-bytes-reader
 branch: t0275-literal-bytes-reader
 depends: [batch 212]
@@ -50,3 +50,4 @@ Tests (EC2): cargo check --workspace --tests 0 warnings; -p cobaltite-core -p co
 ## Notes for others
 - 2026-12-23 06:13 pm: dispatched from main 626fdc19d (box up).
 - 2026-12-23 06:34 pm: verified; ready-to-merge (contains T0260). T0276, T0278, T0281 (code) branched from its tip.
+- 2026-12-23 06:55 pm: merged in batch 213 (main 4bef3684a), pushed.

@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.0
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree: ../koopa-rs-t0283-member-bom
 branch: t0283-member-bom
 depends: [T0260, T0275]
@@ -30,3 +30,4 @@ From T0260 Open: per GUID-8D8BB85B a file's byte order mark overrides SOURCE-ENC
 
 ## Notes for others
 - 2026-12-23 06:50 pm: raised to high (user).
+- 2026-12-23 06:55 pm: dispatched from main 4bef3684a.

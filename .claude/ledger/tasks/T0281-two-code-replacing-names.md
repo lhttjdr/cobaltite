@@ -8,7 +8,7 @@ estimate_h: 1.0
 actual_min: 24
 progress: 45
 started: 2026-12-23 05:58
-state: blocked
+state: running
 commits: [16482917a, ab42e701c, c415d4263]
 worktree: ../koopa-rs-t0281-two-code-replacing-names
 branch: t0281-two-code-replacing-names
@@ -26,6 +26,7 @@ Step of T0273; the design and this step's scope, claims and tests are in tasks/T
 
 - 2026-12-23 05:58 → 06:08 manual-researcher (10 min)
 - 2026-12-23 06:34 → 06:48 grammar-engineer (14 min)
+- 2026-12-23 06:55 → (open) grammar-engineer
 
 ## Log
 
@@ -39,6 +40,7 @@ Step of T0273; the design and this step's scope, claims and tests are in tasks/T
 - 2026-12-23 06:44 grammar-engineer: REPLACING/REPLACE compare codes: parser SharedCodes (bad_bytes.rs) filled before members' tokens flow, phrases (preprocessing/replacing.rs Codes) compare per-char codes after text matches (MATCHING, LEADING, TRAILING, JOINING); tests parser/tests/two_codes.rs 3/3, parser crate all green on EC2. progress 35% (1 of 3 parts: replacing done; names, literals/national left).
 - 2026-12-23 06:46 grammar-engineer: EC2: cargo check --workspace --tests 0 warnings; -p cobaltite-cobol -p cobaltite-semantics -p cobaltite-interp 55 binaries 1153 passed 0 failed; manual_pages 2/2; parser 3/3 new + all green. Golden full not run: EC2 disk full (/ 96G 100%, 440M free; stale targets merge-210/211/212, t0259, t0264 ~4.5G each, docker 14G); deleted only my target/release and target/tmp.
 - 2026-12-23 06:47 grammar-engineer: commit c415d4263 (replacing part, docs compatibility.md en/zh/ja). Names and literal parts wait for T0276: it adds sem Options/Model::source_bytes (needed for name comparison) and already refuses national literals with two-code chars in ir national.rs (its uncommitted diff) and gives literals their source bytes (DBCS/alphanumeric comparisons then follow). progress 45% (replacing 1 of 3 parts + docs; names, literal tests left). Blocked.
+- 2026-12-23 06:55 grammar-engineer: resumed; merged T0276 cf3b7dc19 (merge 472f050e2).
 
 ## Result
 
@@ -77,3 +79,4 @@ Searched without result: see docs/evidence.md#two-code-characters (local MF all 
 - 2026-12-23 06:34 pm: dispatched from t0275-literal-bytes-reader e9f121254.
 - 2026-12-23 06:48 grammar-engineer → pm: (1) EC2 disk full (96G, 440M free): stale targets merge-210/211/212, t0259, t0264 (~4.5G each), docker 14G; I could not run golden full for c415d4263. (2) T0276: national-literal refusal (ir national.rs) is in its diff; please have it name its test `national_literal_two_codes_refused_hrlhlhclanu014f003` and add `dbcs_literals_two_codes_unequal_hrlhlhdbcs0zu902` / `alphanumeric_literals_two_codes_unequal_hrlhlhpdf60c` (VALUE THRU/88/EVALUATE with X'8790' vs X'81E0'), or redispatch me after T0276 commits. (3) Names part waits for T0276's `sem::Options::source_bytes`.
 - 2026-12-23 06:50 pm: verified c415d4263 (REPLACING part; golden full left to the batch). EC2 disk cleared (45G free). Decision: T0276 keeps the national-literal refusal; T0281 resumes names + the two literal tests after T0276 commits.
+- 2026-12-23 06:54 pm: dispatched on top of t0276-literal-bytes-ir cf3b7dc19.

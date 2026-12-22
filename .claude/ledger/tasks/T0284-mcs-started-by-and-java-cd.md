@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.0
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree: ../koopa-rs-t0284-mcs-followup
 branch: t0284-mcs-followup
 depends: [T0267, T0268]
@@ -29,3 +29,4 @@ From T0267 Open: (1) mcs lib.rs queue_names (--started-by, COBALTITE_STARTED_BY)
 ## Result
 
 ## Notes for others
+- 2026-12-23 06:55 pm: dispatched from main 4bef3684a.
