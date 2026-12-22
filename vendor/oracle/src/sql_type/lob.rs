@@ -20,6 +20,7 @@ use crate::sql_type::ToSql;
 use crate::sql_type::ToSqlNull;
 use crate::Connection;
 use crate::Context;
+use crate::Error;
 use crate::OdpiStr;
 use crate::Result;
 use crate::SqlValue;
@@ -212,6 +213,67 @@ impl LobLocator {
         let len = map_to_io_error(self.write_bytes(buf))?;
         self.pos += utf16_len(&buf[0..len])? as u64;
         Ok(len)
+    }
+
+    /// Reads at most `amount` characters from the character `offset`, counted from 1, as the
+    /// bytes which ODPI-C gives in the encoding of the connection, and how many characters
+    /// they are. Added for Cobaltite.
+    fn read_bytes_at(&self, offset: u64, amount: u64) -> Result<(Vec<u8>, u64)> {
+        if offset == 0 {
+            return Err(Error::invalid_argument("the offset of a LOB is counted from 1"));
+        }
+        let size = self.size()?;
+        if amount == 0 || offset > size {
+            return Ok((Vec::new(), 0));
+        }
+        // dpiLob_readBytes reads as many characters as are asked and there, so those which it
+        // read are known without reading the bytes as characters.
+        let chars = cmp::min(amount, size - offset + 1);
+        let mut bufsiz = 0;
+        chkerr!(
+            self.ctxt(),
+            dpiLob_getBufferSize(self.handle, chars, &mut bufsiz)
+        );
+        let mut buf = vec![0u8; bufsiz as usize];
+        let mut len = bufsiz;
+        chkerr!(
+            self.ctxt(),
+            dpiLob_readBytes(
+                self.handle,
+                offset,
+                chars,
+                buf.as_mut_ptr() as *mut c_char,
+                &mut len
+            )
+        );
+        buf.truncate(len as usize);
+        Ok((buf, chars))
+    }
+
+    /// Writes the bytes of a text in the encoding of the connection at the character
+    /// `offset`, counted from 1. Added for Cobaltite.
+    fn write_bytes_at(&self, offset: u64, bytes: &[u8]) -> Result<()> {
+        if offset == 0 {
+            return Err(Error::invalid_argument("the offset of a LOB is counted from 1"));
+        }
+        chkerr!(
+            self.ctxt(),
+            dpiLob_writeBytes(
+                self.handle,
+                offset,
+                bytes.as_ptr() as *const c_char,
+                bytes.len() as u64
+            )
+        );
+        Ok(())
+    }
+
+    /// Writes the bytes after the end, and gives how many characters they added. Added for
+    /// Cobaltite.
+    fn append_bytes(&self, bytes: &[u8]) -> Result<u64> {
+        let before = self.size()?;
+        self.write_bytes_at(before + 1, bytes)?;
+        Ok(self.size()? - before)
     }
 
     fn size(&self) -> Result<u64> {
@@ -745,6 +807,44 @@ impl_traits!(FromSql, ToSqlNull, ToSql, Read, Seek, Lob for Bfile : binary);
 impl_traits!(FromSql, ToSqlNull, ToSql, Read, Write, Seek, Lob for Blob : binary);
 impl_traits!(FromSql, ToSqlNull, ToSql, Read, Write, SeekInChars, Lob for Clob : chars);
 impl_traits!(FromSql, ToSqlNull, ToSql, Read, Write, SeekInChars, Lob for Nclob : chars);
+
+// Added for Cobaltite: reading and writing the text of a CLOB or NCLOB as bytes in the encoding
+// of the connection, where Read, Write and SeekInChars take UTF-8.
+macro_rules! impl_bytes {
+    ($name:ty, $encoding:literal) => {
+        impl $name {
+            /// Reads at most `amount` characters from the character `offset`, counted from 1 as
+            /// in `DBMS_LOB.READ`, and gives them as bytes in the encoding of
+            #[doc = $encoding]
+            /// of the connection as ODPI-C gives them, with the number of characters read: fewer
+            /// than `amount` at the end, none from after it.
+            ///
+            /// Offsets and amounts are in characters as Oracle counts them in a LOB (see
+            /// [`Lob::size`]); the position of [`Read`], [`Write`] and [`SeekInChars`] does not
+            /// change. Added for Cobaltite.
+            pub fn read_bytes_at(&self, offset: u64, amount: u64) -> Result<(Vec<u8>, u64)> {
+                self.lob.read_bytes_at(offset, amount)
+            }
+
+            /// Writes `bytes`, a text in the encoding of
+            #[doc = $encoding]
+            /// of the connection, from the character `offset`, counted from 1 as in
+            /// `DBMS_LOB.WRITE`. Added for Cobaltite.
+            pub fn write_bytes_at(&mut self, offset: u64, bytes: &[u8]) -> Result<()> {
+                self.lob.write_bytes_at(offset, bytes)
+            }
+
+            /// Writes `bytes` after the end, as `DBMS_LOB.WRITEAPPEND`, and gives how many
+            /// characters they added. Added for Cobaltite.
+            pub fn append_bytes(&mut self, bytes: &[u8]) -> Result<u64> {
+                self.lob.append_bytes(bytes)
+            }
+        }
+    };
+}
+
+impl_bytes!(Clob, "CHAR data ([`Connector::encoding`](crate::Connector::encoding))");
+impl_bytes!(Nclob, "NCHAR data ([`Connector::nencoding`](crate::Connector::nencoding))");
 
 #[cfg(test)]
 mod tests {

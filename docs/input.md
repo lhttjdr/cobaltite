@@ -141,6 +141,29 @@ Refused, as the bytes of the source are then not known:
 
 `cobaltite java` refuses sources of one program with different encodings, as it lowers the literals of all in one.
 
+A name which a literal gives is the characters of the literal in the encoding of the source, the same as the program names written there. `ENTRY "日本語"` in a source read with `--encoding Shift_JIS` is the entry point 日本語.
+
+- This holds for ENTRY (HRLHLHPDF902), EXTERNAL data, METHOD-ID (HRLHLHOOXT07), the file of a class in CLASS-CONTROL, the Java name of a class, the MAP of EXEC CICS, and the name which MAPNAME makes (HRCDRHCDIR8X).
+- A national literal in CALL or CANCEL is passed in the encoding of the source too.
+- The limit of 127 bytes for the name of an entry point (HRPGRHPROG03) counts the bytes in the encoding of the source: 60 kanji are 120 bytes in Shift_JIS, but 180 in UTF-8.
+- With `CHARSET"EBCDIC"` the name is the ASCII characters of the EBCDIC literal, as CALL takes it (HRCDRHCDIR1T). Bytes beyond ASCII are refused: no page tells which characters they are in a name (HRCDRHCDIR1T and prnals 8.11 of Server Express 2.0 were read).
+- Refused with MAPNAME: a name of characters other than ASCII in more than 8 bytes, in PROGRAM-ID, ENTRY, CALL and CANCEL. MAPNAME keeps the "first eight characters", and no page tells whether a character of two bytes counts as one or as two (HRCDRHCDIR8X of Visual COBOL 11.0; cyadir of Object COBOL 4.1 and Server Express 2.0 to 5.0). A name of 8 bytes or less is the same either way.
+- A national literal (`N"…"`) in a source which is not UTF-8 is its characters; it no longer stops the lowering with an internal error.
+- Refused when the program is lowered: a name with bytes which are no character of the encoding, as a hexadecimal literal can give: `ENTRY X"81FD": bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read`.
+- Test file `crates/cobaltite-interp/tests/names_in_source_encoding.rs` (Shift_JIS and EUC-JP).
+
+`cobaltite run` reads the names which a program gives at run time in the encoding of its source too, so `CALL "日本語"` or `CALL N` with N holding 日本語 finds the program 日本語.
+
+- This holds for CALL and CANCEL (a program or an entry point), INVOKE (a method), the name of a file in ASSIGN, the name and the value of an environment variable, the names which "respondsTo", "implements" and the methods of Callback and SortedCollection take, and the KEY of ENABLE and DISABLE.
+- The name of a file goes to the file system as the bytes of the program on UNIX, unchanged: Shift_JIS `ASSIGN "データ.txt"` opens the file whose name is X'8366815B835E2E747874', not the UTF-8 name. On Windows the file system gets the characters. The bytes are still checked: those of no character of the encoding are refused.
+- So is a path which the program sets in an environment variable, which the filename mapping of Micro Focus reads (BKFHFHNAMEU002). A path from the environment of the run is joined to the rest of the name as bytes.
+- The names and values of environment variables are bytes on UNIX too: `DISPLAY "dd_日本" UPON ENVIRONMENT-NAME`, ACCEPT FROM ENVIRONMENT and the variables which the filename mapping looks up (`dd_` and the element, COBDATA, MFEXTMAP, COBDIR) have the bytes of the program. The folders of COBDATA (HRENRHENVV01) are probed, and mfextmap.dat (BKFHFHNAMES016, BKFHFHNAMES017) is read, with these bytes, and the contents of mfextmap.dat are bytes as well. On Windows the names are UTF-8, so mfextmap.dat is matched as UTF-8 there.
+- Separators, `$`, the quote and the escape of the run-time configuration (`filename_quote_char`, `filename_escape_char`) and the letters whose case is ignored are found only where a character of the encoding starts: the second byte of a character of Shift_JIS, such as the X'5C' of 表 or the X'5E' of タ, is none of them.
+- Refused before the statement does anything: a name with bytes which are no character of the encoding, such as `CALL X"81FD"` in Shift_JIS: `not supported: the name of the program: bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read`. An item is named in the message (`the name of the program in N`), and so are the variable and the file.
+- Compiled programs (`cobaltite compile`) read them the same way and refuse the same names with the same message: the encoding of the source goes into the program. Test cases `names-shift-jis-mf` (CALL and CANCEL of a PROGRAM-ID and an ENTRY in Japanese, by literal and by item, a file in ASSIGN) and `names-shift-jis-oo-mf` (INVOKE of a METHOD-ID in Japanese, the file of a class) in `apps/cobaltite-cli/tests/compile`.
+- Not yet: the names of queues and terminals in the area of a CD, which the communication module passes on as UTF-8; `cobaltite java`.
+- Test file `crates/cobaltite-interp/tests/run_time_names_in_source_encoding.rs` (Shift_JIS and EUC-JP).
+
 ## Keys
 
 `keys` has what is typed for each `ACCEPT` on the screen, which `--dialect MF`
@@ -1220,13 +1243,16 @@ With a database each session gets the language and territory of NLS_LANG of the 
 
 #### The same character set as the database
 
-When the character set of NLS_LANG is that of the database, Oracle converts nothing: it stores the bytes of a host variable as they are, and gives back those which the database has (Database Globalization Support Guide 19, "Should the NLS_LANG Setting Match the Database Character Set?", GUID-372A5104). Cobaltite sends and gets characters, which the database converts, so it refuses what would not stay the same bytes instead of changing it.
+Cobaltite connects to Oracle Database in the character set of NLS_LANG, as OCI does for Pro\*COBOL, and sends and gets the bytes of host variables as they are. Where that is the character set of the database, Oracle converts nothing: it stores the bytes as they are and gives back those which the database has (Database Globalization Support Guide 19, "Should the NLS_LANG Setting Match the Database Character Set?", GUID-372A5104). Where it is another, the database converts.
 
-- Refused going in: bytes which do not come back from their characters, such as X'ED40' of JA16SJIS (U+7E8A, which goes to X'FA5C'), X'8790' of the NEC row 13 (U+2252, to X'81E0'), or a byte which is no character (U+FFFD, to X'8148').
-- Refused coming back: a character which more than one code of the set is read as (U+7E8A, at X'ED40' and X'FA5C'), and U+FFFD, as the bytes which the database has are not known. This is only for values which the database gives into host variables (rows, values of blocks, descriptors, the SQLDA), not for the text of the program, such as that of the ORACA.
-- The character set of the database is NLS_CHARACTERSET of NLS_DATABASE_PARAMETERS, asked at each CONNECT in the block which sets the session. With different character sets the database converts, as above.
-- Tests: `codes_which_do_not_come_back_as_they_are_guid_372a5104` (sql/nls.rs). The Oracle Database Free of the tests is AL32UTF8, so the refusal with a JA16SJIS database has no test with a database; with AL32UTF8 on both sides (lobload.cbl) every valid text stays the same.
-- Not done: sending the bytes as they are, by binding through ODPI-C and JDBC in the character set of NLS_LANG.
+- In that set go: the text of statements; the values of CHAR, VARCHAR2, LONG and CLOB data (bind variables, elements of host tables bound to PL/SQL tables, rows, what blocks and RETURNING give back, the pieces of LOB READ and WRITE); the names of columns of DESCRIBE, which go into the SQLDA of Method 4 in this set too (11-9); and the messages of errors (ODPI-C `dpiCommonCreateParams.encoding`; [vendor/oracle/README.cobaltite.md](../vendor/oracle/README.cobaltite.md)). NCHAR, NVARCHAR2 and NCLOB data stay in UTF-8.
+- Codes which would not come back as they are from their characters reach the database as they are: X'8790' of the NEC row 13 (U+2252, which X'81E0' is too), X'ED40' (U+7E8A, also X'FA5C'), and bytes which are no character. Inside Cobaltite they are characters of the private use planes 15 and 16 which stand for their bytes (`decode_exact` in sql/nls.rs).
+- Refused: a `PIC N` host variable with a character which the set of NLS_LANG does not have, as it is sent in that set, while Pro\*COBOL sends it in that of NLS_NCHAR (4-33); bytes of the database which are no character of NLS_LANG into a `PIC N` host variable; a character of the private use planes 15 and 16 in NCHAR data, in the answers of the description with NLS_LANG of JA16SJIS or JA16EUC, and in the message of an error where the database does not carry bytes, as it would be taken for bytes; a user name or password which is not ASCII.
+- The statement cache of ODPI-C is off. The same text prepared once with and once without locators of LOBs got the statement of the other, and the server answered ORA-03106 (measured on Oracle Database Free 23.26.4).
+- With the interpreter of PL/SQL (`plsql = "interpreter"`), which has characters, not bytes, Cobaltite connects in UTF-8, as before. Then it refuses what would not stay the same bytes where the database has the character set of NLS_LANG. Going in: bytes which do not come back from their characters. Coming back: a character which more than one code of the set is read as (U+7E8A, at X'ED40' and X'FA5C'), and U+FFFD. This is only for values which the database gives into host variables, not for the text of the program, such as that of the ORACA.
+- Java keeps that refusal with a database too: the JDBC driver handles all character data in UCS2 (JDBC Developer's Guide 19, 4.4.3, GUID-CFA6BCB6), so it has no bytes of the database. The cross-check lists tests/oracle/samecharset-fffd.cbl as refused in Java.
+- The character set of the database is NLS_CHARACTERSET of NLS_DATABASE_PARAMETERS, asked at each CONNECT in the block which sets the session.
+- Tests: `bytes_as_they_are_guid_372a5104` and `codes_which_do_not_come_back_as_they_are_guid_372a5104` (sql/nls.rs), `pic_n_with_the_bytes_of_nls_lang_4_33` (sql.rs), `the_connection_is_in_the_character_set_of_nls_lang_guid_372a5104` (sql/database.rs), `a_user_name_or_password_which_is_not_ascii_dpi_common_create_params` (sql/oracle.rs), and the name of JA16SJIS in `oracle_method_4` (cobaltite-interp tests/sql/cases.rs). With Oracle Database Free, which is AL32UTF8: `texts_go_as_bytes_guid_372a5104` and `clobs_and_the_statement_cache` (sql/oracle.rs, connected in JA16SJIS, so the database converts), tests/oracle/nls.cbl, and samecharset-fffd.cbl (AL32UTF8 on both sides, U+FFFD comes as its bytes); tests/oracle-refused/nchar-plane16-picx.cbl and nchar-plane16-picn.cbl (U+100041 of NVARCHAR2). A database of JA16SJIS, which converts nothing, is not yet among the tests.
 
 ### Options of Pro*COBOL
 
@@ -2671,6 +2697,13 @@ COBOL 8.0), and what comes later overrides what comes before it:
    whichever machine runs Cobaltite; without `platform`, either of them is an error.
 3. The directives of `cobaltite.toml` and those of the command line.
 4. `$SET` in the source.
+
+**How the files of directives are read.** `cobol.dir`, `$COBDIR/etc/cobopt` and the files of `USE` and `DIRECTIVES` are read in the encoding of the sources (`--encoding`), such as Shift_JIS or EUC-JP. Details: [evidence.md](evidence.md#mf-directive-files).
+
+- Bytes which are no characters of that encoding are an error that names the file; they are never read as U+FFFD.
+- A file name in single quotes, as `USE'name'`, is refused: the pages searched put a parameter in double quotes or parentheses (HRCDRHCDIR0X), and none takes single quotes.
+- A directive of `cobol.dir` which the compiler rejects is refused at every level. Up to Enterprise Developer 2.3 the compiler passes over it (HHBUCHCOMP09 of 2.3); from 3.0 on it ends compilation (HHBUCHCOMP09 of 3.0 to 11.0).
+- Tests: `files_in_the_encoding_of_the_sources` and `names_of_files_in_single_quotes_hrcdrhcdir0x` (`directives.rs`), `rejected_directive_of_cobol_dir_hhbuchcomp09` (`mf_directives.rs`), `cobol_dir_by_the_encoding_hhbuchcomp09` (cobaltite-project).
 
 **Where the `$` goes.** A line of `$SET`, `$IF`, `$ELSE`, `$END` or `$DISPLAY` of Micro Focus has its `$` in column 7 in fixed and variable format and in column 1 in free format. With the dialect `mf`, such a line with its `$` elsewhere is refused: a program with it is not executed, and an analysis warns of it. Details: [evidence.md](evidence.md#mf-dollar-column).
 

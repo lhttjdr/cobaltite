@@ -2610,3 +2610,39 @@ Cobaltite の動作は [input.md](input.md#セッションの言語と地域) �
 - Pro\*COBOL Programmer's Guide 19（データ型とホスト変数）：NLS_LANG が設定されていない場合の記述はありません。Administrator's Reference 19 for Linux and UNIX：NLS_LANG のデフォルトはありません。
 - 404：`19/jjdbc/JDBC-and-globalization-support.html`、`19/nlspg/programming-in-multilingual-environment.html`、`19/lnoci/oci-globalization-support.html`、`19/nlspg/database-globalization-support-guide.pdf`、`19/ladbi/setting-language-preferences-for-client-connections.html`。
 - 未確認：Java のロケールから Oracle の言語と地域への対応（GDK LocaleMapper）。Cobaltite は CONNECT の後で自分でセッションを設定するので、これは使いません。
+
+<a id="mf-directive-files"></a>
+
+## Micro Focus：指令ファイル（T0247、2026-12-23）
+
+`cobol.dir`、`$COBDIR/etc/cobopt`、および `DIRECTIVES` と `USE` が指定するファイルは、ソースのエンコーディング（`--encoding`）で読みます。たとえば Shift_JIS や EUC-JP です。そのエンコーディングの文字でないバイトはエラーで、U+FFFD にはしません。テスト：`crates/cobaltite-rules/src/directives.rs` の `files_in_the_encoding_of_the_sources`。
+
+- マニュアルはこのファイルを「標準の ASCII のテキストファイル」と呼び（Server Express 4.0 SP2 日本語版 cycobc 10.2.6.2.3）、ほかの文字コードには触れていません。リテラル（`CONSTANT`、GUID-57C303C9）や注記行には日本語の文字が入りえて、日本語システムのコンパイラはソースと同じくシステムの文字コードで読みます。
+- UTF-8 のバイト順マークは取り除きません：コンパイラが取り除くと書いたページがなく、その場合は最初の指令が理解されません。
+
+単一引用符で囲んだ指令ファイル名（`USE'name'` など）は拒否します：調べたページはどれも指令のパラメータに単一引用符を認めておらず、メッセージはそのページを挙げます。テスト：`names_of_files_in_single_quotes_hrcdrhcdir0x`。
+
+- Visual COBOL 11.0 の HRCDRHCDIR0X：パラメータは二重引用符で囲み、代わりにかっこも使えます。
+- Visual COBOL 8.0 の HHBUCHCOMP0A と Enterprise Developer 2.3 の HHBUCHCOMP08：二重引用符またはかっこ。UNIX のコマンド行ではさらに `=`。
+- Server Express 4.0 SP2 の cycomp と cycobc：`"parameter"`、`=parameter`、`(parameter)`。そこの単一引用符は、`-C` のテキストや `COBOPT` を囲むシェルの引用符で、`options_of_cob` がすでにテストしています。
+- 調べたもの：すべての `reference/micro-focus/**/*.htm*` で、指令名の後に単一引用符のパラメータが続く書き方を検索しました。一致したのはページの JavaScript だけです。
+- Object COBOL 4.1、Server Express 2.0、2.2 SP1 の cyadir：「Parameters for directives are shown in quotation marks (" "), although you can use parentheses instead」。UNIX ではさらに `=`。指令の「quotation marks」が単一引用符でもよいと書いたページはここにありません。
+- ほかの指令のパラメータ（`cob -C "..."` の中でそのまま渡される `OOCTRL'-W'` など）で、コンパイラが単一引用符を引用符として扱うかは、別の調査タスクです。これまでどおり受け付けます。
+
+コンパイラが拒否する `cobol.dir` の指令は、ここではすべてのレベルで拒否します。マニュアルの記述はバージョンで異なります。テスト：`crates/cobaltite-rules/tests/mf_directives.rs` の `rejected_directive_of_cobol_dir_hhbuchcomp09`。
+
+- Server Express 4.0 SP2（日本語版 cycobc 10.2.6.2.1）と Enterprise Developer 2.1、2.2、2.2 Update 1 と 2、2.3（日本語版 HHBUCHCOMP09。amc.rocketsoftware.co.jp の `/manuals/ED21/html/` などの下にあります。2.3 はすでに `reference/` にあり、ほかは 2026-12-23 に取得）：`cobol.dir` の指令がコンパイラに拒否されてもコンパイルは継続します。コマンド行の指令、またはコマンド行で指定した指令ファイルの指令が拒否されると、コンパイルは終了します。
+- Visual COBOL 3.0 ～ 11.0、Enterprise Developer 3.0、4.0、6.0、8.0、10.0、11.0（日本語版 HHBUCHCOMP09、2026-12-23 に amc.rocketsoftware.co.jp から `reference/` に取得）：コマンド行や指令ファイルの指令がコンパイラに拒否されると、コンパイルは打ち切られます。`cobol.dir` の例外はありません。
+- 見つからなかったもの：Net Express 5.1 ～ 6.0 のこのページ（`NX51` は 404、ここにある Net Express 5.1 WS1 と 6.0 のマニュアルにこの文はありません）。ここにある Enterprise Developer 10.0 ～ 12.0 の英語ページは、拒否された指令に COBSQL（CSQL-I-006）でしか触れていません。
+- レベル 18 以下でも飛ばさない理由：ソース外の指令はテキストの行で、どれが `cobol.dir` から来たかを示しません。また `Settings::apply` の拒否は、コンパイラの拒否（その指令がない、ページにない値）と Cobaltite がしないこととを区別しません。後者を飛ばすと、コンパイラが受け付ける指令なしでプログラムを実行することになります。そのためプログラムは実行しません。飛ばすには、`options.rs` と外部指令を読むコードの両方でこの区別が必要です。
+
+## Pro\*COBOL：データベースと同じ文字セットでのバイトのそのままの受け渡し（T0251、2026-12-23）
+
+ODPI-C はホスト変数のバイトをそのまま渡せます。接続が NLS_LANG の文字セットをエンコーディングとして持ち、以後の入出力のテキストはすべてその文字セットのバイトになります。JDBC にはその方法がないので、Java は [input.md](input.md#データベースと同じ文字セット) の拒否を続けます。crate oracle にはそのための関数があります（`vendor/oracle/README.cobaltite.md`）。Rust のランタイムは T0252 からそれを使っています。以下は調べた内容です。
+
+- ODPI-C（odpi-c.readthedocs.io、`structs/dpiCommonCreateParams.html`）：`encoding` は「Specifies the encoding to use for CHAR data ... Either an IANA or Oracle specific character set name is expected」、`nencoding` は NCHAR について同じです。既定値は `dpiContextCreateParams.defaultEncoding` で、設定がなければ「UTF-8」です（`structs/dpiContextCreateParams.html`）。crate oracle 0.6.3（`vendor/oracle/src/context.rs`）は既定値のままなので、Cobaltite は現在 UTF-8 で接続しています。
+- ODPI-C でそのエンコーディングになるテキスト：`dpiConn_prepareStmt` の SQL（「as a byte string in the encoding used for CHAR data」、`functions/dpiConn.html`）、ユーザー名とパスワード、`dpiQueryInfo.name`（列名）、CHAR の値の `dpiBytes.ptr`、および `dpiErrorInfo.message`。その `encoding` は「For OCI errors ... is the CHAR encoding used when the connection was created」です（`structs/dpiErrorInfo.html`）。`dpiVar_setFromBytes` は与えられたバイトをそのまま受け取ります（`functions/dpiVar.html`）。
+- crate oracle 0.6.3 はこれらをすべて UTF-8 として読み（`src/lib.rs` と `src/sql_value.rs` の `String::from_utf8_lossy`、`src/sql_type/lob.rs` の CLOB の `str::from_utf8`）、`encoding` を設定する手段もありません。バイトを渡すにはパッチが必要です：コネクタのエンコーディング、バイトからの文、バイトとしての CHAR の値と CLOB、バイトとしてのエラーメッセージと列名。
+- データベースの文字セットは CONNECT の後で初めて分かります（T0249 のセッションブロック）が、エンコーディングは ODPI-C の接続時に決まります。したがって接続は常に NLS_LANG の文字セットを使う必要があり、これは Pro\*COBOL の OCI と同じです。データベースの文字セットが異なれば、Cobaltite の変換表ではなく Oracle が変換します。
+- JDBC Developer's Guide 19、4.4.3「Class oracle.sql.CHAR」（GUID-CFA6BCB6）：「All Oracle JDBC drivers handle all character data in the Java UCS2 character set. Using the oracle.sql.CHAR does not prevent conversions between the database character set and UCS2 character set」。GUID-98B72A83：「oracle.sql.CHAR is not an exact representation of the data in Oracle format. oracle.sql.CHAR is constructed from java.lang.String」。第 19 章「Globalization Support」：NLS_LANG は「has no effect」。したがって JDBC では CHAR データのデータベース上のバイトは得られません。RAW にキャストする SQL（UTL_RAW）なら得られますが、文が変わってしまいます。
+- テスト用の JA16SJIS データベース：gvenzl/oracle-free（`tools/oracle-db.sh` のイメージ）のデータベースは作成済みで、文字セットを設定する手段はありません（README に記載なし）。oracle/docker-images の `OracleDatabase/SingleInstance/dockerfiles/23.26.0/Containerfile.free` は download.oracle.com の RPM から Oracle Free を構築し、その `createDB.sh` は `oracle-free-26ai configure` でデータベースを作る前に `ORACLE_CHARACTERSET`（既定値 AL32UTF8）を `oracle-free-26ai.conf` の `CHARSET` に書き込みます。したがってこのイメージの初回起動で `-e ORACLE_CHARACTERSET=JA16SJIS` を指定すれば JA16SJIS のデータベースが得られます。まだ試していません。

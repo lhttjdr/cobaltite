@@ -270,6 +270,30 @@ mod tests {
         assert_eq!(tabs(&s), Some(1));
     }
 
+    /// The directives from outside are kept by the encoding too, in which their files are read (directives.rs of
+    /// cobaltite-rules, HHBUCHCOMP09): the same `cobol.dir` in Shift_JIS is read again when the encoding of the
+    /// settings changes, and the thread keeps the encoding it had (T0247).
+    #[test]
+    fn cobol_dir_by_the_encoding_hhbuchcomp09() {
+        let f = Folder::new("encoding", &[]);
+        // 日本 in Shift_JIS.
+        std::fs::write(f.0.join("cobol.dir"), b"CONSTANT MSG \"\x93\xfa\x96\x7b\"\n").unwrap();
+        f.age("cobol.dir");
+        let mut s = mf(&f, &[]);
+        s.encoding = "Shift_JIS".into();
+        assert_eq!(crate::outside_directives(&s).unwrap().outside, ["CONSTANT MSG \"日本\""]);
+        s.encoding = "EUC-JP".into();
+        let error = crate::outside_directives(&s).unwrap_err();
+        assert!(error.contains("cobol.dir: it has bytes which are no characters of EUC-JP"), "{error}");
+        s.encoding = "Shift_JIS".into();
+        let before = found();
+        assert_eq!(crate::outside_directives(&s).unwrap().outside, ["CONSTANT MSG \"日本\""]);
+        assert_eq!(found(), before, "kept for Shift_JIS");
+        assert_eq!(cobaltite_core::util::thread_source_encoding(), None);
+        s.encoding = "no-such-code-set".into();
+        assert!(crate::outside_directives(&s).unwrap_err().contains("Unknown encoding: no-such-code-set"));
+    }
+
     /// A rule file and the one it extends (docs/rules.md): a change of either is seen; without one the rules
     /// are not loaded again (T0219).
     #[test]

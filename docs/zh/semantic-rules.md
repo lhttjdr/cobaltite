@@ -85,12 +85,19 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 - `DBCS`（HRCDRHCDIR2I）和 `EOF-1A`（GUID-F58A04C3）的默认值；
 - 文件名的分隔符 `\` 或 `/`（BKFHFHNAMEU002），以及副本的扩展名 `COPYEXT`（HRCDRHCDIR27）；
 - `LINE SEQUENTIAL` 文件的行尾：Windows 上是 x"0D0A"，UNIX 上是 x"0A"（BKFHFHORGSS005）。在 Windows 上，只以 x"0A" 结尾的行也能读取；在 UNIX 上读到以 x"0D0A" 结尾的行时，其中有一个前面没有 NUL 的控制字符，程序作为未知而结束。没有 `platform` 时，这类文件既不读也不写：程序在第一次 `READ` 或 `WRITE` 一行时结束，消息会说明如何设置它；
-- `$COBDIR/etc/cobopt` 和 `COBOPT` 中的 `-C` 选项是否有效：只在 UNIX 上（GUID-BC811861）。
+- `$COBDIR/etc/cobopt` 和 `COBOPT` 中的 `-C` 选项是否有效：只在 UNIX 上（GUID-BC811861）；
+- 从级别 20 起 `P64` 下 `RETURN-CODE` 的大小：UNIX 上为 8 字节（HRCDRHCDIR5S）。在 Windows 上以及没有 `platform` 时，这样的程序有布局但不运行，因为页面在那里说法不一（见 [compatibility.md](compatibility.md) 中的 `P64`）。
 
 没有设置 `platform` 时，有两处可见的变化：
 
 - 读写 `LINE SEQUENTIAL` 文件的 Micro Focus 程序会在那里结束。以前，行尾和运行 Cobaltite 的机器相同。
 - 存在 `$COBDIR/etc/cobopt` 或设置了 `COBOPT`（即使为空）时，每个 Micro Focus 源代码在读取之前就被拒绝，消息会指出找到的文件或变量以及 `platform` 设置。以前，它们在 UNIX 主机上被读取，在 Windows 上被忽略。
+
+8 字节的 `RETURN-CODE`（Micro Focus 的 `RTNCODE-SIZE"8"`）以其低 32 位交给系统。没有页面说明系统从 8 字节中得到什么，所以这是 Cobaltite 的做法，而不是手册的规定。
+
+- 解释器、编译后的程序和 Java 都保留低 32 位。
+- 运行的退出状态因此是最低的字节，与 4 字节时相同。
+- `run --json` 把这 32 位作为 "returned" 报告，所以超出它们的值会显示为另一个数。
 
 ### 规则从何而来
 

@@ -205,6 +205,58 @@ fn giving_to_the_system() {
     let _ = std::fs::remove_dir_all(&folder);
 }
 
+/// RTNCODE-SIZE"8" (HRCDRHCDIR5S), which P64 sets on UNIX (HRCDRHCDIR92): RETURN-CODE is PIC S9(18) COMP in 8
+/// bytes, a long in Java, also where a program which is called gives it back through the system area of 8 bytes
+/// (HRLHLHPDF804), as in the interpreter.
+#[test]
+fn return_code_of_eight_bytes_hrcdrhcdir5s() {
+    let data = "01 R PIC S9(18) COMP-5.\n01 E PIC -9(18).";
+    let main = "MOVE 123456789012345678 TO RETURN-CODE ADD 1 TO RETURN-CODE MOVE RETURN-CODE TO E DISPLAY E \
+                CALL 'SUB' MOVE RETURN-CODE TO E DISPLAY E \
+                CALL 'SUB' RETURNING R MOVE R TO E DISPLAY E \
+                MOVE -3 TO RETURN-CODE CALL 'SUB' ADD RETURN-CODE TO R MOVE R TO E DISPLAY E \
+                MOVE 0 TO RETURN-CODE STOP RUN.";
+    let group = vec![
+        format!("$SET P64\n{}", program("M", data, "", "", main)),
+        format!("$SET P64\n{}", program("SUB", "", "", "", "MOVE 5000000000 TO RETURN-CODE GOBACK.")),
+    ];
+    on_unix(|| check_groups_by("mf-return-code-8", &[group], &[], Dialect::MicroFocus));
+    // RTNCODE-SIZE"8" itself, on either platform; addresses then keep 4 bytes, and so does the system area, through
+    // which a RETURN-CODE comes back as a MOVE to COMP-5 of 4 bytes (HRLHLHPDF804): its high bytes are cut.
+    let alone = "MOVE 123456789012345678 TO RETURN-CODE ADD 1 TO RETURN-CODE MOVE RETURN-CODE TO E DISPLAY E MOVE 0 TO RETURN-CODE STOP RUN.";
+    let explicit = vec![format!("$SET RTNCODE-SIZE\"8\"\n{}", program("M", data, "", "", alone))];
+    check_groups_by("mf-rtncode-size-8", &[explicit], &[], Dialect::MicroFocus);
+    let four = "01 R PIC S9(9) COMP-5.\n01 E PIC -9(18).";
+    let through = "CALL 'SUB' MOVE RETURN-CODE TO E DISPLAY E CALL 'SUB' RETURNING R MOVE R TO E DISPLAY E \
+                   CALL 'GIVER' MOVE RETURN-CODE TO E DISPLAY E MOVE 0 TO RETURN-CODE STOP RUN.";
+    let area = vec![
+        format!("$SET RTNCODE-SIZE\"8\"\n{}", program("M", four, "", "", through)),
+        format!("$SET RTNCODE-SIZE\"8\"\n{}", program("SUB", "", "", "", "MOVE -5000000000 TO RETURN-CODE GOBACK.")),
+        // Once with GIVING, so that its class keeps the system area, which then has the RETURN-CODE.
+        format!("$SET RTNCODE-SIZE\"8\"\n{}", program("GIVER", "01 N PIC 9 VALUE 0.", "", "", "MOVE 5000000000 TO RETURN-CODE IF N = 1 GOBACK GIVING 2 END-IF GOBACK.")),
+    ];
+    assert_eq!(common::interpreted_by(&area, Dialect::MicroFocus), "-000000000705032704\n-000000000705032704\n 000000000705032704\n");
+    check_groups_by("mf-rtncode-size-8-area-4", &[area], &[], Dialect::MicroFocus);
+}
+
+/// A CALL between programs whose RETURN-CODE differ in size, through the system area, is refused when it is made
+/// (HRCDRHCDIR5S), in Java as in the interpreter; one which is not made does not stop the run.
+#[test]
+fn return_codes_of_other_sizes_hrcdrhcdir5s() {
+    let main = |procedure: &str| format!("$SET P64\n{}", program("M", "01 F PIC 9 VALUE 0.", "", "", procedure));
+    let sub = format!("$SET P64 RTNCODE-SIZE\"4\"\n{}", program("SUB", "", "", "", "MOVE 7 TO RETURN-CODE GOBACK."));
+    let not_made = vec![main("DISPLAY 'BEFORE' IF F = 1 CALL 'SUB' END-IF DISPLAY 'AFTER' STOP RUN."), sub.clone()];
+    on_unix(|| check_groups_by("mf-return-codes-not-made", &[not_made], &[], Dialect::MicroFocus));
+    let made = vec![main("DISPLAY 'BEFORE' CALL 'SUB' DISPLAY 'AFTER' STOP RUN."), sub];
+    let why = "M calls SUB, whose RETURN-CODE has 4 bytes and its own 8";
+    let (interpreted, failures) = on_unix(|| {
+        (common::interpreted_failure(&made, Dialect::MicroFocus), common::java_failures("mf-return-codes-made", &[made.clone()], Dialect::MicroFocus))
+    });
+    assert!(interpreted.contains(why), "{interpreted}");
+    assert!(failures.contains(why), "{failures}");
+    on_unix(|| check_groups_by("mf-return-codes-made-shown", &[made], &[], Dialect::MicroFocus));
+}
+
 /// Records of different lengths as Micro Focus has them (run.files.length-of-record =
 /// "micro-focus"): a header of 128 bytes, and one before each record, of 4 bytes if records
 /// can have 4095 or more. The files are compared as well.

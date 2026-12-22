@@ -137,6 +137,29 @@ IBM 方言では、マルチバイト文字（ソースの符号化で 2 バイ�
 
 一つのプログラムのソースのエンコーディングが異なるとき、`cobaltite java` はそれを拒否します。すべてのソースのリテラルを一つのエンコーディングで変換するからです。
 
+リテラルが与える名前は、ソースのエンコーディングにおけるそのリテラルの文字であり、ソースに書かれたプログラム名と同じです。`--encoding Shift_JIS` で読んだソースの `ENTRY "日本語"` は入口点 日本語 です。
+
+- 対象は ENTRY（HRLHLHPDF902）、EXTERNAL データ、METHOD-ID（HRLHLHOOXT07）、CLASS-CONTROL のクラスのファイル、クラスの Java 名、EXEC CICS の MAP、MAPNAME が作る名前（HRCDRHCDIR8X）です。
+- CALL や CANCEL の national リテラルも、ソースのエンコーディングで渡します。
+- 入口点の名前の 127 バイトの上限（HRPGRHPROG03）は、ソースのエンコーディングのバイトで数えます。漢字 60 文字は Shift_JIS では 120 バイト、UTF-8 では 180 バイトです。
+- `CHARSET"EBCDIC"` では、名前は EBCDIC リテラルの ASCII 文字で、CALL と同じです（HRCDRHCDIR1T）。ASCII 以外のバイトは拒否します。名前の中でそれがどの文字かを述べたページはありません（HRCDRHCDIR1T と Server Express 2.0 の prnals 8.11 を確認）。
+- MAPNAME で拒否するもの：PROGRAM-ID、ENTRY、CALL、CANCEL の、ASCII 以外の文字を含み 8 バイトを超える名前。MAPNAME は「先頭 8 文字」を残しますが、2 バイトの文字を 1 文字と数えるか 2 と数えるかを述べたページはありません（Visual COBOL 11.0 の HRCDRHCDIR8X、Object COBOL 4.1 と Server Express 2.0 から 5.0 の cyadir）。8 バイト以下の名前はどちらでも同じです。
+- UTF-8 でないソースの national リテラル（`N"…"`）はその文字です。中間表現への変換が内部エラーで止まることはなくなりました。
+- 中間表現への変換時に拒否するもの：エンコーディングの文字でないバイトを含む名前。16 進リテラルで起こりえます。`ENTRY X"81FD": bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read`。
+- テストファイル `crates/cobaltite-interp/tests/names_in_source_encoding.rs`（Shift_JIS と EUC-JP）。
+
+`cobaltite run` は、プログラムが実行時に与える名前もソースのエンコーディングで読みます。`CALL "日本語"` も、N に 日本語 が入っているときの `CALL N` も、プログラム 日本語 を見つけます。
+
+- 対象は CALL と CANCEL（プログラムまたは入口点）、INVOKE（メソッド）、ASSIGN のファイル名、環境変数の名前と値、"respondsTo"、"implements"、Callback と SortedCollection のメソッドが受け取る名前、ENABLE と DISABLE の KEY です。
+- UNIX では、ファイル名はプログラムのバイトのままファイルシステムに渡します。Shift_JIS の `ASSIGN "データ.txt"` は、UTF-8 の名前ではなく、名前が X'8366815B835E2E747874' のファイルを開きます。Windows ではファイルシステムに文字を渡します。バイトの検査は変わらず、エンコーディングの文字でないバイトは拒否します。
+- プログラムが環境変数に設定したパス（Micro Focus のファイル名マッピングが読みます。BKFHFHNAMEU002）も同じです。実行環境から来たパスは、名前の残りとバイトとして連結します。
+- UNIX では環境変数の名前と値もバイトです。`DISPLAY "dd_日本" UPON ENVIRONMENT-NAME`、ACCEPT FROM ENVIRONMENT、ファイル名マッピングが探す変数（`dd_` と要素、COBDATA、MFEXTMAP、COBDIR）は、プログラムのバイトを使います。COBDATA のフォルダ（HRENRHENVV01）はこのバイトで探し、mfextmap.dat（BKFHFHNAMES016、BKFHFHNAMES017）もこのバイトで読みます。mfextmap.dat の内容もバイトです。Windows では名前は UTF-8 なので、mfextmap.dat も UTF-8 として照合します。
+- 区切り文字、`$`、実行時構成の引用符とエスケープ文字（`filename_quote_char`、`filename_escape_char`）、大文字小文字を区別しない英字は、そのエンコーディングの文字の先頭でだけ認識します。Shift_JIS の文字の 2 バイト目（表 の X'5C' や タ の X'5E' など）はどれにもなりません。
+- 文が何かをする前に拒否するもの：エンコーディングの文字でないバイトを含む名前。たとえば Shift_JIS の `CALL X"81FD"` は `not supported: the name of the program: bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read` となります。メッセージには項目（`the name of the program in N`）や、環境変数とファイルも示します。
+- コンパイルしたプログラム（`cobaltite compile`）も同じように読み、同じ名前を同じメッセージで拒否します。ソースのエンコーディングはプログラムに入ります。テストケースは `apps/cobaltite-cli/tests/compile` の `names-shift-jis-mf`（日本語の PROGRAM-ID と ENTRY の、リテラルと項目による CALL と CANCEL、ASSIGN のファイル）と `names-shift-jis-oo-mf`（日本語の METHOD-ID の INVOKE、クラスのファイル）です。
+- 未対応：CD の領域にあるキューと端末の名前（通信モジュールはまだ UTF-8 として渡します）、`cobaltite java`。
+- テストファイル `crates/cobaltite-interp/tests/run_time_names_in_source_encoding.rs`（Shift_JIS と EUC-JP）。
+
 ## キー
 
 `keys` には、画面に対する各 `ACCEPT` で打ち込まれる内容を書きます。画面は `--dialect MF` に[あり](compatibility.md#micro-focus-の画面)、`--dialect GC` にも[あります](compatibility.md#gnucobol-の画面)：
@@ -915,13 +938,16 @@ Globalization Support Guide は日本語の文字セットの対応表を示し�
 
 #### データベースと同じ文字セット
 
-NLS_LANG の文字セットがデータベースのものと同じとき、Oracle は何も変換しません。ホスト変数のバイトをそのまま格納し、データベースにあるバイトをそのまま返します（Database Globalization Support Guide 19、「Should the NLS_LANG Setting Match the Database Character Set?」、GUID-372A5104）。Cobaltite は文字を送り受け取り、変換はデータベースが行うので、同じバイトのままにならない値は黙って変えずに拒否します。
+Cobaltite は、OCI が Pro\*COBOL のためにするのと同じく NLS_LANG の文字セットで Oracle Database に接続し、ホスト変数のバイトをそのまま送り、そのまま受け取ります。その文字セットがデータベースのものと同じとき、Oracle は何も変換しません。バイトをそのまま格納し、データベースにあるバイトをそのまま返します（Database Globalization Support Guide 19、「Should the NLS_LANG Setting Match the Database Character Set?」、GUID-372A5104）。違うときはデータベースが変換します。
 
-- 送るときに拒否：文字から戻すと同じバイトにならないもの。たとえば JA16SJIS の X'ED40'（U+7E8A で、X'FA5C' になる）、NEC 13 区の X'8790'（U+2252 で、X'81E0' になる）、文字でないバイト（U+FFFD で、X'8148' になる）。
-- 受け取るときに拒否：その文字セットで複数のコードが読まれる文字（U+7E8A は X'ED40' と X'FA5C'）と U+FFFD。データベースにあるバイトがわからないためです。これはデータベースがホスト変数に入れる値（行、ブロックの値、記述子、SQLDA）だけが対象で、ORACA のテキストのようなプログラム自身のテキストは対象外です。
-- データベースの文字セットは NLS_DATABASE_PARAMETERS の NLS_CHARACTERSET で、CONNECT のたびに、セッションを設定するブロックの中で問い合わせます。文字セットが違うときは、上のとおりデータベースが変換します。
-- テスト：`codes_which_do_not_come_back_as_they_are_guid_372a5104`（sql/nls.rs）。テストの Oracle Database Free は AL32UTF8 なので、JA16SJIS のデータベースでの拒否にはデータベースを使うテストがありません。両側が AL32UTF8 のとき（lobload.cbl）、正しいテキストはすべて変わりません。
-- 未対応：NLS_LANG の文字セットで ODPI-C と JDBC からバインドし、バイトをそのまま送ること。
+- その文字セットで送受信するもの：文のテキスト、CHAR、VARCHAR2、LONG と CLOB のデータの値（バインド変数、PL/SQL 表にバインドするホスト表の要素、行、ブロックと RETURNING が返す値、LOB READ と WRITE の各部分）、DESCRIBE の列名（Method 4 の SQLDA にもこの文字セットで入る、11-9）、エラーのメッセージ（ODPI-C `dpiCommonCreateParams.encoding`、[vendor/oracle/README.cobaltite.md](../../vendor/oracle/README.cobaltite.md)）。NCHAR、NVARCHAR2 と NCLOB のデータは UTF-8 のままです。
+- 文字から戻すと同じバイトにならないコードも、そのままデータベースに届きます。NEC 13 区の X'8790'（U+2252 で、X'81E0' も同じ文字）、X'ED40'（U+7E8A で、X'FA5C' も同じ）、文字でないバイトです。Cobaltite の内部では、そのバイトを表す私用面 15 と 16 の文字になります（sql/nls.rs の `decode_exact`）。
+- 拒否するもの：NLS_LANG の文字セットにない文字を持つ `PIC N` のホスト変数。その文字セットで送るためで、Pro\*COBOL は NLS_NCHAR の文字セットで送ります（4-33）。データベースのバイトで NLS_LANG の文字でないものを `PIC N` のホスト変数に入れること。NCHAR のデータ、NLS_LANG が JA16SJIS か JA16EUC のときの記述ファイルの応答、データベースがバイトを運ばないときのエラーのメッセージにある私用面 15 と 16 の文字。バイトと取り違えるためです。ASCII でないユーザー名とパスワード。
+- ODPI-C の文キャッシュは使いません。同じテキストを LOB ロケータありとなしで一度ずつ準備すると、もう一方の文が使われ、サーバーは ORA-03106 を返しました（Oracle Database Free 23.26.4 で実測）。
+- PL/SQL インタプリタ（`plsql = "interpreter"`）はバイトでなく文字を扱うので、Cobaltite は以前どおり UTF-8 で接続します。そのうえで、データベースの文字セットが NLS_LANG のものと同じとき、Cobaltite は同じバイトのままにならない値を拒否します。送るときは、文字から戻すと同じバイトにならないもの。受け取るときは、その文字セットで複数のコードが読まれる文字（U+7E8A は X'ED40' と X'FA5C'）と U+FFFD。これはデータベースがホスト変数に入れる値だけが対象で、ORACA のテキストのようなプログラム自身のテキストは対象外です。
+- Java はデータベースがあってもこの拒否を続けます。JDBC ドライバはすべての文字データを UCS2 で扱い（JDBC Developer's Guide 19、4.4.3、GUID-CFA6BCB6）、データベースのバイトを持たないためです。クロスチェックは tests/oracle/samecharset-fffd.cbl を Java で拒否されるものとして挙げています。
+- データベースの文字セットは NLS_DATABASE_PARAMETERS の NLS_CHARACTERSET で、CONNECT のたびに、セッションを設定するブロックの中で問い合わせます。
+- テスト：`bytes_as_they_are_guid_372a5104` と `codes_which_do_not_come_back_as_they_are_guid_372a5104`（sql/nls.rs）、`pic_n_with_the_bytes_of_nls_lang_4_33`（sql.rs）、`the_connection_is_in_the_character_set_of_nls_lang_guid_372a5104`（sql/database.rs）、`a_user_name_or_password_which_is_not_ascii_dpi_common_create_params`（sql/oracle.rs）、`oracle_method_4` の JA16SJIS の名前（cobaltite-interp tests/sql/cases.rs）。AL32UTF8 の Oracle Database Free で：`texts_go_as_bytes_guid_372a5104` と `clobs_and_the_statement_cache`（sql/oracle.rs、JA16SJIS で接続するのでデータベースが変換）、tests/oracle/nls.cbl、samecharset-fffd.cbl（両側が AL32UTF8 で、U+FFFD はそのバイトで返る）、tests/oracle-refused/nchar-plane16-picx.cbl と nchar-plane16-picn.cbl（NVARCHAR2 の U+100041）。何も変換しない JA16SJIS のデータベースは、まだテストにありません。
 
 ### Pro*COBOL のオプション
 
@@ -1828,6 +1854,13 @@ cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
 2. `$COBDIR/etc/cobopt` の `-C` オプション、次に環境変数 `COBOPT` のもの。マニュアルはこれらを UNIX のみのものとしているので、Cobaltite を動かすマシンにかかわらず、規則の `platform` が `"unix"` のときだけ読みます。`platform` がなければ、どちらかがあるとエラーになります。
 3. `cobaltite.toml` の指令とコマンドラインの指令。
 4. ソースの中の `$SET`。
+
+**指令ファイルの読み方。** `cobol.dir`、`$COBDIR/etc/cobopt`、`USE` と `DIRECTIVES` のファイルは、ソースのエンコーディング（`--encoding`）で読みます。たとえば Shift_JIS や EUC-JP です。詳細は [evidence.md](evidence.md#mf-directive-files)。
+
+- そのエンコーディングの文字でないバイトはエラーで、メッセージはファイル名を示します。U+FFFD として読むことはしません。
+- 単一引用符で囲んだファイル名（`USE'name'` など）は拒否します：調べたページはパラメータを二重引用符かかっこで囲み（HRCDRHCDIR0X）、単一引用符を認めるものはありません。
+- コンパイラが拒否する `cobol.dir` の指令は、すべてのレベルで拒否します。Enterprise Developer 2.3 まではコンパイラがそれを飛ばし（2.3 の HHBUCHCOMP09）、3.0 からはコンパイルが終了します（3.0 ～ 11.0 の HHBUCHCOMP09）。
+- テスト：`files_in_the_encoding_of_the_sources` と `names_of_files_in_single_quotes_hrcdrhcdir0x`（`directives.rs`）、`rejected_directive_of_cobol_dir_hhbuchcomp09`（`mf_directives.rs`）、`cobol_dir_by_the_encoding_hhbuchcomp09`（cobaltite-project）。
 
 **`$` の位置。** Micro Focus の `$SET`、`$IF`、`$ELSE`、`$END`、`$DISPLAY` の行は、固定形式と可変形式では `$` を 7 桁目に、自由形式では 1 桁目に置きます。方言 `mf` では、`$` がそれ以外の位置にあるこの種の行は拒否されます。それを含むプログラムは実行されず、解析では警告が出ます。詳細は [evidence.md](evidence.md#mf-dollar-column)。
 

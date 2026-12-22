@@ -355,8 +355,12 @@ impl Lowerer<'_> {
             return Some(error(node, format!("not supported: the literal {text}")));
         };
         if prefix == "N" {
-            let bytes = self.bytes_of(&content, node);
-            return Some(bytes.map(|b| Operand::National(national(&b).expect("is UTF-8"))));
+            // The characters as the source has them; `bytes_of` refuses those whose bytes are not
+            // known. Its bytes are in the encoding of the source, which need not be UTF-8.
+            if let Err(e) = self.bytes_of(&content, node) {
+                return Some(Err(e));
+            }
+            return Some(Ok(Operand::National(national(content.as_bytes()).expect("a str is UTF-8"))));
         }
         let digits: Option<Vec<u8>> = content.chars().map(|c| c.to_digit(16).map(|d| d as u8)).collect();
         Some(match digits {

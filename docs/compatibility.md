@@ -349,7 +349,7 @@ What came with which version: [compatibility-notes.md](compatibility-notes.md#no
   blocks of PL/SQL with cursor variables, dynamic SQL of methods 1 to 4 and the descriptors of ANSI dynamic SQL, in the
   interpreter and compiled programs
   ([A database for Pro\*COBOL](input.md#a-database-for-procobol)).
-- With a database each session has the language and territory of NLS_LANG of the description, or of the instance without it, not those of the process or the JVM (GUID-86A29834, GUID-1344B558). SQLERRMC, SQLERRML and `CALL "SQLGLM"` count bytes of the character set of NLS_LANG (19, 8.3.4.4, 8-11), and where that is the character set of the database, which then converts nothing (GUID-372A5104), bytes which would not stay the same are refused ([character sets](input.md#character-sets)).
+- With a database each session has the language and territory of NLS_LANG of the description, or of the instance without it, not those of the process or the JVM (GUID-86A29834, GUID-1344B558). SQLERRMC, SQLERRML and `CALL "SQLGLM"` count bytes of the character set of NLS_LANG (19, 8.3.4.4, 8-11). Cobaltite connects in that set, as OCI does, and sends and gets the bytes of host variables as they are, which a database of the same set keeps (GUID-372A5104); with the interpreter of PL/SQL, and in Java, whose JDBC driver has characters only (GUID-CFA6BCB6), bytes which would not stay the same there are refused ([the same character set as the database](input.md#the-same-character-set-as-the-database)).
 - The lines of the source and of the members of `EXEC SQL INCLUDE` (not of copybooks of COPY, GUID-0499C071) are read as FORMAT and IRECLEN of Pro\*COBOL say: with FORMAT=ANSI, the default, only in the format
   FIXED, with FORMAT=VARIABLE (from 11.1 on) in the format VARIABLE, and no text after column IRECLEN; another
   program is not executed. Columns and IRECLEN count bytes of `--encoding` (indirect evidence, decided by the user
@@ -465,9 +465,11 @@ rule which was measured with them is one of `GC+IBM` or `GC+MF`, and no evidence
 | `SYNCHRONIZED` | ✔ | ✔ ²¹ | ✔ | ✘ ²² | ✔ |
 | `USAGE BIT` | – | ✘ | ✔ | ✔ | ✔ |
 
-²⁰ With `$SET P64` or `--directives P64`, for layouts only: `POINTER`, `PROCEDURE-POINTER` and `PROGRAM-POINTER`
+²⁰ With `$SET P64` or `--directives P64`: `POINTER`, `PROCEDURE-POINTER` and `PROGRAM-POINTER`
 take 8 bytes (HRCDRHCDIR92; HRLHLHCLANU945 of 8.0 to 11.0), `OBJECT REFERENCE` and `INDEX` stay 4 (HRLHLHPDF40Q).
-Runs are refused, as `P64` sets `RTNCODE-SIZE"8"`. Tests: `micro_focus_64_bits` in
+`P64` sets `RTNCODE-SIZE"8"`, a `RETURN-CODE` of 8 bytes: from level 20 on on UNIX alone (HRCDRHCDIR5S), so
+programs run with `platform = "unix"` in the rules and get layouts only on Windows or without `platform`; at levels
+16 to 19 on any platform; up to level 15 they get layouts only. Tests: `micro_focus_64_bits` in
 `crates/cobaltite-semantics/tests/model.rs` and `micro_focus_run_time_directives` in
 `crates/cobaltite-rules/src/options.rs`.
 
@@ -703,6 +705,7 @@ statement's operation, the tables it reads have `SELECT`; `DECLARE CURSOR` count
 | Columns of fixed and variable format in an encoding of more than one byte a character | ◐ bytes of `--encoding`, UTF-8 included, for MF, IBM, GC and Pro\*COBOL, also in copybooks; the columns of Koopa elsewhere. UTF-8: IBM ◐, as Enterprise COBOL for z/OS reads only EBCDIC sources (SC27-8714-03, p. 353) and the direct evidence, a column as a byte position (SC28-3117-01, p. 648), is from COBOL for Linux on x86 1.2, which is not a version of the dialect; GC ✔ (cobc 3.2, measured), MF ◐, as its pages say it only of free format (256 bytes of UTF8, `qEqyn_rdUHZxTI1S~ofKyA`) and of a column in general (glossary); Pro\*COBOL from 11.1 refuses UTF-8 which is not ASCII. Tab stops count these bytes too (MF ◐: no page says it of tabs outright). Not executed: a character across the end of an area, one whose bytes are not known, and UTF-16 where the columns are bytes ([input.md](input.md#the-encoding-of-the-source)) |
 | End of the program text of variable format | ◐ column 250, in bytes. GC ✔: text after it ignored (cobc 3.2, measured); MF ◐: text after it refused, as its pages give only the limit, "250 single-byte or 125 double-byte characters" (HRLHLHINTR01U999, `OBGYGeKWSP4ZyaeXvNcpBQ`); IBM: refused, as its extended source format (area B to column 252, SC28-3117-01, p. 45) is not supported, and so is `SRCFORMAT` in a `PROCESS` or `CBL` statement (SC28-3118-01, p. 284); other dialects refused. A character across column 250 is not executed ([input.md](input.md#the-encoding-of-the-source)) |
 | Continuation of a literal with multibyte characters | IBM ✔ refused, also a DBCS literal (SC28-3117-01, p. 48; of DBCS characters, SC27-8713-03, p. 58); MF ✔ continues a mixed literal (HRLHLHDBCS01S015, "This restriction has been removed") and refuses an N or G literal (HRLHLHDBCS01S012, HRLHLHDBCS01S013); GC continues all ([input.md](input.md#the-encoding-of-the-source)) |
+| Names which literals give, in an encoding of more than one byte a character | ◐ lowered as the characters of the literal in `--encoding`, as the program names: ENTRY (HRLHLHPDF902), EXTERNAL, METHOD-ID (HRLHLHOOXT07), the file of a class, MAP, a national CALL name, MAPNAME (HRCDRHCDIR8X; refused for a name beyond ASCII of more than 8 bytes, as no page tells whether it counts characters or bytes); the 127 bytes of an entry point name counted in that encoding (HRPGRHPROG03); bytes which are no character refused. `cobaltite run` reads the names of CALL, CANCEL, INVOKE, ASSIGN and environment variables at run time in it and refuses bytes of no character (BKFHFHNAMEU002); on UNIX file names and the names and values of environment variables go to the system as the bytes of the program, on Windows as characters. Compiled programs do the same. ◐, as Java does not yet, nor the communication module for the names in a CD ([input.md](input.md#the-encoding-of-the-source)) |
 | Other formats, such as COBOLX of GnuCOBOL | ✘ |
 | Conditional compilation: `>>IF`, `>>EVALUATE`, `$IF` | ✔ |
 | The `$` of a line of `$SET`, `$IF`, `$ELSE`, `$END`, `$DISPLAY` | MF ✔ column 7 in fixed and variable format, column 1 in free format; elsewhere refused, also after a tab or in a copybook (HHBUCHCOMP08 of Visual COBOL 11.0; HRLHLHCOMP0J of Enterprise Developer 2.1; qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0). GC ◐: ✔ also further right in fixed and variable format (cobc 3.2, measured); an indented line of free format is refused, outside blocks of `EXEC SQL`, though cobc 3.2 runs it as a directive: reading it needs directive parsing which knows those blocks (todo.md). For MF and without a dialect such a line is refused too. See [input.md](input.md#directives-of-micro-focus) |
@@ -3375,6 +3378,7 @@ Files of directives and the options of `cob`:
 - The `DIALECT` of a project of the IDE is not read.
 - Of the options of `cob` only `-C` is taken, as these files have it, with its text as after `$SET` (HRCDRHCDIR13 of Visual COBOL 11.0): in single quotes, in double quotes or without (HRCDRHCDIR13, 4C, 50 and BT of Visual COBOL 11.0, GUID-5A026D58 of 8.0, cyadir and prprep of Server Express 2.0).
 - `-C` joined to its text, as `-CNOMF`, is in no manual and not taken; what other options of `cob` there set is not told (also not in BKCYCYAENV of Visual COBOL and Enterprise Developer 3.0, nor in fhname of Net Express 3.0).
+- These files are read in the encoding of the sources (`--encoding`, such as Shift_JIS or EUC-JP); bytes which are no characters of it are an error. A file name in single quotes (`USE'name'`) is refused, as the pages searched take double quotes or parentheses (HRCDRHCDIR0X). A directive of `cobol.dir` which the compiler rejects is refused at every level, though up to Enterprise Developer 2.3 the compiler passes over it (HHBUCHCOMP09; [evidence.md](evidence.md#mf-directive-files)).
 
 How a directive of Micro Focus is written (HRCDRHCDIR0X and HHBUCHCOMP08 of Visual COBOL 11.0):
 
@@ -3487,7 +3491,7 @@ The `NO` forms of directives on by default, and `COMP` without a value, each dec
 - `NOTERMPAGE` leaves it as it is.
 - `crates/cobaltite-interp/tests/reports.rs` (`last_page_of_micro_focus`) has both.
 
-Also refused without a reason, correctly, are 51 forms which the pages do not allow. Examples: a directive without the value it needs, as `ARITHMETIC` or `DIALECT`; and values which are not on the page, as `MFSYNC"1"` or `RTNCODE-SIZE"8"`. `ADDRSV`, `ADDSYN`, `MAKESYN`, `OVERRIDE` and `REMOVE` without their words stop the command with an error.
+Also refused without a reason, correctly, are 50 forms which the pages do not allow. Examples: a directive without the value it needs, as `ARITHMETIC` or `DIALECT`; and values which are not on the page, as `MFSYNC"1"` or `FDCLEAR"0"`. `ADDRSV`, `ADDSYN`, `MAKESYN`, `OVERRIDE` and `REMOVE` without their words stop the command with an error.
 
 Changed by this test:
 
@@ -4169,8 +4173,21 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   - `P64`, reserved for
     the COBOL system and set for the 64-bit environment (HRCDRHCDIR92), gives `POINTER` 8 bytes, and `PROCEDURE-POINTER`
     and `PROGRAM-POINTER` too ("with a mainframe dialect or the P64 directive, 8 bytes", HRLHLHCLANU945 of Visual COBOL
-    and Enterprise Developer 8.0 to 11.0); it also sets `RTNCODE-SIZE"8"`, which `cobaltite run` does not have, so such
-    programs get layouts but are not run. `NOP64`, the default, gives back 4 bytes and `RTNCODE-SIZE"4"`.
+    and Enterprise Developer 8.0 to 11.0). `NOP64`, the default, gives back 4 bytes and `RTNCODE-SIZE"4"`.
+  - `P64` also sets `RTNCODE-SIZE"8"` at once (HRCDRHCDIR92), a `RETURN-CODE` of 8 bytes. Whether it does so on
+    Windows depends on the version, so programs with `P64` run as follows:
+    - Levels 16 to 19 (`MF:16` to `MF:19`): on any platform. The pages of Enterprise Developer 2.1 to 4.0 and
+      Visual COBOL 3.0 and 4.0 (HRCDRHCDIR92, HRCDRHCDIR5S) name no platform.
+    - From level 20 (`MF:20`) on, and with `MF` alone: where the rules say `platform = "unix"`, as HRCDRHCDIR5S of
+      Visual COBOL and Enterprise Developer 5.0 to 11.0 has it "on UNIX alone". On Windows that page and
+      HRCDRHCDIR92 disagree, and without `platform` it is not known which holds: such programs get layouts but are not
+      run, and the message names `P64`, the two pages and how to set `platform`.
+    - Up to level 15: not run, see `RTNCODE-SIZE"8"` below.
+    - A `RTNCODE-SIZE` after `P64` sets the size and lets the programs run.
+    - The other directives which `P64` sets, `FCD3`, and `INTLEVEL"5"` in Enterprise Developer 2.1 to 4.0, change
+      nothing: `FCD3` is the default already, and `INTLEVEL` concerns intermediate code.
+    - Tests: `micro_focus_run_time_directives` in `crates/cobaltite-rules/src/options.rs`, and the tests of
+      `RTNCODE-SIZE"8"` below.
   - `COBOL370`
     gives `PROCEDURE-POINTER` and `PROGRAM-POINTER` 8 bytes ("controls whether 4 or 8 bytes are allocated",
     HRLHLHPDF40Q; lhclan of Server Express 4.0 SP2 and Net Express 5.0, HRLHLHCLANU945 of Enterprise Developer 2.1), and
@@ -4245,10 +4262,22 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   which was called) or what the lengths are before the first change. Enterprise Developer 3.0 to 11.0 and Visual
   COBOL 3.0 to 10.0 here have only a line in the page of `OCCURS` (HRLHLHPDF40F) and the lists of `DIALECT`.
 - `RTNCODE-SIZE"2"`, which the dialects of IBM set, makes `RETURN-CODE` `PIC S9(4) COMP`, and `"4"`, the default,
-  `PIC S9(9) COMP` (HRCDRHCDIR5S); `"8"`, for 64 bits on UNIX, is refused. With `RTNCODE-SIZE"2"` and `TRUNC` it holds
-  4 digits, without `TRUNC` what 2 bytes do. A program without `RETURNING` gives the one which called it what it
-  leaves in the system area, so a `CALL` between two programs whose `RETURN-CODE` differ in size is refused, as some
-  of the bytes are then undefined or lost.
+  `PIC S9(9) COMP` (HRCDRHCDIR5S); `"8"` makes it `PIC S9(18) COMP` in 8 bytes (the same page of Enterprise
+  Developer 2.1 to 11.0 and Visual COBOL 3.0 to 11.0), in the interpreter, compiled programs and Java, where it is a
+  `long`. With `RTNCODE-SIZE"2"` and `TRUNC` it holds 4 digits, without `TRUNC` what 2 bytes do. A program without
+  `RETURNING` gives the one which called it what it leaves in the system area, so a `CALL` between two programs whose
+  `RETURN-CODE` differ in size is refused, as some of the bytes are then undefined or lost.
+  - Without `P64` the system area has 4 bytes, as addresses (HRLHLHPDF804): a `RETURN-CODE` of 8 bytes comes back
+    through it as a `MOVE` to `COMP-5` of 4 bytes, so its high bytes are cut.
+  - Up to level 15 `RTNCODE-SIZE"8"` is refused: the books of the directives here give it as `PIC S9(16) COMP`
+    (cyadir of Server Express 2.0, 2.2 SP1 and 4.0 SP2) or do not have it (Object COBOL 4.1, Server Express 1.0),
+    and none of levels 13 to 15 is here.
+  - Java, as the interpreter, refuses a `CALL` or `INVOKE` between programs whose `RETURN-CODE` differ in size when
+    it is made, so one which is never made does not stop the run.
+  - What the system gets from 8 bytes: see the run status in [semantic-rules.md](semantic-rules.md).
+  - Tests: `return_code_of_eight_bytes_hrcdrhcdir5s` in `crates/cobaltite-interp/tests/micro_focus.rs` and
+    `crates/cobaltite-java/tests/micro_focus.rs`, `return_codes_of_other_sizes_hrcdrhcdir5s` in the latter, and
+    `return-code-8-mf` and `return-code-8-area-4-mf` in `apps/cobaltite-cli/tests/compile`.
 - `RTNCODE-TYPE"COMP5"` of Micro Focus (GUID-A34A0AD2 of Visual COBOL 11.0) makes `RETURN-CODE` `COMP-5` in the size
   which `RTNCODE-SIZE` gives, so that with `RTNCODE-SIZE"2"` it holds what 2 bytes do with `TRUNC` too; `"COMP"` is
   the default. The page says it is for native COBOL only, so Java refuses `"COMP5"`.

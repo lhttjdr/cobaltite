@@ -6594,7 +6594,8 @@ final class CobolSql {
             if (most < 0) {
                 throw wrong(what + ": the length of its buffer is " + most);
             }
-            byte[] bytes0 = name.getBytes(StandardCharsets.UTF_8);
+            // In the character set of NLS_LANG, as the text of host variables (4-33).
+            byte[] bytes0 = hostBytes(name, what);
             if (bytes0.length > most) {
                 throw wrong("not supported: " + what + " is " + bytes0.length + " bytes, but its buffer has " + most + ": the manual does not tell what DESCRIBE puts there when the name is longer (Pro*COBOL Programmer's Guide 11-9)");
             }

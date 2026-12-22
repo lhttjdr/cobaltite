@@ -1,0 +1,5 @@
+# Micro Focus on UNIX, where P64 sets RTNCODE-SIZE"8" (HRCDRHCDIR5S).
+format = 1
+name = 'return-code-8-mf'
+extends = ['MF']
+platform = 'unix'

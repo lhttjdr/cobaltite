@@ -171,7 +171,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR5P", "RETRYLOCK", Accepted, &[], &["RETRYLOCK", "NORETRYLOCK"]),
     ("HRCDRHCDIR5Q", "REWRITE-LS", Accepted, &[], &["REWRITE-LS", "NOREWRITE-LS"]),
     ("HRCDRHCDIR5R", "RM", Partly, &[r#"RM"BEEP""#], &["RM", "NORM", r#"RM"ANSI""#]),
-    ("HRCDRHCDIR5S", "RTNCODE-SIZE", Accepted, &[], &[r#"RTNCODE-SIZE"4""#, r#"RTNCODE-SIZE"2""#]),
+    ("HRCDRHCDIR5S", "RTNCODE-SIZE", Accepted, &[], &[r#"RTNCODE-SIZE"4""#, r#"RTNCODE-SIZE"2""#, r#"RTNCODE-SIZE"8""#]),
     ("HRCDRHCDIR5T", "RWHARDPAGE", Accepted, &[], &["RWHARDPAGE", "NORWHARDPAGE"]),
     ("HRCDRHCDIR5U", "SCHEDULER", Accepted, &[], &["SCHEDULER", "NOSCHEDULER"]),
     ("HRCDRHCDIR5V", "SEG", Accepted, &[], &["SEG", "NOSEG"]),
@@ -301,7 +301,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
 /// without the value it needs: refused, without a reason.
 #[rustfmt::skip]
 const NOT_VALUES: &[&str] = &[
-    "ARITHMETIC", "ASSIGN", "CHARSET", "COMP-5", "COMP-6", "CONSTANT", "COPYEXT", "CURRENCY-SIGN", "DATACOMPRESS", "DEFAULTBYTE", "DIALECT", r#"FDCLEAR"0""#, "FILETYPE", "FLAG", "FLAGAS", "FLAGSTD", "FOLD-CALL-NAME", "INTDATE", "KEYCOMPRESS", "LITVAL-SIZE", "NATIVE", "OOCTRL", "OSEXT", "PERFORM-TYPE", r#"PERFORM-TYPE"PERFORM""#, "PRINT-EXT", "RECMODE", "REPORT-LINE", "RTNCODE-SIZE", r#"RTNCODE-SIZE"8""#, "SEQUENTIAL", "SIGN", "STICKY-LINKAGE", "SWITCH-TYPE", "NOSWITCH-TYPE", r#"TRUNC"BINARY""#, "SYSPUNCH", "PROTOTYPE", r#"MFSYNC"1""#, "NSYMBOL", r#"NSYMBOL"DISPLAY-1""#, "UNICODE", r#"UNICODE"UTF-16""#, "FP-ROUNDING", "REMAINDER", "TRUNCCALLNAME", "TRUNCCOPY", "AMODE", "DATA", "TRUNCINC", "SOURCETABSTOP",
+    "ARITHMETIC", "ASSIGN", "CHARSET", "COMP-5", "COMP-6", "CONSTANT", "COPYEXT", "CURRENCY-SIGN", "DATACOMPRESS", "DEFAULTBYTE", "DIALECT", r#"FDCLEAR"0""#, "FILETYPE", "FLAG", "FLAGAS", "FLAGSTD", "FOLD-CALL-NAME", "INTDATE", "KEYCOMPRESS", "LITVAL-SIZE", "NATIVE", "OOCTRL", "OSEXT", "PERFORM-TYPE", r#"PERFORM-TYPE"PERFORM""#, "PRINT-EXT", "RECMODE", "REPORT-LINE", "RTNCODE-SIZE", "SEQUENTIAL", "SIGN", "STICKY-LINKAGE", "SWITCH-TYPE", "NOSWITCH-TYPE", r#"TRUNC"BINARY""#, "SYSPUNCH", "PROTOTYPE", r#"MFSYNC"1""#, "NSYMBOL", r#"NSYMBOL"DISPLAY-1""#, "UNICODE", r#"UNICODE"UTF-16""#, "FP-ROUNDING", "REMAINDER", "TRUNCCALLNAME", "TRUNCCOPY", "AMODE", "DATA", "TRUNCINC", "SOURCETABSTOP",
 ];
 
 fn apply(form: &str) -> Vec<String> {
@@ -335,5 +335,29 @@ fn what_is_no_value() {
         let all = apply(form);
         let plain = all == [format!("not supported: the option {form}")];
         assert!(plain || all == [format!("not supported: {form}, without a name")], "{form}: {all:?}");
+    }
+}
+
+/// A directive of `cobol.dir` which the compiler rejects. Up to Enterprise Developer 2.3 compilation goes on without it
+/// (HHBUCHCOMP09 of Enterprise Developer 2.3; 10.2.6.2.1 of cycobc, Server Express 4.0 SP2 in Japanese); from Visual
+/// COBOL and Enterprise Developer 3.0 on it ends, as for one of the command line (HHBUCHCOMP09 of 3.0 to 11.0). Here it is
+/// refused at every level: the directives from outside the source do not tell which come from `cobol.dir`, and the
+/// refusals do not tell the compiler's rejections from what Cobaltite does not do, so the program is not executed rather
+/// than run without the directive (docs/evidence.md, "Micro Focus: files of directives").
+#[test]
+fn rejected_directive_of_cobol_dir_hhbuchcomp09() {
+    use cobaltite_rules::directives::Directives;
+    let dir = std::env::temp_dir().join(format!("cobaltite-mf-directives-cobol-dir-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("cobol.dir"), "NOTRUNC NOSUCHDIRECTIVE\n").unwrap();
+    // Windows: neither COBOPT nor cobopt counts, whatever the environment has.
+    let outside = Directives::gather(&dir, None, Some(cobaltite_rules::Platform::Windows), &[]);
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!(outside.unwrap().outside, ["NOTRUNC NOSUCHDIRECTIVE"]);
+    for syntax in ["MF:SX4.0SP2", "MF:2.3", "MF:3.0", "MF:11.0", "MF"] {
+        let mut settings = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+        let all = settings.apply(&Line::Set("NOTRUNC NOSUCHDIRECTIVE".into()), Place::Outside);
+        assert_eq!(all, ["not supported: the option NOSUCHDIRECTIVE"], "{syntax}");
     }
 }

@@ -797,6 +797,7 @@ name = "cobaltite-native"
 version = "0.1.0"
 dependencies = [
  "cobaltite-console",
+ "cobaltite-core",
  "cobaltite-description",
  "cobaltite-mcs",
  "cobaltite-rules",
@@ -860,6 +861,7 @@ name = "cobaltite-runtime"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "cobaltite-core",
  "cobaltite-rules",
  "num-bigint",
  "num-traits",

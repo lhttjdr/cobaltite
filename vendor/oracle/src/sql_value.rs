@@ -340,6 +340,30 @@ impl SqlValue<'_> {
         }
     }
 
+    /// As [`SqlValue::set_array_element`], with the element as bytes in the encoding of the
+    /// connection (see [`CharBytes`](crate::sql_type::CharBytes)).
+    pub(crate) fn set_array_element_bytes(&mut self, pos: u32, value: Option<&[u8]>) -> Result<()> {
+        self.buffer_row_index = BufferRowIndex::Owned(pos);
+        match value {
+            None => self.set_null(),
+            Some(v) => self.set_bytes_unchecked(v),
+        }
+    }
+
+    /// As [`SqlValue::array_elements`], with the elements as bytes in the encoding of the
+    /// connection.
+    pub(crate) fn array_elements_bytes(&mut self) -> Result<Vec<Option<Vec<u8>>>> {
+        let mut n: u32 = 0;
+        chkerr!(self.ctxt(), dpiVar_getNumElementsInArray(self.handle()?, &mut n));
+        let mut out = Vec::with_capacity(n as usize);
+        for i in 0..n {
+            self.buffer_row_index = BufferRowIndex::Owned(i);
+            out.push(if self.is_null()? { None } else { Some(self.to_char_bytes()?) });
+        }
+        self.buffer_row_index = BufferRowIndex::Owned(0);
+        Ok(out)
+    }
+
     /// Tells OCI how many elements of the array are bound (`dpiVar_setNumElementsInArray`):
     /// for an array bound to a PL/SQL table, the number of elements of the table.
     pub(crate) fn set_array_len(&self, len: u32) -> Result<()> {
@@ -673,6 +697,48 @@ impl SqlValue<'_> {
             offset += READ_CHAR_SIZE;
         }
         Ok(result)
+    }
+
+    /// Gets the CLOB or NCLOB as bytes in the encoding of the connection, as ODPI-C gives them,
+    /// read as `get_clob_as_string_unchecked` reads them. Added for Cobaltite.
+    fn get_clob_as_bytes_unchecked(&self) -> Result<Vec<u8>> {
+        self.check_not_null()?;
+        const READ_CHAR_SIZE: u64 = 8192;
+        let lob = unsafe { dpiData_getLOB(self.data()?) };
+        let mut total_char_size = 0;
+        let mut total_byte_size = 0;
+        let mut bufsiz = 0;
+        unsafe {
+            dpiLob_getSize(lob, &mut total_char_size);
+            dpiLob_getBufferSize(lob, total_char_size, &mut total_byte_size);
+            dpiLob_getBufferSize(lob, READ_CHAR_SIZE, &mut bufsiz);
+        }
+        let mut result = Vec::with_capacity(total_byte_size as usize);
+        let mut buf = vec![0u8; bufsiz as usize];
+        let bufptr = buf.as_mut_ptr() as *mut c_char;
+
+        let mut offset = 1;
+        while offset <= total_char_size {
+            let mut read_len = bufsiz;
+            chkerr!(
+                self.ctxt(),
+                dpiLob_readBytes(lob, offset, READ_CHAR_SIZE, bufptr, &mut read_len)
+            );
+            result.extend_from_slice(&buf[..(read_len as usize)]);
+            offset += READ_CHAR_SIZE;
+        }
+        Ok(result)
+    }
+
+    /// Gets the SQL value as the bytes which ODPI-C gives, in the encoding of the connection.
+    /// The native_type must be NativeType::Char or NativeType::Number. Otherwise, this may
+    /// cause access violation. Added for Cobaltite.
+    fn get_char_bytes_unchecked(&self) -> Result<Vec<u8>> {
+        self.check_not_null()?;
+        unsafe {
+            let bytes = dpiData_getBytes(self.data()?);
+            Ok(to_rust_slice((*bytes).ptr, (*bytes).length).to_vec())
+        }
     }
 
     fn get_blob_unchecked(&self) -> Result<Vec<u8>> {
@@ -1115,6 +1181,28 @@ impl SqlValue<'_> {
         }
     }
 
+    /// Gets the SQL value as the bytes of its text in the encoding of the connection (see
+    /// [`Connector::encoding`](crate::Connector::encoding)), as ODPI-C gives them: those of a
+    /// CHAR, VARCHAR2, LONG, NUMBER (its digits) or CLOB value as they are, and for the types
+    /// which this crate converts itself the ASCII of [`SqlValue::get`] as `String`. Added for
+    /// Cobaltite.
+    pub(crate) fn to_char_bytes(&self) -> Result<Vec<u8>> {
+        match self.native_type {
+            NativeType::Char | NativeType::Number => self.get_char_bytes_unchecked(),
+            NativeType::Clob => self.get_clob_as_bytes_unchecked(),
+            NativeType::Int64
+            | NativeType::UInt64
+            | NativeType::Float
+            | NativeType::Double
+            | NativeType::Timestamp
+            | NativeType::IntervalDS
+            | NativeType::IntervalYM
+            | NativeType::Boolean
+            | NativeType::Rowid => Ok(self.to_string()?.into_bytes()),
+            _ => self.invalid_conversion_to_rust_type("CharBytes"),
+        }
+    }
+
     /// Gets the SQL value as Timestamp. The Oracle type must be
     /// `DATE`, `TIMESTAMP`, or `TIMESTAMP WITH TIME ZONE`.
     pub(crate) fn to_timestamp(&self) -> Result<Timestamp> {
@@ -1319,6 +1407,24 @@ impl SqlValue<'_> {
             NativeType::Raw => self.set_raw_unchecked(val),
             NativeType::Blob => self.set_raw_to_blob_unchecked(val),
             _ => self.invalid_conversion_from_rust_type("&[u8]"),
+        }
+    }
+
+    /// Sets the bytes of a text in the encoding of the connection (see
+    /// [`Connector::encoding`](crate::Connector::encoding)), which ODPI-C passes as they are to
+    /// a CHAR, VARCHAR2, LONG or CLOB value. For the other types, which this crate converts
+    /// itself, they must be UTF-8 and are taken as [`SqlValue::set`] takes a `&str`. Added for
+    /// Cobaltite.
+    pub(crate) fn set_char_bytes(&mut self, val: &[u8]) -> Result<()> {
+        match self.native_type {
+            NativeType::Char => self.set_bytes_unchecked(val),
+            // dpiLob_writeBytes takes the bytes of a CLOB in the encoding of the connection,
+            // as those of a BLOB.
+            NativeType::Clob => self.set_raw_to_blob_unchecked(val),
+            _ => match str::from_utf8(val) {
+                Ok(s) => self.set_string(s),
+                Err(_) => self.invalid_conversion_from_rust_type("CharBytes which are not UTF-8"),
+            },
         }
     }
 

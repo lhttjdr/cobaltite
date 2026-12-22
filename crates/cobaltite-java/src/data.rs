@@ -782,10 +782,12 @@ impl<'a> Translator<'a> {
             fields.push(format!("    private static final Cobol.Order {name} = {};", crate::texts::order_of(order)));
         }
         if self.uses_return_code && self.program.parent.is_none() {
-            fields.push(format!("    {}int returnCode;", if self.is_called() { "" } else { "private " }));
+            // In 8 bytes with RTNCODE-SIZE"8" (HRCDRHCDIR5S), as `field_type` has it.
+            let java = if self.ir.return_code.size == 8 { "long" } else { "int" };
+            fields.push(format!("    {}{java} returnCode;", if self.is_called() { "" } else { "private " }));
         }
         if crate::calls::gives(self.ir) {
-            let code = if self.uses_return_code { "returnCode" } else { "0" };
+            let code = if self.uses_return_code { crate::calls::return_code_in_area(self.ir, "returnCode") } else { "0".into() };
             fields.push("    /** The system area of Micro Focus, if GIVING of GOBACK or EXIT PROGRAM put a number there. */".into());
             fields.push("    private long givenArea;\n    private boolean isGiven;".into());
             fields.push("    /** The type and usage of what GIVING put there, and of what systemArea() gave. */\n    private String givenKind;\n    String areaKind;".into());

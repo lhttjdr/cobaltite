@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
 /// were compiled before cannot go with.
-pub const VERSION: u32 = 29;
+pub const VERSION: u32 = 30;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Meta {
@@ -58,6 +58,10 @@ pub struct Meta {
     /// With coverage: for each program, how many simple conditions each of its decisions has.
     #[serde(default)]
     pub coverage_decisions: Vec<Vec<u32>>,
+    /// The encoding which the source is read in, as `cobaltite_ir::Program::source_encoding`
+    /// (None: UTF-8): names which items and literals give at run time, of programs, files and
+    /// methods, are characters in it.
+    pub source_encoding: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

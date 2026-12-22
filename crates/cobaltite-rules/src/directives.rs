@@ -4,7 +4,8 @@
 //! statements of the source, so that these override the others ("コンパイラ指令の処理順序",
 //! GUID-BC811861 of Visual COBOL 8.0). `$COBDIR/etc/cobopt` and `COBOPT` hold options of
 //! the command `cob`, which are read on UNIX alone, as the manual has it: on the platform of the
-//! rules, not on the machine which runs Cobaltite.
+//! rules, not on the machine which runs Cobaltite. All these files are read in the encoding of the
+//! sources (`--encoding`).
 
 use std::path::{Path, PathBuf};
 
@@ -58,8 +59,7 @@ impl Directives {
         let cobol_dir = [Some(current.join("cobol.dir")), cobdir.map(|d| d.join("etc").join("cobol.dir"))];
         cobol_dir.iter().flatten().for_each(|f| cobaltite_core::inputs::file(f));
         if let Some(file) = cobol_dir.into_iter().flatten().filter(|_| reads_cobol_dir).find(|f| f.is_file()) {
-            let text = std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
-            out.outside.push(out.expand(&file_text(&text))?);
+            out.outside.push(out.expand(&file_text(&read(&file)?))?);
         }
         // After `cobol.dir` and before the lines: the directives which the options of `cob` in
         // `$COBDIR/etc/cobopt` and in `COBOPT` give (GUID-BC811861), on UNIX alone: the platform
@@ -77,7 +77,7 @@ impl Directives {
             ));
         }
         if platform == Some(Platform::Unix) {
-            let text = file.map(|f| std::fs::read_to_string(&f).map_err(|e| format!("{}: {e}", f.display()))).transpose()?;
+            let text = file.map(|f| read(&f)).transpose()?;
             for directive in text.as_deref().into_iter().chain(cobopt).flat_map(directives_of_cob) {
                 out.outside.push(out.expand(&directive)?);
             }
@@ -105,10 +105,9 @@ impl Directives {
         let mut out = Vec::new();
         for s in &all {
             if names_file(s) {
-                let name = argument_as_written(&s.text).ok_or_else(|| format!("no file in {}", s.text))?;
+                let name = argument_as_written(&s.text)?;
                 let file = self.find(&name).ok_or_else(|| format!("the file of directives {name} is not there"))?;
-                let text = std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
-                out.push(self.expand_within(&file_text(&text), depth + 1)?);
+                out.push(self.expand_within(&file_text(&read(&file)?), depth + 1)?);
             } else {
                 out.push(s.text.clone());
             }
@@ -179,15 +178,46 @@ fn names_file(s: &crate::options::Setting) -> bool {
     matches!(s.name.replace('-', "").as_str(), "DIRECTIVES" | "DIR" | "USE") && s.arguments.len() == 1
 }
 
-/// What is in the quotes or parentheses of `USE"name"`, in its case.
-fn argument_as_written(text: &str) -> Option<String> {
-    let start = text.find(['"', '\'', '('])?;
+/// What is in the quotes or parentheses of `USE"name"`, in its case. A parameter is in double quotes
+/// or in parentheses (HRCDRHCDIR0X of Visual COBOL 11.0; HHBUCHCOMP0A of 8.0 and cycomp of Server Express
+/// 4.0 SP2 add `=` on the command line of `cob`); single quotes, as `USE'name'`, no page searched takes, so
+/// such a file is not read.
+fn argument_as_written(text: &str) -> Result<String, String> {
+    let start = text.find(['"', '\'', '(']).ok_or_else(|| format!("no file in {text}"))?;
     let close = match &text[start..start + 1] {
         "(" => ')',
-        q => q.chars().next()?,
+        "\"" => '"',
+        _ => return Err(format!("{text}: a file name in single quotes is not read: the pages searched (HRCDRHCDIR0X of Visual COBOL 11.0, HHBUCHCOMP0A of 8.0, cyadir of Object COBOL 4.1 and Server Express 2.0 and 2.2 SP1) put a parameter in double quotes or parentheses, and none was found that takes single quotes")),
     };
-    let end = text[start + 1..].find(close)? + start + 1;
-    Some(text[start + 1..end].trim().to_string())
+    let end = text[start + 1..].find(close).ok_or_else(|| format!("no file in {text}"))? + start + 1;
+    Ok(text[start + 1..end].trim().to_string())
+}
+
+/// The text of a file of directives (`cobol.dir`, those which `DIRECTIVES` and `USE` name) or of the
+/// options of `cob` (`$COBDIR/etc/cobopt`), in the encoding of the sources (`--encoding`,
+/// [`cobaltite_core::util::source_encoding`]): such a file has the code set of the system, as the
+/// sources have, such as Shift_JIS or EUC-JP for the literals of `CONSTANT` and for comments.
+fn read(file: &Path) -> Result<String, String> {
+    let bytes = std::fs::read(file).map_err(|e| format!("{}: {e}", file.display()))?;
+    text_of(&bytes, cobaltite_core::util::source_encoding().as_deref()).map_err(|why| format!("{}: {why}", file.display()))
+}
+
+/// The bytes of a file as [`read`] takes them. Bytes which are no characters of the encoding are an
+/// error, not U+FFFD: what the compiler would read there is not known. A byte order mark is kept as
+/// before, so that the first directive is not understood: no page tells that the compiler takes it away.
+fn text_of(bytes: &[u8], encoding: Option<&str>) -> Result<String, String> {
+    use cobaltite_core::util::{decode_bytes_with, is_utf8};
+    if is_utf8(encoding) {
+        return String::from_utf8(bytes.to_vec()).map_err(|e| {
+            format!("the bytes from {} on are no characters of UTF-8; another code set is given with --encoding", e.utf8_error().valid_up_to())
+        });
+    }
+    let text = decode_bytes_with(bytes, encoding);
+    // Of these code sets GB18030 alone has U+FFFD as a character: such a file is refused, never misread.
+    if text.contains('\u{FFFD}') {
+        return Err(format!("it has bytes which are no characters of {}", encoding.unwrap_or_default()));
+    }
+    Ok(text)
 }
 
 /// The directives of a file as one line: one or more on each line, apart by spaces, colons or
@@ -227,12 +257,17 @@ mod tests {
 
     impl Folder {
         fn new(name: &str, files: &[(&str, &str)]) -> Folder {
+            let bytes: Vec<(&str, &[u8])> = files.iter().map(|(path, text)| (*path, text.as_bytes())).collect();
+            Folder::of_bytes(name, &bytes)
+        }
+
+        fn of_bytes(name: &str, files: &[(&str, &[u8])]) -> Folder {
             let dir = std::env::temp_dir().join(format!("cobaltite-directives-{name}-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
-            for (path, text) in files {
+            for (path, bytes) in files {
                 let path = dir.join(path);
                 std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-                std::fs::write(path, text).unwrap();
+                std::fs::write(path, bytes).unwrap();
             }
             std::fs::create_dir_all(&dir).unwrap();
             Folder(dir)
@@ -262,11 +297,65 @@ mod tests {
         );
         let d = Directives::gather_with(&f.0, Some(&f.0.join("system")), None, None, &lines(&["USE\"mine\" MF\"18\"", "DIR(x.cfg)"])).unwrap();
         assert_eq!(d.outside, ["NOMF ANS85 OSVS", "VSC2\"2\" SIGN\"ASCII\" NOTRUNC MF\"18\"", "DIALECT\"MF\" CHARSET(\"ASCII\")"]);
-        assert_eq!(d.expand("NOTRUNC USE'mine.dir'").unwrap(), "NOTRUNC VSC2\"2\" SIGN\"ASCII\" NOTRUNC");
+        assert_eq!(d.expand("NOTRUNC USE\"mine.dir\"").unwrap(), "NOTRUNC VSC2\"2\" SIGN\"ASCII\" NOTRUNC");
         assert_eq!(d.expand("CONSTANT A \"B\"").unwrap(), "CONSTANT A \"B\"");
         assert!(d.expand("USE\"nowhere\"").unwrap_err().contains("nowhere"));
         let without = Directives::gather_with(&f.0, None, None, None, &lines(&["NOCOBOLDIR", "TRUNC"])).unwrap();
         assert_eq!(without.outside, ["NOCOBOLDIR", "TRUNC"]);
+    }
+
+    /// The name of a file of directives in double quotes or in parentheses (HRCDRHCDIR0X of Visual COBOL 11.0); in
+    /// single quotes, which no page searched takes for a parameter (HRCDRHCDIR0X; HHBUCHCOMP0A of 8.0; cyadir of Object
+    /// COBOL 4.1, Server Express 2.0 and 2.2 SP1, "quotation marks (" ")"; cycomp and cycobc of Server Express 4.0 SP2,
+    /// where single quotes are only those of the shell around the text of `-C`), the file is
+    /// not read and the directives are refused, also where a file of directives names another so.
+    #[test]
+    fn names_of_files_in_single_quotes_hrcdrhcdir0x() {
+        let f = Folder::new("quotes", &[("mine.dir", "NOTRUNC\n"), ("a.dir", "USE'mine'\n")]);
+        let d = Directives::gather_with(&f.0, None, None, None, &[]).unwrap();
+        assert_eq!(d.expand("USE\"mine\" DIR(mine.dir) DIRECTIVES\"mine\"").unwrap(), "NOTRUNC NOTRUNC NOTRUNC");
+        for form in ["USE'mine'", "DIRECTIVES'mine.dir'", "OSVS DIR'mine'", "USE\"a\""] {
+            let error = d.expand(form).unwrap_err();
+            assert!(error.contains("a file name in single quotes is not read: the pages searched") && error.contains("HRCDRHCDIR0X"), "{form}: {error}");
+        }
+        let error = Directives::gather_with(&f.0, None, None, None, &lines(&["USE\"a\""])).unwrap_err();
+        assert!(error.starts_with("USE'mine': a file name in single quotes is not read"), "{error}");
+    }
+
+    /// The files are read in the encoding of the sources, `--encoding`: `cobol.dir` (HHBUCHCOMP09 of Visual COBOL 8.0), a file
+    /// which `USE` names (HHBUCHCOMP0A) and `$COBDIR/etc/cobopt` (GUID-BC811861), here with a comment (cyadir of Object
+    /// COBOL 4.1) and the literal of `CONSTANT` (GUID-57C303C9) in Shift_JIS and in EUC-JP. Bytes which are no characters of
+    /// the encoding are an error, never U+FFFD; so is a file in Shift_JIS without `--encoding`, which is UTF-8 then.
+    #[test]
+    fn files_in_the_encoding_of_the_sources() {
+        use cobaltite_core::util::set_thread_source_encoding;
+        // 日 and 本: X'93FA' and X'967B' in Shift_JIS, X'C6FC' and X'CBDC' in EUC-JP.
+        let sjis = Folder::of_bytes(
+            "sjis",
+            &[
+                ("cobol.dir", &b"& \x93\xfa\x96\x7b\nCONSTANT MSG \"\x93\xfa\x96\x7b\"\n"[..]),
+                ("mine.dir", &b"CONSTANT SUB \"\x96\x7b\"\n"[..]),
+                ("etc/cobopt", &b"-C 'CONSTANT OPT \"\x93\xfa\"'\n"[..]),
+            ],
+        );
+        let euc = Folder::of_bytes("euc", &[("cobol.dir", &b"& \xc6\xfc\xcb\xdc\nCONSTANT MSG \"\xc6\xfc\xcb\xdc\"\n"[..])]);
+        let gather = |f: &Folder| Directives::gather_with(&f.0, Some(&f.0), Some(Platform::Unix), None, &lines(&["USE\"mine\""]));
+        set_thread_source_encoding(Some("Shift_JIS")).unwrap();
+        let in_sjis = gather(&sjis);
+        let euc_in_sjis = Directives::gather_with(&euc.0, None, None, None, &[]);
+        set_thread_source_encoding(Some("EUC-JP")).unwrap();
+        let in_euc = Directives::gather_with(&euc.0, None, None, None, &[]);
+        let sjis_in_euc = gather(&sjis);
+        set_thread_source_encoding(None).unwrap();
+        let in_utf8 = gather(&sjis);
+        assert_eq!(in_sjis.unwrap().outside, ["CONSTANT MSG \"日本\"", "CONSTANT OPT \"日\"", "CONSTANT SUB \"本\""]);
+        assert_eq!(in_euc.unwrap().outside, ["CONSTANT MSG \"日本\""]);
+        for (error, encoding) in [(euc_in_sjis, "Shift_JIS"), (sjis_in_euc, "EUC-JP")] {
+            let error = error.unwrap_err();
+            assert!(error.contains("cobol.dir: it has bytes which are no characters of ") && error.ends_with(encoding), "{error}");
+        }
+        let error = in_utf8.unwrap_err();
+        assert!(error.contains("cobol.dir: the bytes from 2 on are no characters of UTF-8; another code set is given with --encoding"), "{error}");
     }
 
     /// `-C` of `cob` with its text in single quotes, in double quotes or without (HRCDRHCDIR13, 4C, 50

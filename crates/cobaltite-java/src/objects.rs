@@ -599,6 +599,10 @@ impl<'a> Translator<'a> {
         if !self.is_as_in_header(id, call) {
             return Some(format!("INVOKE of the method {:?} with BY VALUE or RETURNING where its header has something else", m.name));
         }
+        // RETURN-CODE of other sizes through the system area (HRCDRHCDIR5S), as the interpreter checks it at INVOKE.
+        if let Err(text) = ir::check_return_codes(self.ir, to, call.returning) {
+            return Some(text);
+        }
         None
     }
 

@@ -257,8 +257,18 @@ impl<'a> Machine<'a> {
             Some(o) => {
                 let bytes = self.characters(o, 1)?;
                 let is_national = matches!(o, Operand::National(_)) || matches!(o, Operand::Item(p) if p.kind.is_national());
-                let bytes = if is_national { cobaltite_runtime::characters_of_national(&bytes)? } else { bytes };
-                Some(String::from_utf8_lossy(&bytes).trim_end_matches(' ').to_string())
+                let name = match is_national {
+                    // UTF-16, whose characters are those of the name.
+                    true => String::from_utf8(cobaltite_runtime::characters_of_national(&bytes)?).expect("from UTF-16"),
+                    false => {
+                        let what = match o {
+                            Operand::Item(p) => format!("the name of the method in {}", p.name),
+                            _ => "the name of the method".to_string(),
+                        };
+                        self.name_in_source(&bytes, &what)?
+                    }
+                };
+                Some(name.trim_end_matches(' ').to_string())
             }
             None => None,
         };
@@ -952,7 +962,7 @@ impl<'a> Machine<'a> {
             "respondsTo" if is_class => {
                 let [message] = arguments else { return wrong(format!("the method {method:?} has one parameter")) };
                 let characters = self.characters_of(method, message)?;
-                let asked = String::from_utf8_lossy(&characters).trim_end_matches(' ').to_string();
+                let asked = self.name_in_source(&characters, &format!("the name which {} gives to \"respondsTo\"", message.place.name))?.trim_end_matches(' ').to_string();
                 let classes = self.hierarchy(class)?;
                 let is_library = |all: &[&str]| all.iter().any(|m| m.eq_ignore_ascii_case(&asked));
                 let responds = self.method_by_name(&classes, true, &asked)?.is_some() || is_library(OF_BEHAVIOR) || is_library(OF_BASE);
@@ -1017,7 +1027,7 @@ impl<'a> Machine<'a> {
             "implements" if is_class => {
                 let [message] = arguments else { return wrong(format!("the method {method:?} has one parameter")) };
                 let characters = self.characters_of(method, message)?;
-                let asked = String::from_utf8_lossy(&characters).trim_end_matches(' ').to_string();
+                let asked = self.name_in_source(&characters, &format!("the name which {} gives to \"implements\"", message.place.name))?.trim_end_matches(' ').to_string();
                 if self.extensions.iter().any(|&e| self.extended(e) == Some(class)) {
                     return wrong(implements_refused(&self.class_name(class)));
                 }
@@ -1476,7 +1486,7 @@ impl<'a> Machine<'a> {
         if name.len() > 30 {
             return wrong(format!("not supported: a name of {} characters for {which}, as \"the maximum message length is 30 characters\" and the pages do not tell what happens to a longer one", name.len()));
         }
-        Ok(String::from_utf8_lossy(name).into_owned())
+        self.name_in_source(name, &format!("the name which {} gives to {which}", argument.place.name))
     }
 
     /// [MF] Where an object reference is which a Callback or entryCallback passes on: BY
@@ -1978,6 +1988,10 @@ impl<'a> Objects for Machine<'a> {
         argument.place.name.clone()
     }
 
+    fn name_in(&self, bytes: &[u8], what: &str) -> Result1<String> {
+        self.name_in_source(bytes, what)
+    }
+
     fn shape(&self, argument: &Argument) -> u32 {
         shape_of(&argument.place.kind)
     }
@@ -2053,6 +2067,10 @@ impl Objects for Call<'_, '_, '_> {
 
     fn name_of(&self, argument: &Argument) -> String {
         Objects::name_of(&*self.m, argument)
+    }
+
+    fn name_in(&self, bytes: &[u8], what: &str) -> Result1<String> {
+        self.m.name_in_source(bytes, what)
     }
 
     fn shape(&self, argument: &Argument) -> u32 {

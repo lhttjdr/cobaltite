@@ -420,9 +420,11 @@ impl Lowerer<'_> {
             Operand::Item(p) if !matches!(&*p.kind, Kind::Text) => {
                 error(node, format!("{} cannot have the name of a program", p.name))
             }
-            Operand::National(t) => match cobaltite_runtime::characters_of_national(&t) {
-                Ok(t) => Ok(Operand::Text(t)),
-                Err(_) => unsupported(node),
+            // The characters of a national literal are passed in the encoding of the source, in
+            // which [`crate::Program::name_of_bytes`] reads them, as those of an alphanumeric one.
+            Operand::National(t) => match cobaltite_runtime::characters_of_national(&t).ok().and_then(|t| String::from_utf8(t).ok()) {
+                Some(t) => Ok(Operand::Text(self.bytes_of_name(&t, "the program", node)?)),
+                None => unsupported(node),
             },
             // A literal is the name itself, in ASCII as on the system; an item is converted when
             // the program runs (prnals 8.11 of Server Express 2.0).
@@ -436,11 +438,22 @@ impl Lowerer<'_> {
     /// programs (HRCDRHCDIR8X). Those of the programs in them are not, so a name of one which it
     /// changes is refused, as the page does not tell which of them CALL then calls.
     fn mapped(&self, name: Operand, node: &Rc<Tree>) -> Result<Operand> {
+        self.mapname_is_known(&name, "CALL", node)?;
         let Some((written, mapped)) = self.changed_by_mapname(&name) else { return Ok(name) };
         if self.nested_named.iter().any(|n| n.eq_ignore_ascii_case(&written)) {
             return error(node, format!("not supported: CALL of {written}, which MAPNAME makes {mapped}, as it is the name of a program in another and the page does not tell whether these names are changed"));
         }
-        Ok(Operand::Text(mapped.into_bytes()))
+        Ok(Operand::Text(self.bytes_of_name(&mapped, "CALL", node)?))
+    }
+
+    /// [MF] A literal whose name MAPNAME would cut where no page tells: see [`Lowerer::refuses_mapname`].
+    fn mapname_is_known(&self, name: &Operand, what: &str, node: &Rc<Tree>) -> Result<()> {
+        let Operand::Text(t) = name else { return Ok(()) };
+        if !self.program.settings.maps_names || t.is_ascii() {
+            return Ok(());
+        }
+        let written = cobaltite_core::util::decode_bytes_with(t, self.source_encoding().as_deref());
+        self.refuses_mapname(t, &written, what, node)
     }
 
     /// The name of a literal as it is written and as MAPNAME makes it, if it changes it.
@@ -452,7 +465,8 @@ impl Lowerer<'_> {
         // As the backends take it: without the spaces and NULs at its ends.
         let from = t.iter().position(|b| !is_blank(*b)).unwrap_or(t.len());
         let to = t.iter().rposition(|b| !is_blank(*b)).map_or(from, |i| i + 1);
-        let written = String::from_utf8(t[from..to].to_vec()).ok()?;
+        // Its characters in the encoding of the source, as ENTRY and the program names have them.
+        let written = cobaltite_core::util::decode_strict_with(&t[from..to], self.source_encoding().as_deref()).ok()?;
         let mapped = cobaltite_rules::options::mapped_name(&written);
         (mapped != written).then_some((written, mapped))
     }
@@ -509,6 +523,7 @@ impl Lowerer<'_> {
     /// nothing of them. MAPNAME names ENTRY too (HRCDRHCDIR8X), so `micro_focus_entry` changes its
     /// name before this, and those of CANCEL and SET ... TO ENTRY are refused with it.
     pub(crate) fn not_cut(&self, name: Operand, node: &Rc<Tree>, what: &str) -> Result<Operand> {
+        self.mapname_is_known(&name, what, node)?;
         if let Some((written, mapped)) = self.changed_by_mapname(&name) {
             return error(node, format!("not supported: {what} of {written} with MAPNAME, whose page tells of the program names, CALL with a literal and ENTRY, but not of {what}, so that it is not known whether {mapped} is meant"));
         }

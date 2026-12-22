@@ -191,6 +191,193 @@ pub fn decode_bytes(bytes: &[u8]) -> String {
     decode_bytes_with(bytes, source_encoding().as_deref())
 }
 
+/// A sequence of bytes which is no character of the encoding: [`decode_bytes_with`] puts one
+/// U+FFFD in its place.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BadBytes {
+    /// Where the sequence begins, in bytes from the start of the input.
+    pub offset: usize,
+    pub bytes: Vec<u8>,
+}
+
+impl BadBytes {
+    /// The bytes in hexadecimal, as in a COBOL literal X'..': `"81FF"`.
+    pub fn hex(&self) -> String {
+        self.bytes.iter().map(|b| format!("{b:02X}")).collect()
+    }
+}
+
+/// The name under which messages give an encoding: the one asked for, or UTF-8 for none.
+fn encoding_label(encoding: Option<&str>) -> &str {
+    encoding.map(str::trim).filter(|e| !e.is_empty()).unwrap_or("UTF-8")
+}
+
+/// Decodes as [`decode_bytes_with`] does, to the same text, and also gives every sequence of
+/// bytes which is no character of the encoding, which that text holds as one U+FFFD each.
+pub fn decode_checked_with(bytes: &[u8], encoding: Option<&str>) -> (String, Vec<BadBytes>) {
+    let (text, bad) = decode_placed(bytes, encoding);
+    (text, bad.into_iter().map(|(bad, _)| bad).collect())
+}
+
+/// As [`decode_checked_with`], with each bad sequence the index in the text of its U+FFFD: the
+/// text alone does not tell it from a U+FFFD which the input holds as a character.
+fn decode_placed(bytes: &[u8], encoding: Option<&str>) -> (String, Vec<(BadBytes, usize)>) {
+    let name = encoding.map(normalized).unwrap_or_default();
+    let (mut text, mut bad) = (String::with_capacity(bytes.len()), Vec::new());
+    if is_latin_1(&name) {
+        text.extend(bytes.iter().map(|&b| b as char));
+    } else if is_ascii(&name) {
+        for (offset, &b) in bytes.iter().enumerate() {
+            if b < 0x80 {
+                text.push(b as char);
+            } else {
+                bad.push((BadBytes { offset, bytes: vec![b] }, text.len()));
+                text.push('\u{FFFD}');
+            }
+        }
+    } else {
+        match encoding.and_then(for_label) {
+            Some(e) if e != encoding_rs::UTF_8 => return decode_placed_whatwg(bytes, e),
+            _ => {
+                // The chunks which `String::from_utf8_lossy` takes too.
+                let mut offset = 0;
+                for chunk in bytes.utf8_chunks() {
+                    text.push_str(chunk.valid());
+                    offset += chunk.valid().len();
+                    if !chunk.invalid().is_empty() {
+                        bad.push((BadBytes { offset, bytes: chunk.invalid().to_vec() }, text.len()));
+                        text.push('\u{FFFD}');
+                        offset += chunk.invalid().len();
+                    }
+                }
+            }
+        }
+    }
+    (text, bad)
+}
+
+/// A decoder of the WHATWG encoding standard without replacement: where it stops at bytes which
+/// are no character, the bytes are noted and a U+FFFD put in, as the decoder with replacement does.
+fn decode_placed_whatwg(bytes: &[u8], encoding: &'static encoding_rs::Encoding) -> (String, Vec<(BadBytes, usize)>) {
+    let mut decoder = encoding.new_decoder_without_bom_handling();
+    let capacity = decoder.max_utf8_buffer_length_without_replacement(bytes.len()).unwrap_or(bytes.len().saturating_mul(3));
+    let (mut text, mut bad, mut start) = (String::with_capacity(capacity), Vec::new(), 0);
+    loop {
+        let (result, read) = decoder.decode_to_string_without_replacement(&bytes[start..], &mut text, true);
+        start += read;
+        match result {
+            encoding_rs::DecoderResult::InputEmpty => return (text, bad),
+            encoding_rs::DecoderResult::OutputFull => text.reserve(3 * (bytes.len() - start) + 16),
+            encoding_rs::DecoderResult::Malformed(length, after) => {
+                // `length` bad bytes, then `after` bytes read beyond them, which come again.
+                let end = start - after as usize;
+                let offset = end - length as usize;
+                bad.push((BadBytes { offset, bytes: bytes[offset..end].to_vec() }, text.len()));
+                text.reserve(3);
+                text.push('\u{FFFD}');
+            }
+        }
+    }
+}
+
+/// Decodes bytes which must all be characters of the encoding; otherwise names the first bytes
+/// which are not, where they are, and the encoding. For what is no source text, such as names and
+/// files of settings, where a U+FFFD would silently stand for something else.
+pub fn decode_strict_with(bytes: &[u8], encoding: Option<&str>) -> Result<String, String> {
+    let (text, bad) = decode_checked_with(bytes, encoding);
+    match bad.first() {
+        None => Ok(text),
+        Some(b) => Err(format!("bytes X'{}' at offset {} are no character of {}", b.hex(), b.offset, encoding_label(encoding))),
+    }
+}
+
+/// The characters of bytes in the encoding, in order, each with its bytes: the shortest run of up to 4 bytes which
+/// the decoder of the encoding (as [`decode_strict_with`]) reads as one character; a byte which starts none is one by
+/// itself, without a character. For names whose bytes are matched against ASCII separators, quotes, escapes and
+/// letters, where the second byte of a character of Shift_JIS can be one of them: 表 is X'955C', タ X'835E', ポ
+/// X'837C', ア X'8341'.
+pub fn characters_with(bytes: &[u8], encoding: Option<&str>) -> Vec<(std::ops::Range<usize>, Option<char>)> {
+    let mut all = Vec::new();
+    let mut i = 0;
+    while i < bytes.len() {
+        let one = (1..=4.min(bytes.len() - i)).find_map(|n| {
+            let text = decode_strict_with(&bytes[i..i + n], encoding).ok()?;
+            let mut chars = text.chars();
+            match (chars.next(), chars.next()) {
+                (Some(c), None) => Some((n, c)),
+                _ => None,
+            }
+        });
+        let (n, c) = one.map_or((1, None), |(n, c)| (n, Some(c)));
+        all.push((i..i + n, c));
+        i += n;
+    }
+    all
+}
+
+/// Whether each byte starts a character of the encoding, as [`characters_with`] has them.
+pub fn character_starts_with(bytes: &[u8], encoding: Option<&str>) -> Vec<bool> {
+    let mut starts = vec![false; bytes.len()];
+    for (range, _) in characters_with(bytes, encoding) {
+        starts[range.start] = true;
+    }
+    starts
+}
+
+/// Bytes of a source file which are no character of its encoding, and where they are.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BadSourceBytes {
+    /// The line, from 1; a line ends with `\r\n`, `\r` or `\n`.
+    pub line: usize,
+    /// The column of their U+FFFD in the decoded line, in characters from 1.
+    pub column: usize,
+    /// The bytes, with their offset in the file (a byte order mark counted).
+    pub bad: BadBytes,
+}
+
+impl std::fmt::Display for BadSourceBytes {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}:{}: bytes X'{}'", self.line, self.column, self.bad.hex())
+    }
+}
+
+/// Reads a source file as [`read_source_file_with`] does, to the same text, and gives also the
+/// bytes which are no character of the configured [`source_encoding`], with lines and columns.
+pub fn read_source_file_checked(path: impl AsRef<std::path::Path>, cuts_ctrl_z: bool) -> std::io::Result<(String, Vec<BadSourceBytes>)> {
+    crate::inputs::file(path.as_ref());
+    let bytes = std::fs::read(path)?;
+    let text = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes);
+    let mark = bytes.len() - text.len();
+    let end = if cuts_ctrl_z { end_of_text(text) } else { text.len() };
+    let (decoded, bad) = decode_placed(&text[..end], source_encoding().as_deref());
+    let placed = place_bad_bytes(&decoded, bad, mark);
+    Ok((decoded, placed))
+}
+
+/// The lines and columns of the bad bytes from the indexes of their U+FFFD in the text.
+fn place_bad_bytes(text: &str, bad: Vec<(BadBytes, usize)>, mark: usize) -> Vec<BadSourceBytes> {
+    let mut placed = Vec::with_capacity(bad.len());
+    let (mut line, mut column, mut at) = (1, 1, 0);
+    let mut chars = text.char_indices().peekable();
+    for (mut bytes, index) in bad {
+        while at < index {
+            let Some((_, c)) = chars.next() else { break };
+            match c {
+                '\r' if chars.peek().is_some_and(|&(_, next)| next == '\n') => {}
+                '\r' | '\n' => {
+                    line += 1;
+                    column = 1;
+                }
+                _ => column += 1,
+            }
+            at = chars.peek().map_or(text.len(), |&(i, _)| i);
+        }
+        bytes.offset += mark;
+        placed.push(BadSourceBytes { line, column, bad: bytes });
+    }
+    placed
+}
+
 /// Whether an encoding is UTF-8, which is also what no encoding means.
 pub fn is_utf8(encoding: Option<&str>) -> bool {
     let name = encoding.map(normalized).unwrap_or_default();
@@ -459,6 +646,92 @@ mod tests {
         assert_eq!(decode_bytes_with("\u{FEFF}全".as_bytes(), Some("UTF-8")), "\u{FEFF}全");
     }
 
+    fn bad(offset: usize, bytes: &[u8]) -> BadBytes {
+        BadBytes { offset, bytes: bytes.to_vec() }
+    }
+
+    /// Checked decoding gives the bad sequences, one for each U+FFFD of the lossy text: the
+    /// decoders of the WHATWG Encoding Standard with error mode "fatal" (encoding_rs without
+    /// replacement), and for UTF-8 the maximal subparts of `String::from_utf8_lossy`.
+    #[test]
+    fn checked_decoding() {
+        let cases: [(&[u8], Option<&str>, &str, Vec<BadBytes>); 12] = [
+            (b"a\xffb", None, "a\u{FFFD}b", vec![bad(1, b"\xff")]),
+            // A truncated sequence of three bytes is one sequence; the BOM is kept.
+            (b"\xef\xbb\xbfa\xe6\x97b\xe6", Some("UTF-8"), "\u{FEFF}a\u{FFFD}b\u{FFFD}", vec![bad(4, b"\xe6\x97"), bad(7, b"\xe6")]),
+            (b"a\xe9", Some("ISO-8859-1"), "a\u{e9}", vec![]),
+            (b"a\xe9\x80", Some("US-ASCII"), "a\u{FFFD}\u{FFFD}", vec![bad(1, b"\xe9"), bad(2, b"\x80")]),
+            (b"\x93\xfa\x96{\x81@", Some("Shift_JIS"), "日本\u{3000}", vec![]),
+            // A lead byte and a trail byte which is none: both; one which is ASCII comes again.
+            (b"A\x81\xffB", Some("Shift_JIS"), "A\u{FFFD}B", vec![bad(1, b"\x81\xff")]),
+            (b"A\x81 C\xa0", Some("cp932"), "A\u{FFFD} C\u{FFFD}", vec![bad(1, b"\x81"), bad(4, b"\xa0")]),
+            (b"\xa4\xa2\xff\xa4", Some("EUC-JP"), "あ\u{FFFD}\u{FFFD}", vec![bad(2, b"\xff"), bad(3, b"\xa4")]),
+            (b"\xa4\xa2", Some("EUC-JP"), "あ", vec![]),
+            (b"\xd6\xd0\xce\xc4\xff", Some("GBK"), "中文\u{FFFD}", vec![bad(4, b"\xff")]),
+            (b"\xd6\xd0", Some("cp936"), "中", vec![]),
+            // A U+FFFD which the input holds is a character.
+            ("\u{FFFD}".as_bytes(), None, "\u{FFFD}", vec![]),
+        ];
+        for (bytes, encoding, text, bad) in cases {
+            assert_eq!(decode_bytes_with(bytes, encoding), text, "{bytes:02X?} {encoding:?}");
+            assert_eq!(decode_checked_with(bytes, encoding), (text.to_string(), bad.clone()), "{bytes:02X?} {encoding:?}");
+            let strict = decode_strict_with(bytes, encoding);
+            match bad.first() {
+                None => assert_eq!(strict.as_deref(), Ok(text)),
+                Some(b) => assert_eq!(strict, Err(format!("bytes X'{}' at offset {} are no character of {}", b.hex(), b.offset, encoding.unwrap_or("UTF-8")))),
+            }
+        }
+        assert_eq!(decode_strict_with(b"\x81\xff", Some("Shift_JIS")), Err("bytes X'81FF' at offset 0 are no character of Shift_JIS".to_string()));
+    }
+
+    /// The text of checked decoding is that of lossy decoding, byte for byte, for any bytes.
+    #[test]
+    fn checked_decoding_gives_the_lossy_text() {
+        let mut seed = 0x2545_F491_4F6C_DD1Du64;
+        for encoding in [None, Some("UTF-8"), Some("Shift_JIS"), Some("EUC-JP"), Some("GBK"), Some("US-ASCII"), Some("ISO-8859-1"), Some("Big5")] {
+            for length in 0..400 {
+                let bytes: Vec<u8> = (0..length % 37)
+                    .map(|_| {
+                        seed ^= seed << 13;
+                        seed ^= seed >> 7;
+                        seed ^= seed << 17;
+                        (seed >> 24) as u8
+                    })
+                    .collect();
+                let (text, bad) = decode_checked_with(&bytes, encoding);
+                assert_eq!(text, decode_bytes_with(&bytes, encoding), "{bytes:02X?} {encoding:?}");
+                for b in &bad {
+                    assert_eq!(bytes[b.offset..b.offset + b.bytes.len()], b.bytes[..], "{bytes:02X?} {encoding:?}");
+                }
+                assert!(bad.len() <= text.matches('\u{FFFD}').count(), "{bytes:02X?} {encoding:?}");
+                assert_eq!(decode_strict_with(&bytes, encoding).is_ok(), bad.is_empty());
+            }
+        }
+    }
+
+    /// Reading a source file checked: the text of `read_source_file_with`, and the bad bytes by
+    /// line and column, after `\r\n`, `\r` and `\n`, with the offset in the file.
+    #[test]
+    fn reading_checked() {
+        let path = std::env::temp_dir().join(format!("cobaltite-checked-{}", std::process::id()));
+        let read = |content: &[u8], encoding: Option<&str>, cuts: bool| {
+            std::fs::write(&path, content).unwrap();
+            set_thread_source_encoding(encoding).unwrap();
+            let checked = read_source_file_checked(&path, cuts).unwrap();
+            assert_eq!(checked.0, read_source_file_with(&path, cuts).unwrap());
+            set_thread_source_encoding(None).unwrap();
+            std::fs::remove_file(&path).unwrap();
+            checked.1.into_iter().map(|b| (b.to_string(), b.bad.offset)).collect::<Vec<_>>()
+        };
+        let place = |s: &str, offset: usize| (s.to_string(), offset);
+        assert_eq!(read(b"\xef\xbb\xbfAB\xff\r\n\xef\xbf\xbdC\xfe\rD\n\xc3", None, true), [place("1:3: bytes X'FF'", 5), place("2:3: bytes X'FE'", 12), place("4:1: bytes X'C3'", 16)]);
+        assert_eq!(read(b"\x93\xfa\x81\xfd\r\n  \x82\xa0\xa0\x1a", Some("Shift_JIS"), true), [place("1:2: bytes X'81FD'", 2), place("2:4: bytes X'A0'", 10)]);
+        assert_eq!(read(b"\x93\xfa\x81\xfd\r\n  \x82\xa0\xa0\x1a\xff", Some("Shift_JIS"), false), [place("1:2: bytes X'81FD'", 2), place("2:4: bytes X'A0'", 10), place("2:6: bytes X'FF'", 12)]);
+        assert_eq!(read(b"\xa4\xa2\n\xa4\xa2\xa4", Some("EUC-JP"), true), [place("2:2: bytes X'A4'", 5)]);
+        assert_eq!(read(b"\xd6\xd0\n\x80\xff", Some("GBK"), true), [place("2:2: bytes X'FF'", 4)]);
+        assert_eq!(read(b"A\xe9\n", Some("ISO-8859-1"), true), Vec::<(String, usize)>::new());
+    }
+
     #[test]
     fn encoding_back() {
         // The bytes of the source again, with characters of one and two bytes.
@@ -481,6 +754,27 @@ mod tests {
         assert_eq!(encode_with("\u{4E2D}\u{0E01}", Some("Shift_JIS")), Err('\u{0E01}'));
         assert!(is_utf8(None) && is_utf8(Some("utf8")) && is_utf8(Some("UTF-8")));
         assert!(!is_utf8(Some("Shift_JIS")) && !is_utf8(Some("latin1")) && !is_utf8(Some("ascii")));
+    }
+
+    /// The characters of names in Shift_JIS, EUC-JP and UTF-8, whose second bytes are not those of ASCII: 表 X'955C'
+    /// (`\`), データ with タ X'835E' (`^`), ポ X'837C' (`|`), ア X'8341' and ヂ X'8361' (`A`, `a`).
+    #[test]
+    fn characters_of_names() {
+        let of = |bytes: &[u8], encoding| characters_with(bytes, encoding).into_iter().map(|(r, c)| (r.len(), c)).collect::<Vec<_>>();
+        let sjis = Some("Shift_JIS");
+        assert_eq!(of(b"\x95\x5C.dat", sjis), [(2, Some('表')), (1, Some('.')), (1, Some('d')), (1, Some('a')), (1, Some('t'))]);
+        assert_eq!(of(b"\x83\x66\x81\x5B\x83\x5E", sjis), [(2, Some('デ')), (2, Some('ー')), (2, Some('タ'))]);
+        assert_eq!(of(b"\x83\x7C|", sjis), [(2, Some('ポ')), (1, Some('|'))]);
+        assert_eq!(of(b"\x83\x41\x83\x61", sjis), [(2, Some('ア')), (2, Some('ヂ'))]);
+        // A first byte without its second, and a byte of no character.
+        assert_eq!(of(b"\x83/\xA0", sjis), [(1, None), (1, Some('/')), (1, None)]);
+        assert_eq!(character_starts_with(b"\x95\x5C\\", sjis), [true, false, true]);
+        let euc = Some("EUC-JP");
+        let three = of(b"\xC9\xBD/\x8F\xB0\xA1", euc);
+        assert_eq!(three[..2], [(2, Some('表')), (1, Some('/'))]);
+        assert!(three.len() == 3 && three[2].0 == 3 && three[2].1.is_some(), "{three:?}");
+        assert_eq!(of("表/x".as_bytes(), None), [(3, Some('表')), (1, Some('/')), (1, Some('x'))]);
+        assert_eq!(of(b"\xE8\xA1", None), [(1, None), (1, None)]);
     }
 }
 

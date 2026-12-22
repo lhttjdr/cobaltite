@@ -221,7 +221,8 @@ pub unsafe extern "C" fn cbl_switch_paths(ctx: *mut Ctx, program: u32, cd: u32, 
     let ctx = &mut *ctx;
     let direction = ctx.direction(program, cd);
     let area = bytes_mut(area, direction.size() as u64);
-    let key = String::from_utf8_lossy(&ctx.given.pop().expect("the key")).into_owned();
+    let key = ctx.given.pop().expect("the key");
+    let key = ctx.decoded_name(&key, |_| "the KEY of ENABLE or DISABLE".to_string());
     let paths = PATHS[paths as usize];
     let at = (program as usize, cd as usize);
     let request = ctx.cds.terminals.switch(at, direction, area, on, paths, key);

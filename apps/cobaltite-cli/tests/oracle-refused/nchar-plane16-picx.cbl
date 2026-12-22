@@ -1,9 +1,10 @@
        IDENTIFICATION DIVISION.
-       PROGRAM-ID. ORAFFFD.
-      * NLS_LANG AL32UTF8 (samecharset-fffd.database), the character
-      * set of the database: Oracle converts nothing (Database
-      * Globalization Support Guide 19, GUID-372A5104), so U+FFFD from
-      * the database tells no bytes which the program can be given.
+       PROGRAM-ID. ORAPLANE.
+      * NLS_LANG JA16SJIS (nchar-plane16-picx.database): Cobaltite
+      * holds bytes of JA16SJIS which are no character of it, or not
+      * its only code, as characters of the private use planes 15
+      * and 16, so U+100041 of NVARCHAR2 into PIC X is refused
+      * (Globalization Support Guide 19, GUID-372A5104).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.
@@ -30,6 +31,7 @@
        01 TXT PIC X(8).
        PROCEDURE DIVISION.
            EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
-           EXEC SQL SELECT UNISTR('\FFFD') INTO :TXT FROM DUAL END-EXEC.
-           DISPLAY "FETCHED " TXT.
+           EXEC SQL SELECT UNISTR('\DBC0\DC41') INTO :TXT FROM DUAL
+           END-EXEC.
+           DISPLAY "FETCHED".
            STOP RUN.
