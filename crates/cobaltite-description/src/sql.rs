@@ -7,7 +7,7 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use cobaltite_runtime::calls::written;
-use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, AreasUse, Cursor, Descriptor, External, ExternalType, FetchFrom, HandleKind, Host, HostValue, Occurrence, OracleSqlda, Query, Sql, SqlAction, SqlArea, SqlNumber, SqlOutcome, SqlRows, SqlText};
+use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, AreasUse, Codes, Cursor, Descriptor, External, ExternalType, FetchFrom, HandleKind, Host, HostValue, Occurrence, OracleSqlda, Query, Sql, SqlAction, SqlArea, SqlNumber, SqlOutcome, SqlRows, SqlText};
 use cobaltite_runtime::statements::{self, Wrong};
 use cobaltite_runtime::unknown::PART;
 use cobaltite_rules::oracle::{Dbms, Mode, OracleOptions, Picx};
@@ -171,11 +171,12 @@ fn texts_of(values: &[(String, Option<HostSent>)]) -> Vec<(String, Option<String
 /// What the statements of all programs have left behind.
 /// The places are those of the program which the statements of a descriptor are in.
 pub struct Session<P = ()> {
-    /// The text of each prepared statement, by its source and name. All programs of a
+    /// The text of each prepared statement, with the codes of its characters ([`Sql::codes`]),
+    /// by its source and name. All programs of a
     /// source can use it, as the documents of the precompilers tell: for Db2 "Scope of a
     /// statement name" at PREPARE, for Pro*COBOL DECLARE STATEMENT, for HiRDB the notes of
     /// PREPARE.
-    prepared: HashMap<(usize, String), String>,
+    prepared: HashMap<(usize, String), (String, Codes)>,
     /// The cursors which are open, in the same way.
     open: HashMap<(usize, String), Open>,
     /// The descriptors of ANSI dynamic SQL of Pro*COBOL, by their scope (`None` for GLOBAL)
@@ -231,7 +232,7 @@ pub struct Session<P = ()> {
 
 /// What a runtime context of Pro*COBOL has of a [`Session`].
 struct Contexted<P> {
-    prepared: HashMap<(usize, String), String>,
+    prepared: HashMap<(usize, String), (String, Codes)>,
     open: HashMap<(usize, String), Open>,
     descriptors: HashMap<(Option<usize>, String), AnsiArea<P>>,
 }
@@ -1473,6 +1474,25 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
     }
 
+    /// Refuses a statement whose text has codes ([`Sql::codes`]) at a database which takes
+    /// characters, the interpreter of PL/SQL, if the database has the character set of the
+    /// client: Pro*COBOL sends the bytes of the text, which it keeps as they are (GUID-372A5104),
+    /// while the interpreter has the characters. Where the character sets differ the database
+    /// converts each code to the same character; Oracle itself takes the bytes.
+    fn codes_kept(&self, s: &Sql<M::Place>, codes: &Codes) -> Done<()> {
+        let Some((c, code)) = codes.0.first().filter(|_| !self.exact()) else { return Ok(()) };
+        match self.client_charset(false)? {
+            Some((set, _)) if self.same_charset(&set) => wrong(format!(
+                "not supported: {}, whose text has the character {c} (U+{:04X}) as X'{}', which Pro*COBOL sends, while the interpreter of \
+                 PL/SQL has the character: {SAME_CHARSET}",
+                short(&s.text),
+                u32::from(*c),
+                nls::hex(code)
+            )),
+            _ => Ok(()),
+        }
+    }
+
     /// Refuses the statement, at the connection where it is executed, if the database has the
     /// character set of the client and a host variable has bytes which would not reach it as
     /// they are (see [`Executing::chars`]).
@@ -1774,8 +1794,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
         };
         let description = self.description;
+        // The codes of the characters of the text which it sends ([`Sql::codes`]): a text of
+        // dynamic SQL has its own.
+        let mut codes = s.codes.clone();
         let dynamic = match &s.action {
-            SqlAction::Prepare { from, .. } | SqlAction::ExecuteImmediate { from } => Some(self.dynamic_text(from)?),
+            SqlAction::Prepare { from, .. } | SqlAction::ExecuteImmediate { from } => {
+                let (text, its) = self.statement_text(s, from)?;
+                codes = its;
+                Some(text)
+            }
             _ => None,
         };
         // For how many rows it uses tables.
@@ -1790,7 +1817,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         match &s.action {
             SqlAction::ExecuteImmediate { .. } => other = dynamic.clone(),
             SqlAction::Prepare { .. } if s.describes.is_some() => other = dynamic.clone(),
-            SqlAction::ExecutePrepared { name } | SqlAction::Describe { name } => other = Some(self.prepared(name)?),
+            SqlAction::ExecutePrepared { name } | SqlAction::Describe { name } => (other, codes) = self.prepared(name).map(|(t, c)| (Some(t), c))?,
             SqlAction::Open { .. } => {
                 // The host variable of FOR is not one of USING.
                 let own = match s.rows.as_ref().and_then(|r| r.wanted.as_ref()) {
@@ -1798,7 +1825,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     _ => &s.uses[..],
                 };
                 match &self.cursor().query {
-                    Query::Prepared(name) => other = Some(self.prepared(name)?),
+                    Query::Prepared(name) => (other, codes) = self.prepared(name).map(|(t, c)| (Some(t), c))?,
                     Query::Text { text, uses } if own.is_empty() => {
                         values.extend(self.host_values(uses, None)?);
                         other = Some(text.clone());
@@ -1903,7 +1930,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if let Some(why) = s.open_esql.and_then(|_| self.autocommit_refused(&s.text)) {
             return wrong(format!("not supported: {}, {why}", short(&s.text)));
         }
-        let mut result = self.answered(s, other.as_deref(), &values)?;
+        let mut result = self.answered(s, other.as_deref(), &codes, &values)?;
         if let Some(why) = s.refused_by_database.as_ref().filter(|_| result.ending.code >= 0) {
             let code = result.ending.code;
             let from = "SQL Language Reference 23, CREATE VIEW and DELETE";
@@ -2018,7 +2045,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if let SqlAction::Prepare { name, .. } = &s.action {
             let key = (self.program.source, name.clone());
             match dynamic {
-                Some(text) if code >= 0 => self.session.prepared.insert(key, text),
+                Some(text) if code >= 0 => self.session.prepared.insert(key, (text, codes)),
                 _ => self.session.prepared.remove(&key),
             };
         }
@@ -2156,8 +2183,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         self.program.cursor.expect("the statement is for a cursor")
     }
 
-    /// The text of a prepared statement.
-    fn prepared(&self, name: &str) -> Done<String> {
+    /// The text of a prepared statement, with the codes of its characters.
+    fn prepared(&self, name: &str) -> Done<(String, Codes)> {
         match self.session.prepared.get(&(self.program.source, name.to_string())) {
             Some(text) => Ok(text.clone()),
             None => wrong(format!("the statement {name} is not prepared")),
@@ -2242,7 +2269,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     // -- answers -------------------------------------------------------------
 
-    fn answered(&mut self, s: &Sql<M::Place>, other: Option<&str>, values: &[(String, Option<HostSent>)]) -> Done<Result2> {
+    fn answered(&mut self, s: &Sql<M::Place>, other: Option<&str>, codes: &Codes, values: &[(String, Option<HostSent>)]) -> Done<Result2> {
         let description = self.description;
         if matches!(s.action, SqlAction::Open { .. }) && s.open_esql.is_some_and(|o| o.check_dup_cursor && !o.ansi92_entry) {
             if let Some(Open { ended_by: None, .. }) = self.session.open.get(&self.cursor_key()) {
@@ -2263,7 +2290,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             // What the database refuses is refused: the rows which an OPEN left in the session
             // are none, and a FETCH would else get NOT FOUND from them.
             true => {
-                from_database = self.from_database(s, other, values)?;
+                from_database = self.from_database(s, other, codes, values)?;
                 Ok(&from_database)
             }
         };
@@ -3073,12 +3100,44 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     fn dynamic_text(&self, from: &SqlText<M::Place>) -> Done<String> {
         match from {
             SqlText::Literal(t) => Ok(t.clone()),
-            SqlText::Host(h) => Ok(self.partial_text(&h.value)?.trim_end().to_string()),
+            SqlText::Host(h) => Ok(self.partial_text(&h.value, None)?.trim_end().to_string()),
         }
     }
 
-    /// As [`Executing::host_text`], with [`PART`] for each part which is not known.
-    fn partial_text(&self, value: &HostValue<M::Place>) -> Done<String> {
+    /// The text of a statement of dynamic SQL, with [`PART`] for each part which is not known,
+    /// and the codes of its characters ([`Sql::codes`]): those of the statement `s` for a literal,
+    /// and those of the bytes of a host variable ([`Executing::statement_chars`]).
+    fn statement_text(&self, s: &Sql<M::Place>, from: &SqlText<M::Place>) -> Done<(String, Codes)> {
+        match from {
+            SqlText::Literal(t) => Ok((t.clone(), s.codes.clone())),
+            SqlText::Host(h) => {
+                let mut codes = Codes::default();
+                let text = self.partial_text(&h.value, Some(&mut codes))?.trim_end().to_string();
+                Ok((text, codes))
+            }
+        }
+    }
+
+    /// The characters of bytes of the text of a statement of dynamic SQL, which Cobaltite reads:
+    /// for Pro*COBOL in the character set of NLS_LANG (Pro*COBOL Programmer's Guide 12.2, 4-33),
+    /// with the code of each character which does not come back from it as it is added to
+    /// `codes` ([`nls::Charset::decode_coded`]), so that the text goes to a database with the
+    /// bytes of the host variable, which one with the character set of NLS_LANG keeps as they are
+    /// (GUID-372A5104). Bytes which are no character, and two codes of one character in a text,
+    /// are refused.
+    fn statement_chars(&self, bytes: &[u8], name: &str, codes: &mut Codes) -> Done<String> {
+        let set = if self.oracle { self.client_charset(false)? } else { None };
+        let Some((_, c)) = set else { return self.chars(bytes, name) };
+        let (text, got) = c.decode_coded(bytes, name).map_err(Wrong::Text)?;
+        for (ch, code) in got.0 {
+            codes.add(ch, &code).map_err(|had| Wrong::Text(nls::two_codes(ch, &had, &code, name)))?;
+        }
+        Ok(text)
+    }
+
+    /// As [`Executing::host_text`], with [`PART`] for each part which is not known; with `codes`
+    /// as the text of a statement ([`Executing::statement_chars`]).
+    fn partial_text(&self, value: &HostValue<M::Place>, mut codes: Option<&mut Codes>) -> Done<String> {
         let (bytes, unknown, n) = match value {
             HostValue::Item(p) => {
                 let (bytes, unknown) = self.m.text_bytes(p)?;
@@ -3094,14 +3153,22 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
         };
         let bytes = &bytes[..n.unwrap_or(bytes.len())];
+        let name = self.m.name(match value {
+            HostValue::Item(p) => p,
+            HostValue::Varying { text, .. } => text,
+        });
+        let mut part = |bytes: &[u8]| match codes.as_deref_mut() {
+            Some(codes) => self.statement_chars(bytes, name, codes),
+            None => self.chars(bytes, name),
+        };
         let mut out = String::new();
         let mut at = 0;
         for r in unknown.iter().filter(|r| r.start < bytes.len()) {
-            out.push_str(&self.chars(&bytes[at..r.start], self.m.name(match value { HostValue::Item(p) => p, HostValue::Varying { text, .. } => text }))?);
+            out.push_str(&part(&bytes[at..r.start])?);
             out.push(PART);
             at = r.end.min(bytes.len());
         }
-        out.push_str(&self.chars(&bytes[at..], self.m.name(match value { HostValue::Item(p) => p, HostValue::Varying { text, .. } => text }))?);
+        out.push_str(&part(&bytes[at..])?);
         Ok(if n.is_some() { out } else { out.trim_end_matches(' ').to_string() })
     }
 

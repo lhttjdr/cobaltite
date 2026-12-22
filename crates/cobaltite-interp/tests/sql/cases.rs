@@ -5423,6 +5423,48 @@ fn statement_text_with_two_codes_guid_372a5104() {
     assert_eq!(shift_jis(|| outcome_for(&toml, &program, true)).0, "SENT\n");
 }
 
+/// The text of dynamic SQL in a host variable goes to the database with its bytes: Pro*COBOL
+/// sends them in the character set of NLS_LANG (Pro*COBOL Programmer's Guide 12.2, 4-33), which a
+/// database with that set keeps as they are (Database Globalization Support Guide 19, GUID-372A5104).
+/// Cobaltite reads the text as characters, with the code of each character which the set has at
+/// more than one, here X'8790' of the NEC row 13 for U+2252, whose code is X'81E0'
+/// (`Sql::codes`), and sends it with that code (with Oracle: `dynamic_text_with_its_codes_guid_372a5104`
+/// of cobaltite-cli tests/oracle.rs). The answers are for the characters. The interpreter of PL/SQL
+/// has the character (`dynamic_text_with_its_codes_by_the_interpreter_guid_372a5104`).
+/// Two codes of one character in a text, and bytes which are no character, are refused.
+#[test]
+fn dynamic_text_with_its_codes_guid_372a5104() {
+    let hex = |bytes: &[u8]| format!("X'{}'", bytes.iter().map(|b| format!("{b:02X}")).collect::<String>());
+    let japanese = "environment = { NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }\n";
+    let immediate = |text: &[u8]| source(&format!("MOVE {} TO Q. SQL{{EXECUTE IMMEDIATE :Q}}. DISPLAY 'SENT'.", hex(text)));
+    let insert = |code: &[u8]| [&b"INSERT INTO T VALUES ('"[..], code, b"')"].concat();
+    let toml = format!("{japanese}{}", answer("INSERT INTO T VALUES ('\u{2252}')", "sqlcode = 0"));
+    for code in [&b"\x87\x90"[..], b"\x81\xe0"] {
+        let (out, result, _) = outcome_for(&toml, &immediate(&insert(code)), true);
+        assert_eq!((out.as_str(), result), ("SENT\n", Ok(0)), "{}", hex(code));
+    }
+    let (_, result, _) = outcome_for(&toml, &immediate(&insert(b"\x87\x90\x81\xe0")), true);
+    let two = "not supported: Q has the character \u{2252} (U+2252) both as X'8790' and as X'81E0', and a text goes to the database with one code for each character";
+    assert!(result.as_ref().is_err_and(|e| e.contains(two)), "{result:?}");
+    let (_, result, _) = outcome_for(&toml, &immediate(&insert(b"\x85")), true);
+    let none = "Q has a text which is not of JA16SJIS, the character set of NLS_LANG: the bytes X'85' are no character of it";
+    assert!(result.as_ref().is_err_and(|e| e.contains(none)), "{result:?}");
+}
+
+/// As `dynamic_text_with_its_codes_guid_372a5104`: the interpreter of PL/SQL, here without a
+/// database, has the character, which comes back as X'81E0', as from a database of another
+/// character set (Pro*COBOL Programmer's Guide 12.2, 4-33; GUID-372A5104).
+#[test]
+fn dynamic_text_with_its_codes_by_the_interpreter_guid_372a5104() {
+    let hex = |bytes: &[u8]| format!("X'{}'", bytes.iter().map(|b| format!("{b:02X}")).collect::<String>());
+    let japanese = "environment = { NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }\n";
+    let interpreter = format!("{japanese}other-sql = {{ sqlcode = 0 }}\n[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n");
+    let block = [&b"BEGIN :A := '"[..], b"\x87\x90", b"'; END;"].concat();
+    let program = format!("MOVE {} TO Q. SQL{{PREPARE S FROM :Q}}. SQL{{EXECUTE S USING :NAME}}. IF NAME = X'81E0202020' DISPLAY 'X81E0' END-IF.", hex(&block));
+    let (out, result, _) = outcome_for(&interpreter, &source(&program), true);
+    assert_eq!((out.as_str(), result), ("X81E0\n", Ok(0)));
+}
+
 /// WHENEVER ... DO CALL passes the name with the bytes of the source, as CALL does with a literal
 /// (Pro*COBOL Programmer's Guide 10.2, 8-13, E-68): ｱ is X'B1' in Shift_JIS, not EF BD B1 of UTF-8;
 /// ≒, which X'81E0' and X'8790' both are, is refused.

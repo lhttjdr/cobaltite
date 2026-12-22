@@ -88,6 +88,44 @@ pub struct Sql<P> {
     /// GUID-372A5104), so the statement is refused there.
     #[serde(default)]
     pub bytes_not_known: Option<String>,
+    /// For Pro*COBOL: the code which the source has for each character of its text, and of the
+    /// query of the cursor of OPEN, which its encoding has at more than one code (such as X'8790'
+    /// of Shift_JIS for U+2252, whose other code is X'81E0'), where it is not the one which the
+    /// character set of the client gives the character. Pro*COBOL sends the bytes of the source,
+    /// which a database with the character set of NLS_LANG keeps as they are (Database
+    /// Globalization Support Guide 19, GUID-372A5104; Pro*COBOL Programmer's Guide 12.2, 4-33), so
+    /// the text goes to it with these codes. Empty for a source in UTF-8 (cobaltite-ir fills it).
+    #[serde(default)]
+    pub codes: Codes,
+}
+
+/// The codes of some characters of the text of a statement ([`Sql::codes`]): for each of them
+/// one code, the bytes which the text has for it.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Codes(pub Vec<(char, Vec<u8>)>);
+
+impl Codes {
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    /// The code of `c`, if it has one here.
+    pub fn of(&self, c: char) -> Option<&[u8]> {
+        self.0.iter().find(|(k, _)| *k == c).map(|(_, code)| code.as_slice())
+    }
+
+    /// Adds the code of `c`. `Err` with the code which it has already, if that is another one: a
+    /// text has one code for each character.
+    pub fn add(&mut self, c: char, code: &[u8]) -> Result<(), Vec<u8>> {
+        match self.of(c) {
+            Some(had) if had == code => Ok(()),
+            Some(had) => Err(had.to_vec()),
+            None => {
+                self.0.push((c, code.to_vec()));
+                Ok(())
+            }
+        }
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -760,6 +798,7 @@ impl<P> Sql<P> {
             for_the_database: self.for_the_database.clone(),
             encoding: self.encoding.clone(),
             bytes_not_known: self.bytes_not_known.clone(),
+            codes: self.codes.clone(),
         }
     }
 }

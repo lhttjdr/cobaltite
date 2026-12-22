@@ -31,6 +31,7 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
+use cobaltite_runtime::sql::Codes;
 use encoding_rs::{EUC_JP, SHIFT_JIS};
 
 /// A character set of the client.
@@ -584,6 +585,115 @@ pub(crate) fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02X}")).collect()
 }
 
+/// The text of a statement, which Cobaltite reads as characters, goes to the database with the
+/// bytes which the program has for it: Pro*COBOL sends them, and a database with the character
+/// set of NLS_LANG keeps them as they are (Globalization Support Guide 19, GUID-372A5104). A
+/// character which the set has at more than one code is held with the code which the text has
+/// for it ([`Codes`]), where that is not the one which [`Charset::encode_char`] gives it.
+impl Charset {
+    /// The characters of the bytes of the text of a statement in `what`, and the code of each
+    /// character which does not come back from it as it is. `Err` for bytes which are no
+    /// character of the set, which the text of a statement cannot have, and for two codes of one
+    /// character, as a text holds one code for each.
+    pub(crate) fn decode_coded(self, bytes: &[u8], what: &str) -> Result<(String, Codes), String> {
+        let not_of = |why: String| format!("{what} has a text which is not of {}, the character set of NLS_LANG: {why}", self.name());
+        let (mut codes, mut seen) = (Codes::default(), Codes::default());
+        if !matches!(self, Charset::ShiftJis { .. } | Charset::Euc { .. }) {
+            // Each character of UTF-8, ASCII and UTF-16 has one code.
+            return Ok((self.decode(bytes).map_err(not_of)?, codes));
+        }
+        let mut out = String::new();
+        let mut at = 0;
+        while at < bytes.len() {
+            let code = &bytes[at..at + self.code_length(&bytes[at..])];
+            let text = self.decode(code).map_err(not_of)?;
+            let c = match one(Some(text.as_str())) {
+                Some(c) if c != '\u{FFFD}' => c,
+                _ => return Err(not_of(no(code))),
+            };
+            // The code of each character beyond ASCII, so that one at two codes is seen, whichever
+            // comes first; only those which do not come back from the character are kept.
+            if !c.is_ascii() {
+                seen.add(c, code).map_err(|had| two_codes(c, &had, code, what))?;
+            }
+            if self.encode_char(c).ok().as_deref() != Some(code) {
+                codes.add(c, code).expect("seen has the same code");
+            }
+            out.push(c);
+            at += code.len();
+        }
+        Ok((out, codes))
+    }
+
+    /// Whether `code` is a code of `c` in this set.
+    pub(crate) fn is_code_of(self, code: &[u8], c: char) -> bool {
+        c != '\u{FFFD}' && one(self.decode(code).ok().as_deref()) == Some(c)
+    }
+
+    /// The name of Oracle of the set ([`Charset::of`]).
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            Charset::UsAscii => "US7ASCII",
+            Charset::Al32Utf8 => "AL32UTF8",
+            Charset::Utf8 => "UTF8",
+            Charset::ShiftJis { tilde: false } => "JA16SJIS",
+            Charset::ShiftJis { tilde: true } => "JA16SJISTILDE",
+            Charset::Euc { tilde: false } => "JA16EUC",
+            Charset::Euc { tilde: true } => "JA16EUCTILDE",
+            Charset::Al16Utf16 => "AL16UTF16",
+        }
+    }
+}
+
+/// Why a text with the codes `had` and `code` for `c` is refused.
+pub(crate) fn two_codes(c: char, had: &[u8], code: &[u8], what: &str) -> String {
+    format!(
+        "not supported: {what} has the character {c} (U+{:04X}) both as X'{}' and as X'{}', and a text goes to the database with one code \
+         for each character",
+        u32::from(c),
+        hex(had),
+        hex(code)
+    )
+}
+
+/// The bytes of a text in the set `set` (UTF-8 for `None`) with the codes `codes` for some of its
+/// characters ([`Charset::decode_coded`]); `encode` gives those of the others. `Err` for a code
+/// which is not one of its character in the set, such as one of a source in another encoding.
+pub(crate) fn encode_coded(set: Option<Charset>, text: &str, codes: &Codes, encode: impl Fn(&str) -> Result<Vec<u8>, String>) -> Result<Vec<u8>, String> {
+    if codes.is_empty() {
+        return encode(text);
+    }
+    for (c, code) in &codes.0 {
+        let fits = match set {
+            Some(set) => set.is_code_of(code, *c),
+            None => std::str::from_utf8(code).ok().and_then(|t| one(Some(t))) == Some(*c),
+        };
+        if !fits {
+            let name = set.map_or("AL32UTF8", Charset::name);
+            return Err(format!(
+                "not supported: the code X'{}' of the character {c} (U+{:04X}) in the text of the statement, which is not one of it in {name}, the \
+                 character set of NLS_LANG, in which the text is sent",
+                hex(code),
+                u32::from(*c)
+            ));
+        }
+    }
+    let mut out = Vec::new();
+    let mut run = String::new();
+    for c in text.chars() {
+        match codes.of(c) {
+            Some(code) => {
+                out.extend(encode(&run)?);
+                run.clear();
+                out.extend_from_slice(code);
+            }
+            None => run.push(c),
+        }
+    }
+    out.extend(encode(&run)?);
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -792,6 +902,68 @@ mod tests {
         assert!(Charset::Al32Utf8.several_codes('\u{2252}').is_empty());
         // JA16EUC has no NEC and IBM rows: あ has one code.
         assert!(euc(false).several_codes('\u{3042}').is_empty());
+    }
+
+    /// The text of a statement goes to the database with the bytes which the program has for it,
+    /// in the character set of NLS_LANG (Pro*COBOL Programmer's Guide 12.2, 4-33), which a
+    /// database with that set keeps as they are (Globalization Support Guide 19, GUID-372A5104):
+    /// Cobaltite reads it as characters, with the code of each character which does not come back
+    /// from it as it is, and sends it with those codes.
+    #[test]
+    fn statement_texts_with_their_codes_guid_372a5104() {
+        let s = sjis(false);
+        let put = |set: Option<Charset>, text: &str, codes: &Codes| {
+            let encode = |t: &str| match set {
+                Some(set) => set.encode(t).map_err(|c| format!("no {c}")),
+                None => Ok(t.as_bytes().to_vec()),
+            };
+            encode_coded(set, text, codes, encode)
+        };
+        // X'8790' of the NEC row 13 is U+2252, whose code is X'81E0'; X'ED40' is U+7E8A, whose
+        // code is X'FA5C'.
+        let nec = b"'\x87\x90' AND '\x82\xa0\xED\x40'";
+        let (text, codes) = s.decode_coded(nec, "Q").unwrap();
+        assert_eq!(text, "'\u{2252}' AND '\u{3042}\u{7E8A}'");
+        assert_eq!(codes, Codes(vec![('\u{2252}', b"\x87\x90".to_vec()), ('\u{7E8A}', b"\xED\x40".to_vec())]));
+        assert_eq!(put(Some(s), &text, &codes).unwrap(), nec);
+        // The same code again, and the codes which the set gives.
+        assert_eq!(s.decode_coded(b"\x87\x90\x87\x90", "Q").unwrap().1.0.len(), 1);
+        assert_eq!(s.decode_coded(b"\x81\xe0\xFA\x5C", "Q").unwrap(), ("\u{2252}\u{7E8A}".to_string(), Codes::default()));
+        assert_eq!(put(Some(s), "\u{2252}", &Codes::default()).unwrap(), b"\x81\xe0");
+        // Two codes of one character, and bytes which are no character.
+        let e = s.decode_coded(b"\x87\x90\x81\xe0", "Q").unwrap_err();
+        assert_eq!(e, "not supported: Q has the character \u{2252} (U+2252) both as X'8790' and as X'81E0', and a text goes to the database with one code for each character");
+        let e = s.decode_coded(b"A\x85", "Q").unwrap_err();
+        assert_eq!(e, "Q has a text which is not of JA16SJIS, the character set of NLS_LANG: the bytes X'85' are no character of it");
+        assert!(s.decode_coded(b"A\x82", "Q").unwrap_err().starts_with("Q has a text which is not of JA16SJIS"));
+        // Every code of two bytes of JA16SJIS comes back as it is.
+        for lead in (0x81..=0x9Fu8).chain(0xE0..=0xFC) {
+            for trail in (0x40..=0x7Eu8).chain(0x80..=0xFC) {
+                let code = [lead, trail];
+                if let Ok((text, codes)) = s.decode_coded(&code, "Q") {
+                    assert_eq!(put(Some(s), &text, &codes).unwrap(), code, "X'{}'", hex(&code));
+                }
+            }
+        }
+        // JIS X 0212 of JA16EUC, three bytes; UTF-8 has one code for each character.
+        let (text, codes) = euc(false).decode_coded(b"\x8f\xa2\xaf", "Q").unwrap();
+        assert_eq!(put(Some(euc(false)), &text, &codes).unwrap(), b"\x8f\xa2\xaf");
+        assert_eq!(Charset::Al32Utf8.decode_coded("\u{2252}".as_bytes(), "Q").unwrap(), ("\u{2252}".to_string(), Codes::default()));
+        // A code which is not one of its character in the set of NLS_LANG, as one of a source in
+        // another encoding, is refused.
+        let wrong = Codes(vec![('\u{2252}', b"\x81\x48".to_vec())]);
+        let e = put(Some(s), "\u{2252}", &wrong).unwrap_err();
+        assert!(e.starts_with("not supported: the code X'8148' of the character \u{2252} (U+2252) in the text of the statement, which is not one of it in JA16SJIS"), "{e}");
+        let nec = Codes(vec![('\u{2252}', b"\x87\x90".to_vec())]);
+        assert!(put(None, "\u{2252}", &nec).unwrap_err().contains("which is not one of it in AL32UTF8"));
+        let utf8 = Codes(vec![('\u{2252}', "\u{2252}".as_bytes().to_vec())]);
+        assert_eq!(put(None, "A\u{2252}", &utf8).unwrap(), "A\u{2252}".as_bytes());
+        // One code for each character.
+        let mut codes = Codes::default();
+        assert_eq!(codes.add('\u{2252}', b"\x87\x90"), Ok(()));
+        assert_eq!(codes.add('\u{2252}', b"\x87\x90"), Ok(()));
+        assert_eq!(codes.add('\u{2252}', b"\x81\xe0"), Err(b"\x87\x90".to_vec()));
+        assert_eq!(Charset::of(s.name()), Ok(s));
     }
 
     /// Connected in the character set of NLS_LANG, as OCI is for Pro*COBOL, the bytes of a host
