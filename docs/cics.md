@@ -318,14 +318,14 @@ the program runs, as what it reads from the description of the input or writes t
   - EIBTRNID, EIBTRMID, EIBRSRCE, EIBDS and EIBREQID are EBCDIC, so `EIBTRNID = 'CU01'` holds and its first byte is
     `X'C3'`.
   - EIBAID has the byte of `DFHAID` on the mainframe: `X'7D'` for ENTER, `X'F3'` for PF3.
-  - What `ASSIGN` and `FORMATTIME` set is EBCDIC, also a text of `cics.assign` (only ASCII, into an alphanumeric item).
+  - What `ASSIGN` and `FORMATTIME` set is EBCDIC, also a text of `cics.assign` (only ASCII, into an alphanumeric item); a number of it is put as by a `MOVE`, so zoned digits are `X'F0'` to `X'F9'`.
   - Names (`PROGRAM`, `ABCODE`, …) are converted to ASCII to be found.
   - Packed and binary fields are as in ASCII, and `COMMAREA` is passed as it is.
 - Refused, each with its reason:
   - every other command (files, TS and TD queues, the terminal and BMS, `START` and `RETRIEVE`, `LOAD`, containers,
     spool, documents, web) and `ADDRESS TCTUA`, when the program is compiled;
   - `cics.commarea`, and `cics.transaction` or `cics.terminal` beyond ASCII, before the program starts;
-  - a number of `cics.assign` into an item other than a binary or packed one, and the keys `PF22` and `CLRPARTN`,
+  - the keys `PF22` and `CLRPARTN`,
     whose characters in `DFHAID` (`X'4A'` and `X'6A'`) are not ASCII;
   - `LINK` or `XCTL` to a program which is not in the run, where the description would tell what it did;
   - `EXEC DLI`, and `ims` of the description (also for `CALL 'CBLTDLI'`), see [DL/I](dli.md).

@@ -96,11 +96,12 @@ pub fn in_ebcdic(cics: &Cics) -> Result<(), Problem> {
 }
 
 /// Why LINK or XCTL (`text`) to `name`, which is not a program of this run, is refused with CHARSET"EBCDIC":
-/// what the description of the input tells it does is given as for ASCII. It is refused before the
-/// description is looked at, so also where it would be PGMIDERR.
+/// LINK and XCTL to a program which only the description tells of are not checked with EBCDIC here (what a
+/// CALL of it sets is converted, see `given::give`). It is refused before the description is looked at, so also
+/// where it would be PGMIDERR.
 pub fn described_in_ebcdic(text: &str, name: &str) -> String {
     format!(
-        "not supported: {text} with CHARSET\"EBCDIC\", as {name} is not a program of this run, and what the description of the input tells of it is not converted to EBCDIC here"
+        "not supported: {text} with CHARSET\"EBCDIC\", as {name} is not a program of this run, and LINK and XCTL to such a program are not checked with EBCDIC here"
     )
 }
 

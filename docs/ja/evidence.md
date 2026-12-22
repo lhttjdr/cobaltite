@@ -2125,3 +2125,15 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
 - 8 桁目、「大文字でなければならない」：The ++INCLUDE Statement、Enterprise Developer 2.1（英語）と Visual COBOL 11.0（日本語）の HRLHLHCOMP0I。Object COBOL 4.1、Net Express 3.0 と 4.0、Mainframe Express 2.5 SP1 の `lrcomp`。
 - A 領域または B 領域：PANVALET、Visual COBOL 11.0（日本語）の HRCDRHCDIR93。Object COBOL 4.1 の `cyadir`。
 - これらの版も、`reference/micro-focus/` の Server Express 5.1、Net Express 5.1 も、どちらかに決めるページはありません。`reference/` に新しい英語の PANVALET のページはありません（Visual COBOL 12.0 の目次には J4cMXaAKOg3eOwXUuYa1dg とあり、未ダウンロード）。
+
+<a id="micro-focus-command-line-linkage-with-charsetebcdic"></a>
+
+## Micro Focus：CHARSET"EBCDIC" での COMMAND-LINE-LINKAGE
+
+**2026-12-22 に調査。** `COMMAND-LINE-LINKAGE` がメイン プログラムに渡すコマンド ラインを `CHARSET"EBCDIC"` で EBCDIC に変換するかどうかを述べたページはありません。Cobaltite はこの場合をプログラムの開始前に拒否します。`run` でもコンパイルしたプログラムでも同じで、パラメーターがなければプログラムは実行します。結論は [compatibility.md](compatibility.md) の `CHARSET"EBCDIC"` にあります。
+
+- COMMAND-LINE-LINKAGE、Visual COBOL 11.0（日本語）の GUID-5C6BEF2F：パラメーター（長さとテキスト）だけで、EBCDIC や CHARSET には触れていません。
+- チューナー `command_line_linkage`、Visual COBOL 3.0 から 11.0 と Enterprise Developer 5.0 から 11.0（日本語、すべて `reference/micro-focus/`）の HRRTRHRTCF05：EBCDIC には触れていません。
+- CHARSET、Visual COBOL 11.0 の HRCDRHCDIR1T：英数字のデータを受け取るか返すライブラリ ルーチンは EBCDIC では動作しない（そのデータは ASCII である必要がある）とだけあり、コマンド ラインには触れていません。
+- Server Express 2.0 の Programmer's Guide to Writing Programs 8.11（`prnals`）：DISPLAY、ACCEPT、システムに渡す名前を変換するとあり、コマンド ラインは挙げていません。
+- `ACCEPT … FROM COMMAND-LINE` も `CHARSET"EBCDIC"` では拒否します（`ACCEPT` の拡張で、8.11.2 は EBCDIC のデータではサポートされないとしています）。

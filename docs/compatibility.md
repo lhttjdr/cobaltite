@@ -3704,7 +3704,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
     `CURRENT-DATE`; `ORD`, `CHAR`, `MAX`, `MIN`, `ORD-MAX` and `ORD-MIN` take the bytes themselves, in the order of
     EBCDIC (`ORD("A")` is 194), and so do `HEX-OF` and `BIT-OF`, and what `HEX-TO-CHAR` and `BIT-TO-CHAR` give. The
     currency sign of `NUMVAL-C` is that of the program, in EBCDIC as a literal.
-  - Refused for now, with the reason: national and DBCS items (also `NATIONAL-OF` and `DISPLAY-OF`),
+  - Refused for now, with the reason: national and DBCS items (also `NATIONAL-OF` and `DISPLAY-OF`), `COMMAND-LINE-LINKAGE` where the program gets the command line (no manual tells whether it is converted; see [evidence](evidence.md#micro-focus-command-line-linkage-with-charsetebcdic)),
     the extensions of Micro Focus to `ACCEPT` and `DISPLAY` (8.11.2 says that they are not supported with EBCDIC
     data), the screen, the communication module, `EXEC SQL`, the commands of `EXEC CICS` which read the description
     of the input or write to the output, `EXEC DLI`, XML and JSON, objects and debugging. The other commands of

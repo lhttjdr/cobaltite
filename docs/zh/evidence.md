@@ -2124,3 +2124,15 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
 - 第 8 列，“必须大写”：The ++INCLUDE Statement，Enterprise Developer 2.1（英文）和 Visual COBOL 11.0（日文）的 HRLHLHCOMP0I；Object COBOL 4.1、Net Express 3.0 和 4.0、Mainframe Express 2.5 SP1 的 `lrcomp`。
 - A 区或 B 区：PANVALET，Visual COBOL 11.0（日文）的 HRCDRHCDIR93；Object COBOL 4.1 的 `cyadir`。
 - 这些版本以及 `reference/micro-focus/` 中 Server Express 5.1、Net Express 5.1 的页面都没有判定哪一方；`reference/` 中没有更新的英文 PANVALET 页面（Visual COBOL 12.0 的目录列为 J4cMXaAKOg3eOwXUuYa1dg，未下载）。
+
+<a id="micro-focus-command-line-linkage-with-charsetebcdic"></a>
+
+## Micro Focus：CHARSET"EBCDIC" 下的 COMMAND-LINE-LINKAGE
+
+**2026-12-22 检索。** 没有页面说明 `COMMAND-LINE-LINKAGE` 交给主程序的命令行在 `CHARSET"EBCDIC"` 下是否转换为 EBCDIC。Cobaltite 在程序开始前拒绝这种情况，`run` 和编译后的程序相同；没有参数时程序照常运行。结论见 [compatibility.md](compatibility.md) 的 `CHARSET"EBCDIC"`。
+
+- COMMAND-LINE-LINKAGE，Visual COBOL 11.0（日文）的 GUID-5C6BEF2F：只有参数（长度和文本），没有提到 EBCDIC 或 CHARSET。
+- 可调参数 `command_line_linkage`，Visual COBOL 3.0 至 11.0 和 Enterprise Developer 5.0 至 11.0（日文，都在 `reference/micro-focus/`）的 HRRTRHRTCF05：没有提到 EBCDIC。
+- CHARSET，Visual COBOL 11.0 的 HRCDRHCDIR1T：只说接收或返回字母数字数据的库例程在 EBCDIC 下不工作，因为这些数据必须是 ASCII；没有提到命令行。
+- Server Express 2.0 的 Programmer's Guide to Writing Programs 8.11（`prnals`）：DISPLAY、ACCEPT 和交给系统的名字会转换；没有提到命令行。
+- `ACCEPT … FROM COMMAND-LINE` 在 `CHARSET"EBCDIC"` 下同样被拒绝（它是 `ACCEPT` 的扩展，8.11.2 说对 EBCDIC 数据不支持）。

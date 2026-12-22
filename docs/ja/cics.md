@@ -260,13 +260,13 @@ CICS トランスレータのオプションのうち、プログラムの動作
 - 実行するコマンド：`ABEND`、`ADDRESS`（`TCTUA` なし）、`ASKTIME`、`ASSIGN`、`DELAY`、`DEQ`、`ENQ`、`FORMATTIME`、`FREEMAIN`、`GETMAIN`、`HANDLE ABEND`、`HANDLE AID`、`HANDLE CONDITION`、`IGNORE CONDITION`、`LINK`、`POP HANDLE`、`PUSH HANDLE`、`RETURN`、`SYNCPOINT`、`XCTL`。
   - EIBTRNID、EIBTRMID、EIBRSRCE、EIBDS、EIBREQID は EBCDIC なので、`EIBTRNID = 'CU01'` が成り立ち、その先頭バイトは `X'C3'` です。
   - EIBAID はメインフレームの `DFHAID` のバイトです。ENTER は `X'7D'`、PF3 は `X'F3'`。
-  - `ASSIGN` と `FORMATTIME` が設定するものは EBCDIC で、`cics.assign` のテキストも同じです（ASCII のみ、英数字項目へ）。
+  - `ASSIGN` と `FORMATTIME` が設定するものは EBCDIC で、`cics.assign` のテキストも同じです（ASCII のみ、英数字項目へ）。`cics.assign` の数は `MOVE` と同じように入れるので、ゾーン数字は `X'F0'` から `X'F9'` です。
   - 名前（`PROGRAM`、`ABCODE` など）は ASCII に変換して探します。
   - パック形式と 2 進のフィールドは ASCII と同じで、`COMMAREA` はそのまま渡します。
 - 拒否するもの（それぞれ理由付き）：
   - ほかのすべてのコマンド（ファイル、TS と TD のキュー、端末と BMS、`START` と `RETRIEVE`、`LOAD`、コンテナー、スプール、ドキュメント、Web）と `ADDRESS TCTUA`。プログラムのコンパイル時に拒否します。
   - `cics.commarea`、および ASCII 以外を含む `cics.transaction` または `cics.terminal`。プログラムの開始前に拒否します。
-  - 2 進またはパック形式以外の項目への `cics.assign` の数、およびキー `PF22` と `CLRPARTN`（`DFHAID` での文字 `X'4A'` と `X'6A'` が ASCII にない）。
+  - キー `PF22` と `CLRPARTN`（`DFHAID` での文字 `X'4A'` と `X'6A'` が ASCII にない）。
   - この実行にないプログラムへの `LINK` または `XCTL`（記述がその動作を伝える場合）。
   - `EXEC DLI` と記述の `ims`（`CALL 'CBLTDLI'` も）。[DL/I](dli.md) を参照。
 - `run` とコンパイルしたプログラムは同じことをします（`apps/cobaltite-cli/tests/compile` の `cics-ebcdic-mf`）。

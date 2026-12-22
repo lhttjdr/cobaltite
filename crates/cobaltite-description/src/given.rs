@@ -195,6 +195,11 @@ pub fn gets_command_line(d: Option<&Description>, elsewhere: bool, program: &str
     match names.len() {
         0 => Ok(false),
         1 if by_value(0) => Err(format!("{program} gets the command line with COMMAND-LINE-LINKAGE, so its parameter {} is not BY VALUE", names[0])),
+        // Neither COMMAND-LINE-LINKAGE (GUID-5C6BEF2F, HRRTRHRTCF05) nor CHARSET (HRCDRHCDIR1T, prnals 8.11) tells
+        // whether the command line is converted to EBCDIC; ACCEPT FROM COMMAND-LINE is refused then as well.
+        1 if charset::ebcdic() => Err(format!(
+            "not supported: {program} gets the command line with COMMAND-LINE-LINKAGE and CHARSET\"EBCDIC\", as no manual tells whether it is converted to EBCDIC (searched: COMMAND-LINE-LINKAGE, the tunable command_line_linkage, CHARSET)"
+        )),
         1 => Ok(true),
         n => Err(format!("{program} gets the command line with COMMAND-LINE-LINKAGE, so it has one parameter, not {n}")),
     }

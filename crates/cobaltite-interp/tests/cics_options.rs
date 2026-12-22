@@ -527,18 +527,16 @@ fn charset_ebcdic_commands_as_in_ascii_hrcdrhcdir1t() {
     shows(MF, &[], now, &program(EBCDIC, data, linkage, "", bytes), "EBCDIC\n");
 }
 
-/// A number of `cics.assign` is put with CHARSET"EBCDIC" only into a binary or packed item, whose bytes have no
-/// characters; into a numeric item of characters it is refused (HRCDRHCDIR1T). The keys PF22 and CLRPARTN, whose
+/// A number of `cics.assign` is put with CHARSET"EBCDIC" as by a MOVE: into a binary item as it is, into a zoned
+/// one with the digits X'F0' to X'F9' (HRCDRHCDIR1T; HRLHLHCLANU933). The keys PF22 and CLRPARTN, whose
 /// characters in DFHAID are not ASCII, are refused also then.
 #[test]
 fn charset_ebcdic_assign_numbers_and_keys_hrcdrhcdir1t() {
     let toml = "[cics]\n[cics.assign]\nTCTUALENG = 4";
     let binary = program(EBCDIC, "01 H PIC S9(4) COMP.", "", "", "CICS{ASSIGN TCTUALENG(H)}.\nIF H = 4 DISPLAY 'BINARY'.\nCICS{RETURN}.");
     shows(MF, &[], toml, &binary, "BINARY\n");
-    let display = program(EBCDIC, "01 N PIC 9(4).", "", "", "CICS{ASSIGN TCTUALENG(N)}.\nDISPLAY N.\nCICS{RETURN}.");
-    let (out, result, _) = outcome(MF, &[], toml, &display);
-    assert_eq!(out, "");
-    assert!(result.as_ref().unwrap_err().contains("not supported: N gets a number of the description of the input with CHARSET\"EBCDIC\""), "{result:?}");
+    let display = program(EBCDIC, "01 N PIC 9(4).\n01 X REDEFINES N PIC X(4).", "", "", "CICS{ASSIGN TCTUALENG(N)}.\nIF X = X'F0F0F0F4' DISPLAY 'ZONED'.\nDISPLAY N.\nCICS{RETURN}.");
+    shows(MF, &[], toml, &display, "ZONED\n0004\n");
     for key in ["PF22", "CLRPARTN"] {
         let error = Description::parse(&format!("format = 1\n[cics]\naid = '{key}'"), "in.toml", Path::new("")).err().expect("refused").to_string();
         assert!(error.contains(&format!("not supported: the key {key}, as its character is not in ASCII, and its byte in EBCDIC is not taken either")), "{error}");

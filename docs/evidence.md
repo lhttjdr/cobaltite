@@ -2143,3 +2143,15 @@ The page of 2022 lists STRING_SPLIT, LTRIM, RTRIM and TRIM among what is new, bu
 - Column 8, "must be in upper case": The ++INCLUDE Statement, HRLHLHCOMP0I of Enterprise Developer 2.1 (English) and Visual COBOL 11.0 (Japanese); `lrcomp` of Object COBOL 4.1, Net Express 3.0 and 4.0, and Mainframe Express 2.5 SP1.
 - Area A or B: PANVALET, HRCDRHCDIR93 of Visual COBOL 11.0 (Japanese); `cyadir` of Object COBOL 4.1.
 - No page of these versions, nor of Server Express 5.1 or Net Express 5.1 in `reference/micro-focus/`, takes one side against the other; no later English page of PANVALET is in `reference/` (the toc of Visual COBOL 12.0 lists it as J4cMXaAKOg3eOwXUuYa1dg, not downloaded).
+
+<a id="micro-focus-command-line-linkage-with-charsetebcdic"></a>
+
+## Micro Focus: COMMAND-LINE-LINKAGE with CHARSET"EBCDIC"
+
+**Searched on 2026-12-22.** No page tells whether the command line which `COMMAND-LINE-LINKAGE` gives the main program is converted to EBCDIC with `CHARSET"EBCDIC"`. Cobaltite refuses that before the program starts, in `run` and compiled programs; without a parameter the program runs. Conclusion: [compatibility.md](compatibility.md), `CHARSET"EBCDIC"`.
+
+- COMMAND-LINE-LINKAGE, GUID-5C6BEF2F of Visual COBOL 11.0 (Japanese): the parameter (a length and the text), nothing on EBCDIC or CHARSET.
+- The tunable `command_line_linkage`, HRRTRHRTCF05 of Visual COBOL 3.0 to 11.0 and Enterprise Developer 5.0 to 11.0 (Japanese, all in `reference/micro-focus/`): nothing on EBCDIC.
+- CHARSET, HRCDRHCDIR1T of Visual COBOL 11.0: only that library routines which take or give alphanumeric data do not work with EBCDIC, as that data has to be ASCII; nothing on the command line.
+- 8.11 of the Programmer's Guide to Writing Programs of Server Express 2.0 (`prnals`): converted for DISPLAY, ACCEPT and names given to the system; the command line is not named.
+- `ACCEPT … FROM COMMAND-LINE` is refused with `CHARSET"EBCDIC"` too (an extension of `ACCEPT`, which 8.11.2 says is not supported with EBCDIC data).

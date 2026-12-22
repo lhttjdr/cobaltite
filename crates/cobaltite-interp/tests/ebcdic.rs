@@ -335,11 +335,16 @@ fn intrinsic_functions() {
 
 /// What the programs show with this description of the input, or how they fail.
 fn shown_described(source: &str, toml: &str) -> String {
+    shown_with(source, Some(toml), &[])
+}
+
+/// The same, with the description if there is one, and the arguments of the command line.
+fn shown_with(source: &str, toml: Option<&str>, arguments: &[&str]) -> String {
     let programs = lowered(source).unwrap_or_else(|e| panic!("{e:?}"));
-    let description = cobaltite_interp::description::Description::parse(&format!("format = 1\n{toml}"), "in.toml", std::path::Path::new("")).unwrap();
-    let mut described = cobaltite_interp::Described::new(description);
+    let parse = |toml: &str| cobaltite_interp::description::Description::parse(&format!("format = 1\n{toml}"), "in.toml", std::path::Path::new("")).unwrap();
+    let mut described = toml.map(parse).map(cobaltite_interp::Described::new);
     let mut out = Vec::new();
-    let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: Some(&mut described), terminal: None };
+    let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: arguments.iter().map(|a| a.to_string()).collect(), debugging: false, mcs: None, described: described.as_mut(), terminal: None };
     match run_in(&programs, world) {
         Err(Failure::Program { text, .. } | Failure::Input(text)) => out.extend(text.bytes()),
         other => other.map(|_| ()).unwrap(),
@@ -396,4 +401,42 @@ fn described_beyond_ascii_refused_hrcdrhcdir1t() {
     // With CHARSET"ASCII" the bytes of UTF-8 are given as they are.
     let ascii = source("CHARSET\"ASCII\"", "01 A PIC X(4).", "    CALL 'SUB' USING A\n    IF A = X'C3842020' DISPLAY 'AS THEY ARE' END-IF", "");
     assert_eq!(shown_described(&ascii, "[[calls]]\nprogram = 'SUB'\n[calls.sets]\nA = '\u{c4}'"), "AS THEY ARE\n");
+}
+
+/// More kinds of what the description gives with CHARSET"EBCDIC" (HRCDRHCDIR1T; prnals 8.11): a JUSTIFIED RIGHT
+/// item gets EBCDIC spaces before the text, what a program returns into a zoned item has EBCDIC digits (a text cannot be
+/// returned: RETURNING an item which is not a number is refused for Micro Focus), and `{ hex = … }` is put as it is.
+#[test]
+fn described_justified_returning_and_bytes_hrcdrhcdir1t() {
+    let data = "01 J PIC X(4) JUSTIFIED RIGHT.\n01 H PIC X(4).\n01 R PIC S9(3).\n01 RX REDEFINES R PIC X(3).";
+    let procedure = "    CALL 'SUB' USING J H RETURNING R\n    IF J = X'4040C1C2' DISPLAY 'JUSTIFIED' END-IF\n\
+                     \x20   IF H = X'41424344' DISPLAY 'BYTES' END-IF\n    IF RX = X'F0F1D2' DISPLAY 'RETURNED' END-IF\n    DISPLAY J '|'";
+    let toml = "[[calls]]\nprogram = 'SUB'\nreturning = -12\n[calls.sets]\nJ = 'AB'\nH = { hex = '41424344' }";
+    assert_eq!(shown_described(&source(EBCDIC, data, procedure, ""), toml), "JUSTIFIED\nBYTES\nRETURNED\n  AB|\n");
+}
+
+/// `rest = "initialized"` gives a parameter EBCDIC spaces and zoned zeros, X"40" and X"F0" (HRCDRHCDIR1T; prnals 8.11).
+#[test]
+fn described_rest_initialized_hrcdrhcdir1t() {
+    let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+    let text = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L.\n   05 LN PIC 9(2).\n   05 LC PIC X(3).\n\
+                PROCEDURE DIVISION USING L.\n    IF L = X'F0F0814040' DISPLAY 'INITIALIZED' END-IF\n    DISPLAY LN '|' LC '|'\n    STOP RUN.";
+    let program = format!("      $SET {EBCDIC}\n") + &lines(text);
+    let toml = "[[parameters]]\nname = 'L'\nrest = 'initialized'\n[parameters.values]\nLC = 'a'";
+    assert_eq!(shown_described(&program, toml), "INITIALIZED\n00|a  |\n");
+}
+
+/// COMMAND-LINE-LINKAGE (GUID-5C6BEF2F, HRRTRHRTCF05) with CHARSET"EBCDIC" (HRCDRHCDIR1T) is refused before the
+/// program starts where it gets the command line: no manual tells whether that is converted to EBCDIC, and ACCEPT
+/// FROM COMMAND-LINE is refused then too. Without a parameter it gets nothing, and runs.
+#[test]
+fn command_line_linkage_refused_hrcdrhcdir1t() {
+    let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+    let program = |using: &str| {
+        format!("      $SET {EBCDIC} COMMAND-LINE-LINKAGE\n")
+            + &lines(&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P.\n   03 P-LEN PIC 9(4) COMP.\n   03 P-TEXT PIC X(80).\nPROCEDURE DIVISION{using}.\n    DISPLAY 'STARTED'\n    STOP RUN."))
+    };
+    let expected = "not supported: T gets the command line with COMMAND-LINE-LINKAGE and CHARSET\"EBCDIC\", as no manual tells whether it is converted to EBCDIC (searched: COMMAND-LINE-LINKAGE, the tunable command_line_linkage, CHARSET)";
+    assert_eq!(shown_with(&program(" USING P"), None, &["one"]), expected);
+    assert_eq!(shown_with(&program(""), None, &["one"]), "STARTED\n");
 }
