@@ -1608,6 +1608,7 @@ fn cmd_format(o: &Options) -> ExitCode {
             (Some((project, session)), _) => {
                 let full = run::full_name(file);
                 let settings = project.settings_for(Path::new(&*full));
+                reading::tell_encoding(project, Path::new(&*full));
                 match session.formatting(&full, &settings) {
                     Ok(f) => {
                         let encoding = Some(f.encoding.as_str()).filter(|e| !e.trim().is_empty());

@@ -38,6 +38,8 @@ pub struct Project {
     config: Config,
     exclude: GlobSet,
     overrides: Vec<GlobSet>,
+    /// Whether the settings are those which [`detect`] found, as the folder has no `cobaltite.toml`.
+    detected: bool,
 }
 
 impl Project {
@@ -46,7 +48,7 @@ impl Project {
     pub fn open(root: &Path) -> Result<Project, ConfigError> {
         match std::fs::read_to_string(root.join(FILE_NAME)) {
             Ok(text) => Project::new(root, Config::parse(&text)?),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Project::new(root, detect(root).config),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Project::new(root, detect(root).config).map(|p| Project { detected: true, ..p }),
             Err(e) => Err(ConfigError::new(format!("Cannot read {FILE_NAME}: {e}"))),
         }
     }
@@ -54,7 +56,7 @@ impl Project {
     pub fn new(root: &Path, config: Config) -> Result<Project, ConfigError> {
         let exclude = globs(&config.project.exclude)?;
         let overrides = config.overrides.iter().map(|o| globs(&o.files)).collect::<Result<_, _>>()?;
-        Ok(Project { root: canonical(root), config, exclude, overrides })
+        Ok(Project { root: canonical(root), config, exclude, overrides, detected: false })
     }
 
     pub fn root(&self) -> &Path {
@@ -63,6 +65,39 @@ impl Project {
 
     pub fn config(&self) -> &Config {
         &self.config
+    }
+
+    /// Whether the folder has no `cobaltite.toml`, so that the settings are those which [`detect`] found.
+    pub fn is_detected(&self) -> bool {
+        self.detected
+    }
+
+    /// The encoding which the `cobaltite.toml` gives a file: that of the last `[[override]]` for it which
+    /// gives one, else `encoding` of `[source]` if it is not empty. None without a `cobaltite.toml`, where
+    /// [`detect`] only guessed it.
+    pub fn gives_encoding(&self, path: &Path) -> Option<String> {
+        if self.detected {
+            return None;
+        }
+        let relative = self.relative(path);
+        let matching = self.config.overrides.iter().zip(&self.overrides).filter(|(_, globs)| relative.as_ref().is_some_and(|r| globs.is_match(r)));
+        let own = matching.filter_map(|(o, _)| o.encoding.clone()).last();
+        own.or_else(|| Some(self.config.source.encoding.trim().to_string()).filter(|e| !e.is_empty()))
+    }
+
+    /// Where COBALTITE_ENCODING names another encoding than the `cobaltite.toml` gives a file
+    /// ([`Project::gives_encoding`]), which the file is read in: what to tell. `--encoding` is refused with a
+    /// project; COBALTITE_ENCODING is taken where the project has no `cobaltite.toml`, or one which gives none.
+    pub fn environment_disagrees(&self, path: &Path) -> Option<String> {
+        let wanted = environment_encoding()?;
+        let own = self.gives_encoding(path)?;
+        (!same_encoding(&own, &wanted)).then(|| {
+            format!(
+                "{} is read in {own}, the encoding which {} gives it, not in {wanted} of COBALTITE_ENCODING",
+                path.display(),
+                self.root.join(FILE_NAME).display()
+            )
+        })
     }
 
     /// The name from the configuration, else that of the folder.
@@ -191,6 +226,13 @@ impl Project {
             dialog_system: c.source.dialog_system,
             transactions: c.cics.transactions.clone(),
             encoding: c.source.encoding.clone(),
+            // Copybooks and members are read in their own, by their own paths (file_encodings).
+            file_encodings: c
+                .overrides
+                .iter()
+                .filter_map(|o| o.encoding.as_ref().map(|e| (o, e)))
+                .map(|(o, e)| cobaltite_api::FileEncoding { root: self.root.to_string_lossy().into_owned(), files: o.files.clone(), encoding: e.clone() })
+                .collect(),
             tab_length: c.source.tab_length.unwrap_or(ParserSettings::default().tab_length),
             tab_stops: c.source.tab_stops.clone(),
             source_extensions: c.source.extensions.clone(),
@@ -272,6 +314,10 @@ impl Project {
             if let Some(x) = o.expand {
                 s.preprocessing = x;
             }
+        }
+        // detect only guessed the encoding, which COBALTITE_ENCODING tells.
+        if let Some(e) = environment_encoding().filter(|_| self.detected) {
+            s.encoding = e;
         }
         if let Err(why) = micro_focus_tabs(&mut s, tab_length) {
             s.refused.push(why);
@@ -427,6 +473,62 @@ fn rules_uncached(settings: &ParserSettings) -> Result<std::sync::Arc<cobaltite_
         std::sync::Arc::new(cobaltite_rules::Rules::load(&settings.rules, Path::new("")).map_err(|e| e.to_string())?)
     };
     Ok(rules.with_syntax(&settings.syntax))
+}
+
+/// The encodings of copybooks and members of their own, by their paths, for the file which is read with
+/// `settings`: `file_encodings`, of the `[[override]]`s which give one, where the last one which has the path
+/// wins. `None` for a file which none has, or whose encoding is that of `settings` (`encoding`, which the file
+/// that is read has), so that it is read in that. `None` where no `[[override]]` gives an encoding.
+/// The parser reads members with it (cobaltite_cobol::util::set_thread_file_encodings).
+#[allow(clippy::type_complexity)]
+pub fn file_encodings(settings: &ParserSettings) -> Result<Option<std::rc::Rc<dyn Fn(&Path) -> Option<String>>>, String> {
+    if settings.file_encodings.is_empty() {
+        return Ok(None);
+    }
+    let mut matchers = Vec::with_capacity(settings.file_encodings.len());
+    for f in &settings.file_encodings {
+        let set = globs(&f.files).map_err(|e| e.to_string())?;
+        matchers.push((PathBuf::from(&f.root), set, f.encoding.clone()));
+    }
+    let program = settings.encoding.clone();
+    Ok(Some(std::rc::Rc::new(move |file: &Path| {
+        let own = matchers.iter().rev().find(|(root, set, _)| relative_to(root, file).is_some_and(|r| set.is_match(r))).map(|(_, _, e)| e)?;
+        (!same_encoding(own, &program)).then(|| own.clone())
+    })))
+}
+
+/// The encoding of the sources which COBALTITE_ENCODING names, if it is set and not empty.
+fn environment_encoding() -> Option<String> {
+    std::env::var("COBALTITE_ENCODING").ok().map(|e| e.trim().to_string()).filter(|e| !e.is_empty())
+}
+
+/// The path of a file in a folder, with forward slashes, as [`Project::relative`] gives it; also by the one
+/// name of the file (canonical) where its path is written otherwise.
+fn relative_to(root: &Path, file: &Path) -> Option<String> {
+    let join = |rest: &Path| rest.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/");
+    if let Ok(rest) = file.strip_prefix(root) {
+        return Some(join(rest));
+    }
+    let named = canonical(file);
+    named.strip_prefix(root).ok().map(join)
+}
+
+/// Whether two names of encodings, as `encoding` of a project has them, are the same encoding: empty is
+/// UTF-8, and labels are compared as the reader takes them (cobaltite_core::util, Latin-1 and ASCII apart
+/// from windows-1252, the WHATWG labels by their encoding).
+pub fn same_encoding(a: &str, b: &str) -> bool {
+    fn key(name: &str) -> String {
+        let n = name.trim().to_ascii_lowercase().replace('_', "-");
+        if cobaltite_core::util::is_utf8(Some(name)) {
+            return "utf-8".into();
+        }
+        match n.as_str() {
+            "iso-8859-1" | "iso8859-1" | "latin1" | "l1" | "8859-1" | "iso-latin-1" | "cp819" => "latin-1".into(),
+            "us-ascii" | "ascii" | "646" | "iso646-us" => "ascii".into(),
+            _ => encoding_rs::Encoding::for_label(n.as_bytes()).map_or(n.clone(), |e| e.name().to_ascii_lowercase()),
+        }
+    }
+    key(a) == key(b)
 }
 
 /// The directives of Micro Focus from outside the sources: those of `cobol.dir` (in `directives_folder`, else the

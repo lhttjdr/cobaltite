@@ -147,6 +147,17 @@ WS-RATE = 1.0825
 
 同一程序的源文件编码不同时，`cobaltite java` 会拒绝，因为它把所有源文件的字面量按同一种编码转换。
 
+<a id="copybook-encodings"></a>
+
+**有自己编码的 copybook。** `cobaltite.toml` 中带 `encoding` 的 `[[override]]` 也按 copybook 和成员（COPY、`-INC`、`++INCLUDE`、EXEC SQL INCLUDE）自己的路径适用，而不只适用于它列出的程序。这样的成员用它自己的编码读取，列也按该编码的字节计数。
+
+- 匹配该路径的最后一个 `[[override]]` 生效。没有匹配的成员与以前一样，用复制它的程序的编码读取。
+- 与程序编码相同、只是名称不同（`sjis` 和 `Shift_JIS`）的成员不算有自己的编码。
+- 不是该成员编码字符的字节按上文报告，并写明该编码。
+- 执行时（`run`、`compile`、`java`），若这样的成员在程序文本中有 ASCII 以外的字符，程序被拒绝。Cobaltite 会把它的字面量转换成程序的编码，但没有编译器这样做。Micro Focus 用一个 `SOURCE-ENCODING` 读取一次编译的所有文件，只有文件的字节顺序标记能覆盖它（GUID-8D8BB85B，Visual COBOL 11.0），没有手册提到编码不同的 copybook。注释不算。解析和 `check` 给出警告。
+- 没有 `cobaltite.toml` 时，项目的编码只是从程序推测的，因此改用 `COBALTITE_ENCODING`。有 `cobaltite.toml` 时保留它给文件的编码；`COBALTITE_ENCODING` 不同时在标准错误输出上警告一次。`--encoding` 与 `--project` 一起使用时仍被拒绝。
+- 测试：`copybooks_in_encodings_of_their_own_guid_8d8bb85b`、`names_of_the_same_encoding` 和 `a_detected_project_gives_no_encoding`（crates/cobaltite-project）；`shift_jis_copybook_under_a_utf8_program_guid_8d8bb85b`、`utf8_copybook_under_a_shift_jis_program_guid_8d8bb85b`、`the_same_encoding_by_another_label` 和 `cobaltite_encoding_and_the_encoding_of_the_project`（apps/cobaltite-cli/tests/project_encoding.rs）。
+
 ## 按键
 
 `keys` 给出屏幕上每个 `ACCEPT` 所键入的内容；`--dialect MF` [支持屏幕](compatibility.md#micro-focus-的屏幕)，`--dialect GC` [也支持](compatibility.md#gnucobol-的屏幕)：

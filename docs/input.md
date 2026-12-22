@@ -151,6 +151,17 @@ Refused, as the bytes of the source are then not known:
 
 `cobaltite java` refuses sources of one program with different encodings, as it lowers the literals of all in one.
 
+<a id="copybook-encodings"></a>
+
+**Copybooks in an encoding of their own.** An `[[override]]` of a `cobaltite.toml` with `encoding` applies to copybooks and members (COPY, `-INC`, `++INCLUDE`, EXEC SQL INCLUDE) by their own paths, not only to the programs it names. Such a member is read in its encoding, and its columns are bytes of that encoding.
+
+- The last `[[override]]` which has the path wins. A member which none has is read in the encoding of the program that copies it, as before.
+- A member whose encoding is that of the program by another label (`sjis` and `Shift_JIS`) has none of its own.
+- Bytes which are no character of the member's encoding are told as above, naming that encoding.
+- When executing (`run`, `compile`, `java`), a program is refused when such a member has characters other than ASCII in program text. Cobaltite would convert its literals into the encoding of the program, but no compiler does that. Micro Focus reads all files of a compilation in one `SOURCE-ENCODING`, which only a byte order mark of a file overrides (GUID-8D8BB85B, Visual COBOL 11.0), and no manual tells of a copybook in another encoding. Comments do not count. Parsing and `check` give a warning.
+- Without a `cobaltite.toml`, the encoding of a project is only guessed from its programs, so `COBALTITE_ENCODING` is taken instead. With one, the encoding it gives a file is kept; a different `COBALTITE_ENCODING` gets a warning on standard error, once. `--encoding` is refused together with `--project`, as before.
+- Tests: `copybooks_in_encodings_of_their_own_guid_8d8bb85b`, `names_of_the_same_encoding` and `a_detected_project_gives_no_encoding` (crates/cobaltite-project); `shift_jis_copybook_under_a_utf8_program_guid_8d8bb85b`, `utf8_copybook_under_a_shift_jis_program_guid_8d8bb85b`, `the_same_encoding_by_another_label` and `cobaltite_encoding_and_the_encoding_of_the_project` (apps/cobaltite-cli/tests/project_encoding.rs).
+
 ## Keys
 
 `keys` has what is typed for each `ACCEPT` on the screen, which `--dialect MF`

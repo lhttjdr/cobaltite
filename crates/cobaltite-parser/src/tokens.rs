@@ -124,6 +124,9 @@ pub fn cobol_tokens(
 /// the lines after it, to which [`SourceCharacters`] gives their columns anew.
 pub(crate) fn columns_for(project: &Rc<dyn CobolProject>, file: Option<&Path>, dialect: Option<Dialect>) -> ColumnRule {
     let bytes = dialect.is_some_and(|d| d.counts_bytes());
+    // Bytes of the encoding of the file, which a copybook may have of its own. One which is not known is told
+    // when the file is read (crate::bad_bytes::MemberBytes::read), which fails then.
+    let _own = crate::bad_bytes::InOwnEncoding::enter(file.filter(|_| bytes)).ok();
     match dialect.map(|d| d.characters().tabs) {
         Some(Tabs::Stops(n)) => column_rule(i32::try_from(n).unwrap_or(i32::MAX), TabStops::new(), bytes),
         Some(Tabs::OneColumn) => column_rule(1, TabStops::new(), bytes),

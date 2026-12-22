@@ -158,6 +158,11 @@ pub struct ParserSettings {
     pub dialog_system: DialogSystem,
     /// Encoding of the sources, e.g. `GBK` or `Shift_JIS`; empty for UTF-8.
     pub encoding: String,
+    /// Encodings of files of their own, such as copybooks, by their paths: those of the `[[override]]`s of a
+    /// project which give one, in their order, so that the last one which has the path wins. A member which
+    /// none has is read in `encoding`, as is the file which is parsed (whose own encoding `encoding` is).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub file_encodings: Vec<FileEncoding>,
     /// The program which each transaction of CICS starts.
     pub transactions: BTreeMap<String, String>,
     /// Why a file cannot be read with these settings, as the project found it (PREPROCESS(cobsql) of Micro
@@ -165,6 +170,16 @@ pub struct ParserSettings {
     /// a file with settings which have one fails with it.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub refused: Vec<String>,
+}
+
+/// The encoding of the files which `files` has: patterns as in an `[[override]]` of a `cobaltite.toml`,
+/// relative to `root`, the folder of the project, with forward slashes.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct FileEncoding {
+    pub root: String,
+    pub files: Vec<String>,
+    pub encoding: String,
 }
 
 /// The extensions of copybooks where none are set.
@@ -213,6 +228,7 @@ impl Default for ParserSettings {
             dialog_system: DialogSystem::ByNames,
             transactions: BTreeMap::new(),
             encoding: String::new(),
+            file_encodings: Vec::new(),
             refused: Vec::new(),
         }
     }

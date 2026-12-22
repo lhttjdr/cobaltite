@@ -33,7 +33,10 @@ impl MemberBytes {
     /// Reads a member as [`cobaltite_core::util::read_source_file_with`] does, to the same text,
     /// and notes its bad bytes, placed as the splitter of the member, with the columns of
     /// [`crate::tokens::columns_for`] and the line endings of [`line_endings::choices`], places them.
+    /// A member with an encoding of its own (`[[override]]` of a project, [`cobaltite_cobol::util::file_encoding`])
+    /// is read in it.
     pub(crate) fn read(&mut self, file: &Path, cuts_ctrl_z: bool, project: &Rc<dyn CobolProject>, dialect: Option<Dialect>) -> std::io::Result<String> {
+        let _own = InOwnEncoding::enter(Some(file)).map_err(std::io::Error::other)?;
         let (text, bad) = cobaltite_core::util::read_source_file_checked(file, cuts_ctrl_z)?;
         if !bad.is_empty() && self.told.insert(file.to_path_buf()) {
             let columns = crate::tokens::columns_for(project, Some(file), dialect);
@@ -46,6 +49,30 @@ impl MemberBytes {
             }));
         }
         Ok(text)
+    }
+}
+
+/// While it lives, this thread reads in the encoding which a file has of its own
+/// ([`cobaltite_cobol::util::own_file_encoding`]), if it has one; then in that which it had.
+pub(crate) struct InOwnEncoding(Option<Option<String>>);
+
+impl InOwnEncoding {
+    pub(crate) fn enter(file: Option<&Path>) -> Result<InOwnEncoding, String> {
+        let Some(own) = file.and_then(|f| cobaltite_cobol::util::own_file_encoding(Some(&f.to_string_lossy()))) else {
+            return Ok(InOwnEncoding(None));
+        };
+        let before = cobaltite_core::util::thread_source_encoding();
+        cobaltite_core::util::set_thread_source_encoding(Some(&own)).map_err(|e| format!("{}: {e}", file.map(|f| f.display().to_string()).unwrap_or_default()))?;
+        Ok(InOwnEncoding(Some(before)))
+    }
+}
+
+impl Drop for InOwnEncoding {
+    fn drop(&mut self) {
+        if let Some(before) = self.0.take() {
+            // It was set before, so it is known.
+            let _ = cobaltite_core::util::set_thread_source_encoding(before.as_deref());
+        }
     }
 }
 
@@ -99,16 +126,67 @@ pub struct BadByteTokens {
     source: Box<dyn Source>,
     unseen: Unseen,
     seen: Vec<(TokenRef, bool)>,
+    /// The first token of program text with a character other than ASCII of each file which is read in
+    /// an encoding of its own: see [`BadByteTokens::in_own_encoding`].
+    own: Vec<(Rc<str>, String, TokenRef)>,
+    /// The files which have an encoding of their own, with it, and those which have none.
+    files: Vec<(Rc<str>, Option<String>)>,
 }
 
 impl BadByteTokens {
     pub fn new(source: Box<dyn Source>) -> BadByteTokens {
-        BadByteTokens { source, unseen: Unseen::default(), seen: Vec::new() }
+        BadByteTokens { source, unseen: Unseen::default(), seen: Vec::new(), own: Vec::new(), files: Vec::new() }
     }
 
     /// The tokens with a U+FFFD, each with whether it is a comment.
     pub fn seen(&self) -> &[(TokenRef, bool)] {
         &self.seen
+    }
+
+    /// Notes a token with a character other than ASCII of program text, if its file has an encoding of
+    /// its own and none of its tokens was noted before.
+    fn note_own(&mut self, t: &TokenRef) {
+        if t.has_any_tag(&[Tag::COMMENT, Tag::SEQUENCE_NUMBER_AREA, Tag::IDENTIFICATION_AREA]) {
+            return;
+        }
+        let Some(file) = t.start().resource() else { return };
+        let own = match self.files.iter().find(|(f, _)| f == file) {
+            Some((_, own)) => own.clone(),
+            None => {
+                let own = cobaltite_cobol::util::own_file_encoding(Some(file));
+                self.files.push((file.clone(), own.clone()));
+                own
+            }
+        };
+        if let Some(own) = own.filter(|_| !self.own.iter().any(|(f, _, _)| f == file)) {
+            self.own.push((file.clone(), own, t.clone()));
+        }
+    }
+
+    /// The problems of files read in an encoding of their own, other than that of the source (an
+    /// `[[override]]` of a project for a copybook), which have characters other than ASCII in program
+    /// text: a program with them is not executed. Their text is decoded from the encoding of the file,
+    /// and a literal would get the bytes of that text in the encoding of the program, not those of the
+    /// file. The compilers copy the text of a copybook as it is: Micro Focus reads all files of a
+    /// compilation in the one SOURCE-ENCODING, which only a byte order mark of a file overrides
+    /// (GUID-8D8BB85B of Visual COBOL 11.0), and no manual tells of a copybook in another encoding. One
+    /// for each such file, at its first such token.
+    pub fn in_own_encoding(&self) -> Vec<(TokenRef, String)> {
+        let program = encoding_read();
+        self.own
+            .iter()
+            .map(|(file, own, t)| {
+                let text = format!(
+                    "{file}: line {}: not supported when executing: characters other than ASCII in a copybook which is read in {own}, \
+                     its encoding in the project ([[override]] of cobaltite.toml), while the program is read in {program}: Cobaltite would \
+                     convert its literals into {program}, which no compiler does (the encoding of a compilation is one, SOURCE-ENCODING of \
+                     Micro Focus, GUID-8D8BB85B, which only a byte order mark of a file overrides); give the copybook the encoding of the \
+                     program",
+                    t.start().linenumber
+                );
+                (t.clone(), text)
+            })
+            .collect()
     }
 }
 
@@ -122,6 +200,9 @@ impl Source for BadByteTokens {
             if t.text().contains('\u{FFFD}') {
                 let comment = t.has_any_tag(&[Tag::COMMENT, Tag::SEQUENCE_NUMBER_AREA, Tag::IDENTIFICATION_AREA]);
                 self.seen.push((t.clone(), comment));
+            }
+            if !t.text().is_ascii() {
+                self.note_own(t);
             }
         }
         Some(d)

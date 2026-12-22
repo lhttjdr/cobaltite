@@ -98,10 +98,72 @@ pub fn column_rule(tab_length: i32, tab_stops: TabStops, bytes: bool) -> ColumnR
 /// well (the user's decision of 2026-12-22); from 11.1 on it refuses any character of UTF-8 which is not
 /// ASCII anyway.
 pub fn byte_encoding() -> Option<String> {
-    let encoding = cobaltite_core::util::source_encoding();
+    as_byte_encoding(cobaltite_core::util::source_encoding())
+}
+
+fn as_byte_encoding(encoding: Option<String>) -> Option<String> {
     match cobaltite_core::util::is_utf8(encoding.as_deref()) {
         true => Some("UTF-8".to_string()),
         false => encoding,
+    }
+}
+
+/// The encodings of files of their own, by their paths (`file_encodings` of the settings, from the
+/// `[[override]]`s of a project): `None` for a file which has none, which is read in the encoding of the
+/// source ([`cobaltite_core::util::source_encoding`]).
+pub type FileEncodings = Rc<dyn Fn(&Path) -> Option<String>>;
+
+thread_local! {
+    static FILE_ENCODINGS: std::cell::RefCell<Option<FileEncodings>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Sets the encodings of files of their own for this thread, which reads them while it parses: each
+/// copybook and member in its own (see [`file_encoding`]). Gives back those it had, to be set again after.
+pub fn set_thread_file_encodings(encodings: Option<FileEncodings>) -> Option<FileEncodings> {
+    FILE_ENCODINGS.replace(encodings)
+}
+
+/// The encoding in which a file of this thread is read: its own, of [`set_thread_file_encodings`], if it
+/// has one, else that of the source ([`cobaltite_core::util::source_encoding`]). By its name as the parser
+/// gives it to its tokens; `None` (no file) is the source.
+pub fn file_encoding(file: Option<&str>) -> Option<String> {
+    own_file_encoding(file).or_else(cobaltite_core::util::source_encoding)
+}
+
+/// The encoding which a file has of its own (see [`set_thread_file_encodings`]), if any.
+pub fn own_file_encoding(file: Option<&str>) -> Option<String> {
+    let file = file?;
+    FILE_ENCODINGS.with_borrow(|f| f.as_ref().and_then(|f| f(Path::new(file)))).map(|e| e.trim().to_string()).filter(|e| !e.is_empty())
+}
+
+/// [`byte_encoding`] of a file: the encoding whose bytes are its columns, in its own encoding
+/// ([`file_encoding`]). Micro Focus, IBM and GnuCOBOL count the bytes of the file as it is.
+pub fn byte_encoding_of(file: Option<&str>) -> Option<String> {
+    as_byte_encoding(file_encoding(file))
+}
+
+/// Remembers the encoding of the last file asked for, as lines come file by file.
+#[derive(Default)]
+pub(crate) struct LastFile {
+    name: Option<Rc<str>>,
+    encoding: Option<String>,
+}
+
+impl LastFile {
+    /// [`byte_encoding_of`] the file, or `source` (the byte encoding of the source, as it was when it
+    /// was set) where the file has none of its own. None where `source` is none: columns which are no bytes.
+    pub(crate) fn byte_encoding(&mut self, file: Option<&Rc<str>>, source: &Option<String>) -> Option<String> {
+        if source.is_none() || file.is_none() || FILE_ENCODINGS.with_borrow(Option::is_none) {
+            return source.clone();
+        }
+        if self.name.as_ref().map(|n| &**n) != file.map(|f| &**f) {
+            self.name = file.cloned();
+            self.encoding = own_file_encoding(file.map(|f| &**f));
+        }
+        match &self.encoding {
+            Some(own) => as_byte_encoding(Some(own.clone())),
+            None => source.clone(),
+        }
     }
 }
 

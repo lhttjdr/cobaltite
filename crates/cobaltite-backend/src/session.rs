@@ -60,6 +60,15 @@ pub struct Parsed {
     pub retained: Retained,
 }
 
+/// Sets the encoding of the sources for this thread, in which the file and its copybooks are read, and the
+/// encodings which copybooks and members have of their own, by their paths (`[[override]]`s of a project,
+/// cobaltite_project::file_encodings).
+fn set_thread_encodings(settings: &ParserSettings) -> Result<(), ApiError> {
+    cobaltite_core::util::set_thread_source_encoding(Some(&settings.encoding)).map_err(ApiError::new)?;
+    cobaltite_cobol::util::set_thread_file_encodings(cobaltite_project::file_encodings(settings).map_err(ApiError::new)?);
+    Ok(())
+}
+
 /// Reads a source file the way Koopa does (`Files.getReader`).
 pub fn read_source(path: &str, settings: &ParserSettings) -> Result<String, ApiError> {
     read_source_checked(path, settings).map(|(text, _)| text)
@@ -68,7 +77,7 @@ pub fn read_source(path: &str, settings: &ParserSettings) -> Result<String, ApiE
 /// As [`read_source`], to the same text, with the bytes which are no character of the encoding
 /// ([`cobaltite_core::util::read_source_file_checked`]), which the parse is to tell.
 pub fn read_source_checked(path: &str, settings: &ParserSettings) -> Result<(String, Vec<BadSourceBytes>), ApiError> {
-    cobaltite_core::util::set_thread_source_encoding(Some(&settings.encoding)).map_err(ApiError::new)?;
+    set_thread_encodings(settings)?;
     // Micro Focus leaves the Ctrl-Z after the text to EOF-1A (see `Dialect::keeps_ctrl_z`). Without a syntax, as
     // for `detect_dialect`, it is read as for the others, as it is parsed without a dialect.
     let cuts_ctrl_z = !syntax_of(settings).is_ok_and(|d| d.keeps_ctrl_z());
@@ -301,7 +310,7 @@ impl Session {
     ) -> Result<Parsed, ApiError> {
         let started = Instant::now();
         // Copybooks get read while parsing.
-        cobaltite_core::util::set_thread_source_encoding(Some(&settings.encoding)).map_err(ApiError::new)?;
+        set_thread_encodings(settings)?;
         let outside = directives(settings)?;
         let oracle = oracle(settings)?;
         let opts = ParseOptions { bad_bytes: bad, ..options(path, &text, settings)? };

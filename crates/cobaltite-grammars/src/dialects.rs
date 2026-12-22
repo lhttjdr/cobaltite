@@ -1078,10 +1078,11 @@ impl Dialect {
             Some(_) => {
                 let input = self.pro_cobol_options.input;
                 directives.with_precompiler_lines(move |line| {
-                    // The encoding counts only for a line with a character which is not ASCII.
+                    // The encoding counts only for a line with a character which is not ASCII; that of its file,
+                    // which may be a copybook with one of its own.
                     let encoding = match line.text.iter().all(char::is_ascii) {
                         true => None,
-                        false => cobaltite_core::util::source_encoding(),
+                        false => cobaltite_cobol::util::file_encoding(line.file),
                     };
                     let facts = cobaltite_rules::oracle::InputLine { format: line.format.name(), text: line.text, in_block: line.in_block, tab: line.tab, in_comment: line.in_comment, encoding: encoding.as_deref(), in_copybook: line.in_copybook };
                     // And whether it leaves a comment /* ... */ of SQL open for the next line of the block.
