@@ -76,7 +76,7 @@ impl Display for Operation {
                 list(f, to)?;
                 write!(f, " := {from}")
             }
-            Operation::Compute { value, stores, checked, continues } => {
+            Operation::Compute { value, stores, checked, continues, .. } => {
                 let check = match (checked, continues) {
                     (true, true) => " checked as well",
                     (true, false) => " checked",
@@ -90,7 +90,7 @@ impl Display for Operation {
                     }
                 }
             }
-            Operation::Divide { dividend, divisor, quotient, remainder, checked } => {
+            Operation::Divide { dividend, divisor, quotient, remainder, checked, .. } => {
                 let check = if *checked { " checked" } else { "" };
                 write!(f, "{quotient}, {remainder} ={check} {dividend} divmod {divisor}")
             }

@@ -1541,6 +1541,75 @@ final class Cobol {
         return value.setScale(decimals, RoundingMode.DOWN).remainder(BigDecimal.TEN.pow(digits));
     }
 
+    // -- size errors without ON SIZE ERROR ------------------------------------
+
+    /*
+     * A size error of an arithmetic statement without ON SIZE ERROR, where the rules leave the value of the target
+     * undefined (Micro Focus: "the value of those resultant-identifier(s) affected is undefined",
+     * yaGIFm~isanvDJYFRzN45g), ends the run with the message {@code text}, as check_result of cobaltite-runtime
+     * does; otherwise these give the value back.
+     */
+
+    /** The value, which has to have no more than {@code digits} digits before the decimal point. */
+    static int undefined(int value, int digits, String text) {
+        undefined(BigDecimal.valueOf(value), digits, text);
+        return value;
+    }
+
+    static long undefined(long value, int digits, String text) {
+        undefined(BigDecimal.valueOf(value), digits, text);
+        return value;
+    }
+
+    static BigDecimal undefined(BigDecimal value, int digits, String text) {
+        if (value.abs().compareTo(BigDecimal.ONE.scaleByPowerOfTen(digits)) >= 0) {
+            throw new IllegalStateException(text);
+        }
+        return value;
+    }
+
+    /**
+     * The value for a binary item of {@code size} bytes which keeps what fits them (NOTRUNC, COMP-5, COMP-X), as
+     * Number::cuts of cobaltite-runtime: a size error is a value beyond the bytes, and for COMP-5 which "wraps"
+     * ({@code wrapped}) one which is also beyond the {@code digits} of its picture.
+     */
+    static int undefinedBytes(int value, int decimals, int size, boolean signed, boolean wrapped, int digits, String text) {
+        undefinedBytes(BigDecimal.valueOf(value), decimals, size, signed, wrapped, digits, text);
+        return value;
+    }
+
+    static long undefinedBytes(long value, int decimals, int size, boolean signed, boolean wrapped, int digits, String text) {
+        undefinedBytes(BigDecimal.valueOf(value), decimals, size, signed, wrapped, digits, text);
+        return value;
+    }
+
+    static BigDecimal undefinedBytes(BigDecimal value, int decimals, int size, boolean signed, boolean wrapped, int digits, String text) {
+        BigInteger number = value.setScale(decimals, RoundingMode.DOWN).unscaledValue();
+        if (!signed && !wrapped) {
+            number = number.abs();
+        }
+        int bits = 8 * size;
+        boolean within = signed ? number.bitLength() < bits : number.signum() >= 0 && number.bitLength() <= bits;
+        boolean beyondPicture = number.abs().compareTo(BigInteger.TEN.pow(digits)) >= 0;
+        if (!within && (beyondPicture || !wrapped)) {
+            throw new IllegalStateException(text);
+        }
+        return value;
+    }
+
+    /** A constant which is a size error there, as a value of the type of the item. */
+    static int undefinedInt(String text) {
+        throw new IllegalStateException(text);
+    }
+
+    static long undefinedLong(String text) {
+        throw new IllegalStateException(text);
+    }
+
+    static BigDecimal undefinedBig(String text) {
+        throw new IllegalStateException(text);
+    }
+
     /** The digits of an integer, without its sign. */
     static String digits(BigDecimal value, int count) {
         String all = value.toBigInteger().abs().toString();

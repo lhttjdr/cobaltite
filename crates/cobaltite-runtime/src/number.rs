@@ -596,6 +596,37 @@ impl Number {
         true
     }
 
+    /// Whether [`Number::put`] without checking would keep less than the whole value in `size`
+    /// bytes, as after a size error: it cuts the high-order digits, or the bytes of one which
+    /// holds its bytes. [MF] COMP-5 and COMP-X (`Repr::Wrapped`) have a size error by the digits
+    /// of the picture, but then keep the whole value if it fits their bytes (gor1gbCfj_mv7KpGDb7mTQ
+    /// of Visual COBOL 11.0, HRLHLHCLANU943): with a sign from -2 ** (bits - 1) to below
+    /// 2 ** (bits - 1), without one from 0 to below 2 ** bits; the complement of two which `put`
+    /// stores otherwise is not the whole value.
+    pub fn cuts(&self, size: usize, number: impl Arithmetic, rounded: bool) -> bool {
+        let value = number.digits(self.scale, rounded);
+        let bits = 8 * size as u32;
+        let range = BigInt::from(1) << bits;
+        let within = |value: &BigInt, signed: bool| {
+            let (low, high) = if signed {
+                let half = &range / 2u8;
+                (-half.clone(), half)
+            } else {
+                (BigInt::ZERO, range.clone())
+            };
+            *value >= low && *value < high
+        };
+        if let Repr::Wrapped { .. } = self.repr {
+            return value.abs() >= BigInt::from(power(self.digits)) && !within(&value, self.signed);
+        }
+        let value = if self.signed { value } else { value.abs() };
+        if self.holds_bytes() {
+            !within(&value, self.signed)
+        } else {
+            value.abs() >= BigInt::from(power(self.digits))
+        }
+    }
+
     fn write(&self, bytes: &mut [u8], value: i128) {
         if let Some(n) = self.narrow() {
             let mut all = vec![0; bytes.len() / 2];
@@ -874,5 +905,29 @@ mod tests {
         }
         assert!(decimal(Signs::Acu, false, 2, 0).get(b"12").is_err());
         assert!(!decimal(Signs::Acu, false, 2, 0).is_valid(b"12"));
+    }
+
+    /// What `cuts` tells for the size errors of e_tGrNvvqQi1SuyfwFUsHw (Visual COBOL 11.0, the truncation table:
+    /// PIC 99 COMP, 13 + 150 and 13 + 250) and of COMP-5 and COMP-X (gor1gbCfj_mv7KpGDb7mTQ): the digits of the
+    /// picture for those which hold them, the bytes for the others, and for COMP-X and COMP-5 of Micro Focus a size
+    /// error by the picture whose value fits the bytes is kept whole.
+    #[test]
+    fn what_puts_cut_e_tgrnvvqqi1suyfwfushw() {
+        let n = |repr, signed| Number { repr, digits: 2, scale: 0, signed, signs: Signs::Ascii };
+        let cuts = |n: Number, size: usize, text: &str| n.cuts(size, Decimal::parse(text).unwrap(), false);
+        for repr in [Repr::Zoned(SignPlace::Last), Repr::Packed, Repr::Binary] {
+            assert!(!cuts(n(repr, false), 2, "99") && cuts(n(repr, false), 2, "163") && cuts(n(repr, false), 2, "263"), "{repr:?}");
+            // The sign is not stored in an item without one: that is no size error.
+            assert!(!cuts(n(repr, false), 2, "-5"), "{repr:?}");
+        }
+        for repr in [Repr::WholeBinary, Repr::Wrapped { is_little: false }] {
+            assert!(!cuts(n(repr, false), 1, "163") && cuts(n(repr, false), 1, "263"), "{repr:?}");
+            assert!(!cuts(n(repr, true), 1, "-99") && cuts(n(repr, true), 1, "163"), "{repr:?}");
+        }
+        // A negative number in COMP-X without a sign is kept as the complement of two when it fits the picture,
+        // but is no longer the value beyond it.
+        let x = n(Repr::Wrapped { is_little: false }, false);
+        assert!(!cuts(x, 1, "-5") && cuts(x, 1, "-150"));
+        assert_eq!(stored(x, 1, "163"), [163]);
     }
 }

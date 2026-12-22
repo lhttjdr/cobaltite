@@ -162,6 +162,12 @@ impl Editing {
         self.symbols.iter().any(|s| matches!(s, Symbol::Fixed(b'+' | b'-') | Symbol::Floating(b'+' | b'-') | Symbol::Credit | Symbol::Debit))
     }
 
+    /// How many digits a value can have before the decimal point (below zero with `P` after the
+    /// point): for code which checks a size error, such as the Java of a program.
+    pub fn digits_before_point(&self) -> i32 {
+        self.digits as i32 - self.scale
+    }
+
     pub fn decimals(&self) -> u32 {
         self.scale.max(0) as u32
     }

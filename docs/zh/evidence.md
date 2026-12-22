@@ -2312,6 +2312,7 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
 **2026-12-22 查找（台账 T0195、T0196）。** 两个指令都被接受：它们的页面要求的都是 `run` 已经做到的。NATIVE-FLOATING-POINT 的默认值是 NONATIVE-FLOATING-POINT；说法不同的 Server Express 日文页面是翻译疏漏。
 
 - HOSTARITHMETIC：Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR8C（日文）与 Server Express 4.0 SP2 的 cyadir（日文）文字相同：默认 NOHOSTARITHMETIC，“$SET: 可能”作用于整个程序，没有 ON SIZE ERROR 时对 DISPLAY、COMP-3、COMP-6 目标截去高位十进制数字，以及排除的四种情况。语言参考说没有 ON SIZE ERROR 时结果未定义（Visual COBOL 11.0 的 yaGIFm~isanvDJYFRzN45g），有它时目标不变（X~izEPBZ_fizqEGvwTzZCw）。
+  - 2026-12-22（T0211）起它设定 `run.size-error-decimal`，它排除的情况会结束程序：见[下文](#mf-size-error-without-phrase)。
 - NATIVE-FLOATING-POINT 的效果：“NATIVE-FLOATING-POINT を設定すると、MAINFRAME_FLOATING_POINT 環境変数の設定に関係なく、IEEE 形式の浮動小数点データ項目が使用されます”（Enterprise Developer 11.0 的 HCOMCMFLTPS002）；“この環境変数の設定は、NATIVE-FLOATING-POINT 指令によってオーバーライドできます”（HCOMCMFLTPS007）；Server Express 5.1 WrapPack 2 的 chflpt.htm 英文相同。
 - 它的默认值有两种说法：
   - NONATIVE-FLOATING-POINT：Visual COBOL 4.0、6.0、8.0、11.0 和 Enterprise Developer 3.0 的 HRCDRHCDIRBD（日文，amc.rocketsoftware.co.jp）；Visual COBOL 8.0 英文（`visualcobol_dg4_80_html`）。
@@ -2319,6 +2320,36 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
 - 起决定作用的第三方：docs-be.rocketsoftware.com 上同一版本的英文原文，Server Express 5.1 WrapPack 2（`serverexpress_dg_51wrappack2_html`）和 Net Express 5.1 WrapPack 1（`netexpress_ug_51wrappack1_html`）的 rhcdirbd.htm，都写 “Default: NONATIVE-FLOATING-POINT”。所以 Server Express 日文页面漏掉了 “NO”；没有找到勘误。用 docs.rocketsoftware.com 的搜索 API（“NATIVE-FLOATING-POINT”）找到，它也列出 Enterprise Developer 和 Visual COBOL 7.0 到 10.0 各包中的该页。
 - 未能访问：Wayback Machine（CDX 和 availability API 都是 “Temporarily Offline”）；DuckDuckGo 和 Bing 对脚本没有返回结果。
 - 已保存到 `reference/micro-focus/`：`server-express-5.1-wp2/rhcdirbd.htm`、`server-express-5.1-wp2/chflpt.htm`、`net-express-5.1-wp1/rhcdirbd.htm`、`visual-cobol-8.0-en/HRCDRHCDIRBD.html`、`server-express-{5.0,5.1}-ja/cyadir.htm`、`visual-cobol-{4.0,6.0}-ja/HRCDRHCDIRBD.html`、`enterprise-developer-3.0-ja/HRCDRHCDIRBD.html`。
+
+<a id="mf-size-error-without-phrase"></a>
+## Micro Focus：没有 ON SIZE ERROR 的长度溢出后存放的值
+
+**2026-12-22 检索（台账 T0209、T0211）。** 除了 HOSTARITHMETIC 的十进制目标、TRUNC 的二进制目标，以及字节以内的 NOTRUNC 二进制项、COMP-X 和 COMP-5，值都是未定义的；其他情况下运行会结束程序（[semantic-rules.md](semantic-rules.md#micro-focus)）。
+
+- `reference/micro-focus/`：Net Express 3.0、3.1、4.0 和 5.1 WrapPack 1，Mainframe Express 2.5 SP1 和 3.0，Enterprise Developer 2.1（英文）和 3.0 到 11.0（日文），Visual COBOL 8.0 和 11.0（日文）以及 11.0（英文）的语言参考中长度溢出的页面都说 “undefined”（yaGIFm~isanvDJYFRzN45g，HRLHLHPDF60TU902；Net Express 3.0 的 lrpdf6 10.1.5.2.1）。
+- 截断表（e_tGrNvvqQi1SuyfwFUsHw，HRLHLHCLANU940）：Net Express 3.0 到 4.0、Mainframe Express 2.5 SP1 和 Enterprise Developer 2.1 到 2.3（日文，HRLHLHCLAN01）对 NOTRUNC 的 “ADD 250” 给出 7；Net Express 5.0 起、Mainframe Express 3.0、Enterprise Developer 2.1（英文）和 3.0 到 11.0（日文）以及 Visual COBOL 11.0 给出 “undefined results”。以后来的手册为准。
+- TRUNC：HRCDRHCDIR73 和 Server Express 4.0 SP2 的 cyadir：不带参数的 TRUNC 按十进制截断到图形；TRUNC"ANSI" 下没有 ON SIZE ERROR 的算术语句结果不可预测。
+- COMP-X 和 COMP-5：gor1gbCfj_mv7KpGDb7mTQ（HRLHLHCLANU943）：受存储限制，9 的个数只在有 ON SIZE ERROR 或 NOT ON SIZE ERROR 时决定长度溢出。
+- HOSTARITHMETIC 在 DISPLAY、COMP-3、COMP-6、浮点、`**`、函数和 31 位之外的情况：除了 HRCDRHCDIR8C 和 Server Express 4.0 SP2 的 cyadir 没有别的。
+- **没有找到：** 浮点溢出后的值（各版本的语言参考、Object COBOL 4.1 和 Server Express 2.0 的消息、cyadir）；COMP 指令溢出时做什么，只说了 “defined (but nonstandard)”（Object COBOL 4.1 的 cyadir，Visual COBOL 11.0 的 HRCDRHCDIR1Z）。
+- 其他方言：Enterprise COBOL 6.4 语言参考 SIZE ERROR phrases（第 296 页）：“truncation rules apply”；RM/COBOL 12 语言参考第 202 页：“The values of resultant identifiers for which a size error condition exists are undefined”；cobc 3.2 `-std=default` 于 2026-12-22 实测（GC-run.toml）。
+- 不需要上网：参考文件夹里已有英文的 Visual COBOL 11.0（docs.rocketsoftware.com 的 map OVpiPhSQG8bK1nXYQiBpzg）。
+
+<a id="not-on-size-error-alone"></a>
+## 没有 ON SIZE ERROR 的 NOT ON SIZE ERROR（2026-12-22，T0220）
+
+只有 NOT ON SIZE ERROR 时目标是否保持不变因方言而异：ISO1985 和 GnuCOBOL 保持不变；Micro Focus（`COMP-5` 和 `COMP-X` 目标除外）、IBM 和 RM/COBOL 与没有短语相同。规则为 `run.not-on-size-error-alone`。
+
+- ANSI X3.23-1985（FIPS PUB 21-2）6.4.2，VI-68：“If the ON SIZE ERROR phrase is not specified and a size error condition exists ... the values of the affected resultant identifiers are undefined. ... the NOT ON SIZE ERROR phrase, if specified, is ignored.” VI-67：有 ON SIZE ERROR 时 “the values of the affected resultant identifiers remain unchanged”。IV-37 把 “SIZE ERROR or NOT ON SIZE ERROR phrase” 列为条件短语。
+- ISO/IEC FCD 1989:2001（COBOL 2002 草案）附录 D.1 第 17 项，第 824 页：“If a SIZE ERROR phrase is not specified and a NOT SIZE ERROR phrase is specified, checking for the size error condition is done. Justification: In the previous COBOL standard, the rules ... were not clear. ... Most implementors interpreted the rules to have size error checking done when NOT SIZE ERROR was specified and SIZE ERROR was not.” 于是 14.8.4 规则 1-2（第 407 页）保持目标不变；规则 3b 跳过 NOT 短语；FLAG-85 g)（第 52 页）标记这样的语句。
+- ISO/IEC 1989:20xx CD 1.2（2009，COBOL 2014 草案）14.7.4，第 430-431 页：只有 “specified” 和 “not specified”（EC-SIZE）；规则 3b 和 FLAG-85 NOT SIZE 已删除。这里的方言不需要它。
+- NIST NC170A 的 MPY-TEST-F2-23（ANSI 参照 “V1-67 6.4.2”）：只有 NOT ON SIZE ERROR 的 MULTIPLY 999999 BY 999999 GIVING 两位目标，期望目标为 0（之前的值；截断得 01），且不执行该短语。NC106A、NC171A 至 NC173A、NC175A 至 NC177A、NC202A、NC253A 相同：用 “no-phrase” 时这十个失败。
+- Micro Focus Visual COBOL 11.0 语言参考：“ON SIZE ERROR Phrase Not Specified”（yaGIFm~isanvDJYFRzN45g）：未定义，“the NOT ON SIZE phrase, if specified, is ignored”；“ON SIZE ERROR Phrase Specified”（X~izEPBZ_fizqEGvwTzZCw）：“If a size error condition occurs, any NOT ON SIZE ERROR phrase is ignored whether or not an ON SIZE ERROR phrase is specified”；V6~82dbDQqwsEQvtWxh6_A 和 KzS1vKYA3GXq1GkgcvzoqQ 没有更多内容。Object COBOL 4.1 lrpdf6.htm 10.1.5.2.1-2（s026、s027）、Net Express 3.0 和 Mainframe Express 3.0 文字相同。
+- Micro Focus 的例外，“COMPUTATIONAL-X and COMPUTATIONAL-5 Formats”（gor1gbCfj_mv7KpGDb7mTQ；Server Express 4.0 SP2 lhclan.htm s043）：“When either clause is present, only arithmetic results falling within this range, that is, not causing a size error, are stored.”
+- IBM Enterprise COBOL 6.4 语言参考（SC27-8713-03）SIZE ERROR phrases，第 296-297 页：没有 ON SIZE ERROR 时 “truncation rules apply”；没有关于只有 NOT 且发生长度错误的说明。Programming Guide 6.4 第 34 页相同；COBOL for OS/390 & VM 2.2、COBOL/VSE 1.1 和 COBOL for Linux x86 1.2 没有说明。ILE COBOL（IBM i 7.3，SC09-2539-09）第 252 页是 ANSI 的写法。
+- RM/COBOL 语言参考手册第二版（版本 12）第 202 页：未定义，“the NOT SIZE ERROR phrase, if specified, is ignored”。
+- GnuCOBOL 3.2 实测：只有 NOT ON SIZE ERROR 的 MULTIPLY 999999 BY 999999 GIVING T PIC 99 和 ADD 999999 TO U PIC 99 保持 00 并跳过该短语；没有短语时为 01 和 99。`-std=default`、`cobol85`、`cobol2002`、`cobol2014`、`ibm`、`mf` 和 `rm` 都一样。
+- **查过但没有更多结果：** Visual COBOL 11.0 的 ADD、COMPUTE、DIVIDE、MULTIPLY、SUBTRACT 页面（只链接到短语页面）；本地的 Visual COBOL 12.0 和 Enterprise Developer 12.0 手册；Server Express 4.0 SP2 的 cyadir（日文）；Enterprise COBOL 6.4 Migration Guide；docs.rocketsoftware.com 的 map kqSEc7PNreRDjTSXypD2pg、nB056o8QN_tlVXpGJ0JQxA 和 zDdr5T1zcWtSWe2Dz9ygsA（404）。
 
 ## Micro Focus NCHAR：MOVE 的单字节到双字节对照表
 

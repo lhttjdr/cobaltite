@@ -18,6 +18,14 @@ return-code = "s9(4)-binary"
 binary = "picture"
 comp-5 = "by-bytes"
 comp-5-moves = "as-others"
+# "If the ON SIZE ERROR phrase is not specified and a size error condition occurs, truncation rules apply
+# and the value of the affected resultant identifier is computed" (SIZE ERROR phrases of the Language
+# Reference of Enterprise COBOL 6.4, page 296).
+size-error-decimal = "cut"
+size-error-binary = "cut"
+size-error-bytes = "cut"
+# The same page: NOT ON SIZE ERROR alone is as without a phrase, and a size error skips it.
+not-on-size-error-alone = "no-phrase"
 independent-segments = "initial"
 # Incompatible data: "your results are unpredictable" (Programming Guide 6.4, page 53), and with
 # NOINVDATA, the default, they depend on OPTIMIZE (page 377). INVDATA(FORCENUMCMP) leaves out the
@@ -107,6 +115,10 @@ tables = "native"
 "run.binary" = "manual"
 "run.comp-5" = "manual"
 "run.comp-5-moves" = "manual"
+"run.size-error-decimal" = "manual"
+"run.size-error-binary" = "manual"
+"run.size-error-bytes" = "manual"
+"run.not-on-size-error-alone" = "manual"
 "run.independent-segments" = "manual"
 "run.invalid-zoned" = "open"
 "run.files.advancing-names" = "manual"

@@ -132,11 +132,16 @@ fn division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a() {
     }
 }
 
+/// The beginning of the message for a size error without ON SIZE ERROR after which the value is undefined.
+const UNDEFINED: &str = "not supported: a size error without ON SIZE ERROR, ";
+
 /// HOSTARITHMETIC (HRCDRHCDIR8C of Visual COBOL 8.0 and 11.0; cyadir of Server Express 4.0 SP2): without ON SIZE ERROR
 /// ADD, SUBTRACT, MULTIPLY, DIVIDE and COMPUTE cut the high-order decimal digits of a result too large for a DISPLAY or
-/// COMP-3 target; with ON SIZE ERROR it is executed and the target is unchanged; a $SET anywhere counts for the whole
-/// program. The run does so without the directive too, so the results are the same with and without it, and with a
-/// $SET in the procedure division. COMP-6 items, the third kind of target of the page, stay refused for Micro Focus.
+/// COMP-3 target; with ON SIZE ERROR it is executed and the target is unchanged. Without the directive, and with
+/// NOHOSTARITHMETIC, its default, "the value of those resultant-identifier(s) affected is undefined"
+/// (yaGIFm~isanvDJYFRzN45g of Visual COBOL 11.0, HRLHLHPDF60TU902), so the program ends at the first size error, before
+/// it shows anything. A $SET anywhere counts for the whole program, here for the whole source, the last one counting.
+/// COMP-6 items, the third kind of target of the page, stay refused for Micro Focus.
 #[test]
 fn host_arithmetic_hrcdrhcdir8c() {
     let data = "01 D PIC 9(3) VALUE 999.\n01 S PIC S9(3) VALUE -999.\n01 P PIC 9(3) COMP-3 VALUE 999.\n\
@@ -158,15 +163,159 @@ fn host_arithmetic_hrcdrhcdir8c() {
     let expected = "001\n001-\n001\n 345.6\n457\nSE\n005\nSE\n001\n";
     let execute = |source: &str| shown(lowered_as(source, SourceFormat::FIXED, None));
     assert_eq!(execute(&fixed("HOSTARITHMETIC", data, &procedure)), expected);
-    assert_eq!(execute(&fixed("", data, &procedure)), expected);
-    assert_eq!(execute(&fixed("NOHOSTARITHMETIC", data, &procedure)), expected);
-    // "$SET: 可能", wherever it is.
+    let undefined = format!("{UNDEFINED}after which the value of a DISPLAY, COMP-3 or COMP-6 target is undefined (Micro Focus without \
+                             HOSTARITHMETIC: yaGIFm~isanvDJYFRzN45g, HRCDRHCDIR8C; RM/COBOL: LRM p. 202; COBOL 85: VI-68)");
+    assert_eq!(execute(&fixed("", data, &procedure)), undefined);
+    assert_eq!(execute(&fixed("NOHOSTARITHMETIC", data, &procedure)), undefined);
+    assert_eq!(execute(&fixed("HOSTARITHMETIC NOHOSTARITHMETIC", data, &procedure)), undefined);
+    // "$SET: 可能": also after the start of the program, for all of it.
     let late = fixed("", data, &procedure).replace("PROCEDURE DIVISION.\n", "PROCEDURE DIVISION.\n      $SET HOSTARITHMETIC\n");
     assert!(late.contains("$SET HOSTARITHMETIC"), "{late}");
     assert_eq!(execute(&late), expected);
+    let late = fixed("HOSTARITHMETIC", data, &procedure).replace("PROCEDURE DIVISION.\n", "PROCEDURE DIVISION.\n      $SET NOHOSTARITHMETIC\n");
+    assert_eq!(execute(&late), undefined);
+    // NOT ON SIZE ERROR alone: as without a phrase, which a size error skips (yaGIFm~isanvDJYFRzN45g).
+    let alone = "    ADD 2 TO D NOT ON SIZE ERROR DISPLAY 'NOT'\n    END-ADD DISPLAY D";
+    assert_eq!(execute(&fixed("HOSTARITHMETIC", data, alone)), "001\n");
     let errors = lowered_as(&fixed("HOSTARITHMETIC", "01 C PIC 9(3) COMP-6 VALUE 999.", "    ADD 2 TO C"), SourceFormat::FIXED, None).unwrap_err();
     // The rules of Micro Focus have no size for COMP-6, so the item is refused before any arithmetic.
     assert!(errors.iter().any(|e| e == "the length of C is not known"), "{errors:?}");
+}
+
+/// HOSTARITHMETIC cuts only "when no source item is in floating point, no exponentiation or intrinsic function is
+/// used, and neither composite nor intermediate results have more than 31 decimal digits" (HRCDRHCDIR8C); otherwise the
+/// value is undefined as without it (yaGIFm~isanvDJYFRzN45g), and the program ends at the size error. Where there is
+/// no size error the statement is executed.
+#[test]
+fn host_arithmetic_uncovered_hrcdrhcdir8c() {
+    // Floating point is not here: computing with COMP-1 and COMP-2 is refused for Micro Focus in any case.
+    let data = "01 D PIC 9(3) VALUE 999.\n01 L PIC 9(32) VALUE 1.";
+    let execute = |procedure: &str| shown(lowered_as(&fixed("HOSTARITHMETIC", data, procedure), SourceFormat::FIXED, None));
+    let undefined = format!("{UNDEFINED}after which the value of the target is undefined, as HOSTARITHMETIC cuts its high-order digits \
+                             only without floating point, ** and intrinsic functions, and with no more than 31 digits (Micro Focus: \
+                             HRCDRHCDIR8C, yaGIFm~isanvDJYFRzN45g)");
+    for wrong in ["D ** 1 + 2", "FUNCTION MAX(D 2) + 2", "L + 999"] {
+        assert_eq!(execute(&format!("    COMPUTE D = {wrong} DISPLAY D")), undefined, "{wrong}");
+    }
+    for right in ["D ** 1 - 1", "FUNCTION MIN(D 2) + 2", "L + 2"] {
+        assert!(!execute(&format!("    COMPUTE D = {right} DISPLAY D")).contains(UNDEFINED), "{right}");
+    }
+    // The 31 digits of the page: M + 999 has 31, and is cut; M * M has 60, and is not.
+    let data = "01 D PIC 9(3) VALUE 999.\n01 M PIC 9(30) VALUE 1.";
+    let execute = |procedure: &str| shown(lowered_as(&fixed("HOSTARITHMETIC", data, procedure), SourceFormat::FIXED, None));
+    assert_eq!(execute("    COMPUTE D = M + 999 DISPLAY D"), "000\n");
+    assert_eq!(execute("    COMPUTE D = M * M + 999 DISPLAY D"), undefined);
+    // Digits before and after the point are counted apart: A + B has 21 and 20, 41 in all; A / B has 20 + 15
+    // integer digits. Both are more than 31, though the forms of the results are capped below that.
+    let data = "01 D PIC 9(3) VALUE 999.\n01 A PIC 9(20) VALUE 1000.\n01 B PIC V9(20) VALUE .5.\n01 C PIC V9(15) VALUE .5.";
+    let execute = |procedure: &str| shown(lowered_as(&fixed("HOSTARITHMETIC", data, procedure), SourceFormat::FIXED, None));
+    assert_eq!(execute("    COMPUTE D = A + B DISPLAY D"), undefined);
+    assert_eq!(execute("    COMPUTE D = A / C DISPLAY D"), undefined);
+    let data = "01 D PIC 9(3) VALUE 999.\n01 A PIC 9(10) VALUE 1000.\n01 B PIC V9(10) VALUE .5.";
+    let execute = |procedure: &str| shown(lowered_as(&fixed("HOSTARITHMETIC", data, procedure), SourceFormat::FIXED, None));
+    assert_eq!(execute("    COMPUTE D = A + B DISPLAY D"), "000\n");
+    assert_eq!(execute("    COMPUTE D = A / B DISPLAY D"), "000\n");
+}
+
+/// Without HOSTARITHMETIC "When a size error condition occurs, the value of those resultant-identifier(s) affected is
+/// undefined. Any subsequent use of the resultant-identifier(s) affected is also unpredictable in effect"
+/// (yaGIFm~isanvDJYFRzN45g of Visual COBOL 11.0, HRLHLHPDF60TU902; the same since Net Express 3.0): DISPLAY and COMP-3
+/// targets end the program at the size error, and so do numeric-edited ones, which HRCDRHCDIR8C does not name; with ON
+/// SIZE ERROR the target is unchanged (X~izEPBZ_fizqEGvwTzZCw, HRLHLHPDF60TU903), and without a size error the
+/// statement is executed. The remainder of DIVIDE is a resultant identifier too.
+#[test]
+fn size_error_undefined_yagifm() {
+    let data = "01 D PIC 99 VALUE 13.\n01 P PIC 99 COMP-3 VALUE 13.\n01 E PIC Z9.\n01 Q PIC 99.\n01 R PIC 9.";
+    let decimal = format!("{UNDEFINED}after which the value of a DISPLAY, COMP-3 or COMP-6 target is undefined (Micro Focus without \
+                           HOSTARITHMETIC: yaGIFm~isanvDJYFRzN45g, HRCDRHCDIR8C; RM/COBOL: LRM p. 202; COBOL 85: VI-68)");
+    let edited = format!("{UNDEFINED}after which the value of a numeric-edited or national target is undefined (Micro Focus: \
+                          yaGIFm~isanvDJYFRzN45g; HOSTARITHMETIC does not name such targets, HRCDRHCDIR8C; RM/COBOL: LRM p. 202; COBOL 85: VI-68)");
+    check(data, "DISPLAY 'A' ADD 150 TO D DISPLAY D.", &format!("A\n{decimal}"));
+    check(data, "SUBTRACT 150 FROM P DISPLAY P.", &decimal);
+    check(data, "MULTIPLY 10 BY D DISPLAY D.", &decimal);
+    check(data, "DIVIDE 0.1 INTO D DISPLAY D.", &decimal);
+    check(data, "COMPUTE E = 13 + 150 DISPLAY E.", &edited);
+    check(data, "DIVIDE 100 BY 7 GIVING Q REMAINDER R DISPLAY Q R.", "142\n");
+    check(data, "DIVIDE 100 BY 3 GIVING D REMAINDER R DISPLAY D R.", "331\n");
+    check(data, "DIVIDE 1000 BY 11 GIVING Q REMAINDER R DISPLAY Q R.", &decimal);
+    check(data, "ADD 86 TO D DISPLAY D COMPUTE E = D - 90 DISPLAY E.", "99\n 9\n");
+    check(data, "ADD 150 TO D ON SIZE ERROR DISPLAY 'SE' END-ADD DISPLAY D.", "SE\n13\n");
+    check(data, "COMPUTE E = 13 + 150 ON SIZE ERROR DISPLAY 'SE' END-COMPUTE DISPLAY 'E'.", "SE\nE\n");
+    // A MOVE is no arithmetic statement: it cuts as before.
+    check(data, "MOVE 163 TO D DISPLAY D.", "63\n");
+}
+
+/// TRUNC (HRCDRHCDIR73: "COMP、BINARY、および COMP-4 項目に格納されているすべてのデータを、PICTURE 句に指定された桁数まで 10 進単位で
+/// 切り捨てます"): the table of e_tGrNvvqQi1SuyfwFUsHw (Visual COBOL 11.0, HRLHLHCLANU940 in Japanese) has PIC 99 COMP,
+/// "MOVE 13 TO A", "ADD 150 TO A" giving 63, and "ADD 250 TO A" 63 as well. With TRUNC"ANSI", the default, "the results
+/// are unpredictable" for an arithmetic statement without ON SIZE ERROR (HRCDRHCDIR73; "undefined results" in the
+/// table), so the program ends then.
+#[test]
+fn trunc_decimal_cut_and_ansi_undefined_e_tgrnvvqqi1suyfwfushw_hrcdrhcdir73() {
+    let data = "01 B PIC 99 COMP VALUE 13.\n01 N PIC 9(3).";
+    let procedure = "    ADD 150 TO B MOVE B TO N DISPLAY N\n    MOVE 13 TO B ADD 250 TO B MOVE B TO N DISPLAY N";
+    let execute = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
+    assert_eq!(execute("TRUNC"), "063\n063\n");
+    let undefined = format!("{UNDEFINED}after which the value of a binary target which holds the digits of its picture is undefined \
+                             (Micro Focus with TRUNC\"ANSI\": HRCDRHCDIR73, e_tGrNvvqQi1SuyfwFUsHw; COBOL 85: VI-68)");
+    assert_eq!(execute(""), undefined);
+    assert_eq!(execute("TRUNC\"ANSI\""), undefined);
+    assert_eq!(execute("TRUNC TRUNC\"ANSI\""), undefined);
+    // With ON SIZE ERROR it is a size error with any of them.
+    let checked = "    ADD 150 TO B ON SIZE ERROR DISPLAY 'SE' END-ADD\n    MOVE B TO N DISPLAY N";
+    for set in ["", "TRUNC"] {
+        assert_eq!(shown(lowered_as(&fixed(set, data, checked), SourceFormat::FIXED, None)), "SE\n013\n", "{set}");
+    }
+}
+
+/// NOTRUNC: the table of e_tGrNvvqQi1SuyfwFUsHw (HRLHLHCLANU940) gives 163 for "ADD 150 TO A" with PIC 99 COMP, which
+/// is stored whole as it fits the byte of A, and "undefined results" for "ADD 250 TO A", whose 263 does not fit it (from
+/// Net Express 5.0 on; older manuals showed 7, and the later ones win). The program ends then.
+#[test]
+fn notrunc_binary_e_tgrnvvqqi1suyfwfushw() {
+    let data = "01 B PIC 99 COMP VALUE 13.\n01 N PIC 9(3).";
+    let execute = |procedure: &str| shown(lowered_as(&fixed("NOTRUNC", data, procedure), SourceFormat::FIXED, None));
+    assert_eq!(execute("    ADD 150 TO B MOVE B TO N DISPLAY N"), "163\n");
+    let undefined = format!("{UNDEFINED}where the result does not fit the bytes of the target, whose value is then undefined (Micro \
+                             Focus: e_tGrNvvqQi1SuyfwFUsHw, gor1gbCfj_mv7KpGDb7mTQ, yaGIFm~isanvDJYFRzN45g; COBOL 85: VI-68)");
+    assert_eq!(execute("    ADD 250 TO B MOVE B TO N DISPLAY N"), undefined);
+}
+
+/// COMP-X and COMP-5: "The value that can be stored is limited to the largest binary number for which the allocated
+/// storage has space", TRUNC does not apply (gor1gbCfj_mv7KpGDb7mTQ of Visual COBOL 11.0, HRLHLHCLANU943), and the 9s
+/// decide a size error only with ON SIZE ERROR or NOT ON SIZE ERROR. So PIC 99 in one byte gets 163 without the phrase,
+/// and keeps its value with it; 263, which does not fit the byte, is undefined (yaGIFm~isanvDJYFRzN45g), and so is 163
+/// in a byte with a sign, whose largest number is 127. It replaced the wrapping of run.comp-5 = "wraps" there.
+#[test]
+fn comp_x_comp_5_capacity_gor1gbcfj() {
+    let data = "01 X PIC 99 COMP-X VALUE 13.\n01 C PIC 99 COMP-5 VALUE 13.\n01 S PIC S99 COMP-5 VALUE 13.\n01 N PIC 9(3).";
+    let undefined = format!("{UNDEFINED}where the result does not fit the bytes of the target, whose value is then undefined (Micro \
+                             Focus: e_tGrNvvqQi1SuyfwFUsHw, gor1gbCfj_mv7KpGDb7mTQ, yaGIFm~isanvDJYFRzN45g; COBOL 85: VI-68)");
+    for item in ["X", "C"] {
+        check(data, &format!("ADD 150 TO {item} MOVE {item} TO N DISPLAY N."), "163\n");
+        check(data, &format!("ADD 150 TO {item} ON SIZE ERROR DISPLAY 'SE' END-ADD MOVE {item} TO N DISPLAY N."), "SE\n013\n");
+        check(data, &format!("ADD 250 TO {item} DISPLAY 'NOT HERE'."), &undefined);
+    }
+    check(data, "ADD 100 TO S MOVE S TO N DISPLAY N.", "113\n");
+    check(data, "ADD 150 TO S DISPLAY 'NOT HERE'.", &undefined);
+}
+
+/// A floating-point target whose number does not fit: no page tells the value (searched in the Language Reference of
+/// every version, the messages of Object COBOL 4.1 and Server Express 2.0, and cyadir; docs/evidence.md). Computing
+/// with COMP-1 and COMP-2 is refused for Micro Focus before that, as its conversions are not known.
+#[test]
+fn float_arithmetic_refused_before_size_errors() {
+    let data = "01 B COMP-2 VALUE 7.\n01 F COMP-2 VALUE 7.";
+    refused(data, "COMPUTE F = B * B.", "not supported: computing with B, as it is not known how Micro Focus converts COMP-1 and COMP-2");
+}
+
+/// The COMP directive gives "defined (but nonstandard) behavior on overflow" (cyadir of Object COBOL 4.1; HRCDRHCDIR1Z
+/// of Visual COBOL 11.0: "ANSI 規格ではない方法で動作します"), which no page describes: it is refused, so the program
+/// does not run.
+#[test]
+fn comp_directive_overflow_hrcdrhcdir1z() {
+    let errors = lowered_as(&fixed("COMP", "01 B PIC 99 COMP VALUE 13.", "    ADD 150 TO B"), SourceFormat::FIXED, None).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: the option COMP, as its page does not tell what COMP items do when a number does not fit (HRCDRHCDIR1Z)")), "{errors:?}");
 }
 
 /// The content of a file which is written with records of 3 and 6 bytes, and
@@ -1808,7 +1957,9 @@ fn declare_in_recursive_programs() {
 
 /// REMAINDER"1", the default, computes the remainder with the quotient as its item has it, by
 /// the algorithm of ANSI 85 (HRCDRHCDIR96, HRLHLHPDF80E): without a sign if it has none, cut to its
-/// digits, and also so where it is edited or ROUNDED. REMAINDER"2" with all digits and a sign.
+/// digits, and also so where it is edited or ROUNDED. REMAINDER"2" with all digits and a sign. With HOSTARITHMETIC,
+/// which cuts the high-order digits of a DISPLAY quotient (HRCDRHCDIR8C): without it they are undefined
+/// (yaGIFm~isanvDJYFRzN45g), and the program ends.
 #[test]
 fn remainders() {
     let data = "01 Q PIC 9.\n01 QS PIC S9.\n01 QE PIC Z.\n01 R PIC S999.\n01 C PIC 9(4) COMP-5.";
@@ -1816,13 +1967,13 @@ fn remainders() {
         "    DIVIDE -7 BY 2 GIVING Q REMAINDER R DISPLAY Q ' ' R",
         "    DIVIDE 100 BY 3 GIVING Q REMAINDER R DISPLAY Q ' ' R",
         "    DIVIDE -100 BY 3 GIVING QS REMAINDER R DISPLAY QS ' ' R",
-        "    DIVIDE 100 BY 3 GIVING QE REMAINDER R DISPLAY QE ' ' R",
+        "    DIVIDE 10 BY 3 GIVING QE REMAINDER R DISPLAY QE ' ' R",
         "    DIVIDE 20 BY 3 GIVING Q ROUNDED REMAINDER R DISPLAY Q ' ' R",
         "    DIVIDE 100 BY 3 GIVING C ROUNDED REMAINDER R DISPLAY C ' ' R",
     ]
     .join("\n");
-    let execute = |set: &str| shown(lowered_as(&fixed(set, data, &procedure), SourceFormat::FIXED, None));
-    assert_eq!(execute(""), "3 013-\n3 091+\n3- 091-\n3 091+\n7 002+\n00033 001+\n");
+    let execute = |set: &str| shown(lowered_as(&fixed(&format!("HOSTARITHMETIC {set}"), data, &procedure), SourceFormat::FIXED, None));
+    assert_eq!(execute(""), "3 013-\n3 091+\n3- 091-\n3 001+\n7 002+\n00033 001+\n");
     assert_eq!(execute("REMAINDER\"1\""), execute(""));
     assert_eq!(execute("REMAINDER\"2\""), "3 001-\n3 001+\n3- 001-\n3 001+\n7 002+\n00033 001+\n");
     // What such an item has can have more digits than its picture.

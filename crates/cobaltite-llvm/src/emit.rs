@@ -6,7 +6,7 @@ use std::fmt::Write as _;
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
 use cobaltite_ir::{
     Advance, Area, BlockId, CicsCommand, Closing, Condition, End, Expression, FileId, Found, Given, Input, NumberCall, NumberFunction, Operand, Operation, Operator,
-    Invoked, Passing, Place, Position, Program, Reading, Relation, Returning, Start, Store, TextCall, TextFunction, Unit,
+    Invoked, Passing, Place, Position, Program, Reading, Relation, Returning, Start, Store, TextCall, TextFunction, Unchecked, Unit,
 };
 use cobaltite_native::{CallMeta, CdMeta, Constant, DataArea, DataMeta, FileMeta, ProgramMeta, UnitMeta, NONE, VERSION};
 use cobaltite_runtime::files::OpenMode;
@@ -39,7 +39,7 @@ declare i32 @cbl_n_negate(ptr, i32)
 declare i32 @cbl_n_decimal(ptr, i32)
 declare void @cbl_arithmetic(ptr, i1 zeroext)
 declare i32 @cbl_computed(ptr, i32, i1 zeroext)
-declare void @cbl_store(ptr, i32, i32, ptr, i64, i1 zeroext, i1 zeroext)
+declare void @cbl_store(ptr, i32, i32, ptr, i64, i1 zeroext, i1 zeroext, i32)
 declare zeroext i1 @cbl_compute_start(ptr, i1 zeroext)
 declare void @cbl_compute_end(ptr, i1 zeroext)
 declare i32 @cbl_outcome(ptr)
@@ -1653,10 +1653,11 @@ impl<'a> Gen<'a> {
 
     // -- operations ---------------------------------------------------------------
 
-    fn store(&mut self, h: &str, to: &Place, rounded: bool, checked: bool) {
+    /// `unchecked`: see [`Unchecked`]; [`Unchecked::CUT`] where it is not an arithmetic statement.
+    fn store(&mut self, h: &str, to: &Place, rounded: bool, checked: bool, unchecked: Unchecked) {
         let a = self.place(to);
         let kind = self.t.kind(&to.kind);
-        self.line(format!("call void @cbl_store(ptr %ctx, i32 {h}, i32 {kind}, ptr {}, i64 {}, i1 {rounded}, i1 {checked})", a.ptr, a.len));
+        self.line(format!("call void @cbl_store(ptr %ctx, i32 {h}, i32 {kind}, ptr {}, i64 {}, i1 {rounded}, i1 {checked}, i32 {})", a.ptr, a.len, unchecked.bits()));
     }
 
     /// A statement starts to compute something in the runtime, with ON SIZE ERROR if `checked`.
@@ -1699,8 +1700,8 @@ impl<'a> Gen<'a> {
                     }
                 }
             }
-            Operation::Compute { value, stores, checked, continues } if self.inline_compute(value, stores, *checked, *continues) => {}
-            Operation::Compute { value, stores, checked, continues } => {
+            Operation::Compute { value, stores, checked, continues, unchecked } if self.inline_compute(value, stores, *checked, *continues, *unchecked) => {}
+            Operation::Compute { value, stores, checked, continues, unchecked } => {
                 let failed = self.call("i1", "cbl_compute_start", &format!("ptr %ctx, i1 {continues}"));
                 let ty = numbers(arithmetic::computed_with(self.rules(), value, stores));
                 self.arithmetic(*checked);
@@ -1708,12 +1709,12 @@ impl<'a> Gen<'a> {
                 let end = self.computed(*checked);
                 for s in stores {
                     match &s.with {
-                        None => self.store(&v, &s.to, s.rounded, *checked),
+                        None => self.store(&v, &s.to, s.rounded, *checked, *unchecked),
                         Some(e) => {
                             self.arithmetic(*checked);
                             let n = self.expression(e, ty, Some(&v));
                             let next = self.computed(*checked);
-                            self.store(&n, &s.to, s.rounded, *checked);
+                            self.store(&n, &s.to, s.rounded, *checked, *unchecked);
                             self.line(format!("br label %{next}"));
                             self.start(&next);
                         }
@@ -1723,7 +1724,7 @@ impl<'a> Gen<'a> {
                 self.start(&end);
                 self.line(format!("call void @cbl_compute_end(ptr %ctx, i1 {failed})"));
             }
-            Operation::Divide { dividend, divisor, quotient, remainder, checked } => {
+            Operation::Divide { dividend, divisor, quotient, remainder, checked, unchecked } => {
                 self.line("call void @cbl_succeed(ptr %ctx)");
                 let kind = self.t.kind(&quotient.to.kind);
                 match arithmetic::divided_with(self.rules()) {
@@ -1735,12 +1736,12 @@ impl<'a> Gen<'a> {
                         let q = self.call("i32", "cbl_whole_quotient", &format!("ptr %ctx, i32 {a}, i32 {b}"));
                         let end = self.computed(*checked);
                         let r = self.call("i32", "cbl_remainder", &format!("ptr %ctx, i32 {program}, i32 {a}, i32 {b}, i32 {q}, i32 {kind}"));
-                        self.store(&q, &quotient.to, quotient.rounded, *checked);
+                        self.store(&q, &quotient.to, quotient.rounded, *checked, *unchecked);
                         let puts = self.call("i1", "cbl_puts_remainder", &format!("ptr %ctx, i32 {program}"));
                         let put = self.label();
                         self.line(format!("br i1 {puts}, label %{put}, label %{end}"));
                         self.start(&put);
-                        self.store(&r, remainder, false, *checked);
+                        self.store(&r, remainder, false, *checked, *unchecked);
                         self.line(format!("br label %{end}"));
                         self.start(&end);
                     }
@@ -1762,13 +1763,13 @@ impl<'a> Gen<'a> {
                         let (q, r) = (self.value(), self.value());
                         self.line(format!("{q} = load i32, ptr {qs}"));
                         self.line(format!("{r} = load i32, ptr {rs}"));
-                        self.store(&q, &quotient.to, quotient.rounded, *checked);
+                        self.store(&q, &quotient.to, quotient.rounded, *checked, *unchecked);
                         let outcome = self.call("i32", "cbl_outcome", "ptr %ctx");
                         let (put, is_ok) = (self.label(), self.value());
                         self.line(format!("{is_ok} = icmp eq i32 {outcome}, 0"));
                         self.line(format!("br i1 {is_ok}, label %{put}, label %{end}"));
                         self.start(&put);
-                        self.store(&r, remainder, false, *checked);
+                        self.store(&r, remainder, false, *checked, *unchecked);
                         self.line(format!("br label %{end}"));
                         self.start(&end);
                     }
@@ -2829,7 +2830,7 @@ impl<'a> Gen<'a> {
                     self.arithmetic(false);
                     let v = self.expression(n, ty, None);
                     let skip = self.computed(false);
-                    self.store(&v, &store.to, false, false);
+                    self.store(&v, &store.to, false, false, Unchecked::CUT);
                     self.line(format!("br label %{skip}"));
                     self.start(&skip);
                 }

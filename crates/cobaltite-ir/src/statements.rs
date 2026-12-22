@@ -576,7 +576,7 @@ impl Lowerer<'_> {
                 let wanted = decimals(&value);
                 self.shaped(&mut value, wanted, s)?;
                 self.host_arithmetic(&value, s)?;
-                self.add(Operation::Compute { value, stores, checked: false, continues: false }, s);
+                self.add(Operation::Compute { value, stores, checked: false, continues: false, unchecked: Unchecked::CUT }, s);
                 for (cut, place, node) in after {
                     self.move_to(Operand::Item(cut), vec![(place, node)], s)?;
                 }
@@ -1419,9 +1419,11 @@ impl Lowerer<'_> {
             }
             self.host_arithmetic(&quotient, s)?;
         }
-        let checked = has_size_error(s);
+        self.reports_with_acos(s)?;
+        let checked = self.is_checked(s);
         let quotient = Store { to: t.place, rounded: t.rounded, with: None };
-        self.add(Operation::Divide { dividend, divisor, quotient, remainder: remainder.place, checked }, s);
+        let unchecked = self.unchecked(s, &[&dividend, &divisor]);
+        self.add(Operation::Divide { dividend, divisor, quotient, remainder: remainder.place, checked, unchecked }, s);
         self.on_size_error(s, context)
     }
 
@@ -1486,7 +1488,10 @@ impl Lowerer<'_> {
             };
             stores.push(Store { to: t.place, rounded: t.rounded, with });
         }
-        self.add(Operation::Compute { value, stores, checked: has_size_error(s), continues }, s);
+        let values: Vec<_> = std::iter::once(&value).chain(stores.iter().filter_map(|s| s.with.as_ref())).collect();
+        let unchecked = self.unchecked(s, &values);
+        self.reports_with_acos(s)?;
+        self.add(Operation::Compute { value, stores, checked: self.is_checked(s), continues, unchecked }, s);
         Ok(())
     }
 
@@ -1503,7 +1508,7 @@ impl Lowerer<'_> {
             return;
         }
         let stores = vec![Store { to: target.place, rounded: false, with: None }];
-        self.add(Operation::Compute { value, stores, checked: false, continues: false }, node);
+        self.add(Operation::Compute { value, stores, checked: false, continues: false, unchecked: Unchecked::CUT }, node);
     }
 
     fn on_size_error(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
@@ -2073,6 +2078,113 @@ pub(crate) fn part(node: &Rc<Tree>, name: &str) -> Result<Rc<Tree>> {
 
 pub(crate) fn has_size_error(s: &Tree) -> bool {
     s.has_child("onSizeError") || s.has_child("notOnSizeError")
+}
+
+impl Lowerer<'_> {
+    /// Whether the targets of the arithmetic statement `s` keep their values on a size error: with ON SIZE ERROR,
+    /// and with NOT ON SIZE ERROR alone where `run.not-on-size-error-alone` is "keep" (cobc 3.2).
+    pub(crate) fn is_checked(&self, s: &Tree) -> bool {
+        s.has_child("onSizeError") || s.has_child("notOnSizeError") && self.rules.not_alone_size_errors == cobaltite_rules::NotAlone::Keep
+    }
+
+    /// NOT ON SIZE ERROR alone where that is as without a phrase ("If the ON SIZE ERROR phrase is not specified",
+    /// yaGIFm~isanvDJYFRzN45g; Enterprise COBOL 6.4 LR p. 296; RM/COBOL LRM p. 202; ANSI X3.23-1985 VI-68): the targets
+    /// get what they get without it, and a size error skips the phrase ([`Unchecked::REPORTS`]).
+    pub(crate) fn reports(&self, s: &Tree) -> bool {
+        !s.has_child("onSizeError") && s.has_child("notOnSizeError") && self.rules.not_alone_size_errors == cobaltite_rules::NotAlone::NoPhrase
+    }
+
+    /// [MF] NOT ON SIZE ERROR alone, as without a phrase, with CHECKDIV"ACOS": refused, as its page tells only what
+    /// DIVIDE without ON SIZE ERROR does on division by zero (HRCDRHCDIR1U), not whether that is a size error for the phrase.
+    fn reports_with_acos(&self, s: &Tree) -> Result<()> {
+        if self.reports(s) && self.rules.division_by_zero == cobaltite_rules::DivisionByZero::Dividend {
+            return error(s, "not supported: NOT ON SIZE ERROR without ON SIZE ERROR with CHECKDIV\"ACOS\", as its page does not tell whether division by zero is then a size error (HRCDRHCDIR1U)");
+        }
+        Ok(())
+    }
+
+    /// Which targets of the arithmetic statement `s`, which computes `values`, end the program on a size
+    /// error without ON SIZE ERROR, by `run.size-error-decimal`, `-binary` and `-bytes` (see
+    /// [`Unchecked`]). With `host-arithmetic` (HRCDRHCDIR8C) DISPLAY, COMP-3 and COMP-6 targets lose their
+    /// high-order digits only when no source is in floating point, there is no `**` and no intrinsic
+    /// function, and no operand, no intermediate result and nothing of what is composed of the operands has
+    /// more than 31 digits, as the forms which this gives them count them.
+    pub(crate) fn unchecked(&self, s: &Tree, values: &[&Expression]) -> Unchecked {
+        use cobaltite_rules::SizeErrors;
+        let mut bits = 0;
+        match self.rules.decimal_size_errors {
+            SizeErrors::Cut => {}
+            // "bytes" is only a value of size-error-binary, "notrunc-cut" of size-error-bytes.
+            SizeErrors::Undefined | SizeErrors::Bytes | SizeErrors::NotruncCut => bits |= Unchecked::DECIMAL | Unchecked::OTHER,
+            SizeErrors::HostArithmetic => {
+                bits |= Unchecked::OTHER;
+                if !is_host_arithmetic(s, values) {
+                    bits |= Unchecked::DECIMAL | Unchecked::HOST;
+                }
+            }
+        }
+        match self.rules.binary_size_errors {
+            SizeErrors::Cut => {}
+            SizeErrors::Bytes => bits |= Unchecked::BINARY | Unchecked::BINARY_BYTES,
+            _ => bits |= Unchecked::BINARY,
+        }
+        if self.reports(s) {
+            bits |= Unchecked::REPORTS;
+        }
+        if self.rules.bytes_size_errors != SizeErrors::Cut {
+            bits |= Unchecked::BYTES;
+            if self.rules.bytes_size_errors == SizeErrors::NotruncCut {
+                bits |= Unchecked::WHOLE_CUT;
+            }
+        }
+        Unchecked::new(bits)
+    }
+}
+
+/// [MF] Whether HOSTARITHMETIC cuts the high-order digits of a decimal target of `s` (HRCDRHCDIR8C):
+/// see [`Lowerer::unchecked`].
+fn is_host_arithmetic(s: &Tree, values: &[&Expression]) -> bool {
+    fn has_power(t: &Tree) -> bool {
+        // `**` by an integral literal can be products by now.
+        t.is_node_named("power") || t.children().iter().any(|c| has_power(c))
+    }
+    /// Digits before and after the point of what `e` computes, and in `widest` the most digits of it or any part.
+    /// The forms of intermediate results are capped at their limit, so a sum, a product and a quotient are counted
+    /// from their operands: a sum has one integer digit more than the wider and the most decimals, a product the
+    /// digits of both, a quotient the integer digits of the dividend and the decimals of the divisor before the point.
+    fn shape(e: &Expression, widest: &mut u32) -> Option<(u32, u32)> {
+        let split = |digits: u32, scale: i32| match scale {
+            s if s < 0 => (digits + s.unsigned_abs(), 0),
+            s => (digits.saturating_sub(s as u32), s as u32),
+        };
+        let (integer, decimals) = match e {
+            Expression::Function(_) | Expression::Float(_) => return None,
+            Expression::Number(n) => split(n.value.unsigned_abs().checked_ilog10().map_or(1, |d| d + 1), n.scale),
+            Expression::Item(p) => match &*p.kind {
+                Kind::Number(n) => split(n.digits, n.scale),
+                _ => (0, 0),
+            },
+            Expression::Value(form) => (form.integer, form.decimals),
+            Expression::Negate(e) => shape(e, widest)?,
+            Expression::Binary { operator: Operator::Power, .. } => return None,
+            Expression::Binary { operator, left, right, form } => {
+                let ((li, ld), (ri, rd)) = (shape(left, widest)?, shape(right, widest)?);
+                let (i, d) = match operator {
+                    Operator::Multiply => (li + ri, ld + rd),
+                    Operator::Add | Operator::Subtract => (li.max(ri) + 1, ld.max(rd)),
+                    _ => (li + rd, ld),
+                };
+                (i.max(form.integer), d.max(form.decimals))
+            }
+        };
+        *widest = (*widest).max(integer + decimals);
+        Some((integer, decimals))
+    }
+    let fits = |e: &&Expression| {
+        let mut widest = 0;
+        !e.is_float() && shape(e, &mut widest).is_some() && widest <= 31
+    };
+    !has_power(s) && values.iter().all(fits)
 }
 
 fn sum(all: Vec<Expression>, node: &Tree) -> Result<Expression> {

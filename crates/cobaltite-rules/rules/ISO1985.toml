@@ -18,6 +18,18 @@ max-digits = 18
 # The quotient is identifier-3, or a field with its digits, its point and its sign or none if it is
 # edited or ROUNDED (VI-81).
 remainder = "stored-quotient"
+# "If the ON SIZE ERROR phrase is not specified and a size error condition exists ... the values of the affected
+# resultant identifiers are undefined ... and the NOT ON SIZE ERROR phrase, if specified, is ignored" (VI-68).
+size-error-decimal = "undefined"
+size-error-binary = "undefined"
+size-error-bytes = "undefined"
+# With NOT ON SIZE ERROR alone the targets are left as they were and the phrase is skipped at a size error. The 1985
+# text puts that case under "not specified", but the next standard says the rules "were not clear" and that "Most
+# implementors interpreted the rules to have size error checking done when NOT SIZE ERROR was specified and SIZE
+# ERROR was not" (ISO/IEC FCD 1989:2001, Annex D.1 item 17, p. 824); the NIST suite of the 1985 standard expects it
+# (NC170A MPY-TEST-F2-23: MULTIPLY ... GIVING with NOT ON SIZE ERROR alone leaves its targets 0; also NC106A,
+# NC171A to NC173A, NC175A to NC177A, NC202A, NC253A). It lies within "undefined".
+not-on-size-error-alone = "keep"
 # When control comes from another segment, but not when a PERFORM or CALL in this one is
 # done (XVI-2). cobc -std=cobol85 does this, too.
 independent-segments = "initial"
@@ -113,6 +125,10 @@ run = "open"
 "run.comp-5-moves" = "open"
 "run.max-digits" = "manual"
 "run.remainder" = "manual"
+"run.size-error-decimal" = "manual"
+"run.size-error-binary" = "manual"
+"run.size-error-bytes" = "manual"
+"run.not-on-size-error-alone" = "manual"
 "run.independent-segments" = "manual"
 "run.invalid-zoned" = "open"
 "run.accept" = "manual"

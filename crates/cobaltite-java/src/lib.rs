@@ -537,6 +537,10 @@ struct Translator<'a> {
     quotient: Option<u32>,
     /// Sums are for a 4-byte COMP-5 item, where they wrap around as in Java.
     wraps: bool,
+    /// The targets of the arithmetic statement without ON SIZE ERROR being translated whose value a
+    /// size error leaves undefined: these end the run then, as `statements::check_result` of
+    /// cobaltite-runtime does (yaGIFm~isanvDJYFRzN45g); `Unchecked::CUT` elsewhere.
+    unchecked: cobaltite_ir::Unchecked,
     /// The path of the item of a loop, and the largest value it can have while
     /// that goes on.
     limit: Option<(String, u128)>,
@@ -625,6 +629,7 @@ impl<'a> Translator<'a> {
             catches_zero: false,
             quotient: None,
             wraps: false,
+            unchecked: cobaltite_ir::Unchecked::CUT,
             limit: None,
             relative: false,
             conditions: HashMap::new(),

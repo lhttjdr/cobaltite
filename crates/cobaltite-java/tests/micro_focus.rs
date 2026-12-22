@@ -54,15 +54,16 @@ fn display_of_numbers() {
                                 ADD 1 TO B2. DISPLAY B2. STOP RUN.");
 }
 
+/// [MF] COMP-5 keeps the whole result while it fits its bytes, also with more digits than its PICTURE
+/// (gor1gbCfj_mv7KpGDb7mTQ, e_tGrNvvqQi1SuyfwFUsHw: 163); only ON SIZE ERROR goes by the PICTURE. A
+/// value beyond the bytes is undefined (yaGIFm~isanvDJYFRzN45g): see `size_error_undefined_yagifm`.
 #[test]
 fn comp_5_keeps_its_bytes() {
-    // MF COMP-5 keeps the last bytes, also of a number with more digits than
-    // its PICTURE; only ON SIZE ERROR goes by the PICTURE.
     let data = "01 U1 PIC 9(3) COMP-5 VALUE 999.\n01 U2 PIC 9(4) COMP-5 VALUE 3.\n01 S1 PIC S9(4) COMP-5 VALUE 9999.\n\
                 01 S2 PIC S9(9) COMP-5 VALUE 999999999.\n01 D1 PIC S9(3)V9 COMP-5 VALUE 12.5.\n01 N PIC S9(9) VALUE -2.";
-    check("mf-comp-5", data, "ADD 70000 TO U1. DISPLAY U1. SUBTRACT 5 FROM U2. DISPLAY U2. \
-                              MOVE N TO U2. DISPLAY U2. ADD 30000 TO S1. DISPLAY S1. ADD 2000000000 TO S2. DISPLAY S2. \
-                              COMPUTE D1 = D1 * 1000. DISPLAY D1. \
+    check("mf-comp-5", data, "ADD 7000 TO U1. DISPLAY U1. SUBTRACT 5 FROM U2. DISPLAY U2. \
+                              MOVE N TO U2. DISPLAY U2. ADD 20000 TO S1. DISPLAY S1. ADD 1000000000 TO S2. DISPLAY S2. \
+                              COMPUTE D1 = D1 * 100. DISPLAY D1. \
                               ADD 1 TO U1 ON SIZE ERROR DISPLAY 'SIZE' NOT ON SIZE ERROR DISPLAY U1 END-ADD. \
                               MOVE 999 TO U1. ADD 1 TO U1 ON SIZE ERROR DISPLAY 'SIZE ' U1 END-ADD. \
                               COMPUTE U2 = N * 3 ON SIZE ERROR DISPLAY 'SIZE' NOT ON SIZE ERROR DISPLAY U2 END-COMPUTE. \
@@ -1024,4 +1025,48 @@ fn os_vs_arithmetic() {
                      SUBTRACT A FROM P GIVING Q. DISPLAY Q. STOP RUN.";
     let source = format!("$SET ARITHMETIC\"OSVS\"\n{}", source("MFOSVS", data, procedure));
     check_groups_by("mf-os-vs", &[vec![source]], &[], Dialect::MicroFocus);
+}
+
+/// [MF] A size error without ON SIZE ERROR: "the value of those resultant-identifier(s) affected is undefined"
+/// (yaGIFm~isanvDJYFRzN45g of Visual COBOL 11.0, HRLHLHPDF60TU902), which ends the run in Java as in the
+/// interpreter, with the same message; the documented cases keep their value: HOSTARITHMETIC cuts DISPLAY
+/// and COMP-3 targets without `**` (HRCDRHCDIR8C), TRUNC cuts COMP to its picture (HRCDRHCDIR73,
+/// e_tGrNvvqQi1SuyfwFUsHw: 13 + 150 gives 63), COMP-5 and COMP-X keep what fits their bytes (gor1gbCfj_mv7KpGDb7mTQ).
+/// NOT ON SIZE ERROR alone is as no phrase (yaGIFm~isanvDJYFRzN45g, X~izEPBZ_fizqEGvwTzZCw), except that COMP-5 and
+/// COMP-X then keep their value at a size error, which the 9s decide (gor1gbCfj_mv7KpGDb7mTQ).
+/// NOTRUNC binary items, which Java does not translate (rules.rs), are tested in the interpreter only. Each program
+/// ends at its last statement but STOP RUN.
+#[test]
+fn size_error_undefined_yagifm() {
+    let undefined = "not supported: a size error without ON SIZE ERROR, ";
+    let data = "01 D PIC 99 VALUE 13.\n01 P PIC 99 COMP-3 VALUE 13.\n01 B PIC 99 COMP VALUE 13.\n01 F PIC 99 COMP-5 VALUE 13.\n\
+                01 X PIC 99 COMP-X VALUE 13.\n01 E PIC Z9.\n01 V PIC 9V9 VALUE 1.5.\n01 Q PIC 9.\n01 R PIC 9.\n01 N PIC 999.";
+    // Name, directives, statements, and the reason in the message (none: no size error is undefined).
+    let cases: [(&str, &str, &str, Option<&str>); 15] = [
+        ("SEDISP", "", "ADD 150 TO D ON SIZE ERROR DISPLAY 'SE' END-ADD. DISPLAY D. ADD 150 TO D.", Some("DISPLAY, COMP-3 or COMP-6 target")),
+        ("SEPACK", "", "COMPUTE P = P * 10.", Some("DISPLAY, COMP-3 or COMP-6 target")),
+        ("SECONST", "", "COMPUTE D = 100.", Some("DISPLAY, COMP-3 or COMP-6 target")),
+        ("SEDECS", "", "COMPUTE D = V * 70.", Some("DISPLAY, COMP-3 or COMP-6 target")),
+        ("SEHOST", "$SET HOSTARITHMETIC\n", "ADD 150 TO D. DISPLAY D. COMPUTE P = P + 150. DISPLAY P. COMPUTE D = 100. DISPLAY D.", None),
+        ("SEPOWER", "$SET HOSTARITHMETIC\n", "COMPUTE D = D ** 3.", Some("HOSTARITHMETIC cuts its high-order digits only")),
+        ("SETRUNC", "$SET TRUNC\n", "ADD 150 TO B. DISPLAY B. ADD 150 TO F. DISPLAY F.", None),
+        ("SEANSI", "$SET TRUNC\"ANSI\"\n", "ADD 150 TO B.", Some("binary target which holds the digits of its picture")),
+        ("SECOMP5", "", "ADD 150 TO F. DISPLAY F. ADD 70000 TO F.", Some("does not fit the bytes of the target")),
+        ("SECOMPX", "", "ADD 150 TO X. MOVE X TO N. DISPLAY N. ADD 100 TO X.", Some("does not fit the bytes of the target")),
+        ("SEEDIT", "", "ADD 150 TO D GIVING E.", Some("numeric-edited or national target")),
+        ("SEDIVIDE", "", "DIVIDE 7 INTO 50 GIVING Q REMAINDER R. DISPLAY Q R. DIVIDE 7 INTO 99 GIVING Q.", Some("DISPLAY, COMP-3 or COMP-6 target")),
+        ("SECHECKED", "", "COMPUTE D = D * 100 ON SIZE ERROR DISPLAY 'SE' END-COMPUTE. DISPLAY D.", None),
+        ("SENOT", "", "ADD 1 TO D NOT ON SIZE ERROR DISPLAY 'NOT' END-ADD. ADD 150 TO D NOT ON SIZE ERROR DISPLAY 'NOT' END-ADD.", Some("DISPLAY, COMP-3 or COMP-6 target")),
+        ("SENOTX", "", "ADD 150 TO F NOT ON SIZE ERROR DISPLAY 'NOT' END-ADD. DISPLAY F. ADD 250 TO X NOT ON SIZE ERROR DISPLAY 'NOT' END-ADD. MOVE X TO N. DISPLAY N. ADD 1 TO X NOT ON SIZE ERROR DISPLAY 'NOT' END-ADD. MOVE X TO N. DISPLAY N.", None),
+    ];
+    for (name, directives, statements, why) in cases {
+        let program = format!("{directives}{}", source(name, data, &format!("{statements} DISPLAY 'END'. STOP RUN.")));
+        let groups = [vec![program]];
+        check_groups_by(name, &groups, &[], Dialect::MicroFocus);
+        let failures = common::java_failures(name, &groups, Dialect::MicroFocus);
+        match why {
+            Some(why) => assert!(failures.contains(undefined) && failures.contains(why), "{name}: {failures}"),
+            None => assert!(!failures.contains(undefined), "{name}: {failures}"),
+        }
+    }
 }

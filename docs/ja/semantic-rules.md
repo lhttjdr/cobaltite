@@ -289,7 +289,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 ## 実行時の規則
 
-実行されたときにプログラムが何をするかは、セクション `run`、`run.files`、`run.sort` にあります：`inspect = "by-phrase"` または `"by-position"` のような 63 の規則です。二つのファイル [IBM-run](../../crates/cobaltite-rules/rules/IBM-run.toml) と [GC-run](../../crates/cobaltite-rules/rules/GC-run.toml) がそのすべてを持ち、方言 `IBM` と `GC` がそれを拡張します。各規則の意味は [run.rs](../../crates/cobaltite-rules/src/run.rs) にあります。
+実行されたときにプログラムが何をするかは、セクション `run`、`run.files`、`run.sort` にあります：`inspect = "by-phrase"` または `"by-position"` のような 67 の規則です。二つのファイル [IBM-run](../../crates/cobaltite-rules/rules/IBM-run.toml) と [GC-run](../../crates/cobaltite-rules/rules/GC-run.toml) がそのすべてを持ち、方言 `IBM` と `GC` がそれを拡張します。各規則の意味は [run.rs](../../crates/cobaltite-rules/src/run.rs) にあります。
 
 ### ソース中のオプション
 
@@ -312,7 +312,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 ### Micro Focus
 
-[MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) は `MF` が拡張するもので、63 のうち 60 を持ち、ほとんどは Visual COBOL 8.0 のマニュアルとその既定の指令によるものです。
+[MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) は `MF` が拡張するもので、67 のうち 64 を持ち、ほとんどは Visual COBOL 8.0 のマニュアルとその既定の指令によるものです。
 
 - それぞれがその記載ページを示します。
 - 残りの 3 つはわかっておらず、ファイルにその理由があります。一部しかわかっていない `display-numbers` についても、ファイルに理由があります。これらに依存するプログラムはわずかです。そのようなプログラムは規則の名前とともに拒否され、それ以外はすべて実行されます。
@@ -353,11 +353,30 @@ Fujitsu と Hitachi にはそのような規則はありません。
   - その `VALUE` は PICTURE ではなくバイト数で制限されます：`PIC 9(4) COMP-5 VALUE H"8AE9"` は 35561 で、COMP-5 のバイト順で E9 8A と格納されます（COMP-X はビッグエンディアンで 8A E9）。
   - なお拒否するもの：バイトに収まらない値（`PIC S9(4) COMP-5 VALUE H"8AE9"`、`PIC 99 COMP-X VALUE 256`）、S のない負の値、ゼロでない小数桁が落ちる値。
   - `COMP`、`BINARY`、`COMP-3`、`DISPLAY` は PICTURE の制限のままです（TRUNC"ANSI"、HRCDRHCDIR73）。
+  - `"wraps"` はバイトの中に格納される場合だけです：算術文の結果がバイトを超えると値は未定義です。下の `size-error-bytes` を参照。
   - 根拠：HRLHLHCLANU943（COMP-5 と COMP-X を制限するのは 9 の数ではなく記憶域で、TRUNC は効かない）、HRLHLHPDF40R（VALUE は "the range of values indicated by the PICTURE clause or the USAGE clause" の中）、Server Express 4.0 SP2 の例 `pic 99 comp-x value 255` と `pic 9(2) comp-x value 126`（`uisckb.htm`、`uiadis.htm`）。調査記録は [evidence.md](evidence.md#mf-comp5-value-storage)。
   - テスト `mf_comp5_value_above_picture_fits_storage_hrlhlhclanu943`、`mf_comp5_value_decimal_above_picture_hrlhlhclanu943`、`mf_comp5_signed_value_beyond_storage_refused_hrlhlhclanu943`、`mf_compx_value_above_picture_uisckb`、`mf_comp_value_above_picture_still_refused_hrlhlhpdf40r`（インタープリター、`micro_focus.rs`）。
 - `comp-5-moves = "as-others"`：`COMP-5` 項目への `MOVE` は、他の文と同じように数を格納します。
   - `TRUNC"ACU"` はこれを `"picture"` にします：数は 10 進でピクチャの桁数に切り捨てられます。[互換性](compatibility.md#ソース中のオプション)を参照。
   - 他の方言も `"as-others"` です。
+- `size-error-decimal`、`size-error-binary`、`size-error-bytes = "undefined"`：`ON SIZE ERROR` なしでサイズエラーが起きたとき、Micro Focus がターゲットの値を未定義とする場合、プログラムは何も格納する前にエラーで終わります。文書にある三つの場合は実行されます。
+  - 一般の規則：「When a size error condition occurs, the value of those resultant-identifier(s) affected is undefined」（Visual COBOL 11.0 の yaGIFm~isanvDJYFRzN45g、HRLHLHPDF60TU902。Net Express 3.0 まで同じ）。`ON SIZE ERROR` があればターゲットは変わりません（X~izEPBZ_fizqEGvwTzZCw）。
+  - `HOSTARITHMETIC` は `size-error-decimal = "host-arithmetic"` にします：浮動小数点のソースも `**` も組み込み関数もなく、オペランドと中間結果が 31 桁を超えないとき、`DISPLAY` または `COMP-3` のターゲットは上位の桁を切り捨てます（HRCDRHCDIR8C）。それ以外の場合と、ページが挙げない数字編集項目と national のターゲットでは、値は未定義のままです。
+  - パラメーターなしの `TRUNC` は `size-error-binary = "cut"` にします：`COMP`、`BINARY`、`COMP-4` は 10 進でピクチャに切り捨てられ、`PIC 99 COMP` の 13 + 150 は 63 です（HRCDRHCDIR73、e_tGrNvvqQi1SuyfwFUsHw）。既定の `TRUNC"ANSI"` では結果は予測できません（HRCDRHCDIR73）。
+  - `NOTRUNC` の 2 進項目、`COMP-5`、`COMP-X` は、結果がバイトに収まる間は結果全体を保ちます（e_tGrNvvqQi1SuyfwFUsHw の表の 163、gor1gbCfj_mv7KpGDb7mTQ、HRLHLHCLANU943）。バイトを超えると未定義です（同じ表の "ADD 250"、Net Express 5.0 から）。Net Express 3.0 から 4.0 は 7、つまり収まるバイトを示すので、`--dialect MF:NE3.0`、`MF:NE3.1`、`MF:NE4.0` は `NOTRUNC` の 2 進項目のバイトを保ちます（`size-error-bytes = "notrunc-cut"`）。ページが挙げるのは `NOTRUNC` の `COMP` だけで、これらの版には `COMP-5` や `COMP-X` がバイトを超えたときのページがないため、それらはそこでも拒否します。
+  - 数が収まらない浮動小数点のターゲットの値を示すページはありません。Micro Focus では `COMP-1` と `COMP-2` による計算はその前に拒否されます。`COMP` 指令のオーバーフローは "defined (but nonstandard)" ですが説明がないため、拒否されます（HRCDRHCDIR1Z）。
+  - `HOSTARITHMETIC` は `$SET` がどこにあってもプログラム全体に効きます：ここではソース全体に効き、最後のものが有効です。
+  - `not-on-size-error-alone = "no-phrase"`：ページは「ON SIZE ERROR Phrase Not Specified」（yaGIFm~isanvDJYFRzN45g）で、「any NOT ON SIZE ERROR phrase is ignored whether or not an ON SIZE ERROR phrase is specified」（X~izEPBZ_fizqEGvwTzZCw）とあります。そのため `NOT ON SIZE ERROR` だけのときターゲットは句がないときと同じで、サイズエラーはその句を飛ばします。Java も同じで、DIVIDE、ALL 添字、`**`、16 進浮動小数点だけは拒否します。
+  - 例外は `COMP-5` と `COMP-X` のターゲットです：「When either clause is present [ON SIZE ERROR or NOT ON SIZE ERROR], only arithmetic results falling within this range [of the 9s] ... are stored」（gor1gbCfj_mv7KpGDb7mTQ、Server Express 4.0 SP2 の lhclan s043）。`NOT ON SIZE ERROR` だけのとき、サイズエラーでは値を保ち、サイズエラーかどうかは 9 の数で決まります。インタプリタ、ネイティブコード、Java とも同じです。調査記録は [evidence.md](evidence.md#not-on-size-error-alone)。
+  - Java への翻訳も同じです：生成したコードはそこで同じメッセージを投げます（`Cobol.undefined`、[java.md](java.md#数値と算術)）。`NOTRUNC` のバイナリ項目は翻訳しません。
+  - ほかの方言。それぞれ cobaltite-rules と cobaltite-interp の `size_errors.rs` でテストします：
+    - IBM は `"cut"` で、`NOT ON SIZE ERROR` だけのときは句がないときと同じです（Enterprise COBOL 6.4 言語リファレンスの SIZE ERROR phrases、296 ページ "truncation rules apply"）。
+    - GnuCOBOL は `"cut"` で、`-std=mf` と `-std=ibm`（GC+MF、GC+IBM）も同じです。`NOT ON SIZE ERROR` だけのときターゲットは元の値を保ちます（`"keep"`）。cobc 3.2 で実測し、`-std=default`、`cobol85`、`cobol2002`、`cobol2014`、`ibm`、`mf`、`rm` とも同じです。
+    - RM/COBOL は `"undefined"`（LRM 202 ページ）ですが、`size-error-binary = "bytes"` です：句のない `COMPUTE` は `PIC S9(4) BINARY(2)` に 32767 を入れ、`MOVE` では 2767 になります（LRM 19–20 ページ）。2 進項目はバイトに収まる値を保ち、超えると未定義です。Java はそのような格納を拒否します。
+    - ISO1985 は `"undefined"` です（ANSI X3.23-1985、VI-68）。`NOT ON SIZE ERROR` だけのときはターゲットが値を保ちます（`"keep"`）。1985 年の本文はこの場合を「not specified」に含めていますが、次のとおりです。
+      - 次の規格は、これらの規則が「were not clear」で、「Most implementors interpreted the rules to have size error checking done when NOT SIZE ERROR was specified」と述べています（ISO/IEC FCD 1989:2001、附属書 D.1 第 17 項、824 ページ）。
+      - COBOL 85 テストスイートがそれを期待しています（NIST NC170A の MPY-TEST-F2-23、ほかに NC106A、NC171A から NC173A、NC175A から NC177A、NC202A、NC253A）。
+  - テスト `host_arithmetic_hrcdrhcdir8c`、`host_arithmetic_uncovered_hrcdrhcdir8c`、`size_error_undefined_yagifm`、`trunc_decimal_cut_and_ansi_undefined_e_tgrnvvqqi1suyfwfushw_hrcdrhcdir73`、`notrunc_binary_e_tgrnvvqqi1suyfwfushw`、`comp_x_comp_5_capacity_gor1gbcfj`、`float_arithmetic_refused_before_size_errors`、`comp_directive_overflow_hrcdrhcdir1z`（インタープリター、`micro_focus.rs`）。調査記録は [evidence.md](evidence.md#mf-size-error-without-phrase)。
 - `screens = "micro-focus"`：画面上の位置に対する `ACCEPT` と `DISPLAY`、および `SCREEN SECTION`。[それらについてわかっていること](compatibility.md#micro-focus-の画面)を参照してください。
 - `environment = "micro-focus"`：[コマンドラインと環境](compatibility.md#コマンドラインと環境)。
 - `files.line-sequential = "micro-focus"`：既定の実行時スイッチのときの `LINE SEQUENTIAL` ファイル。各制御文字の前に NUL を置きます；読まれたタブは空白になります；そのようなファイルは `I-O` で開くことができます。[compatibility](compatibility.md#micro-focus-の-line-sequential-ファイル) を参照してください。
@@ -426,7 +445,7 @@ Personal COBOL 1.1 のクラスライブラリが 2 バイト環境で別のこ�
 
 **まずお使いのコンパイラのライセンスを確認してください**：これが許されるかどうか、また結果を公開してよいかどうか。私たちがこれらのプログラムを実行するのは GnuCOBOL だけで、その `-std=ibm` と `-std=mf` でも実行します。IBM、Micro Focus、Fujitsu、Hitachi のコンパイラでは[実行しません](compatibility.md#比較していないコンパイラ)。それらの内蔵の規則は文書だけによるものです。
 
-最初の種類は、ほとんどのコンパイラが持つ用途の大きさと境界合わせについて**できています**。二つ目も、`run`、`run.files`、`run.sort` の 63 の規則のうち 47 について（手で測った `remainder`、`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`dbcs-environment`、`files.line-sequential`、同じく手で測った `files.variable-contents`、および Micro Focus 用の四つ `comp-5`、`comp-5-moves`、`screens`、`configuration` を除く。`pointers` は IBM のマニュアルと cobc 3.2 の実行によるもの）できており、三つ目も転記と比較についてできています：
+最初の種類は、ほとんどのコンパイラが持つ用途の大きさと境界合わせについて**できています**。二つ目も、`run`、`run.files`、`run.sort` の 66 の規則のうち 47 について（手で測った `remainder`、`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`dbcs-environment`、`files.line-sequential`、同じく手で測った `files.variable-contents`、cobc 3.2 で手で測ったサイズエラーの四つ `size-error-decimal`、`size-error-binary`、`size-error-bytes`、`not-on-size-error-alone`（GC-run.toml を参照）、および Micro Focus 用の四つ `comp-5`、`comp-5-moves`、`screens`、`configuration` を除く。`pointers` は IBM のマニュアルと cobc 3.2 の実行によるもの）できており、三つ目も転記と比較についてできています：
 
 ```
 cobaltite probe -o programs                 writes PROBE01.cbl and so on

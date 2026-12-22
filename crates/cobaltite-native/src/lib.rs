@@ -727,18 +727,19 @@ pub unsafe extern "C" fn cbl_computed(ctx: *mut Ctx, program: u32, checked: bool
     }
 }
 
-/// Puts a number into an item.
+/// Puts a number into an item. `unchecked`: the bits of `statements::Unchecked`, see `statements::put_result`.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_store(ctx: *mut Ctx, h: u32, kind: u32, ptr: *mut u8, len: u64, rounded: bool, checked: bool) {
+pub unsafe extern "C" fn cbl_store(ctx: *mut Ctx, h: u32, kind: u32, ptr: *mut u8, len: u64, rounded: bool, checked: bool, unchecked: u32) {
     let ctx = &mut *ctx;
     ctx.undefined.defines(ptr, len);
     let target = bytes_mut(ptr, len);
     let kind = ctx.kind(kind).clone();
+    let unchecked = statements::Unchecked::new(unchecked as u8);
     let fits = match ctx.num(h).clone() {
-        Num::Forty(x) => statements::put_number(&kind, target, x, rounded, checked),
-        Num::Exact(x) => statements::put_number(&kind, target, x, rounded, checked),
-        Num::Float(x) => statements::put_number(&kind, target, x, rounded, checked),
-        Num::Decimal(x) => statements::put_number(&kind, target, x, rounded, checked),
+        Num::Forty(x) => statements::put_result(&kind, target, x, rounded, checked, unchecked),
+        Num::Exact(x) => statements::put_result(&kind, target, x, rounded, checked, unchecked),
+        Num::Float(x) => statements::put_result(&kind, target, x, rounded, checked, unchecked),
+        Num::Decimal(x) => statements::put_result(&kind, target, x, rounded, checked, unchecked),
     };
     match fits {
         Ok(true) => {}

@@ -381,7 +381,7 @@ Findings:
 ## Run-time rules
 
 What programs do when they are executed is in the sections `run`, `run.files` and
-`run.sort`: 63 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
+`run.sort`: 67 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
 all of them, [IBM-run](../crates/cobaltite-rules/rules/IBM-run.toml) and
 [GC-run](../crates/cobaltite-rules/rules/GC-run.toml), which the dialects `IBM` and `GC`
 extend. What each rule means is told in
@@ -416,7 +416,7 @@ standard.
 
 ### Micro Focus
 
-[MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 60 of the 63, most
+[MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 64 of the 67, most
 from the manuals of Visual COBOL 8.0 and with its default directives.
 
 - Each tells the page where it is.
@@ -489,6 +489,8 @@ Twelve rules have values which are only for Micro Focus:
   - Still refused: a value beyond the bytes (`PIC S9(4) COMP-5 VALUE H"8AE9"`, `PIC 99 COMP-X VALUE 256`), a
     negative value without S, and dropped decimal digits that are not zeros.
   - `COMP`, `BINARY`, `COMP-3` and `DISPLAY` keep the limit of the picture (TRUNC"ANSI", HRCDRHCDIR73).
+  - `"wraps"` is only what is stored within the bytes: a result of an arithmetic statement beyond them is undefined,
+    see `size-error-bytes` below.
   - Evidence: HRLHLHCLANU943 (the storage, not the 9s, limits COMP-5 and COMP-X, and TRUNC does not apply);
     HRLHLHPDF40R (a VALUE in "the range of values indicated by the PICTURE clause or the USAGE clause"); the
     examples `pic 99 comp-x value 255` and `pic 9(2) comp-x value 126` of Server Express 4.0 SP2 (`uisckb.htm`,
@@ -500,6 +502,62 @@ Twelve rules have values which are only for Micro Focus:
   - `TRUNC"ACU"` makes it `"picture"`: the number is cut to the digits of the picture, in decimal,
     see [compatibility](compatibility.md#options-in-the-source).
   - The others have `"as-others"` too.
+- `size-error-decimal`, `size-error-binary` and `size-error-bytes = "undefined"`: after a size error without
+  `ON SIZE ERROR` the program ends with an error where Micro Focus leaves the value of the target undefined, before
+  anything is stored. The three documented cases are executed.
+  - The general rule: "When a size error condition occurs, the value of those resultant-identifier(s) affected is
+    undefined" (yaGIFm~isanvDJYFRzN45g of Visual COBOL 11.0, HRLHLHPDF60TU902; the same back to Net Express 3.0).
+    With `ON SIZE ERROR` the target is unchanged (X~izEPBZ_fizqEGvwTzZCw).
+  - `HOSTARITHMETIC` sets `size-error-decimal = "host-arithmetic"`: a `DISPLAY` or `COMP-3` target loses its
+    high-order digits when no source is in floating point, there is no `**` and no intrinsic function, and no
+    operand or intermediate result has more than 31 digits (HRCDRHCDIR8C). Outside these, and for numeric-edited
+    and national targets, which the page does not name, the value stays undefined.
+  - Plain `TRUNC` sets `size-error-binary = "cut"`: `COMP`, `BINARY` and `COMP-4` are cut to the picture in
+    decimal, `PIC 99 COMP` 13 + 150 gives 63 (HRCDRHCDIR73; e_tGrNvvqQi1SuyfwFUsHw). With `TRUNC"ANSI"`, the
+    default, the result is not predicted (HRCDRHCDIR73).
+  - `NOTRUNC` binary items, `COMP-5` and `COMP-X` keep the whole result while it fits their bytes (163 in the
+    table of e_tGrNvvqQi1SuyfwFUsHw; gor1gbCfj_mv7KpGDb7mTQ, HRLHLHCLANU943). Beyond the bytes it is undefined
+    ("ADD 250" in the same table, from Net Express 5.0 on). Net Express 3.0 to 4.0 show 7, the byte which fits, so
+    `--dialect MF:NE3.0`, `MF:NE3.1` and `MF:NE4.0` keep the bytes of `NOTRUNC` binary items (`size-error-bytes =
+    "notrunc-cut"`). The page names `NOTRUNC` `COMP` only, and no page of those versions covers `COMP-5` or `COMP-X`
+    beyond their bytes, so those stay refused there.
+  - No page gives the value of a floating-point target whose number does not fit; computing with `COMP-1` and
+    `COMP-2` is refused for Micro Focus before that.
+    The `COMP` directive, whose overflow is "defined (but nonstandard)" but not described, is refused
+    (HRCDRHCDIR1Z).
+  - `HOSTARITHMETIC` counts for the whole program wherever its `$SET` is: here for the whole source, the last one
+    counting.
+  - `not-on-size-error-alone = "no-phrase"`: the page is "ON SIZE ERROR Phrase Not Specified"
+    (yaGIFm~isanvDJYFRzN45g), and "any NOT ON SIZE ERROR phrase is ignored whether or not an ON SIZE ERROR phrase is
+    specified" (X~izEPBZ_fizqEGvwTzZCw). So with `NOT ON SIZE ERROR` alone the target is as without a phrase, and a
+    size error skips the phrase. Java does the same, except for DIVIDE, ALL subscripts, `**` and hexadecimal floating
+    point, which it refuses.
+  - The exception is a `COMP-5` or `COMP-X` target: "When either clause is present [ON SIZE ERROR or NOT ON SIZE
+    ERROR], only arithmetic results falling within this range [of the 9s] ... are stored" (gor1gbCfj_mv7KpGDb7mTQ;
+    lhclan s043 of Server Express 4.0 SP2). With `NOT ON SIZE ERROR` alone it keeps its value at a size error, which
+    the 9s decide, in the interpreter, native code and Java alike. Search record:
+    [evidence.md](evidence.md#not-on-size-error-alone).
+  - Translation to Java does the same: the generated code throws the same message there (`Cobol.undefined`,
+    [java.md](java.md#numbers-and-arithmetic)); `NOTRUNC` binary items are not translated.
+  - The other dialects, each tested in `size_errors.rs` of cobaltite-rules and cobaltite-interp:
+    - IBM has `"cut"`, and `NOT ON SIZE ERROR` alone is as without a phrase (SIZE ERROR phrases, Enterprise COBOL
+      6.4 Language Reference, p. 296: "truncation rules apply").
+    - GnuCOBOL has `"cut"`, with `-std=mf` and `-std=ibm` too (GC+MF, GC+IBM); with `NOT ON SIZE ERROR` alone the
+      target keeps its value (`"keep"`); measured with cobc 3.2, alike for `-std=default`, `cobol85`, `cobol2002`,
+      `cobol2014`, `ibm`, `mf` and `rm`.
+    - RM/COBOL has `"undefined"` (LRM p. 202), but `size-error-binary = "bytes"`: `COMPUTE` without the phrase
+      stores 32767 into `PIC S9(4) BINARY(2)`, where `MOVE` gives 2767 (LRM pp. 19-20).
+    - ISO1985 has `"undefined"` (ANSI X3.23-1985, VI-68). With `NOT ON SIZE ERROR` alone the target keeps its value
+      (`"keep"`), though the 1985 text puts that case under "not specified":
+      - the next standard says those rules "were not clear" and that "Most implementors interpreted the rules to have
+        size error checking done when NOT SIZE ERROR was specified" (ISO/IEC FCD 1989:2001, Annex D.1 item 17, p. 824);
+      - the COBOL 85 test suite expects it (NIST NC170A MPY-TEST-F2-23, and NC106A, NC171A to NC173A, NC175A to
+        NC177A, NC202A, NC253A).
+  - Tests `host_arithmetic_hrcdrhcdir8c`, `host_arithmetic_uncovered_hrcdrhcdir8c`, `size_error_undefined_yagifm`,
+    `trunc_decimal_cut_and_ansi_undefined_e_tgrnvvqqi1suyfwfushw_hrcdrhcdir73`,
+    `notrunc_binary_e_tgrnvvqqi1suyfwfushw`, `comp_x_comp_5_capacity_gor1gbcfj`,
+    `float_arithmetic_refused_before_size_errors` and `comp_directive_overflow_hrcdrhcdir1z` (interpreter,
+    `micro_focus.rs`). Search record in [evidence.md](evidence.md#mf-size-error-without-phrase).
 - `screens = "micro-focus"`: `ACCEPT` and `DISPLAY` for places on the screen, and the `SCREEN SECTION`.
   See [what is known of them](compatibility.md#the-screen-of-micro-focus).
 - `environment = "micro-focus"`: [the command line and the environment](compatibility.md#the-command-line-and-the-environment).
@@ -610,7 +668,7 @@ IBM, Micro Focus, Fujitsu and Hitachi we [do not](compatibility.md#compilers-whi
 the built-in rules for these are only from documents.
 
 The first kind is **done**, for the sizes and the alignment of the usages which most
-compilers have. So is the second, for 47 of the 63 rules in `run`, `run.files` and `run.sort` (not `remainder`, which was measured by hand, `by-value`, `communication`, `pointers`, `environment`, `integer-dates`, `quote`, `objects`, `recursion`, `dbcs-environment`, `files.line-sequential`, `files.variable-contents`, measured by hand too, and the four for Micro Focus, `comp-5`, `comp-5-moves`, `screens` and `configuration`; `pointers` is from the manual of IBM and from running cobc 3.2), and the third, for moves
+compilers have. So is the second, for 47 of the 67 rules in `run`, `run.files` and `run.sort` (not `remainder`, which was measured by hand, `by-value`, `communication`, `pointers`, `environment`, `integer-dates`, `quote`, `objects`, `recursion`, `dbcs-environment`, `files.line-sequential`, `files.variable-contents`, measured by hand too, the four for size errors, `size-error-decimal`, `size-error-binary`, `size-error-bytes` and `not-on-size-error-alone`, measured by hand with cobc 3.2 (see GC-run.toml), and the four for Micro Focus, `comp-5`, `comp-5-moves`, `screens` and `configuration`; `pointers` is from the manual of IBM and from running cobc 3.2), and the third, for moves
 and comparisons:
 
 ```

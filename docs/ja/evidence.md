@@ -2313,6 +2313,7 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
 **2026-12-22 に調査（台帳 T0195、T0196）。** どちらの指令も受け付けます。ページが求めることはすべて `run` がすでにしているためです。NATIVE-FLOATING-POINT のデフォルトは NONATIVE-FLOATING-POINT です。違うことを書いている Server Express の日本語ページは翻訳の誤りです。
 
 - HOSTARITHMETIC：Visual COBOL 8.0 と 11.0 の HRCDRHCDIR8C（日本語）と Server Express 4.0 SP2 の cyadir（日本語）は同じ文です。デフォルトは NOHOSTARITHMETIC、「$SET: 可能」でプログラム全体に効き、ON SIZE ERROR がないとき DISPLAY、COMP-3、COMP-6 のターゲットで上位の 10 進桁を切り捨て、除かれる場合が 4 つあります。言語リファレンスは、ON SIZE ERROR がないときの結果を未定義とし（Visual COBOL 11.0 の yaGIFm~isanvDJYFRzN45g）、あるときはターゲットを変えません（X~izEPBZ_fizqEGvwTzZCw）。
+  - 2026-12-22（T0211）から `run.size-error-decimal` を設定し、除かれる場合はプログラムを終えます：[下記](#mf-size-error-without-phrase)を参照。
 - NATIVE-FLOATING-POINT の効果：「NATIVE-FLOATING-POINT を設定すると、MAINFRAME_FLOATING_POINT 環境変数の設定に関係なく、IEEE 形式の浮動小数点データ項目が使用されます」（Enterprise Developer 11.0 の HCOMCMFLTPS002）、「この環境変数の設定は、NATIVE-FLOATING-POINT 指令によってオーバーライドできます」（HCOMCMFLTPS007）。Server Express 5.1 WrapPack 2 の chflpt.htm の英語も同じです。
 - デフォルトについての 2 つの答え：
   - NONATIVE-FLOATING-POINT：Visual COBOL 4.0、6.0、8.0、11.0 と Enterprise Developer 3.0 の HRCDRHCDIRBD（日本語、amc.rocketsoftware.co.jp）、Visual COBOL 8.0 の英語（`visualcobol_dg4_80_html`）。
@@ -2320,6 +2321,36 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
 - 決め手となる第三の資料：docs-be.rocketsoftware.com にある同じリリースの英語の原文、Server Express 5.1 WrapPack 2（`serverexpress_dg_51wrappack2_html`）と Net Express 5.1 WrapPack 1（`netexpress_ug_51wrappack1_html`）の rhcdirbd.htm は、どちらも「Default: NONATIVE-FLOATING-POINT」です。したがって Server Express の日本語ページは「NO」が抜けています。正誤表は見つかりませんでした。docs.rocketsoftware.com の検索 API（「NATIVE-FLOATING-POINT」）で見つけました。Enterprise Developer と Visual COBOL 7.0 から 10.0 のバンドルにもこのページがあります。
 - 届かなかったもの：Wayback Machine（CDX と availability API がどちらも「Temporarily Offline」）。DuckDuckGo と Bing はスクリプトに結果を返しませんでした。
 - `reference/micro-focus/` に保存：`server-express-5.1-wp2/rhcdirbd.htm`、`server-express-5.1-wp2/chflpt.htm`、`net-express-5.1-wp1/rhcdirbd.htm`、`visual-cobol-8.0-en/HRCDRHCDIRBD.html`、`server-express-{5.0,5.1}-ja/cyadir.htm`、`visual-cobol-{4.0,6.0}-ja/HRCDRHCDIRBD.html`、`enterprise-developer-3.0-ja/HRCDRHCDIRBD.html`。
+
+<a id="mf-size-error-without-phrase"></a>
+## Micro Focus：ON SIZE ERROR なしのサイズエラーの後に格納される値
+
+**2026-12-22 に調査（台帳 T0209、T0211）。** HOSTARITHMETIC の 10 進ターゲット、TRUNC の 2 進ターゲット、バイトに収まる NOTRUNC の 2 進項目・COMP-X・COMP-5 を除き、値は未定義です。それ以外の場合、実行はプログラムを終えます（[semantic-rules.md](semantic-rules.md#micro-focus)）。
+
+- `reference/micro-focus/`：Net Express 3.0、3.1、4.0、5.1 WrapPack 1、Mainframe Express 2.5 SP1 と 3.0、Enterprise Developer 2.1（英語）と 3.0 から 11.0（日本語）、Visual COBOL 8.0 と 11.0（日本語）と 11.0（英語）の言語リファレンスのサイズエラーのページは、どれも "undefined" です（yaGIFm~isanvDJYFRzN45g、HRLHLHPDF60TU902、Net Express 3.0 の lrpdf6 10.1.5.2.1）。
+- 切り捨ての表（e_tGrNvvqQi1SuyfwFUsHw、HRLHLHCLANU940）：Net Express 3.0 から 4.0、Mainframe Express 2.5 SP1、Enterprise Developer 2.1 から 2.3（日本語、HRLHLHCLAN01）は NOTRUNC の "ADD 250" に 7 を示し、Net Express 5.0 以降、Mainframe Express 3.0、Enterprise Developer 2.1（英語）と 3.0 から 11.0（日本語）、Visual COBOL 11.0 は "undefined results" です。新しいマニュアルが優先です。
+- TRUNC：HRCDRHCDIR73 と Server Express 4.0 SP2 の cyadir：パラメーターなしの TRUNC は 10 進でピクチャに切り捨て、TRUNC"ANSI" では ON SIZE ERROR のない算術文の結果は予測できません。
+- COMP-X と COMP-5：gor1gbCfj_mv7KpGDb7mTQ（HRLHLHCLANU943）：記憶域で制限され、9 の数がサイズエラーを決めるのは ON SIZE ERROR か NOT ON SIZE ERROR があるときだけです。
+- DISPLAY、COMP-3、COMP-6、浮動小数点、`**`、関数、31 桁以外での HOSTARITHMETIC：HRCDRHCDIR8C と Server Express 4.0 SP2 の cyadir のほかにはありません。
+- **見つからなかったもの：** 浮動小数点のオーバーフロー後の値（全バージョンの言語リファレンス、Object COBOL 4.1 と Server Express 2.0 のメッセージ、cyadir）、COMP 指令がオーバーフローで何をするか（"defined (but nonstandard)" とだけある。Object COBOL 4.1 の cyadir、Visual COBOL 11.0 の HRCDRHCDIR1Z）。
+- ほかの方言：Enterprise COBOL 6.4 言語リファレンスの SIZE ERROR phrases（296 ページ）"truncation rules apply"、RM/COBOL 12 言語リファレンス 202 ページ "The values of resultant identifiers for which a size error condition exists are undefined"、cobc 3.2 `-std=default` を 2026-12-22 に実測（GC-run.toml）。
+- Web は不要でした：参照フォルダーには英語の Visual COBOL 11.0 がすでにあります（docs.rocketsoftware.com の map OVpiPhSQG8bK1nXYQiBpzg）。
+
+<a id="not-on-size-error-alone"></a>
+## ON SIZE ERROR なしの NOT ON SIZE ERROR（2026-12-22、T0220）
+
+NOT ON SIZE ERROR だけのときターゲットを変えないかどうかは方言で異なります：ISO1985 と GnuCOBOL は変えず、Micro Focus（`COMP-5` と `COMP-X` のターゲットを除く）、IBM、RM/COBOL は句がないときと同じです。規則は `run.not-on-size-error-alone` です。
+
+- ANSI X3.23-1985（FIPS PUB 21-2）6.4.2、VI-68：「If the ON SIZE ERROR phrase is not specified and a size error condition exists ... the values of the affected resultant identifiers are undefined. ... the NOT ON SIZE ERROR phrase, if specified, is ignored.」VI-67：ON SIZE ERROR があれば「the values of the affected resultant identifiers remain unchanged」。IV-37 は「SIZE ERROR or NOT ON SIZE ERROR phrase」を条件句に挙げます。
+- ISO/IEC FCD 1989:2001（COBOL 2002 草案）附属書 D.1 第 17 項、824 ページ：「If a SIZE ERROR phrase is not specified and a NOT SIZE ERROR phrase is specified, checking for the size error condition is done. Justification: In the previous COBOL standard, the rules ... were not clear. ... Most implementors interpreted the rules to have size error checking done when NOT SIZE ERROR was specified and SIZE ERROR was not.」そのため 14.8.4 の規則 1-2（407 ページ）でターゲットは変わらず、規則 3b で NOT 句は飛ばされ、FLAG-85 g)（52 ページ）はそのような文を指摘します。
+- ISO/IEC 1989:20xx CD 1.2（2009、COBOL 2014 草案）14.7.4、430-431 ページ：「specified」と「not specified」（EC-SIZE）だけで、規則 3b と FLAG-85 NOT SIZE はなくなっています。ここの方言には不要です。
+- NIST NC170A の MPY-TEST-F2-23（ANSI 参照「V1-67 6.4.2」）：NOT ON SIZE ERROR だけの MULTIPLY 999999 BY 999999 GIVING で 2 桁のターゲットが 0（前の値。切り捨てなら 01）であること、句が実行されないことを期待します。NC106A、NC171A から NC173A、NC175A から NC177A、NC202A、NC253A も同じで、「no-phrase」ではこの 10 本が失敗します。
+- Micro Focus Visual COBOL 11.0 言語リファレンス：「ON SIZE ERROR Phrase Not Specified」（yaGIFm~isanvDJYFRzN45g）は未定義で「the NOT ON SIZE phrase, if specified, is ignored」。「ON SIZE ERROR Phrase Specified」（X~izEPBZ_fizqEGvwTzZCw）は「If a size error condition occurs, any NOT ON SIZE ERROR phrase is ignored whether or not an ON SIZE ERROR phrase is specified」。V6~82dbDQqwsEQvtWxh6_A と KzS1vKYA3GXq1GkgcvzoqQ に追加はありません。Object COBOL 4.1 lrpdf6.htm 10.1.5.2.1-2（s026、s027）、Net Express 3.0、Mainframe Express 3.0 も同じ文です。
+- Micro Focus の例外、「COMPUTATIONAL-X and COMPUTATIONAL-5 Formats」（gor1gbCfj_mv7KpGDb7mTQ、Server Express 4.0 SP2 の lhclan.htm s043）：「When either clause is present, only arithmetic results falling within this range, that is, not causing a size error, are stored.」
+- IBM Enterprise COBOL 6.4 言語リファレンス（SC27-8713-03）SIZE ERROR phrases、296-297 ページ：ON SIZE ERROR がなければ「truncation rules apply」で、NOT だけでサイズエラーのときの記述はありません。Programming Guide 6.4 の 34 ページも同じで、COBOL for OS/390 & VM 2.2、COBOL/VSE 1.1、COBOL for Linux x86 1.2 にも記述がありません。ILE COBOL（IBM i 7.3、SC09-2539-09）252 ページは ANSI と同じ書き方です。
+- RM/COBOL 言語リファレンスマニュアル第 2 版（バージョン 12）202 ページ：未定義で「the NOT SIZE ERROR phrase, if specified, is ignored」。
+- GnuCOBOL 3.2 の実測：NOT ON SIZE ERROR だけの MULTIPLY 999999 BY 999999 GIVING T PIC 99 と ADD 999999 TO U PIC 99 は 00 を保ち句を飛ばします。句がなければ 01 と 99 です。`-std=default`、`cobol85`、`cobol2002`、`cobol2014`、`ibm`、`mf`、`rm` とも同じです。
+- **調べたが追加なし：** Visual COBOL 11.0 の ADD、COMPUTE、DIVIDE、MULTIPLY、SUBTRACT のページ（句のページへのリンクだけ）、手元の Visual COBOL 12.0 と Enterprise Developer 12.0 のマニュアル、Server Express 4.0 SP2 の cyadir（日本語）、Enterprise COBOL 6.4 Migration Guide、docs.rocketsoftware.com の map kqSEc7PNreRDjTSXypD2pg、nB056o8QN_tlVXpGJ0JQxA、zDdr5T1zcWtSWe2Dz9ygsA（404）。
 
 ## Micro Focus NCHAR：MOVE の 1 バイトから 2 バイトへの表
 

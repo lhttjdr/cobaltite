@@ -215,6 +215,38 @@ pub enum DivisionByZero {
     Undefined,
 }
 
+/// What a target of ADD, SUBTRACT, MULTIPLY, DIVIDE or COMPUTE without ON SIZE ERROR gets after a
+/// size error, for one kind of target (`run.size-error-decimal`, `-binary`, `-bytes`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum SizeErrors {
+    /// The digits which fit, or the bytes of one which holds its bytes.
+    Cut,
+    /// Its value is undefined, so that the program ends with an error instead.
+    Undefined,
+    /// [MF] HOSTARITHMETIC (HRCDRHCDIR8C): as `Cut` where there is no floating point, no `**` and no
+    /// intrinsic function, and nothing has more than 31 digits; otherwise as `Undefined`.
+    HostArithmetic,
+    /// [RM] A binary target keeps the whole result while it fits its bytes, as COMPUTE without the SIZE
+    /// ERROR phrase stores 32767 into `PIC S9(4) BINARY(2)` (RM/COBOL LRM pp. 19-20); beyond the bytes its
+    /// value is undefined (LRM p. 202). Only for `size-error-binary`.
+    Bytes,
+    /// [MF] Net Express 3.0 to 4.0: a NOTRUNC binary item keeps the bytes which fit, as their truncation table gives
+    /// 7 for NOTRUNC "ADD 250" to PIC 99 COMP 13 (e_tGrNvvqQi1SuyfwFUsHw); COMP-5 and COMP-X, of which no page of
+    /// those versions says it, are as `Undefined`. Only for `size-error-bytes`.
+    NotruncCut,
+}
+
+/// What an arithmetic statement with NOT ON SIZE ERROR but without ON SIZE ERROR does on a size
+/// error (`run.not-on-size-error-alone`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum NotAlone {
+    /// The targets keep their values, as with ON SIZE ERROR (measured with cobc 3.2).
+    Keep,
+    /// As without any phrase: `size-error-decimal`, `-binary` and `-bytes` say what the targets get, and
+    /// the NOT ON SIZE ERROR phrase is skipped ("If the ON SIZE ERROR phrase is not specified").
+    NoPhrase,
+}
+
 /// What a DISPLAY number whose characters are not digits is, where it is read as a number.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum InvalidZoned {
@@ -589,6 +621,20 @@ run_rules! {
     /// TRUNC"ACU" of Micro Focus does from Visual COBOL 12.0. Otherwise it stores it as
     /// other statements do.
     cuts_comp_5_moves: bool = "comp-5-moves", |v| choice(v, &[("as-others", false), ("picture", true)]);
+    /// What a DISPLAY, COMP-3 or COMP-6 target of an arithmetic statement without ON SIZE ERROR gets
+    /// after a size error; numeric-edited and national ones the same, but with `host-arithmetic` as
+    /// with `undefined`, as HRCDRHCDIR8C does not name them.
+    decimal_size_errors: SizeErrors = "size-error-decimal", |v| {
+        choice(v, &[("cut", SizeErrors::Cut), ("undefined", SizeErrors::Undefined), ("host-arithmetic", SizeErrors::HostArithmetic)])
+    };
+    /// The same for a binary target which holds the digits of its picture (`binary = "picture"`).
+    binary_size_errors: SizeErrors = "size-error-binary", |v| {
+        choice(v, &[("cut", SizeErrors::Cut), ("undefined", SizeErrors::Undefined), ("bytes", SizeErrors::Bytes)])
+    };
+    /// The same for a target which holds its bytes, where the result does not fit these.
+    bytes_size_errors: SizeErrors = "size-error-bytes", |v| choice(v, &[("cut", SizeErrors::Cut), ("undefined", SizeErrors::Undefined), ("notrunc-cut", SizeErrors::NotruncCut)]);
+    /// What a statement with NOT ON SIZE ERROR alone does on a size error.
+    not_alone_size_errors: NotAlone = "not-on-size-error-alone", |v| choice(v, &[("keep", NotAlone::Keep), ("no-phrase", NotAlone::NoPhrase)]);
     /// Whether what ALTER changed in a section with a number from 50 is as at
     /// first again when control gets there from one with another number.
     renews_segments: bool = "independent-segments", |v| choice(v, &[("initial", true), ("as-left", false)]);

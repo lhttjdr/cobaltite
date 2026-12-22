@@ -141,10 +141,14 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
     - 除以零在那里不改变任何东西，成为一个 `if`。如果还有可能结束程序、耗时较长或是 `RANDOM` 的函数，就无法事先测试：此时它是 `Functions.DivisionByZero`，会被捕获（`unless_any_is_zero`）。
     - 对 Micro Focus（`run.division-by-zero = "undefined"`，来自 `CHECKDIV"ANSI"`、`CHECKDIV"ISO2002"` 或 `NOCHECKDIV`），没有 `ON SIZE ERROR` 的除以零结果未定义（Z6vC1BSsRIsd7rmAXRBZ4A、HRCDRHCDIR1U）。此时 `if` 带一个 `else`，抛出解释器的拒绝（`refuse_otherwise`），捕获 `Functions.DivisionByZero` 时也抛出它；只有 `Functions.NoPower` 仍被捕获。
     - `MOD` 和 `REM` 中的零在那里结束程序，带 `ON SIZE ERROR` 时也是如此。
-  - 对 Micro Focus，每个结果都截断为 40 位，商也是如此（`Cobol.forty`、`Cobol.fortyQuotient`）；它的 `COMP-5` 和 `COMP-X` 保留数字最后几个字节，连同符号（`stored_as`）；`ON SIZE ERROR` 按其图像判断。
+  - 对 Micro Focus，每个结果都截断为 40 位，商也是如此（`Cobol.forty`、`Cobol.fortyQuotient`）；它的 `COMP-5` 和 `COMP-X` 在结果装得下其字节时保留整个结果（`stored_as`），超出时没有 `ON SIZE ERROR` 的长度溢出会结束程序（见下）；`ON SIZE ERROR` 按其图像判断。
     - `BINARY(n)`、`COMP-5(n)` 和 `COMP-X` 按 IR 存放它们的方式声明（`number_of_item`）。
     - 乘方先精确计算，再截断为 40 位，指数为负时再用 1 除以它（`Functions.fortyPower`）；0 的不大于零的乘方是 `Functions.NoPower`，作为长度溢出错误被捕获。
 - **有多个目标的长度溢出**设置一个 `boolean sizeError`，最后按它选择 `ON SIZE ERROR`。放不下的目标、或其自身的除法除以零的目标保持原样，其他的照常存储。`ADD` 和 `SUBTRACT CORRESPONDING` 的各对共用这个标志。带 `ROUNDED` 或 `ON SIZE ERROR` 的 `DIVIDE ... REMAINDER` 做两次除法，因为余数是未舍入的商的余数；商长度溢出后，只有 GnuCOBOL 仍存储余数（`divide_by_store`）。对带 `P` 的图像，只检查和存储它的数字；对数字编辑项，检查其图像中小数点前的位数（`checked_value`）。
+- **没有 `ON SIZE ERROR` 且值未定义的长度溢出**以 `run` 的消息结束程序（IR 的 `Unchecked`，[semantic-rules.md](semantic-rules.md#micro-focus)）。
+  - 翻译这样的语句时，`Translator::unchecked` 指出它的目标。
+  - 在存储可能有过多数字的地方，`stored_as` 让值经过 `Cobol.undefined`（小数点前的位数）或 `Cobol.undefinedBytes`（`COMP-5`、`COMP-X`：其字节），`edited` 让值经过 `Cobol.undefined`。装不下的常量变为 `Cobol.undefinedInt`、`undefinedLong` 或 `undefinedBig`。它们抛出 `statements::Undefined` 的消息。
+  - 此时存入 4 字节 `COMP-5` 数据项的和不用 `int` 计算，因为那会回绕。
 - **将数字编辑项 `MOVE` 到数字**是 `Cobol.deEdit`，移植自解释器的 `Editing::number`。它得到 `Editing::symbol_codes` 给出的图像符号，因此图像只在解释器的运行时中读一次（`de_edited`）。`Cobol.edit` 仍自己读图像。
 
 ### 控制流

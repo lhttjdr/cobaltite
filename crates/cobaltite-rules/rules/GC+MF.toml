@@ -8,6 +8,11 @@ data-without-value = "spaces"
 # What cobc shows on the screen with -std=mf is not as with -std=default
 # (tools/screens/gnucobol-mf.out), and it was not looked into.
 screens = "not-supported"
+# Without ON SIZE ERROR the digits or the bytes which fit, as with -std=default: PIC 99 VALUE 13 plus 150 gives 63 in
+# DISPLAY, COMP-3, COMP and (COMPUTE) Z9, PIC 99 COMP-5 163, and 13 plus 250 in COMP-5 7 (cobc 3.2 -std=mf, 2026-12-22).
+size-error-decimal = "cut"
+size-error-binary = "cut"
+size-error-bytes = "cut"
 
 # after-variable-table is not known: items stay after such a table, but move after a
 # group with one in it.
@@ -42,6 +47,9 @@ floating-point = { alphanumeric = true, alphanumeric-edited = true, national = t
 
 [evidence]
 "run.screens" = "measured"
+"run.size-error-decimal" = "measured"
+"run.size-error-binary" = "measured"
+"run.size-error-bytes" = "measured"
 "run.binary" = "measured"
 "run.data-without-value" = "measured"
 "storage.binary" = "measured"

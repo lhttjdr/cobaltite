@@ -289,7 +289,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 ## 运行时规则
 
-程序在执行时做什么，写在 `run`、`run.files` 和 `run.sort` 这几个节中：共 63 条规则，例如 `inspect = "by-phrase"` 或 `"by-position"`。有两个文件包含全部规则，即 [IBM-run](../../crates/cobaltite-rules/rules/IBM-run.toml) 和 [GC-run](../../crates/cobaltite-rules/rules/GC-run.toml)，方言 `IBM` 和 `GC` 分别扩展它们。每条规则的含义在 [run.rs](../../crates/cobaltite-rules/src/run.rs) 中说明。
+程序在执行时做什么，写在 `run`、`run.files` 和 `run.sort` 这几个节中：共 67 条规则，例如 `inspect = "by-phrase"` 或 `"by-position"`。有两个文件包含全部规则，即 [IBM-run](../../crates/cobaltite-rules/rules/IBM-run.toml) 和 [GC-run](../../crates/cobaltite-rules/rules/GC-run.toml)，方言 `IBM` 和 `GC` 分别扩展它们。每条规则的含义在 [run.rs](../../crates/cobaltite-rules/src/run.rs) 中说明。
 
 ### 源程序中的选项
 
@@ -312,7 +312,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 ### Micro Focus
 
-`MF` 所扩展的 [MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) 包含 63 条中的 60 条，大多来自 Visual COBOL 8.0 的手册，并采用其默认指令。
+`MF` 所扩展的 [MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) 包含 67 条中的 64 条，大多来自 Visual COBOL 8.0 的手册，并采用其默认指令。
 
 - 每条都注明了所在的页。
 - 其余 3 条未知，文件中说明了原因；只部分已知的 `display-numbers` 也一样，文件中说明了原因。依赖于这些规则的程序很少。这些程序会被拒绝（报错），并指出规则的名称，其他程序则全部执行。
@@ -353,11 +353,30 @@ Fujitsu 和 Hitachi 没有这样的规则。
   - 它们的 `VALUE` 受字节数限制，而不是 PICTURE：`PIC 9(4) COMP-5 VALUE H"8AE9"` 是 35561，按 COMP-5 的字节序存为 E9 8A（COMP-X 为大端序，存为 8A E9）。
   - 仍然拒绝：超出字节数的值（`PIC S9(4) COMP-5 VALUE H"8AE9"`、`PIC 99 COMP-X VALUE 256`）、没有 S 时的负值，以及会丢掉非零小数位的值。
   - `COMP`、`BINARY`、`COMP-3` 和 `DISPLAY` 保持 PICTURE 的限制（TRUNC"ANSI"，HRCDRHCDIR73）。
+  - `"wraps"` 只是字节以内存放的情况：算术语句的结果超出字节时值未定义，见下面的 `size-error-bytes`。
   - 依据：HRLHLHCLANU943（限制 COMP-5 和 COMP-X 的是存储而不是 9 的个数，TRUNC 不适用）；HRLHLHPDF40R（VALUE 在“the range of values indicated by the PICTURE clause or the USAGE clause”之内）；Server Express 4.0 SP2 的示例 `pic 99 comp-x value 255` 和 `pic 9(2) comp-x value 126`（`uisckb.htm`、`uiadis.htm`）。检索记录见 [evidence.md](evidence.md#mf-comp5-value-storage)。
   - 测试 `mf_comp5_value_above_picture_fits_storage_hrlhlhclanu943`、`mf_comp5_value_decimal_above_picture_hrlhlhclanu943`、`mf_comp5_signed_value_beyond_storage_refused_hrlhlhclanu943`、`mf_compx_value_above_picture_uisckb`、`mf_comp_value_above_picture_still_refused_hrlhlhpdf40r`（解释器，`micro_focus.rs`）。
 - `comp-5-moves = "as-others"`：`MOVE` 到 `COMP-5` 项时，与其他语句一样存放数。
   - `TRUNC"ACU"` 使它成为 `"picture"`：数按十进制截断到图形的位数，见[兼容性](compatibility.md#源程序中的选项)。
   - 其他方言也是 `"as-others"`。
+- `size-error-decimal`、`size-error-binary` 和 `size-error-bytes = "undefined"`：没有 `ON SIZE ERROR` 而发生长度错误时，若 Micro Focus 让目标的值未定义，程序在存放任何东西之前以错误结束。三种有文档的情况照常执行。
+  - 一般规则：“When a size error condition occurs, the value of those resultant-identifier(s) affected is undefined”（Visual COBOL 11.0 的 yaGIFm~isanvDJYFRzN45g，HRLHLHPDF60TU902；直到 Net Express 3.0 都相同）。有 `ON SIZE ERROR` 时目标不变（X~izEPBZ_fizqEGvwTzZCw）。
+  - `HOSTARITHMETIC` 设定 `size-error-decimal = "host-arithmetic"`：源中没有浮点项、没有 `**` 和内部函数、操作数和中间结果都不超过 31 位时，`DISPLAY` 或 `COMP-3` 目标截去高位数字（HRCDRHCDIR8C）。除此之外，以及该页没有提到的数字编辑项和 national 目标，值仍未定义。
+  - 不带参数的 `TRUNC` 设定 `size-error-binary = "cut"`：`COMP`、`BINARY` 和 `COMP-4` 按十进制截断到图形，`PIC 99 COMP` 的 13 + 150 得 63（HRCDRHCDIR73；e_tGrNvvqQi1SuyfwFUsHw）。默认的 `TRUNC"ANSI"` 下结果不可预测（HRCDRHCDIR73）。
+  - `NOTRUNC` 的二进制项、`COMP-5` 和 `COMP-X` 在结果装得下其字节时保留整个结果（e_tGrNvvqQi1SuyfwFUsHw 表中的 163；gor1gbCfj_mv7KpGDb7mTQ，HRLHLHCLANU943）。超出字节时未定义（同一表中的 “ADD 250”，Net Express 5.0 起）。Net Express 3.0 至 4.0 给出 7，即装得下的字节，因此 `--dialect MF:NE3.0`、`MF:NE3.1` 和 `MF:NE4.0` 保留 `NOTRUNC` 二进制项的字节（`size-error-bytes = "notrunc-cut"`）。该页只提到 `NOTRUNC` 的 `COMP`，这些版本没有任何页面说明 `COMP-5` 或 `COMP-X` 超出字节时的结果，所以它们在那里仍被拒绝。
+  - 没有页面给出装不下其数的浮点目标的值；对 Micro Focus，用 `COMP-1` 和 `COMP-2` 计算在此之前就被拒绝。`COMP` 指令的溢出是 “defined (but nonstandard)”，但没有描述，因此被拒绝（HRCDRHCDIR1Z）。
+  - `HOSTARITHMETIC` 无论其 `$SET` 在哪里都对整个程序有效：这里对整个源文件有效，以最后一个为准。
+  - `not-on-size-error-alone = "no-phrase"`：该页是 “ON SIZE ERROR Phrase Not Specified”（yaGIFm~isanvDJYFRzN45g），并且 “any NOT ON SIZE ERROR phrase is ignored whether or not an ON SIZE ERROR phrase is specified”（X~izEPBZ_fizqEGvwTzZCw）。所以只有 `NOT ON SIZE ERROR` 时目标与没有短语时相同，长度错误跳过该短语。Java 也这样做，只有 DIVIDE、ALL 下标、`**` 和十六进制浮点除外，这些被拒绝。
+  - 例外是 `COMP-5` 或 `COMP-X` 目标：“When either clause is present [ON SIZE ERROR or NOT ON SIZE ERROR], only arithmetic results falling within this range [of the 9s] ... are stored”（gor1gbCfj_mv7KpGDb7mTQ；Server Express 4.0 SP2 的 lhclan s043）。只有 `NOT ON SIZE ERROR` 时，它在长度错误时保持原值，是否长度错误由 9 的个数决定；解释器、本机代码和 Java 都一样。查找记录见 [evidence.md](evidence.md#not-on-size-error-alone)。
+  - 翻译为 Java 时也一样：生成的代码在那里抛出相同的消息（`Cobol.undefined`，[java.md](java.md#数字和算术)）；`NOTRUNC` 的二进制数据项不翻译。
+  - 其他方言，各自在 cobaltite-rules 和 cobaltite-interp 的 `size_errors.rs` 中测试：
+    - IBM 为 `"cut"`，只有 `NOT ON SIZE ERROR` 时与没有短语相同（Enterprise COBOL 6.4 语言参考 SIZE ERROR phrases 第 296 页 “truncation rules apply”）。
+    - GnuCOBOL 为 `"cut"`，`-std=mf` 和 `-std=ibm`（GC+MF、GC+IBM）也一样；只有 `NOT ON SIZE ERROR` 时目标保持原值（`"keep"`）；用 cobc 3.2 实测，`-std=default`、`cobol85`、`cobol2002`、`cobol2014`、`ibm`、`mf` 和 `rm` 都一样。
+    - RM/COBOL 为 `"undefined"`（LRM 第 202 页），但 `size-error-binary = "bytes"`：没有短语的 `COMPUTE` 把 32767 放入 `PIC S9(4) BINARY(2)`，而 `MOVE` 得 2767（LRM 第 19–20 页），所以二进制项保留其字节所能容纳的值，超出字节时未定义。Java 拒绝这样的存放。
+    - ISO1985 为 `"undefined"`（ANSI X3.23-1985，VI-68）。只有 `NOT ON SIZE ERROR` 时目标保持原值（`"keep"`），尽管 1985 年的文本把这种情况归入 “not specified”：
+      - 下一版标准说这些规则 “were not clear”，并说 “Most implementors interpreted the rules to have size error checking done when NOT SIZE ERROR was specified”（ISO/IEC FCD 1989:2001，附录 D.1 第 17 项，第 824 页）；
+      - COBOL 85 测试套件期望这样（NIST NC170A 的 MPY-TEST-F2-23，以及 NC106A、NC171A 至 NC173A、NC175A 至 NC177A、NC202A、NC253A）。
+  - 测试 `host_arithmetic_hrcdrhcdir8c`、`host_arithmetic_uncovered_hrcdrhcdir8c`、`size_error_undefined_yagifm`、`trunc_decimal_cut_and_ansi_undefined_e_tgrnvvqqi1suyfwfushw_hrcdrhcdir73`、`notrunc_binary_e_tgrnvvqqi1suyfwfushw`、`comp_x_comp_5_capacity_gor1gbcfj`、`float_arithmetic_refused_before_size_errors` 和 `comp_directive_overflow_hrcdrhcdir1z`（解释器，`micro_focus.rs`）。检索记录见 [evidence.md](evidence.md#mf-size-error-without-phrase)。
 - `screens = "micro-focus"`：用于屏幕上位置的 `ACCEPT` 和 `DISPLAY`，以及 `SCREEN SECTION`。参见[对它们所知的内容](compatibility.md#micro-focus-的屏幕)。
 - `environment = "micro-focus"`：[命令行和环境](compatibility.md#命令行和环境)。
 - `files.line-sequential = "micro-focus"`：`LINE SEQUENTIAL` 文件按其默认运行时开关处理，即在每个控制字符之前加一个 NUL；读入的制表符变成空格；这样的文件可以以 `I-O` 方式打开，参见[版本与支持情况](compatibility.md#micro-focus-的-line-sequential-文件)。
@@ -426,7 +445,7 @@ Personal COBOL 1.1 的类库在双字节环境中另有做法之处，例如 cob
 
 **请先查看你的编译器的许可证**：它是否允许这样做，以及结果是否可以公开。我们只用 GnuCOBOL 执行这些程序，也用其 `-std=ibm` 和 `-std=mf`。对于 IBM、Micro Focus、Fujitsu 和 Hitachi 的编译器，我们[不这样做](compatibility.md#不做比较的编译器)，这些编译器的内置规则只来自文档。
 
-第一类**已完成**，涵盖大多数编译器都有的用法的大小和对齐。第二类也已完成，涵盖 `run`、`run.files` 和 `run.sort` 中 63 条规则中的 47 条（不包括手工测量的 `remainder`、`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`dbcs-environment`、`files.line-sequential`、同样手工测量的 `files.variable-contents`，以及 Micro Focus 的四条 `comp-5`、`comp-5-moves`、`screens` 和 `configuration`；`pointers` 来自 IBM 的手册和运行 cobc 3.2 的结果）；第三类也已完成，涵盖移动和比较：
+第一类**已完成**，涵盖大多数编译器都有的用法的大小和对齐。第二类也已完成，涵盖 `run`、`run.files` 和 `run.sort` 中 67 条规则中的 47 条（不包括手工测量的 `remainder`、`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`dbcs-environment`、`files.line-sequential`、同样手工测量的 `files.variable-contents`、用 cobc 3.2 手工测量的四条长度错误规则 `size-error-decimal`、`size-error-binary`、`size-error-bytes` 和 `not-on-size-error-alone`（见 GC-run.toml），以及 Micro Focus 的四条 `comp-5`、`comp-5-moves`、`screens` 和 `configuration`；`pointers` 来自 IBM 的手册和运行 cobc 3.2 的结果）；第三类也已完成，涵盖移动和比较：
 
 ```
 cobaltite probe -o programs                 writes PROBE01.cbl and so on

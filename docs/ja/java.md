@@ -141,10 +141,14 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
     - そこでは何も変えないゼロ除算は `if` になります。さらに、プログラムを終了させうる関数、時間のかかる関数、または `RANDOM` がある場合は、事前に何も検査できません：そのときは `Functions.DivisionByZero` になり、捕捉されます（`unless_any_is_zero`）。
     - Micro Focus（`run.division-by-zero = "undefined"`、`CHECKDIV"ANSI"`、`CHECKDIV"ISO2002"` または `NOCHECKDIV` から）では、`ON SIZE ERROR` のないゼロ除算の結果は未定義です（Z6vC1BSsRIsd7rmAXRBZ4A、HRCDRHCDIR1U）。そのとき `if` には `else` が付き、インタプリタの拒否を投げます（`refuse_otherwise`）。`Functions.DivisionByZero` を捕捉したときもそれを投げ、捕捉されるのは `Functions.NoPower` だけです。
     - `MOD` と `REM` の 0 は、`ON SIZE ERROR` があっても、そこでプログラムを終了させます。
-  - Micro Focus では、各結果は商も含めて 40 桁に切り詰められ（`Cobol.forty`、`Cobol.fortyQuotient`）、その `COMP-5` と `COMP-X` は数値の最後のバイトを符号ごと保持します（`stored_as`）。`ON SIZE ERROR` は PICTURE で判断します。
+  - Micro Focus では、各結果は商も含めて 40 桁に切り詰められ（`Cobol.forty`、`Cobol.fortyQuotient`）、その `COMP-5` と `COMP-X` は結果がバイトに収まる間は結果全体を保持し（`stored_as`）、それを超える `ON SIZE ERROR` なしの桁あふれはプログラムを終わらせます（下記）。`ON SIZE ERROR` は PICTURE で判断します。
     - `BINARY(n)`、`COMP-5(n)`、`COMP-X` は IR が格納するとおりに宣言します（`number_of_item`）。
     - べき乗は正確に計算してから 40 桁に切り詰め、指数が負なら 1 をそれで割ります（`Functions.fortyPower`）。0 の 0 以下のべき乗は `Functions.NoPower` で、サイズエラーとして捕捉されます。
 - **受け取り側が複数ある桁あふれ**は `boolean sizeError` を設定し、最後にそれで `ON SIZE ERROR` を選びます。収まらない受け取り側や、それ自身の除算がゼロ除算になる受け取り側はそのままで、ほかは格納されます。`ADD` と `SUBTRACT CORRESPONDING` は各組でこのフラグを共有します。`ROUNDED` か `ON SIZE ERROR` のある `DIVIDE ... REMAINDER` は 2 回除算します。剰余は丸めていない商のものだからです。商が桁あふれした後も剰余を格納するのは GnuCOBOL だけです（`divide_by_store`）。`P` のある PICTURE では、その数字だけを検査して格納し、数字編集項目では PICTURE の小数点より前の桁数で検査します（`checked_value`）。
+- **値が未定義になる `ON SIZE ERROR` なしの桁あふれ**は、`run` のメッセージでプログラムを終わらせます（IR の `Unchecked`、[semantic-rules.md](semantic-rules.md#micro-focus)）。
+  - そのような文を翻訳する間、`Translator::unchecked` がその受け取り側を示します。
+  - 格納で桁が多すぎうる箇所では、`stored_as` が値を `Cobol.undefined`（小数点より前の桁数）か `Cobol.undefinedBytes`（`COMP-5`、`COMP-X`：そのバイト）に通し、`edited` は `Cobol.undefined` に通します。収まらない定数は `Cobol.undefinedInt`、`undefinedLong`、`undefinedBig` になります。これらは `statements::Undefined` のメッセージを投げます。
+  - このとき 4 バイトの `COMP-5` 項目への合計は `int` では計算しません。折り返してしまうからです。
 - **数字編集項目から数値への `MOVE`** は `Cobol.deEdit` で、インタプリタの `Editing::number` の移植です。`Editing::symbol_codes` が与える PICTURE の記号を受け取るので、PICTURE はインタプリタのランタイムで一度だけ読まれます（`de_edited`）。`Cobol.edit` はまだ自分で PICTURE を読みます。
 
 ### 制御の流れ

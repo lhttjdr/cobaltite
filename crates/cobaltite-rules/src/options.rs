@@ -1003,8 +1003,8 @@ impl Settings {
                 // Not of the level: only those which are given are refused so, not those which DIALECT
                 // and the like set, which are of the pages of Visual COBOL 11.0.
                 out.push(refused(&format!("the option {}", s.text), why));
-            } else if is_for_file(family, s) {
-                // Taken by apply_to_file; here only why it is refused.
+            } else if is_for_file(family, s) && !(family == Family::MicroFocus && place == Place::Outside) {
+                // Taken by apply_to_file; here only why it is refused. [MF] Those from outside the source are taken here.
                 if let Refused(why) = by(s, &self.rules) {
                     out.push(refused(&format!("the option {}", s.text), why));
                 }
@@ -1495,8 +1495,11 @@ fn is_for_clauses_after(family: Family, s: &Setting) -> bool {
 }
 
 /// Measured with cobc 3.2: see [`Settings::apply_to_file`].
+/// [MF] HOSTARITHMETIC too: "$SET: 可能" and a $SET anywhere counts for the whole program (HRCDRHCDIR8C), here the
+/// whole source file, where the last one counts.
 fn is_for_file(family: Family, s: &Setting) -> bool {
-    family == Family::GnuCobol && s.name.replace('-', "") == "COMP1"
+    let name = s.name.replace('-', "").to_uppercase();
+    family == Family::GnuCobol && name == "COMP1" || family == Family::MicroFocus && matches!(name.as_str(), "HOSTARITHMETIC" | "NOHOSTARITHMETIC")
 }
 
 fn refused(what: &str, why: &str) -> String {
@@ -2898,8 +2901,10 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("DPCINDATA", Some("JSON")) => Effect::CommaInData(false, true),
         ("DPCINDATA", Some("ALL")) => Effect::CommaInData(true, true),
         ("NODPCINDATA", _) if is_plain => Effect::CommaInData(false, false),
-        ("TRUNC", Some("ANSI")) => rule("run.binary", "\"picture\""),
-        ("TRUNC", _) if is_plain => rule("run.binary", "\"picture\""),
+        // HRCDRHCDIR73: with TRUNC"ANSI" the result of a size error without ON SIZE ERROR is not predicted; plain TRUNC
+        // cuts to the picture in decimal (e_tGrNvvqQi1SuyfwFUsHw: PIC 99 COMP, 13 + 150 gives 63).
+        ("TRUNC", Some("ANSI")) => rules(&[("run.binary", "\"picture\""), ("run.size-error-binary", "\"undefined\"")]),
+        ("TRUNC", _) if is_plain => rules(&[("run.binary", "\"picture\""), ("run.size-error-binary", "\"cut\"")]),
         ("NOTRUNC", _) if is_plain => rule("run.binary", "\"bytes\""),
         ("COMP5", Some("1")) => rule("run.comp-5", "\"by-bytes\""),
         ("COMP5", Some("2")) => rule("run.comp-5", "\"wraps\""),
@@ -2914,7 +2919,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // rest it is taken to be the truncation of ACUCOBOL-GT without options, "full ANSI COBOL rules"
         // (Truncation Options, BKUSUSCOMPUS2.2.10.1 of extend 9.2.5), as TRUNC"ANSI". Both are open: the
         // MOVE was not cut before 12.0, which has the level of 11.0, and no page of Micro Focus tells the rest.
-        ("TRUNC", Some("ACU")) => Effect::Rules(vec![("run.binary", "\"picture\""), ("run.comp-5-moves", "\"picture\"")], Evidence::Open),
+        ("TRUNC", Some("ACU")) => Effect::Rules(vec![("run.binary", "\"picture\""), ("run.comp-5-moves", "\"picture\""), ("run.size-error-binary", "\"undefined\"")], Evidence::Open),
         // HRCDRHCDIR96: "1" is the algorithm of ANSI 85, with the quotient of the item (HRLHLHPDF80E);
         // "2" one with a sign and digits enough.
         ("REMAINDER", Some("1")) => rule("run.remainder", "\"stored-quotient\""),
@@ -3497,6 +3502,15 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // (docs/evidence.md).
         ("NATIVEFLOATINGPOINT", _) if is_plain => Effect::NativeFloats(true),
         ("NONATIVEFLOATINGPOINT", _) if is_plain => Effect::NativeFloats(false),
+        // HRCDRHCDIR8C (Visual COBOL 8.0 and 11.0; cyadir of Server Express 4.0 SP2, the same): without ON SIZE ERROR
+        // a result too large for a DISPLAY, COMP-3 or COMP-6 target loses its high-order decimal digits, when no
+        // source is in floating point, there is no ** or function and nothing has more than 31 digits; with ON SIZE
+        // ERROR the target is unchanged. Otherwise the value is undefined (yaGIFm~isanvDJYFRzN45g), and the program
+        // ends with an error then (`Unchecked` of cobaltite-runtime). "A $SET anywhere counts for the whole program": so
+        // it is taken by `Settings::apply_to_file`, for the whole source (`is_for_file`).
+        // Here, before the defaults, so that NOHOSTARITHMETIC sets it back.
+        ("HOSTARITHMETIC", _) if is_plain => rule("run.size-error-decimal", "\"host-arithmetic\""),
+        ("NOHOSTARITHMETIC", _) if is_plain => rule("run.size-error-decimal", "\"undefined\""),
         // The rest of the alphabetical list of Visual COBOL 11.0 (HRCDRHCDIR0W); their defaults are taken.
         _ if MF_DEFAULTS.iter().chain(MF_PAGE_DEFAULTS).any(is_default) => Effect::None,
         // For .NET or JVM COBOL only; native programs are as without them.
@@ -3554,13 +3568,6 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("DEEDIT", _) => Refused("as its page does not tell how the number is read when the picture of the sending item is not followed (HRCDRHCDIR2K)"),
         ("DEFAULTCALLS", _) => Refused("as calling conventions other than the default are not supported here (HRCDRHCDIR2M)"),
         ("FASTCALL", _) if is_plain => Refused("as its page does not tell what EXIT PROGRAM does in the program which runs first (HRCDRHCDIR30)"),
-        // HRCDRHCDIR8C (Visual COBOL 8.0 and 11.0; cyadir of Server Express 4.0 SP2, the same): without ON SIZE ERROR
-        // a result too large for a DISPLAY, COMP-3 or COMP-6 target loses its high-order decimal digits, when no
-        // source is in floating point, there is no ** or function and nothing has more than 31 digits; with ON SIZE
-        // ERROR the target is unchanged; a $SET anywhere counts for the whole program. That is what the run does
-        // here in any case (`Number::put` of cobaltite-runtime keeps the value modulo 10 ** digits), also in the
-        // cases which the page leaves out, as under NOHOSTARITHMETIC; COMP-6 items are refused for Micro Focus.
-        ("HOSTARITHMETIC", _) if is_plain => Effect::None,
         ("INITCALL", _) => Refused("as its page does not tell whether the module is called at each entry or at the first (HRCDRHCDIR3Q)"),
         // GUID-757FB533: INITIAL"1", the default, fills the WORKING-STORAGE of an IS INITIAL program with DEFAULTBYTE
         // and then gives the items with VALUE their values, at each entry, which is done here (`is_initial` of
@@ -4581,22 +4588,48 @@ mod tests {
         }
     }
 
-    /// HOSTARITHMETIC (HRCDRHCDIR8C of Visual COBOL 8.0 and 11.0; cyadir of Server Express 4.0 SP2) changes no setting:
-    /// the run already cuts decimal targets as its page tells (see `host_arithmetic_hrcdrhcdir8c` in the tests of
-    /// cobaltite-interp), and "$SET: 可能" anywhere, for the whole program. NATIVE-FLOATING-POINT (HRCDRHCDIRBD; default
+    /// HOSTARITHMETIC (HRCDRHCDIR8C of Visual COBOL 8.0 and 11.0; cyadir of Server Express 4.0 SP2) sets
+    /// run.size-error-decimal to "host-arithmetic" (see `host_arithmetic_hrcdrhcdir8c` in the tests of cobaltite-interp),
+    /// and NOHOSTARITHMETIC, the default, back to "undefined" (yaGIFm~isanvDJYFRzN45g). Its "$SET: 可能" counts for the
+    /// whole program: here for the whole source, the last one counting (`is_for_file`). Plain TRUNC sets run.size-error-binary to "cut",
+    /// TRUNC"ANSI" back to "undefined" (HRCDRHCDIR73). NATIVE-FLOATING-POINT (HRCDRHCDIRBD; default
     /// NONATIVE-FLOATING-POINT, also in the English pages of Server Express 5.1 WrapPack 2 and Net Express 5.1 WrapPack
     /// 1) makes COMP-1 and COMP-2 IEEE whatever MAINFRAME_FLOATING_POINT says (HCOMCMFLTPS002, HCOMCMFLTPS007), and its
     /// "$SET: Initial" keeps it before the first program; NONATIVE-FLOATING-POINT sets it back.
     #[test]
     fn host_arithmetic_and_native_floating_point_hrcdrhcdir8c_hrcdrhcdirbd() {
+        use crate::SizeErrors;
         let plain = Settings::new(Rules::of(Dialect::MicroFocus));
         assert!(!plain.native_floats);
-        let host = set(Dialect::MicroFocus, "HOSTARITHMETIC");
-        assert!(host.does_same(&plain), "HOSTARITHMETIC changes no setting");
-        assert!(set(Dialect::MicroFocus, "NOHOSTARITHMETIC").does_same(&plain));
-        for place in [Place::InProgram, Place::BetweenPrograms] {
-            assert_eq!(refusals(Dialect::MicroFocus, Line::Set("HOSTARITHMETIC".into()), place), [""; 0], "{place:?}");
+        assert_eq!(plain.rules.run.decimal_size_errors, Some(SizeErrors::Undefined));
+        assert_eq!(plain.rules.run.binary_size_errors, Some(SizeErrors::Undefined));
+        assert_eq!(plain.rules.run.bytes_size_errors, Some(SizeErrors::Undefined));
+        let file = |text: &str| {
+            let mut s = Settings::new(Rules::of(Dialect::MicroFocus));
+            s.apply_to_file(&Line::Set(text.into()));
+            s
+        };
+        let outside = |text: &str| {
+            let mut s = Settings::new(Rules::of(Dialect::MicroFocus));
+            assert_eq!(s.apply(&Line::Set(text.into()), Place::Outside), [""; 0]);
+            s
+        };
+        assert_eq!(file("HOSTARITHMETIC").rules.run.decimal_size_errors, Some(SizeErrors::HostArithmetic));
+        assert_eq!(outside("HOSTARITHMETIC").rules.run.decimal_size_errors, Some(SizeErrors::HostArithmetic));
+        assert!(file("HOSTARITHMETIC NOHOSTARITHMETIC").does_same(&plain));
+        assert!(file("NOHOSTARITHMETIC").does_same(&plain));
+        // Anywhere in the source: taken by apply_to_file for all of it, so that in its place it changes nothing.
+        for place in [Place::BeforeAll, Place::BetweenPrograms, Place::InProgram] {
+            for text in ["HOSTARITHMETIC", "NOHOSTARITHMETIC"] {
+                let mut s = Settings::new(Rules::of(Dialect::MicroFocus));
+                assert_eq!(s.apply(&Line::Set(text.into()), place), [""; 0], "{text} {place:?}");
+                assert!(s.does_same(&plain), "{text} {place:?}");
+            }
         }
+        assert_eq!(set(Dialect::MicroFocus, "TRUNC").rules.run.binary_size_errors, Some(SizeErrors::Cut));
+        assert_eq!(set(Dialect::MicroFocus, "TRUNC TRUNC\"ANSI\"").rules.run.binary_size_errors, Some(SizeErrors::Undefined));
+        assert!(set(Dialect::MicroFocus, "TRUNC TRUNC\"ANSI\"").does_same(&plain));
+        assert_eq!(set(Dialect::MicroFocus, "NOTRUNC").rules.run.bytes_size_errors, Some(SizeErrors::Undefined));
         assert!(set(Dialect::MicroFocus, "NATIVE-FLOATING-POINT").native_floats);
         assert!(set(Dialect::MicroFocus, "NATIVEFLOATINGPOINT").native_floats);
         assert!(!set(Dialect::MicroFocus, "NATIVE-FLOATING-POINT NONATIVE-FLOATING-POINT").native_floats);
