@@ -2138,13 +2138,15 @@ The page of 2022 lists STRING_SPLIT, LTRIM, RTRIM and TRIM among what is new, bu
 
 ## Micro Focus: the column of ++INCLUDE
 
-**Searched on 2026-12-22.** The Language References put `++INCLUDE` in column 8; the pages of the directive `PANVALET` put it in area A or B. Cobaltite takes column 8, the syntax rule of the statement, and refuses `++INCLUDE` in another column, of a comment line or of program text. Conclusion: [compatibility.md](compatibility.md), `LIBRARIAN` and `PANVALET`.
+**Searched on 2026-12-22.** The Language References put `++INCLUDE` in column 8; the pages of the directive `PANVALET` put it in area A or B. Cobaltite takes column 8, the syntax rule of the statement, and refuses `++INCLUDE` in another column, of a comment line or first on a line of program text. Conclusion: [compatibility.md](compatibility.md), `LIBRARIAN` and `PANVALET`.
 
 - Column 8, "must be in upper case": The ++INCLUDE Statement, HRLHLHCOMP0I of Enterprise Developer 2.1 (English) and Visual COBOL 11.0 (Japanese); `lrcomp` of Object COBOL 4.1, Net Express 3.0 and 4.0, and Mainframe Express 2.5 SP1.
 - Area A or B: PANVALET, HRCDRHCDIR93 of Visual COBOL 11.0 (Japanese); `cyadir` of Object COBOL 4.1.
 - Visual COBOL 12.0 (English), the latest, keeps the conflict: The ++INCLUDE Statement, HETE0En8QamYlmViTKEfDA, "must begin in column 8"; PANVALET, J4cMXaAKOg3eOwXUuYa1dg, "starting in Area A or Area B". Server Express 4.0 SP2 (Japanese) splits the same way: `classic/lrcomp.htm` 18.4.2 column 8, `cyadir.htm` PANVALET area A or B.
 - `-INC` is the same on both kinds of page: column 1 (E9Gub0QV2IfurLXDqffFSw; LIBRARIAN, aDdDKFRpe93Kz7gBpzY9Rg). PANVALET-INCLUDES-IN-COMMENTS (V0IyTIgAqQoj6LDYUYb8ZQ) names no column.
 - No page of any version in `reference/micro-focus/` takes one side against the other. The "Area A or Area B" wording is only on the PANVALET directive pages (Object COBOL 4.1, Server Express 1.0 to 2.2 SP1, Visual COBOL 12.0), never in a Language Reference. So `++INCLUDE` in another column, of a comment line or first on a line of program text, is refused with both page IDs.
+- With `PANVALET"1"`, which ignores the statement "that is, no error message is generated" (J4cMXaAKOg3eOwXUuYa1dg), a comment line in another column stays silent, as either reading ends as nothing; in program text it is still refused, as the parse stops at it.
+- Free format: neither page says where `++INCLUDE` stands there (column 8 and area A or B are terms of fixed format), so it is refused in free format in any column.
 - Searched without a result (2026-12-22): the Enterprise Developer 12.0 pages "About Panvalet" and "About Librarian" (Mainframe Access installation, no column rule); the Wayback Machine, whose CDX API and capture of the Visual COBOL 6.0 page HRCDRHCDIR93 answered 503.
 
 **TRUNCINC only before the first line.** `TRUNCINC` is "$SET: Initial", and Cobaltite refuses it, and `NOTRUNCINC`, in a later `$SET`.

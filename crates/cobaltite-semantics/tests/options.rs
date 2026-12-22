@@ -164,3 +164,25 @@ fn assign_of_gnucobol() {
     let undefined = issues(source("$SET ASSIGN \"EXTERNAL\"", ""));
     assert!(undefined.iter().any(|i| i == "WHATEVER is not defined"), "{undefined:?}");
 }
+
+/// TRUNCINC is "$SET: Initial" (BRiMJM_KwBhc0QKOTiep9A of Visual COBOL 12.0; Initial:
+/// lEF4ca4sYyeWktZC6C4gow): a `$SET TRUNCINC` or `NOTRUNCINC` in a program or between programs
+/// refuses the program, through the options of the source; before the first line it is taken.
+#[test]
+fn late_truncinc_refused_bri_mjm() {
+    let a = program("A", "01 B PIC 9.", "DISPLAY B");
+    let b = program("B", "01 B PIC 9.", "DISPLAY B");
+    let refused = |source: &str| {
+        let m = model(Dialect::MicroFocus, source);
+        m.programs.iter().flat_map(|p| p.refused.iter().map(|(_, why)| why.clone())).collect::<Vec<_>>()
+    };
+    let late = "which is not before the first line of COBOL code (BRiMJM_KwBhc0QKOTiep9A; Initial: lEF4ca4sYyeWktZC6C4gow)";
+    for set in ["TRUNCINC\"12\"", "NOTRUNCINC"] {
+        assert_eq!(refused(&format!("      $SET {set}\n{a}")), Vec::<String>::new(), "{set}");
+        let (first, rest) = a.split_once('\n').unwrap();
+        for source in [format!("{first}\n      $SET {set}\n{rest}"), format!("{a}      $SET {set}\n{b}")] {
+            let why = refused(&source);
+            assert!(why.len() == 1 && why[0].contains(set) && why[0].contains(late), "{source}\n{why:?}");
+        }
+    }
+}

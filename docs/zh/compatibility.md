@@ -2623,7 +2623,7 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
   - 名称是关键字后的词；该行其余部分是注释；
   - `TRUNCINC` 截断 `++INCLUDE` 的名称，默认截到 10 个字符；8 到 255 以外的值被拒绝（HRCDRHCDIRCC）；它只能在 COBOL 代码第一行之前设定（“$SET: Initial”，Visual COBOL 12.0 的 BRiMJM_KwBhc0QKOTiep9A、lEF4ca4sYyeWktZC6C4gow），因此之后的 `$SET TRUNCINC` 或 `NOTRUNCINC` 被拒绝；带扩展名且更长的名称不包含，因为页面没有说明扩展名是否也被截断；
   - 在默认的 `INC-FORMAT"PC"` 下，名称中的句点给出扩展名，不再尝试 `COPYEXT`；在 `INC-FORMAT"MAINFRAME"` 下不包含任何文件，因为其页面没有说明 superset.subset 名称对应哪个文件（GUID-EDF17D22）；
-  - `++INCLUDE` 按语言参考在第 8 列接受（HRLHLHCOMP0I；Visual COBOL 12.0 的 HETE0En8QamYlmViTKEfDA）；`PANVALET` 的页面说在 A 区或 B 区（HRCDRHCDIR93；12.0 的 J4cMXaAKOg3eOwXUuYa1dg），因此注释行中或程序文本行首的其他列的 `++INCLUDE` 不包含，消息列出这两个页面（见 [evidence.md](evidence.md#micro-focus-include-column)）；在其他地方它不是指令；
+  - `++INCLUDE` 按语言参考在第 8 列接受（HRLHLHCOMP0I；Visual COBOL 12.0 的 HETE0En8QamYlmViTKEfDA）；`PANVALET` 的页面说在 A 区或 B 区（HRCDRHCDIR93；12.0 的 J4cMXaAKOg3eOwXUuYa1dg），因此注释行中或程序文本行首的其他列的 `++INCLUDE` 不包含，消息列出这两个页面；在 `PANVALET"1"` 下注释行不给消息；自由格式中页面没有规定，任何列都被拒绝（见 [evidence.md](evidence.md#micro-focus-include-column)）；在其他地方它不是指令；
   - 在默认的 `PANVALET-INCLUDES-IN-COMMENTS` 下，注释行中从第 8 列开始的 `++INCLUDE` 也执行（GUID-5E14B067）；
   - `PANVALET` 与 `LIBRARIAN` 同时指定时，给出程序与大型机不兼容的警告（HRCDRHCDIR93）。
 - `PREPROCESS(BASIS)` 被拒绝，源中的 `BASIS`、`INSERT` 和 `DELETE` 也被拒绝：BASIS 机制按行的序号编辑另一个源文件（HRLHLHCOMP0C 至 0F），这里不做。严格模式在设了该指令时接受其语法；该机制只用于固定格式（HRLHLHCOMP0C），严格模式不检查这一点。

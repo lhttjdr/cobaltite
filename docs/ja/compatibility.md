@@ -2623,7 +2623,7 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
   - 名前はキーワードの後の語で、行の残りは注記です。
   - `TRUNCINC` は `++INCLUDE` の名前を切り詰めます。既定は 10 文字で、8 から 255 以外の値は拒否します（HRCDRHCDIRCC）。設定できるのは COBOL コードの最初の行より前だけなので（「$SET: Initial」、Visual COBOL 12.0 の BRiMJM_KwBhc0QKOTiep9A、lEF4ca4sYyeWktZC6C4gow）、それより後の `$SET TRUNCINC` と `NOTRUNCINC` は拒否します。拡張子付きで長い名前は取り込みません。拡張子も切るかをページが述べていないためです。
   - 既定の `INC-FORMAT"PC"` では、名前のピリオドが拡張子を示し、`COPYEXT` は試しません。`INC-FORMAT"MAINFRAME"` ではファイルを取り込みません。superset.subset の名前がどのファイルかをページが述べていないためです（GUID-EDF17D22）。
-  - `++INCLUDE` は言語リファレンスのとおり 8 桁目で受け付けます（HRLHLHCOMP0I、Visual COBOL 12.0 の HETE0En8QamYlmViTKEfDA）。`PANVALET` のページは A 領域または B 領域とするため（HRCDRHCDIR93、12.0 の J4cMXaAKOg3eOwXUuYa1dg）、注記行またはプログラムテキストの行頭で、ほかの桁にある `++INCLUDE` は取り込まず、メッセージに両方のページを示します（[evidence.md](evidence.md#micro-focus-include-column) を参照）。それ以外の場所では指令ではありません。
+  - `++INCLUDE` は言語リファレンスのとおり 8 桁目で受け付けます（HRLHLHCOMP0I、Visual COBOL 12.0 の HETE0En8QamYlmViTKEfDA）。`PANVALET` のページは A 領域または B 領域とするため（HRCDRHCDIR93、12.0 の J4cMXaAKOg3eOwXUuYa1dg）、注記行またはプログラムテキストの行頭で、ほかの桁にある `++INCLUDE` は取り込まず、メッセージに両方のページを示します。`PANVALET"1"` では注記行はメッセージを出しません。自由形式はページに記述がないため、どの桁でも拒否します（[evidence.md](evidence.md#micro-focus-include-column) を参照）。それ以外の場所では指令ではありません。
   - 既定の `PANVALET-INCLUDES-IN-COMMENTS` では、注記行の 8 桁目からの `++INCLUDE` も処理します（GUID-5E14B067）。
   - `PANVALET` と `LIBRARIAN` をともに指定すると、プログラムはメインフレームと互換性がないという警告を出します（HRCDRHCDIR93）。
 - `PREPROCESS(BASIS)` は拒否し、ソース中の `BASIS`、`INSERT`、`DELETE` も拒否します。BASIS 機構は別のソースファイルを行の順序番号で編集するもので（HRLHLHCOMP0C から 0F）、ここでは行いません。厳格モードは指令があればその構文を受け付けます。この機構は固定形式だけのもので（HRLHLHCOMP0C）、厳格モードはそれを検査しません。

@@ -929,6 +929,40 @@ fn micro_focus_include_column_of_visual_cobol_12_hete0en8() {
     std::fs::remove_dir_all(&dir).ok();
 }
 
+/// ++INCLUDE outside column 8 under PANVALET"1", which ignores the statement "that is, no error message
+/// is generated" (J4cMXaAKOg3eOwXUuYa1dg of Visual COBOL 12.0): a comment line stays silent, as either
+/// reading ends as nothing; program text is still refused, as the parse stops at it. In free format,
+/// of which neither HETE0En8QamYlmViTKEfDA nor J4cMXaAKOg3eOwXUuYa1dg says anything, any column is refused.
+#[test]
+fn micro_focus_include_level_1_and_free_format_hete0en8() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-include-free-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("CB4.cpy"), "       01 ITEM-CB4 PIC X.\n").unwrap();
+    let parse = |format: SourceFormat, set: &str, line: &str| {
+        // In free format $SET starts the line.
+        let indent = if format == SourceFormat::FREE { "" } else { "      " };
+        let source = format!(
+            "{indent}$SET {set}\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n\
+             \x20      WORKING-STORAGE SECTION.\n{line}\n       01 AFTER-IT PIC X.\n       PROCEDURE DIVISION.\n           CONTINUE.\n"
+        );
+        let mf = Some(Dialect::from_name("MF").unwrap());
+        let config =
+            ParserConfig { format, preprocessing: true, copybook_paths: vec![dir.clone()], strict: mf, dialect: mf, ..Default::default() };
+        let r = CobolParser::new(config).unwrap().parse_string(&source);
+        assert!(!r.tree.as_ref().is_some_and(|t| t.all_text().contains("ITEM-CB4")), "{set} {line}");
+        (r.valid, r.preprocessing_problems)
+    };
+    assert_eq!(parse(SourceFormat::FIXED, "PANVALET\"1\"", "      *    ++INCLUDE CB4"), (true, vec![]));
+    let (valid, problems) = parse(SourceFormat::FIXED, "PANVALET\"1\"", "           ++INCLUDE CB4");
+    assert!(!valid && problems.len() == 1 && problems[0].contains("++INCLUDE in column 12"), "{problems:?}");
+    let free = "not supported: ++INCLUDE in free format";
+    for line in ["       ++INCLUDE CB4", "++INCLUDE CB4", "           ++INCLUDE CB4"] {
+        let (_, problems) = parse(SourceFormat::FREE, "PANVALET", line);
+        assert!(problems.len() == 1 && problems[0].contains(free), "{line:?}: {problems:?}");
+    }
+    std::fs::remove_dir_all(&dir).ok();
+}
+
 /// How many warnings strict mode gives for a line in the working-storage section of a
 /// program in fixed format, with the preprocessor.
 fn directive_warnings(line: &str, dialect: &str) -> usize {
