@@ -99,7 +99,7 @@ WS-RATE = 1.0825
 固定格式或可变格式的一行中，有文本不知道属于哪个区时，程序不执行；只读取程序的命令改为给出警告（[evidence.md](evidence.md#characters-across-the-end-of-an-area)）：
 
 - 空格和制表符以外的字符跨过一个区的末尾：固定格式中第 6、7 或 72 列之后，可变格式中第 6、7 或 250 列之后（注释行中为第 6 或 7 列之后），TANDEM 中第 1 列之后。测试 `characters_across_the_end_of_an_area`、`characters_across_in_copybooks_and_warnings`、`variable_format_ends_at_column_250`。
-  - 列按字节计数时（MF、IBM 和 GC，以及 Pro\*COBOL），没有找到说明编译器把这样被分开的字符归入哪个区的页面。Micro Focus 从 Object COBOL 4.1 查到 Visual COBOL 12.0，只说明程序员要保证 DBCS 代码的两半不被分开（HRLHLHDBCS01S015；Server Express 4.0 SP2，`lhdbcs01.htm`），以及 B 区按字节到第 72 列为止（COBCH0570，`qfg1742953180060`）；Enterprise COBOL 不允许 DBCS 的字、字面量和注释延续到下一行（SC27-8713-03，第 12、48、58 和 117 页）；对 GC，cobc 3.2 在 `-std=default`、`mf` 和 `ibm` 下拒绝这样的行（实测）。
+  - 列按字节计数时（MF、IBM 和 GC，以及 Pro\*COBOL），没有找到说明编译器把这样被分开的字符归入哪个区的页面。Micro Focus 从 Object COBOL 4.1 查到 Visual COBOL 12.0，只说明程序员要保证 DBCS 代码的两半不被分开（HRLHLHDBCS01S015；Server Express 4.0 SP2，`lhdbcs01.htm`），以及 B 区按字节到第 72 列为止（COBCH0570，`qfg1742953180060`）；Enterprise COBOL 不允许 DBCS 的字、字面量和注释延续到下一行（SC27-8713-03，第 12、48、58 和 117 页）；对 GC，cobc 3.2 在 `-std=default`、`mf` 和 `ibm` 下，第 6 或 7 列之后拒绝这样的行（“invalid indicator”），第 72 列之后保留该字符的前几个字节，这些字节不是字符：在字面量之外是未定义的字，在续写的字面量中被编译进去（实测，EUC-JP 和 Shift_JIS 与 UTF-8 相同）。
   - 在 MF、IBM 和 GC 中，这样被分开的 UTF-8 字符同样被拒绝（测试 `utf8_characters_across_an_area_are_refused`）。Micro Focus 对被分开的 UTF-8 字节序列没有规定；IBM COBOL for Linux on x86 不允许含多字节字符的字和字面量延续到下一行（SC28-3117-01，第 12 和 48 页）；cobc 3.2 在第 6 或 7 列之后报“invalid indicator”，在第 72 列之后保留该字符的前几个字节，它们不再构成字符（实测）。Cobaltite 不执行这样的字节。
   - 其他情况（ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO）下，这种字符的列数是 Cobaltite 自己的约定，全角字符两列，这些方言的手册没有给出。拒绝依据的是这个约定，而不是上面的页面。
   - 不拒绝：注释行（第 7 列为 `*` 或 `/`）中第 72 列的末尾，因为其文本全是注释；Micro Focus 第 1 列为 `*` 或控制字符的整行注释（GUID-66D06BD6）；跨过第 72 列的全角空格（U+3000），它两边都是空白，前提是那里没有未结束的字面量：该行没有留下未闭合的字面量，也不是续行。字面量一直取到第 72 列，所以字面量中跨过该列的空格会被拒绝。调试行（`D`）在 WITH DEBUGGING MODE 下是程序文本，照常检查。
@@ -111,7 +111,7 @@ WS-RATE = 1.0825
 
 - GC：忽略，与 cobc 3.2 相同（用 `-fformat=variable` 和 `-std=default`、`mf`、`ibm` 实测：第 248 到 250 列的 `'B'` 被显示，第 251 到 253 列的不显示）。
 - MF：拒绝。Micro Focus 把可变格式的一行限制为 "250 single-byte or 125 double-byte characters"（HRLHLHINTR01U999；Visual COBOL 12.0，`OBGYGeKWSP4ZyaeXvNcpBQ`），没有找到说明编译器如何处理其后文本的页面。
-- IBM：拒绝。IBM 没有可变格式：其扩展源格式的 B 区到第 252 列结束（COBOL for Linux on x86 1.2，SC28-3117-01，第 45 页，`SRCFORMAT`），是另一种格式，Cobaltite 不支持。
+- IBM：拒绝。IBM 没有可变格式：其扩展源格式的 B 区到第 252 列结束（COBOL for Linux on x86 1.2，SC28-3117-01，第 45 页，`SRCFORMAT`），是另一种格式，Cobaltite 不支持。`PROCESS` 或 `CBL` 语句中的 `SRCFORMAT` 被拒绝：它只能交给 cob2、写在 COBOPT 或配置文件中（SC28-3118-01，第 284 页）。
 - 其他方言：拒绝，因为它们的页面没有给出这种行的长度。Pro\*COBOL 改为给出自己的消息（IRECLEN，见 [COMP5 与 FORMAT](#comp5-与-format)）。
 - 不拒绝：第 250 列之后的空白，以及注释行（第 7 列为 `*` 或 `/`）。制表符按其到达的列计数，副本文件与程序相同；自由格式没有这样的结尾。
 - 测试 `variable_format_ends_at_column_250`（apps/cobaltite-cli/tests/input.rs）。

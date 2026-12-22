@@ -487,7 +487,7 @@ Enterprise Developer 9.0 的同一页面相同，10.0 和 11.0 没有这个页�
 | --- | --- |
 | 固定、自由、可变、TANDEM 格式 | ✔ |
 | 每字符多字节的编码中固定格式和可变格式的列 | ◐ MF、IBM、GC 和 Pro\*COBOL 按 `--encoding` 的字节计数，包括 UTF-8，副本文件也一样；其他方言用 Koopa 的列。UTF-8：IBM ◐，因为 Enterprise COBOL for z/OS 只读取 EBCDIC 源程序（SC27-8714-03，第 353 页），而直接证据，即列是字节位置（SC28-3117-01，第 648 页），来自 COBOL for Linux on x86 1.2，它不是该方言的版本；GC ✔（cobc 3.2，实测），MF ◐，因为它的页面只对自由格式（UTF8 的 256 字节，`qEqyn_rdUHZxTI1S~ofKyA`）和一般意义上的列（术语表）这样说；Pro\*COBOL 从 11.1 起拒绝非 ASCII 的 UTF-8。不执行：跨过区末尾的字符、字节数未知的字符，以及按字节计列时的 UTF-16（[input.md](input.md#源程序的编码)） |
-| 可变格式程序文本的结尾 | ◐ 第 250 列，按字节计数。GC ✔：其后的文本被忽略（cobc 3.2，实测）；MF ◐：其后的文本被拒绝，因为其页面只给出上限 "250 single-byte or 125 double-byte characters"（HRLHLHINTR01U999，`OBGYGeKWSP4ZyaeXvNcpBQ`）；IBM：拒绝，因为不支持其扩展源格式（B 区到第 252 列，SC28-3117-01，第 45 页）；其他方言拒绝。跨第 250 列的字符不执行（[input.md](input.md#源程序的编码)） |
+| 可变格式程序文本的结尾 | ◐ 第 250 列，按字节计数。GC ✔：其后的文本被忽略（cobc 3.2，实测）；MF ◐：其后的文本被拒绝，因为其页面只给出上限 "250 single-byte or 125 double-byte characters"（HRLHLHINTR01U999，`OBGYGeKWSP4ZyaeXvNcpBQ`）；IBM：拒绝，因为不支持其扩展源格式（B 区到第 252 列，SC28-3117-01，第 45 页），`PROCESS` 或 `CBL` 语句中的 `SRCFORMAT` 也被拒绝（SC28-3118-01，第 284 页）；其他方言拒绝。跨第 250 列的字符不执行（[input.md](input.md#源程序的编码)） |
 | 含多字节字符的字面量的续写 | IBM ✔ 拒绝（SC28-3117-01，第 48 页；DBCS 字符见 SC27-8713-03，第 58 页）；MF 和 GC 续写（[input.md](input.md#源程序的编码)） |
 | 其他格式，例如 GnuCOBOL 的 COBOLX | ✘ |
 | 条件编译：`>>IF`、`>>EVALUATE`、`$IF` | ✔ |

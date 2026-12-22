@@ -222,7 +222,7 @@ impl ProgramArea {
     ///   (HRLHLHDBCS01S015; Server Express 4.0 SP2, lhdbcs01.htm) and that area B ends at column 72 in
     ///   bytes (COBCH0570, qfg1742953180060); Enterprise COBOL lets no DBCS word, literal or comment run
     ///   onto the next line (SC27-8713-03, pp. 12, 48, 58 and 117); for GnuCOBOL,
-    ///   cobc 3.2 rejects such a line, measured with -std=default, mf and ibm, and compiles it in a
+    ///   cobc 3.2 rejects such a line after column 6 or 7 and keeps the bytes up to column 72 of one split there (then no character), measured with -std=default, mf and ibm, and compiles it in a
     ///   comment line. In UTF-8, whose bytes are the columns of the same dialects (evidence.md,
     ///   utf8-source-columns), a character split so is refused as well: IBM COBOL for Linux on x86 lets
     ///   no word or literal with a multibyte character run onto the next line (SC28-3117-01, pp. 12 and
@@ -283,8 +283,8 @@ impl ProgramArea {
     /// Why no page tells the area of a character across the end of one, where the columns are bytes.
     /// In UTF-8 (evidence.md, utf8-source-columns) Micro Focus has no rule for a split sequence of UTF-8
     /// either; IBM COBOL for Linux on x86 lets no word or literal with a multibyte character run onto the
-    /// next line (SC28-3117-01, pp. 12 and 48); cobc 3.2 rejects a character of UTF-8 split after column 6
-    /// or 7 ("invalid indicator") and keeps the bytes of one split after column 72 up to there, which are
+    /// next line (SC28-3117-01, pp. 12 and 48); cobc 3.2 rejects a character split after column 6
+    /// or 7 ("invalid indicator") and keeps the bytes of one split after column 72 or 250 up to there, in UTF-8, Shift_JIS and EUC-JP, which are
     /// then no character (measured): Cobaltite executes no such bytes.
     fn across_evidence(&self, end: i32) -> String {
         let utf8 = self.encoding.as_deref() == Some("UTF-8");
@@ -293,9 +293,18 @@ impl ProgramArea {
             (Some("MF"), true) => "Micro Focus says only that the programmer keeps the two halves of a DBCS code together (HRLHLHDBCS01S015; Server Express 4.0 SP2, lhdbcs01.htm), nothing of a split sequence of UTF-8, and that area B ends at column 72 counted in bytes (COBCH0570, qfg1742953180060); no page found tells in which area the compiler takes a character split at the end of an area",
             (Some("IBM"), false) => "Enterprise COBOL lets no DBCS word, literal or comment run onto the next line (SC27-8713-03, pp. 12, 48, 58 and 117), and no page found tells what the compiler does with a character split at the end of an area",
             (Some("IBM"), true) => "IBM COBOL for Linux on x86 lets no word or literal with a multibyte character run onto the next line (SC28-3117-01, pp. 12 and 48), and no page found tells what the compiler does with a character split at the end of an area",
-            (Some("GC"), true) if end == 72 || end == VARIABLE_LAST_COLUMN => return format!("cobc 3.2 of GnuCOBOL keeps the bytes of the character up to column {end} and drops the others (measured), which leaves bytes that are no character of UTF-8, and Cobaltite executes no such bytes"),
-            // Measured with Shift_JIS after column 250: the lead byte X'82' of あ stays, as in UTF-8.
-            (Some("GC"), false) if end == VARIABLE_LAST_COLUMN => return format!("cobc 3.2 of GnuCOBOL keeps the bytes of the character up to column {end} and drops the others (measured), which leaves bytes that are no character of the encoding, and Cobaltite executes no such bytes"),
+            // Measured with -std=default, mf and ibm in UTF-8, Shift_JIS and EUC-JP: the first bytes stay up to
+            // the end of the area; outside a literal they are "not defined", in a literal which goes on they are
+            // compiled (output X'C3', X'82' or X'A5' before the continuation).
+            (Some("GC"), _) if end == 72 || end == VARIABLE_LAST_COLUMN => {
+                let encoding = self.encoding.as_deref().unwrap_or("UTF-8");
+                return format!(
+                    "cobc 3.2 of GnuCOBOL keeps the bytes of the character up to column {end} and drops the others (measured), \
+                     which leaves bytes that are no character of {encoding}: outside a literal it rejects them as a word which \
+                     is not defined, in a literal which goes on it compiles them, and Cobaltite executes no such bytes"
+                );
+            }
+            // "invalid indicator" after column 6 or 7 (measured).
             (Some("GC"), _) => "cobc 3.2 of GnuCOBOL rejects such a line (measured)",
             _ => "no page found tells in which area the compiler takes it",
         }

@@ -938,8 +938,11 @@ fn byte_columns_in_copybooks_includes_and_variable_format() {
 ///   that area B ends at column 72 counted in bytes (COBCH0570, qfg1742953180060);
 /// - Enterprise COBOL lets no DBCS word, literal or comment run onto the next line (SC27-8713-03, pp. 12,
 ///   48, 58 and 117);
-/// - GnuCOBOL: cobc 3.2 rejects such a line with -std=default, mf and ibm (measured: "invalid indicator"
-///   at column 7, an undefined word at column 72) and compiles it when it is a comment line.
+/// - GnuCOBOL: cobc 3.2 with -std=default, mf and ibm (measured) rejects such a line after column 6 or 7
+///   ("invalid indicator" at column 7) and keeps the first bytes of a character split after column 72 up to
+///   there, in EUC-JP and Shift_JIS as in UTF-8: outside a literal they are a word which is not defined, in a
+///   literal which goes on they are compiled (output X'A5' of テ, X'82' of あ in Shift_JIS, before the
+///   continuation), bytes which are no character. It compiles such a line when it is a comment line.
 /// In a comment line columns 8 to 80 are all comment, so the end of column 72 does not matter there, and
 /// a whole line of comment by `*` in column 1 of Micro Focus (GUID-66D06BD6) has no areas at all. An
 /// ideographic space across column 72 is blank on both sides, unless a literal is open there (one which
@@ -970,12 +973,13 @@ fn characters_across_the_end_of_an_area() {
         let (code, out, messages) = run(line, arguments);
         assert_eq!((code, out.as_str()), (0, "K\n"), "{arguments:?}: {messages}");
     };
-    for (dialect, evidence) in [("MF", "HRLHLHDBCS01S015"), ("IBM", "SC27-8713-03, pp. 12, 48, 58 and 117"), ("GC", "cobc 3.2 of GnuCOBOL rejects such a line (measured)")] {
+    for (dialect, evidence) in [("MF", "HRLHLHDBCS01S015"), ("IBM", "SC27-8713-03, pp. 12, 48, 58 and 117"), ("GC", "cobc 3.2 of GnuCOBOL keeps the bytes of the character up to column 72 and drops the others (measured), which leaves bytes that are no character of EUC-JP: outside a literal it rejects them as a word which is not defined, in a literal which goes on it compiles them")] {
         let fixed_euc = ["--format", "FIXED", "--dialect", dialect, "--encoding", "EUC-JP"];
         let messages = refused(&at_72("           DISPLAY 'C'", te), &fixed_euc, "line 4: not supported: U+30C6 in columns 72 to 73, counted in bytes of EUC-JP, across the end of column 72, where an area of the format FIXED ends");
         // GnuCOBOL is evidence for GC alone.
         assert!(messages.contains(evidence) && (dialect == "GC") == messages.contains("cobc"), "{dialect}: {messages}");
-        refused(&[b"     ", te, b"    DISPLAY 'D'."].concat(), &fixed_euc, "U+30C6 in columns 6 to 7, counted in bytes of EUC-JP, across the end of column 6");
+        let messages = refused(&[b"     ", te, b"    DISPLAY 'D'."].concat(), &fixed_euc, "U+30C6 in columns 6 to 7, counted in bytes of EUC-JP, across the end of column 6");
+        assert!((dialect == "GC") == messages.contains("cobc 3.2 of GnuCOBOL rejects such a line (measured)"), "{dialect}: {messages}");
         refused(&[b"      ", te, b"   DISPLAY 'D'."].concat(), &fixed_euc, "U+30C6 in columns 7 to 8, counted in bytes of EUC-JP, across the end of column 7");
         // A debugging line across 72.
         refused(&at_72("      D    DISPLAY 'C'", te), &fixed_euc, "U+30C6 in columns 72 to 73, counted in bytes of EUC-JP, across the end of column 72");
@@ -991,6 +995,10 @@ fn characters_across_the_end_of_an_area() {
         refused(&[b"     ", te, b"    DISPLAY 'D'."].concat(), &variable_euc, "U+30C6 in columns 6 to 7, counted in bytes of EUC-JP, across the end of column 6, where an area of the format VARIABLE ends");
         refused(&[b"      ", te, b"   DISPLAY 'D'."].concat(), &variable_euc, "U+30C6 in columns 7 to 8, counted in bytes of EUC-JP, across the end of column 7, where an area of the format VARIABLE ends");
     }
+    // GC in Shift_JIS: あ (X'82A0') in bytes 72 and 73 of a literal which goes on, which cobc 3.2 compiles with
+    // its lead byte X'82' alone (measured); Cobaltite executes no such bytes.
+    let messages = refused(&[&at_72("           DISPLAY 'AB", b"\x82\xa0")[..], b"\n      -    'CD'."].concat(), &["--format", "FIXED", "--dialect", "GC", "--encoding", "Shift_JIS"], "line 4: not supported: U+3042 in columns 72 to 73");
+    assert!(messages.contains("cobc 3.2 of GnuCOBOL keeps the bytes of the character up to column 72") && messages.contains("in a literal which goes on it compiles them") && !messages.contains("rejects such a line"), "{messages}");
     // A whole line of comment by `*` in column 1 (Micro Focus, GUID-66D06BD6): 理 in columns 6 and 7.
     runs(&euc("*\u{3000}処理"), &["--format", "FIXED", "--dialect", "MF", "--encoding", "EUC-JP"]);
     // RM counts columns by Cobaltite's convention: テ takes two in UTF-8 as well.

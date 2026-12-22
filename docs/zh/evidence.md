@@ -1973,6 +1973,7 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
 - **GnuCOBOL 实测**（cobc 3.2，MSYS2 版，`-std=default`、`mf` 和 `ibm`，EUC-JP，テ = X'A5C6'）：
   - `DISPLAY 'C'` 之后 X'A5' 在第 72 列、X'C6' 在第 73 列：“'?' is not defined”，不编译。
   - 同样位置在字面量中、引号在其后：“continuation character expected”。
+  - 同样位置在下一行续写的字面量中：编译通过，字面量只保留 X'A5'（输出在 `YZ` 之前为 `a5 59 5a`）；Shift_JIS 中 あ = X'82A0' 在第 72 和 73 列时同样，保留 X'82'（2026-12-22 实测，台账 T0177）。
   - X'A5' 在第 6 列、X'C6' 在第 7 列：“invalid indicator '?' at column 7”。
   - 同一字符在注释行（第 7 列为 `*`）的第 72 和 73 列：编译并执行。
   - 可变格式（`-fformat=variable`）：三个 EUC 半角片假名（六个字节）加 `*` 构成注释行；Shift_JIS 中（三个字节）该行是程序文本。

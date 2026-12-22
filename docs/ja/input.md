@@ -99,7 +99,7 @@ WS-RATE = 1.0825
 固定形式または可変形式の行で、テキストがどの領域にあるか分からないとき、プログラムは実行しません。プログラムを読むだけのコマンドは代わりに警告を出します（[evidence.md](evidence.md#characters-across-the-end-of-an-area)）：
 
 - 空白とタブ以外の文字が領域の終わりをまたぐとき：固定形式では 6、7、72 桁目の後、可変形式では 6、7、250 桁目の後（注記行では 6、7 桁目の後）、TANDEM では 1 桁目の後。テスト `characters_across_the_end_of_an_area`、`characters_across_in_copybooks_and_warnings`、`variable_format_ends_at_column_250`。
-  - 桁をバイトで数える場合（MF、IBM、GC と Pro\*COBOL）、こうして分かれた文字をコンパイラーがどの領域に入れるかを述べるページは見つかりませんでした。Micro Focus は Object COBOL 4.1 から Visual COBOL 12.0 まで調べましたが、DBCS コードの 2 つの半分を分けないことはプログラマーの責任であること（HRLHLHDBCS01S015、Server Express 4.0 SP2 `lhdbcs01.htm`）と、B 領域がバイトで 72 桁目までであること（COBCH0570、`qfg1742953180060`）しか述べていません。Enterprise COBOL は DBCS の語、リテラル、注記を次の行へ続けられません（SC27-8713-03、12、48、58、117 ページ）。GC については、cobc 3.2 が `-std=default`、`mf`、`ibm` でこうした行を拒否します（実測）。
+  - 桁をバイトで数える場合（MF、IBM、GC と Pro\*COBOL）、こうして分かれた文字をコンパイラーがどの領域に入れるかを述べるページは見つかりませんでした。Micro Focus は Object COBOL 4.1 から Visual COBOL 12.0 まで調べましたが、DBCS コードの 2 つの半分を分けないことはプログラマーの責任であること（HRLHLHDBCS01S015、Server Express 4.0 SP2 `lhdbcs01.htm`）と、B 領域がバイトで 72 桁目までであること（COBCH0570、`qfg1742953180060`）しか述べていません。Enterprise COBOL は DBCS の語、リテラル、注記を次の行へ続けられません（SC27-8713-03、12、48、58、117 ページ）。GC については、cobc 3.2 が `-std=default`、`mf`、`ibm` で、6 桁目か 7 桁目の後ではこうした行を拒否し（「invalid indicator」）、72 桁目の後では文字の最初のバイトを残します。それは文字ではなく、リテラルの外では定義されていない語になり、継続するリテラルの中ではそのままコンパイルされます（実測、EUC-JP と Shift_JIS も UTF-8 と同じ）。
   - MF、IBM、GC では、こうして分かれた UTF-8 の文字も拒否します（テスト `utf8_characters_across_an_area_are_refused`）。Micro Focus には分かれた UTF-8 のバイト列についての規則がありません。IBM COBOL for Linux on x86 はマルチバイト文字を含む語とリテラルを次の行へ続けられません（SC28-3117-01、12、48 ページ）。cobc 3.2 は 6 桁目または 7 桁目の後では「invalid indicator」とし、72 桁目の後ではその文字の先頭のバイトを残し、それはもう文字ではありません（実測）。Cobaltite はそうしたバイトを実行しません。
   - それ以外（ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO）では、こうした文字の桁数は Cobaltite 独自の約束で、全角文字は 2 桁です。これらの方言のマニュアルはそれを示していません。拒否はこの約束に基づくもので、上のページに基づくものではありません。
   - 拒否しないもの：注記行（7 桁目が `*` または `/`）の 72 桁目の終わり（テキストがすべて注記だから）、Micro Focus の 1 桁目が `*` または制御文字の行全体の注記（GUID-66D06BD6）、72 桁目をまたぐ全角空白（U+3000。両側とも空白だから）。ただし、そこでリテラルが開いていないとき、つまりその行が閉じていないリテラルを残さず、継続行でもないときに限ります。リテラルは 72 桁目まで取られるので、リテラルの中でその桁をまたぐ空白は拒否します。デバッグ行（`D`）は WITH DEBUGGING MODE ではプログラムテキストなので検査します。
@@ -111,7 +111,7 @@ WS-RATE = 1.0825
 
 - GC：無視します。cobc 3.2 と同じです（`-fformat=variable` と `-std=default`、`mf`、`ibm` で実測：248 から 250 桁目の `'B'` は表示され、251 から 253 桁目のものは表示されません）。
 - MF：拒否します。Micro Focus は可変形式の 1 行を "250 single-byte or 125 double-byte characters" に制限しますが（HRLHLHINTR01U999、Visual COBOL 12.0 `OBGYGeKWSP4ZyaeXvNcpBQ`）、その後のテキストをコンパイラーがどう扱うかを述べるページは見つかりませんでした。
-- IBM：拒否します。IBM には可変形式がありません。拡張ソース形式は B 領域が 252 桁目で終わる別の形式で（COBOL for Linux on x86 1.2、SC28-3117-01、45 ページ、`SRCFORMAT`）、Cobaltite はサポートしません。
+- IBM：拒否します。IBM には可変形式がありません。拡張ソース形式は B 領域が 252 桁目で終わる別の形式で（COBOL for Linux on x86 1.2、SC28-3117-01、45 ページ、`SRCFORMAT`）、Cobaltite はサポートしません。`PROCESS` 文や `CBL` 文の `SRCFORMAT` は拒否します。cob2 か COBOPT か構成ファイルでしか指定できないためです（SC28-3118-01、284 ページ）。
 - その他の方言：その方言のページがこうした行の長さを示さないので拒否します。Pro\*COBOL は代わりに自身のメッセージを出します（IRECLEN、[COMP5 と FORMAT](#comp5-と-format) を参照）。
 - 拒否しないもの：250 桁目より後の空白と、注記行（7 桁目が `*` か `/`）。タブは到達する桁で数え、登録集はプログラムと同じです。自由形式にはこうした終わりはありません。
 - テスト `variable_format_ends_at_column_250`（apps/cobaltite-cli/tests/input.rs）。

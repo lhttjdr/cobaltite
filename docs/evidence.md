@@ -1992,6 +1992,7 @@ Checked on 2026-12-22 (ledger T0169). No manual tells in which area the compiler
 - **GnuCOBOL, measured** (cobc 3.2, MSYS2 build, `-std=default`, `mf` and `ibm`, EUC-JP, テ = X'A5C6'):
   - X'A5' in column 72 and X'C6' in 73, after `DISPLAY 'C'`: "'?' is not defined", nothing compiled.
   - The same inside a literal whose quote follows: "continuation character expected".
+  - The same inside a literal which goes on in a continuation line: compiled, the literal keeps X'A5' alone (output `a5 59 5a` before `YZ`); in Shift_JIS, あ = X'82A0' in columns 72 and 73, the same with X'82' (measured 2026-12-22, ledger T0177).
   - X'A5' in column 6 and X'C6' in 7: "invalid indicator '?' at column 7".
   - The same character at 72 and 73 of a comment line (`*` in column 7): compiled and run.
   - Variable format (`-fformat=variable`): three EUC katakana of half width (six bytes) and `*` make a comment line; in Shift_JIS (three bytes) the line is program text.

@@ -1974,6 +1974,7 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
 - **GnuCOBOL の実測**（cobc 3.2、MSYS2 版、`-std=default`、`mf`、`ibm`、EUC-JP、テ = X'A5C6'）：
   - `DISPLAY 'C'` の後、X'A5' が 72 桁目、X'C6' が 73 桁目：「'?' is not defined」で、コンパイルしません。
   - 同じ位置でリテラルの中、引用符がその後にあるとき：「continuation character expected」。
+  - 同じ位置で、継続行に続くリテラルの中：コンパイルでき、リテラルには X'A5' だけが残ります（`YZ` の前の出力は `a5 59 5a`）。Shift_JIS で あ = X'82A0' が 72 桁目と 73 桁目にあるときも同じで、X'82' が残ります（2026-12-22 に実測、台帳 T0177）。
   - X'A5' が 6 桁目、X'C6' が 7 桁目：「invalid indicator '?' at column 7」。
   - 同じ文字が注記行（7 桁目が `*`）の 72 桁目と 73 桁目にあるとき：コンパイルして実行します。
   - 可変形式（`-fformat=variable`）：EUC の半角カタカナ 3 文字（6 バイト）と `*` は注記行になり、Shift_JIS（3 バイト）ではその行はプログラムテキストです。
