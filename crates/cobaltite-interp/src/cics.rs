@@ -341,9 +341,6 @@ impl<'a> Machine<'a> {
                 Ok(Some(id))
             }
             None => {
-                if cobaltite_runtime::charset::ebcdic() {
-                    return wrong(eib::described_in_ebcdic(&c.text, &name));
-                }
                 let arguments: Vec<Argument> = match option(c, "COMMAREA") {
                     Some(CicsValue::Area(a)) => vec![a.clone()],
                     _ => Vec::new(),

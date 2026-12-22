@@ -2879,7 +2879,7 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
   - 没有参数的第一个程序什么也得不到；有多个参数、或该参数为 `BY VALUE` 时，运行以消息结束；描述中有 `parm` 或 `parameters`，或者是 CICS、IMS 时也一样。
   - 被其他程序调用的程序与没有该指令时相同，因为指令页面说它只对运行单元的顶层程序有效。
   - Java 不把有参数的程序作为第一个程序运行，所以翻译时拒绝。
-  - 该页面只用示例展示这个参数：没有说文本中是否包含程序名，也没有说参数之间如何分隔，这些按 `ACCEPT ... FROM COMMAND-LINE` 处理。`command_line_linkage` 的页面（HRRTRHRTCF05）不在这里的手册中，也无法下载（2026-12-17）。
+  - 该页面只用示例展示这个参数：没有说文本中是否包含程序名，也没有说参数之间如何分隔，这些按 `ACCEPT ... FROM COMMAND-LINE` 处理。`command_line_linkage` 的页面（HRRTRHRTCF05，`reference/micro-focus/` 中 Visual COBOL 3.0 至 11.0 和 Enterprise Developer 5.0 至 11.0 的日文版）展示同样的结构，只说文本是传递的实际参数，对这两个问题同样没有回答。
 - Micro Focus 用于 .NET 和 JVM 代码的指令（Visual COBOL 11.0 的 HRCDRHCDIR01）不予处理，因为 Cobaltite 不生成这类代码。其余指令在这里都有规则，或者按 [options.rs](../../crates/cobaltite-rules/src/options.rs) 中的列表被接受、拒绝或不起作用。
 - Micro Focus 的 `DECLARE"1"`（GUID-7A717371；`DECLARE` 语句见 GUID-E7356F19）：`DECLARE` 的项位于局部存储节，从一次进入其节或段落到下一次都保留原来的内容，因此 `PERFORM` 不会把它们恢复为执行前的值。默认的 `DECLARE"2"` 在每次进入时重新分配这些项，没有值的项此时内容未定义。页面说带参数化节的程序不支持 `DECLARE"1"`，所以在这种程序中拒绝它；1、2 以外的值也被拒绝。
 - Micro Focus 的 `EOF-1A`（GUID-F58A04C3）：字符 x"1A" 结束源文件，其后的内容（该行的行尾除外）被舍弃；在副本中则在 `COPY` 之后继续读源程序。`NOEOF-1A` 把它当作普通字符。默认是哪个，按手册所说取决于平台：Windows 上是 `EOF-1A`，UNIX 上是 `NOEOF-1A`。平台由规则给出（`platform = "windows"` 或 `"unix"`），而不是读取源程序的计算机；平台未知时，含有会结束源程序的 x"1A" 的程序不执行，因为这时不知道源程序在哪里结束。x"00" x"1A" 是字符 x"1A"（`NULL-ESCAPE`），在文件末尾也是如此（Object COBOL 4.1 fhfile 的 30.2.1.1："except when preceded by a null character"），所以 Micro Focus 的源程序读取时保留末尾的 x"1A"；其他方言的源程序读取时不含它，x"1A" 单独成行时也一样。

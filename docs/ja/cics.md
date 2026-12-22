@@ -263,13 +263,13 @@ CICS トランスレータのオプションのうち、プログラムの動作
   - `ASSIGN` と `FORMATTIME` が設定するものは EBCDIC で、`cics.assign` のテキストも同じです（ASCII のみ、英数字項目へ）。`cics.assign` の数は `MOVE` と同じように入れるので、ゾーン数字は `X'F0'` から `X'F9'` です。
   - 名前（`PROGRAM`、`ABCODE` など）は ASCII に変換して探します。
   - パック形式と 2 進のフィールドは ASCII と同じで、`COMMAREA` はそのまま渡します。
+  - 記述だけが伝えるプログラムへの `LINK` と `XCTL`：設定するものはすべてのデータと同じく EBCDIC です（テキストは変換し、ゾーン数字は `X'F0'` から `X'F9'`）。存在しないプログラムは `PGMIDERR` です。
 - 拒否するもの（それぞれ理由付き）：
   - ほかのすべてのコマンド（ファイル、TS と TD のキュー、端末と BMS、`START` と `RETRIEVE`、`LOAD`、コンテナー、スプール、ドキュメント、Web）と `ADDRESS TCTUA`。プログラムのコンパイル時に拒否します。
   - `cics.commarea`、および ASCII 以外を含む `cics.transaction` または `cics.terminal`。プログラムの開始前に拒否します。
   - キー `PF22` と `CLRPARTN`（`DFHAID` での文字 `X'4A'` と `X'6A'` が ASCII にない）。
-  - この実行にないプログラムへの `LINK` または `XCTL`（記述がその動作を伝える場合）。
   - `EXEC DLI` と記述の `ims`（`CALL 'CBLTDLI'` も）。[DL/I](dli.md) を参照。
-- `run` とコンパイルしたプログラムは同じことをします（`apps/cobaltite-cli/tests/compile` の `cics-ebcdic-mf`）。
+- `run` とコンパイルしたプログラムは同じことをします（`apps/cobaltite-cli/tests/compile` の `cics-ebcdic-mf` と `cics-link-described-ebcdic-mf`）。
 
 ## BMS マップセット
 

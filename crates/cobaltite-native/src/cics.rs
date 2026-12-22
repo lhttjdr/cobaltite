@@ -566,7 +566,6 @@ impl Run<'_> {
                 self.ctx().needs_eib(id)?;
                 Ok(Some(id))
             }
-            None if cobaltite_runtime::charset::ebcdic() => Err(Stop::Problem(Problem::Text(eib::described_in_ebcdic(&c.text, &name)))),
             None => {
                 let called_with = self.called_with();
                 if self.ctx_mut().described_link(self.meta.program as usize, &name, commarea, &called_with)? {

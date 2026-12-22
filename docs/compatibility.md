@@ -4213,7 +4213,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   - A program which another calls is as without it, as the directive page says it is only for the top program
     of the run unit.
   - In Java a program with parameters is not run first, so the translation refuses it there.
-  - The page shows the parameter only by its example: it does not say whether the name of the program is in the text, nor how the arguments are separated, which are taken from `ACCEPT ... FROM COMMAND-LINE`. The page of `command_line_linkage` (HRRTRHRTCF05) is not among the manuals here and could not be fetched (2026-12-17).
+  - The page shows the parameter only by its example: it does not say whether the name of the program is in the text, nor how the arguments are separated, which are taken from `ACCEPT ... FROM COMMAND-LINE`. The page of `command_line_linkage` (HRRTRHRTCF05, in Japanese for Visual COBOL 3.0 to 11.0 and Enterprise Developer 5.0 to 11.0 in `reference/micro-focus/`) shows the same structure and says only that the text is the arguments which are passed; it answers neither question either.
 - The directives of Micro Focus for .NET and JVM code (HRCDRHCDIR01 of Visual COBOL 11.0) are left out, as Cobaltite does not produce such code. All the others have a rule here, or are accepted, refused or without effect by the lists of [options.rs](../crates/cobaltite-rules/src/options.rs).
 - `DECLARE"1"` of Micro Focus (GUID-7A717371; GUID-E7356F19 for the `DECLARE` statement): the items of `DECLARE`
   are in the LOCAL-STORAGE SECTION and keep what they have from one entry into their section or paragraph to the

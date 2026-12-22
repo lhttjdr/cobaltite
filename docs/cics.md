@@ -321,15 +321,16 @@ the program runs, as what it reads from the description of the input or writes t
   - What `ASSIGN` and `FORMATTIME` set is EBCDIC, also a text of `cics.assign` (only ASCII, into an alphanumeric item); a number of it is put as by a `MOVE`, so zoned digits are `X'F0'` to `X'F9'`.
   - Names (`PROGRAM`, `ABCODE`, …) are converted to ASCII to be found.
   - Packed and binary fields are as in ASCII, and `COMMAREA` is passed as it is.
+  - `LINK` and `XCTL` to a program which only the description tells of: what it sets is EBCDIC as all data (texts
+    converted, zoned digits `X'F0'` to `X'F9'`), and a missing one is `PGMIDERR`.
 - Refused, each with its reason:
   - every other command (files, TS and TD queues, the terminal and BMS, `START` and `RETRIEVE`, `LOAD`, containers,
     spool, documents, web) and `ADDRESS TCTUA`, when the program is compiled;
   - `cics.commarea`, and `cics.transaction` or `cics.terminal` beyond ASCII, before the program starts;
   - the keys `PF22` and `CLRPARTN`,
     whose characters in `DFHAID` (`X'4A'` and `X'6A'`) are not ASCII;
-  - `LINK` or `XCTL` to a program which is not in the run, where the description would tell what it did;
   - `EXEC DLI`, and `ims` of the description (also for `CALL 'CBLTDLI'`), see [DL/I](dli.md).
-- `run` and compiled programs do the same (`cics-ebcdic-mf` in `apps/cobaltite-cli/tests/compile`).
+- `run` and compiled programs do the same (`cics-ebcdic-mf` and `cics-link-described-ebcdic-mf` in `apps/cobaltite-cli/tests/compile`).
 
 ## BMS mapsets
 

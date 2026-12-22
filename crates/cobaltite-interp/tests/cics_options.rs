@@ -457,8 +457,7 @@ fn charset_ebcdic_eib_hcomcmjclos027_apr_appendix_a() {
 }
 
 /// What is not converted between ASCII and EBCDIC is refused with CHARSET"EBCDIC", and nothing is executed: the
-/// commands of EXEC CICS which read data of the description of the input or write to the output, `cics.commarea`,
-/// LINK to a program which only the description tells of, EXEC DLI and `ims` (CALL 'CBLTDLI', GUID-32A6B455).
+/// commands of EXEC CICS which read data of the description of the input or write to the output, `cics.commarea`, EXEC DLI and `ims` (CALL 'CBLTDLI', GUID-32A6B455).
 #[test]
 fn charset_ebcdic_refused_hrcdrhcdir1t() {
     let data = "01 A PIC X(4).\n01 PC POINTER.";
@@ -480,9 +479,6 @@ fn charset_ebcdic_refused_hrcdrhcdir1t() {
     let (out, result, _) = outcome(MF, &[], TASK, &program(EBCDIC, "", "01 DFHCOMMAREA.\n05 CA PIC X(4).", "", "DISPLAY 'started'.\nCICS{RETURN}."));
     assert_eq!(out, "");
     assert!(result.as_ref().unwrap_err().contains("not supported: `cics.commarea` with CHARSET\"EBCDIC\""), "{result:?}");
-    let (out, result, _) = outcome(MF, &[], "[cics]", &program(EBCDIC, "", "", "", "DISPLAY 'started'.\nCICS{LINK PROGRAM('ELSEPGM')}.\nCICS{RETURN}."));
-    assert_eq!(out, "started\n");
-    assert!(result.as_ref().unwrap_err().contains("not supported: LINK PROGRAM('ELSEPGM') with CHARSET\"EBCDIC\", as ELSEPGM is not a program of this run"), "{result:?}");
 }
 
 /// Each command which runs with CHARSET"EBCDIC" does the same as with ASCII (HRCDRHCDIR1T, HCOMCMJCLOS027): what it
@@ -541,4 +537,18 @@ fn charset_ebcdic_assign_numbers_and_keys_hrcdrhcdir1t() {
         let error = Description::parse(&format!("format = 1\n[cics]\naid = '{key}'"), "in.toml", Path::new("")).err().expect("refused").to_string();
         assert!(error.contains(&format!("not supported: the key {key}, as its character is not in ASCII, and its byte in EBCDIC is not taken either")), "{error}");
     }
+}
+
+/// LINK and XCTL to a program which only the description tells of run with CHARSET"EBCDIC" (HRCDRHCDIR1T): what it
+/// sets in the COMMAREA is EBCDIC as all data (texts converted, zoned digits X'F0' to X'F9' with the sign of IBM,
+/// packed numbers as they are), control comes back after LINK, and a missing one is PGMIDERR as with ASCII (CICS TS
+/// 5.3 Application Programming Reference SC34-7402-00, LINK and XCTL).
+#[test]
+fn charset_ebcdic_link_and_xctl_to_described_hrcdrhcdir1t() {
+    let data = "01 CA.\n05 CT PIC X(4).\n05 CN PIC S9(3).\n05 CP PIC S9(3) COMP-3.\n01 CX REDEFINES CA PIC X(9).\n01 R PIC S9(8) COMP.";
+    let procedure = "CICS{LINK PROGRAM('ELSEPGM') COMMAREA(CA)}.\nIF CX = X'C1C24040F0F1D2012D' DISPLAY 'LINKED'.\nDISPLAY CT.\n\
+                     CICS{LINK PROGRAM('GONE') RESP(R)}.\nIF R = 27 DISPLAY 'PGMIDERR'.\nCICS{XCTL PROGRAM('OTHER') COMMAREA(CA)}.\nDISPLAY 'not after'.";
+    let toml = "[cics]\n[[calls]]\nprogram = 'ELSEPGM'\n[calls.sets]\nCT = 'AB'\nCN = -12\nCP = -12\n[[calls]]\nprogram = 'GONE'\nmissing = true\n\
+                [[calls]]\nprogram = 'OTHER'\n[calls.sets]\nCT = 'CD'";
+    shows(MF, &[], toml, &program(EBCDIC, data, "", "", procedure), "LINKED\nAB\nPGMIDERR\n");
 }

@@ -95,16 +95,6 @@ pub fn in_ebcdic(cics: &Cics) -> Result<(), Problem> {
     Ok(())
 }
 
-/// Why LINK or XCTL (`text`) to `name`, which is not a program of this run, is refused with CHARSET"EBCDIC":
-/// LINK and XCTL to a program which only the description tells of are not checked with EBCDIC here (what a
-/// CALL of it sets is converted, see `given::give`). It is refused before the description is looked at, so also
-/// where it would be PGMIDERR.
-pub fn described_in_ebcdic(text: &str, name: &str) -> String {
-    format!(
-        "not supported: {text} with CHARSET\"EBCDIC\", as {name} is not a program of this run, and LINK and XCTL to such a program are not checked with EBCDIC here"
-    )
-}
-
 /// Fails if program `name` uses a field of the EIB which is not known. `is_started`: in a task
 /// which START started.
 pub fn known(name: &str, uses: &[&str], unknown: &[&str], is_started: bool) -> Result<(), Problem> {
