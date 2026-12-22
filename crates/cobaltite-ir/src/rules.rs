@@ -58,13 +58,13 @@ pub fn shape(f: &crate::File, rules: &Rules) -> cobaltite_runtime::connection::S
         fits: f.fits,
         is_optional: f.is_optional,
         is_optional_for_update: rules.missing_for_update == cobaltite_rules::MissingForUpdate::Created && !f.is_not_optional,
-        rules: file_rules(rules),
+        rules: file_rules(rules, f.windows),
         keyed,
     }
 }
 
-/// What files do by these rules.
-pub fn file_rules(rules: &Rules) -> cobaltite_runtime::files::FileRules {
+/// What files do by these rules, on Windows or UNIX as `windows` tells (`None`: not told).
+pub fn file_rules(rules: &Rules, windows: Option<bool>) -> cobaltite_runtime::files::FileRules {
     cobaltite_runtime::files::FileRules {
         keeps_rest_of_area: rules.keeps_rest_of_area(),
         writes_without_line: rules.writes_without_line,
@@ -72,5 +72,6 @@ pub fn file_rules(rules: &Rules) -> cobaltite_runtime::files::FileRules {
         pages_have_whole_lines: rules.pages_have_whole_lines,
         report_pages_are_lines: rules.report_pages_are_lines(),
         lines_of_micro_focus: rules.lines_of_micro_focus,
+        windows,
     }
 }

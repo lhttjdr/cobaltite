@@ -445,9 +445,12 @@ pub fn outside_directives(settings: &ParserSettings) -> Result<cobaltite_rules::
         "" => std::env::current_dir().map_err(|e| format!("No current folder: {e}"))?,
         folder => PathBuf::from(folder),
     };
-    KEPT.get(directives_key(&current, settings), || {
+    // COBOPT and `$COBDIR/etc/cobopt` count on the platform of the rules (GUID-BC811861).
+    let platform = rules_of(settings)?.platform;
+    // The platform itself is in the key: a rule file can be changed in place to give another one.
+    KEPT.get(format!("{platform:?} {}", directives_key(&current, settings)), || {
         let cobdir = std::env::var_os("COBDIR").map(PathBuf::from);
-        cobaltite_rules::directives::Directives::gather(&current, cobdir.as_deref(), &settings.directives)
+        cobaltite_rules::directives::Directives::gather(&current, cobdir.as_deref(), platform, &settings.directives)
     })
 }
 

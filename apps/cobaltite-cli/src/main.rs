@@ -821,7 +821,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     if o.syntax.name == "MF" && o.project.is_none() {
         let current = std::env::current_dir().map_err(|e| e.to_string())?;
         let cobdir = std::env::var_os("COBDIR").map(PathBuf::from);
-        o.directives = Arc::new(cobaltite_semantics::Directives::gather(&current, cobdir.as_deref(), &directives)?);
+        o.directives = Arc::new(cobaltite_semantics::Directives::gather(&current, cobdir.as_deref(), o.rules.platform, &directives)?);
         o.syntax = o.syntax.with_outside(&o.directives)?;
         // SOURCEFORMAT of these is the format of the sources (HRCDRHCDIR63); --format, which Micro
         // Focus does not have, may not say another.

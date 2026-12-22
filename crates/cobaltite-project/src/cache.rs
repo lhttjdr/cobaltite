@@ -4,7 +4,8 @@
 //! files and read the same `cobol.dir` once per file and several times for each.
 //!
 //! What is kept is right as long as all it was found from is the same: the settings it was asked with and the
-//! environment variables COBDIR and COBOPT (in the key), and the files it read or looked for and the other
+//! environment variables COBDIR and COBOPT (in the key), for the directives the platform of the rules (in the key,
+//! as a rule file can be changed in place), and the files it read or looked for and the other
 //! variables it used, as [`cobaltite_core::inputs`] records them. Before a kept value is given, each such file
 //! is looked at again:
 //!

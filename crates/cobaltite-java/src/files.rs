@@ -196,7 +196,9 @@ impl Translator<'_> {
                 lengths.push_str(".withControlByte()");
             }
             if file.organization == Organization::Lines && self.ir.rules.lines_of_micro_focus {
-                lengths.push_str(".ofMicroFocus()");
+                // Lines end by the platform of the rules (BKFHFHORGSS005); null: not told, as the machine has it.
+                let windows = file.windows.map_or("null", |w| if w { "Boolean.TRUE" } else { "Boolean.FALSE" });
+                lengths.push_str(&format!(".ofMicroFocus({windows})"));
             }
             // The header of a new file tells the length of the shortest record.
             let sizes = match file.organization {

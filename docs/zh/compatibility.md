@@ -2409,7 +2409,7 @@ CICS 翻译器的选项见 [cics.md](cics.md#翻译器选项)：IBM 的 `CBL XOP
 对 Micro Focus 而言，指令也可以来自源程序之外，顺序按其手册（Visual COBOL 8.0 的 GUID-BC811861）。这些只用于 Micro Focus 方言，用于其他方言时会被拒绝。在项目中，当前文件夹即项目的文件夹。如何设定格式见下文。
 
 1. `cobol.dir`（在当前文件夹中，否则在 `COBDIR` 的 `etc` 中；`NOCOBOLDIR` 时不读）。
-2. 仅在 UNIX 上：`$COBDIR/etc/cobopt` 和 `COBOPT` 中的 `-C` 选项，在 `cobol.dir` 与下面这些之间生效。
+2. 仅在 UNIX 上（按规则的 `platform`）：`$COBDIR/etc/cobopt` 和 `COBOPT` 中的 `-C` 选项，在 `cobol.dir` 与下面这些之间生效。没有 `platform` 时，两者中任何一个存在都是错误。
 3. `--directives` 给出的，例如 `--directives 'IBMCOMP USE"proj"'`，或 `cobaltite.toml` 中 `[source]` 的 `directives`，例如 `directives = ["IBMCOMP", 'USE"proj"']`。
 4. `$SET`。
 
@@ -3203,7 +3203,7 @@ GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000
 
 ### Micro Focus 的 LINE SEQUENTIAL 文件
 
-按其手册，使用默认的运行时开关 N（开）和 T（关）：在 x"1F" 及以下的每个字符之前写一个 NUL，读取时再去掉；前面没有 NUL 的制表符变为空格，直到 8 的倍数之后的下一列；空格不写成制表符。行在 Windows 上以 x"0D0A" 结束，在其他系统上以 x"0A" 结束。这类文件可以 `I-O` 方式打开，`REWRITE` 用一条在磁盘上同样长的行替换最后读取的行，如果更长则给出 44。手册没有说明的情况会使程序以不支持为由终止：在磁盘上更短的行的 `REWRITE`，比记录更长的行（其余部分由下一个 `READ` 读到），以及前面没有 NUL 的控制字符。Java 也是如此。
+按其手册，使用默认的运行时开关 N（开）和 T（关）：在 x"1F" 及以下的每个字符之前写一个 NUL，读取时再去掉；前面没有 NUL 的制表符变为空格，直到 8 的倍数之后的下一列；空格不写成制表符。行在 Windows 上以 x"0D0A" 结束，在 UNIX 上以 x"0A" 结束（BKFHFHORGSS005）。哪一种由规则的 `platform` 决定，而不是由运行 Cobaltite 的机器决定（[semantic-rules.md](semantic-rules.md)）；没有 `platform` 时，这类文件既不读也不写。这类文件可以 `I-O` 方式打开，`REWRITE` 用一条在磁盘上同样长的行替换最后读取的行，如果更长则给出 44。手册没有说明的情况会使程序以不支持为由终止：在磁盘上更短的行的 `REWRITE`，比记录更长的行（其余部分由下一个 `READ` 读到），以及前面没有 NUL 的控制字符。Java 也是如此。
 
 ### Micro Focus 中不存在的文件
 

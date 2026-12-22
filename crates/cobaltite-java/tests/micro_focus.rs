@@ -10,6 +10,14 @@ fn check(what: &str, data: &str, procedure: &str) {
     check_groups_by(what, &[vec![source("MFPROG", data, procedure)]], &[], Dialect::MicroFocus);
 }
 
+/// `f` with the rules of Micro Focus on UNIX, for programs with line sequential files: their lines end by the
+/// platform, and are not read or written without it (BKFHFHORGSS005).
+fn on_unix<T>(f: impl FnOnce() -> T) -> T {
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    rules.platform = Some(cobaltite_semantics::Platform::Unix);
+    common::with_rules(rules, f)
+}
+
 /// Data without a VALUE is spaces, also in numbers (run.data-without-value = "spaces").
 #[test]
 fn data_without_value() {
@@ -239,7 +247,72 @@ fn lines_of_micro_focus() {
                      OPEN INPUT F. PERFORM 5 TIMES READ F AT END DISPLAY 'END' NOT AT END DISPLAY '[' R ']' END-READ END-PERFORM. CLOSE F. \
                      OPEN INPUT G. READ G. DISPLAY '[' RG ']'. READ G. DISPLAY '[' RG ']'. CLOSE G. STOP RUN.";
     let group = vec![with_files("MFLINES", select, files, data, procedure)];
-    check_groups_by("mf-lines", &[group], &[("in.txt", b"a\tb\tc\n12345678\tx\n")], Dialect::MicroFocus);
+    on_unix(|| check_groups_by("mf-lines", &[group], &[("in.txt", b"a\tb\tc\n12345678\tx\n")], Dialect::MicroFocus));
+}
+
+/// Lines end with x"0D0A" on Windows and with x"0A" on UNIX (BKFHFHORGSS005): by `platform` of the rules, in Java
+/// as in the interpreter, whichever machine runs the test. The file is read back in records of 3 bytes, which
+/// show the end of the line, and the files the two write are compared byte for byte.
+#[test]
+fn line_ends_by_the_platform_bkfhfhorgss005() {
+    use cobaltite_semantics::Platform;
+    let select = "SELECT F ASSIGN TO '@/ends.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS FS.\n\
+                  SELECT B ASSIGN TO '@/ends.txt' ORGANIZATION SEQUENTIAL FILE STATUS FS.\n\
+                  SELECT G ASSIGN TO '@/in.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS FS.";
+    let files = "FD F.\n01 R PIC X(4).\nFD B.\n01 RB PIC X(3).\nFD G.\n01 RG PIC X(4).";
+    let data = "01 FS PIC XX.";
+    for (platform, read) in [(Platform::Windows, "OPEN INPUT G. READ G. DISPLAY '[' RG ']' FS. READ G. DISPLAY '[' RG ']' FS. CLOSE G."), (Platform::Unix, "")] {
+        let procedure = format!(
+            "OPEN OUTPUT F. MOVE 'AB' TO R WRITE R. MOVE 'C' TO R WRITE R. CLOSE F. \
+             OPEN INPUT B. READ B. IF RB(3:1) = X'0D' DISPLAY 'CR' END-IF. IF RB(3:1) = X'0A' DISPLAY 'LF' END-IF. CLOSE B. \
+             {read} STOP RUN."
+        );
+        let group = vec![with_files("LINEENDS", select, files, data, &procedure)];
+        let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+        rules.platform = Some(platform);
+        common::with_rules(rules, || check_groups_by("mf-line-ends", &[group], &[("in.txt", b"AB\r\nC\n")], Dialect::MicroFocus));
+    }
+    // On UNIX a line read with x"0D0A" has a control character without a NUL before it, which ends the program as
+    // not known, in Java as in the interpreter (HRRTRHRTSW0N). The file is where both find it.
+    let crlf = std::env::temp_dir().join(format!("cobaltite-java-mf-{}-crlf.txt", std::process::id()));
+    std::fs::write(&crlf, b"AB\r\nC\n").unwrap();
+    let select = format!("SELECT G ASSIGN TO '{}' ORGANIZATION LINE SEQUENTIAL FILE STATUS FS.", crlf.display().to_string().replace('\\', "/"));
+    let procedure = "DISPLAY 'BEFORE'. OPEN INPUT G. READ G. DISPLAY 'NOT HERE'. CLOSE G. STOP RUN.";
+    let group = vec![with_files("CRLFUNIX", &select, "FD G.\n01 RG PIC X(4).", data, procedure)];
+    on_unix(|| check_groups_by("mf-crlf-unix", &[group.clone()], &[], Dialect::MicroFocus));
+    let failures = on_unix(|| common::java_failures("mf-crlf-unix-failure", &[group], Dialect::MicroFocus));
+    assert!(failures.contains("not supported: reading G, as it is not known what Micro Focus does with a control character without a NUL"), "{failures}");
+    let _ = std::fs::remove_file(&crlf);
+}
+
+/// Where the rules do not tell the platform, a line sequential file of Micro Focus is neither written nor read, in
+/// Java as in the interpreter, whichever machine runs the test: its lines end by the platform (BKFHFHORGSS005). The
+/// reason tells how to set `platform`.
+#[test]
+fn lines_without_platform_refused_bkfhfhorgss005() {
+    let input = std::env::temp_dir().join(format!("cobaltite-java-mf-{}-no-platform.txt", std::process::id()));
+    std::fs::write(&input, b"AB\n").unwrap();
+    let data = "01 FS PIC XX.";
+    let write = with_files(
+        "NOPLATW",
+        "SELECT F ASSIGN TO '@/out.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS FS.",
+        "FD F.\n01 R PIC X(4).",
+        data,
+        "DISPLAY 'BEFORE'. OPEN OUTPUT F. MOVE 'AB' TO R WRITE R. DISPLAY 'NOT HERE'. CLOSE F. STOP RUN.",
+    );
+    let select = format!("SELECT G ASSIGN TO '{}' ORGANIZATION LINE SEQUENTIAL FILE STATUS FS.", input.display().to_string().replace('\\', "/"));
+    let read = with_files("NOPLATR", &select, "FD G.\n01 RG PIC X(4).", data, "DISPLAY 'BEFORE'. OPEN INPUT G. READ G. DISPLAY 'NOT HERE'. CLOSE G. STOP RUN.");
+    let groups = [vec![write], vec![read]];
+    check_groups_by("mf-no-platform", &groups, &[], Dialect::MicroFocus);
+    let failures = common::java_failures("mf-no-platform-failures", &groups, Dialect::MicroFocus);
+    let why = format!(
+        "as Micro Focus ends lines with x\"0D0A\" on Windows and with x\"0A\" on UNIX (BKFHFHORGSS005), and the rules do not tell the platform: {}",
+        cobaltite_semantics::Platform::HOW_TO_SET
+    );
+    for what in ["writing F", "reading G"] {
+        assert!(failures.contains(&format!("not supported: {what}, {why}")), "{what}: {failures}");
+    }
+    let _ = std::fs::remove_file(&input);
 }
 
 /// Level 78: expressions, LENGTH OF and SIZE OF, in a PICTURE and in OCCURS.
@@ -314,7 +387,7 @@ fn record_cleared_after_write() {
         vec![program("T2", "$SET FDCLEAR\"1\" DEFAULTBYTE\"0\"\n", "")],
         vec![program("T3", "$SET FDCLEAR\n", "I-O-CONTROL.\nSAME RECORD AREA FOR F G.\n")],
     ];
-    check_groups_by("mf-fdclear", &groups, &[], Dialect::MicroFocus);
+    on_unix(|| check_groups_by("mf-fdclear", &groups, &[], Dialect::MicroFocus));
 }
 
 /// DECLARE (GUID-E7356F19) outside of parameterized sections.
@@ -577,7 +650,7 @@ fn rm() {
          PROCEDURE DIVISION USING L.\nOPEN OUTPUT F WRITE R FROM L EXIT PROGRAM.\nEND PROGRAM RMSUB.\n"
     );
     let groups = [vec![format!("$SET RM\n{}", source("RMDATA", data, procedure))], vec![top]];
-    check_groups_by("mf-rm", &groups, &[], Dialect::MicroFocus);
+    on_unix(|| check_groups_by("mf-rm", &groups, &[], Dialect::MicroFocus));
 }
 
 /// RM-FILE-ERRORS (GUID-E8684D0C): "1" ends the run at a status greater than 2 despite FILE STATUS, "2" at an
@@ -977,7 +1050,7 @@ fn devices() {
                      WRITE Q FROM 'xyz'. DISPLAY ' fixed'. READ I. WRITE P FROM R. \
                      PERFORM 4 TIMES READ I AT END DISPLAY 'END' NOT AT END DISPLAY R END-READ END-PERFORM. CLOSE I O F. DISPLAY S. STOP RUN.";
     let group = vec![with_files("DEVICES", select, files, data, procedure)];
-    common::check_groups_with("mf-devices", &[group], &[], Dialect::MicroFocus, "one\ntwo\nthree\nfour\nlast");
+    on_unix(|| common::check_groups_with("mf-devices", &[group], &[], Dialect::MicroFocus, "one\ntwo\nthree\nfour\nlast"));
     let select = "SELECT O ASSIGN TO 'LPT1' ORGANIZATION LINE SEQUENTIAL.";
     let group = vec![with_files("PRINTER", select, "FD O.\n01 P PIC X(5).", "01 X PIC X.", "OPEN OUTPUT O. STOP RUN.")];
     let failures = common::java_failures("mf-printer", &[group], Dialect::MicroFocus);

@@ -3346,8 +3346,8 @@ The options of the CICS translator are in [cics.md](cics.md#translator-options):
 For Micro Focus, directives also come from outside the source, in the order of its manual (GUID-BC811861 of Visual COBOL 8.0). These are only for the dialect of Micro Focus; with another one they are refused. How they set the format is told below. In a project, the current folder is that of the project.
 
 1. `cobol.dir`, in the current folder or else in `etc` of `COBDIR` (not with `NOCOBOLDIR`).
-2. On UNIX alone, the options `-C` of `$COBDIR/etc/cobopt` and of `COBOPT`, which come between `cobol.dir` and the
-   next ones.
+2. On UNIX alone, by `platform` of the rules, the options `-C` of `$COBDIR/etc/cobopt` and of `COBOPT`, which come between `cobol.dir` and the
+   next ones. Without `platform`, either of them is an error.
 3. What `--directives` gives, as in `--directives 'IBMCOMP USE"proj"'`, or `directives` in `[source]` of a
    `cobaltite.toml`, as in `directives = ["IBMCOMP", 'USE"proj"']`.
 4. `$SET`.
@@ -4777,7 +4777,8 @@ Without an option, cobc 3.2 also does these, and so do we with `--dialect GC`:
 By its manual, with the default run-time switches N (on) and T (off): a NUL is written before each
 character up to x"1F", and taken away again when read; a tab without one becomes spaces up to the next
 column after a multiple of 8; spaces are not written as tabs. Lines end with x"0D0A" on Windows and
-x"0A" elsewhere. Such files can be opened `I-O`, and `REWRITE` replaces the line which was read last
+x"0A" on UNIX (BKFHFHORGSS005), by `platform` of the rules, not the machine that runs Cobaltite (see
+[semantic-rules.md](semantic-rules.md)); without it they are neither read nor written. Such files can be opened `I-O`, and `REWRITE` replaces the line which was read last
 with one which is as long on disk, or gives 44 if it is longer. What the manual does not tell ends the program
 as not supported: `REWRITE` with a line which is shorter on disk, a line which is longer than the record,
 whose rest the next `READ` gets, and a control character without a NUL before it. Java does the same.

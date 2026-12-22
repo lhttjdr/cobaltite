@@ -1220,6 +1220,8 @@ sources = ["src"]
 format = "fixed"
 dialect = "mf"
 sql = "oracle"
+# The platform, which the ends of the lines of LINE SEQUENTIAL files depend on (platform.toml).
+rules = ["platform.toml"]
 
 [copybooks]
 paths = ["copy"]
@@ -1230,6 +1232,16 @@ expand = true
 # statement, not END-CALL and the like; and LKAREA has the parameters of all CALLs, of which each
 # program uses its own.
 rules = { "lint.scope.implicit-end" = "off", "lint.data.unreferenced" = "off" }
+"""
+
+PLATFORM_TOML = """\
+# The platform the batch is made for: UNIX, where lines of LINE SEQUENTIAL files end with x"0A" and a
+# x"0D" before it is data (BKFHFHORGSS005), so data/*.dat stays LF in every checkout (.gitattributes);
+# without a platform such files are neither read nor written (docs/semantic-rules.md).
+format = 1
+name = "harbor-orders"
+extends = ["MF"]
+platform = "unix"
 """
 
 README = """\
@@ -1260,6 +1272,7 @@ from a vendor; the programs and the data are made up.
 def project():
     files = {}
     files["cobaltite.toml"] = COBALTITE_TOML
+    files["platform.toml"] = PLATFORM_TOML
     files["README.md"] = README
     files["copy/CONST.cpy"] = copybook(CONST.splitlines())
     files["copy/ERRS.cpy"] = copybook(ERRS.splitlines())
@@ -1308,6 +1321,9 @@ def write(folder, files):
     for name, text in files.items():
         p = folder / name
         p.parent.mkdir(parents=True, exist_ok=True)
+        # The bytes as they are, LF alone: the sample runs with `platform = "unix"`, where a CR before
+        # the LF would be data of the line (BKFHFHORGSS005).
+        assert "\r" not in text, name
         p.write_bytes(text.encode("utf-8"))
 
 

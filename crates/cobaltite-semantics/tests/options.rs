@@ -47,7 +47,7 @@ fn directives_from_outside() {
     let a = program("A", "01 B PIC 9 COMP.", "DISPLAY B");
     let with = |outside: &[&str], source: &str| {
         let lines: Vec<String> = outside.iter().map(|l| l.to_string()).collect();
-        let directives = std::sync::Arc::new(Directives::gather(&folder, None, &lines).unwrap());
+        let directives = std::sync::Arc::new(Directives::gather(&folder, None, None, &lines).unwrap());
         let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
         let results = parser.parse_string(source);
         analyze(&results.tree.unwrap(), Options { directives, ..Options::of(Dialect::MicroFocus) })
@@ -73,7 +73,7 @@ fn source_formats_which_are_not_read() {
     let a = program("A", "01 B PIC 9.", "DISPLAY B");
     let with = |outside: &[&str], source: &str| {
         let lines: Vec<String> = outside.iter().map(|l| l.to_string()).collect();
-        let directives = std::sync::Arc::new(Directives::gather(&std::env::temp_dir(), None, &lines).unwrap());
+        let directives = std::sync::Arc::new(Directives::gather(&std::env::temp_dir(), None, None, &lines).unwrap());
         let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
         let results = parser.parse_string(source);
         let m = analyze(&results.tree.unwrap(), Options { directives, ..Options::of(Dialect::MicroFocus) });

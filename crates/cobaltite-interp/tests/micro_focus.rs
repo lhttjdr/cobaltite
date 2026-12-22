@@ -35,6 +35,19 @@ fn lowered_with(source: &str, config: ParserConfig, address: Option<u64>) -> Res
     cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
+/// As [`lowered_as`], on UNIX (`platform = "unix"` of the rules), for programs with line sequential files: their
+/// lines end by the platform, and are not read or written without it (BKFHFHORGSS005).
+fn lowered_unix(source: &str, format: SourceFormat) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    let parser = CobolParser::new(ParserConfig { format, ..Default::default() }).unwrap();
+    let results = parser.parse_string(source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+    rules.platform = Some(cobaltite_rules::Platform::Unix);
+    let rules = std::sync::Arc::new(rules);
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.clone(), ..Options::of(Dialect::MicroFocus) });
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+}
+
 /// In fixed format, with the syntax of a level of Micro Focus, as `--dialect MF:16`.
 fn lowered_at(source: &str, syntax: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
@@ -468,13 +481,13 @@ fn lines_of_micro_focus() {
     };
     let execute = |procedure: &str| {
         let mut out = Vec::new();
-        match run(&lowered_source(&source(procedure)).unwrap(), &mut out, &mut Vec::new()) {
+        match run(&lowered_unix(&source(procedure), SourceFormat::FREE).unwrap(), &mut out, &mut Vec::new()) {
             Err(Failure::Program { text, .. }) => out.extend(text.bytes()),
             other => other.map(|_| ()).unwrap(),
         }
         String::from_utf8(out).unwrap()
     };
-    let end = if cfg!(windows) { "\r\n" } else { "\n" };
+    let end = "\n";
     let written = execute("OPEN OUTPUT F MOVE 'ABCD' TO R WRITE R MOVE X'41094243' TO R WRITE R CLOSE F.");
     assert_eq!(written, "");
     assert_eq!(std::fs::read(&path).unwrap(), format!("ABCD{end}A\0\tBC{end}").into_bytes());
@@ -483,6 +496,70 @@ fn lines_of_micro_focus() {
     assert_eq!(std::fs::read(&path).unwrap(), format!("WXYZ{end}A\0\tBC{end}").into_bytes());
     let shorter = execute("OPEN I-O F READ F MOVE 'Q' TO R REWRITE R.");
     assert!(shorter.contains("not supported: rewriting F, as it is not known what Micro Focus does with REWRITE of a line"), "{shorter}");
+    let _ = std::fs::remove_file(&path);
+}
+
+/// Lines end with x"0D0A" on Windows and with x"0A" on UNIX (BKFHFHORGSS005): by `platform` of the rules,
+/// whichever machine runs the test. A line read on UNIX which ends with x"0D0A" has a control character
+/// without a NUL before it, which is not known (HRRTRHRTSW0N).
+#[test]
+fn line_ends_by_the_platform_bkfhfhorgss005() {
+    use cobaltite_rules::Platform;
+    let path = std::env::temp_dir().join(format!("cobaltite-mf-{}-line-ends", std::process::id()));
+    let source = |procedure: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '{}' ORGANIZATION LINE SEQUENTIAL FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
+             FD F.\n01 R PIC X(4).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n{procedure}\n",
+            path.display()
+        )
+    };
+    let execute = |platform: Platform, procedure: &str| {
+        let mut out = Vec::new();
+        match run(&lowered_on(&source(procedure), Some(platform)).unwrap(), &mut out, &mut Vec::new()) {
+            Err(Failure::Program { text, .. }) => out.extend(text.bytes()),
+            other => other.map(|_| ()).unwrap(),
+        }
+        String::from_utf8(out).unwrap()
+    };
+    let write = "OPEN OUTPUT F MOVE 'AB' TO R WRITE R MOVE 'C' TO R WRITE R CLOSE F.";
+    let read = "OPEN INPUT F READ F DISPLAY R '|' S READ F DISPLAY R '|' S CLOSE F.";
+    assert_eq!(execute(Platform::Windows, write), "");
+    assert_eq!(std::fs::read(&path).unwrap(), b"AB\r\nC\r\n");
+    assert_eq!(execute(Platform::Windows, read), "AB  |00\nC   |00\n");
+    let unix = execute(Platform::Unix, read);
+    assert!(unix.contains("not supported: reading F, as it is not known what Micro Focus does with a control character without a NUL"), "{unix}");
+    assert_eq!(execute(Platform::Unix, write), "");
+    assert_eq!(std::fs::read(&path).unwrap(), b"AB\nC\n");
+    assert_eq!(execute(Platform::Unix, read), "AB  |00\nC   |00\n");
+    // A line which ends with x"0A" alone is read on Windows too.
+    assert_eq!(execute(Platform::Windows, read), "AB  |00\nC   |00\n");
+    let _ = std::fs::remove_file(&path);
+}
+
+/// Where the rules do not tell the platform, a line sequential file of Micro Focus is neither written nor read,
+/// whichever machine runs the test: its lines end by the platform (BKFHFHORGSS005). The program ends, and the text
+/// tells how to set `platform`. Nothing is written.
+#[test]
+fn lines_without_platform_refused_bkfhfhorgss005() {
+    let path = std::env::temp_dir().join(format!("cobaltite-mf-{}-no-platform", std::process::id()));
+    let source = |procedure: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '{}' ORGANIZATION LINE SEQUENTIAL FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
+             FD F.\n01 R PIC X(4).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n{procedure}\n",
+            path.display()
+        )
+    };
+    let why = "as Micro Focus ends lines with x\"0D0A\" on Windows and with x\"0A\" on UNIX (BKFHFHORGSS005), and the rules do not tell the platform";
+    let _ = std::fs::remove_file(&path);
+    let written = shown(lowered_on(&source("OPEN OUTPUT F MOVE 'AB' TO R WRITE R DISPLAY 'NOT HERE' CLOSE F."), None));
+    assert!(written.contains(&format!("not supported: writing F, {why}")), "{written}");
+    assert!(written.contains(cobaltite_rules::Platform::HOW_TO_SET) && !written.contains("NOT HERE"), "{written}");
+    assert_eq!(std::fs::read(&path).unwrap_or_default(), b"");
+    std::fs::write(&path, b"AB\n").unwrap();
+    let read = shown(lowered_on(&source("OPEN INPUT F READ F DISPLAY 'NOT HERE' CLOSE F."), None));
+    assert!(read.contains(&format!("not supported: reading F, {why}")) && !read.contains("NOT HERE"), "{read}");
     let _ = std::fs::remove_file(&path);
 }
 
@@ -1442,7 +1519,7 @@ fn record_cleared_after_write() {
     let execute = |set: &str, same: &str| {
         let procedure = "OPEN OUTPUT F MOVE 'ABCD' TO R WRITE R DISPLAY '[' R ']' MOVE 'XY' TO Q WRITE Q DISPLAY '[' R ']' \
                          CLOSE F WRITE R DISPLAY S '[' R ']' STOP RUN.";
-        shown(lowered_source(&source(set, same, procedure)))
+        shown(lowered_unix(&source(set, same, procedure), SourceFormat::FREE))
     };
     assert_eq!(execute("", ""), "[ABCD]\n[XYCD]\n48[XYCD]\n");
     assert_eq!(execute("$SET FDCLEAR\n", ""), "[    ]\n[    ]\n48[    ]\n");
@@ -2449,12 +2526,13 @@ fn rm() {
              01 L PIC X.\nPROCEDURE DIVISION USING L.\n    OPEN OUTPUT F\n    WRITE R FROM L\n    EXIT PROGRAM.\nEND PROGRAM SUB.",
             path.display()
         );
-        let out = shown(lowered_as(&format!("      $SET {set}\n{}", lines(&format!("{top}{sub}"))), SourceFormat::FIXED, None));
+        // On UNIX: RM makes F line sequential, whose lines end by the platform (BKFHFHORGSS005).
+        let out = shown(lowered_unix(&format!("      $SET {set}\n{}", lines(&format!("{top}{sub}"))), SourceFormat::FIXED));
         let content = std::fs::read(&path).unwrap_or_default();
         let _ = std::fs::remove_file(&path);
         (out, content)
     };
-    let end = if cfg!(windows) { "\r\n" } else { "\n" };
+    let end = "\n";
     assert_eq!(calls("RM"), (String::new(), format!("B{end}").into_bytes()));
     let (out, _) = calls("RM\"ANSI\"");
     assert!(!out.is_empty(), "{out}");
@@ -2684,7 +2762,7 @@ fn source_and_runtime_encodings() {
         let results = parser.parse_string(source);
         assert!(results.valid, "{:?}", results.errors);
         let lines: Vec<String> = outside.iter().map(|l| l.to_string()).collect();
-        let directives = std::sync::Arc::new(cobaltite_semantics::Directives::gather(&std::env::temp_dir(), None, &lines).unwrap());
+        let directives = std::sync::Arc::new(cobaltite_semantics::Directives::gather(&std::env::temp_dir(), None, None, &lines).unwrap());
         let options = Options { directives, byte_order_mark: mark, ..Options::of(Dialect::MicroFocus) };
         let model = cobaltite_semantics::analyze(&results.tree.unwrap(), options);
         let programs = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>());
@@ -3046,7 +3124,7 @@ fn sequential_advancing() {
     assert!(errors.iter().any(|e| e.contains("not supported: LINAGE for F, which SEQUENTIAL\"ADVANCING\" makes a line advancing file")), "{errors:?}");
     // Not for a file which is told to be another.
     let lines = source("SEQUENTIAL\"ADVANCING\"", "OPEN OUTPUT F MOVE 'AB' TO R WRITE R CLOSE F.").replace("ORGANIZATION SEQUENTIAL", "ORGANIZATION LINE SEQUENTIAL");
-    run(&lowered_source(&lines).unwrap(), &mut Vec::new(), &mut Vec::new()).map(|_| ()).unwrap();
+    run(&lowered_unix(&lines, SourceFormat::FREE).unwrap(), &mut Vec::new(), &mut Vec::new()).map(|_| ()).unwrap();
     let content = std::fs::read(&path).unwrap();
     let _ = std::fs::remove_file(&path);
     assert_eq!(content, b"AB\n");
@@ -3943,8 +4021,10 @@ fn devices_of_micro_focus() {
     // Where the platform is not known, a name which means something else on the other is refused.
     let (shown, _) = on_devices(None, &lines("NUL", "O"), "FD O.\n01 P PIC X(5).", "OPEN OUTPUT O.", "");
     assert!(shown.contains(cobaltite_rules::Platform::HOW_TO_SET), "{shown}");
-    let (shown, _) = on_devices(None, &lines(":CO:", "O"), "FD O.\n01 P PIC X(5).", "OPEN OUTPUT O WRITE P FROM 'same' CLOSE O.", "");
-    assert_eq!(shown, "same\n");
+    // One which means the same on both is opened; a line on it is then not written, as its end is that of the
+    // platform (BKFHFHORGSS005).
+    let (shown, _) = on_devices(None, &lines(":CO:", "O"), "FD O.\n01 P PIC X(5).", "OPEN OUTPUT O DISPLAY S WRITE P FROM 'same' CLOSE O.", "");
+    assert!(shown.starts_with("00\n") && shown.contains("not supported: writing O, as Micro Focus ends lines"), "{shown}");
     // SORT: USING the standard input, GIVING the standard output.
     let select = format!("{}\n{}\nSELECT W ASSIGN TO 'work'.", lines(":CI:", "I"), lines(":CO:", "O"));
     let fd = "FD I.\n01 R PIC X(5).\nFD O.\n01 P PIC X(5).\nSD W.\n01 K PIC X(5).";

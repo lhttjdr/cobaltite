@@ -3,11 +3,13 @@
 //! `DIRECTIVES` and `USE` name. The compiler takes them in this order, and then the `$SET`
 //! statements of the source, so that these override the others ("コンパイラ指令の処理順序",
 //! GUID-BC811861 of Visual COBOL 8.0). `$COBDIR/etc/cobopt` and `COBOPT` hold options of
-//! the command `cob`, which are read on UNIX alone, as the manual has it.
+//! the command `cob`, which are read on UNIX alone, as the manual has it: on the platform of the
+//! rules, not on the machine which runs Cobaltite.
 
 use std::path::{Path, PathBuf};
 
 use crate::options::settings;
+use crate::Platform;
 
 /// The directives from outside the source, and where files of directives are found.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -29,15 +31,17 @@ impl Directives {
     /// those of the project and of the command line, in this order. `current` is the folder
     /// which the compiler would have as the current one, `cobdir` that of `COBDIR`. The compiler
     /// looks for `cobol.dir` first in the current folder, then in `etc` below that of COBDIR
-    /// (HHBUCHCOMP09), and for other files in these two folders (HHBUCHCOMP0A).
-    pub fn gather(current: &Path, cobdir: Option<&Path>, lines: &[String]) -> Result<Directives, String> {
-        let cobopt = if cfg!(unix) { std::env::var("COBOPT").ok() } else { None };
-        Self::gather_with(current, cobdir, cobopt.as_deref(), lines)
+    /// (HHBUCHCOMP09), and for other files in these two folders (HHBUCHCOMP0A). `platform` is
+    /// that of the rules: `$COBDIR/etc/cobopt` and `COBOPT` count on UNIX alone, whichever
+    /// machine runs Cobaltite; where it is not told and either is there, that is an error.
+    pub fn gather(current: &Path, cobdir: Option<&Path>, platform: Option<Platform>, lines: &[String]) -> Result<Directives, String> {
+        let cobopt = std::env::var("COBOPT").ok();
+        Self::gather_with(current, cobdir, platform, cobopt.as_deref(), lines)
     }
 
     /// As [`Directives::gather`], with what the environment variable `COBOPT` holds in place
-    /// of the variable, which is only read on UNIX.
-    fn gather_with(current: &Path, cobdir: Option<&Path>, cobopt: Option<&str>, lines: &[String]) -> Result<Directives, String> {
+    /// of the variable.
+    fn gather_with(current: &Path, cobdir: Option<&Path>, platform: Option<Platform>, cobopt: Option<&str>, lines: &[String]) -> Result<Directives, String> {
         let folders: Vec<PathBuf> = std::iter::once(current.to_path_buf()).chain(cobdir.map(Path::to_path_buf)).collect();
         let mut out = Directives { outside: Vec::new(), folders };
         // COBOLDIR cannot be in $SET (cyadir of Object COBOL 4.1), so only these lines can have it.
@@ -58,9 +62,21 @@ impl Directives {
             out.outside.push(out.expand(&file_text(&text))?);
         }
         // After `cobol.dir` and before the lines: the directives which the options of `cob` in
-        // `$COBDIR/etc/cobopt` and in `COBOPT` give (GUID-BC811861), on UNIX alone.
-        if cfg!(unix) {
-            let file = cobdir.map(|d| d.join("etc").join("cobopt")).inspect(|f| cobaltite_core::inputs::file(f)).filter(|f| f.is_file());
+        // `$COBDIR/etc/cobopt` and in `COBOPT` give (GUID-BC811861), on UNIX alone: the platform
+        // of the rules, not the machine which runs this.
+        let file = cobdir.map(|d| d.join("etc").join("cobopt")).inspect(|f| cobaltite_core::inputs::file(f)).filter(|f| f.is_file());
+        if platform.is_none() && (file.is_some() || cobopt.is_some()) {
+            return Err(format!(
+                "{} the options of cob, which count on UNIX alone (GUID-BC811861), and the rules do not tell the platform: {}",
+                match (&file, cobopt) {
+                    (Some(f), Some(_)) => format!("{} and the environment variable COBOPT have", f.display()),
+                    (Some(f), None) => format!("{} has", f.display()),
+                    _ => String::from("The environment variable COBOPT has"),
+                },
+                Platform::HOW_TO_SET
+            ));
+        }
+        if platform == Some(Platform::Unix) {
             let text = file.map(|f| std::fs::read_to_string(&f).map_err(|e| format!("{}: {e}", f.display()))).transpose()?;
             for directive in text.as_deref().into_iter().chain(cobopt).flat_map(directives_of_cob) {
                 out.outside.push(out.expand(&directive)?);
@@ -244,12 +260,12 @@ mod tests {
                 ("system/x.cfg", "DIALECT\"MF\" CHARSET(\"ASCII\")\n"),
             ],
         );
-        let d = Directives::gather(&f.0, Some(&f.0.join("system")), &lines(&["USE\"mine\" MF\"18\"", "DIR(x.cfg)"])).unwrap();
+        let d = Directives::gather_with(&f.0, Some(&f.0.join("system")), None, None, &lines(&["USE\"mine\" MF\"18\"", "DIR(x.cfg)"])).unwrap();
         assert_eq!(d.outside, ["NOMF ANS85 OSVS", "VSC2\"2\" SIGN\"ASCII\" NOTRUNC MF\"18\"", "DIALECT\"MF\" CHARSET(\"ASCII\")"]);
         assert_eq!(d.expand("NOTRUNC USE'mine.dir'").unwrap(), "NOTRUNC VSC2\"2\" SIGN\"ASCII\" NOTRUNC");
         assert_eq!(d.expand("CONSTANT A \"B\"").unwrap(), "CONSTANT A \"B\"");
         assert!(d.expand("USE\"nowhere\"").unwrap_err().contains("nowhere"));
-        let without = Directives::gather(&f.0, None, &lines(&["NOCOBOLDIR", "TRUNC"])).unwrap();
+        let without = Directives::gather_with(&f.0, None, None, None, &lines(&["NOCOBOLDIR", "TRUNC"])).unwrap();
         assert_eq!(without.outside, ["NOCOBOLDIR", "TRUNC"]);
     }
 
@@ -263,22 +279,31 @@ mod tests {
         assert_eq!(directives_of_cob("-CNOMF x -c 'OSVS'"), Vec::<String>::new());
     }
 
-    #[cfg(unix)]
+    /// `$COBDIR/etc/cobopt` and `COBOPT` count on UNIX alone (GUID-BC811861 of Visual COBOL 8.0): by the platform of
+    /// the rules, whichever machine runs the test. Where the rules do not tell it, either of them is an error.
     #[test]
     fn cobopt_and_cobopt_of_the_system() {
         let f = Folder::new("cobopt", &[("etc/cobopt", "-C 'NOMF' -C 'USE\"mine\"'\n"), ("mine.dir", "OSVS\n")]);
-        let d = Directives::gather_with(&f.0, Some(&f.0), Some("-C \"ANS85\" -v"), &lines(&["MF\"18\""])).unwrap();
+        let on = |platform: Option<Platform>, cobdir: Option<&Path>, cobopt: Option<&str>| Directives::gather_with(&f.0, cobdir, platform, cobopt, &lines(&["MF\"18\""]));
+        let d = on(Some(Platform::Unix), Some(f.0.as_path()), Some("-C \"ANS85\" -v")).unwrap();
         assert_eq!(d.outside, ["NOMF", "OSVS", "ANS85", "MF\"18\""]);
-        let d = Directives::gather_with(&f.0, None, None, &[]).unwrap();
+        let d = on(Some(Platform::Windows), Some(f.0.as_path()), Some("-C \"ANS85\" -v")).unwrap();
+        assert_eq!(d.outside, ["MF\"18\""]);
+        for (cobdir, cobopt, named) in [(Some(f.0.as_path()), Some("-C OSVS"), "cobopt and the environment variable COBOPT have"), (Some(f.0.as_path()), None, "cobopt has"), (None, Some("-C OSVS"), "The environment variable COBOPT has")] {
+            let error = on(None, cobdir, cobopt).unwrap_err();
+            assert!(error.contains(named) && error.contains("GUID-BC811861") && error.ends_with(Platform::HOW_TO_SET), "{error}");
+        }
+        assert_eq!(on(None, None, None).unwrap().outside, ["MF\"18\""]);
+        let d = Directives::gather_with(&f.0, None, Some(Platform::Unix), None, &[]).unwrap();
         assert_eq!(d.outside, Vec::<String>::new());
     }
 
     #[test]
     fn cobol_dir_of_the_system() {
         let f = Folder::new("system", &[("etc/cobol.dir", "NOMF\n")]);
-        let d = Directives::gather(&f.0.join("elsewhere"), Some(&f.0), &[]).unwrap();
+        let d = Directives::gather_with(&f.0.join("elsewhere"), Some(&f.0), None, None, &[]).unwrap();
         assert_eq!(d.outside, ["NOMF"]);
         let f = Folder::new("loop", &[("a.dir", "USE\"a\"\n")]);
-        assert!(Directives::gather(&f.0, None, &lines(&["USE\"a\""])).unwrap_err().contains("name each other"));
+        assert!(Directives::gather_with(&f.0, None, None, None, &lines(&["USE\"a\""])).unwrap_err().contains("name each other"));
     }
 }

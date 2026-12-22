@@ -350,6 +350,9 @@ pub struct File {
     pub has_control_byte: bool,
     /// RM-FILE-ERRORS of Micro Focus: see `stops_despite_status` in cobaltite-runtime.
     pub rm_file_errors: u8,
+    /// Whether the platform of the rules is Windows, or UNIX; `None` if they do not tell it. LINE SEQUENTIAL files of
+    /// Micro Focus end their lines by it (BKFHFHORGSS005), see `FileRules::windows` in cobaltite-runtime.
+    pub windows: Option<bool>,
     /// How environment variables map the name it is assigned to, by the rule run.files.variable-contents; see
     /// `assigned_path` in cobaltite-runtime.
     pub mapping: cobaltite_runtime::files::Mapping,
