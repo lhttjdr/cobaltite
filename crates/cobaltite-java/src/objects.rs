@@ -338,8 +338,15 @@ impl<'a> Translator<'a> {
             return self.no("INVOKE with OMITTED");
         }
         let (name, known) = match method {
-            Operand::Text(bytes) => (quoted(bytes), Some(String::from_utf8_lossy(bytes).trim_end_matches(' ').to_string())),
-            Operand::Item(p) if !p.kind.is_national() => (self.text(method, p.size)?.code, None),
+            Operand::Text(bytes) => {
+                // Its characters, as those of the method in the switch of its class: see `encoded.rs`.
+                let name = self.name_of_literal(bytes, "INVOKE")?;
+                (quoted(name.as_bytes()), Some(name))
+            }
+            Operand::Item(p) if !p.kind.is_national() => {
+                let chars = self.text(method, p.size)?.code;
+                (self.name_in_item(&chars, crate::encoded::Named::Method, &p.name)?, None)
+            }
             _ => return self.no("the name of a method which is neither a literal nor an item of characters"),
         };
         // The classes which are arguments, as object references which the IR sets to them.
@@ -681,7 +688,7 @@ impl<'a> Translator<'a> {
             out.push(format!("            if (part instanceof {part_class} {variable}) {{"));
             out.push("                switch (name) {".into());
             for (j, m) in methods {
-                out.push(format!("                    case {}:", quoted(m.name.to_lowercase().as_bytes())));
+                out.push(format!("                    case {}:", quoted(m.name.to_ascii_lowercase().as_bytes())));
                 out.push(format!("                        return {variable}.new {}();", world.classes[j]));
             }
             out.push("                    default:".into());
@@ -788,8 +795,8 @@ impl<'a> Translator<'a> {
 
     /// CALL of a class extension, by its name: it registers its methods "with the OO runtime
     /// system" (17.3), and nothing else.
-    pub(crate) fn extension_called(&self, name: &[u8]) -> Option<usize> {
-        let name = String::from_utf8_lossy(name).trim().to_lowercase();
+    pub(crate) fn extension_called(&self, name: &str) -> Option<usize> {
+        let name = name.to_lowercase();
         (0..self.world.all.len()).find(|&k| matches!(self.world.unit(k), ir::Unit::Class { name: n, extends: Some(_), .. } if *n == name))
     }
 

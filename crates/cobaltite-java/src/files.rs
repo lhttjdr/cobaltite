@@ -126,7 +126,12 @@ impl Translator<'_> {
         self.declarative_fields(out);
         let has_modes = self.ir.rules.closed_files_have_modes && self.has_mode_declaratives();
         for (id, file) in self.ir.files.iter().enumerate().filter(|(_, f)| f.outer.is_none()) {
-            let assigned: &[u8] = if let Operand::Text(t) = &file.assigned { t } else { b"" };
+            // Its characters in the encoding of the source: `translate` refused bytes which are none. One
+            // with others than ASCII is named again where it is opened (`to_open`).
+            let assigned = match &file.assigned {
+                Operand::Text(t) => crate::encoded::quoted_text(&self.ir.name_of_bytes(t).unwrap_or_default()),
+                _ => "\"\"".to_string(),
+            };
             let (kind, more) = match &file.keyed {
                 Some(k) => self.keyed_file(id, k),
                 None => ("", String::new()),
@@ -220,7 +225,7 @@ impl Translator<'_> {
             let class = if file.keyed.is_some() { "KeyedFile" } else { "CobolFile" };
             let made = format!(
                 "{class}.{kind}(\"{name}\", {}, {sizes}){more}{gnucobol}{lengths}{whole}{text}{pages}{directories}{optional}{modes}{allocated}{status}",
-                quoted(assigned),
+                assigned,
             );
             let made = match external {
                 Some(e) => {
@@ -384,7 +389,15 @@ impl Translator<'_> {
     pub fn to_open(&mut self, file: FileId) -> Result<String> {
         let code = self.fields.files[file].clone();
         Ok(match &self.ir.files[file].assigned {
-            name @ Operand::Item(_) => format!("{code}.named({})", self.text(name, 1)?.code),
+            name @ Operand::Item(_) => {
+                let chars = self.text(name, 1)?.code;
+                format!("{code}.named({})", self.name_in_item(&chars, crate::encoded::Named::File(self.ir.files[file].windows), &self.ir.files[file].name)?)
+            }
+            // On UNIX its bytes go to the file system, which `Cobol.fileName` checks: see `encoded.rs`.
+            Operand::Text(name) if !name.is_ascii() => {
+                let named = crate::encoded::Named::File(self.ir.files[file].windows);
+                format!("{code}.named({})", self.name_in_item(&quoted(name), named, &self.ir.files[file].name)?)
+            }
             _ => code,
         })
     }

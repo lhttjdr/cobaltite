@@ -346,11 +346,12 @@ fn what_it_looks_like() {
     let report = subprogram("REPORT", "LOCAL-STORAGE SECTION.\n01 LS-PAGE PIC 99 VALUE 1.\n01 LS-TOTALS.\n 05 LS-TOTAL PIC 99 VALUE 0.", "", "", "ADD 1 TO LS-PAGE LS-TOTAL.");
     let classes = translated_together(&[menu, report], Default::default()).unwrap();
     let expected = r#"
-        switch (Cobol.calledName(choice, true)) {
+        String called = Cobol.programName(choice, "WS-CHOICE");
+        switch (Cobol.calledName(called, true)) {
             case "REPORT" -> {
                 Report.program.run();
             }
-            case "MENU" -> throw new IllegalStateException(choice + " cannot be called here");
+            case "MENU" -> throw new IllegalStateException(called + " cannot be called here");
             default -> {
                 Cobol.outPrintln("NONE");
             }

@@ -215,9 +215,12 @@ class CobolFile {
         return new CobolFile(Kind.ADVANCING, name, assigned, size);
     }
 
-    /** The name of the file which is opened next, if an item has it: a path, or an environment variable with one. */
+    /**
+     * The name of the file which is opened next, if an item has it: a path, or an environment variable with one. It is read
+     * in the encoding of the source already, by {@link Cobol#fileName}.
+     */
     CobolFile named(String name) {
-        assigned = new String(name.getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8).replaceAll("[ \0]+\\z", "");
+        assigned = name;
         return this;
     }
 

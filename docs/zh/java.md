@@ -190,6 +190,17 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - RETURN-CODE 按对所给内容的 `MOVE` 得到它们，所给的不是整数时被拒绝。
 - **开关**是 `CobolSwitches.on`，所有程序共用，与解释器中一次运行的所有程序相同。它是单独的类，有程序用到开关时才生成，初值由 `cobaltite java --switches` 给出，就像原生代码取 `compile --switches` 的值一样。`SET` 改变它们。
 
+### 源代码编码中的名字
+
+程序、入口点、方法和文件的名字按源代码的编码严格读取，与 `cobaltite run` 相同（`encoded.rs`）。
+
+- 字面量在翻译时用 `Program::name_of_bytes` 读取；不是该编码字符的字节被拒绝，并指出这些字节。
+- 数据项在运行时读取：`Cobol.programName`、`Cobol.fileName` 和 `Cobol.methodName` 调用 `Cobol.nameOf`，这是纯 Java 实现的 WHATWG 编码标准解码器，支持 UTF-8、Shift_JIS 和 EUC-JP（以及 ISO-8859-1、US-ASCII）。JDK 的 `windows-31j` 和 `EUC-JP` 只用作 jis0208 和 jis0212 的表。其他编码在运行时读取名字的地方拒绝。
+- 测试 `decoders_are_those_of_cobaltite_core`（`tests/names_in_source_encoding.rs`）对所有一字节和两字节序列（EUC-JP 还有三字节）比较 `Cobol.nameOf` 与 cobaltite-core 的 `decode_strict_with`：字符相同，或者在相同位置拒绝相同的字节。
+- 错误文本与解释器相同：`not supported: the name of the program in N: bytes X'8EFF' at offset 0 are no character of EUC-JP, the encoding in which the source is read`。
+- `Cobol.Objects` 把方法名保存为其 UTF-8 的字节（每个字节一个字符），只按 ASCII 字母的大小写比较，与解释器相同。
+- 在 UNIX 上，超出 ASCII 的文件名以程序的字节交给文件系统。Java 只能给出字符，由 JVM 按文件名编码（`sun.jnu.encoding`）变成字节。`Cobol.fileName` 检查这些字节是否就是程序的字节，否则拒绝，例如在 UTF-8 的 JVM 上运行的 Shift_JIS 程序：此时请用该编码的 locale 运行 Java。
+
 ### Micro Focus 的原生 OO COBOL
 
 **Micro Focus 的原生 OO COBOL**（`objects.rs`）：类是一个 Java 类，它唯一的对象 `program` 持有类的 WORKING-STORAGE，它的 `KIND` 告诉运行库的 `Cobol.Objects` 如何创建它的对象、它有哪些方法。

@@ -22,6 +22,7 @@ mod comments;
 mod lines;
 pub mod smap;
 mod data;
+mod encoded;
 mod files;
 mod functions;
 mod hexadecimal;
@@ -297,6 +298,20 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
             errors.push(Error { position: position.clone(), text: "not supported in Java: the statements for XML and JSON".into() });
         }
         for (f, described) in lowered.files.iter().zip(&program.files).filter(|(f, _)| f.outer.is_none()) {
+            // The name of a literal is read in the encoding of the source, see `encoded.rs`.
+            if let ir::Operand::Text(name) = &f.assigned {
+                if let Err(e) = lowered.name_of_bytes(name) {
+                    let text = format!("ASSIGN of {}: {e}, the encoding in which the source is read", f.name);
+                    errors.extend(syntax::error::<()>(&described.name_node, text).err());
+                    continue;
+                }
+                let named = crate::encoded::Named::File(f.windows);
+                if !name.is_ascii() && crate::encoded::run_time_name(lowered, "", named, &f.name).is_none() {
+                    let text = format!("not supported in Java: {}", crate::encoded::no_decoder(lowered, named, &f.name));
+                    errors.extend(syntax::error::<()>(&described.name_node, text).err());
+                    continue;
+                }
+            }
             let lengths = described.records.iter().filter_map(|&r| program.items[r].layout).map(|l| l.total() as usize);
             let is_whole = |n: usize| n == f.record.size || f.smallest < f.record.size;
             let what = match () {
