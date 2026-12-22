@@ -5448,7 +5448,8 @@ fn statement_text_with_two_codes_guid_372a5104() {
 /// (`Sql::codes`), and sends it with that code (with Oracle: `dynamic_text_with_its_codes_guid_372a5104`
 /// of cobaltite-cli tests/oracle.rs). The answers are for the characters. The interpreter of PL/SQL
 /// has the character (`dynamic_text_with_its_codes_by_the_interpreter_guid_372a5104`).
-/// Two codes of one character in a text, and bytes which are no character, are refused.
+/// Bytes which are no character are refused; two codes of one character in a text only at a database
+/// of the set of NLS_LANG, which keeps them apart (JA16SJIS, T0293).
 #[test]
 fn dynamic_text_with_its_codes_guid_372a5104() {
     let hex = |bytes: &[u8]| format!("X'{}'", bytes.iter().map(|b| format!("{b:02X}")).collect::<String>());
@@ -5460,9 +5461,12 @@ fn dynamic_text_with_its_codes_guid_372a5104() {
         let (out, result, _) = outcome_for(&toml, &immediate(&insert(code)), true);
         assert_eq!((out.as_str(), result), ("SENT\n", Ok(0)), "{}", hex(code));
     }
-    let (_, result, _) = outcome_for(&toml, &immediate(&insert(b"\x87\x90\x81\xe0")), true);
-    let two = "not supported: Q has the character \u{2252} (U+2252) both as X'8790' and as X'81E0', and a text goes to the database with one code for each character";
-    assert!(result.as_ref().is_err_and(|e| e.contains(two)), "{result:?}");
+    // Two codes of one character are kept apart only by a database of the set of NLS_LANG, which
+    // refuses it (T0290 review F2); without one the answers are for the characters, as at a
+    // database of another set, which converts both to U+2252.
+    let toml2 = format!("{japanese}{}", answer("INSERT INTO T VALUES ('\u{2252}\u{2252}')", "sqlcode = 0"));
+    let (out, result, _) = outcome_for(&toml2, &immediate(&insert(b"\x87\x90\x81\xe0")), true);
+    assert_eq!((out.as_str(), result), ("SENT\n", Ok(0)));
     let (_, result, _) = outcome_for(&toml, &immediate(&insert(b"\x85")), true);
     let none = "Q has a text which is not of JA16SJIS, the character set of NLS_LANG: the bytes X'85' are no character of it";
     assert!(result.as_ref().is_err_and(|e| e.contains(none)), "{result:?}");
@@ -5480,6 +5484,106 @@ fn dynamic_text_with_its_codes_by_the_interpreter_guid_372a5104() {
     let program = format!("MOVE {} TO Q. SQL{{PREPARE S FROM :Q}}. SQL{{EXECUTE S USING :NAME}}. IF NAME = X'81E0202020' DISPLAY 'X81E0' END-IF.", hex(&block));
     let (out, result, _) = outcome_for(&interpreter, &source(&program), true);
     assert_eq!((out.as_str(), result), ("X81E0\n", Ok(0)));
+}
+
+/// The model of a program of Pro*COBOL whose procedure division is `procedure` (bytes of
+/// Shift_JIS, `SQL{...}` an SQL statement), read from a file in Shift_JIS as `cobaltite run
+/// --encoding Shift_JIS` reads it, with the codes the reader recorded (`ParseResults::source_bytes`);
+/// or, `as_text`, from its text as an editor gives it, without them.
+fn model_of_file(procedure: &[u8], as_text: bool) -> cobaltite_semantics::Model {
+    let head = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{DATA}\nPROCEDURE DIVISION.\n");
+    // No byte of the codes here is that of `{` or `}`.
+    let mut bytes = head.into_bytes();
+    let mut rest = procedure;
+    while !rest.is_empty() {
+        if let Some(after) = rest.strip_prefix(b"SQL{") {
+            bytes.extend_from_slice(b"EXEC SQL ");
+            rest = after;
+        } else if let Some(after) = rest.strip_prefix(b"}") {
+            bytes.extend_from_slice(b" END-EXEC");
+            rest = after;
+        } else {
+            bytes.push(rest[0]);
+            rest = &rest[1..];
+        }
+    }
+    bytes.push(b'\n');
+    let dir = std::env::temp_dir().join(format!("cobaltite-sql-codes-{}-{:?}", std::process::id(), std::thread::current().id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("P.cbl");
+    std::fs::write(&file, &bytes).unwrap();
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+    let results = match as_text {
+        false => parser.parse_file(&file).unwrap(),
+        true => parser.parse_text(Some(&file), &cobaltite_core::util::read_source_file(&file).unwrap()),
+    };
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(results.valid, "{:?}", results.errors);
+    let mut rules = (*cobaltite_semantics::Rules::of(Default::default())).clone();
+    rules.run.shown = Some(cobaltite_rules::Shown::Readable);
+    let options = cobaltite_semantics::Options {
+        rules: rules.into(),
+        pro_cobol: true,
+        source_bytes: std::sync::Arc::new(results.source_bytes.clone()),
+        ..Default::default()
+    };
+    cobaltite_semantics::analyze(&results.tree.unwrap(), options)
+}
+
+/// The text of a static statement goes to the database with the codes which the source has for its
+/// characters (T0279): Pro*COBOL sends the bytes of the source, which a database with the
+/// character set of NLS_LANG keeps as they are (Database Globalization Support Guide 19,
+/// GUID-372A5104; Pro*COBOL Programmer's Guide 12.2, 4-33). The reader records the code of each
+/// character which Shift_JIS has at more than one, here X'8790' (NEC row 13) of U+2252, whose code
+/// is X'81E0' (JIS X 0208), and the lowering puts those other than the one which encoding the
+/// character gives into `Sql::codes` (for OPEN with those of the query of DECLARE), so that its
+/// bytes are known (`Sql::bytes_not_known` is empty) and the statement is not refused at such a
+/// database. Two codes of one character in a statement are kept apart only by a database of the
+/// set of NLS_LANG, where `bytes_not_known` refuses it; a text not read from a file has no codes.
+#[test]
+fn static_text_with_the_codes_of_the_source_guid_372a5104() {
+    use cobaltite_ir::Operation;
+    let lowered = |procedure: &[u8], as_text: bool| -> Vec<(String, Vec<(char, Vec<u8>)>, Option<String>)> {
+        let model = shift_jis(|| model_of_file(procedure, as_text));
+        let programs = shift_jis(|| cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: false, coverage: false })).unwrap_or_else(|e| panic!("{:?}", e.iter().map(|e| &e.text).collect::<Vec<_>>()));
+        let sqls = programs[0].blocks.iter().flat_map(|b| &b.operations).filter_map(|(o, _)| match o {
+            Operation::Sql(s) => Some((s.text.clone(), s.codes.0.clone(), s.bytes_not_known.clone())),
+            _ => None,
+        });
+        sqls.collect()
+    };
+    let insert = |code: &[u8]| [&b"SQL{INSERT INTO T VALUES ('"[..], code, b"')}."].concat();
+    let text = |c: &str| format!("INSERT INTO T VALUES ('{c}')");
+    let near = "\u{2252}";
+    // X'8790' is kept; X'81E0' is the code which JA16SJIS gives U+2252, so none is needed.
+    assert_eq!(lowered(&insert(b"\x87\x90"), false), [(text(near), vec![('\u{2252}', b"\x87\x90".to_vec())], None)]);
+    assert_eq!(lowered(&insert(b"\x81\xe0"), false), [(text(near), vec![], None)]);
+    // 纊: X'ED40' (NEC-selected IBM extension) is kept, X'FA5C' is the one of the encoder.
+    assert_eq!(lowered(&insert(b"\xed\x40\xed\x40"), false)[0].1, [('\u{7E8A}', b"\xED\x40".to_vec())]);
+    assert!(lowered(&insert(b"\xfa\x5c"), false)[0].1.is_empty());
+    // Two codes of one character in one statement.
+    let both = lowered(&insert(b"\x87\x90\x81\xe0"), false);
+    assert_eq!(both[0].2.as_deref(), Some("its text has the character \u{2252} (U+2252) both as X'81E0' and as X'8790' of Shift_JIS"));
+    // OPEN sends the query of DECLARE, with its codes.
+    let open = lowered(&[&b"SQL{DECLARE C CURSOR FOR SELECT A FROM T WHERE A = '"[..], b"\x87\x90", b"'}. SQL{OPEN C}."].concat(), false);
+    assert!(open.contains(&("OPEN C".into(), vec![('\u{2252}', b"\x87\x90".to_vec())], None)), "{open:?}");
+    // As an editor gives it, the codes are not known.
+    let why = "the character \u{2252} (U+2252) of its text is X'81E0' and X'8790' of Shift_JIS, and which of them the source has is not known";
+    assert_eq!(lowered(&insert(b"\x87\x90"), true), [(text(near), vec![], Some(why.into()))]);
+    // The answers are for the characters, in the interpreter and in Java alike.
+    let toml = format!("environment = {{ NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }}\n{}", answer(&text(near), "sqlcode = 0"));
+    for code in [&b"\x87\x90"[..], b"\x81\xe0"] {
+        let program = [&insert(code)[..], b" DISPLAY 'SENT'."].concat();
+        let model = shift_jis(|| model_of_file(&program, false));
+        let (out, result, _) = shift_jis(|| ran(&[model], false, Some(&description(&toml))));
+        assert_eq!((out.as_str(), result), ("SENT\n", Ok(0)));
+    }
+    // Two codes of one character: without a database it is executed, as at one of another set.
+    let toml = format!("environment = {{ NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }}\n{}", answer(&text("\u{2252}\u{2252}"), "sqlcode = 0"));
+    let program = [&insert(b"\x87\x90\x81\xe0")[..], b" DISPLAY 'SENT'."].concat();
+    let model = shift_jis(|| model_of_file(&program, false));
+    let (out, result, _) = shift_jis(|| ran(&[model], false, Some(&description(&toml))));
+    assert_eq!((out.as_str(), result), ("SENT\n", Ok(0)));
 }
 
 /// WHENEVER ... DO CALL passes the name with the bytes of the source, as CALL does with a literal

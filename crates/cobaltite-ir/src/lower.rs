@@ -2236,7 +2236,7 @@ impl<'a> Lowerer<'a> {
     /// The characters of the tokens of `node` which the reader recorded the codes of, in order, from
     /// files read in `encoding`: each character (`None` where the reader did not know its own bytes)
     /// and its bytes (empty then).
-    fn recorded_codes(&self, node: &Tree, encoding: &str) -> Vec<(Option<char>, Box<[u8]>)> {
+    pub(crate) fn recorded_codes(&self, node: &Tree, encoding: &str) -> Vec<(Option<char>, Box<[u8]>)> {
         let same = |e: Option<&str>| {
             let normal = |e: &str| e.trim().to_ascii_lowercase().replace('_', "-");
             e.is_some_and(|e| normal(e) == normal(encoding))

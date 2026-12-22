@@ -7,7 +7,7 @@ use std::rc::Rc;
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::options::OpenEsqlOptions;
 use cobaltite_rules::oracle::{Mode, OracleOptions};
-use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, External as VarType, ExternalType, HandleKind, LobAttribute, LobPiece, LobRole, LobStatement, LobVerb, OracaArea, OracleSqlda};
+use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, Codes, External as VarType, ExternalType, HandleKind, LobAttribute, LobPiece, LobRole, LobStatement, LobVerb, OracaArea, OracleSqlda};
 use cobaltite_runtime::{Decimal, Kind, Number, Signs, Repr};
 use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::{DataItem, Definition, ItemId, NotUnderstood, ProgramId, SqlPseudo, Target, Usage};
@@ -457,8 +457,14 @@ fn bytes_not_known(text: &str, what: &str, encoding: &str) -> Option<String> {
         return None;
     }
     let Err(c) = cobaltite_core::util::encode_with(text, Some(encoding)) else { return None };
+    Some(char_not_known(c, what, encoding))
+}
+
+/// Why the bytes which the source has for the character `c` of `what` are not known: see
+/// [`bytes_not_known`].
+fn char_not_known(c: char, what: &str, encoding: &str) -> String {
     if c == '\u{FFFD}' {
-        return Some(format!("{what} has bytes which are no character of {encoding}, the encoding in which the source is read"));
+        return format!("{what} has bytes which are no character of {encoding}, the encoding in which the source is read");
     }
     let codes = codes_of(c, encoding);
     let named = |codes: &[Vec<u8>]| {
@@ -467,10 +473,10 @@ fn bytes_not_known(text: &str, what: &str, encoding: &str) -> Option<String> {
         let last = all.pop().unwrap_or_default();
         if all.is_empty() { last } else { format!("{} and {last}", all.join(", ")) }
     };
-    Some(match codes.len() {
+    match codes.len() {
         0 | 1 => format!("{encoding} has no single code for the character {c} (U+{:04X}) of {what}", u32::from(c)),
         _ => format!("the character {c} (U+{:04X}) of {what} is {} of {encoding}, and which of them the source has is not known", u32::from(c), named(&codes)),
-    })
+    }
 }
 
 /// The codes of one, two or three bytes (JIS X 0212 of EUC-JP) which `encoding` reads as `c`, in
@@ -491,6 +497,63 @@ fn codes_of(c: char, encoding: &str) -> Vec<Vec<u8>> {
 }
 
 impl Lowerer<'_> {
+    /// The codes which the source has for the characters of `text`, the text of `nodes` or a part
+    /// of it, which `encoding`, that of the source, has more than one code for (`Sql::codes`):
+    /// X'8790' (NEC row 13) of Shift_JIS for ≒, whose code in JA16SJIS is X'81E0' (JIS X 0208),
+    /// as the reader recorded them (`sem::Model::source_bytes`). Pro*COBOL sends the bytes of the
+    /// source, which a database with the character set of NLS_LANG keeps as they are (Database
+    /// Globalization Support Guide 19, GUID-372A5104; Pro*COBOL Programmer's Guide 12.2, 4-33).
+    /// `all` has the code of each character found so far, also the one which encoding it back
+    /// gives; `codes` gets only the others, as the text goes with that one anyway.
+    ///
+    /// `Some` with why the bytes are not known (`Sql::bytes_not_known`): a character not recorded
+    /// (text not read from a file in `encoding`, bytes which are no character) and one which the
+    /// source has with two codes in the statement, which the database keeps apart only if it has
+    /// the character set of NLS_LANG: elsewhere each is converted to the same character.
+    fn codes_of_text(&self, nodes: &[Rc<Tree>], text: &str, what: &str, encoding: &str, all: &mut Codes, codes: &mut Codes) -> Option<String> {
+        let unknown = |c: &char| cobaltite_core::util::encode_with(c.encode_utf8(&mut [0; 4]), Some(encoding)).is_err();
+        if text.is_ascii() || !text.chars().any(|c| unknown(&c)) {
+            return None;
+        }
+        let recorded: Vec<_> = nodes.iter().flat_map(|n| self.recorded_codes(n, encoding)).collect();
+        let mut seen = Vec::new();
+        for c in text.chars().filter(unknown) {
+            if seen.contains(&c) {
+                continue;
+            }
+            seen.push(c);
+            let mut its: Vec<&[u8]> = recorded.iter().filter(|(r, _)| r.is_none_or(|r| r == c)).map(|(_, b)| &**b).collect();
+            its.sort();
+            its.dedup();
+            // Not recorded, or recorded without its own bytes.
+            if c == '\u{FFFD}' || its.is_empty() || its.iter().any(|b| b.is_empty()) {
+                return Some(char_not_known(c, what, encoding));
+            }
+            for code in its {
+                if let Err(had) = all.add(c, code) {
+                    let hex = |b: &[u8]| b.iter().map(|b| format!("{b:02X}")).collect::<String>();
+                    return Some(format!("{what} has the character {c} (U+{:04X}) both as X'{}' and as X'{}' of {encoding}", u32::from(c), hex(&had), hex(code)));
+                }
+                if cobaltite_core::util::encoder_bytes(c, Some(encoding)).as_deref() != Some(code) {
+                    let _ = codes.add(c, code);
+                }
+            }
+        }
+        None
+    }
+
+    /// The query of the cursor `name` which DECLARE has, as a node, in this program or another of
+    /// the source.
+    fn query_node(&self, exec: &Rc<Tree>, name: &str) -> Option<Vec<Rc<Tree>>> {
+        let cased = self.cursor_case();
+        let d = own_declaration(&self.program.node, name, cased).or_else(|| {
+            let mut all = Vec::new();
+            all_declarations(&exec.root(), &mut all);
+            all.into_iter().find(|d| d.child_named("cursorName").is_some_and(|n| cursor_name(&n, cased) == name))
+        })?;
+        let query = d.child_named("queryExpression")?;
+        Some(std::iter::once(query).chain(d.child_named("moreQueries")).collect())
+    }
     pub fn sql(&mut self, exec: &Rc<Tree>, context: Context) -> Result<()> {
         let s = statement(exec)?;
         // USING before INTO is the order of Pro*COBOL in EXECUTE (10-17), and only Pro*COBOL has INTO in
@@ -815,13 +878,26 @@ impl Lowerer<'_> {
         // OPEN sends the query of its cursor, which DECLARE has.
         let query = match &action {
             SqlAction::Open { cursor } => match &self.cursors[*cursor].query {
-                Query::Text { text, .. } => Some((text.clone(), format!("the query of {}", self.cursors[*cursor].name))),
+                Query::Text { text, .. } => {
+                    let name = &self.cursors[*cursor].name;
+                    Some((text.clone(), format!("the query of {name}"), self.query_node(exec, name)))
+                }
                 Query::Prepared(_) => None,
             },
             _ => None,
         };
+        // The codes which the source has for its characters (`Sql::codes`), and why its bytes are
+        // not known if they are not.
+        let mut codes = Codes::default();
         let bytes_not_known = self.source_encoding().and_then(|e| {
-            bytes_not_known(&text, "its text", &e).or_else(|| query.and_then(|(q, what)| bytes_not_known(&q, &what, &e)))
+            let mut all = Codes::default();
+            let own = self.codes_of_text(std::slice::from_ref(&s), &text, "its text", &e, &mut all, &mut codes);
+            own.or_else(|| {
+                query.and_then(|(q, what, nodes)| match nodes {
+                    Some(nodes) => self.codes_of_text(&nodes, &q, &what, &e, &mut all, &mut codes),
+                    None => bytes_not_known(&q, &what, &e),
+                })
+            })
         });
         self.add(
             Operation::Sql(Box::new(Sql {
@@ -849,8 +925,7 @@ impl Lowerer<'_> {
                 for_the_database,
                 encoding: self.source_encoding(),
                 bytes_not_known,
-                // Not yet taken from the codes which the source has (`bytes_of`).
-                codes: Default::default(),
+                codes,
             })),
             exec,
         );
@@ -2754,6 +2829,16 @@ fn declarations(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
 /// The name of a cursor: in upper case, or as it is written with CURSORCASE of OpenESQL.
 fn cursor_name(name: &Tree, cased: bool) -> String {
     if cased { text_of(name) } else { upper(name) }
+}
+
+/// The DECLARE CURSOR statements under `node`, in all its programs.
+fn all_declarations(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
+    for c in node.children() {
+        match c.descendant(&["sqlStatement", "declareCursorStatement"]) {
+            Some(d) if c.is_node_named("execSQLStatement") => out.push(d),
+            _ => all_declarations(&c, out),
+        }
+    }
 }
 
 fn own_declaration(program: &Rc<Tree>, cursor: &str, cased: bool) -> Option<Rc<Tree>> {

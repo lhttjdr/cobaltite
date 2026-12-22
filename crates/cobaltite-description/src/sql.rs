@@ -3146,8 +3146,22 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             SqlText::Host(h) => {
                 let mut codes = Codes::default();
                 let text = self.partial_text(&h.value, Some(&mut codes))?.trim_end().to_string();
+                // A character with two codes goes as the character (see `statement_chars`).
+                codes.0.retain(|(_, code)| !code.is_empty());
                 Ok((text, codes))
             }
+        }
+    }
+
+    /// Whether the database keeps the bytes of the text of a statement as they are: it has the
+    /// character set of NLS_LANG (GUID-372A5104), as [`Executing::source_bytes_kept`] tells.
+    fn keeps_bytes(&self) -> Done<bool> {
+        if self.session.database.as_ref().and_then(|d| d.charset()).is_none() {
+            return Ok(false);
+        }
+        match self.client_charset(false)? {
+            Some((set, _)) => Ok(self.same_charset(&set)),
+            None => Err(self.not_told(false, "the text of the statement")),
         }
     }
 
@@ -3156,16 +3170,31 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// with the code of each character which does not come back from it as it is added to
     /// `codes` ([`nls::Charset::decode_coded`]), so that the text goes to a database with the
     /// bytes of the host variable, which one with the character set of NLS_LANG keeps as they are
-    /// (GUID-372A5104). Bytes which are no character, and two codes of one character in a text,
-    /// are refused.
+    /// (GUID-372A5104). Bytes which are no character are refused. Two codes of one character in a
+    /// text are refused only at a database which keeps them apart, one of the character set of
+    /// NLS_LANG; another converts both to the same character, and the answers are for the
+    /// characters, so that the character goes then (its code empty here until
+    /// [`Executing::statement_text`] takes it out), as with the text of a static statement
+    /// ([`Executing::source_bytes_kept`]).
     fn statement_chars(&self, bytes: &[u8], name: &str, codes: &mut Codes) -> Done<String> {
         let set = if self.oracle { self.client_charset(false)? } else { None };
         let Some((_, c)) = set else { return self.chars(bytes, name) };
-        let (text, got) = c.decode_coded(bytes, name).map_err(Wrong::Text)?;
+        let (text, got, mut two) = c.decode_coded(bytes, name).map_err(Wrong::Text)?;
         for (ch, code) in got.0 {
-            codes.add(ch, &code).map_err(|had| Wrong::Text(nls::two_codes(ch, &had, &code, name)))?;
+            match codes.add(ch, &code) {
+                Ok(()) => {}
+                Err(had) => {
+                    if !had.is_empty() && !code.is_empty() {
+                        two.get_or_insert_with(|| nls::two_codes(ch, &had, &code, name));
+                    }
+                    codes.0.iter_mut().filter(|(k, _)| *k == ch).for_each(|(_, code)| code.clear());
+                }
+            }
         }
-        Ok(text)
+        match two {
+            Some(why) if self.keeps_bytes()? => wrong(format!("{why}: {SAME_CHARSET}")),
+            _ => Ok(text),
+        }
     }
 
     /// As [`Executing::host_text`], with [`PART`] for each part which is not known; with `codes`
