@@ -9,14 +9,14 @@ actual_min: 10
 progress: 100
 started: 2026-12-22 14:02
 finished: 2026-12-22 14:12
-state: review
+state: merged
 worktree: none (read-only audit of main)
 branch: none
 depends: []
 claims: []
 evidence: T0195 found HOSTARITHMETIC refused with a stale reason (runtime already cuts, number.rs:558) and NATIVE-FLOATING-POINT refused too broadly; refusal tests only pin "is refused", not that the reason still holds.
 commits: []
-updated: 2026-12-22 14:12
+updated: 2026-12-22
 ---
 ## Brief
 Scope: crates/cobaltite-rules/src/options.rs lines 3030-end (rest of micro_focus(), object_controls, the refusal tables near 4300+). Skip HOSTARITHMETIC and NATIVE-FLOATING-POINT (T0196). For every refused directive/option value in scope: read the refusal reason and its page, then check the current code (runtime, interp, IR, semantics, grammar) and the manual: does the gap still exist? Classify each: (S) stale - already implemented, can be accepted; (N) narrower - only part needs refusing; (V) valid - gap is real; (U) unclear - manual unclear, research needed. For S/N give the code location proving it and the test to add (page ID). Output a table in Result (directive, value, line, class, evidence, est. size); group S/N into implementation batches by file. No code changes, no EC2.
@@ -71,3 +71,5 @@ Implementation batches:
 Not searched further (left as stated): the OC/SE-only directives at 3047-3062, the LRM page for the default call convention 0 (DEFAULTCALLS), and WB internal pages beyond 78-7A. Nothing was recorded in docs/evidence.md (read-only task, claims empty): the implementer should record the U searches there.
 ## Notes for others
 - PM: DBSPACE"MIXED" (V*) overlaps T0193; LITVAL-SIZE under P64 needs a decision of which page wins before batch 2.
+
+- 2026-12-22 17:50 pm: merged in batch 200 (main 6b0d4db83, pushed).

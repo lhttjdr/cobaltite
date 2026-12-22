@@ -193,3 +193,14 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 15:13 T0210 used 3 (rules lib 37, manual_pages 2, mf_directives 2, interp micro_focus_dbcs 25/micro_focus 126/programs 68, workspace check 0 warnings; target/tmp removed; box left up: merge-199 in use)
 - 2026-12-22 15:27 merge-199 (batch 199: T0192 T0193 T0196 T0197 T0194 T0210 T0188 T0202; T0204 dropped, red: cobaltite-java programs::options expects the old SSRANGE(ZLEN) text changed in 1516a3fa2) used 27 (second run green, main 16a7154cb pushed; target dirs removed); In use empty, no cargo: box.sh down
 - 2026-12-22 15:32 pm: box i-0cab28ba985ef241e verified terminated (aws: launched 05:36Z, user-initiated stop 06:27Z). Round ≈0.85 h ≈ $1.6 (≈$1.8 with tax). Batch 199 pushed (main 16a7154cb).
+- 2026-12-22 16:46 pm: user approved a box for batch 200 (one round, then down).
+- 2026-12-22 16:49 pm: box i-02da7b8f8c95dd370 READY (batch 200 round).
+- 2026-12-22 16:57 T0213 used 7 (workspace check 0 warnings, interp cics 61/61, manual_pages 2/2, cli compile 1/1 no Skipped; target/tmp removed; box left up for the round)
+- 2026-12-22 16:58 T0214 used 8 (green, 34b7b2fe1; target/tmp deleted; box left up as asked)
+- 2026-12-22 16:59 T0215 used 9 (green, committed ff7065dc4; box left up, others in use)
+- 2026-12-22 17:00 T0208 used 10 (green, committed 5e1814974; box left up)
+- 2026-12-22 17:01 T0205 used 11
+- 2026-12-22 17:13 T0212 used 23 (box left up, others in use)
+- 2026-12-22 17:27 merge-200 (batch 200) used 10 (green, main 6b0d4db83 pushed; T0211 dropped by PM; box left up: T0211 in use until about 18:10)
+- 2026-12-22 17:42 merge-200 down (In use empty, no cargo; i-02da7b8f8c95dd370 terminated)
+- 2026-12-22 17:50 pm: box i-02da7b8f8c95dd370 verified terminated (aws: launched 07:47Z, stopped 08:42Z). Round ≈0.92 h ≈ $1.8 (≈$2.0 with tax). Batch 200 pushed (main 6b0d4db83).

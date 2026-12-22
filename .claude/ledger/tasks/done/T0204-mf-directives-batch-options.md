@@ -7,14 +7,14 @@ size: M
 estimate_h: 1.2
 actual_min: 43
 progress: 100
-state: review
+state: merged
 worktree: ../koopa-rs-t0204-mf-directives-b1
 branch: t0204-mf-directives-b1
 depends: [T0198, T0199]
 claims: [crates/cobaltite-rules/src/options.rs (MF part; not HOSTARITHMETIC/NATIVE-FLOATING-POINT lines, T0196), crates/cobaltite-rules/tests/mf_directives.rs, crates/cobaltite-rules/rules/MF-run.toml]
 evidence: tasks/T0198-audit-mf-directives-1.md and tasks/T0199-audit-mf-directives-2.md (Result tables, batch B1 of each)
 commits: [13f885735, 1516a3fa2]
-updated: 2026-12-22 15:11
+updated: 2026-12-22
 ---
 ## Brief
 Implement the options-only items of both audits (their batch B1): INITIAL"1" default accepted (GUID-757FB533); SSRANGE"3" via existing EmptyParts (HRCDRHCDIR6Q); COMP"DISPLAY" (HRCDRHCDIR1Z); ANALYZE/EANIM/GANIM/RNIM/XNIM/EDITOR/STRUCT/LOGICOPT as OnlyOutside (refused in $SET only; OC 4.1 cyadir); LITVAL-SIZE 1-3 default (HRCDRHCDIR47; P64 stays refused with reason); stale/empty reasons fixed with page IDs (BS2000, CHECKDIV"ILZERO", CURRENCY-SIGN, SWITCH-TYPE"3", DEFAULTBYTE, FDCLEAR, NOPRESERVECASE reason, the empty-message row of T0199); defects: CHECKDIV"ANSI" must not be "ignored" (VC 12.0: undefined result → refuse the undefined case), CURRENCY-SIGN must refuse PICTURE symbols. NOCANCEL: keep refused, reason "reserved for internal use" with page. Record the audits' searched-without-result lists in docs/evidence.md (en/zh/ja); add the VC 12.0 CHECKDIV page to reference/ with README row and SHA256SUMS line. Tests: mf_directives.rs rows + a behaviour test per accepted value, naming pages. Docs en/zh/ja, compatibility table. Run-time refusal items (NOCHECKDIV, COMP overflow, PARAMCOUNT, SWITCH-TYPE"2", NOKEYCHECK, COMP"PACKED" unsigned) are NOT in this task (next batch). Box down: write only, no build/commit; report "ready for EC2" with commands.
@@ -58,3 +58,7 @@ Committed 13f885735 + fix round 1516a3fa2 (review findings 1-4 and Java wording,
 - 2026-12-22 15:12 pm: delta review OK -> ready-to-merge (tip 1516a3fa2). compat.md CURRENCY-SIGN lower-case nit -> T0205.
 
 - 2026-12-22 15:32 pm: dropped from batch 199 (red): cobaltite-java tests/programs.rs:555 `options` still expects "not supported in Java: reference modification with SSRANGE(ZLEN)"; texts.rs:265 changed in 1516a3fa2. One-line test update, then next batch. State stays review.
+
+- 2026-12-22 17:01 pm: verified (T0204 4cba88222, T0205 21cf89e90), tests green; two test fixes only (SYMBSTART expectation, line split) -> ready-to-merge.
+
+- 2026-12-22 17:50 pm: merged in batch 200 (main 6b0d4db83, pushed).
