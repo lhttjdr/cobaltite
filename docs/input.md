@@ -228,6 +228,17 @@ gives the bytes as they are for any item, and needs exactly as many as that has.
 With `CHARSET"EBCDIC"` of Micro Focus texts and numbers are put in EBCDIC, as all data; a text beyond ASCII is
 refused before the run starts ([compatibility](compatibility.md), `CHARSET"EBCDIC"`).
 
+<a id="texts-of-the-description"></a>
+The texts of a description go into the data of a program as the bytes of their characters in the encoding of its source (`--encoding`), as its literals have them. Micro Focus does not convert a literal while RUNTIME-ENCODING is the encoding of the source (GUID-12D27CD2, SOURCE-ENCODING GUID-8D8BB85B), and what a program gets from outside is in that encoding too.
+
+- So with `--encoding Shift_JIS` or `EUC-JP`, `accept = ['日本語']` fills `PIC X(6)`, and equals the literal `"日本語"`; in UTF-8 it has 9 bytes.
+- This holds for the values for `ACCEPT` (HRLHLHPDF801), `parm`, whose length counts these bytes, the values of `parameters`, what `calls` set and return (CALL, HRLHLHPDF902, and `LINK` of EXEC CICS), and `environment` (ENVIRONMENT-VALUE, HRLHLHPDF80D). The texts of `cics` are in [cics.md](cics.md#values-and-characters).
+- A character which the encoding has no code for (한), or more than one (∪ is X'81BE' and X'879B' of Shift_JIS), is refused, naming it, before the program gets anything of it: `not supported: "∪" for the value 1 for ACCEPT has '∪', for which Shift_JIS, the encoding in which the source of the program is read, has no code, or more than one`. `parm` and `parameters` are refused before the program starts.
+- `{ hex = "..." }` stays as it is. ASCII has the same bytes in every encoding of a source.
+- Compiled programs do the same. Java does not yet: it puts `parm` and the values of `parameters` in UTF-8, and refuses `accept` and `calls`.
+- Not yet: `arguments`, which go in as UTF-8, as the arguments of the command line do here.
+- Tests `description_texts_*` (crates/cobaltite-interp/tests/description_texts_in_source_encoding.rs), compiled `description-texts-shift-jis-mf`, `description-parameters-euc-jp-mf`, `description-texts-refused-mf` and `cics-web-texts-shift-jis-mf` (apps/cobaltite-cli/tests/compile).
+
 ## Parameters
 
 Each has the name of a parameter, and either `value` for all of it, or `values` for the items

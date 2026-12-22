@@ -225,7 +225,8 @@ impl Machine<'_> {
 
     pub(crate) fn described_line(&mut self) -> Result1<Option<Vec<u8>>> {
         let Some(d) = &mut self.described else { return Ok(None) };
-        d.description.accepted_line(&mut d.accepted).map_err(Problem::Text)
+        let encoding = self.programs[self.current.program].source_encoding.as_deref();
+        d.description.accepted_line_in(&mut d.accepted, encoding).map_err(Problem::Text)
     }
 
     // -- items ---------------------------------------------------------------
@@ -249,9 +250,16 @@ impl Machine<'_> {
         Ok((seen_from(d.area, inside), d, range))
     }
 
-    /// Puts a value into an item. It has to fit as it is.
+    /// Puts a value into an item. It has to fit as it is. A text goes in as its bytes in UTF-8.
     pub(crate) fn give(&mut self, name: &str, kind: &Kind, range: Range<usize>, value: &Value) -> Result1<()> {
         given::give(name, kind, &mut self.memory[range], value).map_err(from_wrong)
+    }
+
+    /// The same with a text of the description, which goes in in the encoding in which the source of the current
+    /// program is read, as its literals (`given::give_in`).
+    pub(crate) fn give_in_source(&mut self, name: &str, kind: &Kind, range: Range<usize>, value: &Value) -> Result1<()> {
+        let encoding = self.programs[self.current.program].source_encoding.as_deref();
+        given::give_in(name, kind, &mut self.memory[range], value, encoding).map_err(from_wrong)
     }
 
     // -- the first program ---------------------------------------------------
@@ -301,7 +309,8 @@ impl Machine<'_> {
             return self.pcb_parameters();
         }
         let program = &self.programs[0];
-        let parm = given::given(description, &program.name, &program.parameters, &|i| program.by_value[i].is_some()).map_err(Problem::Text)?;
+        let encoding = program.source_encoding.clone();
+        let parm = given::given(description, &program.name, &program.parameters, &|i| program.by_value[i].is_some(), encoding.as_deref()).map_err(Problem::Text)?;
         if let Some(parm) = parm {
             let start = self.memory.len();
             self.memory.extend(parm);
@@ -315,7 +324,7 @@ impl Machine<'_> {
             self.memory.resize(start + record.size, 0);
             self.current.parameters.push(Some(start..self.memory.len()));
             self.tell_addresses()?;
-            self.fill_parameter(i, p, record, start, None)?;
+            self.fill_parameter(i, p, record, start, encoding.as_deref())?;
         }
         // To find the statements of SQL, a parameter which the description does not have is
         // there, but what is in it is not known.
@@ -381,10 +390,10 @@ impl Machine<'_> {
                 return Err(Problem::Text(given::cannot_set(name, item)));
             }
             let kind = d.kind.clone();
-            self.give(&item.text, &kind, range, value)?;
+            self.give_in_source(&item.text, &kind, range, value)?;
         }
         match (returning, returns) {
-            (Some(Returning::Item(to)), Some(value)) => self.give(&to.name, &to.kind, self.range(to)?, value)?,
+            (Some(Returning::Item(to)), Some(value)) => self.give_in_source(&to.name, &to.kind, self.range(to)?, value)?,
             (Some(_), _) => {}
             (None, _) => {
                 let code = &self.programs[self.current.program].return_code;

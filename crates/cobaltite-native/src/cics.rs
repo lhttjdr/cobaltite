@@ -392,7 +392,7 @@ impl Ctx {
             let kind = self.meta.kinds[kind as usize].clone();
             // SAFETY: it is within the COMMAREA.
             let target = unsafe { bytes_mut(range.start as *mut u8, range.len() as u64) };
-            given::give(&item_name.text, &kind, target, value).map_err(|w| Problem::Text(text_of(w)))?;
+            given::give_in(&item_name.text, &kind, target, value, self.meta.source_encoding.as_deref()).map_err(|w| Problem::Text(text_of(w)))?;
         }
         if let Some((of, at, size, kind)) = self.meta.programs[caller].cics.as_ref().map(|c| c.return_code) {
             let kind = self.meta.kinds[kind as usize].clone();

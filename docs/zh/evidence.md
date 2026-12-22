@@ -2686,3 +2686,18 @@ ODPI-C 可以原样传递宿主变量的字节：连接以 NLS_LANG 的字符集
 - Net Express 5.0 的日文 PDF（`reference/micro-focus/net-express-5.0-ja`）：pdftotext 得不到可读的日文，所以没有搜索。
 - Enterprise COBOL 6.1 的日文 Language Reference（SC43-3031-04）：pdftotext 也得不到可读的日文。
 - 两次网络搜索（日文和英文），关于 Micro Focus 与 NEC 或 IBM 扩展字符：只有 IBM 关于 IBM-943 和 IBM-932 的页面和关于 Shift_JIS 的一般页面。
+
+<a id="bms-namel-dbcs"></a>
+## CICS BMS：含 DBCS 字符的字段的 NAMEL（T0295，2026-12-23）
+
+NAMEL，即输入字段的长度子字段，按字节计数，DBCS 字符的字段也一样。没有页面说那里按字符计数，而给出字段单位的页面都按字节计数。
+
+- CICS TS 5.3 Application Programming Reference（SC34-7402-00），DFHMDF 的 `LENGTH`：“specifies the length (1-256 bytes) of the field”（第 940 页）；`GINIT`：“the length must be even and is the number of bytes in the string (that is, not the number of DBCS characters)”（第 939 页）；`SOSI`：SO 和 SI “both occupy a single screen position”（第 944 页）。
+- CICS TS 5.3 Application Programming Guide（SC34-7401-00），“Formatted screen input”：“The length subfield tells how many characters were sent. A 3270 terminal sends only non-null characters”（第 817 页）。它没有谈到 DBCS 字段；输入子字段是 `LENGTH` 字节的字段。
+- Enterprise Developer 11.0（日文），BMS 画面设计器的消息 CASXB0012E：“When PS=8, LENGTH= must be even”（`reference/micro-focus/enterprise-developer-11.0-ja/CASXB0000-CASXB0019-JUMP-OFF.html`）：纯 DBCS 字符的字段，其长度按字节计。
+
+搜索而无结果：
+
+- 在 SC34-7402-00 和 SC34-7401-00 中搜索 DBCS、double-byte、SOSI、PS 和 “length subfield”：没有关于 DBCS 字段中 L 子字段单位的内容。
+- CICS/MVS 2.1.2 Application Programmer's Reference（SC33-0512-1，1991）中搜索 DBCS、SOSI 和 “length field”：只有 SOSI 操作数。
+- 在 `reference/micro-focus/**` 中搜索含 DBCS、SOSI 或 PS=8 的 DFHMDF 页面（含 DFHMDF 的 31 页）：只有画面设计器的 DBCS 属性页（GUID-74BC8833、GUID-76F77551）、终端类型的 SOSI（HRMTRHCSDS08）和 CASXB 消息。

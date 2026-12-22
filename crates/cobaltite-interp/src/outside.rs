@@ -3,7 +3,7 @@
 
 use cobaltite_ir::{Operand, Outside, Place};
 use cobaltite_rules::Surroundings;
-use cobaltite_runtime::outside::{is_same_variable, os_name, os_variable, shown_os_name, trimmed_name};
+use cobaltite_runtime::outside::{os_name, os_variable, shown_os_name, trimmed_name};
 use cobaltite_runtime::{move_to, Decimal, Source};
 
 use crate::exceptions::Exception;
@@ -116,14 +116,13 @@ impl Machine<'_> {
     fn variable_into(&mut self, name: &[u8], to: &Place, keeps: bool) -> Result1<bool> {
         let shown = self.shown_variable(name);
         let described = self.described.as_ref().map(|d| d.description());
+        // A value of the description is in the encoding of the source, as a literal (see `Description::variable_in`).
+        let encoding = self.programs[self.current.program].source_encoding.as_deref();
         let value = self
             .changed
             .value_of(name, |name| match described {
                 None => os_variable(name),
-                Some(d) => match d.environment.iter().find(|(n, _)| is_same_variable(n, &shown)) {
-                    Some((_, value)) => Ok(value.clone().map(String::into_bytes)),
-                    None => Err(cobaltite_runtime::outside::not_described(&shown)),
-                },
+                Some(d) => d.variable_in(&shown, encoding),
             })
             .map_err(Problem::Text)?;
         if value.is_some() || !keeps {

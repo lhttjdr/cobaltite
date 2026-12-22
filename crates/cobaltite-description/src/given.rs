@@ -147,6 +147,23 @@ pub fn give_text_bytes(name: &str, kind: &Kind, target: &mut [u8], bytes: &[u8],
     Ok(())
 }
 
+/// The bytes of a text of the description which goes into the data of a program as it is, such as a value for
+/// ACCEPT, `parm` or that of an environment variable: those of its characters in `encoding`, the encoding in which
+/// the source of the program is read (`None`: UTF-8), as a literal of the program has them, and as [`give_in`] puts
+/// a text. `what` names it: a character which the encoding has no code for, or more than one (U+7E8A in Shift_JIS,
+/// X'ED40' and X'FA5C'), is refused, naming it.
+pub fn text_bytes(what: &str, text: &str, encoding: Option<&str>) -> Result<Vec<u8>, String> {
+    if text.is_ascii() || cobaltite_core::util::is_utf8(encoding) {
+        return Ok(text.as_bytes().to_vec());
+    }
+    cobaltite_core::util::encode_with(text, encoding).map_err(|c| {
+        let encoding = encoding.unwrap_or("UTF-8");
+        format!(
+            "in the description of the input, not supported: {text:?} for {what} has {c:?}, for which {encoding}, the encoding in which the source of the program is read, has no code, or more than one"
+        )
+    })
+}
+
 // -- the first program ---------------------------------------------------------
 
 /// With CHARSET"EBCDIC" (HRCDRHCDIR1T), checks before the first program starts that every text which the
@@ -180,8 +197,9 @@ pub fn texts_in_ebcdic(d: &Description) -> Result<(), String> {
 
 /// Checks that what a description gives the first program, `program` with the parameters
 /// `names`, goes with it. With `parm` gives the one parameter: the length of the text in two
-/// bytes, and then the text. `by_value` tells whether a parameter is BY VALUE.
-pub fn given(d: &Description, program: &str, names: &[String], by_value: &dyn Fn(usize) -> bool) -> Result<Option<Vec<u8>>, String> {
+/// bytes, and then the text. `by_value` tells whether a parameter is BY VALUE. The text is in `encoding`, that of the
+/// source of the program, and its length counts those bytes (see [`text_bytes`]).
+pub fn given(d: &Description, program: &str, names: &[String], by_value: &dyn Fn(usize) -> bool, encoding: Option<&str>) -> Result<Option<Vec<u8>>, String> {
     if let Some(parm) = &d.parm {
         if names.len() != 1 {
             return Err(format!("there is a `parm` in the description of the input, but {program} has {} parameters, not one", names.len()));
@@ -189,9 +207,14 @@ pub fn given(d: &Description, program: &str, names: &[String], by_value: &dyn Fn
         if by_value(0) {
             return Err(format!("there is a `parm` in the description of the input, but {program} has {} BY VALUE", names[0]));
         }
-        let mut bytes = (parm.len() as u16).to_be_bytes().to_vec();
+        let text = text_bytes("`parm`", parm, encoding)?;
+        // Its length has to fit into a halfword, in the bytes of the encoding.
+        if text.len() > i16::MAX as usize {
+            return Err(format!("parm is too long: it has {} bytes in {}, and its length has to fit into a halfword", text.len(), encoding.unwrap_or("UTF-8")));
+        }
+        let mut bytes = (text.len() as u16).to_be_bytes().to_vec();
         // The length is binary; the text is EBCDIC with CHARSET"EBCDIC", as all data (prnals 8.11).
-        bytes.extend(charset::from_ascii_bytes(parm.as_bytes()));
+        bytes.extend(charset::from_ascii_bytes(&text));
         return Ok(Some(bytes));
     }
     let given = d.parameters.iter().map(|p| &p.name);

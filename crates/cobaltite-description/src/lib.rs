@@ -684,15 +684,17 @@ impl Description {
     }
 
     /// What ACCEPT gets, when `accepted` lines were taken before; `None` if it reads the
-    /// standard input.
-    pub fn accepted_line(&self, accepted: &mut usize) -> Result<Option<Vec<u8>>, String> {
+    /// standard input. The line is in `encoding`, that in which the source of the program is read,
+    /// see [`given::text_bytes`].
+    pub fn accepted_line_in(&self, accepted: &mut usize, encoding: Option<&str>) -> Result<Option<Vec<u8>>, String> {
         match &self.accept {
             Some(Accept::Standard) => Ok(None),
             None => Err("there is no `accept` in the description of the input".into()),
             Some(Accept::Lines(all)) => match all.get(*accepted) {
                 Some(line) => {
+                    let bytes = given::text_bytes(&format!("the value {} for ACCEPT", *accepted + 1), line, encoding)?;
                     *accepted += 1;
-                    Ok(Some(line.clone().into_bytes()))
+                    Ok(Some(bytes))
                 }
                 None => Err(format!("the description of the input has {} values for ACCEPT, but this is another one", all.len())),
             },
@@ -704,6 +706,18 @@ impl Description {
         match &self.accept {
             Some(Accept::Lines(all)) if accepted < all.len() => Some(format!("{} of the {} values for ACCEPT", all.len() - accepted, all.len())),
             _ => None,
+        }
+    }
+
+    /// The value of the environment variable `shown` (its name as characters), as the program gets it: `None` if
+    /// it is not set. It is in `encoding`, that in which the source of the program is read, see
+    /// [`given::text_bytes`]. A variable which the description does not have is refused.
+    pub fn variable_in(&self, shown: &str, encoding: Option<&str>) -> Result<Option<Vec<u8>>, String> {
+        use cobaltite_runtime::outside::{is_same_variable, not_described};
+        match self.environment.iter().find(|(n, _)| is_same_variable(n, shown)) {
+            Some((name, Some(value))) => given::text_bytes(&format!("environment.{name}"), value, encoding).map(Some),
+            Some((_, None)) => Ok(None),
+            None => Err(not_described(shown)),
         }
     }
 

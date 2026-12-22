@@ -152,7 +152,7 @@ impl Ctx {
     /// What ACCEPT gets from the description. `None` if it reads the standard input.
     pub(crate) fn described_line(&mut self) -> Option<Vec<u8>> {
         let d = self.described.as_mut()?;
-        match d.description.accepted_line(&mut d.accepted) {
+        match d.description.accepted_line_in(&mut d.accepted, self.meta.source_encoding.as_deref()) {
             Ok(line) => line,
             Err(text) => self.fail(&text),
         }
@@ -176,10 +176,8 @@ impl Ctx {
         let shown = self.shown_os_name(name);
         match self.description() {
             None => cobaltite_runtime::outside::os_variable(name),
-            Some(d) => match d.environment.iter().find(|(n, _)| cobaltite_runtime::outside::is_same_variable(n, &shown)) {
-                Some((_, value)) => Ok(value.clone().map(String::into_bytes)),
-                None => Err(cobaltite_runtime::outside::not_described(&shown)),
-            },
+            // In the encoding of the source, as a literal (see `Description::variable_in`).
+            Some(d) => d.variable_in(&shown, self.meta.source_encoding.as_deref()),
         }
     }
 
@@ -273,7 +271,7 @@ impl Ctx {
         }
         let p = &self.meta.programs[0];
         let by_value = |i: usize| p.by_value.get(i).copied().unwrap_or(false);
-        let made = match given::given(&description, &p.name, &p.parameters, &by_value) {
+        let made = match given::given(&description, &p.name, &p.parameters, &by_value, self.meta.source_encoding.as_deref()) {
             Ok(Some(parm)) => Ok(vec![parm]),
             Ok(None) => self.fill_parameters(&description),
             Err(text) => Err(text),
@@ -296,7 +294,7 @@ impl Ctx {
                 DataArea::Parameter(n) if n as usize > i => Err(Wrong::Text(statements::missing_parameter(&p.parameters[n as usize]))),
                 _ => Ok(0),
             };
-            if !given::fill_parameter(i, given, record, &items, &p.name, &mut bytes, &mut area, None).map_err(text_of)?.is_empty() {
+            if !given::fill_parameter(i, given, record, &items, &p.name, &mut bytes, &mut area, self.meta.source_encoding.as_deref()).map_err(text_of)?.is_empty() {
                 return Err(format!("not supported in compiled programs: `rest = \"unknown\"` for the parameter {}", given.name));
             }
             all.push(bytes);
@@ -477,14 +475,14 @@ pub unsafe extern "C" fn cbl_described_call(
         let kind = ctx.kind(kind).clone();
         // SAFETY: it is within an argument BY REFERENCE.
         let target = bytes_mut(range.start as *mut u8, range.len() as u64);
-        if let Err(w) = given::give(&item_name.text, &kind, target, value) {
+        if let Err(w) = given::give_in(&item_name.text, &kind, target, value, ctx.meta.source_encoding.as_deref()) {
             ctx.fail(&text_of(w));
         }
     }
     let result = match (how, returns) {
         (RETURNS_ITEM, Some(value)) => {
             let kind = ctx.kind(returning_kind).clone();
-            given::give(&ctx.meta.texts[returning_name as usize], &kind, bytes_mut(returning, returning_len), value)
+            given::give_in(&ctx.meta.texts[returning_name as usize], &kind, bytes_mut(returning, returning_len), value, ctx.meta.source_encoding.as_deref())
         }
         (RETURNS_ITEM | RETURNS_NOTHING, _) => Ok(()),
         _ => {

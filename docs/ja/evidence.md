@@ -2687,3 +2687,18 @@ Shift_JIS で 2 つのコードを持つ文字、たとえば ≒ の X'8790'（
 - Net Express 5.0 の日本語 PDF（`reference/micro-focus/net-express-5.0-ja`）：pdftotext で読める日本語が得られず、検索していない。
 - Enterprise COBOL 6.1 の日本語版 Language Reference（SC43-3031-04）：pdftotext で読める日本語が得られない。
 - Micro Focus と NEC・IBM 拡張文字についての Web 検索 2 回（日本語と英語）：IBM-943 と IBM-932 についての IBM のページと、Shift_JIS 一般のページだけ。
+
+<a id="bms-namel-dbcs"></a>
+## CICS BMS：DBCS 文字のフィールドの NAMEL（T0295、2026-12-23）
+
+入力フィールドの長さサブフィールドである NAMEL は、DBCS 文字のフィールドでもバイトを数えます。そこで文字を数えるとするページはなく、フィールドの単位を述べるページはどれもバイトで数えます。
+
+- CICS TS 5.3 Application Programming Reference（SC34-7402-00）、DFHMDF の `LENGTH`：「specifies the length (1-256 bytes) of the field」（p. 940）。`GINIT`：「the length must be even and is the number of bytes in the string (that is, not the number of DBCS characters)」（p. 939）。`SOSI`：SO と SI は「both occupy a single screen position」（p. 944）。
+- CICS TS 5.3 Application Programming Guide（SC34-7401-00）、「Formatted screen input」：「The length subfield tells how many characters were sent. A 3270 terminal sends only non-null characters」（p. 817）。DBCS のフィールドには触れていません。入力サブフィールドは `LENGTH` バイトのフィールドです。
+- Enterprise Developer 11.0（日本語）、BMS ペインターのメッセージ CASXB0012E：「When PS=8, LENGTH= must be even」（`reference/micro-focus/enterprise-developer-11.0-ja/CASXB0000-CASXB0019-JUMP-OFF.html`）：純粋な DBCS 文字のフィールドの長さはバイトです。
+
+検索して見つからなかったもの：
+
+- SC34-7402-00 と SC34-7401-00 で DBCS、double-byte、SOSI、PS、「length subfield」：DBCS のフィールドでの L サブフィールドの単位についての記述はない。
+- CICS/MVS 2.1.2 Application Programmer's Reference（SC33-0512-1、1991）で DBCS、SOSI、「length field」：SOSI オペランドだけ。
+- `reference/micro-focus/**` で DBCS、SOSI、PS=8 を含む DFHMDF のページ（DFHMDF を含む 31 ページ）：ペインターの DBCS プロパティのページ（GUID-74BC8833、GUID-76F77551）、端末タイプの SOSI（HRMTRHCSDS08）、CASXB メッセージだけ。

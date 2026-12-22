@@ -183,7 +183,7 @@ pub trait Webs: Executes {
         let (request, http) = self.http()?;
         self.no_conversion(c)?;
         let data = match http.method.as_str() {
-            "GET" => http.query.clone().unwrap_or_default().into_bytes(),
+            "GET" => self.text_in_program("the query string of `cics.web`", http.query.as_deref().unwrap_or_default())?,
             "POST" => match content_type(&http).as_deref().map(media_type) {
                 Some(t) if t.eq_ignore_ascii_case("application/x-www-form-urlencoded") => request.body,
                 Some(t) if t.eq_ignore_ascii_case("multipart/form-data") => {
@@ -207,7 +207,7 @@ pub trait Webs: Executes {
     fn query(&self, c: &Command<Self::Parts>) -> Done<Pairs> {
         let (_, http) = self.http()?;
         self.no_conversion(c)?;
-        let data = http.query.unwrap_or_default().into_bytes();
+        let data = self.text_in_program("the query string of `cics.web`", http.query.as_deref().unwrap_or_default())?;
         // "No keyword parameters were supplied in the HTTP request."
         if data.is_empty() {
             return raised("INVREQ", 13);
@@ -221,7 +221,9 @@ pub trait Webs: Executes {
         if http.headers.is_empty() {
             return raised("INVREQ", 43);
         }
-        Ok(http.headers.iter().map(|(n, v)| (n.as_bytes().to_vec(), v.as_bytes().to_vec())).collect())
+        // In the characters of the program, as CICS gives them (see the top): those of the encoding of the source.
+        let text = |what: &str, t: &str| self.text_in_program(&format!("{what} of `cics.web`"), t);
+        http.headers.iter().map(|(n, v)| Ok((text("the name of an HTTP header", n)?, text(&format!("the HTTP header {n}"), v)?))).collect()
     }
 
     /// The name which an option has, of NAMELENGTH bytes, or as many as it has: "LENGERR 1: The
@@ -415,7 +417,8 @@ pub trait Webs: Executes {
                     }
                 }
             }
-            if self.puts_part(c, area, length, room as usize, text.as_bytes(), false)? {
+            let text = self.text_in_program(&format!("{area} of `cics.web`"), text)?;
+            if self.puts_part(c, area, length, room as usize, &text, false)? {
                 first.get_or_insert(truncated);
             }
         }

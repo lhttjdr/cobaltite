@@ -2705,3 +2705,18 @@ Searched without result:
 - The Japanese PDFs of Net Express 5.0 (`reference/micro-focus/net-express-5.0-ja`): pdftotext gives no readable Japanese, so they were not searched.
 - The Japanese Language Reference of Enterprise COBOL 6.1 (SC43-3031-04): pdftotext gives no readable Japanese either.
 - Two web searches (Japanese and English) for Micro Focus and NEC or IBM extended characters: only IBM's pages on IBM-943 and IBM-932 and general pages on Shift_JIS.
+
+<a id="bms-namel-dbcs"></a>
+## CICS BMS: NAMEL of a field with DBCS characters (T0295, 2026-12-23)
+
+NAMEL, the length subfield of an input field, counts bytes, also in a field of DBCS characters. No page says that it counts characters there, and every page that gives a unit for the field counts bytes.
+
+- CICS TS 5.3 Application Programming Reference (SC34-7402-00), DFHMDF `LENGTH`: "specifies the length (1-256 bytes) of the field" (p. 940); `GINIT`: "the length must be even and is the number of bytes in the string (that is, not the number of DBCS characters)" (p. 939); `SOSI`: SO and SI "both occupy a single screen position" (p. 944).
+- CICS TS 5.3 Application Programming Guide (SC34-7401-00), "Formatted screen input": "The length subfield tells how many characters were sent. A 3270 terminal sends only non-null characters" (p. 817). It does not speak of DBCS fields; the input subfield is the field of `LENGTH` bytes.
+- Enterprise Developer 11.0 (Japanese), BMS painter messages, CASXB0012E: "When PS=8, LENGTH= must be even" (`reference/micro-focus/enterprise-developer-11.0-ja/CASXB0000-CASXB0019-JUMP-OFF.html`): a field of pure DBCS characters has its length in bytes.
+
+Searched without result:
+
+- SC34-7402-00 and SC34-7401-00 for DBCS, double-byte, SOSI, PS and "length subfield": nothing on the unit of the L subfield in a DBCS field.
+- CICS/MVS 2.1.2 Application Programmer's Reference (SC33-0512-1, 1991) for DBCS, SOSI and "length field": the SOSI operand only.
+- `reference/micro-focus/**` for DFHMDF pages with DBCS, SOSI or PS=8 (31 pages with DFHMDF): only the painter's DBCS property page (GUID-74BC8833, GUID-76F77551), SOSI of the terminal type (HRMTRHCSDS08) and the CASXB messages.
