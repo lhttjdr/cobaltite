@@ -57,12 +57,13 @@ fn caller(data: &str, statements: &str) -> String {
 }
 
 /// HRLHLHPDF902: CALL of a literal or an item with the Japanese PROGRAM-ID and ENTRY name finds them, in
-/// Shift_JIS and EUC-JP; CANCEL of the name makes the next CALL find the program in its initial state.
+/// Shift_JIS and EUC-JP; CANCEL of the name makes the next CALL find the program in its initial state. A
+/// DBCS literal (N"..." with DBCS, HRCDRHCDIR2I) names it too, in the encoding of the source.
 #[test]
 fn run_time_names_call_and_cancel_japanese_programs_hrlhlhpdf902() {
-    let statements = "    CALL \"日本語\"\n    CALL N\n    CALL \"入口\"\n    CALL E\n    CANCEL \"日本語\"\n    CALL N\n    CANCEL N\n    CALL \"日本語\"";
+    let statements = "    CALL \"日本語\"\n    CALL N\n    CALL \"入口\"\n    CALL E\n    CANCEL \"日本語\"\n    CALL N\n    CANCEL N\n    CALL \"日本語\"\n    CALL N\"日本語\"\n    CALL N\"入口\"\n    CANCEL N\"日本語\"\n    CALL N";
     for encoding in ENCODINGS {
-        assert_eq!(shown(&[&caller("", statements), CALLED], encoding), "IN 1\nIN 2\nENTRY\nENTRY\nIN 1\nIN 1\n", "{encoding}");
+        assert_eq!(shown(&[&format!("$SET DBCS\"3\"\n{}", caller("", statements)), CALLED], encoding), "IN 1\nIN 2\nENTRY\nENTRY\nIN 1\nIN 1\nIN 2\nENTRY\nIN 1\n", "{encoding}");
     }
 }
 

@@ -142,7 +142,9 @@ IBM 方言では、マルチバイト文字（ソースの符号化で 2 バイ�
 - 対象は ENTRY（HRLHLHPDF902）、EXTERNAL データ、METHOD-ID（HRLHLHOOXT07）、CLASS-CONTROL のクラスのファイル、クラスの Java 名、EXEC CICS の MAP、MAPNAME が作る名前（HRCDRHCDIR8X）です。
 - CALL や CANCEL の national リテラルも、ソースのエンコーディングで渡します。
 - 入口点の名前の 127 バイトの上限（HRPGRHPROG03）は、ソースのエンコーディングのバイトで数えます。漢字 60 文字は Shift_JIS では 120 バイト、UTF-8 では 180 バイトです。
-- `CHARSET"EBCDIC"` では、名前は EBCDIC リテラルの ASCII 文字で、CALL と同じです（HRCDRHCDIR1T）。
+- `CHARSET"EBCDIC"` では、名前は EBCDIC リテラルの ASCII 文字で、CALL と同じです（HRCDRHCDIR1T）。ASCII 以外のバイトは拒否します。名前の中でそれがどの文字かを述べたページはありません（HRCDRHCDIR1T と Server Express 2.0 の prnals 8.11 を確認）。
+- MAPNAME で拒否するもの：PROGRAM-ID、ENTRY、CALL、CANCEL の、ASCII 以外の文字を含み 8 バイトを超える名前。MAPNAME は「先頭 8 文字」を残しますが、2 バイトの文字を 1 文字と数えるか 2 と数えるかを述べたページはありません（Visual COBOL 11.0 の HRCDRHCDIR8X、Object COBOL 4.1 と Server Express 2.0 から 5.0 の cyadir）。8 バイト以下の名前はどちらでも同じです。
+- UTF-8 でないソースの national リテラル（`N"…"`）はその文字です。中間表現への変換が内部エラーで止まることはなくなりました。
 - 中間表現への変換時に拒否するもの：エンコーディングの文字でないバイトを含む名前。16 進リテラルで起こりえます。`ENTRY X"81FD": bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read`。
 - テストファイル `crates/cobaltite-interp/tests/names_in_source_encoding.rs`（Shift_JIS と EUC-JP）。
 

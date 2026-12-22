@@ -43,6 +43,7 @@ impl Lowerer<'_> {
         // refuse it, as it does the name of CANCEL.
         let (text, name) = match self.program.settings.maps_names {
             true => {
+                self.refuses_mapname(&self.bytes_of_name(&text, "ENTRY", literal)?, &text, "ENTRY", literal)?;
                 let mapped = cobaltite_rules::options::mapped_name(text.trim_matches([' ', '\0']));
                 let bytes = self.bytes_of_name(&mapped, "ENTRY", literal)?;
                 (mapped, bytes)

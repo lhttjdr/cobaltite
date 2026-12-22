@@ -574,6 +574,10 @@ fn program<'a>(
         Unit::Method(m) => m.name.clone(),
     };
     if matches!(unit, Unit::Program) {
+        if p.settings.maps_names && p.parent.is_none() {
+            let bytes = l.bytes_of_name(&written_name, "PROGRAM-ID", &heading).map_err(|e| vec![e])?;
+            l.refuses_mapname(&bytes, &written_name, "PROGRAM-ID", &heading).map_err(|e| vec![e])?;
+        }
         if let Some(other) = same_by_mapname(model, id) {
             return Err(wrong(format!("not supported: {} and {other}, which MAPNAME gives the same name {}", p.name, by_mapname(p, &p.name.to_uppercase()))));
         }
@@ -2168,17 +2172,36 @@ impl<'a> Lowerer<'a> {
     /// as a hexadecimal literal can have, are refused, naming them: as U+FFFD the name would be
     /// another one.
     pub fn name_of(&self, bytes: &[u8], what: &str, node: &Tree) -> Result<String> {
-        let ascii;
-        let bytes = if self.is_ebcdic() {
-            ascii = bytes.iter().map(|b| charset::to_ascii(*b)).collect::<Vec<_>>();
-            &ascii
-        } else {
-            bytes
-        };
+        if self.is_ebcdic() {
+            // CALL makes the bytes of its literal ASCII (prnals 8.11 of Server Express 2.0), and so is
+            // the name here. Which characters EBCDIC bytes beyond ASCII are no page tells: the
+            // source is taken to be in the code page 437 there (8.11), CHARSET"EBCDIC" names CCSID
+            // 37 for data (HRCDRHCDIR1T), and neither says it of names.
+            let ascii = bytes.iter().map(|b| charset::to_ascii(*b)).collect::<Vec<_>>();
+            return match String::from_utf8(ascii).ok().filter(|n| n.is_ascii()) {
+                Some(name) => Ok(name),
+                None => error(node, format!("not supported: {what} {} with CHARSET\"EBCDIC\", a name with bytes which are no ASCII character, as no page tells which characters they are in a name: HRCDRHCDIR1T (CCSID 37 for data) and prnals 8.11 of Server Express 2.0 (the source in code page 437, CALL literals in ASCII) were read", text_of(node).trim())),
+            };
+        }
         match cobaltite_core::util::decode_strict_with(bytes, self.source_encoding().as_deref()) {
             Ok(name) => Ok(name),
             Err(e) => error(node, format!("{what} {}: {e}, the encoding in which the source is read", text_of(node).trim())),
         }
+    }
+
+    /// [MF] MAPNAME keeps the "first eight characters" of a name (HRCDRHCDIR8X of Visual COBOL 11.0;
+    /// the same in cyadir of Object COBOL 4.1 and Server Express 2.0 to 5.0). No page tells whether a
+    /// character of more than one byte counts as one or as its bytes, so a name of characters other
+    /// than ASCII with more than 8 bytes, which one count cuts and the other does not, or cuts
+    /// elsewhere, is refused. `bytes` are those of the name in the encoding of the source.
+    pub fn refuses_mapname(&self, bytes: &[u8], name: &str, what: &str, node: &Tree) -> Result<()> {
+        let from = bytes.iter().position(|b| !matches!(b, b' ' | 0)).unwrap_or(bytes.len());
+        let to = bytes.iter().rposition(|b| !matches!(b, b' ' | 0)).map_or(from, |i| i + 1);
+        let bytes = &bytes[from..to];
+        if !self.program.settings.maps_names || bytes.is_ascii() || bytes.len() <= 8 {
+            return Ok(());
+        }
+        error(node, mapname_refusal(what, name.trim_matches([' ', '\0']), bytes.len()))
     }
 
     /// The bytes of a name in the encoding of the source, as CALL passes it and [`Lowerer::name_of`]
@@ -2214,4 +2237,12 @@ pub(crate) fn source_of(operand: &Operand) -> Source<'_> {
 /// A LINE SEQUENTIAL file can be opened I-O, see `Program::rewrites_lines`.
 fn rewrites_lines(rules: &Rules, settings: &cobaltite_rules::options::Settings) -> bool {
     rules.has_gnucobol_statuses || rules.lines_of_micro_focus && settings.flags.rewrite_ls
+}
+
+/// [MF] Why MAPNAME is refused with a name of characters other than ASCII of more than 8 bytes: see
+/// [`Lowerer::refuses_mapname`].
+pub(crate) fn mapname_refusal(what: &str, name: &str, bytes: usize) -> String {
+    format!(
+        "not supported: {what} {name} with MAPNAME, a name of characters other than ASCII in {bytes} bytes: MAPNAME keeps its \"first eight characters\", and no page tells whether a character of more than one byte counts as one or as its bytes (HRCDRHCDIR8X of Visual COBOL 11.0, and cyadir of Object COBOL 4.1 and Server Express 2.0 to 5.0, were read)"
+    )
 }
