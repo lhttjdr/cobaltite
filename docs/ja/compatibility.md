@@ -2703,6 +2703,7 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
 - これは行を読むときに、指令や領域より前に行い、プロジェクトのタブ長とタブ位置の代わりになります：タブ位置が固定形式と可変形式の領域を決め、リテラル中のタブも空白になります。
 - `NO-SOURCETABSTOP` ではタブを埋めません：タブは 1 桁で、リテラルの中では x"09" のままです。これがそのページの説明する用途です。
 - `--dialect MF` では、`SOURCETABSTOP` のタブ位置と異なる `--tab-length`（`SOURCETABSTOP"4"` があるときの明示的な 8 も含む）と `--tab-stops` は、効果のないまま無視せず、すべてのコマンドで拒否します。
+- プロジェクトと、デスクトップアプリおよび言語サーバーの設定も同じです。構文が Micro Focus のもの（`dialect = "mf"` で、`syntax` や規則が別の構文を指定していない場合）では、`cobaltite.toml` で設定していない `tab-length` は `SOURCETABSTOP` の値（`NO-SOURCETABSTOP` では 1）になるので、桁は読み取りと同じに表示されます。別の値に設定した `tab-length`（override 内も含む）と `tab-stops` は拒否し、設定のタブ幅やタブ位置がそれと異なる場合も拒否します。
 - `cobaltite detect` も同じタブ位置で読みます（[dialect-versions.md](dialect-versions.md#detect-の判定方法)）。IDE だけの既定である 4 桁ごとのタブ位置をあわせて試すことはもうしません。コマンド行のビルドでは得られない読み方で方言が決まらないようにするためです。
 - ページの日本語の文は `NO-SOURCETABSTOP` で空白が挿入されるとしていますが、これはその用途に反します。Visual COBOL 8.0 のページも同じで、それより古いマニュアル（Net Express 3.0 から 4.0、Server Express 2.0 と 4.0 SP2、Object COBOL 4.1）にはこの指令がありません。
 

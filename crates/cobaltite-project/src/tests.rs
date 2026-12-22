@@ -677,3 +677,56 @@ fn cobsql_in_free_format_by_directives() {
     let fixed = Project::new(&f.0, Config::parse("[source]\ndialect = \"mf\"\n").unwrap()).unwrap();
     assert_eq!(fixed.settings_for(&f.0.join("a.cbl")).sql, SqlPrecompiler::None);
 }
+
+/// Micro Focus has no tab length of a project: a tab is padded to the stops of SOURCETABSTOP from outside the
+/// source, every 8 columns without it, and is one column with NO-SOURCETABSTOP (HRCDRHCDIRCE of Visual COBOL
+/// 11.0). With the dialect `mf` a `tab-length` which is not set is that; one which differs, also in an
+/// override, and any `tab-stops` are refused, never ignored; one which is the same is taken. Other dialects
+/// keep theirs.
+#[test]
+fn micro_focus_tabs_are_those_of_sourcetabstop_hrcdrhcdirce() {
+    // Rules of Micro Focus, but with the syntax of IBM.
+    let ibm_syntax = b"format = 1\nname = \"ibm-syntax\"\nextends = [\"MF\"]\nsyntax = \"IBM\"\n";
+    let f = Folder::new("mf-tabs", &[("a.cbl", FIXED), ("cobol.dir", b"SOURCETABSTOP\"3\"\n"), ("ibm-syntax.toml", ibm_syntax)]);
+    let file = f.0.join("a.cbl");
+    let settings = |text: &str| Project::new(&f.0, Config::parse(text).unwrap()).unwrap().settings_for(&file);
+    let taken = |text: &str| {
+        let s = settings(text);
+        assert_eq!(s.refused, Vec::<String>::new(), "{text}");
+        s.tab_length
+    };
+    // Not set: that of SOURCETABSTOP, from cobol.dir or from the directives of the project after it.
+    assert_eq!(taken("[source]\ndialect = \"mf\"\n"), 3);
+    assert_eq!(taken("[source]\ndialect = \"mf\"\ndirectives = [\"SOURCETABSTOP\\\"4\\\"\"]\n"), 4);
+    assert_eq!(taken("[source]\ndialect = \"mf\"\ndirectives = [\"NOSOURCETABSTOP\"]\n"), 1);
+    // The same is taken.
+    assert_eq!(taken("[source]\ndialect = \"mf\"\ntab-length = 3\n"), 3);
+    let refused = |text: &str| settings(text).refused.first().cloned().unwrap_or_default();
+    for (text, given) in [
+        ("[source]\ndialect = \"mf\"\ntab-length = 8\n", "tab-length = 8 in cobaltite.toml:"),
+        ("[source]\ndialect = \"mf\"\ntab-stops = [7, 11]\n", "tab-stops in cobaltite.toml:"),
+        ("[source]\ndialect = \"mf\"\ntab-length = 4\ntab-stops = [7]\n", "tab-length = 4 and tab-stops in cobaltite.toml:"),
+        ("[source]\ndialect = \"mf\"\n[[override]]\nfiles = \"*.cbl\"\ntab-length = 4\n", "tab-length = 4 in cobaltite.toml:"),
+        // That of [source] is for this file too.
+        ("[source]\ntab-length = 4\n[[override]]\nfiles = \"*.cbl\"\ndialect = \"mf\"\n", "tab-length = 4 in cobaltite.toml:"),
+    ] {
+        let why = refused(text);
+        assert!(why.starts_with(given) && why.contains("SOURCETABSTOP (HRCDRHCDIRCE), here every 3 columns"), "{text}: {why}");
+    }
+    // Other dialects: the tab length of the project, 8 if it is not set.
+    assert_eq!(taken("[source]\ndialect = \"ibm\"\n"), 8);
+    assert_eq!(taken("[source]\ndialect = \"ibm\"\ntab-length = 4\ntab-stops = [7]\n"), 4);
+    // By the syntax, which the rules may name, as the backend reads (cobaltite_backend::session::syntax_of,
+    // through crate::syntax_of): rules with another one than that of Micro Focus keep the tab length with the
+    // dialect `mf`, and rules with that of Micro Focus take it with another dialect, whose directives from
+    // outside are none, so the stops are every 8 columns.
+    for rules in ["rules = [\"IBM\"]", "rules = [\"ibm-syntax.toml\"]", "syntax = \"IBM\""] {
+        assert_eq!(taken(&format!("[source]\ndialect = \"mf\"\n{rules}\n")), 8, "{rules}");
+        assert_eq!(taken(&format!("[source]\ndialect = \"mf\"\n{rules}\ntab-length = 4\ntab-stops = [7]\n")), 4, "{rules}");
+    }
+    assert_eq!(taken("[source]\ndialect = \"ibm\"\nrules = [\"MF\"]\n"), 8);
+    let why = refused("[source]\ndialect = \"ibm\"\nrules = [\"MF\"]\ntab-length = 4\n");
+    assert!(why.starts_with("tab-length = 4 in cobaltite.toml:") && why.contains("here every 8 columns"), "{why}");
+    // Not set, it is not written either.
+    assert!(!update("", &Config::parse("[source]\ndialect = \"mf\"\n").unwrap()).unwrap().contains("tab-length"));
+}

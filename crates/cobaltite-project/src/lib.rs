@@ -189,7 +189,7 @@ impl Project {
             dialog_system: c.source.dialog_system,
             transactions: c.cics.transactions.clone(),
             encoding: c.source.encoding.clone(),
-            tab_length: c.source.tab_length,
+            tab_length: c.source.tab_length.unwrap_or(ParserSettings::default().tab_length),
             tab_stops: c.source.tab_stops.clone(),
             source_extensions: c.source.extensions.clone(),
             preprocessing: c.copybooks.expand,
@@ -214,6 +214,8 @@ impl Project {
             custom_columns: c.columns.clone(),
             refused: Vec::new(),
         };
+        // The tab length which is set, told apart from the default.
+        let mut tab_length = c.source.tab_length;
         let relative = self.relative(path);
         for (o, globs) in c.overrides.iter().zip(&self.overrides) {
             if !relative.as_ref().is_some_and(|r| globs.is_match(r)) {
@@ -260,6 +262,7 @@ impl Project {
             }
             if let Some(x) = o.tab_length {
                 s.tab_length = x;
+                tab_length = Some(x);
             }
             if let Some(x) = &o.tab_stops {
                 s.tab_stops = x.clone();
@@ -267,6 +270,9 @@ impl Project {
             if let Some(x) = o.expand {
                 s.preprocessing = x;
             }
+        }
+        if let Err(why) = micro_focus_tabs(&mut s, tab_length) {
+            s.refused.push(why);
         }
         self.imply_format(path, &mut s);
         s
@@ -376,6 +382,87 @@ impl Project {
         out.dedup_by(|a, b| a.path == b.path);
         out
     }
+}
+
+/// The rules of the settings: those of `rules`, built-in names or rule files with absolute paths, else the
+/// built-in ones of `dialect`; then for `syntax`, as [`Rules::with_syntax`](cobaltite_rules::Rules::with_syntax).
+/// The backend reads with these (cobaltite_backend::session::rules), and the project decides tabs with them.
+pub fn rules_of(settings: &ParserSettings) -> Result<std::sync::Arc<cobaltite_rules::Rules>, String> {
+    use cobaltite_api::Dialect as D;
+    use cobaltite_rules::Dialect as R;
+    let rules = if settings.rules.is_empty() {
+        cobaltite_rules::Rules::of(match settings.dialect {
+            D::Ibm => R::Ibm,
+            D::Mf => R::MicroFocus,
+            D::Fujitsu => R::Fujitsu,
+            D::Fujitsu64 => R::Fujitsu64,
+            D::Hitachi => R::Hitachi,
+            D::Hitachi64 => R::Hitachi64,
+            D::Gc => R::GnuCobol,
+            D::Iso1985 => R::Iso1985,
+            D::Rm => R::Rm,
+        })
+    } else {
+        // The paths are absolute by now.
+        std::sync::Arc::new(cobaltite_rules::Rules::load(&settings.rules, Path::new("")).map_err(|e| e.to_string())?)
+    };
+    Ok(rules.with_syntax(&settings.syntax))
+}
+
+/// The directives of Micro Focus from outside the sources: those of `cobol.dir` (in `directives_folder`, else the
+/// current folder of this process) and of the settings, with the folders where files of directives are looked
+/// for (HHBUCHCOMP09, HHBUCHCOMP0A). None for another dialect, which may not have any.
+pub fn outside_directives(settings: &ParserSettings) -> Result<cobaltite_rules::directives::Directives, String> {
+    if settings.dialect != cobaltite_api::Dialect::Mf {
+        return match settings.directives.is_empty() {
+            true => Ok(Default::default()),
+            false => Err("Directives are only for the dialect of Micro Focus.".to_string()),
+        };
+    }
+    let current = match &*settings.directives_folder {
+        "" => std::env::current_dir().map_err(|e| format!("No current folder: {e}"))?,
+        folder => PathBuf::from(folder),
+    };
+    let cobdir = std::env::var_os("COBDIR").map(PathBuf::from);
+    cobaltite_rules::directives::Directives::gather(&current, cobdir.as_deref(), &settings.directives)
+}
+
+/// The syntax of the settings as the grammars name it: `syntax`, else that of the rules ([`rules_of`]), with the
+/// rules and the directives from outside the source ([`outside_directives`]). The backend builds on it
+/// (cobaltite_backend::session::syntax_of), and so does [`micro_focus_tabs`], so that both read the tabs alike.
+pub fn syntax_of(settings: &ParserSettings) -> Result<cobaltite_grammars::dialects::Dialect, String> {
+    let rules = rules_of(settings)?;
+    let name = match &*settings.syntax {
+        "" => rules.syntax.clone().ok_or_else(|| format!("The rules of {} do not tell whose syntax it has. Set it in the settings.", rules.name))?,
+        name => name.to_string(),
+    };
+    let dialect = cobaltite_grammars::dialects::Dialect::from_name(&name).ok_or_else(|| format!("Unknown dialect: {name}"))?;
+    dialect.with_rules(&rules)?.with_outside(&outside_directives(settings)?)
+}
+
+/// Micro Focus has no tab length of a project: a tab is padded to the stops of SOURCETABSTOP from outside the
+/// source, every 8 columns without it, and is one column with NO-SOURCETABSTOP (HRCDRHCDIRCE of Visual COBOL
+/// 11.0 and 8.0). So where the syntax of the settings ([`syntax_of`]) is that of Micro Focus, a `tab-length`
+/// which is not set (`tab_length`) is that, so that the parser and what shows the source count the columns
+/// alike; one which is set to another, and any `tab-stops`, are refused, as --tab-length and --tab-stops are on
+/// the command line, rather than ignored. Another syntax, also one which the rules name with the dialect `mf`,
+/// does not read SOURCETABSTOP, and keeps them.
+fn micro_focus_tabs(s: &mut ParserSettings, tab_length: Option<u32>) -> Result<(), String> {
+    // Settings whose syntax cannot be known are refused when a file is read (cobaltite_backend::session::options).
+    let Some((every, stops)) = syntax_of(s).ok().and_then(|d| d.own_tab_length()) else { return Ok(()) };
+    let given = match (tab_length.filter(|n| *n != every), !s.tab_stops.is_empty()) {
+        (None, false) => {
+            s.tab_length = every;
+            return Ok(());
+        }
+        (Some(n), false) => format!("tab-length = {n}"),
+        (None, true) => "tab-stops".to_string(),
+        (Some(n), true) => format!("tab-length = {n} and tab-stops"),
+    };
+    Err(format!(
+        "{given} in {FILE_NAME}: the tab stops of Micro Focus are those of SOURCETABSTOP (HRCDRHCDIRCE), here {stops}; \
+         leave them out and give SOURCETABSTOP\"n\" in `directives` or in cobol.dir instead."
+    ))
 }
 
 /// The one name of a folder, if it is there. The parser calls files by theirs,

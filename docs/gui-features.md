@@ -92,7 +92,7 @@ form or as text. `[[override]]` has other ones for some of the files.
 | Copybook paths | Yes | `paths`; built-in copybooks come after these. |
 | File extensions of sources and copybooks | Yes | |
 | Line endings, and sticky ones | Yes | |
-| Tab length and tab stops | Yes | |
+| Tab length and tab stops | Yes | With the dialect of Micro Focus those of `SOURCETABSTOP` (HRCDRHCDIRCE); others are refused ([compatibility.md](compatibility.md)). |
 | Longest word, extra characters in words of copybooks | Yes | |
 | Custom columns in the overview (`koopa.properties`) | Yes | `[[column]]`, or in the form. |
 | Settings of their own for each file | Yes | `[[override]]`. |

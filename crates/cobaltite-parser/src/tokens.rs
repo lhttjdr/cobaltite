@@ -6,9 +6,9 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use cobaltite_cobol::sources::{
-    CompilerDirectives, ContinuationOfLines, DebuggingIndicators, DebuggingLines, DebuggingMode, InlineComments, ProgramArea, Replacing, SourceCharacters, SqlComments,
+    CompilerDirectives, ContinuationOfLines, DebuggingIndicators, DebuggingLines, DebuggingMode, InlineComments, ProgramArea, Replacing, SourceCharacters, SqlComments, Tabs,
 };
-use cobaltite_cobol::{column_rule, CobolProject};
+use cobaltite_cobol::{column_rule, CobolProject, TabStops};
 use cobaltite_core::data::ColumnRule;
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::sources::{line_endings, LineSplitter, Source, StackOfSources, TokenSeparator};
@@ -118,6 +118,42 @@ pub fn cobol_tokens(
 
 /// How wide characters, and tabs above all, are in a file of the project.
 /// Its columns are bytes where the dialect counts them so ([`Dialect::counts_bytes`]).
+/// Where the dialect tells what a tab is, that counts and not the project: for Micro Focus
+/// SOURCETABSTOP from outside the source, "8" without it, or one column with NO-SOURCETABSTOP
+/// (HRCDRHCDIRCE), as [`SourceCharacters`] pads the tabs. A `$SET` in the source changes it for
+/// the lines after it, to which [`SourceCharacters`] gives their columns anew.
 pub(crate) fn columns_for(project: &Rc<dyn CobolProject>, file: Option<&Path>, dialect: Option<Dialect>) -> ColumnRule {
-    column_rule(project.tab_length(file), project.tab_stops(file).clone(), dialect.is_some_and(|d| d.counts_bytes()))
+    let bytes = dialect.is_some_and(|d| d.counts_bytes());
+    match dialect.map(|d| d.characters().tabs) {
+        Some(Tabs::Stops(n)) => column_rule(i32::try_from(n).unwrap_or(i32::MAX), TabStops::new(), bytes),
+        Some(Tabs::OneColumn) => column_rule(1, TabStops::new(), bytes),
+        Some(Tabs::AsTheProject) | None => column_rule(project.tab_length(file), project.tab_stops(file).clone(), bytes),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A tab of a source of Micro Focus is as wide as SOURCETABSTOP from outside the source tells,
+    /// "8" without it and one column with NO-SOURCETABSTOP, whatever the tab length of the project
+    /// (HRCDRHCDIRCE of Visual COBOL 11.0); other dialects keep that of the project.
+    #[test]
+    fn columns_of_micro_focus_follow_sourcetabstop_hrcdrhcdirce() {
+        // A tab length of 1, which no case below has.
+        let project: Rc<dyn CobolProject> = Rc::new(cobaltite_cobol::BasicCobolProject::default());
+        let mf = Dialect::from_name("MF").expect("MF");
+        let with = |lines: &[&str]| {
+            let outside = cobaltite_grammars::dialects::Directives { outside: lines.iter().map(|l| l.to_string()).collect(), ..Default::default() };
+            mf.with_outside(&outside).expect("directives")
+        };
+        // The column after a tab in the first column.
+        let after_tab = |dialect: Option<Dialect>| columns_for(&project, None, dialect)(0, '\t');
+        assert_eq!(after_tab(Some(with(&["SOURCETABSTOP\"4\""]))), 4);
+        assert_eq!(after_tab(Some(with(&["SOURCETABSTOP(3)"]))), 3);
+        assert_eq!(after_tab(Some(with(&["NOSOURCETABSTOP"]))), 1);
+        assert_eq!(after_tab(Some(mf)), 8);
+        assert_eq!(after_tab(Some(Dialect::from_name("IBM").expect("IBM"))), 1);
+        assert_eq!(after_tab(None), 1);
+    }
 }
