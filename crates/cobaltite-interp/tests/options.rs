@@ -6,7 +6,13 @@ use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
 use cobaltite_semantics::{Dialect, Options, Rules};
 
 fn lowered(dialect: Dialect, source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
-    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+    lowered_read_as(dialect, None, source)
+}
+
+/// With `read_as`, the parser reads the source as `--dialect` does, with the directives of that dialect.
+fn lowered_read_as(dialect: Dialect, read_as: Option<&str>, source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    let read_as = read_as.map(|name| cobaltite_parser::Dialect::from_name(name).unwrap());
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, dialect: read_as, ..Default::default() }).unwrap();
     let results = parser.parse_string(source);
     assert!(results.valid, "{:?}\n{source}", results.errors);
     let rules = Rules::of(dialect);
@@ -104,7 +110,8 @@ fn ibm_others() {
                  COMPUTE N = FUNCTION INTEGER-OF-DAY(2000001) DISPLAY N\nCOMPUTE N = FUNCTION DAY-OF-INTEGER(N) DISPLAY N";
     with(IBM, "       CBL INTDATE(LILIAN)", "01 N PIC 9(8).", dates, "00152385\n20000102\n00152385\n02000001\n");
     with(IBM, "       CBL INTDATE(ANSI)", "01 N PIC 9(8).", dates, "00145732\n20000102\n00145732\n02000001\n");
-    with(IBM, "       CBL CURRENCY('E')", "01 A PIC EE9.99.", "MOVE 12.5 TO A DISPLAY A", "E12.50\n");
+    // E is no currency sign for IBM (Programming Guide of 6.4, SC27-8714-03, p. 358).
+    with(IBM, "       CBL CURRENCY('F')", "01 A PIC FF9.99.", "MOVE 12.5 TO A DISPLAY A", "F12.50\n");
     with(IBM, "       CBL LP(64)", "01 G.\n  05 A POINTER.\n  05 I INDEX.\n01 N PIC 9(4).", "MOVE LENGTH OF G TO N DISPLAY N", "0016\n");
     // A procedure-pointer has 8 bytes, and SYNC puts it on a fullword with LP(32), on a
     // doubleword with LP(64). A function-pointer is as long as an address.
@@ -279,6 +286,25 @@ fn gnucobol() {
         other => panic!("{other:?}"),
     };
     assert_eq!((name("       >>SET ASSIGN\"EXTERNAL\"\n"), name("")), ("N1".into(), "A-B-N1".into()));
+}
+
+/// Measured with cobc 3.2 (-std=default, ibm and mf): it ignores a CBL line with DEFINE ("ignoring unknown
+/// directive"), so `>>DEFINE X AS PARAMETER` gets no value from it, and `>>IF X DEFINED` is false; with
+/// `-DX=1` it is true. For IBM, DEFINE in CBL gives the parameter (Programming Guide of 6.4, "DEFINE").
+#[test]
+fn gnucobol_ignores_define_in_cbl_cobc_3_2_measured() {
+    let condition = ">>DEFINE X AS PARAMETER\n>>IF X DEFINED\nDISPLAY 'X'\n>>ELSE\nDISPLAY 'NOX'\n>>END-IF";
+    let source = |option: &str| format!("{option}\n{}", program("T", "01 N PIC 9.", condition));
+    let shown = |dialect: Dialect, read_as: &str, source: &str| {
+        let programs = lowered_read_as(dialect, Some(read_as), source).unwrap_or_else(|e| panic!("{e:?}\n{source}"));
+        let mut out = Vec::new();
+        run(&programs, &mut out, &mut Vec::new()).unwrap();
+        String::from_utf8(out).unwrap()
+    };
+    for option in ["       CBL DEFINE(X=1)", "       CBL DEFINE(X)", "       PROCESS DEF(X=1),APOST"] {
+        assert_eq!(shown(GC, "GC", &source(option)), "NOX\n", "{option}");
+        assert_eq!(shown(IBM, "IBM", &source(option)), "X\n", "{option}");
+    }
 }
 
 /// Measured with cobc 3.2: ASSIGN in a program counts for the names in the ASSIGN clauses after

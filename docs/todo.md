@@ -818,7 +818,8 @@ These [options in the source](compatibility.md#options-in-the-source) change wha
 
 - IBM: `NUMCHECK` with `ABD` for binary items, and floating point with `ARITH(EXTEND)`, as the manuals do not tell
   enough, see [compatibility.md](compatibility.md#options-in-the-source); `NUMCHECK` with `ABD` for zoned or packed items,
-  as numbers which are not valid do not stop programs here. Reference modification with
+  as such a number ends a program here where its value is read, not where `NUMCHECK` checks it (pp. 388-390 of the
+  Programming Guide of 6.4). Reference modification with
   `SSRANGE(ZLEN)` in Java.
 - GnuCOBOL: `CALLFH`, `REMOVE`.
 

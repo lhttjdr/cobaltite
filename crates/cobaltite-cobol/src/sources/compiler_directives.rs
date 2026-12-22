@@ -430,6 +430,13 @@ impl CompilerDirectives {
         self
     }
 
+    /// Whether DEFINE in a CBL or PROCESS line is ignored, as with GnuCOBOL: see
+    /// [`ConditionalCompilation::ignoring_process_defines`].
+    pub fn ignoring_process_defines(mut self, ignores: bool) -> CompilerDirectives {
+        self.conditions.ignoring_process_defines(ignores);
+        self
+    }
+
     /// Defines variables for conditional compilation, given as `NAME` or
     /// `NAME=value`.
     pub fn with_defines(mut self, defines: &[String]) -> CompilerDirectives {

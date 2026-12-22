@@ -42,6 +42,9 @@ pub struct ConditionalCompilation {
     parameters: HashMap<String, Value>,
     /// `$SET DEFINE name value` of Micro Focus gives such a parameter (GUID-57C303C9 of Visual COBOL 11.0).
     parameters_by_set: bool,
+    /// Whether DEFINE in a CBL or PROCESS line gives no parameter, as with GnuCOBOL: cobc 3.2 ignores
+    /// the whole line ("ignoring unknown directive", measured with -std=default, ibm and mf).
+    ignores_process_defines: bool,
     blocks: Vec<Block>,
     /// Those which the compiler defines itself, or not, by what is not known here: a condition with one of
     /// them is marked `notKnown`, so that the semantics refuses the program.
@@ -80,6 +83,11 @@ impl ConditionalCompilation {
         }
     }
 
+    /// Whether DEFINE in a CBL or PROCESS line is ignored, as cobc 3.2 does (see `ignores_process_defines`).
+    pub fn ignoring_process_defines(&mut self, ignores: bool) {
+        self.ignores_process_defines = ignores;
+    }
+
     /// Do lines count at this point?
     pub fn is_active(&self) -> bool {
         self.blocks.iter().all(|b| matches!(b.branch, Branch::Taken | Branch::Unclear))
@@ -92,7 +100,9 @@ impl ConditionalCompilation {
             return self.saw_oracle(&oracle);
         }
         if let Some(options) = directive.descendant(&["ibm", "process", "optionsList"]).filter(|_| self.is_active()) {
-            self.define_options(&options);
+            if !self.ignores_process_defines {
+                self.define_options(&options);
+            }
             return false;
         }
         let Some(instruction) = directive.descendant(&["iso", "instruction"]).or_else(|| directive.child_named("mf"))
