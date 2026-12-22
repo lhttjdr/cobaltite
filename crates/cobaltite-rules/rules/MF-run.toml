@@ -92,7 +92,9 @@ independent-segments = "initial"
 invalid-zoned = "error-163"
 # (HRLHLHCLANU020)
 length-digits = 9
-# Unless the environment variable MAINFRAME_FLOATING_POINT is set (HRCDRHCDIRBD).
+# Unless the environment variable MAINFRAME_FLOATING_POINT, or the tuner mainframe_floating_point, asks for the
+# hexadecimal format in a program compiled without NATIVE-FLOATING-POINT (HRCDRHCDIRBD, HCOMCMFLTPS002); the run
+# then refuses to start (src/configuration.rs of cobaltite-runtime).
 floating-point = "binary"
 # (HRLHLHPDF40F)
 whole-groups = "if-changed"

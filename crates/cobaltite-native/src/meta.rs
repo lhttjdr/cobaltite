@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
 /// were compiled before cannot go with.
-pub const VERSION: u32 = 27;
+pub const VERSION: u32 = 28;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Meta {
@@ -66,6 +66,8 @@ pub struct ProgramMeta {
     pub rules: RunRules,
     /// See `Program::windows` in cobaltite-ir.
     pub windows: Option<bool>,
+    /// See `Program::native_floating_point` in cobaltite-ir.
+    pub native_floating_point: bool,
     /// DECIMAL-POINT IS COMMA.
     pub comma_is_point: bool,
     /// Its data and literals are EBCDIC, as `cobaltite_ir::Program::ebcdic`.

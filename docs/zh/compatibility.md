@@ -2399,7 +2399,7 @@ Micro Focus 指令的写法（Visual COBOL 11.0 的 HRCDRHCDIR0X 和 HHBUCHCOMP0
 
 Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个名字，430 页中的 371 页，HRCDRHCDIR01）逐个按名字、`NO` 形式和参数值与这里的选项对照过。其中 103 个当时（2026-12-17）没有规则，作为未知指令拒绝，除非其默认形式被接受而不起作用：62 个用于 .NET 和 JVM 代码（`IL…`、`JVM…`、`JAVA-…`、`DOTNET`、`MANAGED-FNC-PARAM-BY`），Cobaltite 不生成这类代码；其余 41 个，其中仍没有规则的列在 todo.md 中。
 
-**逐个实测的全部指令（2026-12-19）。** Visual COBOL 11.0 日文手册中有页面的 277 个指令里，170 个接受，36 个部分拒绝，71 个整个拒绝（`ARITHMETIC"OSVS"` 自 2026-12-22 起接受，`LIBRARIAN` 和 `PANVALET` 也是）。每个被拒绝的形式都给出原因；只有页面不允许的形式被拒绝时不给原因（见下文）。
+**逐个实测的全部指令（2026-12-19）。** Visual COBOL 11.0 日文手册中有页面的 277 个指令里，172 个接受，36 个部分拒绝，69 个整个拒绝（`ARITHMETIC"OSVS"` 自 2026-12-22 起接受，`LIBRARIAN`、`PANVALET`、`HOSTARITHMETIC` 和 `NATIVE-FLOATING-POINT` 也是）。每个被拒绝的形式都给出原因；只有页面不允许的形式被拒绝时不给原因（见下文）。
 
 测试方法：
 
@@ -2410,30 +2410,28 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 整个拒绝（除 `NO` 形式外的所有形式）：
 
 - 33 个用于 .NET 和 JVM 代码，Cobaltite 不生成这种代码：`DOTNET`、`ILSTATIC` 和另外 31 个 `IL…` 指令。
-- 另外 40 个，原因见本节或 `options.rs` 的测试：
+- 另外 36 个，原因见本节或 `options.rs` 的测试：
 
 | 指令 | 页 | 指令 | 页 |
 |---|---|---|---|
-| `ACTUAL-PARAMS` | HRCDRHCDIR11 | `IXNUMKEY` | HRCDRHCDIR3X |
-| `AMODE` | HRCDRHCDIR9E | `JAPANESE` | HRCDRHCDIR8V |
-| `ASSIGN-PRINTER` | HRCDRHCDIR1E | `LIBRARIAN` | HRCDRHCDIR8W |
+| `ACTUAL-PARAMS` | HRCDRHCDIR11 | `IXNLSKEY` | HRCDRHCDIR3W |
+| `AMODE` | HRCDRHCDIR9E | `IXNUMKEY` | HRCDRHCDIR3X |
+| `ASSIGN-PRINTER` | HRCDRHCDIR1E | `JAPANESE` | HRCDRHCDIR8V |
 | `BS2000` | HRCDRHCDIR1K | `LNKALIGN` | HRCDRHCDIR48 |
-| `CALL-RECOVERY` | HRCDRHCDIR1M | `NATIVE-FLOATING-POINT` | HRCDRHCDIRBD |
-| `CMPR2` | HRCDRHCDIR8K | `NCHAR` | HRCDRHCDIR4J |
-| `COBFSTATCONV` | HRCDRHCDIR1W | `NLS` | HRCDRHCDIR4L |
-| `DATA-CONTEXT` | HRCDRHCDIR2D | `ODOOSVS` | HRCDRHCDIR8Z |
-| `DB2` | HRCDRHCDIR7Z | `OLDCOPY` | HRCDRHCDIR90 |
-| `DEFAULTCALLS` | HRCDRHCDIR2M | `OLDREADINTO` | HRCDRHCDIR4R |
-| `DG` | HRCDRHCDIR2O | `OUTDD` | HRCDRHCDIR4Z |
-| `DIRECTIVES-IN-COMMENTS` | HRCDRHCDIR2S | `PANVALET` | HRCDRHCDIR93 |
-| `FASTCALL` | HRCDRHCDIR30 | `PCOMP` | HRCDRHCDIRC1 |
-| `FCDREG` | HRCDRHCDIR34 | `PROTECT-LINKAGE` | HRCDRHCDIR5A |
-| `HOSTARITHMETIC` | HRCDRHCDIR8C | `RWHARDPAGE` | HRCDRHCDIR5T |
-| `HOSTFD` | HRCDRHCDIR8S | `SIGN-FIXUP` | HRCDRHCDIR98 |
-| `INDD` | HRCDRHCDIR3O | `USE` | HRCDRHCDIR74 |
-| `INITCALL` | HRCDRHCDIR3Q | `WB` | HRCDRHCDIR78 |
-| `ISO2002` | HRCDRHCDIR3V | `WB2` | HRCDRHCDIR79 |
-| `IXNLSKEY` | HRCDRHCDIR3W | `WB3` | HRCDRHCDIR7A |
+| `CALL-RECOVERY` | HRCDRHCDIR1M | `NCHAR` | HRCDRHCDIR4J |
+| `CMPR2` | HRCDRHCDIR8K | `NLS` | HRCDRHCDIR4L |
+| `COBFSTATCONV` | HRCDRHCDIR1W | `ODOOSVS` | HRCDRHCDIR8Z |
+| `DATA-CONTEXT` | HRCDRHCDIR2D | `OLDCOPY` | HRCDRHCDIR90 |
+| `DB2` | HRCDRHCDIR7Z | `OLDREADINTO` | HRCDRHCDIR4R |
+| `DEFAULTCALLS` | HRCDRHCDIR2M | `OUTDD` | HRCDRHCDIR4Z |
+| `DG` | HRCDRHCDIR2O | `PCOMP` | HRCDRHCDIRC1 |
+| `DIRECTIVES-IN-COMMENTS` | HRCDRHCDIR2S | `PROTECT-LINKAGE` | HRCDRHCDIR5A |
+| `FASTCALL` | HRCDRHCDIR30 | `RWHARDPAGE` | HRCDRHCDIR5T |
+| `FCDREG` | HRCDRHCDIR34 | `SIGN-FIXUP` | HRCDRHCDIR98 |
+| `HOSTFD` | HRCDRHCDIR8S | `USE` | HRCDRHCDIR74 |
+| `INDD` | HRCDRHCDIR3O | `WB` | HRCDRHCDIR78 |
+| `INITCALL` | HRCDRHCDIR3Q | `WB2` | HRCDRHCDIR79 |
+| `ISO2002` | HRCDRHCDIR3V | `WB3` | HRCDRHCDIR7A |
 
 部分拒绝（某些值，或默认开启的指令的 `NO` 形式）：
 
@@ -2902,7 +2900,13 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
 - Visual COBOL 11.0 指令字母顺序列表（HRCDRHCDIR0W）中其余的 111 个指令，此前没有理由就被拒绝，现已逐个按其页面处理（2026-12-17；options.rs 中的测试 `micro_focus_rest_of_the_list` 固定了每一个，其默认值都接受）：
   - 已实现的有 `OLDNEXTSENTENCE`（HRCDRHCDIR4Q），使 `NEXT SENTENCE` 与 `CONTINUE` 相同；`ALPHASTART"0"`（HRCDRHCDIR15），使 `ALPHABET` 子句中的数字从 0 开始数字符，66 即 `B`；`OLDBLANKLINE`（HRCDRHCDIR4O），使屏幕节的 `BLANK LINE` 像 `ERASE EOL` 一样只清除该项右边的部分。
   - 不起作用而接受的有：页面说只用于 .NET 或 JVM COBOL 的指令（`ILGEN` 及其他 `IL` 指令、`JVMGEN`、`JVMCLASSPATH`、`JVMDECIMAL`、`JVMTARGET`、`MANAGED-FNC-PARAM-BY`）的 `NO` 形式，不带 `NO` 时拒绝，因为这里的程序不编译为这种代码；用于目标代码、中间代码或供 Java 调用程序的类的 `FASTLINK`、`FIXOPT`、`INTLEVEL`、`LOCALCOUNT`、`PROGID-INT-NAME` 和 `JAVA-CALLABLE`；以及只对本来就拒绝的功能起作用的 `PRINT-EXT`（没有文件名的 `ASSIGN TO PRINTER`）、`SHARE-OUTDD`（多个线程写 `OUTDD`）、`DISPSIGN`（大型机的方言）、`NLS-CURRENCY-LENGTH`（`NLS`）、`OLDSTRMIX`（国家字符项）和 `DATA`（`AMODE`）。
-  - 拒绝并给出理由的有：页面不允许写在源程序中的 `WB`、`WB2`、`WB3` 和 `LNKALIGN`；从文件读取指令的 `USE`；`"EXTSM"` 以外的 `CALLSORT`；`"0"` 以外的 `DATACOMPRESS`、`KEYCOMPRESS` 和 `IDXFORMAT`，以及 `IXNLSKEY`、`IXNUMKEY`、`LOCKTYPE"1"` 和 `"2"`、`FCDREG`，因为这里文件不以这些形式或带这些块保存；`ACTUAL-PARAMS`、`DIRECTIVES-IN-COMMENTS`、`JAPANESE`、`NCHAR`、`LIBRARIAN`、`PANVALET` 和 `OLDCOPY`，因为这里不这样读源程序；`SYMBSTART"0"`，因为这里的符号字符从 1 开始编号；`CURRENT-DATE"DDMMYY"`，因为特殊寄存器 `CURRENT-DATE` 不受支持；用于 CICS 的 `CALL-RECOVERY` 和 `DATA-CONTEXT`；以及页面说明不足或其行为这里没有实现的 `CMPR2`、`DE-EDIT"1"`、`DEFAULTCALLS`、`FASTCALL`、`HOSTARITHMETIC`、`INITCALL`、`INITIAL"2"`、`"ALL"` 以外的 `LINKALIAS`、`"4"` 以外的 `LITVAL-SIZE`、`NATIVE-FLOATING-POINT`、`NLS`、`NUMPROC`、`OLDREADINTO`、`PROTECT-LINKAGE`、`RWHARDPAGE` 和 `SIGN-FIXUP`。
+  - 拒绝并给出理由的有：页面不允许写在源程序中的 `WB`、`WB2`、`WB3` 和 `LNKALIGN`；从文件读取指令的 `USE`；`"EXTSM"` 以外的 `CALLSORT`；`"0"` 以外的 `DATACOMPRESS`、`KEYCOMPRESS` 和 `IDXFORMAT`，以及 `IXNLSKEY`、`IXNUMKEY`、`LOCKTYPE"1"` 和 `"2"`、`FCDREG`，因为这里文件不以这些形式或带这些块保存；`ACTUAL-PARAMS`、`DIRECTIVES-IN-COMMENTS`、`JAPANESE`、`NCHAR` 和 `OLDCOPY`，因为这里不这样读源程序（`LIBRARIAN` 和 `PANVALET` 被接受，见上文）；`SYMBSTART"0"`，因为这里的符号字符从 1 开始编号；`CURRENT-DATE"DDMMYY"`，因为特殊寄存器 `CURRENT-DATE` 不受支持；用于 CICS 的 `CALL-RECOVERY` 和 `DATA-CONTEXT`；以及页面说明不足或其行为这里没有实现的 `CMPR2`、`DE-EDIT"1"`、`DEFAULTCALLS`、`FASTCALL`、`INITCALL`、`INITIAL"2"`、`"ALL"` 以外的 `LINKALIAS`、`"4"` 以外的 `LITVAL-SIZE`、`NLS`、`NUMPROC`、`OLDREADINTO`、`PROTECT-LINKAGE`、`RWHARDPAGE` 和 `SIGN-FIXUP`。
+- `HOSTARITHMETIC` 和 `NATIVE-FLOATING-POINT` 被接受（2026-12-22），因为它们的页面要求的都是 `run` 已经做到的。
+  - `HOSTARITHMETIC`（Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR8C；Server Express 4.0 SP2 的 cyadir，文字相同）在这里不改变任何东西。没有 `ON SIZE ERROR` 时，对 `DISPLAY` 或 `COMP-3` 目标过大的结果丢掉高位数字；有它时目标不变。`run` 本来就这样做。
+  - 页面排除的情况（浮点源项、`**` 或函数、超过 31 位、二进制目标）按没有该指令时执行。Micro Focus 的 `COMP-6` 数据项仍被拒绝。
+  - `NATIVE-FLOATING-POINT`（HRCDRHCDIRBD）使 `COMP-1` 和 `COMP-2` 不论 `MAINFRAME_FLOATING_POINT` 或调节项 `mainframe_floating_point` 如何都是 IEEE（HCOMCMFLTPS002、HCOMCMFLTPS007）。这里只有 IEEE 一种格式，所以它改变的只是：运行中所有程序都带它时，即使那两者要求十六进制格式，运行也会开始（见下文的运行时配置）。
+  - 它的“$SET: Initial”使它只能在第一个程序之前；之后的 `$SET` 被拒绝。
+  - 它的默认值是 `NONATIVE-FLOATING-POINT`。Server Express 4.0 SP2、5.0、5.1 的日文 cyadir 写的是 `NATIVE-FLOATING-POINT`，但 5.1 WrapPack 2 的英文原文和其他所有页面都写 `NONATIVE`（[evidence.md](evidence.md#native-floating-point-default)）。
 - 只有级别 12 及以下的手册才有的 72 个指令（Object COBOL 4.1 和 Server Express 1.0 至 4.0 SP2 的 cyadir；见 options.rs 中的 `MF_LEVELS`），已逐个按其中的条目处理（2026-12-17；options.rs 中的测试 `micro_focus_directives_up_to_level_12` 固定了每一个）。
   - 从级别 13 起，该级别的列表中没有的就被拒绝：16 至 19 按其产品的指令列表，这些列表中 `EDITOR`、`ENSUITE`、`HOSTSIGNS`、`KEEPINT` 和 `TRUNCALLNAME` 到 18 都有，`FAULTFIND`、`FLAGCD` 和 `GNTANLZ` 在 16 有（在那里按级别 12 及以下处理）；13 至 15 是级别 16 没有的；20 至 23 按其产品的目录；最后的级别因为 Visual COBOL 11.0 的 430 个指令页面（HRCDRHCDIR01）中都没有；`COMS85` 按 COBCH1895 拒绝（见 [communication.md](communication.md)）。
   - 级别 12 及以下：已实现的有 `EXTINDEX`（Object COBOL 4.1 的 0107），使 `EXTERNAL` 记录中的表的索引名也成为 `EXTERNAL`，在所有有它们的程序中相同（Java 拒绝，因为那里索引是其程序的字段）；`TRUNCALLNAME`（Server Express 4.0 SP2 的 0172a），像后来的 `TRUNCCALLNAME` 一样截短 `CALL` 调用的名字。`FLAGCD` 见上文。
@@ -3231,6 +3235,7 @@ HRRTRHRTCF02 的 53 个调节项中，以下会改变 Cobaltite 的结果，按�
 
 - Micro Focus 的规则给出的就是 IEEE（默认的 NONATIVE-FLOATING-POINT，HRCDRHCDIRBD），所以调节项 FALSE 以及 `true` 以外的变量值都被接受。
 - 配置文件中的 `setenv` 优先于环境。
+- 运行中所有程序都用 `NATIVE-FLOATING-POINT` 编译时不拒绝，因为它使这些程序不论变量和调节项如何都是 IEEE（HRCDRHCDIRBD、HCOMCMFLTPS002、HCOMCMFLTPS007）。只要有一个程序没有它，运行就像下面那样被拒绝。
 - 十六进制格式在运行开始时被拒绝：变量为 `true`，或变量未设置而调节项为 TRUE 时。页面给出了它的范围（HCOMCMFLTPS010），并说结果“IBMメインフレームと互換性のある”（cyaenv），但没有说明运行时如何用它计算，也没有说明 DISPLAY 显示这种数据项的什么；而这里格式在下降程序时就已确定。
 - `TRUE`、`True` 等 `true` 的其他写法会被拒绝，因为页面没有说明它们是否算作 `true`。
 - 在 JVM COBOL 中由 MAINFRAME-FLOATING-POINT 指令决定格式（GUID-1A961A27）。

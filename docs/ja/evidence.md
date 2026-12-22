@@ -2253,3 +2253,17 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
 - 同じ文で変わらない版：Object COBOL 4.1、Net Express 3.0 から 5.1 WP1、Server Express 1.0 から 5.1 WP2（日本語版 5.0、5.1 も）、Mainframe Express 2.5 SP1 と 3.0、Enterprise Developer 2.1、日本語版 Visual COBOL 3.0 から 11.0、英語版 11.0 と 12.0。Wayback Machine の Net Express 3.1 `atdbcs.htm`（キャプチャ 20210622004630）。
 - メッセージ：COBCH0281「Illegal use of DBCS field」と COBCH0215（Visual COBOL 12.0 のメッセージ）は規則を加えません。
 - **見つからなかったもの：** DBCS の空白の半分（奇数バイト）を何で埋めるか（そのため拒否のまま）、この MOVE についてのナレッジベース記事やフォーラムのスレッド（2026-12-22 の Web 検索、amc.rocketsoftware.co.jp、microfocus.com、community）、NCHAR の MOVE の変換表。
+
+<a id="native-floating-point-default"></a>
+## Micro Focus：HOSTARITHMETIC、NATIVE-FLOATING-POINT とそのデフォルト
+
+**2026-12-22 に調査（台帳 T0195、T0196）。** どちらの指令も受け付けます。ページが求めることはすべて `run` がすでにしているためです。NATIVE-FLOATING-POINT のデフォルトは NONATIVE-FLOATING-POINT です。違うことを書いている Server Express の日本語ページは翻訳の誤りです。
+
+- HOSTARITHMETIC：Visual COBOL 8.0 と 11.0 の HRCDRHCDIR8C（日本語）と Server Express 4.0 SP2 の cyadir（日本語）は同じ文です。デフォルトは NOHOSTARITHMETIC、「$SET: 可能」でプログラム全体に効き、ON SIZE ERROR がないとき DISPLAY、COMP-3、COMP-6 のターゲットで上位の 10 進桁を切り捨て、除かれる場合が 4 つあります。言語リファレンスは、ON SIZE ERROR がないときの結果を未定義とし（Visual COBOL 11.0 の yaGIFm~isanvDJYFRzN45g）、あるときはターゲットを変えません（X~izEPBZ_fizqEGvwTzZCw）。
+- NATIVE-FLOATING-POINT の効果：「NATIVE-FLOATING-POINT を設定すると、MAINFRAME_FLOATING_POINT 環境変数の設定に関係なく、IEEE 形式の浮動小数点データ項目が使用されます」（Enterprise Developer 11.0 の HCOMCMFLTPS002）、「この環境変数の設定は、NATIVE-FLOATING-POINT 指令によってオーバーライドできます」（HCOMCMFLTPS007）。Server Express 5.1 WrapPack 2 の chflpt.htm の英語も同じです。
+- デフォルトについての 2 つの答え：
+  - NONATIVE-FLOATING-POINT：Visual COBOL 4.0、6.0、8.0、11.0 と Enterprise Developer 3.0 の HRCDRHCDIRBD（日本語、amc.rocketsoftware.co.jp）、Visual COBOL 8.0 の英語（`visualcobol_dg4_80_html`）。
+  - NATIVE-FLOATING-POINT：Server Express 4.0 SP2、5.0、5.1 の cyadir（日本語、amc）。
+- 決め手となる第三の資料：docs-be.rocketsoftware.com にある同じリリースの英語の原文、Server Express 5.1 WrapPack 2（`serverexpress_dg_51wrappack2_html`）と Net Express 5.1 WrapPack 1（`netexpress_ug_51wrappack1_html`）の rhcdirbd.htm は、どちらも「Default: NONATIVE-FLOATING-POINT」です。したがって Server Express の日本語ページは「NO」が抜けています。正誤表は見つかりませんでした。docs.rocketsoftware.com の検索 API（「NATIVE-FLOATING-POINT」）で見つけました。Enterprise Developer と Visual COBOL 7.0 から 10.0 のバンドルにもこのページがあります。
+- 届かなかったもの：Wayback Machine（CDX と availability API がどちらも「Temporarily Offline」）。DuckDuckGo と Bing はスクリプトに結果を返しませんでした。
+- `reference/micro-focus/` に保存：`server-express-5.1-wp2/rhcdirbd.htm`、`server-express-5.1-wp2/chflpt.htm`、`net-express-5.1-wp1/rhcdirbd.htm`、`visual-cobol-8.0-en/HRCDRHCDIRBD.html`、`server-express-{5.0,5.1}-ja/cyadir.htm`、`visual-cobol-{4.0,6.0}-ja/HRCDRHCDIRBD.html`、`enterprise-developer-3.0-ja/HRCDRHCDIRBD.html`。

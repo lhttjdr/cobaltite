@@ -532,21 +532,48 @@ fn parse_line(line: &str, windows: Option<bool>, c: &mut Configuration, warp: &m
     Ok(())
 }
 
+/// Which programs of the run were compiled with NATIVE-FLOATING-POINT of Micro Focus, which makes their COMP-1 and
+/// COMP-2 IEEE whatever MAINFRAME_FLOATING_POINT and the tuner mainframe_floating_point say ("NATIVE-FLOATING-POINT を
+/// 設定すると、MAINFRAME_FLOATING_POINT 環境変数の設定に関係なく、IEEE 形式の浮動小数点データ項目が使用されます",
+/// HCOMCMFLTPS002; HCOMCMFLTPS007; HRCDRHCDIRBD).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NativeFloats {
+    None,
+    Some,
+    All,
+}
+
+impl NativeFloats {
+    /// From whether each program of the run has it.
+    pub fn of(programs: impl IntoIterator<Item = bool>) -> NativeFloats {
+        let (mut with, mut without) = (false, false);
+        for native in programs {
+            *(if native { &mut with } else { &mut without }) = true;
+        }
+        match (with, without) {
+            (true, false) => NativeFloats::All,
+            (true, true) => NativeFloats::Some,
+            _ => NativeFloats::None,
+        }
+    }
+}
+
 /// [`file`] and [`parse`], with what the run starts with: the date and the time of the computer then.
 pub fn load(
     windows: Option<bool>,
+    native: NativeFloats,
     found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
     read: &dyn Fn(&Path) -> std::io::Result<String>,
     now: Now,
 ) -> Result<Configuration, String> {
     let Some((path, text)) = file(windows, found, read)? else {
         let c = Configuration::default();
-        floating_point(&c, found)?;
+        floating_point(&c, native, found)?;
         return Ok(c);
     };
     let mut c = parse(&text, &path, windows)?;
     c.warp = c.warp.started(now)?;
-    floating_point(&c, found)?;
+    floating_point(&c, native, found)?;
     Ok(c)
 }
 
@@ -558,12 +585,22 @@ pub fn load(
 /// HCOMCMFLTPS007; HCOMCMFLTPS006; cyaenv of Server Express 4.0 SP2); what `setenv` of the file sets wins over the
 /// environment (HRRTRHRTCF01). The hexadecimal format is refused: the pages give its range (HCOMCMFLTPS010) and that
 /// the results are "IBMメインフレームと互換性のある" (cyaenv), but not how the run computes with it, nor what DISPLAY
-/// shows of such an item, and here the format is fixed when the program is lowered.
-fn floating_point(c: &Configuration, found: &dyn Fn(&str) -> Option<std::ffi::OsString>) -> Result<(), String> {
+/// shows of such an item, and here the format is fixed when the program is lowered. Programs compiled with
+/// NATIVE-FLOATING-POINT are IEEE whatever the variable and the tuner say, so a run of only such programs is not
+/// refused; one with others among them is, as those would be in the hexadecimal format.
+fn floating_point(c: &Configuration, native: NativeFloats, found: &dyn Fn(&str) -> Option<std::ffi::OsString>) -> Result<(), String> {
     const NAME: &str = "MAINFRAME_FLOATING_POINT";
-    let why = "COMP-1 and COMP-2 would be in the hexadecimal format of IBM, and no page tells how the run computes with \
-               them then, nor what DISPLAY shows of them (HCOMCMFLTPEVAR, HCOMCMFLTPS010, cyaenv of Server Express 4.0 \
-               SP2)";
+    if native == NativeFloats::All {
+        return Ok(());
+    }
+    let others = match native {
+        NativeFloats::Some => ", in the programs of the run which were compiled without NATIVE-FLOATING-POINT (HRCDRHCDIRBD)",
+        _ => "",
+    };
+    let why = format!(
+        "COMP-1 and COMP-2 would be in the hexadecimal format of IBM{others}, and no page tells how the run computes with \
+         them then, nor what DISPLAY shows of them (HCOMCMFLTPEVAR, HCOMCMFLTPS010, cyaenv of Server Express 4.0 SP2)"
+    );
     let set = c.environment.iter().rev().find(|(n, _)| n == NAME).map(|(_, v)| v.clone()).or_else(|| found(NAME).map(|v| v.to_string_lossy().into_owned()));
     match set.as_deref() {
         Some("true") => Err(format!("not supported: the environment variable {NAME} is true: {why}")),
@@ -584,13 +621,14 @@ fn floating_point(c: &Configuration, found: &dyn Fn(&str) -> Option<std::ffi::Os
 static STARTED: OnceLock<Configuration> = OnceLock::new();
 
 /// Reads the configuration when the run starts, once, and sets the environment variables which it has. A
-/// configuration which is wrong, or not supported, stops the run before its first statement.
-pub fn start(windows: Option<bool>) -> Result<(), String> {
+/// configuration which is wrong, or not supported, stops the run before its first statement. `native` tells which
+/// programs of the run were compiled with NATIVE-FLOATING-POINT.
+pub fn start(windows: Option<bool>, native: NativeFloats) -> Result<(), String> {
     if STARTED.get().is_some() {
         return Ok(());
     }
     let found = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty());
-    let c = load(windows, &found, &|p| std::fs::read_to_string(p), crate::functions::computer_now())?;
+    let c = load(windows, native, &found, &|p| std::fs::read_to_string(p), crate::functions::computer_now())?;
     for (name, value) in &c.environment {
         // SAFETY: the run has not started, so nothing else of it reads the environment yet.
         unsafe { std::env::set_var(name, value) };
@@ -820,14 +858,15 @@ mod tests {
             Some("setenv-true") => Ok("setenv MAINFRAME_FLOATING_POINT true".to_string()),
             _ => Err(std::io::Error::from(std::io::ErrorKind::NotFound)),
         };
-        let run = |file: Option<&'static str>, variable: Option<&'static str>| {
+        let run_of = |native: NativeFloats, file: Option<&'static str>, variable: Option<&'static str>| {
             let found = move |n: &str| match n {
                 "COBCONFIG" => file.map(Into::into),
                 "MAINFRAME_FLOATING_POINT" => variable.map(Into::into),
                 _ => None,
             };
-            load(Some(false), &found, &read, at(2026, 12, 19, 10, 0, 0))
+            load(Some(false), native, &found, &read, at(2026, 12, 19, 10, 0, 0))
         };
+        let run = |file: Option<&'static str>, variable: Option<&'static str>| run_of(NativeFloats::None, file, variable);
         let refused = |r: Result<Configuration, String>, page: &str| matches!(r, Err(e) if e.starts_with("not supported") && e.contains(page));
         assert!(parse("set mainframe_floating_point=TRUE", Path::new("c"), Some(false)).is_ok_and(|c| c.mainframe_floats));
         // The defaults: FALSE, and no variable.
@@ -846,6 +885,42 @@ mod tests {
         // setenv of the file wins over the environment.
         assert!(run(Some("setenv"), Some("true")).is_ok());
         assert!(refused(run(Some("setenv-true"), Some("false")), "HCOMCMFLTPEVAR"));
+    }
+
+    /// NATIVE-FLOATING-POINT (HRCDRHCDIRBD): programs compiled with it are IEEE "MAINFRAME_FLOATING_POINT 環境変数の設定に
+    /// 関係なく" (HCOMCMFLTPS002), as the directive overrides the variable (HCOMCMFLTPS007), and so the tuner, which the
+    /// variable wins over (HRRTRHRTCF1I). A run of only such programs is not refused for any value; one which has others
+    /// too is, as those would be in the hexadecimal format, and the message says so.
+    #[test]
+    fn native_floating_point_hrcdrhcdirbd() {
+        let read = |p: &Path| match p.to_str() {
+            Some("on") => Ok("set mainframe_floating_point=TRUE".to_string()),
+            _ => Err(std::io::Error::from(std::io::ErrorKind::NotFound)),
+        };
+        let run = |native: NativeFloats, file: Option<&'static str>, variable: Option<&'static str>| {
+            let found = move |n: &str| match n {
+                "COBCONFIG" => file.map(Into::into),
+                "MAINFRAME_FLOATING_POINT" => variable.map(Into::into),
+                _ => None,
+            };
+            load(Some(false), native, &found, &read, at(2026, 12, 19, 10, 0, 0))
+        };
+        assert_eq!(NativeFloats::of([true, true]), NativeFloats::All);
+        assert_eq!(NativeFloats::of([true, false]), NativeFloats::Some);
+        assert_eq!(NativeFloats::of([false]), NativeFloats::None);
+        assert_eq!(NativeFloats::of([]), NativeFloats::None);
+        // All programs with it: neither the variable nor the tuner matters, whatever their letters.
+        for variable in [None, Some("true"), Some("TRUE"), Some("false")] {
+            assert!(run(NativeFloats::All, Some("on"), variable).is_ok(), "{variable:?}");
+            assert!(run(NativeFloats::All, None, variable).is_ok(), "{variable:?}");
+        }
+        // Some without it: refused as before, naming the directive.
+        for r in [run(NativeFloats::Some, None, Some("true")), run(NativeFloats::Some, Some("on"), None)] {
+            assert!(matches!(&r, Err(e) if e.starts_with("not supported") && e.contains("compiled without NATIVE-FLOATING-POINT (HRCDRHCDIRBD)")), "{r:?}");
+        }
+        assert!(matches!(run(NativeFloats::None, None, Some("true")), Err(e) if !e.contains("NATIVE-FLOATING-POINT")));
+        // And IEEE asked for: no matter which programs have it.
+        assert!(run(NativeFloats::Some, None, Some("false")).is_ok());
     }
 
     /// COBCONFIG, or else $COBDIR/etc/cobconfig on UNIX (14.2 of cyconf) and $COBDIR\cobopt.cfg on Windows (3.5.3 of

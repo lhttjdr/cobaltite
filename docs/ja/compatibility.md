@@ -2399,7 +2399,7 @@ Micro Focus の指令の書き方（Visual COBOL 11.0 の HRCDRHCDIR0X と HHBUC
 
 Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 376 の名前、430 ページ中 371 ページ、HRCDRHCDIR01）を 1 つずつ、名前、`NO` の形、パラメータの値でここのオプションと照らし合わせました。そのうち 103 には当時（2026-12-17）規則がなく、既定の形が効果なしで受け入れられる場合を除き、未知の指令として拒否していました：62 は .NET と JVM のコード用（`IL…`、`JVM…`、`JAVA-…`、`DOTNET`、`MANAGED-FNC-PARAM-BY`）で、Cobaltite はそのようなコードを生成しません。残りは 41 で、まだ規則のないものは todo.md に挙げています。
 
-**すべての指令を 1 つずつ実測（2026-12-19）。** Visual COBOL 11.0 日本語マニュアルにページがある 277 個の指令のうち、170 個は受け付け、36 個は一部を拒否、71 個は全体を拒否します（`ARITHMETIC"OSVS"` は 2026-12-22 から受け付けます。`LIBRARIAN` と `PANVALET` も同様です）。拒否される形式にはすべて理由が付きます。理由なしで拒否されるのは、ページが許さない形式だけです（下記参照）。
+**すべての指令を 1 つずつ実測（2026-12-19）。** Visual COBOL 11.0 日本語マニュアルにページがある 277 個の指令のうち、172 個は受け付け、36 個は一部を拒否、69 個は全体を拒否します（`ARITHMETIC"OSVS"` は 2026-12-22 から受け付けます。`LIBRARIAN` と `PANVALET` も同様で、`HOSTARITHMETIC` と `NATIVE-FLOATING-POINT` も同様です）。拒否される形式にはすべて理由が付きます。理由なしで拒否されるのは、ページが許さない形式だけです（下記参照）。
 
 テストの方法：
 
@@ -2410,30 +2410,28 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 全体を拒否（`NO` 形式以外のすべて）：
 
 - 33 個は .NET と JVM のコード用で、Cobaltite はこれを生成しません：`DOTNET`、`ILSTATIC` とほか 31 個の `IL…` 指令。
-- ほかの 40 個。理由はこの節または `options.rs` のテストにあります：
+- ほかの 36 個。理由はこの節または `options.rs` のテストにあります：
 
 | 指令 | ページ | 指令 | ページ |
 |---|---|---|---|
-| `ACTUAL-PARAMS` | HRCDRHCDIR11 | `IXNUMKEY` | HRCDRHCDIR3X |
-| `AMODE` | HRCDRHCDIR9E | `JAPANESE` | HRCDRHCDIR8V |
-| `ASSIGN-PRINTER` | HRCDRHCDIR1E | `LIBRARIAN` | HRCDRHCDIR8W |
+| `ACTUAL-PARAMS` | HRCDRHCDIR11 | `IXNLSKEY` | HRCDRHCDIR3W |
+| `AMODE` | HRCDRHCDIR9E | `IXNUMKEY` | HRCDRHCDIR3X |
+| `ASSIGN-PRINTER` | HRCDRHCDIR1E | `JAPANESE` | HRCDRHCDIR8V |
 | `BS2000` | HRCDRHCDIR1K | `LNKALIGN` | HRCDRHCDIR48 |
-| `CALL-RECOVERY` | HRCDRHCDIR1M | `NATIVE-FLOATING-POINT` | HRCDRHCDIRBD |
-| `CMPR2` | HRCDRHCDIR8K | `NCHAR` | HRCDRHCDIR4J |
-| `COBFSTATCONV` | HRCDRHCDIR1W | `NLS` | HRCDRHCDIR4L |
-| `DATA-CONTEXT` | HRCDRHCDIR2D | `ODOOSVS` | HRCDRHCDIR8Z |
-| `DB2` | HRCDRHCDIR7Z | `OLDCOPY` | HRCDRHCDIR90 |
-| `DEFAULTCALLS` | HRCDRHCDIR2M | `OLDREADINTO` | HRCDRHCDIR4R |
-| `DG` | HRCDRHCDIR2O | `OUTDD` | HRCDRHCDIR4Z |
-| `DIRECTIVES-IN-COMMENTS` | HRCDRHCDIR2S | `PANVALET` | HRCDRHCDIR93 |
-| `FASTCALL` | HRCDRHCDIR30 | `PCOMP` | HRCDRHCDIRC1 |
-| `FCDREG` | HRCDRHCDIR34 | `PROTECT-LINKAGE` | HRCDRHCDIR5A |
-| `HOSTARITHMETIC` | HRCDRHCDIR8C | `RWHARDPAGE` | HRCDRHCDIR5T |
-| `HOSTFD` | HRCDRHCDIR8S | `SIGN-FIXUP` | HRCDRHCDIR98 |
-| `INDD` | HRCDRHCDIR3O | `USE` | HRCDRHCDIR74 |
-| `INITCALL` | HRCDRHCDIR3Q | `WB` | HRCDRHCDIR78 |
-| `ISO2002` | HRCDRHCDIR3V | `WB2` | HRCDRHCDIR79 |
-| `IXNLSKEY` | HRCDRHCDIR3W | `WB3` | HRCDRHCDIR7A |
+| `CALL-RECOVERY` | HRCDRHCDIR1M | `NCHAR` | HRCDRHCDIR4J |
+| `CMPR2` | HRCDRHCDIR8K | `NLS` | HRCDRHCDIR4L |
+| `COBFSTATCONV` | HRCDRHCDIR1W | `ODOOSVS` | HRCDRHCDIR8Z |
+| `DATA-CONTEXT` | HRCDRHCDIR2D | `OLDCOPY` | HRCDRHCDIR90 |
+| `DB2` | HRCDRHCDIR7Z | `OLDREADINTO` | HRCDRHCDIR4R |
+| `DEFAULTCALLS` | HRCDRHCDIR2M | `OUTDD` | HRCDRHCDIR4Z |
+| `DG` | HRCDRHCDIR2O | `PCOMP` | HRCDRHCDIRC1 |
+| `DIRECTIVES-IN-COMMENTS` | HRCDRHCDIR2S | `PROTECT-LINKAGE` | HRCDRHCDIR5A |
+| `FASTCALL` | HRCDRHCDIR30 | `RWHARDPAGE` | HRCDRHCDIR5T |
+| `FCDREG` | HRCDRHCDIR34 | `SIGN-FIXUP` | HRCDRHCDIR98 |
+| `HOSTFD` | HRCDRHCDIR8S | `USE` | HRCDRHCDIR74 |
+| `INDD` | HRCDRHCDIR3O | `WB` | HRCDRHCDIR78 |
+| `INITCALL` | HRCDRHCDIR3Q | `WB2` | HRCDRHCDIR79 |
+| `ISO2002` | HRCDRHCDIR3V | `WB3` | HRCDRHCDIR7A |
 
 一部を拒否（一部の値、またはデフォルトでオンの指令の `NO` 形式）：
 
@@ -2913,7 +2911,13 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
 - Visual COBOL 11.0 の指令のアルファベット順一覧（HRCDRHCDIR0W）の残り 111 の指令は、これまで理由なしに拒否していましたが、それぞれのページから扱いを決めました（2026-12-17。options.rs のテスト `micro_focus_rest_of_the_list` がそれぞれを固定し、既定値は受け付けます）。
   - 実装したもの：`OLDNEXTSENTENCE`（HRCDRHCDIR4Q）で `NEXT SENTENCE` は `CONTINUE` と同じになり、`ALPHASTART"0"`（HRCDRHCDIR15）で `ALPHABET` 句の数は文字を 0 から数え、66 は `B` になります。`OLDBLANKLINE`（HRCDRHCDIR4O）で画面節の `BLANK LINE` は `ERASE EOL` のように項目の右だけを消します。
   - 効果なしで受け付けるもの：ページが .NET または JVM COBOL 専用とする指令（`ILGEN` ほかの `IL` 指令、`JVMGEN`、`JVMCLASSPATH`、`JVMDECIMAL`、`JVMTARGET`、`MANAGED-FNC-PARAM-BY`）の `NO` 形。`NO` なしは拒否します。ここのプログラムはそのようなコードにコンパイルされないためです。オブジェクトコード、中間コード、プログラムを Java から呼ぶクラスのための `FASTLINK`、`FIXOPT`、`INTLEVEL`、`LOCALCOUNT`、`PROGID-INT-NAME`、`JAVA-CALLABLE`。どのみち拒否するものにだけ効く `PRINT-EXT`（ファイル名のない `ASSIGN TO PRINTER`）、`SHARE-OUTDD`（複数のスレッドによる `OUTDD`）、`DISPSIGN`（メインフレームの方言）、`NLS-CURRENCY-LENGTH`（`NLS`）、`OLDSTRMIX`（各国語項目）、`DATA`（`AMODE`）。
-  - 理由を付けて拒否するもの：ページがソースに書くことを認めない `WB`、`WB2`、`WB3`、`LNKALIGN`。ファイルから指令を読む `USE`。`"EXTSM"` 以外の `CALLSORT`。`"0"` 以外の `DATACOMPRESS`、`KEYCOMPRESS`、`IDXFORMAT` と、`IXNLSKEY`、`IXNUMKEY`、`LOCKTYPE"1"` と `"2"`、`FCDREG`。ここではファイルをその形やそのブロックとともに保たないためです。`ACTUAL-PARAMS`、`DIRECTIVES-IN-COMMENTS`、`JAPANESE`、`NCHAR`、`LIBRARIAN`、`PANVALET`、`OLDCOPY`。ここではソースをそのように読まないためです。`SYMBSTART"0"`。ここでは記号文字の番号は 1 から始まるためです。`CURRENT-DATE"DDMMYY"`。特殊レジスタ `CURRENT-DATE` をサポートしないためです。CICS のための `CALL-RECOVERY` と `DATA-CONTEXT`。そしてページの説明が足りないか、その動作をここで行わない `CMPR2`、`DE-EDIT"1"`、`DEFAULTCALLS`、`FASTCALL`、`HOSTARITHMETIC`、`INITCALL`、`INITIAL"2"`、`"ALL"` 以外の `LINKALIAS`、`"4"` 以外の `LITVAL-SIZE`、`NATIVE-FLOATING-POINT`、`NLS`、`NUMPROC`、`OLDREADINTO`、`PROTECT-LINKAGE`、`RWHARDPAGE`、`SIGN-FIXUP`。
+  - 理由を付けて拒否するもの：ページがソースに書くことを認めない `WB`、`WB2`、`WB3`、`LNKALIGN`。ファイルから指令を読む `USE`。`"EXTSM"` 以外の `CALLSORT`。`"0"` 以外の `DATACOMPRESS`、`KEYCOMPRESS`、`IDXFORMAT` と、`IXNLSKEY`、`IXNUMKEY`、`LOCKTYPE"1"` と `"2"`、`FCDREG`。ここではファイルをその形やそのブロックとともに保たないためです。`ACTUAL-PARAMS`、`DIRECTIVES-IN-COMMENTS`、`JAPANESE`、`NCHAR`、`OLDCOPY`。ここではソースをそのように読まないためです（`LIBRARIAN` と `PANVALET` は受け付けます。上記参照）。`SYMBSTART"0"`。ここでは記号文字の番号は 1 から始まるためです。`CURRENT-DATE"DDMMYY"`。特殊レジスタ `CURRENT-DATE` をサポートしないためです。CICS のための `CALL-RECOVERY` と `DATA-CONTEXT`。そしてページの説明が足りないか、その動作をここで行わない `CMPR2`、`DE-EDIT"1"`、`DEFAULTCALLS`、`FASTCALL`、`INITCALL`、`INITIAL"2"`、`"ALL"` 以外の `LINKALIAS`、`"4"` 以外の `LITVAL-SIZE`、`NLS`、`NUMPROC`、`OLDREADINTO`、`PROTECT-LINKAGE`、`RWHARDPAGE`、`SIGN-FIXUP`。
+- `HOSTARITHMETIC` と `NATIVE-FLOATING-POINT` は受け付けます（2026-12-22）。どちらのページも `run` がしていないことを求めていないためです。
+  - `HOSTARITHMETIC`（Visual COBOL 8.0 と 11.0 の HRCDRHCDIR8C。Server Express 4.0 SP2 の cyadir も同じ文）は、ここでは何も変えません。`ON SIZE ERROR` がないとき、`DISPLAY` や `COMP-3` のターゲットに大きすぎる結果は上位の桁を失い、あるときはターゲットは変わりません。`run` はもともとどちらもそうします。
+  - ページが除く場合（浮動小数点のソース、`**` や関数、31 桁を超えるもの、2 進のターゲット）は、指令がないときと同じに実行します。Micro Focus の `COMP-6` 項目は引き続き拒否します。
+  - `NATIVE-FLOATING-POINT`（HRCDRHCDIRBD）は、`MAINFRAME_FLOATING_POINT` やチューナー `mainframe_floating_point` が何であれ `COMP-1` と `COMP-2` を IEEE にします（HCOMCMFLTPS002、HCOMCMFLTPS007）。ここでの形式は IEEE だけなので、変わるのは、実行のすべてのプログラムがこれを持つとき、それらが 16 進数形式を求めても実行が始まることだけです（下記の実行時の構成を参照）。
+  - その「$SET: Initial」により、最初のプログラムより前に限られます。それより後の `$SET` は拒否します。
+  - デフォルトは `NONATIVE-FLOATING-POINT` です。Server Express 4.0 SP2、5.0、5.1 の日本語 cyadir は `NATIVE-FLOATING-POINT` と書いていますが、5.1 WrapPack 2 の英語の原文とほかのすべてのページは `NONATIVE` です（[evidence.md](evidence.md#native-floating-point-default)）。
 - レベル 12 までのマニュアルだけにある 72 の指令（Object COBOL 4.1 と Server Express 1.0 から 4.0 SP2 の cyadir。options.rs の `MF_LEVELS` を参照）は、それぞれそこにある項目から扱いを決めました（2026-12-17。options.rs のテスト `micro_focus_directives_up_to_level_12` がそれぞれを固定します）。
   - レベル 13 からは、そのレベルの一覧にないものを拒否します：16 から 19 はその製品の指令の一覧によります。これらの一覧には `EDITOR`、`ENSUITE`、`HOSTSIGNS`、`KEEPINT`、`TRUNCALLNAME` が 18 まであり、`FAULTFIND`、`FLAGCD`、`GNTANLZ` が 16 にあります（そこではレベル 12 までと同じに扱います）。13 から 15 はレベル 16 にないもの、20 から 23 はその製品の目次により、最後のレベルは Visual COBOL 11.0 の 430 の指令のページ（HRCDRHCDIR01）のどれにもないためです。`COMS85` は COBCH1895 によります（[communication.md](communication.md) を参照）。
   - レベル 12 まで：実装したもの：`EXTINDEX`（Object COBOL 4.1 の 0107）で `EXTERNAL` レコードの表の指標名も `EXTERNAL` になり、それを持つすべてのプログラムで同じになります（Java は拒否します。そこでは指標はそのプログラムのフィールドだからです）。`TRUNCALLNAME`（Server Express 4.0 SP2 の 0172a）は、後の `TRUNCCALLNAME` と同じく `CALL` が呼ぶ名前を切り詰めます。`FLAGCD` は上で述べました。
@@ -3244,6 +3248,7 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 
 - 受け付けるもの：チューナーの FALSE と `true` 以外の変数の値。Micro Focus の規則が与えるのは IEEE なので（デフォルトの NONATIVE-FLOATING-POINT、HRCDRHCDIRBD）。
 - 構成ファイルの `setenv` は環境より優先されます。
+- 実行のすべてのプログラムが `NATIVE-FLOATING-POINT` でコンパイルされているときは拒否しません。それらは変数やチューナーが何であれ IEEE になるためです（HRCDRHCDIRBD、HCOMCMFLTPS002、HCOMCMFLTPS007）。1 つでもそれを持たないプログラムがあれば、実行は下記のとおり拒否します。
 - 実行の開始時に拒否するもの：16 進数形式。変数が `true` のとき、または変数が設定されずチューナーが TRUE のときです。ページはその範囲（HCOMCMFLTPS010）と、結果が「IBMメインフレームと互換性のある」こと（cyaenv）を述べますが、実行がそれでどう計算するかも、そのデータ項目を DISPLAY すると何が表示されるかも述べていません。ここでは形式はプログラムを下げるときに決まります。
 - 拒否するもの：`TRUE`、`True` など `true` の別の書き方。それが `true` とみなされるかをページが述べていないためです。
 - JVM COBOL では MAINFRAME-FLOATING-POINT 指令が形式を決めます（GUID-1A961A27）。

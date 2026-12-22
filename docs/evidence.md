@@ -2272,3 +2272,17 @@ Researched on 2026-12-22 (ledger T0177). The program text of variable format end
 - The same texts, unchanged: Object COBOL 4.1, Net Express 3.0 to 5.1 WP1, Server Express 1.0 to 5.1 WP2 (also the Japanese 5.0 and 5.1), Mainframe Express 2.5 SP1 and 3.0, Enterprise Developer 2.1, Visual COBOL 3.0 to 11.0 in Japanese, 11.0 and 12.0 in English; Net Express 3.1 `atdbcs.htm` from the Wayback Machine (capture 20210622004630).
 - Messages: COBCH0281 "Illegal use of DBCS field" and COBCH0215 (Visual COBOL 12.0 messages) add no rule.
 - **Not found:** what fills half a DBCS space (an odd number of bytes), so that stays refused; any knowledge base article or forum thread on this MOVE (web searches of 2026-12-22, amc.rocketsoftware.co.jp, microfocus.com, community); the conversion table of the NCHAR MOVE.
+
+<a id="native-floating-point-default"></a>
+## Micro Focus: HOSTARITHMETIC, NATIVE-FLOATING-POINT and its default
+
+**Searched on 2026-12-22 (ledger T0195, T0196).** Both directives are accepted: their pages ask for nothing which `run` does not do. The default of NATIVE-FLOATING-POINT is NONATIVE-FLOATING-POINT; the Japanese pages of Server Express which say otherwise are a slip of the translation.
+
+- HOSTARITHMETIC: HRCDRHCDIR8C of Visual COBOL 8.0 and 11.0 (Japanese) and cyadir of Server Express 4.0 SP2 (Japanese) have the same text: default NOHOSTARITHMETIC, "$SET: 可能" for the whole program, high-order decimal digits cut for DISPLAY, COMP-3 and COMP-6 targets without ON SIZE ERROR, and the four cases left out. The Language Reference leaves the result undefined without ON SIZE ERROR (yaGIFm~isanvDJYFRzN45g of Visual COBOL 11.0) and keeps the target with it (X~izEPBZ_fizqEGvwTzZCw).
+- NATIVE-FLOATING-POINT, its effect: "NATIVE-FLOATING-POINT を設定すると、MAINFRAME_FLOATING_POINT 環境変数の設定に関係なく、IEEE 形式の浮動小数点データ項目が使用されます" (HCOMCMFLTPS002 of Enterprise Developer 11.0); "この環境変数の設定は、NATIVE-FLOATING-POINT 指令によってオーバーライドできます" (HCOMCMFLTPS007); the same in English in chflpt.htm of Server Express 5.1 WrapPack 2.
+- Its default, two answers:
+  - NONATIVE-FLOATING-POINT: HRCDRHCDIRBD of Visual COBOL 4.0, 6.0, 8.0 and 11.0 and Enterprise Developer 3.0 (Japanese, amc.rocketsoftware.co.jp); Visual COBOL 8.0 in English (`visualcobol_dg4_80_html`).
+  - NATIVE-FLOATING-POINT: cyadir of Server Express 4.0 SP2, 5.0 and 5.1 (Japanese, amc).
+- The third party which decides: the English originals of the same releases on docs-be.rocketsoftware.com, rhcdirbd.htm of Server Express 5.1 WrapPack 2 (`serverexpress_dg_51wrappack2_html`) and of Net Express 5.1 WrapPack 1 (`netexpress_ug_51wrappack1_html`), both "Default: NONATIVE-FLOATING-POINT". So the Japanese Server Express pages dropped the "NO"; no erratum was found. Found with the search API of docs.rocketsoftware.com ("NATIVE-FLOATING-POINT"), which also lists the page in Enterprise Developer and Visual COBOL 7.0 to 10.0 bundles.
+- Not reached: the Wayback Machine ("Temporarily Offline" for the CDX and the availability API); DuckDuckGo and Bing gave no results to a script.
+- Saved in `reference/micro-focus/`: `server-express-5.1-wp2/rhcdirbd.htm`, `server-express-5.1-wp2/chflpt.htm`, `net-express-5.1-wp1/rhcdirbd.htm`, `visual-cobol-8.0-en/HRCDRHCDIRBD.html`, `server-express-{5.0,5.1}-ja/cyadir.htm`, `visual-cobol-{4.0,6.0}-ja/HRCDRHCDIRBD.html`, `enterprise-developer-3.0-ja/HRCDRHCDIRBD.html`.

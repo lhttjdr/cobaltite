@@ -112,6 +112,43 @@ fn size_errors() {
     check(data, "DIVIDE 1 BY Z GIVING N DISPLAY 'ON'.", "ON\n");
 }
 
+/// HOSTARITHMETIC (HRCDRHCDIR8C of Visual COBOL 8.0 and 11.0; cyadir of Server Express 4.0 SP2): without ON SIZE ERROR
+/// ADD, SUBTRACT, MULTIPLY, DIVIDE and COMPUTE cut the high-order decimal digits of a result too large for a DISPLAY or
+/// COMP-3 target; with ON SIZE ERROR it is executed and the target is unchanged; a $SET anywhere counts for the whole
+/// program. The run does so without the directive too, so the results are the same with and without it, and with a
+/// $SET in the procedure division. COMP-6 items, the third kind of target of the page, stay refused for Micro Focus.
+#[test]
+fn host_arithmetic_hrcdrhcdir8c() {
+    let data = "01 D PIC 9(3) VALUE 999.\n01 S PIC S9(3) VALUE -999.\n01 P PIC 9(3) COMP-3 VALUE 999.\n\
+                01 Q PIC S9(3)V9 COMP-3 VALUE 0.\n01 E PIC -9(3).9.";
+    let procedure = [
+        // 1001, -1001, 998001, 12345.6 and 123457 lose their high-order digits.
+        "    ADD 2 TO D DISPLAY D",
+        "    SUBTRACT 2 FROM S DISPLAY S",
+        "    MULTIPLY 999 BY P DISPLAY P",
+        "    DIVIDE 0.001 INTO 12.3456 GIVING Q MOVE Q TO E DISPLAY E",
+        "    COMPUTE D = 123456 + 1 DISPLAY D",
+        // With ON SIZE ERROR the targets keep 5 and 1. Fixed format: each line ends at column 72.
+        "    MOVE 5 TO D ADD 999 TO D ON SIZE ERROR DISPLAY 'SE'",
+        "    END-ADD DISPLAY D",
+        "    COMPUTE P = 1000 * 3 ON SIZE ERROR DISPLAY 'SE'",
+        "    END-COMPUTE DISPLAY P",
+    ]
+    .join("\n");
+    let expected = "001\n001-\n001\n 345.6\n457\nSE\n005\nSE\n001\n";
+    let execute = |source: &str| shown(lowered_as(source, SourceFormat::FIXED, None));
+    assert_eq!(execute(&fixed("HOSTARITHMETIC", data, &procedure)), expected);
+    assert_eq!(execute(&fixed("", data, &procedure)), expected);
+    assert_eq!(execute(&fixed("NOHOSTARITHMETIC", data, &procedure)), expected);
+    // "$SET: 可能", wherever it is.
+    let late = fixed("", data, &procedure).replace("PROCEDURE DIVISION.\n", "PROCEDURE DIVISION.\n      $SET HOSTARITHMETIC\n");
+    assert!(late.contains("$SET HOSTARITHMETIC"), "{late}");
+    assert_eq!(execute(&late), expected);
+    let errors = lowered_as(&fixed("HOSTARITHMETIC", "01 C PIC 9(3) COMP-6 VALUE 999.", "    ADD 2 TO C"), SourceFormat::FIXED, None).unwrap_err();
+    // The rules of Micro Focus have no size for COMP-6, so the item is refused before any arithmetic.
+    assert!(errors.iter().any(|e| e == "the length of C is not known"), "{errors:?}");
+}
+
 /// The content of a file which is written with records of 3 and 6 bytes, and
 /// what is read from it again.
 fn written(name: &str, description: &str) -> (Vec<u8>, String) {
@@ -3113,6 +3150,82 @@ fn configuration_run() {
                   DISPLAY D ' ' T(1:6) ' ' S.\n";
     let mut out = Vec::new();
     let shown = match run(&lowered_on(source, Some(cobaltite_rules::Platform::Unix)).unwrap(), &mut out, &mut Vec::new()) {
+        Ok(_) => String::from_utf8(out).unwrap().trim_end().to_string(),
+        Err(e) => e.to_string(),
+    };
+    println!("[[{shown}]]");
+}
+
+/// NATIVE-FLOATING-POINT (HRCDRHCDIRBD; default NONATIVE-FLOATING-POINT): COMP-1 and COMP-2 are IEEE "MAINFRAME_FLOATING_POINT
+/// 環境変数の設定に関係なく" (HCOMCMFLTPS002), as the directive overrides the variable (HCOMCMFLTPS007), which wins over
+/// the tuner mainframe_floating_point (HRRTRHRTCF1I). So a run of programs which all have it starts whatever these say;
+/// one without it is refused when they ask for the hexadecimal format, also among programs which have it. Each case is
+/// a run of its own, [`native_floating_point_run`], as the configuration is read once when the run starts.
+#[test]
+fn native_floating_point_hrcdrhcdirbd() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-mf-{}-native-floats", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let run = |case: &str, tuner: Option<&str>, variable: Option<&str>| {
+        let mut command = std::process::Command::new(std::env::current_exe().unwrap());
+        command
+            .args(["--exact", "native_floating_point_run", "--ignored", "--nocapture", "--test-threads=1"])
+            .current_dir(&dir)
+            .env("COBALTITE_CASE", case)
+            .env_remove("COBCONFIG")
+            .env_remove("COBDIR")
+            .env_remove("MAINFRAME_FLOATING_POINT");
+        if let Some(tuner) = tuner {
+            let file = dir.join(format!("cobconfig-{tuner}"));
+            std::fs::write(&file, format!("set mainframe_floating_point={tuner}\n")).unwrap();
+            command.env("COBCONFIG", file);
+        }
+        if let Some(value) = variable {
+            command.env("MAINFRAME_FLOATING_POINT", value);
+        }
+        let out = command.output().unwrap();
+        let text = String::from_utf8_lossy(&out.stdout).into_owned();
+        let shown = text.split_once("[[").and_then(|(_, rest)| rest.split_once("]]")).map(|(s, _)| s.to_string());
+        shown.unwrap_or_else(|| panic!("{text}\n{}", String::from_utf8_lossy(&out.stderr)))
+    };
+    // All programs with it: the variable and the tuner do not count.
+    assert_eq!(run("native", None, Some("true")), "T");
+    assert_eq!(run("native", Some("TRUE"), None), "T");
+    assert_eq!(run("native", None, Some("TRUE")), "T");
+    assert_eq!(run("both-native", None, Some("true")), "T");
+    // Without it, refused as before (see `run_time_configuration`).
+    let refused = run("plain", None, Some("true"));
+    assert!(refused.contains("not supported: the environment variable MAINFRAME_FLOATING_POINT is true"), "{refused}");
+    assert_eq!(run("plain", None, Some("false")), "T");
+    // A run with one program without it is refused, and says so.
+    for (tuner, variable) in [(None, Some("true")), (Some("TRUE"), None)] {
+        let refused = run("mixed", tuner, variable);
+        assert!(refused.contains("not supported: the"), "{refused}");
+        assert!(refused.contains("compiled without NATIVE-FLOATING-POINT (HRCDRHCDIRBD)"), "{refused}");
+    }
+    assert_eq!(run("mixed", None, Some("false")), "T");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The run of [`native_floating_point_hrcdrhcdirbd`], for the case in COBALTITE_CASE: between `[[` and `]]` what the
+/// programs display, or the error which stops them. Both programs have a COMP-2 item; the second is U.
+#[test]
+#[ignore]
+fn native_floating_point_run() {
+    let program = |set: &str, name: &str| {
+        let source = fixed(set, "01 F COMP-2 VALUE 1.5.", &format!("    DISPLAY '{name}'")).replace("PROGRAM-ID. T.", &format!("PROGRAM-ID. {name}."));
+        lowered_as(&source, SourceFormat::FIXED, None).unwrap()
+    };
+    let native = || program("NATIVE-FLOATING-POINT", "T");
+    let programs = match std::env::var("COBALTITE_CASE").unwrap_or_default().as_str() {
+        "native" => native(),
+        "both-native" => cobaltite_ir::join(vec![native(), program("NATIVE-FLOATING-POINT", "U")]),
+        "plain" => program("", "T"),
+        "mixed" => cobaltite_ir::join(vec![native(), program("", "U")]),
+        other => panic!("no case {other}"),
+    };
+    assert_eq!(programs[0].native_floating_point, std::env::var("COBALTITE_CASE").unwrap() != "plain");
+    let mut out = Vec::new();
+    let shown = match run(&programs, &mut out, &mut Vec::new()) {
         Ok(_) => String::from_utf8(out).unwrap().trim_end().to_string(),
         Err(e) => e.to_string(),
     };
