@@ -848,7 +848,7 @@ fn nchar2_initialize_replacing_nchar_hrlhlhedbc0w() {
     let procedure = "    INITIALIZE R REPLACING ALPHANUMERIC BY \"cd\" NCHAR BY SPACE\n    DISPLAY R";
     assert_eq!(shown(&source("NCHAR\"2\"", "", data, procedure), SJIS), bytes(&[&SPACE, &SPACE, &SPACE, b"cd\n"]));
     // NATIONAL-EDITED, which the syntax rule allows with NCHAR, names no item of the category NCHAR.
-    let procedure = "    INITIALIZE R REPLACING NATIONAL-EDITED BY SPACE NCHAR BY N\"本\"\n    DISPLAY R";
+    let procedure = "    INITIALIZE R REPLACING NATIONAL-EDITED BY SPACE\n        NCHAR BY N\"本\"\n    DISPLAY R";
     assert_eq!(shown(&source("NCHAR\"2\"", "", data, procedure), SJIS), bytes(&[&HON, &SPACE, &SPACE, b"ab\n"]));
     let win = Some(Platform::Windows);
     // What comes after BY goes as by MOVE, which refuses these for an item of class NCHAR (HRLHLHEDBC0Y).
