@@ -7,7 +7,7 @@ size: M
 estimate_h: 1.2
 actual_min: 131
 progress: 100
-state: ready-to-merge
+state: blocked
 worktree: ../koopa-rs-t0211-mf-size-error
 branch: t0211-mf-size-error
 depends: [T0209, T0196, T0192]
@@ -72,3 +72,4 @@ Committed 15ef9e369 and 2ea5f5b5e (merge of main + T0220 follow-up: COMP-5/COMP-
 
 - 2026-12-22 18:02 pm: T0220 follow-up written on top of 15ef9e369 (main merged, uncommitted). blocked: EC2 (list in report: + NIST ISO1985 full, GC/IBM samples). Quick delta review at test time.
 - 2026-12-22 19:28 pm: verified 2ea5f5b5e; delta review PASS; ready-to-merge. T0209, T0220 close with it.
+- 2026-12-22 19:51 pm: batch 201 RED: NIST by_the_rules_of_ibm 35 new subtest failures (NC106A, NC170A-NC177A, NC202A, NC253A; ADD/SUBTRACT/MULTIPLY/DIVIDE), reproduced on 2ea5f5b5e alone. Own run had only IBM samples. Sent back.

@@ -8,7 +8,6 @@ stale: check with `pgrep` before trusting them.
 ## In use
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
-- T0218 grammar-engineer since 2026-12-22 19:38: delta tests (worktree t0218-mf-columns-edges)
 
 
 ## Log
@@ -218,3 +217,7 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 19:30 T0152 used 10 (box left up: T0216/T0218 in use)
 - 2026-12-22 19:35 T0152 used 3 (box left up for T0216)
 - 2026-12-22 19:36 T0216 used 11 (check 0 warnings; tests green after 3 test fixes; target/tmp deleted; box left up)
+- 2026-12-22 19:40 T0218 used 12 (delta review fixes green, committed 6065c6abc; box left up)
+- 2026-12-22 19:49 merge-201 (batch 201) used 10 (RED: NIST by_the_rules_of_ibm 35 new failures, from T0211 2ea5f5b5e, confirmed alone; main untouched; targets deleted)
+- 2026-12-22 19:49 merge-201 down (In use empty, no cargo)
+- 2026-12-22 19:51 pm: box i-09fb15c306ff2bd1b verified terminated (launched 10:13Z, down about 10:50Z). Round about 0.62 h, about $1.25 (about $1.4 with tax). Batch 201 red (IBM NIST, T0211); main untouched.
