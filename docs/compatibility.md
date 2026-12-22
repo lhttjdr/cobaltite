@@ -3700,8 +3700,9 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
     currency sign of `NUMVAL-C` is that of the program, in EBCDIC as a literal.
   - Refused for now, with the reason: national and DBCS items (also `NATIONAL-OF` and `DISPLAY-OF`),
     the extensions of Micro Focus to `ACCEPT` and `DISPLAY` (8.11.2 says that they are not supported with EBCDIC
-    data), the screen, the communication module, `EXEC SQL`, `EXEC CICS`, `EXEC DLI`, XML and JSON, objects and
-    debugging. Java refuses `CHARSET"EBCDIC"`. `NATIVE"EBCDIC"` without it is refused, as it would
+    data), the screen, the communication module, `EXEC SQL`, the commands of `EXEC CICS` which read the description
+    of the input or write to the output, `EXEC DLI`, XML and JSON, objects and debugging. The other commands of
+    `EXEC CICS` run in EBCDIC, with the EIB ([CICS](cics.md#charsetebcdic)). Java refuses `CHARSET"EBCDIC"`. `NATIVE"EBCDIC"` without it is refused, as it would
     compare ASCII characters in the order of EBCDIC; `CHARSET"ASCII"` sets `NATIVE"ASCII"` at once (HRCDRHCDIR4I).
   - The dialects which set it (`DIALECT"OSVS"`, `"DOSVS"`, `"VSC21"` to `"VSC24"`, `"COBOL370"` to `"COBOL372"`,
     `"ENTCOBOL"`, `"MVS"`, `"OS390"` and `"BS2000"`) set the directives of their pages, and are refused with the

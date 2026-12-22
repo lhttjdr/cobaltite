@@ -299,6 +299,35 @@ Tests: `crates/cobaltite-rules/tests/cics_translator.rs` (each option), `crates/
 - Bytes are in ASCII or UTF-8 as for the rest of a program, not in EBCDIC. So files are in this order, and the keys of
   `DFHAID` are the same characters as on a 3270, but other bytes. `PF22` and `CLRPARTN` have none in ASCII.
 - The built-in copybooks do not have the values of `DFHBMSCA`. A program which uses one needs the copybook of IBM.
+- `--dialect ibm` runs in ASCII too: only `CHARSET"EBCDIC"` of Micro Focus makes the data EBCDIC (see below).
+
+#### `CHARSET"EBCDIC"`
+
+With `CHARSET"EBCDIC"` (which `DIALECT"ENTCOBOL"` and the other mainframe dialects set) a part of EXEC CICS runs in
+EBCDIC, as on CICS TS: the commands whose characters are names and the texts which CICS sets. The rest is refused before
+the program runs, as what it reads from the description of the input or writes to the output is not converted.
+
+- Sources:
+  - CICS TS runs in EBCDIC; EIBDATE and EIBTIME are `PIC S9(7) COMP-3`, EIBCALEN `PIC S9(4) COMP` (EIB fields, CICS TS
+    5.3 Application Programming Reference SC34-7402-00, Appendix A).
+  - An Enterprise Server region runs in EBCDIC with `MF_CHARSET=E`, and its programs need the same `CHARSET`
+    (HCOMCMJCLOS027 of Enterprise Developer 11.0). `CHARSET"EBCDIC"` makes data and literals EBCDIC (HRCDRHCDIR1T).
+- Executed: `ABEND`, `ADDRESS` (without `TCTUA`), `ASKTIME`, `ASSIGN`, `DELAY`, `DEQ`, `ENQ`, `FORMATTIME`, `FREEMAIN`,
+  `GETMAIN`, `HANDLE ABEND`, `HANDLE AID`, `HANDLE CONDITION`, `IGNORE CONDITION`, `LINK`, `POP HANDLE`,
+  `PUSH HANDLE`, `RETURN`, `SYNCPOINT` and `XCTL`.
+  - EIBTRNID, EIBTRMID, EIBRSRCE, EIBDS and EIBREQID are EBCDIC, so `EIBTRNID = 'CU01'` holds and its first byte is
+    `X'C3'`.
+  - EIBAID has the byte of `DFHAID` on the mainframe: `X'7D'` for ENTER, `X'F3'` for PF3.
+  - What `ASSIGN` and `FORMATTIME` set is EBCDIC, also a text of `cics.assign` (only ASCII, into an alphanumeric item).
+  - Names (`PROGRAM`, `ABCODE`, …) are converted to ASCII to be found.
+  - Packed and binary fields are as in ASCII, and `COMMAREA` is passed as it is.
+- Refused, each with its reason:
+  - every other command (files, TS and TD queues, the terminal and BMS, `START` and `RETRIEVE`, `LOAD`, containers,
+    spool, documents, web) and `ADDRESS TCTUA`, when the program is compiled;
+  - `cics.commarea`, and `cics.transaction` or `cics.terminal` beyond ASCII, before the program starts;
+  - `LINK` or `XCTL` to a program which is not in the run, where the description would tell what it did;
+  - `EXEC DLI`, and `ims` of the description (also for `CALL 'CBLTDLI'`), see [DL/I](dli.md).
+- `run` and compiled programs do the same (`cics-ebcdic-mf` in `apps/cobaltite-cli/tests/compile`).
 
 ## BMS mapsets
 

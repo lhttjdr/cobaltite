@@ -411,3 +411,76 @@ fn gnucobol_unaddressed_argument_with_cics() {
     let sub = program("", "", "01 X PIC X(4).", " USING X", "IF ADDRESS OF X = NULL\nDISPLAY 'null'\nEND-IF.\nGOBACK.");
     shows(Dialect::GnuCobol, &[], "[cics]", &two(&main, &sub), "null\n");
 }
+
+const EBCDIC: &str = "$SET CHARSET\"EBCDIC\"";
+
+/// The first task of the EBCDIC program below.
+const IN_EBCDIC: &str = "now = 2024-12-31T08:30:05+01:00\n[cics]\ntransaction = 'CU01'\nterminal = 'T1'\naid = 'PF3'\n[cics.assign]\nAPPLID = 'PROD'";
+
+/// CHARSET"EBCDIC" (HRCDRHCDIR1T), which DIALECT"ENTCOBOL" sets (HRCDRHCDIRB5): EXEC CICS is executed as on CICS TS,
+/// which runs in EBCDIC, and as in an Enterprise Server region whose programs have it (HCOMCMJCLOS027 of Enterprise
+/// Developer 11.0). The text fields of the EIB, EIBAID and what ASSIGN and FORMATTIME set are EBCDIC; EIBDATE and
+/// EIBTIME are packed and EIBCALEN binary, as in ASCII (EIB fields, CICS TS 5.3 Application Programming Reference
+/// SC34-7402-00, Appendix A); names are converted to ASCII to be found. EIBAID has the byte of DFHAID on the
+/// mainframe: X'F3' for PF3, X'7D' for ENTER.
+#[test]
+fn charset_ebcdic_eib_hcomcmjclos027_apr_appendix_a() {
+    let data = "01 B PIC X(8).\n01 D PIC X(8).\n01 D10 PIC X(10).\n01 TM PIC S9(15) COMP-3.";
+    let checks = "IF EIBTRNID = 'CU01' AND EIBTRMID = 'T1' DISPLAY 'NAMES'.\n\
+        IF EIBDATE = 124366 AND EIBTIME = 83005\nAND EIBCALEN = 0 DISPLAY 'NUMBERS'.\n\
+        DISPLAY EIBTRNID ' ' EIBTRMID '|'.\n\
+        CICS{ASSIGN PROGRAM(B) APPLID(D)}.\n\
+        IF B = 'P' DISPLAY 'PROGRAM ' B D.\n\
+        CICS{ASKTIME ABSTIME(TM)}.\n\
+        CICS{FORMATTIME ABSTIME(TM) YYYYMMDD(D10) DATESEP}.\n\
+        IF D10 = '2024/12/31' DISPLAY D10.\n";
+    let same = "NAMES\nNUMBERS\nCU01 T1  |\nPROGRAM P       PROD\n2024/12/31\n";
+    // The same program gives the same with ASCII and with EBCDIC.
+    for before in ["", EBCDIC] {
+        shows(MF, &[], IN_EBCDIC, &program(before, data, "", "", &format!("{checks}CICS{{RETURN}}.")), same);
+    }
+    // The bytes are those of EBCDIC.
+    let bytes = "IF EIBTRNID(1:1) = X'C3' AND EIBTRMID(3:1) = X'40'\nDISPLAY 'EIB EBCDIC'.\n\
+        IF EIBAID = X'F3' DISPLAY 'PF3 F3'.\n\
+        CICS{ASSIGN PROGRAM(B) APPLID(D)}.\n\
+        IF B(1:2) = X'D740' AND D(1:1) = X'D7' AND D(8:1) = X'40'\nDISPLAY 'ASSIGN EBCDIC'.\n\
+        CICS{ASKTIME ABSTIME(TM)}.\n\
+        CICS{FORMATTIME ABSTIME(TM) YYYYMMDD(D10) DATESEP}.\n\
+        IF D10(1:1) = X'F2' AND D10(5:1) = X'61'\nDISPLAY 'FORMATTIME EBCDIC'.\n\
+        CICS{RETURN}.";
+    shows(MF, &[], IN_EBCDIC, &program(EBCDIC, data, "", "", bytes), "EIB EBCDIC\nPF3 F3\nASSIGN EBCDIC\nFORMATTIME EBCDIC\n");
+    shows(MF, &[], "[cics]\naid = 'ENTER'", &program(EBCDIC, "", "", "", "IF EIBAID = X'7D' DISPLAY 'ENTER 7D'.\nCICS{RETURN}."), "ENTER 7D\n");
+    // A name in EBCDIC is found: ABEND with its code, shown in ASCII.
+    let (out, result, _) = outcome(MF, &[], "[cics]", &program(EBCDIC, "", "", "", "CICS{ABEND ABCODE('OOPS')}.\nDISPLAY 'not after'."));
+    let (ascii_out, ascii_result, _) = outcome(MF, &[], "[cics]", &program("", "", "", "", "CICS{ABEND ABCODE('OOPS')}.\nDISPLAY 'not after'."));
+    assert_eq!((out, result), (ascii_out, ascii_result));
+}
+
+/// What is not converted between ASCII and EBCDIC is refused with CHARSET"EBCDIC", and nothing is executed: the
+/// commands of EXEC CICS which read data of the description of the input or write to the output, `cics.commarea`,
+/// LINK to a program which only the description tells of, EXEC DLI and `ims` (CALL 'CBLTDLI', GUID-32A6B455).
+#[test]
+fn charset_ebcdic_refused_hrcdrhcdir1t() {
+    let data = "01 A PIC X(4).\n01 PC POINTER.";
+    for (command, what) in [
+        ("READ FILE('F') INTO(A) RIDFLD(A)", "READ"),
+        ("WRITEQ TS QUEUE('Q') FROM(A)", "WRITEQ TS"),
+        ("SEND TEXT FROM(A)", "SEND TEXT"),
+        ("RETRIEVE INTO(A)", "RETRIEVE"),
+        ("ADDRESS TCTUA(PC)", "ADDRESS TCTUA"),
+    ] {
+        let source = program(EBCDIC, data, "", "", &format!("CICS{{{command}}}.\nCICS{{RETURN}}."));
+        refused(MF, &[], &source, &format!("not supported: EXEC CICS {what} with CHARSET\"EBCDIC\", as what it reads from the description of the input or writes to the output is not converted between ASCII and EBCDIC here"));
+    }
+    let dli = program(EBCDIC, "01 AREA PIC X(10).", "", "", "DLI{GU USING PCB(2) SEGMENT(CUST) INTO(AREA)}.");
+    refused(MF, &["CICSECM(EXECDLI)"], &dli, "not supported: EXEC DLI with CHARSET\"EBCDIC\"");
+    let (out, result, _) = outcome(MF, &[], SHOP, &program(EBCDIC, "", "", "", "DISPLAY 'started'.\nSTOP RUN."));
+    assert_eq!(out, "");
+    assert!(result.as_ref().unwrap_err().contains("not supported: `ims` of the description of the input with CHARSET\"EBCDIC\""), "{result:?}");
+    let (out, result, _) = outcome(MF, &[], TASK, &program(EBCDIC, "", "01 DFHCOMMAREA.\n05 CA PIC X(4).", "", "DISPLAY 'started'.\nCICS{RETURN}."));
+    assert_eq!(out, "");
+    assert!(result.as_ref().unwrap_err().contains("not supported: `cics.commarea` with CHARSET\"EBCDIC\""), "{result:?}");
+    let (out, result, _) = outcome(MF, &[], "[cics]", &program(EBCDIC, "", "", "", "DISPLAY 'started'.\nCICS{LINK PROGRAM('ELSEPGM')}.\nCICS{RETURN}."));
+    assert_eq!(out, "started\n");
+    assert!(result.as_ref().unwrap_err().contains("not supported: LINK PROGRAM('ELSEPGM') with CHARSET\"EBCDIC\", as ELSEPGM is not a program of this run"), "{result:?}");
+}

@@ -193,6 +193,11 @@ impl Session {
     /// The databases of the description, and the PCBs, whose masks are at `masks`, as
     /// [`first_mask`] makes them. In CICS the PSB is there after SCHD.
     pub fn new(ims: Rc<Ims>, is_cics: bool, masks: Vec<Range<usize>>) -> Result<Session, String> {
+        // Before the program starts, so also for CALL 'CBLTDLI', which EXEC DLI becomes (GUID-32A6B455 of
+        // Enterprise Developer 11.0).
+        if cobaltite_runtime::charset::ebcdic() {
+            return Err("not supported: `ims` of the description of the input with CHARSET\"EBCDIC\", as its segments and keys, the function codes, segment names and search arguments which the program gives, and the status codes and names which DL/I puts into the PCBs are not converted between ASCII and EBCDIC here".into());
+        }
         let trees = ims.databases.iter().map(Tree::new).collect::<Result<Vec<_>, _>>()?;
         let pcbs = masks.into_iter().map(|r| State { start: r.start, size: r.len(), ..State::default() }).collect();
         Ok(Session { committed: trees.clone(), trees, pcbs, is_cics, scheduled: !is_cics, ims: Some(ims), ..Session::default() })

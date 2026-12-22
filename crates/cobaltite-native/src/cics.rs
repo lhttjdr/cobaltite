@@ -235,6 +235,9 @@ impl Ctx {
         if description.parm.is_some() || !description.parameters.is_empty() {
             return Err("a program for CICS has no `parm` or `parameters`, but `cics.commarea`".into());
         }
+        if let Some(c) = description.cics.as_ref() {
+            eib::in_ebcdic(c).map_err(text_of_problem)?;
+        }
         self.needs_eib(0).map_err(text_of_problem)?;
         let p = &self.meta.programs[0];
         eib::entered(&p.name, p.cics.as_ref().is_none_or(|c| c.linkage), !p.parameters.is_empty()).map_err(text_of_problem)?;
@@ -563,6 +566,7 @@ impl Run<'_> {
                 self.ctx().needs_eib(id)?;
                 Ok(Some(id))
             }
+            None if cobaltite_runtime::charset::ebcdic() => Err(Stop::Problem(Problem::Text(eib::described_in_ebcdic(&c.text, &name)))),
             None => {
                 let called_with = self.called_with();
                 if self.ctx_mut().described_link(self.meta.program as usize, &name, commarea, &called_with)? {

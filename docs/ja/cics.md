@@ -248,6 +248,27 @@ CICS トランスレータのオプションのうち、プログラムの動作
 - `RESP2` は、その条件について API リファレンスにあるものです。
 - バイトは、プログラムのほかの部分と同じく ASCII または UTF-8 であり、EBCDIC ではありません。そのためファイルはこの順序で、`DFHAID` のキーは 3270 と同じ文字ですが、バイトは異なります。`PF22` と `CLRPARTN` には ASCII のものがありません。
 - 組み込みの登録集は `DFHBMSCA` の値を持ちません。それを使うプログラムには IBM の登録集が必要です。
+- `--dialect ibm` も ASCII で実行します。データを EBCDIC にするのは Micro Focus の `CHARSET"EBCDIC"` だけです（下記）。
+
+#### `CHARSET"EBCDIC"`
+
+`CHARSET"EBCDIC"`（`DIALECT"ENTCOBOL"` などメインフレームの方言が設定します）では、EXEC CICS の一部が CICS TS と同じく EBCDIC で実行されます。文字が名前と CICS の設定するテキストだけであるコマンドです。残りは、入力の記述から読むものや出力に書くものが変換されないので、プログラムの実行前に拒否します。
+
+- 根拠：
+  - CICS TS は EBCDIC で動きます。EIBDATE と EIBTIME は `PIC S9(7) COMP-3`、EIBCALEN は `PIC S9(4) COMP` です（EIB fields、CICS TS 5.3 Application Programming Reference SC34-7402-00、付録 A）。
+  - Enterprise Server のリージョンは `MF_CHARSET=E` で EBCDIC になり、そのプログラムは同じ `CHARSET` でコンパイルする必要があります（Enterprise Developer 11.0 の HCOMCMJCLOS027）。`CHARSET"EBCDIC"` はデータとリテラルを EBCDIC にします（HRCDRHCDIR1T）。
+- 実行するコマンド：`ABEND`、`ADDRESS`（`TCTUA` なし）、`ASKTIME`、`ASSIGN`、`DELAY`、`DEQ`、`ENQ`、`FORMATTIME`、`FREEMAIN`、`GETMAIN`、`HANDLE ABEND`、`HANDLE AID`、`HANDLE CONDITION`、`IGNORE CONDITION`、`LINK`、`POP HANDLE`、`PUSH HANDLE`、`RETURN`、`SYNCPOINT`、`XCTL`。
+  - EIBTRNID、EIBTRMID、EIBRSRCE、EIBDS、EIBREQID は EBCDIC なので、`EIBTRNID = 'CU01'` が成り立ち、その先頭バイトは `X'C3'` です。
+  - EIBAID はメインフレームの `DFHAID` のバイトです。ENTER は `X'7D'`、PF3 は `X'F3'`。
+  - `ASSIGN` と `FORMATTIME` が設定するものは EBCDIC で、`cics.assign` のテキストも同じです（ASCII のみ、英数字項目へ）。
+  - 名前（`PROGRAM`、`ABCODE` など）は ASCII に変換して探します。
+  - パック形式と 2 進のフィールドは ASCII と同じで、`COMMAREA` はそのまま渡します。
+- 拒否するもの（それぞれ理由付き）：
+  - ほかのすべてのコマンド（ファイル、TS と TD のキュー、端末と BMS、`START` と `RETRIEVE`、`LOAD`、コンテナー、スプール、ドキュメント、Web）と `ADDRESS TCTUA`。プログラムのコンパイル時に拒否します。
+  - `cics.commarea`、および ASCII 以外を含む `cics.transaction` または `cics.terminal`。プログラムの開始前に拒否します。
+  - この実行にないプログラムへの `LINK` または `XCTL`（記述がその動作を伝える場合）。
+  - `EXEC DLI` と記述の `ims`（`CALL 'CBLTDLI'` も）。[DL/I](dli.md) を参照。
+- `run` とコンパイルしたプログラムは同じことをします（`apps/cobaltite-cli/tests/compile` の `cics-ebcdic-mf`）。
 
 ## BMS マップセット
 
