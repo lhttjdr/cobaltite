@@ -1,21 +1,21 @@
 ---
 id: T0281
 title: "T0273 S7: two-code characters in REPLACE/REPLACING matching and user-defined names (research first)"
-owner: manual-researcher
+owner: grammar-engineer
 priority: high (Japanese)
 size: S
 estimate_h: 1.0
-actual_min: 10
-progress: 50
+actual_min: 24
+progress: 45
 started: 2026-12-23 05:58
-state: planned
-commits: [16482917a]
-worktree: ../koopa-rs-t0273-literal-bytes
-branch: t0281-two-code-research
-depends: [T0275]
+state: blocked
+commits: [16482917a, ab42e701c, c415d4263]
+worktree: ../koopa-rs-t0281-two-code-replacing-names
+branch: t0281-two-code-replacing-names
+depends: [T0276]
 claims: [research; then cobaltite-cobol replacing]
 evidence: [tasks/T0273-source-literals-keep-bytes.md Result (design, step table)]
-updated: 2026-12-23 06:08
+updated: 2026-12-23 06:48
 ---
 
 ## Brief
@@ -25,6 +25,7 @@ Step of T0273; the design and this step's scope, claims and tests are in tasks/T
 ## Time
 
 - 2026-12-23 05:58 → 06:08 manual-researcher (10 min)
+- 2026-12-23 06:34 → 06:48 grammar-engineer (14 min)
 
 ## Log
 
@@ -34,6 +35,10 @@ Step of T0273; the design and this step's scope, claims and tests are in tasks/T
 - 2026-12-23 06:06 manual-researcher: MF: by representation (HRLHLHDBCS01S007, HRLHLHDBCS0ZU902, HRLHLHEDBC0T, HRLHLHCOMP02/03); national literal conversion unspecified (HRLHLHCLANU014F003). IBM 6.4 LR p.12, p.277, p.702. cobc 3.2: different by bytes (GC only). Fetched ED110 GUID-5DA8A03E. progress 60% (searches done; evidence docs and Result left).
 
 - 2026-12-23 06:08 manual-researcher: research phase done; commit 16482917a (docs/evidence en/zh/ja, reference README+SHA256SUMS). progress 50% (research done; implementation S7 left). Handed back for review.
+- 2026-12-23 06:34 grammar-engineer: code phase started in worktree koopa-rs-t0281-two-code-replacing-names (from e9f121254).
+- 2026-12-23 06:44 grammar-engineer: REPLACING/REPLACE compare codes: parser SharedCodes (bad_bytes.rs) filled before members' tokens flow, phrases (preprocessing/replacing.rs Codes) compare per-char codes after text matches (MATCHING, LEADING, TRAILING, JOINING); tests parser/tests/two_codes.rs 3/3, parser crate all green on EC2. progress 35% (1 of 3 parts: replacing done; names, literals/national left).
+- 2026-12-23 06:46 grammar-engineer: EC2: cargo check --workspace --tests 0 warnings; -p cobaltite-cobol -p cobaltite-semantics -p cobaltite-interp 55 binaries 1153 passed 0 failed; manual_pages 2/2; parser 3/3 new + all green. Golden full not run: EC2 disk full (/ 96G 100%, 440M free; stale targets merge-210/211/212, t0259, t0264 ~4.5G each, docker 14G); deleted only my target/release and target/tmp.
+- 2026-12-23 06:47 grammar-engineer: commit c415d4263 (replacing part, docs compatibility.md en/zh/ja). Names and literal parts wait for T0276: it adds sem Options/Model::source_bytes (needed for name comparison) and already refuses national literals with two-code chars in ir national.rs (its uncommitted diff) and gives literals their source bytes (DBCS/alphanumeric comparisons then follow). progress 45% (replacing 1 of 3 parts + docs; names, literal tests left). Blocked.
 
 ## Result
 
@@ -59,6 +64,16 @@ Implementation note: where Cobaltite matches on decoded Unicode, both codes deco
 
 Searched without result: see docs/evidence.md#two-code-characters (local MF all versions for 外字/機種依存/NEC/IBM 拡張/CP932/SJIS; NCHAR/JAPANESE/DBCS/DBCHECK directives; GUID-5DA8A03E; HHDATHCONF03; NE 5.0 ja PDFs and IBM 6.1 ja LR unreadable by pdftotext; 2 web searches).
 
+
+**Code phase (2026-12-23, grammar-engineer), partial.** Branch t0281-two-code-replacing-names: ab42e701c merge of t0281-two-code-research (docs), c415d4263 (code).
+- Done: COPY REPLACING / REPLACE / LEADING / TRAILING / DISJOINING-JOINING compare per-character codes after the text matches. Parser `bad_bytes::SharedCodes` (Rc<RefCell<SourceBytes>>) seeded with the main file in `do_parse`, filled by CopyInclude/SqlInclude as members are read (`with_codes`), given to Replace and the phrases (`preprocessing/replacing.rs` `Codes`); `tokens::cobol_tokens_with_codes`; `ParseResults::source_bytes` now comes from it. Unknown code on a side (editor text) or different encodings → compared as text (documented).
+- Tests: crates/cobaltite-parser/tests/two_codes.rs `replacing_two_codes_do_not_match_hrlhlhcomp02`, `replace_two_codes_do_not_match_hrlhlhcomp03`, `text_not_read_matches_as_text_hrlhlhcomp03` 3/3. EC2: check 0 warnings; parser all green; cobol+semantics+interp 1153/1153; manual_pages 2/2. **Golden full NOT run (EC2 disk full)** — must run before merge (batch golden covers it).
+- Docs: docs/{,zh/,ja/}compatibility.md paragraph after the REPLACING placeholder paragraph.
+- Open: (b) names (`names_two_codes_are_two_names_hrlhlhdbcs01s007`) needs `sem::Options::source_bytes` from T0276 (in its uncommitted diff): plan = in semantics resolve, compare codes of reference name tokens with the definition's (refuse "undefined" when they differ; definitions differing only by code → refused as not told apart). (c) `dbcs_literals_two_codes_unequal_hrlhlhdbcs0zu902`, `alphanumeric_literals_two_codes_unequal_hrlhlhpdf60c` are interp tests that hold once T0276 gives literals their source bytes; `national_literal_two_codes_refused_hrlhlhclanu014f003`: T0276 already writes this refusal in ir national.rs — the test should live with it (or here after T0276 merges).
+
 ## Notes for others
 - 2026-12-23 05:58 pm: research phase dispatched (docs only, in the t0273 worktree on branch t0281-two-code-research).
 - 2026-12-23 06:08 pm: verified 16482917a (docs). Decision: implement "two codes are two characters" (compare source bytes, per HRLHLHCOMP02/03, HRLHLHDBCS01S007, HRLHLHDBCS0ZU902) and refuse national literals with two-code characters (HRLHLHCLANU014F003 names no table). Research commit goes in the next batch; code after T0275.
+- 2026-12-23 06:34 pm: dispatched from t0275-literal-bytes-reader e9f121254.
+- 2026-12-23 06:48 grammar-engineer → pm: (1) EC2 disk full (96G, 440M free): stale targets merge-210/211/212, t0259, t0264 (~4.5G each), docker 14G; I could not run golden full for c415d4263. (2) T0276: national-literal refusal (ir national.rs) is in its diff; please have it name its test `national_literal_two_codes_refused_hrlhlhclanu014f003` and add `dbcs_literals_two_codes_unequal_hrlhlhdbcs0zu902` / `alphanumeric_literals_two_codes_unequal_hrlhlhpdf60c` (VALUE THRU/88/EVALUATE with X'8790' vs X'81E0'), or redispatch me after T0276 commits. (3) Names part waits for T0276's `sem::Options::source_bytes`.
+- 2026-12-23 06:50 pm: verified c415d4263 (REPLACING part; golden full left to the batch). EC2 disk cleared (45G free). Decision: T0276 keeps the national-literal refusal; T0281 resumes names + the two literal tests after T0276 commits.

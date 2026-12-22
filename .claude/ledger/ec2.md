@@ -9,7 +9,9 @@ stale: check with `pgrep` before trusting them.
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
 - T0253 procobol-engineer since 2026-12-23 06:01: JA16SJIS Oracle Free image build (docker, ~45 min, ~25 GB peak), then oracle_sjis tests
-- T0260 runtime-engineer since 2026-12-23 06:05: cargo check + tests project/cobol/parser/cli project_encoding
+- T0276 runtime-engineer since 2026-12-23 06:42: cargo check + test -p cobaltite-ir -p cobaltite-semantics -p cobaltite-interp (worktree t0276-literal-bytes-ir)
+- merge-213 (batch 213) merge-engineer since 2026-12-23 06:46: full merge test (worktree merge-213)
+- T0256 runtime-engineer since 2026-12-23 06:53: cargo test -p cobaltite-interp micro_focus, cobaltite-cli compile sort-return (worktree t0256-mf-sort-return)
 
 
 ## Log
@@ -302,3 +304,13 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 06:00 T0263 used 6 (workspace check 0 warnings; lsp 21/21, semantics green, interp currency_signs 7/7, manual_pages 2/2; target/tmp removed; box left up: T0252 in use)
 - 2026-12-23 06:05 T0252 used 9 (merge T0264 + native message_start_in; all green; target/tmp removed; box left up)
 - 2026-12-23 06:12 merge-212 (batch 212) used 12 (green, main 626fdc19d pushed; box left up: T0253 in use)
+- 2026-12-23 06:14 T0260 used 10 (box left up: T0253/T0274 in use)
+- 2026-12-23 06:27 T0267 used 12 (check 0 warnings; mcs+interp+native+llvm 46 binaries 954/0; cli compile 12/12 no Skipped; manual_pages 2/2; target/tmp+release removed; registration line was missing: my edit script failed (no python); box left up: others in use)
+- 2026-12-23 06:33 T0275 used 25 (box left up: T0253/T0274 in use)
+- 2026-12-23 06:34 T0274 used 9 (check 0 warnings; interp sql 128 + currency_signs 8, description lib 26, java all binaries (sql 130), oracle-test.sh with the kept cobaltite-oracle green (description 31, cli oracle 5), manual_pages 2; target/tmp and release removed; box left up: others in use)
+- 2026-12-23 06:37 T0268 used 12 (box left up: others in use)
+- 2026-12-23 06:40 T0278 used 5
+- 2026-12-23 06:47 T0262 used 19
+- 2026-12-23 06:49 T0276: disk was 100% full (396M free; 71G worktrees, 14G docker); deleted target/ of merge-210 and merge-211 (batches pushed) to continue
+- 2026-12-23 06:49 merge-213 freed disk (was 100% full, 396 MB left; check failed 'No space left on device'): removed w/merge-210, merge-211, merge-212 and all target/tmp, 19 GB free; docker holds 14 GB (cobaltite-oracle-ja16sjis)
+- 2026-12-23 06:53 T0272 used 4 (box left up: others in use)

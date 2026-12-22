@@ -3,7 +3,7 @@ id: T0023
 title: "CALL ... USING NULL without BY VALUE: which dialects, what is passed"
 owner: manual-researcher
 state: planned
-priority: medium
+priority: high (Pro*COBOL/MF; raised 2026-12-23 after the user asked to raise similar tasks)
 size:
 estimate_h:
 actual_min: 0
@@ -33,3 +33,4 @@ todo.md "Calls": `CALL "SQLROWIDGET" USING NULL rowid` (Pro*COBOL Guide 10.2, 4-
 ## Result
 
 ## Notes for others
+- 2026-12-23 06:54 pm: raised to high.
