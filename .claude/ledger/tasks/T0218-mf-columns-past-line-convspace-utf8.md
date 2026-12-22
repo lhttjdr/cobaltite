@@ -5,15 +5,15 @@ owner: grammar-engineer
 priority: 2
 size: S
 estimate_h: 0.4
-actual_min: 45
+actual_min: 53
 progress: 100
-state: review
+state: ready-to-merge
 worktree: ../koopa-rs-t0218-mf-columns-edges
 branch: t0218-mf-columns-edges
 depends: [T0215]
 claims: [crates/cobaltite-core/src/data.rs (Position::column), crates/cobaltite-semantics/src/syntax.rs (~78 spaces_after), CONVSPACE handling]
 evidence: [T0215 reviewer line 2026-12-22]
-commits: [274ea0d10]
+commits: [274ea0d10, 6065c6abc]
 updated: 2026-12-22
 ---
 
@@ -29,6 +29,7 @@ Fix at the source, tests with pages, docs en/zh/ja if behaviour is documented. C
 - 2026-12-22 18:04 → 18:10 grammar-engineer (6 min, PM narrowing)
 - 2026-12-22 18:14 → 18:20 grammar-engineer (6 min, review fixes)
 - 2026-12-22 19:16 → 19:30 grammar-engineer (14 min, EC2 tests, subtoken fix, commit)
+- 2026-12-22 19:33 → 19:41 grammar-engineer (8 min, delta review fixes)
 
 ## Log
 - 2026-12-22 17:46 started; read Position::column, spaces_after, with_single_byte_spaces, with_tab_stops, LineSplitter::columns_of, ProgramArea area cutting.
@@ -49,9 +50,10 @@ Fix at the source, tests with pages, docs en/zh/ja if behaviour is documented. C
 - 2026-12-22 19:30 COBALTITE_GOLDEN=full golden (release) 3/3 ok; -p cobaltite-parser 16/16 binaries ok. Committed 274ea0d10 (12 files). target/tmp and target/release deleted on EC2; ec2.md updated, box left up.
 
 - 2026-12-22 19:36 reviewer: delta review of 274ea0d10: CHANGES (minor). subtoken boundary fix OK (old code pushed an inverted range [end+1, end]; new matches subtoken_from; single-range path unchanged). Pre-review fixes in, pages+SHA256 match, docs en/zh/ja, trailer ok. (1) program_area.rs:617 directive pending check `column < last + 2` is 1-based, so column 74 is missed (line 529, 0-based, takes 73 and 74); should be `<= last + 2`, plus a test. (2) program_area.rs:594-611 directive variant refuses 'before other text' in free format too (no `areas` guard), unlike check_kept_spaces (free: literal only) and the docs.
+- 2026-12-22 19:40 delta fixes: `<= last + 2` (1-based) and `areas` guard in the directive check. A probe showed the rest of a $SET line after the directive tree (blanks, then the identification area) comes as separate tokens, so a kept space at the end of a directive is carried over (ProgramArea::kept_after_directive, check_kept_after_directive) to the rest of its line. Tests in double_byte_spaces_of_the_source: MF:7 fixed $SET, X in column 74 refused (column 34), 75 not; free-format $SET with U+3000 between words not refused, in a literal refused. Core unit test subtoken_at_the_end_of_a_range (non-adjacent ranges). EC2: check 0 warnings; -p core,cobol 12 binaries + interp --test micro_focus + cli input/mf_tabs: 13/13 ok. Committed 6065c6abc on top. Golden not rerun (core: test only).
 
 ## Result
-Committed 274ea0d10 in t0218-mf-columns-edges, all listed tests green (see log 19:24/19:30). Also includes the tokens::subtoken range-boundary fix (core). NIST: in the batch.
+Committed 274ea0d10 and 6065c6abc in t0218-mf-columns-edges, all listed tests green (see log 19:24/19:30/19:40). Also includes the tokens::subtoken range-boundary fix (core). NIST: in the batch.
 Files (in the worktree, before the commit): C:/Users/lhttjdr/Workspace/koopa-rs-t0218-mf-columns-edges (12 files, + reference/README.md, reference/SHA256SUMS): crates/cobaltite-core/src/data.rs (Position::column past the end; with_tab_stops keeps line columns, first place, column after last char; Tag::KEPT_DOUBLE_BYTE_SPACES), crates/cobaltite-cobol/src/sources/source_characters.rs (UTF-8: keep and tag), crates/cobaltite-cobol/src/sources/program_area.rs (check_kept_spaces), crates/cobaltite-interp/tests/micro_focus.rs, docs/{,zh/,ja/}{compatibility,evidence}.md. syntax.rs unchanged (fixed at the source).
 Behaviour change to note in the merge: MF:7 and below (NODBSPACE default) now refuse, when executing, a UTF-8 source with U+3000 in columns 1-7, in a literal, or before other text of the line; before it was 2 spaces. Comment lines, after `*>`, ID area, trailing: accepted, U+3000 kept. No golden/NIST file expected to change (no U+3000 in the COBOL 85 suite); any golden diff must be explained.
 EC2 (worktree t0218-mf-columns-edges), all --locked --no-fail-fast, grep "test result|FAILED|panicked|error:|overflow|signal":
@@ -77,3 +79,4 @@ NIST in the batch. Then commit, trailer Co-Authored-By: Claude Opus 5.5 <noreply
 
 - 2026-12-22 18:19 pm: four review fixes written (directive lines, EXEC SQL col 6, encoding once, pages saved). blocked: EC2.
 - 2026-12-22 19:31 pm: 274ea0d10 verified; delta review dispatched (late core subtoken change).
+- 2026-12-22 19:40 pm: 6065c6abc verified (both delta fixes with tests, subtoken boundary test); ready-to-merge for batch 201.

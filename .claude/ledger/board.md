@@ -8,8 +8,8 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 76/84 merged, 6 active, 0 blocked | 99% of 131.9 h | 51.4 | 1.2 h | see 进度 | 1 without estimate |
-| Medium priority | 18/46 merged, 2 active, 3 blocked | 45% of 41.5 h | 12.0 | 22.9 h | see 进度 | 14 without estimate |
+| High priority | 76/84 merged, 4 active, 2 blocked | 99% of 131.9 h | 51.4 | 1.2 h | see 进度 | 1 without estimate |
+| Medium priority | 18/46 merged, 2 active, 3 blocked | 45% of 41.5 h | 12.2 | 22.9 h | see 进度 | 14 without estimate |
 | Low priority | 2/41 merged, 2 active, 7 blocked | 35% of 5.1 h | 0.7 | 3.3 h | see 进度 | 33 without estimate |
 
 ## Tasks
@@ -18,10 +18,10 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | --- | --- | --- | --- | --- | --- | --- |
 | [T0209](tasks/T0209-mf-size-error-without-on-size-error.md) | Research - MF result of a size error without ON SIZE ERROR (NOHOSTARITHMETIC default, HOSTARITHMETIC uncovered cases) | manual-researcher | high | review | 100% |  |
 | [T0220](tasks/T0220-not-on-size-error-alone-research.md) | Research - NOT ON SIZE ERROR without ON SIZE ERROR: which rule applies (COBOL 85, MF, IBM, NIST) | manual-researcher | high | review | 100% |  |
-| [T0211](tasks/T0211-mf-size-error-refuse-undefined.md) | MF size error without ON SIZE ERROR - keep the 3 documented cases, refuse the rest at run time | runtime-engineer | high | ready-to-merge | 100% | T0209, T0196, T0192 |
-| [T0216](tasks/T0216-mf-directives-runtime-b2.md) | MF run-time directives B2: COMP without value (overflow), NOKEYCHECK, SWITCH-TYPE"2", STICKY-LINKAGE"2 | runtime-engineer | high | ready-to-merge | 100% | T0205, T0211 |
 | [T0219](tasks/T0219-project-settings-cache.md) | Cache rules and cobol.dir per project (indexer cost per file), invalidated on change | runtime-engineer | high | ready-to-merge | 100% | T0208 |
 | [T0221](tasks/T0221-whenever-missing-section-message.md) | Pro*COBOL WHENEVER DO PERFORM of a missing section - message with pages, no deferral option | procobol-engineer | high | ready-to-merge | 100% |  |
+| [T0211](tasks/T0211-mf-size-error-refuse-undefined.md) | MF size error without ON SIZE ERROR - keep the 3 documented cases, refuse the rest at run time | runtime-engineer | high | blocked | 100% | T0209, T0196, T0192 |
+| [T0216](tasks/T0216-mf-directives-runtime-b2.md) | MF run-time directives B2: COMP without value (overflow), NOKEYCHECK, SWITCH-TYPE"2", STICKY-LINKAGE"2 | runtime-engineer | high | blocked | 100% | T0205, T0211 |
 | [T0127](tasks/T0127-docs-phase2-plan.md) | Docs phase 2 — split big docs, chapter folders, path rewrite (to be split) | pm | high | planned | 0% | T0125, T0126, T0069, T0060, T0061, T0106, T0107 |
 | [T0217](tasks/T0217-mf-directives-b3-late-initial.md) | MF directives B3: RWHARDPAGE, DIRECTIVES-IN-COMMENTS, SPZERO, DBSPACE"MIXED", late no-op Initial directives | runtime-engineer | high | planned | 0% | T0205 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
@@ -106,8 +106,8 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0215](tasks/done/T0215-mf-tab-after-multibyte-columns.md) | MF tab stops counted in bytes after multibyte characters (with_tab_stops) | grammar-engineer | high | merged | 100% |  |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
-| [T0218](tasks/T0218-mf-columns-past-line-convspace-utf8.md) | MF byte columns: Position::column past line end, CONVSPACE U+3000 in UTF-8 | grammar-engineer | medium | review | 100% | T0215 |
 | [T0152](tasks/T0152-java-initialize-replacing-occurs.md) | Java: INITIALIZE REPLACING of an OCCURS item translates to code javac rejects (no index) | java-engineer | medium | ready-to-merge | 100% | T0143 |
+| [T0218](tasks/T0218-mf-columns-past-line-convspace-utf8.md) | MF byte columns: Position::column past line end, CONVSPACE U+3000 in UTF-8 | grammar-engineer | medium | ready-to-merge | 100% | T0215 |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |
 | [T0038](tasks/T0038-mf-functions-13-15.md) | MF intrinsic functions of levels 13 to 15 | manual-researcher | medium | blocked | 0% |  |
 | [T0144](tasks/T0144-openesql-odbc-run.md) | OpenESQL: run EXEC SQL through ODBC (CONNECT forms, SQLSTATE to SQLCODE, binding, kind) | procobol-engineer | medium | blocked | 80% | T0131 |
