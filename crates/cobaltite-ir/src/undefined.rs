@@ -13,11 +13,15 @@
 //!   in a condition the same holds for those of [`condition_uses`] of each comparison which is
 //!   evaluated, and for WRITE and REWRITE for the part of the record which is written. A use of
 //!   marked bytes ends the program with [`message`].
-//! - Nothing is checked in a statement which [`forgetting`] has: one which changes storage in
-//!   ways which are not followed, such as ACCEPT, STRING, INSPECT and CALL. Before each of its
-//!   operations which is not followed, and before each end which is not [`end_is_followed`], the
-//!   marks of what [`forgotten`] or [`end_forgotten`] tell are forgotten, or all if that is not
-//!   known; a program with one of those does not carry marks with MOVE ([`carries_marks`]).
+//! - A statement which [`forgetting`] has changes storage in ways which are not followed, such
+//!   as ACCEPT, STRING, INSPECT and CALL. Before each of its operations which is not followed,
+//!   and before each end which is not [`end_is_followed`], the marks of what [`forgotten`] or
+//!   [`end_forgotten`] tell are forgotten, or all if that is not known; a program with one of
+//!   those does not carry marks with MOVE ([`carries_marks`]). Its operations which are followed,
+//!   such as the copies for BY CONTENT, are checked as anywhere else, after the marks of the
+//!   operations before them are forgotten.
+//! - Before a CALL its arguments are checked ([`call_uses`]), and then only the marks of what the
+//!   program called can change are forgotten ([`call_forgotten`]).
 //!
 //! Only places of [`watched`] are checked: the record areas of the files which can have marks,
 //! which are in the program's own storage (see [`tracks`]), and where MOVE carries their bytes.
@@ -95,6 +99,7 @@ pub fn is_followed(operation: &Operation) -> bool {
             | Operation::Read { .. }
             | Operation::Write { .. }
             | Operation::Rewrite { .. }
+            | Operation::Release { .. }
             | Operation::Delete { .. }
             | Operation::Start { .. }
             | Operation::Unlock { .. }
@@ -162,9 +167,48 @@ pub fn uses(operation: &Operation) -> Vec<&Place> {
         }
         Operation::Display { items, .. } => items.iter().for_each(|i| operand(i, &mut out)),
         Operation::Fill { to, .. } => inside(to, &mut out),
+        // It puts nothing into storage and writes the record, which the MOVE of FROM before it
+        // filled: RELEASE ... FROM is "MOVE identifier-1 TO record-name-1" and then the RELEASE
+        // ("RELEASE statement", FROM phrase, p. 430 of the Language Reference of 6.4).
+        Operation::Release { record, .. } => place(record, &mut out),
         _ => {}
     }
     out
+}
+
+/// What a CALL uses before the program is called: the places of its arguments, which the program
+/// called gets with what is in them, and what the name of the program is in. BY REFERENCE the
+/// item "occupies the same storage area as the data item in the called program", and BY CONTENT
+/// that gets its value ("CALL statement", pp. 320 and 321 of the Language Reference of 6.4). Bytes
+/// which READ left undefined are used so when they are passed: no program called carries their
+/// marks, as only the places of its own [`watched`] are checked in it, and its LINKAGE items are not.
+pub fn call_uses(end: &End) -> Vec<&Place> {
+    let mut out = Vec::new();
+    if let End::Call { program, arguments, .. } = end {
+        operand(program, &mut out);
+        for a in arguments.iter().filter(|a| !matches!(a.passing, crate::Passing::Omitted)) {
+            place(&a.place, &mut out);
+        }
+    }
+    out
+}
+
+/// What a CALL can change of the storage of the program which calls, so that only the marks of
+/// those bytes are forgotten: each argument BY REFERENCE, and the item of RETURNING. `None`, so
+/// that all marks are forgotten, if some of [`watched`] is in a record which other programs can
+/// change by themselves ([`Program::global_storage`]: GLOBAL, EXTERNAL, or one whose address is
+/// taken). What the program called puts after the end of an argument, in the rest of its record
+/// ([`crate::Argument::end`]), keeps its marks: a later use of those bytes is refused.
+pub fn call_forgotten<'e>(program: &Program, end: &'e End) -> Option<Vec<&'e Place>> {
+    let End::Call { arguments, returning, .. } = end else { return None };
+    if program.watched.iter().any(|(a, w)| *a == Area::Own && program.global_storage.iter().any(|g| g.start < w.end && w.start < g.end)) {
+        return None;
+    }
+    let mut out: Vec<&Place> = arguments.iter().filter(|a| matches!(a.passing, crate::Passing::Reference)).map(|a| &a.place).collect();
+    if let Some(crate::Returning::Item(r)) = returning {
+        out.push(r);
+    }
+    Some(out)
 }
 
 /// The places of [`uses`], each with only the bytes which the operation looks at. A MOVE which

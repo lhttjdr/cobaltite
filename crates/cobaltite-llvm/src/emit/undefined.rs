@@ -42,11 +42,9 @@ impl Gen<'_> {
 
     pub(super) fn before_operation(&mut self, operation: &Operation, position: &Position, forgetting: Option<&HashSet<At>>) {
         let Some(forgetting) = forgetting else { return };
-        if forgetting.contains(&undefined::at(position)) {
-            if !undefined::is_followed(operation) {
-                self.check_used(&undefined::forgetting_uses(operation));
-                self.forget_changed(operation);
-            }
+        if !undefined::is_followed(operation) && forgetting.contains(&undefined::at(position)) {
+            self.check_used(&undefined::forgetting_uses(operation));
+            self.forget_changed(operation);
             return;
         }
         let used = undefined::used(&self.programs[self.program], operation);
@@ -82,7 +80,16 @@ impl Gen<'_> {
         if !tracks {
             return;
         }
-        if !undefined::end_is_followed(end) {
+        if let End::Call { .. } = end {
+            self.check_used(&undefined::call_uses(end));
+            let program = &self.programs[self.program];
+            let Some(places) = undefined::call_forgotten(program, end) else { return self.line("call void @cbl_forget(ptr %ctx)") };
+            let watched: Vec<Place> = places.into_iter().filter(|p| undefined::is_watched(program, p)).cloned().collect();
+            for p in &watched {
+                let a = self.place(p);
+                self.line(format!("call void @cbl_defines(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len));
+            }
+        } else if !undefined::end_is_followed(end) {
             if undefined::end_forgotten(end).is_none() {
                 self.line("call void @cbl_forget(ptr %ctx)");
             }

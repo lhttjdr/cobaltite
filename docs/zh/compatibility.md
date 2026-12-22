@@ -975,14 +975,21 @@ cobc 3.2 的某些行为被视为错误，不予遵循。它不遵循 `UPON` 和
   - 证据：6.4 版 Language Reference 的 "Alignment rules"（第 174 页：从左对齐，右侧截断或用空格填充）、"Elementary moves"（第 403 页）、"JUSTIFIED clause"（第 198 页：从右对齐）和 "Group moves"（第 405 页：组移动按字母数字到字母数字的移动处理，接收项是数值项或编辑项时也一样）。
   - 因此像 NIST IX217A 和 SQ224A 那样把整条记录 `MOVE` 到另一个数据项不算错误；被截断的部分根本不会到达接收项。
   - 把基本项移到数值项或编辑项时要进行转换，这会使用它的全部字节。
-  - `WRITE ... FROM`、`REWRITE ... FROM` 和 `INITIALIZE` 也这样移动（6.4 版 Language Reference 的 "FROM phrase"，第 304、432、473 页；"INITIALIZE statement"，第 352 页），Java 也一样：记录先得到标记，再检查写出的部分。`RELEASE` 会忘掉标记。
+  - `WRITE ... FROM`、`REWRITE ... FROM` 和 `INITIALIZE` 也这样移动（6.4 版 Language Reference 的 "FROM phrase"，第 304、432、473 页；"INITIALIZE statement"，第 352 页），Java 也一样：记录先得到标记，再检查写出的部分。
+  - `RELEASE ... FROM` 是一个 `MOVE` 加上 `RELEASE`（"RELEASE statement"，第 430 页）。含有 `SORT` 的程序不携带标记，因此这个 `MOVE` 使用它的发送项。`RELEASE` 不改变存储中的其他内容，因此之后标记仍然保留。
   - Java 只在这些语句中这样处理；其他语句的发送项按被使用来检查。
 - 只有在能看到所有改变内存的操作时才能判断这一点。`ACCEPT` 把值放进它的整个数据项，因此只遗忘该数据项的标记。
-  - `STRING` 只改变它填入的那部分数据项（"STRING statement"，第 461 页），`INSPECT` 只改变部分字符，`UNSTRING` 改变什么也不被跟踪。因此这些语句使用的一切（包括接收项）都会被检查，之后所有标记都被遗忘，与 `CALL` 等相同。
+  - `STRING` 只改变它填入的那部分数据项（"STRING statement"，第 461 页），`INSPECT` 只改变部分字符，`UNSTRING` 改变什么也不被跟踪。因此这些语句使用的一切（包括接收项）都会被检查，之后所有标记都被遗忘，与 `INVOKE`、`EXEC CICS` 等相同。
   - 含有这类语句的程序中 `MOVE` 不携带标记：在那里 `MOVE` 未定义的字节就是错误，使用未定义字节仍被拒绝。
   - 标记也不会被带进其他程序使用的存储：`LINKAGE`、`EXTERNAL` 和 `GLOBAL` 数据项。把未定义字节 `MOVE` 到这些数据项就是错误。
-  - 能回到调用者的程序（有 `USING`，或能到达 `GOBACK`、`EXIT PROGRAM` 或过程部的末尾）也不携带标记，除非它是运行单元的第一个程序。调用者中的 `CALL` 会遗忘所有标记，包括它自己的 `WORKING-STORAGE` 中的标记，而这些存储的内容会保留到下一次调用；因此在那里 `MOVE` 未定义字节就是错误。
+  - 能回到调用者的程序（有 `USING`，或能到达 `GOBACK`、`EXIT PROGRAM` 或过程部的末尾）也不携带标记，除非它是运行单元的第一个程序。调用者中遗忘所有标记的语句也会遗忘它自己的 `WORKING-STORAGE` 中的标记，而这些存储的内容会保留到下一次调用；因此在那里 `MOVE` 未定义字节就是错误。
     - Java 中运行单元的第一个程序是其类拥有 `main` 的程序，即没有其他程序调用的那个；它不一定是第一个源文件（`ksub.cbl kmain.cbl` 从 `KMAIN` 开始）。被其他程序调用的程序永远不是第一个。
+- `CALL` 使用它的参数，传递未定义字节就是错误，在 `CALL` 处报告。
+  - 证据：`BY REFERENCE` 时该数据项 "occupies the same storage area as the data item in the called program"，`BY CONTENT` 时被调用程序得到它的值（"CALL statement"，第 320、321 页）。被调用程序不检查其 `LINKAGE` 数据项中的内容，因此无法携带标记。
+  - `CALL` 之后只遗忘其 `BY REFERENCE` 参数和 `RETURNING` 数据项的标记：只传递了一部分的记录，其余部分仍是未定义的。
+  - 如果这样的记录是 `GLOBAL` 或 `EXTERNAL`，或有语句取了它的地址，则在那里遗忘所有标记，因为其他程序可能改变它。
+  - 含有 `CALL` 的程序仍然不用 `MOVE` 携带标记。
+  - 被调用程序放在其参数末尾之后、记录其余部分中的内容仍带有标记：之后使用这些字节会被拒绝。
 - Micro Focus 的 `ACCEPT ... FROM ENVIRONMENT` 留下的未定义字节也不被携带：HRLHLHPDF801 只说该数据项未定义，因此 `MOVE` 它就是错误。
 - 只检查程序自身位于记录区中的数据项以及 `MOVE` 把这些字节带到的数据项，不检查指向那里的数据项，并且只检查那些按其描述记录可能比记录区短的文件。
 - 这些字节本身是空格，也就是程序在未被告知的地方所看到的内容。`READ ... INTO` 只移动读到的记录，因此接收它的数据项的其余部分为空格，就像 `MOVE` 进行填充一样。

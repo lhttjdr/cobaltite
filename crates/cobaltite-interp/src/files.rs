@@ -5,7 +5,7 @@ use std::ops::Range;
 use std::path::PathBuf;
 
 use cobaltite_ir::undefined;
-use cobaltite_ir::{externals, Advance, Closing, Declarative, Expression, File, FileId, Operation, Place, Reading, Rules};
+use cobaltite_ir::{externals, Advance, Closing, Declarative, End, Expression, File, FileId, Operation, Place, Reading, Rules};
 use cobaltite_runtime::connection::{self, Connection};
 use cobaltite_runtime::files::{self, OpenMode, Organization, Page, Status};
 use cobaltite_runtime::keyed::Start;
@@ -425,6 +425,22 @@ impl<'a> Machine<'a> {
                 Err(_) => return self.undefined.clear(),
             }
         }
+    }
+
+    /// Before a CALL: the marks of what the program called can change are forgotten, or all if
+    /// that is not known ([`undefined::call_forgotten`]).
+    pub(crate) fn forget_called(&mut self, end: &End) {
+        let program = &self.programs[self.current.program];
+        let Some(places) = undefined::call_forgotten(program, end) else { return self.undefined.clear() };
+        let watched: Vec<&Place> = places.into_iter().filter(|p| undefined::is_watched(program, p)).collect();
+        let mut ranges = Vec::new();
+        for p in watched {
+            match self.range(p) {
+                Ok(range) => ranges.push(range),
+                Err(_) => return self.undefined.clear(),
+            }
+        }
+        ranges.into_iter().for_each(|r| self.undefined.defines(r));
     }
 
     pub(crate) fn check_defined(&self, range: &Range<usize>, name: &str) -> Result1<()> {

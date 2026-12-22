@@ -634,10 +634,11 @@ fn program<'a>(
         carries_undefined: false,
         global_storage: Vec::new(),
     };
-    // The records of its own storage which programs in it use too: GLOBAL, and EXTERNAL if one is there.
+    // The records of its own storage which programs in it use too: GLOBAL, and EXTERNAL if one is
+    // there; and those whose address a statement takes, which another program can use with it.
     let size = |i: ItemId| p.items[i].layout.map_or(0, |l| l.total() as usize);
     program.global_storage = (l.records.iter())
-        .filter(|(&i, r)| r.0 == Area::Own && (p.items[i].global || p.items[i].external))
+        .filter(|(&i, r)| r.0 == Area::Own && (p.items[i].global || p.items[i].external || l.unknown.addressed.contains(&(l.id, i))))
         .map(|(&i, r)| r.1..r.1 + size(i))
         .collect();
     program.carries_undefined = crate::undefined::carries_marks(&program);
