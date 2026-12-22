@@ -5,16 +5,16 @@ owner: runtime-engineer
 priority: high
 size: M
 estimate_h: 1.5
-actual_min: 32
-progress: 85
-state: running
+actual_min: 46
+progress: 100
+state: ready-to-merge
 worktree: ../koopa-rs-t0246-mf-p64
 branch: t0246-mf-p64
 depends: [T0242]
 claims: [crates/cobaltite-rules/src/options.rs, crates/cobaltite-ir/src/rules.rs, crates/cobaltite-ir/src/calls.rs, crates/cobaltite-interp, crates/cobaltite-java (RETURN-CODE size), docs/compatibility.md, docs/semantic-rules.md]
 evidence: [HRCDRHCDIR92 (ED 2.3 P64; cob64 sets P64), HRCDRHCDIR5S (RTNCODE-SIZE"8" = RETURN-CODE S9(18) COMP, 8 bytes)]
-commits: []
-updated: 2026-12-23 04:39
+commits: [9d141f38e, 98072b8bd]
+updated: 2026-12-23 05:00
 started: 2026-12-23 04:08
 ---
 
@@ -25,7 +25,8 @@ Cobaltite refuses every MF run with P64. P64 sets RTNCODE-SIZE"8", INTLEVEL"5" a
 ## Time
 - 2026-12-23 04:08 → 04:22 runtime-engineer (14 min)
 - 2026-12-23 04:29 → 04:39 runtime-engineer (10 min)
-- 2026-12-23 04:41 → (open) runtime-engineer
+- 2026-12-23 04:41 → 04:51 runtime-engineer (10 min)
+- 2026-12-23 04:56 → 05:00 runtime-engineer (4 min)
 - 2026-12-23 04:22 → 04:30 reviewer (8 min)
 
 ## Log
@@ -39,10 +40,12 @@ Cobaltite refuses every MF run with P64. P64 sets RTNCODE-SIZE"8", INTLEVEL"5" a
 
 - 2026-12-23 04:30 reviewer: pre-review of uncommitted diff: changes requested; 1 bug (Java does not cut 8-byte RETURN-CODE through a 4-byte system area, calls.rs:1073-1075), 1 missing Java refusal test, 5 doubts (see Result > Review)
 - 2026-12-23 04:39 runtime-engineer: review items 1-7 done (uncommitted): Java 4-byte area cut + CALL cross-check case (interp/java/native), Java refusal test, run-time throw at CALL and INVOKE via cannot_call, P64 message names pages and HOW_TO_SET, run-status paragraph in semantic-rules en/zh/ja, levels MF:16+ (pages saved for ED 2.1-2.3, VC/ED 3.0/4.0; <=15 refused), SORT-RETURN reverted. progress 85% (all written; EC2 test and commit left). state review.
+- 2026-12-23 04:51 runtime-engineer: EC2 round: fixes: options.rs test type annotation (Arc<Rules> inference), interp test expectation (message lists other missing rules before ': P64 ...' without platform), Java redundant (long) cast on an 8-byte returnCode (javac -Werror). Results: check workspace --tests 0 warnings; rules lib micro_focus_run_time_directives 2/2; mf_directives 2/2; manual_pages 2/2; interp micro_focus return_code 2/2; java micro_focus return_code 2/2; java objects 76/76; cli compile compiled_programs_do_what_run_does 1/1 (no Skipped); semantics model micro_focus_64_bits 1/1. Committed 9d141f38e. target/tmp deleted, box left up. progress 100%. state review.
+- 2026-12-23 05:00 runtime-engineer: batch 210 red from 9d141f38e: javac -Werror redundant cast `(int) program.returnCode` when returnCode is int (procedures.rs:939, unit.rs:95). Cast now only when RETURN-CODE has 8 bytes; no other returnCode casts are redundant. All of -p cobaltite-java: 18 result lines, 425 passed, 0 failed; check -p cobaltite-java --tests 0 warnings. Fix commit 98072b8bd. Lesson: run the whole -p cobaltite-java, not filters, when the generator changes.
 
 ## Result
 
-Written, uncommitted, untested (box down) in ../koopa-rs-t0246-mf-p64 (20 files, +371/-46, plus 7 new compile-case files). Review items 1-7 handled 04:39.
+Committed 9d141f38e on t0246-mf-p64 (27 files, +445/-46), tested on EC2 04:51: all 9 commands green, cargo check 0 warnings. Review items 1-7 handled.
 
 - RTNCODE-SIZE"8" executed: `ReturnCode::Integer18` (`run.return-code = "s9(18)-comp-5"`, run.rs), RETURN-CODE 8 bytes 18 digits (ir/rules.rs); INDEX unchanged. SORT-RETURN unchanged (follows RETURN-CODE as before; separate PM task for S9(4) COMP); note-5 citation removed.
 - Levels: RTNCODE-SIZE"8" and P64 run at MF:16 (ED 2.1) and later; HRCDRHCDIR5S has "8" = S9(18) COMP in ED 2.1-11.0 and VC 3.0-11.0. MF:15 and below refused (cyadir SE 2.0/2.2 SP1/4.0 SP2 give S9(16) COMP; OC 4.1, SE 1.0 lack "8"). Pages for ED 2.1-2.3 and VC/ED 3.0/4.0 saved to reference/ (README row, SHA256SUMS).
@@ -84,3 +87,6 @@ OK: options.rs P64/RTNCODE-SIZE/XOPEN order and platform cases tested; IR sizes 
 ## Notes for others
 - 2026-12-23 04:22 runtime-engineer → PM/T0247: crates/cobaltite-rules/tests/mf_directives.rs (T0247 claim) needs two edits for T0246: remove `r#"RTNCODE-SIZE"8""#` from NOT_VALUES (l.304), and add it to the accepted forms of HRCDRHCDIR5S (l.174: `&[r#"RTNCODE-SIZE"4""#, r#"RTNCODE-SIZE"2""#, r#"RTNCODE-SIZE"8""#]`). Without them `each_directive_of_the_list`/`what_is_no_value` fail. docs/compatibility.md now says 50 such forms (was 51).
 - 2026-12-23 04:08 pm: dispatched (box down; write uncommitted, pre-review, test next round).
+- 2026-12-23 04:51 pm: verified 9d141f38e; ready-to-merge.
+- 2026-12-23 04:57 pm: batch 210 red: 9d141f38e procedures.rs:939 always emits (int) program.returnCode → javac -Werror redundant cast in 11 java tests; sent back for a fix commit; run all cobaltite-java binaries.
+- 2026-12-23 05:01 pm: fix 98072b8bd verified (all cobaltite-java 425/425); ready-to-merge; batch 210 rerun.

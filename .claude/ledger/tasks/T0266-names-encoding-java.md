@@ -7,14 +7,15 @@ size: S
 estimate_h: 0.7
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree: ../koopa-rs-t0266-names-java
 branch: t0266-names-java
 depends: [T0261]
 claims: [crates/cobaltite-java (calls.rs, objects.rs, sql.rs)]
 evidence: [audit tasks/done/T0257-lossy-decoding-audit.md]
 commits: []
-updated: 2026-12-23
+updated: 2026-12-23 05:05
+started: 2026-12-23 05:05
 ---
 
 ## Brief

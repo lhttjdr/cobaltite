@@ -8,7 +8,8 @@ stale: check with `pgrep` before trusting them.
 ## In use
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
-- T0246 runtime-engineer since 2026-12-23 04:41: cargo check/test (rules, interp, java, cli compile, semantics)
+- T0259 grammar-engineer since 2026-12-23 05:01: cargo check/test (parser, backend, cli, kg, grammars, golden full, semantics, interp)
+- T0265 runtime-engineer since 2026-12-23 05:02: cargo test -p cobaltite-llvm -p cobaltite-native, cli --test compile
 
 
 ## Log
@@ -277,3 +278,9 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 04:31 box up i-0baa484a0b50b4ea6 (Spot c7a.32xlarge) for T0246, T0247, T0251 and batch 210.
 - 2026-12-23 04:36 T0247 used 4 (green, de2b08b74; box left up: others in use)
 - 2026-12-23 04:40 T0251 used 8 (vendor/oracle tests 7/7 with Oracle Free, oracle-test.sh green; box left up: T0247/T0246)
+- 2026-12-23 04:46 T0258 used 4 (box left up: T0246 in use)
+- 2026-12-23 04:51 T0246 used 20 (box left up as asked)
+- 2026-12-23 04:57 merge-210 (batch 210) used 5 (red: 11 cobaltite-java tests, javac -Werror redundant cast `System.exit((int) program.returnCode)` from T0246 9d141f38e; main untouched; box left up: T0259/T0261)
+- 2026-12-23 04:57 T0261 used 5
+- 2026-12-23 05:00 T0246 used 3 (box left up as asked)
+- 2026-12-23 05:06 merge-210 (batch 210 rerun with T0246 fix 98072b8bd) used 12 (green: 2721/0 in 214 result lines, golden/NIST Java/NIST compile 0, oracle-test 30/30, vendor/oracle char_bytes 3+4 ignored and 7/7; main 08dd8b250 pushed; box left up: T0259/T0264/T0265/T0266)
