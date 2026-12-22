@@ -300,25 +300,22 @@ fn has_nopreprocess(text: &str) -> bool {
 /// (GUID-BC811861 of Visual COBOL 8.0). `None` without it. Why some options are refused is told where the
 /// directives of the source are checked, not here.
 ///
-/// NOPREPROCESS together with it is refused: it cannot be in `$SET` ("$SET: No (with NOPREPROCESS)",
-/// HRCDRHCDIR56 of Visual COBOL 11.0; the same in cyadir of Server Express 2.0), and no page tells whether it
-/// takes back a PREPROCESS(cobsql) before it, and its options for Pro\*COBOL, from outside the source.
+/// NOPREPROCESS together with it is refused, before or after it: it cannot be in `$SET` ("$SET: No (with
+/// NOPREPROCESS)", HRCDRHCDIR56 of Visual COBOL 11.0; the same in cyadir of Server Express 2.0), and no page tells
+/// what it does with a PREPROCESS(cobsql), and its options for Pro\*COBOL, from outside the source.
 pub fn chosen(outside: &[String], sets: &[String]) -> Result<Option<Cobsql>, String> {
     use crate::options::{Line, Place, Settings};
     let mut settings = Settings::new(crate::Rules::of(crate::Dialect::MicroFocus));
     let nopreprocess = || {
-        "not supported: NOPREPROCESS with PREPROCESS(cobsql), as it cannot be in $SET and no page tells whether it takes back a PREPROCESS(cobsql) before it (HRCDRHCDIR56 of Visual COBOL 11.0)".to_string()
+        "not supported: NOPREPROCESS with PREPROCESS(cobsql), before or after it, as it cannot be in $SET and no page tells what it does with PREPROCESS(cobsql) from outside the source (HRCDRHCDIR56 of Visual COBOL 11.0)".to_string()
     };
     for text in outside {
         let _ = settings.apply(&Line::Set(text.clone()), Place::Outside);
-        if settings.cobsql.is_some() && has_nopreprocess(text) {
-            return Err(nopreprocess());
-        }
     }
     for text in sets {
         let _ = settings.apply(&Line::Set(text.clone()), Place::BeforeAll);
     }
-    if settings.cobsql.is_some() && sets.iter().any(|s| has_nopreprocess(s)) {
+    if settings.cobsql.is_some() && outside.iter().chain(sets).any(|s| has_nopreprocess(s)) {
         return Err(nopreprocess());
     }
     Ok(settings.cobsql)

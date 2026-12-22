@@ -280,17 +280,17 @@ fn cobsql_pre_scan_bytes_and_formats() {
 }
 
 /// NOPREPROCESS with PREPROCESS(cobsql) is refused: it cannot be in `$SET` ("$SET: No (with NOPREPROCESS)",
-/// HRCDRHCDIR56 of Visual COBOL 11.0; cyadir of Server Express 2.0), and no page tells whether, from outside the
-/// source, it takes back a PREPROCESS(cobsql) before it. Before it, from outside, it does not matter.
+/// HRCDRHCDIR56 of Visual COBOL 11.0; cyadir of Server Express 2.0), and no page tells what, from outside the
+/// source, it does with a PREPROCESS(cobsql), so it is refused before it as after it. Without the directive it is no
+/// matter here.
 #[test]
 fn cobsql_with_nopreprocess() {
     use cobaltite_rules::cobsql::chosen;
-    for (outside, sets) in [(vec!["P(cobsql) END-C ENDP NOPREPROCESS"], vec![]), (vec!["P(cobsql) END-C ENDP", "NOP"], vec![]), (vec![], vec!["P(cobsql) END-C ENDP", "NOPREPROCESS"])] {
+    for (outside, sets) in [(vec!["P(cobsql) END-C ENDP NOPREPROCESS"], vec![]), (vec!["P(cobsql) END-C ENDP", "NOP"], vec![]), (vec![], vec!["P(cobsql) END-C ENDP", "NOPREPROCESS"]), (vec!["NOPREPROCESS", "P(cobsql) END-C ENDP"], vec![]), (vec!["NOP"], vec!["P(cobsql) END-C ENDP"])] {
         let outside: Vec<String> = outside.into_iter().map(String::from).collect();
         let sets: Vec<String> = sets.into_iter().map(String::from).collect();
         let why = chosen(&outside, &sets).unwrap_err();
         assert!(why.contains("NOPREPROCESS") && why.contains("HRCDRHCDIR56"), "{outside:?} {sets:?}: {why}");
     }
-    assert!(chosen(&["NOPREPROCESS".into(), "P(cobsql) END-C ENDP".into()], &[]).unwrap().is_some());
     assert_eq!(chosen(&["NOPREPROCESS".into()], &[]), Ok(None));
 }

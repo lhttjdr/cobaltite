@@ -1337,3 +1337,22 @@ fn cobsql_chooses_pro_cobol() {
     let (code, out, _) = run(&["p.cob"]);
     assert_eq!((code, out.as_str()), (0, "A\n"));
 }
+
+/// Settings of a project which PREPROCESS(cobsql) cannot be taken with (qfm1742952511753), here `sql = "db2"`, carry
+/// the reason (`ParserSettings::refused`), and every command which reads the file with them fails with it, as
+/// cobaltite_backend::session::options and session::rules refuse them: run, check and format.
+#[test]
+fn cobsql_refused_by_the_project() {
+    let p = Place::new("cobsql-project");
+    p.write("c.cob", &format!("      $SET P(cobsql) END-C ENDP\n{}", fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    DISPLAY 'A'.\n")));
+    p.write("cobaltite.toml", "[source]\ndialect = \"mf\"\nsql = \"db2\"\n");
+    for command in ["run", "check", "format"] {
+        let (code, out, messages) = p.run(&[command, "--project", ".", "c.cob"]);
+        assert!(code != 0 && (out.clone() + &messages).contains("sql = Db2 and PREPROCESS(cobsql)"), "{command}: {code} {out} {messages}");
+    }
+    p.write("cobaltite.toml", "[source]\ndialect = \"mf\"\nsql = \"oracle\"\nprecompiler-options = [\"MODE=ANSI\"]\n");
+    p.write("c.cob", &format!("      $SET P(cobsql) END-C MODE=ORACLE ENDP\n{}", fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    DISPLAY 'A'.\n")));
+    let (code, out, messages) = p.run(&["check", "--project", ".", "c.cob"]);
+    let messages = out + &messages;
+    assert!(code != 0 && messages.contains("the option MODE of Pro*COBOL both in PREPROCESS(cobsql)"), "{messages}");
+}

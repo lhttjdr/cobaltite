@@ -171,7 +171,6 @@ impl Project {
         Ok(s)
     }
 
-
     /// The settings of the configuration for a file.
     fn configured(&self, path: &Path) -> ParserSettings {
         let c = &self.config;
