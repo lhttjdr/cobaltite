@@ -502,6 +502,10 @@ The key of a unit is the SHA-256 of all of these:
   set COPYEXT, so adding or removing a program does not change the key of the other units;
 - the settings that apply to the file (from `cobaltite.toml` and its overrides: dialect, format,
   encoding, SQL, CICS, directives);
+- the bytes of the files the settings are read from besides `cobaltite.toml`, and the paths probed
+  for them that were not there: rule files and those they extend, `cobol.dir`, `$COBDIR/etc/cobopt`,
+  files of directives named by USE or DIRECTIVES;
+- the environment variables COBDIR and COBOPT, and those that USE or DIRECTIVES name with `$`;
 - the version of cobaltite and the hash of its executable;
 - the version of the format.
 
@@ -510,6 +514,19 @@ version. An upper layer first computes the key of each unit from the `read` inpu
 manifest: a unit whose key is that of the base is not parsed and not written again; its summary is
 taken from the base manifest for the links. A changed copybook changes the key of every unit that
 copies it.
+
+Within one run, and in the language server and the desktop application, the rules, the directives
+from outside the source and the syntax they give are found once per set of settings, not once per
+file. A kept value is used only while the files and variables above are unchanged:
+
+- each file it was read from must have the same size and times (on UNIX also the inode and its
+  change time), or still be missing;
+- a value found from a file written less than 2 seconds before (or while it was found) is not kept,
+  as a later write may leave the same time; it is found again on the next call.
+
+So an edit of `cobol.dir` or a rule file is seen by the next file that is read. With 400 files of
+Micro Focus, `crates/cobaltite-project/tests/settings_cache.rs` prints the time with and without
+this cache.
 
 The interface summary of a program is what the links depend on:
 - its entries and their USING;

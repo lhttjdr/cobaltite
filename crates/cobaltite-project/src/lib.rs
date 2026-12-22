@@ -6,6 +6,7 @@
 //!
 //! All paths in a `cobaltite.toml` are relative to the folder it is in.
 
+mod cache;
 mod config;
 mod detect;
 mod workspace;
@@ -19,6 +20,8 @@ use cobaltite_core::sources::canonical_name;
 pub use config::{update, Config, ConfigError, Copybooks, Lint, LintValue, Override, ParserSection, ProjectSection, Source};
 pub use detect::{detect, looks_fixed, Detected};
 pub use workspace::{ProjectInfo, Refresh, Workspace};
+#[doc(hidden)]
+pub use cache::without_cache;
 
 /// The name of the file which defines a project.
 pub const FILE_NAME: &str = "cobaltite.toml";
@@ -139,9 +142,8 @@ impl Project {
         if s.dialect != cobaltite_api::Dialect::Mf {
             return Ok(s);
         }
-        let cobdir = std::env::var_os("COBDIR").map(PathBuf::from);
         // What is wrong with them is told when the file is read (cobaltite_backend::session::directives).
-        let outside = cobaltite_rules::directives::Directives::gather(Path::new(&s.directives_folder), cobdir.as_deref(), &s.directives).map(|d| d.outside).unwrap_or_default();
+        let outside = outside_directives(&s).map(|d| d.outside).unwrap_or_default();
         // The directives are at the start; 64 KiB of it are more than enough. The file as it is saved: see
         // docs/todo.md for the text of an editor.
         let mut head = Vec::new();
@@ -387,7 +389,25 @@ impl Project {
 /// The rules of the settings: those of `rules`, built-in names or rule files with absolute paths, else the
 /// built-in ones of `dialect`; then for `syntax`, as [`Rules::with_syntax`](cobaltite_rules::Rules::with_syntax).
 /// The backend reads with these (cobaltite_backend::session::rules), and the project decides tabs with them.
+/// Rule files are loaded once while they do not change.
 pub fn rules_of(settings: &ParserSettings) -> Result<std::sync::Arc<cobaltite_rules::Rules>, String> {
+    static KEPT: cache::Cache<Result<std::sync::Arc<cobaltite_rules::Rules>, String>> = cache::Cache::new();
+    if settings.rules.is_empty() {
+        // The built-in ones are loaded once anyway (Rules::of).
+        return rules_uncached(settings);
+    }
+    KEPT.get(rules_key(settings), || rules_uncached(settings))
+}
+
+/// What [`rules_of`] depends on besides the files it reads; with the current folder where a rule file is named
+/// by a relative path (a project makes them absolute, Project::rules; other callers may not).
+fn rules_key(settings: &ParserSettings) -> String {
+    let relative = settings.rules.iter().any(|r| r.to_lowercase().ends_with(".toml") && Path::new(r).is_relative());
+    let current = relative.then(|| std::env::current_dir().unwrap_or_default());
+    format!("{:?} {:?} {:?} {:?}", settings.dialect, settings.rules, settings.syntax, current)
+}
+
+fn rules_uncached(settings: &ParserSettings) -> Result<std::sync::Arc<cobaltite_rules::Rules>, String> {
     use cobaltite_api::Dialect as D;
     use cobaltite_rules::Dialect as R;
     let rules = if settings.rules.is_empty() {
@@ -411,8 +431,10 @@ pub fn rules_of(settings: &ParserSettings) -> Result<std::sync::Arc<cobaltite_ru
 
 /// The directives of Micro Focus from outside the sources: those of `cobol.dir` (in `directives_folder`, else the
 /// current folder of this process) and of the settings, with the folders where files of directives are looked
-/// for (HHBUCHCOMP09, HHBUCHCOMP0A). None for another dialect, which may not have any.
+/// for (HHBUCHCOMP09, HHBUCHCOMP0A). None for another dialect, which may not have any. Files are read once while
+/// they do not change.
 pub fn outside_directives(settings: &ParserSettings) -> Result<cobaltite_rules::directives::Directives, String> {
+    static KEPT: cache::Cache<Result<cobaltite_rules::directives::Directives, String>> = cache::Cache::new();
     if settings.dialect != cobaltite_api::Dialect::Mf {
         return match settings.directives.is_empty() {
             true => Ok(Default::default()),
@@ -423,14 +445,35 @@ pub fn outside_directives(settings: &ParserSettings) -> Result<cobaltite_rules::
         "" => std::env::current_dir().map_err(|e| format!("No current folder: {e}"))?,
         folder => PathBuf::from(folder),
     };
-    let cobdir = std::env::var_os("COBDIR").map(PathBuf::from);
-    cobaltite_rules::directives::Directives::gather(&current, cobdir.as_deref(), &settings.directives)
+    KEPT.get(directives_key(&current, settings), || {
+        let cobdir = std::env::var_os("COBDIR").map(PathBuf::from);
+        cobaltite_rules::directives::Directives::gather(&current, cobdir.as_deref(), &settings.directives)
+    })
+}
+
+/// What [`outside_directives`] depends on besides the files it reads: the folder, the directives of the settings,
+/// and COBDIR and COBOPT, which Directives::gather reads without telling them (cobaltite_core::inputs).
+fn directives_key(current: &Path, settings: &ParserSettings) -> String {
+    let variable = |name: &str| std::env::var_os(name);
+    format!("{:?} {:?} {:?} {:?}", current, variable("COBDIR"), variable("COBOPT"), settings.directives)
 }
 
 /// The syntax of the settings as the grammars name it: `syntax`, else that of the rules ([`rules_of`]), with the
 /// rules and the directives from outside the source ([`outside_directives`]). The backend builds on it
 /// (cobaltite_backend::session::syntax_of), and so does [`micro_focus_tabs`], so that both read the tabs alike.
+/// Found once while the files it is found from do not change.
 pub fn syntax_of(settings: &ParserSettings) -> Result<cobaltite_grammars::dialects::Dialect, String> {
+    static KEPT: cache::Cache<Result<cobaltite_grammars::dialects::Dialect, String>> = cache::Cache::new();
+    // Where there is none, outside_directives tells it.
+    let current = match &*settings.directives_folder {
+        "" => std::env::current_dir().unwrap_or_default(),
+        folder => PathBuf::from(folder),
+    };
+    let key = format!("{} {}", rules_key(settings), directives_key(&current, settings));
+    KEPT.get(key, || syntax_uncached(settings))
+}
+
+fn syntax_uncached(settings: &ParserSettings) -> Result<cobaltite_grammars::dialects::Dialect, String> {
     let rules = rules_of(settings)?;
     let name = match &*settings.syntax {
         "" => rules.syntax.clone().ok_or_else(|| format!("The rules of {} do not tell whose syntax it has. Set it in the settings.", rules.name))?,

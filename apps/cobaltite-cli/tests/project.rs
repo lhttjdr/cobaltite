@@ -196,6 +196,43 @@ fn index_kept_between_runs() {
     std::fs::remove_dir_all(&root).unwrap();
 }
 
+/// The key of the kept index has what the settings of Micro Focus are read from besides the cobaltite.toml:
+/// cobol.dir (HHBUCHCOMP09), a file of directives which it names with USE (HHBUCHCOMP0A), and the rule files
+/// with those they extend. A change of any is a change for all files; nothing changed, none (T0219).
+#[test]
+fn index_key_has_cobol_dir_and_rule_files() {
+    let root = std::env::temp_dir().join(format!("cobaltite-project-mf-key-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    let write = |name: &str, text: &str| std::fs::write(root.join(name), text).unwrap();
+    write("cobaltite.toml", "[project]\nsources = [\"src\"]\n\n[source]\ndialect = \"mf\"\nrules = [\"mine.toml\"]\n");
+    write("base.toml", "format = 1\nname = \"base\"\nextends = [\"MF\"]\n");
+    write("mine.toml", "format = 1\nname = \"mine\"\nextends = [\"base.toml\"]\n");
+    write("cobol.dir", "USE\"more\"\n");
+    write("more.dir", "SOURCETABSTOP\"4\"\n");
+    for name in ["A", "B"] {
+        write(&format!("src/{name}.cbl"), &format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. {name}.\n       PROCEDURE DIVISION.\n           CALL 'C'.\n"));
+    }
+    let all = ["A.cbl", "B.cbl"];
+    find(&root, &["callers", "C"]);
+    assert_eq!(indexed_again(&root), all);
+    find(&root, &["callers", "C"]);
+    assert_eq!(indexed_again(&root), Vec::<String>::new());
+    for (file, text) in [
+        ("cobol.dir", "USE\"more\" NOOSVS\n"),
+        ("more.dir", "SOURCETABSTOP\"3\"\n"),
+        ("base.toml", "format = 1\nname = \"base\"\nextends = [\"MF\"]\n# changed\n"),
+        ("mine.toml", "format = 1\nname = \"mine2\"\nextends = [\"base.toml\"]\n"),
+    ] {
+        write(file, text);
+        find(&root, &["callers", "C"]);
+        assert_eq!(indexed_again(&root), all, "{file}");
+        find(&root, &["callers", "C"]);
+        assert_eq!(indexed_again(&root), Vec::<String>::new(), "{file}");
+    }
+    std::fs::remove_dir_all(&root).unwrap();
+}
+
 /// `sql = "oracle:8.0.5"` in a cobaltite.toml is `--sql oracle:8.0.5` (T0187): strict mode reports
 /// the joins of SQL99, which came with 11.1 (14-13 of the Programmer's Guide 11.1), as for
 /// `pro-cobol = "8.0.5"`; one which disagrees with pro-cobol is refused.

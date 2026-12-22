@@ -347,10 +347,19 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 - 为它读入的每个 copybook 的字节，以及查找过但没找到的 copybook 路径；
 - 查找 copybook 的每个目录的文件列表；其中不含程序文件（扩展名是源文件扩展名而不是 copybook 扩展名），除非该目录是 copybook 路径或指令设置了 COPYEXT。所以增删一个程序不会改变其他单元的键；
 - 适用于该文件的设置（`cobaltite.toml` 及其 overrides：方言、格式、编码、SQL、CICS、指令）；
+- 除 `cobaltite.toml` 外读取设置所用文件的字节，以及查找过但不存在的路径：规则文件及其 extends 的文件、`cobol.dir`、`$COBDIR/etc/cobopt`、USE 或 DIRECTIVES 指定的指令文件；
+- 环境变量 COBDIR 和 COBOPT，以及 USE 或 DIRECTIVES 用 `$` 指定的变量；
 - cobaltite 的版本和其可执行文件的哈希；
 - 格式的版本。
 
 这与导出索引缓存（`apps/cobaltite-cli/src/index_cache.rs`）的键相同，另加格式版本。上层先用底层清单里保存的 `read` 输入算出每个单元的键：键与底层相同的单元不解析、不重写，links 用底层清单里的摘要。copybook 改了，所有 COPY 它的单元的键都会变。
+
+在一次运行内，以及在语言服务器和桌面应用中，规则、源程序外的指令和由它们得出的语法按每组设置只求一次，而不是每个文件一次。保存的值只在上面那些文件和变量都没变时使用：
+
+- 读过的每个文件大小和时间相同（UNIX 上还有 inode 及其变更时间），或者仍然不存在；
+- 若读过的文件是在 2 秒以内（或求值期间）写的，值不保存，因为之后再写可能留下相同的时间；下次调用会重新求值。
+
+所以修改 `cobol.dir` 或规则文件，下一个读入的文件就能看到。`crates/cobaltite-project/tests/settings_cache.rs` 对 400 个 Micro Focus 文件打印使用和不使用此缓存的耗时。
 
 程序的接口摘要是 links 所依赖的内容：
 - 入口及其 USING；
