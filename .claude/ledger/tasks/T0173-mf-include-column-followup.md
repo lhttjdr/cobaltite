@@ -5,16 +5,16 @@ owner: grammar-engineer
 priority: medium
 size: S
 estimate_h: 0.4
-actual_min: 22
+actual_min: 42
 progress: 100
-state: running
+state: ready-to-merge
 worktree: ../koopa-rs-t0173-include-truncinc
 branch: t0173-include-truncinc
 depends: [T0167, T0122]
 claims: [crates/cobaltite-rules options.rs TRUNCINC, MF include specs/tests, docs evidence.md#micro-focus-include-column]
 evidence: [HETE0En8QamYlmViTKEfDA (VC 12.0, ++INCLUDE column 8), J4cMXaAKOg3eOwXUuYa1dg (VC 12.0 PANVALET, Area A or B), BRiMJM_KwBhc0QKOTiep9A (VC 12.0 TRUNCINC, $SET Initial), lEF4ca4sYyeWktZC6C4gow (VC 12.0 Key to Compiler Directives), HRCDRHCDIRCC (VC 11.0 ja), SE 4.0 SP2 cyadir.htm + classic/lrcomp.htm 18.4.2]
-commits: []
-updated: 2026-12-22 07:06
+commits: [3dc5e4251, 78cb3164f]
+updated: 2026-12-22 09:42
 ---
 
 ## Brief
@@ -25,6 +25,9 @@ PM 2026-12-22: research part only; no doc/code edits; downloads into reference/ 
 
 ## Time
 - 2026-12-22 06:44 → 07:06 manual-researcher (22 min)
+- 2026-12-22 09:20 → 09:31 grammar-engineer (11 min)
+- 2026-12-22 09:32 → 09:36 reviewer (4 min)
+- 2026-12-22 09:37 → 09:42 grammar-engineer (5 min)
 
 ## Log
 - 2026-12-22 06:44 manual-researcher: started (research only, per PM brief).
@@ -35,8 +38,26 @@ PM 2026-12-22: research part only; no doc/code edits; downloads into reference/ 
 - 07:02 Wayback: availability API returned a VC 6.0 snapshot of HRCDRHCDIR93, but the CDX API and the snapshot fetch answered 503 "Temporarily Offline". ED 12.0 MFA "About Panvalet/Librarian" pages (docs-be bundle enterprisedevelopereclwin_ug_120, lbg1742952302685_1, zhg1742952303201_1, ecq1742952302600_1) fetched: Mainframe Access installation, no column rule; not kept.
 - 07:04 reference/: 6 pages copied into micro-focus/visual-cobol-12.0-en/, 6 lines in sources.tsv, 6 SHA256SUMS lines, 1 README row (after line 94). Not committed.
 - 07:10 background scan of reference/micro-focus finished: the English "contiguous sequence of upper-case characters starting in Area A or Area B" wording appears only in the PANVALET directive pages (cyadir of OC 4.1, OCDS 4.1.40 and 4.2, SE 1.0, 2.0, 2.0.11 SP1, 2.2 SP1; VC 12.0 J4cMXaAKOg3eOwXUuYa1dg), never in a Language Reference. The conclusion is unchanged.
+- 2026-12-22 09:21 grammar-engineer: started implementation in koopa-rs-t0173-include-truncinc; progress counted by 4 items (include IDs, TRUNCINC refusal, BASIS/INSERT pins, reference patch + docs).
+- 2026-12-22 09:24 grammar-engineer: rules options.rs: TRUNCINC/NOTRUNCINC refused when is_late (BetweenPrograms, InProgram), message cites BRiMJM_KwBhc0QKOTiep9A and lEF4ca4sYyeWktZC6C4gow; test truncinc_only_before_the_first_line_bri_mjm. Grammars dialects.rs:468 left as is (as for DIALECT, the options refusal refuses the program).
+- 2026-12-22 09:26 grammar-engineer: probe on EC2: ++INCLUDE in column 9/12 of a program-text line under PANVALET gave only "Incomplete parse", no explanation. Added CopyInclude::misplaced_include (first program-text token of the line `+` `+` `INCLUDE` + space, column != 8, PANVALET set) pushing the column refusal with both 12.0 IDs; comment-line message cites the 12.0 IDs too.
+- 2026-12-22 09:27 grammar-engineer: parser tests micro_focus_include_column_of_visual_cobol_12_hete0en8 (comment col 12, text col 12/9, seq-number line; no PANVALET: no message) and micro_focus_basis_and_insert_in_fixed_format_hrlhlhcomp0d (BASIS "CB1.cpy", 000100 INSERT 000200, 000100 BASIS "CB1.cpy"), separate functions (T0103 also edits dialects.rs). Reference patch: SHA256SUMS hunk applied, README row inserted by hand after the JVM 12.0 row (README had moved); hashes checked. Docs evidence/compatibility en/zh/ja.
+- 2026-12-22 09:30 grammar-engineer: EC2: cobaltite-rules all 9 binaries ok (lib 36, manual_pages 2, mf_directives 2), parser dialects 123/123, cli copybooks 5/5, check --workspace --tests 0 warnings. Commit 3dc5e4251. Golden/NIST not run per brief (no .kg change; parser change only acts under MF PANVALET); semantics/interp not run.
+- 2026-12-22 09:36 review (reviewer, read-only, 3dc5e4251 vs origin/main): PASS, no confirmed bug. Checked: options.rs:1260-1269 late TRUNCINC/NOTRUNCINC refused via is_late (InProgram; BetweenPrograms since TRUNCINC is not in ANYWHERE options.rs:2234), value range still refused first, Outside/BeforeAll accepted; Place comes from semantics/options.rs in_order (same path as DIALECT), refusal lands in Program.refused (build.rs:42) so run refuses; dialects.rs:468 claim holds (late or >255 values only cut names in programs already refused). copy_include.rs:220-268 guarded by MF + PANVALET, column 8 unchanged, non-MF only pays a TokenRef clone per token; program-text case in PROCEDURE DIVISION is still refused via water (semantics lib.rs:748). reference: 6 SHA256SUMS lines match the files in main reference/, sources.tsv (gitignored) has the 6 rows. Docs en/zh/ja consistent, CJK spacing ok, page IDs cited by tests. Doubts (non-blocking): (1) no end-to-end test of a late $SET TRUNCINC through semantics (edit list asked for one in parser dialects.rs; the rules test feeds Place directly); (2) PANVALET"1": program-text col!=8 refused but comment col!=8 silent (copy_include.rs:248 vs :310), untested; (3) free format: grammar <8..8> and the new message cite column 8 in free format too (pre-existing, untested); (4) evidence.md intro says "of program text" while code/compatibility say "first on a line of program text"; (5) SHA256SUMS lines appended at the end, not in hash order (no test checks order).
+- 2026-12-22 09:41 grammar-engineer: fix round for review 09:36. (1) semantics tests/options.rs late_truncinc_refused_bri_mjm: late $SET TRUNCINC"12"/NOTRUNCINC in a program and between programs refused via analyze (Program.refused), before the first line taken. (2) PANVALET"1": page J4cMX says level 1 "ignored; that is, no error message is generated"; comment line in another column stays silent (either reading ends as nothing), program text still refused (parse stops there); documented in copy_include.rs misplaced_include, tested. (3) free format: no page says where ++INCLUDE stands; now refused in any column (FREE_INCLUDE, both in the directive path and misplaced_include); no todo item needed. (4) evidence.md en/zh/ja wording "first on a line of program text" + 2 bullets; compatibility.md bullets. EC2: parser dialects 124/124, semantics options 9/9, rules manual_pages 2/2, cli copybooks 5/5, workspace check 0 warnings. Commit 78cb3164f.
 
 ## Result
+
+### Implementation (grammar-engineer, 2026-12-22)
+
+- Commit 3dc5e4251 on t0173-include-truncinc (base 2e95f5f72).
+- cobaltite-rules options.rs: late `$SET TRUNCINC`/`NOTRUNCINC` refused ("which is not before the first line of COBOL code (BRiMJM_KwBhc0QKOTiep9A; Initial: lEF4ca4sYyeWktZC6C4gow)").
+- cobaltite-parser copy_include.rs: ++INCLUDE not in column 8 first on a program-text line under PANVALET now gets the column refusal (was an unexplained incomplete parse); both messages cite HETE0En8QamYlmViTKEfDA and J4cMXaAKOg3eOwXUuYa1dg. Column 8 behaviour unchanged.
+- Tests: rules truncinc_only_before_the_first_line_bri_mjm; parser dialects micro_focus_include_column_of_visual_cobol_12_hete0en8, micro_focus_basis_and_insert_in_fixed_format_hrlhlhcomp0d (new functions only; existing ones untouched).
+- EC2: rules 9 binaries ok (manual_pages 2/2, mf_directives 2/2, lib 36/36), parser dialects 123/123, cli copybooks 5/5, workspace check 0 warnings. Not run: golden full, NIST, semantics/interp (brief: no grammar change); batch 197 covers them.
+- Docs: evidence.md#micro-focus-include-column (+TRUNCINC paragraph, search record), compatibility.md LIBRARIAN/PANVALET bullets, en/zh/ja. reference/README.md row + 6 SHA256SUMS lines (the html files are gitignored, present in the main checkout's reference/).
+- Open: grammars dialects.rs:468 still takes TRUNCINC values >255 / late ones for the include cut; the options refuse those programs, so no silent result. Not changed (outside the edit need).
+- Fix round (78cb3164f): free-format ++INCLUDE refused in any column; PANVALET"1" comment lines silent by design (documented, tested); semantics end-to-end test of a late TRUNCINC; evidence wording aligned. Tests: parser dialects 124/124, semantics options 9/9, manual_pages 2/2, cli copybooks 5/5, check 0 warnings.
 
 ### Conclusions
 

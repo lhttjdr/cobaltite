@@ -2,12 +2,12 @@
 id: T0103
 title: "MF 2.1–2.3: grammar marks for the 16 syntaxes in PARTIAL_OPEN (485 checks)"
 owner: grammar-engineer
-state: running
+state: review
 priority: high
 size: L
 estimate_h: 6
-actual_min: 38
-progress: 20
+actual_min: 62
+progress: 53
 started: 2026-12-22 07:14
 finished:
 worktree: ../koopa-rs-t0103-mf-2x-marks
@@ -19,8 +19,8 @@ claims: [crates/cobaltite-grammars/kg MF strict marks before 3.0, crates/cobalti
   - crates/cobaltite-parser/tests/diagrams.rs (PARTIAL_OPEN)
 evidence:
   - docs/evidence.md (T0037 section on ED 2.1–2.3 English and managed pictures)
-commits: []
-updated: 2026-12-22 07:54
+commits: [d2fbe1d7e]
+updated: 2026-12-22 09:43
 ---
 
 ## Brief
@@ -31,6 +31,7 @@ Split from T0037 (first half reviewed separately; see tasks/T0037-mf-2x-partial.
 
 - 2026-12-22 07:14 → 07:32 grammar-engineer (18 min)
 - 2026-12-22 07:34 → 07:54 manual-researcher (20 min)
+- 2026-12-22 09:19 → 09:43 grammar-engineer (24 min)
 
 ## Log
 
@@ -52,6 +53,13 @@ Split from T0037 (first half reviewed separately; see tasks/T0037-mf-2x-partial.
   - estimate of the rest: about 5 h with the box (first run 0.5 h, families 3.5 h, grammar-wide tests and docs 1 h).
 
 - 2026-12-22 07:54 manual-researcher: research of the open families done (section "Research for open families"): English-build pictures of ED 2.1-2.3 found on amc ED21-ED23; verdicts changed for C11, C14, 924AD690, 2C833D31 (MF<17), 2A637728 (BIT not later, (n) MF<18), 120E9C49 (refuted known:, MF<18), 5654E958 NOT >= (refuted known:, MF<19); 63 pictures into reference/ with README rows 88-89 and SHA256SUMS lines, not committed; evidence.md record still to write (docs were out of scope).
+
+- 2026-12-22 09:20 grammar-engineer: stashed, merged cf41cc25b (no conflict in Directives.kg), popped; applied T0103-reference-registration.patch (SHA256SUMS: 3-way, union then LC_ALL=C sort; 63 lines, README 2 rows).
+- 2026-12-22 09:24 run 1 (PARTIAL_OPEN emptied on the box only): 996 failure lines; the 11 families of my marks pass (0A73140E 0DF76551 2C833D31 30277FCB 8A3CA9A1 8DFE6307 9B718B40 C858519F D98D505C EB68BB01 FCE41781); dialects: DBCS by_level 18 -> 19 (PM decision, test updated).
+- 2026-12-22 09:30 added: known: lines (sourced) for 7E83ECBD, C49355E8 (= at 18, GUID-EB68BB01 of 2.3), 804/805/821/822 (POSITION, RM chapter HRLHLHDRMF06IMG of 2.1), B06EF9E6 (format 1 character-string), 53ED6D97 (CALL format 2 GUID-9F089CA6 of 2.1), C7FFE7AA (format 1 RECORD DELIMITER), 2A637728 (BIT in GUID-BA7A2ACD of 2.1; (n) at 18 by GUID-19C46888 of 2.3), 605 (NOT >=: START HRLHLHPDFC17IMG of 2.1; NOT EQUALS/EXCEEDS: specs DE5C25AD, 607IMG before: accepted); marks: NUMERIC SIGN TRAILING without SEPARATE MF<18 (120E9C49), BINARY/COMP-4/COMP-5(n) MF<18 and COMP(n) MF<19 (2A637728, 19C46888). A MF<19 mark on NOT >=/EQUALS was tried and reverted: it broke HRLHLHPDFC17IMG (START of 2.1 draws NOT >=), DE5C25AD and 607IMG.
+- 2026-12-22 09:35 dialects 122/122, diagrams 9/10 (only overview, regenerated: mf.md en/zh/ja 24 lines each); PARTIAL_OPEN 47 -> 23; MF_STRICT and MF_COVERAGE unchanged (diagrams_of_micro_focus passes against them). Docs: compatibility-notes (en/zh/ja), evidence.md (en/zh/ja, record of the research), todo.md.
+- 2026-12-22 09:45 BEFE7D3F: known: lines (MF:16,MF:17; LR USAGE GUID-BA7A2ACD of the English 2.1 has BINARY, COMP-3/4/5; grammar shares USAGE); PARTIAL_OPEN 22. Spec-only change: diagrams and overview to rerun after the grammar-wide run.
+- 2026-12-22 09:43 (clock) grammar-wide run green: check --workspace --tests 0 warnings; parser dialects 122/122, diagrams 10/10 (after the final overview, PARTIAL_OPEN 22), rules manual_pages 2/2; semantics+interp 43 binaries ok, 0 failed; COBALTITE_GOLDEN=full golden (release) 3/3. No NIST (brief). Committed d2fbe1d7e in t0103-mf-2x-marks. ec2.md line removed, box left up for batch 197; target/tmp and target/release deleted. progress 53% = 25 of 47 families out of PARTIAL_OPEN.
 
 ## Research for open families
 
@@ -90,8 +98,9 @@ Searched without result (record for docs/evidence.md, en/zh/ja, by the owner of 
 
 ## Result
 
-Blocked 2026-12-22 07:32, waiting for EC2. Nothing committed; work in the worktree is uncommitted and untested (Cobol.kg, Directives.kg, dialects.rs). PARTIAL_OPEN unchanged (47). Left to run and do: Log 07:32 (steps 1-4 and the family plan). progress 20% = marks for 11 of 47 families written plus the plan for all; none verified.
+2026-12-22 09:43, state review. Commit d2fbe1d7e (branch t0103-mf-2x-marks, on main cf41cc25b). PARTIAL_OPEN 47 -> 22 (25 families out): 13 by grammar marks (Cobol.kg, Directives.kg; test micro_focus_2x_later_syntax_by_level in dialects.rs), 12 by sourced known: lines (POSITION 804/805/821/822, B06EF9E6, C7FFE7AA, 53ED6D97, 7E83ECBD, C49355E8, 2A637728 partly, BEFE7D3F, HRLHLHPDF605IMG). MF_STRICT and MF_COVERAGE unchanged (diagrams_of_micro_focus passes against them). DBCS/KANJI/JAPANESE moved from MF>=18 to MF>=19 (PM decision; micro_focus_managed_by_the_lists_of_changes updated). A MF<19 mark on NOT >=/EQUALS was reverted: START of 2.1 (HRLHLHPDFC17IMG) draws NOT >=, and specs DE5C25AD and 607IMG take NOT EQUALS before 3.0 (before: accepted); 605 got known: lines instead. Tests: see Log 09:43. Docs: compatibility-notes.md, evidence.md (en/zh/ja; research record), todo.md, overview mf.md (en/zh/ja), reference/README.md + SHA256SUMS (63 pictures). compatibility.md not changed: no cell covers strict mode at levels 16-18 and MF_STRICT did not move.
 
+Left (22): HRLHLHPDF922IMG (INVOKE without OF/IS, MF<19: shared argument rules with CALL), GUID-4FAFD785 (PERFORM KEY/VALUE, MF<18 by GUID-FF194F09 of 2.2U2), HRLHLHPDFB06/B09/B10 (READ phrase order, flag before 19; grammar has a fixed order, how the reversed order parses needs a look), HRLHLHPDFC11 (SET ADDRESS UP/DOWN, MF<19), HRLHLHPDFC14 (several pointers MF<19; ENTRY literal known: by English 2.1), GUID-924AD690 (SET CONTENT identifiers, MF<19), CAD90412 (several receivers, MF<19), 5A2A8882 (FALSE box), DAF10DD2 (boolean COMPUTE, EQUALS, MF<19), 5654E958 (relation conditions, 58 checks per level, structural), 279929B9 and HRLHLHDRMF07IMG (RM chapter), 123C80FB, 129A6E5F, 7FC564F6 (literal KEY in REWRITE conflicts with micro_focus_managed_by_the_lists_of_changes, which takes REWRITE D FROM S KEY K at 16), 81641E74, C13D0E12, DFCD0020 (78 DN1 VALUE 1 is a known: by HRLHLHPDF310IMG; the rest needs marks), E8D2C1D1, ITERATORID2010IMG. Estimate of the rest: about 3 h with the box.
 ## Notes for others
 
 - 2026-12-22 03:05 pm: note from T0101 (tasks/T0101-mf-2x-jvm-families.md, Notes): six JVM families were added to PARTIAL_OPEN in diagrams.rs (fbdabe4e5; 123C80FB, 129A6E5F, 7FC564F6, 81641E74, C13D0E12, DFCD0020): later syntax at levels 16/17 without an earlier date, needs grammar marks. Branch from fbdabe4e5.

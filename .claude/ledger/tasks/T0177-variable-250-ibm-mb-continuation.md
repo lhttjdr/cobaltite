@@ -7,9 +7,9 @@ size: S
 estimate_h: 0.8
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0177-varfmt-col250
+branch: t0177-varfmt-col250
 depends: [T0175]
 claims: [crates/cobaltite-cobol/src/sources/program_area.rs]
 evidence: [SC28-3117-01 p. 48; cobc 3.2 measurement (T0172 Result)]

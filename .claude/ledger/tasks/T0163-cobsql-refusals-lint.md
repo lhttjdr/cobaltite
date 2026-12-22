@@ -7,9 +7,9 @@ size: M
 estimate_h: 2.5
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0163-cobsql-semantics
+branch: t0163-cobsql-semantics
 depends: [T0162]
 claims: [cobaltite-semantics COBSQL checks, cobaltite-lint SQL007, docs/lint.md]
 evidence: [tasks/T0122-cobsql-implementation.md Result (design, page IDs incl. qzy1742952329320); docs/todo.md COBSQL paragraph]
@@ -22,6 +22,8 @@ updated: 2026-12-22
 Part of the T0122 split (see T0122 Log 2026-12-22 PM line and its Result for the design). Tests name the pages; docs en/zh/ja; todo.md loses what is done.
 
 ## Time
+
+- 2026-12-22 09:41 → (open) procobol-engineer
 
 ## Log
 

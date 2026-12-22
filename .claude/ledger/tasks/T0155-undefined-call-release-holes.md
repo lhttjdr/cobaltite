@@ -7,9 +7,9 @@ size: M
 estimate_h: 0.8
 actual_min: 0
 progress: 0
-state: planned
-worktree: ../koopa-rs-t0155-undefined-call
-branch: t0155-undefined-call
+state: running
+worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0155-ibm-area-holes
+branch: t0155-ibm-area-holes
 depends: [T0134]
 claims: [crates/cobaltite-ir/src/undefined.rs, interp/native/java undefined checks at CALL and RELEASE]
 evidence: [T0134 review Log 03:31 (tasks/T0134-undefined-marks-follow-move.md); Enterprise COBOL 6.4 LR p.426/429 (rest of area undefined); user decision 2026-12-22: keep refusing]

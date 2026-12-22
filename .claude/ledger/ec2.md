@@ -136,3 +136,9 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 08:36 merge-196 (batch 196: T0102, T0122, T0174, T0175) used 20 (green first run: 207 binaries, 2419 passed, 0 failed; check 0 warnings; golden full/NIST Java IBM 380/392 GC 383/403 ISO 382/403 0 different/NIST compile 392/403/403; no conflicts; overview only line endings; main a8fa11029 pushed; merge-196 dirs removed)
 - 2026-12-22 08:38 merge-196: In use empty, no cargo: box.sh down (i-01d8cb329526417eb terminated)
 - 2026-12-22 09:15 PM: user approved a box for one round (T0103 T0162 T0120 T0176 T0173 + batch 197), then down. Deadline: tips committed green by 11:20, batch 197 at 11:30, box down before the 3 h limit.
+- 2026-12-22 09:31 T0173 used 10 (rules 9 binaries, parser dialects, cli copybooks, workspace check 0 warnings; target/tmp and release removed; box left up for the round)
+- 2026-12-22 09:36 T0176 used 6 (check workspace 0 warnings; rules/cobol/grammars lib, cobol+parser tests 20 binaries, cli input 31/31, interp sql 116/116, golden sampled 3/3, manual_pages 2/2; target/tmp removed; box left up for others)
+- 2026-12-22 09:40 T0162 used 9 (workspace check 0 warnings, rules cobsql 12, project 27, interp cobsql 5, cli input 31 + project 2, backend project 15, manual_pages 2; target/tmp removed; box left up for others)
+- 2026-12-22 09:41 T0120 used 15 (interp cics_options/cics/dli/ebcdic/options, rules manual_pages, cli compile 7/7 no Skipped, workspace check 0 warnings; target/tmp removed; box left up for others)
+- 2026-12-22 09:42 T0173 used 5 (fix round: parser dialects, semantics options, manual_pages, cli copybooks, workspace check 0 warnings; target/tmp and release removed; box left up)
+- 2026-12-22 09:43 T0103 used 35 (box left up: batch 197 round)
