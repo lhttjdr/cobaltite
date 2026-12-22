@@ -5,16 +5,16 @@ owner: manual-researcher
 priority: high (user feedback 2026-12-22)
 size: S
 estimate_h: 1
-actual_min: 27
+actual_min: 40
 progress: 100
-state: running
+state: review
 worktree: none (research; records go to docs/evidence.md via a later docs commit)
 branch: none
 depends: []
 claims: []
 evidence: user feedback 2026-12-22 (screenshot of downstream report: 263 programs, 217 accepted, ~40 refused on purpose; run with --sql oracle:19 --directives "DBCS 3" NOEOF-1A --precompiler-option IRECLEN=200 ORECLEN=200)
 commits: []
-updated: 2026-12-22 13:53
+updated: 2026-12-22 14:06
 ---
 ## Brief
 ~15 downstream programs refused, compiled with MF directive DBCS(3):
@@ -27,13 +27,14 @@ Research only: find what the manuals say (page IDs), what was searched, and prop
 - 2026-12-22 12:31 → 12:46 manual-researcher (15 min)
 - 2026-12-22 12:47 → 12:53 manual-researcher (6 min)
 - 2026-12-22 13:47 → 13:53 manual-researcher (6 min)
-- NOW → (open) manual-researcher
+- 2026-12-22 13:53 → 14:06 manual-researcher (13 min)
 ## Log
 - 2026-12-22 12:31 manual-researcher: started; reading refusal sites and reference/micro-focus
 - 2026-12-22 12:40 manual-researcher: VALUE/compare strict under DBCS (HRLHLHDBCS0X, HRLHLHDBCS01S015, HRLHLHDBCS0ZU902); MOVE pages conflict (HRLHLHDBCS16 vs 40QTXoFe5w1Rp8oV1~mJeQ vs coCjRdkXPXzYULBDaoBD8g); NCHAR exclusive with DBCS (HRCDRHCDIR4J)
 - 2026-12-22 12:46 manual-researcher: Result and evidence draft written; progress 100 (all 3 cases answered with pages); state review
 - 2026-12-22 12:53 manual-researcher: follow-up search (PM): conflict on DBCS->longer alnum padding unchanged OC 4.1 .. VC 12.0, en and ja; odd pad silent everywhere; records appended to Notes; conclusion of Result unchanged
 - 2026-12-22 13:53 manual-researcher: production defaults (PM): DIALECT"MF" default sets DBCS"3"+DBSPACE (HRCDRHCDIRB7) vs NODBCS on UNIX (HRCDRHCDIR2I); NSYMBOL"DBCS", NONCHAR; same three rules apply; DBSPACE search partly (PCW 1.1 nothing), rest not done
+- 2026-12-22 14:06 manual-researcher: B7 vs 2I: reading key HRCDRHCDIR0X + UNIX editions (VC 5.0/9.0 EclUNIX NODBCS) + SE 4.0 SP2 (NODBCS, DIALECT"ANS85") favour NODBCS on UNIX; 9 web searches, no errata/KB/third-party; NODBCS meaning for PIC N still undocumented; Notes "Fourth round"
 ## Result
 Conclusion: under DBCS"3" (without NCHAR/JAPANESE, which the manuals call mutually exclusive with DBCS) the MF manuals forbid two of the three cases outright and leave the third (padding) contradictory, except under NODBSPACE. No documented "lenient mode" exists for DBCS"3"; the lenient rules the user wants are those of the NCHAR chapter, which applies only when the program is compiled with NCHAR/JAPANESE instead of DBCS.
 
@@ -115,3 +116,23 @@ Third round 2026-12-22 (13:47-13:53):
 - visual-cobol-{5.0,8.0,11.0}-ja HRCDRHCDIR2I/2J/2H/4J/8A/8V/CE/26, HRCDRHCDIR2P, HRCDRHCDIRB7 (8.0, 11.0), GUID-F58A04C3: the defaults listed in Result.
 - microfocus.com/documentation/visual-cobol/vc80|vc90|vc100/EclUNIX/HRCDRHCDIR2I.html, vc80 HRCDRHCDIRB7/HRCDRHCDIR4P: HTTP 444.
 - Not done (priority moved to the production defaults): KB/community Wayback, COBOL/2, Workbench, Toolset, MF COBOL 3.x/4.x Japanese editions, release notes, the DBSPACE page in every version, and another extractor for the NE 5.0 ja PDFs.
+Fourth round 2026-12-22 (13:53-14:06): HRCDRHCDIRB7 vs HRCDRHCDIR2I, and third-party/errata search.
+- How a DIALECT list applies: VC 11.0 ja HRCDRHCDIR0X ("how to read the directives") says each page's Default is the directive's default, and 「DIALECT 指令を特定の値に設定すると、一部の指令に値が設定されて、デフォルト値や、ユーザーが設定した値がオーバーライドされる場合があります」. So the list applies when DIALECT is set to a value. VC 9.0 Eclipse UNIX HRCDRHCDIR2P (Wayback 20250419083345): "Default: DIALECT"MF"" ... "Depending on the setting of dialect, various other Compiler directives are set by default" ... "ALIGN"2 OPT" DIALECT"MF" This also sets ALIGN to ALIGN"8 OPT", since the MF dialect sets the directives to their default values." The same text is in VC 11.0 ja HRCDRHCDIR2P. Whether the *default* DIALECT"MF" applies its list is not stated.
+- UNIX editions: VC 9.0 Eclipse UNIX HRCDRHCDIR2I (Wayback 20250429075942) and VC 5.0 Eclipse UNIX HRCDRHCDIR2I (Wayback 20220516123603): "Default: NODBCS" (no Windows value shown). The UNIX edition of HRCDRHCDIRB7 (MF dialect list) has no capture in CDX for vc*/EclUNIX. The Wayback fetch of vc90/EclUNIX/HRCDRHCDIRB7.html gave 404; later CDX queries gave "Temporarily Offline".
+- Server Express 4.0 SP2 (UNIX, Japanese cyadir.htm, Shift_JIS): DBCS 「デフォルト値 NODBCS」; DIALECT 「デフォルト値 DIALECT"ANS85"」. In the DIALECT table the ANS85/BS2000/ISO2000 columns have NODBCS NODBSPACE, the MF column has DBCS"3" DBSPACE. So on the UNIX product before VC the default dialect's list agreed with NODBCS. VC changed the DIALECT default to "MF" but kept the NODBCS (UNIX) default on HRCDRHCDIR2I. MF directive: SE EE 6.0 SP1 unix HRCDRHCDIR4E "Default: MF"12" (Dialect) ... MF"7" sets DBCS"2" immediately. If integer > 7, sets DBCS"3" and DBSPACE immediately." VC 11.0 ja HRCDRHCDIR4E (now LANGLEVEL, default LANGLEVEL"24") 「integer > 7 の場合は、DBCS"3" および DBSPACE が直ちに設定されます」 (on being specified).
+- SE 4.0 SP2 mgdirs.htm: the DIALECT directive replaces USE/.dir files; "the Compiler directives required by that dialect are then set for you". Nothing on DBCS defaults.
+- Release notes / upgrade guides (reference/micro-focus/visual-cobol-10.0-en, -11.0-en, -2.0-en PDFs): nothing on DBCS/DIALECT defaults or errata. One hint: Upgrading_to_VC_for_VS_100.pdf, "Treatment of DBCS literals": under NCHAR in Net Express an all-DBCS quoted literal was NCHAR; "In Visual COBOL, all literals that are surrounded by quotes without any character specified (B", N", etc...) are always treated as alphanumeric. Note: In the following scenario, the literal is still treated as a NCHAR literal: 01 data-item pic N value "dbcs-charaters"." This is the NCHAR context, not DBCS"3"/NODBCS. It is MF's own statement that PIC N VALUE "…" is accepted under NCHAR in VC.
+- Cumulative_changes_NX_to_VC_for_VS.pdf: DBSPACE gained "MIXED" (no padding rule).
+- microfocus.com live: vc{80,90,100}/EclUNIX/HRCDRHCDIR2I.html → HTTP 444; daanalytics.microfocus.com VC40/EclUNIX/* → 404; 10252761.microfocus.com sxrdo → no answer.
+- Web searches 2026-12-22, each answered only with MF doc pages (HRCDRHCDIR2I 6.0 EclWin "DBCS"3" (Windows) or NODBCS (UNIX)", VC 3.0/4.0 "NODBCS", NSYMBOL VC23 default DBCS) and no third-party resolution:
+  1. Micro Focus Visual COBOL DBCS directive default NODBCS UNIX DIALECT"MF" DBCS"3"
+  2. Visual COBOL UNIX PIC N 日本語 DBCS 指令 コンパイル エラー NODBCS
+  3. Micro Focus COBOL migration Windows to UNIX DBCS directive default difference PIC N
+  4. "DBCS" "NODBCS" Micro Focus COBOL Linux 日本語 PIC N 既定値
+  5. Micro Focus COBOL "DIALECT" default directives "set by default" DBCS UNIX "cobol.dir" release notes documentation correction (found cobol.dir page HHBUCHCOMP09: a system-wide file can override defaults; it reads $COBDIR/etc/cobol.dir)
+  6. Micro Focus COBOL Server Express UNIX "DBCS" directive PIC N compile error stackoverflow OR tek-tips (no SO/tek-tips thread; one HPE community thread on the MF compiler, unrelated)
+  7. COBOL 全角 空白 埋め PIC N PIC X 転記 Micro Focus 半角 全角 パディング (only Fujitsu/Hitachi manuals, not evidence for MF)
+  8. Qiita OR Zenn "Visual COBOL" OR "Server Express" DBCS 指令 日本語 PIC N コンパイル (no Qiita/Zenn hits)
+  9. Micro Focus knowledgebase "DBSPACE" OR "DBCS space" MOVE "PIC X" receiving padded x"8140" (no KB article)
+- No errata, no KB article and no community post found for either conflict.
+- Partial conclusion on B7 vs 2I: the reading key (HRCDRHCDIR0X), the UNIX editions (VC 5.0/9.0 EclUNIX "Default: NODBCS") and SE 4.0 SP2 (UNIX) all support NODBCS for a UNIX compile that sets neither DIALECT nor MF/LANGLEVEL. Not settled: HRCDRHCDIR2P's "the MF dialect sets the directives to their default values" with the B7 list (written once for all platforms; its UNIX edition is not captured). Still no page says what NODBCS does with PIC N / N"…". Also possibly relevant: $COBDIR/etc/cobol.dir (HHBUCHCOMP09) can hold site directives; asking downstream for its content is a question to them, not a compiler probe.

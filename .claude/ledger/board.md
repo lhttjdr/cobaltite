@@ -8,8 +8,8 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 58/59 merged, 0 active, 1 blocked | 100% of 107.99999999999999 h | 38.1 | 0.3 h | see 进度 | 0 without estimate |
-| Medium priority | 4/26 merged, 0 active, 2 blocked | 19% of 22.2 h | 2.4 | 18.0 h | see 进度 | 14 without estimate |
+| High priority | 58/60 merged, 0 active, 1 blocked | 98% of 109.99999999999999 h | 38.1 | 2.3 h | see 进度 | 0 without estimate |
+| Medium priority | 4/27 merged, 0 active, 2 blocked | 18% of 23.7 h | 2.4 | 19.5 h | see 进度 | 14 without estimate |
 | Low priority | 0/34 merged, 0 active, 7 blocked | 0% of 0.3 h | 0.0 | 0.3 h | see 进度 | 33 without estimate |
 
 ## Tasks
@@ -17,6 +17,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
 | [T0188](tasks/T0188-undefined-cics-sql-send-check.md) | Undefined bytes - check data sent by EXEC CICS / DLI / EXEC SQL before forgetting | runtime-engineer | high | blocked | 80% | T0183, T0184 |
+| [T0205](tasks/T0205-mf-directives-runtime-refusals.md) | MF directives batch 2 - refuse at run time instead of up front | runtime-engineer | high | planned | 0% | T0204 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0032](tasks/done/T0032-mf-adis-checks.md) | Micro Focus screen: remaining checks against Adis | runtime-engineer | high | merged | 100% |  |
@@ -103,6 +104,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0118](tasks/T0118-hitachi-fujitsu-no-communication.md) | Hitachi and Fujitsu run rules: no ISO communication module (Hitachi CD/SEND/RECEIVE belong to OpenTP1) | runtime-engineer | medium | planned | 0% |  |
 | [T0159](tasks/T0159-lsp-incremental-model.md) | LSP: rebuild the semantic model only for what changed | runtime-engineer | medium | planned | 0% | T0148 |
 | [T0161](tasks/T0161-lsp-hover-completion.md) | LSP: hover and completion (now -32601) | runtime-engineer | medium | planned | 0% | T0148 |
+| [T0206](tasks/T0206-ibm-gc-esql-options-batch.md) | IBM/CICS/OpenESQL/GnuCOBOL options - over-acceptances and narrower refusals (audit T0200) | runtime-engineer | medium | planned | 0% | T0204 |
 | [T0027](tasks/done/T0027-mfunit-extras.md) | MF Unit Testing Framework: reports of failed cases, metadata, data-driven, coverage | runtime-engineer | medium | merged | 100% |  |
 | [T0110](tasks/done/T0110-ibm-rest-of-area-followups.md) | IBM rest of record area: refusal names the search; RL207A use-check false positive; examine the other NIST stops | runtime-engineer | medium | merged | 100% | T0107 |
 | [T0173](tasks/done/T0173-mf-include-column-followup.md) | MF ++INCLUDE column conflict: fetch VC 12.0 pages; TRUNCINC first-line rule; pin BASIS in fixed format | grammar-engineer | medium | merged | 100% | T0167, T0122 |
@@ -145,20 +147,23 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0056](tasks/T0056-java-used-accessors.md) | Java: generate only the accessors that are used | java-engineer | low | planned | 0% |  |
 | [T0057](tasks/T0057-java-constants-and-spaces.md) | Java: keep constant names; readable initial values of spaces | java-engineer | low | planned | 0% |  |
 | [T0160](tasks/T0160-lsp-adaptive-pause.md) | LSP: shorter or adaptive wait before analysis (PAUSE 250 ms) | runtime-engineer | low | planned | 0% | T0148 |
-| [T0190](tasks/T0190-feedback-mf-dbcs-strictness.md) | Feedback: MF DBCS strictness (PIC N VALUE alnum, MOVE to shorter alnum, comparisons) | manual-researcher | high (user feedback 2026-12-22) | running | 100% |  |
-| [T0194](tasks/T0194-procobol-feedback-mbcs-comments-host-copy.md) | Pro*COBOL feedback - multibyte/tab refusals only where grounded; COPY items not host candidates | procobol-engineer | high (user feedback 2026-12-22) | running | 5% | T0189 |
-| [T0196](tasks/T0196-mf-hostarithmetic-native-fp.md) | MF: accept HOSTARITHMETIC and NATIVE-FLOATING-POINT | runtime-engineer | high (downstream production directives, 2026-12-22) | running | 0% | T0195 |
-| [T0197](tasks/T0197-mf-tab-length-detect.md) | MF: format detection never picks tab length 4 | grammar-engineer | high (downstream production directives, 2026-12-22) | running | 0% | T0195 |
-| [T0198](tasks/T0198-audit-mf-directives-1.md) | Audit refused directives - Micro Focus part 1 | manual-researcher | high (user request 2026-12-22) | running | 0% |  |
-| [T0199](tasks/T0199-audit-mf-directives-2.md) | Audit refused directives - Micro Focus part 2 | manual-researcher | high (user request 2026-12-22) | running | 0% |  |
-| [T0200](tasks/T0200-audit-ibm-gc-esql-directives.md) | Audit refused directives - IBM, CICS, OpenESQL, GnuCOBOL, others | manual-researcher | high (user request 2026-12-22) | running | 0% |  |
-| [T0201](tasks/T0201-audit-procobol-cobsql-options.md) | Audit refused directives - Pro*COBOL and COBSQL options | manual-researcher | high (user request 2026-12-22) | running | 0% |  |
+| [T0193](tasks/T0193-mf-dbcs-nodbspace-messages.md) | MF DBCS - NODBSPACE padding executes, clearer refusals (feedback item 2) | runtime-engineer | high (user feedback 2026-12-22) | running | 85% | T0190 |
+| [T0196](tasks/T0196-mf-hostarithmetic-native-fp.md) | MF: accept HOSTARITHMETIC and NATIVE-FLOATING-POINT | runtime-engineer | high (downstream production directives, 2026-12-22) | running | 25% | T0195 |
+| [T0202](tasks/T0202-procobol-options-batch-b1.md) | Pro*COBOL options batch B1 - accept listing/output/check options, default-only values, reasons+pages for every refusal | procobol-engineer | high (audit 2026-12-22) | running | 0% | T0201 |
+| [T0203](tasks/T0203-procobol-cwh-sql99-prefetch-research.md) | Research - CWH_SQL99 (WITH HOLD on ROLLBACK), PREFETCH 10000-65535, options in both P(cobsql) and --precompiler-option | manual-researcher | high (audit 2026-12-22) | running | 0% |  |
+| [T0204](tasks/T0204-mf-directives-batch-options.md) | MF directives batch 1 - options.rs-only fixes from audits T0198/T0199 | runtime-engineer | high (audit 2026-12-22) | running | 0% | T0198, T0199 |
 | [T0189](tasks/T0189-feedback-procobol-mbcs-tab-host-whenever.md) | Feedback: Pro*COBOL multibyte/tab in EXEC SQL lines, ambiguous host name, WHENEVER DO PERFORM undefined section | manual-researcher | high (user feedback 2026-12-22) | review | 100% |  |
+| [T0190](tasks/T0190-feedback-mf-dbcs-strictness.md) | Feedback: MF DBCS strictness (PIC N VALUE alnum, MOVE to shorter alnum, comparisons) | manual-researcher | high (user feedback 2026-12-22) | review | 100% |  |
 | [T0191](tasks/T0191-feedback-mf-comp5-hex-value.md) | Feedback: VALUE h'8AE9' on PIC 9(4) COMP-5 (MF) | manual-researcher | high (user feedback 2026-12-22) | review | 100% |  |
 | [T0195](tasks/T0195-mf-production-directives-support.md) | Downstream production MF directives - support status and gaps | manual-researcher | high (user feedback 2026-12-22) | review | 100% |  |
+| [T0198](tasks/T0198-audit-mf-directives-1.md) | Audit refused directives - Micro Focus part 1 | manual-researcher | high (user request 2026-12-22) | review | 100% |  |
+| [T0199](tasks/T0199-audit-mf-directives-2.md) | Audit refused directives - Micro Focus part 2 | manual-researcher | high (user request 2026-12-22) | review | 100% |  |
+| [T0200](tasks/T0200-audit-ibm-gc-esql-directives.md) | Audit refused directives - IBM, CICS, OpenESQL, GnuCOBOL, others | manual-researcher | high (user request 2026-12-22) | review | 100% |  |
+| [T0201](tasks/T0201-audit-procobol-cobsql-options.md) | Audit refused directives - Pro*COBOL and COBSQL options | manual-researcher | high (user request 2026-12-22) | review | 100% |  |
 | [T0144](tasks/T0144-openesql-odbc-run.md) | OpenESQL: run EXEC SQL through ODBC (CONNECT forms, SQLSTATE to SQLCODE, binding, kind) | procobol-engineer | 2 | blocked | 80% | T0131 |
 | [T0192](tasks/T0192-mf-comp5-value-storage-limit.md) | MF COMP-5/COMP-X VALUE limited by storage, not picture (feedback item 3) | runtime-engineer | high (user feedback 2026-12-22) | blocked | 70% | T0191 |
-| [T0193](tasks/T0193-mf-dbcs-nodbspace-messages.md) | MF DBCS - NODBSPACE padding executes, clearer refusals (feedback item 2) | runtime-engineer | high (user feedback 2026-12-22) | blocked | 85% | T0190 |
+| [T0194](tasks/T0194-procobol-feedback-mbcs-comments-host-copy.md) | Pro*COBOL feedback - multibyte/tab refusals only where grounded; COPY items not host candidates | procobol-engineer | high (user feedback 2026-12-22) | blocked | 80% | T0189 |
+| [T0197](tasks/T0197-mf-tab-length-detect.md) | MF: format detection never picks tab length 4 | grammar-engineer | high (downstream production directives, 2026-12-22) | blocked | 80% | T0195 |
 | [T0127](tasks/T0127-docs-phase2-plan.md) | Docs phase 2 — split big docs, chapter folders, path rewrite (to be split) | pm | 1 | planned | 0% | T0125, T0126, T0069, T0060, T0061, T0106, T0107 |
 | [T0133](tasks/T0133-nist-java-gc-javac-flake.md) | NIST Java GC flake under load — "1 not compiled by javac", then "Could not find or load main class | java-engineer | 3 | planned | 0% |  |
 | [T0135](tasks/T0135-procobol-include-format-check.md) | Pro*COBOL — check EXEC SQL INCLUDE file lines against FORMAT/IRECLEN | procobol-engineer | 2 | planned | 0% | T0123, T0163 |
