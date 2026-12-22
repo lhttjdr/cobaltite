@@ -214,3 +214,41 @@ fn description_texts_web_extract_in_the_encoding_of_the_source_dfhp4_webextract(
     );
     assert!(!out.contains("EXTRACT"));
 }
+
+/// The `arguments` (ACCEPT FROM ARGUMENT-VALUE and COMMAND-LINE, HRLHLHPDF801) are in the bytes of the encoding of the
+/// source, as the system gives them to a program on UNIX; one with a character without one code is refused before the
+/// program starts, as compiled programs read them then.
+#[test]
+fn description_texts_arguments_in_the_encoding_of_the_source_hrlhlhpdf801() {
+    let main = program(
+        "01 A PIC X(6). 01 L PIC X(12).",
+        "",
+        "",
+        "    ACCEPT A FROM ARGUMENT-VALUE\n    ACCEPT L FROM COMMAND-LINE\n    IF A = \"日本語\" AND L = \"日本語 日本\" DISPLAY \"ARGUMENTS\" END-IF.",
+    );
+    for encoding in ENCODINGS {
+        let (out, result) = outcome("arguments = ['日本語', '日本']\n", &main, encoding);
+        assert_eq!((out.as_str(), result), ("ARGUMENTS\n", Ok(0)), "{encoding}");
+    }
+    for (encoding, text) in [("Shift_JIS", "∪"), ("EUC-JP", "한")] {
+        let (out, result) = outcome(&format!("arguments = ['a', '{text}']\n"), &main, encoding);
+        assert!(result.as_ref().unwrap_err().contains(&refused(text, "the argument 2", encoding)), "{encoding}: {result:?}");
+        assert!(out.is_empty(), "{encoding}");
+    }
+}
+
+/// The length of `parm` has to fit into a halfword (GUID-12D27CD2: in the bytes of the source), counted in the bytes
+/// of the encoding of the source: 11000 kanji have 22000 bytes in Shift_JIS and EUC-JP, and so fit, though they have
+/// 33000 in UTF-8; 16384 have 32768, one too many.
+#[test]
+fn description_texts_parm_length_counts_bytes_of_the_encoding_guid_12d27cd2() {
+    let main = program("", "01 P. 05 L PIC S9(4) COMP. 05 T PIC X(22000).", " USING P", "    IF L = 22000 AND T(1:2) = \"日\" AND T(21999:2) = \"日\" DISPLAY \"PARM 22000\" END-IF.");
+    for encoding in ENCODINGS {
+        let (out, result) = outcome(&format!("parm = '{}'\n", "日".repeat(11000)), &main, encoding);
+        assert_eq!((out.as_str(), result), ("PARM 22000\n", Ok(0)), "{encoding}");
+    }
+    let (out, result) = outcome(&format!("parm = '{}'\n", "日".repeat(16384)), &main, "Shift_JIS");
+    let error = result.unwrap_err();
+    assert!(error.contains("parm is too long: it has 32768 bytes in Shift_JIS, and its length has to fit into a halfword"), "{error}");
+    assert!(out.is_empty());
+}

@@ -3,6 +3,7 @@ format = 1
 # The texts go into the data of the program in Shift_JIS, the encoding of its source.
 parm = "日本語"
 accept = ["日本語"]
+arguments = ["日本語"]
 environment = { NAME = "日本語" }
 
 [[calls]]

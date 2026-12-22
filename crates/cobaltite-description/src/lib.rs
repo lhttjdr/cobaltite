@@ -721,6 +721,13 @@ impl Description {
         }
     }
 
+    /// The `arguments`, as the program gets them, `None` without: each in `encoding`, that in which the source of
+    /// the program is read, see [`given::text_bytes`].
+    pub fn arguments_in(&self, encoding: Option<&str>) -> Result<Option<Vec<Vec<u8>>>, String> {
+        let Some(all) = &self.arguments else { return Ok(None) };
+        all.iter().enumerate().map(|(i, a)| given::text_bytes(&format!("the argument {}", i + 1), a, encoding)).collect::<Result<_, _>>().map(Some)
+    }
+
     /// Where a file is. `None` if the environment tells that.
     pub fn file(&self, assigned: &str) -> Result<Option<PathBuf>, String> {
         let files = &self.files;
@@ -812,8 +819,9 @@ impl Description {
             "other-files" => self.has_other_files = choice(key, item, &[("environment", true)], "")?,
             "parm" => {
                 let parm = text(key, item)?;
-                // Its length has to fit into a halfword.
-                if parm.len() > i16::MAX as usize {
+                // Its length has to fit into a halfword, in the bytes of the encoding of the source, which is not known
+                // here (see `given::given`): a character has one byte at least in every encoding of a source.
+                if parm.chars().count() > i16::MAX as usize {
                     return Err(("parm is too long".into(), item.span()));
                 }
                 self.parm = Some(parm);

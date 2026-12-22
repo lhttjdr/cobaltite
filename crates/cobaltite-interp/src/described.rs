@@ -270,6 +270,9 @@ impl Machine<'_> {
         // Before anything runs, also for the calls (CHARSET"EBCDIC", HRCDRHCDIR1T).
         if let Some(d) = &description {
             given::texts_in_ebcdic(d).map_err(Failure::Input)?;
+            // The arguments in the encoding of the source, also before anything runs, as compiled programs read them
+            // when they start.
+            d.arguments_in(self.programs[0].source_encoding.as_deref()).map_err(Failure::Input)?;
         }
         let made = match description {
             _ if self.programs[0].command_line_linkage => self.command_line_parameter(description.as_deref()),
@@ -288,7 +291,7 @@ impl Machine<'_> {
         let program = &self.programs[0];
         let elsewhere = program.cics.is_some() || description.is_some_and(|d| d.ims.is_some());
         if given::gets_command_line(description, elsewhere, &program.name, &program.parameters, &|i| program.by_value[i].is_some()).map_err(Problem::Text)? {
-            let line = self.changed.line(self.all_arguments()?);
+            let line = self.changed.line(&self.all_arguments()?);
             let parm = given::command_line_parameter(&self.programs[0].name, &line).map_err(Problem::Text)?;
             let start = self.memory.len();
             self.memory.extend(parm);

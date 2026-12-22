@@ -30,17 +30,17 @@ impl Machine<'_> {
                 self.changed.choose_argument(n, all, surroundings).map_err(Problem::Text)?
             }
             Outside::NextArgument(to) => {
-                let all = self.all_arguments()?.to_vec();
+                let all = self.all_arguments()?;
                 match self.changed.next_argument(&all).map_err(Problem::Text)? {
                     Some(text) => {
-                        self.put_outside(to, text.as_bytes())?;
+                        self.put_outside(to, text)?;
                         true
                     }
                     None => false,
                 }
             }
             Outside::Line(to) => {
-                let line = self.changed.line(self.all_arguments()?);
+                let line = self.changed.line(&self.all_arguments()?);
                 self.put_outside(to, &line)?;
                 true
             }
@@ -84,12 +84,17 @@ impl Machine<'_> {
         Ok(())
     }
 
-    pub(crate) fn all_arguments(&self) -> Result1<&[String]> {
+    /// The arguments as bytes: those of a description in the encoding of the source of the current program, as its
+    /// literals (see `Description::arguments_in`).
+    pub(crate) fn all_arguments(&self) -> Result1<Vec<Vec<u8>>> {
         match &self.described {
-            None => Ok(&self.arguments),
-            Some(d) => d.description().arguments.as_deref().ok_or_else(|| {
-                Problem::Text("the program needs its arguments, but there is no `arguments` in the description of the input".into())
-            }),
+            None => Ok(self.arguments.iter().map(|a| a.as_bytes().to_vec()).collect()),
+            Some(d) => {
+                let encoding = self.programs[self.current.program].source_encoding.as_deref();
+                d.description().arguments_in(encoding).map_err(Problem::Text)?.ok_or_else(|| {
+                    Problem::Text("the program needs its arguments, but there is no `arguments` in the description of the input".into())
+                })
+            }
         }
     }
 

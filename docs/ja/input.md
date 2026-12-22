@@ -220,12 +220,12 @@ Micro Focus の `CHARSET"EBCDIC"` では、テキストと数値はすべての�
 記述のテキストは、リテラルと同じく、その文字のソースのエンコーディング（`--encoding`）でのバイトとしてプログラムのデータに入ります。RUNTIME-ENCODING がソースのエンコーディングである間、Micro Focus はリテラルを変換せず（GUID-12D27CD2、SOURCE-ENCODING GUID-8D8BB85B）、プログラムが外から受け取るものもそのエンコーディングです。
 
 - そのため `--encoding Shift_JIS` または `EUC-JP` では、`accept = ['日本語']` は `PIC X(6)` をちょうど満たし、リテラル `"日本語"` と等しくなります。UTF-8 では 9 バイトです。
-- これは `ACCEPT` の値（HRLHLHPDF801）、`parm`（長さはこのバイトで数えます）、`parameters` の値、`calls` が設定し返すもの（CALL、HRLHLHPDF902、EXEC CICS の `LINK`）、`environment`（ENVIRONMENT-VALUE、HRLHLHPDF80D）に当てはまります。`cics` のテキストは [cics.md](cics.md#values-and-characters) にあります。
+- これは `ACCEPT` の値（HRLHLHPDF801）、`parm`（長さはこのバイトで数えます。記述を読むときも同じで、漢字 11000 字は UTF-8 では 33000 バイトですが Shift_JIS では入ります）、`parameters` の値、`calls` が設定し返すもの（CALL、HRLHLHPDF902、EXEC CICS の `LINK`）、`environment`（ENVIRONMENT-VALUE、HRLHLHPDF80D）に当てはまります。`cics` のテキストは [cics.md](cics.md#values-and-characters) にあります。
 - エンコーディングにコードがない文字（한）や、コードが複数ある文字（∪ は Shift_JIS の X'81BE' と X'879B'）は、プログラムがそれを受け取る前に、その文字を示して拒否します：`not supported: "∪" for the value 1 for ACCEPT has '∪', for which Shift_JIS, the encoding in which the source of the program is read, has no code, or more than one`。`parm` と `parameters` はプログラムの開始前に拒否します。
 - `{ hex = "..." }` はそのままです。ASCII はどのソースのエンコーディングでも同じバイトです。
 - コンパイルしたプログラムも同じです。Java はまだです：`parm` と `parameters` の値を UTF-8 で入れ、`accept` と `calls` は拒否します。
-- まだのもの：`arguments` は、ここでのコマンド行の引数と同じく UTF-8 で入ります。
-- テスト `description_texts_*`（crates/cobaltite-interp/tests/description_texts_in_source_encoding.rs）、コンパイルのケース `description-texts-shift-jis-mf`、`description-parameters-euc-jp-mf`、`description-texts-refused-mf`、`cics-web-texts-shift-jis-mf`（apps/cobaltite-cli/tests/compile）。
+- `arguments`（ACCEPT FROM ARGUMENT-VALUE と COMMAND-LINE）も同じく入ります。入れられないものはプログラムの開始前に拒否します。`cobaltite run` 自身のコマンド行の引数は、システムが与えるままです。
+- テスト `description_texts_*`（crates/cobaltite-interp/tests/description_texts_in_source_encoding.rs）、コンパイルのケース `description-texts-shift-jis-mf`、`description-parameters-euc-jp-mf`、`description-texts-refused-mf`、`description-arguments-refused-mf`、`description-parm-long-shift-jis-mf`、`cics-web-texts-shift-jis-mf`（apps/cobaltite-cli/tests/compile）。
 
 ## パラメータ
 

@@ -220,12 +220,12 @@ keys = ["4711{Tab}Smith{Enter}", "{F3}"]
 描述中的文本以其字符在程序源码编码（`--encoding`）中的字节放入程序数据，与其字面量相同。RUNTIME-ENCODING 是源码编码时，Micro Focus 不转换字面量（GUID-12D27CD2，SOURCE-ENCODING GUID-8D8BB85B），程序从外部得到的内容也是该编码。
 
 - 因此在 `--encoding Shift_JIS` 或 `EUC-JP` 下，`accept = ['日本語']` 填满 `PIC X(6)`，并等于字面量 `"日本語"`；在 UTF-8 中它是 9 字节。
-- 这适用于 `ACCEPT` 的值（HRLHLHPDF801）、`parm`（其长度按这些字节计算）、`parameters` 的值、`calls` 设置和返回的内容（CALL，HRLHLHPDF902，以及 EXEC CICS 的 `LINK`）和 `environment`（ENVIRONMENT-VALUE，HRLHLHPDF80D）。`cics` 的文本见 [cics.md](cics.md#values-and-characters)。
+- 这适用于 `ACCEPT` 的值（HRLHLHPDF801）、`parm`（其长度按这些字节计算，读取描述时也一样：11000 个汉字在 Shift_JIS 中放得下，虽然在 UTF-8 中是 33000 字节）、`parameters` 的值、`calls` 设置和返回的内容（CALL，HRLHLHPDF902，以及 EXEC CICS 的 `LINK`）和 `environment`（ENVIRONMENT-VALUE，HRLHLHPDF80D）。`cics` 的文本见 [cics.md](cics.md#values-and-characters)。
 - 编码中没有代码（한）或有多个代码（∪ 在 Shift_JIS 中是 X'81BE' 和 X'879B'）的字符，在程序得到它之前被拒绝并指出该字符：`not supported: "∪" for the value 1 for ACCEPT has '∪', for which Shift_JIS, the encoding in which the source of the program is read, has no code, or more than one`。`parm` 和 `parameters` 在程序开始前被拒绝。
 - `{ hex = "..." }` 保持原样。ASCII 在任何源码编码中字节都相同。
 - 编译后的程序也一样。Java 尚未支持：它以 UTF-8 放入 `parm` 和 `parameters` 的值，并拒绝 `accept` 和 `calls`。
-- 尚未支持：`arguments`，它以 UTF-8 放入，与这里命令行的参数相同。
-- 测试 `description_texts_*`（crates/cobaltite-interp/tests/description_texts_in_source_encoding.rs），编译用例 `description-texts-shift-jis-mf`、`description-parameters-euc-jp-mf`、`description-texts-refused-mf` 和 `cics-web-texts-shift-jis-mf`（apps/cobaltite-cli/tests/compile）。
+- `arguments`（ACCEPT FROM ARGUMENT-VALUE 和 COMMAND-LINE）也一样放入；不能放入的在程序开始前被拒绝。`cobaltite run` 自身命令行的参数保持系统给出的样子。
+- 测试 `description_texts_*`（crates/cobaltite-interp/tests/description_texts_in_source_encoding.rs），编译用例 `description-texts-shift-jis-mf`、`description-parameters-euc-jp-mf`、`description-texts-refused-mf`、`description-arguments-refused-mf`、`description-parm-long-shift-jis-mf` 和 `cics-web-texts-shift-jis-mf`（apps/cobaltite-cli/tests/compile）。
 
 ## 参数
 
