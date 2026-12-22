@@ -3290,7 +3290,7 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 | `DESCRIBE`、`PREPARE ... INTO` | ◐ Db2 の `SQLDA` について。`INPUT` とラベルは不可 |
 | 記述子付きの `OPEN`、`FETCH`、`EXECUTE` | ◐ ポインタを伴う Db2 の `SQLDA` について。`SQLTYPE` 448、452、456、480、484、492、496、500、504。ホスト変数配列は `FETCH` の行セットと `FOR n ROWS` 付きの `EXECUTE` で可。コンパイルしたプログラムは IBM の 480（16 進）を拒否する |
 | プロシージャの結果セット | ✘ |
-| `EXEC CICS` | ◐ `--input` 付きでのみ；[一般的なコマンド](cics.md#コマンド)。`START` が開始するタスクは一つずつ、Cobaltite 独自の順序で実行される。API リファレンスが順序を CICS に任せているため。記述のリモートシステムの `SYSID` を持つファイルとキューのコマンドは、そのシステムのファイルとキューにシップされる。そこへの `START` は書き出されるだけで、`LINK` と `CANCEL` は拒否される（[機能シップ](cics.md#function-shipping)）。コンテナは IANA の名前か CCSID のコードページと `CONVERTST(NOCONVERT)` を受け付け、CCSID が変わるデータは拒否される。ただし UTF-16 の CCSID 1200、1201、1202 の間は変換する（[コンテナの変換](cics.md#conversion-of-containers)） |
+| `EXEC CICS` | ◐ `--input` 付きでのみ；[一般的なコマンド](cics.md#コマンド)。`START` が開始するタスクは一つずつ、Cobaltite 独自の順序で実行される。API リファレンスが順序を CICS に任せているため。記述のリモートシステムの `SYSID` を持つファイルとキューのコマンドは、そのシステムのファイルとキューにシップされる。そこへの `START` は書き出されるだけで、`LINK` と `CANCEL` は拒否される（[機能シップ](cics.md#function-shipping)）。コンテナは IANA の名前か CCSID のコードページと `CONVERTST(NOCONVERT)` を受け付け、CCSID が変わるデータは拒否される。ただし UTF-16 の CCSID 1200、1201、1202 の間は変換する（[コンテナの変換](cics.md#conversion-of-containers)）。`CHARSET"EBCDIC"` では、文字が名前と CICS の設定するテキストだけのコマンドだけを EIB を EBCDIC にして実行し、残りは拒否します（[CHARSET"EBCDIC"](cics.md#charsetebcdic)） |
 | `EXEC DLI`、`CALL 'CBLTDLI'`、`CALL 'AIBTDLI'` | ◐ `--input` 付きでのみ。それが PCB、データベース、メッセージを持つ；[一般的な呼び出しとコマンド](dli.md#呼び出しとコマンド) |
 | `JSON GENERATE`、`XML GENERATE` | ◐ IBM、Micro Focus、GnuCOBOL について。[XML と JSON](#xml-と-json) を参照 |
 | `JSON PARSE`、`XML PARSE` | ◐ IBM と Micro Focus について；cobc 3.2 は持っていない |
@@ -3397,7 +3397,7 @@ COBOL で定義されていないことが二つあり、`cobaltite run` と異�
 | 通信モジュール | ✔ 入力の記述のメッセージ、または `COBALTITE_MCS` のシステムで |
 | ポインタ、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED`、`PROCEDURE-POINTER`、`FUNCTION-POINTER`、`PROGRAM-POINTER`、`SET … TO ENTRY` | ✔ インタプリタと同じく、そのアドレスで |
 | `EXEC SQL`。`PREPARE`、`EXECUTE`、カーソル、`DESCRIBE`、`SQLDA`、`WHENEVER` も | ✔ 入力の記述で。それが[返すもの](input.md#sql)を持つ。`run --input` と同じ |
-| `EXEC CICS` | ◐ 入力の記述で。`run --input` と同じ。新しいリンクレベルのプログラムが、まだ `COMMAREA` を持つ記憶域またはアドレスが渡された記憶域を持つ場合、`LINK` はサポートしていないものとして実行を終了させる（[native.md](native.md) を参照）。`START` が開始するタスクは、`run` と同じく最初のタスクの後に来る。機能シップとコンテナのコードページは `run` と同じ |
+| `EXEC CICS` | ◐ 入力の記述で。`run --input` と同じ。新しいリンクレベルのプログラムが、まだ `COMMAREA` を持つ記憶域またはアドレスが渡された記憶域を持つ場合、`LINK` はサポートしていないものとして実行を終了させる（[native.md](native.md) を参照）。`START` が開始するタスクは、`run` と同じく最初のタスクの後に来る。機能シップとコンテナのコードページは `run` と同じ。`CHARSET"EBCDIC"` では、文字が名前と CICS の設定するテキストだけのコマンドだけを EIB を EBCDIC にして実行し、残りは拒否します（[CHARSET"EBCDIC"](cics.md#charsetebcdic)） |
 | DL/I | ◐ 入力の記述での `EXEC DLI`。`run --input` と同じ。PCB は最初のプログラムのパラメータとして。`CALL 'CBLTDLI'` と `CALL 'AIBTDLI'` も |
 | `JSON GENERATE`、`JSON PARSE`、`XML GENERATE`、`XML PARSE` | ✔ `run` と同じ |
 | オブジェクト指向 COBOL | ◐ Micro Focus の COBOL で書かれたクラス、クラスライブラリの Base と Behavior、`NIL` と空のオブジェクト参照が指す NilObject、CharacterArray、ByteArray、コレクションのクラス、組み込みデータのクラス、クラス拡張、クラスの `PROCEDURE DIVISION`、`WITH DATA`、そして SortedCollection、Callback、entryCallback、Filename、Base の "raiseException" を含む ExceptionManager（その並べ替えメソッド、メソッド、プログラム、例外ハンドラは実行時ライブラリが呼び出す）を含む、`run` と同じ。実行時に拒否：Callback または entryCallback の "invoke" の `RETURNING` の後の、オブジェクト参照でないデータ項目。IBM は ✘ |

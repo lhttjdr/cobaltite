@@ -416,7 +416,9 @@ fn attention(key: &str, item: &Item) -> Read<Key> {
     let name = text(key, item)?.to_uppercase();
     match KEYS.iter().find(|k| k.0 == name) {
         Some(&(name, Some(byte))) => Ok((name, byte)),
-        Some(_) => Err((format!("not supported: the key {name}, as its character is not in ASCII"), item.span())),
+        // DFHAID of IBM has X'4A' for PF22 and X'6A' for CLRPARTN, which are not ASCII; the description is read
+        // before the characters of the program are known, so they are refused with CHARSET"EBCDIC" too.
+        Some(_) => Err((format!("not supported: the key {name}, as its character is not in ASCII, and its byte in EBCDIC is not taken either"), item.span())),
         None => Err((format!("{key} must be a key such as ENTER, CLEAR, PA1 or PF3"), item.span())),
     }
 }

@@ -242,11 +242,12 @@ pub trait Store: Executes {
                     match (<[u8; 4]>::try_from(&key[..]), <[u8; 8]>::try_from(&key[..])) {
                         (Ok(n), _) if has(c, "RRN") || has(c, "RBA") => u32::from_be_bytes(n).to_string(),
                         (_, Ok(n)) if has(c, "XRBA") => u64::from_be_bytes(n).to_string(),
-                        _ => quoted(&key),
+                        _ => quoted(&cobaltite_runtime::charset::to_ascii_bytes(&key)),
                     }
                 }
                 Value::Area(_) if *option == "CTLCHAR" => quoted(self.bytes(self.part_of(c, option, 1)?, 1)),
-                Value::Area(_) => quoted(&self.bytes_of(c, option)?),
+                // What goes to the output is ASCII: converted with CHARSET"EBCDIC", as DISPLAY does.
+                Value::Area(_) => quoted(&cobaltite_runtime::charset::to_ascii_bytes(&self.bytes_of(c, option)?)),
                 Value::Target(_) | Value::Label(_) => continue,
             };
             text.push(' ');
