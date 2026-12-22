@@ -8,8 +8,9 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_runtime::{Class, Decimal, Figurative, Kind, Repr, SignPlace};
-use cobaltite_semantics::ProgramId;
+use cobaltite_core::util::DoubleByteCode;
+use cobaltite_runtime::{Class, DbcsForm, Decimal, Figurative, Kind, Mixed, Repr, SignPlace};
+use cobaltite_semantics::{Category, ProgramId};
 
 use crate::lower::Lowerer;
 use crate::national::as_bytes;
@@ -258,7 +259,8 @@ impl Lowerer<'_> {
             if !is_dbcs && v.dbcs {
                 return error(&v.node, "a DBCS literal can only be a value of a level 88 of an item of class DBCS (HRLHLHDBCS0X)");
             }
-            let compare = |r, x| compared_with_literals(self, (item.clone(), false), r, (Value::Operand(x), v.dbcs), &v.node);
+            // [MF] Not a comparison which DBSPACE"MIXED" names, but the condition of a level 88 (HRCDRHCDIR2J).
+            let compare = |r: Relation, x: Operand| self.with_mixed(false, || compared_with_literals(self, (item.clone(), false), r, (Value::Operand(x), v.dbcs), &v.node));
             let test = match v.high {
                 None => compare(Relation::Equal, v.low)?,
                 Some(high) => and(compare(Relation::GreaterOrEqual, v.low)?, compare(Relation::LessOrEqual, high)?),
@@ -625,10 +627,76 @@ fn compared_as_is(lowerer: &Lowerer, (a, a_dbcs): (Value, bool), relation: Relat
     if lowerer.program.settings.zero_length_false {
         return lowerer.zero_length_false(a, relation, b, node);
     }
-    Ok(Condition::Texts(a, relation, b))
+    lowerer.texts(a, relation, b, node)
 }
 
 impl Lowerer<'_> {
+    /// [MF] Lowers with the comparisons which DBSPACE"MIXED" defines, or without (HRCDRHCDIR2J), see [`Self::texts`].
+    pub(crate) fn with_mixed<T>(&self, defined: bool, f: impl FnOnce() -> T) -> T {
+        let before = self.mixed_defined.replace(defined);
+        let out = f();
+        self.mixed_defined.set(before);
+        out
+    }
+
+    /// A comparison of characters. [MF] With DBSPACE"MIXED" (HRCDRHCDIR2J) one which its rules can change is
+    /// [`Condition::MixedTexts`]: with SPACE, or of two whose lengths can differ, each SPACE, an item of characters,
+    /// a literal or a function. Of these the page defines those which are equal or not equal, in IF, EVALUATE or
+    /// PERFORM UNTIL (`mixed_defined`), of a data item with SPACE or with another data item, each alphanumeric (a
+    /// group, or a part of an item, too) or PIC G or N (class DBCS, not edited); the others stop the program where
+    /// its rules would give another result than the general one. The DBCS space is that of the system, of the code
+    /// page of the source, which needs to be known.
+    pub(crate) fn texts(&self, a: Operand, relation: Relation, b: Operand, node: &Tree) -> Result<Condition> {
+        if !self.program.settings.dbcs_space_mixed {
+            return Ok(Condition::Texts(a, relation, b));
+        }
+        let is_space = |o: &Operand| matches!(o, Operand::Figurative(Figurative::Space));
+        let is_characters = |o: &Operand| match o {
+            Operand::Item(p) => !p.kind.is_national() && !matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_) | Kind::Pointer(_) | Kind::Object),
+            Operand::Text(_) => true,
+            Operand::Function(f) => !f.is_national,
+            _ => false,
+        };
+        let length = |o: &Operand| match o {
+            Operand::Item(p) if p.part.is_none() && p.has_fixed_length() => Some(p.size),
+            Operand::Text(t) => Some(t.len()),
+            _ => None,
+        };
+        let changes = match (is_space(&a), is_space(&b)) {
+            (true, false) => is_characters(&b),
+            (false, true) => is_characters(&a),
+            (false, false) => is_characters(&a) && is_characters(&b) && (length(&a).is_none() || length(&a) != length(&b)),
+            (true, true) => false,
+        };
+        if !changes {
+            return Ok(Condition::Texts(a, relation, b));
+        }
+        let Some(code) = DoubleByteCode::of_source() else {
+            return error(
+                node,
+                "not supported: this comparison with DBSPACE\"MIXED\", as its DBCS space is that of the system, of the code page, which is \
+                 not known: give the encoding of the source, Shift_JIS or EUC-JP (HRCDRHCDIR2J)",
+            );
+        };
+        let is_alphanumeric = |p: &Place| {
+            let item = p.item.map(|i| &self.owner(p).program.items[i]);
+            p.part.is_some() || self.is_plain_group(p) || item.and_then(|i| i.picture.as_ref()).is_some_and(|picture| picture.category == Category::Alphanumeric)
+        };
+        let is_item = |o: &Operand| match o {
+            Operand::Item(p) => match &*p.kind {
+                Kind::Dbcs(_, DbcsForm::Left | DbcsForm::Right, _) => true,
+                Kind::Text | Kind::RightText => is_alphanumeric(p),
+                _ => false,
+            },
+            _ => false,
+        };
+        let defined = self.mixed_defined.get()
+            && matches!(relation, Relation::Equal | Relation::NotEqual)
+            && (is_space(&a) || is_item(&a))
+            && (is_space(&b) || is_item(&b));
+        Ok(Condition::MixedTexts(a, relation, b, Mixed { space: code.space(), defined }))
+    }
+
     /// ZEROLENGTHFALSE of Micro Focus: all comparisons between two groups of length 0, and
     /// between an item of length 0 and a figurative constant, return false, whatever the
     /// relation (HRCDRHCDIR7G). Without it they are true, as such items are equal. A group can
@@ -638,7 +706,7 @@ impl Lowerer<'_> {
         let is_figurative = |o: &Operand| matches!(o, Operand::Figurative(_));
         let pair = can_be_empty(&a) && (can_be_empty(&b) || is_figurative(&b)) || can_be_empty(&b) && is_figurative(&a);
         if !pair {
-            return Ok(Condition::Texts(a, relation, b));
+            return self.texts(a, relation, b, node);
         }
         let empty = |o: &Operand| -> Result<Condition> {
             let zero = Expression::Number(Decimal::new(0, 0));
@@ -650,6 +718,6 @@ impl Lowerer<'_> {
             _ => empty(&b)?,
         };
         // If one of them has a length, then the comparison is as it is; if not, it is false.
-        Ok(Condition::And(Box::new(Condition::Not(Box::new(both))), Box::new(Condition::Texts(a, relation, b))))
+        Ok(Condition::And(Box::new(Condition::Not(Box::new(both))), Box::new(self.texts(a, relation, b, node)?)))
     }
 }

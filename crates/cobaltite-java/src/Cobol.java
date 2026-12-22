@@ -294,6 +294,72 @@ final class Cobol {
     }
 
     /**
+     * [MF] A comparison with DBSPACE"MIXED" (HRCDRHCDIR2J), as compare_mixed of cobaltite-runtime: null is SPACE,
+     * space the DBCS space of the system. Where the rules of the page make them equal and compare does not, they
+     * are equal if the page defines the comparison; otherwise the order of compare counts where the relation, by the
+     * codes of relation_holds of cobaltite-runtime, holds of it as of equal ones, and else it throws undefined, the text
+     * of the refusal.
+     */
+    static int compareMixed(String a, String b, Order order, String space, String undefined, int relation) {
+        int compared = compare(a == null ? "" : a, b == null ? "" : b, order);
+        if (compared == 0 || !mixedEqual(a, b, order, space)) {
+            return compared;
+        }
+        if (undefined == null) {
+            return 0;
+        }
+        if (holds(relation, compared) == holds(relation, 0)) {
+            return compared;
+        }
+        throw new IllegalStateException(undefined);
+    }
+
+    /** Whether a relation holds of an order, as relation_holds of cobaltite-runtime. */
+    private static boolean holds(int relation, int compared) {
+        switch (relation) {
+            case 0: return compared < 0;
+            case 1: return compared <= 0;
+            case 2: return compared == 0;
+            case 3: return compared != 0;
+            case 4: return compared >= 0;
+            default: return compared > 0;
+        }
+    }
+
+    /**
+     * [MF] Whether two texts are equal by DBSPACE"MIXED" (HRCDRHCDIR2J): a text is equal to SPACE (null) if it has only
+     * spaces of one byte and DBCS spaces, anywhere in it; of two of different lengths without a difference within
+     * the shorter, the rest of the longer is compared with SPACE so.
+     */
+    private static boolean mixedEqual(String a, String b, Order order, String space) {
+        if (a == null || b == null) {
+            return a == null && b == null || mixedSpaces(a == null ? b : a, space);
+        }
+        int n = Math.min(a.length(), b.length());
+        for (int i = 0; i < n; i++) {
+            char x = a.charAt(i), y = b.charAt(i);
+            if (order == null ? x != y : order.position(x) != order.position(y)) {
+                return false;
+            }
+        }
+        return mixedSpaces(a.length() > n ? a.substring(n) : b.substring(n), space);
+    }
+
+    private static boolean mixedSpaces(String text, String space) {
+        int i = 0;
+        while (i < text.length()) {
+            if (text.charAt(i) == ' ') {
+                i++;
+            } else if (text.startsWith(space, i)) {
+                i += 2;
+            } else {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
      * An order of characters other than that of their codes, which PROGRAM COLLATING SEQUENCE or
      * the COLLATING SEQUENCE of SORT gives with an ALPHABET. Several characters can have the same
      * position.

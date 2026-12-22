@@ -226,6 +226,16 @@ impl Lowerer<'_> {
                             _ => continue,
                         }
                     }
+                    // [MF] With DBSPACE"MIXED", which does not define comparisons of SEARCH (HRCDRHCDIR2J): they stop the
+                    // program where its rules would give another result.
+                    Condition::MixedTexts(a, Relation::Equal, b, mixed) => {
+                        let is_it = |o: &Operand| matches!(o, Operand::Item(p) if is_key(p, *key));
+                        match (is_it(a), is_it(b)) {
+                            (true, false) => Condition::MixedTexts(a.clone(), Relation::Less, b.clone(), *mixed),
+                            (false, true) => Condition::MixedTexts(b.clone(), Relation::Less, a.clone(), *mixed),
+                            _ => continue,
+                        }
+                    }
                     _ => continue,
                 };
                 found = Some((i, less, *descends));

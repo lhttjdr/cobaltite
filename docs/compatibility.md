@@ -1251,7 +1251,15 @@ Characters and spaces:
 - With `DBSPACE`, the default above
   `MF"7"`, the DBCS space is X'8140' in Shift JIS and X'A1A1' in EUC (HRLHLHEDBC0N); with `NODBSPACE` it is x"2020"
   (HRCDRHCDIR2J).
-- `DBSPACE"MIXED"` is refused, as its page does not tell which spaces it pads with.
+- `DBSPACE"MIXED"` is accepted (since T0228). It is a form of `DBSPACE`, so the DBCS space and the padding are those of `DBSPACE`; its own rules are for comparisons with `SPACE` (HRCDRHCDIR2J).
+  - In `IF`, `EVALUATE` and `PERFORM UNTIL`, a comparison for equal or not equal of a data item with `SPACE` follows the page. A PIC G or N item is equal to `SPACE` if each pair of bytes is a DBCS space or two single-byte spaces. An alphanumeric item (also a group or a reference-modified part) is equal to `SPACE` if it has only single-byte spaces and DBCS spaces, the DBCS spaces at any byte offset but within the item.
+  - Two data items of different lengths with no difference within the shorter are equal if the rest of the longer is equal to `SPACE` by these rules.
+  - The page names no other comparison: an order (`<`, `>`, `THRU`), a literal, a level 88, `SEARCH` and other figurative constants. These keep the general rule. Only where the page's rules make the operands equal, the general rule does not, and the relation then gives another answer than it would for equal operands, the program stops with a message naming HRCDRHCDIR2J.
+    - With X = x"208140208140", `X >= SPACE`, `SPACE <= X` and `WHEN SPACE THRU "Z"` run; `X > SPACE` and `X <= SPACE` stop.
+    - `SEARCH ALL` and serial `SEARCH` follow the same rule, also for the order by which `SEARCH ALL` halves the table.
+  - Only category alphanumeric counts as the page's alphanumeric (英数字): PIC X items, groups and reference-modified parts. PIC A and alphanumeric-edited items keep the general rule and stop only where the result would differ, as above.
+  - Refused: `DBSPACE"MIXED"` with `CHARSET"EBCDIC"`, in either order, which the page calls undefined; a directive which sets `DBSPACE` as its dependency (`NCHAR"2"`, `SAA`, …) after it, as no page tells whether the rules stay; and the comparisons when the code page of the source is not given, as the DBCS space of the system depends on it. `DBSPACE` and `NODBSPACE` after it turn the rules off.
+  - The interpreter, compiled programs (`cbl_compare_mixed`) and Java (its own `Cobol.compareMixed`) do the same. Tests: `mixed_spaces_hrcdrhcdir2j` in cobaltite-runtime, `micro_focus_dbspace_mixed_hrcdrhcdir2j` in options.rs, `dbspace_mixed_comparisons_hrcdrhcdir2j` and `dbspace_mixed_refusals_hrcdrhcdir2j` in interp micro_focus_dbcs.rs, `dbspace_mixed_hrcdrhcdir2j` in cobaltite-java micro_focus.rs, and the compiled program `dbspace-mixed-mf.cbl`.
 
 What the statements do with DBCS items:
 
@@ -3372,7 +3380,7 @@ How a directive of Micro Focus is written (HRCDRHCDIR0X and HHBUCHCOMP08 of Visu
 
 Each of the 369 directives which have a syntax diagram in Visual COBOL 11.0, 376 names with their synonyms (371 of its 430 pages, HRCDRHCDIR01) was compared with the options here, by its name, its `NO` form and the values of its parameter. 103 of them had no rule then (2026-12-17) and were refused as unknown, unless their default form was accepted without effect: 62 for .NET and JVM code (`IL…`, `JVM…`, `JAVA-…`, `DOTNET`, `MANAGED-FNC-PARAM-BY`), which Cobaltite does not produce, and 41 others; those which still have none are listed in todo.md.
 
-**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 179 are accepted, 33 are refused in part and 65 are refused whole (`ARITHMETIC"OSVS"` is accepted since 2026-12-22, `LIBRARIAN` and `PANVALET` too, so are `HOSTARITHMETIC`, `NATIVE-FLOATING-POINT` and `SSRANGE"3"` (see the audit below), and `NCHAR` and `JAPANESE` but at level 1; `PARAMCOUNTCHECK` and `PRESERVECASE` are accepted whole since then, see "Undefined cases refused when they happen", and `KEYCHECK` and `STICKY-LINKAGE` too, see "Run-time directives, second batch", and `RWHARDPAGE`, see "Report pages and Initial directives", and `DIRECTIVES-IN-COMMENTS`, see "Directives in comment lines"). Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
+**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 180 are accepted, 32 are refused in part and 65 are refused whole (`ARITHMETIC"OSVS"` is accepted since 2026-12-22, `LIBRARIAN` and `PANVALET` too, so are `HOSTARITHMETIC`, `NATIVE-FLOATING-POINT` and `SSRANGE"3"` (see the audit below), and `NCHAR` and `JAPANESE` but at level 1; `PARAMCOUNTCHECK` and `PRESERVECASE` are accepted whole since then, see "Undefined cases refused when they happen", and `KEYCHECK` and `STICKY-LINKAGE` too, see "Run-time directives, second batch", and `RWHARDPAGE`, see "Report pages and Initial directives", and `DIRECTIVES-IN-COMMENTS`, see "Directives in comment lines", and `DBSPACE"MIXED"`, see "National and DBCS items of Micro Focus"). Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
 
 How it was tested:
 
@@ -3417,7 +3425,6 @@ Refused in part (some values, or the `NO` form of a directive which is on by def
 | `CURRENT-DATE` | HRCDRHCDIR2C | without a value, `"DDMMYY"` |
 | `DATACOMPRESS` | HRCDRHCDIR2E | `"1"`, `"3"` |
 | `DBCS` | HRCDRHCDIR2I | without a value |
-| `DBSPACE` | HRCDRHCDIR2J | `"MIXED"` |
 | `DE-EDIT` | HRCDRHCDIR2K | without a value, `"1"`, `"3"` |
 | `FDCLEAR` | HRCDRHCDIR35 | `"2"`, `"3"` |
 | `FILETYPE` | HRCDRHCDIR37 | `"1"`, `"3"` to `"6"`, `"8"` to `"21"` |
@@ -3512,7 +3519,7 @@ Changed by this test:
   - `JSON GENERATE` is refused with it, as the page names only `XML GENERATE`.
   - `PROPERTY` is refused with it, as the external name of a property, which the page then makes upper case, is not made so here.
 - `LITVAL-SIZE` in a program ("$SET: 任意", HRCDRHCDIR47) is refused with that page, as the settings of a program are those before it here; between programs it is taken.
-- Still refused from the same audits: `DBSPACE"MIXED"` (2J), with its reason. `RWHARDPAGE` is accepted since T0217, see "Report pages and Initial directives", `DIRECTIVES-IN-COMMENTS` since T0226, see "Directives in comment lines", and `SPZERO` (64) since T0232, see "SPZERO".
+- `DBSPACE"MIXED"` (2J) is accepted since T0228, see "National and DBCS items of Micro Focus". `RWHARDPAGE` is accepted since T0217, see "Report pages and Initial directives", `DIRECTIVES-IN-COMMENTS` since T0226, see "Directives in comment lines", and `SPZERO` (64) since T0232, see "SPZERO".
 - Tests: `micro_focus_run_time_refusals_t0205` in options.rs and the rows of mf_directives.rs; in interp micro_focus.rs `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a`, `comp_packed_hrcdrhcdir1z`, `symbolic_characters_from_zero_hrcdrhcdir6w`, `parameter_count_check_hrcdrhcdir51` and `names_upper_case_without_preservecase_hrcdrhcdirc9`, and PROBE14 of micro_focus_probes.rs; in cobaltite-java micro_focus.rs `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a` and `parameter_count_check_off_hrcdrhcdir51`; in cobaltite-cli compile.rs `parameter_count_check_off_is_not_supported` and the program `division-undefined-mf.cbl`.
 
 **Run-time directives, second batch (T0216, 2026-12-22).** Four more directives of the audits are accepted; what their pages leave open is refused when the program reaches it.
@@ -3551,8 +3558,8 @@ Changed by this test:
 - Initial directives: 135 pages of Visual COBOL 11.0 give "$SET: 最初の行" (125) or "初期" (10). Both stand for Initial, which means only in a `$SET` before the first line of COBOL code (HRCDRHCDIR0X, the key to the directives).
   - Such a directive between programs or in a program is refused with its page and the words of that page, also its default, its `NO` form and a hyphenated name (`$SET TERMPAGE`, `NOALTER`, `NO-SOURCETABSTOP`). Before, it passed where it changed no setting.
   - Directives with "$SET: 任意" stay allowed anywhere (`KEYCHECK`, HRCDRHCDIR3Z).
-- Tests: `micro_focus_late_initial_directives_t0217` in options.rs and the row of `RWHARDPAGE` in mf_directives.rs; `hard_pages_of_micro_focus` in interp reports.rs.
-- Left for a later batch: `DBSPACE"MIXED"` (HRCDRHCDIR2J), new comparisons with `SPACE`. `DIRECTIVES-IN-COMMENTS` is accepted since T0226, see "Directives in comment lines", and `SPZERO` since T0232, see "SPZERO".
+- Tests: `micro_focus_late_initial_directives_t0217` in options.rs and the row of `RWHARDPAGE` in mf_directives.rs; `hard_pages_of_micro_focus` in interp reports.rs; the same pages in Java (`hard_pages_of_micro_focus_hrcdrhcdir5t` in cobaltite-java reports.rs) and compiled (`rwhardpage-hardpg1-mf.cbl`, `rwhardpage-hardpg2-mf.cbl`, since T0228).
+- `DBSPACE"MIXED"` (HRCDRHCDIR2J) is accepted since T0228, see "National and DBCS items of Micro Focus". `DIRECTIVES-IN-COMMENTS` is accepted since T0226, see "Directives in comment lines", and `SPZERO` since T0232, see "SPZERO".
 
 **Directives in comment lines (T0226, 2026-12-22).** `DIRECTIVES-IN-COMMENTS` is accepted: while it holds, a comment line with an asterisk in column 7 whose first thing after the asterisk is `$SET` is read as that `$SET`.
 

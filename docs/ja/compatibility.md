@@ -817,7 +817,15 @@ Micro Focus でも国別項目は次の理由で拒否されます。指令 `DBC
 - 文字はソースのコードページのもので、`--encoding` が Shift_JIS か EUC-JP として与えます。与えなければこれらの項目は拒否されます。
 - 固定形式と可変形式の桁はそのコードページのバイトで数えるので、EUC の半角カタカナは 2 桁です（FLAGEUC のメッセージ 1092、HRCDRHCDIRCH；HRLHLHINTR01U999）。IBM と GC も同じです（[input.md](input.md#ソースのエンコーディング)）。
 - `DBSPACE`（`MF"7"` より上で既定）では、DBCS の空白はシフト JIS で X'8140'、EUC で X'A1A1' です（HRLHLHEDBC0N）。`NODBSPACE` では x"2020" です（HRCDRHCDIR2J）。
-- `DBSPACE"MIXED"` は、どの空白で埋めるかをそのページが示さないので拒否されます。
+- `DBSPACE"MIXED"` は受け付けます（T0228 から）。`DBSPACE` の一形式なので、DBCS 空白と埋め方は `DBSPACE` と同じです。独自の規則は `SPACE` との比較だけです（HRCDRHCDIR2J）。
+  - `IF`、`EVALUATE`、`PERFORM UNTIL` での、データ項目と `SPACE` の等しい・等しくないの比較はページのとおりです。PIC G または N の項目は、2 バイトの各組が 2 バイトの空白か 1 バイトの空白 2 つなら `SPACE` と等しくなります。英数字項目（集団項目と部分参照も）は、1 バイトの空白と 2 バイトの空白だけなら `SPACE` と等しくなります。2 バイトの空白はどのバイト位置でもよく、項目の長さの中に収まる必要があります。
+  - 長さの違う 2 つのデータ項目は、短い方の長さの中で違いがなく、長い方の残りが上の規則で `SPACE` と等しければ等しくなります。
+  - ページはほかの比較を挙げていません：大小（`<`、`>`、`THRU`）、定数、レベル 88、`SEARCH`、ほかの表意定数です。これらは一般の規則のまま実行します。ページの規則では等しく、一般の規則では等しくなく、そのため関係の結果が等しい場合と変わるところだけ、HRCDRHCDIR2J を示すメッセージでプログラムを止めます。
+    - X = x"208140208140" のとき、`X >= SPACE`、`SPACE <= X`、`WHEN SPACE THRU "Z"` は実行し、`X > SPACE` と `X <= SPACE` は止めます。
+    - `SEARCH ALL` と逐次の `SEARCH` も同じ規則です。`SEARCH ALL` が表を二分するときの大小もそうです。
+  - ページの英数字に当たるのは字類が英数字のものだけです：PIC X の項目、集団項目、部分参照。PIC A と英数字編集項目は一般の規則のまま実行し、上と同じく結果が違うところでだけ止めます。
+  - 拒否：`CHARSET"EBCDIC"` との組み合わせ（順序を問わず。ページが動作は不定としています）、これより後に依存関係で `DBSPACE` を設定する指令（`NCHAR"2"`、`SAA` など。規則が残るかをどのページも示さないため）、ソースのコードページが与えられていないときのこれらの比較（システムの 2 バイトの空白がそれで決まるため）。後の `DBSPACE` と `NODBSPACE` は規則を解除します。
+  - インタプリタ、コンパイルしたプログラム（`cbl_compare_mixed`）、Java（独自の実装 `Cobol.compareMixed`）は同じ結果です。テスト：cobaltite-runtime の `mixed_spaces_hrcdrhcdir2j`、options.rs の `micro_focus_dbspace_mixed_hrcdrhcdir2j`、interp micro_focus_dbcs.rs の `dbspace_mixed_comparisons_hrcdrhcdir2j` と `dbspace_mixed_refusals_hrcdrhcdir2j`、cobaltite-java micro_focus.rs の `dbspace_mixed_hrcdrhcdir2j`、コンパイルするプログラム `dbspace-mixed-mf.cbl`。
 
 文が DBCS 項目に対して行うこと：
 
@@ -2431,7 +2439,7 @@ Micro Focus の指令の書き方（Visual COBOL 11.0 の HRCDRHCDIR0X と HHBUC
 
 Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 376 の名前、430 ページ中 371 ページ、HRCDRHCDIR01）を 1 つずつ、名前、`NO` の形、パラメータの値でここのオプションと照らし合わせました。そのうち 103 には当時（2026-12-17）規則がなく、既定の形が効果なしで受け入れられる場合を除き、未知の指令として拒否していました：62 は .NET と JVM のコード用（`IL…`、`JVM…`、`JAVA-…`、`DOTNET`、`MANAGED-FNC-PARAM-BY`）で、Cobaltite はそのようなコードを生成しません。残りは 41 で、まだ規則のないものは todo.md に挙げています。
 
-**すべての指令を 1 つずつ実測（2026-12-19）。** Visual COBOL 11.0 日本語マニュアルにページがある 277 個の指令のうち、179 個は受け付け、33 個は一部を拒否、65 個は全体を拒否します（`ARITHMETIC"OSVS"` は 2026-12-22 から受け付けます。`LIBRARIAN` と `PANVALET` も同様で、`HOSTARITHMETIC`、`NATIVE-FLOATING-POINT`、`SSRANGE"3"`（下記の再監査を参照）も同様です。`NCHAR` と `JAPANESE` もレベル 1 以外は同様です。`PARAMCOUNTCHECK` と `PRESERVECASE` はその時から全体を受け付けます。「未定義の場合は起きたときに拒否」を参照。`KEYCHECK` と `STICKY-LINKAGE` も同様です。「実行時の指令、第 2 弾」を参照。`RWHARDPAGE` も同様です。「報告書のページと Initial の指令」を参照。`DIRECTIVES-IN-COMMENTS` も同様です。「注記行の指令」を参照）。拒否される形式にはすべて理由が付きます。理由なしで拒否されるのは、ページが許さない形式だけです（下記参照）。
+**すべての指令を 1 つずつ実測（2026-12-19）。** Visual COBOL 11.0 日本語マニュアルにページがある 277 個の指令のうち、180 個は受け付け、32 個は一部を拒否、65 個は全体を拒否します（`ARITHMETIC"OSVS"` は 2026-12-22 から受け付けます。`LIBRARIAN` と `PANVALET` も同様で、`HOSTARITHMETIC`、`NATIVE-FLOATING-POINT`、`SSRANGE"3"`（下記の再監査を参照）も同様です。`NCHAR` と `JAPANESE` もレベル 1 以外は同様です。`PARAMCOUNTCHECK` と `PRESERVECASE` はその時から全体を受け付けます。「未定義の場合は起きたときに拒否」を参照。`KEYCHECK` と `STICKY-LINKAGE` も同様です。「実行時の指令、第 2 弾」を参照。`RWHARDPAGE` も同様です。「報告書のページと Initial の指令」を参照。`DIRECTIVES-IN-COMMENTS` も同様です。「注記行の指令」を参照。`DBSPACE"MIXED"` も同様です。「Micro Focus の国別項目と DBCS 項目」を参照）。拒否される形式にはすべて理由が付きます。理由なしで拒否されるのは、ページが許さない形式だけです（下記参照）。
 
 テストの方法：
 
@@ -2476,7 +2484,6 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 | `CURRENT-DATE` | HRCDRHCDIR2C | 値なし、`"DDMMYY"` |
 | `DATACOMPRESS` | HRCDRHCDIR2E | `"1"`、`"3"` |
 | `DBCS` | HRCDRHCDIR2I | 値なし |
-| `DBSPACE` | HRCDRHCDIR2J | `"MIXED"` |
 | `DE-EDIT` | HRCDRHCDIR2K | 値なし、`"1"`、`"3"` |
 | `FDCLEAR` | HRCDRHCDIR35 | `"2"`、`"3"` |
 | `FILETYPE` | HRCDRHCDIR37 | `"1"`、`"3"` ～ `"6"`、`"8"` ～ `"21"` |
@@ -2571,7 +2578,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
   - これがあると `JSON GENERATE` は拒否します。ページは `XML GENERATE` しか挙げていないためです。
   - これがあると `PROPERTY` は拒否します。ページはそのときプロパティの外部名を大文字にしますが、ここではそうしないためです。
 - プログラムの中の `LITVAL-SIZE`（「$SET：任意」、HRCDRHCDIR47）は、そのページを理由に拒否します。ここではプログラムの設定はその前の設定だからです。プログラムの間では受け付けます。
-- 同じ監査から拒否のままのもの：`DBSPACE"MIXED"`（2J）。理由があります。`RWHARDPAGE` は T0217 から受け付けます。「報告書のページと Initial の指令」を参照。`DIRECTIVES-IN-COMMENTS` は T0226 から受け付けます。「注記行の指令」を参照。`SPZERO`（64）は T0232 から受け付けます。「SPZERO」を参照。
+- `DBSPACE"MIXED"`（2J）は T0228 から受け付けます。「Micro Focus の国別項目と DBCS 項目」を参照。`RWHARDPAGE` は T0217 から受け付けます。「報告書のページと Initial の指令」を参照。`DIRECTIVES-IN-COMMENTS` は T0226 から受け付けます。「注記行の指令」を参照。`SPZERO`（64）は T0232 から受け付けます。「SPZERO」を参照。
 - テスト：options.rs の `micro_focus_run_time_refusals_t0205` と mf_directives.rs の各行。interp の micro_focus.rs の `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a`、`comp_packed_hrcdrhcdir1z`、`symbolic_characters_from_zero_hrcdrhcdir6w`、`parameter_count_check_hrcdrhcdir51`、`names_upper_case_without_preservecase_hrcdrhcdirc9` と、micro_focus_probes.rs の PROBE14。cobaltite-java の micro_focus.rs の `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a` と `parameter_count_check_off_hrcdrhcdir51`。cobaltite-cli の compile.rs の `parameter_count_check_off_is_not_supported` とプログラム `division-undefined-mf.cbl`。
 
 **実行時の指令、第 2 弾（T0216、2026-12-22）。** 監査で残っていた指令をさらに 4 つ受け付けます。ページが定めていない場合は、プログラムがそこに達したときに拒否します。
@@ -2610,8 +2617,8 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 - Initial の指令：Visual COBOL 11.0 の 135 のページが「$SET: 最初の行」（125）または「初期」（10）としています。どちらも Initial を表します。COBOL のコードの第 1 行目の前の `$SET` でだけ使えるという意味です（HRCDRHCDIR0X、コンパイラ指令の読み方）。
   - そのような指令をプログラムの間やプログラムの中に書くと、そのページとページの文言とともに拒否します。デフォルト値、`NO` 形式、ハイフン付きの名前（`$SET TERMPAGE`、`NOALTER`、`NO-SOURCETABSTOP`）も同じです。以前は設定を変えない場合には通していました。
   - 「$SET: 任意」の指令はどこでも書けます（`KEYCHECK`、HRCDRHCDIR3Z）。
-- テスト：options.rs の `micro_focus_late_initial_directives_t0217` と mf_directives.rs の `RWHARDPAGE` の行、interp reports.rs の `hard_pages_of_micro_focus`。
-- 後の一括に残すもの：`DBSPACE"MIXED"`（HRCDRHCDIR2J）は `SPACE` との新しい比較です。`DIRECTIVES-IN-COMMENTS` は T0226 から受け付けます。「注記行の指令」を参照。`SPZERO` は T0232 から受け付けます。「SPZERO」を参照。
+- テスト：options.rs の `micro_focus_late_initial_directives_t0217` と mf_directives.rs の `RWHARDPAGE` の行、interp reports.rs の `hard_pages_of_micro_focus`。Java での同じページ（cobaltite-java reports.rs の `hard_pages_of_micro_focus_hrcdrhcdir5t`）とコンパイルしたプログラム（`rwhardpage-hardpg1-mf.cbl`、`rwhardpage-hardpg2-mf.cbl`、T0228 から）。
+- `DBSPACE"MIXED"`（HRCDRHCDIR2J）は T0228 から受け付けます。「Micro Focus の国別項目と DBCS 項目」を参照。`DIRECTIVES-IN-COMMENTS` は T0226 から受け付けます。「注記行の指令」を参照。`SPZERO` は T0232 から受け付けます。「SPZERO」を参照。
 
 **注記行の指令（T0226、2026-12-22）。** `DIRECTIVES-IN-COMMENTS` を受け付けます。これが有効な間、7 桁目がアスタリスクで、アスタリスクの後の最初の要素が `$SET` の注記行は、その `$SET` として読みます。
 

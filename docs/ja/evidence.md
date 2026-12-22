@@ -2426,6 +2426,18 @@ NOT ON SIZE ERROR だけのときターゲットを変えないかどうかは�
   - 失われた変更の後に何が残るかはどちらも述べていないので、読み取りを拒否します。
 - STICKY-LINKAGE、Visual COBOL 11.0 の HRCDRHCDIR6S：「2」は例とともに完全に述べられており、その例がテストです。
 
+<a id="dbspace-mixed"></a>
+
+## Micro Focus：DBSPACE"MIXED"（T0228、2026-12-22）
+
+2026-12-22 に調査（台帳 T0228）。`DBSPACE"MIXED"` を定めるのは HRCDRHCDIR2J だけです：IF、EVALUATE、PERFORM UNTIL での、データ項目と SPACE、または長さの違う 2 つのデータ項目の、等しい・等しくないの比較です。`CHARSET(EBCDIC)` とでは不定です。Cobaltite はこれらを実行し、ほかの比較はページの規則で結果が変わるところで実行時に拒否します。結論：[compatibility.md](compatibility.md#micro-focus-の国別項目と-dbcs-項目)。
+
+- HRCDRHCDIR2J（Visual COBOL 11.0 日本語）：3 つの規則（PIC G/N は 2 バイトの組ごと、英数字は両方の空白で 2 バイトの空白は境界に揃わなくてよいが項目内、長い方の残り）、IF、EVALUATE、PERFORM UNTIL の 3 つの文、EBCDIC では不定。指令全体の説明は SPACE をシステムの 2 バイトの空白とし、`DBSPACE` の一形式である `MIXED` もそうです。
+- HRLHLHDBCS01S008（ED 2.1 英語、ED 10.0 と 11.0 日本語）：全角の空白は DBCS と DBSPACE で決まります。MIXED はありません。
+- DG/UX の COBOL 4.0.5 `changes.html`：既定は NCHAR(2) DBSPACE。MIXED はありません。
+- `reference/` のほかのページは `DBSPACE"MIXED"` を挙げていません。依存関係で DBSPACE を設定する指令が MIXED を残すかを示すページもありません。
+- Web：docs.rocketsoftware.com の英語ページはスクリプトだけで表示されます（HTML に本文なし）。microfocus.com はリダイレクトします。ほかには見つかりませんでした。
+
 <a id="convspace-utf8"></a>
 
 ## UTF-8 のソースの U+3000 と CONVSPACE、NODBSPACE
@@ -2478,7 +2490,7 @@ NOT ON SIZE ERROR だけのときターゲットを変えないかどうかは�
 - HRCDRHCDIR0X（コンパイラ指令の読み方）：「最初の行」は COBOL のコードの第 1 行目の前の `$SET` でだけ指令を認めます。
 - 「初期」の 10 ページ：1F 1G 1M 1U 2F 2P 3M 5H 5I 7Z。拒否のメッセージはそれぞれのページの文言を引用します。
 - 同じマニュアルの 337 の `HRCDRHCDIR*.html` ページの `$SET` 行を走査：125 が「最初の行」、10 が「初期」、合計 135 の指令名（options.rs の表 `INITIAL`）。
-- 残したもの：HRCDRHCDIR2S（`DIRECTIVES-IN-COMMENTS`、ソースの読み方の変更。T0226 で対応済み。[Micro Focus：DIRECTIVES-IN-COMMENTS](#micro-focusdirectives-in-commentst02262026-12-22) を参照）、HRCDRHCDIR64（`SPZERO`：対象の操作の一覧なし。「$SET: 任意」。T0227 で対応済み。[Micro Focus：SPZERO](#mf-spzero) を参照）、HRCDRHCDIR2J（`DBSPACE"MIXED"`：`SPACE` との新しい比較、`CHARSET(EBCDIC)` では未定義）。
+- 残したもの：HRCDRHCDIR2S（`DIRECTIVES-IN-COMMENTS`、ソースの読み方の変更。T0226 で対応済み。[Micro Focus：DIRECTIVES-IN-COMMENTS](#micro-focusdirectives-in-commentst02262026-12-22) を参照）、HRCDRHCDIR64（`SPZERO`：対象の操作の一覧なし。「$SET: 任意」。T0227 で対応済み。[Micro Focus：SPZERO](#mf-spzero) を参照）、HRCDRHCDIR2J（`DBSPACE"MIXED"`：`SPACE` との新しい比較、`CHARSET(EBCDIC)` では未定義。T0228 で対応済み。[Micro Focus：DBSPACE"MIXED"](#dbspace-mixed) を参照）。
 
 ## Micro Focus：DIRECTIVES-IN-COMMENTS（T0226、2026-12-22）
 

@@ -2425,6 +2425,18 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
   - 两者都没有说明丢失的更改之后剩下什么，因此拒绝读取。
 - STICKY-LINKAGE，Visual COBOL 11.0 的 HRCDRHCDIR6S：“2”有完整说明和示例，示例即测试。
 
+<a id="dbspace-mixed"></a>
+
+## Micro Focus：DBSPACE"MIXED"（T0228，2026-12-22）
+
+2026-12-22 调查（台账 T0228）。只有 HRCDRHCDIR2J 定义了 `DBSPACE"MIXED"`：在 IF、EVALUATE 和 PERFORM UNTIL 中，数据项与 SPACE、或长度不同的两个数据项的等于或不等于比较；与 `CHARSET(EBCDIC)` 同用时未定义。Cobaltite 执行这些比较；其他比较在页面规则会改变结果时于运行时拒绝。结论：[compatibility.md](compatibility.md#micro-focus-的国家字符和-dbcs-数据项)。
+
+- HRCDRHCDIR2J（Visual COBOL 11.0 日文）：三条规则（PIC G/N 按每两个字节；字母数字项含两种空格，DBCS 空格不必对齐但须在项内；较长项的其余部分），IF、EVALUATE、PERFORM UNTIL 三种语句，以及 EBCDIC 时未定义。指令整体的说明把 SPACE 定为系统的 DBCS 空格，`MIXED` 作为 `DBSPACE` 的一种形式也是如此。
+- HRLHLHDBCS01S008（ED 2.1 英文，ED 10.0 和 11.0 日文）：DBCS 空格取决于 DBCS 和 DBSPACE；没有提到 MIXED。
+- DG/UX 的 COBOL 4.0.5 `changes.html`：默认为 NCHAR(2) DBSPACE；没有提到 MIXED。
+- `reference/` 中没有其他页面提到 `DBSPACE"MIXED"`；没有页面说明作为依赖设置 DBSPACE 的指令是否保留 MIXED。
+- 网络：docs.rocketsoftware.com 的英文页面只由脚本生成（HTML 中没有正文）；microfocus.com 会重定向。没有找到更多内容。
+
 <a id="convspace-utf8"></a>
 
 ## UTF-8 源程序中 U+3000 的 CONVSPACE 和 NODBSPACE
@@ -2477,7 +2489,7 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
 - HRCDRHCDIR0X（コンパイラ指令の読み方）：“最初の行”只允许把指令写在 COBOL 代码第一行之前的 `$SET` 中。
 - 写“初期”的 10 个页面：1F 1G 1M 1U 2F 2P 3M 5H 5I 7Z；拒绝信息引用每个页面自己的原话。
 - 扫描同一手册 337 个 `HRCDRHCDIR*.html` 页面的 `$SET` 行：125 个写“最初の行”，10 个写“初期”，共 135 个指令名（options.rs 的 `INITIAL` 表）。
-- 留下：HRCDRHCDIR2S（`DIRECTIVES-IN-COMMENTS`，改变源程序的读法；已由 T0226 完成，见 [Micro Focus：DIRECTIVES-IN-COMMENTS](#micro-focusdirectives-in-commentst02262026-12-22)）、HRCDRHCDIR64（`SPZERO`：没有列出涉及哪些操作；“$SET: 任意”；已由 T0227 完成，见 [Micro Focus：SPZERO](#mf-spzero)）、HRCDRHCDIR2J（`DBSPACE"MIXED"`：与 `SPACE` 的新比较，`CHARSET(EBCDIC)` 时未定义）。
+- 留下：HRCDRHCDIR2S（`DIRECTIVES-IN-COMMENTS`，改变源程序的读法；已由 T0226 完成，见 [Micro Focus：DIRECTIVES-IN-COMMENTS](#micro-focusdirectives-in-commentst02262026-12-22)）、HRCDRHCDIR64（`SPZERO`：没有列出涉及哪些操作；“$SET: 任意”；已由 T0227 完成，见 [Micro Focus：SPZERO](#mf-spzero)）、HRCDRHCDIR2J（`DBSPACE"MIXED"`：与 `SPACE` 的新比较，`CHARSET(EBCDIC)` 时未定义；已由 T0228 完成，见 [Micro Focus：DBSPACE"MIXED"](#dbspace-mixed)）。
 
 ## Micro Focus：DIRECTIVES-IN-COMMENTS（T0226，2026-12-22）
 

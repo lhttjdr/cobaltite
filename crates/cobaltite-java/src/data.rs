@@ -431,7 +431,7 @@ fn condition<'p>(c: &'p Condition, out: &mut Vec<&'p Place>) {
             expression(a, out);
             expression(b, out);
         }
-        Condition::Texts(a, _, b) => {
+        Condition::Texts(a, _, b) | Condition::MixedTexts(a, _, b, _) => {
             operand(a, out);
             operand(b, out);
         }

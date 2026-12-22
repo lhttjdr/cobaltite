@@ -418,6 +418,110 @@ pub fn compare(a: Source, b: Source, collation: Option<&Collation>) -> Result<Or
     Ok((0..n).map(|i| padded(&a, i).cmp(&padded(&b, i))).find(|o| o.is_ne()).unwrap_or(Ordering::Equal))
 }
 
+/// [MF] A comparison of characters with DBSPACE"MIXED" (HRCDRHCDIR2J): `space` is the DBCS space of the
+/// system, that of the code page. `defined`: the comparison is one which the page is about, equal or not
+/// equal, in IF, EVALUATE or PERFORM UNTIL, of a data item with SPACE or of two data items, each alphanumeric
+/// or PIC G or N of USAGE DISPLAY (see `Lowerer::texts` in cobaltite-ir).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Mixed {
+    pub space: [u8; 2],
+    pub defined: bool,
+}
+
+/// [MF] [`compare`] with DBSPACE"MIXED" (HRCDRHCDIR2J), for a relation which `holds` of an order. Where
+/// [`mixed_equal`] finds them equal and [`compare`] does not, they are equal if the comparison is `defined`.
+/// Otherwise no page tells: the order of [`compare`] counts where the relation holds of it as it would of
+/// equal ones (`X >= SPACE`), and else it is [`Fault::MixedSpaces`].
+pub fn compare_mixed(a: Source, b: Source, collation: Option<&Collation>, mixed: Mixed, holds: impl Fn(Ordering) -> bool) -> Result<Ordering, Fault> {
+    let order = compare(a, b, collation)?;
+    if order.is_eq() || !mixed_equal(a, b, collation, mixed.space)? {
+        return Ok(order);
+    }
+    match () {
+        _ if mixed.defined => Ok(Ordering::Equal),
+        _ if holds(order) == holds(Ordering::Equal) => Ok(order),
+        _ => Err(Fault::MixedSpaces),
+    }
+}
+
+/// [MF] Whether a relation holds of an order, by its code in compiled programs and in Java: 0 less, 1 less or
+/// equal, 2 equal, 3 not equal, 4 greater or equal, 5 greater (for [`compare_mixed`]).
+pub fn relation_holds(code: u32, order: Ordering) -> bool {
+    match code {
+        0 => order.is_lt(),
+        1 => order.is_le(),
+        2 => order.is_eq(),
+        3 => order.is_ne(),
+        4 => order.is_ge(),
+        _ => order.is_gt(),
+    }
+}
+
+/// [MF] Whether two operands are equal by the rules of DBSPACE"MIXED" (HRCDRHCDIR2J):
+/// - an item of PIC G or N (class DBCS) is equal to SPACE if each pair of bytes is a DBCS space or two
+///   spaces of one byte;
+/// - another item is equal to SPACE if it has only spaces of one byte and DBCS spaces, the DBCS spaces not
+///   only at even places but all within the item;
+/// - of two of different lengths without a difference within the shorter, the rest of the longer is
+///   compared with SPACE by these rules.
+///
+/// Other figurative constants, numbers and national characters are not of the page: false, so that
+/// [`compare`] counts.
+pub fn mixed_equal(a: Source, b: Source, collation: Option<&Collation>, space: [u8; 2]) -> Result<bool, Fault> {
+    let bytes = |s: &Source<'_>| -> Option<(Vec<u8>, bool)> {
+        match *s {
+            Source::Item(Kind::Dbcs(..), t) => Some((t.to_vec(), true)),
+            Source::Item(k, t) if !k.is_national() && !matches!(k, Kind::Number(_) | Kind::Floating(_) | Kind::Pointer(_) | Kind::Object) => {
+                Some((t.to_vec(), false))
+            }
+            Source::Text(t) => Some((t.to_vec(), false)),
+            _ => None,
+        }
+    };
+    let is_space = |s: &Source<'_>| matches!(s, Source::Figurative(Figurative::Space));
+    match (is_space(&a), is_space(&b)) {
+        (true, true) => return Ok(true),
+        (true, false) | (false, true) => {
+            let other = if is_space(&a) { b } else { a };
+            return match bytes(&other) {
+                Some((t, pairs)) => mixed_spaces(&t, pairs, space),
+                None => Ok(false),
+            };
+        }
+        _ => {}
+    }
+    let (Some((x, x_pairs)), Some((y, y_pairs))) = (bytes(&a), bytes(&b)) else { return Ok(false) };
+    let n = x.len().min(y.len());
+    // With an item of class DBCS the bytes are compared, whatever the collating sequence (HRLHLHDBCS0ZU902), as in `compare_dbcs`.
+    let collation = if x_pairs || y_pairs { None } else { collation };
+    let position = |c: u8| collation.map_or(c, |order| order.position(c));
+    if x[..n].iter().zip(&y[..n]).any(|(p, q)| position(*p) != position(*q)) {
+        return Ok(false);
+    }
+    let (rest, pairs) = if x.len() > n { (&x[n..], x_pairs) } else { (&y[n..], y_pairs) };
+    mixed_spaces(rest, pairs, space)
+}
+
+/// [MF] Whether bytes are only spaces by DBSPACE"MIXED" (HRCDRHCDIR2J); `pairs` for PIC G and N, whose bytes
+/// are taken two at a time.
+fn mixed_spaces(bytes: &[u8], pairs: bool, space: [u8; 2]) -> Result<bool, Fault> {
+    if pairs {
+        // Half a pair is no DBCS space nor two spaces: not equal by these rules, so that `compare` counts.
+        return Ok(bytes.len() % 2 == 0 && bytes.chunks_exact(2).all(|c| c == space || c == b"  "));
+    }
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b' ' {
+            i += 1;
+        } else if bytes[i..].starts_with(&space) {
+            i += 2;
+        } else {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Class {
     Numeric,
@@ -724,6 +828,63 @@ mod tests {
         assert_eq!([sep(Packed, true, &[0x22, 0x2C]), sep(Packed, true, &[0x22, 0x2D])], ["+222", "-222"]);
         assert_eq!([sep(Zoned(Last), false, b"333"), sep(Zoned(Last), true, b"333"), sep(Zoned(Last), true, b"33s")], ["333", "+333", "-333"]);
         assert_eq!([sep(Zoned(First), true, b"333"), sep(Zoned(First), true, b"s33"), sep(Zoned(Trailing), true, b"123-")], ["+333", "-333", "123-"]);
+    }
+
+    /// DBSPACE"MIXED" (HRCDRHCDIR2J): PIC G or N is equal to SPACE if each pair of bytes is a DBCS space or two spaces
+    /// of one byte; an alphanumeric item if it has both kinds of space, the DBCS ones anywhere but within it; of two
+    /// of different lengths the rest of the longer is compared with SPACE so. Where these rules make them equal and
+    /// the general rule does not, a comparison which the page does not define is a fault.
+    #[test]
+    fn mixed_spaces_hrcdrhcdir2j() {
+        const SJIS: [u8; 2] = [0x81, 0x40];
+        let defined = Mixed { space: SJIS, defined: true };
+        let undefined = Mixed { space: SJIS, defined: false };
+        let space = Figurative::Space;
+        let dbcs = Kind::Dbcs(Some(SJIS), DbcsForm::Left, None);
+        let text = |t: &'static [u8]| Source::Item(&Kind::Text, t);
+        let equal = |a: Source, b: Source| compare_mixed(a, b, None, defined, Ordering::is_eq).map(|o| o.is_eq());
+        // PIC G and N: by pairs of bytes.
+        assert_eq!(equal(Source::Item(&dbcs, b"\x81\x40  \x81\x40"), Source::Figurative(&space)), Ok(true));
+        assert_eq!(equal(Source::Figurative(&space), Source::Item(&dbcs, b"  \x81\x40")), Ok(true));
+        assert_eq!(equal(Source::Item(&dbcs, b" \x81\x40 "), Source::Figurative(&space)), Ok(false));
+        assert_eq!(equal(Source::Item(&dbcs, b"\x93\xFA\x81\x40"), Source::Figurative(&space)), Ok(false));
+        // Alphanumeric: the DBCS spaces anywhere, but within the item.
+        assert_eq!(equal(text(b" \x81\x40  \x81\x40"), Source::Figurative(&space)), Ok(true));
+        assert_eq!(equal(text(b"   \x81"), Source::Figurative(&space)), Ok(false));
+        assert_eq!(equal(text(b"\x40\x81  "), Source::Figurative(&space)), Ok(false));
+        assert_eq!(equal(text(b" a "), Source::Figurative(&space)), Ok(false));
+        // Different lengths: no difference within the shorter, and the rest of the longer is SPACE by the rules.
+        assert_eq!(equal(text(b"ab"), text(b"ab \x81\x40")), Ok(true));
+        assert_eq!(equal(text(b"ab\x81\x40 "), text(b"ab")), Ok(true));
+        assert_eq!(equal(text(b"ab"), text(b"ac \x81\x40")), Ok(false));
+        assert_eq!(equal(Source::Item(&dbcs, b"\x93\xFA"), Source::Item(&dbcs, b"\x93\xFA  \x81\x40")), Ok(true));
+        // Where the general rule makes them equal, so do these.
+        assert_eq!(equal(text(b"ab  "), text(b"ab")), Ok(true));
+        assert_eq!(compare_mixed(text(b"ab"), text(b"ab  "), None, undefined, Ordering::is_eq), Ok(Ordering::Equal));
+        // Not equal by both: the general order.
+        assert_eq!(compare_mixed(text(b"ab"), text(b"ac"), None, defined, Ordering::is_lt), Ok(Ordering::Less));
+        // Of a comparison which the page does not define, a different result is refused, the same is not.
+        assert_eq!(compare_mixed(text(b"\x81\x40"), Source::Figurative(&space), None, undefined, Ordering::is_gt), Err(Fault::MixedSpaces));
+        assert_eq!(compare_mixed(text(b"a"), Source::Figurative(&space), None, undefined, Ordering::is_gt), Ok(Ordering::Greater));
+        assert_eq!(compare_mixed(Source::Text(b"ab"), text(b"ab\x81\x40"), None, undefined, Ordering::is_eq), Err(Fault::MixedSpaces));
+        // Where the relation holds of the order as of equal ones, it is not refused: X >= SPACE, X <= SPACE.
+        let mixed_x: &[u8] = b" \x81\x40 \x81\x40";
+        assert_eq!(compare_mixed(text(b" \x81\x40 \x81\x40"), Source::Figurative(&space), None, undefined, Ordering::is_ge), Ok(Ordering::Greater));
+        assert_eq!(compare_mixed(Source::Figurative(&space), Source::Item(&Kind::Text, mixed_x), None, undefined, Ordering::is_le), Ok(Ordering::Less));
+        assert_eq!(compare_mixed(Source::Figurative(&space), Source::Item(&Kind::Text, mixed_x), None, undefined, Ordering::is_ge), Err(Fault::MixedSpaces));
+        for (code, holds) in [(0, false), (1, false), (2, false), (3, true), (4, true), (5, true)] {
+            assert_eq!(relation_holds(code, Ordering::Greater), holds, "{code}");
+        }
+        // An odd group against PIC G or N: the general rule pads the group with half a DBCS space, which it refuses,
+        // with or without MIXED; the rules of MIXED add nothing to that.
+        let group = text(b"\x93\xFA ");
+        assert_eq!(compare(Source::Item(&dbcs, b"\x93\xFA  "), group, None), Err(Fault::DbcsHalfSpace));
+        assert_eq!(compare_mixed(Source::Item(&dbcs, b"\x93\xFA  "), group, None, defined, Ordering::is_eq), Err(Fault::DbcsHalfSpace));
+        assert_eq!(mixed_equal(Source::Item(&dbcs, b"\x93\xFA  "), group, None, SJIS), Ok(false));
+        // Other figurative constants and numbers are not of the page.
+        assert_eq!(mixed_equal(text(b"\x81\x40"), Source::Figurative(&Figurative::Zero), None, SJIS), Ok(false));
+        assert_eq!(mixed_equal(Source::Item(&N, b"\x81\x40 "), Source::Figurative(&space), None, SJIS), Ok(false));
+        assert!(Fault::MixedSpaces.to_string().contains("HRCDRHCDIR2J"));
     }
 
     #[test]

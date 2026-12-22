@@ -817,7 +817,15 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../crates/cobaltite-rules/src
 - 字符采用源程序的代码页，由 `--encoding` 给出，即 Shift_JIS 或 EUC-JP；没有它则这些数据项被拒绝。
 - 固定格式和可变格式的列按该代码页的字节计数，所以 EUC 的半角片假名占两列（FLAGEUC 的消息 1092，HRCDRHCDIRCH；HRLHLHINTR01U999）；IBM 和 GC 也一样（[input.md](input.md#源程序的编码)）。
 - 在 `DBSPACE`（`MF"7"` 以上的默认值）下，DBCS 空格在 Shift JIS 中为 X'8140'，在 EUC 中为 X'A1A1'（HRLHLHEDBC0N）；在 `NODBSPACE` 下为 x"2020"（HRCDRHCDIR2J）。
-- `DBSPACE"MIXED"` 被拒绝，因为其页面没有说明用哪种空格填充。
+- `DBSPACE"MIXED"` 被接受（自 T0228 起）。它是 `DBSPACE` 的一种形式，所以 DBCS 空格和填充与 `DBSPACE` 相同；它自己的规则只针对与 `SPACE` 的比较（HRCDRHCDIR2J）。
+  - 在 `IF`、`EVALUATE` 和 `PERFORM UNTIL` 中，数据项与 `SPACE` 的等于或不等于比较按该页面进行。PIC G 或 N 的项，若每两个字节是一个 DBCS 空格或两个单字节空格，则等于 `SPACE`。字母数字项（也包括组项和引用修改的部分），若只含单字节空格和 DBCS 空格，则等于 `SPACE`；DBCS 空格可在任何字节位置，但须在项内。
+  - 长度不同的两个数据项，在较短者的长度内没有差异时，若较长者的其余部分按上述规则等于 `SPACE`，则相等。
+  - 页面没有提到其他比较：大小顺序（`<`、`>`、`THRU`）、字面量、88 级、`SEARCH` 和其他表意常量。它们按一般规则执行。只有当页面规则认为两者相等、一般规则认为不等，并且该关系因此给出与相等时不同的结果时，程序才停止，并给出指明 HRCDRHCDIR2J 的消息。
+    - X = x"208140208140" 时，`X >= SPACE`、`SPACE <= X` 和 `WHEN SPACE THRU "Z"` 照常执行；`X > SPACE` 和 `X <= SPACE` 停止。
+    - `SEARCH ALL` 和顺序 `SEARCH` 遵循同一规则，`SEARCH ALL` 折半查找表时的大小比较也是如此。
+  - 只有类别为字母数字的项才算页面所说的英数字：PIC X 项、组项和引用修改的部分。PIC A 和字母数字编辑项按一般规则执行，与上面相同，只在结果不同处停止。
+  - 拒绝：`DBSPACE"MIXED"` 与 `CHARSET"EBCDIC"` 同用（顺序不限），页面称其行为未定义；在它之后作为依赖设置 `DBSPACE` 的指令（`NCHAR"2"`、`SAA` 等），因为没有页面说明规则是否保留；源代码的代码页未给出时的这些比较，因为系统的 DBCS 空格取决于它。其后的 `DBSPACE` 和 `NODBSPACE` 关闭这些规则。
+  - 解释器、编译后的程序（`cbl_compare_mixed`）和 Java（自己的实现 `Cobol.compareMixed`）结果相同。测试：cobaltite-runtime 的 `mixed_spaces_hrcdrhcdir2j`，options.rs 的 `micro_focus_dbspace_mixed_hrcdrhcdir2j`，interp micro_focus_dbcs.rs 的 `dbspace_mixed_comparisons_hrcdrhcdir2j` 和 `dbspace_mixed_refusals_hrcdrhcdir2j`，cobaltite-java micro_focus.rs 的 `dbspace_mixed_hrcdrhcdir2j`，以及编译的程序 `dbspace-mixed-mf.cbl`。
 
 各语句对 DBCS 数据项的作用：
 
@@ -2431,7 +2439,7 @@ Micro Focus 指令的写法（Visual COBOL 11.0 的 HRCDRHCDIR0X 和 HHBUCHCOMP0
 
 Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个名字，430 页中的 371 页，HRCDRHCDIR01）逐个按名字、`NO` 形式和参数值与这里的选项对照过。其中 103 个当时（2026-12-17）没有规则，作为未知指令拒绝，除非其默认形式被接受而不起作用：62 个用于 .NET 和 JVM 代码（`IL…`、`JVM…`、`JAVA-…`、`DOTNET`、`MANAGED-FNC-PARAM-BY`），Cobaltite 不生成这类代码；其余 41 个，其中仍没有规则的列在 todo.md 中。
 
-**逐个实测的全部指令（2026-12-19）。** Visual COBOL 11.0 日文手册中有页面的 277 个指令里，179 个接受，33 个部分拒绝，65 个整个拒绝（`ARITHMETIC"OSVS"` 自 2026-12-22 起接受，`LIBRARIAN`、`PANVALET`、`HOSTARITHMETIC`、`NATIVE-FLOATING-POINT` 和 `SSRANGE"3"`（见下文的复查）也是，`NCHAR` 和 `JAPANESE` 除级别 1 外也是；`PARAMCOUNTCHECK` 和 `PRESERVECASE` 自那时起整个接受，见“未定义的情况在发生时拒绝”，`KEYCHECK` 和 `STICKY-LINKAGE` 也是，见“运行时指令，第二批”；`RWHARDPAGE` 也是，见“报表的页和 Initial 指令”；`DIRECTIVES-IN-COMMENTS` 也是，见“注释行中的指令”）。每个被拒绝的形式都给出原因；只有页面不允许的形式被拒绝时不给原因（见下文）。
+**逐个实测的全部指令（2026-12-19）。** Visual COBOL 11.0 日文手册中有页面的 277 个指令里，180 个接受，32 个部分拒绝，65 个整个拒绝（`ARITHMETIC"OSVS"` 自 2026-12-22 起接受，`LIBRARIAN`、`PANVALET`、`HOSTARITHMETIC`、`NATIVE-FLOATING-POINT` 和 `SSRANGE"3"`（见下文的复查）也是，`NCHAR` 和 `JAPANESE` 除级别 1 外也是；`PARAMCOUNTCHECK` 和 `PRESERVECASE` 自那时起整个接受，见“未定义的情况在发生时拒绝”，`KEYCHECK` 和 `STICKY-LINKAGE` 也是，见“运行时指令，第二批”；`RWHARDPAGE` 也是，见“报表的页和 Initial 指令”；`DIRECTIVES-IN-COMMENTS` 也是，见“注释行中的指令”；`DBSPACE"MIXED"` 也是，见“Micro Focus 的国家字符和 DBCS 数据项”）。每个被拒绝的形式都给出原因；只有页面不允许的形式被拒绝时不给原因（见下文）。
 
 测试方法：
 
@@ -2476,7 +2484,6 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 | `CURRENT-DATE` | HRCDRHCDIR2C | 不带值、`"DDMMYY"` |
 | `DATACOMPRESS` | HRCDRHCDIR2E | `"1"`、`"3"` |
 | `DBCS` | HRCDRHCDIR2I | 不带值 |
-| `DBSPACE` | HRCDRHCDIR2J | `"MIXED"` |
 | `DE-EDIT` | HRCDRHCDIR2K | 不带值、`"1"`、`"3"` |
 | `FDCLEAR` | HRCDRHCDIR35 | `"2"`、`"3"` |
 | `FILETYPE` | HRCDRHCDIR37 | `"1"`、`"3"` 到 `"6"`、`"8"` 到 `"21"` |
@@ -2571,7 +2578,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
   - 有它时拒绝 `JSON GENERATE`，因为页面只提到 `XML GENERATE`。
   - 有它时拒绝 `PROPERTY`，因为页面此时把属性的外部名变为大写，这里没有这样做。
 - 程序中的 `LITVAL-SIZE`（“$SET：任意”，HRCDRHCDIR47）以该页面为理由拒绝，因为这里程序的设置是程序之前的设置；在程序之间接受。
-- 同一审查中仍拒绝的有：`DBSPACE"MIXED"`（2J），有其理由。`RWHARDPAGE` 自 T0217 起接受，见“报表的页和 Initial 指令”；`DIRECTIVES-IN-COMMENTS` 自 T0226 起接受，见“注释行中的指令”；`SPZERO`（64）自 T0232 起接受，见“SPZERO”。
+- `DBSPACE"MIXED"`（2J）自 T0228 起接受，见“Micro Focus 的国家字符和 DBCS 数据项”。`RWHARDPAGE` 自 T0217 起接受，见“报表的页和 Initial 指令”；`DIRECTIVES-IN-COMMENTS` 自 T0226 起接受，见“注释行中的指令”；`SPZERO`（64）自 T0232 起接受，见“SPZERO”。
 - 测试：options.rs 中的 `micro_focus_run_time_refusals_t0205` 和 mf_directives.rs 的各行；interp 的 micro_focus.rs 中的 `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a`、`comp_packed_hrcdrhcdir1z`、`symbolic_characters_from_zero_hrcdrhcdir6w`、`parameter_count_check_hrcdrhcdir51` 和 `names_upper_case_without_preservecase_hrcdrhcdirc9`，以及 micro_focus_probes.rs 的 PROBE14；cobaltite-java 的 micro_focus.rs 中的 `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a` 和 `parameter_count_check_off_hrcdrhcdir51`；cobaltite-cli 的 compile.rs 中的 `parameter_count_check_off_is_not_supported` 和程序 `division-undefined-mf.cbl`。
 
 **运行时指令，第二批（T0216，2026-12-22）。** 审查中的另外四个指令现在接受；页面未规定的情况在程序执行到时拒绝。
@@ -2610,8 +2617,8 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 - Initial 指令：Visual COBOL 11.0 有 135 个页面写着“$SET: 最初の行”（125 个）或“初期”（10 个），两者都表示 Initial，意思是只能写在 COBOL 代码第一行之前的 `$SET` 中（HRCDRHCDIR0X，指令的读法）。
   - 这样的指令写在程序之间或程序之中时，连同其页面及该页面的原话一起拒绝，包括其默认值、`NO` 形式和带连字符的名称（`$SET TERMPAGE`、`NOALTER`、`NO-SOURCETABSTOP`）。以前不改变设置时会放行。
   - “$SET: 任意”的指令仍可写在任何位置（`KEYCHECK`，HRCDRHCDIR3Z）。
-- 测试：options.rs 的 `micro_focus_late_initial_directives_t0217` 和 mf_directives.rs 中 `RWHARDPAGE` 的行；interp reports.rs 的 `hard_pages_of_micro_focus`。
-- 留待以后的批次：`DBSPACE"MIXED"`（HRCDRHCDIR2J），与 `SPACE` 的新比较方式。`DIRECTIVES-IN-COMMENTS` 自 T0226 起接受，见“注释行中的指令”；`SPZERO` 自 T0232 起接受，见“SPZERO”。
+- 测试：options.rs 的 `micro_focus_late_initial_directives_t0217` 和 mf_directives.rs 中 `RWHARDPAGE` 的行；interp reports.rs 的 `hard_pages_of_micro_focus`；Java 中同样的页（cobaltite-java reports.rs 的 `hard_pages_of_micro_focus_hrcdrhcdir5t`）和编译后的程序（`rwhardpage-hardpg1-mf.cbl`、`rwhardpage-hardpg2-mf.cbl`，自 T0228 起）。
+- `DBSPACE"MIXED"`（HRCDRHCDIR2J）自 T0228 起接受，见“Micro Focus 的国家字符和 DBCS 数据项”。`DIRECTIVES-IN-COMMENTS` 自 T0226 起接受，见“注释行中的指令”；`SPZERO` 自 T0232 起接受，见“SPZERO”。
 
 **注释行中的指令（T0226，2026-12-22）。** 接受 `DIRECTIVES-IN-COMMENTS`：它有效时，第 7 列为星号、星号后第一个内容是 `$SET` 的注释行按该 `$SET` 读取。
 

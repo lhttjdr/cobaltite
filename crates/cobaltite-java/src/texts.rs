@@ -805,6 +805,29 @@ impl Translator<'_> {
                 let (a, b) = (self.text(a, sizes.1.unwrap_or(1))?, self.text(b, sizes.0.unwrap_or(1))?);
                 compare_texts(a, relation(r), b, self.collation())
             }
+            // [MF] DBSPACE"MIXED" (HRCDRHCDIR2J), by `Cobol.compareMixed`, its own implementation of `compare_mixed` of
+            // cobaltite-runtime: SPACE is null, the others with all their characters. Lowering lets only SPACE, alphanumeric
+            // items, literals and functions be here, and Java refuses items of class DBCS.
+            Condition::MixedTexts(a, r, b, mixed) => {
+                let mut sides = Vec::new();
+                for o in [a, b] {
+                    sides.push(match o {
+                        Operand::Figurative(Figurative::Space) => "null".to_string(),
+                        Operand::Figurative(_) | Operand::National(_) | Operand::Number(..) => return self.no("this comparison with DBSPACE\"MIXED\""),
+                        o => self.text(o, 1)?.full,
+                    });
+                }
+                let order = self.collation().map_or_else(|| "null".to_string(), |(order, _)| order.to_string());
+                let undefined = if mixed.defined { "null".to_string() } else { quoted(cobaltite_runtime::MIXED_SPACES.as_bytes()) };
+                // The relation, by the codes of `relation_holds` of cobaltite-runtime.
+                let r = relation(r);
+                let code = [Relation::Less, Relation::LessOrEqual, Relation::Equal, Relation::NotEqual, Relation::GreaterOrEqual, Relation::Greater]
+                    .iter()
+                    .position(|x| *x == r)
+                    .expect("is one");
+                let code = format!("Cobol.compareMixed({}, {}, {order}, {}, {undefined}, {code})", sides[0], sides[1], quoted(&mixed.space));
+                Test::relation(code, r, "0")
+            }
             Condition::Class(p, class) => {
                 if let Some(n) = number_of(p) {
                     return Ok(Test::simple(self.is_valid(&n, p)?, negated));

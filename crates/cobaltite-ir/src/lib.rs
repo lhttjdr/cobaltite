@@ -1043,6 +1043,8 @@ pub enum Condition {
     Numbers(Expression, Relation, Expression),
     /// Compares characters.
     Texts(Operand, Relation, Operand),
+    /// [MF] Compares characters with DBSPACE"MIXED", by `compare_mixed` of cobaltite-runtime (HRCDRHCDIR2J).
+    MixedTexts(Operand, Relation, Operand, cobaltite_runtime::Mixed),
     Addresses(Address, Relation, Address),
     /// Whether an object reference refers to the same object as another one, or with `None`
     /// to none.
