@@ -936,7 +936,8 @@ impl Translator<'_> {
         } else if self.uses_return_code {
             out.push("        if (program.returnCode != 0) {".into());
             // A long with RTNCODE-SIZE"8": the system gets its low 4 bytes, as `cobaltite run` gives them.
-            out.push("            System.exit((int) program.returnCode);".into());
+            let cast = if self.ir.return_code.size == 8 { "(int) " } else { "" };
+            out.push(format!("            System.exit({cast}program.returnCode);"));
             out.push("        }".into());
         }
         catch_failure(out, start);
