@@ -870,6 +870,8 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../crates/cobaltite-rules/src
 - `NCHAR"2"` 设置 `DBSPACE`，因此 DBCS 空格在 Shift JIS 中为 X"8140"，在 EUC 中为 X"A1A1"（HRCDRHCDIR2J、HRLHLHEDBC0N）；其后的 `NODBSPACE` 按指令顺序重新设为 x"2020"。
 - 代码集是区域设置（locale）的代码集。在 UTF-8 区域设置下，DBCS 空格输出为单字节空格（Rocket 白皮书 MFWPV3-2402-00MFB，第 4 页），没有页面说明此时 NCHAR 类是什么：Shift JIS 和 EUC 以外的编码被拒绝。
 - 执行：没有 `VALUE` 的数据项为单字节空格（lhedbc01.htm “Spaces”）；`VALUE` 中的 N 字面量和 `SPACE`（HRLHLHEDBC0P）；`SPACE` 和不带 `REPLACING` 的 `INITIALIZE`，给出 DBCS 空格（Net Express 5.1 WP1 的 lhedbc01.htm）。
+- `INITIALIZE ... REPLACING NCHAR` 或 `JAPANESE` 初始化 NCHAR 类别的数据项，且只初始化它们，与 `MOVE` 相同：N 字面量或 `SPACE` 以 DBCS 空格填充，字母数字字面量或数据项按下表转换。两者同时给出，或与 `DBCS`、`NATIONAL` 一起给出，按该页的语法规则是错误（HRLHLHEDBC0W；COBOL 3.2 的 additional-topics-49.htm）；`NATIONAL-EDITED` 可以同时给出，它不指 NCHAR 数据项。`BY` 后的 `ZERO`、`QUOTE`、`HIGH-VALUE` 和数字与 `MOVE` 一样被拒绝；没有指令 `NCHAR`（它开启该扩展，HRLHLHEDBC01）时两个类别都被拒绝。测试 `nchar2_initialize_replacing_nchar_hrlhlhedbc0w`。
+- 类测试 `JAPANESE` 以及 `INITIALIZE` 的类别 `NCHAR` 和 `JAPANESE` 从级别 10（`MF:10`）起是语法：COBOL 3.2 的 Additional Topics 中的 NCHAR 一章有它们（additional-topics-49.htm，HP 为 MPE/iX 5.0 印行的版本），Net Express 5.0（lhedbc0u.htm、lhedbc0w.htm）和 Enterprise Developer 2.1（HRLHLHEDBC0U、HRLHLHEDBC0W）也有。`DBCS` 和 `KANJI` 仍从级别 19 起。测试 `nchar_extension_of_cobol_3_2_additional_topics_49`。
 
 `MOVE` 按 HRLHLHEDBC0Y 的表执行：
 
@@ -892,7 +894,7 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../crates/cobaltite-rules/src
 - `VALUE` 中只含 DBCS 字符的带引号字面量，以及 `VALUE` 或 `MOVE` 中的 `ZERO`、`HIGH-VALUE`、`LOW-VALUE` 或 `QUOTE`。Net Express 5.1 WP1 把它们算作 NCHAR 字面量（lhedbc01.htm “NCHAR Literals”“Figurative Constants”，带有值），但 Visual COBOL 把 NCHAR 章的字面量交给 DBCS 章（HRLHLHEDBC01S010），那里带引号的字面量是字母数字的（HRLHLHDBCS01S015），只有 `SPACE` 是 DBCS 字面量（HRLHLHDBCS01U777）。`VALUE` 中的字母数字字面量是错误（HRLHLHEDBC0P）。
 - `IS JAPANESE`：没有页面说明哪些字节对是有效的双字节字符，而且 Net Express 5.1 WP1 把全为空格的数据项算在内，Visual COBOL 则不算（lhedbc0u.htm、HRLHLHEDBC0U）。
 - `ACCEPT` 格式 1，它不转换，但没有页面说明较短的行用什么填充（HRLHLHEDBC0V）；屏幕上的 `ACCEPT`，它用同一张缺失的表转换单字节字符（HRLHLHEDBC0V 格式 4 和 5），包括作为一个字段输入的、含有 NCHAR 数据项的组（块模式、`MS`）。
-- `INITIALIZE ... REPLACING DBCS`、`NATIONAL` 或 `NATIONAL-EDITED`，因为 NCHAR 数据项属于 NCHAR 类别（HRLHLHEDBC0W）；`REPLACING NCHAR`，语法尚未支持（todo.md）。
+- `INITIALIZE ... REPLACING DBCS`、`NATIONAL` 或 `NATIONAL-EDITED`，因为 NCHAR 数据项属于 NCHAR 类别（HRLHLHEDBC0W）。
 - `NCHAR"1"`，除空格的扩展外没有页面描述它的规则（HRCDRHCDIR4J）。
 
 含有 `USAGE NCHAR` 或 `JAPANESE` 数据项的记录在没有该指令时也能布局，图形中每个 `N`、`B`、`/` 和 `0` 占 2 个字节（Visual COBOL 和 Enterprise Developer 3.0 到 11.0 的 HRLHLHEDBC0N、HRLHLHEDBC0O），可以整体移动和写出。
