@@ -5,6 +5,7 @@
 use std::ops::Range;
 
 use cobaltite_runtime::calls::written;
+use cobaltite_runtime::charset;
 use cobaltite_runtime::statements::Wrong;
 use cobaltite_runtime::{move_to, national, Figurative, Kind, Source};
 
@@ -80,6 +81,18 @@ pub fn give(name: &str, kind: &Kind, target: &mut [u8], value: &Value) -> Result
         (Value::Text(t), k) if t.len() > size && !k.is_national() => {
             return wrong(format_args!("{t:?} is too long for {name}, which has {size} bytes"));
         }
+        // With CHARSET"EBCDIC" the data is EBCDIC, and a text of the description, which is ASCII, is put in it
+        // converted, as ACCEPT does (prnals 8.11 of Server Express 2.0; HRCDRHCDIR1T). The compiler refuses national
+        // items then; texts with others than ASCII are refused before the run, see `texts_in_ebcdic`.
+        (Value::Text(t), k) if charset::ebcdic() => {
+            if k.is_national() || !t.is_ascii() {
+                return wrong(format_args!(
+                    "not supported: {t:?} for {name} with CHARSET\"EBCDIC\", as a text is converted to EBCDIC here only when it is ASCII and the item not national"
+                ));
+            }
+            let kind = if *k == Kind::RightText { k } else { &Kind::Text };
+            move_to(kind, target, Source::Text(&charset::from_ascii_bytes(t.as_bytes())))?;
+        }
         (Value::Text(t), k) if k.is_national() => {
             let t = national(t.as_bytes())?;
             if t.len() > size {
@@ -116,6 +129,35 @@ pub fn give_text_bytes(name: &str, kind: &Kind, target: &mut [u8], bytes: &[u8],
 
 // -- the first program ---------------------------------------------------------
 
+/// With CHARSET"EBCDIC" (HRCDRHCDIR1T), checks before the first program starts that every text which the
+/// description gives programs, by `parm`, `parameters` and `calls`, can be converted to EBCDIC. Only ASCII is: which
+/// characters of the code page 437 of the manual (prnals 8.11 of Server Express 2.0) those of the UTF-8 of the
+/// description are is not known here, as for literals.
+pub fn texts_in_ebcdic(d: &Description) -> Result<(), String> {
+    if !charset::ebcdic() {
+        return Ok(());
+    }
+    let mut values: Vec<(String, &Value)> = Vec::new();
+    for p in &d.parameters {
+        values.extend(p.value.iter().map(|v| (format!("the parameter {}", p.name), v)));
+        values.extend(p.values.iter().map(|(n, v)| (n.text.clone(), v)));
+    }
+    for c in &d.calls {
+        if let Does::Returns { sets, returns, .. } = &c.does {
+            values.extend(sets.iter().map(|(n, v)| (format!("{} in the call of {}", n.text, c.program), v)));
+            values.extend(returns.iter().map(|v| (format!("what {} returns", c.program), v)));
+        }
+    }
+    let parm = d.parm.iter().map(|t| ("`parm`".to_string(), t.as_str()));
+    let texts = values.into_iter().filter_map(|(what, v)| if let Value::Text(t) = v { Some((what, t.as_str())) } else { None });
+    match parm.chain(texts).find(|(_, t)| !t.is_ascii()) {
+        Some((what, t)) => Err(format!(
+            "not supported: the text {t:?} for {what} in the description of the input with CHARSET\"EBCDIC\", as only ASCII is converted to EBCDIC here"
+        )),
+        None => Ok(()),
+    }
+}
+
 /// Checks that what a description gives the first program, `program` with the parameters
 /// `names`, goes with it. With `parm` gives the one parameter: the length of the text in two
 /// bytes, and then the text. `by_value` tells whether a parameter is BY VALUE.
@@ -128,7 +170,8 @@ pub fn given(d: &Description, program: &str, names: &[String], by_value: &dyn Fn
             return Err(format!("there is a `parm` in the description of the input, but {program} has {} BY VALUE", names[0]));
         }
         let mut bytes = (parm.len() as u16).to_be_bytes().to_vec();
-        bytes.extend(parm.as_bytes());
+        // The length is binary; the text is EBCDIC with CHARSET"EBCDIC", as all data (prnals 8.11).
+        bytes.extend(charset::from_ascii_bytes(parm.as_bytes()));
         return Ok(Some(bytes));
     }
     let given = d.parameters.iter().map(|p| &p.name);
@@ -189,7 +232,7 @@ pub fn fill_parameter(
         return give(&p.name, record.kind, bytes, value).map(|()| Vec::new());
     }
     if matches!(p.rest, Some(Rest::Spaces | Rest::Initialized)) {
-        bytes.fill(b' ');
+        bytes.fill(charset::local(b' '));
     }
     if p.rest == Some(Rest::Initialized) {
         let is_number = |k: &Kind| matches!(k, Kind::Number(_) | Kind::Floating(_)) || k.numeric_editing().is_some();

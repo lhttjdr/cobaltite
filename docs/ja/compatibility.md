@@ -2741,6 +2741,10 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
   - ゾーン 10 進数の数字は `X"F0"` から `X"F9"` で、符号はメインフレームと同じく数字の中にあります：正の数は `X"C0"` から `X"C9"`、負の数は `X"D0"` から `X"D9"` です（HRLHLHCLANU933）。分離符号は `X"4E"` または `X"60"` です。このとき `SIGN"ASCII"` の符号の付いた数字は読みません。`SIGN` がそう書いているのは ASCII のデータについてだけだからです。
   - 文字はバイトで比較します。つまり EBCDIC の順序で、小文字、大文字、それから数字です（8.11.3）。`ALPHABET … IS NATIVE` はこの順序です。このとき `STANDARD-1`、`STANDARD-2`、`ASCII` は拒否します。
   - `DISPLAY` とリテラル付きの `STOP` は表示するものを ASCII に、`ACCEPT` は受け取ったものを EBCDIC に変換します。数でも同じです。項目の中のプログラム名は `CALL`、`CANCEL`、`SET … TO ENTRY` のときに変換します。リテラルは名前そのものです。
+  - 入力の記述がプログラムに与えるものは、すべてのデータと同じく EBCDIC です。`run` でもコンパイルしたプログラムでも同じです。
+    - `parm`、`parameters`、存在しないプログラムが `calls` で設定するもの：テキストは変換します。集団項目や編集項目に入れるときも同じで、`rest = "spaces"` は `X"40"` です。
+    - 数は `MOVE` と同じように入れます。ゾーン数字は `X"F0"` から `X"F9"` で符号は IBM の形、パック数と 2 進数はそのままです。`{ hex = … }` はバイトそのものです。
+    - ASCII 以外の文字を含むテキストは、リテラルと同じく、最初のプログラムが始まる前に拒否します。
   - 行順ファイル、`ADVANCING` で書くファイル、プリンターのレコードはディスク上では ASCII です：`READ` の後で変換し、`WRITE`、`REWRITE`、報告書の行は書く前に変換します（8.11.1）。そのため末尾の空白を省くこと、タブを空白にすること、制御文字の前に NUL を置くことは ASCII のレコードと同じです：`X"05"` は NUL とタブとして書かれます。`FILE STATUS` はすべてのデータと同じく EBCDIC で、ファイル名はリテラルでも項目の中でも ASCII に変換します。
   - 「Both the called and the calling programs must be compiled with the same setting for the CHARSET directive」（8.11.1）。そのため一つの実行の文字集合は一つで、`run` もコンパイルしたプログラムも、両方が混ざったプログラムは拒否します。
   - DISPLAY 形式の表（HRLHLHACHA01）は、`X"C0"` と `X"D0"` を Net Express 3.1、Visual COBOL 8.0 と 11.0、Enterprise Developer 11.0 のマニュアルでは `(` と `)`、Object COBOL 4.1 と Server Express 2.0 のマニュアル（lracha）では `{` と `}` としています。`{` と `}` を採ります：符号の表（HRLHLHCLANU933）がこれらのバイトに示すのはそれで、CDRA も同じです。一方 `(` と `)` は CCSID 37 では `X"4D"` と `X"5D"` です。

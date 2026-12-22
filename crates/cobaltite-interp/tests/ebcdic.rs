@@ -332,3 +332,68 @@ fn intrinsic_functions() {
     let expected = "UPPER\nab1 \n 1Ba\naB1|\nNUMVAL\nNUMVAL-C\nORD\nCHAR\nORD-MAX\n1\nLENGTH\nDATE\n";
     assert_eq!(shown(&source(EBCDIC, data, procedure, ""), b""), expected);
 }
+
+/// What the programs show with this description of the input, or how they fail.
+fn shown_described(source: &str, toml: &str) -> String {
+    let programs = lowered(source).unwrap_or_else(|e| panic!("{e:?}"));
+    let description = cobaltite_interp::description::Description::parse(&format!("format = 1\n{toml}"), "in.toml", std::path::Path::new("")).unwrap();
+    let mut described = cobaltite_interp::Described::new(description);
+    let mut out = Vec::new();
+    let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: Some(&mut described), terminal: None };
+    match run_in(&programs, world) {
+        Err(Failure::Program { text, .. } | Failure::Input(text)) => out.extend(text.bytes()),
+        other => other.map(|_| ()).unwrap(),
+    }
+    String::from_utf8(out).unwrap()
+}
+
+/// What a program which is not there sets, as the description tells, is EBCDIC as all data (HRCDRHCDIR1T; prnals
+/// 8.11 of Server Express 2.0): texts are converted, also into a group and an edited item, zoned numbers have the
+/// digits F0 to F9 and the sign of IBM, packed and binary numbers are as they are.
+#[test]
+fn described_calls_hrcdrhcdir1t() {
+    let data = "01 A PIC X(4).\n01 N PIC S9(3).\n01 NX REDEFINES N PIC X(3).\n01 P PIC S9(3) COMP-3.\n01 PX REDEFINES P PIC X(2).\n\
+                01 B PIC S9(4) COMP.\n01 BX REDEFINES B PIC X(2).\n01 G.\n   05 G1 PIC X(2).\n   05 G2 PIC 9(2).\n01 E PIC ZZ9.\n01 EX REDEFINES E PIC X(3).";
+    let procedure = "    CALL 'SUB' USING A N P B G E\n    IF A = X'C1C24040' DISPLAY 'TEXT' END-IF\n    IF NX = X'F0F1D2' DISPLAY 'ZONED' END-IF\n\
+                     \x20   IF PX = X'012D' DISPLAY 'PACKED' END-IF\n    IF BX = X'0102' DISPLAY 'BINARY' END-IF\n\
+                     \x20   IF G = X'E7E8F1F2' AND G2 = 12 DISPLAY 'GROUP' END-IF\n    IF EX = X'40F4F2' DISPLAY 'EDITED' END-IF\n\
+                     \x20   IF RETURN-CODE = 4 DISPLAY 'CODE' END-IF\n    DISPLAY A '|' G '|' E\n    MOVE 0 TO RETURN-CODE";
+    let toml = "[[calls]]\nprogram = 'SUB'\nreturn-code = 4\n[calls.sets]\nA = 'AB'\nN = -12\nP = -12\nB = 258\nG = 'XY12'\nE = ' 42'";
+    let expected = "TEXT\nZONED\nPACKED\nBINARY\nGROUP\nEDITED\nCODE\nAB  |XY12| 42\n";
+    assert_eq!(shown_described(&source(EBCDIC, data, procedure, ""), toml), expected);
+    // With CHARSET"ASCII" the same texts are ASCII.
+    let ascii = procedure.replace("X'C1C24040'", "'AB'").replace("NX = X'F0F1D2'", "N = -12").replace("X'E7E8F1F2'", "'XY12'").replace("X'40F4F2'", "' 42'");
+    assert_eq!(shown_described(&source("CHARSET\"ASCII\"", data, &ascii, ""), toml), expected);
+}
+
+/// The first program gets `parm` and `parameters` in EBCDIC: the length of `parm` is binary, its text converted; a
+/// `rest` of spaces is X"40" (HRCDRHCDIR1T; prnals 8.11).
+#[test]
+fn described_parameters_hrcdrhcdir1t() {
+    let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+    let program = |using: &str, procedure: &str| {
+        format!("      $SET {EBCDIC}\n")
+            + &lines(&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L.\n   05 LL PIC S9(4) COMP.\n   05 LC PIC X(6).\nPROCEDURE DIVISION USING {using}.\n{procedure}\n    STOP RUN."))
+    };
+    let parm = program("L", "    IF LL = 4 AND LC(1:4) = X'C16BF4F2' DISPLAY 'PARM' END-IF\n    DISPLAY LC(1:LL)");
+    assert_eq!(shown_described(&parm, "parm = 'A,42'"), "PARM\nA,42\n");
+    let given = program("L", "    IF LC = X'A7A840404040' AND LL = 3 DISPLAY 'PARAMETER' END-IF\n    DISPLAY LC '|'");
+    let toml = "[[parameters]]\nname = 'L'\nrest = 'spaces'\n[parameters.values]\nLL = 3\nLC = 'xy'";
+    assert_eq!(shown_described(&given, toml), "PARAMETER\nxy    |\n");
+}
+
+/// A text of the description with characters beyond ASCII is refused before the first program starts: which
+/// characters of the code page 437 of the manual (prnals 8.11) those of UTF-8 are is not known here, as for literals
+/// (HRCDRHCDIR1T).
+#[test]
+fn described_beyond_ascii_refused_hrcdrhcdir1t() {
+    let program = source(EBCDIC, "01 A PIC X(4).", "    DISPLAY 'STARTED'\n    CALL 'SUB' USING A", "");
+    let expected = "not supported: the text \"\u{c4}\" for A in the call of SUB in the description of the input with CHARSET\"EBCDIC\", as only ASCII is converted to EBCDIC here";
+    assert_eq!(shown_described(&program, "[[calls]]\nprogram = 'SUB'\n[calls.sets]\nA = '\u{c4}'"), expected);
+    let expected = "not supported: the text \"\u{c4}\" for `parm` in the description of the input with CHARSET\"EBCDIC\", as only ASCII is converted to EBCDIC here";
+    let lines = "      $SET CHARSET\"EBCDIC\"\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       LINKAGE SECTION.\n       01 L PIC X(8).\n       PROCEDURE DIVISION USING L.\n           DISPLAY 'STARTED'\n           STOP RUN.\n";
+    assert_eq!(shown_described(lines, "parm = '\u{c4}'"), expected);
+    // With CHARSET"ASCII" the bytes of UTF-8 are given as they are.
+    let ascii = source("CHARSET\"ASCII\"", "01 A PIC X(4).", "    CALL 'SUB' USING A\n    IF A = X'C3842020' DISPLAY 'AS THEY ARE' END-IF", "");
+    assert_eq!(shown_described(&ascii, "[[calls]]\nprogram = 'SUB'\n[calls.sets]\nA = '\u{c4}'"), "AS THEY ARE\n");
+}

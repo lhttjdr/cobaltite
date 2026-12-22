@@ -3673,6 +3673,12 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   - `DISPLAY` and `STOP` with a literal convert what they show to ASCII, `ACCEPT` converts what it gets to EBCDIC,
     also for a number. The name of a program in an item is converted for `CALL`, `CANCEL` and `SET … TO ENTRY`; a
     literal is the name itself.
+  - What the description of the input gives programs is EBCDIC, as all data, in `run` and in compiled programs alike:
+    - `parm`, `parameters` and what a program which is not there sets by `calls`: texts are converted, also into
+      groups and edited items, and `rest = "spaces"` is `X"40"`;
+    - numbers are put as by a `MOVE`: zoned digits `X"F0"` to `X"F9"` with the sign of IBM, packed and binary numbers
+      as they are; `{ hex = … }` gives the bytes themselves;
+    - a text with characters beyond ASCII is refused before the first program starts, as for literals.
   - Records of line sequential files, of files written with `ADVANCING` and of printers are ASCII on disk: they are
     converted after `READ` and before `WRITE`, `REWRITE` and the lines of reports (8.11.1). So spaces at the end are
     left out, tabs become spaces and a NUL comes before a control character as for ASCII records: `X"05"` is written

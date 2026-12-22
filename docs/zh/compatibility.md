@@ -2730,6 +2730,10 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
   - 区位数的数字是 `X"F0"` 至 `X"F9"`，符号像大型机一样在数字里：正数为 `X"C0"` 至 `X"C9"`，负数为 `X"D0"` 至 `X"D9"`（HRLHLHCLANU933）；分离的符号是 `X"4E"` 或 `X"60"`。此时不读带 `SIGN"ASCII"` 符号的数字，因为 `SIGN` 只对 ASCII 数据这样说。
   - 字符按字节比较，即 EBCDIC 的顺序：小写字母、大写字母，然后是数字（8.11.3）。`ALPHABET … IS NATIVE` 就是这个顺序；此时 `STANDARD-1`、`STANDARD-2` 和 `ASCII` 被拒绝。
   - `DISPLAY` 和带字面量的 `STOP` 把显示的内容转换为 ASCII，`ACCEPT` 把得到的内容转换为 EBCDIC，对数也是如此。项中的程序名在 `CALL`、`CANCEL` 和 `SET … TO ENTRY` 时转换；字面量就是名字本身。
+  - 输入描述给程序的内容和所有数据一样是 EBCDIC，`run` 和编译后的程序相同：
+    - `parm`、`parameters` 以及不存在的程序通过 `calls` 设置的内容：文本会转换，放进组项和编辑项时也一样，`rest = "spaces"` 是 `X"40"`；
+    - 数按 `MOVE` 的方式放入：区位数字是 `X"F0"` 到 `X"F9"`，符号用 IBM 的方式，压缩数和二进制数保持原样；`{ hex = … }` 给出字节本身；
+    - 含 ASCII 以外字符的文本在第一个程序开始之前就被拒绝，和字面量一样。
   - 行顺序文件、用 `ADVANCING` 写的文件和打印机的记录在磁盘上是 ASCII：`READ` 之后转换，`WRITE`、`REWRITE` 和报表的行在写之前转换（8.11.1）。所以末尾空格的省略、制表符变为空格、控制字符前加 NUL 都和 ASCII 记录一样：`X"05"` 写成 NUL 和制表符。`FILE STATUS` 和所有数据一样是 EBCDIC；文件名不论是字面量还是在项中，都转换为 ASCII。
   - “Both the called and the calling programs must be compiled with the same setting for the CHARSET directive”（8.11.1）。所以一次运行只有一种字符集，`run` 和编译后的程序拒绝两种都有的程序。
   - DISPLAY 格式的表（HRLHLHACHA01）中，`X"C0"` 和 `X"D0"` 在 Net Express 3.1、Visual COBOL 8.0 和 11.0、Enterprise Developer 11.0 的手册里是 `(` 和 `)`，在 Object COBOL 4.1 和 Server Express 2.0 的手册（lracha）里是 `{` 和 `}`。我们采用 `{` 和 `}`：符号表（HRLHLHCLANU933）对这两个字节给出的是它们，CDRA 也是如此，而 `(` 和 `)` 在 CCSID 37 中是 `X"4D"` 和 `X"5D"`。

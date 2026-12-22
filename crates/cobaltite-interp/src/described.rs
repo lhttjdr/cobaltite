@@ -231,6 +231,10 @@ impl Machine<'_> {
     /// Makes what the first program is called with.
     pub(crate) fn main_parameters(&mut self) -> Result<(), Failure> {
         let description = self.described.as_ref().map(|d| d.description.clone());
+        // Before anything runs, also for the calls (CHARSET"EBCDIC", HRCDRHCDIR1T).
+        if let Some(d) = &description {
+            given::texts_in_ebcdic(d).map_err(Failure::Input)?;
+        }
         let made = match description {
             _ if self.programs[0].command_line_linkage => self.command_line_parameter(description.as_deref()),
             Some(description) => self.make_parameters(&description),
