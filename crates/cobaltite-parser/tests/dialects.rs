@@ -871,6 +871,18 @@ fn micro_focus_2x_later_syntax_by_level() {
         assert_eq!(at(&content, "MF:19"), [""; 0], "{values}");
         assert_ne!(at(&content, "MF:18"), [""; 0], "{values}");
     }
+    // A constructor: statements without the header of the procedure division from 18 (GUID-123C80FB
+    // of 2.1 to 2.2 Update 2 draws [ procedure-division ], that of 2.3 the header apart). With the
+    // header, and in a method of another name, at every level.
+    let constructor = |body: &str| format!("CLASS-ID C1.\nMETHOD-ID NEW.\n{body}\nEND METHOD.\nEND CLASS C1.\n");
+    let headless = constructor("DISPLAY \"S1\".");
+    assert_eq!(at(&headless, "MF:18"), [""; 0]);
+    assert_ne!(at(&headless, "MF:17"), [""; 0]);
+    assert_ne!(at(&headless, "MF:16"), [""; 0]);
+    let headed = constructor("PROCEDURE DIVISION.\nDISPLAY \"S1\".");
+    assert_eq!(at(&headed, "MF:16"), [""; 0]);
+    let other = "CLASS-ID C1.\nMETHOD-ID M1.\nDISPLAY \"S1\".\nEND METHOD.\nEND CLASS C1.\n";
+    assert_eq!(at(other, "MF:16"), [""; 0]);
 }
 
 /// Syntax which Micro Focus has by the Language Reference of Visual COBOL 8.0

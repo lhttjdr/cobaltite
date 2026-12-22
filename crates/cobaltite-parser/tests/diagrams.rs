@@ -1931,10 +1931,9 @@ fn before_accepted_from_must_precede_the_spec() {
 /// to be emptied. The same holds for JVM families whose picture of 2.1 to 2.2 Update 2 draws less
 /// than that of 2.3, which shares level 18 with 2.2 Update 2, and of which no other page dates
 /// the rest (GUID-123C80FB): levels 16 and 17
-/// are to report it. T0103 took out 46 families: marks by level (Cobol.kg, Directives.kg; the test
+/// are to report it. T0103 took out all 47 families (the list is empty, 2026-12-22): marks by level (Cobol.kg, Directives.kg; the test
 /// micro_focus_2x_later_syntax_by_level of dialects.rs) or `known:` lines with their pages.
 const PARTIAL_OPEN: &[&str] = &[
-    "GUID-123C80FB-2D90-42AA-AA00-E7EE5B532CB8",
 ];
 
 /// The `known:` line which covers a check at the level of a partial version: the same sentence

@@ -552,18 +552,48 @@ end
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 def methodDefinition = %except(GC ACU RM TANDEM ILE MF<11 ISO<2002)
+    # [MF managed COBOL] A constructor (METHOD-ID NEW) has the body of a method, but statements
+    # without the header of the procedure division only from level 18: the constructor of the
+    # managed COBOL reference of 2.1 to 2.2 Update 2 (GUID-123C80FB, page GUID-A70711D9, with bytes
+    # of its own) draws [ procedure-division ]; that of 2.3, with the bytes of 3.0, draws
+    # procedure-division-header and the statements apart.
+    ( %only(MF) (%at constructorStart) methodIdentification constructorBody
+    | methodIdentification methodBody
+    )
+    END METHOD [endName] .
+end
+
+private def constructorStart = [(ID | IDENTIFICATION) DIVISION .] METHOD-ID [.] NEW end
+
+private def methodIdentification =
     ( identificationDivision :
         [header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
         methodIdParagraph
         [optionsParagraph]
         [metadata]                               # [MF] For all source units (HRLHLHPDFX01).
     )
-    
-    methodBody
-    END METHOD [endName] .
 end
 
 private def methodBody =
+    methodData
+    [ procedureDivision
+    | # [MF managed COBOL] The header can be left out.
+      headlessProcedureDivision
+    ]
+end
+
+private def constructorBody =
+    methodData
+    [ procedureDivision
+    | %except(MF<18) (%at sentence) headlessProcedureDivision
+    ]
+end
+
+private def headlessProcedureDivision =
+    ( procedureDivision : (sentence)+ (paragraph)* (section)* )
+end
+
+private def methodData =
     [environmentDivision]
     [ dataDivision
     # [MF] Neither the header of the division nor that of the working-storage section, at levels 20 and 21
@@ -578,10 +608,6 @@ private def methodBody =
     # [MF managed COBOL] The data items come right after the header, without the header of
     # the section: local-data-item of the JVM COBOL reference (GUID-123C80FB, GUID-B1058764).
     | %only(MF) dataDivision : ( (localStorageSection : (recordDescriptionEntry)+) [linkageSection] )
-    ]
-    [ procedureDivision
-    | # [MF managed COBOL] The header can be left out.
-      ( procedureDivision : (sentence)+ (paragraph)* (section)* )
     ]
 end
 
