@@ -523,7 +523,7 @@ Enterprise Developer 9.0 的同一页面相同，10.0 和 11.0 没有这个页�
 | 每字符多字节的编码中固定格式和可变格式的列 | ◐ MF、IBM、GC 和 Pro\*COBOL 按 `--encoding` 的字节计数，包括 UTF-8，副本文件也一样；其他方言用 Koopa 的列。UTF-8：IBM ◐，因为 Enterprise COBOL for z/OS 只读取 EBCDIC 源程序（SC27-8714-03，第 353 页），而直接证据，即列是字节位置（SC28-3117-01，第 648 页），来自 COBOL for Linux on x86 1.2，它不是该方言的版本；GC ✔（cobc 3.2，实测），MF ◐，因为它的页面只对自由格式（UTF8 的 256 字节，`qEqyn_rdUHZxTI1S~ofKyA`）和一般意义上的列（术语表）这样说；Pro\*COBOL 从 11.1 起拒绝非 ASCII 的 UTF-8。制表位也按这些字节计（MF ◐：没有页面直接就制表符这样说）。不执行：跨过区末尾的字符、字节数未知的字符，以及按字节计列时的 UTF-16（[input.md](input.md#源程序的编码)） |
 | 可变格式程序文本的结尾 | ◐ 第 250 列，按字节计数。GC ✔：其后的文本被忽略（cobc 3.2，实测）；MF ◐：其后的文本被拒绝，因为其页面只给出上限 "250 single-byte or 125 double-byte characters"（HRLHLHINTR01U999，`OBGYGeKWSP4ZyaeXvNcpBQ`）；IBM：拒绝，因为不支持其扩展源格式（B 区到第 252 列，SC28-3117-01，第 45 页），`PROCESS` 或 `CBL` 语句中的 `SRCFORMAT` 也被拒绝（SC28-3118-01，第 284 页）；其他方言拒绝。跨第 250 列的字符不执行（[input.md](input.md#源程序的编码)） |
 | 含多字节字符的字面量的续写 | IBM ✔ 拒绝，DBCS 字面量也拒绝（SC28-3117-01，第 48 页；DBCS 字符见 SC27-8713-03，第 58 页）；MF ✔ 续写混合字面量（HRLHLHDBCS01S015，"This restriction has been removed"），拒绝 N 或 G 字面量（HRLHLHDBCS01S012、HRLHLHDBCS01S013）；GC 全部续写（[input.md](input.md#源程序的编码)） |
-| 字面量给出的名字（每字符多于一个字节的编码） | ◐ 降级为该字面量在 `--encoding` 中的字符，与程序名相同：ENTRY（HRLHLHPDF902）、EXTERNAL、METHOD-ID（HRLHLHOOXT07）、类的文件、MAP、国家字面量的 CALL 名、MAPNAME（HRCDRHCDIR8X；含 ASCII 以外字符且超过 8 字节的名字被拒绝，因为没有页面说明按字符还是按字节计数）；入口点名字的 127 字节按该编码计数（HRPGRHPROG03）；不是字符的字节被拒绝。`cobaltite run` 在运行时按该编码读取 CALL、CANCEL、INVOKE、ASSIGN 和环境变量的名字，拒绝不是字符的字节（BKFHFHNAMEU002）；在 UNIX 上文件名以及环境变量的名字和值按程序的字节交给系统，在 Windows 上按字符。编译后的程序也一样；两者对 CD 区域中的名字也如此（atcomm），在该编码下 12 个字节容纳不下的名字被拒绝。Java 也一样，包括类库从数据中取得的名字和程序设置的环境变量，但在 UNIX 上若 JVM 会给出别的字节，则拒绝超出 ASCII 的文件名（见[翻译为 Java](#翻译为-java)）。◐，因为 Java 的通信模块对 CD 中的名字还没有这样做（[input.md](input.md#源程序的编码)） |
+| 字面量给出的名字（每字符多于一个字节的编码） | ◐ 降级为该字面量在 `--encoding` 中的字符，与程序名相同：ENTRY（HRLHLHPDF902）、EXTERNAL、METHOD-ID（HRLHLHOOXT07）、类的文件、MAP、国家字面量的 CALL 名、MAPNAME（HRCDRHCDIR8X；含 ASCII 以外字符且超过 8 字节的名字被拒绝，因为没有页面说明按字符还是按字节计数）；入口点名字的 127 字节按该编码计数（HRPGRHPROG03）；不是字符的字节被拒绝。`cobaltite run` 在运行时按该编码读取 CALL、CANCEL、INVOKE、ASSIGN 和环境变量的名字，拒绝不是字符的字节（BKFHFHNAMEU002）；在 UNIX 上文件名以及环境变量的名字和值按程序的字节交给系统，在 Windows 上按字符。编译后的程序也一样；两者对 CD 区域中的名字也如此（atcomm），在该编码下 12 个字节容纳不下的名字被拒绝。Java 也一样，包括类库从数据中取得的名字和程序设置的环境变量，但在 UNIX 上，若 JVM 会给出别的字节，则拒绝文件名映射之后原样交给文件系统的、超出 ASCII 的文件名部分，并在需要字节时拒绝含有多个编码的字符的名字（见[翻译为 Java](#翻译为-java)）。◐，因为 Java 的通信模块对 CD 中的名字还没有这样做（[input.md](input.md#源程序的编码)） |
 | 字面量中编码有两种码位的字符（Shift_JIS 的 ≒ X'8790'/X'81E0'、纊 X'ED40'/X'FA5C'） | ◐ 解释器在字母数字字面量中保持源程序的码位（VALUE、88、MOVE、比较、DISPLAY、WRITE、`ALL`、78 常量），跨续行、COPY 和 REPLACING；两个码位是两个字符（GUID-8D8BB85B、HRLHLHDBCS0ZU902）。拒绝：不是从文件读取的文本、无法得知的码位、含这种字符的国家字面量（HRLHLHCLANU014F003）。◐ 因为本机代码、Java 和 EXEC SQL 文本尚未测试（[input.md](input.md)） |
 | 其他格式，例如 GnuCOBOL 的 COBOLX | ✘ |
 | 条件编译：`>>IF`、`>>EVALUATE`、`$IF` | ✔ |
@@ -1551,7 +1551,7 @@ Base 和 Behavior 的其他方法被拒绝：
 - `connect` 带输入组件和套接字（21.2.3），或连同输出组件（clbase0a），以及 `connectTo`（clbase0b）把它们连接起来；
 - `signal` 带名字以及可选的一个对象，"in the order that the components were connected together" 调用识别该信号的套接字的方法并传递该对象，不识别的套接字忽略它（21.2.4）；
 - `isOutputSignal` 和 `isInputSignal` 返回 1 或 0（clbase1d、clbase17），`duplicatesOK` 之后重复定义的信号被忽略（clbase0s）；
-- 名字以 null 结尾，"up to 32 characters long"（21.2.1、21.2.2）。
+- 名字以 null 结尾，"up to 32 characters long"（21.2.1、21.2.2），与方法名一样严格按源代码编码读取；同一名字即相同的字节。
 
 `defineOutSignal`、`defineInSignal`、`declareSocket` 和 `signal` 不在 Base 的页面上（clbase00），但该章和 `connect` 的页面把它们发给组件。也查过 Personal COBOL for Windows 1.1（1996）的类库源代码，其中还没有组件框架。
 
@@ -1561,9 +1561,10 @@ Base 和 Behavior 的其他方法被拒绝：
 - 组件未定义的信号；
 - 连接到同一套接字两次的组件；
 - 对带对象的信号没有参数或反之的方法，以及带 RETURNING 的方法；
-- 被 `finalize` 销毁的组件。
+- 被 `finalize` 销毁的组件；
+- 与之前某个名字字符相同而字节不同的名字，例如 X'ED40' 之后的 X'FA5C'（在 Shift_JIS 中都是 U+7E8A），因为各页只说名字以 null 结尾（21.2），没有说这样的两个名字是否相同；以及不是该编码字符的字节。
 
-测试：`micro_focus_components`，以及 `oo-components-mf` 编译后和在 Java 中。
+测试：`micro_focus_components`，`run_time_names_component_signals_in_japanese_clbase0a`（Shift_JIS 和 EUC-JP，也在 Java 中），以及 `oo-components-mf` 编译后和在 Java 中。
 
 #### 委托
 
@@ -2307,7 +2308,7 @@ dbcspicx（`dbcspicx is class "dbcspicx"`，cldbpi00）被拒绝：它的 `size`
 Callback（`Callback is class "callback"`，clcalb00）和 entryCallback（`entryCallback is class "entrycll"`，clentr00），执行如下：
 
 - Callback 的 `new` 接受接收者、消息名和至多六个对象引用，"addresses ... are stored"（clcalb06）；entryCallback 的 `new` 接受入口点名和对象引用（clentr09）；
-- 名字在空格处结束，因为 `getMessage` 以 81 个字符返回它，"includes the space terminator"（clentr06）；
+- 名字在空格处结束，因为 `getMessage` 以 81 个字符返回它，"includes the space terminator"（clentr06）：返回程序给出的字节，而不是其字符的 UTF-8，方法按这些字符查找（测试 `run_time_names_get_message_gives_the_bytes_of_the_program_clentr06`，也在 Java 中）；
 - `invoke` 把存下的参数（取调用时的值）放在它自己的参数之前，传给接收者的方法或那个程序，并返回其返回值（clcalb05、clentr08）；`new` 超过六个参数、`invoke` 超过九个参数时引发异常。
 
 另外执行：
@@ -3536,7 +3537,7 @@ HRRTRHRTCF02 的 53 个调节项中，以下会改变 Cobaltite 的结果，按�
 | 指针、`ADDRESS OF`、`SET ADDRESS OF` | ◐ 指针是一个数，即 `cobaltite run` 给出的地址，所以显示的地址相同：`SET`、`SET UP BY` 和 `DOWN BY`（Micro Focus 在记录之内）、所有比较、`DISPLAY`、指针的 `MOVE`、含指针的组项整体使用、`INITIALIZE`（也包括 `REPLACING DATA-POINTER`）、带指针的 `CALL`、`LINKAGE SECTION` 和文件的记录、程序使用其地址的参数（这时参数就在实参所在之处，调用者只是继续传递自己的参数时也是如此），给这样的参数的 `BY CONTENT` 和 `BY VALUE` 副本（在调用结束前有自己的存储），参数化节的参数（`BY REFERENCE` 在实参所在之处，`BY CONTENT` 是每个实参各有自己存储的副本），Micro Focus 的 `GIVING ADDRESS OF`、`ALLOCATE` 和 `FREE`，以及 `SET ... TO ENTRY` 和通过指针的 `CALL`。`CANCEL` 之后、以及调用结束后的 `LOCAL-STORAGE` 中已不存在的存储，在使用其地址处结束程序，与解释器相同。被拒绝的有：把指针所指的记录继续传给其地址被使用的参数，因为 Java 不知道它在哪块存储中，以及嵌套在其他程序中的程序的地址 |
 | `BY VALUE`、`RETURNING` | ◐ 数据项需要与形参有相同的描述。对 GnuCOBOL 不能是带数据项的 `RETURNING`。`OMITTED` ✘ |
 | Micro Focus 的 `ENTRY` | ◐ 与 `cobaltite run` 相同（[mfunit.md](mfunit.md#entry)），也可以对数据项中的名字 `CALL`；`CANCEL` 生成新的对象，其入口点要等程序下一次被 `CALL`。另外拒绝：在另一条语句的语句块中的 `ENTRY`（如没有结束符的 `IF` 中），HRLHLHPDF902 规定翻译为 JVM COBOL 时不允许；同一句子中 `ENTRY` 之前的 `NEXT SENTENCE`；对这时可能正在运行的程序、或程序头的 `USING` 之后有数据项的程序的入口点的 `CALL` |
-| 源代码编码（Shift_JIS、EUC-JP）中的程序名、入口点名、方法名和文件名 | ◐ 与 `cobaltite run` 读取的相同（HRLHLHPDF902、HRLHLHOOXT07、BKFHFHNAMEU002）：字面量在翻译时读取，字节不是字符时拒绝；数据项在运行时由运行时库中按 WHATWG 编码标准实现的解码器（`Cobol.nameOf`）读取，对所有一字节和两字节序列都与 `cobaltite run` 的相同（`names_in_source_encoding`）。只支持 UTF-8、Shift_JIS、EUC-JP、ISO-8859-1 和 US-ASCII；其他编码在运行时读取名字的地方拒绝。在 UNIX 上，超出 ASCII 的文件名以程序的字节交给文件系统；Java 只能给出字符，由 JVM 按其文件名编码（`sun.jnu.encoding`）变成字节，所以这些字节不同时拒绝，例如在 UTF-8 的 JVM 上运行的 Shift_JIS 程序。类库从数据中取得的名字（"respondsTo" clbeha0m、"implements" clbeha0b、Callback clcalb06、entryCallback clentr09、SortedCollection）以及程序设置的环境变量的名字和值（`DISPLAY UPON ENVIRONMENT-NAME` 和 `ENVIRONMENT-VALUE`，HRLHLHPDF80D；GnuCOBOL 的 `SET ENVIRONMENT`）也这样读取，文件名映射先读这些变量，再读系统的（BKFHFHNAMEU002）。解释器 `run_time_names_*` 的程序在两边运行并比较（`check_groups`）。尚不支持：从参数、命令行和环境变量 `ACCEPT`，以及 `DISPLAY UPON ARGUMENT-NUMBER` 和 `COMMAND-LINE` |
+| 源代码编码（Shift_JIS、EUC-JP）中的程序名、入口点名、方法名和文件名 | ◐ 与 `cobaltite run` 读取的相同（HRLHLHPDF902、HRLHLHOOXT07、BKFHFHNAMEU002）：字面量在翻译时读取，字节不是字符时拒绝；数据项在运行时由运行时库中按 WHATWG 编码标准实现的解码器（`Cobol.nameOf`）读取，对所有一字节和两字节序列都与 `cobaltite run` 的相同（`names_in_source_encoding`）。只支持 UTF-8、Shift_JIS、EUC-JP、ISO-8859-1 和 US-ASCII；其他编码在运行时读取名字的地方拒绝。在 UNIX 上，超出 ASCII 的文件名以程序的字节交给文件系统；Java 只能给出字符，由 JVM 按其文件名编码（`sun.jnu.encoding`）变成字节，所以这些字节不同时拒绝，例如在 UTF-8 的 JVM 上运行的 Shift_JIS 程序；它检查文件名映射之后交给文件系统的部分，所以 `dd_` 映射为 ASCII 路径的日文元素可以打开。在解释器使用字节的地方（程序设置的变量、文件名的部分、在 UNIX 上查找的系统变量），含有多个编码的字符（Shift_JIS 的 X'ED40' 和 X'FA5C' 都是 U+7E8A）的名字被拒绝。类库从数据中取得的名字（"respondsTo" clbeha0m、"implements" clbeha0b、Callback clcalb06、entryCallback clentr09、SortedCollection）以及程序设置的环境变量的名字和值（`DISPLAY UPON ENVIRONMENT-NAME` 和 `ENVIRONMENT-VALUE`，HRLHLHPDF80D；GnuCOBOL 的 `SET ENVIRONMENT`）也这样读取，文件名映射先读这些变量，再读系统的（BKFHFHNAMEU002）；组件框架的信号、套接字和方法名（clbase0a）也一样；Callback 的 `getMessage` 返回程序的字节（clentr06）。解释器 `run_time_names_*` 的程序在两边运行并比较（`check_groups`）。尚不支持：从参数、命令行和环境变量 `ACCEPT`，以及 `DISPLAY UPON ARGUMENT-NUMBER` 和 `COMMAND-LINE` |
 | 嵌套程序，带 `COMMON` 和 `GLOBAL` | ✔ |
 | 类、方法、`INVOKE`、对象引用 | ◐ Micro Focus 的用 COBOL 写的类，以及类库的 Base、Behavior、NilObject、CharacterArray、ByteArray、Dictionary、IdentityDictionary、SystemDictionary、SymbolTable、Association、CobolComp5Association、Bag、Array、OrderedCollection、SortedCollection、ValueSet、IdentitySet、COBOLComp5、SignedCobolComp5、cobolcompx、cobolpicx、CobolPicX32 和 PicXToObject，以及 Callback、entryCallback、Filename 和带 Base 的 "raiseException" 的 ExceptionManager（运行时让代码调用它们的排序方法、方法、程序和异常处理程序），与 `run` 相同；方法可以调用自身；方法的 WORKING-STORAGE（它的所有调用共享它）；类的 `PROCEDURE DIVISION`；`WITH DATA`；由 `CALL` 注册的类扩展。拒绝：方法的 WORKING-STORAGE 中的组项或区域、以 `WITH DATA` 继承的组项、表或重定义、类扩展的类 WORKING-STORAGE 或 `PROCEDURE DIVISION`、数据中有组项或表的对象的 "copy"，以及同一段落中名字只有大小写不同的两个方法。`INVOKE` 的 `ON EXCEPTION` 不在 Micro Focus 的格式中，IR 拒绝它。IBM 的 ✘：在 z/OS 上它的类是 Java 类，为它们写的 Java 代码必须适合那些类，见[翻译为 Java](java.md) |
 | `SEQUENTIAL` 和 `LINE SEQUENTIAL` 文件，包括有多种记录布局的 | ✔ |
