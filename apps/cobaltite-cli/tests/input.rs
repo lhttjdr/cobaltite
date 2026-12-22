@@ -1315,6 +1315,9 @@ fn cobsql_chooses_pro_cobol() {
     let (code, _, messages) = run(&["--precompiler-option", "MODE=ANSI", "--format", "FREE", "f.cob"]);
     assert!(code != 0 && messages.contains("a line of Pro*COBOL in the format FREE with FORMAT=ANSI"), "{messages}");
     refused(&["--sql", "oracle", "c.cob"]);
+    // The file of --input is a description, not a source.
+    p.write("in.toml", "format = 1\n");
+    refused(&["--input", "in.toml", "c.cob"]);
     refused(&["--directives", "P(cobsql) END-C ENDP", "--precompiler-option", "MODE=ANSI", "p.cob"]);
     let usage = |arguments: &[&str], text: &str| {
         let (code, _, messages) = run(arguments);
@@ -1326,6 +1329,8 @@ fn cobsql_chooses_pro_cobol() {
     // END_OF_FETCH of END-C reaches Pro*COBOL, and so cannot be given again.
     usage(&["--precompiler-option", "END_OF_FETCH=1403", "c.cob"], "the option END_OF_FETCH of Pro*COBOL both in PREPROCESS(cobsql)");
     usage(&["c.cob", "p.cob"], "but not in");
+    // NOPREPROCESS cannot be in $SET, and no page tells whether it takes back PREPROCESS(cobsql) from outside (HRCDRHCDIR56).
+    usage(&["--directives", "P(cobsql) END-C ENDP NOPREPROCESS", "p.cob"], "NOPREPROCESS with PREPROCESS(cobsql)");
     // Not from a copybook, nor where there is none.
     usage(&["--preprocess", "-I", ".", "--precompiler-option", "MODE=ANSI", "copied.cob"], "--precompiler-option is only for --sql oracle");
     usage(&["--precompiler-option", "MODE=ANSI", "p.cob"], "--precompiler-option is only for --sql oracle");

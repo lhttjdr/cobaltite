@@ -217,19 +217,19 @@ fn cobsql_pre_scan_of_the_start() {
     use cobaltite_rules::cobsql::{leading_sets, Layout};
     let first = format!("{:<72}{}", "000100$SET P(cobsql) END-C MODE=ANSI ENDP", "SEQ00001");
     let fixed = format!("{first}\n      * comment\n\n      $DISPLAY X\n      $SET NOSEG *> why\n       IDENTIFICATION DIVISION.\n      $SET LATER\n");
-    assert_eq!(leading_sets(&fixed, Layout::Fixed), ["P(cobsql) END-C MODE=ANSI ENDP", "NOSEG"]);
-    assert_eq!(leading_sets(&fixed, Layout::Variable), [format!("P(cobsql) END-C MODE=ANSI ENDP{}SEQ00001", " ".repeat(31)), "NOSEG".to_string()]);
+    assert_eq!(leading_sets(fixed.as_bytes(), Layout::Fixed), ["P(cobsql) END-C MODE=ANSI ENDP", "NOSEG"]);
+    assert_eq!(leading_sets(fixed.as_bytes(), Layout::Variable), [format!("P(cobsql) END-C MODE=ANSI ENDP{}SEQ00001", " ".repeat(31)), "NOSEG".to_string()]);
     // Not in column 7, or in a literal *>.
-    assert_eq!(leading_sets("       $SET P(cobsql)\n", Layout::Fixed), [""; 0]);
-    assert_eq!(leading_sets("      $SET CONSTANT A \"*>\"\n", Layout::Fixed), ["CONSTANT A \"*>\""]);
+    assert_eq!(leading_sets("       $SET P(cobsql)\n".as_bytes(), Layout::Fixed), [""; 0]);
+    assert_eq!(leading_sets("      $SET CONSTANT A \"*>\"\n".as_bytes(), Layout::Fixed), ["CONSTANT A \"*>\""]);
     let free = "*> first\n* old comment\n$set p(cobsql) end-c\n$SET NOSEG\nIDENTIFICATION DIVISION.\n";
-    assert_eq!(leading_sets(free, Layout::Free), ["p(cobsql) end-c", "NOSEG"]);
-    assert_eq!(leading_sets("  $SET P(cobsql)\n", Layout::Free), [""; 0]);
+    assert_eq!(leading_sets(free.as_bytes(), Layout::Free), ["p(cobsql) end-c", "NOSEG"]);
+    assert_eq!(leading_sets("  $SET P(cobsql)\n".as_bytes(), Layout::Free), [""; 0]);
     // SOURCEFORMAT changes how the next lines are read.
-    assert_eq!(leading_sets("      $SET SOURCEFORMAT\"FREE\"\n$SET P(cobsql)\n", Layout::Fixed), ["SOURCEFORMAT\"FREE\"", "P(cobsql)"]);
+    assert_eq!(leading_sets("      $SET SOURCEFORMAT\"FREE\"\n$SET P(cobsql)\n".as_bytes(), Layout::Fixed), ["SOURCEFORMAT\"FREE\"", "P(cobsql)"]);
     // Where it ends.
     for stop in ["       COPY X.\n", "      $IF X DEFINED\n", "      >>SOURCE FREE\n", "       IDENTIFICATION DIVISION.\n"] {
-        assert_eq!(leading_sets(&format!("{stop}      $SET P(cobsql)\n"), Layout::Fixed), [""; 0], "{stop}");
+        assert_eq!(leading_sets(format!("{stop}      $SET P(cobsql)\n").as_bytes(), Layout::Fixed), [""; 0], "{stop}");
     }
 }
 
@@ -239,15 +239,15 @@ fn cobsql_pre_scan_of_the_start() {
 #[test]
 fn cobsql_chosen_before_parsing() {
     use cobaltite_rules::cobsql::{chosen, of_source, Layout};
-    assert_eq!(chosen(&["NOSEG".into()], &["NOSEG".into()]), None);
-    let c = chosen(&["P(cobsql) END-C MODE=ANSI ENDP".into()], &[]).unwrap();
+    assert_eq!(chosen(&["NOSEG".into()], &["NOSEG".into()]), Ok(None));
+    let c = chosen(&["P(cobsql) END-C MODE=ANSI ENDP".into()], &[]).unwrap().unwrap();
     assert_eq!(c.precompiler_options, ["MODE=ANSI"]);
-    let c = chosen(&["P(cobsql) END-C MODE=ANSI ENDP".into()], &["P(cobsql) CSQLT=SYBASE CSQLT=ORA8 END-C END_OF_FETCH=100 ENDP".into()]).unwrap();
+    let c = chosen(&["P(cobsql) END-C MODE=ANSI ENDP".into()], &["P(cobsql) CSQLT=SYBASE CSQLT=ORA8 END-C END_OF_FETCH=100 ENDP".into()]).unwrap().unwrap();
     assert_eq!((c.precompiler_options, c.wrong_type), (vec!["MODE=ANSI".to_string(), "END_OF_FETCH=100".to_string()], Some("ORA8".to_string())));
-    let c = of_source(&[], "      $SET P(cobsql) CSQLT=ORA8 CSQLT=ORACLE\n       IDENTIFICATION DIVISION.\n", Layout::Fixed).unwrap();
+    let c = of_source(&[], b"      $SET P(cobsql) CSQLT=ORA8 CSQLT=ORACLE\n       IDENTIFICATION DIVISION.\n", Layout::Fixed).unwrap().unwrap();
     assert_eq!(c, Cobsql::default());
     // Options which Pro*COBOL does not take are not passed; why is told where the source is checked.
-    assert_eq!(chosen(&[], &["P(cobsql) END-C END_OF_FETCH=99 ENDP".into()]).unwrap().precompiler_options, [""; 0]);
+    assert_eq!(chosen(&[], &["P(cobsql) END-C END_OF_FETCH=99 ENDP".into()]).unwrap().unwrap().precompiler_options, [""; 0]);
 }
 
 /// Options for Pro*COBOL both in PREPROCESS(cobsql) and given elsewhere (the command line, a project) are refused,
@@ -260,4 +260,37 @@ fn cobsql_options_named_twice() {
     assert_eq!(named_twice(&cobsql, &[&["END_OF_FETCH=100".to_string(), "DEFINE=Y".to_string()]]), None);
     let why = named_twice(&cobsql, &[&[], &["mode=oracle".to_string()]]).unwrap();
     assert!(why.contains("the option MODE of Pro*COBOL") && why.contains("qfm1742952511753"), "{why}");
+}
+
+/// Columns are bytes in Micro Focus (Dialect::counts_bytes), so in fixed format a line with characters of more than
+/// one byte ends at its 72nd byte; SOURCEFORMAT in a literal changes nothing; SOURCEFORMAT of the directives from
+/// outside the source counts for its first line, as these come first (GUID-BC811861 of Visual COBOL 8.0).
+#[test]
+fn cobsql_pre_scan_bytes_and_formats() {
+    use cobaltite_rules::cobsql::{leading_sets, of_source, Layout};
+    // 6 + "$SET CONSTANT A " (16) + a literal of 24 characters of 2 bytes each in quotes (50) = 72 bytes, then ` X`.
+    let line = format!("000100$SET CONSTANT A \"{}\" X\n", "é".repeat(24));
+    assert_eq!(leading_sets(line.as_bytes(), Layout::Fixed), [format!("CONSTANT A \"{}\"", "é".repeat(24))]);
+    let quoted = "      $SET CONSTANT A \"SOURCEFORMAT(FREE)\"\n$SET P(cobsql)\n";
+    assert_eq!(leading_sets(quoted.as_bytes(), Layout::Fixed), ["CONSTANT A \"SOURCEFORMAT(FREE)\""]);
+    let free = b"$SET P(cobsql) END-C MODE=ANSI ENDP\nIDENTIFICATION DIVISION.\n";
+    assert_eq!(of_source(&[], free, Layout::Fixed), Ok(None));
+    let c = of_source(&["SOURCEFORMAT\"FREE\"".into()], free, Layout::Fixed).unwrap().unwrap();
+    assert_eq!(c.precompiler_options, ["MODE=ANSI"]);
+}
+
+/// NOPREPROCESS with PREPROCESS(cobsql) is refused: it cannot be in `$SET` ("$SET: No (with NOPREPROCESS)",
+/// HRCDRHCDIR56 of Visual COBOL 11.0; cyadir of Server Express 2.0), and no page tells whether, from outside the
+/// source, it takes back a PREPROCESS(cobsql) before it. Before it, from outside, it does not matter.
+#[test]
+fn cobsql_with_nopreprocess() {
+    use cobaltite_rules::cobsql::chosen;
+    for (outside, sets) in [(vec!["P(cobsql) END-C ENDP NOPREPROCESS"], vec![]), (vec!["P(cobsql) END-C ENDP", "NOP"], vec![]), (vec![], vec!["P(cobsql) END-C ENDP", "NOPREPROCESS"])] {
+        let outside: Vec<String> = outside.into_iter().map(String::from).collect();
+        let sets: Vec<String> = sets.into_iter().map(String::from).collect();
+        let why = chosen(&outside, &sets).unwrap_err();
+        assert!(why.contains("NOPREPROCESS") && why.contains("HRCDRHCDIR56"), "{outside:?} {sets:?}: {why}");
+    }
+    assert!(chosen(&["NOPREPROCESS".into(), "P(cobsql) END-C ENDP".into()], &[]).unwrap().is_some());
+    assert_eq!(chosen(&["NOPREPROCESS".into()], &[]), Ok(None));
 }

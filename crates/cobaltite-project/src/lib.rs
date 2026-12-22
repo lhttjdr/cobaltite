@@ -105,24 +105,31 @@ impl Project {
     }
 
     /// The settings for a file. The last exception which has something to
-    /// say about it wins. With PREPROCESS(cobsql), as [`Project::settings_with`] has it; where that cannot be
-    /// taken, those of the configuration alone, and the program is refused where its directives are checked.
+    /// say about it wins. With PREPROCESS(cobsql), as [`Project::settings_with`] has it.
     pub fn settings_for(&self, path: &Path) -> ParserSettings {
-        let s = self.configured(path);
-        self.with_cobsql(path, s.clone()).unwrap_or(s)
+        self.settings_with(path, &[])
     }
 
     /// As [`Project::settings_for`], with the options for Pro*COBOL of the command line after those of the
     /// configuration. PREPROCESS(cobsql) of Micro Focus, in the directives from outside the source or at its start,
     /// makes the precompiler of Oracle, Pro*COBOL, run (qfm1742952511753): then `sql` is Oracle, and the options
-    /// which it passes to Pro*COBOL are the lowest level of them. Gives why that cannot be: another `sql`, or an
-    /// option for Pro*COBOL named there and elsewhere too (cobaltite_rules::cobsql::named_twice).
-    pub fn settings_with(&self, path: &Path, command_line: &[String]) -> Result<ParserSettings, String> {
+    /// which it passes to Pro*COBOL are the lowest level of them. Where that cannot be (another `sql` than
+    /// `none`, the default; an option for Pro*COBOL named there and elsewhere too, see
+    /// cobaltite_rules::cobsql::named_twice; NOPREPROCESS with it), the settings are those of the configuration
+    /// with the reason in `refused`, so that the file is not read with them and the reason is told.
+    pub fn settings_with(&self, path: &Path, command_line: &[String]) -> ParserSettings {
         let mut s = self.configured(path);
         if !command_line.is_empty() {
             s.precompiler_options.push(command_line.to_vec());
+            self.imply_format(path, &mut s);
         }
-        self.with_cobsql(path, s)
+        match self.with_cobsql(path, s.clone()) {
+            Ok(chosen) => chosen,
+            Err(why) => {
+                s.refused.push(why);
+                s
+            }
+        }
     }
 
     /// `s` with what PREPROCESS(cobsql) says for the file, see [`Project::settings_with`].
@@ -135,7 +142,8 @@ impl Project {
         let cobdir = std::env::var_os("COBDIR").map(PathBuf::from);
         // What is wrong with them is told when the file is read (cobaltite_backend::session::directives).
         let outside = cobaltite_rules::directives::Directives::gather(Path::new(&s.directives_folder), cobdir.as_deref(), &s.directives).map(|d| d.outside).unwrap_or_default();
-        // The directives are at the start; 64 KiB of it are more than enough.
+        // The directives are at the start; 64 KiB of it are more than enough. The file as it is saved: see
+        // docs/todo.md for the text of an editor.
         let mut head = Vec::new();
         let _ = std::fs::File::open(path).and_then(|f| f.take(64 * 1024).read_to_end(&mut head));
         let layout = match s.format {
@@ -143,7 +151,9 @@ impl Project {
             cobaltite_api::SourceFormat::Variable => Layout::Variable,
             _ => Layout::Fixed,
         };
-        let Some(cobsql) = of_source(&outside, &String::from_utf8_lossy(&head), layout) else { return Ok(s) };
+        let Some(cobsql) = of_source(&outside, &head, layout)? else { return Ok(s) };
+        // `sql = "none"` is the default, which the cobaltite.toml that a project proposes also writes (crate::detect),
+        // so it is no other precompiler.
         if !matches!(s.sql, cobaltite_api::SqlPrecompiler::None | cobaltite_api::SqlPrecompiler::Oracle) {
             return Err(format!(
                 "sql = {:?} and PREPROCESS(cobsql), with which the precompiler of Oracle, Pro*COBOL, runs (qfm1742952511753), disagree.",
@@ -160,6 +170,7 @@ impl Project {
         self.imply_format(path, &mut s);
         Ok(s)
     }
+
 
     /// The settings of the configuration for a file.
     fn configured(&self, path: &Path) -> ParserSettings {
@@ -202,6 +213,7 @@ impl Project {
                 g => self.resolve(g).to_string_lossy().into_owned(),
             },
             custom_columns: c.columns.clone(),
+            refused: Vec::new(),
         };
         let relative = self.relative(path);
         for (o, globs) in c.overrides.iter().zip(&self.overrides) {

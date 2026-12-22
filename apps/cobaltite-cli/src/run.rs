@@ -155,10 +155,11 @@ impl Reader<'_> {
             Reader::Project(project, session, options, target) => {
                 let full = full_name(file);
                 // Those of the command line come after those of the project; PREPROCESS(cobsql) may choose Pro*COBOL.
-                let mut settings = project.settings_with(Path::new(&*full), &options[..]).map_err(|e| {
-                    complain(&format!("{}: {e}", file.display()));
-                    ExitCode::from(3)
-                })?;
+                let mut settings = project.settings_with(Path::new(&*full), &options[..]);
+                if let Some(why) = settings.refused.first() {
+                    complain(&format!("{}: {why}", file.display()));
+                    return Err(ExitCode::from(3));
+                }
                 // FORMAT=VARIABLE of them may give the format (Project::imply_format).
                 project.imply_format(Path::new(&*full), &mut settings);
                 let failed = |e: cobaltite_api::ApiError| {

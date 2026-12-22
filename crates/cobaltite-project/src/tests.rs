@@ -536,7 +536,7 @@ fn cobsql_chooses_pro_cobol() {
     let p = Project::new(&f.0, Config::parse(text).unwrap()).unwrap();
     let s = p.settings_for(&f.0.join("a.cbl"));
     assert_eq!((s.sql, s.precompiler_options), (SqlPrecompiler::Oracle, vec![vec!["MODE=ANSI".to_string()], vec!["END_OF_FETCH=1403".to_string()]]));
-    let s = p.settings_with(&f.0.join("free/a.cbl"), &["MODE=ANSI".to_string()]).unwrap();
+    let s = p.settings_with(&f.0.join("free/a.cbl"), &["MODE=ANSI".to_string()]);
     assert_eq!((s.sql, s.format, s.precompiler_options), (SqlPrecompiler::Oracle, SourceFormat::Free, vec![vec!["END_OF_FETCH=100".to_string()], vec![], vec!["MODE=ANSI".to_string()]]));
     let none = Project::new(&f.0, Config::parse("[source]\ndialect = \"mf\"\n").unwrap()).unwrap();
     assert_eq!(none.settings_for(&f.0.join("a.cbl")).sql, SqlPrecompiler::Oracle);
@@ -553,23 +553,42 @@ fn cobsql_chooses_pro_cobol() {
     assert_eq!(ibm.settings_for(&f.0.join("a.cbl")).sql, SqlPrecompiler::None);
 }
 
-/// What cannot be taken with PREPROCESS(cobsql): another precompiler in `sql`, and an option for Pro*COBOL named
-/// both there and in the project or on the command line, as which of them counts is not told (qfm1742952511753).
-/// `settings_for` then gives those of the configuration alone, with which the program is refused where its
-/// directives are checked; `settings_with` tells why.
+/// What cannot be taken with PREPROCESS(cobsql): another precompiler in `sql` (not `none`, the default), and an option for Pro*COBOL named both there and in the project or
+/// on the command line, as which of them counts is not told (qfm1742952511753). The settings are then those of the
+/// configuration with the reason in `refused`, with which no file is read (cobaltite_backend::session::options).
 #[test]
 fn cobsql_conflicts() {
     let source = b"      $SET P(cobsql) END-C MODE=ANSI DEFINE=X ENDP\n       IDENTIFICATION DIVISION.\n".to_vec();
     let f = Folder::new("cobsql-conflicts", &[("a.cbl", &source)]);
     let project = |text: &str| Project::new(&f.0, Config::parse(&format!("[source]\ndialect = \"mf\"\n{text}")).unwrap()).unwrap();
     let file = f.0.join("a.cbl");
+    let refused = |p: &Project, command_line: &[String]| p.settings_with(&file, command_line).refused;
     let db2 = project("sql = \"db2\"\n");
-    assert!(db2.settings_with(&file, &[]).unwrap_err().contains("sql = Db2 and PREPROCESS(cobsql)"));
+    assert!(refused(&db2, &[])[0].contains("sql = Db2 and PREPROCESS(cobsql)"));
     assert_eq!(db2.settings_for(&file).sql, SqlPrecompiler::Db2);
+    // `sql = "none"` is the default, which a proposed cobaltite.toml writes too (detect), so it is no other one.
+    for text in ["", "sql = \"none\"\n", "[[override]]\nfiles = \"*.cbl\"\nsql = \"none\"\n"] {
+        let s = project(text).settings_for(&file);
+        assert_eq!((s.sql, s.refused), (SqlPrecompiler::Oracle, vec![]), "{text}");
+    }
     let twice = project("sql = \"oracle\"\nprecompiler-options = [\"mode=oracle\"]\n");
-    assert!(twice.settings_with(&file, &[]).unwrap_err().contains("the option MODE of Pro*COBOL"));
+    assert!(refused(&twice, &[])[0].contains("the option MODE of Pro*COBOL"));
     assert_eq!(twice.settings_for(&file).precompiler_options, [vec!["mode=oracle".to_string()]]);
     let plain = project("sql = \"oracle\"\n");
-    assert!(plain.settings_with(&file, &["MODE=ORACLE".to_string()]).unwrap_err().contains("MODE"));
-    assert_eq!(plain.settings_with(&file, &["DEFINE=Y".to_string()]).unwrap().precompiler_options.len(), 3);
+    assert!(refused(&plain, &["MODE=ORACLE".to_string()])[0].contains("MODE"));
+    let s = plain.settings_with(&file, &["DEFINE=Y".to_string()]);
+    assert_eq!((s.precompiler_options.len(), s.refused), (3, vec![]));
+}
+
+/// SOURCEFORMAT of the directives of the project, which come before the source (GUID-BC811861 of Visual COBOL
+/// 8.0), tells how its first lines are read: a `$SET` in column 1 of free format (qfm1742952511753).
+#[test]
+fn cobsql_in_free_format_by_directives() {
+    let source = b"$SET P(cobsql) END-C MODE=ANSI ENDP\nIDENTIFICATION DIVISION.\n".to_vec();
+    let f = Folder::new("cobsql-free", &[("a.cbl", &source)]);
+    let free = Project::new(&f.0, Config::parse("[source]\ndialect = \"mf\"\ndirectives = [\"SOURCEFORMAT\\\"FREE\\\"\"]\n").unwrap()).unwrap();
+    let s = free.settings_for(&f.0.join("a.cbl"));
+    assert_eq!((s.sql, s.precompiler_options), (SqlPrecompiler::Oracle, vec![vec!["MODE=ANSI".to_string()], vec![]]));
+    let fixed = Project::new(&f.0, Config::parse("[source]\ndialect = \"mf\"\n").unwrap()).unwrap();
+    assert_eq!(fixed.settings_for(&f.0.join("a.cbl")).sql, SqlPrecompiler::None);
 }
