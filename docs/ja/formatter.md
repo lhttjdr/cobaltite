@@ -66,6 +66,10 @@ EXEC ブロック（`EXEC SQL`、`EXEC CICS`、その他の EXEC 文から `END-
 - 知らないエンコーディングは拒否します。そのバイトで桁を数えられないからです（テスト `an_unknown_encoding_is_refused`）。
 - 2 バイトの定数、注記、名前はそれぞれのエンコーディングのバイト列のまま残します。折り返しと詰めものは文字数ではなく桁数で計算します。
 - テキストを元のエンコーディングで書き戻せないファイル（`encode_with` が失敗するもの）は拒否します。
+- エンコーディングに 2 つのコードがある文字は、ファイルのコードのまま残します。Micro Focus ではこの 2 つは別の文字だからです（Visual COBOL の HRLHLHDBCS01S007）。Shift_JIS（CP932）では ≒（X'8790' と X'81E0'）、纊（X'ED40' と X'FA5C'）などです。
+  - 読み込むときにそれぞれのコードを位置ごとに記録し、結果には同じ順序でそのコードを書き戻します。定数でも注記でも同じです。
+  - フォーマッタが動かすのは空白と改行、変えるのは予約語の大文字・小文字だけなので、これらの文字の順序は変わりません。順序が変わった結果（フォーマッタの欠陥）は、コードが分からなくなるため拒否します。
+  - テスト：`two_code_characters_of_shift_jis_keep_their_codes` と `two_code_characters_changed_by_the_result_are_refused`（apps/cobaltite-cli/tests/format.rs）。
 
 ## スタイルのオプション
 
