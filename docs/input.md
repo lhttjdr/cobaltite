@@ -1229,8 +1229,8 @@ A `cobaltite.toml` can also give the version in `sql`, as the command line does:
 | `NESTED` | NO: the SQLCA, ORACA and SQLDA of `EXEC SQL INCLUDE` are not GLOBAL (2-17, 14-23); see above. |
 | `ORACA` | YES: the ORACA is filled (8-17); see above. Also in `EXEC ORACLE OPTION`. |
 | `THREADS` | YES: `ENABLE THREADS` is allowed, and each executable statement must be after a `CONTEXT USE` of a runtime context (12-5, 14-29). Not a micro option of MODE; the default is NO. |
-| `MEMFORPREFETCH` | Nothing, as `PREFETCH`: the memory for the rows which OPEN fetches ahead, for the speed of single row fetches, no default (Programmer's Guide 12.2, 14-35, 14-36). Also in `EXEC ORACLE OPTION`. From 12.1 on, so refused for an older release (`--sql oracle:11.2`); 0 to 4294967294 (the tables of options of 12.1 to 26). |
-| `PREFETCH` | Nothing: it only saves round trips to the server, as OPEN fetches rows ahead (10.2, 5-13; 26, 14.8.50). Also in `EXEC ORACLE OPTION`. No guide from 8.1.5 to 26 says that an error of a later row then comes at the OPEN. It came with 8.1.3 (Programmer's Guide 9.2, xli; 8.1.5, A-2), so it is refused for 8.0.5 and 1.8. 0 to 9999 (8.1.5, 5-20; 10.2, 5-13). From 11.1 on a second section, under Scrollable Cursors, gives 0 to 65535 (11.1, 5-16; 26, 5.6.3) against the 9999 of the first (11.1, 5-13; 26, 5.5.9), and the page of the option gives no range in any guide, so 10000 to 65535 are refused (test `prefetch_ranges_by_release`). |
+| `MEMFORPREFETCH` | Nothing, as `PREFETCH`: the memory for the rows which OPEN fetches ahead, for the speed of single row fetches, no default (Programmer's Guide 12.2, 14-35, 14-36). Also in `EXEC ORACLE OPTION`. From 12.1 on, so refused for an older release (`--sql oracle:11.2`); 0 to 4294967294 (the tables of options of 12.1 to 26). Only the last one counts (26, 14.3.1). |
+| `PREFETCH` | Nothing: it only saves round trips to the server, as OPEN fetches rows ahead (10.2, 5-13; 26, 14.8.50). Also in `EXEC ORACLE OPTION`. No guide from 8.1.5 to 26 says that an error of a later row then comes at the OPEN. It came with 8.1.3 (Programmer's Guide 9.2, xli; 8.1.5, A-2), so it is refused for 8.0.5 and 1.8. 0 to 9999 (8.1.5, 5-20; 10.2, 5-13). From 11.1 on a second section, under Scrollable Cursors, gives 0 to 65535 (11.1, 5-16; 26, 5.6.3) against the 9999 of the first (11.1, 5-13; 26, 5.5.9), and the page of the option gives no range in any guide, so 10000 to 65535 are refused (test `prefetch_ranges_by_release`), also in `PREPROCESS(cobsql)`, where the release is not known yet, as every release refuses them. Only the last one counts (26, 14.3.1). |
 | `FORMAT`, `IRECLEN`, `ORECLEN` | How Pro\*COBOL reads the lines of the source, which has to agree with the format in which Cobaltite reads them: see [COMP5 and FORMAT](#comp5-and-format). Not in `EXEC ORACLE OPTION`. FORMAT=TERMINAL and COMP5 are refused. |
 
 With UNSAFE_NULL=NO, the default, a NULL without an indicator ends the statement with SQLCODE -1405 and
@@ -1246,7 +1246,15 @@ NULL counts (8-9).
 Options which only change the listing, the messages, the generated code or how fast the program runs do nothing. The other options of chapter 14 are decided one by one in the table below, each refusal with its reason and page, as are values which the manual does not allow together.
 
 - A name in none of the tables of options of the guides 8.0.5 to 26 is refused (26, 14.7, Table 14-2).
-- An abbreviation is refused with the name it stands for: Pro\*COBOL allows one "unless the abbreviation is ambiguous" (26, 14.3; 10.2, 14-3), and Cobaltite does not resolve it yet.
+- An abbreviation of a name is the option it stands for; an ambiguous one is refused with the names it could stand for: "You can abbreviate the names of options unless the abbreviation is ambiguous" (26, 14.3; 10.2, 14-3).
+  - This holds on the command line, in a configuration, in `PREPROCESS(cobsql)` and in `EXEC ORACLE OPTION`.
+  - Abbreviations are resolved among the names of all the guides 8.0.5 to 26, so one which only an older release makes unique (PIC for PICX before 11.1) is refused as ambiguous.
+  - Tests `option_abbreviations_by_14_3`, `cobsql_prefetch_range_and_abbreviations`, `inline_options_by_table_14_2`.
+- An option of YES or NO also takes TRUE and 1 for YES, FALSE and 0 for NO: "Some options take Boolean values, which you can represent with the strings YES or NO, TRUE or FALSE, or with the integer literals 1 or 0, respectively" (26, 14.3; 10.2, 14-2).
+  - Every guide says so, from Precompilers 1.8 (chapter 6, "Precompiler Options") and 8.0.5 to 26, so it holds for every release.
+  - It holds on the command line, in a configuration, in `PREPROCESS(cobsql)` and in `EXEC ORACLE OPTION`; messages show YES or NO.
+  - The options are those of `{YES | NO}` (Table 14-2). OUTLINE and PLAN_BASELINE, which also take a name, and the options of numbers keep the value as given. Test `boolean_values_by_14_3`.
+- Of an option given more than once only the last one counts, and only its value is checked (26, 14.3.1), PREFETCH and MEMFORPREFETCH included (test `prefetch_checked_at_the_last_one_by_14_3_1`).
 - An option of a later release than `pro-cobol` is refused for it.
 - `EXEC ORACLE OPTION` in the source can have the options whose page does not say "Cannot be entered inline" (26, 14.8), when they do nothing. ORACA is followed where it stands; SELECT_ERROR and DEFINE are refused there, as an inline option holds for the statements after it in the source (26, 14.6; 10.2, 14-7).
 - Messages show USERID without its password.
