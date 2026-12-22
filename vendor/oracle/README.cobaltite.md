@@ -94,11 +94,17 @@ functions with `&str` and `String` are unchanged.
   after. Their `Read`, `Write` and `SeekInChars` are unchanged and take UTF-8.
 - `ColumnInfo::name_bytes` (`src/statement.rs`) and `DbError::message_bytes` (`src/error.rs`): the
   bytes which ODPI-C gives, beside `name` and `message`, which read them as UTF-8.
-- Tests in `src/sql_type/char_bytes.rs` (`cargo test -p oracle --lib sql_type::char_bytes`; the
-  tests of upstream need its own database and are not run): three without a database, four with
+- Tests in `src/sql_type/char_bytes.rs`: three without a database, four with
   one (`COBALTITE_ORACLE`, ignored without it), which connect in JA16SJIS to the AL32UTF8 database
   of `tools/oracle-db.sh`, so Oracle converts. A database with the character set of the
   connection, where it converts nothing (GUID-372A5104), and X'8790' of the NEC row 13, are tested
   only with a database of JA16SJIS.
+  As the crate is outside the workspace, `cargo test -p oracle` finds no package; from the root:
+  `cp Cargo.lock vendor/oracle/ && cargo test --manifest-path vendor/oracle/Cargo.toml --lib
+  sql_type::char_bytes -- --include-ignored` after `. tools/oracle-db.sh`, and then remove that
+  `Cargo.lock`. The tests of upstream need a database of their own and are left out.
+- The statement cache of ODPI-C: the same SQL text prepared once without `lob_locator` and once
+  with it on one connection gets the cached statement, whose CLOB column is defined as LONG, and
+  the server answers ORA-03106 (measured on Oracle Database Free 23.26.4; the test uses two texts).
 
 The changes are small enough to be offered upstream; that is for the owners of Cobaltite to decide.
