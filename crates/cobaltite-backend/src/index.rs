@@ -387,4 +387,75 @@ mod tests {
         });
         assert!(nodes > 100, "{nodes}");
     }
+
+    /// The callers of the calls in a source, and that the walk up the parents gives the same
+    /// program as the search of the whole tree for every node.
+    fn callers(name: &str, source: &str) -> Vec<(String, String)> {
+        let settings = ParserSettings { preprocessing: true, ..Default::default() };
+        let parsed = Session::default().parse_text(name, source.to_string(), &settings).unwrap();
+        let retained = parsed.retained;
+        let model = crate::semantics::model(&retained, rules(&settings).unwrap());
+        let owners = Owners::new(&model);
+        let mut nodes = 0;
+        visit(retained.tree.as_ref().unwrap(), &mut |n| {
+            nodes += 1;
+            assert_eq!(owners.program_of(n), program_by_search(&model, n), "{name}: {:?}", n.name());
+        });
+        assert!(nodes > 50, "{name}: {nodes}");
+        calls(&retained, &model).into_iter().map(|c| (c.programs.join(" "), c.caller)).collect()
+    }
+
+    // T0158 review: a CALL in DECLARATIVES, and programs which CICS LINK and XCTL start (`by_cics`,
+    // whose place is the value of PROGRAM, deep inside the EXEC CICS statement).
+    const CICS_AND_DECLARATIVES: &str = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAINP.
+       PROCEDURE DIVISION.
+       DECLARATIVES.
+       ERR SECTION.
+           USE AFTER ERROR PROCEDURE ON INPUT.
+       D1.
+           CALL 'DECL1'.
+       END DECLARATIVES.
+       M SECTION.
+       A.
+           EXEC CICS LINK PROGRAM('LINKED') END-EXEC.
+           EXEC CICS XCTL PROGRAM('XCTLD') END-EXEC.
+           GOBACK.
+       END PROGRAM MAINP.
+";
+
+    // T0158 review: a class whose methods are programs inside the object, inside the class.
+    const CLASS: &str = "       IDENTIFICATION DIVISION.
+       CLASS-ID. C.
+       ENVIRONMENT DIVISION.
+       DATA DIVISION.
+       IDENTIFICATION DIVISION.
+       OBJECT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC 9.
+       PROCEDURE DIVISION.
+       IDENTIFICATION DIVISION.
+       METHOD-ID. M1.
+       PROCEDURE DIVISION.
+       P.
+           CALL 'FROMM1'.
+       END METHOD M1.
+       IDENTIFICATION DIVISION.
+       METHOD-ID. M2.
+       PROCEDURE DIVISION.
+       P.
+           CALL 'FROMM2'.
+       END METHOD M2.
+       END OBJECT.
+       END CLASS C.
+";
+
+    #[test]
+    fn the_program_of_calls_by_cics_in_declaratives_and_in_methods() {
+        let expected = [("DECL1", "MAINP"), ("LINKED", "MAINP"), ("XCTLD", "MAINP")];
+        assert_eq!(callers("MAINP.cbl", CICS_AND_DECLARATIVES), expected.map(|(a, b)| (a.to_string(), b.to_string())));
+        let expected = [("FROMM1", "M1"), ("FROMM2", "M2")];
+        assert_eq!(callers("C.cbl", CLASS), expected.map(|(a, b)| (a.to_string(), b.to_string())));
+    }
 }

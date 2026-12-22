@@ -117,12 +117,32 @@ Where the memory went before the steps:
 | peak RSS | 841 → 846 MB | 896 → 698 MB | 5.1–5.2 → 1.8 GB | 10.2 → 1.5 GB |
 | lines of the graph | 648,275 → 493,233 | 502,857 → 134,122 | 4,730,874 → 457,207 | 9,738,084 → 394,945 |
 
+## Language server: the semantic model (2026-12-23)
+
+**The semantic model of a 30,000-line program now takes 1.0–1.4 s, down from 1.9–2.2 s, and of a 10,000-line program 0.29–0.38 s, down from 0.40–0.46 s.** For each name in each EXEC SQL statement of Pro\*COBOL, name resolution went through all paragraphs of the program and made the text of the name again for each one. It now looks the name up in a set of the paragraph names, made once for each program. The results are the same.
+
+- The change: `resolve::references` (cobaltite-semantics) asks whether a name in SQL is a paragraph of the program, because a WHENEVER's paragraph is one of the program of each SQL statement in its scope (Pro\*COBOL Programmer's Guide, G 8-15, 8-17). The search was quadratic: 15% of the samples of `lsp_phases` at 30,000 lines. Name resolution took 21–25 ms at 3,000 lines and 1.06–1.14 s at 30,000; now it takes 8, 30 and 98 ms at 3,000, 10,000 and 30,000 lines.
+- Same result: `lsp_phases` prints a hash of what the server shows of the model: the definitions, uses and messages of the names, and the index entry without its timings. On the 14 programs of the three repositories, each opened and then edited, the builds before and after the change give the same hashes, messages and owners. The test `whenever_labels_of_pro_cobol` (cobaltite-semantics, `tests/model.rs`) pins both cases.
+- An incremental model, made again only for the program that changed, was not built. The measured files have one program each, so it could not shorten an edit. A model also cannot be kept across parses: every parse makes new nodes, and the model holds them in many places.
+- Measured on the build machine (c7a.32xlarge, 128 CPUs), otherwise idle. The profile is `perf` on a build with frame pointers (`RUSTFLAGS="-C force-frame-pointers=yes"`; `perf` needs `kernel.perf_event_paranoid` of 1 or less).
+
+Semantic model (ms, `lsp_phases`, the first program of each repository, opened and edited three times, lowest to highest), before and after on the same machine:
+
+| Program | Before | After |
+|---|---|---|
+| 3,000 lines | 82–88 | 74–79 |
+| 10,000 lines | 398–456 | 295–382 |
+| 30,000 lines | 1,921–2,242 | 1,043–1,360 |
+
+- Latency of an edit until its diagnostics (`lsp_latency.py`, medians of the three places, 3 rounds): 460–465 ms at 3,000 lines, 945–1,026 ms at 10,000 and 2,639–3,012 ms at 30,000. The run of 2026-12-22 below gave 442–459, 952–1,039 and 3,087–3,314 ms. This run's parse was slower (938–1,003 ms at 30,000 lines against 753–840), so the gain shows as 0.3–0.5 s, less than the 0.6–0.9 s of the model.
+- Still superlinear: the use analysis (`uses::analyze`), 16, 78 and 378 ms at 3,000, 10,000 and 30,000 lines. For its remarks about values it walks the flow from each step that passes an item, once for each such step. That needs another algorithm, not a lookup.
+
 ## Language server: latency per edit (2026-12-22)
 
 **An edit now takes 0.45 s to its diagnostics at 3,000 lines, 1.0 s at 10,000 and 3.2 s at 30,000. Before, it took 0.69–0.78 s, 3.3–5.2 s and 24–33 s.** The index entry of the file searched the whole tree once for each CALL and EXEC SQL statement, to find the program it is in. It now goes up the parents of the statement instead. What is left is mostly the semantic model and the parse; a red-green tree is not needed.
 
 - The change: `index::program_of` (cobaltite-backend) took each program and searched its tree for the statement, which is quadratic. Now the programs are looked up by their nodes once, and each statement goes up its parents to the first program on the way: the innermost.
-- Same result: the unit test of `index.rs` compares the walk with the search on every node of a file with nested programs (one named by a literal) and with statements that a copybook brings, copied with REPLACING into two programs. On the 14 programs of the three repositories below, the old and the new `lsp_phases` give the same programs for all calls and tables (the same hash of them).
+- Same result: the unit tests of `index.rs` are the evidence. They compare the walk with the search on every node of three files: one with nested programs (one named by a literal) and statements that a copybook brings, copied with REPLACING into two programs; one with a CALL in DECLARATIVES and programs started by EXEC CICS LINK and XCTL; and one with a class whose methods call programs. A comparison of the old and the new `lsp_phases` on the 14 programs of the three repositories below also gave the same programs for all calls and tables, but the old build was not kept, so it cannot be repeated.
 - The index entry: 253–327 ms → 13–14 ms at 3,000 lines, 2.3–7.9 s → 45–66 ms at 10,000, 21.6–31.0 s → 125–156 ms at 30,000 (single edits).
 
 What the server does after `didChange` (apps/cobaltite-lsp):
@@ -169,7 +189,7 @@ The rest (ms; memory in MB):
 
 What would cut the latency next, in this order:
 
-1. **The semantic model made again only for what changed.** It is now the largest part: 19% at 3,000 lines, 41–45% at 10,000 and 61% at 30,000.
+1. **The semantic model.** It is now the largest part: 19% at 3,000 lines, 41–45% at 10,000 and 61% at 30,000. A quadratic search in it was fixed on 2026-12-23 (see "Language server: the semantic model" above); a model made again only for what changed would not shorten these edits.
 2. **A shorter wait.** The 250 ms are the floor of every edit: 55% of the latency at 3,000 lines, 25% at 10,000 and 8% at 30,000. 100 ms would save 150 ms at every size.
 3. **Parse reuse: nothing to do.** It is wired up already.
 4. **No red-green tree.** It could only shorten the part of the parse after lexing: 59, 150 and 490 ms ([ai-loop.md](ai-loop.md#is-reparsing-the-bottleneck-2026-12-22)), 13–15% of the latency, less than the model at every size.
