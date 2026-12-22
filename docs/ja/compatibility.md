@@ -770,7 +770,7 @@ Micro Focus については、その Language Reference によります：
 - テスト：crates/cobaltite-parser/tests/two_codes.rs。
 
 利用者語と定数の比較も、この 2 つのコードを区別します（T0281）。
-- 名前：データ名、条件名、ファイル名、段落名と節名で、こうした文字のコードだけが異なるものは 2 つの名前です。参照は同じコードで書かれた定義を見つけます。そのコードの定義がない参照は未定義で、メッセージは同じ文字で別のコードの名前があることを伝えます（HRLHLHDBCS01S007）。
+- 名前：データ名、条件名、ファイル名、段落名と節名で、こうした文字のコードだけが異なるものは 2 つの名前です。参照は同じコードで書かれた定義を見つけます。修飾語（`OF`、`IN`）も同じコードで書かれた集団・ファイル・節を見つけます。そのコードの定義がない参照は未定義で、メッセージは同じ文字で別のコードの名前があることを伝えます（HRLHLHDBCS01S007）。
 - 定数はソースのコードを保持するので（T0276）、比較条件、`88 VALUE ... THRU`、`EVALUATE` はバイトを比較します：DBCS 定数 `G"..."` はコードの 2 進値で（HRLHLHDBCS0ZU902）、英数字定数は既定の照合順序で（HRLHLHPDF60C）。こうした文字を含む DBCS 定数は、どちらのコードでも DBCS 定数です。
 - こうした文字を含む国別定数は拒否します：変換表が示されていないためです（HRLHLHCLANU014F003、テスト `national_literals_with_two_code_characters_refused_hrlhlhclanu014f003`）。
 - テスト：crates/cobaltite-interp/tests/two_code_comparisons.rs。

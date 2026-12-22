@@ -172,3 +172,37 @@ fn alphanumeric_literals_two_codes_unequal_hrlhlhpdf60c() {
     let expected: Vec<Vec<u8>> = ["DIFFERENT", "LESS", "NEC", "W-NEC"].iter().map(|s| s.as_bytes().to_vec()).collect();
     assert_eq!(lines, expected, "{lines:?}");
 }
+
+/// HRLHLHDBCS01S007: a qualifier is a name too, so ITEM OF 纊名 (纊 of IBM) is the ITEM of the group
+/// written with 纊 of IBM, not of that with 纊 of NEC; with no group written so, it is not defined.
+#[test]
+fn qualifiers_two_codes_are_two_names_hrlhlhdbcs01s007() {
+    let p = program(&[
+        &[b"$SET DBCS\"3\"".as_slice()],
+        &[b"IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.".as_slice()],
+        &[b"01 ", KOU_NEC, NA, b"."],
+        &[b"    05 ITEM PIC X(3) VALUE 'NEC'."],
+        &[b"01 ", KOU_IBM, NA, b"."],
+        &[b"    05 ITEM PIC X(3) VALUE 'IBM'."],
+        &[b"PROCEDURE DIVISION."],
+        &[b"    DISPLAY ITEM OF ", KOU_IBM, NA],
+        &[b"    DISPLAY ITEM OF ", KOU_NEC, NA],
+        &[b"    STOP RUN."],
+    ]);
+    let lines = shown(p, "qualifiers");
+    assert_eq!(lines, [b"IBM".to_vec(), b"NEC".to_vec()], "{lines:?}");
+
+    let p = program(&[
+        &[b"$SET DBCS\"3\"".as_slice()],
+        &[b"IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.".as_slice()],
+        &[b"01 ", KOU_NEC, NA, b"."],
+        &[b"    05 ITEM PIC X(3) VALUE 'NEC'."],
+        &[b"PROCEDURE DIVISION."],
+        &[b"    DISPLAY ITEM OF ", KOU_IBM, NA],
+        &[b"    STOP RUN."],
+    ]);
+    let f = Folder::new("qualifier-undefined", p);
+    let m = model(&f.0);
+    let texts: Vec<&str> = m.programs[0].issues.iter().map(|i| i.text.as_str()).collect();
+    assert!(texts.iter().any(|t| t.starts_with("ITEM OF \u{7E8A}\u{540D} is not defined") && t.contains("in other codes")), "{texts:?}");
+}

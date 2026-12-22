@@ -770,7 +770,7 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../crates/cobaltite-rules/src
 - 测试：crates/cobaltite-parser/tests/two_codes.rs。
 
 用户定义的名字和字面量的比较也区分这两个编码（T0281）。
-- 名字：数据名、条件名、文件名、段落名和节名，只在这类字符的编码上不同的，是两个名字；引用找到用相同编码写的定义。没有定义使用其编码的引用是未定义的，消息会说明有同样字符但编码不同的名字（HRLHLHDBCS01S007）。
+- 名字：数据名、条件名、文件名、段落名和节名，只在这类字符的编码上不同的，是两个名字；引用找到用相同编码写的定义，限定符（`OF`、`IN`）也找到用相同编码写的组、文件或节。没有定义使用其编码的引用是未定义的，消息会说明有同样字符但编码不同的名字（HRLHLHDBCS01S007）。
 - 字面量保留源程序的编码（T0276），所以关系条件、`88 VALUE ... THRU` 和 `EVALUATE` 比较字节：DBCS 字面量 `G"..."` 按编码的二进制值（HRLHLHDBCS0ZU902），字母数字字面量按本机排序序列（HRLHLHPDF60C）。含这类字符的 DBCS 字面量，在哪个编码下都是 DBCS 字面量。
 - 含这类字符的国家字面量被拒绝：手册没有指出转换它们的表（HRLHLHCLANU014F003；测试 `national_literals_with_two_code_characters_refused_hrlhlhclanu014f003`）。
 - 测试：crates/cobaltite-interp/tests/two_code_comparisons.rs。
