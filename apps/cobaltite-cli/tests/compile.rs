@@ -355,3 +355,33 @@ fn switches_of_each_program_are_not_supported() {
     assert!(!program.exists());
     fs::remove_dir_all(&work).unwrap();
 }
+
+/// IBM: a run in which a program takes the address of a LINKAGE item ("ADDRESS OF", p. 19 of the
+/// Language Reference of 6.4) and a CALL passes an item of a record which READ can leave shorter
+/// ("READ statement notes") BY REFERENCE is refused, as `run` refuses it
+/// (`cobaltite_ir::undefined::refused_call`).
+#[test]
+fn addresses_kept_of_passed_records_are_not_supported() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("address-kept-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let source = work.join("kept.cbl");
+    let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. KEPT1.", "ENVIRONMENT DIVISION.", "INPUT-OUTPUT SECTION.", "FILE-CONTROL.",
+        "    SELECT F ASSIGN TO \"KEPT\" FILE STATUS IS S.", "DATA DIVISION.", "FILE SECTION.",
+        "FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.", "01 R PIC X(6).", "WORKING-STORAGE SECTION.", "01 S PIC XX.", "01 L PIC 9.",
+        "PROCEDURE DIVISION.", "    CALL \"KEPT2\" USING R", "    STOP RUN.", "END PROGRAM KEPT1.",
+        "IDENTIFICATION DIVISION.", "PROGRAM-ID. KEPT2.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 P USAGE POINTER.",
+        "LINKAGE SECTION.", "01 K PIC X(3).", "PROCEDURE DIVISION USING K.", "    SET P TO ADDRESS OF K", "    GOBACK.", "END PROGRAM KEPT2."];
+    fs::write(&source, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+    let program = work.join("kept");
+    let o = cobaltite().arg("compile").args(options).args(["--dialect", "ibm"]).arg(&source).arg("-o").arg(&program).output().unwrap();
+    assert_eq!(o.status.code(), Some(1), "{}", shown(&o));
+    let errors = String::from_utf8_lossy(&o.stderr);
+    let expected = "not supported when compiling: not supported: R is passed BY REFERENCE, and a program of the run takes the address of a LINKAGE item";
+    assert!(errors.contains(expected), "{errors}");
+    assert!(!program.exists());
+    fs::remove_dir_all(&work).unwrap();
+}

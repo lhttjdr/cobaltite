@@ -705,6 +705,21 @@ fn undefined_passed_and_released() {
     check_groups("undefined released", &groups, &[]);
 }
 
+/// A run in which a program takes the address of a LINKAGE item ("ADDRESS OF", p. 19 of the Language
+/// Reference of 6.4) and a CALL passes an item of a record which READ can leave shorter ("READ
+/// statement notes") BY REFERENCE is refused, as `run` refuses it (`ir::undefined::refused_call`).
+#[test]
+fn addresses_kept_of_passed_records_are_refused() {
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. UADDR.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+                SELECT F ASSIGN TO '@/UADDR.dat' FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
+                FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 9.\n\
+                PROCEDURE DIVISION.\nCALL 'UADDRS' USING R. STOP RUN.\n";
+    let sub = subprogram("UADDRS", "01 P USAGE POINTER.", "01 K PIC X(3).", "K", "SET P TO ADDRESS OF K. GOBACK.");
+    let errors = translated_together(&[main.to_string(), sub], Dialect::Ibm).map(|_| ()).unwrap_err();
+    let expected = "not supported in Java: R is passed BY REFERENCE, and a program of the run takes the address of a LINKAGE item";
+    assert!(errors.iter().any(|e| e.starts_with(expected)), "{errors:?}");
+}
+
 /// An index item given to another program, as IC106A and IC207A do: its bytes go there.
 #[test]
 fn passed_indexes() {
