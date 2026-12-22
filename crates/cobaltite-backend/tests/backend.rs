@@ -774,3 +774,48 @@ fn versions_of_pro_cobol() {
     assert_eq!(warnings(SqlPrecompiler::Oracle, ""), Vec::<String>::new());
     assert_eq!(warnings(SqlPrecompiler::None, ""), ["SQL-BLOB: a pseudotype of Pro*COBOL, only with its precompiler (--sql oracle)."]);
 }
+
+/// The tab length and tab stops of the settings with the dialect of Micro Focus, which has none of its own:
+/// a tab is padded to the stops of SOURCETABSTOP from outside the source, every 8 columns without it, and
+/// one column with NO-SOURCETABSTOP (HRCDRHCDIRCE of Visual COBOL 11.0). Settings which say the same are
+/// taken, and the result tells that tab length, by which the columns are shown; others are refused, not
+/// ignored, as by the command line. Other dialects keep theirs.
+#[test]
+fn micro_focus_tabs_of_the_settings_hrcdrhcdirce() {
+    let b = CobaltiteBackend::new();
+    let text = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n\tSTOP RUN.\n".to_string();
+    let mf = |directives: &[&str], tab_length: u32, tab_stops: &[u32]| ParserSettings {
+        format: SourceFormat::Free,
+        dialect: Dialect::Mf,
+        directives: directives.iter().map(|d| d.to_string()).collect(),
+        tab_length,
+        tab_stops: tab_stops.to_vec(),
+        ..Default::default()
+    };
+    for (settings, shown) in [(mf(&[], 8, &[]), 8), (mf(&["SOURCETABSTOP\"4\""], 4, &[]), 4), (mf(&["NOSOURCETABSTOP"], 1, &[]), 1)] {
+        let r = b.parse_text("p.cbl", text.clone(), &settings).unwrap();
+        // With NO-SOURCETABSTOP the tab stays x"09" in the text.
+        assert!(r.valid_input || shown == 1, "{:?}", r.messages);
+        assert_eq!((r.tab_length, r.tab_stops.len()), (shown, 0));
+    }
+    for (settings, given, stops) in [
+        (mf(&[], 4, &[]), "tab length 4 in the settings:", "every 8 columns"),
+        (mf(&["SOURCETABSTOP\"4\""], 8, &[]), "tab length 8 in the settings:", "every 4 columns"),
+        (mf(&["NOSOURCETABSTOP"], 8, &[]), "tab length 8 in the settings:", "none, with NO-SOURCETABSTOP"),
+        (mf(&[], 8, &[7, 11]), "tab stops in the settings:", "every 8 columns"),
+        (mf(&[], 4, &[7]), "tab length 4 and tab stops in the settings:", "every 8 columns"),
+    ] {
+        let why = b.parse_text("p.cbl", text.clone(), &settings).err().map(|e| e.message).unwrap_or_default();
+        assert!(why.starts_with(&format!("p.cbl: {given}")) && why.contains(&format!("SOURCETABSTOP (HRCDRHCDIRCE), here {stops}")), "{why}");
+    }
+    let ibm = ParserSettings { format: SourceFormat::Free, tab_length: 4, tab_stops: vec![7], ..Default::default() };
+    assert_eq!(b.parse_text("p.cbl", text.clone(), &ibm).unwrap().tab_length, 4);
+    // By the syntax, as a project decides it (cobaltite_project::syntax_of): rules which name another one keep
+    // the tab length with the dialect of Micro Focus, and rules which name that of Micro Focus refuse another
+    // one with another dialect.
+    let mf_with_ibm_rules = ParserSettings { rules: vec!["IBM".to_string()], ..mf(&["SOURCETABSTOP\"4\""], 8, &[7]) };
+    assert_eq!(b.parse_text("p.cbl", text.clone(), &mf_with_ibm_rules).unwrap().tab_length, 8);
+    let ibm_with_mf_rules = ParserSettings { rules: vec!["MF".to_string()], ..ibm };
+    let why = b.parse_text("p.cbl", text, &ibm_with_mf_rules).err().map(|e| e.message).unwrap_or_default();
+    assert!(why.starts_with("p.cbl: tab length 4 and tab stops in the settings:") && why.contains("here every 8 columns"), "{why}");
+}

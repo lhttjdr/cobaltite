@@ -79,13 +79,13 @@ fn gnucobol_cut_measured_with_cobc() {
 
 /// [ISO] "If the ON SIZE ERROR phrase is not specified and a size error condition exists ... the values of the
 /// affected resultant identifiers are undefined ... and the NOT ON SIZE ERROR phrase, if specified, is ignored"
-/// (ANSI X3.23-1985, VI-68). With NOT ON SIZE ERROR alone the NIST suite expects the targets unchanged (NC170A,
-/// MPY-TEST-F2-23), which "undefined" leaves open: `keep`.
+/// (ANSI X3.23-1985, VI-68). With NOT ON SIZE ERROR alone the targets stay unchanged (`keep`): NIST NC170A
+/// MPY-TEST-F2-23 expects it, and ISO/IEC FCD 1989:2001 Annex D.1 item 17 (p. 824) says most implementors did so.
 #[test]
 fn cobol_85_undefined_vi_68() {
     let iso = Rules::of(Dialect::Iso1985);
     assert_eq!(values(&iso), [SizeErrors::Undefined; 3]);
     assert_eq!(iso.run.not_alone_size_errors, Some(NotAlone::Keep));
-    assert_eq!(evidence(&iso, "run.not-on-size-error-alone"), Some(Evidence::Open));
+    assert_eq!(evidence(&iso, "run.not-on-size-error-alone"), Some(Evidence::Manual));
     assert_eq!(evidence(&iso, "run.size-error-decimal"), Some(Evidence::Manual));
 }

@@ -13,6 +13,9 @@
        01 L PIC 9.
        01 MAPO.
           05 FLD PIC X(6).
+       01 MAPF.
+          05 FILLER PIC X(3).
+          05 FO PIC X(3).
        LINKAGE SECTION.
        01 DFHCOMMAREA.
           05 CA PIC X(4).
@@ -29,6 +32,12 @@
            MOVE R(1:3) TO MAPO.
            EXEC CICS SEND MAP('M') FROM(MAPO) END-EXEC.
            DISPLAY "SENT".
+      * Only the named fields are sent, not FILLER (dfhp4_sendmap): a
+      * FILLER prefix with undefined bytes is not checked.
+           MOVE R(4:3) TO MAPF(1:3).
+           MOVE "xyz" TO FO.
+           EXEC CICS SEND MAP('M') FROM(MAPF) END-EXEC.
+           DISPLAY "SENT FILLER".
            MOVE R TO MAPO.
            EXEC CICS SEND MAP('M') FROM(MAPO) END-EXEC.
            DISPLAY "NOT HERE".

@@ -1666,8 +1666,10 @@ fn oracle_options() {
 /// 14.8.3, 14.8.4, 14.8.9, 14.8.21, 14.8.23, 14.8.27, 14.8.28, 14.8.35, 14.8.36, 14.8.41, 14.8.58),
 /// CWH_SQL99, a "command-line option" (11.2, E-18), the values which change what a program does, OUTLINE
 /// other than NO, as it needs SQLCHECK=SEMANTICS (14.8.39), SELECT_ERROR and DEFINE, whose scope inline is
-/// positional (26, 14.6; 10.2, 14-7), options of a later release (11.1, 14-13), abbreviations (26, 14.3)
-/// and names which are no option (26, Table 14-2). The password of USERID is not shown.
+/// positional (26, 14.6; 10.2, 14-7), options of a later release (11.1, 14-13), PLAN_RUN=YES, which executes a plan baseline
+/// with SQLCHECK=FULL (14.8.46, 14.8.44), ambiguous abbreviations (26, 14.3)
+/// and names which are no option (26, Table 14-2); an abbreviation is the option it stands for (26,
+/// 14.3). The password of USERID is not shown.
 #[test]
 fn inline_options_by_table_14_2() {
     let option = |o: &str| format!("EXEC ORACLE OPTION ({o}) END-EXEC.\n");
@@ -1726,7 +1728,28 @@ fn inline_options_by_table_14_2() {
     refused(&option("DEFINE=SITE2"), "or use EXEC ORACLE DEFINE on a line of its own");
     refused(&option("ORACA=MAYBE"), "EXEC ORACLE OPTION (ORACA=MAYBE): ORACA=MAYBE is neither YES nor NO (10.2, 14-24)");
     refused(&option("NOSUCH=1"), "EXEC ORACLE OPTION (NOSUCH=1): not supported: the option NOSUCH of Pro*COBOL, which is in none of the tables of options");
-    refused(&option("STMT=1"), "an abbreviation of STMT_CACHE");
+    // An abbreviation is the option it stands for, an ambiguous one is refused (26, 14.3).
+    let (out, result, _) = outcome_for("", &source(&format!("{}{} DISPLAY 'A'.", option("STMT=20"), option("PLAN_F=NO"))), true);
+    assert_eq!((out.as_str(), result), ("A\n", Ok(0)));
+    refused(&option("MAX=1"), "EXEC ORACLE OPTION (MAX=1): the option MAX of Pro*COBOL is an ambiguous abbreviation of MAX_ROW_INSERT, MAXLITERAL, MAXOPENCURSORS, which Pro*COBOL does not allow (Programmer's Guide 26, 14.3; 10.2, 14-3)");
+    refused(&option("SEL=NO"), "not supported: EXEC ORACLE OPTION (SELECT_ERROR=NO), as an inline option holds for the SQL statements after it in the source");
+    refused(&option("AUTO=NO"), "not supported: EXEC ORACLE OPTION (AUTO_CONNECT=NO), as Pro*COBOL takes AUTO_CONNECT only on its command line");
+    // PLAN_RUN: NO is taken; YES is refused, as it executes a plan baseline, which needs SQLCHECK=FULL,
+    // and where an inline SQLCHECK holds is not followed (26, 14.8.46, 14.8.44).
+    let (out, result, _) = outcome_for("", &source(&format!("{} DISPLAY 'A'.", option("PLAN_RUN=NO"))), true);
+    assert_eq!((out.as_str(), result), ("A\n", Ok(0)));
+    refused(&option("PLAN_RUN=YES"), "not supported: EXEC ORACLE OPTION (PLAN_RUN=YES), as OUTLINE, OUTLNPREFIX and RUNOUTLINE need SQLCHECK=SEMANTICS or FULL (Programmer's Guide 26, 14.8.39, 14.8.40, 14.8.52), and so does a plan baseline which PLAN_RUN executes (14.8.44, 14.8.46), and where an inline SQLCHECK holds is not followed; give them on the command line");
+    refused(&option("PLAN_R=YES"), "not supported: EXEC ORACLE OPTION (PLAN_RUN=YES), as OUTLINE, OUTLNPREFIX and RUNOUTLINE need");
+    // TRUE, FALSE, 1 and 0 of an option of YES or NO are YES and NO (26, 14.3).
+    let (out, result, _) = outcome_for("", &source(&format!("{}{}{} DISPLAY 'A'.", option("FIPS=1"), option("IMPLICIT_SVPT=FALSE"), option("PLAN_RUN=0"))), true);
+    assert_eq!((out.as_str(), result), ("A\n", Ok(0)));
+    refused(&option("PLAN_RUN=TRUE"), "not supported: EXEC ORACLE OPTION (PLAN_RUN=YES), as OUTLINE, OUTLNPREFIX and RUNOUTLINE need");
+    refused(&option("SELECT_ERROR=FALSE"), "not supported: EXEC ORACLE OPTION (SELECT_ERROR=NO), as an inline option holds");
+    refused(&option("ORACA=2"), "EXEC ORACLE OPTION (ORACA=2): ORACA=2 is neither YES nor NO (10.2, 14-24)");
+    refused(&option("PLAN_RUN=MAYBE"), "EXEC ORACLE OPTION (PLAN_RUN=MAYBE): PLAN_RUN=MAYBE is neither YES nor NO (26, 14.8.46)");
+    let before = OracleOptions { release: 1102, ..Default::default() };
+    let errors = lowered_with(&source(&option("PLAN_RUN=YES")), Some(before)).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("EXEC ORACLE OPTION (PLAN_RUN=YES), as PLAN_RUN is only in Pro*COBOL from 12.1 on (Programmer's Guide 12.1, 14-31, 14-32), and this is 11.2")), "{errors:?}");
     // By the release: STMT_CACHE from 11.1 (11.1, 14-34).
     let old = OracleOptions { release: 1002, ..Default::default() };
     let errors = lowered_with(&source(&option("STMT_CACHE=20")), Some(old)).map(|_| ()).unwrap_err();
@@ -4144,6 +4167,15 @@ fn oraca_of_pro_cobol() {
     let line = line_of(&source, "DELETE FROM T");
     assert_eq!(run(error, &source, default), (format!("+0013[DELETE FROM T        ]+{line:09}\n"), Ok(0)));
     assert_eq!(run(ok, &source, default), ("+0000[                     ]+000000000\n".to_string(), Ok(0)));
+    // ORA, an abbreviation of ORACA, is ORACA ("You can abbreviate the names of options unless the
+    // abbreviation is ambiguous", Programmer's Guide 26, 14.3).
+    // So are ORACA=TRUE and ORACA=1: "Some options take Boolean values, which you can represent with the
+    // strings YES or NO, TRUE or FALSE, or with the integer literals 1 or 0" (26, 14.3).
+    for yes in ["ORA=YES", "ORACA=TRUE", "ORACA=1"] {
+        let source = program(ORACA, &format!("EXEC ORACLE OPTION ({yes}) END-EXEC."), &format!("MOVE 1 TO ORASTXTF.\nSQL{{DELETE FROM T}}\n{shown}"));
+        let line = line_of(&source, "DELETE FROM T");
+        assert_eq!(run(error, &source, default), (format!("+0013[DELETE FROM T        ]+{line:09}\n"), Ok(0)), "{yes}");
+    }
     // Always: the text which PREPARE has Oracle parse. CONNECT is not saved (8-20).
     let procedure = format!("MOVE 3 TO ORASTXTF.\nSQL{{PREPARE S FROM 'SELECT NAME FROM CUST'}}\nSQL{{CONNECT :N}}\n{shown}");
     let source = program(ORACA, inline, &procedure);

@@ -245,6 +245,10 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
         return Err(Failure::Program { program: 0, position: Position::default(), text });
     }
     m.main_parameters()?;
+    let given = m.current.parameters.iter().filter(|p| p.is_some()).count();
+    if let Err(text) = cobaltite_ir::check_main_program(&programs[0], given) {
+        return Err(Failure::Program { program: 0, position: Position::default(), text });
+    }
     Ok(m)
 }
 
@@ -838,6 +842,7 @@ impl<'a> Machine<'a> {
             }
             _ => (arguments, returning),
         };
+        cobaltite_ir::check_parameter_count(&self.programs[id], arguments.len()).map_err(Problem::Text)?;
         let parameters = self.parameters_for(id, arguments)?;
         let copies = match self.programs.iter().any(|p| p.uses_pointers) {
             true => arguments.iter().filter(|a| a.is_copy).map(|a| self.range(&a.place)).collect::<Result1<_>>()?,
@@ -1504,6 +1509,10 @@ impl<'a> Machine<'a> {
         }
         match result {
             Ok(x) => Ok(Some(x)),
+            // [MF] CHECKDIV"ANSI" and the like: the result is undefined (Z6vC1BSsRIsd7rmAXRBZ4A), so it is refused.
+            Err(Problem::Fault(Fault::DivisionByZero)) if !checked && self.rules().refuses_division_by_zero() => {
+                Err(Problem::Fault(Fault::UndefinedDivision))
+            }
             Err(Problem::Fault(fault)) if statements::is_size_error(fault, checked, self.rules().ignores_division_by_zero()) => {
                 self.raise(match fault {
                     Fault::DivisionByZero => Exception::DivisionByZero,

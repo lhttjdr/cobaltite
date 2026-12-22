@@ -92,6 +92,11 @@ WS-RATE = 1.0825
   - GnuCOBOL：cobc 3.2 は `-std=default`、`mf`、`ibm` で、固定形式でも可変形式でも UTF-8 のバイトで数えます（実測）。
   - Pro\*COBOL は 11.1 から、UTF-8 の ASCII でない文字を引き続きすべて拒否し、そうした行にはそのメッセージだけを出します（テスト `pro_cobol_utf8_non_ascii_still_refused_once`）。
   - テスト：`utf8_columns_count_bytes`、`utf8_characters_across_an_area_are_refused`（apps/cobaltite-cli/tests/input.rs）、`source_columns_count_bytes_of_utf_8`（crates/cobaltite-cobol）、`github_30_full_width_characters`（crates/cobaltite-parser/tests/issues.rs）。
+- タブはこのバイトで数えたタブ位置まで進みます。そのためタブの前の 2 バイトの文字は、タブ位置までの桁のうち 2 桁を占めます（[evidence.md](evidence.md#mf-tab-stops-in-bytes)）：
+  - Micro Focus、間接的な根拠による（◐）：`SOURCETABSTOP` はタブを「指定された次のタブ位置」まで埋め（HRCDRHCDIRCE）、タブは領域を決める前に展開され（GUID-66D06BD6）、桁はバイトです（HRCDRHCDIRCH）。
+  - IBM：タブの読み方を述べるページはありません。プロジェクトのタブ長とタブ位置を IBM の桁、つまりバイトで数えます。
+  - GnuCOBOL：cobc 3.2 は `-std=default`、`mf`、`ibm` で、UTF-8 と Shift_JIS のバイトで数えた 8 の倍数でタブを止めます（実測）。
+  - テスト：`tab_stops_count_bytes_of_the_encoding`（apps/cobaltite-cli/tests/input.rs）、`tab_stops_count_the_columns_of_the_characters_hrcdrhcdirce`（crates/cobaltite-core）。
 - ほかの方言（ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO）は、どのエンコーディングでも Koopa の桁のままです。半角文字は 1 桁、全角文字は 2 桁です。これらの方言のマニュアルにはこの点の記述が見つかりませんでした。
 - フォーマッター（`cobaltite format`）も同じ桁で数えます（docs/formatter.md、エンコーディングと幅）。言語サーバーには読み取りの桁は要りません。受け取る位置は行の中の文字で数えます（テスト `definitions_after_euc_half_width_katakana_are_at_the_name`、`definitions_after_utf8_characters_are_at_the_name`、apps/cobaltite-lsp/tests/server.rs）。
 - テスト：`fixed_format_columns_count_bytes_of_the_encoding`、`byte_columns_in_copybooks_includes_and_variable_format`、`pro_cobol_columns_of_euc_and_shift_jis`（apps/cobaltite-cli/tests/input.rs）、`source_columns_count_bytes_of_the_encoding`（crates/cobaltite-cobol）、`columns_count_bytes_by_dialect`（crates/cobaltite-grammars）。
@@ -917,8 +922,8 @@ Globalization Support Guide は日本語の文字セットの対応表を示し�
 | `NESTED` | NO：`EXEC SQL INCLUDE` による SQLCA、ORACA、SQLDA は GLOBAL になりません（2-17、14-23）。上を参照。 |
 | `ORACA` | YES：ORACA が埋められます（8-17）。上を参照。`EXEC ORACLE OPTION` にも書けます。 |
 | `THREADS` | YES：`ENABLE THREADS` を使え、各実行文は実行時コンテキストの `CONTEXT USE` の後になければなりません（12-5、14-29）。MODE のマイクロ・オプションではなく、デフォルトは NO です。 |
-| `MEMFORPREFETCH` | `PREFETCH` と同じく結果は変わりません：OPEN が行を先に取り出すためのメモリーで、単一行の FETCH を速くするもので、既定値はありません（Programmer's Guide 12.2、14-35、14-36）。`EXEC ORACLE OPTION` にも書けます。12.1 からのオプションなので、それより前のリリース（`--sql oracle:11.2`）では拒否します。値は 0 から 4294967294 です（12.1 から 26 のオプションの表）。 |
-| `PREFETCH` | 結果は変わりません：OPEN が行を先に取り出し、サーバーとの往復を減らすだけです（10.2、5-13；26、14.8.50）。`EXEC ORACLE OPTION` にも書けます。8.1.5 から 26 までのどのガイドも、そのために後の行のエラーが OPEN で報告されるとは述べていません。8.1.3 で入ったため（Programmer's Guide 9.2、xli；8.1.5、A-2）、8.0.5 と 1.8 では拒否します。値は 0 から 9999 です（8.1.5、5-20；10.2、5-13）。11.1 以降はスクロール可能カーソルの下の 2 つ目の節が 0 から 65535 とし（11.1、5-16；26、5.6.3）、1 つ目の節の 9999（11.1、5-13；26、5.5.9）と食い違います。オプションのページはどのガイドでも範囲を示さないため、10000 から 65535 は拒否します（テスト `prefetch_ranges_by_release`）。 |
+| `MEMFORPREFETCH` | `PREFETCH` と同じく結果は変わりません：OPEN が行を先に取り出すためのメモリーで、単一行の FETCH を速くするもので、既定値はありません（Programmer's Guide 12.2、14-35、14-36）。`EXEC ORACLE OPTION` にも書けます。12.1 からのオプションなので、それより前のリリース（`--sql oracle:11.2`）では拒否します。値は 0 から 4294967294 です（12.1 から 26 のオプションの表）。最後のものだけが有効です（26、14.3.1）。 |
+| `PREFETCH` | 結果は変わりません：OPEN が行を先に取り出し、サーバーとの往復を減らすだけです（10.2、5-13；26、14.8.50）。`EXEC ORACLE OPTION` にも書けます。8.1.5 から 26 までのどのガイドも、そのために後の行のエラーが OPEN で報告されるとは述べていません。8.1.3 で入ったため（Programmer's Guide 9.2、xli；8.1.5、A-2）、8.0.5 と 1.8 では拒否します。値は 0 から 9999 です（8.1.5、5-20；10.2、5-13）。11.1 以降はスクロール可能カーソルの下の 2 つ目の節が 0 から 65535 とし（11.1、5-16；26、5.6.3）、1 つ目の節の 9999（11.1、5-13；26、5.5.9）と食い違います。オプションのページはどのガイドでも範囲を示さないため、10000 から 65535 は拒否します（テスト `prefetch_ranges_by_release`）。リリースがまだわからない `PREPROCESS(cobsql)` でも、どのリリースも拒否するため拒否します。最後のものだけが有効です（26、14.3.1）。 |
 | `FORMAT`、`IRECLEN`、`ORECLEN` | Pro\*COBOL がソースの行を読む方法で、Cobaltite がそれを読む形式と一致しなければなりません。[COMP5 と FORMAT](#comp5-と-format) を参照してください。`EXEC ORACLE OPTION` には書けません。FORMAT=TERMINAL と COMP5 は拒否します。 |
 
 UNSAFE_NULL=NO（デフォルト）のとき、標識変数のない NULL は文を SQLCODE -1405、SQLSTATE 22002 で終わらせます（14-30、7-4、7-7）。そのとき SQLERRMC には、`pro-cobol` のリリースの Oracle Database Error Messages にある ORA-01405 のテキストが入ります：8.0.5 から 19 では `ORA-01405: fetched column value is NULL`（8.0.5、15-112；19、72-58；10.1 から 11.2 のマニュアルにはこの項目がなく、その前後のマニュアルは一致しています）、26 では `ORA-01405: The fetched column returned a NULL value.`（その error help のページ）。1.8、20、21、23 では、SQLERRM を使うプログラムは拒否します：1.8、20、23 のこのマニュアルはここになく、21 のもの（72-59）は 21c の error help のページと食い違うためです。SQLERRD を使うプログラムも拒否します。失敗した文の後の SQLERRD(3) は未定義で、ホスト表についてはマニュアルが NULL の行を数えるかどうかを述べていないためです（8-9）。
@@ -926,7 +931,15 @@ UNSAFE_NULL=NO（デフォルト）のとき、標識変数のない NULL は文
 リスト、メッセージ、生成されるコード、実行速度だけに関わるオプションは何もしません。第 14 章のほかのオプションは下の表のとおり 1 つずつ決め、拒否にはそれぞれ理由とページを付けます。マニュアルが同時に認めない値の組み合わせも拒否します。
 
 - 8.0.5 から 26 までのガイドのどのオプション表にもない名前は拒否します（26、14.7、Table 14-2）。
-- 省略形は、それが表す名前を示して拒否します。Pro\*COBOL は「unless the abbreviation is ambiguous」で省略形を認めますが（26、14.3；10.2、14-3）、Cobaltite はまだ解決しません。
+- 名前の省略形は、それが表すオプションとして扱います。あいまいな省略形は、表しうる名前を示して拒否します：「You can abbreviate the names of options unless the abbreviation is ambiguous」（26、14.3；10.2、14-3）。
+  - コマンド行、構成、`PREPROCESS(cobsql)`、`EXEC ORACLE OPTION` のどこでも同じです。
+  - 省略形は 8.0.5 から 26 までのすべてのガイドのオプション名の中で解決するため、古いリリースでだけ一意になる省略形（11.1 より前の PIC は PICX）もあいまいとして拒否します。
+  - テスト `option_abbreviations_by_14_3`、`cobsql_prefetch_range_and_abbreviations`、`inline_options_by_table_14_2`。
+- YES か NO をとるオプションは、YES として TRUE と 1、NO として FALSE と 0 も受け付けます：「Some options take Boolean values, which you can represent with the strings YES or NO, TRUE or FALSE, or with the integer literals 1 or 0, respectively」（26、14.3；10.2、14-2）。
+  - Precompilers 1.8（第 6 章「Precompiler Options」）と 8.0.5 から 26 までのどのガイドもそう書いているため、すべてのリリースで同じです。
+  - コマンド行、構成、`PREPROCESS(cobsql)`、`EXEC ORACLE OPTION` のどこでも同じです。メッセージには YES か NO を示します。
+  - 対象は `{YES | NO}` のオプションです（Table 14-2）。名前もとる OUTLINE と PLAN_BASELINE、数値のオプションは、与えられた値のままです。テスト `boolean_values_by_14_3`。
+- 同じオプションを何度も指定したときは最後のものだけが有効で、その値だけを検査します（26、14.3.1）。PREFETCH と MEMFORPREFETCH も同じです（テスト `prefetch_checked_at_the_last_one_by_14_3_1`）。
 - `pro-cobol` より後のリリースのオプションは、そのリリースでは拒否します。
 - ソースの `EXEC ORACLE OPTION` には、ページに「Cannot be entered inline」とないオプションを、何もしない場合に書けます（26、14.8）。ORACA はその位置で従います。SELECT_ERROR と DEFINE はそこでは拒否します。インラインのオプションはソースでその後にある文に効くためです（26、14.6；10.2、14-7）。
 - メッセージは USERID をパスワードなしで示します。

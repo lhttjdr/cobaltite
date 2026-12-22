@@ -1160,10 +1160,22 @@ impl Lowerer<'_> {
         // Of Micro Focus: "DBCS data can be entered only if identifier is of class DBCS" (HRLHLHDBCS11), but no
         // page tells what a shorter line is padded with.
         match *to.kind {
-            Kind::Dbcs(Some(_), _) => {
+            // NCHAR: in format 1 "SBCS data is not converted to DBCS data", and for NCHAR-EDITED there is "no validation,
+            // conversion or justification" (HRLHLHEDBC0V), but no page tells what a shorter line is padded with.
+            Kind::Dbcs(Some(_), _, Some(_)) => {
+                return error(
+                    s,
+                    format!(
+                        "not supported: ACCEPT for {}, which is of class NCHAR: the page says only that characters of one byte typed are not \
+                         converted (HRLHLHEDBC0V), not what a shorter line is padded with",
+                        to.name
+                    ),
+                );
+            }
+            Kind::Dbcs(Some(_), ..) => {
                 return error(s, format!("not supported: ACCEPT for {}, which has DBCS characters, as no page tells what a shorter line is padded with (HRLHLHDBCS11)", to.name));
             }
-            Kind::Dbcs(None, _) => return error(s, format!("not supported: ACCEPT for {}, which has DBCS characters", to.name)),
+            Kind::Dbcs(None, ..) => return error(s, format!("not supported: ACCEPT for {}, which has DBCS characters", to.name)),
             _ => {}
         }
         if to.kind.is_national() && matches!(from, Input::Line | Input::Records) {

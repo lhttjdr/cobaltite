@@ -406,3 +406,14 @@ fn when_compiled_register() {
     assert!(shown.ends_with("  "), "20 characters: {out}");
     assert_eq!(rest, "\nOSVS\n", "{out}");
 }
+
+/// "If the SIZE ERROR phrase is not specified ...: The values of resultant identifiers for which a size error condition
+/// exists are undefined ... and the NOT SIZE ERROR phrase, if specified, is ignored" (LRM p. 202): NOT ON SIZE ERROR
+/// alone ends the program at a size error of a DISPLAY item as no phrase does.
+#[test]
+fn not_on_size_error_alone_p202() {
+    let data = "01 D PIC 99 VALUE 13.";
+    let ended = String::from_utf8(shown(data, "ADD 150 TO D NOT ON SIZE ERROR DISPLAY 'NOT' END-ADD DISPLAY D.")).unwrap();
+    assert!(ended.starts_with("not supported: a size error without ON SIZE ERROR, ") && ended.contains("RM/COBOL: LRM p. 202"), "{ended}");
+    assert_eq!(shown(data, "ADD 1 TO D NOT ON SIZE ERROR DISPLAY 'NOT' END-ADD DISPLAY D."), b"NOT\n14\n");
+}

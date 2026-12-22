@@ -302,6 +302,11 @@ pub enum Comp {
     /// A digit in each byte, and a byte for the sign after them if it has one: RM/COBOL
     /// (User's Guide 12, pp. 461-462).
     Decimal,
+    /// The same as DISPLAY: Micro Focus with COMP"DISPLAY" (HRCDRHCDIR1Z).
+    Display,
+    /// Packed decimal, two digits a byte and a sign nibble after them if it is signed: Micro Focus with
+    /// COMP"PACKED" (HRCDRHCDIR1Z). Signed it is COMP-3; unsigned, without a sign nibble, it is refused.
+    Packed,
 }
 
 /// What COMP-2 is.

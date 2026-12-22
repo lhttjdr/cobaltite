@@ -115,10 +115,11 @@ pub fn release_of(version: &str) -> Option<u16> {
     (major < 100 && minor < 100).then_some(major * 100 + minor)
 }
 
-/// The symbols which DEFINE= gives for conditional precompilation, in upper case (14-14).
+/// The symbols which DEFINE= gives for conditional precompilation, in upper case (14-14), also by an
+/// abbreviation of DEFINE ([`full_names`]).
 pub fn define_symbols(levels: &[&[String]]) -> Vec<String> {
     let mut out = Vec::new();
-    for level in levels {
+    for level in full_names(levels) {
         for option in level.iter() {
             if let Some((name, value)) = option.split_once('=') {
                 if name.trim().eq_ignore_ascii_case("DEFINE") {
@@ -226,6 +227,7 @@ pub const COMP5_REFUSED: &str = "not supported: the option COMP5 of Pro*COBOL, a
 pub fn input_lines(levels: &[&[String]], release: Option<u16>) -> Result<InputLines, String> {
     let mut lines = InputLines::default();
     let mut oreclen = 80;
+    let levels = full_names(levels);
     for (name, value) in levels.iter().flat_map(|l| l.iter()).filter_map(|o| o.split_once('=')) {
         let (name, value) = (name.trim().to_uppercase(), value.trim().to_uppercase());
         match name.as_str() {
@@ -552,15 +554,78 @@ pub const OPTIONS: [&str; 63] = [
     "UNSAFE_NULL", "USERID", "VARCHAR", "XREF",
 ];
 
-/// Why `name` is no option of [`OPTIONS`]. Pro*COBOL takes an abbreviation of a name "unless the
-/// abbreviation is ambiguous" (26, 14.3; 10.2, 14-3), which Cobaltite does not resolve yet, so one is
-/// refused with the name it stands for.
+/// The name of [`OPTIONS`] which `name` stands for, by itself or as an abbreviation: "You can
+/// abbreviate the names of options unless the abbreviation is ambiguous. For example, you cannot use
+/// the abbreviation MAX because it might stand for MAXLITERAL or MAXOPENCURSORS" (Programmer's Guide
+/// 26, 14.3; 10.2, 14-3). An abbreviation is resolved among the names of all the guides 8.0.5 to 26,
+/// so one which only the options of an older release make unique (PIC for PICX before PICN_ENDIAN came
+/// with 11.1) is refused as ambiguous; an option of a later release than the one given is refused where
+/// the release is known ([`option_release`]). `Err` is why `name` is no option, see [`unknown_option`].
+pub fn option_name(name: &str) -> Result<&'static str, String> {
+    let upper = name.trim().to_uppercase();
+    if let Some(exact) = OPTIONS.iter().copied().find(|o| *o == upper) {
+        return Ok(exact);
+    }
+    match OPTIONS.iter().copied().filter(|o| !upper.is_empty() && o.starts_with(upper.as_str())).collect::<Vec<_>>().as_slice() {
+        [one] => Ok(*one),
+        _ => Err(unknown_option(name)),
+    }
+}
+
+/// The options whose values are only YES and NO (`{YES | NO}` on their pages and in Table 14-2 of the
+/// Programmer's Guide 26, 14.7, 14.8). OUTLINE and PLAN_BASELINE are not of them, as they also take a
+/// name (26, 14.8.39, 14.8.44); nor COMP5, which is refused whatever its value ([`COMP5_REFUSED`]).
+pub const BOOLEAN: [&str; 25] = [
+    "ASACC", "ASSUME_SQLCODE", "AUTO_CONNECT", "CLOSE_ON_COMMIT", "COMMON_PARSER", "CWH_SQL99", "DB2_ARRAY", "DECLARE_SECTION",
+    "ERRORS", "FIPS", "HOLD_CURSOR", "IMPLICIT_SVPT", "NESTED", "NLS_LOCAL", "ORACA", "PLAN_ENABLED", "PLAN_FIXED", "PLAN_RUN",
+    "RELEASE_CURSOR", "RUNOUTLINE", "SELECT_ERROR", "THREADS", "UNSAFE_NULL", "VARCHAR", "XREF",
+];
+
+/// The value of the option `name` (a full name, see [`option_name`]) as YES or NO where it is one of
+/// [`BOOLEAN`] and `value` is TRUE, FALSE, 1 or 0: "Some options take Boolean values, which you can
+/// represent with the strings YES or NO, TRUE or FALSE, or with the integer literals 1 or 0,
+/// respectively. For example, the option ... SELECT_ERROR=YES is equivalent to ... SELECT_ERROR=TRUE or
+/// ... SELECT_ERROR=1" (Programmer's Guide 26, 14.3; 10.2, 14-2; 8.0.5, the same; Precompilers 1.8,
+/// chapter 6, "Precompiler Options"; so all the guides from 1.8 to 26). Any other value as given.
+pub fn boolean_value(name: &str, value: &str) -> String {
+    match (BOOLEAN.contains(&name), value.trim().to_uppercase().as_str()) {
+        (true, "TRUE" | "1") => "YES".to_string(),
+        (true, "FALSE" | "0") => "NO".to_string(),
+        _ => value.to_string(),
+    }
+}
+
+/// The options at each level with the full name of each one whose name is an abbreviation (see
+/// [`option_name`]) and YES or NO for TRUE, FALSE, 1 and 0 of an option of [`BOOLEAN`] (see
+/// [`boolean_value`]), `NAME=VALUE` as given otherwise: those whose name is no option are refused
+/// where they are taken ([`OracleOptions::of`]).
+pub fn full_names(levels: &[&[String]]) -> Vec<Vec<String>> {
+    let full = |option: &String| match option.split_once('=').map(|(name, value)| (option_name(name), value)) {
+        Some((Ok(name), value)) => format!("{name}={}", boolean_value(name, value)),
+        _ => option.clone(),
+    };
+    levels.iter().map(|level| level.iter().map(full).collect()).collect()
+}
+
+/// The name and value of an option of `EXEC ORACLE OPTION`, both in upper case: the full name of an
+/// abbreviation ([`option_name`]), a name which is no option as written, and YES or NO for TRUE,
+/// FALSE, 1 and 0 of an option of [`BOOLEAN`] ([`boolean_value`]).
+pub fn inline_option(name: &str, value: &str) -> (String, String) {
+    match option_name(name) {
+        Ok(full) => (full.to_string(), boolean_value(full, value)),
+        Err(_) => (name.to_string(), value.to_string()),
+    }
+}
+
+/// Why `name` is no option of [`OPTIONS`] (see [`option_name`]): in none of the tables of options, or an
+/// ambiguous abbreviation, which Pro*COBOL does not allow (26, 14.3; 10.2, 14-3). Only for names which
+/// `option_name` does not resolve: it panics for an option or a unique abbreviation.
 pub fn unknown_option(name: &str) -> String {
     let name = name.trim().to_uppercase();
     let longer: Vec<&str> = OPTIONS.iter().copied().filter(|o| !name.is_empty() && o.starts_with(name.as_str())).collect();
     match longer.as_slice() {
-        [one] => format!("not supported: the option {name} of Pro*COBOL, an abbreviation of {one}, which Pro*COBOL allows (Programmer's Guide 26, 14.3; 10.2, 14-3) and Cobaltite does not resolve yet: write {one}"),
         [] => format!("not supported: the option {name} of Pro*COBOL, which is in none of the tables of options of the Programmer's Guides 8.0.5 to 26 (26, 14.7, Table 14-2; 10.2, Table 14-2); options of a platform are in manuals of the platform (26, 14.7, the note before Table 14-2), which do not describe it"),
+        [one] => unreachable!("{name} is {one} or an abbreviation of it, which option_name resolves: unknown_option is only for names which it does not resolve"),
         many => format!("the option {name} of Pro*COBOL is an ambiguous abbreviation of {}, which Pro*COBOL does not allow (Programmer's Guide 26, 14.3; 10.2, 14-3)", many.join(", ")),
     }
 }
@@ -772,13 +837,21 @@ fn mode_of(value: &str) -> Option<Mode> {
 
 impl OracleOptions {
     /// These options of [`OracleOptions::of`] for this release, which refuses those it does not have.
+    /// `u16::MAX` where the release is not known yet (PREPROCESS(cobsql), see `cobsql::take`): then no
+    /// option is refused by its release, and PREFETCH 10000 to 65535 with the text of 11.1 on, as every
+    /// release refuses them (see [`prefetch`]).
     pub fn for_release(self, levels: &[&[String]], release: u16) -> Result<OracleOptions, String> {
-        // Only the last PREFETCH counts (26, 14.3.1).
-        let mut last_prefetch = None;
+        let levels = full_names(levels);
+        // An option which the release does not have is refused wherever it is; of PREFETCH and
+        // MEMFORPREFETCH only the value of the last one counts (26, 14.3.1), so only it is checked.
+        let (mut last_prefetch, mut last_memforprefetch) = (None, None);
         for (name, value) in levels.iter().flat_map(|l| l.iter()).filter_map(|o| o.split_once('=')) {
             let name = name.trim().to_uppercase();
             if name == "MEMFORPREFETCH" {
-                memforprefetch(value.trim(), release)?;
+                if release < 1201 {
+                    memforprefetch(value.trim(), release)?;
+                }
+                last_memforprefetch = Some(value.trim());
             }
             if name == "PREFETCH" {
                 last_prefetch = Some(value.trim());
@@ -790,7 +863,11 @@ impl OracleOptions {
         if let Some(value) = last_prefetch {
             prefetch(value, release)?;
         }
-        input_lines(levels, Some(release))?;
+        if let Some(value) = last_memforprefetch {
+            memforprefetch(value, release)?;
+        }
+        let levels: Vec<&[String]> = levels.iter().map(Vec::as_slice).collect();
+        input_lines(&levels, Some(release))?;
         // Before 11.2 held cursors stay open at ROLLBACK, as CWH_SQL99=NO keeps them ("backward
         // compatible behavior", 11.2, What's New xxvii).
         Ok(OracleOptions { release, cwh_sql99: self.cwh_sql99 && release >= 1102, ..self })
@@ -799,10 +876,15 @@ impl OracleOptions {
     /// The options at each level, `NAME=VALUE`, the lowest level first: those of the
     /// configuration, then those of the command line. Of the others, those of [`ONLY_HOW`] do
     /// nothing, [`other_option`] tells for each of its own whether it does nothing or why it is
-    /// refused, and [`unknown_option`] why any other name is.
+    /// refused, and [`unknown_option`] why any other name is. A name may be an abbreviation
+    /// ([`option_name`]).
     pub fn of(levels: &[&[String]]) -> Result<OracleOptions, String> {
+        let full = full_names(levels);
+        let levels: Vec<&[String]> = full.iter().map(Vec::as_slice).collect();
         // The last one of each name, with its level.
         let mut given: Vec<(String, String, usize)> = Vec::new();
+        // Of PREFETCH and MEMFORPREFETCH only the last one counts (26, 14.3.1).
+        let (mut last_prefetch, mut last_memforprefetch) = (None, None);
         const EXTRA: [&str; 9] = ["ASSUME_SQLCODE", "DBMS", "PICX", "SELECT_ERROR", "DEFINE", "COMMON_PARSER", "NESTED", "ORACA", "CWH_SQL99"];
         for (level, options) in levels.iter().enumerate() {
             for option in options.iter() {
@@ -811,17 +893,11 @@ impl OracleOptions {
                 };
                 let (name, value) = (name.trim().to_uppercase(), value.trim().to_uppercase());
                 if name == "PREFETCH" {
-                    // 10000 to 65535: the release tells which text, see [`OracleOptions::for_release`].
-                    if let Err(why) = prefetch(&value, u16::MAX) {
-                        if !(matches!(value.parse::<u32>(), Ok(10000..=65535)) && value.bytes().all(|b| b.is_ascii_digit())) {
-                            return Err(why);
-                        }
-                    }
+                    last_prefetch = Some(value);
                     continue;
                 }
-                // The release is not known yet: see [`OracleOptions::for_release`].
                 if name == "MEMFORPREFETCH" {
-                    memforprefetch(&value, u16::MAX)?;
+                    last_memforprefetch = Some(value);
                     continue;
                 }
                 // They do nothing, but SQLCHECK and the outline options go together, see
@@ -849,6 +925,18 @@ impl OracleOptions {
                 given.retain(|(n, _, _)| *n != name);
                 given.push((name, value, level));
             }
+        }
+        // The release is not known yet: PREFETCH of 10000 to 65535, which the release tells the text
+        // of, and MEMFORPREFETCH by release, see [`OracleOptions::for_release`].
+        if let Some(value) = last_prefetch {
+            if let Err(why) = prefetch(&value, u16::MAX) {
+                if !(matches!(value.parse::<u32>(), Ok(10000..=65535)) && value.bytes().all(|b| b.is_ascii_digit())) {
+                    return Err(why);
+                }
+            }
+        }
+        if let Some(value) = last_memforprefetch {
+            memforprefetch(&value, u16::MAX)?;
         }
         // Only the occurrence which counts, the last one (26, 14.3.1), is checked.
         for (name, value, _) in &given {
@@ -934,7 +1022,7 @@ impl OracleOptions {
             return Err("TYPE_CODE=ANSI is allowed only with DYNAMIC=ANSI (10-9)".into());
         }
         outline_options(plain)?;
-        input_lines(levels, None)?;
+        input_lines(&levels, None)?;
         Ok(out)
     }
 }
@@ -1335,7 +1423,7 @@ mod tests {
         assert_eq!(of(&["FILE_ID=65536"], &[]), Err("FILE_ID=65536 is not a number from 0 to 65535 (26, 14.8.17)".into()));
         assert_eq!(of(&["STMT_CACHE=-1"], &[]), Err("STMT_CACHE=-1 is not a number from 0 to 65535 (26, 14.8.55)".into()));
         assert_eq!(of(&["LITDELIM=BOTH"], &[]), Err("LITDELIM=BOTH is neither APOST nor QUOTE (26, 14.8.26)".into()));
-        assert_eq!(of(&["FIPS=1"], &[]), Err("FIPS=1 is neither YES nor NO (26, 14.8.18)".into()));
+        assert_eq!(of(&["FIPS=2"], &[]), Err("FIPS=2 is neither YES nor NO (26, 14.8.18)".into()));
         // The password of USERID is not shown.
         assert_eq!(of(&["USERID="], &[]), Err("USERID needs username/password (26, 14.8.58)".into()));
         assert_eq!(shown("USERID", "SCOTT/TIGER"), "USERID=...");
@@ -1368,7 +1456,7 @@ mod tests {
             assert!(why.starts_with(&format!("not supported: the option {}", given.to_uppercase())) && why.contains(page), "{given}: {why}");
         }
         assert_eq!(of(&["MAX_ROW_INSERT=1001"], &[]), Err("MAX_ROW_INSERT=1001 is not a number from 0 to 1000 (26, 14.8.30)".into()));
-        assert_eq!(of(&["AUTO_CONNECT=1"], &[]), Err("AUTO_CONNECT=1 is neither YES nor NO (26, 14.8.3)".into()));
+        assert_eq!(of(&["AUTO_CONNECT=ON"], &[]), Err("AUTO_CONNECT=ON is neither YES nor NO (26, 14.8.3)".into()));
         assert!(of(&["CHARSET_PICX=UTF8"], &[]).unwrap_err().contains("is neither NCHAR_CHARSET nor DB_CHARSET (26, 14.8.4)"));
         // INAME, INCLUDE and CONFIG, each with what to do instead (26, 14.8.23, 14.8.24, 14.8.8).
         assert!(of(&["INAME=prog.pco"], &[]).unwrap_err().contains("(26, 14.8.23; 11.1, 14-19): the source which Pro*COBOL reads is the one given to Cobaltite"));
@@ -1394,7 +1482,7 @@ mod tests {
         assert!(of(&["SQLCHECK=SEMANTICS", "RUNOUTLINE=YES"], &[]).unwrap_err().contains("RUNOUTLINE=YES needs SQLCHECK=SEMANTICS or FULL and OUTLINE"));
         assert!(of(&["SQLCHECK=SEMANTICS", "OUTLINE=YES", "RUNOUTLINE=YES"], &[]).unwrap_err().starts_with("not supported: the option RUNOUTLINE=YES of Pro*COBOL, as the precompiler then executes the CREATE OUTLINE statements"));
         assert!(of(&["SQLCHECK=FULL", "PLAN_BASELINE=YES", "PLAN_RUN=YES"], &[]).unwrap_err().contains("(Programmer's Guide 26, 14.8.46, 14.8.44; 12.1, 14-31)"));
-        assert!(of(&["PLAN_FIXED=1"], &[]).unwrap_err().contains("PLAN_FIXED=1 is neither YES nor NO (26, 14.8.47)"));
+        assert!(of(&["PLAN_FIXED=Y"], &[]).unwrap_err().contains("PLAN_FIXED=Y is neither YES nor NO (26, 14.8.47)"));
     }
 
     /// The options which a release does not have are refused for it: CHARSET_PICX and CHARSET_PICN
@@ -1471,8 +1559,8 @@ mod tests {
     }
 
     /// Every name which is no option is refused with the tables it was looked up in (26, 14.7, Table
-    /// 14-2); an abbreviation, which Pro*COBOL takes "unless the abbreviation is ambiguous" (26, 14.3;
-    /// 10.2, 14-3), is refused with the name it stands for, an ambiguous one as Pro*COBOL refuses it.
+    /// 14-2); an ambiguous abbreviation is refused, as Pro*COBOL refuses it: "you cannot use the
+    /// abbreviation MAX because it might stand for MAXLITERAL or MAXOPENCURSORS" (26, 14.3; 10.2, 14-3).
     #[test]
     fn unknown_option_reason_names_its_page() {
         // Only the last of an option counts (26, 14.3.1), so only that one is checked.
@@ -1481,7 +1569,6 @@ mod tests {
         assert!(of(&["AUTO_CONNECT=NO"], &["AUTO_CONNECT=YES"]).is_err());
         let why = of(&["NOSUCH=1"], &[]).unwrap_err();
         assert!(why.starts_with("not supported: the option NOSUCH of Pro*COBOL, which is in none of the tables of options of the Programmer's Guides 8.0.5 to 26 (26, 14.7, Table 14-2; 10.2, Table 14-2)"), "{why}");
-        assert!(of(&[], &["SELECT_ERR=NO"]).unwrap_err().contains("an abbreviation of SELECT_ERROR, which Pro*COBOL allows (Programmer's Guide 26, 14.3; 10.2, 14-3) and Cobaltite does not resolve yet: write SELECT_ERROR"));
         assert_eq!(of(&["MAX=10"], &[]), Err("the option MAX of Pro*COBOL is an ambiguous abbreviation of MAX_ROW_INSERT, MAXLITERAL, MAXOPENCURSORS, which Pro*COBOL does not allow (Programmer's Guide 26, 14.3; 10.2, 14-3)".into()));
         // Each name of the list is taken or refused by a rule of its own, never as unknown.
         for name in OPTIONS {
@@ -1492,5 +1579,102 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// "You can abbreviate the names of options unless the abbreviation is ambiguous" (Programmer's
+    /// Guide 26, 14.3; 10.2, 14-3): an abbreviation is the option it stands for, at every level and
+    /// wherever the options are read (the lines, DEFINE, the release); an ambiguous one is refused, also
+    /// one which only the options of an older release make unique (PIC: PICX, and PICN_ENDIAN from 11.1).
+    #[test]
+    fn option_abbreviations_by_14_3() {
+        assert_eq!(option_name("SELECT_ERR"), Ok("SELECT_ERROR"));
+        assert_eq!(option_name("sel"), Ok("SELECT_ERROR"));
+        assert_eq!(option_name("MODE"), Ok("MODE"));
+        assert_eq!(option_name("PLAN_R"), Ok("PLAN_RUN"));
+        assert!(!of(&[], &["SELECT_ERR=NO"]).unwrap().select_error);
+        assert!(of(&["SEL=YES"], &[]).unwrap().select_error);
+        // MODE by its abbreviation on the command line is above MODE of the configuration (26, 14.3.1).
+        assert_eq!(of(&["MODE=ANSI"], &["MOD=ORACLE"]).unwrap().mode, Mode::Oracle);
+        assert_eq!(of(&["MO=ANSI"], &[]).unwrap().end_of_fetch, 100);
+        // The values are checked as those of the full name.
+        assert_eq!(of(&["AUTO=YES"], &[]), of(&["AUTO_CONNECT=YES"], &[]));
+        assert!(of(&["AUTO=NO"], &[]).is_ok());
+        // Ambiguous: the example of the page, and those which only an older release would make unique.
+        assert_eq!(option_name("MAX"), Err("the option MAX of Pro*COBOL is an ambiguous abbreviation of MAX_ROW_INSERT, MAXLITERAL, MAXOPENCURSORS, which Pro*COBOL does not allow (Programmer's Guide 26, 14.3; 10.2, 14-3)".into()));
+        for (name, of_names) in [("PIC", "PICN_ENDIAN, PICX"), ("FI", "FILE_ID, FIPS"), ("DB", "DB2_ARRAY, DBMS"), ("PLAN", "PLAN_BASELINE, PLAN_ENABLED, PLAN_FIXED, PLAN_PREFIX, PLAN_RUN")] {
+            assert!(of(&[format!("{name}=1").as_str()], &[]).unwrap_err().contains(&format!("ambiguous abbreviation of {of_names}, which Pro*COBOL does not allow (Programmer's Guide 26, 14.3; 10.2, 14-3)")), "{name}");
+        }
+        // Wherever the options are read.
+        let levels = |o: &[&str]| -> Vec<String> { o.iter().map(|s| s.to_string()).collect() };
+        let given = levels(&["FORM=VARIABLE", "OREC=132", "IREC=100", "DEF=SITE2"]);
+        assert!(input_lines(&[&given], Some(1101)).unwrap().variable);
+        assert_eq!(input_lines(&[&given], None).unwrap().ireclen, 100);
+        assert_eq!(define_symbols(&[&given]), ["SITE2"]);
+        assert_eq!(full_names(&[&given]), [levels(&["FORMAT=VARIABLE", "ORECLEN=132", "IRECLEN=100", "DEFINE=SITE2"])]);
+        assert_eq!(full_names(&[&levels(&["NOSUCH=1", "MAX=1", "XREF"])]), [levels(&["NOSUCH=1", "MAX=1", "XREF"])]);
+        assert!(input_lines(&[&levels(&["FORM=VARIABLE"])], Some(1002)).unwrap_err().contains("FORMAT=VARIABLE is only in Pro*COBOL from 11.1 on"));
+        assert_eq!(released(&["STMT=20"], 1002), Err("STMT_CACHE is only in Pro*COBOL from 11.1 on (Programmer's Guide 11.1, 14-34), and this is 10.2".into()));
+        assert!(released(&["MEMFOR=100"], 1102).unwrap_err().contains("MEMFORPREFETCH is only in Pro*COBOL from 12.1 on"));
+        assert!(released(&["PREF=10000"], 2600).unwrap_err().contains("which disagree"));
+        assert!(released(&["CWH=NO"], 2600).is_ok_and(|o| !o.cwh_sql99));
+    }
+
+    /// Of PREFETCH and MEMFORPREFETCH, as of any option, only the last one counts (Programmer's Guide
+    /// 26, 14.3.1), at one level or across them, so only its value is checked; an option which the
+    /// release does not have is refused wherever it is (MEMFORPREFETCH from 12.1, 12.1 "Support for
+    /// Prefetch By Memory"; PREFETCH from 8.1, 9.2, xli).
+    #[test]
+    fn prefetch_checked_at_the_last_one_by_14_3_1() {
+        assert!(of(&["PREFETCH=X"], &["PREFETCH=10"]).is_ok());
+        assert!(of(&["PREFETCH=X", "PREFETCH=10"], &[]).is_ok());
+        assert!(of(&["PREFETCH=10"], &["PREFETCH=X"]).unwrap_err().contains("PREFETCH=X is not a number from 0 to 9999"));
+        assert!(released(&["PREFETCH=10000", "PREFETCH=10"], 2600).is_ok());
+        assert!(released(&["PREFETCH=X", "PREFETCH=10"], 1002).is_ok());
+        assert!(released(&["PREFETCH=X", "PREFETCH=10"], 800).unwrap_err().contains("PREFETCH is only in Pro*COBOL from 8.1 on"));
+        assert!(of(&["MEMFORPREFETCH=X"], &["MEMFORPREFETCH=100"]).is_ok());
+        assert!(of(&["MEMFORPREFETCH=100"], &["MEMFORPREFETCH=X"]).unwrap_err().contains("MEMFORPREFETCH=X is not a number"));
+        assert!(released(&["MEMFORPREFETCH=4294967295", "MEMFORPREFETCH=100"], 2600).is_ok());
+        assert!(released(&["MEMFORPREFETCH=100", "MEMFORPREFETCH=4294967295"], 2600).unwrap_err().contains("not a number from 0 to 4294967294"));
+        assert!(released(&["MEMFORPREFETCH=X", "MEMFORPREFETCH=100"], 1102).unwrap_err().contains("only in Pro*COBOL from 12.1 on"));
+        // A release not known yet (u16::MAX): nothing is refused by its release, and 10000 to 65535 are
+        // refused as every release refuses them (see `prefetch`).
+        assert!(released(&["PLAN_RUN=NO", "MEMFORPREFETCH=1", "FORMAT=VARIABLE"], u16::MAX).is_ok());
+        assert!(released(&["PREFETCH=10000"], u16::MAX).unwrap_err().contains("which disagree"));
+    }
+
+    /// "Some options take Boolean values, which you can represent with the strings YES or NO, TRUE or
+    /// FALSE, or with the integer literals 1 or 0, respectively" (Programmer's Guide 26, 14.3; 10.2,
+    /// 14-2; the same in every guide from 8.0.5 to 23 and in Precompilers 1.8, chapter 6): for every
+    /// option of `{YES | NO}` TRUE and 1 are YES, FALSE and 0 are NO, at every level; other values are
+    /// still refused, and options with other values (numbers, OUTLINE and PLAN_BASELINE, which also take
+    /// a name) keep theirs.
+    #[test]
+    fn boolean_values_by_14_3() {
+        assert!(BOOLEAN.iter().all(|b| OPTIONS.contains(b)));
+        assert!(of(&["SELECT_ERROR=TRUE"], &[]).unwrap().select_error);
+        assert!(!of(&["SELECT_ERROR=0"], &[]).unwrap().select_error);
+        assert!(!of(&["select_error=false"], &[]).unwrap().select_error);
+        assert!(of(&["SELECT_ERROR=NO"], &["SELECT_ERROR=1"]).unwrap().select_error);
+        assert!(of(&["ORACA=1", "THREADS=TRUE"], &[]).is_ok_and(|o| o.oraca && o.threads));
+        assert!(!released(&["CWH_SQL99=0"], 2600).unwrap().cwh_sql99);
+        assert!(!of(&["MODE=ANSI", "CLOSE_ON_COMMIT=FALSE"], &[]).unwrap().close_on_commit);
+        assert!(of(&["AUTO_CONNECT=1"], &[]).unwrap_err().starts_with("not supported: the option AUTO_CONNECT=YES of Pro*COBOL"));
+        assert!(of(&["AUTO_CONNECT=0", "NLS_LOCAL=FALSE", "DB2_ARRAY=0", "FIPS=TRUE", "XREF=1", "ERRORS=0", "HOLD_CURSOR=TRUE", "RELEASE_CURSOR=FALSE"], &[]).is_ok());
+        assert_eq!(of(&["SELECT_ERROR=2"], &[]), Err("SELECT_ERROR=2 is neither YES nor NO".into()));
+        assert_eq!(of(&["SELECT_ERROR=Y"], &[]), Err("SELECT_ERROR=Y is neither YES nor NO".into()));
+        // Each option of YES or NO takes them as YES and NO, abbreviated or not.
+        for name in BOOLEAN {
+            for (given, meant) in [("TRUE", "YES"), ("true", "YES"), ("1", "YES"), ("FALSE", "NO"), ("0", "NO")] {
+                assert_eq!(of(&[format!("{name}={given}").as_str()], &[]), of(&[format!("{name}={meant}").as_str()], &[]), "{name}={given}");
+            }
+        }
+        let levels = |o: &[&str]| -> Vec<String> { o.iter().map(|s| s.to_string()).collect() };
+        let given = levels(&["MAXOPENCURSORS=1", "OUTLINE=1", "PLAN_BASELINE=TRUE", "PREFETCH=0", "SEL=true", "END_OF_FETCH=100", "NOSUCH=1"]);
+        assert_eq!(full_names(&[&given]), [levels(&["MAXOPENCURSORS=1", "OUTLINE=1", "PLAN_BASELINE=TRUE", "PREFETCH=0", "SELECT_ERROR=YES", "END_OF_FETCH=100", "NOSUCH=1"])]);
+        // Inline as well.
+        assert_eq!(inline_option("SEL", "1"), ("SELECT_ERROR".to_string(), "YES".to_string()));
+        assert_eq!(inline_option("ORACA", "FALSE"), ("ORACA".to_string(), "NO".to_string()));
+        assert_eq!(inline_option("MAXOPENCURSORS", "1"), ("MAXOPENCURSORS".to_string(), "1".to_string()));
+        assert_eq!(inline_option("NOSUCH", "1"), ("NOSUCH".to_string(), "1".to_string()));
     }
 }

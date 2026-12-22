@@ -54,8 +54,9 @@ fn ibm_truncation_rules_apply_p296() {
     assert_eq!(ibm("ADD 1 TO D NOT ON SIZE ERROR DISPLAY 'NOT' END-ADD DISPLAY D."), "NOT\n14\n");
 }
 
-/// [GC] Measured with cobc 3.2 -std=default on 2026-12-22: PIC 99 VALUE 13 plus 150 gives 63 in DISPLAY and COMP-3;
-/// with NOT ON SIZE ERROR alone both stay 13, and the phrase is skipped.
+/// [GC] Measured with cobc 3.2 on 2026-12-22: PIC 99 VALUE 13 plus 150 gives 63 in DISPLAY and COMP-3 (-std=default,
+/// mf, ibm); with NOT ON SIZE ERROR alone the target stays as it was and the phrase is skipped, with -std=default,
+/// cobol85, cobol2002, cobol2014, ibm, mf and rm alike (MULTIPLY 999999 BY 999999 GIVING PIC 99 and ADD 999999).
 #[test]
 fn gnucobol_measured_with_cobc() {
     let gc = |procedure: &str| shown(Dialect::GnuCobol, None, DATA, procedure);
@@ -65,7 +66,8 @@ fn gnucobol_measured_with_cobc() {
 
 /// [ISO] "If the ON SIZE ERROR phrase is not specified and a size error condition exists ... the values of the
 /// affected resultant identifiers are undefined" (ANSI X3.23-1985, VI-68): the program ends there. With NOT ON SIZE
-/// ERROR alone the target is unchanged, as the NIST suite expects (NC170A, MPY-TEST-F2-23).
+/// ERROR alone the target is unchanged, as NIST NC170A MPY-TEST-F2-23 expects and ISO/IEC FCD 1989:2001 Annex D.1
+/// item 17 (p. 824) explains.
 #[test]
 fn cobol_85_undefined_vi_68() {
     let iso = |procedure: &str| shown(Dialect::Iso1985, None, DATA, procedure);
@@ -75,7 +77,9 @@ fn cobol_85_undefined_vi_68() {
     assert_eq!(iso("ADD 1 TO D NOT ON SIZE ERROR DISPLAY 'NOT' END-ADD DISPLAY D."), "NOT\n14\n");
 }
 
-/// [MF] The page is "ON SIZE ERROR Phrase Not Specified" (yaGIFm~isanvDJYFRzN45g): with NOT ON SIZE ERROR alone the
+/// [MF] The page is "ON SIZE ERROR Phrase Not Specified" (yaGIFm~isanvDJYFRzN45g), and "If a size error condition
+/// occurs, any NOT ON SIZE ERROR phrase is ignored whether or not an ON SIZE ERROR phrase is specified"
+/// (X~izEPBZ_fizqEGvwTzZCw, Visual COBOL 11.0): with NOT ON SIZE ERROR alone the
 /// value is undefined too, and the program ends; with HOSTARITHMETIC the target loses its high-order digits
 /// (HRCDRHCDIR8C) and the phrase is skipped.
 #[test]
@@ -99,4 +103,20 @@ fn net_express_keeps_bytes_e_tgrnvvqqi1suyfwfushw() {
     assert_eq!(notrunc("MF:NE3.0"), "007\n");
     assert!(notrunc("MF:NE5.0").starts_with(UNDEFINED));
     assert!(shown(Dialect::MicroFocus, Some("MF:NE4.0"), data, "ADD 250 TO F DISPLAY F.").starts_with(UNDEFINED));
+}
+
+/// [MF] COMP-5 and COMP-X: "When either clause is present [ON SIZE ERROR or NOT ON SIZE ERROR], only arithmetic results
+/// falling within this range [of the 9s], that is, not causing a size error, are stored" (gor1gbCfj_mv7KpGDb7mTQ of
+/// Visual COBOL 11.0; lhclan s043 of Server Express 4.0 SP2): with NOT ON SIZE ERROR alone the target keeps its value
+/// at a size error, which the 9s decide, also beyond its bytes; the phrase is skipped (X~izEPBZ_fizqEGvwTzZCw).
+#[test]
+fn micro_focus_comp_5_comp_x_not_alone_gor1gbcfj() {
+    let data = "01 F PIC 99 COMP-5 VALUE 13.\n01 X PIC 99 COMP-X VALUE 13.\n01 N PIC 999.";
+    let mf = |procedure: &str| shown(Dialect::MicroFocus, None, data, procedure);
+    assert_eq!(mf("ADD 150 TO F NOT ON SIZE ERROR DISPLAY 'NOT' END-ADD MOVE F TO N DISPLAY N."), "013\n");
+    assert_eq!(mf("ADD 250 TO F NOT ON SIZE ERROR DISPLAY 'NOT' END-ADD MOVE F TO N DISPLAY N."), "013\n");
+    assert_eq!(mf("ADD 150 TO X NOT ON SIZE ERROR DISPLAY 'NOT' END-ADD MOVE X TO N DISPLAY N."), "013\n");
+    assert_eq!(mf("COMPUTE X = X * 7 NOT ON SIZE ERROR DISPLAY 'NOT' END-COMPUTE MOVE X TO N DISPLAY N."), "NOT\n091\n");
+    // Without the phrase the result which fits the byte is kept (gor1gbCfj_mv7KpGDb7mTQ).
+    assert_eq!(mf("ADD 150 TO F MOVE F TO N DISPLAY N."), "163\n");
 }

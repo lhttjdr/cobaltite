@@ -46,7 +46,7 @@ pub fn put_result(kind: &Kind, bytes: &mut [u8], number: impl Arithmetic, rounde
 /// whether there was a size error is still given, as ON SIZE ERROR would find it, though the target
 /// gets what it gets without the phrase.
 pub fn store_result(kind: &Kind, bytes: &mut [u8], number: impl Arithmetic, rounded: bool, checked: bool, unchecked: Unchecked) -> Result<bool, Fault> {
-    if checked {
+    if checked || unchecked.stores_as_checked(kind) {
         return put_number(kind, bytes, number, rounded, true);
     }
     let fits = if unchecked.reports() { put_number(kind, &mut bytes.to_vec(), number.clone(), rounded, true)? } else { true };
@@ -69,7 +69,7 @@ fn stored_kind(kind: &Kind, unchecked: Unchecked) -> std::borrow::Cow<'_, Kind> 
 /// `size` bytes; otherwise nothing.
 pub fn check_result(kind: &Kind, size: usize, number: &impl Arithmetic, rounded: bool, checked: bool, unchecked: Unchecked) -> Result<(), Fault> {
     match unchecked.undefined_for(kind) {
-        Some(why) if !checked && loses(&stored_kind(kind, unchecked), size, number, rounded) => Err(Fault::Undefined(why)),
+        Some(why) if !checked && !unchecked.stores_as_checked(kind) && loses(&stored_kind(kind, unchecked), size, number, rounded) => Err(Fault::Undefined(why)),
         _ => Ok(()),
     }
 }
@@ -146,6 +146,15 @@ impl Unchecked {
     /// Whether a size error is still found for NOT ON SIZE ERROR: see [`Unchecked::REPORTS`].
     pub const fn reports(self) -> bool {
         self.0 & Unchecked::REPORTS != 0
+    }
+
+    /// [MF] Whether a target with NOT ON SIZE ERROR alone ([`Unchecked::REPORTS`]) is stored as with ON SIZE ERROR:
+    /// COMP-5 and COMP-X, of which "When either clause is present [ON SIZE ERROR or NOT ON SIZE ERROR], only
+    /// arithmetic results falling within this range [of the 9s], that is, not causing a size error, are stored"
+    /// (gor1gbCfj_mv7KpGDb7mTQ of Visual COBOL 11.0; lhclan s043 of Server Express 4.0 SP2). So the target keeps its
+    /// value at a size error, which the 9s decide.
+    pub fn stores_as_checked(self, kind: &Kind) -> bool {
+        self.reports() && matches!(kind, Kind::Number(n) if matches!(n.repr, crate::Repr::Wrapped { .. }))
     }
 
     /// Why a size error leaves a target of this kind undefined, if it does. Floating-point targets
@@ -237,6 +246,17 @@ pub fn power<N: Arithmetic>(base: &N, exponent: &N, form: Form, is_exact: bool, 
 /// of the end of the program.
 pub fn is_size_error(fault: Fault, checked: bool, ignores_division_by_zero: bool) -> bool {
     matches!(fault, Fault::DivisionByZero | Fault::TooLarge | Fault::OutOfRange | Fault::NoPower) && (checked || ignores_division_by_zero)
+}
+
+/// The fault of a computation without ON SIZE ERROR (`checked` false): a division by zero whose result is
+/// undefined (`refuses_division_by_zero`, CHECKDIV of Micro Focus, Z6vC1BSsRIsd7rmAXRBZ4A) is refused when it
+/// happens instead of being a size error. Other faults stay as they are.
+pub fn undefined_division(fault: Fault, checked: bool, refuses_division_by_zero: bool) -> Fault {
+    if fault == Fault::DivisionByZero && !checked && refuses_division_by_zero {
+        Fault::UndefinedDivision
+    } else {
+        fault
+    }
 }
 
 /// The occurrence which a subscript with the value `n` stands for, from 0.

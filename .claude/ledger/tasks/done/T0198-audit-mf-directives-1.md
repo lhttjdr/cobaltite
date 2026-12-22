@@ -7,14 +7,14 @@ size: M
 estimate_h: 1
 actual_min: 16
 progress: 100
-state: review
+state: merged
 worktree: none (read-only audit of main)
 branch: none
 depends: []
 claims: []
 evidence: T0195 found HOSTARITHMETIC refused with a stale reason (runtime already cuts, number.rs:558) and NATIVE-FLOATING-POINT refused too broadly; refusal tests only pin "is refused", not that the reason still holds.
 commits: []
-updated: 2026-12-22 14:18
+updated: 2026-12-22
 finished: 2026-12-22 14:18
 started: 2026-12-22 14:02
 ---
@@ -80,3 +80,5 @@ Side findings outside the brief: CHECKDIV / CHECKDIV"ANSI" map to "ignored" (279
 Searched without result (for docs/evidence.md, 2026-12-22): English text of COMP directive (UNPACKED/PACKED) in all non-ja folders of reference/micro-focus: none; definition of "print file" in SE 4.0 SP2, NX 5.0, ED 2.1-en, VC 11.0-en/ja: none (only ADV HRCDRHCDIR7J, FILETYPE HRCDRHCDIR37); SEQUENTIAL"ANSI" in SE 4.0 SP2 cyadir: none; VC 12.0 CHECKDIV page not in reference/ (fetched from docs.rocketsoftware.com khub map kqSEc7PNreRDjTSXypD2pg topic Z6vC1BSsRIsd7rmAXRBZ4A, answered).
 ## Notes for others
 - PM: this task had no claims, so docs/evidence.md (en/zh/ja) was not edited; the "Searched without result" paragraph of Result should go there with the implementing task, and the VC 12.0 CHECKDIV page (Z6vC1BSsRIsd7rmAXRBZ4A) into reference/visual-cobol-12.0-en with README row and SHA256SUMS line.
+
+- 2026-12-22 17:50 pm: merged in batch 200 (main 6b0d4db83, pushed).

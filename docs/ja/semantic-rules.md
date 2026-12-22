@@ -366,13 +366,16 @@ Fujitsu と Hitachi にはそのような規則はありません。
   - `NOTRUNC` の 2 進項目、`COMP-5`、`COMP-X` は、結果がバイトに収まる間は結果全体を保ちます（e_tGrNvvqQi1SuyfwFUsHw の表の 163、gor1gbCfj_mv7KpGDb7mTQ、HRLHLHCLANU943）。バイトを超えると未定義です（同じ表の "ADD 250"、Net Express 5.0 から）。Net Express 3.0 から 4.0 は 7、つまり収まるバイトを示すので、`--dialect MF:NE3.0`、`MF:NE3.1`、`MF:NE4.0` は `NOTRUNC` の 2 進項目のバイトを保ちます（`size-error-bytes = "notrunc-cut"`）。ページが挙げるのは `NOTRUNC` の `COMP` だけで、これらの版には `COMP-5` や `COMP-X` がバイトを超えたときのページがないため、それらはそこでも拒否します。
   - 数が収まらない浮動小数点のターゲットの値を示すページはありません。Micro Focus では `COMP-1` と `COMP-2` による計算はその前に拒否されます。`COMP` 指令のオーバーフローは "defined (but nonstandard)" ですが説明がないため、拒否されます（HRCDRHCDIR1Z）。
   - `HOSTARITHMETIC` は `$SET` がどこにあってもプログラム全体に効きます：ここではソース全体に効き、最後のものが有効です。
-  - `not-on-size-error-alone = "no-phrase"`：ページは「ON SIZE ERROR Phrase Not Specified」なので、`NOT ON SIZE ERROR` だけのときターゲットは句がないときと同じで、サイズエラーはその句を飛ばします。Java も同じで、DIVIDE、ALL 添字、`**`、16 進浮動小数点だけは拒否します。
+  - `not-on-size-error-alone = "no-phrase"`：ページは「ON SIZE ERROR Phrase Not Specified」（yaGIFm~isanvDJYFRzN45g）で、「any NOT ON SIZE ERROR phrase is ignored whether or not an ON SIZE ERROR phrase is specified」（X~izEPBZ_fizqEGvwTzZCw）とあります。そのため `NOT ON SIZE ERROR` だけのときターゲットは句がないときと同じで、サイズエラーはその句を飛ばします。Java も同じで、DIVIDE、ALL 添字、`**`、16 進浮動小数点だけは拒否します。
+  - 例外は `COMP-5` と `COMP-X` のターゲットです：「When either clause is present [ON SIZE ERROR or NOT ON SIZE ERROR], only arithmetic results falling within this range [of the 9s] ... are stored」（gor1gbCfj_mv7KpGDb7mTQ、Server Express 4.0 SP2 の lhclan s043）。`NOT ON SIZE ERROR` だけのとき、サイズエラーでは値を保ち、サイズエラーかどうかは 9 の数で決まります。インタプリタ、ネイティブコード、Java とも同じです。調査記録は [evidence.md](evidence.md#not-on-size-error-alone)。
   - Java への翻訳も同じです：生成したコードはそこで同じメッセージを投げます（`Cobol.undefined`、[java.md](java.md#数値と算術)）。`NOTRUNC` のバイナリ項目は翻訳しません。
   - ほかの方言。それぞれ cobaltite-rules と cobaltite-interp の `size_errors.rs` でテストします：
     - IBM は `"cut"` で、`NOT ON SIZE ERROR` だけのときは句がないときと同じです（Enterprise COBOL 6.4 言語リファレンスの SIZE ERROR phrases、296 ページ "truncation rules apply"）。
-    - GnuCOBOL は `"cut"` で、`-std=mf` と `-std=ibm`（GC+MF、GC+IBM）も同じです。`NOT ON SIZE ERROR` だけのときターゲットは元の値を保ちます（`"keep"`）。cobc 3.2 で実測。
+    - GnuCOBOL は `"cut"` で、`-std=mf` と `-std=ibm`（GC+MF、GC+IBM）も同じです。`NOT ON SIZE ERROR` だけのときターゲットは元の値を保ちます（`"keep"`）。cobc 3.2 で実測し、`-std=default`、`cobol85`、`cobol2002`、`cobol2014`、`ibm`、`mf`、`rm` とも同じです。
     - RM/COBOL は `"undefined"`（LRM 202 ページ）ですが、`size-error-binary = "bytes"` です：句のない `COMPUTE` は `PIC S9(4) BINARY(2)` に 32767 を入れ、`MOVE` では 2767 になります（LRM 19–20 ページ）。2 進項目はバイトに収まる値を保ち、超えると未定義です。Java はそのような格納を拒否します。
-    - ISO1985 は `"undefined"` です（ANSI X3.23-1985、VI-68）。`NOT ON SIZE ERROR` だけのときはターゲットが値を保ちます（`"keep"`、根拠 `open`）。COBOL 85 テストスイートがそれを期待しているためです（NC170A の MPY-TEST-F2-23、ほかに NC106A、NC171A から NC177A、NC202A、NC253A）。"undefined" はそれを許します。
+    - ISO1985 は `"undefined"` です（ANSI X3.23-1985、VI-68）。`NOT ON SIZE ERROR` だけのときはターゲットが値を保ちます（`"keep"`）。1985 年の本文はこの場合を「not specified」に含めていますが、次のとおりです。
+      - 次の規格は、これらの規則が「were not clear」で、「Most implementors interpreted the rules to have size error checking done when NOT SIZE ERROR was specified」と述べています（ISO/IEC FCD 1989:2001、附属書 D.1 第 17 項、824 ページ）。
+      - COBOL 85 テストスイートがそれを期待しています（NIST NC170A の MPY-TEST-F2-23、ほかに NC106A、NC171A から NC173A、NC175A から NC177A、NC202A、NC253A）。
   - テスト `host_arithmetic_hrcdrhcdir8c`、`host_arithmetic_uncovered_hrcdrhcdir8c`、`size_error_undefined_yagifm`、`trunc_decimal_cut_and_ansi_undefined_e_tgrnvvqqi1suyfwfushw_hrcdrhcdir73`、`notrunc_binary_e_tgrnvvqqi1suyfwfushw`、`comp_x_comp_5_capacity_gor1gbcfj`、`float_arithmetic_refused_before_size_errors`、`comp_directive_overflow_hrcdrhcdir1z`（インタープリター、`micro_focus.rs`）。調査記録は [evidence.md](evidence.md#mf-size-error-without-phrase)。
 - `screens = "micro-focus"`：画面上の位置に対する `ACCEPT` と `DISPLAY`、および `SCREEN SECTION`。[それらについてわかっていること](compatibility.md#micro-focus-の画面)を参照してください。
 - `environment = "micro-focus"`：[コマンドラインと環境](compatibility.md#コマンドラインと環境)。

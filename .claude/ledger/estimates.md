@@ -222,3 +222,19 @@ Batch 198 (8 tasks) green on the first run in 8 min of EC2: 207 binaries, 2486 p
 | T0207 | research | 0.75 | 21 | 0.47 | |
 
 Batch 199 (8 of 9 tips; T0204 dropped, red: a Java test still expected the old SSRANGE text changed in its review fix) green on the second run: 208 binaries, 2540 passed, golden full 510/459 files, NIST unchanged. Box 0.85 h ≈ $1.8. The new flow (code while the box is down, pre-review, then test + quick delta reviews while it is up) kept the box to one short round. Median |factor−1| of the 8 implementation tasks: 0.39 (198: 0.50); implementation median factor 0.61, research median 0.47. Overestimates of S tasks persist; tasks with several review rounds (T0188, T0194) ran over. Changes: research S raw 0.5 h (not 1.0); implementation raw guess +0.25 h per expected review round on leak-type or rule-narrowing work; review fixes that change a message text must grep the tests of all back ends for the old text (brief line added for T0204-type fixes).
+
+### 2026-12-22 batch 200 history and retrospective
+
+| Task | Kind | Est h | Actual min | Factor | Note |
+| --- | --- | --- | --- | --- | --- |
+| T0204 | runtime | 1.2 | 43 | 0.60 | review round + one-line Java test fix after drop |
+| T0205 | runtime | 2.0 | 46 | 0.38 | scope split (T0216, T0217); one pre-review fix |
+| T0208 | grammar | 0.5 | 28 | 0.93 | pre-review doubt fixed (shared syntax_of) |
+| T0212 | runtime | 1.5 | 71 | 0.79 | L in fact; pre-review bug (NCHAR-EDITED category) |
+| T0213 | runtime | 0.25 | 12 | 0.80 | clean |
+| T0214 | procobol | 0.5 | 29 | 0.97 | scope grew (TRUE/FALSE, 1/0) |
+| T0215 | grammar | 0.6 | 24 | 0.67 | PM decision on bytes |
+| T0198 | research | 1.0 | 16 | 0.27 | |
+| T0199 | research | 1.0 | 10 | 0.17 | |
+
+Batch 200 (7 tasks; T0211 pulled after a re-review bug, committed later for the next batch) green on the first full run: 208 binaries, 2572 passed, golden full 510/459, NIST unchanged. Box 0.92 h ≈ $2.0 for 7 tasks + 1 extra. All code was written and pre-reviewed with the box down; pre-reviews caught one compile error (T0211), two wrong executions (T0212 category, T0211 NOT-alone) and one cross-component inconsistency (T0208) before any EC2 minute. Median |factor−1| of the last 10 implementation tasks: 0.27 (199: 0.39); implementation median factor 0.73, research 0.2-0.3. Changes: implementation factor 0.61 → 0.73; research S raw 0.5 h × 0.3; tasks whose brief lists more than ~6 directives are split before dispatch (T0205 had 13); keep the "code while down → pre-review → one box round" flow.

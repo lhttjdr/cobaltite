@@ -809,3 +809,19 @@ fn name_lengths() {
     refused(IBM, &source(31), &[expected.as_str()]);
     shows(GC, &source(50), "A\n");
 }
+
+/// HRCDRHCDIR6Q of Visual COBOL 11.0: SSRANGE"3" is SSRANGE"2", but a reference modification can have the length 0
+/// when the program is executed, and is then an item of no characters; a length of 0 known when it is compiled
+/// is an error. Without "3" the length has to be at least 1 (T0204).
+#[test]
+fn micro_focus_parts_of_length_0_hrcdrhcdir6q() {
+    let data = "01 X PIC X(5) VALUE 'ABCDE'.\n01 L PIC 9 VALUE 0.\n01 Y PIC X(3) VALUE 'xyz'.\n01 P PIC 9 VALUE 1.";
+    let procedure = "DISPLAY '[' X(2:L) ']'\nMOVE X(2:L) TO Y DISPLAY '[' Y ']'\nMOVE 'Q' TO X(3:L) DISPLAY X";
+    with(MF, "      $SET SSRANGE\"3\"", data, procedure, "[]\n[   ]\nABCDE\n");
+    with(MF, "      $SET SSRANGE\"3\"", data, "MOVE 6 TO P DISPLAY X(P:L)", "X(6:0) is not within its 5 characters");
+    for option in ["", "      $SET SSRANGE\"2\"", "      $SET SSRANGE", "      $SET SSRANGE\"3\" SSRANGE\"2\"", "      $SET SSRANGE\"3\" NOSSRANGE"] {
+        with(MF, option, data, "DISPLAY X(2:L)", "X(2:0) is not within its 5 characters");
+    }
+    let literal = lowered(MF, &format!("      $SET SSRANGE\"3\"\n{}", program("T", data, "DISPLAY X(2:0)"))).map(|_| ()).unwrap_err();
+    assert!(literal.iter().any(|e| e.contains("the length of a part of X cannot be 0")), "{literal:?}");
+}

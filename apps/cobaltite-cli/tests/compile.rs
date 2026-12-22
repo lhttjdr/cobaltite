@@ -7,7 +7,8 @@
 //! system, which `run` gets with `--mcs` and the program with `COBALTITE_MCS`. `<name>.sources`
 //! names more sources, in this folder, which both get after `<name>.cbl`, in that order. `<name>.env` has
 //! environment variables for both, a `NAME=value` on each line, `@` in the value being the folder where it runs and
-//! `{programs}` this folder of the programs.
+//! `{programs}` this folder of the programs. Each line of `<name>.shows` is in what `run` shows (its exit
+//! code, output and messages); with `!` before it, it is not.
 //! Needs clang, as `tests/native` tells; without it the tests are skipped.
 
 mod native;
@@ -87,6 +88,19 @@ fn compiled_differs(name: &str, work: &Path, options: &[String]) -> Option<Strin
         .stdin(input(name))
         .output()
         .unwrap();
+    // What `run` has to show, so that the program fails on its own and not only when compiled
+    // programs differ.
+    let text = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.shows"))).unwrap_or_default();
+    let shows = shown(&ran);
+    for line in text.lines().filter(|l| !l.is_empty()) {
+        let is_wrong = match line.strip_prefix('!') {
+            Some(not) => shows.contains(not),
+            None => !shows.contains(line),
+        };
+        if is_wrong {
+            return Some(format!("{name}: run does not show what {name}.shows has: {line}\n{shows}"));
+        }
+    }
     let program = work.join(name).join("program");
     let compiled = cobaltite().arg("compile").args(options).args(rules_option()).args(args(name)).arg(&source).args(&more).arg("-o").arg(&program).output().unwrap();
     if !compiled.status.success() {
@@ -352,6 +366,38 @@ fn switches_of_each_program_are_not_supported() {
     let errors = String::from_utf8_lossy(&o.stderr);
     let expected = "not supported when compiling: SET of a switch where each program has switches of its own (SWITCH-TYPE\"1\" of Micro Focus) and the run has more than one program";
     assert!(errors.contains(expected), "{errors}");
+    assert!(!program.exists());
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// NOPARAMCOUNTCHECK of Micro Focus (HRCDRHCDIR51): `run` refuses a call with fewer arguments than the USING of the
+/// program, and a main program whose parameters get no storage, when they happen, which compiled code does not check,
+/// so a program with parameters is refused (T0205).
+#[test]
+fn parameter_count_check_off_is_not_supported() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("paramcount-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let source = work.join("paramcount.cbl");
+    let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. PC1.", "DATA DIVISION.", "LINKAGE SECTION.", "01 K PIC X.",
+        "PROCEDURE DIVISION USING K.", "    CALL \"PC2\" USING K", "    STOP RUN.", "END PROGRAM PC1.",
+        "IDENTIFICATION DIVISION.", "PROGRAM-ID. PC2.", "DATA DIVISION.", "LINKAGE SECTION.", "01 A PIC X.",
+        "PROCEDURE DIVISION USING A.", "    GOBACK.", "END PROGRAM PC2."];
+    let text = "      $SET NOPARAMCOUNTCHECK\n".to_string() + &lines.iter().map(|l| format!("       {l}\n")).collect::<String>();
+    fs::write(&source, text).unwrap();
+    let program = work.join("paramcount");
+    let o = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&source).arg("-o").arg(&program).output().unwrap();
+    assert_eq!(o.status.code(), Some(1), "{}", shown(&o));
+    let errors = String::from_utf8_lossy(&o.stderr);
+    for expected in [
+        "not supported when compiling: PC1 with NOPARAMCOUNTCHECK and parameters, as compiled code does not check the number of arguments of a call (HRCDRHCDIR51)",
+        "not supported when compiling: PC2 with NOPARAMCOUNTCHECK and parameters, as compiled code does not check the number of arguments of a call (HRCDRHCDIR51)",
+    ] {
+        assert!(errors.contains(expected), "{errors}");
+    }
     assert!(!program.exists());
     fs::remove_dir_all(&work).unwrap();
 }

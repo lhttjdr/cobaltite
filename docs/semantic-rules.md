@@ -527,21 +527,32 @@ Twelve rules have values which are only for Micro Focus:
     (HRCDRHCDIR1Z).
   - `HOSTARITHMETIC` counts for the whole program wherever its `$SET` is: here for the whole source, the last one
     counting.
-  - `not-on-size-error-alone = "no-phrase"`: the page is "ON SIZE ERROR Phrase Not Specified", so with
-    `NOT ON SIZE ERROR` alone the target is as without a phrase, and a size error skips the phrase. Java does the same,
-    except for DIVIDE, ALL subscripts, `**` and hexadecimal floating point, which it refuses.
+  - `not-on-size-error-alone = "no-phrase"`: the page is "ON SIZE ERROR Phrase Not Specified"
+    (yaGIFm~isanvDJYFRzN45g), and "any NOT ON SIZE ERROR phrase is ignored whether or not an ON SIZE ERROR phrase is
+    specified" (X~izEPBZ_fizqEGvwTzZCw). So with `NOT ON SIZE ERROR` alone the target is as without a phrase, and a
+    size error skips the phrase. Java does the same, except for DIVIDE, ALL subscripts, `**` and hexadecimal floating
+    point, which it refuses.
+  - The exception is a `COMP-5` or `COMP-X` target: "When either clause is present [ON SIZE ERROR or NOT ON SIZE
+    ERROR], only arithmetic results falling within this range [of the 9s] ... are stored" (gor1gbCfj_mv7KpGDb7mTQ;
+    lhclan s043 of Server Express 4.0 SP2). With `NOT ON SIZE ERROR` alone it keeps its value at a size error, which
+    the 9s decide, in the interpreter, native code and Java alike. Search record:
+    [evidence.md](evidence.md#not-on-size-error-alone).
   - Translation to Java does the same: the generated code throws the same message there (`Cobol.undefined`,
     [java.md](java.md#numbers-and-arithmetic)); `NOTRUNC` binary items are not translated.
   - The other dialects, each tested in `size_errors.rs` of cobaltite-rules and cobaltite-interp:
     - IBM has `"cut"`, and `NOT ON SIZE ERROR` alone is as without a phrase (SIZE ERROR phrases, Enterprise COBOL
       6.4 Language Reference, p. 296: "truncation rules apply").
     - GnuCOBOL has `"cut"`, with `-std=mf` and `-std=ibm` too (GC+MF, GC+IBM); with `NOT ON SIZE ERROR` alone the
-      target keeps its value (`"keep"`); measured with cobc 3.2.
+      target keeps its value (`"keep"`); measured with cobc 3.2, alike for `-std=default`, `cobol85`, `cobol2002`,
+      `cobol2014`, `ibm`, `mf` and `rm`.
     - RM/COBOL has `"undefined"` (LRM p. 202), but `size-error-binary = "bytes"`: `COMPUTE` without the phrase
       stores 32767 into `PIC S9(4) BINARY(2)`, where `MOVE` gives 2767 (LRM pp. 19-20).
     - ISO1985 has `"undefined"` (ANSI X3.23-1985, VI-68). With `NOT ON SIZE ERROR` alone the target keeps its value
-      (`"keep"`, evidence `open`), as the COBOL 85 test suite expects (NC170A, MPY-TEST-F2-23, and NC106A, NC171A to
-      NC177A, NC202A, NC253A); "undefined" leaves that open.
+      (`"keep"`), though the 1985 text puts that case under "not specified":
+      - the next standard says those rules "were not clear" and that "Most implementors interpreted the rules to have
+        size error checking done when NOT SIZE ERROR was specified" (ISO/IEC FCD 1989:2001, Annex D.1 item 17, p. 824);
+      - the COBOL 85 test suite expects it (NIST NC170A MPY-TEST-F2-23, and NC106A, NC171A to NC173A, NC175A to
+        NC177A, NC202A, NC253A).
   - Tests `host_arithmetic_hrcdrhcdir8c`, `host_arithmetic_uncovered_hrcdrhcdir8c`, `size_error_undefined_yagifm`,
     `trunc_decimal_cut_and_ansi_undefined_e_tgrnvvqqi1suyfwfushw_hrcdrhcdir73`,
     `notrunc_binary_e_tgrnvvqqi1suyfwfushw`, `comp_x_comp_5_capacity_gor1gbcfj`,

@@ -269,6 +269,10 @@ impl<'a> Lowerer<'a> {
         let is_xml = s.is_node_named("xmlGenerateStatement");
         let verb = if is_xml { Verb::XmlGenerate } else { Verb::JsonGenerate };
         let is_gnucobol = self.rules.is_exact();
+        // [MF] NOPRESERVECASE upper-cases the data names of XML GENERATE (HRCDRHCDIRC9), which does not name JSON GENERATE.
+        if !is_xml && !self.program.settings.preserves_case {
+            return error(s, "not supported: JSON GENERATE with NOPRESERVECASE, as its page tells only that the names of XML GENERATE are then upper case (HRCDRHCDIRC9)");
+        }
         let (mut into, mut from, mut count) = (None, None, None);
         let (mut namespace, mut prefix) = (None, None);
         let (mut has_declaration, mut encoding) = (false, None);
@@ -945,6 +949,12 @@ impl<'a> Lowerer<'a> {
             // It only tells that a name which starts with a digit gets an underscore (HRLHLHPDFC0G).
             return error(node, format!("not supported: the name {written} in XML of Micro Focus, as its manuals do not tell what is done with names which start with xml"));
         }
+        // [MF] NOPRESERVECASE: the data names are upper case, "as COBOL normally does" (HRCDRHCDIRC9); a name which
+        // NAME OF gives is as it is written.
+        let written = match owner.program.settings.preserves_case || named.is_some() {
+            true => written,
+            false => written.to_ascii_uppercase(),
+        };
         let name = match named {
             Some(name) => name,
             None if root.verb == Verb::XmlGenerate && starts_badly => format!("_{written}"),

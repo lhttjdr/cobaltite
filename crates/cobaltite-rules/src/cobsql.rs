@@ -163,7 +163,9 @@ pub(crate) fn take(cobsql: &mut Cobsql, own: &[&str], precompiler: &[&str]) -> V
     }
     if !precompiler.is_empty() {
         let options: Vec<String> = precompiler.iter().map(|o| o.to_string()).collect();
-        let checked = oracle::OracleOptions::of(&[&options]).and_then(|_| oracle::input_lines(&[&options], None).map(|_| ()));
+        // The release of Pro*COBOL is not known here: PREFETCH of 10000 to 65535 is refused as all releases
+        // refuse it, and an option by its release where the release is known (OracleOptions::for_release).
+        let checked = oracle::OracleOptions::of(&[&options]).and_then(|o| o.for_release(&[&options], u16::MAX).map(|_| ()));
         match checked {
             Ok(()) => cobsql.precompiler_options.extend(options),
             Err(why) => out.push(format!("{why} (passed by PREPROCESS(cobsql), qfm1742952511753)")),
@@ -349,9 +351,12 @@ pub fn of_source(outside: &[String], text: &[u8], layout: Layout) -> Result<Opti
 /// them counts is not told: qfm1742952511753 says only that COBSQL passes them, vpw1742952351254 only
 /// recommends one place, and Pro*COBOL 26, 14.3.1 orders the levels, not one option twice in one level
 /// (search: evidence.md, procobol-cwh-prefetch-cobsql-twice). DEFINE may be in both, as
-/// each one adds a symbol (Pro*COBOL 26ai, 14-14).
+/// each one adds a symbol (Pro*COBOL 26ai, 14-14). An abbreviation is the option it stands for (26, 14.3).
 pub fn named_twice(cobsql: &[String], others: &[&[String]]) -> Option<String> {
-    let name = |o: &String| o.split('=').next().unwrap_or_default().trim().to_ascii_uppercase();
+    let name = |o: &String| {
+        let name = o.split('=').next().unwrap_or_default();
+        oracle::option_name(name).map_or_else(|_| name.trim().to_ascii_uppercase(), str::to_string)
+    };
     let twice: Vec<String> = cobsql
         .iter()
         .map(name)

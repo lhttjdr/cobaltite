@@ -14,7 +14,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_grammars::dialects::{CodeTarget, Directives};
 use cobaltite_rules::oracle::OracleOptions;
 use cobaltite_parser::KeptParse;
-use cobaltite_rules::{self as rules, Rules};
+use cobaltite_rules::Rules;
 use cobaltite_xpath::Mode;
 
 use crate::convert::{self, Retained};
@@ -101,6 +101,9 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
     if let Some(why) = settings.refused.first() {
         return Err(ApiError::new(format!("{path}: {why}")));
     }
+    if let Some(why) = micro_focus_tabs_problem(settings) {
+        return Err(ApiError::new(format!("{path}: {why}")));
+    }
     let format = match settings.format {
         ApiFormat::Fixed => SourceFormat::FIXED,
         ApiFormat::Free => SourceFormat::FREE,
@@ -154,40 +157,19 @@ pub fn rules(settings: &ParserSettings) -> Result<Arc<Rules>, ApiError> {
     if let Some(why) = settings.refused.first() {
         return Err(ApiError::new(why.clone()));
     }
-    rules_of(settings).map(|rules| rules.with_syntax(&settings.syntax))
+    // The same as the project decides its tabs by (cobaltite_project::syntax_of).
+    cobaltite_project::rules_of(settings).map_err(ApiError::new)
 }
 
-fn rules_of(settings: &ParserSettings) -> Result<Arc<Rules>, ApiError> {
-    if settings.rules.is_empty() {
-        return Ok(Rules::of(match settings.dialect {
-            Dialect::Ibm => rules::Dialect::Ibm,
-            Dialect::Mf => rules::Dialect::MicroFocus,
-            Dialect::Fujitsu => rules::Dialect::Fujitsu,
-            Dialect::Fujitsu64 => rules::Dialect::Fujitsu64,
-            Dialect::Hitachi => rules::Dialect::Hitachi,
-            Dialect::Hitachi64 => rules::Dialect::Hitachi64,
-            Dialect::Gc => rules::Dialect::GnuCobol,
-            Dialect::Iso1985 => rules::Dialect::Iso1985,
-            Dialect::Rm => rules::Dialect::Rm,
-        }));
-    }
-    // The paths are absolute by now.
-    Rules::load(&settings.rules, Path::new("")).map(Arc::new).map_err(|e| ApiError::new(e.to_string()))
-}
-
-/// The dialect of the grammars whose syntax the settings ask for.
+/// The dialect of the grammars whose syntax the settings ask for: that of
+/// [`cobaltite_project::syntax_of`], by which a project takes or refuses its tab length too, with
+/// what Pro*COBOL and OpenESQL add.
 pub(crate) fn syntax_of(settings: &ParserSettings) -> Result<cobaltite_grammars::dialects::Dialect, ApiError> {
-    let name = match &*settings.syntax {
-        "" => {
-            let rules = rules(settings)?;
-            let unknown = || ApiError::new(format!("The rules of {} do not tell whose syntax it has. Set it in the settings.", rules.name));
-            rules.syntax.clone().ok_or_else(unknown)?
-        }
-        name => name.to_string(),
-    };
-    let dialect = cobaltite_grammars::dialects::Dialect::from_name(&name).ok_or_else(|| ApiError::new(format!("Unknown dialect: {name}")))?;
-    let rules = rules(settings)?;
-    let dialect = dialect.with_rules(&rules).map_err(ApiError::new)?.with_outside(&*directives(settings)?).map_err(ApiError::new)?;
+    // Settings which cannot be taken (ParserSettings::refused) give no syntax, as they give no rules.
+    if let Some(why) = settings.refused.first() {
+        return Err(ApiError::new(why.clone()));
+    }
+    let dialect = cobaltite_project::syntax_of(settings).map_err(ApiError::new)?;
     // Pro*COBOL: the version whose SQL strict mode checks, the latest if none is given.
     let pro_cobol = (settings.sql == SqlPrecompiler::Oracle).then(|| match settings.pro_cobol.as_str() {
         "" => cobaltite_grammars::pro_cobol::LATEST,
@@ -202,21 +184,34 @@ pub(crate) fn syntax_of(settings: &ParserSettings) -> Result<cobaltite_grammars:
     Ok(dialect)
 }
 
+/// Why the tab length or tab stops of the settings cannot be taken: a tab of Micro Focus is what
+/// SOURCETABSTOP from outside the source tells, every 8 columns without it, one column with
+/// NO-SOURCETABSTOP (HRCDRHCDIRCE of Visual COBOL 11.0), and it has no tab length of its own. A tab
+/// length which differs from that, and any tab stops, would not count, and are refused rather than
+/// ignored, as --tab-length and --tab-stops are on the command line. A project sets the tab length
+/// to that where its `tab-length` is not set (cobaltite_project::Project::settings_for). By the
+/// syntax, as the project decides it: rules which name another one with the dialect of Micro Focus
+/// keep the tab length, and rules which name that of Micro Focus with another dialect do not.
+pub(crate) fn micro_focus_tabs_problem(settings: &ParserSettings) -> Option<String> {
+    // Settings whose syntax or directives cannot be read are told elsewhere.
+    let (every, stops) = syntax_of(settings).ok()?.own_tab_length()?;
+    let given = match (settings.tab_length != every, !settings.tab_stops.is_empty()) {
+        (false, false) => return None,
+        (true, false) => format!("tab length {}", settings.tab_length),
+        (false, true) => "tab stops".to_string(),
+        (true, true) => format!("tab length {} and tab stops", settings.tab_length),
+    };
+    Some(format!(
+        "{given} in the settings: the tab stops of Micro Focus are those of SOURCETABSTOP (HRCDRHCDIRCE), here {stops}; \
+         set the tab length to {every} without tab stops, or give SOURCETABSTOP\"n\" in the directives or in cobol.dir."
+    ))
+}
+
 /// The directives of Micro Focus from outside the sources: those of `cobol.dir` and the
 /// settings, with the folders where files of directives are looked for.
+/// See [`cobaltite_project::outside_directives`].
 pub fn directives(settings: &ParserSettings) -> Result<Arc<Directives>, ApiError> {
-    if settings.dialect != Dialect::Mf {
-        return match settings.directives.is_empty() {
-            true => Ok(Arc::default()),
-            false => Err(ApiError::new("Directives are only for the dialect of Micro Focus.")),
-        };
-    }
-    let current = match &*settings.directives_folder {
-        "" => std::env::current_dir().map_err(|e| ApiError::new(format!("No current folder: {e}")))?,
-        folder => PathBuf::from(folder),
-    };
-    let cobdir = std::env::var_os("COBDIR").map(PathBuf::from);
-    Directives::gather(&current, cobdir.as_deref(), &settings.directives).map(Arc::new).map_err(ApiError::new)
+    cobaltite_project::outside_directives(settings).map(Arc::new).map_err(ApiError::new)
 }
 
 /// The options of Pro*COBOL from outside the sources, by the levels of the settings.

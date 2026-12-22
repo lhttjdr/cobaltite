@@ -366,13 +366,16 @@ Fujitsu 和 Hitachi 没有这样的规则。
   - `NOTRUNC` 的二进制项、`COMP-5` 和 `COMP-X` 在结果装得下其字节时保留整个结果（e_tGrNvvqQi1SuyfwFUsHw 表中的 163；gor1gbCfj_mv7KpGDb7mTQ，HRLHLHCLANU943）。超出字节时未定义（同一表中的 “ADD 250”，Net Express 5.0 起）。Net Express 3.0 至 4.0 给出 7，即装得下的字节，因此 `--dialect MF:NE3.0`、`MF:NE3.1` 和 `MF:NE4.0` 保留 `NOTRUNC` 二进制项的字节（`size-error-bytes = "notrunc-cut"`）。该页只提到 `NOTRUNC` 的 `COMP`，这些版本没有任何页面说明 `COMP-5` 或 `COMP-X` 超出字节时的结果，所以它们在那里仍被拒绝。
   - 没有页面给出装不下其数的浮点目标的值；对 Micro Focus，用 `COMP-1` 和 `COMP-2` 计算在此之前就被拒绝。`COMP` 指令的溢出是 “defined (but nonstandard)”，但没有描述，因此被拒绝（HRCDRHCDIR1Z）。
   - `HOSTARITHMETIC` 无论其 `$SET` 在哪里都对整个程序有效：这里对整个源文件有效，以最后一个为准。
-  - `not-on-size-error-alone = "no-phrase"`：该页是 “ON SIZE ERROR Phrase Not Specified”，所以只有 `NOT ON SIZE ERROR` 时目标与没有短语时相同，长度错误跳过该短语。Java 也这样做，只有 DIVIDE、ALL 下标、`**` 和十六进制浮点除外，这些被拒绝。
+  - `not-on-size-error-alone = "no-phrase"`：该页是 “ON SIZE ERROR Phrase Not Specified”（yaGIFm~isanvDJYFRzN45g），并且 “any NOT ON SIZE ERROR phrase is ignored whether or not an ON SIZE ERROR phrase is specified”（X~izEPBZ_fizqEGvwTzZCw）。所以只有 `NOT ON SIZE ERROR` 时目标与没有短语时相同，长度错误跳过该短语。Java 也这样做，只有 DIVIDE、ALL 下标、`**` 和十六进制浮点除外，这些被拒绝。
+  - 例外是 `COMP-5` 或 `COMP-X` 目标：“When either clause is present [ON SIZE ERROR or NOT ON SIZE ERROR], only arithmetic results falling within this range [of the 9s] ... are stored”（gor1gbCfj_mv7KpGDb7mTQ；Server Express 4.0 SP2 的 lhclan s043）。只有 `NOT ON SIZE ERROR` 时，它在长度错误时保持原值，是否长度错误由 9 的个数决定；解释器、本机代码和 Java 都一样。查找记录见 [evidence.md](evidence.md#not-on-size-error-alone)。
   - 翻译为 Java 时也一样：生成的代码在那里抛出相同的消息（`Cobol.undefined`，[java.md](java.md#数字和算术)）；`NOTRUNC` 的二进制数据项不翻译。
   - 其他方言，各自在 cobaltite-rules 和 cobaltite-interp 的 `size_errors.rs` 中测试：
     - IBM 为 `"cut"`，只有 `NOT ON SIZE ERROR` 时与没有短语相同（Enterprise COBOL 6.4 语言参考 SIZE ERROR phrases 第 296 页 “truncation rules apply”）。
-    - GnuCOBOL 为 `"cut"`，`-std=mf` 和 `-std=ibm`（GC+MF、GC+IBM）也一样；只有 `NOT ON SIZE ERROR` 时目标保持原值（`"keep"`）；用 cobc 3.2 实测。
+    - GnuCOBOL 为 `"cut"`，`-std=mf` 和 `-std=ibm`（GC+MF、GC+IBM）也一样；只有 `NOT ON SIZE ERROR` 时目标保持原值（`"keep"`）；用 cobc 3.2 实测，`-std=default`、`cobol85`、`cobol2002`、`cobol2014`、`ibm`、`mf` 和 `rm` 都一样。
     - RM/COBOL 为 `"undefined"`（LRM 第 202 页），但 `size-error-binary = "bytes"`：没有短语的 `COMPUTE` 把 32767 放入 `PIC S9(4) BINARY(2)`，而 `MOVE` 得 2767（LRM 第 19–20 页），所以二进制项保留其字节所能容纳的值，超出字节时未定义。Java 拒绝这样的存放。
-    - ISO1985 为 `"undefined"`（ANSI X3.23-1985，VI-68）。只有 `NOT ON SIZE ERROR` 时目标保持原值（`"keep"`，证据 `open`），这是 COBOL 85 测试套件所期望的（NC170A 的 MPY-TEST-F2-23，以及 NC106A、NC171A 至 NC177A、NC202A、NC253A）；“undefined” 允许这样做。
+    - ISO1985 为 `"undefined"`（ANSI X3.23-1985，VI-68）。只有 `NOT ON SIZE ERROR` 时目标保持原值（`"keep"`），尽管 1985 年的文本把这种情况归入 “not specified”：
+      - 下一版标准说这些规则 “were not clear”，并说 “Most implementors interpreted the rules to have size error checking done when NOT SIZE ERROR was specified”（ISO/IEC FCD 1989:2001，附录 D.1 第 17 项，第 824 页）；
+      - COBOL 85 测试套件期望这样（NIST NC170A 的 MPY-TEST-F2-23，以及 NC106A、NC171A 至 NC173A、NC175A 至 NC177A、NC202A、NC253A）。
   - 测试 `host_arithmetic_hrcdrhcdir8c`、`host_arithmetic_uncovered_hrcdrhcdir8c`、`size_error_undefined_yagifm`、`trunc_decimal_cut_and_ansi_undefined_e_tgrnvvqqi1suyfwfushw_hrcdrhcdir73`、`notrunc_binary_e_tgrnvvqqi1suyfwfushw`、`comp_x_comp_5_capacity_gor1gbcfj`、`float_arithmetic_refused_before_size_errors` 和 `comp_directive_overflow_hrcdrhcdir1z`（解释器，`micro_focus.rs`）。检索记录见 [evidence.md](evidence.md#mf-size-error-without-phrase)。
 - `screens = "micro-focus"`：用于屏幕上位置的 `ACCEPT` 和 `DISPLAY`，以及 `SCREEN SECTION`。参见[对它们所知的内容](compatibility.md#micro-focus-的屏幕)。
 - `environment = "micro-focus"`：[命令行和环境](compatibility.md#命令行和环境)。

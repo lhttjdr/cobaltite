@@ -2077,6 +2077,31 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
   - IBM Enterprise COBOL 6.4 Programming Guide（手元の PDF）：UTF-8 と source、column、compile、ASCII と source、compile、「source ... EBCDIC」：CODEPAGE の 353 ページだけです。ibm.com/docs の `SS7FZ2_1.2.0` の PDF は curl では 403 で、Web の取得で読み、`reference/ibm/` に保存しました。
 - **テスト**：`utf8_columns_count_bytes`、`utf8_characters_across_an_area_are_refused`、`pro_cobol_utf8_non_ascii_still_refused_once`（apps/cobaltite-cli/tests/input.rs）、`columns_are_bytes_of_utf8_where_the_dialect_counts_bytes`（apps/cobaltite-cli/tests/format.rs）、`definitions_after_utf8_characters_are_at_the_name`（apps/cobaltite-lsp/tests/server.rs）、`github_30_full_width_characters`（crates/cobaltite-parser/tests/issues.rs）、`source_columns_count_bytes_of_utf_8`（crates/cobaltite-cobol）。
 
+<a id="mf-tab-stops-in-bytes"></a>
+
+## Micro Focus：マルチバイト文字の後のタブ位置
+
+2026-12-22 に調査（台帳 T0215）。`SOURCETABSTOP` のタブ位置は行の桁で数え、Micro Focus の桁はソースのバイトです。そのためタブの前の 2 バイトの文字は、タブ位置までの桁のうち 2 桁を占めます。タブについて直接そう述べるページはなく、根拠は間接的（◐）で、桁そのものの根拠と同じ程度です。IBM と GC もプロジェクトのタブ長をバイトで数えます。
+
+- **Micro Focus：ページの記述。**
+  - `SOURCETABSTOP`：「Sets the tab stop boundary in effect. When the Tab key is pressed, the cursor advances n spaces to position itself on the next specified tab position」、「Setting NO-SOURCETABSTOP stops spaces being inserted when a tab is encountered」（Visual COBOL 8.0 for Eclipse on Windows、`HRCDRHCDIRCE`、`reference/micro-focus/t0215/` に保存。8.0 と 11.0 の日本語版も同じ ID）。タブ位置の単位は書かれていません。
+  - タブは領域を決める前に展開されます：Upgrading to Visual COBOL for Visual Studio 10.0 の 15 ページ（GUID-66D06BD6）。IDE のタブでコードが 1 桁目から 7 桁目に入ることがあると書かれています。
+  - 固定形式と可変形式の桁はバイトです：FLAGEUC のメッセージ 1092（`HRCDRHCDIRCH`）と `HRLHLHINTR01U999`（[euc-halfwidth-kana-columns](#euc-halfwidth-kana-columns)）。
+  - したがってタブ位置は行の 1 桁、つまり 1 バイトです。文字で数えると、タブ位置が、それで領域に分ける桁とは別の尺度になってしまいます。
+- **IBM。** ソースのタブをどう読むかを述べるページはありません。Enterprise COBOL 6.4（SC27-8713-03、SC27-8714-03）と COBOL for Linux on x86 1.2（SC28-3117-01、SC28-3118-01）では「horizontal tabulation」はコードページの表にしか出てきません。プロジェクトのタブ長とタブ位置（Koopa のもの）は IBM の桁、「a byte position」（SC27-8713-03、809 ページ）で数えます。
+- **GnuCOBOL、実測**（cobc 3.2、MSYS2 ucrt64、`-std=default`、`mf`、`ibm` で同じ）：固定形式の 1 行で、リテラルの `DISPLAY`、空白 40 個、タブ、`"B"`。文字で数えるとタブは 64 で止まり `"B"` が表示されるはずで、バイトで数えると 72 で止まり `"B"` は 73 桁目から 75 桁目になります。
+
+| リテラル | エンコーディング | タブの前のバイト | タブの前の文字 | cobc 3.2 |
+| --- | --- | --- | --- | --- |
+| `"あ"` | UTF-8 | 64 | 62 | `"B"` は無視 |
+| `"ああ"` | Shift_JIS | 65 | 63 | `"B"` は無視 |
+| `"a"` | ASCII | 62 | 62 | `aB` を表示 |
+
+- **探したが見つからなかったもの。**
+  - 手元の `reference/micro-focus/` で、Server Express 4.0 SP2、Object COBOL 4.1、Net Express 5.1 WS1、英語の Visual COBOL 11.0 と 12.0 から「tab stop」「tab position」「tab character」を検索：行順ファイル（実行時スイッチ T、`fhdire.htm`）、エディター（`utedit.htm`）、タブを空白に変換するよう求める RM/COBOL の移行の注意（`cgrmci.htm`）、CSQL-I-049（COBSQL は `SOURCETABSTOP"8"` だけをサポート）だけです。DBCS 文字の後のタブについては何もありません。
+  - それより古いマニュアルにはこの指令がありません（Net Express 3.0 から 4.0、Server Express 2.0 と 4.0 SP2、Object COBOL 4.1）。
+- **Cobaltite の処理。** `tokens::with_tab_stops`（crates/cobaltite-core）は、与えられた各文字の桁数でタブ位置を数えます。`SourceCharacters`（crates/cobaltite-cobol）は `--encoding` のバイト数を与えます。IBM と GC のタブはプロジェクトのもので、`ProgramArea` がバイトで数えます。テスト：`tab_stops_count_bytes_of_the_encoding`（apps/cobaltite-cli/tests/input.rs）、`tab_stops_count_the_columns_of_the_characters_hrcdrhcdirce`（crates/cobaltite-core）。
+
 <a id="tsql"></a>
 
 ## T-SQL：COBOL が OpenESQL を通して呼ぶストアド プロシージャ
@@ -2311,9 +2336,25 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
 - ほかの方言：Enterprise COBOL 6.4 言語リファレンスの SIZE ERROR phrases（296 ページ）"truncation rules apply"、RM/COBOL 12 言語リファレンス 202 ページ "The values of resultant identifiers for which a size error condition exists are undefined"、cobc 3.2 `-std=default` を 2026-12-22 に実測（GC-run.toml）。
 - Web は不要でした：参照フォルダーには英語の Visual COBOL 11.0 がすでにあります（docs.rocketsoftware.com の map OVpiPhSQG8bK1nXYQiBpzg）。
 
+<a id="not-on-size-error-alone"></a>
+## ON SIZE ERROR なしの NOT ON SIZE ERROR（2026-12-22、T0220）
+
+NOT ON SIZE ERROR だけのときターゲットを変えないかどうかは方言で異なります：ISO1985 と GnuCOBOL は変えず、Micro Focus（`COMP-5` と `COMP-X` のターゲットを除く）、IBM、RM/COBOL は句がないときと同じです。規則は `run.not-on-size-error-alone` です。
+
+- ANSI X3.23-1985（FIPS PUB 21-2）6.4.2、VI-68：「If the ON SIZE ERROR phrase is not specified and a size error condition exists ... the values of the affected resultant identifiers are undefined. ... the NOT ON SIZE ERROR phrase, if specified, is ignored.」VI-67：ON SIZE ERROR があれば「the values of the affected resultant identifiers remain unchanged」。IV-37 は「SIZE ERROR or NOT ON SIZE ERROR phrase」を条件句に挙げます。
+- ISO/IEC FCD 1989:2001（COBOL 2002 草案）附属書 D.1 第 17 項、824 ページ：「If a SIZE ERROR phrase is not specified and a NOT SIZE ERROR phrase is specified, checking for the size error condition is done. Justification: In the previous COBOL standard, the rules ... were not clear. ... Most implementors interpreted the rules to have size error checking done when NOT SIZE ERROR was specified and SIZE ERROR was not.」そのため 14.8.4 の規則 1-2（407 ページ）でターゲットは変わらず、規則 3b で NOT 句は飛ばされ、FLAG-85 g)（52 ページ）はそのような文を指摘します。
+- ISO/IEC 1989:20xx CD 1.2（2009、COBOL 2014 草案）14.7.4、430-431 ページ：「specified」と「not specified」（EC-SIZE）だけで、規則 3b と FLAG-85 NOT SIZE はなくなっています。ここの方言には不要です。
+- NIST NC170A の MPY-TEST-F2-23（ANSI 参照「V1-67 6.4.2」）：NOT ON SIZE ERROR だけの MULTIPLY 999999 BY 999999 GIVING で 2 桁のターゲットが 0（前の値。切り捨てなら 01）であること、句が実行されないことを期待します。NC106A、NC171A から NC173A、NC175A から NC177A、NC202A、NC253A も同じで、「no-phrase」ではこの 10 本が失敗します。
+- Micro Focus Visual COBOL 11.0 言語リファレンス：「ON SIZE ERROR Phrase Not Specified」（yaGIFm~isanvDJYFRzN45g）は未定義で「the NOT ON SIZE phrase, if specified, is ignored」。「ON SIZE ERROR Phrase Specified」（X~izEPBZ_fizqEGvwTzZCw）は「If a size error condition occurs, any NOT ON SIZE ERROR phrase is ignored whether or not an ON SIZE ERROR phrase is specified」。V6~82dbDQqwsEQvtWxh6_A と KzS1vKYA3GXq1GkgcvzoqQ に追加はありません。Object COBOL 4.1 lrpdf6.htm 10.1.5.2.1-2（s026、s027）、Net Express 3.0、Mainframe Express 3.0 も同じ文です。
+- Micro Focus の例外、「COMPUTATIONAL-X and COMPUTATIONAL-5 Formats」（gor1gbCfj_mv7KpGDb7mTQ、Server Express 4.0 SP2 の lhclan.htm s043）：「When either clause is present, only arithmetic results falling within this range, that is, not causing a size error, are stored.」
+- IBM Enterprise COBOL 6.4 言語リファレンス（SC27-8713-03）SIZE ERROR phrases、296-297 ページ：ON SIZE ERROR がなければ「truncation rules apply」で、NOT だけでサイズエラーのときの記述はありません。Programming Guide 6.4 の 34 ページも同じで、COBOL for OS/390 & VM 2.2、COBOL/VSE 1.1、COBOL for Linux x86 1.2 にも記述がありません。ILE COBOL（IBM i 7.3、SC09-2539-09）252 ページは ANSI と同じ書き方です。
+- RM/COBOL 言語リファレンスマニュアル第 2 版（バージョン 12）202 ページ：未定義で「the NOT SIZE ERROR phrase, if specified, is ignored」。
+- GnuCOBOL 3.2 の実測：NOT ON SIZE ERROR だけの MULTIPLY 999999 BY 999999 GIVING T PIC 99 と ADD 999999 TO U PIC 99 は 00 を保ち句を飛ばします。句がなければ 01 と 99 です。`-std=default`、`cobol85`、`cobol2002`、`cobol2014`、`ibm`、`mf`、`rm` とも同じです。
+- **調べたが追加なし：** Visual COBOL 11.0 の ADD、COMPUTE、DIVIDE、MULTIPLY、SUBTRACT のページ（句のページへのリンクだけ）、手元の Visual COBOL 12.0 と Enterprise Developer 12.0 のマニュアル、Server Express 4.0 SP2 の cyadir（日本語）、Enterprise COBOL 6.4 Migration Guide、docs.rocketsoftware.com の map kqSEc7PNreRDjTSXypD2pg、nB056o8QN_tlVXpGJ0JQxA、zDdr5T1zcWtSWe2Dz9ygsA（404）。
+
 ## Micro Focus NCHAR：MOVE の 1 バイトから 2 バイトへの表
 
-**2026-12-22 に調査（台帳 T0207。以前に T0190）。** 英数字項目から NCHAR 項目への `MOVE` が使う「対応する 2 バイト文字」の表は、どの版のマニュアルにもありません（HRLHLHEDBC0Y）。示されているのは空白（HRCDRHCDIR4J）と、編集と表意定数の値（lhedbc01.htm、HRLHLHEDBC0N）だけです。そのためこの `MOVE` は拒否し、`NCHAR"2"` は受け付けます。
+**2026-12-22 に調査（台帳 T0207。以前に T0190）。** 英数字項目から NCHAR 項目への `MOVE` が使う「対応する 2 バイト文字」の表は、どの版のマニュアルにもありません（HRLHLHEDBC0Y）。示されているのは空白（HRCDRHCDIR4J）と、編集と表意定数の値（lhedbc01.htm、HRLHLHEDBC0N）だけです。そのためこの `MOVE` は DBCS 文字と空白を転記し、ほかの 1 バイト文字ではプログラムを止めます。`NCHAR"2"` は受け付けます。
 
 
 - reference/micro-focus/visual-cobol-11.0-ja HRLHLHEDBC01..11, HRCDRHCDIR4J/2J/4S/8A/8V/2B; visual-cobol-12.0-en NCHAR chapter (toc-*.tsv, Q8RXrxa5yNKHQxz9qmk9Ng, NNUmctJq0hwcAD5_DVBjig, WeaAU78zqJdU3YG9caeVuA); net-express-5.1-wp1 and server-express-5.1-wp2 lhedbc01*.htm, lhedbc0n.htm, lhedbc0y.htm; server-express-5.0-ja lhedbc01.htm; object-cobol-4.1 cyadir.htm, prnals.htm; cobol-4.0.5-dgux changes.html; SE 4.0 SP2 cyswit.htm (Z switch: DBCS space → x"2020" on input only): conversion described, no table.
@@ -2322,6 +2363,15 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
 - Rocket white papers: amc.rocketsoftware.co.jp/pdf/products/COBOL/whitepaper/visualcobol/white_paper_059.pdf (MFWP05-2012-00MFC, Unicode) and white_paper_074.pdf (MFWPV3-2402-00MFB, UTF-8 Linux): DBCS space depends on the run-time locale; no table.
 - Web searches 2026-12-22 (6): "Micro Focus COBOL NCHAR 1バイト文字 対応する 2バイト文字 変換 半角 全角 MOVE PIC N"; "\"NCHAR\" Micro Focus COBOL \"single-byte characters\" \"converted into the equivalent double-byte characters\" table"; "site:amc.rocketsoftware.co.jp NCHAR 全角 半角 変換 MOVE"; "Micro Focus COBOL 日本語 NCHAR\"2\" NCHAR\"1\" 違い 全角空白 PIC N 転記"; "マイクロフォーカス COBOL 英数字項目 から 日本語項目 転記 …"; "マイクロフォーカス COBOL FAQ 技術情報 PIC N 英数字 MOVE 半角カナ 全角 変換 NCHAR"; "community.rocketsoftware.com NCHAR PIC N MOVE PIC X …": only copies of the same MF pages, Fujitsu/Hitachi/IBM manuals (other vendors, not evidence for MF), opensource COBOL PR (not evidence). No KB article, Qiita or blog gives the MF table.
 - Errata found: Shift-JIS "/" for NCHAR-EDITED printed x"851E" in every edition (invalid pair); EUC x"A1BF" corresponds to Shift-JIS x"815E".
+- Searched again 2026-12-22 (ledger T0212), before the run-time form of the `MOVE`:
+  - The Japanese "classic" books of Server Express 4.0 SP2 on amc.rocketsoftware.co.jp (`SE40SP2/classic/`): `atedbc.htm` (2 バイト文字支援機能の Micro Focus 拡張), `atdbcs.htm`, `atexam.htm` (examples, none with NCHAR), `prnals.htm` (各国語対応, DBCS support), `prcblr.htm` (library routines: CBL_NLS_*, case conversion, no SBCS to DBCS routine). The same chapter in `SE22/books/atedbc.htm` and `SE40/atedbc.htm`; the English `SE40SP2/lhedbc0y.htm`, `SE50/` and `SE51/lhedbc0y.htm` have the text of the local copies. No table.
+  - The class library of Server Express 4.0 SP2: "asDoubleByte" of CharacterArray and of DBCSCharacterArray (`clchar1p.htm`, `cldbar3b.htm`), "asSingleByte", "asDBKatakana" (`clchar1s.htm`, `clchar1o.htm`): each page has an empty "Purpose". The 1996 sources of Personal COBOL 1.1 (`reference/micro-focus/personal-cobol-1.1`) have no `dbcsarry.cbl`.
+  - Local `reference/micro-focus` (all editions, en and ja): "equivalent double-byte", "double-byte equivalent", "DBCS equivalent", full-width, zenkaku and hankaku: only HRLHLHEDBC0Y, HRLHLHEDBC0V and their older copies; in VC 11.0 ja the pages with 全角 or 半角 (HRCDRHCDIRCH, HRLHLHDBCS0ZU902/903, HRLHLHEDBC0I/0N/0T/0U/0Y) give no table. Object COBOL 4.1 `uiadis.htm`, `uiadcf.htm` (ADIS), `prcblr.htm`: none.
+  - amc.rocketsoftware.co.jp/manuals/ roots of Net Express: `NE40`, `NE50`, `NE51` answer 403 (no file name found), `NE30`, `NE31` 404. Wayback CDX: "Temporarily Offline" again. Web search engines did not answer an automated client.
+- Found on the way (for the other NCHAR rules, decided in T0212):
+  - Literals: Net Express 5.1 WP1 (`lhedbc01.htm` "NCHAR Literals", "Figurative Constants") makes a quoted literal of DBCS characters only, and ZERO, HIGH-VALUE, LOW-VALUE and QUOTE (with Shift JIS and EUC values; SE 5.0 ja footnotes: SPACE affected by DBSPACE, QUOTE by APOST), NCHAR literals. Visual COBOL 11.0 ja `HRLHLHEDBC01S010` sends the literals of the NCHAR chapter to the DBCS chapter: `HRLHLHDBCS01S015` (a literal with DBCS characters is alphanumeric) and `HRLHLHDBCS01U777` (only SPACE is a DBCS literal). Refused where the two differ.
+  - IS JAPANESE: Net Express 5.1 WP1 `lhedbc0u.htm`: "valid single-byte Katakana or double-byte characters, or ... all spaces"; Visual COBOL 11.0 ja `HRLHLHEDBC0U`: double-byte Japanese characters or half-width katakana, no spaces. Which pairs are "valid" is in neither.
+  - ACCEPT format 1 (`HRLHLHEDBC0V`): no conversion, and for NCHAR-EDITED no validation or justification; the padding of a shorter line is not told.
 
 <a id="procobol-cwh-prefetch-cobsql-twice"></a>
 
@@ -2329,8 +2379,23 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
 
 2026-12-22 に [input.md](input.md#procobol-のオプション) のために調べました（台帳 T0201、T0203、T0202）。ガイドは `reference/oracle` の Programmer's Guide 8.0.5 から 23 と Developer's Guide 26（G44201-03）で、pdftotext で読みました。
 
-- **第 14 章のオプション。** 各ガイドの Table 14-2 と、26 の 14.8.1 から 14.8.60 のページ。表にある名前はすべて `cobaltite_rules::oracle`（`OPTIONS`）で決めています。どの表にもほかの名前はありません。26 の 14.3（10.2 の 14-3、8.0.5 も同じ）は「unless the abbreviation is ambiguous」で名前の省略を認めます。各オプションのリリースは、その構文が最初に載るガイドです。CHARSET_PICX と CHARSET_PICN は 10.2、DB2_ARRAY、FILE_ID、IMPLICIT_SVPT、MAX_ROW_INSERT、OUTLINE、OUTLNPREFIX、PICN_ENDIAN、RUNOUTLINE、STMT_CACHE は 11.1、CWH_SQL99 は 11.2、PLAN_ のオプションは 12.1 です。
+- **第 14 章のオプション。** 各ガイドの Table 14-2 と、26 の 14.8.1 から 14.8.60 のページ。表にある名前はすべて `cobaltite_rules::oracle`（`OPTIONS`）で決めています。どの表にもほかの名前はありません。26 の 14.3（10.2 の 14-3、8.0.5 も同じ）は「unless the abbreviation is ambiguous」で名前の省略を認め、YES か NO をとるオプションには TRUE か FALSE、1 か 0 も認めます。この文は調べたすべてのガイドにあります（8.0.5、8.1.5、8.1.6、9.0、9.2、10.1、10.2、11.1、11.2、12.1、12.2、18、19、20、21、23、26 の `pdftotext`、Precompilers 1.8 の `ch06.htm`）。欠けているリリースはありません（2026-12-22）。各オプションのリリースは、その構文が最初に載るガイドです。CHARSET_PICX と CHARSET_PICN は 10.2、DB2_ARRAY、FILE_ID、IMPLICIT_SVPT、MAX_ROW_INSERT、OUTLINE、OUTLNPREFIX、PICN_ENDIAN、RUNOUTLINE、STMT_CACHE は 11.1、CWH_SQL99 は 11.2、PLAN_ のオプションは 12.1 です。
 - **調べたが見つからなかったもの。** HOST=COB74 が「COB74 refers to the 1974 version」のほかに何を変えるか（26、14.8.21。8.0.5 から 26 のどこにもない）。PREFETCH のオプションのページにある最大値（どのガイドにもない）。DBMS=NATIVE で MODE=ORACLE のときのホスト表の切り捨て、26 の 7.4.6 以外（ない）。
 - **CWH_SQL99。** 11.2 から 26 にだけあります。11.2 What's New xxvii（「By default, CWH_SQL99, is set to YES and held cursors are closed after ROLLBACK. Set CWH_SQL99 to NO for backward compatible behavior」）、Table 14-2 と E-18 DECLARE CURSOR、26 の Table 14-2 と E.14 です。オプションのページはどのガイドにもなく、Table 14-2 にアスタリスクはなく、E-18 は「command-line option」と呼びます。11.1 以前にはありません。
 - **PREFETCH。** 8.0.5 にはなく、8.1.3 で加わりました（9.2、xli；8.1.5、A-2）。8.1.5 から 10.2 では第 5 章に 0 から 9999 とする節が 1 つです（8.1.5、5-20；9.2、5-18；10.2、5-13）。11.1 以降はスクロール可能カーソルの下に 0 から 65535 とする 2 つ目の節があり（11.1、5-16；26、5.6.3）、1 つ目の節（11.1、5-13；26、5.5.9）と並びます。日本語の 11.1（pco05sql.htm）と 26（LNPCB370、LNPCB378）も同じ組です。オプションのページはどのガイドでも範囲を示しません（8.1.5、14-36；10.2、14-26；11.1、14-29；26、14.8.50）。Pro\*C/C++ 9.2（pc_10opt.htm）は 0 から 65535 としますが、別の製品です。
 - **PREPROCESS(cobsql) とほかの場所の両方にあるオプション。** Enterprise Developer 11.0 の qfm1742952511753 と「cobsql」を含むページ（55 ページ）、1 か所に置くよう勧めるだけの Visual COBOL 12.0 の vpw1742952351254、COBSQL 自身の読む順序を定める Server Express 4.0 SP2（日本語）、Net Express 5.0、Server Express 5.1 の dbcsql.htm、レベルの順序を定める Pro\*COBOL 26 の 14.3.1、ウェブ検索 1 回（Visual COBOL 4.0 から 7.0 と Enterprise Developer 4.0 の BKDBDBCSQLS005、Oracle 9.2 と 10g の pco14opt）。同じオプションが 2 回与えられたときにどちらが効くかを述べるものはありません。
+<a id="mf-directive-audit-2026-12-22"></a>
+
+## Micro Focus：指令の拒否の再監査（2026-12-22）
+
+監査 T0198 と T0199 は、拒否している Micro Focus の各指令をそのページと照合しました。その結論は T0204 で取り入れました（[compatibility.md](compatibility.md)、「拒否の再監査」）。以下は調べた場所とその答えです。
+
+- Visual COBOL 12.0 の CHECKDIV、Z6vC1BSsRIsd7rmAXRBZ4A（docs.rocketsoftware.com、map kqSEc7PNreRDjTSXypD2pg。2026-12-22 に取得し、`reference/micro-focus/visual-cobol-12.0-en/` にあります）：CHECKDIV、`"ANSI"`、`"ISO2002"` ではゼロによる除算は「未定義の結果で続行」し、NOCHECKDIV では「動作は未定義」です。`"ILZERO"` は「JVM COBOL コードにコンパイルする場合」だけです。`$SET: Initial`。
+- CURRENCY-SIGN：Visual COBOL 11.0 の HRCDRHCDIR2B は「有効な PICTURE 句の記号」を禁じますが、列挙していません。ここでは CURRENCY SIGN 句の一覧、すなわち Visual COBOL 11.0（英語）の SPECIAL-NAMES、UzGKIpm87v9hkZzljl_NVA を採り、方言によって変わる部分（`C`、`L`、`R`、小文字）は拒否します。
+- BS2000：HRCDRHCDIR1K は何が変わるかを書いていません。Server Express 4.0 SP2 と Net Express 5.0 の lhdsni01（「Siemens BS2000 COBOL Syntax Support」）が構文を挙げ、残りは Siemens のマニュアルに譲っています。
+- DBCHECK：HRCDRHCDIR2H、「$SET: 最初の行」、英語では「Initial」（Visual COBOL 12.0 の lEF4ca4sYyeWktZC6C4gow）。
+- 探したが見つからなかったもの：
+  - `reference/micro-focus` の日本語以外のすべてのフォルダーで COMP 指令（`"UNPACKED"`、`"PACKED"`）の英語の説明：なし。そのため `COMP"UNPACKED"` は拒否のまま（数字と符号のバイトが書かれていない）、`COMP"PACKED"` は日本語のページだけ（HRCDRHCDIR1Z：1 バイトに 2 桁、符号付きなら符号のニブル）に基づき、符号付きの項目に限って受け付ける（符号なしの項目には符号のニブルがない；T0205）；
+  - Server Express 4.0 SP2、Net Express 5.0、Enterprise Developer 2.1（英語）、Visual COBOL 11.0（英語と日本語）での「印刷ファイル」（FDCLEAR"3"）の定義：なし。この語を使うのは ADV（HRCDRHCDIR7J）と FILETYPE（HRCDRHCDIR37）だけ；
+  - Server Express 4.0 SP2 の cyadir の SEQUENTIAL"ANSI"：「ANSI 準拠のレコード順編成」以上の記述なし；
+  - アドレスが 8 バイトのとき LITVAL-SIZE（HRCDRHCDIR47）とシステム領域（HRLHLHPDF804）のどちらが効くか：どちらのページにもないため、そのときは LITVAL-SIZE を拒否します。

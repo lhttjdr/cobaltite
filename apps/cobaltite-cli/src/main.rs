@@ -853,8 +853,13 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     } else if !directives.is_empty() {
         return Err("--directives is only for Micro Focus.".into());
     }
-    if let Some(problem) = micro_focus_tabs_problem(o.syntax, o.tab_length_given, o.tab_stops_given) {
-        return Err(problem);
+    // With --project neither --dialect nor --tab-length nor --tab-stops can be given (READING): the
+    // project tells them, and refuses its own `tab-length` and `tab-stops` with the dialect mf
+    // (cobaltite_project::Project::settings_for), with its SOURCETABSTOP, which is not gathered here.
+    if o.project.is_none() {
+        if let Some(problem) = micro_focus_tabs_problem(o.syntax, o.tab_length_given, o.tab_stops_given) {
+            return Err(problem);
+        }
     }
     if o.project.is_none() {
         if o.sql != Some(Precompiler::Oracle) && !o.precompiler_options.is_empty() {

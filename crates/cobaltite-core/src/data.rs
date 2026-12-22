@@ -819,13 +819,20 @@ pub mod tokens {
     /// first, or with `None` kept as one column: SOURCETABSTOP and NO-SOURCETABSTOP of Micro Focus
     /// (HRCDRHCDIRCE). Each space has the place of its tab, and the columns of the places of the line
     /// are those which the stops give.
-    pub fn with_tab_stops(line: &TokenRef, every: Option<usize>) -> TokenRef {
+    ///
+    /// `columns_of` gives the columns of each character which is not a tab: the stops are counted in
+    /// them. Micro Focus counts a column of fixed and variable format as a byte of the source (FLAGEUC,
+    /// message 1092, HRCDRHCDIRCH; HRLHLHINTR01U999), and its tab stops are columns of those lines (the
+    /// tabs are expanded before the areas are told, Upgrading to Visual COBOL for Visual Studio 10.0,
+    /// p. 15), so a character of two bytes before a tab takes two of the columns up to its stop.
+    pub fn with_tab_stops(line: &TokenRef, every: Option<usize>, columns_of: impl Fn(char) -> usize) -> TokenRef {
         let chars: Vec<char> = line.text().chars().collect();
         let places: Vec<Position> = (0..chars.len()).map(|i| subtoken(line, i, i + 1).start().clone()).collect();
         let last = places.iter().map(|p| p.position_in_line).max().unwrap_or(0).max(0);
         let mut columns: Vec<i32> = (1..=last).collect();
         let (mut text, mut ranges) = (String::new(), Vec::<Range>::new());
-        let mut column = places.first().map_or(1, |p| p.position_in_line);
+        // In the columns of the line, as what is before the token on it counts them.
+        let mut column = places.first().map_or(1, Position::column);
         let mut was_padded = true;
         let mut tabs = Vec::new();
         for (&c, place) in chars.iter().zip(&places) {
@@ -836,8 +843,9 @@ pub mod tokens {
             if padded {
                 tabs.push(place.position_in_line);
             }
-            let width = every.filter(|_| padded).map_or(1, |n| n - (column as usize - 1) % n);
-            for _ in 0..width {
+            // The spaces of a padded tab, else the character once.
+            let copies = every.filter(|_| padded).map_or(1, |n| n - (column as usize - 1) % n);
+            for _ in 0..copies {
                 text.push(if padded { ' ' } else { c });
                 match ranges.last_mut() {
                     Some(r) if !padded && !was_padded && r.end.position_in_file + 1 == place.position_in_file => r.end = place.clone(),
@@ -845,6 +853,7 @@ pub mod tokens {
                 }
             }
             was_padded = padded;
+            let width = if c == '\t' { copies } else { columns_of(c) };
             column += width as i32;
         }
         let columns = Rc::new(Place { resource: line.start().resource().cloned(), columns: Some(Rc::from(columns)), tabs: Some(Rc::from(tabs)) });
@@ -1246,5 +1255,31 @@ mod tests {
         // Made with it already, as replacing.rs makes tokens on land: both can be there.
         let both = Token::new("C", pos(1), pos(2), &[Tag::LAND]).with_island(Tag::WATER);
         assert!(both.has_tags(&[Tag::LAND, Tag::WATER]));
+    }
+
+    /// The stops of SOURCETABSTOP (HRCDRHCDIRCE) are counted in the columns which `columns_of` gives:
+    /// with Micro Focus bytes of the source (HRCDRHCDIRCH, HRLHLHINTR01U999). あ is three bytes of UTF-8,
+    /// so the tab after it is in column 4 and takes the five columns up to 8, where it takes seven when
+    /// each character is one column; X is in column 9 either way, as the stop is the same.
+    #[test]
+    fn tab_stops_count_the_columns_of_the_characters_hrcdrhcdirce() {
+        let pos = |i| Position::new(None, i - 1, 1, i);
+        let line = Token::new("\u{3042}\tX", pos(1), pos(3), &[]);
+        let column_of_x = |t: &TokenRef| tokens::subtoken(t, t.len() - 1, t.len()).start().column();
+        let bytes = tokens::with_tab_stops(&line, Some(8), char::len_utf8);
+        assert_eq!(bytes.text(), "\u{3042}     X");
+        assert_eq!(column_of_x(&bytes), 9);
+        // Each space has the place of the tab, in column 4, which is a tab.
+        let space = tokens::subtoken(&bytes, 1, 2);
+        assert!(space.start().is_tab() && space.start().column() == 4);
+        let one_each = tokens::with_tab_stops(&line, Some(8), |_| 1);
+        assert_eq!(one_each.text(), "\u{3042}       X");
+        assert_eq!(column_of_x(&one_each), 9);
+        // Stops every 4: the tab in column 4 takes that one column up to the stop, and X is in 5.
+        assert_eq!(tokens::with_tab_stops(&line, Some(4), char::len_utf8).text(), "\u{3042} X");
+        // NO-SOURCETABSTOP: the tab stays, one column after the three of あ.
+        let kept = tokens::with_tab_stops(&line, None, char::len_utf8);
+        assert_eq!(kept.text(), "\u{3042}\tX");
+        assert_eq!(column_of_x(&kept), 5);
     }
 }

@@ -60,8 +60,11 @@ arithmetic = "40-digits"
 # (HRCDRHCDIR1U, and cyadir of Server Express 4.0 SP2). Error 048 is only for CHECKDIV"OSVS",
 # "VSC2" and "COBOL370", and the run-time switch O does nothing otherwise (cyswit); intermediate
 # code and generated code give different values (7.4.8 of pracmp). Error 162 is told for a
-# division by zero in floating point (emrunt), but not with which directives.
-division-by-zero = "ignored"
+# division by zero in floating point (emrunt), but not with which directives. Visual COBOL 12.0
+# (Z6vC1BSsRIsd7rmAXRBZ4A) says the same: the program "continues with an undefined result". So such
+# a division without ON SIZE ERROR is refused when it happens (T0205), as with NOCHECKDIV, whose
+# behaviour is undefined (same page). Other size errors without ON SIZE ERROR leave the targets.
+division-by-zero = "undefined"
 # REMAINDER"1" (HRCDRHCDIR96), the algorithm of ANSI 85: the quotient is that of identifier-3
 # (HRLHLHPDF80E).
 remainder = "stored-quotient"
@@ -337,7 +340,7 @@ tables = "by-sequence"
 
 [evidence]
 "run.arithmetic" = "manual"
-"run.division-by-zero" = "open"
+"run.division-by-zero" = "manual"
 "run.remainder" = "manual"
 "run.data-without-value" = "manual"
 "run.separate-signs-without-value" = "manual"

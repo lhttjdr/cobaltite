@@ -5,20 +5,59 @@ owner: runtime-engineer
 priority: high
 size: M
 estimate_h: 1.2
-actual_min: 0
-progress: 0
-state: planned
-worktree: (from main after batch 199)
+actual_min: 114
+progress: 95
+state: review
+worktree: ../koopa-rs-t0211-mf-size-error
 branch: t0211-mf-size-error
 depends: [T0209, T0196, T0192]
 claims: [crates/cobaltite-runtime/src/number.rs put (~558), MF-run.toml comp-5/truncation, interp/native arithmetic store paths, docs semantic-rules.md]
 evidence: tasks/T0209-mf-size-error-without-on-size-error.md (Result: cases, pages, 9 proposed tests, evidence draft)
-commits: []
+commits: [15ef9e369]
 updated: 2026-12-22
 ---
 ## Brief
 Implement T0209: documented — (1) HOSTARITHMETIC DISPLAY/COMP-3/COMP-6 target, no float source, no **, no function, <=31 digits: cut high-order digits (HRCDRHCDIR8C); (2) COMP/BINARY/COMP-4 under TRUNC: cut to picture (PIC 99 COMP ADD 150 -> 63); (3) NOTRUNC/COMP-X/COMP-5 fitting the bytes: whole value. Everything else (NOHOSTARITHMETIC DISPLAY/COMP-3/COMP-6, TRUNC"ANSI" COMP, beyond bytes for NOTRUNC/COMP-X/COMP-5 incl. comp-5 = "wraps", HOSTARITHMETIC uncovered cases, float overflow, COMP directive) refused at run time only when the size error happens without ON SIZE ERROR. Interp, native and (MF where Java runs it) Java alike. Check NIST/golden MF expectations do not rely on the guess. Tests (9) with pages; docs en/zh/ja; evidence.md.
 ## Time
+- 2026-12-22 15:33 → 16:12 (39 min) runtime-engineer
+- 2026-12-22 16:13 → 16:26 (13 min) runtime-engineer
+- 2026-12-22 16:38 → 17:19 (41 min) runtime-engineer
+- 2026-12-22 17:22 → 17:43 (21 min) runtime-engineer
 ## Log
+- 2026-12-22 15:33 start (box down: code/tests/docs only, uncommitted). Reading number.rs put, MF-run.toml, T0196 host-arithmetic code.
+- 2026-12-22 15:45 runtime: Number::cuts (number.rs, test what_puts_cut_e_tgrnvvqqi1suyfwfushw); statements.rs Unchecked bitset (DECIMAL/OTHER/BINARY/BYTES/HOST), Undefined reasons, check_result/put_result; Fault::Undefined "not supported: a size error without ON SIZE ERROR, <reason with pages>".
+- 2026-12-22 15:50 rules: run.rs SizeErrors {Cut, Undefined, HostArithmetic}, keys run.size-error-decimal/-binary/-bytes. MF undefined x3 (manual); GC cut x3 (measured cobc 3.2 -std=default: PIC 99 +150 -> 63 DISPLAY/COMP-3/COMP/edited, COMP-5 -> 163, 13+250 COMP-5 -> 007); IBM cut (6.4 LR p.296 "truncation rules apply"); RM undefined (LRM p.202). files.rs Fujitsu missing 64->67, probe.rs NOT_MEASURED +3.
+- 2026-12-22 15:55 options.rs (T0205's file, minimal): TRUNC -> size-error-binary cut, TRUNC"ANSI"/"ACU" -> undefined; HOSTARITHMETIC/NOHOSTARITHMETIC -> run.size-error-decimal (late $SET now refused "not before the first program"); test host_arithmetic_and_native_floating_point_hrcdrhcdir8c_hrcdrhcdirbd rewritten.
+- 2026-12-22 16:00 IR: Compute/Divide carry unchecked, set in lowering for arithmetic statements (is_host_arithmetic: no **, float, function, <=31 digits); MOVE function and assign use Unchecked::CUT. interp uses check_result before put. Native: cbl_store gains i32 unchecked, inline compute declines when an undefined overflow can happen, meta VERSION 28->29. Java: patterns only; size errors listed as not yet (todo.md, java.md, compatibility.md) - too many translation paths to change unbuilt.
+- 2026-12-22 16:05 tests: interp micro_focus.rs 7 new/rewritten (host_arithmetic_hrcdrhcdir8c, host_arithmetic_uncovered_hrcdrhcdir8c, size_error_undefined_yagifm, trunc_decimal_cut_and_ansi_undefined_e_tgrnvvqqi1suyfwfushw_hrcdrhcdir73, notrunc_binary_e_tgrnvvqqi1suyfwfushw, comp_x_comp_5_capacity_gor1gbcfj, float_overflow_size_error_undefined_yagifm, comp_directive_overflow_hrcdrhcdir1z), micro_focus_probes OTHERS +3; cli compile fixtures size-error-undefined-mf, size-error-host-mf.
+- 2026-12-22 16:10 docs en/zh/ja: semantic-rules.md (66 keys, size-error block), compatibility.md (HOSTARITHMETIC note, arithmetic row, Java row; version tables unchanged - no syntax/manual cell changed), java.md, evidence.md#mf-size-error-without-phrase, todo.md (Java item). Nothing built or run (box down). Progress 85% = all code/tests/docs written; build+test round left.
+- 2026-12-22 16:13 pm: "Java not yet" not acceptable; write Java now (uncommitted), remove todo item, check float_overflow test.
+- 2026-12-22 16:24 Java done: Translator::unchecked set per unchecked Compute/Divide (statements.rs undefined_by; CUT for checked divides); stored_as wraps values that can overflow in Cobol.undefined (digits before point) or Cobol.undefinedBytes (Native/Integer/Wrapped/WholeBinary: Number::cuts logic), constants via check_result -> Cobol.undefinedInt/Long/Big; edited() via Edited::digits_before_point (new pub fn in runtime edit.rs); 4-byte COMP-5 int-wrapping sums off when undefined; hexadecimal compute with undefined targets refused at translation (IBM only, never hit). Message = Fault::Undefined display, same as run. Java test micro_focus.rs size_error_undefined_yagifm (13 programs, check_groups_by + java_failures); comp_5_keeps_its_bytes rewritten within bytes (old values now refused beyond bytes). NOTRUNC binary (WholeBinary) already refused by Java rules.rs. Docs: java.md, semantic-rules.md, compatibility.md Java row en/zh/ja; todo.md Java item deleted. float_overflow test: traced - B*B exact 1E400 -> Floating::put OutOfRange "a number is too large for COMP-1 or COMP-2"; checked -> size error; consistent, still to confirm on EC2.
+- 2026-12-22 16:38 reviewer (pre-build, read only, 12 min): CHANGES REQUESTED. (1) compile error: java/src/statements.rs:327,536,562,574 Compute patterns lack continues/.. (E0027); (2) NOT ON SIZE ERROR alone counts as checked (ir has_size_error) so target stays unchanged, not refused, though yaGIFm is 'ON SIZE ERROR Phrase Not Specified'; (3) no RM/IBM/GC test naming LRM p.202 / LR p.296 / cobc for the new values; RM LRM pp.19-20 (COMPUTE keeps bytes, todo.md:742) conflicts with RM size-error-bytes undefined. Doubts: late $SET HOSTARITHMETIC refusal is a limit, no page; MF:NE4.0 manual gives 7; VERSION 29 merge collision.
+
+- 2026-12-22 16:55 review fixes 1-7 written: Java patterns `..`; NOT ON SIZE ERROR alone -> rule run.not-on-size-error-alone (MF/IBM/RM/ISO1985 "no-phrase", GC "keep" measured), Unchecked::REPORTS, runtime store_result (store as without phrase, report fit), IR is_checked/reports, Java compute_checked stores unchecked at size error (DIVIDE/ALL/**/hex refused); RM size-error-binary "bytes" (LRM pp.19-20 COMPUTE keeps bytes: 32767 into S9(4) BINARY(2)); NE3.0-4.0 bytes cut (with_syntax); GC+MF/GC+IBM measured cobc 3.2 -std=mf/-std=ibm (cut); ISO1985 undefined (VI-68); late $SET HOSTARITHMETIC applies to whole source (options.rs is_for_file, minimal); host_arithmetic_uncovered comment. Tests: rules tests/size_errors.rs (6), interp tests/size_errors.rs (5), rm_cobol registers, micro_focus host/remainders.
+- 2026-12-22 17:03 EC2 round 1-2: runtime/rules/ir all ok; interp fixes (remainders under HOSTARITHMETIC, float test replaced by float_arithmetic_refused_before_size_errors, OTHERS += not-alone); host_arithmetic_uncovered M*M (60 digits) not refused -> IR widest now counts product l+r and sum max+1 digits (forms are capped).
+- 2026-12-22 17:10 EC2 round 3: check clean; Java programs::size_errors (IBM SUBTRACT CORR NOT alone) refused -> implemented REPORTS in Java compute_checked (unchecked_store); micro_focus SECOMPX used DISPLAY of COMP-X (refused by MF rules) -> MOVE to PIC 999 then DISPLAY. Both pass after fix; docs semantic-rules en/zh/ja Java sentence updated.
+- 2026-12-22 17:19 EC2 final: cargo check --workspace --tests clean (0 warnings); -p cobaltite-interp -p cobaltite-java -p cobaltite-ir -p cobaltite-rules -> 61 test binaries ok, 0 FAILED/panicked; -p cobaltite-cli --test compile 8/8; -p cobaltite-runtime ok (run 2, unchanged since). Not committed (PM review first). Progress 95% = all green; commit after PM look.
+- 2026-12-22 17:32 reviewer (re-review, read only, 12 min): CHANGES REQUESTED (small). Confirmed: ir statements.rs is_host_arithmetic::widest counts the digits of a sum as max(l,r)+1 and of a quotient as 0. Forms are capped at MAX_DIGITS 30, so A PIC 9(20) + B PIC V9(20) (40 digits in the composite) or A / B with B V9(15) (35 integer digits) still pass as <=31 and get cut under HOSTARITHMETIC, where HRCDRHCDIR8C leaves them undefined; track integer and decimals apart (sum max i+1/max d, product i+i/d+d, quotient a.i+b.d). Doubt: the NE3.0-4.0 cut covers COMP-5/COMP-X, but the page gives 7 only for NOTRUNC COMP (T0209 #7), and the test pins COMP-5. OK: VI-68 checked in the ANSI 85 PDF; IBM/RM/MF sources; GC keep only in GC-run (cobc); late HOSTARITHMETIC via is_for_file; RM bytes; store_result REPORTS. Risk: ISO1985 is now undefined and NIST ISO1985 has not been run.
+
+- 2026-12-22 17:30 re-review fixes: (1) ir is_host_arithmetic counts integer/decimal digits apart (sum max i+1 / max d, product i+i / d+d, quotient a.i+b.d; max with capped form), tests A 9(20)+B V9(20) and A / C V9(15) refused, 10-digit pair cut; (2) NE3.0-4.0 -> size-error-bytes "notrunc-cut" (SizeErrors::NotruncCut, Unchecked::WHOLE_CUT): NOTRUNC COMP 13+250 -> 7, COMP-5/COMP-X refused; rules+interp tests fixed; (3) MF NOT-alone test: HOSTARITHMETIC cases added (ADD and COMPUTE -> 63, phrase skipped); (4) NIST ISO1985 full: with no-phrase 10 of 403 changed (NC106A, NC170A-NC173A, NC175A-NC177A, NC202A, NC253A: ended -> failed) - all NOT ON SIZE ERROR alone, NIST expects targets unchanged (NC170A MPY-TEST-F2-23) -> ISO1985 not-on-size-error-alone = "keep", evidence "open" (VI-68 "undefined" leaves it open); docs en/zh/ja (en lacked the other-dialects list, added).
+- 2026-12-22 17:41 EC2: check --workspace --tests 0 warnings; -p interp/java/ir/rules/runtime 64 binaries ok, 0 FAILED; NIST ISO1985 COBALTITE_GOLDEN=full 403/403 as table; cli compile 8/8. Committed 15ef9e369.
 ## Result
+Committed 15ef9e369 in t0211-mf-size-error, green on EC2 (17:41). ISO1985 NOT alone = keep (NIST), NE: NOTRUNC binary only. MF size error without ON SIZE ERROR: HOSTARITHMETIC decimal cut (whole source, late $SET applies), TRUNC binary cut, NOTRUNC/COMP-X/COMP-5 within bytes (NE3.0-4.0: bytes cut); everything else refused at run time in interp, native and Java with one message. NOT ON SIZE ERROR alone = no phrase (MF yaGIFm, IBM p.296, RM p.202, COBOL 85 VI-68); GC keep (measured). RM binary keeps bytes (LRM pp.19-20). Java: NOT alone with DIVIDE / ALL / ** / hex refused at translation. Tests: rules size_errors.rs 6, interp size_errors.rs 5, micro_focus/rm_cobol updated, Java size_error_undefined_yagifm, cli fixtures 2. Docs en/zh/ja: semantic-rules, compatibility, java, evidence; todo Java item removed. Merge: meta VERSION 28->29 may collide; options.rs shared with T0205.
 ## Notes for others
+- 2026-12-22 16:12 runtime-engineer -> T0205: crates/cobaltite-rules/src/options.rs touched minimally (TRUNC / TRUNC"ANSI" / TRUNC"ACU" arms add run.size-error-binary; HOSTARITHMETIC/NOHOSTARITHMETIC arms moved before the MF_DEFAULTS arm and set run.size-error-decimal; test host_arithmetic_and_native_floating_point_hrcdrhcdir8c_hrcdrhcdirbd rewritten). Also outside claims: run.rs, GC/IBM/RM-run.toml, rules tests files.rs/probe.rs, ir, llvm, native, java patterns, compatibility/java/evidence/todo docs.
+
+- 2026-12-22 15:40 pm: dispatched (code only, box down; tests in the next approved round).
+
+- 2026-12-22 16:13 pm: wider claims accepted. Java "not yet" rejected (design: refuse unknown); Java refusal being written now. Overlap on options.rs (TRUNC, HOSTARITHMETIC arms) relayed to T0205; merge must keep both.
+
+- 2026-12-22 16:38 pm: pre-review changes requested (E0027 compile error, NOT ON SIZE ERROR alone counted as checked, sources untested, RM bytes, late $SET HOSTARITHMETIC, NE NOTRUNC, GC dialects/ISO1985). Sent back.
+
+- 2026-12-22 16:50 pm: box up (approved); EC2 tests + commit, target 17:40.
+- 2026-12-22 17:19 runtime-engineer -> T0205: options.rs now also: is_for_file includes MF HOSTARITHMETIC/NOHOSTARITHMETIC (whole-source, last wins), apply skips them except at Place::Outside; test host_arithmetic_and_native_floating_point_hrcdrhcdir8c_hrcdrhcdirbd rewritten again.
+
+- 2026-12-22 17:22 pm: re-review: widest undercount + NE COMP-5/COMP-X limit. Out of batch 200; fix, NIST ISO1985 run, commit for the next batch (box usable until 18:10).
+- 2026-12-22 17:43 runtime-engineer -> PM: ISO1985 run.not-on-size-error-alone = "keep" (evidence open) follows NIST NC170A etc. over a literal reading of VI-68; confirm or decide.
+
+- 2026-12-22 17:42 pm: 15ef9e369 committed green (NIST ISO1985 403/403). ISO1985 NOT-alone = keep accepted provisionally: NIST NC170A etc. expect targets unchanged; evidence must cite NIST, not "open". Research T0220 settles whether "ON SIZE ERROR phrase" in COBOL 85 VI-68 / MF yaGIFm / IBM covers NOT alone. Delta review before the next batch.

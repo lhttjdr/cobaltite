@@ -108,8 +108,28 @@ fn size_errors() {
         check(data, &format!("COMPUTE N = {wrong} ON SIZE ERROR DISPLAY 'SE' END-COMPUTE DISPLAY N."), "SE\n005\n");
     }
     check(data, "DIVIDE 2000 BY 1 GIVING N REMAINDER M ON SIZE ERROR DISPLAY 'SE' END-DIVIDE DISPLAY N M.", "SE\n005006\n");
-    // CHECKDIV"ANSI": it goes on.
-    check(data, "DIVIDE 1 BY Z GIVING N DISPLAY 'ON'.", "ON\n");
+    // CHECKDIV"ANSI": division by zero without ON SIZE ERROR, whose result is undefined, is refused: see
+    // division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a.
+}
+
+/// CHECKDIV, CHECKDIV"ANSI", "ISO2002" (the default) and NOCHECKDIV: "the program continues with an undefined result
+/// if it tries to divide by zero", and with NOCHECKDIV "the behavior is undefined" (Z6vC1BSsRIsd7rmAXRBZ4A of Visual
+/// COBOL 12.0, HRCDRHCDIR1U of 11.0). So a division by zero without ON SIZE ERROR is refused when it happens, after
+/// what came before; the directive "has no effect" on statements with ON SIZE ERROR, and a division by a divisor which
+/// is not zero is done.
+#[test]
+fn division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a() {
+    let data = "01 N PIC 9(3) VALUE 5.\n01 M PIC 9(3) VALUE 6.\n01 Z PIC 9 VALUE 0.\n01 T PIC 9 VALUE 2.";
+    let refusal = "not supported: division by zero without ON SIZE ERROR, whose result is undefined with this CHECKDIV or NOCHECKDIV of Micro Focus (Z6vC1BSsRIsd7rmAXRBZ4A, HRCDRHCDIR1U)";
+    for set in ["", "CHECKDIV", "CHECKDIV\"ANSI\"", "CHECKDIV\"ISO2002\"", "NOCHECKDIV"] {
+        for statement in ["DIVIDE 1 BY Z GIVING N", "COMPUTE N = 1 / Z", "DIVIDE Z INTO N", "DIVIDE 7 BY Z GIVING N REMAINDER M"] {
+            let procedure = format!("    DISPLAY \"BEFORE\"\n    {statement}\n    DISPLAY \"AFTER\".");
+            let out = shown(lowered_as(&fixed(set, data, &procedure), SourceFormat::FIXED, None));
+            assert!(out.starts_with("BEFORE\n") && !out.contains("AFTER") && out.contains(refusal), "{set} {statement}: {out}");
+        }
+        let fine = "    DIVIDE 1 BY Z GIVING N ON SIZE ERROR DISPLAY \"SE\" END-DIVIDE\n    DIVIDE 4 BY T GIVING N\n    DISPLAY N.";
+        assert_eq!(shown(lowered_as(&fixed(set, data, fine), SourceFormat::FIXED, None)), "SE\n002\n", "{set}");
+    }
 }
 
 /// The beginning of the message for a size error without ON SIZE ERROR after which the value is undefined.
@@ -626,16 +646,15 @@ fn not_yet_supported() {
 }
 
 /// HRLHLHEDBC0N, HRLHLHEDBC0O: with USAGE NCHAR or JAPANESE, N, B, / and 0 are
-/// characters of two bytes, and SYNCHRONIZED is ignored. The items themselves are
-/// refused, as the code page of their characters is that of the locale, and no
-/// manual tells what MOVE makes of characters of one byte (HRLHLHEDBC0Y), nor which space of
-/// two bytes pads them (HRLHLHEDBC0T).
+/// characters of two bytes, and SYNCHRONIZED is ignored. Without the directive NCHAR the
+/// items themselves are refused, as it turns these extensions on (HRLHLHEDBC01, HRCDRHCDIR4J);
+/// with it they run, see `nchar2_usage_nchar_hrlhlhedbc0o` in `micro_focus_dbcs.rs`.
 #[test]
 fn nchar_items() {
     let data = "01 G.\n 05 A PIC X VALUE 'A'.\n 05 N PIC N(3) USAGE NCHAR SYNC.\n 05 J PIC N/N USAGE JAPANESE.\n\
                 05 B PIC X VALUE 'B'.\n01 H PIC X(3) VALUE 'xyz'.";
     check(data, "DISPLAY LENGTH OF G. MOVE H TO G. DISPLAY G.", "000000014\nxyz           \n");
-    refused(data, "MOVE N TO H.", "not supported: N has USAGE NCHAR: its characters of two bytes are in the code page of the locale");
+    refused(data, "MOVE N TO H.", "not supported: N has USAGE NCHAR, of the Micro Focus extensions for DBCS, which the directive NCHAR or JAPANESE turns on (HRLHLHEDBC01, HRCDRHCDIR4J)");
     refused(data, "MOVE 'A' TO J.", "not supported: J has USAGE JAPANESE");
     // THREAD-POINTER holds a thread handle, a cblt-pointer of the library routines (mtcblr of Server
     // Express 2.2, BKMTMTWRITS014 of Visual COBOL 8.0): 4 bytes, as an address.
@@ -1764,7 +1783,29 @@ fn xml_of_micro_focus() {
     let set = |set: &str| lowered_as(&fixed(set, "01 G.\n   05 A PIC X.\n01 D PIC X(99).", "    XML GENERATE D FROM G"), SourceFormat::FIXED, None).is_ok();
     assert!(set("XMLPARSE\"XMLSS\" PRESERVECASE"));
     assert!(!set("XMLPARSE\"COMPAT\""));
-    assert!(!set("NOPRESERVECASE"));
+    assert!(set("NOPRESERVECASE"));
+}
+
+/// HRCDRHCDIRC9: PRESERVECASE, the default, keeps the case of the data names in what XML GENERATE writes; with
+/// NOPRESERVECASE they are upper case, "as COBOL normally does" (and ED 2.1 HRLHLHPDFC0G: mixed case is kept "only if
+/// you specify PRESERVECASE"). A name which NAME OF gives stays as written. JSON GENERATE, which the page does not
+/// name, and PROPERTY, whose external name it makes upper case, are refused with it (T0205).
+#[test]
+fn names_upper_case_without_preservecase_hrcdrhcdirc9() {
+    let data = "01 Grp.\n   05 Ac-No PIC X VALUE 'x'.\n   05 Cat PIC X VALUE 'k'.\n01 D PIC X(80).";
+    let run = |set: &str, procedure: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
+    let plain = run("", "    XML GENERATE D FROM Grp\n    DISPLAY D");
+    assert!(plain.contains("<Grp>") && plain.contains("<Ac-No>x</Ac-No>"), "{plain}");
+    let upper = plain.replace("Grp", "GRP").replace("Ac-No", "AC-NO").replace("Cat", "CAT");
+    assert_eq!(run("NOPRESERVECASE", "    XML GENERATE D FROM Grp\n    DISPLAY D"), upper);
+    assert_eq!(run("PRESERVECASE", "    XML GENERATE D FROM Grp\n    DISPLAY D"), plain);
+    let named = run("NOPRESERVECASE", "    XML GENERATE D FROM Grp NAME OF Cat IS 'catOf'\n    DISPLAY D");
+    assert!(named.contains("<catOf>k</catOf>") && named.contains("<AC-NO>x</AC-NO>"), "{named}");
+    let errors = lowered_as(&fixed("NOPRESERVECASE", data, "    JSON GENERATE D FROM Grp"), SourceFormat::FIXED, None).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: JSON GENERATE with NOPRESERVECASE")), "{errors:?}");
+    assert!(lowered_as(&fixed("", data, "    JSON GENERATE D FROM Grp"), SourceFormat::FIXED, None).is_ok());
+    let errors = lowered_as(&fixed("NOPRESERVECASE", "01 Fred PIC 9 PROPERTY.", "    DISPLAY Fred"), SourceFormat::FIXED, None).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: PROPERTY with NOPRESERVECASE")), "{errors:?}");
 }
 
 /// HOST-NUMMOVE (HRCDRHCDIR8U) and HOST-NUMCOMPARE (HRCDRHCDIR8T) are like the mainframe for "a
@@ -3026,7 +3067,7 @@ fn directives_of_older_compilers() {
     assert_eq!(order("ALPHASTART\"1\""), "A FIRST\n");
     let e = lowered_as(&fixed("", "01 D PIC X(8).", "    MOVE CURRENT-DATE TO D"), SourceFormat::FIXED, None).unwrap_err();
     assert!(e.iter().any(|e| e.contains("CURRENT-DATE")), "{e:?}");
-    // SYMBSTART"0" is refused, as symbolic characters, whose numbers it changes, are numbered from 1 here (HRCDRHCDIR6W).
+    // SYMBSTART"0" numbers symbolic characters from 0, so 67 is "C"; "2" is refused, as its page tells only "0" and "1" (HRCDRHCDIR6W, T0205).
     let symbolic: String = String::from(
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n\
          \x20   SYMBOLIC CHARACTERS SB IS 67.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X.\nPROCEDURE DIVISION.\n\
@@ -3036,7 +3077,8 @@ fn directives_of_older_compilers() {
     .map(|l| format!("       {l}\n"))
     .collect();
     assert_eq!(shown(lowered_as(&symbolic, SourceFormat::FIXED, None)), "B\n");
-    assert!(lowered_as(&format!("      $SET SYMBSTART\"0\"\n{symbolic}"), SourceFormat::FIXED, None).is_err());
+    assert_eq!(shown(lowered_as(&format!("      $SET SYMBSTART\"0\"\n{symbolic}"), SourceFormat::FIXED, None)), "C\n");
+    assert!(lowered_as(&format!("      $SET SYMBSTART\"2\"\n{symbolic}"), SourceFormat::FIXED, None).is_err());
 }
 
 /// Directives which only the books up to level 12 have (cyadir of Object COBOL 4.1 and Server Express 1.0 to 4.0
@@ -3863,4 +3905,180 @@ fn no_qualified_names() {
     let errors = run_with("NOQUALPROC").map(|_| ()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("the qualified name P2 OF S1, with NOQUALPROC")), "{errors:?}");
     assert!(!errors.iter().any(|e| e.contains("X OF G")), "{errors:?}");
+}
+
+/// HRCDRHCDIR47: LITVAL-SIZE"1" to "3" passes a numeric literal BY VALUE without SIZE in so many bytes, as SIZE does;
+/// SIZE still counts. With addresses of 8 bytes it is refused, as the literal then fills the system area of 8 bytes
+/// (HRLHLHPDF804) and neither page tells which counts (T0204).
+#[test]
+fn literal_value_size_hrcdrhcdir47() {
+    let source = |set: &str, main: &str| {
+        format!(
+            "{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n{main}\nSTOP RUN.\nEND PROGRAM M.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 E PIC -9(4).\n\
+             LINKAGE SECTION.\n01 X PIC S9(4) COMP-5.\nPROCEDURE DIVISION USING BY VALUE X.\nMOVE X TO E DISPLAY E GOBACK.\nEND PROGRAM SUB.\n"
+        )
+    };
+    let two = "$SET LITVAL-SIZE\"2\"\n";
+    assert_eq!(shown(lowered_source(&source(two, "CALL 'SUB' USING BY VALUE 5 CALL 'SUB' USING BY VALUE 300"))), " 0005\n 0300\n");
+    assert_eq!(shown(lowered_source(&source(two, "CALL 'SUB' USING BY VALUE 5 SIZE 4"))), "5 is passed BY VALUE, but is not described as the parameter X");
+    // "4", the default, and none: the 4 bytes of the system area.
+    for set in ["", "$SET LITVAL-SIZE\"4\"\n", "$SET LITVAL-SIZE\"2\" LITVAL-SIZE\"4\"\n"] {
+        assert_eq!(shown(lowered_source(&source(set, "CALL 'SUB' USING BY VALUE 5"))), "5 is passed BY VALUE, but is not described as the parameter X", "{set}");
+    }
+    let errors = lowered_source(&source("$SET LITVAL-SIZE\"1\"\n", "CALL 'SUB' USING BY VALUE 300")).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("300 does not fit in the 1 byte in which it is passed BY VALUE")), "{errors:?}");
+    // Addresses of 8 bytes: the directive is refused. (Where P64 comes after it, cobaltite-ir refuses the literal; P64
+    // in $SET leaves rules of the run unknown here, so such a program is refused before that.)
+    let errors = lowered_as(&source(two, "CALL 'SUB' USING BY VALUE 5"), SourceFormat::FREE, Some(8)).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("(HRCDRHCDIR47, HRLHLHPDF804)")), "{errors:?}");
+}
+
+/// HRCDRHCDIR1Z: with COMP"DISPLAY" a COMP item is in the display representation of its number, as DISPLAY; COMP"BINARY",
+/// the default, gives the binary item back (T0204).
+#[test]
+fn comp_display_hrcdrhcdir1z() {
+    let data = "01 G.\n   05 U PIC 9(3) COMP VALUE 7.\n   05 S PIC S9(2) COMP VALUE 12.\n01 L PIC 9.";
+    let procedure = "    MOVE LENGTH OF G TO L\n    ADD 1 TO U\n    DISPLAY U ' ' L\n    IF G(1:3) = '008' DISPLAY 'TEXT' ELSE DISPLAY 'OTHER' END-IF";
+    let run = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
+    assert_eq!(run("COMP\"DISPLAY\""), "008 5\nTEXT\n");
+    assert_eq!(run("COMP\"DISPLAY\" COMP\"BINARY\""), "008 3\nOTHER\n");
+}
+
+/// HRCDRHCDIR6W: SYMBSTART"1", the default, numbers the characters of SYMBOLIC CHARACTERS from 1, so `bee is 67` is B;
+/// with SYMBSTART"0", for older products, from 0, so it is C, as the example of the page has it (T0205).
+#[test]
+fn symbolic_characters_from_zero_hrcdrhcdir6w() {
+    let source = |set: &str| {
+        let lines = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n\
+                     \x20   SYMBOLIC CHARACTERS BEE IS 67 ONE IS 1.\nPROCEDURE DIVISION.\n    DISPLAY BEE \"[\" ONE \"]\"\n    STOP RUN.";
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        set + &lines.lines().map(|l| format!("       {l}\n")).collect::<String>()
+    };
+    let run = |set: &str| shown(lowered_as(&source(set), SourceFormat::FIXED, None));
+    assert_eq!(run(""), "B[\u{0}]\n");
+    assert_eq!(run("SYMBSTART\"1\""), "B[\u{0}]\n");
+    assert_eq!(run("SYMBSTART\"0\""), "C[\u{1}]\n");
+}
+
+/// HRCDRHCDIR51: PARAMCOUNTCHECK, the default (no DIALECT sets NOPARAMCOUNTCHECK; DIALECT"RM" sets PARAMCOUNTCHECK), lets
+/// a program be called with fewer parameters than its USING has, and be the main program with a LINKAGE SECTION. With
+/// NOPARAMCOUNTCHECK a call with fewer arguments is refused when it happens, after what came before it, and a main
+/// program before anything runs, but only where parameters of its USING get no storage: those which COMMAND-LINE-LINKAGE
+/// or `parm` of the description give, a LINKAGE SECTION without USING, and a program for CICS, whose EIB and COMMAREA
+/// the run gives, are as with PARAMCOUNTCHECK (T0205).
+#[test]
+fn parameter_count_check_hrcdrhcdir51() {
+    let lines = |set: &str, text: &str| {
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        set + &text.lines().map(|l| format!("       {l}\n")).collect::<String>()
+    };
+    let calls = "IDENTIFICATION DIVISION.\nPROGRAM-ID. PMAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X VALUE 'X'.\n\
+                 01 Y PIC X VALUE 'Y'.\nPROCEDURE DIVISION.\n    CALL 'SUB' USING X Y\n    CALL 'SUB' USING X\n    DISPLAY 'BACK'\n\
+                 \x20   STOP RUN.\nEND PROGRAM PMAIN.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n\
+                 01 A PIC X.\n01 B PIC X.\nPROCEDURE DIVISION USING A B.\n    DISPLAY A\n    GOBACK.\nEND PROGRAM SUB.";
+    let run = |set: &str, text: &str| shown(lowered_as(&lines(set, text), SourceFormat::FIXED, None));
+    assert_eq!(run("", calls), "X\nX\nBACK\n");
+    assert_eq!(run("PARAMCOUNTCHECK", calls), "X\nX\nBACK\n");
+    let refused = run("NOPARAMCOUNTCHECK", calls);
+    assert!(refused.starts_with("X\nnot supported: SUB is called with 1 of the 2 parameters of its USING, which it needs all of with NOPARAMCOUNTCHECK (HRCDRHCDIR51)"), "{refused}");
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. PMAIN.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC X.\n\
+                PROCEDURE DIVISION USING A.\n    DISPLAY 'RAN'\n    STOP RUN.";
+    assert_eq!(run("", main), "RAN\n");
+    let refused = run("NOPARAMCOUNTCHECK", main);
+    assert!(refused.starts_with("not supported: PMAIN as the main program, as 1 of the 1 parameters of its USING get no storage, which needs PARAMCOUNTCHECK"), "{refused}");
+    // Allowed: a LINKAGE SECTION without USING; parameters which COMMAND-LINE-LINKAGE or `parm` gives; CICS.
+    let without_using = main.replace("PROCEDURE DIVISION USING A.", "PROCEDURE DIVISION.");
+    assert_eq!(run("NOPARAMCOUNTCHECK", &without_using), "RAN\n");
+    let run_with = |source: &str, config: ParserConfig, toml: Option<&str>, arguments: &[&str]| {
+        let programs = lowered_with(source, config, None).unwrap();
+        let description = toml.map(|t| cobaltite_interp::description::Description::parse(&format!("format = 1\n{t}"), "in.toml", std::path::Path::new("")).unwrap());
+        let mut described = description.map(cobaltite_interp::Described::new);
+        let mut out = Vec::new();
+        let world = cobaltite_interp::World {
+            input: &mut std::io::empty(),
+            out: &mut out,
+            errors: &mut Vec::new(),
+            now: &cobaltite_interp::now,
+            switches: Vec::new(),
+            arguments: arguments.iter().map(|a| a.to_string()).collect(),
+            debugging: false,
+            mcs: None,
+            described: described.as_mut(),
+            terminal: None,
+        };
+        match cobaltite_interp::run_in(&programs, world) {
+            Ok(_) => String::from_utf8(out).unwrap(),
+            Err(Failure::Program { text, .. } | Failure::Input(text)) => text,
+            Err(e) => panic!("{e}"),
+        }
+    };
+    let fixed_format = || ParserConfig { format: SourceFormat::FIXED, ..Default::default() };
+    let given = "IDENTIFICATION DIVISION.\nPROGRAM-ID. PMAIN.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P.\n    03 P-LEN PIC 9(4) COMP.\n\
+                 \x20   03 P-TEXT PIC X(20).\nPROCEDURE DIVISION USING P.\n    DISPLAY P-LEN \"[\" P-TEXT(1:P-LEN) \"]\"\n    STOP RUN.";
+    let line = lines("NOPARAMCOUNTCHECK COMMAND-LINE-LINKAGE", given);
+    assert_eq!(run_with(&line, fixed_format(), None, &["one"]), "0003[one]\n");
+    assert_eq!(run_with(&lines("NOPARAMCOUNTCHECK", given), fixed_format(), Some("parm = \"A\""), &[]), "0001[A]\n");
+    assert!(run_with(&lines("NOPARAMCOUNTCHECK", given), fixed_format(), None, &[]).contains("get no storage"));
+    let mf = || ParserConfig { format: SourceFormat::FREE, dialect: cobaltite_parser::Dialect::from_name("MF"), ..Default::default() };
+    let cics = "$SET NOPARAMCOUNTCHECK\nIDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nLINKAGE SECTION.\n\
+                01 DFHCOMMAREA.\n    05 CA PIC X(4).\nPROCEDURE DIVISION.\nDISPLAY \"CICS\"\nEXEC CICS RETURN END-EXEC.\n";
+    assert_eq!(run_with(cics, mf(), Some("[cics]"), &[]), "CICS\n");
+}
+
+/// HRCDRHCDIR1Z: with COMP"PACKED" a signed COMP item is packed decimal, two digits a byte and a sign nibble after them,
+/// as COMP-3; COMP"BINARY" gives the binary item back. An unsigned one has no sign nibble, the form of COMP-6, which is
+/// refused for Micro Focus, so it is refused, also USAGE COMP of a group (T0205).
+#[test]
+fn comp_packed_hrcdrhcdir1z() {
+    let data = "01 G.\n   05 S PIC S9(3) COMP VALUE -12.\n   05 T PIC S9(4) COMP VALUE 5.\n01 L PIC 9.";
+    let procedure = "    MOVE LENGTH OF G TO L\n    ADD 1 TO S\n    DISPLAY L\n    IF G(1:2) = X\"011D\" DISPLAY 'PACKED'\n    ELSE DISPLAY 'OTHER' END-IF";
+    let run = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
+    assert_eq!(run("COMP\"PACKED\""), "5\nPACKED\n");
+    assert_eq!(run("COMP\"PACKED\" COMP\"BINARY\""), "4\nOTHER\n");
+    for (data, what) in [("01 U PIC 9(3) COMP.", "an unsigned COMP item"), ("01 H COMP.\n   05 V PIC S9(3).", "USAGE COMP of a group")] {
+        let errors = lowered_as(&fixed("COMP\"PACKED\"", data, "    DISPLAY 'X'"), SourceFormat::FIXED, None).map(|_| ()).unwrap_err();
+        let expected = format!("not supported: {what} with COMP\"PACKED\": an unsigned packed item has no sign nibble");
+        assert!(errors.iter().any(|e| e.contains(&expected)), "{errors:?}");
+    }
+}
+
+/// HRCDRHCDIR47 with HRLHLHPDF804: where P64 comes after LITVAL-SIZE (RTNCODE-SIZE"4" makes the run rules known again),
+/// cobaltite-ir refuses the numeric literal BY VALUE without SIZE, as the options refuse LITVAL-SIZE after P64; a
+/// given "4" too, so that both orders are refused (T0204).
+#[test]
+fn literal_value_size_then_p64_hrcdrhcdir47() {
+    let source = |set: &str| {
+        format!(
+            "{set}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\nCALL 'SUB' USING BY VALUE 5\nSTOP RUN.\nEND PROGRAM M.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC S9(4) COMP-5.\n\
+             PROCEDURE DIVISION USING BY VALUE X.\nGOBACK.\nEND PROGRAM SUB.\n"
+        )
+    };
+    for size in ["2", "4"] {
+        let set = format!("$SET LITVAL-SIZE\"{size}\" P64 RTNCODE-SIZE\"4\"");
+        let errors = lowered_source(&source(&set)).map(|p| p[0].to_string()).unwrap_err();
+        let why = "5 BY VALUE without SIZE with LITVAL-SIZE, as the page of LITVAL-SIZE does not tell whether it or the system area of 8 bytes counts (HRCDRHCDIR47, HRLHLHPDF804)";
+        assert!(errors.iter().any(|e| e.contains(why)), "{set}: {errors:?}");
+        let set = format!("$SET P64 RTNCODE-SIZE\"4\" LITVAL-SIZE\"{size}\"");
+        let errors = lowered_source(&source(&set)).map(|p| p[0].to_string()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("LITVAL-SIZE") && e.contains("(HRCDRHCDIR47, HRLHLHPDF804)")), "{set}: {errors:?}");
+    }
+}
+
+/// GUID-757FB533: with INITIAL"1", the default, the WORKING-STORAGE of an IS INITIAL program is filled with DEFAULTBYTE
+/// (HRCDRHCDIR2L) and the items with VALUE get their values at each entry; a program without IS INITIAL keeps them (T0204).
+#[test]
+fn initial_one_refills_default_byte_guid_757fb533() {
+    let source = |set: &str, initial: &str| {
+        format!(
+            "{set}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\nCALL 'SUB' CALL 'SUB'\nSTOP RUN.\nEND PROGRAM M.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB{initial}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X(3).\n\
+             01 V PIC X VALUE 'v'.\nPROCEDURE DIVISION.\nDISPLAY '[' X V ']'\nMOVE 'abc' TO X MOVE 'w' TO V\nGOBACK.\nEND PROGRAM SUB.\n"
+        )
+    };
+    for set in ["$SET DEFAULTBYTE\"65\"", "$SET DEFAULTBYTE\"65\" INITIAL\"1\""] {
+        assert_eq!(shown(lowered_source(&source(set, " IS INITIAL"))), "[AAAv]\n[AAAv]\n", "{set}");
+    }
+    assert_eq!(shown(lowered_source(&source("$SET DEFAULTBYTE\"65\"", ""))), "[AAAv]\n[abcw]\n");
 }

@@ -343,7 +343,7 @@ What came with which version: [compatibility-notes.md](compatibility-notes.md#no
 
 - Queries, cursors, host tables, dynamic SQL, transactions, LOBs, contexts, the SQLCA and ORACA and the
   [options](input.md#options-of-procobol) are executed with the answers of the description.
-- Each option of chapter 14 of the guides has its own decision: those which only change the listing, the generated code, checks at precompile time or speed do nothing; of AUTO_CONNECT, CHARSET_PICX, CHARSET_PICN, DATE_FORMAT, DB2_ARRAY, HOST, MAX_ROW_INSERT, NLS_LOCAL and PICN_ENDIAN only the default is taken; every other value, INAME, INCLUDE and CONFIG are refused with their reason and page, and so are names which are no option and abbreviations (26, 14.3, 14.7, 14.8; [the table](input.md#options-of-procobol)).
+- Each option of chapter 14 of the guides has its own decision: those which only change the listing, the generated code, checks at precompile time or speed do nothing; of AUTO_CONNECT, CHARSET_PICX, CHARSET_PICN, DATE_FORMAT, DB2_ARRAY, HOST, MAX_ROW_INSERT, NLS_LOCAL and PICN_ENDIAN only the default is taken; every other value, INAME, INCLUDE and CONFIG are refused with their reason and page, and so are names which are no option and ambiguous abbreviations, while one which is not ambiguous is the option it stands for, and an option of YES or NO also takes TRUE, FALSE, 1 and 0 (26, 14.3, 14.7, 14.8; [the table](input.md#options-of-procobol)).
 - Or with an Oracle Database: CONNECT, queries and cursors fetched row by row, DML, COMMIT and ROLLBACK,
   blocks of PL/SQL with cursor variables, dynamic SQL of methods 1 to 4 and the descriptors of ANSI dynamic SQL, in the
   interpreter and compiled programs
@@ -399,7 +399,7 @@ What is done (tests in `crates/cobaltite-rules/tests/cobsql.rs` and `crates/coba
 - `NAME=value` is read in a `$SET`, also with values and names of more than one token (`csqlt=oracle8`, `declare_section=yes`); before, such a line was left out without a word. A `$SET` that the grammar still cannot read is kept as text and refused as not understood, never dropped. Where no PREPROCESS(cobsql) takes `NAME=value`, it is refused as not understood; for GnuCOBOL this is what cobc 3.2 does ("syntax error, unexpected =" with `-std=default` and `-std=mf`, [evidence.md](evidence.md#mf-cobsql)). Tests `cobsql_options_with_values_are_read`, `cobsql_values_of_more_tokens`, `unreadable_set_is_refused`, `name_equals_value_in_set_of_gnucobol`.
 - The short names CSQLT, CST, CSP, DEB and DIS, with NO where the page of the option has it (`cobsql_short_names`, vso1742952352784).
 - COBSQLTYPE: ORACLE, ORACLE8, none, or a wrong value choose Oracle; only the last one counts, and a wrong last one is kept for the remark of CSQL-I-003. ORA and ORA8 count as wrong values, as the page lists only ORACLE, ORACLE8, SYBASE and INFORMIX-NEW, although the example of PREPROCESS(cobsql) writes `csqlt=ora` and Oracle's guide `CSQLT=ORA8`; they still choose Oracle. SYBASE and INFORMIX-NEW are refused, as their precompilers are not here. Tests `cobsql_type_chooses_oracle`, `cobsql_last_type_counts`, `cobsql_sybase_informix_refused` (pbg1742952534367, xqe1742952536056, qfm1742952511753).
-- The options between END-C and ENDP are checked as `--precompiler-option` is ([input.md](input.md#options-of-procobol)), so that COMP5, FORMAT=TERMINAL and unknown options are refused. Test `cobsql_options_reach_pro_cobol` (qfm1742952511753).
+- The options between END-C and ENDP are checked as `--precompiler-option` is ([input.md](input.md#options-of-procobol)), so that COMP5, FORMAT=TERMINAL, unknown options and PREFETCH of 10000 to 65535 are refused; an option of a later release is refused where the release is known. Tests `cobsql_options_reach_pro_cobol`, `cobsql_prefetch_range_and_abbreviations` (qfm1742952511753).
 - Options that do nothing here, as they only change listings, messages, debug files or the build: CSTART, DEBUGFILE, DISPLAY, HSFTRACE (SMFTRACE), KEEPCBL, SQLBGP, SQLDEBUG, STOPCHK, TRACE, VERBOSE, and BELL, BRIEF, CONFIRM, LIST, WARNING. Refused: XAID (Enterprise Server), NO forms that the pages do not have, LIST and WARNING with `=` (ysj1742952534248 shows none), and anything else. MAKESYN and KEEPCOMP are kept for the conversion to COMP-5. Test `cobsql_options_which_do_nothing`.
 - CSTOP and CSP are refused: no test yet shows that every way of running a program (Rust with ODPI-C, Java with JDBC, the description) rolls back when it ends abnormally (kzt1742952534548). Test `cobsql_cstop`.
 - `==` (as in `csqlt==ora`) is refused: the pages show it only in `cob` command lines on UNIX.
@@ -698,7 +698,7 @@ statement's operation, the tables it reads have `SELECT`; `DECLARE CURSOR` count
 | | State |
 | --- | --- |
 | Fixed, free, variable, TANDEM format | ✔ |
-| Columns of fixed and variable format in an encoding of more than one byte a character | ◐ bytes of `--encoding`, UTF-8 included, for MF, IBM, GC and Pro\*COBOL, also in copybooks; the columns of Koopa elsewhere. UTF-8: IBM ◐, as Enterprise COBOL for z/OS reads only EBCDIC sources (SC27-8714-03, p. 353) and the direct evidence, a column as a byte position (SC28-3117-01, p. 648), is from COBOL for Linux on x86 1.2, which is not a version of the dialect; GC ✔ (cobc 3.2, measured), MF ◐, as its pages say it only of free format (256 bytes of UTF8, `qEqyn_rdUHZxTI1S~ofKyA`) and of a column in general (glossary); Pro\*COBOL from 11.1 refuses UTF-8 which is not ASCII. Not executed: a character across the end of an area, one whose bytes are not known, and UTF-16 where the columns are bytes ([input.md](input.md#the-encoding-of-the-source)) |
+| Columns of fixed and variable format in an encoding of more than one byte a character | ◐ bytes of `--encoding`, UTF-8 included, for MF, IBM, GC and Pro\*COBOL, also in copybooks; the columns of Koopa elsewhere. UTF-8: IBM ◐, as Enterprise COBOL for z/OS reads only EBCDIC sources (SC27-8714-03, p. 353) and the direct evidence, a column as a byte position (SC28-3117-01, p. 648), is from COBOL for Linux on x86 1.2, which is not a version of the dialect; GC ✔ (cobc 3.2, measured), MF ◐, as its pages say it only of free format (256 bytes of UTF8, `qEqyn_rdUHZxTI1S~ofKyA`) and of a column in general (glossary); Pro\*COBOL from 11.1 refuses UTF-8 which is not ASCII. Tab stops count these bytes too (MF ◐: no page says it of tabs outright). Not executed: a character across the end of an area, one whose bytes are not known, and UTF-16 where the columns are bytes ([input.md](input.md#the-encoding-of-the-source)) |
 | End of the program text of variable format | ◐ column 250, in bytes. GC ✔: text after it ignored (cobc 3.2, measured); MF ◐: text after it refused, as its pages give only the limit, "250 single-byte or 125 double-byte characters" (HRLHLHINTR01U999, `OBGYGeKWSP4ZyaeXvNcpBQ`); IBM: refused, as its extended source format (area B to column 252, SC28-3117-01, p. 45) is not supported, and so is `SRCFORMAT` in a `PROCESS` or `CBL` statement (SC28-3118-01, p. 284); other dialects refused. A character across column 250 is not executed ([input.md](input.md#the-encoding-of-the-source)) |
 | Continuation of a literal with multibyte characters | IBM ✔ refused, also a DBCS literal (SC28-3117-01, p. 48; of DBCS characters, SC27-8713-03, p. 58); MF ✔ continues a mixed literal (HRLHLHDBCS01S015, "This restriction has been removed") and refuses an N or G literal (HRLHLHDBCS01S012, HRLHLHDBCS01S013); GC continues all ([input.md](input.md#the-encoding-of-the-source)) |
 | Other formats, such as COBOLX of GnuCOBOL | ✘ |
@@ -1314,34 +1314,42 @@ Names, editing and functions:
 - Other functions do not take DBCS literals, as their pages do not tell whether they take the characters by one byte or
   by two, as `REVERSE` and `UPPER-CASE` would have to (tests in `micro_focus_dbcs.rs`).
 
-The directive `NCHAR"2"` (also `NCHAR` and `JAPANESE` without a value) is accepted since 2026-12-22; only what needs the table of "equivalent double-byte characters" is refused, in the statement that needs it.
+The directive `NCHAR"2"` (also `NCHAR` and `JAPANESE` without a value) is accepted since 2026-12-22. A `MOVE` from an alphanumeric item to an NCHAR item runs too: it stops the program only at a character of one byte other than a space, as no manual of any edition has the table of "equivalent double-byte characters" ([evidence.md](evidence.md)).
 
-- `PIC N` is then of class NCHAR, two bytes a character, in the code page of the source (Shift JIS or EUC) (HRCDRHCDIR4J, HRCDRHCDIR8V).
-- "NCHAR and DBCS are mutually exclusive directives" (HRCDRHCDIR4J): `DBCS` given with `NCHAR` is refused in either order (`NODBCS` is not), and so are `PIC G` and G literals, also where `DBCS"3"` is only the default of Windows.
+- A picture of `N`, also with `B`, `/` or `0` (NCHAR-EDITED) and without a `USAGE`, and `USAGE NCHAR` or `JAPANESE` with such a picture, make items of class NCHAR, two bytes a character, in the code page of the source (Shift JIS or EUC); `SYNCHRONIZED` is ignored and `BLANK WHEN ZERO` refused (HRCDRHCDIR4J, HRCDRHCDIR8V, HRLHLHEDBC0O). Without the directive, `USAGE NCHAR` is refused, as the directive turns these extensions on (HRLHLHEDBC01).
+- "NCHAR and DBCS are mutually exclusive directives" (HRCDRHCDIR4J): `DBCS` given with `NCHAR` is refused in either order (`NODBCS` is not), and so are `PIC G` and G literals. The `DBCS"3"` which the default `LANGLEVEL"24"` sets at once (HRCDRHCDIR4E) is no `DBCS` of the program, so `NCHAR"2"` alone runs on Windows too.
 - `NCHAR"2"` sets `DBSPACE`, so the DBCS space is X"8140" in Shift JIS and X"A1A1" in EUC (HRCDRHCDIR2J, HRLHLHEDBC0N); `NODBSPACE` after it sets x"2020" again, by the order of the directives.
-- Executed: SBCS spaces in items without `VALUE` (lhedbc01.htm "Spaces"), NCHAR literals and `SPACE` in `VALUE` (HRLHLHEDBC0P), `MOVE` from NCHAR to NCHAR padded with DBCS spaces (HRLHLHEDBC0Y G3), `MOVE` from NCHAR to an alphanumeric item of the same or a smaller size, bytes unchanged (G2), `SPACE` and `INITIALIZE` without `REPLACING`, which give DBCS spaces (lhedbc01.htm of Net Express 5.1 WP1).
-- Refused: `MOVE` from an alphanumeric, alphabetic or group item to an NCHAR item (HRLHLHEDBC0Y G1, G4), as no manual of any edition has the table; an alphanumeric literal in `VALUE` or `MOVE`; `NCHAR"1"`, whose rules no page describes beyond the expansion of spaces (HRCDRHCDIR4J).
-- Refused by the DBCS rules, though the NCHAR pages give more (see todo.md): `MOVE` from NCHAR to a longer alphanumeric item, which G2 pads with single-byte spaces (refused by HRLHLHDBCS16); `ZERO`, `QUOTE`, `HIGH-VALUE` and `LOW-VALUE` into NCHAR items (HRLHLHDBCS01U777); `IS JAPANESE` (HRLHLHDBCS0ZU903); `ACCEPT` (HRLHLHDBCS11).
-- Refused by the NCHAR pages: `INITIALIZE ... REPLACING DBCS`, `NATIONAL` or `NATIONAL-EDITED`, as NCHAR items are of the category NCHAR (HRLHLHEDBC0W); `ACCEPT` on the screen into NCHAR items, also of a group holding them typed as one field (block mode, `MS`), which would need the table (HRLHLHEDBC0V formats 4 and 5).
+- The code set is that of the locale. With a UTF-8 locale a DBCS space comes out as a space of one byte (Rocket white paper MFWPV3-2402-00MFB, p. 4), and no page tells what class NCHAR then is: an encoding other than Shift JIS or EUC is refused.
+- Executed: SBCS spaces in items without `VALUE` (lhedbc01.htm "Spaces"); N literals and `SPACE` in `VALUE` (HRLHLHEDBC0P); `SPACE` and `INITIALIZE` without `REPLACING`, which give DBCS spaces (lhedbc01.htm of Net Express 5.1 WP1).
+
+`MOVE` follows the table of HRLHLHEDBC0Y:
+
+| Sender | Receiver | What happens |
+| --- | --- | --- |
+| NCHAR item or N literal | NCHAR, NCHAR-EDITED, JUSTIFIED NCHAR | bytes unchanged, padded with DBCS spaces (G3, G4, G5) |
+| NCHAR item or N literal | alphanumeric without `JUSTIFIED` | bytes unchanged, cut or padded with single-byte spaces (G2) |
+| alphanumeric, alphabetic or group item | NCHAR, NCHAR-EDITED | DBCS characters unchanged, x"20" becomes one DBCS space (G1, G4; HRCDRHCDIR4J); any other byte stops the program |
+| alphanumeric literal, also hexadecimal, or `ALL` with one | NCHAR, NCHAR-EDITED | converted the same way when the program is lowered; any other character of one byte is refused then |
+| anything but NCHAR | JUSTIFIED NCHAR | error (S2) |
+| NCHAR-EDITED | anything | error (S1) |
+
+- Only what is moved is converted: what is cut off is not looked at. The first byte of a DBCS character without a byte which can end it stops the program too. In EUC a half-width katakana (x"8E" and a byte) and a character of three bytes (x"8F" and two) stop it as well, told with their size; `MOVE CORRESPONDING` checks each pair the same way.
+- NCHAR-EDITED puts in X"8140"/X"A1A1" for `B` and X"824F"/X"A3B0" for `0`, and X"A1BF" for `/` in EUC (HRLHLHEDBC0N). Refused: `/` in Shift JIS, which every edition prints as x"851E", no character of Shift JIS; `B` with `NODBSPACE`, which could be X"8140" or x"2020" (HRCDRHCDIR2J).
+- Native programs move by the same runtime. Java refuses items of class NCHAR, as it has no DBCS items.
 - Comparisons take the bytes, the shorter of two NCHAR operands padded with DBCS spaces; a group of another length is refused, as the page pads only DBCS operands (HRLHLHEDBC0T). `STRING`, `UNSTRING` and `INSPECT` refuse mixed operands (HRLHLHEDBC0X, HRLHLHEDBC10, HRLHLHEDBC11).
-- Not yet done: the run-time form of the `MOVE` refusal (spaces and DBCS characters of the sender would move, other bytes stop the program) and the rest listed in todo.md.
 
-Items with `USAGE NCHAR` or `JAPANESE`, the extensions of Micro Focus for characters of two bytes, are laid out
-but refused:
+What stays refused, each with the pages that leave it open:
 
-- They take two
-  bytes for each `N`, `B`, `/` and `0` of their picture, and `SYNCHRONIZED` is ignored (HRLHLHEDBC0N,
-  HRLHLHEDBC0O of Visual COBOL and Enterprise Developer 3.0 to 11.0). So records which have them are laid out, and
-  can be moved and written as a whole. The items themselves are refused.
-- Their characters are in the code page of
-  the locale, Shift JIS or EUC (HRLHLHEDBC0N; National Language Support of Object COBOL 4.1).
-- The code page
-  decides the space of two bytes with which `MOVE` pads and comparisons fill in (HRLHLHEDBC0T, HRLHLHEDBC0Y).
-- And `MOVE` turns characters of one byte into the characters of two bytes which match them, but no manual has that
-  table.
+- A quoted literal of DBCS characters only in `VALUE`, and `ZERO`, `HIGH-VALUE`, `LOW-VALUE` or `QUOTE` in `VALUE` or `MOVE`. Net Express 5.1 WP1 makes them NCHAR literals (lhedbc01.htm "NCHAR Literals", "Figurative Constants", with values), but Visual COBOL takes the literals of the NCHAR chapter from the DBCS chapter (HRLHLHEDBC01S010), where a quoted literal is alphanumeric (HRLHLHDBCS01S015) and only `SPACE` is a DBCS literal (HRLHLHDBCS01U777). An alphanumeric literal in `VALUE` is an error (HRLHLHEDBC0P).
+- `IS JAPANESE`: no page tells which pairs of bytes are valid double-byte characters, and Net Express 5.1 WP1 counts an item of spaces only while Visual COBOL does not (lhedbc0u.htm, HRLHLHEDBC0U).
+- `ACCEPT` format 1, which does not convert, but whose padding no page tells (HRLHLHEDBC0V); `ACCEPT` on the screen, which converts characters of one byte by the same missing table (HRLHLHEDBC0V formats 4 and 5), also into a group holding NCHAR items typed as one field (block mode, `MS`).
+- `INITIALIZE ... REPLACING DBCS`, `NATIONAL` or `NATIONAL-EDITED`, as NCHAR items are of the category NCHAR (HRLHLHEDBC0W); `REPLACING NCHAR`, which the grammar does not have yet (todo.md).
+- `NCHAR"1"`, whose rules no page describes beyond the expansion of spaces (HRCDRHCDIR4J).
 
-We looked in the Japanese manuals of Visual COBOL and Enterprise Developer 3.0 to 11.0, Net Express
-3.0 to 4.0, Server Express 1.0 to 5.0 and Object COBOL 4.1.
+Records which hold items of `USAGE NCHAR` or `JAPANESE` are laid out without the directive too, two bytes for each `N`, `B`, `/` and `0` of the picture (HRLHLHEDBC0N, HRLHLHEDBC0O of Visual COBOL and Enterprise Developer 3.0 to 11.0), and can be moved and written as a whole.
+
+The table of "equivalent double-byte characters" was looked for in the Japanese manuals of Visual COBOL and Enterprise Developer 3.0 to 11.0, Net Express
+3.0 to 4.0, Server Express 1.0 to 5.0 and Object COBOL 4.1, and again in 2026-12 ([evidence.md](evidence.md)).
 
 `DISPLAY` shows signed numbers of IBM as with `DISPSIGN(COMPAT)`, the default of its compiler:
 without a decimal point, and with the sign in the last digit, so that `-12.2` is `12K`. Positive
@@ -1734,6 +1742,8 @@ This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefine
       subscript or reference modification moves them. `INTO` gets only as many bytes as the data
       has, and none after `QIDERR`, `ITEMERR` or `NOTFND`; the rest keeps its marks. `SET`
       and a `LENGTH` which the command sets lose the marks of the bytes they get.
+      `SEND MAP FROM` without `cics.mapsets` sends only the named fields of the symbolic map
+      which are not LOW-VALUES (dfhp4_sendmap), so only their bytes are checked, not `FILLER`.
     - `EXEC DLI`: every name or number before the command, and exactly the bytes sent, where
       they are taken: the segment in the I/O area of `ISRT`, `REPL`, `DLET` and `LOAD` (without
       `SEGLENGTH` it can run past the item), `KEYS`, and the areas of `LOG`, `CHKP` and `SYMCHKP`.
@@ -2155,7 +2165,7 @@ The directive `XMLPARSE` (GUID-958A71F1) has the default `XMLSS` in Visual COBOL
 (HRLHLHCLANU020) is that of IBM, `XML-CODE` is `S9(9) COMP` and `XML-INFORMATION` `S9(9) BINARY`. The
 pages of `XML GENERATE` (HRLHLHPDFC0G) tell how numbers and text are converted and trimmed, and the
 escapes, as IBM does; `PRESERVECASE`, the default (HRCDRHCDIRC9), keeps the case of the names. So the
-implementation of IBM is used, with these differences; `XMLPARSE"COMPAT"` and `NOPRESERVECASE` are refused:
+implementation of IBM is used, with these differences; `XMLPARSE"COMPAT"` is refused, and `NOPRESERVECASE` makes the data names of `XML GENERATE` upper case (see "Undefined cases refused when they happen"):
 
 - `XML PARSE` refuses when the program runs a document with `&`: for references the page of `XMLPARSE`
   tells only that `COMPAT` in native code gives them as events of their own and that `XMLSS` in the JVM
@@ -3362,7 +3372,7 @@ How a directive of Micro Focus is written (HRCDRHCDIR0X and HHBUCHCOMP08 of Visu
 
 Each of the 369 directives which have a syntax diagram in Visual COBOL 11.0, 376 names with their synonyms (371 of its 430 pages, HRCDRHCDIR01) was compared with the options here, by its name, its `NO` form and the values of its parameter. 103 of them had no rule then (2026-12-17) and were refused as unknown, unless their default form was accepted without effect: 62 for .NET and JVM code (`IL…`, `JVM…`, `JAVA-…`, `DOTNET`, `MANAGED-FNC-PARAM-BY`), which Cobaltite does not produce, and 41 others; those which still have none are listed in todo.md.
 
-**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 172 are accepted, 38 are refused in part and 67 are refused whole (`ARITHMETIC"OSVS"` is accepted since 2026-12-22, `LIBRARIAN` and `PANVALET` too, so are `HOSTARITHMETIC` and `NATIVE-FLOATING-POINT`, and `NCHAR` and `JAPANESE` but at level 1). Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
+**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 175 are accepted, 35 are refused in part and 67 are refused whole (`ARITHMETIC"OSVS"` is accepted since 2026-12-22, `LIBRARIAN` and `PANVALET` too, so are `HOSTARITHMETIC`, `NATIVE-FLOATING-POINT` and `SSRANGE"3"` (see the audit below), and `NCHAR` and `JAPANESE` but at level 1; `PARAMCOUNTCHECK` and `PRESERVECASE` are accepted whole since then, see "Undefined cases refused when they happen"). Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
 
 How it was tested:
 
@@ -3404,8 +3414,8 @@ Refused in part (some values, or the `NO` form of a directive which is on by def
 | `ANS85` | HRCDRHCDIR18 | `NOANS85`, `ANS85"SYNTAX"` |
 | `CALLFH` | HRCDRHCDIR1N | `"ACUFH"`, `"FHREDIR"`, a handler of the user |
 | `CALLSORT` | HRCDRHCDIR1P | without a value |
-| `CHECKDIV` | HRCDRHCDIR1U | `NOCHECKDIV`, `"ILZERO"` |
-| `COMP` | HRCDRHCDIR1Z | without a value, `"DISPLAY"`, `"PACKED"`, `"UNPACKED"` |
+| `CHECKDIV` | HRCDRHCDIR1U | `"ILZERO"` |
+| `COMP` | HRCDRHCDIR1Z | without a value, `"UNPACKED"` |
 | `CURRENT-DATE` | HRCDRHCDIR2C | without a value, `"DDMMYY"` |
 | `DATACOMPRESS` | HRCDRHCDIR2E | `"1"`, `"3"` |
 | `DBCS` | HRCDRHCDIR2I | without a value |
@@ -3416,20 +3426,19 @@ Refused in part (some values, or the `NO` form of a directive which is on by def
 | `IDXFORMAT` | HRCDRHCDIR3N | without a value, `"1"`, `"3"` to `"6"`, `"8"` to `"21"` |
 | `KEYCOMPRESS` | HRCDRHCDIR40 | `"1"`, `"2"`, `"4"` |
 | `LINKALIAS` | HRCDRHCDIR0Z | without a value, `"PARAMDISJOINT"`, `"NONE"` |
-| `LITVAL-SIZE` | HRCDRHCDIR47 | without a value, `"8"` |
+| `LITVAL-SIZE` | HRCDRHCDIR47 | values above `"4"`; any with addresses of 8 bytes |
 | `LOCKTYPE` | HRCDRHCDIR4A | without a value, `"1"` |
 | `OOCTRL` | HRCDRHCDIR4U | `-F` |
 | `PERFORM-TYPE` | HRCDRHCDIR53 | `"MVS"` |
 | `PROTOTYPE` | HRCDRHCDIR7K | `"STRICT"`, `"NORMAL"`, `"REQUIRED"` |
 | `RM` | HRCDRHCDIR5R | `"BEEP"` |
 | `SEQUENTIAL` | HRCDRHCDIR5X | `"ANSI"` |
-| `SSRANGE` | HRCDRHCDIR6Q | `"3"` |
 | `STICKY-LINKAGE` | HRCDRHCDIR6S | `"2"` |
 | `SWITCH-TYPE` | HRCDRHCDIR6V | `"2"`, `"3"` |
-| `SYMBSTART` | HRCDRHCDIR6W | without a value, `"0"` |
+| `SYMBSTART` | HRCDRHCDIR6W | without a value, numbers other than `"0"` and `"1"` |
 | `SOURCEFORMAT` | HRCDRHCDIR63 | without a value, `"TERMINAL"` |
 | `XOPEN` | HRCDRHCDIR7E | `"1"`, which is no level of its page |
-| 7 more | | their `NO` form only, see the next list |
+| 5 more | | their `NO` form only, see the next list |
 
 The `NO` forms of directives on by default, and `COMP` without a value, each decided by its page (2026-12-19):
 
@@ -3441,6 +3450,7 @@ The `NO` forms of directives on by default, and `COMP` without a value, each dec
   - `NOTERMPAGE` (6Y): the last page of a report is not filled (see TERMPAGE below).
   - `NOREWRITE-LS` (5Q): `OPEN I-O` of a line sequential file is refused. It is taken only from outside the source, as its page does not let it be in `$SET`.
   - `NOCOBOLDIR` (1Y): `cobol.dir` is not read. It is taken only from outside the source, for the same reason.
+  - `NOCHECKDIV` (1U), `NOPARAMCOUNTCHECK` (51) and `NOPRESERVECASE` (C9), since 2026-12-22: see "Undefined cases refused when they happen" below.
 - Accepted with no effect, as what they ask for is what is done here:
   - `NOCANCELLBR` (1Q): it counts only with `COPYLBR`, and `.lbr` libraries are not read.
   - `NODETECT-LOCK` (2N): the record locks of other programs are not seen here.
@@ -3452,11 +3462,8 @@ The `NO` forms of directives on by default, and `COMP` without a value, each dec
     - The same page in all versions: HRCDRHCDIR26 of Visual COBOL 8.0 and 11.0, cyadir of Object COBOL 4.1, Server Express 2.0 and 4.0 SP2 (test `double_byte_spaces_of_the_source`).
   - `NOCONVSPACE` (26): double-byte spaces stay as they are.
 - Refused, with the reason from the page:
-  - `NOCANCEL` (CF): reserved for the use of Micro Focus.
+  - `NOCANCEL` (CF): the page tells what it does, but also that it is reserved for the internal use of Micro Focus, in source code which Micro Focus provides.
   - `NOCSI`, `NOFASTSORT` and `NOFCD3` (2A, 32, 8P): reserved for the COBOL system.
-  - `NOCHECKDIV` (1U): what it does cannot be predicted.
-  - `NOPARAMCOUNTCHECK` (51): the page does not tell what a call with another number of parameters does.
-  - `NOPRESERVECASE` (C9): the page does not tell in which case the external names are.
   - `NOKEYCHECK` (3Z): the keys of an indexed file are checked when it is opened here.
   - `COMP` without a value (1Z): the page does not tell what COMP items do when a number does not fit.
 
@@ -3472,7 +3479,42 @@ Changed by this test:
 
 - `CALLFH"EXTFH"`, the default, was refused; it is now accepted, as `CALLFH` without a value is.
 - `NOILSTATIC` and `NODOTNET`, the defaults, were refused; they are now accepted, and `ILSTATIC` and `DOTNET` are refused for .NET and JVM code, as the other `IL…` directives are.
-- These now give a reason: other values of `CALLFH`, `AMODE"24"`, `"31"` and `"64"`, and `COMP"DISPLAY"`, `"PACKED"` and `"UNPACKED"`.
+- These now give a reason: other values of `CALLFH`, `AMODE"24"`, `"31"` and `"64"`, and `COMP"UNPACKED"` (`COMP"PACKED"` is accepted since 2026-12-22, see below).
+
+**Refusals audited again (2026-12-22).** The refusals of the directives of Micro Focus were checked against their pages once more; those which were stale or too broad are now accepted, and the reasons name their pages.
+
+- Accepted:
+  - `INITIAL"1"` (GUID-757FB533), the default: an `IS INITIAL` program gets `DEFAULTBYTE` and then its `VALUE`s at each entry, which is done here. With `INIT-BY-TYPE` it is refused, in either order, as the page makes the pair an error. `INITIAL"2"` stays refused.
+  - `SSRANGE"3"` (HRCDRHCDIR6Q): a reference modification can have the length 0 when the program runs, as with `SSRANGE(ZLEN)` of IBM; a literal length of 0 is still an error. Java refuses such parts, as for IBM.
+  - `COMP"DISPLAY"` (HRCDRHCDIR1Z): a `COMP` item is `DISPLAY`; `COMP"BINARY"` gives the binary item back.
+  - `LITVAL-SIZE"1"` to `"4"` (HRCDRHCDIR47): a numeric literal `BY VALUE` without `SIZE` is passed in so many bytes. With addresses of 8 bytes it is refused, as the literal then fills the system area of 8 bytes (HRLHLHPDF804) and neither page tells which counts.
+  - `ANALYZE`, `EANIM`, `EDITOR`, `GANIM`, `LOGICOPT`, `RNIM`, `STRUCT` and `XNIM`, up to level 12 (cyadir of Object COBOL 4.1): from the command line and files of directives, as `COBOLDIR`, as they are for tools and their entries forbid only `$SET`. `CICS-CPY`, `CICSOPT` and `CICSOPTIMIZE` stay refused, as they change how the BLL cells of CICS are handled.
+- Refused, with a narrower reason:
+  - `CURRENCY-SIGN` (HRCDRHCDIR2B) of a symbol of `PICTURE`, which its page does not allow: the digits, `A B C D E G L N P R S V X Z` in either case, and `+ - , . * / ; ( ) " =`, by the rule of the `CURRENCY SIGN` clause (UzGKIpm87v9hkZzljl_NVA of Visual COBOL 11.0; `C`, `L` and `R`, which some dialects allow there, are refused too). Lower-case letters which are no symbol (`"97"` to `"122"`) are refused too, as the same page has a dialect with "no lower-case alphabetic characters" and takes a lower-case symbol as upper case. Codes from 128 on are refused, as the ANSI code page is not known; `"92"`, the backslash (the yen sign of Shift-JIS), is accepted.
+  - `DBCHECK` and `NODBCHECK` after the first line of COBOL code (HRCDRHCDIR2H, "Initial").
+- Reasons which now name their pages: `BS2000` (lhdsni01 of Server Express 4.0 SP2 and Net Express 5.0 lists the syntax which behaves differently with it, and leaves the rest to the manual of Siemens), `SWITCH-TYPE"3"` (6V), `CHECKDIV"ILZERO"` (Z6vC1BSsRIsd7rmAXRBZ4A of Visual COBOL 12.0: for JVM COBOL only), `DEFAULTBYTE"255"` (2L), `FDCLEAR"2"` and `"3"` (35), `NOCANCEL` (CF), and values out of range of `TRUNCCALLNAME` (99), `TRUNCCOPY` (9A) and `COPYEXT` (27).
+- The division by zero of `CHECKDIV"ANSI"`, which was still left as it was, is refused when it happens since 2026-12-22: see the next paragraph.
+- Tests: `micro_focus_directives_of_the_audits_t0204` in options.rs, the rows of mf_directives.rs, `micro_focus_parts_of_length_0_hrcdrhcdir6q` (interp options.rs), `literal_value_size_hrcdrhcdir47` and `comp_display_hrcdrhcdir1z` (interp micro_focus.rs). What was searched: [evidence.md](evidence.md#mf-directive-audit-2026-12-22).
+
+**Undefined cases refused when they happen (2026-12-22).** These directives are now accepted; where their pages leave a case undefined, that case is refused when the program reaches it, or before the run, not the directive up front.
+
+- `CHECKDIV`, `CHECKDIV"ANSI"` (the default), `"ISO2002"` and `NOCHECKDIV` (Z6vC1BSsRIsd7rmAXRBZ4A of Visual COBOL 12.0, HRCDRHCDIR1U):
+  - a division by zero without `ON SIZE ERROR` "continues with an undefined result", with `NOCHECKDIV` "the behavior is undefined";
+  - so it is refused when it happens, after what came before, by `run`, by compiled programs and by Java, with the same text (the rule `run.division-by-zero = "undefined"`, now the default of `MF-run.toml`);
+  - other size errors without `ON SIZE ERROR` still leave the targets as they are; with `ON SIZE ERROR` nothing changes, as the directive "has no effect" there;
+  - `CHECKDIV"COBOL370"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"OSVS"` and `"VSC2"` end the run with the error, `"ACOS"` gives the dividend, as before.
+- `COMP"PACKED"` (HRCDRHCDIR1Z): a signed `COMP` item is packed decimal with its sign nibble, as `COMP-3`; `COMP"BINARY"` gives the binary item back. An unsigned `COMP` item, or `USAGE COMP` of a group, is refused, as an unsigned packed item has no sign nibble, the form of `COMP-6`, which is refused for Micro Focus.
+- `SYMBSTART"0"` (HRCDRHCDIR6W): the numbers of `SYMBOLIC CHARACTERS` count from 0, as the example of the page has it (`bee is 67` is `C`); `"1"`, the default, from 1. Other numbers stay refused, as the page tells only these two.
+- `NOPARAMCOUNTCHECK` (HRCDRHCDIR51): a program then has to get all the parameters of its `USING`. `PARAMCOUNTCHECK` is the default; no `DIALECT` sets `NOPARAMCOUNTCHECK` (`DIALECT"RM"` sets `PARAMCOUNTCHECK`).
+  - `run` refuses a `CALL` with fewer arguments when it happens, as the page asks for `PARAMCOUNTCHECK` then.
+  - A main program with a `LINKAGE SECTION` needs `PARAMCOUNTCHECK` too; `run` refuses it before it starts only where parameters of its `USING` get no storage. Parameters which `COMMAND-LINE-LINKAGE` or `parm` and `parameters` of the description give, a `LINKAGE SECTION` without `USING`, and a program for CICS, whose EIB and COMMAREA the run gives, are run.
+  - Java and compiled programs do not check the number of arguments, so a program with `NOPARAMCOUNTCHECK` and parameters is refused when it is translated (for compiled programs also one for CICS).
+- `NOPRESERVECASE` (HRCDRHCDIRC9; ED 2.1 HRLHLHPDFC0G): the data names in what `XML GENERATE` writes are upper case, "as COBOL normally does"; a name which `NAME OF` gives stays as written. `$SET` can have it anywhere, but here between programs only.
+  - `JSON GENERATE` is refused with it, as the page names only `XML GENERATE`.
+  - `PROPERTY` is refused with it, as the external name of a property, which the page then makes upper case, is not made so here.
+- `LITVAL-SIZE` in a program ("$SET: 任意", HRCDRHCDIR47) is refused with that page, as the settings of a program are those before it here; between programs it is taken.
+- Still refused from the same audits: `COMP` without a value (1Z), `NOKEYCHECK` (3Z), `SWITCH-TYPE"2"` (6V), `STICKY-LINKAGE"2"` (6S), `RWHARDPAGE` (5T), `DIRECTIVES-IN-COMMENTS` (2S), `SPZERO` (64) and `DBSPACE"MIXED"` (2J), each with its reason; they are the next batch.
+- Tests: `micro_focus_run_time_refusals_t0205` in options.rs and the rows of mf_directives.rs; in interp micro_focus.rs `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a`, `comp_packed_hrcdrhcdir1z`, `symbolic_characters_from_zero_hrcdrhcdir6w`, `parameter_count_check_hrcdrhcdir51` and `names_upper_case_without_preservecase_hrcdrhcdirc9`, and PROBE14 of micro_focus_probes.rs; in cobaltite-java micro_focus.rs `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a` and `parameter_count_check_off_hrcdrhcdir51`; in cobaltite-cli compile.rs `parameter_count_check_off_is_not_supported` and the program `division-undefined-mf.cbl`.
 
 **Switches of each program (SWITCH-TYPE, HRCDRHCDIR6V).** With Micro Focus each program has switches of its own, as SWITCH-TYPE"1", the default, has it:
 
@@ -3647,8 +3689,12 @@ With `IGNOREEXEC` the EXEC statements of the procedure division are comments (GU
 `SOURCETABSTOP"n"` (HRCDRHCDIRCE), from 1 to 255, from outside the source or in `$SET` before the first program, pads each tab with spaces to the next stop, every n columns from the first; the default is `"8"`, that of the command line (the IDE has `"4"`).
 
 - This is done as the lines are read, before the directives and the areas, in place of the tab length and tab stops of the project: the stops decide the areas of fixed and variable format, and a tab in a literal becomes spaces too.
+- The stops are counted in bytes of `--encoding`, as the columns are, so a character of two bytes before a tab takes two of the columns up to its stop ([input.md](input.md#the-encoding-of-the-source), [evidence.md](evidence.md#mf-tab-stops-in-bytes)).
+  - The evidence is indirect (◐): the page gives only "the next specified tab position", the tabs are expanded before the areas are told (GUID-66D06BD6), and the columns are bytes (HRCDRHCDIRCH, HRLHLHINTR01U999).
+  - Tests: `tab_stops_count_bytes_of_the_encoding` (apps/cobaltite-cli/tests/input.rs), `tab_stops_count_the_columns_of_the_characters_hrcdrhcdirce` (crates/cobaltite-core).
 - With `NO-SOURCETABSTOP` a tab is not padded: it is one column, and stays x"09" in a literal, which is what the page has it for.
 - A `--tab-length` which differs from the stops of `SOURCETABSTOP` (an explicit 8 too, where `SOURCETABSTOP"4"` is given) and any `--tab-stops` are refused with `--dialect MF` for every command, rather than left without effect.
+- The same holds for a project and for the settings of the desktop application and the language server: where the syntax is that of Micro Focus (`dialect = "mf"`, unless `syntax` or the rules name another), a `tab-length` which is not set in `cobaltite.toml` is that of `SOURCETABSTOP` (1 with `NO-SOURCETABSTOP`), so the columns are shown as they are read; one which is set to another value, also in an override, and any `tab-stops` are refused, as is a tab length or tab stops in the settings which differ from them.
 - `cobaltite detect` reads with the same tab stops ([dialect-versions.md](dialect-versions.md#how-detect-decides)). It no longer also tries stops every 4 columns, the default of the IDE only, so that a reading which a build on the command line does not give cannot decide the dialect.
 - The Japanese text of the page says that `NO-SOURCETABSTOP` inserts the spaces, which goes against that purpose; the page of Visual COBOL 8.0 says the same, and the older manuals (Net Express 3.0 to 4.0, Server Express 2.0 and 4.0 SP2, Object COBOL 4.1) do not have the directive.
 
@@ -3724,17 +3770,17 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
 ²⁷ The directives of Micro Focus which change what programs do:
 `ACU-UNDERSCORE`, `ACUCOMMENT`, `ADV`, `ALPHA-LIT-CONT`, `ALPHASTART`, `ALTCOMMENT`, `APOST`, `AREACHECK`,
 `ARITHMETIC`, `ASSIGN`, `BYTE-MODE-MOVE`, `CASE`, `CHARSET`, `CHECKDIV`, `CHECKREFMOD`, `COBOL370`,
-`COMMAND-LINE-LINKAGE`, `COMP-1`, `COMP-2`, `COMP-5`, `COPYEXT`, `CURRENCY-SIGN`, `DBCS`, `DBCSSOSI`,
+`COMMAND-LINE-LINKAGE`, `COMP`, `COMP-1`, `COMP-2`, `COMP-5`, `COPYEXT`, `CURRENCY-SIGN`, `DBCS`, `DBCSSOSI`,
 `DECLARE`, `DEFAULTBYTE`, `DIALECT`, `DISPLAY`, `DISPLAY-AT`, `DISPLAY-PICU`, `DOSVS`, `DPC-IN-DATA`,
 `DPC-IN-SUBSCRIPT`, `DYNAM`, `EBC-COL-SEQ`, `ENTCOBOL`, `EOF-1A`, `EXITPROGRAM`, `EXTINDEX` (up to level 12),
 `FASTINIT`, `FCDCAT`, `FDCLEAR`, `FCDALIGN`, `FILESHARE`, `FOLD-CALL-NAME`, `FP-ROUNDING`, `GNTLITLINKSTD`,
 `HOST-NUMCOMPARE`, `HOST-NUMMOVE`, `HOSTCONTZERO`, `IBMCOMP`, `IDENTIFIERLEN`, `IGNOREEXEC`, `INIT-BY-TYPE`,
-`INITPTR`, `INTDATE`, `LANGLEVEL`, `LOCALSOURCEFORMAT`, `MAINFRAME-FLOATING-POINT`, `MAPNAME`, `METHODDEFAULT`,
+`INITPTR`, `INTDATE`, `LANGLEVEL`, `LITVAL-SIZE`, `LOCALSOURCEFORMAT`, `MAINFRAME-FLOATING-POINT`, `MAPNAME`, `METHODDEFAULT`,
 `MF`, `MFCOMMENT`, `MFSYNC`, `MS`, `MVS`, `NATIVE`, `NORM`, `NSYMBOL`, `NULL-ESCAPE`, `ODOSLIDE`,
 `OLDBLANKLINE`, `OLDINDEX`, `OLDNEXTSENTENCE`, `OOCTRL`, `OPTIONAL-FILE`, `OS390`, `OSVS`, `P64`,
 `PERFORM-TYPE`, `PROTOTYPE`, `QUOTE`, `RDW`, `RECMODE`, `REMAINDER`, `REPORT-LINE`, `RESTRICT-GOTO`,
 `RETRYLOCK`, `RM`, `RM-FILE-ERRORS`, `RTNCODE-SIZE`, `RTNCODE-TYPE`, `RUNTIME-ENCODING`, `SAA`, `SEG`,
-`SEQUENTIAL`, `SIGN`, `SIGNDISCARD`, `SORTTYPE`, `SOURCE-ENCODING`, `SOURCETABSTOP`, `STICKY-LINKAGE`,
+`SEQUENTIAL`, `SIGN`, `SIGNDISCARD`, `SORTTYPE`, `SOURCE-ENCODING`, `SOURCETABSTOP`, `SSRANGE`, `STICKY-LINKAGE`,
 `STICKY-PERFORM`, `SYNC`, `SYSPUNCH`, `TRACE`, `TRUNC`, `TRUNCALLNAME` (up to level 12), `TRUNCCALLNAME`,
 `TRUNCCOPY`, `VSC2`, `WRITELOCK`, `WRITETHROUGH`, `XOPEN`, `ZEROLENGTHFALSE`, `ZWB`, and their forms with `NO`.
 
@@ -3742,7 +3788,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   `LIST`, `MAP` and `OPT`. They are in lists in [options.rs](../crates/cobaltite-rules/src/options.rs). So are those of which
   only the default does what we do, as `NATIVE"ASCII"` for Micro Focus. For Micro Focus these are the settings of
   `DIALECT"MF"` (HRCDRHCDIRB7), and the default on the page of each other directive in the manual of Visual COBOL
-  11.0, as `TERMPAGE` or `LITVAL-SIZE"4"`, where it does not depend on another setting.
+  11.0, as `TERMPAGE` or `CANCEL`, where it does not depend on another setting.
 - **All others are refused** by `run` and `java`, with their place, whether they are not supported or not known. `check` has an
   uncertain message for them.
 - `DIALECT"x"` of Micro Focus sets the directives which the page of the dialect lists (HRCDRHCDIR2P), each as if it
@@ -3947,9 +3993,10 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   error as always. A division in another statement without `ON SIZE ERROR`, such as `COMPUTE` or a condition, by
   something other than a literal which is not zero, is refused, as the page tells only of the quotient and the
   remainder.
-- `CHECKDIV"ILZERO"`, which 12.0 added, is refused: it is only in the release notes of 12.0, for managed COBOL (a
-  division by zero without `ON SIZE ERROR` gives 0). The pages of `CHECKDIV` (HRCDRHCDIR1U) and `TRUNC` (HRCDRHCDIR73)
-  of 8.0 and 11.0 have neither it nor `TRUNC"ACU"`; there are no pages of 12.0 here or at amc.rocketsoftware.co.jp.
+- `CHECKDIV"ILZERO"`, which 12.0 added, is refused: the page of `CHECKDIV` of 12.0 (Z6vC1BSsRIsd7rmAXRBZ4A, fetched
+  2026-12-22) and its release notes tell it "when compiling for JVM COBOL code" only (a division by zero without
+  `ON SIZE ERROR` gives 0). The pages of `CHECKDIV` (HRCDRHCDIR1U) and `TRUNC` (HRCDRHCDIR73) of 8.0 and 11.0 have
+  neither it nor `TRUNC"ACU"`.
 - `TRUNC"ACU"` is only in what `DIALECT"ACU"` and `ACU` set (GUID-338E190E of 8.0, GUID-04C1CFF2 of 11.0) and in
   the notes of 12.0, which tell that from then on a `MOVE` to a `COMP-5` item cuts the number in decimal (page 23 of
   the Cumulative Changes).
@@ -4213,11 +4260,11 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
     which reads directives from a file; `CALLSORT` other than `"EXTSM"`; `DATACOMPRESS`, `KEYCOMPRESS` and
     `IDXFORMAT` other than `"0"`, `IXNLSKEY`, `IXNUMKEY`, `LOCKTYPE"1"` and `"2"`, and `FCDREG`, as files are not kept in
     those forms or with those blocks here; `ACTUAL-PARAMS`, `DIRECTIVES-IN-COMMENTS`, `NCHAR"1"`, `JAPANESE"1"`
-    and `OLDCOPY`, for source which is not read so here (`LIBRARIAN` and `PANVALET` are taken, see above); `SYMBSTART"0"`, as
-    symbolic characters are numbered from 1 here; `CURRENT-DATE"DDMMYY"`, as the special register `CURRENT-DATE` is not supported;
+    and `OLDCOPY`, for source which is not read so here (`LIBRARIAN` and `PANVALET` are taken, see above); `SYMBSTART` other than `"0"` and `"1"`
+    (`"0"` is accepted since 2026-12-22); `CURRENT-DATE"DDMMYY"`, as the special register `CURRENT-DATE` is not supported;
     `CALL-RECOVERY` and `DATA-CONTEXT`, for CICS; and those whose pages do not tell enough or whose behaviour is not
     done here: `CMPR2`, `DE-EDIT"1"`, `DEFAULTCALLS`, `FASTCALL`, `INITCALL`, `INITIAL"2"`,
-    `LINKALIAS` other than `"ALL"`, `LITVAL-SIZE` other than `"4"`, `NLS`, `NUMPROC`,
+    `LINKALIAS` other than `"ALL"`, `LITVAL-SIZE` above `"4"` or with addresses of 8 bytes, `NLS`, `NUMPROC`,
     `OLDREADINTO`, `PROTECT-LINKAGE`, `RWHARDPAGE` and `SIGN-FIXUP`.
 - `HOSTARITHMETIC` is accepted anywhere, `NATIVE-FLOATING-POINT` before the first program (2026-12-22).
   - `HOSTARITHMETIC` (HRCDRHCDIR8C of Visual COBOL 8.0 and 11.0; cyadir of Server Express 4.0 SP2, the same text) sets the rule `run.size-error-decimal = "host-arithmetic"` (since 2026-12-22). Without `ON SIZE ERROR` a result too large for a `DISPLAY` or `COMP-3` target loses its high-order digits; with it the target is unchanged.
@@ -4249,8 +4296,10 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
     those which follow. The 18 `$SET` lines of the class-library sources of Personal COBOL for Windows 1.1 (`MFOO`,
     `LINKCOUNT(n)`, `NOSMALLDD`, `LOCALCOUNT(n)`) are so taken with `--dialect MF:OC4.1` or any level up to 12, while
     the last level refuses all but `LOCALCOUNT` (test `personal_cobol_class_library_directives`).
-  - Refused, each with why: `ANALYZE`, `CICS-CPY`, `CICSOPTIMIZE`, `EANIM`, `EDITOR`, `GANIM`, `LOGICOPT`, `RNIM`,
-    `STRUCT` and `XNIM`, which their entries do not allow in `$SET`; `BADSIGNS` and `HOSTSIGNS`, as they do not tell
+  - Taken only from outside the source: `ANALYZE`, `EANIM`, `EDITOR`, `GANIM`, `LOGICOPT`, `RNIM`, `STRUCT` and
+    `XNIM`, which are for tools and which their entries do not allow in `$SET` (refused there).
+  - Refused, each with why: `CICS-CPY`, `CICSOPT` and `CICSOPTIMIZE`, which change how the BLL cells of CICS are
+    handled; `BADSIGNS` and `HOSTSIGNS`, as they do not tell
     what a sign which is not valid gives; `CALLADIS`, `CALLMAP` and `CALLMCS`, as they do not tell how the program
     which they name is called; `CONVERTPTR` and `RDEFPTR`, which tie an item which redefines a `POINTER` to the bytes
     of the address in the machine; `ENSUITE` and `OLDFILEIO`, for internal use only; `EXPANDDATA`, with which
@@ -4461,7 +4510,8 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   `"2"`, takes away the syntax which its releases 1.0 and 2.0 lack (HRCDRHCDIR76). `DBCS"n"` and `DBCSSOSI`
   (HRCDRHCDIR2I, 8M) only tell how DBCS literals and items are written, which are refused for Micro Focus.
 - Refused for Micro Focus: `BS2000` (HRCDRHCDIR1K; cyadir of Server Express 2.0 and 2.2 SP1 the same), whose page tells only that it changes certain features of the
-  compiler, not which; `SWITCH-TYPE"3"` (HRCDRHCDIR6V), for the switches `TSW-n` and `USW-n` of BS2000 COBOL, which
+  compiler, not which; "Siemens BS2000 COBOL Syntax Support" (lhdsni01 of Server Express 4.0 SP2 and Net Express 5.0) lists the
+  syntax which behaves differently with it, which is not supported here, and leaves the rest to the manual of Siemens; `SWITCH-TYPE"3"` (HRCDRHCDIR6V), for the switches `TSW-n` and `USW-n` of BS2000 COBOL, which
   need an add-on of BS2000 for the run-time system, which no manual describes.
 - Searched on the web on 2026-12-17 for the directives of Micro Focus which are refused here because the books here do
   not tell enough (`COBFSTATCONV`, `HOSTFD`, `INDD`, `OUTDD`, `BS2000`, `SWITCH-TYPE"3"`, `ARITHMETIC"OSVS"`,
@@ -5086,8 +5136,8 @@ For Micro Focus these are also:
 - `COMP-1` and `COMP-2` of Micro Focus are
   translated as far as `cobaltite run` executes them: moved, shown with an exponent and in groups, while computing and
   comparing with them is refused by both.
-- Items in `USAGE NCHAR` or `JAPANESE` in a group used as a whole are its bytes, as
-  `cobaltite run` refuses all else with them.
+- Under the directive `NCHAR`, items of class NCHAR (`PIC N`, `USAGE NCHAR` or `JAPANESE`) are refused, as the Java runtime has no
+  DBCS items; `cobaltite run` executes them (HRLHLHEDBC0O, HRLHLHEDBC0Y). Without it, items in `USAGE NCHAR` or `JAPANESE` in a group used as a whole are its bytes, as `cobaltite run` refuses all else with them.
 
 | | State |
 | --- | --- |

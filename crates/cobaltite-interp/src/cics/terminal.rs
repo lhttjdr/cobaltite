@@ -39,8 +39,14 @@ impl Machine<'_> {
         all.sort_by_key(|x| (x.0, x.1));
         let (mut lines, mut end) = (Vec::new(), 0);
         for (a, _, name, d) in all {
+            if a < end {
+                continue;
+            }
+            // Exactly the bytes of the fields which are read are sent, not FILLER: those which a
+            // shorter record left undefined are refused, as by `sent` of other commands.
+            self.check_defined(&(a..a + d.size), record)?;
             let bytes = &self.memory[a..a + d.size];
-            if a < end || bytes.iter().all(|b| *b == 0) {
+            if bytes.iter().all(|b| *b == 0) {
                 continue;
             }
             end = a + d.size;

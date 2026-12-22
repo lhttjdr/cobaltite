@@ -2076,6 +2076,31 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
   - IBM Enterprise COBOL 6.4 Programming Guide（本地 PDF）：UTF-8 与 source、column、compile，ASCII 与 source、compile，“source ... EBCDIC”：只有 CODEPAGE，第 353 页。ibm.com/docs 的 `SS7FZ2_1.2.0` PDF：curl 得到 403，通过网页抓取读取并保存在 `reference/ibm/`。
 - **测试**：`utf8_columns_count_bytes`、`utf8_characters_across_an_area_are_refused`、`pro_cobol_utf8_non_ascii_still_refused_once`（apps/cobaltite-cli/tests/input.rs），`columns_are_bytes_of_utf8_where_the_dialect_counts_bytes`（apps/cobaltite-cli/tests/format.rs），`definitions_after_utf8_characters_are_at_the_name`（apps/cobaltite-lsp/tests/server.rs），`github_30_full_width_characters`（crates/cobaltite-parser/tests/issues.rs），`source_columns_count_bytes_of_utf_8`（crates/cobaltite-cobol）。
 
+<a id="mf-tab-stops-in-bytes"></a>
+
+## Micro Focus：多字节字符后的制表位
+
+研究于 2026-12-22（台账 T0215）。`SOURCETABSTOP` 的制表位按行的列计数，而 Micro Focus 的列是源程序的字节，所以制表符前一个两字节的字符占到制表位为止的两列。没有页面直接就制表符这样说：证据是间接的（◐），与列本身的证据同一等级。IBM 和 GC 也按字节计项目的制表符长度。
+
+- **Micro Focus：页面所说的。**
+  - `SOURCETABSTOP`：“Sets the tab stop boundary in effect. When the Tab key is pressed, the cursor advances n spaces to position itself on the next specified tab position”；“Setting NO-SOURCETABSTOP stops spaces being inserted when a tab is encountered”（Visual COBOL 8.0 for Eclipse on Windows，`HRCDRHCDIRCE`，保存在 `reference/micro-focus/t0215/`；8.0 和 11.0 的日文版，同一 ID）。它没有给出制表位的单位。
+  - 制表符在划分区域之前展开：Upgrading to Visual COBOL for Visual Studio 10.0 第 15 页（GUID-66D06BD6），IDE 的制表符可能把代码放进第 1 到 7 列。
+  - 固定格式和可变格式的列是字节：FLAGEUC 的消息 1092（`HRCDRHCDIRCH`）和 `HRLHLHINTR01U999`（[euc-halfwidth-kana-columns](#euc-halfwidth-kana-columns)）。
+  - 所以制表位是行的一列，即一个字节。若改按字符计，制表位就和它们用来划分区域的列不在同一个尺度上。
+- **IBM。** 没有页面说明源程序中的制表符如何读：Enterprise COBOL 6.4（SC27-8713-03、SC27-8714-03）和 COBOL for Linux on x86 1.2（SC28-3117-01、SC28-3118-01）只在代码页表中出现“horizontal tabulation”。项目的制表符长度和制表位（Koopa 的）按 IBM 的列计，即“a byte position”（SC27-8713-03，第 809 页）。
+- **GnuCOBOL，实测**（cobc 3.2，MSYS2 ucrt64，`-std=default`、`mf` 和 `ibm` 相同）：固定格式的一行，`DISPLAY` 一个字面量、40 个空格、一个制表符和 `"B"`。按字符计，制表符停在 64，`"B"` 会显示；按字节计停在 72，`"B"` 在第 73 到 75 列。
+
+| 字面量 | 编码 | 制表符前的字节 | 制表符前的字符 | cobc 3.2 |
+| --- | --- | --- | --- | --- |
+| `"あ"` | UTF-8 | 64 | 62 | `"B"` 被忽略 |
+| `"ああ"` | Shift_JIS | 65 | 63 | `"B"` 被忽略 |
+| `"a"` | ASCII | 62 | 62 | 显示 `aB` |
+
+- **搜索无结果。**
+  - 本地 `reference/micro-focus/`，在 Server Express 4.0 SP2、Object COBOL 4.1、Net Express 5.1 WS1 以及英文 Visual COBOL 11.0 和 12.0 中搜索 “tab stop”、“tab position” 和 “tab character”：只有行顺序文件（运行时开关 T，`fhdire.htm`）、编辑器（`utedit.htm`）、把制表符转成空格的 RM/COBOL 迁移说明（`cgrmci.htm`）和 CSQL-I-049（COBSQL 只支持 `SOURCETABSTOP"8"`）。没有关于 DBCS 字符后制表符的内容。
+  - 更早的手册没有这个指令（Net Express 3.0 到 4.0、Server Express 2.0 和 4.0 SP2、Object COBOL 4.1）。
+- **Cobaltite 的做法。** `tokens::with_tab_stops`（crates/cobaltite-core）按给定的每个字符的列数计制表位；`SourceCharacters`（crates/cobaltite-cobol）给出 `--encoding` 的字节。IBM 和 GC 的制表符来自项目，由 `ProgramArea` 按字节计。测试：`tab_stops_count_bytes_of_the_encoding`（apps/cobaltite-cli/tests/input.rs），`tab_stops_count_the_columns_of_the_characters_hrcdrhcdirce`（crates/cobaltite-core）。
+
 <a id="tsql"></a>
 
 ## T-SQL：COBOL 通过 OpenESQL 调用的存储过程
@@ -2310,9 +2335,25 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
 - 其他方言：Enterprise COBOL 6.4 语言参考 SIZE ERROR phrases（第 296 页）：“truncation rules apply”；RM/COBOL 12 语言参考第 202 页：“The values of resultant identifiers for which a size error condition exists are undefined”；cobc 3.2 `-std=default` 于 2026-12-22 实测（GC-run.toml）。
 - 不需要上网：参考文件夹里已有英文的 Visual COBOL 11.0（docs.rocketsoftware.com 的 map OVpiPhSQG8bK1nXYQiBpzg）。
 
+<a id="not-on-size-error-alone"></a>
+## 没有 ON SIZE ERROR 的 NOT ON SIZE ERROR（2026-12-22，T0220）
+
+只有 NOT ON SIZE ERROR 时目标是否保持不变因方言而异：ISO1985 和 GnuCOBOL 保持不变；Micro Focus（`COMP-5` 和 `COMP-X` 目标除外）、IBM 和 RM/COBOL 与没有短语相同。规则为 `run.not-on-size-error-alone`。
+
+- ANSI X3.23-1985（FIPS PUB 21-2）6.4.2，VI-68：“If the ON SIZE ERROR phrase is not specified and a size error condition exists ... the values of the affected resultant identifiers are undefined. ... the NOT ON SIZE ERROR phrase, if specified, is ignored.” VI-67：有 ON SIZE ERROR 时 “the values of the affected resultant identifiers remain unchanged”。IV-37 把 “SIZE ERROR or NOT ON SIZE ERROR phrase” 列为条件短语。
+- ISO/IEC FCD 1989:2001（COBOL 2002 草案）附录 D.1 第 17 项，第 824 页：“If a SIZE ERROR phrase is not specified and a NOT SIZE ERROR phrase is specified, checking for the size error condition is done. Justification: In the previous COBOL standard, the rules ... were not clear. ... Most implementors interpreted the rules to have size error checking done when NOT SIZE ERROR was specified and SIZE ERROR was not.” 于是 14.8.4 规则 1-2（第 407 页）保持目标不变；规则 3b 跳过 NOT 短语；FLAG-85 g)（第 52 页）标记这样的语句。
+- ISO/IEC 1989:20xx CD 1.2（2009，COBOL 2014 草案）14.7.4，第 430-431 页：只有 “specified” 和 “not specified”（EC-SIZE）；规则 3b 和 FLAG-85 NOT SIZE 已删除。这里的方言不需要它。
+- NIST NC170A 的 MPY-TEST-F2-23（ANSI 参照 “V1-67 6.4.2”）：只有 NOT ON SIZE ERROR 的 MULTIPLY 999999 BY 999999 GIVING 两位目标，期望目标为 0（之前的值；截断得 01），且不执行该短语。NC106A、NC171A 至 NC173A、NC175A 至 NC177A、NC202A、NC253A 相同：用 “no-phrase” 时这十个失败。
+- Micro Focus Visual COBOL 11.0 语言参考：“ON SIZE ERROR Phrase Not Specified”（yaGIFm~isanvDJYFRzN45g）：未定义，“the NOT ON SIZE phrase, if specified, is ignored”；“ON SIZE ERROR Phrase Specified”（X~izEPBZ_fizqEGvwTzZCw）：“If a size error condition occurs, any NOT ON SIZE ERROR phrase is ignored whether or not an ON SIZE ERROR phrase is specified”；V6~82dbDQqwsEQvtWxh6_A 和 KzS1vKYA3GXq1GkgcvzoqQ 没有更多内容。Object COBOL 4.1 lrpdf6.htm 10.1.5.2.1-2（s026、s027）、Net Express 3.0 和 Mainframe Express 3.0 文字相同。
+- Micro Focus 的例外，“COMPUTATIONAL-X and COMPUTATIONAL-5 Formats”（gor1gbCfj_mv7KpGDb7mTQ；Server Express 4.0 SP2 lhclan.htm s043）：“When either clause is present, only arithmetic results falling within this range, that is, not causing a size error, are stored.”
+- IBM Enterprise COBOL 6.4 语言参考（SC27-8713-03）SIZE ERROR phrases，第 296-297 页：没有 ON SIZE ERROR 时 “truncation rules apply”；没有关于只有 NOT 且发生长度错误的说明。Programming Guide 6.4 第 34 页相同；COBOL for OS/390 & VM 2.2、COBOL/VSE 1.1 和 COBOL for Linux x86 1.2 没有说明。ILE COBOL（IBM i 7.3，SC09-2539-09）第 252 页是 ANSI 的写法。
+- RM/COBOL 语言参考手册第二版（版本 12）第 202 页：未定义，“the NOT SIZE ERROR phrase, if specified, is ignored”。
+- GnuCOBOL 3.2 实测：只有 NOT ON SIZE ERROR 的 MULTIPLY 999999 BY 999999 GIVING T PIC 99 和 ADD 999999 TO U PIC 99 保持 00 并跳过该短语；没有短语时为 01 和 99。`-std=default`、`cobol85`、`cobol2002`、`cobol2014`、`ibm`、`mf` 和 `rm` 都一样。
+- **查过但没有更多结果：** Visual COBOL 11.0 的 ADD、COMPUTE、DIVIDE、MULTIPLY、SUBTRACT 页面（只链接到短语页面）；本地的 Visual COBOL 12.0 和 Enterprise Developer 12.0 手册；Server Express 4.0 SP2 的 cyadir（日文）；Enterprise COBOL 6.4 Migration Guide；docs.rocketsoftware.com 的 map kqSEc7PNreRDjTSXypD2pg、nB056o8QN_tlVXpGJ0JQxA 和 zDdr5T1zcWtSWe2Dz9ygsA（404）。
+
 ## Micro Focus NCHAR：MOVE 的单字节到双字节对照表
 
-**2026-12-22 查找（台账 T0207；更早有 T0190）。** 任何版本的手册都没有从字母数字数据项向 NCHAR 数据项 `MOVE` 时所用的“对应的双字节字符”对照表（HRLHLHEDBC0Y）；只给出了空格（HRCDRHCDIR4J）以及编辑和表意常量的值（lhedbc01.htm、HRLHLHEDBC0N）。因此这种 `MOVE` 被拒绝，而 `NCHAR"2"` 被接受。
+**2026-12-22 查找（台账 T0207；更早有 T0190）。** 任何版本的手册都没有从字母数字数据项向 NCHAR 数据项 `MOVE` 时所用的“对应的双字节字符”对照表（HRLHLHEDBC0Y）；只给出了空格（HRCDRHCDIR4J）以及编辑和表意常量的值（lhedbc01.htm、HRLHLHEDBC0N）。因此这种 `MOVE` 传送 DBCS 字符和空格，遇到其他单字节字符时使程序停止；`NCHAR"2"` 被接受。
 
 
 - reference/micro-focus/visual-cobol-11.0-ja HRLHLHEDBC01..11, HRCDRHCDIR4J/2J/4S/8A/8V/2B; visual-cobol-12.0-en NCHAR chapter (toc-*.tsv, Q8RXrxa5yNKHQxz9qmk9Ng, NNUmctJq0hwcAD5_DVBjig, WeaAU78zqJdU3YG9caeVuA); net-express-5.1-wp1 and server-express-5.1-wp2 lhedbc01*.htm, lhedbc0n.htm, lhedbc0y.htm; server-express-5.0-ja lhedbc01.htm; object-cobol-4.1 cyadir.htm, prnals.htm; cobol-4.0.5-dgux changes.html; SE 4.0 SP2 cyswit.htm (Z switch: DBCS space → x"2020" on input only): conversion described, no table.
@@ -2321,6 +2362,15 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
 - Rocket white papers: amc.rocketsoftware.co.jp/pdf/products/COBOL/whitepaper/visualcobol/white_paper_059.pdf (MFWP05-2012-00MFC, Unicode) and white_paper_074.pdf (MFWPV3-2402-00MFB, UTF-8 Linux): DBCS space depends on the run-time locale; no table.
 - Web searches 2026-12-22 (6): "Micro Focus COBOL NCHAR 1バイト文字 対応する 2バイト文字 変換 半角 全角 MOVE PIC N"; "\"NCHAR\" Micro Focus COBOL \"single-byte characters\" \"converted into the equivalent double-byte characters\" table"; "site:amc.rocketsoftware.co.jp NCHAR 全角 半角 変換 MOVE"; "Micro Focus COBOL 日本語 NCHAR\"2\" NCHAR\"1\" 違い 全角空白 PIC N 転記"; "マイクロフォーカス COBOL 英数字項目 から 日本語項目 転記 …"; "マイクロフォーカス COBOL FAQ 技術情報 PIC N 英数字 MOVE 半角カナ 全角 変換 NCHAR"; "community.rocketsoftware.com NCHAR PIC N MOVE PIC X …": only copies of the same MF pages, Fujitsu/Hitachi/IBM manuals (other vendors, not evidence for MF), opensource COBOL PR (not evidence). No KB article, Qiita or blog gives the MF table.
 - Errata found: Shift-JIS "/" for NCHAR-EDITED printed x"851E" in every edition (invalid pair); EUC x"A1BF" corresponds to Shift-JIS x"815E".
+- Searched again 2026-12-22 (ledger T0212), before the run-time form of the `MOVE`:
+  - The Japanese "classic" books of Server Express 4.0 SP2 on amc.rocketsoftware.co.jp (`SE40SP2/classic/`): `atedbc.htm` (2 バイト文字支援機能の Micro Focus 拡張), `atdbcs.htm`, `atexam.htm` (examples, none with NCHAR), `prnals.htm` (各国語対応, DBCS support), `prcblr.htm` (library routines: CBL_NLS_*, case conversion, no SBCS to DBCS routine). The same chapter in `SE22/books/atedbc.htm` and `SE40/atedbc.htm`; the English `SE40SP2/lhedbc0y.htm`, `SE50/` and `SE51/lhedbc0y.htm` have the text of the local copies. No table.
+  - The class library of Server Express 4.0 SP2: "asDoubleByte" of CharacterArray and of DBCSCharacterArray (`clchar1p.htm`, `cldbar3b.htm`), "asSingleByte", "asDBKatakana" (`clchar1s.htm`, `clchar1o.htm`): each page has an empty "Purpose". The 1996 sources of Personal COBOL 1.1 (`reference/micro-focus/personal-cobol-1.1`) have no `dbcsarry.cbl`.
+  - Local `reference/micro-focus` (all editions, en and ja): "equivalent double-byte", "double-byte equivalent", "DBCS equivalent", full-width, zenkaku and hankaku: only HRLHLHEDBC0Y, HRLHLHEDBC0V and their older copies; in VC 11.0 ja the pages with 全角 or 半角 (HRCDRHCDIRCH, HRLHLHDBCS0ZU902/903, HRLHLHEDBC0I/0N/0T/0U/0Y) give no table. Object COBOL 4.1 `uiadis.htm`, `uiadcf.htm` (ADIS), `prcblr.htm`: none.
+  - amc.rocketsoftware.co.jp/manuals/ roots of Net Express: `NE40`, `NE50`, `NE51` answer 403 (no file name found), `NE30`, `NE31` 404. Wayback CDX: "Temporarily Offline" again. Web search engines did not answer an automated client.
+- Found on the way (for the other NCHAR rules, decided in T0212):
+  - Literals: Net Express 5.1 WP1 (`lhedbc01.htm` "NCHAR Literals", "Figurative Constants") makes a quoted literal of DBCS characters only, and ZERO, HIGH-VALUE, LOW-VALUE and QUOTE (with Shift JIS and EUC values; SE 5.0 ja footnotes: SPACE affected by DBSPACE, QUOTE by APOST), NCHAR literals. Visual COBOL 11.0 ja `HRLHLHEDBC01S010` sends the literals of the NCHAR chapter to the DBCS chapter: `HRLHLHDBCS01S015` (a literal with DBCS characters is alphanumeric) and `HRLHLHDBCS01U777` (only SPACE is a DBCS literal). Refused where the two differ.
+  - IS JAPANESE: Net Express 5.1 WP1 `lhedbc0u.htm`: "valid single-byte Katakana or double-byte characters, or ... all spaces"; Visual COBOL 11.0 ja `HRLHLHEDBC0U`: double-byte Japanese characters or half-width katakana, no spaces. Which pairs are "valid" is in neither.
+  - ACCEPT format 1 (`HRLHLHEDBC0V`): no conversion, and for NCHAR-EDITED no validation or justification; the padding of a shorter line is not told.
 
 <a id="procobol-cwh-prefetch-cobsql-twice"></a>
 
@@ -2328,8 +2378,23 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
 
 于 2026-12-22 为 [input.md](input.md#procobol-的选项) 检索（台账 T0201、T0203、T0202）。所用指南为 `reference/oracle` 中的 Programmer's Guide 8.0.5 到 23 和 Developer's Guide 26（G44201-03），用 pdftotext 阅读。
 
-- **第 14 章的选项。** 各版指南的 Table 14-2 和 26 的 14.8.1 到 14.8.60 各页。表中每个名称都在 `cobaltite_rules::oracle`（`OPTIONS`）中有决定；任何表中都没有别的名称。26 的 14.3（10.2 的 14-3，8.0.5 相同）允许缩写名称，“unless the abbreviation is ambiguous”。每个选项的版本是语法中首次出现它的指南：CHARSET_PICX 和 CHARSET_PICN 为 10.2；DB2_ARRAY、FILE_ID、IMPLICIT_SVPT、MAX_ROW_INSERT、OUTLINE、OUTLNPREFIX、PICN_ENDIAN、RUNOUTLINE、STMT_CACHE 为 11.1；CWH_SQL99 为 11.2；PLAN_ 系列为 12.1。
+- **第 14 章的选项。** 各版指南的 Table 14-2 和 26 的 14.8.1 到 14.8.60 各页。表中每个名称都在 `cobaltite_rules::oracle`（`OPTIONS`）中有决定；任何表中都没有别的名称。26 的 14.3（10.2 的 14-3，8.0.5 相同）允许缩写名称，“unless the abbreviation is ambiguous”，并允许取 YES 或 NO 的选项写 TRUE 或 FALSE、1 或 0；所查的每版指南都有这句话（`pdftotext` 8.0.5、8.1.5、8.1.6、9.0、9.2、10.1、10.2、11.1、11.2、12.1、12.2、18、19、20、21、23、26，以及 Precompilers 1.8 的 `ch06.htm`），没有缺少它的版本（2026-12-22）。每个选项的版本是语法中首次出现它的指南：CHARSET_PICX 和 CHARSET_PICN 为 10.2；DB2_ARRAY、FILE_ID、IMPLICIT_SVPT、MAX_ROW_INSERT、OUTLINE、OUTLNPREFIX、PICN_ENDIAN、RUNOUTLINE、STMT_CACHE 为 11.1；CWH_SQL99 为 11.2；PLAN_ 系列为 12.1。
 - **检索无结果。** HOST=COB74 除 “COB74 refers to the 1974 version” 以外改变什么（26，14.8.21；8.0.5 到 26 都没有）。PREFETCH 选项页上的最大值（各版都没有）。DBMS=NATIVE 且 MODE=ORACLE 时宿主表的截断，26 的 7.4.6 以外（没有）。
 - **CWH_SQL99。** 只在 11.2 到 26 中：11.2 What's New xxvii（“By default, CWH_SQL99, is set to YES and held cursors are closed after ROLLBACK. Set CWH_SQL99 to NO for backward compatible behavior”）、Table 14-2 和 E-18 DECLARE CURSOR；26 的 Table 14-2 和 E.14。没有哪版指南有该选项的页面；Table 14-2 中没有星号，E-18 称之为 “command-line option”。11.1 及更早没有。
 - **PREFETCH。** 8.0.5 中没有；8.1.3 新增（9.2，xli；8.1.5，A-2）。8.1.5 到 10.2 第 5 章有一节，写 0 到 9999（8.1.5，5-20；9.2，5-18；10.2，5-13）。从 11.1 起，在可滚动游标下另有一节写 0 到 65535（11.1，5-16；26，5.6.3），与第一节（11.1，5-13；26，5.5.9）并存；日文 11.1（pco05sql.htm）和 26（LNPCB370、LNPCB378）也是这一对。各版选项页都没有范围（8.1.5，14-36；10.2，14-26；11.1，14-29；26，14.8.50）。Pro\*C/C++ 9.2（pc_10opt.htm）写 0 到 65535，但那是另一个产品。
 - **同时出现在 PREPROCESS(cobsql) 和别处的选项。** Enterprise Developer 11.0 的 qfm1742952511753 及其含 “cobsql” 的页面（55 页）；Visual COBOL 12.0 的 vpw1742952351254，只建议放在一处；Server Express 4.0 SP2（日文）、Net Express 5.0 和 Server Express 5.1 的 dbcsql.htm，规定的是 COBSQL 自己的读取顺序；Pro\*COBOL 26 的 14.3.1，规定的是各层次的顺序；一次网络检索（Visual COBOL 4.0 到 7.0 和 Enterprise Developer 4.0 的 BKDBDBCSQLS005，Oracle 9.2 和 10g 的 pco14opt）。都没有说同一选项给出两次时以哪个为准。
+<a id="mf-directive-audit-2026-12-22"></a>
+
+## Micro Focus：再次复查指令的拒绝（2026-12-22）
+
+复查 T0198 和 T0199 把 Micro Focus 每个被拒绝的指令与其页面逐一对照；其结论在 T0204 中实现（[compatibility.md](compatibility.md)，“再次复查的拒绝”）。以下是搜索过的地方及其答案。
+
+- Visual COBOL 12.0 的 CHECKDIV，Z6vC1BSsRIsd7rmAXRBZ4A（docs.rocketsoftware.com，map kqSEc7PNreRDjTSXypD2pg；2026-12-22 获取，现存于 `reference/micro-focus/visual-cobol-12.0-en/`）：使用 CHECKDIV、`"ANSI"` 或 `"ISO2002"` 时除以零“以未定义的结果继续”；使用 NOCHECKDIV 时“行为未定义”；`"ILZERO"` 只用于“编译为 JVM COBOL 代码时”；`$SET: Initial`。
+- CURRENCY-SIGN：Visual COBOL 11.0 的 HRCDRHCDIR2B 禁止“有效的 PICTURE 子句符号”，但没有列出；这里采用 CURRENCY SIGN 子句的列表，即 Visual COBOL 11.0（英文）SPECIAL-NAMES 的 UzGKIpm87v9hkZzljl_NVA，其中随方言而定的部分（`C`、`L`、`R`、小写）这里拒绝。
+- BS2000：HRCDRHCDIR1K 没有说改变什么；Server Express 4.0 SP2 和 Net Express 5.0 的 lhdsni01（“Siemens BS2000 COBOL Syntax Support”）列出了语法，其余参见 Siemens 的手册。
+- DBCHECK：HRCDRHCDIR2H，“$SET: 最初の行”，英文为 “Initial”（Visual COBOL 12.0 的 lEF4ca4sYyeWktZC6C4gow）。
+- 搜索而没有结果：
+  - 在 `reference/micro-focus` 中除日文以外的所有目录里找 COMP 指令（`"UNPACKED"`、`"PACKED"`）的英文说明：没有，所以 `COMP"UNPACKED"` 仍然拒绝（没有说明其数字和符号的字节），`COMP"PACKED"` 只按日文页面（HRCDRHCDIR1Z：每字节两位数字，有符号时带符号半字节）接受有符号的数据项（无符号数据项没有符号半字节；T0205）；
+  - 在 Server Express 4.0 SP2、Net Express 5.0、Enterprise Developer 2.1（英文）和 Visual COBOL 11.0（英文和日文）中找“打印文件”（FDCLEAR"3"）的定义：没有，只有 ADV（HRCDRHCDIR7J）和 FILETYPE（HRCDRHCDIR37）用到这个词；
+  - Server Express 4.0 SP2 的 cyadir 中的 SEQUENTIAL"ANSI"：除“符合 ANSI 的记录顺序文件”外没有更多；
+  - 地址为 8 字节时 LITVAL-SIZE（HRCDRHCDIR47）和系统区（HRLHLHPDF804）哪个优先：两个页面都没有说，所以此时拒绝 LITVAL-SIZE。

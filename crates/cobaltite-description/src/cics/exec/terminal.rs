@@ -36,13 +36,9 @@ pub trait Terminal: Executes {
             }
         }
         let lines = match option(c, "FROM") {
-            Some(Value::Area(a)) if c.command == CicsCommand::SendMap => {
-                // The fields are taken from all of the symbolic map, which is sent.
-                let size = self.area_size(a)?;
-                let (at, _) = self.area_at(a, size)?;
-                self.sent(a, at, size)?;
-                self.map_fields(a)?
-            }
+            // Only the named fields of the symbolic map are sent, not its FILLER, and map_fields
+            // checks exactly the bytes of those which it reads.
+            Some(Value::Area(a)) if c.command == CicsCommand::SendMap => self.map_fields(a)?,
             _ => Vec::new(),
         };
         Ok(self.tells(c, &lines)?)

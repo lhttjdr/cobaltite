@@ -837,6 +837,40 @@ fn fixed_format_columns_count_bytes_of_the_encoding() {
     // Which dialects count bytes: `columns_count_bytes_by_dialect` of cobaltite-grammars.
 }
 
+/// A tab goes to its stop in the columns of the line, which are bytes of `--encoding`: here seven of the
+/// bytes before the tab are bytes of multibyte characters beyond their first, so counting each character
+/// as one column would stop the tab at 56 counted in characters, column 63 in bytes, and push
+/// `DISPLAY 'B'` across column 72 (evidence.md, mf-tab-stops-in-bytes).
+/// - Micro Focus: SOURCETABSTOP"8", the default of the command line, pads a tab with spaces to "the next
+///   specified tab position" (HRCDRHCDIRCE); the tabs are expanded before the areas are told (Upgrading to
+///   Visual COBOL for Visual Studio 10.0, p. 15), and the columns are bytes (FLAGEUC, message 1092,
+///   HRCDRHCDIRCH; HRLHLHINTR01U999).
+/// - IBM: no page tells how a tab is read; the tab length of the project counts in its columns, "a byte
+///   position" (SC27-8713-03, glossary, p. 809).
+/// - GnuCOBOL: cobc 3.2 with -std=default, mf and ibm stops a tab at a multiple of 8 counted in bytes of
+///   Shift_JIS and UTF-8 (measured).
+#[test]
+fn tab_stops_count_bytes_of_the_encoding() {
+    let p = Place::new("tab-bytes");
+    let source = |literal: &[u8]| {
+        let line = [&b"           MOVE '"[..], literal, b"' TO K"].concat();
+        let line = [line.clone(), vec![b' '; 55 - line.len()], b"\tDISPLAY 'B'\n".to_vec()].concat();
+        let head = fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K PIC X(14).\nPROCEDURE DIVISION.");
+        [head.as_bytes(), &line, fixed("    DISPLAY 'C'.\n    STOP RUN.").as_bytes()].concat()
+    };
+    // Seven あ in Shift_JIS and in EUC-JP, two bytes each; あああé in UTF-8, eleven bytes for four characters.
+    let cases: [(&str, Vec<u8>); 3] =
+        [("Shift_JIS", b"\x82\xa0".repeat(7)), ("EUC-JP", b"\xa4\xa2".repeat(7)), ("UTF-8", "\u{3042}\u{3042}\u{3042}\u{e9}".as_bytes().to_vec())];
+    for (encoding, literal) in cases {
+        let bytes = source(&literal);
+        std::fs::write(p.0.join("p.cob"), &bytes).unwrap();
+        for dialect in ["MF", "IBM", "GC"] {
+            let (code, out, messages) = p.run(&["run", "--format", "FIXED", "--dialect", dialect, "--encoding", encoding, "p.cob"]);
+            assert!(code == 0 && out == "B\nC\n", "{dialect} {encoding}: {code} {out} {messages}");
+        }
+    }
+}
+
 /// Pro*COBOL counts the columns of a line in bytes of its encoding (the user's decision of 2026-12-22;
 /// evidence.md, procobol-multibyte-columns), and so does Cobaltite (MF HRCDRHCDIRCH, HRLHLHINTR01U999;
 /// evidence.md, euc-halfwidth-kana-columns): a katakana of half width in EUC, two bytes, is no longer

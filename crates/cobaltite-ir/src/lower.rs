@@ -587,6 +587,7 @@ fn program<'a>(
         own_switches: p.settings.own_switches,
         rewrites_lines: rewrites_lines(&l.rules, &p.settings),
         command_line_linkage: p.settings.command_line_linkage,
+        checks_parameter_count: p.settings.checks_parameter_count,
         unit,
         parameters: l.parameters.iter().map(|&i| p.items[i].name.clone().unwrap_or_default()).collect(),
         by_value,
@@ -1364,7 +1365,7 @@ impl<'a> Lowerer<'a> {
             _ => {}
         }
         // [MF] An item of class DBCS has a DBCS literal (HRLHLHDBCS0X).
-        let before = self.dbcs_literals.replace(matches!(*kind, Kind::Dbcs(Some(_), _)).then_some(false));
+        let before = self.dbcs_literals.replace(matches!(*kind, Kind::Dbcs(Some(_), ..)).then_some(false));
         let lowered = (|| -> Result<Operand> { Ok(match (self.floating_literal(one), &*kind) {
             _ if named_constant.is_some() => named_constant.clone().expect("a constant"),
             (Some(number), Kind::Floating(_)) => Operand::Number(number?, 1),
@@ -1389,11 +1390,13 @@ impl<'a> Lowerer<'a> {
                 Some((*kind).clone())
             }
             Kind::Floating(_) => return error(&clause, "a number needs a numeric VALUE"),
-            Kind::Dbcs(None, _) => return error(&clause, "not supported: a VALUE for DBCS characters, as their code page is not known"),
+            Kind::Dbcs(None, ..) => return error(&clause, "not supported: a VALUE for DBCS characters, as their code page is not known"),
             // Not edited, nor put to the right.
-            Kind::Dbcs(Some(space), _) => match &literal {
-                Operand::Text(_) if is_dbcs_literal => Some(Kind::Dbcs(Some(*space), DbcsForm::Left)),
-                Operand::Figurative(Figurative::Space) => Some(Kind::Dbcs(Some(*space), DbcsForm::Left)),
+            Kind::Dbcs(Some(space), _, code) => match &literal {
+                Operand::Text(_) if is_dbcs_literal => Some(Kind::Dbcs(Some(*space), DbcsForm::Left, *code)),
+                Operand::Figurative(Figurative::Space) => Some(Kind::Dbcs(Some(*space), DbcsForm::Left, *code)),
+                // [MF] NCHAR: the VALUE of an item of class NCHAR is an NCHAR literal (HRLHLHEDBC0P).
+                _ if code.is_some() => return self.nchar_value_refused(&literal, item, code.expect("is some"), &clause),
                 // [MF] A quoted literal is alphanumeric, also with DBCS characters (HRLHLHDBCS01S015);
                 // quoted NCHAR literals need NCHAR, which excludes DBCS (HRCDRHCDIR4J).
                 _ => return error(
@@ -1760,7 +1763,7 @@ impl<'a> Lowerer<'a> {
         if item.is_group() {
             return Ok(Kind::Text);
         }
-        if matches!(item.usage, Usage::National | Usage::Display1) {
+        if matches!(item.usage, Usage::National | Usage::Display1) || crate::national::is_nchar_usage(&item.usage) {
             return self.national_kind(item);
         }
         if item.usage == Usage::Index {
@@ -1803,16 +1806,6 @@ impl<'a> Lowerer<'a> {
             Usage::Other(text) => text.clone(),
             u => format!("{u:?}"),
         };
-        // Its characters are in the code page of the locale (Object COBOL 4.1, prnals), Shift
-        // JIS or EUC (HRLHLHEDBC0N); MOVE turns those of one byte into the characters of two
-        // bytes that match them (HRLHLHEDBC0Y), by no table a manual has.
-        if matches!(&item.usage, Usage::Other(u) if u == "NCHAR" || u == "JAPANESE") {
-            return no(format!(
-                "has USAGE {}: its characters of two bytes are in the code page of the locale, Shift JIS or EUC, and no \
-                 manual tells which of them MOVE makes of characters of one byte",
-                usage()
-            ));
-        }
         let Some(picture) = &item.picture else { return no(format!("has USAGE {}", usage())) };
         // `BINARY (n)` of Micro Focus, of n bytes (HRLHLHPDF40Q): a binary item as any other where
         // the bytes hold every value of the picture. No page tells what happens to a number which

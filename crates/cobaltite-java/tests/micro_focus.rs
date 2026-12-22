@@ -655,6 +655,51 @@ fn division_by_zero_of_acos() {
     check_groups_by("mf-acos", &[vec![program.to_string()]], &[], Dialect::MicroFocus);
 }
 
+/// CHECKDIV"ANSI", the default, CHECKDIV"ISO2002" and NOCHECKDIV: a division by zero without ON SIZE ERROR has an
+/// undefined result (Z6vC1BSsRIsd7rmAXRBZ4A of Visual COBOL 12.0, HRCDRHCDIR1U), so Java refuses it when it happens,
+/// with the text of the interpreter; divisions by other numbers, and those with ON SIZE ERROR, are as in the interpreter.
+#[test]
+fn division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a() {
+    let program = |name: &str, set: &str, procedure: &str| {
+        format!(
+            "{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 N PIC 9(3) VALUE 5.\n01 M PIC 9(3) VALUE 6.\n01 Z PIC 9 VALUE 0.\n01 T PIC 9 VALUE 2.\n\
+             PROCEDURE DIVISION.\n{procedure} STOP RUN.\n"
+        )
+    };
+    let fine = "DIVIDE 1 BY Z GIVING N ON SIZE ERROR DISPLAY 'SE' END-DIVIDE DIVIDE 4 BY T GIVING N DISPLAY N \
+                COMPUTE N = 9 / T DISPLAY N DIVIDE 7 BY T GIVING N REMAINDER M DISPLAY N ' ' M DIVIDE T INTO N DISPLAY N";
+    check_groups_by("mf-undefined-division", &[vec![program("UD0", "", fine)]], &[], Dialect::MicroFocus);
+    let statements = ["COMPUTE N = 1 / Z", "DIVIDE Z INTO N", "DIVIDE 7 BY Z GIVING N REMAINDER M", "DIVIDE 1 BY Z GIVING N"];
+    let sets = ["", "$SET CHECKDIV\"ISO2002\"\n", "$SET NOCHECKDIV\n", "$SET CHECKDIV\n"];
+    let groups: Vec<Vec<String>> = statements
+        .iter()
+        .zip(sets)
+        .enumerate()
+        .map(|(i, (s, set))| vec![program(&format!("UD{}", i + 1), set, &format!("DISPLAY 'BEFORE' {s} DISPLAY 'AFTER'"))])
+        .collect();
+    let failures = common::java_failures("mf-undefined-division-refused", &groups, Dialect::MicroFocus);
+    assert_eq!(failures.matches(cobaltite_runtime::UNDEFINED_DIVISION).count(), statements.len(), "{failures}");
+}
+
+/// NOPARAMCOUNTCHECK (HRCDRHCDIR51): the interpreter refuses a call with fewer arguments and a main program whose
+/// parameters get no storage when they happen; Java checks neither, so programs with parameters are not translated.
+/// Without parameters (also with a LINKAGE SECTION), or with PARAMCOUNTCHECK, they are as before (T0205).
+#[test]
+fn parameter_count_check_off_hrcdrhcdir51() {
+    let program = |set: &str, linkage: &str, using: &str| {
+        format!(
+            "{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. PC.\nDATA DIVISION.\n{linkage}PROCEDURE DIVISION{using}.\nDISPLAY 'PC' GOBACK.\n"
+        )
+    };
+    let with = |set: &str, linkage: &str, using: &str| translated_together(&[program(set, linkage, using)], Dialect::MicroFocus).map(|_| ());
+    let errors = with("$SET NOPARAMCOUNTCHECK\n", "LINKAGE SECTION.\n01 A PIC X.\n", " USING A").unwrap_err();
+    assert!(errors.iter().any(|e| e == cobaltite_java::NO_PARAMETER_COUNT_CHECK), "{errors:?}");
+    assert!(with("$SET NOPARAMCOUNTCHECK\n", "", "").is_ok());
+    assert!(with("$SET NOPARAMCOUNTCHECK\n", "LINKAGE SECTION.\n01 A PIC X.\n", "").is_ok());
+    assert!(with("$SET PARAMCOUNTCHECK\n", "LINKAGE SECTION.\n01 A PIC X.\n", " USING A").is_ok());
+}
+
 /// COMMAND-LINE-LINKAGE (GUID-5C6BEF2F): the first program gets the command line as its parameter, but in Java a
 /// program with parameters is not run first. Called by another program it is as without.
 #[test]
@@ -669,6 +714,21 @@ fn command_line_linkage() {
     let errors = translated_together(&[called.to_string()], Dialect::MicroFocus).map(|_| ()).unwrap_err();
     let expected = "not supported in Java: COMMAND-LINE-LINKAGE, as a program with parameters cannot be run first";
     assert!(errors.iter().any(|e| e == expected), "{errors:?}");
+}
+
+/// NCHAR: items of class NCHAR, PIC N, NCHAR-EDITED without a USAGE and USAGE NCHAR (HRLHLHEDBC0N, HRLHLHEDBC0O), are refused, as the Java
+/// runtime has no DBCS items and so not the converting MOVE of the interpreter (HRLHLHEDBC0Y).
+#[test]
+fn nchar_items_refused_hrlhlhedbc0o() {
+    let program = "$SET NCHAR\"2\"\nIDENTIFICATION DIVISION.\nPROGRAM-ID. NC.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+                   01 U PIC N(2) USAGE NCHAR.\n01 P PIC N(2).\n01 E PIC NBN0.\nPROCEDURE DIVISION.\nDISPLAY U P E STOP RUN.\n";
+    cobaltite_core::util::set_thread_source_encoding(Some("Shift_JIS")).unwrap();
+    let errors = translated_together(&[program.to_string()], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    cobaltite_core::util::set_thread_source_encoding(None).unwrap();
+    for name in ["U", "P", "E"] {
+        let expected = format!("not supported in Java: {name}, which has DBCS characters");
+        assert!(errors.iter().any(|e| *e == expected), "{errors:?}");
+    }
 }
 
 /// A currency string which is not its symbol (HRLHLHPDF205, HRLHLHPDF40G), as "EUR" WITH PICTURE SYMBOL "@" or a
@@ -972,6 +1032,8 @@ fn os_vs_arithmetic() {
 /// interpreter, with the same message; the documented cases keep their value: HOSTARITHMETIC cuts DISPLAY
 /// and COMP-3 targets without `**` (HRCDRHCDIR8C), TRUNC cuts COMP to its picture (HRCDRHCDIR73,
 /// e_tGrNvvqQi1SuyfwFUsHw: 13 + 150 gives 63), COMP-5 and COMP-X keep what fits their bytes (gor1gbCfj_mv7KpGDb7mTQ).
+/// NOT ON SIZE ERROR alone is as no phrase (yaGIFm~isanvDJYFRzN45g, X~izEPBZ_fizqEGvwTzZCw), except that COMP-5 and
+/// COMP-X then keep their value at a size error, which the 9s decide (gor1gbCfj_mv7KpGDb7mTQ).
 /// NOTRUNC binary items, which Java does not translate (rules.rs), are tested in the interpreter only. Each program
 /// ends at its last statement but STOP RUN.
 #[test]
@@ -980,7 +1042,7 @@ fn size_error_undefined_yagifm() {
     let data = "01 D PIC 99 VALUE 13.\n01 P PIC 99 COMP-3 VALUE 13.\n01 B PIC 99 COMP VALUE 13.\n01 F PIC 99 COMP-5 VALUE 13.\n\
                 01 X PIC 99 COMP-X VALUE 13.\n01 E PIC Z9.\n01 V PIC 9V9 VALUE 1.5.\n01 Q PIC 9.\n01 R PIC 9.\n01 N PIC 999.";
     // Name, directives, statements, and the reason in the message (none: no size error is undefined).
-    let cases: [(&str, &str, &str, Option<&str>); 13] = [
+    let cases: [(&str, &str, &str, Option<&str>); 15] = [
         ("SEDISP", "", "ADD 150 TO D ON SIZE ERROR DISPLAY 'SE' END-ADD. DISPLAY D. ADD 150 TO D.", Some("DISPLAY, COMP-3 or COMP-6 target")),
         ("SEPACK", "", "COMPUTE P = P * 10.", Some("DISPLAY, COMP-3 or COMP-6 target")),
         ("SECONST", "", "COMPUTE D = 100.", Some("DISPLAY, COMP-3 or COMP-6 target")),
@@ -994,6 +1056,8 @@ fn size_error_undefined_yagifm() {
         ("SEEDIT", "", "ADD 150 TO D GIVING E.", Some("numeric-edited or national target")),
         ("SEDIVIDE", "", "DIVIDE 7 INTO 50 GIVING Q REMAINDER R. DISPLAY Q R. DIVIDE 7 INTO 99 GIVING Q.", Some("DISPLAY, COMP-3 or COMP-6 target")),
         ("SECHECKED", "", "COMPUTE D = D * 100 ON SIZE ERROR DISPLAY 'SE' END-COMPUTE. DISPLAY D.", None),
+        ("SENOT", "", "ADD 1 TO D NOT ON SIZE ERROR DISPLAY 'NOT' END-ADD. ADD 150 TO D NOT ON SIZE ERROR DISPLAY 'NOT' END-ADD.", Some("DISPLAY, COMP-3 or COMP-6 target")),
+        ("SENOTX", "", "ADD 150 TO F NOT ON SIZE ERROR DISPLAY 'NOT' END-ADD. DISPLAY F. ADD 250 TO X NOT ON SIZE ERROR DISPLAY 'NOT' END-ADD. MOVE X TO N. DISPLAY N. ADD 1 TO X NOT ON SIZE ERROR DISPLAY 'NOT' END-ADD. MOVE X TO N. DISPLAY N.", None),
     ];
     for (name, directives, statements, why) in cases {
         let program = format!("{directives}{}", source(name, data, &format!("{statements} DISPLAY 'END'. STOP RUN.")));

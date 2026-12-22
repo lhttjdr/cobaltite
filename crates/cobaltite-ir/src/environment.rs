@@ -229,7 +229,9 @@ impl Lowerer<'_> {
             if self.is_ebcdic() {
                 return error(number, crate::ebcdic::not_yet(&format!("the symbolic character {}", symbol.name)));
             }
-            let place = upper(number).parse::<usize>().ok().filter(|p| *p >= 1).map(|p| p - 1);
+            // [MF] SYMBSTART"0" numbers from 0 (HRCDRHCDIR6W); otherwise the first is 1.
+            let start = usize::from(self.program.settings.symbol_start);
+            let place = upper(number).parse::<usize>().ok().and_then(|p| p.checked_sub(start));
             let order = match &alphabet {
                 Some(a) => self.alphabet(a)?,
                 None => None,

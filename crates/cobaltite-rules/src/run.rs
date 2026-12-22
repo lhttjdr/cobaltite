@@ -92,10 +92,18 @@ pub enum RecordLengths {
 }
 
 impl RunRules {
-    /// Without ON SIZE ERROR, division by zero leaves the targets as they are. Otherwise it ends the program;
-    /// with [`DivisionByZero::Dividend`] only where cobaltite-ir lets it come to that.
+    /// Without ON SIZE ERROR, a size error leaves the targets as they are. Otherwise it ends the program;
+    /// with [`DivisionByZero::Dividend`] only where cobaltite-ir lets it come to that. With
+    /// [`DivisionByZero::Undefined`] the other size errors leave the targets, but a division by zero is refused
+    /// when it happens, see [`RunRules::refuses_division_by_zero`].
     pub fn ignores_division_by_zero(&self) -> bool {
-        self.division_by_zero == DivisionByZero::Ignored
+        matches!(self.division_by_zero, DivisionByZero::Ignored | DivisionByZero::Undefined)
+    }
+
+    /// A division by zero without ON SIZE ERROR is refused when it happens, as its result is undefined
+    /// ([`DivisionByZero::Undefined`]).
+    pub fn refuses_division_by_zero(&self) -> bool {
+        self.division_by_zero == DivisionByZero::Undefined
     }
 
     /// See [`Pointers::GnuCobol`].
@@ -201,6 +209,10 @@ pub enum DivisionByZero {
     /// CHECKDIV"ACOS" of Micro Focus (HRCDRHCDIR1U): the quotient and the remainder of DIVIDE get the dividend.
     /// What another division by zero gives is not told, see cobaltite-ir.
     Dividend,
+    /// The result is undefined: CHECKDIV, CHECKDIV"ANSI", CHECKDIV"ISO2002" and NOCHECKDIV of Micro Focus
+    /// (Z6vC1BSsRIsd7rmAXRBZ4A of Visual COBOL 12.0, HRCDRHCDIR1U). Such a division is refused when it happens;
+    /// the other size errors leave the targets as they are, as with `Ignored`.
+    Undefined,
 }
 
 /// What a target of ADD, SUBTRACT, MULTIPLY, DIVIDE or COMPUTE without ON SIZE ERROR gets after a
@@ -582,7 +594,7 @@ run_rules! {
     };
     /// What a division by zero does without ON SIZE ERROR.
     division_by_zero: DivisionByZero = "division-by-zero", |v| {
-        choice(v, &[("error", DivisionByZero::Error), ("ignored", DivisionByZero::Ignored), ("dividend", DivisionByZero::Dividend)])
+        choice(v, &[("error", DivisionByZero::Error), ("ignored", DivisionByZero::Ignored), ("dividend", DivisionByZero::Dividend), ("undefined", DivisionByZero::Undefined)])
     };
     /// DIVIDE with REMAINDER computes the remainder with the quotient as its item has it: its
     /// digits, its decimals, and its sign or none, also where it is edited or ROUNDED. Otherwise

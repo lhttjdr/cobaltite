@@ -696,6 +696,10 @@ impl<'a> Translator<'a> {
             let name = self.method.names.clone().add("e");
             self.method.close(&format!(" catch (Functions.DivisionByZero {name}) {{"));
             self.method.indent += 1;
+            if self.ir.rules.refuses_division_by_zero() {
+                // A power without a result stays a size error (Fault::NoPower in the interpreter).
+                self.method.line(format!("if (!({name} instanceof Functions.NoPower)) throw new IllegalStateException({});", undefined_division()));
+            }
             self.method.line("// Nothing is stored then.");
             self.method.close("");
             return result;
@@ -710,6 +714,7 @@ impl<'a> Translator<'a> {
         }
         if !tests.is_empty() {
             self.method.wrap(from, &format!("if ({})", tests.join(" && ")));
+            self.refuse_otherwise();
         }
         Ok(())
     }
@@ -787,7 +792,7 @@ impl<'a> Translator<'a> {
                 self.method.open(&format!("if ({test})"));
                 self.method.line(store);
                 let reach = self.phrase(succeeded);
-                if reporting {
+                if reporting && !self.unchecked.stores_as_checked(&t.to.kind) {
                     let store = self.unchecked_store(t)?;
                     self.method.close(" else {");
                     self.method.indent += 1;
@@ -837,7 +842,7 @@ impl<'a> Translator<'a> {
             self.method.close(" else {");
             self.method.indent += 1;
             self.method.line(format!("{flag} = true;"));
-            if reporting {
+            if reporting && !self.unchecked.stores_as_checked(&t.to.kind) {
                 let store = self.unchecked_store(t)?;
                 self.method.line(store);
             }
@@ -1040,6 +1045,7 @@ impl<'a> Translator<'a> {
             }
             if skips_zero {
                 self.method.close("");
+                self.refuse_otherwise();
             }
             return Ok(Reach::Yes);
         };
@@ -1115,8 +1121,23 @@ impl<'a> Translator<'a> {
         self.divide_numbers((a, b), (dividend, divisor.clone()), quotient, rest)?;
         if self.ir.rules.ignores_division_by_zero() && !is_not_zero(b) {
             self.method.wrap(from, &format!("if ({})", compared_to_zero(&divisor, "!=")));
+            self.refuse_otherwise();
         }
         Ok(())
+    }
+
+    /// [MF] Where the result of a division by zero is undefined (CHECKDIV"ANSI" and the like,
+    /// Z6vC1BSsRIsd7rmAXRBZ4A of Visual COBOL 12.0), the block which a test for divisors that are not zero just
+    /// closed gets an `else` which refuses it when it happens, as the interpreter does.
+    fn refuse_otherwise(&mut self) {
+        if !self.ir.rules.refuses_division_by_zero() {
+            return;
+        }
+        let last = self.method.lines.len() - 1;
+        self.method.lines[last].push_str(" else {");
+        self.method.indent += 1;
+        self.method.line(format!("throw new IllegalStateException({});", undefined_division()));
+        self.method.close("");
     }
 
     /// The number, as a variable if it must not be computed twice.
@@ -1861,6 +1882,11 @@ fn find_divisors<'e>(e: &'e Expression, in_functions: bool, out: &mut Vec<&'e Ex
         }
         _ => {}
     }
+}
+
+/// The text of the refusal of a division by zero whose result is undefined, the same as in the interpreter.
+fn undefined_division() -> String {
+    crate::texts::quoted(cobaltite_runtime::UNDEFINED_DIVISION.as_bytes())
 }
 
 fn compared_to_zero(n: &Num, operator: &str) -> String {

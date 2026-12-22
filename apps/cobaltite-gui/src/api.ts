@@ -437,7 +437,8 @@ export interface Config {
     "dialog-system": DialogSystem;
     encoding: string;
     extensions: string[];
-    "tab-length": number;
+    /** Not set: 8, or with the dialect mf that of SOURCETABSTOP (HRCDRHCDIRCE). */
+    "tab-length"?: number;
     "tab-stops": number[];
   };
   copybooks: { expand: boolean; paths: string[]; extensions: string[]; "extra-word-characters": string };
