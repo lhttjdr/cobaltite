@@ -216,3 +216,24 @@ fn symbols_in_lower_case() {
     refused("CURRENCY SIGN IS \"F\" CURRENCY SIGN IS \"f\"", "9", Dialect::Ibm, "\"F\" and \"f\", which differ only in case");
 }
 
+
+/// The 32 bytes of a currency string of Micro Focus (HRLHLHPDF205) are bytes of the encoding of the source,
+/// counted per character: ≒, which Shift_JIS has twice (X'81E0' and X'8790', the NEC duplicates), has two
+/// bytes either way, not the three of UTF-8, so that sixteen of them are 32 bytes. A U+FFFD, which stands for
+/// bytes which were no character of the encoding, has no known length: refused, not counted as UTF-8.
+#[test]
+fn currency_string_bytes_in_the_encoding_of_the_source() {
+    let string = |s: &str| format!("CURRENCY SIGN IS\n    \"{s}\"\n    PICTURE SYMBOL \"@\"");
+    let errors = |s: &str| {
+        cobaltite_core::util::set_thread_source_encoding(Some("Shift_JIS")).unwrap();
+        let found = lowered(&source(&string(s), "9"), Dialect::MicroFocus).err().unwrap_or_default();
+        cobaltite_core::util::set_thread_source_encoding(None).unwrap();
+        found
+    };
+    let sixteen = errors(&"≒".repeat(16));
+    assert!(!sixteen.iter().any(|e| e.contains("bytes")), "{sixteen:?}");
+    assert!(errors(&"≒".repeat(17)).iter().any(|e| e.contains("can only have 32 bytes, by HRLHLHPDF205")));
+    let bad = errors("E\u{FFFD}");
+    let why = "has bytes which are no character of Shift_JIS, the encoding of the source, so that it is not known how many bytes it has";
+    assert!(bad.iter().any(|e| e.contains(why) && e.contains("HRLHLHPDF205")), "{bad:?}");
+}

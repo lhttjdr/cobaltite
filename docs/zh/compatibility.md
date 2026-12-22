@@ -1002,7 +1002,7 @@ COBOL 85 的 1989 年修正（ISO 1989:1985/Amd 1）的 42 个函数，就是 CO
 - IBM 按 Enterprise COBOL 6.4 Language Reference 第 129–130 页该子句的规定。
 - Micro Focus 按 HRLHLHPDF205 中方言 MF 的规定（`C` 和 `R` 可以用，`E`、`N` 和 `G` 不可以，小写的符号就是其大写）。
 - GnuCOBOL 按 cobc 3.2 所拒绝的（与 IBM 相同，但 `G` 和 `U` 可以用）。
-- `PICTURE SYMBOL` 的货币字符串不能有数字和 `+ - . ,`（Micro Focus 和 GnuCOBOL 还有 `*`），对 Micro Focus 最多 32 字节。
+- `PICTURE SYMBOL` 的货币字符串不能有数字和 `+ - . ,`（Micro Focus 和 GnuCOBOL 还有 `*`），对 Micro Focus 最多 32 字节，按源程序的编码计：Shift_JIS 在 X'81E0' 和 X'8790' 都有的 ≒ 都算 2 字节；字节未知的 U+FFFD 被拒绝（测试 `currency_string_bytes_in_the_encoding_of_the_source`）。
 
 货币字符串如何编辑：
 

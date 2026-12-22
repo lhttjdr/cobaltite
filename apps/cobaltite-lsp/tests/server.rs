@@ -806,3 +806,60 @@ fn completion_follows_the_directives_of_cobol_dir() {
     assert!(!words.iter().any(|w| w == "JSON") && words.iter().any(|w| w == "MOVE"), "{words:?}");
     e.stop();
 }
+
+/// The editor decodes a file in its own encoding, `check`, `run` and the copybooks read it in that of the project
+/// (`encoding` of `cobaltite.toml`; docs/input.md, bytes which are no character). The server tells where the two
+/// differ: a Shift_JIS file which the editor read as UTF-8, bytes which are no character of EUC-JP, named in hex at
+/// their U+FFFD, and a U+FFFD which no bytes explain.
+#[test]
+fn editor_text_against_the_file_in_the_encoding_of_the_project() {
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ENC.
+       PROCEDURE DIVISION.
+      * 日本語
+           DISPLAY \"ｱｲ\".
+           GOBACK.
+";
+    let has = |found: &[Value], text: &str| found.iter().filter(|d| d["message"].as_str().unwrap().contains(text)).map(|d| show(&d["range"])).collect::<Vec<_>>();
+    // Shift_JIS on disk, read by the editor as UTF-8: its text has U+FFFD.
+    let config = "[source]\nencoding = \"Shift_JIS\"\n";
+    let f = Folder::new("enc-sjis", &[("cobaltite.toml", config)]);
+    let bytes = cobaltite_core::util::encode_with(program, Some("Shift_JIS")).unwrap();
+    std::fs::create_dir_all(f.0.join("src")).unwrap();
+    std::fs::write(f.0.join("src/ENC.cbl"), &bytes).unwrap();
+    let e = Editor::new(Some(&f), json!({}));
+    let uri = f.uri("src/ENC.cbl");
+    let as_utf8 = String::from_utf8_lossy(&bytes).into_owned();
+    e.open(&uri, &as_utf8);
+    let found = e.diagnostics(&uri).1;
+    let line = as_utf8.lines().position(|l| l.contains('\u{FFFD}')).unwrap();
+    let width = as_utf8.lines().nth(line).unwrap().encode_utf16().count();
+    assert_eq!(has(&found, "the editor reads this file as UTF-8, while it is read as Shift_JIS"), [format!("{line}:0-{line}:{width}")], "{found:#?}");
+    assert!(!has(&found, "U+FFFD, which the editor puts in").is_empty(), "{found:#?}");
+    // The same file in the editor as Shift_JIS: nothing about it.
+    e.change(&uri, 2, program);
+    let found = e.diagnostics(&uri).1;
+    assert!(has(&found, "editor").is_empty() && has(&found, "no character").is_empty(), "{found:#?}");
+    // A U+FFFD typed into it.
+    e.change(&uri, 3, &program.replace("ｱｲ", "ｱ\u{FFFD}"));
+    let found = e.diagnostics(&uri).1;
+    assert_eq!(has(&found, "U+FFFD, which the editor puts in"), ["4:21-4:22"], "{found:#?}");
+    assert!(has(&found, "it is no character of Shift_JIS").len() == 1);
+    e.stop();
+
+    // EUC-JP with X'FF', which is no character of it, in the comment: the editor has the U+FFFD where the reader has.
+    let config = "[source]\nencoding = \"EUC-JP\"\n";
+    let f = Folder::new("enc-euc", &[("cobaltite.toml", config)]);
+    let mut bytes = cobaltite_core::util::encode_with(program, Some("EUC-JP")).unwrap();
+    let at = bytes.windows(2).position(|w| w == b"* ").unwrap() + 2;
+    bytes.insert(at, 0xFF);
+    std::fs::create_dir_all(f.0.join("src")).unwrap();
+    std::fs::write(f.0.join("src/ENC.cbl"), &bytes).unwrap();
+    let e = Editor::new(Some(&f), json!({}));
+    let uri = f.uri("src/ENC.cbl");
+    e.open(&uri, &cobaltite_core::util::decode_bytes_with(&bytes, Some("EUC-JP")));
+    let found = e.diagnostics(&uri).1;
+    assert_eq!(has(&found, "bytes X'FF' are no character of EUC-JP"), ["3:8-3:9"], "{found:#?}");
+    assert!(has(&found, "U+FFFD, which the editor puts in").is_empty() && has(&found, "the editor reads").is_empty(), "{found:#?}");
+    e.stop();
+}

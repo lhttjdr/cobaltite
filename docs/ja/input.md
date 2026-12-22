@@ -137,7 +137,10 @@ IBM 方言では、マルチバイト文字（ソースの符号化で 2 バイ�
 - `--json` では ID `check.encoding.bytes` になり（[json.md](json.md)）、`in` が `comment` か `program` を示します。`analyze` は manifest のユニットの `bad_bytes` に挙げます（[graph-export.md](graph-export.md)）。同じファイルは何回コピーされても一度だけ報告します。
 - `cobaltite format` はそのようなファイルを拒否し、最初のバイトとその行を示します。
 - 文法ファイル（`.kg`）はソースのエンコーディングにかかわらず UTF-8 です。UTF-8 の文字でないバイトは、ファイルを示すエラーになります。
-- エディターから渡されるテキストはすでにデコードされているので、報告するバイトはありません。
+- 言語サーバーは、開いた文書のテキスト（エディターが自分のエンコーディングでデコードしたもの）を、プロジェクトのエンコーディングで読んだディスク上のファイルと比べ、違うところで警告します（テスト `editor_text_against_the_file_in_the_encoding_of_the_project`、apps/cobaltite-lsp/tests/server.rs）：
+  - テキストが同じ場合：ディスク上でそのエンコーディングの文字でないバイトを、その U+FFFD の位置で 16 進で示します；
+  - 別のエンコーディング（UTF-8、Shift_JIS、EUC-JP、GBK、Big5、EUC-KR、windows-1252、UTF-16LE）でバイトをデコードするとそのテキストになる場合：エディターはファイルをそのエンコーディングで読み、`check`、`run` とその copybook はプロジェクトのエンコーディングで読みます。警告は最初に違う行に出ます；
+  - そのようなバイトで説明できないテキストの U+FFFD。エディターが入れたものや入力されたものです。
 - テスト：`crates/cobaltite-parser/tests/bad_bytes.rs`（Shift_JIS を UTF-8 として、EUC-JP を Shift_JIS として読む場合、copybook、-INC、EXEC SQL INCLUDE）、`apps/cobaltite-cli/tests/bad_bytes.rs`（`check --json`、`run --json`、`analyze`）、`shift_jis_stays_shift_jis`（apps/cobaltite-cli/tests/format.rs）。
 
 次のものは、ソースのバイトが分からないので拒否します：

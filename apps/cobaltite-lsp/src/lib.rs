@@ -10,6 +10,7 @@
 //! a project are read in the background, see [`projects`].
 
 mod analysis;
+mod encoding;
 mod projects;
 mod text;
 mod words;

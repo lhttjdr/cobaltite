@@ -2027,8 +2027,26 @@ fn currency_string(value: &str, family: &str) -> Result<(), String> {
     if let Some(c) = value.chars().find(|c| c.is_ascii_digit() || excluded.contains(*c)) {
         return Err(by(format!("as {c:?} cannot be in it")));
     }
-    let bytes = cobaltite_core::util::encode_with(value, cobaltite_core::util::source_encoding().as_deref()).map_or(value.len(), |b| b.len());
-    if family == "MF" && bytes > 32 {
+    if family != "MF" {
+        return Ok(());
+    }
+    // The bytes in the encoding of the source, as many however the source had the character: the NEC and IBM
+    // duplicates of Shift_JIS, such as ≒ (X'81E0' and X'8790'), have two either way, not the three of UTF-8.
+    let encoding = cobaltite_core::util::source_encoding();
+    let mut bytes = 0;
+    for c in value.chars() {
+        let Some(n) = cobaltite_core::util::encoded_length(c, encoding.as_deref()) else {
+            let named = encoding.as_deref().map(str::trim).filter(|e| !e.is_empty()).unwrap_or("UTF-8");
+            let why = if c == '\u{FFFD}' {
+                format!("as it has bytes which are no character of {named}, the encoding of the source, so that it is not known how many bytes it has")
+            } else {
+                format!("as it is not known how many bytes {c:?} has in {named}, the encoding of the source")
+            };
+            return Err(by(format!("{why}, and it can only have 32 bytes")));
+        };
+        bytes += n;
+    }
+    if bytes > 32 {
         return Err(by("as it can only have 32 bytes".into()));
     }
     Ok(())

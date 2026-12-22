@@ -1002,7 +1002,7 @@ COBOL 85 の 1989 年の追補（ISO 1989:1985/Amd 1）の 42 の関数は、COB
 - IBM は Enterprise COBOL 6.4 の Language Reference の 129–130 ページにあるこの句の規則。
 - Micro Focus は HRLHLHPDF205 の方言 MF の規則（`C` と `R` は使え、`E`、`N`、`G` は使えず、小文字の記号は大文字のものと同じ）。
 - GnuCOBOL は cobc 3.2 が拒否するもの（IBM と同じですが `G` と `U` は使えます）。
-- `PICTURE SYMBOL` の通貨文字列には数字と `+ - . ,`（Micro Focus と GnuCOBOL では `*` も）を使えず、Micro Focus では 32 バイト以下です。
+- `PICTURE SYMBOL` の通貨文字列には数字と `+ - . ,`（Micro Focus と GnuCOBOL では `*` も）を使えず、Micro Focus では 32 バイト以下です。バイトはソースのエンコーディングで数えます：Shift_JIS が X'81E0' と X'8790' の両方に持つ ≒ はどちらでも 2 バイトです。バイトが分からない U+FFFD は拒否します（テスト `currency_string_bytes_in_the_encoding_of_the_source`）。
 
 通貨文字列の編集：
 

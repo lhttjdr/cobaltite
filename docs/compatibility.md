@@ -1564,7 +1564,7 @@ The characters which each compiler excludes are refused:
 - For IBM those of the clause on p. 129-130 of the Language Reference of Enterprise COBOL 6.4.
 - For Micro Focus those of HRLHLHPDF205 for the dialect MF (`C` and `R` are allowed, `E`, `N` and `G` are not, and a symbol in lower case is the one in upper case).
 - For GnuCOBOL those which cobc 3.2 refuses (as IBM, but `G` and `U` are allowed).
-- The currency string of `PICTURE SYMBOL` must not have digits or `+ - . ,` (and `*` for Micro Focus and GnuCOBOL), and for Micro Focus it has at most 32 bytes.
+- The currency string of `PICTURE SYMBOL` must not have digits or `+ - . ,` (and `*` for Micro Focus and GnuCOBOL), and for Micro Focus it has at most 32 bytes, counted in the encoding of the source: ≒, which Shift_JIS has at X'81E0' and X'8790', is two either way; a U+FFFD, whose bytes are not known, is refused (test `currency_string_bytes_in_the_encoding_of_the_source`).
 
 How the currency string is edited:
 

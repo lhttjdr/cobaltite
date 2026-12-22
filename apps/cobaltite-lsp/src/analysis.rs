@@ -27,6 +27,8 @@ pub struct Analysis {
     settings: ParserSettings,
     /// `None` if the settings cannot be used.
     found: Option<Found>,
+    /// What the editor's text has which the file read in the encoding of the project has not, see [`crate::encoding`].
+    encoding: Vec<Diagnostic>,
 }
 
 struct Found {
@@ -81,9 +83,11 @@ impl Analysis {
     pub fn new(backend: Arc<CobaltiteBackend>, resource: String, source: String, settings: ParserSettings) -> Analysis {
         let text = Text::new(&source);
         let mut a =
-            Analysis { diagnostics: Vec::new(), symbols: Vec::new(), backend, text, resource, settings, found: None };
+            Analysis { diagnostics: Vec::new(), symbols: Vec::new(), backend, text, resource, settings, found: None, encoding: Vec::new() };
+        a.encoding = crate::encoding::diagnostics(&source, &a.text, &a.resource, &a.settings);
         if let Err(e) = a.parse(source) {
             a.diagnostics.push(failure(e));
+            a.diagnostics.extend(a.encoding.iter().cloned());
         }
         a
     }
@@ -126,6 +130,7 @@ impl Analysis {
         let messages = found.messages.iter().chain(of_names).chain(between);
         let mut diagnostics: Vec<Diagnostic> = messages.map(|m| self.diagnose(m, found, &mut on_disk)).collect();
         diagnostics.extend(names.as_ref().err().cloned().map(failure));
+        diagnostics.extend(self.encoding.iter().cloned());
         let is_changed = diagnostics != self.diagnostics;
         self.diagnostics = diagnostics;
         if let Some(found) = &mut self.found {
