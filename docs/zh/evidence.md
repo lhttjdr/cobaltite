@@ -2222,3 +2222,15 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
 - GnuCOBOL，cobc 3.2 用 `-std=default` 和 `-std=mf` 实测：`$` 在第 8 列或第 12 列、在制表符之后、在自由格式中缩进的 `$SET`、`$IF`/`$ELSE`/`$END` 和 `$DISPLAY` 都被接受并执行（第 12 列的 `$SET CONSTANT` 使 `$IF ... DEFINED` 成立；`$DISPLAY` 输出了其文本）；同一行其他文本之后的 `$DISPLAY` 报“invalid symbol '$'”。
 - 在 `EXEC SQL` 块内，无论用哪个预编译器，缩进的 `$` 行都不拒绝：对 Micro Focus，自由格式中第 1 列不是 `*`、`/`、`D` 或 `$` 的行是“normal source line”（qEqyn_rdUHZxTI1S~ofKyA），因此它是交给 SQL 预处理器的语句文本；cobc 3.2 不编译 `EXEC SQL`（语法错误，实测；它还把其中 PL/SQL 的 `$IF` 报为“invalid IF directive”），因此 GnuCOBOL 的预编译器先处理该块。在这类块之外读入 GC 缩进的指令仍未解决（todo.md）。
 - 顺带发现：第 1 到 6 列有序号的 `$IF` 没有开启分支，两个分支都被编译；指令前填充到制表位的制表符使行尾又被当作程序正文读取。两者均已修正，测试为 `mf_dollar_column`。
+
+## Micro Focus NCHAR：MOVE 的单字节到双字节对照表
+
+**2026-12-22 查找（台账 T0207；更早有 T0190）。** 任何版本的手册都没有从字母数字数据项向 NCHAR 数据项 `MOVE` 时所用的“对应的双字节字符”对照表（HRLHLHEDBC0Y）；只给出了空格（HRCDRHCDIR4J）以及编辑和表意常量的值（lhedbc01.htm、HRLHLHEDBC0N）。因此这种 `MOVE` 被拒绝，而 `NCHAR"2"` 被接受。
+
+
+- reference/micro-focus/visual-cobol-11.0-ja HRLHLHEDBC01..11, HRCDRHCDIR4J/2J/4S/8A/8V/2B; visual-cobol-12.0-en NCHAR chapter (toc-*.tsv, Q8RXrxa5yNKHQxz9qmk9Ng, NNUmctJq0hwcAD5_DVBjig, WeaAU78zqJdU3YG9caeVuA); net-express-5.1-wp1 and server-express-5.1-wp2 lhedbc01*.htm, lhedbc0n.htm, lhedbc0y.htm; server-express-5.0-ja lhedbc01.htm; object-cobol-4.1 cyadir.htm, prnals.htm; cobol-4.0.5-dgux changes.html; SE 4.0 SP2 cyswit.htm (Z switch: DBCS space → x"2020" on input only): conversion described, no table.
+- net-express-5.0-ja PDFs (lrpubb.pdf etc.): pdftotext gives undecoded UTF-16 text, not searchable; the HTML of SE 5.0 ja has the same chapter.
+- Wayback: microfocus.com/documentation/net-express/nx31books/atedbc.htm (capture 2025-09-10, text © 1996) and atexam.htm: same chapter, no table. CDX of amc.rocketsoftware.co.jp/manuals/ at 2026-12-22 14:40: "Internet Archive services are temporarily offline". amc.rocketsoftware.co.jp/manuals/ index: HTTP 403. microfocus.com nx31books pages: 404.
+- Rocket white papers: amc.rocketsoftware.co.jp/pdf/products/COBOL/whitepaper/visualcobol/white_paper_059.pdf (MFWP05-2012-00MFC, Unicode) and white_paper_074.pdf (MFWPV3-2402-00MFB, UTF-8 Linux): DBCS space depends on the run-time locale; no table.
+- Web searches 2026-12-22 (6): "Micro Focus COBOL NCHAR 1バイト文字 対応する 2バイト文字 変換 半角 全角 MOVE PIC N"; "\"NCHAR\" Micro Focus COBOL \"single-byte characters\" \"converted into the equivalent double-byte characters\" table"; "site:amc.rocketsoftware.co.jp NCHAR 全角 半角 変換 MOVE"; "Micro Focus COBOL 日本語 NCHAR\"2\" NCHAR\"1\" 違い 全角空白 PIC N 転記"; "マイクロフォーカス COBOL 英数字項目 から 日本語項目 転記 …"; "マイクロフォーカス COBOL FAQ 技術情報 PIC N 英数字 MOVE 半角カナ 全角 変換 NCHAR"; "community.rocketsoftware.com NCHAR PIC N MOVE PIC X …": only copies of the same MF pages, Fujitsu/Hitachi/IBM manuals (other vendors, not evidence for MF), opensource COBOL PR (not evidence). No KB article, Qiita or blog gives the MF table.
+- Errata found: Shift-JIS "/" for NCHAR-EDITED printed x"851E" in every edition (invalid pair); EUC x"A1BF" corresponds to Shift-JIS x"815E".

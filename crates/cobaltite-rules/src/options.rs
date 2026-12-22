@@ -62,6 +62,9 @@ pub struct Settings {
     /// DBCSSOSI of Micro Focus: DBCS literals have shift-out and shift-in characters around them
     /// (HRCDRHCDIR8M). NODBCSSOSI is the default.
     pub dbcs_sosi: bool,
+    /// NCHAR"2" of Micro Focus, which JAPANESE is the same as: PIC N is of class NCHAR, of the code set of the
+    /// locale, and DBSPACE is set (HRCDRHCDIR4J, HRCDRHCDIR8V, HRCDRHCDIR2J). NONCHAR is the default.
+    pub nchar: bool,
     /// `QUALIFY(EXTEND)` of IBM: a name with the names of all the groups which it is in, none
     /// for an item of level 01, is the one meant, even if another has these names among more.
     /// Otherwise a name must be unique by the rules of the standard of 1985, as with
@@ -758,6 +761,7 @@ impl Settings {
             dbcs: None,
             dbcs_space,
             dbcs_sosi: false,
+            nchar: false,
             completes_qualifiers: false,
             is_dynamic: false,
             removes_signs: true,
@@ -1303,6 +1307,12 @@ impl Settings {
             _ => None,
         };
         self.dbcs = dbcs.or(self.dbcs);
+        // NCHAR without a value is NCHAR"2", and JAPANESE the same as NCHAR (HRCDRHCDIR4J, HRCDRHCDIR8V).
+        match (name.as_str(), s.whole.len(), level) {
+            ("NCHAR" | "JAPANESE", 0, _) | ("NCHAR" | "JAPANESE", 1, Some(2)) => self.nchar = true,
+            ("NONCHAR" | "NOJAPANESE", 0, _) => self.nchar = false,
+            _ => {}
+        }
         let arguments: Vec<&str> = s.whole.iter().map(String::as_str).collect();
         self.dbcs_space = dbspace_by(&name, &arguments).unwrap_or(self.dbcs_space);
     }
@@ -2531,7 +2541,7 @@ pub fn mapped_name(name: &str) -> String {
 pub fn dbspace_by(name: &str, arguments: &[&str]) -> Option<bool> {
     let level = arguments.first().and_then(|a| a.trim().parse::<u8>().ok());
     match (name, arguments.len(), level) {
-        ("DBSPACE", 0, _) | ("DBCS", 1, Some(2)) | ("SAA", _, _) | ("VSC2", 1, Some(2 | 3)) | ("COBOL370", 0, _) => Some(true),
+        ("DBSPACE", 0, _) | ("DBCS", 1, Some(2)) | ("NCHAR" | "JAPANESE", 0, _) | ("NCHAR" | "JAPANESE", 1, Some(2)) | ("SAA", _, _) | ("VSC2", 1, Some(2 | 3)) | ("COBOL370", 0, _) => Some(true),
         ("MF" | "MFLEVEL", 1, Some(n)) if n > 7 => Some(true),
         ("NODBSPACE", 0, _) => Some(false),
         _ => None,
@@ -3350,8 +3360,13 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // The source.
         ("ACTUALPARAMS", _) => Refused("as parameterized classes are not supported here (HRCDRHCDIR11)"),
         ("DIRECTIVESINCOMMENTS", _) if is_plain => Refused("as $SET in a comment line is not read here (HRCDRHCDIR2S)"),
-        // PIC N of double-byte characters is supported with DBCS, which excludes these (HRCDRHCDIR2I, 8V, 4J).
-        ("JAPANESE" | "NCHAR", _) => Refused("as with it MOVE turns characters of one byte into those of two bytes which match them, and no manual has that table (HRLHLHEDBC01, HRLHLHEDBC0Y; HRCDRHCDIR8V, 4J); PIC N of double-byte characters is supported with DBCS instead"),
+        // NCHAR"2", and NCHAR and JAPANESE without a value, are taken by `Settings::take_dbcs` (HRCDRHCDIR4J,
+        // HRCDRHCDIR8V); what needs the table of the double-byte characters which match those of one byte is
+        // refused where a statement needs it (HRLHLHEDBC0Y), see cobaltite-ir. NCHAR"1" is for compatibility
+        // with earlier Nihongo products, of which its page only tells how spaces are expanded.
+        ("JAPANESE" | "NCHAR", None | Some("2")) => Effect::None,
+        ("JAPANESE" | "NCHAR", Some("1")) => Refused("as NCHAR\"1\" is for compatibility with earlier Nihongo products, whose rules no page here describes beyond the expansion of spaces (HRCDRHCDIR4J)"),
+        ("JAPANESE" | "NCHAR", _) => Refused("as its value is 1 or 2 (HRCDRHCDIR4J)"),
         // -INC and ++INCLUDE include their files, or are ignored with level 1 (HRCDRHCDIR8W, 93): see
         // `CopyInclude::library_include` of cobaltite-parser.
         ("LIBRARIAN" | "PANVALET", None | Some("1" | "2")) => Effect::None,
@@ -4155,6 +4170,12 @@ mod tests {
         let plain = Settings::new(Rules::of(Dialect::MicroFocus));
         assert_eq!((plain.dbcs, plain.dbcs_space), (None, true));
         assert_eq!(of("NODBCS"), (Some(0), true));
+        // NCHAR"2", NCHAR and JAPANESE set NCHAR and DBSPACE (HRCDRHCDIR4J, HRCDRHCDIR8V, HRCDRHCDIR2J).
+        for nchar in ["NCHAR\"2\"", "NCHAR", "JAPANESE", "JAPANESE\"2\""] {
+            let s = set(&format!("NODBSPACE {nchar}"));
+            assert!(s.nchar && s.dbcs_space, "{nchar}");
+        }
+        assert!(!set("NCHAR NONCHAR").nchar && !plain.nchar);
         assert_eq!(of("DBCS\"1\""), (Some(1), true));
         assert_eq!(of("NODBSPACE DBCS\"2\""), (Some(2), true));
         assert_eq!(of("DBCS\"3\" NODBSPACE"), (Some(3), false));
@@ -4312,7 +4333,7 @@ mod tests {
             assert!(refused(none).is_empty() && set(none).does_same(&plain), "{none}: {:?}", refused(none));
         }
         let managed = "as it is for programs compiled to .NET or JVM code, which this is not";
-        let nchar = "as with it MOVE turns characters of one byte into those of two bytes which match them, and no manual has that table (HRLHLHEDBC01, HRLHLHEDBC0Y; HRCDRHCDIR8V, 4J); PIC N of double-byte characters is supported with DBCS instead";
+        let nchar = "as NCHAR\"1\" is for compatibility with earlier Nihongo products, whose rules no page here describes beyond the expansion of spaces (HRCDRHCDIR4J)";
         for (wrong, why) in [
             ("ILGEN", managed),
             ("ILEXPONENTIATION\"FLOAT\"", managed),
@@ -4334,8 +4355,9 @@ mod tests {
             ("FCDREG", "as the FCD and the key definition block of a file are not kept here (HRCDRHCDIR34)"),
             ("ACTUAL-PARAMS\"P1\"", "as parameterized classes are not supported here (HRCDRHCDIR11)"),
             ("DIRECTIVES-IN-COMMENTS", "as $SET in a comment line is not read here (HRCDRHCDIR2S)"),
-            ("NCHAR\"2\"", nchar),
-            ("JAPANESE", nchar),
+            ("NCHAR\"1\"", nchar),
+            ("JAPANESE\"1\"", nchar),
+            ("NCHAR\"3\"", "as its value is 1 or 2 (HRCDRHCDIR4J)"),
             ("OLDCOPY", "as its page does not tell which rules of the standard of 1968 COPY then follows (HRCDRHCDIR90)"),
             ("SYMBSTART\"0\"", "as symbolic characters are numbered from 1 here (HRCDRHCDIR6W)"),
             ("CALL-RECOVERY\"2\"", "as recovering after an ABEND under a handler of CICS is not done here (HRCDRHCDIR1M)"),

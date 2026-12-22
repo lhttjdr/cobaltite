@@ -396,3 +396,52 @@ fn lengths() {
     let reverse = source("", "", "01 X PIC X(4).", "    MOVE FUNCTION REVERSE(G\"日本\") TO X");
     refused(&reverse, Some(Platform::Windows), Some(SJIS), "only in VALUE, MOVE, relation conditions");
 }
+
+/// NCHAR"2", NCHAR and JAPANESE are accepted (HRCDRHCDIR4J, HRCDRHCDIR8V): PIC N is of class NCHAR, two bytes
+/// a character, whatever DBCS is, and NCHAR"2" sets DBSPACE, so the DBCS space is that of the code set, X"8140"
+/// in Shift JIS and X"A1A1" in EUC (HRCDRHCDIR2J, HRLHLHEDBC0N). A VALUE is an NCHAR literal or SPACE
+/// (HRLHLHEDBC0P); a program without PIC N runs as without the directive.
+#[test]
+fn nchar2_option_accepted_sets_dbspace() {
+    let data = "01 R.\n   05 N PIC N(3) VALUE N\"日\".";
+    for set in ["NCHAR\"2\"", "NCHAR", "JAPANESE", "NODBSPACE NCHAR\"2\""] {
+        // On UNIX too, where the level of DBCS is not known without DBCS in the program.
+        let programs = lowered(&source(set, "", data, "    DISPLAY R"), Some(Platform::Unix), Some(SJIS)).unwrap();
+        let mut out = Vec::new();
+        run(&programs, &mut out, &mut Vec::new()).unwrap();
+        assert_eq!(out, bytes(&[&NICHI, &SPACE, &SPACE, b"\n"]), "{set}");
+    }
+    assert_eq!(shown(&source("NCHAR\"2\"", "", data, "    DISPLAY R"), "EUC-JP"), bytes(&[&[0xC6, 0xFC], &[0xA1, 0xA1], &[0xA1, 0xA1], b"\n"]));
+    let plain = source("NCHAR\"2\"", "", "01 X PIC X(3) VALUE 'abc'.", "    DISPLAY X");
+    assert_eq!(shown(&plain, SJIS), b"abc\n");
+    // NCHAR"1" is for compatibility with earlier Nihongo products, whose rules no page describes (HRCDRHCDIR4J).
+    refused(&source("NCHAR\"1\"", "", data, "    DISPLAY R"), Some(Platform::Windows), Some(SJIS), "HRCDRHCDIR4J");
+    // HRLHLHEDBC0P: the VALUE of an NCHAR item is an NCHAR literal.
+    refused(&source("NCHAR\"2\"", "", "01 N PIC N(2) VALUE 'ab'.", "    DISPLAY N"), Some(Platform::Windows), Some(SJIS), "needs a DBCS literal or SPACE");
+}
+
+/// NCHAR"2": NCHAR to NCHAR and to alphanumeric moves the bytes unchanged, NCHAR receivers padded with DBCS spaces
+/// (HRLHLHEDBC0Y G2, G3); SPACE is the DBCS space (lhedbc01.htm "Figurative Constant Values" of Net Express
+/// 5.1 WP1). An alphanumeric, alphabetic or group sender has its single-byte characters turned into "the
+/// equivalent double-byte characters" (HRLHLHEDBC0Y G1, G4), whose table no manual has: refused. So is an
+/// alphanumeric literal, which is not an NCHAR literal.
+#[test]
+fn nchar2_moves() {
+    let data = "01 R.\n   05 N PIC N(3).\n01 M PIC N(1) VALUE N\"本\".\n01 X PIC X(4).\n01 G.\n   05 GX PIC X(2).";
+    let procedure = "    MOVE N\"日\" TO N\n    DISPLAY R\n    MOVE M TO N\n    DISPLAY R\n    MOVE N\"あ本日\" TO N\n\
+                     \x20   MOVE N TO X\n    DISPLAY X\n    MOVE SPACES TO N\n    DISPLAY R";
+    let expected = bytes(&[&NICHI, &SPACE, &SPACE, b"\n", &HON, &SPACE, &SPACE, b"\n", &A, &HON, b"\n", &SPACE, &SPACE, &SPACE, b"\n"]);
+    assert_eq!(shown(&source("NCHAR\"2\"", "", data, procedure), SJIS), expected);
+    let win = Some(Platform::Windows);
+    for moved in ["    MOVE X TO N", "    MOVE G TO N", "    MOVE GX TO M"] {
+        refused(&source("NCHAR\"2\"", "", data, moved), win, Some(SJIS), "no manual has that table (HRLHLHEDBC0Y)");
+    }
+    refused(&source("NCHAR\"2\"", "", data, "    MOVE \"ab\" TO N"), win, Some(SJIS), "which is of class DBCS");
+}
+
+/// NCHAR"2": "data items of class NCHAR initially contain SBCS spaces" (lhedbc01.htm "Spaces" of Net Express
+/// 5.1 WP1; atedbc.htm 5.6 of Net Express 3.1).
+#[test]
+fn nchar2_initial_value_sbcs_spaces() {
+    assert_eq!(shown(&source("NCHAR\"2\"", "", "01 E PIC N(2).", "    DISPLAY E"), SJIS), b"    \n");
+}

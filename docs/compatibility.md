@@ -1289,6 +1289,14 @@ Names, editing and functions:
 - Other functions do not take DBCS literals, as their pages do not tell whether they take the characters by one byte or
   by two, as `REVERSE` and `UPPER-CASE` would have to (tests in `micro_focus_dbcs.rs`).
 
+The directive `NCHAR"2"` (also `NCHAR` and `JAPANESE` without a value) is accepted since 2026-12-22; only what needs the table of "equivalent double-byte characters" is refused, in the statement that needs it.
+
+- `PIC N` is then of class NCHAR, two bytes a character, in the code page of the source (Shift JIS or EUC), whatever `DBCS` is (HRCDRHCDIR4J, HRCDRHCDIR8V).
+- `NCHAR"2"` sets `DBSPACE`, so the DBCS space is X"8140" in Shift JIS and X"A1A1" in EUC (HRCDRHCDIR2J, HRLHLHEDBC0N).
+- Executed: SBCS spaces in items without `VALUE` (lhedbc01.htm "Spaces"), NCHAR literals and `SPACE` in `VALUE` (HRLHLHEDBC0P), `MOVE` from NCHAR to NCHAR and to alphanumeric items, bytes unchanged, padded with DBCS spaces (HRLHLHEDBC0Y G2, G3), `SPACE` (lhedbc01.htm of Net Express 5.1 WP1).
+- Refused: `MOVE` from an alphanumeric, alphabetic or group item to an NCHAR item (HRLHLHEDBC0Y G1, G4), as no manual of any edition has the table; an alphanumeric literal in `VALUE` or `MOVE`; `NCHAR"1"`, whose rules no page describes beyond the expansion of spaces (HRCDRHCDIR4J).
+- Not yet done: the run-time form of the `MOVE` refusal (spaces and DBCS characters of the sender would move, other bytes stop the program), and the NCHAR rules where they differ from those of the DBCS chapter (mixed operands of `STRING`, `UNSTRING` and `INSPECT`, comparisons with alphanumeric items of another length); open in todo.md.
+
 Items with `USAGE NCHAR` or `JAPANESE`, the extensions of Micro Focus for characters of two bytes, are laid out
 but refused:
 
@@ -3300,7 +3308,7 @@ How a directive of Micro Focus is written (HRCDRHCDIR0X and HHBUCHCOMP08 of Visu
 
 Each of the 369 directives which have a syntax diagram in Visual COBOL 11.0, 376 names with their synonyms (371 of its 430 pages, HRCDRHCDIR01) was compared with the options here, by its name, its `NO` form and the values of its parameter. 103 of them had no rule then (2026-12-17) and were refused as unknown, unless their default form was accepted without effect: 62 for .NET and JVM code (`IL…`, `JVM…`, `JAVA-…`, `DOTNET`, `MANAGED-FNC-PARAM-BY`), which Cobaltite does not produce, and 41 others; those which still have none are listed in todo.md.
 
-**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 170 are accepted, 36 are refused in part and 71 are refused whole (`ARITHMETIC"OSVS"` is accepted since 2026-12-22, `LIBRARIAN` and `PANVALET` too). Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
+**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 170 are accepted, 38 are refused in part and 69 are refused whole (`ARITHMETIC"OSVS"` is accepted since 2026-12-22, `LIBRARIAN` and `PANVALET` too, and `NCHAR` and `JAPANESE` but at level 1). Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
 
 How it was tested:
 
@@ -4150,7 +4158,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   - Refused, each with why: `WB`, `WB2`, `WB3` and `LNKALIGN`, which their pages do not allow in the source; `USE`,
     which reads directives from a file; `CALLSORT` other than `"EXTSM"`; `DATACOMPRESS`, `KEYCOMPRESS` and
     `IDXFORMAT` other than `"0"`, `IXNLSKEY`, `IXNUMKEY`, `LOCKTYPE"1"` and `"2"`, and `FCDREG`, as files are not kept in
-    those forms or with those blocks here; `ACTUAL-PARAMS`, `DIRECTIVES-IN-COMMENTS`, `JAPANESE`, `NCHAR`,
+    those forms or with those blocks here; `ACTUAL-PARAMS`, `DIRECTIVES-IN-COMMENTS`, `NCHAR"1"` and `JAPANESE"1"`,
     `LIBRARIAN`, `PANVALET` and `OLDCOPY`, for source which is not read so here; `SYMBSTART"0"`, as
     symbolic characters are numbered from 1 here; `CURRENT-DATE"DDMMYY"`, as the special register `CURRENT-DATE` is not supported;
     `CALL-RECOVERY` and `DATA-CONTEXT`, for CICS; and those whose pages do not tell enough or whose behaviour is not

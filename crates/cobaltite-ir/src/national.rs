@@ -69,13 +69,15 @@ impl Lowerer<'_> {
     }
 
     /// [MF] The DBCS space of items and literals of class DBCS, or why they are refused. They are those of
-    /// the directive DBCS (HRLHLHDBCS01), not of NCHAR or JAPANESE, which are refused. `n`: PIC N or an N
-    /// literal, which DBCS"3" allows (HRCDRHCDIR2I). The space is that of the code page with DBSPACE, X'8140' in
+    /// the directive DBCS (HRLHLHDBCS01), and PIC N and N literals of class NCHAR with NCHAR"2" (HRCDRHCDIR4J),
+    /// whose MOVE from alphanumeric items is refused in `check_micro_focus_dbcs_move` (HRLHLHEDBC0Y). `n`: PIC N
+    /// or an N literal, which DBCS"3" allows (HRCDRHCDIR2I). The space is that of the code page with DBSPACE, X'8140' in
     /// Shift JIS and X'A1A1' in EUC (the space B inserts, HRLHLHEDBC0N), and with NODBSPACE x"2020"
-    /// (HRCDRHCDIR2J). The code page is that of the source, as Micro Focus takes that of the locale.
+    /// (HRCDRHCDIR2J); NCHAR"2" sets DBSPACE. The code page is that of the source, as Micro Focus takes that of the locale.
     pub(crate) fn micro_focus_dbcs(&self, n: bool) -> std::result::Result<[u8; 2], String> {
         let settings = &self.program.settings;
-        match settings.dbcs_level()? {
+        let level = if n && settings.nchar { Ok(3) } else { settings.dbcs_level() };
+        match level? {
             0 => return Err("as NODBCS is in effect, and no page tells what they are then (HRCDRHCDIR2I)".into()),
             1 => return Err("as DBCS\"1\" is that of older versions of the compiler, which no page here describes (HRCDRHCDIR2I)".into()),
             2 if n => return Err("as PIC N and N literals of DBCS come with DBCS\"3\" (HRCDRHCDIR2I)".into()),
