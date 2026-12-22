@@ -86,6 +86,50 @@ pub(crate) fn check_declare_sections(model: &mut Model, options: &OracleOptions)
     }
 }
 
+/// Host variables which Pro*COBOL does not see: an item used in an SQL statement (also as an
+/// indicator) whose entry, or the entry of an item in it or of a group which holds it, is in a
+/// copybook of COPY, also of one in a member of EXEC SQL INCLUDE. "Copy statements are not parsed by
+/// Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Host
+/// variables" (Programmer's Guide 26, 2.2.8, GUID-0499C071; 9.0 to 23 the same, 10.2, 2-10); 8.1.5 and
+/// 8.1.6: "Copy statements are not supported by Pro*COBOL" (8.1.6, 2-14); 8.0.5: "only INCLUDEd files
+/// are precompiled" (2-12). That holds with DECLARE_SECTION=YES and NO alike: the precompiler does not
+/// read the entry either way. Items of a copybook which no SQL statement uses stay the compiler's.
+pub(crate) fn refuse_host_variables_in_copybooks(model: &mut Model) {
+    // Where the entry of an item is in a copybook of COPY: the file and line of the entry.
+    let copied = |p: &Program, id: ItemId| -> Option<String> {
+        let token = p.items[id].node.start_token()?;
+        token.replaced()?.copybook()?;
+        let start = token.start();
+        Some(format!("{}line {}", start.resource_name().map(|r| format!("{r}: ")).unwrap_or_default(), start.linenumber))
+    };
+    let mut found = Vec::new();
+    for (id, p) in model.programs.iter().enumerate() {
+        for r in &p.references {
+            let Outcome::Resolved(t) = &r.outcome else { continue };
+            let Definition::Item(item) = t.definition else { continue };
+            if r.node.ancestor("execSQLStatement").is_none() {
+                continue;
+            }
+            // The item, the groups which hold it, then the items in it.
+            let of = &model.programs[t.program];
+            let up = std::iter::successors(Some(item), |&i| of.items[i].parent);
+            let down = (0..of.items.len()).filter(|&i| std::iter::successors(of.items[i].parent, |&j| of.items[j].parent).any(|j| j == item));
+            if let Some(at) = up.chain(down).find_map(|i| copied(of, i)) {
+                found.push((id, r.node.clone(), r.name.clone(), at));
+            }
+        }
+    }
+    for (id, node, name, at) in found {
+        let why = format!(
+            "not supported: the host variable {name}, declared in a copybook of COPY ({at}), which Pro*COBOL does not read: \
+             \"Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain \
+             definitions of Host variables\" (Programmer's Guide 26, 2.2.8, GUID-0499C071; 10.2, 2-10); declare it in the program \
+             or in a member of EXEC SQL INCLUDE"
+        );
+        model.programs[id].refused.push((node, why));
+    }
+}
+
 /// Why a statement of SQL with `q'...'` or `nq'...'` is refused, with or without strict mode.
 pub const Q_QUOTES: &str = "not supported: q'...' and nq'...' in EXEC SQL. \
      No guide says how the precompiler reads them: they are not in the Programmer's Guides of Pro*COBOL \

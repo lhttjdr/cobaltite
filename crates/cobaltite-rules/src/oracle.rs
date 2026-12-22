@@ -248,7 +248,23 @@ pub struct InputLine<'a> {
     pub tab: bool,
     /// The encoding in which the source is read (`--encoding`); `None` is UTF-8.
     pub encoding: Option<&'a str>,
+    /// Whether it is a line of a copybook of COPY where a block of EXEC SQL (or ORACLE, TOOLS, IAF)
+    /// starts, which Pro*COBOL does not read: see [`EXEC_IN_COPYBOOK`].
+    pub in_copybook: bool,
 }
+
+/// A block of EXEC SQL, ORACLE, TOOLS or IAF in a copybook of COBOL COPY, also of a member of EXEC SQL
+/// INCLUDE: Pro*COBOL never reads it, so it is neither precompiled nor expanded, and would reach the
+/// COBOL compiler as it is. All guides say so, in three wordings:
+/// - 9.0 to 26: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY
+///   command should not contain definitions of Host variables or contain embedded SQL statements.
+///   Instead, use the INCLUDE precompiler statement" (26, 2.2.8 Copy Statements, GUID-0499C071; 9.0
+///   and 9.2, 2-14; 10.2 and 11.1, 2-10; 12.2 to 23, 2-11).
+/// - 8.1.5 and 8.1.6: "Copy statements are not supported by Pro*COBOL. Instead, use the INCLUDE
+///   precompiler statement" (8.1.6, 2-14).
+/// - 8.0.5: "If a file contains embedded SQL, you must INCLUDE it because only INCLUDEd files are
+///   precompiled" (8.0.5, INCLUDE Statements, 2-12).
+pub const EXEC_IN_COPYBOOK: &str = "not supported: EXEC SQL in a copybook of COPY, which Pro*COBOL does not read: \"Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain ... embedded SQL statements. Instead, use the INCLUDE precompiler statement\" (Programmer's Guide 26, 2.2.8, GUID-0499C071; 10.2, 2-10; \"only INCLUDEd files are precompiled\", 8.0.5, 2-12); include the member with EXEC SQL INCLUDE";
 
 /// A problem of an [`InputLine`]: its kind, which is told once, its text, and whether the program is
 /// refused for it (no check gives a problem which is not refused yet).
@@ -273,6 +289,10 @@ pub type InputLineProblem = (&'static str, String, bool);
 ///   any other encoding, which is how Cobaltite reads a source of Pro*COBOL as well
 ///   (`Dialect::counts_bytes`), so no line is read in other columns than Pro*COBOL's.
 pub fn input_line_problems(lines: InputLines, line: &InputLine) -> Vec<InputLineProblem> {
+    // Pro*COBOL does not read a copybook of COPY, so only that is told of its lines.
+    if line.in_copybook {
+        return vec![("copybook", EXEC_IN_COPYBOOK.to_string(), true)];
+    }
     let mut out = Vec::new();
     // A line without text is the same in all formats.
     let Some(end) = line.text.iter().rposition(|c| !c.is_whitespace()) else { return out };
@@ -659,7 +679,7 @@ mod tests {
     fn input_line_problems_by_format_and_ireclen() {
         let check = |lines: InputLines, format: &str, text: &str| {
             let text: Vec<char> = text.chars().collect();
-            input_line_problems(lines, &InputLine { format, text: &text, in_block: false, tab: false, encoding: None })
+            input_line_problems(lines, &InputLine { format, text: &text, in_block: false, tab: false, encoding: None, in_copybook: false })
         };
         let only = |found: Vec<InputLineProblem>| -> (&'static str, String) {
             assert_eq!(found.len(), 1, "{found:?}");
@@ -691,6 +711,17 @@ mod tests {
         assert!(only(check(long, "VARIABLE", &col(251))).1.contains("beyond column 250, where the format VARIABLE of Cobaltite ends"));
     }
 
+    /// A block of EXEC SQL which starts in a copybook of COPY: "Copy statements are not parsed by
+    /// Pro*COBOL" (Programmer's Guide 26, 2.2.8, GUID-0499C071; 10.2, 2-10), "only INCLUDEd files are
+    /// precompiled" (8.0.5, 2-12). Only that is told of the line, whatever its columns.
+    #[test]
+    fn exec_sql_in_a_copybook_of_copy() {
+        let text: Vec<char> = format!("{:<80}TOO LONG", "           EXEC SQL INCLUDE M END-EXEC.").chars().collect();
+        let found = input_line_problems(InputLines::default(), &InputLine { format: "FREE", text: &text, in_block: true, tab: true, encoding: None, in_copybook: true });
+        assert_eq!(found, [("copybook", EXEC_IN_COPYBOOK.to_string(), true)]);
+        assert!(EXEC_IN_COPYBOOK.contains("GUID-0499C071") && EXEC_IN_COPYBOOK.contains("8.0.5, 2-12"));
+    }
+
     /// How the columns are counted (the user's decision of 2026-12-22; evidence.md,
     /// procobol-multibyte-columns): a tab in a block of EXEC SQL is refused, as no page tells its
     /// column (GUID-776F3ADD, GUID-251BA944); columns 73 to 80 of a block are ignored, "columns 73
@@ -703,7 +734,7 @@ mod tests {
     fn input_line_problems_by_counting() {
         let check = |lines: InputLines, encoding: Option<&str>, text: &str, in_block: bool, tab: bool| {
             let text: Vec<char> = text.chars().collect();
-            input_line_problems(lines, &InputLine { format: "FIXED", text: &text, in_block, tab, encoding })
+            input_line_problems(lines, &InputLine { format: "FIXED", text: &text, in_block, tab, encoding, in_copybook: false })
         };
         let kinds = |found: Vec<InputLineProblem>| found.into_iter().map(|(k, _, refused)| (k, refused)).collect::<Vec<_>>();
         let only = |found: Vec<InputLineProblem>, kind: &str, part: &str| {

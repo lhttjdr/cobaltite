@@ -934,7 +934,18 @@ FORMAT は Pro\*COBOL がソースを読む形式で、Cobaltite がそれを読
 - `run`、`compile`、`java`、`sql`、`ir` はそれを拒否し、そのような最初の行と、ほかに何行あるかを示します。
 - `check`、`lint` などのほかのコマンドは何も実行せず、指定された形式でソースを読みます。
 - ソースの行と `EXEC SQL INCLUDE` のメンバーの行を検査します。メンバーの中のメンバーも同じです。「each EXEC SQL INCLUDE statement is replaced by a copy of the file named in the statement」（26、2.3.3、GUID-807D6563；10.2、2-15）であり、FORMAT と IRECLEN はプログラム中で指定できないので、入力全体に効きます。拒否するときはメンバー名と行番号を示します（テスト `pro_cobol_line_rules_in_include_members`）。
-- COPY の登録集の行は、メンバーの中でも検査しません。「Copy statements are not parsed by Pro\*COBOL」（26、2.2.8、GUID-0499C071；10.2、2-10）だからです。
+- COPY の登録集の行は、メンバーの中でも FORMAT と IRECLEN について検査しません。「Copy statements are not parsed by Pro\*COBOL」（26、2.2.8、GUID-0499C071；10.2、2-10）だからです。Pro\*COBOL がそこから読む必要のあるもの、つまり EXEC SQL のブロックやホスト変数は、代わりに拒否します（下記）。
+
+<a id="procobol-exec-sql-in-copy"></a>
+
+COPY の登録集にある `EXEC SQL`（または ORACLE、TOOLS、IAF）のブロックは拒否します。`EXEC SQL INCLUDE` のメンバーの中の COPY の登録集でも同じです。Pro\*COBOL はそれを読まないので、プリコンパイルも展開もされず、そのまま COBOL コンパイラに渡ってしまいます。`run`、`compile`、`java`、`sql` と `ir` は登録集とブロックが始まる行を示します（テスト `pro_cobol_exec_sql_in_a_copybook_of_copy`）。
+
+- 9.0 から 26：「Copy statements are not parsed by Pro\*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables or contain embedded SQL statements. Instead, use the INCLUDE precompiler statement」（26、2.2.8、GUID-0499C071；9.0 と 9.2、2-14；10.2 と 11.1、2-10；12.2 から 23、2-11）。
+- 8.1.5 と 8.1.6：「Copy statements are not supported by Pro\*COBOL. Instead, use the INCLUDE precompiler statement」（8.1.6、2-14）。
+- 8.0.5：「If a file contains embedded SQL, you must INCLUDE it because only INCLUDEd files are precompiled」（8.0.5、INCLUDE Statements、2-12）。
+- `EXEC SQL INCLUDE` のメンバーの中の `EXEC SQL` は実行します。EXEC SQL をコメントやリテラルの中にだけ書いた登録集も実行します。`--sql oracle` がなければ何も変わりません。登録集の中でコンパイルされない `$IF` の分岐にあるブロックは拒否しません。コンパイラがそこで捨てるからです。
+- Micro Focus の `PREPROCESS(cobsql)` は対象外です。そのプログラムは今のところ全体を拒否します。
+- 記述項が COPY の登録集にあるホスト変数は、SQL 文が使うところで拒否します。同じ文がそこでの「definitions of Host variables」を禁じているからです。標識変数、登録集からの項を含む集団項目、メンバーの中の登録集でも同じで、DECLARE_SECTION=YES でも NO でも変わりません。プリコンパイラはどちらでもその記述項を読まないからです。メッセージは登録集と記述項の行を示します。どの SQL 文も使わない登録集の項目はコンパイラのものです（テスト `pro_cobol_host_variables_in_a_copybook_of_copy`）。
 
 | 値 | マニュアル | Cobaltite の扱い |
 |---|---|---|

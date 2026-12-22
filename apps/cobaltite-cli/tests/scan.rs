@@ -13,7 +13,8 @@ mod corpus;
 fn corpus(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("cobaltite-scan-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    corpus::write_corpus(&dir, 12, 600);
+    // Records as members of EXEC SQL INCLUDE, as Pro*COBOL reads host variables only there (GUID-0499C071), but one.
+    corpus::write_corpus_with(&dir, 12, 600, true);
     // One with a copybook which is not there, among the others: its message comes in its place.
     let missing = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. MISSING.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n           COPY NOSUCH.\n       PROCEDURE DIVISION.\n           GOBACK.\n";
     std::fs::write(dir.join("PGM0005A.pco"), missing).unwrap();
@@ -50,6 +51,8 @@ fn check_of_a_repository_is_the_same_with_any_number_of_threads() {
     let expected = std::fs::read_to_string(&expected).unwrap().replace("\r\n", "\n");
     assert!(one == expected, "check of the corpus changed; COBALTITE_WRITE_SCAN=1 writes tests/scan/check.txt again:\n{}", first_difference(&one, &expected));
     assert!(one.contains("<corpus>/PGM0005A.pco: preprocessing: Missing copybook NOSUCH"), "{one}");
+    // The one record of a COPY whose items the SQL uses (GUID-0499C071).
+    assert!(one.contains("<corpus>/PGM0000.pco:401:29: uncertain: not supported: the host variable T0-ID, declared in a copybook of COPY (<corpus>/copy/REC04.cpy: line 3)"), "{one}");
 }
 
 /// As `--json`: one document for all files, the same with any number of threads.
