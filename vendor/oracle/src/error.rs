@@ -13,6 +13,7 @@
 // (ii) the Apache License v 2.0. (http://www.apache.org/licenses/LICENSE-2.0)
 //-----------------------------------------------------------------------------
 
+use crate::to_rust_slice;
 use crate::to_rust_str;
 use crate::AssertSend;
 use crate::AssertSync;
@@ -738,6 +739,8 @@ pub struct DbError {
     code: i32,
     offset: u32,
     message: String,
+    // Added for Cobaltite: the message as ODPI-C gives it.
+    message_bytes: Vec<u8>,
     fn_name: Cow<'static, str>,
     action: Cow<'static, str>,
     is_recoverable: bool,
@@ -750,6 +753,7 @@ impl DbError {
             code: err.code,
             offset: err.offset,
             message: to_rust_str(err.message, err.messageLength),
+            message_bytes: to_rust_slice(err.message, err.messageLength).to_vec(),
             fn_name: unsafe { CStr::from_ptr(err.fnName) }.to_string_lossy(),
             action: unsafe { CStr::from_ptr(err.action) }.to_string_lossy(),
             is_recoverable: err.isRecoverable != 0,
@@ -777,10 +781,12 @@ impl DbError {
         F: Into<Cow<'static, str>>,
         A: Into<Cow<'static, str>>,
     {
+        let message: String = message.into();
         DbError {
             code,
             offset,
-            message: message.into(),
+            message_bytes: message.as_bytes().to_vec(),
+            message,
             fn_name: fn_name.into(),
             action: action.into(),
             is_recoverable: false,
@@ -801,6 +807,14 @@ impl DbError {
     /// The error message
     pub fn message(&self) -> &str {
         &self.message
+    }
+
+    /// The error message as bytes, as ODPI-C gives it: for an OCI error in the encoding of the
+    /// connection (see [`Connector::encoding`](crate::Connector::encoding)), for one of ODPI-C in
+    /// UTF-8 (`dpiErrorInfo.encoding`); [`DbError::message`] reads them as UTF-8. For one made by
+    /// [`DbError::new`], the UTF-8 of its message. Added for Cobaltite.
+    pub fn message_bytes(&self) -> &[u8] {
+        &self.message_bytes
     }
 
     /// The public ODPI-C, used by rust-oracle, function name which was called in which the error took place.

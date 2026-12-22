@@ -50,6 +50,7 @@ use std::borrow::ToOwned;
 use std::collections::HashMap;
 use std::fmt;
 use std::mem::MaybeUninit;
+use std::ffi::{CStr, CString};
 use std::ptr;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -175,9 +176,31 @@ pub(crate) struct CommonCreateParamsBuilder {
     edition: Option<String>,
     driver_name: Option<String>,
     stmt_cache_size: Option<u32>,
+    // Added for Cobaltite: dpiCommonCreateParams.encoding and nencoding, null-terminated as
+    // ODPI-C takes them.
+    encoding: Option<CString>,
+    nencoding: Option<CString>,
+}
+
+/// A character set name for ODPI-C, which takes it as a null-terminated string (Added for Cobaltite).
+fn encoding_name(name: &str) -> Result<CString> {
+    if name.is_empty() {
+        return Err(Error::invalid_argument("the name of an encoding is empty"));
+    }
+    CString::new(name).map_err(|_| Error::invalid_argument(format!("the name of an encoding has a NUL character: {:?}", name)))
 }
 
 impl CommonCreateParamsBuilder {
+    pub fn encoding(&mut self, name: &str) -> Result<()> {
+        self.encoding = Some(encoding_name(name)?);
+        Ok(())
+    }
+
+    pub fn nencoding(&mut self, name: &str) -> Result<()> {
+        self.nencoding = Some(encoding_name(name)?);
+        Ok(())
+    }
+
     pub fn events(&mut self, b: bool) {
         self.events = b;
     }
@@ -217,6 +240,14 @@ impl CommonCreateParamsBuilder {
         }
         if let Some(s) = self.stmt_cache_size {
             common_params.stmtCacheSize = s;
+        }
+        // The pointers stay valid while `self` lives, which the callers keep until ODPI-C has
+        // made the connection or the pool.
+        if let Some(ref s) = self.encoding {
+            common_params.encoding = s.as_ptr();
+        }
+        if let Some(ref s) = self.nencoding {
+            common_params.nencoding = s.as_ptr();
         }
         common_params
     }
@@ -458,6 +489,52 @@ impl Connector {
         self
     }
 
+    /// Sets the character set of CHAR data of the connection, an IANA or Oracle name such as
+    /// `JA16SJIS` (`dpiCommonCreateParams.encoding` of ODPI-C). Without it the connection takes
+    /// UTF-8, the default of ODPI-C (`dpiContextCreateParams.defaultEncoding`).
+    ///
+    /// All the text of CHAR data of the connection is then in it: the user name and password,
+    /// the SQL of statements, the values of CHAR, VARCHAR2, LONG and CLOB, the names of columns
+    /// and of bind variables, and the messages of OCI errors. The functions which take or give
+    /// `&str` and `String` still take that text as UTF-8, so with another encoding use those
+    /// which take and give bytes: [`Connection::statement_bytes`], [`Connection::batch_bytes`],
+    /// [`CharBytes`], [`ColumnInfo::name_bytes`], [`DbError::message_bytes`], and for LOB
+    /// locators [`Clob::read_bytes_at`], [`Clob::write_bytes_at`] and [`Clob::append_bytes`]
+    /// (the same on [`Nclob`], in the encoding of NCHAR data).
+    ///
+    /// Characters and bytes: sizes of columns and of `OracleType::Varchar2(n)` binds are in
+    /// characters, and ODPI-C makes their buffers `n` times the longest character of the
+    /// encoding; offsets and amounts of LOBs are in characters as Oracle counts them in a LOB;
+    /// the values themselves are bytes. [`Read`](std::io::Read), [`Write`](std::io::Write) and
+    /// [`SeekInChars`](crate::io::SeekInChars) of `Clob` and `Nclob` take and give UTF-8 and
+    /// count positions as UTF-16, so they fail or miscount with another encoding. Binding by a
+    /// name which is not ASCII is refused when CHAR data is not UTF-8, as names are passed as
+    /// UTF-8; bind such variables by position.
+    ///
+    /// Added for Cobaltite, which connects in the character set of NLS_LANG, as OCI does for
+    /// Pro*COBOL, so that the bytes of host variables reach a database of that character set as
+    /// they are (Database Globalization Support Guide 19, GUID-372A5104).
+    ///
+    /// [`CharBytes`]: crate::sql_type::CharBytes
+    /// [`ColumnInfo::name_bytes`]: crate::ColumnInfo::name_bytes
+    /// [`DbError::message_bytes`]: crate::DbError::message_bytes
+    /// [`Clob::read_bytes_at`]: crate::sql_type::Clob::read_bytes_at
+    /// [`Clob::write_bytes_at`]: crate::sql_type::Clob::write_bytes_at
+    /// [`Clob::append_bytes`]: crate::sql_type::Clob::append_bytes
+    /// [`Nclob`]: crate::sql_type::Nclob
+    pub fn encoding(&mut self, name: &str) -> Result<&mut Connector> {
+        self.common_params.encoding(name)?;
+        Ok(self)
+    }
+
+    /// Sets the character set of NCHAR data of the connection (`dpiCommonCreateParams.nencoding`
+    /// of ODPI-C), as [`Connector::encoding`] does for CHAR data: NCHAR, NVARCHAR2 and NCLOB
+    /// values are then in it. Without it, UTF-8. Added for Cobaltite.
+    pub fn nencoding(&mut self, name: &str) -> Result<&mut Connector> {
+        self.common_params.nencoding(name)?;
+        Ok(self)
+    }
+
     /// Connect an Oracle server using specified parameters
     pub fn connect(&self) -> Result<Connection> {
         let ctxt = Context::new()?;
@@ -559,6 +636,43 @@ impl InnerConn {
     pub fn clear_object_type_cache(&self) -> Result<()> {
         self.objtype_cache.lock()?.clear();
         Ok(())
+    }
+
+    /// The encodings of CHAR and NCHAR data of the connection, as ODPI-C names them
+    /// (`dpiConn_getEncodingInfo`, IANA names such as "UTF-8"). Added for Cobaltite.
+    pub(crate) fn encodings(&self) -> Result<(String, String)> {
+        let mut info = MaybeUninit::uninit();
+        chkerr!(
+            self.ctxt(),
+            dpiConn_getEncodingInfo(self.handle.raw(), info.as_mut_ptr())
+        );
+        let info = unsafe { info.assume_init() };
+        let name = |p: *const std::os::raw::c_char| {
+            if p.is_null() {
+                String::new()
+            } else {
+                unsafe { CStr::from_ptr(p) }.to_string_lossy().into_owned()
+            }
+        };
+        Ok((name(info.encoding), name(info.nencoding)))
+    }
+
+    /// Refuses a bind name which is not ASCII on a connection whose CHAR data is not UTF-8:
+    /// binding by name passes the name as UTF-8, and the names which ODPI-C gives are read as
+    /// UTF-8, so it would not be found, or not be that of the statement. Added for Cobaltite.
+    pub(crate) fn check_bind_name(&self, name: &str) -> Result<()> {
+        if name.is_ascii() {
+            return Ok(());
+        }
+        let (encoding, _) = self.encodings()?;
+        if encoding.eq_ignore_ascii_case("UTF-8") {
+            return Ok(());
+        }
+        Err(Error::invalid_argument(format!(
+            "the bind name {:?} is not ASCII, and the encoding of the connection is {}, not UTF-8, \
+             while names are bound as UTF-8: bind it by its position",
+            name, encoding
+        )))
     }
 }
 
@@ -685,6 +799,13 @@ impl Connection {
         self.conn.handle.raw()
     }
 
+    /// The encodings of CHAR and NCHAR data of the connection, as ODPI-C names them
+    /// (`dpiConn_getEncodingInfo`): "UTF-8" for both by default, or what
+    /// [`Connector::encoding`] and [`Connector::nencoding`] set. Added for Cobaltite.
+    pub fn encodings(&self) -> Result<(String, String)> {
+        self.conn.encodings()
+    }
+
     /// Closes the connection before the end of lifetime.
     ///
     /// This fails when open statements or LOBs exist.
@@ -782,6 +903,15 @@ impl Connection {
     /// # Ok::<(), Error>(())
     /// ```
     pub fn statement<'conn, 'sql>(&'conn self, sql: &'sql str) -> StatementBuilder<'conn, 'sql> {
+        StatementBuilder::new(self, sql.as_bytes())
+    }
+
+    /// As [`Connection::statement`], with the SQL as bytes in the encoding of the connection
+    /// (see [`Connector::encoding`]), which ODPI-C passes as they are. Added for Cobaltite.
+    pub fn statement_bytes<'conn, 'sql>(
+        &'conn self,
+        sql: &'sql [u8],
+    ) -> StatementBuilder<'conn, 'sql> {
         StatementBuilder::new(self, sql)
     }
 
@@ -791,6 +921,16 @@ impl Connection {
     pub fn batch<'conn, 'sql>(
         &'conn self,
         sql: &'sql str,
+        max_batch_size: usize,
+    ) -> BatchBuilder<'conn, 'sql> {
+        BatchBuilder::new(self, sql.as_bytes(), max_batch_size)
+    }
+
+    /// As [`Connection::batch`], with the SQL as bytes in the encoding of the connection (see
+    /// [`Connector::encoding`]). Added for Cobaltite.
+    pub fn batch_bytes<'conn, 'sql>(
+        &'conn self,
+        sql: &'sql [u8],
         max_batch_size: usize,
     ) -> BatchBuilder<'conn, 'sql> {
         BatchBuilder::new(self, sql, max_batch_size)

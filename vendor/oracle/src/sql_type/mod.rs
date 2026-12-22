@@ -22,6 +22,8 @@ use crate::SqlValue;
 
 #[cfg(feature = "chrono")]
 mod chrono;
+// Added for Cobaltite.
+mod char_bytes;
 pub mod collection;
 mod interval_ds;
 mod interval_ym;
@@ -31,6 +33,7 @@ mod oracle_type;
 mod ref_cursor;
 mod timestamp;
 
+pub use self::char_bytes::CharBytes;
 pub use self::interval_ds::IntervalDS;
 pub use self::interval_ym::IntervalYM;
 pub use self::lob::Bfile;

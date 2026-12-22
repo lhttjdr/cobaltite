@@ -117,7 +117,7 @@ impl BindType {
 /// A builder to create a [`Batch`] with various configuration
 pub struct BatchBuilder<'conn, 'sql> {
     conn: &'conn Connection,
-    sql: &'sql str,
+    sql: &'sql [u8],
     batch_size: usize,
     with_batch_errors: bool,
     with_row_counts: bool,
@@ -127,7 +127,7 @@ pub struct BatchBuilder<'conn, 'sql> {
 impl<'conn, 'sql> BatchBuilder<'conn, 'sql> {
     pub(crate) fn new(
         conn: &'conn Connection,
-        sql: &'sql str,
+        sql: &'sql [u8],
         batch_size: usize,
     ) -> BatchBuilder<'conn, 'sql> {
         BatchBuilder {
@@ -796,6 +796,7 @@ impl BatchBindIndex for usize {
 impl BatchBindIndex for &str {
     #[doc(hidden)]
     fn idx(&self, batch: &Batch) -> Result<usize> {
+        batch.conn.conn.check_bind_name(self)?;
         let bindname = self.to_uppercase();
         batch
             .bind_names()
