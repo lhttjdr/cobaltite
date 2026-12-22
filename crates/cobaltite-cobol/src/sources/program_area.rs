@@ -40,7 +40,16 @@ pub struct ProgramArea {
     problems: Vec<AreaProblem>,
     /// See [`ProgramArea::with_dialect`].
     dialect: Option<&'static str>,
+    /// In the dialect IBM, whether the last line of program text left a literal open, and the first
+    /// character of more than one byte in it if it has one: see [`ProgramArea::check_continued_literal`].
+    open_literal: Option<Option<char>>,
 }
+
+/// The last column of the program text in the format VARIABLE: "this implementation restricts the
+/// maximum length of a source line to 250 single-byte or 125 double-byte characters" (Micro Focus,
+/// HRLHLHINTR01U999; Visual COBOL 12.0, Variable Format, OBGYGeKWSP4ZyaeXvNcpBQ), counted in bytes;
+/// cobc 3.2 of GnuCOBOL ignores the text after it (measured with -fformat=variable).
+pub const VARIABLE_LAST_COLUMN: i32 = 250;
 
 /// Lines of program text in fixed format with text past column 72.
 #[derive(Default)]
@@ -60,7 +69,8 @@ pub struct AreaProblem {
     pub resource: Option<String>,
     /// Its number.
     pub line: i32,
-    /// `across`, `bytes` or `UTF-16`.
+    /// `across`, `bytes`, `UTF-16`, `beyond` (text after column 250 of variable format) or `continued`
+    /// (a literal with a multibyte character continued, in the dialect IBM).
     pub kind: &'static str,
     /// The remark, `file: line n: ...`.
     pub text: String,
@@ -133,6 +143,7 @@ impl ProgramArea {
             encoding: None,
             problems: Vec::new(),
             dialect: None,
+            open_literal: None,
         }
     }
 
@@ -203,7 +214,7 @@ impl ProgramArea {
     /// - A character other than a space or a tab across the end of an area: in fixed format after
     ///   column 6, 7 or 72 (not 72 in a comment line, whose text is all comment, nor an ideographic
     ///   space U+3000 across 72, which is blank on both sides, where no literal is open: none which the line
-    ///   leaves open, and not a continuation line), in variable format after column 6 or 7,
+    ///   leaves open, and not a continuation line), in variable format after column 6, 7 or 250 (6 or 7 in a comment line),
     ///   in TANDEM after column 1. Where the columns are bytes ([`ProgramArea::with_byte_columns`]),
     ///   no page found tells in which area the compiler takes a character split so (evidence.md,
     ///   characters-across-the-end-of-an-area; Micro Focus searched from Object COBOL 4.1 to Visual COBOL
@@ -224,6 +235,8 @@ impl ProgramArea {
     ///   which the encoding does not have, one of JIS X 0212 in EUC-JP) before the end of the last area, unless
     ///   only blanks follow it and it ends before that area ends however long it is: the area of the
     ///   text after it is not known.
+    /// - Text after column 250 of a line of variable format, but for GnuCOBOL: [`ProgramArea::check_beyond`].
+    /// - In the dialect IBM, a literal with a multibyte character continued: [`ProgramArea::check_continued_literal`].
     /// - Where the columns are bytes, a source in UTF-16: no page found tells what a column of fixed or
     ///   variable format is there, where a character has two or four bytes. Micro Focus reads such a
     ///   source (SOURCE-ENCODING"UTF16", GUID-8D8BB85B), and its page says nothing of columns; its only
@@ -245,7 +258,7 @@ impl ProgramArea {
         let same = |p: &AreaProblem, r: &RefusedLine| {
             r.resource == p.resource
                 && r.line == p.line
-                && matches!((p.kind, r.kind), ("across", "multibyte") | ("bytes", "bytes") | ("across" | "bytes", "unicode"))
+                && matches!((p.kind, r.kind), ("across", "multibyte") | ("bytes", "bytes") | ("across" | "bytes", "unicode") | ("beyond", "IRECLEN"))
         };
         let mut out: Vec<String> = Vec::new();
         for p in &self.problems {
@@ -273,17 +286,20 @@ impl ProgramArea {
     /// next line (SC28-3117-01, pp. 12 and 48); cobc 3.2 rejects a character of UTF-8 split after column 6
     /// or 7 ("invalid indicator") and keeps the bytes of one split after column 72 up to there, which are
     /// then no character (measured): Cobaltite executes no such bytes.
-    fn across_evidence(&self, end: i32) -> &'static str {
+    fn across_evidence(&self, end: i32) -> String {
         let utf8 = self.encoding.as_deref() == Some("UTF-8");
         match (self.dialect, utf8) {
             (Some("MF"), false) => "Micro Focus says only that the programmer keeps the two halves of a DBCS code together (HRLHLHDBCS01S015; Server Express 4.0 SP2, lhdbcs01.htm) and that area B ends at column 72 counted in bytes (COBCH0570, qfg1742953180060); no page found tells in which area the compiler takes a character split at the end of an area",
             (Some("MF"), true) => "Micro Focus says only that the programmer keeps the two halves of a DBCS code together (HRLHLHDBCS01S015; Server Express 4.0 SP2, lhdbcs01.htm), nothing of a split sequence of UTF-8, and that area B ends at column 72 counted in bytes (COBCH0570, qfg1742953180060); no page found tells in which area the compiler takes a character split at the end of an area",
             (Some("IBM"), false) => "Enterprise COBOL lets no DBCS word, literal or comment run onto the next line (SC27-8713-03, pp. 12, 48, 58 and 117), and no page found tells what the compiler does with a character split at the end of an area",
             (Some("IBM"), true) => "IBM COBOL for Linux on x86 lets no word or literal with a multibyte character run onto the next line (SC28-3117-01, pp. 12 and 48), and no page found tells what the compiler does with a character split at the end of an area",
-            (Some("GC"), true) if end == 72 => "cobc 3.2 of GnuCOBOL keeps the bytes of the character up to column 72 and drops the others (measured), which leaves bytes that are no character of UTF-8, and Cobaltite executes no such bytes",
+            (Some("GC"), true) if end == 72 || end == VARIABLE_LAST_COLUMN => return format!("cobc 3.2 of GnuCOBOL keeps the bytes of the character up to column {end} and drops the others (measured), which leaves bytes that are no character of UTF-8, and Cobaltite executes no such bytes"),
+            // Measured with Shift_JIS after column 250: the lead byte X'82' of あ stays, as in UTF-8.
+            (Some("GC"), false) if end == VARIABLE_LAST_COLUMN => return format!("cobc 3.2 of GnuCOBOL keeps the bytes of the character up to column {end} and drops the others (measured), which leaves bytes that are no character of the encoding, and Cobaltite executes no such bytes"),
             (Some("GC"), _) => "cobc 3.2 of GnuCOBOL rejects such a line (measured)",
             _ => "no page found tells in which area the compiler takes it",
         }
+        .to_string()
     }
 
     /// Where the columns of the dialect are said to be bytes.
@@ -338,12 +354,14 @@ impl ProgramArea {
             SourceFormat::FIXED if comment => &[6, 7],
             SourceFormat::FIXED => &[6, 7, 72],
             SourceFormat::TANDEM => &[1],
+            SourceFormat::VARIABLE if !comment => &[6, 7, VARIABLE_LAST_COLUMN],
             _ => &[6, 7],
         };
         let areas = match format {
             SourceFormat::FIXED => "1 to 6, 7, 8 to 72 and 73 to 80",
             SourceFormat::TANDEM => "1 and from 2",
-            _ => "1 to 6, 7 and from 8",
+            _ if comment => "1 to 6, 7 and from 8",
+            _ => "1 to 6, 7, 8 to 250 and from 251",
         };
         let last = ends[ends.len() - 1];
         let chars: Vec<char> = text.chars().collect();
@@ -397,7 +415,7 @@ impl ProgramArea {
             // Blank on both sides, so in either area the same, unless a literal is open there, which fixed
             // format takes up to column 72: one which the line opens and does not close, or one which a
             // continuation line may go on with.
-            if c == '\u{3000}' && end == 72 && open.is_none() && !continued {
+            if c == '\u{3000}' && (end == 72 || end == VARIABLE_LAST_COLUMN) && open.is_none() && !continued {
                 continue;
             }
             let why = match encoding.as_deref() {
@@ -417,6 +435,130 @@ impl ProgramArea {
             note(&mut self.problems, "across", text);
             return;
         }
+    }
+
+    /// Whether a problem was noted for the line already.
+    fn noted(&self, line: &TokenRef) -> bool {
+        let resource = line.start().resource_name().map(str::to_string);
+        self.problems.iter().any(|p| p.line == line.start().linenumber && p.resource == resource)
+    }
+
+    /// Notes a problem of the line.
+    fn note(&mut self, line: &TokenRef, kind: &'static str, text: String) {
+        let resource = line.start().resource_name().map(str::to_string);
+        let number = line.start().linenumber;
+        let at = format!("{}line {number}", resource.as_deref().map(|r| format!("{r}: ")).unwrap_or_default());
+        self.problems.push(AreaProblem { resource, line: number, kind, text: format!("{at}: {text}") });
+    }
+
+    /// Takes note of text after column 250 of a line of program text in the format VARIABLE, `offset`
+    /// columns on in its line, which is not read as program text ([`VARIABLE_LAST_COLUMN`]). Blanks there
+    /// are no text. For GnuCOBOL it is all: cobc 3.2 ignores the text after column 250 (measured with
+    /// -fformat=variable and -std=default, mf and ibm). Elsewhere [`ProgramArea::problems`] tells it:
+    /// - Micro Focus restricts the line to "250 single-byte or 125 double-byte characters"
+    ///   (HRLHLHINTR01U999; Visual COBOL 12.0, OBGYGeKWSP4ZyaeXvNcpBQ), and no page found tells what
+    ///   the compiler does with text after that (evidence.md, variable-format-column-250);
+    /// - IBM has no format VARIABLE; its extended source format, whose area B ends at column 252
+    ///   (COBOL for Linux on x86 1.2, SC28-3117-01, p. 45), is another format, not supported;
+    /// - for the other dialects no page found gives the length of a line in the format VARIABLE.
+    fn check_beyond(&mut self, line: &TokenRef, offset: i32) {
+        if self.dialect == Some("GC") || self.noted(line) {
+            return;
+        }
+        let mut columns = offset;
+        let mut beyond = None;
+        for c in line.text().chars() {
+            let start = columns;
+            columns = self.advance(start, c);
+            if start >= VARIABLE_LAST_COLUMN && c != ' ' && c != '\t' {
+                beyond = Some(start + 1);
+                break;
+            }
+        }
+        let Some(column) = beyond else { return };
+        let why = match self.dialect {
+            Some("MF") => "Micro Focus restricts a line of variable format to \"250 single-byte or 125 double-byte characters\" (HRLHLHINTR01U999; Visual COBOL 12.0, Variable Format, OBGYGeKWSP4ZyaeXvNcpBQ), and no page found tells what the compiler does with text after that",
+            Some("IBM") => "IBM has no format VARIABLE: its extended source format, whose area B ends at column 252 (COBOL for Linux on x86 1.2, SC28-3117-01, p. 45, SRCFORMAT), is another format, which Cobaltite does not support",
+            _ => "no page of the dialect found gives the length of a line in the format VARIABLE, whose program text Cobaltite ends at column 250, as Micro Focus does (HRLHLHINTR01U999)",
+        };
+        let text = format!(
+            "not supported: text in column {column} of a line in the format VARIABLE, after column 250, where its program \
+             text ends: {why} (evidence.md, variable-format-column-250)"
+        );
+        self.note(line, "beyond", text);
+    }
+
+    /// In the dialect IBM, takes note of a continuation line (`continued`) which goes on with a literal
+    /// that has a character of more than one byte in the encoding of the source, before or after the
+    /// line break: "The following items cannot be continued: ... Alphanumeric literals containing
+    /// multibyte characters, National literals containing multibyte characters" (COBOL for Linux on x86
+    /// 1.2, SC28-3117-01, p. 48; national literals also p. 35); "Alphanumeric literals containing DBCS
+    /// characters" (Enterprise COBOL 6.4, SC27-8713-03, p. 58). A literal in hexadecimal notation, which
+    /// may be continued, has no such character. `comment` lines are skipped; any other line ends what
+    /// the line before left open. The program text ends at column 72, or 250 in the format VARIABLE.
+    fn check_continued_literal(&mut self, line: &TokenRef, format: SourceFormat, offset: i32, comment: bool, continued: bool) {
+        if self.dialect != Some("IBM") || comment || !matches!(format, SourceFormat::FIXED | SourceFormat::VARIABLE) {
+            return;
+        }
+        let before = self.open_literal.take();
+        let end = if format == SourceFormat::FIXED { 72 } else { VARIABLE_LAST_COLUMN };
+        let encoding = self.encoding.clone();
+        let multibyte = |c: char| !c.is_ascii() && encoding.as_deref().is_none_or(|e| encoded_length(c, Some(e)).is_none_or(|n| n > 1));
+        let chars: Vec<char> = line.text().chars().collect();
+        let mut columns = offset;
+        // The delimiter of the open literal, the first character of more than one byte in it, the delimiter
+        // which closed the last one (a doubled one goes on with it), how many literals were opened, and the
+        // first character of more than one byte in the first, which goes on with the line before.
+        let (mut open, mut wide, mut closed, mut opened, mut first_wide) = (None, None, None, 0, None);
+        for (i, &c) in chars.iter().enumerate() {
+            let start = columns;
+            if start >= end {
+                break;
+            }
+            columns = self.advance(start, c);
+            if start < 7 {
+                continue;
+            }
+            match open {
+                Some(d) if c == d => {
+                    open = None;
+                    closed = Some(d);
+                }
+                Some(_) => {
+                    if wide.is_none() && multibyte(c) {
+                        wide = Some(c);
+                        if opened == 1 {
+                            first_wide = first_wide.or(Some(c));
+                        }
+                    }
+                }
+                None if c == '\'' || c == '"' => {
+                    if closed != Some(c) {
+                        opened += 1;
+                        wide = None;
+                    }
+                    open = Some(c);
+                    closed = None;
+                }
+                None if c == '*' && chars.get(i + 1) == Some(&'>') => break,
+                None => closed = None,
+            }
+        }
+        self.open_literal = open.map(|_| wide);
+        let Some(before) = before.filter(|_| continued) else { return };
+        let Some(c) = before.or(first_wide) else { return };
+        if self.noted(line) {
+            return;
+        }
+        let encoding = encoding.as_deref().unwrap_or("UTF-8");
+        let text = format!(
+            "not supported: a continuation line which goes on with a literal that has U+{:04X}, a character of more \
+             than one byte in {encoding}: IBM lets no alphanumeric or national literal containing multibyte characters \
+             be continued (COBOL for Linux on x86 1.2, SC28-3117-01, p. 48; of DBCS characters, Enterprise COBOL 6.4, \
+             SC27-8713-03, p. 58); write the literal on one line",
+            c as u32
+        );
+        self.note(line, "continued", text);
     }
 
     /// With `yes`, the columns of a source are its bytes ([`crate::util::byte_encoding`]), as the dialect
@@ -578,8 +720,17 @@ impl ProgramArea {
                 if !is_starred {
                     let continued = indicator.as_ref().and_then(|i| i.char_at(0)) == Some('-');
                     self.check_columns(line, format, offset, all_comment, continued);
+                    if format == SourceFormat::VARIABLE && !all_comment {
+                        self.check_beyond(line, offset);
+                    }
+                    self.check_continued_literal(line, format, offset, all_comment, continued);
                 }
-                if format == SourceFormat::FIXED {
+                if format == SourceFormat::VARIABLE && !all_comment {
+                    // The program text ends at column 250; the text after it is no program text.
+                    let last = VARIABLE_LAST_COLUMN - offset;
+                    self.extract(line, text_from, Some(last), area, format);
+                    self.extract(line, last.max(text_from), None, Tag::IDENTIFICATION_AREA, format);
+                } else if format == SourceFormat::FIXED {
                     let program_text = self.extract(line, text_from, Some(text_to), area, format);
                     let identification = self.extract(line, text_to, None, Tag::IDENTIFICATION_AREA, format);
                     if let Some(identification) = identification.filter(|_| !line_is_comment) {
