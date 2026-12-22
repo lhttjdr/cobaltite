@@ -760,6 +760,18 @@ fn size_errors() {
     }
 }
 
+/// [IBM] NOT ON SIZE ERROR alone keeps the targets at a size error and skips the phrase: IBM COBOL/370 V1R1 was
+/// certified with no nonconformities (NISTIR 5510 2.7.1 COBOL/370 NIST-94/1081, p. 2-8) against CCVS85 4.2, whose
+/// NC170A MPY-TEST-F2-23 expects the targets unchanged. Java does as the interpreter.
+#[test]
+fn ibm_not_on_size_error_alone_keeps_nistir_5510() {
+    let data = "01 D PIC 99 VALUE 13.\n01 E PIC 99 VALUE 0.\n01 F PIC 9V9 VALUE 0.";
+    let procedure = "ADD 150 TO D NOT ON SIZE ERROR DISPLAY 'NOT' END-ADD DISPLAY D. \
+                     MULTIPLY 999999 BY 999999 GIVING E F ROUNDED NOT ON SIZE ERROR DISPLAY 'NOT' END-MULTIPLY DISPLAY E ' ' F. \
+                     ADD 1 TO D NOT ON SIZE ERROR DISPLAY 'NOT' END-ADD DISPLAY D.";
+    check_groups_by("ibm-not-alone", &[vec![source("NOTALONE", data, procedure)]], &[], Dialect::Ibm);
+}
+
 /// A RENAMES of one edited item is edited as that item is.
 #[test]
 fn renamed_edited_item() {

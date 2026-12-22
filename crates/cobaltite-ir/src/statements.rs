@@ -2088,7 +2088,7 @@ impl Lowerer<'_> {
     }
 
     /// NOT ON SIZE ERROR alone where that is as without a phrase ("If the ON SIZE ERROR phrase is not specified",
-    /// yaGIFm~isanvDJYFRzN45g; Enterprise COBOL 6.4 LR p. 296; RM/COBOL LRM p. 202; ANSI X3.23-1985 VI-68): the targets
+    /// yaGIFm~isanvDJYFRzN45g; RM/COBOL LRM p. 202): the targets
     /// get what they get without it, and a size error skips the phrase ([`Unchecked::REPORTS`]).
     pub(crate) fn reports(&self, s: &Tree) -> bool {
         !s.has_child("onSizeError") && s.has_child("notOnSizeError") && self.rules.not_alone_size_errors == cobaltite_rules::NotAlone::NoPhrase

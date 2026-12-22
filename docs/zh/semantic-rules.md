@@ -370,7 +370,7 @@ Fujitsu 和 Hitachi 没有这样的规则。
   - 例外是 `COMP-5` 或 `COMP-X` 目标：“When either clause is present [ON SIZE ERROR or NOT ON SIZE ERROR], only arithmetic results falling within this range [of the 9s] ... are stored”（gor1gbCfj_mv7KpGDb7mTQ；Server Express 4.0 SP2 的 lhclan s043）。只有 `NOT ON SIZE ERROR` 时，它在长度错误时保持原值，是否长度错误由 9 的个数决定；解释器、本机代码和 Java 都一样。查找记录见 [evidence.md](evidence.md#not-on-size-error-alone)。
   - 翻译为 Java 时也一样：生成的代码在那里抛出相同的消息（`Cobol.undefined`，[java.md](java.md#数字和算术)）；`NOTRUNC` 的二进制数据项不翻译。
   - 其他方言，各自在 cobaltite-rules 和 cobaltite-interp 的 `size_errors.rs` 中测试：
-    - IBM 为 `"cut"`，只有 `NOT ON SIZE ERROR` 时与没有短语相同（Enterprise COBOL 6.4 语言参考 SIZE ERROR phrases 第 296 页 “truncation rules apply”）。
+    - IBM 为 `"cut"`（Enterprise COBOL 6.4 语言参考 SIZE ERROR phrases 第 296 页 “truncation rules apply”），适用于没有任何 SIZE ERROR 短语的语句。只有 `NOT ON SIZE ERROR` 时目标保持原值（`"keep"`）：IBM COBOL/370 V1R1 对 CCVS85 4.2 的认证没有不符合项，而其 NC170A 的 MPY-TEST-F2-23 期望这样（NISTIR 5510 2.7.1，NIST-94/1081；[证据](evidence.md#not-on-size-error-alone-ibm)）。
     - GnuCOBOL 为 `"cut"`，`-std=mf` 和 `-std=ibm`（GC+MF、GC+IBM）也一样；只有 `NOT ON SIZE ERROR` 时目标保持原值（`"keep"`）；用 cobc 3.2 实测，`-std=default`、`cobol85`、`cobol2002`、`cobol2014`、`ibm`、`mf` 和 `rm` 都一样。
     - RM/COBOL 为 `"undefined"`（LRM 第 202 页），但 `size-error-binary = "bytes"`：没有短语的 `COMPUTE` 把 32767 放入 `PIC S9(4) BINARY(2)`，而 `MOVE` 得 2767（LRM 第 19–20 页），所以二进制项保留其字节所能容纳的值，超出字节时未定义。Java 拒绝这样的存放。
     - ISO1985 为 `"undefined"`（ANSI X3.23-1985，VI-68）。只有 `NOT ON SIZE ERROR` 时目标保持原值（`"keep"`），尽管 1985 年的文本把这种情况归入 “not specified”：

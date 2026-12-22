@@ -370,7 +370,7 @@ Fujitsu と Hitachi にはそのような規則はありません。
   - 例外は `COMP-5` と `COMP-X` のターゲットです：「When either clause is present [ON SIZE ERROR or NOT ON SIZE ERROR], only arithmetic results falling within this range [of the 9s] ... are stored」（gor1gbCfj_mv7KpGDb7mTQ、Server Express 4.0 SP2 の lhclan s043）。`NOT ON SIZE ERROR` だけのとき、サイズエラーでは値を保ち、サイズエラーかどうかは 9 の数で決まります。インタプリタ、ネイティブコード、Java とも同じです。調査記録は [evidence.md](evidence.md#not-on-size-error-alone)。
   - Java への翻訳も同じです：生成したコードはそこで同じメッセージを投げます（`Cobol.undefined`、[java.md](java.md#数値と算術)）。`NOTRUNC` のバイナリ項目は翻訳しません。
   - ほかの方言。それぞれ cobaltite-rules と cobaltite-interp の `size_errors.rs` でテストします：
-    - IBM は `"cut"` で、`NOT ON SIZE ERROR` だけのときは句がないときと同じです（Enterprise COBOL 6.4 言語リファレンスの SIZE ERROR phrases、296 ページ "truncation rules apply"）。
+    - IBM は `"cut"` です（Enterprise COBOL 6.4 言語リファレンス SIZE ERROR phrases、296 ページ「truncation rules apply」）。これは SIZE ERROR 句がまったくない文のためのものです。`NOT ON SIZE ERROR` だけのときはターゲットが値を保ちます（`"keep"`）：IBM COBOL/370 V1R1 は CCVS85 4.2 に対して不適合なしで認証され、その NC170A の MPY-TEST-F2-23 がそれを期待します（NISTIR 5510 2.7.1、NIST-94/1081、[根拠](evidence.md#not-on-size-error-alone-ibm)）。
     - GnuCOBOL は `"cut"` で、`-std=mf` と `-std=ibm`（GC+MF、GC+IBM）も同じです。`NOT ON SIZE ERROR` だけのときターゲットは元の値を保ちます（`"keep"`）。cobc 3.2 で実測し、`-std=default`、`cobol85`、`cobol2002`、`cobol2014`、`ibm`、`mf`、`rm` とも同じです。
     - RM/COBOL は `"undefined"`（LRM 202 ページ）ですが、`size-error-binary = "bytes"` です：句のない `COMPUTE` は `PIC S9(4) BINARY(2)` に 32767 を入れ、`MOVE` では 2767 になります（LRM 19–20 ページ）。2 進項目はバイトに収まる値を保ち、超えると未定義です。Java はそのような格納を拒否します。
     - ISO1985 は `"undefined"` です（ANSI X3.23-1985、VI-68）。`NOT ON SIZE ERROR` だけのときはターゲットが値を保ちます（`"keep"`）。1985 年の本文はこの場合を「not specified」に含めていますが、次のとおりです。
