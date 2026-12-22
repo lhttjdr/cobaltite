@@ -2,7 +2,7 @@
 id: T0241
 title: "Solaris/SPARC settings for MF 3.2J programs: big-endian native binary (COMP-5, POINTER), platform unix; documented and tested"
 owner: runtime-engineer
-priority: high (MF 3.2J downstream, user 2026-12-23)
+priority: high (user 2026-12-23)
 size: S
 estimate_h: 0.4
 actual_min: 19

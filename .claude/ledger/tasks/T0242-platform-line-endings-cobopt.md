@@ -2,7 +2,7 @@
 id: T0242
 title: "LINE SEQUENTIAL line endings and COBOPT follow the configured platform, not the host machine"
 owner: runtime-engineer
-priority: high (MF 3.2J on Solaris downstream)
+priority: high
 size: S
 estimate_h: 0.5
 actual_min: 11

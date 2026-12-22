@@ -2,7 +2,7 @@
 id: T0240
 title: "MF:3.2 as a version: the 3.2 (MPE5.0) word table plus TYPEDEF, and 3.2 defaults (MF(10), lock mode 2)"
 owner: grammar-engineer
-priority: high (MF 3.2J downstream, user 2026-12-23)
+priority: high (user 2026-12-23)
 size: M
 estimate_h: 1.0
 actual_min: 15
