@@ -1373,11 +1373,15 @@ fn variable_format_ends_at_column_250() {
 }
 
 /// IBM lets no literal with multibyte characters be continued: "The following items cannot be
-/// continued: ... Alphanumeric literals containing multibyte characters" (COBOL for Linux on x86 1.2,
-/// SC28-3117-01, p. 48); "Alphanumeric literals containing DBCS characters" (Enterprise COBOL 6.4,
-/// SC27-8713-03, p. 58). A character of more than one byte in the encoding of the source, before or
+/// continued: ... DBCS literals, Alphanumeric literals containing multibyte characters" (COBOL for Linux
+/// on x86 1.2, SC28-3117-01, p. 48); "Alphanumeric literals containing DBCS characters" (Enterprise COBOL
+/// 6.4, SC27-8713-03, p. 58). A character of more than one byte in the encoding of the source, before or
 /// after the line break, makes the continuation line refused in the dialect IBM; one of one byte (an
-/// ASCII letter) does not, nor the same literal on one line. MF and GC are not bound by it.
+/// ASCII letter) does not, nor the same literal on one line. A comment line or a blank line between, which
+/// may be anywhere (SC28-3117-01, p. 51), does not end the literal. Micro Focus lets a mixed literal be
+/// continued ("This restriction has been removed", HRLHLHDBCS01S015), but not an N literal ("can not be
+/// split over two lines", HRLHLHDBCS01S012) nor a DBCS literal ("cannot be continued across lines",
+/// HRLHLHDBCS01S013). GC is bound by neither: cobc 3.2 continues such a literal (measured).
 #[test]
 fn ibm_literals_with_multibyte_characters_are_not_continued() {
     let p = Place::new("ibm-continued");
@@ -1387,7 +1391,7 @@ fn ibm_literals_with_multibyte_characters_are_not_continued() {
         std::fs::write(p.0.join("p.cob"), [head.as_bytes(), lines, b"\n", tail.as_bytes()].concat()).unwrap();
         p.run(&[&["run"], arguments, &["p.cob"]].concat())
     };
-    let what = "line 5: not supported: a continuation line which goes on with a literal that has";
+    let what = "line 5: not supported: a continuation line which goes on with a literal that may not be continued: the literal has";
     let continued = |first: &str, second: &str| format!("{first:<72}\n      -    '{second}'.");
     let ibm = ["--format", "FIXED", "--dialect", "IBM"];
     // é before the line break, あ after it.
@@ -1407,9 +1411,63 @@ fn ibm_literals_with_multibyte_characters_are_not_continued() {
     // In the format VARIABLE, the literal goes on from column 250; a comment line between is skipped.
     let lines = format!("{:<250}\n      * note\n      -    'CD'.", "           DISPLAY 'ABé");
     let (code, _, messages) = run(lines.as_bytes(), &["--format", "VARIABLE", "--dialect", "IBM"]);
-    assert!(code != 0 && messages.contains("line 6: not supported: a continuation line which goes on with a literal that has U+00E9"), "{code} {messages}");
+    assert!(code != 0 && messages.contains("line 6: not supported: a continuation line which goes on with a literal that may not be continued: the literal has U+00E9"), "{code} {messages}");
+    // A blank line between, of spaces, and one with a sequence number only.
+    for blank in ["          ", "000100    "] {
+        let lines = format!("{:<72}\n{blank}\n      -    'CD'.", "           DISPLAY 'ABé");
+        let (code, _, messages) = run(lines.as_bytes(), &ibm);
+        assert!(code != 0 && messages.contains("line 6: not supported: a continuation line which goes on with a literal that may not be continued: the literal has U+00E9"), "{blank:?}: {code} {messages}");
+    }
     // In EUC-JP: あ is X'A4A2'.
     let lines = [format!("{:<70}", "           DISPLAY 'AB").as_bytes(), b"\xa4\xa2\n      -    'CD'."].concat();
     let (code, _, messages) = run(&lines, &["--format", "FIXED", "--dialect", "IBM", "--encoding", "EUC-JP"]);
     assert!(code != 0 && messages.contains(&format!("{what} U+3042, a character of more than one byte in EUC-JP")), "{code} {messages}");
+    // N and G literals in Micro Focus, and a G literal in IBM; MF continues a mixed literal (above).
+    for (dialect, prefix, page) in [("MF", "N", "HRLHLHDBCS01S012"), ("MF", "G", "HRLHLHDBCS01S013"), ("IBM", "G", "SC28-3117-01, p. 48")] {
+        let lines = format!("{:<72}\n      -    'うえ'.", format!("           DISPLAY {prefix}'あい"));
+        let (code, out, messages) = run(lines.as_bytes(), &["--format", "FIXED", "--dialect", dialect]);
+        assert!(code != 0 && out.is_empty() && messages.contains("line 5: not supported: a continuation line which goes on with a literal that may not be continued") && messages.contains(page), "{dialect} {prefix}: {code} {out} {messages}");
+    }
+    // XN' is no N literal: the word before goes on into it.
+    let (code, _, messages) = run(continued("           DISPLAY XN'AB", "CD").as_bytes(), &["--format", "FIXED", "--dialect", "MF"]);
+    assert!(!messages.contains("may not be continued"), "{code} {messages}");
+}
+
+/// Where the columns are bytes, a character whose bytes are not known before the end of column 250 of
+/// variable format, where its program text ends (HRLHLHINTR01U999; cobc 3.2, measured), makes the area of
+/// the text after it unknown, as before column 72 of fixed format ([`characters_of_unknown_bytes_in_the_areas`]):
+/// refused when text follows it, or when it may end after column 250 with four bytes, from column 248 on;
+/// taken last on a line up to column 247, and in a comment line. GC with Shift_JIS: a character split at
+/// column 250 is refused with what cobc 3.2 does there, keeping its lead byte X'82' (measured).
+#[test]
+fn characters_of_unknown_bytes_in_variable_format() {
+    let p = Place::new("unknown-bytes-variable");
+    let head = fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.");
+    let tail = fixed("    DISPLAY 'K'.\n    STOP RUN.");
+    let run = |line: &[u8], dialect: &str, encoding: &str| {
+        std::fs::write(p.0.join("p.cob"), [head.as_bytes(), line, b"\n", tail.as_bytes()].concat()).unwrap();
+        p.run(&["run", "--format", "VARIABLE", "--dialect", dialect, "--encoding", encoding, "p.cob"])
+    };
+    let comment = "           DISPLAY 'A'. *> ";
+    for dialect in ["MF", "IBM", "GC"] {
+        // X'FF', no character of EUC-JP, followed by text.
+        let (code, out, messages) = run(&[comment.as_bytes(), b"\xff X"].concat(), dialect, "EUC-JP");
+        let what = format!("line 4: not supported: U+FFFD in column {} of a line in the format VARIABLE", comment.len() + 1);
+        assert!(code != 0 && out.is_empty() && messages.contains(&what), "{dialect}: {code} {out} {messages}");
+        for line in [b"      * \xff X".to_vec(), [comment.as_bytes(), b"\xff  "].concat()] {
+            let (code, out, messages) = run(&line, dialect, "EUC-JP");
+            assert!(code == 0 && out.ends_with("K\n"), "{dialect}: {code} {out} {messages}");
+        }
+        let edge = |column: usize| [format!("{:<width$}", "           DISPLAY 'A'. *>", width = column - 1).as_bytes(), b"\xff"].concat();
+        for column in [246, 247] {
+            let (code, out, messages) = run(&edge(column), dialect, "EUC-JP");
+            assert!(code == 0 && out == "A\nK\n", "{dialect} {column}: {code} {out} {messages}");
+        }
+        let (code, out, messages) = run(&edge(248), dialect, "EUC-JP");
+        assert!(code != 0 && out.is_empty() && messages.contains("line 4: not supported: U+FFFD in column 248"), "{dialect}: {code} {out} {messages}");
+    }
+    let split = [format!("{:<249}", "           DISPLAY 'A").as_bytes(), b"\x82\xa0\n      -    'YZ'."].concat();
+    let (code, out, messages) = run(&split, "GC", "Shift_JIS");
+    assert!(code != 0 && out.is_empty() && messages.contains("line 4: not supported: U+3042 in columns 250 to 251"), "{code} {out} {messages}");
+    assert!(messages.contains("cobc 3.2 of GnuCOBOL keeps the bytes of the character up to column 250") && messages.contains("in a literal which goes on it compiles them"), "{messages}");
 }

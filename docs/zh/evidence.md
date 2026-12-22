@@ -2137,6 +2137,7 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
   - 没有找到说明编译器如何处理第 250 列之后文本的页面：截断、报错还是继续读取。
 - **IBM：没有可变格式。** 其参考格式为固定格式（B 区到第 72 列）或扩展格式（B 区到第 252 列），由 `SRCFORMAT` 选择（COBOL for Linux on x86 1.2，SC28-3117-01，第 45 页）。Cobaltite 的 VARIABLE 是 Micro Focus 的格式；扩展格式不支持，所以在 IBM 方言中第 250 列之后的文本被拒绝。
 - **IBM：续写的字面量。** "The following items cannot be continued: Multibyte user-defined words; DBCS literals; Alphanumeric literals containing multibyte characters; National literals containing multibyte characters"，而十六进制表示的字面量可以续写（SC28-3117-01，第 48 页；国家字面量另见第 35 页）。Enterprise COBOL 6.4 对 DBCS 字符说法相同（SC27-8713-03，第 58 页）。
+- **Micro Focus：续写的 DBCS 字面量。** N 字面量 "can not be split over two lines"（`HRLHLHDBCS01S012`），DBCS 字面量 "cannot be continued across lines"（`HRLHLHDBCS01S013`；Enterprise Developer 2.1；Visual COBOL 3.0 到 11.0 的日文页面相同：「N 定数を複数行にわたって続けることはできない」、「複数行にわたって DBCS 定数を記述することはできない」）。混合字面量可以续写："A mixed literal cannot be continued across lines. This restriction has been removed"（`HRLHLHDBCS01S015`）。据此拒绝；中间的空白行不结束字面量（IBM："A blank line can be anywhere in a program"，SC28-3117-01，第 51 页）。
 - **GnuCOBOL，实测**（cobc 3.2.0，MSYS2 ucrt64；`-fformat=variable`；除注明外源程序为 UTF-8）：
 
 | 情形 | cobc 3.2 |
@@ -2153,5 +2154,5 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
 - **决定**：GC 与 cobc 一样忽略第 250 列之后的文本；MF、IBM 和其他方言拒绝非注释行中该处的非空白文本；跨第 250 列的字符对所有方言都拒绝，GC 也拒绝，因为 cobc 会留下残缺的字节。Pro\*COBOL 保留自己的消息（IRECLEN）。在 IBM 方言中，续写含编码中多字节字符的字面量的续行被拒绝。
 - **查找无结果**（2026-12-22）：
   - 本地 `reference/micro-focus/`（Enterprise Developer 2.1 到 12.0，Visual COBOL 2.0 到 12.0，英文和日文）："250 single-byte"、「最長 250」：只有 `HRLHLHINTR01U999` 和 `HRLHLHINTR01U008`；"too long"、"exceed"：只有 COBSQL（CSQL-F-046，命令行）、OpenESQL（COBDB0101、COBDB0119）的消息和一个示例程序，都与源程序行无关。
-- **测试**：`variable_format_ends_at_column_250`、`ibm_literals_with_multibyte_characters_are_not_continued`、`utf8_characters_across_an_area_are_refused`（apps/cobaltite-cli/tests/input.rs）。
+- **测试**：`variable_format_ends_at_column_250`、`ibm_literals_with_multibyte_characters_are_not_continued`、`characters_of_unknown_bytes_in_variable_format`、`utf8_characters_across_an_area_are_refused`（apps/cobaltite-cli/tests/input.rs）。
 

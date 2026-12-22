@@ -40,9 +40,9 @@ pub struct ProgramArea {
     problems: Vec<AreaProblem>,
     /// See [`ProgramArea::with_dialect`].
     dialect: Option<&'static str>,
-    /// In the dialect IBM, whether the last line of program text left a literal open, and the first
-    /// character of more than one byte in it if it has one: see [`ProgramArea::check_continued_literal`].
-    open_literal: Option<Option<char>>,
+    /// In the dialects IBM and MF, whether the last line of program text left a literal open, the first
+    /// character of more than one byte in it if it has one, and its prefix N or G (else a space): see [`ProgramArea::check_continued_literal`].
+    open_literal: Option<(Option<char>, char)>,
 }
 
 /// The last column of the program text in the format VARIABLE: "this implementation restricts the
@@ -497,28 +497,47 @@ impl ProgramArea {
         self.note(line, "beyond", text);
     }
 
-    /// In the dialect IBM, takes note of a continuation line (`continued`) which goes on with a literal
-    /// that has a character of more than one byte in the encoding of the source, before or after the
-    /// line break: "The following items cannot be continued: ... Alphanumeric literals containing
-    /// multibyte characters, National literals containing multibyte characters" (COBOL for Linux on x86
-    /// 1.2, SC28-3117-01, p. 48; national literals also p. 35); "Alphanumeric literals containing DBCS
-    /// characters" (Enterprise COBOL 6.4, SC27-8713-03, p. 58). A literal in hexadecimal notation, which
-    /// may be continued, has no such character. `comment` lines are skipped; any other line ends what
-    /// the line before left open. The program text ends at column 72, or 250 in the format VARIABLE.
+    /// Takes note of a continuation line (`continued`) which goes on with a literal that may not be
+    /// continued:
+    /// - IBM: one with a character of more than one byte in the encoding of the source, before or after
+    ///   the line break: "The following items cannot be continued: ... DBCS literals, Alphanumeric literals
+    ///   containing multibyte characters, National literals containing multibyte characters" (COBOL for
+    ///   Linux on x86 1.2, SC28-3117-01, p. 48; national literals also p. 35); "DBCS literals, Alphanumeric
+    ///   literals containing DBCS characters" (Enterprise COBOL 6.4, SC27-8713-03, p. 58). A DBCS literal
+    ///   (`G"`) in any case. A literal in hexadecimal notation, which may be continued, has no such character.
+    /// - Micro Focus: an N literal "can not be split over two lines" (HRLHLHDBCS01S012), a DBCS literal (`G"`)
+    ///   "cannot be continued across lines" (HRLHLHDBCS01S013; Enterprise Developer 2.1, and the same in the
+    ///   Japanese pages up to Visual COBOL 11.0). A mixed literal, an alphanumeric one with DBCS characters,
+    ///   may be: "This restriction has been removed" (HRLHLHDBCS01S015).
+    ///
+    /// `comment` lines are skipped, and so are blank lines, which may be anywhere (SC28-3117-01, p. 51);
+    /// any other line ends what the line before left open. The program text ends at column 72, or 250 in
+    /// the format VARIABLE.
     fn check_continued_literal(&mut self, line: &TokenRef, format: SourceFormat, offset: i32, comment: bool, continued: bool) {
-        if self.dialect != Some("IBM") || comment || !matches!(format, SourceFormat::FIXED | SourceFormat::VARIABLE) {
+        let ibm = match self.dialect {
+            Some("IBM") => true,
+            Some("MF") => false,
+            _ => return,
+        };
+        if comment || !matches!(format, SourceFormat::FIXED | SourceFormat::VARIABLE) {
+            return;
+        }
+        let chars: Vec<char> = line.text().chars().collect();
+        // A blank line, from the indicator area on.
+        let indicator_at = self.character_index_for_column(line, 6 - offset);
+        if chars.get(indicator_at..).is_none_or(|rest| rest.iter().all(|c| c.is_whitespace())) {
             return;
         }
         let before = self.open_literal.take();
         let end = if format == SourceFormat::FIXED { 72 } else { VARIABLE_LAST_COLUMN };
         let encoding = self.encoding.clone();
         let multibyte = |c: char| !c.is_ascii() && encoding.as_deref().is_none_or(|e| encoded_length(c, Some(e)).is_none_or(|n| n > 1));
-        let chars: Vec<char> = line.text().chars().collect();
         let mut columns = offset;
-        // The delimiter of the open literal, the first character of more than one byte in it, the delimiter
-        // which closed the last one (a doubled one goes on with it), how many literals were opened, and the
-        // first character of more than one byte in the first, which goes on with the line before.
-        let (mut open, mut wide, mut closed, mut opened, mut first_wide) = (None, None, None, 0, None);
+        // The delimiter of the open literal, its prefix (`N` or `G`, else a space), the first character of
+        // more than one byte in it, the delimiter which closed the last one (a doubled one goes on with it),
+        // how many literals were opened, and the first character of more than one byte in the first, which
+        // goes on with the line before.
+        let (mut open, mut prefix, mut wide, mut closed, mut opened, mut first_wide) = (None, ' ', None, None, 0, None);
         for (i, &c) in chars.iter().enumerate() {
             let start = columns;
             if start >= end {
@@ -545,6 +564,13 @@ impl ProgramArea {
                     if closed != Some(c) {
                         opened += 1;
                         wide = None;
+                        // N" or G", not as the end of a word such as XN".
+                        let p = i.checked_sub(1).map(|j| chars[j].to_ascii_uppercase());
+                        let word_before = i.checked_sub(2).is_some_and(|j| chars[j].is_alphanumeric() || chars[j] == '-');
+                        prefix = match p {
+                            Some(p @ ('N' | 'G')) if !word_before => p,
+                            _ => ' ',
+                        };
                     }
                     open = Some(c);
                     closed = None;
@@ -553,20 +579,28 @@ impl ProgramArea {
                 None => closed = None,
             }
         }
-        self.open_literal = open.map(|_| wide);
-        let Some(before) = before.filter(|_| continued) else { return };
-        let Some(c) = before.or(first_wide) else { return };
+        self.open_literal = open.map(|_| (wide, prefix));
+        let Some((before_wide, before_prefix)) = before.filter(|_| continued) else { return };
         if self.noted(line) {
             return;
         }
-        let encoding = encoding.as_deref().unwrap_or("UTF-8");
-        let text = format!(
-            "not supported: a continuation line which goes on with a literal that has U+{:04X}, a character of more \
-             than one byte in {encoding}: IBM lets no alphanumeric or national literal containing multibyte characters \
-             be continued (COBOL for Linux on x86 1.2, SC28-3117-01, p. 48; of DBCS characters, Enterprise COBOL 6.4, \
-             SC27-8713-03, p. 58); write the literal on one line",
-            c as u32
-        );
+        let why = match (ibm, before_prefix) {
+            (true, 'G') => "IBM lets no DBCS literal be continued (COBOL for Linux on x86 1.2, SC28-3117-01, p. 48; Enterprise COBOL 6.4, SC27-8713-03, p. 58)".to_string(),
+            (true, _) => {
+                let Some(c) = before_wide.or(first_wide) else { return };
+                let encoding = encoding.as_deref().unwrap_or("UTF-8");
+                format!(
+                    "the literal has U+{:04X}, a character of more than one byte in {encoding}: IBM lets no alphanumeric or \
+                     national literal containing multibyte characters be continued (COBOL for Linux on x86 1.2, \
+                     SC28-3117-01, p. 48; of DBCS characters, Enterprise COBOL 6.4, SC27-8713-03, p. 58)",
+                    c as u32
+                )
+            }
+            (false, 'N') => "Micro Focus says that an N literal \"can not be split over two lines\" (HRLHLHDBCS01S012)".to_string(),
+            (false, 'G') => "Micro Focus says that a DBCS literal \"cannot be continued across lines\" (HRLHLHDBCS01S013)".to_string(),
+            (false, _) => return,
+        };
+        let text = format!("not supported: a continuation line which goes on with a literal that may not be continued: {why}; write the literal on one line");
         self.note(line, "continued", text);
     }
 
