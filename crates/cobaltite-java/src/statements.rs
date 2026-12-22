@@ -330,6 +330,11 @@ impl<'a> Translator<'a> {
             Operation::Switch { .. } if self.ir.own_switches && self.world.all.len() > 1 => {
                 return self.no("SET of a switch where each program has switches of its own (SWITCH-TYPE\"1\" of Micro Focus) and the run has more than one program");
             }
+            // [MF] SWITCH-TYPE"2": what a program changed is lost when it ends before another is called (HRCDRHCDIR6V), which
+            // the interpreter refuses where a switch is read so, and Java does not check.
+            Operation::Switch { .. } if self.ir.iso_switches && self.world.all.len() > 1 => {
+                return self.no(crate::ISO_SWITCHES);
+            }
             Operation::Switch { number, on } => {
                 self.switches.insert(*number);
                 self.method.line(format!("CobolSwitches.on[{number}] = {on};"));

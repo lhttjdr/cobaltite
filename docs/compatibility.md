@@ -3372,7 +3372,7 @@ How a directive of Micro Focus is written (HRCDRHCDIR0X and HHBUCHCOMP08 of Visu
 
 Each of the 369 directives which have a syntax diagram in Visual COBOL 11.0, 376 names with their synonyms (371 of its 430 pages, HRCDRHCDIR01) was compared with the options here, by its name, its `NO` form and the values of its parameter. 103 of them had no rule then (2026-12-17) and were refused as unknown, unless their default form was accepted without effect: 62 for .NET and JVM code (`IL…`, `JVM…`, `JAVA-…`, `DOTNET`, `MANAGED-FNC-PARAM-BY`), which Cobaltite does not produce, and 41 others; those which still have none are listed in todo.md.
 
-**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 175 are accepted, 35 are refused in part and 67 are refused whole (`ARITHMETIC"OSVS"` is accepted since 2026-12-22, `LIBRARIAN` and `PANVALET` too, so are `HOSTARITHMETIC`, `NATIVE-FLOATING-POINT` and `SSRANGE"3"` (see the audit below), and `NCHAR` and `JAPANESE` but at level 1; `PARAMCOUNTCHECK` and `PRESERVECASE` are accepted whole since then, see "Undefined cases refused when they happen"). Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
+**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 177 are accepted, 33 are refused in part and 67 are refused whole (`ARITHMETIC"OSVS"` is accepted since 2026-12-22, `LIBRARIAN` and `PANVALET` too, so are `HOSTARITHMETIC`, `NATIVE-FLOATING-POINT` and `SSRANGE"3"` (see the audit below), and `NCHAR` and `JAPANESE` but at level 1; `PARAMCOUNTCHECK` and `PRESERVECASE` are accepted whole since then, see "Undefined cases refused when they happen", and `KEYCHECK` and `STICKY-LINKAGE` too, see "Run-time directives, second batch"). Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
 
 How it was tested:
 
@@ -3415,7 +3415,7 @@ Refused in part (some values, or the `NO` form of a directive which is on by def
 | `CALLFH` | HRCDRHCDIR1N | `"ACUFH"`, `"FHREDIR"`, a handler of the user |
 | `CALLSORT` | HRCDRHCDIR1P | without a value |
 | `CHECKDIV` | HRCDRHCDIR1U | `"ILZERO"` |
-| `COMP` | HRCDRHCDIR1Z | without a value, `"UNPACKED"` |
+| `COMP` | HRCDRHCDIR1Z | `"UNPACKED"` |
 | `CURRENT-DATE` | HRCDRHCDIR2C | without a value, `"DDMMYY"` |
 | `DATACOMPRESS` | HRCDRHCDIR2E | `"1"`, `"3"` |
 | `DBCS` | HRCDRHCDIR2I | without a value |
@@ -3433,8 +3433,7 @@ Refused in part (some values, or the `NO` form of a directive which is on by def
 | `PROTOTYPE` | HRCDRHCDIR7K | `"STRICT"`, `"NORMAL"`, `"REQUIRED"` |
 | `RM` | HRCDRHCDIR5R | `"BEEP"` |
 | `SEQUENTIAL` | HRCDRHCDIR5X | `"ANSI"` |
-| `STICKY-LINKAGE` | HRCDRHCDIR6S | `"2"` |
-| `SWITCH-TYPE` | HRCDRHCDIR6V | `"2"`, `"3"` |
+| `SWITCH-TYPE` | HRCDRHCDIR6V | `"3"` |
 | `SYMBSTART` | HRCDRHCDIR6W | without a value, numbers other than `"0"` and `"1"` |
 | `SOURCEFORMAT` | HRCDRHCDIR63 | without a value, `"TERMINAL"` |
 | `XOPEN` | HRCDRHCDIR7E | `"1"`, which is no level of its page |
@@ -3451,6 +3450,7 @@ The `NO` forms of directives on by default, and `COMP` without a value, each dec
   - `NOREWRITE-LS` (5Q): `OPEN I-O` of a line sequential file is refused. It is taken only from outside the source, as its page does not let it be in `$SET`.
   - `NOCOBOLDIR` (1Y): `cobol.dir` is not read. It is taken only from outside the source, for the same reason.
   - `NOCHECKDIV` (1U), `NOPARAMCOUNTCHECK` (51) and `NOPRESERVECASE` (C9), since 2026-12-22: see "Undefined cases refused when they happen" below.
+  - `NOKEYCHECK` (3Z) and `COMP` without a value (1Z), since 2026-12-22: see "Run-time directives, second batch" below.
 - Accepted with no effect, as what they ask for is what is done here:
   - `NOCANCELLBR` (1Q): it counts only with `COPYLBR`, and `.lbr` libraries are not read.
   - `NODETECT-LOCK` (2N): the record locks of other programs are not seen here.
@@ -3464,8 +3464,6 @@ The `NO` forms of directives on by default, and `COMP` without a value, each dec
 - Refused, with the reason from the page:
   - `NOCANCEL` (CF): the page tells what it does, but also that it is reserved for the internal use of Micro Focus, in source code which Micro Focus provides.
   - `NOCSI`, `NOFASTSORT` and `NOFCD3` (2A, 32, 8P): reserved for the COBOL system.
-  - `NOKEYCHECK` (3Z): the keys of an indexed file are checked when it is opened here.
-  - `COMP` without a value (1Z): the page does not tell what COMP items do when a number does not fit.
 
 **Last page of a report (TERMPAGE, HRCDRHCDIR6Y).** `TERMINATE` now fills the last page with empty lines up to `PAGE LIMIT`, as `TERMPAGE`, the default, has it.
 
@@ -3513,14 +3511,41 @@ Changed by this test:
   - `JSON GENERATE` is refused with it, as the page names only `XML GENERATE`.
   - `PROPERTY` is refused with it, as the external name of a property, which the page then makes upper case, is not made so here.
 - `LITVAL-SIZE` in a program ("$SET: 任意", HRCDRHCDIR47) is refused with that page, as the settings of a program are those before it here; between programs it is taken.
-- Still refused from the same audits: `COMP` without a value (1Z), `NOKEYCHECK` (3Z), `SWITCH-TYPE"2"` (6V), `STICKY-LINKAGE"2"` (6S), `RWHARDPAGE` (5T), `DIRECTIVES-IN-COMMENTS` (2S), `SPZERO` (64) and `DBSPACE"MIXED"` (2J), each with its reason; they are the next batch.
+- Still refused from the same audits: `RWHARDPAGE` (5T), `DIRECTIVES-IN-COMMENTS` (2S), `SPZERO` (64) and `DBSPACE"MIXED"` (2J), each with its reason; they are the next batch.
 - Tests: `micro_focus_run_time_refusals_t0205` in options.rs and the rows of mf_directives.rs; in interp micro_focus.rs `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a`, `comp_packed_hrcdrhcdir1z`, `symbolic_characters_from_zero_hrcdrhcdir6w`, `parameter_count_check_hrcdrhcdir51` and `names_upper_case_without_preservecase_hrcdrhcdirc9`, and PROBE14 of micro_focus_probes.rs; in cobaltite-java micro_focus.rs `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a` and `parameter_count_check_off_hrcdrhcdir51`; in cobaltite-cli compile.rs `parameter_count_check_off_is_not_supported` and the program `division-undefined-mf.cbl`.
+
+**Run-time directives, second batch (T0216, 2026-12-22).** Four more directives of the audits are accepted; what their pages leave open is refused when the program reaches it.
+
+- `COMP` without a value (HRCDRHCDIR1Z): the code for binary `COMP` items works "in a way which is not that of ANSI in the case of numeric overflow", and the page does not tell how.
+  - A number which does not fit a binary item (`COMP`, `COMP-4`, `BINARY`) is refused when `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `COMPUTE` (with `ON SIZE ERROR` or without) or `MOVE` stores it, and also by `ACCEPT` (`FROM DATE` and the like, the environment) and `INITIALIZE ... REPLACING`; what fits is stored as without it. `UNSTRING` into a binary item, and `ACCEPT` of a line into one, are refused for Micro Focus anyway (the item "has to have USAGE DISPLAY").
+  - Why stores other than arithmetic, and `COMP-4` and `BINARY`, are covered, and why "treating COMP items as COMP-X" does not define the result: [evidence.md](evidence.md), T0216.
+  - With `COMP"DISPLAY"` or `"PACKED"` it does not count ("COMP は無効"); `NOCOMP` is the default; `$SET` only before the first program ("Initial").
+  - Java and compiled programs do not check it, so they refuse a program with it.
+- `NOKEYCHECK` (HRCDRHCDIR3Z): the file handler does not check the keys of an indexed file at `OPEN`, and only I/O which names a key that does not match gets 3/9.
+  - Here the keys of a file are those of the program. Keys which do not match show only as records which do not fit them when `OPEN` reads the file (a value twice in a key without `DUPLICATES`); `KEYCHECK`, the default, gives 39 there.
+  - With `NOKEYCHECK` that `OPEN` is refused, by `run` and by compiled programs, as the page does not tell what I/O which names no key does with such a file. Files whose keys match, and other 39s, are as with `KEYCHECK`.
+  - `NOKEYCHECK` lets a program name only some of the alternate keys of a file (mgfile of Server Express 4.0 SP2). Where the file keeps an order of its records for the others, which is not read without them, its `OPEN` is refused too; otherwise it is opened.
+  - Java refuses an indexed file with it. `$SET` can have it anywhere, here between programs.
+- `SWITCH-TYPE"2"` (HRCDRHCDIR6V): the switches of ISO 2002, which all programs of the run unit share.
+  - What A sets, B sees when A calls it; what B sets, A sees when B comes back; programs which were active when A ended see what A set.
+  - "If A ends before B is called, what A changed is lost", and the page does not tell what is left: `run` refuses a program called after A ended when it reads a switch which A set last.
+  - Java and compiled programs refuse `SET` of a switch with it where the run has more than one program. `"3"` stays refused; `DIALECT"BS2000-OFFLOAD"`, which sets `"2"`, stays refused for its other directives.
+- `STICKY-LINKAGE"2"` (HRCDRHCDIR6S): a call keeps the links of all records of the `LINKAGE SECTION`, also of parameters which it does not pass, unless the program is in its initial state (its first call, or after `CANCEL`), when they have none.
+  - The example of the page "runs to its end": `run` and compiled programs do so. Java keeps the links in the fields of its classes, tested with a call without the parameter.
+  - A link kept from a call which passed the parameter `BY CONTENT` is to the copy made for that call, which the page does not describe after it: `run` refuses the call which would keep it, and Java and compiled programs refuse such a program in a run which passes copies.
+  - `$SET` only before the first program ("Initial").
+- Tests:
+  - `micro_focus_run_time_directives_t0216` in options.rs and the rows of mf_directives.rs;
+  - `unchecked_keys_hrcdrhcdir3z` in cobaltite-runtime keyed.rs;
+  - interp mf_run_time_directives.rs: `comp_without_value_overflow_hrcdrhcdir1z`, `iso_switches_hrcdrhcdir6v`, `sticky_linkage_2_hrcdrhcdir6s`, `key_check_hrcdrhcdir3z`;
+  - `run_time_directives_t0216` in cobaltite-java micro_focus.rs;
+  - cobaltite-cli compile.rs: `comp_and_iso_switches_are_not_supported` and the programs `sticky-linkage-2-mf.cbl` and `nokeycheck-mf.cbl`.
 
 **Switches of each program (SWITCH-TYPE, HRCDRHCDIR6V).** With Micro Focus each program has switches of its own, as SWITCH-TYPE"1", the default, has it:
 
 - A program starts with the switches as the run started, at its first call and after a `CANCEL`.
 - What it sets it keeps for its next call; other programs do not see it.
-- `SWITCH-TYPE"2"` (ISO 2002) is refused: its page does not tell what is lost of the shared switches when a program ends. `"3"` (BS2000) is refused too.
+- `SWITCH-TYPE"2"` (ISO 2002) shares them, see "Run-time directives, second batch" above. `"3"` (BS2000) is refused.
 - `run` does this. `java` and `compile` keep one set for the run, so they refuse `SET` of a switch where a run has more than one program.
 - Other dialects keep one set of switches for the run, as before.
 
@@ -4339,7 +4364,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   are not parameters, so that what `SET ADDRESS` gave them is gone in the next call. `STICKY-LINKAGE"1"` unlinks only the
   parameters of the entry point which is called, and the others keep their address; as `ENTRY` with `USING` is refused,
   those are the parameters of the header. `STICKY-LINKAGE"2"`, with which a call does not unlink the parameters which it does
-  not pass either, is refused, as those are not kept from one call to the next here. Java refuses records which are
+  not pass either, keeps all links but in the initial state (see "Run-time directives, second batch"). Java refuses records which are
   unlinked in a program which is called.
 - `BYTE-MODE-MOVE` of Micro Focus (HRCDRHCDIR8G): a `MOVE` from an alphanumeric item or group to one which starts
   within it, after its start, moves one byte after the other, so that what was moved is moved again:

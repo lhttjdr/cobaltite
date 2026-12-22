@@ -2431,7 +2431,7 @@ Micro Focus の指令の書き方（Visual COBOL 11.0 の HRCDRHCDIR0X と HHBUC
 
 Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 376 の名前、430 ページ中 371 ページ、HRCDRHCDIR01）を 1 つずつ、名前、`NO` の形、パラメータの値でここのオプションと照らし合わせました。そのうち 103 には当時（2026-12-17）規則がなく、既定の形が効果なしで受け入れられる場合を除き、未知の指令として拒否していました：62 は .NET と JVM のコード用（`IL…`、`JVM…`、`JAVA-…`、`DOTNET`、`MANAGED-FNC-PARAM-BY`）で、Cobaltite はそのようなコードを生成しません。残りは 41 で、まだ規則のないものは todo.md に挙げています。
 
-**すべての指令を 1 つずつ実測（2026-12-19）。** Visual COBOL 11.0 日本語マニュアルにページがある 277 個の指令のうち、175 個は受け付け、35 個は一部を拒否、67 個は全体を拒否します（`ARITHMETIC"OSVS"` は 2026-12-22 から受け付けます。`LIBRARIAN` と `PANVALET` も同様で、`HOSTARITHMETIC`、`NATIVE-FLOATING-POINT`、`SSRANGE"3"`（下記の再監査を参照）も同様です。`NCHAR` と `JAPANESE` もレベル 1 以外は同様です。`PARAMCOUNTCHECK` と `PRESERVECASE` はその時から全体を受け付けます。「未定義の場合は起きたときに拒否」を参照）。拒否される形式にはすべて理由が付きます。理由なしで拒否されるのは、ページが許さない形式だけです（下記参照）。
+**すべての指令を 1 つずつ実測（2026-12-19）。** Visual COBOL 11.0 日本語マニュアルにページがある 277 個の指令のうち、177 個は受け付け、33 個は一部を拒否、67 個は全体を拒否します（`ARITHMETIC"OSVS"` は 2026-12-22 から受け付けます。`LIBRARIAN` と `PANVALET` も同様で、`HOSTARITHMETIC`、`NATIVE-FLOATING-POINT`、`SSRANGE"3"`（下記の再監査を参照）も同様です。`NCHAR` と `JAPANESE` もレベル 1 以外は同様です。`PARAMCOUNTCHECK` と `PRESERVECASE` はその時から全体を受け付けます。「未定義の場合は起きたときに拒否」を参照。`KEYCHECK` と `STICKY-LINKAGE` も同様です。「実行時の指令、第 2 弾」を参照）。拒否される形式にはすべて理由が付きます。理由なしで拒否されるのは、ページが許さない形式だけです（下記参照）。
 
 テストの方法：
 
@@ -2474,7 +2474,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 | `CALLFH` | HRCDRHCDIR1N | `"ACUFH"`、`"FHREDIR"`、ユーザー独自のハンドラー |
 | `CALLSORT` | HRCDRHCDIR1P | 値なし |
 | `CHECKDIV` | HRCDRHCDIR1U | `"ILZERO"` |
-| `COMP` | HRCDRHCDIR1Z | 値なし、`"UNPACKED"` |
+| `COMP` | HRCDRHCDIR1Z | `"UNPACKED"` |
 | `CURRENT-DATE` | HRCDRHCDIR2C | 値なし、`"DDMMYY"` |
 | `DATACOMPRESS` | HRCDRHCDIR2E | `"1"`、`"3"` |
 | `DBCS` | HRCDRHCDIR2I | 値なし |
@@ -2492,8 +2492,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 | `PROTOTYPE` | HRCDRHCDIR7K | `"STRICT"`、`"NORMAL"`、`"REQUIRED"` |
 | `RM` | HRCDRHCDIR5R | `"BEEP"` |
 | `SEQUENTIAL` | HRCDRHCDIR5X | `"ANSI"` |
-| `STICKY-LINKAGE` | HRCDRHCDIR6S | `"2"` |
-| `SWITCH-TYPE` | HRCDRHCDIR6V | `"2"`、`"3"` |
+| `SWITCH-TYPE` | HRCDRHCDIR6V | `"3"` |
 | `SYMBSTART` | HRCDRHCDIR6W | 値なし、`"0"` と `"1"` 以外の数 |
 | `SOURCEFORMAT` | HRCDRHCDIR63 | 値なし、`"TERMINAL"` |
 | `XOPEN` | HRCDRHCDIR7E | `"1"`（ページにないレベル） |
@@ -2510,6 +2509,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
   - `NOREWRITE-LS`（5Q）：行順ファイルの `OPEN I-O` を拒否します。ページが `$SET` での指定を認めないため、ソースの外からだけ受け付けます。
   - `NOCOBOLDIR`（1Y）：`cobol.dir` を読みません。同じ理由で、ソースの外からだけ受け付けます。
   - `NOCHECKDIV`（1U）、`NOPARAMCOUNTCHECK`（51）、`NOPRESERVECASE`（C9）は 2026-12-22 から：下記の「未定義の場合は起きたときに拒否」を参照。
+  - `NOKEYCHECK`（3Z）と値なしの `COMP`（1Z）は 2026-12-22 から：下記の「実行時の指令、第 2 弾」を参照。
 - 受け付けるが効果なし（求める動作がここでの動作と同じため）：
   - `NOCANCELLBR`（1Q）：`COPYLBR` のときだけ効きますが、ここでは `.lbr` ライブラリを読みません。
   - `NODETECT-LOCK`（2N）：ここでは他のプログラムのレコードロックは見えません。
@@ -2523,8 +2523,6 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 - 拒否（ページにある理由付き）：
   - `NOCANCEL`（CF）：ページは何をするかを述べていますが、Micro Focus の内部使用のために予約され、Micro Focus が提供するソース コードに現れるとも述べています。
   - `NOCSI`、`NOFASTSORT`、`NOFCD3`（2A、32、8P）：COBOL システム用に予約されています。
-  - `NOKEYCHECK`（3Z）：ここでは索引ファイルのキーをオープン時に検査します。
-  - 値なしの `COMP`（1Z）：数が収まらないとき COMP 項目がどうなるか、ページに書かれていません。
 
 **報告書の最後のページ（TERMPAGE、HRCDRHCDIR6Y）。** デフォルトの `TERMPAGE` のとおり、`TERMINATE` は最後のページを `PAGE LIMIT` まで空行で埋めるようになりました。
 
@@ -2572,14 +2570,41 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
   - これがあると `JSON GENERATE` は拒否します。ページは `XML GENERATE` しか挙げていないためです。
   - これがあると `PROPERTY` は拒否します。ページはそのときプロパティの外部名を大文字にしますが、ここではそうしないためです。
 - プログラムの中の `LITVAL-SIZE`（「$SET：任意」、HRCDRHCDIR47）は、そのページを理由に拒否します。ここではプログラムの設定はその前の設定だからです。プログラムの間では受け付けます。
-- 同じ監査から拒否のままのもの：値なしの `COMP`（1Z）、`NOKEYCHECK`（3Z）、`SWITCH-TYPE"2"`（6V）、`STICKY-LINKAGE"2"`（6S）、`RWHARDPAGE`（5T）、`DIRECTIVES-IN-COMMENTS`（2S）、`SPZERO`（64）、`DBSPACE"MIXED"`（2J）。それぞれ理由があり、次の一括で扱います。
+- 同じ監査から拒否のままのもの：`RWHARDPAGE`（5T）、`DIRECTIVES-IN-COMMENTS`（2S）、`SPZERO`（64）、`DBSPACE"MIXED"`（2J）。それぞれ理由があり、次の一括で扱います。
 - テスト：options.rs の `micro_focus_run_time_refusals_t0205` と mf_directives.rs の各行。interp の micro_focus.rs の `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a`、`comp_packed_hrcdrhcdir1z`、`symbolic_characters_from_zero_hrcdrhcdir6w`、`parameter_count_check_hrcdrhcdir51`、`names_upper_case_without_preservecase_hrcdrhcdirc9` と、micro_focus_probes.rs の PROBE14。cobaltite-java の micro_focus.rs の `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a` と `parameter_count_check_off_hrcdrhcdir51`。cobaltite-cli の compile.rs の `parameter_count_check_off_is_not_supported` とプログラム `division-undefined-mf.cbl`。
+
+**実行時の指令、第 2 弾（T0216、2026-12-22）。** 監査で残っていた指令をさらに 4 つ受け付けます。ページが定めていない場合は、プログラムがそこに達したときに拒否します。
+
+- 値なしの `COMP`（HRCDRHCDIR1Z）：2 進の `COMP` 項目のコードは「数値オーバーフローの場合に ANSI 規格ではない方法で動作」し、その方法をページは述べていません。
+  - `ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`COMPUTE`（`ON SIZE ERROR` の有無を問わない）または `MOVE` が、2 進の項目（`COMP`、`COMP-4`、`BINARY`）に収まらない数を格納するときに拒否します。`ACCEPT`（`FROM DATE` など、環境）と `INITIALIZE ... REPLACING` も同じです。2 進の項目への `UNSTRING` と 1 行の `ACCEPT` は、Micro Focus ではもともと拒否します（項目は「USAGE DISPLAY でなければならない」）。収まる数は指令なしと同じに格納します。
+  - 算術以外の格納と `COMP-4`、`BINARY` も対象とする理由、「COMP 項目を COMP-X として扱う」が結果を定めない理由：[evidence.md](evidence.md) の T0216。
+  - `COMP"DISPLAY"` か `"PACKED"` と一緒では効きません（「COMP は無効」）。デフォルトは `NOCOMP` で、`$SET` は最初のプログラムの前だけです（「最初の行」）。
+  - Java とコンパイルしたプログラムはこれを検査しないので、これを指定したプログラムを拒否します。
+- `NOKEYCHECK`（HRCDRHCDIR3Z）：ファイル ハンドラーは `OPEN` で索引ファイルのキーを検査せず、一致しないキーを明示的に参照する入出力だけが 3/9 になります。
+  - ここではファイルのキーはプログラムのキーです。一致しないキーは、`OPEN` がファイルを読むときに、キーに合わないレコード（`DUPLICATES` のないキーで同じ値が 2 回）としてだけ現れます。デフォルトの `KEYCHECK` はそこで 39 を返します。
+  - `NOKEYCHECK` ではその `OPEN` を `run` でもコンパイルしたプログラムでも拒否します。キーを参照しない入出力がそのようなファイルに何をするかを、ページが述べていないからです。キーが一致するファイルとほかの 39 は `KEYCHECK` と同じです。
+  - `NOKEYCHECK` では、プログラムはファイルの代替キーの一部だけを指定できます（Server Express 4.0 SP2 の mgfile）。ファイルが残りのキーのためにレコードの順序を持っていて、それらのキーなしでは読めない場合は、その `OPEN` も拒否します。そうでなければオープンします。
+  - Java はこれを指定した索引ファイルを拒否します。`$SET` はどこでもよく、ここではプログラムの間です。
+- `SWITCH-TYPE"2"`（HRCDRHCDIR6V）：ISO 2002 のスイッチで、実行単位のすべてのプログラムが共有します。
+  - A が設定したものは A が B を呼び出すと B に見え、B が設定したものは B が戻ると A に見えます。A が終了したときに活動中だったプログラムには A の設定が見えます。
+  - 「A が終了してから B が呼び出されると、A で変更された内容は失われます」が、何が残るかをページは述べていません。A の終了後に呼び出されたプログラムが、最後に A が設定したスイッチを読むと、`run` は拒否します。
+  - 実行に複数のプログラムがあるとき、Java とコンパイルしたプログラムはこれを指定したスイッチの `SET` を拒否します。`"3"` は拒否のままです。`"2"` を設定する `DIALECT"BS2000-OFFLOAD"` は、ほかの指令のために拒否のままです。
+- `STICKY-LINKAGE"2"`（HRCDRHCDIR6S）：呼び出しは連絡節のすべてのレコードのリンクを保ちます。呼び出しが渡さないパラメーターも同じです。ただしプログラムが初期状態（最初の呼び出し、`CANCEL` の後）のときは、リンクはありません。
+  - ページの例は「プログラムの終わりまで正常に実行されます」。`run` とコンパイルしたプログラムはそうなります。Java はクラスのフィールドにリンクを保ちます。パラメーターを渡さない呼び出しでテストしています。
+  - パラメーターを `BY CONTENT` で渡した呼び出しから保たれたリンクは、その呼び出しのために作ったコピーを指し、呼び出しの後の内容をページは述べていません。`run` はそのリンクを引き継ぐ呼び出しを拒否し、Java とコンパイルしたプログラムは、コピーを渡す実行ではそのようなプログラムを拒否します。
+  - `$SET` は最初のプログラムの前だけです（「最初の行」）。
+- テスト：
+  - options.rs の `micro_focus_run_time_directives_t0216` と mf_directives.rs の各行
+  - cobaltite-runtime keyed.rs の `unchecked_keys_hrcdrhcdir3z`
+  - interp mf_run_time_directives.rs：`comp_without_value_overflow_hrcdrhcdir1z`、`iso_switches_hrcdrhcdir6v`、`sticky_linkage_2_hrcdrhcdir6s`、`key_check_hrcdrhcdir3z`
+  - cobaltite-java micro_focus.rs の `run_time_directives_t0216`
+  - cobaltite-cli compile.rs：`comp_and_iso_switches_are_not_supported` と、プログラム `sticky-linkage-2-mf.cbl` と `nokeycheck-mf.cbl`
 
 **プログラムごとのスイッチ（SWITCH-TYPE、HRCDRHCDIR6V）。** Micro Focus では、デフォルトの SWITCH-TYPE"1" のとおり、各プログラムが自分のスイッチを持ちます：
 
 - 最初に呼ばれたときと `CANCEL` の後、スイッチは実行開始時の状態です。
 - 設定したスイッチは次の呼び出しまで保たれ、ほかのプログラムからは見えません。
-- `SWITCH-TYPE"2"`（ISO 2002）は拒否します。プログラムが終わったとき共有のスイッチの何が失われるかをページが書いていないためです。`"3"`（BS2000）も拒否します。
+- `SWITCH-TYPE"2"`（ISO 2002）はスイッチを共有します。上記の「実行時の指令、第 2 弾」を参照。`"3"`（BS2000）は拒否します。
 - `run` はこのとおり実行します。`java` と `compile` は実行全体で 1 組のスイッチしか持たないため、プログラムが複数ある実行ではスイッチの `SET` を拒否します。
 - ほかの方言は従来どおり実行全体で 1 組です。
 
@@ -3002,7 +3027,7 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
 - Micro Focus の `HOST-NUMMOVE` と `HOST-NUMCOMPARE`（HRCDRHCDIR8U、8T）：`USAGE DISPLAY` の数字項目からの `MOVE`、およびそのような項目との比較は、その文字が有効な数値でないときプログラムを停止させます。ページは、そのような転記と比較の「サブセット」についてメインフレームと同じで「100%」ではないとしか述べておらず、同じ文の中でランタイム エラー 163 を避けるとも、メインフレームで S0C7 になる場合にそれを返すとも書いています。Server Express 1.0 と 2.0 は値 `"1"` と `"2"` を挙げていますが、その働きは書いていません。有効な数値は指定しないときと同じく転記・比較されます。比較の算術式の中の項目も含み、関数の引数の中の項目は含みません。Java はそのような比較を拒否します。
 - Micro Focus の `PERFORM-TYPE`（HRCDRHCDIR53；Object COBOL 4.1、Server Express 1.0 と 2.0 の cyadir）：`"OSVS"`、`"VSC2"`、`"COBOL370"`、`"ENTCOBOL"`、`"OS390"`、および `"RM"` では、手続きの終わりは、そこで終わってまだ戻っていないどの `PERFORM` からも戻り、最後のものが先です：そのような終わりにはそれぞれバケットがあり、`PERFORM` が格納し、終わりが読み取ってクリアします（HRCDRHCDIR6T）。そのため、内側の `PERFORM` から外側の終わりへの `GO TO` は外側から戻りますが、デフォルトの `"MF"` では先へ進みます。マニュアルが何が起こるかを示していないところでは、プログラムを停止させます：同じ場所で終わる `PERFORM` が二つ（`"RM"` では一つ）より多いとき；`PERFORM` が戻る前に再び実行されたとき（範囲の外へ `GO TO` してまた戻った場合など）；`"RM"` 以外で、節とその最後の段落の `PERFORM` が同時にあるとき。それらの終わりを Server Express 2.0 は同じ場所、Visual COBOL 11.0 は別の場所としています。`DIALECT"MVS"` のページだけが挙げる `PERFORM-TYPE"MVS"`（HRCDRHCDIRB8。Visual COBOL 11.0、Object COBOL 4.1、Server Express 1.0 から 2.2 SP1 の `PERFORM-TYPE` のページにはない）は拒否します。Java は `"MF"` 以外を拒否します。
 - Micro Focus の `STICKY-PERFORM`（HRCDRHCDIR6T）：`PERFORM-TYPE"OSVS"` またはそれに類するもの、あるいは `"RM"` では、`EXIT PROGRAM` と `GOBACK` がバケットをクリアしないので、プログラムが戻っていなかったものは次の呼び出しでも残ります。`CANCEL` はそれをクリアします。`PERFORM-TYPE"MF"` では効果がありません。
-- Micro Focus の `STICKY-LINKAGE`（HRCDRHCDIR6S）：指定しないときは、呼び出しのたびに、連絡節のうちパラメーターでないレコードのリンクを解除するので、`SET ADDRESS` で与えたアドレスは次の呼び出しではなくなります。`STICKY-LINKAGE"1"` は呼び出された入口点のパラメーターのリンクだけを解除し、ほかはアドレスを保ちます。`USING` 付きの `ENTRY` は拒否するので、それは見出しのパラメーターです。呼び出しが渡さないパラメーターのリンクも解除しない `STICKY-LINKAGE"2"` は拒否します。ここではそれらを呼び出しから次の呼び出しまで保たないからです。Java は、呼び出されるプログラムの中でリンクを解除されるレコードを拒否します。
+- Micro Focus の `STICKY-LINKAGE`（HRCDRHCDIR6S）：指定しないときは、呼び出しのたびに、連絡節のうちパラメーターでないレコードのリンクを解除するので、`SET ADDRESS` で与えたアドレスは次の呼び出しではなくなります。`STICKY-LINKAGE"1"` は呼び出された入口点のパラメーターのリンクだけを解除し、ほかはアドレスを保ちます。`USING` 付きの `ENTRY` は拒否するので、それは見出しのパラメーターです。呼び出しが渡さないパラメーターのリンクも解除しない `STICKY-LINKAGE"2"` は、初期状態のとき以外はすべてのリンクを保ちます（「実行時の指令、第 2 弾」を参照）。Java は、呼び出されるプログラムの中でリンクを解除されるレコードを拒否します。
 - Micro Focus の `BYTE-MODE-MOVE`（HRCDRHCDIR8G）：英数字項目または集団から、その中で、その先頭より後ろから始まる項目への `MOVE` は、1 バイトずつ転記するので、転記したものがまた転記されます：`MOVE X(1:5) TO X(2:5)` は `X` 全体をその最初の文字にします。指定しないとき（デフォルト）は、一度に複数のバイトを転記し、その数はシステムによるので、そのような `MOVE` はプログラムを止めます。右寄せの項目へのものと、そのような受け取り側の後にさらに受け取り側があるものも止めます。それらが送り出し側の元の内容を受け取るのか、そのときの内容を受け取るのか分からないからです。ほかの方言は、転記する前に送り出し側を取っておきます。Java は、項目が重なり得るそのような転記を拒否します。
 - Micro Focus の `NODYNAM`（HRCDRHCDIR8O）：`CANCEL` は、リテラルで呼び出されたプログラムにも項目で呼び出されたプログラムにも、何もしません。
 - Micro Focus の `MAPNAME`（HRCDRHCDIR8X）：一番外側のプログラムの名前と、リテラルによる `CALL` の名前を 8 文字に切り詰め、先頭の数字を英字にし（`0` は `J`、`1` から `9` は `A` から `I`）、各ハイフンを `0` にします。ほかのプログラムの中にあるプログラムの名前は変えないので、名前がこれで変わり、しかもそのようなプログラムの名前である `CALL` は拒否します。名前がこれで変わる `CANCEL` と `SET ... TO ENTRY`（そのページは何も述べていません）、およびこれで同じ名前になる一番外側のプログラム 2 つも拒否します。一番外側のプログラムにだけある `ENTRY` の名前も変えます。このページはネイティブ COBOL でのみサポートとしているので、`cobaltite java` は拒否します。

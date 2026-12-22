@@ -211,6 +211,7 @@ impl Machine<'_> {
     /// What GnuCOBOL makes of a line for an item which is not just text.
     /// Without cutting it off first.
     pub(crate) fn put_converted(&mut self, to: &Place, range: std::ops::Range<usize>, line: &[u8]) -> Result1<()> {
+        self.comp_fits_typed(to, &range, line)?;
         statements::put_converted(&to.kind, &mut self.memory[range], line, &to.name).map_err(not_accepted)
     }
 
@@ -284,7 +285,10 @@ impl Machine<'_> {
             Input::EscapeKey => (self.escape_key(), 4),
             _ => from.clock().expect("is the date or the time").of(&now),
         };
-        move_to(&to.kind, &mut self.memory[range], Source::Literal(Decimal::new(number, 0), digits))?;
+        let source = Source::Literal(Decimal::new(number, 0), digits);
+        // [MF] COMP without a value: ACCEPT FROM DATE into a binary item too small for it (HRCDRHCDIR1Z).
+        self.comp_fits(to, &range, source)?;
+        move_to(&to.kind, &mut self.memory[range], source)?;
         Ok(())
     }
 }

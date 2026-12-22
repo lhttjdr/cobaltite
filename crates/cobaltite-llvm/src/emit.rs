@@ -514,6 +514,24 @@ impl<'a> Gen<'a> {
             self.refuse(format_args!("{} with NOPARAMCOUNTCHECK and parameters, as compiled code does not check the number of arguments of a call (HRCDRHCDIR51)", p.name));
             self.program = before;
         }
+        // [MF] COMP without a value (HRCDRHCDIR1Z): the interpreter refuses a store of a number which does not fit a binary
+        // item when it happens; compiled code does not check it.
+        for (i, p) in programs.iter().enumerate().filter(|(_, p)| p.comp_overflow_undefined) {
+            let before = self.program;
+            self.program = i;
+            self.refuse(format_args!("{} with the directive COMP without a value, as compiled code does not refuse a store of a number which does not fit a binary item (HRCDRHCDIR1Z)", p.name));
+            self.program = before;
+        }
+        // [MF] STICKY-LINKAGE"2" (HRCDRHCDIR6S): a link kept from a call which passed a copy BY CONTENT is to what was made
+        // for that call; the interpreter refuses the call which would use it, compiled code would read the old copy.
+        if programs.iter().any(|p| p.passes_copies()) {
+            for (i, p) in programs.iter().enumerate().filter(|(_, p)| p.keeps_all_links()) {
+                let before = self.program;
+                self.program = i;
+                self.refuse(format_args!("{} with STICKY-LINKAGE\"2\" in a run which passes copies (BY CONTENT or of literals), as compiled code does not refuse a link kept to such a copy (HRCDRHCDIR6S)", p.name));
+                self.program = before;
+            }
+        }
         let records = self.external_records();
         self.external_count = records.len();
         let described = self.described_data();
@@ -1288,6 +1306,18 @@ impl<'a> Gen<'a> {
             };
             let name = self.text(&based.name);
             let (ptr, _, present) = self.parameter_if_present(n);
+            // [MF] STICKY-LINKAGE"2": a parameter which the call does not pass keeps its address, as the interpreter's
+            // `tell_addresses` (HRCDRHCDIR6S).
+            if based.kept {
+                let (have, join) = (self.label(), self.label());
+                self.line(format!("br i1 {present}, label %{have}, label %{join}"));
+                self.start(&have);
+                let address = self.call("i64", "cbl_address_of", &format!("ptr %ctx, ptr {ptr}, i32 {name}"));
+                self.put_address(&based.pointer, &address);
+                self.line(format!("br label %{join}"));
+                self.start(&join);
+                continue;
+            }
             let (have, none, join) = (self.label(), self.label(), self.label());
             self.line(format!("br i1 {present}, label %{have}, label %{none}"));
             self.start(&have);
@@ -1961,6 +1991,11 @@ impl<'a> Gen<'a> {
             // switches of the run here are not (HRCDRHCDIR6V).
             Operation::Switch { .. } if self.programs[self.program].own_switches && self.programs.len() > 1 => {
                 self.refuse("SET of a switch where each program has switches of its own (SWITCH-TYPE\"1\" of Micro Focus) and the run has more than one program");
+            }
+            // [MF] SWITCH-TYPE"2": what a program changed is lost when it ends before another is called (HRCDRHCDIR6V), which
+            // the interpreter refuses where a switch is read so; compiled code does not check it.
+            Operation::Switch { .. } if self.programs[self.program].iso_switches && self.programs.len() > 1 => {
+                self.refuse("SET of a switch where the programs share them as ISO 2002 has it (SWITCH-TYPE\"2\" of Micro Focus) and the run has more than one program: what a program changed is lost when it ends before another is called, which only the interpreter checks (HRCDRHCDIR6V)");
             }
             Operation::Switch { number, on } => self.line(format!("call void @cbl_set_switch(ptr %ctx, i32 {number}, i1 {on})")),
             Operation::SortBegin { file, after } => {

@@ -167,11 +167,39 @@ impl Machine<'_> {
     pub(crate) fn switch(&self, number: u8) -> Result1<bool> {
         let switch = match self.programs[self.current.program].own_switches {
             true => self.loaded[self.current.program].as_ref().expect("it was called").switches[number as usize],
-            false => self.switches[number as usize],
+            false => {
+                // [MF] SWITCH-TYPE"2": "if A ends before B is called, what A changed is lost" (HRCDRHCDIR6V), and what is
+                // left the page does not tell. Those which were active when A ended see what it changed.
+                if let Some((set_at, lowest)) = self.switch_setters[number as usize] {
+                    if lowest < set_at && self.callers.len() > lowest {
+                        return Err(Problem::Text(lost_switch(number)));
+                    }
+                }
+                self.switches[number as usize]
+            }
         };
         switch.ok_or_else(|| {
             Problem::Text(format!("the program needs switch {number}, but there are no `switches` in the description of the input"))
         })
+    }
+
+    /// [MF] After a SET of a switch: with SWITCH-TYPE"2" the program which set a shared switch is told, until another
+    /// sets it (HRCDRHCDIR6V); see `switch`.
+    pub(crate) fn set_by_program(&mut self, number: u8) {
+        let programs = self.programs;
+        let program = &programs[self.current.program];
+        if !program.own_switches {
+            let depth = self.callers.len();
+            self.switch_setters[number as usize] = program.iso_switches.then_some((depth, depth));
+        }
+    }
+
+    /// The program with `depth` programs before it is executed again, as those after it came back or were given up:
+    /// they have ended, see `set_by_program`.
+    pub(crate) fn came_back_to(&mut self, depth: usize) {
+        for (_, lowest) in self.switch_setters.iter_mut().flatten() {
+            *lowest = (*lowest).min(depth);
+        }
     }
 
     /// The switch which SET changes: that of the program, if it has its own, or that of all.
@@ -366,4 +394,12 @@ impl Machine<'_> {
         }
         Ok(true)
     }
+}
+
+/// [MF] Why a switch is not read with SWITCH-TYPE"2" (HRCDRHCDIR6V), see `Machine::switch`.
+pub(crate) fn lost_switch(number: u8) -> String {
+    format!(
+        "not supported: switch {number} is read by a program which was called after the program which set it last had ended: \
+         with SWITCH-TYPE\"2\" of Micro Focus what that program changed is lost, and what is left its page does not tell (HRCDRHCDIR6V)"
+    )
 }

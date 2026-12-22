@@ -44,6 +44,7 @@ pub(crate) fn index(rules: &Rules, bytes: Option<u64>) -> Number {
 pub fn shape(f: &crate::File, rules: &Rules) -> cobaltite_runtime::connection::Shape {
     let keyed = f.keyed.as_ref().map(|k| cobaltite_runtime::connection::KeyedShape {
         access: k.access,
+        unchecked_keys: !k.checks_keys,
         keys: k.keys.clone(),
         digits: match k.number.as_ref().map(|n| &*n.kind) {
             Some(cobaltite_runtime::Kind::Number(n)) => Some(n.digits),

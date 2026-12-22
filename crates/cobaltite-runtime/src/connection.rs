@@ -54,6 +54,10 @@ pub struct KeyedShape {
     pub keys: Vec<Key>,
     /// Of the RELATIVE KEY, if it is a number.
     pub digits: Option<u32>,
+    /// [MF] NOKEYCHECK (HRCDRHCDIR3Z): keys which do not match those of the file are not a 39 at OPEN, see
+    /// [`KeyedFile::without_key_check`].
+    #[serde(default)]
+    pub unchecked_keys: bool,
 }
 
 /// A file, or for the interpreter the work file of a SORT, which is `S`.
@@ -70,7 +74,8 @@ impl<S> Opened<S> {
                 let file = KeyedFile::new(shape.organization, k.access, k.keys.clone(), shape.largest, shape.rules)
                     .with_fits(shape.fits)
                     .optional(shape.is_optional)
-                    .optional_for_update(shape.is_optional_for_update);
+                    .optional_for_update(shape.is_optional_for_update)
+                    .without_key_check(k.unchecked_keys);
                 Opened::Keyed(match k.digits {
                     Some(digits) => file.with_digits(digits),
                     None => file,
@@ -129,6 +134,15 @@ impl<S> Opened<S> {
             Opened::Sequential(f) => f.is_open(),
             Opened::Keyed(f) => f.is_open(),
             Opened::Sort(_) => false,
+        }
+    }
+
+    /// [MF] After an OPEN which gave 39: why it is refused instead, if the file has NOKEYCHECK and its keys did not
+    /// match those of the file (HRCDRHCDIR3Z), see [`KeyedFile::without_key_check`].
+    pub fn refused_open(&self, name: &str) -> Option<String> {
+        match self {
+            Opened::Keyed(f) => f.refused_open(name),
+            _ => None,
         }
     }
 

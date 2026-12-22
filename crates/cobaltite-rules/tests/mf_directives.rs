@@ -51,7 +51,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR1W", "COBFSTATCONV", Whole, &["COBFSTATCONV"], &["NOCOBFSTATCONV"]),
     ("HRCDRHCDIR1X", "COBIDY", Accepted, &[], &["COBIDY", "NOCOBIDY", r#"COBIDY"IDY""#]),
     ("HRCDRHCDIR1Y", "COBOLDIR", Accepted, &[], &["COBOLDIR", "NOCOBOLDIR"]),
-    ("HRCDRHCDIR1Z", "COMP", Partly, &["COMP", r#"COMP"UNPACKED""#], &["NOCOMP", r#"COMP"BINARY""#, r#"COMP"DISPLAY""#, r#"COMP"PACKED""#]),
+    ("HRCDRHCDIR1Z", "COMP", Partly, &[r#"COMP"UNPACKED""#], &["COMP", "NOCOMP", r#"COMP"BINARY""#, r#"COMP"DISPLAY""#, r#"COMP"PACKED""#]),
     ("HRCDRHCDIR20", "COMP-5", Accepted, &[], &[r#"COMP-5"2""#, r#"COMP-5"1""#]),
     ("HRCDRHCDIR21", "COMP-6", Accepted, &[], &[r#"COMP-6"2""#, r#"COMP-6"1""#, r#"COMP-6"3""#]),
     ("HRCDRHCDIR23", "CONFIRM", Accepted, &[], &["CONFIRM", "NOCONFIRM"]),
@@ -112,7 +112,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR3V", "ISO2002", Whole, &["ISO2002", r#"ISO2002"1""#, r#"ISO2002"2""#], &["NOISO2002"]),
     ("HRCDRHCDIR3W", "IXNLSKEY", Whole, &["IXNLSKEY"], &["NOIXNLSKEY"]),
     ("HRCDRHCDIR3X", "IXNUMKEY", Whole, &["IXNUMKEY"], &["NOIXNUMKEY"]),
-    ("HRCDRHCDIR3Z", "KEYCHECK", Partly, &["NOKEYCHECK"], &["KEYCHECK"]),
+    ("HRCDRHCDIR3Z", "KEYCHECK", Accepted, &[], &["KEYCHECK", "NOKEYCHECK"]),
     ("HRCDRHCDIR40", "KEYCOMPRESS", Partly, &[r#"KEYCOMPRESS"1""#, r#"KEYCOMPRESS"2""#, r#"KEYCOMPRESS"4""#], &[r#"KEYCOMPRESS"0""#]),
     ("HRCDRHCDIR41", "LINE-COUNT", Accepted, &[], &["LINE-COUNT", "NOLINE-COUNT", r#"LINE-COUNT"1""#, r#"LINE-COUNT"60""#, r#"LINE-COUNT"2""#]),
     ("HRCDRHCDIR42", "LINKCHECK", Accepted, &[], &["LINKCHECK", "NOLINKCHECK"]),
@@ -184,10 +184,10 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR65", "SQL", Accepted, &[], &["SQL", "NOSQL"]),
     ("HRCDRHCDIR6Q", "SSRANGE", Accepted, &[], &["SSRANGE", "NOSSRANGE", r#"SSRANGE"1""#, r#"SSRANGE"2""#, r#"SSRANGE"3""#]),
     ("HRCDRHCDIR6R", "STDERR", Accepted, &[], &["STDERR", "NOSTDERR"]),
-    ("HRCDRHCDIR6S", "STICKY-LINKAGE", Partly, &[r#"STICKY-LINKAGE"2""#], &["NOSTICKY-LINKAGE", r#"STICKY-LINKAGE"1""#]),
+    ("HRCDRHCDIR6S", "STICKY-LINKAGE", Accepted, &[], &["NOSTICKY-LINKAGE", r#"STICKY-LINKAGE"1""#, r#"STICKY-LINKAGE"2""#]),
     ("HRCDRHCDIR6T", "STICKY-PERFORM", Accepted, &[], &["STICKY-PERFORM", "NOSTICKY-PERFORM"]),
     ("HRCDRHCDIR6U", "SUPFF", Accepted, &[], &["SUPFF", "NOSUPFF"]),
-    ("HRCDRHCDIR6V", "SWITCH-TYPE", Partly, &[r#"SWITCH-TYPE"2""#, r#"SWITCH-TYPE"3""#], &[r#"SWITCH-TYPE"1""#]),
+    ("HRCDRHCDIR6V", "SWITCH-TYPE", Partly, &[r#"SWITCH-TYPE"3""#], &[r#"SWITCH-TYPE"1""#, r#"SWITCH-TYPE"2""#]),
     ("HRCDRHCDIR6W", "SYMBSTART", Partly, &["SYMBSTART"], &[r#"SYMBSTART"1""#, r#"SYMBSTART"0""#]),
     ("HRCDRHCDIR6Y", "TERMPAGE", Accepted, &[], &["TERMPAGE", "NOTERMPAGE"]),
     ("HRCDRHCDIR6Z", "TESTCOVER", Accepted, &[], &["TESTCOVER", "NOTESTCOVER"]),
@@ -312,7 +312,7 @@ fn apply(form: &str) -> Vec<String> {
 fn each_directive_of_the_list() {
     assert_eq!(DIRECTIVES.len(), 277);
     let count = |v: Verdict| DIRECTIVES.iter().filter(|d| d.2 == v).count();
-    assert_eq!([count(Whole), count(Partly), count(Accepted)], [67, 35, 175]);
+    assert_eq!([count(Whole), count(Partly), count(Accepted)], [67, 33, 177]);
     for &(page, name, verdict, refused, accepted) in DIRECTIVES {
         assert!(page.starts_with("HRCDRHCDIR") || page.starts_with("GUID-"), "{name}: {page}");
         assert_eq!(verdict == Accepted, refused.is_empty(), "{name} ({page})");

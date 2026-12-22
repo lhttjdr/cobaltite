@@ -35,6 +35,10 @@ pub struct Based {
     /// only the parameters of the entry point which is called are, and others keep their address:
     /// so it is here, as ENTRY is not supported, and a program has one.
     pub unlinked: bool,
+    /// A call which does not pass the parameter keeps its address: STICKY-LINKAGE"2" of Micro Focus, with which
+    /// all records of the LINKAGE SECTION keep their links unless the program is in its initial state, at its first
+    /// call or after a CANCEL, when they are NULL (HRCDRHCDIR6S).
+    pub kept: bool,
 }
 
 /// What a pointer is set to, or compared with.
@@ -142,7 +146,8 @@ impl Lowerer<'_> {
         let pointer = self.pointer(&format!("ADDRESS OF {name}"))?;
         let item = &self.program.items[id];
         let unlinked = parameter.is_none() && item.section == Section::Linkage && !self.is_based(id) && self.program.settings.keeps_links == Some(false);
-        self.based.push(Based { name, record: id, pointer, parameter, unlinked });
+        let kept = parameter.is_some() && self.program.settings.keeps_all_links;
+        self.based.push(Based { name, record: id, pointer, parameter, unlinked, kept });
         Ok(Area::Based(self.based.len() - 1))
     }
 

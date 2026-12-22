@@ -217,6 +217,10 @@ pub struct Settings {
     /// the parameters of the records of the LINKAGE SECTION, `Some(false)` without it, when it
     /// unlinks all (HRCDRHCDIR6S). `None` for others.
     pub keeps_links: Option<bool>,
+    /// STICKY-LINKAGE"2" of Micro Focus: a call keeps the links of all records of the LINKAGE SECTION, also of the
+    /// parameters which it does not pass, unless the program is in its initial state, at its first call or after a
+    /// CANCEL (HRCDRHCDIR6S). [`Settings::keeps_links`] is then `Some(true)` as well.
+    pub keeps_all_links: bool,
     /// IDENTIFIERLEN of Micro Focus: how much of a name counts, 30 or 31 characters, or 62 or 128
     /// bytes, its default (GUID-E0DE015B). `None` for others.
     pub identifier_length: Option<usize>,
@@ -292,6 +296,19 @@ pub struct Settings {
     /// started when it is first called and after a CANCEL, and what it does to them is kept for its next
     /// call; what other programs do to theirs it does not see (HRCDRHCDIR6V). Otherwise all programs share them.
     pub own_switches: bool,
+    /// SWITCH-TYPE"2" of Micro Focus: the switches are those of ISO 2002, which all programs of the run unit share; but
+    /// "if A ends before B is called, what A changed is lost" (HRCDRHCDIR6V), and what is left then the page does not
+    /// tell, so that a program which reads such a switch is refused when it does, see `Program::iso_switches` in
+    /// cobaltite-ir. [`Settings::own_switches`] is then false.
+    pub iso_switches: bool,
+    /// NOKEYCHECK of Micro Focus: the file handler does not check at OPEN that the keys of an indexed file are those
+    /// of the program, and only I/O which names a key that does not match gets 3/9 (HRCDRHCDIR3Z); see
+    /// `Keyed::checks_keys` in cobaltite-ir. KEYCHECK, the default, gives 3/9 at OPEN.
+    pub checks_keys: bool,
+    /// COMP of Micro Focus without a value: what the code for COMP items does when a number does not fit them is not
+    /// that of ANSI, and the page does not tell what it is (HRCDRHCDIR1Z), so that such a store is refused when it
+    /// happens; see `Program::comp_overflow_undefined` in cobaltite-ir.
+    pub comp_overflow_undefined: bool,
     /// ALPHASTART of Micro Focus: the number of the first character in the order of the computer, which the
     /// numbers in an ALPHABET clause count from, 1 (the default, as the standard has it) or 0 (HRCDRHCDIR15).
     pub alphabet_start: u8,
@@ -692,6 +709,14 @@ enum Effect {
     SignDiscard(bool),
     CommandLineLinkage(bool),
     ParameterCountCheck(bool),
+    /// STICKY-LINKAGE"2" (HRCDRHCDIR6S).
+    KeepAllLinks,
+    /// SWITCH-TYPE"2" (`true`) or "1" (HRCDRHCDIR6V).
+    IsoSwitches(bool),
+    /// KEYCHECK and NOKEYCHECK (HRCDRHCDIR3Z).
+    KeyCheck(bool),
+    /// COMP without a value (`true`) and NOCOMP (HRCDRHCDIR1Z).
+    CompOverflow(bool),
     PreserveCase(bool),
     /// LINKAGE or NOLINKAGE of the translator of CICS, if one is given.
     CicsLinkage(Option<bool>),
@@ -844,6 +869,7 @@ impl Settings {
             sticky_perform: false,
             area_check: false,
             keeps_links,
+            keeps_all_links: false,
             identifier_length,
             ignores_cancel: false,
             maps_names: false,
@@ -869,6 +895,9 @@ impl Settings {
             restricts_go_to: false,
             next_sentence_continues: false,
             own_switches: fast_init,
+            iso_switches: false,
+            checks_keys: true,
+            comp_overflow_undefined: false,
             alphabet_start: 1,
             symbol_start: 1,
             old_blank_line: false,
@@ -938,6 +967,12 @@ impl Settings {
             None => self.source_unknown = self.source_encoding != Encoding::Utf,
             Some(false) => {}
         }
+    }
+
+    /// COMP without a value counts while COMP items are binary: with COMP"DISPLAY", "PACKED" or "UNPACKED" it does not
+    /// ("COMP は無効", HRCDRHCDIR1Z), see [`Settings::comp_overflow_undefined`].
+    pub fn comp_overflow_is_undefined(&self) -> bool {
+        self.comp_overflow_undefined && !matches!(self.rules.storage.comp, Some(crate::Comp::Display | crate::Comp::Packed | crate::Comp::Decimal))
     }
 
     pub fn start_anew(&self) -> bool {
@@ -1178,7 +1213,11 @@ impl Settings {
             Effect::PerformDepth(depth) => self.perform_depth = depth,
             Effect::StickyPerform(is_sticky) => self.sticky_perform = is_sticky,
             Effect::AreaCheck(checks) => self.area_check = checks,
-            Effect::KeepLinks(keeps) => self.keeps_links = Some(keeps),
+            Effect::KeepLinks(keeps) => (self.keeps_links, self.keeps_all_links) = (Some(keeps), false),
+            Effect::KeepAllLinks => (self.keeps_links, self.keeps_all_links) = (Some(true), true),
+            Effect::IsoSwitches(iso) => (self.own_switches, self.iso_switches) = (!iso, iso),
+            Effect::KeyCheck(checks) => self.checks_keys = checks,
+            Effect::CompOverflow(undefined) => self.comp_overflow_undefined = undefined,
             Effect::IgnoreCancel(ignores) => self.ignores_cancel = ignores,
             Effect::MapNames(maps) => self.maps_names = maps,
             Effect::ByteModeMove(by_bytes) => self.byte_mode_move = by_bytes,
@@ -2361,7 +2400,7 @@ const GNUCOBOL_ASSIGN_EXTERNAL: [(&str, &str); 3] = [ASSIGN_EXTERNAL[0], ASSIGN_
 
 /// Those of Micro Focus which can be anywhere in a source. The others only count before the first
 /// program: "$SET" in the description of each.
-const ANYWHERE: &[&str] = &["APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS", "ZEROLENGTHFALSE", "NOZEROLENGTHFALSE", "FPROUNDING", "NOFPROUNDING", "MFCOMMENT", "NOMFCOMMENT", "ACUCOMMENT", "NOACUCOMMENT", "SAA", "NOSAA", "LOCALSOURCEFORMAT", "NOLOCALSOURCEFORMAT", "EOF1A", "NOEOF1A", "NULLESCAPE", "NONULLESCAPE", "ALPHALITCONT", "BINLIT", "LITVALSIZE", "PRESERVECASE", "NOPRESERVECASE"];
+const ANYWHERE: &[&str] = &["KEYCHECK", "NOKEYCHECK", "SWITCHTYPE", "APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS", "ZEROLENGTHFALSE", "NOZEROLENGTHFALSE", "FPROUNDING", "NOFPROUNDING", "MFCOMMENT", "NOMFCOMMENT", "ACUCOMMENT", "NOACUCOMMENT", "SAA", "NOSAA", "LOCALSOURCEFORMAT", "NOLOCALSOURCEFORMAT", "EOF1A", "NOEOF1A", "NULLESCAPE", "NONULLESCAPE", "ALPHALITCONT", "BINLIT", "LITVALSIZE", "PRESERVECASE", "NOPRESERVECASE"];
 
 /// What DIALECT sets, as after `$SET`, from the page of each dialect, in its order (HRCDRHCDIR2P).
 /// The page of MF has APOST and QUOTE, and each is told to be the default (HRCDRHCDIR19, 5E);
@@ -2808,8 +2847,18 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // PRESERVECASE"). cobaltite-ir upper-cases them; JSON GENERATE, which the page does not name, and PROPERTY
         // (cobaltite-semantics) are refused with it.
         ("NOPRESERVECASE", None) => Effect::PreserveCase(false),
-        ("NOKEYCHECK", None) => Refused("as the keys of an indexed file are checked when it is opened here (HRCDRHCDIR3Z)"),
-        ("COMP", None) => Refused("as its page does not tell what COMP items do when a number does not fit (HRCDRHCDIR1Z)"),
+        // HRCDRHCDIR3Z: with NOKEYCHECK the file handler does not check the keys at OPEN, and I/O which names a key
+        // that does not match gets 3/9. Keys that do not match are found here only when the records are read at OPEN
+        // (cobaltite-runtime keyed.rs), and what other I/O does with such a file the page does not tell: so such an
+        // OPEN is refused when it happens (`Keyed::checks_keys` in cobaltite-ir). Where the keys match, nothing changes.
+        ("NOKEYCHECK", None) => Effect::KeyCheck(false),
+        ("KEYCHECK", None) => Effect::KeyCheck(true),
+        // HRCDRHCDIR1Z: with COMP without a value the code for binary COMP items is not that of ANSI "in the case of
+        // numeric overflow", which the page does not describe: a store of a number which does not fit such an item
+        // is refused when it happens (`Program::comp_overflow_undefined` in cobaltite-ir). With COMP"DISPLAY",
+        // "PACKED" or "UNPACKED" COMP items are not binary, and nothing is refused ("COMP は無効").
+        ("COMP", None) => Effect::CompOverflow(true),
+        ("NOCOMP", None) => Effect::CompOverflow(false),
         // HRCDRHCDIR1Y: cobol.dir is read, or not, where the directives are gathered (`directives.rs`); not in $SET.
         ("COBOLDIR" | "NOCOBOLDIR", None) => Effect::OnlyOutside("in the source, as its page does not let it be in $SET (HRCDRHCDIR1Y)"),
         // HRCDRHCDIR1Q: only with COPYLBR, as .lbr libraries are not read here.
@@ -2888,8 +2937,11 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // SWITCH-TYPE"3" is for the switches TSW-n and USW-n of BS2000 COBOL, with an add-on of BS2000
         // for the run-time system (HRCDRHCDIR6V).
         // SWITCH-TYPE"2", the switches of ISO 2002, which all programs of the run unit share: but "if A ends
-        // before B is called, what A changed is lost", and the page does not tell what that is.
-        ("SWITCHTYPE", Some("2")) => Refused("as its page does not tell what is lost of the switches which all programs share when a program ends (HRCDRHCDIR6V)"),
+        // before B is called, what A changed is lost", and the page does not tell what is left. So a program which
+        // reads a switch which a program that has ended since set, and was called after it ended, is refused when it
+        // does (cobaltite-interp); what the others read is defined. SWITCH-TYPE"1" is the default.
+        ("SWITCHTYPE", Some("1")) => Effect::IsoSwitches(false),
+        ("SWITCHTYPE", Some("2")) => Effect::IsoSwitches(true),
         ("SWITCHTYPE", Some("3")) => Refused("as it needs the add-on of BS2000 for the run-time system (HRCDRHCDIR6V)"),
         // GUID-A34A0AD2 of Visual COBOL 11.0 (and Enterprise Developer 11.0), which no copy here had until
         // it was fetched on 2026-12-17: RETURN-CODE is COMP, the default, or COMP-5, in native COBOL only.
@@ -3288,8 +3340,9 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("AREACHECK", _) if is_plain => Effect::AreaCheck(true),
         ("NOAREACHECK", _) if is_plain => Effect::AreaCheck(false),
         ("STICKYLINKAGE", Some("1")) => Effect::KeepLinks(true),
-        // With "2" a call does not unlink the parameters which it does not pass either.
-        ("STICKYLINKAGE", Some("2")) => Refused("as parameters which a call does not pass are not kept from the call before"),
+        // HRCDRHCDIR6S: with "2" a call keeps the links of all records of the LINKAGE SECTION, also of the parameters
+        // which it does not pass, unless the program is in its initial state (at its first call, after a CANCEL).
+        ("STICKYLINKAGE", Some("2")) => Effect::KeepAllLinks,
         ("NOSTICKYLINKAGE", _) if is_plain => Effect::KeepLinks(false),
         // ADV "has no effect unless FILETYPE"11" is set" (HRCDRHCDIR7J of Visual COBOL 8.0 and
         // 11.0, cyadir of Object COBOL 4.1 and Server Express 1.0 and 2.0), and FILETYPE"11" is
@@ -4652,11 +4705,12 @@ mod tests {
         let osvs = ["NOANS85", "COBFSTATCONV", "HOSTFD", "INDD\"SYSIN 80 R\"", "ODOOSVS", "OUTDD\"SYSOUT 121 R\""];
         let vsc2 = ["NOANS85", "COBFSTATCONV", "HOSTFD", "INDD\"SYSIN 80 R\"", "OUTDD\"SYSOUT 121 R\""];
         let mvs = ["COBFSTATCONV", "FLAGAS\"S\"", "NOFLAGSTD", "HOSTFD", "INDD\"SYSIN 80 R\"", "OUTDD\"SYSOUT 121 R\"", "PERFORMTYPE\"MVS\""];
-        let bs2000 = |switches: &'static str| vec!["NOANS85", "BS2000", "FLAGAS\"S\"", "NOFLAGSTD", "ISO2002", switches];
+        // SWITCHTYPE"2", which BS2000-OFFLOAD sets, is taken since T0216 (HRCDRHCDIR6V).
+        let bs2000 = |switches: Option<&'static str>| [&["NOANS85", "BS2000", "FLAGAS\"S\"", "NOFLAGSTD", "ISO2002"][..], switches.as_slice()].concat();
         let saa = ["NOCOBOLDIR", "COMS85", "FLAGCD\"W\"", "NESTCALL", "ODOOSVS"];
         let wanted: &[(&str, Vec<&str>)] = &[
             ("ANS85", vec![]),
-            ("BS2000-OFFLOAD", bs2000("SWITCHTYPE\"2\"")),
+            ("BS2000-OFFLOAD", bs2000(None)),
             ("ISO2002", vec!["NOANS85", "ISO2002"]),
             ("MF", vec![]),
             ("ACU", vec![]),
@@ -4672,7 +4726,7 @@ mod tests {
             ("ENTCOBOL", mainframe.to_vec()),
             ("MVS", mvs.to_vec()),
             ("OS390", mainframe.to_vec()),
-            ("BS2000", bs2000("SWITCHTYPE\"3\"")),
+            ("BS2000", bs2000(Some("SWITCHTYPE\"3\""))),
             ("SAA1", [&["NOANS85"][..], &saa].concat()),
             ("SAA2", saa.to_vec()),
         ];
@@ -4817,9 +4871,11 @@ mod tests {
         // HRCDRHCDIR8B: the byte order of national items, which are refused for Micro Focus.
         assert_eq!(mf("UNICODE\"PORTABLE\" UNICODE\"NATIVE\""), [""; 0]);
         refused("UNICODE\"UTF8\"", "");
-        // HRCDRHCDIR6V: SWITCH-TYPE"1", the default, gives each program its own switches; "2" is refused.
+        // HRCDRHCDIR6V: SWITCH-TYPE"1", the default, gives each program its own switches; with "2" all share them (T0216).
         assert!(set("SWITCH-TYPE\"1\"").own_switches && !Settings::new(Rules::of(Dialect::Ibm)).own_switches);
-        refused("SWITCH-TYPE\"2\"", "when a program ends (HRCDRHCDIR6V)");
+        let iso = set("SWITCH-TYPE\"2\"");
+        assert!(iso.iso_switches && !iso.own_switches);
+        assert!(set("SWITCH-TYPE\"2\" SWITCH-TYPE\"1\"").own_switches && !set("SWITCH-TYPE\"2\" SWITCH-TYPE\"1\"").iso_switches);
         // The NO forms (HRCDRHCDIR16, 1L, 3U, 5B, 5C, 5Q, 6Y): on by default, off by their NO forms.
         let flags = set("NOALTER NOBWZSTAR NOIOCONV NOQUAL NOQUALPROC NOTERMPAGE").flags;
         assert!(!flags.alter && !flags.bwz_star && !flags.io_conv && !flags.qual && !flags.qual_proc && !flags.term_page && flags.rewrite_ls);
@@ -4834,8 +4890,6 @@ mod tests {
             ("NOCSI", "(HRCDRHCDIR2A, 32, 8P)"),
             ("NOFASTSORT", "(HRCDRHCDIR2A, 32, 8P)"),
             ("NOFCD3", "(HRCDRHCDIR2A, 32, 8P)"),
-            ("NOKEYCHECK", "(HRCDRHCDIR3Z)"),
-            ("COMP", "(HRCDRHCDIR1Z)"),
         ] {
             refused(line, why);
         }
@@ -4972,5 +5026,40 @@ mod tests {
         let late = "which is not before a program: its page lets it be in any $SET, but the settings of a program are those before it here (HRCDRHCDIR47)";
         assert_eq!(mf("LITVAL-SIZE\"2\"", Place::InProgram), [format!("not supported: the option LITVAL-SIZE\"2\", {late}")]);
         assert_eq!(mf("LITVAL-SIZE\"2\"", Place::BetweenPrograms), [""; 0]);
+    }
+
+    /// The run-time directives of Micro Focus of T0216, each taken with what its page defines, and refused where it
+    /// happens for what the page leaves open (cobaltite-interp, cobaltite-runtime).
+    #[test]
+    fn micro_focus_run_time_directives_t0216() {
+        let plain = Settings::new(Rules::of(Dialect::MicroFocus));
+        let mf = |text: &str, place: Place| refusals(Dialect::MicroFocus, Line::Set(text.into()), place);
+        // HRCDRHCDIR1Z: NOCOMP is the default; COMP without a value counts while COMP items are binary ("COMP は無効" with
+        // COMP"DISPLAY", "PACKED", "UNPACKED"); "$SET: 最初の行".
+        assert!(!plain.comp_overflow_undefined && !plain.comp_overflow_is_undefined());
+        assert!(set(Dialect::MicroFocus, "COMP").comp_overflow_is_undefined());
+        assert!(set(Dialect::MicroFocus, "COMP COMP\"BINARY\"").comp_overflow_is_undefined());
+        assert!(!set(Dialect::MicroFocus, "COMP NOCOMP").comp_overflow_undefined);
+        assert!(!set(Dialect::MicroFocus, "COMP COMP\"PACKED\"").comp_overflow_is_undefined());
+        assert!(!set(Dialect::MicroFocus, "COMP\"DISPLAY\" COMP").comp_overflow_is_undefined());
+        assert!(mf("COMP", Place::InProgram)[0].starts_with("not supported: the option COMP, which is not before"));
+        // HRCDRHCDIR3Z: KEYCHECK is the default; "$SET: 任意", so also between programs.
+        assert!(plain.checks_keys && !set(Dialect::MicroFocus, "NOKEYCHECK").checks_keys);
+        assert!(set(Dialect::MicroFocus, "NOKEYCHECK KEYCHECK").checks_keys);
+        assert_eq!(mf("NOKEYCHECK", Place::BetweenPrograms), [""; 0]);
+        // HRCDRHCDIR6V: SWITCH-TYPE"2", the switches of ISO 2002, shared by the run unit; "$SET: 任意".
+        assert!(plain.own_switches && !plain.iso_switches);
+        let iso = set(Dialect::MicroFocus, "SWITCH-TYPE\"2\"");
+        assert!(iso.iso_switches && !iso.own_switches);
+        assert_eq!(mf("SWITCH-TYPE\"2\"", Place::BetweenPrograms), [""; 0]);
+        assert!(mf("SWITCH-TYPE\"3\"", Place::BeforeAll)[0].ends_with("(HRCDRHCDIR6V)"));
+        // HRCDRHCDIR6S: STICKY-LINKAGE"2" keeps all links; "1" and NOSTICKY-LINKAGE give it up; "$SET: 最初の行".
+        let sticky = set(Dialect::MicroFocus, "STICKY-LINKAGE\"2\"");
+        assert_eq!((sticky.keeps_links, sticky.keeps_all_links), (Some(true), true));
+        let one = set(Dialect::MicroFocus, "STICKY-LINKAGE\"2\" STICKY-LINKAGE\"1\"");
+        assert_eq!((one.keeps_links, one.keeps_all_links), (Some(true), false));
+        let none = set(Dialect::MicroFocus, "STICKY-LINKAGE\"2\" NOSTICKY-LINKAGE");
+        assert_eq!((none.keeps_links, none.keeps_all_links), (Some(false), false));
+        assert!(mf("STICKY-LINKAGE\"2\"", Place::InProgram)[0].starts_with("not supported: the option STICKY-LINKAGE\"2\", which is not before"));
     }
 }

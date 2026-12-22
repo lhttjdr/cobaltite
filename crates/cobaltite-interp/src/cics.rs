@@ -475,6 +475,7 @@ impl<'a> Machine<'a> {
             self.current = self.callers.pop().expect("there are more");
         }
         self.cics.left(depth);
+        self.came_back_to(depth);
     }
 
     // -- conditions and abends -----------------------------------------------

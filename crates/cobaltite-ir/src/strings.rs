@@ -184,7 +184,10 @@ impl Lowerer<'_> {
             if is_fast {
                 self.spread_first_elements(&place, item, s)?;
             }
-            if replacing.iter().flatten().any(|r| matches!(r.1, Operand::Item(_))) {
+            // [MF] COMP without a value: a number after BY goes by MOVE, which refuses at run time
+            // one which does not fit a binary item (HRCDRHCDIR1Z).
+            let comp = self.program.settings.comp_overflow_is_undefined();
+            if replacing.iter().flatten().any(|r| matches!(r.1, Operand::Item(_)) || comp && matches!(r.1, Operand::Number(..))) {
                 self.initialize_by_moves(&place, item, replacing.as_deref().unwrap_or_default(), sets_pointers, s)?;
             } else {
                 let pieces = self.owner(&place).initial(item, &replacing, sets_pointers)?;

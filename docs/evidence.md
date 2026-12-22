@@ -2417,3 +2417,29 @@ The audits T0198 and T0199 checked each refused directive of Micro Focus against
   - a definition of "print file" (FDCLEAR"3") in Server Express 4.0 SP2, Net Express 5.0, Enterprise Developer 2.1 (English) and Visual COBOL 11.0 (English and Japanese): none, only ADV (HRCDRHCDIR7J) and FILETYPE (HRCDRHCDIR37) use the term;
   - SEQUENTIAL"ANSI" in cyadir of Server Express 4.0 SP2: nothing more than "ANSI-conforming record sequential";
   - which of LITVAL-SIZE (HRCDRHCDIR47) and the system area (HRLHLHPDF804) counts with addresses of 8 bytes: neither page tells, so LITVAL-SIZE is refused then.
+
+## Micro Focus: COMP without a value, NOKEYCHECK, SWITCH-TYPE"2" and STICKY-LINKAGE"2" (T0216, 2026-12-22)
+
+What each page answers, and where the rest was looked for; the conclusions are in [compatibility.md](compatibility.md), "Run-time directives, second batch".
+
+- COMP, HRCDRHCDIR1Z of Visual COBOL 11.0 (the same in 8.0): without a value the code for binary COMP items "behaves in a way which is not that of ANSI in the case of numeric overflow", to be used only where no overflow happens or a "defined (but nonstandard)" behaviour is wanted. cyadir of Object COBOL 4.1 has the same words (searched for T0209). Neither states the behaviour, so an overflow of a binary item is refused.
+- Why "treating COMP items as COMP-X" does not define it:
+  - HRCDRHCDIR1Z and cyadir of Object COBOL 4.1 say the compact code comes "for some statements involving COMP data items" by treating them as COMP-X. Neither names the statements.
+  - A number above the picture which fits the storage is kept whole by COMP-X (HRLHLHCLANU943) and cut by ANSI. Which of the two a given statement gives is not stated.
+  - Neither page says the COMP-X treatment is the "defined (but nonstandard)" behaviour on overflow, nor what happens past the storage.
+- Why MOVE and the other stores are refused too, not only arithmetic:
+  - prwrit of Object COBOL 4.1 (a guide on tuning) says COMP "prevents code checking for numeric overflow" and "changes the behavior of arithmetic on data items defined as USAGE COMP".
+  - The directive pages speak of "statements involving COMP data items", which includes MOVE, ACCEPT and INITIALIZE. prwrit names arithmetic, but it does not say that other statements are unchanged.
+  - So every store into a binary item is refused if the number does not fit. One that fits is stored as without the directive, as both readings agree there.
+- Why COMP-4 and BINARY count as COMP items: HRLHLHPDF40Q (USAGE clause) of Visual COBOL 11.0 says USAGE IS BINARY and USAGE IS COMPUTATIONAL-4 are each "equivalent to USAGE IS COMPUTATIONAL". COMP-5 and COMP-X are not affected by COMP (HRLHLHCLANU943).
+- Stores which the run-time system makes and not the code of the program are left as they are: EXEC SQL host variables (converted by the SQL library) and screen ACCEPT. The pages speak of the code which the compiler produces.
+- KEYCHECK:
+  - HRCDRHCDIR3Z of Visual COBOL 11.0 and cyadir of Server Express 4.0 SP2: with NOKEYCHECK the keys are not checked at OPEN, and I/O which names a key that does not match gets 3/9.
+  - mgfile of Server Express 4.0 SP2: with KEYCHECK off the file handler still checks that the keys of the program are a subset of those of the file, so a program may name only some of the alternate keys.
+  - lhpdf209 of Server Express 4.0 SP2: the keys have to be those with which the file was created, "configurable in some environments".
+  - None tells what I/O which names no key does with a file whose keys do not match, so that OPEN is refused.
+- SWITCH-TYPE:
+  - HRCDRHCDIR6V of Visual COBOL 11.0: "2" shares the switches in the run unit, but "if A ends before B is called, what A changed is lost".
+  - HRLHLHPDF60J (switch-status condition) of Visual COBOL 11.0, and of Enterprise Developer 3.0 to 11.0: with "2" the condition can be tested in any element of the run unit.
+  - Neither tells what is left of a lost change, so reading it is refused.
+- STICKY-LINKAGE, HRCDRHCDIR6S of Visual COBOL 11.0: "2" is told in full, with an example, which is the test.

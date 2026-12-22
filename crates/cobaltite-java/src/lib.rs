@@ -88,6 +88,22 @@ pub const RUNTIME: &str = include_str!("Cobol.java");
 pub const NO_PARAMETER_COUNT_CHECK: &str = "not supported in Java: NOPARAMCOUNTCHECK with parameters, as Java does not check the number of \
 arguments of a call, nor parameters of a main program which get no storage, which the interpreter refuses then (HRCDRHCDIR51)";
 
+/// Why a program with an indexed file and NOKEYCHECK of Micro Focus is not translated.
+pub const NO_KEY_CHECK: &str = "not supported in Java: an indexed file with NOKEYCHECK, as Java does not refuse an OPEN of it whose keys do not \
+match those of the file, which the interpreter refuses then (HRCDRHCDIR3Z)";
+
+/// Why a program with COMP of Micro Focus without a value is not translated.
+pub const COMP_OVERFLOW: &str = "not supported in Java: the directive COMP without a value, as Java does not refuse a store of a number which \
+does not fit a binary item, which the interpreter refuses then (HRCDRHCDIR1Z)";
+
+/// Why a SET of a switch with SWITCH-TYPE"2" of Micro Focus is not translated where the run has more than one program.
+pub const ISO_SWITCHES: &str = "SET of a switch where the programs share them as ISO 2002 has it (SWITCH-TYPE\"2\" of Micro Focus) and the run \
+has more than one program: what a program changed is lost when it ends before another is called, which only the interpreter checks (HRCDRHCDIR6V)";
+
+/// Why a program with STICKY-LINKAGE"2" of Micro Focus is not translated where the run passes copies.
+pub const KEPT_COPY: &str = "not supported in Java: STICKY-LINKAGE\"2\" in a run which passes copies (BY CONTENT or of literals), as Java does \
+not refuse a link kept to such a copy after its call, which the interpreter refuses then (HRCDRHCDIR6S)";
+
 /// [MF] The source of the class `CobolUnit`, which has the unit test routines and runs a test case
 /// of a test suite: see `unit.rs`.
 pub const UNIT_TEST: &str = include_str!("CobolUnit.java");
@@ -337,6 +353,22 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
     // check them. A LINKAGE SECTION without parameters is as with PARAMCOUNTCHECK.
     let unchecked = translators.iter().filter(|t| !t.ir.checks_parameter_count && !t.ir.parameters.is_empty());
     let errors: Vec<Error> = unchecked.flat_map(|t| syntax::error::<()>(&t.program.node, NO_PARAMETER_COUNT_CHECK).err()).collect();
+    if !errors.is_empty() {
+        return Err(errors);
+    }
+    // [MF] What `cobaltite run` refuses when it happens, and Java does not check (T0216): NOKEYCHECK, whose OPEN of a file
+    // with keys that do not match is refused (HRCDRHCDIR3Z), and COMP without a value, whose stores of numbers which do
+    // not fit binary items are (HRCDRHCDIR1Z).
+    let unchecked_keys = translators.iter().filter(|t| t.ir.files.iter().any(|f| f.keyed.as_ref().is_some_and(|k| !k.checks_keys)));
+    let comp = translators.iter().filter(|t| t.ir.comp_overflow_undefined);
+    // [MF] STICKY-LINKAGE"2": a link kept to a copy of a call before, which the interpreter refuses (HRCDRHCDIR6S).
+    let passes_copies = translators.iter().any(|t| t.ir.passes_copies());
+    let kept = translators.iter().filter(|t| passes_copies && t.ir.keeps_all_links());
+    let errors: Vec<Error> = unchecked_keys
+        .flat_map(|t| syntax::error::<()>(&t.program.node, NO_KEY_CHECK).err())
+        .chain(comp.flat_map(|t| syntax::error::<()>(&t.program.node, COMP_OVERFLOW).err()))
+        .chain(kept.flat_map(|t| syntax::error::<()>(&t.program.node, KEPT_COPY).err()))
+        .collect();
     if !errors.is_empty() {
         return Err(errors);
     }

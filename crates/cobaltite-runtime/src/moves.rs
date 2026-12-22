@@ -7,7 +7,7 @@ use num_traits::{Signed, ToPrimitive};
 
 use crate::charset;
 use crate::national::{narrow, national, national_figurative, widen};
-use crate::{Collation, DbcsForm, Decimal, Exact, Fault, Kind, NcharCode, Number, Signs, Repr, SignPlace};
+use crate::{Arithmetic, Collation, DbcsForm, Decimal, Exact, Fault, Kind, NcharCode, Number, Signs, Repr, SignPlace};
 
 /// As many of them as are needed.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -110,6 +110,38 @@ impl<'a> Source<'a> {
             Source::Figurative(f) => figurative_bytes(f, length).into(),
         })
     }
+}
+
+/// [MF] Whether a number does not fit a binary item of USAGE COMP (big-endian: COMP, COMP-4, BINARY), which the
+/// COMP directive without a value leaves undefined (HRCDRHCDIR1Z). `false` for other items.
+pub fn comp_overflows(kind: &Kind, target: &[u8], number: impl Arithmetic, rounded: bool) -> bool {
+    match kind {
+        Kind::Number(n) if matches!(n.repr, Repr::Binary | Repr::WholeBinary) => !n.put(&mut target.to_vec(), number, rounded, true),
+        _ => false,
+    }
+}
+
+/// The same for a MOVE of `source`: digits after the point which the item does not have are cut, as MOVE does.
+pub fn comp_overflows_by_move(kind: &Kind, target: &[u8], source: Source) -> Result<bool, Fault> {
+    let Kind::Number(n) = kind else { return Ok(false) };
+    if !matches!(n.repr, Repr::Binary | Repr::WholeBinary) {
+        return Ok(false);
+    }
+    Ok(match source {
+        Source::Item(Kind::Floating(f), bytes) => {
+            let (value, rounded) = f.fixed(bytes)?;
+            comp_overflows(kind, target, value, rounded)
+        }
+        _ => comp_overflows(kind, target, source.number()?, false),
+    })
+}
+
+/// [MF] Why a store to a binary item is refused with the COMP directive without a value (HRCDRHCDIR1Z).
+pub fn comp_overflow_text(name: &str) -> String {
+    format!(
+        "not supported: a number which does not fit {name}, a binary item, with the directive COMP without a value of Micro Focus: \
+         its code for COMP items is then not that of ANSI in the case of numeric overflow, and its page does not tell what it is (HRCDRHCDIR1Z)"
+    )
 }
 
 /// `MOVE source TO target`

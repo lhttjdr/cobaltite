@@ -2399,3 +2399,29 @@ NOT ON SIZE ERROR だけのときターゲットを変えないかどうかは�
   - Server Express 4.0 SP2、Net Express 5.0、Enterprise Developer 2.1（英語）、Visual COBOL 11.0（英語と日本語）での「印刷ファイル」（FDCLEAR"3"）の定義：なし。この語を使うのは ADV（HRCDRHCDIR7J）と FILETYPE（HRCDRHCDIR37）だけ；
   - Server Express 4.0 SP2 の cyadir の SEQUENTIAL"ANSI"：「ANSI 準拠のレコード順編成」以上の記述なし；
   - アドレスが 8 バイトのとき LITVAL-SIZE（HRCDRHCDIR47）とシステム領域（HRLHLHPDF804）のどちらが効くか：どちらのページにもないため、そのときは LITVAL-SIZE を拒否します。
+
+## Micro Focus：値なしの COMP、NOKEYCHECK、SWITCH-TYPE"2"、STICKY-LINKAGE"2"（T0216、2026-12-22）
+
+各ページが答えていることと、残りを探した場所です。結論は [compatibility.md](compatibility.md) の「実行時の指令、第 2 弾」にあります。
+
+- COMP、Visual COBOL 11.0 の HRCDRHCDIR1Z（8.0 も同じ）：値なしでは、2 進の COMP 項目のコードは「数値オーバーフローの場合に ANSI 規格ではない方法で動作」し、オーバーフローが起こらないか、「(非標準であるが) 定義された動作」を使う場合にだけ設定します。Object COBOL 4.1 の cyadir も同じ言葉です（T0209 で探しました）。どちらも動作そのものを述べていないので、2 進の項目のオーバーフローは拒否します。
+- 「COMP 項目を COMP-X として扱う」がその動作を定めない理由：
+  - HRCDRHCDIR1Z と Object COBOL 4.1 の cyadir は、「COMP データ項目を含む文」の一部について、COMP-X として扱うことで簡潔なコードを生成すると述べています。どの文かはどちらにも書かれていません。
+  - PICTURE を超えても記憶域に収まる数は、COMP-X なら全部残り（HRLHLHCLANU943）、ANSI なら切り捨てられます。ある文がどちらになるかは書かれていません。
+  - どちらのページも、COMP-X としての扱いがオーバーフロー時の「(非標準であるが) 定義された動作」だとは述べておらず、記憶域を超えたときのことも述べていません。
+- 算術だけでなく MOVE などの格納も拒否する理由：
+  - Object COBOL 4.1 の prwrit（性能チューニングの手引き）は、COMP が「数値オーバーフローを検査するコードを生成しない」こと、「USAGE COMP のデータ項目の算術の動作を変える」ことを述べています。
+  - 指令のページは「COMP データ項目を含む文」と述べており、MOVE、ACCEPT、INITIALIZE も含まれます。prwrit が挙げるのは算術ですが、ほかの文が変わらないとは述べていません。
+  - そのため、2 進の項目に収まらない数を格納すると、どの文でも拒否します。収まる数は指令がないときと同じに格納します。どちらの読み方でもそこは一致するからです。
+- COMP-4 と BINARY も COMP 項目とする理由：Visual COBOL 11.0 の HRLHLHPDF40Q（USAGE 句）は、USAGE IS BINARY も USAGE IS COMPUTATIONAL-4 も「USAGE IS COMPUTATIONAL と同等」としています。COMP-5 と COMP-X は COMP の影響を受けません（HRLHLHCLANU943）。
+- プログラムのコードではなくランタイム システムが行う格納はそのままです：EXEC SQL のホスト変数（SQL ライブラリが変換）と画面の ACCEPT。ページが述べているのはコンパイラが生成するコードです。
+- KEYCHECK：
+  - Visual COBOL 11.0 の HRCDRHCDIR3Z と Server Express 4.0 SP2 の cyadir：NOKEYCHECK では OPEN でキーを検査せず、一致しないキーを参照する入出力が 3/9 になります。
+  - Server Express 4.0 SP2 の mgfile：KEYCHECK がオフでも、ファイル ハンドラーはプログラムのキーがファイルのキーの部分集合であることを検査するので、プログラムは代替キーの一部だけを指定できます。
+  - Server Express 4.0 SP2 の lhpdf209：キーはファイルを作成したときと同じでなければならず、「環境によっては構成可能」です。
+  - キーを参照しない入出力がキーの一致しないファイルに何をするかは、どれも述べていないので、その OPEN は拒否します。
+- SWITCH-TYPE：
+  - Visual COBOL 11.0 の HRCDRHCDIR6V：「2」は実行単位でスイッチを共有しますが、「A が終了してから B が呼び出されると、A で変更された内容は失われます」。
+  - Visual COBOL 11.0 と Enterprise Developer 3.0 から 11.0 の HRLHLHPDF60J（スイッチ状態条件）：「2」では実行単位の任意の実行時要素でこの条件を検査できます。
+  - 失われた変更の後に何が残るかはどちらも述べていないので、読み取りを拒否します。
+- STICKY-LINKAGE、Visual COBOL 11.0 の HRCDRHCDIR6S：「2」は例とともに完全に述べられており、その例がテストです。
