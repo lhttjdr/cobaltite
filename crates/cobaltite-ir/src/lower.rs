@@ -629,6 +629,7 @@ fn program<'a>(
         report_storage: l.report_storage(),
         rules,
         windows: l.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows),
+        native_floating_point: l.program.settings.native_floats,
         oracle: l.oracle,
         watched: Vec::new(),
         carries_undefined: false,

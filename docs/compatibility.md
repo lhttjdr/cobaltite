@@ -3300,7 +3300,7 @@ How a directive of Micro Focus is written (HRCDRHCDIR0X and HHBUCHCOMP08 of Visu
 
 Each of the 369 directives which have a syntax diagram in Visual COBOL 11.0, 376 names with their synonyms (371 of its 430 pages, HRCDRHCDIR01) was compared with the options here, by its name, its `NO` form and the values of its parameter. 103 of them had no rule then (2026-12-17) and were refused as unknown, unless their default form was accepted without effect: 62 for .NET and JVM code (`IL…`, `JVM…`, `JAVA-…`, `DOTNET`, `MANAGED-FNC-PARAM-BY`), which Cobaltite does not produce, and 41 others; those which still have none are listed in todo.md.
 
-**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 170 are accepted, 36 are refused in part and 71 are refused whole (`ARITHMETIC"OSVS"` is accepted since 2026-12-22, `LIBRARIAN` and `PANVALET` too). Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
+**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 172 are accepted, 36 are refused in part and 69 are refused whole (`ARITHMETIC"OSVS"` is accepted since 2026-12-22, `LIBRARIAN` and `PANVALET` too, and so are `HOSTARITHMETIC` and `NATIVE-FLOATING-POINT`). Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
 
 How it was tested:
 
@@ -3311,30 +3311,28 @@ How it was tested:
 Refused whole (all forms but `NO`):
 
 - 33 for .NET and JVM code, which Cobaltite does not produce: `DOTNET`, `ILSTATIC` and 31 other `IL…` directives.
-- 40 others, each with the reason given in this section or in the tests of `options.rs`:
+- 36 others, each with the reason given in this section or in the tests of `options.rs`:
 
 | Directive | Page | Directive | Page |
 |---|---|---|---|
-| `ACTUAL-PARAMS` | HRCDRHCDIR11 | `IXNUMKEY` | HRCDRHCDIR3X |
-| `AMODE` | HRCDRHCDIR9E | `JAPANESE` | HRCDRHCDIR8V |
-| `ASSIGN-PRINTER` | HRCDRHCDIR1E | `LIBRARIAN` | HRCDRHCDIR8W |
+| `ACTUAL-PARAMS` | HRCDRHCDIR11 | `IXNLSKEY` | HRCDRHCDIR3W |
+| `AMODE` | HRCDRHCDIR9E | `IXNUMKEY` | HRCDRHCDIR3X |
+| `ASSIGN-PRINTER` | HRCDRHCDIR1E | `JAPANESE` | HRCDRHCDIR8V |
 | `BS2000` | HRCDRHCDIR1K | `LNKALIGN` | HRCDRHCDIR48 |
-| `CALL-RECOVERY` | HRCDRHCDIR1M | `NATIVE-FLOATING-POINT` | HRCDRHCDIRBD |
-| `CMPR2` | HRCDRHCDIR8K | `NCHAR` | HRCDRHCDIR4J |
-| `COBFSTATCONV` | HRCDRHCDIR1W | `NLS` | HRCDRHCDIR4L |
-| `DATA-CONTEXT` | HRCDRHCDIR2D | `ODOOSVS` | HRCDRHCDIR8Z |
-| `DB2` | HRCDRHCDIR7Z | `OLDCOPY` | HRCDRHCDIR90 |
-| `DEFAULTCALLS` | HRCDRHCDIR2M | `OLDREADINTO` | HRCDRHCDIR4R |
-| `DG` | HRCDRHCDIR2O | `OUTDD` | HRCDRHCDIR4Z |
-| `DIRECTIVES-IN-COMMENTS` | HRCDRHCDIR2S | `PANVALET` | HRCDRHCDIR93 |
-| `FASTCALL` | HRCDRHCDIR30 | `PCOMP` | HRCDRHCDIRC1 |
-| `FCDREG` | HRCDRHCDIR34 | `PROTECT-LINKAGE` | HRCDRHCDIR5A |
-| `HOSTARITHMETIC` | HRCDRHCDIR8C | `RWHARDPAGE` | HRCDRHCDIR5T |
-| `HOSTFD` | HRCDRHCDIR8S | `SIGN-FIXUP` | HRCDRHCDIR98 |
-| `INDD` | HRCDRHCDIR3O | `USE` | HRCDRHCDIR74 |
-| `INITCALL` | HRCDRHCDIR3Q | `WB` | HRCDRHCDIR78 |
-| `ISO2002` | HRCDRHCDIR3V | `WB2` | HRCDRHCDIR79 |
-| `IXNLSKEY` | HRCDRHCDIR3W | `WB3` | HRCDRHCDIR7A |
+| `CALL-RECOVERY` | HRCDRHCDIR1M | `NCHAR` | HRCDRHCDIR4J |
+| `CMPR2` | HRCDRHCDIR8K | `NLS` | HRCDRHCDIR4L |
+| `COBFSTATCONV` | HRCDRHCDIR1W | `ODOOSVS` | HRCDRHCDIR8Z |
+| `DATA-CONTEXT` | HRCDRHCDIR2D | `OLDCOPY` | HRCDRHCDIR90 |
+| `DB2` | HRCDRHCDIR7Z | `OLDREADINTO` | HRCDRHCDIR4R |
+| `DEFAULTCALLS` | HRCDRHCDIR2M | `OUTDD` | HRCDRHCDIR4Z |
+| `DG` | HRCDRHCDIR2O | `PCOMP` | HRCDRHCDIRC1 |
+| `DIRECTIVES-IN-COMMENTS` | HRCDRHCDIR2S | `PROTECT-LINKAGE` | HRCDRHCDIR5A |
+| `FASTCALL` | HRCDRHCDIR30 | `RWHARDPAGE` | HRCDRHCDIR5T |
+| `FCDREG` | HRCDRHCDIR34 | `SIGN-FIXUP` | HRCDRHCDIR98 |
+| `HOSTFD` | HRCDRHCDIR8S | `USE` | HRCDRHCDIR74 |
+| `INDD` | HRCDRHCDIR3O | `WB` | HRCDRHCDIR78 |
+| `INITCALL` | HRCDRHCDIR3Q | `WB2` | HRCDRHCDIR79 |
+| `ISO2002` | HRCDRHCDIR3V | `WB3` | HRCDRHCDIR7A |
 
 Refused in part (some values, or the `NO` form of a directive which is on by default):
 
@@ -4150,13 +4148,19 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   - Refused, each with why: `WB`, `WB2`, `WB3` and `LNKALIGN`, which their pages do not allow in the source; `USE`,
     which reads directives from a file; `CALLSORT` other than `"EXTSM"`; `DATACOMPRESS`, `KEYCOMPRESS` and
     `IDXFORMAT` other than `"0"`, `IXNLSKEY`, `IXNUMKEY`, `LOCKTYPE"1"` and `"2"`, and `FCDREG`, as files are not kept in
-    those forms or with those blocks here; `ACTUAL-PARAMS`, `DIRECTIVES-IN-COMMENTS`, `JAPANESE`, `NCHAR`,
-    `LIBRARIAN`, `PANVALET` and `OLDCOPY`, for source which is not read so here; `SYMBSTART"0"`, as
+    those forms or with those blocks here; `ACTUAL-PARAMS`, `DIRECTIVES-IN-COMMENTS`, `JAPANESE`, `NCHAR`
+    and `OLDCOPY`, for source which is not read so here (`LIBRARIAN` and `PANVALET` are taken, see above); `SYMBSTART"0"`, as
     symbolic characters are numbered from 1 here; `CURRENT-DATE"DDMMYY"`, as the special register `CURRENT-DATE` is not supported;
     `CALL-RECOVERY` and `DATA-CONTEXT`, for CICS; and those whose pages do not tell enough or whose behaviour is not
-    done here: `CMPR2`, `DE-EDIT"1"`, `DEFAULTCALLS`, `FASTCALL`, `HOSTARITHMETIC`, `INITCALL`, `INITIAL"2"`,
-    `LINKALIAS` other than `"ALL"`, `LITVAL-SIZE` other than `"4"`, `NATIVE-FLOATING-POINT`, `NLS`, `NUMPROC`,
+    done here: `CMPR2`, `DE-EDIT"1"`, `DEFAULTCALLS`, `FASTCALL`, `INITCALL`, `INITIAL"2"`,
+    `LINKALIAS` other than `"ALL"`, `LITVAL-SIZE` other than `"4"`, `NLS`, `NUMPROC`,
     `OLDREADINTO`, `PROTECT-LINKAGE`, `RWHARDPAGE` and `SIGN-FIXUP`.
+- `HOSTARITHMETIC` and `NATIVE-FLOATING-POINT` are accepted (2026-12-22), as their pages ask for nothing which `run` does not do.
+  - `HOSTARITHMETIC` (HRCDRHCDIR8C of Visual COBOL 8.0 and 11.0; cyadir of Server Express 4.0 SP2, the same text) changes nothing here. Without `ON SIZE ERROR` a result too large for a `DISPLAY` or `COMP-3` target loses its high-order digits; with it the target is unchanged. `run` does both in any case.
+  - The cases which its page leaves out (a source in floating point, `**` or a function, more than 31 digits, a binary target) are executed as without it. `COMP-6` items stay refused for Micro Focus.
+  - `NATIVE-FLOATING-POINT` (HRCDRHCDIRBD) makes `COMP-1` and `COMP-2` IEEE whatever `MAINFRAME_FLOATING_POINT` or the tuner `mainframe_floating_point` says (HCOMCMFLTPS002, HCOMCMFLTPS007). IEEE is the only format here, so what it changes is that a run whose programs all have it starts when those ask for the hexadecimal format (see the run-time configuration below).
+  - Its "$SET: Initial" keeps it before the first program; a later `$SET` is refused.
+  - Its default is `NONATIVE-FLOATING-POINT`, although the Japanese cyadir of Server Express 4.0 SP2, 5.0 and 5.1 says `NATIVE-FLOATING-POINT`: the English original of 5.1 WrapPack 2 and every other page say `NONATIVE` ([evidence.md](evidence.md#native-floating-point-default)).
 - The 72 directives which only the books up to level 12 have (cyadir of Object COBOL 4.1 and Server Express 1.0 to
   4.0 SP2; see `MF_LEVELS` in options.rs), each from its entry there (2026-12-17; the test
   `micro_focus_directives_up_to_level_12` in options.rs pins each). From level 13 on they are refused where the
@@ -4878,6 +4882,7 @@ dynamically and in part not, is refused, as the pages do not tell what then.
 
 - Taken: the tuner FALSE, and a variable other than `true`, as IEEE is what the rules of Micro Focus give (NONATIVE-FLOATING-POINT, the default, HRCDRHCDIRBD).
 - A `setenv` in the configuration file wins over the environment.
+- Not refused when every program of the run was compiled with `NATIVE-FLOATING-POINT`, which makes them IEEE whatever the variable and the tuner say (HRCDRHCDIRBD, HCOMCMFLTPS002, HCOMCMFLTPS007). If one program of the run lacks it, the run is refused as below.
 - Refused when the run starts: the hexadecimal format, from the variable `true`, or from the tuner TRUE when the variable is not set. The pages give its range (HCOMCMFLTPS010) and say that the results are "IBMメインフレームと互換性のある" (cyaenv), but they do not tell how the run computes with it, nor what DISPLAY shows of such an item; here the format is fixed when the program is lowered.
 - Refused: `TRUE`, `True` and other spellings of `true`, as the pages do not tell whether they count as `true`.
 - In JVM COBOL the directive MAINFRAME-FLOATING-POINT chooses the format instead (GUID-1A961A27).

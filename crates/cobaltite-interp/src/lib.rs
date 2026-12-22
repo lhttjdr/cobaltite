@@ -174,7 +174,9 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     let mcs = mcs.map(|m| -> &mut dyn cobaltite_mcs::Control { m });
     // [MF] The run-time configuration file, before anything else (HRRTRHRTCF01).
     if let Some(first) = programs.first().filter(|p| p.rules.reads_configuration) {
-        cobaltite_runtime::configuration::start(first.windows).map_err(Failure::Input)?;
+        // NATIVE-FLOATING-POINT of each program decides whether MAINFRAME_FLOATING_POINT counts for it (HRCDRHCDIRBD).
+        let native = cobaltite_runtime::configuration::NativeFloats::of(programs.iter().map(|p| p.native_floating_point));
+        cobaltite_runtime::configuration::start(first.windows, native).map_err(Failure::Input)?;
     }
     if mcs.is_none() {
         let mut all = programs.iter().enumerate().flat_map(|(i, p)| p.communications.iter().map(move |c| (i, c)));

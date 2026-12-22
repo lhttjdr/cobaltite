@@ -227,7 +227,9 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     cobaltite_runtime::set_invalid_zoned(meta.programs.first().map_or(cobaltite_rules::InvalidZoned::Error, |p| p.rules.invalid_zoned));
     // [MF] The run-time configuration file, before anything else (HRRTRHRTCF01).
     if let Some(first) = meta.programs.first().filter(|p| p.rules.reads_configuration) {
-        if let Err(e) = cobaltite_runtime::configuration::start(first.windows) {
+        // NATIVE-FLOATING-POINT of each program decides whether MAINFRAME_FLOATING_POINT counts for it (HRCDRHCDIRBD).
+        let native = cobaltite_runtime::configuration::NativeFloats::of(meta.programs.iter().map(|p| p.native_floating_point));
+        if let Err(e) = cobaltite_runtime::configuration::start(first.windows, native) {
             end_before(&e);
         }
     }

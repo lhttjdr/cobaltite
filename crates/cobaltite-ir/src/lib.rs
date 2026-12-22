@@ -229,6 +229,10 @@ pub struct Program {
     pub rules: Rules,
     /// Whether the platform of its rules is Windows, or UNIX; `None` if it is not known.
     pub windows: Option<bool>,
+    /// [MF] Compiled with NATIVE-FLOATING-POINT: its COMP-1 and COMP-2 are IEEE whatever MAINFRAME_FLOATING_POINT and
+    /// the tuner mainframe_floating_point say (HRCDRHCDIRBD, HCOMCMFLTPS002). A run of programs which all have it is
+    /// not refused for those (`configuration::start` of cobaltite-runtime).
+    pub native_floating_point: bool,
     /// For Pro*COBOL: the options of its precompiler, which tell what the SQLLIB routines do
     /// (Pro*COBOL Programmer's Guide 10.2, chapter 14).
     pub oracle: Option<cobaltite_rules::oracle::OracleOptions>,

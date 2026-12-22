@@ -211,7 +211,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR83", "MFSYNC", Accepted, &[], &["MFSYNC", "NOMFSYNC"]),
     ("HRCDRHCDIR8A", "NSYMBOL", Accepted, &[], &[r#"NSYMBOL"DBCS""#, r#"NSYMBOL"NATIONAL""#]),
     ("HRCDRHCDIR8B", "UNICODE", Accepted, &[], &[r#"UNICODE"NATIVE""#, r#"UNICODE"PORTABLE""#]),
-    ("HRCDRHCDIR8C", "HOSTARITHMETIC", Whole, &["HOSTARITHMETIC"], &["NOHOSTARITHMETIC"]),
+    ("HRCDRHCDIR8C", "HOSTARITHMETIC", Accepted, &[], &["HOSTARITHMETIC", "NOHOSTARITHMETIC"]),
     ("HRCDRHCDIR8D", "IMPLICITSCOPE", Accepted, &[], &["IMPLICITSCOPE"]),
     ("HRCDRHCDIR8E", "CHECK", Accepted, &[], &["CHECK", "NOCHECK"]),
     ("HRCDRHCDIR8F", "AREACHECK", Accepted, &[], &["AREACHECK", "NOAREACHECK"]),
@@ -250,7 +250,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR9H", "PROGID-INT-NAME", Accepted, &[], &["PROGID-INT-NAME", "NOPROGID-INT-NAME"]),
     ("HRCDRHCDIR9I", "RECURSECHECK", Accepted, &[], &["RECURSECHECK", "NORECURSECHECK"]),
     ("HRCDRHCDIR9J", "COPYLISTCOMMENT", Accepted, &[], &["COPYLISTCOMMENT", "COPYLISTCOMMENT(1)", r#"COPYLISTCOMMENT"1""#, r#"COPYLISTCOMMENT"7""#]),
-    ("HRCDRHCDIRBD", "NATIVE-FLOATING-POINT", Whole, &["NATIVE-FLOATING-POINT"], &[]),
+    ("HRCDRHCDIRBD", "NATIVE-FLOATING-POINT", Accepted, &[], &["NATIVE-FLOATING-POINT", "NONATIVE-FLOATING-POINT"]),
     ("HRCDRHCDIRBE", "ILASSEMBLY", Whole, &["ILASSEMBLY", r#"ILASSEMBLY"X""#], &["NOILASSEMBLY"]),
     ("HRCDRHCDIRBF", "ILCOMPANY", Whole, &["ILCOMPANY", r#"ILCOMPANY"X""#], &["NOILCOMPANY"]),
     ("HRCDRHCDIRBG", "ILCOPYRIGHT", Whole, &["ILCOPYRIGHT", r#"ILCOPYRIGHT"X""#], &["NOILCOPYRIGHT"]),
@@ -312,7 +312,7 @@ fn apply(form: &str) -> Vec<String> {
 fn each_directive_of_the_list() {
     assert_eq!(DIRECTIVES.len(), 277);
     let count = |v: Verdict| DIRECTIVES.iter().filter(|d| d.2 == v).count();
-    assert_eq!([count(Whole), count(Partly), count(Accepted)], [71, 36, 170]);
+    assert_eq!([count(Whole), count(Partly), count(Accepted)], [69, 36, 172]);
     for &(page, name, verdict, refused, accepted) in DIRECTIVES {
         assert!(page.starts_with("HRCDRHCDIR") || page.starts_with("GUID-"), "{name}: {page}");
         assert_eq!(verdict == Accepted, refused.is_empty(), "{name} ({page})");

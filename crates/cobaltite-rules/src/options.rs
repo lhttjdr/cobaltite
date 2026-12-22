@@ -226,6 +226,12 @@ pub struct Settings {
     /// program as all subscripts out of range, and pointers, which could point to a record of another
     /// program, cannot go up or down.
     pub record_words: bool,
+    /// NATIVE-FLOATING-POINT of Micro Focus: COMP-1 and COMP-2 are IEEE whatever the environment variable
+    /// MAINFRAME_FLOATING_POINT and the run-time tuner mainframe_floating_point say; with NONATIVE-FLOATING-POINT, its
+    /// default, they decide (HRCDRHCDIRBD of Visual COBOL 8.0 and 11.0; HCOMCMFLTPS002 and HCOMCMFLTPS007 of Enterprise
+    /// Developer 11.0). IEEE is the only format here, so all it changes is that a run can start which those would
+    /// have refused: see `configuration::start` of cobaltite-runtime.
+    pub native_floats: bool,
     /// TRACE of Micro Focus: READY TRACE shows the names of the paragraphs and sections as they are
     /// executed, in a way which is not told, so that it is refused. With NOTRACE, its default, READY
     /// TRACE and RESET TRACE do nothing (HRCDRHCDIR71).
@@ -627,6 +633,7 @@ enum Effect {
     ByteModeMove(bool),
     LengthFromCatalog(bool),
     RecordWords(bool),
+    NativeFloats(bool),
     Trace(bool),
     IgnoreExec(bool),
     SourceEncoding(Encoding),
@@ -802,6 +809,7 @@ impl Settings {
             byte_mode_move: false,
             length_from_catalog: false,
             record_words: false,
+            native_floats: false,
             traces: false,
             ignores_exec: false,
             flags: Flags::default(),
@@ -1143,6 +1151,7 @@ impl Settings {
             Effect::DisplayAt(colours) => self.display_at = colours,
             Effect::LengthFromCatalog(from_catalog) => self.length_from_catalog = from_catalog,
             Effect::RecordWords(has_them) => self.record_words = has_them,
+            Effect::NativeFloats(native) => self.native_floats = native,
             Effect::Trace(traces) => self.traces = traces,
             Effect::IgnoreExec(ignores) => self.ignores_exec = ignores,
             // HRCDRHCDIR5Q: REWRITE-LS cannot be in $SET.
@@ -3317,6 +3326,14 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("ALPHASTART", _) => Refused("as its value is 0 or 1 (HRCDRHCDIR15)"),
         ("OLDBLANKLINE", _) if is_plain => Effect::OldBlankLine(true),
         ("NOOLDBLANKLINE", _) if is_plain => Effect::OldBlankLine(false),
+        // HRCDRHCDIRBD: "$SET: Initial", which the test of `does_same` in `Settings::take` keeps before the first
+        // program; here, before the defaults, so that NONATIVE-FLOATING-POINT sets it back. Its default is
+        // NONATIVE-FLOATING-POINT in all English pages (Server Express 5.1 WrapPack 2, Net Express 5.1 WrapPack 1, Visual
+        // COBOL 8.0) and in the Japanese ones of Visual COBOL and Enterprise Developer; the Japanese cyadir of Server
+        // Express 4.0 SP2, 5.0 and 5.1 says NATIVE-FLOATING-POINT, which the English original of 5.1 does not
+        // (docs/evidence.md).
+        ("NATIVEFLOATINGPOINT", _) if is_plain => Effect::NativeFloats(true),
+        ("NONATIVEFLOATINGPOINT", _) if is_plain => Effect::NativeFloats(false),
         // The rest of the alphabetical list of Visual COBOL 11.0 (HRCDRHCDIR0W); their defaults are taken.
         _ if MF_DEFAULTS.iter().chain(MF_PAGE_DEFAULTS).any(is_default) => Effect::None,
         // For .NET or JVM COBOL only; native programs are as without them.
@@ -3369,12 +3386,17 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("DEEDIT", _) => Refused("as its page does not tell how the number is read when the picture of the sending item is not followed (HRCDRHCDIR2K)"),
         ("DEFAULTCALLS", _) => Refused("as calling conventions other than the default are not supported here (HRCDRHCDIR2M)"),
         ("FASTCALL", _) if is_plain => Refused("as its page does not tell what EXIT PROGRAM does in the program which runs first (HRCDRHCDIR30)"),
-        ("HOSTARITHMETIC", _) if is_plain => Refused("as results which do not fit are not cut as decimals here (HRCDRHCDIR8C)"),
+        // HRCDRHCDIR8C (Visual COBOL 8.0 and 11.0; cyadir of Server Express 4.0 SP2, the same): without ON SIZE ERROR
+        // a result too large for a DISPLAY, COMP-3 or COMP-6 target loses its high-order decimal digits, when no
+        // source is in floating point, there is no ** or function and nothing has more than 31 digits; with ON SIZE
+        // ERROR the target is unchanged; a $SET anywhere counts for the whole program. That is what the run does
+        // here in any case (`Number::put` of cobaltite-runtime keeps the value modulo 10 ** digits), also in the
+        // cases which the page leaves out, as under NOHOSTARITHMETIC; COMP-6 items are refused for Micro Focus.
+        ("HOSTARITHMETIC", _) if is_plain => Effect::None,
         ("INITCALL", _) => Refused("as its page does not tell whether the module is called at each entry or at the first (HRCDRHCDIR3Q)"),
         ("INITIAL", _) => Refused("as with INITIAL\"2\" the items without VALUE are undefined (GUID-757FB533)"),
         ("LINKALIAS", _) => Refused("as its page does not tell what happens when what it lets the compiler assume is wrong (HRCDRHCDIR0Z)"),
         ("LITVALSIZE", _) => Refused("as numeric literals BY VALUE without SIZE are passed in 4 bytes here (HRCDRHCDIR47)"),
-        ("NATIVEFLOATINGPOINT", _) if is_plain => Refused("as floating-point items are not told apart by format here (HRCDRHCDIRBD)"),
         ("NLS", _) if is_plain => Refused("as programs do not take the locale here (HRCDRHCDIR4L)"),
         ("NUMPROC", _) => Refused("as its page only tells that it is partly as AS/400 or ACOS COBOL (GUID-BF6AE898)"),
         ("NONUMPROC", None) => Effect::None,
@@ -4345,12 +4367,10 @@ mod tests {
             ("DE-EDIT\"1\"", "as its page does not tell how the number is read when the picture of the sending item is not followed (HRCDRHCDIR2K)"),
             ("DEFAULTCALLS\"1024\"", "as calling conventions other than the default are not supported here (HRCDRHCDIR2M)"),
             ("FASTCALL", "as its page does not tell what EXIT PROGRAM does in the program which runs first (HRCDRHCDIR30)"),
-            ("HOSTARITHMETIC", "as results which do not fit are not cut as decimals here (HRCDRHCDIR8C)"),
             ("INITCALL\"MOD1\"", "as its page does not tell whether the module is called at each entry or at the first (HRCDRHCDIR3Q)"),
             ("INITIAL\"2\"", "as with INITIAL\"2\" the items without VALUE are undefined (GUID-757FB533)"),
             ("LINKALIAS\"NONE\"", "as its page does not tell what happens when what it lets the compiler assume is wrong (HRCDRHCDIR0Z)"),
             ("LITVAL-SIZE\"2\"", "as numeric literals BY VALUE without SIZE are passed in 4 bytes here (HRCDRHCDIR47)"),
-            ("NATIVE-FLOATING-POINT", "as floating-point items are not told apart by format here (HRCDRHCDIRBD)"),
             ("NLS", "as programs do not take the locale here (HRCDRHCDIR4L)"),
             ("NUMPROC\"ACOS\"", "as its page only tells that it is partly as AS/400 or ACOS COBOL (GUID-BF6AE898)"),
             ("OLDREADINTO", "as the record area after a READ which fails is not told (HRCDRHCDIR4R)"),
@@ -4360,6 +4380,34 @@ mod tests {
         ] {
             assert_eq!(refused(wrong), [format!("not supported: the option {wrong}, {why}")], "{wrong}");
         }
+    }
+
+    /// HOSTARITHMETIC (HRCDRHCDIR8C of Visual COBOL 8.0 and 11.0; cyadir of Server Express 4.0 SP2) changes no setting:
+    /// the run already cuts decimal targets as its page tells (see `host_arithmetic_hrcdrhcdir8c` in the tests of
+    /// cobaltite-interp), and "$SET: 可能" anywhere, for the whole program. NATIVE-FLOATING-POINT (HRCDRHCDIRBD; default
+    /// NONATIVE-FLOATING-POINT, also in the English pages of Server Express 5.1 WrapPack 2 and Net Express 5.1 WrapPack
+    /// 1) makes COMP-1 and COMP-2 IEEE whatever MAINFRAME_FLOATING_POINT says (HCOMCMFLTPS002, HCOMCMFLTPS007), and its
+    /// "$SET: Initial" keeps it before the first program; NONATIVE-FLOATING-POINT sets it back.
+    #[test]
+    fn host_arithmetic_and_native_floating_point_hrcdrhcdir8c_hrcdrhcdirbd() {
+        let plain = Settings::new(Rules::of(Dialect::MicroFocus));
+        assert!(!plain.native_floats);
+        let host = set(Dialect::MicroFocus, "HOSTARITHMETIC");
+        assert!(host.does_same(&plain), "HOSTARITHMETIC changes no setting");
+        assert!(set(Dialect::MicroFocus, "NOHOSTARITHMETIC").does_same(&plain));
+        for place in [Place::InProgram, Place::BetweenPrograms] {
+            assert_eq!(refusals(Dialect::MicroFocus, Line::Set("HOSTARITHMETIC".into()), place), [""; 0], "{place:?}");
+        }
+        assert!(set(Dialect::MicroFocus, "NATIVE-FLOATING-POINT").native_floats);
+        assert!(set(Dialect::MicroFocus, "NATIVEFLOATINGPOINT").native_floats);
+        assert!(!set(Dialect::MicroFocus, "NATIVE-FLOATING-POINT NONATIVE-FLOATING-POINT").native_floats);
+        assert!(!set(Dialect::MicroFocus, "NONATIVE-FLOATING-POINT").native_floats);
+        let late = refusals(Dialect::MicroFocus, Line::Set("NATIVE-FLOATING-POINT".into()), Place::BetweenPrograms);
+        assert_eq!(late, ["not supported: the option NATIVE-FLOATING-POINT, which is not before the first program"]);
+        assert_eq!(
+            refusals(Dialect::MicroFocus, Line::Set("NATIVE-FLOATING-POINT\"1\"".into()), Place::BeforeAll),
+            ["not supported: the option NATIVE-FLOATING-POINT\"1\""]
+        );
     }
 
     /// A dialect is taken only when every directive of its page is (HRCDRHCDIR2P): these are all the
