@@ -490,14 +490,39 @@ final class Cobol {
 
     /**
      * The same for the name to which the file `file` is assigned, without the spaces and NULs at its end. On UNIX its
-     * bytes go to the file system as the program has them, as in the interpreter; on Windows its characters. `windows`
-     * tells the platform, null if the machine does. Java gives a name to the file system only as characters, which the
-     * JVM makes bytes in its encoding of file names (sun.jnu.encoding): a name of other characters than ASCII is refused
-     * on UNIX where those are not the bytes of the program.
+     * bytes go to the file system as the program has them, as in the interpreter; on Windows its characters. Java gives
+     * a name to the file system only as characters, which the JVM makes bytes in its encoding of file names
+     * (sun.jnu.encoding): `CobolFile` checks the parts of the name which go to the file system after the filename
+     * mapping (BKFHFHNAMEU002), so that an element which an environment variable maps to a path of ASCII is no matter.
+     * `windows` tells the platform, null if the machine does: the mapping has it.
      */
     static String fileName(String chars, String file, Boolean windows, String... encoding) {
-        String what = "the name to which the file " + file + " is assigned";
-        return toSystem(trimmedEnd(nameIn(chars, what, encoding)), trimmedEnd(chars), what, windows);
+        return trimmedEnd(nameIn(chars, "the name to which the file " + file + " is assigned", encoding));
+    }
+
+    /** Whether the run is on Windows: as `windows` tells, or the machine if it is null. */
+    static boolean onWindows(Boolean windows) {
+        return windows != null ? windows : System.getProperty("os.name", "").startsWith("Windows");
+    }
+
+    /** The encoding in which the JVM makes bytes of names of files and of the environment. */
+    static String jnu() {
+        return System.getProperty("sun.jnu.encoding", System.getProperty("file.encoding", "UTF-8"));
+    }
+
+    /** The bytes which the JVM makes of the characters `name` for the system, a character each, or null if it has not all of them. */
+    static String jvmBytes(String name) {
+        try {
+            java.nio.ByteBuffer bytes = java.nio.charset.Charset.forName(jnu()).newEncoder()
+                    .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+                    .encode(java.nio.CharBuffer.wrap(name));
+            byte[] array = new byte[bytes.remaining()];
+            bytes.get(array);
+            return new String(array, java.nio.charset.StandardCharsets.ISO_8859_1);
+        } catch (java.nio.charset.CharacterCodingException | IllegalArgumentException e) {
+            return null;
+        }
     }
 
     /**
@@ -506,29 +531,100 @@ final class Cobol {
      * refused; on Windows its characters.
      */
     static String toSystem(String name, String own, String what, Boolean windows) {
-        boolean onWindows = windows != null ? windows : System.getProperty("os.name", "").startsWith("Windows");
-        if (onWindows || name.chars().allMatch(c -> c < 0x80)) {
+        if (onWindows(windows) || name.chars().allMatch(c -> c < 0x80)) {
             return name;
         }
-        String jnu = System.getProperty("sun.jnu.encoding", System.getProperty("file.encoding", "UTF-8"));
-        String made;
-        try {
-            java.nio.ByteBuffer bytes = java.nio.charset.Charset.forName(jnu).newEncoder()
-                    .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
-                    .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
-                    .encode(java.nio.CharBuffer.wrap(name));
-            byte[] array = new byte[bytes.remaining()];
-            bytes.get(array);
-            made = new String(array, java.nio.charset.StandardCharsets.ISO_8859_1);
-        } catch (java.nio.charset.CharacterCodingException | IllegalArgumentException e) {
-            made = null;
-        }
+        String made = jvmBytes(name);
         if (own.equals(made)) {
             return name;
         }
         throw new IllegalStateException("not supported in Java: " + what + ", " + name + ", whose bytes go to the file system of UNIX as the"
-                + " program has them, X'" + hexOf(own) + "', where Java gives it characters, which the JVM makes bytes in " + jnu
+                + " program has them, X'" + hexOf(own) + "', where Java gives it characters, which the JVM makes bytes in " + jnu()
                 + (made == null ? ", which has not all of them" : ", X'" + hexOf(made) + "'") + " (run Java with a locale of that encoding)");
+    }
+
+    /**
+     * The bytes which the program has for the characters `name`, a character each, which it gave in the encoding of its
+     * source (`encoding` as {@link #nameOf} takes it). Java has names as characters; the interpreter has the bytes. They
+     * are the same where each character has one code; a character which has more than one, as X'ED40' and X'FA5C' of
+     * Shift_JIS are both U+7E8A, is refused, as which the program gave is not known: `what` tells what the name is.
+     */
+    static String bytesIn(String name, String what, String... encoding) {
+        String decoder = encoding.length > 0 ? encoding[0] : "UTF-8";
+        String label = encoding.length > 1 ? encoding[1] : decoder;
+        switch (decoder) {
+            case "UTF-8":
+                return new String(name.getBytes(java.nio.charset.StandardCharsets.UTF_8), java.nio.charset.StandardCharsets.ISO_8859_1);
+            case "ISO-8859-1":
+            case "US-ASCII":
+                return name;
+            case "Shift_JIS":
+            case "EUC-JP":
+                break;
+            default:
+                if (name.chars().allMatch(c -> c < 0x80)) {
+                    return name;
+                }
+                throw new IllegalStateException("not supported in Java: " + what + ", read in " + label + " when the program runs: Cobol.nameOf reads only UTF-8,"
+                        + " Shift_JIS, EUC-JP, ISO-8859-1 and US-ASCII");
+        }
+        java.util.Map<Integer, List<String>> codes = codesOf(decoder);
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < name.length(); i = name.offsetByCodePoints(i, 1)) {
+            int c = name.codePointAt(i);
+            List<String> all = codes.get(c);
+            if (all == null) {
+                throw new IllegalStateException("not supported in Java: " + what + ", " + name + ", whose character " + new String(Character.toChars(c)) + " is none of " + label);
+            }
+            if (all.size() > 1) {
+                StringBuilder hex = new StringBuilder();
+                for (String code : all) {
+                    hex.append(hex.length() == 0 ? "" : " and ").append("X'").append(hexOf(code)).append("'");
+                }
+                throw new IllegalStateException("not supported in Java: " + what + ", " + name + ", whose character " + new String(Character.toChars(c))
+                        + " is " + hex + " in " + label + ": Java has only the characters of the name, not which of these bytes the program gave, which the interpreter uses");
+            }
+            out.append(all.get(0));
+        }
+        return out.toString();
+    }
+
+    private static final java.util.Map<String, java.util.Map<Integer, List<String>>> CODES = new java.util.HashMap<>();
+
+    /**
+     * Each character of Shift_JIS or EUC-JP with its codes, as {@link #nameOf} reads them (`characters_with` of
+     * cobaltite-core): one byte, two after a byte of X'80' or more, and in EUC-JP three after X'8F'.
+     */
+    private static synchronized java.util.Map<Integer, List<String>> codesOf(String decoder) {
+        java.util.Map<Integer, List<String>> found = CODES.get(decoder);
+        if (found != null) {
+            return found;
+        }
+        java.util.Map<Integer, List<String>> codes = new java.util.HashMap<>();
+        java.util.function.Consumer<String> count = chars -> {
+            StringBuilder out = new StringBuilder();
+            int[] bad = decoder.equals("Shift_JIS") ? shiftJisName(chars, out) : eucJpName(chars, out);
+            if (bad == null && out.length() > 0 && out.codePointCount(0, out.length()) == 1) {
+                codes.computeIfAbsent(out.codePointAt(0), k -> new ArrayList<>()).add(chars);
+            }
+        };
+        for (int a = 0; a < 256; a++) {
+            count.accept(String.valueOf((char) a));
+        }
+        for (int a = 0x80; a < 256; a++) {
+            for (int b = 0; b < 256; b++) {
+                count.accept(new String(new char[] {(char) a, (char) b}));
+            }
+        }
+        if (decoder.equals("EUC-JP")) {
+            for (int b = 0xA1; b <= 0xFE; b++) {
+                for (int c = 0xA1; c <= 0xFE; c++) {
+                    count.accept(new String(new char[] {(char) 0x8F, (char) b, (char) c}));
+                }
+            }
+        }
+        CODES.put(decoder, codes);
+        return codes;
     }
 
     /**
@@ -543,7 +639,8 @@ final class Cobol {
      * The environment variables which the program sets with DISPLAY UPON ENVIRONMENT-NAME and ENVIRONMENT-VALUE
      * (HRLHLHPDF80D) or SET ENVIRONMENT of GnuCOBOL, for the run unit, as `Changed` of cobaltite-runtime: the filename
      * mapping reads them before those of the system (BKFHFHNAMEU002). A name is its characters, read in the encoding
-     * of the source; a value the bytes of the program, a character each, which are read when a file is mapped.
+     * of the source; a value the bytes of the program, a character each, which are read when a file is mapped. The
+     * interpreter has a name as the bytes of the program on UNIX: one with a character of more than one code is refused.
      */
     static final class Environment {
         private Environment() {
@@ -552,33 +649,43 @@ final class Cobol {
         /** What DISPLAY UPON ENVIRONMENT-NAME had, or null. */
         private static String chosen;
 
+        /** The encoding of the source of the program which chose it, as {@link Cobol#nameOf} takes it. */
+        private static String[] chosenIn = {};
+
         private static final java.util.Map<String, String> SET = new java.util.HashMap<>();
 
         /** For a new run unit in the same Java: no variable was set. */
         static void startAgain() {
             chosen = null;
+            chosenIn = new String[0];
             SET.clear();
         }
 
         /** DISPLAY UPON ENVIRONMENT-NAME. */
-        static void name(String name) {
+        static void name(String name, String... encoding) {
             chosen = name;
+            chosenIn = encoding;
         }
 
         /** DISPLAY UPON ENVIRONMENT-VALUE: nothing if no name was chosen, as the interpreter has it. */
         static void setValue(String value, boolean trims) {
             if (chosen != null && !chosen.isEmpty()) {
-                set(chosen, value, trims);
+                set(chosen, value, trims, chosenIn);
             }
         }
 
         /**
          * Sets the variable `name` to `value`, up to a NUL; `trims` (GnuCOBOL) without the spaces at its end, which the
-         * manual of Micro Focus tells are part of it.
+         * manual of Micro Focus tells are part of it. On UNIX the interpreter keys the variables by the bytes of the
+         * program, Java by characters: a name with a character of more than one code in the encoding of the source is
+         * refused (`Cobol.bytesIn`), so that two names never are one here and two there.
          */
-        static void set(String name, String value, boolean trims) {
+        static void set(String name, String value, boolean trims, String... encoding) {
             if (name.isEmpty() || name.indexOf('=') >= 0 || name.indexOf('\0') >= 0) {
                 throw new IllegalStateException("\"" + name + "\" cannot be the name of an environment variable");
+            }
+            if (!onWindows(null)) {
+                bytesIn(name, "the name of the environment variable", encoding);
             }
             int nul = value.indexOf('\0');
             String kept = nul < 0 ? value : value.substring(0, nul);
@@ -4061,18 +4168,45 @@ final class Cobol {
 
         /** [MF] A component, as `Component` of `components` in cobaltite-runtime. */
         private static final class Component {
-            final List<String> signals = new ArrayList<>();
+            final List<Named> signals = new ArrayList<>();
             /** The sockets, in order, with the signals they recognize and their methods. */
-            final java.util.LinkedHashMap<String, java.util.LinkedHashMap<String, String>> sockets = new java.util.LinkedHashMap<>();
+            final java.util.LinkedHashMap<Named, java.util.LinkedHashMap<Named, String>> sockets = new java.util.LinkedHashMap<>();
             /** The components and sockets which its outputs are connected to, in the order of "connect". */
             final List<Object[]> connected = new ArrayList<>();
             boolean duplicatesOk;
         }
 
+        /**
+         * A name of a signal or socket, as `Name` of `components` in cobaltite-runtime: the bytes which the program gave, a
+         * character each, and its characters read in the encoding of the source (see {@link #nameFromData}), for messages.
+         */
+        private record Named(String own, String name) {
+        }
+
+        /**
+         * The name among `names` which is `n`, or null, as `position` of `components` in cobaltite-runtime: the same bytes.
+         * The same characters in other bytes (a character of Shift_JIS with two codes) are refused.
+         */
+        private static Named find(java.util.Collection<Named> names, Named n, String what) {
+            for (Named m : names) {
+                if (m.own.equals(n.own)) {
+                    return m;
+                }
+                if (m.name.equals(n.name)) {
+                    throw fail("not supported: the " + what + " " + n.name + " in X'" + hexOf(n.own) + "', which was given in X'" + hexOf(m.own)
+                            + "' before: the same characters in other bytes, as the pages tell only that the names are null-terminated (21.2), not whether such two are one");
+                }
+            }
+            return null;
+        }
+
         private static final java.util.Map<Long, Component> components = new java.util.HashMap<>();
 
-        /** A null-terminated name "up to 32 characters long" (21.2), as `name_in` of `components` in cobaltite-runtime. */
-        private static String signalName(String method, String what, Arg argument) {
+        /**
+         * A null-terminated name "up to 32 characters long" (21.2), as `name_in` of `components` in cobaltite-runtime: read
+         * in the encoding of the source, strictly.
+         */
+        private static Named signalName(String method, String what, Arg argument) {
             if ((argument.shape & SHAPE_OBJECT) != 0) {
                 throw fail("the method " + q(method) + " takes the name of " + what + ", but " + argument.name + " is an object reference");
             }
@@ -4090,7 +4224,9 @@ final class Cobol {
             if (end == 0) {
                 throw fail("the name of " + what + " for " + q(method) + " in " + argument.name + " is empty");
             }
-            return textOf(java.util.Arrays.copyOf(all, end));
+            byte[] bytes = java.util.Arrays.copyOf(all, end);
+            String chars = nameFromData(bytes, "the name of " + what + " for " + q(method) + " in " + argument.name);
+            return new Named(textOf(bytes), new String(chars.getBytes(java.nio.charset.StandardCharsets.ISO_8859_1), java.nio.charset.StandardCharsets.UTF_8));
         }
 
         private static Component component(long object, String before) {
@@ -4135,13 +4271,13 @@ final class Cobol {
                     return null;
                 case "defineOutSignal": {
                     count(method, arguments, 1);
-                    String signal = signalName(method, "a signal", arguments[0]);
-                    Component me = component(object, "\"defineOutSignal\" defines the signal " + signal + " of an object");
-                    if (me.signals.contains(signal)) {
+                    Named signal = signalName(method, "a signal", arguments[0]);
+                    Component me = component(object, "\"defineOutSignal\" defines the signal " + signal.name() + " of an object");
+                    if (find(me.signals, signal, "signal") != null) {
                         if (me.duplicatesOk) {
                             return null;
                         }
-                        throw fail("not supported: the signal " + signal
+                        throw fail("not supported: the signal " + signal.name()
                                 + " defined again without \"duplicatesOK\", as no page tells whether that is ignored or raises an exception, nor which (clbase0r, clbase0s)");
                     }
                     me.signals.add(signal);
@@ -4150,27 +4286,27 @@ final class Cobol {
                 case "defineInSocket":
                 case "declareSocket": {
                     count(method, arguments, 1);
-                    String socket = signalName(method, "a socket", arguments[0]);
-                    Component me = component(object, q(method) + " defines the socket " + socket + " of an object");
-                    if (me.sockets.containsKey(socket)) {
-                        throw fail("not supported: the socket " + socket + " defined again, as each one has \"a different name\" (21.2.2) and no page tells what happens otherwise");
+                    Named socket = signalName(method, "a socket", arguments[0]);
+                    Component me = component(object, q(method) + " defines the socket " + socket.name() + " of an object");
+                    if (find(me.sockets.keySet(), socket, "socket") != null) {
+                        throw fail("not supported: the socket " + socket.name() + " defined again, as each one has \"a different name\" (21.2.2) and no page tells what happens otherwise");
                     }
                     me.sockets.put(socket, new java.util.LinkedHashMap<>());
                     return null;
                 }
                 case "defineInSignal": {
                     count(method, arguments, 3);
-                    String signal = signalName(method, "a signal", arguments[0]);
-                    String socket = signalName(method, "a socket", arguments[1]);
-                    String called = signalName(method, "a method", arguments[2]);
-                    Component me = component(object, "\"defineInSignal\" maps the signal " + signal + " of an object");
-                    java.util.LinkedHashMap<String, String> mapped = me.sockets.get(socket);
+                    Named signal = signalName(method, "a signal", arguments[0]);
+                    Named socket = signalName(method, "a socket", arguments[1]);
+                    String called = charsOfUtf8(signalName(method, "a method", arguments[2]).name());
+                    Component me = component(object, "\"defineInSignal\" maps the signal " + signal.name() + " of an object");
+                    java.util.LinkedHashMap<Named, String> mapped = me.sockets.get(find(me.sockets.keySet(), socket, "socket"));
                     if (mapped == null) {
-                        throw fail("\"defineInSignal\" maps the signal " + signal + " on the socket " + socket
+                        throw fail("\"defineInSignal\" maps the signal " + signal.name() + " on the socket " + socket.name()
                                 + ", which the component has not defined: \"Having defined an input socket, you need to map all the signals\" (21.2.2)");
                     }
-                    if (mapped.containsKey(signal)) {
-                        throw fail("not supported: the signal " + signal + " mapped again on the socket " + socket + ", as no page tells which method it invokes then");
+                    if (find(mapped.keySet(), signal, "signal") != null) {
+                        throw fail("not supported: the signal " + signal.name() + " mapped again on the socket " + socket.name() + ", as no page tells which method it invokes then");
                     }
                     mapped.put(signal, called);
                     return null;
@@ -4179,7 +4315,7 @@ final class Cobol {
                 case "connectTo": {
                     long output;
                     long input;
-                    String socket;
+                    Named socket;
                     if (method.equals("connect") && arguments.length == 3) {
                         output = componentIn(method, arguments[0]);
                         input = componentIn(method, arguments[1]);
@@ -4195,40 +4331,47 @@ final class Cobol {
                         throw fail("the method \"connectTo\" has 2 parameters, but INVOKE has " + arguments.length);
                     }
                     Component out = component(output, q(method) + " connects the outputs of an object");
-                    Component in = component(input, q(method) + " connects to the socket " + socket + " of an object");
-                    if (!in.sockets.containsKey(socket)) {
-                        throw fail(q(method) + " connects to the socket " + socket + ", which the input component has not defined (clbase0a, clbase0b)");
+                    Component in = component(input, q(method) + " connects to the socket " + socket.name() + " of an object");
+                    Named defined = find(in.sockets.keySet(), socket, "socket");
+                    if (defined == null) {
+                        throw fail(q(method) + " connects to the socket " + socket.name() + ", which the input component has not defined (clbase0a, clbase0b)");
                     }
+                    List<Named> already = new ArrayList<>();
                     for (Object[] c : out.connected) {
-                        if ((Long) c[0] == input && c[1].equals(socket)) {
-                            throw fail("not supported: a component connected again to the socket " + socket
-                                    + " of the same component, as no page tells whether its methods are then invoked twice");
+                        if ((Long) c[0] == input) {
+                            already.add((Named) c[1]);
                         }
                     }
-                    out.connected.add(new Object[] {input, socket});
+                    if (find(already, socket, "socket") != null) {
+                        throw fail("not supported: a component connected again to the socket " + socket.name()
+                                + " of the same component, as no page tells whether its methods are then invoked twice");
+                    }
+                    out.connected.add(new Object[] {input, defined});
                     return null;
                 }
                 case "signal": {
                     if (arguments.length < 1 || arguments.length > 2) {
                         throw fail("the method \"signal\" takes the name of the signal and, if it has one, an object (21.2.4), but INVOKE has " + arguments.length + " parameters");
                     }
-                    String signal = signalName(method, "a signal", arguments[0]);
+                    Named signal = signalName(method, "a signal", arguments[0]);
                     boolean withData = arguments.length == 2;
                     if (withData && (arguments[1].shape & SHAPE_OBJECT) == 0) {
                         throw fail("the method \"signal\" sends \"one object handle as a parameter\" (21.2.4), but " + arguments[1].name + " is not an object reference");
                     }
-                    Component me = component(object, "\"signal\" sends the signal " + signal + " from an object");
-                    if (!me.signals.contains(signal)) {
-                        throw fail("not supported: the signal " + signal
+                    Component me = component(object, "\"signal\" sends the signal " + signal.name() + " from an object");
+                    if (find(me.signals, signal, "signal") == null) {
+                        throw fail("not supported: the signal " + signal.name()
                                 + ", which the component did not define with \"defineOutSignal\", as \"A component must define a name for all the signals it will generate\" (21.2.1) and no page tells what happens otherwise");
                     }
                     List<Object[]> deliveries = new ArrayList<>();
                     for (Object[] c : me.connected) {
                         long input = (Long) c[0];
                         if (all.get((int) input - 1).isGone) {
-                            throw fail("not supported: the signal " + signal + " to a component which \"finalize\" destroyed, as no page tells whether it is still connected");
+                            throw fail("not supported: the signal " + signal.name() + " to a component which \"finalize\" destroyed, as no page tells whether it is still connected");
                         }
-                        String called = components.get(input).sockets.get((String) c[1]).get(signal);
+                        java.util.LinkedHashMap<Named, String> mapped = components.get(input).sockets.get((Named) c[1]);
+                        Named found = find(mapped.keySet(), signal, "signal");
+                        String called = found == null ? null : mapped.get(found);
                         if (called != null) {
                             deliveries.add(new Object[] {input, called});
                         }
@@ -4266,16 +4409,17 @@ final class Cobol {
                 }
                 case "isOutputSignal": {
                     count(method, arguments, 1);
-                    String signal = signalName(method, "a signal", arguments[0]);
+                    Named signal = signalName(method, "a signal", arguments[0]);
                     Component me = components.get(object);
-                    return giveBoolean(method, gives, given, me != null && me.signals.contains(signal), "PIC 99 COMP-5");
+                    return giveBoolean(method, gives, given, me != null && find(me.signals, signal, "signal") != null, "PIC 99 COMP-5");
                 }
                 case "isInputSignal": {
                     count(method, arguments, 2);
-                    String socket = signalName(method, "a socket", arguments[0]);
-                    String signal = signalName(method, "a signal", arguments[1]);
+                    Named socket = signalName(method, "a socket", arguments[0]);
+                    Named signal = signalName(method, "a signal", arguments[1]);
                     Component me = components.get(object);
-                    boolean is = me != null && me.sockets.containsKey(socket) && me.sockets.get(socket).containsKey(signal);
+                    Named at = me == null ? null : find(me.sockets.keySet(), socket, "socket");
+                    boolean is = at != null && find(me.sockets.get(at).keySet(), signal, "signal") != null;
                     return giveBoolean(method, gives, given, is, "PIC 99 COMP-5");
                 }
                 default:
@@ -10639,11 +10783,14 @@ final class Cobol {
         private static final class CallbackOf {
             final long receiver;
             final String message;
+            /** The bytes which the program gave for the name, a character each, which "getMessage" gives back (clentr06). */
+            final String own;
             final List<Arg> parameters;
 
-            CallbackOf(long receiver, String message, List<Arg> parameters) {
+            CallbackOf(long receiver, String message, String own, List<Arg> parameters) {
                 this.receiver = receiver;
                 this.message = message;
+                this.own = own;
                 this.parameters = parameters;
             }
         }
@@ -10691,7 +10838,7 @@ final class Cobol {
             for (int i = first + 1; i < arguments.length; i++) {
                 parameters.add(addressOf(which, "new", arguments[i]));
             }
-            long made = madeLibrary(new CallbackOf(receiver, message, parameters), false);
+            long made = madeLibrary(new CallbackOf(receiver, message, messageBytes(arguments[first]), parameters), false);
             return giveObject("new", gives, given, made);
         }
 
@@ -10747,6 +10894,16 @@ final class Cobol {
             return nameFromData(java.util.Arrays.copyOf(all, end), "the name which " + argument.name + " gives to " + to);
         }
 
+        /** The bytes of the name which {@link #messageOf} read, up to the space, a character each. */
+        private static String messageBytes(Arg argument) {
+            byte[] all = argument.bytes();
+            int end = 0;
+            while (end < all.length && all[end] != ' ') {
+                end++;
+            }
+            return textOf(java.util.Arrays.copyOf(all, end));
+        }
+
         /** [MF] An object reference which a Callback or entryCallback passes on: BY REFERENCE, or BY CONTENT for "invoke". */
         private static Arg addressOf(String which, String method, Arg argument) {
             if (!argument.isObject()) {
@@ -10771,10 +10928,11 @@ final class Cobol {
                 return invokeCallback(c, gives, given, arguments);
             }
             if (name.equalsIgnoreCase("getMessage")) {
-                // "Returns 81 characters as it includes the space terminator" (clentr06).
+                // "Returns 81 characters as it includes the space terminator" (clentr06): the bytes which the program
+                // gave, not the UTF-8 of their characters, as the interpreter has them.
                 noArguments("getMessage", arguments);
-                byte[] bytes = java.util.Arrays.copyOf(bytesOf(c.message), 81);
-                java.util.Arrays.fill(bytes, c.message.length(), 81, (byte) ' ');
+                byte[] bytes = java.util.Arrays.copyOf(bytesOf(c.own), 81);
+                java.util.Arrays.fill(bytes, c.own.length(), 81, (byte) ' ');
                 return giveBytes("getMessage", gives, given, givenArea, bytes);
             }
             if (name.equalsIgnoreCase("getReceiver") && isCallback) {
@@ -11176,7 +11334,7 @@ final class Cobol {
         /** [MF] The system exception handler, as the interpreter's `system_handler_now`. */
         private static long systemHandlerNow() {
             if (systemHandler < 0) {
-                systemHandler = madeLibrary(new CallbackOf(libraryClass(EXCEPTION_MANAGER), DEFAULT_HANDLER, List.of()), false);
+                systemHandler = madeLibrary(new CallbackOf(libraryClass(EXCEPTION_MANAGER), DEFAULT_HANDLER, DEFAULT_HANDLER, List.of()), false);
             }
             return systemHandler;
         }

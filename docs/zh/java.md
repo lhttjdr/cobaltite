@@ -199,12 +199,16 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - 测试 `decoders_are_those_of_cobaltite_core`（`tests/names_in_source_encoding.rs`）对所有一字节和两字节序列（EUC-JP 还有三字节）比较 `Cobol.nameOf` 与 cobaltite-core 的 `decode_strict_with`：字符相同，或者在相同位置拒绝相同的字节。
 - 错误文本与解释器相同：`not supported: the name of the program in N: bytes X'8EFF' at offset 0 are no character of EUC-JP, the encoding in which the source is read`。
 - `Cobol.Objects` 把方法名保存为其 UTF-8 的字节（每个字节一个字符），只按 ASCII 字母的大小写比较，与解释器相同。
-- 在 UNIX 上，超出 ASCII 的文件名以程序的字节交给文件系统。Java 只能给出字符，由 JVM 按文件名编码（`sun.jnu.encoding`）变成字节。`Cobol.fileName` 检查这些字节是否就是程序的字节，否则拒绝，例如在 UTF-8 的 JVM 上运行的 Shift_JIS 程序：此时请用该编码的 locale 运行 Java。
+- 在 UNIX 上，超出 ASCII 的文件名以程序的字节交给文件系统。Java 只能给出字符，由 JVM 按文件名编码（`sun.jnu.encoding`）变成字节。文件名映射之后，`CobolFile` 检查名字中原样交给文件系统的每一部分：JVM 必须由它生成程序的字节，否则拒绝，例如在 UTF-8 的 JVM 上运行的 Shift_JIS 程序：此时请用该编码的 locale 运行 Java。由环境变量映射的元素不受影响：`dd_フォルダ` 设为 ASCII 路径时，`フォルダ/a.txt` 在任何 JVM 上都能打开。
 - OPEN 以及 SORT 的 `USING` 和 `GIVING` 都这样给出文件名。给出文件位置的环境变量（`dd_`、`DD_`、`COBDATA`）的值在 UNIX 上若有不是该编码字符的字节则拒绝，因为 JVM 把它们读成 U+FFFD，会给出别的字节。
 - 类库从数据中取得的名字也这样读取，依据 `Cobol.Objects.encoding`：当一次运行中有程序的编码不是 UTF-8 时，程序在 `INVOKE` 之前设置它。包括 "respondsTo"（clbeha0m）和 "implements"（clbeha0b）的消息、Callback（clcalb06）和 SortedCollection 的消息，以及 entryCallback 的入口点（clentr09）。
-- 程序设置的环境变量（`DISPLAY UPON ENVIRONMENT-NAME` 和 `ENVIRONMENT-VALUE`，HRLHLHPDF80D；GnuCOBOL 的 `SET ENVIRONMENT`）保存在 `Cobol.Environment` 中，在整个运行单元有效；文件名映射先读它们，再读系统的变量（BKFHFHNAMEU002），与 `cobaltite run` 相同。名字在给出时读取，值在用它映射文件时按打开该文件的程序的编码读取（文件的 `namesIn`）；在 UNIX 上它的字节必须就是 JVM 生成的字节，与 `Cobol.fileName` 相同。
+- 程序设置的环境变量（`DISPLAY UPON ENVIRONMENT-NAME` 和 `ENVIRONMENT-VALUE`，HRLHLHPDF80D；GnuCOBOL 的 `SET ENVIRONMENT`）保存在 `Cobol.Environment` 中，在整个运行单元有效；文件名映射先读它们，再读系统的变量（BKFHFHNAMEU002），与 `cobaltite run` 相同。名字在给出时读取，值在用它映射文件时按打开该文件的程序的编码读取（文件的 `namesIn`）；在 UNIX 上它的字节必须就是 JVM 生成的字节，与文件名相同。
+- 在 UNIX 上，解释器以程序的字节保存变量名，Java 以字符保存：
+  - 运行环境中超出 ASCII 的名字，按 JVM 给每个变量名生成的字节查找；若有 JVM 读成 U+FFFD 的变量名，它可能就是要找的，此时拒绝该名字；
+  - 在源代码编码中有多个编码的字符（Shift_JIS 的 X'ED40' 和 X'FA5C' 都是 U+7E8A），出现在程序设置的变量名、在环境中查找的变量名或文件名的某一部分中时拒绝，因为 Java 不知道程序给出的是哪个字节序列（`Cobol.bytesIn`，测试 `variables_with_a_character_of_two_codes_are_refused_hrlhlhpdf80d`）。
+- 组件框架按源代码编码读取信号、套接字和方法的名字，并拒绝与之前某个名字字符相同而字节不同的名字；Callback 和 entryCallback 的 `getMessage` 返回程序给出的字节（clentr06），与解释器相同（测试 `component_signals_in_japanese_clbase0a`、`get_message_gives_the_bytes_of_the_program_clentr06`）。
 - 尚不支持：从参数、命令行和环境变量 `ACCEPT`，以及 `DISPLAY UPON ARGUMENT-NUMBER` 和 `COMMAND-LINE`，这些被拒绝。
-- `tests/names_in_source_encoding.rs` 在两边运行解释器 `run_time_names_*` 的程序，比较显示和写出的内容（`check_groups`）。Java 拒绝而解释器执行的情况（UTF-8 的 JVM 上 Shift_JIS 或 EUC-JP 程序中超出 ASCII 的文件名）改为固定该拒绝。
+- `tests/names_in_source_encoding.rs` 在两边运行解释器 `run_time_names_*` 的程序，比较显示和写出的内容（`check_groups`）。Java 拒绝而解释器执行的情况（UTF-8 的 JVM 上 Shift_JIS 或 EUC-JP 程序中超出 ASCII 的文件名部分，或含有多个编码的字符的名字）改为固定该拒绝。
 
 ### Micro Focus 的原生 OO COBOL
 

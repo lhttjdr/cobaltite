@@ -1443,11 +1443,11 @@ impl<'a> Machine<'a> {
             Some(r) => Some(self.receiver_of("the method \"new\" of Callback", r)?),
             None => None,
         };
-        let message = self.message_of(which, &format!("the method \"new\" of {which}"), message)?;
+        let (message, bytes) = self.named_by(which, &format!("the method \"new\" of {which}"), message)?;
         let parameters = parameters.iter().map(|p| self.address_of(which, "new", p)).collect::<Result1<Vec<_>>>()?;
         let library = match receiver {
-            Some(receiver) => Library::Callback { receiver, message, parameters },
-            None => Library::EntryCallback { entry: message, parameters },
+            Some(receiver) => Library::Callback { receiver, message, bytes, parameters },
+            None => Library::EntryCallback { entry: message, bytes, parameters },
         };
         self.objects.push(Instance { class: None, data: Vec::new(), is_class: false, is_gone: false, library: Some(library) });
         let made = self.objects.len() - 1;
@@ -1472,6 +1472,11 @@ impl<'a> Machine<'a> {
     /// gives it back with "the space terminator" (clentr06); "The maximum message length is 30
     /// characters" (clcalb00, clentr00), and what happens to a longer one the pages do not tell.
     fn message_of(&self, which: &str, of: &str, argument: &Argument) -> Result1<String> {
+        Ok(self.named_by(which, of, argument)?.0)
+    }
+
+    /// [`Self::message_of`] with the bytes which the program gave for the name, which "getMessage" gives back.
+    fn named_by(&self, which: &str, of: &str, argument: &Argument) -> Result1<(String, Vec<u8>)> {
         if !matches!(&*argument.place.kind, Kind::Text) {
             return wrong(format!("{of} takes the name in PIC X(80), but {} is not alphanumeric", argument.place.name));
         }
@@ -1486,7 +1491,7 @@ impl<'a> Machine<'a> {
         if name.len() > 30 {
             return wrong(format!("not supported: a name of {} characters for {which}, as \"the maximum message length is 30 characters\" and the pages do not tell what happens to a longer one", name.len()));
         }
-        self.name_in_source(name, &format!("the name which {} gives to {which}", argument.place.name))
+        Ok((self.name_in_source(name, &format!("the name which {} gives to {which}", argument.place.name))?, name.to_vec()))
     }
 
     /// [MF] Where an object reference is which a Callback or entryCallback passes on: BY
@@ -1507,9 +1512,9 @@ impl<'a> Machine<'a> {
     /// value the pages do not tell, the methods for dependents, and "prepareToBeSaved", which
     /// is "Not valid on a second run", are not executed.
     fn to_callback(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        let (receiver, message, parameters) = match self.objects[object].library.clone() {
-            Some(Library::Callback { receiver, message, parameters }) => (Some(receiver), message, parameters),
-            Some(Library::EntryCallback { entry, parameters }) => (None, entry, parameters),
+        let (receiver, message, named, parameters) = match self.objects[object].library.clone() {
+            Some(Library::Callback { receiver, message, bytes, parameters }) => (Some(receiver), message, bytes, parameters),
+            Some(Library::EntryCallback { entry, bytes, parameters }) => (None, entry, bytes, parameters),
             _ => unreachable!("it is a Callback or entryCallback"),
         };
         let which = if receiver.is_some() { "Callback" } else { "entryCallback" };
@@ -1524,7 +1529,8 @@ impl<'a> Machine<'a> {
             // "Return the entry-point name of this Callback. Returns 81 characters as it
             // includes the space terminator" (clentr06).
             no_arguments("getMessage")?;
-            let mut bytes = message.into_bytes();
+            // The bytes which the program gave, not the UTF-8 of their characters.
+            let mut bytes = named;
             bytes.resize(81, b' ');
             self.give_bytes("getMessage", invoke, &bytes)?;
         } else if let (true, Some(r)) = (is("getReceiver"), receiver) {
@@ -1948,7 +1954,7 @@ impl<'a> Machine<'a> {
             None => None,
         };
         let Some(handler) = handler else { return self.default_handler(Some(object), id, invoke) };
-        let Some(Library::Callback { receiver, message, parameters }) = self.objects[handler].library.clone() else { unreachable!("it is a Callback") };
+        let Some(Library::Callback { receiver, message, parameters, .. }) = self.objects[handler].library.clone() else { unreachable!("it is a Callback") };
         let raising = match &invoke.target {
             Invoked::Object(p) => self.range(p)?,
             Invoked::Super => {

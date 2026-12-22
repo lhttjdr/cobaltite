@@ -448,8 +448,10 @@ Names of programs, entry points, methods and files are read in the encoding of t
   them in the case of ASCII letters only, as the interpreter does.
 - On UNIX a file name beyond ASCII goes to the file system as the bytes of the program. Java gives a path
   only as characters, which the JVM makes bytes in its encoding of file names (`sun.jnu.encoding`).
-  `Cobol.fileName` checks that these are the bytes of the program, and refuses the name otherwise, as for a
-  Shift_JIS program on a JVM in UTF-8: run Java with a locale of that encoding.
+  After the filename mapping, `CobolFile` checks each part of the name which goes to the file system as it
+  is: the JVM has to make the bytes of the program of it, or it is refused, as for a Shift_JIS program on a
+  JVM in UTF-8: run Java with a locale of that encoding. An element which an environment variable maps is
+  no matter: `フォルダ/a.txt` with `dd_フォルダ` set to a path of ASCII is opened on any JVM.
 - OPEN and SORT `USING` and `GIVING` name their files so. The value of an environment variable which gives
   the place of a file (`dd_`, `DD_`, `COBDATA`) is refused on UNIX if it has bytes which are no character of
   that encoding, as the JVM has U+FFFD for them and would give other bytes.
@@ -461,12 +463,24 @@ Names of programs, entry points, methods and files are read in the encoding of t
   `SET ENVIRONMENT` of GnuCOBOL) are `Cobol.Environment`, for the run unit, and the filename mapping reads
   them before those of the system (BKFHFHNAMEU002), as `cobaltite run` does. The name is read when it is
   given, the value when a file is mapped with it, in the encoding of the program which opens the file
-  (`namesIn` of the file); on UNIX its bytes have to be those which the JVM makes, as for `Cobol.fileName`.
+  (`namesIn` of the file); on UNIX its bytes have to be those which the JVM makes, as for a file name.
+- On UNIX the interpreter has the names of variables as the bytes of the program, Java as characters:
+  - a name beyond ASCII of the environment of the run is looked up by the bytes which the JVM gives the
+    name of each variable; one which the JVM read with U+FFFD may be it, and then the name is refused;
+  - a character with more than one code in the encoding of the source (X'ED40' and X'FA5C' of Shift_JIS
+    are both U+7E8A) is refused in the name of a variable which the program sets, in one looked up in the
+    environment, and in a part of a file name, as Java does not know which bytes the program gave
+    (`Cobol.bytesIn`, test `variables_with_a_character_of_two_codes_are_refused_hrlhlhpdf80d`).
+- The component framework reads the names of signals, sockets and methods in the encoding of the source,
+  and refuses other bytes of the same characters as a name before; `getMessage` of a Callback or
+  entryCallback gives back the bytes which the program gave (clentr06), as the interpreter (tests
+  `component_signals_in_japanese_clbase0a`, `get_message_gives_the_bytes_of_the_program_clentr06`).
 - Not yet: `ACCEPT` from the arguments, the command line and environment variables, and `DISPLAY UPON
   ARGUMENT-NUMBER` and `COMMAND-LINE`, which are refused.
 - `tests/names_in_source_encoding.rs` runs the programs of `run_time_names_*` of the interpreter in both and
-  compares what they show and write (`check_groups`). Where Java refuses what the interpreter does, a file
-  name beyond ASCII of a program in Shift_JIS or EUC-JP on a JVM in UTF-8, the refusal is pinned instead.
+  compares what they show and write (`check_groups`). Where Java refuses what the interpreter does, a part
+  of a file name beyond ASCII of a program in Shift_JIS or EUC-JP on a JVM in UTF-8, or a name with a
+  character of two codes, the refusal is pinned instead.
 
 ### Native OO COBOL of Micro Focus
 

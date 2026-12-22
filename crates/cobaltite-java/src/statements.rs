@@ -344,13 +344,15 @@ impl<'a> Translator<'a> {
     /// DISPLAY UPON ENVIRONMENT-NAME and ENVIRONMENT-VALUE (HRLHLHPDF80D) and SET ENVIRONMENT of
     /// GnuCOBOL: the variables which the program sets, which the filename mapping reads before
     /// those of the system (BKFHFHNAMEU002), see `Cobol.Environment`. A name is read in the
-    /// encoding of the source, strictly, as the interpreter reads it (`name_of_variable`).
+    /// encoding of the source, strictly, as the interpreter reads it (`name_of_variable`), which
+    /// `Cobol.Environment` takes to refuse a name with a character of more than one code.
     fn outside(&mut self, what: &'a cobaltite_ir::Outside) -> Result<()> {
         let trims = self.ir.rules.surroundings == cobaltite_ir::Surroundings::GnuCobol;
         match what {
             cobaltite_ir::Outside::Name(name) => {
                 let name = self.variable_name(name)?;
-                self.method.line(format!("Cobol.Environment.name({name});"));
+                let encoding: String = crate::encoded::encoding_arguments(self.ir).iter().map(|e| format!(", {e}")).collect();
+                self.method.line(format!("Cobol.Environment.name({name}{encoding});"));
             }
             cobaltite_ir::Outside::SetValue(value) => {
                 let value = self.text(value, 1)?.code;
@@ -359,7 +361,8 @@ impl<'a> Translator<'a> {
             cobaltite_ir::Outside::SetVariable { name, value } => {
                 let name = self.variable_name(name)?;
                 let value = self.text(value, 1)?.code;
-                self.method.line(format!("Cobol.Environment.set({name}, {value}, {trims});"));
+                let encoding: String = crate::encoded::encoding_arguments(self.ir).iter().map(|e| format!(", {e}")).collect();
+                self.method.line(format!("Cobol.Environment.set({name}, {value}, {trims}{encoding});"));
             }
             _ => return self.no("the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)"),
         }

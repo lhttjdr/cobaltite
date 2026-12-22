@@ -199,12 +199,16 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 - テスト `decoders_are_those_of_cobaltite_core`（`tests/names_in_source_encoding.rs`）は、1 バイトと 2 バイトのすべての列（EUC-JP では 3 バイトも）について `Cobol.nameOf` と cobaltite-core の `decode_strict_with` を比べます。同じ文字になるか、同じ位置で同じバイトを拒否します。
 - エラーの文はインタープリターと同じです：`not supported: the name of the program in N: bytes X'8EFF' at offset 0 are no character of EUC-JP, the encoding in which the source is read`。
 - `Cobol.Objects` はメソッド名をその UTF-8 のバイト（1 バイト 1 文字）で持ち、ASCII の英字だけ大文字小文字を区別せずに比べます。インタープリターと同じです。
-- UNIX では ASCII を超えるファイル名はプログラムのバイトのままファイルシステムに渡ります。Java はパスを文字でしか渡せず、JVM がファイル名のエンコーディング（`sun.jnu.encoding`）でバイトにします。`Cobol.fileName` はそれがプログラムのバイトと同じか確かめ、違えば拒否します（UTF-8 の JVM で動く Shift_JIS のプログラムなど）。そのエンコーディングのロケールで Java を動かしてください。
+- UNIX では ASCII を超えるファイル名はプログラムのバイトのままファイルシステムに渡ります。Java はパスを文字でしか渡せず、JVM がファイル名のエンコーディング（`sun.jnu.encoding`）でバイトにします。ファイル名のマッピングの後、`CobolFile` は名前のうちそのままファイルシステムに渡る各部分を確かめます。JVM がそこからプログラムのバイトを作れなければ拒否します（UTF-8 の JVM で動く Shift_JIS のプログラムなど）。そのエンコーディングのロケールで Java を動かしてください。環境変数がマッピングする要素は関係ありません。`dd_フォルダ` を ASCII のパスにすれば、`フォルダ/a.txt` はどの JVM でも開けます。
 - OPEN と SORT の `USING`、`GIVING` はこのようにファイル名を渡します。ファイルの場所を与える環境変数（`dd_`、`DD_`、`COBDATA`）の値は、UNIX でそのエンコーディングの文字でないバイトがあれば拒否します。JVM はそれを U+FFFD として持ち、別のバイトを渡すからです。
 - クラスライブラリがデータから受け取る名前も同じく読みます。実行のなかに UTF-8 以外のエンコーディングのプログラムがあるとき、プログラムが `INVOKE` の前に設定する `Cobol.Objects.encoding` によります。"respondsTo"（clbeha0m）と "implements"（clbeha0b）のメッセージ、Callback（clcalb06）と SortedCollection のメッセージ、entryCallback の入口点（clentr09）です。
-- プログラムが設定する環境変数（`DISPLAY UPON ENVIRONMENT-NAME` と `ENVIRONMENT-VALUE`、HRLHLHPDF80D。GnuCOBOL の `SET ENVIRONMENT`）は実行単位の `Cobol.Environment` で、ファイル名のマッピングはシステムの変数より先にそれを読みます（BKFHFHNAMEU002）。`cobaltite run` と同じです。名前は与えたときに、値はそれでファイルをマッピングするときに、そのファイルを開くプログラムのエンコーディングで読みます（ファイルの `namesIn`）。UNIX ではそのバイトが JVM の作るバイトと同じでなければなりません。`Cobol.fileName` と同じです。
+- プログラムが設定する環境変数（`DISPLAY UPON ENVIRONMENT-NAME` と `ENVIRONMENT-VALUE`、HRLHLHPDF80D。GnuCOBOL の `SET ENVIRONMENT`）は実行単位の `Cobol.Environment` で、ファイル名のマッピングはシステムの変数より先にそれを読みます（BKFHFHNAMEU002）。`cobaltite run` と同じです。名前は与えたときに、値はそれでファイルをマッピングするときに、そのファイルを開くプログラムのエンコーディングで読みます（ファイルの `namesIn`）。UNIX ではそのバイトが JVM の作るバイトと同じでなければなりません。ファイル名と同じです。
+- UNIX ではインタープリターは変数名をプログラムのバイトで、Java は文字で持ちます。
+  - 実行環境の ASCII を超える名前は、JVM が各変数名から作るバイトで探します。JVM が U+FFFD として読んだ変数名があれば、それが探す変数かもしれないので、名前を拒否します。
+  - ソースのエンコーディングで複数のコードを持つ文字（Shift_JIS の X'ED40' と X'FA5C' はどちらも U+7E8A）は、プログラムが設定する変数名、環境で探す変数名、ファイル名の一部にあれば拒否します。プログラムがどちらのバイトを与えたか Java には分からないからです（`Cobol.bytesIn`、テスト `variables_with_a_character_of_two_codes_are_refused_hrlhlhpdf80d`）。
+- コンポーネントフレームワークはシグナル、ソケット、メソッドの名前をソースのエンコーディングで読み、前の名前と同じ文字で別のバイトの名前を拒否します。Callback と entryCallback の `getMessage` はプログラムが与えたバイトを返します（clentr06）。インタープリターと同じです（テスト `component_signals_in_japanese_clbase0a`、`get_message_gives_the_bytes_of_the_program_clentr06`）。
 - 未対応：引数、コマンド行、環境変数からの `ACCEPT`、`DISPLAY UPON ARGUMENT-NUMBER` と `COMMAND-LINE` は拒否します。
-- `tests/names_in_source_encoding.rs` はインタープリターの `run_time_names_*` のプログラムを両方で動かし、表示と書き出しを比べます（`check_groups`）。Java が拒否してインタープリターが実行するもの（UTF-8 の JVM での Shift_JIS や EUC-JP のプログラムの ASCII を超えるファイル名）は、その拒否を固定します。
+- `tests/names_in_source_encoding.rs` はインタープリターの `run_time_names_*` のプログラムを両方で動かし、表示と書き出しを比べます（`check_groups`）。Java が拒否してインタープリターが実行するもの（UTF-8 の JVM での Shift_JIS や EUC-JP のプログラムの ASCII を超えるファイル名の部分、複数のコードを持つ文字のある名前）は、その拒否を固定します。
 
 ### Micro Focus のネイティブ OO COBOL
 

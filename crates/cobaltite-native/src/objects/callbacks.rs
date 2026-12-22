@@ -49,11 +49,11 @@ impl Ctx {
             Some(r) => Some(self.receiver_of("the method \"new\" of Callback", r)?),
             None => None,
         };
-        let message = self.message_of(which, &format!("the method \"new\" of {which}"), message)?;
+        let (message, bytes) = self.named_by(which, &format!("the method \"new\" of {which}"), message)?;
         let parameters = parameters.iter().map(|p| self.address_of(which, "new", p)).collect::<Result<Vec<_>, String>>()?;
         let library = match receiver {
-            Some(receiver) => Library::Callback { receiver, message, parameters },
-            None => Library::EntryCallback { entry: message, parameters },
+            Some(receiver) => Library::Callback { receiver, message, bytes, parameters },
+            None => Library::EntryCallback { entry: message, bytes, parameters },
         };
         let made = cobaltite_runtime::objects::Make::new_library(self, library, false);
         Call { ctx: self, program, given }.give_object("new", Some(made))?;
@@ -79,6 +79,11 @@ impl Ctx {
     /// gives it back with "the space terminator" (clentr06); "The maximum message length is 30
     /// characters" (clcalb00, clentr00), and what happens to a longer one the pages do not tell.
     pub(super) fn message_of(&self, which: &str, of: &str, argument: &Arg) -> Result<String, String> {
+        Ok(self.named_by(which, of, argument)?.0)
+    }
+
+    /// [`Self::message_of`] with the bytes which the program gave for the name, which "getMessage" gives back.
+    fn named_by(&self, which: &str, of: &str, argument: &Arg) -> Result<(String, Vec<u8>), String> {
         let name = self.text(argument.name);
         if argument.shape & SHAPE_TEXT == 0 {
             return wrong(format!("{of} takes the name in PIC X(80), but {name} is not alphanumeric"));
@@ -95,7 +100,7 @@ impl Ctx {
         if message.len() > 30 {
             return wrong(format!("not supported: a name of {} characters for {which}, as \"the maximum message length is 30 characters\" and the pages do not tell what happens to a longer one", message.len()));
         }
-        self.name_in_source(message, &format!("the name which {name} gives to {which}"))
+        Ok((self.name_in_source(message, &format!("the name which {name} gives to {which}"))?, message.to_vec()))
     }
 
     /// Where an object reference is which a Callback or entryCallback passes on: BY
@@ -118,9 +123,9 @@ impl Ctx {
     /// value the pages do not tell, the methods for dependents, and "prepareToBeSaved", which
     /// is "Not valid on a second run", are not executed.
     pub(super) fn to_callback(&mut self, program: usize, object: usize, arguments: &[Arg], name: &str, given: &Given) -> Done {
-        let (receiver, message, parameters) = match self.objects.all[object].library.clone() {
-            Some(Library::Callback { receiver, message, parameters }) => (Some(receiver), message, parameters),
-            Some(Library::EntryCallback { entry, parameters }) => (None, entry, parameters),
+        let (receiver, message, named, parameters) = match self.objects.all[object].library.clone() {
+            Some(Library::Callback { receiver, message, bytes, parameters }) => (Some(receiver), message, bytes, parameters),
+            Some(Library::EntryCallback { entry, bytes, parameters }) => (None, entry, bytes, parameters),
             _ => unreachable!("it is a Callback or entryCallback"),
         };
         let which = if receiver.is_some() { "Callback" } else { "entryCallback" };
@@ -137,7 +142,8 @@ impl Ctx {
             // "Return the entry-point name of this Callback. Returns 81 characters as it
             // includes the space terminator" (clentr06).
             no_arguments("getMessage")?;
-            let mut bytes = message.into_bytes();
+            // The bytes which the program gave, not the UTF-8 of their characters.
+            let mut bytes = named;
             bytes.resize(81, b' ');
             Call { ctx: self, program, given }.give_bytes("getMessage", &bytes)?;
         } else if let (true, Some(r)) = (is("getReceiver"), receiver) {
@@ -548,7 +554,7 @@ impl Ctx {
             None => None,
         };
         let Some(handler) = handler else { return self.default_handler(program, Some(object), id as i128) };
-        let Some(Library::Callback { receiver, message, parameters }) = self.objects.all[handler].library.clone() else { unreachable!("it is a Callback") };
+        let Some(Library::Callback { receiver, message, parameters, .. }) = self.objects.all[handler].library.clone() else { unreachable!("it is a Callback") };
         let raising = match target {
             (TO_CLASS, _, _, c) => {
                 return wrong(format!("not supported: {method:?} to the class {} by its name, as its exception handler gets the object in an object reference, which there is none of", self.text(c)));

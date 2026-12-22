@@ -467,12 +467,13 @@ pub enum Library {
     /// keeps it (see `hashing`; an IdentitySet compares elements by object reference and keeps no
     /// places), and whether it compares elements by object reference, as an IdentitySet does.
     Set { elements: Vec<usize>, identity: bool, values: Option<Template>, table: Table },
-    /// A Callback: the object which gets the message, its name, and where the parameters which
+    /// A Callback: the object which gets the message, its name, the bytes which the program gave
+    /// for it, which "getMessage" gives back (clentr06), and where the parameters which
     /// "new" got are, whose "addresses ... are stored" (clcalb06).
-    Callback { receiver: usize, message: String, parameters: Vec<Range<usize>> },
-    /// An entryCallback: the name of the entry-point, and where the parameters which "new" got
+    Callback { receiver: usize, message: String, bytes: Vec<u8>, parameters: Vec<Range<usize>> },
+    /// An entryCallback: the name of the entry-point, its bytes, and where the parameters which "new" got
     /// are (clentr09).
-    EntryCallback { entry: String, parameters: Vec<Range<usize>> },
+    EntryCallback { entry: String, bytes: Vec<u8>, parameters: Vec<Range<usize>> },
     /// A CharacterArray or ByteArray of a size which "new" or "withLength" made, whose
     /// "contents are undefined" (clchar14, clchar1e, clbyar13, clbyar1d) until "setValue",
     /// "moveValue" or "resetValue" gives it characters.
@@ -6215,7 +6216,7 @@ pub const DEFAULT_HANDLER: &str = "DefaultHandler";
 /// of the class object of the ExceptionManager.
 pub fn default_handler<H: Make>(h: &mut H) -> Result<usize, H::Error> {
     let receiver = class_object(h, EXCEPTION_MANAGER)?;
-    Ok(h.new_library(Library::Callback { receiver, message: DEFAULT_HANDLER.to_string(), parameters: Vec::new() }, false))
+    Ok(h.new_library(Library::Callback { receiver, message: DEFAULT_HANDLER.to_string(), bytes: DEFAULT_HANDLER.as_bytes().to_vec(), parameters: Vec::new() }, false))
 }
 
 /// [MF] Whether an object is a Callback for the system exception handler of the class library.
