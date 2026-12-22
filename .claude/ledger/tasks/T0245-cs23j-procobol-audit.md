@@ -20,7 +20,7 @@ updated: 2026-12-23
 
 ## Brief
 
-Audit a set of a Pro*COBOL setup. The list is confidential to the user and kept outside the repo: C:/Users/lhttjdr/.cobaltite/downstream-profile.md. Results go to C:/Users/lhttjdr/.cobaltite/downstream-audit-T0245.md, never into the repo. Follow-ups are proposed as generic product work with page IDs.
+Audit a set of a Pro*COBOL setup. The list is confidential to the user and kept outside the repo: C:/Users/lhttjdr/.cobaltite/local-profile.md. Results go to C:/Users/lhttjdr/.cobaltite/audit-T0245.md, never into the repo. Follow-ups are proposed as generic product work with page IDs.
 
 ## Time
 
