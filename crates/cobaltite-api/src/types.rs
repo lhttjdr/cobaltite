@@ -160,6 +160,11 @@ pub struct ParserSettings {
     pub encoding: String,
     /// The program which each transaction of CICS starts.
     pub transactions: BTreeMap<String, String>,
+    /// Why a file cannot be read with these settings, as the project found it (PREPROCESS(cobsql) of Micro
+    /// Focus against `sql` or the options for Pro*COBOL, `cobaltite_project::Project::settings_with`). Reading
+    /// a file with settings which have one fails with it.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub refused: Vec<String>,
 }
 
 /// The extensions of copybooks where none are set.
@@ -208,6 +213,7 @@ impl Default for ParserSettings {
             dialog_system: DialogSystem::ByNames,
             transactions: BTreeMap::new(),
             encoding: String::new(),
+            refused: Vec::new(),
         }
     }
 }

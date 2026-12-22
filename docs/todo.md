@@ -243,6 +243,9 @@ page:
 
 - The general refusal of `cobsql_programs_are_refused_yet` goes once the items below are done. A directive found
   late, or where Pro\*COBOL was not chosen, already has its own reason (compatibility.md, `cobsql_found_late`).
+- The LSP and the desktop application choose Pro\*COBOL from the file as it is saved (`Project::settings_for` reads
+  it), not from the text in the editor: a `$SET P(cobsql)` added or removed and not saved yet changes nothing until
+  it is saved. Give `settings_for` the text of the editor where there is one. Test `cobsql_of_unsaved_text`.
 - CSTOP (kzt1742952534548), refused now: allow it once a test shows that every path rolls back at an abnormal end
   (Rust with ODPI-C, Java with JDBC, the description), or do it as an explicit rollback. Oracle rolls back the
   transaction of a failed program (Pro\*COBOL 26ai, 3.5).

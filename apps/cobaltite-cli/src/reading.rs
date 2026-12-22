@@ -132,7 +132,10 @@ impl Reading {
             Reading::Project(project, session, _) => {
                 let full = crate::run::full_name(file);
                 // Those of the command line come after those of the project; PREPROCESS(cobsql) may choose Pro*COBOL.
-                let mut settings = project.settings_with(Path::new(&*full), &o.precompiler_options).map_err(io)?;
+                let mut settings = project.settings_with(Path::new(&*full), &o.precompiler_options);
+                if let Some(why) = settings.refused.first() {
+                    return Err(io(why.clone()));
+                }
                 // FORMAT=VARIABLE of them may give the format (Project::imply_format).
                 project.imply_format(Path::new(&*full), &mut settings);
                 let wrong = |e: cobaltite_api::ApiError| io(e.message);

@@ -926,7 +926,8 @@ fn inputs(o: &Options, skip: usize) -> Result<Vec<PathBuf>, ExitCode> {
 
 /// PREPROCESS(cobsql) in the directives from outside the sources and at the start of the sources given
 /// (cobaltite_rules::cobsql::leading_sets). The precompiler is chosen once for all of them, so they all have
-/// to have it, with the same options for Pro*COBOL, or none does. Folders are looked into as the commands do.
+/// to have it, with the same options for Pro*COBOL, or none does. Folders are looked into as the commands do. The
+/// files of --input are descriptions of the input, not sources.
 fn cobsql_of_inputs(o: &Options) -> Result<Option<cobaltite_rules::cobsql::Cobsql>, String> {
     use cobaltite_rules::cobsql::{of_source, Layout};
     use std::io::Read;
@@ -937,18 +938,18 @@ fn cobsql_of_inputs(o: &Options) -> Result<Option<cobaltite_rules::cobsql::Cobsq
     } else {
         Layout::Fixed
     };
-    let given: Vec<PathBuf> = o.args.iter().map(PathBuf::from).chain(o.inputs.iter().cloned()).filter(|p| p.exists()).collect();
+    let given: Vec<PathBuf> = o.args.iter().map(PathBuf::from).filter(|p| p.exists()).collect();
     let files = files::expand(&given, o.recursive).unwrap_or_default();
     let outside = &o.directives.outside;
     if files.is_empty() {
-        return Ok(of_source(outside, "", layout));
+        return of_source(outside, b"", layout);
     }
     let mut found = Vec::new();
     for file in &files {
         // The directives are at the start; 64 KiB of it are more than enough.
         let mut head = Vec::new();
         let _ = std::fs::File::open(file).and_then(|f| f.take(64 * 1024).read_to_end(&mut head));
-        found.push((file, of_source(outside, &String::from_utf8_lossy(&head), layout)));
+        found.push((file, of_source(outside, &head, layout).map_err(|why| format!("{}: {why}", file.display()))?));
     }
     let (with, without): (Vec<_>, Vec<_>) = found.into_iter().partition(|(_, c)| c.is_some());
     let Some((first, cobsql)) = with.first() else { return Ok(None) };
