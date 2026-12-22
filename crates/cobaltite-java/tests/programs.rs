@@ -860,6 +860,18 @@ fn initialize_replacing_by_item_after_a_variable_table() {
     assert!(errors.iter().any(|e| e.contains("whose place or length depends on an OCCURS DEPENDING ON")), "{errors:?}");
 }
 
+/// FASTINIT of Micro Focus copies the FILLER items of the first element of a table in G to the
+/// others; G has nothing else to set, so the next is the MOVE for X(1:2). That is not an item after
+/// BY: Java refuses it as a statement it does not have, not with the message for an item after BY.
+#[test]
+fn fastinit_without_a_group_to_copy_in() {
+    let data = "01 G.\n 05 GE OCCURS 2.\n  10 FILLER PIC X VALUE 'a'.\n01 X PIC X(4).";
+    let program = source("FI", data, "INITIALIZE G X(1:2). DISPLAY G X.");
+    let errors = common::translated_together(&[program], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.starts_with("not supported in Java: INITIALIZE G")), "{errors:?}");
+    assert!(!errors.iter().any(|e| e.contains("FASTINIT")), "{errors:?}");
+}
+
 /// MOVE of a numeric-edited item to a number: the number which it shows, also
 /// as characters which were put into it.
 const DE_EDITED: &str = "01 E1 PIC $(4)9.99CR VALUE ' $123.45CR'.\n01 E2 PIC --9B.99B99/99 VALUE '-12 .34 56/78'.\n\

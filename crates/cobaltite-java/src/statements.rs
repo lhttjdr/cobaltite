@@ -391,7 +391,10 @@ impl<'a> Translator<'a> {
             if !copies.is_empty() {
                 // With an item after BY the IR has a MOVE for each item, and no group to copy in.
                 let Operation::Fill { to: group, .. } = o else {
-                    return self.no("INITIALIZE with an item after BY of a table whose first element FASTINIT copies to the others (its FILLER items and pointers)");
+                    if let (true, Operation::Move { .. }) = (replaces, o) {
+                        return self.no("INITIALIZE with an item after BY of a table whose first element FASTINIT copies to the others (its FILLER items and pointers)");
+                    }
+                    return unsupported(s);
                 };
                 let Some(item) = group.item.filter(|_| group.part.is_none() && group.cut.is_none() && self.is_viewed(group.item.unwrap_or_default())) else {
                     return unsupported(s);
