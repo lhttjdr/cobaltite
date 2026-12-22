@@ -2188,3 +2188,17 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
   - ローカルの `reference/micro-focus/`（Enterprise Developer 2.1 から 12.0、Visual COBOL 2.0 から 12.0、英語と日本語）："250 single-byte"、「最長 250」：`HRLHLHINTR01U999` と `HRLHLHINTR01U008` だけ。"too long"、"exceed"：COBSQL（CSQL-F-046、コマンド行）と OpenESQL（COBDB0101、COBDB0119）のメッセージ、サンプル プログラムだけで、ソース行のものはありません。
 - **テスト**：`variable_format_ends_at_column_250`、`ibm_literals_with_multibyte_characters_are_not_continued`、`characters_of_unknown_bytes_in_variable_format`、`utf8_characters_across_an_area_are_refused`（apps/cobaltite-cli/tests/input.rs）。
 
+
+<a id="mf-dollar-column"></a>
+
+## Micro Focus：指令行の `$` の桁
+
+**2026-12-22 に調査（台帳 T0182）。** 見つかった Micro Focus のページはすべて、`$SET`、`$IF`、`$ELSE`、`$END`、`$DISPLAY` の `$` を固定形式（と可変形式）では 7 桁目、自由形式では 1 桁目に置いています。それ以外の位置の `$` をコンパイラがどう扱うかを述べたページはありません。Cobaltite は MF ではこの行を拒否し、GC では固定形式と可変形式で cobc 3.2 と同じく読みます。自由形式で字下げした行は、これまでどおり指令ではありません。Koopa のテスト（自由形式の `Directives.stage` の `-[ $display ...]`）や `EXEC SQL` ブロック内の PL/SQL の `$` 行と同じ扱いで、ブロックの外ではどの方言でも拒否されます。結論は [input.md](input.md#micro-focus-の指令)。
+
+- `$SET`：「the $ character must be in column 7」（HHBUCHCOMP08、日本語版 Visual COBOL 8.0、11.0、Enterprise Developer 2.3）。固定形式では「place the $SET statement in column 7 on the first line of the program」（COBSQL、Visual COBOL 12.0 の vpw1742952351254）。
+- 条件付きコンパイル：「a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source」（Enterprise Developer 2.1 の HRLHLHCOMP0J、Visual COBOL 11.0 の dWJcfTu5q8~Ds0KaT3rEyw、Visual COBOL 12.0 の AKAY0qIL~GWOgN13Eu~kiQ、Net Express 5.1 WP1 と Server Express 5.1 WP2 の `lhcomp0j`、Net Express 3.0 と Object COBOL 4.1 の `lrcomp`。後者は IF、ELSE、END のみ）。
+- 自由形式：1 桁目が標識領域で、`$` は「special line (for example, directive, conditional compilation)」を表します（Free Format、Visual COBOL 12.0 の qEqyn_rdUHZxTI1S~ofKyA）。字下げした `$` はどの一覧にもありません。
+- 可変形式：領域は固定形式と同じです（Visual COBOL 12.0 の OBGYGeKWSP4ZyaeXvNcpBQ）。
+- 記述なし：Object COBOL 4.1 の `cyadir`（`$SET` の指令は「must not exceed column 72」とあるだけで `$` には触れない）。SOURCETABSTOP（HRCDRHCDIRCE）はタブを展開するだけなので、既定値 8 では `$` の前のタブで 9 桁目になります。
+- GnuCOBOL、cobc 3.2 を `-std=default` と `-std=mf` で実測：`$` が 8 桁目や 12 桁目、タブの後、自由形式で字下げした `$SET`、`$IF`/`$ELSE`/`$END`、`$DISPLAY` はすべて受理され実行されます（12 桁目の `$SET CONSTANT` で `$IF ... DEFINED` が成立し、`$DISPLAY` は文字列を出力）。行の中でほかの文字の後にある `$DISPLAY` は「invalid symbol '$'」です。
+- 途中で見つけたもの：1 から 6 桁目に一連番号がある `$IF` が分岐を開かず、両方の分岐がコンパイルされていました。また、指令の前でタブ位置まで埋めたタブにより、行末がもう一度プログラムテキストとして読まれていました。どちらも修正済みで、テストは `mf_dollar_column` です。

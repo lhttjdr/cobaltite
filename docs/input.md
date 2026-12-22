@@ -2534,3 +2534,13 @@ COBOL 8.0), and what comes later overrides what comes before it:
    The manual has these for UNIX only, so they are read on UNIX only.
 3. The directives of `cobaltite.toml` and those of the command line.
 4. `$SET` in the source.
+
+**Where the `$` goes.** A line of `$SET`, `$IF`, `$ELSE`, `$END` or `$DISPLAY` of Micro Focus has its `$` in column 7 in fixed and variable format and in column 1 in free format. With the dialect `mf`, such a line with its `$` elsewhere is refused: a program with it is not executed, and an analysis warns of it. Details: [evidence.md](evidence.md#mf-dollar-column).
+
+- Column 7: "the $ character must be in column 7" (HHBUCHCOMP08 of Visual COBOL 11.0); "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source" (Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0). Variable format has the areas of fixed format (OBGYGeKWSP4ZyaeXvNcpBQ of Visual COBOL 12.0).
+- Column 1 in free format, the indicator area, where `$` marks a "special line (for example, directive, conditional compilation)" (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0).
+- Refused: a `$` in column 8 or further right, also after a tab (column 9 with `SOURCETABSTOP"8"`), an indented `$` in free format, in the source or in a copybook. No page tells what the compiler does with such a line.
+- Taken: a sequence number in columns 1 to 6 before a `$` in column 7.
+- GnuCOBOL (`gc`) takes the `$` further right in fixed and variable format, as cobc 3.2 does (measured); without a dialect the lines are read so as well.
+- An indented line of free format is no directive, as in the tests of Koopa, and as a `$` line of PL/SQL in a block of `EXEC SQL` has it. Outside such a block it is refused for every dialect, never left out without a word: cobc 3.2 takes it as a directive (measured), and no page of Micro Focus tells what its compiler does.
+- One rule for the column, `cobsql::dollar_column` of cobaltite-rules, for the reader, the look for `PREPROCESS(cobsql)` before parsing and the semantics. Test `mf_dollar_column` (cobaltite-parser).

@@ -2206,3 +2206,17 @@ Researched on 2026-12-22 (ledger T0177). The program text of variable format end
   - Local `reference/micro-focus/` (Enterprise Developer 2.1 to 12.0, Visual COBOL 2.0 to 12.0, English and Japanese): "250 single-byte", 「最長 250」: only `HRLHLHINTR01U999` and `HRLHLHINTR01U008`; "too long", "exceed": only messages of COBSQL (CSQL-F-046, command line), OpenESQL (COBDB0101, COBDB0119) and a sample program, none on source lines.
 - **Tests**: `variable_format_ends_at_column_250`, `ibm_literals_with_multibyte_characters_are_not_continued`, `characters_of_unknown_bytes_in_variable_format`, `utf8_characters_across_an_area_are_refused` (apps/cobaltite-cli/tests/input.rs).
 
+
+<a id="mf-dollar-column"></a>
+
+## Micro Focus: the column of the `$` of a directive line
+
+**Searched on 2026-12-22 (ledger T0182).** Every Micro Focus page found puts the `$` of `$SET`, `$IF`, `$ELSE`, `$END` and `$DISPLAY` in column 7 in fixed (and variable) format and in column 1 in free format; none says what the compiler does with a `$` elsewhere. Cobaltite refuses such a line for MF; for GC it reads it in fixed and variable format, as cobc 3.2 does. An indented line of free format stays no directive, as in the tests of Koopa (`-[ $display ...]` in its free `Directives.stage`) and for the `$` lines of PL/SQL in a block of `EXEC SQL`, and outside such a block it is refused for every dialect. Conclusion: [input.md](input.md#directives-of-micro-focus).
+
+- `$SET`: "the $ character must be in column 7" (HHBUCHCOMP08, Visual COBOL 8.0 and 11.0 and Enterprise Developer 2.3 in Japanese); "place the $SET statement in column 7 on the first line of the program" for fixed format (COBSQL, vpw1742952351254 of Visual COBOL 12.0).
+- Conditional compilation: "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source" (HRLHLHCOMP0J of Enterprise Developer 2.1; dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0; AKAY0qIL~GWOgN13Eu~kiQ of Visual COBOL 12.0; `lhcomp0j` of Net Express 5.1 WP1 and Server Express 5.1 WP2; `lrcomp` of Net Express 3.0 and of Object COBOL 4.1, the latter with IF, ELSE and END only).
+- Free format: column 1 is the indicator area, and `$` there marks a "special line (for example, directive, conditional compilation)" (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0). An indented `$` is in no list.
+- Variable format: the areas of fixed format (OBGYGeKWSP4ZyaeXvNcpBQ of Visual COBOL 12.0).
+- Silent: `cyadir` of Object COBOL 4.1 (directives in `$SET` "must not exceed column 72", nothing on the `$`); SOURCETABSTOP (HRCDRHCDIRCE), which only expands tabs, so a tab before the `$` gives column 9 with the default 8.
+- GnuCOBOL, cobc 3.2 measured with `-std=default` and `-std=mf`: `$SET`, `$IF`/`$ELSE`/`$END` and `$DISPLAY` with the `$` in column 8 or 12, after a tab, and indented in free format are all taken and done (`$SET CONSTANT` in column 12 made `$IF ... DEFINED` hold; `$DISPLAY` printed its text); a `$DISPLAY` after other text on the line is "invalid symbol '$'".
+- Found on the way: a `$IF` after a sequence number in columns 1 to 6 did not open a branch, so both branches were compiled; and a tab padded to its stop before a directive left the end of the line to be read again as program text. Both are fixed, tests in `mf_dollar_column`.

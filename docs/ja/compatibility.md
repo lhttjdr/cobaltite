@@ -500,6 +500,7 @@ Enterprise Developer 9.0 の同じページも同じで、10.0 と 11.0 には�
 | マルチバイト文字を含むリテラルの継続 | IBM ✔ 拒否、DBCS リテラルも（SC28-3117-01、48 ページ。DBCS 文字は SC27-8713-03、58 ページ）。MF ✔ 混合リテラルは継続し（HRLHLHDBCS01S015、"This restriction has been removed"）、N リテラルと G リテラルは拒否（HRLHLHDBCS01S012、HRLHLHDBCS01S013）。GC はどれも継続する（[input.md](input.md#ソースのエンコーディング)） |
 | その他の形式、たとえば GnuCOBOL の COBOLX | ✘ |
 | 条件付きコンパイル：`>>IF`、`>>EVALUATE`、`$IF` | ✔ |
+| `$SET`、`$IF`、`$ELSE`、`$END`、`$DISPLAY` の行の `$` | MF ✔ 固定形式と可変形式では 7 桁目、自由形式では 1 桁目。それ以外は拒否（タブの後、コピーブックの中も）（Visual COBOL 11.0 の HHBUCHCOMP08、Enterprise Developer 2.1 の HRLHLHCOMP0J、Visual COBOL 12.0 の qEqyn_rdUHZxTI1S~ofKyA）。GC ✔ 固定形式と可変形式ではより右の位置も受理（cobc 3.2、実測）。自由形式で字下げした行は、`EXEC SQL` ブロックの外ではどの方言でも拒否。[input.md](input.md#micro-focus-の指令) を参照 |
 | `PREFIXING`、`SUFFIXING`、`JOINING` 付きの `COPY` | ◐ Micro Focus のマニュアル（Visual COBOL 11.0 の HRLHLHCOMP02）による。コンパイラとは比べていない ²³ |
 | Pro\*COBOL の条件付きプリコンパイル：`EXEC ORACLE DEFINE`、`IFDEF`、`IFNDEF`、`ELSE`、`ENDIF` | ◐ それぞれが 1 行に単独で書かれていれば指令として扱います ²⁴ |
 | Pro\*COBOL のとき、`EXEC SQL` ... `END-EXEC` の中で 1 桁目が `$` の行（PL/SQL の `$IF` など） | ✔ そのブロックの一部で、Micro Focus の指令ではありません。Pro\*COBOL はコンパイラがプログラムを読む前にブロックを処理するためです（Pro\*COBOL Programmer's Guide 10.2、1-1 ページ）。ブロックの外、および OpenESQL を使うかプリコンパイラを使わないときは、これまでどおり指令です。OpenESQL のページはブロック内について述べていません（テスト `dollar_lines_in_blocks_of_pro_cobol`） |
@@ -2358,7 +2359,7 @@ Micro Focus の指令の書き方（Visual COBOL 11.0 の HRCDRHCDIR0X と HHBUC
 
 - パラメータは引用符か括弧に入れ、どちらも同じです。括弧の中には空白を入れられません。
 - 指令名の前に `/` を付けられ（例：`/NOTRUNC`）、ほかの方言ではこれは解されません。
-- 固定形式と可変形式では `$SET` の `$` は 7 桁目です。`$SET` の行はピリオドで終われません。
+- 固定形式と可変形式では `$SET` の `$` は 7 桁目、自由形式では 1 桁目です（それ以外は拒否。[input.md](input.md#micro-focus-の指令) を参照）。`$SET` の行はピリオドで終われません。
 - `CONSTANT name` は括弧に入れた 0 か正の整数、または引用符に入れた文字を取ります。
 - `DEFINE name` は括弧に入れた符号付きでもよい整数、`TRUE` か `FALSE`、または引用符に入れた文字を取り（GUID-57C303C9）、その値を `>>DEFINE name AS PARAMETER` に与えます。値は `$SET` からでも、ソースの外の指令からでも来ます。このとき `TRUE` と `FALSE` は `B'1'` と `B'0'` です。
 - `CONSTANT` や `DEFINE` 自身の括弧に名前を書いたもの、名前がないもの、値が括弧にも引用符にも入っていないものは拒否します。

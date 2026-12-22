@@ -99,7 +99,8 @@ impl ConditionalCompilation {
         else {
             return false;
         };
-        let Some(kind) = instruction.children().into_iter().find(|c| c.is_node()) else { return false };
+        // A sequence number may come before the $ of Micro Focus, in columns 1 to 6.
+        let Some(kind) = instruction.children().into_iter().find(|c| c.is_node() && !c.is_node_named("sequenceNumber")) else { return false };
         match kind.name().unwrap_or_default() {
             "if" => {
                 let holds = self.condition_of(&kind);

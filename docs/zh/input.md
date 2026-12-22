@@ -1688,3 +1688,13 @@ cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
 2. `$COBDIR/etc/cobopt` 中的 `-C` 选项，然后是环境变量 `COBOPT` 中的。手册注明这两项仅适用于 UNIX，所以只在 UNIX 上读取。
 3. `cobaltite.toml` 的指令和命令行的指令。
 4. 源程序中的 `$SET`。
+
+**`$` 的位置。** Micro Focus 的 `$SET`、`$IF`、`$ELSE`、`$END` 或 `$DISPLAY` 行，在固定格式和可变格式中 `$` 位于第 7 列，在自由格式中位于第 1 列。方言为 `mf` 时，`$` 在其他位置的这类行被拒绝：含有它的程序不执行，分析时给出警告。详见 [evidence.md](evidence.md#mf-dollar-column)。
+
+- 第 7 列：“the $ character must be in column 7”（Visual COBOL 11.0 的 HHBUCHCOMP08）；“a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source”（Conditional Compilation，Enterprise Developer 2.1 的 HRLHLHCOMP0J，Visual COBOL 11.0 的 dWJcfTu5q8~Ds0KaT3rEyw）。可变格式的各区与固定格式相同（Visual COBOL 12.0 的 OBGYGeKWSP4ZyaeXvNcpBQ）。
+- 自由格式中为第 1 列，即指示区，`$` 在那里表示“special line (for example, directive, conditional compilation)”（Free Format，Visual COBOL 12.0 的 qEqyn_rdUHZxTI1S~ofKyA）。
+- 拒绝：`$` 在第 8 列或更右，包括制表符之后（`SOURCETABSTOP"8"` 时为第 9 列），以及自由格式中缩进的 `$`，无论在源程序还是副本中。没有任何页面说明编译器如何处理这样的行。
+- 接受：第 7 列的 `$` 之前，第 1 到 6 列有序号。
+- GnuCOBOL（`gc`）与 cobc 3.2 一样（实测），在固定格式和可变格式中也接受更靠右的 `$`；不指定方言时同样这样读。
+- 自由格式中缩进的行不是指令，这与 Koopa 的测试一致，`EXEC SQL` 块中 PL/SQL 的 `$` 行也是这样。在这类块之外，所有方言都拒绝它，绝不会不声不响地丢弃：cobc 3.2 把它当作指令（实测），而 Micro Focus 没有页面说明其编译器如何处理。
+- 列的规则只有一条，即 cobaltite-rules 的 `cobsql::dollar_column`，读取器、解析前查找 `PREPROCESS(cobsql)` 的步骤和语义分析都用它。测试 `mf_dollar_column`（cobaltite-parser）。

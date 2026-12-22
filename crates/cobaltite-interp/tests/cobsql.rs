@@ -173,8 +173,8 @@ fn cobsql_wrong_type_remark() {
 fn cobsql_dollar_column() {
     let fixed8 = format!("       $SET P(cobsql) END-C MODE=ANSI ENDP\n{}", fixed(PROGRAM));
     // In free format an indented `$SET` is not a directive for the parser either (it gives no node), so neither side
-    // takes it as PREPROCESS(cobsql): nothing chooses COBSQL. That the line is dropped without a word is open
-    // (task T0163, Notes for others).
+    // takes it as PREPROCESS(cobsql): nothing chooses COBSQL. The reader refuses the line (a warning here, where
+    // nothing is executed; test `mf_dollar_column` of cobaltite-parser).
     let free = format!("  $SET P(cobsql) END-C MODE=ANSI ENDP\n{PROGRAM}\n");
     let found = errors(&free, SourceFormat::FREE, true);
     assert!(!found.iter().any(|e| e.contains("PREPROCESS(cobsql)")), "{found:?}");

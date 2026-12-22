@@ -257,8 +257,6 @@ page:
 - Refused with COBSQL, still open: "constants in a Value clause" (usv1742952511467), whose meaning the page does not
   tell (level-78 names in VALUE, or literals). The
   other refusals are in compatibility.md (`cobsql_refused_items_and_lines`, `cobsql_dir`).
-- In free format an indented `$SET` gives no node and is left out without a word, by the parser and by the look
-  before parsing alike ("the $ character must be in column 7", HHBUCHCOMP08, names no free format): refuse it.
 
 ## Versions of dialects
 

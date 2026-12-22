@@ -1078,8 +1078,10 @@ impl Dialect {
     }
 
     /// The program areas of a source, with MFCOMMENT and ACUCOMMENT as this dialect has them, and as `$SET`
-    /// changes them.
+    /// changes them; and for Micro Focus the column of the `$` of a line of directives, the same rule as the look
+    /// for `$SET` before parsing has (`cobaltite_rules::cobsql::dollar_column`).
     pub fn with_comments(self, area: ProgramArea) -> ProgramArea {
+        let area = if self.name == "MF" { area.with_dollar_column(mf_dollar_column) } else { area };
         area.with_comments_by_sequence_numbers(self.has_comments_by_sequence_numbers())
             .with_comment_directives(move |directive, before| self.comments_by_sequence_numbers_after(directive, before))
             .with_pipe_comments(self.has_pipe_comments())
@@ -2141,6 +2143,19 @@ pub fn set_text(directive: &Rc<Tree>) -> Option<String> {
     let text = text.strip_prefix('$').or_else(|| text.strip_prefix(">>")).unwrap_or(text).trim_start();
     let rest = text.get(3..).filter(|_| text.get(..3).is_some_and(|s| s.eq_ignore_ascii_case("SET")))?;
     rest.starts_with(|c: char| c.is_whitespace() || c == '"' || c == '\'').then(|| rest.trim().to_string())
+}
+
+/// The column of the `$` of a line of directives of Micro Focus in the format: 7 in fixed and variable format, 1 in
+/// free format (`cobaltite_rules::cobsql::dollar_column`, which gives the pages); none in another format.
+fn mf_dollar_column(format: SourceFormat) -> Option<i32> {
+    use cobaltite_rules::cobsql::{dollar_column, Layout};
+    let layout = match format {
+        SourceFormat::FIXED => Layout::Fixed,
+        SourceFormat::VARIABLE => Layout::Variable,
+        SourceFormat::FREE => Layout::Free,
+        SourceFormat::TANDEM => return None,
+    };
+    i32::try_from(dollar_column(layout)).ok()
 }
 
 /// Whether MFCOMMENT holds after directives with this text after `SET`, when it did or did not

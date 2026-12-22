@@ -2187,3 +2187,17 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
   - 本地 `reference/micro-focus/`（Enterprise Developer 2.1 到 12.0，Visual COBOL 2.0 到 12.0，英文和日文）："250 single-byte"、「最長 250」：只有 `HRLHLHINTR01U999` 和 `HRLHLHINTR01U008`；"too long"、"exceed"：只有 COBSQL（CSQL-F-046，命令行）、OpenESQL（COBDB0101、COBDB0119）的消息和一个示例程序，都与源程序行无关。
 - **测试**：`variable_format_ends_at_column_250`、`ibm_literals_with_multibyte_characters_are_not_continued`、`characters_of_unknown_bytes_in_variable_format`、`utf8_characters_across_an_area_are_refused`（apps/cobaltite-cli/tests/input.rs）。
 
+
+<a id="mf-dollar-column"></a>
+
+## Micro Focus：指令行中 `$` 的列
+
+**2026-12-22 查找（台账 T0182）。** 找到的所有 Micro Focus 页面都把 `$SET`、`$IF`、`$ELSE`、`$END` 和 `$DISPLAY` 的 `$` 放在固定格式（以及可变格式）的第 7 列、自由格式的第 1 列；没有页面说明编译器如何处理其他位置的 `$`。Cobaltite 对 MF 拒绝这样的行；对 GC 则在固定格式和可变格式中与 cobc 3.2 一样读取。自由格式中缩进的行仍不是指令，这与 Koopa 的测试（其自由格式 `Directives.stage` 中的 `-[ $display ...]`）以及 `EXEC SQL` 块中 PL/SQL 的 `$` 行一致；在这类块之外，所有方言都拒绝它。结论见 [input.md](input.md#micro-focus-的指令)。
+
+- `$SET`：“the $ character must be in column 7”（HHBUCHCOMP08，日文版 Visual COBOL 8.0、11.0 和 Enterprise Developer 2.3）；固定格式下“place the $SET statement in column 7 on the first line of the program”（COBSQL，Visual COBOL 12.0 的 vpw1742952351254）。
+- 条件编译：“a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source”（Enterprise Developer 2.1 的 HRLHLHCOMP0J；Visual COBOL 11.0 的 dWJcfTu5q8~Ds0KaT3rEyw；Visual COBOL 12.0 的 AKAY0qIL~GWOgN13Eu~kiQ；Net Express 5.1 WP1 和 Server Express 5.1 WP2 的 `lhcomp0j`；Net Express 3.0 和 Object COBOL 4.1 的 `lrcomp`，后者只有 IF、ELSE 和 END）。
+- 自由格式：第 1 列是指示区，`$` 在那里表示“special line (for example, directive, conditional compilation)”（Free Format，Visual COBOL 12.0 的 qEqyn_rdUHZxTI1S~ofKyA）。缩进的 `$` 不在任何列表中。
+- 可变格式：各区与固定格式相同（Visual COBOL 12.0 的 OBGYGeKWSP4ZyaeXvNcpBQ）。
+- 未提及：Object COBOL 4.1 的 `cyadir`（`$SET` 中的指令“must not exceed column 72”，对 `$` 只字未提）；SOURCETABSTOP（HRCDRHCDIRCE）只展开制表符，因此默认值 8 时，`$` 之前的制表符使它落在第 9 列。
+- GnuCOBOL，cobc 3.2 用 `-std=default` 和 `-std=mf` 实测：`$` 在第 8 列或第 12 列、在制表符之后、在自由格式中缩进的 `$SET`、`$IF`/`$ELSE`/`$END` 和 `$DISPLAY` 都被接受并执行（第 12 列的 `$SET CONSTANT` 使 `$IF ... DEFINED` 成立；`$DISPLAY` 输出了其文本）；同一行其他文本之后的 `$DISPLAY` 报“invalid symbol '$'”。
+- 顺带发现：第 1 到 6 列有序号的 `$IF` 没有开启分支，两个分支都被编译；指令前填充到制表位的制表符使行尾又被当作程序正文读取。两者均已修正，测试为 `mf_dollar_column`。

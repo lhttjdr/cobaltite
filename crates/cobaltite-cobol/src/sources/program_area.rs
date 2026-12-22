@@ -43,6 +43,8 @@ pub struct ProgramArea {
     /// In the dialects IBM and MF, whether the last line of program text left a literal open, the first
     /// character of more than one byte in it if it has one, and its prefix N or G (else a space): see [`ProgramArea::check_continued_literal`].
     open_literal: Option<(Option<char>, char)>,
+    /// See [`ProgramArea::with_dollar_column`].
+    dollar_column: Option<Box<dyn Fn(SourceFormat) -> Option<i32>>>,
 }
 
 /// The last column of the program text in the format VARIABLE: "this implementation restricts the
@@ -144,6 +146,7 @@ impl ProgramArea {
             problems: Vec::new(),
             dialect: None,
             open_literal: None,
+            dollar_column: None,
         }
     }
 
@@ -236,6 +239,8 @@ impl ProgramArea {
     ///   only blanks follow it and it ends before that area ends however long it is: the area of the
     ///   text after it is not known.
     /// - Text after column 250 of a line of variable format, but for GnuCOBOL: [`ProgramArea::check_beyond`].
+    /// - A line of directives (`$SET`, `$IF`, ...) whose `$` is not where the dialect takes it:
+    ///   [`ProgramArea::with_dollar_column`].
     /// - In the dialect IBM, a literal with a multibyte character continued: [`ProgramArea::check_continued_literal`].
     /// - Where the columns are bytes, a source in UTF-16: no page found tells what a column of fixed or
     ///   variable format is there, where a character has two or four bytes. Micro Focus reads such a
@@ -642,6 +647,36 @@ impl ProgramArea {
         ProgramArea { pipe_directives: Some(Box::new(after)), ..self }
     }
 
+    /// The column in which the dialect takes the `$` of a line of directives (`$SET`, `$IF`, `$ELSE`, `$END`,
+    /// `$DISPLAY`) in each format, if it has one. A directive with its `$` elsewhere is noted in
+    /// [`ProgramArea::problems`]: Micro Focus takes such a line only with the `$` in column 7 in fixed and
+    /// variable format and in column 1, its indicator area, in free format (`cobaltite_rules::cobsql::dollar_column`),
+    /// and no page tells what its compiler does with one elsewhere. Without it a `$` may be further right, as
+    /// cobc 3.2 of GnuCOBOL takes it (measured with -std=default and mf, in fixed and free format).
+    pub fn with_dollar_column(self, column: impl Fn(SourceFormat) -> Option<i32> + 'static) -> ProgramArea {
+        ProgramArea { dollar_column: Some(Box::new(column)), ..self }
+    }
+
+    /// Takes note of the `$` of a directive which is not in the column of [`ProgramArea::with_dollar_column`].
+    fn check_dollar(&mut self, dollar: &TokenRef, format: SourceFormat) {
+        let Some(column) = self.dollar_column.as_ref().and_then(|c| c(format)) else { return };
+        let found = columns_before(dollar) + 1;
+        if found == column || self.noted(dollar) {
+            return;
+        }
+        let text = format!(
+            "not supported: a line of directives with its $ in column {found}, in the format {}: Micro Focus takes a line \
+             of $SET, $IF, $ELSE, $END or $DISPLAY only with the $ in column 7 in fixed and variable format (\"the $ \
+             character must be in column 7\", HHBUCHCOMP08 of Visual COBOL 11.0; \"a dollar ($) in column 7 in \
+             fixed-format source, or column 1 in free-format source\", Conditional Compilation, HRLHLHCOMP0J of Enterprise \
+             Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0) and in column 1, the indicator area, in free \
+             format (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0); no page tells what the compiler does with \
+             such a line (evidence.md, mf-dollar-column)",
+            format.name()
+        );
+        self.note(dollar, "dollar", text);
+    }
+
     fn nxt1(&mut self) -> Option<Data> {
         if let Some(d) = self.pending.pop_front() {
             return Some(d);
@@ -659,9 +694,12 @@ impl ProgramArea {
                 let mut stripped = Vec::new();
                 strip_leading_areas(tree, &mut stripped);
                 for t in stripped {
-                    // The $ of $SET etc. need not be in the indicator area, and is
-                    // no program text then.
-                    if t.text() == "$" && columns_before(&t) >= 7 {
+                    // The $ of $SET etc. need not be in the indicator area (column 7, or 1 in free
+                    // format), and is no program text then; the dialect may not take it there.
+                    let format = SourceFormat::for_token(&t);
+                    let indicator = if format == SourceFormat::FREE { 0 } else { 6 };
+                    if t.text() == "$" && columns_before(&t) > indicator {
+                        self.check_dollar(&t, format);
                         self.pending.push_back(Data::Token(t));
                         continue;
                     }

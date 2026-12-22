@@ -500,6 +500,7 @@ Enterprise Developer 9.0 的同一页面相同，10.0 和 11.0 没有这个页�
 | 含多字节字符的字面量的续写 | IBM ✔ 拒绝，DBCS 字面量也拒绝（SC28-3117-01，第 48 页；DBCS 字符见 SC27-8713-03，第 58 页）；MF ✔ 续写混合字面量（HRLHLHDBCS01S015，"This restriction has been removed"），拒绝 N 或 G 字面量（HRLHLHDBCS01S012、HRLHLHDBCS01S013）；GC 全部续写（[input.md](input.md#源程序的编码)） |
 | 其他格式，例如 GnuCOBOL 的 COBOLX | ✘ |
 | 条件编译：`>>IF`、`>>EVALUATE`、`$IF` | ✔ |
+| `$SET`、`$IF`、`$ELSE`、`$END`、`$DISPLAY` 行的 `$` | MF ✔ 固定格式和可变格式为第 7 列，自由格式为第 1 列；其他位置被拒绝，包括制表符之后和副本中（Visual COBOL 11.0 的 HHBUCHCOMP08；Enterprise Developer 2.1 的 HRLHLHCOMP0J；Visual COBOL 12.0 的 qEqyn_rdUHZxTI1S~ofKyA）。GC ✔ 在固定格式和可变格式中也接受更靠右的位置（cobc 3.2，实测）；自由格式中缩进的行在 `EXEC SQL` 块之外对所有方言都被拒绝。见 [input.md](input.md#micro-focus-的指令) |
 | 带 `PREFIXING`、`SUFFIXING` 和 `JOINING` 的 `COPY` | ◐ 依据 Micro Focus 的手册（Visual COBOL 11.0 的 HRLHLHCOMP02），没有与编译器比较过 ²³ |
 | Pro\*COBOL 的条件预编译：`EXEC ORACLE DEFINE`、`IFDEF`、`IFNDEF`、`ELSE`、`ENDIF` | ◐ 每条独占一行时作为指令处理 ²⁴ |
 | 使用 Pro\*COBOL 时，`EXEC SQL` ... `END-EXEC` 中第 1 列为 `$` 的行，例如 PL/SQL 的 `$IF` | ✔ 属于该块，不是 Micro Focus 的指令，因为 Pro\*COBOL 在编译器读入程序之前就处理了该块（Pro\*COBOL Programmer's Guide 10.2 第 1-1 页）。在块外，以及使用 OpenESQL 或不使用预编译器时，它们照旧是指令；OpenESQL 的页面没有说块内的情况（测试 `dollar_lines_in_blocks_of_pro_cobol`） |
@@ -2358,7 +2359,7 @@ Micro Focus 指令的写法（Visual COBOL 11.0 的 HRCDRHCDIR0X 和 HHBUCHCOMP0
 
 - 参数放在引号或括号中，两者相同，放在括号中时不能有空格。
 - 指令名前可以加 `/`，例如 `/NOTRUNC`，其他方言不认这种写法。
-- 固定格式和可变格式中 `$SET` 的 `$` 在第 7 列；`$SET` 行不能以句点结尾。
+- 固定格式和可变格式中 `$SET` 的 `$` 在第 7 列，自由格式中在第 1 列（其他位置被拒绝，见 [input.md](input.md#micro-focus-的指令)）；`$SET` 行不能以句点结尾。
 - `CONSTANT name` 接受括号中的 0 或正整数，或引号中的字符。
 - `DEFINE name` 接受括号中带可选符号的整数、`TRUE` 或 `FALSE`，或引号中的字符（GUID-57C303C9），并把值交给 `>>DEFINE name AS PARAMETER`，值可以来自 `$SET`，也可以来自源程序之外的指令；这时 `TRUE` 和 `FALSE` 即 `B'1'` 和 `B'0'`。
 - 名字写在 `CONSTANT` 或 `DEFINE` 自己的括号中、没有名字、值既不在括号中也不在引号中，都会被拒绝。
