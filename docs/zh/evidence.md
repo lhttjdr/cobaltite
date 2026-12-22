@@ -2609,3 +2609,28 @@ Cobaltite 的做法见 [input.md](input.md#会话的语言和地区)。以下是
 - Pro\*COBOL Programmer's Guide 19（数据类型和宿主变量）：没有说明未设置 NLS_LANG 的情况。Administrator's Reference 19 for Linux and UNIX：没有 NLS_LANG 的默认值。
 - 404：`19/jjdbc/JDBC-and-globalization-support.html`、`19/nlspg/programming-in-multilingual-environment.html`、`19/lnoci/oci-globalization-support.html`、`19/nlspg/database-globalization-support-guide.pdf`、`19/ladbi/setting-language-preferences-for-client-connections.html`。
 - 未查：Java locale 到 Oracle 语言和地区的映射（GDK LocaleMapper）；Cobaltite 在 CONNECT 之后自行设置会话，所以不用它。
+
+<a id="mf-directive-files"></a>
+
+## Micro Focus：指令文件（T0247，2026-12-23）
+
+`cobol.dir`、`$COBDIR/etc/cobopt` 以及 `DIRECTIVES` 和 `USE` 指定的文件，按源程序的编码（`--encoding`）读取，例如 Shift_JIS 或 EUC-JP。不属于该编码字符的字节是错误，绝不替换为 U+FFFD。测试：`crates/cobaltite-rules/src/directives.rs` 中的 `files_in_the_encoding_of_the_sources`。
+
+- 手册称这种文件为“标准 ASCII 文本文件”（Server Express 4.0 SP2 日文版 cycobc 10.2.6.2.3），没有提到其他字符集。其中的字面量（`CONSTANT`，GUID-57C303C9）和注释可以含有日文字符，日文系统的编译器按系统的字符集读取它们，与读取源程序相同。
+- UTF-8 的字节顺序标记不去掉：没有页面说编译器会去掉它，此时第一个指令无法理解。
+
+单引号中的指令文件名（如 `USE'name'`）被拒绝：查过的页面都没有让指令参数使用单引号，错误信息会列出这些页面。测试：`names_of_files_in_single_quotes_hrcdrhcdir0x`。
+
+- Visual COBOL 11.0 的 HRCDRHCDIR0X：参数用双引号括起，或用括号代替。
+- Visual COBOL 8.0 的 HHBUCHCOMP0A 和 Enterprise Developer 2.3 的 HHBUCHCOMP08：双引号或括号；在 UNIX 命令行上还可用 `=`。
+- Server Express 4.0 SP2 的 cycomp 和 cycobc：`"parameter"`、`=parameter` 和 `(parameter)`。其中的单引号是 shell 中括住 `-C` 文本和 `COBOPT` 的引号，已由 `options_of_cob` 测试。
+- 已查：在所有 `reference/micro-focus/**/*.htm*` 中搜索指令名后跟单引号参数的写法；只匹配到页面中的 JavaScript。
+- Object COBOL 4.1、Server Express 2.0 和 2.2 SP1 的 cyadir：“Parameters for directives are shown in quotation marks (" "), although you can use parentheses instead”；在 UNIX 上还可用 `=`。这里没有页面说指令的“quotation marks”可以是单引号。
+- 编译器是否把单引号当作其他指令参数的引号（如 `cob -C "..."` 中原样传递的 `OOCTRL'-W'`），是另一项调查任务。它们照旧被接受。
+
+编译器拒绝的 `cobol.dir` 指令，在这里在所有级别都被拒绝；各版本手册说法不同。测试：`crates/cobaltite-rules/tests/mf_directives.rs` 中的 `rejected_directive_of_cobol_dir_hhbuchcomp09`。
+
+- Server Express 4.0 SP2（日文版 cycobc 10.2.6.2.1）和 Enterprise Developer 2.1、2.2、2.2 Update 1 和 2 以及 2.3（日文版 HHBUCHCOMP09，在 amc.rocketsoftware.co.jp 的 `/manuals/ED21/html/` 等路径下；2.3 原已在 `reference/` 中，其余于 2026-12-23 下载）：编译器拒绝的 `cobol.dir` 指令被跳过，编译继续；命令行上的指令或命令行指定的指令文件中的指令被拒绝时，编译终止。
+- Visual COBOL 3.0 至 11.0，以及 Enterprise Developer 3.0、4.0、6.0、8.0、10.0 和 11.0（日文版 HHBUCHCOMP09，2026-12-23 从 amc.rocketsoftware.co.jp 下载到 `reference/`）：命令行或指令文件中的指令被编译器拒绝时，编译终止；`cobol.dir` 没有例外。
+- 未找到：Net Express 5.1 至 6.0 的该页面（`NX51` 返回 404，这里的 Net Express 5.1 WS1 和 6.0 手册中没有这句话）。这里的 Enterprise Developer 10.0 至 12.0 英文页面只在 COBSQL 中提到被拒绝的指令（CSQL-I-006）。
+- 为什么在 18 级及以下也不跳过：源程序外的指令是文本行，不能说明哪些来自 `cobol.dir`；`Settings::apply` 的拒绝也不能区分编译器的拒绝（没有这个指令、页面上没有的值）和 Cobaltite 不支持的内容。跳过后一种会让程序在缺少编译器接受的指令的情况下运行。因此程序不执行。要实现跳过，需要在 `options.rs` 和读取外部指令的代码中同时区分这两点。

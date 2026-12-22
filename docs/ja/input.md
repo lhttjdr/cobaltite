@@ -1829,6 +1829,13 @@ cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
 3. `cobaltite.toml` の指令とコマンドラインの指令。
 4. ソースの中の `$SET`。
 
+**指令ファイルの読み方。** `cobol.dir`、`$COBDIR/etc/cobopt`、`USE` と `DIRECTIVES` のファイルは、ソースのエンコーディング（`--encoding`）で読みます。たとえば Shift_JIS や EUC-JP です。詳細は [evidence.md](evidence.md#mf-directive-files)。
+
+- そのエンコーディングの文字でないバイトはエラーで、メッセージはファイル名を示します。U+FFFD として読むことはしません。
+- 単一引用符で囲んだファイル名（`USE'name'` など）は拒否します：調べたページはパラメータを二重引用符かかっこで囲み（HRCDRHCDIR0X）、単一引用符を認めるものはありません。
+- コンパイラが拒否する `cobol.dir` の指令は、すべてのレベルで拒否します。Enterprise Developer 2.3 まではコンパイラがそれを飛ばし（2.3 の HHBUCHCOMP09）、3.0 からはコンパイルが終了します（3.0 ～ 11.0 の HHBUCHCOMP09）。
+- テスト：`files_in_the_encoding_of_the_sources` と `names_of_files_in_single_quotes_hrcdrhcdir0x`（`directives.rs`）、`rejected_directive_of_cobol_dir_hhbuchcomp09`（`mf_directives.rs`）、`cobol_dir_by_the_encoding_hhbuchcomp09`（cobaltite-project）。
+
 **`$` の位置。** Micro Focus の `$SET`、`$IF`、`$ELSE`、`$END`、`$DISPLAY` の行は、固定形式と可変形式では `$` を 7 桁目に、自由形式では 1 桁目に置きます。方言 `mf` では、`$` がそれ以外の位置にあるこの種の行は拒否されます。それを含むプログラムは実行されず、解析では警告が出ます。詳細は [evidence.md](evidence.md#mf-dollar-column)。
 
 - 7 桁目：「the $ character must be in column 7」（Visual COBOL 11.0 の HHBUCHCOMP08）、「a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source」（Conditional Compilation、Enterprise Developer 2.1 の HRLHLHCOMP0J、Visual COBOL 11.0 の dWJcfTu5q8~Ds0KaT3rEyw）。可変形式の領域は固定形式と同じです（Visual COBOL 12.0 の OBGYGeKWSP4ZyaeXvNcpBQ）。

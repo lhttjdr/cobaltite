@@ -2628,3 +2628,28 @@ Searched without result:
 - Pro\*COBOL Programmer's Guide 19 (datatypes and host variables): nothing on NLS_LANG which is not set. Administrator's Reference 19 for Linux and UNIX: no default of NLS_LANG.
 - 404: `19/jjdbc/JDBC-and-globalization-support.html`, `19/nlspg/programming-in-multilingual-environment.html`, `19/lnoci/oci-globalization-support.html`, `19/nlspg/database-globalization-support-guide.pdf`, `19/ladbi/setting-language-preferences-for-client-connections.html`.
 - Not checked: the mapping of the locales of Java to languages and territories of Oracle (GDK LocaleMapper); Cobaltite sets the session itself after CONNECT, so it is not used.
+
+<a id="mf-directive-files"></a>
+
+## Micro Focus: files of directives (T0247, 2026-12-23)
+
+`cobol.dir`, `$COBDIR/etc/cobopt` and the files which `DIRECTIVES` and `USE` name are read in the encoding of the sources (`--encoding`), such as Shift_JIS or EUC-JP. Bytes which are no characters of it are an error, never U+FFFD. Test `files_in_the_encoding_of_the_sources` in `crates/cobaltite-rules/src/directives.rs`.
+
+- The manuals call such a file a "standard ASCII text file" (10.2.6.2.3 of cycobc, Server Express 4.0 SP2 in Japanese) and say nothing of other code sets. Its literals (`CONSTANT`, GUID-57C303C9) and comments can have Japanese characters, which the compiler of a Japanese system reads in the code set of the system, as it reads the sources.
+- A byte order mark of UTF-8 is not taken away: no page tells that the compiler does so, and the first directive is then not understood.
+
+The name of a file of directives in single quotes, as `USE'name'`, is refused: no page searched takes single quotes for a parameter of a directive, and the message names the pages. Test `names_of_files_in_single_quotes_hrcdrhcdir0x`.
+
+- HRCDRHCDIR0X of Visual COBOL 11.0: a parameter is in double quotes, or in parentheses in their place.
+- HHBUCHCOMP0A of Visual COBOL 8.0 and HHBUCHCOMP08 of Enterprise Developer 2.3: double quotes or parentheses; on the command line of UNIX also `=`.
+- cycomp and cycobc of Server Express 4.0 SP2: `"parameter"`, `=parameter` and `(parameter)`. Their single quotes are those of the shell around the text of `-C` and around `COBOPT`, which `options_of_cob` already tests.
+- Searched: every `reference/micro-focus/**/*.htm*` for a directive name followed by a parameter in single quotes; only JavaScript of the pages matched.
+- cyadir of Object COBOL 4.1, Server Express 2.0 and 2.2 SP1: "Parameters for directives are shown in quotation marks (" "), although you can use parentheses instead"; on UNIX also `=`. No page here says that "quotation marks" may be apostrophes for a directive.
+- Whether the compiler takes apostrophes as quotes for the parameters of other directives, as `OOCTRL'-W'` inside `cob -C "..."`, which passes them as they are, is a separate research task. They are taken as before.
+
+A directive of `cobol.dir` which the compiler rejects is refused here at every level, though the manuals differ by version. Test `rejected_directive_of_cobol_dir_hhbuchcomp09` in `crates/cobaltite-rules/tests/mf_directives.rs`.
+
+- Server Express 4.0 SP2 (10.2.6.2.1 of cycobc, Japanese) and Enterprise Developer 2.1, 2.2, 2.2 Update 1 and 2, and 2.3 (HHBUCHCOMP09, Japanese, under `/manuals/ED21/html/` and so on at amc.rocketsoftware.co.jp; 2.3 was already in `reference/`, the others fetched on 2026-12-23): a directive of `cobol.dir` which the compiler rejects is passed over and compilation goes on; one of the command line, or of a file of directives named there, ends it.
+- Visual COBOL 3.0 to 11.0 and Enterprise Developer 3.0, 4.0, 6.0, 8.0, 10.0 and 11.0 (HHBUCHCOMP09, Japanese, fetched from amc.rocketsoftware.co.jp on 2026-12-23 into `reference/`): a directive of the command line or of a file of directives which the compiler rejects ends compilation; `cobol.dir` has no exception.
+- Not found: the page of Net Express 5.1 to 6.0 (`NX51` answers 404, and the books of Net Express 5.1 WS1 and 6.0 here have no such sentence). English pages of Enterprise Developer 10.0 to 12.0 here mention rejected directives only for COBSQL (CSQL-I-006).
+- Why it is not passed over at levels up to 18: the directives from outside the source are lines of text, which do not tell which came from `cobol.dir`, and the refusals of `Settings::apply` do not tell a rejection of the compiler (no such directive, a value which its page does not have) from what Cobaltite does not do. Passing over the second kind would run the program without a directive that the compiler takes. The program is therefore not executed. Doing it needs both, in `options.rs` and in the readers of the outside directives.

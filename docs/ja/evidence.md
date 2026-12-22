@@ -2610,3 +2610,28 @@ Cobaltite の動作は [input.md](input.md#セッションの言語と地域) �
 - Pro\*COBOL Programmer's Guide 19（データ型とホスト変数）：NLS_LANG が設定されていない場合の記述はありません。Administrator's Reference 19 for Linux and UNIX：NLS_LANG のデフォルトはありません。
 - 404：`19/jjdbc/JDBC-and-globalization-support.html`、`19/nlspg/programming-in-multilingual-environment.html`、`19/lnoci/oci-globalization-support.html`、`19/nlspg/database-globalization-support-guide.pdf`、`19/ladbi/setting-language-preferences-for-client-connections.html`。
 - 未確認：Java のロケールから Oracle の言語と地域への対応（GDK LocaleMapper）。Cobaltite は CONNECT の後で自分でセッションを設定するので、これは使いません。
+
+<a id="mf-directive-files"></a>
+
+## Micro Focus：指令ファイル（T0247、2026-12-23）
+
+`cobol.dir`、`$COBDIR/etc/cobopt`、および `DIRECTIVES` と `USE` が指定するファイルは、ソースのエンコーディング（`--encoding`）で読みます。たとえば Shift_JIS や EUC-JP です。そのエンコーディングの文字でないバイトはエラーで、U+FFFD にはしません。テスト：`crates/cobaltite-rules/src/directives.rs` の `files_in_the_encoding_of_the_sources`。
+
+- マニュアルはこのファイルを「標準の ASCII のテキストファイル」と呼び（Server Express 4.0 SP2 日本語版 cycobc 10.2.6.2.3）、ほかの文字コードには触れていません。リテラル（`CONSTANT`、GUID-57C303C9）や注記行には日本語の文字が入りえて、日本語システムのコンパイラはソースと同じくシステムの文字コードで読みます。
+- UTF-8 のバイト順マークは取り除きません：コンパイラが取り除くと書いたページがなく、その場合は最初の指令が理解されません。
+
+単一引用符で囲んだ指令ファイル名（`USE'name'` など）は拒否します：調べたページはどれも指令のパラメータに単一引用符を認めておらず、メッセージはそのページを挙げます。テスト：`names_of_files_in_single_quotes_hrcdrhcdir0x`。
+
+- Visual COBOL 11.0 の HRCDRHCDIR0X：パラメータは二重引用符で囲み、代わりにかっこも使えます。
+- Visual COBOL 8.0 の HHBUCHCOMP0A と Enterprise Developer 2.3 の HHBUCHCOMP08：二重引用符またはかっこ。UNIX のコマンド行ではさらに `=`。
+- Server Express 4.0 SP2 の cycomp と cycobc：`"parameter"`、`=parameter`、`(parameter)`。そこの単一引用符は、`-C` のテキストや `COBOPT` を囲むシェルの引用符で、`options_of_cob` がすでにテストしています。
+- 調べたもの：すべての `reference/micro-focus/**/*.htm*` で、指令名の後に単一引用符のパラメータが続く書き方を検索しました。一致したのはページの JavaScript だけです。
+- Object COBOL 4.1、Server Express 2.0、2.2 SP1 の cyadir：「Parameters for directives are shown in quotation marks (" "), although you can use parentheses instead」。UNIX ではさらに `=`。指令の「quotation marks」が単一引用符でもよいと書いたページはここにありません。
+- ほかの指令のパラメータ（`cob -C "..."` の中でそのまま渡される `OOCTRL'-W'` など）で、コンパイラが単一引用符を引用符として扱うかは、別の調査タスクです。これまでどおり受け付けます。
+
+コンパイラが拒否する `cobol.dir` の指令は、ここではすべてのレベルで拒否します。マニュアルの記述はバージョンで異なります。テスト：`crates/cobaltite-rules/tests/mf_directives.rs` の `rejected_directive_of_cobol_dir_hhbuchcomp09`。
+
+- Server Express 4.0 SP2（日本語版 cycobc 10.2.6.2.1）と Enterprise Developer 2.1、2.2、2.2 Update 1 と 2、2.3（日本語版 HHBUCHCOMP09。amc.rocketsoftware.co.jp の `/manuals/ED21/html/` などの下にあります。2.3 はすでに `reference/` にあり、ほかは 2026-12-23 に取得）：`cobol.dir` の指令がコンパイラに拒否されてもコンパイルは継続します。コマンド行の指令、またはコマンド行で指定した指令ファイルの指令が拒否されると、コンパイルは終了します。
+- Visual COBOL 3.0 ～ 11.0、Enterprise Developer 3.0、4.0、6.0、8.0、10.0、11.0（日本語版 HHBUCHCOMP09、2026-12-23 に amc.rocketsoftware.co.jp から `reference/` に取得）：コマンド行や指令ファイルの指令がコンパイラに拒否されると、コンパイルは打ち切られます。`cobol.dir` の例外はありません。
+- 見つからなかったもの：Net Express 5.1 ～ 6.0 のこのページ（`NX51` は 404、ここにある Net Express 5.1 WS1 と 6.0 のマニュアルにこの文はありません）。ここにある Enterprise Developer 10.0 ～ 12.0 の英語ページは、拒否された指令に COBSQL（CSQL-I-006）でしか触れていません。
+- レベル 18 以下でも飛ばさない理由：ソース外の指令はテキストの行で、どれが `cobol.dir` から来たかを示しません。また `Settings::apply` の拒否は、コンパイラの拒否（その指令がない、ページにない値）と Cobaltite がしないこととを区別しません。後者を飛ばすと、コンパイラが受け付ける指令なしでプログラムを実行することになります。そのためプログラムは実行しません。飛ばすには、`options.rs` と外部指令を読むコードの両方でこの区別が必要です。

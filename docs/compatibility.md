@@ -3375,6 +3375,7 @@ Files of directives and the options of `cob`:
 - The `DIALECT` of a project of the IDE is not read.
 - Of the options of `cob` only `-C` is taken, as these files have it, with its text as after `$SET` (HRCDRHCDIR13 of Visual COBOL 11.0): in single quotes, in double quotes or without (HRCDRHCDIR13, 4C, 50 and BT of Visual COBOL 11.0, GUID-5A026D58 of 8.0, cyadir and prprep of Server Express 2.0).
 - `-C` joined to its text, as `-CNOMF`, is in no manual and not taken; what other options of `cob` there set is not told (also not in BKCYCYAENV of Visual COBOL and Enterprise Developer 3.0, nor in fhname of Net Express 3.0).
+- These files are read in the encoding of the sources (`--encoding`, such as Shift_JIS or EUC-JP); bytes which are no characters of it are an error. A file name in single quotes (`USE'name'`) is refused, as the pages searched take double quotes or parentheses (HRCDRHCDIR0X). A directive of `cobol.dir` which the compiler rejects is refused at every level, though up to Enterprise Developer 2.3 the compiler passes over it (HHBUCHCOMP09; [evidence.md](evidence.md#mf-directive-files)).
 
 How a directive of Micro Focus is written (HRCDRHCDIR0X and HHBUCHCOMP08 of Visual COBOL 11.0):
 

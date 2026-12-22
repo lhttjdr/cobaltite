@@ -1828,6 +1828,13 @@ cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
 3. `cobaltite.toml` 的指令和命令行的指令。
 4. 源程序中的 `$SET`。
 
+**指令文件的读取方式。** `cobol.dir`、`$COBDIR/etc/cobopt` 以及 `USE` 和 `DIRECTIVES` 的文件按源程序的编码（`--encoding`）读取，例如 Shift_JIS 或 EUC-JP。详见 [evidence.md](evidence.md#mf-directive-files)。
+
+- 不属于该编码字符的字节是错误，错误信息给出文件名；绝不读成 U+FFFD。
+- 单引号中的文件名（如 `USE'name'`）被拒绝：查过的页面都把参数放在双引号或括号中（HRCDRHCDIR0X），没有一个接受单引号。
+- 编译器拒绝的 `cobol.dir` 指令在所有级别都被拒绝。到 Enterprise Developer 2.3 为止编译器跳过它（2.3 的 HHBUCHCOMP09）；从 3.0 起编译终止（3.0 至 11.0 的 HHBUCHCOMP09）。
+- 测试：`files_in_the_encoding_of_the_sources` 和 `names_of_files_in_single_quotes_hrcdrhcdir0x`（`directives.rs`），`rejected_directive_of_cobol_dir_hhbuchcomp09`（`mf_directives.rs`），`cobol_dir_by_the_encoding_hhbuchcomp09`（cobaltite-project）。
+
 **`$` 的位置。** Micro Focus 的 `$SET`、`$IF`、`$ELSE`、`$END` 或 `$DISPLAY` 行，在固定格式和可变格式中 `$` 位于第 7 列，在自由格式中位于第 1 列。方言为 `mf` 时，`$` 在其他位置的这类行被拒绝：含有它的程序不执行，分析时给出警告。详见 [evidence.md](evidence.md#mf-dollar-column)。
 
 - 第 7 列：“the $ character must be in column 7”（Visual COBOL 11.0 的 HHBUCHCOMP08）；“a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source”（Conditional Compilation，Enterprise Developer 2.1 的 HRLHLHCOMP0J，Visual COBOL 11.0 的 dWJcfTu5q8~Ds0KaT3rEyw）。可变格式的各区与固定格式相同（Visual COBOL 12.0 的 OBGYGeKWSP4ZyaeXvNcpBQ）。

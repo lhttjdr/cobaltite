@@ -432,7 +432,7 @@ fn rules_uncached(settings: &ParserSettings) -> Result<std::sync::Arc<cobaltite_
 /// The directives of Micro Focus from outside the sources: those of `cobol.dir` (in `directives_folder`, else the
 /// current folder of this process) and of the settings, with the folders where files of directives are looked
 /// for (HHBUCHCOMP09, HHBUCHCOMP0A). None for another dialect, which may not have any. Files are read once while
-/// they do not change.
+/// they do not change, in the encoding of the settings (else that of the process), which is part of the key.
 pub fn outside_directives(settings: &ParserSettings) -> Result<cobaltite_rules::directives::Directives, String> {
     static KEPT: cache::Cache<Result<cobaltite_rules::directives::Directives, String>> = cache::Cache::new();
     if settings.dialect != cobaltite_api::Dialect::Mf {
@@ -447,9 +447,24 @@ pub fn outside_directives(settings: &ParserSettings) -> Result<cobaltite_rules::
     };
     // COBOPT and `$COBDIR/etc/cobopt` count on the platform of the rules (GUID-BC811861).
     let platform = rules_of(settings)?.platform;
-    // The platform itself is in the key: a rule file can be changed in place to give another one.
-    KEPT.get(format!("{platform:?} {}", directives_key(&current, settings)), || {
+    // The files are read in the encoding of the sources: that of the settings, else that of the process
+    // (cobaltite_rules::directives, T0247).
+    let encoding = Some(settings.encoding.trim()).filter(|e| !e.is_empty()).map(str::to_string).or_else(cobaltite_core::util::source_encoding);
+    // The platform itself is in the key: a rule file can be changed in place to give another one. So is the encoding.
+    KEPT.get(format!("{platform:?} {encoding:?} {}", directives_key(&current, settings)), || {
+        use cobaltite_core::util::{set_thread_source_encoding, thread_source_encoding};
+        // The thread goes back to what it had, also to none of its own, and also after a panic.
+        struct Back(Option<String>);
+        impl Drop for Back {
+            fn drop(&mut self) {
+                // It was set before, so it is known.
+                let _ = set_thread_source_encoding(self.0.as_deref());
+            }
+        }
         let cobdir = std::env::var_os("COBDIR").map(PathBuf::from);
+        let before = thread_source_encoding();
+        set_thread_source_encoding(encoding.as_deref())?;
+        let _back = Back(before);
         cobaltite_rules::directives::Directives::gather(&current, cobdir.as_deref(), platform, &settings.directives)
     })
 }

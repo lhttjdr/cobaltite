@@ -2433,6 +2433,7 @@ CICS 翻译器的选项见 [cics.md](cics.md#翻译器选项)：IBM 的 `CBL XOP
 - IDE 项目的 `DIALECT` 不会被读取。
 - `cob` 的选项中只读取这些文件里的 `-C`，其文本与 `$SET` 之后的相同（Visual COBOL 11.0 的 HRCDRHCDIR13）：可以用单引号、双引号或不加引号（Visual COBOL 11.0 的 HRCDRHCDIR13、4C、50 和 BT，8.0 的 GUID-5A026D58，Server Express 2.0 的 cyadir 和 prprep）。
 - 像 `-CNOMF` 这样与文本连写的 `-C` 不在任何手册中，不读取；那里的其他选项设置什么没有说明（Visual COBOL 和 Enterprise Developer 3.0 的 BKCYCYAENV、Net Express 3.0 的 fhname 中也没有）。
+- 这些文件按源程序的编码（`--encoding`，例如 Shift_JIS 或 EUC-JP）读取；不属于该编码字符的字节是错误。单引号中的文件名（`USE'name'`）被拒绝，因为查过的页面只接受双引号或括号（HRCDRHCDIR0X）。编译器拒绝的 `cobol.dir` 指令在所有级别都被拒绝，尽管到 Enterprise Developer 2.3 为止编译器会跳过它（HHBUCHCOMP09；[evidence.md](evidence.md#mf-directive-files)）。
 
 Micro Focus 指令的写法（Visual COBOL 11.0 的 HRCDRHCDIR0X 和 HHBUCHCOMP08）：
 
