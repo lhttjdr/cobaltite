@@ -258,3 +258,12 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 02:01 T0236 used 20 (tests, before/after release builds, lsp_phases x14 x3, perf at 30k; target/tmp, target/release, before/target-before/target-fp/lat removed; box left up)
 - 2026-12-23 02:05 merge-207 (batch 207) used 10 (green, main b99fbe563 pushed; target dirs of merge-207, t0234, t0236 removed); down (In use empty, no cargo)
 - 2026-12-23 02:06 pm: box i-0e87c99253e71dd1a verified terminated (launched 16:46Z, down about 17:07Z). Round about 0.35 h, about $0.8 with tax. Batch 207 pushed (main b99fbe563).
+- 2026-12-23 02:29 pm: box up for T0239, T0240, T0241 tests and batch 208 (user rule: start when blocked only on tests)
+- 2026-12-23 02:33 T0240 used 8 (check 0 warnings, parser/grammars/rules/lsp green, golden full 3/3; target/tmp and release removed; box left up per PM)
+- 2026-12-23 02:35 T0239 used 20 (box left up, not down per PM)
+- 2026-12-23 02:36 T0241 used 7
+- 2026-12-23 02:43 merge-208 (batch 208) used 6 (red: 2 tests, from T0239 and T0241; main untouched; box left up for the fix per PM)
+- 2026-12-23 02:44 T0241 used 3
+- 2026-12-23 02:45 T0239 used 7 (batch-208 fix; box left up per PM)
+- 2026-12-23 02:49 merge-208 (batch 208 rerun) used 5 (green, main d007f8ec3 pushed); targets of merge-208, t0238-t0241 removed; down (In use empty, no cargo)
+- 2026-12-23 02:50 pm: box i-0a5aa7cb2dae2f655 verified terminated (launched 17:27Z). Round about 0.45 h incl. the batch 208 rerun, about $1.0 with tax. Batch 208 pushed (main d007f8ec3).

@@ -1,4 +1,4 @@
-# Board (updated 2026-12-23 02:20)
+# Board (updated 2026-12-23 02:50)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,7 +8,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 88/89 merged, 0 active, 0 blocked | 100% of 135.0 h | 55.5 | 0.0 h | see 进度 | 1 without estimate |
+| High priority | 111/114 merged, 2 active, 0 blocked | 99% of 156.0 h | 65.5 | 1.0 h | see 进度 | 1 without estimate |
 | Medium priority | 31/54 merged, 0 active, 3 blocked | 62% of 50.8 h | 16.6 | 19.1 h | see 进度 | 14 without estimate |
 | Low priority | 5/41 merged, 0 active, 7 blocked | 39% of 5.1 h | 0.9 | 3.1 h | see 进度 | 33 without estimate |
 
@@ -16,6 +16,8 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
+| [T0242](tasks/T0242-platform-line-endings-cobopt.md) | LINE SEQUENTIAL line endings and COBOPT follow the configured platform, not the host machine | runtime-engineer | high | running | 0% | T0241 |
+| [T0243](tasks/T0243-mf-3-2-file-name-mapping.md) | MF 3.2 file-name mapping: MappingVersion::of(\"3.2\") falls back to Object COBOL 4.1's mapping | manual-researcher | high | running | 0% | T0240 |
 | [T0127](tasks/T0127-docs-phase2-plan.md) | Docs phase 2 — split big docs, chapter folders, path rewrite (to be split) | pm | high | planned | 0% | T0125, T0126, T0069, T0060, T0061, T0106, T0107 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
@@ -84,7 +86,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-23 02:20)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-23 02:50)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -93,10 +95,29 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0186](tasks/done/T0186-cobsql-comp-refusal.md) | COBSQL: narrow COBSQL_NOT_YET to programs with COMP/COMP-4/BINARY items or byte use of SQLCA/ORACA/SQLDA; run the rest as plain Pro*COBOL | procobol-engineer | high | merged | 100% | T0185, T0163 |
 | [T0187](tasks/done/T0187-project-sql-oracle-version.md) | Project file: sql = \"oracle:19\" (with a version) is not accepted, unlike --sql oracle:<version> | procobol-engineer | high | merged | 100% |  |
 | [T0188](tasks/done/T0188-undefined-cics-sql-send-check.md) | Undefined bytes - check data sent by EXEC CICS / DLI / EXEC SQL before forgetting | runtime-engineer | high | merged | 100% | T0183, T0184 |
+| [T0189](tasks/done/T0189-feedback-procobol-mbcs-tab-host-whenever.md) | Feedback: Pro*COBOL multibyte/tab in EXEC SQL lines, ambiguous host name, WHENEVER DO PERFORM undefined section | manual-researcher | high | merged | 100% |  |
+| [T0190](tasks/done/T0190-feedback-mf-dbcs-strictness.md) | Feedback: MF DBCS strictness (PIC N VALUE alnum, MOVE to shorter alnum, comparisons) | manual-researcher | high | merged | 100% |  |
+| [T0191](tasks/done/T0191-feedback-mf-comp5-hex-value.md) | Feedback: VALUE h'8AE9' on PIC 9(4) COMP-5 (MF) | manual-researcher | high | merged | 100% |  |
+| [T0192](tasks/done/T0192-mf-comp5-value-storage-limit.md) | MF COMP-5/COMP-X VALUE limited by storage, not picture (feedback item 3) | runtime-engineer | high | merged | 100% | T0191 |
+| [T0193](tasks/done/T0193-mf-dbcs-nodbspace-messages.md) | MF DBCS - NODBSPACE padding executes, clearer refusals (feedback item 2) | runtime-engineer | high | merged | 100% | T0190 |
+| [T0194](tasks/done/T0194-procobol-feedback-mbcs-comments-host-copy.md) | Pro*COBOL feedback - multibyte/tab refusals only where grounded; COPY items not host candidates | procobol-engineer | high | merged | 100% | T0189 |
+| [T0195](tasks/done/T0195-mf-production-directives-support.md) | Downstream production MF directives - support status and gaps | manual-researcher | high | merged | 100% |  |
+| [T0196](tasks/done/T0196-mf-hostarithmetic-native-fp.md) | MF: accept HOSTARITHMETIC and NATIVE-FLOATING-POINT | runtime-engineer | high | merged | 100% | T0195 |
+| [T0197](tasks/done/T0197-mf-tab-length-detect.md) | MF: format detection never picks tab length 4 | grammar-engineer | high | merged | 100% | T0195 |
+| [T0198](tasks/done/T0198-audit-mf-directives-1.md) | Audit refused directives - Micro Focus part 1 | manual-researcher | high | merged | 100% |  |
+| [T0199](tasks/done/T0199-audit-mf-directives-2.md) | Audit refused directives - Micro Focus part 2 | manual-researcher | high | merged | 100% |  |
+| [T0200](tasks/done/T0200-audit-ibm-gc-esql-directives.md) | Audit refused directives - IBM, CICS, OpenESQL, GnuCOBOL, others | manual-researcher | high | merged | 100% |  |
+| [T0201](tasks/done/T0201-audit-procobol-cobsql-options.md) | Audit refused directives - Pro*COBOL and COBSQL options | manual-researcher | high | merged | 100% |  |
+| [T0202](tasks/done/T0202-procobol-options-batch-b1.md) | Pro*COBOL options batch B1 - accept listing/output/check options, default-only values, reasons+pages for every refusal | procobol-engineer | high | merged | 100% | T0201 |
+| [T0203](tasks/done/T0203-procobol-cwh-sql99-prefetch-research.md) | Research - CWH_SQL99 (WITH HOLD on ROLLBACK), PREFETCH 10000-65535, options in both P(cobsql) and --precompiler-option | manual-researcher | high | merged | 100% |  |
+| [T0204](tasks/done/T0204-mf-directives-batch-options.md) | MF directives batch 1 - options.rs-only fixes from audits T0198/T0199 | runtime-engineer | high | merged | 100% | T0198, T0199 |
 | [T0205](tasks/done/T0205-mf-directives-runtime-refusals.md) | MF directives batch 2 - refuse at run time instead of up front | runtime-engineer | high | merged | 100% | T0204 |
+| [T0207](tasks/done/T0207-mf-nchar2-research.md) | Research - MF NCHAR"2" (downstream production cobol.dir), which operations need the SBCS->DBCS table, and the table itself | manual-researcher | high | merged | 100% |  |
 | [T0208](tasks/done/T0208-mf-sourcetabstop-everywhere.md) | MF SOURCETABSTOP everywhere - column split with n, project/GUI/LSP tab settings not silently ignored | grammar-engineer | high | merged | 100% | T0197 |
 | [T0209](tasks/done/T0209-mf-size-error-without-on-size-error.md) | Research - MF result of a size error without ON SIZE ERROR (NOHOSTARITHMETIC default, HOSTARITHMETIC uncovered cases) | manual-researcher | high | merged | 100% |  |
+| [T0210](tasks/done/T0210-mf-nchar2-accept.md) | MF NCHAR"2" accepted; refuse only the operations that need the undocumented SBCS->DBCS table | runtime-engineer | high | merged | 65% | T0207 |
 | [T0211](tasks/done/T0211-mf-size-error-refuse-undefined.md) | MF size error without ON SIZE ERROR - keep the 3 documented cases, refuse the rest at run time | runtime-engineer | high | merged | 100% | T0209, T0196, T0192 |
+| [T0212](tasks/done/T0212-mf-nchar2-runtime-move.md) | MF NCHAR"2" phase 2 - run-time converting MOVE (spaces, DBCS pairs), remaining NCHAR cases | runtime-engineer | high | merged | 100% | T0210 |
 | [T0214](tasks/done/T0214-procobol-options-followups.md) | Pro*COBOL options follow-ups of T0202 (PLAN_RUN test, PREFETCH occurrences, COBSQL range, abbreviations) | procobol-engineer | high | merged | 100% | T0202 |
 | [T0215](tasks/done/T0215-mf-tab-after-multibyte-columns.md) | MF tab stops counted in bytes after multibyte characters (with_tab_stops) | grammar-engineer | high | merged | 100% |  |
 | [T0216](tasks/done/T0216-mf-directives-runtime-b2.md) | MF run-time directives B2: COMP without value (overflow), NOKEYCHECK, SWITCH-TYPE"2", STICKY-LINKAGE"2 | runtime-engineer | high | merged | 100% | T0205, T0211 |
@@ -109,6 +130,10 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0227](tasks/done/T0227-mf-spzero.md) | MF SPZERO (HRCDRHCDIR64): research which operations it covers and per-program setting, then implement or refuse | manual-researcher | high | merged | 100% | T0217 |
 | [T0228](tasks/done/T0228-mf-dbspace-mixed.md) | MF DBSPACE"MIXED" (HRCDRHCDIR2J): SPACE comparisons in interp, LLVM and Java | runtime-engineer | high | merged | 100% | T0217 |
 | [T0232](tasks/done/T0232-mf-spzero-runtime.md) | MF SPZERO at run time - spaces as 0 in numeric DISPLAY items for statements compiled under it; refuse the uncovered cases | runtime-engineer | high | merged | 100% | T0227 |
+| [T0238](tasks/done/T0238-mf-3-2j-research.md) | Downstream uses Micro Focus COBOL 3.2J: what Cobaltite knows of 3.2 (MFLEVEL 10), what manuals exist, what is missing | manual-researcher | high | merged | 100% |  |
+| [T0239](tasks/done/T0239-mf32-nchar-grammar.md) | MF 3.2 NCHAR extension in the grammar: JAPANESE class condition from level 10; INITIALIZE REPLACING NCHAR/JAPANESE | grammar-engineer | high | merged | 100% |  |
+| [T0240](tasks/done/T0240-mf-3-2-version.md) | MF:3.2 as a version: the 3.2 (MPE5.0) word table plus TYPEDEF, and 3.2 defaults (MF(10), lock mode 2) | grammar-engineer | high | merged | 100% | T0238 |
+| [T0241](tasks/done/T0241-solaris-settings.md) | Solaris/SPARC settings for MF 3.2J programs: big-endian native binary (COMP-5, POINTER), platform unix; documented and tested | runtime-engineer | high | merged | 100% |  |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |
@@ -211,29 +236,6 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0153](tasks/done/T0153-reference-registration-3.md) | reference/: register files saved after batch 191 (Unicode ch. 3, MQ structure pages, ...) | manual-researcher | low | merged | 100% |  |
 | [T0222](tasks/done/T0222-cleanup-merged-worktrees.md) | Remove worktrees (and local branches) of merged tasks after batch 201 | pm | low | merged | 100% | T0211, T0216, T0218, T0219, T0221, T0135, T0152, T0133 |
 | [T0223](tasks/done/T0223-java-test-protocol-ids.md) | Java test helpers (cobaltite-java tests/common/mod.rs, tests/sql.rs) - same id-less JVM line protocol as the NIST driver had | java-engineer | low | merged | 100% | T0133 |
-| [T0239](tasks/T0239-mf32-nchar-grammar.md) | MF 3.2 NCHAR extension in the grammar: JAPANESE class condition from level 10; INITIALIZE REPLACING NCHAR/JAPANESE | grammar-engineer | high (MF 3.2J downstream, user 2026-12-23) | running | 0% |  |
-| [T0240](tasks/T0240-mf-3-2-version.md) | MF:3.2 as a version: the 3.2 (MPE5.0) word table plus TYPEDEF, and 3.2 defaults (MF(10), lock mode 2) | grammar-engineer | high (MF 3.2J downstream, user 2026-12-23) | running | 0% | T0238 |
-| [T0241](tasks/T0241-solaris-settings.md) | Solaris/SPARC settings for MF 3.2J programs: big-endian native binary (COMP-5, POINTER), platform unix; documented and tested | runtime-engineer | high (MF 3.2J downstream, user 2026-12-23) | running | 0% |  |
-| [T0238](tasks/T0238-mf-3-2j-research.md) | Downstream uses Micro Focus COBOL 3.2J: what Cobaltite knows of 3.2 (MFLEVEL 10), what manuals exist, what is missing | manual-researcher | high (user 2026-12-23: 下游用的mf 3.2j) | review | 100% |  |
-| [T0189](tasks/done/T0189-feedback-procobol-mbcs-tab-host-whenever.md) | Feedback: Pro*COBOL multibyte/tab in EXEC SQL lines, ambiguous host name, WHENEVER DO PERFORM undefined section | manual-researcher | high (user feedback 2026-12-22) | merged | 100% |  |
-| [T0190](tasks/done/T0190-feedback-mf-dbcs-strictness.md) | Feedback: MF DBCS strictness (PIC N VALUE alnum, MOVE to shorter alnum, comparisons) | manual-researcher | high (user feedback 2026-12-22) | merged | 100% |  |
-| [T0191](tasks/done/T0191-feedback-mf-comp5-hex-value.md) | Feedback: VALUE h'8AE9' on PIC 9(4) COMP-5 (MF) | manual-researcher | high (user feedback 2026-12-22) | merged | 100% |  |
-| [T0192](tasks/done/T0192-mf-comp5-value-storage-limit.md) | MF COMP-5/COMP-X VALUE limited by storage, not picture (feedback item 3) | runtime-engineer | high (user feedback 2026-12-22) | merged | 100% | T0191 |
-| [T0193](tasks/done/T0193-mf-dbcs-nodbspace-messages.md) | MF DBCS - NODBSPACE padding executes, clearer refusals (feedback item 2) | runtime-engineer | high (user feedback 2026-12-22) | merged | 100% | T0190 |
-| [T0194](tasks/done/T0194-procobol-feedback-mbcs-comments-host-copy.md) | Pro*COBOL feedback - multibyte/tab refusals only where grounded; COPY items not host candidates | procobol-engineer | high (user feedback 2026-12-22) | merged | 100% | T0189 |
-| [T0195](tasks/done/T0195-mf-production-directives-support.md) | Downstream production MF directives - support status and gaps | manual-researcher | high (user feedback 2026-12-22) | merged | 100% |  |
-| [T0196](tasks/done/T0196-mf-hostarithmetic-native-fp.md) | MF: accept HOSTARITHMETIC and NATIVE-FLOATING-POINT | runtime-engineer | high (downstream production directives, 2026-12-22) | merged | 100% | T0195 |
-| [T0197](tasks/done/T0197-mf-tab-length-detect.md) | MF: format detection never picks tab length 4 | grammar-engineer | high (downstream production directives, 2026-12-22) | merged | 100% | T0195 |
-| [T0198](tasks/done/T0198-audit-mf-directives-1.md) | Audit refused directives - Micro Focus part 1 | manual-researcher | high (user request 2026-12-22) | merged | 100% |  |
-| [T0199](tasks/done/T0199-audit-mf-directives-2.md) | Audit refused directives - Micro Focus part 2 | manual-researcher | high (user request 2026-12-22) | merged | 100% |  |
-| [T0200](tasks/done/T0200-audit-ibm-gc-esql-directives.md) | Audit refused directives - IBM, CICS, OpenESQL, GnuCOBOL, others | manual-researcher | high (user request 2026-12-22) | merged | 100% |  |
-| [T0201](tasks/done/T0201-audit-procobol-cobsql-options.md) | Audit refused directives - Pro*COBOL and COBSQL options | manual-researcher | high (user request 2026-12-22) | merged | 100% |  |
-| [T0202](tasks/done/T0202-procobol-options-batch-b1.md) | Pro*COBOL options batch B1 - accept listing/output/check options, default-only values, reasons+pages for every refusal | procobol-engineer | high (audit 2026-12-22) | merged | 100% | T0201 |
-| [T0203](tasks/done/T0203-procobol-cwh-sql99-prefetch-research.md) | Research - CWH_SQL99 (WITH HOLD on ROLLBACK), PREFETCH 10000-65535, options in both P(cobsql) and --precompiler-option | manual-researcher | high (audit 2026-12-22) | merged | 100% |  |
-| [T0204](tasks/done/T0204-mf-directives-batch-options.md) | MF directives batch 1 - options.rs-only fixes from audits T0198/T0199 | runtime-engineer | high (audit 2026-12-22) | merged | 100% | T0198, T0199 |
-| [T0207](tasks/done/T0207-mf-nchar2-research.md) | Research - MF NCHAR"2" (downstream production cobol.dir), which operations need the SBCS->DBCS table, and the table itself | manual-researcher | high (downstream production, 2026-12-22) | merged | 100% |  |
-| [T0210](tasks/done/T0210-mf-nchar2-accept.md) | MF NCHAR"2" accepted; refuse only the operations that need the undocumented SBCS->DBCS table | runtime-engineer | high (downstream production cobol.dir, 2026-12-22) | merged | 65% | T0207 |
-| [T0212](tasks/done/T0212-mf-nchar2-runtime-move.md) | MF NCHAR"2" phase 2 - run-time converting MOVE (spaces, DBCS pairs), remaining NCHAR cases | runtime-engineer | high (downstream production) | merged | 100% | T0210 |
 
 ## Round 2026-12-21 22:55
 

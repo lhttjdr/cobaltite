@@ -1,7 +1,7 @@
 const fs=require('fs'),path=require('path');
 const files=[...fs.readdirSync('tasks').filter(f=>/^T\d+.*\.md$/.test(f)).map(f=>'tasks/'+f),...fs.readdirSync('tasks/done').filter(f=>/^T\d+.*\.md$/.test(f)).map(f=>'tasks/done/'+f)];
 const T=files.map(f=>{const s=fs.readFileSync(f,'utf8');const fm=s.slice(4,s.indexOf('\n---\n',4));const g=k=>{const m=fm.match(new RegExp('^'+k+':\\s*(.*)$','m'));return m?m[1].trim().replace(/^"|"$/g,''):''};
- return {f,id:g('id'),title:g('title'),owner:g('owner'),pr:({'1':'high','2':'medium','3':'low'})[g('priority')]||g('priority'),st:g('state'),prog:g('progress')||'0',dep:g('depends').replace(/[\[\]]/g,''),est:parseFloat(g('estimate_h'))||0,act:parseInt(g('actual_min'))||0}});
+ return {f,id:g('id'),title:g('title'),owner:g('owner'),pr:(p=>({'1':'high','2':'medium','3':'low'})[p]||p)(g('priority').split(' ')[0]),st:g('state'),prog:g('progress')||'0',dep:g('depends').replace(/[\[\]]/g,''),est:parseFloat(g('estimate_h'))||0,act:parseInt(g('actual_min'))||0}});
 const ord={high:0,medium:1,low:2},sto={running:0,review:1,'ready-to-merge':2,blocked:3,planned:4,merged:5,dropped:6};
 T.sort((a,b)=>(ord[a.pr]??3)-(ord[b.pr]??3)||(sto[a.st.split(' ')[0]]??4)-(sto[b.st.split(' ')[0]]??4)||a.id.localeCompare(b.id));
 const rows=T.map(t=>`| [${t.id}](${t.f.replace('tasks/','tasks/')}) | ${t.title} | ${t.owner} | ${t.pr} | ${t.st} | ${t.prog}% | ${t.dep} |`).join('\n');
