@@ -839,6 +839,7 @@ MOVE の書き方 3、メソッド定義の書き方 2、修飾の書き方 5、
 
 表：
 
+- COBOL 3.2 の言語リファレンスの付録 D（HP による MPE/iX 5.0 向けの再版）を、そのリリースノート（`changes.1`）で訂正したもの（[dialect-versions.md](dialect-versions.md#mf-3-2-version)）。
 - Object COBOL 4.1、Net Express 3.0、3.1、4.0、Server Express 2.0、2.2 SP1 の `lrares`。
 - Net Express 5.0、5.1 WrapPack 1、Server Express 4.0 SP1、SP2、5.0 の `lhares01`。
 - 2.1 から 9.0 の HRLHLHARES01U005 と HRLHLHARES04、2026-12-17 に確認。
@@ -846,6 +847,7 @@ MOVE の書き方 3、メソッド定義の書き方 2、修飾の書き方 5、
 
 同じレベルで表が異なる製品は別のバージョンです：
 
+- レベル 10 では COBOL 3.2 は `MODIFIED`、`COMP-6`、`COMPUTATIONAL-6` を予約せず、`MF-OO` でも `AS` と `CLASS-OBJECT` を予約しません。Object COBOL 4.1 は予約します。
 - レベル 11 では Net Express 3.0 が `FORMAT` を予約し、3.1 と Server Express 2.0、2.2 SP1 は予約しません。
 - レベル 12 には Net Express 4.0（オブジェクト指向の語は `MF-OO` のときだけ、SQL の型名なし、`FORMAT` あり）、Server Express 4.0 SP1（Net Express 4.0 の表に `NESTED` を加え、オブジェクト指向の語はレベル 11）、Server Express 4.0 SP2、Net Express 5.0 と 5.1 があり、後の二つは `INTRINSIC` で異なります。
 - レベル 22 では 9.0 だけが `FIXED` を文脈依存語としてのみ持ち、8.0 と異なります。

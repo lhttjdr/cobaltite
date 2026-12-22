@@ -2566,3 +2566,36 @@ What these options do is in [input.md](input.md#openesql). This is what was read
 - Enterprise Developer 2.3 (Japanese): GUID-643BE97C ("読み取り専用として明示的に指定されたデータ アクセス以外のすべてに対してスクロール可能かつ更新可能") and GUID-F83D3B45 (UNOPTIMIZED for programs with SET CONCURRENCY, SET SCROLLOPTION, SET CURSORTYPE or FETCH after COMMIT).
 - Enterprise Developer 11.0 (Japanese): HRDBRHSQLO06 (`AUTOCOMMIT`: every statement committed; `SET AUTOCOMMIT` overrides it; `BEGIN TRANSACTION` starts a transaction until the next COMMIT or ROLLBACK), GUID-89019343 (`TRANSACTION=AUTO` the same), HRDBRHSQLO0K (`ESQLVERSION=2.0` sets AUTOCOMMIT and CURSORCASE, and SET CONCURRENCY=OPTCC, SET SCROLLOPTION=KEYSET).
 - Not found: whether a cursor declared `FOR READ ONLY` scrolls with UNOPTIMIZED (a scrolling `FETCH` of it is refused); what a primitive directive does after UNOPTIMIZED (refused); which of ANSI92ENTRY and UNOPTIMIZED wins (refused); whether the commit of autocommit mode closes the open cursors (a `FETCH` then needs its own answer). GEN-SQLCA (GUID-F3AFCCF2, Enterprise Developer 7.0 English) stays refused; it is left for a task of its own.
+
+<a id="mf-cobol-32j"></a>
+
+## Micro Focus: COBOL 3.2 and 3.2J for Solaris (T0238, 2026-12-23)
+
+What was found is in [dialect-versions.md](dialect-versions.md#cobol-32-and-32j). This is where it was looked for. The manuals of 3.2 are English ones that other vendors printed; nothing of the Japanese edition 3.2J was found.
+
+Found:
+
+- typewritten.org, `Manual/Sun/thirdparty/MicroFocus/COBOL_3.2/`: the on-disk notes of Micro Focus COBOL V3.2.20 for Solaris 2.3 on SPARC (`main.1`, `changes.1`, `dun.1`, `early.1`, `earlfeat.1`, `file.1`, `osx.1`, `signals.1`). Kept in `reference/micro-focus/cobol-3.2-sun/`.
+- typewritten.org, `Manual/DG/unbundled/DG:UX/MicroFocus_COBOL_3.2.20/`: the same notes for DG/UX, with those of the Toolbox (`tbx_*`) and `coopanim`. Kept in `reference/micro-focus/cobol-3.2.20-dgux/`.
+- 3kranger.com, HP's reprint for MPE/iX 5.0. Five books were fetched whole into `reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/`; before, only some pages were here:
+  - Language Reference, `BB243390047.15064`, 87 pages, Issue 14 April 1994;
+  - Language Reference - Additional Topics, `BB243390048.15065`, 71 pages;
+  - User Guide, `BB243390049.15066`, 73 pages;
+  - Getting Started, `BB243390050.15067`, 52 pages;
+  - Compatibility Guide, `BB243390051.15068`, 106 pages.
+  - The numbers around them (`BB243390044` to `46` and `52` to `54`) answer 404. There is no COBOL System Reference among them.
+- Wayback Machine, `www.microfocus.co.jp/broch.txt` (capture 1999-02-21): the catalogue request form of Micro Focus Japan. It lists "Micro Focus COBOL V3.1J for UNIX", "V3.1J for Windows NT", "V5.0J for Windows 32bit" and others, but no 3.2J.
+
+Searched without result:
+
+- Web searches, in English and Japanese: "Micro Focus COBOL" "3.2J" Solaris; マイクロフォーカス COBOL 3.2J; "COBOL V3.2J" OR "COBOL 3.2J"; "MF COBOL" 3.2 日本語 Solaris; "Sun日本語COBOL"; Micro Focus "COBOL System Reference" 1993/1994. None of them gave a manual or a product page of 3.2J. They found "MF COBOL for AIX V4.1J" (an IBM Japan announcement, whose page now redirects to the IBM Japan home page) and "Micro Focus COBOL V3.1J (Windows 95/NT)" on support.nec-lavie.jp, which answers 403 and is not in the Wayback Machine.
+- Wayback CDX of `microfocus.co.jp` up to 2003: product pages only from 2002 (`parev41j.asp`, `parev50j.asp`, `parev61j.asp`, `servex.asp`), manuals only of Net Express (`/manuals/NE`, `/manuals/NE40`).
+- `www.microfocus.co.jp/support/manuals.asp`: the domain is now parked. `www.amc.rocketsoftware.co.jp/manuals/` answers 403, as a directory listing.
+- typewritten.org, `Manual/Sun/`: under `thirdparty/MicroFocus/` there is only `COBOL_3.2`. The DG/UX folders `MicroFocus_COBOL_3.1.39` and `4.0.5` were already known.
+- `reference/micro-focus/object-cobol-4.1/cyadir.htm`: NCHAR and JAPANESE with their default NONCHAR. This is the nearest directive reference of level 10, but of the international product.
+
+What the pages of 3.2 leave open for the version `MF:3.2` (T0240, 2026-12-23):
+
+- The eleventh column of Appendix D has no heading in HP's reprint (`language-reference-81.htm` to `-83.htm`). Its only value, `ER`, is read by the key "MFER Word reserved as part of Early Release syntax".
+- `TYPEDEF` (`ER` in Appendix D) and `INVOKED` (`MFER`) are taken as `changes.1` gives them: at MF(10), and with MFOO. The notes say what the shipped release reserves.
+- The mapping of file names (`dd_`, `COBDATA`): `changes.1` refers to the COBOL System Reference, which was not found, and the User Guide of the reprint (73 pages) does not describe it. In the run `MF:3.2` goes by its level, 10, which is the procedure of Object COBOL 4.1.

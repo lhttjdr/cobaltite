@@ -211,6 +211,7 @@ Visual COBOL 12.0（2026 年 10 月）没有自己的级别：
 
 Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`，2026-12-17 核对），源程序中的 `MF"n"` 选择该表中到该级别为止的词（HRCDRHCDIR4E：级别"启用"该级别的保留字）。这些表是：
 
+- COBOL 3.2 语言参考的附录 D（HP 为 MPE/iX 5.0 的重印本），按 `changes.1` 修正，用于 COBOL 3.2（级别 10，`MF:3.2`）；
 - Object COBOL 4.1（级别 10）、Net Express 3.0 和 3.1、Server Express 2.0 和 2.2 SP1（11）以及 Net Express 4.0（12）的 `lrares`；
 - Net Express 5.0、5.1 WrapPack 1 和 Server Express 4.0 SP1、SP2 和 5.0（12）的 `lhares01`；
 - Enterprise Developer 2.1，Visual COBOL 和 Enterprise Developer 2.2、2.2 Update 1、Update 2、2.3，以及 3.0 至 9.0 的 HRLHLHARES01U005 和 HRLHLHARES04；
@@ -263,6 +264,36 @@ Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`，2026
 
 自 Server Express 4.0 SP1 起它们有级别：11，自 4.0 SP2 起 `OOSTACKPTR`、`SELF`、`SELFCLASS` 和 `SUPER` 为 10。
 
+<a id="cobol-32-and-32j"></a>
+
+#### COBOL 3.2 和 3.2J
+
+Micro Focus COBOL 3.2 是 1994 年的 UNIX 编译器，级别 10。“3.2J”沿用 Micro Focus 日本对日文版的命名方式，如“V3.1J for UNIX”。没有找到日文版的手册。Cobaltite 把它作为版本 `MF:3.2`（[见下](#mf-3-2-version)）；`MF:10` 仍是该级别最新的产品 Object COBOL 4.1（`MF:OC4.1`）。
+
+- Solaris 2.3（SunOS 5.3）SPARC 版 Micro Focus COBOL V3.2.20 的发行说明（`main.1`，typewritten.org）列出了 3.2 的印刷手册，其中有 Language Reference（Issue 14，1994 年 4 月）、Language Reference - Additional Topics（Issue 2，1994 年 4 月）和 COBOL System Reference（Issue 2，1994 年 4 月）。
+- HP 为 MPE/iX 5.0 重印的语言参考写着“Issue 14 April 1994”（`language-reference-2.htm`）。因此它就是 3.2 的语言参考，其附录 D 就是 3.2 的保留字表（`MPE5.0`）。
+- 到级别 10 为止，`MPE5.0` 与 Object COBOL 4.1 的表有差别。Object COBOL 4.1 有 `MODIFIED`（7），以及 `COMP-6`、`COMPUTATIONAL-6` 和 `TYPEDEF`（10）。`MPE5.0` 把 `INVOKED` 列为早期发布（early release）的词。3.2 的说明（`changes.1`，“Compatibility issues in release V3.2”）在新的默认值 `MF(10)` 上加了 `TYPEDEF`、`REPEATED` 和 `OMITTED`。面向对象的词只有在 `MFOO` 下才保留。
+- 3.2 改变的其他默认值（`changes.1`）：运行时参数 `lock_mode` 从 0 变为 2，`COBNOFED` 不再支持。
+- 日文扩展是 Additional Topics 的第 6 章“Micro Focus Extensions for Double-Byte Character Support”（`additional-topics-38.htm` 至 `-49.htm`），由指令 NCHAR 或 JAPANESE 打开。它“incorporates every implementation of Japanese language support from earlier Micro Focus products”。其规则与 Cobaltite 为 `NCHAR"2"` 实现的后来的页面（HRLHLHEDBC01 及其后各页）一致，只有两处例外：
+  - 类条件 `JAPANESE`（“true if all characters ... are valid single-byte Katakana or double-byte characters, or if the data item contains all spaces”，`additional-topics-49.htm`；Net Express 5.0 的 `lhedbc0u.htm`）。语法只从级别 19 起接受它。
+  - `INITIALIZE ... REPLACING NCHAR` 或 `JAPANESE`（`additional-topics-49.htm`，HRLHLHEDBC0W）。语法中没有。
+- 字符集由安装决定，而不是由平台决定。`$COBDIR/cobver` 中的产品类型标识是“Kanji-EUC”或“Kanji-SHIFTJIS”（`main.1`，“Configuration”）。EUC 中 DBCS 空格是 X"A1A1"，Shift JIS 中是 X"8140"（`additional-topics-46.htm`）。运行时相应地用 `--encoding EUC-JP` 或 `Shift_JIS`。
+- 字节序：COMP-X“with the most significant byte first”存放，COMP-5 和 POINTER 则“in native byte format”（User Guide，“Interfacing - The Environment”，`user-guide-23.htm`）。SPARC 先存最高字节。因此来自 Solaris 的程序需要在规则文件中设 `byte-order = "big-endian"` 和 `platform = "unix"`。`MF-run.toml` 假定的是 Intel 上的 Windows。
+- `NCHAR"1"`，即“compatibility with previous versions of Nihongo Micro Focus products”（Object COBOL 4.1 的 `cyadir`，HRCDRHCDIR4J），仍被拒绝。它唯一有文档的差别是 X"2020" 展开为一个 DBCS 空格。3.1 的说明写道：“For compatibility with previous products use NCHAR(1) NODBSPACE”（`changes.1`）。
+- 没有找到：3.2 的 COBOL System Reference（其中有指令及其默认值），以及 3.2J 的任何手册。Compatibility Guide 的指令表对语言级别 1.3 至 1.5 的 `DBCS` 标为“Feature absent; no directive”，但“Y for the Japanese market”（不需指令即有），自 2.0 起是默认关闭的指令（`compatibility-guide-90.htm`、`-91.htm`）。所以日文版可能有过别的默认值。程序编译时用的指令必须取自它的 `cobol.dir` 和 `$SET` 行。搜索记录见 [evidence.md](evidence.md#mf-cobol-32j)。
+
+<a id="mf-3-2-version"></a>
+
+`MF:3.2` 是级别 10，用附录 D 的表，并按 3.2 的发行说明修正（`words/mf/3.2.txt`）。所以它保留 `TYPEDEF`，但不保留 `MF:OC4.1` 保留的 `MODIFIED` 和 `COMP-6`。
+
+- 级别 10：MF(10) 是“9 plus additional features in Micro Focus COBOL Version 3.2”（附录 D，`language-reference-81.htm`），并且“The default setting of the MF directive is now MF(10)”（`changes.1`，“Compatibility issues in release V3.2”）。
+- 附录 D 有第十一栏，在 HP 的重印本中没有栏名，用 `ER` 标出早期发布（early release）的词：`AS`、`COMP-6`、`COMPUTATIONAL-6`、`TYPEDEF` 和面向对象的词。在 MF 栏中，`INVOKED` 为 `MFER`，`SELFCLASS` 为 `MFOO`（`language-reference-81.htm` 至 `-83.htm`）。
+- `TYPEDEF` 自级别 10 起保留：`changes.1` 把它与 `REPEATED`、`OMITTED` 一起列为 MF(10) 的新词。`REPEATED` 在附录 D 中也是 MF10；`OMITTED` 本来就是 1974 和 1985 年标准的词。
+- 有 `MFOO` 时，保留 `changes.1` 列出的十四个词：`SELF`、`SELFCLASS`、`OOSTACKPTR`、`SUPER`、`FACTORY`、`METHOD`、`OBJECT`、`INHERITING`、`OBJECT-STORAGE`、`PRIVATE`、`PUBLIC`、`INVOKE`、`END-INVOKE` 和 `INVOKED`。Object COBOL 4.1 在 MF-OO 下保留的 `AS` 和 `CLASS-OBJECT` 不在其中。
+- 不保留：`MODIFIED`（不在附录 D 中；Object COBOL 4.1 中为 MF7），以及 `COMP-6` 和 `COMPUTATIONAL-6`（`ER`）。`changes.1` 中 3.0 的说明写道，COMP-6 需要指令 `COMP-6` 和 `ADDRSV(COMP-6)`；在这里用 `ADDRSV"COMP-6"` 也会保留它。没有它时，严格模式在 `MF:3.2` 下报告 `USAGE COMP-6`，因为只有这个词保留时才有该语法；`words/mf/3.2.txt` 中标为 `ER` 的词都是如此。
+- 运行时参数 `lock_mode` 的新默认值 2 在这里不改变任何东西：Cobaltite 接受任何 `lock_mode`，它只决定为其他进程在文件中如何加锁（HRRTRHRTCF0C）。
+- 测试：`crates/cobaltite-parser/tests/dialects.rs` 中的 `micro_focus_3_2_changes_1_and_mpe_appendix_d`。
+
 #### 级别 1 至 9 和 13 至 15
 
 级别 1 至 9：HP 为 MPE/iX 5.0 重印的 Micro Focus COBOL for UNIX 的语言参考附录 D（第 81 至 83 页）给出每个词的 MF(1) 至 MF(10)（COBOL 3.2）级别，文件中为 `MPE5.0`。它在这些级别上就是 Object COBOL 4.1 的表，只是
@@ -287,7 +318,7 @@ REUZE Developer 6.0d 的表（microfocus.com 上的 `lhares01.htm`，2026-12-17�
 - 有 Studio Enterprise Edition 6.0 其他页面的 infocenter `com.microfocus.eclipse.infocenter.studee60ux`；
 - amc：只有 `ED21`、`ED22`、`ED22U1`、`ED22U2` 和 `ED23`，没有 `ED24`、`VC20` 至 `VC22`、`VCR3`、`NX60` 和 `SX60`。
 
-测试：`crates/cobaltite-parser/tests/dialects.rs` 中的 `micro_focus_versions_of_reserved_words`、`micro_focus_levels_within_a_version`、`micro_focus_object_orientation_directive` 和 `levels_of_micro_focus`。
+测试：`crates/cobaltite-parser/tests/dialects.rs` 中的 `micro_focus_versions_of_reserved_words`、`micro_focus_levels_within_a_version`、`micro_focus_object_orientation_directive`、`micro_focus_3_2_changes_1_and_mpe_appendix_d` 和 `levels_of_micro_focus`。
 
 #### 方言不保留的词
 

@@ -42,8 +42,9 @@
 | `ILE` | その他 | なし | ◐ | ◐ | ✘ | – | ◐ [1994 年の COBOL/400](https://fenix.tecnico.ulisboa.pt/downloadFile/3779575735022/COBOL%20IBM.pdf) |
 | OS/VS COBOL、VS COBOL II | | 個々の句 | ✘ | ✘ | ✘ | – | ◐ OS/VS COBOL：[IBM VS COBOL for OS/VS 2.4](https://mirrorservice.org/sites/www.bitsavers.org/pdf/ibm/370/OS_VS/cobol/GC26-3857-3_IBM_VS_COBOL_for_OS_VS_Rel_2.4_Aug83.pdf)（GC26-3857-3、1983、スキャン）。VS COBOL II のものはなし |
 | **Micro Focus** | | | | | | | |
-| Micro Focus COBOL | レベル 1 から 9（`MF:1` から `MF:9`）² | 予約語、マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ LEVEL II COBOL の言語リファレンス（レベル 1、1984 年と 1985 年）、HP MPE/iX 5.0 版 COBOL for UNIX（COBOL 3.2）の言語リファレンスの予約語と、そのいくつかのページ：[reference](../../reference/README.md) を参照 |
-| `MF` | Object COBOL 4.1（`MF:OC4.1`、`MF:10`） | マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ Object COBOL 4.1、4.1.20 の言語リファレンスとほかの本：[reference](../../reference/README.md) を参照 |
+| Micro Focus COBOL | レベル 1 から 9（`MF:1` から `MF:9`）² | 予約語、マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ LEVEL II COBOL の言語リファレンス（レベル 1、1984 年と 1985 年）、HP MPE/iX 5.0 版 COBOL for UNIX（COBOL 3.2、1994 年 4 月の Issue 14、その予約語がレベル 1 から 9 を与える）の言語リファレンスと、その Additional Topics、User Guide、Getting Started、Compatibility Guide、Solaris 2.3 版と DG/UX 版 COBOL 3.2.20 のリリースノート（[dialect-versions.md](dialect-versions.md#cobol-32-and-32j)）：[reference](../../reference/README.md) を参照 |
+| `MF` | COBOL 3.2 と 3.2J（`MF:3.2`） | 予約語、マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ HP が MPE/iX 5.0 向けに再版した 3.2 の言語リファレンス（1994 年 4 月の Issue 14）と Solaris 2.3 版 3.2.20 のリリースノート。3.2J のマニュアルはなし（[dialect-versions.md](dialect-versions.md#mf-3-2-version)） |
+| | Object COBOL 4.1（`MF:OC4.1`、`MF:10`） | マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ Object COBOL 4.1、4.1.20 の言語リファレンスとほかの本：[reference](../../reference/README.md) を参照 |
 | | Net Express 3.0（`MF:NE3.0`） | マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 言語リファレンス：[reference](../../reference/README.md) を参照 |
 | | Net Express 3.1、Server Express 2.0、2.2 SP1（`MF:NE3.1`、`MF:SX2.0`、`MF:SX2.2`、`MF:11`） | マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 言語リファレンスと、Server Express 1.0、2.0 のほかの本：[reference](../../reference/README.md) を参照 |
 | | Net Express 4.0（`MF:NE4.0`） | マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 言語リファレンス：[reference](../../reference/README.md) を参照 |
@@ -130,9 +131,9 @@ IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）
 - 3.0 より前は言語リファレンスが一部しかなく、構文図もすべて画像なので、レベルは予約語、変更一覧、文法の一部の印に従います。
 - 欠落のないレベルで厳格モードは ✔ です。数が変わるとテストが失敗するので、この表もそれに合わせて変わります。詳細：[compatibility-notes.md](compatibility-notes.md#note-4)。
 
-⁵ 各バージョンは自分の製品の予約語の表を使い（`words/mf`）、`MF"n"` はそのレベルまでの語を選びます（HRCDRHCDIR4E）。レベル 1 から 9 は HP MPE/iX 5.0 版 COBOL for UNIX の言語リファレンスの付録 D の表を使います。この表は各語のレベルを示しています。10.0 から 12.0 はその言語リファレンスの英語の表を使います。amc の 10.0 と 11.0 の表は 8.0 のものだからです。◐：調べたどのマニュアルとアーカイブにも自分の表が見つからないため、レベル 13 から 15 は Net Express 5.0 の表に、ガイド「Upgrading to Visual COBOL」が 14 と 15 で追加されたとする語を加えて使います。詳細：[compatibility-notes.md](compatibility-notes.md#note-5)。
+⁵ 各バージョンは自分の製品の予約語の表を使い（`words/mf`）、`MF"n"` はそのレベルまでの語を選びます（HRCDRHCDIR4E）。レベル 1 から 9 は HP MPE/iX 5.0 版 COBOL for UNIX の言語リファレンスの付録 D の表を使います。この表は各語のレベルを示しています。3.2 はこの表に、そのリリースノート（`changes.1`）が加え、外す語を反映して使います。10.0 から 12.0 はその言語リファレンスの英語の表を使います。amc の 10.0 と 11.0 の表は 8.0 のものだからです。◐：調べたどのマニュアルとアーカイブにも自分の表が見つからないため、レベル 13 から 15 は Net Express 5.0 の表に、ガイド「Upgrading to Visual COBOL」が 14 と 15 で追加されたとする語を加えて使います。詳細：[compatibility-notes.md](compatibility-notes.md#note-5)。
 
-⁶ `THREAD-POINTER` はアドレスと同じ長さです。`FUNCTION-POINTER`、`EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`SEMAPHORE-POINTER` を持つ項目は、大きさを示すマニュアルがないため拒否します。◐：レベル 1 から 9 と 13 から 15 には自分の言語リファレンスがないため、最も近いバージョンのレイアウトを使います。詳細：[compatibility-notes.md](compatibility-notes.md#note-6)。
+⁶ `THREAD-POINTER` はアドレスと同じ長さです。`FUNCTION-POINTER`、`EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`SEMAPHORE-POINTER` を持つ項目は、大きさを示すマニュアルがないため拒否します。◐：レベル 1 から 9 と 13 から 15 には自分の言語リファレンスがないため、最も近いバージョンのレイアウトを使います。3.2 の言語リファレンスはレイアウトについてまだ照合していません。詳細：[compatibility-notes.md](compatibility-notes.md#note-6)。
 
 ⁷ 3.0 から 11.0 の言語リファレンスの構文図はすべて文法と照合済みです（2026-12-17、[compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)を参照）。ただし手に入らない 10 枚を除きます（Enterprise Developer 5.0 の 6 枚、Visual COBOL 8.0 の 1 枚、画像でない 3 枚）。
 

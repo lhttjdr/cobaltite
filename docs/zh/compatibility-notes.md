@@ -839,6 +839,7 @@ MOVE 格式 3、方法定义格式 2、限定格式 5 和过程指针的比较�
 
 这些表：
 
+- COBOL 3.2 语言参考的附录 D（HP 为 MPE/iX 5.0 的重印本），按其发行说明（`changes.1`）修正，用于 COBOL 3.2（[dialect-versions.md](dialect-versions.md#mf-3-2-version)）；
 - Object COBOL 4.1、Net Express 3.0、3.1、4.0 和 Server Express 2.0、2.2 SP1 的 `lrares`；
 - Net Express 5.0、5.1 WrapPack 1 和 Server Express 4.0 SP1、SP2 和 5.0 的 `lhares01`；
 - 2.1 至 9.0 的 HRLHLHARES01U005 和 HRLHLHARES04，2026-12-17 核对；
@@ -846,6 +847,7 @@ MOVE 格式 3、方法定义格式 2、限定格式 5 和过程指针的比较�
 
 同一级别中表不同的产品是不同的版本：
 
+- 级别 10 中 COBOL 3.2 不保留 `MODIFIED`、`COMP-6` 和 `COMPUTATIONAL-6`，在 `MF-OO` 下也不保留 `AS` 和 `CLASS-OBJECT`，而 Object COBOL 4.1 保留。
 - 级别 11 中 Net Express 3.0 保留 `FORMAT`，3.1 和 Server Express 2.0、2.2 SP1 不保留。
 - 级别 12 中有 Net Express 4.0（面向对象的词仅在 `MF-OO` 下保留，没有 SQL 类型名，有 `FORMAT`）、Server Express 4.0 SP1（即 Net Express 4.0 的表加上 `NESTED`，面向对象的词在级别 11）、Server Express 4.0 SP2 以及 Net Express 5.0 和 5.1，后两者在 `INTRINSIC` 上不同。
 - 级别 22 中 9.0 只把 `FIXED` 作为上下文相关词，与 8.0 不同。

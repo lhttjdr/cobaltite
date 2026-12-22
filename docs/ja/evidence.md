@@ -2548,3 +2548,36 @@ T0200 で拒否している IBM、GnuCOBOL、OpenESQL の指令を監査した�
 - Enterprise Developer 2.3（日本語）：GUID-643BE97C（「読み取り専用として明示的に指定されたデータ アクセス以外のすべてに対してスクロール可能かつ更新可能」）と GUID-F83D3B45（SET CONCURRENCY、SET SCROLLOPTION、SET CURSORTYPE、COMMIT の後の FETCH を含むプログラムに UNOPTIMIZED）。
 - Enterprise Developer 11.0（日本語）：HRDBRHSQLO06（`AUTOCOMMIT`：すべての文をコミット。`SET AUTOCOMMIT` が上書き。`BEGIN TRANSACTION` は次の COMMIT か ROLLBACK までのトランザクションを開始）、GUID-89019343（`TRANSACTION=AUTO` も同じ）、HRDBRHSQLO0K（`ESQLVERSION=2.0` は AUTOCOMMIT と CURSORCASE、SET CONCURRENCY=OPTCC、SET SCROLLOPTION=KEYSET を設定）。
 - 見つからなかったもの：UNOPTIMIZED で `FOR READ ONLY` と宣言したカーソルがスクロールするか（それをスクロールする `FETCH` は拒否）、UNOPTIMIZED の後のプリミティブ指令が何をするか（拒否）、ANSI92ENTRY と UNOPTIMIZED のどちらが優先するか（拒否）、オートコミット モードのコミットで開いているカーソルが閉じるか（そのときの `FETCH` には専用の応答が要る）。GEN-SQLCA（GUID-F3AFCCF2、Enterprise Developer 7.0 英語版）は拒否のままで、別のタスクに回します。
+
+<a id="mf-cobol-32j"></a>
+
+## Micro Focus：Solaris 版 COBOL 3.2 と 3.2J（T0238、2026-12-23）
+
+見つかった内容は [dialect-versions.md](dialect-versions.md#cobol-32-and-32j) にあります。ここにはどこを探したかを記録します。3.2 のマニュアルは他社が印刷した英語版で、日本語版 3.2J のものは何も見つかりませんでした。
+
+見つかったもの：
+
+- typewritten.org、`Manual/Sun/thirdparty/MicroFocus/COBOL_3.2/`：Solaris 2.3 SPARC 版 Micro Focus COBOL V3.2.20 のオンディスクノート（`main.1`、`changes.1`、`dun.1`、`early.1`、`earlfeat.1`、`file.1`、`osx.1`、`signals.1`）。`reference/micro-focus/cobol-3.2-sun/` に保存。
+- typewritten.org、`Manual/DG/unbundled/DG:UX/MicroFocus_COBOL_3.2.20/`：DG/UX 版の同じノートと、Toolbox のもの（`tbx_*`）と `coopanim`。`reference/micro-focus/cobol-3.2.20-dgux/` に保存。
+- 3kranger.com、HP による MPE/iX 5.0 用の再版。5 冊を丸ごと `reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/` に取得しました。以前はその一部のページだけでした：
+  - Language Reference、`BB243390047.15064`、87 ページ、Issue 14 April 1994；
+  - Language Reference - Additional Topics、`BB243390048.15065`、71 ページ；
+  - User Guide、`BB243390049.15066`、73 ページ；
+  - Getting Started、`BB243390050.15067`、52 ページ；
+  - Compatibility Guide、`BB243390051.15068`、106 ページ。
+  - 前後の番号（`BB243390044` から `46`、`52` から `54`）は 404 を返します。この中に COBOL System Reference はありません。
+- Wayback Machine、`www.microfocus.co.jp/broch.txt`（1999-02-21 のキャプチャ）：マイクロフォーカス日本のカタログ請求票。「Micro Focus COBOL V3.1J for UNIX」、「V3.1J for Windows NT」、「V5.0J for Windows 32bit」などがありますが、3.2J はありません。
+
+探して見つからなかったもの：
+
+- 英語と日本語の Web 検索："Micro Focus COBOL" "3.2J" Solaris、マイクロフォーカス COBOL 3.2J、"COBOL V3.2J" OR "COBOL 3.2J"、"MF COBOL" 3.2 日本語 Solaris、"Sun日本語COBOL"、Micro Focus "COBOL System Reference" 1993/1994。どれも 3.2J のマニュアルや製品ページは出しませんでした。見つかったのは「MF COBOL for AIX V4.1J」（IBM 日本の発表で、そのページは今は IBM 日本のトップページに転送されます）と、support.nec-lavie.jp の「Micro Focus COBOL V3.1J（Windows 95/NT 版）」です。後者は 403 を返し、Wayback Machine にもありません。
+- `microfocus.co.jp` の 2003 年までの Wayback CDX：製品ページは 2002 年のものだけ（`parev41j.asp`、`parev50j.asp`、`parev61j.asp`、`servex.asp`）、マニュアルは Net Express のものだけ（`/manuals/NE`、`/manuals/NE40`）。
+- `www.microfocus.co.jp/support/manuals.asp`：ドメインは現在パーキングされています。`www.amc.rocketsoftware.co.jp/manuals/` はディレクトリ一覧として 403 を返します。
+- typewritten.org、`Manual/Sun/`：`thirdparty/MicroFocus/` の下には `COBOL_3.2` しかありません。DG/UX の `MicroFocus_COBOL_3.1.39` と `4.0.5` は既知でした。
+- `reference/micro-focus/object-cobol-4.1/cyadir.htm`：NCHAR と JAPANESE、既定値は NONCHAR。レベル 10 で最も近い指令リファレンスですが、国際版の製品のものです。
+
+3.2 のマニュアルがバージョン `MF:3.2` について決めていないこと（T0240、2026-12-23）：
+
+- 付録 D の 11 番目の欄には HP の再版で見出しがありません（`language-reference-81.htm` から `-83.htm`）。その唯一の値 `ER` は、凡例「MFER Word reserved as part of Early Release syntax」によって読みます。
+- `TYPEDEF`（付録 D では `ER`）と `INVOKED`（`MFER`）は `changes.1` のとおりに扱います：MF(10) で予約し、MFOO で予約します。リリースノートは出荷されたリリースが予約する語を述べています。
+- ファイル名のマッピング（`dd_`、`COBDATA`）：`changes.1` は見つかっていない COBOL System Reference を参照しており、再版の User Guide（73 ページ）には記述がありません。実行時 `MF:3.2` はそのレベル 10、すなわち Object COBOL 4.1 の手順に従います。

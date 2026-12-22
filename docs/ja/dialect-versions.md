@@ -211,6 +211,7 @@ Visual COBOL 12.0（2026 年 10 月）には独自のレベルがありません
 
 Micro Focus の各バージョンは自分の製品の予約語の表を使い（`words/mf`、2026-12-17 に確認）、ソースの `MF"n"` はその表のそのレベルまでの語を選びます（HRCDRHCDIR4E：レベルはそのレベルの「予約語を有効にする」）。表は次のとおりです：
 
+- COBOL 3.2（レベル 10、`MF:3.2`）の言語リファレンスの付録 D（HP による MPE/iX 5.0 向けの再版）を `changes.1` で訂正したもの
 - Object COBOL 4.1（レベル 10）、Net Express 3.0、3.1、Server Express 2.0、2.2 SP1（11）、Net Express 4.0（12）の `lrares`
 - Net Express 5.0、5.1 WrapPack 1、Server Express 4.0 SP1、SP2、5.0（12）の `lhares01`
 - Enterprise Developer 2.1、Visual COBOL と Enterprise Developer 2.2、2.2 Update 1、Update 2、2.3、そして 3.0 から 9.0 の HRLHLHARES01U005 と HRLHLHARES04
@@ -263,6 +264,36 @@ Net Express 4.0 までは、オブジェクト指向の語は指令 `MF-OO`（`M
 
 Server Express 4.0 SP1 からはレベルを持ちます：11 で、4.0 SP2 からは `OOSTACKPTR`、`SELF`、`SELFCLASS`、`SUPER` が 10 です。
 
+<a id="cobol-32-and-32j"></a>
+
+#### COBOL 3.2 と 3.2J
+
+Micro Focus COBOL 3.2 は 1994 年の UNIX 用コンパイラで、レベル 10 です。「3.2J」は、「V3.1J for UNIX」のように、マイクロフォーカス日本が日本語版に付けた名前の付け方に従っています。日本語版のマニュアルは見つかりませんでした。Cobaltite ではバージョン `MF:3.2` です（[後述](#mf-3-2-version)）。`MF:10` はそのレベルで最新の製品である Object COBOL 4.1（`MF:OC4.1`）のままです。
+
+- Solaris 2.3（SunOS 5.3）SPARC 版 Micro Focus COBOL V3.2.20 のリリースノート（`main.1`、typewritten.org）は 3.2 の印刷マニュアルを挙げています。その中に Language Reference（Issue 14、1994 年 4 月）、Language Reference - Additional Topics（Issue 2、1994 年 4 月）、COBOL System Reference（Issue 2、1994 年 4 月）があります。
+- HP が MPE/iX 5.0 用に再版した言語リファレンスには「Issue 14 April 1994」とあります（`language-reference-2.htm`）。したがってこれは 3.2 の言語リファレンスであり、その付録 D は 3.2 の予約語表（`MPE5.0`）です。
+- レベル 10 までで、`MPE5.0` と Object COBOL 4.1 の表には違いがあります。Object COBOL 4.1 には `MODIFIED`（7）と、`COMP-6`、`COMPUTATIONAL-6`、`TYPEDEF`（10）があります。`MPE5.0` は `INVOKED` を早期リリース（early release）の語としています。3.2 のノート（`changes.1`、「Compatibility issues in release V3.2」）は、新しい既定値 `MF(10)` で `TYPEDEF`、`REPEATED`、`OMITTED` を加えています。オブジェクト指向の語は `MFOO` のときだけ予約されます。
+- 3.2 で変わったその他の既定値（`changes.1`）：実行時チューナブル `lock_mode` が 0 から 2 になり、`COBNOFED` はサポートされなくなりました。
+- 日本語拡張は Additional Topics の第 6 章「Micro Focus Extensions for Double-Byte Character Support」です（`additional-topics-38.htm` から `-49.htm`）。指令 NCHAR または JAPANESE で有効になります。これは「incorporates every implementation of Japanese language support from earlier Micro Focus products」とされています。その規則は、Cobaltite が `NCHAR"2"` 用に実装している後の版のページ（HRLHLHEDBC01 とそれに続くページ）と一致しますが、例外が二つあります：
+  - クラス条件 `JAPANESE`（「true if all characters ... are valid single-byte Katakana or double-byte characters, or if the data item contains all spaces」、`additional-topics-49.htm`、Net Express 5.0 の `lhedbc0u.htm`）。文法はこれをレベル 19 からしか受け付けません。
+  - `INITIALIZE ... REPLACING NCHAR` または `JAPANESE`（`additional-topics-49.htm`、HRLHLHEDBC0W）。文法にありません。
+- コードセットはプラットフォームではなくインストールで決まります。`$COBDIR/cobver` の製品タイプ識別子は「Kanji-EUC」か「Kanji-SHIFTJIS」です（`main.1`、「Configuration」）。EUC では DBCS 空白は X"A1A1"、Shift JIS では X"8140" です（`additional-topics-46.htm`）。実行時はそれに合わせて `--encoding EUC-JP` か `Shift_JIS` を指定します。
+- バイト順：COMP-X は「with the most significant byte first」で格納され、COMP-5 と POINTER は「in native byte format」です（User Guide、「Interfacing - The Environment」、`user-guide-23.htm`）。SPARC は最上位バイトを先に格納します。したがって Solaris のプログラムにはルールファイルで `byte-order = "big-endian"` と `platform = "unix"` が必要です。`MF-run.toml` は Intel 上の Windows を前提にしています。
+- `NCHAR"1"`、すなわち「compatibility with previous versions of Nihongo Micro Focus products」（Object COBOL 4.1 の `cyadir`、HRCDRHCDIR4J）は引き続き拒否されます。文書にある唯一の違いは、X"2020" が DBCS 空白一つに展開されることです。3.1 のノートには「For compatibility with previous products use NCHAR(1) NODBSPACE」とあります（`changes.1`）。
+- 見つからなかったもの：3.2 の COBOL System Reference（指令とその既定値を含む）と、3.2J のマニュアル全般。Compatibility Guide の指令表は、言語レベル 1.3 から 1.5 の `DBCS` を「Feature absent; no directive」としつつ「Y for the Japanese market」（指令なしで有効）とし、2.0 からは既定でオフの指令としています（`compatibility-guide-90.htm`、`-91.htm`）。そのため日本語版は既定値が異なっていた可能性があります。プログラムをコンパイルしたときの指令は、その `cobol.dir` と `$SET` 行から取る必要があります。検索の記録は [evidence.md](evidence.md#mf-cobol-32j) にあります。
+
+<a id="mf-3-2-version"></a>
+
+`MF:3.2` はレベル 10 で、付録 D の表を 3.2 のリリースノートで訂正したものを使います（`words/mf/3.2.txt`）。そのため `TYPEDEF` は予約しますが、`MF:OC4.1` が予約する `MODIFIED` と `COMP-6` は予約しません。
+
+- レベル 10：MF(10) は「9 plus additional features in Micro Focus COBOL Version 3.2」です（付録 D、`language-reference-81.htm`）。また「The default setting of the MF directive is now MF(10)」とあります（`changes.1`、「Compatibility issues in release V3.2」）。
+- 付録 D には、HP の再版では見出しのない 11 番目の欄があり、アーリーリリース（early release）の語に `ER` を付けています：`AS`、`COMP-6`、`COMPUTATIONAL-6`、`TYPEDEF` とオブジェクト指向の語です。MF の欄では `INVOKED` が `MFER`、`SELFCLASS` が `MFOO` です（`language-reference-81.htm` から `-83.htm`）。
+- `TYPEDEF` はレベル 10 から予約されます：`changes.1` はこれを `REPEATED`、`OMITTED` とともに MF(10) の新しい語に挙げています。`REPEATED` は付録 D でも MF10 で、`OMITTED` はもともと 1974 年と 1985 年の規格の語です。
+- `MFOO` では、`changes.1` が挙げる 14 語を予約します：`SELF`、`SELFCLASS`、`OOSTACKPTR`、`SUPER`、`FACTORY`、`METHOD`、`OBJECT`、`INHERITING`、`OBJECT-STORAGE`、`PRIVATE`、`PUBLIC`、`INVOKE`、`END-INVOKE`、`INVOKED`。Object COBOL 4.1 が MF-OO で予約する `AS` と `CLASS-OBJECT` はこれに含まれません。
+- 予約しないもの：`MODIFIED`（付録 D になく、Object COBOL 4.1 では MF7）、`COMP-6` と `COMPUTATIONAL-6`（`ER`）。`changes.1` の 3.0 のノートによると、COMP-6 には指令 `COMP-6` と `ADDRSV(COMP-6)` が必要です。ここでも `ADDRSV"COMP-6"` で予約されます。それがないと、`MF:3.2` では厳密モードが `USAGE COMP-6` を報告します。その構文は語が予約されているときだけあるからです。`words/mf/3.2.txt` で `ER` の付いた語はすべて同じです。
+- 実行時チューナ `lock_mode` の新しい既定値 2 は、ここでは何も変えません：Cobaltite はどの `lock_mode` も受け付け、それは他のプロセスのためにファイルにどうロックを置くかだけを決めます（HRRTRHRTCF0C）。
+- テスト：`crates/cobaltite-parser/tests/dialects.rs` の `micro_focus_3_2_changes_1_and_mpe_appendix_d`。
+
 #### レベル 1 から 9 と 13 から 15
 
 レベル 1 から 9：HP が MPE/iX 5.0 用に再版した Micro Focus COBOL for UNIX の言語リファレンスの付録 D（81 から 83 ページ）は、各語の MF(1) から MF(10)（COBOL 3.2）のレベルを示します。ファイルでは `MPE5.0` です。これらのレベルでは Object COBOL 4.1 の表と同じですが、
@@ -287,7 +318,7 @@ REUZE Developer 6.0d の表（microfocus.com の `lhares01.htm`、2026-12-17）�
 - Studio Enterprise Edition 6.0 のほかのページがある infocenter `com.microfocus.eclipse.infocenter.studee60ux`
 - amc：`ED21`、`ED22`、`ED22U1`、`ED22U2`、`ED23` だけで、`ED24`、`VC20` から `VC22`、`VCR3`、`NX60`、`SX60` はありません
 
-テスト：`crates/cobaltite-parser/tests/dialects.rs` の `micro_focus_versions_of_reserved_words`、`micro_focus_levels_within_a_version`、`micro_focus_object_orientation_directive`、`levels_of_micro_focus`。
+テスト：`crates/cobaltite-parser/tests/dialects.rs` の `micro_focus_versions_of_reserved_words`、`micro_focus_levels_within_a_version`、`micro_focus_object_orientation_directive`、`micro_focus_3_2_changes_1_and_mpe_appendix_d`、`levels_of_micro_focus`。
 
 #### 方言が予約しない語
 

@@ -201,7 +201,7 @@ fn lists_of_reserved_words() {
 fn micro_focus_versions_of_reserved_words() {
     let all: Vec<Dialect> = Dialect::from_name("MF").unwrap().all_versions().collect();
     let names: Vec<&str> = all.iter().map(|d| d.version.unwrap()).collect();
-    assert_eq!(names.join(" "), "1 2 3 4 5 6 7 8 9 OC4.1 NE3.0 NE3.1 SX2.0 SX2.2 NE4.0 SX4.0SP1 SX4.0SP2 NE5.0 SX5.0 NE5.1 13 14 15 2.1 2.2 2.2U1 2.2U2 2.3 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 12.0");
+    assert_eq!(names.join(" "), "1 2 3 4 5 6 7 8 9 3.2 OC4.1 NE3.0 NE3.1 SX2.0 SX2.2 NE4.0 SX4.0SP1 SX4.0SP2 NE5.0 SX5.0 NE5.1 13 14 15 2.1 2.2 2.2U1 2.2U2 2.3 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 12.0");
     // The versions which reserve the word, with these directives from outside.
     let which = |word: &str, outside: &[&str]| {
         let directives = Directives { outside: outside.iter().map(|d| d.to_string()).collect(), ..Default::default() };
@@ -291,9 +291,9 @@ fn micro_focus_versions_of_reserved_words() {
     assert_eq!(which("SELF", &[]), span("SX4.0SP1", "12.0"));
     // Levels 1 to 9 have none of them, not even with MFOO, which reserves only SELFCLASS there
     // (MPE/iX 5.0, Appendix D, p. 83).
-    assert_eq!(which("SELF", &["MF-OO"]), span("OC4.1", "12.0"));
+    assert_eq!(which("SELF", &["MF-OO"]), span("3.2", "12.0"));
     assert_eq!(which("METHOD", &[]), span("NE3.0", "12.0"));
-    assert_eq!(which("METHOD", &["MFOO"]), span("OC4.1", "12.0"));
+    assert_eq!(which("METHOD", &["MFOO"]), span("3.2", "12.0"));
     assert_eq!(which("SELFCLASS", &["MFOO"]), all_but(&[]));
     assert_eq!(which("INVOKE", &[]), span("NE4.0", "12.0"));
     assert_eq!(which("CLASS-CONTROL", &["MF-OO"]), span("NE3.0", "12.0"));
@@ -308,7 +308,7 @@ fn micro_focus_versions_of_reserved_words() {
     assert_eq!(which("MODIFIED", &[]), span("OC4.1", "12.0"));
     assert_eq!(which("RIGHT-JUSTIFY", &[]), span("3", "12.0"));
     assert_eq!(which("LEFT-JUSTIFY", &[]), span("3", "12.0"));
-    assert_eq!(which("REPEATED", &[]), span("OC4.1", "12.0"));
+    assert_eq!(which("REPEATED", &[]), span("3.2", "12.0"));
     // Only reserved in some contexts.
     for word in ["ELEMENT", "INITIALIZED", "UNBOUNDED"] {
         assert_eq!(which(word, &[]), "", "{word}");
@@ -1728,6 +1728,79 @@ fn micro_focus_object_orientation_directive() {
     assert_eq!(with("MF:NE3.0", "", "01 INVOKE PIC X."), [""; 0]);
     assert_eq!(with("MF:NE3.0", "$SET MF-OO\n", "01 INVOKE PIC X."), ["INVOKE"]);
     assert_eq!(with("MF:NE4.0", "", "01 INVOKE PIC X."), ["INVOKE"]);
+}
+
+/// Micro Focus COBOL 3.2 (`MF:3.2`, the compiler of 3.2J), level 10: "The default setting of the MF directive is
+/// now MF(10)" ("COMPATIBILITY ISSUES IN RELEASE V3.2", release notes of 3.2, changes.1), and MF(10) is "9 plus
+/// additional features in Micro Focus COBOL Version 3.2" (Appendix D of the Language Reference, Issue 14, April 1994,
+/// HP's reprint for MPE/iX 5.0, language-reference-81 to -83). Its words are those of Appendix D with what changes.1
+/// adds: TYPEDEF at MF(10), which Appendix D marks only as early release (ER), and the fourteen words of MFOO, among
+/// them INVOKED (Appendix D: MFER). Not reserved, unlike Object COBOL 4.1: MODIFIED (not in Appendix D); COMP-6 and
+/// COMPUTATIONAL-6 (ER; since 3.0 they need the directives COMP-6 and ADDRSV(COMP-6), changes.1 "V3.0"); AS and
+/// CLASS-OBJECT, not among the words of MFOO.
+#[test]
+fn micro_focus_3_2_changes_1_and_mpe_appendix_d() {
+    let v32 = Dialect::from_name("MF:3.2").unwrap();
+    assert_eq!(v32.micro_focus_level(), Some(10));
+    assert_eq!(v32.full_title(), "Micro Focus COBOL 3.2 (MFLEVEL 10)");
+    // MF:10 stays the latest product of level 10, Object COBOL 4.1.
+    assert_eq!(Dialect::from_name("MF:10").unwrap().version, Some("OC4.1"));
+    let reserves = |dialect: &str, word: &str, outside: &[&str]| {
+        let directives = Directives { outside: outside.iter().map(|d| d.to_string()).collect(), ..Default::default() };
+        Dialect::from_name(dialect).unwrap().with_outside(&directives).unwrap().reserves(word).unwrap()
+    };
+    for word in ["TYPEDEF", "REPEATED", "OMITTED"] {
+        assert!(reserves("MF:3.2", word, &[]), "{word}");
+    }
+    for word in ["MODIFIED", "COMP-6", "COMPUTATIONAL-6"] {
+        assert!(!reserves("MF:3.2", word, &[]), "{word}");
+        assert!(reserves("MF:OC4.1", word, &[]), "{word}");
+    }
+    let mfoo = [
+        "SELF", "SELFCLASS", "OOSTACKPTR", "SUPER", "FACTORY", "METHOD", "OBJECT", "INHERITING", "OBJECT-STORAGE",
+        "PRIVATE", "PUBLIC", "INVOKE", "END-INVOKE", "INVOKED",
+    ];
+    for word in mfoo {
+        assert!(!reserves("MF:3.2", word, &[]), "{word}");
+        assert!(reserves("MF:3.2", word, &["MFOO"]), "{word}");
+    }
+    for word in ["AS", "CLASS-OBJECT"] {
+        assert!(!reserves("MF:3.2", word, &["MFOO"]), "{word}");
+        assert!(reserves("MF:OC4.1", word, &["MFOO"]), "{word}");
+    }
+    // TYPEDEF and REPEATED from MF(10), so not with MF(9), the level before 3.2.
+    assert!(!reserves("MF:3.2", "TYPEDEF", &["MF\"9\""]));
+    assert!(!reserves("MF:3.2", "REPEATED", &["MF\"9\""]));
+    // COMP-6 with ADDRSV (changes.1, "V3.0").
+    assert!(reserves("MF:3.2", "COMP-6", &["ADDRSV\"COMP-6\""]));
+    // In strict mode.
+    let with = |set: &str, data: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             {data}\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        objections(&source, "MF:3.2")
+    };
+    assert_eq!(with("", "01 MODIFIED PIC X."), [""; 0]);
+    assert_eq!(with("", "01 INVOKED PIC X."), [""; 0]);
+    assert_eq!(with("$SET MFOO\n", "01 INVOKED PIC X."), ["INVOKED"]);
+    // USAGE COMP-6 needs ADDRSV(COMP-6) in 3.2 ("COMP-6 is now supported ... you need to set the following
+    // directives: COMP-6 ADDRSV(COMP-6)", changes.1, V3.0): without it the word is not reserved, so its syntax is
+    // not there. Object COBOL 4.1 reserves it at level 10.
+    let comp6 = "01 N PIC 9(4) COMP-6.";
+    assert_eq!(with("", comp6), ["COMP-6"]);
+    assert_eq!(with("", "01 N PIC 9(4) USAGE COMPUTATIONAL-6."), ["COMPUTATIONAL-6"]);
+    assert_eq!(with("$SET ADDRSV\"COMP-6\"\n", comp6), [""; 0]);
+    let source = |set: &str| {
+        format!("{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n{comp6}\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n")
+    };
+    assert_eq!(objections(&source(""), "MF:OC4.1"), [""; 0]);
+    let r = parse(&source(""), "MF:3.2");
+    let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
+    assert_eq!(
+        texts,
+        ["COMP-6 is no reserved word of Micro Focus COBOL 3.2 (MFLEVEL 10), so it cannot be used as one: it is early release, reserved only with ADDRSV."]
+    );
 }
 
 /// MF"n" chooses the words of the version's own table up to that level (HRCDRHCDIR4E); the

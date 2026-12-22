@@ -846,6 +846,7 @@ Each version takes the table of reserved words of its own product (`words/mf`), 
 
 The tables:
 
+- Appendix D of the Language Reference of COBOL 3.2 (HP's reprint for MPE/iX 5.0) as its release notes (`changes.1`) correct it, for COBOL 3.2 ([dialect-versions.md](dialect-versions.md#mf-3-2-version));
 - `lrares` of Object COBOL 4.1, Net Express 3.0, 3.1 and 4.0 and Server Express 2.0 and 2.2 SP1;
 - `lhares01` of Net Express 5.0 and 5.1 WrapPack 1 and Server Express 4.0 SP1, SP2 and 5.0;
 - HRLHLHARES01U005 and HRLHLHARES04 of 2.1 to 9.0, checked 2026-12-17;
@@ -853,6 +854,7 @@ The tables:
 
 Products of one level whose tables differ are versions apart:
 
+- At 10, COBOL 3.2 does not reserve `MODIFIED`, `COMP-6` and `COMPUTATIONAL-6`, nor `AS` and `CLASS-OBJECT` with `MF-OO`, which Object COBOL 4.1 does.
 - At 11, Net Express 3.0 reserves `FORMAT`; 3.1 and Server Express 2.0 and 2.2 SP1 do not.
 - At 12: Net Express 4.0 (words of object orientation only with `MF-OO`, no names of SQL types, `FORMAT`), Server Express 4.0 SP1 (that of Net Express 4.0 with `NESTED`, and the words of object orientation at level 11), Server Express 4.0 SP2 and Net Express 5.0 and 5.1, which differ in `INTRINSIC`.
 - At 22, 9.0 has `FIXED` only as context-sensitive, unlike 8.0.

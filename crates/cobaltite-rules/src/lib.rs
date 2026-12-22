@@ -481,6 +481,9 @@ pub fn built_in() -> impl Iterator<Item = (&'static str, &'static str)> {
 /// page of that directive (HRCDRHCDIR4E of 2.2 Update 2 and 11.0) and by the highest level in the
 /// table (`lrares`, `lhares01`, HRLHLHARES01U005). See docs/dialect-versions.md.
 pub const MICRO_FOCUS_PRODUCTS: &[(&str, u32)] = &[
+    // MF(10): "additional features in Micro Focus COBOL Version 3.2" (Appendix D of the Language Reference, Issue 14,
+    // HP MPE/iX 5.0 reprint), and its default ("The default setting of the MF directive is now MF(10)", changes.1).
+    ("3.2", 10),
     ("OC4.1", 10),
     ("NE3.0", 11),
     ("NE3.1", 11),
