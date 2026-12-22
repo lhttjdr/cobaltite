@@ -19,7 +19,9 @@
 //!   been read.
 //!
 //! The server makes the model inside `index_parsed`; here `names` is asked first, twice, so that
-//! the model and the names come apart. Each line of output is one JSON object; the last one gives
+//! the model and the names come apart. Each line of output is one JSON object, with `owners` and
+//! `model`, hashes of what was found, to compare two builds (docs/performance.md, "Language server:
+//! the semantic model"); the last one gives
 //! the memory (VmRSS and VmHWM of Linux). Nothing of the server itself is changed or called.
 
 use std::path::{Path, PathBuf};
@@ -87,9 +89,18 @@ fn main() {
         // The programs which the calls and tables are said to be in, as one number: two
         // versions of the index (code) which give the same have found the same.
         let owners = entry.calls.iter().map(|c| &c.caller).chain(entry.tables.iter().map(|t| &t.program));
-        let owners = owners.fold(0xcbf2_9ce4_8422_2325_u64, |h, s| s.bytes().chain([0]).fold(h, |h, b| (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3)));
+        let owners = fnv(owners.flat_map(|s| s.bytes().chain([0])));
+        // What the model gives, as one number: the names (definitions, uses, messages) and the
+        // index entry without its timing row. Two versions of the code which give the same have
+        // made the same model, as far as the server shows it (T0159).
+        let shown = serde_json::to_string(&(
+            (&names.definitions, &names.uses, &names.messages),
+            (&entry.programs, &entry.calls, &entry.copies, &entry.skipped, &entry.tables, &entry.names),
+        ))
+        .expect("json");
+        let model = fnv(shown.bytes());
         println!(
-            "{{\"kind\":\"version\",\"version\":{version},\"lines\":{lines},\"valid\":{},\"drop_ms\":{drop_ms:.3},\"parse_ms\":{parse_ms:.3},\"model_ms\":{:.3},\"names_ms\":{names_ms:.3},\"index_ms\":{index_ms:.3},\"link_ms\":{link_ms:.3},\"messages\":{messages},\"programs\":{},\"calls\":{},\"tables\":{},\"owners\":\"{owners:016x}\"}}",
+            "{{\"kind\":\"version\",\"version\":{version},\"lines\":{lines},\"valid\":{},\"drop_ms\":{drop_ms:.3},\"parse_ms\":{parse_ms:.3},\"model_ms\":{:.3},\"names_ms\":{names_ms:.3},\"index_ms\":{index_ms:.3},\"link_ms\":{link_ms:.3},\"messages\":{messages},\"programs\":{},\"calls\":{},\"tables\":{},\"owners\":\"{owners:016x}\",\"model\":\"{model:016x}\"}}",
             result.valid_input,
             (model_and_names_ms - names_ms).max(0.0),
             entry.programs.len(),
@@ -100,4 +111,9 @@ fn main() {
     }
     let (rss, hwm) = memory();
     println!("{{\"kind\":\"memory\",\"rss_kb\":{rss},\"hwm_kb\":{hwm}}}");
+}
+
+/// FNV-1a of 64 bits.
+fn fnv(bytes: impl Iterator<Item = u8>) -> u64 {
+    bytes.fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3))
 }

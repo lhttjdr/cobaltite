@@ -697,3 +697,29 @@ fn methods() {
                   END OBJECT.\nEND CLASS C.\n";
     assert_eq!(issues(source), ["B is not defined"]);
 }
+
+/// Pro*COBOL puts the action of a WHENEVER at each SQL statement in its scope, also in the program
+/// units after it, so its paragraph is one of the program of that statement (Programmer's Guide,
+/// G 8-15, 8-17): a name in SQL which is no paragraph of this program is not looked up here, one
+/// which is, is. Without Pro*COBOL both are. The paragraphs are known by name once for each program,
+/// not searched for each name in SQL (T0159, docs/performance.md "Language server: latency per edit").
+#[test]
+fn whenever_labels_of_pro_cobol() {
+    let source = program(
+        "01 A PIC 9.",
+        "EXEC SQL WHENEVER SQLERROR GO TO MAIN-PARA END-EXEC.\nEXEC SQL WHENEVER NOT FOUND GO TO ELSEWHERE END-EXEC.",
+    );
+    let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+    let results = CobolParser::new(config).unwrap().parse_string(&source);
+    assert!(results.valid, "{:?}", results.errors);
+    let tree = results.tree.unwrap();
+    let of = |pro_cobol: bool| {
+        let m = analyze(&tree, Options { pro_cobol, ..Options::of(Dialect::Ibm) });
+        let p = &m.programs[0];
+        let names: Vec<String> = p.references.iter().filter(|r| matches!(r.outcome, Outcome::Resolved(_))).map(|r| r.name.clone()).collect();
+        let elsewhere = p.issues.iter().any(|i| i.text.contains("ELSEWHERE") && i.text.contains("no section or paragraph"));
+        (names, elsewhere)
+    };
+    assert_eq!(of(true), (vec!["MAIN-PARA".to_string()], false));
+    assert_eq!(of(false), (vec!["MAIN-PARA".to_string()], true));
+}

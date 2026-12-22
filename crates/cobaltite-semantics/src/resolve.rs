@@ -54,7 +54,7 @@ pub(crate) fn references(model: &mut Model, options: &Options) {
         let written = items.iter().enumerate().filter(|(_, x)| x.copy_of.is_none());
         let entries = written.map(|(i, x)| (Rc::as_ptr(&x.node), i)).collect();
         let (references, issues, reported) = (Vec::new(), Vec::new(), HashSet::new());
-        let mut r = Resolver { model, id, rules: &model.programs[id].settings.rules, cics, dli, hirdb, pro_cobol: options.pro_cobol, declared: declared.as_deref(), in_host_name: false, clash: false, entries, in_type: None, provided: None, locals: HashSet::new(), visible: HashSet::new(), references, issues, reported, dereferences: Vec::new() };
+        let mut r = Resolver { model, id, rules: &model.programs[id].settings.rules, cics, dli, hirdb, pro_cobol: options.pro_cobol, declared: declared.as_deref(), in_host_name: false, clash: false, entries, in_type: None, provided: None, procedure_names: model.programs[id].procedures.iter().map(|p| p.name.as_str()).collect(), locals: HashSet::new(), visible: HashSet::new(), references, issues, reported, dereferences: Vec::new() };
         r.walk(&unit, Place::default());
         let (references, issues, dereferences) = (r.references, r.issues, r.dereferences);
         let p = &mut model.programs[id];
@@ -102,6 +102,10 @@ struct Resolver<'a> {
     clash: bool,
     /// The items by their node.
     entries: HashMap<*const Tree, ItemId>,
+    /// The names of the paragraphs and sections of the program, to tell whether a name in an SQL
+    /// statement is one of them without going through all of them for each name (docs/performance.md,
+    /// "Language server: latency per edit").
+    procedure_names: HashSet<&'a str>,
     /// The TYPEDEF whose description we are in.
     in_type: Option<ItemId>,
     /// What the name we are at could be, beside those which are declared.
@@ -150,7 +154,7 @@ impl Resolver<'_> {
                         // such a statement it is not used, and not an error (12.2, 8-14).
                         let elsewhere = self.pro_cobol
                             && c.is_node_named("execSQLStatement")
-                            && !self.program().procedures.iter().any(|p| p.name == name_of(&n.node));
+                            && !self.procedure_names.contains(name_of(&n.node).as_str());
                         if n.is_procedure {
                             if !elsewhere {
                                 self.procedure(&n.node, None, place);
