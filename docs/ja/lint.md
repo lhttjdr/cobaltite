@@ -64,6 +64,7 @@
 | `SQL001` | `lint.sql.oracle-ifdef` | info | check | どこでも定義されていない `EXEC ORACLE IFDEF` と `IFNDEF` の記号 | `check` |
 | `SQL002` | `lint.sql.values-first-element` | warning | Oracle | `VALUES` でホスト表とスカラーを混ぜ、最初の要素だけが使われるもの | Pro\*COBOL Programmer's Guide 10.2、7-10 |
 | `SQL007` | `lint.sql.cobsql-type` | info | MF | `PREPROCESS(cobsql)` の最後の `COBSQLTYPE` の値が誤りで、COBSQL が Oracle を使うもの：メッセージ CSQL-I-003 | Visual COBOL 12.0、CSQL-I-003 (xqe1742952536056)。COBSQLTYPE (pbg1742952534367) |
+| `PRT002` | `lint.portability.cobol-dir-rejected` | warning | MF | 選んだレベルのコンパイラにない `cobol.dir` の指令。Enterprise Developer 2.1～2.3 と Server Express 4.0 SP2 のコンパイラはそれを飛ばしてコンパイルを続け、Cobaltite も同じです。ほかのレベルではそのような指令を拒否します | Enterprise Developer 2.1～2.3 の HHBUCHCOMP09。Server Express 4.0 SP2 cycobc の 10.2.6.2.1 |
 
 抑止コメント自体もルールの結果です：
 

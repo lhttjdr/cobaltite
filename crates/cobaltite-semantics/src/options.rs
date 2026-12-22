@@ -29,6 +29,8 @@ pub(crate) struct OptionsSoFar {
     /// The source, and the directive which last changed the COBSQLTYPE, for the remark of CSQL-I-003.
     source: Rc<Tree>,
     type_at: Option<Rc<Tree>>,
+    /// The directives of cobol.dir passed over, see [`OptionsSoFar::passed_over`].
+    passed_over: Vec<String>,
 }
 
 impl OptionsSoFar {
@@ -38,8 +40,18 @@ impl OptionsSoFar {
     pub fn new(rules: &Arc<Rules>, outside: &Arc<Directives>, byte_order_mark: Option<bool>, source: &Rc<Tree>, pro_cobol: bool) -> OptionsSoFar {
         let mut base = Settings::new(rules.clone());
         let mut refused = Vec::new();
-        for text in &outside.outside {
-            refused.extend(base.apply(&Line::Set(text.clone()), Place::Outside).into_iter().map(|why| (source.clone(), why)));
+        let mut passed_over = Vec::new();
+        for (i, text) in outside.outside.iter().enumerate() {
+            // The first is that of cobol.dir, if it was read: see `Settings::apply_cobol_dir`.
+            let why = match outside.cobol_dir.as_deref().filter(|_| i == 0) {
+                Some(own) => {
+                    let (why, passed) = base.apply_cobol_dir(text, own);
+                    passed_over.extend(passed);
+                    why
+                }
+                None => base.apply(&Line::Set(text.clone()), Place::Outside),
+            };
+            refused.extend(why.into_iter().map(|why| (source.clone(), why)));
         }
         if base.cobsql.is_some() && !pro_cobol {
             refused.push((source.clone(), COBSQL_NOT_CHOSEN.to_string()));
@@ -61,7 +73,12 @@ impl OptionsSoFar {
                 refused.push((source.clone(), format!("not supported: PREPROCESS(cobsql) as the directives at the start of the source give it ({here:?}) is not what was read before parsing ({before:?}), so that Pro*COBOL may have other options (qfm1742952511753, HHBUCHCOMP08)")));
             }
         }
-        OptionsSoFar { current: base.clone(), base, outside: outside.clone(), has_own: false, has_programs: false, refused, pro_cobol, leading, source: source.clone(), type_at: None }
+        OptionsSoFar { current: base.clone(), base, outside: outside.clone(), has_own: false, has_programs: false, refused, pro_cobol, leading, source: source.clone(), type_at: None, passed_over }
+    }
+
+    /// The directives of cobol.dir which the compiler of the level rejects and goes on without, with why.
+    pub fn passed_over(&self) -> &[String] {
+        &self.passed_over
     }
 
     /// The wrong value of the last COBSQLTYPE, with where it was given, for the remark of CSQL-I-003 "COBSQLTYPE

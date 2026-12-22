@@ -338,26 +338,89 @@ fn what_is_no_value() {
     }
 }
 
-/// A directive of `cobol.dir` which the compiler rejects. Up to Enterprise Developer 2.3 compilation goes on without it
-/// (HHBUCHCOMP09 of Enterprise Developer 2.3; 10.2.6.2.1 of cycobc, Server Express 4.0 SP2 in Japanese); from Visual
-/// COBOL and Enterprise Developer 3.0 on it ends, as for one of the command line (HHBUCHCOMP09 of 3.0 to 11.0). Here it is
-/// refused at every level: the directives from outside the source do not tell which come from `cobol.dir`, and the
-/// refusals do not tell the compiler's rejections from what Cobaltite does not do, so the program is not executed rather
-/// than run without the directive (docs/evidence.md, "Micro Focus: files of directives").
+/// A directive of `cobol.dir` which the compiler rejects. At Enterprise Developer 2.1 to 2.3 (levels 16 to 18) and Server
+/// Express 4.0 SP2 compilation goes on without it (HHBUCHCOMP09 of Enterprise Developer 2.1, 2.2, 2.2 Update 1 and 2, and
+/// 2.3; 10.2.6.2.1 of cycobc, Server Express 4.0 SP2 in Japanese); from Visual COBOL and Enterprise Developer 3.0 on it
+/// ends, as for one of the command line (HHBUCHCOMP09 of 3.0 to 11.0). A rejection here is a directive which the books
+/// of the level do not have: ALPHALITCONT came with level 22 and NATIONAL with Enterprise Developer 2.3 Update 2 (18).
+/// At those levels it is passed over with a remark, and nothing else: a directive of a file which `cobol.dir` names,
+/// a value which the pages of later levels do not take, a name in no list here, and what Cobaltite does not do stay
+/// refused; so does the same directive at the other levels, and of the other products of level 12, of which no page
+/// tells (docs/evidence.md, "Micro Focus: files of directives").
 #[test]
 fn rejected_directive_of_cobol_dir_hhbuchcomp09() {
     use cobaltite_rules::directives::Directives;
+    use cobaltite_rules::options::passes_over_rejected_in_cobol_dir;
     let dir = std::env::temp_dir().join(format!("cobaltite-mf-directives-cobol-dir-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("cobol.dir"), "NOTRUNC NOSUCHDIRECTIVE\n").unwrap();
+    std::fs::write(dir.join("cobol.dir"), "NOTRUNC ALPHALITCONT USE\"more\"\nNOSUCHDIRECTIVE ALPHASTART\"2\"\n").unwrap();
+    std::fs::write(dir.join("more.dir"), "ALPHALITCONT\n").unwrap();
     // Windows: neither COBOPT nor cobopt counts, whatever the environment has.
     let outside = Directives::gather(&dir, None, Some(cobaltite_rules::Platform::Windows), &[]);
     let _ = std::fs::remove_dir_all(&dir);
-    assert_eq!(outside.unwrap().outside, ["NOTRUNC NOSUCHDIRECTIVE"]);
+    let outside = outside.unwrap();
+    let text = "NOTRUNC ALPHALITCONT ALPHALITCONT NOSUCHDIRECTIVE ALPHASTART\"2\"";
+    assert_eq!(outside.outside, [text]);
+    let own = outside.cobol_dir.as_deref().unwrap();
+    assert_eq!(own, [true, true, false, true, true]);
+    let still = |why: &str| {
+        vec![format!("not supported: the option ALPHALITCONT, {why}"), "not supported: the option NOSUCHDIRECTIVE".to_string(), "not supported: the option ALPHASTART\"2\", as its value is 0 or 1 (HRCDRHCDIR15)".to_string()]
+    };
+    for (syntax, level) in [("MF:SX4.0SP2", 12), ("MF:2.1", 16), ("MF:2.2", 16), ("MF:2.2U1", 17), ("MF:2.2U2", 18), ("MF:2.3", 18), ("MF:16", 16), ("MF:18", 18)] {
+        let rules = Rules::of(Dialect::MicroFocus).with_syntax(syntax);
+        assert!(passes_over_rejected_in_cobol_dir(&rules), "{syntax}");
+        let (refused, passed) = Settings::new(rules).apply_cobol_dir(text, own);
+        assert_eq!(passed.len(), 1, "{syntax}: {passed:?}");
+        assert!(passed[0].starts_with("the directive ALPHALITCONT of cobol.dir is passed over: the compiler of this level rejects it, ") && passed[0].ends_with("and goes on without it (HHBUCHCOMP09 of Enterprise Developer 2.1 to 2.3; 10.2.6.2.1 of cycobc, Server Express 4.0 SP2)"), "{syntax}: {passed:?}");
+        assert!(passed[0].contains(&format!("which is no directive {}", if level == 12 { "up to level 12".to_string() } else { format!("of level {level}") })), "{syntax}: {passed:?}");
+        assert_eq!(refused.len(), 3, "{syntax}: {refused:?}");
+        assert!(refused[0].starts_with("not supported: the option ALPHALITCONT, which is no directive"), "{syntax}: {refused:?}");
+        assert_eq!(refused[1..], still("")[1..], "{syntax}");
+    }
+    // NATIONAL came with 2.3 Update 2: passed over at 2.2 Update 1, taken at 2.3.
+    let national = |syntax: &str| Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax)).apply_cobol_dir("NATIONAL", &[true]);
+    let (refused, passed) = national("MF:2.2U1");
+    assert!(refused.is_empty() && passed.len() == 1 && passed[0].contains("which came with Visual COBOL and Enterprise Developer 2.3 Update 2"), "{refused:?} {passed:?}");
+    assert_eq!(national("MF:2.3").1, Vec::<String>::new());
+    // Ends compilation from 3.0 on; no page for the other products of level 12, for levels up to 11 and 13 to 15.
+    for syntax in ["MF:3.0", "MF:4.0", "MF:19", "MF:NE4.0", "MF:SX5.0", "MF:12", "MF:NE3.0", "MF:10", "MF:14"] {
+        let rules = Rules::of(Dialect::MicroFocus).with_syntax(syntax);
+        assert!(!passes_over_rejected_in_cobol_dir(&rules), "{syntax}");
+        let (refused, passed) = Settings::new(rules).apply_cobol_dir(text, own);
+        assert!(passed.is_empty(), "{syntax}: {passed:?}");
+        assert!(refused.len() == 4 && refused[..2].iter().all(|r| r.starts_with("not supported: the option ALPHALITCONT, ")), "{syntax}: {refused:?}");
+    }
     for syntax in ["MF:SX4.0SP2", "MF:2.3", "MF:3.0", "MF:11.0", "MF"] {
         let mut settings = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
         let all = settings.apply(&Line::Set("NOTRUNC NOSUCHDIRECTIVE".into()), Place::Outside);
         assert_eq!(all, ["not supported: the option NOSUCHDIRECTIVE"], "{syntax}");
+    }
+    assert!(!passes_over_rejected_in_cobol_dir(&Rules::of(Dialect::MicroFocus)));
+}
+
+/// A parameter of a directive is in quotation marks or parentheses (HRCDRHCDIR0X of Visual COBOL 11.0, HHBUCHCOMP08 of
+/// Visual COBOL 8.0 and Enterprise Developer 2.3, 6.5.1 of cycomp, Server Express 4.0 SP2). In apostrophes, as
+/// `OOCTRL'-W'`, it is refused, in `$SET` and from outside the source alike, whatever APOST or QUOTE is set; so is the value
+/// of CONSTANT in them. `=` is no form of `$SET` nor of the files of directives (HHBUCHCOMP08: "parameter の前に等号 (=) を
+/// 付けることはできません"); `cob` alone maps it (`equals_in_options_of_cob_cycomp` in directives.rs).
+#[test]
+fn parameters_in_apostrophes_hrcdrhcdir0x() {
+    let quoted = "not supported: the option OOCTRL'-W', as a parameter of a directive is in quotation marks or parentheses, and no page takes apostrophes for it (HRCDRHCDIR0X of Visual COBOL 11.0; HHBUCHCOMP08 of Visual COBOL 8.0 and Enterprise Developer 2.3; 6.5.1 of cycomp, Server Express 4.0 SP2)";
+    for syntax in ["MF", "MF:2.3", "MF:SX4.0SP2"] {
+        for place in [Place::Outside, Place::BeforeAll] {
+            let at = |text: &str| Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax)).apply(&Line::Set(text.into()), place);
+            assert_eq!(at("OOCTRL'-W'"), [quoted], "{syntax} {place:?}");
+            assert_eq!(at("APOST OOCTRL'-W'"), [quoted], "{syntax} {place:?}");
+            assert_eq!(at("QUOTE NOTRUNC OOCTRL'-W'"), [quoted], "{syntax} {place:?}");
+            assert_eq!(at("OOCTRL\"-W\""), [""; 0], "{syntax} {place:?}");
+            assert_eq!(at("OOCTRL(-W)"), [""; 0], "{syntax} {place:?}");
+            assert_eq!(at("APOST OOCTRL\"-W\""), [""; 0], "{syntax} {place:?}");
+            let constant = at("CONSTANT A 'x'");
+            assert!(constant.len() == 1 && constant[0].starts_with("not supported: CONSTANT A'x', as a parameter of a directive is in quotation marks"), "{syntax} {place:?}: {constant:?}");
+            assert_eq!(at("CONSTANT A \"x\""), [""; 0], "{syntax} {place:?}");
+            let equals = at("OOCTRL=-W");
+            assert!(equals.len() == 1 && equals[0].starts_with("not understood as options: "), "{syntax} {place:?}: {equals:?}");
+        }
     }
 }

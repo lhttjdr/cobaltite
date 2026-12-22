@@ -78,6 +78,7 @@ These exist; they get codes and settings. `check` prints each remark with its co
 | `SQL001` | `lint.sql.oracle-ifdef` | info | check | Symbols of `EXEC ORACLE IFDEF` and `IFNDEF` which nothing defines | `check` |
 | `SQL002` | `lint.sql.values-first-element` | warning | Oracle | Host tables and scalars together in `VALUES`, of which only the first element is used | Pro\*COBOL Programmer's Guide 10.2, 7-10 |
 | `SQL007` | `lint.sql.cobsql-type` | info | MF | A wrong value of the last `COBSQLTYPE` of `PREPROCESS(cobsql)`, for which COBSQL uses Oracle: the remark CSQL-I-003 | Visual COBOL 12.0, CSQL-I-003 (xqe1742952536056); COBSQLTYPE (pbg1742952534367) |
+| `PRT002` | `lint.portability.cobol-dir-rejected` | warning | MF | A directive of `cobol.dir` which the compiler of the chosen level does not have; at Enterprise Developer 2.1 to 2.3 and Server Express 4.0 SP2 it goes on without it, and so does Cobaltite. At other levels such a directive is refused | HHBUCHCOMP09 of Enterprise Developer 2.1 to 2.3; 10.2.6.2.1 of cycobc, Server Express 4.0 SP2 |
 
 The suppression comments are findings of rules too:
 

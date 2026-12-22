@@ -482,7 +482,7 @@ fn commareas_which_are_missing() {
 #[test]
 fn commareas_with_nolinkage_apg_page_91_hrcorhcpre04() {
     let options = || {
-        let directives = std::sync::Arc::new(Directives { outside: vec!["CICSECM(LINKAGE=NO)".into()], folders: Vec::new() });
+        let directives = std::sync::Arc::new(Directives { outside: vec!["CICSECM(LINKAGE=NO)".into()], folders: Vec::new(), cobol_dir: None });
         Options { directives, ..Options::of(Dialect::MicroFocus) }
     };
     let found = |caller: &str, linkage: &str, using: &str, sub: &str| {

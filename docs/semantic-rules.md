@@ -430,6 +430,8 @@ in a file:
 - `integer-dates = "lilian"`: the day 1 of functions is 15 October 1582, and not 1 January 1601, for `INTDATE(LILIAN)`.
 - `quote = "apostrophe"`: what the figurative constant `QUOTE` is, for `APOST`.
 
+Of Micro Focus, the directives from outside the source come first: those of `cobol.dir`, of the options of `cob`, of `cobaltite.toml` and of the command line. A directive of `cobol.dir` which the books of the chosen level do not have is passed over with the remark `PRT002` at Enterprise Developer 2.1 to 2.3 and Server Express 4.0 SP2, whose compilers go on without it (HHBUCHCOMP09); at other levels it is refused. A parameter in apostrophes, as `OOCTRL'-W'`, is refused everywhere. [Details](evidence.md#mf-directive-quotes).
+
 ### The COBOL 85 standard
 
 [ISO1985](../crates/cobaltite-rules/rules/ISO1985.toml) is for `--dialect ISO:1985`, the COBOL 85

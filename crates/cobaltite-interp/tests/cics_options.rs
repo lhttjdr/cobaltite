@@ -25,7 +25,7 @@ fn lowered(dialect: Dialect, outside: &[&str], source: &str) -> Result<Vec<cobal
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
     let results = parser.parse_string(source);
     assert!(results.valid, "{:?}\n{source}", results.errors);
-    let directives = Arc::new(Directives { outside: outside.iter().map(|d| d.to_string()).collect(), folders: Vec::new() });
+    let directives = Arc::new(Directives { outside: outside.iter().map(|d| d.to_string()).collect(), folders: Vec::new(), cobol_dir: None });
     let options = Options { rules: Rules::of(dialect), directives, pro_cobol: PRO_COBOL.with(Cell::get), ..Options::of(dialect) };
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), options);
     cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())

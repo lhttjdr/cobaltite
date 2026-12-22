@@ -2627,14 +2627,30 @@ Cobaltite の動作は [input.md](input.md#セッションの言語と地域) �
 - Server Express 4.0 SP2 の cycomp と cycobc：`"parameter"`、`=parameter`、`(parameter)`。そこの単一引用符は、`-C` のテキストや `COBOPT` を囲むシェルの引用符で、`options_of_cob` がすでにテストしています。
 - 調べたもの：すべての `reference/micro-focus/**/*.htm*` で、指令名の後に単一引用符のパラメータが続く書き方を検索しました。一致したのはページの JavaScript だけです。
 - Object COBOL 4.1、Server Express 2.0、2.2 SP1 の cyadir：「Parameters for directives are shown in quotation marks (" "), although you can use parentheses instead」。UNIX ではさらに `=`。指令の「quotation marks」が単一引用符でもよいと書いたページはここにありません。
-- ほかの指令のパラメータ（`cob -C "..."` の中でそのまま渡される `OOCTRL'-W'` など）で、コンパイラが単一引用符を引用符として扱うかは、別の調査タスクです。これまでどおり受け付けます。
+- ほかの指令のパラメータ（`OOCTRL'-W'` など）で、コンパイラが単一引用符を引用符として扱うかは、その後に調べました（T0254）：そう書いたページはなく、そのような指令は拒否します。[Micro Focus：指令のパラメータの引用符](#mf-directive-quotes) を参照。
 
-コンパイラが拒否する `cobol.dir` の指令は、ここではすべてのレベルで拒否します。マニュアルの記述はバージョンで異なります。テスト：`crates/cobaltite-rules/tests/mf_directives.rs` の `rejected_directive_of_cobol_dir_hhbuchcomp09`。
+選んだレベルのコンパイラが拒否する `cobol.dir` の指令は、Enterprise Developer 2.1 ～ 2.3（レベル 16 ～ 18）と Server Express 4.0 SP2 では飛ばし、注意 `PRT002` を出します。ほかのすべてのレベルでは拒否します。ここでの「拒否」は、そのレベルのマニュアルにない指令です。テスト：`crates/cobaltite-rules/tests/mf_directives.rs` と `crates/cobaltite-semantics/tests/options.rs` の `rejected_directive_of_cobol_dir_hhbuchcomp09`、`directives.rs` の `directives_of_cobol_dir_itself_hhbuchcomp09`。
 
 - Server Express 4.0 SP2（日本語版 cycobc 10.2.6.2.1）と Enterprise Developer 2.1、2.2、2.2 Update 1 と 2、2.3（日本語版 HHBUCHCOMP09。amc.rocketsoftware.co.jp の `/manuals/ED21/html/` などの下にあります。2.3 はすでに `reference/` にあり、ほかは 2026-12-23 に取得）：`cobol.dir` の指令がコンパイラに拒否されてもコンパイルは継続します。コマンド行の指令、またはコマンド行で指定した指令ファイルの指令が拒否されると、コンパイルは終了します。
 - Visual COBOL 3.0 ～ 11.0、Enterprise Developer 3.0、4.0、6.0、8.0、10.0、11.0（日本語版 HHBUCHCOMP09、2026-12-23 に amc.rocketsoftware.co.jp から `reference/` に取得）：コマンド行や指令ファイルの指令がコンパイラに拒否されると、コンパイルは打ち切られます。`cobol.dir` の例外はありません。
-- 見つからなかったもの：Net Express 5.1 ～ 6.0 のこのページ（`NX51` は 404、ここにある Net Express 5.1 WS1 と 6.0 のマニュアルにこの文はありません）。ここにある Enterprise Developer 10.0 ～ 12.0 の英語ページは、拒否された指令に COBSQL（CSQL-I-006）でしか触れていません。
-- レベル 18 以下でも飛ばさない理由：ソース外の指令はテキストの行で、どれが `cobol.dir` から来たかを示しません。また `Settings::apply` の拒否は、コンパイラの拒否（その指令がない、ページにない値）と Cobaltite がしないこととを区別しません。後者を飛ばすと、コンパイラが受け付ける指令なしでプログラムを実行することになります。そのためプログラムは実行しません。飛ばすには、`options.rs` と外部指令を読むコードの両方でこの区別が必要です。
+- 見つからなかったもの：Net Express 5.1 ～ 6.0 のこのページ（`NX51` は 404、ここにある Net Express 5.1 WS1 と 6.0 のマニュアルにこの文はありません）。ここにある Enterprise Developer 10.0 ～ 12.0 の英語ページは、拒否された指令に COBSQL（CSQL-I-006）でしか触れていません。そのため、レベル 12 のほかの製品（Net Express 4.0 ～ 5.1、Server Express 4.0 SP1 と 5.0、および `MF:12` と書いた場合）、レベル 11 以下、レベル 13 ～ 15 は拒否のままです。
+- 何を「拒否」とするか：選んだレベルのマニュアルにない指令（`options.rs` の `missing_at_level`：レベル 12 は cyadir、16 ～ 18 は Enterprise Developer 2.1 ～ 2.3 の一覧 HRCDRHCDIR0W、NATIONAL、COMMANDLINELINKAGE、EBCCOLSEQ は変更一覧）。そのレベルのコンパイラはそれを知らないので拒否します。
+- 拒否のままのもの：コンパイラは受け付けるが Cobaltite が実行しない指令。誤った値（`ALPHASTART"2"` など）：ここでの値の検査は各レベルのページでなく、後のレベルのページによるため。ここのどの一覧にもない名前：各レベルの指令名の完全な一覧がここにないため。`cobol.dir` が指定するファイルの指令：ページは `cobol.dir` そのものについてしか述べていないため。
+- 場所：`Directives::cobol_dir`（`directives.rs`）が、最初の外部指令の行のどの指令が `cobol.dir` そのものにあるかを示します。`Settings::apply_cobol_dir` と `passes_over_rejected_in_cobol_dir`（`options.rs`）がそれを飛ばし、意味解析が最初のプログラムに注意 `PRT002`（`lint.portability.cobol-dir-rejected`、[lint.md](lint.md)）を付けます。
+
+<a id="mf-directive-quotes"></a>
+
+## Micro Focus：指令のパラメータの引用符（T0254、T0255、2026-12-23）
+
+指令のパラメータは二重引用符 `"…"` かかっこ `(…)` で囲みます。単一引用符で囲んだもの（`OOCTRL'-W'` など）は、`$SET`、`cobol.dir`、指令ファイル、`cob` の `-C`（`$COBDIR/etc/cobopt`、`COBOPT`）のどこでも拒否します。`=parameter` の形は `cob` のオプションでだけ受け付け、`cob` がかっこに変えます。APOST と QUOTE はこれを変えません。テスト：`parameters_in_apostrophes_hrcdrhcdir0x`（`mf_directives.rs`）、`equals_in_options_of_cob_cycomp` と `names_of_files_in_single_quotes_hrcdrhcdir0x`（`directives.rs`）。
+
+- Visual COBOL 12.0（lEF4ca4sYyeWktZC6C4gow）と 11.0 の HRCDRHCDIR0X：「Parameters for directives are shown in quotation marks (" "), although you can use parentheses instead unless otherwise stated.」同じ文が Visual COBOL 8.0（日本語版）の HRCDRHCDIR0X、Server Express 4.0 SP2（日本語版）と Object COBOL 4.1、Server Express 1.0 ～ 2.2 の cyadir にあります。Server Express のマニュアルは、UNIX では代わりに `=` も使えると加えています。
+- Visual COBOL 8.0、Enterprise Developer 2.3 と 3.0（日本語版）の HHBUCHCOMP08（`$SET`）：`"parameter"` か `(parameter)` だけ。「parameter の前に等号 (=) を付けることはできません」。空白を含むパラメータには二重引用符が必要です。
+- Server Express 4.0 SP2（日本語版）cycomp の 6.5.1：`cob` のコマンド行では `"parameter"`、`=parameter`、`(parameter)` の形が使えます。`cob` は `=` をかっこにマップします（「cob は等号 … を、かっこを使用する形式 … にマップします」）。例は `cob -C assign=external -C flag=ans85 pi.cbl` です。`$SET` や指令ファイルでは `=` の形は使えず、二重引用符かかっこだけです。
+- Visual COBOL 8.0（日本語版）の BKCYCYCOBCUSCO、`cob` のオプションの構文：オプションのパラメータ全体を単一引用符か二重引用符で囲めて、コマンド行、`cobopt`、`COBOPT` はそれを同じように扱います。これは `-C` のテキストを囲む引用符で、`options_of_cob`（`directives.rs`）が扱います。`-C "OOCTRL'-W'"` のようにテキストの中の単一引用符を `cob` が取り除くかは、どのページにもないので、それには頼らず、そのような指令はここでも拒否します。
+- Enterprise Developer 2.3（日本語版）の HHBUCHCOMP0A：指令ファイルと `cobol.dir`（HHBUCHCOMP09）は指令の構文を使います。単一引用符には触れていません。
+- APOST（HRCDRHCDIR19）と QUOTE が変えるのは表意定数 QUOTE とリテラルの区切り文字で、指令の構文ではありません（HRCDRHCDIR0X）。
+- 調べたが見つからなかったもの：microfocus.com の HRCDRHCDIR0W と 0X（403）、amc.rocketsoftware.co.jp の `VC23` と `ED23` のパス（404）、Rocket コミュニティの投稿 914（単一引用符はオプション全体を囲むだけで、`NAME'value'` の形はありません）、Web 検索。
 
 ## Pro\*COBOL：データベースと同じ文字セットでのバイトのそのままの受け渡し（T0251、2026-12-23）
 

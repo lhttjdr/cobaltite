@@ -522,6 +522,8 @@ pub mod remarks {
     pub const VALUES_FIRST_ELEMENT: &str = "lint.sql.values-first-element";
     /// A wrong value of the last COBSQLTYPE of PREPROCESS(cobsql), for which COBSQL uses Oracle (CSQL-I-003).
     pub const COBSQL_TYPE: &str = "lint.sql.cobsql-type";
+    /// A directive of cobol.dir which the compiler of the chosen level does not have, and goes on without.
+    pub const COBOL_DIR_REJECTED: &str = "lint.portability.cobol-dir-rejected";
 
     pub const ALL: &[&str] = &[
         NEVER_EXECUTED,
@@ -541,6 +543,7 @@ pub mod remarks {
         ORACLE_IFDEF,
         VALUES_FIRST_ELEMENT,
         COBSQL_TYPE,
+        COBOL_DIR_REJECTED,
     ];
 }
 

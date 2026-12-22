@@ -87,6 +87,39 @@ fn source_formats_which_are_not_read() {
         assert!(!told.iter().any(|t| t.contains("SOURCEFORMAT")), "{told:?}");
     }
 }
+
+/// A directive of cobol.dir which the books of the level do not have (ALPHALITCONT came with level 22): at Enterprise
+/// Developer 2.3 the compiler goes on without it (HHBUCHCOMP09 of 2.3), and so does the analysis, with the remark
+/// PRT002 and nothing refused; from 3.0 on it ends compilation (HHBUCHCOMP09 of 3.0), and the program is refused.
+#[test]
+fn rejected_directive_of_cobol_dir_hhbuchcomp09() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-semantic-cobol-dir-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("cobol.dir"), "ALPHALITCONT IBMCOMP\n").unwrap();
+    let a = program("A", "01 B PIC 9 COMP.", "DISPLAY B");
+    let at = |syntax: &str| {
+        let directives = std::sync::Arc::new(Directives::gather(&folder, None, Some(cobaltite_rules::Platform::Windows), &[]).unwrap());
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+        let results = parser.parse_string(&a);
+        let rules = Rules::of(Dialect::MicroFocus).with_syntax(syntax);
+        analyze(&results.tree.unwrap(), Options { directives, rules, ..Options::of(Dialect::MicroFocus) })
+    };
+    let m = at("MF:2.3");
+    let _ = std::fs::remove_dir_all(&folder);
+    let p = &m.programs[0];
+    assert_eq!(size(p, "B"), 2);
+    let remarks: Vec<&Issue> = p.issues.iter().filter(|i| i.id == remarks::COBOL_DIR_REJECTED).collect();
+    assert!(remarks.len() == 1 && remarks[0].certainty == Certainty::Remark, "{:?}", p.issues);
+    assert!(remarks[0].text.starts_with("the directive ALPHALITCONT of cobol.dir is passed over: the compiler of this level rejects it, which is no directive of level 18"), "{}", remarks[0].text);
+    assert!(told(p).is_empty(), "{:?}", told(p));
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("cobol.dir"), "ALPHALITCONT IBMCOMP\n").unwrap();
+    let m = at("MF:3.0");
+    let _ = std::fs::remove_dir_all(&folder);
+    let p = &m.programs[0];
+    assert!(p.issues.iter().all(|i| i.id != remarks::COBOL_DIR_REJECTED), "{:?}", p.issues);
+    assert!(told(p).iter().any(|(_, t)| t.starts_with("not supported: the option ALPHALITCONT, which is no directive of level 19")), "{:?}", told(p));
+}
 /// It is not certain that this matters.
 #[test]
 fn what_is_not_supported() {
