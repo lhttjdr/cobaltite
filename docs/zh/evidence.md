@@ -2222,3 +2222,19 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
 - GnuCOBOL，cobc 3.2 用 `-std=default` 和 `-std=mf` 实测：`$` 在第 8 列或第 12 列、在制表符之后、在自由格式中缩进的 `$SET`、`$IF`/`$ELSE`/`$END` 和 `$DISPLAY` 都被接受并执行（第 12 列的 `$SET CONSTANT` 使 `$IF ... DEFINED` 成立；`$DISPLAY` 输出了其文本）；同一行其他文本之后的 `$DISPLAY` 报“invalid symbol '$'”。
 - 在 `EXEC SQL` 块内，无论用哪个预编译器，缩进的 `$` 行都不拒绝：对 Micro Focus，自由格式中第 1 列不是 `*`、`/`、`D` 或 `$` 的行是“normal source line”（qEqyn_rdUHZxTI1S~ofKyA），因此它是交给 SQL 预处理器的语句文本；cobc 3.2 不编译 `EXEC SQL`（语法错误，实测；它还把其中 PL/SQL 的 `$IF` 报为“invalid IF directive”），因此 GnuCOBOL 的预编译器先处理该块。在这类块之外读入 GC 缩进的指令仍未解决（todo.md）。
 - 顺带发现：第 1 到 6 列有序号的 `$IF` 没有开启分支，两个分支都被编译；指令前填充到制表位的制表符使行尾又被当作程序正文读取。两者均已修正，测试为 `mf_dollar_column`。
+
+<a id="mf-directive-audit-2026-12-22"></a>
+
+## Micro Focus：再次复查指令的拒绝（2026-12-22）
+
+复查 T0198 和 T0199 把 Micro Focus 每个被拒绝的指令与其页面逐一对照；其结论在 T0204 中实现（[compatibility.md](compatibility.md)，“再次复查的拒绝”）。以下是搜索过的地方及其答案。
+
+- Visual COBOL 12.0 的 CHECKDIV，Z6vC1BSsRIsd7rmAXRBZ4A（docs.rocketsoftware.com，map kqSEc7PNreRDjTSXypD2pg；2026-12-22 获取，现存于 `reference/micro-focus/visual-cobol-12.0-en/`）：使用 CHECKDIV、`"ANSI"` 或 `"ISO2002"` 时除以零“以未定义的结果继续”；使用 NOCHECKDIV 时“行为未定义”；`"ILZERO"` 只用于“编译为 JVM COBOL 代码时”；`$SET: Initial`。
+- CURRENCY-SIGN：Visual COBOL 11.0 的 HRCDRHCDIR2B 禁止“有效的 PICTURE 子句符号”，但没有列出；这里采用 CURRENCY SIGN 子句的列表，即 Visual COBOL 11.0（英文）SPECIAL-NAMES 的 UzGKIpm87v9hkZzljl_NVA，其中随方言而定的部分（`C`、`L`、`R`、小写）这里拒绝。
+- BS2000：HRCDRHCDIR1K 没有说改变什么；Server Express 4.0 SP2 和 Net Express 5.0 的 lhdsni01（“Siemens BS2000 COBOL Syntax Support”）列出了语法，其余参见 Siemens 的手册。
+- DBCHECK：HRCDRHCDIR2H，“$SET: 最初の行”，英文为 “Initial”（Visual COBOL 12.0 的 lEF4ca4sYyeWktZC6C4gow）。
+- 搜索而没有结果：
+  - 在 `reference/micro-focus` 中除日文以外的所有目录里找 COMP 指令（`"UNPACKED"`、`"PACKED"`）的英文说明：没有，所以 `COMP"UNPACKED"` 仍然拒绝（没有说明其数字和符号的字节），`COMP"PACKED"` 也是（无符号数据项没有符号半字节）；
+  - 在 Server Express 4.0 SP2、Net Express 5.0、Enterprise Developer 2.1（英文）和 Visual COBOL 11.0（英文和日文）中找“打印文件”（FDCLEAR"3"）的定义：没有，只有 ADV（HRCDRHCDIR7J）和 FILETYPE（HRCDRHCDIR37）用到这个词；
+  - Server Express 4.0 SP2 的 cyadir 中的 SEQUENTIAL"ANSI"：除“符合 ANSI 的记录顺序文件”外没有更多；
+  - 地址为 8 字节时 LITVAL-SIZE（HRCDRHCDIR47）和系统区（HRLHLHPDF804）哪个优先：两个页面都没有说，所以此时拒绝 LITVAL-SIZE。

@@ -3300,7 +3300,7 @@ How a directive of Micro Focus is written (HRCDRHCDIR0X and HHBUCHCOMP08 of Visu
 
 Each of the 369 directives which have a syntax diagram in Visual COBOL 11.0, 376 names with their synonyms (371 of its 430 pages, HRCDRHCDIR01) was compared with the options here, by its name, its `NO` form and the values of its parameter. 103 of them had no rule then (2026-12-17) and were refused as unknown, unless their default form was accepted without effect: 62 for .NET and JVM code (`IL…`, `JVM…`, `JAVA-…`, `DOTNET`, `MANAGED-FNC-PARAM-BY`), which Cobaltite does not produce, and 41 others; those which still have none are listed in todo.md.
 
-**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 170 are accepted, 36 are refused in part and 71 are refused whole (`ARITHMETIC"OSVS"` is accepted since 2026-12-22, `LIBRARIAN` and `PANVALET` too). Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
+**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 171 are accepted, 35 are refused in part and 71 are refused whole (`ARITHMETIC"OSVS"` is accepted since 2026-12-22, `LIBRARIAN` and `PANVALET` too, and `SSRANGE"3"`, see the audit below). Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
 
 How it was tested:
 
@@ -3345,7 +3345,7 @@ Refused in part (some values, or the `NO` form of a directive which is on by def
 | `CALLFH` | HRCDRHCDIR1N | `"ACUFH"`, `"FHREDIR"`, a handler of the user |
 | `CALLSORT` | HRCDRHCDIR1P | without a value |
 | `CHECKDIV` | HRCDRHCDIR1U | `NOCHECKDIV`, `"ILZERO"` |
-| `COMP` | HRCDRHCDIR1Z | without a value, `"DISPLAY"`, `"PACKED"`, `"UNPACKED"` |
+| `COMP` | HRCDRHCDIR1Z | without a value, `"PACKED"`, `"UNPACKED"` |
 | `CURRENT-DATE` | HRCDRHCDIR2C | without a value, `"DDMMYY"` |
 | `DATACOMPRESS` | HRCDRHCDIR2E | `"1"`, `"3"` |
 | `DBCS` | HRCDRHCDIR2I | without a value |
@@ -3356,14 +3356,13 @@ Refused in part (some values, or the `NO` form of a directive which is on by def
 | `IDXFORMAT` | HRCDRHCDIR3N | without a value, `"1"`, `"3"` to `"6"`, `"8"` to `"21"` |
 | `KEYCOMPRESS` | HRCDRHCDIR40 | `"1"`, `"2"`, `"4"` |
 | `LINKALIAS` | HRCDRHCDIR0Z | without a value, `"PARAMDISJOINT"`, `"NONE"` |
-| `LITVAL-SIZE` | HRCDRHCDIR47 | without a value, `"8"` |
+| `LITVAL-SIZE` | HRCDRHCDIR47 | values above `"4"`; any with addresses of 8 bytes |
 | `LOCKTYPE` | HRCDRHCDIR4A | without a value, `"1"` |
 | `OOCTRL` | HRCDRHCDIR4U | `-F` |
 | `PERFORM-TYPE` | HRCDRHCDIR53 | `"MVS"` |
 | `PROTOTYPE` | HRCDRHCDIR7K | `"STRICT"`, `"NORMAL"`, `"REQUIRED"` |
 | `RM` | HRCDRHCDIR5R | `"BEEP"` |
 | `SEQUENTIAL` | HRCDRHCDIR5X | `"ANSI"` |
-| `SSRANGE` | HRCDRHCDIR6Q | `"3"` |
 | `STICKY-LINKAGE` | HRCDRHCDIR6S | `"2"` |
 | `SWITCH-TYPE` | HRCDRHCDIR6V | `"2"`, `"3"` |
 | `SYMBSTART` | HRCDRHCDIR6W | without a value, `"0"` |
@@ -3392,11 +3391,11 @@ The `NO` forms of directives on by default, and `COMP` without a value, each dec
     - The same page in all versions: HRCDRHCDIR26 of Visual COBOL 8.0 and 11.0, cyadir of Object COBOL 4.1, Server Express 2.0 and 4.0 SP2 (test `double_byte_spaces_of_the_source`).
   - `NOCONVSPACE` (26): double-byte spaces stay as they are.
 - Refused, with the reason from the page:
-  - `NOCANCEL` (CF): reserved for the use of Micro Focus.
+  - `NOCANCEL` (CF): the page tells what it does, but also that it is reserved for the internal use of Micro Focus, in source code which Micro Focus provides.
   - `NOCSI`, `NOFASTSORT` and `NOFCD3` (2A, 32, 8P): reserved for the COBOL system.
   - `NOCHECKDIV` (1U): what it does cannot be predicted.
   - `NOPARAMCOUNTCHECK` (51): the page does not tell what a call with another number of parameters does.
-  - `NOPRESERVECASE` (C9): the page does not tell in which case the external names are.
+  - `NOPRESERVECASE` (C9): names are then upper case, also the data names which `XML GENERATE` writes, and `XML GENERATE` keeps their case here.
   - `NOKEYCHECK` (3Z): the keys of an indexed file are checked when it is opened here.
   - `COMP` without a value (1Z): the page does not tell what COMP items do when a number does not fit.
 
@@ -3412,7 +3411,22 @@ Changed by this test:
 
 - `CALLFH"EXTFH"`, the default, was refused; it is now accepted, as `CALLFH` without a value is.
 - `NOILSTATIC` and `NODOTNET`, the defaults, were refused; they are now accepted, and `ILSTATIC` and `DOTNET` are refused for .NET and JVM code, as the other `IL…` directives are.
-- These now give a reason: other values of `CALLFH`, `AMODE"24"`, `"31"` and `"64"`, and `COMP"DISPLAY"`, `"PACKED"` and `"UNPACKED"`.
+- These now give a reason: other values of `CALLFH`, `AMODE"24"`, `"31"` and `"64"`, and `COMP"PACKED"` and `"UNPACKED"`.
+
+**Refusals audited again (2026-12-22).** The refusals of the directives of Micro Focus were checked against their pages once more; those which were stale or too broad are now accepted, and the reasons name their pages.
+
+- Accepted:
+  - `INITIAL"1"` (GUID-757FB533), the default: an `IS INITIAL` program gets `DEFAULTBYTE` and then its `VALUE`s at each entry, which is done here. With `INIT-BY-TYPE` it is refused, in either order, as the page makes the pair an error. `INITIAL"2"` stays refused.
+  - `SSRANGE"3"` (HRCDRHCDIR6Q): a reference modification can have the length 0 when the program runs, as with `SSRANGE(ZLEN)` of IBM; a literal length of 0 is still an error. Java refuses such parts, as for IBM.
+  - `COMP"DISPLAY"` (HRCDRHCDIR1Z): a `COMP` item is `DISPLAY`; `COMP"BINARY"` gives the binary item back.
+  - `LITVAL-SIZE"1"` to `"4"` (HRCDRHCDIR47): a numeric literal `BY VALUE` without `SIZE` is passed in so many bytes. With addresses of 8 bytes it is refused, as the literal then fills the system area of 8 bytes (HRLHLHPDF804) and neither page tells which counts.
+  - `ANALYZE`, `EANIM`, `EDITOR`, `GANIM`, `LOGICOPT`, `RNIM`, `STRUCT` and `XNIM`, up to level 12 (cyadir of Object COBOL 4.1): from the command line and files of directives, as `COBOLDIR`, as they are for tools and their entries forbid only `$SET`. `CICS-CPY`, `CICSOPT` and `CICSOPTIMIZE` stay refused, as they change how the BLL cells of CICS are handled.
+- Refused, with a narrower reason:
+  - `CURRENCY-SIGN` (HRCDRHCDIR2B) of a symbol of `PICTURE`, which its page does not allow: the digits, `A B C D E G L N P R S V X Z` in either case, and `+ - , . * / ; ( ) " =`, by the rule of the `CURRENCY SIGN` clause (UzGKIpm87v9hkZzljl_NVA of Visual COBOL 11.0; `C`, `L` and `R`, which some dialects allow there, are refused too). Codes from 128 on are refused, as the ANSI code page is not known; `"92"`, the backslash (the yen sign of Shift-JIS), is accepted.
+  - `DBCHECK` and `NODBCHECK` after the first line of COBOL code (HRCDRHCDIR2H, "Initial").
+- Reasons which now name their pages: `BS2000` (lhdsni01 of Server Express 4.0 SP2 and Net Express 5.0 lists the syntax which behaves differently with it, and leaves the rest to the manual of Siemens), `SWITCH-TYPE"3"` (6V), `CHECKDIV"ILZERO"` (Z6vC1BSsRIsd7rmAXRBZ4A of Visual COBOL 12.0: for JVM COBOL only), `DEFAULTBYTE"255"` (2L), `FDCLEAR"2"` and `"3"` (35), `NOCANCEL` (CF), `NOPRESERVECASE` (C9), and values out of range of `TRUNCCALLNAME` (99), `TRUNCCOPY` (9A) and `COPYEXT` (27).
+- Still open: with `CHECKDIV`, `CHECKDIV"ANSI"` (the default) and `"ISO2002"` a division by zero without `ON SIZE ERROR` "continues with an undefined result" (Z6vC1BSsRIsd7rmAXRBZ4A), but the targets are left as they are here. It is to be refused when it happens, together with `NOCHECKDIV`.
+- Tests: `micro_focus_directives_of_the_audits_t0204` in options.rs, the rows of mf_directives.rs, `micro_focus_parts_of_length_0_hrcdrhcdir6q` (interp options.rs), `literal_value_size_hrcdrhcdir47` and `comp_display_hrcdrhcdir1z` (interp micro_focus.rs). What was searched: [evidence.md](evidence.md#mf-directive-audit-2026-12-22).
 
 **Switches of each program (SWITCH-TYPE, HRCDRHCDIR6V).** With Micro Focus each program has switches of its own, as SWITCH-TYPE"1", the default, has it:
 
@@ -3662,17 +3676,17 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
 ²⁷ The directives of Micro Focus which change what programs do:
 `ACU-UNDERSCORE`, `ACUCOMMENT`, `ADV`, `ALPHA-LIT-CONT`, `ALPHASTART`, `ALTCOMMENT`, `APOST`, `AREACHECK`,
 `ARITHMETIC`, `ASSIGN`, `BYTE-MODE-MOVE`, `CASE`, `CHARSET`, `CHECKDIV`, `CHECKREFMOD`, `COBOL370`,
-`COMMAND-LINE-LINKAGE`, `COMP-1`, `COMP-2`, `COMP-5`, `COPYEXT`, `CURRENCY-SIGN`, `DBCS`, `DBCSSOSI`,
+`COMMAND-LINE-LINKAGE`, `COMP`, `COMP-1`, `COMP-2`, `COMP-5`, `COPYEXT`, `CURRENCY-SIGN`, `DBCS`, `DBCSSOSI`,
 `DECLARE`, `DEFAULTBYTE`, `DIALECT`, `DISPLAY`, `DISPLAY-AT`, `DISPLAY-PICU`, `DOSVS`, `DPC-IN-DATA`,
 `DPC-IN-SUBSCRIPT`, `DYNAM`, `EBC-COL-SEQ`, `ENTCOBOL`, `EOF-1A`, `EXITPROGRAM`, `EXTINDEX` (up to level 12),
 `FASTINIT`, `FCDCAT`, `FDCLEAR`, `FCDALIGN`, `FILESHARE`, `FOLD-CALL-NAME`, `FP-ROUNDING`, `GNTLITLINKSTD`,
 `HOST-NUMCOMPARE`, `HOST-NUMMOVE`, `HOSTCONTZERO`, `IBMCOMP`, `IDENTIFIERLEN`, `IGNOREEXEC`, `INIT-BY-TYPE`,
-`INITPTR`, `INTDATE`, `LANGLEVEL`, `LOCALSOURCEFORMAT`, `MAINFRAME-FLOATING-POINT`, `MAPNAME`, `METHODDEFAULT`,
+`INITPTR`, `INTDATE`, `LANGLEVEL`, `LITVAL-SIZE`, `LOCALSOURCEFORMAT`, `MAINFRAME-FLOATING-POINT`, `MAPNAME`, `METHODDEFAULT`,
 `MF`, `MFCOMMENT`, `MFSYNC`, `MS`, `MVS`, `NATIVE`, `NORM`, `NSYMBOL`, `NULL-ESCAPE`, `ODOSLIDE`,
 `OLDBLANKLINE`, `OLDINDEX`, `OLDNEXTSENTENCE`, `OOCTRL`, `OPTIONAL-FILE`, `OS390`, `OSVS`, `P64`,
 `PERFORM-TYPE`, `PROTOTYPE`, `QUOTE`, `RDW`, `RECMODE`, `REMAINDER`, `REPORT-LINE`, `RESTRICT-GOTO`,
 `RETRYLOCK`, `RM`, `RM-FILE-ERRORS`, `RTNCODE-SIZE`, `RTNCODE-TYPE`, `RUNTIME-ENCODING`, `SAA`, `SEG`,
-`SEQUENTIAL`, `SIGN`, `SIGNDISCARD`, `SORTTYPE`, `SOURCE-ENCODING`, `SOURCETABSTOP`, `STICKY-LINKAGE`,
+`SEQUENTIAL`, `SIGN`, `SIGNDISCARD`, `SORTTYPE`, `SOURCE-ENCODING`, `SOURCETABSTOP`, `SSRANGE`, `STICKY-LINKAGE`,
 `STICKY-PERFORM`, `SYNC`, `SYSPUNCH`, `TRACE`, `TRUNC`, `TRUNCALLNAME` (up to level 12), `TRUNCCALLNAME`,
 `TRUNCCOPY`, `VSC2`, `WRITELOCK`, `WRITETHROUGH`, `XOPEN`, `ZEROLENGTHFALSE`, `ZWB`, and their forms with `NO`.
 
@@ -3680,7 +3694,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   `LIST`, `MAP` and `OPT`. They are in lists in [options.rs](../crates/cobaltite-rules/src/options.rs). So are those of which
   only the default does what we do, as `NATIVE"ASCII"` for Micro Focus. For Micro Focus these are the settings of
   `DIALECT"MF"` (HRCDRHCDIRB7), and the default on the page of each other directive in the manual of Visual COBOL
-  11.0, as `TERMPAGE` or `LITVAL-SIZE"4"`, where it does not depend on another setting.
+  11.0, as `TERMPAGE` or `CANCEL`, where it does not depend on another setting.
 - **All others are refused** by `run` and `java`, with their place, whether they are not supported or not known. `check` has an
   uncertain message for them.
 - `DIALECT"x"` of Micro Focus sets the directives which the page of the dialect lists (HRCDRHCDIR2P), each as if it
@@ -3885,9 +3899,10 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   error as always. A division in another statement without `ON SIZE ERROR`, such as `COMPUTE` or a condition, by
   something other than a literal which is not zero, is refused, as the page tells only of the quotient and the
   remainder.
-- `CHECKDIV"ILZERO"`, which 12.0 added, is refused: it is only in the release notes of 12.0, for managed COBOL (a
-  division by zero without `ON SIZE ERROR` gives 0). The pages of `CHECKDIV` (HRCDRHCDIR1U) and `TRUNC` (HRCDRHCDIR73)
-  of 8.0 and 11.0 have neither it nor `TRUNC"ACU"`; there are no pages of 12.0 here or at amc.rocketsoftware.co.jp.
+- `CHECKDIV"ILZERO"`, which 12.0 added, is refused: the page of `CHECKDIV` of 12.0 (Z6vC1BSsRIsd7rmAXRBZ4A, fetched
+  2026-12-22) and its release notes tell it "when compiling for JVM COBOL code" only (a division by zero without
+  `ON SIZE ERROR` gives 0). The pages of `CHECKDIV` (HRCDRHCDIR1U) and `TRUNC` (HRCDRHCDIR73) of 8.0 and 11.0 have
+  neither it nor `TRUNC"ACU"`.
 - `TRUNC"ACU"` is only in what `DIALECT"ACU"` and `ACU` set (GUID-338E190E of 8.0, GUID-04C1CFF2 of 11.0) and in
   the notes of 12.0, which tell that from then on a `MOVE` to a `COMP-5` item cuts the number in decimal (page 23 of
   the Cumulative Changes).
@@ -4155,7 +4170,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
     symbolic characters are numbered from 1 here; `CURRENT-DATE"DDMMYY"`, as the special register `CURRENT-DATE` is not supported;
     `CALL-RECOVERY` and `DATA-CONTEXT`, for CICS; and those whose pages do not tell enough or whose behaviour is not
     done here: `CMPR2`, `DE-EDIT"1"`, `DEFAULTCALLS`, `FASTCALL`, `HOSTARITHMETIC`, `INITCALL`, `INITIAL"2"`,
-    `LINKALIAS` other than `"ALL"`, `LITVAL-SIZE` other than `"4"`, `NATIVE-FLOATING-POINT`, `NLS`, `NUMPROC`,
+    `LINKALIAS` other than `"ALL"`, `LITVAL-SIZE` above `"4"` or with addresses of 8 bytes, `NATIVE-FLOATING-POINT`, `NLS`, `NUMPROC`,
     `OLDREADINTO`, `PROTECT-LINKAGE`, `RWHARDPAGE` and `SIGN-FIXUP`.
 - The 72 directives which only the books up to level 12 have (cyadir of Object COBOL 4.1 and Server Express 1.0 to
   4.0 SP2; see `MF_LEVELS` in options.rs), each from its entry there (2026-12-17; the test
@@ -4180,8 +4195,10 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
     those which follow. The 18 `$SET` lines of the class-library sources of Personal COBOL for Windows 1.1 (`MFOO`,
     `LINKCOUNT(n)`, `NOSMALLDD`, `LOCALCOUNT(n)`) are so taken with `--dialect MF:OC4.1` or any level up to 12, while
     the last level refuses all but `LOCALCOUNT` (test `personal_cobol_class_library_directives`).
-  - Refused, each with why: `ANALYZE`, `CICS-CPY`, `CICSOPTIMIZE`, `EANIM`, `EDITOR`, `GANIM`, `LOGICOPT`, `RNIM`,
-    `STRUCT` and `XNIM`, which their entries do not allow in `$SET`; `BADSIGNS` and `HOSTSIGNS`, as they do not tell
+  - Taken only from outside the source: `ANALYZE`, `EANIM`, `EDITOR`, `GANIM`, `LOGICOPT`, `RNIM`, `STRUCT` and
+    `XNIM`, which are for tools and which their entries do not allow in `$SET` (refused there).
+  - Refused, each with why: `CICS-CPY`, `CICSOPT` and `CICSOPTIMIZE`, which change how the BLL cells of CICS are
+    handled; `BADSIGNS` and `HOSTSIGNS`, as they do not tell
     what a sign which is not valid gives; `CALLADIS`, `CALLMAP` and `CALLMCS`, as they do not tell how the program
     which they name is called; `CONVERTPTR` and `RDEFPTR`, which tie an item which redefines a `POINTER` to the bytes
     of the address in the machine; `ENSUITE` and `OLDFILEIO`, for internal use only; `EXPANDDATA`, with which
@@ -4392,7 +4409,8 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   `"2"`, takes away the syntax which its releases 1.0 and 2.0 lack (HRCDRHCDIR76). `DBCS"n"` and `DBCSSOSI`
   (HRCDRHCDIR2I, 8M) only tell how DBCS literals and items are written, which are refused for Micro Focus.
 - Refused for Micro Focus: `BS2000` (HRCDRHCDIR1K; cyadir of Server Express 2.0 and 2.2 SP1 the same), whose page tells only that it changes certain features of the
-  compiler, not which; `SWITCH-TYPE"3"` (HRCDRHCDIR6V), for the switches `TSW-n` and `USW-n` of BS2000 COBOL, which
+  compiler, not which; "Siemens BS2000 COBOL Syntax Support" (lhdsni01 of Server Express 4.0 SP2 and Net Express 5.0) lists the
+  syntax which behaves differently with it, which is not supported here, and leaves the rest to the manual of Siemens; `SWITCH-TYPE"3"` (HRCDRHCDIR6V), for the switches `TSW-n` and `USW-n` of BS2000 COBOL, which
   need an add-on of BS2000 for the run-time system, which no manual describes.
 - Searched on the web on 2026-12-17 for the directives of Micro Focus which are refused here because the books here do
   not tell enough (`COBFSTATCONV`, `HOSTFD`, `INDD`, `OUTDD`, `BS2000`, `SWITCH-TYPE"3"`, `ARITHMETIC"OSVS"`,

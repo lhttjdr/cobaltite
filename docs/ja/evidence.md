@@ -2223,3 +2223,19 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
 - GnuCOBOL、cobc 3.2 を `-std=default` と `-std=mf` で実測：`$` が 8 桁目や 12 桁目、タブの後、自由形式で字下げした `$SET`、`$IF`/`$ELSE`/`$END`、`$DISPLAY` はすべて受理され実行されます（12 桁目の `$SET CONSTANT` で `$IF ... DEFINED` が成立し、`$DISPLAY` は文字列を出力）。行の中でほかの文字の後にある `$DISPLAY` は「invalid symbol '$'」です。
 - `EXEC SQL` ブロックの中では、プリコンパイラが何であれ、字下げした `$` 行は拒否しません。Micro Focus では、自由形式で 1 桁目が `*`、`/`、`D`、`$` 以外の行は「normal source line」（qEqyn_rdUHZxTI1S~ofKyA）なので、SQL プリプロセッサに渡る文のテキストです。cobc 3.2 は `EXEC SQL` をコンパイルしない（構文エラー、実測。その中の PL/SQL の `$IF` も「invalid IF directive」とする）ので、GnuCOBOL ではプリコンパイラが先にブロックを処理します。このブロックの外で GC の字下げした指令を読むことは未解決です（todo.md）。
 - 途中で見つけたもの：1 から 6 桁目に一連番号がある `$IF` が分岐を開かず、両方の分岐がコンパイルされていました。また、指令の前でタブ位置まで埋めたタブにより、行末がもう一度プログラムテキストとして読まれていました。どちらも修正済みで、テストは `mf_dollar_column` です。
+
+<a id="mf-directive-audit-2026-12-22"></a>
+
+## Micro Focus：指令の拒否の再監査（2026-12-22）
+
+監査 T0198 と T0199 は、拒否している Micro Focus の各指令をそのページと照合しました。その結論は T0204 で取り入れました（[compatibility.md](compatibility.md)、「拒否の再監査」）。以下は調べた場所とその答えです。
+
+- Visual COBOL 12.0 の CHECKDIV、Z6vC1BSsRIsd7rmAXRBZ4A（docs.rocketsoftware.com、map kqSEc7PNreRDjTSXypD2pg。2026-12-22 に取得し、`reference/micro-focus/visual-cobol-12.0-en/` にあります）：CHECKDIV、`"ANSI"`、`"ISO2002"` ではゼロによる除算は「未定義の結果で続行」し、NOCHECKDIV では「動作は未定義」です。`"ILZERO"` は「JVM COBOL コードにコンパイルする場合」だけです。`$SET: Initial`。
+- CURRENCY-SIGN：Visual COBOL 11.0 の HRCDRHCDIR2B は「有効な PICTURE 句の記号」を禁じますが、列挙していません。ここでは CURRENCY SIGN 句の一覧、すなわち Visual COBOL 11.0（英語）の SPECIAL-NAMES、UzGKIpm87v9hkZzljl_NVA を採り、方言によって変わる部分（`C`、`L`、`R`、小文字）は拒否します。
+- BS2000：HRCDRHCDIR1K は何が変わるかを書いていません。Server Express 4.0 SP2 と Net Express 5.0 の lhdsni01（「Siemens BS2000 COBOL Syntax Support」）が構文を挙げ、残りは Siemens のマニュアルに譲っています。
+- DBCHECK：HRCDRHCDIR2H、「$SET: 最初の行」、英語では「Initial」（Visual COBOL 12.0 の lEF4ca4sYyeWktZC6C4gow）。
+- 探したが見つからなかったもの：
+  - `reference/micro-focus` の日本語以外のすべてのフォルダーで COMP 指令（`"UNPACKED"`、`"PACKED"`）の英語の説明：なし。そのため `COMP"UNPACKED"` は拒否のまま（数字と符号のバイトが書かれていない）、`COMP"PACKED"` も同じ（符号なしの項目には符号のニブルがない）；
+  - Server Express 4.0 SP2、Net Express 5.0、Enterprise Developer 2.1（英語）、Visual COBOL 11.0（英語と日本語）での「印刷ファイル」（FDCLEAR"3"）の定義：なし。この語を使うのは ADV（HRCDRHCDIR7J）と FILETYPE（HRCDRHCDIR37）だけ；
+  - Server Express 4.0 SP2 の cyadir の SEQUENTIAL"ANSI"：「ANSI 準拠のレコード順編成」以上の記述なし；
+  - アドレスが 8 バイトのとき LITVAL-SIZE（HRCDRHCDIR47）とシステム領域（HRLHLHPDF804）のどちらが効くか：どちらのページにもないため、そのときは LITVAL-SIZE を拒否します。

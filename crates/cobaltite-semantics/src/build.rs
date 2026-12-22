@@ -1431,6 +1431,10 @@ impl DataBuilder<'_> {
         if is_comp && self.p.settings.rules.storage.comp == Some(cobaltite_rules::Comp::Decimal) {
             own_usage = Some(Usage::Decimal);
         }
+        // COMP"DISPLAY" of Micro Focus: COMP is the display representation of the number (HRCDRHCDIR1Z).
+        if is_comp && self.p.settings.rules.storage.comp == Some(cobaltite_rules::Comp::Display) {
+            own_usage = Some(Usage::Display);
+        }
         // COMP2"DECIMAL" (GUID-01D331BD): a digit in each byte, as ACUCOBOL-GT has it.
         let is_comp_2 = matches!(operand.as_deref(), Some("COMP-2" | "COMPUTATIONAL-2"));
         if is_comp_2 && self.p.settings.rules.storage.comp_2 == Some(cobaltite_rules::Comp2::Decimal) {

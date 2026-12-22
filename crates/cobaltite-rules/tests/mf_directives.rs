@@ -51,7 +51,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR1W", "COBFSTATCONV", Whole, &["COBFSTATCONV"], &["NOCOBFSTATCONV"]),
     ("HRCDRHCDIR1X", "COBIDY", Accepted, &[], &["COBIDY", "NOCOBIDY", r#"COBIDY"IDY""#]),
     ("HRCDRHCDIR1Y", "COBOLDIR", Accepted, &[], &["COBOLDIR", "NOCOBOLDIR"]),
-    ("HRCDRHCDIR1Z", "COMP", Partly, &["COMP", r#"COMP"DISPLAY""#, r#"COMP"PACKED""#, r#"COMP"UNPACKED""#], &["NOCOMP", r#"COMP"BINARY""#]),
+    ("HRCDRHCDIR1Z", "COMP", Partly, &["COMP", r#"COMP"PACKED""#, r#"COMP"UNPACKED""#], &["NOCOMP", r#"COMP"BINARY""#, r#"COMP"DISPLAY""#]),
     ("HRCDRHCDIR20", "COMP-5", Accepted, &[], &[r#"COMP-5"2""#, r#"COMP-5"1""#]),
     ("HRCDRHCDIR21", "COMP-6", Accepted, &[], &[r#"COMP-6"2""#, r#"COMP-6"1""#, r#"COMP-6"3""#]),
     ("HRCDRHCDIR23", "CONFIRM", Accepted, &[], &["CONFIRM", "NOCONFIRM"]),
@@ -61,7 +61,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR28", "COPYLBR", Accepted, &[], &["COPYLBR", "NOCOPYLBR"]),
     ("HRCDRHCDIR29", "COPYLIST", Accepted, &[], &["COPYLIST", "NOCOPYLIST"]),
     ("HRCDRHCDIR2A", "CSI", Partly, &["NOCSI"], &["CSI"]),
-    ("HRCDRHCDIR2B", "CURRENCY-SIGN", Accepted, &[], &[r#"CURRENCY-SIGN"36""#, r#"CURRENCY-SIGN"37""#]),
+    ("HRCDRHCDIR2B", "CURRENCY-SIGN", Accepted, &[], &[r#"CURRENCY-SIGN"36""#, r#"CURRENCY-SIGN"37""#, r#"CURRENCY-SIGN"92""#]),
     ("HRCDRHCDIR2C", "CURRENT-DATE", Partly, &["CURRENT-DATE", r#"CURRENT-DATE"DDMMYY""#], &[r#"CURRENT-DATE"MMDDYY""#]),
     ("HRCDRHCDIR2D", "DATA-CONTEXT", Whole, &["DATA-CONTEXT"], &["NODATA-CONTEXT"]),
     ("HRCDRHCDIR2E", "DATACOMPRESS", Partly, &[r#"DATACOMPRESS"1""#, r#"DATACOMPRESS"3""#], &[r#"DATACOMPRESS"0""#]),
@@ -119,7 +119,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR43", "LIST", Accepted, &[], &["LIST", "NOLIST"]),
     ("HRCDRHCDIR44", "LISTPATH", Accepted, &[], &["LISTPATH", "NOLISTPATH", r#"LISTPATH"LST""#]),
     ("HRCDRHCDIR46", "LITLINK", Accepted, &[], &["LITLINK", "NOLITLINK", r#"LITLINK"1""#, r#"LITLINK"2""#]),
-    ("HRCDRHCDIR47", "LITVAL-SIZE", Partly, &["LITVAL-SIZE", r#"LITVAL-SIZE"8""#], &[r#"LITVAL-SIZE"4""#]),
+    ("HRCDRHCDIR47", "LITVAL-SIZE", Partly, &[r#"LITVAL-SIZE"8""#, r#"LITVAL-SIZE"5""#], &[r#"LITVAL-SIZE"4""#, r#"LITVAL-SIZE"1""#, r#"LITVAL-SIZE"2""#, r#"LITVAL-SIZE"3""#]),
     ("HRCDRHCDIR48", "LNKALIGN", Whole, &["LNKALIGN"], &["NOLNKALIGN"]),
     ("HRCDRHCDIR49", "LOCALCOUNT", Accepted, &[], &["LOCALCOUNT", r#"LOCALCOUNT"0""#, r#"LOCALCOUNT"1""#]),
     ("HRCDRHCDIR4A", "LOCKTYPE", Partly, &["LOCKTYPE", r#"LOCKTYPE"1""#], &[r#"LOCKTYPE"0""#]),
@@ -182,7 +182,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR61", "SIGN", Accepted, &[], &[r#"SIGN"ASCII""#, r#"SIGN"MF""#]),
     ("HRCDRHCDIR63", "SOURCEFORMAT", Partly, &["SOURCEFORMAT", r#"SOURCEFORMAT"TERMINAL""#], &[r#"SOURCEFORMAT"FIXED""#, r#"SOURCEFORMAT"FREE""#, r#"SOURCEFORMAT"VARIABLE""#]),
     ("HRCDRHCDIR65", "SQL", Accepted, &[], &["SQL", "NOSQL"]),
-    ("HRCDRHCDIR6Q", "SSRANGE", Partly, &[r#"SSRANGE"3""#], &["SSRANGE", "NOSSRANGE", r#"SSRANGE"1""#, r#"SSRANGE"2""#]),
+    ("HRCDRHCDIR6Q", "SSRANGE", Accepted, &[], &["SSRANGE", "NOSSRANGE", r#"SSRANGE"1""#, r#"SSRANGE"2""#, r#"SSRANGE"3""#]),
     ("HRCDRHCDIR6R", "STDERR", Accepted, &[], &["STDERR", "NOSTDERR"]),
     ("HRCDRHCDIR6S", "STICKY-LINKAGE", Partly, &[r#"STICKY-LINKAGE"2""#], &["NOSTICKY-LINKAGE", r#"STICKY-LINKAGE"1""#]),
     ("HRCDRHCDIR6T", "STICKY-PERFORM", Accepted, &[], &["STICKY-PERFORM", "NOSTICKY-PERFORM"]),
@@ -301,7 +301,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
 /// without the value it needs: refused, without a reason.
 #[rustfmt::skip]
 const NOT_VALUES: &[&str] = &[
-    "ARITHMETIC", "ASSIGN", "CHARSET", "COMP-5", "COMP-6", "CONSTANT", "COPYEXT", "CURRENCY-SIGN", "DATACOMPRESS", "DEFAULTBYTE", "DIALECT", r#"FDCLEAR"0""#, "FILETYPE", "FLAG", "FLAGAS", "FLAGSTD", "FOLD-CALL-NAME", "INTDATE", "KEYCOMPRESS", "NATIVE", "OOCTRL", "OSEXT", "PERFORM-TYPE", r#"PERFORM-TYPE"PERFORM""#, "PRINT-EXT", "RECMODE", "REPORT-LINE", "RTNCODE-SIZE", r#"RTNCODE-SIZE"8""#, "SEQUENTIAL", "SIGN", "STICKY-LINKAGE", "SWITCH-TYPE", "NOSWITCH-TYPE", r#"TRUNC"BINARY""#, "SYSPUNCH", "PROTOTYPE", r#"MFSYNC"1""#, "NSYMBOL", r#"NSYMBOL"DISPLAY-1""#, "UNICODE", r#"UNICODE"UTF-16""#, "FP-ROUNDING", "REMAINDER", "TRUNCCALLNAME", "TRUNCCOPY", r#"TRUNCCOPY"1""#, "AMODE", "DATA", "TRUNCINC", "SOURCETABSTOP",
+    "ARITHMETIC", "ASSIGN", "CHARSET", "COMP-5", "COMP-6", "CONSTANT", "COPYEXT", "CURRENCY-SIGN", "DATACOMPRESS", "DEFAULTBYTE", "DIALECT", r#"FDCLEAR"0""#, "FILETYPE", "FLAG", "FLAGAS", "FLAGSTD", "FOLD-CALL-NAME", "INTDATE", "KEYCOMPRESS", "LITVAL-SIZE", "NATIVE", "OOCTRL", "OSEXT", "PERFORM-TYPE", r#"PERFORM-TYPE"PERFORM""#, "PRINT-EXT", "RECMODE", "REPORT-LINE", "RTNCODE-SIZE", r#"RTNCODE-SIZE"8""#, "SEQUENTIAL", "SIGN", "STICKY-LINKAGE", "SWITCH-TYPE", "NOSWITCH-TYPE", r#"TRUNC"BINARY""#, "SYSPUNCH", "PROTOTYPE", r#"MFSYNC"1""#, "NSYMBOL", r#"NSYMBOL"DISPLAY-1""#, "UNICODE", r#"UNICODE"UTF-16""#, "FP-ROUNDING", "REMAINDER", "TRUNCCALLNAME", "TRUNCCOPY", "AMODE", "DATA", "TRUNCINC", "SOURCETABSTOP",
 ];
 
 fn apply(form: &str) -> Vec<String> {
@@ -312,7 +312,7 @@ fn apply(form: &str) -> Vec<String> {
 fn each_directive_of_the_list() {
     assert_eq!(DIRECTIVES.len(), 277);
     let count = |v: Verdict| DIRECTIVES.iter().filter(|d| d.2 == v).count();
-    assert_eq!([count(Whole), count(Partly), count(Accepted)], [71, 36, 170]);
+    assert_eq!([count(Whole), count(Partly), count(Accepted)], [71, 35, 171]);
     for &(page, name, verdict, refused, accepted) in DIRECTIVES {
         assert!(page.starts_with("HRCDRHCDIR") || page.starts_with("GUID-"), "{name}: {page}");
         assert_eq!(verdict == Accepted, refused.is_empty(), "{name} ({page})");

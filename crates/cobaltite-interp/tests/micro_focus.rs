@@ -3539,3 +3539,41 @@ fn no_qualified_names() {
     assert!(errors.iter().any(|e| e.contains("the qualified name P2 OF S1, with NOQUALPROC")), "{errors:?}");
     assert!(!errors.iter().any(|e| e.contains("X OF G")), "{errors:?}");
 }
+
+/// HRCDRHCDIR47: LITVAL-SIZE"1" to "3" passes a numeric literal BY VALUE without SIZE in so many bytes, as SIZE does;
+/// SIZE still counts. With addresses of 8 bytes it is refused, as the literal then fills the system area of 8 bytes
+/// (HRLHLHPDF804) and neither page tells which counts (T0204).
+#[test]
+fn literal_value_size_hrcdrhcdir47() {
+    let source = |set: &str, main: &str| {
+        format!(
+            "{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n{main}\nSTOP RUN.\nEND PROGRAM M.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 E PIC -9(4).\n\
+             LINKAGE SECTION.\n01 X PIC S9(4) COMP-5.\nPROCEDURE DIVISION USING BY VALUE X.\nMOVE X TO E DISPLAY E GOBACK.\nEND PROGRAM SUB.\n"
+        )
+    };
+    let two = "$SET LITVAL-SIZE\"2\"\n";
+    assert_eq!(shown(lowered_source(&source(two, "CALL 'SUB' USING BY VALUE 5 CALL 'SUB' USING BY VALUE 300"))), " 0005\n 0300\n");
+    assert_eq!(shown(lowered_source(&source(two, "CALL 'SUB' USING BY VALUE 5 SIZE 4"))), "5 is passed BY VALUE, but is not described as the parameter X");
+    // "4", the default, and none: the 4 bytes of the system area.
+    for set in ["", "$SET LITVAL-SIZE\"4\"\n", "$SET LITVAL-SIZE\"2\" LITVAL-SIZE\"4\"\n"] {
+        assert_eq!(shown(lowered_source(&source(set, "CALL 'SUB' USING BY VALUE 5"))), "5 is passed BY VALUE, but is not described as the parameter X", "{set}");
+    }
+    let errors = lowered_source(&source("$SET LITVAL-SIZE\"1\"\n", "CALL 'SUB' USING BY VALUE 300")).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("300 does not fit in the 1 byte in which it is passed BY VALUE")), "{errors:?}");
+    // Addresses of 8 bytes: the directive is refused. (Where P64 comes after it, cobaltite-ir refuses the literal; P64
+    // in $SET leaves rules of the run unknown here, so such a program is refused before that.)
+    let errors = lowered_as(&source(two, "CALL 'SUB' USING BY VALUE 5"), SourceFormat::FREE, Some(8)).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("(HRCDRHCDIR47, HRLHLHPDF804)")), "{errors:?}");
+}
+
+/// HRCDRHCDIR1Z: with COMP"DISPLAY" a COMP item is in the display representation of its number, as DISPLAY; COMP"BINARY",
+/// the default, gives the binary item back (T0204).
+#[test]
+fn comp_display_hrcdrhcdir1z() {
+    let data = "01 G.\n   05 U PIC 9(3) COMP VALUE 7.\n   05 S PIC S9(2) COMP VALUE 12.\n01 L PIC 9.";
+    let procedure = "    MOVE LENGTH OF G TO L\n    ADD 1 TO U\n    DISPLAY U ' ' L\n    IF G(1:3) = '008' DISPLAY 'TEXT' ELSE DISPLAY 'OTHER' END-IF";
+    let run = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
+    assert_eq!(run("COMP\"DISPLAY\""), "008 5\nTEXT\n");
+    assert_eq!(run("COMP\"DISPLAY\" COMP\"BINARY\""), "008 3\nOTHER\n");
+}

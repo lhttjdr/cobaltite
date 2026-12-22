@@ -2242,3 +2242,19 @@ Researched on 2026-12-22 (ledger T0177). The program text of variable format end
 - GnuCOBOL, cobc 3.2 measured with `-std=default` and `-std=mf`: `$SET`, `$IF`/`$ELSE`/`$END` and `$DISPLAY` with the `$` in column 8 or 12, after a tab, and indented in free format are all taken and done (`$SET CONSTANT` in column 12 made `$IF ... DEFINED` hold; `$DISPLAY` printed its text); a `$DISPLAY` after other text on the line is "invalid symbol '$'".
 - Inside a block of `EXEC SQL` an indented `$` line is not refused, whatever the precompiler: for Micro Focus a free-format line without `*`, `/`, `D` or `$` in column 1 is a "normal source line" (qEqyn_rdUHZxTI1S~ofKyA), so it is text of the statement for the SQL preprocessor; cobc 3.2 compiles no `EXEC SQL` (a syntax error, measured; it also calls the `$IF` of PL/SQL there an "invalid IF directive"), so a precompiler of GnuCOBOL takes the block first. Reading indented directives of GC outside such blocks is open (todo.md).
 - Found on the way: a `$IF` after a sequence number in columns 1 to 6 did not open a branch, so both branches were compiled; and a tab padded to its stop before a directive left the end of the line to be read again as program text. Both are fixed, tests in `mf_dollar_column`.
+
+<a id="mf-directive-audit-2026-12-22"></a>
+
+## Micro Focus: the refusals of directives audited again (2026-12-22)
+
+The audits T0198 and T0199 checked each refused directive of Micro Focus against its page; what they found was taken in T0204 ([compatibility.md](compatibility.md), "Refusals audited again"). This is what was searched and what it answered.
+
+- CHECKDIV of Visual COBOL 12.0, Z6vC1BSsRIsd7rmAXRBZ4A (docs.rocketsoftware.com, map kqSEc7PNreRDjTSXypD2pg; fetched 2026-12-22, now in `reference/micro-focus/visual-cobol-12.0-en/`): with CHECKDIV, `"ANSI"` or `"ISO2002"` a division by zero "continues with an undefined result"; with NOCHECKDIV "the behavior is undefined"; `"ILZERO"` only "when compiling for JVM COBOL code"; `$SET: Initial`.
+- CURRENCY-SIGN: HRCDRHCDIR2B of Visual COBOL 11.0 forbids "a valid PICTURE clause symbol" without listing them; the list taken is that of the CURRENCY SIGN clause, SPECIAL-NAMES, UzGKIpm87v9hkZzljl_NVA of Visual COBOL 11.0 (English), whose dialect-dependent parts (`C`, `L`, `R`, lower case) are refused here.
+- BS2000: HRCDRHCDIR1K is silent on what changes; lhdsni01 of Server Express 4.0 SP2 and Net Express 5.0 ("Siemens BS2000 COBOL Syntax Support") lists the syntax and refers to the manual of Siemens for the rest.
+- DBCHECK: HRCDRHCDIR2H, "$SET: 最初の行", which is "Initial" in English (lEF4ca4sYyeWktZC6C4gow of Visual COBOL 12.0).
+- Searched without result:
+  - the English text of the COMP directive (`"UNPACKED"`, `"PACKED"`) in all folders of `reference/micro-focus` but the Japanese ones: none, so `COMP"UNPACKED"` stays refused (the bytes of its digits and sign are not told) and `COMP"PACKED"` too (an unsigned item has no sign nibble);
+  - a definition of "print file" (FDCLEAR"3") in Server Express 4.0 SP2, Net Express 5.0, Enterprise Developer 2.1 (English) and Visual COBOL 11.0 (English and Japanese): none, only ADV (HRCDRHCDIR7J) and FILETYPE (HRCDRHCDIR37) use the term;
+  - SEQUENTIAL"ANSI" in cyadir of Server Express 4.0 SP2: nothing more than "ANSI-conforming record sequential";
+  - which of LITVAL-SIZE (HRCDRHCDIR47) and the system area (HRLHLHPDF804) counts with addresses of 8 bytes: neither page tells, so LITVAL-SIZE is refused then.
