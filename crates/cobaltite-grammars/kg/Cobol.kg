@@ -7274,7 +7274,10 @@ private def setOther =
         | integer (%not (moreArithmeticOp | %only(MF) '&'))
         | %except(ICONNET ICONJVM) arithmeticExpression (%not (%only(MF) '&'))   # [MF] Format 21: NET JVM (GUID-CAD90412)
         | %except(ICONNET ICONJVM) literal                            # [MF managed COBOL]
-        | %only(MF ICONNET ICONJVM) content: ('(' (contentList | argument)+ ')')   # [MF managed COBOL] Sub-arrays in parentheses (HRLHLHPDFC03).
+        # [MF] Identifiers among the values from level 19: GUID-924AD690 of the English 2.1 (named by
+        # HRLHLHPDFC03; the same bytes on ED21 to ED22U2) has literals alone; the picture with
+        # identifiers on the site of 2.3 (the bytes of 4.0) has no readable page of 2.3 that names it.
+        | %only(MF ICONNET ICONJVM) content: ('(' (contentList | (%at literal (%not moreArithmeticOp)) argument | %except(MF<19) argument)+ ')')   # [MF managed COBOL] Sub-arrays in parentheses (HRLHLHPDFC03).
         )
         [objectView | pointerCoercion]                   # [MF managed COBOL]; [MF] coercion
       )
@@ -7285,9 +7288,11 @@ private def setOther =
       | down: DOWN  BY (identifier | integer)
       )
     # [MF] HRLHLHPDFC11IMG of HRLHLHPDFC03 of Enterprise Developer 11.0: ADDRESS OF
-    # identifier-2 before UP or DOWN BY is Micro Focus.
-    | ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) addressOf
-      | setTarget
+    # identifier-2 before UP or DOWN BY is Micro Focus. [MF] From level 19: HRLHLHPDFC11IMG of the
+    # English 2.1 (named by HRLHLHPDFC03) has pointer names alone before UP and DOWN; the picture with
+    # ADDRESS OF on the site of 2.3 (the bytes of 4.0) has no readable page of 2.3 that names it.
+    | ( %except(MF<19 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) addressOf
+      | (%not ADDRESS) setTarget
       )+
       # Was from "setFormatSemaphoreValue"
       # Issue #57: prefer to categorize identifiers as identifiers, rather than

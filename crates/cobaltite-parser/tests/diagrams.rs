@@ -1933,20 +1933,15 @@ fn before_accepted_from_must_precede_the_spec() {
 /// the rest (GUID-123C80FB, 129A6E5F, 7FC564F6, 81641E74, C13D0E12, DFCD0020): levels 16 and 17
 /// are to report it. And for families whose 2.x picture draws less than that of 3.0 (the specs
 /// `@2.1-…` of GUID-279929B9, 5654E958, DAF10DD2, E8D2C1D1, HRLHLHDRMF07IMG,
-/// ITERATORID2010IMG): the grammar has no mark of level for it yet. T0103 took out 25 families: marks by level (Cobol.kg, Directives.kg; the test
+/// ITERATORID2010IMG): the grammar has no mark of level for it yet. T0103 took out 32 families: marks by level (Cobol.kg, Directives.kg; the test
 /// micro_focus_2x_later_syntax_by_level of dialects.rs) or `known:` lines with their pages.
 const PARTIAL_OPEN: &[&str] = &[
     "GUID-123C80FB-2D90-42AA-AA00-E7EE5B532CB8",
     "GUID-129A6E5F-9267-4C8D-9F8D-30807018FA7D",
     "GUID-279929B9-7449-4E76-9541-BD19DFF728A5",
-    "GUID-4FAFD785-B048-4A2D-A722-19B8B10AD7EE",
     "GUID-5654E958-E5BC-40B4-BEB9-B76467EFFD34",
-    "GUID-5A2A8882-BBCA-4B26-95F7-285F41B4B45B",
-    "GUID-7FC564F6-DD7E-4D36-9A3C-B6E0174BE469",
     "GUID-81641E74-444C-47FA-9E2E-C41FAFF56644",
-    "GUID-924AD690-08EE-4983-BCAD-D6DE0D989609",
     "GUID-C13D0E12-EAD9-44C3-855A-F9F4ABBE20FC",
-    "GUID-CAD90412-06A3-43D8-A188-87ADD6EBA942",
     "GUID-DAF10DD2-79A1-41D0-8312-6781AE172A18",
     "GUID-DFCD0020-35BF-4FAF-83E7-507150680859",
     "GUID-E8D2C1D1-CB9A-4CE7-9EEC-0B5566B55588",
@@ -1955,8 +1950,6 @@ const PARTIAL_OPEN: &[&str] = &[
     "HRLHLHPDFB06IMG",
     "HRLHLHPDFB09IMG",
     "HRLHLHPDFB10IMG",
-    "HRLHLHPDFC11IMG",
-    "HRLHLHPDFC14IMG",
     "ITERATORID2010IMG",
 ];
 

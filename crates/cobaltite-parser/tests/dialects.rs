@@ -695,7 +695,9 @@ fn micro_focus_statements_by_level_and_drawing() {
 /// in ED21 to ED22U2), SERIALIZABLE in the class header (GUID-FCE41781 of
 /// ED23, not of ED21 to ED22U2), NUMERIC SIGN TRAILING without SEPARATE (GUID-120E9C49 of 2.3) and
 /// the number of bytes after BINARY, COMP-4 and COMP-5 (GUID-19C46888 of 2.3); from level 19 after
-/// COMPUTATIONAL too (GUID-2A637728 of 4.0).
+/// COMPUTATIONAL too (GUID-2A637728 of 4.0), ADDRESS OF before UP and DOWN (HRLHLHPDFC11IMG of the
+/// English 2.1 has pointer names alone) and identifiers among the values of SET CONTENT
+/// (GUID-924AD690 of the English 2.1 has literals alone).
 #[test]
 fn micro_focus_2x_later_syntax_by_level() {
     // The versions from level 16 on, those of the diagrams (tests/diagrams.rs).
@@ -788,6 +790,19 @@ fn micro_focus_2x_later_syntax_by_level() {
         assert_eq!(versions(entry, "DISPLAY X1."), before(level), "{entry}");
     }
     assert_eq!(versions("01 X1 PIC 9(4) USAGE BINARY.", "DISPLAY X1."), Vec::<String>::new());
+    // ADDRESS OF before UP and DOWN from level 19: HRLHLHPDFC11IMG of the English 2.1 has pointer
+    // names alone (HRLHLHPDFC03).
+    let p = "01 P1 USAGE POINTER. 01 A PIC X(30).";
+    assert_eq!(versions(p, "SET ADDRESS OF A UP BY 2."), before(19));
+    assert_eq!(versions(p, "SET ADDRESS A DOWN BY 2."), before(19));
+    assert_eq!(versions(p, "SET P1 UP BY 2."), Vec::<String>::new());
+    // Identifiers among the values of SET CONTENT from level 19 (GUID-924AD690 of the English 2.1:
+    // literals alone).
+    let arrays = "01 S STRING. 01 N BINARY-LONG OCCURS ANY.";
+    let content = method(arrays, "SET CONTENT OF N TO (1 S)");
+    assert_eq!(at(&content, "MF:19"), [""; 0]);
+    assert_ne!(at(&content, "MF:18"), [""; 0]);
+    assert_eq!(at(&method(arrays, "SET CONTENT OF N TO (1 2)"), "MF:16"), [""; 0]);
 }
 
 /// Syntax which Micro Focus has by the Language Reference of Visual COBOL 8.0
