@@ -842,10 +842,13 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../crates/cobaltite-rules/src
 
 指令 `NCHAR"2"`（以及不带值的 `NCHAR` 和 `JAPANESE`）自 2026-12-22 起被接受；只有需要“对应的双字节字符”对照表的操作，在需要它的语句处被拒绝。
 
-- 此时 `PIC N` 属于 NCHAR 类，每个字符 2 个字节，采用源程序的代码页（Shift JIS 或 EUC），与 `DBCS` 无关（HRCDRHCDIR4J、HRCDRHCDIR8V）。
-- `NCHAR"2"` 设置 `DBSPACE`，因此 DBCS 空格在 Shift JIS 中为 X"8140"，在 EUC 中为 X"A1A1"（HRCDRHCDIR2J、HRLHLHEDBC0N）。
-- 执行：没有 `VALUE` 的数据项为单字节空格（lhedbc01.htm “Spaces”）；`VALUE` 中的 NCHAR 字面量和 `SPACE`（HRLHLHEDBC0P）；从 NCHAR 到 NCHAR 和到字母数字数据项的 `MOVE`，字节不变，用 DBCS 空格填充（HRLHLHEDBC0Y G2、G3）；`SPACE`（Net Express 5.1 WP1 的 lhedbc01.htm）。
+- 此时 `PIC N` 属于 NCHAR 类，每个字符 2 个字节，采用源程序的代码页（Shift JIS 或 EUC）（HRCDRHCDIR4J、HRCDRHCDIR8V）。
+- “NCHAR 和 DBCS 是互斥的指令”（HRCDRHCDIR4J）：与 `NCHAR` 一起给出的 `DBCS` 无论顺序如何都被拒绝（`NODBCS` 不算），`PIC G` 和 G 字面量也被拒绝，即使 `DBCS"3"` 只是 Windows 的默认值。
+- `NCHAR"2"` 设置 `DBSPACE`，因此 DBCS 空格在 Shift JIS 中为 X"8140"，在 EUC 中为 X"A1A1"（HRCDRHCDIR2J、HRLHLHEDBC0N）；其后的 `NODBSPACE` 按指令顺序重新设为 x"2020"。
+- 执行：没有 `VALUE` 的数据项为单字节空格（lhedbc01.htm “Spaces”）；`VALUE` 中的 NCHAR 字面量和 `SPACE`（HRLHLHEDBC0P）；从 NCHAR 到 NCHAR 的 `MOVE`，用 DBCS 空格填充（HRLHLHEDBC0Y G3）；从 NCHAR 到长度相同或更短的字母数字数据项的 `MOVE`，字节不变（G2）；`SPACE` 和不带 `REPLACING` 的 `INITIALIZE`，给出 DBCS 空格（Net Express 5.1 WP1 的 lhedbc01.htm）。
 - 拒绝：从字母数字、字母或组数据项到 NCHAR 数据项的 `MOVE`（HRLHLHEDBC0Y G1、G4），因为任何版本的手册都没有那张对照表；`VALUE` 或 `MOVE` 中的字母数字字面量；`NCHAR"1"`，除空格的扩展外没有页面描述它的规则（HRCDRHCDIR4J）。
+- 按 DBCS 规则拒绝，尽管 NCHAR 的页面给出了更多（见 todo.md）：从 NCHAR 到更长的字母数字数据项的 `MOVE`，G2 用单字节空格填充（按 HRLHLHDBCS16 拒绝）；把 `ZERO`、`QUOTE`、`HIGH-VALUE` 和 `LOW-VALUE` 送入 NCHAR 数据项（HRLHLHDBCS01U777）；`IS JAPANESE`（HRLHLHDBCS0ZU903）；`ACCEPT`（HRLHLHDBCS11）。
+- 按 NCHAR 的页面拒绝：`INITIALIZE ... REPLACING DBCS`、`NATIONAL` 或 `NATIONAL-EDITED`，因为 NCHAR 数据项属于 NCHAR 类别（HRLHLHEDBC0W）；屏幕上向 NCHAR 数据项的 `ACCEPT`，包括作为一个字段输入的、含有它们的组（块模式、`MS`），因为这需要那张对照表（HRLHLHEDBC0V 格式 4 和 5）。
 - 比较按字节进行，两个 NCHAR 操作数中较短的用 DBCS 空格填充；长度不同的组数据项被拒绝，因为页面只对 DBCS 操作数填充（HRLHLHEDBC0T）。`STRING`、`UNSTRING` 和 `INSPECT` 拒绝混合操作数（HRLHLHEDBC0X、HRLHLHEDBC10、HRLHLHEDBC11）。
 - 尚未完成：`MOVE` 拒绝的运行时形式（发送项的空格和 DBCS 字符照常传送，其他字节使程序停止），以及 todo.md 中列出的其余部分。
 

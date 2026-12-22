@@ -842,10 +842,13 @@ Micro Focus でも国別項目は次の理由で拒否されます。指令 `DBC
 
 指令 `NCHAR"2"`（値のない `NCHAR` と `JAPANESE` も）は 2026-12-22 から受け付けます。「対応する 2 バイト文字」の表が要る操作だけを、それが要る文で拒否します。
 
-- このとき `PIC N` は NCHAR 字類で、1 文字 2 バイト、ソースのコードページ（シフト JIS か EUC）です。`DBCS` には関係しません（HRCDRHCDIR4J、HRCDRHCDIR8V）。
-- `NCHAR"2"` は `DBSPACE` を設定するので、DBCS の空白はシフト JIS で X"8140"、EUC で X"A1A1" です（HRCDRHCDIR2J、HRLHLHEDBC0N）。
-- 実行するもの：`VALUE` のない項目の 1 バイトの空白（lhedbc01.htm「Spaces」）。`VALUE` の NCHAR リテラルと `SPACE`（HRLHLHEDBC0P）。NCHAR から NCHAR と英数字項目への `MOVE`。バイトはそのままで、DBCS の空白で埋めます（HRLHLHEDBC0Y G2、G3）。`SPACE`（Net Express 5.1 WP1 の lhedbc01.htm）。
+- このとき `PIC N` は NCHAR 字類で、1 文字 2 バイト、ソースのコードページ（シフト JIS か EUC）です（HRCDRHCDIR4J、HRCDRHCDIR8V）。
+- 「NCHAR および DBCS は、相互排他的な指令です」（HRCDRHCDIR4J）。`NCHAR` と一緒に指定した `DBCS` は順序にかかわらず拒否します（`NODBCS` は対象外）。`PIC G` と G リテラルも、`DBCS"3"` が Windows の既定値にすぎない場合も含めて拒否します。
+- `NCHAR"2"` は `DBSPACE` を設定するので、DBCS の空白はシフト JIS で X"8140"、EUC で X"A1A1" です（HRCDRHCDIR2J、HRLHLHEDBC0N）。その後の `NODBSPACE` は指令の順序どおり x"2020" に戻します。
+- 実行するもの：`VALUE` のない項目の 1 バイトの空白（lhedbc01.htm「Spaces」）。`VALUE` の NCHAR リテラルと `SPACE`（HRLHLHEDBC0P）。NCHAR から NCHAR への `MOVE`。DBCS の空白で埋めます（HRLHLHEDBC0Y G3）。NCHAR から同じ長さか短い英数字項目への `MOVE`。バイトはそのままです（G2）。`SPACE` と `REPLACING` のない `INITIALIZE`。DBCS の空白になります（Net Express 5.1 WP1 の lhedbc01.htm）。
 - 拒否するもの：英数字、英字、集団項目から NCHAR 項目への `MOVE`（HRLHLHEDBC0Y G1、G4）。どの版のマニュアルにもその表がないためです。`VALUE` や `MOVE` の英数字リテラル。`NCHAR"1"`。空白の展開のほかにその規則を記すページがないためです（HRCDRHCDIR4J）。
+- NCHAR のページにはもっと書いてあるが、DBCS の規則で拒否するもの（todo.md 参照）：NCHAR から長い英数字項目への `MOVE`。G2 は 1 バイトの空白で埋めます（HRLHLHDBCS16 で拒否）。NCHAR 項目への `ZERO`、`QUOTE`、`HIGH-VALUE`、`LOW-VALUE`（HRLHLHDBCS01U777）。`IS JAPANESE`（HRLHLHDBCS0ZU903）。`ACCEPT`（HRLHLHDBCS11）。
+- NCHAR のページで拒否するもの：`INITIALIZE ... REPLACING DBCS`、`NATIONAL`、`NATIONAL-EDITED`。NCHAR 項目は項類 NCHAR だからです（HRLHLHEDBC0W）。画面での NCHAR 項目への `ACCEPT`。それを含む集団項目を 1 つのフィールドとして入力する場合（ブロックモード、`MS`）も含みます。その表が要るためです（HRLHLHEDBC0V 形式 4 と 5）。
 - 比較はバイトで行い、2 つの NCHAR オペランドの短いほうを DBCS の空白で埋めます。長さの違う集団項目は拒否します。ページが埋めるのは DBCS のオペランドだけだからです（HRLHLHEDBC0T）。`STRING`、`UNSTRING`、`INSPECT` は混在したオペランドを拒否します（HRLHLHEDBC0X、HRLHLHEDBC10、HRLHLHEDBC11）。
 - まだのもの：`MOVE` の拒否を実行時に行う形（送り出し側の空白と DBCS 文字は転記し、ほかのバイトでプログラムを止める）と、todo.md に挙げた残り。
 

@@ -76,6 +76,11 @@ impl Lowerer<'_> {
     /// (HRCDRHCDIR2J); NCHAR"2" sets DBSPACE. The code page is that of the source, as Micro Focus takes that of the locale.
     pub(crate) fn micro_focus_dbcs(&self, n: bool) -> std::result::Result<[u8; 2], String> {
         let settings = &self.program.settings;
+        // PIC G and G literals are of the directive DBCS (HRCDRHCDIR2I), which NCHAR excludes, also where DBCS"3"
+        // is only the default of the platform (HRCDRHCDIR4J).
+        if !n && settings.nchar {
+            return Err("as PIC G and G literals are of the directive DBCS, and NCHAR and DBCS exclude each other (HRCDRHCDIR4J)".into());
+        }
         let level = if n && settings.nchar { Ok(3) } else { settings.dbcs_level() };
         match level? {
             0 => return Err("as NODBCS is in effect, and no page tells what they are then (HRCDRHCDIR2I)".into()),

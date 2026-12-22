@@ -460,3 +460,55 @@ fn nchar2_comparisons_and_strings() {
     refused(&source("NCHAR\"2\"", "", data, "    IF N = G3 DISPLAY \"G3\" END-IF"), win, Some(SJIS), "(HRLHLHEDBC0T)");
     refused(&source("NCHAR\"2\"", "", data, "    STRING N X DELIMITED BY SIZE INTO X"), win, Some(SJIS), "if one item or literal of this statement is of class DBCS, all are");
 }
+
+/// NCHAR"2": "NCHAR and DBCS are mutually exclusive directives" (HRCDRHCDIR4J), in either order, so PIC G and G
+/// literals, which are of the directive DBCS (HRCDRHCDIR2I), are refused also where DBCS"3" is only the default
+/// of Windows. NODBSPACE after NCHAR"2" sets the space x"2020" again, by the order of the directives (HRCDRHCDIR2J).
+#[test]
+fn nchar2_dbcs_exclusive_and_nodbspace() {
+    let data = "01 R.\n   05 N PIC N(3) VALUE N\"日\".";
+    let win = Some(Platform::Windows);
+    for set in ["DBCS\"3\" NCHAR\"2\"", "NCHAR\"2\" DBCS\"3\"", "JAPANESE DBCS\"2\"", "DBCS\"3\" NODBSPACE NCHAR"] {
+        refused(&source(set, "", data, "    DISPLAY R"), win, Some(SJIS), "as NCHAR and DBCS exclude each other (HRCDRHCDIR4J)");
+    }
+    refused(&source("NCHAR\"2\"", "", "01 G PIC G(2) USAGE DISPLAY-1.", "    DISPLAY G"), win, Some(SJIS), "PIC G and G literals are of the directive DBCS");
+    refused(&source("NCHAR\"2\"", "", data, "    MOVE G\"日\" TO N"), win, Some(SJIS), "PIC G and G literals are of the directive DBCS");
+    assert_eq!(shown(&source("NCHAR\"2\" NODBSPACE", "", data, "    DISPLAY R"), SJIS), bytes(&[&NICHI, b"    \n"]));
+    assert_eq!(shown(&source("DBCS\"3\" NODBCS NCHAR\"2\"", "", data, "    DISPLAY R"), SJIS), bytes(&[&NICHI, &SPACE, &SPACE, b"\n"]));
+}
+
+/// NCHAR"2": INITIALIZE gives an item of class NCHAR DBCS spaces (lhedbc01.htm "Figurative Constant Values" of
+/// Net Express 5.1 WP1); it is of the category NCHAR, which only REPLACING NCHAR or JAPANESE initializes, and
+/// these do not go with DBCS or NATIONAL (HRLHLHEDBC0W), so REPLACING DBCS, NATIONAL or NATIONAL-EDITED is
+/// refused.
+#[test]
+fn nchar2_initialize() {
+    let data = "01 R.\n   05 N PIC N(3) VALUE N\"日\".\n   05 X PIC X(2) VALUE \"ab\".";
+    let expected = bytes(&[&SPACE, &SPACE, &SPACE, b"  \n"]);
+    assert_eq!(shown(&source("NCHAR\"2\"", "", data, "    INITIALIZE R\n    DISPLAY R"), SJIS), expected);
+    let win = Some(Platform::Windows);
+    for category in ["DBCS", "NATIONAL", "NATIONAL-EDITED"] {
+        let procedure = format!("    INITIALIZE R REPLACING {category} BY N\"本\"");
+        refused(&source("NCHAR\"2\"", "", data, &procedure), win, Some(SJIS), "which only REPLACING NCHAR or JAPANESE initializes (HRLHLHEDBC0W)");
+    }
+}
+
+/// NCHAR"2": what is still refused. ZERO, QUOTE, HIGH-VALUE and LOW-VALUE into an item of class NCHAR, whose
+/// values lhedbc01.htm "Figurative Constant Values" of Net Express 5.1 WP1 gives, but only by the DBCS rule,
+/// which has only SPACE (HRLHLHDBCS01U777); the class condition IS JAPANESE, which needs the ranges of the code
+/// set (HRLHLHEDBC0U), refused by the DBCS rule (HRLHLHDBCS0ZU903); ACCEPT, whose padding the DBCS page does not
+/// tell (HRLHLHDBCS11), and ACCEPT on the screen, which turns characters of one byte into the double-byte ones
+/// which match them (HRLHLHEDBC0V formats 4 and 5), also into a group typed as one field.
+#[test]
+fn nchar2_refusals() {
+    let data = "01 R.\n   05 N PIC N(3).\n   05 X PIC X(2).";
+    let win = Some(Platform::Windows);
+    let refused_in = |procedure: &str, expected: &str| refused(&source("NCHAR\"2\"", "", data, procedure), win, Some(SJIS), expected);
+    for figurative in ["ZERO", "QUOTE", "HIGH-VALUE", "LOW-VALUE"] {
+        refused_in(&format!("    MOVE {figurative} TO N"), "which is of class DBCS");
+    }
+    refused_in("    IF N IS JAPANESE DISPLAY \"Y\" END-IF", "HRLHLHDBCS0ZU903");
+    refused_in("    ACCEPT N", "HRLHLHDBCS11");
+    refused_in("    ACCEPT N AT 0101", "ACCEPT for N on the screen");
+    refused_in("    ACCEPT R AT 0101 MODE IS BLOCK", "as one field with NCHAR, as it holds items of class NCHAR");
+}

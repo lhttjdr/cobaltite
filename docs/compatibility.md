@@ -1291,10 +1291,13 @@ Names, editing and functions:
 
 The directive `NCHAR"2"` (also `NCHAR` and `JAPANESE` without a value) is accepted since 2026-12-22; only what needs the table of "equivalent double-byte characters" is refused, in the statement that needs it.
 
-- `PIC N` is then of class NCHAR, two bytes a character, in the code page of the source (Shift JIS or EUC), whatever `DBCS` is (HRCDRHCDIR4J, HRCDRHCDIR8V).
-- `NCHAR"2"` sets `DBSPACE`, so the DBCS space is X"8140" in Shift JIS and X"A1A1" in EUC (HRCDRHCDIR2J, HRLHLHEDBC0N).
-- Executed: SBCS spaces in items without `VALUE` (lhedbc01.htm "Spaces"), NCHAR literals and `SPACE` in `VALUE` (HRLHLHEDBC0P), `MOVE` from NCHAR to NCHAR and to alphanumeric items, bytes unchanged, padded with DBCS spaces (HRLHLHEDBC0Y G2, G3), `SPACE` (lhedbc01.htm of Net Express 5.1 WP1).
+- `PIC N` is then of class NCHAR, two bytes a character, in the code page of the source (Shift JIS or EUC) (HRCDRHCDIR4J, HRCDRHCDIR8V).
+- "NCHAR and DBCS are mutually exclusive directives" (HRCDRHCDIR4J): `DBCS` given with `NCHAR` is refused in either order (`NODBCS` is not), and so are `PIC G` and G literals, also where `DBCS"3"` is only the default of Windows.
+- `NCHAR"2"` sets `DBSPACE`, so the DBCS space is X"8140" in Shift JIS and X"A1A1" in EUC (HRCDRHCDIR2J, HRLHLHEDBC0N); `NODBSPACE` after it sets x"2020" again, by the order of the directives.
+- Executed: SBCS spaces in items without `VALUE` (lhedbc01.htm "Spaces"), NCHAR literals and `SPACE` in `VALUE` (HRLHLHEDBC0P), `MOVE` from NCHAR to NCHAR padded with DBCS spaces (HRLHLHEDBC0Y G3), `MOVE` from NCHAR to an alphanumeric item of the same or a smaller size, bytes unchanged (G2), `SPACE` and `INITIALIZE` without `REPLACING`, which give DBCS spaces (lhedbc01.htm of Net Express 5.1 WP1).
 - Refused: `MOVE` from an alphanumeric, alphabetic or group item to an NCHAR item (HRLHLHEDBC0Y G1, G4), as no manual of any edition has the table; an alphanumeric literal in `VALUE` or `MOVE`; `NCHAR"1"`, whose rules no page describes beyond the expansion of spaces (HRCDRHCDIR4J).
+- Refused by the DBCS rules, though the NCHAR pages give more (see todo.md): `MOVE` from NCHAR to a longer alphanumeric item, which G2 pads with single-byte spaces (refused by HRLHLHDBCS16); `ZERO`, `QUOTE`, `HIGH-VALUE` and `LOW-VALUE` into NCHAR items (HRLHLHDBCS01U777); `IS JAPANESE` (HRLHLHDBCS0ZU903); `ACCEPT` (HRLHLHDBCS11).
+- Refused by the NCHAR pages: `INITIALIZE ... REPLACING DBCS`, `NATIONAL` or `NATIONAL-EDITED`, as NCHAR items are of the category NCHAR (HRLHLHEDBC0W); `ACCEPT` on the screen into NCHAR items, also of a group holding them typed as one field (block mode, `MS`), which would need the table (HRLHLHEDBC0V formats 4 and 5).
 - Comparisons take the bytes, the shorter of two NCHAR operands padded with DBCS spaces; a group of another length is refused, as the page pads only DBCS operands (HRLHLHEDBC0T). `STRING`, `UNSTRING` and `INSPECT` refuse mixed operands (HRLHLHEDBC0X, HRLHLHEDBC10, HRLHLHEDBC11).
 - Not yet done: the run-time form of the `MOVE` refusal (spaces and DBCS characters of the sender would move, other bytes stop the program) and the rest listed in todo.md.
 

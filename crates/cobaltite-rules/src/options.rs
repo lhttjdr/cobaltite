@@ -65,6 +65,9 @@ pub struct Settings {
     /// NCHAR"2" of Micro Focus, which JAPANESE is the same as: PIC N is of class NCHAR, of the code set of the
     /// locale, and DBSPACE is set (HRCDRHCDIR4J, HRCDRHCDIR8V, HRCDRHCDIR2J). NONCHAR is the default.
     pub nchar: bool,
+    /// The directive DBCS of Micro Focus with a level is in effect, which NCHAR excludes (HRCDRHCDIR4J). Other
+    /// directives which set DBCS "immediately" (see [`Settings::take_dbcs`]) do not count.
+    pub dbcs_given: bool,
     /// `QUALIFY(EXTEND)` of IBM: a name with the names of all the groups which it is in, none
     /// for an item of level 01, is the one meant, even if another has these names among more.
     /// Otherwise a name must be unique by the rules of the standard of 1985, as with
@@ -762,6 +765,7 @@ impl Settings {
             dbcs_space,
             dbcs_sosi: false,
             nchar: false,
+            dbcs_given: false,
             completes_qualifiers: false,
             is_dynamic: false,
             removes_signs: true,
@@ -1247,6 +1251,11 @@ impl Settings {
         }
         if family == Family::MicroFocus {
             self.take_dbcs(s);
+            // "NCHAR and DBCS are mutually exclusive directives" (HRCDRHCDIR4J), in either order.
+            if self.nchar && self.dbcs_given {
+                *self = before;
+                return Err(refused(&format!("the option {}", s.text), "as NCHAR and DBCS exclude each other (HRCDRHCDIR4J)"));
+            }
         }
         let is_for_all = match family {
             Family::Ibm => s.is_definition(),
@@ -1307,6 +1316,11 @@ impl Settings {
             _ => None,
         };
         self.dbcs = dbcs.or(self.dbcs);
+        match (name.as_str(), s.whole.len(), level) {
+            ("DBCS", 1, Some(1..=3)) => self.dbcs_given = true,
+            ("NODBCS", 0, _) => self.dbcs_given = false,
+            _ => {}
+        }
         // NCHAR without a value is NCHAR"2", and JAPANESE the same as NCHAR (HRCDRHCDIR4J, HRCDRHCDIR8V).
         match (name.as_str(), s.whole.len(), level) {
             ("NCHAR" | "JAPANESE", 0, _) | ("NCHAR" | "JAPANESE", 1, Some(2)) => self.nchar = true,
@@ -1356,6 +1370,7 @@ impl Settings {
         let plain = |s: &Settings| Settings {
             rules: Arc::new(Rules { known: Default::default(), ..Rules::clone(&s.rules) }),
             dbcs: dbcs(s),
+            dbcs_given: false,
             ..s.clone()
         };
         plain(self) == plain(other)
@@ -4176,6 +4191,16 @@ mod tests {
             assert!(s.nchar && s.dbcs_space, "{nchar}");
         }
         assert!(!set("NCHAR NONCHAR").nchar && !plain.nchar);
+        // NODBSPACE after NCHAR"2" sets x"2020" again, by the order of the directives (HRCDRHCDIR2J).
+        assert!(!set("NCHAR\"2\" NODBSPACE").dbcs_space);
+        // "NCHAR and DBCS are mutually exclusive directives" (HRCDRHCDIR4J), in either order; NODBCS is not DBCS.
+        let refused = |text: &str| refusals(Dialect::MicroFocus, Line::Set(text.into()), Place::BeforeAll);
+        let exclusive = |last: &str| vec![format!("not supported: the option {last}, as NCHAR and DBCS exclude each other (HRCDRHCDIR4J)")];
+        for (text, last) in [("DBCS\"3\" NCHAR", "NCHAR"), ("NCHAR\"2\" DBCS\"3\"", "DBCS\"3\""), ("JAPANESE DBCS\"2\"", "DBCS\"2\""), ("DBCS\"1\" JAPANESE\"2\"", "JAPANESE\"2\"")] {
+            assert_eq!(refused(text), exclusive(last), "{text}");
+        }
+        assert!(refused("DBCS\"3\" NODBCS NCHAR").is_empty() && refused("NCHAR NONCHAR DBCS\"3\"").is_empty());
+        assert!(set("DBCS\"3\" NODBCS NCHAR").nchar);
         assert_eq!(of("DBCS\"1\""), (Some(1), true));
         assert_eq!(of("NODBSPACE DBCS\"2\""), (Some(2), true));
         assert_eq!(of("DBCS\"3\" NODBSPACE"), (Some(3), false));
