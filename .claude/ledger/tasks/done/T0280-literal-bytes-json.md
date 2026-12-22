@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.5
 actual_min: 16
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0280-literal-bytes-json
 branch: t0280-literal-bytes-json
 depends: [T0276]
@@ -46,3 +46,4 @@ Done. Commit 1d589ed23 on t0280-literal-bytes-json (from t0276 cf3b7dc19).
 ## Notes for others
 - 2026-12-23 06:54 pm: dispatched on top of t0276-literal-bytes-ir cf3b7dc19.
 - 2026-12-23 07:11 pm: verified 1d589ed23; ready-to-merge (batch 215).
+- 2026-12-23 08:22 pm: merged in batch 215 (main 2871605c0, pushed).

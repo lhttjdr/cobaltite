@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.5
 actual_min: 19
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0277-literal-bytes-backends
 branch: t0277-literal-bytes-backends
 depends: [T0276]
@@ -47,3 +47,4 @@ Done. Commit 7d44a71a5 on t0277-literal-bytes-backends (on t0276 cf3b7dc19).
 ## Notes for others
 - 2026-12-23 06:54 pm: dispatched on top of t0276-literal-bytes-ir cf3b7dc19.
 - 2026-12-23 07:16 pm: verified 7d44a71a5 (trailer, clean tree, no ledger files); ready for batch 215 after T0276 (batch 214). cobc oracle step left out: GnuCOBOL passing bytes through is no evidence for MF; byte-exact compile + Java tests cover it.
+- 2026-12-23 08:22 pm: merged in batch 215 (main 2871605c0, pushed).

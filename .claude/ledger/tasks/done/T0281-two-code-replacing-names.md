@@ -9,7 +9,7 @@ actual_min: 38
 progress: 100
 started: 2026-12-23 05:58
 finished: 2026-12-23 07:10
-state: ready-to-merge
+state: merged
 commits: [16482917a, ab42e701c, c415d4263, 472f050e2, a57edb047, a1f9c7989]
 worktree: ../koopa-rs-t0281-two-code-replacing-names
 branch: t0281-two-code-replacing-names
@@ -94,3 +94,4 @@ Searched without result: see docs/evidence.md#two-code-characters (local MF all 
 - 2026-12-23 06:54 pm: dispatched on top of t0276-literal-bytes-ir cf3b7dc19.
 - 2026-12-23 07:08 pm: verified a57edb047; sent back for qualifiers (OF/IN) by code too.
 - 2026-12-23 07:11 pm: verified a1f9c7989; ready-to-merge (batch 215).
+- 2026-12-23 08:22 pm: merged in batch 215 (main 2871605c0, pushed).

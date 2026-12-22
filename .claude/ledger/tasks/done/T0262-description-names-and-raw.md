@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.6
 actual_min: 33
 progress: 100
-state: blocked
+state: merged
 worktree: ../koopa-rs-t0262-description-names
 branch: t0262-description-names
 depends: [T0258, T0252]
@@ -46,3 +46,5 @@ Open (not in K-M, noted for PM): Java CobolSql.java:6313 still reads RAW/ROWID l
 - 2026-12-23 06:47 procobol-engineer: touched outside the brief's claims (no running task claims them): crates/cobaltite-project/src/lib.rs (with_cobsql calls of_source_in with the project encoding; T0260 ready-to-merge also edits this file, one-line merge), interp/native src/cics.rs (+source_encoding impl), description Cargo.toml + Cargo.lock (cobaltite-core). Java (T0268): CobolSql.java:6313 RAW/ROWID still lossy; the new interp-only test sql_raw_and_rowid_bytes.rs is kept out of sql/cases.rs for that reason.
 - 2026-12-23 06:47 pm: verified bf1938246; out-of-claim edits accepted; next batch. Open -> T0286.
 - 2026-12-23 07:17 pm: batch 214 red on oracle varsend: RW of RAW X'0102ABFF' refused against the answers mock (sql.rs ~2900). Taken out of 214; the fix goes into t0286-cics-texts (on this branch); merge with T0286 in 215.
+- 2026-12-23 07:44 pm: re-review passed (74e6ef2d4); ready for batch 215 (merge t0286-cics-texts, which contains T0262).
+- 2026-12-23 08:22 pm: merged in batch 215 (main 2871605c0, pushed).

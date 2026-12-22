@@ -7,7 +7,7 @@ size: M
 estimate_h: 2.0
 actual_min: 75
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0253-oracle-ja16sjis
 branch: t0253-oracle-ja16sjis
 depends: []
@@ -55,3 +55,4 @@ Commits in t0253-oracle-ja16sjis: 8a88d6216 (merge of t0252 tip 23a8c2924, inclu
 - 2026-12-23 04:22 pm: written (75%). Box round deferred to the T0252 round: the JA16SJIS image is rebuilt on every new box (35-45 min, ~25 GB peak), so build it once and test T0253 (refusals) and T0252 (bytes unchanged) in the same round. input.md lines go to T0252.
 - 2026-12-23 06:01 pm: box round dispatched: build image now, merge T0252 tip when final, flip expectations, test.
 - 2026-12-23 07:10 pm: verified; ready-to-merge. Container on the box (port 1522) kept for T0292/T0293; rebuild costs ~55 min.
+- 2026-12-23 08:22 pm: merged in batch 215 (main 2871605c0, pushed).

@@ -7,7 +7,7 @@ size: M
 estimate_h: 2.5
 actual_min: 18
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0250-procobol-sqlcheck
 branch: t0250-procobol-sqlcheck
 depends: [T0248]
@@ -48,3 +48,4 @@ Committed 7ead266e7 on t0250-procobol-sqlcheck (from main 626fdc19d; 12 files).
 - 2026-12-23 06:48 pm: dispatched from main 626fdc19d.
 - 2026-12-23 06:54 pm: raised to high.
 - 2026-12-23 07:10 pm: verified 7ead266e7; ready-to-merge (golden in the batch).
+- 2026-12-23 08:22 pm: merged in batch 215 (main 2871605c0, pushed).

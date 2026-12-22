@@ -5,17 +5,17 @@ owner: grammar-engineer
 priority: high (Japanese; raised 2026-12-23 by the user)
 size: S
 estimate_h: 1.0
-actual_min: 25
+actual_min: 46
 progress: 100
-state: running
+state: review
 worktree: ../koopa-rs-t0283-member-bom
 branch: t0283-member-bom
 depends: [T0260, T0275]
 claims: [cobaltite-cobol member reading, apps/cobaltite-lsp]
 evidence: [tasks/T0260-project-encoding-per-copybook.md Result; MF GUID-8D8BB85B]
-commits: [09e7a4afd]
-finished: 2026-12-23 07:16
-updated: 2026-12-23 07:22
+commits: [09e7a4afd, 01d0bf773, 75ca15e80]
+finished: 2026-12-23 07:40
+updated: 2026-12-23 07:45
 ---
 
 ## Brief
@@ -24,8 +24,9 @@ From T0260 Open: per GUID-8D8BB85B a file's byte order mark overrides SOURCE-ENC
 
 ## Time
 - 2026-12-23 06:56 → 07:16 grammar-engineer (20 min)
-- 2026-12-23 07:21 → (open) grammar-engineer (review fixes M1 L1-L5)
+- 2026-12-23 07:21 → 07:40 grammar-engineer (19 min, review fixes M1 L1-L5)
 - 2026-12-23 07:17 → 07:22 reviewer (5 min)
+- 2026-12-23 07:43 → 07:45 grammar-engineer (2 min, CURRENCY SIGN open items)
 
 ## Log
 
@@ -44,11 +45,16 @@ From T0260 Open: per GUID-8D8BB85B a file's byte order mark overrides SOURCE-ENC
   - L4 docs/input.md: UTF-16 BOM "read in the encoding of the project": under windows-1252/ISO-8859-1 X'FFFE' and NULs decode silently, no refusal; design.md asks to refuse. Pre-existing, now documented as accepted.
   - L5 project environment_disagrees message says the file "is read in <project enc>" also for a marked file read in UTF-8 (CLI and new LSP warning).
   - Tests: core, parser, cli project_encoding/format, LSP server name GUID-8D8BB85B; LSP environment test is T0260 behaviour (no page, fine). Not tested: LSP "editor reads this file as" message with a mark. Placement: new tests appended / own #[test]; edition 2021 so set_var ok. Docs en/zh/ja consistent, CJK spacing ok, no version-table row affected, todo has no BOM entry.
+- 2026-12-23 07:40 grammar-engineer: review fixes committed 01d0bf773. M1: marked program file runs as UTF-8 (MarkedProgram guard in CobolParser::parse and backend GrammarParser: thread encoding UTF-8, unmarked members in the sources' encoding via cobol util set_thread_members_encoding / OwnEncoding::OfTheSources -> T0260 mixing refusal with own message; run.rs Source encoding via core program_encoding; semantics MF CURRENCY length by the file's encoding). L1: message_of_marked, is_message accepts both. L2: MARKED keyed by canonical name only, lookup canonicalizes. L3: removed the main-file InOwnEncoding .ok() (no-op for the program file). L4: UTF-16 BOM refused (core reader, format, LSP error diagnostic) unless read in that UTF-16 (mark stripped). L5: environment_disagrees names the mark. Tests (new box, cold): check 0 warnings; core/cobol/lsp/project/rules manual_pages ok; parser+semantics+interp+project+backend 80 binaries 1543/1543; cli input/bad_bytes/project_encoding/format ok; golden full 3/3. NIST not run (batch). Not merged with main d8963a744. Untested: CURRENCY length change (no dedicated test).
+
+- 2026-12-23 07:45 grammar-engineer: 75ca15e80: MF currency string 32 bytes (HRLHLHPDF205) counted in the encoding of the literal's file via cobaltite_cobol::util::file_encoding (mark, [[override]], else sources); cobaltite-cobol now a dependency of cobaltite-semantics (Cargo.lock unchanged, --locked ok). Test currency_string_counts_bytes_of_its_file_hrlhlhpdf205_guid_8d8bb85b (marked UTF-8 copybook under SJIS, override UTF-8 under SJIS, override SJIS under UTF-8). EC2: check 0 warnings; cli project_encoding 8/8; semantics (13 binaries) + interp currency_signs ok. Open items closed.
+
 ## Result
-Done (09e7a4afd, branch t0283-member-bom). A file (program, copybook, member) beginning with X'EFBBBF' is read in UTF-8 whatever the sources' encoding (core reader read_source_file_checked/with; codes recorded as UTF-8; per-thread record of marked files, cobaltite_core::util::was_read_with_byte_order_mark). It then has UTF-8 as its own encoding (cobaltite_cobol::util::own_file_encoding): columns in UTF-8 bytes, bad bytes named as UTF-8, and the T0260 rule: non-ASCII program text refused when executing under a program of another encoding (own message naming the mark; check warns) - also for the program file itself. The mark beats an [[override]]. cobaltite format keeps such files UTF-8. LSP: encoding diagnostics name the mark; COBALTITE_ENCODING mismatch with cobaltite.toml is a warning on line 1 of the document. Docs: input.md#byte-order-mark en/zh/ja; compatibility.md SOURCE-ENCODING paragraph (one clause, 3 langs; no version-table change). Not handled: UTF-16 BOMs (documented). Outside literal claims (no running task holds them): cobaltite-core util.rs, cobaltite-parser bad_bytes/parser.rs, cli format.rs + tests. NIST not run (batch). Golden expectations unchanged.
+Done (09e7a4afd + review fixes 01d0bf773, branch t0283-member-bom). Since 01d0bf773 a marked program file runs as UTF-8, its unmarked copybooks stay in the sources' encoding (mixing rule), UTF-16 marks are refused; see log 07:40. A file (program, copybook, member) beginning with X'EFBBBF' is read in UTF-8 whatever the sources' encoding (core reader read_source_file_checked/with; codes recorded as UTF-8; per-thread record of marked files, cobaltite_core::util::was_read_with_byte_order_mark). It then has UTF-8 as its own encoding (cobaltite_cobol::util::own_file_encoding): columns in UTF-8 bytes, bad bytes named as UTF-8, and the T0260 rule: non-ASCII program text refused when executing under a program of another encoding (own message naming the mark; check warns) - also for the program file itself. The mark beats an [[override]]. cobaltite format keeps such files UTF-8. LSP: encoding diagnostics name the mark; COBALTITE_ENCODING mismatch with cobaltite.toml is a warning on line 1 of the document. Docs: input.md#byte-order-mark en/zh/ja; compatibility.md SOURCE-ENCODING paragraph (one clause, 3 langs; no version-table change). Not handled: UTF-16 BOMs (documented). Outside literal claims (no running task holds them): cobaltite-core util.rs, cobaltite-parser bad_bytes/parser.rs, cli format.rs + tests. NIST not run (batch). Golden expectations unchanged.
 
 ## Notes for others
 - 2026-12-23 06:50 pm: raised to high (user).
 - 2026-12-23 06:55 pm: dispatched from main 4bef3684a.
 - 2026-12-23 07:17 pm: commit verified (trailer, clean tree); rules-reviewer dispatched.
 - 2026-12-23 07:21 pm: review back; sent to the author: implement M1 (marked program runs as UTF-8, GUID-8D8BB85B), fix L1-L5 (L4: refuse UTF-16 BOM).
+- 2026-12-23 07:43 pm: 01d0bf773 verified; asked to close Open (CURRENCY SIGN test, override encoding) before re-review.

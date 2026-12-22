@@ -104,6 +104,7 @@ Since 2026-12-22 `.claude/` is in git (agents, rules, ledger), except `settings.
 ## Cost (user decision 2026-12-22: cost management is the PM's job)
 
 - The box is started only for a round with tests due, and terminated as soon as the batch is done; never kept up to reach the 3 h limit. A round that finishes early ends early.
+- Only the PM runs `box.sh down` (2026-12-23: an agent took the box down while two other tasks still needed it). Agents leave the box up and remove their own line from `ec2.md`.
 - Before asking the user to start a box the PM states the expected hours and cost (Spot c7a.32xlarge, Tokyo: about $1.9–2.6 per hour plus 10% tax).
 - Research and doc-only tasks run without the box; agents edit while the box starts and do not hold it idle.
 - After each round the PM records box hours and estimated cost in the ec2.md log and reports them under 成本 in 进度; month-to-date from `aws ce get-cost-and-usage` when asked or at least daily with work.

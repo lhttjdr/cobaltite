@@ -31,3 +31,4 @@ With NLS_LANG bytes (T0252), a PIC N host variable holding a character outside N
 ## Notes for others
 - 2026-12-23 06:50 pm: raised to high (user).
 - 2026-12-23 06:58 pm note (T0271 design): start after S2a (T0288); the national bind value becomes the PIC N bytes as they are (UTF-16).
+- 2026-12-23 07:55 pm: from the T0288 review: PIC N and LOB texts of the answers still go through Texts::put (silently lossy in JA16SJIS); this task removes that path.

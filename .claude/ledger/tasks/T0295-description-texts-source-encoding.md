@@ -7,7 +7,7 @@ size: M
 estimate_h: 1.5
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree: ../koopa-rs-t0295-description-texts
 branch: t0295-description-texts
 depends: T0286
@@ -30,3 +30,5 @@ Follow-up from T0286 Open (tasks/T0286-cics-texts-java-raw.md, Result). For a so
 ## Result
 
 ## Notes for others
+- 2026-12-23 07:44 pm: from the T0286 re-review: also check the manual on whether BMS NAMEL counts bytes or characters for DBCS fields (now bytes).
+- 2026-12-23 08:22 pm: dispatched from main 2871605c0 (T0286 merged).
