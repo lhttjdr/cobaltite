@@ -1,4 +1,4 @@
-# Board (updated 2026-12-23 04:08)
+# Board (updated 2026-12-23 04:20)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,7 +8,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 116/120 merged, 3 active, 0 blocked | 96% of 165.7 h | 67.7 | 6.3 h | see 进度 | 1 without estimate |
+| High priority | 116/122 merged, 3 active, 1 blocked | 95% of 168.6 h | 67.8 | 8.9 h | see 进度 | 1 without estimate |
 | Medium priority | 31/55 merged, 0 active, 3 blocked | 60% of 53.3 h | 16.6 | 21.6 h | see 进度 | 14 without estimate |
 | Low priority | 5/42 merged, 0 active, 8 blocked | 39% of 5.6 h | 1.0 | 3.4 h | see 进度 | 33 without estimate |
 
@@ -18,8 +18,10 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | --- | --- | --- | --- | --- | --- | --- |
 | [T0246](tasks/T0246-mf-p64-rtncode-size-8.md) | MF P64: execute RTNCODE-SIZE\"8\" and allow P64 runs | runtime-engineer | high | running | 0% | T0242 |
 | [T0247](tasks/T0247-mf-directive-files-encoding.md) | MF directive files: source encoding, rejected cobol.dir directives, single-quoted parameters | runtime-engineer | high | running | 0% | T0242 |
-| [T0251](tasks/T0251-procobol-raw-bytes-equal-charsets.md) | Pro*COBOL: pass bytes unchanged when client and database character sets are equal (ODPI-C and JDBC) | procobol-engineer | high | running | 0% | T0249 |
+| [T0253](tasks/T0253-oracle-free-ja16sjis-tests.md) | JA16SJIS Oracle Free container for tests, and byte-preservation tests | procobol-engineer | high | running | 0% |  |
+| [T0251](tasks/T0251-procobol-raw-bytes-equal-charsets.md) | Pro*COBOL raw bytes (a): vendor/oracle byte API and connection encoding | procobol-engineer | high | blocked | 20% | T0249 |
 | [T0127](tasks/T0127-docs-phase2-plan.md) | Docs phase 2 — split big docs, chapter folders, path rewrite (to be split) | pm | high | planned | 0% | T0125, T0126, T0069, T0060, T0061, T0106, T0107 |
+| [T0252](tasks/T0252-procobol-raw-bytes-runtime.md) | Pro*COBOL raw bytes (b): Rust runtime connects in NLS_LANG's character set and carries bytes | procobol-engineer | high | planned | 0% | T0251 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0032](tasks/done/T0032-mf-adis-checks.md) | Micro Focus screen: remaining checks against Adis | runtime-engineer | high | merged | 100% |  |
@@ -87,7 +89,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-23 04:08)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-23 04:20)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
