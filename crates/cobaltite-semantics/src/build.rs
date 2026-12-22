@@ -2009,7 +2009,6 @@ fn currency_symbol(value: &str, family: &str, by_picture_symbol: bool) -> Result
     Ok(())
 }
 
-/// Why `value` cannot be a currency string with PICTURE SYMBOL (literal-6).
 /// The encoding of the file of a node, in which it was read: UTF-8 for a file which began with the byte order mark
 /// of UTF-8, which overrides SOURCE-ENCODING (GUID-8D8BB85B); that of an `[[override]]` of the project for a copybook;
 /// else that of the sources (cobaltite_cobol::util::file_encoding, whose settings the parse of this thread left).
@@ -2018,6 +2017,7 @@ fn file_encoding(node: &Rc<Tree>) -> Option<String> {
     cobaltite_cobol::util::file_encoding(file.as_deref())
 }
 
+/// Why `value` cannot be a currency string with PICTURE SYMBOL (literal-6).
 fn currency_string(value: &str, family: &str, encoding: Option<&str>) -> Result<(), String> {
     let (excluded, page) = match family {
         "IBM" => ("+-.,", "the CURRENCY SIGN clause, p. 129-130 of the Language Reference of Enterprise COBOL 6.4"),
