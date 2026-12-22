@@ -98,7 +98,7 @@ WS-RATE = 1.0825
 
 固定格式或可变格式的一行中，有文本不知道属于哪个区时，程序不执行；只读取程序的命令改为给出警告（[evidence.md](evidence.md#characters-across-the-end-of-an-area)）：
 
-- 空格和制表符以外的字符跨过一个区的末尾：固定格式中第 6、7 或 72 列之后，可变格式中第 6、7 或 250 列之后（注释行中为第 6 或 7 列之后），TANDEM 中第 1 列之后。测试 `characters_across_the_end_of_an_area`、`characters_across_in_copybooks_and_warnings`、`variable_format_ends_at_column_250`。
+- 空格和制表符以外的字符跨过一个区的末尾：固定格式中第 6、7 或 72 列之后，可变格式中第 6、7 或 250 列之后（注释行中为第 6 或 7 列之后），TANDEM 中第 1 列之后。固定格式的 Pro\*COBOL 块中的行改用 Pro\*COBOL 的规则（[块中的区边界](#procobol-block-area-ends)）。测试 `characters_across_the_end_of_an_area`、`characters_across_in_copybooks_and_warnings`、`variable_format_ends_at_column_250`。
   - 列按字节计数时（MF、IBM 和 GC，以及 Pro\*COBOL），没有找到说明编译器把这样被分开的字符归入哪个区的页面。Micro Focus 从 Object COBOL 4.1 查到 Visual COBOL 12.0，只说明程序员要保证 DBCS 代码的两半不被分开（HRLHLHDBCS01S015；Server Express 4.0 SP2，`lhdbcs01.htm`），以及 B 区按字节到第 72 列为止（COBCH0570，`qfg1742953180060`）；Enterprise COBOL 不允许 DBCS 的字、字面量和注释延续到下一行（SC27-8713-03，第 12、48、58 和 117 页）；对 GC，cobc 3.2 在 `-std=default`、`mf` 和 `ibm` 下，第 6 或 7 列之后拒绝这样的行（“invalid indicator”），第 72 列之后保留该字符的前几个字节，这些字节不是字符：在字面量之外是未定义的字，在续写的字面量中被编译进去（实测，EUC-JP 和 Shift_JIS 与 UTF-8 相同）。
   - 在 MF、IBM 和 GC 中，这样被分开的 UTF-8 字符同样被拒绝（测试 `utf8_characters_across_an_area_are_refused`）。Micro Focus 对被分开的 UTF-8 字节序列没有规定；IBM COBOL for Linux on x86 不允许含多字节字符的字和字面量延续到下一行（SC28-3117-01，第 12 和 48 页）；cobc 3.2 在第 6 或 7 列之后报“invalid indicator”，在第 72 列（可变格式中为第 250 列）之后保留该字符的前几个字节，它们不再构成字符（实测）。Cobaltite 不执行这样的字节。
   - 其他情况（ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO）下，这种字符的列数是 Cobaltite 自己的约定，全角字符两列，这些方言的手册没有给出。拒绝依据的是这个约定，而不是上面的页面。
@@ -952,6 +952,12 @@ COPY 的副本文件中的 `EXEC SQL`（或 ORACLE、TOOLS、IAF）块被拒绝�
 - `EXEC SQL INCLUDE` 成员中的 `EXEC SQL` 照常执行；只在注释或字面量中写有 EXEC SQL 的副本文件也照常执行。不指定 `--sql oracle` 时没有变化。副本文件中不被编译的 `$IF` 分支里的块不被拒绝，因为编译器在那里丢弃它。
 - Micro Focus 的 `PREPROCESS(cobsql)` 不在此列：其程序目前整体被拒绝。
 - 条目在 COPY 副本文件中的宿主变量，在 SQL 语句使用它时被拒绝，因为同一句话禁止在那里写“definitions of Host variables”。指示变量、含有来自副本文件的项的组、成员中的副本文件同样适用，DECLARE_SECTION=YES 和 NO 都一样，因为预编译器无论如何都不读这个条目。消息指出副本文件和条目所在的行。没有被 SQL 语句使用的副本文件数据项仍归编译器处理（测试 `pro_cobol_host_variables_in_a_copybook_of_copy`）。
+- 出于同样的原因，在找到名字的程序（有该名字的最内层程序）中，COPY 副本文件中的数据项不会让 Pro\*COBOL 认为宿主变量名有歧义。但它选中的条目在其生成的代码中对 COBOL 编译器也必须唯一：生成代码以 `CALL "SQLADR" USING item IN group ...` 传递宿主变量，用它解析到的组来限定（README bug 634854、693570、631374；[evidence.md](evidence.md#procobol-areas-tabs-host-whenever)）。编译器要求一组其他条目都没有的限定（Object COBOL 4.1，2.6.5.1；Enterprise Developer 2.1，HRLHLHCLANU045F001）。测试 `host_name_in_source_group_with_copy_twins_passes`、`host_name_level01_with_copy_twins_is_refused`、`host_name_group_outside_declare_section_is_not_a_qualifier`、`pro_cobol_host_variables_in_a_copybook_of_copy`：
+  - 程序或 `EXEC SQL INCLUDE` 成员中的一个条目，位于 Pro\*COBOL 读取的组之下，且这些组名使它相对所有条目（含 COPY 中的）唯一（`G-PROG.H` 与 `G-COPY.H`）：照常执行；
+  - 副本文件中有同名项的 01 级数据项、其组 Pro\*COBOL 看不到的数据项（组在副本文件中，或 DECLARE_SECTION=YES 或 MODE=ANSI 时在声明节之外），或组不能使它唯一：拒绝，并指出限定规则；
+  - Pro\*COBOL 读取的条目有两个：有歧义，PCB-00224（Error Messages 9.2，A96525-01，p. 43-9）；
+  - 只在副本文件中：按上文拒绝。嵌套程序中，外层程序的 GLOBAL 数据项不能代替它们；DECLARE_SECTION=YES 且声明节中只有副本文件的条目时也拒绝。
+  - 两点推断，没有哪一页明说：01 级数据项生成时不带限定（例子只显示组）；COPY 副本文件中的组不进入限定链（依据 GUID-0499C071，bug 634854 对声明节之外的组表明了同样的做法）。
 
 | 取值 | 手册 | Cobaltite 的做法 |
 |---|---|---|
@@ -973,18 +979,29 @@ IRECLEN，即输入行的长度，按各版指南所写的接受。ORECLEN，即
 | 与 ORECLEN | “The value you specify for IRECLEN should not exceed the value of ORECLEN”（同上各页）；ORECLEN 默认 80（26，GUID-0CB1B401） | IRECLEN 大于 ORECLEN 时拒绝（用户于 2026-12-22 决定）。FORMAT=VARIABLE 的例子给了 IRECLEN=300 而没有给 ORECLEN（26，GUID-B871F7A4），与此矛盾；在这里它需要 ORECLEN=300 或更大 |
 
 - 第 IRECLEN 列之后的文本被拒绝，因为没有哪一页说明 Pro\*COBOL 怎样处理它。FORMAT=ANSI 且取默认值 80 时，一行的第 73 到 80 列是标识区，其后不能再有文本。
-- 没有哪一页说明制表符之后的文本在哪一列，所以 EXEC SQL 块中的行含有制表符时被拒绝，Micro Focus 已把它换成空格时也一样。
+- 没有哪一页说明制表符之后的文本在哪一列，所以 EXEC SQL 块中的行含有制表符时被拒绝，Micro Focus 已把它换成空格时也一样，即使只换成一个空格。块中注释行第 7 列之后的制表符被接受，因为那里的文本全是注释（[见下](#procobol-block-area-ends)）。
 - 列、IRECLEN 和 ORECLEN 按读取源程序所用编码（`--encoding`）的字节计数，这是用户于 2026-12-22 的决定。依据是间接的，没有哪一页对输入行这样说（[evidence.md](evidence.md#procobol-multibyte-columns)）：
   - bug 265143 和 606918（8.0.5 与 10.1 的 README）按字节截断生成的行：“72 *bytes* not columns”；
   - Pro\*C 把源程序按 NLS_LANG 字符集的字节读取（COMP_CHARSET，Pro\*C/C++ 9.2）；
   - 编码区“can be overridden by your compiler's rules”（26，GUID-776F3ADD）。
 - 因此 Shift_JIS 或 EUC 的行在字节数放得下时可以执行：文本按字节不超过第 IRECLEN 列。Cobaltite 读取这样的源程序时也按字节计数（[源程序的编码](#源程序的编码)），所以 EUC 的半角片假名占两列，块中其后的文本可能移到第 73 到 80 列而被忽略；同一行在 Shift_JIS 中仍在 B 区（测试 `pro_cobol_columns_of_euc_and_shift_jis`；[evidence.md](evidence.md#euc-halfwidth-kana-columns)）。
-- 跨过块中区边界的字符，如占第 72 和 73 列的全角字符或 Shift_JIS 的 §，被拒绝，因为没有哪本指南说明 Pro\*COBOL 把它算入哪个区。字节数不明的字符（U+FFFD，代表不成字符的字节，或编码中没有的字符，如 Shift_JIS 中的 U+FFE8 到 U+FFEE）在任何行都被拒绝，因为其后文本的列不明。
+- 块中一行里跨过 6/7、7/8 或 72/73 列的字符，如占第 72 和 73 列的全角字符或 Shift_JIS 的 §，被拒绝，因为没有哪本指南说明 Pro\*COBOL 把它算入哪个区（不拒绝的情形见[注释行与区边界](#procobol-block-area-ends)）。字节数不明的字符（U+FFFD，代表不成字符的字节，或编码中没有的字符，如 Shift_JIS 中的 U+FFE8 到 U+FFEE）在任何行都被拒绝，因为其后文本的列不明。
 - 按 UTF-8 读取的源程序从 11.1 起只能有 ASCII，注释也一样：“Pro*COBOL does not support source code written with Unicode. If you want to set UTF8 to locale, source code should be written with only ASCII code”（11.1，B28428-03，4-30；26，GUID-E8EED541）。没有版本的 kind 也按此规则。11.1 之前（`oracle:10.2` 及更早），UTF-8 的行和其他编码一样按字节计数。Cobaltite 读取 Pro\*COBOL 的源程序时也按 UTF-8 的字节计列，所以只拒绝 IRECLEN 之后的文本和块中跨过某区末尾的字符。
 - 项目没有给出 `format` 时，FORMAT=VARIABLE 按每个文件自己的 `sql` 和选项（包括 `--precompiler-option`）决定其格式；其他预编译器，或不含 FORMAT=VARIABLE 的选项，保持 `[source]` 的格式。
 - VARIABLE 的 253 列只在“with the FORMAT=VARIABLE IRECLEN=300 options”时成立。Cobaltite 自己的 VARIABLE 格式到第 250 列为止（见 [compatibility.md](compatibility.md)），这一界限不以 Oracle 的任何页为依据：IRECLEN 更大时，第 250 列之后的文本按这一界限被拒绝。
 - FORMAT 一页把其余的交给平台：“The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler.”
 - 测试：`comp5_is_refused`、`format_values`、`ireclen_values` 和 `input_line_problems_by_format_and_ireclen`、`input_line_problems_by_counting`（crates/cobaltite-rules），`oracle_options`（crates/cobaltite-interp/tests/sql），`pro_cobol_format_and_ireclen` 和 `pro_cobol_line_rules_in_include_members`（apps/cobaltite-cli/tests/input.rs），`pro_cobol_format_variable`（crates/cobaltite-project）。
+
+<a id="procobol-block-area-ends"></a>
+
+在 EXEC SQL 块中，只有三处区边界会改变 Pro\*COBOL 读到的内容：6/7、7/8 和 72/73。注释行第 7 列之后不检查，SQL 注释中跨过 72/73 的字符照常读取（[evidence.md](evidence.md#procobol-areas-tabs-host-whenever)）。
+
+- **11/12，A 区的末尾。** 不检查。EXEC SQL 应写在 B 区，“columns 12 through 72”（26，Coding Areas，GUID-776F3ADD；19c，2.2.4，2-10），但关于 A 区的唯一消息只管关键字从哪里开始：“PCB-00403 EXEC statement cannot begin in Area A”（Error Messages 9.2，A96525-01，p. 43-19；11.2，E17766-03，p. 108-15）。多字节字符绝不会是 EXEC 的 E，所以在哪个区读起来都一样。
+- **注释行。** 块中第 7 列（按字节计）为 `*` 的行，不检查区边界，也不检查第 7 列之后的制表符：“COBOL comment lines start with an asterisk (*) in the indicator area”（26，Comments，GUID-EA15DD4C；19c，2.2.6，2-10），所以其文本全是注释。第 7 列之前的制表符仍会移动指示区，因而被拒绝。第 7 列为 `/` 的行按 SQL 文本检查，因为该页只提到星号。
+- **SQL 注释。** SQL 注释中跨过 72/73 的字符照常读取：本行在字面量之外以 `--` 或 `*>` 开始的注释，或 `/* ... */` 之中，包括在块中前面某行开始的。无论 Pro\*COBOL 保留哪些字节，注释都没有意义，因为“columns 73 through 80 are ignored”（8.0.5，3-2）。只有第 8 到 72 列能开始或结束注释。字面量只能在续行上从其引号起延续到下一行（26，Continuation Lines，GUID-11119814；19c，2.2.7，2-10），Cobaltite 也这样读。END-EXEC 之后是 COBOL 文本（“END-EXEC.    -- illegal Comment”，GUID-EA15DD4C），那里不认注释。
+- **仍然拒绝：** 任何行中跨过 6/7 或 7/8 的字符；在字面量中、单词中（`:A--B` 这样单词内的 `--` 不开始注释）或 END-EXEC 之后跨过 72/73 的字符。
+- **COBOL 一侧。** Pro\*COBOL 在编译器读取源程序之前把块中的行变成注释，所以为编译器做的列检查（[源程序的编码](#源程序的编码)）把固定格式块中各行跨过区边界的字符交给上面的规则。这类行只有一条规则，两个检查不会不一致。
+- 测试：`pro_cobol_comment_lines_of_a_block_have_no_area_check`、`pro_cobol_multibyte_across_72_in_an_sql_comment_is_read` 和 `pro_cobol_sql_comments_over_lines_of_a_block`（crates/cobaltite-rules），`pro_cobol_comment_lines_of_a_block_are_read`（apps/cobaltite-cli/tests/input.rs，经由 `run`）。
 
 ### Pro\*COBOL 的数据库
 

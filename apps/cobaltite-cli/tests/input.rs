@@ -1050,6 +1050,59 @@ fn pro_cobol_refuses_a_character_across_an_area_once() {
     assert!(!all.contains("where an area of the format FIXED ends"), "{all}");
 }
 
+/// Comment lines of a block of EXEC SQL are comment after column 7, "COBOL comment lines start with an
+/// asterisk (*) in the indicator area" (Comments, GUID-EA15DD4C; 19c, 2.2.6, 2-10): テ across columns 11/12
+/// or 72/73 and a tab after column 7 change nothing there, and the program runs. Pro*COBOL checks area A in a
+/// block only for where EXEC begins (PCB-00403, Error Messages 9.2, A96525-01, p. 43-19). `/` in column 7 is
+/// not such a line (the page names only the asterisk), and a tab in SQL text is refused, also where it became
+/// one space.
+#[test]
+fn pro_cobol_comment_lines_of_a_block_are_read() {
+    let p = Place::new("pro-cobol-comments");
+    p.write("in.toml", "format = 1\n[[sql]]\nstatement = 'DELETE FROM T WHERE ID = 1'\nsqlcode = 0\n");
+    let head = fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n    EXEC SQL INCLUDE SQLCA END-EXEC.\nPROCEDURE DIVISION.");
+    // テ in Shift_JIS, X'8365'.
+    let te: &[u8] = b"\x83\x65";
+    let block = |comment: &[u8]| -> Vec<u8> {
+        [head.as_bytes(), b"           EXEC SQL DELETE FROM T\n", comment, b"           WHERE ID = 1\n", fixed("    END-EXEC.\n    DISPLAY 'C'.\n    STOP RUN.").as_bytes()].concat()
+    };
+    let at_11 = [b"      *   ".as_slice(), te, b" COMMENT\n"].concat();
+    let at_72 = [format!("{:<71}", "      * COMMENT").as_bytes(), te, b"\n"].concat();
+    // A tab in column 10, which moves the text after it (to column 17 with SOURCETABSTOP"8" of MF).
+    let tab = b"      *  \tCOMMENT AFTER A TAB\n".to_vec();
+    // テ across 72/73 in a comment of SQL: after `--`, and on a line inside `/* ... */` opened on the line
+    // before (GUID-EA15DD4C; "columns 73 through 80 are ignored", 8.0.5, 3-2). The check of the columns for the
+    // compiler leaves lines of a block to the one of Pro*COBOL, which comments them out (input.md,
+    // procobol-block-area-ends).
+    let dashes = [format!("{:<71}", "               -- COMMENT").as_bytes(), te, b"\n"].concat();
+    let open = [b"               /* START\n".as_slice(), format!("{:<71}", "                  GOES ON").as_bytes(), te, b"\n                  END */\n"].concat();
+    for (what, comment) in [("11/12", at_11), ("72/73", at_72), ("tab", tab), ("--", dashes), ("/* */", open)] {
+        std::fs::write(p.0.join("p.cob"), block(&comment)).unwrap();
+        // MF names the rules of its run which are assumed, and nothing else.
+        let mf = "What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names\n";
+        for (dialect, expected) in [(&[][..], ""), (&["--dialect", "MF"][..], mf)] {
+            let (code, out, messages) = p.run(&[&["run", "--preprocess", "--input", "in.toml", "--sql", "oracle", "--encoding", "Shift_JIS"], dialect, &["p.cob"]].concat());
+            assert_eq!((code, out.as_str(), messages.as_str()), (0, "C\n", expected), "{what} {dialect:?}");
+        }
+    }
+    // テ across 72/73 after a comment of SQL which the line closed, or in a literal: refused, by Pro*COBOL's message.
+    let across = "in columns 72 to 73 counted in bytes of Shift_JIS, across the end of an area";
+    for text in ["               /* A */ AND B = 1 ", "               AND B = '-- ", "      / COMMENT"] {
+        std::fs::write(p.0.join("p.cob"), block(&[format!("{text:<71}").as_bytes(), te, b"\n"].concat())).unwrap();
+        let (code, _, messages) = p.run(&["run", "--preprocess", "--input", "in.toml", "--sql", "oracle", "--encoding", "Shift_JIS", "p.cob"]);
+        assert!(code != 0 && messages.contains(across) && !messages.contains("where an area of the format FIXED ends"), "{text}: {code} {messages}");
+    }
+    // A tab in the SQL text of the block stays refused: in column 12, and in column 16, where SOURCETABSTOP"8"
+    // of MF makes it one space.
+    for line in [&b"           \tAND 1 = 1\n"[..], &b"           AND \t1 = 1\n"[..]] {
+        std::fs::write(p.0.join("p.cob"), block(line)).unwrap();
+        for dialect in [&[][..], &["--dialect", "MF"][..]] {
+            let (code, _, messages) = p.run(&[&["run", "--preprocess", "--input", "in.toml", "--sql", "oracle"], dialect, &["p.cob"]].concat());
+            assert!(code != 0 && messages.contains("line 8: not supported: a tab in a line of EXEC SQL of Pro*COBOL"), "{dialect:?}: {code} {messages}");
+        }
+    }
+}
+
 /// Where the columns are bytes (MF HRCDRHCDIRCH, IBM SC27-8713-03, p. 809, GnuCOBOL measured), a character
 /// whose bytes are not known makes the area of the text after it unknown, and is refused before the
 /// end of column 72: one of JIS X 0212 in EUC-JP (three bytes, which encoding_rs decodes and never
@@ -1491,6 +1544,72 @@ fn pro_cobol_host_variables_in_a_copybook_of_copy() {
     // In the program.
     program("01 H PIC X(5).", select);
     runs(&[]);
+
+    // Two entries in the program and one in a copybook: ambiguous among those Pro*COBOL reads (PCB-00224, Error
+    // Messages 9.2, A96525-01, p. 43-9).
+    p.write("HG.cpy", "       01 G-COPY.\n           05 H PIC X(5).\n");
+    let qualified = "    EXEC SQL SELECT A INTO :H FROM T END-EXEC.\n    DISPLAY H OF G-PROG.";
+    program("01 G-PROG.\n    05 H PIC X(5).\n01 G-TWO.\n    05 H PIC X(5).\nCOPY HG.", qualified);
+    let (code, out, messages) = run(&[]);
+    assert!(code != 0 && out.is_empty() && messages.contains("H is ambiguous: it has 2 definitions; Pro*COBOL refuses it with PCB-00224"), "{code} {out} {messages}");
+    // A nested program whose H is only in a copybook: that one, refused; the GLOBAL H of the program around it
+    // does not stand in for it.
+    let nested = fixed(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n    EXEC SQL INCLUDE SQLCA END-EXEC.\n\
+         01 H PIC X(5) GLOBAL.\nPROCEDURE DIVISION.\n    CALL 'N'.\n    DISPLAY 'C'.\n    STOP RUN.\n\
+         IDENTIFICATION DIVISION.\nPROGRAM-ID. N.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\nCOPY HV.\nPROCEDURE DIVISION.\n    EXEC SQL SELECT A INTO :H FROM T END-EXEC.\n    EXIT PROGRAM.\n\
+         END PROGRAM N.\nEND PROGRAM P.",
+    );
+    p.write("p.cob", &nested);
+    refused(&[], "the host variable H, declared in a copybook of COPY (", "HV.cpy: line 2), which Pro*COBOL does not read");
+    // DECLARE_SECTION=YES with only the one of the copybook in the Declare Section: that one, which is refused.
+    program("    EXEC SQL BEGIN DECLARE SECTION END-EXEC.\nCOPY HG.\n    EXEC SQL END DECLARE SECTION END-EXEC.\n01 G-PROG.\n    05 H PIC X(5).", qualified);
+    refused(&["--precompiler-option", "DECLARE_SECTION=YES"], "the host variable H, declared in a copybook of COPY (", "HG.cpy: line 2), which Pro*COBOL does not read");
+}
+
+/// A host name whose twins are in copybooks of COPY, run with `storage` in the Working-Storage Section, `HV.cpy`
+/// (`01 H`) and `HG.cpy` (`01 G-COPY. 05 H`), and SELECT A INTO :H.
+fn run_host_twins(dir: &str, storage: &str, more: &[&str]) -> (i32, String, String) {
+    let p = Place::new(dir);
+    p.write("in.toml", "format = 1\n[[sql]]\nstatement = 'SELECT A ...'\nrows = [['ABCDE']]\n");
+    p.write("HV.cpy", "      * HOST VARIABLES\n       01 H PIC X(5).\n");
+    p.write("HG.cpy", "       01 G-COPY.\n           05 H PIC X(5).\n");
+    let head = fixed(&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n    EXEC SQL INCLUDE SQLCA END-EXEC.\n{storage}\nPROCEDURE DIVISION."));
+    p.write("p.cob", &format!("{head}{}", fixed("    EXEC SQL SELECT A INTO :H FROM T END-EXEC.\n    DISPLAY 'C'.\n    STOP RUN.")));
+    p.run(&[&["run", "--preprocess", "-I", ".", "--input", "in.toml", "--sql", "oracle"], more, &["p.cob"]].concat())
+}
+
+/// Pro*COBOL takes the entry in the program, as it does not parse COPY (GUID-0499C071), and its generated code
+/// names it `H IN G-PROG` by the group it parsed (`CALL "SQLADR" USING item IN group`, README bugs 634854 and
+/// 631374; Japanese README of 11.1, E05740-04). That set of qualifiers is unique for the compiler
+/// (HRLHLHCLANU045F001; Object COBOL 4.1, 2.6.5.1), so the program runs.
+#[test]
+fn host_name_in_source_group_with_copy_twins_passes() {
+    let storage = "01 G-PROG.\n    05 H PIC X(5).\nCOPY HG.";
+    assert_eq!(run_host_twins("host-twins-group", storage, &[]), (0, "C\n".into(), String::new()));
+}
+
+/// An item of level 01 is generated without qualifiers (inferred from README bugs 634854 and 631374, which show
+/// only groups as qualifiers), and no qualifiers are unique where a copybook of COPY has the same name
+/// (HRLHLHCLANU045F001): refused, with its own reason.
+#[test]
+fn host_name_level01_with_copy_twins_is_refused() {
+    for (dir, storage) in [("host-twins-01", "01 H PIC X(5).\nCOPY HV."), ("host-twins-01-group", "01 H PIC X(5).\nCOPY HG.")] {
+        let (code, out, messages) = run_host_twins(dir, storage, &[]);
+        assert!(code != 0 && out.is_empty() && messages.contains("H has 2 definitions: Pro*COBOL takes one") && messages.contains("HRLHLHCLANU045F001") && messages.contains("634854"), "{storage}: {code} {out} {messages}");
+    }
+}
+
+/// With DECLARE_SECTION=YES only the groups inside the Declare Section qualify the generated name: bug 634854
+/// (MODE=ANSI, a Declare Section below `01 EMP-REC-VARS. 10 EMP-REC.`) was fixed to `EMP-NAME-LEN IN EMP-NAME`
+/// (Japanese README of 11.1, E05740-04). So G-PROG, outside, does not tell H apart from G-COPY.H: refused. Without
+/// the option it does, and the program runs.
+#[test]
+fn host_name_group_outside_declare_section_is_not_a_qualifier() {
+    let storage = "01 G-PROG.\n    EXEC SQL BEGIN DECLARE SECTION END-EXEC.\n    05 H PIC X(5).\n    EXEC SQL END DECLARE SECTION END-EXEC.\nCOPY HG.";
+    let (code, out, messages) = run_host_twins("host-twins-declare", storage, &["--precompiler-option", "DECLARE_SECTION=YES"]);
+    assert!(code != 0 && out.is_empty() && messages.contains("H has 2 definitions: Pro*COBOL takes one"), "{code} {out} {messages}");
+    assert_eq!(run_host_twins("host-twins-declare-no", storage, &[]), (0, "C\n".into(), String::new()));
 }
 
 /// PREPROCESS(cobsql) of Micro Focus makes the precompiler of Oracle, Pro*COBOL, run (qfm1742952511753), so it

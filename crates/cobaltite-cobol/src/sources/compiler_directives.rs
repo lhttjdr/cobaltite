@@ -102,6 +102,12 @@ struct PrecompilerLines {
     problems: Vec<(LineProblem, usize)>,
     /// Each line with a problem which is refused.
     refused: Vec<RefusedLine>,
+    /// Each line of a block in fixed format which the check read, by its file and number: see
+    /// [`CompilerDirectives::precompiler_block_lines`].
+    block: Vec<(Option<String>, i32)>,
+    /// Whether the line last read in a block left a comment of the precompiler open (`/* ... */` of SQL),
+    /// as the check tells.
+    in_comment: bool,
 }
 
 /// A line with a [`LineProblem`] which is refused, see [`CompilerDirectives::precompiler_refused_lines`].
@@ -125,8 +131,12 @@ pub struct PrecompilerLine<'a> {
     pub text: &'a [char],
     /// Whether it is in a block of the precompiler, from `EXEC SQL` (or ORACLE, TOOLS, IAF) to `END-EXEC`.
     pub in_block: bool,
-    /// Whether it had a tab, which may have become spaces already.
-    pub tab: bool,
+    /// Where its first tab was, if it had one, which may have become spaces already: the index in `text`
+    /// of the first character which it became, or of the tab itself.
+    pub tab: Option<usize>,
+    /// Whether it starts in a comment which a line before in the block left open, as the check told of
+    /// that line (`/* ... */` of SQL for Pro*COBOL).
+    pub in_comment: bool,
     /// Whether it is a line of a copybook, which the precompiler does not read, where a block starts:
     /// only such lines of copybooks are handed over, see [`CompilerDirectives::with_precompiler_lines`].
     pub in_copybook: bool,
@@ -142,7 +152,8 @@ pub struct LineProblem {
     pub refused: bool,
 }
 
-type LineCheck = Box<dyn Fn(&PrecompilerLine) -> Vec<LineProblem>>;
+/// What a check of a [`PrecompilerLine`] gives: its problems, and whether the line leaves a comment open.
+type LineCheck = Box<dyn Fn(&PrecompilerLine) -> (Vec<LineProblem>, bool)>;
 
 /// Where a line is, as for the blocks of `EXEC` which a precompiler takes.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -191,8 +202,9 @@ impl CompilerDirectives {
     /// GUID-0499C071; 10.2, 2-10). Of a copybook only a line where a block of the precompiler starts is
     /// handed over, with `in_copybook`: the precompiler does not see that block either, and the compiler
     /// would get it as it is. See [`CompilerDirectives::precompiler_problems`].
-    pub fn with_precompiler_lines(self, check: impl Fn(&PrecompilerLine) -> Vec<LineProblem> + 'static) -> CompilerDirectives {
-        CompilerDirectives { precompiler_lines: Some(PrecompilerLines { check: Box::new(check), problems: Vec::new(), refused: Vec::new() }), ..self }
+    pub fn with_precompiler_lines(self, check: impl Fn(&PrecompilerLine) -> (Vec<LineProblem>, bool) + 'static) -> CompilerDirectives {
+        let lines = PrecompilerLines { check: Box::new(check), problems: Vec::new(), refused: Vec::new(), block: Vec::new(), in_comment: false };
+        CompilerDirectives { precompiler_lines: Some(lines), ..self }
     }
 
     /// The members which the precompiler copies in itself: their lines are checked as those of the
@@ -222,6 +234,15 @@ impl CompilerDirectives {
     /// same line is not refused twice for the same reason ([`crate::sources::ProgramArea::problems_but`]).
     pub fn precompiler_refused_lines(&self) -> &[RefusedLine] {
         self.precompiler_lines.as_ref().map_or(&[], |l| &l.refused)
+    }
+
+    /// The lines of blocks in fixed format which the precompiler read, by file and number. Their columns
+    /// are the precompiler's to check: it comments the lines of a block out before the compiler reads the
+    /// source, so [`crate::sources::ProgramArea::problems_but`] leaves a character across the end of an
+    /// area there to the check of [`CompilerDirectives::with_precompiler_lines`], which refuses it where
+    /// the precompiler would read it otherwise, and the two cannot differ.
+    pub fn precompiler_block_lines(&self) -> &[(Option<String>, i32)] {
+        self.precompiler_lines.as_ref().map_or(&[], |l| &l.block)
     }
 
     /// Lines of free format which are indented and start with `$SET`, `$IF`, `$ELSE`, `$ELSE-IF`, `$ELIF`, `$END`,
@@ -291,14 +312,23 @@ impl CompilerDirectives {
         if text.iter().all(|c| c.is_whitespace()) {
             return;
         }
-        // A tab which became spaces leaves a range of its place for each of them.
-        let tab = tokens.iter().any(|t| t.text().contains('\t') || t.ranges().windows(2).any(|r| r[0].start.position_in_file == r[1].start.position_in_file));
+        // A tab which became spaces leaves a range at its place for each of them (Position::is_tab), also
+        // where it became one space.
+        let tab = tokens.iter().any(|t| t.text().contains('\t') || t.ranges().iter().any(|r| r.start.is_tab()));
+        // Where it was, by the place of each character; at the start of the line where that is not found.
+        let tab = tab.then(|| first_tab(&tokens).unwrap_or(0));
         let in_block = self.precompiled.is_some_and(|e| e.inside || exec_after(line, self.format, e).touched);
-        let facts = PrecompilerLine { format: self.format, text: &text, in_block, tab, in_copybook };
+        let facts = PrecompilerLine { format: self.format, text: &text, in_block, tab, in_comment: in_block && lines.in_comment, in_copybook };
         // As the lines of a copybook or member name it (ProgramArea::problems).
         let resource = first.start().resource_name().map(str::to_string);
         let at = format!("{}line {}", resource.as_deref().map(|r| format!("{r}: ")).unwrap_or_default(), first.start().linenumber);
-        for problem in (lines.check)(&facts) {
+        let (problems, open) = (lines.check)(&facts);
+        // A comment goes on only while the block does.
+        lines.in_comment = open && self.precompiled.is_some_and(|e| exec_after(line, self.format, e).inside);
+        if in_block && !in_copybook && self.format == SourceFormat::FIXED {
+            lines.block.push((resource.clone(), first.start().linenumber));
+        }
+        for problem in problems {
             if problem.refused {
                 let text = format!("{at}: {}", problem.text);
                 lines.refused.push(RefusedLine { resource: resource.clone(), line: first.start().linenumber, kind: problem.kind, text });
@@ -652,6 +682,22 @@ fn cards_after(line: &[Data], card: bool, before: bool) -> bool {
         return before;
     }
     words.windows(2).any(|w| w[0] == "END" && w[1] == "PROGRAM")
+}
+
+/// The index in the text of the tokens of a line of the first character which a tab became: a tab kept as
+/// it is, or the first of the spaces of a tab padded to its stop, which all start at the place of the tab
+/// (`Position::is_tab`), also where it is one space.
+fn first_tab(line: &[&TokenRef]) -> Option<usize> {
+    let mut index = 0;
+    for t in line {
+        for (i, c) in t.text().chars().enumerate() {
+            if c == '\t' || tokens::subtoken(t, i, i + 1).start().is_tab() {
+                return Some(index);
+            }
+            index += 1;
+        }
+    }
+    None
 }
 
 /// Where the line after this one is, as for the blocks of a precompiler, when this one was at

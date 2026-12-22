@@ -244,8 +244,12 @@ pub struct InputLine<'a> {
     pub text: &'a [char],
     /// Whether it is in a block from `EXEC SQL` (or ORACLE, TOOLS, IAF) to `END-EXEC`.
     pub in_block: bool,
-    /// Whether it had a tab.
-    pub tab: bool,
+    /// Where its first tab was, if it had one: the index in `text` of the first character which the tab
+    /// became (or of the tab itself, where it was kept).
+    pub tab: Option<usize>,
+    /// Whether it starts in a comment `/* ... */` of SQL which a line before in the block left open, as
+    /// [`input_line_check`] tells of that line.
+    pub in_comment: bool,
     /// The encoding in which the source is read (`--encoding`); `None` is UTF-8.
     pub encoding: Option<&'a str>,
     /// Whether it is a line of a copybook of COPY where a block of EXEC SQL (or ORACLE, TOOLS, IAF)
@@ -277,25 +281,35 @@ pub type InputLineProblem = (&'static str, String, bool);
 /// - The format: with FORMAT=ANSI only FIXED, whose program text ends at column 72 as area B of ANSI
 ///   does (Coding Areas, GUID-776F3ADD; 10.2, 2-8); with FORMAT=VARIABLE only VARIABLE.
 /// - Text after column IRECLEN (GUID-251BA944), and after column 250, where Cobaltite's VARIABLE ends.
-/// - A tab in a block of EXEC SQL, as no page tells its column.
+/// - A tab in a block of EXEC SQL, as no page tells its column, but one after column 7 of a comment line
+///   (`comment_line`), whose text means nothing in any column.
 /// - Columns count bytes of the encoding of the source (the user's decision of 2026-12-22, on indirect
 ///   evidence: the fixed bugs 265143 and 606918 cut lines by bytes, Pro*C reads its source as bytes of
 ///   NLS_LANG by COMP_CHARSET, and GUID-776F3ADD leaves the format of lines to the compiler; evidence.md,
 ///   procobol-multibyte-columns): text after IRECLEN in bytes, and in a block in FIXED a character
-///   across the end of an area. Cobaltite reads the columns of a source in Shift_JIS or EUC as bytes too,
-///   as Micro Focus, IBM and GnuCOBOL count them (evidence.md, euc-halfwidth-kana-columns), so a
-///   katakana of half width in EUC takes two columns and is no longer refused for that.
+///   across one of the ends of areas which change what Pro*COBOL reads (`straddle`). Cobaltite reads
+///   the columns of a source in Shift_JIS or EUC as bytes too, as Micro Focus, IBM and GnuCOBOL count
+///   them (evidence.md, euc-halfwidth-kana-columns), so a katakana of half width in EUC takes two columns
+///   and is no longer refused for that.
 /// - In UTF-8: from 11.1 on any character which is not ASCII (GUID-E8EED541); before, its bytes as in
 ///   any other encoding, which is how Cobaltite reads a source of Pro*COBOL as well
 ///   (`Dialect::counts_bytes`), so no line is read in other columns than Pro*COBOL's.
 pub fn input_line_problems(lines: InputLines, line: &InputLine) -> Vec<InputLineProblem> {
+    input_line_check(lines, line).0
+}
+
+/// The same as [`input_line_problems`], and whether the line leaves a comment `/* ... */` of SQL open
+/// in a block in FIXED, which the next line gets as [`InputLine::in_comment`]: "SQL statements can
+/// contain C-style comments (/* ... */)" (Comments, 26, GUID-EA15DD4C; 19c, 2.2.6, 2-10), and nothing
+/// limits them to one line. A comment line leaves it as it was; a line without text too.
+pub fn input_line_check(lines: InputLines, line: &InputLine) -> (Vec<InputLineProblem>, bool) {
     // Pro*COBOL does not read a copybook of COPY, so only that is told of its lines.
     if line.in_copybook {
-        return vec![("copybook", EXEC_IN_COPYBOOK.to_string(), true)];
+        return (vec![("copybook", EXEC_IN_COPYBOOK.to_string(), true)], false);
     }
     let mut out = Vec::new();
     // A line without text is the same in all formats.
-    let Some(end) = line.text.iter().rposition(|c| !c.is_whitespace()) else { return out };
+    let Some(end) = line.text.iter().rposition(|c| !c.is_whitespace()) else { return (out, line.in_comment) };
     let wanted = if lines.variable { "VARIABLE" } else { "FIXED" };
     let format = line.format;
     if format != wanted {
@@ -303,15 +317,19 @@ pub fn input_line_problems(lines: InputLines, line: &InputLine) -> Vec<InputLine
             true => format!("not supported: a line of Pro*COBOL in the format {format} with FORMAT=VARIABLE, which is the format VARIABLE (26, GUID-B054DAC4, GUID-B871F7A4); read the source with --format VARIABLE, or format = \"variable\" in [source]"),
             false => format!("not supported: a line of Pro*COBOL in the format {format} with FORMAT=ANSI, which is the default (26, GUID-B054DAC4; 10.2, 14-16): its area B ends at column 72 (26, Coding Areas, GUID-776F3ADD; 10.2, 2-8), as in the format FIXED; read the source with --format FIXED, or give FORMAT=VARIABLE (from 11.1 on) with --format VARIABLE"),
         }, true));
-        return out;
+        return (out, false);
     }
-    if line.tab && line.in_block {
-        out.push(("tab", "not supported: a tab in a line of EXEC SQL of Pro*COBOL, as no guide tells in which column the text after it is (Coding Areas, GUID-776F3ADD; IRECLEN, GUID-251BA944)".to_string(), true));
+    // A comment line, by `*` in column 7 (Comments, 26, GUID-EA15DD4C; 19c, 2.2.6, 2-10): all its
+    // text after column 7 is comment, so no column after 7 changes what Pro*COBOL reads of it.
+    let comment = comment_line(line);
+    let tab_in_comment = matches!((line.tab, comment), (Some(tab), Some(indicator)) if tab > indicator);
+    if line.tab.is_some() && line.in_block && !tab_in_comment {
+        out.push(("tab", "not supported: a tab in a line of EXEC SQL of Pro*COBOL, as no guide tells in which column the text after it is (Coding Areas, GUID-776F3ADD; IRECLEN, GUID-251BA944); only one after column 7 of a comment line, whose text is all comment, is taken (Comments, GUID-EA15DD4C)".to_string(), true));
     }
     let utf8 = cobaltite_core::util::is_utf8(line.encoding);
     if utf8 && lines.ascii_only && !line.text.iter().all(char::is_ascii) {
         out.push(("unicode", "not supported: a character which is not ASCII in a source of Pro*COBOL read as UTF-8, also in a comment: \"Pro*COBOL does not support source code written with Unicode. If you want to set UTF8 to locale, source code should be written with only ASCII code\" (Programmer's Guide 11.1, B28428-03, 4-30; 26, GUID-E8EED541); read a source in Shift_JIS or EUC with --encoding".to_string(), true));
-        return out;
+        return (out, false);
     }
     // The columns of each character in bytes of the encoding of the source: Pro*COBOL counts bytes (the
     // user's decision of 2026-12-22, on indirect evidence: bugs 265143 and 606918, Pro*C COMP_CHARSET,
@@ -331,7 +349,7 @@ pub fn input_line_problems(lines: InputLines, line: &InputLine) -> Vec<InputLine
                         false => format!("bytes which are no character of {encoding}, a character which {encoding} does not have, or one which sequences of bytes of different lengths stand for"),
                     };
                     out.push(("bytes", format!("not supported: U+{:04X} in a line of Pro*COBOL, {what}: how many bytes they are, and so the column of the text after them, is not known, and Pro*COBOL counts columns in bytes (the user's decision of 2026-12-22; evidence.md, procobol-multibyte-columns)", c as u32), true));
-                    return out;
+                    return (out, false);
                 }
             },
         };
@@ -345,25 +363,119 @@ pub fn input_line_problems(lines: InputLines, line: &InputLine) -> Vec<InputLine
     } else if lines.variable && last > 250 {
         out.push(("IRECLEN", format!("not supported: text in column {last} of a line of Pro*COBOL, beyond column 250, where the format VARIABLE of Cobaltite ends (compatibility.md), though IRECLEN={ireclen} goes on; no page of Oracle gives that limit"), true));
     }
-    // In a block in FIXED: each character in one area (Coding Areas, GUID-776F3ADD; 10.2, 2-8; columns
-    // 73 to 80 ignored, 8.0.5, 3-2).
-    let area = |n: usize| match n {
-        1..=6 => 0,
-        7 => 1,
-        8..=11 => 2,
-        12..=72 => 3,
-        73..=80 => 4,
-        _ => 5,
-    };
-    // Where each character starts and where it ends, so that one across the end of an area counts; an
-    // ideographic space too, which may stand across one.
+    // In a block in FIXED, but for a comment line: each character on one side of the ends of areas which
+    // change what Pro*COBOL reads (see `straddle`).
+    if !(line.in_block && format == "FIXED") {
+        return (out, false);
+    }
+    if comment.is_some() {
+        return (out, line.in_comment);
+    }
     let span = |from: usize, to: usize| if from == to { format!("column {from}") } else { format!("columns {from} to {to}") };
-    let across = line.text.iter().zip(&columns).find(|(c, &(from, to))| !c.is_ascii_whitespace() && area(from) != area(to));
-    if let (true, Some((_, &(from, to)))) = (line.in_block && format == "FIXED", across) {
+    let (across, open) = straddle(line.text, &columns, line.in_comment);
+    if let Some((from, to)) = across {
         let bytes = span(from, to);
         out.push(("multibyte", format!("not supported: a character of more than one byte in a line of EXEC SQL of Pro*COBOL in {bytes} counted in bytes of {encoding}, across the end of an area (Coding Areas, GUID-776F3ADD; 10.2, 2-8), as no guide tells in which area Pro*COBOL takes it"), true));
     }
-    out
+    (out, open)
+}
+
+/// The index in its text of the indicator of a comment line, `*` alone in column 7 counted in bytes
+/// of the encoding: "COBOL comment lines start with an asterisk (*) in the indicator area" (Comments, 26,
+/// GUID-EA15DD4C; 19c, 2.2.6, 2-10). `None` for other lines, and where the bytes of a character before it
+/// are not known (which [`input_line_problems`] refuses).
+fn comment_line(line: &InputLine) -> Option<usize> {
+    let mut byte = 0;
+    for (i, &c) in line.text.iter().enumerate() {
+        let bytes = match c.is_ascii() {
+            true => 1,
+            false => cobaltite_core::util::encoded_length(c, line.encoding)?,
+        };
+        if byte + 1 == 7 {
+            return (bytes == 1 && c == '*').then_some(i);
+        }
+        byte += bytes;
+        if byte >= 7 {
+            return None;
+        }
+    }
+    None
+}
+
+/// The first character of a line of a block in FIXED which stands across an end of an area where the area
+/// changes what Pro*COBOL reads, as its columns `from` and `to` in bytes (an ideographic space too, which
+/// may stand across one), and whether the line leaves a comment `/* ... */` open. The line starts in one
+/// when `in_comment`, left open by the lines before in the block.
+/// - 6/7 and 7/8, the ends of the indicator area, anywhere.
+/// - 72/73, the end of area B ("columns 73 through 80 are ignored", 8.0.5, 3-2; GUID-776F3ADD), but not in
+///   an SQL comment: one of `/*` still open, or one of `--`, `*>` or `/*` which the line opens before it
+///   outside a literal (Comments, 26, GUID-EA15DD4C; 19c, 2.2.6, 2-10). The comment means nothing whichever
+///   bytes Pro*COBOL keeps of it. A literal goes on to a later line only by a continuation line with its
+///   quotation mark (Continuation Lines, 26, GUID-11119814; 19c, 2.2.7, 2-10), which the scan from column 8
+///   opens as well. After END-EXEC the text is COBOL, where comments are not those of SQL ("END-EXEC.
+///   -- illegal Comment", GUID-EA15DD4C), so no comment is taken there.
+/// - Not 11/12, the end of area A: the only rule of area A in a block is where the keyword EXEC begins,
+///   "PCB-00403 EXEC statement cannot begin in Area A" (Error Messages 9.2, A96525-01, p. 43-19; 11.2,
+///   E17766-03, p. 108-15), and a character of more than one byte is never its E, so it reads the same
+///   in either area.
+///
+/// Only columns 8 to 72 open or close a comment, as Pro*COBOL ignores the others of the line. A word goes
+/// on over a hyphen, so `--` in a word does not start a comment (and the line is refused, not taken).
+fn straddle(text: &[char], columns: &[(usize, usize)], in_comment: bool) -> (Option<(usize, usize)>, bool) {
+    let mut literal: Option<char> = None;
+    let (mut comment, mut block_comment, mut ended) = (false, in_comment, false);
+    let mut word = String::new();
+    let mut skip = false;
+    let mut first = None;
+    let is_word = |c: char| c.is_alphanumeric() || c == '_' || c == '-';
+    for (i, (&c, &(from, to))) in text.iter().zip(columns).enumerate() {
+        let next = text.get(i + 1).copied();
+        if first.is_none() && !c.is_ascii_whitespace() {
+            let indicator = (from <= 6 && to >= 7) || (from <= 7 && to >= 8);
+            let end_of_b = from <= 72 && to >= 73;
+            if indicator || (end_of_b && !(comment || block_comment)) {
+                first = Some((from, to));
+            }
+        }
+        if skip {
+            skip = false;
+            continue;
+        }
+        if from < 8 || to > 72 || comment || ended {
+            continue;
+        }
+        if let Some(d) = literal {
+            if c == d {
+                literal = None;
+            }
+            continue;
+        }
+        if block_comment {
+            if c == '*' && next == Some('/') {
+                block_comment = false;
+                skip = true;
+            }
+            continue;
+        }
+        if is_word(c) && (c != '-' || !word.is_empty()) {
+            word.push(c);
+            if !next.is_some_and(is_word) {
+                ended = word.eq_ignore_ascii_case("END-EXEC");
+                word.clear();
+            }
+            continue;
+        }
+        match (c, next) {
+            ('\'' | '"', _) => literal = Some(c),
+            ('-', Some('-')) | ('*', Some('>')) => comment = true,
+            ('/', Some('*')) => {
+                block_comment = true;
+                skip = true;
+            }
+            _ => {}
+        }
+    }
+    (first, block_comment)
 }
 
 /// The micro options which [`OracleOptions`] has.
@@ -679,7 +791,7 @@ mod tests {
     fn input_line_problems_by_format_and_ireclen() {
         let check = |lines: InputLines, format: &str, text: &str| {
             let text: Vec<char> = text.chars().collect();
-            input_line_problems(lines, &InputLine { format, text: &text, in_block: false, tab: false, encoding: None, in_copybook: false })
+            input_line_problems(lines, &InputLine { format, text: &text, in_block: false, tab: None, encoding: None, in_comment: false, in_copybook: false })
         };
         let only = |found: Vec<InputLineProblem>| -> (&'static str, String) {
             assert_eq!(found.len(), 1, "{found:?}");
@@ -717,7 +829,7 @@ mod tests {
     #[test]
     fn exec_sql_in_a_copybook_of_copy() {
         let text: Vec<char> = format!("{:<80}TOO LONG", "           EXEC SQL INCLUDE M END-EXEC.").chars().collect();
-        let found = input_line_problems(InputLines::default(), &InputLine { format: "FREE", text: &text, in_block: true, tab: true, encoding: None, in_copybook: true });
+        let found = input_line_problems(InputLines::default(), &InputLine { format: "FREE", text: &text, in_block: true, tab: Some(0), encoding: None, in_comment: false, in_copybook: true });
         assert_eq!(found, [("copybook", EXEC_IN_COPYBOOK.to_string(), true)]);
         assert!(EXEC_IN_COPYBOOK.contains("GUID-0499C071") && EXEC_IN_COPYBOOK.contains("8.0.5, 2-12"));
     }
@@ -733,8 +845,9 @@ mod tests {
     #[test]
     fn input_line_problems_by_counting() {
         let check = |lines: InputLines, encoding: Option<&str>, text: &str, in_block: bool, tab: bool| {
+            let tab = tab.then_some(0);
             let text: Vec<char> = text.chars().collect();
-            input_line_problems(lines, &InputLine { format: "FIXED", text: &text, in_block, tab, encoding, in_copybook: false })
+            input_line_problems(lines, &InputLine { format: "FIXED", text: &text, in_block, tab, encoding, in_comment: false, in_copybook: false })
         };
         let kinds = |found: Vec<InputLineProblem>| found.into_iter().map(|(k, _, refused)| (k, refused)).collect::<Vec<_>>();
         let only = |found: Vec<InputLineProblem>, kind: &str, part: &str| {
@@ -761,9 +874,11 @@ mod tests {
         // UTF-8 before 11.1: its bytes, as in Shift_JIS, for an area of a block and for IRECLEN.
         // `ééé` from column 8 is in bytes 8 to 13, each é in one area: taken, where the widths of Koopa
         // (columns 8 to 10) were once compared with the bytes and refused it. From column 9 the second é
-        // is in bytes 11 and 12, across the end of area A (GUID-776F3ADD; 10.2, 2-8).
+        // is in bytes 11 and 12, across the end of area A, which changes nothing there: only the keyword
+        // EXEC must begin in area B (PCB-00403, Error Messages 9.2, A96525-01, p. 43-19; 11.2, E17766-03,
+        // p. 108-15).
         assert!(check(old, None, "       ééé EXEC SQL DELETE FROM T", true, false).is_empty());
-        only(check(old, None, "        ééé EXEC SQL DELETE FROM T", true, false), "multibyte", "in columns 11 to 12 counted in bytes of UTF-8, across the end of an area");
+        assert!(check(old, None, "        ééé EXEC SQL DELETE FROM T", true, false).is_empty());
         assert!(check(old, None, &literal(60), true, false).is_empty());
         only(check(old, None, &literal(64), true, false), "multibyte", "in columns 72 to 74 counted in bytes of UTF-8, across the end of an area");
         assert!(check(old, None, &literal(64), false, false).is_empty());
@@ -793,12 +908,13 @@ mod tests {
         // procobol-multibyte-columns).
         only(check(ansi, sjis, "           DISPLAY '\u{FFFD}'.", false, false), "bytes", "U+FFFD");
         only(check(old, None, "           DISPLAY '\u{FFFD}'.", false, false), "bytes", "U+FFFD in a line of Pro*COBOL, bytes which are no character of UTF-8");
-        // A character of full width across the end of an area, at 7 and 8, 11 and 12, 72 and 73.
+        // A character of full width across the end of an area, at 7 and 8 and at 72 and 73; at 11 and 12
+        // it is taken (PCB-00403, A96525-01, p. 43-19).
         let across = format!("{:<71}テ", "           EXEC SQL SELECT A FROM T WHERE B =");
         only(check(ansi, sjis, &across, true, false), "multibyte", "in columns 72 to 73 counted in bytes of Shift_JIS, across the end of an area");
         assert!(check(ansi, sjis, &across, false, false).is_empty());
         only(check(ansi, sjis, "      テ   EXEC SQL", true, false), "multibyte", "in columns 7 to 8 counted in bytes");
-        only(check(ansi, sjis, "          テ EXEC SQL", true, false), "multibyte", "in columns 11 to 12 counted in bytes");
+        assert!(check(ansi, sjis, "          テ EXEC SQL", true, false).is_empty());
         assert!(check(ansi, sjis, "           テ EXEC SQL", true, false).is_empty());
         // An ideographic space across the end of an area moves the text after it as well.
         only(check(ansi, sjis, &format!("{:<71}\u{3000}X", "           EXEC SQL SELECT A FROM T WHERE B ="), true, false), "multibyte", "in columns 72 to 73 counted in bytes of Shift_JIS");
@@ -808,5 +924,106 @@ mod tests {
         assert!(check(ansi, sjis, &format!("{:<60}'\u{3231}\u{2160}'", "           EXEC SQL SELECT A FROM T WHERE B ="), true, false).is_empty());
         // Spaces of ASCII after text which moved change nothing: UTF-8 before 11.1, padded to column 80.
         assert!(check(old, None, &format!("{:<74}", literal(60)), true, false).is_empty());
+    }
+
+    /// Comment lines of a block, by `*` in column 7 counted in bytes: "You can place COBOL comment
+    /// lines within SQL statements. COBOL comment lines start with an asterisk (*) in the indicator area"
+    /// (Comments, 26, GUID-EA15DD4C; 19c, 2.2.6, 2-10). All their text after column 7 is comment, so a
+    /// character across 11/12 or 72/73 and a tab after column 7 change nothing; a tab before column 7
+    /// still moves the indicator, and the line is refused as before (GUID-776F3ADD).
+    #[test]
+    fn pro_cobol_comment_lines_of_a_block_have_no_area_check() {
+        let check = |text: &str, tab: Option<usize>| {
+            let text: Vec<char> = text.chars().collect();
+            input_line_problems(InputLines::default(), &InputLine { format: "FIXED", text: &text, in_block: true, tab, encoding: Some("Shift_JIS"), in_comment: false, in_copybook: false })
+        };
+        let kinds = |found: Vec<InputLineProblem>| found.into_iter().map(|(k, _, refused)| (k, refused)).collect::<Vec<_>>();
+        // テ in columns 11 and 12, and in 72 and 73.
+        assert!(check("      *   テスト", None).is_empty());
+        // `/` in column 7 is not among them: GUID-EA15DD4C names only the asterisk, so the line is checked as
+        // SQL text (11/12 is no end that changes anything; 72/73 is).
+        assert!(check("      /   テスト", None).is_empty());
+        assert_eq!(kinds(check(&format!("{:<71}テ", "      / COMMENT"), None)), [("multibyte", true)]);
+        assert!(check(&format!("{:<71}テ", "      * COMMENT"), None).is_empty());
+        assert_eq!(kinds(check(&format!("{:<71}テ", "             COMMENT"), None)), [("multibyte", true)]);
+        // Column 7 in bytes: 顧客01 fills columns 1 to 6, so `*` is the indicator; 顧客0 leaves it in column 6. Both put テ in columns 72 and 73.
+        assert!(check(&format!("{:<69}テ", "顧客01* COMMENT"), None).is_empty());
+        assert_eq!(kinds(check(&format!("{:<69}テ", "顧客0* COMMENT"), None)), [("multibyte", true)]);
+        // A character across 6/7 is refused in any line.
+        assert_eq!(kinds(check("     顧* COMMENT", None)), [("multibyte", true)]);
+        // A tab after column 7 of a comment line is taken; before it, or in SQL text, it is refused.
+        assert!(check("      *  COMMENT", Some(8)).is_empty());
+        assert!(check("      * COMMENT\tAFTER", Some(15)).is_empty());
+        assert_eq!(kinds(check("      /  COMMENT", Some(8))), [("tab", true)]);
+        assert_eq!(kinds(check("      *  COMMENT", Some(2))), [("tab", true)]);
+        assert_eq!(kinds(check("           INTO :A FROM T", Some(18))), [("tab", true)]);
+        // A comment line outside a block is not checked either way.
+        let outside: Vec<char> = "      *  COMMENT".chars().collect();
+        assert!(input_line_problems(InputLines::default(), &InputLine { format: "FIXED", text: &outside, in_block: false, tab: Some(2), encoding: None, in_comment: false, in_copybook: false }).is_empty());
+    }
+
+    /// A character across 72/73 in an SQL comment which the line opens, by `--`, `*>` or `/*` outside a
+    /// literal (Comments, 26, GUID-EA15DD4C; 19c, 2.2.6, 2-10), reads the same whichever bytes Pro*COBOL
+    /// keeps, as "columns 73 through 80 are ignored" (Programmer's Guide 8.0.5, 3-2). In a literal or a
+    /// word it stays refused; a literal goes on only on a continuation line, from its quotation mark
+    /// (Continuation Lines, 26, GUID-11119814; 19c, 2.2.7, 2-10). A line which starts in no comment (`in_comment`
+    /// false) and opens none is refused, also after END-EXEC, where the text is COBOL; see the next test for comments over lines.
+    #[test]
+    fn pro_cobol_multibyte_across_72_in_an_sql_comment_is_read() {
+        let check = |text: &str| {
+            let text: Vec<char> = text.chars().collect();
+            input_line_problems(InputLines::default(), &InputLine { format: "FIXED", text: &text, in_block: true, tab: None, encoding: Some("Shift_JIS"), in_comment: false, in_copybook: false })
+        };
+        let at_72 = |text: &str| format!("{text:<71}テ");
+        for read in ["               INTO :A    -- COMMENT", "               INTO :A    *> COMMENT", "               /* COMMENT", "               INTO :A /* X */ B -- C", "               WHERE B = 'A''B' -- C"] {
+            assert!(check(&at_72(read)).is_empty(), "{read}");
+        }
+        for refused in [
+            "               WHERE B = 'A -- C",
+            "               WHERE B = \"A -- C",
+            "               /* A */ WHERE B = ",
+            "      -        'A -- C",
+            "               COMMENT ON THE LINE BEFORE",
+            "               INTO :A - - C",
+            "               INTO :A--C",
+            "           END-EXEC. *> C",
+            "           END-EXEC. -- C",
+        ] {
+            let found = check(&at_72(refused));
+            assert!(found.len() == 1 && found[0].0 == "multibyte" && found[0].1.contains("in columns 72 to 73 counted in bytes of Shift_JIS"), "{refused}: {found:?}");
+        }
+    }
+
+    /// A comment `/* ... */` of SQL goes on over lines of a block: "SQL statements can contain C-style comments
+    /// (/* ... */)" (Comments, 26, GUID-EA15DD4C; 19c, 2.2.6, 2-10). [`input_line_check`] tells whether a line
+    /// leaves one open, and the next line, started in it, reads a character across 72/73 in it ("columns 73
+    /// through 80 are ignored", 8.0.5, 3-2). Columns 73 to 80 neither open nor close one; a comment line
+    /// leaves it as it was; END-EXEC ends the SQL (GUID-EA15DD4C: "END-EXEC.    -- illegal Comment").
+    #[test]
+    fn pro_cobol_sql_comments_over_lines_of_a_block() {
+        let check = |text: &str, in_comment: bool| {
+            let text: Vec<char> = text.chars().collect();
+            input_line_check(InputLines::default(), &InputLine { format: "FIXED", text: &text, in_block: true, tab: None, in_comment, encoding: Some("Shift_JIS"), in_copybook: false })
+        };
+        let at_72 = |text: &str| format!("{text:<71}テ");
+        let sql = "           EXEC SQL SELECT A";
+        assert_eq!(check(&format!("{sql} /* START"), false), (vec![], true));
+        assert_eq!(check(&at_72("                  GOES ON"), true), (vec![], true));
+        assert_eq!(check("      * A COMMENT LINE", true), (vec![], true));
+        assert_eq!(check("", true), (vec![], true));
+        assert_eq!(check("                  END */ FROM T", true), (vec![], false));
+        assert_eq!(check("                  END */ /* AGAIN", true), (vec![], true));
+        // Started outside one, the same line is refused.
+        let (found, open) = check(&at_72("                  GOES ON"), false);
+        assert!(found.len() == 1 && found[0].0 == "multibyte" && !open, "{found:?}");
+        // Columns 73 to 80 are ignored, so `/*` there opens nothing, and `*/` there closes nothing.
+        assert_eq!(check(&format!("{sql:<72}/* X"), false), (vec![], false));
+        assert_eq!(check(&format!("{:<72}*/", "                  STILL"), true), (vec![], true));
+        // In a literal, `/*` is no comment; END-EXEC ends what is open.
+        assert_eq!(check(&format!("{sql} WHERE B = '/*'"), false), (vec![], false));
+        assert_eq!(check("           END-EXEC. /* X", false), (vec![], false));
+        // Outside a block, or in another format, nothing goes on.
+        let text: Vec<char> = "           DISPLAY 'A'. /* X".chars().collect();
+        assert!(!input_line_check(InputLines::default(), &InputLine { format: "FIXED", text: &text, in_block: false, tab: None, in_comment: false, encoding: None, in_copybook: false }).1);
     }
 }
