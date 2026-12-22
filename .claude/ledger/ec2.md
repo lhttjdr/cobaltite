@@ -8,7 +8,6 @@ stale: check with `pgrep` before trusting them.
 ## In use
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
-- T0188 runtime-engineer since 2026-12-22 12:22: cargo test -p cobaltite-interp
 
 
 ## Log
@@ -178,3 +177,5 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 12:18 T0187 used 6 (registration line had a wrong time, 12:35; project lib 30/30, cli project 3/3, workspace check 0 warnings; target/tmp removed; box left up for the round)
 - 2026-12-22 12:28 T0182 used 6 (fix round: check workspace 0 warnings, cobol/parser/rules/interp 61 binaries 1203 passed, cli input 37/37; target/tmp removed; box left up for the round)
 - 2026-12-22 12:37 merge-198 (batch 198: T0178, T0184+T0183+T0181, T0186+T0185, T0187, T0182) used 8 (green first run: 207 binaries, 2486 passed, 0 failed; check 0 warnings; golden full exit 0; NIST Java IBM 380/392 GC 383/403 ISO 382/403 0 different; compile 392/403/403; conflicts only docs (evidence en/zh/ja union, todo.md); scan check.txt +16 only from T0178 3360f6c20; no diagram change; main b114e3db3 pushed; merge-198 dirs removed); box left up: T0188 in use (no cargo at 12:36, task running, full related run pending)
+- 2026-12-22 12:42 T0188 used 18 (check workspace 0 warnings x3; interp all binaries green, cics 61, dli 15, sql 118; java sql 119 + files_and_calls 19; cli compile 8/8; rules manual_pages 2/2; target/tmp removed); In use empty, no cargo: box.sh down
+- 2026-12-22 12:44 PM: box i-0765dd4a5919c5a06 verified terminated (aws). Round 11:41–~12:42 ≈ 1.0 h × $1.92 ≈ $1.9 (≈ $2.1 with tax). T0188 (1e037a742) waits for the next box round.
