@@ -205,7 +205,7 @@ RM/COBOL 的 `LIKE` 条件也有（pp. 209–217）：
 
 预编译器、编译器、方言与数据库之间的关系，见 [precompilers.md](precompilers.md) 中的图。
 
-Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql oracle:8.0.5`（`pro-cobol = "8.0.5"`）为严格模式选择版本（注 ¹⁵），否则接受所有版本的 SQL，所以每一行说明该版本的程序能被理解到什么程度。各列与上表相同，另加 **运行**：`--input` 按[描述](input.md#sql)中的回答执行其 SQL 能到什么程度。
+Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql oracle:8.0.5`（`sql = "oracle:8.0.5"` 或 `pro-cobol = "8.0.5"`）为严格模式选择版本（注 ¹⁵），否则接受所有版本的 SQL，所以每一行说明该版本的程序能被理解到什么程度。各列与上表相同，另加 **运行**：`--input` 按[描述](input.md#sql)中的回答执行其 SQL 能到什么程度。
 
 | 预编译器 | 版本 | 语法依据 | 严格模式 | 保留字 | 运行 | 参考资料 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -222,7 +222,7 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql or
 
 ¹⁴ 语法和执行的内容依据 10.2 的 Programmer's Guide，文档中引用的页码（G）出自此书。在它不清楚或没有说明的地方，查阅了其他版本，[input.md](input.md) 在各处写明了查过哪些：例如伪类型、`WHENEVER ... DO CALL`，以及依据 26 的语法图的 `COMMIT ... RELEASE`。Precompilers 1.8 只在这类地方查阅。
 
-¹⁵ 用 `--strict` 时，`--sql oracle:V`（`cobaltite.toml` 中为 `pro-cobol = "V"`）报告版本 V 之后才有的内容，并注明出处页码（解析器的测试 `versions_of_pro_cobol`）。只写 `--sql oracle` 即为 26。报告的内容：
+¹⁵ 用 `--strict` 时，`--sql oracle:V`（`cobaltite.toml` 中为 `sql = "oracle:V"` 或 `pro-cobol = "V"`）报告版本 V 之后才有的内容，并注明出处页码（解析器的测试 `versions_of_pro_cobol`）。只写 `--sql oracle` 即为 26。报告的内容：
 
 - 各版指南中嵌入式 SQL 语句的附录和新功能列表所列的语句、子句和伪类型。
 - `DECLARE CURSOR` 的 `WITH HOLD`（8.0.5）。

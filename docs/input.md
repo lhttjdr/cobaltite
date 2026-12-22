@@ -1204,6 +1204,12 @@ of the command line come after those of the project. MODE sets the options of it
 they are given at the same level or a later one (Pro\*COBOL Programmer's Guide 10.2, 14-3). Without
 any, they are those of MODE=ORACLE.
 
+A `cobaltite.toml` can also give the version in `sql`, as the command line does: `sql = "oracle:19"` is `sql = "oracle"` with `pro-cobol = "19"`, in `[source]` and in an `[[override]]`.
+
+- The versions are those of `--sql oracle:V`; another one is refused with the list of them.
+- A `pro-cobol` beside it with another version is refused, as the two disagree.
+- `kind = "oracle:23"` in the `[database]` of a description is something else: the major version of the server, which CONNECT checks (see [A database for Pro\*COBOL](#a-database-for-procobol)).
+
 | Option | What it changes |
 |---|---|
 | `MODE` | ORACLE, ANSI, ANSI14 or ANSI13 (also ISO, ISO14, ISO13) sets the others (Table 14-1). With ANSI and ANSI14 the status variables are `SQLCODE`, `SQLSTATE` or the SQLCA, by which of them are declared, and where, as Table 8-5 says (8-28); what it does not support is refused. With ANSI an open cursor is not opened again (5-11), and a text cut without an indicator is no error (5-5). |

@@ -892,6 +892,12 @@ Globalization Support Guide は日本語の文字セットの対応表を示し�
 
 プログラムの動作を変える Pro*COBOL のオプションは、そのコマンド行と同じ形で指定します：`--precompiler-option MODE=ANSI`（繰り返し可）、または `cobaltite.toml` の `[source]` か `[[override]]` に `precompiler-options = ["MODE=ANSI"]`。どちらも `sql = "oracle"` のときだけです。そこの `pro-cobol = "8.0.5"` も同じで、`--strict` が SQL を検査するバージョンを選びます（`--sql oracle:8.0.5`、[compatibility.md](compatibility.md#プリコンパイラ) を参照）。コマンド行のものはプロジェクトのものの後に来ます。MODE は Table 14-1 のオプションを設定しますが、同じレベルかそれより後のレベルで指定されたものはそちらが優先されます（Pro\*COBOL Programmer's Guide 10.2、14-3）。何も指定しなければ MODE=ORACLE のとおりです。
 
+`cobaltite.toml` でも、コマンド行と同じように `sql` にバージョンを書けます：`sql = "oracle:19"` は `sql = "oracle"` と `pro-cobol = "19"` を合わせたもので、`[source]` でも `[[override]]` でも使えます。
+
+- バージョンは `--sql oracle:V` と同じです。それ以外は、使えるバージョンの一覧とともに拒否します。
+- 隣の `pro-cobol` が別のバージョンなら、両者が食い違うので拒否します。
+- 記述の `[database]` にある `kind = "oracle:23"` は別物で、サーバーのメジャーバージョンです。CONNECT がそれを検査します（[Pro\*COBOL のデータベース](#procobol-のデータベース) を参照）。
+
 | オプション | 変わること |
 |---|---|
 | `MODE` | ORACLE、ANSI、ANSI14 または ANSI13（ISO、ISO14、ISO13 も可）。ほかのオプションを設定します（Table 14-1）。ANSI と ANSI14 では、状態変数が `SQLCODE`、`SQLSTATE`、SQLCA のどれになるかは、どれをどこで宣言したかにより Table 8-5（8-28）のとおりです。そこでサポートされない組み合わせは拒否されます。ANSI では、開いているカーソルは再び開かれず（5-11）、標識変数なしでテキストが切り詰められてもエラーになりません（5-5）。 |

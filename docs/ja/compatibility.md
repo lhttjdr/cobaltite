@@ -205,7 +205,7 @@ RM/COBOL の `LIKE` 条件もあります（pp. 209–217）。
 
 プリコンパイラ、コンパイラ、方言とデータベースの関係は [precompilers.md](precompilers.md) の図にあります。
 
-Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。`--sql oracle:8.0.5`（`pro-cobol = "8.0.5"`）で厳格モードのバージョンを選べます（注 ¹⁵）。選ばなければ全バージョンの SQL を受け付けるので、各行はそのバージョンのプログラムがどこまで理解されるかを示します。列は上の表と同じで、さらに **実行**：`--input` が[記述](input.md#sql)の答えで SQL をどこまで実行するかを示します。
+Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。`--sql oracle:8.0.5`（`sql = "oracle:8.0.5"` または `pro-cobol = "8.0.5"`）で厳格モードのバージョンを選べます（注 ¹⁵）。選ばなければ全バージョンの SQL を受け付けるので、各行はそのバージョンのプログラムがどこまで理解されるかを示します。列は上の表と同じで、さらに **実行**：`--input` が[記述](input.md#sql)の答えで SQL をどこまで実行するかを示します。
 
 | プリコンパイラ | バージョン | 構文の根拠 | 厳格モード | 予約語 | 実行 | 参考資料 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -222,7 +222,7 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
 
 ¹⁴ 構文と実行する内容は 10.2 の Programmer's Guide に従い、文書が引くページ（G）はこの本のものです。それが不明確か何も述べていないところでは、ほかの版を読み、[input.md](input.md) がその箇所ごとにどれを読んだかを記しています：たとえば疑似型、`WHENEVER ... DO CALL`、26 の構文図に従う `COMMIT ... RELEASE` です。Precompilers 1.8 はそうした箇所でだけ読みました。
 
-¹⁵ `--strict` のとき、`--sql oracle:V`（`cobaltite.toml` では `pro-cobol = "V"`）はバージョン V より後に加わったものを、根拠のページとともに報告します（パーサーのテスト `versions_of_pro_cobol`）。`--sql oracle` だけなら 26 です。報告するもの：
+¹⁵ `--strict` のとき、`--sql oracle:V`（`cobaltite.toml` では `sql = "oracle:V"` または `pro-cobol = "V"`）はバージョン V より後に加わったものを、根拠のページとともに報告します（パーサーのテスト `versions_of_pro_cobol`）。`--sql oracle` だけなら 26 です。報告するもの：
 
 - 各版のガイドの埋込み SQL 文の付録と新機能の一覧が挙げる文、句、疑似型。
 - `DECLARE CURSOR` の `WITH HOLD`（8.0.5）。

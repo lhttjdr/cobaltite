@@ -195,3 +195,39 @@ fn index_kept_between_runs() {
     assert!(!none.exists());
     std::fs::remove_dir_all(&root).unwrap();
 }
+
+/// `sql = "oracle:8.0.5"` in a cobaltite.toml is `--sql oracle:8.0.5` (T0187): strict mode reports
+/// the joins of SQL99, which came with 11.1 (14-13 of the Programmer's Guide 11.1), as for
+/// `pro-cobol = "8.0.5"`; one which disagrees with pro-cobol is refused.
+#[test]
+fn sql_with_a_version_in_the_project() {
+    let root = std::env::temp_dir().join(format!("cobaltite-project-sql-version-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+    let program = root.join("p.cob");
+    std::fs::write(
+        &program,
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X(5).\nPROCEDURE DIVISION.\n\
+         \x20   EXEC SQL SELECT A INTO :X FROM T JOIN U ON T.K = U.K END-EXEC.\n",
+    )
+    .unwrap();
+    let check = |toml: &str| {
+        std::fs::write(root.join("cobaltite.toml"), format!("[source]\nformat = \"free\"\nstrict = true\n{toml}")).unwrap();
+        let (out, errors, code) = cobaltite(&root, &["check", program.to_str().unwrap()]);
+        (format!("{out}{errors}"), code)
+    };
+    let old = "does not have the joins of SQL99, which came with 11.1";
+    let (versioned, _) = check("sql = \"oracle:8.0.5\"\n");
+    assert!(versioned.contains(old), "{versioned}");
+    let (split, _) = check("sql = \"oracle\"\npro-cobol = \"8.0.5\"\n");
+    assert_eq!(versioned, split);
+    let (latest, _) = check("sql = \"oracle:26\"\n");
+    assert!(!latest.contains(old), "{latest}");
+    let (wrong, code) = check("sql = \"oracle:8.0.5\"\npro-cobol = \"26\"\n");
+    assert_ne!(code, Some(0));
+    assert!(wrong.contains("sql = \"oracle:8.0.5\" and pro-cobol = \"26\" disagree"), "{wrong}");
+    let (unknown, code) = check("sql = \"oracle:8.2\"\n");
+    assert_ne!(code, Some(0));
+    assert!(unknown.contains("unknown version of Pro*COBOL in sql = \"oracle:8.2\"") && unknown.contains("8.0.5, 8.1.5"), "{unknown}");
+    std::fs::remove_dir_all(&root).unwrap();
+}

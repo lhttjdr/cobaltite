@@ -892,6 +892,12 @@ Globalization Support Guide 没有给出日文字符集的对应表，只说 JA1
 
 改变程序行为的 Pro*COBOL 选项，按其命令行的写法给出：`--precompiler-option MODE=ANSI`（可重复），或在 `cobaltite.toml` 的 `[source]` 或 `[[override]]` 中写 `precompiler-options = ["MODE=ANSI"]`。它们只用于 `sql = "oracle"`；那里的 `pro-cobol = "8.0.5"` 也是，它选择 `--strict` 检查其 SQL 的版本（`--sql oracle:8.0.5`，见 [compatibility.md](compatibility.md#预编译器)）。命令行上的排在项目的之后。MODE 设定其 Table 14-1 中的选项，除非这些选项在同一层或更后一层给出（Pro\*COBOL Programmer's Guide 10.2，14-3）。一个都没有时，按 MODE=ORACLE。
 
+`cobaltite.toml` 也可以像命令行那样在 `sql` 中给出版本：`sql = "oracle:19"` 等于 `sql = "oracle"` 加 `pro-cobol = "19"`，在 `[source]` 和 `[[override]]` 中都可以。
+
+- 版本与 `--sql oracle:V` 的相同；其他版本被拒绝，并列出可用的版本。
+- 旁边的 `pro-cobol` 给出不同版本时被拒绝，因为两者矛盾。
+- 描述的 `[database]` 中的 `kind = "oracle:23"` 是另一回事：它是服务器的主版本，由 CONNECT 检查（见 [Pro\*COBOL 的数据库](#procobol-的数据库)）。
+
 | 选项 | 改变什么 |
 |---|---|
 | `MODE` | ORACLE、ANSI、ANSI14 或 ANSI13（也可写 ISO、ISO14、ISO13），设定其余选项（Table 14-1）。ANSI 和 ANSI14 时，状态变量是 `SQLCODE`、`SQLSTATE` 还是 SQLCA，取决于声明了哪些、声明在哪里，按 Table 8-5（8-28）；它不支持的组合会被拒绝。ANSI 时已打开的游标不会再次打开（5-11），没有指示变量时截断文本不算错误（5-5）。 |
