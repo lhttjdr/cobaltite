@@ -1,5 +1,4 @@
 format = 1
-other-sql = { sqlcode = 0 }
 
 [[sql]]
 statement = "INSERT INTO T VALUES (:K)"

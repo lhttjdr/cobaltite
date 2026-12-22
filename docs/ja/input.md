@@ -444,12 +444,13 @@ Pro*COBOL は `VARCHAR=YES` のときだけ、レベル 49 の二つの項目か
 
 `SQLROWIDGET` の既定の実行時コンテキストは null アドレスか `BY VALUE` の 0 で、インタープリタとコンパイル済みプログラムで動きます。Java は拒否します。ガイドは `NULL` を渡し、"If your compiler does not allow using the figurative constant NULL in a CALL statement" のときは `S9(9) COMP VALUE 0` の項目を `BY VALUE` で渡します（G 10.2、4-27、26ai、4.8.1）。
 
-- `CALL "SQLROWIDGET" USING NULL rowid`：`NULL` を引数として認める方言だけで使えます。GnuCOBOL がそれで、null アドレスを渡します（[compatibility.md](compatibility.md#call-の引数としての-null)）。Micro Focus と IBM は拒否します。
+- `CALL "SQLROWIDGET" USING NULL rowid`（ガイドの書き方）：`NULL` を引数として認める方言だけで使えます。GnuCOBOL がそれで、null アドレスを渡します（[compatibility.md](compatibility.md#call-の引数としての-null)）。Micro Focus、IBM、NetCOBOL、日立、RM/COBOL、ISO 1985、cobc の `-std=cobol85` は、それぞれのページを挙げて拒否します。
 - `CALL "SQLROWIDGET" USING BY VALUE NULL-CONTEXT BY REFERENCE rowid`（`01 NULL-CONTEXT PIC S9(9) COMP VALUE ZERO`）：`BY VALUE` のあるすべての方言で使えます。`BY VALUE` でほかの値を渡すと拒否します。ガイドはそうして 0 だけを渡しているからです。
-- Micro Focus の `CALL "SQLROWIDGET" USING OMITTED rowid`：その `OMITTED` は null アドレスを渡します（HRLHLHPDF804）。`NULL` が表すアドレスです。
+- `CALL "SQLROWIDGET" USING OMITTED rowid`：`OMITTED` は `NULL` が表す null アドレスを渡します。"equivalent to passing a null address"（Micro Focus、HRLHLHPDF804）。呼ばれるプログラムではパラメータのアドレスが NULL です（IBM、"Testing for OMITTED arguments"、Enterprise COBOL 6.4 Programming Guide、p. 567。RM/COBOL Language Reference Manual 第 2 版、p. 281。cobc 3.2 で測定）。
 - 0 を持つ `SQL-CONTEXT` の項目（`CONTEXT FREE` の後、E-15）を `BY REFERENCE` で渡すと、割り当てられていないコンテキストのままで、既定のコンテキストにはなりません：ルーチンが受け取るのはそのアドレスで、null アドレスではないからです。
+- `VALUE` のない `SQL-ROWID` などのハンドルの項目は、ポインタが null で始まるところでは null で始まります。GnuCOBOL がそうで、`VALUE` のない項目に初期値を与えます。T0023 の前はハンドルのこの初期値が拒否され、`SQL-ROWID` のある GnuCOBOL のプログラムはどれも実行できませんでした。
 - Java は、コンテキストを `BY VALUE` で渡す呼び出しと、`OMITTED` や `NULL` のある `CALL` の翻訳を拒否します。`CobolSql.sqllib` は引数の渡し方をまだ知らされないからです。
-- テスト：crates/cobaltite-interp/tests/sql/cases.rs の `sqlrowidget_in_the_default_context_of_pro_cobol`、apps/cobaltite-cli/tests/compile/sql-oracle-rowid-default（Micro Focus、`OMITTED`）、Oracle Database Free での tests/oracle/rowidget-default（IBM、`BY VALUE` の 0）。
+- テスト：crates/cobaltite-interp/tests/sql/cases.rs の `sqlrowidget_in_the_default_context_of_pro_cobol`（GnuCOBOL で `NULL`、IBM と Micro Focus で `OMITTED` と `BY VALUE` の 0）、apps/cobaltite-cli/tests/compile/sql-oracle-rowid-null-gc（GnuCOBOL、`NULL`）と sql-oracle-rowid-default（Micro Focus、`BY VALUE` の 0 と `OMITTED`）、どちらも `.shows` 付き、Oracle Database Free での tests/oracle/rowidget-default（IBM、`BY VALUE` の 0）。
 
 `message` がないとき、「no data found」で終わる文（SQLCODE +1403、MODE=ANSI では +100）は SQLERRMC に `ORA-01403: no data found` を、SQLERRML にその長さを得ます。回答でも `[database]` でも同じです：
 

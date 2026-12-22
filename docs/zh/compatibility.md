@@ -266,7 +266,7 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql or
 - 指南第 14 章的每个选项各有决定：只影响列表、生成的代码、预编译时检查或速度的选项不起作用；AUTO_CONNECT、CHARSET_PICX、CHARSET_PICN、DATE_FORMAT、DB2_ARRAY、HOST、MAX_ROW_INSERT、NLS_LOCAL 和 PICN_ENDIAN 只接受默认值；INCLUDE 给出 `EXEC SQL INCLUDE` 的文件夹（[INCLUDE](input.md#procobol-include-option)）；其他取值以及 INAME、CONFIG 都附理由和页码被拒绝，不是选项的名称和有歧义的缩写也一样，没有歧义的缩写则是它所代表的选项，取 YES 或 NO 的选项也接受 TRUE、FALSE、1 和 0（26，14.3、14.7、14.8；[表](input.md#procobol-的选项)）。
 - 或由 Oracle Database 执行：CONNECT、逐行取的查询和游标、DML、COMMIT 和 ROLLBACK、PL/SQL 块及其游标变量、方法 1 到 4 的动态 SQL 以及 ANSI 动态 SQL 的描述符，解释器和编译后的程序都可以（[Pro\*COBOL 的数据库](input.md#procobol-的数据库)）。
 - 有数据库时，每个会话的语言和地区取描述文件中 NLS_LANG 的值，没有时取实例的值，而不是进程环境或 JVM 的（GUID-86A29834、GUID-1344B558）。SQLERRMC、SQLERRML 和 `CALL "SQLGLM"` 按 NLS_LANG 字符集的字节计数（19，8.3.4.4，8-11）。Cobaltite 像 OCI 一样以该字符集连接，宿主变量的字节原样发送、原样接收，字符集相同的数据库会原样保存（GUID-372A5104）；使用 PL/SQL 解释器时，以及在 Java 中（JDBC 驱动只有字符，GUID-CFA6BCB6），这时会改变的字节被拒绝（[与数据库相同的字符集](input.md#与数据库相同的字符集)）。
-- `CALL "SQLROWIDGET"` 也可用于默认运行时上下文，即空地址（方言允许时的 `NULL`、Micro Focus 的 `OMITTED`）或 `BY VALUE` 的 0（G 10.2，4-27），在解释器和编译后的程序中可用，Java 尚不支持（[input.md](input.md#sqlrowidget)）。
+- `CALL "SQLROWIDGET"` 也可用于默认运行时上下文，即空地址（方言允许时的 `NULL`，如 GnuCOBOL，或 `OMITTED`）或 `BY VALUE` 的 0（G 10.2，4-27），在解释器和编译后的程序中可用，Java 尚不支持（[input.md](input.md#sqlrowidget)）。
 - 源程序和 `EXEC SQL INCLUDE` 成员的各行（COPY 的副本文件除外，GUID-0499C071）按 Pro\*COBOL 的 FORMAT 和 IRECLEN 读取：FORMAT=ANSI（默认）时只接受 FIXED 格式，FORMAT=VARIABLE（从 11.1 起）时为 VARIABLE 格式，第 IRECLEN 列之后不能有文本；否则程序不被执行。列和 IRECLEN 按 `--encoding` 的字节计数（依据是间接的，用户于 2026-12-22 决定；EUC 的半角片假名占两列，测试 `pro_cobol_columns_of_euc_and_shift_jis`）；UTF-8 的源程序从 11.1 起只能有 ASCII，注释也一样（GUID-E8EED541）。块中跨过 6/7、7/8 或 72/73 的字符和制表符被拒绝，但注释行第 7 列之后、跨过 11/12（PCB-00403）以及 SQL 注释中跨过 72/73 的除外（GUID-EA15DD4C；[块中的区边界](input.md#procobol-block-area-ends)）。FORMAT=TERMINAL 和 COMP5 被拒绝（[COMP5 与 FORMAT](input.md#comp5-与-format)；测试 `pro_cobol_format_and_ireclen`、`pro_cobol_line_rules_in_include_members` 和 `input_line_problems_by_counting`）。
 - COPY 副本文件中的 `EXEC SQL` 块被拒绝，成员中的副本文件也一样；SQL 语句使用的、在那里声明的宿主变量也被拒绝，因为 Pro\*COBOL 不读取副本文件；当生成的 `item IN group` 对编译器唯一地指称该条目时，那里的数据项不会使宿主变量名产生歧义，否则拒绝（README bug 634854；HRLHLHCLANU045F001）（GUID-0499C071；8.1.6，2-14；8.0.5，2-12；[input.md](input.md#procobol-exec-sql-in-copy)，测试 `pro_cobol_exec_sql_in_a_copybook_of_copy`、`pro_cobol_host_variables_in_a_copybook_of_copy`）。
 - ◐：PL/SQL 块由数据库或其回答执行，`plsql = "interpreter"` 时由 Oracle 19、21、23 或 26 的 [PL/SQL 解释器](input.md#plsql-解释器)执行，它目前只做了语言的一部分；块内的 SQL 语句交给数据库，或取描述中的回答。有些语句[被拒绝](input.md#被拒绝的-procobol-语句)。
@@ -381,15 +381,18 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 
 ### 作为 CALL 实参的 NULL
 
-`CALL 'SUB' USING NULL` 在 GnuCOBOL 接受它的地方传递空地址，在其他地方被拒绝，因为手册不允许在那里写 `NULL`。Pro\*COBOL 用它表示 `SQLROWIDGET` 的默认运行时上下文，并为不允许它的编译器给出以 `BY VALUE` 传递 `S9(9) COMP VALUE 0` 数据项的写法（G 10.2，4-27；[input.md](input.md#sqlrowidget)）。测试：crates/cobaltite-interp/tests/pointers.rs 中的 `null_as_an_argument_of_call`，以及 `sqlrowidget_in_the_default_context_of_pro_cobol`。
+`CALL 'SUB' USING NULL` 在 GnuCOBOL 接受它的地方传递空地址，在其他地方被拒绝，因为手册不允许在那里写 `NULL`，或者没有说明它传递什么。Pro\*COBOL 用它表示 `SQLROWIDGET` 的默认运行时上下文，并为不允许它的编译器给出以 `BY VALUE` 传递 `S9(9) COMP VALUE 0` 数据项的写法（G 10.2，4-27；[input.md](input.md#sqlrowidget)）。测试：crates/cobaltite-interp/tests/pointers.rs 中的 `null_as_an_argument_of_call`（覆盖每一行），以及 `sqlrowidget_in_the_default_context_of_pro_cobol`。规则是 `calls.null-arguments`。
 
 | 方言 | 不带 `BY VALUE` 的 `NULL` | `BY VALUE NULL` |
 | --- | --- | --- |
-| GnuCOBOL | 空地址，与 `OMITTED` 相同，带不带 `BY REFERENCE` 或 `BY CONTENT` 都一样。用 cobc 3.2 的 `-std=default`、`mf`、`ibm`、`cobol2014` 和 `rm` 测得 | 拒绝：cobc 3.2 为它生成的 C 代码无法编译（`-std=rm` 除外） |
+| GnuCOBOL | 空地址，与 `OMITTED` 相同，带不带 `BY REFERENCE` 或 `BY CONTENT` 都一样。用 cobc 3.2 的 `-std=default`、`mf`、`mf-strict`、`ibm`、`mvs`、`gcos`、`cobol2002`、`cobol2014`、`bs2000`、`acu`、`realia` 和 `rm` 测得 | 拒绝：cobc 3.2 为它生成的 C 代码无法编译（`-std=rm` 除外） |
+| GnuCOBOL 的 `-std=cobol85`、ISO 1985 | 拒绝："'NULL' is not defined, but is a reserved word in another dialect"（cobc 3.2，`-std=xopen` 也一样），而且 COBOL 85 没有表意常量 `NULL`（ANSI X3.23-1985，4.2.2.2.3，IV-10） | 拒绝，理由相同 |
 | Micro Focus | 拒绝："literal-3, literal-4 and literal-5 cannot be figurative constants"（HRLHLHPDF804，Visual COBOL 和 Enterprise Developer 4.0 至 11.0），而 `NULL` 是表意常量（HRLHLHCLANU014F004）。`OMITTED` 传递空地址 | 拒绝，理由相同 |
 | IBM | 拒绝：`BY CONTENT` 的字面量是 "a figurative constant (except ALL literal or NULL/NULLS)"，`BY REFERENCE` 不接受字面量（Enterprise COBOL 6.4 Language Reference，`CALL`；COBOL for Linux on x86 1.2 相同） | 拒绝：`BY VALUE` 的字面量只能是数值、`ZERO` 或一个字符 |
 | NetCOBOL | 拒绝：`BY CONTENT` 只接受字母数字、十六进制和国家字面量（NetCOBOL 12.2 Language Reference，6.4.6） | 拒绝：`BY VALUE` 只接受标识符 |
-| 其他 | 拒绝：ISO 标准只在 `CALL` 的程序原型格式中允许 `NULL`（2009 年的 CD 1.2，8.4.2.10.2）；COBOL2002 的 `CALL` 页面不在这里 | 拒绝，理由相同 |
+| Hitachi COBOL2002 | 拒绝：常量只能以 `BY VALUE` 传递 | 拒绝：`BY VALUE` 的常量只能是字母数字、数值或 `ZERO`（04-70 的言語 拡張仕様編，16.3.2） |
+| RM/COBOL | 不支持：允许 `NULL` 出现在 "the USING phrase of the CALL statement"（Language Reference Manual 第二版，p. 26），它像字面量一样以 `BY CONTENT` 传递（p. 282），是一个指针，即 "a 24-byte structure"，其字段取决于实现（p. 145），所以被调用的程序得到什么没有说明 | 不在 `CALL` 的格式中（p. 281） |
+| 其他 | 不支持：它们的规则（`--rules`）没有 `calls.null-arguments`。ISO 2002 至 2023 只在 `CALL` 的程序原型格式中允许 `NULL`（2009 年的 CD 1.2，8.4.2.10.2） | 不支持，理由相同 |
 
 ### Micro Focus 的以 null 结尾的字面量
 

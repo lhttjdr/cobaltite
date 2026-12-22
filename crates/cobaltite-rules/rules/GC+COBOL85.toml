@@ -57,12 +57,18 @@ index = { computational-decimal = false, floating-point = false }
 [types]
 numbers-for-edited = false
 
+[calls]
+# NULL as an argument of CALL: "'NULL' is not defined, but is a reserved word in another
+# dialect" (measured).
+null-arguments = "refused"
+
 [evidence]
 "storage.sync" = "measured"
 "run" = "measured"
 "compare" = "measured"
 "move" = "measured"
 "types" = "measured"
+"calls.null-arguments" = "measured"
 
 [names]
 # Measured with cobc 3.2 -std=cobol85: "word length exceeds maximum of 30 characters".

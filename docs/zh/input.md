@@ -444,12 +444,13 @@ Pro*COBOL 只在 `VARCHAR=YES` 时把两个第 49 层数据项组成的组当作
 
 `SQLROWIDGET` 的默认运行时上下文是空地址或 `BY VALUE` 的 0，在解释器和编译后的程序中可用；Java 拒绝。手册传递 `NULL`，或者 "If your compiler does not allow using the figurative constant NULL in a CALL statement" 时以 `BY VALUE` 传递 `S9(9) COMP VALUE 0` 的数据项（G 10.2，4-27；26ai，4.8.1）。
 
-- `CALL "SQLROWIDGET" USING NULL rowid`：只在允许 `NULL` 作为实参的方言中可用，即 GnuCOBOL，它为此传递空地址（[compatibility.md](compatibility.md#作为-call-实参的-null)）。Micro Focus 和 IBM 拒绝。
+- `CALL "SQLROWIDGET" USING NULL rowid`，即手册的写法：只在允许 `NULL` 作为实参的方言中可用，即 GnuCOBOL，它为此传递空地址（[compatibility.md](compatibility.md#作为-call-实参的-null)）。Micro Focus、IBM、NetCOBOL、Hitachi、RM/COBOL、ISO 1985 和 cobc 的 `-std=cobol85` 拒绝它，各自给出页面。
 - `CALL "SQLROWIDGET" USING BY VALUE NULL-CONTEXT BY REFERENCE rowid`，其中 `01 NULL-CONTEXT PIC S9(9) COMP VALUE ZERO`：在所有有 `BY VALUE` 的方言中可用。`BY VALUE` 传递其他值会被拒绝，因为手册只这样传递 0。
-- Micro Focus 的 `CALL "SQLROWIDGET" USING OMITTED rowid`：其 `OMITTED` 传递空地址（HRLHLHPDF804），正是 `NULL` 所代表的地址。
+- `CALL "SQLROWIDGET" USING OMITTED rowid`：`OMITTED` 传递的正是 `NULL` 所代表的空地址："equivalent to passing a null address"（Micro Focus，HRLHLHPDF804）；被调用的程序看到参数的地址为 NULL（IBM，"Testing for OMITTED arguments"，Enterprise COBOL 6.4 Programming Guide，p. 567；RM/COBOL Language Reference Manual 第二版，p. 281；cobc 3.2 实测）。
 - 以 `BY REFERENCE` 传递值为 0 的 `SQL-CONTEXT` 数据项（`CONTEXT FREE` 之后，E-15）仍是未分配的上下文，不是默认上下文：例程得到的是它的地址，而不是空地址。
+- 没有 `VALUE` 的 `SQL-ROWID` 或其他句柄数据项，在指针初始为空的地方同样初始为空，例如 GnuCOBOL，它给没有 `VALUE` 的数据项一个初始值。T0023 之前句柄的这个初始值被拒绝，因此 GnuCOBOL 中所有带 `SQL-ROWID` 的程序都无法运行。
 - Java 拒绝翻译以 `BY VALUE` 传递上下文的调用，以及任何带 `OMITTED` 或 `NULL` 的 `CALL`，因为 `CobolSql.sqllib` 还不知道实参是怎样传递的。
-- 测试：crates/cobaltite-interp/tests/sql/cases.rs 的 `sqlrowidget_in_the_default_context_of_pro_cobol`，apps/cobaltite-cli/tests/compile/sql-oracle-rowid-default（Micro Focus，带 `OMITTED`），以及使用 Oracle Database Free 的 tests/oracle/rowidget-default（IBM，`BY VALUE` 的 0）。
+- 测试：crates/cobaltite-interp/tests/sql/cases.rs 的 `sqlrowidget_in_the_default_context_of_pro_cobol`（GnuCOBOL 用 `NULL`，IBM 和 Micro Focus 用 `OMITTED` 和 `BY VALUE` 的 0）；apps/cobaltite-cli/tests/compile/sql-oracle-rowid-null-gc（GnuCOBOL，`NULL`）和 sql-oracle-rowid-default（Micro Focus，`BY VALUE` 的 0 和 `OMITTED`），各带一个 `.shows`；以及使用 Oracle Database Free 的 tests/oracle/rowidget-default（IBM，`BY VALUE` 的 0）。
 
 没有 `message` 时，以“no data found”结束的语句（SQLCODE +1403，MODE=ANSI 时为 +100）在 SQLERRMC 中得到 `ORA-01403: no data found`，SQLERRML 为其长度，回答和 `[database]` 都如此：
 

@@ -266,7 +266,7 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
 - ガイド第 14 章の各オプションにはそれぞれの決定があります。リスト、生成されるコード、プリコンパイル時の検査、速度だけに関わるものは何もしません。AUTO_CONNECT、CHARSET_PICX、CHARSET_PICN、DATE_FORMAT、DB2_ARRAY、HOST、MAX_ROW_INSERT、NLS_LOCAL、PICN_ENDIAN は既定値だけを受け付けます。INCLUDE は `EXEC SQL INCLUDE` のフォルダーを与えます（[INCLUDE](input.md#procobol-include-option)）。ほかの値と INAME、CONFIG は理由とページを付けて拒否し、オプションでない名前とあいまいな省略形も同じで、あいまいでない省略形はそれが表すオプションで、YES か NO をとるオプションは TRUE、FALSE、1、0 も受け付けます（26、14.3、14.7、14.8；[表](input.md#procobol-のオプション)）。
 - または Oracle Database で実行します。データベースでは CONNECT、1 行ずつ取り出す問合せとカーソル、DML、COMMIT と ROLLBACK、PL/SQL ブロックとそのカーソル変数、方法 1 から 4 の動的 SQL、ANSI 動的 SQL の記述子を、インタプリタでもコンパイルしたプログラムでも実行します（[Pro\*COBOL のデータベース](input.md#procobol-のデータベース)）。
 - データベースがあるとき、各セッションの言語と地域は記述ファイルの NLS_LANG のもの、それがなければインスタンスのものになり、プロセスの環境や JVM のものにはなりません（GUID-86A29834、GUID-1344B558）。SQLERRMC、SQLERRML と `CALL "SQLGLM"` は NLS_LANG の文字セットのバイトで数えます（19、8.3.4.4、8-11）。Cobaltite は OCI と同じくその文字セットで接続し、ホスト変数のバイトをそのまま送り、そのまま受け取ります。同じ文字セットのデータベースはそれをそのまま保存します（GUID-372A5104）。PL/SQL インタプリタを使うときと Java（JDBC ドライバは文字しか持たない、GUID-CFA6BCB6）では、そこで変わってしまうバイトは拒否します（[データベースと同じ文字セット](input.md#データベースと同じ文字セット)）。
-- `CALL "SQLROWIDGET"` は既定の実行時コンテキストでも使えます。null アドレス（方言が認める場合の `NULL`、Micro Focus の `OMITTED`）か `BY VALUE` の 0 です（G 10.2、4-27）。インタープリタとコンパイル済みプログラムで動き、Java はまだ対応していません（[input.md](input.md#sqlrowidget)）。
+- `CALL "SQLROWIDGET"` は既定の実行時コンテキストでも使えます。null アドレス（方言が認める場合の `NULL`（GnuCOBOL など）か `OMITTED`）か `BY VALUE` の 0 です（G 10.2、4-27）。インタープリタとコンパイル済みプログラムで動き、Java はまだ対応していません（[input.md](input.md#sqlrowidget)）。
 - ソースと `EXEC SQL INCLUDE` のメンバーの各行（COPY の登録集は除く、GUID-0499C071）は Pro\*COBOL の FORMAT と IRECLEN のとおりに読みます。FORMAT=ANSI（既定値）なら FIXED 形式だけ、FORMAT=VARIABLE（11.1 から）なら VARIABLE 形式で、IRECLEN 桁より後にテキストは置けません。そうでないプログラムは実行しません。桁と IRECLEN は `--encoding` のバイトで数えます（根拠は間接的で、ユーザーが 2026-12-22 に決定。EUC の半角カタカナは 2 桁、テスト `pro_cobol_columns_of_euc_and_shift_jis`）。UTF-8 のソースは 11.1 からコメントも含めて ASCII だけです（GUID-E8EED541）。ブロック内で 6/7、7/8、72/73 をまたぐ文字とタブは拒否しますが、コメント行の 7 桁目より後、11/12 をまたぐ文字（PCB-00403）、SQL のコメントの中で 72/73 をまたぐ文字は除きます（GUID-EA15DD4C；[ブロック内の領域の境目](input.md#procobol-block-area-ends)）。FORMAT=TERMINAL と COMP5 は拒否します（[COMP5 と FORMAT](input.md#comp5-と-format)；テスト `pro_cobol_format_and_ireclen`、`pro_cobol_line_rules_in_include_members` と `input_line_problems_by_counting`）。
 - COPY の登録集にある `EXEC SQL` のブロックは、メンバーの中の登録集でも拒否します。そこで宣言され SQL 文が使うホスト変数も拒否します。Pro\*COBOL は登録集を読まないからです。生成される `item IN group` がコンパイラにとってその記述項を一意に指す場合、そこにある項目はホスト変数名をあいまいにせず、そうでなければ拒否します（README のバグ 634854；HRLHLHCLANU045F001）（GUID-0499C071；8.1.6、2-14；8.0.5、2-12；[input.md](input.md#procobol-exec-sql-in-copy)、テスト `pro_cobol_exec_sql_in_a_copybook_of_copy`、`pro_cobol_host_variables_in_a_copybook_of_copy`）。
 - ◐：PL/SQL のブロックはデータベースか答えで実行し、`plsql = "interpreter"` なら Oracle 19、21、23、26 の [PL/SQL インタープリター](input.md#plsql-インタープリター)が実行します。インタープリターが実装しているのは、まだ言語の一部です。ブロック内の SQL 文はデータベースに渡すか、記述の答えを受け取ります。一部の文は[拒否します](input.md#拒否する-procobol-の文)。
@@ -381,15 +381,18 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 
 ### CALL の引数としての NULL
 
-`CALL 'SUB' USING NULL` は、GnuCOBOL が受け付けるところでは null アドレスを渡し、それ以外では拒否されます。マニュアルがそこに `NULL` を認めていないからです。Pro\*COBOL は `SQLROWIDGET` のデフォルトの実行時コンテキストにこれを渡し、認めないコンパイラ向けには `S9(9) COMP VALUE 0` の項目を `BY VALUE` で渡す書き方を示しています（G 10.2、4-27、[input.md](input.md#sqlrowidget)）。テスト：crates/cobaltite-interp/tests/pointers.rs の `null_as_an_argument_of_call`、`sqlrowidget_in_the_default_context_of_pro_cobol`。
+`CALL 'SUB' USING NULL` は、GnuCOBOL が受け付けるところでは null アドレスを渡し、それ以外では拒否されます。マニュアルがそこに `NULL` を認めていないか、何が渡されるかを書いていないからです。Pro\*COBOL は `SQLROWIDGET` のデフォルトの実行時コンテキストにこれを渡し、認めないコンパイラ向けには `S9(9) COMP VALUE 0` の項目を `BY VALUE` で渡す書き方を示しています（G 10.2、4-27、[input.md](input.md#sqlrowidget)）。テスト：crates/cobaltite-interp/tests/pointers.rs の `null_as_an_argument_of_call`（すべての行）、`sqlrowidget_in_the_default_context_of_pro_cobol`。規則は `calls.null-arguments` です。
 
 | 方言 | `BY VALUE` なしの `NULL` | `BY VALUE NULL` |
 | --- | --- | --- |
-| GnuCOBOL | `OMITTED` と同じく null アドレス。`BY REFERENCE` や `BY CONTENT` の有無によらない。cobc 3.2 の `-std=default`、`mf`、`ibm`、`cobol2014`、`rm` で測定 | 拒否：cobc 3.2 が生成する C がコンパイルできない（`-std=rm` を除く） |
+| GnuCOBOL | `OMITTED` と同じく null アドレス。`BY REFERENCE` や `BY CONTENT` の有無によらない。cobc 3.2 の `-std=default`、`mf`、`mf-strict`、`ibm`、`mvs`、`gcos`、`cobol2002`、`cobol2014`、`bs2000`、`acu`、`realia`、`rm` で測定 | 拒否：cobc 3.2 が生成する C がコンパイルできない（`-std=rm` を除く） |
+| GnuCOBOL の `-std=cobol85`、ISO 1985 | 拒否："'NULL' is not defined, but is a reserved word in another dialect"（cobc 3.2、`-std=xopen` も同じ）。COBOL 85 には表意定数 `NULL` がありません（ANSI X3.23-1985、4.2.2.2.3、IV-10） | 拒否、同じ理由 |
 | Micro Focus | 拒否："literal-3, literal-4 and literal-5 cannot be figurative constants"（HRLHLHPDF804、Visual COBOL と Enterprise Developer 4.0 から 11.0）、そして `NULL` は表意定数です（HRLHLHCLANU014F004）。`OMITTED` は null アドレスを渡します | 拒否、同じ理由 |
 | IBM | 拒否：`BY CONTENT` の定数は "a figurative constant (except ALL literal or NULL/NULLS)"、`BY REFERENCE` は定数を取りません（Enterprise COBOL 6.4 Language Reference、`CALL`。COBOL for Linux on x86 1.2 も同じ） | 拒否：`BY VALUE` の定数は数字、`ZERO`、1 文字のいずれか |
 | NetCOBOL | 拒否：`BY CONTENT` は英数字、16 進、日本語の定数だけを取ります（NetCOBOL 12.2 Language Reference、6.4.6） | 拒否：`BY VALUE` は一意名だけを取ります |
-| その他 | 拒否：ISO 規格は `NULL` を `CALL` のプログラム原型形式でだけ認めています（2009 年の CD 1.2、8.4.2.10.2）。COBOL2002 の `CALL` のページはここにありません | 拒否、同じ理由 |
+| 日立 COBOL2002 | 拒否：定数は `BY VALUE` でだけ渡せます | 拒否：`BY VALUE` の定数は英数字定数、数字定数、`ZERO` のいずれか（04-70 の言語 拡張仕様編、16.3.2） |
+| RM/COBOL | 未対応：`NULL` は "the USING phrase of the CALL statement" で使えます（Language Reference Manual 第 2 版、p. 26）。定数と同じく `BY CONTENT` で渡され（p. 282）、ポインタ、つまり "a 24-byte structure" で、そのフィールドは実装依存です（p. 145）。呼ばれるプログラムが何を受け取るかは書かれていません | `CALL` の形式にありません（p. 281） |
+| その他 | 未対応：その規則（`--rules`）に `calls.null-arguments` がありません。ISO 2002 から 2023 は `NULL` を `CALL` のプログラム原型形式でだけ認めています（2009 年の CD 1.2、8.4.2.10.2） | 未対応、同じ理由 |
 
 ### Micro Focus の null 終端定数
 

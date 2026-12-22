@@ -1225,8 +1225,8 @@ impl<'a> Lowerer<'a> {
                 out.extend(self.by_type(i));
                 continue;
             }
-            // What is all zero anyway.
-            if matches!(item.usage, Usage::Float | Usage::Double | Usage::Index | Usage::ObjectReference) || self.pointer_usage(&item.usage).is_some() {
+            // What is all zero anyway, with the handles of Pro*COBOL, which are pointers (see `kind_with_any_characters`).
+            if matches!(item.usage, Usage::Float | Usage::Double | Usage::Index | Usage::ObjectReference) || self.pointer_usage(&item.usage).is_some() || is_sql_handle(&item.usage) {
                 continue;
             }
             let is_separate = item.sign.is_some_and(|s| s.separate);
@@ -1260,7 +1260,7 @@ impl<'a> Lowerer<'a> {
                 Err(Error { position: position(&item.node), text: format!("not supported: {name}, a USAGE INDEX item without a VALUE with INIT-BY-TYPE, as its page does not tell whether its \"index items\" are such items") })
             }
             Usage::ObjectReference | Usage::Float | Usage::Double => self.everywhere(i, vec![0; size]),
-            ref u if self.pointer_usage(u).is_some() => self.everywhere(i, vec![0; size]),
+            ref u if self.pointer_usage(u).is_some() || is_sql_handle(u) => self.everywhere(i, vec![0; size]),
             _ => match self.kind_of(i) {
                 Ok(k) if k.numeric_editing().is_some() && !self.program.settings.osvs => self.everywhere(i, vec![charset::local(b' '); size]),
                 Ok(Kind::Dbcs(..)) => {
@@ -2221,6 +2221,12 @@ impl<'a> Lowerer<'a> {
             Err(c) => error(node, format!("not supported: {what} {name}, as {encoding} has no single sequence of bytes for the character {c} (U+{:04X}) of its name", u32::from(c))),
         }
     }
+}
+
+/// A pseudotype of Pro*COBOL other than SQL-CONTEXT: a handle, which is a pointer item here,
+/// and so null where pointers are, without a VALUE.
+fn is_sql_handle(usage: &Usage) -> bool {
+    usage.sql_pseudo().is_some_and(|p| p != SqlPseudo::Context)
 }
 
 /// What INITIALIZE puts into an item.

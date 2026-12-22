@@ -65,7 +65,13 @@ COMP-6 = "two-digits-per-byte"
 [storage.sync]
 characters = "unknown"
 
+[calls]
+# NULL is allowed "in the USING phrase of the CALL statement" (LRM p. 26), as a literal passed
+# BY CONTENT without a phrase (LRM p. 282): a pointer of 24 bytes (LRM p. 145).
+null-arguments = "pointer-by-content"
+
 [evidence]
+"calls.null-arguments" = "manual"
 "storage.placing" = "manual"
 "storage.address" = "manual"
 "storage.index" = "manual"

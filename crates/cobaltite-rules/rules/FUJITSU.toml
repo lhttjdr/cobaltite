@@ -49,9 +49,12 @@ compute-addresses = false
 # hexadecimal nonnumeric literal, or national nonnumeric literal"; BY REFERENCE and BY VALUE have
 # identifiers only.
 numeric-literals = "fujitsu"
+# The same rule: only nonnumeric, hexadecimal and national literals BY CONTENT.
+null-arguments = "refused"
 
 [evidence]
 "calls.numeric-literals" = "manual"
+"calls.null-arguments" = "manual"
 "storage.placing" = "manual"
 "storage.address" = "manual"
 "storage.index" = "manual"

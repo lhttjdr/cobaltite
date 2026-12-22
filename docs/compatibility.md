@@ -350,7 +350,7 @@ What came with which version: [compatibility-notes.md](compatibility-notes.md#no
   interpreter and compiled programs
   ([A database for Pro\*COBOL](input.md#a-database-for-procobol)).
 - With a database each session has the language and territory of NLS_LANG of the description, or of the instance without it, not those of the process or the JVM (GUID-86A29834, GUID-1344B558). SQLERRMC, SQLERRML and `CALL "SQLGLM"` count bytes of the character set of NLS_LANG (19, 8.3.4.4, 8-11). Cobaltite connects in that set, as OCI does, and sends and gets the bytes of host variables as they are, which a database of the same set keeps (GUID-372A5104); with the interpreter of PL/SQL, and in Java, whose JDBC driver has characters only (GUID-CFA6BCB6), bytes which would not stay the same there are refused ([the same character set as the database](input.md#the-same-character-set-as-the-database)).
-- `CALL "SQLROWIDGET"` also in the default runtime context, as a null address (`NULL` where the dialect allows it, `OMITTED` of Micro Focus) or 0 `BY VALUE` (G 10.2, 4-27), in the interpreter and compiled programs, not yet in Java ([input.md](input.md#sqlrowidget)).
+- `CALL "SQLROWIDGET"` also in the default runtime context, as a null address (`NULL` where the dialect allows it, as GnuCOBOL, or `OMITTED`) or 0 `BY VALUE` (G 10.2, 4-27), in the interpreter and compiled programs, not yet in Java ([input.md](input.md#sqlrowidget)).
 - The lines of the source and of the members of `EXEC SQL INCLUDE` (not of copybooks of COPY, GUID-0499C071) are read as FORMAT and IRECLEN of Pro\*COBOL say: with FORMAT=ANSI, the default, only in the format
   FIXED, with FORMAT=VARIABLE (from 11.1 on) in the format VARIABLE, and no text after column IRECLEN; another
   program is not executed. Columns and IRECLEN count bytes of `--encoding` (indirect evidence, decided by the user
@@ -506,15 +506,18 @@ They are compared with the parameter only where it is known how they are passed:
 
 ### NULL as an argument of CALL
 
-`CALL 'SUB' USING NULL` passes a null address where GnuCOBOL takes it, and is refused elsewhere, as the manuals allow no `NULL` there. Pro\*COBOL passes it for the default runtime context of `SQLROWIDGET`, and gives `BY VALUE` an item of `S9(9) COMP VALUE 0` for compilers which do not allow it (G 10.2, 4-27; [input.md](input.md#sqlrowidget)). Tests: `null_as_an_argument_of_call` in crates/cobaltite-interp/tests/pointers.rs, `sqlrowidget_in_the_default_context_of_pro_cobol`.
+`CALL 'SUB' USING NULL` passes a null address where GnuCOBOL takes it, and is refused elsewhere, as the manuals allow no `NULL` there or do not tell what it passes. Pro\*COBOL passes it for the default runtime context of `SQLROWIDGET`, and gives `BY VALUE` an item of `S9(9) COMP VALUE 0` for compilers which do not allow it (G 10.2, 4-27; [input.md](input.md#sqlrowidget)). Tests: `null_as_an_argument_of_call` in crates/cobaltite-interp/tests/pointers.rs (every row), `sqlrowidget_in_the_default_context_of_pro_cobol`. The rule is `calls.null-arguments`.
 
 | Dialect | `NULL` without `BY VALUE` | `BY VALUE NULL` |
 | --- | --- | --- |
-| GnuCOBOL | a null address, as `OMITTED`, with or without `BY REFERENCE` or `BY CONTENT`. Measured with cobc 3.2, `-std=default`, `mf`, `ibm`, `cobol2014` and `rm` | refused: cobc 3.2 makes C of it which does not compile, except with `-std=rm` |
+| GnuCOBOL | a null address, as `OMITTED`, with or without `BY REFERENCE` or `BY CONTENT`. Measured with cobc 3.2, `-std=default`, `mf`, `mf-strict`, `ibm`, `mvs`, `gcos`, `cobol2002`, `cobol2014`, `bs2000`, `acu`, `realia` and `rm` | refused: cobc 3.2 makes C of it which does not compile, except with `-std=rm` |
+| GnuCOBOL with `-std=cobol85`, ISO 1985 | refused: "'NULL' is not defined, but is a reserved word in another dialect" (cobc 3.2, also `-std=xopen`), and COBOL 85 has no figurative constant `NULL` (ANSI X3.23-1985, 4.2.2.2.3, IV-10) | refused, the same |
 | Micro Focus | refused: "literal-3, literal-4 and literal-5 cannot be figurative constants" (HRLHLHPDF804, Visual COBOL and Enterprise Developer 4.0 to 11.0), and `NULL` is one (HRLHLHCLANU014F004). `OMITTED` passes a null address | refused, the same |
 | IBM | refused: the literal `BY CONTENT` is "a figurative constant (except ALL literal or NULL/NULLS)", and `BY REFERENCE` takes none (Enterprise COBOL 6.4 Language Reference, `CALL`; COBOL for Linux on x86 1.2 the same) | refused: the literal `BY VALUE` is numeric, `ZERO` or one character |
 | NetCOBOL | refused: `BY CONTENT` takes only alphanumeric, hexadecimal and national literals (NetCOBOL 12.2 Language Reference, 6.4.6) | refused: `BY VALUE` takes identifiers only |
-| the others | refused: the ISO standard allows `NULL` only in the program-prototype format of `CALL` (CD 1.2 of 2009, 8.4.2.10.2); the page of `CALL` of COBOL2002 is not here | refused, the same |
+| Hitachi COBOL2002 | refused: a constant is passed only `BY VALUE` | refused: a constant `BY VALUE` is alphanumeric, numeric or `ZERO` (言語 拡張仕様編 of 04-70, 16.3.2) |
+| RM/COBOL | not supported: `NULL` is allowed "in the USING phrase of the CALL statement" (Language Reference Manual, second edition, p. 26) and passed `BY CONTENT` as literals are (p. 282), as a pointer, "a 24-byte structure" whose fields are implementation-dependent (p. 145), so what the program which is called finds is not told | not in the format of `CALL` (p. 281) |
+| the others | not supported: their rules (`--rules`) have no `calls.null-arguments`. ISO 2002 to 2023 allow `NULL` only in the program-prototype format of `CALL` (CD 1.2 of 2009, 8.4.2.10.2) | not supported, the same |
 
 ### Null-terminated literals of Micro Focus
 
