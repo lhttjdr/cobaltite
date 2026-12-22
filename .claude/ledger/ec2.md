@@ -8,9 +8,6 @@ stale: check with `pgrep` before trusting them.
 ## In use
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
-- T0182 grammar-engineer since 2026-12-22 11:50: cobaltite-cobol/parser/cli tests, golden full
-- T0178 procobol-engineer since 2026-12-22 11:55: ec2.sh t0178-include-in-copy (scan snapshot)
-- T0181/T0183/T0184 runtime-engineer since 2026-12-22 11:45: check, interp, java, cli compile, NIST 79
 
 
 ## Log
@@ -172,3 +169,9 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 11:06 merge-197 (batch 197: T0173, T0176, T0120+T0179+T0180, T0162+T0163, T0177, T0155, T0103) used 13 (first run with t0178 efa8d6cbf red: cli scan check_of_a_repository_is_the_same_with_any_number_of_threads, snapshot tests/scan/check.txt +1073 host-variable refusals from T0178 8659c5227; T0178 dropped, T0176 merged at eb6356e71; rerun green: 207 binaries, 2464 passed, 0 failed; check 0 warnings; golden full 510/510 + 459/459; NIST Java IBM 380/392 GC 383/403 ISO 382/403 0 different; compile 392/403/403; overview only line endings; main 6b9ae43a3 pushed; merge-197 dirs removed)
 - 2026-12-22 11:40 PM: user approved a box for one round (T0178 T0181 T0182 T0183 T0184 + batch 198), then down.
 - 2026-12-22 11:41 PM: box i-0765dd4a5919c5a06 READY (3 h limit ≈ 14:40). Round deadline: tips green by 13:15, batch 198 at 13:20, then down.
+- 2026-12-22 11:51 T0178 used 15 (scan snapshot round: merge main, workspace check 0 warnings, cli scan 3/3 input 39/39 copybooks 5/5 format_corpus 1/1, interp sql 116, rules all, semantics 198, parser 298, core 35; target/tmp removed; box left up)
+- 2026-12-22 12:02 T0186 used 7 (check workspace 0 warnings x2; interp cobsql 17 + sql 116; rules cobsql 14 + manual_pages 2; lint 8 + sql 4; cli input 38; semantics + lint ok; target/tmp removed; box left up for others)
+- 2026-12-22 12:13 T0186 used 8 (review round: check workspace 0 warnings x2; interp cobsql 17 + sql 117; java sql 118; cli input 38; rules cobsql 14 + manual_pages 2; lint 8; semantics + lint ok; target/tmp removed; box left up for others)
+- 2026-12-22 12:16 T0181/T0183/T0184 used 35
+- 2026-12-22 12:17 T0182 used 25 (release cli probes x2, parser/cobol/grammars/semantics/interp/rules/backend 87 binaries 1455 passed, cli input 37 + copybooks 5, golden full release 510/510 + 459/459, check workspace 0 warnings x2, manual_pages; target/tmp and release removed; box left up for the round)
+- 2026-12-22 12:18 T0187 used 6 (registration line had a wrong time, 12:35; project lib 30/30, cli project 3/3, workspace check 0 warnings; target/tmp removed; box left up for the round)

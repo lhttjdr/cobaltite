@@ -7,7 +7,7 @@ size: S
 estimate_h: 1
 actual_min: 36
 progress: 100
-state: review
+state: ready-to-merge
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0181-undefined-ptr-global
 branch: t0181-undefined-ptr-global
 depends: [T0155]

@@ -5,15 +5,15 @@ owner: procobol-engineer
 priority: high
 size: S
 estimate_h: 1
-actual_min: 35
+actual_min: 48
 progress: 100
-state: running
+state: ready-to-merge
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0178-include-in-copy
 branch: t0178-include-in-copy
 depends: [T0176]
 claims: [crates/cobaltite-cobol/src/sources/compiler_directives.rs, crates/cobaltite-rules/src/oracle.rs, crates/cobaltite-grammars/src/dialects.rs, crates/cobaltite-grammars/src/pro_cobol.rs, apps/cobaltite-cli/tests/input.rs, crates/cobaltite-core/src/data.rs, crates/cobaltite-parser/src/preprocessing/sql_include.rs, crates/cobaltite-semantics/src/lib.rs, crates/cobaltite-semantics/src/pro_cobol.rs, docs/input.md, docs/compatibility.md (+zh/ja)]
 evidence: [tasks/T0176-procobol-line-rules-include.md Result/Open; Pro*COBOL Programmer's Guide GUID-0499C071 (COPY members are not processed by the precompiler), GUID-807D6563 (INCLUDE)]
-commits: [28e0316c6, 8659c5227, efa8d6cbf]
+commits: [28e0316c6, 8659c5227, efa8d6cbf, 5e02ca3e3 (merge main 6b9ae43a3), 3360f6c20]
 updated: 2026-12-22
 ---
 
@@ -26,6 +26,7 @@ Found by T0176 (pre-existing): an `EXEC SQL INCLUDE` written inside a COBOL COPY
 - 2026-12-22 09:48 → 10:02 procobol-engineer (14 min)
 - 2026-12-22 10:02 → 10:16 procobol-engineer (14 min, host variables round)
 - 2026-12-22 10:18 → 10:25 procobol-engineer (7 min, review fixes)
+- 2026-12-22 11:39 → 11:52 procobol-engineer (13 min, scan snapshot round)
 - 2026-12-22 10:05 → 10:18 reviewer (13 min, review)
 
 ## Log
@@ -41,6 +42,8 @@ Found by T0176 (pre-existing): an `EXEC SQL INCLUDE` written inside a COBOL COPY
 
 - 2026-12-22 10:18 review (reviewer, read-only, eb6356e71...8659c5227): wording verified in reference/oracle PDFs (26 GUID-0499C071; 9.0/9.2 2-14; 10.2/11.1 2-10; 12.2 2-11; 8.1.5/8.1.6 2-14; 8.0.5 2-12). Fix: 19 is 2-11, not 2-12 (oracle.rs:262, docs/input.md:1248, zh/ja input.md:923). Minor: EXEC SQL in an inactive $IF branch of a copybook is refused (check runs before conditions; the compiler would drop it). in_copybook, Replaced::copybook, host-variable check (resolved refs only, up/down chain), constructors, no-oracle path OK. Verdict: pass after the page fix.
 
+- 2026-12-22 11:50 scan round: merged 6b9ae43a3 (conflict in input.rs, both sides kept; first resolution left a ======= line because $| was read as a Perl variable, amended before any push); corpus members variant; check.txt diff +16 refusal lines only. EC2: workspace check 0 warnings; cli scan 3/3, input 39/39, copybooks 5/5, format_corpus 1/1; interp sql 116/116; rules all green; semantics 198/0; parser 298/0; core 35/0. Commits 5e02ca3e3, 3360f6c20.
+
 ## Result
 
 - Commit 28e0316c6 in t0178-include-in-copy (on eb6356e71): EXEC SQL/ORACLE/TOOLS/IAF in a copybook of COPY (also COPY in an INCLUDE member, EXEC and SQL on two lines) refused with "<copybook>: line n: not supported: EXEC SQL in a copybook of COPY, which Pro*COBOL does not read ... GUID-0499C071 ..."; comment/literal mentions and EXEC SQL in INCLUDE members still run; without --sql oracle unchanged.
@@ -48,6 +51,8 @@ Found by T0176 (pre-existing): an `EXEC SQL INCLUDE` written inside a COBOL COPY
 - Docs: input.md (anchor procobol-exec-sql-in-copy) and compatibility.md note ¹⁷, en/zh/ja. Version cell stays ◐ ¹⁷.
 - Round 2 (PM 10:01), commit 8659c5227: host variables used in SQL (also indicators, groups with a COPY sub-item, copybook in an INCLUDE member, DECLARE_SECTION=YES/NO) whose entry is in a COPY copybook refused with copybook path and line (semantics pro_cobol::refuse_host_variables_in_copybooks; core Replaced.by_precompiler set by SqlInclude). Items of a copybook not used in SQL and declarations in INCLUDE members stay accepted. Test cli input `pro_cobol_host_variables_in_a_copybook_of_copy`.
 - Review fixes, commit efa8d6cbf: inactive $IF branches of copybooks not refused; pages corrected; positives assert output.
+- Scan round (batch 197 had dropped T0178: 8659c5227 added refusals to tests/scan/check.txt): merged main 6b9ae43a3 (5e02ca3e3; input.rs conflict resolved as the union of both sides, fn-name lists compared). corpus.rs got write_corpus_with(.., members): records as members Rnn<tag>.cob of EXEC SQL INCLUDE, one COPY kept (PGM0000 T0, REC04); write_corpus unchanged, so format_corpus/parse_speed corpora unchanged. check.txt: +16 lines, all host-variable refusals of PGM0000, nothing else; scan.rs pins one of them (3360f6c20).
+- INCLUDE vs COPY is now told twice: Replaced.by_precompiler / Replaced::copybook (T0178, token chain, also COPY nested in an INCLUDE member) and T0163 semantics/cobsql.rs copybooks() via Tree::copybook paths (file paths of applied COPY). Not unified: it would change T0163 behaviour for a file both COPYed and INCLUDEd and for nesting; a follow-up could switch cobsql.rs copied() to token.replaced().and_then(Replaced::copybook).
 - Open: check/lint do not report the refusal (as for the other line rules); COBSQL when it is supported.
 
 ## Notes for others

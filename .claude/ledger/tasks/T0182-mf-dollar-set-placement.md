@@ -5,16 +5,16 @@ owner: grammar-engineer
 priority: high
 size: M
 estimate_h: 0.8
-actual_min: 0
-progress: 0
-state: running
+actual_min: 38
+progress: 100
+state: review
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0182-dollar-set
 branch: t0182-dollar-set
 depends: [T0177, T0163]
 claims: [crates/cobaltite-cobol/src/sources/program_area.rs ($ indicator), crates/cobaltite-grammars/kg directive lines, docs/{,zh/,ja/}input.md]
 evidence: [tasks/T0163-cobsql-refusals-lint.md Result/Notes: HHBUCHCOMP08 "$ must be in column 7" (fixed); free format indented $SET produces no node and is dropped for every $SET; T0163 review 10:13: reader accepts `$` after col 7 (program_area.rs:477-479)]
-commits: []
-updated: 2026-12-22
+commits: [9553f308f]
+updated: 2026-12-22 12:18
 ---
 
 ## Brief
@@ -23,8 +23,31 @@ Two defects in how Micro Focus `$SET` lines are read, found in T0163: (1) fixed 
 
 ## Time
 
+- 2026-12-22 11:39 → 12:17 grammar-engineer (38 min)
+
 ## Log
+
+- 2026-12-22 11:39 grammar-engineer: start; reading program_area.rs, cobsql::dollar_column, MF manuals.
+- 2026-12-22 11:50 evidence: `$` in column 7 fixed/variable (HHBUCHCOMP08 VC 8.0/11.0 ja, ED 2.3 ja; vpw1742952351254), conditional compilation col 7 / free col 1 (HRLHLHCOMP0J ED 2.1, dWJcfTu5q8~Ds0KaT3rEyw VC 11.0, AKAY0qIL~GWOgN13Eu~kiQ VC 12.0, lhcomp0j NE 5.1/SE 5.1, lrcomp NE 3.0/OC 4.1), free col 1 = indicator, `$` = special line (qEqyn_rdUHZxTI1S~ofKyA); variable = fixed areas (OBGYGeKWSP4ZyaeXvNcpBQ). cobc 3.2 measured (default, mf): `$` col 8/12, after tab, free indented all taken and done. Recorded in docs/evidence.md#mf-dollar-column.
+- 2026-12-22 11:58 EC2 probe (release cli, main code): MF col 8/12 read and applied without a word (marks do not change parsing, strict only); free indented `$SET` is water, no node, no remark; MF tab before `$` -> Incomplete parse; `000100$IF` ignored (both branches compiled).
+- 2026-12-22 12:05 fix: ProgramArea::with_dollar_column (MF via Dialect::with_comments -> cobaltite_rules::cobsql::dollar_column, one rule) refuses a directive with its `$` elsewhere (kind `dollar`; error when executing, warning otherwise); ConditionalCompilation::saw skips sequenceNumber; CompilerDirectives::extract_parsed_prefix cuts by character places (tab padded by SOURCETABSTOP left "NOTRUNC" to be read again).
+- 2026-12-22 12:08 first try `%except(MF) @FREE <2.._>` in Directives.kg: 3 failures (grammars stages free_directives_stages: Koopa's free Directives.stage has `-[ $display ...]`; parser plsql conditional_compilation and dialects versions_of_pro_cobol: PL/SQL `$IF` indented in EXEC SQL). Reverted the grammar; instead CompilerDirectives::indented_directives refuses indented free `$SET/$IF/$ELSE/$ELSE-IF/$ELIF/$END/$DISPLAY/$REGION/$END-REGION` lines outside EXEC SQL/ORACLE/TOOLS/IAF blocks, every dialect (wired in cobaltite-parser and cobaltite-backend parser unclear lists). No grammar change in the end, so no diagram overview change.
+- 2026-12-22 12:15 EC2: check workspace 0 warnings; cobol/parser/grammars/semantics/interp/rules/backend 87 binaries 1455 passed, 1 failed (mf_dollar_column asserted r.valid for the indented case, whose lines are program text then; fixed); cli input 37/37, copybooks 5/5; COBALTITE_GOLDEN=full release golden 3/3: cobol85 510/510, cobol85_pp 459/459, koopa 1/1, koopa_free 1/1, 0 differ.
+- 2026-12-22 12:17 commit 9553f308f; on it: check 0 warnings, parser micro_focus 20/20, rules manual_pages, interp cobsql 14/14. target/tmp and release removed.
 
 ## Result
 
+Commit 9553f308f on t0182-dollar-set (from 6b9ae43a3).
+
+- MF: a `$SET`/`$IF`/`$ELSE`/`$END`/`$DISPLAY` with its `$` not in column 7 (fixed, variable) or 1 (free) is refused (not executed; warning in analysis), in source and copybooks, after a tab too. Before: read and applied silently. Rule: `cobaltite_rules::cobsql::dollar_column`, now used by reader, pre-scan and semantics.
+- Free format, any dialect: an indented directive-looking line stays no directive (Koopa stage tests, PL/SQL `$` in EXEC SQL) and is refused outside EXEC SQL blocks; never dropped silently.
+- GC: `$` further right in fixed/variable read as before (cobc 3.2 measured).
+- Found on the way, fixed: `$IF` after a sequence number ignored (both branches compiled); tab padded before a directive -> tail read again (Incomplete parse).
+- Tests: `mf_dollar_column` (cobaltite-parser/tests/micro_focus.rs); interp `cobsql_dollar_column` comment updated (behaviour unchanged).
+- Docs en/zh/ja: input.md (Directives of Micro Focus, "Where the `$` goes"), compatibility.md (row in Source formats; directive-writing bullet), evidence.md#mf-dollar-column; todo.md indented-$SET item removed.
+- Not tested: NIST (per brief). Open: GC indented free directives are refused although cobc takes them (reading them would need EXEC-block-aware parsing of the directive line); not in todo.md yet — PM to decide whether to add.
+
 ## Notes for others
+
+- T0163: the indented free `$SET` in `cobsql_dollar_column` is now refused by the reader (warning when not executing); the test still passes unchanged in behaviour.
+- Touched outside claims (no running task claims them): cobaltite-cobol compiler_directives.rs and conditional_compilation.rs, cobaltite-parser/src/parser.rs, cobaltite-backend/src/parser.rs, cobaltite-grammars/src/dialects.rs, cobaltite-rules/src/cobsql.rs (doc), interp tests/cobsql.rs (comment), docs compatibility/evidence/todo.
