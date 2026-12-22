@@ -2853,6 +2853,11 @@ final class Cobol {
             put(1, size, text);
         }
 
+        /** How many characters it has. */
+        int size() {
+            return size;
+        }
+
         /** The same storage. */
         Area(Area other) {
             this(other, 1, other.size);

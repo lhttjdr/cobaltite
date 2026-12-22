@@ -360,7 +360,7 @@ pub trait Containers: Executes {
             Some(n) => n as usize,
             None => self.area_in(c, "FROM")?.unwrap_or(0),
         };
-        let mut data = self.bytes(self.part_of(c, "FROM", length)?, length).to_vec();
+        let mut data = self.sent_bytes(c, "FROM", self.part_of(c, "FROM", length)?, length)?.to_vec();
         // "The CCSID specified on the FROMCCSID option and the CCSID of the container": that of the
         // first PUT.
         let old = self.state().channels.all[&id].containers.get(&name).map(|o| (o.is_char, o.ccsid));

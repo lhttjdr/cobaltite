@@ -1085,7 +1085,8 @@ impl<'a> Machine<'a> {
             }
         } else if !undefined::end_is_followed(end) {
             if !self.undefined.is_empty() {
-                self.check_all(&undefined::end_sent(end))?;
+                let sent = undefined::end_sent(end);
+                self.check_all(&sent.iter().map(|p| &**p).collect::<Vec<_>>())?;
             }
             match undefined::end_forgotten(end) {
                 None => self.forget_own(),

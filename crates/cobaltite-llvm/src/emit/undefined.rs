@@ -98,7 +98,8 @@ impl Gen<'_> {
                 self.line(format!("call void @cbl_defines(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len));
             }
         } else if !undefined::end_is_followed(end) {
-            self.check_used(&undefined::end_sent(end));
+            let sent = undefined::end_sent(end);
+            self.check_used(&sent.iter().map(|p| &**p).collect::<Vec<_>>());
             match undefined::end_forgotten(end) {
                 None => self.forget_own(),
                 Some(places) => {

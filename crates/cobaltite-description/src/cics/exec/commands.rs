@@ -280,7 +280,11 @@ pub trait Commands: Executes {
             return raised("INVREQ", 2);
         }
         self.no_open_report("RETURN")?;
-        self.commarea_in(c)?;
+        // What RETURN TRANSID passes to the next task is sent: LINK and XCTL pass theirs as CALL
+        // does (`undefined::end_sent`).
+        if let Some((at, length)) = self.commarea_in(c)? {
+            self.sent_bytes(c, "COMMAREA", at, length)?;
+        }
         let channel = self.channel_for(c, "CHANNEL", false)?;
         if !c.options.is_empty() {
             let lines = self.told_containers(channel);

@@ -38,6 +38,24 @@ pub trait Memory {
     /// Where the place is, which can be wrong, as for a parameter which is not there, or for
     /// bytes which are not known.
     fn bytes(&self, p: &Self::Place) -> Result<&[u8], Wrong>;
+    /// How many bytes the place has, without reading them: they can be undefined or not known,
+    /// as those of a place which is only written. [`Memory::bytes`] checks what it reads.
+    fn size(&self, p: &Self::Place) -> Result<usize, Wrong> {
+        Ok(self.bytes(p)?.len())
+    }
+    /// `length` bytes of the place from `offset` on, which are read and checked as [`Memory::bytes`]
+    /// checks them, without the rest: the text of VARCHAR as far as its length goes.
+    fn bytes_part(&self, p: &Self::Place, offset: usize, length: usize) -> Result<&[u8], Wrong> {
+        let all = self.bytes(p)?;
+        all.get(offset..offset + length).ok_or_else(|| Wrong::Text(format!("{} has {} bytes, not {}", self.name(p), all.len(), offset + length)))
+    }
+    /// The same for bytes which are put there: only they are known then, and no longer undefined.
+    fn bytes_mut_part(&mut self, p: &Self::Place, offset: usize, length: usize) -> Result<&mut [u8], Wrong> {
+        let name = self.name(p).to_string();
+        let all = self.bytes_mut(p)?;
+        let size = all.len();
+        all.get_mut(offset..offset + length).ok_or_else(|| Wrong::Text(format!("{name} has {size} bytes, not {}", offset + length)))
+    }
     /// What is put there is known.
     fn bytes_mut(&mut self, p: &Self::Place) -> Result<&mut [u8], Wrong>;
     /// The bytes of a place which are the text of a dynamic statement, with the parts which
@@ -1283,7 +1301,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let value = match self.m.kind(p) {
             Kind::Number(_) => Value::Number(Decimal::new(handle as i128, 0)),
             Kind::Pointer(pointer) => {
-                let size = self.m.bytes(p)?.len();
+                let size = self.m.size(p)?;
                 let bytes = if pointer.is_little { handle.to_le_bytes() } else { handle.to_be_bytes() };
                 let bytes = if pointer.is_little { bytes[..size.min(8)].to_vec() } else { bytes[8 - size.min(8)..].to_vec() };
                 Value::Bytes(bytes)
@@ -2276,7 +2294,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             Kind::Number(_) if !varying => self.set_host(&plain, &Value::Number(Decimal::new(b as i128, 0))),
             Kind::Text | Kind::RightText => {
                 let word = if b { "TRUE" } else { "FALSE" };
-                let size = self.m.bytes(place)?.len();
+                let size = self.m.size(place)?;
                 if size < word.len() {
                     return wrong(format!(
                         "{} has {size} bytes, too few for {word}: a CAST of BOOLEAN to CHAR(n) or VARCHAR(n) is an error then (SQL Language \
@@ -2461,28 +2479,29 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// VARCHAR, VARRAW, LONG VARCHAR and LONG VARRAW.
     fn external_data<'d>(&'d self, h: &'d Host<M::Place>, e: &External) -> Done<(&'d [u8], usize)> {
         match &h.value {
+            // Only the bytes which are sent are read, and checked (see `Memory::bytes_part`).
             HostValue::Varying { length, text } => {
-                let bytes = self.m.bytes(text)?;
-                let n = self.number(length)?.to_integer().and_then(|n| usize::try_from(n).ok()).filter(|&n| n <= bytes.len());
+                let size = self.m.size(text)?;
+                let n = self.number(length)?.to_integer().and_then(|n| usize::try_from(n).ok()).filter(|&n| n <= size);
                 match n {
-                    Some(n) => Ok((&bytes[..n], bytes.len())),
-                    None => wrong(format!("the length of {} is not from 0 to {}", self.m.name(text), bytes.len())),
+                    Some(n) => Ok((self.m.bytes_part(text, 0, n)?, size)),
+                    None => wrong(format!("the length of {} is not from 0 to {}", self.m.name(text), size)),
                 }
             }
             HostValue::Item(p) => {
-                let all = self.m.bytes(p)?;
+                let size = self.m.size(p)?;
                 match e.kind.varying() {
-                    None => Ok((all, all.len())),
+                    None => Ok((self.m.bytes(p)?, size)),
                     Some(k) => {
-                        if all.len() < k {
-                            return wrong(format!("{} has {} bytes, but {} needs a {k}-byte length field", self.m.name(p), all.len(), e.kind.name()));
+                        if size < k {
+                            return wrong(format!("{} has {} bytes, but {} needs a {k}-byte length field", self.m.name(p), size, e.kind.name()));
                         }
-                        let n = signed_prefix(&all[..k], e.little_prefix);
-                        let cap = all.len() - k;
+                        let n = signed_prefix(self.m.bytes_part(p, 0, k)?, e.little_prefix);
+                        let cap = size - k;
                         if n < 0 || n as usize > cap {
                             return wrong(format!("the length field of {} is {n}, which is not from 0 to {cap}", self.m.name(p)));
                         }
-                        Ok((&all[k..k + n as usize], cap))
+                        Ok((self.m.bytes_part(p, k, n as usize)?, cap))
                     }
                 }
             }
@@ -2523,13 +2542,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let bytes = self.m.bytes(p)?;
                 Ok(self.chars(bytes, self.m.name(p))?.trim_end_matches(' ').to_string())
             }
+            // Only the characters as far as its length goes are read, and checked.
             HostValue::Varying { length, text } => {
                 let n = self.number(length)?;
-                let bytes = self.m.bytes(text)?;
-                let n = n.to_integer().and_then(|n| usize::try_from(n).ok()).filter(|&n| n <= bytes.len());
+                let size = self.m.size(text)?;
+                let n = n.to_integer().and_then(|n| usize::try_from(n).ok()).filter(|&n| n <= size);
                 match n {
-                    Some(n) => self.chars(&bytes[..n], self.m.name(text)),
-                    None => wrong(format!("the length of {} is not from 0 to {}", self.m.name(text), bytes.len())),
+                    Some(n) => self.chars(self.m.bytes_part(text, 0, n)?, self.m.name(text)),
+                    None => wrong(format!("the length of {} is not from 0 to {}", self.m.name(text), size)),
                 }
             }
         }
@@ -2627,7 +2647,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             self.set_place(&d.size.occurrence(n), &number(c.length as i128))?;
             let HostValue::Varying { length, text } = d.name.occurrence(n) else { unreachable!("is a VARCHAR") };
             // Longer ones are cut.
-            let room = self.m.bytes(&text)?.len();
+            let room = self.m.size(&text)?;
             let name: String = c.name.chars().scan(0, |size, c| {
                 *size += c.len_utf8();
                 (*size <= room).then_some(c)
@@ -2638,7 +2658,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             if let Some(ccsid) = c.ccsid {
                 let Some(codes) = &d.codes else { return wrong(format!("the SQLDA has no SQLDATA, where DESCRIBE puts the CCSID of {}", c.name)) };
                 let codes = codes.occurrence(n);
-                let size = self.m.bytes(&codes)?.len();
+                let size = self.m.size(&codes)?;
                 if size != 4 {
                     return wrong(format!("SQLDATA has {size} bytes, but DESCRIBE puts 4 there"));
                 }
@@ -2699,7 +2719,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return wrong(format!("{what}: the address of its buffer is 0, and CALL \"SQLADR\" has not set it (Pro*COBOL Programmer's Guide 11-10)"));
         }
         let p = self.m.at_number_address(addr as u64, most as usize, Kind::Text, what)?;
-        self.m.bytes_mut(&p)?[..name.len()].copy_from_slice(name.as_bytes());
+        self.m.bytes_mut_part(&p, 0, name.len())?.copy_from_slice(name.as_bytes());
         self.set_place(&length.occurrence(j), &Value::Number(Decimal::new(name.len() as i128, 0)))
     }
 
@@ -3203,10 +3223,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // PIC N and PIC G count in characters, and so does the indicator then (4-30).
         let national = !is_external_text && kind.is_national();
         let size = match (&h.value, &h.external) {
-            _ if national => self.m.bytes(place)?.len() / 2,
-            (HostValue::Item(_), Some(e)) if e.kind.varying().is_some() => self.m.bytes(place)?.len().saturating_sub(e.kind.varying().unwrap_or(0)),
-            (HostValue::Item(_), Some(e)) if matches!(e.kind, ExternalType::String | ExternalType::CharZ) => self.m.bytes(place)?.len().saturating_sub(1),
-            _ => self.m.bytes(place)?.len(),
+            _ if national => self.m.size(place)? / 2,
+            (HostValue::Item(_), Some(e)) if e.kind.varying().is_some() => self.m.size(place)?.saturating_sub(e.kind.varying().unwrap_or(0)),
+            (HostValue::Item(_), Some(e)) if matches!(e.kind, ExternalType::String | ExternalType::CharZ) => self.m.size(place)?.saturating_sub(1),
+            _ => self.m.size(place)?,
         };
         // Bytes in the character set of the client, but for RAW, whose bytes are not converted (4-7).
         let as_it_is = t.is_ascii() || h.external.as_ref().is_some_and(|e| e.kind.is_raw());
@@ -3315,11 +3335,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
         }
         let room = match (&h.value, &h.external) {
-            (HostValue::Item(p), None) if matches!(self.m.kind(p), Kind::Text | Kind::RightText) => self.m.bytes(p)?.len(),
-            (HostValue::Varying { text, .. }, None) => self.m.bytes(text)?.len(),
+            (HostValue::Item(p), None) if matches!(self.m.kind(p), Kind::Text | Kind::RightText) => self.m.size(p)?,
+            (HostValue::Varying { text, .. }, None) => self.m.size(text)?,
             // CHARZ and STRING end with a terminator, of which the guide does not say whether it counts.
             (HostValue::Item(p), Some(e)) if e.kind.is_text() && !matches!(e.kind, ExternalType::CharZ | ExternalType::String) => {
-                self.m.bytes(p)?.len().saturating_sub(e.kind.varying().unwrap_or(0))
+                self.m.size(p)?.saturating_sub(e.kind.varying().unwrap_or(0))
             }
             _ => return Ok(value.clone()),
         };
@@ -3387,7 +3407,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
         };
         if let Some(prefix) = e.kind.varying() {
-            let size = self.m.bytes(p)?.len();
+            let size = self.m.size(p)?;
             if size < prefix {
                 return wrong(format!("{name} has {size} bytes, but {} needs at least {} with its length field", e.kind.name(), prefix + 1));
             }
@@ -3404,7 +3424,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return Ok(());
         }
         if matches!(e.kind, ExternalType::String | ExternalType::CharZ) {
-            let size = self.m.bytes(p)?.len();
+            let size = self.m.size(p)?;
             if size == 0 {
                 return wrong(format!("{name} has no byte for the LOW-VALUE which {} adds", e.kind.name()));
             }
@@ -3437,19 +3457,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             if e.kind == ExternalType::Varnum {
                 data.insert(0, data.len() as u8);
             }
-            let size = self.m.bytes_mut(p)?.len();
+            let size = self.m.size(p)?;
             if data.len() > size {
                 return wrong(format!("{name} has {size} bytes, but the {} needs {}", e.kind.name(), data.len()));
             }
             if e.kind == ExternalType::Date && size != 7 {
                 return wrong(format!("{name} has {size} bytes, but a DATE has 7"));
             }
-            self.m.bytes_mut(p)?[..data.len()].copy_from_slice(&data);
+            self.m.bytes_mut_part(p, 0, data.len())?.copy_from_slice(&data);
             return Ok(());
         }
         if e.kind.is_text() || e.kind.is_raw() || matches!(e.kind, ExternalType::Date | ExternalType::Number | ExternalType::Rowid | ExternalType::Varnum) {
 
-            let size = self.m.bytes(p)?.len();
+            let size = self.m.size(p)?;
             match value {
                 Value::Bytes(b) => {
                     if b.len() != size {
@@ -3727,7 +3747,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if let Some((length, text)) = &area.message {
             let message = ending.message.as_deref().unwrap_or_default();
             // Its size only: what is in it may not be known, and is replaced.
-            let size = self.m.bytes_mut(text)?.len();
+            let size = self.m.size(text)?;
             let stored = prefix_bytes(message, size);
             self.set_place(text, &Value::Text(stored.to_string()))?;
             self.set_place(length, &Value::Number(Decimal::new(stored.len() as i128, 0)))?;
@@ -3743,7 +3763,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return wrong(format!("`sqlwarn` in the description of the input is for Pro*COBOL and OpenESQL, whose flags it sets: {}", short(&s.text)));
         }
         if let Some(p) = &area.warnings {
-            let size = self.m.bytes_mut(p)?.len();
+            let size = self.m.size(p)?;
             let mut flags = vec![b' '; 8];
             if self.truncated {
                 flags[1] = b'W';
@@ -4674,7 +4694,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         let no = |why: String| wrong(format!("not supported: {what}, as {why}"));
         let HostValue::Item(p) = &host.value else { return no("it is a VARCHAR, which is not supported".into()) };
-        let size = self.m.bytes(p)?.len();
+        let size = self.m.size(p)?;
         let (is_text, is_binary, is_packed, is_floating, is_display) = match self.m.kind(p) {
             Kind::Text | Kind::RightText => (true, false, false, false, false),
             Kind::Number(n) => (
@@ -4759,11 +4779,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     fn ansi_external_var(&self, o: OracleOptions, what: &str, host: &Host<M::Place>, e: &External, entry: &AnsiEntry<M::Place>) -> Done<(i32, usize)> {
         let no = |why: String| wrong(format!("not supported: {what}, as {why}"));
         let size = match &host.value {
-            HostValue::Item(p) => self.m.bytes(p)?.len(),
-            HostValue::Varying { length, text } => self.m.bytes(length)?.len() + self.m.bytes(text)?.len(),
+            HostValue::Item(p) => self.m.size(p)?,
+            HostValue::Varying { length, text } => self.m.size(length)? + self.m.size(text)?,
         };
         let prefix = match &host.value {
-            HostValue::Varying { length, .. } => self.m.bytes(length)?.len() as u64,
+            HostValue::Varying { length, .. } => self.m.size(length)? as u64,
             _ => e.kind.varying().unwrap_or(0) as u64,
         };
         let effective = match e.kind.varying() {

@@ -110,7 +110,7 @@ pub trait Times: Executes {
         Ok(match option(c, name) {
             None => String::new(),
             // In the characters of the program: EBCDIC with CHARSET"EBCDIC", put back by `puts_text`.
-            Some(Value::Area(_)) => char::from(cobaltite_runtime::charset::to_ascii_bytes(self.bytes(self.part_of(c, name, 1)?, 1))[0]).to_string(),
+            Some(Value::Area(_)) => char::from(cobaltite_runtime::charset::to_ascii_bytes(self.sent_bytes(c, name, self.part_of(c, name, 1)?, 1)?)[0]).to_string(),
             Some(_) => usual.to_string(),
         })
     }

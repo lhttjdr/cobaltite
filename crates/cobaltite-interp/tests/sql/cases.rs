@@ -5041,41 +5041,74 @@ fn create_package_body_of_pro_cobol() {
 /// data to the database. You use output host variables to pass data and status information from the
 /// database to your program" (Pro*COBOL Programmer's Guide 10.2, 2-5). So an input host variable
 /// with bytes which a shorter record left undefined ("READ statement notes" of the Enterprise COBOL
-/// 6.4 Language Reference) is the error before the statement; an output host variable (INTO) is not
-/// checked.
+/// 6.4 Language Reference) ends the program where the statement reads it: also one in the query of
+/// the cursor which OPEN opens, the text of EXECUTE IMMEDIATE, and each row of a host table which is
+/// sent, as many as FOR says.
 #[test]
 fn undefined_bytes_in_input_host_variables() {
     let folder = std::env::temp_dir().join(format!("cobaltite-sql-{}-undefined", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
-    let program = |procedure: &str| undefined_program(&folder, procedure);
-    let undefined = cobaltite_ir::undefined::message("FR-B", "F");
-    let (out, result, _) = outcome("other-files = 'environment'", &program("SQL{INSERT INTO CUST VALUES (:FR-A, :FR-B)}. DISPLAY 'no'."));
-    assert_eq!((out.as_str(), result), ("", Err(undefined)));
+    let program = |procedure: &str| undefined_program(&folder, FR, "MOVE '001' TO FR-A", procedure);
+    let toml = "other-files = 'environment'\nother-sql = { sqlcode = 0 }";
+    let fr_b = cobaltite_ir::undefined::message("FR-B", "F");
+    let (out, result, _) = outcome(toml, &program("SQL{INSERT INTO CUST VALUES (:FR-A, :FR-B)}. DISPLAY 'no'."));
+    assert_eq!((out.as_str(), result), ("", Err(fr_b.clone())));
+    let cursor = "SQL{DECLARE C1 CURSOR FOR SELECT X FROM T WHERE Y = :FR-B}. SQL{OPEN C1}. DISPLAY 'no'.";
+    let (out, result, _) = outcome(toml, &program(cursor));
+    assert_eq!((out.as_str(), result), ("", Err(fr_b.clone())));
+    let (out, result, _) = outcome(toml, &program("SQL{EXECUTE IMMEDIATE :FR}. DISPLAY 'no'."));
+    assert_eq!((out.as_str(), result), ("", Err(cobaltite_ir::undefined::message("FR", "F"))));
+    // A host table: the record has only T(1).
+    let table = |procedure: &str| undefined_program(&folder, "01 FT. 05 T PIC X(3) OCCURS 2.", "MOVE '001' TO T(1)", procedure);
+    let (out, result, _) = outcome(toml, &table("SQL{INSERT INTO T VALUES (:T)}. DISPLAY 'no'."));
+    assert!(out.is_empty() && result.as_ref().is_err_and(|e| e.contains("READ left it undefined") && e.starts_with('T')), "{out}{result:?}");
+    let (out, result, _) = outcome(toml, &table("MOVE 1 TO N. SQL{FOR :N INSERT INTO T VALUES (:T)}. DISPLAY 'one'."));
+    assert_eq!((out.as_str(), result), ("one\n", Ok(0)));
+    // A VARCHAR sends as many characters as its length field says (Pro*COBOL Programmer's Guide
+    // 10.2, 4-21): the record has its length and one character.
+    let varchar = |procedure: &str| undefined_program(&folder, "01 VR. 49 VR-L PIC S9(4) COMP. 49 VR-T PIC X(4).", "MOVE 1 TO VR-L MOVE 'A' TO VR-T", procedure);
+    let (out, result, _) = outcome(toml, &varchar("SQL{INSERT INTO T VALUES (:VR)}. DISPLAY 'one'."));
+    assert_eq!((out.as_str(), result), ("one\n", Ok(0)));
+    let (out, result, _) = outcome(toml, &varchar("MOVE 2 TO VR-L. SQL{INSERT INTO T VALUES (:VR)}. DISPLAY 'no'."));
+    assert_eq!((out.as_str(), result), ("", Err(cobaltite_ir::undefined::message("VR", "F"))));
+    // The text of a dynamic statement is checked whole, of a VARCHAR too.
+    let (out, result, _) = outcome(toml, &varchar("SQL{EXECUTE IMMEDIATE :VR}. DISPLAY 'no'."));
+    assert!(out.is_empty() && result.as_ref().is_err_and(|e| e.contains("READ left it undefined")), "{out}{result:?}");
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
-/// An output host variable (INTO) gets its value from the database ("You use output host variables
-/// to pass data and status information from the database to your program", Pro*COBOL Programmer's
-/// Guide 10.2, 2-5), so bytes of it which a shorter record left undefined are not checked.
+/// What EXEC SQL puts into storage defines only those bytes, and a statement which puts nothing
+/// there, as COMMIT, forgets no marks: "You use output host variables to pass data and status
+/// information from the database to your program" (Pro*COBOL Programmer's Guide 10.2, 2-5). So an
+/// output host variable (INTO) is not checked, and the rest of a record which READ left undefined
+/// stays so after COMMIT.
 #[test]
 fn output_host_variables_are_not_checked_for_undefined_bytes() {
     let folder = std::env::temp_dir().join(format!("cobaltite-sql-{}-undefined-into", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
-    let program = |procedure: &str| undefined_program(&folder, procedure);
+    let program = |procedure: &str| undefined_program(&folder, FR, "MOVE '001' TO FR-A", procedure);
     let select = format!("other-files = 'environment'\n{}", answer("select name ... from cust where ...", "rows = [['ABC']]"));
     let (out, result, _) = outcome(&select, &program("SQL{SELECT NAME INTO :FR-B FROM CUST WHERE N = :FR-A}. DISPLAY FR-B '|'."));
     assert_eq!((out.as_str(), result), ("ABC|\n", Ok(0)));
+    let toml = "other-files = 'environment'\nother-sql = { sqlcode = 0 }";
+    let (out, result, _) = outcome(toml, &program("SQL{COMMIT}. DISPLAY FR-A '|'. DISPLAY FR-B."));
+    assert_eq!((out.as_str(), result), ("001|\n", Err(cobaltite_ir::undefined::message("FR-B", "F"))));
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
-/// A program which reads a record shorter than its record area, then does `procedure`.
-fn undefined_program(folder: &Path, procedure: &str) -> String {
+/// The record of [`undefined_program`] with two items.
+const FR: &str = "01 FR. 05 FR-A PIC X(3). 05 FR-B PIC X(3).";
+
+/// A program which writes a record of 3 bytes, after `first`, and reads it into `record`, whose record
+/// area has 6 bytes, then does `procedure`.
+fn undefined_program(folder: &Path, record: &str, first: &str, procedure: &str) -> String {
     let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
     format!(
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO '{}/f' FILE STATUS S.\n\
-         DATA DIVISION.\nFILE SECTION.\nFD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 FR. 05 FR-A PIC X(3). 05 FR-B PIC X(3).\n\
-         WORKING-STORAGE SECTION.\n{SQLCA}\n01 S PIC XX.\n01 L PIC 9.\n\
-         PROCEDURE DIVISION.\nOPEN OUTPUT F MOVE '001' TO FR-A MOVE 3 TO L WRITE FR CLOSE F OPEN INPUT F READ F.\n{procedure}\nSTOP RUN.\n",
-        folder.display()
+         DATA DIVISION.\nFILE SECTION.\nFD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n{record}\n\
+         WORKING-STORAGE SECTION.\n{SQLCA}\n01 S PIC XX.\n01 L PIC 9.\n01 N PIC S9(4) COMP.\n\
+         PROCEDURE DIVISION.\nOPEN OUTPUT F {first} MOVE 3 TO L WRITE {} CLOSE F OPEN INPUT F READ F.\n{procedure}\nSTOP RUN.\n",
+        folder.display(),
+        record.split_whitespace().nth(1).unwrap_or_default().trim_end_matches('.')
     )
 }

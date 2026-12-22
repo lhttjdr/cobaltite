@@ -60,6 +60,7 @@ pub trait Maps: Executes {
                         map.name, mapset.name, c.text
                     ));
                 }
+                self.sent(a, at, length)?;
                 Some(self.bytes(at, length).to_vec())
             }
             _ => None,

@@ -220,7 +220,7 @@ pub trait Store: Executes {
                 file.map_or(0, key_size)
             }
         };
-        Ok(self.bytes(self.part_of(c, "RIDFLD", size)?, size).to_vec())
+        Ok(self.sent_bytes(c, "RIDFLD", self.part_of(c, "RIDFLD", size)?, size)?.to_vec())
     }
 
     /// Shows a command with the values of its options, and then some lines.
@@ -245,7 +245,7 @@ pub trait Store: Executes {
                         _ => quoted(&cobaltite_runtime::charset::to_ascii_bytes(&key)),
                     }
                 }
-                Value::Area(_) if *option == "CTLCHAR" => quoted(self.bytes(self.part_of(c, option, 1)?, 1)),
+                Value::Area(_) if *option == "CTLCHAR" => quoted(self.sent_bytes(c, option, self.part_of(c, option, 1)?, 1)?),
                 // What goes to the output is ASCII: converted with CHARSET"EBCDIC", as DISPLAY does.
                 Value::Area(_) => quoted(&cobaltite_runtime::charset::to_ascii_bytes(&self.bytes_of(c, option)?)),
                 Value::Target(_) | Value::Label(_) => continue,
@@ -574,7 +574,7 @@ pub trait Store: Executes {
             return raised("INVREQ", 24);
         }
         let ridfld = self.part_of(c, "RIDFLD", full)?;
-        let given = self.bytes(ridfld, full).to_vec();
+        let given = self.sent_bytes(c, "RIDFLD", ridfld, full)?.to_vec();
         // Another key in RIDFLD starts it anew from there.
         let counts = b.generic.unwrap_or(full);
         let now = &given[..counts];

@@ -147,6 +147,7 @@ trait Executing: Executes {
                 if length > r.len() {
                     return wrong(format!("LENGTH of EXEC DLI LOG is {length}, but FROM has {} bytes", r.len()));
                 }
+                self.sent(a, r.start..r.start + length)?;
                 let text = quoted(self.bytes(r.start..r.start + length));
                 writeln!(self.out(), "DL/I LOG {text}")?;
                 BLANK
@@ -222,6 +223,7 @@ trait Executing: Executes {
                         Some(e) => self.dli_number(e)?,
                         None => self.area_size(a),
                     };
+                    self.sent(a, r.start..r.start + length.min(r.len()))?;
                     Some(self.bytes(r.start..r.start + length.min(r.len())).to_vec())
                 }
                 None => None,
@@ -369,6 +371,7 @@ trait Executing: Executes {
         match option(c, name) {
             Some(Value::Area(a)) => {
                 let r = self.area(a)?;
+                self.sent(a, r.start..r.end.min(r.start + length))?;
                 Ok(self.bytes(r.start..r.end.min(r.start + length)).to_vec())
             }
             Some(v) => Ok(self.dli_value_text(v, length)?.into_bytes()),
@@ -412,7 +415,12 @@ trait Executing: Executes {
             None => r.len(),
         };
         match segment_data(d, kind, self.bytes(r.start..r.start + room)) {
-            Some(data) => Ok(data),
+            // Exactly the bytes of the segment are sent, which without SEGLENGTH can go on past
+            // the item up to the end of its record.
+            Some(data) => {
+                self.sent(a, r.start..r.start + data.len())?;
+                Ok(data)
+            }
             None => Err(Problem::Text(format!("FROM of {} in EXEC DLI {} is shorter than the segment", d.segments[kind].name, c.command.name()))),
         }
     }

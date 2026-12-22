@@ -416,9 +416,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// variable (13-16).
     fn buffer_room(&self, s: &Sql<M::Place>, l: &LobStatement<M::Place>, buffer: &Host<M::Place>) -> Done<usize> {
         let room = match &buffer.value {
-            HostValue::Varying { text, .. } => self.m.bytes(text)?.len(),
+            HostValue::Varying { text, .. } => self.m.size(text)?,
             HostValue::Item(p) => {
-                let size = self.m.bytes(p)?.len();
+                let size = self.m.size(p)?;
                 size - buffer.external.as_ref().and_then(|e| e.kind.varying()).unwrap_or(0).min(size)
             }
         };
@@ -437,13 +437,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let given = Self::role(l, LobRole::Length).is_some();
         let room = self.buffer_room(s, l, buffer)?;
         let bytes: Vec<u8> = match (&buffer.value, &buffer.external) {
-            (HostValue::Varying { text, .. }, _) if given => self.m.bytes(text)?[..room].to_vec(),
+            (HostValue::Varying { text, .. }, _) if given => self.m.bytes_part(text, 0, room)?.to_vec(),
             (HostValue::Varying { .. }, _) => self.host_text(&buffer.value)?.into_bytes(),
             (HostValue::Item(p), Some(e)) => {
                 let k = e.kind.varying().unwrap_or(0);
-                if given || k == 0 { self.m.bytes(p)?[k..k + room].to_vec() } else { self.external_data(buffer, e)?.0.to_vec() }
+                if given || k == 0 { self.m.bytes_part(p, k, room)?.to_vec() } else { self.external_data(buffer, e)?.0.to_vec() }
             }
-            (HostValue::Item(p), None) => self.m.bytes(p)?[..room].to_vec(),
+            (HostValue::Item(p), None) => self.m.bytes_part(p, 0, room)?.to_vec(),
         };
         if kind == HandleKind::Blob {
             return Ok(bytes.iter().map(|&b| b as u32).collect());
@@ -459,12 +459,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let n = data.len();
         match &buffer.value {
             HostValue::Varying { length, text } => {
-                self.m.bytes_mut(text)?[..n].copy_from_slice(data);
+                self.m.bytes_mut_part(text, 0, n)?.copy_from_slice(data);
                 self.set_place(length, &Value::Number(Decimal::new(n as i128, 0)))
             }
             HostValue::Item(p) => {
                 let k = buffer.external.as_ref().and_then(|e| e.kind.varying()).unwrap_or(0);
-                let bytes = self.m.bytes_mut(p)?;
+                // Only what is put there is known: the rest of the buffer of a BLOB stays as it is.
+                let end = if is_text && k == 0 { self.m.size(p)? } else { k + n };
+                let bytes = self.m.bytes_mut_part(p, 0, end)?;
                 if k > 0 {
                     write_prefix(n as i64, &mut bytes[..k], buffer.external.as_ref().is_some_and(|e| e.little_prefix));
                 }
@@ -937,8 +939,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         match value {
             Value::Text(t) => {
                 let room = match &h.value {
-                    HostValue::Varying { text, .. } => self.m.bytes(text)?.len(),
-                    HostValue::Item(p) => self.m.bytes(p)?.len(),
+                    HostValue::Varying { text, .. } => self.m.size(text)?,
+                    HostValue::Item(p) => self.m.size(p)?,
                 };
                 if t.len() > room {
                     indicated = t.len() as i128;

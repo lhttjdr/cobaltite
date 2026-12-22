@@ -28,6 +28,14 @@ impl Undefined {
         }
     }
 
+    /// Bytes which EXEC SQL reads of storage, as an input host variable: they must not be undefined.
+    pub(crate) fn check_read(&self, ptr: *const u8, len: usize, name: &str) -> Result<(), String> {
+        if self.marks.is_empty() {
+            return Ok(());
+        }
+        self.marks.check(ptr as usize..ptr as usize + len, name)
+    }
+
     /// The item of ACCEPT ... FROM ENVIRONMENT, whose variable is not there.
     pub(crate) fn mark_accepted(&mut self, ptr: *const u8, len: u64) {
         self.marks.mark_accepted(ptr as usize..ptr as usize + len as usize);

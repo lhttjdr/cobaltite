@@ -766,12 +766,19 @@ final class CobolDescription {
 
     /** The keys of a description which are not of SQL, which a program in Java does not take. */
     private static final List<String> NOT_OF_SQL = List.of("accept", "keys", "arguments", "now", "tick", "communication", "cics", "ims",
-            "switches", "debugging", "files", "other-files", "calls");
+            "switches", "debugging", "files", "calls");
 
     /** `Description::entry`, of what Java takes. */
     private static void entry(Description self, String key, Object item) {
         switch (key) {
             case "name" -> self.name = text(key, item);
+            // How a program in Java always finds its files, by the names which ASSIGN gives, as without a description
+            // (docs/input.md, other-files): so the only value, as `Description::entry` takes it.
+            case "other-files" -> {
+                if (!"environment".equals(item instanceof String s ? s : null)) {
+                    throw problem("other-files must be \"environment\"", item);
+                }
+            }
             case "environment" -> {
                 for (Map.Entry<String, Object> e : table(key, item).map.entrySet()) {
                     String value = e.getValue() instanceof TomlBool b && !b.value ? null : text("environment." + e.getKey(), e.getValue());

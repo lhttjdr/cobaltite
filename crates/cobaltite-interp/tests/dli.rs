@@ -467,9 +467,11 @@ fn what_the_description_needs() {
 
 
 /// EXEC DLI hands over the I/O area of ISRT, REPL, DLET and LOAD (FROM) and gets that of the GET
-/// commands (INTO) ("EXEC DLI commands", IMS Application Programming APIs). So passing bytes which a
-/// shorter record left undefined ("READ statement notes" of the Enterprise COBOL 6.4 Language
-/// Reference) with FROM is the error before the command, and INTO forgets the marks of its area.
+/// commands (INTO): the ISRT, GU, GN and GNP commands of "EXEC DLI commands" in IMS Application
+/// Programming APIs, as docs/dli.md cites it (no copy with a version and pages is in reference/,
+/// and ibm.com/docs answers 403 to a download). So passing bytes which a shorter record left
+/// undefined ("READ statement notes" of the Enterprise COBOL 6.4 Language Reference) with FROM is
+/// the error where the command takes them, and INTO defines the bytes which GU puts there.
 #[test]
 fn undefined_bytes_sent_by_exec_dli() {
     let folder = std::env::temp_dir().join(format!("cobaltite-dli-{}-undefined", std::process::id()));
@@ -478,7 +480,7 @@ fn undefined_bytes_sent_by_exec_dli() {
         let procedure = procedure.replace("DLI{", "EXEC DLI ").replace('}', " END-EXEC");
         format!(
             "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO '{}/f' FILE STATUS S.\n\
-             DATA DIVISION.\nFILE SECTION.\nFD F RECORD VARYING FROM 1 TO 10 DEPENDING ON L.\n01 R PIC X(10).\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F RECORD VARYING FROM 1 TO 10 DEPENDING ON L.\n01 R PIC X(10).\n01 R2. 05 RK PIC X(3). 05 FILLER PIC X(7).\n\
              WORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 99.\n\
              PROCEDURE DIVISION.\nOPEN OUTPUT F MOVE '005' TO R MOVE 3 TO L WRITE R CLOSE F OPEN INPUT F READ F.\n{procedure}\nSTOP RUN.\n",
             folder.display()
@@ -490,5 +492,15 @@ fn undefined_bytes_sent_by_exec_dli() {
     assert_eq!((out.as_str(), result), ("", Err(undefined.clone())));
     let (out, result, _) = outcome(&toml, &main("DLI{GU USING PCB(2) SEGMENT(CUST) INTO(R)}. DISPLAY R '|'."));
     assert_eq!((out.as_str(), result), ("001ALICE  |\n", Ok(0)));
+    // GE: GU puts nothing into INTO, and the rest of R keeps its marks.
+    let (out, result, _) = outcome(&toml, &main("DLI{GU USING PCB(2) SEGMENT(CUST) WHERE(CUSTNO = '009') INTO(R)}. DISPLAY DIBSTAT. DISPLAY R."));
+    assert_eq!((out.as_str(), result), ("GE\n", Err(undefined)));
+    // Without SEGLENGTH the segment goes on past RK, whose 3 bytes the record has, and only
+    // the bytes of the segment are checked: those of all of it after GU.
+    let (out, result, _) = outcome(&toml, &main("DLI{ISRT SEGMENT(CUST) FROM(RK)}. DISPLAY 'no'."));
+    assert_eq!((out.as_str(), result), ("", Err(cobaltite_ir::undefined::message("RK", "F"))));
+    let insert = "DLI{GU USING PCB(2) SEGMENT(CUST) INTO(R)}. MOVE '007' TO RK. DLI{ISRT USING PCB(2) SEGMENT(CUST) FROM(RK)}.";
+    let (out, result, _) = outcome(&toml, &main(&format!("{insert} DISPLAY '[' DIBSTAT ']'.")));
+    assert_eq!((out.as_str(), result), ("[  ]\n", Ok(0)));
     std::fs::remove_dir_all(&folder).unwrap();
 }
