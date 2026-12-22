@@ -5,15 +5,15 @@ owner: runtime-engineer
 priority: 1
 size: S
 estimate_h: 0.6
-actual_min: 20
-progress: 80
-state: blocked
+actual_min: 25
+progress: 100
+state: ready-to-merge
 worktree: ../koopa-rs-t0219-project-settings-cache
 branch: t0219-project-settings-cache
 depends: [T0208]
 claims: [crates/cobaltite-project/src/lib.rs (settings_for, syntax_of, rules_of, outside_directives), crates/cobaltite-project/src/cache.rs (new), crates/cobaltite-project/tests/settings_cache.rs (new), apps/cobaltite-cli/tests/project.rs (one test added), docs/{,zh/,ja/}graph-export.md (keys section), crates/cobaltite-backend session options]
 evidence: [T0208 reviews 2026-12-22]
-commits: []
+commits: [d8a470064]
 updated: 2026-12-22
 ---
 
@@ -23,6 +23,7 @@ Since T0208, the project loads the rules and reads cobol.dir/COBDIR for every fi
 ## Time
 - 2026-12-22 17:45 → 17:57 runtime-engineer (12 min)
 - 2026-12-22 18:00 review fix runtime-engineer (8 min)
+- 2026-12-22 19:16 → 19:21 runtime-engineer EC2 run + commit (5 min)
 
 ## Log
 - 2026-12-22 17:46 read lib.rs, Directives::gather, rules file::add, cobaltite_core::inputs, cli index_cache::key_of, analyze::key_of, backend graph/index recording.
@@ -34,8 +35,10 @@ Since T0208, the project loads the rules and reads cobol.dir/COBDIR for every fi
 
 - 2026-12-22 18:00 review fix (18:05): to_keep no longer keeps a value when a file it read was written < 2 s before (by mtime; ctime not used for this, as set_modified sets it to now) or has no mtime; bytes field removed. Tests age their files first; new asserts: fresh file not kept, absent file kept. settings_cache.rs writes files aged. rules_key adds cwd when a .toml rule path is relative. Docs bullet en/zh/ja rewritten. Still unbuilt, uncommitted.
 
+- 2026-12-22 19:21 main fast-forwarded into branch (4f26cc3be). EC2: -p cobaltite-project 36+1+0 ok; --release settings_cache ok, 400 files 1.426 s without cache, 29.1 ms with (49x); cli --test project 4/4; backend --test project 20/20, --test backend 15/15; check --workspace --tests 0 warnings. target/tmp and target/release removed. Commit d8a470064.
+
 ## Result
-Code, tests and docs written in the worktree, uncommitted and unbuilt (box down, brief: do not build or commit). Index key: already complete for rule files, cobol.dir, cobopt, USE files, COBDIR/COBOPT; the new cache keeps it so by re-telling inputs (pinned by cache::tests::kept_values_tell_their_inputs and cli project::index_key_has_cobol_dir_and_rule_files). EC2 to run: `cargo test --locked -p cobaltite-project`, `cargo test --locked --release -p cobaltite-project --test settings_cache -- --nocapture` (timing line), `cargo test --locked -p cobaltite-cli --test project`, `cargo test --locked -p cobaltite-backend --test project --test backend`, then `cargo check --locked --workspace --tests`. Then commit.
+Committed d8a470064 on t0219-project-settings-cache (tests green, see log 19:21). Rules, outside directives and syntax cached per settings, invalidated by file stamps; index keys keep their inputs (no gap found, now pinned by tests). Settings of 400 MF files 1.43 s -> 29 ms.
 
 ## Notes for others
 
@@ -46,3 +49,4 @@ Code, tests and docs written in the worktree, uncommitted and unbuilt (box down,
 - 2026-12-22 17:58 pm: pre-review: stale-cache race (coarse mtime) -> sent back.
 
 - 2026-12-22 18:01 pm: race fixed (no keep within 2 s / later / unreadable mtime); rules_key covers relative paths. blocked: EC2.
+- 2026-12-22 19:21 pm: verified d8a470064 (clean tree, trailer). Pre-review passed earlier; ready-to-merge.

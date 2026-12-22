@@ -5,16 +5,16 @@ owner: procobol-engineer
 priority: 1
 size: S
 estimate_h: 0.3
-actual_min: 15
-progress: 80
-state: blocked
+actual_min: 26
+progress: 100
+state: ready-to-merge
 worktree: ../koopa-rs-t0221-whenever-missing-section
 branch: t0221-whenever-missing-section
 depends: []
 claims: [crates/cobaltite-ir/src/sql.rs, crates/cobaltite-semantics/src/{pro_cobol,flow,lib}.rs, crates/cobaltite-interp/tests/sql/cases.rs, apps/cobaltite-cli/tests/json.rs, docs/{,zh/,ja/}input.md]
 evidence: [Pro*COBOL 26 GUID-3BA38460 (GOTO, 19c 8.3.8.9 8-14); tasks/done/T0189-feedback-procobol-mbcs-tab-host-whenever.md section (3); Pro*COBOL 26 GUID-CA276F71, GUID-97E271FE, GUID-0B66770E; 19c 8.3.8.8, 8.3.9.1, 8.3.9.3; VC 12.0 messages ovb1742952362934 COBCH0348; SE 4.0 SP2 classic/emsynt.htm 0348]
-commits: []
-updated: 2026-12-22 18:12
+commits: [b8b891a59, b14965abb]
+updated: 2026-12-22 19:29
 ---
 
 ## Brief
@@ -24,6 +24,8 @@ User decision 2026-12-22: no option to defer the refusal (not compiler behaviour
 - 2026-12-22 17:52 → 17:59 procobol-engineer (7 min)
 - 2026-12-22 17:59 → 18:04 procobol-engineer (5 min, check diagnostic added on PM request)
 - 2026-12-22 18:09 → 18:12 procobol-engineer (3 min, review fixes)
+- 2026-12-22 19:16 → 19:24 procobol-engineer (8 min, EC2 tests and commit)
+- 2026-12-22 19:26 → 19:29 procobol-engineer (3 min, delta fix)
 
 ## Log
 - 2026-12-22 pm: dispatched (code only, box down).
@@ -39,10 +41,13 @@ User decision 2026-12-22: no option to defer the refusal (not compiler behaviour
 
 - 2026-12-22 18:12 procobol-engineer: review fixes: (1) shared predicate cobaltite_semantics::pro_cobol::{DECLARATIONS, is_declaration, whenever_acts_after}; IR sql.rs uses is_declaration instead of its own list; check skips identification/environment/data divisions and statements where no WHENEVER acts (declarations, CONTEXT USE). Test in whenever_of_pro_cobol: nested B with BEGIN/END DECLARE SECTION and DECLARE CURSOR, no ERR-X, runs ("ERR\nDONE\nB\n"). (2) json.rs expects end_line 4, end_column 54/48/49. (3) CHANGE-MESSAGE claim now cites OCDS 4.2 and SE 4.0 SP2 cyadir.htm in docs en/zh/ja and the test comment. Not built.
 
+- 2026-12-22 19:23 procobol-engineer: merged main (4f26cc3be, ff). EC2: check --workspace --tests clean (0 warnings); interp sql whenever_ 3/3; java sql whenever_ 3/3; cli json check_a_whenever_of_pro_cobol 1/1; semantics all 13 binaries ok; lint sql ok; manual_pages 2/2. Committed b8b891a59. progress 100%.
+- 2026-12-22 19:40 reviewer: delta review of b8b891a59 (read only): CHANGES. The 3 fixes are in (shared is_declaration/whenever_acts_after, end columns, CHANGE-MESSAGE cited); predicate matches IR (CONTEXT USE, declarations, proc division only; names upper-cased on both sides); page IDs, docs en/zh/ja, trailer OK. But pro_cobol.rs:150-152 also changed refuse_q_quotes (outside scope, not in message/docs, no test): q'...' in a DATA DIVISION EXEC SQL (e.g. DECLARE TABLE ... DEFAULT q'[x]', or inside a DECLARE SECTION) is no longer refused, though its tokens are still split there. Revert that hunk, or justify it with a test and docs.
+- 2026-12-22 19:28 procobol-engineer: delta review: reverted the refuse_q_quotes hunk (my sed for check_whenever_targets matched it too); q_quotes_of_pro_cobol now pins q'...' in the data division (DECLARE TABLE, also in a Declare Section). EC2: check clean; semantics 13 binaries ok; interp+java q_quotes 1/1, whenever_ 3/3. Commit b14965abb.
 ## Result
-Uncommitted in worktree koopa-rs-t0221-whenever-missing-section: crates/cobaltite-ir/src/sql.rs, crates/cobaltite-semantics/src/{pro_cobol,flow,lib}.rs, crates/cobaltite-interp/tests/sql/cases.rs, apps/cobaltite-cli/tests/json.rs, docs/{,zh/,ja/}input.md. No compatibility.md change (message and check diagnostic only, no support change).
-EC2 to run: cargo test --locked --no-fail-fast -p cobaltite-interp --test sql whenever_ ; -p cobaltite-java --test sql whenever_ ; -p cobaltite-cli --test json check_a_whenever_of_pro_cobol ; -p cobaltite-semantics (whenevers type change) ; -p cobaltite-lint --test sql ; -p cobaltite-rules --test manual_pages ; cargo check --locked --workspace --tests. Then commit.
-Open: none beyond the EC2 run and commit.
+Files in worktree koopa-rs-t0221-whenever-missing-section: crates/cobaltite-ir/src/sql.rs, crates/cobaltite-semantics/src/{pro_cobol,flow,lib}.rs, crates/cobaltite-interp/tests/sql/cases.rs, apps/cobaltite-cli/tests/json.rs, docs/{,zh/,ja/}input.md. No compatibility.md change (message and check diagnostic only, no support change).
+Commits b8b891a59, b14965abb (q-quote revert) on t0221-whenever-missing-section. Tests: check 0 warnings; interp/java whenever_ 3/3 each; cli json 1/1; semantics all ok; lint sql ok; manual_pages 2/2.
+Open: none.
 
 ## Notes for others
 
@@ -54,3 +59,5 @@ Open: none beyond the EC2 run and commit.
 - 2026-12-22 18:09 pm: pre-review changes requested (check walks declarations -> false refusal; JSON end columns; CHANGE-MESSAGE claim). Sent back.
 
 - 2026-12-22 18:12 pm: three review fixes written (shared is_declaration, end columns, CHANGE-MESSAGE cited). blocked: EC2; quick delta look at test time.
+- 2026-12-22 19:28 pm: b8b891a59 verified; delta review CHANGES (stray refuse_q_quotes hunk); sent back.
+- 2026-12-22 19:29 pm: b14965abb verified (refuse_q_quotes identical to main again, new q_quotes test); ready-to-merge.

@@ -5,15 +5,15 @@ owner: runtime-engineer
 priority: high
 size: M
 estimate_h: 1.2
-actual_min: 121
-progress: 95
-state: blocked
+actual_min: 131
+progress: 100
+state: ready-to-merge
 worktree: ../koopa-rs-t0211-mf-size-error
 branch: t0211-mf-size-error
 depends: [T0209, T0196, T0192]
 claims: [crates/cobaltite-runtime/src/number.rs put (~558), MF-run.toml comp-5/truncation, interp/native arithmetic store paths, docs semantic-rules.md]
 evidence: tasks/T0209-mf-size-error-without-on-size-error.md (Result: cases, pages, 9 proposed tests, evidence draft)
-commits: [15ef9e369]
+commits: [15ef9e369, 2ea5f5b5e]
 updated: 2026-12-22
 ---
 ## Brief
@@ -24,6 +24,7 @@ Implement T0209: documented — (1) HOSTARITHMETIC DISPLAY/COMP-3/COMP-6 target,
 - 2026-12-22 16:38 → 17:19 (41 min) runtime-engineer
 - 2026-12-22 17:22 → 17:43 (21 min) runtime-engineer
 - 2026-12-22 17:55 → 18:02 (7 min) runtime-engineer
+- 2026-12-22 19:16 → 19:26 (10 min) runtime-engineer
 ## Log
 - 2026-12-22 15:33 start (box down: code/tests/docs only, uncommitted). Reading number.rs put, MF-run.toml, T0196 host-arithmetic code.
 - 2026-12-22 15:45 runtime: Number::cuts (number.rs, test what_puts_cut_e_tgrnvvqqi1suyfwfushw); statements.rs Unchecked bitset (DECIMAL/OTHER/BINARY/BYTES/HOST), Undefined reasons, check_result/put_result; Fault::Undefined "not supported: a size error without ON SIZE ERROR, <reason with pages>".
@@ -45,8 +46,11 @@ Implement T0209: documented — (1) HOSTARITHMETIC DISPLAY/COMP-3/COMP-6 target,
 - 2026-12-22 17:30 re-review fixes: (1) ir is_host_arithmetic counts integer/decimal digits apart (sum max i+1 / max d, product i+i / d+d, quotient a.i+b.d; max with capped form), tests A 9(20)+B V9(20) and A / C V9(15) refused, 10-digit pair cut; (2) NE3.0-4.0 -> size-error-bytes "notrunc-cut" (SizeErrors::NotruncCut, Unchecked::WHOLE_CUT): NOTRUNC COMP 13+250 -> 7, COMP-5/COMP-X refused; rules+interp tests fixed; (3) MF NOT-alone test: HOSTARITHMETIC cases added (ADD and COMPUTE -> 63, phrase skipped); (4) NIST ISO1985 full: with no-phrase 10 of 403 changed (NC106A, NC170A-NC173A, NC175A-NC177A, NC202A, NC253A: ended -> failed) - all NOT ON SIZE ERROR alone, NIST expects targets unchanged (NC170A MPY-TEST-F2-23) -> ISO1985 not-on-size-error-alone = "keep", evidence "open" (VI-68 "undefined" leaves it open); docs en/zh/ja (en lacked the other-dialects list, added).
 - 2026-12-22 17:41 EC2: check --workspace --tests 0 warnings; -p interp/java/ir/rules/runtime 64 binaries ok, 0 FAILED; NIST ISO1985 COBALTITE_GOLDEN=full 403/403 as table; cli compile 8/8. Committed 15ef9e369.
 - 2026-12-22 18:02 T0220 follow-up (box down, uncommitted on top of 15ef9e369 + merge of main 0ca9a02ca, merge not committed): (1) MF COMP-5/COMP-X with NOT alone stored as checked (runtime Unchecked::stores_as_checked used by store_result/check_result -> interp + native; Java compute_checked skips unchecked_store) - test interp size_errors micro_focus_comp_5_comp_x_not_alone_gor1gbcfj, Java cases SENOT/SENOTX; (2) ISO1985 not-alone evidence "manual" citing NIST NC170A MPY-TEST-F2-23 + ISO/IEC FCD 1989:2001 Annex D.1 item 17 p.824 (toml, rules + interp tests); (3) tests name yaGIFm/X~izEPBZ (MF), p.296 (IBM), new rm_cobol.rs not_on_size_error_alone_p202, GC docstring lists measured -std; (4) evidence.md#not-on-size-error-alone en/zh/ja from T0220; semantic-rules en/zh/ja updated. Merge conflicts resolved: runtime lib.rs Fault (Undefined + main's UndefinedDivision, both kept), zh/ja compatibility.md (main's directive list + my HOSTARITHMETIC lines).
+- 2026-12-22 19:26 EC2: check --workspace --tests 0 warnings; -p runtime/rules/ir/interp/java 64 binaries ok, 0 FAILED; cli compile 9/9; NIST ISO1985 GOLDEN=full 403/403; NIST GC + IBM samples 9/9 each. Committed 2ea5f5b5e (merge of main 0ca9a02ca + T0220 follow-up).
+- 2026-12-22 19:28 reviewer (delta 2ea5f5b5e vs 15ef9e369, read only, 10 min): PASS. stores_as_checked (runtime statements.rs:156) only for REPORTS + Repr::Wrapped (MF comp-5 = wraps only; IBM/GC by-bytes), shared by interp/native (put_result) and Java (compute_checked); ISO1985 keep cites NC170A + FCD D.1 #17; tests name yaGIFm/X~izEPBZ/gor1gb/p.296/p.202/cobc; evidence.md#not-on-size-error-alone en/zh/ja; en/zh/ja compatibility merge = union of both sides (interdiffs identical); trailer ok. Doubt: no native fixture for COMP-5/COMP-X NOT alone (same runtime path).
+
 ## Result
-Committed 15ef9e369 (green 17:41); on top, uncommitted: merge of main + T0220 follow-up (COMP-5/COMP-X NOT alone keep, ISO citations, evidence.md) - to test next round. ISO1985 NOT alone = keep (NIST), NE: NOTRUNC binary only. MF size error without ON SIZE ERROR: HOSTARITHMETIC decimal cut (whole source, late $SET applies), TRUNC binary cut, NOTRUNC/COMP-X/COMP-5 within bytes (NE3.0-4.0: bytes cut); everything else refused at run time in interp, native and Java with one message. NOT ON SIZE ERROR alone = no phrase (MF yaGIFm, IBM p.296, RM p.202, COBOL 85 VI-68); GC keep (measured). RM binary keeps bytes (LRM pp.19-20). Java: NOT alone with DIVIDE / ALL / ** / hex refused at translation. Tests: rules size_errors.rs 6, interp size_errors.rs 5, micro_focus/rm_cobol updated, Java size_error_undefined_yagifm, cli fixtures 2. Docs en/zh/ja: semantic-rules, compatibility, java, evidence; todo Java item removed. Merge: meta VERSION 28->29 may collide; options.rs shared with T0205.
+Committed 15ef9e369 and 2ea5f5b5e (merge of main + T0220 follow-up: COMP-5/COMP-X NOT alone keep, ISO citations, evidence.md), green on EC2 19:24. ISO1985 NOT alone = keep (NIST), NE: NOTRUNC binary only. MF size error without ON SIZE ERROR: HOSTARITHMETIC decimal cut (whole source, late $SET applies), TRUNC binary cut, NOTRUNC/COMP-X/COMP-5 within bytes (NE3.0-4.0: bytes cut); everything else refused at run time in interp, native and Java with one message. NOT ON SIZE ERROR alone = no phrase (MF yaGIFm, IBM p.296, RM p.202, COBOL 85 VI-68); GC keep (measured). RM binary keeps bytes (LRM pp.19-20). Java: NOT alone with DIVIDE / ALL / ** / hex refused at translation. Tests: rules size_errors.rs 6, interp size_errors.rs 5, micro_focus/rm_cobol updated, Java size_error_undefined_yagifm, cli fixtures 2. Docs en/zh/ja: semantic-rules, compatibility, java, evidence; todo Java item removed. Merge: meta VERSION 28->29 may collide; options.rs shared with T0205.
 ## Notes for others
 - 2026-12-22 16:12 runtime-engineer -> T0205: crates/cobaltite-rules/src/options.rs touched minimally (TRUNC / TRUNC"ANSI" / TRUNC"ACU" arms add run.size-error-binary; HOSTARITHMETIC/NOHOSTARITHMETIC arms moved before the MF_DEFAULTS arm and set run.size-error-decimal; test host_arithmetic_and_native_floating_point_hrcdrhcdir8c_hrcdrhcdirbd rewritten). Also outside claims: run.rs, GC/IBM/RM-run.toml, rules tests files.rs/probe.rs, ir, llvm, native, java patterns, compatibility/java/evidence/todo docs.
 
@@ -67,3 +71,4 @@ Committed 15ef9e369 (green 17:41); on top, uncommitted: merge of main + T0220 fo
 - 2026-12-22 17:55 pm: T0220 conclusions relayed (COMP-X/COMP-5 NOT alone keeps target per gor1gb; ISO1985 evidence NIST NC170A + FCD D.1 #17; evidence.md copy).
 
 - 2026-12-22 18:02 pm: T0220 follow-up written on top of 15ef9e369 (main merged, uncommitted). blocked: EC2 (list in report: + NIST ISO1985 full, GC/IBM samples). Quick delta review at test time.
+- 2026-12-22 19:28 pm: verified 2ea5f5b5e; delta review PASS; ready-to-merge. T0209, T0220 close with it.

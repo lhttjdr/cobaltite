@@ -5,15 +5,15 @@ owner: runtime-engineer
 priority: 1
 size: M
 estimate_h: 1.2
-actual_min: 44
-progress: 80
-state: blocked
+actual_min: 55
+progress: 100
+state: ready-to-merge
 worktree: ../koopa-rs-t0216-mf-directives-runtime-b2
 branch: t0216-mf-directives-runtime-b2
 depends: [T0205, T0211]
 claims: [crates/cobaltite-rules/src/options.rs, runtime files named in the evidence]
 evidence: [tasks/T0198-audit-mf-directives-1.md and tasks/T0199-audit-mf-directives-2.md (rows and pages), tasks/T0205-mf-directives-runtime-refusals.md Result]
-commits: []
+commits: [c6537a6b8]
 updated: 2026-12-22
 ---
 
@@ -23,6 +23,7 @@ Split from T0205 (its Result lists what is left). Implement each directive per i
 ## Time
 - 2026-12-22 17:45 → 18:16 runtime-engineer (31 min; the session ran longer in wall time across a context compaction, only this is counted)
 - 2026-12-22 18:25 → 18:38 runtime-engineer (13 min, review changes)
+- 2026-12-22 19:25 → 19:36 runtime-engineer (11 min, merge T0211, EC2 tests, commit)
 
 ## Log
 - 2026-12-22 17:50 read pages HRCDRHCDIR1Z (COMP), HRCDRHCDIR3Z (KEYCHECK), HRCDRHCDIR6V (SWITCH-TYPE), HRCDRHCDIR6S (STICKY-LINKAGE) in reference/micro-focus/visual-cobol-11.0-ja; extra: SE 4.0 SP2 mgfile.htm (KEYCHECK OFF still needs keys to be a subset), HRLHLHPDF60J.
@@ -39,8 +40,12 @@ Split from T0205 (its Result lists what is left). Implement each directive per i
 - 2026-12-22 18:34 review fix 3: evidence.md en/zh/ja explain why cyadir/HRCDRHCDIR1Z "treating COMP items as COMP-X" for "some statements" does not define the result, why MOVE and other stores are refused beyond prwrit's "arithmetic on USAGE COMP", and why COMP-4/BINARY count (HRLHLHPDF40Q: equivalent to COMPUTATIONAL). compatibility.md en/zh/ja bullets updated.
 - 2026-12-22 18:37 extra: STICKY"2" with a kept BY CONTENT link. interp: Machine.kept_copies; tell_addresses refuses the call without the parameter when the kept link is to a copy (pointers.rs kept_copy text, 6S); copies are tracked for programs with kept links; cleared on CANCEL/initial. ir Program::keeps_all_links/passes_copies; LLVM and Java (KEPT_COPY) refuse STICKY"2" programs in a run which passes copies. Tests: interp sticky_linkage_2_hrcdrhcdir6s BY CONTENT case, java run_time_directives_t0216, cli comp_and_iso_switches_are_not_supported 3rd case. Still not built.
 
+- 2026-12-22 19:30 merged t0211-mf-size-error (2ea5f5b5e, fast-forward) under my stash; only conflict interp lib.rs (store/put_result): COMP hook now in put_result before check_result. T0211 test comp_directive_overflow_hrcdrhcdir1z rewritten (option accepted, ADD with ON SIZE ERROR refused at run time, no output). semantic-rules.md en/zh/ja COMP sentence updated.
+- 2026-12-22 19:33 EC2 cargo check --locked --workspace --tests: 0 warnings. Tests: rules lib micro_focus 19, mf_directives+manual_pages 2+2, runtime lib 117, ir lib 0 (no unit tests), interp micro_focus 149 (4 ignored), micro_focus_probes 2, options 32, programs 68, size_errors 6, java micro_focus 53, native lib 0, llvm lib 2, cli compile 10: all ok. mf_run_time_directives failed 3: two_keys SELECT line past column 72 (split), COMP"PACKED" assertion with an unsigned COMP item in the data (T0205 refuses it; own data), UNSTRING into a binary item already refused at lowering ("has to have USAGE DISPLAY") so hook and test case removed; CALL RETURNING needs matching descriptions, so no overflow can reach it: test case and doc claim removed, hook kept. ACCEPT of a line into binary is refused at lowering for MF (accept = "characters"): accepted_overflows removed.
+- 2026-12-22 19:36 rerun: check 0 warnings, mf_run_time_directives 5/5, micro_focus 149, runtime lib 117, manual_pages 2. Committed c6537a6b8. target/tmp deleted.
+- 2026-12-22 19:50 reviewer: delta review of c6537a6b8 PASS. put_result COMP hook before check_result right (ON SIZE ERROR and NOT ON SIZE ERROR alone refused for Binary/WholeBinary; COMP-5/COMP-X are Repr::Wrapped, untouched, so T0211's keep rule holds); rewritten comp_directive_overflow_hrcdrhcdir1z still pins 'no described result -> refused, nothing executed'; UNSTRING (ir strings.rs:579) and ACCEPT line (ir functions.rs:1191, MF accept=characters) refused at lowering, confirmed; CALL RETURNING hook kept (interp lib.rs:1022/1031), safe. Non-blocking: SORT/MERGE USING of a NOKEYCHECK file with differing keys is not silent, it ends the run via sort_file_done with 'failed opening .. 39' (interp sorting.rs:126/107), a misleading message; follow-up: call refused_open in sort_open. Test gap: no case for NOT ON SIZE ERROR alone or COMP-X under COMP. Docs en/zh/ja and trailer OK.
 ## Result
-Written, not built, not committed (brief: box down). Executes: STICKY-LINKAGE"2" (6S example), SWITCH-TYPE"1"/"2" sharing (6V), KEYCHECK/NOKEYCHECK with matching keys (3Z), NOCOMP. Refuses at run time: a store that overflows a binary item under COMP, by arithmetic, MOVE, ACCEPT, UNSTRING, INITIALIZE REPLACING, CALL RETURNING (1Z); a call without a parameter whose STICKY"2" link is to a copy BY CONTENT (6S); a switch read after its setter ended before the reader was called (6V), an OPEN under NOKEYCHECK whose keys differ (3Z: only keyed I/O on such a key is defined). Still refused: COMP"UNPACKED", SWITCH-TYPE"3".
+Committed c6537a6b8 on t0216-mf-directives-runtime-b2 (contains t0211 2ea5f5b5e). Executes: STICKY-LINKAGE"2" (6S example), SWITCH-TYPE"1"/"2" sharing (6V), KEYCHECK/NOKEYCHECK with matching keys (3Z), NOCOMP. Refuses at run time: a store that overflows a binary item under COMP, by arithmetic, MOVE, ACCEPT FROM DATE and values from outside, INITIALIZE REPLACING (1Z); a call without a parameter whose STICKY"2" link is to a copy BY CONTENT (6S); a switch read after its setter ended before the reader was called (6V), an OPEN under NOKEYCHECK whose keys differ (3Z: only keyed I/O on such a key is defined). Still refused: COMP"UNPACKED", SWITCH-TYPE"3".
 Tests to run on EC2 (all --locked --no-fail-fast): cargo check --workspace --tests; -p cobaltite-rules --lib micro_focus --test mf_directives --test manual_pages; -p cobaltite-runtime --lib keyed; -p cobaltite-ir --lib; -p cobaltite-interp --test mf_run_time_directives --test micro_focus --test micro_focus_probes --test options --test programs; -p cobaltite-java --test micro_focus; -p cobaltite-native --lib; -p cobaltite-llvm --lib; -p cobaltite-cli --test compile.
 Open: Java/LLVM refuse every program with COMP, not only those with binary items; SORT USING of a NOKEYCHECK file not hooked; pre-existing: STICKY-LINKAGE"1" ENTRY unlinks PD USING too.
 
@@ -53,3 +58,4 @@ Open: Java/LLVM refuse every program with COMP, not only those with binary items
 
 - 2026-12-22 18:25 pm: pre-review changes requested (E0502, COMP stores not all hooked, evidence for refusal scope). Sent back.
 - 2026-12-22 18:39 pm: review fixes written, uncommitted; blocked on the EC2 test round.
+- 2026-12-22 19:39 pm: c6537a6b8 verified (contains t0211); delta review PASS; ready-to-merge. Follow-up T0224.

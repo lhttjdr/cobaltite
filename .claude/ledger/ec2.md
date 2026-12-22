@@ -8,6 +8,7 @@ stale: check with `pgrep` before trusting them.
 ## In use
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
+- T0218 grammar-engineer since 2026-12-22 19:38: delta tests (worktree t0218-mf-columns-edges)
 
 
 ## Log
@@ -204,3 +205,16 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 17:27 merge-200 (batch 200) used 10 (green, main 6b0d4db83 pushed; T0211 dropped by PM; box left up: T0211 in use until about 18:10)
 - 2026-12-22 17:42 merge-200 down (In use empty, no cargo; i-02da7b8f8c95dd370 terminated)
 - 2026-12-22 17:50 pm: box i-02da7b8f8c95dd370 verified terminated (aws: launched 07:47Z, stopped 08:42Z). Round ≈0.92 h ≈ $1.8 (≈$2.0 with tax). Batch 200 pushed (main 6b0d4db83).
+- 2026-12-22 19:12 pm: user approved a box when work is blocked on tests (batch 201 round: T0211 T0216 T0218 T0219 T0221 T0133 T0152, then down).
+- 2026-12-22 19:16 pm: box i-09fb15c306ff2bd1b READY (batch 201 round).
+- 2026-12-22 19:21 T0219 used 5 (box left up, per PM)
+- 2026-12-22 19:21 T0133 used 5 (check 0 warnings, NIST Java full green; target/tmp+release deleted; box left up per PM)
+- 2026-12-22 19:23 T0221 used 6 (green; target/tmp deleted; box left up per PM)
+
+- 2026-12-22 19:25 T0211 used 9 (check, runtime/rules/ir/interp/java 64 ok, compile 9/9, NIST ISO1985 full 403/403, GC/IBM samples ok; target/tmp deleted; box left up)
+- 2026-12-22 19:28 T0223 used 4 (workspace check 0 warnings; -p cobaltite-java 18 binaries green, sql 123/123; target/tmp removed; box left up per PM)
+- 2026-12-22 19:28 T0221 used 3 (delta fix green; target/tmp deleted; box left up per PM)
+- 2026-12-22 19:30 T0218 used 14 (green, committed 274ea0d10; box left up: round in progress)
+- 2026-12-22 19:30 T0152 used 10 (box left up: T0216/T0218 in use)
+- 2026-12-22 19:35 T0152 used 3 (box left up for T0216)
+- 2026-12-22 19:36 T0216 used 11 (check 0 warnings; tests green after 3 test fixes; target/tmp deleted; box left up)
