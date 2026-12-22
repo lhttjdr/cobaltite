@@ -689,7 +689,7 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
         picture and its marks of the grammar for 16 to 18 (`ENUM-ID` PARTIAL, FINAL, ABSTRACT and CUSTOM-ATTRIBUTE
         below 18; from 19 `OPERATOR-ID` B-NOT, B-LEFT and
         B-RIGHT and `UNBOUNDED`). `TRY` is settled by the text of the English page (CATCH without identifier from 16, docs/evidence.md);
-    - empty `PARTIAL_OPEN` (2 families left of 47, 2026-12-22; what T0103 took out and what is left is in
+    - empty `PARTIAL_OPEN` (1 family left of 47, 2026-12-22; what T0103 took out and what is left is in
       compatibility-notes.md, the paragraph of `PARTIAL_OPEN`) with marks of the grammar for 16 to 18; then
       `partial` can drop 2.1 to 2.3;
     - gaps at 16 to 18, `known:` lines without a source (T0103): `POSITION` after `AT` (HRLHLHPDF804IMG,

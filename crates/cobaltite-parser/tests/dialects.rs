@@ -742,6 +742,26 @@ fn micro_focus_2x_later_syntax_by_level() {
     ] {
         assert_eq!(versions(d, statement), Vec::<String>::new(), "{statement}");
     }
+    // INVOKE: OF after ADDRESS and LENGTH and IS after SIZE are underlined in lrpdf922 of 2.1 to
+    // 3.0 (HRLHLHPDF922IMG of the English 2.1), not from 4.0, which shares level 19.
+    let o = "01 A PIC X(30). 01 O OBJECT REFERENCE.";
+    for statement in [
+        "INVOKE O \"M\" USING ADDRESS A.",
+        "INVOKE O \"M\" USING CONTENT LENGTH A.",
+        "INVOKE O \"M\" USING VALUE LENGTH A.",
+        "INVOKE O \"M\" USING VALUE 2 SIZE 3.",
+        "INVOKE O \"M\" RETURNING ADDRESS A.",
+    ] {
+        assert_eq!(versions(o, statement), before(19), "{statement}");
+    }
+    for statement in [
+        "INVOKE O \"M\" USING ADDRESS OF A.",
+        "INVOKE O \"M\" USING CONTENT LENGTH OF A.",
+        "INVOKE O \"M\" USING VALUE 2 SIZE IS 3.",
+        "INVOKE O \"M\" RETURNING ADDRESS OF A.",
+    ] {
+        assert_eq!(versions(o, statement), Vec::<String>::new(), "{statement}");
+    }
     for level in ["MF:18", "MF:16"] {
         assert_ne!(directive_warnings("      $REGION R1\n      $END-REGION", level), 0, "{level}");
     }

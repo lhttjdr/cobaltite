@@ -6259,12 +6259,14 @@ def invokeStatement = %except(GC ACU RM TANDEM ILE MF<11 ISO<2002 FLAGOSVS FLAGD
     )
     
     [ USING
-      ( [[BY] REFERENCE] ( addressOf | OMITTED | literal | identifier )
-      # [MF] OF after LENGTH is not underlined, and the operands after CONTENT or VALUE are
+      ( [[BY] REFERENCE] ( %except(MF<19) (%at (ADDRESS (%not OF))) addressOf | addressOf | OMITTED | literal | identifier )
+      # [MF] OF after ADDRESS and LENGTH and IS after SIZE are underlined in lrpdf922 of 2.1 to 3.0
+      # (HRLHLHPDF922IMG of the English 2.1), not from 4.0 (level 19 too): left out, they are
+      # reported below 19. The operands after CONTENT or VALUE are
       # all passed so (HRLHLHPDF922IMG).
       | [BY] CONTENT
         ( (%not (BY | REFERENCE | CONTENT | VALUE | RETURNING | GIVING | 'NAMED'))
-          ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) LENGTH [OF] identifier
+          ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) LENGTH (OF identifier | %except(MF<19) identifier)
           | literal    (%not moreArithmeticOp)
           | identifier (%not moreArithmeticOp)
           | arithmeticExpression
@@ -6272,8 +6274,8 @@ def invokeStatement = %except(GC ACU RM TANDEM ILE MF<11 ISO<2002 FLAGOSVS FLAGD
         )+
       | [BY] VALUE
         ( (%not (BY | REFERENCE | CONTENT | VALUE | RETURNING | GIVING | 'NAMED'))
-          ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) LENGTH [OF] identifier
-          | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) integer SIZE [IS] integer
+          ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) LENGTH (OF identifier | %except(MF<19) identifier)
+          | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) integer SIZE (IS integer | %except(MF<19) integer)
           | literal    (%not moreArithmeticOp)     # Before integer, which would take the 1 of 1.5E0.
           | integer    (%not moreArithmeticOp)
           | identifier (%not moreArithmeticOp)
@@ -6285,7 +6287,7 @@ def invokeStatement = %except(GC ACU RM TANDEM ILE MF<11 ISO<2002 FLAGOSVS FLAGD
     ]
 
     [ ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) GIVING | RETURNING )
-      ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) addressOf
+      ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (%except(MF<19) (%at (ADDRESS (%not OF))) addressOf | addressOf)
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) INTO identifier
       | identifier
       )
