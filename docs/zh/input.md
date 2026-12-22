@@ -914,16 +914,16 @@ FORMAT，即 Pro\*COBOL 读取源程序的格式，必须与 Cobaltite 读取它
 - `run`、`compile`、`java`、`sql` 和 `ir` 拒绝它，并指出第一行这样的行以及另外还有多少行。
 - `check`、`lint` 等其他命令不执行任何东西，按所给的格式读取源程序。
 - 检查源程序的行和 `EXEC SQL INCLUDE` 成员的行，成员中的成员也一样：“each EXEC SQL INCLUDE statement is replaced by a copy of the file named in the statement”（26，2.3.3，GUID-807D6563；10.2，2-15），而 FORMAT 和 IRECLEN 不能在程序中给出，所以对整个输入有效。拒绝时给出成员名和行号（测试 `pro_cobol_line_rules_in_include_members`）。
-- COPY 的副本文件的行不检查，在成员中也一样，因为“Copy statements are not parsed by Pro\*COBOL”（26，2.2.8，GUID-0499C071；10.2，2-10）。
+- COPY 副本文件的行不按 FORMAT 和 IRECLEN 检查，在成员中也一样，因为“Copy statements are not parsed by Pro\*COBOL”（26，2.2.8，GUID-0499C071；10.2，2-10）。Pro\*COBOL 需要从中读取的内容，即 EXEC SQL 块或宿主变量，则被拒绝（见下）。
 
 <a id="procobol-exec-sql-in-copy"></a>
 
 COPY 的副本文件中的 `EXEC SQL`（或 ORACLE、TOOLS、IAF）块被拒绝，`EXEC SQL INCLUDE` 成员中的 COPY 副本文件也一样：Pro\*COBOL 从不读取它，因此它既不被预编译也不被展开，会原样交给 COBOL 编译器。`run`、`compile`、`java`、`sql` 和 `ir` 指出副本文件和块开始的行（测试 `pro_cobol_exec_sql_in_a_copybook_of_copy`）。
 
-- 9.0 到 26：“Copy statements are not parsed by Pro\*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables or contain embedded SQL statements. Instead, use the INCLUDE precompiler statement”（26，2.2.8，GUID-0499C071；9.0 和 9.2，2-14；10.2 和 11.1，2-10；12.2，2-11；19，2-12）。
+- 9.0 到 26：“Copy statements are not parsed by Pro\*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables or contain embedded SQL statements. Instead, use the INCLUDE precompiler statement”（26，2.2.8，GUID-0499C071；9.0 和 9.2，2-14；10.2 和 11.1，2-10；12.2 到 23，2-11）。
 - 8.1.5 和 8.1.6：“Copy statements are not supported by Pro\*COBOL. Instead, use the INCLUDE precompiler statement”（8.1.6，2-14）。
 - 8.0.5：“If a file contains embedded SQL, you must INCLUDE it because only INCLUDEd files are precompiled”（8.0.5，INCLUDE Statements，2-12）。
-- `EXEC SQL INCLUDE` 成员中的 `EXEC SQL` 照常执行；只在注释或字面量中写有 EXEC SQL 的副本文件也照常执行。不指定 `--sql oracle` 时没有变化。
+- `EXEC SQL INCLUDE` 成员中的 `EXEC SQL` 照常执行；只在注释或字面量中写有 EXEC SQL 的副本文件也照常执行。不指定 `--sql oracle` 时没有变化。副本文件中不被编译的 `$IF` 分支里的块不被拒绝，因为编译器在那里丢弃它。
 - Micro Focus 的 `PREPROCESS(cobsql)` 不在此列：其程序目前整体被拒绝。
 - 条目在 COPY 副本文件中的宿主变量，在 SQL 语句使用它时被拒绝，因为同一句话禁止在那里写“definitions of Host variables”。指示变量、含有来自副本文件的项的组、成员中的副本文件同样适用，DECLARE_SECTION=YES 和 NO 都一样，因为预编译器无论如何都不读这个条目。消息指出副本文件和条目所在的行。没有被 SQL 语句使用的副本文件数据项仍归编译器处理（测试 `pro_cobol_host_variables_in_a_copybook_of_copy`）。
 

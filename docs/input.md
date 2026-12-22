@@ -1239,16 +1239,16 @@ FORMAT, the format in which Pro\*COBOL reads the source, has to agree with the f
 - `run`, `compile`, `java`, `sql` and `ir` refuse it, naming the first such line and how many more there are.
 - `check`, `lint` and the other commands execute nothing and read the source as they are told.
 - The lines of the source and of the members of `EXEC SQL INCLUDE` are checked, also of a member of a member: "each EXEC SQL INCLUDE statement is replaced by a copy of the file named in the statement" (26, 2.3.3, GUID-807D6563; 10.2, 2-15), and FORMAT and IRECLEN cannot be entered inline, so they hold for the whole input. A refusal names the member and its line (test `pro_cobol_line_rules_in_include_members`).
-- Copybooks of COPY are not checked, also in a member, as "Copy statements are not parsed by Pro\*COBOL" (26, 2.2.8, GUID-0499C071; 10.2, 2-10).
+- The lines of copybooks of COPY, also in a member, are not checked for FORMAT and IRECLEN, as "Copy statements are not parsed by Pro\*COBOL" (26, 2.2.8, GUID-0499C071; 10.2, 2-10). What Pro\*COBOL would need from them, a block of EXEC SQL or a host variable, is refused instead (below).
 
 <a id="procobol-exec-sql-in-copy"></a>
 
 A block of `EXEC SQL` (or ORACLE, TOOLS, IAF) in a copybook of COPY is refused, also in a copybook of a member of `EXEC SQL INCLUDE`: Pro\*COBOL never reads it, so it is neither precompiled nor expanded and would reach the COBOL compiler as it is. `run`, `compile`, `java`, `sql` and `ir` name the copybook and the line where the block starts (test `pro_cobol_exec_sql_in_a_copybook_of_copy`).
 
-- 9.0 to 26: "Copy statements are not parsed by Pro\*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables or contain embedded SQL statements. Instead, use the INCLUDE precompiler statement" (26, 2.2.8, GUID-0499C071; 9.0 and 9.2, 2-14; 10.2 and 11.1, 2-10; 12.2, 2-11; 19, 2-12).
+- 9.0 to 26: "Copy statements are not parsed by Pro\*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables or contain embedded SQL statements. Instead, use the INCLUDE precompiler statement" (26, 2.2.8, GUID-0499C071; 9.0 and 9.2, 2-14; 10.2 and 11.1, 2-10; 12.2 to 23, 2-11).
 - 8.1.5 and 8.1.6: "Copy statements are not supported by Pro\*COBOL. Instead, use the INCLUDE precompiler statement" (8.1.6, 2-14).
 - 8.0.5: "If a file contains embedded SQL, you must INCLUDE it because only INCLUDEd files are precompiled" (8.0.5, INCLUDE Statements, 2-12).
-- `EXEC SQL` in a member of `EXEC SQL INCLUDE` runs, and so does a copybook which names EXEC SQL only in a comment or a literal. Without `--sql oracle` nothing changes.
+- `EXEC SQL` in a member of `EXEC SQL INCLUDE` runs, and so does a copybook which names EXEC SQL only in a comment or a literal. Without `--sql oracle` nothing changes. A block in a branch of `$IF` which is not compiled is not refused in a copybook, as the compiler drops it there.
 - `PREPROCESS(cobsql)` of Micro Focus is not covered: its programs are refused as a whole for now.
 - A host variable whose entry is in a copybook of COPY is refused where an SQL statement uses it, as the same sentence forbids "definitions of Host variables" there. This holds also for an indicator, for a group with an item from a copybook, for a copybook of a member, and with DECLARE_SECTION=YES and NO alike, as the precompiler does not read the entry either way. The message names the copybook and the line of the entry. An item of a copybook which no SQL statement uses stays the compiler's (test `pro_cobol_host_variables_in_a_copybook_of_copy`).
 

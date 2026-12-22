@@ -1369,7 +1369,7 @@ fn pro_cobol_line_rules_in_include_members() {
 #[test]
 fn pro_cobol_exec_sql_in_a_copybook_of_copy() {
     let p = Place::new("pro-cobol-exec-in-copy");
-    p.write("in.toml", "format = 1\n");
+    p.write("in.toml", "format = 1\nother-sql = { sqlcode = 0 }\n");
     let program = |middle: &str| {
         let head = fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n    EXEC SQL INCLUDE SQLCA END-EXEC.\nPROCEDURE DIVISION.");
         p.write("p.cob", &format!("{head}{middle}{}", fixed("    DISPLAY 'C'.\n    STOP RUN.")));
@@ -1400,9 +1400,20 @@ fn pro_cobol_exec_sql_in_a_copybook_of_copy() {
     refused(&format!("C.cpy: line 2: {not_read}"));
     let (_, _, messages) = run(&oracle);
     assert!(messages.contains("GUID-0499C071"), "{messages}");
-    // Not Pro*COBOL: the rule is not applied.
+    // Not Pro*COBOL: the rule is not applied (the program does not run then, as SQLCA is a member of Pro*COBOL).
     let (_, _, messages) = run(&[]);
-    assert!(!messages.contains(not_read), "{messages}");
+    assert!(!messages.contains(not_read) && messages.contains("Missing SQL include file SQLCA"), "{messages}");
+
+    // In a branch of $IF of a copybook which is not compiled: the compiler drops it, so Pro*COBOL's not
+    // reading it changes nothing; in a branch which is compiled it is refused.
+    p.write("C.cpy", "      $IF NOSUCH DEFINED\n           EXEC SQL COMMIT END-EXEC.\n      $ELSE\n           DISPLAY 'E'.\n      $END\n");
+    program(&fixed("    COPY C."));
+    let (code, out, messages) = run(&["--sql", "oracle", "--dialect", "MF"]);
+    assert!(code == 0 && out == "E\nC\n" && !messages.contains(not_read), "{code} {out} {messages}");
+    p.write("C.cpy", "      $IF NOSUCH DEFINED\n           DISPLAY 'E'.\n      $ELSE\n           EXEC SQL COMMIT END-EXEC.\n      $END\n");
+    let (code, out, messages) = run(&["--sql", "oracle", "--dialect", "MF"]);
+    assert!(code != 0 && out.is_empty() && messages.contains(&format!("C.cpy: line 4: {not_read}")), "{code} {out} {messages}");
+    program(&fixed("    EXEC SQL INCLUDE M END-EXEC."));
 
     // A copybook which only names EXEC SQL in a comment or a literal is the compiler's, also in a member.
     p.write("C.cpy", "      * EXEC SQL COMMIT END-EXEC.\n           DISPLAY 'EXEC SQL'.\n");
@@ -1425,7 +1436,7 @@ fn pro_cobol_exec_sql_in_a_copybook_of_copy() {
 #[test]
 fn pro_cobol_host_variables_in_a_copybook_of_copy() {
     let p = Place::new("pro-cobol-host-in-copy");
-    p.write("in.toml", "format = 1\n");
+    p.write("in.toml", "format = 1\n[[sql]]\nstatement = 'SELECT A ...'\nrows = [['ABCDE']]\n");
     let program = |storage: &str, sql: &str| {
         let head = fixed(&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n    EXEC SQL INCLUDE SQLCA END-EXEC.\n{storage}\nPROCEDURE DIVISION."));
         p.write("p.cob", &format!("{head}{}{}", fixed(sql), fixed("    DISPLAY 'C'.\n    STOP RUN.")));
@@ -1435,11 +1446,10 @@ fn pro_cobol_host_variables_in_a_copybook_of_copy() {
         let (code, out, messages) = run(more);
         assert!(code != 0 && out.is_empty() && messages.contains(text) && messages.contains(at) && messages.contains("GUID-0499C071"), "{text}: {code} {out} {messages}");
     };
-    let not_refused = |more: &[&str]| {
-        let (_, _, messages) = run(more);
-        assert!(!messages.contains("declared in a copybook of COPY"), "{messages}");
+    let runs = |more: &[&str]| {
+        assert_eq!(run(more), (0, "ABCDE\nC\n".into(), String::new()));
     };
-    let select = "    EXEC SQL SELECT A INTO :H FROM T END-EXEC.";
+    let select = "    EXEC SQL SELECT A INTO :H FROM T END-EXEC.\n    DISPLAY H.";
     p.write("HV.cpy", "      * HOST VARIABLES\n       01 H PIC X(5).\n");
 
     // In a copybook of COPY, used in SQL.
@@ -1450,7 +1460,7 @@ fn pro_cobol_host_variables_in_a_copybook_of_copy() {
     refused(&["--precompiler-option", "DECLARE_SECTION=YES"], "the host variable H, declared in a copybook of COPY (", "HV.cpy: line 2), which Pro*COBOL does not read");
     // Not used in SQL: the compiler's.
     program("COPY HV.", "    MOVE 'X' TO H.\n    DISPLAY H.");
-    assert_eq!(run(&[]), (0, "X    \nC\n".into(), String::new()));
+    assert_eq!(run(&[]), (0, "X    \nC\n".into(), "in.toml: not used: the answer in line 2\n".into()));
     // An indicator from a copybook.
     p.write("IND.cpy", "       01 HI PIC S9(4) COMP.\n");
     program("01 H PIC X(5).\nCOPY IND.", "    EXEC SQL SELECT A INTO :H:HI FROM T END-EXEC.");
@@ -1465,8 +1475,8 @@ fn pro_cobol_host_variables_in_a_copybook_of_copy() {
     refused(&[], "the host variable H, declared in a copybook of COPY (", "HV.cpy: line 2), which Pro*COBOL does not read");
     // In the member itself: Pro*COBOL reads it.
     p.write("M.cob", "      * A MEMBER\n       01 H PIC X(5).\n");
-    not_refused(&[]);
+    runs(&[]);
     // In the program.
     program("01 H PIC X(5).", select);
-    not_refused(&[]);
+    runs(&[]);
 }

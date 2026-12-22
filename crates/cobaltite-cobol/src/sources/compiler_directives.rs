@@ -226,8 +226,10 @@ impl CompilerDirectives {
             let member = |r: &Rc<Replaced>| members.as_ref().is_some_and(|m| m.iter().any(|m| Rc::ptr_eq(m, r)));
             !std::iter::successors(Some(replaced), |r| r.context.as_ref()).all(member)
         });
-        // Of a copybook only a line where a block starts, which the precompiler does not see either.
-        if in_copybook && !self.precompiled.is_some_and(|e| !e.inside && exec_after(line, self.format, e).touched) {
+        // Of a copybook only a line where a block starts, which the precompiler does not see either, and
+        // only in a branch which is compiled: the compiler drops the others of a copybook, as it reads it.
+        let starts = self.precompiled.is_some_and(|e| !e.inside && exec_after(line, self.format, e).touched);
+        if in_copybook && !(starts && self.conditions.is_active()) {
             return;
         }
         let tokens: Vec<&TokenRef> = line.iter().filter_map(|d| d.as_token()).filter(|t| !t.has_tag(Tag::END_OF_LINE)).collect();

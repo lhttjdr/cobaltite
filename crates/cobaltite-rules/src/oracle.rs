@@ -259,7 +259,7 @@ pub struct InputLine<'a> {
 /// - 9.0 to 26: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY
 ///   command should not contain definitions of Host variables or contain embedded SQL statements.
 ///   Instead, use the INCLUDE precompiler statement" (26, 2.2.8 Copy Statements, GUID-0499C071; 9.0
-///   and 9.2, 2-14; 10.2 and 11.1, 2-10; 12.2, 2-11; 19, 2-12).
+///   and 9.2, 2-14; 10.2 and 11.1, 2-10; 12.2 to 23, 2-11).
 /// - 8.1.5 and 8.1.6: "Copy statements are not supported by Pro*COBOL. Instead, use the INCLUDE
 ///   precompiler statement" (8.1.6, 2-14).
 /// - 8.0.5: "If a file contains embedded SQL, you must INCLUDE it because only INCLUDEd files are
