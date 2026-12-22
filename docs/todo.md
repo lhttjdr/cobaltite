@@ -698,7 +698,7 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
       GUID-DE5C25AD and HRLHLHPDF607IMG, which rest on the pages of 3.0; `USING` of `PERFORM` at 16 and 17
       (GUID-4FAFD785; the `before: accepted` of GUID-79A3B97F and GUID-0A827FF0 rest on 3.0 too) and `SET CONTENT
       ... TO (value)` with one identifier or arithmetic expression (GUID-924AD690; taken as an arithmetic
-      expression); `NOT AT END` and `NOT INVALID KEY` before the phrase without `NOT` in `READ` (HRLHLHPDFB06IMG, B09, B10) and `EQUAL`, `EQUALS` and a boolean function in the boolean `COMPUTE` (GUID-DAF10DD2); the order and the combinations of the modifiers of `METHOD-ID` and `FOR TYPE` (GUID-E8D2C1D1);
+      expression); `EQUAL`, `EQUALS` and a boolean function in the boolean `COMPUTE` (GUID-DAF10DD2); the reversed order of the `READ` phrases taken at 18 on pictures dated only by the sites of 2.2 Update 2 and 2.3 (HRLHLHPDFB06IMG, B09, B10); the order and the combinations of the modifiers of `METHOD-ID` and `FOR TYPE` (GUID-E8D2C1D1);
   - Next after them: Server Express 4.0 SP1 (English, the whole Language Reference with its images), then the
     chapters of Object COBOL 4.1, the same way. Not the scans of LEVEL II COBOL, whose OCR is garbled.
 - Syntax of Object COBOL 4.1 and before (◐ "in part", note ³): the Language References here are listed with

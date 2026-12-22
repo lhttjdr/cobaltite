@@ -6865,11 +6865,21 @@ def readStatement =
     ilePhrases
 
     ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2 ICONANS85) `end : END-READ       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
-    | [atEnd]
-      [notAtEnd]
+    # [MF] The phrase with NOT before the one without it from level 18. The English 2.1 page
+    # HRLHLHPDFB02 names HRLHLHPDFB06IMG, B09 and B10 (.gif) with AT END before NOT AT END and
+    # INVALID KEY before NOT INVALID KEY (levels 16, 17). The sites of 2.2 Update 2 and 2.3 hold only
+    # pictures in a bracket with double bars (any order, HRLHLHNOTN): the .png of 2.2 Update 2 drawn
+    # again, and that of 2.3 with the bytes of Visual COBOL 3.0; level 19 has those of Visual COBOL
+    # 3.0 too. Only the reversed order is reported.
+    | ( %except(MF<18) (%at (notAtEnd atEnd)) notAtEnd atEnd
+      | [atEnd]
+        [notAtEnd]
+      )
 
-      [invalidKey]
-      [notInvalidKey]
+      ( %except(MF<18) (%at (notInvalidKey invalidKey)) notInvalidKey invalidKey
+      | [invalidKey]
+        [notInvalidKey]
+      )
 
       [%except(FLAGOSVS FLAGDOSVS ICONANS85) `end : END-READ]
     )

@@ -723,11 +723,23 @@ fn micro_focus_2x_later_syntax_by_level() {
         ("IF A IS DBCS CONTINUE END-IF.", 19),
         ("IF A IS KANJI CONTINUE END-IF.", 19),
         ("IF A IS JAPANESE CONTINUE END-IF.", 19),
+        // The NOT phrase of READ before the one without NOT: AT END first in HRLHLHPDFB06IMG, B09 and
+        // B10 (.gif), which the English 2.1 page HRLHLHPDFB02 names; any order in the pictures of 2.2
+        // Update 2 on (double bars), and no page of 2.2 Update 2 or 2.3 shows the fixed order.
+        ("READ F NOT AT END MOVE \"N\" TO W AT END MOVE \"E\" TO W END-READ.", 18),
+        ("READ F NOT INVALID KEY MOVE \"N\" TO W INVALID KEY MOVE \"E\" TO W END-READ.", 18),
     ] {
         assert_eq!(versions(d, statement), before(level), "{statement}");
     }
     // What the pages of 2.1 to 3.0 do have stays at every level.
-    for statement in ["ACCEPT A FROM DATE YYYYMMDD.", "CHAIN \"P2\" USING A.", "IF A IS ALPHABETIC CONTINUE END-IF."] {
+    for statement in [
+        "ACCEPT A FROM DATE YYYYMMDD.",
+        "CHAIN \"P2\" USING A.",
+        "IF A IS ALPHABETIC CONTINUE END-IF.",
+        "READ F AT END MOVE \"E\" TO W NOT AT END MOVE \"N\" TO W END-READ.",
+        "READ F INVALID KEY MOVE \"E\" TO W NOT INVALID KEY MOVE \"N\" TO W END-READ.",
+        "READ F NOT AT END MOVE \"N\" TO W END-READ.",
+    ] {
         assert_eq!(versions(d, statement), Vec::<String>::new(), "{statement}");
     }
     for level in ["MF:18", "MF:16"] {
