@@ -25,10 +25,8 @@ fn cobsql_programs_are_refused_yet() {
         let fixed = format!("      $SET {set}\n") + &PROGRAM.lines().map(|l| format!("       {l}\n")).collect::<String>();
         let free = format!("$SET {set}\n{PROGRAM}\n");
         for (source, format) in [(fixed, SourceFormat::FIXED), (free, SourceFormat::FREE)] {
-            for pro_cobol in [false, true] {
-                let errors = errors(&source, format, pro_cobol);
-                assert!(errors.iter().any(|e| e.contains("a program with PREPROCESS(cobsql)")), "{set} {pro_cobol}: {errors:?}");
-            }
+            let errors = errors(&source, format, true);
+            assert!(errors.iter().any(|e| e.contains("a program with PREPROCESS(cobsql)")), "{set}: {errors:?}");
         }
     }
     let plain = PROGRAM.lines().map(|l| format!("       {l}\n")).collect::<String>();
@@ -90,5 +88,79 @@ fn name_equals_value_in_set_of_gnucobol() {
         let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options::of(Dialect::GnuCobol));
         let found = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map(|_| Vec::new()).unwrap_or_else(|e| e.into_iter().map(|e| e.text).collect());
         assert!(found.iter().any(|e| e.contains("not understood as options")), "{set}: {found:?}");
+    }
+}
+
+fn fixed(lines: &str) -> String {
+    lines.lines().map(|l| if l.starts_with('$') { format!("      {l}\n") } else { format!("       {l}\n") }).collect()
+}
+
+const LATE: &str = "PREPROCESS(cobsql) in a copybook, after $IF or >>, or after the first line of the program";
+const NOT_CHOSEN: &str = "PREPROCESS(cobsql) where the SQL is not read for Pro*COBOL";
+const NOT_YET: &str = "a program with PREPROCESS(cobsql)";
+
+/// COBSQL is set by a `$SET` on the first line of the program or outside it (Setting the COBSQL Preprocessor and
+/// Compiler Directive Options, vpw1742952351254), and Pro*COBOL is chosen from there before the source is read
+/// (qfm1742952511753). A PREPROCESS(cobsql) after `$IF`, or after the first line which is not a directive, is refused
+/// with its own reason in place of the general one, also with Pro*COBOL chosen (`--sql oracle`); in a copybook see
+/// cobaltite-cli tests/input.rs `cobsql_chooses_pro_cobol`. One at the start where Pro*COBOL was not chosen is
+/// refused too. Blank lines, comments and `$DISPLAY` before it keep it at the start, in fixed and free format.
+#[test]
+fn cobsql_found_late() {
+    let late = [
+        fixed(&format!("$IF X NOT DEFINED\n$SET P(cobsql) END-C ENDP\n$END\n{PROGRAM}")),
+        fixed(&format!("IDENTIFICATION DIVISION.\n$SET P(cobsql) END-C ENDP\n{}", PROGRAM.lines().skip(1).collect::<Vec<_>>().join("\n"))),
+        fixed(&format!("{PROGRAM}\n$SET P(cobsql) END-C ENDP")),
+    ];
+    for source in &late {
+        for pro_cobol in [false, true] {
+            let found = errors(source, SourceFormat::FIXED, pro_cobol);
+            // Inside the program, PREPROCESS is already refused as a directive only allowed before it (HRCDRHCDIR56).
+            let refused = |e: &String| e.contains(LATE) || e.contains("P(cobsql), which is only allowed before the program (HRCDRHCDIR56)");
+            assert!(found.iter().any(refused) && !found.iter().any(|e| e.contains(NOT_YET)), "{pro_cobol}\n{source}{found:?}");
+        }
+    }
+    let start = fixed(&format!("$DISPLAY HELLO\n$SET NOSEG\n$SET P(cobsql) END-C ENDP\n{PROGRAM}"));
+    let start = format!("      * comment\n\n{start}");
+    let free = format!("*> comment\n$SET P(cobsql) END-C ENDP\n{PROGRAM}\n");
+    for (source, format) in [(start, SourceFormat::FIXED), (free, SourceFormat::FREE)] {
+        let chosen = errors(&source, format, true);
+        assert!(chosen.iter().any(|e| e.contains(NOT_YET)) && !chosen.iter().any(|e| e.contains(LATE)), "{source}{chosen:?}");
+        let not_chosen = errors(&source, format, false);
+        assert!(not_chosen.iter().any(|e| e.contains(NOT_CHOSEN)) && !not_chosen.iter().any(|e| e.contains(LATE) || e.contains(NOT_YET)), "{source}{not_chosen:?}");
+    }
+    // Plain Pro*COBOL, without the directive, is not changed.
+    assert_eq!(errors(&fixed(PROGRAM), SourceFormat::FIXED, true), [""; 0]);
+}
+
+/// COBSQL does not take nested programs (COBSQL (Known Issues), qzy1742952329320; Database Access Preprocessors,
+/// pda1742952467598). The same program without the directive runs with Pro*COBOL.
+#[test]
+fn cobsql_refused_programs() {
+    let nested = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    CALL 'U'\n    STOP RUN.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. U.\nPROCEDURE DIVISION.\n    DISPLAY 'A'.\nEND PROGRAM U.\nEND PROGRAM T.";
+    let found = errors(&fixed(&format!("$SET P(cobsql) END-C ENDP\n{nested}")), SourceFormat::FIXED, true);
+    assert!(found.iter().any(|e| e.contains("a nested program, class or method with PREPROCESS(cobsql)")), "{found:?}");
+    assert_eq!(errors(&fixed(nested), SourceFormat::FIXED, true), [""; 0]);
+}
+
+/// CSQL-I-003 "COBSQLTYPE is incorrect defaulting to Oracle" for a wrong value of the last COBSQLTYPE
+/// (xqe1742952536056): the remark of lint SQL007. ORA and ORA8 are not on the page of COBSQLTYPE
+/// (pbg1742952534367), so they get it; ORACLE and ORACLE8 do not, nor a wrong one which a later one replaces.
+#[test]
+fn cobsql_wrong_type_remark() {
+    let remarks = |sets: &str| {
+        let source = fixed(&format!("{sets}\n{PROGRAM}"));
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+        let results = parser.parse_string(&source);
+        assert!(results.valid, "{:?}", results.errors);
+        let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { pro_cobol: true, ..Options::of(Dialect::MicroFocus) });
+        model.programs.iter().flat_map(|p| &p.issues).filter(|i| i.id == cobaltite_semantics::remarks::COBSQL_TYPE).map(|i| (i.certainty.is_remark(), i.text.clone())).collect::<Vec<_>>()
+    };
+    for wrong in ["ORA", "ORA8", "DB2"] {
+        let found = remarks(&format!("$SET P(cobsql) CSQLT={wrong} END-C ENDP"));
+        assert!(found.len() == 1 && found[0].0 && found[0].1.contains(&format!("COBSQLTYPE={wrong}")) && found[0].1.contains("CSQL-I-003"), "{wrong}: {found:?}");
+    }
+    for right in ["$SET P(cobsql) CSQLT=ORACLE END-C ENDP", "$SET P(cobsql) CSQLT=ORACLE8 END-C ENDP", "$SET P(cobsql) END-C ENDP", "$SET P(cobsql) CSQLT=ORA END-C ENDP\n$SET P(cobsql) CSQLT=ORACLE8 END-C ENDP"] {
+        assert_eq!(remarks(right), [], "{right}");
     }
 }

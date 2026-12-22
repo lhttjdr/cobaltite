@@ -1329,6 +1329,12 @@ fn cobsql_chooses_pro_cobol() {
     // Not from a copybook, nor where there is none.
     usage(&["--preprocess", "-I", ".", "--precompiler-option", "MODE=ANSI", "copied.cob"], "--precompiler-option is only for --sql oracle");
     usage(&["--precompiler-option", "MODE=ANSI", "p.cob"], "--precompiler-option is only for --sql oracle");
+    // One in a copybook is refused where the directives are checked, with Pro*COBOL chosen or not: COBSQL is set on
+    // the first line of the program or outside it (vpw1742952351254).
+    for sql in [&["--sql", "oracle"][..], &[]] {
+        let (code, _, messages) = run(&[&["--preprocess", "-I", "."], sql, &["copied.cob"]].concat());
+        assert!(code != 0 && messages.contains("PREPROCESS(cobsql) in a copybook, after $IF or >>") && !messages.contains("a program with PREPROCESS(cobsql)"), "{sql:?}: {messages}");
+    }
     let (code, out, _) = run(&["p.cob"]);
     assert_eq!((code, out.as_str()), (0, "A\n"));
 }

@@ -515,6 +515,8 @@ pub mod remarks {
     pub const ORACLE_IFDEF: &str = "lint.sql.oracle-ifdef";
     /// Host tables and scalars together in VALUES, of which only the first element is used.
     pub const VALUES_FIRST_ELEMENT: &str = "lint.sql.values-first-element";
+    /// A wrong value of the last COBSQLTYPE of PREPROCESS(cobsql), for which COBSQL uses Oracle (CSQL-I-003).
+    pub const COBSQL_TYPE: &str = "lint.sql.cobsql-type";
 
     pub const ALL: &[&str] = &[
         NEVER_EXECUTED,
@@ -533,6 +535,7 @@ pub mod remarks {
         COMMAREA,
         ORACLE_IFDEF,
         VALUES_FIRST_ELEMENT,
+        COBSQL_TYPE,
     ];
 }
 

@@ -11,10 +11,16 @@ use crate::*;
 use crate::ids;
 
 pub(crate) fn programs(tree: &Rc<Tree>, model: &mut Model, rules: &Arc<Rules>, directives: &Arc<Directives>, byte_order_mark: Option<bool>) {
-    let mut options = OptionsSoFar::new(rules, directives, byte_order_mark, tree);
+    let mut options = OptionsSoFar::new(rules, directives, byte_order_mark, tree, model.pro_cobol);
     units(tree, None, &mut Vec::new(), model, &mut options);
     if let Some(last) = model.programs.iter_mut().rfind(|p| p.parent.is_none()) {
         last.refused.extend(options.refused());
+    }
+    // CSQL-I-003, "COBSQLTYPE is incorrect defaulting to Oracle", for a wrong value of the last COBSQLTYPE
+    // (xqe1742952536056): lint SQL007.
+    if let (Some((at, value)), Some(first)) = (options.wrong_type(), model.programs.iter_mut().find(|p| p.parent.is_none())) {
+        let text = format!("COBSQLTYPE={value} is not a value which COBSQL knows, so it uses Oracle (CSQL-I-003, xqe1742952536056; pbg1742952534367 lists ORACLE, ORACLE8, SYBASE and INFORMIX-NEW)");
+        first.issue(Certainty::Remark, remarks::COBSQL_TYPE, &at, text);
     }
     oracle_conditions(tree, model);
 }
@@ -40,6 +46,11 @@ fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tre
             };
             let mut p = program(&c, parent, if parent.is_none() { directives } else { &[] }, &model.programs, settings, assigned);
             p.refused.extend(options.refused());
+            // COBSQL does not take object-oriented and nested programs (COBSQL (Known Issues), qzy1742952329320;
+            // Database Access Preprocessors, pda1742952467598).
+            if p.settings.cobsql.is_some() && (parent.is_some() || p.is_object || !c.is_node_named("sourceUnit")) {
+                p.refused.push((c.clone(), "not supported: a nested program, class or method with PREPROCESS(cobsql), as COBSQL does not take object-oriented or nested programs (qzy1742952329320, pda1742952467598)".to_string()));
+            }
             oracle_options(&c, &mut p.refused, model.oracle.release);
             if parent.is_none() {
                 for t in crate::syntax::line_end_literals_past_margin(&c.tokens_after_preprocessing()) {

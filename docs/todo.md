@@ -241,12 +241,8 @@ Programs with `PREPROCESS(cobsql)` of Micro Focus are still refused. The directi
 checked ([compatibility.md](compatibility.md#cobsql-of-micro-focus)); to be done, each with a test that names its
 page:
 
-- The directive already chooses Pro\*COBOL before the source is parsed, from the start of the source and from the
-  directives outside it (compatibility.md). Where the checks of the parsed source find one that this did not (in a
-  copybook, after `$IF` or `>>`, later in the source), or other options for Pro\*COBOL than it passed, refuse it
-  with its own reason in place of the general one. Then the refusal of `cobsql_programs_are_refused_yet` goes. Test
-  `cobsql_found_late`.
-- The remark of CSQL-I-003 for a wrong last COBSQLTYPE (xqe1742952536056), which `Cobsql::wrong_type` keeps.
+- The general refusal of `cobsql_programs_are_refused_yet` goes once the items below are done. A directive found
+  late, or where Pro\*COBOL was not chosen, already has its own reason (compatibility.md, `cobsql_found_late`).
 - CSTOP (kzt1742952534548), refused now: allow it once a test shows that every path rolls back at an abnormal end
   (Rust with ODPI-C, Java with JDBC, the description), or do it as an explicit rollback. Oracle rolls back the
   transaction of a failed program (Pro\*COBOL 26ai, 3.5).
@@ -255,11 +251,10 @@ page:
   (wsr1742952511382), BINARY items with `comp5=yes` (znh1742952511316), and the "provided automatically" of Oracle's
   guide for MAKESYN (Pro\*COBOL 26ai, F.1). This waits for COMP5 of Pro\*COBOL, which stays refused ([input.md](input.md#comp5-and-format), ledger T0069). Test
   `cobsql_comp_to_comp5`.
-- Refused with COBSQL: object-oriented and nested programs (qzy1742952329320), a SOURCEFORMAT other than FIXED,
-  VARIABLE or TERMINAL (zak1742952538582, mwm1742952510851), the items which Pro\*COBOL 8 rejects outside copybooks
-  (pointers, level 88, ..., usv1742952511467), `*>` comments in the Data Division (wsr1742952511382), the directive
-  elsewhere than on the first line, and an EXEC SQL statement with text in columns 73-80 and no period
-  (qzy1742952329320). Test `cobsql_refused_programs`.
+- Refused with COBSQL (nested and object-oriented programs are, test `cobsql_refused_programs`): a SOURCEFORMAT
+  other than FIXED, VARIABLE or TERMINAL (zak1742952538582, mwm1742952510851), the items which Pro\*COBOL 8 rejects
+  outside copybooks (pointers, level 88, ..., usv1742952511467), `*>` comments in the Data Division
+  (wsr1742952511382), and an EXEC SQL statement with text in columns 73-80 and no period (qzy1742952329320).
 - `cobsql.dir`, which COBSQL reads from the current directory or COBDIR (vpw1742952351254): read it, or refuse a
   program for which one exists. Test `cobsql_dir`.
 

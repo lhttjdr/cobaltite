@@ -63,6 +63,7 @@
 | `CIC001` | `lint.cics.commarea` | warning | check | 可能放不下的 COMMAREA、容器或 `START` 的数据 | `check` |
 | `SQL001` | `lint.sql.oracle-ifdef` | info | check | `EXEC ORACLE IFDEF` 和 `IFNDEF` 中没有任何地方定义的符号 | `check` |
 | `SQL002` | `lint.sql.values-first-element` | warning | Oracle | `VALUES` 中宿主表与标量混用，只用到第一个元素 | Pro\*COBOL Programmer's Guide 10.2，7-10 |
+| `SQL007` | `lint.sql.cobsql-type` | info | MF | `PREPROCESS(cobsql)` 最后一个 `COBSQLTYPE` 的值不对，COBSQL 改用 Oracle：即提示 CSQL-I-003 | Visual COBOL 12.0，CSQL-I-003 (xqe1742952536056)；COBSQLTYPE (pbg1742952534367) |
 
 抑制注释本身也是规则的结果：
 

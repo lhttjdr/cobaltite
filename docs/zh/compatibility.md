@@ -298,6 +298,9 @@ Micro Focus 的预编译器 OpenESQL 用 `sql = "openesql"`（`--sql openesql`�
   - 在哪里停：遇到第一行既不是空行、注释，也不是 `$SET` 或 `$DISPLAY` 的行就停。所以程序中、副本中、`$IF` 或 `>>` 之后的 `$SET` 不会选择 Pro\*COBOL；这样的程序在检查其指令时被拒绝。
   - 拒绝的情况：`--sql` 或 `sql` 指定了别的预编译器（明确给出的 `none` 也算）；同一个 Pro\*COBOL 选项既在 END-C 与 ENDP 之间，又在 `--precompiler-option` 或 `precompiler-options` 中，因为没有页面说明哪个生效（DEFINE 可以两边都有，因为每个 DEFINE 都添加一个符号，Pro\*COBOL 26ai，14-14）；在 CLI 中，给出的源代码有的带指令有的不带，或者传递的选项不同，因为预编译器对所有给出的源代码只选一次（项目按文件逐个选择）。
 - 带这个指令的程序，无论有没有 `--sql oracle`，仍被拒绝，直到 COMP 项按 COBSQL 的方式转换、COBSQL 不接受的程序被拒绝为止。测试 `cobsql_programs_are_refused_yet`，固定格式和自由格式都有。
+- 检查解析后源程序的指令时，若解析前的查找没有找到 PREPROCESS(cobsql)（在 copybook 中、`$IF` 或 `>>` 之后、程序第一行之后），用它自己的理由拒绝，而不是笼统的理由（在程序内部，它已作为只能放在程序之前的指令被拒绝，HRCDRHCDIR56）。没有选择 Pro\*COBOL 时也拒绝。COBSQL 由程序第一行或源程序之外设定 (vpw1742952351254)。测试 `cobsql_found_late`（interp）和 `cobsql_chooses_pro_cobol`（CLI，copybook）。
+- 带这个指令的嵌套程序、类和方法被拒绝：COBSQL 不接受面向对象程序和嵌套程序（COBSQL (Known Issues)，qzy1742952329320；pda1742952467598）。测试 `cobsql_refused_programs`。
+- 最后一个 COBSQLTYPE 的值不对时，给出 CSQL-I-003 的提示 (xqe1742952536056)，即 lint 规则 `SQL007`（`lint.sql.cobsql-type`，[lint.md](lint.md)）；ORA 和 ORA8 也会得到它，因为 COBSQLTYPE 的页面 (pbg1742952534367) 没有列出它们。测试 `cobsql_wrong_type_remark`。
 
 手册的内容（未另行注明的均为英文版 Visual COBOL 12.0 for Visual Studio）：
 
