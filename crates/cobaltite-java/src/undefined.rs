@@ -224,7 +224,9 @@ impl Translator<'_> {
         }
         let (Some(_), Operation::Move { to, .. }) = (self.carried(o), o) else { return Ok(false) };
         for t in to {
-            let area = self.watched_area(t)?.expect("what a watched item is moved to is watched");
+            // An occurrence in a table which INITIALIZE moves to, with its subscripts (`element_of`).
+            let element = self.element_of(t)?;
+            let area = self.watched_area(element.as_ref().unwrap_or(t))?.expect("what a watched item is moved to is watched");
             let owner = self.owner();
             self.method.line(format!("Cobol.carry({taken}, {area}, {}, {owner});", undefined::is_justified(t)));
         }

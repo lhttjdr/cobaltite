@@ -573,6 +573,8 @@ fn undefined_rest_of_area() {
         ("UFROM", "MOVE R TO W. MOVE 6 TO L. REWRITE R FROM W. DISPLAY 'NO'."),
         ("DFROM", "MOVE R TO W. MOVE 3 TO L. REWRITE R FROM W. DISPLAY S."),
         ("UINIT", "MOVE R TO W. INITIALIZE J REPLACING ALPHANUMERIC BY W. DISPLAY 'MOVED'. DISPLAY J."),
+        // Also into each occurrence of a table (T0152: Java once had no subscript there).
+        ("UINITT", "MOVE R TO W. INITIALIZE TB REPLACING ALPHANUMERIC BY W. DISPLAY 'MOVED'. DISPLAY TE(2)."),
         // Something is put there first, or only the record is used.
         ("DMOVE", "MOVE 'XY' TO R(4:2). MOVE R(1:5) TO W. DISPLAY W '|'. MOVE 'Z' TO R(6:1). DISPLAY R '|'."),
         ("DNUMBER", "MOVE 7 TO G2. ADD G2 TO N. DISPLAY G N. IF R(1:1) = 'B' OR G2 = 7 DISPLAY 'YES' END-IF."),

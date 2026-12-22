@@ -610,6 +610,12 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   item which they cover (`initialize_replacing`), or into the area of a group which is in bytes. A group with
   `OCCURS` or `REDEFINES` in it is in bytes for this (`find_areas`): the IR has the bytes of all occurrences, and
   none of the items which redefine others. With an item after `BY` it is the `MOVE`s of the IR.
+  The IR moves to each occurrence of an item in a table at its address, with only the subscripts of the
+  group after `INITIALIZE`; Java gives it the others as numbers, from that address and the tables of its
+  `Datum` (`element_of`; for a GLOBAL item that of the program which has it), and refuses it where they
+  cannot be found. The undefined marks which such a `MOVE` carries go to the same occurrence. With FASTINIT
+  of Micro Focus and a table whose first element gives its `FILLER` items or pointers to the others, an item
+  after `BY` is refused, as there is no group to copy them in.
 - **FASTINIT** of Micro Focus: the IR copies the `FILLER` items of the first element of a table to the others before
   `INITIALIZE`. The record is then a `Cobol.Area`, and these copies are copies of its characters (`fast_copy`).
 - **`PROGRAM COLLATING SEQUENCE`** is a field `collation`, a `Cobol.Order` with the position of each character

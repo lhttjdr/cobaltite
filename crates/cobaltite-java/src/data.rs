@@ -467,7 +467,16 @@ impl<'a> Translator<'a> {
                 continue;
             }
             let offset = p.items[item].layout.map_or(0, |l| l.offset as usize);
-            bases.insert(chain[0], matches!(place.area, Area::Own | Area::Outer(_)).then(|| place.address - offset));
+            // The address is that of the first occurrence of the tables whose subscripts it has.
+            // INITIALIZE with an item after BY moves to the others at their addresses, without
+            // their subscripts (see `element_of`): those are after the start, and the first is not.
+            let base = matches!(place.area, Area::Own | Area::Outer(_)).then(|| place.address - offset);
+            match bases.get(&chain[0]) {
+                Some(&Some(b)) if base.is_some_and(|a| a > b) => {}
+                _ => {
+                    bases.insert(chain[0], base);
+                }
+            }
             if let Area::External(n) = place.area {
                 self.fields.externals.insert(chain[0], n);
             }
