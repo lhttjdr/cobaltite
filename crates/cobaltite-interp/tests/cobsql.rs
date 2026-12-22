@@ -1,7 +1,7 @@
 //! Programs with `PREPROCESS(cobsql)` of Micro Focus (qfm1742952511753). The directive is read and its options
 //! are checked (cobaltite-rules/tests/cobsql.rs), and it chooses Pro*COBOL before the source is parsed
-//! (cobaltite-cli tests/input.rs, cobaltite-project), but such a program is refused until COMP items become COMP-5
-//! as COBSQL makes them (fcx1742952535182) and the programs which COBSQL does not take are refused: see docs/todo.md.
+//! (cobaltite-cli tests/input.rs, cobaltite-project). What COBSQL does not take, or does in a way that its pages do not
+//! tell alike (COMP items), is refused; every other such program runs as one of Pro*COBOL (docs/compatibility.md).
 
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
 use cobaltite_semantics::{Dialect, Options};
@@ -16,17 +16,20 @@ fn errors(source: &str, format: SourceFormat, pro_cobol: bool) -> Vec<String> {
 
 const PROGRAM: &str = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    DISPLAY 'A'\n    STOP RUN.";
 
-/// In fixed format (the `$SET` in column 7) and in free format, with and without ENDP and with options for
-/// Pro*COBOL; also with Pro*COBOL chosen from outside, as `--sql oracle` does. Without the directive the same
-/// program runs.
+/// A program with the directive and no binary item runs as one of Pro*COBOL: in fixed format (the `$SET` in column
+/// 7), with and without ENDP and with options for Pro*COBOL. In free format it is refused (CSQL-F-047,
+/// zak1742952538582). Without the directive the same program runs.
 #[test]
-fn cobsql_programs_are_refused_yet() {
+fn cobsql_without_binary_items_runs() {
     for set in ["P(cobsql) CSQLT=ORA MAKESYN END-C XREF=YES MODE=ANSI ENDP LIST()", "PREPROCESS(cobsql) END-C", "P\"cobsql\" ENDP"] {
         let fixed = format!("      $SET {set}\n") + &PROGRAM.lines().map(|l| format!("       {l}\n")).collect::<String>();
         let free = format!("$SET {set}\n{PROGRAM}\n");
         for (source, format) in [(fixed, SourceFormat::FIXED), (free, SourceFormat::FREE)] {
             let errors = errors(&source, format, true);
-            assert!(errors.iter().any(|e| e.contains("a program with PREPROCESS(cobsql)")), "{set}: {errors:?}");
+            match format {
+                SourceFormat::FREE => assert!(errors.iter().any(|e| e.contains("the format FREE")), "{set}: {errors:?}"),
+                _ => assert_eq!(errors, [""; 0], "{set}"),
+            }
         }
     }
     let plain = PROGRAM.lines().map(|l| format!("       {l}\n")).collect::<String>();
@@ -59,7 +62,7 @@ fn cobsql_values_of_more_tokens() {
         "P(cobsql) END-C MODE=ANSI END_OF_FETCH=100 ENDP NOSEG",
     ] {
         let found = errors(&fixed(set), SourceFormat::FIXED, true);
-        assert!(found.iter().any(|e| e.contains("a program with PREPROCESS(cobsql)")), "{set}: {found:?}");
+        assert!(found.iter().all(|e| e.contains("XAID=XAR1")), "{set}: {found:?}");
     }
     let xaid = errors(&fixed("P(cobsql) XAID=XAR1 END-C ENDP"), SourceFormat::FIXED, true);
     assert!(xaid.iter().any(|e| e.contains("XAID=XAR1") && e.contains("Enterprise Server")), "{xaid:?}");
@@ -97,6 +100,7 @@ fn fixed(lines: &str) -> String {
 
 const LATE: &str = "PREPROCESS(cobsql) in a copybook, after $IF or >>, after the first line of the program, or with its $ elsewhere than in column 7";
 const NOT_CHOSEN: &str = "PREPROCESS(cobsql) where the SQL is not read for Pro*COBOL";
+/// The general refusal of before, which no message has any more.
 const NOT_YET: &str = "a program with PREPROCESS(cobsql)";
 
 /// COBSQL is set by a `$SET` on the first line of the program or outside it (Setting the COBSQL Preprocessor and
@@ -125,7 +129,7 @@ fn cobsql_found_late() {
     let free = format!("*> comment\n$SET P(cobsql) END-C ENDP\n{PROGRAM}\n");
     for (source, format) in [(start, SourceFormat::FIXED), (free, SourceFormat::FREE)] {
         let chosen = errors(&source, format, true);
-        assert!(chosen.iter().any(|e| e.contains(NOT_YET)) && !chosen.iter().any(|e| e.contains(LATE)), "{source}{chosen:?}");
+        assert!(!chosen.iter().any(|e| e.contains(LATE) || e.contains(NOT_CHOSEN) || e.contains(NOT_YET)), "{source}{chosen:?}");
         let not_chosen = errors(&source, format, false);
         assert!(not_chosen.iter().any(|e| e.contains(NOT_CHOSEN)) && !not_chosen.iter().any(|e| e.contains(LATE) || e.contains(NOT_YET)), "{source}{not_chosen:?}");
     }
@@ -188,7 +192,7 @@ fn cobsql_dollar_column() {
     let free1 = format!("$SET P(cobsql) END-C MODE=ANSI ENDP\n{PROGRAM}\n");
     for (source, format) in [(fixed7, SourceFormat::FIXED), (free1, SourceFormat::FREE)] {
         let found = errors(&source, format, true);
-        assert!(found.iter().any(|e| e.contains(NOT_YET)) && !found.iter().any(|e| e.contains(LATE) || e.contains("is not what was read before parsing")), "{source}{found:?}");
+        assert!(!found.iter().any(|e| e.contains(NOT_YET) || e.contains(LATE) || e.contains("is not what was read before parsing")), "{source}{found:?}");
     }
 }
 
@@ -313,4 +317,81 @@ fn cobsql_after_iso_directive() {
     let source = format!(">>DEFINE X AS 1\n$SET P(cobsql) END-C ENDP\n{PROGRAM}\n");
     let found = errors(&source, SourceFormat::FREE, true);
     assert!(found.iter().any(|e| e.contains(LATE)) && !found.iter().any(|e| e.contains(NOT_YET)), "{found:?}");
+}
+
+/// COBSQL converts binary items to COMP-5, but its pages do not agree which: COMP and COMP-4 of Working-Storage
+/// (MAKESYN, fcx1742952535182), all COMP, BINARY and COMP-4 items with DECLARE_SECTION=NO (Migration and
+/// Development, wsr1742952511382), BINARY with comp5=yes (Oracle Considerations, znh1742952511316). As all of them
+/// speak only of COMP, COMP-4 and BINARY, a program with such an item is refused, in any section (in a copybook see
+/// cobaltite-cli tests/input.rs `cobsql_items_in_copybooks`); COMP-5 and COMP-X, which no page converts, run. Without
+/// the directive Pro*COBOL takes them all.
+#[test]
+fn cobsql_comp_items_refused() {
+    const WHY: &str = "an item of USAGE COMP, COMP-4 or BINARY";
+    for data in [
+        vec!["       01 N PIC S9(4) COMP."],
+        vec!["       01 N PIC S9(4) COMPUTATIONAL."],
+        vec!["       01 N PIC S9(4) COMP-4."],
+        vec!["       01 N PIC S9(4) BINARY."],
+        vec!["       01 G USAGE COMP.", "           05 N PIC S9(4)."],
+    ] {
+        let found = errors(&cobsql_program(true, &data, &[]), SourceFormat::FIXED, true);
+        assert!(found.iter().any(|e| e.contains(WHY) && e.contains("fcx1742952535182")), "{data:?}: {found:?}");
+        assert_eq!(errors(&cobsql_program(false, &data, &[]), SourceFormat::FIXED, true), [""; 0], "{data:?}");
+    }
+    let linkage = "      $SET P(cobsql) END-C ENDP\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       LINKAGE SECTION.\n       01 N PIC S9(4) COMP.\n       PROCEDURE DIVISION USING N.\n           GOBACK.\n";
+    let found = errors(linkage, SourceFormat::FIXED, true);
+    assert!(found.iter().any(|e| e.contains(WHY)), "{found:?}");
+    for data in [vec!["       01 N PIC S9(4) COMP-5."], vec!["       01 N PIC 9(4) COMP-X."]] {
+        assert_eq!(errors(&cobsql_program(true, &data, &[]), SourceFormat::FIXED, true), [""; 0], "{data:?}");
+    }
+}
+
+/// NOMAKESYN and KEEPCOMP leave COMP items as they are, which then reach Oracle in another byte order on x86
+/// (Migration and Development, wsr1742952511382: NOMAKESYN is not to be used on x86; KEEPCOMP, vue1742952535100), so
+/// they are refused even without binary items; MAKESYN runs.
+#[test]
+fn cobsql_keepcomp_nomakesyn_still_refused() {
+    let with = |set: &str| format!("      $SET {set}\n{}", fixed(PROGRAM));
+    for (set, which) in [("P(cobsql) KEEPCOMP END-C ENDP", "KEEPCOMP"), ("P(cobsql) NOMAKESYN END-C ENDP", "NOMAKESYN"), ("P(cobsql) MAKESYN KEEPCOMP END-C ENDP", "KEEPCOMP")] {
+        let found = errors(&with(set), SourceFormat::FIXED, true);
+        assert!(found.iter().any(|e| e.contains(&format!("{which}, with which COMP items reach Oracle")) && e.contains("vue1742952535100")), "{set}: {found:?}");
+    }
+    assert_eq!(errors(&with("P(cobsql) MAKESYN END-C ENDP"), SourceFormat::FIXED, true), [""; 0]);
+}
+
+/// The SQLCA and ORACA of Oracle hold COMP items, which COBSQL converts to COMP-5 (SE 4.0 SP2 dbcsql.htm; Pro*COBOL
+/// Developer's Guide 26ai F.1.2: Micro Focus big endian, Oracle little endian): their bytes are refused (MOVE of the
+/// area, REDEFINES, reference modification), the values of their fields are read. The SQLDA is refused.
+#[test]
+fn cobsql_sqlca_bytes_refused() {
+    let sqlca = ["       01 SQLCA.", "           05 SQLCAID PIC X(8).", "           05 SQLCABC PIC S9(9) COMP.", "           05 SQLCODE PIC S9(9) COMP."];
+    let refused = |procedure: &[&str], data: &[&str]| {
+        let data: Vec<&str> = sqlca.iter().copied().chain(data.iter().copied()).collect();
+        errors(&cobsql_program(true, &data, procedure), SourceFormat::FIXED, true)
+    };
+    for (procedure, data) in [
+        (vec!["           MOVE SQLCA TO SAVED."], vec!["       01 SAVED PIC X(16)."]),
+        (vec!["           MOVE SQLCA(1:4) TO SAVED."], vec!["       01 SAVED PIC X(16)."]),
+        (vec![], vec!["       01 OTHER-VIEW REDEFINES SQLCA PIC X(16)."]),
+    ] {
+        let found = refused(&procedure, &data);
+        assert!(found.iter().any(|e| e.contains("the bytes of the SQLCA") && e.contains("dbcsql.htm")), "{procedure:?} {data:?}: {found:?}");
+    }
+    let found = refused(&["           DISPLAY SQLCODE OF SQLCA SQLCAID IN SQLCA."], &[]);
+    assert!(!found.iter().any(|e| e.contains("SQLCA")), "{found:?}");
+    let found = refused(&[], &["       01 SQLDA.", "           05 SQLN PIC S9(4) COMP-5."]);
+    assert!(found.iter().any(|e| e.contains("the SQLDA")), "{found:?}");
+}
+
+/// "Constants in a Value clause", which Pro*COBOL 8 and later reject outside copybooks (Oracle 8 and Rocket COBOL,
+/// usv1742952511467), read as the name of a constant (level 78) in a VALUE clause: literals cannot be meant, as the
+/// host variables of Oracle's guides have VALUE literals. Without the directive the program runs.
+#[test]
+fn cobsql_constant_in_value_refused() {
+    let data = ["       78 LIMIT VALUE 10.", "       01 N PIC 9(4) VALUE LIMIT."];
+    let found = errors(&cobsql_program(true, &data, &[]), SourceFormat::FIXED, true);
+    assert!(found.iter().any(|e| e.contains("a constant in a VALUE clause outside a copybook")), "{found:?}");
+    assert_eq!(errors(&cobsql_program(false, &data, &[]), SourceFormat::FIXED, true), [""; 0]);
+    assert_eq!(errors(&cobsql_program(true, &["       01 N PIC 9(4) VALUE 10."], &[]), SourceFormat::FIXED, true), [""; 0]);
 }

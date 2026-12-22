@@ -41,8 +41,8 @@ impl OptionsSoFar {
         for text in &outside.outside {
             refused.extend(base.apply(&Line::Set(text.clone()), Place::Outside).into_iter().map(|why| (source.clone(), why)));
         }
-        if base.cobsql.is_some() {
-            refused.push((source.clone(), if pro_cobol { COBSQL_NOT_YET } else { COBSQL_NOT_CHOSEN }.to_string()));
+        if base.cobsql.is_some() && !pro_cobol {
+            refused.push((source.clone(), COBSQL_NOT_CHOSEN.to_string()));
         }
         base.with_byte_order_mark(byte_order_mark);
         let mut directives = Vec::new();
@@ -142,7 +142,7 @@ impl OptionsSoFar {
             } else if !self.pro_cobol {
                 Some(COBSQL_NOT_CHOSEN)
             } else {
-                before.is_none().then_some(COBSQL_NOT_YET)
+                None
             };
             self.refused.extend(why.map(|why| (directive.clone(), why.to_string())));
         }
@@ -193,13 +193,6 @@ fn leading_sets(node: &Rc<Tree>, stopped: &mut bool, dollar: &mut Option<TokenRe
         }
     }
 }
-
-/// PREPROCESS(cobsql) is read and its options are checked (see `cobaltite_rules::cobsql`), and where the source is
-/// read it chooses Pro*COBOL with the options between END-C and ENDP (qfm1742952511753; the CLI and
-/// `Project::settings_with`), but its programs are not run yet: COMP items have to be converted to COMP-5 as
-/// MAKESYN and KEEPCOMP say (fcx1742952535182, vue1742952535100), and the programs which COBSQL does not take
-/// refused (qzy1742952329320). These are open in docs/todo.md.
-pub(crate) const COBSQL_NOT_YET: &str = "not supported yet: a program with PREPROCESS(cobsql), as COMP items are not yet converted to COMP-5 as COBSQL does, and not all programs which COBSQL does not take are refused yet (fcx1742952535182, qzy1742952329320)";
 
 /// The directives in a program, and whether something of it is before them. And the names in
 /// ASSIGN clauses, each with the number of directives before it.

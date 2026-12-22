@@ -1375,8 +1375,8 @@ fn pro_cobol_line_rules_in_include_members() {
 /// PREPROCESS(cobsql) of Micro Focus makes the precompiler of Oracle, Pro*COBOL, run (qfm1742952511753), so it
 /// chooses Pro*COBOL before the source is parsed, as `--sql oracle` does: from a `$SET` at the start of the source
 /// (column 7 in fixed format, HHBUCHCOMP08 of Visual COBOL 11.0; column 1 in free format) and from --directives,
-/// with the options between END-C and ENDP for Pro*COBOL. Such programs are still refused (cobaltite-interp
-/// tests/cobsql.rs); here it shows in what is taken before: --precompiler-option, which is only for Pro*COBOL; a
+/// with the options between END-C and ENDP for Pro*COBOL; without binary items it then runs (cobaltite-interp
+/// tests/cobsql.rs). Here it shows in what is taken before: --precompiler-option, which is only for Pro*COBOL; a
 /// --sql of another precompiler; an option for Pro*COBOL in both. Without the directive nothing changes.
 #[test]
 fn cobsql_chooses_pro_cobol() {
@@ -1388,19 +1388,20 @@ fn cobsql_chooses_pro_cobol() {
     p.write("copied.cob", &format!("       COPY C.\n{}", fixed(program)));
     p.write("C.cpy", "      $SET P(cobsql) END-C ENDP\n");
     let run = |arguments: &[&str]| p.run(&[&["run", "--dialect", "MF"], arguments].concat());
-    let refused = |arguments: &[&str]| {
-        let (code, _, messages) = run(arguments);
-        assert!(code != 0 && messages.contains("a program with PREPROCESS(cobsql)") && !messages.contains("only for --sql oracle"), "{arguments:?}: {messages}");
+    // Without binary items it runs as a program of Pro*COBOL (cobaltite-interp tests/cobsql.rs).
+    let runs = |arguments: &[&str]| {
+        let (code, out, messages) = run(arguments);
+        assert!(code == 0 && out == "A\n", "{arguments:?}: {out}{messages}");
     };
-    refused(&["--precompiler-option", "MODE=ANSI", "c.cob"]);
+    runs(&["--precompiler-option", "MODE=ANSI", "c.cob"]);
     // In free format, where Pro*COBOL refuses the lines with FORMAT=ANSI, its default (26, GUID-B054DAC4).
     let (code, _, messages) = run(&["--precompiler-option", "MODE=ANSI", "--format", "FREE", "f.cob"]);
     assert!(code != 0 && messages.contains("a line of Pro*COBOL in the format FREE with FORMAT=ANSI"), "{messages}");
-    refused(&["--sql", "oracle", "c.cob"]);
+    runs(&["--sql", "oracle", "c.cob"]);
     // The file of --input is a description, not a source.
     p.write("in.toml", "format = 1\n");
-    refused(&["--input", "in.toml", "c.cob"]);
-    refused(&["--directives", "P(cobsql) END-C ENDP", "--precompiler-option", "MODE=ANSI", "p.cob"]);
+    runs(&["--input", "in.toml", "c.cob"]);
+    runs(&["--directives", "P(cobsql) END-C ENDP", "--precompiler-option", "MODE=ANSI", "p.cob"]);
     let usage = |arguments: &[&str], text: &str| {
         let (code, _, messages) = run(arguments);
         assert!(code == 2 && messages.contains(text), "{arguments:?}: {messages}");
@@ -1461,7 +1462,11 @@ fn cobsql_items_in_copybooks() {
     }
     let messages = |file: &str| p.run(&["run", "--dialect", "MF", "--preprocess", "-I", ".", file]).2;
     let copied = messages("copied.cob");
-    assert!(copied.contains("a program with PREPROCESS(cobsql)") && !copied.contains("a pointer item") && !copied.contains("a level-88 item"), "{copied}");
+    assert!(!copied.contains("a pointer item") && !copied.contains("a level-88 item"), "{copied}");
+    // A binary item is refused in a copybook too, as COBSQL converts it wherever it is (fcx1742952535182, wsr1742952511382).
+    p.write("comp.cob", &program("COPY NUMS."));
+    p.write("NUMS.cpy", &fixed("01 N PIC S9(4) COMP.\n"));
+    assert!(messages("comp.cob").contains("an item of USAGE COMP, COMP-4 or BINARY"));
     let included = messages("included.cob");
     assert!(included.contains("a pointer item outside a copybook") && included.contains("a level-88 item outside a copybook"), "{included}");
 }
@@ -1634,4 +1639,26 @@ fn characters_of_unknown_bytes_in_variable_format() {
     let (code, out, messages) = run(&split, "GC", "Shift_JIS");
     assert!(code != 0 && out.is_empty() && messages.contains("line 4: not supported: U+3042 in columns 250 to 251"), "{code} {out} {messages}");
     assert!(messages.contains("cobc 3.2 of GnuCOBOL keeps the bytes of the character up to column 250") && messages.contains("in a literal which goes on it compiles them"), "{messages}");
+}
+
+/// A program with PREPROCESS(cobsql) and no binary item runs as one of Pro*COBOL, with the options between END-C and
+/// ENDP (qfm1742952511753): here against the description of the input. END_OF_FETCH=100 makes the SQLCODE of no row
+/// 100 in place of 1403 (Pro*COBOL Programmer's Guide 26ai, 14-14); without options it is what `--sql oracle` gives.
+#[test]
+fn cobsql_runs_with_its_options() {
+    let p = Place::new("cobsql-runs");
+    let program = fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. Q.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n    EXEC SQL INCLUDE SQLCA END-EXEC.\n01 NAME PIC X(8).\nPROCEDURE DIVISION.\n    EXEC SQL SELECT NAME INTO :NAME FROM CONFIG END-EXEC.\n    DISPLAY NAME '/' SQLCODE.\n    EXEC SQL SELECT NAME INTO :NAME FROM OTHER END-EXEC.\n    DISPLAY SQLCODE.\n    STOP RUN.\n");
+    p.write("eof.cob", &format!("      $SET P(cobsql) END-C END_OF_FETCH=100 ENDP\n{program}"));
+    p.write("none.cob", &format!("      $SET P(cobsql) END-C ENDP\n{program}"));
+    p.write("plain.cob", &program);
+    p.write("in.toml", "format = 1\n[[sql]]\nstatement = 'SELECT NAME INTO ... FROM CONFIG'\nrows = [['T24']]\n[[sql]]\nstatement = 'SELECT NAME INTO ... FROM OTHER'\nrows = []\n");
+    let run = |arguments: &[&str]| p.run(&[&["run", "--dialect", "MF", "--preprocess", "--input", "in.toml"], arguments].concat());
+    let (code, eof, messages) = run(&["eof.cob"]);
+    assert_eq!(code, 0, "{messages}");
+    let (code, none, messages) = run(&["none.cob"]);
+    assert_eq!(code, 0, "{messages}");
+    let plain = run(&["--sql", "oracle", "plain.cob"]);
+    assert_eq!((plain.0, plain.1.as_str()), (0, none.as_str()), "{}", plain.2);
+    assert!(eof.starts_with("T24     /") && eof.trim_end().ends_with("100") && !eof.contains("1403"), "{eof}");
+    assert!(none.trim_end().ends_with("1403"), "{none}");
 }

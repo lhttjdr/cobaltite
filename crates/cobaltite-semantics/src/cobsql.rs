@@ -5,7 +5,9 @@
 //! Division, `*>` comments and SQL statements without a period (Migration and Development, wsr1742952511382); an
 //! embedded SQL statement with a comment in columns 73-80 and no period, after which Pro*COBOL comments out the
 //! next line (COBSQL (Known Issues), qzy1742952329320); and a `cobsql.dir`, which COBSQL reads from the current
-//! folder or COBDIR (vpw1742952351254) and which is not read here.
+//! folder or COBDIR (vpw1742952351254) and which is not read here. Also items of USAGE COMP, COMP-4 and BINARY, which
+//! COBSQL converts to COMP-5 as no two pages tell alike, NOMAKESYN and KEEPCOMP, and the bytes of the SQLCA, ORACA and
+//! SQLDA. Every other program with the directive runs as one of Pro*COBOL with the options between END-C and ENDP.
 
 use std::rc::Rc;
 
@@ -46,12 +48,42 @@ pub(crate) fn refuse(model: &mut Model, tree: &Rc<Tree>, directives: &Directives
             }
         };
         const PRO_COBOL_8: &str = "outside a copybook, as Pro*COBOL 8 and later reject it";
+        // COBSQL converts binary items to COMP-5 (MAKESYN, "COMP-5"="COMP", which COBSQL provides, Pro*COBOL 26ai
+        // F.1), but the pages do not agree which: COMP and COMP-4 of Working-Storage (fcx1742952535182), all COMP,
+        // BINARY and COMP-4 items with DECLARE_SECTION=NO (wsr1742952511382), BINARY too with comp5=yes
+        // (znh1742952511316). They all speak only of COMP, COMP-4 and BINARY, whose byte order then changes (Pro*COBOL
+        // 26ai F.1.2), so a program with such an item is refused, in any section and in copybooks too. The SQLCA,
+        // ORACA and SQLDA of the precompiler are converted alike; their fields are read by value, see below.
+        let area = |mut id: usize| {
+            while let Some(up) = p.items[id].parent {
+                id = up;
+            }
+            p.items[id].name.as_deref().is_some_and(|n| ["SQLCA", "ORACA", "SQLDA"].iter().any(|a| n.eq_ignore_ascii_case(a)))
+        };
+        if let Some(item) = p.items.iter().enumerate().find(|(id, i)| i.usage == Usage::Binary && !area(*id)).map(|(_, i)| i) {
+            once(&item.node, "an item of USAGE COMP, COMP-4 or BINARY, which COBSQL converts to COMP-5 in a way that its pages do not tell alike", "fcx1742952535182, wsr1742952511382, znh1742952511316");
+        }
+        // NOMAKESYN and KEEPCOMP leave COMP items as they are, which Oracle then reads in another byte order on x86
+        // (wsr1742952511382, vue1742952535100).
+        if let Some(c) = p.settings.cobsql.as_ref().filter(|c| c.keepcomp || c.makesyn == Some(false)) {
+            let which = if c.keepcomp { "KEEPCOMP" } else { "NOMAKESYN" };
+            once(&p.node, &format!("{which}, with which COMP items reach Oracle in another byte order on x86"), "wsr1742952511382, vue1742952535100");
+        }
         for item in p.items.iter().filter(|i| !copied(&i.node)) {
             if matches!(item.usage, Usage::Pointer | Usage::ProcedurePointer) {
                 once(&item.node, &format!("a pointer item {PRO_COBOL_8}"), "usv1742952511467");
             }
             if item.section == Section::LocalStorage {
                 once(&item.node, &format!("the Local-Storage Section {PRO_COBOL_8}"), "usv1742952511467");
+            }
+        }
+        // "Constants in a Value clause" (usv1742952511467): names of constants (level 78, or of a directive) in a VALUE
+        // clause. Literals cannot be meant, as the programs of Oracle's guides give VALUE literals to host variables.
+        for item in p.items.iter().filter(|i| !copied(&i.node)) {
+            let Some(clause) = &item.value_clause else { continue };
+            let named = clause.tokens_after_preprocessing().iter().any(|t| p.constants.iter().any(|c| c.name.eq_ignore_ascii_case(t.text())));
+            if named {
+                once(clause, &format!("a constant in a VALUE clause {PRO_COBOL_8}"), "usv1742952511467");
             }
         }
         for c in p.conditions.iter().filter(|c| !copied(&c.node)) {
@@ -64,6 +96,22 @@ pub(crate) fn refuse(model: &mut Model, tree: &Rc<Tree>, directives: &Directives
         }
         if p.parent.is_none() {
             let tokens = p.node.tokens_after_preprocessing();
+            // The SQLCA and ORACA of Oracle hold COMP items, which COBSQL converts (SE 4.0 SP2 dbcsql.htm; Pro*COBOL 26ai
+            // F.1.2): the values of their fields are the same, their bytes are not. So the areas themselves, outside SQL
+            // statements, are refused (MOVE SQLCA, REDEFINES SQLCA, a reference modification of it), and their fields
+            // (SQLCODE OF SQLCA) are not. The SQLDA of dynamic SQL method 4 is refused wherever it is named.
+            let inside: Vec<i32> = all_below(&p.node, "execSQLStatement").iter().flat_map(|e| e.tokens_after_preprocessing()).map(|t| t.start().position_in_file).collect();
+            let words: Vec<&TokenRef> = tokens.iter().filter(|t| counts(t)).collect();
+            for (i, t) in words.iter().enumerate() {
+                let word = t.text().to_ascii_uppercase();
+                let before = i.checked_sub(1).map(|b| words[b].text().to_ascii_uppercase()).unwrap_or_default();
+                let at = || p.node.find(*t).unwrap_or_else(|| p.node.clone());
+                if word == "SQLDA" {
+                    once(&at(), "the SQLDA, whose binary items COBSQL converts", "SE 4.0 SP2 dbcsql.htm");
+                } else if (word == "SQLCA" || word == "ORACA") && !inside.contains(&t.start().position_in_file) && !["OF", "IN"].contains(&before.as_str()) && !before.chars().all(|c| c.is_ascii_digit()) {
+                    once(&at(), &format!("the bytes of the {word}, whose binary items COBSQL converts to COMP-5; its fields can be read"), "SE 4.0 SP2 dbcsql.htm, Pro*COBOL 26ai F.1.2");
+                }
+            }
             if let Some(t) = tokens.iter().find(|t| counts(t) && t.has_tag(Tag::FREE)) {
                 let at = p.node.find(t).unwrap_or_else(|| p.node.clone());
                 once(&at, "the format FREE, as COBSQL with Pro*COBOL takes only FIXED, VARIABLE and TERMINAL (CSQL-F-047)", "zak1742952538582");

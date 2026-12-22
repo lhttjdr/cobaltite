@@ -237,26 +237,16 @@ table of compatibility.md which are not ✔ (◐, note ¹⁷):
     variables", Getting Started for Windows 10.2, 2-2). Search the platform manuals further; then read them in the
     order of the machine or refuse COMP there, with a test.
 
-Programs with `PREPROCESS(cobsql)` of Micro Focus are still refused. The directive is read and its options are
+Programs with `PREPROCESS(cobsql)` of Micro Focus run as Pro\*COBOL, except what is refused. The directive is read and its options are
 checked ([compatibility.md](compatibility.md#cobsql-of-micro-focus)); to be done, each with a test that names its
 page:
 
-- The general refusal of `cobsql_programs_are_refused_yet` goes once the items below are done. A directive found
-  late, or where Pro\*COBOL was not chosen, already has its own reason (compatibility.md, `cobsql_found_late`).
 - The LSP and the desktop application choose Pro\*COBOL from the file as it is saved (`Project::settings_for` reads
   it), not from the text in the editor: a `$SET P(cobsql)` added or removed and not saved yet changes nothing until
   it is saved. Give `settings_for` the text of the editor where there is one. Test `cobsql_of_unsaved_text`.
 - CSTOP (kzt1742952534548), refused now: allow it once a test shows that every path rolls back at an abnormal end
   (Rust with ODPI-C, Java with JDBC, the description), or do it as an explicit rollback. Oracle rolls back the
   transaction of a failed program (Pro\*COBOL 26ai, 3.5).
-- COMP and COMP-4 of Working-Storage become COMP-5 by default, only in a Declare Section with MAKESYN, not at all
-  with NOMAKESYN or KEEPCOMP (fcx1742952535182, vue1742952535100). Open: how DECLARE_SECTION and MODE=ANSI limit it
-  (wsr1742952511382), BINARY items with `comp5=yes` (znh1742952511316), and the "provided automatically" of Oracle's
-  guide for MAKESYN (Pro\*COBOL 26ai, F.1). This waits for COMP5 of Pro\*COBOL, which stays refused ([input.md](input.md#comp5-and-format), ledger T0069). Test
-  `cobsql_comp_to_comp5`.
-- Refused with COBSQL, still open: "constants in a Value clause" (usv1742952511467), whose meaning the page does not
-  tell (level-78 names in VALUE, or literals). The
-  other refusals are in compatibility.md (`cobsql_refused_items_and_lines`, `cobsql_dir`).
 - In free format an indented `$SET` gives no node and is left out without a word, by the parser and by the look
   before parsing alike ("the $ character must be in column 7", HHBUCHCOMP08, names no free format): refuse it.
 
