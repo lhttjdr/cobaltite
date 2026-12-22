@@ -540,6 +540,37 @@ fn micro_focus_replaces_parts_of_words_between_separators() {
     assert_eq!(entries(&r), feedback);
 }
 
+/// IBM, by the COPY statement of the Enterprise COBOL 6.4 Language Reference (SC27-8713-03)
+/// pp. 693-694: a dummy operand in colons, `:TAG:`, lets REPLACING change a part of a word, and
+/// "parenthesis can also be used as delimiters, as in (TAG)" (Example 3). So `(TAG)-ERR-NO` with
+/// `REPLACING ==(TAG)== BY ==X==` is `X-ERR-NO`, under the IBM dialect as under Micro Focus.
+#[test]
+fn ibm_replaces_parts_of_words_in_parentheses_lr_6_4_p_694() {
+    let ibm = cobaltite_parser::Dialect::from_name("IBM").unwrap();
+    let book = "       01 (TAG)-ERR-NO PIC 9(4).\n       01 (TAG)-ERR-MSG PIC X(30).\n";
+    let colons = "       01 :TAG:.\n          02 :TAG:-WEEK PIC S99.\n          02 :TAG:-HOURS PIC S999 OCCURS 1 TO 52 TIMES\n             DEPENDING ON :TAG:-WEEK OF :TAG:.\n";
+    let dir = Folder::new("ibm-partial", &[("ERRS.CPY", book), ("PAYLIB.CPY", colons)]);
+    let check = |copy: &str, want: &[&str]| {
+        let config = ParserConfig {
+            format: SourceFormat::FREE,
+            preprocessing: true,
+            copybook_paths: vec![dir.path().to_path_buf()],
+            dialect: Some(ibm),
+            ..Default::default()
+        };
+        let r = parse(&data(copy), config);
+        assert_eq!(complaints(&r), Vec::<String>::new(), "{copy}");
+        assert_eq!(r.preprocessing_problems, Vec::<String>::new(), "{copy}");
+        assert_eq!(entries(&r), want, "{copy}");
+    };
+    check("COPY ERRS REPLACING ==(TAG)== BY ==X==.", &["01 X-ERR-NO PIC 9(4).", "01 X-ERR-MSG PIC X(30)."]);
+    // Example 3 of p. 694, with colons.
+    check(
+        "COPY PAYLIB REPLACING ==:TAG:== BY ==PAYROLL==.",
+        &["01 PAYROLL.", "02 PAYROLL-WEEK PIC S99.", "02 PAYROLL-HOURS PIC S999 OCCURS 1 TO 52 TIMES DEPENDING ON PAYROLL-WEEK OF PAYROLL."],
+    );
+}
+
 /// The order of the extensions of a copybook named without one, in the preprocessing. Micro
 /// Focus tries those of COPYEXT in turn (HRCDRHCDIR27 of Visual COBOL 11.0): by default
 /// "cbl,CPY" on Windows and ",cbl,cpy" on UNIX, the platform of the rules; if that is not known,

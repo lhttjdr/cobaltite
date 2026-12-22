@@ -1145,6 +1145,9 @@ programs which come after it in the file.
 In the text which `REPLACING` and `REPLACE` compare, a hyphen is no separator, by the standard (4.2.1, Separators) and the
 Language Reference of Micro Focus: `==AB1234==` does not match in `AB1234-NAME`. Parentheses and colons are separators,
 so pseudo-text such as `==(TAG)==` matches in `(TAG)-WEEK`, as in the example of Micro Focus for partial words.
+IBM says the same: "parenthesis can also be used as delimiters, as in (TAG)" (Enterprise COBOL 6.4 Language Reference,
+SC27-8713-03, pp. 693-694), so `(TAG)-ERR-NO` with `REPLACING ==(TAG)== BY ==X==` is `X-ERR-NO` under the IBM dialect
+(test `ibm_replaces_parts_of_words_in_parentheses_lr_6_4_p_694`).
 Library text can have a placeholder in colons, as `:TAG:` in `:TAG:-NAME`, for partial word replacement
 (HRLHLHCOMP02 of Visual COBOL 11.0, "The COPY Statement"): it is part of the word, also in the name of a
 paragraph (`:TAG:-SQL-ERROR-00.`), and where it stands alone (`:CLAUSES:`) it is taken as text which

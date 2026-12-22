@@ -4461,3 +4461,20 @@ fn initial_one_refills_default_byte_guid_757fb533() {
     }
     assert_eq!(shown(lowered_source(&source("$SET DEFAULTBYTE\"65\"", ""))), "[AAAv]\n[abcw]\n");
 }
+
+/// HRLHLHPDF903 (the EVALUATE statement): an object which is a data-name stands for the value of the
+/// item, and the subject is compared with it for equality; `NOT` before it selects where they differ.
+/// With an alphanumeric subject the shorter value is padded with spaces, as in any comparison
+/// (IBM LR 6.4 pp. 340-342 says the same; NIST NC225A runs it).
+#[test]
+fn evaluate_when_data_name_compares_for_equality_hrlhlhpdf903() {
+    let data = "01 S PIC X(3) VALUE 'AB'.\n01 A PIC X(2) VALUE 'AB'.\n01 B PIC X(3) VALUE 'ABC'.\n\
+                01 N PIC 9(3) VALUE 12.\n01 M PIC S99V9 VALUE +12.0.";
+    let procedure = "EVALUATE S WHEN B DISPLAY 'B' WHEN A DISPLAY 'A' WHEN OTHER DISPLAY 'O' END-EVALUATE\n\
+                     EVALUATE S WHEN NOT A DISPLAY 'not A' WHEN OTHER DISPLAY 'same as A' END-EVALUATE\n\
+                     EVALUATE S ALSO N WHEN A ALSO M DISPLAY 'A and M' WHEN OTHER DISPLAY 'O' END-EVALUATE\n\
+                     MOVE 'ABC' TO S\n\
+                     EVALUATE S WHEN A DISPLAY 'A' WHEN B DISPLAY 'B' END-EVALUATE\n\
+                     STOP RUN.";
+    assert_eq!(shown(lowered(data, procedure)), "A\nsame as A\nA and M\nB\n");
+}
