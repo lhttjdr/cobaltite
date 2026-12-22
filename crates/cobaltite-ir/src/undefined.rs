@@ -36,6 +36,7 @@ use std::collections::HashSet;
 use std::ops::Range;
 use std::rc::Rc;
 
+use cobaltite_runtime::cics::CicsCommand;
 use cobaltite_runtime::files::Organization;
 use cobaltite_runtime::{Decimal, Kind};
 
@@ -202,29 +203,87 @@ pub fn uses(operation: &Operation) -> Vec<&Place> {
     out
 }
 
-/// What a CALL uses before the program is called: the places of its arguments, which the program
-/// called gets with what is in them, and what the name of the program is in. BY REFERENCE the
-/// item "occupies the same storage area as the data item in the called program", and BY CONTENT
-/// that gets its value ("CALL statement", pp. 320 and 321 of the Language Reference of 6.4). Bytes
-/// which READ left undefined are used so when they are passed: no program called carries their
-/// marks, as only the places of its own [`watched`] are checked in it, and its LINKAGE items are not.
+/// What an end which calls passes: the name of what it calls, if it is in storage; each argument,
+/// with whether the program or method called gets it BY REFERENCE (and so can change it and reach
+/// the rest of its record); and the item of RETURNING. `None` for an end which does not call.
+///
+/// - CALL, with its arguments as they are passed ("CALL statement", pp. 320 and 321 of the
+///   Language Reference of 6.4).
+/// - INVOKE: "Arguments specified in an INVOKE statement must be passed BY VALUE" ("BY VALUE
+///   phrase", p. 363), so the method gets their values and changes none of them; [MF] those which
+///   it gets as a program gets those of a CALL ([`crate::Invoke::cobol`]) are passed as CALL passes
+///   them.
+/// - EXEC CICS LINK and XCTL with COMMAREA: "the data area is passed, and you must give it the name
+///   DFHCOMMAREA in the receiving program" (LINK, COMMAREA option, p. 391 of the CICS TS 5.3
+///   Application Programming Reference, SC34-7402), so the program started works in that area, as
+///   with BY REFERENCE.
+pub struct Called<'a> {
+    pub name: Option<&'a Operand>,
+    pub arguments: Vec<(&'a Place, bool)>,
+    pub returning: Option<&'a Place>,
+}
+
+pub fn called(end: &End) -> Option<Called<'_>> {
+    fn as_call(arguments: &[crate::Argument]) -> Vec<(&Place, bool)> {
+        let passed = arguments.iter().filter(|a| !matches!(a.passing, crate::Passing::Omitted));
+        passed.map(|a| (&a.place, matches!(a.passing, crate::Passing::Reference))).collect()
+    }
+    fn item(r: &crate::Returning) -> Option<&Place> {
+        match r {
+            crate::Returning::Item(p) => Some(p),
+            crate::Returning::Nothing => None,
+        }
+    }
+    match end {
+        End::Call { program, arguments, returning, .. } => {
+            Some(Called { name: Some(program), arguments: as_call(arguments), returning: returning.as_ref().and_then(item) })
+        }
+        End::Invoke(i) => {
+            let arguments = match &i.cobol {
+                Some(arguments) => as_call(arguments),
+                None => i.arguments.iter().map(|s| (&s.place, false)).collect(),
+            };
+            Some(Called { name: i.method.as_ref(), arguments, returning: item(&i.returning) })
+        }
+        End::Cics { command, .. } if matches!(command.command, CicsCommand::Link | CicsCommand::Xctl) => {
+            let commarea = command.options.iter().filter(|(name, _)| name == "COMMAREA");
+            let arguments = commarea.filter_map(|(_, v)| match v {
+                cobaltite_runtime::cics::Value::Area(a) => Some((&a.place, true)),
+                _ => None,
+            });
+            Some(Called { name: None, arguments: arguments.collect(), returning: None })
+        }
+        _ => None,
+    }
+}
+
+/// What an end which calls ([`called`]) uses before the program or method is called: the places of
+/// its arguments, which it gets with what is in them, and what the name of the program or method is
+/// in. BY REFERENCE the item "occupies the same storage area as the data item in the called
+/// program", and BY CONTENT that gets its value ("CALL statement", pp. 320 and 321 of the Language
+/// Reference of 6.4); BY VALUE "the value of the argument is passed" (INVOKE, "BY VALUE phrase",
+/// p. 363). Bytes which READ left undefined are used so when they are passed: no program called
+/// carries their marks, as only the places of its own [`watched`] are checked in it, and its
+/// LINKAGE items are not.
 ///
 /// The program called can reach more, and the whole record is used then: BY REFERENCE the rest of
 /// the record of an argument ([`crate::Argument::end`]), also through its address, as no pointer
 /// can be had to a record area otherwise (ADDRESS OF is only of items of the LINKAGE, LOCAL-STORAGE
-/// and WORKING-STORAGE SECTION, "ADDRESS OF", p. 19); and the records of GLOBAL files, which a
-/// program contained in this one uses as its own.
+/// and WORKING-STORAGE SECTION, "ADDRESS OF", p. 19); and, for a CALL, the records of GLOBAL files,
+/// which a program contained in this one uses as its own.
 pub fn call_uses<'a>(program: &'a Program, end: &'a End) -> Vec<&'a Place> {
     let mut out = Vec::new();
-    let End::Call { program: name, arguments, .. } = end else { return out };
-    operand(name, &mut out);
-    for a in arguments.iter().filter(|a| !matches!(a.passing, crate::Passing::Omitted)) {
-        place(&a.place, &mut out);
+    let Some(c) = called(end) else { return out };
+    if let Some(name) = c.name {
+        operand(name, &mut out);
+    }
+    for &(p, _) in &c.arguments {
+        place(p, &mut out);
     }
     let overlap = |a: &Place, b: &Place| a.area == b.area && extent(a).start < extent(b).end && extent(b).start < extent(a).end;
     for r in program.files.iter().filter(|f| tracks(&program.rules, f)).map(|f| &f.record) {
-        let passed = arguments.iter().any(|a| matches!(a.passing, crate::Passing::Reference) && overlap(&a.place, r));
-        let global = program.global_storage.iter().any(|g| g.start < extent(r).end && extent(r).start < g.end);
+        let passed = c.arguments.iter().any(|&(a, by_reference)| by_reference && overlap(a, r));
+        let global = matches!(end, End::Call { .. }) && program.global_storage.iter().any(|g| g.start < extent(r).end && extent(r).start < g.end);
         if passed || global {
             out.push(r);
         }
@@ -232,12 +291,13 @@ pub fn call_uses<'a>(program: &'a Program, end: &'a End) -> Vec<&'a Place> {
     out
 }
 
-/// A CALL of a run which is refused before the run: one which passes BY REFERENCE an item of a
-/// record which READ can leave shorter ([`tracks`]), when a program of the run takes or sets the
-/// address of a LINKAGE item ([`Program::addresses_linkage`]). The program called can keep that
-/// address of the record ("ADDRESS OF", p. 19 of the Language Reference of 6.4) and read the
-/// record through it in a later call, after another READ left its rest undefined ("READ statement
-/// notes"), which is not followed. The index of the program, the position of the CALL and why.
+/// An end which calls ([`called`]) of a run which is refused before the run: one which passes BY
+/// REFERENCE an item of a record which READ can leave shorter ([`tracks`]), when a program of the
+/// run takes or sets the address of a LINKAGE item ([`Program::addresses_linkage`]). The program
+/// called can keep that address of the record ("ADDRESS OF", p. 19 of the Language Reference of
+/// 6.4) and read the record through it in a later call, after another READ left its rest undefined
+/// ("READ statement notes"), which is not followed. The index of the program, the position of the
+/// end and why.
 pub fn refused_call(programs: &[Program]) -> Option<(usize, Position, String)> {
     if !programs.iter().any(|p| p.addresses_linkage) {
         return None;
@@ -246,11 +306,11 @@ pub fn refused_call(programs: &[Program]) -> Option<(usize, Position, String)> {
     for (i, program) in programs.iter().enumerate() {
         let records: Vec<&Place> = program.files.iter().filter(|f| tracks(&program.rules, f)).map(|f| &f.record).collect();
         for b in &program.blocks {
-            let End::Call { arguments, .. } = &b.end else { continue };
-            if let Some(a) = arguments.iter().find(|a| matches!(a.passing, crate::Passing::Reference) && records.iter().any(|r| overlap(&a.place, r))) {
+            let Some(c) = called(&b.end) else { continue };
+            if let Some((a, _)) = c.arguments.iter().find(|&&(a, by_reference)| by_reference && records.iter().any(|r| overlap(a, r))) {
                 let text = format!(
                     "not supported: {} is passed BY REFERENCE, and a program of the run takes the address of a LINKAGE item: a program called could keep the address of the record (\"ADDRESS OF\", p. 19 of the Language Reference of 6.4) and read it later, when a shorter record left its rest undefined (\"READ statement notes\"), which is not followed",
-                    a.place.name
+                    a.name
                 );
                 return Some((i, b.end_position.clone(), text));
             }
@@ -259,18 +319,17 @@ pub fn refused_call(programs: &[Program]) -> Option<(usize, Position, String)> {
     None
 }
 
-/// What a CALL can change of the storage of the program which calls, so that only the marks of
-/// those bytes are forgotten: each argument BY REFERENCE, and the item of RETURNING. All other
-/// marks stay, so that what is not followed is refused rather than let through: what the program
-/// called puts after the end of an argument, in the rest of its record ([`crate::Argument::end`]),
-/// or by a statement which is not followed into a GLOBAL, EXTERNAL or addressed record
+/// What an end which calls ([`called`]) can change of the storage of the program which calls, so
+/// that only the marks of those bytes are forgotten: each argument BY REFERENCE (and the COMMAREA
+/// of LINK), and the item of RETURNING; nothing of what INVOKE passes BY VALUE. All other marks
+/// stay, so that what is not followed is refused rather than let through: what the program called
+/// puts after the end of an argument, in the rest of its record ([`crate::Argument::end`]), or by a
+/// statement which is not followed into a GLOBAL, EXTERNAL or addressed record
 /// ([`Program::global_storage`]), keeps its marks, and a later use of those bytes is refused.
 pub fn call_forgotten(end: &End) -> Vec<&Place> {
-    let End::Call { arguments, returning, .. } = end else { return Vec::new() };
-    let mut out: Vec<&Place> = arguments.iter().filter(|a| matches!(a.passing, crate::Passing::Reference)).map(|a| &a.place).collect();
-    if let Some(crate::Returning::Item(r)) = returning {
-        out.push(r);
-    }
+    let Some(c) = called(end) else { return Vec::new() };
+    let mut out: Vec<&Place> = c.arguments.iter().filter(|(_, by_reference)| *by_reference).map(|(p, _)| *p).collect();
+    out.extend(c.returning);
     out
 }
 

@@ -1001,6 +1001,7 @@ cobc 3.2 的某些行为被视为错误，不予遵循。它不遵循 `UPON` 和
   - 被调用程序能接触到更多内容，此时整条记录都算被使用：`BY REFERENCE` 时是参数所在记录的其余部分，也包括通过其地址访问，因为 `ADDRESS OF` 从来不能取记录区的地址（"ADDRESS OF"，第 19 页）；以及 `GLOBAL` 文件的记录，被包含的程序把它们当作自己的来用。因此以 `BY REFERENCE` 传递这类记录的一部分，或在 `GLOBAL` 记录中有未定义字节时调用，也是错误。
   - 如果运行单元中有程序取得或设置 `LINKAGE` 数据项的地址，同时有 `CALL` 以 `BY REFERENCE` 传递这类记录中的数据项，则在开始前拒绝运行：被调用程序可能保存该地址，并在之后的调用中读取记录，而这无法跟踪。
   - 只跟踪程序自己文件的记录区。包含程序对外层程序的 `GLOBAL` 文件、或对 `EXTERNAL` 文件执行 `READ`，若得到较短的记录，则以“不支持”结束运行；与记录区等长的记录照常读取。
+  - `INVOKE` 以及带 `COMMAREA` 的 `EXEC CICS LINK`、`XCTL` 也是调用。`INVOKE` 以 `BY VALUE` 传递参数（p. 363），因此参数被使用，且不遗忘其任何标记；`COMMAREA` 按 `BY REFERENCE` 传递（LINK，CICS TS 5.3 Application Programming Reference 第 391 页），因此它被使用，`LINK` 之后遗忘其标记，并计入上文对保存地址的拒绝。
   - `CALL` 之后只遗忘其 `BY REFERENCE` 参数和 `RETURNING` 数据项的标记：只传递了一部分的记录，其余部分仍是未定义的。
   - `GLOBAL`、`EXTERNAL` 记录、`GLOBAL` 文件的记录或有语句取了其地址的记录，其标记也保留，尽管其他程序可能改变它：之后使用其中的未定义字节会被拒绝，而不是放过。
   - 含有 `CALL` 的程序仍然不用 `MOVE` 携带标记。

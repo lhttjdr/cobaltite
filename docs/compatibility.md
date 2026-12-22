@@ -1663,6 +1663,11 @@ This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefine
   - Only the record areas of the program's own files are followed. A `READ` which gives a shorter
     record of an outer program's `GLOBAL` file in a contained program, or of an `EXTERNAL` file, ends
     the run as not supported; a record as long as the area is read as usual.
+  - `INVOKE` and `EXEC CICS LINK` or `XCTL` with `COMMAREA` are calls too. `INVOKE` passes its
+    arguments `BY VALUE` (p. 363), so they are used and none of their marks is forgotten; the
+    `COMMAREA` is passed as `BY REFERENCE` (LINK, p. 391 of the CICS TS 5.3 Application Programming
+    Reference), so it is used, its marks are forgotten after `LINK`, and it counts for the refusal
+    of kept addresses above.
   - After the `CALL` only the marks of its `BY REFERENCE` arguments and its `RETURNING` item are
     forgotten: the rest of a record which was passed in part stays undefined.
   - The marks of a record which is `GLOBAL`, `EXTERNAL` or of a `GLOBAL` file, or whose address a

@@ -1078,7 +1078,7 @@ impl<'a> Machine<'a> {
     }
 
     fn next(&mut self, at: BlockId, end: &'a End) -> Result1<Option<BlockId>> {
-        if let End::Call { .. } = end {
+        if undefined::called(end).is_some() {
             if !self.undefined.is_empty() {
                 self.check_all(&undefined::call_uses(&self.programs[self.current.program], end))?;
                 self.forget_called(end);

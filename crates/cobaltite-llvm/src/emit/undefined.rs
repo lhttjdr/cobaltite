@@ -88,7 +88,7 @@ impl Gen<'_> {
         if !tracks {
             return;
         }
-        if let End::Call { .. } = end {
+        if undefined::called(end).is_some() {
             self.check_used(&undefined::call_uses(&self.programs[self.program], end));
             let program = &self.programs[self.program];
             let places = undefined::call_forgotten(end);

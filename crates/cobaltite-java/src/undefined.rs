@@ -13,7 +13,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_ir::undefined;
-use cobaltite_ir::{Condition, End, FileId, Operand, Operation, Place};
+use cobaltite_ir::{Condition, FileId, Operand, Operation, Place};
 
 use crate::syntax::{position, Result};
 use crate::texts::quoted;
@@ -148,7 +148,7 @@ impl Translator<'_> {
             }
             // A CALL forgets the marks of what the program called can change (`undefined::call_forgotten`).
             let called: Vec<&Place> = ends.iter().flat_map(|e| undefined::call_forgotten(e)).collect();
-            let ends_known = ends.iter().all(|e| undefined::end_is_followed(e) || undefined::end_forgotten(e).is_some() || matches!(e, End::Call { .. }));
+            let ends_known = ends.iter().all(|e| undefined::end_is_followed(e) || undefined::end_forgotten(e).is_some() || undefined::called(e).is_some());
             let forgotten: Option<Vec<&Place>> = forgotten.map(|a| [a, called].concat());
             match forgotten.filter(|_| ends_known) {
                 Some(places) => {

@@ -2114,3 +2114,36 @@ fn what_paging_needs() {
         assert!(error.contains(e), "{error}");
     }
 }
+
+/// LINK and XCTL with COMMAREA: "the data area is passed, and you must give it the name DFHCOMMAREA
+/// in the receiving program" (LINK, COMMAREA option, p. 391 of the CICS TS 5.3 Application
+/// Programming Reference, SC34-7402), as CALL BY REFERENCE passes an item ("CALL statement", p. 320
+/// of the Enterprise COBOL 6.4 Language Reference). So passing bytes which a shorter record left
+/// undefined ("READ statement notes") is the error, and after LINK only the marks of the COMMAREA
+/// are forgotten.
+#[test]
+fn undefined_bytes_passed_by_link() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-cics-{}-undefined", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let main = |procedure: &str| {
+        let procedure = procedure.replace("CICS{", "EXEC CICS ").replace('}', " END-EXEC");
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO '{}/f' FILE STATUS S.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).\n\
+             WORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(4) VALUE 'four'.\nLINKAGE SECTION.\n01 DFHCOMMAREA. 05 CA PIC X(4).\n\
+             PROCEDURE DIVISION.\nOPEN OUTPUT F MOVE 'ABC' TO R MOVE 3 TO L WRITE R CLOSE F OPEN INPUT F READ F.\n{procedure}\nEND PROGRAM P.\n",
+            folder.display()
+        )
+    };
+    let sub = program("Q", "", "01 DFHCOMMAREA. 05 CB PIC X(4).", "DISPLAY CB. CICS{RETURN}.") + "END PROGRAM Q.\n";
+    let undefined = cobaltite_ir::undefined::message("R", "F");
+    for (procedure, shown) in [
+        ("CICS{LINK PROGRAM('Q') COMMAREA(R)}. DISPLAY 'no'.", ""),
+        ("CICS{XCTL PROGRAM('Q') COMMAREA(R)}.", ""),
+        ("CICS{LINK PROGRAM('Q') COMMAREA(W)}. DISPLAY R(1:3) '|'. DISPLAY R.", "four\nABC|\n"),
+    ] {
+        let (out, result, _) = outcome("other-files = 'environment'\n[cics]", &(main(procedure) + &sub));
+        assert_eq!((out.as_str(), result), (shown, Err(undefined.clone())), "{procedure}");
+    }
+    std::fs::remove_dir_all(&folder).unwrap();
+}
