@@ -340,6 +340,30 @@ impl SqlValue<'_> {
         }
     }
 
+    /// As [`SqlValue::set_array_element`], with the element as bytes in the encoding of the
+    /// connection (see [`CharBytes`](crate::sql_type::CharBytes)).
+    pub(crate) fn set_array_element_bytes(&mut self, pos: u32, value: Option<&[u8]>) -> Result<()> {
+        self.buffer_row_index = BufferRowIndex::Owned(pos);
+        match value {
+            None => self.set_null(),
+            Some(v) => self.set_bytes_unchecked(v),
+        }
+    }
+
+    /// As [`SqlValue::array_elements`], with the elements as bytes in the encoding of the
+    /// connection.
+    pub(crate) fn array_elements_bytes(&mut self) -> Result<Vec<Option<Vec<u8>>>> {
+        let mut n: u32 = 0;
+        chkerr!(self.ctxt(), dpiVar_getNumElementsInArray(self.handle()?, &mut n));
+        let mut out = Vec::with_capacity(n as usize);
+        for i in 0..n {
+            self.buffer_row_index = BufferRowIndex::Owned(i);
+            out.push(if self.is_null()? { None } else { Some(self.to_char_bytes()?) });
+        }
+        self.buffer_row_index = BufferRowIndex::Owned(0);
+        Ok(out)
+    }
+
     /// Tells OCI how many elements of the array are bound (`dpiVar_setNumElementsInArray`):
     /// for an array bound to a PL/SQL table, the number of elements of the table.
     pub(crate) fn set_array_len(&self, len: u32) -> Result<()> {

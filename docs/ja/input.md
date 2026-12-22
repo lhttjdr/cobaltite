@@ -915,13 +915,16 @@ Globalization Support Guide は日本語の文字セットの対応表を示し�
 
 #### データベースと同じ文字セット
 
-NLS_LANG の文字セットがデータベースのものと同じとき、Oracle は何も変換しません。ホスト変数のバイトをそのまま格納し、データベースにあるバイトをそのまま返します（Database Globalization Support Guide 19、「Should the NLS_LANG Setting Match the Database Character Set?」、GUID-372A5104）。Cobaltite は文字を送り受け取り、変換はデータベースが行うので、同じバイトのままにならない値は黙って変えずに拒否します。
+Cobaltite は、OCI が Pro\*COBOL のためにするのと同じく NLS_LANG の文字セットで Oracle Database に接続し、ホスト変数のバイトをそのまま送り、そのまま受け取ります。その文字セットがデータベースのものと同じとき、Oracle は何も変換しません。バイトをそのまま格納し、データベースにあるバイトをそのまま返します（Database Globalization Support Guide 19、「Should the NLS_LANG Setting Match the Database Character Set?」、GUID-372A5104）。違うときはデータベースが変換します。
 
-- 送るときに拒否：文字から戻すと同じバイトにならないもの。たとえば JA16SJIS の X'ED40'（U+7E8A で、X'FA5C' になる）、NEC 13 区の X'8790'（U+2252 で、X'81E0' になる）、文字でないバイト（U+FFFD で、X'8148' になる）。
-- 受け取るときに拒否：その文字セットで複数のコードが読まれる文字（U+7E8A は X'ED40' と X'FA5C'）と U+FFFD。データベースにあるバイトがわからないためです。これはデータベースがホスト変数に入れる値（行、ブロックの値、記述子、SQLDA）だけが対象で、ORACA のテキストのようなプログラム自身のテキストは対象外です。
-- データベースの文字セットは NLS_DATABASE_PARAMETERS の NLS_CHARACTERSET で、CONNECT のたびに、セッションを設定するブロックの中で問い合わせます。文字セットが違うときは、上のとおりデータベースが変換します。
-- テスト：`codes_which_do_not_come_back_as_they_are_guid_372a5104`（sql/nls.rs）。テストの Oracle Database Free は AL32UTF8 なので、JA16SJIS のデータベースでの拒否にはデータベースを使うテストがありません。両側が AL32UTF8 のとき（lobload.cbl）、正しいテキストはすべて変わりません。
-- 未対応：NLS_LANG の文字セットで ODPI-C と JDBC からバインドし、バイトをそのまま送ること。
+- その文字セットで送受信するもの：文のテキスト、CHAR、VARCHAR2、LONG と CLOB のデータの値（バインド変数、PL/SQL 表にバインドするホスト表の要素、行、ブロックと RETURNING が返す値、LOB READ と WRITE の各部分）、DESCRIBE の列名、エラーのメッセージ（ODPI-C `dpiCommonCreateParams.encoding`、[vendor/oracle/README.cobaltite.md](../../vendor/oracle/README.cobaltite.md)）。NCHAR、NVARCHAR2 と NCLOB のデータは UTF-8 のままです。
+- 文字から戻すと同じバイトにならないコードも、そのままデータベースに届きます。NEC 13 区の X'8790'（U+2252 で、X'81E0' も同じ文字）、X'ED40'（U+7E8A で、X'FA5C' も同じ）、文字でないバイトです。Cobaltite の内部では、そのバイトを表す私用面 15 と 16 の文字になります（sql/nls.rs の `decode_exact`）。
+- 拒否するもの：NLS_LANG の文字セットにない文字を持つ `PIC N` のホスト変数。その文字セットで送るためで、Pro\*COBOL は NLS_NCHAR の文字セットで送ります（4-33）。データベースのバイトで NLS_LANG の文字でないものを `PIC N` のホスト変数に入れること。ASCII でないユーザー名とパスワード。
+- ODPI-C の文キャッシュは使いません。同じテキストを LOB ロケータありとなしで一度ずつ準備すると、もう一方の文が使われ、サーバーは ORA-03106 を返しました（Oracle Database Free 23.26.4 で実測）。
+- PL/SQL インタプリタ（`plsql = "interpreter"`）はバイトでなく文字を扱うので、データベースの文字セットが NLS_LANG のものと同じとき、Cobaltite は同じバイトのままにならない値を拒否します。送るときは、文字から戻すと同じバイトにならないもの。受け取るときは、その文字セットで複数のコードが読まれる文字（U+7E8A は X'ED40' と X'FA5C'）と U+FFFD。これはデータベースがホスト変数に入れる値だけが対象で、ORACA のテキストのようなプログラム自身のテキストは対象外です。
+- Java はデータベースがあってもこの拒否を続けます。JDBC ドライバはすべての文字データを UCS2 で扱い（JDBC Developer's Guide 19、4.4.3、GUID-CFA6BCB6）、データベースのバイトを持たないためです。クロスチェックは tests/oracle/samecharset-fffd.cbl を Java で拒否されるものとして挙げています。
+- データベースの文字セットは NLS_DATABASE_PARAMETERS の NLS_CHARACTERSET で、CONNECT のたびに、セッションを設定するブロックの中で問い合わせます。
+- テスト：`bytes_as_they_are_guid_372a5104` と `codes_which_do_not_come_back_as_they_are_guid_372a5104`（sql/nls.rs）。AL32UTF8 の Oracle Database Free で：`texts_go_as_bytes_guid_372a5104` と `clobs_and_the_statement_cache`（sql/oracle.rs、JA16SJIS で接続するのでデータベースが変換）、tests/oracle/nls.cbl、samecharset-fffd.cbl（両側が AL32UTF8 で、U+FFFD はそのバイトで返る）。何も変換しない JA16SJIS のデータベースは、まだテストにありません。
 
 ### Pro*COBOL のオプション
 

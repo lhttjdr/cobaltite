@@ -263,6 +263,12 @@ pub trait Database {
     fn charset(&self) -> Option<String> {
         None
     }
+    /// It takes the bytes of host variables in the character set of NLS_LANG and gives those of
+    /// the database, as OCI does for Pro*COBOL, with the codes which would not come back from their
+    /// characters as the escapes of `nls::Charset::decode_exact` (see `Executing::exact`).
+    fn carries_bytes(&self) -> bool {
+        false
+    }
 }
 
 /// The language and territory of each session, from NLS_LANG of the description of the input,
@@ -353,7 +359,7 @@ pub fn session_block(nls: Option<&SessionNls>) -> String {
 pub fn open(description: &crate::Description) -> Result<Box<dyn Database>, String> {
     let d = description.database.as_ref().ok_or("the description of the input has no [database]")?;
     let database = match &d.connect {
-        Some(connect) => Some(logged(oracle(connect, d.version, session_nls(description)?)?)?),
+        Some(connect) => Some(logged(oracle(connect, d.version, session_nls(description)?, client(description))?)?),
         None => None,
     };
     match (d.plsql, database) {
@@ -364,6 +370,15 @@ pub fn open(description: &crate::Description) -> Result<Box<dyn Database>, Strin
         (_, Some(database)) => Ok(database),
         (_, None) => unreachable!("without connect only the blocks of plsql = \"interpreter\" are for the database"),
     }
+}
+
+/// The character set of NLS_LANG, in which Oracle Database is connected to, as OCI is for
+/// Pro*COBOL (Pro*COBOL Programmer's Guide 12.2, 4-33; Globalization Support Guide 19,
+/// GUID-372A5104); `None` where the description does not tell it, or tells one which is not
+/// supported, which the text of host variables then refuses where it is not ASCII: the
+/// connection is then in UTF-8.
+fn client(description: &crate::Description) -> Option<(String, super::nls::Charset)> {
+    super::client_charset_of(description, false).ok().flatten()
 }
 
 /// COBALTITE_DATABASE_LOG: a file into which what is asked of the database is written (see [`Logged`]).
@@ -378,12 +393,12 @@ fn logged(inner: Box<dyn Database>) -> Result<Box<dyn Database>, String> {
 }
 
 #[cfg(feature = "oracle")]
-fn oracle(connect: &str, version: Option<u16>, nls: Option<SessionNls>) -> Result<Box<dyn Database>, String> {
-    Ok(Box::new(super::oracle::Oracle::new(connect.to_string(), version).with_nls(nls)))
+fn oracle(connect: &str, version: Option<u16>, nls: Option<SessionNls>, client: Option<(String, super::nls::Charset)>) -> Result<Box<dyn Database>, String> {
+    Ok(Box::new(super::oracle::Oracle::new(connect.to_string(), version).with_nls(nls).with_client(client)))
 }
 
 #[cfg(not(feature = "oracle"))]
-fn oracle(_: &str, _: Option<u16>, _: Option<SessionNls>) -> Result<Box<dyn Database>, String> {
+fn oracle(_: &str, _: Option<u16>, _: Option<SessionNls>, _: Option<(String, super::nls::Charset)>) -> Result<Box<dyn Database>, String> {
     Err("not supported: the description of the input has connect of [database], but this was built without Oracle (the cargo feature \"oracle\")".into())
 }
 
@@ -674,6 +689,10 @@ impl Database for Logged {
 
     fn charset(&self) -> Option<String> {
         self.inner.charset()
+    }
+
+    fn carries_bytes(&self) -> bool {
+        self.inner.carries_bytes()
     }
 }
 

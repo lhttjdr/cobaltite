@@ -1068,6 +1068,42 @@ impl Statement {
         Ok(())
     }
 
+    /// As [`Statement::bind_array`], with the elements as bytes in the encoding of the connection
+    /// (see [`CharBytes`](crate::sql_type::CharBytes)), as a text of another encoding than UTF-8
+    /// cannot be a `&str`.
+    pub fn bind_array_bytes<I>(&mut self, bindidx: I, values: &[Option<&[u8]>], oratype: &OracleType) -> Result<()>
+    where
+        I: BindIndex,
+    {
+        let pos = bindidx.idx(self)?;
+        let mut val = SqlValue::for_array_bind(
+            self.conn().clone(),
+            self.stmt.query_params.clone(),
+            oratype,
+            values.len() as u32,
+        )?;
+        for (i, value) in values.iter().enumerate() {
+            val.set_array_element_bytes(i as u32, *value)?;
+        }
+        val.set_array_len(values.len() as u32)?;
+        chkerr!(
+            self.ctxt(),
+            bindidx.bind(self.handle(), val.handle()?)
+        );
+        self.bind_values[pos] = val;
+        Ok(())
+    }
+
+    /// As [`Statement::array_value`], with the elements as bytes in the encoding of the
+    /// connection.
+    pub fn array_value_bytes<I>(&mut self, bindidx: I) -> Result<Vec<Option<Vec<u8>>>>
+    where
+        I: BindIndex,
+    {
+        let pos = bindidx.idx(self)?;
+        self.bind_values[pos].array_elements_bytes()
+    }
+
     /// The elements of the PL/SQL table bound by [`Statement::bind_array`] after `execute`:
     /// as many as the block gave back, `None` for NULL.
     pub fn array_value<I>(&mut self, bindidx: I) -> Result<Vec<Option<String>>>

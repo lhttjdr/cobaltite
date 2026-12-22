@@ -248,6 +248,10 @@ const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
     ("calldemo-charf", "with the database", "not supported in Java: a host table of CHARF"),
     // A host table which a block only reads: the JDBC driver cannot give its elements back.
     ("calldemo", "with the database", "not supported in Java: what the block leaves in the host table of the bind variable 1"),
+    // NLS_LANG of the character set of the database: ODPI-C connects in it and gives the bytes of the
+    // database as they are (Globalization Support Guide 19, GUID-372A5104), the JDBC driver gives
+    // characters (JDBC Developer's Guide 19, GUID-CFA6BCB6), so Java refuses what they do not tell.
+    ("samecharset-fffd", "with the database", "so that the bytes are not known"),
     // Host tables of locators of LOBs are not in the Java runtime yet (docs/java.md).
     ("lobtab", "with the database", "host tables of locators of LOBs"),
     // NCHAR and NVARCHAR2 in DESCRIBE OUTPUT: JDBC gives no size in bytes for OCTET_LENGTH (docs/java.md).

@@ -2,8 +2,10 @@
        PROGRAM-ID. ORAFFFD.
       * NLS_LANG AL32UTF8 (samecharset-fffd.database), the character
       * set of the database: Oracle converts nothing (Database
-      * Globalization Support Guide 19, GUID-372A5104), so U+FFFD from
-      * the database tells no bytes which the program can be given.
+      * Globalization Support Guide 19, GUID-372A5104), and the
+      * connection is in that set, as OCI connects for Pro*COBOL: the
+      * bytes of U+FFFD come as they are. Java refuses it, as JDBC
+      * gives characters (JDBC Developer's Guide 19, GUID-CFA6BCB6).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.

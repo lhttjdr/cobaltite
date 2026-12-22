@@ -915,13 +915,16 @@ Globalization Support Guide 没有给出日文字符集的对应表，只说 JA1
 
 #### 与数据库相同的字符集
 
-NLS_LANG 的字符集与数据库的相同时，Oracle 不做任何转换：宿主变量的字节原样存储，取回的也是数据库中的字节（Database Globalization Support Guide 19，“Should the NLS_LANG Setting Match the Database Character Set?”，GUID-372A5104）。Cobaltite 发送和接收的是字符，由数据库转换，所以对不能保持原字节的值予以拒绝，而不是悄悄改变它。
+Cobaltite 像 OCI 为 Pro\*COBOL 所做的那样，以 NLS_LANG 的字符集连接 Oracle Database，宿主变量的字节原样发送、原样接收。该字符集与数据库的相同时，Oracle 不做任何转换：字节原样存储，取回的也是数据库中的字节（Database Globalization Support Guide 19，“Should the NLS_LANG Setting Match the Database Character Set?”，GUID-372A5104）。字符集不同时由数据库转换。
 
-- 发送时拒绝：从其字符转换回来后字节不同的值，如 JA16SJIS 的 X'ED40'（U+7E8A，会变成 X'FA5C'）、NEC 第 13 区的 X'8790'（U+2252，变成 X'81E0'），以及不是字符的字节（U+FFFD，变成 X'8148'）。
-- 取回时拒绝：该字符集中有多个码位对应的字符（U+7E8A，在 X'ED40' 和 X'FA5C'），以及 U+FFFD，因为不知道数据库中的字节。这只针对数据库放入宿主变量的值（行、块的值、描述符、SQLDA），不针对程序自身的文本，如 ORACA 中的文本。
-- 数据库的字符集是 NLS_DATABASE_PARAMETERS 的 NLS_CHARACTERSET，每次 CONNECT 时在设置会话的块中查询。字符集不同时由数据库转换，如上所述。
-- 测试：`codes_which_do_not_come_back_as_they_are_guid_372a5104`（sql/nls.rs）。测试用的 Oracle Database Free 是 AL32UTF8，所以 JA16SJIS 数据库下的拒绝没有带数据库的测试；两侧都是 AL32UTF8 时（lobload.cbl），所有合法文本都保持不变。
-- 未实现：按 NLS_LANG 的字符集通过 ODPI-C 和 JDBC 绑定，原样发送字节。
+- 以该字符集传送的有：语句文本；CHAR、VARCHAR2、LONG 和 CLOB 数据的值（绑定变量、绑定到 PL/SQL 表的宿主表元素、行、块和 RETURNING 返回的值、LOB READ 和 WRITE 的分段）；DESCRIBE 的列名；错误消息（ODPI-C `dpiCommonCreateParams.encoding`；[vendor/oracle/README.cobaltite.md](../../vendor/oracle/README.cobaltite.md)）。NCHAR、NVARCHAR2 和 NCLOB 数据仍为 UTF-8。
+- 从其字符转换回来后字节不同的码位，也原样到达数据库：NEC 第 13 区的 X'8790'（U+2252，X'81E0' 也是它）、X'ED40'（U+7E8A，X'FA5C' 也是它），以及不是字符的字节。在 Cobaltite 内部，它们是私用平面 15 和 16 中代表其字节的字符（sql/nls.rs 的 `decode_exact`）。
+- 拒绝：`PIC N` 宿主变量中有 NLS_LANG 字符集没有的字符，因为它以该字符集发送，而 Pro\*COBOL 以 NLS_NCHAR 的字符集发送（4-33）；数据库中不是 NLS_LANG 字符的字节放入 `PIC N` 宿主变量；不是 ASCII 的用户名或口令。
+- ODPI-C 的语句缓存关闭。同一文本一次带 LOB 定位符、一次不带地准备时，会拿到另一次的语句，服务器回答 ORA-03106（在 Oracle Database Free 23.26.4 上实测）。
+- 使用 PL/SQL 解释器（`plsql = "interpreter"`）时，它处理的是字符而不是字节，所以数据库的字符集与 NLS_LANG 的相同时，Cobaltite 拒绝不能保持原字节的值。发送时：从其字符转换回来后字节不同的值。取回时：该字符集中有多个码位对应的字符（U+7E8A，在 X'ED40' 和 X'FA5C'），以及 U+FFFD。这只针对数据库放入宿主变量的值，不针对程序自身的文本，如 ORACA 中的文本。
+- Java 在有数据库时也保留这一拒绝：JDBC 驱动以 UCS2 处理所有字符数据（JDBC Developer's Guide 19，4.4.3，GUID-CFA6BCB6），拿不到数据库的字节。交叉检查把 tests/oracle/samecharset-fffd.cbl 列为 Java 拒绝的程序。
+- 数据库的字符集是 NLS_DATABASE_PARAMETERS 的 NLS_CHARACTERSET，每次 CONNECT 时在设置会话的块中查询。
+- 测试：`bytes_as_they_are_guid_372a5104` 和 `codes_which_do_not_come_back_as_they_are_guid_372a5104`（sql/nls.rs）。使用 AL32UTF8 的 Oracle Database Free：`texts_go_as_bytes_guid_372a5104` 和 `clobs_and_the_statement_cache`（sql/oracle.rs，以 JA16SJIS 连接，由数据库转换）、tests/oracle/nls.cbl，以及 samecharset-fffd.cbl（两侧都是 AL32UTF8，U+FFFD 以其字节取回）。不做任何转换的 JA16SJIS 数据库尚未纳入测试。
 
 ### Pro*COBOL 的选项
 

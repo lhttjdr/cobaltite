@@ -2638,7 +2638,7 @@ Cobaltite の動作は [input.md](input.md#セッションの言語と地域) �
 
 ## Pro\*COBOL：データベースと同じ文字セットでのバイトのそのままの受け渡し（T0251、2026-12-23）
 
-ODPI-C はホスト変数のバイトをそのまま渡せます。接続が NLS_LANG の文字セットをエンコーディングとして持ち、以後の入出力のテキストはすべてその文字セットのバイトになります。JDBC にはその方法がないので、Java は [input.md](input.md#データベースと同じ文字セット) の拒否を続けます。crate oracle にはそのための関数があります（`vendor/oracle/README.cobaltite.md`）が、ランタイムはまだ使っていません。以下は調べた内容です。
+ODPI-C はホスト変数のバイトをそのまま渡せます。接続が NLS_LANG の文字セットをエンコーディングとして持ち、以後の入出力のテキストはすべてその文字セットのバイトになります。JDBC にはその方法がないので、Java は [input.md](input.md#データベースと同じ文字セット) の拒否を続けます。crate oracle にはそのための関数があります（`vendor/oracle/README.cobaltite.md`）。Rust のランタイムは T0252 からそれを使っています。以下は調べた内容です。
 
 - ODPI-C（odpi-c.readthedocs.io、`structs/dpiCommonCreateParams.html`）：`encoding` は「Specifies the encoding to use for CHAR data ... Either an IANA or Oracle specific character set name is expected」、`nencoding` は NCHAR について同じです。既定値は `dpiContextCreateParams.defaultEncoding` で、設定がなければ「UTF-8」です（`structs/dpiContextCreateParams.html`）。crate oracle 0.6.3（`vendor/oracle/src/context.rs`）は既定値のままなので、Cobaltite は現在 UTF-8 で接続しています。
 - ODPI-C でそのエンコーディングになるテキスト：`dpiConn_prepareStmt` の SQL（「as a byte string in the encoding used for CHAR data」、`functions/dpiConn.html`）、ユーザー名とパスワード、`dpiQueryInfo.name`（列名）、CHAR の値の `dpiBytes.ptr`、および `dpiErrorInfo.message`。その `encoding` は「For OCI errors ... is the CHAR encoding used when the connection was created」です（`structs/dpiErrorInfo.html`）。`dpiVar_setFromBytes` は与えられたバイトをそのまま受け取ります（`functions/dpiVar.html`）。

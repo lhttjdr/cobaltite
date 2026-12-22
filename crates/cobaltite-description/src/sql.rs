@@ -1249,7 +1249,7 @@ pub fn message_start(description: &Description, message: &str, limit: usize) -> 
     for c in message.chars() {
         let code = match &charset {
             _ if c.is_ascii() => vec![c as u8],
-            Some((set, charset)) => charset.encode_char(c).map_err(|ch| {
+            Some((set, charset)) => charset.encode_char_exact(c).map_err(|ch| {
                 format!("not supported: the character {ch} (U+{:04X}) in the message of an error, which {set}, the character set of NLS_LANG, does not have", u32::from(ch))
             })?,
             None => {
@@ -1299,6 +1299,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return Ok(String::from_utf8_lossy(bytes).into_owned());
         }
         match self.client_charset(false)? {
+            Some((set, c)) if self.exact() => {
+                c.decode_exact(bytes).map_err(|why| Wrong::Text(format!("{name} has a text which is not of {set}, the character set of NLS_LANG: {why}")))
+            }
             Some((set, c)) => {
                 let text = c.decode(bytes).map_err(|why| Wrong::Text(format!("{name} has a text which is not of {set}, the character set of NLS_LANG: {why}")))?;
                 if !bytes.is_ascii() && self.changed.borrow().is_none() {
@@ -1319,6 +1322,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
     }
 
+    /// Pro*COBOL with a database which Cobaltite connects to in the character set of NLS_LANG, as
+    /// OCI does: the bytes of host variables go to it as they are, and those of the database come
+    /// back as they are; the database converts them where its character set is another
+    /// (Globalization Support Guide 19, GUID-372A5104). Inside, a code which would not come back
+    /// from its character is an escape ([`nls::Charset::decode_exact`]). Not so for the
+    /// interpreter of PL/SQL, which takes characters, nor for the answers of the description.
+    fn exact(&self) -> bool {
+        self.oracle && self.session.database.as_ref().is_some_and(|d| d.carries_bytes())
+    }
+
     /// Whether the database of the connection now has `set`, the character set of the client.
     fn same_charset(&self, set: &str) -> bool {
         self.session.database.as_ref().and_then(|d| d.charset()).is_some_and(|d| d.eq_ignore_ascii_case(set))
@@ -1329,6 +1342,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// they are (see [`Executing::chars`]).
     fn as_they_are(&self) -> Done<()> {
         let Some(why) = self.changed.borrow_mut().take() else { return Ok(()) };
+        if self.exact() {
+            return Ok(());
+        }
         match self.client_charset(false)? {
             Some((set, _)) if self.same_charset(&set) => wrong(why),
             _ => Ok(()),
@@ -1341,7 +1357,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// (GUID-372A5104). Only for what comes from the database, not for the program's own text,
     /// as that of the ORACA.
     fn fetched_text(&self, text: &str, name: &str) -> Done<()> {
-        if !self.oracle || text.is_ascii() {
+        if !self.oracle || text.is_ascii() || self.exact() {
             return Ok(());
         }
         let Some((set, c)) = self.client_charset(false)? else { return Ok(()) };
@@ -1378,7 +1394,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     }
 
     fn host_bytes_of(&self, set: &str, c: nls::Charset, text: &str, name: &str) -> Done<Vec<u8>> {
-        c.encode(text).map_err(|ch| {
+        let bytes = if self.exact() { c.encode_exact(text) } else { c.encode(text) };
+        bytes.map_err(|ch| {
             Wrong::Text(format!(
                 "not supported: the character {ch} (U+{:04X}) for {name}, which {set}, the character set of NLS_LANG, does not have{}",
                 u32::from(ch),
@@ -1421,6 +1438,44 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             )),
             None if is_ascii => Ok(()),
             None => Err(self.not_told(true, name)),
+        }
+    }
+
+    /// With a database which takes the bytes of NLS_LANG ([`Executing::exact`]), a PIC N host
+    /// variable is sent as a text of that character set, not of NLS_NCHAR as Pro*COBOL sends it
+    /// (4-33): a character which that set does not have is refused, as it would not reach the
+    /// database.
+    fn national_sent(&self, text: &str, name: &str) -> Done<()> {
+        if text.is_ascii() || !self.exact() {
+            return Ok(());
+        }
+        let Some((set, c)) = self.client_charset(false)? else { return Ok(()) };
+        match text.chars().find(|&ch| !c.has(ch)) {
+            Some(ch) => wrong(format!(
+                "not supported: the character {ch} (U+{:04X}) of {name}, a PIC N host variable, which Cobaltite sends to the database \
+                 in {set}, the character set of NLS_LANG, which does not have it, while Pro*COBOL sends it in that of NLS_NCHAR \
+                 ({CHARSET_PAGES})",
+                u32::from(ch)
+            )),
+            None => Ok(()),
+        }
+    }
+
+    /// A PIC N host variable cannot hold bytes of the database which are no character of NLS_LANG
+    /// (escapes of [`nls::Charset::decode_exact`]).
+    fn national_got(&self, text: &str, name: &str) -> Done<()> {
+        if text.is_ascii() || !self.exact() {
+            return Ok(());
+        }
+        let Some((set, c)) = self.client_charset(false)? else { return Ok(()) };
+        match text.chars().find_map(|ch| c.escaped(ch)) {
+            Some(code) => wrong(format!(
+                "not supported: the bytes X'{}' which the database gives for {name}, a PIC N host variable, which are no character \
+                 of {set}, the character set of NLS_LANG, or one which has other bytes, so that the national character is not known \
+                 ({CHARSET_PAGES})",
+                nls::hex(&code)
+            )),
+            None => Ok(()),
         }
     }
 
@@ -2834,7 +2889,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 match cobaltite_runtime::characters_of_national(bytes) {
                     Ok(text) => {
                         self.national_charset(text.is_ascii(), self.m.name(p))?;
-                        Ok(String::from_utf8_lossy(&text).trim_end_matches(' ').to_string())
+                        let text = String::from_utf8_lossy(&text).trim_end_matches(' ').to_string();
+                        self.national_sent(&text, self.m.name(p))?;
+                        Ok(text)
                     }
                     Err(_) => wrong(format!("{} has no national characters", self.m.name(p))),
                 }
@@ -3669,6 +3726,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             };
             if self.m.kind(place).is_national() {
                 self.national_charset(t.is_ascii(), &h.name)?;
+                self.national_got(t, &h.name)?;
             }
         }
         match &h.value {

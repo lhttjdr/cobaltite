@@ -1,0 +1,10 @@
+format = 1
+# Answers for samecharset-fffd.cbl: what Oracle Database Free gave, the bytes of U+FFFD in AL32UTF8,
+# the character set of NLS_LANG and of the database (Database Globalization Support Guide 19,
+# GUID-372A5104).
+environment = { NLS_LANG = "AMERICAN_AMERICA.AL32UTF8" }
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "SELECT UNISTR('\\FFFD') INTO :TXT FROM DUAL"
+rows = [["\uFFFD"]]
