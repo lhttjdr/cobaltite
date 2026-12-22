@@ -518,7 +518,7 @@ Enterprise Developer 9.0 的同一页面相同，10.0 和 11.0 没有这个页�
 | | 状态 |
 | --- | --- |
 | 固定、自由、可变、TANDEM 格式 | ✔ |
-| 每字符多字节的编码中固定格式和可变格式的列 | ◐ MF、IBM、GC 和 Pro\*COBOL 按 `--encoding` 的字节计数，包括 UTF-8，副本文件也一样；其他方言用 Koopa 的列。UTF-8：IBM ◐，因为 Enterprise COBOL for z/OS 只读取 EBCDIC 源程序（SC27-8714-03，第 353 页），而直接证据，即列是字节位置（SC28-3117-01，第 648 页），来自 COBOL for Linux on x86 1.2，它不是该方言的版本；GC ✔（cobc 3.2，实测），MF ◐，因为它的页面只对自由格式（UTF8 的 256 字节，`qEqyn_rdUHZxTI1S~ofKyA`）和一般意义上的列（术语表）这样说；Pro\*COBOL 从 11.1 起拒绝非 ASCII 的 UTF-8。不执行：跨过区末尾的字符、字节数未知的字符，以及按字节计列时的 UTF-16（[input.md](input.md#源程序的编码)） |
+| 每字符多字节的编码中固定格式和可变格式的列 | ◐ MF、IBM、GC 和 Pro\*COBOL 按 `--encoding` 的字节计数，包括 UTF-8，副本文件也一样；其他方言用 Koopa 的列。UTF-8：IBM ◐，因为 Enterprise COBOL for z/OS 只读取 EBCDIC 源程序（SC27-8714-03，第 353 页），而直接证据，即列是字节位置（SC28-3117-01，第 648 页），来自 COBOL for Linux on x86 1.2，它不是该方言的版本；GC ✔（cobc 3.2，实测），MF ◐，因为它的页面只对自由格式（UTF8 的 256 字节，`qEqyn_rdUHZxTI1S~ofKyA`）和一般意义上的列（术语表）这样说；Pro\*COBOL 从 11.1 起拒绝非 ASCII 的 UTF-8。制表位也按这些字节计（MF ◐：没有页面直接就制表符这样说）。不执行：跨过区末尾的字符、字节数未知的字符，以及按字节计列时的 UTF-16（[input.md](input.md#源程序的编码)） |
 | 可变格式程序文本的结尾 | ◐ 第 250 列，按字节计数。GC ✔：其后的文本被忽略（cobc 3.2，实测）；MF ◐：其后的文本被拒绝，因为其页面只给出上限 "250 single-byte or 125 double-byte characters"（HRLHLHINTR01U999，`OBGYGeKWSP4ZyaeXvNcpBQ`）；IBM：拒绝，因为不支持其扩展源格式（B 区到第 252 列，SC28-3117-01，第 45 页），`PROCESS` 或 `CBL` 语句中的 `SRCFORMAT` 也被拒绝（SC28-3118-01，第 284 页）；其他方言拒绝。跨第 250 列的字符不执行（[input.md](input.md#源程序的编码)） |
 | 含多字节字符的字面量的续写 | IBM ✔ 拒绝，DBCS 字面量也拒绝（SC28-3117-01，第 48 页；DBCS 字符见 SC27-8713-03，第 58 页）；MF ✔ 续写混合字面量（HRLHLHDBCS01S015，"This restriction has been removed"），拒绝 N 或 G 字面量（HRLHLHDBCS01S012、HRLHLHDBCS01S013）；GC 全部续写（[input.md](input.md#源程序的编码)） |
 | 其他格式，例如 GnuCOBOL 的 COBOLX | ✘ |
@@ -2701,6 +2701,9 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
 `SOURCETABSTOP"n"`（HRCDRHCDIRCE）取 1 到 255，可以来自源文件之外，也可以在第一个程序之前的 `$SET` 中；它把每个制表符用空格填充到下一个制表位，制表位从第一列起每 n 列一个。默认是 `"8"`，即命令行的默认值（IDE 为 `"4"`）。
 
 - 这在读入各行时、在指令和各区域之前完成，取代项目设置的制表符长度和制表位：制表位决定固定格式和可变格式的各个区域，字面量中的制表符也变成空格。
+- 制表位和列一样按 `--encoding` 的字节计，所以制表符前一个两字节的字符占到制表位为止的两列（[input.md](input.md#源程序的编码)、[evidence.md](evidence.md#mf-tab-stops-in-bytes)）。
+  - 证据是间接的（◐）：该页只说“下一个指定的制表位”，制表符在划分区域之前展开（GUID-66D06BD6），而列是字节（HRCDRHCDIRCH、HRLHLHINTR01U999）。
+  - 测试：`tab_stops_count_bytes_of_the_encoding`（apps/cobaltite-cli/tests/input.rs），`tab_stops_count_the_columns_of_the_characters_hrcdrhcdirce`（crates/cobaltite-core）。
 - `NO-SOURCETABSTOP` 时制表符不被填充：它占一列，在字面量中保留为 x"09"，这正是该页所说的用途。
 - 指定 `--dialect MF` 时，与 `SOURCETABSTOP` 的制表位不同的 `--tab-length`（给出 `SOURCETABSTOP"4"` 时显式的 8 也算）和任何 `--tab-stops` 在所有命令中都被拒绝，而不是不起作用地被忽略。
 - `cobaltite detect` 用同样的制表位读入（[dialect-versions.md](dialect-versions.md#detect-如何判定)）。它不再另外尝试每 4 列一个的制表位（那只是 IDE 的默认值），以免命令行构建不会得到的读法决定方言。

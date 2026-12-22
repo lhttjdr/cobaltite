@@ -2077,6 +2077,31 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
   - IBM Enterprise COBOL 6.4 Programming Guide（手元の PDF）：UTF-8 と source、column、compile、ASCII と source、compile、「source ... EBCDIC」：CODEPAGE の 353 ページだけです。ibm.com/docs の `SS7FZ2_1.2.0` の PDF は curl では 403 で、Web の取得で読み、`reference/ibm/` に保存しました。
 - **テスト**：`utf8_columns_count_bytes`、`utf8_characters_across_an_area_are_refused`、`pro_cobol_utf8_non_ascii_still_refused_once`（apps/cobaltite-cli/tests/input.rs）、`columns_are_bytes_of_utf8_where_the_dialect_counts_bytes`（apps/cobaltite-cli/tests/format.rs）、`definitions_after_utf8_characters_are_at_the_name`（apps/cobaltite-lsp/tests/server.rs）、`github_30_full_width_characters`（crates/cobaltite-parser/tests/issues.rs）、`source_columns_count_bytes_of_utf_8`（crates/cobaltite-cobol）。
 
+<a id="mf-tab-stops-in-bytes"></a>
+
+## Micro Focus：マルチバイト文字の後のタブ位置
+
+2026-12-22 に調査（台帳 T0215）。`SOURCETABSTOP` のタブ位置は行の桁で数え、Micro Focus の桁はソースのバイトです。そのためタブの前の 2 バイトの文字は、タブ位置までの桁のうち 2 桁を占めます。タブについて直接そう述べるページはなく、根拠は間接的（◐）で、桁そのものの根拠と同じ程度です。IBM と GC もプロジェクトのタブ長をバイトで数えます。
+
+- **Micro Focus：ページの記述。**
+  - `SOURCETABSTOP`：「Sets the tab stop boundary in effect. When the Tab key is pressed, the cursor advances n spaces to position itself on the next specified tab position」、「Setting NO-SOURCETABSTOP stops spaces being inserted when a tab is encountered」（Visual COBOL 8.0 for Eclipse on Windows、`HRCDRHCDIRCE`、`reference/micro-focus/t0215/` に保存。8.0 と 11.0 の日本語版も同じ ID）。タブ位置の単位は書かれていません。
+  - タブは領域を決める前に展開されます：Upgrading to Visual COBOL for Visual Studio 10.0 の 15 ページ（GUID-66D06BD6）。IDE のタブでコードが 1 桁目から 7 桁目に入ることがあると書かれています。
+  - 固定形式と可変形式の桁はバイトです：FLAGEUC のメッセージ 1092（`HRCDRHCDIRCH`）と `HRLHLHINTR01U999`（[euc-halfwidth-kana-columns](#euc-halfwidth-kana-columns)）。
+  - したがってタブ位置は行の 1 桁、つまり 1 バイトです。文字で数えると、タブ位置が、それで領域に分ける桁とは別の尺度になってしまいます。
+- **IBM。** ソースのタブをどう読むかを述べるページはありません。Enterprise COBOL 6.4（SC27-8713-03、SC27-8714-03）と COBOL for Linux on x86 1.2（SC28-3117-01、SC28-3118-01）では「horizontal tabulation」はコードページの表にしか出てきません。プロジェクトのタブ長とタブ位置（Koopa のもの）は IBM の桁、「a byte position」（SC27-8713-03、809 ページ）で数えます。
+- **GnuCOBOL、実測**（cobc 3.2、MSYS2 ucrt64、`-std=default`、`mf`、`ibm` で同じ）：固定形式の 1 行で、リテラルの `DISPLAY`、空白 40 個、タブ、`"B"`。文字で数えるとタブは 64 で止まり `"B"` が表示されるはずで、バイトで数えると 72 で止まり `"B"` は 73 桁目から 75 桁目になります。
+
+| リテラル | エンコーディング | タブの前のバイト | タブの前の文字 | cobc 3.2 |
+| --- | --- | --- | --- | --- |
+| `"あ"` | UTF-8 | 64 | 62 | `"B"` は無視 |
+| `"ああ"` | Shift_JIS | 65 | 63 | `"B"` は無視 |
+| `"a"` | ASCII | 62 | 62 | `aB` を表示 |
+
+- **探したが見つからなかったもの。**
+  - 手元の `reference/micro-focus/` で、Server Express 4.0 SP2、Object COBOL 4.1、Net Express 5.1 WS1、英語の Visual COBOL 11.0 と 12.0 から「tab stop」「tab position」「tab character」を検索：行順ファイル（実行時スイッチ T、`fhdire.htm`）、エディター（`utedit.htm`）、タブを空白に変換するよう求める RM/COBOL の移行の注意（`cgrmci.htm`）、CSQL-I-049（COBSQL は `SOURCETABSTOP"8"` だけをサポート）だけです。DBCS 文字の後のタブについては何もありません。
+  - それより古いマニュアルにはこの指令がありません（Net Express 3.0 から 4.0、Server Express 2.0 と 4.0 SP2、Object COBOL 4.1）。
+- **Cobaltite の処理。** `tokens::with_tab_stops`（crates/cobaltite-core）は、与えられた各文字の桁数でタブ位置を数えます。`SourceCharacters`（crates/cobaltite-cobol）は `--encoding` のバイト数を与えます。IBM と GC のタブはプロジェクトのもので、`ProgramArea` がバイトで数えます。テスト：`tab_stops_count_bytes_of_the_encoding`（apps/cobaltite-cli/tests/input.rs）、`tab_stops_count_the_columns_of_the_characters_hrcdrhcdirce`（crates/cobaltite-core）。
+
 <a id="tsql"></a>
 
 ## T-SQL：COBOL が OpenESQL を通して呼ぶストアド プロシージャ

@@ -2096,6 +2096,31 @@ Researched on 2026-12-22 (ledger T0172), built in T0175. With a source in UTF-8,
   - IBM Enterprise COBOL 6.4 Programming Guide (local PDF): UTF-8 with source, column or compile, ASCII with source or compile, "source ... EBCDIC": only CODEPAGE, p. 353. ibm.com/docs `SS7FZ2_1.2.0` PDFs: curl got 403, read by a web fetch and saved to `reference/ibm/`.
 - **Tests**: `utf8_columns_count_bytes`, `utf8_characters_across_an_area_are_refused`, `pro_cobol_utf8_non_ascii_still_refused_once` (apps/cobaltite-cli/tests/input.rs), `columns_are_bytes_of_utf8_where_the_dialect_counts_bytes` (apps/cobaltite-cli/tests/format.rs), `definitions_after_utf8_characters_are_at_the_name` (apps/cobaltite-lsp/tests/server.rs), `github_30_full_width_characters` (crates/cobaltite-parser/tests/issues.rs), `source_columns_count_bytes_of_utf_8` (crates/cobaltite-cobol).
 
+<a id="mf-tab-stops-in-bytes"></a>
+
+## Micro Focus: tab stops after multibyte characters
+
+Researched on 2026-12-22 (ledger T0215). The stops of `SOURCETABSTOP` are counted in the columns of the line, which for Micro Focus are bytes of the source, so a character of two bytes before a tab takes two of the columns up to its stop. No page says this of tabs outright: the evidence is indirect (◐), the same grade as that of the columns themselves. IBM and GC count the tab length of the project in bytes as well.
+
+- **Micro Focus: what the pages say.**
+  - `SOURCETABSTOP`: "Sets the tab stop boundary in effect. When the Tab key is pressed, the cursor advances n spaces to position itself on the next specified tab position"; "Setting NO-SOURCETABSTOP stops spaces being inserted when a tab is encountered" (Visual COBOL 8.0 for Eclipse on Windows, `HRCDRHCDIRCE`, saved to `reference/micro-focus/t0215/`; the Japanese of 8.0 and 11.0, same ID). It gives no unit of a tab position.
+  - The tabs are expanded before the areas are told: Upgrading to Visual COBOL for Visual Studio 10.0, p. 15 (GUID-66D06BD6), where a tab of the IDE can put code into columns 1 to 7.
+  - The columns of fixed and variable format are bytes: FLAGEUC, message 1092 (`HRCDRHCDIRCH`), and `HRLHLHINTR01U999` ([euc-halfwidth-kana-columns](#euc-halfwidth-kana-columns)).
+  - So a tab position is a column of the line, a byte. Counting characters instead would put the stops on another scale than the columns which they divide into areas.
+- **IBM.** No page tells how a tab in the source is read: Enterprise COBOL 6.4 (SC27-8713-03, SC27-8714-03) and COBOL for Linux on x86 1.2 (SC28-3117-01, SC28-3118-01) have "horizontal tabulation" only in tables of code pages. The tab length and tab stops of the project (those of Koopa) count in IBM's columns, "a byte position" (SC27-8713-03, p. 809).
+- **GnuCOBOL, measured** (cobc 3.2, MSYS2 ucrt64, `-std=default`, `mf` and `ibm` alike): a fixed-format line `DISPLAY` with a literal, 40 spaces, a tab and `"B"`. Counted in characters the tab would stop at 64 and `"B"` would be shown; in bytes it stops at 72 and `"B"` is in columns 73 to 75.
+
+| Literal | Encoding | Bytes before the tab | Characters before the tab | cobc 3.2 |
+| --- | --- | --- | --- | --- |
+| `"あ"` | UTF-8 | 64 | 62 | `"B"` ignored |
+| `"ああ"` | Shift_JIS | 65 | 63 | `"B"` ignored |
+| `"a"` | ASCII | 62 | 62 | shows `aB` |
+
+- **Searched without a result.**
+  - Local `reference/micro-focus/`, "tab stop", "tab position" and "tab character" in Server Express 4.0 SP2, Object COBOL 4.1, Net Express 5.1 WS1 and Visual COBOL 11.0 and 12.0 in English: only line sequential files (the T run-time switch, `fhdire.htm`), the editor (`utedit.htm`), the RM/COBOL migration note to convert tabs to spaces (`cgrmci.htm`) and CSQL-I-049 (COBSQL supports only `SOURCETABSTOP"8"`). Nothing on a tab after a DBCS character.
+  - The older manuals do not have the directive (Net Express 3.0 to 4.0, Server Express 2.0 and 4.0 SP2, Object COBOL 4.1).
+- **What Cobaltite does.** `tokens::with_tab_stops` (crates/cobaltite-core) counts the stops in the columns of each character which it is given; `SourceCharacters` (crates/cobaltite-cobol) gives bytes of `--encoding`. IBM and GC have their tabs from the project, counted in bytes by `ProgramArea`. Tests: `tab_stops_count_bytes_of_the_encoding` (apps/cobaltite-cli/tests/input.rs), `tab_stops_count_the_columns_of_the_characters_hrcdrhcdirce` (crates/cobaltite-core).
+
 <a id="tsql"></a>
 
 ## T-SQL: the procedures which COBOL calls through OpenESQL
