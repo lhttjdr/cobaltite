@@ -4614,6 +4614,13 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   GnuCOBOL they stay for all which follow. An option which is too late in the file to count for what it should, such as
   `$SET NOTRUNC` between two programs, is refused.
 - Programs of one run can have different options. Each does what its own say.
+- IBM options checked by their pages in the Programming Guide of 6.4 (SC27-8714-03; test
+  `ibm_mdeck_javaiop_currency_sc27_8714_03_pages_358_379_386`):
+  - `MDECK` is refused in `CBL` and `PROCESS`: "You cannot specify the MDECK option in a PROCESS (or CBL) statement"
+    (p. 386). `NOMDECK`, the default, is taken, as `NOADATA` and `NOEXIT` are.
+  - `NOJAVAIOP` (`NOJIOP`), the default, is taken without effect (p. 379). `JAVAIOP` (`JIOP`) stays refused.
+  - `CURRENCY` with a digit, one of `A B C D E G N P R S U V X Z` or their lower case, the space or one of
+    `* + - / , . ; ( ) " =` is refused, as the literal must not be one of these (p. 358).
 - `TRUNC(OPT)` is as `TRUNC(STD)`, but marked as `open`: the result is only certain if numbers fit their pictures.
 - `ARITH(EXTEND)` computes with 31 digits. Floating point, and powers which are not exact, are refused with it. So is
   `COMBINED-DATETIME` with `INTDATE(LILIAN)`.
@@ -4663,8 +4670,10 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   `BY REFERENCE`), or in `PERFORM … TIMES` and `VARYING`, `SET`, `SEARCH` and `GO TO … DEPENDING ON`. Checking in
   some of these where the mainframe does not, or the other way round, would end a program where it goes on, or the
   other way round. Refused as well is `NUMCHECK` with `ABD` for zoned or packed numbers, by the same
-  rules for the types of data: a number which is not valid does not stop the program here. `NUMCHECK` with `MSG` has no
-  effect, as it only adds a message.
+  rules for the types of data. Such a number which is not valid ends the program here too (the rule `run.invalid-zoned`
+  above), but where its value is read, which is not where `NUMCHECK` checks it: before each statement for each sending
+  item, alphanumeric senders moved to numbers with `ALPHNUM`, and with `LAX` some values count as valid ("NUMCHECK" in the
+  Programming Guide of 6.4, SC27-8714-03, pp. 388-390). `NUMCHECK` with `MSG` has no effect, as it only adds a message.
 - Refused is floating point with `ARITH(EXTEND)`, which is computed in hexadecimal floating point of 128 bits
   ("Intermediate results and arithmetic precision" and "Floating-point data and intermediate results" in the
   Programming Guide of 6.4). For that the manuals do not tell: how many hexadecimal digits the result of each operation has,
@@ -4675,6 +4684,8 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
 
 Found out with cobc 3.2: it takes any name after `$SET` and `>>SET`, and those which it does not know, such as
 `TRUNC`, `APOST` and `IBMCOMP`, have no effect. It ignores `CBL`, `PROCESS` and `>>PROPAGATE`, with a warning. We do the same.
+So `DEFINE` in a `CBL` or `PROCESS` line gives no value to `>>DEFINE … AS PARAMETER` (measured with `-std=default`, `ibm`
+and `mf`; test `gnucobol_ignores_define_in_cbl_cobc_3_2_measured`).
 What we do not support and it does is refused: other values of `ASSIGN`, `CALLFH`, and `REMOVE`, with which cobc 3.2
 does not compile anything. `ADDRSV`, `ADDSYN`, `MAKESYN` and `OVERRIDE` change the reserved words from where they
 stand, also in copybooks and for the programs which follow. `COMP1"BINARY"` makes `COMP-1` an item as

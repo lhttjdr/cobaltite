@@ -1067,6 +1067,8 @@ impl Dialect {
         directives
             .with_precompiled_blocks(self.pro_cobol.is_some())
             .with_parameters(self.name == "MF", &outside)
+            // cobc 3.2 ignores a CBL or PROCESS line, DEFINE in it too (measured).
+            .ignoring_process_defines(self.name == "GC")
             .with_local_formats(self.has_local_formats())
             .with_local_format_directives(move |directive, before| self.local_formats_after(directive, before))
             .with_line_end_literals(self.has_line_end_literals(), move |directive, before| self.line_end_literals_after(directive, before))

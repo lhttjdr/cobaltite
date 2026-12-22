@@ -1689,8 +1689,9 @@ type Reader = fn(&Setting, &Rules) -> Effect;
 fn by_process(family: Family) -> Reader {
     match family {
         Family::Ibm => ibm,
-        // cobc 3.2 ignores the line, with a warning. But here DEFINE counted already.
-        Family::GnuCobol => |s, _| if s.is_definition() { Refused("as cobc ignores it") } else { Effect::None },
+        // cobc 3.2 ignores the line, with a warning ("ignoring unknown directive", measured), DEFINE in it
+        // too, as the reader does here (`ignoring_process_defines` of cobaltite-cobol).
+        Family::GnuCobol => |_, _| Effect::None,
         Family::MicroFocus => |_, _| Refused("as it is not known what CBL and PROCESS do for Micro Focus"),
         Family::Standard => |_, _| Refused("as COBOL 85 has no CBL and PROCESS"),
     }
@@ -1737,7 +1738,7 @@ const IBM_WITHOUT_EFFECT: &[&str] = &[
     "AFP", "ARCH", "AWO", "BLOCK0", "BUF", "BUFSIZE", "C", "CC", "CODEPAGE", "COMPILE", "CONDCOMP", "COPYLOC", "COPYRIGHT", "CP", "CPLC", "CPYR",
     "D", "DATA", "DBCS", "DECK", "DIAGTRUNC", "DLL", "DTR", "DU", "DUMP", "EXP", "EXPORTALL", "F", "FASTSRT", "FLAG", "FLAGSTD",
     "FSRT", "HGPR", "IC", "INITCHECK", "INL", "INLINE", "INVD", "INVDATA", "LANG", "LANGUAGE", "LC", "LINECOUNT", "LIST", "LSAC", "LSACHECK",
-    "MAP", "MAXPCF", "MD", "MDECK", "NAME", "NC", "NUM", "NUMBER", "NUMCHECK", "NUMPROC", "OBJ", "OBJECT", "OFF", "OFFSET", "OPT", "OPTIMIZE",
+    "MAP", "MAXPCF", "NAME", "NC", "NUM", "NUMBER", "NUMCHECK", "NUMPROC", "OBJ", "OBJECT", "OFF", "OFFSET", "OPT", "OPTIMIZE",
     "PARMCHECK", "PC", "RENT", "RMODE", "RULES", "S", "SEQ", "SEQUENCE", "SERV", "SERVICE", "SMARTBIN", "SO", "SOURCE", "SPACE", "SQLC",
     "SQLCCSID", "STGOPT", "SUPP", "SUPPRESS", "TERM", "TERMINAL", "TEST", "THREAD", "TUNE", "VBREF", "VS", "VSAMOPENFS", "X", "XREF", "ZC", "ZD",
     "ZONECHECK", "ZONEDATA",
@@ -1791,6 +1792,13 @@ fn ibm(s: &Setting, _: &Rules) -> Effect {
         ("INITIAL", None) => Effect::Initial(true),
         ("NOINITIAL", None) => Effect::Initial(false),
         ("NOCURRENCY" | "NOCURR", None) => Effect::Currency(None),
+        // "CURRENCY" in the Programming Guide of 6.4 (SC27-8714-03, p. 358): one character, which must not be a
+        // digit, one of the letters A, B, C, D, E, G, N, P, R, S, U, V, X, Z or their lower case, the space or
+        // one of * + - / , . ; ( ) " =.
+        ("CURRENCY" | "CURR", Some(sign)) if sign.chars().count() == 1 && sign.chars().all(is_ibm_currency_refused) => Refused(
+            "as the literal must not be a digit, A, B, C, D, E, G, N, P, R, S, U, V, X, Z, the space or one of * + - / , . ; ( ) \" = \
+             (Enterprise COBOL 6.4 Programming Guide, SC27-8714-03, p. 358)",
+        ),
         ("CURRENCY" | "CURR", Some(sign)) if sign.chars().count() == 1 => Effect::Currency(sign.chars().next()),
         ("DEFINE" | "DEF", _) if !s.arguments.is_empty() => Effect::None,
         ("VLR", Some("COMPAT" | "C")) => Effect::CheckVarying(true),
@@ -1800,7 +1808,7 @@ fn ibm(s: &Setting, _: &Rules) -> Effect {
         ("SSRANGE" | "SSR", _) => Effect::EmptyParts(s.arguments.iter().rev().find_map(|a| zero_lengths(a)).unwrap_or(false)),
         ("NOSSRANGE" | "NOSSR", None) => Effect::EmptyParts(false),
         ("NUMCHECK" | "NC", _) if numcheck_ends(&s.arguments).1 => Refused("as the manual does not tell which uses of binary items it checks"),
-        ("NUMCHECK" | "NC", _) if numcheck_ends(&s.arguments).0 => Refused("as zoned and packed numbers which are not valid do not stop the program here"),
+        ("NUMCHECK" | "NC", _) if numcheck_ends(&s.arguments).0 => Refused(NUMCHECK_ZONED),
         ("ADV", None) => Effect::ControlByte(false),
         ("NOADV", None) => Effect::ControlByte(true),
         ("ZWB", None) => Effect::RemoveSigns(true),
@@ -1811,6 +1819,11 @@ fn ibm(s: &Setting, _: &Rules) -> Effect {
         ("SQL", _) => only(s, &["ATTACH", "FLAG", "LINECOUNT", "MARGINS", "ONEPASS", "SOURCE", "TWOPASS", "VERSION", "XREF"]),
         ("SQLIMS", _) => only(s, &[]),
         ("EXIT" | "EX" | "ADATA", _) => Refused("which cannot be in the source"),
+        // "You cannot specify the MDECK option in a PROCESS (or CBL) statement" (Programming Guide of 6.4,
+        // SC27-8714-03, p. 386); NOMDECK, the default, is taken as NOADATA and NOEXIT are.
+        ("MDECK" | "MD", _) => Refused("which cannot be in a PROCESS or CBL statement (Enterprise COBOL 6.4 Programming Guide, SC27-8714-03, p. 386)"),
+        // NOJAVAIOP is the default (Programming Guide of 6.4, SC27-8714-03, p. 379), whose abbreviation is NOJIOP.
+        ("NOJAVAIOP" | "NOJIOP", None) => Effect::None,
         // SRCFORMAT of COBOL for Linux on x86 "cannot be specified in a PROCESS (or CBL) statement", only to
         // cob2, in COBOPT or in a configuration file (SC28-3118-01, p. 284); EXTEND is the extended source
         // format, whose lines end at column 252 (SC28-3117-01, p. 45), which Cobaltite does not read.
@@ -1824,10 +1837,10 @@ fn ibm(s: &Setting, _: &Rules) -> Effect {
              (COBOL for Linux on x86 1.2, SC28-3118-01, p. 284)",
         ),
         ("OUTDD" | "OUT", Some("SYSOUT")) | ("WORD" | "WD", Some("CICS")) | ("XMLPARSE" | "XP", Some("XMLSS" | "X")) => Effect::None,
-        ("NOADATA" | "NOCICS" | "NODEF" | "NODEFINE" | "NOEX" | "NOEXIT" | "NOSQL" | "NOSQLIMS" | "NOWD" | "NOWORD", None) => Effect::None,
+        ("NOADATA" | "NOCICS" | "NODEF" | "NODEFINE" | "NOEX" | "NOEXIT" | "NOMD" | "NOMDECK" | "NOSQL" | "NOSQLIMS" | "NOWD" | "NOWORD", None) => Effect::None,
         (name, _) if without_no(name, IBM_WITHOUT_EFFECT) => Effect::None,
         (
-            "AR" | "ARITH" | "CURR" | "CURRENCY" | "DEF" | "DEFINE" | "DISPSIGN" | "DS" | "INTDATE" | "JAVAIOP" | "LP" | "NS" | "NSYMBOL" | "OPTFILE" | "OUT"
+            "AR" | "ARITH" | "CURR" | "CURRENCY" | "DEF" | "DEFINE" | "DISPSIGN" | "DS" | "INTDATE" | "JAVAIOP" | "JIOP" | "LP" | "NS" | "NSYMBOL" | "OPTFILE" | "OUT"
             | "OUTDD" | "PGMN" | "PGMNAME" | "QUA" | "QUALIFY" | "TRUNC" | "VLR" | "WD" | "WORD" | "XMLPARSE" | "XP",
             _,
         ) => Refused(""),
@@ -1840,8 +1853,7 @@ fn ibm(s: &Setting, _: &Rules) -> Effect {
 /// Programming Guide of 6.4): with ABD, the last of ABD and MSG, if the type is given, or no
 /// type of data, as then all are checked. With one other type alone it is not checked. With
 /// more than one and neither the type nor its NO the manual does not tell, so it can. Neither
-/// is done here: such numbers do not stop the program, and MSG, which only adds a message,
-/// does nothing.
+/// is done here (see NUMCHECK_ZONED), and MSG, which only adds a message, does nothing.
 fn numcheck_ends(arguments: &[String]) -> (bool, bool) {
     let name = |a: &String| a.split('(').next().unwrap_or_default().to_string();
     let ends = arguments.iter().rev().find_map(|a| match a.as_str() {
@@ -1856,6 +1868,21 @@ fn numcheck_ends(arguments: &[String]) -> (bool, bool) {
     };
     let ends = ends == Some(true);
     (ends && (checks("ZON") || checks("PAC")), ends && checks("BIN"))
+}
+
+/// Why NUMCHECK with ABD for zoned or packed numbers is refused. Such a number which is not valid ends the
+/// program here too (`run.invalid-zoned = "error"` of IBM), but where its value is read, which is not where
+/// NUMCHECK checks it: before each statement, for each sending item, alphanumeric ones moved to numbers with
+/// ALPHNUM, and with LAX some values count as valid ("NUMCHECK" in the Programming Guide of 6.4, SC27-8714-03,
+/// pp. 388-390).
+const NUMCHECK_ZONED: &str = "as a zoned or packed number which is not valid ends the program here where its value is read, \
+                              not where NUMCHECK checks it: before each statement for each sending item, with ALPHNUM and \
+                              LAX as the Enterprise COBOL 6.4 Programming Guide tells (SC27-8714-03, pp. 388-390)";
+
+/// [IBM] Whether the character cannot be the literal of CURRENCY ("CURRENCY" in the Programming Guide of 6.4,
+/// SC27-8714-03, p. 358).
+fn is_ibm_currency_refused(c: char) -> bool {
+    c.is_ascii_digit() || "ABCDEGNPRSUVXZ".contains(c.to_ascii_uppercase()) || " *+-/,.;()\"=".contains(c)
 }
 
 /// [MF] Whether CURRENCY-SIGN cannot name the character, as it is a symbol of PICTURE (HRCDRHCDIR2B), by the
@@ -3794,7 +3821,7 @@ mod tests {
         assert_eq!(cbl("TRUNC(BIN) TRUNC(STD)").rules.run.cuts_binaries, Some(true));
         assert_eq!(cbl("LP(64)").rules.storage.address, Some(8));
         assert!(cbl("INITIAL").is_initial && !cbl("INITIAL NOINITIAL").is_initial);
-        assert_eq!(cbl("CURR(\"E\")").currency, Some('E'));
+        assert_eq!(cbl("CURR(\"F\")").currency, Some('F'));
         assert_eq!(cbl("NSYMBOL(DBCS)").n_is_dbcs, Some(true));
         assert_eq!(Settings::new(Rules::of(Dialect::Ibm)).n_is_dbcs, None);
         // As Micro Focus has it without the directive.
@@ -3827,7 +3854,8 @@ mod tests {
         }
         for wrong in ["NUMCHECK(ZON,ABD)", "NC(PAC,ABD)", "NC(ZON(LAX),PAC,NOBIN,ABD)", "NC(NOZON,BIN,ABD,NOBIN)"] {
             let all = refusals(Dialect::Ibm, Line::Process(wrong.into()), Place::BeforeAll);
-            assert_eq!(all, [format!("not supported: the option {wrong}, as zoned and packed numbers which are not valid do not stop the program here")]);
+            assert_eq!(all, [format!("not supported: the option {wrong}, {NUMCHECK_ZONED}")]);
+            assert!(all[0].contains("ends the program here where its value is read") && all[0].contains("SC27-8714-03, pp. 388-390"), "{all:?}");
         }
         for wrong in ["EXIT(INEXIT(A))", "TRUNC", "TRUNC(X)", "WORD(ABCD)", "SQL('DEC(31)')"] {
             let all = refusals(Dialect::Ibm, Line::Process(wrong.into()), Place::BeforeAll);
@@ -3845,6 +3873,32 @@ mod tests {
         let set = refusals(Dialect::Ibm, Line::Set("TRUNC".into()), Place::BeforeAll);
         assert_eq!(set, ["not supported: the option TRUNC, as the compiler has no SET directive"]);
         assert_eq!(refusals(Dialect::Ibm, Line::Other("PROPAGATE".into()), Place::InProgram), ["not supported: the directive PROPAGATE"]);
+    }
+
+    /// Enterprise COBOL 6.4 Programming Guide, SC27-8714-03: MDECK "cannot" be in a PROCESS or CBL statement
+    /// (p. 386); NOJAVAIOP is the default of JAVAIOP (p. 379); the literal of CURRENCY is one character which
+    /// is not a digit, one of A, B, C, D, E, G, N, P, R, S, U, V, X, Z, the space or * + - / , . ; ( ) " = (p. 358).
+    #[test]
+    fn ibm_mdeck_javaiop_currency_sc27_8714_03_pages_358_379_386() {
+        for option in ["MDECK", "MD", "MDECK(NOCOMPILE)", "MD(C)"] {
+            let all = refusals(Dialect::Ibm, Line::Process(option.into()), Place::BeforeAll);
+            assert_eq!(all, [format!("not supported: the option {option}, which cannot be in a PROCESS or CBL statement (Enterprise COBOL 6.4 Programming Guide, SC27-8714-03, p. 386)")]);
+        }
+        assert_eq!(cbl("NOMDECK NOMD").rules, Rules::of(Dialect::Ibm));
+        assert_eq!(cbl("NOJAVAIOP NOJIOP").rules, Rules::of(Dialect::Ibm));
+        for option in ["JAVAIOP(JAVA64)", "JIOP(OUTPATH('/u/x'))"] {
+            let all = refusals(Dialect::Ibm, Line::Process(option.into()), Place::BeforeAll);
+            assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {option}")), "{all:?}");
+        }
+        for sign in ["#", "F", "L", "W", "@"] {
+            assert_eq!(cbl(&format!("CURRENCY('{sign}')")).currency, sign.chars().next(), "{sign}");
+        }
+        for sign in ["A", "a", "B", "C", "D", "E", "G", "N", "P", "R", "S", "U", "V", "X", "Z", "0", "9", " ", "*", "+", "-", "/", ",", ".", ";", "(", ")", "\"", "="] {
+            let option = if sign == "\"" { "CURRENCY('\"')".to_string() } else { format!("CURRENCY('{sign}')") };
+            let all = refusals(Dialect::Ibm, Line::Process(option.clone()), Place::BeforeAll);
+            assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {option}, as the literal must not be")), "{sign}: {all:?}");
+            assert!(all[0].ends_with("(Enterprise COBOL 6.4 Programming Guide, SC27-8714-03, p. 358)"), "{all:?}");
+        }
     }
 
     #[test]
