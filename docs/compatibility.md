@@ -3326,7 +3326,9 @@ The options of the CICS translator are in [cics.md](cics.md#translator-options):
 - `DLI` and `EXECDLI` (GUID-32A6B455) are taken.
 - `OPT` and `NOOPT` are taken without effect (CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, 1991, p. 15).
 - With `NOLINKAGE`, a program with parameters is refused when CICS enters it; `CALL` passes the arguments as they are. What a program reads of the EIB through records of its own is told by position in the EIB (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 38-39).
-- `SYSEIB`, `NOLENGTH`, `EXCI`, `CPSM`, `FUNCTION` and `OPTION` are refused, each with its page (HRCORHCPRE02, HRCORHCPRE05, HRCORHCPRE07).
+- `NOLENGTH` is executed: a command that leaves out `LENGTH` but has a data area is refused (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 91; Application Programming Reference SC34-7402-00, p. 10).
+- `FUNCTION=NOOP` makes a command that Enterprise Developer does not support do nothing, and `FUNCTION=ABEND` makes it abend with `FUNC` (HRCORHCPRE02, HCOMCMDEVES009). `OPTION` is taken without effect (HRCORHCPRE05): no page names an option of a supported command that it governs. For Micro Focus, the options of the API reference that the pages of Enterprise Developer do not list (`UOW` of `DEQ`, `BYTEOFFSET`, `EXECUTABLE`, `NOSUSPEND` of `READNEXT`, `READPREV`, `REWRITE`) are refused, as no page says whether they are not valid (COBEC1210E) or not supported (COBEC1213E).
+- `SYSEIB`, `EXCI` and `CPSM` are refused, each with its page (HRCORHCPRE07 for `EXCI=YES`).
 - Tests: `crates/cobaltite-rules/tests/cics_translator.rs`, `crates/cobaltite-interp/tests/cics_options.rs`, `crates/cobaltite-semantics/tests/calls.rs`.
 
 For Micro Focus, directives also come from outside the source, in the order of its manual (GUID-BC811861 of Visual COBOL 8.0). These are only for the dialect of Micro Focus; with another one they are refused. How they set the format is told below. In a project, the current folder is that of the project.

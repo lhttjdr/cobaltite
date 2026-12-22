@@ -353,6 +353,14 @@ pub struct Settings {
     /// LINKAGE=YES of CICSECM of Enterprise Developer (HRCORHCPRE04). `false` with NOLINKAGE (p. 91) or LINKAGE=NO.
     /// See `cics_header` in cobaltite-ir.
     pub cics_linkage: bool,
+    /// LENGTH of the translator of CICS TS, the default: it makes a length for a command which leaves out LENGTH but
+    /// has a data area (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 89; Application Programming
+    /// Reference SC34-7402-00, p. 10). `false` with NOLENGTH (p. 91): then such a command is refused, see `cics` in
+    /// cobaltite-ir.
+    pub cics_default_length: bool,
+    /// FUNCTION of CICSECM of Enterprise Developer (HRCORHCPRE02): what becomes of a command which its preprocessor
+    /// does not support. `None`, the default, is an error of the compiler; such a command is refused here then.
+    pub cics_ecm_function: Option<CicsUnsupported>,
     /// DECLARE"1" of Micro Focus (GUID-7A717371): the items of DECLARE are in the LOCAL-STORAGE SECTION, and keep what
     /// they have from one entry into their section or paragraph to the next. DECLARE"2", the default, allocates them
     /// anew at each.
@@ -370,6 +378,21 @@ pub struct Settings {
     /// cobaltite-ir, which is the default of 4 bytes where addresses have 4 bytes. A given "4" stays `Some(4)`, so
     /// that addresses of 8 bytes refuse it as they refuse "1" to "3" (HRCDRHCDIR47, HRLHLHPDF804).
     pub literal_value_size: Option<usize>,
+}
+
+/// FUNCTION of CICSECM of Enterprise Developer 11.0: a command which the preprocessor does not support abends at run
+/// time (ABEND) or is a comment (NOOP) (HRCORHCPRE02).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CicsUnsupported {
+    Abend,
+    Noop,
+}
+
+/// What CICSECM(...) gives: LINKAGE and FUNCTION, each if it is given (HRCORHCPRE01).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct CicsEcm {
+    linkage: Option<bool>,
+    function: Option<CicsUnsupported>,
 }
 
 /// The compilers whose options are known here.
@@ -729,11 +752,11 @@ enum Effect {
     /// COMP without a value (`true`) and NOCOMP (HRCDRHCDIR1Z).
     CompOverflow(bool),
     PreserveCase(bool),
-    /// LINKAGE or NOLINKAGE of the translator of CICS, if one is given.
-    CicsLinkage(Option<bool>),
-    /// CICSECM of Enterprise Developer, with LINKAGE=YES or NO if it is given, or NOCICSECM (`None`, which makes it
-    /// LINKAGE again); neither can be in `$SET`.
-    CicsEcm(Option<Option<bool>>),
+    /// LINKAGE or NOLINKAGE, and LENGTH or NOLENGTH, of the translator of CICS, if they are given.
+    CicsTranslator { linkage: Option<bool>, length: Option<bool> },
+    /// CICSECM of Enterprise Developer, with LINKAGE=YES or NO, FUNCTION and OPTION if they are given, or NOCICSECM
+    /// (`None`, which makes them the defaults again); neither can be in `$SET`.
+    CicsEcm(Option<CicsEcm>),
     DeclareInLocalStorage(bool),
     DisplayAt(Option<(u8, u8)>),
     /// DIALECT of Micro Focus: its name, and the directives which it sets, as after `$SET`.
@@ -922,6 +945,8 @@ impl Settings {
             checks_parameter_count: true,
             preserves_case: true,
             cics_linkage: true,
+            cics_default_length: true,
+            cics_ecm_function: None,
             declare_in_local_storage: false,
             display_at: None,
             cobsql: None,
@@ -1248,15 +1273,21 @@ impl Settings {
             Effect::CommandLineLinkage(gets) => self.command_line_linkage = gets,
             Effect::ParameterCountCheck(checks) => self.checks_parameter_count = checks,
             Effect::PreserveCase(keeps) => self.preserves_case = keeps,
-            Effect::CicsLinkage(linkage) => self.cics_linkage = linkage.unwrap_or(self.cics_linkage),
+            Effect::CicsTranslator { linkage, length } => {
+                self.cics_linkage = linkage.unwrap_or(self.cics_linkage);
+                self.cics_default_length = length.unwrap_or(self.cics_default_length);
+            }
             // "$SET: なし" (HRCDRHCDIR9K of Enterprise Developer 11.0).
             Effect::CicsEcm(_) if place != Place::Outside => {
                 return Err(refused(&format!("the option {}", s.text), "in the source, as its page does not let it be in $SET (HRCDRHCDIR9K)"));
             }
-            Effect::CicsEcm(Some(linkage)) => self.cics_linkage = linkage.unwrap_or(self.cics_linkage),
-            // NOCICSECM is the default (HRCDRHCDIR9K), and so is LINKAGE=YES with it: what CICSECM(LINKAGE=NO) set before
-            // is gone.
-            Effect::CicsEcm(None) => self.cics_linkage = true,
+            Effect::CicsEcm(Some(ecm)) => {
+                self.cics_linkage = ecm.linkage.unwrap_or(self.cics_linkage);
+                self.cics_ecm_function = ecm.function.or(self.cics_ecm_function);
+            }
+            // NOCICSECM is the default (HRCDRHCDIR9K), and so are LINKAGE=YES and no FUNCTION or OPTION with it: what
+            // CICSECM(...) set before is gone.
+            Effect::CicsEcm(None) => (self.cics_linkage, self.cics_ecm_function) = (true, None),
             Effect::DeclareInLocalStorage(keeps) => self.declare_in_local_storage = keeps,
             Effect::DisplayAt(colours) => self.display_at = colours,
             Effect::LengthFromCatalog(from_catalog) => self.length_from_catalog = from_catalog,
@@ -1915,12 +1946,12 @@ fn zero_lengths(suboption: &str) -> Option<bool> {
 /// in the Application Programming Guide of CICS TS 5.3 (SC34-7401-00, pp. 86-94), with their abbreviations: the
 /// listing, the messages, the line numbers, EDF, the release of COBOL which the code is made for, the CBL card and
 /// the quotes of the code which the translator makes. SP and FEPI only let it take the system commands and those of
-/// FEPI (pp. 88, 94), which are refused here in any case; LENGTH is the default (p. 89); DLI lets it take EXEC DLI
-/// (p. 87), which is executed here with or without it. OPT and NOOPT are not on these pages, but on p. 15 of the
-/// CICS/MVS 2.1.2 Application Programmer's Reference (SC33-0512-1, 1991): OPT makes the translator put SERVICE RELOAD
-/// statements for the EIB and DFHCOMMAREA, for the optimization of the compiler, which changes nothing here.
+/// FEPI (pp. 88, 94), which are refused here in any case; DLI lets it take EXEC DLI (p. 87), which is executed here
+/// with or without it. OPT and NOOPT are not on these pages, but on p. 15 of the CICS/MVS 2.1.2 Application
+/// Programmer's Reference (SC33-0512-1, 1991): OPT makes the translator put SERVICE RELOAD statements for the EIB and
+/// DFHCOMMAREA, for the optimization of the compiler, which changes nothing here.
 const CICS_WITHOUT_EFFECT: &[&str] = &[
-    "APOST", "CBL", "CBLCARD", "CICS", "CO2", "CO3", "COBOL2", "COBOL3", "DEBUG", "DLI", "EDF", "F", "FEPI", "FLAG", "LC", "LENGTH", "LINECOUNT",
+    "APOST", "CBL", "CBLCARD", "CICS", "CO2", "CO3", "COBOL2", "COBOL3", "DEBUG", "DLI", "EDF", "F", "FEPI", "FLAG", "LC", "LINECOUNT",
     "NATLANG", "NUM", "OP", "OPT", "OPTIONS", "Q", "QUOTE", "S", "SEQ", "SOURCE", "SP", "SPACE", "SPIE", "VBREF", "XREF",
 ];
 
@@ -1930,51 +1961,59 @@ const CICS_NO_FORMS: &[&str] = &[
 ];
 
 /// The options of the translator of CICS TS, in CICS('...') or XOPTS(...). LINKAGE and NOLINKAGE change where the
-/// EIB and DFHCOMMAREA are, see [`Settings::cics_linkage`]; of more than one the last counts (CICS TS 5.3
-/// Application Programming Guide SC34-7401-00, p. 96). Those which change what a program does otherwise are refused
-/// with their pages, and so are those for other languages.
+/// EIB and DFHCOMMAREA are, see [`Settings::cics_linkage`]; LENGTH, the default (p. 89), and NOLENGTH (p. 91) whether
+/// the translator makes a length for a command which leaves out LENGTH, see [`Settings::cics_default_length`]; of more
+/// than one the last counts (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 96). Those which change what
+/// a program does otherwise are refused with their pages, and so are those for other languages.
 fn cics_translator(words: impl Iterator<Item = String>) -> Effect {
-    let mut linkage = None;
+    let (mut linkage, mut length) = (None, None);
     for word in words {
         let name = word.split('(').next().unwrap_or_default().to_string();
         match name.as_str() {
             "LINKAGE" | "LIN" => linkage = Some(true),
             "NOLINKAGE" => linkage = Some(false),
+            "LENGTH" => length = Some(true),
+            "NOLENGTH" => length = Some(false),
             "SYSEIB" => return Refused("as with SYSEIB the commands do not update the EIB of the program and act as with NOHANDLE, which is not done here (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 94)"),
-            "NOLENGTH" => return Refused("as with NOLENGTH no LENGTH is made for a command which leaves it out, which is not done here (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 91)"),
             "EXCI" => return Refused("as the commands of the External CICS Interface, for batch programs, are not executed here (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 88)"),
             "CPSM" => return Refused("as EXEC CPSM is not executed here (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 87)"),
             _ if CICS_WITHOUT_EFFECT.contains(&name.as_str()) || CICS_NO_FORMS.contains(&name.as_str()) => {}
             _ => return Refused("as it is no option of the translator for COBOL which is taken here (CICS TS 5.3 Application Programming Guide SC34-7401-00, pp. 86-94)"),
         }
     }
-    Effect::CicsLinkage(linkage)
+    Effect::CicsTranslator { linkage, length }
 }
 
 /// The options of CICSECM of Enterprise Developer 11.0 (HRCORHCPRE01), each `option=setting`: LINKAGE (or LINK)
 /// =YES|NO (or Y|N) as LINKAGE and NOLINKAGE of CICS TS (HRCORHCPRE04); EXECDLI lets the preprocessor take EXEC DLI
 /// (GUID-32A6B455), which is executed here with or without it; EXCI=NO is the default. HIDE and SEVERITY change only
 /// the messages of the preprocessor (HRCORHCPRE03, HRCORHCPRE06): what it rejects is refused here in any case.
-/// FUNCTION and OPTION make commands and options which it does not support abend or be ignored (HRCORHCPRE02,
-/// HRCORHCPRE05), and EXCI=YES is for programs which call CICS from outside (HRCORHCPRE07): these are refused.
+/// FUNCTION=ABEND|NOOP and OPTION=ABEND|NOOP|IGNORE tell what becomes of commands and options which it does not
+/// support (HRCORHCPRE02, HRCORHCPRE05), see [`Settings::cics_ecm_function`] and `cics` in cobaltite-ir. EXCI=YES is
+/// for programs which call CICS from outside (HRCORHCPRE07): refused.
 fn cics_ecm(s: &Setting) -> Effect {
-    let mut linkage = None;
+    let mut ecm = CicsEcm::default();
     for each in s.arguments.iter().flat_map(|a| a.split(',')).map(str::trim).filter(|o| !o.is_empty()) {
         let (option, setting) = each.split_once('=').map_or((each, ""), |(o, v)| (o.trim(), v.trim()));
         let is_message = |n: &str| n.len() >= 4 && n[..4].chars().all(|c| c.is_ascii_digit()) && ("1000".."2000").contains(&&n[..4]);
         match (option, setting) {
-            ("LINKAGE" | "LINK", "YES" | "Y") => linkage = Some(true),
-            ("LINKAGE" | "LINK", "NO" | "N") => linkage = Some(false),
+            ("LINKAGE" | "LINK", "YES" | "Y") => ecm.linkage = Some(true),
+            ("LINKAGE" | "LINK", "NO" | "N") => ecm.linkage = Some(false),
             ("EXECDLI", "") | ("EXCI", "NO") => {}
             ("HIDE", n) if n.len() == 4 && is_message(n) => {}
             ("SEVERITY", n) if n.len() == 5 && is_message(n) && matches!(&n[4..], "I" | "W" | "E" | "S") => {}
             ("EXCI", "YES") => return Refused("with EXCI=YES, as the commands of the External CICS Interface, for programs which call CICS from outside, are not executed here (HRCORHCPRE07)"),
-            ("FUNCTION", "ABEND" | "NOOP") => return Refused("with FUNCTION, as commands which the preprocessor does not support are refused here, neither made to abend nor ignored (HRCORHCPRE02)"),
-            ("OPTION", "ABEND" | "NOOP" | "IGNORE") => return Refused("with OPTION, as options which the preprocessor does not support would be executed here where it ignores them or abends (HRCORHCPRE05)"),
+            ("FUNCTION", "ABEND") => ecm.function = Some(CicsUnsupported::Abend),
+            ("FUNCTION", "NOOP") => ecm.function = Some(CicsUnsupported::Noop),
+            // What OPTION governs are the options which the preprocessor does not support (HRCORHCPRE05, COBEC1213E). Those
+            // which are executed here are on its pages, and those which are not are refused, also those which the pages
+            // do not list at all, as no page tells whether they are not valid (COBEC1210E) or not supported: see `cics` in
+            // cobaltite-ir. So it changes nothing here.
+            ("OPTION", "ABEND" | "NOOP" | "IGNORE") => {}
             _ => return Refused("as its pages have no such option or setting (HRCORHCPRE01 to HRCORHCPRE07)"),
         }
     }
-    Effect::CicsEcm(Some(linkage))
+    Effect::CicsEcm(Some(ecm))
 }
 
 fn without_no(name: &str, all: &[&str]) -> bool {

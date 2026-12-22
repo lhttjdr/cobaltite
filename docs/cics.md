@@ -135,7 +135,7 @@ refuses `EXEC CICS`.
 
 ## Translator options
 
-Options of the CICS translator are executed where they change what a program does, which only `LINKAGE` and `NOLINKAGE` do here. The others that would change it are refused, each with its page. Options that only affect the listing, the messages or EDF have no effect.
+Options of the CICS translator are executed where they change what a program does: `LINKAGE` and `NOLINKAGE`, `NOLENGTH`, and `FUNCTION` of `CICSECM`. The others that would change it are refused, each with its page. Options that only affect the listing, the messages or EDF have no effect.
 
 Where the options are written:
 
@@ -148,16 +148,19 @@ Where the options are written:
 | --- | --- |
 | `LINKAGE`, `LIN` (p. 89); `LINKAGE=YES`, `LINK=Y` (HRCORHCPRE04) | ✔ the default: the names of the EIB are there, and `DFHCOMMAREA` is the first parameter |
 | `NOLINKAGE` (p. 91); `LINKAGE=NO`, `LINK=N` (HRCORHCPRE04) | ✔ the translator declares neither the EIB nor `DFHCOMMAREA`. The program declares its own records and reaches them with `ADDRESS EIB` and `ADDRESS COMMAREA` |
+| `LENGTH` (p. 89) | ✔ the default: a command that leaves out `LENGTH` gets the length of its data area |
+| `NOLENGTH` (p. 91) | ✔ a command that leaves out `LENGTH` but has a data area is refused, see [below](#nolength) |
+| `FUNCTION=NOOP` (HRCORHCPRE02) | ✔ a command that Enterprise Developer does not support is a comment and does nothing, see [below](#function-and-option-of-cicsecm) |
+| `FUNCTION=ABEND` (HRCORHCPRE02); abend code `FUNC` (HCOMCMDEVES009) | ✔ a command that Enterprise Developer does not support abends with `FUNC` when it is executed |
+| `OPTION=NOOP`, `IGNORE`, `ABEND` (HRCORHCPRE05) | ✔ taken, without effect: no page names an option of a supported command that it governs, and the options the pages do not list are refused for Micro Focus, see [below](#function-and-option-of-cicsecm) |
 | `DLI` (p. 87); `EXECDLI` (GUID-32A6B455) | ✔ `EXEC DLI` is executed with or without them |
 | `SP`, `FEPI` (pp. 88, 94) | ✔ no effect: they only let the translator accept the system commands and the FEPI commands, which are refused here anyway |
 | `HIDE=nnnn`, `SEVERITY=nnnnX` (HRCORHCPRE03, HRCORHCPRE06) | ✔ no effect: they only change messages, and whatever the preprocessor rejects is refused here anyway |
-| `APOST`, `QUOTE`, `CBLCARD`, `COBOL2`, `COBOL3`, `DEBUG`, `EDF`, `FLAG`, `LENGTH`, `LINECOUNT`, `NATLANG`, `NUM`, `OPTIONS`, `SEQ`, `SOURCE`, `SPACE`, `SPIE`, `VBREF`, `XREF`, with their abbreviations and the `NO` forms the guide gives (pp. 86-94); `EXCI=NO` | ✔ no effect |
+| `APOST`, `QUOTE`, `CBLCARD`, `COBOL2`, `COBOL3`, `DEBUG`, `EDF`, `FLAG`, `LINECOUNT`, `NATLANG`, `NUM`, `OPTIONS`, `SEQ`, `SOURCE`, `SPACE`, `SPIE`, `VBREF`, `XREF`, with their abbreviations and the `NO` forms the guide gives (pp. 86-94); `EXCI=NO` | ✔ no effect |
 | `OPT`, `NOOPT`: not in the guide of 5.3, but in the CICS/MVS 2.1.2 Application Programmer's Reference (SC33-0512-1, 1991, p. 15) | ✔ no effect: `OPT` only makes the translator generate `SERVICE RELOAD` statements for the EIB and `DFHCOMMAREA`, for the optimizing compiler |
 | `SYSEIB` (p. 94) | ✘ commands would not update the EIB of the program and would act as with `NOHANDLE` |
-| `NOLENGTH` (p. 91) | ✘ no `LENGTH` would be generated for a command that leaves it out |
 | `EXCI` (p. 88); `EXCI=YES` (HRCORHCPRE07) | ✘ the commands of the External CICS Interface, for batch programs |
 | `CPSM` (p. 87) | ✘ `EXEC CPSM` |
-| `FUNCTION=ABEND`, `NOOP` (HRCORHCPRE02); `OPTION=ABEND`, `NOOP`, `IGNORE` (HRCORHCPRE05) | ✘ unsupported commands or options would abend or be ignored. Cobaltite refuses unsupported commands, and an option that Enterprise Developer ignores may be executed here |
 | options for other languages (`GRAPHIC`, `MARGINS`, `LEASM`, `PROLOG`, `GDS`), `DBCS`, and names the pages do not have | ✘ |
 
 What `NOLINKAGE` and `LINKAGE=NO` require:
@@ -185,6 +188,34 @@ What a program reads of the EIB through records of its own is found by where it 
   - Refused before the run: an address of the EIB passed as a value. `ADDRESS OF` a field of the EIB anywhere (`BY VALUE ADDRESS OF EIBTRNID`); a pointer from `ADDRESS EIB` passed BY REFERENCE or BY VALUE, and `ADDRESS OF` a record that has the address of the EIB, as in the item above on records.
 
 Tests: `crates/cobaltite-rules/tests/cics_translator.rs` (each option), `crates/cobaltite-interp/tests/cics_options.rs` (what `LINKAGE`, `NOLINKAGE`, `DLI` and `EXECDLI` do to a program, `CALL`, `LINK` and `XCTL` with `NOLINKAGE`, and records of the program's own over the EIB, the EIB passed outside the run), `crates/cobaltite-semantics/tests/calls.rs` (`commareas_with_nolinkage_apg_page_91_hrcorhcpre04`) and, compiled as run, `apps/cobaltite-cli/tests/compile/cics-nolinkage-mf.cbl`, `cics-eib-argument-mf.cbl`, `cics-eib-field-mf.cbl`, `cics-eib-inside-mf.cbl`, `cics-eib-down-mf.cbl`, `cics-eib-before-mf.cbl`, `cics-eib-outside-mf.cbl`, `cics-eib-on-mf.cbl`, `cics-eib-unit-mf.cbl`, `cics-eib-sqllib-mf.cbl`, `cics-eib-invoke-mf.cbl` and `cics-eib-xctl-mf.cbl`.
+
+### NOLENGTH
+
+With `NOLENGTH` a command that leaves out `LENGTH` but has a data area is refused, as CICS would get no length. Commands with `LENGTH`, and commands without a data area, run as with `LENGTH`, the default.
+
+- `NOLENGTH` "instructs the translator not to generate a default length if the LENGTH option is omitted" (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 91).
+- The translator "defaults certain lengths, if the NOLENGTH translator option is not specified. This means they are optional in programs that specify data areas. In C, all LENGTH options must be specified" (Application Programming Reference SC34-7402-00, p. 10).
+- The data areas are `FROM`, `INTO`, `COMMAREA`, `BINARY`, `VALUE`, `SYMBOLLIST`, `STATUSTEXT`, `HTTPHEADER`, `FORMFIELD` and `QUERYPARM`, each with the length options of its page: `LENGTH` or `FLENGTH` in general; in the `WEB` commands `FROMLENGTH` of `FROM`, `STATUSLEN` (or `LENGTH`) of `STATUSTEXT`, `VALUELENGTH` of `VALUE` and `NAMELENGTH` of `HTTPHEADER`, `FORMFIELD` and `QUERYPARM`; `LISTLENGTH` of `SYMBOLLIST` of `DOCUMENT CREATE`. `TEXT` of `SEND TEXT` is a word of the command, not a data area.
+- `RESOURCE` of `ENQ` and `DEQ` without `LENGTH` is the address of the area (APR p. 200), so these commands are not refused.
+- `FLENGTH` of the container commands, which have no `LENGTH`, is refused when left out as well: the pages speak only of "certain lengths" and do not say whether `NOLENGTH` stops the translator from generating `FLENGTH`.
+- `SEND MAP` without `FROM`, `MAPONLY` and `LENGTH` is refused too: then the data area "defaults to the name of the map suffixed with an O" (APR, `SEND MAP`), and no page says whether the translator generates its length with `NOLENGTH`.
+- Tests: `nolength_apg_page_91_apr_page_10`, `length_and_nolength_cics_ts_apg_pages_89_91_96`.
+
+### FUNCTION and OPTION of CICSECM
+
+`FUNCTION` and `OPTION` of `CICSECM` say what becomes of commands and options that the preprocessor of Enterprise Developer does not support. `FUNCTION=NOOP` and `FUNCTION=ABEND` are executed exactly. `OPTION` is taken but changes nothing here, as every option that it could govern is refused anyway.
+
+- `FUNCTION=NOOP` treats an unsupported command as a comment, "コメントとして扱う" (HRCORHCPRE02): it does nothing here.
+  - Unsupported commands are those marked "command not supported" in [cics-support.tsv](../reference/README.md), 237 of them, such as `ROUTE` (HRRHCAPIAR0Q), `DELETE COUNTER` (HRRHCAPIAD0C) and the SPI commands of GUID-8E9BC9BF.
+  - A command that Enterprise Developer supports but Cobaltite does not execute, such as `INQUIRE FILE` (HRRHCAPISI0R), stays refused.
+- `FUNCTION=ABEND` makes an unsupported command abend at run time, "実行時に異常終了する" (HRCORHCPRE02), with the abend code `FUNC`: "サポートされていない CICS API 関数を要求すると、FUNC 異常終了コードが発行されます", from executing such a command with `/CICSECM(FUNCTION=ABEND)` (HCOMCMDEVES009 of Enterprise Developer 11.0). The command abends here as `ABEND ABCODE('FUNC')` does, when it is executed; `RESP` and `NOHANDLE` do not stop an abend.
+- `OPTION=NOOP`, `IGNORE` and `ABEND` act on options that the preprocessor does not support: without `OPTION` such an option is an error of the compiler (HRCORHCPRE05). Its messages tell three kinds of options apart:
+  - "option is ignored" (COBEC0019I, COBEC1214I): treated as comments, with or without `OPTION`. These are the options marked 構文チェック in cics-support.tsv; they do nothing here either.
+  - "option not supported" (COBEC0020W, COBEC1213E): a comment, an abend or a no-op, as `OPTION` says. No option row of cics-support.tsv is marked so; 構文許容 is only on the options of unsupported commands.
+  - "is not a valid option" (COBEC0021E, COBEC1210E): an error.
+- So no page names an option of a supported command that `OPTION` governs. The options that Cobaltite executes but the page of the command does not list (see [below](#enterprise-developer-of-micro-focus)) are either not valid or not supported, and no page says which. They are refused for Micro Focus, with or without `OPTION`: `UOW` of `DEQ` (HRRHCAPIAD0K), `BYTEOFFSET` of `GET CONTAINER` (HRRHCAPIAG0F), `EXECUTABLE` of `GETMAIN` (HRRHCAPIAG0I), `NOSUSPEND` of `READNEXT`, `READPREV` and `REWRITE` (HRRHCAPIAR02, HRRHCAPIAR03, HRRHCAPIAR0P). IBM takes them as the API reference of CICS has them.
+- A later `CICSECM` keeps what it does not set; `NOCICSECM` brings back the defaults.
+- Tests: `cicsecm_function_hrcorhcpre02_hcomcmdeves009`, `unlisted_options_cobec1210_cobec1213_hrcorhcpre05`, `cicsecm_function_and_option_hrcorhcpre02_05`.
 
 ## How it works
 
@@ -599,7 +630,7 @@ What this means for the commands of Cobaltite:
     shipped to it, see [function shipping](#function-shipping). `cics.conditions` can have another condition for such
     a command.
 - The pages do not list `UOW` of `DEQ`, `BYTEOFFSET` of `GET CONTAINER`, `NOSUSPEND` of `READNEXT`, `READPREV` and
-  `REWRITE`, and `EXECUTABLE` of `GETMAIN`. Cobaltite takes them as the API reference of CICS has them.
+  `REWRITE`, and `EXECUTABLE` of `GETMAIN`. For IBM, Cobaltite takes them as the API reference of CICS has them; for Micro Focus they are refused (see [FUNCTION and OPTION of CICSECM](#function-and-option-of-cicsecm)).
 - Enterprise Developer supports many options which are refused here, and commands. Of about 220 commands which the pages
   say are supported, 79 forms are executed here. [todo.md](todo.md) has this.
   - Options such as `SYSID` of `LINK` and `CANCEL` to a described remote system, `SET` of `SEND MAP`, the conversion of the data of

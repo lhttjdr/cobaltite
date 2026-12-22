@@ -2508,3 +2508,21 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
 - Visual COBOL 11.0 `GUID-BF6AE898`（NUMPROC）：NUMPROC"ACOS" 加 SPZERO 是严重错误 COBCH1266（这里 NUMPROC 已被拒绝）。取代 SPZERO 的 `HRCDRHCDIR98`（SIGN-FIXUP）只与 HOST-NUMMOVE、HOST-NUMCOMPARE 一起作用于 MOVE 和比较；阶段 Syntax check，$SET 最初の行。
 - Visual COBOL 11.0 的方言页（`HRCDRHCDIRB0` 到 `BC`、`GUID-890698BF`）和 Server Express 4.0 SP2 `cyadir.htm`：所有 DIALECT 都设置 NOSPZERO。
 - 未找到：本地 `reference/micro-focus` 的其他目录（Personal COBOL 1.1、Level II COBOL、Mainframe Express、Net Express 3.0 到 6.0、Visual COBOL 3.0 到 11.0 的语言参考，其中有 "Incompatible Data" `HRLHLHDPF60RU033` 和 RM 一章 `BKCGCGRMCIS002F*`）；`www.microfocus.com/documentation/{server-express/sx40,sx51,sx51ws02,sx20books,net-express/nx31books,nx40,nx50,nx51ws01}/…`（404）；Wayback CDX 中 `supportline.microfocus.com/documentation/books/*` 的 `cyadir`/`rhcdir64`（只有 `nx50`、`nx50ws03`、`sx50`、`oc41books`、`ocds4140`、`ocds42`、`sx2011sp1`、`sx20books`、`sx22sp1` 的快照；没有 `sx40`、`sx40sp2`、`sx51`、`nx40`）；网络搜索 "Micro Focus SPZERO compiler directive "space characters" numeric USAGE DISPLAY treated as zeros"、"SPZERO deprecated directive site:docs.rocketsoftware.com"、""SPZERO" Micro Focus community spaces numeric field comparison MOVE COMP-3"：没有页面列出涉及的语句，没有说明数字中夹杂的空格或单独符号位置上的空格会怎样，没有提到压缩十进制项，也没有提到同一运行单元中设置不同的程序。
+
+## IBM、GnuCOBOL 和 Micro Focus：审查中没有结果的指令（T0200，2026-12-22）
+
+T0200 审查被拒绝的 IBM、GnuCOBOL 和 OpenESQL 指令时，下列各项没有找到页面，仍被拒绝（报错）。
+
+- Micro Focus 的 `CBL` 和 `PROCESS` 语句：在 `reference/micro-focus/**/*.htm*` 中搜索 "CBL 文"、"PROCESS 文"、"CBL/PROCESS" 和 "PROCESS statement"，只找到 Enterprise Developer 5.0 到 11.0 目录（`mf-toc.html`）的条目，都与 Micro Focus 的指令无关。网络搜索只找到 IBM 的 PROCESS (CBL) 页面和 Micro Focus 的 `$SET` 页面（HHBUCHCOMP08）。
+- Micro Focus 的 `>>TURN`、`>>PROPAGATE`、`>>CALL-CONVENTION`、`LEAP-SECOND`：在 Visual COBOL 8.0 和 11.0（日文）的页面和 `toc.tsv` 中都没有。
+- IBM `SQL('...')` 的 Db2 SQL 处理选项（`APOSTSQL`、`DATE`、`DEC`、`STDSQL`、`CONNECT` 等）：`reference/` 中没有 Db2 for z/OS 手册；那个只读任务没有下载。
+
+## CICS：NOLENGTH，以及 CICSECM 的 FUNCTION 和 OPTION（T0229，2026-12-22）
+
+`NOLENGTH` 和 `CICSECM(FUNCTION=..., OPTION=...)` 的作用见 [cics.md](cics.md#nolength)。以下是查找记录。
+
+- CICS TS 5.3 Application Programming Guide SC34-7401-00：第 89 页（`LENGTH`）、第 91 页（`NOLENGTH`）、关于引用修改的 COBOL 说明（第 38 页）和 C 的说明 "In effect, NOLENGTH is implicit for C programs"（第 48 页）。
+- CICS TS 5.3 Application Programming Reference SC34-7402-00 第 10 页 "LENGTH options in CICS commands"：翻译器 "defaults certain lengths"；第 200 页，没有 `LENGTH` 时 `ENQ` 的 `RESOURCE` 是地址。
+- 未找到：`NOLENGTH` 是否也使翻译器不生成 `FLENGTH`（在两本书中搜索 "NOLENGTH"、"default length"、"FLENGTH"）。使用 `NOLENGTH` 时，省略 `FLENGTH` 的命令被拒绝（报错）。
+- Enterprise Developer 11.0（日文）：HRCORHCPRE02（`FUNCTION`）、HRCORHCPRE05（`OPTION`）、COBEC0016 和 COBEC0017（"an Unsupported Function abend call or a 'no-op' call"）、HCOMCMDEVES009（`FUNCTION=ABEND` 的异常终止码 `FUNC`）。不支持的命令是 `reference/micro-focus/other-books/cics-support.tsv` 中标为 "command not supported" 的命令。
+- `CICSECM(OPTION=...)` 涉及哪些选项（T0229 的预审）：HRCORHCPRE05 说的是 "サポートされていないオプション"；消息区分被忽略的选项（COBEC0019I、COBEC1214I："treated as comments"）、不受支持的选项（COBEC0020W、COBEC1213E：注释、异常终止或 no-op，"depending on the options specified by the user"）和无效的选项（COBEC0021E、COBEC1210E：错误）。cics-support.tsv 中受支持命令的选项是 完全サポート、部分的サポート 或 構文チェック；構文許容（620 行）只出现在不支持的命令的选项上。未找到：把受支持命令的某个选项列为不受支持的页面，或说明命令页面上没有的选项是无效还是不受支持的页面。Cobaltite 对 IBM 执行的这类六个选项，对 Micro Focus 被拒绝（报错）。

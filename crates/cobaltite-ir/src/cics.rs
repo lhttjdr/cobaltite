@@ -13,6 +13,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_runtime::{Decimal, Kind, Number, Signs, Repr};
 pub use cobaltite_runtime::cics::CicsCommand;
 use cobaltite_runtime::cics::{Command, Parts};
+use cobaltite_rules::options::CicsUnsupported;
 use cobaltite_semantics::{Definition, ItemId, Outcome, Reference, Section, Target};
 
 use crate::lower::Lowerer;
@@ -370,6 +371,70 @@ const EITHER: &[&[&str]] = &[
     &["INTO", "SET", "NODATA"],
 ];
 
+/// The commands which the preprocessor of Enterprise Developer 11.0 does not support: "command not supported" on their
+/// pages under CICS サポート コマンド (GUID-D2DCA8F6), with the commands of the SPI on CICS SPI 呼び出し (GUID-8E9BC9BF),
+/// as reference/micro-focus/other-books/cics-support.tsv lists them. The words after the first are options. What
+/// CICSECM(FUNCTION=...) makes of them is in [`Lowerer::cics`] (HRCORHCPRE02).
+const ED_UNSUPPORTED: &[&str] = &[
+    "ADD SUBEVENT", "BIF DIGEST", "BUILD ATTACH", "CHANGE PASSWORD", "CHANGE PHRASE", "CHECK ACQACTIVITY",
+    "CHECK ACQPROCESS", "CHECK ACTIVITY", "CHECK TIMER", "DEFINE ACTIVITY", "DEFINE COMPOSITE EVENT",
+    "DEFINE COUNTER", "DEFINE DCOUNTER", "DEFINE INPUT EVENT", "DEFINE PROCESS", "DEFINE TIMER", "DELETE ACTIVITY",
+    "DELETE COUNTER", "DELETE DCOUNTER", "DELETE EVENT", "DELETE TIMER", "ENDBROWSE ACTIVITY", "ENDBROWSE EVENT",
+    "ENDBROWSE PROCESS", "FEPI", "FORCE TIMER", "GET COUNTER", "GET DCOUNTER", "GETNEXT ACTIVITY", "GETNEXT EVENT",
+    "GETNEXT PROCESS", "ISSUE ABORT", "ISSUE ADD", "ISSUE COPY", "ISSUE END", "ISSUE ENDFILE", "ISSUE ENDOUTPUT",
+    "ISSUE EODS", "ISSUE ERASE", "ISSUE LOAD", "ISSUE NOTE", "ISSUE PASS", "ISSUE QUERY", "ISSUE RECEIVE",
+    "ISSUE REPLACE", "ISSUE SEND", "ISSUE WAIT", "LINK ACQACTIVITY", "LINK ACQPROCESS", "LINK ACTIVITY", "MONITOR",
+    "POINT", "QUERY COUNTER", "QUERY DCOUNTER", "RECEIVE MAP MAPPINGDEV", "RECEIVE PARTN", "REMOVE SUBEVENT",
+    "RESET ACQPROCESS", "RESET ACTIVITY", "RESUME", "RETRIEVE REATTACH", "RETRIEVE SUBEVENT", "REWIND COUNTER",
+    "REWIND DCOUNTER", "ROUTE", "RUN", "SEND MAP MAPPINGDEV", "SEND PARTNSET", "SIGNAL EVENT", "SPOOLOPEN ESCAPE",
+    "SPOOLOPEN INPUT", "SPOOLOPEN MAPNAME", "SPOOLOPEN REPORT SCS", "SPOOLOPEN REPORT T3270", "SPOOLOPEN RESUME",
+    "SPOOLREAD", "SPOOLWRITE MAPNAME", "START ATTACH", "STARTBROWSE ACTIVITY", "STARTBROWSE EVENT",
+    "STARTBROWSE PROCESS", "TEST EVENT", "TRACE", "UPDATE COUNTER", "UPDATE DCOUNTER", "WAIT EXTERNAL",
+    "WAIT JOURNALNAME", "WAIT SIGNAL", "WAIT TERMINAL", "WRITE JOURNALNAME", "WSACONTEXT BUILD",
+    "WSACONTEXT DELETE", "WSACONTEXT GET", "WSAEPR CREATE", "ACQUIRE TERMINAL", "COLLECT STATISTICS",
+    "CREATE CONNECTION", "CREATE CORBASERVER", "CREATE DB2CONN", "CREATE DB2ENTRY", "CREATE DB2TRAN", "CREATE DJAR",
+    "CREATE DOCTEMPLATE", "CREATE ENQMODEL", "CREATE FILE", "CREATE JOURNALMODEL", "CREATE LSRPOOL",
+    "CREATE MAPSET", "CREATE PARTITIONSET", "CREATE PARTNER", "CREATE PROCESSTYPE", "CREATE PROFILE",
+    "CREATE PROGRAM", "CREATE REQUESTMODEL", "CREATE SESSIONS", "CREATE TCPIPSERVICE", "CREATE TDQUEUE",
+    "CREATE TERMINAL", "CREATE TRANCLASS", "CREATE TRANSACTION", "CREATE TSMODEL", "CREATE TYPETERM",
+    "DISCARD AUTINSTMODEL", "DISCARD CONNECTION", "DISCARD CORBASERVER", "DISCARD DB2CONN", "DISCARD DB2ENTRY",
+    "DISCARD DB2TRAN", "DISCARD DJAR", "DISCARD ENQMODEL", "DISCARD FILE", "DISCARD JOURNALMODEL",
+    "DISCARD JOURNALNAME", "DISCARD PARTNER", "DISCARD PROCESSTYPE", "DISCARD PROFILE", "DISCARD REQUESTMODEL",
+    "DISCARD TDQUEUE", "DISCARD TERMINAL", "DISCARD TRANCLASS", "DISCARD TRANSACTION", "DISCARD TSMODEL",
+    "EXTRACT ATTACH", "EXTRACT LOGONMSG", "EXTRACT TCT", "INQUIRE ACTIVITYID", "INQUIRE ASSOCIATION",
+    "INQUIRE AUTINSTMODEL", "INQUIRE AUTOINSTALL", "INQUIRE BEAN", "INQUIRE BRFACILITY", "INQUIRE CFDTPOOL",
+    "INQUIRE CONTAINER", "INQUIRE CORBASERVER", "INQUIRE DB2CONN", "INQUIRE DB2ENTRY", "INQUIRE DB2TRAN",
+    "INQUIRE DELETSHIPPED", "INQUIRE DISPATCHER", "INQUIRE DJAR", "INQUIRE DSNAME", "INQUIRE DUMPDS", "INQUIRE ENQ",
+    "INQUIRE ENQMODEL", "INQUIRE EVENT", "INQUIRE EXCI", "INQUIRE EXITPROGRAM", "INQUIRE IRC",
+    "INQUIRE JOURNALMODEL", "INQUIRE JOURNALNAME", "INQUIRE JVMPOOL", "INQUIRE MODENAME", "INQUIRE MONITOR",
+    "INQUIRE PARTNER", "INQUIRE PROCESS", "INQUIRE PROCESSTYPE", "INQUIRE PROFILE", "INQUIRE REQUESTMODEL",
+    "INQUIRE RRMS", "INQUIRE STATISTICS", "INQUIRE STORAGE", "INQUIRE STREAMNAME", "INQUIRE SYSDUMPCODE",
+    "INQUIRE TCPIP", "INQUIRE TIMER", "INQUIRE TRACEDEST", "INQUIRE TRACEFLAG", "INQUIRE TRACETYPE",
+    "INQUIRE TRANDUMPCODE", "INQUIRE TSMODEL", "INQUIRE TSPOOL", "INQUIRE TSQNAME", "INQUIRE UOW",
+    "INQUIRE UOWDSNFAIL", "INQUIRE UOWENQ", "INQUIRE UOWLINK", "INQUIRE VOLUME", "INQUIRE VTAM", "INQUIRE WEB",
+    "PERFORM CORBASERVER", "PERFORM DELETSHIPPED", "PERFORM DJAR", "PERFORM ENDAFFINITY",
+    "PERFORM SECURITY REBUILD", "PERFORM STATISTICS RECORD", "RESYNC ENTRYNAME", "SET AUTOINSTALL",
+    "SET BRFACILITY", "SET CORBASERVER", "SET DB2CONN", "SET DB2ENTRY", "SET DB2TRAN", "SET DELETSHIPPED",
+    "SET DISPATCHER", "SET DSNAME", "SET DUMPDS", "SET ENQMODEL", "SET IRC", "SET JOURNALNAME", "SET JVMPOOL",
+    "SET MODENAME", "SET MONITOR", "SET PROCESSTYPE", "SET STATISTICS", "SET SYSDUMPCODE", "SET TCPIP",
+    "SET TRACEDEST", "SET TRACEFLAG", "SET TRACETYPE", "SET TRANDUMPCODE", "SET TSQNAME", "SET TSQUEUE", "SET UOW",
+    "SET UOWLINK", "SET VOLUME", "SET VTAM", "SET WEB",
+];
+
+/// Options which are executed here for IBM as the API reference of CICS has them, but which the page of the command in
+/// Enterprise Developer 11.0 does not list (docs/cics.md), with that page: refused for Micro Focus in [`Lowerer::cics`].
+fn unlisted_by_enterprise_developer(command: CicsCommand, option: &str) -> Option<&'static str> {
+    match (command, option) {
+        (CicsCommand::Deq, "UOW") => Some("HRRHCAPIAD0K"),
+        (CicsCommand::GetContainer, "BYTEOFFSET") => Some("HRRHCAPIAG0F"),
+        (CicsCommand::GetMain, "EXECUTABLE") => Some("HRRHCAPIAG0I"),
+        (CicsCommand::ReadNext, "NOSUSPEND") => Some("HRRHCAPIAR02"),
+        (CicsCommand::ReadPrevious, "NOSUSPEND") => Some("HRRHCAPIAR03"),
+        (CicsCommand::Rewrite, "NOSUSPEND") => Some("HRRHCAPIAR0P"),
+        _ => None,
+    }
+}
+
 pub use cobaltite_runtime::cics::{EibKind, CONDITIONS, EIB_FIELDS, EIB_SIZE, KEYS};
 
 /// For all of the PA and PF keys and CLEAR, but not ENTER.
@@ -635,6 +700,29 @@ impl Lowerer<'_> {
         let Some(s) = exec.child_named("cicsStatement") else { return unsupported(exec) };
         let Some(first) = s.child_named("command").map(|c| upper(&c)) else { return unsupported(exec) };
         let all = options(&s);
+        // FUNCTION of CICSECM: what becomes of a command which the preprocessor of Enterprise Developer does not
+        // support. Without it, the default, the compiler gives an error, and such a command is refused below.
+        if let Some(function) = self.program.settings.cics_ecm_function {
+            let is_it = |command: &&&str| {
+                let mut words = command.split(' ');
+                words.next() == Some(first.as_str()) && words.all(|w| all.iter().any(|o| o.0 == w))
+            };
+            if ED_UNSUPPORTED.iter().any(|c| is_it(&c)) {
+                if function == CicsUnsupported::Noop {
+                    // "サポートされていない関数をコメントとして扱う" (HRCORHCPRE02): nothing is done.
+                    return Ok(());
+                }
+                // "実行時に異常終了する" (HRCORHCPRE02), with the abend code FUNC: "これは、プリプロセッサによってサポート
+                // 対象外として識別された EXEC CICS コマンドの実行と /CICSECM(FUNCTION=ABEND) ... の指定によって発生します"
+                // (HCOMCMDEVES009). An abend is no condition, so RESP and NOHANDLE do not keep it off.
+                let code = self.alphanumeric_bytes_of("FUNC", &s)?;
+                let options = vec![("ABCODE".to_string(), CicsValue::Name(Operand::Text(code), 4))];
+                let command = Cics { text: text_of(&s), command: CicsCommand::Abend, function: [0x0e, 0x0c], options, resp: None, resp2: None, handled: false };
+                let then = self.block();
+                self.end(End::Cics { command: Box::new(command), then }, exec, then);
+                return Ok(());
+            }
+        }
         let fits = |f: &&Form| f.words[0] == first && f.words[1..].iter().all(|w| all.iter().any(|o| o.0 == *w));
         let Some(form) = COMMANDS.iter().find(fits) else {
             let is_known = COMMANDS.iter().any(|f| f.words[0] == first);
@@ -660,6 +748,19 @@ impl Lowerer<'_> {
                     let Some((option, want)) = form.option(option) else {
                         return error(node, format!("not supported: the option {option} of EXEC CICS {name}"));
                     };
+                    // An option of the API reference of CICS which the page of the command in Enterprise Developer does
+                    // not list. Its preprocessor reports an option which is not valid as an error (COBEC1210E), and one
+                    // which it does not support as an error too unless CICSECM has OPTION, which then makes it a comment
+                    // or an abend (COBEC1213E, HRCORHCPRE05). No page tells which of the two these are, so they are
+                    // refused for Micro Focus, with or without OPTION; IBM takes them as the API reference has them.
+                    if let Some(page) = unlisted_by_enterprise_developer(form.command, option).filter(|_| self.is_micro_focus()) {
+                        return error(node, format!(
+                            "not supported: the option {option} of EXEC CICS {name} for Micro Focus, as {page} of Enterprise Developer \
+                             does not list it, and no page tells whether its preprocessor takes it as an option which is not valid \
+                             (COBEC1210E), or as one which it does not support, an error without CICSECM(OPTION=...) and with it a \
+                             comment or an abend (COBEC1213E, HRCORHCPRE05)"
+                        ));
+                    }
                     if out.iter().any(|(o, _)| *o == option) {
                         return error(node, format!("{option} is there twice"));
                     }
@@ -692,6 +793,58 @@ impl Lowerer<'_> {
         };
         if let Some((a, b)) = needs_one.filter(|(a, b)| !given(a) && !given(b)) {
             return error(&s, format!("EXEC CICS {name} needs {a} or {b}"));
+        }
+        // With NOLENGTH the translator makes no length for a command which leaves it out but has a data area as its
+        // source or target (APG SC34-7401-00, p. 91): the length "must be specified" then, as in C (APR SC34-7402-00,
+        // p. 10), and CICS would get none. Each data area has the length options of its page: FROMLENGTH and
+        // STATUSLEN or LENGTH of STATUSTEXT, VALUELENGTH, and NAMELENGTH of HTTPHEADER, FORMFIELD and QUERYPARM of WEB;
+        // LISTLENGTH of SYMBOLLIST of DOCUMENT CREATE.
+        // Without LENGTH, RESOURCE of ENQ and DEQ is the address (APR p. 200), not a data area whose length is made.
+        // FLENGTH, of the commands which have no LENGTH, is refused as well: the pages speak of LENGTH, and of
+        // "certain lengths" which the translator makes (APR p. 10), but not of whether NOLENGTH keeps it from making
+        // FLENGTH.
+        if !self.program.settings.cics_default_length {
+            let pages = "(CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 91; Application Programming Reference SC34-7402-00, p. 10)";
+            let takes = |name: &str| form.options.iter().any(|(o, w)| *o == name && matches!(w, Count | OptCount));
+            let is_web = form.words[0] == "WEB";
+            // TEXT of SEND TEXT is no data area, but a word of the command.
+            let is_area = |name: &str| form.options.iter().any(|(o, w)| *o == name && matches!(w, Bytes | OptBytes));
+            let areas = ["FROM", "INTO", "COMMAREA", "TEXT", "BINARY", "VALUE", "SYMBOLLIST", "STATUSTEXT", "HTTPHEADER", "FORMFIELD", "QUERYPARM"];
+            for area in areas.into_iter().filter(|a| given(a) && is_area(a)) {
+                let lengths: &[&str] = match (area, is_web) {
+                    ("FROM", true) => &["FROMLENGTH"],
+                    ("HTTPHEADER" | "FORMFIELD" | "QUERYPARM", true) => &["NAMELENGTH"],
+                    ("STATUSTEXT", true) => &["STATUSLEN", "LENGTH"],
+                    ("VALUE", true) => &["VALUELENGTH"],
+                    ("SYMBOLLIST", _) if form.command == CicsCommand::DocumentCreate => &["LISTLENGTH"],
+                    _ => &["LENGTH", "FLENGTH"],
+                };
+                let taken: Vec<&str> = lengths.iter().copied().filter(|l| takes(l)).collect();
+                match taken.first() {
+                    None => {}
+                    Some(_) if taken.iter().any(|l| given(l)) => {}
+                    Some(&"FLENGTH") => {
+                        return error(&s, format!(
+                            "not supported: EXEC CICS {name} without FLENGTH, as with NOLENGTH the translator of CICS makes no LENGTH, \
+                             and no page tells whether it makes FLENGTH then {pages}"
+                        ));
+                    }
+                    Some(length) => {
+                        return error(&s, format!(
+                            "not supported: EXEC CICS {name} without {length}, as with NOLENGTH the translator of CICS makes no length \
+                             for {area}, which then has to be given {pages}"
+                        ));
+                    }
+                }
+            }
+            // Without FROM the name of the data area "defaults to the name of the map suffixed with an O" (APR, SEND MAP),
+            // and no page tells whether the translator makes its LENGTH then.
+            if form.command == CicsCommand::SendMap && !given("FROM") && !given("MAPONLY") && !given("LENGTH") {
+                return error(&s, format!(
+                    "not supported: EXEC CICS {name} without FROM and LENGTH, as with NOLENGTH the translator of CICS makes no \
+                     length, and no page tells whether it makes one for the record of the map which it takes for FROM {pages}"
+                ));
+            }
         }
         if form.command == CicsCommand::GetContainer {
             if !["INTO", "SET", "NODATA"].iter().any(|o| given(o)) {

@@ -2389,7 +2389,9 @@ CICS トランスレータのオプションは [cics.md](cics.md#トランス�
 - `DLI` と `EXECDLI`（GUID-32A6B455）は受け付けます。
 - `OPT` と `NOOPT` は効果なしで受け付けます（CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1、1991、15 ページ）。
 - `NOLINKAGE` では、パラメータを持つプログラムは CICS が入るときに拒否します。`CALL` は引数をそのまま渡します。プログラムが自分のレコードを通して EIB のどこを読むかは、EIB の中の位置で判定します（CICS TS 5.3 Application Programming Reference SC34-7402-00、38-39 ページ）。
-- `SYSEIB`、`NOLENGTH`、`EXCI`、`CPSM`、`FUNCTION`、`OPTION` は、それぞれのページを挙げて拒否します（HRCORHCPRE02、HRCORHCPRE05、HRCORHCPRE07）。
+- `NOLENGTH` を実行します：`LENGTH` を省き、データ域を持つコマンドは拒否します（CICS TS 5.3 Application Programming Guide SC34-7401-00、91 ページ；Application Programming Reference SC34-7402-00、10 ページ）。
+- `FUNCTION=NOOP` のとき、Enterprise Developer がサポートしないコマンドは何もしません。`FUNCTION=ABEND` のときは `FUNC` で異常終了します（HRCORHCPRE02、HCOMCMDEVES009）。`OPTION` は効果なしで受け付けます（HRCORHCPRE05）：サポートされるコマンドのオプションで対象となるものを挙げたページはありません。Micro Focus では、Enterprise Developer のページにない API リファレンスのオプション（`DEQ` の `UOW`、`BYTEOFFSET`、`EXECUTABLE`、`READNEXT`、`READPREV`、`REWRITE` の `NOSUSPEND`）を拒否します。有効でない（COBEC1210E）のかサポートされない（COBEC1213E）のかを示すページがないためです。
+- `SYSEIB`、`EXCI`、`CPSM` は、それぞれのページを挙げて拒否します（`EXCI=YES` は HRCORHCPRE07）。
 - テスト：`crates/cobaltite-rules/tests/cics_translator.rs`、`crates/cobaltite-interp/tests/cics_options.rs`、`crates/cobaltite-semantics/tests/calls.rs`。
 
 Micro Focus では、指令はソースの外からも来ます。順序はそのマニュアル（Visual COBOL 8.0 の GUID-BC811861）のとおりです。これらは Micro Focus の方言のときだけで、ほかの方言では拒否されます。プロジェクトでは、現在のフォルダはプロジェクトのフォルダです。形式をどう設定するかは下に述べます。
