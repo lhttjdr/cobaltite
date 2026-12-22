@@ -56,6 +56,12 @@
 
 プロジェクトファイルとスクリプトは、フォルダを与えた場合だけ数えます。`cobc --list-system` により GnuCOBOL も持つルーチンは両方に対するヒントで、残りの `CBL_` は Micro Focus に対するヒントです。
 
+ソースは一つのタブ長で読み、4 桁ごとのタブ位置は指定したときだけ使います：それは Micro Focus の IDE の既定で、ビルドが使うコマンド行の既定は 8 です（HRCDRHCDIRCE）。
+
+- `--dialect MF` がないとき：`--tab-length` の値（既定は 8）と `--tab-stops`。
+- `--dialect MF` のとき：ソースの外の指令の `SOURCETABSTOP` の値。出所は `cobol.dir`、`$COBDIR/etc/cobopt` と `COBOPT`（UNIX のみ）、`--directives` で、最後のものが有効です。ないときは `"8"`、`NO-SOURCETABSTOP` ではタブは 1 桁です。
+- `--dialect MF` のとき、`SOURCETABSTOP` と異なる `--tab-length`（`SOURCETABSTOP"4"` があるときの明示的な 8 も含む）と `--tab-stops` は拒否され、終了コードは 2 です：Micro Focus にはプロジェクトのタブ長がなく、`SOURCETABSTOP` だけがあります。`check`、`run` ほかすべてのコマンドも、MF のソースを同じタブ位置で読むので、同じように拒否します。
+
 | 答え | どんなときか |
 | --- | --- |
 | その方言 | ソース中の何かがその方言だけのものである |

@@ -2685,6 +2685,8 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
 
 - 这在读入各行时、在指令和各区域之前完成，取代项目设置的制表符长度和制表位：制表位决定固定格式和可变格式的各个区域，字面量中的制表符也变成空格。
 - `NO-SOURCETABSTOP` 时制表符不被填充：它占一列，在字面量中保留为 x"09"，这正是该页所说的用途。
+- 指定 `--dialect MF` 时，与 `SOURCETABSTOP` 的制表位不同的 `--tab-length`（给出 `SOURCETABSTOP"4"` 时显式的 8 也算）和任何 `--tab-stops` 在所有命令中都被拒绝，而不是不起作用地被忽略。
+- `cobaltite detect` 用同样的制表位读入（[dialect-versions.md](dialect-versions.md#detect-如何判定)）。它不再另外尝试每 4 列一个的制表位（那只是 IDE 的默认值），以免命令行构建不会得到的读法决定方言。
 - 该页的日文说 `NO-SOURCETABSTOP` 会插入空格，这与该用途相悖；Visual COBOL 8.0 的该页也这样写，更早的手册（Net Express 3.0 到 4.0、Server Express 2.0 和 4.0 SP2、Object COBOL 4.1）没有这个指令。
 
 `ALPHA-LIT-CONT"margin"` 是默认值：续行的字面量保留到第 72 列为止的空格，与标准相同。`ALPHA-LIT-CONT"CR"` 时，字面量在行末结束，只含该行上实际有的空格（Visual COBOL 11.0 的 GUID-134D0D5E：“模拟其他编译器，例如富士通的”）。

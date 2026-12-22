@@ -254,8 +254,9 @@ cobaltite help                                 # all options
 Lines which conditional compilation (`>>IF`, `$IF`) leaves out are skipped;
 `-D NAME=VALUE` defines its variables. Tab stops are 8 columns apart and words
 at most 63 characters long, unless `--tab-length` and `--word-length` say
-otherwise. Managed COBOL usually needs `--format VARIABLE`, as its lines go on
-past column 72.
+otherwise; with `--dialect MF` the tab stops are those of `SOURCETABSTOP`, and
+another `--tab-length` or any `--tab-stops` is refused. Managed COBOL usually
+needs `--format VARIABLE`, as its lines go on past column 72.
 
 `-I` adds a folder of copybooks. Which folder is looked in before these depends on the
 dialect: IBM, the default, looks in the current folder, not in that of the program, so run

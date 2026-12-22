@@ -3604,6 +3604,8 @@ With `IGNOREEXEC` the EXEC statements of the procedure division are comments (GU
 
 - This is done as the lines are read, before the directives and the areas, in place of the tab length and tab stops of the project: the stops decide the areas of fixed and variable format, and a tab in a literal becomes spaces too.
 - With `NO-SOURCETABSTOP` a tab is not padded: it is one column, and stays x"09" in a literal, which is what the page has it for.
+- A `--tab-length` which differs from the stops of `SOURCETABSTOP` (an explicit 8 too, where `SOURCETABSTOP"4"` is given) and any `--tab-stops` are refused with `--dialect MF` for every command, rather than left without effect.
+- `cobaltite detect` reads with the same tab stops ([dialect-versions.md](dialect-versions.md#how-detect-decides)). It no longer also tries stops every 4 columns, the default of the IDE only, so that a reading which a build on the command line does not give cannot decide the dialect.
 - The Japanese text of the page says that `NO-SOURCETABSTOP` inserts the spaces, which goes against that purpose; the page of Visual COBOL 8.0 says the same, and the older manuals (Net Express 3.0 to 4.0, Server Express 2.0 and 4.0 SP2, Object COBOL 4.1) do not have the directive.
 
 `ALPHA-LIT-CONT"margin"`, the default, keeps the spaces through column 72 in a literal which goes on on the next line, as the standard has it; with `ALPHA-LIT-CONT"CR"` the literal ends at the end of the line, with the spaces which are on it and no others (GUID-134D0D5E of Visual COBOL 11.0, "an emulation of other compilers, such as Fujitsu's").
