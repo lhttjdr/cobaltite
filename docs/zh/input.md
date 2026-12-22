@@ -137,7 +137,10 @@ WS-RATE = 1.0825
 - `--json` 给它的 ID 是 `check.encoding.bytes`（[json.md](json.md)），并给出 `in`：`comment` 或 `program`；`analyze` 把它列在 manifest 中该单元的 `bad_bytes` 下（[graph-export.md](graph-export.md)）。每个文件不论被复制多少次只报告一次。
 - `cobaltite format` 拒绝这样的文件，并给出第一处字节和所在行。
 - 语法文件（`.kg`）不论源程序的编码如何都是 UTF-8：不是 UTF-8 字符的字节是一个指明该文件的错误。
-- 编辑器给出的文本已经解码过，没有可报告的字节。
+- 语言服务器把打开的文档的文本（编辑器以自己的编码解码）与以项目编码读取的磁盘文件比较，不一致时警告（测试 `editor_text_against_the_file_in_the_encoding_of_the_project`，apps/cobaltite-lsp/tests/server.rs）：
+  - 文本相同：磁盘上不是该编码字符的字节，在其 U+FFFD 处以十六进制给出；
+  - 以另一种编码（UTF-8、Shift_JIS、EUC-JP、GBK、Big5、EUC-KR、windows-1252、UTF-16LE）解码字节得到该文本：编辑器以该编码读文件，而 `check`、`run` 和它的 copybook 以项目编码读；警告在第一处不同的行；
+  - 文本中没有这样的字节可以解释的 U+FFFD，例如编辑器放入的或键入的。
 - 测试：`crates/cobaltite-parser/tests/bad_bytes.rs`（把 Shift_JIS 当作 UTF-8 读、把 EUC-JP 当作 Shift_JIS 读、copybook、-INC 和 EXEC SQL INCLUDE），`apps/cobaltite-cli/tests/bad_bytes.rs`（`check --json`、`run --json`、`analyze`），`shift_jis_stays_shift_jis`（apps/cobaltite-cli/tests/format.rs）。
 
 以下情况会被拒绝，因为这时源程序的字节无法得知：

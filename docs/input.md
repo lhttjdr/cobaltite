@@ -141,7 +141,10 @@ Bytes which are no character of the encoding are told wherever they are read: in
 - `--json` gives it the ID `check.encoding.bytes` ([json.md](json.md)) and `in`, `comment` or `program`; `analyze` lists it under `bad_bytes` of the unit in the manifest ([graph-export.md](graph-export.md)). Each file is told once, however often it is copied.
 - `cobaltite format` refuses such a file, naming the first bytes and their line.
 - The grammar files (`.kg`) are UTF-8 whatever the encoding of the sources: bytes which are no character of UTF-8 are an error naming the file.
-- Text given by an editor, which has already decoded the bytes, has none to tell.
+- The language server compares the text of an open document, which the editor decoded in its own encoding, with the file on disk read in the encoding of the project, and warns where they differ (test `editor_text_against_the_file_in_the_encoding_of_the_project`, apps/cobaltite-lsp/tests/server.rs):
+  - the same text: the bytes on disk which are no character of the encoding, named in hex at their U+FFFD;
+  - the bytes decoded in another encoding (UTF-8, Shift_JIS, EUC-JP, GBK, Big5, EUC-KR, windows-1252, UTF-16LE) give the text: the editor reads the file in that encoding, while `check`, `run` and its copybooks read it in that of the project; the warning is at the first line that differs;
+  - a U+FFFD of the text which no such bytes explain, as one the editor put in or which was typed.
 - Tests: `crates/cobaltite-parser/tests/bad_bytes.rs` (Shift_JIS read as UTF-8, EUC-JP read as Shift_JIS, copybooks, -INC and EXEC SQL INCLUDE), `apps/cobaltite-cli/tests/bad_bytes.rs` (`check --json`, `run --json`, `analyze`), `shift_jis_stays_shift_jis` (apps/cobaltite-cli/tests/format.rs).
 
 Refused, as the bytes of the source are then not known:
