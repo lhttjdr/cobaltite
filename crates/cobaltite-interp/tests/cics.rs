@@ -2147,3 +2147,104 @@ fn undefined_bytes_passed_by_link() {
     }
     std::fs::remove_dir_all(&folder).unwrap();
 }
+
+/// Commands which do not call hand over the data of FROM, COMMAREA and their other data areas: FROM of
+/// WRITEQ TS "Specifies the data to be written to temporary storage" (p. 864 of the CICS TS 5.3
+/// Application Programming Reference, SC34-7402-00), and so FROM of WRITEQ TD, START, PUT CONTAINER,
+/// and COMMAREA of RETURN. So passing bytes which a shorter record left undefined ("READ statement
+/// notes" of the Enterprise COBOL 6.4 Language Reference) is the error where the command takes them;
+/// with LENGTH exactly that many bytes are sent, and checked. The command forgets no marks in
+/// advance: INTO gets only as many bytes as the item read has, and nothing at all after QIDERR,
+/// ITEMERR or NOTFND, so the rest keeps its marks; SET and LENGTH define what they get.
+#[test]
+fn undefined_bytes_sent_by_cics_commands() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-cics-{}-undefined-sent", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let main = |procedure: &str| {
+        let procedure = procedure.replace("CICS{", "EXEC CICS ").replace('}', " END-EXEC");
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO '{}/f' FILE STATUS S.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F RECORD VARYING FROM 1 TO 8 DEPENDING ON L.\n01 R PIC X(6).\n01 FR. 05 FR-A PIC X(3). 05 FR-B PIC X(3).\n01 T. 05 E PIC XX OCCURS 3.\n01 PR. 05 PP POINTER.\n\
+             WORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(4) VALUE 'four'.\n01 X6 PIC X(6) VALUE 'sixsix'.\n01 N PIC S9(4) COMP.\n01 RC PIC S9(8) COMP.\n01 K PIC XX.\n01 MAPO. 05 FLD PIC X(6).\nLINKAGE SECTION.\n01 LV PIC X(4).\n\
+             PROCEDURE DIVISION.\nOPEN OUTPUT F MOVE 'ABC' TO R MOVE 3 TO L WRITE R CLOSE F OPEN INPUT F READ F.\n{procedure}\nEND PROGRAM P.\n",
+            folder.display()
+        )
+    };
+    let toml = "other-files = 'environment'\n[cics]\nts = []\ntd = [{ name = 'CSSL', records = [] }]";
+    let undefined = cobaltite_ir::undefined::message("R", "F");
+    for (procedure, shown) in [
+        ("CICS{WRITEQ TS QUEUE('Q') FROM(R)}. DISPLAY 'no'.", ""),
+        ("CICS{WRITEQ TD QUEUE('CSSL') FROM(R)}. DISPLAY 'no'.", ""),
+        ("CICS{START TRANSID('T') FROM(R)}. DISPLAY 'no'.", ""),
+        ("CICS{PUT CONTAINER('C') CHANNEL('H') FROM(R)}. DISPLAY 'no'.", ""),
+        ("CICS{RETURN TRANSID('T') COMMAREA(R)}.", ""),
+        ("CICS{WRITEQ TS QUEUE('Q') FROM(W)}. DISPLAY R(1:3) '|'. DISPLAY R.", "EXEC CICS WRITEQ TS QUEUE('Q') FROM('four')\nABC|\n"),
+    ] {
+        let (out, result, _) = outcome(toml, &main(procedure));
+        assert_eq!((out.as_str(), result), (shown, Err(undefined.clone())), "{procedure}");
+    }
+    // INTO is received, not checked; READQ puts the 4 bytes of the item there, and the rest of R keeps its marks.
+    let read = "CICS{WRITEQ TS QUEUE('Q') FROM(W)}. MOVE 6 TO N. CICS{READQ TS QUEUE('Q') INTO(R) LENGTH(N) ITEM(1)}.";
+    let (out, result, _) = outcome(toml, &main(&format!("{read} DISPLAY R(1:4) '|'. DISPLAY R.")));
+    assert!(out.ends_with("four|\n") && result == Err(undefined.clone()), "{out}{result:?}");
+    // An item as long as R defines all of it.
+    let read = "CICS{WRITEQ TS QUEUE('Q') FROM(X6)}. MOVE 6 TO N. CICS{READQ TS QUEUE('Q') INTO(R) LENGTH(N) ITEM(1)}.";
+    let (out, result, _) = outcome(toml, &main(&format!("{read} DISPLAY R '|'. CICS{{RETURN}}.")));
+    assert!(out.ends_with("sixsix|\n") && result.is_ok(), "{out}{result:?}");
+    // QIDERR puts nothing into INTO.
+    let read = "MOVE 6 TO N. CICS{READQ TS QUEUE('NONE') INTO(R) LENGTH(N) ITEM(1) RESP(RC)}.";
+    let (out, result, _) = outcome(toml, &main(&format!("{read} DISPLAY 'rc'. DISPLAY R.")));
+    assert!(out.ends_with("rc\n") && result == Err(undefined.clone()), "{out}{result:?}");
+    // LENGTH 3 sends the 3 bytes which the record has; LENGTH 4 one which READ left undefined.
+    let (out, result, _) = outcome(toml, &main("MOVE 3 TO N. CICS{WRITEQ TS QUEUE('Q') FROM(R) LENGTH(N)}. DISPLAY 'ok'. CICS{RETURN}."));
+    assert!(out.ends_with("ok\n") && result.is_ok(), "{out}{result:?}");
+    let (out, result, _) = outcome(toml, &main("MOVE 4 TO N. CICS{WRITEQ TS QUEUE('Q') FROM(R) LENGTH(N)}. DISPLAY 'ok'."));
+    assert!(!out.contains("ok") && result == Err(undefined.clone()), "{out}{result:?}");
+    // Exactly the bytes sent are checked, where CICS takes them: LENGTH and FROMLENGTH can go on
+    // past the item to the end of its record (FROM of WRITEQ TS, "the data to be written to
+    // temporary storage", p. 864), and a subscript or reference modification moves them.
+    let of = |name: &str| cobaltite_ir::undefined::message(name, "F");
+    for (procedure, refused) in [
+        ("MOVE 6 TO N. CICS{WRITEQ TS QUEUE('Q') FROM(FR-A) LENGTH(N)}. DISPLAY 'ok'.", Some("FR-A")),
+        ("MOVE 3 TO N. CICS{WRITEQ TS QUEUE('Q') FROM(FR-A) LENGTH(N)}. DISPLAY 'ok'.", None),
+        ("MOVE 4 TO N. CICS{WRITEQ TS QUEUE('Q') FROM(R(1:2)) LENGTH(N)}. DISPLAY 'ok'.", Some("R")),
+        ("MOVE 2 TO N. CICS{WRITEQ TS QUEUE('Q') FROM(R(2:1)) LENGTH(N)}. DISPLAY 'ok'.", None),
+        ("MOVE 2 TO N. CICS{WRITEQ TS QUEUE('Q') FROM(E(2)) LENGTH(N)}. DISPLAY 'ok'.", Some("E")),
+        ("MOVE 3 TO N. CICS{WRITEQ TS QUEUE('Q') FROM(E(1)) LENGTH(N)}. DISPLAY 'ok'.", None),
+        ("CICS{WRITEQ TS QUEUE('Q') FROM(E(2))}. DISPLAY 'ok'.", Some("E")),
+    ] {
+        let (out, result, _) = outcome(toml, &main(&format!("{procedure} CICS{{RETURN}}.")));
+        match refused {
+            Some(name) => assert!(!out.contains("ok") && result == Err(of(name)), "{procedure}\n{out}{result:?}"),
+            None => assert!(out.ends_with("ok\n") && result.is_ok(), "{procedure}\n{out}{result:?}"),
+        }
+    }
+    let web = "other-files = 'environment'\n[cics]\nts = []\n[cics.web]\nmethod = 'GET'\npath = '/'\nversion = 'HTTP/1.0'\nscheme = 'http'\nhost = '10.0.0.1'\nport = 8080\n";
+    let (out, result, _) = outcome(web, &main("CICS{WEB SEND FROM(FR-A) FROMLENGTH(6) MEDIATYPE('text/plain')}. DISPLAY 'ok'."));
+    assert!(!out.contains("ok") && result == Err(of("FR-A")), "{out}{result:?}");
+    let (out, result, _) = outcome(web, &main("CICS{WEB SEND FROM(FR-A) FROMLENGTH(3) MEDIATYPE('text/plain')}. DISPLAY 'ok'. CICS{RETURN}."));
+    assert!(out.contains("ok\n") && result.is_ok(), "{out}{result:?}");
+    // ITEMERR puts nothing into INTO: "The item number that is specified is invalid" (READQ TS,
+    // p. 483).
+    let read = "CICS{WRITEQ TS QUEUE('Q') FROM(W)}. MOVE 6 TO N. CICS{READQ TS QUEUE('Q') INTO(R) LENGTH(N) ITEM(2) RESP(RC)}.";
+    let (out, result, _) = outcome(toml, &main(&format!("{read} DISPLAY RC. DISPLAY R.")));
+    assert!(out.ends_with("+00000026\n") && result == Err(undefined.clone()), "{out}{result:?}");
+    // NOTFND puts nothing into INTO either: "An attempt to retrieve a record based on the search
+    // argument provided is unsuccessful" (READ, p. 454). A record which is found fills all of it.
+    let file = "other-files = 'environment'\n[cics]\nts = []\n[[cics.files]]\nname = 'CUST'\nkey = { start = 1, length = 2 }\nrecord-length = 6\nrecords = ['01aaaa']\n";
+    let read = |key: &str| format!("MOVE '{key}' TO K. CICS{{READ FILE('CUST') INTO(R) RIDFLD(K) RESP(RC)}}. DISPLAY RC.");
+    let (out, result, _) = outcome(file, &main(&format!("{} DISPLAY R.", read("99"))));
+    assert!(out.ends_with("+00000013\n") && result == Err(undefined.clone()), "{out}{result:?}");
+    let (out, result, _) = outcome(file, &main(&format!("{} DISPLAY R '|'. CICS{{RETURN}}.", read("01"))));
+    assert!(out.ends_with("+00000000\n01aaaa|\n") && result.is_ok(), "{out}{result:?}");
+    // SEND MAP sends the fields of its symbolic map, which a MOVE of R filled with undefined bytes.
+    let (out, result, _) = outcome(toml, &main("MOVE R TO MAPO. CICS{SEND MAP('M') FROM(MAPO)}. DISPLAY 'no'."));
+    assert!(out.is_empty() && result.as_ref().is_err_and(|e| e.starts_with("MAPO") && e.contains("READ left it undefined")), "{out}{result:?}");
+    let (out, result, _) = outcome(toml, &main("MOVE R(1:3) TO MAPO. CICS{SEND MAP('M') FROM(MAPO)}. DISPLAY 'ok'. CICS{RETURN}."));
+    assert!(out.ends_with("ok\n") && result.is_ok(), "{out}{result:?}");
+    // SET puts an address into the pointer, which is then defined, as the bytes which INTO gets.
+    let read = "CICS{WRITEQ TS QUEUE('Q') FROM(W)}. CICS{READQ TS QUEUE('Q') SET(PP) LENGTH(N) ITEM(1)}.";
+    let (out, result, _) = outcome(toml, &main(&format!("{read} SET ADDRESS OF LV TO PP. DISPLAY LV '|'. CICS{{RETURN}}.")));
+    assert!(out.ends_with("four|\n") && result.is_ok(), "{out}{result:?}");
+    std::fs::remove_dir_all(&folder).unwrap();
+}

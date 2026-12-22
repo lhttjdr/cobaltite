@@ -72,7 +72,26 @@ impl Memory for Machine<'_> {
     fn bytes(&self, p: &Place) -> Result<&[u8], Wrong> {
         let range = self.range(p).map_err(to_wrong)?;
         self.unknown.check(range.clone(), &p.name).map_err(Wrong::Text)?;
+        // What SQL reads of storage, as an input host variable, must not be undefined (`undefined::forgotten`).
+        self.undefined.check(range.clone(), &p.name).map_err(Wrong::Text)?;
         Ok(&self.memory[range])
+    }
+
+    fn size(&self, p: &Place) -> Result<usize, Wrong> {
+        Ok(self.range(p).map_err(to_wrong)?.len())
+    }
+
+    fn bytes_part(&self, p: &Place, offset: usize, length: usize) -> Result<&[u8], Wrong> {
+        let range = self.part_range(p, offset, length)?;
+        self.unknown.check(range.clone(), &p.name).map_err(Wrong::Text)?;
+        self.undefined.check(range.clone(), &p.name).map_err(Wrong::Text)?;
+        Ok(&self.memory[range])
+    }
+
+    fn bytes_mut_part(&mut self, p: &Place, offset: usize, length: usize) -> Result<&mut [u8], Wrong> {
+        let range = self.part_range(p, offset, length)?;
+        self.defines(&range);
+        Ok(&mut self.memory[range])
     }
 
     fn bytes_mut(&mut self, p: &Place) -> Result<&mut [u8], Wrong> {
@@ -83,6 +102,7 @@ impl Memory for Machine<'_> {
 
     fn text_bytes(&self, p: &Place) -> Result<(&[u8], Vec<Range<usize>>), Wrong> {
         let range = self.range(p).map_err(to_wrong)?;
+        self.undefined.check(range.clone(), &p.name).map_err(Wrong::Text)?;
         let unknown = self.unknown.within(&range).into_iter().map(|(r, _)| r).collect();
         Ok((&self.memory[range], unknown))
     }
@@ -98,7 +118,9 @@ impl Memory for Machine<'_> {
     }
 
     fn hexadecimal(&self, p: &Place) -> Result<Decimal, Wrong> {
-        self.unknown.check(self.range(p).map_err(to_wrong)?, &p.name).map_err(Wrong::Text)?;
+        let range = self.range(p).map_err(to_wrong)?;
+        self.unknown.check(range.clone(), &p.name).map_err(Wrong::Text)?;
+        self.undefined.check(range, &p.name).map_err(Wrong::Text)?;
         self.evaluate(&Expression::Item(p.clone())).map_err(to_wrong)
     }
 
@@ -122,6 +144,15 @@ impl Memory for Machine<'_> {
 }
 
 impl Machine<'_> {
+    /// `length` bytes of a place from `offset` on, for `Memory::bytes_part` and `bytes_mut_part`.
+    fn part_range(&self, p: &Place, offset: usize, length: usize) -> Result<Range<usize>, Wrong> {
+        let range = self.range(p).map_err(to_wrong)?;
+        if offset + length > range.len() {
+            return Err(Wrong::Text(format!("{} has {} bytes, not {}", p.name, range.len(), offset + length)));
+        }
+        Ok(range.start + offset..range.start + offset + length)
+    }
+
     /// The integer in an argument of a routine of SQLLIB.
     fn oracle_argument(&self, a: &Argument, what: &str) -> Result1<i128> {
         let value = self.evaluate(&Expression::Item(a.place.clone()))?;

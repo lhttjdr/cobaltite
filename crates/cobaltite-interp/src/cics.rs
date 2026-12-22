@@ -526,7 +526,7 @@ impl<'a> Executes for Machine<'a> {
 
     fn set_count(&mut self, n: &Expression, value: Decimal) -> Result1<()> {
         match n {
-            Expression::Item(p) => self.put(p, value, false, false),
+            Expression::Item(p) => Executes::set_number(self, p, value),
             _ => Ok(()),
         }
     }
@@ -555,7 +555,9 @@ impl<'a> Executes for Machine<'a> {
         Ok((range.start, range.len()))
     }
 
+    /// What CICS puts there is not undefined any more, as with `bytes_mut`.
     fn set_number(&mut self, p: &Place, value: Decimal) -> Result1<()> {
+        self.undefined.defines(self.range(p)?);
         self.put(p, value, false, false)
     }
 
@@ -563,7 +565,14 @@ impl<'a> Executes for Machine<'a> {
         &self.memory[at..at + length]
     }
 
+    /// Exactly the bytes sent, which can go on past the item (FROM with FROMLENGTH).
+    fn sent(&self, a: &Argument, at: usize, length: usize) -> Result1<()> {
+        self.undefined.check(at..at + length, &a.place.name).map_err(Problem::Text)
+    }
+
+    /// What CICS puts there is not undefined any more, and only that (`undefined::end_forgotten`).
     fn bytes_mut(&mut self, at: usize, length: usize) -> &mut [u8] {
+        self.undefined.defines(at..at + length);
         &mut self.memory[at..at + length]
     }
 
@@ -590,7 +599,9 @@ impl<'a> Executes for Machine<'a> {
         &mut self.cics.state
     }
 
+    /// SET: what CICS puts there is not undefined any more, as with `bytes_mut`.
     fn put_pointer(&mut self, p: &Place, address: u64) -> Result1<()> {
+        self.undefined.defines(self.range(p)?);
         self.put_address(p, address)
     }
 

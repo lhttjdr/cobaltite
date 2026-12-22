@@ -83,6 +83,12 @@ pub trait Executes {
     fn block(&self, t: &<Self::Parts as Parts>::Target) -> Done<Range<usize>>;
     fn bytes(&self, r: Range<usize>) -> &[u8];
     fn bytes_mut(&mut self, r: Range<usize>) -> &mut [u8];
+    /// Checks the bytes which a command sends from an area: those whose values are not
+    /// defined, as the rest of a record after a short READ, are refused.
+    fn sent(&self, a: &<Self::Parts as Parts>::Area, r: Range<usize>) -> Done<()> {
+        let _ = (a, r);
+        Ok(())
+    }
     fn out(&mut self) -> &mut dyn Write;
     fn time_now(&self) -> Done<Now>;
     /// How much of the description was used, if there is one.

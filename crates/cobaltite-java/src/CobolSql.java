@@ -1438,7 +1438,35 @@ final class CobolSql {
             if (why != null) {
                 throw wrong(Cobol.unknownText(p.name, why));
             }
+            // What SQL reads of storage, as an input host variable, must not be undefined (`undefined::forgotten`).
+            Cobol.used(a, p.name);
             return bytesOf(a.text());
+        }
+
+        /** `Memory::size`: how many bytes the place has, without reading them. */
+        int size(Place p) {
+            return area(p).size();
+        }
+
+        /** `Memory::bytes_part`: `length` bytes from `offset` on, read and checked as `bytes` checks them. */
+        byte[] bytesPart(Place p, int offset, int length) {
+            if (offset + length > size(p)) {
+                throw wrong(p.name + " has " + size(p) + " bytes, not " + (offset + length));
+            }
+            return bytes(partOf(p, offset, length, p.kind));
+        }
+
+        /** `Memory::bytes_mut_part`: only these bytes are put there, and only they are known and no longer undefined. */
+        void writePart(Place p, int offset, byte[] bytes) {
+            if (offset + bytes.length > size(p)) {
+                throw wrong(p.name + " has " + size(p) + " bytes, not " + (offset + bytes.length));
+            }
+            write(partOf(p, offset, bytes.length, p.kind), bytes);
+        }
+
+        /** What `Memory::text_bytes` checks: bytes which READ left undefined are not read. */
+        void checkUsed(Place p) {
+            Cobol.used(area(p), p.name);
         }
 
         private static byte[] bytesOf(String text) {
@@ -1486,6 +1514,7 @@ final class CobolSql {
             if (why != null) {
                 throw wrong(Cobol.unknownText(p.name, why));
             }
+            Cobol.used(area(p), p.name);
             // `Machine::evaluate` of the item: by the rules of IBM, the only ones with which Java has hexadecimal
             // floating point (rules.rs, has_hexadecimal_floats), it is computed in floating point with 18 digits.
             String text = area(p).text();
@@ -3580,7 +3609,7 @@ final class CobolSql {
             if (kind.is == CobolDescription.Kind.Is.NUMBER) {
                 value = CobolDescription.Value.number(new BigDecimal(new BigInteger(Long.toUnsignedString(handle))));
             } else if (kind.is == CobolDescription.Kind.Is.POINTER) {
-                int size = Math.min(m.bytes(p).length, 8);
+                int size = Math.min(m.size(p), 8);
                 byte[] bytes = new byte[size];
                 for (int i = 0; i < size; i++) {
                     byte b = (byte) (handle >>> 8 * i);
@@ -5709,7 +5738,7 @@ final class CobolSql {
                 setHost(plain, whole(b ? 1 : 0));
             } else if (kind.isText()) {
                 String word = b ? "TRUE" : "FALSE";
-                int size = m.bytes(place).length;
+                int size = m.size(place);
                 if (size < word.length()) {
                     throw wrong(h.name + " has " + size + " bytes, too few for " + word + ": a CAST of BOOLEAN to CHAR(n) or VARCHAR(n) is an error then (SQL Language "
                             + "Reference 23, Boolean Data Type), whose number the manuals do not give; the description of the input can give it as "
@@ -5910,28 +5939,29 @@ final class CobolSql {
         /** `Executing::external_data`: the bytes which a host variable sends, and how many there are with the length field. */
         CobolDescription.Pair<byte[], Integer> externalData(Host h, External e) {
             if (!h.value.isItem()) {
-                byte[] bytes = m.bytes(h.value.text);
+                int size = m.size(h.value.text);
                 BigInteger n = CobolDescription.toInteger(number(h.value.length));
-                if (n == null || n.signum() < 0 || n.compareTo(BigInteger.valueOf(bytes.length)) > 0) {
-                    throw wrong("the length of " + m.name(h.value.text) + " is not from 0 to " + bytes.length);
+                if (n == null || n.signum() < 0 || n.compareTo(BigInteger.valueOf(size)) > 0) {
+                    throw wrong("the length of " + m.name(h.value.text) + " is not from 0 to " + size);
                 }
-                return new CobolDescription.Pair<>(Arrays.copyOfRange(bytes, 0, n.intValue()), bytes.length);
+                // Only the bytes which are sent are read, and checked.
+                return new CobolDescription.Pair<>(m.bytesPart(h.value.text, 0, n.intValue()), size);
             }
             Place p = h.value.item;
-            byte[] all = m.bytes(p);
+            int size = m.size(p);
             Integer k = e.kind.varying();
             if (k == null) {
-                return new CobolDescription.Pair<>(all, all.length);
+                return new CobolDescription.Pair<>(m.bytes(p), size);
             }
-            if (all.length < k) {
-                throw wrong(m.name(p) + " has " + all.length + " bytes, but " + e.kind.written + " needs a " + k + "-byte length field");
+            if (size < k) {
+                throw wrong(m.name(p) + " has " + size + " bytes, but " + e.kind.written + " needs a " + k + "-byte length field");
             }
-            long n = signedPrefix(all, 0, k, e.littlePrefix);
-            int cap = all.length - k;
+            long n = signedPrefix(m.bytesPart(p, 0, k), 0, k, e.littlePrefix);
+            int cap = size - k;
             if (n < 0 || n > cap) {
                 throw wrong("the length field of " + m.name(p) + " is " + n + ", which is not from 0 to " + cap);
             }
-            return new CobolDescription.Pair<>(Arrays.copyOfRange(all, k, k + (int) n), cap);
+            return new CobolDescription.Pair<>(m.bytesPart(p, k, (int) n), cap);
         }
 
         /** `Executing::host_values`: `rows`, how many of the tables are used. */
@@ -5965,12 +5995,13 @@ final class CobolSql {
                 return trimSpaces(chars(m.bytes(value.item), m.name(value.item)));
             }
             BigDecimal n = number(value.length);
-            byte[] bytes = m.bytes(value.text);
+            int size = m.size(value.text);
             BigInteger k = CobolDescription.toInteger(n);
-            if (k == null || k.signum() < 0 || k.compareTo(BigInteger.valueOf(bytes.length)) > 0) {
-                throw wrong("the length of " + m.name(value.text) + " is not from 0 to " + bytes.length);
+            if (k == null || k.signum() < 0 || k.compareTo(BigInteger.valueOf(size)) > 0) {
+                throw wrong("the length of " + m.name(value.text) + " is not from 0 to " + size);
             }
-            return chars(Arrays.copyOfRange(bytes, 0, k.intValue()), m.name(value.text));
+            // Only the characters as far as its length goes are read, and checked.
+            return chars(m.bytesPart(value.text, 0, k.intValue()), m.name(value.text));
         }
 
         /** `Executing::dynamic_text` */
@@ -5987,10 +6018,12 @@ final class CobolSql {
             List<int[]> unknown;
             Integer n = null;
             if (value.isItem()) {
+                m.checkUsed(value.item);
                 bytes = m.rawBytes(value.item);
                 unknown = m.unknownRanges(value.item);
             } else {
                 BigDecimal length = number(value.length);
+                m.checkUsed(value.text);
                 bytes = m.rawBytes(value.text);
                 unknown = m.unknownRanges(value.text);
                 BigInteger k = CobolDescription.toInteger(length);
@@ -6070,7 +6103,7 @@ final class CobolSql {
                 setPlace(d.kind.occurrence(n), whole(c.kind));
                 setPlace(d.size.occurrence(n), whole(c.length));
                 HostValue name = d.name.occurrence(n);
-                int space = m.bytes(name.text).length;
+                int space = m.size(name.text);
                 String cut = prefixBytes(c.name, space);
                 setPlace(name.length, whole(utf8Length(cut)));
                 setPlace(name.text, CobolDescription.Value.text(cut));
@@ -6079,7 +6112,7 @@ final class CobolSql {
                         throw wrong("the SQLDA has no SQLDATA, where DESCRIBE puts the CCSID of " + c.name);
                     }
                     Place codes = d.codes.occurrence(n);
-                    int size = m.bytes(codes).length;
+                    int size = m.size(codes);
                     if (size != 4) {
                         throw wrong("SQLDATA has " + size + " bytes, but DESCRIBE puts 4 there");
                     }
@@ -6132,9 +6165,7 @@ final class CobolSql {
                 throw wrong(what + ": the address of its buffer is 0, and CALL \"SQLADR\" has not set it (Pro*COBOL Programmer's Guide 11-10)");
             }
             Place p = m.atNumberAddress(addr, (int) most, textKind(), what);
-            byte[] bytes = m.rawBytes(p);
-            System.arraycopy(bytes0, 0, bytes, 0, bytes0.length);
-            m.write(p, bytes);
+            m.writePart(p, 0, bytes0);
             setPlace(length.occurrence(j), whole(bytes0.length));
         }
 
@@ -6839,13 +6870,13 @@ final class CobolSql {
             boolean national = !isExternalText && kind.isNational();
             int size;
             if (national) {
-                size = m.bytes(place).length / 2;
+                size = m.size(place) / 2;
             } else if (h.value.isItem() && h.external != null && h.external.kind.varying() != null) {
-                size = Math.max(m.bytes(place).length - h.external.kind.varying(), 0);
+                size = Math.max(m.size(place) - h.external.kind.varying(), 0);
             } else if (h.value.isItem() && h.external != null && (h.external.kind == ExternalType.STRING || h.external.kind == ExternalType.CHAR_Z)) {
-                size = Math.max(m.bytes(place).length - 1, 0);
+                size = Math.max(m.size(place) - 1, 0);
             } else {
-                size = m.bytes(place).length;
+                size = m.size(place);
             }
             boolean asItIs = CobolDescription.isAscii(t) || h.external != null && h.external.kind.isRaw();
             int length = national ? t.length() : asItIs ? utf8Length(t) : hostBytes(t, h.name).length;
@@ -6961,12 +6992,12 @@ final class CobolSql {
             }
             int room;
             if (h.value.isItem() && h.external == null && m.kind(h.value.item).isText()) {
-                room = m.bytes(h.value.item).length;
+                room = m.size(h.value.item);
             } else if (!h.value.isItem() && h.external == null) {
-                room = m.bytes(h.value.text).length;
+                room = m.size(h.value.text);
             } else if (h.value.isItem() && h.external != null && h.external.kind.isText() && h.external.kind != ExternalType.CHAR_Z && h.external.kind != ExternalType.STRING) {
                 Integer v = h.external.kind.varying();
-                room = Math.max(m.bytes(h.value.item).length - (v == null ? 0 : v), 0);
+                room = Math.max(m.size(h.value.item) - (v == null ? 0 : v), 0);
             } else {
                 return value;
             }
@@ -7029,7 +7060,7 @@ final class CobolSql {
             };
             Integer prefix = e.kind.varying();
             if (prefix != null) {
-                int size = m.bytes(p).length;
+                int size = m.size(p);
                 if (size < prefix) {
                     throw wrong(name + " has " + size + " bytes, but " + e.kind.written + " needs at least " + (prefix + 1) + " with its length field");
                 }
@@ -7039,7 +7070,7 @@ final class CobolSql {
                     throw wrong(debug(lossy(data)) + " is too long for " + name + ", which has " + cap + " bytes of " + e.kind.written);
                 }
                 byte fill = e.kind.isRaw() ? 0 : (byte) ' ';
-                byte[] bytes = m.bytes(p);
+                byte[] bytes = m.rawBytes(p);
                 writePrefix(data.length, bytes, prefix, e.littlePrefix);
                 System.arraycopy(data, 0, bytes, prefix, data.length);
                 Arrays.fill(bytes, prefix + data.length, bytes.length, fill);
@@ -7047,7 +7078,7 @@ final class CobolSql {
                 return;
             }
             if (e.kind == ExternalType.STRING || e.kind == ExternalType.CHAR_Z) {
-                int size = m.bytes(p).length;
+                int size = m.size(p);
                 if (size == 0) {
                     throw wrong(name + " has no byte for the LOW-VALUE which " + e.kind.written + " adds");
                 }
@@ -7056,7 +7087,7 @@ final class CobolSql {
                 if (data.length > cap) {
                     throw wrong(debug(lossy(data)) + " is too long for " + name + ", which has " + cap + " bytes and one for LOW-VALUE");
                 }
-                byte[] bytes = m.bytes(p);
+                byte[] bytes = m.rawBytes(p);
                 Arrays.fill(bytes, 0, cap, (byte) ' ');
                 System.arraycopy(data, 0, bytes, 0, data.length);
                 bytes[cap] = 0;
@@ -7088,20 +7119,19 @@ final class CobolSql {
                     System.arraycopy(data, 0, with, 1, data.length);
                     data = with;
                 }
-                byte[] bytes = m.bytes(p);
-                int size = bytes.length;
+                int size = m.size(p);
                 if (data.length > size) {
                     throw wrong(name + " has " + size + " bytes, but the " + e.kind.written + " needs " + data.length);
                 }
                 if (e.kind == ExternalType.DATE && size != 7) {
                     throw wrong(name + " has " + size + " bytes, but a DATE has 7");
                 }
-                System.arraycopy(data, 0, bytes, 0, data.length);
-                m.write(p, bytes);
+                // Only the bytes of the number are put there; the rest is left as it was, with its marks.
+                m.writePart(p, 0, data);
                 return;
             }
             if (e.kind.isText() || e.kind.isRaw() || e.kind == ExternalType.DATE || e.kind == ExternalType.NUMBER || e.kind == ExternalType.ROWID || e.kind == ExternalType.VARNUM) {
-                byte[] bytes = m.bytes(p);
+                byte[] bytes = m.rawBytes(p);
                 int size = bytes.length;
                 if (value.isBytes()) {
                     if (value.bytes.length != size) {
@@ -7765,7 +7795,7 @@ final class CobolSql {
                 throw wrong("not supported: " + what + ", as it is a VARCHAR, which is not supported");
             }
             Place p = host.value.item;
-            int size = m.bytes(p).length;
+            int size = m.size(p);
             CobolDescription.Kind k = m.kind(p);
             boolean isText = k.isText();
             boolean isBinary = false;
@@ -7867,8 +7897,8 @@ final class CobolSql {
         /** `Executing::ansi_external_var`: the TYPE and LENGTH of a host variable which EXEC SQL VAR gave an external datatype (4-34 to 4-36, Table 11-2 on 11-12). */
         long[] ansiExternalVar(OracleOptions o, String what, Host host, External e, AnsiEntry entry) {
             String no = "not supported: " + what + ", as ";
-            long size = host.value.isItem() ? m.bytes(host.value.item).length : m.bytes(host.value.length).length + m.bytes(host.value.text).length;
-            long prefix = host.value.isItem() ? e.kind.varying() == null ? 0 : e.kind.varying() : m.bytes(host.value.length).length;
+            long size = host.value.isItem() ? m.size(host.value.item) : m.size(host.value.length) + m.size(host.value.text);
+            long prefix = host.value.isItem() ? e.kind.varying() == null ? 0 : e.kind.varying() : m.size(host.value.length);
             long effective = e.kind.varying() != null ? e.length == null ? size : e.length + prefix : e.length == null ? size : e.length;
             long code;
             if (entry.kind == null) {
@@ -8509,9 +8539,9 @@ final class CobolSql {
         int bufferRoom(Sql s, LobStatement l, Host buffer) {
             int room;
             if (!buffer.value.isItem()) {
-                room = m.bytes(buffer.value.text).length;
+                room = m.size(buffer.value.text);
             } else {
-                int size = m.bytes(buffer.value.item).length;
+                int size = m.size(buffer.value.item);
                 Integer k = buffer.external == null ? null : buffer.external.kind.varying();
                 room = size - Math.min(k == null ? 0 : k, size);
             }
@@ -8532,13 +8562,13 @@ final class CobolSql {
             int room = bufferRoom(s, l, buffer);
             byte[] bytes;
             if (!buffer.value.isItem()) {
-                bytes = given ? Arrays.copyOf(m.bytes(buffer.value.text), room) : hostText(buffer.value).getBytes(StandardCharsets.UTF_8);
+                bytes = given ? m.bytesPart(buffer.value.text, 0, room) : hostText(buffer.value).getBytes(StandardCharsets.UTF_8);
             } else if (buffer.external != null) {
                 Integer v = buffer.external.kind.varying();
                 int k = v == null ? 0 : v;
-                bytes = given || k == 0 ? Arrays.copyOfRange(m.bytes(buffer.value.item), k, k + room) : externalData(buffer, buffer.external).first;
+                bytes = given || k == 0 ? m.bytesPart(buffer.value.item, k, room) : externalData(buffer, buffer.external).first;
             } else {
-                bytes = Arrays.copyOf(m.bytes(buffer.value.item), room);
+                bytes = m.bytesPart(buffer.value.item, 0, room);
             }
             List<Integer> out = new ArrayList<>();
             if (kind.equals("Blob")) {
@@ -8556,9 +8586,7 @@ final class CobolSql {
         void putBuffer(Host buffer, byte[] data, boolean isText) {
             int n = data.length;
             if (!buffer.value.isItem()) {
-                byte[] bytes = m.rawBytes(buffer.value.text);
-                System.arraycopy(data, 0, bytes, 0, n);
-                m.write(buffer.value.text, bytes);
+                m.writePart(buffer.value.text, 0, Arrays.copyOf(data, n));
                 setPlace(buffer.value.length, whole(n));
                 return;
             }
@@ -8573,7 +8601,8 @@ final class CobolSql {
             if (isText && k == 0) {
                 Arrays.fill(bytes, k + n, bytes.length, (byte) ' ');
             }
-            m.write(p, bytes);
+            // Only what is put there is known: the rest of the buffer of a BLOB stays as it is.
+            m.writePart(p, 0, isText && k == 0 ? bytes : Arrays.copyOf(bytes, k + n));
         }
 
         /** `Executing::lob_statement`: the statements of LOBs (13-8 to 13-19). */
@@ -9045,7 +9074,7 @@ final class CobolSql {
                 long indicated = 0;
                 if (value.isText()) {
                     String t = value.text;
-                    int room = h.value.isItem() ? m.bytes(h.value.item).length : m.bytes(h.value.text).length;
+                    int room = h.value.isItem() ? m.size(h.value.item) : m.size(h.value.text);
                     byte[] utf8 = t.getBytes(StandardCharsets.UTF_8);
                     if (utf8.length > room) {
                         indicated = utf8.length;
@@ -9490,7 +9519,7 @@ final class CobolSql {
             long indicated = 0;
             if (value.isText()) {
                 String t = value.text;
-                int room = h.value.isItem() ? m.bytes(h.value.item).length : m.bytes(h.value.text).length;
+                int room = h.value.isItem() ? m.size(h.value.item) : m.size(h.value.text);
                 byte[] utf8 = t.getBytes(StandardCharsets.UTF_8);
                 if (utf8.length > room) {
                     indicated = utf8.length;

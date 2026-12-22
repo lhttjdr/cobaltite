@@ -141,6 +141,8 @@ impl Translator<'_> {
             }
             if !forgets_all {
                 used.extend(ends.iter().flat_map(|e| undefined::call_uses(self.ir, e)).map(Cow::Borrowed));
+                // What EXEC CICS and EXEC DLI hand over (`undefined::end_sent`); Java refuses both today.
+                used.extend(ends.iter().flat_map(|e| undefined::end_sent(e)));
             }
             let used: Vec<&Place> = used.iter().map(|p| &**p).collect();
             for line in self.check_places(&used)? {

@@ -23,6 +23,11 @@
 //!   operations before them are forgotten.
 //! - Before a CALL its arguments are checked ([`call_uses`]), and then only the marks of what the
 //!   program called can change are forgotten ([`call_forgotten`]).
+//! - Before another EXEC CICS command or an EXEC DLI command its names and numbers are checked
+//!   ([`end_sent`]), and the bytes which it sends are checked where it takes them;
+//!   it forgets no marks in advance ([`end_forgotten`]), nor does EXEC SQL ([`forgotten`]): the
+//!   storage through which CICS, DL/I and SQL put data forgets the marks of the bytes put,
+//!   and the storage through which SQL reads host variables checks them.
 //!
 //! Only places of [`watched`] are checked: the record areas of the files which can have marks,
 //! which are in the program's own storage (see [`tracks`]), and where MOVE carries their bytes.
@@ -333,6 +338,80 @@ pub fn call_forgotten(end: &End) -> Vec<&Place> {
     out
 }
 
+/// What an EXEC CICS command which does not call ([`called`]), or an EXEC DLI command, uses of
+/// the program's items before it is done, checked before the command, which then forgets no marks
+/// ([`end_forgotten`]): the interpreter and compiled programs forget those of the bytes which the
+/// command puts into storage, where it puts them.
+///
+/// These are the names and numbers in items, which the command reads whole, and what the
+/// subscripts, reference modification and OCCURS DEPENDING ON of each data area use. The bytes
+/// which the command sends from a data area are checked where they are taken, exactly those
+/// (`sent` of the CICS and DL/I storage of cobaltite-description): with LENGTH, FLENGTH,
+/// FROMLENGTH or SEGLENGTH they can be fewer than the item has, or go on past it to the end of its
+/// record, and a subscript or reference modification moves them.
+///
+/// - EXEC CICS: FROM of WRITEQ TS "Specifies the data to be written to temporary storage" (p. 864
+///   of the CICS TS 5.3 Application Programming Reference, SC34-7402-00), and so FROM of WRITEQ TD,
+///   SEND, START, PUT CONTAINER, WRITE and REWRITE FILE and WEB SEND, COMMAREA of RETURN, RIDFLD,
+///   and the others which a command takes. INTO and what the command sets (SET, RESP, RESP2,
+///   LENGTH as a target) are received.
+/// - EXEC DLI: the I/O area of a segment of ISRT, REPL, DLET and LOAD (FROM), as many bytes as the
+///   segment has, the KEYS of a segment, FROM of LOG (by its LENGTH) and the areas of CHKP and
+///   SYMCHKP; the values of WHERE are names. INTO and KEYFEEDBACK of the GET commands and of
+///   RETRIEVE, and the areas of XRST, are received ("EXEC DLI commands" of IMS Application
+///   Programming APIs).
+pub fn end_sent(end: &End) -> Vec<Cow<'_, Place>> {
+    use cobaltite_runtime::cics::Value as C;
+    let mut out: Vec<&Place> = Vec::new();
+    match end {
+        End::Cics { command, .. } if !matches!(command.command, CicsCommand::Link | CicsCommand::Xctl) => {
+            for (_, value) in &command.options {
+                match value {
+                    C::Name(n, _) => operand(n, &mut out),
+                    C::Area(a) => inside(&a.place, &mut out),
+                    C::Number(e) => expression(e, &mut out),
+                    C::Target(t) => inside(t, &mut out),
+                    C::None | C::Label(_) => {}
+                }
+            }
+            command.resp.iter().chain(&command.resp2).for_each(|t| inside(t, &mut out));
+        }
+        End::Dli { command, .. } => {
+            command.pcb.iter().for_each(|e| expression(e, &mut out));
+            for s in &command.segments {
+                for v in std::iter::once(&s.name).chain(&s.lock) {
+                    dli_value(v, &mut out);
+                }
+                if let Some(a) = &s.area {
+                    inside(&a.place, &mut out);
+                }
+                s.length.iter().for_each(|e| expression(e, &mut out));
+                for c in s.conditions.iter().flatten() {
+                    operand(&c.value, &mut out);
+                    c.length.iter().for_each(|e| expression(e, &mut out));
+                }
+                if let Some((a, n)) = &s.keys {
+                    inside(&a.place, &mut out);
+                    n.iter().for_each(|e| expression(e, &mut out));
+                }
+            }
+            command.options.iter().for_each(|(_, v)| dli_value(v, &mut out));
+        }
+        _ => {}
+    }
+    out.into_iter().map(Cow::Borrowed).collect()
+}
+
+fn dli_value<'a>(v: &'a cobaltite_runtime::dli::Value<crate::cics::InProgram>, out: &mut Vec<&'a Place>) {
+    use cobaltite_runtime::dli::Value as D;
+    match v {
+        D::Text(n) => operand(n, out),
+        D::Area(a) => inside(&a.place, out),
+        D::Number(e) => expression(e, out),
+        D::None => {}
+    }
+}
+
 /// The places of [`uses`], each with only the bytes which the operation looks at. A MOVE which
 /// [`carries`] its bytes does not look at those of its sending item: their marks go with them to
 /// the receiving items instead, and only what its subscripts, reference modification and OCCURS
@@ -464,6 +543,14 @@ pub fn forgotten(operation: &Operation) -> Option<Vec<&Place>> {
         // SET of pointers, also those which CALL passes: it puts an address into its pointers.
         Operation::Point { to, .. } => to.iter().collect(),
         Operation::Pause { .. } | Operation::Count(_) | Operation::Fail(_) => Vec::new(),
+        // EXEC SQL: what it puts into storage the interpreter, compiled programs and Java put through
+        // `bytes_mut` of their SQL storage (`Memory`), which forgets the marks of those bytes there, and
+        // only of those; a host variable which gets nothing, as one for a NULL or after NOT FOUND, keeps
+        // its marks. What it reads of storage, its input host variables ("You use input host variables
+        // to pass data to the database", Pro*COBOL Programmer's Guide 10.2, 2-5), also those of the
+        // cursor it opens, of FROM, FOR, ABSOLUTE, of LOB buffers, descriptors and SQLDAs, is checked
+        // where it is read (`bytes` of that storage), as many rows of a host table as it sends.
+        Operation::Sql(_) => Vec::new(),
         _ => return None,
     })
 }
@@ -483,8 +570,19 @@ pub fn forgetting_uses(operation: &Operation) -> Vec<&Place> {
 /// The same for an end of a block: STOP RUN and the end of a program change nothing more. The
 /// marks which a MOVE carried are only in the program's own storage, which no other program uses
 /// (see [`carries`]).
+///
+/// An EXEC CICS command which does not call and an EXEC DLI command forget no marks in advance
+/// either, after [`end_sent`] was checked: what they put into storage is put by the interpreter and
+/// compiled programs (`bytes_mut` of their CICS and DL/I storage), which forget the marks of those
+/// bytes there, and only of those. INTO gets only as many bytes as the data has, and nothing after
+/// QIDERR, ITEMERR, NOTFND or GE, so the rest keeps its marks.
 pub fn end_forgotten(end: &End) -> Option<Vec<&Place>> {
-    matches!(end, End::Stop | End::Leave { .. }).then(Vec::new)
+    let is_command = match end {
+        End::Cics { command, .. } => !matches!(command.command, CicsCommand::Link | CicsCommand::Xctl),
+        End::Dli { .. } => true,
+        _ => false,
+    };
+    (is_command || matches!(end, End::Stop | End::Leave { .. })).then(Vec::new)
 }
 
 /// The storage whose marks are forgotten where all are, before an operation or an end which is not

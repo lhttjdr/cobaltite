@@ -157,7 +157,16 @@ impl Executes for DliRun<'_> {
         unsafe { bytes(r.start as *const u8, r.len() as u64) }
     }
 
+    /// Exactly the bytes sent, which can go on past the item (FROM without SEGLENGTH).
+    fn sent(&self, a: &u32, r: Range<usize>) -> Result<(), Problem> {
+        let (meta, _, _) = self.command();
+        let name = &meta.places[*a as usize].name;
+        self.ctx().undefined.check_read(r.start as *const u8, r.len(), name).map_err(Problem::Text)
+    }
+
     fn bytes_mut(&mut self, r: Range<usize>) -> &mut [u8] {
+        // What DL/I puts there is not undefined any more, and only that (`undefined::end_forgotten`).
+        self.ctx_mut().undefined.defines(r.start as *const u8, r.len() as u64);
         // SAFETY: as `bytes`.
         unsafe { bytes_mut(r.start as *mut u8, r.len() as u64) }
     }

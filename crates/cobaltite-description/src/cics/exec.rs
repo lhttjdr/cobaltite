@@ -189,6 +189,12 @@ pub trait Executes {
     fn set_number(&mut self, t: &Item<Self>, value: Decimal) -> Result<(), Problem>;
     fn bytes(&self, at: Self::At, length: usize) -> &[u8];
     fn bytes_mut(&mut self, at: Self::At, length: usize) -> &mut [u8];
+    /// Checks the bytes which a command sends from an area: those whose values are not
+    /// defined, as the rest of a record after a short READ, are refused.
+    fn sent(&self, a: &Area<Self>, at: Self::At, length: usize) -> Result<(), Problem> {
+        let _ = (a, at, length);
+        Ok(())
+    }
     /// The EIB of the task.
     fn eib_bytes(&mut self) -> &mut [u8];
     /// The time, which passes by asking for it.
@@ -297,6 +303,14 @@ pub trait Executes {
         Ok(at)
     }
 
+    /// The bytes which a command sends from an area, checked first.
+    fn sent_bytes(&self, c: &Command<Self::Parts>, name: &str, at: Self::At, length: usize) -> Result<&[u8], Problem> {
+        if let Some(Value::Area(a)) = option(c, name) {
+            self.sent(a, at, length)?;
+        }
+        Ok(self.bytes(at, length))
+    }
+
     /// Those of FROM and so on, by LENGTH if that is there. Without it, or if it is
     /// not known how long they can be, `None` is not given but all of the item.
     fn bytes_of(&self, c: &Command<Self::Parts>, name: &str) -> Result<Vec<u8>, Problem> {
@@ -305,7 +319,7 @@ pub trait Executes {
             None => self.area_in(c, name)?.unwrap_or(0),
         };
         let at = self.part_of(c, name, length)?;
-        Ok(self.bytes(at, length).to_vec())
+        Ok(self.sent_bytes(c, name, at, length)?.to_vec())
     }
 
     /// Puts data into INTO as far as there is room, and its length into LENGTH.

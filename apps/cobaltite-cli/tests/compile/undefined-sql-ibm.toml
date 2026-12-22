@@ -1,0 +1,7 @@
+format = 1
+other-files = 'environment'
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "SELECT NAME ... FROM CUST WHERE ..."
+rows = [["ABC"]]

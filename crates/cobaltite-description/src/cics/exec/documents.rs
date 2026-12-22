@@ -86,7 +86,7 @@ pub trait Docs: Executes {
     }
 
     fn token_in(&self, c: &Command<Self::Parts>, name: &str) -> Result<[u8; 16], Problem> {
-        let bytes = self.bytes(self.part_of(c, name, 16)?, 16);
+        let bytes = self.sent_bytes(c, name, self.part_of(c, name, 16)?, 16)?;
         Ok(bytes.try_into().expect("it has 16 bytes"))
     }
 
@@ -127,7 +127,7 @@ pub trait Docs: Executes {
                     Some(n) => n as usize,
                     None => self.area_in(c, data)?.unwrap_or(0),
                 };
-                let bytes = self.bytes(self.part_of(c, data, length)?, length).to_vec();
+                let bytes = self.sent_bytes(c, data, self.part_of(c, data, length)?, length)?.to_vec();
                 if data == "FROM" {
                     // "If the data is a template, symbol substitution will take place"
                     new = self.expands(c, token, &bytes, 0)?;
@@ -309,7 +309,7 @@ pub trait Docs: Executes {
             let delimiter = match option(c, "DELIMITER") {
                 None => b'&',
                 // "an optional 1-byte value"
-                Some(_) => match self.bytes(self.part_of(c, "DELIMITER", 1)?, 1)[0] {
+                Some(_) => match self.sent_bytes(c, "DELIMITER", self.part_of(c, "DELIMITER", 1)?, 1)?[0] {
                     d if NOT_DELIMITERS.contains(&d) => return if is_set { raised("INVREQ", 8) } else { raised("NOTFND", 8) },
                     d => d,
                 },
@@ -319,7 +319,7 @@ pub trait Docs: Executes {
                 Some(n) => n as usize,
                 None => self.area_in(c, "SYMBOLLIST")?.unwrap_or(0),
             };
-            let list = self.bytes(self.part_of(c, "SYMBOLLIST", length)?, length).to_vec();
+            let list = self.sent_bytes(c, "SYMBOLLIST", self.part_of(c, "SYMBOLLIST", length)?, length)?.to_vec();
             for definition in list.split(|b| *b == delimiter) {
                 let Some(equals) = definition.iter().position(|b| *b == b'=') else {
                     return wrong(format!("not supported: a symbol list with {:?}, which has no equals sign, as the pages do not say what then: {}", String::from_utf8_lossy(definition), c.text));
@@ -349,7 +349,7 @@ pub trait Docs: Executes {
             if !is_symbol_name(&name) {
                 return raised("SYMBOLERR", 0);
             }
-            let value = self.bytes(self.part_of(c, "VALUE", length)?, length).to_vec();
+            let value = self.sent_bytes(c, "VALUE", self.part_of(c, "VALUE", length)?, length)?.to_vec();
             // "unescaping symbol values contained in a symbol list or in the VALUE option"
             pairs.push((name, if unescaped { value } else { unescape(&value) }));
         }

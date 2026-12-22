@@ -445,8 +445,13 @@ impl<'a> Machine<'a> {
     /// Before a CALL: only the marks of what the program called can change in its arguments are
     /// forgotten ([`undefined::call_forgotten`]).
     pub(crate) fn forget_called(&mut self, end: &End) {
+        self.forget_places(undefined::call_forgotten(end));
+    }
+
+    /// Only the marks of these places are forgotten, as of an end which tells what it changes
+    /// ([`undefined::end_forgotten`]); a place whose subscripts are not valid forgets all.
+    pub(crate) fn forget_places(&mut self, places: Vec<&Place>) {
         let program = &self.programs[self.current.program];
-        let places = undefined::call_forgotten(end);
         let watched: Vec<&Place> = places.into_iter().filter(|p| undefined::is_watched(program, p)).collect();
         let mut ranges = Vec::new();
         for p in watched {

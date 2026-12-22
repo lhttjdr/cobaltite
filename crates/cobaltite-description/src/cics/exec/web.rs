@@ -232,7 +232,7 @@ pub trait Webs: Executes {
             Some(n) => n as usize,
             None => self.area_in(c, name)?.unwrap_or(0),
         };
-        Ok(self.bytes(self.part_of(c, name, n)?, n).to_vec())
+        Ok(self.sent_bytes(c, name, self.part_of(c, name, n)?, n)?.to_vec())
     }
 
     /// Puts as much of `data` as there is `room` for into the area of an option, and sets the option
@@ -426,7 +426,7 @@ pub trait Webs: Executes {
     fn parses_url(&mut self, c: &Command<Self::Parts>) -> Done<()> {
         let n = self.count(c, "URLLENGTH")?.expect("URLLENGTH is there");
         let n = usize::try_from(n).unwrap_or(0);
-        let url = String::from_utf8_lossy(self.bytes(self.part_of(c, "URL", n)?, n)).into_owned();
+        let url = String::from_utf8_lossy(self.sent_bytes(c, "URL", self.part_of(c, "URL", n)?, n)?).into_owned();
         if url.contains('#') {
             return wrong(format!("not supported: a URL with a fragment, as the API reference does not say what WEB PARSE URL does with it: {}", c.text));
         }
@@ -737,7 +737,7 @@ pub trait Webs: Executes {
                 Some(n) => usize::try_from(n).unwrap_or(0),
                 None => self.area_in(c, "STATUSTEXT")?.unwrap_or(0),
             };
-            Some(self.bytes(self.part_of(c, "STATUSTEXT", n)?, n).to_vec())
+            Some(self.sent_bytes(c, "STATUSTEXT", self.part_of(c, "STATUSTEXT", n)?, n)?.to_vec())
         } else {
             None
         };
@@ -745,7 +745,7 @@ pub trait Webs: Executes {
         let written = |headers: &Pairs, name: &str| headers.iter().any(|(n, _)| n.eq_ignore_ascii_case(name.as_bytes()));
         if has(c, "MEDIATYPE") {
             let n = self.area_in(c, "MEDIATYPE")?.unwrap_or(0).min(56);
-            let given = self.bytes(self.part_of(c, "MEDIATYPE", n)?, n).to_vec();
+            let given = self.sent_bytes(c, "MEDIATYPE", self.part_of(c, "MEDIATYPE", n)?, n)?.to_vec();
             let given = String::from_utf8_lossy(&given).trim_end().to_string();
             // "CICS checks that the format of the media type is correct": "up to 56 alphanumeric
             // characters, including appropriate punctuation, but not spaces".
@@ -796,7 +796,7 @@ pub trait Webs: Executes {
                 Some(n) if n < 0 => return raised("LENGERR", 50),
                 Some(n) => n as usize,
             };
-            return Ok(self.bytes(self.part_of(c, "FROM", n)?, n).to_vec());
+            return Ok(self.sent_bytes(c, "FROM", self.part_of(c, "FROM", n)?, n)?.to_vec());
         }
         if length.is_some() {
             // "CHUNKNO specified, FROM option required", or "FROM option required".
@@ -913,8 +913,8 @@ pub trait Webs: Executes {
         if !(1..=32000).contains(&value_length) {
             return raised("LENGERR", 55);
         }
-        let name = self.bytes(self.part_of(c, "HTTPHEADER", name_length as usize)?, name_length as usize).to_vec();
-        let value = self.bytes(self.part_of(c, "VALUE", value_length as usize)?, value_length as usize).to_vec();
+        let name = self.sent_bytes(c, "HTTPHEADER", self.part_of(c, "HTTPHEADER", name_length as usize)?, name_length as usize)?.to_vec();
+        let value = self.sent_bytes(c, "VALUE", self.part_of(c, "VALUE", value_length as usize)?, value_length as usize)?.to_vec();
         self.state_mut().web.headers.push((name, value));
         Ok(())
     }

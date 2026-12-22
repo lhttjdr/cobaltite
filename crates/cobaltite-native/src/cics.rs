@@ -445,6 +445,7 @@ impl Run<'_> {
     fn put(&mut self, which: u32, value: Decimal) -> Result<(), Problem> {
         let (at, len) = self.place(which);
         let kind = self.kind_of(which).clone();
+        self.ctx_mut().undefined.defines(at as *const u8, len as u64);
         // SAFETY: the place, which the program found.
         statements::put_number(&kind, unsafe { bytes_mut(at as *mut u8, len as u64) }, value, false, false)?;
         Ok(())
@@ -733,7 +734,15 @@ impl Executes for Run<'_> {
         unsafe { bytes(at as *const u8, length as u64) }
     }
 
+    /// Exactly the bytes sent, which can go on past the item (FROM with FROMLENGTH).
+    fn sent(&self, a: &u32, at: usize, length: usize) -> Result<(), Problem> {
+        let name = &self.meta.places[*a as usize].name;
+        self.ctx().undefined.check_read(at as *const u8, length, name).map_err(Problem::Text)
+    }
+
     fn bytes_mut(&mut self, at: usize, length: usize) -> &mut [u8] {
+        // What CICS puts there is not undefined any more, and only that (`undefined::end_forgotten`).
+        self.ctx_mut().undefined.defines(at as *const u8, length as u64);
         // SAFETY: as `bytes`.
         unsafe { bytes_mut(at as *mut u8, length as u64) }
     }

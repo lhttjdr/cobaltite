@@ -82,6 +82,13 @@ struct Storage<'a> {
 }
 
 impl Storage<'_> {
+    /// Bytes which SQL reads: those which READ left undefined end the program (`undefined::forgotten`).
+    fn check_read(&self, ptr: *mut u8, len: usize, p: &Spot) -> Result<(), Wrong> {
+        // SAFETY: see `cbl_sql`.
+        let ctx = unsafe { &*self.ctx };
+        ctx.undefined.check_read(ptr, len, self.name(p)).map_err(Wrong::Text)
+    }
+
     /// What [`SqlLocate`] puts at its last two pointers for place `index`.
     fn located(&self, index: u32, occurrence: Option<u64>, value: bool) -> (*mut u8, u64) {
         let (mut ptr, mut len) = (std::ptr::null_mut(), 0);
@@ -123,16 +130,50 @@ impl Memory for Storage<'_> {
         }
     }
 
+    /// What SQL reads of storage, as an input host variable, must not be undefined (`undefined::forgotten`).
     fn bytes(&self, p: &Spot) -> Result<&[u8], Wrong> {
         let (ptr, size) = self.find(p)?;
+        self.check_read(ptr, size, p)?;
         // SAFETY: see `find`.
         Ok(unsafe { bytes(ptr, size as u64) })
     }
 
+    fn size(&self, p: &Spot) -> Result<usize, Wrong> {
+        Ok(self.find(p)?.1)
+    }
+
+    fn bytes_part(&self, p: &Spot, offset: usize, length: usize) -> Result<&[u8], Wrong> {
+        let (ptr, size) = self.find(p)?;
+        if offset + length > size {
+            return Err(Wrong::Text(format!("{} has {size} bytes, not {}", self.name(p), offset + length)));
+        }
+        // SAFETY: see `find`; it is within the place.
+        let ptr = unsafe { ptr.add(offset) };
+        self.check_read(ptr, length, p)?;
+        // SAFETY: as above.
+        Ok(unsafe { bytes(ptr, length as u64) })
+    }
+
+    /// What SQL puts there is not undefined any more, and only that (`undefined::forgotten`).
     fn bytes_mut(&mut self, p: &Spot) -> Result<&mut [u8], Wrong> {
         let (ptr, size) = self.find(p)?;
+        // SAFETY: see `find` and `cbl_sql`.
+        unsafe { (*self.ctx).undefined.defines(ptr, size as u64) };
         // SAFETY: see `find`.
         Ok(unsafe { bytes_mut(ptr, size as u64) })
+    }
+
+    fn bytes_mut_part(&mut self, p: &Spot, offset: usize, length: usize) -> Result<&mut [u8], Wrong> {
+        let (ptr, size) = self.find(p)?;
+        if offset + length > size {
+            return Err(Wrong::Text(format!("{} has {size} bytes, not {}", self.name(p), offset + length)));
+        }
+        // SAFETY: see `find`; it is within the place.
+        let ptr = unsafe { ptr.add(offset) };
+        // SAFETY: see `find` and `cbl_sql`.
+        unsafe { (*self.ctx).undefined.defines(ptr, length as u64) };
+        // SAFETY: as above.
+        Ok(unsafe { bytes_mut(ptr, length as u64) })
     }
 
     fn not_known(&mut self, p: &Spot, why: &str) -> Result<(), Wrong> {
@@ -143,6 +184,8 @@ impl Memory for Storage<'_> {
 
     fn hexadecimal(&self, p: &Spot) -> Result<Decimal, Wrong> {
         if let Spot::Given { index, occurrence } = p {
+            let (ptr, len) = self.located(*index, *occurrence, false);
+            self.check_read(ptr, len as usize, p)?;
             let (_, h) = self.located(*index, *occurrence, true);
             // SAFETY: the number which the function of the program has just made.
             return Ok(unsafe { (*self.ctx).decimal(h as u32) });
