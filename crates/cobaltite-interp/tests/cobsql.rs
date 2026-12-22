@@ -95,7 +95,7 @@ fn fixed(lines: &str) -> String {
     lines.lines().map(|l| if l.starts_with('$') { format!("      {l}\n") } else { format!("       {l}\n") }).collect()
 }
 
-const LATE: &str = "PREPROCESS(cobsql) in a copybook, after $IF or >>, or after the first line of the program";
+const LATE: &str = "PREPROCESS(cobsql) in a copybook, after $IF or >>, after the first line of the program, or with its $ elsewhere than in column 7";
 const NOT_CHOSEN: &str = "PREPROCESS(cobsql) where the SQL is not read for Pro*COBOL";
 const NOT_YET: &str = "a program with PREPROCESS(cobsql)";
 
@@ -163,4 +163,53 @@ fn cobsql_wrong_type_remark() {
     for right in ["$SET P(cobsql) CSQLT=ORACLE END-C ENDP", "$SET P(cobsql) CSQLT=ORACLE8 END-C ENDP", "$SET P(cobsql) END-C ENDP", "$SET P(cobsql) CSQLT=ORA END-C ENDP\n$SET P(cobsql) CSQLT=ORACLE8 END-C ENDP"] {
         assert_eq!(remarks(right), [], "{right}");
     }
+}
+
+/// "The $ character must be in column 7" ($SET statements in source code, HHBUCHCOMP08 of Visual COBOL 11.0); the
+/// reader also takes a `$` further right, but such a line does not set COBSQL at the start, by the same rule
+/// (`cobaltite_rules::cobsql::dollar_column`) as the look before parsing: in fixed format in column 8, in free format
+/// indented. At the start, with the `$` in its column, the directive as parsed is the one read before parsing.
+#[test]
+fn cobsql_dollar_column() {
+    let fixed8 = format!("       $SET P(cobsql) END-C MODE=ANSI ENDP\n{}", fixed(PROGRAM));
+    // In free format an indented `$SET` is not a directive for the parser either (it gives no node), so neither side
+    // takes it as PREPROCESS(cobsql): nothing chooses COBSQL. That the line is dropped without a word is open
+    // (task T0163, Notes for others).
+    let free = format!("  $SET P(cobsql) END-C MODE=ANSI ENDP\n{PROGRAM}\n");
+    let found = errors(&free, SourceFormat::FREE, true);
+    assert!(!found.iter().any(|e| e.contains("PREPROCESS(cobsql)")), "{found:?}");
+    for (source, format) in [(fixed8, SourceFormat::FIXED)] {
+        for pro_cobol in [false, true] {
+            let found = errors(&source, format, pro_cobol);
+            assert!(found.iter().any(|e| e.contains(LATE)) && !found.iter().any(|e| e.contains(NOT_YET)), "{pro_cobol}\n{source}{found:?}");
+        }
+    }
+    let fixed7 = format!("      $SET P(cobsql) CSQLT=ORA KEEPCOMP END-C MODE=ANSI ENDP\n{}", fixed(PROGRAM));
+    let free1 = format!("$SET P(cobsql) END-C MODE=ANSI ENDP\n{PROGRAM}\n");
+    for (source, format) in [(fixed7, SourceFormat::FIXED), (free1, SourceFormat::FREE)] {
+        let found = errors(&source, format, true);
+        assert!(found.iter().any(|e| e.contains(NOT_YET)) && !found.iter().any(|e| e.contains(LATE) || e.contains("is not what was read before parsing")), "{source}{found:?}");
+    }
+}
+
+/// COBSQL does not take object-oriented programs (COBSQL (Known Issues), qzy1742952329320): a class with a method.
+#[test]
+fn cobsql_refuses_classes() {
+    let class = "IDENTIFICATION DIVISION.\nCLASS-ID. C.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n    CLASS C AS \"c\".\n\
+        IDENTIFICATION DIVISION.\nOBJECT.\nPROCEDURE DIVISION.\nIDENTIFICATION DIVISION.\nMETHOD-ID. \"M\".\nPROCEDURE DIVISION.\n    DISPLAY 'A'.\n\
+        END METHOD \"M\".\nEND OBJECT.\nEND CLASS C.\n";
+    let found = errors(&format!("$SET P(cobsql) END-C ENDP\n{class}"), SourceFormat::FREE, true);
+    assert!(found.iter().any(|e| e.contains("a nested program, class or method with PREPROCESS(cobsql)")), "{found:?}");
+    let plain = errors(class, SourceFormat::FREE, true);
+    assert!(!plain.iter().any(|e| e.contains("PREPROCESS(cobsql)")), "{plain:?}");
+}
+
+/// After `>>` the start ends too, as after `$IF`: the look before parsing does not work out directives of ISO 2002
+/// (cobaltite_rules::cobsql::leading_sets), so a PREPROCESS(cobsql) after one is refused as found late
+/// (vpw1742952351254).
+#[test]
+fn cobsql_after_iso_directive() {
+    let source = format!(">>DEFINE X AS 1\n$SET P(cobsql) END-C ENDP\n{PROGRAM}\n");
+    let found = errors(&source, SourceFormat::FREE, true);
+    assert!(found.iter().any(|e| e.contains(LATE)) && !found.iter().any(|e| e.contains(NOT_YET)), "{found:?}");
 }

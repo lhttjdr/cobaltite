@@ -19,7 +19,7 @@ pub(crate) fn programs(tree: &Rc<Tree>, model: &mut Model, rules: &Arc<Rules>, d
     // CSQL-I-003, "COBSQLTYPE is incorrect defaulting to Oracle", for a wrong value of the last COBSQLTYPE
     // (xqe1742952536056): lint SQL007.
     if let (Some((at, value)), Some(first)) = (options.wrong_type(), model.programs.iter_mut().find(|p| p.parent.is_none())) {
-        let text = format!("COBSQLTYPE={value} is not a value which COBSQL knows, so it uses Oracle (CSQL-I-003, xqe1742952536056; pbg1742952534367 lists ORACLE, ORACLE8, SYBASE and INFORMIX-NEW)");
+        let text = format!("COBSQLTYPE={value} is not among the values on the page of COBSQLTYPE (ORACLE, ORACLE8, SYBASE, INFORMIX-NEW; pbg1742952534367), so COBSQL gives CSQL-I-003 and uses Oracle (xqe1742952536056); the pages disagree for ORA, which the example of PREPROCESS(cobsql) writes (csqlt=ora, qfm1742952511753), and ORA8, which Oracle's guide writes (Pro*COBOL 26ai, F.1.4)");
         first.issue(Certainty::Remark, remarks::COBSQL_TYPE, &at, text);
     }
     oracle_conditions(tree, model);

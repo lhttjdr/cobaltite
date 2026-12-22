@@ -4,6 +4,7 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
+use cobaltite_core::data::TokenRef;
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::directives::Directives;
 use cobaltite_rules::options::{Line, Place, Settings};
@@ -48,7 +49,18 @@ impl OptionsSoFar {
         in_order(source, &mut false, &mut directives, &mut Vec::new());
         directives.iter().filter_map(|(d, _)| line(d)).for_each(|l| base.apply_to_file(&l));
         let mut leading = Vec::new();
-        leading_sets(source, &mut false, &mut leading);
+        leading_sets(source, &mut false, &mut None, &mut leading);
+        // As a check: PREPROCESS(cobsql) of the directives at the start, as they are here, and as the look before
+        // parsing (`cobaltite_rules::cobsql::of_source`) reads them from the text, are the same.
+        let texts: Vec<String> = leading.iter().filter_map(|d| match line(d) { Some(Line::Set(t)) => Some(t), _ => None }).collect();
+        if outside.outside.iter().chain(&texts).any(|t| t.to_ascii_lowercase().contains("cobsql")) {
+            use cobaltite_rules::cobsql::{chosen, of_source};
+            let here = chosen(&outside.outside, &texts);
+            let before = of_source(&outside.outside, source.all_text().as_bytes(), layout_of(source));
+            if here.as_ref().ok() != before.as_ref().ok() {
+                refused.push((source.clone(), format!("not supported: PREPROCESS(cobsql) as the directives at the start of the source give it ({here:?}) is not what was read before parsing ({before:?}), so that Pro*COBOL may have other options (qfm1742952511753, HHBUCHCOMP08)")));
+            }
+        }
         OptionsSoFar { current: base.clone(), base, outside: outside.clone(), has_own: false, has_programs: false, refused, pro_cobol, leading, source: source.clone(), type_at: None }
     }
 
@@ -141,30 +153,36 @@ impl OptionsSoFar {
 /// or after the first line which is not a directive. The compiler runs COBSQL for the program only from a `$SET` on
 /// its first line or from outside it (vpw1742952351254; qfm1742952511753), and Pro*COBOL and its options are chosen
 /// before the source is read (`cobaltite_rules::cobsql::leading_sets`).
-pub(crate) const COBSQL_LATE: &str = "not supported: PREPROCESS(cobsql) in a copybook, after $IF or >>, or after the first line of the program, as COBSQL is set by a $SET on the first line of the program or outside it, where Pro*COBOL is chosen before the source is read (vpw1742952351254, qfm1742952511753)";
+pub(crate) const COBSQL_LATE: &str = "not supported: PREPROCESS(cobsql) in a copybook, after $IF or >>, after the first line of the program, or with its $ elsewhere than in column 7, as COBSQL is set by a $SET on the first line of the program, with its $ in column 7 (HHBUCHCOMP08), or outside it, where Pro*COBOL is chosen before the source is read (vpw1742952351254, qfm1742952511753)";
 
 /// PREPROCESS(cobsql) where Pro*COBOL was not chosen: COBSQL runs Pro*COBOL (qfm1742952511753), and its SQL cannot be
 /// read as that of another precompiler.
-pub(crate) const COBSQL_NOT_CHOSEN: &str = "not supported: PREPROCESS(cobsql) where the SQL is not read for Pro*COBOL, as COBSQL runs the precompiler of Oracle (qfm1742952511753); give the directive on the first line or outside the source, or --sql oracle";
+pub(crate) const COBSQL_NOT_CHOSEN: &str = "not supported: PREPROCESS(cobsql) where the SQL is not read for Pro*COBOL, as COBSQL runs the precompiler of Oracle (qfm1742952511753) and Pro*COBOL was not chosen for this source before it was parsed (--sql oracle, or the look at the directives outside it and at its start)";
 
 /// The `$SET` and `$DISPLAY` directives at the start of a source, as [`in_order`] walks it, up to the first text
 /// which is not a directive, a COPY statement, or a directive of another kind (`$IF`, `>>`): those which
 /// `cobaltite_rules::cobsql::leading_sets` also takes.
-fn leading_sets(node: &Rc<Tree>, stopped: &mut bool, out: &mut Vec<Rc<Tree>>) {
+/// The `$` must be in column 7 (HHBUCHCOMP08), by `cobaltite_rules::cobsql::dollar_column`, which the look before
+/// parsing uses too; `dollar` is a `$` before the node of its directive.
+fn leading_sets(node: &Rc<Tree>, stopped: &mut bool, dollar: &mut Option<TokenRef>, out: &mut Vec<Rc<Tree>>) {
     for c in node.children() {
         if *stopped {
             return;
         }
         if c.is_node_named("directive") {
+            let sign = c.tokens_after_preprocessing().into_iter().find(|t| t.text() == "$").or_else(|| dollar.take());
+            let in_place = sign.is_some_and(|t| usize::try_from(t.start().column()).ok() == Some(cobaltite_rules::cobsql::dollar_column(layout_of_token(&t))));
             match c.descendant(&["mf", "set"]).or_else(|| c.descendant(&["mf", "display"])) {
-                Some(_) => out.push(c),
-                None => *stopped = true,
+                Some(_) if in_place => out.push(c),
+                _ => *stopped = true,
             }
         } else if c.is_node_named("copyStatement") {
             *stopped = true;
         } else if c.is_node() {
-            leading_sets(&c, stopped, out);
-        } else if c.is_token() && !c.is_water() && !matches!(c.text().trim(), "" | "$") {
+            leading_sets(&c, stopped, dollar, out);
+        } else if c.is_token() && c.text().trim() == "$" {
+            *dollar = c.token().cloned();
+        } else if c.is_token() && !c.is_water() && !c.text().trim().is_empty() {
             // The `$` of a line of directives can be a token before its node, in the compilation group, and so can
             // the indicator of a comment line.
             use cobaltite_core::data::Tag;
@@ -240,4 +258,22 @@ fn line(directive: &Rc<Tree>) -> Option<Line> {
         "refModZeroLength" => other("REF-MOD-ZERO-LENGTH"),
         _ => None,
     }
+}
+
+/// The layout of the lines of a token, for `cobaltite_rules::cobsql`.
+fn layout_of_token(t: &TokenRef) -> cobaltite_rules::cobsql::Layout {
+    use cobaltite_core::data::Tag;
+    use cobaltite_rules::cobsql::Layout;
+    if t.has_tag(Tag::FREE) {
+        Layout::Free
+    } else if t.has_tag(Tag::VARIABLE) {
+        Layout::Variable
+    } else {
+        Layout::Fixed
+    }
+}
+
+/// The layout in which a source begins.
+fn layout_of(source: &Rc<Tree>) -> cobaltite_rules::cobsql::Layout {
+    source.tokens_after_preprocessing().first().map_or(cobaltite_rules::cobsql::Layout::Fixed, layout_of_token)
 }

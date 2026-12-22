@@ -183,6 +183,18 @@ pub enum Layout {
     Free,
 }
 
+/// The column of the `$` of a line of directives which is taken at the start of a source: "the $ character must be
+/// in column 7" ($SET statements in source code, HHBUCHCOMP08 of Visual COBOL 11.0), in fixed and variable format.
+/// The page names no other format; in free format, where there is no column 7, only column 1 is taken here. The
+/// reader also takes a `$` further right; such a line is not at the start for COBSQL (see the semantics, which use
+/// this too).
+pub fn dollar_column(layout: Layout) -> usize {
+    match layout {
+        Layout::Fixed | Layout::Variable => 7,
+        Layout::Free => 1,
+    }
+}
+
 /// The text after `$SET` of each line of directives at the start of a source, before its first line of
 /// another kind: what the compiler takes before the program, so that PREPROCESS(cobsql), which makes the
 /// precompiler of Oracle run (qfm1742952511753), is known before the source is parsed. The `$` is in column 7
@@ -203,8 +215,8 @@ pub fn leading_sets(text: &[u8], layout: Layout) -> Vec<String> {
         let line = line.strip_suffix(b"\r").unwrap_or(line);
         let area: &[u8] = match layout {
             Layout::Free => line,
-            Layout::Fixed => line.get(6..line.len().min(72)).unwrap_or_default(),
-            Layout::Variable => line.get(6..).unwrap_or_default(),
+            Layout::Fixed => line.get(dollar_column(layout) - 1..line.len().min(72)).unwrap_or_default(),
+            Layout::Variable => line.get(dollar_column(layout) - 1..).unwrap_or_default(),
         };
         let area = String::from_utf8_lossy(area);
         let blank = area.trim().is_empty();
