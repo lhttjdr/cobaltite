@@ -7,7 +7,8 @@
 //! system, which `run` gets with `--mcs` and the program with `COBALTITE_MCS`. `<name>.sources`
 //! names more sources, in this folder, which both get after `<name>.cbl`, in that order. `<name>.env` has
 //! environment variables for both, a `NAME=value` on each line, `@` in the value being the folder where it runs and
-//! `{programs}` this folder of the programs.
+//! `{programs}` this folder of the programs. Each line of `<name>.shows` is in what `run` shows (its exit
+//! code, output and messages); with `!` before it, it is not.
 //! Needs clang, as `tests/native` tells; without it the tests are skipped.
 
 mod native;
@@ -87,6 +88,19 @@ fn compiled_differs(name: &str, work: &Path, options: &[String]) -> Option<Strin
         .stdin(input(name))
         .output()
         .unwrap();
+    // What `run` has to show, so that the program fails on its own and not only when compiled
+    // programs differ.
+    let text = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.shows"))).unwrap_or_default();
+    let shows = shown(&ran);
+    for line in text.lines().filter(|l| !l.is_empty()) {
+        let is_wrong = match line.strip_prefix('!') {
+            Some(not) => shows.contains(not),
+            None => !shows.contains(line),
+        };
+        if is_wrong {
+            return Some(format!("{name}: run does not show what {name}.shows has: {line}\n{shows}"));
+        }
+    }
     let program = work.join(name).join("program");
     let compiled = cobaltite().arg("compile").args(options).args(rules_option()).args(args(name)).arg(&source).args(&more).arg("-o").arg(&program).output().unwrap();
     if !compiled.status.success() {

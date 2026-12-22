@@ -848,8 +848,13 @@ impl Executes for Run<'_> {
         let (mut lines, mut end) = (Vec::new(), 0);
         for f in &self.meta.fields {
             let (offset, size) = (f.offset as usize, f.size as usize);
+            if offset < end {
+                continue;
+            }
+            // Exactly the bytes of the fields which are read are sent, not FILLER, as `run` has it.
+            self.sent(a, start + offset, size)?;
             let bytes = self.bytes(start + offset, size);
-            if offset < end || bytes.iter().all(|b| *b == 0) {
+            if bytes.iter().all(|b| *b == 0) {
                 continue;
             }
             end = offset + size;
