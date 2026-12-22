@@ -304,6 +304,19 @@ Micro Focus 的预编译器 OpenESQL 用 `sql = "openesql"`（`--sql openesql`�
 - 带这个指令时拒绝以下各项，各附页面（`crates/cobaltite-semantics/src/cobsql.rs`，测试 `cobsql_refused_items_and_lines`）：自由格式 (CSQL-F-047，zak1742952538582)；副本之外 Pro\*COBOL 8 及以后不接受的内容：指针项、88 级项、external-form 项、Local-Storage 节和 Thread-Local-Storage 节（usv1742952511467；只有 COPY 的副本例外，因为 Pro\*COBOL 会打开 EXEC SQL INCLUDE 的文件，测试 CLI 的 `cobsql_items_in_copybooks`）；Data Division 中以 `*>` 开头的注释和后面没有句号的 SQL 语句 (wsr1742952511382)；第 73-80 列有文字且后面没有句号的嵌入 SQL 语句，因为 Pro\*COBOL 会把下一行注释掉（CSQL-W-040，qzy1742952329320）。单独的 Pro\*COBOL 忽略第 73-80 列（“columns 73 through 80 are ignored”，Pro\*COBOL Programmer's Guide 8.0.5，3-2），所以最后这条只在 COBSQL 下成立。指令文件所在目录（当前目录，再是 COBOL 系统的目录）中有 `cobsql.dir` 时拒绝，因为这里不读它（vpw1742952351254，测试 `cobsql_dir`）。
 - 最后一个 COBSQLTYPE 的值不对时，给出 CSQL-I-003 的提示 (xqe1742952536056)，即 lint 规则 `SQL007`（`lint.sql.cobsql-type`，[lint.md](lint.md)）；ORA 和 ORA8 也会得到它，因为 COBSQLTYPE 的页面 (pbg1742952534367) 没有列出它们。测试 `cobsql_wrong_type_remark`。
 
+<a id="cobsql-comp-items"></a>
+COBSQL 下的二进制项：没有哪个页面把到 COMP-5 的转换写得足以实现，但所有页面都只涉及 USAGE 为 COMP、COMP-4 和 BINARY 的项。因此对所有 COBSQL 程序的拒绝可以收窄为只拒绝含有这类项的程序，其余程序都可以当作普通 Pro\*COBOL 运行。被转换的项按机器字节序存放，所以程序在 REDEFINES、组移动和记录中看到的字节不同。检索记录见 [evidence.md](evidence.md#cobsql-comp-items)。
+
+- 各页面对转换范围说法不一：
+  - Working-Storage 中所有 COMP 和 COMP-4 项（MAKESYN，fcx1742952535182，Visual COBOL 和 Enterprise Developer 3.0 至 12.0）；
+  - “all variables (not just host variables) defined as COMP or COMP-4”，而同一页面写的默认值是 NOMAKESYN（Server Express 4.0 SP2，`dbcsql.htm`）；
+  - DECLARE_SECTION=NO 时所有 COMP、BINARY 或 COMP-4 项（wsr1742952511382）；`comp5=yes` 时还有 BINARY 项（znh1742952511316）；
+  - COMP-5=yes 时 “All COMP data items (if they are potential host variables)”（Pro\*COBOL Getting Started for Windows 10.2，A96113-04，2-2）。
+- 字节不同的原因：“MERANT Micro Focus COBOL stores binary numbers in Big Endian format. Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)”。因此需要编译器指令 `MAKESYN "COMP-5" = "COMP"`，用 COBSQL 时它“自动提供”（Pro\*COBOL Developer's Guide 26ai，G44201-03，F.1 和 F.1.2）。
+- 不转换时（NOMAKESYN 或 KEEPCOMP），在 x86 上 COMP 宿主变量 “are incompatible with the native byte order expected by Oracle”（wsr1742952511382；vue1742952535100）。这类程序同样拒绝。
+- SQLCA、ORACA 和 SQLDA 的副本文件含有 COMP 项（Server Express 4.0 SP2，`dbcsql.htm`）。按值读取其字段得到的值相同；使用其字节的程序也必须拒绝。
+- 没有页面转换 COMP-5 或其他用法。Pro\*COBOL 从 `pcbcfg.cfg` 取得哪个 COMP5 值，是普通 Pro\*COBOL 的未决问题（[input.md](input.md#comp5-与-format)），不是 COBSQL 的问题。
+
 手册的内容（未另行注明的均为英文版 Visual COBOL 12.0 for Visual Studio）：
 
 - 语法：`{PREPROCESS | P}(cobsql) [COBSQL 选项] END-C [预编译器选项] ENDP [编译器指令]`。END-C 之前的交给 COBSQL，END-C 与 ENDP 之间的经 COBSQL 交给预编译器，ENDP 之后的交给编译器。END-COBSQL、END-C 和 END 都结束 COBSQL 选项。没有 ENDP 时，后面的指令都由 COBSQL 接收，不会交给编译器（PREPROCESS(cobsql)，qfm1742952511753；vso1742952352784）。例：`p(cobsql) csqlt=ora makesyn end-c xref=yes mode=ansi endp list()`。
