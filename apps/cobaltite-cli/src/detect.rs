@@ -291,7 +291,7 @@ mod tests {
     /// Micro Focus with these directives from outside the sources, given as such, so that no
     /// cobol.dir, COBDIR or COBOPT of the environment counts.
     fn micro_focus(outside: &[&str]) -> Dialect {
-        let directives = Directives { outside: outside.iter().map(|d| d.to_string()).collect(), folders: Vec::new() };
+        let directives = Directives { outside: outside.iter().map(|d| d.to_string()).collect(), folders: Vec::new(), cobol_dir: None };
         Dialect::from_name("MF").expect("MF").with_outside(&directives).expect("directives")
     }
 

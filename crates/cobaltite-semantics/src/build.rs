@@ -22,6 +22,13 @@ pub(crate) fn programs(tree: &Rc<Tree>, model: &mut Model, rules: &Arc<Rules>, d
         let text = format!("COBSQLTYPE={value} is not among the values on the page of COBSQLTYPE (ORACLE, ORACLE8, SYBASE, INFORMIX-NEW; pbg1742952534367), so COBSQL gives CSQL-I-003 and uses Oracle (xqe1742952536056); the pages disagree for ORA, which the example of PREPROCESS(cobsql) writes (csqlt=ora, qfm1742952511753), and ORA8, which Oracle's guide writes (Pro*COBOL 26ai, F.1.4)");
         first.issue(Certainty::Remark, remarks::COBSQL_TYPE, &at, text);
     }
+    // A directive of cobol.dir which the compiler of the level rejects and goes on without (HHBUCHCOMP09 of
+    // Enterprise Developer 2.1 to 2.3, cycobc of Server Express 4.0 SP2): lint PRT002.
+    if let Some(first) = model.programs.iter_mut().find(|p| p.parent.is_none()) {
+        for text in options.passed_over() {
+            first.issue(Certainty::Remark, remarks::COBOL_DIR_REJECTED, tree, text.clone());
+        }
+    }
     oracle_conditions(tree, model);
 }
 

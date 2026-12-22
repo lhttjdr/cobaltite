@@ -848,6 +848,8 @@ pub(crate) struct Setting {
     pub(crate) spaced: bool,
     /// After `/`, which only Micro Focus has (HRCDRHCDIR0X).
     pub(crate) slashed: bool,
+    /// A parameter is in apostrophes, as `OOCTRL'-W'`, which Micro Focus does not take (see [`APOSTROPHES`]).
+    pub(crate) apostrophe: bool,
 }
 
 impl Setting {
@@ -1079,6 +1081,25 @@ impl Settings {
 
     /// Takes the options of a line. Gives why some are refused.
     pub fn apply(&mut self, line: &Line, place: Place) -> Vec<String> {
+        self.apply_passing(line, place, None, &mut Vec::new())
+    }
+
+    /// [MF] Takes the directives of `cobol.dir` as [`Settings::apply`] takes those from outside the source; `own` tells
+    /// of each directive of `text` whether it is in `cobol.dir` itself, not in a file which it names. Gives why some
+    /// are refused, and the texts which tell of those passed over. Where the compiler goes on without a directive of
+    /// `cobol.dir` which it rejects (see [`passes_over_rejected_in_cobol_dir`]), such a directive is passed over: one
+    /// which the books of the level do not have (`missing_at_level`). What the compiler takes and Cobaltite does not
+    /// do stays refused, and so do wrong values, as their checks here follow the pages of later levels.
+    pub fn apply_cobol_dir(&mut self, text: &str, own: &[bool]) -> (Vec<String>, Vec<String>) {
+        let mut passed = Vec::new();
+        let own = passes_over_rejected_in_cobol_dir(&self.rules).then_some(own);
+        let refused = self.apply_passing(&Line::Set(text.to_string()), Place::Outside, own, &mut passed);
+        (refused, passed)
+    }
+
+    /// As [`Settings::apply`]; a directive which the books of the level do not have, and which `own` marks, goes to
+    /// `passed` and not to the refusals (see [`Settings::apply_cobol_dir`]).
+    fn apply_passing(&mut self, line: &Line, place: Place, own: Option<&[bool]>, passed: &mut Vec<String>) -> Vec<String> {
         // Of the others nothing is known, and their programs are not executed.
         let Some(family) = Family::of(&self.rules) else { return Vec::new() };
         let (text, by) = match line {
@@ -1103,10 +1124,14 @@ impl Settings {
         if is_micro_focus && matches!(line, Line::Set(_)) && text.trim_end().ends_with('.') {
             return vec![refused(&format!("$SET {}", text.trim()), "as it ends with a period, which Micro Focus does not allow")];
         }
+        let own = own.filter(|own| own.len() == all.len());
         let mut out = Vec::new();
         let mut rest = all.iter();
         while let Some(s) = rest.next() {
-            if is_micro_focus && matches!(s.name.as_str(), "CONSTANT" | "DEFINE") && matches!(line, Line::Set(_)) {
+            let at = all.len() - rest.len() - 1;
+            if is_micro_focus && s.apostrophe {
+                out.push(refused(&format!("the option {}", s.text), APOSTROPHES));
+            } else if is_micro_focus && matches!(s.name.as_str(), "CONSTANT" | "DEFINE") && matches!(line, Line::Set(_)) {
                 // CONSTANT and DEFINE of Micro Focus, each with a name and a value: they count when the
                 // source is read, and are no options. See `definition_of_micro_focus`.
                 let named = rest.next();
@@ -1135,7 +1160,11 @@ impl Settings {
             } else if let Some(why) = is_micro_focus.then(|| missing_at_level(&s.name, &self.rules)).flatten() {
                 // Not of the level: only those which are given are refused so, not those which DIALECT
                 // and the like set, which are of the pages of Visual COBOL 11.0.
-                out.push(refused(&format!("the option {}", s.text), why));
+                if own.is_some_and(|own| own[at]) {
+                    passed.push(format!("the directive {} of cobol.dir is passed over: the compiler of this level rejects it, {why}, and goes on without it ({PASSES_OVER})", s.text));
+                } else {
+                    out.push(refused(&format!("the option {}", s.text), why));
+                }
             } else if is_for_file(family, s) && !(family == Family::MicroFocus && place == Place::Outside) {
                 // Taken by apply_to_file; here only why it is refused. [MF] Those from outside the source are taken here.
                 if let Refused(why) = by(s, &self.rules) {
@@ -1667,6 +1696,9 @@ fn definition_of_micro_focus(directive: &Setting, named: Option<&Setting>) -> Op
         return why("with the name in the parentheses, which no page shows");
     }
     let Some(named) = named else { return why("without a name") };
+    if named.apostrophe {
+        return why(APOSTROPHES);
+    }
     let [value] = named.whole.as_slice() else {
         return why("as the value has to be in parentheses or quotes");
     };
@@ -1694,6 +1726,32 @@ fn is_for_clauses_after(family: Family, s: &Setting) -> bool {
 fn is_for_file(family: Family, s: &Setting) -> bool {
     let name = s.name.replace('-', "").to_uppercase();
     family == Family::GnuCobol && name == "COMP1" || family == Family::MicroFocus && matches!(name.as_str(), "HOSTARITHMETIC" | "NOHOSTARITHMETIC")
+}
+
+/// [MF] Why a directive with a parameter in apostrophes, as `OOCTRL'-W'`, is refused: in `$SET`, in `cobol.dir`, in a
+/// file of directives and in `-C` of `cob` alike. A parameter is in quotation marks or in parentheses, and on the
+/// command line of `cob` also after `=`, which `cob` makes parentheses (`directives_of_cob`); no page takes apostrophes
+/// for it, and APOST and QUOTE change only literals, not directives. The apostrophes which the pages of `cob` show are
+/// those around the whole text of an option (BKCYCYCOBCUSCO of Visual COBOL 8.0); whether `cob` takes away those
+/// within it, no page tells (docs/evidence.md#mf-directive-quotes).
+const APOSTROPHES: &str = "as a parameter of a directive is in quotation marks or parentheses, and no page takes apostrophes for it \
+    (HRCDRHCDIR0X of Visual COBOL 11.0; HHBUCHCOMP08 of Visual COBOL 8.0 and Enterprise Developer 2.3; 6.5.1 of cycomp, Server Express 4.0 SP2)";
+
+/// [MF] The pages by which the compiler goes on without a directive of `cobol.dir` which it rejects.
+const PASSES_OVER: &str = "HHBUCHCOMP09 of Enterprise Developer 2.1 to 2.3; 10.2.6.2.1 of cycobc, Server Express 4.0 SP2";
+
+/// [MF] Whether the compiler of the level of the rules goes on without a directive of `cobol.dir` which it rejects.
+/// So say Enterprise Developer 2.1, 2.2, 2.2 Update 1 and 2, and 2.3, all the products of levels 16 to 18
+/// (HHBUCHCOMP09), and Server Express 4.0 SP2 (10.2.6.2.1 of cycobc); from Visual COBOL and Enterprise Developer 3.0
+/// on such a directive ends compilation (HHBUCHCOMP09 of 3.0 to 11.0). Of the other products of level 12, and of the
+/// levels up to 11 and 13 to 15, no page here tells, so there it stays refused, as at the later levels.
+pub fn passes_over_rejected_in_cobol_dir(rules: &Rules) -> bool {
+    let Some(version) = rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")) else { return false };
+    match crate::micro_focus_level(version) {
+        Some(16..=18) => true,
+        Some(12) => version.eq_ignore_ascii_case("SX4.0SP2"),
+        _ => false,
+    }
 }
 
 fn refused(what: &str, why: &str) -> String {
@@ -1756,7 +1814,7 @@ pub(crate) fn settings(text: &str) -> Result<Vec<Setting>, String> {
                 i += 1;
             }
             let text: String = chars[start + usize::from(slashed)..i].iter().collect();
-            out.push(Setting { name: text.to_uppercase(), arguments: Vec::new(), text, whole: Vec::new(), spaced: false, slashed });
+            out.push(Setting { name: text.to_uppercase(), arguments: Vec::new(), text, whole: Vec::new(), spaced: false, slashed, apostrophe: false });
         } else if let (Some(to), Some(end)) = (out.last_mut(), closing(&chars, i)) {
             let inside: String = chars[i + 1..end].iter().collect();
             i = end + 1;
@@ -1769,6 +1827,7 @@ pub(crate) fn settings(text: &str) -> Result<Vec<Setting>, String> {
                 _ => {
                     to.arguments.push(inside.trim().to_uppercase());
                     to.whole.push(inside.trim().to_uppercase());
+                    to.apostrophe |= c == '\'';
                 }
             }
             to.text.extend(&chars[start..i]);

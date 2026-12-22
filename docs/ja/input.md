@@ -1843,8 +1843,9 @@ cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
 
 - そのエンコーディングの文字でないバイトはエラーで、メッセージはファイル名を示します。U+FFFD として読むことはしません。
 - 単一引用符で囲んだファイル名（`USE'name'` など）は拒否します：調べたページはパラメータを二重引用符かかっこで囲み（HRCDRHCDIR0X）、単一引用符を認めるものはありません。
-- コンパイラが拒否する `cobol.dir` の指令は、すべてのレベルで拒否します。Enterprise Developer 2.3 まではコンパイラがそれを飛ばし（2.3 の HHBUCHCOMP09）、3.0 からはコンパイルが終了します（3.0 ～ 11.0 の HHBUCHCOMP09）。
-- テスト：`files_in_the_encoding_of_the_sources` と `names_of_files_in_single_quotes_hrcdrhcdir0x`（`directives.rs`）、`rejected_directive_of_cobol_dir_hhbuchcomp09`（`mf_directives.rs`）、`cobol_dir_by_the_encoding_hhbuchcomp09`（cobaltite-project）。
+- ほかの単一引用符で囲んだパラメータ（`OOCTRL'-W'` など）も拒否します。`$SET`、指令ファイル、`cob` の `-C` のテキストの中でも同じです。`-C` のテキスト全体を囲む引用符は受け付けます。`cobopt` や `COBOPT` の `-C name=value` は、`cob` のマップと同じく `name(value)` として読みます（Server Express 4.0 SP2 cycomp の 6.5.1）。詳細：[evidence.md](evidence.md#mf-directive-quotes)。
+- 選んだレベルのマニュアルにない `cobol.dir` の指令は、Enterprise Developer 2.1 ～ 2.3（`MF:2.1` ～ `MF:2.3`、レベル 16 ～ 18）と Server Express 4.0 SP2（`MF:SX4.0SP2`）では注意 `PRT002` を出して飛ばします。これらのコンパイラはそれを飛ばしてコンパイルを続けます（HHBUCHCOMP09、cycobc の 10.2.6.2.1）。ほかのレベルでは拒否します。3.0 からはコンパイラがコンパイルを終了します（3.0 ～ 11.0 の HHBUCHCOMP09）。誤った値と、`cobol.dir` が指定するファイルの指令は、すべてのレベルで拒否します。
+- テスト：`files_in_the_encoding_of_the_sources`、`names_of_files_in_single_quotes_hrcdrhcdir0x`、`equals_in_options_of_cob_cycomp`、`directives_of_cobol_dir_itself_hhbuchcomp09`（`directives.rs`）、`rejected_directive_of_cobol_dir_hhbuchcomp09` と `parameters_in_apostrophes_hrcdrhcdir0x`（`mf_directives.rs`）、`rejected_directive_of_cobol_dir_hhbuchcomp09`（cobaltite-semantics）、`cobol_dir_by_the_encoding_hhbuchcomp09`（cobaltite-project）。
 
 **`$` の位置。** Micro Focus の `$SET`、`$IF`、`$ELSE`、`$END`、`$DISPLAY` の行は、固定形式と可変形式では `$` を 7 桁目に、自由形式では 1 桁目に置きます。方言 `mf` では、`$` がそれ以外の位置にあるこの種の行は拒否されます。それを含むプログラムは実行されず、解析では警告が出ます。詳細は [evidence.md](evidence.md#mf-dollar-column)。
 

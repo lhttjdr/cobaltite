@@ -299,7 +299,7 @@ fn cobsql_dir() {
         let source = fixed(&format!("$SET P(cobsql) END-C ENDP\n{PROGRAM}"));
         let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
         let results = parser.parse_string(&source);
-        let directives = std::sync::Arc::new(cobaltite_rules::directives::Directives { outside: Vec::new(), folders: vec![folder.clone()] });
+        let directives = std::sync::Arc::new(cobaltite_rules::directives::Directives { outside: Vec::new(), folders: vec![folder.clone()], cobol_dir: None });
         let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { pro_cobol: true, directives, ..Options::of(Dialect::MicroFocus) });
         cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map(|_| Vec::new()).unwrap_or_else(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>())
     };

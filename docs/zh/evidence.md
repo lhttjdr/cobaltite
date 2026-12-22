@@ -2626,14 +2626,30 @@ Cobaltite 的做法见 [input.md](input.md#会话的语言和地区)。以下是
 - Server Express 4.0 SP2 的 cycomp 和 cycobc：`"parameter"`、`=parameter` 和 `(parameter)`。其中的单引号是 shell 中括住 `-C` 文本和 `COBOPT` 的引号，已由 `options_of_cob` 测试。
 - 已查：在所有 `reference/micro-focus/**/*.htm*` 中搜索指令名后跟单引号参数的写法；只匹配到页面中的 JavaScript。
 - Object COBOL 4.1、Server Express 2.0 和 2.2 SP1 的 cyadir：“Parameters for directives are shown in quotation marks (" "), although you can use parentheses instead”；在 UNIX 上还可用 `=`。这里没有页面说指令的“quotation marks”可以是单引号。
-- 编译器是否把单引号当作其他指令参数的引号（如 `cob -C "..."` 中原样传递的 `OOCTRL'-W'`），是另一项调查任务。它们照旧被接受。
+- 编译器是否把单引号当作其他指令参数的引号（如 `OOCTRL'-W'`），后来已调查（T0254）：没有任何页面这样说，这样的指令被拒绝；见 [Micro Focus：指令参数的引号](#mf-directive-quotes)。
 
-编译器拒绝的 `cobol.dir` 指令，在这里在所有级别都被拒绝；各版本手册说法不同。测试：`crates/cobaltite-rules/tests/mf_directives.rs` 中的 `rejected_directive_of_cobol_dir_hhbuchcomp09`。
+所选级别的编译器拒绝的 `cobol.dir` 指令，在 Enterprise Developer 2.1 到 2.3（16 到 18 级）和 Server Express 4.0 SP2 被跳过，并给出提示 `PRT002`；在其他所有级别都被拒绝。这里的“拒绝”指该级别的手册中没有的指令。测试：`crates/cobaltite-rules/tests/mf_directives.rs` 和 `crates/cobaltite-semantics/tests/options.rs` 中的 `rejected_directive_of_cobol_dir_hhbuchcomp09`，`directives.rs` 中的 `directives_of_cobol_dir_itself_hhbuchcomp09`。
 
 - Server Express 4.0 SP2（日文版 cycobc 10.2.6.2.1）和 Enterprise Developer 2.1、2.2、2.2 Update 1 和 2 以及 2.3（日文版 HHBUCHCOMP09，在 amc.rocketsoftware.co.jp 的 `/manuals/ED21/html/` 等路径下；2.3 原已在 `reference/` 中，其余于 2026-12-23 下载）：编译器拒绝的 `cobol.dir` 指令被跳过，编译继续；命令行上的指令或命令行指定的指令文件中的指令被拒绝时，编译终止。
 - Visual COBOL 3.0 至 11.0，以及 Enterprise Developer 3.0、4.0、6.0、8.0、10.0 和 11.0（日文版 HHBUCHCOMP09，2026-12-23 从 amc.rocketsoftware.co.jp 下载到 `reference/`）：命令行或指令文件中的指令被编译器拒绝时，编译终止；`cobol.dir` 没有例外。
-- 未找到：Net Express 5.1 至 6.0 的该页面（`NX51` 返回 404，这里的 Net Express 5.1 WS1 和 6.0 手册中没有这句话）。这里的 Enterprise Developer 10.0 至 12.0 英文页面只在 COBSQL 中提到被拒绝的指令（CSQL-I-006）。
-- 为什么在 18 级及以下也不跳过：源程序外的指令是文本行，不能说明哪些来自 `cobol.dir`；`Settings::apply` 的拒绝也不能区分编译器的拒绝（没有这个指令、页面上没有的值）和 Cobaltite 不支持的内容。跳过后一种会让程序在缺少编译器接受的指令的情况下运行。因此程序不执行。要实现跳过，需要在 `options.rs` 和读取外部指令的代码中同时区分这两点。
+- 未找到：Net Express 5.1 至 6.0 的该页面（`NX51` 返回 404，这里的 Net Express 5.1 WS1 和 6.0 手册中没有这句话）。这里的 Enterprise Developer 10.0 至 12.0 英文页面只在 COBSQL 中提到被拒绝的指令（CSQL-I-006）。所以 12 级的其他产品（Net Express 4.0 到 5.1、Server Express 4.0 SP1 和 5.0，以及写作 `MF:12` 时）、11 级及以下和 13 到 15 级仍然拒绝。
+- 什么算“拒绝”：所选级别的手册中没有的指令（`options.rs` 的 `missing_at_level`：12 级按 cyadir，16 到 18 级按 Enterprise Developer 2.1 到 2.3 的列表 HRCDRHCDIR0W，NATIONAL、COMMANDLINELINKAGE 和 EBCCOLSEQ 按变更列表）。该级别的编译器不认识它，所以拒绝它。
+- 仍然拒绝的：编译器接受而 Cobaltite 不执行的指令；错误的值（如 `ALPHASTART"2"`），因为这里对值的检查依据的是较新级别的页面，不是各级别的页面；这里任何列表中都没有的名字，因为这里没有各级别全部指令名的完整列表；`cobol.dir` 所指定文件中的指令，因为页面只说到 `cobol.dir` 本身。
+- 位置：`Directives::cobol_dir`（`directives.rs`）标出第一行外部指令中哪些在 `cobol.dir` 本身；`Settings::apply_cobol_dir` 和 `passes_over_rejected_in_cobol_dir`（`options.rs`）跳过它们；语义分析在第一个程序上给出提示 `PRT002`（`lint.portability.cobol-dir-rejected`，[lint.md](lint.md)）。
+
+<a id="mf-directive-quotes"></a>
+
+## Micro Focus：指令参数的引号（T0254、T0255，2026-12-23）
+
+指令的参数用双引号 `"…"` 或括号 `(…)` 括起；用单引号括起（如 `OOCTRL'-W'`）时在任何地方都被拒绝：`$SET`、`cobol.dir`、指令文件以及 `cob` 的 `-C`（`$COBDIR/etc/cobopt`、`COBOPT`）。`=parameter` 的写法只在 `cob` 的选项中接受，`cob` 把它变成括号。APOST 和 QUOTE 不改变这一点。测试：`parameters_in_apostrophes_hrcdrhcdir0x`（`mf_directives.rs`），`equals_in_options_of_cob_cycomp` 和 `names_of_files_in_single_quotes_hrcdrhcdir0x`（`directives.rs`）。
+
+- Visual COBOL 12.0（lEF4ca4sYyeWktZC6C4gow）和 11.0 的 HRCDRHCDIR0X：“Parameters for directives are shown in quotation marks (" "), although you can use parentheses instead unless otherwise stated.” 同样的话也在 Visual COBOL 8.0（日文版）的 HRCDRHCDIR0X、Server Express 4.0 SP2（日文版）以及 Object COBOL 4.1 和 Server Express 1.0 到 2.2 的 cyadir 中。Server Express 的手册还说在 UNIX 上可以用 `=` 代替。
+- Visual COBOL 8.0 以及 Enterprise Developer 2.3 和 3.0（日文版）的 HHBUCHCOMP08（`$SET`）：只有 `"parameter"` 或 `(parameter)`；“parameter の前に等号 (=) を付けることはできません”；含空格的参数需要双引号（二重引用符）。
+- Server Express 4.0 SP2（日文版）cycomp 的 6.5.1：在 `cob` 的命令行上可写 `"parameter"`、`=parameter` 和 `(parameter)`；`cob` 把 `=` 映射为括号（“cob は等号 … を、かっこを使用する形式 … にマップします”），如 `cob -C assign=external -C flag=ans85 pi.cbl`。在 `$SET` 或指令文件中不能用带 `=` 的写法，只能用双引号或括号。
+- Visual COBOL 8.0（日文版）的 BKCYCYCOBCUSCO，即 `cob` 选项的语法：选项的整个参数可以用单引号或双引号括起，命令行、`cobopt` 和 `COBOPT` 同样对待它们。这些是括住 `-C` 文本的引号，由 `options_of_cob`（`directives.rs`）处理。没有页面说 `cob` 是否去掉文本内部的单引号（如 `-C "OOCTRL'-W'"`），所以不以此为依据，这样的指令在这里也被拒绝。
+- Enterprise Developer 2.3（日文版）的 HHBUCHCOMP0A：指令文件和 `cobol.dir`（HHBUCHCOMP09）使用指令的语法；没有说到单引号。
+- APOST（HRCDRHCDIR19）和 QUOTE 改变的是表意常量 QUOTE 和字面量的界定符，不是指令的语法（HRCDRHCDIR0X）。
+- 查过但没有结果：microfocus.com 上的 HRCDRHCDIR0W 和 0X（403）；amc.rocketsoftware.co.jp 的 `VC23` 和 `ED23` 路径（404）；Rocket 社区的帖子 914，其中单引号只括住整个选项，从未写作 `NAME'value'`；网络搜索。
 
 ## Pro\*COBOL：与数据库字符集相同时原样传字节（T0251，2026-12-23）
 

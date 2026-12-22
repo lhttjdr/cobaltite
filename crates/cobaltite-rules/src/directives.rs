@@ -21,6 +21,11 @@ pub struct Directives {
     /// Where these files are looked for: the current folder, then the folder of the COBOL
     /// system (HHBUCHCOMP0A of Visual COBOL 8.0).
     pub folders: Vec<PathBuf>,
+    /// Where the first of `outside` is that of `cobol.dir`: for each of its directives, whether it is in `cobol.dir`
+    /// itself, not in a file which `cobol.dir` names. The compilers of some levels go on without a directive of
+    /// `cobol.dir` itself which they reject (HHBUCHCOMP09, see `Settings::apply_cobol_dir`); of those in the files
+    /// which it names no page tells that.
+    pub cobol_dir: Option<Vec<bool>>,
 }
 
 /// Files of directives may name each other; the compiler goes into each, and back (HHBUCHCOMP0A).
@@ -44,7 +49,7 @@ impl Directives {
     /// of the variable.
     fn gather_with(current: &Path, cobdir: Option<&Path>, platform: Option<Platform>, cobopt: Option<&str>, lines: &[String]) -> Result<Directives, String> {
         let folders: Vec<PathBuf> = std::iter::once(current.to_path_buf()).chain(cobdir.map(Path::to_path_buf)).collect();
-        let mut out = Directives { outside: Vec::new(), folders };
+        let mut out = Directives { outside: Vec::new(), folders, cobol_dir: None };
         // COBOLDIR cannot be in $SET (cyadir of Object COBOL 4.1), so only these lines can have it.
         let mut reads_cobol_dir = true;
         for line in lines {
@@ -59,7 +64,9 @@ impl Directives {
         let cobol_dir = [Some(current.join("cobol.dir")), cobdir.map(|d| d.join("etc").join("cobol.dir"))];
         cobol_dir.iter().flatten().for_each(|f| cobaltite_core::inputs::file(f));
         if let Some(file) = cobol_dir.into_iter().flatten().filter(|_| reads_cobol_dir).find(|f| f.is_file()) {
-            out.outside.push(out.expand(&file_text(&read(&file)?))?);
+            let (text, own) = out.expand_marking(&file_text(&read(&file)?))?;
+            out.outside.push(text);
+            out.cobol_dir = own;
         }
         // After `cobol.dir` and before the lines: the directives which the options of `cob` in
         // `$COBDIR/etc/cobopt` and in `COBOPT` give (GUID-BC811861), on UNIX alone: the platform
@@ -92,6 +99,27 @@ impl Directives {
     /// and `USE` name in place of these. What does not look like directives is left as it is.
     pub fn expand(&self, text: &str) -> Result<String, String> {
         self.expand_within(text, 0)
+    }
+
+    /// As [`Directives::expand`], and for each directive of the text which comes out whether it was in `text` itself,
+    /// not in a file which `text` names; none where the text does not look like directives.
+    fn expand_marking(&self, text: &str) -> Result<(String, Option<Vec<bool>>), String> {
+        let Ok(all) = settings(text) else { return Ok((text.to_string(), None)) };
+        if !all.iter().any(names_file) {
+            return Ok((text.to_string(), Some(vec![true; all.len()])));
+        }
+        let (mut out, mut own) = (Vec::new(), Vec::new());
+        for s in &all {
+            if names_file(s) {
+                let named = self.expand_within(&s.text, 0)?;
+                own.resize(own.len() + settings(&named).map_or(0, |n| n.len()), false);
+                out.push(named);
+            } else {
+                own.push(true);
+                out.push(s.text.clone());
+            }
+        }
+        Ok((out.join(" "), Some(own)))
     }
 
     fn expand_within(&self, text: &str, depth: usize) -> Result<String, String> {
@@ -144,8 +172,47 @@ impl Directives {
 
 /// The directives which options of the command `cob` give: each `-C` has a text as after
 /// `$SET` (HRCDRHCDIR13 of Visual COBOL 11.0: `cob -C 'addsyn "low" == "lowlight"' a.cbl`).
-/// The other options are no directives.
+/// The other options are no directives. A parameter after `=`, as `-C assign=external`, `cob` makes one in
+/// parentheses (6.5.1 of cycomp, Server Express 4.0 SP2), which `$SET` and the files of directives do not take.
 fn directives_of_cob(text: &str) -> Vec<String> {
+    directives_of_cob_as_written(text).iter().map(|d| equals_as_parentheses(d)).collect()
+}
+
+/// `assign=external flag=ans85` as `assign(external) flag(ans85)`: an `=` right after a name, outside quotes and
+/// parentheses, and the parameter after it up to the next space (6.5.1 of cycomp, Server Express 4.0 SP2, where
+/// "cob は等号 … を、かっこを使用する形式 … にマップします"). `ADDSYN "low" == "lowlight"` stays as it is.
+fn equals_as_parentheses(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let is_name = |c: char| c.is_alphanumeric() || matches!(c, '-' | '_');
+    let (mut out, mut quote, mut depth, mut open) = (String::new(), None, 0, false);
+    for (i, &c) in chars.iter().enumerate() {
+        match (quote, c) {
+            (Some(q), _) if c == q => quote = None,
+            (Some(_), _) => {}
+            (None, '"' | '\'') => quote = Some(c),
+            (None, '(') => depth += 1,
+            (None, ')') => depth -= 1,
+            (None, '=') if depth == 0 && !open && i > 0 && is_name(chars[i - 1]) && chars.get(i + 1).is_some_and(|n| *n != '=' && !n.is_whitespace()) => {
+                out.push('(');
+                open = true;
+                continue;
+            }
+            (None, _) if c.is_whitespace() && open && depth == 0 => {
+                out.push(')');
+                open = false;
+            }
+            _ => {}
+        }
+        out.push(c);
+    }
+    if open {
+        out.push(')');
+    }
+    out
+}
+
+/// The text of each `-C` as it is written.
+fn directives_of_cob_as_written(text: &str) -> Vec<String> {
     let mut found = Vec::new();
     let mut rest = text.trim_start();
     while !rest.is_empty() {
@@ -366,6 +433,35 @@ mod tests {
         assert_eq!(directives_of_cob("-C 'NOMF' -x -C \"ANS85\"\n-C OSVS -C 'USE\"mine\"'"), ["NOMF", "ANS85", "OSVS", "USE\"mine\""]);
         assert_eq!(directives_of_cob("-C"), Vec::<String>::new());
         assert_eq!(directives_of_cob("-CNOMF x -c 'OSVS'"), Vec::<String>::new());
+    }
+
+    /// `-C assign=external` of `cob`: the parameter after `=` becomes one in parentheses, as `cob` maps it (6.5.1 of
+    /// cycomp, Server Express 4.0 SP2, with its two examples); `==` of ADDSYN and `=` inside quotes stay. `$SET` and the
+    /// files of directives do not take `=` (HHBUCHCOMP08): there it is not understood as an option (`options.rs`).
+    #[test]
+    fn equals_in_options_of_cob_cycomp() {
+        assert_eq!(directives_of_cob("cob -C assign=external -C flag=ans85 pi.cbl"), ["assign(external)", "flag(ans85)"]);
+        assert_eq!(directives_of_cob("cob -C \"assign=external flag=ans85\" pi.cbl"), ["assign(external) flag(ans85)"]);
+        assert_eq!(directives_of_cob("-C 'addsyn \"low\" == \"lowlight\"' -C 'CONSTANT A \"x=y\"' -C NOOOCTRL=+W"), ["addsyn \"low\" == \"lowlight\"", "CONSTANT A \"x=y\"", "NOOOCTRL(+W)"]);
+        let f = Folder::new("equals", &[]);
+        let d = Directives::gather_with(&f.0, None, Some(Platform::Unix), Some("-C sourcetabstop=4"), &lines(&["MF\"18\""])).unwrap();
+        assert_eq!(d.outside, ["sourcetabstop(4)", "MF\"18\""]);
+    }
+
+    /// Which directives of the first of the outside ones are in `cobol.dir` itself, not in a file which it names
+    /// (HHBUCHCOMP09 of Enterprise Developer 2.3: the compiler goes on without one of `cobol.dir` which it rejects;
+    /// HHBUCHCOMP0A for the file named). Without `cobol.dir`, or with NOCOBOLDIR, there are none.
+    #[test]
+    fn directives_of_cobol_dir_itself_hhbuchcomp09() {
+        let f = Folder::new("own", &[("cobol.dir", "NOTRUNC USE\"more\"\nOSVS\n"), ("more.dir", "SIGN\"ASCII\" MF\"18\"\n")]);
+        let d = Directives::gather_with(&f.0, None, None, None, &lines(&["IBMCOMP"])).unwrap();
+        assert_eq!(d.outside, ["NOTRUNC SIGN\"ASCII\" MF\"18\" OSVS", "IBMCOMP"]);
+        assert_eq!(d.cobol_dir, Some(vec![true, false, false, true]));
+        let plain = Folder::new("own-plain", &[("cobol.dir", "NOTRUNC\nOSVS\n")]);
+        assert_eq!(Directives::gather_with(&plain.0, None, None, None, &[]).unwrap().cobol_dir, Some(vec![true, true]));
+        assert_eq!(Directives::gather_with(&f.0, None, None, None, &lines(&["NOCOBOLDIR"])).unwrap().cobol_dir, None);
+        let none = Folder::new("own-none", &[]);
+        assert_eq!(Directives::gather_with(&none.0, None, None, None, &lines(&["OSVS"])).unwrap().cobol_dir, None);
     }
 
     /// `$COBDIR/etc/cobopt` and `COBOPT` count on UNIX alone (GUID-BC811861 of Visual COBOL 8.0): by the platform of

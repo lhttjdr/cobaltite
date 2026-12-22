@@ -2433,7 +2433,7 @@ Micro Focus では、指令はソースの外からも来ます。順序はそ�
 - IDE のプロジェクトの `DIALECT` は読みません。
 - `cob` のオプションのうち、これらのファイルにある `-C` だけを読み、その文は `$SET` の後と同じです（Visual COBOL 11.0 の HRCDRHCDIR13）：単一引用符、二重引用符、または引用符なしで書けます（Visual COBOL 11.0 の HRCDRHCDIR13、4C、50、BT、8.0 の GUID-5A026D58、Server Express 2.0 の cyadir と prprep）。
 - `-CNOMF` のように文と続けた `-C` はどのマニュアルにもなく、読みません。そこにあるほかのオプションが何を設定するかは述べられていません（Visual COBOL と Enterprise Developer 3.0 の BKCYCYAENV、Net Express 3.0 の fhname にもありません）。
-- これらのファイルはソースのエンコーディング（`--encoding`、たとえば Shift_JIS や EUC-JP）で読みます。その文字でないバイトはエラーです。単一引用符で囲んだファイル名（`USE'name'`）は拒否します。調べたページは二重引用符かかっこしか認めていないためです（HRCDRHCDIR0X）。コンパイラが拒否する `cobol.dir` の指令は、すべてのレベルで拒否します。Enterprise Developer 2.3 まではコンパイラがそれを飛ばします（HHBUCHCOMP09、[evidence.md](evidence.md#mf-directive-files)）。
+- これらのファイルはソースのエンコーディング（`--encoding`、たとえば Shift_JIS や EUC-JP）で読みます。その文字でないバイトはエラーです。単一引用符で囲んだファイル名（`USE'name'`）は拒否します。調べたページは二重引用符かかっこしか認めていないためです（HRCDRHCDIR0X）。単一引用符で囲んだほかのパラメータ（`OOCTRL'-W'` など）も拒否し、`cob` の `-C` のテキストの中でも同じです。`cob` の `-C name=value` は `name(value)` として読みます（cycomp 6.5.1、[evidence.md](evidence.md#mf-directive-quotes)）。選んだレベルのマニュアルにない `cobol.dir` の指令は、Enterprise Developer 2.1 ～ 2.3 と Server Express 4.0 SP2 では注意 `PRT002` を出して飛ばします。これらのコンパイラはそれを飛ばしてコンパイルを続けるからです。ほかのレベルでは拒否します（HHBUCHCOMP09、[evidence.md](evidence.md#mf-directive-files)）。
 
 Micro Focus の指令の書き方（Visual COBOL 11.0 の HRCDRHCDIR0X と HHBUCHCOMP08）：
 
