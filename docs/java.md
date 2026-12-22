@@ -450,6 +450,9 @@ Names of programs, entry points, methods and files are read in the encoding of t
   only as characters, which the JVM makes bytes in its encoding of file names (`sun.jnu.encoding`).
   `Cobol.fileName` checks that these are the bytes of the program, and refuses the name otherwise, as for a
   Shift_JIS program on a JVM in UTF-8: run Java with a locale of that encoding.
+- OPEN and SORT `USING` and `GIVING` name their files so. The value of an environment variable which gives
+  the place of a file (`dd_`, `DD_`, `COBDATA`) is refused on UNIX if it has bytes which are no character of
+  that encoding, as the JVM has U+FFFD for them and would give other bytes.
 
 ### Native OO COBOL of Micro Focus
 

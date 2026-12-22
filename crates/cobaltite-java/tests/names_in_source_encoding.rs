@@ -131,6 +131,51 @@ fn assign_japanese_file_names_bkfhfhnameu002() {
     assert!(shown.contains(expected), "{shown}");
 }
 
+/// SORT USING and GIVING (BKFHFHNAMEU002 for the names) open their files as OPEN does: on UNIX a
+/// Japanese name of a program in UTF-8 is the file of those characters; one in Shift_JIS or EUC-JP
+/// is refused on a JVM in UTF-8, never a file of other bytes.
+#[test]
+fn sort_files_with_japanese_names_bkfhfhnameu002() {
+    for encoding in ["UTF-8", "Shift_JIS", "EUC-JP"] {
+        let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("names-sort-{}-{}", encoding.replace('-', "_"), std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("日本")).unwrap();
+        let (from, to) = (dir.join("日本").join("入力.dat"), dir.join("日本").join("出力.dat"));
+        std::fs::write(&from, b"cbaabc").unwrap();
+        let path = |p: &std::path::Path| p.display().to_string().replace('\\', "/");
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT I ASSIGN TO \"{}\".\n\
+             SELECT O ASSIGN TO \"{}\".\n    SELECT W ASSIGN TO \"work\".\nDATA DIVISION.\nFILE SECTION.\nFD I.\n01 IR PIC X(3).\nFD O.\n01 OUT-R PIC X(3).\n\
+             SD W.\n01 WR PIC X(3).\nPROCEDURE DIVISION.\n    SORT W ON ASCENDING KEY WR USING I GIVING O\n    DISPLAY \"SORTED\"\n    STOP RUN.\n",
+            path(&from),
+            path(&to)
+        );
+        let sorted = shown("names-sort", &[&source], encoding);
+        if encoding == "UTF-8" {
+            assert_eq!(sorted, "SORTED\n");
+            assert_eq!(std::fs::read(&to).unwrap(), b"abccba");
+        } else {
+            let refused = "not supported in Java: the name to which the file I is assigned";
+            assert!(sorted.contains(refused) && sorted.contains("whose bytes go to the file system of UNIX") && !sorted.contains("SORTED"), "{sorted}");
+            assert!(!to.exists());
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// On UNIX the value of an environment variable which gives the place of a file (dd_ of Micro Focus,
+/// BKFHFHNAMEU002) goes to the file system as its bytes; Java has it as characters of the encoding of
+/// file names of the JVM, so a value with bytes which are no character of it is refused.
+#[cfg(unix)]
+#[test]
+fn environment_values_with_bytes_of_no_character_are_refused_bkfhfhnameu002() {
+    use std::os::unix::ffi::OsStringExt;
+    let value = std::ffi::OsString::from_vec(b"/tmp/\x81\xFD".to_vec());
+    let shown = common::with_env("dd_JPBAD", value, || shown("names-env-bad", &[&writer("\"JPBAD/x.txt\"", "")], "UTF-8"));
+    let expected = "not supported in Java: the value of the environment variable dd_JPBAD, which gives the file";
+    assert!(shown.contains(expected) && shown.contains("has bytes which are no character of UTF-8"), "{shown}");
+}
+
 /// `Cobol.nameOf` reads as `decode_strict_with` of cobaltite-core, which is the WHATWG encoding
 /// standard of encoding_rs: the same characters, or the same bytes refused at the same offset, for
 /// every byte, every two bytes after one of Shift_JIS or EUC-JP which can begin a character, every

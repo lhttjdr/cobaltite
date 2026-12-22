@@ -200,6 +200,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 - エラーの文はインタープリターと同じです：`not supported: the name of the program in N: bytes X'8EFF' at offset 0 are no character of EUC-JP, the encoding in which the source is read`。
 - `Cobol.Objects` はメソッド名をその UTF-8 のバイト（1 バイト 1 文字）で持ち、ASCII の英字だけ大文字小文字を区別せずに比べます。インタープリターと同じです。
 - UNIX では ASCII を超えるファイル名はプログラムのバイトのままファイルシステムに渡ります。Java はパスを文字でしか渡せず、JVM がファイル名のエンコーディング（`sun.jnu.encoding`）でバイトにします。`Cobol.fileName` はそれがプログラムのバイトと同じか確かめ、違えば拒否します（UTF-8 の JVM で動く Shift_JIS のプログラムなど）。そのエンコーディングのロケールで Java を動かしてください。
+- OPEN と SORT の `USING`、`GIVING` はこのようにファイル名を渡します。ファイルの場所を与える環境変数（`dd_`、`DD_`、`COBDATA`）の値は、UNIX でそのエンコーディングの文字でないバイトがあれば拒否します。JVM はそれを U+FFFD として持ち、別のバイトを渡すからです。
 
 ### Micro Focus のネイティブ OO COBOL
 

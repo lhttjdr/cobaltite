@@ -1457,9 +1457,25 @@ class CobolFile {
         return windows;
     }
 
-    private static String setVariable(String name) {
-        String value = System.getenv(name);
-        return value == null || value.isEmpty() ? null : value;
+    /**
+     * The value of an environment variable which gives the place of the file, null if it has none. On UNIX its bytes go to
+     * the file system as they are, as in the interpreter; Java has them only as characters, which the JVM read in its
+     * encoding of file names (sun.jnu.encoding), and gives them back in it. Bytes which are no character of that encoding
+     * are U+FFFD then, and would be other bytes: such a value is refused.
+     */
+    private String setVariable(String variable) {
+        String value = System.getenv(variable);
+        if (value == null || value.isEmpty()) {
+            return null;
+        }
+        boolean windows = onWindows != null ? onWindows : System.getProperty("os.name", "").startsWith("Windows");
+        if (!windows && value.indexOf('\uFFFD') >= 0) {
+            String jnu = System.getProperty("sun.jnu.encoding", System.getProperty("file.encoding", "UTF-8"));
+            throw new IllegalStateException("not supported in Java: the value of the environment variable " + variable + ", which gives the file "
+                    + name + ", has bytes which are no character of " + jnu + ", in which the JVM reads it, so that Java would give other"
+                    + " bytes to the file system of UNIX (run Java with a locale of the encoding of the value)");
+        }
+        return value;
     }
 
     /** As `by` in `micro_focus_mapped_path` of cobaltite-runtime: the procedures of the version, which have to agree. */
@@ -1586,11 +1602,11 @@ class CobolFile {
             return withCobdata(microFocusPlace());
         }
         if (!assigned.isEmpty() && assigned.chars().noneMatch(c -> c == '/' || c == '\\' || c == '=' || c == 0)) {
-            String path = System.getenv("DD_" + assigned);
+            String path = setVariable("DD_" + assigned);
             if (path != null && !path.isEmpty()) {
                 return path;
             }
-            String value = System.getenv(assigned);
+            String value = setVariable(assigned);
             if (value != null && !value.isEmpty()) {
                 if (allocated == null) {
                     return value;

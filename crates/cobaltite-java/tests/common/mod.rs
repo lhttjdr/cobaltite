@@ -115,6 +115,21 @@ pub fn with_rules<T>(rules: cobaltite_semantics::Rules, f: impl FnOnce() -> T) -
     made
 }
 
+thread_local! {
+    /// Environment variables of any bytes for the Java programs of this thread, see [`with_env`].
+    static MORE_ENV: std::cell::RefCell<Vec<(String, std::ffi::OsString)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// What `f` gives, with this environment variable for the Java programs which it runs: its value
+/// can be bytes which are no characters.
+#[allow(dead_code, reason = "Not all tests need it.")]
+pub fn with_env<T>(name: &str, value: std::ffi::OsString, f: impl FnOnce() -> T) -> T {
+    MORE_ENV.with(|e| e.borrow_mut().push((name.to_string(), value)));
+    let made = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f));
+    MORE_ENV.with(|e| e.borrow_mut().clear());
+    made.unwrap_or_else(|e| std::panic::resume_unwind(e))
+}
+
 /// What `f` gives, with the sources of the programs which it checks read in `encoding`, as `cobaltite
 /// run --encoding` and `cobaltite java --encoding` read them: the literals have the bytes of their
 /// characters in it, in Java and in the interpreter alike.
@@ -472,7 +487,7 @@ fn run_in_java_from(what: &str, groups: &[Vec<String>], files_there: &[(&str, &[
     let no_java = "Java is needed for this test: javac and java have to be on the PATH";
     let names = classes.iter().map(|c| &c.name);
     let classpath = std::env::join_paths([folder.as_os_str(), runtime.as_os_str()]).unwrap();
-    let ran = Command::new("java").args(["-Xss64m"]).args(JAVA_FLAGS).args(["-cp"]).arg(&classpath).arg("Runner").args(names).envs(env.iter().copied()).current_dir(&folder).output().expect(no_java);
+    let ran = Command::new("java").args(["-Xss64m"]).args(JAVA_FLAGS).args(["-cp"]).arg(&classpath).arg("Runner").args(names).envs(env.iter().copied()).envs(MORE_ENV.with(|e| e.borrow().clone())).current_dir(&folder).output().expect(no_java);
     let failures = String::from_utf8_lossy(&ran.stderr).into_owned();
     let ended = ran.status.success();
     let out: String = ran.stdout.iter().map(|b| *b as char).collect();
