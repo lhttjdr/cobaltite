@@ -154,10 +154,11 @@ impl Reader<'_> {
             }
             Reader::Project(project, session, options, target) => {
                 let full = full_name(file);
-                let mut settings = project.settings_for(Path::new(&*full));
-                // Those of the command line come after those of the project.
-                if !options.is_empty() {
-                    settings.precompiler_options.push(options.to_vec());
+                // Those of the command line come after those of the project; PREPROCESS(cobsql) may choose Pro*COBOL.
+                let mut settings = project.settings_with(Path::new(&*full), &options[..]);
+                if let Some(why) = settings.refused.first() {
+                    complain(&format!("{}: {why}", file.display()));
+                    return Err(ExitCode::from(3));
                 }
                 // FORMAT=VARIABLE of them may give the format (Project::imply_format).
                 project.imply_format(Path::new(&*full), &mut settings);

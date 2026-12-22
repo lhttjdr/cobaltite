@@ -98,6 +98,9 @@ pub(crate) fn copybook_paths(settings: &ParserSettings) -> Vec<PathBuf> {
 
 /// The parse options for a file.
 pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<ParseOptions, ApiError> {
+    if let Some(why) = settings.refused.first() {
+        return Err(ApiError::new(format!("{path}: {why}")));
+    }
     let format = match settings.format {
         ApiFormat::Fixed => SourceFormat::FIXED,
         ApiFormat::Free => SourceFormat::FREE,
@@ -147,6 +150,10 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
 /// The rules which the settings ask for, with the version of their syntax, as `MF:12`: see
 /// [`Rules::with_syntax`].
 pub fn rules(settings: &ParserSettings) -> Result<Arc<Rules>, ApiError> {
+    // Settings which cannot be taken (ParserSettings::refused) give no rules.
+    if let Some(why) = settings.refused.first() {
+        return Err(ApiError::new(why.clone()));
+    }
     rules_of(settings).map(|rules| rules.with_syntax(&settings.syntax))
 }
 

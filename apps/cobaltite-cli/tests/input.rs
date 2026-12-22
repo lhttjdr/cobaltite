@@ -1359,3 +1359,97 @@ fn pro_cobol_line_rules_in_include_members() {
     let (code, out, messages) = run(&[]);
     assert!(code != 0 && out.is_empty() && messages.contains("Missing SQL include file M"), "{code} {out} {messages}");
 }
+
+/// PREPROCESS(cobsql) of Micro Focus makes the precompiler of Oracle, Pro*COBOL, run (qfm1742952511753), so it
+/// chooses Pro*COBOL before the source is parsed, as `--sql oracle` does: from a `$SET` at the start of the source
+/// (column 7 in fixed format, HHBUCHCOMP08 of Visual COBOL 11.0; column 1 in free format) and from --directives,
+/// with the options between END-C and ENDP for Pro*COBOL. Such programs are still refused (cobaltite-interp
+/// tests/cobsql.rs); here it shows in what is taken before: --precompiler-option, which is only for Pro*COBOL; a
+/// --sql of another precompiler; an option for Pro*COBOL in both. Without the directive nothing changes.
+#[test]
+fn cobsql_chooses_pro_cobol() {
+    let p = Place::new("cobsql");
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    DISPLAY 'A'.\n";
+    p.write("c.cob", &format!("      $SET P(cobsql) END-C END_OF_FETCH=100 ENDP\n{}", fixed(program)));
+    p.write("f.cob", &format!("$SET P(cobsql) END-C END_OF_FETCH=100 ENDP\n{program}"));
+    p.write("p.cob", &fixed(program));
+    p.write("copied.cob", &format!("       COPY C.\n{}", fixed(program)));
+    p.write("C.cpy", "      $SET P(cobsql) END-C ENDP\n");
+    let run = |arguments: &[&str]| p.run(&[&["run", "--dialect", "MF"], arguments].concat());
+    let refused = |arguments: &[&str]| {
+        let (code, _, messages) = run(arguments);
+        assert!(code != 0 && messages.contains("a program with PREPROCESS(cobsql)") && !messages.contains("only for --sql oracle"), "{arguments:?}: {messages}");
+    };
+    refused(&["--precompiler-option", "MODE=ANSI", "c.cob"]);
+    // In free format, where Pro*COBOL refuses the lines with FORMAT=ANSI, its default (26, GUID-B054DAC4).
+    let (code, _, messages) = run(&["--precompiler-option", "MODE=ANSI", "--format", "FREE", "f.cob"]);
+    assert!(code != 0 && messages.contains("a line of Pro*COBOL in the format FREE with FORMAT=ANSI"), "{messages}");
+    refused(&["--sql", "oracle", "c.cob"]);
+    // The file of --input is a description, not a source.
+    p.write("in.toml", "format = 1\n");
+    refused(&["--input", "in.toml", "c.cob"]);
+    refused(&["--directives", "P(cobsql) END-C ENDP", "--precompiler-option", "MODE=ANSI", "p.cob"]);
+    let usage = |arguments: &[&str], text: &str| {
+        let (code, _, messages) = run(arguments);
+        assert!(code == 2 && messages.contains(text), "{arguments:?}: {messages}");
+    };
+    for other in ["db2", "none", "openesql", "hirdb"] {
+        usage(&["--sql", other, "c.cob"], &format!("--sql {other} and PREPROCESS(cobsql)"));
+    }
+    // END_OF_FETCH of END-C reaches Pro*COBOL, and so cannot be given again.
+    usage(&["--precompiler-option", "END_OF_FETCH=1403", "c.cob"], "the option END_OF_FETCH of Pro*COBOL both in PREPROCESS(cobsql)");
+    usage(&["c.cob", "p.cob"], "but not in");
+    // NOPREPROCESS cannot be in $SET, and no page tells whether it takes back PREPROCESS(cobsql) from outside (HRCDRHCDIR56).
+    usage(&["--directives", "P(cobsql) END-C ENDP NOPREPROCESS", "p.cob"], "NOPREPROCESS with PREPROCESS(cobsql)");
+    // Not from a copybook, nor where there is none.
+    usage(&["--preprocess", "-I", ".", "--precompiler-option", "MODE=ANSI", "copied.cob"], "--precompiler-option is only for --sql oracle");
+    usage(&["--precompiler-option", "MODE=ANSI", "p.cob"], "--precompiler-option is only for --sql oracle");
+    // One in a copybook is refused where the directives are checked, with Pro*COBOL chosen or not: COBSQL is set on
+    // the first line of the program or outside it (vpw1742952351254).
+    for sql in [&["--sql", "oracle"][..], &[]] {
+        let (code, _, messages) = run(&[&["--preprocess", "-I", "."], sql, &["copied.cob"]].concat());
+        assert!(code != 0 && messages.contains("PREPROCESS(cobsql) in a copybook, after $IF or >>") && !messages.contains("a program with PREPROCESS(cobsql)"), "{sql:?}: {messages}");
+    }
+    let (code, out, _) = run(&["p.cob"]);
+    assert_eq!((code, out.as_str()), (0, "A\n"));
+}
+
+/// Settings of a project which PREPROCESS(cobsql) cannot be taken with (qfm1742952511753), here `sql = "db2"`, carry
+/// the reason (`ParserSettings::refused`), and every command which reads the file with them fails with it, as
+/// cobaltite_backend::session::options and session::rules refuse them: run, check and format.
+#[test]
+fn cobsql_refused_by_the_project() {
+    let p = Place::new("cobsql-project");
+    p.write("c.cob", &format!("      $SET P(cobsql) END-C ENDP\n{}", fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    DISPLAY 'A'.\n")));
+    p.write("cobaltite.toml", "[source]\ndialect = \"mf\"\nsql = \"db2\"\n");
+    for command in ["run", "check", "format"] {
+        let (code, out, messages) = p.run(&[command, "--project", ".", "c.cob"]);
+        assert!(code != 0 && (out.clone() + &messages).contains("sql = Db2 and PREPROCESS(cobsql)"), "{command}: {code} {out} {messages}");
+    }
+    p.write("cobaltite.toml", "[source]\ndialect = \"mf\"\nsql = \"oracle\"\nprecompiler-options = [\"MODE=ANSI\"]\n");
+    p.write("c.cob", &format!("      $SET P(cobsql) END-C MODE=ORACLE ENDP\n{}", fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    DISPLAY 'A'.\n")));
+    let (code, out, messages) = p.run(&["check", "--project", ".", "c.cob"]);
+    let messages = out + &messages;
+    assert!(code != 0 && messages.contains("the option MODE of Pro*COBOL both in PREPROCESS(cobsql)"), "{messages}");
+}
+
+/// With PREPROCESS(cobsql), Pro*COBOL 8 and later reject pointers and level-88 items, "To overcome this you need to put
+/// these items into copybooks which are not opened by Pro*COBOL" (Oracle 8 and Rocket COBOL, usv1742952511467): in a
+/// copybook of COPY they are not refused for that, in a file of EXEC SQL INCLUDE, which Pro*COBOL opens, they are.
+#[test]
+fn cobsql_items_in_copybooks() {
+    let p = Place::new("cobsql-copybooks");
+    let program = |data: &str| format!("      $SET P(cobsql) END-C ENDP\n{}", fixed(&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n    DISPLAY 'A'.\n")));
+    let items = fixed("01 PTR USAGE POINTER.\n01 X PIC X.\n    88 Y VALUE 'A'.\n");
+    p.write("copied.cob", &program("COPY ITEMS."));
+    p.write("ITEMS.cpy", &items);
+    p.write("included.cob", &program("EXEC SQL INCLUDE PINC END-EXEC."));
+    for name in ["PINC", "PINC.cpy", "PINC.cbl", "PINC.cob"] {
+        p.write(name, &items);
+    }
+    let messages = |file: &str| p.run(&["run", "--dialect", "MF", "--preprocess", "-I", ".", file]).2;
+    let copied = messages("copied.cob");
+    assert!(copied.contains("a program with PREPROCESS(cobsql)") && !copied.contains("a pointer item") && !copied.contains("a level-88 item"), "{copied}");
+    let included = messages("included.cob");
+    assert!(included.contains("a pointer item outside a copybook") && included.contains("a level-88 item outside a copybook"), "{included}");
+}

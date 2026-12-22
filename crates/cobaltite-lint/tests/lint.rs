@@ -163,8 +163,8 @@ fn codes_and_sources() {
     assert_eq!(rule("sql003").map(|r| r.id), Some(NO_WHERE));
     assert_eq!(rule(NO_WHERE).map(|r| r.code), Some("SQL003"));
     let sql: Vec<&str> = select("SQL").unwrap().iter().map(|r| r.code).collect();
-    assert_eq!(sql, ["SQL001", "SQL002", "SQL003", "SQL004", "SQL005", "SQL006"]);
-    assert_eq!(select("sql00").unwrap().len(), 6);
+    assert_eq!(sql, ["SQL001", "SQL002", "SQL003", "SQL004", "SQL005", "SQL006", "SQL007"]);
+    assert_eq!(select("sql00").unwrap().len(), 7);
     assert!(select("SQL1").is_err() && select("SQ").is_err() && select("lint.sql").is_err());
     // A source sets all of its rules.
     let mut s = Settings::default();
