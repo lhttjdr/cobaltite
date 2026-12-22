@@ -137,6 +137,17 @@ fn a_fixed_file_already_laid_out_stays_as_it_is() {
     }
 }
 
+/// A file which begins with the byte order mark of UTF-8 is UTF-8 also where the sources are Shift_JIS, as the
+/// parser reads it (SOURCE-ENCODING is overridden by the mark, GUID-8D8BB85B of Visual COBOL 11.0): laid out in
+/// UTF-8 and written back with the mark, its bytes as they were.
+#[test]
+fn a_byte_order_mark_keeps_utf8_under_shift_jis_guid_8d8bb85b() {
+    let parser = fixed();
+    let text = program(&[(12, "DISPLAY \"\u{6F22}\u{5B57}\"."), (12, "STOP RUN.")]);
+    let bytes = [&b"\xEF\xBB\xBF"[..], text.as_bytes()].concat();
+    assert_eq!(format_bytes(&parser, None, &bytes, Some("Shift_JIS"), true), Ok(bytes.clone()));
+}
+
 /// A file of Shift_JIS is written back in Shift_JIS, its bytes as they were.
 #[test]
 fn shift_jis_stays_shift_jis() {

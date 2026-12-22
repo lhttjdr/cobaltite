@@ -581,6 +581,8 @@ impl CobolParser {
                 Some(f) => LineSplitter::for_file(f, text, line_endings::choices()),
                 None => LineSplitter::with_line_endings(None, text, line_endings::choices()),
             };
+            // Named in the encoding of the file, UTF-8 where it began with a byte order mark (GUID-8D8BB85B).
+            let _marked = crate::bad_bytes::InOwnEncoding::enter(file).ok();
             bad_bytes = crate::bad_bytes::placed(splitter.with_column_rule(columns_for(&self.project, file, self.dialect)), text, bad);
         }
         if let Some(copy) = parse.source_mut().find_source::<CopyInclude>() {

@@ -40,9 +40,12 @@ impl MemberBytes {
     /// A member with an encoding of its own (`[[override]]` of a project, [`cobaltite_cobol::util::file_encoding`])
     /// is read in it. Notes also the codes of its characters with more than one, every member.
     pub(crate) fn read(&mut self, file: &Path, cuts_ctrl_z: bool, project: &Rc<dyn CobolProject>, dialect: Option<Dialect>) -> std::io::Result<String> {
-        let _own = InOwnEncoding::enter(Some(file)).map_err(std::io::Error::other)?;
+        let _own = InOwnEncoding::enter_to_read(file).map_err(std::io::Error::other)?;
         let (text, read) = cobaltite_core::util::read_source_file_checked(file, cuts_ctrl_z)?;
         let bad = read.bad;
+        // A byte order mark of UTF-8, which the reader found, gives the member UTF-8 (GUID-8D8BB85B): its bad
+        // bytes are told, and its columns counted, in that.
+        let _marked = InOwnEncoding::enter(Some(file)).map_err(std::io::Error::other)?;
         self.codes.add(Some(&canonical_name(file)), read.codes);
         if !bad.is_empty() && self.told.insert(file.to_path_buf()) {
             let columns = crate::tokens::columns_for(project, Some(file), dialect);
@@ -64,7 +67,18 @@ pub(crate) struct InOwnEncoding(Option<Option<String>>);
 
 impl InOwnEncoding {
     pub(crate) fn enter(file: Option<&Path>) -> Result<InOwnEncoding, String> {
-        let Some(own) = file.and_then(|f| cobaltite_cobol::util::own_file_encoding(Some(&f.to_string_lossy()))) else {
+        Self::enter_in(file, file.and_then(|f| cobaltite_cobol::util::own_file_encoding(Some(&f.to_string_lossy()))))
+    }
+
+    /// As [`InOwnEncoding::enter`], in the encoding which the project gives the file
+    /// ([`cobaltite_cobol::util::project_file_encoding`]), whatever byte order mark it had when it was read
+    /// before: to read it, where the reader finds the mark it has now.
+    pub(crate) fn enter_to_read(file: &Path) -> Result<InOwnEncoding, String> {
+        Self::enter_in(Some(file), cobaltite_cobol::util::project_file_encoding(Some(&file.to_string_lossy())))
+    }
+
+    fn enter_in(file: Option<&Path>, own: Option<String>) -> Result<InOwnEncoding, String> {
+        let Some(own) = own else {
             return Ok(InOwnEncoding(None));
         };
         let before = cobaltite_core::util::thread_source_encoding();
@@ -170,26 +184,36 @@ impl BadByteTokens {
     }
 
     /// The problems of files read in an encoding of their own, other than that of the source (an
-    /// `[[override]]` of a project for a copybook), which have characters other than ASCII in program
-    /// text: a program with them is not executed. Their text is decoded from the encoding of the file,
-    /// and a literal would get the bytes of that text in the encoding of the program, not those of the
-    /// file. The compilers copy the text of a copybook as it is: Micro Focus reads all files of a
-    /// compilation in the one SOURCE-ENCODING, which only a byte order mark of a file overrides
-    /// (GUID-8D8BB85B of Visual COBOL 11.0), and no manual tells of a copybook in another encoding. One
-    /// for each such file, at its first such token.
+    /// `[[override]]` of a project for a copybook, or the byte order mark of UTF-8 of a file), which have
+    /// characters other than ASCII in program text: a program with them is not executed. Their text is
+    /// decoded from the encoding of the file, and a literal would get the bytes of that text in the
+    /// encoding of the program, not those of the file. The compilers copy the text of a copybook as it is:
+    /// Micro Focus reads all files of a compilation in the one SOURCE-ENCODING, which a byte order mark of
+    /// a file overrides (GUID-8D8BB85B of Visual COBOL 11.0); no manual tells of a copybook in another
+    /// encoding, nor what a compilation in one encoding makes of the literals of a file whose mark makes it
+    /// UTF-8. One for each such file, at its first such token.
     pub fn in_own_encoding(&self) -> Vec<(TokenRef, String)> {
         let program = encoding_read();
         self.own
             .iter()
             .map(|(file, own, t)| {
-                let text = format!(
-                    "{file}: line {}: not supported when executing: characters other than ASCII in a copybook which is read in {own}, \
-                     its encoding in the project ([[override]] of cobaltite.toml), while the program is read in {program}: Cobaltite would \
-                     convert its literals into {program}, which no compiler does (the encoding of a compilation is one, SOURCE-ENCODING of \
-                     Micro Focus, GUID-8D8BB85B, which only a byte order mark of a file overrides); give the copybook the encoding of the \
-                     program",
-                    t.start().linenumber
-                );
+                let line = t.start().linenumber;
+                let text = match cobaltite_cobol::util::by_byte_order_mark(file) {
+                    true => format!(
+                        "{file}: line {line}: not supported when executing: characters other than ASCII in a file which is read in {own}, \
+                         by its byte order mark, while the program is read in {program}: a byte order mark overrides SOURCE-ENCODING \
+                         for its file (Micro Focus, GUID-8D8BB85B), but no manual tells what the literals of such a file are in a \
+                         compilation in another encoding, and Cobaltite would convert them into {program}; save the file in the encoding \
+                         of the program without the mark, or give the program the encoding {own}"
+                    ),
+                    false => format!(
+                        "{file}: line {line}: not supported when executing: characters other than ASCII in a copybook which is read in {own}, \
+                         its encoding in the project ([[override]] of cobaltite.toml), while the program is read in {program}: Cobaltite would \
+                         convert its literals into {program}, which no compiler does (the encoding of a compilation is one, SOURCE-ENCODING of \
+                         Micro Focus, GUID-8D8BB85B, which only a byte order mark of a file overrides); give the copybook the encoding of the \
+                         program"
+                    ),
+                };
                 (t.clone(), text)
             })
             .collect()

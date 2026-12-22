@@ -130,10 +130,29 @@ pub fn file_encoding(file: Option<&str>) -> Option<String> {
     own_file_encoding(file).or_else(cobaltite_core::util::source_encoding)
 }
 
-/// The encoding which a file has of its own (see [`set_thread_file_encodings`]), if any.
+/// The encoding which a file has of its own, if any: UTF-8 where it began with the byte order mark of UTF-8
+/// when it was read ([`cobaltite_core::util::was_read_with_byte_order_mark`]) and the sources are in another
+/// encoding, as the mark overrides SOURCE-ENCODING (GUID-8D8BB85B of Visual COBOL 11.0); else that of
+/// [`set_thread_file_encodings`].
 pub fn own_file_encoding(file: Option<&str>) -> Option<String> {
     let file = file?;
+    if cobaltite_core::util::was_read_with_byte_order_mark(Path::new(file)) {
+        return (!cobaltite_core::util::is_utf8(cobaltite_core::util::source_encoding().as_deref())).then(|| "UTF-8".to_string());
+    }
+    project_file_encoding(Some(file))
+}
+
+/// The encoding which the project gives a file of its own ([`set_thread_file_encodings`]), if any, whatever
+/// its byte order mark: in which it is to be read, where the reader then finds whether it has one, which it
+/// may not have now that it had when it was read before.
+pub fn project_file_encoding(file: Option<&str>) -> Option<String> {
+    let file = file?;
     FILE_ENCODINGS.with_borrow(|f| f.as_ref().and_then(|f| f(Path::new(file)))).map(|e| e.trim().to_string()).filter(|e| !e.is_empty())
+}
+
+/// Whether the encoding of a file of its own ([`own_file_encoding`]) is that of its byte order mark.
+pub fn by_byte_order_mark(file: &str) -> bool {
+    cobaltite_core::util::was_read_with_byte_order_mark(Path::new(file))
 }
 
 /// [`byte_encoding`] of a file: the encoding whose bytes are its columns, in its own encoding
@@ -153,7 +172,8 @@ impl LastFile {
     /// [`byte_encoding_of`] the file, or `source` (the byte encoding of the source, as it was when it
     /// was set) where the file has none of its own. None where `source` is none: columns which are no bytes.
     pub(crate) fn byte_encoding(&mut self, file: Option<&Rc<str>>, source: &Option<String>) -> Option<String> {
-        if source.is_none() || file.is_none() || FILE_ENCODINGS.with_borrow(Option::is_none) {
+        let none = FILE_ENCODINGS.with_borrow(Option::is_none) && !cobaltite_core::util::any_read_with_byte_order_mark();
+        if source.is_none() || file.is_none() || none {
             return source.clone();
         }
         if self.name.as_ref().map(|n| &**n) != file.map(|f| &**f) {

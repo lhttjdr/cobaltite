@@ -3786,7 +3786,7 @@ With `IGNOREEXEC` the EXEC statements of the procedure division are comments (GU
 
 `BINLIT"NUMERIC"` and `BINLIT"BOOLEAN"` (GUID-9B910ADC), whether `b""` literals are numbers or booleans, have no effect, as such literals are refused for Micro Focus with either.
 
-`SOURCE-ENCODING` (GUID-8D8BB85B) and `RUNTIME-ENCODING` (GUID-12D27CD2): the source is read as the project or `--encoding` tells, but alphanumeric data is encoded as the source is by these directives:
+`SOURCE-ENCODING` (GUID-8D8BB85B) and `RUNTIME-ENCODING` (GUID-12D27CD2): the source is read as the project or `--encoding` tells, a file with the byte order mark of UTF-8 in UTF-8 ([input.md](input.md#byte-order-mark)), but alphanumeric data is encoded as the source is by these directives:
 
 - `ANSI` by default, UTF with a byte order mark (which the reader takes away; `run` and the other commands look for it in the file, the language server does not know it), and as `RUNTIME-ENCODING` says if it is given, UTF-8 for any UTF.
 - When the two are the same, the bytes of a literal are those of the file.

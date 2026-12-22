@@ -2842,7 +2842,7 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
 
 `BINLIT"NUMERIC"` 和 `BINLIT"BOOLEAN"`（GUID-9B910ADC）决定 `b""` 字面量是数还是布尔值，在这里不起作用，因为无论哪种，Micro Focus 的这类字面量都被拒绝。
 
-`SOURCE-ENCODING`（GUID-8D8BB85B）和 `RUNTIME-ENCODING`（GUID-12D27CD2）：源文件按项目或 `--encoding` 的设定读取，而字母数字数据按这两个指令所定的源文件编码来编码：
+`SOURCE-ENCODING`（GUID-8D8BB85B）和 `RUNTIME-ENCODING`（GUID-12D27CD2）：源文件按项目或 `--encoding` 的设定读取，带 UTF-8 字节顺序标记的文件用 UTF-8 读取（[input.md](input.md#byte-order-mark)），而字母数字数据按这两个指令所定的源文件编码来编码：
 
 - 默认是 `ANSI`；有字节顺序标记时是 UTF（读取时会去掉它；`run` 等命令会在文件中检查它，语言服务器不知道它）；给出 `RUNTIME-ENCODING` 时按它的值，任何 UTF 都对应 UTF-8。
 - 两者相同时，字面量的字节就是文件中的字节。

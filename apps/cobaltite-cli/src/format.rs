@@ -107,9 +107,15 @@ pub fn format_bytes_with(
     cuts_ctrl_z: bool,
     style: &Style,
 ) -> Result<Vec<u8>, Refusal> {
+    let mark = if bytes.starts_with(b"\xEF\xBB\xBF") { 3 } else { 0 };
+    // A byte order mark of UTF-8 makes the file UTF-8, whatever the encoding of the sources (GUID-8D8BB85B), as
+    // the parser reads it (cobaltite_core::util::read_source_file_checked).
+    let encoding = match mark > 0 && !cobaltite_core::util::is_utf8(encoding) {
+        true => Some("UTF-8"),
+        false => encoding,
+    };
     // Until the end: the reader of this thread reads with the encoding of the file.
     let _reading = ReadingEncoding::set(encoding)?;
-    let mark = if bytes.starts_with(b"\xEF\xBB\xBF") { 3 } else { 0 };
     let end = if cuts_ctrl_z { mark + end_of_text(&bytes[mark..]) } else { bytes.len() };
     let (text, bad, codes) = decode_checked_kept(&bytes[mark..end], encoding);
     let name = encoding.unwrap_or("UTF-8");

@@ -194,3 +194,69 @@ fn cobaltite_encoding_and_the_encoding_of_the_project() {
     assert_eq!(bad_bytes(&d), 0, "{d}");
     assert!(!errors.contains("COBALTITE_ENCODING"), "{errors}");
 }
+
+const MARK: &[u8] = b"\xEF\xBB\xBF";
+
+/// What a file whose byte order mark makes it UTF-8 under a program of another encoding is told.
+const MARKED: &str = "not supported when executing: characters other than ASCII in a file which is read in UTF-8, by its byte order mark";
+
+/// A copybook which begins with the byte order mark of UTF-8, under a program in Shift_JIS without any `[[override]]`:
+/// the mark overrides SOURCE-ENCODING for its file (GUID-8D8BB85B of Visual COBOL 11.0, eY4vVVGe4sV0CftO_viVtA of
+/// 12.0), so that it is read in UTF-8, with the columns of its bytes there, as a copybook with an `[[override]]` of
+/// UTF-8 is; with characters other than ASCII in program text it is not executed, only in a comment it runs.
+#[test]
+fn copybook_with_a_byte_order_mark_under_a_shift_jis_program_guid_8d8bb85b() {
+    let f = Folder::new("bom-under-sjis", &[("P.cbl", PROGRAM.to_vec()), ("copy/BOOK.cpy", [MARK, &copybook_with_comment("UTF-8")].concat()), ("cobaltite.toml", project("Shift_JIS", None))]);
+    let d = document(&f.0, &["run", "--json", "--project", ".", "P.cbl"]);
+    assert_eq!(bad_bytes(&d), 0, "{d}");
+    assert!(!texts(&d).iter().any(|(_, t)| t.contains(MARKED) || t.contains(OWN)), "{d}");
+    assert!(d["output"].as_str().unwrap_or_default().contains("RAN"), "{d}");
+    assert_eq!(d["exit"], json!(0), "{d}");
+    // With the kanji in a literal: read in UTF-8 (no bad bytes), its columns bytes of UTF-8, beyond column 72.
+    std::fs::write(f.0.join("copy/BOOK.cpy"), [MARK, &copybook_with_literal("UTF-8")].concat()).unwrap();
+    let d = document(&f.0, &["check", "--json", "--project", ".", "P.cbl"]);
+    assert_eq!(bad_bytes(&d), 0, "{d}");
+    let all = texts(&d);
+    let marked: Vec<_> = all.iter().filter(|(_, t)| t.contains(MARKED)).collect();
+    assert_eq!(marked.len(), 1, "{d}");
+    assert_eq!(marked[0].0, "warning", "{d}");
+    assert!(marked[0].1.contains("while the program is read in Shift_JIS"), "{d}");
+    assert!(all.iter().any(|(_, t)| t.contains("column 72") || t.contains("across")), "{d}");
+    let d = document(&f.0, &["run", "--json", "--project", ".", "P.cbl"]);
+    assert!(texts(&d).iter().any(|(s, t)| s == "error" && t.contains(MARKED)), "{d}");
+    assert!(!d["output"].as_str().unwrap_or_default().contains("RAN"), "{d}");
+    assert_ne!(d["exit"], json!(0), "{d}");
+    // The mark beats an `[[override]]` of the copybook, the last word on its file.
+    std::fs::write(f.0.join("cobaltite.toml"), project("Shift_JIS", Some("EUC-JP"))).unwrap();
+    let d = document(&f.0, &["check", "--json", "--project", ".", "P.cbl"]);
+    assert_eq!(bad_bytes(&d), 0, "{d}");
+    assert!(texts(&d).iter().any(|(_, t)| t.contains(MARKED)), "{d}");
+    // Under a program in UTF-8 the mark changes nothing, and the program runs.
+    std::fs::write(f.0.join("cobaltite.toml"), project("UTF-8", None)).unwrap();
+    std::fs::write(f.0.join("copy/BOOK.cpy"), [MARK, b"       01 B PIC X(6) VALUE '", "漢字".as_bytes(), b"'.\n"].concat()).unwrap();
+    let d = document(&f.0, &["run", "--json", "--project", ".", "P.cbl"]);
+    assert!(!texts(&d).iter().any(|(_, t)| t.contains(MARKED) || t.contains(OWN)), "{d}");
+    assert!(d["output"].as_str().unwrap_or_default().contains("RAN"), "{d}");
+}
+
+/// The program file itself with the byte order mark of UTF-8 in a project in Shift_JIS: read in UTF-8 (its bytes are
+/// no bad bytes); characters other than ASCII in its program text are refused when executing, as the encoding of the
+/// program is that of the project (GUID-8D8BB85B).
+#[test]
+fn program_with_a_byte_order_mark_guid_8d8bb85b() {
+    let program = |text: &str| {
+        let lines = format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n      *{}\n       PROCEDURE DIVISION.\n           DISPLAY '{text}'.\n           STOP RUN.\n", "漢字");
+        [MARK, lines.as_bytes()].concat()
+    };
+    let f = Folder::new("bom-program", &[("P.cbl", program("RAN")), ("cobaltite.toml", project("Shift_JIS", None))]);
+    let d = document(&f.0, &["run", "--json", "--project", ".", "P.cbl"]);
+    assert_eq!(bad_bytes(&d), 0, "{d}");
+    assert!(d["output"].as_str().unwrap_or_default().contains("RAN"), "{d}");
+    std::fs::write(f.0.join("P.cbl"), program("RAN漢字")).unwrap();
+    let d = document(&f.0, &["check", "--json", "--project", ".", "P.cbl"]);
+    assert_eq!(bad_bytes(&d), 0, "{d}");
+    assert!(texts(&d).iter().any(|(s, t)| s == "warning" && t.contains(MARKED)), "{d}");
+    let d = document(&f.0, &["run", "--json", "--project", ".", "P.cbl"]);
+    assert!(texts(&d).iter().any(|(s, t)| s == "error" && t.contains(MARKED)), "{d}");
+    assert_ne!(d["exit"], json!(0), "{d}");
+}

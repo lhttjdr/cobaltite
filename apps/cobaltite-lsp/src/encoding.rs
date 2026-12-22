@@ -29,37 +29,47 @@ fn same(text: &str, read: &str) -> bool {
 /// What to tell about the encoding of an open document whose text is `source`, for the file
 /// `resource` (the parser's name, a path) on disk.
 pub fn diagnostics(source: &str, text: &Text, resource: &str, settings: &ParserSettings) -> Vec<Diagnostic> {
-    let encoding = named(settings);
+    let mut encoding = named(settings);
     let mut out = Vec::new();
     // A document which was never saved has no bytes to compare.
-    let Ok(bytes) = std::fs::read(resource) else { return fffd(source, text, encoding, &[]) };
-    let Ok((read, bad)) = read_source_checked(resource, settings) else { return fffd(source, text, encoding, &[]) };
+    let Ok(bytes) = std::fs::read(resource) else { return fffd(source, text, encoding, false, &[]) };
+    let Ok((read, bad)) = read_source_checked(resource, settings) else { return fffd(source, text, encoding, false, &[]) };
+    // A byte order mark of UTF-8 makes the file UTF-8, whatever the encoding of the project (GUID-8D8BB85B), and the
+    // reader reads it so.
+    let marked = bytes.starts_with(b"\xEF\xBB\xBF") && !cobaltite_core::util::is_utf8(Some(encoding));
+    if marked {
+        encoding = "UTF-8";
+    }
+    let described = described(encoding, marked);
     let mut told = Vec::new();
     if same(source, &read) {
         // The editor has the U+FFFD where the reader has them: the bytes are known.
         for b in &bad.bad {
             let at = text.offset_at(b.line as u32, b.column as u32);
             told.push(at);
-            let message = format!(
-                "bytes X'{}' are no character of {encoding}, the encoding of the sources (`encoding` of the project), \
-                 in which this file is read",
-                b.bad.hex()
-            );
+            let message = format!("bytes X'{}' are no character of {described}, in which this file is read", b.bad.hex());
             out.push(diagnostic(text.range(at, at + 1), Severity::Warning, message));
         }
     } else if let Some(theirs) = editor_encoding(source, &bytes) {
         let first = source.chars().zip(read.chars()).position(|(a, b)| a != b).unwrap_or(source.chars().count().min(read.chars().count()));
         let start = text.offset_at(text.position(first).line + 1, 1);
         let message = format!(
-            "the editor reads this file as {theirs}, while it is read as {encoding}, the encoding of the sources \
-             (`encoding` of the project), by cobaltite check and run and for its copybooks; the first difference is in this \
-             line. Open it in the editor as {encoding} (in VS Code: Reopen with Encoding, or files.encoding), or set the \
-             encoding of the project"
+            "the editor reads this file as {theirs}, while it is read as {described}, by cobaltite check and run and for its \
+             copybooks; the first difference is in this line. Open it in the editor as {encoding} (in VS Code: Reopen with \
+             Encoding, or files.encoding), or set the encoding of the project"
         );
         out.push(diagnostic(text.range(start, text.line_end(start, usize::MAX)), Severity::Warning, message));
     }
-    out.extend(fffd(source, text, encoding, &told));
+    out.extend(fffd(source, text, encoding, marked, &told));
     out
+}
+
+/// The encoding in which the file is read, and why: that of the project, or UTF-8 by its byte order mark.
+fn described(encoding: &str, marked: bool) -> String {
+    match marked {
+        true => format!("{encoding}, by the byte order mark of the file, which overrides the encoding of the project (GUID-8D8BB85B)"),
+        false => format!("{encoding}, the encoding of the sources (`encoding` of the project)"),
+    }
 }
 
 /// The encoding which an editor read the bytes in, when it is not that of the project: one of
@@ -76,13 +86,13 @@ fn editor_encoding(source: &str, bytes: &[u8]) -> Option<&'static str> {
 
 /// The U+FFFD of the text which are not told as bytes already (`told`, offsets): the editor put
 /// them in place of bytes it could not read, or they were typed; no bytes of the encoding stand for them.
-fn fffd(source: &str, text: &Text, encoding: &str, told: &[usize]) -> Vec<Diagnostic> {
+fn fffd(source: &str, text: &Text, encoding: &str, marked: bool, told: &[usize]) -> Vec<Diagnostic> {
+    let described = described(encoding, marked);
     let at = source.chars().enumerate().filter(|&(i, c)| c == '\u{FFFD}' && !told.contains(&i));
     at.map(|(i, _)| {
         let message = format!(
             "U+FFFD, which the editor puts in place of bytes which are no character of the encoding in which it reads the \
-             file, or which was typed: it is no character of {encoding}, the encoding of the sources (`encoding` of the \
-             project), and cobaltite check and run read other bytes from disk"
+             file, or which was typed: it is no character of {described}, and cobaltite check and run read other bytes from disk"
         );
         diagnostic(text.range(i, i + 1), Severity::Warning, message)
     })

@@ -191,6 +191,19 @@ A name which a literal gives is the characters of the literal in the encoding of
 - Without a `cobaltite.toml`, the encoding of a project is only guessed from its programs, so `COBALTITE_ENCODING` is taken instead. With one, the encoding it gives a file is kept; a different `COBALTITE_ENCODING` gets a warning on standard error, once. `--encoding` is refused together with `--project`, as before.
 - Tests: `copybooks_in_encodings_of_their_own_guid_8d8bb85b`, `names_of_the_same_encoding` and `a_detected_project_gives_no_encoding` (crates/cobaltite-project); `shift_jis_copybook_under_a_utf8_program_guid_8d8bb85b`, `utf8_copybook_under_a_shift_jis_program_guid_8d8bb85b`, `the_same_encoding_by_another_label` and `cobaltite_encoding_and_the_encoding_of_the_project` (apps/cobaltite-cli/tests/project_encoding.rs).
 
+<a id="byte-order-mark"></a>
+
+**A byte order mark of UTF-8 makes its file UTF-8.** A program, copybook or member which begins with the bytes X'EFBBBF' is read in UTF-8, whatever the encoding of the project, `--encoding` or an `[[override]]` says. Its columns are bytes of UTF-8. `SOURCE-ENCODING` of Micro Focus "can be overridden if the source file includes a Unicode byte order mark (BOM) for UTF-8, UTF-16" (GUID-8D8BB85B, Visual COBOL 11.0; `eY4vVVGe4sV0CftO_viVtA`, 12.0).
+
+- Each file goes by its own mark: a copybook with it under a program without it is UTF-8, and the program stays in its encoding.
+- Where the sources are UTF-8 anyway, the mark changes nothing.
+- Such a file counts as one in an encoding of its own (above): when executing, characters other than ASCII in its program text are refused if the program is read in another encoding; no manual tells what its literals are in such a compilation. Comments do not count; parsing and `check` give a warning. This holds for the program file too, as the encoding of the program is that of the project: give the program UTF-8 to run it.
+- Bytes which are no character of UTF-8 are told as such, naming the byte order mark in the language server.
+- `cobaltite format` reads and writes such a file in UTF-8 and keeps the mark.
+- The language server reads the file as editors do, so it tells no difference for it. It also tells, on the first line of a document, a `COBALTITE_ENCODING` which is not the encoding the `cobaltite.toml` gives the file, as the command line does on standard error.
+- Not handled: the byte order marks of UTF-16 (X'FFFE', X'FEFF'), which Micro Focus names as well; such a file is read in the encoding of the project.
+- Tests: `byte_order_mark_makes_a_file_utf8_guid_8d8bb85b` (crates/cobaltite-core); `copybook_with_a_byte_order_mark_is_utf8_guid_8d8bb85b` and `bad_bytes_of_a_copybook_with_a_byte_order_mark_guid_8d8bb85b` (crates/cobaltite-parser/tests/source_bytes.rs); `copybook_with_a_byte_order_mark_under_a_shift_jis_program_guid_8d8bb85b` and `program_with_a_byte_order_mark_guid_8d8bb85b` (apps/cobaltite-cli/tests/project_encoding.rs); `a_byte_order_mark_keeps_utf8_under_shift_jis_guid_8d8bb85b` (apps/cobaltite-cli/tests/format.rs); `byte_order_mark_of_utf8_in_a_shift_jis_project_guid_8d8bb85b` (apps/cobaltite-lsp/tests/server.rs) and `cobaltite_encoding_against_the_project` (apps/cobaltite-lsp/tests/environment.rs).
+
 ## Keys
 
 `keys` has what is typed for each `ACCEPT` on the screen, which `--dialect MF`

@@ -187,6 +187,19 @@ IBM 方言では、マルチバイト文字（ソースの符号化で 2 バイ�
 - `cobaltite.toml` がないとき、プロジェクトのエンコーディングはプログラムから推測しただけなので、代わりに `COBALTITE_ENCODING` を使います。あるときはそれがファイルに与えるエンコーディングを保ち、異なる `COBALTITE_ENCODING` は標準エラー出力に一度だけ警告します。`--encoding` と `--project` の併用はこれまでどおり拒否します。
 - テスト：`copybooks_in_encodings_of_their_own_guid_8d8bb85b`、`names_of_the_same_encoding`、`a_detected_project_gives_no_encoding`（crates/cobaltite-project）、`shift_jis_copybook_under_a_utf8_program_guid_8d8bb85b`、`utf8_copybook_under_a_shift_jis_program_guid_8d8bb85b`、`the_same_encoding_by_another_label`、`cobaltite_encoding_and_the_encoding_of_the_project`（apps/cobaltite-cli/tests/project_encoding.rs）。
 
+<a id="byte-order-mark"></a>
+
+**UTF-8 のバイト順マークはそのファイルを UTF-8 にします。** バイト X'EFBBBF' で始まるプログラム、copybook、メンバーは、プロジェクトのエンコーディング、`--encoding`、`[[override]]` が何であっても UTF-8 で読みます。桁は UTF-8 のバイトで数えます。Micro Focus の `SOURCE-ENCODING` は "can be overridden if the source file includes a Unicode byte order mark (BOM) for UTF-8, UTF-16" です（GUID-8D8BB85B、Visual COBOL 11.0。`eY4vVVGe4sV0CftO_viVtA`、12.0）。
+
+- 各ファイルは自身のマークに従います。マークのないプログラムの下のマーク付き copybook は UTF-8 で、プログラムは自身のエンコーディングのままです。
+- ソースがもともと UTF-8 なら、マークは何も変えません。
+- そのファイルは独自のエンコーディングを持つファイル（上記）として扱います。実行時、プログラムが別のエンコーディングで読まれるなら、そのプログラムテキストの ASCII 以外の文字は拒否します。そのようなコンパイルでリテラルがどうなるかを述べたマニュアルはありません。コメントは数えません。解析と `check` は警告します。プログラムファイル自体も同様です。プログラムのエンコーディングはプロジェクトのものだからです。実行するにはプログラムに UTF-8 を指定してください。
+- UTF-8 の文字でないバイトは UTF-8 のものとして報告し、言語サーバーはバイト順マークを示します。
+- `cobaltite format` はそのファイルを UTF-8 で読み書きし、マークを保ちます。
+- 言語サーバーはエディターと同じようにファイルを読むので、差異を報告しません。また、`cobaltite.toml` がファイルに与えるエンコーディングと異なる `COBALTITE_ENCODING` を、コマンドラインが標準エラー出力に出すのと同様に、ドキュメントの 1 行目で報告します。
+- 未対応：Micro Focus も挙げる UTF-16 のバイト順マーク（X'FFFE'、X'FEFF'）。そのファイルはプロジェクトのエンコーディングで読みます。
+- テスト：`byte_order_mark_makes_a_file_utf8_guid_8d8bb85b`（crates/cobaltite-core）、`copybook_with_a_byte_order_mark_is_utf8_guid_8d8bb85b`、`bad_bytes_of_a_copybook_with_a_byte_order_mark_guid_8d8bb85b`（crates/cobaltite-parser/tests/source_bytes.rs）、`copybook_with_a_byte_order_mark_under_a_shift_jis_program_guid_8d8bb85b`、`program_with_a_byte_order_mark_guid_8d8bb85b`（apps/cobaltite-cli/tests/project_encoding.rs）、`a_byte_order_mark_keeps_utf8_under_shift_jis_guid_8d8bb85b`（apps/cobaltite-cli/tests/format.rs）、`byte_order_mark_of_utf8_in_a_shift_jis_project_guid_8d8bb85b`（apps/cobaltite-lsp/tests/server.rs）、`cobaltite_encoding_against_the_project`（apps/cobaltite-lsp/tests/environment.rs）。
+
 ## キー
 
 `keys` には、画面に対する各 `ACCEPT` で打ち込まれる内容を書きます。画面は `--dialect MF` に[あり](compatibility.md#micro-focus-の画面)、`--dialect GC` にも[あります](compatibility.md#gnucobol-の画面)：

@@ -365,11 +365,12 @@ pub struct ReadBytes {
 /// the text.
 pub fn read_source_file_checked(path: impl AsRef<std::path::Path>, cuts_ctrl_z: bool) -> std::io::Result<(String, ReadBytes)> {
     crate::inputs::file(path.as_ref());
-    let bytes = std::fs::read(path)?;
+    let bytes = std::fs::read(path.as_ref())?;
     let text = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes);
     let mark = bytes.len() - text.len();
+    note_byte_order_mark(path.as_ref(), mark > 0);
     let end = if cuts_ctrl_z { end_of_text(text) } else { text.len() };
-    let encoding = source_encoding();
+    let encoding = encoding_with_mark(mark > 0);
     let (decoded, bad, codes) = decode_kept(&text[..end], encoding.as_deref());
     let placed = place_bad_bytes(&decoded, bad, mark);
     Ok((decoded, ReadBytes { bad: placed, codes: crate::sources::CharCodes::new(encoding.as_deref(), codes) }))
@@ -634,10 +635,60 @@ pub fn read_source_file(path: impl AsRef<std::path::Path>) -> std::io::Result<St
 /// whose directive EOF-1A tells whether x"1A" ends the source (GUID-F58A04C3), where its characters are read.
 pub fn read_source_file_with(path: impl AsRef<std::path::Path>, cuts_ctrl_z: bool) -> std::io::Result<String> {
     crate::inputs::file(path.as_ref());
-    let bytes = std::fs::read(path)?;
+    let bytes = std::fs::read(path.as_ref())?;
     let text = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes);
+    note_byte_order_mark(path.as_ref(), text.len() < bytes.len());
     let end = if cuts_ctrl_z { end_of_text(text) } else { text.len() };
-    Ok(decode_bytes(&text[..end]))
+    Ok(decode_bytes_with(&text[..end], encoding_with_mark(text.len() < bytes.len()).as_deref()))
+}
+
+/// The encoding in which a file is read: UTF-8 where it begins with the byte order mark of UTF-8, which
+/// overrides the encoding of the sources (SOURCE-ENCODING of Micro Focus "can be overridden if the source
+/// file includes a Unicode byte order mark (BOM) for UTF-8", GUID-8D8BB85B of Visual COBOL 11.0,
+/// eY4vVVGe4sV0CftO_viVtA of 12.0); else [`source_encoding`]. Each file by its own mark: a copybook too.
+fn encoding_with_mark(mark: bool) -> Option<String> {
+    let source = source_encoding();
+    match mark && !is_utf8(source.as_deref()) {
+        true => Some("UTF-8".to_string()),
+        false => source,
+    }
+}
+
+thread_local! {
+    /// The files which this thread last read with a byte order mark of UTF-8, by the paths they were read by
+    /// and their canonical names, which the tokens of the parser have.
+    static MARKED: std::cell::RefCell<HashSet<std::path::PathBuf>> = std::cell::RefCell::new(HashSet::new());
+}
+
+/// Notes whether a file which this thread reads begins with the byte order mark of UTF-8.
+fn note_byte_order_mark(path: &std::path::Path, mark: bool) {
+    if !mark && MARKED.with_borrow(HashSet::is_empty) {
+        return;
+    }
+    let canonical = std::path::PathBuf::from(&*crate::sources::canonical_name(path));
+    MARKED.with_borrow_mut(|m| match mark {
+        true => {
+            m.insert(path.to_path_buf());
+            m.insert(canonical);
+        }
+        false => {
+            m.remove(path);
+            m.remove(&canonical);
+        }
+    });
+}
+
+/// Whether this thread, when it last read the file (by the path it read it by, or its canonical name,
+/// [`crate::sources::canonical_name`]), found the byte order mark of UTF-8, which made it read the file in
+/// UTF-8 ([`read_source_file_checked`]). What it read is what counts: the text of a file which is not read
+/// again (a copybook of an earlier parse) came from those bytes. False for a file it did not read.
+pub fn was_read_with_byte_order_mark(path: &std::path::Path) -> bool {
+    MARKED.with_borrow(|m| !m.is_empty() && m.contains(path))
+}
+
+/// Whether [`was_read_with_byte_order_mark`] is true of any file.
+pub fn any_read_with_byte_order_mark() -> bool {
+    MARKED.with_borrow(|m| !m.is_empty())
 }
 
 /// Whether a file begins with the byte order mark of UTF-8, which [`read_source_file`] takes away.
@@ -821,6 +872,38 @@ mod tests {
         assert_eq!(read(b"\xa4\xa2\n\xa4\xa2\xa4", Some("EUC-JP"), true), [place("2:2: bytes X'A4'", 5)]);
         assert_eq!(read(b"\xd6\xd0\n\x80\xff", Some("GBK"), true), [place("2:2: bytes X'FF'", 4)]);
         assert_eq!(read(b"A\xe9\n", Some("ISO-8859-1"), true), Vec::<(String, usize)>::new());
+    }
+
+    /// A file which begins with the byte order mark of UTF-8 is read in UTF-8, whatever the encoding of the sources:
+    /// SOURCE-ENCODING "can be overridden if the source file includes a Unicode byte order mark (BOM) for UTF-8"
+    /// (GUID-8D8BB85B of Visual COBOL 11.0, eY4vVVGe4sV0CftO_viVtA of 12.0). Each file by its own mark, which the
+    /// thread remembers by the path it read and by its canonical name, until it reads the file again.
+    #[test]
+    fn byte_order_mark_makes_a_file_utf8_guid_8d8bb85b() {
+        let path = std::env::temp_dir().join(format!("cobaltite-bom-{}.cpy", std::process::id()));
+        let kanji = "\u{6F22}\u{5B57}";
+        std::fs::write(&path, format!("\u{FEFF}{kanji}\n")).unwrap();
+        set_thread_source_encoding(Some("Shift_JIS")).unwrap();
+        let (text, read) = read_source_file_checked(&path, true).unwrap();
+        assert_eq!(text, format!("{kanji}\n"));
+        assert!(read.bad.is_empty(), "{:?}", read.bad);
+        assert_eq!(read.codes.encoding(), Some("UTF-8"));
+        assert_eq!(read_source_file_with(&path, true).unwrap(), text);
+        assert!(was_read_with_byte_order_mark(&path) && any_read_with_byte_order_mark());
+        assert!(was_read_with_byte_order_mark(std::path::Path::new(&*crate::sources::canonical_name(&path))));
+        // Without the mark, the same bytes are Shift_JIS, where the last byte before the line end is none.
+        std::fs::write(&path, format!("{kanji}\n")).unwrap();
+        let (text, read) = read_source_file_checked(&path, true).unwrap();
+        assert_ne!(text, format!("{kanji}\n"));
+        assert_eq!(read.bad.len(), 1, "{:?}", read.bad);
+        assert_eq!(read.codes.encoding(), Some("Shift_JIS"));
+        assert!(!was_read_with_byte_order_mark(&path) && !any_read_with_byte_order_mark());
+        // Under UTF-8 the mark changes nothing: the encoding stays as it was named.
+        std::fs::write(&path, format!("\u{FEFF}{kanji}\n")).unwrap();
+        set_thread_source_encoding(None).unwrap();
+        let (text, read) = read_source_file_checked(&path, true).unwrap();
+        assert_eq!((text.as_str(), read.codes.encoding()), (format!("{kanji}\n").as_str(), None));
+        std::fs::remove_file(&path).unwrap();
     }
 
     #[test]
