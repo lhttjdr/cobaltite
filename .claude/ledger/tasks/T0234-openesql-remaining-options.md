@@ -10,7 +10,7 @@ progress: 0
 state: planned
 worktree: ../koopa-rs-t0234-openesql-remaining
 branch: t0234-openesql-remaining
-depends: [T0229]
+depends: [T0229, T0231]
 claims: [crates/cobaltite-rules/src/options.rs (OpenESQL part), crates/cobaltite-semantics (generated SQLCA)]
 evidence: T0200 audit items #40 #47 #49 #51 #59; search records in docs/evidence.md (T0229)
 updated: 2026-12-22

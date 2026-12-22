@@ -7,14 +7,14 @@ size: S
 estimate_h: 0.5
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0231-ibm-currency-gc-define
+branch: t0231-ibm-currency-gc-define
 depends: [T0206]
 claims: [crates/cobaltite-rules/src/options.rs (CURRENCY), parser CBL option literal case, GC DEFINE skip wiring]
 evidence: [tasks/T0206-ibm-gc-esql-options-batch.md Log (pre-review) and Notes]
 commits: []
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 ## Brief
@@ -30,3 +30,4 @@ From the T0206 pre-review, older over-accepts: (1) CURRENCY('f') is upper-cased 
 ## Result
 
 ## Notes for others
+- 2026-12-23 pm: dispatched (box down; write uncommitted, pre-review, then test in the next box round). T0234 waits for this (shares options.rs).
