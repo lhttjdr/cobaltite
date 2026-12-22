@@ -7277,7 +7277,7 @@ private def setOther =
         # [MF] Identifiers among the values from level 19: GUID-924AD690 of the English 2.1 (named by
         # HRLHLHPDFC03; the same bytes on ED21 to ED22U2) has literals alone; the picture with
         # identifiers on the site of 2.3 (the bytes of 4.0) has no readable page of 2.3 that names it.
-        | %only(MF ICONNET ICONJVM) content: ('(' (contentList | (%at literal (%not moreArithmeticOp)) argument | %except(MF<19) argument)+ ')')   # [MF managed COBOL] Sub-arrays in parentheses (HRLHLHPDFC03).
+        | %only(MF ICONNET ICONJVM) content: ('(' (contentList | (%at (literal (%not moreArithmeticOp))) argument | %except(MF<19) argument)+ ')')   # [MF managed COBOL] Sub-arrays in parentheses (HRLHLHPDFC03).
         )
         [objectView | pointerCoercion]                   # [MF managed COBOL]; [MF] coercion
       )

@@ -803,6 +803,13 @@ fn micro_focus_2x_later_syntax_by_level() {
     assert_eq!(at(&content, "MF:19"), [""; 0]);
     assert_ne!(at(&content, "MF:18"), [""; 0]);
     assert_eq!(at(&method(arrays, "SET CONTENT OF N TO (1 2)"), "MF:16"), [""; 0]);
+    // An arithmetic expression is no literal, though it starts with one. With one value in the
+    // parentheses the grammar takes them as an arithmetic expression (a gap, docs/todo.md).
+    for values in ["(1 + S 2)", "(2 1 + 2)"] {
+        let content = method(arrays, &format!("SET CONTENT OF N TO {values}"));
+        assert_eq!(at(&content, "MF:19"), [""; 0], "{values}");
+        assert_ne!(at(&content, "MF:18"), [""; 0], "{values}");
+    }
 }
 
 /// Syntax which Micro Focus has by the Language Reference of Visual COBOL 8.0

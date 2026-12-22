@@ -697,7 +697,8 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
       `START` apart from that of the relation condition, and a decision on the `before: accepted` of
       GUID-DE5C25AD and HRLHLHPDF607IMG, which rest on the pages of 3.0; `USING` of `PERFORM` at 16 and 17
       (GUID-4FAFD785; the `before: accepted` of GUID-79A3B97F and GUID-0A827FF0 rest on 3.0 too) and `SET CONTENT
-      ... TO (identifier)` with one value (GUID-924AD690; taken as an arithmetic expression);
+      ... TO (value)` with one identifier or arithmetic expression (GUID-924AD690; taken as an arithmetic
+      expression);
   - Next after them: Server Express 4.0 SP1 (English, the whole Language Reference with its images), then the
     chapters of Object COBOL 4.1, the same way. Not the scans of LEVEL II COBOL, whose OCR is garbled.
 - Syntax of Object COBOL 4.1 and before (◐ "in part", note ³): the Language References here are listed with
