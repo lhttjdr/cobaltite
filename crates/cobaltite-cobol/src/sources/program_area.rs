@@ -45,6 +45,9 @@ pub struct ProgramArea {
     open_literal: Option<(Option<char>, char)>,
     /// See [`ProgramArea::with_dollar_column`].
     dollar_column: Option<Box<dyn Fn(SourceFormat) -> Option<i32>>>,
+    /// A kept double-byte space at the end of a directive, by the file and number of its line, its column and
+    /// itself: the rest of the line comes after the directive ([`ProgramArea::check_kept_spaces_in_directive`]).
+    kept_after_directive: Option<(Option<String>, i32, i32, TokenRef)>,
 }
 
 /// The last column of the program text in the format VARIABLE: "this implementation restricts the
@@ -147,6 +150,7 @@ impl ProgramArea {
             dialect: None,
             open_literal: None,
             dollar_column: None,
+            kept_after_directive: None,
         }
     }
 
@@ -603,6 +607,10 @@ impl ProgramArea {
                 }
                 let rest = &chars[i + 1..];
                 let comment = rest.iter().collect::<String>().trim_start().starts_with("*>");
+                // Free format has no areas: there only a literal counts, as in `check_kept_spaces`.
+                if !areas {
+                    continue;
+                }
                 if !comment && rest.iter().any(|&c| c != '\u{3000}' && !c.is_whitespace()) {
                     found = Some((t.clone(), at, "before other text of the line", "in which column and area the text after it is"));
                     break;
@@ -614,10 +622,20 @@ impl ProgramArea {
                 continue;
             }
             if let Some((space, at)) = pending.take() {
-                if !t.has_tag(Tag::COMMENT) && !t.text().starts_with("*>") && column < last + 2 {
+                // `column` counts from 1: the program text and the two columns after it, 73 and 74 in fixed
+                // format, as `check_kept_spaces`, which counts from 0, has them.
+                if !t.has_tag(Tag::COMMENT) && !t.text().starts_with("*>") && column <= last + 2 {
                     found = Some((space, at, "before other text of the line", "in which column and area the text after it is"));
                 }
                 break;
+            }
+        }
+        // The rest of the line, if any, comes after the directive: see `check_kept_after_directive`.
+        if found.is_none() {
+            // Only in fixed and variable format, where a kept space can be pending.
+            if let Some((space, at)) = pending {
+                let start = space.start();
+                self.kept_after_directive = Some((start.resource_name().map(str::to_string), start.linenumber, at, space.clone()));
             }
         }
         let Some((t, column, place, what)) = found else { return };
@@ -631,6 +649,42 @@ impl ProgramArea {
              not known; NOCONVSPACE or DBSPACE keep it (evidence.md, convspace-utf8)"
         );
         self.note(&t, "convspace", text);
+    }
+
+    /// The rest of a line after a directive which ended with a kept double-byte space
+    /// ([`ProgramArea::check_kept_spaces_in_directive`]): its first text other than blanks is refused as in
+    /// [`ProgramArea::check_kept_spaces`] if it starts in the program text, but for a floating comment, or in
+    /// the two columns after it (73 and 74 in fixed format).
+    fn check_kept_after_directive(&mut self, t: &TokenRef) {
+        let Some((resource, number, at, space)) = self.kept_after_directive.take() else { return };
+        if t.start().linenumber != number || t.start().resource_name() != resource.as_deref() {
+            return;
+        }
+        let last = if SourceFormat::for_token(t) == SourceFormat::VARIABLE { VARIABLE_LAST_COLUMN } else { 72 };
+        let chars: Vec<char> = t.text().chars().collect();
+        let mut columns = columns_before(t);
+        for (i, &c) in chars.iter().enumerate() {
+            let start = columns;
+            columns = self.advance(start, c);
+            if c == ' ' || c == '\t' || c == '\u{3000}' {
+                continue;
+            }
+            let comment = start < last && c == '*' && chars.get(i + 1) == Some(&'>');
+            let known = self.problems.iter().any(|p| p.kind == "convspace" && p.line == number && p.resource == resource);
+            if !comment && start < last + 2 && !known {
+                let text = format!(
+                    "not supported: the double-byte space U+3000 in column {at}, before other text of the line, in a source in \
+                     UTF-8 with CONVSPACE and NODBSPACE: CONVSPACE converts it to single-byte spaces (HRCDRHCDIR26), two, \
+                     x\"2020\", for the two bytes of a DBCS code (HRCDRHCDIR2J), but in UTF-8 it has three bytes, and no page \
+                     tells how many it becomes, so in which column and area the text after it is is not known; NOCONVSPACE or \
+                     DBSPACE keep it (evidence.md, convspace-utf8)"
+                );
+                self.note(&space, "convspace", text);
+            }
+            return;
+        }
+        // Only blanks: the rest of the line may still come.
+        self.kept_after_directive = Some((resource, number, at, space));
     }
 
     /// Whether a problem was noted for the line already.
@@ -905,7 +959,11 @@ impl ProgramArea {
         // End of lines are marked as program text, as they count towards
         // whitespace.
         if t.has_tag(Tag::END_OF_LINE) {
+            self.kept_after_directive = None;
             return Some(Data::Token(t.with_tags(&[Tag::PROGRAM_TEXT_AREA])));
+        }
+        if self.kept_after_directive.is_some() {
+            self.check_kept_after_directive(&t);
         }
 
         // Anything which already has program area information gets passed

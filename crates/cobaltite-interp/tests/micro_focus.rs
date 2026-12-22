@@ -2827,6 +2827,20 @@ fn double_byte_spaces_of_the_source() {
     let errors = in_directive("CONSTANT GREETING \"A\u{3000}B\"");
     assert!(errors.len() == 1 && errors[0].starts_with("line 1: not supported: the double-byte space U+3000 in column 32"), "{errors:?}");
     assert_eq!(in_directive("CONSTANT GREETING \"AB\"\u{3000}"), Vec::<String>::new());
+    // Text after it which starts in column 74 would move into the program text; in 75 it would not. The
+    // space is in columns 34 to 36.
+    let errors = in_directive(&format!("CONSTANT GREETING \"AB\"\u{3000}{}X", " ".repeat(37)));
+    assert!(errors.len() == 1 && errors[0].starts_with("line 1: not supported: the double-byte space U+3000 in column 34, before other text"), "{errors:?}");
+    assert_eq!(in_directive(&format!("CONSTANT GREETING \"AB\"\u{3000}{}X", " ".repeat(38))), Vec::<String>::new());
+    // Free format has no areas: between two words of a directive it is not refused, in a literal it is.
+    let in_free = |set: &str| {
+        let config = ParserConfig { format: SourceFormat::FREE, executing: true, ..config("MF:7") };
+        let source = format!("$SET {set}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    DISPLAY \"X\"\n    STOP RUN.\n");
+        let r = CobolParser::new(config).unwrap().parse_string(&source);
+        r.errors.iter().map(|e| e.text.clone()).filter(|e| e.contains(why)).collect::<Vec<_>>()
+    };
+    assert_eq!(in_free("CONSTANT GREETING\u{3000}\"AB\""), Vec::<String>::new());
+    assert_eq!(in_free("CONSTANT GREETING \"A\u{3000}B\"").len(), 1);
     // What is not refused runs, with the spaces as they are.
     let comments = "      *A\u{3000}B\n           DISPLAY \"A\" *> \u{3000}";
     assert_eq!(shown(lowered_with(&source(&["NODBSPACE"], comments), executing("MF"), None)), "A\n");

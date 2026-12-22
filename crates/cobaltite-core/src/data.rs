@@ -1338,6 +1338,21 @@ mod tests {
         assert_eq!(line.end().offset_by(1).column(), 5);
     }
 
+    /// A cut which starts where a range ends starts in the next range, also where the two are not next to
+    /// each other, as the parts of a literal continued on the next line (T0218): Java Koopa took the place
+    /// after the first range, here line 1, place 3.
+    #[test]
+    fn subtoken_at_the_end_of_a_range() {
+        let a = Token::new("AB", Position::new(None, 0, 1, 1), Position::new(None, 1, 1, 2), &[]);
+        let b = Token::new("CD", Position::new(None, 10, 2, 5), Position::new(None, 11, 2, 6), &[]);
+        let joined = tokens::join(&[a, b], &[]);
+        let c = tokens::subtoken(&joined, 2, 3);
+        assert_eq!(c.text(), "C");
+        assert_eq!((c.start().linenumber, c.start().position_in_line), (2, 5));
+        let bc = tokens::subtoken(&joined, 1, 3);
+        assert_eq!((bc.start().linenumber, bc.start().position_in_line, bc.end().linenumber, bc.end().position_in_line), (1, 2, 2, 5));
+    }
+
     /// CONVSPACE (HRCDRHCDIR26): a double-byte space of a DBCS code becomes two single-byte spaces, x"2020"
     /// of NODBSPACE (HRCDRHCDIR2J). Both have its place, in the column of the first, also where a tab
     /// after them is padded to its stop; before T0218 the place took the column of the second. The
