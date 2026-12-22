@@ -16,7 +16,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T0178](tasks/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | ready-to-merge | 100% | T0176 |
+| [T0178](tasks/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | review | 100% | T0176 |
 | [T0163](tasks/T0163-cobsql-refusals-lint.md) | MF COBSQL (c): semantics refusals and lint SQL007 (CSQL-I-003) | procobol-engineer | high | blocked | 87% | T0069, T0162 |
 | [T0182](tasks/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-22)
 

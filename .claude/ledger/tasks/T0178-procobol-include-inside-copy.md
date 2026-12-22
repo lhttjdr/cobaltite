@@ -7,7 +7,7 @@ size: S
 estimate_h: 1
 actual_min: 35
 progress: 100
-state: ready-to-merge
+state: review
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0178-include-in-copy
 branch: t0178-include-in-copy
 depends: [T0176]
