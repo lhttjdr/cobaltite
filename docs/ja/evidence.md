@@ -2521,3 +2521,21 @@ NOT ON SIZE ERROR だけのときターゲットを変えないかどうかは�
 - Visual COBOL 11.0 `GUID-BF6AE898`（NUMPROC）：NUMPROC"ACOS" と SPZERO の組み合わせは重大エラー COBCH1266（NUMPROC はここでは既に拒否）。SPZERO に代わる `HRCDRHCDIR98`（SIGN-FIXUP）は HOST-NUMMOVE、HOST-NUMCOMPARE とともに MOVE と比較にだけ働きます。段階 構文チェック、$SET 最初の行。
 - Visual COBOL 11.0 の方言のページ（`HRCDRHCDIRB0` から `BC`、`GUID-890698BF`）と Server Express 4.0 SP2 `cyadir.htm`：どの DIALECT も NOSPZERO。
 - 見つからなかったもの：ローカルの `reference/micro-focus` の他のフォルダー（Personal COBOL 1.1、Level II COBOL、Mainframe Express、Net Express 3.0 から 6.0、Visual COBOL 3.0 から 11.0 の言語リファレンス。その中に "Incompatible Data" `HRLHLHDPF60RU033` と RM の章 `BKCGCGRMCIS002F*`）、`www.microfocus.com/documentation/{server-express/sx40,sx51,sx51ws02,sx20books,net-express/nx31books,nx40,nx50,nx51ws01}/…`（404）、Wayback CDX の `supportline.microfocus.com/documentation/books/*` の `cyadir`/`rhcdir64`（キャプチャーは `nx50`、`nx50ws03`、`sx50`、`oc41books`、`ocds4140`、`ocds42`、`sx2011sp1`、`sx20books`、`sx22sp1` のみ。`sx40`、`sx40sp2`、`sx51`、`nx40` はなし）、Web 検索 "Micro Focus SPZERO compiler directive "space characters" numeric USAGE DISPLAY treated as zeros"、"SPZERO deprecated directive site:docs.rocketsoftware.com"、""SPZERO" Micro Focus community spaces numeric field comparison MOVE COMP-3"：対象の文を挙げるページ、数字の間の空白や独立した符号の位置の空白がどうなるか、パック 10 進項目、1 つの実行単位で設定の異なるプログラムについて述べるページはありません。
+
+## IBM、GnuCOBOL、Micro Focus：監査で結果のなかった指令（T0200、2026-12-22）
+
+T0200 で拒否している IBM、GnuCOBOL、OpenESQL の指令を監査したとき、次のものはページが見つかりませんでした。引き続き拒否します。
+
+- Micro Focus の `CBL` 文と `PROCESS` 文：`reference/micro-focus/**/*.htm*` を「CBL 文」「PROCESS 文」「CBL/PROCESS」「PROCESS statement」で検索しても、Enterprise Developer 5.0 から 11.0 の目次（`mf-toc.html`）の項目しかなく、どれも Micro Focus の指令についてのものではありません。Web 検索でも IBM の PROCESS (CBL) のページと Micro Focus の `$SET` のページ（HHBUCHCOMP08）しか見つかりませんでした。
+- Micro Focus の `>>TURN`、`>>PROPAGATE`、`>>CALL-CONVENTION`、`LEAP-SECOND`：Visual COBOL 8.0 と 11.0（日本語）のページにも `toc.tsv` にもありません。
+- IBM の `SQL('...')` の Db2 SQL 処理オプション（`APOSTSQL`、`DATE`、`DEC`、`STDSQL`、`CONNECT` など）：`reference/` に Db2 for z/OS のマニュアルがなく、その読み取り専用のタスクでは取得していません。
+
+## CICS：NOLENGTH と、CICSECM の FUNCTION と OPTION（T0229、2026-12-22）
+
+`NOLENGTH` と `CICSECM(FUNCTION=..., OPTION=...)` の動作は [cics.md](cics.md#nolength) にあります。調べたものは次のとおりです。
+
+- CICS TS 5.3 Application Programming Guide SC34-7401-00：89 ページ（`LENGTH`）、91 ページ（`NOLENGTH`）、参照修飾についての COBOL の注（38 ページ）、C の注「In effect, NOLENGTH is implicit for C programs」（48 ページ）。
+- CICS TS 5.3 Application Programming Reference SC34-7402-00、10 ページ「LENGTH options in CICS commands」：トランスレータは「defaults certain lengths」。200 ページ：`LENGTH` のない `ENQ` の `RESOURCE` はアドレスです。
+- 見つからなかったもの：`NOLENGTH` のときトランスレータが `FLENGTH` も生成しないかどうか（両方の本を「NOLENGTH」「default length」「FLENGTH」で検索）。`NOLENGTH` のとき、`FLENGTH` を省いたコマンドは拒否します。
+- Enterprise Developer 11.0（日本語）：HRCORHCPRE02（`FUNCTION`）、HRCORHCPRE05（`OPTION`）、COBEC0016 と COBEC0017（「an Unsupported Function abend call or a 'no-op' call」）、HCOMCMDEVES009（`FUNCTION=ABEND` の異常終了コード `FUNC`）。サポートされないコマンドは、`reference/micro-focus/other-books/cics-support.tsv` で「command not supported」とされたものです。
+- `CICSECM(OPTION=...)` が対象とするオプション（T0229 の事前レビュー）：HRCORHCPRE05 は「サポートされていないオプション」と述べています。メッセージは、無視されるオプション（COBEC0019I、COBEC1214I：「treated as comments」）、サポートされないオプション（COBEC0020W、COBEC1213E：「depending on the options specified by the user」によりコメント、異常終了、no-op）、有効でないオプション（COBEC0021E、COBEC1210E：エラー）を区別しています。cics-support.tsv では、サポートされるコマンドのオプションは 完全サポート、部分的サポート、構文チェック のいずれかで、構文許容（620 行）はサポートされないコマンドのオプションにしかありません。見つからなかったもの：サポートされるコマンドのオプションをサポートされないと示すページ、またはコマンドのページにないオプションが有効でないのかサポートされないのかを示すページ。Cobaltite が IBM で実行するそのような 6 つのオプションは、Micro Focus では拒否します。

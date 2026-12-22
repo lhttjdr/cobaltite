@@ -127,7 +127,7 @@ EXEC CICS SEND MAP('M1') MAPSET('S') ERASE
 
 ## トランスレータ オプション
 
-CICS トランスレータのオプションのうち、プログラムの動作を変えるものはそのとおりに実行します。ここで該当するのは `LINKAGE` と `NOLINKAGE` だけです。動作を変えるそれ以外のオプションは、それぞれのページを挙げて拒否します。リスト、メッセージ、EDF にしか関わらないオプションは効果を持ちません。
+CICS トランスレータのオプションのうち、プログラムの動作を変えるものはそのとおりに実行します。ここで該当するのは `LINKAGE` と `NOLINKAGE`、`NOLENGTH`、`CICSECM` の `FUNCTION` です。動作を変えるそれ以外のオプションは、それぞれのページを挙げて拒否します。リスト、メッセージ、EDF にしか関わらないオプションは効果を持ちません。
 
 オプションの書き方：
 
@@ -140,16 +140,19 @@ CICS トランスレータのオプションのうち、プログラムの動作
 | --- | --- |
 | `LINKAGE`、`LIN`（89 ページ）；`LINKAGE=YES`、`LINK=Y`（HRCORHCPRE04） | ✔ 既定値：EIB の名前が使え、`DFHCOMMAREA` が最初のパラメータになる |
 | `NOLINKAGE`（91 ページ）；`LINKAGE=NO`、`LINK=N`（HRCORHCPRE04） | ✔ トランスレータは EIB も `DFHCOMMAREA` も宣言しない。プログラムが自分でレコードを宣言し、`ADDRESS EIB` と `ADDRESS COMMAREA` で参照する |
+| `LENGTH`（89 ページ） | ✔ 既定値：`LENGTH` を省いたコマンドはデータ域の長さを得る |
+| `NOLENGTH`（91 ページ） | ✔ `LENGTH` を省き、データ域を持つコマンドは拒否する。[下記](#nolength)を参照 |
+| `FUNCTION=NOOP`（HRCORHCPRE02） | ✔ Enterprise Developer がサポートしないコマンドはコメントになり、何もしない。[下記](#cicsecm-の-function-と-option)を参照 |
+| `FUNCTION=ABEND`（HRCORHCPRE02）；異常終了コード `FUNC`（HCOMCMDEVES009） | ✔ Enterprise Developer がサポートしないコマンドは、実行されると `FUNC` で異常終了する |
+| `OPTION=NOOP`、`IGNORE`、`ABEND`（HRCORHCPRE05） | ✔ 受け付けるが効果なし：サポートされるコマンドのオプションで対象となるものを挙げたページはなく、ページにないオプションは Micro Focus では拒否する。[下記](#cicsecm-の-function-と-option)を参照 |
 | `DLI`（87 ページ）；`EXECDLI`（GUID-32A6B455） | ✔ あってもなくても `EXEC DLI` を実行する |
 | `SP`、`FEPI`（88、94 ページ） | ✔ 効果なし：トランスレータがシステム コマンドと FEPI のコマンドを受け付けるようになるだけで、それらはここではいずれにしても拒否する |
 | `HIDE=nnnn`、`SEVERITY=nnnnX`（HRCORHCPRE03、HRCORHCPRE06） | ✔ 効果なし：メッセージが変わるだけで、プリプロセッサが拒否するものはここではいずれにしても拒否する |
-| `APOST`、`QUOTE`、`CBLCARD`、`COBOL2`、`COBOL3`、`DEBUG`、`EDF`、`FLAG`、`LENGTH`、`LINECOUNT`、`NATLANG`、`NUM`、`OPTIONS`、`SEQ`、`SOURCE`、`SPACE`、`SPIE`、`VBREF`、`XREF`、それらの省略形と、ガイドにある `NO` 形（86-94 ページ）；`EXCI=NO` | ✔ 効果なし |
+| `APOST`、`QUOTE`、`CBLCARD`、`COBOL2`、`COBOL3`、`DEBUG`、`EDF`、`FLAG`、`LINECOUNT`、`NATLANG`、`NUM`、`OPTIONS`、`SEQ`、`SOURCE`、`SPACE`、`SPIE`、`VBREF`、`XREF`、それらの省略形と、ガイドにある `NO` 形（86-94 ページ）；`EXCI=NO` | ✔ 効果なし |
 | `OPT`、`NOOPT`：5.3 のガイドにはなく、CICS/MVS 2.1.2 Application Programmer's Reference（SC33-0512-1、1991、15 ページ）にある | ✔ 効果なし：`OPT` は、最適化するコンパイラのために、トランスレータが EIB と `DFHCOMMAREA` の `SERVICE RELOAD` ステートメントを生成するようにするだけ |
 | `SYSEIB`（94 ページ） | ✘ コマンドがプログラムの EIB を更新せず、`NOHANDLE` を指定したように動作する |
-| `NOLENGTH`（91 ページ） | ✘ `LENGTH` を省いたコマンドに `LENGTH` が生成されない |
 | `EXCI`（88 ページ）；`EXCI=YES`（HRCORHCPRE07） | ✘ External CICS Interface のコマンド（バッチ プログラム用） |
 | `CPSM`（87 ページ） | ✘ `EXEC CPSM` |
-| `FUNCTION=ABEND`、`NOOP`（HRCORHCPRE02）；`OPTION=ABEND`、`NOOP`、`IGNORE`（HRCORHCPRE05） | ✘ サポートされないコマンドやオプションがアベンドするか無視される。Cobaltite はサポートしないコマンドを拒否し、Enterprise Developer が無視するオプションをここでは実行することがある |
 | ほかの言語用のオプション（`GRAPHIC`、`MARGINS`、`LEASM`、`PROLOG`、`GDS`）、`DBCS`、ページにない名前 | ✘ |
 
 `NOLINKAGE` と `LINKAGE=NO` で必要になること：
@@ -177,6 +180,34 @@ CICS トランスレータのオプションのうち、プログラムの動作
   - 実行前に拒否：値として渡す EIB のアドレス。どこであれ EIB のフィールドの `ADDRESS OF`（`BY VALUE ADDRESS OF EIBTRNID`）、`ADDRESS EIB` から得たポインタを BY REFERENCE または BY VALUE で渡す場合、EIB のアドレスを得たレコードの `ADDRESS OF`（上記のレコードの項目と同じ）。
 
 テスト：`crates/cobaltite-rules/tests/cics_translator.rs`（各オプション）、`crates/cobaltite-interp/tests/cics_options.rs`（`LINKAGE`、`NOLINKAGE`、`DLI`、`EXECDLI` がプログラムに与える効果、`NOLINKAGE` での `CALL`、`LINK`、`XCTL`、EIB に重ねたプログラム自身のレコード、実行の外に渡す EIB）、`crates/cobaltite-semantics/tests/calls.rs`（`commareas_with_nolinkage_apg_page_91_hrcorhcpre04`）、コンパイルして run と比べる `apps/cobaltite-cli/tests/compile/cics-nolinkage-mf.cbl`、`cics-eib-argument-mf.cbl`、`cics-eib-field-mf.cbl`、`cics-eib-inside-mf.cbl`、`cics-eib-down-mf.cbl`、`cics-eib-before-mf.cbl`、`cics-eib-outside-mf.cbl`、`cics-eib-on-mf.cbl`、`cics-eib-unit-mf.cbl`、`cics-eib-sqllib-mf.cbl`、`cics-eib-invoke-mf.cbl`、`cics-eib-xctl-mf.cbl`。
+
+### NOLENGTH
+
+`NOLENGTH` のとき、`LENGTH` を省き、データ域を持つコマンドは拒否します。CICS は長さを受け取れないためです。`LENGTH` のあるコマンドと、データ域のないコマンドは、既定値の `LENGTH` と同じく実行します。
+
+- `NOLENGTH` は「instructs the translator not to generate a default length if the LENGTH option is omitted」（CICS TS 5.3 Application Programming Guide SC34-7401-00、91 ページ）。
+- トランスレータは「defaults certain lengths, if the NOLENGTH translator option is not specified. This means they are optional in programs that specify data areas. In C, all LENGTH options must be specified」（Application Programming Reference SC34-7402-00、10 ページ）。
+- データ域は `FROM`、`INTO`、`COMMAREA`、`BINARY`、`VALUE`、`SYMBOLLIST`、`STATUSTEXT`、`HTTPHEADER`、`FORMFIELD`、`QUERYPARM` で、それぞれのページにある長さのオプションを持ちます：一般には `LENGTH` か `FLENGTH`。`WEB` のコマンドでは `FROM` の `FROMLENGTH`、`STATUSTEXT` の `STATUSLEN`（または `LENGTH`）、`VALUE` の `VALUELENGTH`、`HTTPHEADER`、`FORMFIELD`、`QUERYPARM` の `NAMELENGTH`。`DOCUMENT CREATE` の `SYMBOLLIST` は `LISTLENGTH`。`SEND TEXT` の `TEXT` はコマンドの語で、データ域ではありません。
+- `LENGTH` のない `ENQ` と `DEQ` の `RESOURCE` は域のアドレスです（APR 200 ページ）。そのためこれらのコマンドは拒否しません。
+- `LENGTH` を持たないコンテナのコマンドの `FLENGTH` も、省くと拒否します。ページは「certain lengths」としか述べず、`NOLENGTH` のときトランスレータが `FLENGTH` を生成するかどうかを示していないためです。
+- `FROM`、`MAPONLY`、`LENGTH` のない `SEND MAP` も拒否します。このときデータ域は「defaults to the name of the map suffixed with an O」（APR、`SEND MAP`）ですが、`NOLENGTH` のときトランスレータがその長さを生成するかどうかを示すページはありません。
+- テスト：`nolength_apg_page_91_apr_page_10`、`length_and_nolength_cics_ts_apg_pages_89_91_96`。
+
+### CICSECM の FUNCTION と OPTION
+
+`CICSECM` の `FUNCTION` と `OPTION` は、Enterprise Developer のプリプロセッサがサポートしないコマンドとオプションをどう扱うかを決めます。`FUNCTION=NOOP` と `FUNCTION=ABEND` はそのとおりに実行します。`OPTION` は受け付けますが、ここでは何も変えません。`OPTION` が対象としうるオプションは、いずれにしても拒否するためです。
+
+- `FUNCTION=NOOP` は、サポートされない関数を「コメントとして扱う」（HRCORHCPRE02）。ここでは何もしません。
+  - サポートされないコマンドは、[cics-support.tsv](../../reference/README.md) で「command not supported」とされた 237 個です。`ROUTE`（HRRHCAPIAR0Q）、`DELETE COUNTER`（HRRHCAPIAD0C）、GUID-8E9BC9BF の SPI コマンドなどがあります。
+  - Enterprise Developer がサポートしても Cobaltite が実行しないコマンド（`INQUIRE FILE`、HRRHCAPISI0R など）は、引き続き拒否します。
+- `FUNCTION=ABEND` は、サポートされない関数を「実行時に異常終了する」ようにします（HRCORHCPRE02）。異常終了コードは `FUNC` です：「サポートされていない CICS API 関数を要求すると、FUNC 異常終了コードが発行されます」（Enterprise Developer 11.0 の HCOMCMDEVES009）。ここではそのコマンドを実行したときに `ABEND ABCODE('FUNC')` と同じく異常終了します。`RESP` や `NOHANDLE` は異常終了を止めません。
+- `OPTION=NOOP`、`IGNORE`、`ABEND` は、プリプロセッサがサポートしないオプションに働きます。`OPTION` がなければ、そのようなオプションはコンパイラ エラーです（HRCORHCPRE05）。メッセージは 3 種類のオプションを区別しています：
+  - 「option is ignored」（COBEC0019I、COBEC1214I）：`OPTION` の有無にかかわらずコメントとして扱われます。cics-support.tsv で 構文チェック とされたオプションで、ここでも何もしません。
+  - 「option not supported」（COBEC0020W、COBEC1213E）：`OPTION` に従い、コメント、異常終了、または no-op になります。cics-support.tsv にはこうしたオプションの行がありません。構文許容 はサポートされないコマンドのオプションにしかありません。
+  - 「is not a valid option」（COBEC0021E、COBEC1210E）：エラーです。
+- つまり、サポートされるコマンドのオプションで `OPTION` が対象とするものを挙げたページはありません。Cobaltite が実行するのにそのコマンドのページにないオプション（[下記](#micro-focus-の-enterprise-developer)を参照）は、有効でないかサポートされないかのどちらかですが、どちらかを示すページはありません。そのため Micro Focus では `OPTION` の有無にかかわらず拒否します：`DEQ` の `UOW`（HRRHCAPIAD0K）、`GET CONTAINER` の `BYTEOFFSET`（HRRHCAPIAG0F）、`GETMAIN` の `EXECUTABLE`（HRRHCAPIAG0I）、`READNEXT`、`READPREV`、`REWRITE` の `NOSUSPEND`（HRRHCAPIAR02、HRRHCAPIAR03、HRRHCAPIAR0P）。IBM では CICS の API リファレンスのとおりに扱います。
+- 後の `CICSECM` は、指定しないものをそのまま残します。`NOCICSECM` は既定値に戻します。
+- テスト：`cicsecm_function_hrcorhcpre02_hcomcmdeves009`、`unlisted_options_cobec1210_cobec1213_hrcorhcpre05`、`cicsecm_function_and_option_hrcorhcpre02_05`。
 
 ## 仕組み
 
@@ -452,7 +483,7 @@ Cobaltite のコマンドにとっての意味：
 - ファイル、キュー、`LINK`、`START`、`CANCEL` のコマンドの `SYSID` は、ローカルシステムを指す必要があります。ローカルシステムは、`ASSIGN SYSID` と同じく `cics.assign` の `SYSID` が与えます。
   - そのときコマンドはこのシステムに対するものです：「in which case the resource to be accessed is assumed to be on the local system」（ASSIGN、dfhp4_assign）、「unless the SYSID option names the local system」（function shipping、dfht124）、`LINK` では「CICS ignores the name」（dfhp4_link）。
   - ほかのシステムは `SYSIDERR` です。ただし `cics.systems` が記述するシステムには、ファイルとキューのコマンドがシップされます。[機能シップ](#function-shipping)を参照してください。`cics.conditions` はそのようなコマンドにほかの条件を持たせることができます。
-- ページには `DEQ` の `UOW`、`GET CONTAINER` の `BYTEOFFSET`、`READNEXT`、`READPREV`、`REWRITE` の `NOSUSPEND`、`GETMAIN` の `EXECUTABLE` がありません。Cobaltite はこれらを CICS の API リファレンスのとおりに扱います。
+- ページには `DEQ` の `UOW`、`GET CONTAINER` の `BYTEOFFSET`、`READNEXT`、`READPREV`、`REWRITE` の `NOSUSPEND`、`GETMAIN` の `EXECUTABLE` がありません。IBM では Cobaltite はこれらを CICS の API リファレンスのとおりに扱い、Micro Focus では拒否します（[CICSECM の FUNCTION と OPTION](#cicsecm-の-function-と-option) を参照）。
 - Enterprise Developer は、ここで拒否される多くのオプションとコマンドをサポートしています。ページがサポートされているとするコマンドは約 220 あり、ここで実行されるのはそのうち 79 の形です。[todo.md](../todo.md) にあります。
   - オプション：たとえば記述されたリモートシステムへの `LINK` と `CANCEL` の `SYSID`、`SEND MAP` の `SET`、コンテナのデータの変換、`ADDRESS ACEE`、画面についての `ASSIGN` のオプションです。最初の三つで CICS が何をするかは[下](#five-options-of-enterprise-developer)にあります。
   - コマンド：リソースの `INQUIRE` と `SET` などです。

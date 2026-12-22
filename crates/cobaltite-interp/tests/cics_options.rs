@@ -552,3 +552,117 @@ fn charset_ebcdic_link_and_xctl_to_described_hrcdrhcdir1t() {
                 [[calls]]\nprogram = 'OTHER'\n[calls.sets]\nCT = 'CD'";
     shows(MF, &[], toml, &program(EBCDIC, data, "", "", procedure), "LINKED\nAB\nPGMIDERR\n");
 }
+
+/// NOLENGTH: the translator makes no length for a command which leaves out LENGTH but has a data area (CICS TS 5.3
+/// Application Programming Guide SC34-7401-00, p. 91), so that LENGTH "must be specified" as in C (Application
+/// Programming Reference SC34-7402-00, p. 10): such a command is refused, as CICS would get no length. One with the
+/// length option of its data area (FROMLENGTH of WEB SEND, VALUELENGTH of WEB WRITE HTTPHEADER), or without a data
+/// area, is done as with LENGTH, the default (p. 89); TEXT of SEND TEXT is a word, not a data area; RESOURCE of ENQ and
+/// DEQ without LENGTH is the address of the area, whose length is not made (APR p. 200). FLENGTH of the commands of
+/// containers, and LENGTH of SEND MAP without FROM, which takes the record of the map (APR, SEND MAP), are refused as
+/// well, as no page says whether NOLENGTH keeps the translator from making them.
+#[test]
+fn nolength_apg_page_91_apr_page_10() {
+    let commarea = "01 DFHCOMMAREA.\n05 CA PIC X(4).";
+    let data = "01 A PIC X(4) VALUE 'abcd'.\n01 N PIC S9(8) COMP VALUE 4.";
+    let enq = "CICS{ENQ RESOURCE(A)}.\nCICS{DEQ RESOURCE(A)}.\nDISPLAY EIBTRNID ' ' CA.\nCICS{RETURN}.";
+    for before in ["CBL XOPTS(NOLENGTH)", "CBL RENT,CICS('NOLENGTH')", "CBL XOPTS(NOLENGTH LENGTH)", ""] {
+        shows(IBM, &[], TASK, &program(before, data, commarea, "", enq), "CU01 wxyz\n");
+    }
+    let with_length = [
+        "CICS{XCTL PROGRAM('Q') COMMAREA(A)\nLENGTH(4)}.",
+        "CICS{RETURN TRANSID('T1') COMMAREA(A)\nLENGTH(4)}.",
+        "CICS{PUT CONTAINER('C1')\nCHANNEL('H1') FROM(A) FLENGTH(4)}.\nCICS{RETURN}.",
+        "CICS{RETURN TRANSID('T1')}.",
+        "CICS{WEB SEND FROM(A) FROMLENGTH(N)}.\nCICS{RETURN}.",
+        "CICS{WEB WRITE HTTPHEADER(A)\nNAMELENGTH(N) VALUE(A) VALUELENGTH(N)}.\nCICS{RETURN}.",
+        "CICS{READQ TS\nQUEUE('Q1') INTO(A) LENGTH(N) ITEM(1)}.\nCICS{RETURN}.",
+        "CICS{SEND TEXT FROM(A) LENGTH(4)}.\nCICS{RETURN}.",
+        "CICS{SEND MAP('M1') MAPSET('S1') MAPONLY}.\nCICS{RETURN}.",
+    ];
+    for procedure in with_length {
+        let source = program("CBL XOPTS(NOLENGTH)", data, "", "", procedure);
+        assert!(lowered(IBM, &[], &source).is_ok(), "{:?}\n{source}", lowered(IBM, &[], &source).err());
+    }
+    let pages = "(CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 91; Application Programming Reference SC34-7402-00, p. 10)";
+    let without = [
+        ("CICS{XCTL PROGRAM('Q') COMMAREA(A)}.", "XCTL", "LENGTH", "COMMAREA"),
+        ("CICS{RETURN TRANSID('T1') COMMAREA(A)}.", "RETURN", "LENGTH", "COMMAREA"),
+        ("CICS{LINK PROGRAM('Q') COMMAREA(A)}.\nCICS{RETURN}.", "LINK", "LENGTH", "COMMAREA"),
+        ("CICS{WRITEQ TS QUEUE('Q1') FROM(A)}.\nCICS{RETURN}.", "WRITEQ", "LENGTH", "FROM"),
+        ("CICS{READQ TS\nQUEUE('Q1') INTO(A) ITEM(1)}.\nCICS{RETURN}.", "READQ", "LENGTH", "INTO"),
+        ("CICS{SEND TEXT FROM(A)}.\nCICS{RETURN}.", "SEND TEXT", "LENGTH", "FROM"),
+        ("CICS{WEB SEND FROM(A)}.\nCICS{RETURN}.", "WEB SEND", "FROMLENGTH", "FROM"),
+    ];
+    for (procedure, name, length, area) in without {
+        let source = program("CBL XOPTS(NOLENGTH)", data, "", "", procedure);
+        refused(IBM, &[], &source, &format!("not supported: EXEC CICS {name} without {length}, as with NOLENGTH the translator of CICS makes no length for {area}, which then has to be given {pages}"));
+    }
+    let container = "CICS{PUT CONTAINER('C1')\nCHANNEL('H1') FROM(A)}.\nCICS{RETURN}.";
+    assert!(lowered(IBM, &[], &program("", data, "", "", container)).is_ok());
+    refused(IBM, &[], &program("CBL XOPTS(NOLENGTH)", data, "", "", container), &format!("not supported: EXEC CICS PUT CONTAINER without FLENGTH, as with NOLENGTH the translator of CICS makes no LENGTH, and no page tells whether it makes FLENGTH then {pages}"));
+    let map = "CICS{SEND MAP('M1') MAPSET('S1')}.\nCICS{RETURN}.";
+    refused(IBM, &[], &program("CBL XOPTS(NOLENGTH)", "01 M1O PIC X(20).", "", "", map), &format!("not supported: EXEC CICS SEND MAP without FROM and LENGTH, as with NOLENGTH the translator of CICS makes no length, and no page tells whether it makes one for the record of the map which it takes for FROM {pages}"));
+}
+
+/// FUNCTION of CICSECM (HRCORHCPRE02): a command which the preprocessor of Enterprise Developer 11.0 does not support
+/// ("command not supported" on its page, such as ROUTE, HRRHCAPIAR0Q, and DELETE COUNTER, HRRHCAPIAD0C) is a comment
+/// with NOOP, and so does nothing; with ABEND it abends when it is executed, with the abend code FUNC (HCOMCMDEVES009);
+/// without FUNCTION it is an error of the compiler, and refused. A command which Enterprise Developer supports but
+/// which is not executed here, such as INQUIRE FILE (HRRHCAPISI0R), stays refused with NOOP. COBEC0016W and COBEC0017W
+/// say that such a command becomes "an Unsupported Function abend call or a 'no-op' call".
+#[test]
+fn cicsecm_function_hrcorhcpre02_hcomcmdeves009() {
+    let source = |commands: &str| program("", "", "01 DFHCOMMAREA.\n05 CA PIC X(4).", "", &format!("DISPLAY 'before'.\n{commands}\nDISPLAY EIBTRNID ' ' CA.\nCICS{{RETURN}}."));
+    let unsupported = source("CICS{ROUTE}.\nCICS{DELETE COUNTER('C1') NOHANDLE}.");
+    shows(MF, &["CICSECM(FUNCTION=NOOP)"], TASK, &unsupported, "before\nCU01 wxyz\n");
+    shows(MF, &["CICSECM(FUNCTION=ABEND)", "CICSECM(FUNCTION=NOOP)"], TASK, &unsupported, "before\nCU01 wxyz\n");
+    for commands in ["CICS{ROUTE}.", "CICS{DELETE COUNTER('C1') NOHANDLE}."] {
+        let (out, result, _) = outcome(MF, &["CICSECM(FUNCTION=ABEND)"], TASK, &source(commands));
+        assert_eq!(out, "before\n", "{commands}");
+        assert!(result.as_ref().unwrap_err().contains("the task ends with the abend FUNC"), "{commands}: {result:?}");
+    }
+    refused(MF, &[], &unsupported, "not supported: EXEC CICS ROUTE");
+    refused(MF, &["CICSECM(FUNCTION=NOOP)", "NOCICSECM"], &unsupported, "not supported: EXEC CICS ROUTE");
+    refused(MF, &["CICSECM(FUNCTION=NOOP)"], &source("CICS{INQUIRE FILE('F1')}."), "not supported: EXEC CICS INQUIRE");
+}
+
+/// Options of the API reference of CICS which the pages of the commands in Enterprise Developer 11.0 do not list (UOW
+/// of DEQ, HRRHCAPIAD0K; BYTEOFFSET of GET CONTAINER, HRRHCAPIAG0F; EXECUTABLE of GETMAIN, HRRHCAPIAG0I; NOSUSPEND of
+/// READNEXT, READPREV and REWRITE, HRRHCAPIAR02, HRRHCAPIAR03, HRRHCAPIAR0P) are refused for Micro Focus, with or
+/// without CICSECM(OPTION=...): its preprocessor makes an option which is not valid an error (COBEC1210E), and one which
+/// it does not support an error without OPTION, and a comment or an abend with it (COBEC1213E, HRCORHCPRE05), and no
+/// page tells which of the two these are. IBM takes them as the API reference has them; an option which Enterprise
+/// Developer lists, such as LENGTH of DEQ, is executed with OPTION as without it. The same messages of the other
+/// module are COBEC0021E and COBEC0020W; options which it ignores, COBEC0019I and COBEC1214I, are comments with or
+/// without OPTION.
+#[test]
+fn unlisted_options_cobec1210_cobec1213_hrcorhcpre05() {
+    let data = "01 A PIC X(4) VALUE 'abcd'.\n01 B PIC X(4).\n01 R PIC S9(8) COMP.\n01 P POINTER.";
+    let why = |option: &str, name: &str, page: &str| {
+        format!(
+            "not supported: the option {option} of EXEC CICS {name} for Micro Focus, as {page} of Enterprise Developer does not list it, \
+             and no page tells whether its preprocessor takes it as an option which is not valid (COBEC1210E), or as one which it \
+             does not support, an error without CICSECM(OPTION=...) and with it a comment or an abend (COBEC1213E, HRCORHCPRE05)"
+        )
+    };
+    let commands = [
+        ("CICS{DEQ RESOURCE(A) LENGTH(4) UOW}.", "UOW", "DEQ", "HRRHCAPIAD0K"),
+        ("CICS{GET CONTAINER('C1')\nCHANNEL('H1') INTO(B) BYTEOFFSET(2)}.", "BYTEOFFSET", "GET CONTAINER", "HRRHCAPIAG0F"),
+        ("CICS{GETMAIN SET(P) FLENGTH(8) EXECUTABLE}.", "EXECUTABLE", "GETMAIN", "HRRHCAPIAG0I"),
+        ("CICS{READNEXT FILE('F1')\nINTO(B) RIDFLD(A) NOSUSPEND}.", "NOSUSPEND", "READNEXT", "HRRHCAPIAR02"),
+        ("CICS{READPREV FILE('F1')\nINTO(B) RIDFLD(A) NOSUSPEND}.", "NOSUSPEND", "READPREV", "HRRHCAPIAR03"),
+        ("CICS{REWRITE FILE('F1') FROM(B) NOSUSPEND}.", "NOSUSPEND", "REWRITE", "HRRHCAPIAR0P"),
+    ];
+    for (command, option, name, page) in commands {
+        let source = program("", data, "", "", &format!("{command}\nCICS{{RETURN}}."));
+        for outside in [&[][..], &["CICSECM(OPTION=NOOP)"][..], &["CICSECM(OPTION=IGNORE)"][..], &["CICSECM(OPTION=ABEND)"][..]] {
+            refused(MF, outside, &source, &why(option, name, page));
+        }
+        assert!(lowered(IBM, &[], &source).is_ok(), "{:?}\n{source}", lowered(IBM, &[], &source).err());
+    }
+    let listed = program("", data, "01 DFHCOMMAREA.\n05 CA PIC X(4).", "", "CICS{ENQ RESOURCE(A) LENGTH(4)}.\nCICS{DEQ RESOURCE(A) LENGTH(4)}.\nDISPLAY EIBTRNID ' ' CA.\nCICS{RETURN}.");
+    for outside in [&[][..], &["CICSECM(OPTION=NOOP)"][..], &["CICSECM(OPTION=IGNORE)"][..], &["CICSECM(OPTION=ABEND)"][..]] {
+        shows(MF, outside, TASK, &listed, "CU01 wxyz\n");
+    }
+}

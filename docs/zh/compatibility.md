@@ -2397,7 +2397,9 @@ CICS 翻译器的选项见 [cics.md](cics.md#翻译器选项)：IBM 的 `CBL XOP
 - `DLI` 和 `EXECDLI`（GUID-32A6B455）被接受。
 - `OPT` 和 `NOOPT` 被接受，没有效果（CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1，1991，第 15 页）。
 - 用 `NOLINKAGE` 时，有参数的程序在被 CICS 进入时会被拒绝（报错）；`CALL` 原样传递实参。程序通过自己的记录读取 EIB 的哪些部分，按其在 EIB 中的位置判定（CICS TS 5.3 Application Programming Reference SC34-7402-00，第 38-39 页）。
-- `SYSEIB`、`NOLENGTH`、`EXCI`、`CPSM`、`FUNCTION` 和 `OPTION` 被拒绝（报错），各自注明页码（HRCORHCPRE02、HRCORHCPRE05、HRCORHCPRE07）。
+- `NOLENGTH` 照做：省略了 `LENGTH` 且带有数据区的命令被拒绝（报错）（CICS TS 5.3 Application Programming Guide SC34-7401-00，第 91 页；Application Programming Reference SC34-7402-00，第 10 页）。
+- `FUNCTION=NOOP` 使 Enterprise Developer 不支持的命令什么也不做，`FUNCTION=ABEND` 使其以 `FUNC` 异常终止（HRCORHCPRE02、HCOMCMDEVES009）。`OPTION` 被接受，没有效果（HRCORHCPRE05）：没有页面列出它所涉及的受支持命令的选项。对 Micro Focus，Enterprise Developer 页面没有列出的 API 参考选项（`DEQ` 的 `UOW`、`BYTEOFFSET`、`EXECUTABLE`、`READNEXT`、`READPREV`、`REWRITE` 的 `NOSUSPEND`）被拒绝（报错），因为没有页面说明它们是无效（COBEC1210E）还是不受支持（COBEC1213E）。
+- `SYSEIB`、`EXCI` 和 `CPSM` 被拒绝（报错），各自注明页码（`EXCI=YES` 为 HRCORHCPRE07）。
 - 测试：`crates/cobaltite-rules/tests/cics_translator.rs`、`crates/cobaltite-interp/tests/cics_options.rs`、`crates/cobaltite-semantics/tests/calls.rs`。
 
 对 Micro Focus 而言，指令也可以来自源程序之外，顺序按其手册（Visual COBOL 8.0 的 GUID-BC811861）。这些只用于 Micro Focus 方言，用于其他方言时会被拒绝。在项目中，当前文件夹即项目的文件夹。如何设定格式见下文。

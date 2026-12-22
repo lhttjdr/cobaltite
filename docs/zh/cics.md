@@ -127,7 +127,7 @@ EXEC CICS SEND MAP('M1') MAPSET('S') ERASE
 
 ## 翻译器选项
 
-CICS 翻译器的选项，凡是改变程序行为的都会照做，在这里只有 `LINKAGE` 和 `NOLINKAGE` 属于这一类。其他会改变程序行为的选项都被拒绝（报错），并各自注明页码。只影响列表、消息或 EDF 的选项没有效果。
+CICS 翻译器的选项，凡是改变程序行为的都会照做，在这里属于这一类的是 `LINKAGE` 和 `NOLINKAGE`、`NOLENGTH`，以及 `CICSECM` 的 `FUNCTION`。其他会改变程序行为的选项都被拒绝（报错），并各自注明页码。只影响列表、消息或 EDF 的选项没有效果。
 
 选项写在哪里：
 
@@ -140,16 +140,19 @@ CICS 翻译器的选项，凡是改变程序行为的都会照做，在这里只
 | --- | --- |
 | `LINKAGE`、`LIN`（第 89 页）；`LINKAGE=YES`、`LINK=Y`（HRCORHCPRE04） | ✔ 默认：EIB 的名字可用，`DFHCOMMAREA` 是第一个参数 |
 | `NOLINKAGE`（第 91 页）；`LINKAGE=NO`、`LINK=N`（HRCORHCPRE04） | ✔ 翻译器既不声明 EIB，也不声明 `DFHCOMMAREA`。程序自己声明记录，用 `ADDRESS EIB` 和 `ADDRESS COMMAREA` 取得它们 |
+| `LENGTH`（第 89 页） | ✔ 默认值：省略了 `LENGTH` 的命令取其数据区的长度 |
+| `NOLENGTH`（第 91 页） | ✔ 省略了 `LENGTH` 且带有数据区的命令被拒绝（报错），见[下文](#nolength) |
+| `FUNCTION=NOOP`（HRCORHCPRE02） | ✔ Enterprise Developer 不支持的命令被当作注释，什么也不做，见[下文](#cicsecm-的-function-和-option) |
+| `FUNCTION=ABEND`（HRCORHCPRE02）；异常终止码 `FUNC`（HCOMCMDEVES009） | ✔ Enterprise Developer 不支持的命令在执行时以 `FUNC` 异常终止 |
+| `OPTION=NOOP`、`IGNORE`、`ABEND`（HRCORHCPRE05） | ✔ 接受，没有效果：没有页面列出它所涉及的受支持命令的选项，页面没有列出的选项对 Micro Focus 被拒绝（报错），见[下文](#cicsecm-的-function-和-option) |
 | `DLI`（第 87 页）；`EXECDLI`（GUID-32A6B455） | ✔ 有没有它们，`EXEC DLI` 都会执行 |
 | `SP`、`FEPI`（第 88、94 页） | ✔ 没有效果：它们只是让翻译器接受系统命令和 FEPI 命令，而这些命令在这里本来就会被拒绝（报错） |
 | `HIDE=nnnn`、`SEVERITY=nnnnX`（HRCORHCPRE03、HRCORHCPRE06） | ✔ 没有效果：它们只改变消息，预处理器拒绝的东西在这里本来就会被拒绝（报错） |
-| `APOST`、`QUOTE`、`CBLCARD`、`COBOL2`、`COBOL3`、`DEBUG`、`EDF`、`FLAG`、`LENGTH`、`LINECOUNT`、`NATLANG`、`NUM`、`OPTIONS`、`SEQ`、`SOURCE`、`SPACE`、`SPIE`、`VBREF`、`XREF`，以及它们的缩写和手册给出的 `NO` 形式（第 86-94 页）；`EXCI=NO` | ✔ 没有效果 |
+| `APOST`、`QUOTE`、`CBLCARD`、`COBOL2`、`COBOL3`、`DEBUG`、`EDF`、`FLAG`、`LINECOUNT`、`NATLANG`、`NUM`、`OPTIONS`、`SEQ`、`SOURCE`、`SPACE`、`SPIE`、`VBREF`、`XREF`，以及它们的缩写和手册给出的 `NO` 形式（第 86-94 页）；`EXCI=NO` | ✔ 没有效果 |
 | `OPT`、`NOOPT`：5.3 的手册中没有，见 CICS/MVS 2.1.2 Application Programmer's Reference（SC33-0512-1，1991，第 15 页） | ✔ 没有效果：`OPT` 只让翻译器为 EIB 和 `DFHCOMMAREA` 生成 `SERVICE RELOAD` 语句，供优化编译器使用 |
 | `SYSEIB`（第 94 页） | ✘ 命令不会更新程序的 EIB，且表现得如同指定了 `NOHANDLE` |
-| `NOLENGTH`（第 91 页） | ✘ 对省略了 `LENGTH` 的命令不会生成 `LENGTH` |
 | `EXCI`（第 88 页）；`EXCI=YES`（HRCORHCPRE07） | ✘ External CICS Interface 的命令，用于批处理程序 |
 | `CPSM`（第 87 页） | ✘ `EXEC CPSM` |
-| `FUNCTION=ABEND`、`NOOP`（HRCORHCPRE02）；`OPTION=ABEND`、`NOOP`、`IGNORE`（HRCORHCPRE05） | ✘ 不支持的命令或选项会异常终止或被忽略。Cobaltite 拒绝（报错）不支持的命令，而 Enterprise Developer 忽略的选项在这里可能会被执行 |
 | 用于其他语言的选项（`GRAPHIC`、`MARGINS`、`LEASM`、`PROLOG`、`GDS`）、`DBCS`，以及页面上没有的名字 | ✘ |
 
 `NOLINKAGE` 和 `LINKAGE=NO` 的要求：
@@ -177,6 +180,34 @@ CICS 翻译器的选项，凡是改变程序行为的都会照做，在这里只
   - 在运行前拒绝（报错）：作为值传递的 EIB 地址。任何地方的 EIB 字段的 `ADDRESS OF`（`BY VALUE ADDRESS OF EIBTRNID`）；按 BY REFERENCE 或 BY VALUE 传递来自 `ADDRESS EIB` 的指针，以及得到 EIB 地址的记录的 `ADDRESS OF`，与上文关于记录的一项相同。
 
 测试：`crates/cobaltite-rules/tests/cics_translator.rs`（每个选项）、`crates/cobaltite-interp/tests/cics_options.rs`（`LINKAGE`、`NOLINKAGE`、`DLI` 和 `EXECDLI` 对程序的作用，`NOLINKAGE` 下的 `CALL`、`LINK` 和 `XCTL`，程序自己覆盖在 EIB 上的记录，以及传到运行之外的 EIB）、`crates/cobaltite-semantics/tests/calls.rs`（`commareas_with_nolinkage_apg_page_91_hrcorhcpre04`），以及编译后与 run 对照的 `apps/cobaltite-cli/tests/compile/cics-nolinkage-mf.cbl`、`cics-eib-argument-mf.cbl`、`cics-eib-field-mf.cbl`、`cics-eib-inside-mf.cbl`、`cics-eib-down-mf.cbl`、`cics-eib-before-mf.cbl`、`cics-eib-outside-mf.cbl`、`cics-eib-on-mf.cbl`、`cics-eib-unit-mf.cbl`、`cics-eib-sqllib-mf.cbl`、`cics-eib-invoke-mf.cbl` 和 `cics-eib-xctl-mf.cbl`。
+
+### NOLENGTH
+
+使用 `NOLENGTH` 时，省略了 `LENGTH` 且带有数据区的命令被拒绝（报错），因为 CICS 得不到长度。带有 `LENGTH` 的命令和没有数据区的命令，与默认的 `LENGTH` 一样执行。
+
+- `NOLENGTH` "instructs the translator not to generate a default length if the LENGTH option is omitted"（CICS TS 5.3 Application Programming Guide SC34-7401-00，第 91 页）。
+- 翻译器 "defaults certain lengths, if the NOLENGTH translator option is not specified. This means they are optional in programs that specify data areas. In C, all LENGTH options must be specified"（Application Programming Reference SC34-7402-00，第 10 页）。
+- 数据区是 `FROM`、`INTO`、`COMMAREA`、`BINARY`、`VALUE`、`SYMBOLLIST`、`STATUSTEXT`、`HTTPHEADER`、`FORMFIELD` 和 `QUERYPARM`，各自带有其页面上的长度选项：一般是 `LENGTH` 或 `FLENGTH`；`WEB` 命令中 `FROM` 用 `FROMLENGTH`，`STATUSTEXT` 用 `STATUSLEN`（或 `LENGTH`），`VALUE` 用 `VALUELENGTH`，`HTTPHEADER`、`FORMFIELD` 和 `QUERYPARM` 用 `NAMELENGTH`；`DOCUMENT CREATE` 的 `SYMBOLLIST` 用 `LISTLENGTH`。`SEND TEXT` 的 `TEXT` 是命令中的词，不是数据区。
+- 没有 `LENGTH` 时，`ENQ` 和 `DEQ` 的 `RESOURCE` 是该区的地址（APR 第 200 页），所以这两个命令不被拒绝。
+- 没有 `LENGTH` 的容器命令省略 `FLENGTH` 时也被拒绝（报错）：页面只说 "certain lengths"，没有说 `NOLENGTH` 时翻译器是否生成 `FLENGTH`。
+- 没有 `FROM`、`MAPONLY` 和 `LENGTH` 的 `SEND MAP` 也被拒绝（报错）：这时数据区 "defaults to the name of the map suffixed with an O"（APR，`SEND MAP`），没有页面说明 `NOLENGTH` 时翻译器是否生成它的长度。
+- 测试：`nolength_apg_page_91_apr_page_10`、`length_and_nolength_cics_ts_apg_pages_89_91_96`。
+
+### CICSECM 的 FUNCTION 和 OPTION
+
+`CICSECM` 的 `FUNCTION` 和 `OPTION` 决定 Enterprise Developer 的预处理器不支持的命令和选项如何处理。`FUNCTION=NOOP` 和 `FUNCTION=ABEND` 照做。`OPTION` 被接受，但在这里不改变任何东西，因为它可能涉及的选项无论如何都被拒绝（报错）。
+
+- `FUNCTION=NOOP` 把不支持的函数"当作注释"，"コメントとして扱う"（HRCORHCPRE02）：在这里什么也不做。
+  - 不支持的命令是 [cics-support.tsv](../../reference/README.md) 中标为 "command not supported" 的 237 个，例如 `ROUTE`（HRRHCAPIAR0Q）、`DELETE COUNTER`（HRRHCAPIAD0C）以及 GUID-8E9BC9BF 中的 SPI 命令。
+  - Enterprise Developer 支持而 Cobaltite 不执行的命令，例如 `INQUIRE FILE`（HRRHCAPISI0R），仍被拒绝。
+- `FUNCTION=ABEND` 使不支持的函数在运行时异常终止，"実行時に異常終了する"（HRCORHCPRE02），异常终止码为 `FUNC`："サポートされていない CICS API 関数を要求すると、FUNC 異常終了コードが発行されます"（Enterprise Developer 11.0 的 HCOMCMDEVES009）。这里在执行该命令时像 `ABEND ABCODE('FUNC')` 一样异常终止；`RESP` 和 `NOHANDLE` 不能阻止异常终止。
+- `OPTION=NOOP`、`IGNORE` 和 `ABEND` 作用于预处理器不支持的选项；没有 `OPTION` 时，这样的选项是编译错误（HRCORHCPRE05）。它的消息区分三类选项：
+  - "option is ignored"（COBEC0019I、COBEC1214I）：无论有没有 `OPTION` 都当作注释。这些是 cics-support.tsv 中标为 構文チェック 的选项，在这里也什么都不做。
+  - "option not supported"（COBEC0020W、COBEC1213E）：按 `OPTION` 成为注释、异常终止或 no-op。cics-support.tsv 中没有这样标记的选项行；構文許容 只出现在不支持的命令的选项上。
+  - "is not a valid option"（COBEC0021E、COBEC1210E）：错误。
+- 所以没有哪一页列出受 `OPTION` 支配的、受支持命令的选项。Cobaltite 执行但该命令页面没有列出的选项（见[下文](#micro-focus-的-enterprise-developer)）要么无效，要么不受支持，没有页面说明是哪一种。因此对 Micro Focus，无论有没有 `OPTION` 都拒绝（报错）它们：`DEQ` 的 `UOW`（HRRHCAPIAD0K）、`GET CONTAINER` 的 `BYTEOFFSET`（HRRHCAPIAG0F）、`GETMAIN` 的 `EXECUTABLE`（HRRHCAPIAG0I）、`READNEXT`、`READPREV` 和 `REWRITE` 的 `NOSUSPEND`（HRRHCAPIAR02、HRRHCAPIAR03、HRRHCAPIAR0P）。对 IBM 按 CICS 的 API 参考处理。
+- 后面的 `CICSECM` 保留它没有设置的项；`NOCICSECM` 恢复默认值。
+- 测试：`cicsecm_function_hrcorhcpre02_hcomcmdeves009`、`unlisted_options_cobec1210_cobec1213_hrcorhcpre05`、`cicsecm_function_and_option_hrcorhcpre02_05`。
 
 ## 工作原理
 
@@ -452,7 +483,7 @@ Enterprise Developer 11.0 的“CICS サポート”页面（日文，[reference
 - 文件、队列、`LINK`、`START` 和 `CANCEL` 命令的 `SYSID` 必须指明本地系统，本地系统由 `cics.assign` 中的 `SYSID` 给出，与 `ASSIGN SYSID` 相同。
   - 这时命令针对本系统：“in which case the resource to be accessed is assumed to be on the local system”（ASSIGN，dfhp4_assign），“unless the SYSID option names the local system”（function shipping，dfht124），`LINK` 则是“CICS ignores the name”（dfhp4_link）。
   - 其他系统是 `SYSIDERR`，除非 `cics.systems` 描述了它：这时文件和队列的命令被传送到那里，见[功能传送](#function-shipping)。`cics.conditions` 可以为这样的命令给出别的条件。
-- 页面没有列出 `DEQ` 的 `UOW`、`GET CONTAINER` 的 `BYTEOFFSET`、`READNEXT`、`READPREV` 和 `REWRITE` 的 `NOSUSPEND`，以及 `GETMAIN` 的 `EXECUTABLE`。Cobaltite 按 CICS 的 API 参考处理它们。
+- 页面没有列出 `DEQ` 的 `UOW`、`GET CONTAINER` 的 `BYTEOFFSET`、`READNEXT`、`READPREV` 和 `REWRITE` 的 `NOSUSPEND`，以及 `GETMAIN` 的 `EXECUTABLE`。对 IBM，Cobaltite 按 CICS 的 API 参考处理它们；对 Micro Focus 则拒绝（报错）（见 [CICSECM 的 FUNCTION 和 OPTION](#cicsecm-的-function-和-option)）。
 - Enterprise Developer 支持许多在这里被拒绝的选项，还有一些命令。页面说受支持的命令约有 220 个，这里执行其中的 79 种形式。见 [todo.md](../todo.md)。
   - 选项，例如 `LINK` 和 `CANCEL` 指向描述中远程系统的 `SYSID`、`SEND MAP` 的 `SET`、容器数据的转换、`ADDRESS ACEE`，以及 `ASSIGN` 中关于屏幕的选项。前三项 CICS 怎么做见[下文](#five-options-of-enterprise-developer)。
   - 命令，例如资源的 `INQUIRE` 和 `SET`。
