@@ -363,12 +363,6 @@ A currency symbol in lower case in a picture (`CURRENCY SIGN IS "f"` with `PIC f
 - A container is also compared with the programs to which it is passed on, but only if
   these commands name the channel with a literal or an item with a known value, not if
   its name is from `ASSIGN CHANNEL`.
-- `NULL` as an argument of `CALL` without `BY VALUE`, as in `CALL "SQLROWIDGET" USING NULL rowid` of
-  the Pro*COBOL Programmer's Guide 10.2 (4-27) for the default runtime context, is refused as not
-  supported (`passed_pointer` in crates/cobaltite-ir/src/calls.rs). Open: which dialects allow it, and
-  what the called program gets (a null address as the argument, or the address of a null pointer).
-  Checked so far: the Pro*COBOL guides 8.1.5 to 26 (8.0.5 has no SQLROWIDGET), which only show the
-  call. The language manuals of IBM and Micro Focus for `CALL` are not here.
 
 ## Small gaps of the command line and the desktop application
 

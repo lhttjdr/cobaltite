@@ -659,7 +659,56 @@ impl Lowerer<'_> {
             let place = self.temporary("OMITTED", 0);
             return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Omitted, is_copy: false });
         }
-        self.argument_of(&only(a)?, by, size, s)
+        let node = only(a)?;
+        if crate::pointers::is_null(&node) {
+            return self.null_argument(&node, by);
+        }
+        self.argument_of(&node, by, size, s)
+    }
+
+    /// NULL as an argument of CALL, as in `CALL "SQLROWIDGET" USING NULL rowid` for the default
+    /// runtime context of Pro*COBOL ("pass the figurative constant NULL as the first parameter",
+    /// Programmer's Guide 10.2, 4-27, and 26ai, 4.8.1), which adds "If your compiler does not
+    /// allow using the figurative constant NULL in a CALL statement" BY VALUE an item of S9(9)
+    /// COMP VALUE 0: what is meant is a null address.
+    /// - GnuCOBOL: cobc 3.2, with -std=default, mf, ibm, cobol2014 and rm, passes a null address
+    ///   for NULL BY REFERENCE, BY CONTENT and without either, as for OMITTED: the program which is
+    ///   called finds ADDRESS OF its parameter NULL. BY VALUE NULL makes C which does not compile
+    ///   ("invalid use of void expression"), except with -std=rm, which these rules do not tell.
+    /// - Micro Focus: "literal-3, literal-4 and literal-5 cannot be figurative constants", the
+    ///   literals of BY REFERENCE, BY CONTENT and BY VALUE (HRLHLHPDF804 of Visual COBOL and
+    ///   Enterprise Developer 4.0 to 11.0; "literal-1, literal-2 and literal-3" in Enterprise
+    ///   Developer 2.1 and Server Express 6.0), and NULL is a figurative constant
+    ///   (HRLHLHCLANU014F004). OMITTED passes a null address there.
+    /// - IBM: the literal BY CONTENT can be "a figurative constant (except ALL literal or
+    ///   NULL/NULLS)", the one BY VALUE only numeric, ZERO or one character, and BY REFERENCE has
+    ///   none (Enterprise COBOL 6.4 Language Reference, CALL statement, pp. 321-322; COBOL for
+    ///   Linux on x86 1.2 the same).
+    /// - Fujitsu: BY REFERENCE and BY VALUE take identifiers, BY CONTENT also "a nonnumeric
+    ///   literal, hexadecimal nonnumeric literal, or national nonnumeric literal" (NetCOBOL 12.2
+    ///   Language Reference, 6.4.6). Hitachi's page of CALL is not here.
+    /// - ISO: NULL "may be used only ... as an argument in a program-prototype format CALL
+    ///   statement" (ISO/IEC 1989 CD 1.2 of 2009, 8.4.2.10.2), not in this one.
+    fn null_argument(&mut self, node: &Rc<Tree>, by: By) -> Result<Argument> {
+        let page = "for the default runtime context of SQLROWIDGET, the Pro*COBOL Programmer's Guide passes 0 BY VALUE in an item of S9(9) COMP VALUE 0 (10.2, 4-27)";
+        match self.rules.pointers {
+            crate::Pointers::GnuCobol if by == By::Value => {
+                error(node, format!("not supported: NULL BY VALUE as an argument of CALL, as cobc 3.2 makes C of it which does not compile, except with -std=rm; {page}"))
+            }
+            crate::Pointers::GnuCobol => {
+                let place = self.temporary("NULL", 0);
+                Ok(Argument { end: self.end_of(&place), place, passing: Passing::Omitted, is_copy: false })
+            }
+            crate::Pointers::MicroFocus => error(
+                node,
+                format!("NULL cannot be an argument of CALL, as the literals of BY REFERENCE, BY CONTENT and BY VALUE cannot be figurative constants (HRLHLHPDF804, HRLHLHCLANU014F004); OMITTED passes a null address, and {page}"),
+            ),
+            // Also for Fujitsu and Hitachi, which have these pointers.
+            crate::Pointers::Ibm => error(
+                node,
+                format!("not supported: NULL as an argument of CALL, which no manual here allows: for IBM the literal BY CONTENT cannot be NULL, the one BY VALUE is numeric, ZERO or one character, and BY REFERENCE takes none (Enterprise COBOL 6.4 Language Reference, CALL statement), Fujitsu takes only a nonnumeric literal BY CONTENT (NetCOBOL 12.2 Language Reference, 6.4.6), and ISO NULL only in the program-prototype format; {page}"),
+            ),
+        }
     }
 
     /// An argument which is not OMITTED: `node` is what is passed.

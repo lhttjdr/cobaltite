@@ -519,7 +519,17 @@ The indicator of a host group can be a group (of which there can be fewer than t
 - The ROWID comes from `rowid` in the answer of that statement, or with `[database]` from the database. Oracle Database Free 23 gives one after `INSERT`, `UPDATE` and `DELETE` (that of the last row), but none after a query, even `FOR UPDATE`, nor after a block of PL/SQL, so with `[database]` a call after those is refused. Tests: `sqlrowidget_of_pro_cobol` in crates/cobaltite-interp/tests/sql/cases.rs, apps/cobaltite-cli/tests/compile/sql-oracle-rowid and tests/oracle/rowidget.
 - Both arguments must be allocated: the context by `CONTEXT ALLOCATE`, the ROWID by `ALLOCATE`. Otherwise the call is refused, as the manual says that they have to be, but not what happens then (4-27).
 - Refused: a call after a statement which found no row or ended with an error, or whose answer has no `rowid`, or for which the database gave none. A call before any such statement in the context is refused too. The manual does not say what SQLROWIDGET gives then.
-- Not supported yet: `NULL` for the default context, as `NULL` as an argument of `CALL` is not supported yet (see docs/todo.md).
+
+<a id="sqlrowidget"></a>
+
+The default runtime context of `SQLROWIDGET` is a null address or 0 `BY VALUE`, and works in the interpreter and in compiled programs; Java refuses it. The guide passes `NULL`, or `BY VALUE` an item of `S9(9) COMP VALUE 0` "If your compiler does not allow using the figurative constant NULL in a CALL statement" (G 10.2, 4-27; 26ai, 4.8.1).
+
+- `CALL "SQLROWIDGET" USING NULL rowid` where the dialect allows `NULL` as an argument: only GnuCOBOL, which passes a null address for it ([compatibility.md](compatibility.md#null-as-an-argument-of-call)). Micro Focus and IBM refuse it.
+- `CALL "SQLROWIDGET" USING BY VALUE NULL-CONTEXT BY REFERENCE rowid` with `01 NULL-CONTEXT PIC S9(9) COMP VALUE ZERO`, in every dialect which has `BY VALUE`. Another value `BY VALUE` is refused, as the guide passes only 0 so.
+- `CALL "SQLROWIDGET" USING OMITTED rowid` with Micro Focus, whose `OMITTED` passes a null address (HRLHLHPDF804), the address that `NULL` stands for.
+- An item of `SQL-CONTEXT` which holds 0 (after `CONTEXT FREE`, E-15) passed `BY REFERENCE` is still a context which is not allocated, not the default one: the routine gets its address, not a null one.
+- Java refuses the translation of a call with the context `BY VALUE`, and of any `CALL` with `OMITTED` or `NULL`, as `CobolSql.sqllib` is not told how an argument is passed yet.
+- Tests: `sqlrowidget_in_the_default_context_of_pro_cobol` in crates/cobaltite-interp/tests/sql/cases.rs, apps/cobaltite-cli/tests/compile/sql-oracle-rowid-default (Micro Focus, with `OMITTED`), and with Oracle Database Free tests/oracle/rowidget-default (IBM, 0 `BY VALUE`).
 
 Without a `message`, a statement which ends with "no data found", SQLCODE +1403 or +100 with MODE=ANSI, gets `ORA-01403: no data found` in SQLERRMC and its length in SQLERRML, with answers and with `[database]`:
 

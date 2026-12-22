@@ -412,7 +412,8 @@ impl<'a> Translator<'a> {
         });
         let call = Call { copies: copies.collect(), addresses: addresses.collect(), arguments, returning: returning.as_ref() };
         if arguments.iter().any(|a| matches!(a.passing, Passing::Omitted)) {
-            return self.no("CALL with OMITTED");
+            // NULL passes a null address too (`null_argument` of the IR).
+            return self.no("CALL with OMITTED or NULL, which pass a null address");
         }
         let called = match program {
             Operand::Text(called) => called,

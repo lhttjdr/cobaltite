@@ -439,7 +439,17 @@ Pro*COBOL 只在 `VARCHAR=YES` 时把两个第 49 层数据项组成的组当作
 - ROWID 来自该语句的应答中的 `rowid`，有 `[database]` 时来自数据库。Oracle Database Free 23 在 `INSERT`、`UPDATE` 和 `DELETE` 之后给出 ROWID（最后一行的），在查询（即使是 `FOR UPDATE`）和 PL/SQL 块之后不给，所以有 `[database]` 时在这些语句之后调用会被拒绝。测试：crates/cobaltite-interp/tests/sql/cases.rs 的 `sqlrowidget_of_pro_cobol`、apps/cobaltite-cli/tests/compile/sql-oracle-rowid 和 tests/oracle/rowidget。
 - 两个参数都必须已分配：上下文由 `CONTEXT ALLOCATE` 分配，ROWID 由 `ALLOCATE` 分配。否则拒绝，因为手册说必须分配，但没说不分配会怎样（4-27）。
 - 拒绝：在没有找到行或以错误结束的语句之后调用，在应答没有 `rowid` 或数据库没有给出 ROWID 的语句之后调用，以及在该上下文中还没有这样的语句时调用。手册没说这时 SQLROWIDGET 给出什么。
-- 尚不支持：用 `NULL` 表示默认上下文，因为 `CALL` 的参数 `NULL` 尚不支持（见 docs/todo.md）。
+
+<a id="sqlrowidget"></a>
+
+`SQLROWIDGET` 的默认运行时上下文是空地址或 `BY VALUE` 的 0，在解释器和编译后的程序中可用；Java 拒绝。手册传递 `NULL`，或者 "If your compiler does not allow using the figurative constant NULL in a CALL statement" 时以 `BY VALUE` 传递 `S9(9) COMP VALUE 0` 的数据项（G 10.2，4-27；26ai，4.8.1）。
+
+- `CALL "SQLROWIDGET" USING NULL rowid`：只在允许 `NULL` 作为实参的方言中可用，即 GnuCOBOL，它为此传递空地址（[compatibility.md](compatibility.md#作为-call-实参的-null)）。Micro Focus 和 IBM 拒绝。
+- `CALL "SQLROWIDGET" USING BY VALUE NULL-CONTEXT BY REFERENCE rowid`，其中 `01 NULL-CONTEXT PIC S9(9) COMP VALUE ZERO`：在所有有 `BY VALUE` 的方言中可用。`BY VALUE` 传递其他值会被拒绝，因为手册只这样传递 0。
+- Micro Focus 的 `CALL "SQLROWIDGET" USING OMITTED rowid`：其 `OMITTED` 传递空地址（HRLHLHPDF804），正是 `NULL` 所代表的地址。
+- 以 `BY REFERENCE` 传递值为 0 的 `SQL-CONTEXT` 数据项（`CONTEXT FREE` 之后，E-15）仍是未分配的上下文，不是默认上下文：例程得到的是它的地址，而不是空地址。
+- Java 拒绝翻译以 `BY VALUE` 传递上下文的调用，以及任何带 `OMITTED` 或 `NULL` 的 `CALL`，因为 `CobolSql.sqllib` 还不知道实参是怎样传递的。
+- 测试：crates/cobaltite-interp/tests/sql/cases.rs 的 `sqlrowidget_in_the_default_context_of_pro_cobol`，apps/cobaltite-cli/tests/compile/sql-oracle-rowid-default（Micro Focus，带 `OMITTED`），以及使用 Oracle Database Free 的 tests/oracle/rowidget-default（IBM，`BY VALUE` 的 0）。
 
 没有 `message` 时，以“no data found”结束的语句（SQLCODE +1403，MODE=ANSI 时为 +100）在 SQLERRMC 中得到 `ORA-01403: no data found`，SQLERRML 为其长度，回答和 `[database]` 都如此：
 

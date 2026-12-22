@@ -94,6 +94,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 - `INSERT ... VALUES` と `UPDATE` は `Statement.RETURN_GENERATED_KEYS` で実行し、ドライバ自身が `RETURNING ROWID INTO :1` を付けます。データベースのログのテキストはプログラムのものです。ojdbc11 23.26.4.0.0 と Oracle Database Free 23.26.4 で実測：`INSERT ... VALUES` は挿入した行の ROWID、`UPDATE` は処理順に変更した各行の ROWID を返します。その最後のものが OCI の与える ROWID です（5 行の `UPDATE ... WHERE K >= 1` では 5 の行、`WHERE K <= 2` では 2 の行で、OCI と同じ）。
 - プログラムが `SQLROWIDGET` を呼ぶときだけ、生成された `main` が `CobolSql.rowidUsed` を設定します。ほかのプログラムはこのフラグなしで実行します。
 - 対応しないため、その後の `SQLROWIDGET` は拒否されます（データベースが ROWID を返さなかった場合と同じ）：`DELETE`（ドライバはキーを返さない）、`INSERT ... SELECT` と `INSERT ALL`（フラグ付きでは ORA-03048 と ORA-03049 で失敗。ドライバが Oracle の受け付けない位置に `RETURNING ROWID` を付けるため）、`RETURNING`（自動生成キーと併用できない、23、4.6.4）、PL/SQL のブロック、`CALL`、問い合わせ（OCI も返さない）、ホスト表（`execute_many`）。
+- まだ翻訳しないもの：既定の実行時コンテキスト、つまり `BY VALUE` の 0 か、`OMITTED` や `NULL` の null アドレス（[input.md](input.md#sqlrowidget)）。`CobolSql.sqllib` は引数の渡し方をまだ知らされないからです。
 
 **データベースとともに使う LOB。** OCI では LOB のロケータはデータベースの LOB です（`BindKind::Locator`）。JDBC ではドライバの `oracle.sql.BLOB`、`CLOB`、`NCLOB`、`BFILE` です。LOB の文は `oracle.rs` と同じく PL/SQL のブロックで `DBMS_LOB` を呼びます（Pro\*COBOL Programmer's Guide 10.2、13-8 から 13-19）。テストはプログラム lob、loberr、lobfile、lobload です。データベースとともに使うと、Java も同じものを表示し、データベースのログに同じ行を書きます。LOB のロケータのホスト表（プログラム lobtab）は Java ではまだ実装していないので拒否します。Rust は行います。ojdbc11 23.26.4.0.0 と Oracle Database Free 23.26.4 で実測：
 

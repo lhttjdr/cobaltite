@@ -439,7 +439,17 @@ Pro*COBOL は `VARCHAR=YES` のときだけ、レベル 49 の二つの項目か
 - ROWID はその文の回答の `rowid` から、`[database]` があればデータベースから得ます。Oracle Database Free 23 は `INSERT`、`UPDATE`、`DELETE` の後には（最後の行の）ROWID を返しますが、問い合わせ（`FOR UPDATE` でも）と PL/SQL のブロックの後には返さないので、`[database]` があるときそれらの後の呼び出しは拒否します。テスト：crates/cobaltite-interp/tests/sql/cases.rs の `sqlrowidget_of_pro_cobol`、apps/cobaltite-cli/tests/compile/sql-oracle-rowid、tests/oracle/rowidget。
 - 引数は両方とも割り当て済みでなければなりません：コンテキストは `CONTEXT ALLOCATE` で、ROWID は `ALLOCATE` で割り当てます。そうでなければ拒否します。マニュアルは割り当てが必要だと述べますが、そうでない場合どうなるかは述べていません（4-27）。
 - 拒否：行が見つからなかった文やエラーで終わった文の後の呼び出し、回答に `rowid` がない文やデータベースが ROWID を返さなかった文の後の呼び出し、そのコンテキストにまだそのような文がないときの呼び出し。マニュアルはこのとき SQLROWIDGET が何を返すかを述べていません。
-- 未対応：既定のコンテキストを表す `NULL`。`CALL` の引数としての `NULL` がまだ未対応だからです（docs/todo.md を参照）。
+
+<a id="sqlrowidget"></a>
+
+`SQLROWIDGET` の既定の実行時コンテキストは null アドレスか `BY VALUE` の 0 で、インタープリタとコンパイル済みプログラムで動きます。Java は拒否します。ガイドは `NULL` を渡し、"If your compiler does not allow using the figurative constant NULL in a CALL statement" のときは `S9(9) COMP VALUE 0` の項目を `BY VALUE` で渡します（G 10.2、4-27、26ai、4.8.1）。
+
+- `CALL "SQLROWIDGET" USING NULL rowid`：`NULL` を引数として認める方言だけで使えます。GnuCOBOL がそれで、null アドレスを渡します（[compatibility.md](compatibility.md#call-の引数としての-null)）。Micro Focus と IBM は拒否します。
+- `CALL "SQLROWIDGET" USING BY VALUE NULL-CONTEXT BY REFERENCE rowid`（`01 NULL-CONTEXT PIC S9(9) COMP VALUE ZERO`）：`BY VALUE` のあるすべての方言で使えます。`BY VALUE` でほかの値を渡すと拒否します。ガイドはそうして 0 だけを渡しているからです。
+- Micro Focus の `CALL "SQLROWIDGET" USING OMITTED rowid`：その `OMITTED` は null アドレスを渡します（HRLHLHPDF804）。`NULL` が表すアドレスです。
+- 0 を持つ `SQL-CONTEXT` の項目（`CONTEXT FREE` の後、E-15）を `BY REFERENCE` で渡すと、割り当てられていないコンテキストのままで、既定のコンテキストにはなりません：ルーチンが受け取るのはそのアドレスで、null アドレスではないからです。
+- Java は、コンテキストを `BY VALUE` で渡す呼び出しと、`OMITTED` や `NULL` のある `CALL` の翻訳を拒否します。`CobolSql.sqllib` は引数の渡し方をまだ知らされないからです。
+- テスト：crates/cobaltite-interp/tests/sql/cases.rs の `sqlrowidget_in_the_default_context_of_pro_cobol`、apps/cobaltite-cli/tests/compile/sql-oracle-rowid-default（Micro Focus、`OMITTED`）、Oracle Database Free での tests/oracle/rowidget-default（IBM、`BY VALUE` の 0）。
 
 `message` がないとき、「no data found」で終わる文（SQLCODE +1403、MODE=ANSI では +100）は SQLERRMC に `ORA-01403: no data found` を、SQLERRML にその長さを得ます。回答でも `[database]` でも同じです：
 

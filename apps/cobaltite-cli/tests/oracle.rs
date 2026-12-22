@@ -259,6 +259,9 @@ const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
     // CALL "SQLROWIDGET" after DELETE: OCI gives the ROWID of the last row deleted (OCI_ATTR_ROWID); the JDBC
     // driver gives no key for DELETE (docs/java.md, "A database through JDBC").
     ("rowidget-delete", "with the database", "as the JDBC driver gives the ROWID only after INSERT ... VALUES and UPDATE"),
+    // The default runtime context of CALL "SQLROWIDGET", 0 BY VALUE or a null address (G 10.2, 4-27):
+    // `CobolSql.sqllib` is not told how an argument is passed yet.
+    ("rowidget-default", "translated", "CALL \"SQLROWIDGET\" with the runtime context BY VALUE"),
 ];
 
 /// The log of the database with each ROWID, which is another one each time the tables are made

@@ -965,7 +965,7 @@ REUZE Developer 6.0d 的表（microfocus.com 上的 `lhares01`，2026-12-17）�
 - MODE=ORACLE 要求在每条语句作用域内的 SQLCA（NESTED=YES 时为 GLOBAL，`SQLCA.ANX` 给出 EXTERNAL 的）；
 - ANSI 动态 SQL 中 `PIC X` 的字节类型 VARCHAR、VARRAW、RAW、LONG RAW、LONG VARCHAR 和 LONG VARRAW；
 - [Pro\*COBOL 的选项](input.md#procobol-的选项)中的选项（包括 ASSUME_SQLCODE、DBMS、PICX、SELECT_ERROR、COMMON_PARSER、DEFINE、NESTED 和 ORACA）。ORACA=YES 时每条语句之后填写 ORACA：语句的文本、文件和行号；没有数据库，所以 COMMIT 和 ROLLBACK 之后游标缓存的统计为未知；
-- SQLLIB 的例程 `SQLGLM`、`SQLGLS`、`SQLADR`、`SQLPRC`、`SQLPR2`、`SQLNUL` 和 `SQLROWIDGET`（带运行时上下文；尚不支持 `NULL`）也会被调用，方法 4 及其 SQLDA 在编译后的程序中同样可用。
+- SQLLIB 的例程 `SQLGLM`、`SQLGLS`、`SQLADR`、`SQLPRC`、`SQLPR2`、`SQLNUL` 和 `SQLROWIDGET`（带运行时上下文，或以空地址或 `BY VALUE` 的 0 表示默认上下文，见 [input.md](input.md#sqlrowidget)）也会被调用，方法 4 及其 SQLDA 在编译后的程序中同样可用。
 
 带理由拒绝：
 

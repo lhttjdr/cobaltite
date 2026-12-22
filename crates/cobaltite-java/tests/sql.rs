@@ -23,6 +23,10 @@ const NOT_YET: &[(&str, &str)] = &[
     ("cursors_and_dynamic_sql_by_the_interpreter", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
     ("rowtype_by_the_interpreter_with_answers", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
     ("session_functions_by_the_interpreter", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
+    (
+        "sqlrowidget_in_the_default_context_of_pro_cobol",
+        "CALL \"SQLROWIDGET\" for the default runtime context, 0 BY VALUE or OMITTED (G 10.2, 4-27): the translation refuses CALL with OMITTED, and `CobolSql.sqllib` is not told how an argument is passed",
+    ),
 ];
 
 /// Where Java says the same as the interpreter in its own words, with why: the test, the text of
