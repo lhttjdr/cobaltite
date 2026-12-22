@@ -1694,6 +1694,18 @@ fn oracle_options() {
     refused(&option("ORECLEN=132"), "EXEC ORACLE OPTION (ORECLEN=132), as Pro*COBOL takes ORECLEN only on its command line or in a configuration file (Pro*COBOL Programmer's Guide 10.2, 14-24; 26, GUID-0CB1B401)");
     refused(&option("COMP5=YES"), "EXEC ORACLE OPTION (COMP5=YES): not supported: the option COMP5 of Pro*COBOL, as only the Getting Started for Windows describes it (10.2, A96113-04, 2-2;");
     refused(&option("COMP5=NO"), "EXEC ORACLE OPTION (COMP5=NO): not supported: the option COMP5 of Pro*COBOL");
+    // Those which do nothing take only the values of their pages: HOLD_CURSOR and RELEASE_CURSOR
+    // {YES | NO}, MAXLITERAL and MAXOPENCURSORS an integer, SQLCHECK {SEMANTICS | FULL | SYNTAX |
+    // LIMITED} (Programmer's Guide 19c, 14.7.20 GUID-5E21903D, 14.7.51 GUID-79149A44, 14.7.31
+    // GUID-EF5CB1FC, 14.7.32 GUID-19FB4C1D, 14.7.54 GUID-314BF652).
+    let ok = format!("{} DISPLAY 'A'. {} {} {}", option("MAXLITERAL=132"), option("RELEASE_CURSOR=1"), option("MAXOPENCURSORS=20"), option("SQLCHECK=LIMITED"));
+    let (out, result, _) = outcome_for("", &source(&ok), true);
+    assert_eq!((out.as_str(), result), ("A\n", Ok(0)));
+    refused(&option("HOLD_CURSOR=MAYBE"), "EXEC ORACLE OPTION (HOLD_CURSOR=MAYBE): HOLD_CURSOR=MAYBE is not one of YES, NO (Programmer's Guide 19c, 14.7.20, GUID-5E21903D)");
+    refused(&option("RELEASE_CURSOR=2"), "EXEC ORACLE OPTION (RELEASE_CURSOR=2): RELEASE_CURSOR=2 is not one of YES, NO (Programmer's Guide 19c, 14.7.51, GUID-79149A44)");
+    refused(&option("MAXLITERAL=LONG"), "EXEC ORACLE OPTION (MAXLITERAL=LONG): MAXLITERAL=LONG is not a whole number (MAXLITERAL=integer, Programmer's Guide 19c, 14.7.31, GUID-EF5CB1FC)");
+    refused(&option("MAXOPENCURSORS=-1"), "MAXOPENCURSORS=-1 is not a whole number (MAXOPENCURSORS=integer, Programmer's Guide 19c, 14.7.32, GUID-19FB4C1D)");
+    refused(&option("SQLCHECK=MOST"), "EXEC ORACLE OPTION (SQLCHECK=MOST): SQLCHECK=MOST is not one of SEMANTICS, FULL, SYNTAX, LIMITED, NONE");
     let data = source("DISPLAY 'A'.").replace("01 C PIC", &format!("{}\n01 C PIC", option("SELECT_ERROR=NO")));
     let errors = lowered(&data).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("EXEC ORACLE OPTION (SELECT_ERROR=NO)")), "{errors:?}");

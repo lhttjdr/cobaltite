@@ -174,6 +174,46 @@ fn include_value(value: &str) -> Result<(), String> {
 /// for how fast a program runs.
 pub const ONLY_HOW: [&str; 8] = ["ERRORS", "HOLD_CURSOR", "LTYPE", "MAXLITERAL", "MAXOPENCURSORS", "RELEASE_CURSOR", "SQLCHECK", "XREF"];
 
+/// Why the value of an option of [`ONLY_HOW`] is none which its page allows, `name` its full name and
+/// `value` in upper case, YES or NO already for TRUE, FALSE, 1 and 0 ([`boolean_value`]); `release` as
+/// [`OracleOptions::release`], `u16::MAX` if not known yet. The syntax of each page of the Programmer's
+/// Guide 19c (and the same in 26, 14.8):
+/// - ERRORS, HOLD_CURSOR, RELEASE_CURSOR and XREF `{YES | NO}` (14.7.16 GUID-0D58D808, 14.7.20
+///   GUID-5E21903D, 14.7.51 GUID-79149A44, 14.7.60 GUID-0BB0AB4D);
+/// - LTYPE `{LONG | SHORT | NONE}` (14.7.29 GUID-BF17B118);
+/// - MAXLITERAL and MAXOPENCURSORS `integer` (14.7.31 GUID-EF5CB1FC, 14.7.32 GUID-19FB4C1D): a whole
+///   number without a sign; no page gives a range ("The maximum value of MAXLITERAL is
+///   compiler-dependent"), so none is checked;
+/// - SQLCHECK `{SEMANTICS | FULL | SYNTAX | LIMITED}` (14.7.54 GUID-314BF652), and NONE only in 1.8 and
+///   8.0.5 (7-35 of the Programmer's Guide 8.0.5; 14-28 of 10.2 has no NONE).
+pub fn only_how(name: &str, value: &str, release: u16) -> Result<(), String> {
+    let one_of = |values: &[&str], page: &str| match values.contains(&value) {
+        true => Ok(()),
+        false => Err(format!("{name}={value} is not one of {} (Programmer's Guide 19c, {page})", values.join(", "))),
+    };
+    match name {
+        "ERRORS" => one_of(&["YES", "NO"], "14.7.16, GUID-0D58D808"),
+        "HOLD_CURSOR" => one_of(&["YES", "NO"], "14.7.20, GUID-5E21903D"),
+        "RELEASE_CURSOR" => one_of(&["YES", "NO"], "14.7.51, GUID-79149A44"),
+        "XREF" => one_of(&["YES", "NO"], "14.7.60, GUID-0BB0AB4D"),
+        "LTYPE" => one_of(&["LONG", "SHORT", "NONE"], "14.7.29, GUID-BF17B118"),
+        "MAXLITERAL" | "MAXOPENCURSORS" => match !value.is_empty() && value.bytes().all(|b| b.is_ascii_digit()) && value.parse::<u32>().is_ok() {
+            true => Ok(()),
+            false => {
+                let page = if name == "MAXLITERAL" { "14.7.31, GUID-EF5CB1FC" } else { "14.7.32, GUID-19FB4C1D" };
+                Err(format!("{name}={value} is not a whole number ({name}=integer, Programmer's Guide 19c, {page})"))
+            }
+        },
+        "SQLCHECK" if value == "NONE" && release > 800 && release != u16::MAX => Err(format!(
+            "SQLCHECK=NONE is not of Pro*COBOL {}.{}, whose SQLCHECK is SEMANTICS, FULL, SYNTAX or LIMITED from 8.1.5 on (Programmer's Guide 19c, 14.7.54, GUID-314BF652; 10.2, 14-28); 1.8 and 8.0.5 had it (7-35 of the Programmer's Guide 8.0.5)",
+            release / 100,
+            release % 100
+        )),
+        "SQLCHECK" => one_of(&["SEMANTICS", "FULL", "SYNTAX", "LIMITED", "NONE"], "14.7.54, GUID-314BF652; NONE: 8.0.5, 7-35"),
+        _ => Ok(()),
+    }
+}
+
 /// PREFETCH (G 5-13, 14-26): how many rows an OPEN fetches ahead, which only saves round trips to
 /// the server; it is off for LONG and LOB columns and does nothing for array fetches. No page of
 /// the guides 8.1.5 to 26 says that it changes when an error of a row is reported, so it does
@@ -882,9 +922,12 @@ impl OracleOptions {
         let levels = full_names(levels);
         // An option which the release does not have is refused wherever it is; of PREFETCH and
         // MEMFORPREFETCH only the value of the last one counts (26, 14.3.1), so only it is checked.
-        let (mut last_prefetch, mut last_memforprefetch) = (None, None);
+        let (mut last_prefetch, mut last_memforprefetch, mut last_sqlcheck) = (None, None, None);
         for (name, value) in levels.iter().flat_map(|l| l.iter()).filter_map(|o| o.split_once('=')) {
             let name = name.trim().to_uppercase();
+            if name == "SQLCHECK" {
+                last_sqlcheck = Some(value.trim().to_uppercase());
+            }
             if name == "MEMFORPREFETCH" {
                 if release < 1201 {
                     memforprefetch(value.trim(), release)?;
@@ -903,6 +946,9 @@ impl OracleOptions {
         }
         if let Some(value) = last_memforprefetch {
             memforprefetch(value, release)?;
+        }
+        if let Some(value) = last_sqlcheck {
+            only_how("SQLCHECK", &value, release)?;
         }
         let levels: Vec<&[String]> = levels.iter().map(Vec::as_slice).collect();
         input_lines(&levels, Some(release))?;
@@ -986,6 +1032,7 @@ impl OracleOptions {
             if let Some(decision) = other_option(name, value) {
                 decision?;
             }
+            only_how(name, value, u16::MAX)?;
         }
         let get = |name: &str| given.iter().find(|(n, _, _)| n == name);
         let (mode, mode_level) = match get("MODE") {
@@ -1735,5 +1782,37 @@ mod tests {
         assert_eq!(inline_option("ORACA", "FALSE"), ("ORACA".to_string(), "NO".to_string()));
         assert_eq!(inline_option("MAXOPENCURSORS", "1"), ("MAXOPENCURSORS".to_string(), "1".to_string()));
         assert_eq!(inline_option("NOSUCH", "1"), ("NOSUCH".to_string(), "1".to_string()));
+    }
+
+    /// The options which do nothing here take only the values of their pages (Programmer's Guide
+    /// 19c): ERRORS, HOLD_CURSOR, RELEASE_CURSOR and XREF `{YES | NO}` (14.7.16 GUID-0D58D808, 14.7.20
+    /// GUID-5E21903D, 14.7.51 GUID-79149A44, 14.7.60 GUID-0BB0AB4D), LTYPE `{LONG | SHORT | NONE}`
+    /// (14.7.29 GUID-BF17B118), MAXLITERAL and MAXOPENCURSORS `integer` without a range (14.7.31
+    /// GUID-EF5CB1FC, 14.7.32 GUID-19FB4C1D), SQLCHECK `{SEMANTICS | FULL | SYNTAX | LIMITED}` (14.7.54
+    /// GUID-314BF652), with NONE only in 1.8 and 8.0.5 (7-35 of the guide 8.0.5). Only the occurrence
+    /// which counts, the last one, is checked (26, 14.3.1).
+    #[test]
+    fn values_of_the_options_which_do_nothing() {
+        assert!(of(&["ERRORS=NO", "HOLD_CURSOR=YES", "RELEASE_CURSOR=NO", "XREF=TRUE", "LTYPE=SHORT", "MAXLITERAL=132", "MAXOPENCURSORS=50", "SQLCHECK=FULL"], &[]).is_ok());
+        assert!(of(&["LTYPE=NONE", "MAXLITERAL=0", "SQLCHECK=limited"], &[]).is_ok());
+        assert_eq!(of(&["HOLD_CURSOR=MAYBE"], &[]), Err("HOLD_CURSOR=MAYBE is not one of YES, NO (Programmer's Guide 19c, 14.7.20, GUID-5E21903D)".into()));
+        assert_eq!(of(&["RELEASE_CURSOR=2"], &[]), Err("RELEASE_CURSOR=2 is not one of YES, NO (Programmer's Guide 19c, 14.7.51, GUID-79149A44)".into()));
+        assert_eq!(of(&["ERRORS=Y"], &[]), Err("ERRORS=Y is not one of YES, NO (Programmer's Guide 19c, 14.7.16, GUID-0D58D808)".into()));
+        assert_eq!(of(&["XREF=LONG"], &[]), Err("XREF=LONG is not one of YES, NO (Programmer's Guide 19c, 14.7.60, GUID-0BB0AB4D)".into()));
+        assert_eq!(of(&["LTYPE=FULL"], &[]), Err("LTYPE=FULL is not one of LONG, SHORT, NONE (Programmer's Guide 19c, 14.7.29, GUID-BF17B118)".into()));
+        assert_eq!(of(&["MAXLITERAL=1K"], &[]), Err("MAXLITERAL=1K is not a whole number (MAXLITERAL=integer, Programmer's Guide 19c, 14.7.31, GUID-EF5CB1FC)".into()));
+        assert_eq!(of(&["MAXOPENCURSORS=-5"], &[]), Err("MAXOPENCURSORS=-5 is not a whole number (MAXOPENCURSORS=integer, Programmer's Guide 19c, 14.7.32, GUID-19FB4C1D)".into()));
+        assert_eq!(of(&["MAXOPENCURSORS="], &[]), Err("MAXOPENCURSORS= is not a whole number (MAXOPENCURSORS=integer, Programmer's Guide 19c, 14.7.32, GUID-19FB4C1D)".into()));
+        assert!(of(&["SQLCHECK=MOST"], &[]).unwrap_err().starts_with("SQLCHECK=MOST is not one of SEMANTICS, FULL, SYNTAX, LIMITED, NONE (Programmer's Guide 19c, 14.7.54, GUID-314BF652"));
+        // The last one counts: a wrong value before it is not checked.
+        assert!(of(&["HOLD_CURSOR=MAYBE"], &["HOLD_CURSOR=YES"]).is_ok());
+        // NONE by the release, which `of` does not know yet.
+        assert!(released(&["SQLCHECK=NONE"], 800).is_ok());
+        assert!(released(&["SQLCHECK=NONE"], 108).is_ok());
+        assert!(released(&["SQLCHECK=NONE"], 1002).unwrap_err().starts_with("SQLCHECK=NONE is not of Pro*COBOL 10.2, whose SQLCHECK is SEMANTICS, FULL, SYNTAX or LIMITED from 8.1.5 on"));
+        assert!(released(&["SQLCHECK=NONE"], 801).is_err());
+        assert!(released(&["SQLCHECK=SEMANTICS"], 2600).is_ok());
+        // Abbreviated, as any option (26, 14.3).
+        assert_eq!(of(&["HOLD=2"], &[]), Err("HOLD_CURSOR=2 is not one of YES, NO (Programmer's Guide 19c, 14.7.20, GUID-5E21903D)".into()));
     }
 }

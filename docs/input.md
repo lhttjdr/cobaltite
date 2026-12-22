@@ -476,6 +476,27 @@ Where they are reported:
 - Not reported: the pseudocolumns and functions without arguments which are reserved words, CURRVAL, LEVEL, NEXTVAL, ROWID (also after a table), ROWLABEL, ROWNUM, SYSDATE, UID and USER (Tables 3-2 and 3-3 of the Precompilers 1.8 Programmer's Guide); a host variable; anything in PL/SQL.
 - Those of later releases, as ORA_ROWSCN or SYSTIMESTAMP, are not reserved words, and a column may have their names.
 
+#### SQLCHECK of Pro\*COBOL
+
+Strict mode follows SQLCHECK as the page of the option says: with SYNTAX, the default, a block of PL/SQL is reported; with SEMANTICS (or FULL) the names of the data manipulation statements are checked against DECLARE TABLE. Running a program does not depend on SQLCHECK.
+
+- "When SQLCHECK=SYNTAX ... No semantic checking is done. DECLARE TABLE statements are ignored and PL/SQL blocks are not allowed" (Programmer's Guide 19c, 14.7.54, GUID-314BF652; 10.2, 14-28; 8.0.5, 7-35, also for NONE; chapter 6 of the Precompilers 1.8 Programmer's Guide). "You must specify SQLCHECK=SEMANTICS when precompiling a program with an embedded PL/SQL block" (6.1.4, GUID-10E4FE55). CALL is no block and is not reported.
+- With SEMANTICS the tables of SELECT, INSERT, UPDATE, DELETE and the query of DECLARE CURSOR (the statements which 14.7.54 names) must be in a DECLARE TABLE unless USERID is given: "every table referenced in a data manipulation statement or PL/SQL block must be defined in a DECLARE TABLE statement" (D.3.1.2, GUID-5667B44F).
+- With USERID Pro*COBOL reads the other tables from the data dictionary, which strict mode does not; but "A DECLARE TABLE definition overrides a data dictionary definition", so the columns of a declared table are still checked (D.3, GUID-A93A8256).
+- A column is reported when it is not in the DECLARE TABLE of its table: qualified by the table or its alias, or unqualified where every table of the statement is declared with its columns.
+- SQLCHECK lowered in the program (EXEC ORACLE OPTION) holds from where it stands.
+- Test `sqlcheck_semantics_of_pro_cobol`.
+
+Not checked, and why:
+
+- Statements with AT, as "Pro*COBOL checks only the syntax of remote data manipulation statements"; tables of a database link (`@`).
+- The names in a block of PL/SQL, which may be those of the block itself; MERGE and the other statements, which 14.7.54 does not name.
+- Unqualified columns beside a table of the data dictionary, a common table expression, a derived table or JSON_TABLE, whose columns strict mode does not know.
+- The pseudocolumns of chapter 3 of the SQL Language Reference 19 and the functions without arguments (CURRENT_DATE, SYSTIMESTAMP and the others), and the aliases of the select list.
+- 14.7.54 and 6.1.4 also ask for USERID with a block of PL/SQL, while D.3.1.2 says a check without connecting works "as long as your program does not call any stored procedures or functions from an anonymous PL/SQL block". Strict mode cannot tell such calls from the block's own subprograms, so it does not ask for USERID.
+
+MAXLITERAL in the program counts once, before the first EXEC SQL statement: "Otherwise, Pro*COBOL issues a warning message, ignores the extra or misplaced EXEC ORACLE statement" (14.7.31, GUID-EF5CB1FC). Strict mode reports such a statement; it changes nothing when the program runs.
+
 ### EXEC SQL VAR and ARRAYLEN of Pro*COBOL
 
 `EXEC SQL VAR` gives a host variable an external datatype of Pro*COBOL (G 4-34 to 4-36, E-66), which changes what it sends and what it receives. A host variable of `PIC N` or `PIC G` cannot have a VAR.
@@ -1335,7 +1356,7 @@ Options which only change the listing, the messages, the generated code or how f
 
 | Option | Taken | Refused, and why | 26, 14.8 |
 |---|---|---|---|
-| `ERRORS`, `HOLD_CURSOR`, `LTYPE`, `MAXLITERAL`, `MAXOPENCURSORS`, `RELEASE_CURSOR`, `SQLCHECK`, `XREF` | any value | | |
+| `ERRORS`, `HOLD_CURSOR`, `LTYPE`, `MAXLITERAL`, `MAXOPENCURSORS`, `RELEASE_CURSOR`, `SQLCHECK`, `XREF` | the values of their pages: YES or NO; LTYPE LONG, SHORT or NONE; MAXLITERAL and MAXOPENCURSORS a whole number, without a range, as none is given; SQLCHECK SEMANTICS, FULL, SYNTAX or LIMITED, NONE in 1.8 and 8.0.5 | other values (19c, 14.7; test `values_of_the_options_which_do_nothing`); MAXLITERAL inline after the first EXEC SQL statement or a second time is reported by strict mode ([SQLCHECK](#sqlcheck-of-procobol)) | .16, .20, .29, .31, .32, .51, .54, .60 |
 | `ASACC`, `LNAME`, `ONAME`, `PAGELEN`, `USERID` | any value it allows | inline | .1, .27, .36, .41, .58 |
 | `LRECLEN` | up to 132; below 80 counts as 80 | above 132, as "an error occurs"; inline | .28 |
 | `FIPS`, `LITDELIM` | YES, NO; APOST, QUOTE: the flagger only warns, the delimiters are those of the generated code | | .18, .26 |

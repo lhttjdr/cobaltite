@@ -398,6 +398,27 @@ SQL の中で Pro\*COBOL が名前として受け付けないのは PL/SQL の�
 - 予約語である擬似列と引数のない関数、つまり CURRVAL、LEVEL、NEXTVAL、ROWID（表の後のものも）、ROWLABEL、ROWNUM、SYSDATE、UID、USER（Precompilers 1.8 Programmer's Guide の表 3-2 と 3-3）は報告せず、ホスト変数と PL/SQL の中も報告しません。
 - 後のリリースのもの、たとえば ORA_ROWSCN や SYSTIMESTAMP は予約語ではなく、列の名前にできます。
 
+#### Pro*COBOL の SQLCHECK
+
+厳格モードはオプションのページのとおりに SQLCHECK に従います。既定の SYNTAX では PL/SQL ブロックを報告し、SEMANTICS（または FULL）ではデータ操作文の名前を DECLARE TABLE と照合します。プログラムの実行は SQLCHECK に左右されません。
+
+- "When SQLCHECK=SYNTAX ... No semantic checking is done. DECLARE TABLE statements are ignored and PL/SQL blocks are not allowed"（Programmer's Guide 19c、14.7.54、GUID-314BF652。10.2、14-28。8.0.5、7-35、NONE も同じ。Precompilers 1.8 Programmer's Guide 第 6 章）。"You must specify SQLCHECK=SEMANTICS when precompiling a program with an embedded PL/SQL block"（6.1.4、GUID-10E4FE55）。CALL はブロックではないので報告しません。
+- SEMANTICS では、SELECT、INSERT、UPDATE、DELETE、DECLARE CURSOR の問合せ（14.7.54 が挙げる文）の表は、USERID がなければ DECLARE TABLE が必要です："every table referenced in a data manipulation statement or PL/SQL block must be defined in a DECLARE TABLE statement"（D.3.1.2、GUID-5667B44F）。
+- USERID があると Pro*COBOL はほかの表をデータ・ディクショナリから読みますが、厳格モードは読みません。ただし "A DECLARE TABLE definition overrides a data dictionary definition" なので、宣言した表の列は検査します（D.3、GUID-A93A8256）。
+- 列がその表の DECLARE TABLE にないと報告します。表名か別名で修飾した列、または文のすべての表が列とともに宣言されているときの修飾なしの列です。
+- プログラム中（EXEC ORACLE OPTION）で下げた SQLCHECK は、その位置から有効です。
+- テスト `sqlcheck_semantics_of_pro_cobol`。
+
+検査しないものとその理由：
+
+- AT 付きの文。"Pro*COBOL checks only the syntax of remote data manipulation statements" だからです。データベース・リンク（`@`）の表。
+- PL/SQL ブロックの中の名前。ブロック自身の名前かもしれません。MERGE とほかの文は 14.7.54 にありません。
+- データ・ディクショナリの表、共通表式、導出表、JSON_TABLE と並ぶときの修飾なしの列。厳格モードはその列を知りません。
+- SQL Language Reference 19 第 3 章の擬似列と引数のない関数（CURRENT_DATE、SYSTIMESTAMP など）、選択リストの別名。
+- 14.7.54 と 6.1.4 は PL/SQL ブロックに USERID も求めますが、D.3.1.2 は接続せずに検査できるとし、"as long as your program does not call any stored procedures or functions from an anonymous PL/SQL block" と書きます。厳格モードはそのような呼出しとブロック自身のサブプログラムを区別できないので、USERID は求めません。
+
+プログラム中の MAXLITERAL は最初の EXEC SQL 文より前で 1 回だけ有効です："Otherwise, Pro*COBOL issues a warning message, ignores the extra or misplaced EXEC ORACLE statement"（14.7.31、GUID-EF5CB1FC）。厳格モードはそのような文を報告します。実行には影響しません。
+
 ### Pro*COBOL の EXEC SQL VAR と ARRAYLEN
 
 `EXEC SQL VAR` はホスト変数に Pro*COBOL の外部データ型を指定し（G 4-34 から 4-36、E-66）、送るときと受け取るときの変換を変えます。`PIC N` または `PIC G` のホスト変数には VAR を付けられません。
@@ -1015,7 +1036,7 @@ UNSAFE_NULL=NO（デフォルト）のとき、標識変数のない NULL は文
 
 | オプション | 受け付ける値 | 拒否とその理由 | 26、14.8 |
 |---|---|---|---|
-| `ERRORS`、`HOLD_CURSOR`、`LTYPE`、`MAXLITERAL`、`MAXOPENCURSORS`、`RELEASE_CURSOR`、`SQLCHECK`、`XREF` | どの値も | | |
+| `ERRORS`、`HOLD_CURSOR`、`LTYPE`、`MAXLITERAL`、`MAXOPENCURSORS`、`RELEASE_CURSOR`、`SQLCHECK`、`XREF` | それぞれのページの値：YES か NO、LTYPE は LONG、SHORT、NONE、MAXLITERAL と MAXOPENCURSORS は整数で、範囲はページにないので検査しない、SQLCHECK は SEMANTICS、FULL、SYNTAX、LIMITED で、1.8 と 8.0.5 は NONE も | ほかの値（19c、14.7、テスト `values_of_the_options_which_do_nothing`）。プログラム中で最初の EXEC SQL 文の後、または 2 回目の MAXLITERAL は厳格モードが報告する（[SQLCHECK](#procobol-の-sqlcheck)） | .16、.20、.29、.31、.32、.51、.54、.60 |
 | `ASACC`、`LNAME`、`ONAME`、`PAGELEN`、`USERID` | 認められるどの値も | インライン | .1、.27、.36、.41、.58 |
 | `LRECLEN` | 132 まで。80 未満は 80 として扱う | 132 超。「an error occurs」のため。インライン | .28 |
 | `FIPS`、`LITDELIM` | YES、NO；APOST、QUOTE：フラガーは警告だけ、区切り文字は生成されるコードのもの | | .18、.26 |

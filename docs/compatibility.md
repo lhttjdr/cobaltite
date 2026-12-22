@@ -337,6 +337,7 @@ What came with which version: [compatibility-notes.md](compatibility-notes.md#no
 - SQLCHECK of `precompiler-options`, `--precompiler-option` and EXEC ORACLE OPTION, from where it is on, is
   followed: with SQLCHECK=NONE of 1.8 and 8.0.5 they are not reported, and NONE is refused from 8.1.5 on,
   which does not have it (7-35 of the guide 8.0.5; 14-28 of 10.2).
+- With SQLCHECK=SYNTAX, the default, a block of PL/SQL is reported, as "PL/SQL blocks are not allowed"; with SEMANTICS the tables and columns of SELECT, INSERT, UPDATE, DELETE and the query of a cursor are checked against DECLARE TABLE, and without USERID a table which none declares is reported (14.7.54, GUID-314BF652; D.3.1.2, GUID-5667B44F; [input.md](input.md#sqlcheck-of-procobol), test `sqlcheck_semantics_of_pro_cobol`).
 - The list of PL/SQL 9.0.1, which breaks off after TYPE, has the words of 8.1.6 and 9.2 after it (test
   `options_of_pro_cobol_in_strict_mode`).
 
@@ -344,7 +345,7 @@ What came with which version: [compatibility-notes.md](compatibility-notes.md#no
 
 - Queries, cursors, host tables, dynamic SQL, transactions, LOBs, contexts, the SQLCA and ORACA and the
   [options](input.md#options-of-procobol) are executed with the answers of the description.
-- Each option of chapter 14 of the guides has its own decision: those which only change the listing, the generated code, checks at precompile time or speed do nothing; of AUTO_CONNECT, CHARSET_PICX, CHARSET_PICN, DATE_FORMAT, DB2_ARRAY, HOST, MAX_ROW_INSERT, NLS_LOCAL and PICN_ENDIAN only the default is taken; INCLUDE gives the folders of `EXEC SQL INCLUDE` ([INCLUDE](input.md#procobol-include-option)); every other value, INAME and CONFIG are refused with their reason and page, and so are names which are no option and ambiguous abbreviations, while one which is not ambiguous is the option it stands for, and an option of YES or NO also takes TRUE, FALSE, 1 and 0 (26, 14.3, 14.7, 14.8; [the table](input.md#options-of-procobol)).
+- Each option of chapter 14 of the guides has its own decision: those which only change the listing, the generated code, checks at precompile time or speed do nothing; of AUTO_CONNECT, CHARSET_PICX, CHARSET_PICN, DATE_FORMAT, DB2_ARRAY, HOST, MAX_ROW_INSERT, NLS_LOCAL and PICN_ENDIAN only the default is taken; INCLUDE gives the folders of `EXEC SQL INCLUDE` ([INCLUDE](input.md#procobol-include-option)); every other value, INAME and CONFIG are refused with their reason and page, and so are names which are no option and ambiguous abbreviations, while one which is not ambiguous is the option it stands for, and an option of YES or NO also takes TRUE, FALSE, 1 and 0 (26, 14.3, 14.7, 14.8; [the table](input.md#options-of-procobol)). The options which do nothing take only the values of their pages (19c, 14.7; test `values_of_the_options_which_do_nothing`).
 - Or with an Oracle Database: CONNECT, queries and cursors fetched row by row, DML, COMMIT and ROLLBACK,
   blocks of PL/SQL with cursor variables, dynamic SQL of methods 1 to 4 and the descriptors of ANSI dynamic SQL, in the
   interpreter and compiled programs
