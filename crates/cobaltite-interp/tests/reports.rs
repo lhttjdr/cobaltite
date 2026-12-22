@@ -307,3 +307,52 @@ fn last_page_of_micro_focus() {
     assert_eq!(printed(""), "PH 01 1 11//D  03 1 11/D  04 1 11///////");
     assert_eq!(printed("$SET NOTERMPAGE\n"), "PH 01 1 11//D  03 1 11/D  04 1 11/");
 }
+
+/// RWHARDPAGE (HRCDRHCDIR5T): after the last line of a page Micro Focus writes a form feed in place of the empty lines up
+/// to the end of the page, so that the next page goes on as for COBOL 85; after a full page too, as the page sets no
+/// condition. TERMPAGE, the default, still fills the last page with empty lines (HRCDRHCDIR6Y): the form feed readies
+/// the paper for the next page.
+#[test]
+fn hard_pages_of_micro_focus() {
+    let run_with = |set: &str, groups: &str, procedure: &str| {
+        let report = report(PAGE, groups, procedure);
+        let file = std::env::temp_dir().join(format!("cobaltite-rwhardpage-{}-{}", std::process::id(), groups.len()));
+        let text = format!("{set}{}", report.source(&file.display().to_string()));
+        let programs = lowered(&text, Dialect::MicroFocus);
+        programs.map(|p| {
+            let mut out = Vec::new();
+            let ended = match run(&p, &mut out, &mut Vec::new()) {
+                Err(Failure::Program { text, .. }) => text,
+                other => other.map(|_| String::new()).unwrap(),
+            };
+            let bytes = std::fs::read(&file).unwrap_or_default();
+            let _ = std::fs::remove_file(&file);
+            (String::from_utf8(bytes).unwrap().replace('\n', "/").replace('\x0C', "^"), ended)
+        })
+    };
+    let groups = format!("01 TYPE RH LINE 1.@RH01 TYPE PH LINE 2.@PH{DETAIL}01 TYPE PF LINE 9.@PF01 TYPE RF LINE 10.@RF");
+    let (printed, ended) = run_with("$SET RWHARDPAGE NOTERMPAGE\n", &groups, "PERFORM G 6 TIMES.").unwrap();
+    assert_eq!(
+        (printed.as_str(), ended.as_str()),
+        (
+            "RH 01 1 11/PH 02 1 11/D  03 1 11/D  04 1 11/D  05 1 11/D  06 1 11/D  07 1 11//PF 09 1 11^/\
+             PH 02 2 11/D  03 2 11//////PF 09 2 11/RF 10 2 11/",
+            ""
+        )
+    );
+    // A full page: the footing is on its last line.
+    let full = format!("01 TYPE PH LINE 1.@PH{DETAIL}01 TYPE PF LINE 10.@PF");
+    let printed = run_with("$SET RWHARDPAGE NOTERMPAGE\n", &full, "PERFORM G 7 TIMES.").unwrap();
+    assert_eq!(
+        (printed.0.as_str(), printed.1.as_str()),
+        (
+            "PH 01 1 11//D  03 1 11/D  04 1 11/D  05 1 11/D  06 1 11/D  07 1 11///PF 10 1 11^\
+             PH 01 2 11//D  03 2 11/D  04 2 11//////PF 10 2 11/",
+            ""
+        )
+    );
+    // With TERMPAGE the last page is filled up to its last line, as in last_page_of_micro_focus.
+    let last = format!("01 TYPE PH LINE 1.@PH{DETAIL}");
+    let printed = run_with("$SET RWHARDPAGE\n", &last, "PERFORM G 2 TIMES.").unwrap();
+    assert_eq!((printed.0.as_str(), printed.1.as_str()), ("PH 01 1 11//D  03 1 11/D  04 1 11///////", ""));
+}

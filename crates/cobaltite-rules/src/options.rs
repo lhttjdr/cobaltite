@@ -587,11 +587,14 @@ pub struct Flags {
     pub rewrite_ls: bool,
     /// TERMPAGE: the last page of a report with PAGE is filled with empty lines up to its last line (HRCDRHCDIR6Y).
     pub term_page: bool,
+    /// RWHARDPAGE: after the last line of a page the report writer writes a form feed, not empty lines up to the end of
+    /// the page; NORWHARDPAGE is the default (HRCDRHCDIR5T).
+    pub rw_hard_page: bool,
 }
 
 impl Default for Flags {
     fn default() -> Flags {
-        Flags { alter: true, bwz_star: true, io_conv: true, qual: true, qual_proc: true, rewrite_ls: true, term_page: true }
+        Flags { alter: true, bwz_star: true, io_conv: true, qual: true, qual_proc: true, rewrite_ls: true, term_page: true, rw_hard_page: false }
     }
 }
 
@@ -605,6 +608,7 @@ pub enum Flag {
     QualProc,
     RewriteLs,
     TermPage,
+    RwHardPage,
 }
 
 impl Flags {
@@ -617,6 +621,7 @@ impl Flags {
             Flag::QualProc => &mut self.qual_proc,
             Flag::RewriteLs => &mut self.rewrite_ls,
             Flag::TermPage => &mut self.term_page,
+            Flag::RwHardPage => &mut self.rw_hard_page,
         } = on;
     }
 }
@@ -1386,6 +1391,20 @@ impl Settings {
                 &format!("the option {}", s.text),
                 "which is not before the first line of COBOL code (HRCDRHCDIR2H; Initial: lEF4ca4sYyeWktZC6C4gow)",
             ));
+        }
+        // All other Initial directives (`INITIAL`), also where they change no setting, which `does_same` below would
+        // let pass: "$SET: 最初の行" is only before the first line of COBOL code (HRCDRHCDIR0X).
+        if is_late && family == Family::MicroFocus {
+            let name = s.name.replace('-', "").to_uppercase();
+            let bare = name.strip_prefix("NO").filter(|b| INITIAL.iter().any(|(n, _)| n == b)).unwrap_or(name.as_str());
+            if let Some((_, page)) = INITIAL.iter().find(|(n, _)| *n == bare) {
+                *self = before;
+                let word = if INITIAL_EARLY.contains(page) { "初期" } else { "最初の行" };
+                return Err(refused(
+                    &format!("the option {}", s.text),
+                    &format!("which is not before the first line of COBOL code (HRCDRHCDIR{page}: \"$SET: {word}\", Initial, HRCDRHCDIR0X)"),
+                ));
+            }
         }
         // LITVAL-SIZE: "$SET: 任意" (HRCDRHCDIR47), but here the settings of a program are those before it.
         let is_literal_size = family == Family::MicroFocus && s.name.replace('-', "").eq_ignore_ascii_case("LITVALSIZE");
@@ -2402,6 +2421,37 @@ const GNUCOBOL_ASSIGN_EXTERNAL: [(&str, &str); 3] = [ASSIGN_EXTERNAL[0], ASSIGN_
 /// program: "$SET" in the description of each.
 const ANYWHERE: &[&str] = &["KEYCHECK", "NOKEYCHECK", "SWITCHTYPE", "APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS", "ZEROLENGTHFALSE", "NOZEROLENGTHFALSE", "FPROUNDING", "NOFPROUNDING", "MFCOMMENT", "NOMFCOMMENT", "ACUCOMMENT", "NOACUCOMMENT", "SAA", "NOSAA", "LOCALSOURCEFORMAT", "NOLOCALSOURCEFORMAT", "EOF1A", "NOEOF1A", "NULLESCAPE", "NONULLESCAPE", "ALPHALITCONT", "BINLIT", "LITVALSIZE", "PRESERVECASE", "NOPRESERVECASE"];
 
+/// [MF] The pages in `INITIAL` with "$SET: 初期" in place of "最初の行": AUTOLOCK, BELL, CALL-RECOVERY, CHECKDIV, DATAMAP,
+/// DIALECT, IBMCOMP, RECMODE, REENTRANT and DB2.
+const INITIAL_EARLY: &[&str] = &["1F", "1G", "1M", "1U", "2F", "2P", "3M", "5H", "5I", "7Z"];
+
+/// [MF] Directives whose page has "$SET: 最初の行" or "初期", Initial: only in a $SET before the first line of COBOL code
+/// (HRCDRHCDIR0X, the key to the directives of Visual COBOL 11.0; lEF4ca4sYyeWktZC6C4gow of Visual COBOL 12.0), with the
+/// end of the ID of that page, after HRCDRHCDIR. The names are without hyphens, as `Setting::name` is compared.
+#[rustfmt::skip]
+const INITIAL: &[(&str, &str)] = &[
+    ("ACCEPTREFRESH", "10"), ("ACTUALPARAMS", "11"), ("ADDRSV", "12"), ("ADDSYN", "13"), ("ALIGN", "14"), ("ALPHASTART", "15"), ("ALTER", "16"),
+    ("AMODE", "9E"), ("ANIM", "17"), ("ANS85", "18"), ("ARITHMETIC", "1A"), ("AUTOLOCK", "1F"), ("BELL", "1G"), ("BOUND", "1H"),
+    ("BOUNDOPT", "1I"), ("BS2000", "1K"), ("BYTEMODEMOVE", "8G"), ("CALLFH", "1N"), ("CALLRECOVERY", "1M"), ("CALLSORT", "1P"), ("CHARSET", "1T"),
+    ("CHECK", "8E"), ("CHECKDIV", "1U"), ("CHECKNUM", "1V"), ("CMPR2", "8K"), ("COBFSTATCONV", "1W"), ("COBOL370", "8L"), ("COMP", "1Z"),
+    ("COMP5", "20"), ("COMP6", "21"), ("CONVERTRET", "25"), ("CONVSPACE", "26"), ("COPYEXT", "27"), ("CSI", "2A"), ("CURRENCYSIGN", "2B"),
+    ("DATA", "9F"), ("DATAMAP", "2F"), ("DB2", "7Z"), ("DBCHECK", "2H"), ("DBCS", "2I"), ("DBSPACE", "2J"), ("DEFAULTBYTE", "2L"),
+    ("DETECTLOCK", "2N"), ("DG", "2O"), ("DIALECT", "2P"), ("DOSVS", "8N"), ("DPCINSUBSCRIPT", "CG"), ("DYNAM", "8O"), ("ENTCOBOL", "9D"),
+    ("FASTCALL", "30"), ("FASTLINK", "31"), ("FASTSORT", "32"), ("FCDREG", "34"), ("FILESHARE", "36"), ("FIXOPT", "38"), ("FLAGSTD", "3E"),
+    ("FOLDCALLNAME", "3F"), ("HOSTCONTZERO", "CT"), ("HOSTFD", "8S"), ("IBMCOMP", "3M"), ("IBMMS", "3L"), ("ILPINVOKE", "BR"), ("ILREF", "BT"),
+    ("ILTARGET", "C7"), ("ILUSING", "CJ"), ("INDD", "3O"), ("INITCALL", "3Q"), ("ISO2002", "3V"), ("JAPANESE", "8V"), ("LANGLEVEL", "4E"),
+    ("LINECOUNT", "41"), ("LINKALIAS", "0Z"), ("LINKCHECK", "42"), ("LISTPATH", "44"), ("LITLINK", "46"), ("LOCALCOUNT", "49"), ("LOCKTYPE", "4A"),
+    ("MAKESYN", "4C"), ("MAPNAME", "8X"), ("MFSYNC", "83"), ("MS", "4H"), ("MVS", "8Y"), ("NATIVE", "4I"), ("NATIVEFLOATINGPOINT", "BD"),
+    ("NCHAR", "4J"), ("NLS", "4L"), ("ODOOSVS", "8Z"), ("ODOSLIDE", "4N"), ("OLDINDEX", "4P"), ("OPTIONALFILE", "4W"), ("OS390", "91"),
+    ("OSVS", "4Y"), ("OUTDD", "4Z"), ("OVERRIDE", "50"), ("PARAMCOUNTCHECK", "51"), ("PC1", "52"), ("PERFORMOPT", "54"), ("PERFORMTYPE", "53"),
+    ("PPLITLINK", "CU"), ("PROGIDCOMMENT", "94"), ("PROTECTLINKAGE", "5A"), ("RDFPATH", "5G"), ("RECMODE", "5H"), ("RECURSECHECK", "9I"), ("REENTRANT", "5I"),
+    ("REMOVE", "5L"), ("REPORTLINE", "5M"), ("REPOSITORY", "5N"), ("RESEQ", "5O"), ("RM", "5R"), ("RTNCODESIZE", "5S"), ("RWHARDPAGE", "5T"),
+    ("SCHEDULER", "5U"), ("SEG", "5V"), ("SEQUENTIAL", "5X"), ("SERIAL", "5Y"), ("SHAREOUTDD", "82"), ("SIGN", "61"), ("SIGNFIXUP", "98"),
+    ("SOURCETABSTOP", "CE"), ("SQL", "65"), ("SSRANGE", "6Q"), ("STICKYLINKAGE", "6S"), ("STICKYPERFORM", "6T"), ("SYMBSTART", "6W"), ("TERMPAGE", "6Y"),
+    ("TRACE", "71"), ("TRUNC", "73"), ("TRUNCCALLNAME", "99"), ("TRUNCCOPY", "9A"), ("TRUNCINC", "CC"), ("VSC2", "76"), ("WRITELOCK", "7C"),
+    ("XOPEN", "7E"), ("XREF", "7F"),
+];
+
 /// What DIALECT sets, as after `$SET`, from the page of each dialect, in its order (HRCDRHCDIR2P).
 /// The page of MF has APOST and QUOTE, and each is told to be the default (HRCDRHCDIR19, 5E);
 /// QUOTE, the later one, counts, as with the rule run.quote in rules/MF-run.toml.
@@ -2804,6 +2854,7 @@ fn flag_of(name: &str) -> Option<(Flag, bool)> {
         "QUALPROC" => Flag::QualProc,
         "REWRITELS" => Flag::RewriteLs,
         "TERMPAGE" => Flag::TermPage,
+        "RWHARDPAGE" => Flag::RwHardPage,
         _ => return None,
     };
     Some((flag, on))
@@ -3642,7 +3693,6 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("NONUMPROC", None) => Effect::None,
         ("OLDREADINTO", _) if is_plain => Refused("as the record area after a READ which fails is not told (HRCDRHCDIR4R)"),
         ("PROTECTLINKAGE", _) if is_plain => Refused("as the positions of a parameter which the caller does not pass are undefined (HRCDRHCDIR5A)"),
-        ("RWHARDPAGE", _) if is_plain => Refused("as the report writer writes the lines to the end of the page here (HRCDRHCDIR5T)"),
         ("SIGNFIXUP", _) if is_plain => Refused("as its page only tells that it is partly as NUMPROC(NOPFD) of the mainframe (HRCDRHCDIR98)"),
         _ if source_format(s).is_some() => source_format(s).unwrap_or(Effect::None),
         _ if MF_DEFAULTS.iter().chain(MF_PAGE_DEFAULTS).any(is_default) || without_no(&name, MF_WITHOUT_EFFECT) => Effect::None,
@@ -3802,11 +3852,12 @@ mod tests {
         assert!(!set("NOTRUNC").exit_program_goes_back);
         assert!(set("EXITPROGRAM\"GOBACK\"").exit_program_goes_back);
         assert!(!set("EXIT-PROGRAM\"GOBACK\" EXITPROGRAM\"ANSI\"").exit_program_goes_back);
-        // Nothing changes, so it does not matter where they are.
+        // Nothing changes. Some are Initial, and only before the first line of COBOL code (HRCDRHCDIR0X), see
+        // `micro_focus_late_initial_directives_t0217`.
         let none = "GNTLITLINKSTD NOGNTLITLINKSTD FCDALIGN NOFCDALIGN EBC-COL-SEQ\"1\" SORTTYPE\"DFSORT\" METHODDEFAULT\"reference\" \
                     NOCHECKREFMOD NOMAINFRAME-FLOATING-POINT NOFCDCAT PROTOTYPE\"RELAXED OPTIONAL WARNING\" DISPLAY-PICU\"UTF8\" \
                     AUTOLOCK WRITE-LOCK FILESHARE WRITETHRU NOWRITETHROUGH NOFILESHARE NOWRITELOCK";
-        assert_eq!(refusals(Dialect::MicroFocus, Line::Set(none.into()), Place::InProgram), [""; 0]);
+        assert_eq!(refusals(Dialect::MicroFocus, Line::Set(none.into()), Place::BeforeAll), [""; 0]);
         assert_eq!(set("NOP64").rules.run, set("RTNCODE-SIZE\"4\"").rules.run);
         // P64 (HRCDRHCDIR92): addresses of 8 bytes, and RTNCODE-SIZE"8", which is not executed.
         let p64 = set("P64");
@@ -3954,12 +4005,12 @@ mod tests {
         assert!(on.initializes_pointers && on.fast_init);
         // What is after CONSTANT is its name and value, not options.
         assert_eq!(set("CONSTANT MS(1) CONSTANT FOO \"X\" NOTRUNC").rules.run.cuts_binaries, Some(false));
-        // Nothing changes, so it does not matter where it is. Not so DIALECT"MF", which is only
-        // allowed before the first line of COBOL code (HRCDRHCDIR2P), see `micro_focus_dialects`.
+        // Nothing changes; most are Initial, only before the first line of COBOL code (HRCDRHCDIR0X), as DIALECT"MF" is
+        // (HRCDRHCDIR2P), see `micro_focus_dialects` and `micro_focus_late_initial_directives_t0217`.
         let defaults = Line::Set("NOIBMCOMP TRUNC\"ANSI\" COMP-5\"2\" NOMS CHARSET\"ASCII\" WARNING\"3\" NOLIST INITPTR".into());
-        assert_eq!(refusals(Dialect::MicroFocus, defaults, Place::InProgram), [""; 0]);
+        assert_eq!(refusals(Dialect::MicroFocus, defaults, Place::BeforeAll), [""; 0]);
         let defaults = Line::Set("TERMPAGE LITVAL-SIZE\"4\" COMP\"BINARY\" NOCOMP NATIVE\"ASCII\" NOOLDBLANKLINE".into());
-        assert_eq!(refusals(Dialect::MicroFocus, defaults, Place::InProgram), [""; 0]);
+        assert_eq!(refusals(Dialect::MicroFocus, defaults, Place::BeforeAll), [""; 0]);
         for wrong in ["NOCSI", "LITVAL-SIZE\"5\"", "COMP\"UNPACKED\""] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
@@ -4121,7 +4172,7 @@ mod tests {
         let set = |text: &str| set(Dialect::MicroFocus, text);
         let plain = Settings::new(Rules::of(Dialect::MicroFocus));
         let renamed = "ARITHMETIC\"ROCKET\" PERFORM-TYPE\"ROCKET\" SIGN\"ROCKET\" SIGN\"MF\" NOSYNC LANGLEVEL NOALTCOMMENT ALTCOMMENT";
-        assert_eq!(refusals(Dialect::MicroFocus, Line::Set(renamed.into()), Place::InProgram), [""; 0]);
+        assert_eq!(refusals(Dialect::MicroFocus, Line::Set(renamed.into()), Place::BeforeAll), [""; 0]);
         assert_eq!(set("ARITHMETIC\"ROCKET\"").rules.run, set("ARITHMETIC\"MF\"").rules.run);
         assert_eq!(set("FLAG\"ROCKET\"").flag, set("FLAG\"MF\"").flag);
         assert_eq!(set("NOLANGLEVEL").no_mf, set("NOMF").no_mf);
@@ -4358,7 +4409,7 @@ mod tests {
         for line in ["SOURCETABSTOP\"0\"", "SOURCETABSTOP\"256\""] {
             assert!(!refusals(Dialect::MicroFocus, Line::Set(line.into()), Place::BeforeAll).is_empty(), "{line}");
         }
-        assert!(refusals(Dialect::MicroFocus, Line::Set("SOURCETABSTOP\"4\"".into()), Place::InProgram)[0].contains("which is not before the first program"));
+        assert!(refusals(Dialect::MicroFocus, Line::Set("SOURCETABSTOP\"4\"".into()), Place::InProgram)[0].contains("which is not before the first line of COBOL code (HRCDRHCDIRCE"));
     }
 
     /// FLAGCD up to level 12 (cyadir of Object COBOL 4.1 and Server Express 1.0 to 4.0 SP2): with FLAG,
@@ -4634,7 +4685,6 @@ mod tests {
             ("NUMPROC\"ACOS\"", "as its page only tells that it is partly as AS/400 or ACOS COBOL (GUID-BF6AE898)"),
             ("OLDREADINTO", "as the record area after a READ which fails is not told (HRCDRHCDIR4R)"),
             ("PROTECT-LINKAGE", "as the positions of a parameter which the caller does not pass are undefined (HRCDRHCDIR5A)"),
-            ("RWHARDPAGE", "as the report writer writes the lines to the end of the page here (HRCDRHCDIR5T)"),
             ("SIGN-FIXUP", "as its page only tells that it is partly as NUMPROC(NOPFD) of the mainframe (HRCDRHCDIR98)"),
         ] {
             assert_eq!(refused(wrong), [format!("not supported: the option {wrong}, {why}")], "{wrong}");
@@ -4688,7 +4738,7 @@ mod tests {
         assert!(!set(Dialect::MicroFocus, "NATIVE-FLOATING-POINT NONATIVE-FLOATING-POINT").native_floats);
         assert!(!set(Dialect::MicroFocus, "NONATIVE-FLOATING-POINT").native_floats);
         let late = refusals(Dialect::MicroFocus, Line::Set("NATIVE-FLOATING-POINT".into()), Place::BetweenPrograms);
-        assert_eq!(late, ["not supported: the option NATIVE-FLOATING-POINT, which is not before the first program"]);
+        assert_eq!(late, ["not supported: the option NATIVE-FLOATING-POINT, which is not before the first line of COBOL code (HRCDRHCDIRBD: \"$SET: 最初の行\", Initial, HRCDRHCDIR0X)"]);
         assert_eq!(
             refusals(Dialect::MicroFocus, Line::Set("NATIVE-FLOATING-POINT\"1\"".into()), Place::BeforeAll),
             ["not supported: the option NATIVE-FLOATING-POINT\"1\""]
@@ -4770,13 +4820,13 @@ mod tests {
         let anywhere = refusals(Dialect::MicroFocus, Line::Set("ZERO-LENGTH-FALSE NOMFCOMMENT MFCOMMENT".into()), Place::BetweenPrograms);
         assert_eq!(anywhere, [""; 0]);
         let late = refusals(Dialect::MicroFocus, Line::Set("TRUNCCALLNAME\"8\"".into()), Place::BetweenPrograms);
-        assert_eq!(late, ["not supported: the option TRUNCCALLNAME\"8\", which is not before the first program"]);
+        assert_eq!(late, ["not supported: the option TRUNCCALLNAME\"8\", which is not before the first line of COBOL code (HRCDRHCDIR99: \"$SET: 最初の行\", Initial, HRCDRHCDIR0X)"]);
     }
 
     #[test]
     fn places() {
         let late = |text: &str, place| refusals(Dialect::MicroFocus, Line::Set(text.into()), place);
-        assert_eq!(late("NOTRUNC", Place::BetweenPrograms), ["not supported: the option NOTRUNC, which is not before the first program"]);
+        assert_eq!(late("NOTRUNC", Place::BetweenPrograms), ["not supported: the option NOTRUNC, which is not before the first line of COBOL code (HRCDRHCDIR73: \"$SET: 最初の行\", Initial, HRCDRHCDIR0X)"]);
         assert_eq!(late("APOST", Place::BetweenPrograms), [""; 0]);
         assert_eq!(late("APOST", Place::InProgram), ["not supported: the option APOST, which is not before a program"]);
         let late = refusals(Dialect::Ibm, Line::Process("DEFINE(A)".into()), Place::BetweenPrograms);
@@ -5061,5 +5111,50 @@ mod tests {
         let none = set(Dialect::MicroFocus, "STICKY-LINKAGE\"2\" NOSTICKY-LINKAGE");
         assert_eq!((none.keeps_links, none.keeps_all_links), (Some(false), false));
         assert!(mf("STICKY-LINKAGE\"2\"", Place::InProgram)[0].starts_with("not supported: the option STICKY-LINKAGE\"2\", which is not before"));
+    }
+
+    /// The directives of T0216's successor, T0217. RWHARDPAGE (HRCDRHCDIR5T): a form feed after the last line of a page
+    /// of a report, off by default. The Initial directives, whose pages have "$SET: 最初の行" or "初期" (HRCDRHCDIR0X:
+    /// only in a $SET before the first line of COBOL code), are refused after it also where they change nothing: their
+    /// default (TERMPAGE, HRCDRHCDIR6Y; TRUNC"ANSI", HRCDRHCDIR73), their NO form (NOALTER, HRCDRHCDIR16) and their
+    /// hyphenated names (NO-SOURCETABSTOP, HRCDRHCDIRCE). Those with "$SET: 任意" stay allowed anywhere (KEYCHECK,
+    /// HRCDRHCDIR3Z).
+    #[test]
+    fn micro_focus_late_initial_directives_t0217() {
+        let plain = Settings::new(Rules::of(Dialect::MicroFocus));
+        let mf = |text: &str, place: Place| refusals(Dialect::MicroFocus, Line::Set(text.into()), place);
+        assert!(!plain.flags.rw_hard_page && set(Dialect::MicroFocus, "RWHARDPAGE").flags.rw_hard_page);
+        assert!(!set(Dialect::MicroFocus, "RWHARDPAGE NORWHARDPAGE").flags.rw_hard_page);
+        assert_eq!(mf("RWHARDPAGE NORWHARDPAGE", Place::BeforeAll), [""; 0]);
+        for (text, page) in [
+            ("TERMPAGE", "HRCDRHCDIR6Y"),
+            ("TRUNC\"ANSI\"", "HRCDRHCDIR73"),
+            ("ALTER", "HRCDRHCDIR16"),
+            ("NOALTER", "HRCDRHCDIR16"),
+            ("NORWHARDPAGE", "HRCDRHCDIR5T"),
+            ("NO-SOURCETABSTOP", "HRCDRHCDIRCE"),
+            ("CHARSET\"ASCII\"", "HRCDRHCDIR1T"),
+            ("BELL", "HRCDRHCDIR1G"),
+            ("NOREENTRANT", "HRCDRHCDIR5I"),
+        ] {
+            assert_eq!(mf(text, Place::BeforeAll), [""; 0], "{text}");
+            // Each page in its own words: 10 have "初期" (INITIAL_EARLY), the others "最初の行".
+            let word = if INITIAL_EARLY.contains(&&page[10..]) { "初期" } else { "最初の行" };
+            let expected = format!(
+                "not supported: the option {text}, which is not before the first line of COBOL code ({page}: \"$SET: {word}\", Initial, HRCDRHCDIR0X)"
+            );
+            for place in [Place::BetweenPrograms, Place::InProgram] {
+                assert_eq!(mf(text, place), [expected.clone()], "{text} {place:?}");
+            }
+        }
+        assert_eq!(mf("NOKEYCHECK KEYCHECK", Place::BetweenPrograms), [""; 0]);
+        assert_eq!(mf("KEYCHECK", Place::InProgram), [""; 0]);
+        // The table has each name once, without hyphens, and none which can be anywhere.
+        for (i, (name, _)) in INITIAL.iter().enumerate() {
+            assert!(!name.contains('-') && !ANYWHERE.contains(name), "{name}");
+            assert!(INITIAL[..i].iter().all(|(n, _)| n != name), "{name}");
+        }
+        assert_eq!(INITIAL.len(), 135);
+        assert!(INITIAL_EARLY.len() == 10 && INITIAL_EARLY.iter().all(|p| INITIAL.iter().any(|(_, q)| q == p)));
     }
 }

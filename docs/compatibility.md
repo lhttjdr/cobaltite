@@ -3372,7 +3372,7 @@ How a directive of Micro Focus is written (HRCDRHCDIR0X and HHBUCHCOMP08 of Visu
 
 Each of the 369 directives which have a syntax diagram in Visual COBOL 11.0, 376 names with their synonyms (371 of its 430 pages, HRCDRHCDIR01) was compared with the options here, by its name, its `NO` form and the values of its parameter. 103 of them had no rule then (2026-12-17) and were refused as unknown, unless their default form was accepted without effect: 62 for .NET and JVM code (`IL…`, `JVM…`, `JAVA-…`, `DOTNET`, `MANAGED-FNC-PARAM-BY`), which Cobaltite does not produce, and 41 others; those which still have none are listed in todo.md.
 
-**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 177 are accepted, 33 are refused in part and 67 are refused whole (`ARITHMETIC"OSVS"` is accepted since 2026-12-22, `LIBRARIAN` and `PANVALET` too, so are `HOSTARITHMETIC`, `NATIVE-FLOATING-POINT` and `SSRANGE"3"` (see the audit below), and `NCHAR` and `JAPANESE` but at level 1; `PARAMCOUNTCHECK` and `PRESERVECASE` are accepted whole since then, see "Undefined cases refused when they happen", and `KEYCHECK` and `STICKY-LINKAGE` too, see "Run-time directives, second batch"). Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
+**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 178 are accepted, 33 are refused in part and 66 are refused whole (`ARITHMETIC"OSVS"` is accepted since 2026-12-22, `LIBRARIAN` and `PANVALET` too, so are `HOSTARITHMETIC`, `NATIVE-FLOATING-POINT` and `SSRANGE"3"` (see the audit below), and `NCHAR` and `JAPANESE` but at level 1; `PARAMCOUNTCHECK` and `PRESERVECASE` are accepted whole since then, see "Undefined cases refused when they happen", and `KEYCHECK` and `STICKY-LINKAGE` too, see "Run-time directives, second batch", and `RWHARDPAGE`, see "Report pages and Initial directives"). Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
 
 How it was tested:
 
@@ -3383,7 +3383,7 @@ How it was tested:
 Refused whole (all forms but `NO`):
 
 - 33 for .NET and JVM code, which Cobaltite does not produce: `DOTNET`, `ILSTATIC` and 31 other `IL…` directives.
-- 36 others, each with the reason given in this section or in the tests of `options.rs`:
+- 35 others, each with the reason given in this section or in the tests of `options.rs`:
 
 | Directive | Page | Directive | Page |
 |---|---|---|---|
@@ -3399,12 +3399,12 @@ Refused whole (all forms but `NO`):
 | `DEFAULTCALLS` | HRCDRHCDIR2M | `OUTDD` | HRCDRHCDIR4Z |
 | `DG` | HRCDRHCDIR2O | `PCOMP` | HRCDRHCDIRC1 |
 | `DIRECTIVES-IN-COMMENTS` | HRCDRHCDIR2S | `PROTECT-LINKAGE` | HRCDRHCDIR5A |
-| `FASTCALL` | HRCDRHCDIR30 | `RWHARDPAGE` | HRCDRHCDIR5T |
-| `FCDREG` | HRCDRHCDIR34 | `SIGN-FIXUP` | HRCDRHCDIR98 |
-| `HOSTFD` | HRCDRHCDIR8S | `USE` | HRCDRHCDIR74 |
-| `INDD` | HRCDRHCDIR3O | `WB` | HRCDRHCDIR78 |
-| `INITCALL` | HRCDRHCDIR3Q | `WB2` | HRCDRHCDIR79 |
-| `ISO2002` | HRCDRHCDIR3V | `WB3` | HRCDRHCDIR7A |
+| `FASTCALL` | HRCDRHCDIR30 | `SIGN-FIXUP` | HRCDRHCDIR98 |
+| `FCDREG` | HRCDRHCDIR34 | `USE` | HRCDRHCDIR74 |
+| `HOSTFD` | HRCDRHCDIR8S | `WB` | HRCDRHCDIR78 |
+| `INDD` | HRCDRHCDIR3O | `WB2` | HRCDRHCDIR79 |
+| `INITCALL` | HRCDRHCDIR3Q | `WB3` | HRCDRHCDIR7A |
+| `ISO2002` | HRCDRHCDIR3V | | |
 
 Refused in part (some values, or the `NO` form of a directive which is on by default):
 
@@ -3512,7 +3512,7 @@ Changed by this test:
   - `JSON GENERATE` is refused with it, as the page names only `XML GENERATE`.
   - `PROPERTY` is refused with it, as the external name of a property, which the page then makes upper case, is not made so here.
 - `LITVAL-SIZE` in a program ("$SET: 任意", HRCDRHCDIR47) is refused with that page, as the settings of a program are those before it here; between programs it is taken.
-- Still refused from the same audits: `RWHARDPAGE` (5T), `DIRECTIVES-IN-COMMENTS` (2S), `SPZERO` (64) and `DBSPACE"MIXED"` (2J), each with its reason; they are the next batch.
+- Still refused from the same audits: `DIRECTIVES-IN-COMMENTS` (2S), `SPZERO` (64) and `DBSPACE"MIXED"` (2J), each with its reason. `RWHARDPAGE` is accepted since T0217, see "Report pages and Initial directives".
 - Tests: `micro_focus_run_time_refusals_t0205` in options.rs and the rows of mf_directives.rs; in interp micro_focus.rs `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a`, `comp_packed_hrcdrhcdir1z`, `symbolic_characters_from_zero_hrcdrhcdir6w`, `parameter_count_check_hrcdrhcdir51` and `names_upper_case_without_preservecase_hrcdrhcdirc9`, and PROBE14 of micro_focus_probes.rs; in cobaltite-java micro_focus.rs `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a` and `parameter_count_check_off_hrcdrhcdir51`; in cobaltite-cli compile.rs `parameter_count_check_off_is_not_supported` and the program `division-undefined-mf.cbl`.
 
 **Run-time directives, second batch (T0216, 2026-12-22).** Four more directives of the audits are accepted; what their pages leave open is refused when the program reaches it.
@@ -3541,6 +3541,18 @@ Changed by this test:
   - interp mf_run_time_directives.rs: `comp_without_value_overflow_hrcdrhcdir1z`, `iso_switches_hrcdrhcdir6v`, `sticky_linkage_2_hrcdrhcdir6s`, `key_check_hrcdrhcdir3z`;
   - `run_time_directives_t0216` in cobaltite-java micro_focus.rs;
   - cobaltite-cli compile.rs: `comp_and_iso_switches_are_not_supported` and the programs `sticky-linkage-2-mf.cbl` and `nokeycheck-mf.cbl`.
+
+**Report pages and Initial directives (T0217, 2026-12-22).** `RWHARDPAGE` is accepted, and a directive whose page allows it only before the first line of COBOL code is refused after it, also where it changes nothing.
+
+- `RWHARDPAGE` (HRCDRHCDIR5T): after the last line of a page the report writer writes a form feed in place of the empty lines up to the end of the page, so the next page goes on as for COBOL 85. `NORWHARDPAGE` is the default.
+  - After a full page too: the page sets no condition on its first sentence.
+  - `TERMPAGE`, the default, still fills the last page with empty lines up to its end (HRCDRHCDIR6Y). The form feed of `RWHARDPAGE` readies the paper for the next page, and the last page of a report has none; `TERMPAGE` is the page about the last page.
+  - The note on `CODE IS` does not apply: the `CODE` clause is refused here.
+- Initial directives: 135 pages of Visual COBOL 11.0 give "$SET: 最初の行" (125) or "初期" (10). Both stand for Initial, which means only in a `$SET` before the first line of COBOL code (HRCDRHCDIR0X, the key to the directives).
+  - Such a directive between programs or in a program is refused with its page and the words of that page, also its default, its `NO` form and a hyphenated name (`$SET TERMPAGE`, `NOALTER`, `NO-SOURCETABSTOP`). Before, it passed where it changed no setting.
+  - Directives with "$SET: 任意" stay allowed anywhere (`KEYCHECK`, HRCDRHCDIR3Z).
+- Tests: `micro_focus_late_initial_directives_t0217` in options.rs and the row of `RWHARDPAGE` in mf_directives.rs; `hard_pages_of_micro_focus` in interp reports.rs.
+- Left for a later batch: `DIRECTIVES-IN-COMMENTS` (HRCDRHCDIR2S), which changes how the source is read; `SPZERO` (HRCDRHCDIR64), whose page does not tell which operations take spaces as zeros, and which `$SET` can change anywhere while the reading of numbers is one rule of the run unit here; `DBSPACE"MIXED"` (HRCDRHCDIR2J), new comparisons with `SPACE`.
 
 **Switches of each program (SWITCH-TYPE, HRCDRHCDIR6V).** With Micro Focus each program has switches of its own, as SWITCH-TYPE"1", the default, has it:
 
@@ -4294,7 +4306,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
     `CALL-RECOVERY` and `DATA-CONTEXT`, for CICS; and those whose pages do not tell enough or whose behaviour is not
     done here: `CMPR2`, `DE-EDIT"1"`, `DEFAULTCALLS`, `FASTCALL`, `INITCALL`, `INITIAL"2"`,
     `LINKALIAS` other than `"ALL"`, `LITVAL-SIZE` above `"4"` or with addresses of 8 bytes, `NLS`, `NUMPROC`,
-    `OLDREADINTO`, `PROTECT-LINKAGE`, `RWHARDPAGE` and `SIGN-FIXUP`.
+    `OLDREADINTO`, `PROTECT-LINKAGE` and `SIGN-FIXUP` (`RWHARDPAGE` is accepted since T0217).
 - `HOSTARITHMETIC` is accepted anywhere, `NATIVE-FLOATING-POINT` before the first program (2026-12-22).
   - `HOSTARITHMETIC` (HRCDRHCDIR8C of Visual COBOL 8.0 and 11.0; cyadir of Server Express 4.0 SP2, the same text) sets the rule `run.size-error-decimal = "host-arithmetic"` (since 2026-12-22). Without `ON SIZE ERROR` a result too large for a `DISPLAY` or `COMP-3` target loses its high-order digits; with it the target is unchanged.
   - The cases which its page leaves out (a source in floating point, `**` or a function, more than 31 digits) and numeric-edited targets stay undefined, as without it: the program ends at such a size error ([semantic-rules.md](semantic-rules.md#micro-focus)). `COMP-6` items stay refused for Micro Focus.

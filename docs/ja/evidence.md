@@ -2468,3 +2468,14 @@ NOT ON SIZE ERROR だけのときターゲットを変えないかどうかは�
   - NISTIR 5693（VPL 1995 No. 3）：nvlpubs で 404。VSR NIST-94/1081、1082、1923：見つからず（NTIS、DTIC、ウェブ）；
   - ウェブ検索（2026-12-22、7 回）：IBM の文書、IBM-MAIN、ibmmainframes、解説サイト（mainframestechhelp、ibmmainframer、datafield.dev、srinimf）：NOT だけでサイズエラーのとき IBM がどうするかを述べたものはなし；
   - ibm.com/docs の API（`/docs/api/v1/content/...`）：curl には 403、ページは取得ツールで読みました。
+
+## Micro Focus：RWHARDPAGE と後に書いた Initial の指令（T0217、2026-12-22）
+
+`RWHARDPAGE` はページが明確なところで実行し、後に書いた Initial の指令は拒否します。読んだページ（Visual COBOL 11.0 日本語版、amc.rocketsoftware.co.jp）：
+
+- HRCDRHCDIR5T（`RWHARDPAGE`）：「最後の項目がページ上に印刷された後、報告書作成機能制御モジュールに、通常の複数の空白行の代わりにフォーム フィードを実行させます。これにより、用紙の位置が、次のページの印刷に備えて整えられます。」デフォルトは `NORWHARDPAGE`。「$SET: 最初の行」。`CODE IS` についての注記。最初の文には条件がないので、いっぱいのページの後もフォーム フィードを書きます。2 番目の文は目的が次のページであることを述べています。
+- HRCDRHCDIR6Y（`TERMPAGE`、デフォルト）：「レポート ファイルの最後のページの残り部分を、1 ページの最大行数に達するまで空白行で埋めます。」両者は矛盾しません。`RWHARDPAGE` が置き換えるのは次のページに備えて用紙を整える空白行で、`TERMPAGE` が述べているのはファイルの最後のページであり、次のページはありません。両方を実行します。ページの間はフォーム フィード、最後は空白行です。（T0217 の最初の版は両方の場合を拒否していましたが、事前レビューでページを読み直すよう求められました。）
+- HRCDRHCDIR0X（コンパイラ指令の読み方）：「最初の行」は COBOL のコードの第 1 行目の前の `$SET` でだけ指令を認めます。
+- 「初期」の 10 ページ：1F 1G 1M 1U 2F 2P 3M 5H 5I 7Z。拒否のメッセージはそれぞれのページの文言を引用します。
+- 同じマニュアルの 337 の `HRCDRHCDIR*.html` ページの `$SET` 行を走査：125 が「最初の行」、10 が「初期」、合計 135 の指令名（options.rs の表 `INITIAL`）。
+- 残したもの：HRCDRHCDIR2S（`DIRECTIVES-IN-COMMENTS`、ソースの読み方の変更）、HRCDRHCDIR64（`SPZERO`：対象の操作の一覧なし。「$SET: 任意」）、HRCDRHCDIR2J（`DBSPACE"MIXED"`：`SPACE` との新しい比較、`CHARSET(EBCDIC)` では未定義）。

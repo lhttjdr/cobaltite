@@ -1272,6 +1272,8 @@ impl Lowerer<'_> {
         // TERMPAGE of Micro Focus, the default: the last page of a report with PAGE is filled with empty lines up to
         // its last line (HRCDRHCDIR6Y), as a page is before the next one (NORWHARDPAGE, HRCDRHCDIR5T).
         if self.rules.fills_report_pages() && self.program.settings.flags.term_page {
+            // Also with RWHARDPAGE: its form feed readies the paper for the next page (HRCDRHCDIR5T), while TERMPAGE is
+            // about the last page of a report file (HRCDRHCDIR6Y).
             if let Some(limits) = r.limits {
                 let page = limits.page;
                 self.when(is(of(&r.printed), Relation::Less, page), node, |l| {
@@ -1297,7 +1299,11 @@ impl Lowerer<'_> {
     }
 
     fn new_page(&mut self, r: &Report, node: &Tree) {
-        if self.rules.fills_report_pages() {
+        if self.rules.fills_report_pages() && self.program.settings.flags.rw_hard_page {
+            // RWHARDPAGE: after the last item printed on a page a form feed in place of the empty lines, which readies
+            // the paper for the next page (HRCDRHCDIR5T); after a full page too, as the page sets no condition.
+            self.add(Operation::PrintPage { file: r.file, starts: false }, node);
+        } else if self.rules.fills_report_pages() {
             // Empty lines up to the last one of the page, from where the next page goes on
             // as from a form feed (NORWHARDPAGE, HRCDRHCDIR5T).
             // Without PAGE LIMIT a page has no last line to fill up to; only NEXT PAGE of a report

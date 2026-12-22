@@ -2467,3 +2467,14 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
   - NISTIR 5693（VPL 1995 No. 3）：nvlpubs 返回 404；VSR NIST-94/1081、1082、1923：没有找到（NTIS、DTIC、网上）；
   - 网上搜索（2026-12-22，7 次）：IBM 文档、IBM-MAIN、ibmmainframes、教程网站（mainframestechhelp、ibmmainframer、datafield.dev、srinimf）：没有一处说明 IBM 在只有 NOT 且发生大小错误时怎么做；
   - ibm.com/docs 的 API（`/docs/api/v1/content/...`）：对 curl 返回 403，改用抓取工具读取该页面。
+
+## Micro Focus：RWHARDPAGE 和写在后面的 Initial 指令（T0217，2026-12-22）
+
+`RWHARDPAGE` 在其页面明确之处执行；写在后面的 Initial 指令被拒绝。读过的页面（Visual COBOL 11.0 日文版，amc.rocketsoftware.co.jp）：
+
+- HRCDRHCDIR5T（`RWHARDPAGE`）：「最後の項目がページ上に印刷された後、報告書作成機能制御モジュールに、通常の複数の空白行の代わりにフォーム フィードを実行させます。これにより、用紙の位置が、次のページの印刷に備えて整えられます。」默认 `NORWHARDPAGE`；“$SET: 最初の行”；有关于 `CODE IS` 的说明。第一句没有任何条件，所以满页之后也写换页符；第二句说明目的是下一页。
+- HRCDRHCDIR6Y（`TERMPAGE`，默认）：「レポート ファイルの最後のページの残り部分を、1 ページの最大行数に達するまで空白行で埋めます。」两者不冲突：`RWHARDPAGE` 代替的是为下一页准备纸张的空行，`TERMPAGE` 讲的是文件的最后一页，它没有下一页。两者都执行：页与页之间写换页符，最后填空行。（T0217 的第一版拒绝了这两种情况；预审要求重读页面。）
+- HRCDRHCDIR0X（コンパイラ指令の読み方）：“最初の行”只允许把指令写在 COBOL 代码第一行之前的 `$SET` 中。
+- 写“初期”的 10 个页面：1F 1G 1M 1U 2F 2P 3M 5H 5I 7Z；拒绝信息引用每个页面自己的原话。
+- 扫描同一手册 337 个 `HRCDRHCDIR*.html` 页面的 `$SET` 行：125 个写“最初の行”，10 个写“初期”，共 135 个指令名（options.rs 的 `INITIAL` 表）。
+- 留下：HRCDRHCDIR2S（`DIRECTIVES-IN-COMMENTS`，改变源程序的读法）、HRCDRHCDIR64（`SPZERO`：没有列出涉及哪些操作；“$SET: 任意”）、HRCDRHCDIR2J（`DBSPACE"MIXED"`：与 `SPACE` 的新比较，`CHARSET(EBCDIC)` 时未定义）。
