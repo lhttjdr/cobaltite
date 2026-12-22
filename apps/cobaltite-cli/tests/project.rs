@@ -233,6 +233,39 @@ fn index_key_has_cobol_dir_and_rule_files() {
     std::fs::remove_dir_all(&root).unwrap();
 }
 
+/// The folders of INCLUDE= of Pro*COBOL are in the key as those of copybooks are, `.cob` members included,
+/// its default extension (19c, 2.3.3.1; 14.7.24, GUID-FEDE115B): a member added to a folder of INCLUDE=
+/// which comes before the one where it was found indexes the file which includes it again.
+#[test]
+fn index_key_has_include_folders() {
+    let root = std::env::temp_dir().join(format!("cobaltite-project-include-key-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let write = |name: &str, text: &str| {
+        let file = root.join(name);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(&file, text).unwrap();
+    };
+    write(
+        "cobaltite.toml",
+        "[project]\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\nsql = \"oracle\"\nprecompiler-options = [\"INCLUDE=inc1\", \"INCLUDE=inc2\"]\n",
+    );
+    write("inc1/README.txt", "members\n");
+    write("inc2/WHO.cob", "01 WHO PIC X(4).\n");
+    write("src/P.cbl", "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\nEXEC SQL INCLUDE WHO END-EXEC.\nPROCEDURE DIVISION.\nCALL 'C'.\n");
+    write("src/Q.cbl", "IDENTIFICATION DIVISION.\nPROGRAM-ID. Q.\nPROCEDURE DIVISION.\nCALL 'C'.\n");
+    let copybooks = find(&root, &["copybooks", "P"]);
+    assert!(copybooks.contains("inc2/WHO.cob"), "{copybooks}");
+    assert_eq!(indexed_again(&root), ["P.cbl", "Q.cbl"]);
+    find(&root, &["copybooks", "P"]);
+    assert_eq!(indexed_again(&root), Vec::<String>::new());
+    // inc1 comes first: P, which looked there, is indexed again and includes that member now.
+    write("inc1/WHO.cob", "01 WHO PIC X(8).\n");
+    let copybooks = find(&root, &["copybooks", "P"]);
+    assert!(copybooks.contains("inc1/WHO.cob") && !copybooks.contains("inc2/WHO.cob"), "{copybooks}");
+    assert_eq!(indexed_again(&root), ["P.cbl"]);
+    std::fs::remove_dir_all(&root).unwrap();
+}
+
 /// `sql = "oracle:8.0.5"` in a cobaltite.toml is `--sql oracle:8.0.5` (T0187): strict mode reports
 /// the joins of SQL99, which came with 11.1 (14-13 of the Programmer's Guide 11.1), as for
 /// `pro-cobol = "8.0.5"`; one which disagrees with pro-cobol is refused.

@@ -344,7 +344,7 @@ What came with which version: [compatibility-notes.md](compatibility-notes.md#no
 
 - Queries, cursors, host tables, dynamic SQL, transactions, LOBs, contexts, the SQLCA and ORACA and the
   [options](input.md#options-of-procobol) are executed with the answers of the description.
-- Each option of chapter 14 of the guides has its own decision: those which only change the listing, the generated code, checks at precompile time or speed do nothing; of AUTO_CONNECT, CHARSET_PICX, CHARSET_PICN, DATE_FORMAT, DB2_ARRAY, HOST, MAX_ROW_INSERT, NLS_LOCAL and PICN_ENDIAN only the default is taken; every other value, INAME, INCLUDE and CONFIG are refused with their reason and page, and so are names which are no option and ambiguous abbreviations, while one which is not ambiguous is the option it stands for, and an option of YES or NO also takes TRUE, FALSE, 1 and 0 (26, 14.3, 14.7, 14.8; [the table](input.md#options-of-procobol)).
+- Each option of chapter 14 of the guides has its own decision: those which only change the listing, the generated code, checks at precompile time or speed do nothing; of AUTO_CONNECT, CHARSET_PICX, CHARSET_PICN, DATE_FORMAT, DB2_ARRAY, HOST, MAX_ROW_INSERT, NLS_LOCAL and PICN_ENDIAN only the default is taken; INCLUDE gives the folders of `EXEC SQL INCLUDE` ([INCLUDE](input.md#procobol-include-option)); every other value, INAME and CONFIG are refused with their reason and page, and so are names which are no option and ambiguous abbreviations, while one which is not ambiguous is the option it stands for, and an option of YES or NO also takes TRUE, FALSE, 1 and 0 (26, 14.3, 14.7, 14.8; [the table](input.md#options-of-procobol)).
 - Or with an Oracle Database: CONNECT, queries and cursors fetched row by row, DML, COMMIT and ROLLBACK,
   blocks of PL/SQL with cursor variables, dynamic SQL of methods 1 to 4 and the descriptors of ANSI dynamic SQL, in the
   interpreter and compiled programs
@@ -767,9 +767,10 @@ statement's operation, the tables it reads have `SELECT`; `DECLARE CURSOR` count
   `sequences_and_organization_of_oracle` and `subquery_restriction_and_model_of_oracle` in
   crates/cobaltite-parser/tests/issues.rs.
 - The copybook of `EXEC SQL INCLUDE` is looked for in the order of the INCLUDE option in the manual of
-  Pro\*COBOL: in the folder of the program, which stands for the current directory of the precompiler, then
-  in the folders of copybooks in their order, and last in the built-in copybooks, for its folder of standard
-  files; in them `.cob` first, its default extension of source files, "usually COB" (2.3.3.1 "Filename
+  Pro\*COBOL: in the current folder of the precompiler, then in the folders of INCLUDE= in their order
+  (19c, 14.7.24, GUID-FEDE115B; 2.3.3.2, GUID-29FE45D4), then in the folders of copybooks in their order (a rule
+  of Cobaltite, not of Pro\*COBOL),
+  and last in the built-in copybooks, for its folder of standard files; in them `.cob` first, its default extension of source files, "usually COB" (2.3.3.1 "Filename
   Extensions" of its guide, 12.2 and 23), then any extension.
 
 How long parsing takes, in µs a line, as `parse_speed time` and `parse_speed time sql`
@@ -932,7 +933,7 @@ first depends on the dialect:
 | Micro Focus | The folder of the main source program, also for a copybook which a copybook copies (HHBUCHCOMP0D; 6.6.1 "Search order" of the Compiler chapter of Server Express 4.0 SP2). With `COPYSEARCH"RM-EXPANDED"` the current folder, then the copybook paths. With `COPYSEARCH"RM"`, which `DIALECT"RM"` sets, only the current folder; a copybook which only a copybook path has is refused there, as the page does not tell whether `"RM"` looks in them (GUID-FBE3DF53) |
 | GnuCOBOL | The current folder of the compiler, then `-I`, not the folder of the program, as cobc 3.2 does (see "GnuCOBOL: the first folder" below) |
 | The others | The folder of the program, as before |
-| `EXEC SQL INCLUDE` of Pro\*COBOL | The current folder: Pro\*COBOL "searches first in the current directory, then in the directory specified by INCLUDE" (the INCLUDE option of its guide, 8.0.5 to 26). `COPY` is that of the compiler. `EXEC SQL INCLUDE` of OpenESQL looks as `COPY` does |
+| `EXEC SQL INCLUDE` of Pro\*COBOL | The current folder: Pro\*COBOL "searches first in the current directory, then in the directory specified by INCLUDE" (the INCLUDE option of its guide, 8.0.5 to 26), then in the folders of INCLUDE= in their order, before the folders of copybooks ([INCLUDE](input.md#procobol-include-option)). `COPY` is that of the compiler. `EXEC SQL INCLUDE` of OpenESQL looks as `COPY` does |
 
 **With IBM, the default dialect, and with GnuCOBOL, a copybook next to the program is found only
 when Cobaltite runs from that folder, or when the folder is one of the copybook paths.**

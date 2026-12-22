@@ -15,6 +15,7 @@ pub struct StandardCobolProject {
     defines: Vec<String>,
     working_folder: Option<PathBuf>,
     explicit_copybook_extensions: Vec<String>,
+    sql_include_folders: Vec<Vec<PathBuf>>,
 }
 
 impl StandardCobolProject {
@@ -32,6 +33,11 @@ impl StandardCobolProject {
     /// [`CobolProject::explicit_copybook_extensions`]).
     pub fn set_explicit_copybook_extensions(&mut self, extensions: Vec<String>) {
         self.explicit_copybook_extensions = extensions;
+    }
+
+    /// Sets the folders of INCLUDE= of Pro*COBOL, by level (see [`CobolProject::sql_include_folders`]).
+    pub fn set_sql_include_folders(&mut self, folders: Vec<Vec<PathBuf>>) {
+        self.sql_include_folders = folders;
     }
 
     /// Sets the variables for conditional compilation.
@@ -148,5 +154,9 @@ impl CobolProject for StandardCobolProject {
 
     fn explicit_copybook_extensions(&self) -> &[String] {
         &self.explicit_copybook_extensions
+    }
+
+    fn sql_include_folders(&self) -> &[Vec<PathBuf>] {
+        &self.sql_include_folders
     }
 }

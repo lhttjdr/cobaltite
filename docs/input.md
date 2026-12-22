@@ -1266,9 +1266,9 @@ Options which only change the listing, the messages, the generated code or how f
   - Every guide says so, from Precompilers 1.8 (chapter 6, "Precompiler Options") and 8.0.5 to 26, so it holds for every release.
   - It holds on the command line, in a configuration, in `PREPROCESS(cobsql)` and in `EXEC ORACLE OPTION`; messages show YES or NO.
   - The options are those of `{YES | NO}` (Table 14-2). OUTLINE and PLAN_BASELINE, which also take a name, and the options of numbers keep the value as given. Test `boolean_values_by_14_3`.
-- Of an option given more than once only the last one counts, and only its value is checked (26, 14.3.1), PREFETCH and MEMFORPREFETCH included (test `prefetch_checked_at_the_last_one_by_14_3_1`).
+- Of an option given more than once only the last one counts, and only its value is checked (26, 14.3.1), PREFETCH and MEMFORPREFETCH included (test `prefetch_checked_at_the_last_one_by_14_3_1`). DEFINE and INCLUDE are the exceptions: each occurrence adds a symbol or a folder ([INCLUDE](#procobol-include-option)).
 - An option of a later release than `pro-cobol` is refused for it.
-- `EXEC ORACLE OPTION` in the source can have the options whose page does not say "Cannot be entered inline" (26, 14.8), when they do nothing. ORACA is followed where it stands; SELECT_ERROR and DEFINE are refused there, as an inline option holds for the statements after it in the source (26, 14.6; 10.2, 14-7).
+- `EXEC ORACLE OPTION` in the source can have the options whose page does not say "Cannot be entered inline" (26, 14.8), when they do nothing. ORACA is followed where it stands; SELECT_ERROR, DEFINE and INCLUDE other than empty are refused there, as an inline option holds for the statements after it in the source (26, 14.6; 10.2, 14-7).
 - Messages show USERID without its password.
 
 | Option | Taken | Refused, and why | 26, 14.8 |
@@ -1292,7 +1292,7 @@ Options which only change the listing, the messages, the generated code or how f
 | `NLS_LOCAL` | NO | YES, with which SQLLIB pads and strips blanks itself; inline | .35 |
 | `PICN_ENDIAN` | BIG | OS, UCS2 in the byte order of the machine, where PIC N is AL16UTF16 here; before 11.1 | .42 |
 | `INAME` | | always: the source is the one given to Cobaltite | .23 |
-| `INCLUDE` | | not taken yet: give the folders as folders of copybooks (`-I`), which are searched in the same place | .24 |
+| `INCLUDE` | any folder, each occurrence one, empty adds none: the folders of `EXEC SQL INCLUDE` ([below](#procobol-include-option)) | a list in parentheses, the syntax of Pro\*C/C++; inline other than empty | .24 |
 | `CONFIG` | | always: the file is not read; give its options as `precompiler-options` | .8 |
 
 Tests: `listing_and_output_options_do_nothing`, `options_which_only_check_or_speed`, `default_values_accepted_others_refused`, `outline_and_plan_options`, `options_by_release`, `unknown_option_reason_names_its_page` (crates/cobaltite-rules/src/oracle.rs) and `inline_options_by_table_14_2` (sql/cases.rs, so Java runs it too).
@@ -1301,6 +1301,23 @@ With MODE=ANSI14 the
 manual says on 3-11 and 3-12 that COMMIT and ROLLBACK close all cursors, but its Table 14-1 that
 CLOSE_ON_COMMIT is NO: such a cursor may be closed, and a FETCH of it needs an answer in the
 description.
+
+<a id="procobol-include-option"></a>
+
+#### INCLUDE: the folders of EXEC SQL INCLUDE
+
+INCLUDE= gives the folders in which `EXEC SQL INCLUDE` looks for its members, after the current folder and before the standard files; `COPY` does not look there, as COPY is the compiler's (Programmer's Guide 19c, 14.7.24, GUID-FEDE115B; 2.3.3.2, GUID-29FE45D4; 26, 14.8.24).
+
+- The order: the current folder (in a project its folder, otherwise the one Cobaltite runs in), the folders of INCLUDE= in the order given, the folders of copybooks (`-I`, those of the project), and last the built-in SQLCA, ORACA and SQLDA. "Pro\*COBOL searches first in the current directory, then in the directory named by path1, then in the directory named by path2, and finally in the directory for standard INCLUDE files" (GUID-FEDE115B).
+- The folders of copybooks in this search are a rule of Cobaltite, not of Pro\*COBOL, whose pages name only the current directory, INCLUDE and the standard files: they were searched before INCLUDE= was taken and still are (test `pro_cobol_include_option_guid_fede115b_29fe45d4`).
+- Taken on the command line (`--precompiler-option`), in `precompiler-options` of a `cobaltite.toml` and of its `[[override]]`, and between END-C and ENDP of `PREPROCESS(cobsql)`; also as an abbreviation (`INC=`). Each occurrence adds a folder, unlike other options, of which the last counts.
+- An empty value (`include=`) adds no folder. A relative folder is of the current folder, as "the syntax for specifying a directory path is system-specific" (GUID-FEDE115B).
+- Refused, each with its reason:
+  - with INCLUDE= at more than one level (a configuration and the command line), a member which the readings find as different files, or which one of them does not find: the folders added, the lower level first; added, the higher level first; and replaced by those of the highest level. The guides order the folders of the command line only, and 14.3.1 says that the command line overrides a configuration, but not whether INCLUDE= adds to it or replaces it. Where all three give the same file it is taken.
+  - `INCLUDE=(path1,path2)`, the list of Pro\*C/C++ (its Programmer's Guide 9.2, INCLUDE), as Pro\*COBOL shows only `INCLUDE=path`.
+  - `EXEC ORACLE OPTION (INCLUDE=...)` other than empty: Table 14-2 allows it inline, where it holds for the `EXEC SQL INCLUDE` after it, but the members are copied in before the options are read.
+- What was searched about the levels: [evidence.md](evidence.md#procobol-include-levels).
+- Tests: `include_option_guid_fede115b_29fe45d4` (crates/cobaltite-rules/src/oracle.rs), `pro_cobol_include_option_guid_fede115b_29fe45d4` (apps/cobaltite-cli/tests/input.rs), `inline_options_by_table_14_2` (sql/cases.rs).
 
 #### COMP5 and FORMAT
 

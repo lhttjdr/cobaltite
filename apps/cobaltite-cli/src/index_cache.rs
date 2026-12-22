@@ -142,7 +142,21 @@ fn listing(folder: &Path, kept: &Path, settings: &cobaltite_api::ParserSettings)
     let canonical = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| std::path::absolute(p).unwrap_or_else(|_| p.to_path_buf()));
     let here = canonical(folder);
     let copybooks: Vec<String> = settings.copybook_extensions_or_default().iter().map(|e| e.trim().trim_start_matches('.').to_lowercase()).collect();
+    // The folders of INCLUDE= of Pro*COBOL, whose members have its default extension of sources, `.cob`
+    // (19c, 2.3.3.1; 14.7.24, GUID-FEDE115B), relative ones of the current folder as the parser has them.
+    let working = match settings.directives_folder.as_str() {
+        "" => std::env::current_dir().unwrap_or_default(),
+        folder => PathBuf::from(folder),
+    };
+    let include: Vec<String> = match settings.sql {
+        cobaltite_api::SqlPrecompiler::Oracle => {
+            let levels: Vec<&[String]> = settings.precompiler_options.iter().map(Vec::as_slice).collect();
+            cobaltite_rules::oracle::include_folders(&levels).into_iter().flatten().collect()
+        }
+        _ => Vec::new(),
+    };
     let keeps_programs = settings.copybook_paths.iter().any(|p| canonical(Path::new(p)) == here)
+        || include.iter().any(|p| canonical(&working.join(p)) == here)
         || settings.directives.iter().any(|d| d.to_uppercase().contains("COPYEXT"));
     let is_program = |name: &str| {
         let Some((_, ext)) = name.rsplit_once('.') else { return false };

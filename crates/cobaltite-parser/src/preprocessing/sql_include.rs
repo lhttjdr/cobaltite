@@ -219,20 +219,50 @@ impl SqlInclude {
         let extensions = self.dialect.map_or_else(Default::default, |d| d.sql_include_extensions());
         let first = self.dialect.map_or_else(Default::default, |d| d.sql_include_first_folder());
         let working = self.project.working_folder();
-        let include_file = match locate_sql_include_in_order(&text_name, file.as_deref(), first, working.as_deref(), self.project.copybook_paths(), &extensions) {
+        let levels = include_levels(self.project.sql_include_folders(), working.as_deref());
+        let paths = search_paths(&levels, self.project.copybook_paths(), false);
+        let include_file = match locate_sql_include_in_order(&text_name, file.as_deref(), first, working.as_deref(), paths.as_deref(), &extensions) {
             Ok(found) => found,
             Err(why) => {
                 self.problems.push(format!("EXEC SQL INCLUDE {text_name}: {why}"));
                 return false;
             }
         };
+        // INCLUDE= at more than one level (a configuration, the command line): the guides order the
+        // folders of the command line ("first in the current directory, then in the directory named by
+        // path1, then ... path2", 19c, 14.7.24, GUID-FEDE115B; 2.3.3.2, GUID-29FE45D4), and an option of
+        // the command line overrides that of a configuration (14.3.1), but no page tells whether the
+        // folders of the command line add to those of the configuration or replace them. Taken where
+        // all three readings give the same file: added, lower level first or higher level first, and
+        // replaced, with only the folders of the highest level. An error in one of them is no agreement.
+        if levels.iter().filter(|l| !l.is_empty()).count() > 1 {
+            let copybooks = self.project.copybook_paths();
+            let highest: Vec<Vec<PathBuf>> = levels.iter().rev().find(|l| !l.is_empty()).cloned().into_iter().collect();
+            let readings = [("added, the higher level first", search_paths(&levels, copybooks, true)), ("replaced by the highest level", search_paths(&highest, copybooks, false))];
+            for (reading, other) in readings {
+                let also = locate_sql_include_in_order(&text_name, file.as_deref(), first, working.as_deref(), other.as_deref(), &extensions);
+                let shown = |found: &Option<PathBuf>| found.as_ref().map_or_else(|| "not found".to_string(), |f| format!("{}", f.display()));
+                let differs = match &also {
+                    Ok(also) if *also == include_file => None,
+                    Ok(also) => Some(shown(also)),
+                    Err(why) => Some(why.clone()),
+                };
+                if let Some(also) = differs {
+                    self.problems.push(format!(
+                        "not supported: EXEC SQL INCLUDE {text_name}, which with INCLUDE= at more than one level is {} with the folders added, the lower level first, and {also} with them {reading}, as no page tells whether the folders of INCLUDE= of the command line add to those of a configuration or replace them (Pro*COBOL Programmer's Guide 19c, 14.7.24, GUID-FEDE115B; 2.3.3.2, GUID-29FE45D4; 14.3.1): give the folders at one level",
+                        shown(&include_file)
+                    ));
+                    return false;
+                }
+            }
+        }
         // Where the dialect does not look next to the program but a file of the name is there: the
         // folders which were looked in, why that file is not taken, and how to get it.
         let beside = || -> Option<String> {
             if first == FirstFolder::OfSource {
                 return None;
             }
-            let paths = self.project.copybook_paths();
+            let paths = paths.as_deref();
             let beside = locate_sql_include_in_order(&text_name, file.as_deref(), FirstFolder::OfSource, None, paths, &extensions).ok()??;
             if beside.parent() != file.as_deref().and_then(std::path::Path::parent) {
                 return None;
@@ -284,6 +314,33 @@ impl SqlInclude {
         self.handled.push(sql_include.clone());
         true
     }
+}
+
+/// The folders of INCLUDE= by level ([`cobaltite_cobol::CobolProject::sql_include_folders`]), a
+/// relative one in `working`, the folder which the precompiler would have as its current one: the
+/// path "is system specific" (2.3.3.2, GUID-29FE45D4), and on the systems with directories a relative
+/// path is of the current directory.
+fn include_levels(levels: &[Vec<PathBuf>], working: Option<&std::path::Path>) -> Vec<Vec<PathBuf>> {
+    let resolve = |p: &PathBuf| match working {
+        Some(w) if p.is_relative() => w.join(p),
+        _ => p.clone(),
+    };
+    levels.iter().map(|l| l.iter().map(resolve).collect()).collect()
+}
+
+/// Where EXEC SQL INCLUDE looks after the current folder: the folders of INCLUDE=, by level (the
+/// highest first where `reversed`), then the copybook paths, which end with the folders of the
+/// standard files (SQLCA, ORACA), "the directory for standard INCLUDE files", searched last
+/// (19c, 14.7.24, GUID-FEDE115B). `None` where there are neither.
+fn search_paths(levels: &[Vec<PathBuf>], copybook_paths: Option<&[PathBuf]>, reversed: bool) -> Option<Vec<PathBuf>> {
+    let mut out: Vec<PathBuf> = Vec::new();
+    let ordered: Vec<&Vec<PathBuf>> = if reversed { levels.iter().rev().collect() } else { levels.iter().collect() };
+    out.extend(ordered.into_iter().flatten().cloned());
+    if out.is_empty() {
+        return copybook_paths.map(<[PathBuf]>::to_vec);
+    }
+    out.extend(copybook_paths.unwrap_or_default().iter().cloned());
+    Some(out)
 }
 
 /// The word at this place in the program text, if there are so many.

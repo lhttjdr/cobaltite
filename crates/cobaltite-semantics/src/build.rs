@@ -1824,7 +1824,8 @@ pub fn oracle_option(exec: &Tree) -> Option<(String, String)> {
 /// cannot be inline ([`not_inline`](cobaltite_rules::oracle::not_inline)), the values which
 /// `other_option` refuses, OUTLINE, OUTLNPREFIX, RUNOUTLINE and PLAN_RUN other than their defaults
 /// (they need SQLCHECK=SEMANTICS, and where an inline SQLCHECK holds is not followed), SELECT_ERROR
-/// and DEFINE, whose scope inline is "positional" (26, 14.6; 10.2, 14-7), and names which are no option.
+/// and DEFINE, whose scope inline is "positional" (26, 14.6; 10.2, 14-7), INCLUDE other than empty, which holds
+/// for the EXEC SQL INCLUDE statements after it (19c, 14.7.24, GUID-FEDE115B), and names which are no option.
 fn oracle_options(node: &Rc<Tree>, refused: &mut Vec<(Rc<Tree>, String)>, release: u16) {
     use cobaltite_rules::oracle::{memforprefetch, not_inline, option_release, other_option, prefetch, shown, unknown_option, ONLY_HOW, OPTIONS};
     for c in node.children().into_iter().filter(|c| !is_unit(c)) {
@@ -1855,6 +1856,10 @@ fn oracle_options(node: &Rc<Tree>, refused: &mut Vec<(Rc<Tree>, String)>, releas
                     "OUTLINE" | "RUNOUTLINE" | "PLAN_RUN" | "OUTLNPREFIX" if !matches!(value.as_str(), "NO" | "NONE") => {
                         other_option(&name, &value).and_then(Result::err).map(|why| format!("EXEC ORACLE OPTION ({option}): {why}")).or_else(|| Some(format!("not supported: EXEC ORACLE OPTION ({option}), as OUTLINE, OUTLNPREFIX and RUNOUTLINE need SQLCHECK=SEMANTICS or FULL (Programmer's Guide 26, 14.8.39, 14.8.40, 14.8.52), and so does a plan baseline which PLAN_RUN executes (14.8.44, 14.8.46), and where an inline SQLCHECK holds is not followed; give them on the command line")))
                     }
+                    // Inline it is allowed (the asterisk of Table 14-2) and holds for the EXEC SQL
+                    // INCLUDE statements after it, which were copied in before the options are read.
+                    "INCLUDE" if value.is_empty() => None,
+                    "INCLUDE" => Some(format!("not supported: EXEC ORACLE OPTION ({option}), as an inline INCLUDE holds for the EXEC SQL INCLUDE statements after it in the source (Programmer's Guide 26, 14.6; {}), which Cobaltite does not follow: give it on the command line or in the precompiler-options of a cobaltite.toml", cobaltite_rules::oracle::INCLUDE_PAGES)),
                     "SELECT_ERROR" | "DEFINE" => Some(format!("not supported: EXEC ORACLE OPTION ({option}), as an inline option holds for the SQL statements after it in the source, \"positional, not logical\" (Programmer's Guide 26, 14.6; 10.2, 14-7), which Cobaltite follows only for ORACA; give it on the command line{}", if name == "DEFINE" { ", or use EXEC ORACLE DEFINE on a line of its own" } else { "" })),
                     _ => match other_option(&name, &value) {
                         Some(Ok(())) => None,

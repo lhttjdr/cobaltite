@@ -946,9 +946,9 @@ UNSAFE_NULL=NO（デフォルト）のとき、標識変数のない NULL は文
   - Precompilers 1.8（第 6 章「Precompiler Options」）と 8.0.5 から 26 までのどのガイドもそう書いているため、すべてのリリースで同じです。
   - コマンド行、構成、`PREPROCESS(cobsql)`、`EXEC ORACLE OPTION` のどこでも同じです。メッセージには YES か NO を示します。
   - 対象は `{YES | NO}` のオプションです（Table 14-2）。名前もとる OUTLINE と PLAN_BASELINE、数値のオプションは、与えられた値のままです。テスト `boolean_values_by_14_3`。
-- 同じオプションを何度も指定したときは最後のものだけが有効で、その値だけを検査します（26、14.3.1）。PREFETCH と MEMFORPREFETCH も同じです（テスト `prefetch_checked_at_the_last_one_by_14_3_1`）。
+- 同じオプションを何度も指定したときは最後のものだけが有効で、その値だけを検査します（26、14.3.1）。PREFETCH と MEMFORPREFETCH も同じです（テスト `prefetch_checked_at_the_last_one_by_14_3_1`）。DEFINE と INCLUDE は例外で、出現ごとに記号またはフォルダーを一つ加えます（[INCLUDE](#procobol-include-option)）。
 - `pro-cobol` より後のリリースのオプションは、そのリリースでは拒否します。
-- ソースの `EXEC ORACLE OPTION` には、ページに「Cannot be entered inline」とないオプションを、何もしない場合に書けます（26、14.8）。ORACA はその位置で従います。SELECT_ERROR と DEFINE はそこでは拒否します。インラインのオプションはソースでその後にある文に効くためです（26、14.6；10.2、14-7）。
+- ソースの `EXEC ORACLE OPTION` には、ページに「Cannot be entered inline」とないオプションを、何もしない場合に書けます（26、14.8）。ORACA はその位置で従います。SELECT_ERROR、DEFINE、空でない INCLUDE はそこでは拒否します。インラインのオプションはソースでその後にある文に効くためです（26、14.6；10.2、14-7）。
 - メッセージは USERID をパスワードなしで示します。
 
 | オプション | 受け付ける値 | 拒否とその理由 | 26、14.8 |
@@ -972,12 +972,29 @@ UNSAFE_NULL=NO（デフォルト）のとき、標識変数のない NULL は文
 | `NLS_LOCAL` | NO | YES。SQLLIB が自分で空白を埋め、取り除くため。インライン | .35 |
 | `PICN_ENDIAN` | BIG | OS。マシンのバイト順の UCS2 で、ここでは PIC N は AL16UTF16 のため。11.1 より前 | .42 |
 | `INAME` | | 常に。ソースは Cobaltite に渡したもの | .23 |
-| `INCLUDE` | | まだ受け付けません。フォルダーはコピーブックのフォルダー（`-I`）として指定してください。同じ位置で探します | .24 |
+| `INCLUDE` | 任意のフォルダー、出現ごとに一つ、空の値は何も加えない：`EXEC SQL INCLUDE` のフォルダー（[後述](#procobol-include-option)） | 括弧で囲んだリスト（Pro\*C/C++ の書き方）；空でないインライン | .24 |
 | `CONFIG` | | 常に。そのファイルは読みません。中のオプションは `precompiler-options` として指定してください | .8 |
 
 テスト：`listing_and_output_options_do_nothing`、`options_which_only_check_or_speed`、`default_values_accepted_others_refused`、`outline_and_plan_options`、`options_by_release`、`unknown_option_reason_names_its_page`（crates/cobaltite-rules/src/oracle.rs）と `inline_options_by_table_14_2`（sql/cases.rs。Java も実行します）。
 
 MODE=ANSI14 では、マニュアルは 3-11 と 3-12 で COMMIT と ROLLBACK がすべてのカーソルを閉じるとし、Table 14-1 では CLOSE_ON_COMMIT を NO としています。そのため、そのようなカーソルは閉じている可能性があり、それに対する FETCH には記述での回答が必要です。
+
+<a id="procobol-include-option"></a>
+
+#### INCLUDE：EXEC SQL INCLUDE のフォルダー
+
+INCLUDE= は `EXEC SQL INCLUDE` がメンバーを探すフォルダーを与えます。カレント フォルダーの後、標準ファイルの前です。`COPY` はそこを探しません。COPY はコンパイラのものだからです（Programmer's Guide 19c、14.7.24、GUID-FEDE115B；2.3.3.2、GUID-29FE45D4；26、14.8.24）。
+
+- 順序：カレント フォルダー（プロジェクトではそのフォルダー、それ以外では Cobaltite を実行しているフォルダー）、INCLUDE= のフォルダーを指定順に、登録集のフォルダー（`-I`、プロジェクトのもの）、最後に内蔵の SQLCA、ORACA、SQLDA。"Pro\*COBOL searches first in the current directory, then in the directory named by path1, then in the directory named by path2, and finally in the directory for standard INCLUDE files"（GUID-FEDE115B）。
+- この検索での登録集のフォルダーは Cobaltite の規則で、Pro\*COBOL のものではありません。そのページが挙げるのはカレント ディレクトリ、INCLUDE、標準ファイルだけです。INCLUDE= を受け付ける前から探しており、今も探します（テスト `pro_cobol_include_option_guid_fede115b_29fe45d4`）。
+- コマンドライン（`--precompiler-option`）、`cobaltite.toml` とその `[[override]]` の `precompiler-options`、`PREPROCESS(cobsql)` の END-C と ENDP の間で受け付けます。省略形（`INC=`）も同じです。出現ごとにフォルダーを一つ加えます。最後のものだけが有効なほかのオプションとは違います。
+- 空の値（`include=`）はフォルダーを加えません。相対フォルダーはカレント フォルダーを基準にします。"the syntax for specifying a directory path is system-specific" だからです（GUID-FEDE115B）。
+- 拒否するもの（それぞれ理由付き）：
+  - INCLUDE= が複数のレベル（構成とコマンドライン）にあるとき、読み方によって別のファイルが見つかる、またはどれかで見つからないメンバー。読み方は、フォルダーを足す（低いレベルが先）、足す（高いレベルが先）、最も高いレベルのフォルダーで置き換える、の三つです。ガイドが順序を定めるのはコマンドラインのフォルダーだけで、14.3.1 はコマンドラインが構成に優先するとしますが、INCLUDE= が構成に加わるのか置き換えるのかは述べていません。三つとも同じファイルなら受け付けます。
+  - `INCLUDE=(path1,path2)`。Pro\*C/C++ のリストです（その Programmer's Guide 9.2、INCLUDE）。Pro\*COBOL は `INCLUDE=path` しか示していません。
+  - 空でない `EXEC ORACLE OPTION (INCLUDE=...)`。Table 14-2 はインラインを認め、その後の `EXEC SQL INCLUDE` に効きますが、メンバーはオプションを読む前に取り込まれます。
+- レベルについて調べたもの：[evidence.md](evidence.md#procobol-include-levels)。
+- テスト：`include_option_guid_fede115b_29fe45d4`（crates/cobaltite-rules/src/oracle.rs）、`pro_cobol_include_option_guid_fede115b_29fe45d4`（apps/cobaltite-cli/tests/input.rs）、`inline_options_by_table_14_2`（sql/cases.rs）。
 
 #### COMP5 と FORMAT
 

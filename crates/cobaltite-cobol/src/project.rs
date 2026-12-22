@@ -90,6 +90,15 @@ pub trait CobolProject {
     fn copybook_paths(&self) -> Option<&[PathBuf]> {
         None
     }
+
+    /// The folders which the option INCLUDE= of Pro*COBOL gives for EXEC SQL INCLUDE, by the level
+    /// where they were given (the lowest first, as the precompiler options have them), each level in
+    /// its order. EXEC SQL INCLUDE looks in them after the current folder and before the copybook
+    /// paths (Pro*COBOL Programmer's Guide 19c, 14.7.24, GUID-FEDE115B; 2.3.3.2, GUID-29FE45D4). A
+    /// relative one is of [`CobolProject::working_folder`]. None unless set.
+    fn sql_include_folders(&self) -> &[Vec<PathBuf>] {
+        &[]
+    }
 }
 
 /// Define copybook locations by lookup paths. All paths should identify

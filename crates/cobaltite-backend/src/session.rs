@@ -146,6 +146,14 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
             }
             _ => Vec::new(),
         },
+        // INCLUDE= of Pro*COBOL, for EXEC SQL INCLUDE only (19c, 14.7.24, GUID-FEDE115B).
+        sql_include_folders: match settings.sql {
+            SqlPrecompiler::Oracle => {
+                let levels: Vec<&[String]> = settings.precompiler_options.iter().map(Vec::as_slice).collect();
+                cobaltite_rules::oracle::include_folders(&levels).into_iter().map(|l| l.into_iter().map(PathBuf::from).collect()).collect()
+            }
+            _ => Vec::new(),
+        },
         target: CodeTarget::Native,
     })
 }
@@ -361,6 +369,7 @@ impl Session {
             strict: opts.strict,
             dialect: opts.dialect,
             defines: opts.defines,
+            sql_include_folders: opts.sql_include_folders,
             ..Default::default()
         };
         let set = self.grammars.get(settings)?;
@@ -403,6 +412,7 @@ impl Session {
             keep_tokens: true,
             dialect: None,
             defines: opts.defines,
+            sql_include_folders: opts.sql_include_folders,
             ..Default::default()
         };
         let parser = cobaltite_parser::CobolParser::with_grammars(config, set.grammars.clone())
