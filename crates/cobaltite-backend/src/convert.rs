@@ -40,6 +40,9 @@ pub struct Retained {
     pub transactions: Arc<HashMap<String, String>>,
     /// Those of Micro Focus from outside the source.
     pub directives: Arc<cobaltite_grammars::dialects::Directives>,
+    /// The codes of the characters of the source and its copybooks which their encoding has more than
+    /// one code for ([`ParseOutcome::source_bytes`]), for the model and the graph.
+    pub source_bytes: Arc<cobaltite_core::sources::SourceBytes>,
     pub file: MainFile,
     node_ids: FastMap<*const Tree, u32>,
     spans: Vec<Span>,
@@ -535,7 +538,7 @@ pub fn convert(outcome: ParseOutcome, resource: &str, mode: Mode, settings: &Par
         outline: outline_items,
         messages,
         metrics,
-        retained: Retained { tree: outcome.tree, mode, sql: settings.sql, oracle, transactions, directives, file, node_ids, spans },
+        retained: Retained { tree: outcome.tree, mode, sql: settings.sql, oracle, transactions, directives, source_bytes: Arc::new(outcome.source_bytes), file, node_ids, spans },
     }
 }
 
