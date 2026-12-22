@@ -9,7 +9,7 @@ actual_min: 20
 progress: 100
 started: 2026-12-22 09:19
 finished: 2026-12-22 09:36
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0176-procobol-include
 branch: t0176-procobol-include
 depends: [T0175]

@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.4
 actual_min: 42
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0173-include-truncinc
 branch: t0173-include-truncinc
 depends: [T0167, T0122]

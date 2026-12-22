@@ -2,7 +2,7 @@
 id: T0120
 title: "CICS and DL/I under CHARSET\"EBCDIC\" (set by DIALECT\"ENTCOBOL\"): check EBCDIC support, then lift or keep the refusal"
 owner: runtime-engineer
-state: ready-to-merge
+state: merged
 priority: high
 size: M
 estimate_h: 2

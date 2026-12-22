@@ -7,7 +7,7 @@ size: M
 estimate_h: 0.8
 actual_min: 39
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0155-ibm-area-holes
 branch: t0155-ibm-area-holes
 depends: [T0134]

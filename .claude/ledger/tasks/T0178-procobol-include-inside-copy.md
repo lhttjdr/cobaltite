@@ -51,3 +51,5 @@ Found by T0176 (pre-existing): an `EXEC SQL INCLUDE` written inside a COBOL COPY
 - Open: check/lint do not report the refusal (as for the other line rules); COBSQL when it is supported.
 
 ## Notes for others
+
+- 2026-12-22 11:10 PM: dropped from batch 197: the host-variable refusal (8659c5227) adds 1073 refusal lines to apps/cobaltite-cli/tests/scan/check.txt (check_of_a_repository_is_the_same_with_any_number_of_threads). PM decision: change the scan corpus generator to declare host variables via EXEC SQL INCLUDE (the corpus should be valid Pro*COBOL per GUID-0499C071), keep one COPY case to pin the refusal; then rerun scan. Red merge kept on EC2-side branch merge-197-with-t0178 for reference. Next round, merged with T0181.

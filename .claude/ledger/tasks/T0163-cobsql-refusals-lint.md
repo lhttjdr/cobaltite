@@ -7,10 +7,10 @@ size: M
 estimate_h: 2.5
 actual_min: 56
 progress: 87
-state: ready-to-merge
+state: blocked
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0163-cobsql-semantics
 branch: t0163-cobsql-semantics
-depends: [T0162]
+depends: [T0069, T0162]
 claims: [cobaltite-semantics COBSQL checks, cobaltite-lint SQL007, docs/lint.md]
 evidence: [tasks/T0122-cobsql-implementation.md Result (design, page IDs incl. qzy1742952329320); docs/todo.md COBSQL paragraph]
 commits: [33f4f0236, 7e6155ec0, 43c9abdee, f15701a0d, 325bdb26d, 48bedd3bd]
@@ -59,3 +59,5 @@ Commits 33f4f0236 (work) and 7e6155ec0 (merge of t0162 6a15bd497) in t0163-cobsq
 ## Notes for others
 - 2026-12-22 PM: user asked whether COBSQL affects Pro*COBOL. Requirement: plain Pro*COBOL (no COBSQL) behaviour unchanged; all existing Pro*COBOL tests stay green. Also check: MF page qzy1742952329320 says Pro*COBOL comments out the next line when an EXEC SQL has text in 73-80 and no closing period; find whether the Oracle Pro*COBOL guide says the same for standalone Pro*COBOL (T0123 ignores 73-80 with a remark); if so, that is a T0123 follow-up, not a COBSQL-only rule.
 - 2026-12-22 10:29 procobol-engineer: an indented `$SET` in free format gives no node in the parser and is dropped without a word (any $SET, not only COBSQL); needs a grammar/reader owner to refuse it (docs/todo.md COBSQL list).
+
+- 2026-12-22 11:10 PM: commits up to 48bedd3bd merged in batch 197 (main 6b9ae43a3). Blocked on T0069 (COMP→COMP-5) before COBSQL_NOT_YET can go; other open items in Result/todo.

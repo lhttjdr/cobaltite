@@ -7,7 +7,7 @@ size: M
 estimate_h: 2
 actual_min: 40
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0162-cobsql-prescan
 branch: t0162-cobsql-prescan
 depends: [T0122]

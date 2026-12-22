@@ -2,7 +2,7 @@
 id: T0103
 title: "MF 2.1–2.3: grammar marks for the 16 syntaxes in PARTIAL_OPEN (485 checks)"
 owner: grammar-engineer
-state: ready-to-merge
+state: merged
 priority: high
 size: L
 estimate_h: 6

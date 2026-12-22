@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.8
 actual_min: 34
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0177-varfmt-col250
 branch: t0177-varfmt-col250
 depends: [T0175]

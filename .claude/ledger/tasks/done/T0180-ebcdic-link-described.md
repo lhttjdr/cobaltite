@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.5
 actual_min: 10
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0180-ebcdic-link-described
 branch: t0180-ebcdic-link-described
 depends: [T0179]
