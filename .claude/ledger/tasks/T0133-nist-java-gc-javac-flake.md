@@ -4,17 +4,17 @@ title: NIST Java GC flake under load — "1 not compiled by javac", then "Could 
 owner: java-engineer
 priority: 3
 size: S
-estimate_h: 0.3
+estimate_h: 0.7
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0133-nist-java-flake
+branch: t0133-nist-java-flake
 depends: []
 claims: [apps/cobaltite-cli/tests/nist.rs Java driver]
 evidence: []
 commits: []
-updated: 2026-12-22 01:43
+updated: 2026-12-22 18:59
 ---
 
 ## Brief
@@ -30,3 +30,5 @@ Batch 189's first full merge run (ec2.md log 2026-12-22 01:42 merge-189) failed 
 ## Result
 
 ## Notes for others
+
+- 2026-12-22 18:59 pm: dispatched (user approved). Write with the box down, uncommitted; pre-review, then test in the next box round. 

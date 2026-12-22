@@ -4,17 +4,17 @@ title: Pro*COBOL — check EXEC SQL INCLUDE file lines against FORMAT/IRECLEN
 owner: procobol-engineer
 priority: 2
 size: S
-estimate_h: 0.5
+estimate_h: 1.1
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0135-procobol-include-format
+branch: t0135-procobol-include-format
 depends: [T0123, T0163]
 claims: [Pro*COBOL line check of T0123, EXEC SQL INCLUDE handling]
 evidence: [see tasks/T0123-procobol-format-ireclen.md and tasks/done/T0069-*.md]
 commits: []
-updated: 2026-12-22 02:00
+updated: 2026-12-22 18:59
 ---
 
 ## Brief
@@ -31,3 +31,5 @@ From T0123 (Open): lines of files brought in by EXEC SQL INCLUDE are not checked
 
 ## Notes for others
 - 2026-12-22 PM: now also depends on T0122 (both may touch crates\/cobaltite-parser preprocessing).
+
+- 2026-12-22 18:59 pm: dispatched (user approved). Write with the box down, uncommitted; pre-review, then test in the next box round. Overlap: T0218 (uncommitted) edits cobaltite-cobol sources/program_area.rs and source_characters.rs; merge its commit first in the test round.
