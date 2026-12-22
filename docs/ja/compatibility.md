@@ -304,6 +304,19 @@ Micro Focus のプリコンパイラ OpenESQL は `sql = "openesql"`（`--sql op
 - この指令があるとき、次のものをページ付きで拒否します（`crates/cobaltite-semantics/src/cobsql.rs`、テスト `cobsql_refused_items_and_lines`）：自由形式（CSQL-F-047、zak1742952538582）。コピーブックの外で Pro\*COBOL 8 以降が拒否するもの：ポインター項目、レベル 88 の項目、external-form の項目、Local-Storage 節と Thread-Local-Storage 節（usv1742952511467。例外は COPY のコピーブックだけです。EXEC SQL INCLUDE のファイルは Pro\*COBOL が開くためです。テストは CLI の `cobsql_items_in_copybooks`）。Data Division の `*>` で始まる注記と、後にピリオドのない SQL 文 (wsr1742952511382)。73-80 桁に文字があり後にピリオドのない埋め込み SQL 文。Pro\*COBOL が次の行を注記にしてしまうためです（CSQL-W-040、qzy1742952329320）。Pro\*COBOL 単体は 73-80 桁を無視するので（「columns 73 through 80 are ignored」、Pro\*COBOL Programmer's Guide 8.0.5、3-2）、この規則は COBSQL のときだけです。指令ファイルのフォルダー（現在のフォルダー、次に COBOL システムのフォルダー）に `cobsql.dir` があるときは、ここでは読まないので拒否します（vpw1742952351254、テスト `cobsql_dir`）。
 - 最後の COBSQLTYPE の値が誤っているとき、CSQL-I-003 のメッセージ (xqe1742952536056) を lint ルール `SQL007`（`lint.sql.cobsql-type`、[lint.md](lint.md)）として出します。COBSQLTYPE のページ (pbg1742952534367) に載っていないので、ORA と ORA8 にも出ます。テスト `cobsql_wrong_type_remark`。
 
+<a id="cobsql-comp-items"></a>
+COBSQL での 2 進項目：COMP-5 への変換を実装できるほど正確に書いたページはありませんが、どのページも対象を USAGE が COMP、COMP-4、BINARY の項目に限っています。そのため COBSQL のプログラムすべての拒否は、そうした項目を持つプログラムの拒否に狭められ、ほかのプログラムは通常の Pro\*COBOL として実行できます。変換された項目はマシンのバイト順で格納されるので、REDEFINES、集団転記、レコードではプログラムに見えるバイトが変わります。調査の記録は [evidence.md](evidence.md#cobsql-comp-items) にあります。
+
+- 何を変換するかはページによって異なります：
+  - Working-Storage の COMP と COMP-4 の項目すべて（MAKESYN、fcx1742952535182、Visual COBOL と Enterprise Developer 3.0 から 12.0）；
+  - 「all variables (not just host variables) defined as COMP or COMP-4」。ただし同じページは既定値を NOMAKESYN としています（Server Express 4.0 SP2、`dbcsql.htm`）；
+  - DECLARE_SECTION=NO のとき COMP、BINARY、COMP-4 の項目すべて（wsr1742952511382）。`comp5=yes` のときは BINARY の項目も（znh1742952511316）；
+  - COMP-5=yes のとき「All COMP data items (if they are potential host variables)」（Pro\*COBOL Getting Started for Windows 10.2、A96113-04、2-2）。
+- バイトが変わる理由：「MERANT Micro Focus COBOL stores binary numbers in Big Endian format. Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)」。そのためコンパイラ指令 `MAKESYN "COMP-5" = "COMP"` が要り、COBSQL ではそれが「自動的に指定される」とされています（Pro\*COBOL Developer's Guide 26ai、G44201-03、F.1 と F.1.2）。
+- 変換しないとき（NOMAKESYN または KEEPCOMP）、x86 では COMP のホスト変数が「are incompatible with the native byte order expected by Oracle」です（wsr1742952511382；vue1742952535100）。そうしたプログラムも拒否します。
+- SQLCA、ORACA、SQLDA のコピーファイルには COMP の項目があります（Server Express 4.0 SP2、`dbcsql.htm`）。フィールドを値として読めば値は同じですが、そのバイトを使うプログラムは拒否しなければなりません。
+- COMP-5 やほかの用途を変換するページはありません。Pro\*COBOL が `pcbcfg.cfg` からどの COMP5 の値を受け取るかは通常の Pro\*COBOL の未解決点で（[input.md](input.md#comp5-と-format)）、COBSQL のものではありません。
+
 マニュアルの記述（ほかの名がなければ英語版 Visual COBOL 12.0 for Visual Studio）：
 
 - 構文：`{PREPROCESS | P}(cobsql) [COBSQL のオプション] END-C [プリコンパイラのオプション] ENDP [コンパイラ指令]`。END-C の前は COBSQL へ、END-C と ENDP の間は COBSQL を通してプリコンパイラへ、ENDP の後はコンパイラへ渡ります。END-COBSQL、END-C、END のどれでも COBSQL のオプションが終わります。ENDP がなければ、続く指令は COBSQL が受け取り、コンパイラには届きません（PREPROCESS(cobsql)、qfm1742952511753；vso1742952352784）。例：`p(cobsql) csqlt=ora makesyn end-c xref=yes mode=ansi endp list()`。
