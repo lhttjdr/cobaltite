@@ -253,3 +253,8 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 01:19 T0159 used 24 (profile, fix, tests; target-fp and perf data removed; box left up)
 - 2026-12-23 01:26 merge-206 (batch 206) used 5 (green, main f4044dd38 pushed); down (In use empty, no cargo)
 - 2026-12-23 01:28 pm: box i-09f92088c3722ed0d verified terminated (launched 15:53Z). Round about 0.75 h, about $1.7 with tax: T0231, T0161, T0235 tests, T0159 profiling, batches 205 and 206 pushed (main f4044dd38).
+- 2026-12-23 01:47 pm: box up for T0234, T0236 tests and batch 207 (user rule: start when blocked only on tests)
+- 2026-12-23 01:53 T0234 used 5 (check 0 warnings; interp sql 125/125, java sql 127/127, manual_pages 2/2; target/tmp removed; box left up)
+- 2026-12-23 02:01 T0236 used 20 (tests, before/after release builds, lsp_phases x14 x3, perf at 30k; target/tmp, target/release, before/target-before/target-fp/lat removed; box left up)
+- 2026-12-23 02:05 merge-207 (batch 207) used 10 (green, main b99fbe563 pushed; target dirs of merge-207, t0234, t0236 removed); down (In use empty, no cargo)
+- 2026-12-23 02:06 pm: box i-0e87c99253e71dd1a verified terminated (launched 16:46Z, down about 17:07Z). Round about 0.35 h, about $0.8 with tax. Batch 207 pushed (main b99fbe563).

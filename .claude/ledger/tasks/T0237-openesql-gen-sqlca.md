@@ -30,3 +30,4 @@ Split from T0234. Implement GEN-SQLCA (OpenESQL generates the SQLCA when the pro
 ## Result
 
 ## Notes for others
+- 2026-12-23 pm: unblocked (T0234 merged) but held: the user's downstream is MF COBOL 3.2J on Solaris, where OpenESQL does not apply; re-rank after T0238.
