@@ -1252,7 +1252,8 @@ Cobaltite connects to Oracle Database in the character set of NLS_LANG, as OCI d
 - With the interpreter of PL/SQL (`plsql = "interpreter"`), which has characters, not bytes, Cobaltite connects in UTF-8, as before. Then it refuses what would not stay the same bytes where the database has the character set of NLS_LANG. Going in: bytes which do not come back from their characters. Coming back: a character which more than one code of the set is read as (U+7E8A, at X'ED40' and X'FA5C'), and U+FFFD. This is only for values which the database gives into host variables, not for the text of the program, such as that of the ORACA.
 - Java keeps that refusal with a database too: the JDBC driver handles all character data in UCS2 (JDBC Developer's Guide 19, 4.4.3, GUID-CFA6BCB6), so it has no bytes of the database. The cross-check lists tests/oracle/samecharset-fffd.cbl as refused in Java.
 - The character set of the database is NLS_CHARACTERSET of NLS_DATABASE_PARAMETERS, asked at each CONNECT in the block which sets the session.
-- Tests: `bytes_as_they_are_guid_372a5104` and `codes_which_do_not_come_back_as_they_are_guid_372a5104` (sql/nls.rs), `pic_n_with_the_bytes_of_nls_lang_4_33` (sql.rs), `the_connection_is_in_the_character_set_of_nls_lang_guid_372a5104` (sql/database.rs), `a_user_name_or_password_which_is_not_ascii_dpi_common_create_params` (sql/oracle.rs), and the name of JA16SJIS in `oracle_method_4` (cobaltite-interp tests/sql/cases.rs). With Oracle Database Free, which is AL32UTF8: `texts_go_as_bytes_guid_372a5104` and `clobs_and_the_statement_cache` (sql/oracle.rs, connected in JA16SJIS, so the database converts), tests/oracle/nls.cbl, and samecharset-fffd.cbl (AL32UTF8 on both sides, U+FFFD comes as its bytes); tests/oracle-refused/nchar-plane16-picx.cbl and nchar-plane16-picn.cbl (U+100041 of NVARCHAR2). A database of JA16SJIS, which converts nothing, is not yet among the tests.
+- Tests: `bytes_as_they_are_guid_372a5104` and `codes_which_do_not_come_back_as_they_are_guid_372a5104` (sql/nls.rs), `pic_n_with_the_bytes_of_nls_lang_4_33` (sql.rs), `the_connection_is_in_the_character_set_of_nls_lang_guid_372a5104` (sql/database.rs), `a_user_name_or_password_which_is_not_ascii_dpi_common_create_params` (sql/oracle.rs), and the name of JA16SJIS in `oracle_method_4` (cobaltite-interp tests/sql/cases.rs). With Oracle Database Free, which is AL32UTF8: `texts_go_as_bytes_guid_372a5104` and `clobs_and_the_statement_cache` (sql/oracle.rs, connected in JA16SJIS, so the database converts), tests/oracle/nls.cbl, and samecharset-fffd.cbl (AL32UTF8 on both sides, U+FFFD comes as its bytes); tests/oracle-refused/nchar-plane16-picx.cbl and nchar-plane16-picn.cbl (U+100041 of NVARCHAR2).
+- Tests with a database in JA16SJIS, which converts nothing (`COBALTITE_ORACLE_CHARSET=JA16SJIS bash tools/oracle-db.sh`): tests/oracle-sjis (tests/oracle_sjis.rs), run and compiled. X'8790', X'81E0', X'ED40' and X'FA5C' from host variables, and X'8790' and X'ED40' stored by SQL, are stored and fetched with their bytes, although JA16SJIS reads X'8790' and X'81E0' as one character, and X'ED40' and X'FA5C' too.
 
 ### Options of Pro*COBOL
 
@@ -1816,6 +1817,12 @@ it. With `COBALTITE_ORACLE_KEEP=1` the container stays for the next run. It also
 interpreter of PL/SQL with Oracle. `tools/oracle-db.sh` alone starts the database and keeps it (container
 `cobaltite-oracle`): Oracle Database Free 23.26.4, by a fixed image, as the cases were measured with it. The
 merge test runs `tools/oracle-test.sh` as well.
+
+A database in JA16SJIS is a second container, for `tests/oracle_sjis.rs`: `COBALTITE_ORACLE_CHARSET=JA16SJIS
+bash tools/oracle-db.sh` builds its image from oracle/docker-images the first time on a machine (some 30 to 40
+minutes; the image of gvenzl has AL32UTF8 only) and keeps the container `cobaltite-oracle-ja16sjis` on port
+1522, in `COBALTITE_ORACLE_JA16SJIS`. `tools/oracle-test.sh` starts it too with `COBALTITE_ORACLE_JA16SJIS=start`;
+without that database those tests are skipped.
 
 The tests of the database run at once, not one after another. Each program of `tests/oracle` makes and drops
 its own tables (`CBL_...`), and the tests that run the programs do them on up to 16 threads, the programs
