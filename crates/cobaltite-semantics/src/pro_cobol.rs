@@ -147,9 +147,7 @@ pub(crate) fn refuse_q_quotes(model: &mut Model) {
         let mut found = Vec::new();
         let mut stack = vec![p.node.clone()];
         while let Some(node) = stack.pop() {
-            let is_other = !Rc::ptr_eq(&node, &p.node) && programs.contains(&Rc::as_ptr(&node));
-            // Only statements of the procedure division are executed (cobaltite_ir), as BEGIN DECLARE SECTION is not.
-            if is_other || ["identificationDivision", "environmentDivision", "dataDivision"].iter().any(|d| node.is_node_named(d)) {
+            if !Rc::ptr_eq(&node, &p.node) && programs.contains(&Rc::as_ptr(&node)) {
                 continue;
             }
             if node.is_node_named("execSQLStatement") {

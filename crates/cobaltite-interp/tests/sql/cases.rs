@@ -741,6 +741,14 @@ fn q_quotes_of_pro_cobol() {
     for sql in ["SELECT Q || 'x' INTO :NAME FROM T", "SELECT A INTO :NAME FROM T WHERE B = 'q'", "SELECT A INTO :NAME FROM T Q WHERE Q.B = 'x'"] {
         assert!(lowered_with(&source(&format!("SQL{{{sql}}}.")), Some(OracleOptions::default())).is_ok(), "{sql}");
     }
+    // In the data division too, also in a Declare Section: the tokens split the literal there as well.
+    let table = "EXEC SQL DECLARE T TABLE (B VARCHAR2(5) DEFAULT q'[x]') END-EXEC.";
+    let section = format!("EXEC SQL BEGIN DECLARE SECTION END-EXEC.\n01 H PIC X(5).\n{table}\nEXEC SQL END DECLARE SECTION END-EXEC.");
+    for data in [table.to_string(), section] {
+        let text = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{DATA}\n{data}\nPROCEDURE DIVISION.\nSTOP RUN.\n");
+        let errors = lowered_with(&text, Some(OracleOptions::default())).map(|p| p[0].to_string()).unwrap_err();
+        assert!(errors.iter().any(|e| e.starts_with(why)), "{data}: {errors:?}");
+    }
 }
 
 #[test]
