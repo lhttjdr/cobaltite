@@ -1150,6 +1150,12 @@ paragraph (`:TAG:-SQL-ERROR-00.`), and where it stands alone (`:CLAUSES:`) it is
 REPLACING puts there (tests `placeholder_paragraph_names` and `issue_66_and_54_replacing` in
 crates/cobaltite-parser/tests/issues.rs).
 
+`REPLACING` and `REPLACE` match text character for character, and two codes of one character are two characters (T0281).
+- Example: ≒ at X'8790' (NEC row 13) and at X'81E0' (JIS X 0208) of Shift_JIS, or 纊 at X'ED40' and X'FA5C'. Decoding gives one character of Unicode for each pair, so the reader keeps the code of each such character, and pseudo-text, words and literals with it in one code do not match library text with the other, also with `LEADING` and `TRAILING`.
+- Micro Focus: COPY (HRLHLHCOMP02) and REPLACE (HRLHLHCOMP03) match "if, and only if, ... equal, character for character"; two representations of a character are not taken as equivalent (HRLHLHDBCS01S007). IBM Enterprise COBOL 6.4 Language Reference p.702 says the same. The search is in [evidence.md](evidence.md#two-code-characters).
+- Text which is not read from a file (an editor) has only the character of Unicode, and files read in different encodings have codes which cannot be compared: there the text decides.
+- Tests: crates/cobaltite-parser/tests/two_codes.rs.
+
 Sections with `USE FOR DEBUGGING` are only performed with `--debugging`, as with `COB_SET_DEBUG=1` for
 GnuCOBOL and the run-time option `DEBUG` for IBM. `cobaltite java` leaves them out, as there is no such switch for Java. What `DEBUG-ITEM` has is the rule `debug-item`. The
 manual of IBM does not say how `DEBUG-LINE` has the line, nor how long `DEBUG-CONTENTS` is. We put the

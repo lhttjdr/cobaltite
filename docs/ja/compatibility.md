@@ -762,6 +762,12 @@ Micro Focus については、その Language Reference によります：
 
 次の行に続く定数は、72 桁目までのすべての空白を含みます。エディタが空白を取り除いたためにファイルにそれがない場合でも同様です。VARIABLE 形式では cobc 3.2 と同じく 250 桁目です。その後のテキストはプログラムテキストではなく、GC は無視し、その他の方言は拒否します（[input.md](input.md#ソースのエンコーディング)）。`REPLACING` と `REPLACE` は、IBM のマニュアルに従い、`D` がないものとしてデバッグ行の語を見つけます。GnuCOBOL 以外のすべての方言でも同様です：cobc 3.2 ではこれらの行は注記です。`cobaltite run` と `java` は、プログラムが `WITH DEBUGGING MODE` であればそれらを実行します。cobc では、この句はファイル内でその後に続くすべてのプログラムにも適用されます。`REPLACING` と `REPLACE` が比較する原文では、規格（4.2.1、分離符）と Micro Focus の言語リファレンスのとおり、ハイフンは分離符ではありません：`==AB1234==` は `AB1234-NAME` の中では一致しません。かっことコロンは分離符なので、Micro Focus の部分語置換の例のとおり、`==(TAG)==` のような仮原文は `(TAG)-WEEK` の中で一致します。登録集原文では、部分語置換のためにコロンで囲んだプレースホルダー（`:TAG:-NAME` の `:TAG:`）を置けます（Visual COBOL 11.0 の HRLHLHCOMP02、"The COPY Statement"）：語の一部として扱い、段落名でも同様です（`:TAG:-SQL-ERROR-00.`）。単独で置いた場合は（`:CLAUSES:`）、REPLACING がそこに入れるテキストとして扱います（テスト `placeholder_paragraph_names` と `issue_66_and_54_replacing`、crates/cobaltite-parser/tests/issues.rs）。
 
+`REPLACING` と `REPLACE` は文字ごとに原文を照合し、1 つの文字の 2 つのコードは 2 つの文字です（T0281）。
+- 例：Shift_JIS の ≒ は X'8790'（NEC 13 区）と X'81E0'（JIS X 0208）、纊 は X'ED40' と X'FA5C' です。デコードすると各組は Unicode の 1 文字になるので、読み込み時にこうした文字のコードを保持し、一方のコードを含む仮原文・語・定数は、もう一方のコードを含む登録集原文と一致しません。`LEADING` と `TRAILING` も同様です。
+- Micro Focus：COPY（HRLHLHCOMP02）と REPLACE（HRLHLHCOMP03）は "if, and only if, ... equal, character for character" のときだけ一致し、1 つの文字の 2 つの表現は等価とみなされません（HRLHLHDBCS01S007）。IBM Enterprise COBOL 6.4 言語リファレンス p.702 も同じです。調査記録は [evidence.md](evidence.md#two-code-characters) にあります。
+- ファイルから読み込まれていないテキスト（エディタ）は Unicode の文字しか持たず、異なるエンコーディングで読み込んだファイルのコードは比較できません：その場合はテキストで判断します。
+- テスト：crates/cobaltite-parser/tests/two_codes.rs。
+
 `USE FOR DEBUGGING` を持つ節は、`--debugging` を付けた場合にだけ実行されます。GnuCOBOL の `COB_SET_DEBUG=1`、IBM の実行時オプション `DEBUG` に相当します。`cobaltite java` はこれらの節を省きます。Java にはそのようなスイッチがないためです。`DEBUG-ITEM` が持つ内容は規則 `debug-item` です。IBM のマニュアルは、`DEBUG-LINE` が行をどのように持つか、`DEBUG-CONTENTS` の長さがどれだけかを示していません。ここでは行を前ゼロ付きで入れ、`DEBUG-CONTENTS` には 30 文字を入れます。次の場合には cobc 3.2 の動作に従いません。誤りに違いないためです：
 
 - cobc では `LENGTH OF DEBUG-ITEM` が常に 86 で、ある項目について `DEBUG-CONTENTS` がそれより長い場合も同様です。

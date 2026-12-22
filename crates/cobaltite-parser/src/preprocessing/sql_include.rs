@@ -99,9 +99,17 @@ impl SqlInclude {
         &self.problems
     }
 
-    /// The codes of the characters of the members read which the encoding has more than one code for.
-    pub fn source_bytes(&self) -> &cobaltite_core::sources::SourceBytes {
-        &self.bad_bytes.codes
+    /// The codes of the characters of the members read which the encoding has more than one code for,
+    /// and of the other files whose codes it shares ([`Self::with_codes`]).
+    pub fn source_bytes(&self) -> cobaltite_core::sources::SourceBytes {
+        self.bad_bytes.codes.borrow().clone()
+    }
+
+    /// Notes the codes of the members it reads in these, which the other stages of the parse share
+    /// ([`crate::tokens::cobol_tokens_with_codes`]).
+    pub fn with_codes(mut self, codes: crate::bad_bytes::SharedCodes) -> Self {
+        self.bad_bytes.codes = codes;
+        self
     }
 
     /// The bytes of the members which are no character of the encoding, each with the token of its

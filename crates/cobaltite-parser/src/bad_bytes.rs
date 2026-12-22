@@ -8,6 +8,7 @@
 //! identification area they cannot change what runs, and are only a warning (the PM's decision of
 //! 2026-12-23: old code often has garbled comments). Parsing and checking only warn. In every dialect.
 
+use std::cell::RefCell;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -29,9 +30,16 @@ pub(crate) struct MemberBytes {
     told: HashSet<PathBuf>,
     pub(crate) found: Vec<(Option<TokenRef>, String)>,
     /// By the names which the splitters of the members give their positions
-    /// ([`LineSplitter::for_file`]), each in the encoding the member was read in.
-    pub(crate) codes: SourceBytes,
+    /// ([`LineSplitter::for_file`]), each in the encoding the member was read in. Shared with the
+    /// replacing phrases, which compare codes.
+    pub(crate) codes: SharedCodes,
 }
+
+/// The codes of the files of one parse, the source and the members read so far, shared by the
+/// stages which read the members and the phrases of COPY REPLACING and REPLACE, which compare the
+/// codes of what they match (two codes are two characters, T0281). A member is read before its
+/// first token comes, so its codes are there when a phrase meets its words.
+pub type SharedCodes = Rc<RefCell<SourceBytes>>;
 
 impl MemberBytes {
     /// Reads a member as [`cobaltite_core::util::read_source_file_with`] does, to the same text,
@@ -43,7 +51,7 @@ impl MemberBytes {
         let _own = InOwnEncoding::enter(Some(file)).map_err(std::io::Error::other)?;
         let (text, read) = cobaltite_core::util::read_source_file_checked(file, cuts_ctrl_z)?;
         let bad = read.bad;
-        self.codes.add(Some(&canonical_name(file)), read.codes);
+        self.codes.borrow_mut().add(Some(&canonical_name(file)), read.codes);
         if !bad.is_empty() && self.told.insert(file.to_path_buf()) {
             let columns = crate::tokens::columns_for(project, Some(file), dialect);
             let splitter = LineSplitter::for_file(file, &text, line_endings::choices()).with_column_rule(columns);
