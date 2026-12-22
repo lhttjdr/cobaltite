@@ -861,6 +861,7 @@ name = "cobaltite-runtime"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "cobaltite-core",
  "cobaltite-rules",
  "num-bigint",
  "num-traits",

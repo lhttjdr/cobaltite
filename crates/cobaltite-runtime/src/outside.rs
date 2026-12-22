@@ -5,7 +5,6 @@
 //! unchanged (a name in Shift_JIS is those bytes), on Windows the UTF-8 of their characters.
 
 use std::collections::BTreeMap;
-use std::ffi::OsString;
 
 use cobaltite_rules::Surroundings;
 
@@ -47,12 +46,6 @@ pub fn not_described(name: &str) -> String {
     )
 }
 
-/// A variable of this computer. `name` can have any characters.
-pub fn variable(name: &str) -> Option<OsString> {
-    let is_name = !name.is_empty() && !name.contains(['=', '\0']);
-    is_name.then(|| std::env::var_os(name)).flatten()
-}
-
 /// The value of the variable of this computer with the name of these bytes, as bytes: on UNIX those which the system
 /// has; on Windows the UTF-8 of the name and of the value, which has to be Unicode.
 pub fn os_variable(name: &[u8]) -> Result<Option<Vec<u8>>, String> {
@@ -67,7 +60,7 @@ pub fn os_variable(name: &[u8]) -> Result<Option<Vec<u8>>, String> {
     #[cfg(not(unix))]
     {
         let Ok(text) = std::str::from_utf8(name) else { return Ok(None) };
-        match std::env::var_os(text).map(OsString::into_string) {
+        match std::env::var_os(text).map(std::ffi::OsString::into_string) {
             None => Ok(None),
             Some(Ok(value)) => Ok(Some(value.into_bytes())),
             Some(Err(value)) => Err(format!("not supported: the value of the environment variable {text}, {value:?}, which is not Unicode")),
@@ -150,20 +143,9 @@ impl Changed {
         self.line = Some(line);
     }
 
-    /// DISPLAY UPON ENVIRONMENT-NAME, with the name as text (compiled programs).
-    pub fn set_name(&mut self, name: String) {
-        self.set_name_bytes(name.into_bytes());
-    }
-
     /// DISPLAY UPON ENVIRONMENT-NAME, with the bytes of the name.
     pub fn set_name_bytes(&mut self, name: Vec<u8>) {
         self.name = Some(name);
-    }
-
-    /// The name which [`set_name`](Self::set_name) has chosen, or an empty one, as text: compiled programs give
-    /// UTF-8.
-    pub fn name(&self) -> String {
-        String::from_utf8_lossy(&self.name_bytes()).into_owned()
     }
 
     /// The bytes of the name which [`set_name_bytes`](Self::set_name_bytes) has chosen, or none.
@@ -171,20 +153,9 @@ impl Changed {
         self.name.clone().unwrap_or_default()
     }
 
-    /// The name chosen for SET of the value, if there is one.
-    pub fn name_to_set(&self) -> Option<String> {
-        self.name_bytes_to_set().map(|n| String::from_utf8_lossy(&n).into_owned())
-    }
-
     /// The bytes of the name chosen for SET of the value, if there is one.
     pub fn name_bytes_to_set(&self) -> Option<Vec<u8>> {
         self.name.clone().filter(|n| !n.is_empty())
-    }
-
-    /// The value of the variable `name`: one which a program has set, or else what `outside`
-    /// gives.
-    pub fn value(&self, name: &str, outside: impl FnOnce(&str) -> Result<Option<Vec<u8>>, String>) -> Result<Option<Vec<u8>>, String> {
-        self.value_of(name.as_bytes(), |_| outside(name))
     }
 
     /// The value of the variable of the bytes `name`: one which a program has set, or else what `outside` gives.
@@ -194,11 +165,6 @@ impl Changed {
             Some(value) => Ok(Some(value.clone())),
             None => outside(name),
         }
-    }
-
-    /// Sets the variable `name` to `value`.
-    pub fn set_variable(&mut self, name: &str, value: Vec<u8>, surroundings: Surroundings) -> Result<(), String> {
-        self.set_variable_of(name.as_bytes(), name, value, surroundings)
     }
 
     /// Sets the variable of the bytes `name`, whose characters are `shown`, to `value`.

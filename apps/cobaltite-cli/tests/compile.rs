@@ -49,7 +49,6 @@ fn shown(o: &Output) -> String {
     format!("exit {:?}\n--- out\n{}--- errors\n{}", o.status.code(), String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))
 }
 
-/// The files in a folder, with what they have.
 /// On UNIX, the first name in `<name>.disk`, hexadecimal bytes on each line, which no file in `folder` has: the names
 /// of files go to the system as the bytes of the program (docs/input.md, "The encoding of the source").
 fn names_on_disk(name: &str, folder: &Path) -> Option<String> {
@@ -62,6 +61,7 @@ fn names_on_disk(name: &str, folder: &Path) -> Option<String> {
     text.lines().map(str::trim).filter(|l| !l.is_empty()).find(|l| !there.contains(&hex(l))).map(String::from)
 }
 
+/// The files in a folder, with what they have.
 fn files(folder: &Path) -> Vec<(std::ffi::OsString, Vec<u8>)> {
     let mut all: Vec<_> = fs::read_dir(folder).unwrap().flatten().map(|e| (e.file_name(), fs::read(e.path()).unwrap())).collect();
     all.sort();

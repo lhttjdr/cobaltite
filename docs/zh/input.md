@@ -153,7 +153,8 @@ WS-RATE = 1.0825
 - 适用于 CALL 和 CANCEL（程序或入口点）、INVOKE（方法）、ASSIGN 中文件的名字、环境变量的名字和值、"respondsTo"、"implements" 以及 Callback 和 SortedCollection 的方法所取的名字，以及 ENABLE 和 DISABLE 的 KEY。
 - 在 UNIX 上，文件名按程序的字节原样交给文件系统：Shift_JIS 的 `ASSIGN "データ.txt"` 打开名字为 X'8366815B835E2E747874' 的文件，而不是 UTF-8 的名字。在 Windows 上文件系统得到的是字符。字节仍会被检查：不是该编码字符的字节会被拒绝。
 - 程序在环境变量中设置的路径（Micro Focus 的文件名映射会读取它，BKFHFHNAMEU002）也一样。来自运行环境的路径与名字的其余部分按字节拼接。
-- 在 UNIX 上，环境变量的名字和值也是字节：`DISPLAY "dd_日本" UPON ENVIRONMENT-NAME`、ACCEPT FROM ENVIRONMENT，以及文件名映射查找的变量（`dd_` 加元素、COBDATA、MFEXTMAP、COBDIR）都使用程序的字节。COBDATA 的各个文件夹（HRENRHENVV01）按这些字节探测，mfextmap.dat（BKFHFHNAMES016、BKFHFHNAMES017）也按这些字节读取，其内容同样是字节。
+- 在 UNIX 上，环境变量的名字和值也是字节：`DISPLAY "dd_日本" UPON ENVIRONMENT-NAME`、ACCEPT FROM ENVIRONMENT，以及文件名映射查找的变量（`dd_` 加元素、COBDATA、MFEXTMAP、COBDIR）都使用程序的字节。COBDATA 的各个文件夹（HRENRHENVV01）按这些字节探测，mfextmap.dat（BKFHFHNAMES016、BKFHFHNAMES017）也按这些字节读取，其内容同样是字节。在 Windows 上名字是 UTF-8，因此那里的 mfextmap.dat 按 UTF-8 匹配。
+- 分隔符、`$`、运行时配置中的引号和转义字符（`filename_quote_char`、`filename_escape_char`）以及忽略大小写的字母，只在该编码的字符开头处识别：Shift_JIS 字符的第二个字节，例如 表 的 X'5C' 或 タ 的 X'5E'，都不算。
 - 在语句执行任何操作之前拒绝：含有不是该编码字符的字节的名字，例如 Shift_JIS 中的 `CALL X"81FD"`：`not supported: the name of the program: bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read`。消息中会指出数据项（`the name of the program in N`），以及环境变量和文件。
 - 编译后的程序（`cobaltite compile`）以同样方式读取，并以同样的消息拒绝同样的名字：源文件的编码写入程序中。测试用例为 `apps/cobaltite-cli/tests/compile` 中的 `names-shift-jis-mf`（以字面量和数据项对日文 PROGRAM-ID 和 ENTRY 的 CALL 与 CANCEL，ASSIGN 中的文件）和 `names-shift-jis-oo-mf`（日文 METHOD-ID 的 INVOKE，类的文件）。
 - 尚未支持：CD 区域中队列和终端的名字（通信模块仍按 UTF-8 传递）；`cobaltite java`。

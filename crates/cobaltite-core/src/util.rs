@@ -291,6 +291,39 @@ pub fn decode_strict_with(bytes: &[u8], encoding: Option<&str>) -> Result<String
     }
 }
 
+/// The characters of bytes in the encoding, in order, each with its bytes: the shortest run of up to 4 bytes which
+/// the decoder of the encoding (as [`decode_strict_with`]) reads as one character; a byte which starts none is one by
+/// itself, without a character. For names whose bytes are matched against ASCII separators, quotes, escapes and
+/// letters, where the second byte of a character of Shift_JIS can be one of them: 表 is X'955C', タ X'835E', ポ
+/// X'837C', ア X'8341'.
+pub fn characters_with(bytes: &[u8], encoding: Option<&str>) -> Vec<(std::ops::Range<usize>, Option<char>)> {
+    let mut all = Vec::new();
+    let mut i = 0;
+    while i < bytes.len() {
+        let one = (1..=4.min(bytes.len() - i)).find_map(|n| {
+            let text = decode_strict_with(&bytes[i..i + n], encoding).ok()?;
+            let mut chars = text.chars();
+            match (chars.next(), chars.next()) {
+                (Some(c), None) => Some((n, c)),
+                _ => None,
+            }
+        });
+        let (n, c) = one.map_or((1, None), |(n, c)| (n, Some(c)));
+        all.push((i..i + n, c));
+        i += n;
+    }
+    all
+}
+
+/// Whether each byte starts a character of the encoding, as [`characters_with`] has them.
+pub fn character_starts_with(bytes: &[u8], encoding: Option<&str>) -> Vec<bool> {
+    let mut starts = vec![false; bytes.len()];
+    for (range, _) in characters_with(bytes, encoding) {
+        starts[range.start] = true;
+    }
+    starts
+}
+
 /// Bytes of a source file which are no character of its encoding, and where they are.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BadSourceBytes {
@@ -721,6 +754,27 @@ mod tests {
         assert_eq!(encode_with("\u{4E2D}\u{0E01}", Some("Shift_JIS")), Err('\u{0E01}'));
         assert!(is_utf8(None) && is_utf8(Some("utf8")) && is_utf8(Some("UTF-8")));
         assert!(!is_utf8(Some("Shift_JIS")) && !is_utf8(Some("latin1")) && !is_utf8(Some("ascii")));
+    }
+
+    /// The characters of names in Shift_JIS, EUC-JP and UTF-8, whose second bytes are not those of ASCII: 表 X'955C'
+    /// (`\`), データ with タ X'835E' (`^`), ポ X'837C' (`|`), ア X'8341' and ヂ X'8361' (`A`, `a`).
+    #[test]
+    fn characters_of_names() {
+        let of = |bytes: &[u8], encoding| characters_with(bytes, encoding).into_iter().map(|(r, c)| (r.len(), c)).collect::<Vec<_>>();
+        let sjis = Some("Shift_JIS");
+        assert_eq!(of(b"\x95\x5C.dat", sjis), [(2, Some('表')), (1, Some('.')), (1, Some('d')), (1, Some('a')), (1, Some('t'))]);
+        assert_eq!(of(b"\x83\x66\x81\x5B\x83\x5E", sjis), [(2, Some('デ')), (2, Some('ー')), (2, Some('タ'))]);
+        assert_eq!(of(b"\x83\x7C|", sjis), [(2, Some('ポ')), (1, Some('|'))]);
+        assert_eq!(of(b"\x83\x41\x83\x61", sjis), [(2, Some('ア')), (2, Some('ヂ'))]);
+        // A first byte without its second, and a byte of no character.
+        assert_eq!(of(b"\x83/\xA0", sjis), [(1, None), (1, Some('/')), (1, None)]);
+        assert_eq!(character_starts_with(b"\x95\x5C\\", sjis), [true, false, true]);
+        let euc = Some("EUC-JP");
+        let three = of(b"\xC9\xBD/\x8F\xB0\xA1", euc);
+        assert_eq!(three[..2], [(2, Some('表')), (1, Some('/'))]);
+        assert!(three.len() == 3 && three[2].0 == 3 && three[2].1.is_some(), "{three:?}");
+        assert_eq!(of("表/x".as_bytes(), None), [(3, Some('表')), (1, Some('/')), (1, Some('x'))]);
+        assert_eq!(of(b"\xE8\xA1", None), [(1, None), (1, None)]);
     }
 }
 

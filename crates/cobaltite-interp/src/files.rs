@@ -180,8 +180,14 @@ impl<'a> Machine<'a> {
                 None
             })
         };
-        let shown = |bytes: &[u8]| shown_os_name(bytes, |b| program.name_of_bytes(b));
-        let located = files::assigned_os_path(&os_name(bytes, &name), file.mapping, &value, &shown);
+        // On UNIX the names are the bytes of the program, whose characters the decoder of the encoding tells; on
+        // Windows UTF-8.
+        let system = if cfg!(unix) { program.source_encoding.as_deref() } else { None };
+        let starts = |b: &[u8]| cobaltite_core::util::character_starts_with(b, system);
+        let bytes_of = |c: char| cobaltite_core::util::encode_with(&c.to_string(), system).ok();
+        let shown = |b: &[u8]| shown_os_name(b, |b| program.name_of_bytes(b));
+        let names = files::SystemNames { starts: &starts, bytes_of: &bytes_of, shown: &shown };
+        let located = files::assigned_os_path(&os_name(bytes, &name), file.mapping, &value, &names);
         if let Some(why) = refused.into_inner() {
             return Err(Problem::Text(why));
         }
@@ -595,3 +601,4 @@ fn pass(taken: Option<(files::Device, Vec<u8>)>, out: &mut dyn io::Write, errors
         None => Ok(()),
     }
 }
+

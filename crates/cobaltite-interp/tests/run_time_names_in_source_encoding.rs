@@ -203,14 +203,28 @@ fn run_time_names_cobdata_with_japanese_folders_hrenrhenvv01() {
         let (first, second) = (dir.join(on_disk("甲", encoding)), dir.join(on_disk("日本", encoding)));
         std::fs::create_dir_all(&first).unwrap();
         std::fs::write(second.join(on_disk("データ.txt", encoding)), b"xyz").unwrap();
-        let source = format!(
-            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO \"データ.txt\" FILE STATUS S.\n\
+        // 表 is X'955C' in Shift_JIS: its second byte is no separator, so 表.dat is looked for in COBDATA too.
+        std::fs::write(second.join(on_disk("表.dat", encoding)), b"uvw").unwrap();
+        let source = |file: &str| format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO \"{file}\" FILE STATUS S.\n\
              DATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X(3).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n\
              PROCEDURE DIVISION.\n    DISPLAY \"COBDATA\" UPON ENVIRONMENT-NAME\n    DISPLAY \"{d}/甲:{d}/日本\" UPON ENVIRONMENT-VALUE\n\
              \x20   OPEN INPUT F\n    DISPLAY S\n    READ F\n    DISPLAY R\n    CLOSE F\n    STOP RUN.\n",
             d = dir.display()
         );
-        assert_eq!(shown(&[&source], encoding), "00\nxyz\n", "{encoding}");
+        assert_eq!(shown(&[&source("データ.txt")], encoding), "00\nxyz\n", "{encoding}");
+        assert_eq!(shown(&[&source("表.dat")], encoding), "00\nuvw\n", "{encoding}");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// A message of the filename mapping names the file in the characters of the source, and its own text stays: the
+/// last element $表 of 日本/$表, with $ and not mapped, is refused (BKFHFHNAMEU002, HHFLCHNAME06).
+#[cfg(unix)]
+#[test]
+fn run_time_names_messages_of_the_mapping_in_japanese_bkfhfhnameu002() {
+    for encoding in ENCODINGS {
+        let shown = shown(&[&writer("\"日本/$表\"", "")], encoding);
+        assert!(shown.starts_with("not supported: the file 日本/$表, whose last element $表 has $ and is not mapped"), "{encoding}: {shown}");
     }
 }
