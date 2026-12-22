@@ -1,0 +1,8 @@
+format = 1
+# Answers for nchar-plane16-picn.cbl: U+100041, as the database gives it.
+environment = { NLS_LANG = "JAPANESE_JAPAN.JA16SJIS", NLS_NCHAR = "AL16UTF16" }
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "SELECT UNISTR('\\DBC0\\DC41') INTO :TXT FROM DUAL"
+rows = [["\U00100041"]]

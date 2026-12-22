@@ -210,6 +210,9 @@ pub struct Session<P = ()> {
     /// The full text of the message of the last error, which CALL "SQLGLM" gives (Pro*COBOL
     /// Programmer's Guide 10.2, 8-9).
     pub last_message: Option<String>,
+    /// That message as the database gave it, in the bytes of the character set of the connection
+    /// (`Ending::message_chars`), if it did.
+    pub last_message_chars: Option<database::Chars>,
     /// The text of the most recently parsed SQL statement and its function code, which
     /// CALL "SQLGLS" gives (Pro*COBOL Programmer's Guide 10.2, 8-16).
     pub last_statement: Option<(String, i32)>,
@@ -267,6 +270,7 @@ impl<P> Default for Session<P> {
             begun: std::collections::HashSet::new(),
             connection: Some(None),
             last_message: None,
+            last_message_chars: None,
             last_statement: None,
         }
     }
@@ -312,12 +316,6 @@ pub fn context_in(kind: &Kind, bytes: &[u8]) -> Result<u64, String> {
 }
 
 impl<P> Session<P> {
-    /// Whether its database takes and gives the bytes of host variables in the character set of
-    /// NLS_LANG (`Database::carries_bytes`), so that the escapes of its texts stand for bytes.
-    pub fn carries_bytes(&self) -> bool {
-        self.database.as_ref().is_some_and(|d| d.carries_bytes())
-    }
-
     /// CALL "SQLROWIDGET" USING context rowid: puts into the universal ROWID `rowid` that of the
     /// last row inserted, updated or selected in the runtime context `context` (0, which is no
     /// handle, stands for the default one in `last_rowids`). Both "must be declared and allocated
@@ -1112,7 +1110,7 @@ fn is_value(wanted: &Cell, value: &Option<String>) -> bool {
         (Cell::Value(_), None) => false,
         (Cell::Value(Value::Number(n)), Some(v)) => Decimal::parse(v.trim()).is_some_and(|v| v.compare(*n).is_eq()),
         (Cell::Value(Value::Text(t)), Some(v)) => t.trim_end_matches(' ') == v.trim_end_matches(' '),
-        (Cell::Value(Value::Bytes(_)), _) => unreachable!("there are none in a description"),
+        (Cell::Value(Value::Bytes(_) | Value::Chars(_)), _) => unreachable!("there are none in a description"),
         (Cell::Datetime(d), Some(v)) => d.iso() == v.trim_end_matches(' '),
         (Cell::Datetime(_), None) => false,
         // The database takes a text of Table 2-6 or a number for a BOOLEAN (SQL Language Reference 23,
@@ -1259,52 +1257,6 @@ fn variable<'d>(description: &'d Description, name: &str) -> Option<Option<&'d s
     found.map(|(_, v)| v.as_deref())
 }
 
-/// A character of the private use planes 15 and 16, which stand for bytes of JA16SJIS and
-/// JA16EUC inside Cobaltite where it carries the bytes of host variables
-/// ([`nls::Charset::decode_exact`]).
-fn is_private_plane(c: char) -> bool {
-    u32::from(c) >= 0xF0000
-}
-
-/// Why such a character is refused where it does not stand for bytes.
-fn private_plane(c: char, set: &str, what: &str) -> String {
-    format!(
-        "not supported: the character U+{:04X} in {what}, of the private use planes 15 and 16, which Cobaltite uses for bytes of {set}, the \
-         character set of NLS_LANG, which are no character of it or not its only code (Database Globalization Support Guide 19, GUID-372A5104)",
-        u32::from(c)
-    )
-}
-
-/// With NLS_LANG of JA16SJIS or JA16EUC, a text of the answers of the description with a
-/// character of the private use planes 15 and 16, which would be taken for bytes (see
-/// [`is_private_plane`]): why it is refused.
-pub(crate) fn private_planes_in_answers(d: &Description) -> Option<String> {
-    let (set, charset) = client_charset_of(d, false).ok().flatten()?;
-    if !charset.escapes() {
-        return None;
-    }
-    let text_of = |v: &Value| match v {
-        Value::Text(t) => t.chars().find(|&c| is_private_plane(c)),
-        _ => None,
-    };
-    let cell = |c: &Cell| match c {
-        Cell::Value(v) => text_of(v),
-        _ => None,
-    };
-    let rows = |rows: &[Vec<Cell>]| rows.iter().flatten().find_map(cell);
-    let message = |e: &Ending| e.message.as_deref().and_then(|m| m.chars().find(|&c| is_private_plane(c)));
-    let found = d.sql.iter().find_map(|a| {
-        a.with.iter().find_map(|(_, c)| cell(c))
-            .or_else(|| a.rows.as_deref().and_then(rows))
-            .or_else(|| a.sets.iter().find_map(|(_, v)| v.as_ref().and_then(text_of)))
-            .or_else(|| a.opens.iter().find_map(|(_, r)| rows(&r[..])))
-            .or_else(|| a.result_sets.iter().find_map(|r| rows(&r[..])))
-            .or_else(|| message(&a.ending))
-    });
-    let found = found.or_else(|| d.other_sql.as_ref().and_then(message))?;
-    Some(private_plane(found, &set, "the answers of the description"))
-}
-
 /// See [`Executing::national_sent`].
 fn national_sent(set: &str, c: nls::Charset, text: &str, name: &str) -> Result<(), String> {
     match text.chars().find(|&ch| !c.has(ch)) {
@@ -1318,17 +1270,29 @@ fn national_sent(set: &str, c: nls::Charset, text: &str, name: &str) -> Result<(
     }
 }
 
-/// See [`Executing::national_got`].
-fn national_got(set: &str, c: nls::Charset, text: &str, name: &str) -> Result<(), String> {
-    match text.chars().find_map(|ch| c.escaped(ch)) {
-        Some(code) => Err(format!(
-            "not supported: the bytes X'{}' which the database gives for {name}, a PIC N host variable, which are no character \
-             of {set}, the character set of NLS_LANG, or one which has other bytes, so that the national character is not known \
-             ({CHARSET_PAGES})",
-            nls::hex(&code)
-        )),
-        None => Ok(()),
+/// See [`Executing::chars_got`]: the characters of the bytes `chars` of a text of the database,
+/// in the set of NLS_LANG (`None`: UTF-8), strictly.
+fn text_received(set: Option<(String, nls::Charset)>, chars: &Chars, name: &str) -> Result<String, String> {
+    let Some((set, c)) = set else {
+        return String::from_utf8(chars.0.clone()).map_err(|e| format!("the Oracle client gave a text for {name} which is not UTF-8: {e}"));
+    };
+    let refused = |what: String| {
+        Err(format!(
+            "not supported: the bytes {what} which the database gives for {name}, which are no character of {set}, the character set \
+             of NLS_LANG, or one which has other bytes, so that the character is not known ({CHARSET_PAGES})"
+        ))
+    };
+    let text = match c.decode(&chars.0) {
+        Ok(text) => text,
+        Err(_) => return refused(format!("X'{}'", nls::hex(&chars.0))),
+    };
+    if let Some((code, _, _)) = c.first_changed(&chars.0) {
+        return refused(format!("X'{}'", nls::hex(&code)));
     }
+    if text.contains('\u{FFFD}') && c.replaces_no_character() {
+        return refused(format!("in X'{}'", nls::hex(&chars.0)));
+    }
+    Ok(text)
 }
 
 /// See [`Executing::client_charset`].
@@ -1350,24 +1314,22 @@ fn client_charset_of(description: &Description, national: bool) -> Result<Option
 /// The start of the message of an error of Pro*COBOL with at most `limit` bytes in the character
 /// set of the client, that of NLS_LANG (Pro*COBOL Programmer's Guide 12.2, 4-33), cut before a
 /// character: what SQLERRMC gets, with SQLERRML its length (19, 8.3.4.4, 8-11), and MSG-TEXT of
-/// CALL "SQLGLM", with MSG-LENGTH (10.2, 8-9, 8-10). `exact`: the message came from a database
-/// which carries bytes ([`Session::carries_bytes`]), whose escapes go back to their bytes.
-/// As [`message_start_in`] with the escapes of a database which carries bytes; for the compiled
-/// programs, which do not yet pass [`Session::carries_bytes`].
-pub fn message_start(description: &Description, message: &str, limit: usize) -> Result<Vec<u8>, String> {
-    message_start_in(description, message, limit, true)
-}
-
-/// See [`message_start`].
-pub fn message_start_in(description: &Description, message: &str, limit: usize, exact: bool) -> Result<Vec<u8>, String> {
+/// CALL "SQLGLM", with MSG-LENGTH (10.2, 8-9, 8-10). `chars`: the message as the database gave
+/// it, in the bytes of the connection, which are cut as they are (`Ending::message_chars`);
+/// without them `message` is encoded strictly, as that of the answers of the description.
+pub fn message_start_in(description: &Description, message: &str, chars: Option<&database::Chars>, limit: usize) -> Result<Vec<u8>, String> {
+    if let Some(chars) = chars {
+        let set = if chars.0.is_ascii() { None } else { client_charset_of(description, false)?.map(|(_, c)| c) };
+        let (n, _) = nls::fitting(set, &chars.0, limit);
+        return Ok(chars.0[..n].to_vec());
+    }
     // Only a message which is not ASCII needs the character set.
     let charset = if message.is_ascii() { None } else { client_charset_of(description, false)? };
     let mut out = Vec::new();
     for c in message.chars() {
         let code = match &charset {
             _ if c.is_ascii() => vec![c as u8],
-            Some((set, _)) if !exact && is_private_plane(c) => return Err(private_plane(c, set, "the message of an error")),
-            Some((set, charset)) => charset.encode_char_exact(c).map_err(|ch| {
+            Some((set, charset)) => charset.encode_char(c).map_err(|ch| {
                 format!("not supported: the character {ch} (U+{:04X}) in the message of an error, which {set}, the character set of NLS_LANG, does not have", u32::from(ch))
             })?,
             None => {
@@ -1417,8 +1379,23 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return Ok(String::from_utf8_lossy(bytes).into_owned());
         }
         match self.client_charset(false)? {
+            // The bytes reach the database as they are ([`Executing::exact`]), but this text is
+            // parsed by Cobaltite, as SQL, and sent as its characters: a code which would not
+            // come back from its character is refused, as its bytes would be lost.
             Some((set, c)) if self.exact() => {
-                c.decode_exact(bytes).map_err(|why| Wrong::Text(format!("{name} has a text which is not of {set}, the character set of NLS_LANG: {why}")))
+                let text = c.decode(bytes).map_err(|why| Wrong::Text(format!("{name} has a text which is not of {set}, the character set of NLS_LANG: {why}")))?;
+                match c.first_changed(bytes) {
+                    Some((code, ch, _)) => wrong(format!(
+                        "not supported: the bytes X'{}' in {name}, which {set} reads as U+{:04X}, whose code is other bytes, in a text which \
+                         Cobaltite sends as its characters (Database Globalization Support Guide 19, GUID-372A5104)",
+                        nls::hex(&code),
+                        u32::from(ch)
+                    )),
+                    None if text.contains('\u{FFFD}') && c.replaces_no_character() => {
+                        wrong(format!("not supported: {name} has bytes which are no character of {set}, the character set of NLS_LANG, in a text which Cobaltite sends as its characters"))
+                    }
+                    None => Ok(text),
+                }
             }
             Some((set, c)) => {
                 let text = c.decode(bytes).map_err(|why| Wrong::Text(format!("{name} has a text which is not of {set}, the character set of NLS_LANG: {why}")))?;
@@ -1443,9 +1420,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// Pro*COBOL with a database which Cobaltite connects to in the character set of NLS_LANG, as
     /// OCI does: the bytes of host variables go to it as they are, and those of the database come
     /// back as they are; the database converts them where its character set is another
-    /// (Globalization Support Guide 19, GUID-372A5104). Inside, a code which would not come back
-    /// from its character is an escape ([`nls::Charset::decode_exact`]). Not so for the
-    /// interpreter of PL/SQL, which takes characters, nor for the answers of the description.
+    /// (Globalization Support Guide 19, GUID-372A5104): the values of host variables go as their
+    /// bytes ([`HostSent`]), and the texts of CHAR data come as theirs (`Value::Chars`). Not so
+    /// for the interpreter of PL/SQL, which takes characters, nor for the answers of the
+    /// description.
     fn exact(&self) -> bool {
         self.oracle && self.session.database.as_ref().is_some_and(|d| d.carries_bytes())
     }
@@ -1530,8 +1508,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     }
 
     fn host_bytes_of(&self, set: &str, c: nls::Charset, text: &str, name: &str) -> Done<Vec<u8>> {
-        let bytes = if self.exact() { c.encode_exact(text) } else { c.encode(text) };
-        bytes.map_err(|ch| {
+        c.encode(text).map_err(|ch| {
             Wrong::Text(format!(
                 "not supported: the character {ch} (U+{:04X}) for {name}, which {set}, the character set of NLS_LANG, does not have{}",
                 u32::from(ch),
@@ -1589,14 +1566,53 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         national_sent(&set, c, text, name).map_err(Wrong::Text)
     }
 
-    /// A PIC N host variable cannot hold bytes of the database which are no character of NLS_LANG
-    /// (escapes of [`nls::Charset::decode_exact`]).
-    fn national_got(&self, text: &str, name: &str) -> Done<()> {
-        if text.is_ascii() || !self.exact() {
-            return Ok(());
+    /// The characters of a text of CHAR data which the database gave as the bytes of NLS_LANG
+    /// (`Value::Chars`), for a host variable which takes characters: a number, PIC N, or an
+    /// external datatype of its own format. Strictly: bytes which are no character of the set,
+    /// or a code which is not the only one of its character, are refused, as the character which
+    /// a PIC N host variable would hold is not known then, while Pro*COBOL takes national data
+    /// in the character set of NLS_NCHAR (Pro*COBOL Programmer's Guide 12.2, 4-33, 4-34).
+    fn chars_got(&self, chars: &Chars, name: &str) -> Done<String> {
+        if let Some(text) = chars.ascii() {
+            return Ok(text.to_string());
         }
-        let Some((set, c)) = self.client_charset(false)? else { return Ok(()) };
-        national_got(&set, c, text, name).map_err(Wrong::Text)
+        text_received(self.client_charset(false)?, chars, name).map_err(Wrong::Text)
+    }
+
+    /// A value which the database gave, for a host variable which does not take the bytes of a
+    /// text as they are (see [`Executing::chars_got`]): `Value::Chars` becomes a text; any other
+    /// value stays.
+    fn as_received(&self, h: &Host<M::Place>, value: &Value) -> Done<Value> {
+        let Value::Chars(chars) = value else { return Ok(value.clone()) };
+        if self.takes_bytes(h) {
+            return Ok(value.clone());
+        }
+        Ok(Value::Text(self.chars_got(chars, &h.name)?))
+    }
+
+    /// The characters of a text of the database as its bytes, as they are shown in messages:
+    /// U+FFFD for a code which is no character of NLS_LANG (see [`database::Texts::shown`]).
+    fn shown(&self, chars: &Chars) -> String {
+        match chars.ascii() {
+            Some(t) => t.to_string(),
+            None => database::Texts(self.client_charset(false).ok().flatten().map(|(_, c)| c)).shown(chars),
+        }
+    }
+
+    /// Whether a host variable takes the bytes of a text as they are: PIC X and VARCHAR, and the
+    /// external datatypes of characters and RAW (Pro*COBOL Programmer's Guide 10.2, 4-4 to 4-8).
+    fn takes_bytes(&self, h: &Host<M::Place>) -> bool {
+        let place = match &h.value {
+            HostValue::Item(p) => p,
+            HostValue::Varying { text, .. } => text,
+        };
+        match &h.external {
+            Some(e) => e.kind.is_text() || e.kind.is_raw(),
+            None => {
+                let kind = self.m.kind(place);
+                !kind.is_national() && !matches!(kind, Kind::Number(_) | Kind::Floating(_) | Kind::Pointer(_))
+            }
+        }
     }
 
     /// For another precompiler than Pro*COBOL: see [`Executing::chars`].
@@ -1920,6 +1936,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         if let Some(message) = &result.ending.message {
             self.session.last_message = Some(message.clone());
+            self.session.last_message_chars = result.ending.message_chars.clone();
         }
         // The text of the SQL statement which CALL "SQLGLS" gives (Pro*COBOL Programmer's Guide
         // 10.2, 8-16).
@@ -2926,7 +2943,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // Here it holds the text of the ROWID, which a statement puts there filled with
                 // spaces, as the database gives a ROWID as a text (Table 4-7 on 4-14, note 6),
                 // and that text without the spaces goes back.
-                ExternalType::Rowid => HostSent::of_text(String::from_utf8_lossy(data).trim_end_matches(' ').to_string()),
+                // That text is ASCII, base 64 or `*` and base 64 (SQL Language Reference 23, "ROWID
+                // Pseudocolumn", "UROWID Data Type"): other bytes are refused, named.
+                ExternalType::Rowid => match data.iter().position(|b| !b.is_ascii()) {
+                    None => HostSent::of_text(String::from_utf8_lossy(data).trim_end_matches(' ').to_string()),
+                    Some(at) => {
+                        return wrong(format!(
+                            "not supported: the byte X'{:02X}' in {}, a host variable of ROWID, which holds the text of a ROWID, which is ASCII \
+                             (Pro*COBOL Programmer's Guide 10.2, 4-7; SQL Language Reference 23, \"ROWID Pseudocolumn\")",
+                            data[at],
+                            name()
+                        ))
+                    }
+                },
                 _ => self.sent_chars(data, name(), true)?,
             };
             return Ok(Some(text));
@@ -3006,13 +3035,27 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         Ok(out)
     }
 
+    /// The characters of bytes of a host variable which go to the database as they are: with a
+    /// database which takes them so ([`Executing::exact`]) they are only shown, for what is
+    /// recorded of the statement, and each code which is no character of the set is U+FFFD;
+    /// otherwise as [`Executing::chars`].
+    pub(super) fn sent_text(&self, bytes: &[u8], name: &str) -> Done<String> {
+        if !self.exact() || bytes.is_ascii() {
+            return self.chars(bytes, name);
+        }
+        match self.client_charset(false)? {
+            Some((_, c)) => Ok(c.decode_shown(bytes)),
+            None => Err(self.not_told(false, name)),
+        }
+    }
+
     /// What a host variable of characters sends: the bytes of `bytes` as they are, in the
     /// character set of NLS_LANG, in which Pro*COBOL sends them (Pro*COBOL Programmer's Guide
     /// 12.2, 4-33; GUID-372A5104), with the characters which they are ([`Executing::chars`],
     /// which refuses what is not taken). `trim`: without the spaces at the end, which is the same
     /// on the bytes, as X'20' is no part of a code of more bytes in the sets of NLS_LANG.
     fn sent_chars(&self, bytes: &[u8], name: &str, trim: bool) -> Done<HostSent> {
-        let text = self.chars(bytes, name)?;
+        let text = self.sent_text(bytes, name)?;
         let (text, bytes) = match trim {
             true => (text.trim_end_matches(' ').to_string(), &bytes[..bytes.iter().rposition(|&b| b != b' ').map_or(0, |i| i + 1)]),
             false => (text, bytes),
@@ -3218,13 +3261,18 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// `max` bytes, and its length into `length` (Pro*COBOL Programmer's Guide 11-6, 11-9,
     /// 11-10).
     fn sqlda_put_name(&mut self, address: &M::Place, max: &M::Place, length: &M::Place, j: u64, name: &str, what: &str) -> Done<()> {
+        // In the character set of NLS_LANG, as the text of host variables (4-33).
+        let name = self.host_bytes(name, what)?;
+        self.sqlda_put_name_bytes(address, max, length, j, &name, what)
+    }
+
+    /// The same with the bytes of the name.
+    fn sqlda_put_name_bytes(&mut self, address: &M::Place, max: &M::Place, length: &M::Place, j: u64, name: &[u8], what: &str) -> Done<()> {
         let most = self.sqlda_number(&max.occurrence(j))?;
         let addr = self.sqlda_number(&address.occurrence(j))?;
         if most < 0 {
             return wrong(format!("{what}: the length of its buffer is {most}"));
         }
-        // In the character set of NLS_LANG, as the text of host variables (4-33).
-        let name = self.host_bytes(name, what)?;
         if name.len() > most as usize {
             return wrong(format!(
                 "not supported: {what} is {} bytes, but its buffer has {most}: the manual does not tell what DESCRIBE puts there when the name is longer (Pro*COBOL Programmer's Guide 11-9)",
@@ -3235,7 +3283,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return wrong(format!("{what}: the address of its buffer is 0, and CALL \"SQLADR\" has not set it (Pro*COBOL Programmer's Guide 11-10)"));
         }
         let p = self.m.at_number_address(addr as u64, most as usize, Kind::Text, what)?;
-        self.m.bytes_mut_part(&p, 0, name.len())?.copy_from_slice(&name);
+        self.m.bytes_mut_part(&p, 0, name.len())?.copy_from_slice(name);
         self.set_place(&length.occurrence(j), &Value::Number(Decimal::new(name.len() as i128, 0)))
     }
 
@@ -3291,7 +3339,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         short(&s.text)
                     ));
                 };
-                self.sqlda_put_name(&d.name, &d.name_max, &d.name_len, j, &c.name, "the name of a select-list item")?;
+                match &c.name_chars {
+                    // As the database gave it, in the character set of NLS_LANG (4-33).
+                    Some(chars) => self.sqlda_put_name_bytes(&d.name, &d.name_max, &d.name_len, j, &chars.0, "the name of a select-list item")?,
+                    None => self.sqlda_put_name(&d.name, &d.name_max, &d.name_len, j, &c.name, "the name of a select-list item")?,
+                }
                 let code = (o.kind & 0x7FFF) as u16;
                 let typed = if nullable != 0 { code | 0x8000 } else { code };
                 self.set_place(&d.kind.occurrence(j), &number(typed as i16 as i128))?;
@@ -3467,20 +3519,31 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     // CHARF (96). "Oracle, using the lengths stored in SELDVLN, left-justifies
                     // CHAR or VARCHAR2 data, and right-justifies NUMBER data" (11-28).
                     1 | 8 | 96 => {
-                        let (text, right) = match value {
-                            Value::Text(t) => (t.clone(), false),
-                            Value::Number(n) => (written(*n), true),
+                        let size = len as usize;
+                        // A text of the database as its bytes, cut before a character (4-19).
+                        let (tail, length, right) = match value {
+                            Value::Chars(c) => {
+                                let set = if c.0.is_ascii() { None } else { self.client_charset(false)?.map(|(_, set)| set) };
+                                let (n, _) = nls::fitting(set, &c.0, size);
+                                (c.0[..n].to_vec(), c.0.len(), false)
+                            }
+                            Value::Text(_) | Value::Number(_) => {
+                                let (text, right) = match value {
+                                    Value::Text(t) => (t.clone(), false),
+                                    Value::Number(n) => (written(*n), true),
+                                    _ => unreachable!("a text or a number"),
+                                };
+                                if matches!(value, Value::Text(_)) {
+                                    self.fetched_text(&text, &what)?;
+                                }
+                                // In the character set of the client.
+                                let (cut, length) = self.cut_text(&text, size, &what)?;
+                                (self.host_bytes(&cut, &what)?, length, right)
+                            }
                             Value::Bytes(_) => {
                                 return wrong(format!("not supported: bytes for {what}, which is of the external datatype {code} (Pro*COBOL Programmer's Guide 11-12)"))
                             }
                         };
-                        let size = len as usize;
-                        if matches!(value, Value::Text(_)) {
-                            self.fetched_text(&text, &what)?;
-                        }
-                        // In the character set of the client.
-                        let (cut, length) = self.cut_text(&text, size, &what)?;
-                        let tail = self.host_bytes(&cut, &what)?;
                         let (take, tail) = (tail.len(), &tail[..]);
                         let mut bytes = vec![b' '; size];
                         if right {
@@ -3686,7 +3749,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     self.put_boolean(s, h, *b)?;
                     0
                 }
-                Cell::Value(v) => match self.as_characters(s, h, v)? {
+                Cell::Value(v) => match self.as_characters(s, h, &self.as_received(h, v)?)? {
                     v => match self.fitted(s, h, &v, occurrence.is_some(), false)? {
                     Some((cut, length)) => {
                         self.set_host(h, &cut)?;
@@ -3724,7 +3787,18 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// 10.2, 4-4, 4-19, 8-9). Without an indicator the manual does not agree with itself.
     /// `is_table`: it is an element of a host table, which has rows of its own.
     fn fitted(&mut self, s: &Sql<M::Place>, h: &Host<M::Place>, value: &Value, is_table: bool, from_block: bool) -> Done<Option<(Value, i128)>> {
-        let Value::Text(t) = value else { return Ok(None) };
+        // A text of the database as its bytes (`Value::Chars`) is cut by them, before a
+        // character; its characters are for the messages.
+        let (shown, chars) = match value {
+            Value::Text(_) => (None, None),
+            Value::Chars(c) => (Some(self.shown(c)), Some(c)),
+            _ => return Ok(None),
+        };
+        let t = match (value, &shown) {
+            (Value::Text(t), _) => t,
+            (_, Some(t)) => t,
+            _ => unreachable!("a text"),
+        };
         // These have their own format, not the text (G 4-4, 4-6, 4-8).
         if h.external.as_ref().is_some_and(|e| matches!(e.kind, ExternalType::Date | ExternalType::Number | ExternalType::Varnum)) {
             return Ok(None);
@@ -3749,7 +3823,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         };
         // Bytes in the character set of the client, but for RAW, whose bytes are not converted (4-7).
         let as_it_is = t.is_ascii() || h.external.as_ref().is_some_and(|e| e.kind.is_raw());
-        let length = if national { t.encode_utf16().count() } else if as_it_is { t.len() } else { self.host_bytes(t, &h.name)?.len() };
+        let length = match chars {
+            Some(c) => c.0.len(),
+            None if national => t.encode_utf16().count(),
+            None if as_it_is => t.len(),
+            None => self.host_bytes(t, &h.name)?.len(),
+        };
         if length <= size {
             return Ok(None);
         }
@@ -3785,6 +3864,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 h.name,
                 short(&s.text)
             ));
+        }
+        if let Some(c) = chars {
+            let set = if c.0.is_ascii() { None } else { self.client_charset(false)?.map(|(_, set)| set) };
+            let (n, _) = nls::fitting(set, &c.0, size);
+            return Ok(Some((Value::Chars(Chars(c.0[..n].to_vec())), length as i128)));
         }
         let cut: String = if national {
             let mut n = 0;
@@ -3829,6 +3913,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// Puts a value into a place, with the name for messages.
     fn give(&mut self, name: String, p: &M::Place, value: &Value) -> Done<()> {
         let kind = self.m.kind(p).clone();
+        // A text of the database goes into a character item as its bytes, which have to fit
+        // (see [`Executing::fitted`]); into others as its characters.
+        if let Value::Chars(c) = value {
+            if !kind.is_national() && !matches!(kind, Kind::Number(_) | Kind::Floating(_) | Kind::Pointer(_)) {
+                let shown = self.shown(c);
+                return give_text_bytes(&name, &kind, self.m.bytes_mut(p)?, &c.0, &shown);
+            }
+            let text = self.chars_got(c, &name)?;
+            return self.give(name, p, &Value::Text(text));
+        }
         if let Value::Text(t) = value {
             if !t.is_ascii() && !kind.is_national() && !matches!(kind, Kind::Number(_) | Kind::Floating(_) | Kind::Pointer(_)) {
                 let bytes = self.host_bytes(t, &name)?;
@@ -3884,7 +3978,6 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             };
             if self.m.kind(place).is_national() {
                 self.national_charset(t.is_ascii(), &h.name)?;
-                self.national_got(t, &h.name)?;
             }
         }
         match &h.value {
@@ -3902,11 +3995,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
             }
             HostValue::Varying { length, text } => {
-                let Value::Text(t) = value else {
-                    return wrong(format!("in the description of the input, {} needs a text", h.name));
+                let n = match value {
+                    Value::Text(t) => self.host_bytes(t, &h.name)?.len(),
+                    Value::Chars(c) => c.0.len(),
+                    _ => return wrong(format!("in the description of the input, {} needs a text", h.name)),
                 };
                 self.give(h.name.clone(), text, value)?;
-                let n = self.host_bytes(t, &h.name)?.len();
                 self.set_place(length, &Value::Number(Decimal::new(n as i128, 0)))
             }
         }
@@ -3915,14 +4009,25 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// Puts a value into a host variable which EXEC SQL VAR gave an external datatype
     /// (Pro*COBOL Programmer's Guide 10.2, 4-34 to 4-38).
     fn set_external_host(&mut self, name: &str, p: &M::Place, e: &External, value: &Value) -> Done<()> {
+        // A text of the database of a character type (`Value::Chars`) is its bytes; for NUMBER,
+        // VARNUM and DATE, which have their own format, its characters.
+        let received;
+        let value = match value {
+            Value::Chars(c) if matches!(e.kind, ExternalType::Number | ExternalType::Varnum | ExternalType::Date) => {
+                received = Value::Text(self.chars_got(c, name)?);
+                &received
+            }
+            _ => value,
+        };
         let text_data = match value {
             Value::Text(t) if !e.kind.is_raw() => Some(self.host_bytes(t, name)?),
             Value::Text(t) => Some(t.as_bytes().to_vec()),
+            Value::Chars(c) => Some(c.0.clone()),
             _ => None,
         };
         let data_of = |value: &Value| -> Done<Vec<u8>> {
             match value {
-                Value::Text(_) => Ok(text_data.clone().unwrap_or_default()),
+                Value::Text(_) | Value::Chars(_) => Ok(text_data.clone().unwrap_or_default()),
                 Value::Bytes(b) => Ok(b.clone()),
                 Value::Number(_) => wrong(format!("in the description of the input, {name} needs a text, not a number")),
             }
@@ -3969,7 +4074,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 (ExternalType::Date, _) => Err("a DATE needs a text, YYYY-MM-DD or YYYY-MM-DD HH:MI:SS".to_string()),
                 (_, Value::Number(n)) => oracle_number_bytes(*n),
                 (_, Value::Text(t)) => Decimal::parse(t.trim()).ok_or_else(|| format!("{t:?} is not a number")).and_then(oracle_number_bytes),
-                (_, Value::Bytes(_)) => unreachable!("is not bytes"),
+                (_, Value::Bytes(_) | Value::Chars(_)) => unreachable!("is not bytes, and a text of the database is its characters here"),
             };
             let mut data = match internal {
                 Ok(d) => d,
@@ -3998,9 +4103,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     }
                     self.m.bytes_mut(p)?.copy_from_slice(b);
                 }
-                Value::Text(t) => {
+                Value::Text(_) | Value::Chars(_) => {
                     let data = text_data.as_deref().unwrap_or_default();
                     if data.len() > size {
+                        let t = match value {
+                            Value::Chars(c) => self.shown(c),
+                            Value::Text(t) => t.clone(),
+                            _ => unreachable!("a text"),
+                        };
                         return wrong(format!("{t:?} is too long for {name}, which has {size} bytes"));
                     }
                     let fill = if e.kind.is_raw() { 0 } else { b' ' };
@@ -4132,6 +4242,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             if self.put_handle_value(s, h, &Cell::Value(value.clone()))? {
                 continue;
             }
+            let value = &self.as_received(h, value)?;
             if s.oracle.is_some() {
                 self.fitted(s, h, value, false, true)?;
             }
@@ -4275,7 +4386,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             // length of the message text stored in SQLERRMC" (19, 8.3.4.4, 8-11).
             let name = self.m.name(text).to_string();
             if self.oracle {
-                let bytes = message_start_in(self.description, message, size, self.exact()).map_err(Wrong::Text)?;
+                let bytes = message_start_in(self.description, message, ending.message_chars.as_ref(), size).map_err(Wrong::Text)?;
                 let kind = self.m.kind(text).clone();
                 give_text_bytes(&name, &kind, self.m.bytes_mut(text)?, &bytes, message)?;
                 self.set_place(length_place, &Value::Number(Decimal::new(bytes.len() as i128, 0)))?;
@@ -4565,6 +4676,8 @@ struct AnsiEntry<P> {
     scale: Option<i64>,
     nullable: Option<i64>,
     name: Option<String>,
+    /// For a column of the database, its name as the bytes of the connection (`Column::name_chars`).
+    name_chars: Option<Chars>,
     character_set: Option<String>,
     national: Option<i64>,
     internal_length: Option<i64>,
@@ -4610,6 +4723,7 @@ impl<P> Default for AnsiEntry<P> {
             scale: None,
             nullable: None,
             name: None,
+            name_chars: None,
             character_set: None,
             national: None,
             internal_length: None,
@@ -5126,7 +5240,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             AnsiItem::Name => {
                 let v = entry.name.clone().ok_or_else(|| ansi_not_set(what))?;
-                self.set_host(host, &Value::Text(v))?;
+                // That of a column of the database as its bytes (Pro*COBOL Programmer's Guide 12.2, 4-33).
+                let v = match &entry.name_chars {
+                    Some(chars) => self.as_received(host, &Value::Chars(chars.clone()))?,
+                    None => Value::Text(v),
+                };
+                self.set_host(host, &v)?;
             }
             AnsiItem::CharacterSetName => {
                 let v = entry.character_set.clone().ok_or_else(|| ansi_not_set(what))?;
@@ -5158,7 +5277,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         // characters left-justified, numbers as characters for a PIC X, cut with
                         // SQLWARN1 if they do not fit (Sample Program 12 gets a column of LENGTH 10
                         // into a PIC X(80), 10-24, 10-25).
-                        let v = self.as_characters(s, host, value)?;
+                        let v = self.as_characters(s, host, &self.as_received(host, value)?)?;
                         match self.fitted(s, host, &v, false, false)? {
                             Some((cut, _)) => {
                                 self.set_host(host, &cut)?;
@@ -5170,7 +5289,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     }
                     let host = &self.ansi_typed(o, entry.kind, host);
                     self.ansi_external(o, what, host, entry)?;
-                    self.set_host(host, value)?;
+                    self.set_host(host, &self.as_received(host, value)?)?;
                 }
                 None => return wrong(format!("not supported: {what} before a FETCH")),
             },
@@ -5496,9 +5615,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                                 Value::Text(t) => Some(t),
                                 _ => None,
                             };
-                            let is_cut = text.is_some_and(|t| t.len() > length);
+                            // A text of the database as its bytes (`Value::Chars`).
+                            let text_length = match v {
+                                Value::Text(t) => Some(t.len()),
+                                Value::Chars(c) => Some(c.0.len()),
+                                _ => None,
+                            };
+                            let is_cut = text_length.is_some_and(|n| n > length);
                             // "It is undefined for fixed-length character types" (10-12, 10-19).
-                            let returned_length = matches!(code, 1 | 8).then(|| text.map(|t| t.len() as i64)).flatten().filter(|_| !is_cut);
+                            let returned_length = matches!(code, 1 | 8).then(|| text_length.map(|n| n as i64)).flatten().filter(|_| !is_cut);
                             if let Some(h) = &entry.returned_length {
                                 let Some(n) = returned_length else {
                                     return wrong(format!("not supported: RETURNED_LENGTH of VALUE {} of the descriptor {}, as it is undefined for fixed-length character types, and not told for others (Pro*COBOL Programmer's Guide 10.2, 10-12, 10-19)", j + 1, key.1));
@@ -5508,6 +5633,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             }
                             if let Some(AnsiData::Ref(h)) = &entry.data {
                                 let h = self.ansi_typed(o, entry.kind, h).occurrence(at);
+                                let v = &self.as_received(&h, v)?;
                                 let indicated = match self.fitted(s, &h, v, array.is_some(), false)? {
                                     Some((cut, length)) => {
                                         self.set_host(&h, &cut)?;
@@ -5527,6 +5653,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             } else {
                                 // The value is kept for GET DESCRIPTOR, cut to the length of the item.
                                 let value = match (text, is_cut) {
+                                    (_, true) if matches!(v, Value::Chars(_)) => {
+                                        let Value::Chars(c) = v else { unreachable!("bytes of a text") };
+                                        let set = if c.0.is_ascii() { None } else { self.client_charset(false)?.map(|(_, set)| set) };
+                                        let (n, _) = nls::fitting(set, &c.0, length);
+                                        self.truncated = true;
+                                        Value::Chars(Chars(c.0[..n].to_vec()))
+                                    }
                                     (Some(t), true) => {
                                         let mut end = 0;
                                         for (at, c) in t.char_indices() {
@@ -5540,7 +5673,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                                     }
                                     _ => v.clone(),
                                 };
-                                let indicator = if is_cut { text.map_or(0, |t| t.len() as i64) } else { 0 };
+                                let indicator = if is_cut { text_length.map_or(0, |n| n as i64) } else { 0 };
                                 if let Some(AnsiNumber::Ref(h)) = &entry.indicator {
                                     let p = ansi_place(h, at);
                                     self.set_place(&p, &ansi_number(indicator))?;
@@ -5579,12 +5712,25 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let Some(o) = &c.oracle else {
                         return wrong(format!("the description of the input needs `oracle-type` and `oracle-length` for the column {} of {}", c.name, short(&s.text)));
                     };
-                    // "The default size is set at 128" (10-20).
-                    let name: String = c.name.chars().scan(0, |size, c| {
-                        *size += c.len_utf8();
-                        (*size <= 128).then_some(c)
-                    }).collect();
+                    // "The default size is set at 128" (10-20): in bytes of the character set of
+                    // the client, cut before a character, for a name which the database gave.
+                    let name_chars = match &c.name_chars {
+                        Some(chars) => {
+                            let set = if chars.0.is_ascii() { None } else { self.client_charset(false)?.map(|(_, set)| set) };
+                            let (n, _) = nls::fitting(set, &chars.0, 128);
+                            Some(Chars(chars.0[..n].to_vec()))
+                        }
+                        None => None,
+                    };
+                    let name: String = match &name_chars {
+                        Some(chars) => self.shown(chars),
+                        None => c.name.chars().scan(0, |size, c| {
+                            *size += c.len_utf8();
+                            (*size <= 128).then_some(c)
+                        }).collect(),
+                    };
                     items.push(AnsiEntry {
+                        name_chars,
                         kind: Some(o.kind),
                         length: Some(o.length),
                         octet_length: o.octet_length,
@@ -5618,24 +5764,41 @@ mod tests {
 
     /// With a database which takes the bytes of NLS_LANG, a PIC N host variable goes in that
     /// character set, not in that of NLS_NCHAR as for Pro*COBOL (Pro*COBOL Programmer's Guide
-    /// 12.2, 4-33): a character which the set lacks is refused, and so are bytes which are no
-    /// character of it into one (escapes of `decode_exact`).
+    /// 12.2, 4-33): a character which the set lacks is refused. What the database gives as the
+    /// bytes of NLS_LANG goes into a host variable of characters strictly (T0271 S2b): bytes which
+    /// are no character, or a code which is not the only one of its character, are refused, as the
+    /// character is not known.
     #[test]
     fn pic_n_with_the_bytes_of_nls_lang_4_33() {
         let s = nls::Charset::ShiftJis { tilde: false };
         assert!(national_sent("JA16SJIS", s, "\u{3042}\u{65E5}", "N").is_ok());
         let e = national_sent("JA16SJIS", s, "a\u{00E9}", "N").unwrap_err();
         assert!(e.starts_with("not supported: the character \u{00E9} (U+00E9) of N, a PIC N host variable, which Cobaltite sends"), "{e}");
-        assert!(national_got("JA16SJIS", s, "\u{3042}\u{2252}", "N").is_ok());
-        let text = s.decode_exact(b"\x82\xA0\x87\x90").unwrap();
-        let e = national_got("JA16SJIS", s, &text, "N").unwrap_err();
-        assert!(e.starts_with("not supported: the bytes X'8790' which the database gives for N, a PIC N host variable"), "{e}");
-        // A message: escapes of a database which carries bytes are their bytes; elsewhere a
-        // character of those planes is refused.
+        let sjis = || Some(("JA16SJIS".to_string(), s));
+        assert_eq!(text_received(sjis(), &Chars(b"\x82\xA0\x81\xE0".to_vec()), "N").as_deref(), Ok("\u{3042}\u{2252}"));
+        let e = text_received(sjis(), &Chars(b"\x82\xA0\x87\x90".to_vec()), "N").unwrap_err();
+        assert!(e.starts_with("not supported: the bytes X'8790' which the database gives for N, which are no character of JA16SJIS"), "{e}");
+        let e = text_received(sjis(), &Chars(b"A\x85".to_vec()), "N").unwrap_err();
+        assert!(e.contains("the bytes X'85' which the database gives for N"), "{e}");
+        // UTF-8: U+FFFD of its own bytes X'EFBFBD' is a character.
+        assert_eq!(text_received(Some(("AL32UTF8".into(), nls::Charset::Al32Utf8)), &Chars("\u{FFFD}".as_bytes().to_vec()), "N").as_deref(), Ok("\u{FFFD}"));
+    }
+
+    /// SQLERRMC and CALL "SQLGLM" get the message of an error in the bytes of NLS_LANG, cut before
+    /// a character (Pro*COBOL Programmer's Guide 12.2, 4-33; 19, 8.3.4.4, 8-11; 10.2, 8-9, 8-10):
+    /// the bytes which the database gave as they are, X'8790' too; a message of the answers of
+    /// the description encoded strictly, where a character of the private use planes is only a
+    /// character which JA16SJIS does not have, which Oracle puts as its replacement character
+    /// X'8148' (the module sql/nls.rs).
+    #[test]
+    fn messages_in_the_bytes_of_nls_lang_8_9() {
         let d = Description::parse("format = 1\nenvironment = { NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }", "in.toml", std::path::Path::new("")).unwrap();
-        assert_eq!(message_start_in(&d, "ORA-1: \u{3042}\u{108790}", 70, true).unwrap(), b"ORA-1: \x82\xA0\x87\x90");
-        let e = message_start_in(&d, "ORA-1: \u{100041}", 70, false).unwrap_err();
-        assert!(e.starts_with("not supported: the character U+100041 in the message of an error, of the private use planes 15 and 16"), "{e}");
+        let given = Chars(b"ORA-1: \x82\xA0\x87\x90\x85".to_vec());
+        assert_eq!(message_start_in(&d, "", Some(&given), 70).unwrap(), b"ORA-1: \x82\xA0\x87\x90\x85");
+        assert_eq!(message_start_in(&d, "", Some(&given), 10).unwrap(), b"ORA-1: \x82\xA0");
+        assert_eq!(message_start_in(&d, "", Some(&given), 8).unwrap(), b"ORA-1: ");
+        assert_eq!(message_start_in(&d, "ORA-1: \u{3042}", None, 70).unwrap(), b"ORA-1: \x82\xA0");
+        assert_eq!(message_start_in(&d, "ORA-1: \u{100041}", None, 70).unwrap(), b"ORA-1: \x81\x48");
     }
 
     /// The examples of Table 4-13 on 4-38 of the Pro*COBOL Programmer's Guide 10.2.

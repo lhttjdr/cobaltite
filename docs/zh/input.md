@@ -968,21 +968,28 @@ Globalization Support Guide 没有给出日文字符集的对应表，只说 JA1
 Cobaltite 像 OCI 为 Pro\*COBOL 所做的那样，以 NLS_LANG 的字符集连接 Oracle Database，宿主变量的字节原样发送、原样接收。该字符集与数据库的相同时，Oracle 不做任何转换：字节原样存储，取回的也是数据库中的字节（Database Globalization Support Guide 19，“Should the NLS_LANG Setting Match the Database Character Set?”，GUID-372A5104）。字符集不同时由数据库转换。
 
 - 以该字符集传送的有：语句文本；CHAR、VARCHAR2、LONG 和 CLOB 数据的值（绑定变量、绑定到 PL/SQL 表的宿主表元素、行、块和 RETURNING 返回的值、LOB READ 和 WRITE 的分段）；DESCRIBE 的列名（也以该字符集写入 Method 4 的 SQLDA，11-9）；错误消息（ODPI-C `dpiCommonCreateParams.encoding`；[vendor/oracle/README.cobaltite.md](../../vendor/oracle/README.cobaltite.md)）。NCHAR、NVARCHAR2 和 NCLOB 数据仍为 UTF-8。
-- 从其字符转换回来后字节不同的码位，也原样到达数据库：NEC 第 13 区的 X'8790'（U+2252，X'81E0' 也是它）、X'ED40'（U+7E8A，X'FA5C' 也是它），以及不是字符的字节。宿主变量的值和 LOB WRITE 的片段以数据项的字节发送；LOB WRITE 发送 AMOUNT 个字符的字节（10.2，13-17）。在 Cobaltite 内部，语句的文本和取回的内容仍用私用平面 15 和 16 中代表这些字节的字符（sql/nls.rs 的 `decode_exact`）。测试：`lob_write_from_a_varchar_in_the_bytes_of_nls_lang_4_33`（cobaltite-interp tests/sql/cases.rs）和 `the_bytes_of_the_first_characters_13_17`（sql/nls.rs）。
+- 从其字符转换回来后字节不同的码位，也原样到达数据库：NEC 第 13 区的 X'8790'（U+2252，X'81E0' 也是它）、X'ED40'（U+7E8A，X'FA5C' 也是它），以及不是字符的字节。宿主变量的值和 LOB WRITE 的片段以数据项的字节发送；LOB WRITE 发送 AMOUNT 个字符的字节（10.2，13-17）。测试：`lob_write_from_a_varchar_in_the_bytes_of_nls_lang_4_33`（cobaltite-interp tests/sql/cases.rs）、`the_bytes_of_the_first_characters_13_17`（sql/nls.rs），以及使用 Oracle Database Free 的 tests/oracle/lobvarchar.cbl（AL32UTF8：VARCHAR 的 AMOUNT 1 存入 あ 的三个字节，LENGTH 为 1，用 DUMP 显示）。
+- 数据库返回的内容也保持为字节：行和 FETCH 的 CHAR 数据、块和 RETURNING 返回的值、LOB READ 的片段、DESCRIBE 的列名，以及 SQLERRMC 和 CALL "SQLGLM" 中的错误消息（12.2，4-33；10.2，8-9）。
+  - `PIC X` 或 VARCHAR 宿主变量，以及字符类的外部数据类型，原样得到这些字节，按字符集读取码位的方式在字符之前截断，不会截在字符中间（4-19）；指示变量和 SQLERRML 按字节计数。X'8790' 以 X'8790' 返回。
+  - 数值、`PIC N` 宿主变量，以及 EXEC SQL VAR 的 NUMBER、VARNUM 和 DATE 得到字符，严格读取：不是字符的字节，或不是其字符唯一码位的码位，予以拒绝，因为字符无法确定。
+  - Cobaltite 内部不再有代表字节的字符：私用平面 15 和 16 的字符是普通字符，字符集没有它时，按 Oracle 的转换放入替换字符（JA16SJIS 的 X'8148'）。
+  - 测试：`bytes_as_they_are_guid_372a5104`（sql/nls.rs）、`pic_n_with_the_bytes_of_nls_lang_4_33` 和 `messages_in_the_bytes_of_nls_lang_8_9`（sql.rs）、`texts_go_as_bytes_guid_372a5104`（sql/oracle.rs），以及使用 Oracle Database Free 的 tests/oracle/nchar-plane16-picx.cbl 和 nchar-plane16-picn.cbl（NVARCHAR2 的 U+100041 放入 `PIC X` 是 X'8148'，放入 `PIC N` 是其 UTF-16）。
+- Cobaltite 解析并以字符发送的宿主变量文本，例如 PREPARE FROM 宿主变量的 SQL，含有不是其字符唯一码位的码位或不是字符的字节时予以拒绝，因为这些字节会丢失（直到语句文本也成为字节，T0271 S3）。
+- EXEC SQL VAR ... IS ROWID 的宿主变量保存 ROWID 的文本，它是 ASCII（SQL Language Reference 23，"ROWID Pseudocolumn"）：其中有其他字节时予以拒绝，并指出该字节。测试：`var_rowid_of_pro_cobol`（cobaltite-interp tests/sql/cases.rs）。
 - 数据库的字符集与 NLS_LANG 相同时拒绝：语句的文本，或 OPEN 所打开游标的查询中，含有源程序编码里不止一个码位的字符，或不是该编码字符的字节。消息中写出该字符及其码位。
   - Pro\*COBOL 以源程序的字节发送文本，这样的数据库会原样保存。Cobaltite 只有字符：在 Shift_JIS 中 ≒（U+2252）是 JIS X 0208 的 X'81E0' 或 NEC 第 13 区的 X'8790'，纊（U+7E8A）是 X'ED40' 或 X'FA5C'。
   - 字符集不同时照常执行，因为数据库把两个码位都转换成同一个字符；使用描述文件的应答时也照常执行，应答针对的是字符。
   - Java 相同。测试：`statement_text_with_two_codes_guid_372a5104`（cobaltite-interp tests/sql/cases.rs，Java 也运行），以及使用 Oracle Database Free 的 tests/oracle-refused/twocodes.cbl（Shift_JIS 源程序，两端都是 AL32UTF8；`run`、编译后和 Java）。
-- 拒绝：`PIC N` 宿主变量中有 NLS_LANG 字符集没有的字符，因为它以该字符集发送，而 Pro\*COBOL 以 NLS_NCHAR 的字符集发送（4-33）；数据库中不是 NLS_LANG 字符的字节放入 `PIC N` 宿主变量；NCHAR 数据中、NLS_LANG 为 JA16SJIS 或 JA16EUC 时描述文件的应答中、以及数据库不传送字节时错误消息中的私用平面 15 和 16 的字符，因为它会被当作字节；不是 ASCII 的用户名或口令。
+- 拒绝：`PIC N` 宿主变量中有 NLS_LANG 字符集没有的字符，因为它以该字符集发送，而 Pro\*COBOL 以 NLS_NCHAR 的字符集发送（4-33）；数据库中不是 NLS_LANG 字符、或不是其字符唯一码位的字节放入 `PIC N` 宿主变量；不是 ASCII 的用户名或口令。
 - ODPI-C 的语句缓存关闭。同一文本一次带 LOB 定位符、一次不带地准备时，会拿到另一次的语句，服务器回答 ORA-03106（在 Oracle Database Free 23.26.4 上实测）。
 - 使用 PL/SQL 解释器（`plsql = "interpreter"`）时，它处理的是字符而不是字节，Cobaltite 像以前一样以 UTF-8 连接，因此数据库的字符集与 NLS_LANG 的相同时，Cobaltite 拒绝不能保持原字节的值。发送时：从其字符转换回来后字节不同的值。取回时：该字符集中有多个码位对应的字符（U+7E8A，在 X'ED40' 和 X'FA5C'），以及 U+FFFD。这只针对数据库放入宿主变量的值，不针对程序自身的文本，如 ORACA 中的文本。
-- PL/SQL 解释器像 Oracle 一样接收程序的文本：作为 NLS_LANG 字符集的字节，并严格读取。没有数据项以这种字节保存的字符，即语句文本和 `PIC N` 值中的字符，按 Oracle 的转换编码到该字符集，该字符集不接受时拒绝。不是该字符集字符的字节被拒绝。
+- PL/SQL 解释器像 Oracle 一样接收程序的文本：作为 NLS_LANG 字符集的字节，并严格读取。没有数据项以这种字节保存的字符，即语句文本和 `PIC N` 值中的字符，按 Oracle 的转换编码到该字符集，该字符集不接受时拒绝。不是该字符集字符的字节被拒绝。AL32UTF8 中以自身字节（X'EFBFBD'）表示的 U+FFFD 是字符，予以通过。
   - JA16SJIS 时 é 变为 e，ā 变为 X'8148'（？），与 Oracle Database Free 23.26.4 的转换相同；US7ASCII（`NLS_LANG = false`）时拒绝 é。
   - 测试：`texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104`（cobaltite-interp tests/sql/cases.rs）、`the_interpreter_takes_the_bytes_of_nls_lang_guid_372a5104`（sql/interpreted.rs）。
 - 数据库错误消息末尾的空白按 NLS_LANG 字符集的字符去掉（U+3000 是 JA16SJIS 的 X'8140'；测试 sql/nls.rs 的 `messages_without_the_white_space_at_their_end`）。
 - Java 在有数据库时也保留这一拒绝：JDBC 驱动以 UCS2 处理所有字符数据（JDBC Developer's Guide 19，4.4.3，GUID-CFA6BCB6），拿不到数据库的字节。交叉检查把 tests/oracle/samecharset-fffd.cbl 列为 Java 拒绝的程序。
 - 数据库的字符集是 NLS_DATABASE_PARAMETERS 的 NLS_CHARACTERSET，每次 CONNECT 时在设置会话的块中查询。
-- 测试：`bytes_as_they_are_guid_372a5104` 和 `codes_which_do_not_come_back_as_they_are_guid_372a5104`（sql/nls.rs）、`pic_n_with_the_bytes_of_nls_lang_4_33`（sql.rs）、`the_connection_is_in_the_character_set_of_nls_lang_guid_372a5104`（sql/database.rs）、`a_user_name_or_password_which_is_not_ascii_dpi_common_create_params`（sql/oracle.rs），以及 `oracle_method_4` 中 JA16SJIS 的名字（cobaltite-interp tests/sql/cases.rs）。使用 AL32UTF8 的 Oracle Database Free：`texts_go_as_bytes_guid_372a5104` 和 `clobs_and_the_statement_cache`（sql/oracle.rs，以 JA16SJIS 连接，由数据库转换）、tests/oracle/nls.cbl，以及 samecharset-fffd.cbl（两侧都是 AL32UTF8，U+FFFD 以其字节取回），tests/oracle-refused/nchar-plane16-picx.cbl 和 nchar-plane16-picn.cbl（NVARCHAR2 的 U+100041）。不做任何转换的 JA16SJIS 数据库尚未纳入测试。
+- 测试：`bytes_as_they_are_guid_372a5104` 和 `codes_which_do_not_come_back_as_they_are_guid_372a5104`（sql/nls.rs）、`pic_n_with_the_bytes_of_nls_lang_4_33`（sql.rs）、`the_connection_is_in_the_character_set_of_nls_lang_guid_372a5104`（sql/database.rs）、`a_user_name_or_password_which_is_not_ascii_dpi_common_create_params`（sql/oracle.rs），以及 `oracle_method_4` 中 JA16SJIS 的名字（cobaltite-interp tests/sql/cases.rs）。使用 AL32UTF8 的 Oracle Database Free：`texts_go_as_bytes_guid_372a5104` 和 `clobs_and_the_statement_cache`（sql/oracle.rs，以 JA16SJIS 连接，由数据库转换）、tests/oracle/nls.cbl、samecharset-fffd.cbl（两侧都是 AL32UTF8，U+FFFD 以其字节取回）、lobvarchar.cbl，以及 nchar-plane16-picx.cbl 和 nchar-plane16-picn.cbl（NVARCHAR2 的 U+100041）。不做任何转换的 JA16SJIS 数据库尚未纳入测试。
 
 ### Pro*COBOL 的选项
 

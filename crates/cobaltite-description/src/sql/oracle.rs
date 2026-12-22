@@ -158,52 +158,12 @@ impl Oracle {
 /// they are where it is the same (Database Globalization Support Guide 19, "Should the NLS_LANG
 /// Setting Match the Database Character Set?", GUID-372A5104). With `None` the connection is in
 /// UTF-8, the default of ODPI-C. The texts of [`Database`] are those bytes ([`Chars`]), which go
-/// and come as they are; only the cells of rows, and the pieces of a CLOB which is written, are
-/// characters here still, with a code which would not come back from its character as an escape
-/// (`nls::Charset::decode_exact`), until cells have bytes too (T0271).
+/// and come as they are, and so are the cells of CHAR data (`Value::Chars`); NCHAR data comes in
+/// UTF-8, as characters.
 #[derive(Clone, Copy)]
 struct Codec(Option<Charset>);
 
 impl Codec {
-    /// The bytes of a text for the database.
-    fn put(self, text: &str) -> Answered<Vec<u8>> {
-        match self.0 {
-            None => Ok(text.as_bytes().to_vec()),
-            Some(c) => c.encode_exact(text).map_err(|ch| {
-                Failed::Refused(format!(
-                    "not supported: the character {ch} (U+{:04X}) in a text for the database, which the character set of NLS_LANG, in which \
-                     it is sent, does not have",
-                    u32::from(ch)
-                ))
-            }),
-        }
-    }
-
-    /// The text of bytes which the database gave.
-    fn got(self, bytes: Vec<u8>) -> Answered<String> {
-        match self.0 {
-            None => String::from_utf8(bytes).map_err(|e| Failed::Refused(format!("the Oracle client gave a text which is not UTF-8: {e}"))),
-            Some(c) => c
-                .decode_exact(&bytes)
-                .map_err(|why| Failed::Refused(format!("not supported: a text which the database gave, which is not of the character set of NLS_LANG: {why}"))),
-        }
-    }
-
-    /// A text of NCHAR data, which comes in UTF-8: a character of the private use planes 15 and
-    /// 16 is refused where those stand for bytes of the character set of NLS_LANG
-    /// (`nls::Charset::decode_exact`), as it would be taken for bytes.
-    fn national(self, text: String) -> Answered<String> {
-        match (self.0, text.chars().find(|&c| u32::from(c) >= 0xF0000)) {
-            (Some(c), Some(ch)) if c.escapes() => Err(Failed::Refused(format!(
-                "not supported: the character U+{:04X} of NCHAR data of the database, of the private use planes 15 and 16, which Cobaltite \
-                 uses for bytes of the character set of NLS_LANG which are no character of it or not its only code (Database \
-                 Globalization Support Guide 19, GUID-372A5104)",
-                u32::from(ch)
-            ))),
-            _ => Ok(text),
-        }
-    }
-
     /// The failure of the database, with its message in the character set of the connection, as
     /// it is, without the blanks at its end; those of ODPI-C, DPI-, are not of the database.
     fn fail(self, e: oracle::Error) -> Failed {
@@ -435,12 +395,23 @@ fn cell(codec: Codec, row: &Row, i: usize) -> Answered<Cell> {
         }
         OracleType::BinaryFloat | OracleType::BinaryDouble => Ok(Cell::Value(Value::Text(v.get().map_err(fail)?))),
         // A CLOB and an NCLOB come whole, as the crate fetches them as LONG: their text, which is cut
-        // to its host variable as any text is (4-19). Those of CHAR data come in the character set
-        // of the connection, those of NCHAR data in UTF-8 (`Codec`).
-        OracleType::Varchar2(_) | OracleType::Char(_) | OracleType::Long | OracleType::Rowid | OracleType::CLOB => {
-            Ok(Cell::Value(Value::Text(codec.got(v.get::<CharBytes>().map_err(fail)?.into_vec())?)))
+        // to its host variable as any text is (4-19). Those of CHAR data are the bytes of the
+        // character set of the connection, as they are (`Codec`), those of NCHAR data characters,
+        // which come in UTF-8.
+        OracleType::Varchar2(_) | OracleType::Char(_) | OracleType::Long | OracleType::CLOB => {
+            Ok(Cell::Value(Value::Chars(Chars(v.get::<CharBytes>().map_err(fail)?.into_vec()))))
         }
-        OracleType::NVarchar2(_) | OracleType::NChar(_) | OracleType::NCLOB => Ok(Cell::Value(Value::Text(codec.national(v.get().map_err(fail)?)?))),
+        // A ROWID is the text of base 64 of its bytes (SQL Language Reference 23, "ROWID
+        // Pseudocolumn"), or of `*` and base 64 for a universal ROWID: ASCII.
+        OracleType::Rowid => {
+            let bytes = v.get::<CharBytes>().map_err(fail)?.into_vec();
+            match String::from_utf8(bytes) {
+                Ok(text) if text.is_ascii() => Ok(Cell::Value(Value::Text(text))),
+                Ok(text) => Err(Failed::Refused(format!("the ROWID {text:?} of the column {} of a row is not ASCII", i + 1))),
+                Err(e) => Err(Failed::Refused(format!("the ROWID X'{}' of the column {} of a row is not ASCII", super::nls::hex(e.as_bytes()), i + 1))),
+            }
+        }
+        OracleType::NVarchar2(_) | OracleType::NChar(_) | OracleType::NCLOB => Ok(Cell::Value(Value::Text(v.get().map_err(fail)?))),
         // TRUE or FALSE of Oracle 23, which a PIC 9 or a PIC X host variable gets (Pro*COBOL
         // Programmer's Guide 23, 5.4).
         OracleType::Boolean => Ok(Cell::Boolean(v.get().map_err(fail)?)),
@@ -962,7 +933,7 @@ impl Database for Oracle {
                 }
                 Ok(LobDone::Data(match kind {
                     LobKind::Clob => LobData::Chars(Chars(clob)),
-                    _ if text => LobData::National(codec.national(chars)?),
+                    _ if text => LobData::National(chars),
                     _ => LobData::Bytes(bytes),
                 }))
             }
@@ -970,25 +941,28 @@ impl Database for Oracle {
                 let kind = self.kind_of(handle)?;
                 // DBMS_LOB.WRITE takes at most 32767 bytes.
                 let pieces: Vec<(u64, Box<dyn ToSql>)> = match data {
-                    // A CLOB in the character set of the connection, an NCLOB in UTF-8 (`Codec`), in
-                    // pieces of characters.
-                    LobData::Chars(_) | LobData::National(_) => {
-                        let t = match data {
-                            LobData::Chars(c) => codec.got(c.0)?,
-                            LobData::National(t) => t,
-                            LobData::Bytes(_) => unreachable!("a text"),
-                        };
-                        let chars: Vec<char> = t.chars().collect();
+                    // A CLOB as the bytes of the character set of the connection, in pieces of
+                    // 8191 codes, each a character as the set reads it (`nls::code_at`); an NCLOB
+                    // in UTF-8, in pieces of 8191 characters (`Codec`).
+                    LobData::Chars(c) => {
                         let mut pieces = Vec::new();
-                        for c in chars.chunks(8191) {
-                            let text: String = c.iter().collect();
-                            let piece: Box<dyn ToSql> = match kind {
-                                LobKind::Nclob => Box::new(Typed(text, OracleType::NVarchar2(32767))),
-                                _ => Box::new(TypedBytes(CharBytes::new(codec.put(&text)?), OracleType::Varchar2(32767))),
-                            };
-                            pieces.push((c.len() as u64, piece));
+                        let mut rest = &c.0[..];
+                        while !rest.is_empty() {
+                            let n = super::nls::bytes_of_chars(codec.0, rest, 8191);
+                            let (mut count, mut at) = (0u64, 0);
+                            while at < n {
+                                at += super::nls::code_at(codec.0, &rest[at..]);
+                                count += 1;
+                            }
+                            let piece: Box<dyn ToSql> = Box::new(TypedBytes(CharBytes::new(rest[..n].to_vec()), OracleType::Varchar2(32767)));
+                            pieces.push((count, piece));
+                            rest = &rest[n..];
                         }
                         pieces
+                    }
+                    LobData::National(t) => {
+                        let chars: Vec<char> = t.chars().collect();
+                        chars.chunks(8191).map(|c| (c.len() as u64, Box::new(Typed(c.iter().collect::<String>(), OracleType::NVarchar2(32767))) as Box<dyn ToSql>)).collect()
                     }
                     LobData::Bytes(b) => b.chunks(32767).map(|c| (c.len() as u64, Box::new(c.to_vec()) as Box<dyn ToSql>)).collect(),
                 };
@@ -1395,7 +1369,7 @@ mod in_the_character_set_of_nls_lang {
     }
 
     /// Bind variables, the text of statements, the names of columns and the messages of errors
-    /// are bytes of JA16SJIS: X'8790' of the NEC row 13 (an escape inside) reaches the database,
+    /// are bytes of JA16SJIS: X'8790' of the NEC row 13 reaches the database as it is,
     /// which converts it to U+2252, and that comes back as X'81E0'.
     #[test]
     #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
@@ -1414,8 +1388,9 @@ mod in_the_character_set_of_nls_lang {
         assert_eq!(described[0].name, sjis_of("\u{3042}"));
         db.open("C1", &sjis_of("SELECT TO_CHAR(UNISTR('\\3042')), :1 FROM DUAL"), &[text(Chars(NEC_8790.to_vec()))], false, &[]).unwrap();
         let rows = db.fetch("C1", 1, &[]).unwrap();
-        assert!(matches!(&rows[0][0], Cell::Value(Value::Text(t)) if t == "\u{3042}"), "{:?}", rows[0]);
-        assert!(matches!(&rows[0][1], Cell::Value(Value::Text(t)) if t == "\u{2252}"), "{:?}", rows[0]);
+        // The cells of CHAR data are the bytes of JA16SJIS too (T0271 S2b).
+        assert!(matches!(&rows[0][0], Cell::Value(Value::Chars(c)) if *c == sjis_of("\u{3042}")), "{:?}", rows[0]);
+        assert!(matches!(&rows[0][1], Cell::Value(Value::Chars(c)) if *c == sjis_of("\u{2252}")), "{:?}", rows[0]);
         db.disconnect().unwrap();
     }
 
@@ -1438,8 +1413,10 @@ mod in_the_character_set_of_nls_lang {
             db.open("C2", &query, &[], false, &[locators]).unwrap();
             let into = [locators.then(|| LobInto { handles: vec![2], kind: LobKind::Clob })];
             let rows = db.fetch("C2", 1, &into).unwrap();
-            let expected = if locators { "" } else { "\u{3042}" };
-            assert!(matches!(&rows[0][0], Cell::Value(Value::Text(t)) if t == expected), "{locators}: {:?}", rows[0]);
+            match locators {
+                true => assert!(matches!(&rows[0][0], Cell::Value(Value::Text(t)) if t.is_empty()), "{locators}: {:?}", rows[0]),
+                false => assert!(matches!(&rows[0][0], Cell::Value(Value::Chars(c)) if *c == sjis_of("\u{3042}")), "{locators}: {:?}", rows[0]),
+            }
             db.close("C2").unwrap();
         }
         match db.lob(LobOp::Read { handle: 2, at: 1, amount: 10 }).unwrap() {

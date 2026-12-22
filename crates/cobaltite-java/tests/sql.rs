@@ -25,6 +25,7 @@ const NOT_YET: &[(&str, &str)] = &[
     ("session_functions_by_the_interpreter", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
     ("texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
     ("lob_write_from_a_varchar_in_the_bytes_of_nls_lang_4_33", "Java cuts the VARCHAR buffer of LOB WRITE of a CLOB inside a character of JA16SJIS (X'82' of X'82A0'): with the byte values of Java (T0271 S4a, T0291)"),
+    ("var_rowid_of_pro_cobol_is_ascii_4_7", "Java reads a host variable of ROWID without refusing a byte which is not ASCII: CobolSql.java is T0271 S4a's (T0291)"),
 ];
 
 /// Where Java says the same as the interpreter in its own words, with why: the test, the text of

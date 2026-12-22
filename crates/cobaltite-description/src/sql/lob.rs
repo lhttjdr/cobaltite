@@ -242,6 +242,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let rowid = match value {
                 None => None,
                 Some(Value::Text(t)) => Some(t.clone()),
+                // A ROWID which the database gave as CHAR data is ASCII (SQL Language Reference
+                // 23, "ROWID Pseudocolumn").
+                Some(Value::Chars(c)) => match c.ascii() {
+                    Some(t) => Some(t.to_string()),
+                    None => return wrong(format!("not supported: the ROWID {c:?} for {}, which is not ASCII", h.name)),
+                },
                 Some(_) => return wrong(format!("in the description of the input, the ROWID for {} needs a text", h.name)),
             };
             self.session.rowids.insert(handle, rowid);
@@ -456,7 +462,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return Ok(bytes.iter().map(|&b| b as u32).collect());
         }
         // In the character set of the client (Pro*COBOL Programmer's Guide 12.2, 4-33).
-        let text = self.chars(&bytes, &buffer.name)?;
+        let text = self.sent_text(&bytes, &buffer.name)?;
         Ok(text.chars().map(|c| c as u32).collect())
     }
 

@@ -38,6 +38,7 @@ impl<'d> Inner<'d> {
         let _ = self.db.close(SELECTED);
         match rows?.into_iter().next().and_then(|r| r.into_iter().next()) {
             Some(Cell::Value(Value::Text(t))) => Ok(t),
+            Some(Cell::Value(Value::Chars(c))) => of_utf8(c.clone()),
             _ => Err(Failed::Refused("not supported yet in PL/SQL: the time zone of the session is no text".into())),
         }
     }
@@ -103,6 +104,8 @@ fn bind_of(c: &Cell) -> Answered<Bind> {
     match c {
         Cell::Null => Ok(Bind { value: None, kind: BindKind::Text }),
         Cell::Value(Value::Text(t)) => Ok(Bind { value: Some(t.clone()), kind: BindKind::Text }),
+        // CHAR data of the inner connection, which is in UTF-8.
+        Cell::Value(Value::Chars(c)) => Ok(Bind { value: Some(of_utf8(c.clone())?), kind: BindKind::Text }),
         Cell::Value(Value::Number(n)) => Ok(Bind { value: Some(decimal_text(n.value, n.scale)), kind: BindKind::Number }),
         Cell::Boolean(b) => Ok(Bind { value: Some(if *b { "TRUE".into() } else { "FALSE".into() }), kind: BindKind::Boolean }),
         _ => Err(Failed::Refused("not supported yet in PL/SQL: a value of a column which is no text and no number".into())),
@@ -742,9 +745,10 @@ impl Program {
             None => String::from_utf8(c.0.clone()).map_err(|e| database::Failed::Refused(format!("not supported: a text for the interpreter of PL/SQL which is not UTF-8: {e}"))),
             // Strictly: `decode` reads a code of JA16SJIS or JA16EUC which is no character as
             // U+FFFD, as Oracle does, which no host variable of the program has sent; such bytes
-            // are refused, as `Executing::chars` records them before (T0249).
+            // are refused, as `Executing::chars` records them before (T0249). In the other sets
+            // U+FFFD is a character of its own bytes, such as X'EFBFBD' of AL32UTF8 (T0288 review).
             Some(set) => match set.decode(&c.0) {
-                Ok(text) if !text.contains('\u{FFFD}') => Ok(text),
+                Ok(text) if !(set.replaces_no_character() && text.contains('\u{FFFD}')) => Ok(text),
                 Ok(_) => Err(database::Failed::Refused(format!(
                     "not supported: a text for the interpreter of PL/SQL which is not of the character set of NLS_LANG: it has bytes which are no character of it, in X'{}'",
                     super::nls::hex(&c.0)
@@ -802,6 +806,17 @@ impl Program {
                 self.chars(&text, "a text of the database")
             }
         }
+    }
+
+    /// The cells of a row of the database in UTF-8, for the program: CHAR data in the bytes of
+    /// its character set (see [`Program::outward`]).
+    fn cells_out(self, row: Vec<Cell>) -> database::Answered<Vec<Cell>> {
+        row.into_iter()
+            .map(|c| match c {
+                Cell::Value(Value::Chars(chars)) => Ok(Cell::Value(Value::Chars(self.outward(chars)?))),
+                other => Ok(other),
+            })
+            .collect()
     }
 
     fn binds_in(self, binds: &[database::Bind]) -> database::Answered<Vec<database::Bind>> {
@@ -961,12 +976,14 @@ impl Database for Interpreted {
 
     fn scroll(&mut self, cursor: &str, to: Scroll, into: &[Option<LobInto>]) -> database::Answered<Option<(Vec<crate::Cell>, u64)>> {
         let p = self.client;
-        self.inner()?.scroll(cursor, to, into).map_err(|f| p.out_failed(f))
+        let got = self.inner()?.scroll(cursor, to, into).map_err(|f| p.out_failed(f))?;
+        got.map(|(row, at)| Ok((p.cells_out(row)?, at))).transpose()
     }
 
     fn fetch(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> database::Answered<Vec<Vec<crate::Cell>>> {
         let p = self.client;
-        self.inner()?.fetch(cursor, n, into).map_err(|f| p.out_failed(f))
+        let rows = self.inner()?.fetch(cursor, n, into).map_err(|f| p.out_failed(f))?;
+        rows.into_iter().map(|row| p.cells_out(row)).collect()
     }
 
     fn close(&mut self, cursor: &str) -> database::Answered<()> {
@@ -1151,6 +1168,9 @@ mod tests {
         let program = Program(Some(Charset::ShiftJis { tilde: false }));
         assert!(matches!(program.inward(&Chars(vec![0x85])), Err(database::Failed::Refused(m)) if m.contains("X'85'")));
         assert_eq!(program.inward(&sjis("\u{3042}")).ok(), Some(Chars::utf8("\u{3042}")));
+        // U+FFFD of its own bytes X'EFBFBD' in AL32UTF8 is a character, and passes.
+        let utf8 = Program(Some(Charset::Al32Utf8));
+        assert_eq!(utf8.text(&Chars(vec![0x41, 0xEF, 0xBF, 0xBD])).ok().as_deref(), Some("A\u{FFFD}"));
         let mut db = Interpreted::new(None, 23).with_client(Some(Charset::UsAscii));
         let mut binds = [database::Bind { value: None, kind: BindKind::Text }];
         let e = db.execute(&Chars::utf8("BEGIN :1 := UNISTR('\\00E9'); END;"), &mut binds).unwrap_err();

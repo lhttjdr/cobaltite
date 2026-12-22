@@ -708,6 +708,7 @@ pub trait Maps: Executes {
             let data = match value {
                 Given::Text(t) => t.as_bytes().to_vec(),
                 Given::Bytes(b) => b.clone(),
+                Given::Chars(_) => unreachable!("only a database gives the bytes of a text"),
                 Given::Number(_) => return wrong(format!("in the input in line {line} of the description of the input, {} is a number, but what is typed is a text: {}", name.text, c.text)),
             };
             if data.len() > f.length {

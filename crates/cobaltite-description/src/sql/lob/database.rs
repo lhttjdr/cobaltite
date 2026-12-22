@@ -40,7 +40,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         };
         match db.lob(op) {
             Ok(done) => Ok(Ok(done)),
-            Err(Failed::Database { code, message }) => Ok(Err(Ending { code: -code, state: Some(state_of_ora(code).into()), message: Some(texts.message(&message)), ..Ending::default() })),
+            Err(Failed::Database { code, message }) => Ok(Err(Ending {
+                code: -code,
+                state: Some(state_of_ora(code).into()),
+                message: Some(texts.message(&message)),
+                message_chars: Some(message),
+                ..Ending::default()
+            })),
             Err(Failed::Refused(why)) => wrong(format!("not supported with a database yet: {why}: {}", short(&s.text))),
         }
     }
@@ -195,13 +201,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let n = b.len().min(room);
                 (b[..n].to_vec(), n as u64)
             }
-            LobData::Chars(_) | LobData::National(_) => {
-                // A CLOB as characters still (T0271), as an NCLOB.
-                let t = match data {
-                    LobData::Chars(c) => Texts::of(self.description).got(&c).or_else(|why| wrong(format!("not supported with a database yet: {why}: {}", short(&s.text))))?,
-                    LobData::National(t) => t,
-                    LobData::Bytes(_) => unreachable!("a text"),
-                };
+            // A CLOB as the bytes of the client, as they are, each code a character (12.2, 4-33).
+            LobData::Chars(c) => {
+                let (n, codes) = crate::sql::nls::fitting(Texts::of(self.description).0, &c.0, room);
+                (c.0[..n].to_vec(), codes as u64)
+            }
+            LobData::National(t) => {
                 let mut bytes = Vec::new();
                 let mut taken = 0;
                 for c in t.chars() {

@@ -483,12 +483,11 @@ fn client(description: &crate::Description, plsql: crate::Plsql) -> Option<(Stri
     super::client_charset_of(description, false).ok().flatten()
 }
 
-/// How the texts of a program go to the database of its description, as [`Chars`], and come
-/// back: in the character set of NLS_LANG, in which the connection of the program is made (see
-/// [`client`]; with `plsql = "interpreter"` the interpreter takes them in it), and in UTF-8 where
-/// the description tells none or one which is not supported. A code which would not come back
-/// from its character is an escape inside Cobaltite (`nls::Charset::decode_exact`), until the
-/// values of host variables are bytes themselves (T0271).
+/// How the texts of a program which are characters go to the database of its description, as
+/// [`Chars`], and come back: in the character set of NLS_LANG, in which the connection of the
+/// program is made (see [`client`]; with `plsql = "interpreter"` the interpreter takes them in it),
+/// and in UTF-8 where the description tells none or one which is not supported. The values of host
+/// variables, and what the database gives for them, are bytes, which do not pass here (T0271).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Texts(pub(crate) Option<super::nls::Charset>);
 
@@ -501,7 +500,7 @@ impl Texts {
     pub fn put(self, text: &str) -> Result<Chars, String> {
         match self.0 {
             None => Ok(Chars::utf8(text)),
-            Some(c) => c.encode_exact(text).map(Chars).map_err(|ch| {
+            Some(c) => c.encode(text).map(Chars).map_err(|ch| {
                 format!(
                     "not supported: the character {ch} (U+{:04X}) in a text for the database, which the character set of NLS_LANG, in which \
                      it is sent, does not have",
@@ -511,18 +510,18 @@ impl Texts {
         }
     }
 
-    /// The text of bytes which the database gave.
-    pub fn got(self, chars: &Chars) -> Result<String, String> {
+    /// The text of bytes which the database gave, as what is only shown: a code which is no
+    /// character of the set is U+FFFD, as the Oracle client shows it.
+    pub fn shown(self, chars: &Chars) -> String {
         match self.0 {
-            None => String::from_utf8(chars.0.clone()).map_err(|e| format!("the Oracle client gave a text which is not UTF-8: {e}")),
-            Some(c) => c.decode_exact(&chars.0).map_err(|why| format!("not supported: a text which the database gave, which is not of the character set of NLS_LANG: {why}")),
+            None => String::from_utf8_lossy(&chars.0).into_owned(),
+            Some(c) => c.decode_shown(&chars.0),
         }
     }
 
-    /// The message of an error which the database gave; bytes which
-    /// are not of the character set are shown as the Oracle client shows them, with U+FFFD.
+    /// The message of an error which the database gave, as it is shown (see [`Texts::shown`]).
     pub fn message(self, chars: &Chars) -> String {
-        self.got(chars).unwrap_or_else(|_| String::from_utf8_lossy(&chars.0).into_owned())
+        self.shown(chars)
     }
 }
 
@@ -1282,11 +1281,10 @@ mod tests {
         assert!(client(&read(""), Plsql::Database).is_none());
         assert!(client(&read("environment = { NLS_LANG = \"AMERICAN_AMERICA.WE8ISO8859P1\" }"), Plsql::Database).is_none());
         assert_eq!(client(&read("environment = { NLS_LANG = false }"), Plsql::Database).map(|(n, _)| n).as_deref(), Some("US7ASCII"));
-        // Characters of the private use planes 15 and 16 stand for bytes of JA16SJIS and JA16EUC
-        // inside: the answers cannot have them then.
+        // Characters of the private use planes 15 and 16 stand for nothing else (T0271 S2b): the
+        // answers can have them, and a set which lacks them refuses them when they are put.
         let answers = |set: &str| crate::Description::parse(&format!("format = 1\nenvironment = {{ NLS_LANG = \"{set}\" }}\n[[sql]]\nstatement = \"SELECT A INTO :A FROM T\"\nrows = [[\"\\U00100041\"]]\n"), "in.toml", std::path::Path::new(""));
-        let e = answers("JAPANESE_JAPAN.JA16SJIS").unwrap_err().message;
-        assert!(e.contains("the character U+100041 in the answers of the description, of the private use planes 15 and 16"), "{e}");
+        assert!(answers("JAPANESE_JAPAN.JA16SJIS").is_ok());
         assert!(answers("AMERICAN_AMERICA.AL32UTF8").is_ok());
     }
 
@@ -1357,14 +1355,15 @@ mod tests {
         let read = |t: &str| crate::Description::parse(&format!("format = 1\n{t}"), "in.toml", std::path::Path::new("")).unwrap();
         let sjis = Texts::of(&read("environment = { NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }"));
         assert_eq!(sjis.put("\u{3042}A"), Ok(Chars(vec![0x82, 0xA0, b'A'])));
-        assert_eq!(sjis.got(&Chars(vec![0x82, 0xA0, b'A'])).as_deref(), Ok("\u{3042}A"));
-        // Until the values of host variables are bytes (T0271), a code which would not come back
-        // from its character is an escape inside, which goes back to its bytes.
-        let nec = sjis.got(&Chars(vec![0x87, 0x90])).unwrap();
-        assert_eq!(sjis.put(&nec), Ok(Chars(vec![0x87, 0x90])));
+        assert_eq!(sjis.shown(&Chars(vec![0x82, 0xA0, b'A'])), "\u{3042}A");
+        // What is only shown has U+FFFD for bytes which are no character; no code stands for
+        // other bytes inside any more (T0271 S2b): U+2252 is sent as its own code, X'81E0'.
+        assert_eq!(sjis.shown(&Chars(vec![0x87, 0x90, 0x85])), "\u{2252}\u{FFFD}");
+        assert_eq!(sjis.put("\u{2252}"), Ok(Chars(vec![0x81, 0xE0])));
+        assert_eq!(sjis.put("\u{108790}"), Ok(Chars(vec![0x81, 0x48])));
         let utf8 = Texts::of(&read(""));
         assert_eq!(utf8.put("\u{3042}"), Ok(Chars("\u{3042}".as_bytes().to_vec())));
-        assert!(utf8.got(&Chars(vec![0x82, 0xA0])).unwrap_err().contains("not UTF-8"));
+        assert_eq!(utf8.shown(&Chars(vec![0x82, 0xA0])), "\u{FFFD}\u{FFFD}");
         assert_eq!(utf8.message(&Chars(vec![b'O', 0xFF])), "O\u{FFFD}");
         let e = Texts::of(&read("environment = { NLS_LANG = false }")).put("\u{3042}").unwrap_err();
         assert!(e.starts_with("not supported: the character \u{3042} (U+3042) in a text for the database"), "{e}");

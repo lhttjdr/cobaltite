@@ -77,6 +77,12 @@ pub fn give(name: &str, kind: &Kind, target: &mut [u8], value: &Value) -> Result
         (Value::Bytes(b), _) if b.len() == size => target.copy_from_slice(b),
         (Value::Bytes(b), _) => return wrong(format_args!("{name} has {size} bytes, not {}", b.len())),
         (_, Kind::Pointer(_)) => return wrong(format_args!("{name} is a pointer, and cannot get a value")),
+        // The bytes of a text of a database go into a character item as they are (see
+        // `Value::Chars`); the SQL of Pro*COBOL makes characters of them for the others.
+        (Value::Chars(c), k) if !k.is_national() && !matches!(k, Kind::Number(_) | Kind::Floating(_)) => {
+            return give_text_bytes(name, kind, target, &c.0, &String::from_utf8_lossy(&c.0));
+        }
+        (Value::Chars(_), _) => return wrong(format_args!("{name} does not take the bytes of a text of the database as they are")),
         (Value::Text(_), Kind::Number(_) | Kind::Floating(_)) => return wrong(format_args!("{name} needs a number, not a text")),
         (Value::Text(t), k) if t.len() > size && !k.is_national() => {
             return wrong(format_args!("{t:?} is too long for {name}, which has {size} bytes"));

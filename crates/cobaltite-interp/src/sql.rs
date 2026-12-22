@@ -266,9 +266,9 @@ impl Machine<'_> {
                 if !matches!(&*args[0].place.kind, Kind::Text | Kind::RightText) {
                     return Err(Problem::Text(format!("CALL \"SQLGLM\": {} is not PIC X", args[0].place.name)));
                 }
-                // In bytes of the character set of NLS_LANG, as SQLERRMC (`sql::message_start`).
+                // In bytes of the character set of NLS_LANG, as SQLERRMC (`sql::message_start_in`).
                 let bytes = match self.described.as_ref().map(|d| d.description.clone()) {
-                    Some(d) => sql::message_start_in(&d, &message, limit, self.sql.carries_bytes()).map_err(Problem::Text)?,
+                    Some(d) => sql::message_start_in(&d, &message, self.sql.last_message_chars.as_ref(), limit).map_err(Problem::Text)?,
                     None => prefix_text(&message, limit).as_bytes().to_vec(),
                 };
                 let range = self.range(&args[0].place)?;

@@ -106,6 +106,11 @@ pub enum Value {
     Number(Decimal),
     /// As they are, for any kind of item.
     Bytes(Vec<u8>),
+    /// For Pro*COBOL, a text of CHAR data which a database gave: the bytes of the character set
+    /// of the connection, that of NLS_LANG (Pro*COBOL Programmer's Guide 12.2, 4-33;
+    /// GUID-372A5104), which go into a character host variable as they are. The description
+    /// itself never has it.
+    Chars(sql::database::Chars),
 }
 
 /// `NAME OF GROUP (1, 2)`
@@ -193,6 +198,9 @@ pub struct Answer {
 #[derive(Clone, Debug)]
 pub struct Column {
     pub name: String,
+    /// For Pro*COBOL, the name as the database gave it, in the bytes of the character set of the
+    /// connection (see [`Value::Chars`]); `None` for the answers of the description.
+    pub name_chars: Option<sql::database::Chars>,
     /// SQLTYPE and SQLLEN
     pub kind: i32,
     pub length: i32,
@@ -230,6 +238,11 @@ pub struct Ending {
     pub state: Option<String>,
     /// SQLERRMC
     pub message: Option<String>,
+    /// For Pro*COBOL, the message as the database gave it, in the bytes of the character set of
+    /// the connection, which SQLERRMC and CALL "SQLGLM" get as they are (Pro*COBOL Programmer's
+    /// Guide 12.2, 4-33); `message` is how it is shown. `None` for the answers of the description,
+    /// whose message is encoded when it is put.
+    pub message_chars: Option<sql::database::Chars>,
     /// SQLERRD(3)
     pub rows: Option<i32>,
     /// Pro*COBOL: the ROWID of the last row which it inserted, updated or selected, which CALL
@@ -638,10 +651,6 @@ impl Description {
             let place = document.get("database").and_then(Item::span);
             return Err(failed(("database with connect cannot be there with sql or other-sql: the database answers every statement, and the interpreter of PL/SQL the blocks of plsql = \"interpreter\"".into(), place)));
         }
-        if let Some(why) = sql::private_planes_in_answers(&out) {
-            let place = document.get("sql").and_then(Item::span);
-            return Err(failed((why, place)));
-        }
         if out.parm.is_some() && !out.parameters.is_empty() {
             let place = document.get("parm").and_then(Item::span);
             return Err(failed(("parm and parameters cannot both be there: parm is what the program is called with".into(), place)));
@@ -988,7 +997,7 @@ fn bfile((table, span): Entry) -> Read<Bfile> {
                 content = Some(match value_of(key, item)? {
                     Value::Text(t) => t.into_bytes(),
                     Value::Bytes(b) => b,
-                    Value::Number(_) => return Err(("content must be a text, or bytes as { hex = \"00FF\" }".into(), item.span())),
+                    Value::Number(_) | Value::Chars(_) => return Err(("content must be a text, or bytes as { hex = \"00FF\" }".into(), item.span())),
                 })
             }
             _ => return Err(unknown(key, "a BFILE", item)),
@@ -1156,7 +1165,7 @@ fn column((table, span): Entry) -> Read<Column> {
             (false, Some(_)) => return Err((format!("ccsid is only for columns of character and graphic strings, not of the type {kind}"), span)),
             _ => {}
         }
-        return Ok(Column { name, kind, length, ccsid, oracle: None });
+        return Ok(Column { name, name_chars: None, kind, length, ccsid, oracle: None });
     }
     let Some(name) = name else {
         return Err(("a column must have name, oracle-type and oracle-length".into(), span));
@@ -1167,7 +1176,7 @@ fn column((table, span): Entry) -> Read<Column> {
     if kind.is_some() || length.is_some() || ccsid.is_some() {
         return Err(("a column has type, length and ccsid of Db2, or oracle-type and oracle-length of Pro*COBOL, not both".into(), span));
     }
-    Ok(Column { name, kind: 0, length: 0, ccsid: None, oracle: Some(OracleColumn { kind: o_kind, length: o_length, precision, scale, nullable, octet_length, internal_length, character_set, national }) })
+    Ok(Column { name, name_chars: None, kind: 0, length: 0, ccsid: None, oracle: Some(OracleColumn { kind: o_kind, length: o_length, precision, scale, nullable, octet_length, internal_length, character_set, national }) })
 }
 
 /// SQLTYPE of a column of characters or graphic characters: VARCHAR, CHAR, LONG VARCHAR,

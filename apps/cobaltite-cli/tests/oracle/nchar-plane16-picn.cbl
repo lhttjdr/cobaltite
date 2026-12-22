@@ -1,10 +1,10 @@
        IDENTIFICATION DIVISION.
        PROGRAM-ID. ORAPLANE.
-      * NLS_LANG JA16SJIS (nchar-plane16-picx.database): Cobaltite
-      * holds bytes of JA16SJIS which are no character of it, or not
-      * its only code, as characters of the private use planes 15
-      * and 16, so U+100041 of NVARCHAR2 into PIC X is refused
-      * (Globalization Support Guide 19, GUID-372A5104).
+      * NLS_LANG JA16SJIS, NLS_NCHAR AL16UTF16
+      * (nchar-plane16-picn.database): U+100041 of NVARCHAR2 into
+      * PIC N, which holds UTF-16, is its two halves (G 12.2, 4-33).
+      * No character of the private use planes stands for bytes of
+      * JA16SJIS (T0271).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.
@@ -28,10 +28,15 @@
           05 SQLEXT PIC X(8).
        01 USR PIC X(10) VALUE "COBALTITE".
        01 PWD PIC X(10) VALUE "COBALTITE".
-       01 TXT PIC X(8).
+       01 TXT PIC N(4).
+       01 TXT-HEX REDEFINES TXT PIC X(8).
        PROCEDURE DIVISION.
            EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
            EXEC SQL SELECT UNISTR('\DBC0\DC41') INTO :TXT FROM DUAL
            END-EXEC.
-           DISPLAY "FETCHED".
+           IF TXT-HEX = X'DBC0DC4100200020'
+               DISPLAY "UTF-16"
+           ELSE
+               DISPLAY "NOT UTF-16"
+           END-IF.
            STOP RUN.
