@@ -44,13 +44,22 @@ fn shown_with(dialect: Dialect, syntax: Option<&str>, directives: &str, data: &s
 const DATA: &str = "01 D PIC 99 VALUE 13.\n01 P PIC 99 COMP-3 VALUE 13.";
 
 /// [IBM] "If the ON SIZE ERROR phrase is not specified and a size error condition occurs, truncation rules apply"
-/// (SIZE ERROR phrases, Enterprise COBOL 6.4 Language Reference, p. 296): also with NOT ON SIZE ERROR alone, which a
-/// size error skips.
+/// (SIZE ERROR phrases, Enterprise COBOL 6.4 Language Reference, p. 296), for statements with no SIZE ERROR phrase.
 #[test]
 fn ibm_truncation_rules_apply_p296() {
     let ibm = |procedure: &str| shown(Dialect::Ibm, None, DATA, procedure);
     assert_eq!(ibm("ADD 150 TO D DISPLAY D."), "63\n");
-    assert_eq!(ibm("ADD 150 TO D NOT ON SIZE ERROR DISPLAY 'NOT' END-ADD DISPLAY D."), "63\n");
+    assert_eq!(ibm("COMPUTE P = P + 150 DISPLAY P."), "63\n");
+}
+
+/// [IBM] NOT ON SIZE ERROR alone keeps the target at a size error and skips the phrase: IBM COBOL/370 V1R1 was
+/// certified with no nonconformities (NISTIR 5510 2.7.1 COBOL/370 NIST-94/1081, p. 2-8) against CCVS85 4.2, whose
+/// NC170A MPY-TEST-F2-23 expects the targets unchanged.
+#[test]
+fn ibm_not_on_size_error_alone_keeps_nistir_5510() {
+    let ibm = |procedure: &str| shown(Dialect::Ibm, None, DATA, procedure);
+    assert_eq!(ibm("ADD 150 TO D NOT ON SIZE ERROR DISPLAY 'NOT' END-ADD DISPLAY D."), "13\n");
+    assert_eq!(ibm("MULTIPLY 999999 BY 999999 GIVING D NOT ON SIZE ERROR DISPLAY 'NOT' END-MULTIPLY DISPLAY D."), "13\n");
     assert_eq!(ibm("ADD 1 TO D NOT ON SIZE ERROR DISPLAY 'NOT' END-ADD DISPLAY D."), "NOT\n14\n");
 }
 

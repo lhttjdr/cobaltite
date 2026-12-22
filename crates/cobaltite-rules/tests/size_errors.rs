@@ -38,15 +38,24 @@ fn net_express_keeps_bytes_e_tgrnvvqqi1suyfwfushw() {
 }
 
 /// [IBM] "If the ON SIZE ERROR phrase is not specified and a size error condition occurs, truncation rules apply"
-/// (SIZE ERROR phrases, Enterprise COBOL 6.4 Language Reference, p. 296); NOT ON SIZE ERROR alone the same.
+/// (SIZE ERROR phrases, Enterprise COBOL 6.4 Language Reference, p. 296): for statements with no SIZE ERROR phrase.
 #[test]
 fn ibm_truncation_rules_apply_p296() {
     let ibm = Rules::of(Dialect::Ibm);
     assert_eq!(values(&ibm), [SizeErrors::Cut; 3]);
-    assert_eq!(ibm.run.not_alone_size_errors, Some(NotAlone::NoPhrase));
-    for key in ["run.size-error-decimal", "run.size-error-binary", "run.size-error-bytes", "run.not-on-size-error-alone"] {
+    for key in ["run.size-error-decimal", "run.size-error-binary", "run.size-error-bytes"] {
         assert_eq!(evidence(&ibm, key), Some(Evidence::Manual), "{key}");
     }
+}
+
+/// [IBM] NOT ON SIZE ERROR alone keeps the targets: IBM COBOL/370 V1R1 was certified with no nonconformities
+/// (NISTIR 5510 2.7.1 COBOL/370 NIST-94/1081, p. 2-8) against CCVS85 4.2, whose NC170A MPY-TEST-F2-23 expects the
+/// targets unchanged; such a statement is not imperative (Enterprise COBOL 6.4 Language Reference, p. 290).
+#[test]
+fn ibm_not_on_size_error_alone_keeps_nistir_5510() {
+    let ibm = Rules::of(Dialect::Ibm);
+    assert_eq!(ibm.run.not_alone_size_errors, Some(NotAlone::Keep));
+    assert_eq!(evidence(&ibm, "run.not-on-size-error-alone"), Some(Evidence::Manual));
 }
 
 /// [RM] "The values of resultant identifiers for which a size error condition exists are undefined" (LRM p. 202),

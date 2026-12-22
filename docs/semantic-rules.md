@@ -540,8 +540,10 @@ Twelve rules have values which are only for Micro Focus:
   - Translation to Java does the same: the generated code throws the same message there (`Cobol.undefined`,
     [java.md](java.md#numbers-and-arithmetic)); `NOTRUNC` binary items are not translated.
   - The other dialects, each tested in `size_errors.rs` of cobaltite-rules and cobaltite-interp:
-    - IBM has `"cut"`, and `NOT ON SIZE ERROR` alone is as without a phrase (SIZE ERROR phrases, Enterprise COBOL
-      6.4 Language Reference, p. 296: "truncation rules apply").
+    - IBM has `"cut"` (SIZE ERROR phrases, Enterprise COBOL 6.4 Language Reference, p. 296: "truncation rules
+      apply"), for statements with no SIZE ERROR phrase. With `NOT ON SIZE ERROR` alone the target keeps its value
+      (`"keep"`): IBM COBOL/370 V1R1 was certified with no nonconformities against CCVS85 4.2, whose NC170A
+      MPY-TEST-F2-23 expects it (NISTIR 5510 2.7.1, NIST-94/1081; [evidence](evidence.md#not-on-size-error-alone-ibm)).
     - GnuCOBOL has `"cut"`, with `-std=mf` and `-std=ibm` too (GC+MF, GC+IBM); with `NOT ON SIZE ERROR` alone the
       target keeps its value (`"keep"`); measured with cobc 3.2, alike for `-std=default`, `cobol85`, `cobol2002`,
       `cobol2014`, `ibm`, `mf` and `rm`.

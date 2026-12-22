@@ -2339,7 +2339,7 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
 <a id="not-on-size-error-alone"></a>
 ## ON SIZE ERROR なしの NOT ON SIZE ERROR（2026-12-22、T0220）
 
-NOT ON SIZE ERROR だけのときターゲットを変えないかどうかは方言で異なります：ISO1985 と GnuCOBOL は変えず、Micro Focus（`COMP-5` と `COMP-X` のターゲットを除く）、IBM、RM/COBOL は句がないときと同じです。規則は `run.not-on-size-error-alone` です。
+NOT ON SIZE ERROR だけのときターゲットを変えないかどうかは方言で異なります：ISO1985、IBM、GnuCOBOL は変えず、Micro Focus（`COMP-5` と `COMP-X` のターゲットを除く）と RM/COBOL は句がないときと同じです。規則は `run.not-on-size-error-alone` です。IBM は T0220 で当初切り捨てと読みましたが、[下記](#not-on-size-error-alone-ibm)を参照。
 
 - ANSI X3.23-1985（FIPS PUB 21-2）6.4.2、VI-68：「If the ON SIZE ERROR phrase is not specified and a size error condition exists ... the values of the affected resultant identifiers are undefined. ... the NOT ON SIZE ERROR phrase, if specified, is ignored.」VI-67：ON SIZE ERROR があれば「the values of the affected resultant identifiers remain unchanged」。IV-37 は「SIZE ERROR or NOT ON SIZE ERROR phrase」を条件句に挙げます。
 - ISO/IEC FCD 1989:2001（COBOL 2002 草案）附属書 D.1 第 17 項、824 ページ：「If a SIZE ERROR phrase is not specified and a NOT SIZE ERROR phrase is specified, checking for the size error condition is done. Justification: In the previous COBOL standard, the rules ... were not clear. ... Most implementors interpreted the rules to have size error checking done when NOT SIZE ERROR was specified and SIZE ERROR was not.」そのため 14.8.4 の規則 1-2（407 ページ）でターゲットは変わらず、規則 3b で NOT 句は飛ばされ、FLAG-85 g)（52 ページ）はそのような文を指摘します。
@@ -2347,7 +2347,7 @@ NOT ON SIZE ERROR だけのときターゲットを変えないかどうかは�
 - NIST NC170A の MPY-TEST-F2-23（ANSI 参照「V1-67 6.4.2」）：NOT ON SIZE ERROR だけの MULTIPLY 999999 BY 999999 GIVING で 2 桁のターゲットが 0（前の値。切り捨てなら 01）であること、句が実行されないことを期待します。NC106A、NC171A から NC173A、NC175A から NC177A、NC202A、NC253A も同じで、「no-phrase」ではこの 10 本が失敗します。
 - Micro Focus Visual COBOL 11.0 言語リファレンス：「ON SIZE ERROR Phrase Not Specified」（yaGIFm~isanvDJYFRzN45g）は未定義で「the NOT ON SIZE phrase, if specified, is ignored」。「ON SIZE ERROR Phrase Specified」（X~izEPBZ_fizqEGvwTzZCw）は「If a size error condition occurs, any NOT ON SIZE ERROR phrase is ignored whether or not an ON SIZE ERROR phrase is specified」。V6~82dbDQqwsEQvtWxh6_A と KzS1vKYA3GXq1GkgcvzoqQ に追加はありません。Object COBOL 4.1 lrpdf6.htm 10.1.5.2.1-2（s026、s027）、Net Express 3.0、Mainframe Express 3.0 も同じ文です。
 - Micro Focus の例外、「COMPUTATIONAL-X and COMPUTATIONAL-5 Formats」（gor1gbCfj_mv7KpGDb7mTQ、Server Express 4.0 SP2 の lhclan.htm s043）：「When either clause is present, only arithmetic results falling within this range, that is, not causing a size error, are stored.」
-- IBM Enterprise COBOL 6.4 言語リファレンス（SC27-8713-03）SIZE ERROR phrases、296-297 ページ：ON SIZE ERROR がなければ「truncation rules apply」で、NOT だけでサイズエラーのときの記述はありません。Programming Guide 6.4 の 34 ページも同じで、COBOL for OS/390 & VM 2.2、COBOL/VSE 1.1、COBOL for Linux x86 1.2 にも記述がありません。ILE COBOL（IBM i 7.3、SC09-2539-09）252 ページは ANSI と同じ書き方です。
+- IBM Enterprise COBOL 6.4 言語リファレンス（SC27-8713-03）SIZE ERROR phrases、296-297 ページ：ON SIZE ERROR がなければ「truncation rules apply」で、NOT だけでサイズエラーのときの記述はありません。Programming Guide 6.4 の 34 ページも同じで、COBOL for OS/390 & VM 2.2、COBOL/VSE 1.1、COBOL for Linux x86 1.2 にも記述がありません。ILE COBOL（IBM i 7.3、SC09-2539-09）252 ページは ANSI と同じ書き方です。 この文は SIZE ERROR 句がまったくない文のためのもので、NOT ON SIZE ERROR だけのとき IBM はターゲットを変えません（NISTIR 5510 2.7.1、[下記](#not-on-size-error-alone-ibm)）。
 - RM/COBOL 言語リファレンスマニュアル第 2 版（バージョン 12）202 ページ：未定義で「the NOT SIZE ERROR phrase, if specified, is ignored」。
 - GnuCOBOL 3.2 の実測：NOT ON SIZE ERROR だけの MULTIPLY 999999 BY 999999 GIVING T PIC 99 と ADD 999999 TO U PIC 99 は 00 を保ち句を飛ばします。句がなければ 01 と 99 です。`-std=default`、`cobol85`、`cobol2002`、`cobol2014`、`ibm`、`mf`、`rm` とも同じです。
 - **調べたが追加なし：** Visual COBOL 11.0 の ADD、COMPUTE、DIVIDE、MULTIPLY、SUBTRACT のページ（句のページへのリンクだけ）、手元の Visual COBOL 12.0 と Enterprise Developer 12.0 のマニュアル、Server Express 4.0 SP2 の cyadir（日本語）、Enterprise COBOL 6.4 Migration Guide、docs.rocketsoftware.com の map kqSEc7PNreRDjTSXypD2pg、nB056o8QN_tlVXpGJ0JQxA、zDdr5T1zcWtSWe2Dz9ygsA（404）。
@@ -2399,3 +2399,30 @@ NOT ON SIZE ERROR だけのときターゲットを変えないかどうかは�
   - Server Express 4.0 SP2、Net Express 5.0、Enterprise Developer 2.1（英語）、Visual COBOL 11.0（英語と日本語）での「印刷ファイル」（FDCLEAR"3"）の定義：なし。この語を使うのは ADV（HRCDRHCDIR7J）と FILETYPE（HRCDRHCDIR37）だけ；
   - Server Express 4.0 SP2 の cyadir の SEQUENTIAL"ANSI"：「ANSI 準拠のレコード順編成」以上の記述なし；
   - アドレスが 8 バイトのとき LITVAL-SIZE（HRCDRHCDIR47）とシステム領域（HRLHLHPDF804）のどちらが効くか：どちらのページにもないため、そのときは LITVAL-SIZE を拒否します。
+
+<a id="not-on-size-error-alone-ibm"></a>
+
+## IBM：サイズエラー時に NOT ON SIZE ERROR だけの場合、第三者の資料と正誤（2026-12-22、T0225）
+
+証拠は IBM Enterprise COBOL について「変えない」（keep）を支持します：IBM 自身の COBOL/370 は CCVS85 4.2 で不適合なしと認証されており、その NC170A ほか 10 本はターゲットが変わらないことを求めます。IBM の文章がこれを明言する箇所はなく、Language Reference は「the ON SIZE ERROR phrase is not specified」のとき「truncation」と言うだけです。この節は [NOT ON SIZE ERROR だけの場合](#not-on-size-error-alone)（T0220）の記録を補います。
+
+- **ANSI X3.23b-1993 = ISO 1989:1985/Amd 2:1994**、IBM がサポートを表明する訂正追補（FIPS PUB 21-4B、`reference/iso/fips-21-4b-ansi-x3.23b-1993.pdf`）。第 VI 部への変更は 6.4.2（VI-67、VI-68）に触れず、B-28 の項目 45 と B-35 の項目 8「Size error condition without ON SIZE ERROR phrase」を加えるだけです：「If a size error condition occurs and an ON SIZE ERROR phrase has not been specified, the program will continue and the value of any affected resultant identifier is undefined.」理由は制御の移行についてで、NOT ON SIZE ERROR には触れていません。したがって NOT だけの場合はこの追補でも決まらず、FCD 1989:2001 D.1 の項目 17 は規則を「not clear」としています。
+- **NIST Validated Products List 1994 No. 4**（NISTIR 5510、1994 年 10 月）と **1995 No. 4**（NISTIR 5731）、`reference/iso/nistir-*.pdf`：
+  - 2.5：現行の COBOL テストスイートは「COBOL 85 (CCVS85) 4.2 PB93-504918」。
+  - 2.4：証明書を再テストなしで延長できるのは「no new version of the validation system has been officially released during the interim period」の場合だけ。
+  - 2.7.1「Language processors with certificates – no nonconformities」、両冊とも 2-8 ページ：「IBM SAA AD/CYCLE COBOL/370 Version 1 Release 1」、High サブセット、NIST-94/1081 と NIST-94/1082（1994）、NIST-94/1923（有効期限 1996-06-01）。
+  - CCVS85 4.2（「COBOL 85 VERSION 4.2, Apr 1993」）の NC170A MPY-TEST-F2-23：MULTIPLY 999999 BY 999999 GIVING で PIC 99 のターゲット、NOT ON SIZE ERROR だけのとき、ターゲットは 0 のままでなければなりません。切り捨てなら 01 になります。NC は核モジュールで、どのサブセットでもテストされます。
+  - よって Enterprise COBOL の前身 COBOL/370 はターゲットを変えませんでした。VSR（テストの詳細）はネット上に見つからず、使われたスイートの版は日付と 2.4 の規則からの推定です。
+- **NISTIR 5103**（VPL 1993 No. 1）：COBOL/370 V1R1 NIST-93/1021 と 93/1022、High、NONCONFORMITIES 欄に「Yes」なし。当時のスイートは CCVS85 3.1 なので、NOT だけのテストについては分かりません。
+- **ここにある IBM Language Reference はどの版も同じ文です**：「If the ON SIZE ERROR phrase is not specified and a size error condition occurs, truncation rules apply and the value of the affected resultant identifier is computed.」COBOL/VSE 1.1（SC26-8073-02）、COBOL for OS/390 & VM 2.2（SC26-9046-04）、Enterprise COBOL 3.2、3.4、4.1、4.2、5.2、6.1、6.2、6.3、6.4（296-297 ページ）、COBOL for Linux x86 1.2、オンラインの Enterprise COBOL 6.5（`SS6SG3_6.5/lr/ref/rlpdssiz.html`、2026-12-22 取得）。どれも「NOT だけでサイズエラー」の文はありません。
+- **同じ本の中で「検査する」側を示す手がかり**：命令文の一覧は ADD、COMPUTE、DIVIDE、MULTIPLY、SUBTRACT を「Without the ON SIZE ERROR or the NOT ON SIZE ERROR phrase」のときだけ命令文とします（6.4 LR）。表 32 は「a SIZE ERROR clause」と書きます。付録 H は ISO 1989:1985 と AMD1、AMD2 のサポートを表明し、「All required modules are supported at the highest level」とします。
+- **IBM i（z/OS ではない）**：COBOL/400 V3R0M5 Reference 189 ページ：ON SIZE ERROR がないとき「the value of the affected resultant identifier is unpredictable」。ILE COBOL 7.3 の 252 ページは ANSI の文言です。COBOL/400 V2R2（NIST-92/2071）と V3R1（NIST-94/2121）も Intermediate、不適合なしで載っています。
+- **探したが見つからなかったもの**：
+  - ローカルの `reference/ibm`：Enterprise COBOL 6.4 Programming Guide（34 ページ「If you do not specify the ON SIZE ERROR phrase, the assignment is carried out with truncation」、「Handling errors in arithmetic operations」は ON SIZE ERROR だけ）、6.2 と 4.2 の Programming Guide、6.4 Migration Guide と COBOL for OS/390 & VM 2.2 Migration Guide（DIVIDE と MULTIPLY の中間結果の変更だけ）、6.4 Performance Tuning Guide、FLAGSTD の分類（6.4 PG 表 125：NOT SIZE の分類なし）、OS/VS COBOL 2.4（NOT 句なし）、日本語版 3.1 と 6.1 の LR（pdftotext で日本語が失われる）；
+  - COBOL/VSE Migration Guide GC26-8070-00（public.dhe.ibm.com）：DIVIDE と MULTIPLY の中間結果だけ；
+  - IBM COBOL for MVS & VM Release 2 の発表文（public.dhe.ibm.com `cobolwpl.txt`）：「meets the specifications of ... FIPS Publication 21-3」、SIZE ERROR についてはなし；
+  - `reference/ibm/support` の APAR とネット上の APAR（PH47833、PH48674、PH49828：19 桁の 2 進/パック 10 進の結果で ON SIZE ERROR が実行されない；NOT ON SIZE ERROR だけのものはなし）；
+  - VS COBOL II Language Reference GC26-4047：bitsavers（`pdf/IndexByDate.txt`）になく、ウェブ検索でも見つからず。COBOL/370 Language Reference：見つからず；
+  - NISTIR 5693（VPL 1995 No. 3）：nvlpubs で 404。VSR NIST-94/1081、1082、1923：見つからず（NTIS、DTIC、ウェブ）；
+  - ウェブ検索（2026-12-22、7 回）：IBM の文書、IBM-MAIN、ibmmainframes、解説サイト（mainframestechhelp、ibmmainframer、datafield.dev、srinimf）：NOT だけでサイズエラーのとき IBM がどうするかを述べたものはなし；
+  - ibm.com/docs の API（`/docs/api/v1/content/...`）：curl には 403、ページは取得ツールで読みました。

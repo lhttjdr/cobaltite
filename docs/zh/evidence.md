@@ -2338,7 +2338,7 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
 <a id="not-on-size-error-alone"></a>
 ## 没有 ON SIZE ERROR 的 NOT ON SIZE ERROR（2026-12-22，T0220）
 
-只有 NOT ON SIZE ERROR 时目标是否保持不变因方言而异：ISO1985 和 GnuCOBOL 保持不变；Micro Focus（`COMP-5` 和 `COMP-X` 目标除外）、IBM 和 RM/COBOL 与没有短语相同。规则为 `run.not-on-size-error-alone`。
+只有 NOT ON SIZE ERROR 时目标是否保持不变因方言而异：ISO1985、IBM 和 GnuCOBOL 保持不变；Micro Focus（`COMP-5` 和 `COMP-X` 目标除外）和 RM/COBOL 与没有短语相同。规则为 `run.not-on-size-error-alone`。IBM 起初被 T0220 理解为截断，见[下文](#not-on-size-error-alone-ibm)。
 
 - ANSI X3.23-1985（FIPS PUB 21-2）6.4.2，VI-68：“If the ON SIZE ERROR phrase is not specified and a size error condition exists ... the values of the affected resultant identifiers are undefined. ... the NOT ON SIZE ERROR phrase, if specified, is ignored.” VI-67：有 ON SIZE ERROR 时 “the values of the affected resultant identifiers remain unchanged”。IV-37 把 “SIZE ERROR or NOT ON SIZE ERROR phrase” 列为条件短语。
 - ISO/IEC FCD 1989:2001（COBOL 2002 草案）附录 D.1 第 17 项，第 824 页：“If a SIZE ERROR phrase is not specified and a NOT SIZE ERROR phrase is specified, checking for the size error condition is done. Justification: In the previous COBOL standard, the rules ... were not clear. ... Most implementors interpreted the rules to have size error checking done when NOT SIZE ERROR was specified and SIZE ERROR was not.” 于是 14.8.4 规则 1-2（第 407 页）保持目标不变；规则 3b 跳过 NOT 短语；FLAG-85 g)（第 52 页）标记这样的语句。
@@ -2346,7 +2346,7 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
 - NIST NC170A 的 MPY-TEST-F2-23（ANSI 参照 “V1-67 6.4.2”）：只有 NOT ON SIZE ERROR 的 MULTIPLY 999999 BY 999999 GIVING 两位目标，期望目标为 0（之前的值；截断得 01），且不执行该短语。NC106A、NC171A 至 NC173A、NC175A 至 NC177A、NC202A、NC253A 相同：用 “no-phrase” 时这十个失败。
 - Micro Focus Visual COBOL 11.0 语言参考：“ON SIZE ERROR Phrase Not Specified”（yaGIFm~isanvDJYFRzN45g）：未定义，“the NOT ON SIZE phrase, if specified, is ignored”；“ON SIZE ERROR Phrase Specified”（X~izEPBZ_fizqEGvwTzZCw）：“If a size error condition occurs, any NOT ON SIZE ERROR phrase is ignored whether or not an ON SIZE ERROR phrase is specified”；V6~82dbDQqwsEQvtWxh6_A 和 KzS1vKYA3GXq1GkgcvzoqQ 没有更多内容。Object COBOL 4.1 lrpdf6.htm 10.1.5.2.1-2（s026、s027）、Net Express 3.0 和 Mainframe Express 3.0 文字相同。
 - Micro Focus 的例外，“COMPUTATIONAL-X and COMPUTATIONAL-5 Formats”（gor1gbCfj_mv7KpGDb7mTQ；Server Express 4.0 SP2 lhclan.htm s043）：“When either clause is present, only arithmetic results falling within this range, that is, not causing a size error, are stored.”
-- IBM Enterprise COBOL 6.4 语言参考（SC27-8713-03）SIZE ERROR phrases，第 296-297 页：没有 ON SIZE ERROR 时 “truncation rules apply”；没有关于只有 NOT 且发生长度错误的说明。Programming Guide 6.4 第 34 页相同；COBOL for OS/390 & VM 2.2、COBOL/VSE 1.1 和 COBOL for Linux x86 1.2 没有说明。ILE COBOL（IBM i 7.3，SC09-2539-09）第 252 页是 ANSI 的写法。
+- IBM Enterprise COBOL 6.4 语言参考（SC27-8713-03）SIZE ERROR phrases，第 296-297 页：没有 ON SIZE ERROR 时 “truncation rules apply”；没有关于只有 NOT 且发生长度错误的说明。Programming Guide 6.4 第 34 页相同；COBOL for OS/390 & VM 2.2、COBOL/VSE 1.1 和 COBOL for Linux x86 1.2 没有说明。ILE COBOL（IBM i 7.3，SC09-2539-09）第 252 页是 ANSI 的写法。 这句话只适用于没有任何 SIZE ERROR 短语的语句：只有 NOT ON SIZE ERROR 时 IBM 保持目标不变（NISTIR 5510 2.7.1，[下文](#not-on-size-error-alone-ibm)）。
 - RM/COBOL 语言参考手册第二版（版本 12）第 202 页：未定义，“the NOT SIZE ERROR phrase, if specified, is ignored”。
 - GnuCOBOL 3.2 实测：只有 NOT ON SIZE ERROR 的 MULTIPLY 999999 BY 999999 GIVING T PIC 99 和 ADD 999999 TO U PIC 99 保持 00 并跳过该短语；没有短语时为 01 和 99。`-std=default`、`cobol85`、`cobol2002`、`cobol2014`、`ibm`、`mf` 和 `rm` 都一样。
 - **查过但没有更多结果：** Visual COBOL 11.0 的 ADD、COMPUTE、DIVIDE、MULTIPLY、SUBTRACT 页面（只链接到短语页面）；本地的 Visual COBOL 12.0 和 Enterprise Developer 12.0 手册；Server Express 4.0 SP2 的 cyadir（日文）；Enterprise COBOL 6.4 Migration Guide；docs.rocketsoftware.com 的 map kqSEc7PNreRDjTSXypD2pg、nB056o8QN_tlVXpGJ0JQxA 和 zDdr5T1zcWtSWe2Dz9ygsA（404）。
@@ -2398,3 +2398,30 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
   - 在 Server Express 4.0 SP2、Net Express 5.0、Enterprise Developer 2.1（英文）和 Visual COBOL 11.0（英文和日文）中找“打印文件”（FDCLEAR"3"）的定义：没有，只有 ADV（HRCDRHCDIR7J）和 FILETYPE（HRCDRHCDIR37）用到这个词；
   - Server Express 4.0 SP2 的 cyadir 中的 SEQUENTIAL"ANSI"：除“符合 ANSI 的记录顺序文件”外没有更多；
   - 地址为 8 字节时 LITVAL-SIZE（HRCDRHCDIR47）和系统区（HRLHLHPDF804）哪个优先：两个页面都没有说，所以此时拒绝 LITVAL-SIZE。
+
+<a id="not-on-size-error-alone-ibm"></a>
+
+## IBM：发生大小错误时只有 NOT ON SIZE ERROR，第三方资料与勘误（2026-12-22，T0225）
+
+证据支持 IBM Enterprise COBOL 为“保持不变”（keep）：IBM 自己的 COBOL/370 按 CCVS85 4.2 认证且没有不符合项，而该版 NC170A 等十个程序要求目标保持不变。没有 IBM 文字明说这一点；Language Reference 只说“ON SIZE ERROR phrase is not specified”时“truncation”。本节补充 [只有 NOT ON SIZE ERROR](#not-on-size-error-alone)（T0220）的记录。
+
+- **ANSI X3.23b-1993 = ISO 1989:1985/Amd 2:1994**，IBM 声称支持的勘误修正案（FIPS PUB 21-4B，`reference/iso/fips-21-4b-ansi-x3.23b-1993.pdf`）。它对第 VI 部分的修改不涉及 6.4.2（VI-67、VI-68），只增加了 B-28 第 45 项和 B-35 第 8 项“Size error condition without ON SIZE ERROR phrase”：“If a size error condition occurs and an ON SIZE ERROR phrase has not been specified, the program will continue and the value of any affected resultant identifier is undefined.” 理由讲的是控制转移，没有提到 NOT ON SIZE ERROR。所以该修正案没有解决只有 NOT 的情况；FCD 1989:2001 D.1 第 17 项仍称规则“not clear”。
+- **NIST Validated Products List 1994 No. 4**（NISTIR 5510，1994 年 10 月）和 **1995 No. 4**（NISTIR 5731），`reference/iso/nistir-*.pdf`：
+  - 2.5：当前 COBOL 测试套件为“COBOL 85 (CCVS85) 4.2 PB93-504918”。
+  - 2.4：只有在“no new version of the validation system has been officially released during the interim period”时证书才可不重测而延长。
+  - 2.7.1“Language processors with certificates – no nonconformities”，两册均在第 2-8 页：“IBM SAA AD/CYCLE COBOL/370 Version 1 Release 1”，High 子集，NIST-94/1081 和 NIST-94/1082（1994），NIST-94/1923（有效期至 1996-06-01）。
+  - CCVS85 4.2（“COBOL 85 VERSION 4.2, Apr 1993”）的 NC170A MPY-TEST-F2-23：MULTIPLY 999999 BY 999999 GIVING PIC 99 的目标、只写 NOT ON SIZE ERROR，要求目标仍为 0；截断会得到 01。NC 属于核心模块，每个子集都测试。
+  - 因此 Enterprise COBOL 的前身 COBOL/370 保持了目标不变。网上没有找到 VSR（含测试细节），所用套件版本是按日期和 2.4 的规则推断的。
+- **NISTIR 5103**（VPL 1993 No. 1）：COBOL/370 V1R1 NIST-93/1021 和 93/1022，High，NONCONFORMITIES 栏没有“Yes”；当时列出的套件为 CCVS85 3.1，因此不能说明只有 NOT 的测试。
+- **这里所有版本的 IBM Language Reference 都有同一句**：“If the ON SIZE ERROR phrase is not specified and a size error condition occurs, truncation rules apply and the value of the affected resultant identifier is computed.” COBOL/VSE 1.1（SC26-8073-02）、COBOL for OS/390 & VM 2.2（SC26-9046-04）、Enterprise COBOL 3.2、3.4、4.1、4.2、5.2、6.1、6.2、6.3、6.4（第 296-297 页）、COBOL for Linux x86 1.2，以及在线的 Enterprise COBOL 6.5（`SS6SG3_6.5/lr/ref/rlpdssiz.html`，2026-12-22 获取）。都没有针对“只有 NOT 且发生大小错误”的句子。
+- **同书中指向“进行检查”的线索**：命令语句列表只在“Without the ON SIZE ERROR or the NOT ON SIZE ERROR phrase”时把 ADD、COMPUTE、DIVIDE、MULTIPLY、SUBTRACT 算作命令语句（6.4 LR）；表 32 用“a SIZE ERROR clause”；附录 H 声称支持 ISO 1989:1985 及 AMD1、AMD2，“All required modules are supported at the highest level”。
+- **IBM i（不是 z/OS）**：COBOL/400 V3R0M5 Reference 第 189 页：没有 ON SIZE ERROR 时“the value of the affected resultant identifier is unpredictable”；ILE COBOL 7.3 第 252 页为 ANSI 的措辞。COBOL/400 V2R2（NIST-92/2071）和 V3R1（NIST-94/2121）也列为 Intermediate、没有不符合项。
+- **搜索而没有结果**：
+  - 本地 `reference/ibm`：Enterprise COBOL 6.4 Programming Guide（第 34 页“If you do not specify the ON SIZE ERROR phrase, the assignment is carried out with truncation”；“Handling errors in arithmetic operations”只提 ON SIZE ERROR）、6.2 和 4.2 的 Programming Guide、6.4 Migration Guide 和 COBOL for OS/390 & VM 2.2 Migration Guide（只有 DIVIDE 和 MULTIPLY 中间结果的变化）、6.4 Performance Tuning Guide、FLAGSTD 分类（6.4 PG 表 125：没有 NOT SIZE 的分类）、OS/VS COBOL 2.4（没有 NOT 短语）、日文 3.1 和 6.1 LR（pdftotext 丢失日文文字）；
+  - COBOL/VSE Migration Guide GC26-8070-00（public.dhe.ibm.com）：只有 DIVIDE 和 MULTIPLY 的中间结果；
+  - IBM COBOL for MVS & VM Release 2 的发布公告（public.dhe.ibm.com `cobolwpl.txt`）：“meets the specifications of ... FIPS Publication 21-3”，没有关于 SIZE ERROR 的内容；
+  - `reference/ibm/support` 的 APAR 以及网上的 APAR（PH47833、PH48674、PH49828：19 位二进制/压缩十进制结果时 ON SIZE ERROR 未执行；没有关于只有 NOT ON SIZE ERROR 的）；
+  - VS COBOL II Language Reference GC26-4047：bitsavers（`pdf/IndexByDate.txt`）没有，网上搜索也没有找到；COBOL/370 Language Reference：没有找到；
+  - NISTIR 5693（VPL 1995 No. 3）：nvlpubs 返回 404；VSR NIST-94/1081、1082、1923：没有找到（NTIS、DTIC、网上）；
+  - 网上搜索（2026-12-22，7 次）：IBM 文档、IBM-MAIN、ibmmainframes、教程网站（mainframestechhelp、ibmmainframer、datafield.dev、srinimf）：没有一处说明 IBM 在只有 NOT 且发生大小错误时怎么做；
+  - ibm.com/docs 的 API（`/docs/api/v1/content/...`）：对 curl 返回 403，改用抓取工具读取该页面。
