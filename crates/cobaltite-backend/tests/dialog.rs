@@ -37,9 +37,12 @@ fn parsed_for(dialog_system: DialogSystem, name: &str, copy: &str, error: &str) 
 
 /// The rules of Micro Focus on Windows: the control blocks are in upper case, "DS-CNTRL.MF" and
 /// the like, and on Windows, where names match without case, the default COPYEXT takes them
-/// (HRCDRHCDIR27 of Visual COBOL 11.0).
+/// (HRCDRHCDIR27 of Visual COBOL 11.0). Each call writes its own file: the tests run at once, and
+/// one which rewrote a shared file while another read it made the other see an empty file.
 fn windows_rules() -> String {
-    let file = std::env::temp_dir().join(format!("cobaltite-dialog-rules-{}.toml", std::process::id()));
+    static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let call = CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let file = std::env::temp_dir().join(format!("cobaltite-dialog-rules-{}-{call}.toml", std::process::id()));
     std::fs::write(&file, "format = 1\nname = \"dialog-windows\"\nextends = [\"MF\"]\nplatform = \"windows\"\n").unwrap();
     file.to_string_lossy().into_owned()
 }
