@@ -820,6 +820,13 @@ unit is an error "at compile or run time" (8-17); the guides and the Error Messa
 message of the precompiler for it, so it is the compiler which reports it. Without a statement in the
 scope there is no PERFORM, and nothing is refused.
 
+A `DO PERFORM` or `GOTO` whose paragraph the program does not have stays refused before the run, and the message says why and what to do: define the section or paragraph. There is no option to defer the refusal to the moment the action would fire, as no compiler accepts such a program.
+
+- Pro\*COBOL generates a plain PERFORM there, to which "the usual rules for PERFORMing a paragraph or section apply" (Programmer's Guide 26, GUID-CA276F71; 19c 8.3.9.1, 8-15); `GOTO` "branches to the specified paragraph or section" (GUID-3BA38460; 19c 8.3.8.9, 8-14).
+- The COBOL compiler refuses an undeclared procedure name as COBCH0348 (Visual COBOL 12.0 Messages, ovb1742952362934; SE 4.0 SP2 emsynt 0348). A serious error is one for which "the compiler will not generate code unless corrected" (SE 4.0 SP2 emsynt), and CHANGE-MESSAGE cannot lower a serious error unless a directive raised it to serious (Object COBOL Developer Suite 4.2 and SE 4.0 SP2, cyadir.htm, CHANGE-MESSAGE).
+- A deferred refusal for test doubles was considered and rejected (user, 2026-12-22): it is not what the compiler accepts, and no manual grounds it.
+- `cobaltite check` reports it before any run, as an error with the ID `check.names.no-procedure` and the same text, at the label of the WHENEVER (a warning, with a note, when text of the program was not understood). The interpreter, Java and native code share the refusal: it comes from the lowering they all use. Tests: `whenever_of_pro_cobol`, `check_a_whenever_of_pro_cobol_without_its_paragraph`. Search record: [evidence.md](evidence.md#procobol-areas-tabs-host-whenever).
+
 ### A subquery as the table of Pro*COBOL
 
 The table of INSERT, UPDATE and DELETE can be a subquery (G E-23, E-40, E-64), whose rows are those of its base table, as with a view.

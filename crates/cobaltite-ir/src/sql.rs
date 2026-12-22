@@ -468,17 +468,6 @@ impl Lowerer<'_> {
         if let Some(why) = refused_in_open_esql(&s).filter(|_| self.open_esql.is_some()) {
             return error(&s, format!("not supported: {}, {why}", text_of(&s)));
         }
-        // These only tell something to the precompiler.
-        let is_declaration = [
-            "wheneverStatement",
-            "declareCursorStatement",
-            "declareTableStatement",
-            "declareSectionStatement",
-            "declareDatabaseStatement",
-            "declareStatementStatement",
-            "varStatement",
-            "arraylenStatement",
-        ];
         let words = upper(&s);
         let words = words.split_whitespace().collect::<Vec<_>>();
         let action = words.get(if words.get(1) == Some(&"NOT") { 3 } else { 2 });
@@ -506,7 +495,9 @@ impl Lowerer<'_> {
             }
             return Ok(());
         }
-        if is_declaration.iter().any(|n| s.is_node_named(n)) {
+        // These only tell something to the precompiler; semantics uses the same list for check
+        // (cobaltite_semantics::pro_cobol::whenever_acts_after).
+        if cobaltite_semantics::pro_cobol::is_declaration(&s) {
             return Ok(());
         }
         if s.is_node_named("enableThreadsStatement") && !self.oracle.is_some_and(|o| o.threads) {
@@ -807,7 +798,10 @@ impl Lowerer<'_> {
                         // SQL statement, so the name is a paragraph of this program.
                         None => match self.program.procedures.iter().position(|p| p.name.eq_ignore_ascii_case(&upper(label))) {
                             Some(to) => Some(Definition::Procedure(to)),
-                            None => return error(label, format!("{} is not defined", upper(label))),
+                            None => {
+                                let performs = matches!(action, WheneverAction::Perform(_));
+                                return error(label, cobaltite_semantics::pro_cobol::missing_whenever_target(&upper(label), performs));
+                            }
                         },
                     };
                     let Some(Definition::Procedure(to)) = definition else { return unsupported(label) };

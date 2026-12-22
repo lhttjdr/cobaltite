@@ -442,3 +442,38 @@ fn a_lowering_error_in_a_copybook() {
     let not_understood = in_copy.iter().find(|x| x["text"].as_str().is_some_and(|t| t.starts_with("not understood"))).unwrap_or_else(|| panic!("{document}"));
     assert_eq!((&not_understood["position"]["line"], &not_understood["position"]["column"]), (&json!(4), &json!(15)), "{document}");
 }
+
+/// Pro*COBOL: check reports a WHENEVER ... DO PERFORM or GOTO whose paragraph the program does not have,
+/// where a statement in its scope uses it, as the run refuses it: an error with the ID
+/// check.names.no-procedure at the label, with the same text (Pro*COBOL Programmer's Guide 26,
+/// GUID-CA276F71, GUID-3BA38460; COBCH0348, Visual COBOL 12.0 Messages, ovb1742952362934). Without such
+/// a statement there is no PERFORM (12.2, 8-14), and nothing is reported.
+#[test]
+fn check_a_whenever_of_pro_cobol_without_its_paragraph() {
+    let program = |action: &str, rest: &str| {
+        format!(
+            "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n           EXEC SQL WHENEVER SQLERROR {action} SEC-X END-EXEC.\n{rest}           STOP RUN.\n"
+        )
+    };
+    let commit = "           EXEC SQL COMMIT END-EXEC.\n";
+    let missing = |document: &Value| -> Vec<Value> {
+        document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == ids::NAMES_NO_PROCEDURE).cloned().collect()
+    };
+    for (action, performs, column) in [("DO PERFORM", true, 50), ("GOTO", false, 44), ("GO TO", false, 45)] {
+        // The label SEC-X, to its last character.
+        let end = column + 4;
+        let f = Folder::new("whenever-missing", &[("P.cob", program(action, commit).as_str())]);
+        let (document, errors, code) = run(&f.0, &["check", "--json", "--preprocess", "--sql", "oracle", "P.cob"]);
+        assert_eq!((errors.as_str(), code), ("", Some(1)), "{document}");
+        let text = cobaltite_semantics::pro_cobol::missing_whenever_target("SEC-X", performs);
+        let position = json!({ "file": "P.cob", "line": 4, "column": column, "end_line": 4, "end_column": end, "copy": [] });
+        let expected = json!([{ "severity": "error", "kind": "problem", "id": ids::NAMES_NO_PROCEDURE, "text": text, "position": position }]);
+        assert_eq!(Value::Array(missing(&document)), expected, "{document}");
+        // With the paragraph, and without a statement in the scope, there is nothing to report.
+        let with = format!("{}       SEC-X.\n           DISPLAY 'X'.\n", program(action, commit));
+        let g = Folder::new("whenever-there", &[("P.cob", with.as_str())]);
+        assert_eq!(missing(&run(&g.0, &["check", "--json", "--preprocess", "--sql", "oracle", "P.cob"]).0), Vec::<Value>::new());
+        let h = Folder::new("whenever-unused", &[("P.cob", program(action, "").as_str())]);
+        assert_eq!(missing(&run(&h.0, &["check", "--json", "--preprocess", "--sql", "oracle", "P.cob"]).0), Vec::<Value>::new());
+    }
+}

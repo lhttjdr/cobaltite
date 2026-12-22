@@ -610,6 +610,13 @@ Oracle 動的 SQL Method 4 の SQLDA は、プログラム自身が宣言する�
 
 `WHENEVER` の範囲は位置で決まります：同じ条件の別の `WHENEVER` に置き換えられるまで、ソースファイルの最後まで、それが書かれたプログラムの後のプログラム単位にある SQL 文にも及びます（G 8-15、E-69）。その動作は文の所に置かれるので、ラベルが指す段落は文のあるプログラムのものです。その名前の段落がそこになければ、未定義です。未定義の名前は、範囲内の文がそれを使うとき、実行の前に拒否されます：`DO PERFORM` は範囲内の各文の後に PERFORM を置き（Pro*COBOL Programmer's Guide 12.2、8-14）、「the usual rules for PERFORMing a paragraph」が適用され（8-15）、プログラム単位にないものを指す動作は「at compile or run time」のエラーです（8-17）。ガイドにも Error Messages にもこれに対するプリコンパイラのメッセージはないので、報告するのはコンパイラです。範囲内に文がなければ PERFORM はなく、何も拒否されません。
 
+`DO PERFORM` や `GOTO` がプログラムにない段落を指すときは、引き続き実行の前に拒否し、メッセージで理由とすべきこと（その節か段落を定義する）を示します。拒否を動作が起きる時点まで遅らせるオプションはありません。そのようなプログラムを受け付けるコンパイラはないからです。
+
+- Pro\*COBOL はそこに普通の PERFORM を生成し、「the usual rules for PERFORMing a paragraph or section」が適用されます（Programmer's Guide 26、GUID-CA276F71；19c 8.3.9.1、8-15）。`GOTO` は「branches to the specified paragraph or section」です（GUID-3BA38460；19c 8.3.8.9、8-14）。
+- COBOL コンパイラは宣言されていない手続き名を COBCH0348 として拒否します（Visual COBOL 12.0 Messages、ovb1742952362934；SE 4.0 SP2 emsynt 0348）。重大エラーは「the compiler will not generate code unless corrected」のエラーで（SE 4.0 SP2 emsynt）、指令で重大エラーに上げたものでない限り、CHANGE-MESSAGE でも重大エラーは下げられません（Object COBOL Developer Suite 4.2 と SE 4.0 SP2、cyadir.htm、CHANGE-MESSAGE）。
+- テスト用の代替プログラムのために拒否を遅らせる案は検討のうえ却下しました（ユーザー、2026-12-22）：コンパイラが受け付ける動作ではなく、マニュアルの根拠もありません。
+- `cobaltite check` は実行の前にこれを報告します：ID `check.names.no-procedure` のエラーで、文は同じ、位置は WHENEVER のラベルです（プログラムに理解できなかったテキストがあるときは、注記つきの警告）。インタプリタ、Java、ネイティブコードはこの拒否を共有します：三つとも使う lowering で出るからです。テスト：`whenever_of_pro_cobol`、`check_a_whenever_of_pro_cobol_without_its_paragraph`。調査記録：[evidence.md](evidence.md#procobol-areas-tabs-host-whenever)。
+
 ### Pro*COBOL の表としての副問合せ
 
 INSERT、UPDATE、DELETE の表は副問合せでもよく（G E-23、E-40、E-64）、その行はビューと同じく基表の行です。

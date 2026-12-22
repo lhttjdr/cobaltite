@@ -785,6 +785,9 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     for p in &mut model.programs {
         flow::analyze(p, whenevers.as_ref());
     }
+    if let Some(all) = &whenevers {
+        pro_cobol::check_whenever_targets(&mut model, all);
+    }
     for id in 0..model.programs.len() {
         model.programs[id].calls = calls::find(&model, id, options);
     }
