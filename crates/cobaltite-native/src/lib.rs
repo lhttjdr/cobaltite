@@ -85,6 +85,9 @@ type Connector = Connection<Option<Work>>;
 /// What a run of compiled programs has.
 pub struct Ctx {
     meta: Meta,
+    /// The name which `cbl_called` gives, of a program which is only described, in the encoding of
+    /// the source, as the names in items are.
+    called_name: Vec<u8>,
     input: Box<dyn BufRead>,
     out: Box<dyn Write>,
     errors: Box<dyn Write>,
@@ -248,6 +251,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     let arguments = described.as_ref().and_then(|d| d.description.arguments.clone()).unwrap_or(arguments);
     let ctx = Ctx {
         meta,
+        called_name: Vec::new(),
         input: Box::new(io::stdin().lock()),
         out,
         errors,
@@ -1342,9 +1346,26 @@ impl Ctx {
     /// Where the file is, a path or a device of Micro Focus, or the status of OPEN if it cannot be found out, as
     /// `located` of the interpreter.
     fn located(&mut self, file: u32, areas: &Areas) -> Result<Result<PathBuf, files::Device>, files::Status> {
-        let name = self.assigned_name(areas);
+        let name = self.assigned_name(file, areas);
         let mapping = self.meta.files[file as usize].mapping;
-        match self.described_file(&name).map_or_else(|| files::assigned_path(&name, mapping, |n| self.changed.variable(n)), Ok) {
+        let described = self.described_file(&name);
+        // The value of a variable which the program has set is in the encoding of the source too, as
+        // in the interpreter.
+        let refused = std::cell::RefCell::new(None);
+        let value = |n: &str| {
+            let decode = |bytes: &[u8]| {
+                self.name_in_source(bytes, &format!("the value of the environment variable {n}, which gives the file {}", self.meta.files[file as usize].name))
+            };
+            self.changed.variable_with(n, decode).unwrap_or_else(|why| {
+                refused.borrow_mut().get_or_insert(why);
+                None
+            })
+        };
+        let located = described.map_or_else(|| files::assigned_path(&name, mapping, value), Ok);
+        if let Some(why) = refused.into_inner() {
+            self.fail(&why);
+        }
+        match located {
             Ok(path) => Ok(Ok(path)),
             Err(files::Unlocated::Device(device)) => Ok(Err(device)),
             Err(files::Unlocated::Status(status)) => Err(status),
@@ -1389,17 +1410,19 @@ impl Ctx {
     fn path(&mut self, file: u32, areas: &Areas) -> PathBuf {
         match self.located(file, areas) {
             Ok(Ok(path)) => path,
-            _ => self.assigned_name(areas).into(),
+            _ => self.assigned_name(file, areas).into(),
         }
     }
 
-    fn assigned_name(&mut self, areas: &Areas) -> String {
+    /// The name a file is assigned to, read in the encoding of the source: bytes which are no character
+    /// of it end the run, never U+FFFD, with which another file would be opened.
+    fn assigned_name(&mut self, file: u32, areas: &Areas) -> String {
         let (ptr, len) = self.reached(Some(areas), areas.assigned as *mut u8, areas.assigned_length, &areas.assigned_reach);
         // SAFETY: the program gives the area of the name with its length.
         let name = unsafe { bytes(ptr, len) };
         // The name is in the characters of the run unit (8.11.1 of prnals).
         let name = cobaltite_runtime::charset::to_ascii_bytes(name);
-        String::from_utf8_lossy(&name).trim_end_matches([' ', '\0']).to_string()
+        self.decoded_name(&name, |c| format!("the name to which the file {} is assigned", c.meta.files[file as usize].name)).trim_end_matches([' ', '\0']).to_string()
     }
 
     /// As `done` of the interpreter.

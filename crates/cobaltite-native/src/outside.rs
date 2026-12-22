@@ -2,7 +2,6 @@
 //! interpreter's `outside` does.
 
 use cobaltite_rules::Surroundings;
-use cobaltite_runtime::outside::name_of_variable;
 use cobaltite_runtime::statements::{self, NotAccepted};
 use cobaltite_runtime::{move_to, Decimal, Source};
 
@@ -92,7 +91,7 @@ pub unsafe extern "C" fn cbl_outside(ctx: *mut Ctx, program: u32, what: u32, kin
         VALUE | VARIABLE => {
             let variable = match what {
                 VALUE => ctx.changed.name(),
-                _ => name_of_variable(&given.next().expect("the name")),
+                _ => variable_name(ctx, &given.next().expect("the name")),
             };
             let value = match ctx.changed.value(&variable, |n| ctx.variable_outside(n)) {
                 Ok(value) => value,
@@ -114,7 +113,8 @@ pub unsafe extern "C" fn cbl_outside(ctx: *mut Ctx, program: u32, what: u32, kin
             true
         }
         NAME => {
-            ctx.changed.set_name(name_of_variable(&given.next().expect("the name")));
+            let variable = variable_name(ctx, &given.next().expect("the name"));
+            ctx.changed.set_name(variable);
             true
         }
         SET_VALUE => {
@@ -125,7 +125,7 @@ pub unsafe extern "C" fn cbl_outside(ctx: *mut Ctx, program: u32, what: u32, kin
             }
         }
         SET_VARIABLE => {
-            let variable = name_of_variable(&given.next().expect("the name"));
+            let variable = variable_name(ctx, &given.next().expect("the name"));
             let value = given.next().expect("the value");
             ctx.set_variable(program, &variable, value)
         }
@@ -146,4 +146,11 @@ pub unsafe extern "C" fn cbl_choose_argument(ctx: *mut Ctx, program: u32, h: u32
         Ok(is_there) => ctx.arguments_outside(is_there),
         Err(text) => ctx.fail(&text),
     }
+}
+
+/// The name of an environment variable which the program gives, without the spaces and NULs at its
+/// end, read in the encoding of the source, as the interpreter reads it; bytes which are no
+/// character of it end the run.
+fn variable_name(ctx: &mut Ctx, bytes: &[u8]) -> String {
+    ctx.decoded_name(cobaltite_runtime::outside::trimmed_name(bytes), |_| "the name of the environment variable".to_string())
 }

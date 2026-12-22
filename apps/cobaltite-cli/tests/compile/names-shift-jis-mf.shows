@@ -1,0 +1,6 @@
+PROGRAM 1
+PROGRAM 2
+ENTRY 1
+ABC
+not supported: the name of the program in NAMED: bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read
+!NOT HERE

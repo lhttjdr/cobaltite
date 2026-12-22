@@ -47,11 +47,6 @@ pub fn variable(name: &str) -> Option<OsString> {
     is_name.then(|| std::env::var_os(name)).flatten()
 }
 
-/// The name of a variable which a program gives: without spaces or NUL at the end.
-pub fn name_of_variable(name: &[u8]) -> String {
-    String::from_utf8_lossy(trimmed_name(name)).into_owned()
-}
-
 /// The bytes of the name of a variable which a program gives, without spaces or NUL at the end: the interpreter
 /// reads them in the encoding of the source.
 pub fn trimmed_name(name: &[u8]) -> &[u8] {
@@ -59,14 +54,6 @@ pub fn trimmed_name(name: &[u8]) -> &[u8] {
 }
 
 impl Changed {
-    /// For finding files: one which the program has set, or of this computer.
-    pub fn variable(&self, name: &str) -> Option<OsString> {
-        match self.variables.get(&key(name)) {
-            Some(value) => Some(String::from_utf8_lossy(value).into_owned().into()),
-            None => variable(name),
-        }
-    }
-
     /// For finding files: one which the program has set, whose bytes `decode` reads, in the encoding of the
     /// source, or of this computer. Bytes which are no character of that encoding are an error, never U+FFFD,
     /// as the path would be another one.

@@ -38,13 +38,47 @@ impl Named for ProgramMeta {
 }
 
 /// The name of a program, as the interpreter takes it from an item: with EBCDIC it is converted
-/// to ASCII (prnals 8.11 of Server Express 2.0).
-pub(crate) unsafe fn name_in(ptr: *const u8, len: u64) -> String {
+/// to ASCII (prnals 8.11 of Server Express 2.0), then read in the encoding of the source. Where
+/// the name is first read, [`cbl_find_program`] and `cbl_program_address`, bytes which are no
+/// character of it end the run with the name of the item; this is for the places after those.
+pub(crate) unsafe fn name_in(ctx: &mut Ctx, ptr: *const u8, len: u64) -> String {
     let name = statements::written(bytes(ptr, len));
-    String::from_utf8_lossy(&name).trim_matches([' ', '\0']).to_string()
+    ctx.decoded_name(&name, |_| "the name of the program".to_string()).trim_matches([' ', '\0']).to_string()
 }
 
 impl Ctx {
+    /// The characters of a name of a program, file or method in these bytes, in the encoding which
+    /// the source is read in, as `cobaltite_ir::Program::name_of_bytes`. Bytes which are no
+    /// character of it end the run, as `what` tells, never U+FFFD, which would find another program
+    /// or file, or none.
+    pub(crate) fn decoded_name(&mut self, bytes: &[u8], what: impl FnOnce(&Ctx) -> String) -> String {
+        match cobaltite_core::util::decode_strict_with(bytes, self.meta.source_encoding.as_deref()) {
+            Ok(name) => name,
+            Err(e) => {
+                let text = format!("not supported: {}: {e}, the encoding in which the source is read", what(self));
+                self.fail(&text)
+            }
+        }
+    }
+
+    /// As [`Ctx::decoded_name`], with the refusal as the error, as the interpreter's `name_in_source`.
+    pub(crate) fn name_in_source(&self, bytes: &[u8], what: &str) -> Result<String, String> {
+        cobaltite_core::util::decode_strict_with(bytes, self.meta.source_encoding.as_deref())
+            .map_err(|e| format!("not supported: {what}: {e}, the encoding in which the source is read"))
+    }
+
+    /// The characters of national characters, which [`cobaltite_runtime::characters_of_national`]
+    /// gives as UTF-8, or those of other bytes as [`Ctx::decoded_name`] reads them.
+    pub(crate) fn name_of_maybe_national(&mut self, bytes: Vec<u8>, is_national: bool, what: impl FnOnce(&Ctx) -> String) -> String {
+        match is_national {
+            true => match cobaltite_runtime::characters_of_national(&bytes) {
+                Ok(characters) => String::from_utf8(characters).expect("national characters are made UTF-8"),
+                Err(f) => self.fault(f),
+            },
+            false => self.decoded_name(&bytes, what),
+        }
+    }
+
     /// Which program a name stands for in program `caller`, as the interpreter's `find`. A name of
     /// several programs ends the run.
     pub(crate) fn find_program(&mut self, caller: u32, name: &str, is_dynamic: bool) -> Option<usize> {
@@ -154,10 +188,12 @@ impl Ctx {
 }
 
 /// Which program the name in an item stands for in program `caller`, or -1 for none. A name of
-/// several programs ends the run.
+/// several programs ends the run, and so do bytes which are no character of the encoding of the
+/// source: `what` is the text which says where the name is, as "the name of the program in NAMED".
 #[no_mangle]
-pub unsafe extern "C" fn cbl_find_program(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, is_dynamic: bool) -> i32 {
-    let name = name_in(name, len);
+pub unsafe extern "C" fn cbl_find_program(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, is_dynamic: bool, what: u32) -> i32 {
+    let name = statements::written(bytes(name, len));
+    let name = ctx.decoded_name(&name, |c| c.text(what).to_string()).trim_matches([' ', '\0']).to_string();
     ctx.find_program(caller, &name, is_dynamic).map_or(-1, |id| id as i32)
 }
 
@@ -166,7 +202,7 @@ pub unsafe extern "C" fn cbl_find_program(ctx: &mut Ctx, caller: u32, name: *con
 /// ends the run, as for the interpreter.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_find_entry(ctx: &mut Ctx, name: *const u8, len: u64, is_dynamic: bool, program: *mut i32) -> i32 {
-    let name = name_in(name, len);
+    let name = name_in(ctx, name, len);
     match programs::find_entry(&ctx.meta.programs, &name, is_dynamic) {
         Ok(Some((id, k))) => {
             *program = id as i32;
@@ -192,7 +228,7 @@ pub extern "C" fn cbl_entered(ctx: &mut Ctx, id: u32, k: u32) {
 /// A CALL without ON EXCEPTION of a program which is not there.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_no_program(ctx: &mut Ctx, name: *const u8, len: u64) -> ! {
-    let name = name_in(name, len);
+    let name = name_in(ctx, name, len);
     ctx.fail(&statements::no_program(&name))
 }
 

@@ -417,7 +417,7 @@ pub const RETURNS_ITEM: u32 = 2;
 /// [`RETURNS_NONE`] or one of the others, with the name of the item in [`crate::Meta::texts`].
 #[no_mangle]
 pub unsafe extern "C" fn cbl_described(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, returning: u32, returning_name: u32) -> bool {
-    let name = crate::programs::name_in(name, len);
+    let name = crate::programs::name_in(ctx, name, len);
     let has_case = ctx.meta.programs[caller as usize].rules.program_names.has_case();
     let returning_name = ctx.meta.texts[returning_name as usize].clone();
     let how = match returning {
