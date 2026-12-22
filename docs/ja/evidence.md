@@ -2188,3 +2188,23 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
   - ローカルの `reference/micro-focus/`（Enterprise Developer 2.1 から 12.0、Visual COBOL 2.0 から 12.0、英語と日本語）："250 single-byte"、「最長 250」：`HRLHLHINTR01U999` と `HRLHLHINTR01U008` だけ。"too long"、"exceed"：COBSQL（CSQL-F-046、コマンド行）と OpenESQL（COBDB0101、COBDB0119）のメッセージ、サンプル プログラムだけで、ソース行のものはありません。
 - **テスト**：`variable_format_ends_at_column_250`、`ibm_literals_with_multibyte_characters_are_not_continued`、`characters_of_unknown_bytes_in_variable_format`、`utf8_characters_across_an_area_are_refused`（apps/cobaltite-cli/tests/input.rs）。
 
+
+<a id="cobsql-comp-items"></a>
+
+## Micro Focus COBSQL：Oracle での COMP、COMP-4、BINARY の項目
+
+**2026-12-22 に調査（台帳 T0185）。** 2 進項目の COMP-5 への変換を実装できるほど正確に書いたページはありません。どの項目、どの節を、どのプログラムが変換するかでページの記述が食い違っています。ただしどれも USAGE COMP、COMP-4、BINARY に限っているので、COBSQL のプログラムの拒否はそうした項目を持つプログラムに狭められます。結論：[compatibility.md](compatibility.md#cobsql-comp-items)。
+
+- **読んだもの、ローカルの `reference/`**（すべて既存、ダウンロードなし）：
+  - MAKESYN、fcx1742952535182（Enterprise Developer 11.0 と 12.0、英語）と HRDBRHCSQL09（Visual COBOL 3.0、英語）：MAKESYN では Declare Section の COMP と COMP-4、MAKESYN も NOMAKESYN もないときは「all variables in Working-Storage defined as COMP or COMP-4」が COMP-5 になる。「Default: None」。
+  - KEEPCOMP、vue1742952535100（Enterprise Developer 11.0）と GUID-180AA399（Visual COBOL 3.0）：「Maintains all COMP variables as COMP when the Oracle Pro*COBOL COMP5=yes directive is specified」。MAKESYN より優先。
+  - Migration and Development、wsr1742952511382（Visual COBOL 12.0）：DECLARE_SECTION=NO では「Oracle converts all COMP, BINARY or COMP-4 data items to COMP-5」。DECLARE_SECTION=YES、MODE=ANSI、または COMP5=NO と MAKESYN で Declare Section に限られる。x86 では NOMAKESYN による COMP のホスト変数は「incompatible with the native byte order expected by Oracle」。
+  - Oracle Considerations、znh1742952511316（Visual COBOL 12.0）：BINARY のホスト変数は COMP として扱われ、「converted to COMP-5 when the Pro*Cobol comp5=yes option is used」。
+  - PREPROCESS(cobsql)、qfm1742952511753（Enterprise Developer 12.0）：END-C と ENDP の間に `comp5=yes` を書く例だけで、COBSQL が Pro\*COBOL にどの COMP5 の値を渡すかの記述はない。
+  - Server Express 4.0 SP2 の `dbcsql.htm`（と `classic/dbcsql.htm`）：MAKESYN は「Converts all COMP host variables to COMP-5 host variables. If neither MAKESYN nor NOMAKESYN is set (the default), all variables (not just host variables) defined as COMP or COMP-4 are converted to COMP-5」だが、同じページに「Default: NOMAKESYN」。sqlca.cob、oraca.cob、sqlda.cob は COMP の項目を持ち、comp5=yes では MAKESYN が SQLCA を変換する。トラブルシューティングの「COMP/COMP-5 Conflicts」はベンダーの文書を見よとだけ言う。
+  - Net Express 3.0 から 5.0、Server Express 2.0 と 5.1 の `dbcsql.htm`：「if MAKESYN is not set, … all variables (not just host variables) are converted from COMP to COMP-5」。節の指定はない。
+  - Object COBOL 4.1 の `fhorac.htm`（Oracle 7）：「If the original source has host variables defined as COMP, the Pro*Cobol option of comp5=no should be used. If comp5=yes is used when host variables are defined as COMP, COBSQL cannot process the program correctly.」 後のマニュアルは逆のことを言っており、そちらが優先する。
+  - Pro\*COBOL Getting Started for Windows 10.2（A96113-04、2-2）：COMP-5=yes は「All COMP data items (if they are potential host variables)」を変換し、COMP-5=no は「ignores COMP-5 host variables」、「Precompiled files generally do not run on Intel platforms」。回避策は `MAKESYN "COMP-5" = "COMP"`。
+  - Pro\*COBOL Developer's Guide 26ai（G44201-03）、F.1：COBSQL では「The MAKEYSYN directive is provided automatically」。F.1.2：「MERANT Micro Focus COBOL stores binary numbers in Big Endian format. Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)」、そのため `MAKESYN "COMP-5" = "COMP"`。
+- **どれにも書かれていないこと：** 変換が Linkage、File、Local-Storage Section と Pro\*COBOL が開かないコピーファイルに及ぶか。COBSQL と Pro\*COBOL のどちらが変換するか。指定がないとき COBSQL がどの COMP5 の値を渡すか。Server Express 4.0 SP2 のページの二つの既定値のどちらが正しいか。COMP-5、COMP-X やほかの用途を変換するページはない。
+- **探して見つからなかったもの：** `reference/micro-focus/` 全体（Enterprise Developer 2.1 から 12.0、Net Express 3.0 から 5.1、Object COBOL 4.1、Server Express 2.0）で `comp5=yes`：上のページとその写しだけ。`reference/` に Server Express 4.0 SP2 のページがあるので、amc.rocketsoftware.co.jp のミラーは不要だった。

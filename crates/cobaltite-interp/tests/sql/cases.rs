@@ -5036,3 +5036,28 @@ fn create_package_body_of_pro_cobol() {
     let (out, result, _) = outcome_for(other, &source(spec), true);
     assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
 }
+
+/// A program with PREPROCESS(cobsql) of Micro Focus and no binary item runs as one of Pro*COBOL with the options
+/// between END-C and ENDP (qfm1742952511753), here END_OF_FETCH=100 (Pro*COBOL Programmer's Guide 26ai, 14-14), which
+/// the CLI passes as OracleOptions: no row gives SQLCODE 100 in place of 1403. It runs as the same program without the
+/// directive does with that option (cobaltite-cli tests/input.rs `cobsql_runs_with_its_options` for the CLI).
+#[test]
+fn cobsql_end_of_fetch() {
+    let lines = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{}\n01 NAME PIC X(5).\nPROCEDURE DIVISION.\n    EXEC SQL SELECT NAME INTO :NAME FROM CUST END-EXEC.\n    DISPLAY NAME '/' SQLCODE.\n    EXEC SQL SELECT NAME INTO :NAME FROM OTHER END-EXEC.\n    DISPLAY SQLCODE.\n    STOP RUN.", SQLCA.replace("\n    ", "\n"));
+    // One entry or statement a line, in columns 8 and on.
+    let fixed: String = lines.lines().flat_map(|l| l.split(". ")).map(|part| format!("       {}.\n", part.trim_end().trim_end_matches('.'))).collect();
+    let model = |source: &str| {
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+        let results = parser.parse_string(source);
+        assert!(results.valid, "{:?}\n{source}", results.errors);
+        let mut rules = (*cobaltite_semantics::Rules::of(cobaltite_semantics::Dialect::MicroFocus)).clone();
+        rules.run.shown = Some(cobaltite_rules::Shown::Readable);
+        let oracle = OracleOptions { end_of_fetch: 100, ..Default::default() };
+        cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.into(), pro_cobol: true, oracle, ..cobaltite_semantics::Options::of(cobaltite_semantics::Dialect::MicroFocus) })
+    };
+    let toml = description("[[sql]]\nstatement = 'SELECT NAME INTO ... FROM CUST'\nrows = [['ABC']]\n[[sql]]\nstatement = 'SELECT NAME INTO ... FROM OTHER'\nrows = []\n");
+    let cobsql = ran(&[model(&format!("      $SET P(cobsql) END-C END_OF_FETCH=100 ENDP\n{fixed}"))], true, Some(&toml));
+    let plain = ran(&[model(&fixed)], true, Some(&toml));
+    assert_eq!((cobsql.0.as_str(), &cobsql.1), (plain.0.as_str(), &Ok(0)));
+    assert_eq!(cobsql.0, "ABC  /+0000000000\n+0000000100\n");
+}

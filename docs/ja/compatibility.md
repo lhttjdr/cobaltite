@@ -219,6 +219,7 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
 | | 20、21 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)。20 は日本語版も、21 はリリース・ノートも |
 | | 23 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、リリース・ノートも |
 | | 26 | 10.2 のマニュアル。一部はこの版とその構文図 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、日本語版も |
+| Micro Focus の COBSQL（`PREPROCESS(cobsql)`） | Visual COBOL と Enterprise Developer 3.0 から 12.0 | Pro\*COBOL と同じ | Pro\*COBOL と同じ | Pro\*COBOL と同じ | ◐ END-C と ENDP の間のオプションで Pro\*COBOL として実行 (qfm1742952511753)。拒否：USAGE COMP、COMP-4、BINARY の項目 (fcx1742952535182, wsr1742952511382)、NOMAKESYN と KEEPCOMP (vue1742952535100)、SQLCA、ORACA、SQLDA のバイト、[COBSQL](#cobsql-of-micro-focus) に挙げたもの | ✔ Visual COBOL 12.0 のページ（[reference](../reference/README.md)） |
 
 ¹⁴ 構文と実行する内容は 10.2 の Programmer's Guide に従い、文書が引くページ（G）はこの本のものです。それが不明確か何も述べていないところでは、ほかの版を読み、[input.md](input.md) がその箇所ごとにどれを読んだかを記しています：たとえば疑似型、`WHENEVER ... DO CALL`、26 の構文図に従う `COMMIT ... RELEASE` です。Precompilers 1.8 はそうした箇所でだけ読みました。
 
@@ -282,7 +283,7 @@ Micro Focus のプリコンパイラ OpenESQL は `sql = "openesql"`（`--sql op
 
 #### Micro Focus の COBSQL
 
-`PREPROCESS(cobsql)`（短縮形 `P(cobsql)`）は読み取り、そのオプションも検査しますが、これを持つプログラムはまだ拒否します。これがあると Micro Focus のコンパイラはコンパイル中に Pro\*COBOL を自分で動かすので、Oracle のプログラムはプリコンパイラを `$SET` 行に書いておけます。そのようなプログラムを `sql = "oracle"` として実行するのに要ることの多くはマニュアルに書かれていますが、書かれていない点もあります。残りは [todo.md](../todo.md)、探した記録と書かれていない点は [evidence.md](evidence.md#mf-cobsql) にあります。
+`PREPROCESS(cobsql)`（短縮形 `P(cobsql)`）は読み取り、そのオプションも検査しますが、これを持つプログラムは、下に拒否として挙げたものを除き、Pro\*COBOL のプログラムとして実行します。これがあると Micro Focus のコンパイラはコンパイル中に Pro\*COBOL を自分で動かすので、Oracle のプログラムはプリコンパイラを `$SET` 行に書いておけます。そのようなプログラムを `sql = "oracle"` として実行するのに要ることの多くはマニュアルに書かれていますが、書かれていない点もあります。残りは [todo.md](../todo.md)、探した記録と書かれていない点は [evidence.md](evidence.md#mf-cobsql) にあります。
 
 できていること（テストは `crates/cobaltite-rules/tests/cobsql.rs` と `crates/cobaltite-interp/tests/cobsql.rs`）：
 
@@ -299,11 +300,24 @@ Micro Focus のプリコンパイラ OpenESQL は `sql = "openesql"`（`--sql op
   - 探すのをやめる場所：空行、注記、`$SET`、`$DISPLAY` のどれでもない最初の行です。そのため、プログラムの中、コピーブックの中、`$IF` や `>>` の後の `$SET` は Pro\*COBOL を選びません。そのようなプログラムは指令を検査するところで拒否します。
   - 拒否するもの：別のプリコンパイラを指す `--sql`（`none` も）。プロジェクトでは `none` 以外のプリコンパイラを指す `sql`。プロジェクトでは `none` が既定値で、提案される `cobaltite.toml` にも書かれるためです。END-C と ENDP の間と `--precompiler-option` や `precompiler-options` の両方にある Pro\*COBOL のオプション。どちらが効くかを書いたページがないためです（DEFINE は両方にあってもかまいません。DEFINE はそれぞれ記号を 1 つ加えるためです。Pro\*COBOL 26ai、14-14）。この指令と一緒の NOPREPROCESS（前でも後でも）。`$SET` には書けず（「$SET: No (with NOPREPROCESS)」、Visual COBOL 11.0 の HRCDRHCDIR56、Server Express 2.0 の cyadir）、ソース外で PREPROCESS(cobsql) に何をするかを書いたページがないためです。CLI では、指令を持つソースと持たないソース、または違うオプションを渡すソースを一緒に与えること。プリコンパイラは与えたソース全体で 1 回だけ選ぶためです（プロジェクトはファイルごとに選びます）。
   - プロジェクトはそのようなファイルに、理由を `refused` に入れた設定を返します。その設定でファイルを読むとその理由で失敗します。CLI、LSP、デスクトップアプリのどれでも同じです（`cobaltite_backend::session::options`）。
-- この指令を持つプログラムは、`--sql oracle` があってもなくても、まだ拒否します。COMP の項目を COBSQL と同じように変換し、COBSQL が受け付けないプログラムを拒否するようになるまでです。テスト `cobsql_programs_are_refused_yet`、固定形式と自由形式の両方。
+- この指令を持つプログラムは、下で拒否するものを除き、END-C と ENDP の間のオプションで Pro\*COBOL のプログラムとして実行します。テスト `cobsql_without_binary_items_runs`（interp）と `cobsql_runs_with_its_options`（CLI、記述ファイルに対して：END_OF_FETCH=100 で行がないときの SQLCODE は 100）と `cobsql_end_of_fetch`（sql/cases.rs。Java でも実行し、同じ結果になります）。拒否：どの節でもコピーブックの中でも USAGE が COMP、COMP-4、BINARY の項目（`cobsql_comp_items_refused`、`cobsql_items_in_copybooks`）、NOMAKESYN と KEEPCOMP（`cobsql_keepcomp_nomakesyn_still_refused`）、SQL 文の外で、SQLCA か ORACA の中の 2 進項目を含む項目（領域全体、SQLERRM）のバイトの使用（MOVE、DISPLAY、REDEFINES、部分参照）と SQLDA。2 進のフィールドを値として読むのは実行します。代わりに使える COBSQL 用の COMP-5 の SQLCA を示すページはありません（`cobsql_sqlca_bytes_refused`）。理由は次の段落にあります。
 - 解析したソースの指令を検査するとき、解析前の探索で見つからなかった PREPROCESS(cobsql)（コピーブックの中、`$IF` や `>>` の後、プログラムの最初の行より後、または `$` が 7 桁目にないもの：「$ 文字を 7 桁目に記述する必要があります」、HHBUCHCOMP08。自由形式では 1 桁目だけ）は、一般的な理由ではなく固有の理由で拒否します（プログラムの中では、プログラムの前にだけ置ける指令としてすでに拒否されます、HRCDRHCDIR56）。Pro\*COBOL が選ばれていないときも拒否します。検査として、解析したソースが与える指令は解析前に読んだものと同じでなければなりません。`$` の桁は両方で同じ規則（`cobsql::dollar_column`）を使います。COBSQL はプログラムの最初の行かソースの外で設定します (vpw1742952351254)。テスト `cobsql_found_late`（interp）と `cobsql_chooses_pro_cobol`（CLI、コピーブック）。
 - この指令を持つ入れ子のプログラム、クラス、メソッドは拒否します。COBSQL はオブジェクト指向のプログラムと入れ子のプログラムを受け付けません（COBSQL (Known Issues)、qzy1742952329320。pda1742952467598）。テスト `cobsql_refused_programs`。
-- この指令があるとき、次のものをページ付きで拒否します（`crates/cobaltite-semantics/src/cobsql.rs`、テスト `cobsql_refused_items_and_lines`）：自由形式（CSQL-F-047、zak1742952538582）。コピーブックの外で Pro\*COBOL 8 以降が拒否するもの：ポインター項目、レベル 88 の項目、external-form の項目、Local-Storage 節と Thread-Local-Storage 節（usv1742952511467。例外は COPY のコピーブックだけです。EXEC SQL INCLUDE のファイルは Pro\*COBOL が開くためです。テストは CLI の `cobsql_items_in_copybooks`）。Data Division の `*>` で始まる注記と、後にピリオドのない SQL 文 (wsr1742952511382)。73-80 桁に文字があり後にピリオドのない埋め込み SQL 文。Pro\*COBOL が次の行を注記にしてしまうためです（CSQL-W-040、qzy1742952329320）。Pro\*COBOL 単体は 73-80 桁を無視するので（「columns 73 through 80 are ignored」、Pro\*COBOL Programmer's Guide 8.0.5、3-2）、この規則は COBSQL のときだけです。指令ファイルのフォルダー（現在のフォルダー、次に COBOL システムのフォルダー）に `cobsql.dir` があるときは、ここでは読まないので拒否します（vpw1742952351254、テスト `cobsql_dir`）。
+- この指令があるとき、次のものをページ付きで拒否します（`crates/cobaltite-semantics/src/cobsql.rs`、テスト `cobsql_refused_items_and_lines`）：自由形式（CSQL-F-047、zak1742952538582）。コピーブックの外で Pro\*COBOL 8 以降が拒否するもの：ポインター項目、レベル 88 の項目、external-form の項目、Local-Storage 節と Thread-Local-Storage 節（usv1742952511467。例外は COPY のコピーブックだけです。EXEC SQL INCLUDE のファイルは Pro\*COBOL が開くためです。テストは CLI の `cobsql_items_in_copybooks`）。Data Division の `*>` で始まる注記と、後にピリオドのない SQL 文 (wsr1742952511382)。73-80 桁に文字があり後にピリオドのない埋め込み SQL 文。Pro\*COBOL が次の行を注記にしてしまうためです（CSQL-W-040、qzy1742952329320）。Pro\*COBOL 単体は 73-80 桁を無視するので（「columns 73 through 80 are ignored」、Pro\*COBOL Programmer's Guide 8.0.5、3-2）、この規則は COBSQL のときだけです。指令ファイルのフォルダー（現在のフォルダー、次に COBOL システムのフォルダー）に `cobsql.dir` があるときは、ここでは読まないので拒否します（vpw1742952351254、テスト `cobsql_dir`）。同じページの「constants in a Value clause」はページに説明がありません。Oracle のガイドのホスト変数は VALUE にリテラルを持つのでリテラルのことではありえず、コピーブックの外では VALUE 句の中の定数名（レベル 78）とレベル 78 の定義そのものの両方を拒否します（[evidence.md](evidence.md#mf-cobsql)、テスト `cobsql_constant_in_value_refused`）。
 - 最後の COBSQLTYPE の値が誤っているとき、CSQL-I-003 のメッセージ (xqe1742952536056) を lint ルール `SQL007`（`lint.sql.cobsql-type`、[lint.md](lint.md)）として出します。COBSQLTYPE のページ (pbg1742952534367) に載っていないので、ORA と ORA8 にも出ます。テスト `cobsql_wrong_type_remark`。
+
+<a id="cobsql-comp-items"></a>
+COBSQL での 2 進項目：COMP-5 への変換を実装できるほど正確に書いたページはありませんが、どのページも対象を USAGE が COMP、COMP-4、BINARY の項目に限っています。そのため拒否するのはそうした項目を持つプログラムだけで、ほかのプログラムは通常の Pro\*COBOL として実行します。変換された項目はマシンのバイト順で格納されるので、REDEFINES、集団転記、レコードではプログラムに見えるバイトが変わります。調査の記録は [evidence.md](evidence.md#cobsql-comp-items) にあります。
+
+- 何を変換するかはページによって異なります：
+  - Working-Storage の COMP と COMP-4 の項目すべて（MAKESYN、fcx1742952535182、Visual COBOL と Enterprise Developer 3.0 から 12.0）；
+  - 「all variables (not just host variables) defined as COMP or COMP-4」。ただし同じページは既定値を NOMAKESYN としています（Server Express 4.0 SP2、`dbcsql.htm`）；
+  - DECLARE_SECTION=NO のとき COMP、BINARY、COMP-4 の項目すべて（wsr1742952511382）。`comp5=yes` のときは BINARY の項目も（znh1742952511316）；
+  - COMP-5=yes のとき「All COMP data items (if they are potential host variables)」（Pro\*COBOL Getting Started for Windows 10.2、A96113-04、2-2）。
+- バイトが変わる理由：「MERANT Micro Focus COBOL stores binary numbers in Big Endian format. Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)」。そのためコンパイラ指令 `MAKESYN "COMP-5" = "COMP"` が要り、COBSQL ではそれが「自動的に指定される」とされています（Pro\*COBOL Developer's Guide 26ai、G44201-03、F.1 と F.1.2）。
+- 変換しないとき（NOMAKESYN または KEEPCOMP）、x86 では COMP のホスト変数が「are incompatible with the native byte order expected by Oracle」です（wsr1742952511382；vue1742952535100）。そうしたプログラムも拒否します。
+- SQLCA、ORACA、SQLDA のコピーファイルには COMP の項目があります（Server Express 4.0 SP2、`dbcsql.htm`）。フィールドを値として読めば値は同じですが、そのバイトを使うプログラムは拒否しなければなりません。
+- COMP-5 やほかの用途を変換するページはありません。Pro\*COBOL が `pcbcfg.cfg` からどの COMP5 の値を受け取るかは通常の Pro\*COBOL の未解決点で（[input.md](input.md#comp5-と-format)）、COBSQL のものではありません。
 
 マニュアルの記述（ほかの名がなければ英語版 Visual COBOL 12.0 for Visual Studio）：
 
