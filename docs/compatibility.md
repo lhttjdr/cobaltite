@@ -3383,28 +3383,27 @@ How it was tested:
 Refused whole (all forms but `NO`):
 
 - 33 for .NET and JVM code, which Cobaltite does not produce: `DOTNET`, `ILSTATIC` and 31 other `IL…` directives.
-- 35 others, each with the reason given in this section or in the tests of `options.rs`:
+- 33 others, each with the reason given in this section or in the tests of `options.rs`:
 
 | Directive | Page | Directive | Page |
 |---|---|---|---|
-| `ACTUAL-PARAMS` | HRCDRHCDIR11 | `IXNLSKEY` | HRCDRHCDIR3W |
-| `AMODE` | HRCDRHCDIR9E | `IXNUMKEY` | HRCDRHCDIR3X |
-| `ASSIGN-PRINTER` | HRCDRHCDIR1E | `JAPANESE` | HRCDRHCDIR8V |
+| `ACTUAL-PARAMS` | HRCDRHCDIR11 | `ISO2002` | HRCDRHCDIR3V |
+| `AMODE` | HRCDRHCDIR9E | `IXNLSKEY` | HRCDRHCDIR3W |
+| `ASSIGN-PRINTER` | HRCDRHCDIR1E | `IXNUMKEY` | HRCDRHCDIR3X |
 | `BS2000` | HRCDRHCDIR1K | `LNKALIGN` | HRCDRHCDIR48 |
-| `CALL-RECOVERY` | HRCDRHCDIR1M | `NCHAR` | HRCDRHCDIR4J |
-| `CMPR2` | HRCDRHCDIR8K | `NLS` | HRCDRHCDIR4L |
-| `COBFSTATCONV` | HRCDRHCDIR1W | `ODOOSVS` | HRCDRHCDIR8Z |
-| `DATA-CONTEXT` | HRCDRHCDIR2D | `OLDCOPY` | HRCDRHCDIR90 |
-| `DB2` | HRCDRHCDIR7Z | `OLDREADINTO` | HRCDRHCDIR4R |
-| `DEFAULTCALLS` | HRCDRHCDIR2M | `OUTDD` | HRCDRHCDIR4Z |
-| `DG` | HRCDRHCDIR2O | `PCOMP` | HRCDRHCDIRC1 |
-| `DIRECTIVES-IN-COMMENTS` | HRCDRHCDIR2S | `PROTECT-LINKAGE` | HRCDRHCDIR5A |
-| `FASTCALL` | HRCDRHCDIR30 | `SIGN-FIXUP` | HRCDRHCDIR98 |
-| `FCDREG` | HRCDRHCDIR34 | `USE` | HRCDRHCDIR74 |
-| `HOSTFD` | HRCDRHCDIR8S | `WB` | HRCDRHCDIR78 |
-| `INDD` | HRCDRHCDIR3O | `WB2` | HRCDRHCDIR79 |
-| `INITCALL` | HRCDRHCDIR3Q | `WB3` | HRCDRHCDIR7A |
-| `ISO2002` | HRCDRHCDIR3V | | |
+| `CALL-RECOVERY` | HRCDRHCDIR1M | `NLS` | HRCDRHCDIR4L |
+| `CMPR2` | HRCDRHCDIR8K | `ODOOSVS` | HRCDRHCDIR8Z |
+| `COBFSTATCONV` | HRCDRHCDIR1W | `OLDCOPY` | HRCDRHCDIR90 |
+| `DATA-CONTEXT` | HRCDRHCDIR2D | `OLDREADINTO` | HRCDRHCDIR4R |
+| `DB2` | HRCDRHCDIR7Z | `OUTDD` | HRCDRHCDIR4Z |
+| `DEFAULTCALLS` | HRCDRHCDIR2M | `PCOMP` | HRCDRHCDIRC1 |
+| `DG` | HRCDRHCDIR2O | `PROTECT-LINKAGE` | HRCDRHCDIR5A |
+| `DIRECTIVES-IN-COMMENTS` | HRCDRHCDIR2S | `SIGN-FIXUP` | HRCDRHCDIR98 |
+| `FASTCALL` | HRCDRHCDIR30 | `USE` | HRCDRHCDIR74 |
+| `FCDREG` | HRCDRHCDIR34 | `WB` | HRCDRHCDIR78 |
+| `HOSTFD` | HRCDRHCDIR8S | `WB2` | HRCDRHCDIR79 |
+| `INDD` | HRCDRHCDIR3O | `WB3` | HRCDRHCDIR7A |
+| `INITCALL` | HRCDRHCDIR3Q | | |
 
 Refused in part (some values, or the `NO` form of a directive which is on by default):
 
@@ -3424,10 +3423,12 @@ Refused in part (some values, or the `NO` form of a directive which is on by def
 | `FDCLEAR` | HRCDRHCDIR35 | `"2"`, `"3"` |
 | `FILETYPE` | HRCDRHCDIR37 | `"1"`, `"3"` to `"6"`, `"8"` to `"21"` |
 | `IDXFORMAT` | HRCDRHCDIR3N | without a value, `"1"`, `"3"` to `"6"`, `"8"` to `"21"` |
+| `JAPANESE` | HRCDRHCDIR8V | `"1"` |
 | `KEYCOMPRESS` | HRCDRHCDIR40 | `"1"`, `"2"`, `"4"` |
 | `LINKALIAS` | HRCDRHCDIR0Z | without a value, `"PARAMDISJOINT"`, `"NONE"` |
 | `LITVAL-SIZE` | HRCDRHCDIR47 | values above `"4"`; any with addresses of 8 bytes |
 | `LOCKTYPE` | HRCDRHCDIR4A | without a value, `"1"` |
+| `NCHAR` | HRCDRHCDIR4J | `"1"` |
 | `OOCTRL` | HRCDRHCDIR4U | `-F` |
 | `PERFORM-TYPE` | HRCDRHCDIR53 | `"MVS"` |
 | `PROTOTYPE` | HRCDRHCDIR7K | `"STRICT"`, `"NORMAL"`, `"REQUIRED"` |
@@ -3437,7 +3438,7 @@ Refused in part (some values, or the `NO` form of a directive which is on by def
 | `SYMBSTART` | HRCDRHCDIR6W | without a value, numbers other than `"0"` and `"1"` |
 | `SOURCEFORMAT` | HRCDRHCDIR63 | without a value, `"TERMINAL"` |
 | `XOPEN` | HRCDRHCDIR7E | `"1"`, which is no level of its page |
-| 5 more | | their `NO` form only, see the next list |
+| 4 more | | their `NO` form only, see the next list |
 
 The `NO` forms of directives on by default, and `COMP` without a value, each decided by its page (2026-12-19):
 
