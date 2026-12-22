@@ -2592,3 +2592,20 @@ T0200 审查被拒绝的 IBM、GnuCOBOL 和 OpenESQL 指令时，下列各项没
 - Programmer's Guide 8.0.5 至 26 和 Precompilers 1.8（第 6 章）：INCLUDE 的文字相同；没有关于选项的 "accumulate"、"cumulative" 或 "multiple INCLUDE"。
 - Getting Started for Windows 8.1.6、9.0、9.2、10.1、10.2（2-2 或 2-3）：`pcbcfg.cfg` 中有 `include=ORACLE_BASE\ORACLE_HOME\precomp\public`，使所附的 `.cob` 文件 "without an explicit INCLUDE= option at the command line" 即可被包含。两种解读都符合。
 - Pro\*C/C++ Programmer's Guide 9.2 的 INCLUDE：另一个预编译器，有 `INCLUDE=(path_1,...)` 和 SYS_INCLUDE；不作为 Pro\*COBOL 的证据。
+
+## Pro\*COBOL：会话的语言和地区（T0249，2026-12-23）
+
+Cobaltite 的做法见 [input.md](input.md#会话的语言和地区)。以下是查阅过的资料和仍未解决的问题。
+
+- Database Globalization Support Guide 19 和 23（`reference/oracle/dl-nls/setting-up-19.html`、`-23.html`）：GUID-86A29834（NLS_LANG 的组成；“If the language is not specified, then the value defaults to AMERICAN”；“If the territory is not specified, then the value is derived from the language value”；没有 `_` 时值“is parsed as a language name”），GUID-1344B558（“If the NLS_LANG parameter is not set, then the server session environment remains initialized with values of NLS_LANGUAGE, NLS_TERRITORY, and other NLS instance parameters”；9.2 和 10.2 相同），GUID-7ADAF88C（ALTER SESSION 覆盖它们），GUID-372A5104（字符集相同时不转换）。
+- Database Reference 19 的 NLS_LANGUAGE（GUID-0DD64F19）和 NLS_TERRITORY（GUID-161ABCAF），23 和 26 相同：实例的值“is overridden by a client-side value if the client uses the Oracle JDBC driver or if the client is OCI-based and the NLS_LANG client setting (environment variable) is defined”。
+- Database Installation Guide 19，GUID-78A71337：“Oracle JDBC maps the default locale of the Java VM ... to the Oracle Database language and territory settings”；JDBC Developer's Guide 19：NLS_LANG 对 JDBC“has no effect”。
+- Oracle 的 NLS_LANG FAQ（oracle.com，faq-nls-lang）：第 5 项，`.WE8MSWIN1252` 得到 AMERICAN_AMERICA；第 4 项，`ITALIAN_.WE8MSWIN1252` 得到 ITALY；第 7 项，没有 NLS_LANG 时取 NLS_INSTANCE_PARAMETERS 的值。SQL*Plus User's Guide 19，11.2（GUID-EABC3386）：默认语言的地区为 AMERICA。
+- Oracle8i NLS Guide 8.1.5（1999）：“If territory is not specified, the value defaults to America”；从 9.2 起改为“derived from the language value”，以较新的手册为准。
+
+查找未果：
+
+- 各语言推导出哪个地区：`setting-up-19/23.html`、`loc-appendix-A-locale-data.html`（只有语言和地区的列表，名称只含字母和空格）、Globalization Support Guide 19 的“Customizing Locale Data”（Locale Builder 不给出默认值）、8.1.5 的附录、NLS_LANG FAQ（只有 ITALIAN 到 ITALY）。因此拒绝没有地区的 NLS_LANG。
+- Pro\*COBOL Programmer's Guide 19（数据类型和宿主变量）：没有说明未设置 NLS_LANG 的情况。Administrator's Reference 19 for Linux and UNIX：没有 NLS_LANG 的默认值。
+- 404：`19/jjdbc/JDBC-and-globalization-support.html`、`19/nlspg/programming-in-multilingual-environment.html`、`19/lnoci/oci-globalization-support.html`、`19/nlspg/database-globalization-support-guide.pdf`、`19/ladbi/setting-language-preferences-for-client-connections.html`。
+- 未查：Java locale 到 Oracle 语言和地区的映射（GDK LocaleMapper）；Cobaltite 在 CONNECT 之后自行设置会话，所以不用它。

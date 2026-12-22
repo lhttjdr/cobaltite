@@ -891,6 +891,7 @@ Pro*COBOL 按 NLS_LANG 的字符集接收宿主变量的文本，`PIC N` 的文�
 - 支持的字符集为 US7ASCII、AL32UTF8、UTF8（拒绝 U+FFFF 以上的字符）、JA16SJIS、JA16SJISTILDE、JA16EUC、JA16EUCTILDE，以及用于 NLS_NCHAR 的 AL16UTF16。NLS_LANG 必须写明字符集，因为不使用各语言的默认字符集。
 - 这里 `PIC N` 存放 UTF-16，所以其字符集必须是 AL16UTF16，其他的会被拒绝。
 - 为宿主变量截断的文本在客户端字符集的字符之前截断，指示变量得到以该字符集字节计的长度，与真实 Oracle 相同（tests/oracle/nls.cbl）。
+- SQLERRMC 存放错误消息的开头，SQLERRML 存放其长度，都以该字符集的字节计，并在字符之前截断；`CALL "SQLGLM"` 的 MSG-TEXT 和 MSG-LENGTH 也是如此（19，8.3.4.4，8-11；10.2，8-9、8-10）。消息不全是 ASCII 时，描述文件需要给出 NLS_LANG（测试 `sqlerrmc_and_sqlglm_in_bytes_of_nls_lang`）。
 - 对其他预编译器，编码不是 UTF-8 时不是 ASCII 的文本会被拒绝。
 
 Globalization Support Guide 没有给出日文字符集的对应表，只说 JA16SJISTILDE 和 JA16EUCTILDE 与 JA16SJIS 和 JA16EUC 的区别在于波浪线和波浪号（23，Table A-4）。因此采用 Oracle AI Database 26ai Free 23.26.4.0.0 的对应，对每个码位和 BMP 的每个字符都取得了（用 UTL_I18N，部分也用设置了 NLS_LANG 的 SQL*Plus）：
@@ -899,6 +900,28 @@ Globalization Support Guide 没有给出日文字符集的对应表，只说 JA1
 - JA16EUC 含 JIS X 0208、半角片假名和 JIS X 0212，X'A1C1' 为 U+301C（JA16EUCTILDE 中为 U+FF5E），X'A1C2' 为 U+2016，X'A1DD' 为 U+2212，不含 NEC 和 IBM 的行。
 - 字符转换为它的码位，另有一些如 Oracle 那样转换为相近字符的码位（U+FF5E 和 U+301C 都到 X'8160'，U+2016 到 X'8161'，U+00A5 到 X'5C'，U+00C0 到 X'41'），其他字符转换为替代字符 X'8148' 或 X'A1A9'；不是字符的字节为 U+FFFD。
 - 以下会被拒绝：Shift_JIS 的 X'EAA5' 到 X'EAFC'，对其中一些 Oracle Free 给出的字符并不是对应关系，以及它转换成这些字节的字符（如 U+00EA）；还有文本末尾的首字节，或后面跟着不能跟随它的字节的首字节，对这些 Oracle 报错或未经试验。
+
+#### 会话的语言和地区
+
+有数据库时，每个会话在 CONNECT 之后取描述文件中 NLS_LANG 的语言和地区，没有 NLS_LANG 时取实例的，Rust 和 Java 相同。OCI 读取的进程环境和 JDBC 驱动采用的 JVM locale 都不起作用。CONNECT 之后由一个块设置它们（`ALTER SESSION SET NLS_LANGUAGE = ... NLS_TERRITORY = ...`），并查询数据库的字符集。
+
+- 它们决定数据库消息的语言、星期和月份的名称，以及日期和数字的默认格式（Database Globalization Support Guide 19，“Choosing a Locale with the NLS_LANG Environment Variable”，GUID-86A29834；“Overriding Default Values for NLS_LANGUAGE and NLS_TERRITORY During a Session”，GUID-7ADAF88C）。
+- NLS_TERRITORY 也决定 NLS_DATE_FORMAT、NLS_NUMERIC_CHARACTERS 和 NLS_CURRENCY，所以 SQL 中日期的文本以及文本和数字之间的转换按描述文件的地区进行。数字的宿主变量按 NUMBER 发送，不受地区影响。
+- 没有语言（`_JAPAN.JA16SJIS`）时如手册所述为 AMERICAN；只有字符集（`.JA16SJIS`）时为 AMERICAN_AMERICA（Oracle 的 NLS_LANG FAQ 第 5 项；SQL*Plus User's Guide 19，11.2）。
+- NLS_LANG 未设置（`false`）或不在描述文件中：取实例的值，即 NLS_INSTANCE_PARAMETERS 的 NLS_LANGUAGE 和 NLS_TERRITORY。客户端只在“the client is OCI-based and the NLS_LANG client setting (environment variable) is defined”时覆盖它们（Database Reference 19，NLS_LANGUAGE GUID-0DD64F19，NLS_TERRITORY GUID-161ABCAF；“Overriding Language and Territory Specifications”，GUID-1344B558）。JDBC 驱动则会采用 JVM 的 locale（Installation Guide 19，GUID-78A71337）。
+- 没有地区（`JAPANESE.JA16SJIS`、`JAPANESE_.JA16SJIS`）时拒绝：手册说它“is derived from the language value”，但没有手册说是哪个地区（[evidence.md](evidence.md#procobol会话的语言和地区t02492026-12-23)）。
+- 手册 Table A-1 和 A-3 中的名称只含字母和空格；含引号或句点的名称被拒绝。
+- 测试：`session_language_and_territory_from_nls_lang_guid_86a29834`（crates/cobaltite-description），以及用 Oracle Database Free 的 apps/cobaltite-cli/tests/oracle/nlssession.cbl。
+
+#### 与数据库相同的字符集
+
+NLS_LANG 的字符集与数据库的相同时，Oracle 不做任何转换：宿主变量的字节原样存储，取回的也是数据库中的字节（Database Globalization Support Guide 19，“Should the NLS_LANG Setting Match the Database Character Set?”，GUID-372A5104）。Cobaltite 发送和接收的是字符，由数据库转换，所以对不能保持原字节的值予以拒绝，而不是悄悄改变它。
+
+- 发送时拒绝：从其字符转换回来后字节不同的值，如 JA16SJIS 的 X'ED40'（U+7E8A，会变成 X'FA5C'）、NEC 第 13 区的 X'8790'（U+2252，变成 X'81E0'），以及不是字符的字节（U+FFFD，变成 X'8148'）。
+- 取回时拒绝：该字符集中有多个码位对应的字符（U+7E8A，在 X'ED40' 和 X'FA5C'），以及 U+FFFD，因为不知道数据库中的字节。这只针对数据库放入宿主变量的值（行、块的值、描述符、SQLDA），不针对程序自身的文本，如 ORACA 中的文本。
+- 数据库的字符集是 NLS_DATABASE_PARAMETERS 的 NLS_CHARACTERSET，每次 CONNECT 时在设置会话的块中查询。字符集不同时由数据库转换，如上所述。
+- 测试：`codes_which_do_not_come_back_as_they_are_guid_372a5104`（sql/nls.rs）。测试用的 Oracle Database Free 是 AL32UTF8，所以 JA16SJIS 数据库下的拒绝没有带数据库的测试；两侧都是 AL32UTF8 时（lobload.cbl），所有合法文本都保持不变。
+- 未实现：按 NLS_LANG 的字符集通过 ODPI-C 和 JDBC 绑定，原样发送字节。
 
 ### Pro*COBOL 的选项
 

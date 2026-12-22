@@ -1165,7 +1165,7 @@ pub fn execute<M: Memory>(w: With<M>, program: &Program<M::Place>, s: &Sql<M::Pl
     let cuts_at_null = s.open_esql.is_some_and(|o| !o.allow_null_char);
     let detects_dates = s.open_esql.filter(|o| o.detect_date);
     let refuses_bytes = s.open_esql.is_some_and(|o| !o.picx_binary);
-    let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, context: None, truncated: false, parsed: None, cuts_at_null, detects_dates, refuses_bytes, encoding: s.encoding.clone(), oracle: s.oracle.is_some() };
+    let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, context: None, truncated: false, parsed: None, cuts_at_null, detects_dates, refuses_bytes, encoding: s.encoding.clone(), oracle: s.oracle.is_some(), changed: Default::default() };
     let result = x.in_context(s).and_then(|()| x.oraca(s));
     x.session.executed = true;
     if let Some(out) = seen {
@@ -1201,18 +1201,73 @@ struct Executing<'a, 'b, M: Memory> {
     encoding: Option<String>,
     /// For Pro*COBOL: the text of host variables is in the character set of the client, see [`nls`].
     oracle: bool,
+    /// For Pro*COBOL: why the bytes of a host variable of the statement would not reach the
+    /// database as they are, if they would not, which is refused where the database has the
+    /// character set of the client ([`Executing::as_they_are`]).
+    changed: std::cell::RefCell<Option<String>>,
 }
 
 /// Where the guides tell which character set the text of host variables is in.
 const CHARSET_PAGES: &str = "Pro*COBOL Programmer's Guide 12.2, 4-33, 4-34";
 
-impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
-    /// The value of an environment variable of the description: `None` if it does not have it,
-    /// `Some(None)` if it is not set there.
-    fn variable(&self, name: &str) -> Option<Option<&str>> {
-        let found = self.description.environment.iter().find(|(n, _)| cobaltite_runtime::outside::is_same_variable(n, name));
-        found.map(|(_, v)| v.as_deref())
+/// Why bytes of the client which would change on the way to the database, or from it, are refused.
+const SAME_CHARSET: &str = "the character set of NLS_LANG is that of the database, so Oracle converts nothing and keeps the bytes as they \
+     are (Database Globalization Support Guide 19, \"Should the NLS_LANG Setting Match the Database Character Set?\", GUID-372A5104), \
+     while Cobaltite sends and gets characters, which the database converts";
+
+/// The value of an environment variable of the description: `None` if it does not have it,
+/// `Some(None)` if it is not set there.
+fn variable<'d>(description: &'d Description, name: &str) -> Option<Option<&'d str>> {
+    let found = description.environment.iter().find(|(n, _)| cobaltite_runtime::outside::is_same_variable(n, name));
+    found.map(|(_, v)| v.as_deref())
+}
+
+/// See [`Executing::client_charset`].
+fn client_charset_of(description: &Description, national: bool) -> Result<Option<(String, nls::Charset)>, String> {
+    if national {
+        match variable(description, "NLS_NCHAR") {
+            Some(Some(v)) => return nls::Charset::of(v).map(|c| Some((v.trim().to_ascii_uppercase(), c))),
+            Some(None) => {}
+            None => return Ok(None),
+        }
     }
+    match variable(description, "NLS_LANG") {
+        Some(Some(v)) => nls::Charset::of_nls_lang(v).map(Some),
+        Some(None) => Ok(Some(("US7ASCII".to_string(), nls::Charset::UsAscii))),
+        None => Ok(None),
+    }
+}
+
+/// The start of the message of an error of Pro*COBOL with at most `limit` bytes in the character
+/// set of the client, that of NLS_LANG (Pro*COBOL Programmer's Guide 12.2, 4-33), cut before a
+/// character: what SQLERRMC gets, with SQLERRML its length (19, 8.3.4.4, 8-11), and MSG-TEXT of
+/// CALL "SQLGLM", with MSG-LENGTH (10.2, 8-9, 8-10).
+pub fn message_start(description: &Description, message: &str, limit: usize) -> Result<Vec<u8>, String> {
+    // Only a message which is not ASCII needs the character set.
+    let charset = if message.is_ascii() { None } else { client_charset_of(description, false)? };
+    let mut out = Vec::new();
+    for c in message.chars() {
+        let code = match &charset {
+            _ if c.is_ascii() => vec![c as u8],
+            Some((set, charset)) => charset.encode_char(c).map_err(|ch| {
+                format!("not supported: the character {ch} (U+{:04X}) in the message of an error, which {set}, the character set of NLS_LANG, does not have", u32::from(ch))
+            })?,
+            None => {
+                return Err(format!(
+                    "the description of the input does not tell NLS_LANG, the character set in which Pro*COBOL gives the text of host \
+                     variables and of messages ({CHARSET_PAGES}), and the message of an error has characters other than ASCII: {message}"
+                ))
+            }
+        };
+        if out.len() + code.len() > limit {
+            break;
+        }
+        out.extend(code);
+    }
+    Ok(out)
+}
+
+impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     /// The character set of the client for a host variable of PIC X, or with `national` of PIC N:
     /// that of NLS_LANG, AMERICAN_AMERICA.US7ASCII if it is not set (Database Globalization
@@ -1220,18 +1275,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// that of NLS_NCHAR, and if it is not set that of NLS_LANG (Pro*COBOL Programmer's Guide 12.2, 4-33, 4-34). `None` if the
     /// description does not tell it.
     fn client_charset(&self, national: bool) -> Done<Option<(String, nls::Charset)>> {
-        if national {
-            match self.variable("NLS_NCHAR") {
-                Some(Some(v)) => return nls::Charset::of(v).map(|c| Some((v.trim().to_ascii_uppercase(), c))).map_err(Wrong::Text),
-                Some(None) => {}
-                None => return Ok(None),
-            }
-        }
-        match self.variable("NLS_LANG") {
-            Some(Some(v)) => nls::Charset::of_nls_lang(v).map(Some).map_err(Wrong::Text),
-            Some(None) => Ok(Some(("US7ASCII".to_string(), nls::Charset::UsAscii))),
-            None => Ok(None),
-        }
+        client_charset_of(self.description, national).map_err(Wrong::Text)
     }
 
     /// Why a text which is not ASCII cannot be taken without the character set of the client.
@@ -1255,10 +1299,68 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return Ok(String::from_utf8_lossy(bytes).into_owned());
         }
         match self.client_charset(false)? {
-            Some((set, c)) => c.decode(bytes).map_err(|why| Wrong::Text(format!("{name} has a text which is not of {set}, the character set of NLS_LANG: {why}"))),
+            Some((set, c)) => {
+                let text = c.decode(bytes).map_err(|why| Wrong::Text(format!("{name} has a text which is not of {set}, the character set of NLS_LANG: {why}")))?;
+                if !bytes.is_ascii() && self.changed.borrow().is_none() {
+                    if let Some((code, ch, back)) = c.first_changed(bytes) {
+                        let back = back.map_or("nothing, as it is refused".to_string(), |b| format!("X'{}'", nls::hex(&b)));
+                        *self.changed.borrow_mut() = Some(format!(
+                            "not supported: the bytes X'{}' in {name}, which {set} reads as U+{:04X}, which Cobaltite sends, and which the \
+                             database stores as {back}: {SAME_CHARSET}",
+                            nls::hex(&code),
+                            u32::from(ch)
+                        ));
+                    }
+                }
+                Ok(text)
+            }
             None if bytes.is_ascii() => Ok(String::from_utf8_lossy(bytes).into_owned()),
             None => Err(self.not_told(false, name)),
         }
+    }
+
+    /// Whether the database of the connection now has `set`, the character set of the client.
+    fn same_charset(&self, set: &str) -> bool {
+        self.session.database.as_ref().and_then(|d| d.charset()).is_some_and(|d| d.eq_ignore_ascii_case(set))
+    }
+
+    /// Refuses the statement, at the connection where it is executed, if the database has the
+    /// character set of the client and a host variable has bytes which would not reach it as
+    /// they are (see [`Executing::chars`]).
+    fn as_they_are(&self) -> Done<()> {
+        let Some(why) = self.changed.borrow_mut().take() else { return Ok(()) };
+        match self.client_charset(false)? {
+            Some((set, _)) if self.same_charset(&set) => wrong(why),
+            _ => Ok(()),
+        }
+    }
+
+    /// Refuses a text which the database gives for a host variable, if the database has the
+    /// character set of the client: Oracle gives the bytes which the database has as they are,
+    /// and from the characters these are known only where one code is read as them
+    /// (GUID-372A5104). Only for what comes from the database, not for the program's own text,
+    /// as that of the ORACA.
+    fn fetched_text(&self, text: &str, name: &str) -> Done<()> {
+        if !self.oracle || text.is_ascii() {
+            return Ok(());
+        }
+        let Some((set, c)) = self.client_charset(false)? else { return Ok(()) };
+        if !self.same_charset(&set) {
+            return Ok(());
+        }
+        for ch in text.chars().filter(|ch| !ch.is_ascii()) {
+            let codes = c.several_codes(ch);
+            if ch == '\u{FFFD}' || !codes.is_empty() {
+                let which = if codes.is_empty() {
+                    "bytes which are no character of it, which Cobaltite gets as U+FFFD".to_string()
+                } else {
+                    let all: Vec<String> = codes.iter().map(|b| format!("X'{}'", nls::hex(b))).collect();
+                    format!("U+{:04X}, which it has at {}, and Cobaltite gets only the character", u32::from(ch), all.join(", "))
+                };
+                return wrong(format!("not supported: what the database has for {name}: {which}, so that the bytes are not known: {SAME_CHARSET}"));
+            }
+        }
+        Ok(())
     }
 
     /// The bytes of a text for a host variable of PIC X in the character set of the client, see
@@ -1269,22 +1371,23 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return Ok(text.as_bytes().to_vec());
         }
         match self.client_charset(false)? {
-            Some((set, c)) => c.encode(text).map_err(|ch| {
-                Wrong::Text(format!(
-                    "not supported: the character {ch} (U+{:04X}) for {name}, which {set}, the character set of NLS_LANG, does not have{}",
-                    u32::from(ch),
-                    match c {
-                        nls::Charset::ShiftJis { .. } => format!(
-                            ", or which {} puts as bytes which are no character of it (X'EAA5' to X'EAFC')",
-                            nls::ORACLE_FREE
-                        ),
-                        _ => String::new(),
-                    }
-                ))
-            }),
+            Some((set, c)) => self.host_bytes_of(&set, c, text, name),
             None if text.is_ascii() => Ok(text.as_bytes().to_vec()),
             None => Err(self.not_told(false, name)),
         }
+    }
+
+    fn host_bytes_of(&self, set: &str, c: nls::Charset, text: &str, name: &str) -> Done<Vec<u8>> {
+        c.encode(text).map_err(|ch| {
+            Wrong::Text(format!(
+                "not supported: the character {ch} (U+{:04X}) for {name}, which {set}, the character set of NLS_LANG, does not have{}",
+                u32::from(ch),
+                match c {
+                    nls::Charset::ShiftJis { .. } => format!(", or which {} puts as bytes which are no character of it (X'EAA5' to X'EAFC')", nls::ORACLE_FREE),
+                    _ => String::new(),
+                }
+            ))
+        })
     }
 
     /// As much of a text as fits into `size` bytes in the character set of the client, with all
@@ -1410,8 +1513,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     if self.lobs_on_database() {
                         if let Some(lob) = to_database::lob_kind(*kind).filter(|k| *k != database::LobKind::Bfile) {
                             if self.session.database.is_none() {
-                                let d = self.description.database.as_ref().expect("a database has [database]");
-                                self.session.database = Some(database::open(d).or_else(wrong)?);
+                                self.session.database = Some(database::open(self.description).or_else(wrong)?);
                             }
                             match self.on_database(s, database::LobOp::Initialize(handle, lob))? {
                                 Ok(_) => self.set_held(handle, true),
@@ -3158,6 +3260,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             }
                         };
                         let size = len as usize;
+                        if matches!(value, Value::Text(_)) {
+                            self.fetched_text(&text, &what)?;
+                        }
                         // In the character set of the client.
                         let (cut, length) = self.cut_text(&text, size, &what)?;
                         let tail = self.host_bytes(&cut, &what)?;
@@ -3557,6 +3662,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     fn set_host(&mut self, h: &Host<M::Place>, value: &Value) -> Done<()> {
         if let Value::Text(t) = value {
+            self.fetched_text(t, &h.name)?;
             let place = match &h.value {
                 HostValue::Item(p) => p,
                 HostValue::Varying { text, .. } => text,
@@ -3943,13 +4049,25 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             Some(Err(why)) if uses.total => return wrong(format!("the program looks at SQLERRD(1) or SQLERRD(2), and {why}")),
             _ => {}
         }
-        if let Some((length, text)) = &area.message {
+        if let Some((length_place, text)) = &area.message {
             let message = ending.message.as_deref().unwrap_or_default();
             // Its size only: what is in it may not be known, and is replaced.
             let size = self.m.size(text)?;
-            let stored = prefix_bytes(message, size);
-            self.set_place(text, &Value::Text(stored.to_string()))?;
-            self.set_place(length, &Value::Number(Decimal::new(stored.len() as i128, 0)))?;
+            // SQLERRMC has the start of the message, and SQLERRML its length, in bytes of the
+            // character set of the client, that of NLS_LANG (Pro*COBOL Programmer's Guide 12.2, 4-33),
+            // cut before a character: SQLERRMC "can store up to 70 characters", SQLERRML "holds the
+            // length of the message text stored in SQLERRMC" (19, 8.3.4.4, 8-11).
+            let name = self.m.name(text).to_string();
+            if self.oracle {
+                let bytes = message_start(self.description, message, size).map_err(Wrong::Text)?;
+                let kind = self.m.kind(text).clone();
+                give_text_bytes(&name, &kind, self.m.bytes_mut(text)?, &bytes, message)?;
+                self.set_place(length_place, &Value::Number(Decimal::new(bytes.len() as i128, 0)))?;
+            } else {
+                let stored = prefix_bytes(message, size);
+                self.set_place(text, &Value::Text(stored.to_string()))?;
+                self.set_place(length_place, &Value::Number(Decimal::new(stored.len() as i128, 0)))?;
+            }
         }
         // MFSQLMESSAGETEXT of OpenESQL gets the whole message whenever SQLCODE is not 0, and is left as it is
         // otherwise (BKDBDBESQLS015 of Visual COBOL 11.0).

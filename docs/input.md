@@ -1196,6 +1196,7 @@ Pro*COBOL takes the text of host variables in the character set of NLS_LANG, and
 - The character sets are US7ASCII, AL32UTF8, UTF8 (characters beyond U+FFFF refused), JA16SJIS, JA16SJISTILDE, JA16EUC, JA16EUCTILDE and, for NLS_NCHAR, AL16UTF16. NLS_LANG must name its character set, as the default one of each language is not used.
 - `PIC N` holds UTF-16 here, so its character set must be AL16UTF16; another is refused.
 - Text cut for a host variable is cut before a character of the client character set, and the indicator gets its length in bytes of it, as real Oracle does (tests/oracle/nls.cbl).
+- SQLERRMC has the start of the message of an error and SQLERRML its length in bytes of that character set, cut before a character, and so do MSG-TEXT and MSG-LENGTH of `CALL "SQLGLM"` (19, 8.3.4.4, 8-11; 10.2, 8-9, 8-10). A message which is not ASCII needs NLS_LANG in the description (test `sqlerrmc_and_sqlglm_in_bytes_of_nls_lang`).
 - For the other precompilers, text which is not ASCII is refused with an encoding other than UTF-8.
 
 The Globalization Support Guide does not give the mappings of the Japanese sets, only that JA16SJISTILDE and JA16EUCTILDE differ from JA16SJIS and JA16EUC in the wave dash and the tilde (23, Table A-4). So they are those of Oracle AI Database 26ai Free 23.26.4.0.0, taken for every code and every character of the BMP (UTL_I18N, and SQL*Plus with NLS_LANG for some):
@@ -1204,6 +1205,28 @@ The Globalization Support Guide does not give the mappings of the Japanese sets,
 - JA16EUC has JIS X 0208, half-width katakana and JIS X 0212, with X'A1C1' U+301C (U+FF5E in JA16EUCTILDE), X'A1C2' U+2016 and X'A1DD' U+2212, and not the rows of NEC and IBM.
 - A character goes to its code, some more to the code of one like them as Oracle does (U+FF5E and U+301C both to X'8160', U+2016 to X'8161', U+00A5 to X'5C', U+00C0 to X'41'), and any other to the replacement character X'8148' or X'A1A9'; bytes which are no character are U+FFFD.
 - Refused: X'EAA5' to X'EAFC' of Shift_JIS, for some of which Oracle Free gives characters which are no mapping, and the characters which it puts as those (such as U+00EA); and a first byte at the end of the text or before a byte which cannot follow it, for which Oracle gives an error or which were not tried.
+
+#### The language and territory of the session
+
+With a database each session gets the language and territory of NLS_LANG of the description after CONNECT, or those of the instance without it, in Rust and in Java alike. Neither the environment of the process, which OCI reads, nor the locale of the JVM, which the JDBC driver takes, decides them. One block after CONNECT sets them (`ALTER SESSION SET NLS_LANGUAGE = ... NLS_TERRITORY = ...`) and asks for the character set of the database.
+
+- They set the language of the messages of the database, the names of days and months, and the default formats of dates and numbers (Database Globalization Support Guide 19, "Choosing a Locale with the NLS_LANG Environment Variable", GUID-86A29834; "Overriding Default Values for NLS_LANGUAGE and NLS_TERRITORY During a Session", GUID-7ADAF88C).
+- NLS_TERRITORY also sets NLS_DATE_FORMAT, NLS_NUMERIC_CHARACTERS and NLS_CURRENCY, so dates as text and conversions between text and numbers in SQL follow the territory of the description. Host variables of numbers are sent as NUMBER, which no territory changes.
+- Without the language (`_JAPAN.JA16SJIS`) it is AMERICAN, as the guide says; with only the character set (`.JA16SJIS`) AMERICAN_AMERICA (NLS_LANG FAQ of Oracle, item 5; SQL*Plus User's Guide 19, 11.2).
+- NLS_LANG not set (`false`), or not in the description: those of the instance, NLS_LANGUAGE and NLS_TERRITORY of NLS_INSTANCE_PARAMETERS. The client takes them over only "if the client is OCI-based and the NLS_LANG client setting (environment variable) is defined" (Database Reference 19, NLS_LANGUAGE GUID-0DD64F19, NLS_TERRITORY GUID-161ABCAF; "Overriding Language and Territory Specifications", GUID-1344B558). The JDBC driver would take the locale of the JVM instead (Installation Guide 19, GUID-78A71337).
+- Without the territory (`JAPANESE.JA16SJIS`, `JAPANESE_.JA16SJIS`) it is refused: the guide says that it "is derived from the language value", but no guide says which territory that is ([evidence.md](evidence.md#procobol-the-language-and-territory-of-the-session-t0249-2026-12-23)).
+- The names of Tables A-1 and A-3 of the guide have letters and blanks; one with a quote or a period is refused.
+- Tests: `session_language_and_territory_from_nls_lang_guid_86a29834` (crates/cobaltite-description), and with Oracle Database Free apps/cobaltite-cli/tests/oracle/nlssession.cbl.
+
+#### The same character set as the database
+
+When the character set of NLS_LANG is that of the database, Oracle converts nothing: it stores the bytes of a host variable as they are, and gives back those which the database has (Database Globalization Support Guide 19, "Should the NLS_LANG Setting Match the Database Character Set?", GUID-372A5104). Cobaltite sends and gets characters, which the database converts, so it refuses what would not stay the same bytes instead of changing it.
+
+- Refused going in: bytes which do not come back from their characters, such as X'ED40' of JA16SJIS (U+7E8A, which goes to X'FA5C'), X'8790' of the NEC row 13 (U+2252, to X'81E0'), or a byte which is no character (U+FFFD, to X'8148').
+- Refused coming back: a character which more than one code of the set is read as (U+7E8A, at X'ED40' and X'FA5C'), and U+FFFD, as the bytes which the database has are not known. This is only for values which the database gives into host variables (rows, values of blocks, descriptors, the SQLDA), not for the text of the program, such as that of the ORACA.
+- The character set of the database is NLS_CHARACTERSET of NLS_DATABASE_PARAMETERS, asked at each CONNECT in the block which sets the session. With different character sets the database converts, as above.
+- Tests: `codes_which_do_not_come_back_as_they_are_guid_372a5104` (sql/nls.rs). The Oracle Database Free of the tests is AL32UTF8, so the refusal with a JA16SJIS database has no test with a database; with AL32UTF8 on both sides (lobload.cbl) every valid text stays the same.
+- Not done: sending the bytes as they are, by binding through ODPI-C and JDBC in the character set of NLS_LANG.
 
 ### Options of Pro*COBOL
 

@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use oracle::sql_type::{Bfile, Blob, Clob, Lob, Nclob, OracleType, RefCursor, Timestamp, ToSql};
 use oracle::{Connection, ErrorKind, FetchMode, ResultSet, Row, SqlValue, Statement, StatementBuilder};
 
-use super::database::{Answered, Bind, BindKind, Bound, LobData, LobDone, LobInto, LobKind, LobOp, LobType, Database, Described, Failed, Returning, Scroll, TableKind};
+use super::database::{Answered, Bind, BindKind, Bound, LobData, LobDone, LobInto, LobKind, LobOp, LobType, Database, Described, Failed, Returning, Scroll, SessionNls, TableKind};
 use crate::{Cell, Value};
 
 pub struct Oracle {
@@ -28,6 +28,11 @@ pub struct Oracle {
     /// The locators of ALLOCATE before the connection where they are: their empty LOBs are made
     /// when it connects (13-5).
     pending: Vec<(u64, LobKind)>,
+    /// The language and territory which each session gets after CONNECT, see [`SessionNls`];
+    /// `None` for those of the instance.
+    nls: Option<SessionNls>,
+    /// The character set of the database of each connection, by its name.
+    charsets: HashMap<String, String>,
 }
 
 /// An open cursor.
@@ -39,7 +44,24 @@ struct OpenCursor {
 
 impl Oracle {
     pub fn new(connect: String, version: Option<u16>) -> Oracle {
-        Oracle { connect, version, connections: HashMap::new(), current: String::new(), cursors: HashMap::new(), rowid: None, lobs: HashMap::new(), pending: Vec::new() }
+        Oracle {
+            connect,
+            version,
+            connections: HashMap::new(),
+            current: String::new(),
+            cursors: HashMap::new(),
+            rowid: None,
+            lobs: HashMap::new(),
+            pending: Vec::new(),
+            nls: None,
+            charsets: HashMap::new(),
+        }
+    }
+
+    /// With the sessions in the language and territory of `nls`, or of the instance with `None`.
+    pub fn with_nls(mut self, nls: Option<SessionNls>) -> Oracle {
+        self.nls = nls;
+        self
     }
 
     fn connection(&self) -> Answered<&Connection> {
@@ -357,6 +379,16 @@ impl Database for Oracle {
                 )));
             }
         }
+        // The language and territory of NLS_LANG of the description, or else of the instance, not
+        // those of the environment of the process, which OCI took; and the character set of the
+        // database, in one round trip (`session_block`).
+        let charset: String = {
+            let mut s = c.statement(&super::database::session_block(self.nls.as_ref())).build().map_err(failed)?;
+            s.bind(1, &OracleType::Varchar2(128)).map_err(failed)?;
+            s.execute(&[]).map_err(failed)?;
+            s.bind_value(1).map_err(failed)?
+        };
+        self.charsets.insert(self.current.clone(), charset);
         self.connections.insert(self.current.clone(), c);
         // The empty LOBs of ALLOCATE which came before the connection (13-5).
         let pending = std::mem::take(&mut self.pending);
@@ -708,6 +740,10 @@ impl Database for Oracle {
 
     fn last_rowid(&self) -> Option<String> {
         self.rowid.clone()
+    }
+
+    fn charset(&self) -> Option<String> {
+        self.charsets.get(&self.current).filter(|_| self.connections.contains_key(&self.current)).cloned()
     }
 
     fn lob(&mut self, op: LobOp) -> Answered<LobDone> {

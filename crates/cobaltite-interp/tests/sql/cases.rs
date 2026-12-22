@@ -4073,6 +4073,40 @@ fn sqllib_diagnostics_of_pro_cobol() {
     assert_eq!(run("", decl, procedure), (format!("{}{}\n", n9(0), n9(0)), Ok(0)));
 }
 
+/// Pro*COBOL: SQLERRMC "can store up to 70 characters" of the message and SQLERRML "holds the
+/// length of the message text stored in SQLERRMC" (Pro*COBOL Programmer's Guide 19, 8.3.4.4,
+/// 8-11), and CALL "SQLGLM" gives MSG-TEXT and MSG-LENGTH (10.2, 8-9, 8-10): all in bytes of the
+/// character set of the client, that of NLS_LANG (12.2, 4-33), cut before a character.
+#[test]
+fn sqlerrmc_and_sqlglm_in_bytes_of_nls_lang() {
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC.");
+        let decl = "01 MSG PIC X(100). 01 MAX-SIZE PIC S9(9) COMP VALUE 100. 01 MSG-LEN PIC S9(9) COMP.";
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{decl}\nPROCEDURE DIVISION.\n{procedure}")
+    };
+    // A and 40 times あ: 81 bytes of JA16SJIS, 121 of UTF-8.
+    let message = format!("A{}", "\u{3042}".repeat(40));
+    let toml = |more: &str| format!("{more}other-sql = {{ sqlcode = -1, message = \"{message}\" }}\n");
+    let japanese = "environment = { NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }\n";
+    let procedure = "SQL{DELETE FROM T}.
+        IF SQLERRML = 69 AND SQLERRMC(1:3) = X'4182A0' AND SQLERRMC(66:5) = X'82A082A020' DISPLAY 'SQLERRMC 69' END-IF.
+        CALL \"SQLGLM\" USING MSG MAX-SIZE MSG-LEN.
+        IF MSG-LEN = 81 AND MSG(80:3) = X'82A020' DISPLAY 'SQLGLM 81' END-IF.
+        MOVE 10 TO MAX-SIZE.
+        CALL \"SQLGLM\" USING MSG MAX-SIZE MSG-LEN.
+        IF MSG-LEN = 9 AND MSG(1:10) = X'4182A082A082A082A020' DISPLAY 'SQLGLM 9' END-IF.";
+    let (out, result, _) = outcome_for(&toml(japanese), &program(procedure), true);
+    assert_eq!((out.as_str(), result), ("SQLERRMC 69\nSQLGLM 81\nSQLGLM 9\n", Ok(0)));
+    // In AL32UTF8 the same message has 3 bytes a character: 1 + 23 * 3 = 70.
+    let utf8 = "environment = { NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }\n";
+    let (out, result, _) = outcome_for(&toml(utf8), &program("SQL{DELETE FROM T}. IF SQLERRML = 70 DISPLAY 'UTF-8 70' END-IF."), true);
+    assert_eq!((out.as_str(), result), ("UTF-8 70\n", Ok(0)));
+    // Without NLS_LANG the bytes of the message are not known.
+    let (_, result, _) = outcome_for(&toml(""), &program("SQL{DELETE FROM T}."), true);
+    let error = result.unwrap_err();
+    assert!(error.starts_with("the description of the input does not tell NLS_LANG, the character set in which Pro*COBOL gives the text of host variables and of messages"), "{error}");
+}
+
 /// Pro*COBOL: CALL "SQLROWIDGET" USING context rowid puts into an allocated universal ROWID the
 /// ROWID of the last row inserted, updated or selected in the runtime context (G 10.2, 4-27), which
 /// `rowid` of the answer of that statement gives. NULL for the default context is not taken, as

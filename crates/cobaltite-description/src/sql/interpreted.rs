@@ -791,6 +791,10 @@ impl Database for Interpreted {
         self.inner.as_ref().and_then(|inner| inner.last_rowid())
     }
 
+    fn charset(&self) -> Option<String> {
+        self.inner.as_ref().and_then(|inner| inner.charset())
+    }
+
     fn lob(&mut self, op: LobOp) -> Answered<LobDone> {
         self.inner()?.lob(op)
     }

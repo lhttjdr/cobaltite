@@ -891,6 +891,7 @@ Pro*COBOL はホスト変数のテキストを NLS_LANG の文字セットで受
 - 文字セットは US7ASCII、AL32UTF8、UTF8（U+FFFF を超える文字は拒否）、JA16SJIS、JA16SJISTILDE、JA16EUC、JA16EUCTILDE、そして NLS_NCHAR 用の AL16UTF16 です。各言語の既定の文字セットは使わないので、NLS_LANG には文字セットを書かなければなりません。
 - ここでは `PIC N` は UTF-16 を持つので、その文字セットは AL16UTF16 でなければならず、ほかは拒否します。
 - ホスト変数のために切り詰めるテキストはクライアント文字セットの文字の前で切り、標識変数にはその文字セットのバイト数で長さが入ります。実際の Oracle と同じです（tests/oracle/nls.cbl）。
+- SQLERRMC にはエラーのメッセージの先頭、SQLERRML にはその長さが入り、どちらもその文字セットのバイトで数え、文字の前で切ります。`CALL "SQLGLM"` の MSG-TEXT と MSG-LENGTH も同じです（19、8.3.4.4、8-11。10.2、8-9、8-10）。ASCII でないメッセージには記述ファイルの NLS_LANG が要ります（テスト `sqlerrmc_and_sqlglm_in_bytes_of_nls_lang`）。
 - ほかのプリコンパイラでは、UTF-8 以外のエンコーディングで ASCII でないテキストは拒否します。
 
 Globalization Support Guide は日本語の文字セットの対応表を示しておらず、JA16SJISTILDE と JA16EUCTILDE が JA16SJIS と JA16EUC と異なるのは波ダッシュとチルダの対応だけだと述べるのみです（23、Table A-4）。そこで Oracle AI Database 26ai Free 23.26.4.0.0 の対応を、すべてのコードと BMP のすべての文字について取得して使います（UTL_I18N で。一部は NLS_LANG を設定した SQL*Plus でも）：
@@ -899,6 +900,28 @@ Globalization Support Guide は日本語の文字セットの対応表を示し�
 - JA16EUC は JIS X 0208、半角カタカナ、JIS X 0212 を持ち、X'A1C1' は U+301C（JA16EUCTILDE では U+FF5E）、X'A1C2' は U+2016、X'A1DD' は U+2212 で、NEC と IBM の行はありません。
 - 文字はそのコードになり、いくつかの文字は Oracle と同じく似た文字のコードになります（U+FF5E と U+301C はどちらも X'8160'、U+2016 は X'8161'、U+00A5 は X'5C'、U+00C0 は X'41'）。それ以外の文字は代替文字 X'8148' または X'A1A9' になります。文字でないバイトは U+FFFD になります。
 - 次のものは拒否します：Shift_JIS の X'EAA5' から X'EAFC'（その一部に対して Oracle Free は対応ではない文字を返します）と、Oracle Free がそれらのバイトにする文字（U+00EA など）、そしてテキスト末尾の第 1 バイトや、後に続けられないバイトの前の第 1 バイト（Oracle がエラーにするか、試していないもの）です。
+
+#### セッションの言語と地域
+
+データベースがあるとき、各セッションは CONNECT の後に記述ファイルの NLS_LANG の言語と地域に、NLS_LANG がなければインスタンスのものになります。Rust でも Java でも同じです。OCI が読むプロセスの環境も、JDBC ドライバが使う JVM のロケールも関係しません。CONNECT の後の一つのブロックでこれらを設定し（`ALTER SESSION SET NLS_LANGUAGE = ... NLS_TERRITORY = ...`）、データベースの文字セットを問い合わせます。
+
+- これらはデータベースのメッセージの言語、曜日と月の名前、日付と数値のデフォルトの書式を決めます（Database Globalization Support Guide 19、「Choosing a Locale with the NLS_LANG Environment Variable」、GUID-86A29834。「Overriding Default Values for NLS_LANGUAGE and NLS_TERRITORY During a Session」、GUID-7ADAF88C）。
+- NLS_TERRITORY は NLS_DATE_FORMAT、NLS_NUMERIC_CHARACTERS、NLS_CURRENCY も決めるので、SQL での日付のテキストや、テキストと数値の間の変換は記述ファイルの地域に従います。数値のホスト変数は NUMBER として送るので、地域の影響を受けません。
+- 言語がないとき（`_JAPAN.JA16SJIS`）はマニュアルのとおり AMERICAN、文字セットだけのとき（`.JA16SJIS`）は AMERICAN_AMERICA です（Oracle の NLS_LANG FAQ 項目 5。SQL*Plus User's Guide 19、11.2）。
+- NLS_LANG が設定されていない（`false`）か、記述ファイルにないとき：インスタンスの値、つまり NLS_INSTANCE_PARAMETERS の NLS_LANGUAGE と NLS_TERRITORY です。クライアントがこれを上書きするのは「the client is OCI-based and the NLS_LANG client setting (environment variable) is defined」のときだけです（Database Reference 19、NLS_LANGUAGE GUID-0DD64F19、NLS_TERRITORY GUID-161ABCAF。「Overriding Language and Territory Specifications」、GUID-1344B558）。JDBC ドライバなら JVM のロケールを使います（Installation Guide 19、GUID-78A71337）。
+- 地域がないとき（`JAPANESE.JA16SJIS`、`JAPANESE_.JA16SJIS`）は拒否します。マニュアルは地域が「is derived from the language value」とするだけで、どの地域かを示すマニュアルはありません（[evidence.md](evidence.md#procobolセッションの言語と地域t02492026-12-23)）。
+- マニュアルの Table A-1 と A-3 の名前は英字と空白だけです。引用符やピリオドを含む名前は拒否します。
+- テスト：`session_language_and_territory_from_nls_lang_guid_86a29834`（crates/cobaltite-description）、および Oracle Database Free での apps/cobaltite-cli/tests/oracle/nlssession.cbl。
+
+#### データベースと同じ文字セット
+
+NLS_LANG の文字セットがデータベースのものと同じとき、Oracle は何も変換しません。ホスト変数のバイトをそのまま格納し、データベースにあるバイトをそのまま返します（Database Globalization Support Guide 19、「Should the NLS_LANG Setting Match the Database Character Set?」、GUID-372A5104）。Cobaltite は文字を送り受け取り、変換はデータベースが行うので、同じバイトのままにならない値は黙って変えずに拒否します。
+
+- 送るときに拒否：文字から戻すと同じバイトにならないもの。たとえば JA16SJIS の X'ED40'（U+7E8A で、X'FA5C' になる）、NEC 13 区の X'8790'（U+2252 で、X'81E0' になる）、文字でないバイト（U+FFFD で、X'8148' になる）。
+- 受け取るときに拒否：その文字セットで複数のコードが読まれる文字（U+7E8A は X'ED40' と X'FA5C'）と U+FFFD。データベースにあるバイトがわからないためです。これはデータベースがホスト変数に入れる値（行、ブロックの値、記述子、SQLDA）だけが対象で、ORACA のテキストのようなプログラム自身のテキストは対象外です。
+- データベースの文字セットは NLS_DATABASE_PARAMETERS の NLS_CHARACTERSET で、CONNECT のたびに、セッションを設定するブロックの中で問い合わせます。文字セットが違うときは、上のとおりデータベースが変換します。
+- テスト：`codes_which_do_not_come_back_as_they_are_guid_372a5104`（sql/nls.rs）。テストの Oracle Database Free は AL32UTF8 なので、JA16SJIS のデータベースでの拒否にはデータベースを使うテストがありません。両側が AL32UTF8 のとき（lobload.cbl）、正しいテキストはすべて変わりません。
+- 未対応：NLS_LANG の文字セットで ODPI-C と JDBC からバインドし、バイトをそのまま送ること。
 
 ### Pro*COBOL のオプション
 

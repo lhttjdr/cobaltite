@@ -2611,3 +2611,20 @@ No page tells whether the folders of INCLUDE= given on the command line add to t
 - Programmer's Guides 8.0.5 to 26 and Precompilers 1.8 (chapter 6): the same INCLUDE text; no "accumulate", "cumulative" or "multiple INCLUDE" about options.
 - Getting Started for Windows 8.1.6, 9.0, 9.2, 10.1, 10.2 (2-2 or 2-3): `pcbcfg.cfg` has `include=ORACLE_BASE\ORACLE_HOME\precomp\public`, which lets the provided `.cob` files be included "without an explicit INCLUDE= option at the command line". This fits both readings.
 - Pro\*C/C++ Programmer's Guide 9.2, INCLUDE: another precompiler, with `INCLUDE=(path_1,...)` and SYS_INCLUDE; not taken as evidence for Pro\*COBOL.
+
+## Pro\*COBOL: the language and territory of the session (T0249, 2026-12-23)
+
+What Cobaltite does is in [input.md](input.md#the-language-and-territory-of-the-session). This is what was read, and what is still open.
+
+- Database Globalization Support Guide 19 and 23 (`reference/oracle/dl-nls/setting-up-19.html`, `-23.html`): GUID-86A29834 (the components of NLS_LANG; "If the language is not specified, then the value defaults to AMERICAN"; "If the territory is not specified, then the value is derived from the language value"; without `_` the value "is parsed as a language name"), GUID-1344B558 ("If the NLS_LANG parameter is not set, then the server session environment remains initialized with values of NLS_LANGUAGE, NLS_TERRITORY, and other NLS instance parameters"; the same in 9.2 and 10.2), GUID-7ADAF88C (ALTER SESSION overrides them), GUID-372A5104 (equal character sets: no conversion).
+- Database Reference 19, NLS_LANGUAGE (GUID-0DD64F19) and NLS_TERRITORY (GUID-161ABCAF), the same in 23 and 26: the instance value "is overridden by a client-side value if the client uses the Oracle JDBC driver or if the client is OCI-based and the NLS_LANG client setting (environment variable) is defined".
+- Database Installation Guide 19, GUID-78A71337: "Oracle JDBC maps the default locale of the Java VM ... to the Oracle Database language and territory settings"; JDBC Developer's Guide 19: NLS_LANG "has no effect" on JDBC.
+- NLS_LANG FAQ of Oracle (oracle.com, faq-nls-lang): item 5, `.WE8MSWIN1252` gives AMERICAN_AMERICA; item 4, `ITALIAN_.WE8MSWIN1252` gives ITALY; item 7, without NLS_LANG the values of NLS_INSTANCE_PARAMETERS. SQL*Plus User's Guide 19, 11.2 (GUID-EABC3386): the territory of the default language is AMERICA.
+- Oracle8i NLS Guide 8.1.5 (1999): "If territory is not specified, the value defaults to America"; from 9.2 on "derived from the language value", and the later manuals win.
+
+Searched without result:
+
+- Which territory each language derives: `setting-up-19/23.html`, `loc-appendix-A-locale-data.html` (lists of languages and territories only, whose names have letters and blanks), Globalization Support Guide 19 "Customizing Locale Data" (Locale Builder names no default), the appendix of 8.1.5, the NLS_LANG FAQ (only ITALIAN, ITALY). So NLS_LANG without a territory is refused.
+- Pro\*COBOL Programmer's Guide 19 (datatypes and host variables): nothing on NLS_LANG which is not set. Administrator's Reference 19 for Linux and UNIX: no default of NLS_LANG.
+- 404: `19/jjdbc/JDBC-and-globalization-support.html`, `19/nlspg/programming-in-multilingual-environment.html`, `19/lnoci/oci-globalization-support.html`, `19/nlspg/database-globalization-support-guide.pdf`, `19/ladbi/setting-language-preferences-for-client-connections.html`.
+- Not checked: the mapping of the locales of Java to languages and territories of Oracle (GDK LocaleMapper); Cobaltite sets the session itself after CONNECT, so it is not used.

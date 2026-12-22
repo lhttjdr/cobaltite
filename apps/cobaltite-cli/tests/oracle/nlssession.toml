@@ -1,0 +1,24 @@
+format = 1
+# Answers for nlssession.cbl of the same kind as Oracle Database Free gives: the language and
+# territory of the session as NLS_LANG tells (Database Globalization Support Guide 19,
+# GUID-86A29834), and the message of ORA-00942 in Japanese. The text of the message is written
+# here, not taken from the database: the test with the database checks what it gives.
+environment = { NLS_LANG = "JAPANESE_JAPAN.JA16SJIS" }
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "SELECT VALUE INTO :V FROM NLS_SESSION_PARAMETERS WHERE PARAMETER = 'NLS_LANGUAGE'"
+rows = [["JAPANESE"]]
+
+[[sql]]
+statement = "SELECT VALUE INTO :V FROM NLS_SESSION_PARAMETERS WHERE PARAMETER = 'NLS_TERRITORY'"
+rows = [["JAPAN"]]
+
+[[sql]]
+statement = "SELECT TO_CHAR(DATE '2026-12-23') INTO :V FROM DUAL"
+rows = [["26-12-23"]]
+
+[[sql]]
+statement = "SELECT 1 INTO :N FROM CBL_NO_SUCH_TABLE"
+sqlcode = -942
+message = "ORA-00942: 表またはビュー\"COBALTITE\".\"CBL_NO_SUCH_TABLE\"は存在しません\nHelp: https://docs.oracle.com/error-help/db/ora-00942/"
