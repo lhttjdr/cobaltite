@@ -3869,6 +3869,41 @@ mod tests {
         assert!(!mf_comment("DIALECT\"ANS85\"", true) && mf_comment("DIALECT\"ANS85\" DIALECT\"ROCKET\"", false));
     }
 
+    /// Micro Focus without a version is the latest product, Visual COBOL and Enterprise Developer
+    /// 12.0, at its default level, LANGLEVEL"24" (the page of LANGLEVEL of 12.0,
+    /// ~E4ZeWhLTSvyOkPcN7EanA; HRCDRHCDIR4E of 11.0): the reserved words of its table up to 24, as
+    /// the rules take `MF` alone for the last level. MFLEVEL from outside, with no version, chooses
+    /// the words of that table up to its level, not the table of the product of that level
+    /// (HRCDRHCDIR4E: the level "enables the reserved words" of that level).
+    #[test]
+    fn micro_focus_without_a_version_e4zewhltsvyokpcn7eana() {
+        let mf = Dialect::from_name("MF").unwrap();
+        assert_eq!(mf.version, Some("12.0"));
+        assert_eq!(mf.micro_focus_level(), Some(24));
+        assert_eq!(Dialect::from_name("MF:24").unwrap().version, Some("12.0"));
+        // Words which the table of 11.0 and 12.0 reserves at 24, and JSON at 19.
+        for word in ["IGNORING", "CONDITION-VALUE", "JSON", "MOVE"] {
+            assert_eq!(mf.reserves(word), Some(true), "{word}");
+        }
+        assert_eq!(Dialect::from_name("MF:10.0").unwrap().reserves("IGNORING"), Some(false));
+        // The rules: no level of their own is the last, 24, as the reserved words.
+        let rules = cobaltite_rules::Rules::of(cobaltite_rules::Dialect::MicroFocus);
+        assert_eq!(rules.syntax.as_deref(), Some("MF"));
+        assert_eq!(rules.level_of_micro_focus(), None);
+        assert!(!rules.mf_has_communication() && !rules.with_syntax("MF:24").mf_has_communication());
+        assert_eq!(rules.with_syntax("MF:12.0").level_of_micro_focus(), mf.micro_focus_level());
+        // MFLEVEL"10" without a version: the table of 12.0 up to 10, so no JSON (19) nor IGNORING
+        // (24), and no FORMAT, which that table does not have, though Object COBOL 4.1, the
+        // product of level 10, reserves it (MF7).
+        let directives = Directives { outside: vec!["MFLEVEL\"10\"".into()], ..Default::default() };
+        let ten = mf.with_outside(&directives).unwrap();
+        assert_eq!(ten.version, Some("12.0"));
+        for (word, reserved) in [("JSON", false), ("IGNORING", false), ("FORMAT", false), ("MOVE", true)] {
+            assert_eq!(ten.reserves(word), Some(reserved), "{word}");
+        }
+        assert_eq!(Dialect::from_name("MF:OC4.1").unwrap().reserves("FORMAT"), Some(true));
+    }
+
     /// The dialects whose columns are bytes of the encoding of the source: Micro Focus (HRCDRHCDIRCH,
     /// HRLHLHINTR01U999), IBM (SC27-8713-03, p. 809), GnuCOBOL (cobc 3.2, measured) and any with
     /// Pro*COBOL (the user's decision of 2026-12-22). The others keep the columns of Koopa, as their
