@@ -9,14 +9,14 @@ actual_min: 13
 progress: 100
 started: 2026-12-22 12:31
 finished: 2026-12-22 12:44
-state: review
+state: merged
 worktree: none (research; records go to docs/evidence.md via a later docs commit)
 branch: none
 depends: []
 claims: []
 evidence: user feedback 2026-12-22 (screenshot of downstream report: 263 programs, 217 accepted, ~40 refused on purpose; run with --sql oracle:19 --directives "DBCS 3" NOEOF-1A --precompiler-option IRECLEN=200 ORECLEN=200); HRLHLHCLANU943; HRLHLHPDF40R (VC 11.0 en x8Z6XLzodKj7q_Fs5M9XZQ); HRLHLHCLANU014F002; HRCDRHCDIR73; HRCDRHCDIR20; uiadis.htm and uisckb.htm of Server Express 4.0 SP2 / Object COBOL 4.1
 commits: []
-updated: 2026-12-22 12:44
+updated: 2026-12-22
 ---
 ## Brief
 1 program, four items: VALUE h'8AE9' on PIC 9(4) COMP-5. Cobaltite refuses 'the VALUE does not fit the PICTURE. A COMP-5 item is not truncated to its picture under the MF default; the value is 35561.' Find what MF manuals say about hexadecimal (H'..', X'..') literals in VALUE of numeric/COMP-5 items, whether the VALUE is a byte image, TRUNC/NOTRUNC and COMP-5 picture limits for VALUE, and the default directives. Check the existing Cobaltite rule source (grep the message in crates/) and its page.
@@ -67,3 +67,5 @@ PM: a runtime/IR task is needed for the change above (lower.rs:1395-1410, `n.put
 > - Compiler messages (`vcedmessages-12.0-en/`, COBCH*.html of VC 3.0–11.0 ja, SE 4.0 SP2 error pages): no message on a VALUE above the picture.
 
 - PM 12:50: research accepted; conclusion goes to docs in T0192; closes when T0192 merges.
+
+- 2026-12-22 15:32 pm: merged in batch 199 (main 16a7154cb, pushed).

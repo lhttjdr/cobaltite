@@ -200,3 +200,25 @@ Batch 197 (9 tasks: T0103 T0120 T0155 T0162 T0163-part T0173 T0176 T0177 T0179 T
 | T0187 | 0.5 | 8 | 0.27 | passed first time |
 
 Batch 198 (8 tasks) green on the first run in 8 min of EC2: 207 binaries, 2486 passed, golden full exit 0, NIST unchanged; conflicts only in docs. Median |factor−1| 0.50 (197: 0.61), better but still all overestimates (median factor 0.50). Small tasks with one-line scope (T0185, T0187) take under 10 min. Change: S tasks with a known file and no research get a raw 0.25 h; keep ×0.5 for M fixes. Merge test was fast because target dirs were warm; cost: box up since 11:41 at $1.92/h, kept up past the batch only for T0188 (deadline 13:15).
+
+### 2026-12-22 batch 199 history and retrospective
+
+| Task | Kind | Est h | Actual min | Factor | Note |
+| --- | --- | --- | --- | --- | --- |
+| T0188 | runtime | 1.5 | 95 | 1.06 | three review rounds (leaks of what is sent) |
+| T0192 | runtime | 0.5 | 11 | 0.37 | passed first time |
+| T0193 | runtime | 0.5 | 17 | 0.57 | one doubt round |
+| T0194 | procobol | 0.75 | 54 | 1.20 | two review rounds + host-name rule narrowed by research |
+| T0196 | runtime | 1.2 | 47 | 0.65 | first EC2 run failed (columns, message) |
+| T0197 | grammar | 0.25 | 18 | 1.20 | consistency fix across commands |
+| T0202 | procobol | 1.5 | 47 | 0.52 | one round, 6 bugs |
+| T0210 | runtime | 1.0 | 28 | 0.47 | first cut only (65%); rest in T0212 |
+| T0189 | research | 1.0 | 29 | 0.48 | |
+| T0190 | research | 1.0 | 40 | 0.67 | conflict unresolved, moot for downstream |
+| T0191 | research | 1.0 | 13 | 0.22 | |
+| T0195 | research | 0.5 | 12 | 0.40 | |
+| T0201 | research | 1.0 | 13 | 0.22 | |
+| T0203 | research | 0.5 | 14 | 0.47 | |
+| T0207 | research | 0.75 | 21 | 0.47 | |
+
+Batch 199 (8 of 9 tips; T0204 dropped, red: a Java test still expected the old SSRANGE text changed in its review fix) green on the second run: 208 binaries, 2540 passed, golden full 510/459 files, NIST unchanged. Box 0.85 h ≈ $1.8. The new flow (code while the box is down, pre-review, then test + quick delta reviews while it is up) kept the box to one short round. Median |factor−1| of the 8 implementation tasks: 0.39 (198: 0.50); implementation median factor 0.61, research median 0.47. Overestimates of S tasks persist; tasks with several review rounds (T0188, T0194) ran over. Changes: research S raw 0.5 h (not 1.0); implementation raw guess +0.25 h per expected review round on leak-type or rule-narrowing work; review fixes that change a message text must grep the tests of all back ends for the old text (brief line added for T0204-type fixes).

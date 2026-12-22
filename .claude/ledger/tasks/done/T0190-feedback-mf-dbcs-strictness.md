@@ -7,14 +7,14 @@ size: S
 estimate_h: 1
 actual_min: 40
 progress: 100
-state: review
+state: merged
 worktree: none (research; records go to docs/evidence.md via a later docs commit)
 branch: none
 depends: []
 claims: []
 evidence: user feedback 2026-12-22 (screenshot of downstream report: 263 programs, 217 accepted, ~40 refused on purpose; run with --sql oracle:19 --directives "DBCS 3" NOEOF-1A --precompiler-option IRECLEN=200 ORECLEN=200)
 commits: []
-updated: 2026-12-22 14:06
+updated: 2026-12-22
 ---
 ## Brief
 ~15 downstream programs refused, compiled with MF directive DBCS(3):
@@ -136,3 +136,5 @@ Fourth round 2026-12-22 (13:53-14:06): HRCDRHCDIRB7 vs HRCDRHCDIR2I, and third-p
   9. Micro Focus knowledgebase "DBSPACE" OR "DBCS space" MOVE "PIC X" receiving padded x"8140" (no KB article)
 - No errata, no KB article and no community post found for either conflict.
 - Partial conclusion on B7 vs 2I: the reading key (HRCDRHCDIR0X), the UNIX editions (VC 5.0/9.0 EclUNIX "Default: NODBCS") and SE 4.0 SP2 (UNIX) all support NODBCS for a UNIX compile that sets neither DIALECT nor MF/LANGLEVEL. Not settled: HRCDRHCDIR2P's "the MF dialect sets the directives to their default values" with the B7 list (written once for all platforms; its UNIX edition is not captured). Still no page says what NODBCS does with PIC N / N"…". Also possibly relevant: $COBDIR/etc/cobol.dir (HHBUCHCOMP09) can hold site directives; asking downstream for its content is a question to them, not a compiler probe.
+
+- 2026-12-22 15:32 pm: merged in batch 199 (main 16a7154cb, pushed).

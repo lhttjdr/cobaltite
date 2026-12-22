@@ -179,3 +179,17 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 12:37 merge-198 (batch 198: T0178, T0184+T0183+T0181, T0186+T0185, T0187, T0182) used 8 (green first run: 207 binaries, 2486 passed, 0 failed; check 0 warnings; golden full exit 0; NIST Java IBM 380/392 GC 383/403 ISO 382/403 0 different; compile 392/403/403; conflicts only docs (evidence en/zh/ja union, todo.md); scan check.txt +16 only from T0178 3360f6c20; no diagram change; main b114e3db3 pushed; merge-198 dirs removed); box left up: T0188 in use (no cargo at 12:36, task running, full related run pending)
 - 2026-12-22 12:42 T0188 used 18 (check workspace 0 warnings x3; interp all binaries green, cics 61, dli 15, sql 118; java sql 119 + files_and_calls 19; cli compile 8/8; rules manual_pages 2/2; target/tmp removed); In use empty, no cargo: box.sh down
 - 2026-12-22 12:44 PM: box i-0765dd4a5919c5a06 verified terminated (aws). Round 11:41–~12:42 ≈ 1.0 h × $1.92 ≈ $1.9 (≈ $2.1 with tax). T0188 (1e037a742) waits for the next box round.
+- 2026-12-22 14:35 user approved a box for one round (T0192 T0193 T0196 T0197, plus T0188 T0194 when fixed, + batch 199), then down.
+- 2026-12-22 14:42 box i-0cab28ba985ef241e c7a.32xlarge READY. Round: tips green by 15:40, batch 199 right after, then down.
+- 2026-12-22 14:46 T0192 used 6 (interp micro_focus 131 + micro_focus_dbcs 19 + programs 68, manual_pages 2/2, workspace check 0 warnings; target/tmp removed; box left up for the round)
+- 2026-12-22 14:47 T0197 used 4 (check clean; tests green; box left up per PM)
+- 2026-12-22 14:48 T0193 used 6
+- 2026-12-22 14:54 T0196 used 11 (box left up per PM)
+- 2026-12-22 14:56 T0202 used 11
+- 2026-12-22 14:57 T0204 used 11
+- 2026-12-22 14:58 T0188 used 22 (green; box left up, others in use)
+- 2026-12-22 14:59 T0210 used 12 (rules lib 37 + mf_directives 2 + manual_pages 2, interp micro_focus_dbcs 22/micro_focus 126/programs 68, workspace check 0 warnings; target/tmp removed; box left up for the round)
+- 2026-12-22 15:09 T0202 used 7 (review fixes)
+- 2026-12-22 15:13 T0210 used 3 (rules lib 37, manual_pages 2, mf_directives 2, interp micro_focus_dbcs 25/micro_focus 126/programs 68, workspace check 0 warnings; target/tmp removed; box left up: merge-199 in use)
+- 2026-12-22 15:27 merge-199 (batch 199: T0192 T0193 T0196 T0197 T0194 T0210 T0188 T0202; T0204 dropped, red: cobaltite-java programs::options expects the old SSRANGE(ZLEN) text changed in 1516a3fa2) used 27 (second run green, main 16a7154cb pushed; target dirs removed); In use empty, no cargo: box.sh down
+- 2026-12-22 15:32 pm: box i-0cab28ba985ef241e verified terminated (aws: launched 05:36Z, user-initiated stop 06:27Z). Round ≈0.85 h ≈ $1.6 (≈$1.8 with tax). Batch 199 pushed (main 16a7154cb).

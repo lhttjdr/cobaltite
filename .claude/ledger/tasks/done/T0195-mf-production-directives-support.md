@@ -9,14 +9,14 @@ actual_min: 12
 progress: 100
 started: 2026-12-22 13:47
 finished: 2026-12-22 13:59
-state: review
+state: merged
 worktree: none (research)
 branch: none
 depends: []
 claims: []
 evidence: user screenshot 2026-12-22: production COBFLAGS = -P -C "COPYLIST HOSTARITHMETIC NOBWZSTAR NODBCHECK NATIVE-FLOATING-POINT NOQUERY STDERR"; Visual COBOL cob64 (cob32 for 32-bit); Oracle 19c client procob 64-bit; runtime -lsql19; COBCPY path list (common, dkz, dkn subsystems); precompiler options from .mak (no IRECLEN/ORECLEN); no NLS_LANG/NLS_NCHAR in libwork. DBCS"3", NOEOF-1A, SOURCETABSTOP were added by downstream only to get through Cobaltite.
 commits: []
-updated: 2026-12-22 13:59
+updated: 2026-12-22
 ---
 ## Brief
 For each production directive (COPYLIST, HOSTARITHMETIC, NOBWZSTAR, NODBCHECK, NATIVE-FLOATING-POINT, NOQUERY, STDERR): what the MF manual says (page IDs), what the default is, and whether Cobaltite accepts/executes/refuses it today (grep crates/cobaltite-rules rules, MF-run.toml, compiler_directives). Effects on arithmetic and comparisons (HOSTARITHMETIC, NATIVE-FLOATING-POINT) in particular. List gaps as candidate implementation tasks with size. Also: does Cobaltite need SOURCETABSTOP/NOEOF-1A for anything a production build gets by default? No code, no EC2. Result + evidence draft in the task file; handoffs-format report.
@@ -55,3 +55,5 @@ No commits, no code, no EC2.
 ## Notes for others
 
 - PM: candidate B (NODBCHECK refusal, national.rs:112, HRCDRHCDIR2H) folded into T0193 (national.rs owner) on resume; A+C -> T0196; D -> T0197.
+
+- 2026-12-22 15:32 pm: merged in batch 199 (main 16a7154cb, pushed).

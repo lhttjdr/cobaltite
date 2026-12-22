@@ -7,7 +7,7 @@ size: M
 estimate_h: 1
 actual_min: 13
 progress: 100
-state: review
+state: merged
 worktree: none (read-only audit of main)
 branch: none
 depends: []
@@ -16,7 +16,7 @@ evidence: T0195 found HOSTARITHMETIC refused with a stale reason (runtime alread
 commits: []
 started: 2026-12-22 14:02
 finished: 2026-12-22 14:15
-updated: 2026-12-22 14:15
+updated: 2026-12-22
 ---
 ## Brief
 Scope: crates/cobaltite-rules/src/oracle.rs, cobsql.rs, and wherever Pro*COBOL precompiler options are refused (grep 'Refused\|not supported' in crates/cobaltite-procobol* / sql code and docs/input.md Pro*COBOL options table). Skip HOSTARITHMETIC and NATIVE-FLOATING-POINT (T0196). For every refused directive/option value in scope: read the refusal reason and its page, then check the current code (runtime, interp, IR, semantics, grammar) and the manual: does the gap still exist? Classify each: (S) stale - already implemented, can be accepted; (N) narrower - only part needs refusing; (V) valid - gap is real; (U) unclear - manual unclear, research needed. For S/N give the code location proving it and the test to add (page ID). Output a table in Result (directive, value, line, class, evidence, est. size); group S/N into implementation batches by file. No code changes, no EC2.
@@ -96,3 +96,5 @@ Batches:
 Searched without result (2026-12-22; for docs/evidence.md, not written as this task has no claims): reference/oracle guides 8.0.5-26 for what HOST=COB74 changes beyond 14.8.21 (nothing); for a PREFETCH maximum on the 26 option page (none); for host-table truncation with DBMS=NATIVE and MODE=ORACLE beyond 7.4.6 (nothing).
 ## Notes for others
 - PM: rows 20 (CWH_SQL99 default against description/src/sql.rs:301) and 28a may be defects in accepted behaviour, not refusals; consider a research task. The search record in Result belongs in docs/evidence.md (and zh/ja), e.g. with B1.
+
+- 2026-12-22 15:32 pm: merged in batch 199 (main 16a7154cb, pushed).

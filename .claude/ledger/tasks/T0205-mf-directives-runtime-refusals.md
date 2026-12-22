@@ -22,3 +22,9 @@ NOCHECKDIV (refuse only division by zero, VC 12.0 Z6vC1BSsRIsd7rmAXRBZ4A), COMP 
 ## Log
 ## Result
 ## Notes for others
+
+- PM: also CHECKDIV"ANSI"/"ISO2002"/plain CHECKDIV: division by zero result undefined (VC 12.0 Z6vC1BSsRIsd7rmAXRBZ4A) -> refuse at run time, same mechanism as NOCHECKDIV (from T0204 Open).
+
+## Notes for others (pm 15:11)
+- From T0204 review (tasks/T0204-mf-directives-batch-options.md): add page to LITVAL-SIZE "not before a program" refusal; late "Initial" directives that change nothing still pass (general gap, options.rs ~1293).
+- From T0204 delta review: compatibility.md (en/zh/ja) CURRENCY-SIGN refusal line should mention lower-case non-symbol letters (only evidence.md does).

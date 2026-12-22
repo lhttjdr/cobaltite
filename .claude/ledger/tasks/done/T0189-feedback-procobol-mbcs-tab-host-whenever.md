@@ -5,11 +5,11 @@ owner: manual-researcher
 priority: high (user feedback 2026-12-22)
 size: S
 estimate_h: 1
-actual_min: 23
+actual_min: 29
 progress: 100
 started: 2026-12-22 12:31
-finished: 2026-12-22 12:54
-state: review
+finished: 2026-12-22 14:34
+state: merged
 worktree: none (research; records go to docs/evidence.md via a later docs commit)
 branch: none
 depends: []
@@ -20,7 +20,7 @@ evidence: user feedback 2026-12-22 (screenshot of downstream report: 263 program
   - Database Error Messages 9.2 A96525-01 p. 43-9 (PCB-00223, PCB-00224), p. 43-19 (PCB-00403); 11.2 E17766-03 p. 108-15 (PCB-00403); also in 8.0.5 and 10.2
   - Visual COBOL/ED Messages 12.0 COBCH0348 ovb1742952362934; SE 4.0 SP2 classic/emsynt.htm (severity rules); OCDS 4.2 cyadir.htm CHANGE-MESSAGE; VC 12.0 VS cpe1742952510998 (CP expands copybooks for COBSQL)
 commits: []
-updated: 2026-12-22 12:54
+updated: 2026-12-22
 ---
 ## Brief
 Three downstream refusals:
@@ -30,6 +30,7 @@ Three downstream refusals:
 Research only: find what the manuals say (page IDs), what was searched, and propose the exact behaviour Cobaltite could implement (or a user-declared option, if manuals are silent). No code. Write findings in Result; search records as a draft for docs/evidence.md in Notes.
 ## Time
 - 2026-12-22 12:31 → 12:54 manual-researcher (23 min)
+- 2026-12-22 14:28 → 14:34 manual-researcher (6 min, follow-up for T0194)
 ## Log
 - 2026-12-22 12:31 manual-researcher: started; reading reference/README, docs/input.md, evidence.md (procobol-multibyte-columns, euc-halfwidth-kana-columns already cover the byte count)
 - 2026-12-22 12:38 manual-researcher: code read (read-only): crates/cobaltite-rules/src/oracle.rs:257-346 checks a straddle at every area end incl. 11/12, and checks comment lines of a block too (exec_after in crates/cobaltite-cobol/src/sources/compiler_directives.rs:603 sets touched for `*` lines); a tab is refused in any block line, comment lines included. progress 30% (1 of 3 items, by brief)
@@ -37,6 +38,7 @@ Research only: find what the manuals say (page IDs), what was searched, and prop
 - 2026-12-22 12:45 manual-researcher: item 2: COPY not parsed (GUID-0499C071), PCB-00223/00224 texts (A96525-01 43-9), nested example GUID-1F3428EE, pcbcfg.cfg (19c 14.4.3), COBSQL+CP expands copybooks (VC 12.0 cpe1742952510998); host_candidates (crates/cobaltite-semantics/src/resolve.rs:925) filters only by Declare Section, not by COPY. progress 70%
 - 2026-12-22 12:50 manual-researcher: item 3: DO PERFORM GUID-97E271FE, GUID-CA276F71, scope GUID-0B66770E; MF COBCH0348 (vcedmessages_rg_120 ovb1742952362934); SE 4.0 SP2 emsynt: severities not listed, S = no code; CHANGE-MESSAGE cannot lower S (OCDS 4.2 cyadir). progress 90%
 - 2026-12-22 12:54 manual-researcher: Result and evidence draft written; state review. progress 100% (3 of 3 items researched)
+- 2026-12-22 14:34 manual-researcher: follow-up for T0194 (generated reference form): READMEs show CALL "SQLADR" USING <item> IN <group> chains (bugs 634854, 693570, 631374); MF qualification rule ED 2.1 HRLHLHCLANU045F001. Conclusion in Notes. state review
 ## Result
 
 ### (1) Multibyte characters and tabs in lines of EXEC SQL
@@ -139,3 +141,37 @@ Checked on 2026-12-22. In a block of EXEC SQL, area A matters only for where the
   - COBSQL pages of Visual COBOL 12.0 for VS (the 13 in `reference/micro-focus/visual-cobol-12.0-en/`): no tab rule.
   - MF message lists: no severity for 0348.
   - Web searches on 2026-12-22: "Pro*COBOL precompiler tab character source line column" found only HP/Compaq COBOL tab stops, Actian Ingres ESQL, Sun f77 tab format and MF columns 73 to 80. "Pro*COBOL PCB-S-00224 ambiguously referenced variable COPY copybook" found only IBM pages. "Pro*COBOL プリコンパイル タブ 全角 コメント EXEC SQL 桁 エラー" found only the Oracle guides already held.
+
+### Follow-up for T0194: how the generated code names a host variable (2026-12-22 14:34)
+
+Conclusion: the T0194 rule is grounded only in part. Pro*COBOL passes each host variable to SQLLIB as `CALL "SQLADR" USING <item> IN <group> ...`, qualified by the groups of its declaration as Pro*COBOL parsed it, not by what the SQL statement says. So the one source definition passes only when that IN chain, as Pro*COBOL sees it, makes it unique for the COBOL compiler. When the chain is empty, the case must be refused. An empty chain means a level-01 item, or groups Pro*COBOL does not see (COPY, or outside a Declare Section with DECLARE_SECTION=YES or MODE=ANSI). Refuse it also where the chain is not unique against the COPY definitions.
+
+- **Generated code, as Oracle prints it (fixed bugs in the READMEs):**
+  - Bug 634854 (fixed in 8.0.4/8.0.5; Japanese README of 11.1, E05740-04, `reference/oracle/pro-cobol-11.1-readme-ja/procobol_readme.htm`; also the Japanese README of 10.1, ch09.htm). With MODE=ANSI and a Declare Section that starts below `01 EMP-REC-VARS. 10 EMP-REC.`, the wrong code was `CALL "SQLADR" USING EMP-NAME-LEN IN EMP-NAME IN ESS SQL-SQHSTV(1)`. The fix gives `EMP-NAME-LEN IN EMP-NAME`: qualified only by the groups inside the Declare Section, without EMP-REC or EMP-REC-VARS.
+  - Bug 693570 (same READMEs). With a FILLER group in `01 EMP-REC`, the wrong code was `CALL "SQLADR" USING TEST-NUMBER IN EMP-NUMBER IN EMP-REC` and gave compile errors; the fix lets FILLER serve as the group.
+  - Bug 631374 (README of 8.0.5, `reference/oracle/pro-cobol-1.8-8.0.5-readme/w28.htm` around line 1441; Japanese README of 11.1). An implicit VARCHAR `01 EMPNAME. 49 EMPNAME-LEN ...` generated `CALL "SQLADR" USING EMPNAME-LEN SQL-SQHSTV(1)`; the fix gives `EMPNAME-LEN IN EMPNAME`.
+  - The guide: "The generated code includes data structures that contain the datatype, length, and address of each host variable" (26, 14.2 Actions During Precompilation; Precompilers 1.8 Programmer's Guide, ch06.htm).
+- **The COBOL side (Micro Focus):** "If a data-name or a condition-name is assigned to more than one data item in a source program, the data-name or condition-name must be qualified each time it is referred to ... The complete set of qualifiers for a data-name must not be the same as any partial set of qualifiers for another data-name." (Object COBOL 4.1 LR 2.6.5.1, lrclan.htm; Enterprise Developer 2.1, HRLHLHCLANU045F001; Net Express 5.1 WP1 lhclan.htm).
+  - So an unqualified generated `KEIYK-CD`, with two definitions in COPY members under other groups, is a compile error.
+  - So is a level-01 `KEIYK-CD`, whose empty set of qualifiers is a partial set of every other one.
+- **Inference, not stated in any manual:**
+  - The examples show IN chains for subordinate items only. That a level-01 host variable is generated without qualifiers follows from them (nothing to qualify), but no page shows it.
+  - The chain uses the groups Pro*COBOL parsed: bug 634854 shows that groups outside the Declare Section are left out. That groups in COPY members are left out as well follows from GUID-0499C071.
+- **Rule proposed for T0194:**
+  - Pass when the source definition is subordinate to groups which Pro*COBOL reads, and the item plus those groups (its full IN chain within Pro*COBOL's view) is unique under the MF rule above against every definition the compiler sees, COPY ones included.
+  - Refuse otherwise, citing PCB-00224 or the compiler's qualification rule (HRLHLHCLANU045F001).
+  - The pass rests on the README examples (8.0.5 era, still printed in the 11.1 README). The guides 8.0.5 to 26 do not show generated host references.
+- **Tests to pin:**
+  - `host_name_in_source_group_with_copy_twins_passes` (README bug 634854, E05740-04; HRLHLHCLANU045F001);
+  - `host_name_level01_with_copy_twins_is_refused` (HRLHLHCLANU045F001);
+  - `host_name_group_outside_declare_section_is_not_a_qualifier` (bug 634854, with MODE=ANSI).
+- **Searched without a result:**
+  - Programmer's Guides 8.0.5, 8.1.5, 9.2, 10.2, 11.1, 11.2, 12.1, 12.2, 18, 19, 21, 23, 26 (text of the PDFs) for SQLADR in generated code, "generated code", "precompiler generates", SQ0001, SQLCTX, qualif, IN/OF. The only generated listings are SQ0001 FILLER literals (26, 5.8.1.1 outline examples) and the WHENEVER STOP note.
+  - The SQLADR sections concern the user's own calls for Method 4.
+  - Pro*COBOL Supplement 1.8 ch1.htm: :GROUP.ITEM must be "fully qualif[ied] starting at the highest level -- even if that would be unnecessary in COBOL". This is about the SQL side and was dropped from 8.0.5 on.
+  - Getting Started for Windows 10.1 and 10.2: nothing on generated references.
+  - Database Error Messages 9.2 and 11.2: the PCB-00223/00224 texts do not mention the COBOL scope.
+  - Web, 2026-12-22: "CALL "SQLADR" USING" "IN" Pro*COBOL generated code host variable qualified. Only Oracle guides (A58232 ch04, A96109 and mirrors), nothing on generated qualification.
+  - Oracle support/community: not reachable without login, not tried.
+
+- 2026-12-22 15:32 pm: merged in batch 199 (main 16a7154cb, pushed).
