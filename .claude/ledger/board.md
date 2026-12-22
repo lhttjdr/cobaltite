@@ -150,9 +150,9 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0056](tasks/T0056-java-used-accessors.md) | Java: generate only the accessors that are used | java-engineer | low | planned | 0% |  |
 | [T0057](tasks/T0057-java-constants-and-spaces.md) | Java: keep constant names; readable initial values of spaces | java-engineer | low | planned | 0% |  |
 | [T0160](tasks/T0160-lsp-adaptive-pause.md) | LSP: shorter or adaptive wait before analysis (PAUSE 250 ms) | runtime-engineer | low | planned | 0% | T0148 |
-| [T0133](tasks/T0133-nist-java-gc-javac-flake.md) | NIST Java GC flake under load — "1 not compiled by javac", then "Could not find or load main class | java-engineer | 3 | running | 0% |  |
 | [T0135](tasks/T0135-procobol-include-format-check.md) | Pro*COBOL — check EXEC SQL INCLUDE file lines against FORMAT/IRECLEN | procobol-engineer | 2 | running | 0% | T0123, T0163 |
 | [T0152](tasks/T0152-java-initialize-replacing-occurs.md) | Java: INITIALIZE REPLACING of an OCCURS item translates to code javac rejects (no index) | java-engineer | 2 | running | 0% | T0143 |
+| [T0133](tasks/T0133-nist-java-gc-javac-flake.md) | NIST Java GC flake under load — "1 not compiled by javac", then "Could not find or load main class | java-engineer | 3 | review | 70% |  |
 | [T0200](tasks/T0200-audit-ibm-gc-esql-directives.md) | Audit refused directives - IBM, CICS, OpenESQL, GnuCOBOL, others | manual-researcher | high (user request 2026-12-22) | review | 100% |  |
 | [T0220](tasks/T0220-not-on-size-error-alone-research.md) | Research - NOT ON SIZE ERROR without ON SIZE ERROR: which rule applies (COBOL 85, MF, IBM, NIST) | manual-researcher | 1 | review | 100% |  |
 | [T0144](tasks/T0144-openesql-odbc-run.md) | OpenESQL: run EXEC SQL through ODBC (CONNECT forms, SQLSTATE to SQLCODE, binding, kind) | procobol-engineer | 2 | blocked | 80% | T0131 |
@@ -165,6 +165,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0150](tasks/T0150-mq-interpreter-mode.md) | IBM MQ: Rust client (feature mq) and interpreter mode \"ibm-mq\" for CALL 'MQ...' | runtime-engineer | 2 | planned | 0% | T0140, T0149 |
 | [T0151](tasks/T0151-mq-native-java-mock.md) | IBM MQ: native same-or-refuse, Java refusal, mock mode with two-way tests | runtime-engineer | 3 | planned | 0% | T0150 |
 | [T0217](tasks/T0217-mf-directives-b3-late-initial.md) | MF directives B3: RWHARDPAGE, DIRECTIVES-IN-COMMENTS, SPZERO, DBSPACE"MIXED", late no-op Initial directives | runtime-engineer | 1 | planned | 0% | T0205 |
+| [T0222](tasks/T0222-cleanup-merged-worktrees.md) | Remove worktrees (and local branches) of merged tasks after batch 201 | pm | 3 | planned | 0% | T0211, T0216, T0218, T0219, T0221, T0135, T0152, T0133 |
 | [T0124](tasks/done/T0124-sqlda-float-ibm-hex.md) | Method 4 FLOAT (4) buffers under IBM rules (COMP-1 hexadecimal?) | manual-researcher, then procobol-engineer | 2 | merged | 100% | T0109 |
 | [T0125](tasks/done/T0125-docs-toc-openers.md) | Docs phase 1a/c/d — docs/README.md table of contents, root README link, uniform openers | docs-writer | 1 | merged | 100% |  |
 | [T0126](tasks/done/T0126-docs-design-diagrams.md) | Docs phase 1b — four design diagrams as SVG | docs-writer | 1 | merged | 100% |  |

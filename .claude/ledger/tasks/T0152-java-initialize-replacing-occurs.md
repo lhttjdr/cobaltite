@@ -21,8 +21,10 @@ updated: 2026-12-22 18:59
 INITIALIZE REPLACING of an OCCURS item inside an area emits `tb.setTe(w())` without an index; javac rejects it, so Java gives no refusal message at all. Translate it per element (as run does), or refuse with a message; add the case to the Java cross-check. Branch from T0143's final tip.
 
 ## Time
+- 2026-12-22 18:59 → (open) java-engineer
 
 ## Log
+- 2026-12-22 18:59 java-engineer: started; reading INITIALIZE translation in cobaltite-java
 
 ## Result
 

@@ -22,6 +22,7 @@ updated: 2026-12-22 18:59
 From T0123 (Open): lines of files brought in by EXEC SQL INCLUDE are not checked against FORMAT/IRECLEN, because copybook lines cannot yet be told apart from INCLUDE lines. Find what the Pro*COBOL guide says applies to INCLUDE files (FORMAT, IRECLEN; the precompiler reads them, COPY files are read by the compiler), mark INCLUDE origins where the source is assembled, and apply the same per-line check; tests naming the pages. Estimate raw 2 h × 0.26 (procobol factor not applied yet; raw kept small).
 
 ## Time
+- 2026-12-22 18:59 → (open) procobol-engineer
 
 ## Log
 
