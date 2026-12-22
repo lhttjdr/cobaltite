@@ -47,15 +47,21 @@ pub fn put_time(eib: &mut [u8], now: &Now) {
 }
 
 /// Puts into the EIB what the description of the input tells for the first task, with the time
-/// if it is known. Gives the fields which are not known.
-pub fn first(eib: &mut [u8], cics: &Cics, now: Option<&Now>) -> Vec<&'static str> {
+/// if it is known. Gives the fields which are not known. The transaction and the terminal are the bytes of their
+/// characters in `encoding`, that in which the source of the program is read; a character which it has no code
+/// for, or more than one, is refused.
+pub fn first(eib: &mut [u8], cics: &Cics, now: Option<&Now>, encoding: Option<&str>) -> Result<Vec<&'static str>, Problem> {
     let input = cics.inputs.as_ref().and_then(|all| all.first());
     let key = cics.key.or(input.map(|i| i.key));
     let cursor = cics.cursor.or(input.and_then(|i| i.cursor));
     let mut unknown = NOT_KNOWN.to_vec();
     for (field, text) in [("EIBTRNID", &cics.transaction), ("EIBTRMID", &cics.terminal)] {
         match text {
-            Some(t) => put_text(eib, field, t.as_bytes()),
+            Some(t) => {
+                let key = if field == "EIBTRNID" { "transaction" } else { "terminal" };
+                let bytes = cobaltite_core::util::encode_with(t, encoding).map_err(|c| Problem::Text(crate::cics::no_character(&format!("`cics.{key}`"), c, encoding)))?;
+                put_text(eib, field, &bytes);
+            }
             None => unknown.push(field),
         }
     }
@@ -73,7 +79,7 @@ pub fn first(eib: &mut [u8], cics: &Cics, now: Option<&Now>) -> Vec<&'static str
         Some(now) => put_time(eib, now),
         None => unknown.extend(["EIBDATE", "EIBTIME"]),
     }
-    unknown
+    Ok(unknown)
 }
 
 /// Fails with CHARSET"EBCDIC" where the description of the input gives what the first task starts with

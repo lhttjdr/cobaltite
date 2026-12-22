@@ -1612,7 +1612,8 @@ system property `cobaltite.database.log` ([java.md](java.md#a-database-through-j
   - With the answers of a description, which compare texts, a `RAW`, `LONG RAW`, `VARRAW` or `LONG VARRAW` is the
     text whose bytes in UTF-8 it has, and a `ROWID` its text in ASCII. Other bytes, such as Japanese characters of a
     source in Shift_JIS or EUC-JP, are refused, naming them, rather than read as U+FFFD, which another value is too
-    (tests `raw_bytes_which_are_no_text_are_refused_g_4_6` and `rowid_bytes_which_are_not_ascii_are_refused_g_4_7`).
+    (test `raw_and_rowid_bytes_which_are_no_text_are_refused_g_4_6`, which the Java translation runs too: its runtime
+    refuses them alike).
   - `DATE` sends a DATE of the database, from its 7 bytes (4-4); `BOOLEAN` a BOOLEAN, TRUE for "TRUE", "true"
     and integers other than 0, FALSE for "FALSE", "false" and 0 (Programmer's Guide 23, 4.1.2.24). A block of
     PL/SQL gives them back as such. Oracle Free took them in `INSERT` and `WHERE`, and gave back a DATE plus 1 and

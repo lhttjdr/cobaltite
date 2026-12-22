@@ -6310,9 +6310,27 @@ final class CobolSql {
                         String text = chars(Arrays.copyOfRange(data, 0, end), name);
                         yield e.kind == ExternalType.STRING ? trimSpaces(text) : text;
                     }
-                    case RAW, LONG_RAW, VARRAW, LONG_VARRAW -> lossy(data);
-                    // The text of the ROWID, which a statement puts there filled with spaces (`host_value`).
-                    case ROWID -> trimSpaces(lossy(data));
+                    // `host_value`: the answers of the description compare texts, so the bytes are those of a text in
+                    // UTF-8; other bytes are refused, naming them, and with a database it gets their hexadecimal digits.
+                    case RAW, LONG_RAW, VARRAW, LONG_VARRAW -> {
+                        String text = strictUtf8(data);
+                        if (text != null) {
+                            yield text;
+                        }
+                        if (description.database != null && description.database.connect() != null) {
+                            yield hex(data);
+                        }
+                        throw wrong("not supported: " + name + " of " + e.kind.written + " has the bytes X'" + hex(data)
+                                + "', which are no text of UTF-8, and the answers of the description compare texts");
+                    }
+                    // The text of the ROWID, which a statement puts there filled with spaces, in ASCII (`host_value`).
+                    case ROWID -> {
+                        if (!isAscii(data)) {
+                            throw wrong("not supported: " + name + " of ROWID has the bytes X'" + hex(data)
+                                    + "', which no ROWID has: it is the text which a statement put into it, in ASCII");
+                        }
+                        yield trimSpaces(new String(data, StandardCharsets.US_ASCII));
+                    }
                     default -> trimSpaces(chars(data, name));
                 };
             }

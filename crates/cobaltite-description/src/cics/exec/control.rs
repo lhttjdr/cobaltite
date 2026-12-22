@@ -192,7 +192,8 @@ pub trait Control: Executes {
                 _ => None,
             };
             if let Some((text, size)) = known {
-                self.puts_text_at(name, p, text.as_bytes(), size)?;
+                let bytes = self.text_in_program(&format!("{name} of EXEC CICS ASSIGN"), &text)?;
+                self.puts_text_at(name, p, &bytes, size)?;
                 continue;
             }
             let described = self.description().and_then(|d| d.cics.as_ref()).and_then(|c| c.assigns.get(name));
@@ -226,7 +227,8 @@ pub trait Control: Executes {
             return Ok(());
         }
         // A number is put as by a MOVE, so with CHARSET"EBCDIC" zoned digits are EBCDIC (`given::give`).
-        crate::given::give(&name, &kind, self.bytes_mut(at, length), value)?;
+        let encoding = self.source_encoding().map(str::to_string);
+        crate::given::give_in(&name, &kind, self.bytes_mut(at, length), value, encoding.as_deref())?;
         Ok(())
     }
 }

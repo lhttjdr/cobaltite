@@ -116,8 +116,13 @@ pub trait Terminal: Executes {
             if !is_in(at, length) {
                 return wrong(format!("in the description of the input, {} is not in the record of the map: {}", name.text, c.text));
             }
-            let given_length = if let Given::Text(t) = value { t.len() } else { length };
-            given::give(&name.text, &kind, self.bytes_mut(at, length), value)?;
+            let encoding = self.source_encoding().map(str::to_string);
+            given::give_in(&name.text, &kind, self.bytes_mut(at, length), value, encoding.as_deref())?;
+            // In the bytes which the text has in the encoding of the source, which `give_in` checked.
+            let given_length = match value {
+                Given::Text(t) => cobaltite_core::util::encode_with(t, encoding.as_deref()).map_or(t.len(), |b| b.len()),
+                _ => length,
+            };
             // NAMEL is the length of NAMEI.
             let Some(field) = name.name.strip_suffix('I') else { continue };
             let of_length = ItemName { name: format!("{field}L"), ..name.clone() };
@@ -152,7 +157,8 @@ pub trait Terminal: Executes {
             return raised("ENVDEFERR", 0);
         }
         for (name, text, size) in texts {
-            self.puts_text(c, name, text.as_deref().unwrap_or_default().as_bytes(), size)?;
+            let bytes = self.text_in_program(&format!("{name} of EXEC CICS RETRIEVE"), text.as_deref().unwrap_or_default())?;
+            self.puts_text(c, name, &bytes, size)?;
         }
         match r.data.filter(|_| has(c, "INTO")) {
             Some(data) if self.puts(c, &data, &["LENGTH"])? => raised("LENGERR", 0),

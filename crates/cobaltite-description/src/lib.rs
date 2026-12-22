@@ -83,6 +83,10 @@ pub struct Description {
     pub not_found: Option<i32>,
     /// The database which executes the SQL statements, in place of `sql` and `other-sql`.
     pub database: Option<Database>,
+    /// Its text and the folder of its paths, from which `cics` is read again in the encoding of the program: see
+    /// [`Description::with_cics_in`].
+    source: Rc<str>,
+    folder: PathBuf,
 }
 
 #[derive(Clone, Debug)]
@@ -623,6 +627,8 @@ impl Description {
             not_found: None,
             bfiles: Vec::new(),
             database: None,
+            source: Rc::from(text),
+            folder: folder.to_path_buf(),
         };
         for (key, item) in document.iter().filter(|(k, _)| *k != "format") {
             out.entry(key, item, text, folder).map_err(failed)?;
@@ -647,6 +653,28 @@ impl Description {
             return Err(failed(("parm and parameters cannot both be there: parm is what the program is called with".into(), place)));
         }
         Ok(out)
+    }
+
+    /// Reads `cics` again with its texts in `encoding`, that in which the source of the program is read (`None`:
+    /// UTF-8), before a task starts. CICS gives the program its data as the program has it: the texts of the
+    /// description (records of files and queues, `input`, `commarea`, `retrieve`, `tctua`, `load`, `templates`)
+    /// are the bytes of their characters in that encoding, as the literals of the program, so that the lengths of
+    /// records and the places of keys are counted in them. A character which the encoding has no code for, or
+    /// more than one, is refused naming it. `web.body` stays UTF-8: it is what a client sends, not the program.
+    /// Only a description with such texts which are not ASCII is read again (UTF-8 included, whose lengths are
+    /// checked then); ASCII has the same bytes in every encoding of a source. The transactions which were added
+    /// to `cics.transactions` after it was read stay.
+    pub fn with_cics_in(&mut self, encoding: Option<&str>) -> Result<(), DescriptionError> {
+        let Some(old) = self.cics.as_ref().filter(|c| c.texts_not_yet) else { return Ok(()) };
+        let transactions = old.transactions.clone();
+        let text = self.source.clone();
+        let failed = |(message, span): Problem| DescriptionError { file: self.name.clone(), line: span.map(|s| line_at(&text, &s)), message };
+        let document = Document::parse(&*text).map_err(|e| failed((e.message().trim().to_string(), e.span())))?;
+        let Some(item) = document.get("cics") else { return Ok(()) };
+        let mut read = cics::cics(table("cics", item).map_err(failed)?, &text, &self.folder, cics::Enc::In(encoding)).map_err(failed)?;
+        read.transactions = transactions;
+        self.cics = Some(read);
+        Ok(())
     }
 
     /// Whether the standard input is for the program. With a description which has the lines
@@ -755,7 +783,7 @@ impl Description {
                 self.tick = n.ok_or_else(|| ("tick must be a number of seconds from 1 to 86400".to_string(), item.span()))?;
             }
             "communication" => self.communication = Some(messages(table(key, item)?, item.span(), folder)?),
-            "cics" => self.cics = Some(cics::cics(table(key, item)?, source, folder)?),
+            "cics" => self.cics = Some(cics::cics(table(key, item)?, source, folder, cics::Enc::NotYet)?),
             "ims" => self.ims = Some(Rc::new(dli::ims(table(key, item)?, item, source)?)),
             "switches" => {
                 let switches = switches(&text(key, item)?).map_err(|e| (format!("switches: {e}"), item.span()))?;

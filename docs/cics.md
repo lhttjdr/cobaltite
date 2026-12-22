@@ -339,6 +339,28 @@ With `NOLENGTH` a command that leaves out `LENGTH` but has a data area is refuse
     and the bytes (`not supported: PROGRAM of EXEC CICS LINK: bytes X'81FD' at offset 0 are no character of
     Shift_JIS`), not read as U+FFFD, which would give `PGMIDERR` or `NOTFND` for another name.
   - Tests `cics_names_*` (crates/cobaltite-interp/tests/cics_names_in_source_encoding.rs).
+- What CICS puts into the data of a program is in the encoding of its source too, as its literals: a text of the
+  description, and a name which CICS gives.
+  - The texts of `cics` (`commarea`, `input`, `retrieve`, the records of `files`, `ts` and `td`, `tctua`, `load`,
+    `templates`) are the bytes of their characters in it, so `records = ['日本ABCD']` has 8 bytes in Shift_JIS and
+    EUC-JP, and the length of a record and the place of its key are counted in them. `{ hex = "..." }` stays as it is.
+  - A text which is not ASCII is read again when the program is known, before the task starts; a description with
+    only ASCII is the same in every encoding. Then a record which does not fit is reported, also in UTF-8.
+  - The values of `cics.assign` and of `values` of an input go into their items in the same bytes.
+  - `ASSIGN PROGRAM`, `INVOKINGPROG`, `RETURNPROG` and `CHANNEL` give the name in those bytes (dfhp4_assign, as CALL,
+    HRLHLHPDF902), `RETRIEVE` the names of `RTRANSID`, `RTERMID` and `QUEUE` (dfhp4_retrieve), and `EIBTRNID`,
+    `EIBTRMID` the transaction and the terminal. `EIBRSRCE`, `EIBDS` and `EIBREQID` get the bytes of the name which
+    the command gave.
+  - A character which the encoding has no code for (한 in Shift_JIS), or more than one (∪ is X'81BE' and X'879B' of
+    Shift_JIS), is refused, naming it, before the task starts or the command does anything: `not supported: text has
+    '한', for which Shift_JIS, the encoding in which the source of the program is read, has no code, or more than one`.
+  - A name longer in these bytes than CICS gives (8 for `ASSIGN PROGRAM`) is refused: `日本語` has 6 bytes in
+    Shift_JIS, but 9 in UTF-8.
+  - `web.body` stays UTF-8: it is what a client sends.
+  - Not yet in the encoding of the source: the texts of the rest of a description (`accept`, `parm`, `parameters`,
+    `calls`); they are UTF-8.
+  - Tests `cics_texts_*` (crates/cobaltite-interp/tests/cics_names_in_source_encoding.rs), compiled
+    `cics-texts-shift-jis-mf` (apps/cobaltite-cli/tests/compile).
 - `--dialect ibm` runs in ASCII too: only `CHARSET"EBCDIC"` of Micro Focus makes the data EBCDIC (see below).
 
 #### `CHARSET"EBCDIC"`

@@ -283,6 +283,16 @@ CICS 翻译器的选项，凡是改变程序行为的都会照做，在这里属
   - 因此以 Shift_JIS 或 EUC-JP 读入的程序中的 `LINK PROGRAM('日本語')` 会找到 PROGRAM-ID 为它的程序，描述中日文名称的队列或文件也按其字符找到。
   - 不是该编码字符的字节在命令执行任何操作之前被拒绝，并指出选项和字节（`not supported: PROGRAM of EXEC CICS LINK: bytes X'81FD' at offset 0 are no character of Shift_JIS`），不会读成 U+FFFD，否则会对另一个名称给出 `PGMIDERR` 或 `NOTFND`。
   - 测试 `cics_names_*`（crates/cobaltite-interp/tests/cics_names_in_source_encoding.rs）。
+- CICS 放入程序数据的内容也采用其源码的编码，与其字面量相同：描述中的文本，以及 CICS 给出的名称。
+  - `cics` 的文本（`commarea`、`input`、`retrieve`、`files`、`ts` 和 `td` 的记录、`tctua`、`load`、`templates`）是其字符在该编码中的字节，因此 `records = ['日本ABCD']` 在 Shift_JIS 和 EUC-JP 中是 8 字节，记录的长度和键的位置都按这些字节计算。`{ hex = "..." }` 保持原样。
+  - 非 ASCII 的文本在程序确定后、任务开始前重新读取；只有 ASCII 的描述在任何编码中都相同。此时不合长度的记录会被报告，UTF-8 也一样。
+  - `cics.assign` 的值和输入的 `values` 也以同样的字节放入其数据项。
+  - `ASSIGN PROGRAM`、`INVOKINGPROG`、`RETURNPROG` 和 `CHANNEL` 以这些字节给出名称（dfhp4_assign，与 CALL 相同，HRLHLHPDF902），`RETRIEVE` 给出 `RTRANSID`、`RTERMID` 和 `QUEUE` 的名称（dfhp4_retrieve），`EIBTRNID`、`EIBTRMID` 给出事务和终端。`EIBRSRCE`、`EIBDS` 和 `EIBREQID` 得到命令所给名称的字节。
+  - 编码中没有代码（Shift_JIS 中的 한）或有多个代码（∪ 在 Shift_JIS 中是 X'81BE' 和 X'879B'）的字符，在任务开始前或命令执行任何操作前被拒绝并指出该字符：`not supported: text has '한', for which Shift_JIS, the encoding in which the source of the program is read, has no code, or more than one`。
+  - 按这些字节比 CICS 给出的长度更长的名称（`ASSIGN PROGRAM` 为 8）被拒绝：`日本語` 在 Shift_JIS 中是 6 字节，在 UTF-8 中是 9 字节。
+  - `web.body` 仍为 UTF-8：它是客户端发送的内容。
+  - 尚未采用源码编码的：描述其余部分的文本（`accept`、`parm`、`parameters`、`calls`），它们是 UTF-8。
+  - 测试 `cics_texts_*`（crates/cobaltite-interp/tests/cics_names_in_source_encoding.rs），编译用例 `cics-texts-shift-jis-mf`（apps/cobaltite-cli/tests/compile）。
 - `--dialect ibm` 也以 ASCII 运行：只有 Micro Focus 的 `CHARSET"EBCDIC"` 使数据成为 EBCDIC（见下）。
 
 #### `CHARSET"EBCDIC"`

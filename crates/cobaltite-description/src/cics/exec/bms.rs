@@ -324,7 +324,7 @@ pub trait Maps: Executes {
                     self.tells(c, &out)?;
                     return wrong(format!("SEND PAGE RETAIN waits for the operator, but the description has no more inputs: {}", c.text));
                 };
-                out.push(typed(&input));
+                out.push(typed(&input, self.source_encoding()));
                 match self.cspg(&mut chain, &input, &codes, &c.text)? {
                     Request::Done(shown) => out.extend(shown),
                     Request::Chained => unreachable!("CSPG refuses the chain request while RETAIN waits"),
@@ -397,7 +397,7 @@ pub trait Maps: Executes {
     /// has a level.
     fn cspg(&mut self, chain: &mut Chain, input: &Input, codes: &Paging, text: &str) -> Done<Request> {
         let typed = match &input.what {
-            Entered::Text(t) if input.key.0 == "ENTER" => String::from_utf8_lossy(t).trim_end().to_string(),
+            Entered::Text(t) if input.key.0 == "ENTER" => self.typed_text(t, input.line)?.trim_end().to_string(),
             _ => return Ok(Request::Other),
         };
         let line = input.line;
@@ -483,9 +483,11 @@ pub trait Maps: Executes {
             if !has_cics {
                 return refused("whose program has nothing of CICS");
             }
+            let transaction_bytes = self.text_in_program("the transaction of the chain request of CSPG", &transaction)?;
+            let terminal_bytes = self.text_in_program("`cics.terminal`", &terminal)?;
             chain.levels.truncate(chain.current + 1);
             chain.is_chaining = true;
-            self.chains(transaction, program, terminal);
+            self.chains(transaction_bytes, program, (terminal, terminal_bytes));
             return Ok(Request::Chained);
         }
         if let Some(to) = codes.copy.as_deref().and_then(|c| typed.strip_prefix(c)) {
@@ -608,10 +610,10 @@ pub trait Maps: Executes {
         let mut out = Vec::new();
         self.comes_next(&mut chain, &codes, &mut out)?;
         while let Some(input) = self.next_input() {
-            out.push(typed(&input));
+            out.push(typed(&input, self.source_encoding()));
             if chain.levels.is_empty() {
                 let typed = match &input.what {
-                    Entered::Text(t) if input.key.0 == "ENTER" => String::from_utf8_lossy(t).trim_end().to_string(),
+                    Entered::Text(t) if input.key.0 == "ENTER" => self.typed_text(t, input.line)?.trim_end().to_string(),
                     _ => String::new(),
                 };
                 // "Attempting to PURGE, COPY or CHAIN, but no pages are currently connected to this
@@ -980,9 +982,12 @@ pub enum Request {
 }
 
 /// What the operator did: the key, and what was typed.
-fn typed(input: &Input) -> String {
+fn typed(input: &Input, encoding: Option<&str>) -> String {
     match &input.what {
-        Entered::Text(t) => format!("{} {}", input.key.0, String::from_utf8_lossy(t)),
+        Entered::Text(t) => match cobaltite_core::util::decode_strict_with(t, encoding) {
+            Ok(text) => format!("{} {text}", input.key.0),
+            Err(_) => format!("{} X'{}'", input.key.0, t.iter().map(|b| format!("{b:02X}")).collect::<String>()),
+        },
         _ => input.key.0.to_string(),
     }
 }

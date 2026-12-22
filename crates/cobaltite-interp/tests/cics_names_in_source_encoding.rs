@@ -130,3 +130,58 @@ fn cics_names_url_and_media_type_which_are_not_ascii_dfhp4_webparseurl() {
         assert!(error.contains(&format!("not supported: a MEDIATYPE with the bytes X'{hex}', which are not ASCII")), "{encoding}: {error}");
     }
 }
+
+/// The texts of the description go into the data of the program as the bytes of their characters in the encoding of
+/// its source, as its literals have them: the COMMAREA (dfhp4_link), what RECEIVE (dfhp4_receive) and RETRIEVE
+/// (dfhp4_retrieve) get, with their lengths in those bytes, and the records of a file, whose key and length are
+/// counted in them (dfhp4_read): "日本ABCD" has 8 bytes in Shift_JIS and EUC-JP, 10 in UTF-8.
+#[test]
+fn cics_texts_of_the_description_in_the_encoding_of_the_source_dfhp4_receive() {
+    let toml = "commarea = { value = '日本' }\n[[cics.input]]\naid = 'ENTER'\ntext = '日本'\n[[cics.retrieve]]\ndata = '日本語'\n\
+        [[cics.files]]\nname = 'F'\nkey = { start = 1, length = 4 }\nrecord-length = 8\nrecords = ['日本ABCD']\n";
+    let procedure = "    IF DFHCOMMAREA = \"日本\" AND EIBCALEN = 4 DISPLAY \"COMMAREA\" END-IF\n\
+        MOVE 10 TO L\n    CICS{RECEIVE INTO(R) LENGTH(L)}\n    IF R(1:4) = \"日本\" AND L = 4 DISPLAY \"RECEIVE\" END-IF\n\
+        MOVE 10 TO L\n    CICS{RETRIEVE INTO(R) LENGTH(L)}\n    IF R(1:6) = \"日本語\" AND L = 6 DISPLAY \"RETRIEVE\" END-IF\n\
+        CICS{READ FILE('F') INTO(F) RIDFLD(K)}\n    IF F = \"日本ABCD\" DISPLAY \"READ\" END-IF\n    CICS{RETURN}.";
+    let main = program("MAIN", "01 R PIC X(10). 01 L PIC S9(4) COMP. 01 K PIC X(4) VALUE \"日本\". 01 F PIC X(8).", procedure);
+    for encoding in ENCODINGS {
+        let (out, result) = outcome(toml, &main, encoding);
+        assert_eq!((String::from_utf8(out).unwrap().as_str(), result), ("COMMAREA\nRECEIVE\nRETRIEVE\nREAD\n", Ok(0)), "{encoding}");
+    }
+    // In UTF-8 the record has 10 bytes, so it is not one of 8: told when the encoding of the program is known.
+    let mut d = Description::parse(&format!("format = 1\n[cics]\n{toml}"), "in.toml", Path::new("")).unwrap();
+    let error = d.with_cics_in(None).unwrap_err().to_string();
+    assert!(error.contains("a record of F has 10 bytes, which does not fit"), "{error}");
+}
+
+/// ASSIGN PROGRAM gives the name of the program as CALL has it, in the bytes of the encoding of the source
+/// (dfhp4_assign, HRLHLHPDF902); a value of `cics.assign`, such as USERID, is a text which goes in the same way.
+#[test]
+fn cics_texts_assign_in_the_encoding_of_the_source_dfhp4_assign() {
+    let main = program("MAIN", "", "    CICS{LINK PROGRAM(\"日本語\")}\n    CICS{RETURN}.");
+    let procedure = "    CICS{ASSIGN PROGRAM(P) USERID(U)}\n    IF P = \"日本語\" DISPLAY \"PROGRAM\" END-IF\n\
+        IF U = \"利用者\" DISPLAY \"USERID\" END-IF\n    CICS{RETURN}.";
+    let called = program("\"日本語\"", "01 P PIC X(8). 01 U PIC X(8).", procedure);
+    for encoding in ENCODINGS {
+        let (out, result) = outcome("assign = { USERID = '利用者' }\n", &format!("{main}{called}"), encoding);
+        assert_eq!((String::from_utf8(out).unwrap().as_str(), result), ("PROGRAM\nUSERID\n", Ok(0)), "{encoding}");
+    }
+}
+
+/// A text of the description with a character which the encoding of the source has no code for (한), or two codes
+/// for (∪ is X'81BE' and X'879B' of Shift_JIS), is refused naming it, before the task starts: its bytes in the
+/// program would not be known.
+#[test]
+fn cics_texts_without_one_code_are_refused_dfhp4_receive() {
+    let main = program("MAIN", "01 R PIC X(10).", "    DISPLAY \"STARTED\"\n    CICS{RECEIVE INTO(R)}.");
+    for (encoding, text) in [("Shift_JIS", "한"), ("EUC-JP", "한"), ("Shift_JIS", "∪")] {
+        let toml = format!("[[cics.input]]\naid = 'ENTER'\ntext = '{text}'\n");
+        let (out, result) = outcome(&toml, &main, encoding);
+        let error = result.unwrap_err();
+        let c = text.chars().next().unwrap();
+        assert!(error.contains(&format!("not supported: text has {c:?}, for which {encoding}, the encoding in which the source of the program is read, has no code, or more than one")), "{encoding}: {error}");
+        assert!(out.is_empty(), "{encoding}");
+    }
+    let (_, result) = outcome("assign = { USERID = '한' }\n", &program("MAIN", "01 U PIC X(8).", "    CICS{ASSIGN USERID(U)}."), "Shift_JIS");
+    assert!(result.unwrap_err().contains("not supported: \"한\" for U has '한', for which Shift_JIS"));
+}

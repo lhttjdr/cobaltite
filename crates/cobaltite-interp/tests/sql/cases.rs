@@ -69,7 +69,12 @@ fn model_with(source: &str, oracle: Option<OracleOptions>) -> cobaltite_semantic
 
 /// `f` with the source in Shift_JIS, as `--encoding Shift_JIS` has it.
 fn shift_jis<T>(f: impl FnOnce() -> T) -> T {
-    cobaltite_core::util::set_thread_source_encoding(Some("Shift_JIS")).unwrap();
+    encoded("Shift_JIS", f)
+}
+
+/// `f` with the source in `encoding`, which is not UTF-8, as `--encoding` has it.
+fn encoded<T>(encoding: &str, f: impl FnOnce() -> T) -> T {
+    cobaltite_core::util::set_thread_source_encoding(Some(encoding)).unwrap();
     SHIFT_JIS.with(|s| s.set(true));
     let out = f();
     SHIFT_JIS.with(|s| s.set(false));
@@ -78,7 +83,7 @@ fn shift_jis<T>(f: impl FnOnce() -> T) -> T {
 }
 
 thread_local! {
-    /// The source is in Shift_JIS, see [`shift_jis`].
+    /// The source is not in UTF-8, see [`encoded`].
     static SHIFT_JIS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     /// The SQL is for OpenESQL, see [`open_esql`].
     static OPEN_ESQL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
@@ -5529,4 +5534,36 @@ fn undefined_program(folder: &Path, record: &str, first: &str, procedure: &str) 
         folder.display(),
         record.split_whitespace().nth(1).unwrap_or_default().trim_end_matches('.')
     )
+}
+
+/// Pro*COBOL: what EXEC SQL VAR ... IS RAW and IS ROWID send, with the answers of a description of the input. RAW
+/// sends the bytes as they are (G 4-6); the answers compare texts, so bytes which are no text of UTF-8, as those of
+/// Japanese characters of a source in Shift_JIS or EUC-JP, are refused, naming them, rather than read as U+FFFD,
+/// which another value is too. A ROWID holds the text which a statement put into it (G 4-7; Table 4-7 on 4-14,
+/// note 6), which is ASCII; other bytes are refused. The Java runtime does the same.
+#[test]
+fn raw_and_rowid_bytes_which_are_no_text_are_refused_g_4_6() {
+    let program = |declarations: &str, procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{declarations}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let run = |toml: &str, declarations: &str, procedure: &str| {
+        let (out, result, _) = outcome_for(toml, &program(declarations, procedure), true);
+        (out, result)
+    };
+    let raw = "[[sql]]\nstatement = \"UPDATE T SET A = :VB\"\nwith = { VB = \"AB\" }\nsqlcode = 0\n";
+    let send_raw = "SQL{UPDATE T SET A = :VB}. DISPLAY SQLCODE.";
+    assert_eq!(run(raw, "01 VB PIC X(2) VALUE \"AB\". EXEC SQL VAR VB IS RAW(2) END-EXEC.", send_raw), ("+0000000000\n".to_string(), Ok(0)));
+    let rowid = "[[sql]]\nstatement = \"DELETE FROM T WHERE ROWID = :RID\"\nwith = { RID = \"AAAR3sAAEAAAACXAAA\" }\nsqlcode = 0\n";
+    let send_rowid = "SQL{DELETE FROM T WHERE ROWID = :RID}. DISPLAY SQLCODE.";
+    let declared = "01 RID PIC X(20) VALUE \"AAAR3sAAEAAAACXAAA\". EXEC SQL VAR RID IS ROWID END-EXEC.";
+    assert_eq!(run(rowid, declared, send_rowid), ("+0000000000\n".to_string(), Ok(0)));
+    for (encoding, hex) in [("Shift_JIS", "93FA"), ("EUC-JP", "C6FC")] {
+        let (_, result) = encoded(encoding, || run(raw, "01 VB PIC X(2) VALUE \"日\". EXEC SQL VAR VB IS RAW(2) END-EXEC.", send_raw));
+        let error = result.unwrap_err();
+        assert!(error.contains(&format!("not supported: VB of RAW has the bytes X'{hex}', which are no text of UTF-8")), "{encoding}: {error}");
+        let (_, result) = encoded(encoding, || run(rowid, "01 RID PIC X(20) VALUE \"日\". EXEC SQL VAR RID IS ROWID END-EXEC.", send_rowid));
+        let error = result.unwrap_err();
+        assert!(error.contains(&format!("not supported: RID of ROWID has the bytes X'{hex}20")), "{encoding}: {error}");
+    }
 }

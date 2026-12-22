@@ -272,18 +272,49 @@ pub trait Executes {
     // -- the values of options -------------------------------------------------
 
     fn name_in(&self, c: &Command<Self::Parts>, name: &str) -> Result<Option<String>, Problem> {
+        Ok(self.name_with_bytes_in(c, name)?.map(|(text, _)| text))
+    }
+
+    /// The name of an option, as [`Executes::name_in`], with its bytes, in ASCII with CHARSET"EBCDIC", without the
+    /// spaces after it: those go into the EIB as they are, also those of a character which another code stands for
+    /// too (X'8790' and X'81E0' of Shift_JIS), which the characters would not give back.
+    fn name_with_bytes_in(&self, c: &Command<Self::Parts>, name: &str) -> Result<Option<(String, Vec<u8>)>, Problem> {
         let Some(Value::Name(operand, longest)) = option(c, name) else { return Ok(None) };
         let mut bytes = self.characters(operand, *longest)?;
         bytes.truncate(*longest);
         // With CHARSET"EBCDIC" the name is EBCDIC, and what it is compared with ASCII.
-        let bytes = cobaltite_runtime::charset::to_ascii_bytes(&bytes);
+        let mut bytes = cobaltite_runtime::charset::to_ascii_bytes(&bytes);
         // The characters of the bytes in the encoding of the source, as CALL reads the name of a
         // program: bytes which are no character of it are refused, naming them, as they would name
         // another resource, or none.
         let what = format!("{name} of EXEC CICS {}", c.command.name());
         let text = cobaltite_core::util::decode_strict_with(&bytes, self.source_encoding())
             .map_err(|why| Problem::Text(format!("not supported: {what}: {why}, the encoding in which the source is read")))?;
-        Ok(Some(text.trim_end_matches([' ', '\0']).to_string()))
+        while bytes.last().is_some_and(|b| matches!(b, b' ' | 0)) {
+            bytes.pop();
+        }
+        Ok(Some((text.trim_end_matches([' ', '\0']).to_string(), bytes)))
+    }
+
+    /// The characters of what the operator typed, an input of `cics.input` in line `line` of the description,
+    /// whose bytes are in the encoding in which the source is read (see `Description::with_cics_in`). Bytes which
+    /// are no character of it, from `hex`, are refused, naming them.
+    fn typed_text(&self, t: &[u8], line: u32) -> Result<String, Problem> {
+        cobaltite_core::util::decode_strict_with(t, self.source_encoding()).map_err(|why| {
+            Problem::Text(format!("not supported: the input in line {line} of the description of the input for CSPG: {why}, the encoding in which the source is read"))
+        })
+    }
+
+    /// The bytes of a text which CICS puts into the data of the program, such as the name of a program or of a
+    /// transaction: those of its characters in the encoding in which the source is read, as the literals of the
+    /// program have them (HRLHLHPDF902 for the name of a program). A character which the encoding has no code for,
+    /// or more than one, is refused, naming `what`.
+    fn text_in_program(&self, what: &str, text: &str) -> Result<Vec<u8>, Problem> {
+        let encoding = self.source_encoding();
+        cobaltite_core::util::encode_with(text, encoding).map_err(|ch| {
+            let encoding = encoding.unwrap_or("UTF-8");
+            Problem::Text(format!("not supported: {what} is {text:?}, with {ch:?}, for which {encoding}, the encoding in which the source is read, has no code, or more than one"))
+        })
     }
 
     fn count(&self, c: &Command<Self::Parts>, name: &str) -> Result<Option<i128>, Problem> {
@@ -379,6 +410,9 @@ pub trait Executes {
         }
         // CICS makes the text in the characters of the program: EBCDIC with CHARSET"EBCDIC".
         let text = cobaltite_runtime::charset::from_ascii_bytes(text);
+        if text.len() > size {
+            return wrong(format!("not supported: {name} gives {size} bytes, but the text has {} in the encoding in which the source is read", text.len()));
+        }
         let target = self.bytes_mut(at, size);
         target.fill(cobaltite_runtime::charset::local(b' '));
         target[..text.len()].copy_from_slice(&text);

@@ -199,9 +199,18 @@ fn text_of_problem(p: Problem) -> String {
 
 impl Ctx {
     /// Makes the EIB, if a program needs one, as the interpreter's `prepare_cics`.
-    pub(crate) fn prepare_cics(&mut self) {
+    /// The texts of `cics` are read again in the encoding of the source (`Description::with_cics_in`). Gives why
+    /// the task cannot start.
+    pub(crate) fn prepare_cics(&mut self) -> Result<(), String> {
+        if !self.meta.programs.iter().any(|p| p.cics.is_some()) {
+            return Ok(());
+        }
+        let encoding = self.meta.source_encoding.clone();
+        if let Some(d) = self.described.as_mut() {
+            d.description.with_cics_in(encoding.as_deref()).map_err(|e| e.to_string())?;
+        }
         let cics = self.described.as_ref().and_then(|d| d.description.cics.clone());
-        let Some(cics) = cics.filter(|_| self.meta.programs.iter().any(|p| p.cics.is_some())) else { return };
+        let Some(cics) = cics else { return Ok(()) };
         let external = self.meta.programs.iter().flat_map(|p| &p.externals).find(|e| e.1 == EIB_NAME).map(|e| self.externals[e.0 as usize]);
         let at = match external {
             Some(at) => at,
@@ -212,7 +221,8 @@ impl Ctx {
         let now = self.time_now().ok();
         // SAFETY: the EIB has its size.
         let eib = unsafe { bytes_mut(at, EIB_SIZE as u64) };
-        self.cics.state.unknown = eib::first(eib, &cics, now.as_ref());
+        self.cics.state.unknown = eib::first(eib, &cics, now.as_ref(), encoding.as_deref()).map_err(text_of_problem)?;
+        Ok(())
     }
 
     fn eib(&self) -> Result<*mut u8, Problem> {
@@ -265,7 +275,7 @@ impl Ctx {
                     let mut bytes = vec![0; size];
                     // The items which can be named are in the record, which is at 0.
                     let mut area = |_: usize, _: usize| Ok(0);
-                    given::fill_parameter(0, &c.given, record, &items, &p.name, &mut bytes, &mut area).map_err(text_of)?;
+                    given::fill_parameter(0, &c.given, record, &items, &p.name, &mut bytes, &mut area, self.meta.source_encoding.as_deref()).map_err(text_of)?;
                     Some((bytes, length))
                 }
             },
