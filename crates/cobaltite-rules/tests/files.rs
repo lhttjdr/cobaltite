@@ -272,12 +272,15 @@ fn example_in_the_documentation() {
         f.write(&name, block);
         names.push(name);
     }
-    assert_eq!(names, ["our-mf.toml", "ibmcomp.toml", "our-run.toml"]);
+    assert_eq!(names, ["our-mf.toml", "ibmcomp.toml", "our-run.toml", "mf-solaris.toml"]);
     let r = f.load(&["our-mf.toml"]).unwrap();
     assert_eq!(r.storage.signed_binary.as_ref().unwrap().get(3), Some(2));
     assert_eq!(r.storage.address, Some(8));
     let run = f.load(&["our-run.toml"]).unwrap().run.for_programs().unwrap().0;
     assert!(run.shown == Shown::DigitsAndSign && !run.inspects_by_phrase);
+    // The recipe for COBOL 3.2J on Solaris (user-guide-23.htm): UNIX, the highest byte first.
+    let solaris = f.load(&["mf-solaris.toml"]).unwrap();
+    assert_eq!((solaris.platform, solaris.run.is_little_endian), (Some(Platform::Unix), Some(false)));
 }
 
 /// As -freserved and -fnot-reserved of cobc: each word is a rule, and the last file wins.
