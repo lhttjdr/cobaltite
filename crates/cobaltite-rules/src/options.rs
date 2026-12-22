@@ -317,7 +317,8 @@ pub struct Settings {
     pub initial_given: bool,
     /// LITVAL-SIZE of Micro Focus, if it was given: the bytes, 1 to 4, in which a numeric literal BY VALUE without
     /// SIZE is passed (HRCDRHCDIR47). `None` passes it in the system area (HRLHLHPDF804), see `number_to_pass` in
-    /// cobaltite-ir, which is the default of 4 bytes where addresses have 4 bytes.
+    /// cobaltite-ir, which is the default of 4 bytes where addresses have 4 bytes. A given "4" stays `Some(4)`, so
+    /// that addresses of 8 bytes refuse it as they refuse "1" to "3" (HRCDRHCDIR47, HRLHLHPDF804).
     pub literal_value_size: Option<usize>,
 }
 
@@ -585,7 +586,7 @@ enum Effect {
     Initial(bool),
     /// INITIAL"1" of Micro Focus, its default.
     InitialOne,
-    /// LITVAL-SIZE of Micro Focus: 1 to 3 bytes, or `None` for "4", the default.
+    /// LITVAL-SIZE of Micro Focus: 1 to 4 bytes ("4" is the default, but kept as given, see `literal_value_size`).
     LiteralSize(Option<usize>),
     CompleteQualifiers(bool),
     Dynamic(bool),
@@ -1374,9 +1375,12 @@ impl Settings {
     /// page says.
     fn does_same(&self, other: &Settings) -> bool {
         let dbcs = |s: &Settings| if s.dbcs == Some(3) && s.dbcs_space { None } else { s.dbcs };
+        // LITVAL-SIZE"4" is the system area where addresses have 4 bytes (HRCDRHCDIR47, HRLHLHPDF804).
+        let literal = |s: &Settings| s.literal_value_size.filter(|&n| n != 4 || s.rules.storage.address == Some(8));
         let plain = |s: &Settings| Settings {
             rules: Arc::new(Rules { known: Default::default(), ..Rules::clone(&s.rules) }),
             dbcs: dbcs(s),
+            literal_value_size: literal(s),
             ..s.clone()
         };
         plain(self) == plain(other)
@@ -2961,11 +2965,14 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // (UzGKIpm87v9hkZzljl_NVA of Visual COBOL 11.0): not the digits, A B C D E G L N P R S V X Z (some
         // dialects allow C, L and R, which are refused here as the directive names no dialect) in either case,
         // nor + - , . * / ; ( ) " =. Codes from 128 on are characters of the ANSI code page of Windows, which
-        // is not known here; below 33 and 127 are the space and control characters.
+        // is not known here; below 33 and 127 are the space and control characters. The same page has "no
+        // lower-case alphabetic characters" for some dialects and takes a lower-case symbol as upper case, so a
+        // lower-case letter which is no symbol (f, y, ...) is refused too: which of the two counts is not told.
         ("CURRENCYSIGN", Some(code)) => match code.parse::<u8>() {
             Ok(code @ 33..=126) if is_picture_symbol(char::from(code)) => {
                 Refused("as it is a symbol of PICTURE, which its page does not allow (HRCDRHCDIR2B, UzGKIpm87v9hkZzljl_NVA)")
             }
+            Ok(97..=122) => Refused("as it is a lower-case letter, of which its page does not tell whether it is allowed (HRCDRHCDIR2B, UzGKIpm87v9hkZzljl_NVA)"),
             Ok(code @ 33..=126) => Effect::Currency(Some(char::from(code))),
             Ok(128..) => Refused("as a code from 128 on is a character of the ANSI code page, which is not known here (HRCDRHCDIR2B)"),
             Ok(_) => Refused("as it is the space or a control character, not a character of a picture (HRCDRHCDIR2B)"),
@@ -3459,8 +3466,8 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("LITVALSIZE", Some("1" | "2" | "3" | "4")) if given.storage.address == Some(8) => {
             Refused("with addresses of 8 bytes, as its page does not tell whether it or the system area of 8 bytes counts then (HRCDRHCDIR47, HRLHLHPDF804)")
         }
-        ("LITVALSIZE", Some("4")) => Effect::LiteralSize(None),
-        ("LITVALSIZE", Some(n @ ("1" | "2" | "3"))) => Effect::LiteralSize(Some(n.parse().expect("a digit"))),
+        // A given "4" is kept as such: P64 after it is then refused at the literal by cobaltite-ir, as P64 before it here.
+        ("LITVALSIZE", Some(n @ ("1" | "2" | "3" | "4"))) => Effect::LiteralSize(Some(n.parse().expect("a digit"))),
         ("LITVALSIZE", Some(_)) => Refused("as its value is a number of bytes up to 4 (HRCDRHCDIR47)"),
         ("NATIVEFLOATINGPOINT", _) if is_plain => Refused("as floating-point items are not told apart by format here (HRCDRHCDIRBD)"),
         ("NLS", _) if is_plain => Refused("as programs do not take the locale here (HRCDRHCDIR4L)"),
@@ -4685,7 +4692,8 @@ mod tests {
         assert_eq!(mf("COMP\"PACKED\""), not("COMP\"PACKED\"", "as COMP items are binary or DISPLAY here for Micro Focus (HRCDRHCDIR1Z)"));
         // HRCDRHCDIR47: LITVAL-SIZE up to 4, the default; not with addresses of 8 bytes (HRLHLHPDF804).
         assert_eq!(set(Dialect::MicroFocus, "LITVAL-SIZE\"2\"").literal_value_size, Some(2));
-        assert_eq!(set(Dialect::MicroFocus, "LITVAL-SIZE\"2\" LITVAL-SIZE\"4\"").literal_value_size, None);
+        assert_eq!(set(Dialect::MicroFocus, "LITVAL-SIZE\"2\" LITVAL-SIZE\"4\"").literal_value_size, Some(4));
+        assert_eq!(set(Dialect::MicroFocus, "TERMPAGE").literal_value_size, None);
         // "$SET: 任意", but the settings of a program are those before it here.
         assert_eq!(refusals(Dialect::MicroFocus, Line::Set("LITVAL-SIZE\"1\"".into()), Place::BetweenPrograms), [""; 0]);
         let p64 = "with addresses of 8 bytes, as its page does not tell whether it or the system area of 8 bytes counts then (HRCDRHCDIR47, HRLHLHPDF804)";
@@ -4697,6 +4705,12 @@ mod tests {
         for symbol in ["57", "48", "65", "66", "67", "68", "69", "71", "76", "78", "80", "82", "83", "86", "88", "90", "122", "120", "43", "45", "44", "46", "42", "47", "59", "40", "41", "34", "61"] {
             let text = format!("CURRENCY-SIGN\"{symbol}\"");
             assert_eq!(mf(&text), not(&text, "as it is a symbol of PICTURE, which its page does not allow (HRCDRHCDIR2B, UzGKIpm87v9hkZzljl_NVA)"), "{symbol}");
+        }
+        // The same page: "no lower-case alphabetic characters" for some dialects; a lower-case symbol is taken as upper case.
+        for lower in ["102", "104", "105", "106", "107", "109", "111", "113", "116", "117", "119", "121"] {
+            let text = format!("CURRENCY-SIGN\"{lower}\"");
+            let why = "as it is a lower-case letter, of which its page does not tell whether it is allowed (HRCDRHCDIR2B, UzGKIpm87v9hkZzljl_NVA)";
+            assert_eq!(mf(&text), not(&text, why), "{lower}");
         }
         for other in ["36", "92", "35", "64", "38", "70", "126"] {
             assert_eq!(mf(&format!("CURRENCY-SIGN\"{other}\"")), [""; 0], "{other}");

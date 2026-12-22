@@ -3577,3 +3577,43 @@ fn comp_display_hrcdrhcdir1z() {
     assert_eq!(run("COMP\"DISPLAY\""), "008 5\nTEXT\n");
     assert_eq!(run("COMP\"DISPLAY\" COMP\"BINARY\""), "008 3\nOTHER\n");
 }
+
+/// HRCDRHCDIR47 with HRLHLHPDF804: where P64 comes after LITVAL-SIZE (RTNCODE-SIZE"4" makes the run rules known again),
+/// cobaltite-ir refuses the numeric literal BY VALUE without SIZE, as the options refuse LITVAL-SIZE after P64; a
+/// given "4" too, so that both orders are refused (T0204).
+#[test]
+fn literal_value_size_then_p64_hrcdrhcdir47() {
+    let source = |set: &str| {
+        format!(
+            "{set}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\nCALL 'SUB' USING BY VALUE 5\nSTOP RUN.\nEND PROGRAM M.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC S9(4) COMP-5.\n\
+             PROCEDURE DIVISION USING BY VALUE X.\nGOBACK.\nEND PROGRAM SUB.\n"
+        )
+    };
+    for size in ["2", "4"] {
+        let set = format!("$SET LITVAL-SIZE\"{size}\" P64 RTNCODE-SIZE\"4\"");
+        let errors = lowered_source(&source(&set)).map(|p| p[0].to_string()).unwrap_err();
+        let why = "5 BY VALUE without SIZE with LITVAL-SIZE, as the page of LITVAL-SIZE does not tell whether it or the system area of 8 bytes counts (HRCDRHCDIR47, HRLHLHPDF804)";
+        assert!(errors.iter().any(|e| e.contains(why)), "{set}: {errors:?}");
+        let set = format!("$SET P64 RTNCODE-SIZE\"4\" LITVAL-SIZE\"{size}\"");
+        let errors = lowered_source(&source(&set)).map(|p| p[0].to_string()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("LITVAL-SIZE") && e.contains("(HRCDRHCDIR47, HRLHLHPDF804)")), "{set}: {errors:?}");
+    }
+}
+
+/// GUID-757FB533: with INITIAL"1", the default, the WORKING-STORAGE of an IS INITIAL program is filled with DEFAULTBYTE
+/// (HRCDRHCDIR2L) and the items with VALUE get their values at each entry; a program without IS INITIAL keeps them (T0204).
+#[test]
+fn initial_one_refills_default_byte_guid_757fb533() {
+    let source = |set: &str, initial: &str| {
+        format!(
+            "{set}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\nCALL 'SUB' CALL 'SUB'\nSTOP RUN.\nEND PROGRAM M.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB{initial}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X(3).\n\
+             01 V PIC X VALUE 'v'.\nPROCEDURE DIVISION.\nDISPLAY '[' X V ']'\nMOVE 'abc' TO X MOVE 'w' TO V\nGOBACK.\nEND PROGRAM SUB.\n"
+        )
+    };
+    for set in ["$SET DEFAULTBYTE\"65\"", "$SET DEFAULTBYTE\"65\" INITIAL\"1\""] {
+        assert_eq!(shown(lowered_source(&source(set, " IS INITIAL"))), "[AAAv]\n[AAAv]\n", "{set}");
+    }
+    assert_eq!(shown(lowered_source(&source("$SET DEFAULTBYTE\"65\"", ""))), "[AAAv]\n[abcw]\n");
+}
