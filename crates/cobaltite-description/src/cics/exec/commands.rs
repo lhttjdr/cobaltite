@@ -93,9 +93,9 @@ pub trait Commands: Executes {
         if let Some(Value::Name(..)) = resource.filter(|_| !matches!(c.command, CicsCommand::Retrieve)) {
             let name = ["FILE", "QUEUE", "MAP", "PROGRAM", "TRANSID"].iter().find(|n| has(c, n)).expect("it has one");
             let (_, name) = self.name_with_bytes_in(c, name)?.unwrap_or_default();
-            self.eib_text("EIBRSRCE", &name);
+            self.eib_text("EIBRSRCE", &name)?;
             if has(c, "FILE") {
-                self.eib_text("EIBDS", &name);
+                self.eib_text("EIBDS", &name)?;
             }
         }
         Ok(())

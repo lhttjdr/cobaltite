@@ -1131,8 +1131,9 @@ fn answer((table, span): Entry, source: &str) -> Read<Answer> {
 /// `{ NAME = "A", N = 1, I = { null = true } }`
 fn with_of(item: &Item) -> Read<Vec<(String, Cell)>> {
     let one = |(name, value): (&str, &Item)| {
-        let cell = value.as_value().and_then(cell_of).filter(|c| !matches!(c, Cell::Value(Value::Bytes(_))));
-        let cell = cell.ok_or_else(|| (format!("{name} must be a text, a number, true, false, a date, a time, a timestamp or {{ null = true }}"), value.span()))?;
+        // `{ hex = "..." }` is for RAW, whose bytes the answers compare (`sql::raw_text`).
+        let cell = value.as_value().and_then(cell_of);
+        let cell = cell.ok_or_else(|| (format!("{name} must be a text, a number, true, false, a date, a time, a timestamp, bytes as {{ hex = \"00FF\" }} or {{ null = true }}"), value.span()))?;
         Ok((name.trim_start_matches(':').replace(' ', "").to_uppercase(), cell))
     };
     table("with", item)?.iter().map(one).collect()

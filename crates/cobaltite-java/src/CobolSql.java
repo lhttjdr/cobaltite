@@ -2949,6 +2949,30 @@ final class CobolSql {
         return words;
     }
 
+    /** `raw_text`: the bytes of a RAW host variable as the answers compare them: the text of UTF-8 which they are,
+     * else each byte B as U+100000 + B, of the private use plane 16, which no text of the answers has. */
+    static String rawText(byte[] bytes) {
+        String text = strictUtf8(bytes);
+        if (text != null) {
+            return text;
+        }
+        StringBuilder out = new StringBuilder();
+        for (byte b : bytes) {
+            out.appendCodePoint(0x100000 + (b & 0xFF));
+        }
+        return out.toString();
+    }
+
+    /** `shown_raw`: a value as a message shows it, the bytes of `rawText` as X'..'. */
+    static String shownRaw(String value) {
+        if (value.isEmpty() || !value.codePoints().allMatch(c -> c >= 0x100000 && c <= 0x1000FF)) {
+            return value;
+        }
+        StringBuilder out = new StringBuilder("X'");
+        value.codePoints().forEach(c -> out.append(String.format(Locale.ROOT, "%02X", c - 0x100000)));
+        return out.append("'").toString();
+    }
+
     /** `is_value`: whether this is what an answer is for. */
     static boolean isValue(CobolDescription.Cell wanted, String value) {
         switch (wanted.is) {
@@ -2965,7 +2989,8 @@ final class CobolSql {
                 if (wanted.value.isText()) {
                     return trimSpaces(wanted.value.text).equals(trimSpaces(value));
                 }
-                throw new IllegalStateException("there are none in a description");
+                // `{ hex = "..." }`, for RAW: the same bytes.
+                return rawText(wanted.value.bytes).equals(value);
             case DATETIME:
                 return value != null && wanted.datetime.iso().equals(trimSpaces(value));
             default:
@@ -6310,8 +6335,8 @@ final class CobolSql {
                         String text = chars(Arrays.copyOfRange(data, 0, end), name);
                         yield e.kind == ExternalType.STRING ? trimSpaces(text) : text;
                     }
-                    // `host_value`: the answers of the description compare texts, so the bytes are those of a text in
-                    // UTF-8; other bytes are refused, naming them, and with a database it gets their hexadecimal digits.
+                    // `host_value`: the bytes, which the answers of the description compare as bytes (`rawText`); with a
+                    // database it gets their hexadecimal digits.
                     case RAW, LONG_RAW, VARRAW, LONG_VARRAW -> {
                         String text = strictUtf8(data);
                         if (text != null) {
@@ -6320,8 +6345,7 @@ final class CobolSql {
                         if (description.database != null && description.database.connect() != null) {
                             yield hex(data);
                         }
-                        throw wrong("not supported: " + name + " of " + e.kind.written + " has the bytes X'" + hex(data)
-                                + "', which are no text of UTF-8, and the answers of the description compare texts");
+                        yield rawText(data);
                     }
                     // The text of the ROWID, which a statement puts there filled with spaces, in ASCII (`host_value`).
                     case ROWID -> {
@@ -10520,7 +10544,7 @@ final class CobolSql {
         if (found.isEmpty() && otherValues > 0) {
             List<String> parts = new ArrayList<>();
             for (CobolDescription.Pair<String, String> v : values) {
-                parts.add(v.first + " = " + (v.second == null ? "NULL" : v.second));
+                parts.add(v.first + " = " + (v.second == null ? "NULL" : shownRaw(v.second)));
             }
             text = "the description of the input has no answer with " + String.join(", ", parts) + " for " + sText;
         } else if (found.isEmpty()) {

@@ -290,6 +290,9 @@ CICS トランスレータのオプションのうち、プログラムの動作
   - `ASSIGN PROGRAM`、`INVOKINGPROG`、`RETURNPROG`、`CHANNEL` はそのバイトで名前を与えます（dfhp4_assign、CALL と同じく HRLHLHPDF902）。`RETRIEVE` は `RTRANSID`、`RTERMID`、`QUEUE` の名前（dfhp4_retrieve）、`EIBTRNID`、`EIBTRMID` はトランザクションと端末です。`EIBRSRCE`、`EIBDS`、`EIBREQID` には、コマンドが与えた名前のバイトが入ります。
   - エンコーディングにコードがない文字（Shift_JIS の 한）や、コードが複数ある文字（∪ は Shift_JIS の X'81BE' と X'879B'）は、タスクの開始前、またはコマンドが何かをする前に、その文字を示して拒否されます：`not supported: text has '한', for which Shift_JIS, the encoding in which the source of the program is read, has no code, or more than one`。
   - そのバイトで CICS が与える長さ（`ASSIGN PROGRAM` は 8）より長い名前は拒否されます：`日本語` は Shift_JIS で 6 バイト、UTF-8 では 9 バイトです。
+  - 記述の名前もこのバイトで数えます：`transaction`、`terminal`、`rtransid`、`rtermid` は最大 4 バイトで、`'端末'` は Shift_JIS と EUC-JP では入りますが、UTF-8 では入りません（`terminal has 4 bytes at most in the encoding of the source`）。`transactions`（4）、`load`（8）、`templates`（48）の名前も同じです。EIB のフィールドに入らないテキストは切り詰めず拒否します。
+  - オペレーターがマップに入力するもの（入力の `values`、dfhp4_receivemap）もこのバイトです：`LENGTH=4` のフィールドの `'日本'` は Shift_JIS で X'93FA967B' で、NAMEL は 4 です。CSPG のチェーン要求（`C/取引`）のトランザクションもこのバイトで、最大 4 バイトです。エンコーディングの文字でない入力バイトは、要求を送る ENTER では拒否し、ほかのキーでは 16 進で示します（`PF3 X'81FD'`）。
+  - ソースが異なるエンコーディングで読まれたプログラムどうしは、`cics` のテキストを一度だけ読むため、タスクの開始前に拒否されます：`not supported: EXEC CICS with programs whose sources are read in different encodings`。
   - `web.body` は UTF-8 のままです：クライアントが送るものだからです。
   - まだソースのエンコーディングでないもの：記述のほかの部分のテキスト（`accept`、`parm`、`parameters`、`calls`）は UTF-8 です。
   - テスト `cics_texts_*`（crates/cobaltite-interp/tests/cics_names_in_source_encoding.rs）、コンパイルのケース `cics-texts-shift-jis-mf`（apps/cobaltite-cli/tests/compile）。

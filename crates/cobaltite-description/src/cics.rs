@@ -193,8 +193,8 @@ pub(super) fn cics(all: &dyn TableLike, source: &str, folder: &Path, e: Enc) -> 
     let line = |entry: &Entry| entry.1.as_ref().map_or(0, |s| line_at(source, s));
     for (key, item) in all.iter() {
         match key {
-            "transaction" => out.transaction = Some(name(key, item, 4)?),
-            "terminal" => out.terminal = Some(name(key, item, 4)?),
+            "transaction" => out.transaction = Some(name(key, item, 4, e)?),
+            "terminal" => out.terminal = Some(name(key, item, 4, e)?),
             "task" => out.task = Some(integer(key, item)?),
             "ccsid" => out.ccsid = Some(integer(key, item)?),
             "aid" => out.key = Some(attention(key, item)?),
@@ -203,8 +203,8 @@ pub(super) fn cics(all: &dyn TableLike, source: &str, folder: &Path, e: Enc) -> 
             "tctua" => out.tctua = Some(characters_of(key, item, e)?),
             "load" => {
                 for (program, value) in table(key, item)?.iter() {
-                    if program.is_empty() || program.len() > 8 {
-                        return Err((format!("the name of the program {program} must have 1 to 8 characters"), value.span()));
+                    if program.is_empty() || bytes_in(program, program, e, value)? > 8 {
+                        return Err((format!("the name of the program {program} must have 1 to 8 bytes in the encoding of the source"), value.span()));
                     }
                     out.loads.insert(program.to_uppercase(), characters_of(program, value, e)?);
                 }
@@ -212,8 +212,8 @@ pub(super) fn cics(all: &dyn TableLike, source: &str, folder: &Path, e: Enc) -> 
             "templates" => {
                 for (name, value) in table(key, item)?.iter() {
                     // "the 48-byte name of a template"
-                    if name.is_empty() || name.len() > 48 || name.contains(' ') {
-                        return Err((format!("the name of the template {name} must have 1 to 48 characters and no spaces"), value.span()));
+                    if name.is_empty() || name.contains(' ') || bytes_in(name, name, e, value)? > 48 {
+                        return Err((format!("the name of the template {name} must have 1 to 48 bytes in the encoding of the source and no spaces"), value.span()));
                     }
                     out.templates.insert(name.to_string(), characters_of(name, value, e)?);
                 }
@@ -231,10 +231,10 @@ pub(super) fn cics(all: &dyn TableLike, source: &str, folder: &Path, e: Enc) -> 
             "conditions" => out.conditions = tables(key, item)?.into_iter().map(|t| forced(line(&t), t)).collect::<Read<_>>()?,
             "transactions" => {
                 for (id, program) in table(key, item)?.iter() {
-                    if id.is_empty() || id.len() > 4 {
-                        return Err((format!("the name of the transaction {id} must have 1 to 4 characters"), program.span()));
+                    if id.is_empty() || bytes_in(id, id, e, program)? > 4 {
+                        return Err((format!("the name of the transaction {id} must have 1 to 4 bytes in the encoding of the source"), program.span()));
                     }
-                    out.transactions.insert(id.to_uppercase(), name(id, program, 8)?.to_uppercase());
+                    out.transactions.insert(id.to_uppercase(), name(id, program, 8, e)?.to_uppercase());
                 }
             }
             "date-format" => {
@@ -290,7 +290,7 @@ fn system((all, span): Entry, e: Enc) -> Read<System> {
     let (mut out_of_service, mut files, mut temporary, mut transient) = (false, Vec::new(), None, Vec::new());
     for (key, item) in all.iter() {
         match key {
-            "name" => called = Some(name(key, item, 4)?),
+            "name" => called = Some(name(key, item, 4, e)?),
             "out-of-service" => out_of_service = yes_or_no(key, item)?,
             "files" => files = tables(key, item)?.into_iter().map(|t| data_set(t, e)).collect::<Read<_>>()?,
             "ts" => temporary = Some(tables(key, item)?.into_iter().map(|t| queue(t, "items", 16, e)).collect::<Read<_>>()?),
@@ -433,12 +433,27 @@ fn request(all: &dyn TableLike, at: &Item) -> Read<Request> {
     Ok(Request { http: Some(http), body })
 }
 
-fn name(key: &str, item: &Item, longest: usize) -> Read<String> {
+/// Its length is that of its bytes in the encoding of the source, as the program has the name: '端末' fits into 4
+/// in Shift_JIS. Before that encoding is known, one which is not ASCII is checked when `cics` is read again.
+fn name(key: &str, item: &Item, longest: usize, e: Enc) -> Read<String> {
     let name = text(key, item)?;
-    match name.len() {
-        n if n > longest => Err((format!("{key} has {longest} characters at most"), item.span())),
+    match bytes_in(key, &name, e, item)? {
+        n if n > longest => Err((format!("{key} has {longest} bytes at most in the encoding of the source"), item.span())),
         0 => Err((format!("{key} must not be empty"), item.span())),
         _ => Ok(name),
+    }
+}
+
+/// How many bytes `text`, given by `item`, has in the encoding of the source. While that is not known, a text
+/// which is not ASCII counts as 1 byte and is checked when `cics` is read again (see [`Enc::NotYet`]).
+fn bytes_in(key: &str, text: &str, e: Enc, item: &Item) -> Read<usize> {
+    match e {
+        Enc::NotYet if !text.is_ascii() => {
+            NOT_YET.with(|n| n.set(n.get() + 1));
+            Ok(1)
+        }
+        Enc::NotYet => Ok(text.len()),
+        Enc::In(e) => cobaltite_core::util::encode_with(text, e).map(|b| b.len()).map_err(|c| (no_character(key, c, e), item.span())),
     }
 }
 
@@ -539,7 +554,7 @@ fn data_set((all, span): Entry, e: Enc) -> Read<DataSet> {
     let mut rls = false;
     for (entry, item) in all.iter() {
         match entry {
-            "name" => called = Some(name(entry, item, 8)?),
+            "name" => called = Some(name(entry, item, 8, e)?),
             "key" => {
                 let (mut start, mut length) = (None, None);
                 for (k, item) in table(entry, item)?.iter() {
@@ -689,7 +704,7 @@ fn queue((all, span): Entry, what: &str, longest: usize, e: Enc) -> Read<Queue> 
     let (mut called, mut records, mut recoverable) = (None, Vec::new(), None);
     for (key, item) in all.iter() {
         match key {
-            "name" => called = Some(name(key, item, longest)?),
+            "name" => called = Some(name(key, item, longest, e)?),
             "recoverable" => recoverable = Some(yes_or_no(key, item)?),
             _ if key == what => {
                 let all = item.as_array().ok_or_else(|| (format!("{key} must be a list"), item.span()))?;
@@ -712,7 +727,7 @@ fn input(line: u32, (all, span): Entry, e: Enc) -> Read<Input> {
             "aid" => key = Some(attention(entry, item)?),
             "cursor" => cursor = Some(integer(entry, item)?),
             "text" => typed = Some(characters_of(entry, item, e)?),
-            "map" => map = Some(name(entry, item, 7)?),
+            "map" => map = Some(name(entry, item, 7, e)?),
             "values" => values = Some(items(entry, item)?),
             _ => return Err(unknown(entry, "an input", item)),
         }
@@ -735,9 +750,9 @@ fn retrieve((all, _): Entry, e: Enc) -> Read<Retrieve> {
     for (key, item) in all.iter() {
         match key {
             "data" => out.data = Some(characters_of(key, item, e)?),
-            "rtransid" => out.transaction = Some(name(key, item, 4)?),
-            "rtermid" => out.terminal = Some(name(key, item, 4)?),
-            "queue" => out.queue = Some(name(key, item, 8)?),
+            "rtransid" => out.transaction = Some(name(key, item, 4, e)?),
+            "rtermid" => out.terminal = Some(name(key, item, 4, e)?),
+            "queue" => out.queue = Some(name(key, item, 8, e)?),
             _ => return Err(unknown(key, "retrieve", item)),
         }
     }

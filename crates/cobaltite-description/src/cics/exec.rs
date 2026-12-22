@@ -425,8 +425,8 @@ pub trait Executes {
         eib::field(self.eib_bytes(), name)
     }
 
-    fn eib_text(&mut self, name: &str, text: &[u8]) {
-        eib::put_text(self.eib_bytes(), name, text);
+    fn eib_text(&mut self, name: &str, text: &[u8]) -> Result<(), Problem> {
+        eib::put_text(self.eib_bytes(), name, text)
     }
 
     fn eib_number(&mut self, name: &str, n: i128) {

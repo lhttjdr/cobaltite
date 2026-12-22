@@ -119,7 +119,20 @@ impl<'a> Machine<'a> {
         if !self.programs.iter().any(|p| p.cics.is_some()) {
             return Ok(());
         }
+        // The texts of `cics` are read once, in the encoding of the sources, which EXEC CICS takes for every program
+        // (`source_encoding`): programs read in different encodings would need them in each, so they are refused.
         let encoding = self.programs[0].source_encoding.clone();
+        if let Some(other) = self.programs.iter().find(|p| p.source_encoding != encoding) {
+            return Err(Problem::Text(format!(
+                "not supported: EXEC CICS with programs whose sources are read in different encodings: {} in {}, {} in {}",
+                self.programs[0].name,
+                encoding.as_deref().unwrap_or("UTF-8"),
+                other.name,
+                other.source_encoding.as_deref().unwrap_or("UTF-8")
+            )));
+        }
+        // Before the run starts nobody else has the description, so `make_mut` changes it in place; were it shared,
+        // the copy would be the one this run and its statements use, as they all take it from `described`.
         if let Some(d) = self.described.as_mut() {
             std::rc::Rc::make_mut(&mut d.description).with_cics_in(encoding.as_deref()).map_err(|e| Problem::Text(e.to_string()))?;
         }

@@ -1081,7 +1081,8 @@ fn is_value(wanted: &Cell, value: &Option<String>) -> bool {
         (Cell::Value(_), None) => false,
         (Cell::Value(Value::Number(n)), Some(v)) => Decimal::parse(v.trim()).is_some_and(|v| v.compare(*n).is_eq()),
         (Cell::Value(Value::Text(t)), Some(v)) => t.trim_end_matches(' ') == v.trim_end_matches(' '),
-        (Cell::Value(Value::Bytes(_)), _) => unreachable!("there are none in a description"),
+        // `{ hex = "..." }`, for RAW: the same bytes.
+        (Cell::Value(Value::Bytes(b)), Some(v)) => raw_text(b) == *v,
         (Cell::Datetime(d), Some(v)) => d.iso() == v.trim_end_matches(' '),
         (Cell::Datetime(_), None) => false,
         // The database takes a text of Table 2-6 or a number for a BOOLEAN (SQL Language Reference 23,
@@ -1089,6 +1090,27 @@ fn is_value(wanted: &Cell, value: &Option<String>) -> bool {
         (Cell::Boolean(b), Some(v)) => boolean_of(v) == Some(*b),
         (Cell::Boolean(_), None) => false,
     }
+}
+
+/// The bytes of a RAW host variable as the answers of a description compare them (Pro*COBOL Programmer's
+/// Guide 10.2, 4-6: RAW is "binary data", sent as it is): the text whose bytes in UTF-8 they are, else each
+/// byte B as U+100000 + B, of the private use plane 16, which no text of the answers has
+/// ([`private_planes_in_answers`]). So bytes such as X'0102ABFF' are a value of their own, equal only to
+/// `{ hex = "0102ABFF" }`, not U+FFFD, which other bytes would be too.
+pub(crate) fn raw_text(bytes: &[u8]) -> String {
+    match std::str::from_utf8(bytes) {
+        Ok(text) => text.to_string(),
+        Err(_) => bytes.iter().map(|&b| char::from_u32(0x100000 + u32::from(b)).expect("a character of plane 16")).collect(),
+    }
+}
+
+/// A value as a message shows it: the bytes of [`raw_text`] as X'..', others as they are.
+fn shown_raw(value: &str) -> String {
+    let is_byte = |c: char| (0x100000..=0x1000FF).contains(&u32::from(c));
+    if value.is_empty() || !value.chars().all(is_byte) {
+        return value.to_string();
+    }
+    format!("X'{}'", value.chars().map(|c| format!("{:02X}", u32::from(c) - 0x100000)).collect::<String>())
 }
 
 /// TRUE or FALSE of a text, as the database takes it: the literals of Table 2-6 in any case and
@@ -2868,22 +2890,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let text = self.chars(&data[..end], name())?;
                     if e.kind == ExternalType::String { text.trim_end_matches(' ').to_string() } else { text }
                 }
-                // The answers of the description compare texts (`with` has no bytes), so the bytes are
-                // those of a text in UTF-8, as the description has them; other bytes would be read as
-                // U+FFFD, which another value is too, and are refused, naming them.
+                // RAW sends bytes as they are (G 4-6), which the answers of the description compare as
+                // bytes, see [`raw_text`]: those of a text in UTF-8 are that text, and `with` gives any
+                // bytes with `{ hex = "..." }`.
                 ExternalType::Raw | ExternalType::LongRaw | ExternalType::Varraw | ExternalType::LongVarraw => match std::str::from_utf8(data) {
                     Ok(text) => text.to_string(),
                     // With a database the statements go to it, which gets the hexadecimal characters
                     // of the bytes (`to_database`), as here.
                     Err(_) if self.description.database.as_ref().is_some_and(|d| d.connect.is_some()) => nls::hex(data),
-                    Err(_) => {
-                        return wrong(format!(
-                            "not supported: {} of {} has the bytes X'{}', which are no text of UTF-8, and the answers of the description compare texts",
-                            name(),
-                            e.kind.name(),
-                            nls::hex(data)
-                        ))
-                    }
+                    Err(_) => raw_text(data),
                 },
                 // The manuals tell nothing of its bytes: "you can assume nothing about its
                 // contents" (G 10.2, 4-7); 8.0.5 says that its size is system-specific (4-14).
@@ -4417,7 +4432,7 @@ fn find_answer<'d, P>(
     }
     let mut text = match all().count() {
         0 if other_values > 0 => {
-            let shown: Vec<_> = values.iter().map(|(name, v)| format!("{name} = {}", v.as_deref().unwrap_or("NULL"))).collect();
+            let shown: Vec<_> = values.iter().map(|(name, v)| format!("{name} = {}", v.as_deref().map_or("NULL".to_string(), shown_raw))).collect();
             format!("the description of the input has no answer with {} for {}", shown.join(", "), s_text)
         }
         0 => format!("the description of the input has no answer for {}", s_text),

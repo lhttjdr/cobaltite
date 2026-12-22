@@ -1609,11 +1609,12 @@ system property `cobaltite.database.log` ([java.md](java.md#a-database-through-j
   - `ROWID` sends the text of the ROWID which a statement put into it, without the spaces which fill it. The
     manuals tell nothing of its bytes ("you can assume nothing about its contents", 4-7), and the database
     gives a ROWID as a text (Table 4-7 on 4-14, note 6). Oracle Free took it in `WHERE ROWID =`.
-  - With the answers of a description, which compare texts, a `RAW`, `LONG RAW`, `VARRAW` or `LONG VARRAW` is the
-    text whose bytes in UTF-8 it has, and a `ROWID` its text in ASCII. Other bytes, such as Japanese characters of a
-    source in Shift_JIS or EUC-JP, are refused, naming them, rather than read as U+FFFD, which another value is too
-    (test `raw_and_rowid_bytes_which_are_no_text_are_refused_g_4_6`, which the Java translation runs too: its runtime
-    refuses them alike).
+  - The answers of a description compare a `RAW`, `LONG RAW`, `VARRAW` or `LONG VARRAW` as bytes. Bytes which are a
+    text in UTF-8 match that text in `with`; any bytes match `{ hex = "..." }`, such as X'0102ABFF', or the bytes of
+    日 in a source in Shift_JIS (`{ hex = "93FA" }`). They are not read as U+FFFD, which other bytes would be too, and
+    a statement which does not compare them goes on (varsend.cbl).
+  - A `ROWID` is its text in ASCII; other bytes are refused, naming them.
+  - Test `raw_bytes_compared_as_bytes_and_rowid_as_ascii_g_4_6`, which the Java translation runs too.
   - `DATE` sends a DATE of the database, from its 7 bytes (4-4); `BOOLEAN` a BOOLEAN, TRUE for "TRUE", "true"
     and integers other than 0, FALSE for "FALSE", "false" and 0 (Programmer's Guide 23, 4.1.2.24). A block of
     PL/SQL gives them back as such. Oracle Free took them in `INSERT` and `WHERE`, and gave back a DATE plus 1 and

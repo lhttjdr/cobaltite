@@ -676,7 +676,7 @@ fn systems_which_are_not_defined() {
     };
     wrong("[cics]\n[[cics.systems]]\nname = 'CICB'\n[[cics.systems]]\nname = 'CICB'\n", "the system CICB is in `cics.systems` twice");
     wrong("[cics]\nassign = { SYSID = 'CICA' }\n[[cics.systems]]\nname = 'CICA'\n", "the system CICA is the local one");
-    wrong("[cics]\n[[cics.systems]]\nname = 'CICSB'\n", "name has 4 characters at most");
+    wrong("[cics]\n[[cics.systems]]\nname = 'CICSB'\n", "name has 4 bytes at most in the encoding of the source");
     wrong("[cics]\n[[cics.systems]]\nnetname = 'X'\n", "netname");
 }
 

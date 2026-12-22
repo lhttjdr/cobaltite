@@ -464,7 +464,8 @@ pub trait Maps: Executes {
                 return refused("before a page is shown, as one chains \"while you are viewing\" a level (SC33-0511-1 (1991) p. 129)");
             }
             let transaction = rest.split(' ').next().unwrap_or_default().to_uppercase();
-            if transaction.is_empty() || transaction.len() > 4 {
+            // Up to 4 bytes in the encoding of the source, which is checked below: '取引' is 4 in Shift_JIS.
+            if transaction.is_empty() || transaction.chars().count() > 4 {
                 return refused("which names no transaction, as no page says what CSPG does then");
             }
             // "Messages at levels higher than the current level are automatically purged (if
@@ -485,6 +486,9 @@ pub trait Maps: Executes {
             }
             let transaction_bytes = self.text_in_program("the transaction of the chain request of CSPG", &transaction)?;
             let terminal_bytes = self.text_in_program("`cics.terminal`", &terminal)?;
+            if transaction_bytes.len() > 4 {
+                return refused("whose transaction has more than 4 bytes in the encoding in which the source is read");
+            }
             chain.levels.truncate(chain.current + 1);
             chain.is_chaining = true;
             self.chains(transaction_bytes, program, (terminal, terminal_bytes));
@@ -720,7 +724,10 @@ pub trait Maps: Executes {
                 return wrong(format!("in the input in line {line} of the description of the input, {} is protected, so nothing can be typed into it: {}", name.text, c.text));
             }
             let data = match value {
-                Given::Text(t) => t.as_bytes().to_vec(),
+                // Typed into the screen in the characters of the program: those of the encoding in which
+                // its source is read, as the literals of the program, so the length of the field and NAMEL
+                // count these bytes.
+                Given::Text(t) => self.text_in_program(&format!("{} in the input in line {line} of the description of the input", name.text), t)?,
                 Given::Bytes(b) => b.clone(),
                 Given::Number(_) => return wrong(format!("in the input in line {line} of the description of the input, {} is a number, but what is typed is a text: {}", name.text, c.text)),
             };

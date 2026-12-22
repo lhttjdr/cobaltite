@@ -24,12 +24,17 @@ pub fn field<'e>(eib: &'e mut [u8], name: &str) -> &'e mut [u8] {
 /// Puts a text, which is ASCII, into a field of the EIB in the characters of the program: EBCDIC with
 /// CHARSET"EBCDIC", as on CICS TS (EIB fields, CICS TS 5.3 Application Programming Reference SC34-7402-00,
 /// Appendix A) and in an Enterprise Server region in EBCDIC (HCOMCMJCLOS027 of Enterprise Developer 11.0).
-pub fn put_text(eib: &mut [u8], name: &str, text: &[u8]) {
+/// A text longer than the field is refused, not cut: its bytes are those of the encoding of the source, in which a
+/// character can have up to four (GB18030).
+pub fn put_text(eib: &mut [u8], name: &str, text: &[u8]) -> Result<(), Problem> {
     let text = cobaltite_runtime::charset::from_ascii_bytes(text);
     let field = field(eib, name);
+    if text.len() > field.len() {
+        return wrong(format!("not supported: {name} has {} bytes, but the text for it has {} in the encoding in which the source is read", field.len(), text.len()));
+    }
     field.fill(cobaltite_runtime::charset::local(b' '));
-    let n = text.len().min(field.len());
-    field[..n].copy_from_slice(&text[..n]);
+    field[..text.len()].copy_from_slice(&text);
+    Ok(())
 }
 
 pub fn put_number(eib: &mut [u8], name: &str, n: i128) {
@@ -60,7 +65,7 @@ pub fn first(eib: &mut [u8], cics: &Cics, now: Option<&Now>, encoding: Option<&s
             Some(t) => {
                 let key = if field == "EIBTRNID" { "transaction" } else { "terminal" };
                 let bytes = cobaltite_core::util::encode_with(t, encoding).map_err(|c| Problem::Text(crate::cics::no_character(&format!("`cics.{key}`"), c, encoding)))?;
-                put_text(eib, field, &bytes);
+                put_text(eib, field, &bytes)?;
             }
             None => unknown.push(field),
         }
@@ -72,7 +77,7 @@ pub fn first(eib: &mut [u8], cics: &Cics, now: Option<&Now>, encoding: Option<&s
         }
     }
     match key {
-        Some((_, byte)) => put_text(eib, "EIBAID", &[byte]),
+        Some((_, byte)) => put_text(eib, "EIBAID", &[byte])?,
         None => unknown.push("EIBAID"),
     }
     match now {

@@ -356,6 +356,16 @@ With `NOLENGTH` a command that leaves out `LENGTH` but has a data area is refuse
     '한', for which Shift_JIS, the encoding in which the source of the program is read, has no code, or more than one`.
   - A name longer in these bytes than CICS gives (8 for `ASSIGN PROGRAM`) is refused: `日本語` has 6 bytes in
     Shift_JIS, but 9 in UTF-8.
+  - The names of the description are counted in these bytes too: `transaction`, `terminal`, `rtransid` and
+    `rtermid` have 4 at most, so `'端末'` fits in Shift_JIS and EUC-JP but not in UTF-8 (`terminal has 4 bytes at
+    most in the encoding of the source`). The same holds for the names of `transactions` (4), of `load` (8) and of
+    `templates` (48). A text that does not fit a field of the EIB is refused, not cut.
+  - What the operator types into a map (`values` of an input, dfhp4_receivemap) is in these bytes: `'日本'` in a
+    field of `LENGTH=4` is X'93FA967B' in Shift_JIS, and NAMEL is 4. A chain request of CSPG (`C/取引`) names its
+    transaction in them (4 bytes at most). Typed bytes that are no character of the encoding are refused after
+    ENTER, which sends a request, and shown in hexadecimal after another key (`PF3 X'81FD'`).
+  - Programs whose sources are read in different encodings are refused before the task starts, as the texts of
+    `cics` are read once: `not supported: EXEC CICS with programs whose sources are read in different encodings`.
   - `web.body` stays UTF-8: it is what a client sends.
   - Not yet in the encoding of the source: the texts of the rest of a description (`accept`, `parm`, `parameters`,
     `calls`); they are UTF-8.

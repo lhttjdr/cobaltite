@@ -2,6 +2,8 @@ format = 1
 
 # The texts go into the data of the program in Shift_JIS, the encoding of its source.
 [cics]
+transaction = "取引"
+terminal = "端末"
 commarea = { value = "日本" }
 
 [[cics.input]]

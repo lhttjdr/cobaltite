@@ -35,18 +35,7 @@ fn lowered(source: &str, encoding: &str) -> Vec<cobaltite_ir::Program> {
 
 /// The bytes which come out, and why it ended early.
 fn outcome(toml: &str, source: &str, encoding: &str) -> (Vec<u8>, Result<i32, String>) {
-    let toml = format!("format = 1\n[cics]\n{toml}");
-    let description = Description::parse(&toml, "in.toml", Path::new("")).unwrap_or_else(|e| panic!("{e}\n{toml}"));
-    let mut d = Described::new(description);
-    let mut out = Vec::new();
-    let now = || panic!("the time of the computer is not asked for");
-    let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: Some(&mut d), terminal: None };
-    let programs = lowered(source, encoding);
-    let result = run_in(&programs, world).map_err(|e| match e {
-        Failure::Program { text, .. } | Failure::Input(text) => text,
-        e => panic!("{e}"),
-    });
-    (out, result)
+    outcome_of(toml, &lowered(source, encoding))
 }
 
 fn program(name: &str, data: &str, procedure: &str) -> String {
@@ -184,4 +173,164 @@ fn cics_texts_without_one_code_are_refused_dfhp4_receive() {
     }
     let (_, result) = outcome("assign = { USERID = '한' }\n", &program("MAIN", "01 U PIC X(8).", "    CICS{ASSIGN USERID(U)}."), "Shift_JIS");
     assert!(result.unwrap_err().contains("not supported: \"한\" for U has '한', for which Shift_JIS"));
+}
+
+/// What `programs` do with the description `toml`, as [`outcome`].
+fn outcome_of(toml: &str, programs: &[cobaltite_ir::Program]) -> (Vec<u8>, Result<i32, String>) {
+    let toml = format!("format = 1\n[cics]\n{toml}");
+    let mut d = Described::new(Description::parse(&toml, "in.toml", Path::new("")).unwrap_or_else(|e| panic!("{e}\n{toml}")));
+    let mut out = Vec::new();
+    let now = || panic!("the time of the computer is not asked for");
+    let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: Some(&mut d), terminal: None };
+    let result = run_in(programs, world).map_err(|e| match e {
+        Failure::Program { text, .. } | Failure::Input(text) => text,
+        e => panic!("{e}"),
+    });
+    (out, result)
+}
+
+/// The bytes of `text` in `encoding`, in hexadecimal.
+fn hex(text: &str, encoding: &str) -> String {
+    cobaltite_core::util::encode_with(text, Some(encoding)).unwrap().iter().map(|b| format!("{b:02X}")).collect()
+}
+
+/// What the operator types into a field of a map (RECEIVE MAP, dfhp4_receivemap) is in the characters of the
+/// program: '日本' in a field of LENGTH=4 is X'93FA967B' in Shift_JIS, X'C6FCCBDC' in EUC-JP, and NAMEL, the length
+/// of what was typed, counts those 4 bytes. '日本語' has 6, more
+/// than the field has.
+#[test]
+fn cics_texts_typed_into_a_map_in_the_encoding_of_the_source_dfhp4_receivemap() {
+    let mapset = "[cics.mapsets.S]\nsource = '''\nS        DFHMSD TYPE=MAP\nM1       DFHMDI SIZE=(2,20)\nNAME     DFHMDF POS=(1,1),LENGTH=4,ATTRB=(UNPROT,IC)\nS        DFHMSD TYPE=FINAL\n'''\n";
+    let data = "01 M1I. 02 FILLER PIC X(12). 02 NAMEL PIC S9(4) COMP. 02 NAMEF PIC X. 02 NAMEI PIC X(4).";
+    for encoding in ENCODINGS {
+        let procedure = format!(
+            "    CICS{{SEND MAP('M1') MAPSET('S') MAPONLY ERASE}}\n    CICS{{RECEIVE MAP('M1') MAPSET('S')}}\n\
+             IF NAMEI = X\"{}\" AND NAMEL = 4 DISPLAY \"MAP 4\" END-IF\n    CICS{{RETURN}}.",
+            hex("日本", encoding)
+        );
+        let main = program("MAIN", data, &procedure);
+        let (out, result) = outcome(&format!("{mapset}[[cics.input]]\naid = 'ENTER'\nvalues = {{ NAMEI = '日本' }}\n"), &main, encoding);
+        let out = String::from_utf8(out).unwrap();
+        assert!(result == Ok(0) && out.ends_with("MAP 4\n"), "{encoding}: {result:?}\n{out}");
+        let (out, result) = outcome(&format!("{mapset}[[cics.input]]\naid = 'ENTER'\nvalues = {{ NAMEI = '日本語' }}\n"), &main, encoding);
+        assert!(result.is_err() && !String::from_utf8(out).unwrap().contains("MAP 4"), "{encoding}");
+    }
+}
+
+/// The names of the description have as many bytes as the program has for them, counted in the encoding of its
+/// source: TRANSID and TERMID 4 (dfhp4_start), so '取引' and '端末' fit in Shift_JIS and EUC-JP, as EIBTRNID and
+/// EIBTRMID show, but not in UTF-8, where they have 6; '端末A' has 5. The names of `transactions` and of the
+/// programs of `load` (8, dfhp4_load) too.
+#[test]
+fn cics_names_of_the_description_count_bytes_of_the_encoding_dfhp4_start() {
+    let toml = "transaction = '取引'\nterminal = '端末'\n[cics.transactions]\n'取引' = 'MAIN'\n";
+    let main = program("MAIN", "", "    IF EIBTRNID = \"取引\" AND EIBTRMID = \"端末\" DISPLAY \"EIB\" END-IF\n    CICS{RETURN}.");
+    for encoding in ENCODINGS {
+        let (out, result) = outcome(toml, &main, encoding);
+        assert_eq!((String::from_utf8(out).unwrap().as_str(), result), ("EIB\n", Ok(0)), "{encoding}");
+    }
+    let in_utf8 = |toml: &str| {
+        let mut d = Description::parse(&format!("format = 1\n[cics]\n{toml}"), "in.toml", Path::new("")).unwrap();
+        d.with_cics_in(None).unwrap_err().to_string()
+    };
+    assert!(in_utf8("transaction = '取引'\n").contains("transaction has 4 bytes at most in the encoding of the source"));
+    assert!(in_utf8("terminal = '端末'\n").contains("terminal has 4 bytes at most in the encoding of the source"));
+    assert!(in_utf8("[cics.transactions]\n'取引' = 'MAIN'\n").contains("the name of the transaction 取引 must have 1 to 4 bytes in the encoding of the source"));
+    assert!(in_utf8("[cics.load]\n'日本語' = 'x'\n").contains("the name of the program 日本語 must have 1 to 8 bytes in the encoding of the source"));
+    let error = outcome("terminal = '端末A'\n", &main, "Shift_JIS").1.unwrap_err();
+    assert!(error.contains("terminal has 4 bytes at most in the encoding of the source"), "{error}");
+}
+
+/// START (dfhp4_start) with TRANSID, TERMID and REQID in the characters of the source: EIBREQID is the REQID, the
+/// started task has the transaction and terminal in EIBTRNID and EIBTRMID. RETRIEVE (dfhp4_retrieve) gives RTRANSID,
+/// RTERMID and QUEUE of `cics.retrieve` in those bytes; READ (dfhp4_read) puts the name of the file into EIBRSRCE
+/// and EIBDS.
+#[test]
+fn cics_texts_start_retrieve_and_eib_in_the_encoding_of_the_source_dfhp4_start() {
+    let main = program(
+        "MAIN",
+        "01 R PIC X(4). 01 L PIC S9(4) COMP. 01 A PIC X(4). 01 B PIC X(4). 01 Q PIC X(8). 01 K PIC X(4) VALUE \"日本\". 01 F PIC X(4).",
+        "    CICS{START TRANSID('取引') TERMID('端末') REQID('要求')}\n    IF EIBREQID = \"要求\" DISPLAY \"REQID\" END-IF\n\
+             MOVE 4 TO L\n    CICS{RETRIEVE INTO(R) LENGTH(L) RTRANSID(A) RTERMID(B) QUEUE(Q)}\n\
+             IF R = \"日本\" AND L = 4 AND A = \"取引\" AND B = \"端末\" AND Q = \"日本語\" DISPLAY \"RETRIEVE\" END-IF\n\
+             CICS{READ FILE('ファイル') INTO(F) RIDFLD(K)}\n    IF EIBRSRCE = \"ファイル\" AND EIBDS = \"ファイル\" AND F = \"日本\" DISPLAY \"EIBDS\" END-IF\n\
+             CICS{RETURN}.",
+    );
+    let started = program("T", "", "    IF EIBTRNID = \"取引\" AND EIBTRMID = \"端末\" DISPLAY \"STARTED\" END-IF\n    CICS{RETURN}.");
+    let toml = "[cics.transactions]\n'取引' = 'T'\n[[cics.retrieve]]\ndata = '日本'\nrtransid = '取引'\nrtermid = '端末'\nqueue = '日本語'\n\
+        [[cics.files]]\nname = 'ファイル'\nkey = { start = 1, length = 4 }\nrecord-length = 4\nrecords = ['日本']\n";
+    for encoding in ENCODINGS {
+        let (out, result) = outcome(toml, &format!("{main}{started}"), encoding);
+        let out = String::from_utf8(out).unwrap();
+        assert_eq!(result, Ok(0), "{encoding}: {out}");
+        assert!(out.contains("\nREQID\nRETRIEVE\nEIBDS\nSTARTED\n"), "{encoding}: {out}");
+    }
+}
+
+/// The values of `cics.ts` (dfhp4_readqts), `cics.td` (dfhp4_readqtd), `cics.tctua` (dfhp4_address), `cics.load`
+/// (dfhp4_load) and of a template (dfhp4_documentcreate), with a symbol of `#set`, go into the data of the program
+/// in the bytes of the encoding of its source, and their lengths count those.
+#[test]
+fn cics_texts_queues_tctua_load_and_templates_in_the_encoding_of_the_source_dfhp4_readqts() {
+    let data = "01 R PIC X(8). 01 L PIC S9(4) COMP. 01 P1 POINTER. 01 DT PIC X(16). 01 BUF PIC X(20). 01 N PIC S9(8) COMP.";
+    let procedure = "    MOVE 8 TO L\n    CICS{READQ TS QUEUE('一時') INTO(R) LENGTH(L)}\n    IF R(1:4) = \"日本\" AND L = 4 DISPLAY \"TS\" END-IF\n\
+        MOVE 8 TO L\n    CICS{READQ TD QUEUE('一') INTO(R) LENGTH(L)}\n    IF R(1:4) = \"日本\" AND L = 4 DISPLAY \"TD\" END-IF\n\
+        CICS{ADDRESS TCTUA(P1)}\n    SET ADDRESS OF TU TO P1\n    IF TU = \"日本\" DISPLAY \"TCTUA\" END-IF\n\
+        CICS{LOAD PROGRAM('表') SET(P1) LENGTH(L)}\n    SET ADDRESS OF TU TO P1\n    IF TU = \"日本\" AND L = 4 DISPLAY \"LOAD\" END-IF\n\
+        CICS{DOCUMENT CREATE DOCTOKEN(DT) TEMPLATE('雛形')}\n    CICS{DOCUMENT RETRIEVE DOCTOKEN(DT) INTO(BUF) LENGTH(N) DATAONLY}\n\
+        IF BUF(1:N) = \"日本語!\" AND N = 7 DISPLAY \"TEMPLATE\" END-IF\n    CICS{RETURN}.";
+    let main = program("MAIN", data, procedure).replace("01 DFHCOMMAREA PIC X(4).", "01 DFHCOMMAREA PIC X(4).\n01 TU PIC X(4).");
+    let toml = "tctua = '日本'\n[cics.load]\n'表' = '日本'\n[cics.templates]\n'雛形' = \"<!--#set var=W value='日本語'-->&W;!\"\n\
+        [[cics.ts]]\nname = '一時'\nitems = ['日本']\n[[cics.td]]\nname = '一'\nrecords = ['日本']\n";
+    for encoding in ENCODINGS {
+        let (out, result) = outcome(toml, &main, encoding);
+        assert_eq!((String::from_utf8(out).unwrap().as_str(), result), ("TS\nTD\nTCTUA\nLOAD\nTEMPLATE\n", Ok(0)), "{encoding}");
+    }
+}
+
+/// The keys of a file are checked when the description is read again in the encoding of the source: '日本語' and
+/// '日本人' have the same key of 4 bytes, '日本', in Shift_JIS, so two records have the same key (dfhp4_read).
+#[test]
+fn cics_texts_keys_checked_in_the_encoding_of_the_source_dfhp4_read() {
+    let toml = "[[cics.files]]\nname = 'F'\nkey = { start = 1, length = 4 }\nrecord-length = 6\nrecords = ['日本語', '日本人']\n";
+    let error = outcome(toml, &program("MAIN", "", "    CICS{RETURN}."), "Shift_JIS").1.unwrap_err();
+    assert!(error.contains("two records of F have the same key, or number"), "{error}");
+}
+
+/// What the operator types after SEND PAGE (dfhp4_sendpage) is read in the encoding of the source: a chain request of
+/// CSPG (C/, SC33-0511-1 (1991) p. 127) with the transaction '取引' starts it, with its 4 bytes in EIBTRNID; bytes
+/// which are no character of the encoding are refused as a request (ENTER), and shown in hexadecimal after another
+/// key, which sends no request (dfhp322).
+#[test]
+fn cics_texts_typed_to_cspg_in_the_encoding_of_the_source_dfhp4_sendpage() {
+    let head = "terminal = '端末'\npage = [6, 20]\nscreen = [6, 20]\n[cics.paging]\nretrieve = 'P/'\npurge = 'T/'\nchain = 'C/'\nati = true\n\
+        [cics.mapsets.S]\nsource = '''\nS        DFHMSD TYPE=MAP\nH        DFHMDI SIZE=(1,20)\n         DFHMDF POS=(1,1),LENGTH=6,INITIAL='Header'\nS        DFHMSD TYPE=FINAL\n'''\n\
+        [cics.transactions]\n'取引' = 'R'\n";
+    let main = program("MAIN", "", "    CICS{SEND MAP('H') MAPSET('S') MAPONLY ACCUM ERASE PAGING}\n    CICS{SEND PAGE RELEASE}.");
+    let chained = program("R", "", "    IF EIBTRNID = \"取引\" AND EIBTRMID = \"端末\" DISPLAY \"CHAINED\" END-IF\n    CICS{RETURN}.");
+    for encoding in ENCODINGS {
+        let (out, result) = outcome(&format!("{head}[[cics.input]]\naid = 'ENTER'\ntext = 'C/取引'\n"), &format!("{main}{chained}"), encoding);
+        let out = String::from_utf8(out).unwrap();
+        assert!(result == Ok(0) && out.contains("    ENTER C/取引\nCHAINED\n"), "{encoding}: {result:?}\n{out}");
+    }
+    // With ENTER the bytes are read as a request, so bytes which are no character are refused; with another key
+    // they are no request, and are shown as they are, in hexadecimal.
+    let typed = |aid: &str| outcome(&format!("{head}[[cics.input]]\naid = '{aid}'\ntext = {{ hex = '81FD' }}\n"), &format!("{main}{chained}"), "Shift_JIS");
+    let error = typed("ENTER").1.unwrap_err();
+    assert!(error.contains("for CSPG: bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read"), "{error}");
+    let (out, result) = typed("PF3");
+    let out = String::from_utf8(out).unwrap();
+    assert!(out.contains("    PF3 X'81FD'\n"), "{result:?}\n{out}");
+}
+
+/// The texts of `cics` are read once, in the encoding of the sources, so programs whose sources are read in different
+/// encodings are refused before the task starts.
+#[test]
+fn cics_texts_programs_in_different_encodings_are_refused_dfhp4_link() {
+    let mut programs = lowered(&program("MAIN", "", "    DISPLAY \"STARTED\"\n    CICS{LINK PROGRAM('SUB')}."), "Shift_JIS");
+    programs.extend(lowered(&program("SUB", "", "    CICS{RETURN}."), "EUC-JP"));
+    let (out, result) = outcome_of("", &programs);
+    let error = result.unwrap_err();
+    assert!(error.contains("not supported: EXEC CICS with programs whose sources are read in different encodings: MAIN in Shift_JIS, SUB in EUC-JP"), "{error}");
+    assert!(out.is_empty());
 }

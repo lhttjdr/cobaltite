@@ -95,7 +95,7 @@ pub trait Tasks: Executes {
     fn starts(&mut self, c: &Command<Self::Parts>) -> Done<()> {
         let seconds = self.seconds(c, if has(c, "TIME") { "TIME" } else { "INTERVAL" })?;
         match self.name_with_bytes_in(c, "REQID")? {
-            Some((_, bytes)) => self.eib_text("EIBREQID", &bytes),
+            Some((_, bytes)) => self.eib_text("EIBREQID", &bytes)?,
             None if self.is_eib_used("EIBREQID") => {
                 return wrong(format!("not supported: EIBREQID after START without REQID, as CICS makes it up: {}", c.text));
             }
@@ -287,9 +287,10 @@ pub trait Tasks: Executes {
         self.eib_bytes()[..EIB_SIZE].fill(0);
         let mut unknown = NOT_KNOWN.to_vec();
         unknown.extend(["EIBTASKN", "EIBAID", "EIBCPOSN"]);
-        self.eib_text("EIBTRNID", &s.transaction_bytes);
+        // START gave at most 4 bytes, TRANSID(4) and TERMID(4), and CSPG and `cics.terminal` were checked.
+        self.eib_text("EIBTRNID", &s.transaction_bytes).expect("at most 4 bytes");
         match &s.terminal_bytes {
-            Some(t) => self.eib_text("EIBTRMID", t),
+            Some(t) => self.eib_text("EIBTRMID", t).expect("at most 4 bytes"),
             None => unknown.push("EIBTRMID"),
         }
         match self.time_now() {

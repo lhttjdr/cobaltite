@@ -5,7 +5,9 @@
       * COMMAREA, dfhp4_link; RECEIVE, dfhp4_receive; RETRIEVE,
       * dfhp4_retrieve; a record and its key, dfhp4_read) and the
       * name of the program which ASSIGN PROGRAM gives (dfhp4_assign,
-      * as CALL has it, HRLHLHPDF902).
+      * as CALL has it, HRLHLHPDF902); EIBTRNID and EIBTRMID, the
+      * transaction and terminal of the description, which have each
+      * 4 bytes in Shift_JIS.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 R PIC X(10).
@@ -15,6 +17,9 @@
        LINKAGE SECTION.
        01 DFHCOMMAREA PIC X(4).
        PROCEDURE DIVISION.
+           IF EIBTRNID = "Žæˆø" AND EIBTRMID = "’[––"
+               DISPLAY "EIB 4 4"
+           END-IF
            IF DFHCOMMAREA = "“ú–{" AND EIBCALEN = 4
                DISPLAY "COMMAREA 4"
            END-IF

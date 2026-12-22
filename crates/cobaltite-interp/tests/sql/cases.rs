@@ -1008,7 +1008,7 @@ fn wrong_answers() {
         assert_eq!(error.to_string(), format!("in.toml, {expected}"));
     };
     wrong("[[sql]]\nrows = []", "line 2: an answer of SQL must have a statement");
-    wrong(&answer("SELECT", "with = { A = { hex = '00' } }\nrows = []"), "line 4: A must be a text, a number, true, false, a date, a time, a timestamp or { null = true }");
+    wrong(&answer("SELECT", "with = { A = [1] }\nrows = []"), "line 4: A must be a text, a number, true, false, a date, a time, a timestamp, bytes as { hex = \"00FF\" } or { null = true }");
     wrong(&answer("SELECT", "columns = []\nrows = []"), "line 2: columns are only for DESCRIBE, which does not have rows or sets, nor an error");
     wrong(&answer("SELECT", "columns = [{ name = 'A' }]"), "line 4: a column must have name, type and length, as Db2 has them in SQLNAME, SQLTYPE and SQLLEN");
     wrong(&answer("SELECT", "columns = [{ name = 'A', type = 408, length = 0 }]"), "line 4: not supported: the type of a column is that of a LOB, which needs two variables in an SQLDA");
@@ -5537,12 +5537,13 @@ fn undefined_program(folder: &Path, record: &str, first: &str, procedure: &str) 
 }
 
 /// Pro*COBOL: what EXEC SQL VAR ... IS RAW and IS ROWID send, with the answers of a description of the input. RAW
-/// sends the bytes as they are (G 4-6); the answers compare texts, so bytes which are no text of UTF-8, as those of
-/// Japanese characters of a source in Shift_JIS or EUC-JP, are refused, naming them, rather than read as U+FFFD,
-/// which another value is too. A ROWID holds the text which a statement put into it (G 4-7; Table 4-7 on 4-14,
-/// note 6), which is ASCII; other bytes are refused. The Java runtime does the same.
+/// sends the bytes as they are (G 4-6), and the answers compare them as bytes: those of a text in UTF-8 match that
+/// text, any bytes `{ hex = "..." }` in `with`, such as X'0102ABFF' or those of 日 in a source in Shift_JIS or
+/// EUC-JP, and other bytes do not, rather than all being U+FFFD. A statement which does not compare them goes on
+/// (varsend.cbl). A ROWID holds the text which a statement put into it (G 4-7; Table 4-7 on 4-14, note 6), which
+/// is ASCII; other bytes are refused. The Java runtime does the same.
 #[test]
-fn raw_and_rowid_bytes_which_are_no_text_are_refused_g_4_6() {
+fn raw_bytes_compared_as_bytes_and_rowid_as_ascii_g_4_6() {
     let program = |declarations: &str, procedure: &str| {
         let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
         format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{declarations}\nPROCEDURE DIVISION.\n{procedure}\n")
@@ -5551,17 +5552,25 @@ fn raw_and_rowid_bytes_which_are_no_text_are_refused_g_4_6() {
         let (out, result, _) = outcome_for(toml, &program(declarations, procedure), true);
         (out, result)
     };
-    let raw = "[[sql]]\nstatement = \"UPDATE T SET A = :VB\"\nwith = { VB = \"AB\" }\nsqlcode = 0\n";
+    let raw = |with: &str| format!("[[sql]]\nstatement = \"UPDATE T SET A = :VB\"\nwith = {{ VB = {with} }}\nsqlcode = 0\n");
     let send_raw = "SQL{UPDATE T SET A = :VB}. DISPLAY SQLCODE.";
-    assert_eq!(run(raw, "01 VB PIC X(2) VALUE \"AB\". EXEC SQL VAR VB IS RAW(2) END-EXEC.", send_raw), ("+0000000000\n".to_string(), Ok(0)));
-    let rowid = "[[sql]]\nstatement = \"DELETE FROM T WHERE ROWID = :RID\"\nwith = { RID = \"AAAR3sAAEAAAACXAAA\" }\nsqlcode = 0\n";
-    let send_rowid = "SQL{DELETE FROM T WHERE ROWID = :RID}. DISPLAY SQLCODE.";
-    let declared = "01 RID PIC X(20) VALUE \"AAAR3sAAEAAAACXAAA\". EXEC SQL VAR RID IS ROWID END-EXEC.";
-    assert_eq!(run(rowid, declared, send_rowid), ("+0000000000\n".to_string(), Ok(0)));
+    let ok = ("+0000000000\n".to_string(), Ok(0));
+    assert_eq!(run(&raw("\"AB\""), "01 VB PIC X(2) VALUE \"AB\". EXEC SQL VAR VB IS RAW(2) END-EXEC.", send_raw), ok);
+    assert_eq!(run(&raw("{ hex = \"4142\" }"), "01 VB PIC X(2) VALUE \"AB\". EXEC SQL VAR VB IS RAW(2) END-EXEC.", send_raw), ok);
+    let bytes = "01 VB PIC X(4) VALUE X\"0102ABFF\". EXEC SQL VAR VB IS RAW(4) END-EXEC.";
+    assert_eq!(run(&raw("{ hex = \"0102ABFF\" }"), bytes, send_raw), ok);
+    let (_, result) = run(&raw("{ hex = \"0102ABFE\" }"), bytes, send_raw);
+    let error = result.unwrap_err();
+    assert!(error.starts_with("the description of the input has no answer with :VB = X'0102ABFF' for UPDATE"), "{error}");
+    // Without `with` the bytes are not compared (varsend.cbl).
+    let (out, result) = run("other-sql = { sqlcode = 0 }\n", bytes, send_raw);
+    assert_eq!((out, result), ok);
     for (encoding, hex) in [("Shift_JIS", "93FA"), ("EUC-JP", "C6FC")] {
-        let (_, result) = encoded(encoding, || run(raw, "01 VB PIC X(2) VALUE \"日\". EXEC SQL VAR VB IS RAW(2) END-EXEC.", send_raw));
-        let error = result.unwrap_err();
-        assert!(error.contains(&format!("not supported: VB of RAW has the bytes X'{hex}', which are no text of UTF-8")), "{encoding}: {error}");
+        let japanese = "01 VB PIC X(2) VALUE \"日\". EXEC SQL VAR VB IS RAW(2) END-EXEC.";
+        assert_eq!(encoded(encoding, || run(&raw(&format!("{{ hex = \"{hex}\" }}")), japanese, send_raw)), ok, "{encoding}");
+        let rowid = "[[sql]]\nstatement = \"DELETE FROM T WHERE ROWID = :RID\"\nwith = { RID = \"AAAR3sAAEAAAACXAAA\" }\nsqlcode = 0\n";
+        let send_rowid = "SQL{DELETE FROM T WHERE ROWID = :RID}. DISPLAY SQLCODE.";
+        assert_eq!(encoded(encoding, || run(rowid, "01 RID PIC X(20) VALUE \"AAAR3sAAEAAAACXAAA\". EXEC SQL VAR RID IS ROWID END-EXEC.", send_rowid)), ok);
         let (_, result) = encoded(encoding, || run(rowid, "01 RID PIC X(20) VALUE \"日\". EXEC SQL VAR RID IS ROWID END-EXEC.", send_rowid));
         let error = result.unwrap_err();
         assert!(error.contains(&format!("not supported: RID of ROWID has the bytes X'{hex}20")), "{encoding}: {error}");

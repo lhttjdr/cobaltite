@@ -290,6 +290,9 @@ CICS 翻译器的选项，凡是改变程序行为的都会照做，在这里属
   - `ASSIGN PROGRAM`、`INVOKINGPROG`、`RETURNPROG` 和 `CHANNEL` 以这些字节给出名称（dfhp4_assign，与 CALL 相同，HRLHLHPDF902），`RETRIEVE` 给出 `RTRANSID`、`RTERMID` 和 `QUEUE` 的名称（dfhp4_retrieve），`EIBTRNID`、`EIBTRMID` 给出事务和终端。`EIBRSRCE`、`EIBDS` 和 `EIBREQID` 得到命令所给名称的字节。
   - 编码中没有代码（Shift_JIS 中的 한）或有多个代码（∪ 在 Shift_JIS 中是 X'81BE' 和 X'879B'）的字符，在任务开始前或命令执行任何操作前被拒绝并指出该字符：`not supported: text has '한', for which Shift_JIS, the encoding in which the source of the program is read, has no code, or more than one`。
   - 按这些字节比 CICS 给出的长度更长的名称（`ASSIGN PROGRAM` 为 8）被拒绝：`日本語` 在 Shift_JIS 中是 6 字节，在 UTF-8 中是 9 字节。
+  - 描述中的名称也按这些字节计算：`transaction`、`terminal`、`rtransid` 和 `rtermid` 最多 4 字节，因此 `'端末'` 在 Shift_JIS 和 EUC-JP 中放得下，在 UTF-8 中放不下（`terminal has 4 bytes at most in the encoding of the source`）。`transactions`（4）、`load`（8）和 `templates`（48）的名称也一样。放不进 EIB 字段的文本被拒绝，而不是截断。
+  - 操作员在映射中输入的内容（输入的 `values`，dfhp4_receivemap）也是这些字节：`LENGTH=4` 的字段中的 `'日本'` 在 Shift_JIS 中是 X'93FA967B'，NAMEL 为 4。CSPG 的链请求（`C/取引`）中的事务也按这些字节，最多 4 字节；不是该编码字符的输入字节在发送请求的 ENTER 下被拒绝，在其他键下以十六进制显示（`PF3 X'81FD'`）。
+  - 源码以不同编码读入的程序在任务开始前被拒绝，因为 `cics` 的文本只读一次：`not supported: EXEC CICS with programs whose sources are read in different encodings`。
   - `web.body` 仍为 UTF-8：它是客户端发送的内容。
   - 尚未采用源码编码的：描述其余部分的文本（`accept`、`parm`、`parameters`、`calls`），它们是 UTF-8。
   - 测试 `cics_texts_*`（crates/cobaltite-interp/tests/cics_names_in_source_encoding.rs），编译用例 `cics-texts-shift-jis-mf`（apps/cobaltite-cli/tests/compile）。
