@@ -230,7 +230,7 @@ fn refused_options() {
     // It is for nothing, but would be if a program was added.
     refused(IBM, &format!("{t}       CBL EXIT(INEXIT(X))\n"), &["10:not supported: the option EXIT(INEXIT(X)), which cannot be in the source"]);
     refused(MF, &format!("{t}      $SET NOTRUNC\n{}", program("B", "01 N PIC 9.", "DISPLAY N")), &[
-        "10:not supported: the option NOTRUNC, which is not before the first program",
+        "10:not supported: the option NOTRUNC, which is not before the first line of COBOL code (HRCDRHCDIR73: \"$SET: 最初の行\", Initial, HRCDRHCDIR0X)",
     ]);
     refused(GC, &format!("      $SET ASSIGN\"IBM\"\n{t}"), &["1:not supported: the option ASSIGN\"IBM\""]);
     // A literal of DBCS characters then, whose code page is not known.

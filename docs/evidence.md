@@ -2486,3 +2486,14 @@ The evidence supports "keep" for IBM Enterprise COBOL: IBM's own COBOL/370 was c
   - NISTIR 5693 (VPL 1995 No. 3): 404 at nvlpubs; the VSRs NIST-94/1081, 1082, 1923: not found (NTIS, DTIC, web);
   - web searches (2026-12-22, 7): IBM docs, IBM-MAIN, ibmmainframes, tutorials (mainframestechhelp, ibmmainframer, datafield.dev, srinimf): none states what IBM does with NOT alone at a size error;
   - ibm.com/docs API (`/docs/api/v1/content/...`): 403 to curl; the page was read with a fetch tool instead.
+
+## Micro Focus: RWHARDPAGE and late Initial directives (T0217, 2026-12-22)
+
+`RWHARDPAGE` is carried out where its page is clear; late Initial directives are refused. Pages read (Visual COBOL 11.0, Japanese, amc.rocketsoftware.co.jp):
+
+- HRCDRHCDIR5T (`RWHARDPAGE`): 「最後の項目がページ上に印刷された後、報告書作成機能制御モジュールに、通常の複数の空白行の代わりにフォーム フィードを実行させます。これにより、用紙の位置が、次のページの印刷に備えて整えられます。」 Default `NORWHARDPAGE`; "$SET: 最初の行"; a note on `CODE IS`. The first sentence sets no condition, so a full page gets the form feed too; the second gives its purpose, the next page.
+- HRCDRHCDIR6Y (`TERMPAGE`, the default): 「レポート ファイルの最後のページの残り部分を、1 ページの最大行数に達するまで空白行で埋めます。」 They do not conflict: `RWHARDPAGE` replaces the empty lines that ready the paper for a next page, `TERMPAGE` speaks of the last page of the file, which has no next page. Both are carried out: a form feed between pages, empty lines at the end. (The first version of T0217 refused both cases; the pre-review asked to read the pages again.)
+- HRCDRHCDIR0X (コンパイラ指令の読み方): "最初の行" allows the directive only in a `$SET` before the first line of COBOL code.
+- The 10 pages with "初期": 1F 1G 1M 1U 2F 2P 3M 5H 5I 7Z; the refusal quotes the word of each page.
+- Scan of the 337 `HRCDRHCDIR*.html` pages of the same manual for the `$SET` line: 125 give "最初の行" and 10 "初期", 135 directive names in all (the table `INITIAL` in options.rs).
+- Left: HRCDRHCDIR2S (`DIRECTIVES-IN-COMMENTS`, a change to reading the source), HRCDRHCDIR64 (`SPZERO`: no list of the operations it covers; "$SET: 任意"), HRCDRHCDIR2J (`DBSPACE"MIXED"`: new comparisons with `SPACE`, undefined with `CHARSET(EBCDIC)`).
