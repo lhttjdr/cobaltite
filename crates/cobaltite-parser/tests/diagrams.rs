@@ -1932,16 +1932,14 @@ fn before_accepted_from_must_precede_the_spec() {
 /// than that of 2.3, which shares level 18 with 2.2 Update 2, and of which no other page dates
 /// the rest (GUID-123C80FB): levels 16 and 17
 /// are to report it. And for families whose 2.x picture draws less than that of 3.0 (the specs
-/// `@2.1-…` of GUID-279929B9, E8D2C1D1, HRLHLHDRMF07IMG,
-/// ITERATORID2010IMG): the grammar has no mark of level for it yet. T0103 took out 41 families: marks by level (Cobol.kg, Directives.kg; the test
+/// `@2.1-…` of GUID-279929B9 and HRLHLHDRMF07IMG, the chapter for RM/COBOL):
+/// the grammar has no mark of level for it yet. T0103 took out 43 families: marks by level (Cobol.kg, Directives.kg; the test
 /// micro_focus_2x_later_syntax_by_level of dialects.rs) or `known:` lines with their pages.
 const PARTIAL_OPEN: &[&str] = &[
     "GUID-123C80FB-2D90-42AA-AA00-E7EE5B532CB8",
     "GUID-279929B9-7449-4E76-9541-BD19DFF728A5",
-    "GUID-E8D2C1D1-CB9A-4CE7-9EEC-0B5566B55588",
     "HRLHLHDRMF07IMG",
     "HRLHLHPDF922IMG",
-    "ITERATORID2010IMG",
 ];
 
 /// The `known:` line which covers a check at the level of a partial version: the same sentence

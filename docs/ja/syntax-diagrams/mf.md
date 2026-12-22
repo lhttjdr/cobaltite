@@ -95,7 +95,7 @@ Part 2: the identification and environment divisions, the compilation group, com
 | 演算子名段落 `OPERATORIDEXT2010IMG` | HRLHLHPDFX11 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/OPERATORIDEXT2010IMG.ebnf) 3.0-12.0<br>[@2.1-2.3](../../../crates/cobaltite-parser/tests/diagrams/mf/OPERATORIDEXT2010IMG@2.1-2.3.ebnf) 2.1-2.3 | ✔ (known: 1) |
 | ValueType 名段落 `VALUETYPEID2010IMG` | HRLHLHPDFX12 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/VALUETYPEID2010IMG.ebnf) 2.1-12.0 | ✔ |
 | 列挙名段落 `ENUMID2010IMG` | HRLHLHPDFX13 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/ENUMID2010IMG.ebnf) 2.2U2-12.0<br>[@2.1-2.2U1](../../../crates/cobaltite-parser/tests/diagrams/mf/ENUMID2010IMG@2.1-2.2U1.ebnf) 2.1-2.2U1 | ✔ (known: 8) |
-| 反復子名段落 `ITERATORID2010IMG` | HRLHLHPDFX14 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/ITERATORID2010IMG.ebnf) 2.2U2-12.0<br>[@2.1-2.2U1](../../../crates/cobaltite-parser/tests/diagrams/mf/ITERATORID2010IMG@2.1-2.2U1.ebnf) 2.1-2.2U1 | ✔ |
+| 反復子名段落 `ITERATORID2010IMG` | HRLHLHPDFX14 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/ITERATORID2010IMG.ebnf) 2.2U2-12.0<br>[@2.1-2.2U1](../../../crates/cobaltite-parser/tests/diagrams/mf/ITERATORID2010IMG@2.1-2.2U1.ebnf) 2.1-2.2U1 | ✔ (known: 8) |
 
 ## `b12`
 
@@ -547,7 +547,7 @@ The second count of 11.0: images under other headings than the general format, E
 | 構文図 | ページ | 仕様と版 | 厳格モード |
 | --- | --- | --- | --- |
 | メソッド名 (COBOL 言語リファレンス) / method-specification `GUID-2D5E9319-6B7D-4304-8AF6-06B65E10C592` | GUID-09EFFEEC-D648-491E-A3A8-B657319CD49B | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-2D5E9319-6B7D-4304-8AF6-06B65E10C592.ebnf) 2.1-12.0 | ✔ (known: 1) |
-| メソッド名 (COBOL 言語リファレンス) / method-header `GUID-E8D2C1D1-CB9A-4CE7-9EEC-0B5566B55588` | GUID-09EFFEEC-D648-491E-A3A8-B657319CD49B | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-E8D2C1D1-CB9A-4CE7-9EEC-0B5566B55588.ebnf) 3.0-11.0<br>[@12.0](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-E8D2C1D1-CB9A-4CE7-9EEC-0B5566B55588@12.0.ebnf) 12.0<br>[@2.1-2.2U2](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-E8D2C1D1-CB9A-4CE7-9EEC-0B5566B55588@2.1-2.2U2.ebnf) 2.1-2.2U2<br>[@2.3](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-E8D2C1D1-CB9A-4CE7-9EEC-0B5566B55588@2.3.ebnf) 2.3 | ✔ (known: 143) |
+| メソッド名 (COBOL 言語リファレンス) / method-header `GUID-E8D2C1D1-CB9A-4CE7-9EEC-0B5566B55588` | GUID-09EFFEEC-D648-491E-A3A8-B657319CD49B | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-E8D2C1D1-CB9A-4CE7-9EEC-0B5566B55588.ebnf) 3.0-11.0<br>[@12.0](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-E8D2C1D1-CB9A-4CE7-9EEC-0B5566B55588@12.0.ebnf) 12.0<br>[@2.1-2.2U2](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-E8D2C1D1-CB9A-4CE7-9EEC-0B5566B55588@2.1-2.2U2.ebnf) 2.1-2.2U2<br>[@2.3](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-E8D2C1D1-CB9A-4CE7-9EEC-0B5566B55588@2.3.ebnf) 2.3 | ✔ (known: 161) |
 | ACCEPT 文 (JVM COBOL リファレンス) / accept-statement `GUID-195508FF-C1B8-4D12-BE95-FCEF9C31F694` | GUID-34FCA9A0-95C8-4EE8-91A5-6A5530D2E5BA | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-195508FF-C1B8-4D12-BE95-FCEF9C31F694.ebnf) 2.1-12.0 | ✔ |
 | CCSID 変換テーブルをインストールするには `about:blank` | GUID-3D49EFA4-7558-435F-AD22-0FDC49447B84 | – | – 構文ではない |
 | CCSID 変換テーブルをインストールするには `javascript:var d=document.open();d.domain='` | GUID-3D49EFA4-7558-435F-AD22-0FDC49447B84 | – | – 構文ではない |
