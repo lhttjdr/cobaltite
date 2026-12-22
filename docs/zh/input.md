@@ -913,7 +913,8 @@ FORMAT，即 Pro\*COBOL 读取源程序的格式，必须与 Cobaltite 读取它
 
 - `run`、`compile`、`java`、`sql` 和 `ir` 拒绝它，并指出第一行这样的行以及另外还有多少行。
 - `check`、`lint` 等其他命令不执行任何东西，按所给的格式读取源程序。
-- 只检查源程序本身的行。COPY 的副本文件的行不检查，因为“Copy statements are not parsed by Pro\*COBOL”（26，2.2.8，GUID-0499C071；10.2，2-10）。Pro\*COBOL 会读取的 `EXEC SQL INCLUDE` 文件目前还不检查。
+- 检查源程序的行和 `EXEC SQL INCLUDE` 成员的行，成员中的成员也一样：“each EXEC SQL INCLUDE statement is replaced by a copy of the file named in the statement”（26，2.3.3，GUID-807D6563；10.2，2-15），而 FORMAT 和 IRECLEN 不能在程序中给出，所以对整个输入有效。拒绝时给出成员名和行号（测试 `pro_cobol_line_rules_in_include_members`）。
+- COPY 的副本文件的行不检查，在成员中也一样，因为“Copy statements are not parsed by Pro\*COBOL”（26，2.2.8，GUID-0499C071；10.2，2-10）。
 
 | 取值 | 手册 | Cobaltite 的做法 |
 |---|---|---|
@@ -942,11 +943,11 @@ IRECLEN，即输入行的长度，按各版指南所写的接受。ORECLEN，即
   - 编码区“can be overridden by your compiler's rules”（26，GUID-776F3ADD）。
 - 因此 Shift_JIS 或 EUC 的行在字节数放得下时可以执行：文本按字节不超过第 IRECLEN 列。Cobaltite 读取这样的源程序时也按字节计数（[源程序的编码](#源程序的编码)），所以 EUC 的半角片假名占两列，块中其后的文本可能移到第 73 到 80 列而被忽略；同一行在 Shift_JIS 中仍在 B 区（测试 `pro_cobol_columns_of_euc_and_shift_jis`；[evidence.md](evidence.md#euc-halfwidth-kana-columns)）。
 - 跨过块中区边界的字符，如占第 72 和 73 列的全角字符或 Shift_JIS 的 §，被拒绝，因为没有哪本指南说明 Pro\*COBOL 把它算入哪个区。字节数不明的字符（U+FFFD，代表不成字符的字节，或编码中没有的字符，如 Shift_JIS 中的 U+FFE8 到 U+FFEE）在任何行都被拒绝，因为其后文本的列不明。
-- 按 UTF-8 读取的源程序从 11.1 起只能有 ASCII，注释也一样：“Pro*COBOL does not support source code written with Unicode. If you want to set UTF8 to locale, source code should be written with only ASCII code”（11.1，B28428-03，4-30；26，GUID-E8EED541）。没有版本的 kind 也按此规则。11.1 之前（`oracle:10.2` 及更早），UTF-8 的行只在按列和按字节计数会让文本落在 IRECLEN 或块中某区边界两侧时被拒绝，因为没有哪本指南说明按哪一种计数。
+- 按 UTF-8 读取的源程序从 11.1 起只能有 ASCII，注释也一样：“Pro*COBOL does not support source code written with Unicode. If you want to set UTF8 to locale, source code should be written with only ASCII code”（11.1，B28428-03，4-30；26，GUID-E8EED541）。没有版本的 kind 也按此规则。11.1 之前（`oracle:10.2` 及更早），UTF-8 的行和其他编码一样按字节计数。Cobaltite 读取 Pro\*COBOL 的源程序时也按 UTF-8 的字节计列，所以只拒绝 IRECLEN 之后的文本和块中跨过某区末尾的字符。
 - 项目没有给出 `format` 时，FORMAT=VARIABLE 按每个文件自己的 `sql` 和选项（包括 `--precompiler-option`）决定其格式；其他预编译器，或不含 FORMAT=VARIABLE 的选项，保持 `[source]` 的格式。
 - VARIABLE 的 253 列只在“with the FORMAT=VARIABLE IRECLEN=300 options”时成立。Cobaltite 自己的 VARIABLE 格式到第 250 列为止（见 [compatibility.md](compatibility.md)），这一界限不以 Oracle 的任何页为依据：IRECLEN 更大时，第 250 列之后的文本按这一界限被拒绝。
 - FORMAT 一页把其余的交给平台：“The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler.”
-- 测试：`comp5_is_refused`、`format_values`、`ireclen_values` 和 `input_line_problems_by_format_and_ireclen`、`input_line_problems_by_counting`（crates/cobaltite-rules），`oracle_options`（crates/cobaltite-interp/tests/sql），`pro_cobol_format_and_ireclen`（apps/cobaltite-cli/tests/input.rs），`pro_cobol_format_variable`（crates/cobaltite-project）。
+- 测试：`comp5_is_refused`、`format_values`、`ireclen_values` 和 `input_line_problems_by_format_and_ireclen`、`input_line_problems_by_counting`（crates/cobaltite-rules），`oracle_options`（crates/cobaltite-interp/tests/sql），`pro_cobol_format_and_ireclen` 和 `pro_cobol_line_rules_in_include_members`（apps/cobaltite-cli/tests/input.rs），`pro_cobol_format_variable`（crates/cobaltite-project）。
 
 ### Pro\*COBOL 的数据库
 
