@@ -20,6 +20,7 @@ const NOT_YET: &[(&str, &str)] = &[
     ("cursors_and_dynamic_sql_by_the_interpreter", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
     ("rowtype_by_the_interpreter_with_answers", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
     ("session_functions_by_the_interpreter", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
+    ("output_host_variables_are_not_checked_for_undefined_bytes", "a program translated to Java takes no other-files of the description, which the interpreter needs to find the file whose shorter record it reads"),
 ];
 
 /// Where Java says the same as the interpreter in its own words, with why: the test, the text of

@@ -5036,3 +5036,46 @@ fn create_package_body_of_pro_cobol() {
     let (out, result, _) = outcome_for(other, &source(spec), true);
     assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
 }
+
+/// EXEC SQL hands its input host variables to the database: "You use input host variables to pass
+/// data to the database. You use output host variables to pass data and status information from the
+/// database to your program" (Pro*COBOL Programmer's Guide 10.2, 2-5). So an input host variable
+/// with bytes which a shorter record left undefined ("READ statement notes" of the Enterprise COBOL
+/// 6.4 Language Reference) is the error before the statement; an output host variable (INTO) is not
+/// checked.
+#[test]
+fn undefined_bytes_in_input_host_variables() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-sql-{}-undefined", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let program = |procedure: &str| undefined_program(&folder, procedure);
+    let undefined = cobaltite_ir::undefined::message("FR-B", "F");
+    let (out, result, _) = outcome("other-files = 'environment'", &program("SQL{INSERT INTO CUST VALUES (:FR-A, :FR-B)}. DISPLAY 'no'."));
+    assert_eq!((out.as_str(), result), ("", Err(undefined)));
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// An output host variable (INTO) gets its value from the database ("You use output host variables
+/// to pass data and status information from the database to your program", Pro*COBOL Programmer's
+/// Guide 10.2, 2-5), so bytes of it which a shorter record left undefined are not checked.
+#[test]
+fn output_host_variables_are_not_checked_for_undefined_bytes() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-sql-{}-undefined-into", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let program = |procedure: &str| undefined_program(&folder, procedure);
+    let select = format!("other-files = 'environment'\n{}", answer("select name ... from cust where ...", "rows = [['ABC']]"));
+    let (out, result, _) = outcome(&select, &program("SQL{SELECT NAME INTO :FR-B FROM CUST WHERE N = :FR-A}. DISPLAY FR-B '|'."));
+    assert_eq!((out.as_str(), result), ("ABC|\n", Ok(0)));
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// A program which reads a record shorter than its record area, then does `procedure`.
+fn undefined_program(folder: &Path, procedure: &str) -> String {
+    let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+    format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO '{}/f' FILE STATUS S.\n\
+         DATA DIVISION.\nFILE SECTION.\nFD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 FR. 05 FR-A PIC X(3). 05 FR-B PIC X(3).\n\
+         WORKING-STORAGE SECTION.\n{SQLCA}\n01 S PIC XX.\n01 L PIC 9.\n\
+         PROCEDURE DIVISION.\nOPEN OUTPUT F MOVE '001' TO FR-A MOVE 3 TO L WRITE FR CLOSE F OPEN INPUT F READ F.\n{procedure}\nSTOP RUN.\n",
+        folder.display()
+    )
+}

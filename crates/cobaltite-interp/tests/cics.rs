@@ -2147,3 +2147,44 @@ fn undefined_bytes_passed_by_link() {
     }
     std::fs::remove_dir_all(&folder).unwrap();
 }
+
+/// Commands which do not call hand over the data of FROM, COMMAREA and their other data areas
+/// ("data-value" and "data-area" arguments: WRITEQ TS, WRITEQ TD, START, SEND, PUT CONTAINER, WRITE
+/// and REWRITE, RETURN with COMMAREA, FROM and COMMAREA options, CICS TS 5.3 Application Programming
+/// Reference, SC34-7402-00). So passing bytes which a shorter record left undefined ("READ statement
+/// notes" of the Enterprise COBOL 6.4 Language Reference) is the error before the command, and after
+/// it only the marks of its data areas are forgotten, INTO among them, not those of all storage.
+#[test]
+fn undefined_bytes_sent_by_cics_commands() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-cics-{}-undefined-sent", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let main = |procedure: &str| {
+        let procedure = procedure.replace("CICS{", "EXEC CICS ").replace('}', " END-EXEC");
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO '{}/f' FILE STATUS S.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).\n\
+             WORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(4) VALUE 'four'.\n01 N PIC S9(4) COMP.\n\
+             PROCEDURE DIVISION.\nOPEN OUTPUT F MOVE 'ABC' TO R MOVE 3 TO L WRITE R CLOSE F OPEN INPUT F READ F.\n{procedure}\nEND PROGRAM P.\n",
+            folder.display()
+        )
+    };
+    let undefined = cobaltite_ir::undefined::message("R", "F");
+    for (procedure, shown) in [
+        ("CICS{WRITEQ TS QUEUE('Q') FROM(R)}. DISPLAY 'no'.", ""),
+        ("CICS{WRITEQ TD QUEUE('CSSL') FROM(R)}. DISPLAY 'no'.", ""),
+        ("CICS{START TRANSID('T') FROM(R)}. DISPLAY 'no'.", ""),
+        ("CICS{PUT CONTAINER('C') CHANNEL('H') FROM(R)}. DISPLAY 'no'.", ""),
+        ("CICS{RETURN TRANSID('T') COMMAREA(R)}.", ""),
+        ("CICS{WRITEQ TS QUEUE('Q') FROM(W)}. DISPLAY R(1:3) '|'. DISPLAY R.", "EXEC CICS WRITEQ TS QUEUE('Q') FROM('four')\nABC|\n"),
+    ] {
+        let (out, result, _) = outcome("other-files = 'environment'\n[cics]\nts = []", &main(procedure));
+        assert_eq!((out.as_str(), result), (shown, Err(undefined.clone())), "{procedure}");
+    }
+    // INTO is received: its marks are forgotten, not checked.
+    let (out, result, _) = outcome(
+        "other-files = 'environment'\n[cics]\nts = []",
+        &main("CICS{WRITEQ TS QUEUE('Q') FROM(W)}. MOVE 6 TO N. CICS{READQ TS QUEUE('Q') INTO(R) LENGTH(N) ITEM(1)}. DISPLAY R(1:4) '|'. CICS{RETURN}."),
+    );
+    assert!(out.ends_with("four|\n") && result.is_ok(), "{out}{result:?}");
+    std::fs::remove_dir_all(&folder).unwrap();
+}

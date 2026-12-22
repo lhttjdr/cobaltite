@@ -98,8 +98,17 @@ impl Gen<'_> {
                 self.line(format!("call void @cbl_defines(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len));
             }
         } else if !undefined::end_is_followed(end) {
-            if undefined::end_forgotten(end).is_none() {
-                self.forget_own();
+            self.check_used(&undefined::end_sent(end));
+            match undefined::end_forgotten(end) {
+                None => self.forget_own(),
+                Some(places) => {
+                    let program = &self.programs[self.program];
+                    let watched: Vec<Place> = places.into_iter().filter(|p| undefined::is_watched(program, p)).cloned().collect();
+                    for p in &watched {
+                        let a = self.place(p);
+                        self.line(format!("call void @cbl_defines(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len));
+                    }
+                }
             }
         } else {
             self.check_used(&undefined::end_uses(end));

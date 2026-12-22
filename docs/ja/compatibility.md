@@ -1002,6 +1002,10 @@ cobc 3.2 のいくつかの動作は誤りとみなし、従いません。cobc 
   - 実行単位のプログラムが `LINKAGE` 項目のアドレスを取るか設定し、かつ `CALL` がそのようなレコードの項目を `BY REFERENCE` で渡す場合は、実行前に拒否します：呼ばれたプログラムがそのアドレスを保持し、後の呼び出しでレコードを読むことができ、それは追跡できないためです。
   - 追跡するのはプログラム自身のファイルのレコード領域だけです。内部プログラムが外側のプログラムの `GLOBAL` ファイルを、または `EXTERNAL` ファイルを `READ` して短いレコードを得た場合は、未サポートとして実行を終えます；レコード領域と同じ長さのレコードは通常どおり読みます。
   - `INVOKE` と、`COMMAREA` 付きの `EXEC CICS LINK`・`XCTL` も呼び出しです。`INVOKE` は引数を `BY VALUE` で渡す（p. 363）ので、引数は使用され、その印は一つも忘れません；`COMMAREA` は `BY REFERENCE` として渡される（LINK、CICS TS 5.3 Application Programming Reference の 391 ページ）ので、使用され、`LINK` の後にその印を忘れ、上記の保持されたアドレスの拒否にも数えます。
+  - その他の `EXEC CICS` コマンド、`EXEC DLI`、`EXEC SQL` もデータを渡すので、送る内容は実行前に引数と同様に検査します：
+    - `EXEC CICS`：`INTO` 以外のすべてのデータ域（`WRITEQ TS` の `FROM`、「the data to be written to temporary storage」、CICS TS 5.3 Application Programming Reference の 864 ページ；ほかに `WRITEQ TD`、`START`、`SEND`、`PUT CONTAINER`、`WRITE`、`REWRITE`、`RETURN COMMAREA`、`RIDFLD`）と、項目にある名前や数値すべて。コマンドの後は、そのデータ域と設定する項目の印だけを忘れ（`INTO` を含む）、ほかの印は残ります。
+    - `EXEC DLI`：`ISRT`、`REPL`、`DLET`、`LOAD` の入出力域、`KEYS`、`WHERE` の値、`LOG`、`CHKP`、`SYMCHKP` の域；`INTO` と `KEYFEEDBACK` は受け取りです。その域の印だけを忘れます。
+    - `EXEC SQL`：入力ホスト変数とその標識変数（「to pass data to the database」、Pro*COBOL Programmer's Guide 10.2、2-5）、および `AT` と `CONTEXT USE` のホスト変数；出力ホスト変数は検査しません。その後は従来どおりプログラム自身の印をすべて忘れます。
   - `CALL` の後は、`BY REFERENCE` の引数と `RETURNING` の項目の印だけを忘れます：一部だけ渡されたレコードの残りは未定義のままです。
   - `GLOBAL` や `EXTERNAL` のレコード、`GLOBAL` のファイルのレコード、文がアドレスを取るレコードの印も、ほかのプログラムが変更できるとしても残ります：後でその未定義のバイトを使うと、通さずに拒否します。
   - `CALL` を持つプログラムは、引き続き `MOVE` で印を運びません。

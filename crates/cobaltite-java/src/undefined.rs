@@ -141,13 +141,17 @@ impl Translator<'_> {
             }
             if !forgets_all {
                 used.extend(ends.iter().flat_map(|e| undefined::call_uses(self.ir, e)).map(Cow::Borrowed));
+                // What EXEC CICS and EXEC DLI hand over (`undefined::end_sent`); Java refuses both today.
+                used.extend(ends.iter().flat_map(|e| undefined::end_sent(e)).map(Cow::Borrowed));
             }
             let used: Vec<&Place> = used.iter().map(|p| &**p).collect();
             for line in self.check_places(&used)? {
                 self.method.line(line);
             }
             // A CALL forgets the marks of what the program called can change (`undefined::call_forgotten`).
-            let called: Vec<&Place> = ends.iter().flat_map(|e| undefined::call_forgotten(e)).collect();
+            let mut called: Vec<&Place> = ends.iter().flat_map(|e| undefined::call_forgotten(e)).collect();
+            // And EXEC CICS and EXEC DLI those of their data areas (`undefined::end_forgotten`).
+            called.extend(ends.iter().filter(|e| undefined::called(e).is_none()).flat_map(|e| undefined::end_forgotten(e).unwrap_or_default()));
             let ends_known = ends.iter().all(|e| undefined::end_is_followed(e) || undefined::end_forgotten(e).is_some() || undefined::called(e).is_some());
             let forgotten: Option<Vec<&Place>> = forgotten.map(|a| [a, called].concat());
             match forgotten.filter(|_| ends_known) {

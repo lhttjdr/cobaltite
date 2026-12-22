@@ -1668,6 +1668,19 @@ This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefine
     `COMMAREA` is passed as `BY REFERENCE` (LINK, p. 391 of the CICS TS 5.3 Application Programming
     Reference), so it is used, its marks are forgotten after `LINK`, and it counts for the refusal
     of kept addresses above.
+  - Other `EXEC CICS` commands, `EXEC DLI` and `EXEC SQL` hand data over too, so what they send is
+    checked before them, like an argument:
+    - `EXEC CICS`: every data area except `INTO` (`FROM` of `WRITEQ TS`, "the data to be written to
+      temporary storage", p. 864 of the CICS TS 5.3 Application Programming Reference; also
+      `WRITEQ TD`, `START`, `SEND`, `PUT CONTAINER`, `WRITE`, `REWRITE`, `RETURN COMMAREA`,
+      `RIDFLD`) and every name or number in an item. After the command only the marks of its data
+      areas and of what it sets are forgotten, `INTO` among them; the others stay.
+    - `EXEC DLI`: the I/O area of `ISRT`, `REPL`, `DLET` and `LOAD`, `KEYS`, the values of
+      `WHERE` and the areas of `LOG`, `CHKP` and `SYMCHKP`; `INTO` and `KEYFEEDBACK` are received.
+      Only the marks of its areas are forgotten.
+    - `EXEC SQL`: the input host variables with their indicators, "to pass data to the database"
+      (Pro*COBOL Programmer's Guide 10.2, 2-5), and those of `AT` and `CONTEXT USE`; output host
+      variables are not checked. All the program's own marks are still forgotten after it.
   - After the `CALL` only the marks of its `BY REFERENCE` arguments and its `RETURNING` item are
     forgotten: the rest of a record which was passed in part stays undefined.
   - The marks of a record which is `GLOBAL`, `EXTERNAL` or of a `GLOBAL` file, or whose address a

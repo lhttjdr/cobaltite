@@ -1002,6 +1002,10 @@ cobc 3.2 的某些行为被视为错误，不予遵循。它不遵循 `UPON` 和
   - 如果运行单元中有程序取得或设置 `LINKAGE` 数据项的地址，同时有 `CALL` 以 `BY REFERENCE` 传递这类记录中的数据项，则在开始前拒绝运行：被调用程序可能保存该地址，并在之后的调用中读取记录，而这无法跟踪。
   - 只跟踪程序自己文件的记录区。包含程序对外层程序的 `GLOBAL` 文件、或对 `EXTERNAL` 文件执行 `READ`，若得到较短的记录，则以“不支持”结束运行；与记录区等长的记录照常读取。
   - `INVOKE` 以及带 `COMMAREA` 的 `EXEC CICS LINK`、`XCTL` 也是调用。`INVOKE` 以 `BY VALUE` 传递参数（p. 363），因此参数被使用，且不遗忘其任何标记；`COMMAREA` 按 `BY REFERENCE` 传递（LINK，CICS TS 5.3 Application Programming Reference 第 391 页），因此它被使用，`LINK` 之后遗忘其标记，并计入上文对保存地址的拒绝。
+  - 其他 `EXEC CICS` 命令、`EXEC DLI` 和 `EXEC SQL` 也会交出数据，因此在执行前像参数一样检查它们发送的内容：
+    - `EXEC CICS`：除 `INTO` 外的每个数据区（`WRITEQ TS` 的 `FROM`，“the data to be written to temporary storage”，CICS TS 5.3 Application Programming Reference 第 864 页；还有 `WRITEQ TD`、`START`、`SEND`、`PUT CONTAINER`、`WRITE`、`REWRITE`、`RETURN COMMAREA`、`RIDFLD`），以及数据项中的每个名称或数值。命令之后只遗忘其数据区和它所设置内容的标记，包括 `INTO`；其他标记保留。
+    - `EXEC DLI`：`ISRT`、`REPL`、`DLET` 和 `LOAD` 的 I/O 区、`KEYS`、`WHERE` 的值以及 `LOG`、`CHKP`、`SYMCHKP` 的区域；`INTO` 和 `KEYFEEDBACK` 是接收的。只遗忘其区域的标记。
+    - `EXEC SQL`：输入宿主变量及其指示变量，“to pass data to the database”（Pro*COBOL Programmer's Guide 10.2，2-5），以及 `AT` 和 `CONTEXT USE` 的宿主变量；输出宿主变量不检查。其后仍遗忘程序自身的全部标记。
   - `CALL` 之后只遗忘其 `BY REFERENCE` 参数和 `RETURNING` 数据项的标记：只传递了一部分的记录，其余部分仍是未定义的。
   - `GLOBAL`、`EXTERNAL` 记录、`GLOBAL` 文件的记录或有语句取了其地址的记录，其标记也保留，尽管其他程序可能改变它：之后使用其中的未定义字节会被拒绝，而不是放过。
   - 含有 `CALL` 的程序仍然不用 `MOVE` 携带标记。

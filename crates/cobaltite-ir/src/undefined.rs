@@ -23,6 +23,9 @@
 //!   operations before them are forgotten.
 //! - Before a CALL its arguments are checked ([`call_uses`]), and then only the marks of what the
 //!   program called can change are forgotten ([`call_forgotten`]).
+//! - Before another EXEC CICS command or an EXEC DLI command what it hands over is checked
+//!   ([`end_sent`]), and then only the marks of its data areas are forgotten ([`end_forgotten`]).
+//!   EXEC SQL checks its input host variables first ([`forgetting_uses`]).
 //!
 //! Only places of [`watched`] are checked: the record areas of the files which can have marks,
 //! which are in the program's own storage (see [`tracks`]), and where MOVE carries their bytes.
@@ -333,6 +336,113 @@ pub fn call_forgotten(end: &End) -> Vec<&Place> {
     out
 }
 
+/// What an EXEC CICS command which does not call ([`called`]), or an EXEC DLI command, hands over
+/// before it is done, checked before the marks of [`end_forgotten`] are forgotten: CICS or DL/I gets
+/// the bytes of these, as a program called gets those of an argument (see [`call_uses`]).
+///
+/// - EXEC CICS: each name and number in an item, and each data area except INTO, whose contents the
+///   command gets (WRITEQ TS: FROM "Specifies the data to be written to temporary storage", p. 864
+///   of the CICS TS 5.3 Application Programming Reference, SC34-7402-00): FROM of WRITEQ TS and TD, SEND, START, PUT
+///   CONTAINER, WRITE and REWRITE FILE, COMMAREA of RETURN, RIDFLD, and the others. INTO is only
+///   received; of it and of what the command sets (SET, LENGTH as a target, RESP, RESP2) only what
+///   their subscripts and reference modification use. An area which a command of the WEB or
+///   DOCUMENT group fills is checked too: that refuses more, never less.
+/// - EXEC DLI: the I/O area of a segment of ISRT, REPL, DLET and LOAD (FROM), the KEYS of a segment,
+///   the values of WHERE, FROM of LOG and the areas of CHKP and SYMCHKP; INTO and KEYFEEDBACK of the
+///   GET commands and of RETRIEVE, and the areas of XRST, are received ("EXEC DLI commands" of the IMS
+///   Application Programming APIs).
+pub fn end_sent(end: &End) -> Vec<&Place> {
+    use cobaltite_runtime::cics::Value as C;
+    use cobaltite_runtime::dli::DliCommand;
+    let mut out = Vec::new();
+    match end {
+        End::Cics { command, .. } if !matches!(command.command, CicsCommand::Link | CicsCommand::Xctl) => {
+            for (name, value) in &command.options {
+                match value {
+                    C::Name(n, _) => operand(n, &mut out),
+                    C::Area(a) if name == "INTO" => inside(&a.place, &mut out),
+                    C::Area(a) => place(&a.place, &mut out),
+                    C::Number(e) => expression(e, &mut out),
+                    C::Target(t) => inside(t, &mut out),
+                    C::None | C::Label(_) => {}
+                }
+            }
+            command.resp.iter().chain(&command.resp2).for_each(|t| inside(t, &mut out));
+        }
+        End::Dli { command, .. } => {
+            let gets = matches!(command.command, DliCommand::GetNext | DliCommand::GetNextInParent | DliCommand::GetUnique);
+            let restores = command.command == DliCommand::Restart;
+            command.pcb.iter().for_each(|e| expression(e, &mut out));
+            for s in &command.segments {
+                for v in std::iter::once(&s.name).chain(&s.lock) {
+                    dli_value(v, false, &mut out);
+                }
+                if let Some(a) = &s.area {
+                    if gets { inside(&a.place, &mut out) } else { place(&a.place, &mut out) }
+                }
+                s.length.iter().for_each(|e| expression(e, &mut out));
+                for c in s.conditions.iter().flatten() {
+                    operand(&c.value, &mut out);
+                    c.length.iter().for_each(|e| expression(e, &mut out));
+                }
+                if let Some((a, n)) = &s.keys {
+                    place(&a.place, &mut out);
+                    n.iter().for_each(|e| expression(e, &mut out));
+                }
+            }
+            for (name, v) in &command.options {
+                dli_value(v, restores || name == "INTO" || name == "KEYFEEDBACK", &mut out);
+            }
+        }
+        _ => {}
+    }
+    out
+}
+
+fn dli_value<'a>(v: &'a cobaltite_runtime::dli::Value<crate::cics::InProgram>, received: bool, out: &mut Vec<&'a Place>) {
+    use cobaltite_runtime::dli::Value as D;
+    match v {
+        D::Text(n) => operand(n, out),
+        D::Area(a) if received => inside(&a.place, out),
+        D::Area(a) => place(&a.place, out),
+        D::Number(e) => expression(e, out),
+        D::None => {}
+    }
+}
+
+/// What an EXEC CICS command which does not call, or an EXEC DLI command, can change of the
+/// storage of the program: its data areas and what it sets ([`end_sent`] tells which of them it
+/// gets first), and for DL/I its interface block. Only their marks are forgotten; all others stay,
+/// as what the command does not get or set keeps its bytes.
+fn command_forgotten(end: &End) -> Option<Vec<&Place>> {
+    use cobaltite_runtime::cics::Value as C;
+    use cobaltite_runtime::dli::Value as D;
+    match end {
+        End::Cics { command, .. } if !matches!(command.command, CicsCommand::Link | CicsCommand::Xctl) => {
+            let mut out: Vec<&Place> = command.options.iter().filter_map(|(_, v)| match v {
+                C::Area(a) => Some(&a.place),
+                C::Target(t) => Some(t),
+                _ => None,
+            }).collect();
+            out.extend(command.resp.iter().chain(&command.resp2));
+            Some(out)
+        }
+        End::Dli { command, .. } => {
+            let mut out: Vec<&Place> = vec![&command.block];
+            for s in &command.segments {
+                out.extend(s.area.iter().map(|a| &a.place));
+                out.extend(s.keys.iter().map(|(a, _)| &a.place));
+            }
+            out.extend(command.options.iter().filter_map(|(_, v)| match v {
+                D::Area(a) => Some(&a.place),
+                _ => None,
+            }));
+            Some(out)
+        }
+        _ => None,
+    }
+}
+
 /// The places of [`uses`], each with only the bytes which the operation looks at. A MOVE which
 /// [`carries`] its bytes does not look at those of its sending item: their marks go with them to
 /// the receiving items instead, and only what its subscripts, reference modification and OCCURS
@@ -476,6 +586,28 @@ pub fn forgetting_uses(operation: &Operation) -> Vec<&Place> {
         Operation::String { .. } | Operation::Unstring { .. } | Operation::Tally { .. } | Operation::Replace { .. } | Operation::Convert { .. } => {
             crate::unknown::places(operation).unwrap_or_default()
         }
+        // EXEC SQL hands the values of its input host variables, with their indicators, to the
+        // database ("You use input host variables to pass data to the database", "Host Variables and
+        // Indicator Variables", Pro*COBOL Programmer's Guide 10.2, 2-5), and those which name its database (AT) or
+        // its runtime context (CONTEXT USE). Its output host variables (INTO) are not checked.
+        Operation::Sql(s) => {
+            let mut out = Vec::new();
+            let hosts = s.uses.iter().chain(s.context.as_ref()).chain(match &s.at {
+                Some(crate::SqlText::Host(h)) => Some(h),
+                _ => None,
+            });
+            for h in hosts {
+                match &h.value {
+                    crate::HostValue::Item(p) => place(p, &mut out),
+                    crate::HostValue::Varying { length, text } => {
+                        place(length, &mut out);
+                        place(text, &mut out);
+                    }
+                }
+                h.indicator.iter().for_each(|p| place(p, &mut out));
+            }
+            out
+        }
         _ => Vec::new(),
     }
 }
@@ -483,8 +615,14 @@ pub fn forgetting_uses(operation: &Operation) -> Vec<&Place> {
 /// The same for an end of a block: STOP RUN and the end of a program change nothing more. The
 /// marks which a MOVE carried are only in the program's own storage, which no other program uses
 /// (see [`carries`]).
+///
+/// An EXEC CICS command which does not call and an EXEC DLI command change only their data areas
+/// and what they set (`command_forgotten`), after [`end_sent`] was checked.
 pub fn end_forgotten(end: &End) -> Option<Vec<&Place>> {
-    matches!(end, End::Stop | End::Leave { .. }).then(Vec::new)
+    if matches!(end, End::Stop | End::Leave { .. }) {
+        return Some(Vec::new());
+    }
+    command_forgotten(end)
 }
 
 /// The storage whose marks are forgotten where all are, before an operation or an end which is not

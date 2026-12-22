@@ -1084,8 +1084,12 @@ impl<'a> Machine<'a> {
                 self.forget_called(end);
             }
         } else if !undefined::end_is_followed(end) {
-            if undefined::end_forgotten(end).is_none() {
-                self.forget_own();
+            if !self.undefined.is_empty() {
+                self.check_all(&undefined::end_sent(end))?;
+            }
+            match undefined::end_forgotten(end) {
+                None => self.forget_own(),
+                Some(places) => self.forget_places(places),
             }
         } else if !self.undefined.is_empty() {
             self.check_all(&undefined::end_uses(end))?;

@@ -465,3 +465,30 @@ fn what_the_description_needs() {
     assert!(result.unwrap_err().contains("EXEC DLI needs `ims`"));
 }
 
+
+/// EXEC DLI hands over the I/O area of ISRT, REPL, DLET and LOAD (FROM) and gets that of the GET
+/// commands (INTO) ("EXEC DLI commands", IMS Application Programming APIs). So passing bytes which a
+/// shorter record left undefined ("READ statement notes" of the Enterprise COBOL 6.4 Language
+/// Reference) with FROM is the error before the command, and INTO forgets the marks of its area.
+#[test]
+fn undefined_bytes_sent_by_exec_dli() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-dli-{}-undefined", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let main = |procedure: &str| {
+        let procedure = procedure.replace("DLI{", "EXEC DLI ").replace('}', " END-EXEC");
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO '{}/f' FILE STATUS S.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F RECORD VARYING FROM 1 TO 10 DEPENDING ON L.\n01 R PIC X(10).\n\
+             WORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 99.\n\
+             PROCEDURE DIVISION.\nOPEN OUTPUT F MOVE '005' TO R MOVE 3 TO L WRITE R CLOSE F OPEN INPUT F READ F.\n{procedure}\nSTOP RUN.\n",
+            folder.display()
+        )
+    };
+    let toml = format!("other-files = 'environment'\n[ims]\n[[ims.pcbs]]\ntype = 'io'\n{SHOP}");
+    let undefined = cobaltite_ir::undefined::message("R", "F");
+    let (out, result, _) = outcome(&toml, &main("DLI{ISRT SEGMENT(CUST) FROM(R)}. DISPLAY 'no'."));
+    assert_eq!((out.as_str(), result), ("", Err(undefined.clone())));
+    let (out, result, _) = outcome(&toml, &main("DLI{GU USING PCB(2) SEGMENT(CUST) INTO(R)}. DISPLAY R '|'."));
+    assert_eq!((out.as_str(), result), ("001ALICE  |\n", Ok(0)));
+    std::fs::remove_dir_all(&folder).unwrap();
+}
