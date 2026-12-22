@@ -8,7 +8,6 @@ stale: check with `pgrep` before trusting them.
 ## In use
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
-- T0159 runtime-engineer since 2026-12-23 00:55: check, backend tests, lsp_phases perf
 
 
 ## Log
@@ -251,3 +250,6 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 01:01 T0231 used 6 (check 0 warnings, rules/cobol/semantics/interp green, golden full 3/3; target/tmp+release deleted; box left up per PM)
 - 2026-12-23 01:06 merge-205 (batch 205) used 8 (green, main a4439ab93 pushed; targets of merge-205, t0231, t0161 removed; box left up: T0159 in use)
 - 2026-12-23 01:14 T0235 used 4 (box left up: T0159 in use)
+- 2026-12-23 01:19 T0159 used 24 (profile, fix, tests; target-fp and perf data removed; box left up)
+- 2026-12-23 01:26 merge-206 (batch 206) used 5 (green, main f4044dd38 pushed); down (In use empty, no cargo)
+- 2026-12-23 01:28 pm: box i-09f92088c3722ed0d verified terminated (launched 15:53Z). Round about 0.75 h, about $1.7 with tax: T0231, T0161, T0235 tests, T0159 profiling, batches 205 and 206 pushed (main f4044dd38).

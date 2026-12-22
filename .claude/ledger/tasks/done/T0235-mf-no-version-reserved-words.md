@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.4
 actual_min: 7
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0235-mf-no-version-words
 branch: t0235-mf-no-version-words
 depends: [T0161]
@@ -36,6 +36,8 @@ From the T0161 pre-review: cobaltite-rules/src/lib.rs:524 treats Micro Focus wit
 - 2026-12-23 01:14 grammar-engineer: EC2 (box up for T0159): check -p cobaltite-grammars --tests no warnings; grammars lib micro_focus 1/1 (new test ok); rules manual_pages 2/2; target/tmp deleted. Committed b627139b0. progress 100%.
 
 - 2026-12-23 01:15 reviewer: b627139b0 pass. LANGLEVEL page (~E4ZeWhLTSvyOkPcN7EanA, main reference/) reads 23 = 10.0, 24 = 11.0 or later, default LANGLEVEL"24"; test matches code (versioned MF -> 12.0/table 11.0, MF_LEVELS 24 -> 12.0, with_outside keeps version, FORMAT absent from 11.0.txt, at 7 in OC4.1.txt); en/zh/ja agree, CJK spacing ok; no other doc keeps the 'words of 22 / no 12.0' claim (grep docs/). No findings.
+
+- 2026-12-23 01:26 merged in batch 206 (merge f4044dd38, main pushed); full merge test green: check 0 warnings, 2677 passed/0 failed in 212 binaries, golden full 0, NIST Java 380/383/382, compiled 392/403/403
 
 ## Result
 

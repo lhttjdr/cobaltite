@@ -1,0 +1,32 @@
+---
+id: T0237
+title: "OpenESQL GEN-SQLCA: a generated SQLCA in the data division"
+owner: procobol-engineer
+priority: medium
+size: M
+estimate_h: 2.0
+actual_min: 0
+progress: 0
+state: planned
+worktree:
+branch:
+depends: [T0234]
+claims: [crates/cobaltite-semantics/src/resolve.rs (SQLCA names), cobaltite-ir SQL area, cobaltite-java SQL]
+evidence: [tasks/T0234-openesql-remaining-options.md Notes; page GUID-F3AFCCF2 vs error COBES0003 to be read closely first]
+commits: []
+updated: 2026-12-23
+---
+
+## Brief
+
+Split from T0234. Implement GEN-SQLCA (OpenESQL generates the SQLCA when the program declares none) or refuse it with the page. Read GUID-F3AFCCF2 and COBES0003 first: they appear to conflict; record the reading in evidence.md. Semantics name resolution (resolve.rs), IR and Java (cross-check). Tests naming the pages; docs en/zh/ja; compatibility. Start after T0159 and T0234 are merged.
+
+## Time
+
+## Log
+
+- 2026-12-23 pm: created from T0234 Needs (author estimate 2-3 h; raw 2.5 x 0.8).
+
+## Result
+
+## Notes for others

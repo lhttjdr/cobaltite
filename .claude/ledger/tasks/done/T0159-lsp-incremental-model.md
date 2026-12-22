@@ -5,16 +5,17 @@ owner: runtime-engineer
 priority: medium
 size: L
 estimate_h: 3.0
-actual_min: 6
-progress: 35
-state: running
+actual_min: 31
+progress: 100
+finished: 2026-12-23 01:20
+state: merged
 worktree: ../koopa-rs-t0159-lsp-incremental-model
 branch: t0159-lsp-incremental-model
 depends: [T0148]
 claims: [cobaltite-backend Worker::model / index_parsed, crates/cobaltite-semantics (model phase, not build.rs pictures/currency_literal), cobaltite-backend index.rs, docs/performance.md, apps/cobaltite-lsp/examples/lsp_phases.rs]
 evidence: [tasks/T0148-lsp-edit-latency.md Result; docs/performance.md "Language server: latency per edit"]
-commits: []
-updated: 2026-12-23 00:40
+commits: [c98c2c17d]
+updated: 2026-12-23 01:20
 ---
 
 ## Brief
@@ -25,7 +26,7 @@ After T0158 the model rebuild is 43% of edit latency at 10k and 62% at 30k. Desi
 
 - 2026-12-23 00:34 → 00:37 runtime-engineer (3 min)
 - 2026-12-23 00:37 → 00:40 runtime-engineer (3 min)
-- 2026-12-23 00:55 → (open) runtime-engineer
+- 2026-12-23 00:55 → 01:20 runtime-engineer (25 min)
 
 ## Log
 
@@ -46,10 +47,23 @@ After T0158 the model rebuild is 43% of edit latency at 10k and 62% at 30k. Desi
 - 2026-12-23 01:06 runtime-engineer: fix: Resolver.procedure_names (HashSet<&str> of the program's procedure names, made once a program; resolve cannot add procedures), `contains(name_of(..))`. resolve at 30k 1,145 -> 98 ms (3k 7.7, 10k 30: linear). Test cobaltite-semantics tests/model.rs whenever_labels_of_pro_cobol (both branches, G 8-15/8-17). lsp_phases.rs: "model" hash (FNV of JSON of names definitions/uses/messages + index entry without row).
 - 2026-12-23 01:10 runtime-engineer: equality: before (HEAD resolve.rs) vs after binaries on all 14 corpus programs, open + edited version: messages, owners and model hash identical (14/14 "same"); before model 1,921/2,099 ms vs after 1,032/1,261 at 30k.
 - 2026-12-23 01:12 runtime-engineer: EC2 -p cobaltite-semantics -p cobaltite-backend -p cobaltite-lsp --no-fail-fast --locked: 26 result lines, all ok, 0 failed; whenever_labels_of_pro_cobol ok; check 0 warnings. Remaining superlinear part: uses::analyze (Judge::remarks: after() BFS per item and per CALL step memo, O(steps x calls)), ~380 ms at 30k: left as follow-up (algorithmic change, not a lookup). progress 75%.
+- 2026-12-23 01:19 runtime-engineer: latency after (lsp_latency.py 3 rounds, box idle): 460-465 / 945-1,026 / 2,639-3,012 ms; docs en/zh/ja written; manual_pages 2/2; check 0 warnings; commit c98c2c17d; box: target-fp, perf data, latwork, target/tmp removed; ec2.md line removed, box left up (PM). progress 100%.
+- 2026-12-23 01:21 reviewer: c98c2c17d PASS. procedure_names gives exactly the old answers (same string compare over the same program's procedures; Resolver holds &Model so they cannot change during the walk; per-program set keeps nested programs, sections+paragraphs, duplicates, case). Tests whenever_labels_of_pro_cobol and the Owners test fine; en/zh/ja agree with Log numbers. Nits: lsp_phases.rs:22-24 comment reflow leaves a short dangling line; doc 1.06-1.14 s vs Log 1,145 ms (rounding).
+
+- 2026-12-23 01:26 merged in batch 206 (merge f4044dd38, main pushed); full merge test green: check 0 warnings, 2677 passed/0 failed in 212 binaries, golden full 0, NIST Java 380/383/382, compiled 392/403/403
 
 ## Result
 
-### Uncommitted in the worktree (for the box round)
+### Final (2026-12-23 01:20)
+
+- Commit c98c2c17d on t0159-lsp-incremental-model: crates/cobaltite-semantics/src/resolve.rs (Resolver.procedure_names), crates/cobaltite-semantics/tests/model.rs (whenever_labels_of_pro_cobol), crates/cobaltite-backend/src/index.rs (Owners test for by_cics, DECLARATIVES, class methods), apps/cobaltite-lsp/examples/lsp_phases.rs ("model" hash), docs/{,zh/,ja/}performance.md (new section "Language server: the semantic model (2026-12-23)", next-steps item 1, T0158 evidence bullet).
+- Cause found: resolve.rs:153 went through all procedures, with name_of per comparison, for every name in every Pro*COBOL EXEC SQL (quadratic, 15% of lsp_phases at 30k). Suspects 1, 2, 4-8 not hot enough to matter in the profile; analysis_uncertain() false (analyze_by once).
+- Model (lsp_phases, same box, before -> after): 3k 82-88 -> 74-79 ms, 10k 398-456 -> 295-382, 30k 1,921-2,242 -> 1,043-1,360. Equality: 14/14 corpus programs, opened + edited: same messages, owners and model hash.
+- Server latency after (lsp_latency.py, 3 rounds, medians of places): 460-465 / 945-1,026 / 2,639-3,012 ms (2026-12-22: 442-459 / 952-1,039 / 3,087-3,314; parse slower on this box run, 938-1,003 vs 753-840 at 30k). tools/ai-loop/report/lsp-latency.{md,json} not updated (outside claims).
+- Tests (EC2): -p cobaltite-semantics -p cobaltite-backend -p cobaltite-lsp --no-fail-fast --locked: 26 result lines, 0 failed; -p cobaltite-rules --test manual_pages 2/2; cargo check --locked --workspace --tests: 0 warnings.
+- Open (follow-up task proposed): uses::analyze stays superlinear, 16/78/378 ms: Judge::remarks walks the flow (after()) from each step that passes an item, memoised per step: O(steps x calls). Needs a reachability structure (e.g. SCC condensation + bitsets), M. The incremental model of the brief was not built (findings 1-3).
+
+### Before the box round (history)
 
 - crates/cobaltite-backend/src/index.rs: new test `the_program_of_calls_by_cics_in_declaratives_and_in_methods` + helper `callers`.
 - docs/performance.md, docs/zh/performance.md, docs/ja/performance.md: the "Same result" bullet of "Language server: latency per edit".
@@ -100,3 +114,4 @@ API for T0161: unchanged (Worker::model, names(), index_parsed() untouched).
 - From T0158 review (tasks/T0158-lsp-program-of.md Log 04:42): add Owners tests for calls started by CICS (by_cics), OO classes/methods and declaratives; reword performance.md:80 (en/zh/ja) so the unit test, not the uncommitted old lsp_phases, is the evidence; call() still scans every call per CALL (small).
 - 2026-12-23 pm: estimate 2 h raw x 0.8 = 1.6 h; dispatched (box down; write uncommitted, pre-review, test in the next box round with T0231). T0159 and T0161 run in parallel: T0161 reads the model through its existing API only, T0159 owns Worker::model/index_parsed.
 - 2026-12-23 pm: option 1 chosen; claims widened incl. lsp_phases.rs; re-estimated 3.0 h (author 2.5-4 h, profiling on the box). Waits for the next box round after T0231 commits.
+- 2026-12-23 pm: review passed (nits only: lsp_phases.rs:22-24 comment reflow, 1.06-1.14 s vs 1,145 ms rounding — left as is). ready-to-merge, batch 206.
