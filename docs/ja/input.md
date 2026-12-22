@@ -137,6 +137,29 @@ IBM 方言では、マルチバイト文字（ソースの符号化で 2 バイ�
 
 一つのプログラムのソースのエンコーディングが異なるとき、`cobaltite java` はそれを拒否します。すべてのソースのリテラルを一つのエンコーディングで変換するからです。
 
+リテラルが与える名前は、ソースのエンコーディングにおけるそのリテラルの文字であり、ソースに書かれたプログラム名と同じです。`--encoding Shift_JIS` で読んだソースの `ENTRY "日本語"` は入口点 日本語 です。
+
+- 対象は ENTRY（HRLHLHPDF902）、EXTERNAL データ、METHOD-ID（HRLHLHOOXT07）、CLASS-CONTROL のクラスのファイル、クラスの Java 名、EXEC CICS の MAP、MAPNAME が作る名前（HRCDRHCDIR8X）です。
+- CALL や CANCEL の national リテラルも、ソースのエンコーディングで渡します。
+- 入口点の名前の 127 バイトの上限（HRPGRHPROG03）は、ソースのエンコーディングのバイトで数えます。漢字 60 文字は Shift_JIS では 120 バイト、UTF-8 では 180 バイトです。
+- `CHARSET"EBCDIC"` では、名前は EBCDIC リテラルの ASCII 文字で、CALL と同じです（HRCDRHCDIR1T）。ASCII 以外のバイトは拒否します。名前の中でそれがどの文字かを述べたページはありません（HRCDRHCDIR1T と Server Express 2.0 の prnals 8.11 を確認）。
+- MAPNAME で拒否するもの：PROGRAM-ID、ENTRY、CALL、CANCEL の、ASCII 以外の文字を含み 8 バイトを超える名前。MAPNAME は「先頭 8 文字」を残しますが、2 バイトの文字を 1 文字と数えるか 2 と数えるかを述べたページはありません（Visual COBOL 11.0 の HRCDRHCDIR8X、Object COBOL 4.1 と Server Express 2.0 から 5.0 の cyadir）。8 バイト以下の名前はどちらでも同じです。
+- UTF-8 でないソースの national リテラル（`N"…"`）はその文字です。中間表現への変換が内部エラーで止まることはなくなりました。
+- 中間表現への変換時に拒否するもの：エンコーディングの文字でないバイトを含む名前。16 進リテラルで起こりえます。`ENTRY X"81FD": bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read`。
+- テストファイル `crates/cobaltite-interp/tests/names_in_source_encoding.rs`（Shift_JIS と EUC-JP）。
+
+`cobaltite run` は、プログラムが実行時に与える名前もソースのエンコーディングで読みます。`CALL "日本語"` も、N に 日本語 が入っているときの `CALL N` も、プログラム 日本語 を見つけます。
+
+- 対象は CALL と CANCEL（プログラムまたは入口点）、INVOKE（メソッド）、ASSIGN のファイル名、環境変数の名前と値、"respondsTo"、"implements"、Callback と SortedCollection のメソッドが受け取る名前、ENABLE と DISABLE の KEY です。
+- UNIX では、ファイル名はプログラムのバイトのままファイルシステムに渡します。Shift_JIS の `ASSIGN "データ.txt"` は、UTF-8 の名前ではなく、名前が X'8366815B835E2E747874' のファイルを開きます。Windows ではファイルシステムに文字を渡します。バイトの検査は変わらず、エンコーディングの文字でないバイトは拒否します。
+- プログラムが環境変数に設定したパス（Micro Focus のファイル名マッピングが読みます。BKFHFHNAMEU002）も同じです。実行環境から来たパスは、名前の残りとバイトとして連結します。
+- UNIX では環境変数の名前と値もバイトです。`DISPLAY "dd_日本" UPON ENVIRONMENT-NAME`、ACCEPT FROM ENVIRONMENT、ファイル名マッピングが探す変数（`dd_` と要素、COBDATA、MFEXTMAP、COBDIR）は、プログラムのバイトを使います。COBDATA のフォルダ（HRENRHENVV01）はこのバイトで探し、mfextmap.dat（BKFHFHNAMES016、BKFHFHNAMES017）もこのバイトで読みます。mfextmap.dat の内容もバイトです。Windows では名前は UTF-8 なので、mfextmap.dat も UTF-8 として照合します。
+- 区切り文字、`$`、実行時構成の引用符とエスケープ文字（`filename_quote_char`、`filename_escape_char`）、大文字小文字を区別しない英字は、そのエンコーディングの文字の先頭でだけ認識します。Shift_JIS の文字の 2 バイト目（表 の X'5C' や タ の X'5E' など）はどれにもなりません。
+- 文が何かをする前に拒否するもの：エンコーディングの文字でないバイトを含む名前。たとえば Shift_JIS の `CALL X"81FD"` は `not supported: the name of the program: bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read` となります。メッセージには項目（`the name of the program in N`）や、環境変数とファイルも示します。
+- コンパイルしたプログラム（`cobaltite compile`）も同じように読み、同じ名前を同じメッセージで拒否します。ソースのエンコーディングはプログラムに入ります。テストケースは `apps/cobaltite-cli/tests/compile` の `names-shift-jis-mf`（日本語の PROGRAM-ID と ENTRY の、リテラルと項目による CALL と CANCEL、ASSIGN のファイル）と `names-shift-jis-oo-mf`（日本語の METHOD-ID の INVOKE、クラスのファイル）です。
+- 未対応：CD の領域にあるキューと端末の名前（通信モジュールはまだ UTF-8 として渡します）、`cobaltite java`。
+- テストファイル `crates/cobaltite-interp/tests/run_time_names_in_source_encoding.rs`（Shift_JIS と EUC-JP）。
+
 ## キー
 
 `keys` には、画面に対する各 `ACCEPT` で打ち込まれる内容を書きます。画面は `--dialect MF` に[あり](compatibility.md#micro-focus-の画面)、`--dialect GC` にも[あります](compatibility.md#gnucobol-の画面)：

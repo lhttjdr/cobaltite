@@ -137,6 +137,29 @@ WS-RATE = 1.0825
 
 同一程序的源文件编码不同时，`cobaltite java` 会拒绝，因为它把所有源文件的字面量按同一种编码转换。
 
+由字面量给出的名字，是该字面量在源文件编码中的字符，与源文件中写的程序名相同。用 `--encoding Shift_JIS` 读入的源文件中，`ENTRY "日本語"` 就是入口点 日本語。
+
+- 适用于 ENTRY（HRLHLHPDF902）、EXTERNAL 数据、METHOD-ID（HRLHLHOOXT07）、CLASS-CONTROL 中类的文件、类的 Java 名、EXEC CICS 的 MAP，以及 MAPNAME 生成的名字（HRCDRHCDIR8X）。
+- CALL 或 CANCEL 中的国家字面量同样按源文件编码传递。
+- 入口点名字 127 字节的上限（HRPGRHPROG03）按源文件编码的字节计数：60 个汉字在 Shift_JIS 中是 120 字节，在 UTF-8 中是 180 字节。
+- 使用 `CHARSET"EBCDIC"` 时，名字是 EBCDIC 字面量对应的 ASCII 字符，与 CALL 的处理相同（HRCDRHCDIR1T）。ASCII 以外的字节被拒绝：没有页面说明它们在名字中是什么字符（查阅了 HRCDRHCDIR1T 和 Server Express 2.0 的 prnals 8.11）。
+- 使用 MAPNAME 时拒绝：PROGRAM-ID、ENTRY、CALL 和 CANCEL 中含 ASCII 以外字符且超过 8 字节的名字。MAPNAME 保留“前八个字符”，没有页面说明双字节字符算一个还是两个（Visual COBOL 11.0 的 HRCDRHCDIR8X；Object COBOL 4.1 和 Server Express 2.0 到 5.0 的 cyadir）。8 字节以内的名字两种算法结果相同。
+- 源文件不是 UTF-8 时，国家字面量（`N"…"`）是它的字符；降级时不再因内部错误而中止。
+- 降级（lowering）时拒绝：含有不是该编码字符的字节的名字，如十六进制字面量可能给出的：`ENTRY X"81FD": bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read`。
+- 测试文件 `crates/cobaltite-interp/tests/names_in_source_encoding.rs`（Shift_JIS 和 EUC-JP）。
+
+`cobaltite run` 在运行时也按源文件编码读取程序给出的名字，因此 `CALL "日本語"`，或 N 中存有 日本語 时的 `CALL N`，都能找到程序 日本語。
+
+- 适用于 CALL 和 CANCEL（程序或入口点）、INVOKE（方法）、ASSIGN 中文件的名字、环境变量的名字和值、"respondsTo"、"implements" 以及 Callback 和 SortedCollection 的方法所取的名字，以及 ENABLE 和 DISABLE 的 KEY。
+- 在 UNIX 上，文件名按程序的字节原样交给文件系统：Shift_JIS 的 `ASSIGN "データ.txt"` 打开名字为 X'8366815B835E2E747874' 的文件，而不是 UTF-8 的名字。在 Windows 上文件系统得到的是字符。字节仍会被检查：不是该编码字符的字节会被拒绝。
+- 程序在环境变量中设置的路径（Micro Focus 的文件名映射会读取它，BKFHFHNAMEU002）也一样。来自运行环境的路径与名字的其余部分按字节拼接。
+- 在 UNIX 上，环境变量的名字和值也是字节：`DISPLAY "dd_日本" UPON ENVIRONMENT-NAME`、ACCEPT FROM ENVIRONMENT，以及文件名映射查找的变量（`dd_` 加元素、COBDATA、MFEXTMAP、COBDIR）都使用程序的字节。COBDATA 的各个文件夹（HRENRHENVV01）按这些字节探测，mfextmap.dat（BKFHFHNAMES016、BKFHFHNAMES017）也按这些字节读取，其内容同样是字节。在 Windows 上名字是 UTF-8，因此那里的 mfextmap.dat 按 UTF-8 匹配。
+- 分隔符、`$`、运行时配置中的引号和转义字符（`filename_quote_char`、`filename_escape_char`）以及忽略大小写的字母，只在该编码的字符开头处识别：Shift_JIS 字符的第二个字节，例如 表 的 X'5C' 或 タ 的 X'5E'，都不算。
+- 在语句执行任何操作之前拒绝：含有不是该编码字符的字节的名字，例如 Shift_JIS 中的 `CALL X"81FD"`：`not supported: the name of the program: bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read`。消息中会指出数据项（`the name of the program in N`），以及环境变量和文件。
+- 编译后的程序（`cobaltite compile`）以同样方式读取，并以同样的消息拒绝同样的名字：源文件的编码写入程序中。测试用例为 `apps/cobaltite-cli/tests/compile` 中的 `names-shift-jis-mf`（以字面量和数据项对日文 PROGRAM-ID 和 ENTRY 的 CALL 与 CANCEL，ASSIGN 中的文件）和 `names-shift-jis-oo-mf`（日文 METHOD-ID 的 INVOKE，类的文件）。
+- 尚未支持：CD 区域中队列和终端的名字（通信模块仍按 UTF-8 传递）；`cobaltite java`。
+- 测试文件 `crates/cobaltite-interp/tests/run_time_names_in_source_encoding.rs`（Shift_JIS 和 EUC-JP）。
+
 ## 按键
 
 `keys` 给出屏幕上每个 `ACCEPT` 所键入的内容；`--dialect MF` [支持屏幕](compatibility.md#micro-focus-的屏幕)，`--dialect GC` [也支持](compatibility.md#gnucobol-的屏幕)：

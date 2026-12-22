@@ -141,6 +141,29 @@ Refused, as the bytes of the source are then not known:
 
 `cobaltite java` refuses sources of one program with different encodings, as it lowers the literals of all in one.
 
+A name which a literal gives is the characters of the literal in the encoding of the source, the same as the program names written there. `ENTRY "日本語"` in a source read with `--encoding Shift_JIS` is the entry point 日本語.
+
+- This holds for ENTRY (HRLHLHPDF902), EXTERNAL data, METHOD-ID (HRLHLHOOXT07), the file of a class in CLASS-CONTROL, the Java name of a class, the MAP of EXEC CICS, and the name which MAPNAME makes (HRCDRHCDIR8X).
+- A national literal in CALL or CANCEL is passed in the encoding of the source too.
+- The limit of 127 bytes for the name of an entry point (HRPGRHPROG03) counts the bytes in the encoding of the source: 60 kanji are 120 bytes in Shift_JIS, but 180 in UTF-8.
+- With `CHARSET"EBCDIC"` the name is the ASCII characters of the EBCDIC literal, as CALL takes it (HRCDRHCDIR1T). Bytes beyond ASCII are refused: no page tells which characters they are in a name (HRCDRHCDIR1T and prnals 8.11 of Server Express 2.0 were read).
+- Refused with MAPNAME: a name of characters other than ASCII in more than 8 bytes, in PROGRAM-ID, ENTRY, CALL and CANCEL. MAPNAME keeps the "first eight characters", and no page tells whether a character of two bytes counts as one or as two (HRCDRHCDIR8X of Visual COBOL 11.0; cyadir of Object COBOL 4.1 and Server Express 2.0 to 5.0). A name of 8 bytes or less is the same either way.
+- A national literal (`N"…"`) in a source which is not UTF-8 is its characters; it no longer stops the lowering with an internal error.
+- Refused when the program is lowered: a name with bytes which are no character of the encoding, as a hexadecimal literal can give: `ENTRY X"81FD": bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read`.
+- Test file `crates/cobaltite-interp/tests/names_in_source_encoding.rs` (Shift_JIS and EUC-JP).
+
+`cobaltite run` reads the names which a program gives at run time in the encoding of its source too, so `CALL "日本語"` or `CALL N` with N holding 日本語 finds the program 日本語.
+
+- This holds for CALL and CANCEL (a program or an entry point), INVOKE (a method), the name of a file in ASSIGN, the name and the value of an environment variable, the names which "respondsTo", "implements" and the methods of Callback and SortedCollection take, and the KEY of ENABLE and DISABLE.
+- The name of a file goes to the file system as the bytes of the program on UNIX, unchanged: Shift_JIS `ASSIGN "データ.txt"` opens the file whose name is X'8366815B835E2E747874', not the UTF-8 name. On Windows the file system gets the characters. The bytes are still checked: those of no character of the encoding are refused.
+- So is a path which the program sets in an environment variable, which the filename mapping of Micro Focus reads (BKFHFHNAMEU002). A path from the environment of the run is joined to the rest of the name as bytes.
+- The names and values of environment variables are bytes on UNIX too: `DISPLAY "dd_日本" UPON ENVIRONMENT-NAME`, ACCEPT FROM ENVIRONMENT and the variables which the filename mapping looks up (`dd_` and the element, COBDATA, MFEXTMAP, COBDIR) have the bytes of the program. The folders of COBDATA (HRENRHENVV01) are probed, and mfextmap.dat (BKFHFHNAMES016, BKFHFHNAMES017) is read, with these bytes, and the contents of mfextmap.dat are bytes as well. On Windows the names are UTF-8, so mfextmap.dat is matched as UTF-8 there.
+- Separators, `$`, the quote and the escape of the run-time configuration (`filename_quote_char`, `filename_escape_char`) and the letters whose case is ignored are found only where a character of the encoding starts: the second byte of a character of Shift_JIS, such as the X'5C' of 表 or the X'5E' of タ, is none of them.
+- Refused before the statement does anything: a name with bytes which are no character of the encoding, such as `CALL X"81FD"` in Shift_JIS: `not supported: the name of the program: bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read`. An item is named in the message (`the name of the program in N`), and so are the variable and the file.
+- Compiled programs (`cobaltite compile`) read them the same way and refuse the same names with the same message: the encoding of the source goes into the program. Test cases `names-shift-jis-mf` (CALL and CANCEL of a PROGRAM-ID and an ENTRY in Japanese, by literal and by item, a file in ASSIGN) and `names-shift-jis-oo-mf` (INVOKE of a METHOD-ID in Japanese, the file of a class) in `apps/cobaltite-cli/tests/compile`.
+- Not yet: the names of queues and terminals in the area of a CD, which the communication module passes on as UTF-8; `cobaltite java`.
+- Test file `crates/cobaltite-interp/tests/run_time_names_in_source_encoding.rs` (Shift_JIS and EUC-JP).
+
 ## Keys
 
 `keys` has what is typed for each `ACCEPT` on the screen, which `--dialect MF`

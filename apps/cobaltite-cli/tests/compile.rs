@@ -8,7 +8,8 @@
 //! names more sources, in this folder, which both get after `<name>.cbl`, in that order. `<name>.env` has
 //! environment variables for both, a `NAME=value` on each line, `@` in the value being the folder where it runs and
 //! `{programs}` this folder of the programs. Each line of `<name>.shows` is in what `run` shows (its exit
-//! code, output and messages); with `!` before it, it is not.
+//! code, output and messages); with `!` before it, it is not. On UNIX each line of `<name>.disk`, hexadecimal bytes,
+//! is the name of a file which it writes, as the system has it.
 //! Needs clang, as `tests/native` tells; without it the tests are skipped.
 
 mod native;
@@ -46,6 +47,18 @@ fn args(name: &str) -> Vec<String> {
 
 fn shown(o: &Output) -> String {
     format!("exit {:?}\n--- out\n{}--- errors\n{}", o.status.code(), String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))
+}
+
+/// On UNIX, the first name in `<name>.disk`, hexadecimal bytes on each line, which no file in `folder` has: the names
+/// of files go to the system as the bytes of the program (docs/input.md, "The encoding of the source").
+fn names_on_disk(name: &str, folder: &Path) -> Option<String> {
+    let text = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.disk"))).ok()?;
+    if !cfg!(unix) {
+        return None;
+    }
+    let there: Vec<Vec<u8>> = fs::read_dir(folder).unwrap().flatten().map(|e| e.file_name().as_encoded_bytes().to_vec()).collect();
+    let hex = |line: &str| (0..line.len()).step_by(2).map(|i| u8::from_str_radix(&line[i..i + 2], 16).unwrap()).collect::<Vec<u8>>();
+    text.lines().map(str::trim).filter(|l| !l.is_empty()).find(|l| !there.contains(&hex(l))).map(String::from)
 }
 
 /// The files in a folder, with what they have.
@@ -136,6 +149,8 @@ fn compiled_differs(name: &str, work: &Path, options: &[String]) -> Option<Strin
         return Some(format!("{name}: run\n{ran}\ncompiled\n{executed}"));
     } else if files(&folders[0]) != files(&folders[1]) {
         return Some(format!("{name}: the files which it wrote differ, in {}", work.join(name).display()));
+    } else if let Some(missing) = names_on_disk(name, &folders[0]) {
+        return Some(format!("{name}: there is no file whose name has the bytes {missing}"));
     }
     None
 }

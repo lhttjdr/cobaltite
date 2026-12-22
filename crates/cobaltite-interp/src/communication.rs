@@ -107,7 +107,8 @@ impl Machine<'_> {
 
     pub(crate) fn switch_paths(&mut self, cd: usize, on: bool, paths: PathKind, key: &Operand) -> Result1<()> {
         let (direction, area) = self.described_area(cd)?;
-        let key = String::from_utf8_lossy(&self.characters(key, 1)?).into_owned();
+        // The password is in the characters of the source, as a name.
+        let key = self.name_in_source(&self.characters(key, 1)?, "the KEY of ENABLE or DISABLE")?;
         let answer = self.ask(self.terminals.switch(self.key(cd), direction, &self.memory[area.clone()], on, paths, key))?;
         self.terminals.switched(self.key(cd), direction, &mut self.memory[area], &answer);
         Ok(())

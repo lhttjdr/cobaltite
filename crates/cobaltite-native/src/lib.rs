@@ -85,6 +85,9 @@ type Connector = Connection<Option<Work>>;
 /// What a run of compiled programs has.
 pub struct Ctx {
     meta: Meta,
+    /// The name which `cbl_called` gives, of a program which is only described, in the encoding of
+    /// the source, as the names in items are.
+    called_name: Vec<u8>,
     input: Box<dyn BufRead>,
     out: Box<dyn Write>,
     errors: Box<dyn Write>,
@@ -248,6 +251,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     let arguments = described.as_ref().and_then(|d| d.description.arguments.clone()).unwrap_or(arguments);
     let ctx = Ctx {
         meta,
+        called_name: Vec::new(),
         input: Box::new(io::stdin().lock()),
         out,
         errors,
@@ -1340,11 +1344,40 @@ impl Ctx {
     }
 
     /// Where the file is, a path or a device of Micro Focus, or the status of OPEN if it cannot be found out, as
-    /// `located` of the interpreter.
+    /// `located` of the interpreter: `cobaltite_runtime::files::assigned_os_path`, with the bytes of the program on
+    /// UNIX.
     fn located(&mut self, file: u32, areas: &Areas) -> Result<Result<PathBuf, files::Device>, files::Status> {
-        let name = self.assigned_name(areas);
+        let (bytes, name) = self.assigned_name(file, areas);
         let mapping = self.meta.files[file as usize].mapping;
-        match self.described_file(&name).map_or_else(|| files::assigned_path(&name, mapping, |n| self.changed.variable(n)), Ok) {
+        if let Some(path) = self.described_file(&name) {
+            return Ok(Ok(path));
+        }
+        let file_name = &self.meta.files[file as usize].name;
+        // The value of a variable which the program has set is in the encoding of the source too, as
+        // in the interpreter.
+        let refused = std::cell::RefCell::new(None);
+        let value = |n: &[u8]| {
+            let decode = |bytes: &[u8]| {
+                let n = self.shown_os_name(n);
+                self.name_in_source(bytes, &format!("the value of the environment variable {n}, which gives the file {file_name}"))
+            };
+            self.changed.os_value(n, decode).unwrap_or_else(|why| {
+                refused.borrow_mut().get_or_insert(why);
+                None
+            })
+        };
+        // On UNIX the names are the bytes of the program, whose characters the decoder of the encoding tells; on
+        // Windows UTF-8.
+        let system = if cfg!(unix) { self.meta.source_encoding.as_deref() } else { None };
+        let starts = |b: &[u8]| cobaltite_core::util::character_starts_with(b, system);
+        let bytes_of = |c: char| cobaltite_core::util::encode_with(&c.to_string(), system).ok();
+        let shown = |b: &[u8]| self.shown_os_name(b);
+        let names = files::SystemNames { starts: &starts, bytes_of: &bytes_of, shown: &shown };
+        let located = files::assigned_os_path(&cobaltite_runtime::outside::os_name(&bytes, &name), mapping, &value, &names);
+        if let Some(why) = refused.into_inner() {
+            self.fail(&why);
+        }
+        match located {
             Ok(path) => Ok(Ok(path)),
             Err(files::Unlocated::Device(device)) => Ok(Err(device)),
             Err(files::Unlocated::Status(status)) => Err(status),
@@ -1385,21 +1418,38 @@ impl Ctx {
         }
     }
 
-    /// Where the file is, for messages: the name it is assigned to if that cannot be found out.
+    /// Where the file is, for messages: the name it is assigned to if that cannot be found out. A path of the system
+    /// is shown in the characters of the encoding of the source, as in the interpreter.
     fn path(&mut self, file: u32, areas: &Areas) -> PathBuf {
         match self.located(file, areas) {
-            Ok(Ok(path)) => path,
-            _ => self.assigned_name(areas).into(),
+            Ok(Ok(path)) => self.shown_path(path),
+            _ => self.assigned_name(file, areas).1.into(),
         }
     }
 
-    fn assigned_name(&mut self, areas: &Areas) -> String {
+    #[cfg(unix)]
+    fn shown_path(&self, path: PathBuf) -> PathBuf {
+        use std::os::unix::ffi::OsStrExt;
+        self.shown_os_name(path.as_os_str().as_bytes()).into()
+    }
+
+    #[cfg(not(unix))]
+    fn shown_path(&self, path: PathBuf) -> PathBuf {
+        path
+    }
+
+    /// The bytes of the name a file is assigned to, without the spaces and NULs at the end, and its characters in
+    /// the encoding of the source: bytes which are no character of it end the run, never U+FFFD, with which another
+    /// file would be opened.
+    fn assigned_name(&mut self, file: u32, areas: &Areas) -> (Vec<u8>, String) {
         let (ptr, len) = self.reached(Some(areas), areas.assigned as *mut u8, areas.assigned_length, &areas.assigned_reach);
         // SAFETY: the program gives the area of the name with its length.
         let name = unsafe { bytes(ptr, len) };
         // The name is in the characters of the run unit (8.11.1 of prnals).
         let name = cobaltite_runtime::charset::to_ascii_bytes(name);
-        String::from_utf8_lossy(&name).trim_end_matches([' ', '\0']).to_string()
+        let name = cobaltite_runtime::outside::trimmed_name(&name).to_vec();
+        let characters = self.decoded_name(&name, |c| format!("the name to which the file {} is assigned", c.meta.files[file as usize].name));
+        (name, characters)
     }
 
     /// As `done` of the interpreter.

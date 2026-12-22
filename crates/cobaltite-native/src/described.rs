@@ -172,12 +172,13 @@ impl Ctx {
 
     /// The value of an environment variable which no program has set: that of the
     /// description, if there is one.
-    pub(crate) fn variable_outside(&self, name: &str) -> Result<Option<Vec<u8>>, String> {
+    pub(crate) fn variable_outside(&self, name: &[u8]) -> Result<Option<Vec<u8>>, String> {
+        let shown = self.shown_os_name(name);
         match self.description() {
-            None => Ok(cobaltite_runtime::outside::variable(name).map(|v| v.to_string_lossy().into_owned().into_bytes())),
-            Some(d) => match d.environment.iter().find(|(n, _)| cobaltite_runtime::outside::is_same_variable(n, name)) {
+            None => cobaltite_runtime::outside::os_variable(name),
+            Some(d) => match d.environment.iter().find(|(n, _)| cobaltite_runtime::outside::is_same_variable(n, &shown)) {
                 Some((_, value)) => Ok(value.clone().map(String::into_bytes)),
-                None => Err(cobaltite_runtime::outside::not_described(name)),
+                None => Err(cobaltite_runtime::outside::not_described(&shown)),
             },
         }
     }
@@ -417,7 +418,7 @@ pub const RETURNS_ITEM: u32 = 2;
 /// [`RETURNS_NONE`] or one of the others, with the name of the item in [`crate::Meta::texts`].
 #[no_mangle]
 pub unsafe extern "C" fn cbl_described(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, returning: u32, returning_name: u32) -> bool {
-    let name = crate::programs::name_in(name, len);
+    let name = crate::programs::name_in(ctx, name, len);
     let has_case = ctx.meta.programs[caller as usize].rules.program_names.has_case();
     let returning_name = ctx.meta.texts[returning_name as usize].clone();
     let how = match returning {

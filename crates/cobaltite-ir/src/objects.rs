@@ -264,7 +264,7 @@ impl<'a> Lowerer<'a> {
                 let Some(at) = children.iter().position(is_it) else { continue };
                 let Some(literal) = children[at + 1..].iter().find(|n| n.is_node_named("literal")) else { return unsupported(&p) };
                 return match l.literal(literal)? {
-                    Operand::Text(t) if !t.is_empty() => Ok(String::from_utf8_lossy(&t).to_lowercase()),
+                    Operand::Text(t) if !t.is_empty() => Ok(l.name_of(&t, "the file of the class", literal)?.to_lowercase()),
                     _ => error(literal, format!("not supported: {}, as the file of a class", text_of(literal))),
                 };
             }
@@ -281,7 +281,7 @@ impl<'a> Lowerer<'a> {
         let Some(specifier) = specifiers.iter().find(is_it) else { return Ok(derived_name(word)) };
         let Some(literal) = specifier.child_named("literal") else { return Ok(derived_name(word)) };
         let name = match self.literal(&literal)? {
-            Operand::Text(t) => String::from_utf8_lossy(&t).into_owned(),
+            Operand::Text(t) => self.name_of(&t, "the class of Java", &literal)?,
             _ => return unsupported(&literal),
         };
         if name.starts_with("jobjectArray") || name.is_empty() {
@@ -399,7 +399,7 @@ impl<'a> Lowerer<'a> {
         }
         let name = match nodes(&heading).as_slice() {
             [literal] if literal.is_node_named("alphanumericLiteral") => match self.literal(literal)? {
-                Operand::Text(t) => String::from_utf8_lossy(&t).into_owned(),
+                Operand::Text(t) => self.name_of(&t, "METHOD-ID", literal)?,
                 Operand::National(t) => String::from_utf8_lossy(&cobaltite_runtime::characters_of_national(&t).map_err(|_| self.wrong(&heading))?).into_owned(),
                 _ => return unsupported(literal),
             },
@@ -440,7 +440,7 @@ impl<'a> Lowerer<'a> {
         self.within_parameter_types(self.parameters.len(), heading)?;
         let name = match nodes(heading).as_slice() {
             [literal] if literal.is_node_named("alphanumericLiteral") => match self.literal(literal)? {
-                Operand::Text(t) => String::from_utf8_lossy(&t).into_owned(),
+                Operand::Text(t) => self.name_of(&t, "METHOD-ID", literal)?,
                 _ => return unsupported(literal),
             },
             [name] if name.is_node_named("name") => text_of(name).trim().to_string(),

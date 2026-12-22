@@ -95,7 +95,7 @@ impl Ctx {
         if message.len() > 30 {
             return wrong(format!("not supported: a name of {} characters for {which}, as \"the maximum message length is 30 characters\" and the pages do not tell what happens to a longer one", message.len()));
         }
-        Ok(String::from_utf8_lossy(message).into_owned())
+        self.name_in_source(message, &format!("the name which {name} gives to {which}"))
     }
 
     /// Where an object reference is which a Callback or entryCallback passes on: BY

@@ -34,18 +34,28 @@ impl Lowerer<'_> {
             Operand::Text(t) => t,
             _ => return error(literal, "the name of an entry point is not to be numeric (HRLHLHPDF902)"),
         };
+        // The bytes are those of the characters in the encoding of the source, which a CALL with a
+        // literal of the same characters passes: the name is these characters, and the bytes which
+        // are no character of it are refused.
+        let text = self.name_of(&name, "ENTRY", literal)?;
         // MAPNAME changes the names of ENTRY in the outermost programs as those of the programs and
         // of CALL with a literal (HRCDRHCDIR8X); as the name is changed already, not_cut does not
         // refuse it, as it does the name of CANCEL.
-        let name = match self.program.settings.maps_names {
-            true => cobaltite_rules::options::mapped_name(String::from_utf8_lossy(&name).trim_matches([' ', '\0'])).into_bytes(),
-            false => name,
+        let (text, name) = match self.program.settings.maps_names {
+            true => {
+                self.refuses_mapname(&self.bytes_of_name(&text, "ENTRY", literal)?, &text, "ENTRY", literal)?;
+                let mapped = cobaltite_rules::options::mapped_name(text.trim_matches([' ', '\0']));
+                let bytes = self.bytes_of_name(&mapped, "ENTRY", literal)?;
+                (mapped, bytes)
+            }
+            false if self.is_ebcdic() => (text.clone(), text.into_bytes()),
+            false => (text, name),
         };
         let Operand::Text(name) = self.not_cut(Operand::Text(name), s, "ENTRY")? else { unreachable!("a literal stays one") };
-        let text = String::from_utf8_lossy(&name).trim_end().to_string();
+        let text = text.trim_end().to_string();
         // The names of all entry points are cut to 127 bytes (HRPGRHPROG03): what a CALL of a longer
-        // name then finds is not told.
-        if text.len() > 127 {
+        // name then finds is not told. These are the bytes in the encoding of the source.
+        if name.trim_ascii_end().len() > 127 {
             return error(s, format!("not supported: ENTRY {text}, a name of more than 127 bytes, which is cut to 127 bytes (HRPGRHPROG03), so that it is not known what a CALL of the whole name finds"));
         }
         let name = self.rules.program_names.defined(&text, true);
