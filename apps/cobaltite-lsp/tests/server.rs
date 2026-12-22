@@ -897,4 +897,13 @@ fn byte_order_mark_of_utf8_in_a_shift_jis_project_guid_8d8bb85b() {
     assert_eq!(has(&found, "bytes X'FF' are no character of UTF-8, by the byte order mark of the file"), ["3:8-3:9"], "{found:#?}");
     assert!(has(&found, "the editor reads").is_empty(), "{found:#?}");
     e.stop();
+
+    // The byte order mark of UTF-16 in a project in Shift_JIS: the file is refused, naming the mark.
+    let units: Vec<u8> = program.encode_utf16().flat_map(u16::to_le_bytes).collect();
+    std::fs::write(f.0.join("src/ENC.cbl"), [&b"\xFF\xFE"[..], &units[..]].concat()).unwrap();
+    let e = Editor::new(Some(&f), json!({}));
+    e.open(&uri, program);
+    let found = e.diagnostics(&uri).1;
+    assert_eq!(has(&found, "the byte order mark of UTF-16LE"), ["0:0-0:31"], "{found:#?}");
+    e.stop();
 }

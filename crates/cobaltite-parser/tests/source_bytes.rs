@@ -173,3 +173,28 @@ fn bad_bytes_of_a_copybook_with_a_byte_order_mark_guid_8d8bb85b() {
     let said: Vec<String> = r.warnings.iter().map(|w| w.to_string()).collect();
     assert!(said.iter().any(|w| w.contains("bytes X'FF' are no character of UTF-8")), "{said:?}");
 }
+
+/// A program file with the byte order mark of UTF-8 under sources in Shift_JIS is a program in UTF-8 (GUID-8D8BB85B):
+/// its codes are UTF-8, while its copybook without the mark is read in Shift_JIS, the encoding of the sources, with the
+/// codes of Shift_JIS, and told as a file of another encoding than the program for its literal.
+#[test]
+fn program_with_a_byte_order_mark_is_utf8_guid_8d8bb85b() {
+    let program = concat(&[b"\xEF\xBB\xBF", "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 A PIC X(6) VALUE '漢字'.\n           COPY BOOK.\n       PROCEDURE DIVISION.\n           STOP RUN.\n".as_bytes()]);
+    let book = concat(&[b"       01 D PIC X(4) VALUE '", KOU_NEC, KOU_IBM, b"'.\n"]);
+    let f = Folder::new("bom-program", &[("P.cbl", program), ("BOOK.cpy", book)]);
+    let r = parse_shift_jis(&f);
+    assert!(r.valid, "{:?}", r.errors);
+    let texts: Vec<String> = r.tree.as_ref().unwrap().tokens().iter().map(|t| t.text().to_string()).collect();
+    assert!(texts.iter().any(|t| t == "'漢字'") && texts.iter().any(|t| t == "'\u{7E8A}\u{7E8A}'"), "{texts:?}");
+    let files: Vec<_> = r.source_bytes.files().map(|(name, codes)| (name.map(|n| n.rsplit(['/', '\\']).next().unwrap_or(n).to_string()), codes.encoding().map(str::to_string))).collect();
+    assert!(files.contains(&(Some("P.cbl".to_string()), Some("UTF-8".to_string()))), "{files:?}");
+    assert!(files.contains(&(Some("BOOK.cpy".to_string()), Some("Shift_JIS".to_string()))), "{files:?}");
+    let kou = codes_of(&r, '\u{7E8A}');
+    assert_eq!(kou.first().map(|(_, c)| c.clone()), Some(vec![KOU_NEC.to_vec(), KOU_IBM.to_vec()]), "{kou:?}");
+    let said: Vec<String> = r.warnings.iter().map(|w| w.to_string()).collect();
+    assert!(!said.iter().any(|w| w.contains("are no character of")), "{said:?}");
+    let sources = "characters other than ASCII in a copybook which is read in Shift_JIS, the encoding of the sources, as it has no byte order mark, while the program is read in UTF-8";
+    assert_eq!(said.iter().filter(|w| w.contains(sources)).count(), 1, "{said:?}");
+    // The program file itself is no file of another encoding.
+    assert!(!said.iter().any(|w| w.contains("P.cbl") && w.contains("not supported when executing")), "{said:?}");
+}

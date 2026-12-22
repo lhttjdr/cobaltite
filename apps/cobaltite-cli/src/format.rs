@@ -107,6 +107,10 @@ pub fn format_bytes_with(
     cuts_ctrl_z: bool,
     style: &Style,
 ) -> Result<Vec<u8>, Refusal> {
+    // A byte order mark of UTF-16 under another encoding is refused, as the parser refuses it.
+    if let Some(why) = cobaltite_core::util::byte_order_mark_refused(bytes, encoding) {
+        return Err(Refusal::NotEncoded(why));
+    }
     let mark = if bytes.starts_with(b"\xEF\xBB\xBF") { 3 } else { 0 };
     // A byte order mark of UTF-8 makes the file UTF-8, whatever the encoding of the sources (GUID-8D8BB85B), as
     // the parser reads it (cobaltite_core::util::read_source_file_checked).

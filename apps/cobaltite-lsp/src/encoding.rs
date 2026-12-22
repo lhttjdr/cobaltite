@@ -33,7 +33,15 @@ pub fn diagnostics(source: &str, text: &Text, resource: &str, settings: &ParserS
     let mut out = Vec::new();
     // A document which was never saved has no bytes to compare.
     let Ok(bytes) = std::fs::read(resource) else { return fffd(source, text, encoding, false, &[]) };
-    let Ok((read, bad)) = read_source_checked(resource, settings) else { return fffd(source, text, encoding, false, &[]) };
+    let (read, bad) = match read_source_checked(resource, settings) {
+        Ok(read) => read,
+        // A file which is not read, as one with the byte order mark of UTF-16 under another encoding: why.
+        Err(e) => {
+            out.push(diagnostic(text.range(0, text.line_end(0, usize::MAX)), Severity::Error, e.message));
+            out.extend(fffd(source, text, encoding, false, &[]));
+            return out;
+        }
+    };
     // A byte order mark of UTF-8 makes the file UTF-8, whatever the encoding of the project (GUID-8D8BB85B), and the
     // reader reads it so.
     let marked = bytes.starts_with(b"\xEF\xBB\xBF") && !cobaltite_core::util::is_utf8(Some(encoding));

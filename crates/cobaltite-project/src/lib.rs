@@ -92,11 +92,17 @@ impl Project {
         let wanted = environment_encoding()?;
         let own = self.gives_encoding(path)?;
         (!same_encoding(&own, &wanted)).then(|| {
-            format!(
-                "{} is read in {own}, the encoding which {} gives it, not in {wanted} of COBALTITE_ENCODING",
-                path.display(),
-                self.root.join(FILE_NAME).display()
-            )
+            let toml = self.root.join(FILE_NAME);
+            match cobaltite_core::util::has_byte_order_mark(path) == Some(true) && !cobaltite_core::util::is_utf8(Some(&own)) {
+                // The mark makes the file UTF-8 (GUID-8D8BB85B); the encoding of the project is that of its copybooks.
+                true => format!(
+                    "{} is read in UTF-8 by its byte order mark (GUID-8D8BB85B), and its copybooks without one in {own}, the \
+                     encoding which {} gives it, not in {wanted} of COBALTITE_ENCODING",
+                    path.display(),
+                    toml.display()
+                ),
+                false => format!("{} is read in {own}, the encoding which {} gives it, not in {wanted} of COBALTITE_ENCODING", path.display(), toml.display()),
+            }
         })
     }
 

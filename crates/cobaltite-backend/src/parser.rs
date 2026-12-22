@@ -153,6 +153,8 @@ impl GrammarParser {
 
 impl Parser for GrammarParser {
     fn parse(&self, text: &str, path: &str, opts: &ParseOptions, kept: Option<&mut KeptParse>) -> ParseOutcome {
+        // A program file with the byte order mark of UTF-8 is a program in UTF-8 (GUID-8D8BB85B).
+        let _marked = cobaltite_parser::bad_bytes::MarkedProgram::enter(Some(std::path::Path::new(path)));
         let grammars = &*self.grammars;
         let rule_name = if opts.copybook { "copybook" } else { "compilationGroup" };
         let Some(rule) = grammars.rule(cobaltite_grammars::COBOL, rule_name) else {

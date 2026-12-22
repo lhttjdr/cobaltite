@@ -239,24 +239,73 @@ fn copybook_with_a_byte_order_mark_under_a_shift_jis_program_guid_8d8bb85b() {
     assert!(d["output"].as_str().unwrap_or_default().contains("RAN"), "{d}");
 }
 
-/// The program file itself with the byte order mark of UTF-8 in a project in Shift_JIS: read in UTF-8 (its bytes are
-/// no bad bytes); characters other than ASCII in its program text are refused when executing, as the encoding of the
-/// program is that of the project (GUID-8D8BB85B).
+/// The program file itself with the byte order mark of UTF-8 in a project in Shift_JIS: the mark overrides
+/// SOURCE-ENCODING for it (GUID-8D8BB85B), so the program is read, checked and run in UTF-8, its literals UTF-8. Its
+/// copybooks without the mark are still read in Shift_JIS, the encoding of the sources: with characters other than
+/// ASCII in program text they are files of another encoding than the program (as with an `[[override]]`), refused
+/// when executing; only in a comment, or with a mark of their own, they run. Bad bytes of the program are named as
+/// bytes of UTF-8, by its mark, and COBALTITE_ENCODING is told against the mark.
 #[test]
 fn program_with_a_byte_order_mark_guid_8d8bb85b() {
-    let program = |text: &str| {
-        let lines = format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n      *{}\n       PROCEDURE DIVISION.\n           DISPLAY '{text}'.\n           STOP RUN.\n", "漢字");
+    let program = |text: &str, copy: bool| {
+        let copy = if copy { "       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n           COPY BOOK.\n" } else { "" };
+        let lines = format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n      *漢字\n{copy}       PROCEDURE DIVISION.\n           DISPLAY '{text}'.\n           STOP RUN.\n");
         [MARK, lines.as_bytes()].concat()
     };
-    let f = Folder::new("bom-program", &[("P.cbl", program("RAN")), ("cobaltite.toml", project("Shift_JIS", None))]);
-    let d = document(&f.0, &["run", "--json", "--project", ".", "P.cbl"]);
-    assert_eq!(bad_bytes(&d), 0, "{d}");
-    assert!(d["output"].as_str().unwrap_or_default().contains("RAN"), "{d}");
-    std::fs::write(f.0.join("P.cbl"), program("RAN漢字")).unwrap();
+    let f = Folder::new("bom-program", &[("P.cbl", program("RAN漢字", false)), ("cobaltite.toml", project("Shift_JIS", None))]);
     let d = document(&f.0, &["check", "--json", "--project", ".", "P.cbl"]);
     assert_eq!(bad_bytes(&d), 0, "{d}");
-    assert!(texts(&d).iter().any(|(s, t)| s == "warning" && t.contains(MARKED)), "{d}");
+    assert!(!texts(&d).iter().any(|(_, t)| t.contains(MARKED) || t.contains("not supported")), "{d}");
     let d = document(&f.0, &["run", "--json", "--project", ".", "P.cbl"]);
-    assert!(texts(&d).iter().any(|(s, t)| s == "error" && t.contains(MARKED)), "{d}");
+    assert!(d["output"].as_str().unwrap_or_default().contains("RAN漢字"), "{d}");
+    assert_eq!(d["exit"], json!(0), "{d}");
+
+    // A copybook without the mark, in Shift_JIS: only in a comment it runs, read in Shift_JIS (no bad bytes).
+    let book = |text: &[u8]| [&b"      *"[..], text, b"\n       01 B PIC X VALUE 'B'.\n"].concat();
+    std::fs::write(f.0.join("P.cbl"), program("RAN漢字", true)).unwrap();
+    std::fs::create_dir_all(f.0.join("copy")).unwrap();
+    std::fs::write(f.0.join("copy/BOOK.cpy"), book(&kanji("Shift_JIS")[..8])).unwrap();
+    let d = document(&f.0, &["run", "--json", "--project", ".", "P.cbl"]);
+    assert_eq!(bad_bytes(&d), 0, "{d}");
+    assert!(d["output"].as_str().unwrap_or_default().contains("RAN漢字"), "{d}");
+    // With the kanji of Shift_JIS in a literal it is not executed.
+    std::fs::write(f.0.join("copy/BOOK.cpy"), copybook_with_literal("Shift_JIS")).unwrap();
+    let sources = "not supported when executing: characters other than ASCII in a copybook which is read in Shift_JIS, the encoding of the sources, as it has no byte order mark, while the program is read in UTF-8";
+    let d = document(&f.0, &["check", "--json", "--project", ".", "P.cbl"]);
+    assert_eq!(bad_bytes(&d), 0, "{d}");
+    assert!(texts(&d).iter().any(|(s, t)| s == "warning" && t.contains(sources)), "{d}");
+    let d = document(&f.0, &["run", "--json", "--project", ".", "P.cbl"]);
+    assert!(texts(&d).iter().any(|(s, t)| s == "error" && t.contains(sources)), "{d}");
     assert_ne!(d["exit"], json!(0), "{d}");
+    // With a mark of its own the copybook is UTF-8 too, and the program runs.
+    std::fs::write(f.0.join("copy/BOOK.cpy"), [MARK, b"       01 B PIC X(6) VALUE '", "漢字".as_bytes(), b"'.\n"].concat()).unwrap();
+    let d = document(&f.0, &["run", "--json", "--project", ".", "P.cbl"]);
+    assert!(!texts(&d).iter().any(|(_, t)| t.contains("not supported")), "{d}");
+    assert!(d["output"].as_str().unwrap_or_default().contains("RAN漢字"), "{d}");
+
+    // Bytes of the program which are no character of UTF-8, named by its mark.
+    let mut bytes = program("RAN", false);
+    let at = bytes.windows(2).position(|w| w == b"*\xE6").unwrap() + 1;
+    bytes.insert(at, 0xFF);
+    std::fs::write(f.0.join("P.cbl"), bytes).unwrap();
+    let d = document(&f.0, &["check", "--json", "--project", ".", "P.cbl"]);
+    assert_eq!(bad_bytes(&d), 1, "{d}");
+    assert!(texts(&d).iter().any(|(_, t)| t.contains("bytes X'FF' are no character of UTF-8, the encoding of the file by its byte order mark (GUID-8D8BB85B)")), "{d}");
+
+    // COBALTITE_ENCODING against the project names the mark.
+    std::fs::write(f.0.join("P.cbl"), program("RAN", false)).unwrap();
+    let (_, errors, _) = with_environment(&f.0, &["check", "--json", "--project", ".", "P.cbl"], Some("EUC-JP"));
+    assert!(errors.contains("is read in UTF-8 by its byte order mark (GUID-8D8BB85B), and its copybooks without one in Shift_JIS") && errors.contains("not in EUC-JP of COBALTITE_ENCODING"), "{errors}");
+}
+
+/// A file which begins with the byte order mark of UTF-16 (X'FFFE', X'FEFF') would be UTF-16 for Micro Focus
+/// (GUID-8D8BB85B); read in another encoding it is refused, naming the mark, not read as text which it is not.
+#[test]
+fn byte_order_mark_of_utf16_is_refused_guid_8d8bb85b() {
+    for (mark, name) in [(&b"\xFF\xFE"[..], "UTF-16LE"), (&b"\xFE\xFF"[..], "UTF-16BE")] {
+        let f = Folder::new("utf16-mark", &[("P.cbl", [mark, PROGRAM].concat()), ("copy/BOOK.cpy", b"       01 B PIC X.\n".to_vec()), ("cobaltite.toml", project("Shift_JIS", None))]);
+        let (out, errors, code) = cobaltite(&f.0, &["check", "--project", ".", "P.cbl"]);
+        assert_ne!(code, Some(0), "{out} {errors}");
+        assert!(format!("{out}{errors}").contains(&format!("the byte order mark of {name}, which makes it {name} for Micro Focus")), "{out} {errors}");
+    }
 }

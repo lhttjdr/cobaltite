@@ -12,6 +12,7 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
+use cobaltite_cobol::util::OwnEncoding;
 use cobaltite_cobol::CobolProject;
 use cobaltite_core::data::tokens;
 use cobaltite_core::sources::{canonical_name, line_endings, LineSplitter, Source, SourceBytes, Unseen};
@@ -58,6 +59,37 @@ impl MemberBytes {
             }));
         }
         Ok(text)
+    }
+}
+
+/// While it lives, this thread parses a program file which began with the byte order mark of UTF-8 as a program in
+/// UTF-8: the mark overrides SOURCE-ENCODING for the file (GUID-8D8BB85B of Visual COBOL 11.0), whose literals are so
+/// UTF-8, while its copybooks without the mark are still read in the encoding of the sources, as files of an
+/// encoding of their own ([`cobaltite_cobol::util::OwnEncoding::OfTheSources`]). Nothing where the file was not read
+/// with the mark ([`cobaltite_core::util::was_read_with_byte_order_mark`]) or the sources are UTF-8 anyway.
+pub struct MarkedProgram(Option<(Option<String>, Option<String>)>);
+
+impl MarkedProgram {
+    pub fn enter(file: Option<&Path>) -> MarkedProgram {
+        let source = cobaltite_core::util::source_encoding();
+        if !file.is_some_and(cobaltite_core::util::was_read_with_byte_order_mark) || cobaltite_core::util::is_utf8(source.as_deref()) {
+            return MarkedProgram(None);
+        }
+        let before = cobaltite_core::util::thread_source_encoding();
+        // UTF-8 is known.
+        let _ = cobaltite_core::util::set_thread_source_encoding(Some("UTF-8"));
+        let members = cobaltite_cobol::util::set_thread_members_encoding(source);
+        MarkedProgram(Some((before, members)))
+    }
+}
+
+impl Drop for MarkedProgram {
+    fn drop(&mut self) {
+        if let Some((before, members)) = self.0.take() {
+            // It was set before, so it is known.
+            let _ = cobaltite_core::util::set_thread_source_encoding(before.as_deref());
+            cobaltite_cobol::util::set_thread_members_encoding(members);
+        }
     }
 }
 
@@ -110,15 +142,23 @@ pub fn encoding_read() -> String {
 
 /// The text of the message for bad bytes, without their place.
 pub fn message(bad: &BadSourceBytes, encoding: &str) -> String {
-    format!(
-        "bytes X'{}' are no character of {encoding}, the encoding of the sources (--encoding, or `encoding` of the project)",
-        bad.bad.hex()
-    )
+    format!("bytes X'{}' are no character of {encoding}{OF_THE_SOURCES}", bad.bad.hex())
 }
 
-/// Whether a message of the parser is one of [`message`]: for the ID which `--json` gives it.
+/// What [`message`] says of the encoding.
+const OF_THE_SOURCES: &str = ", the encoding of the sources (--encoding, or `encoding` of the project)";
+
+/// What [`message_of_marked`] says of the encoding.
+const BY_THE_MARK: &str = ", the encoding of the file by its byte order mark (GUID-8D8BB85B)";
+
+/// As [`message`], for bytes of a file which began with the byte order mark of UTF-8 and so is read in UTF-8.
+pub fn message_of_marked(bad: &BadSourceBytes) -> String {
+    format!("bytes X'{}' are no character of UTF-8{BY_THE_MARK}", bad.bad.hex())
+}
+
+/// Whether a message of the parser is one of [`message`] or [`message_of_marked`]: for the ID which `--json` gives it.
 pub fn is_message(text: &str) -> bool {
-    text.contains("bytes X'") && text.contains("' are no character of ") && text.contains(", the encoding of the sources (--encoding, or `encoding` of the project)")
+    text.contains("bytes X'") && text.contains("' are no character of ") && (text.contains(OF_THE_SOURCES) || text.contains(BY_THE_MARK))
 }
 
 /// What [`sorted`] puts after the message of bytes in a comment.
@@ -148,9 +188,9 @@ pub struct BadByteTokens {
     seen: Vec<(TokenRef, bool)>,
     /// The first token of program text with a character other than ASCII of each file which is read in
     /// an encoding of its own: see [`BadByteTokens::in_own_encoding`].
-    own: Vec<(Rc<str>, String, TokenRef)>,
+    own: Vec<Own>,
     /// The files which have an encoding of their own, with it, and those which have none.
-    files: Vec<(Rc<str>, Option<String>)>,
+    files: Vec<(Rc<str>, Option<(String, OwnEncoding)>)>,
 }
 
 impl BadByteTokens {
@@ -173,40 +213,47 @@ impl BadByteTokens {
         let own = match self.files.iter().find(|(f, _)| f == file) {
             Some((_, own)) => own.clone(),
             None => {
-                let own = cobaltite_cobol::util::own_file_encoding(Some(file));
+                let own = cobaltite_cobol::util::own_file_encoding_why(Some(file));
                 self.files.push((file.clone(), own.clone()));
                 own
             }
         };
-        if let Some(own) = own.filter(|_| !self.own.iter().any(|(f, _, _)| f == file)) {
-            self.own.push((file.clone(), own, t.clone()));
+        if let Some((own, why)) = own.filter(|_| !self.own.iter().any(|o| &o.file == file)) {
+            self.own.push(Own { file: file.clone(), encoding: own, why, program: encoding_read(), token: t.clone() });
         }
     }
 
-    /// The problems of files read in an encoding of their own, other than that of the source (an
-    /// `[[override]]` of a project for a copybook, or the byte order mark of UTF-8 of a file), which have
+    /// The problems of files read in an encoding of their own, other than that of the program, which have
     /// characters other than ASCII in program text: a program with them is not executed. Their text is
     /// decoded from the encoding of the file, and a literal would get the bytes of that text in the
     /// encoding of the program, not those of the file. The compilers copy the text of a copybook as it is:
     /// Micro Focus reads all files of a compilation in the one SOURCE-ENCODING, which a byte order mark of
-    /// a file overrides (GUID-8D8BB85B of Visual COBOL 11.0); no manual tells of a copybook in another
-    /// encoding, nor what a compilation in one encoding makes of the literals of a file whose mark makes it
-    /// UTF-8. One for each such file, at its first such token.
+    /// a file overrides for that file (GUID-8D8BB85B of Visual COBOL 11.0); no manual tells of a copybook in
+    /// another encoding, nor what a compilation makes of the literals of a file whose encoding is not that of
+    /// the program. Such files are: a copybook with an `[[override]]` of a project; one which begins with the
+    /// byte order mark of UTF-8 under a program in another encoding; one without the mark under a program file
+    /// which has it, which is read in UTF-8. One for each such file, at its first such token.
     pub fn in_own_encoding(&self) -> Vec<(TokenRef, String)> {
-        let program = encoding_read();
         self.own
             .iter()
-            .map(|(file, own, t)| {
+            .map(|Own { file, encoding: own, why, program, token: t }| {
                 let line = t.start().linenumber;
-                let text = match cobaltite_cobol::util::by_byte_order_mark(file) {
-                    true => format!(
+                let text = match why {
+                    OwnEncoding::ByteOrderMark => format!(
                         "{file}: line {line}: not supported when executing: characters other than ASCII in a file which is read in {own}, \
                          by its byte order mark, while the program is read in {program}: a byte order mark overrides SOURCE-ENCODING \
                          for its file (Micro Focus, GUID-8D8BB85B), but no manual tells what the literals of such a file are in a \
                          compilation in another encoding, and Cobaltite would convert them into {program}; save the file in the encoding \
                          of the program without the mark, or give the program the encoding {own}"
                     ),
-                    false => format!(
+                    OwnEncoding::OfTheSources => format!(
+                        "{file}: line {line}: not supported when executing: characters other than ASCII in a copybook which is read in {own}, \
+                         the encoding of the sources, as it has no byte order mark, while the program is read in {program} by the byte order \
+                         mark of its file: the mark overrides SOURCE-ENCODING for its file alone (Micro Focus, GUID-8D8BB85B), and no manual \
+                         tells what the literals of a copybook in another encoding are; give the copybook the byte order mark of UTF-8 and \
+                         save it in UTF-8, or the program file the encoding {own} without the mark"
+                    ),
+                    OwnEncoding::Project => format!(
                         "{file}: line {line}: not supported when executing: characters other than ASCII in a copybook which is read in {own}, \
                          its encoding in the project ([[override]] of cobaltite.toml), while the program is read in {program}: Cobaltite would \
                          convert its literals into {program}, which no compiler does (the encoding of a compilation is one, SOURCE-ENCODING of \
@@ -218,6 +265,16 @@ impl BadByteTokens {
             })
             .collect()
     }
+}
+
+/// A file read in an encoding of its own with characters other than ASCII in program text
+/// ([`BadByteTokens::in_own_encoding`]): its encoding, why it has it, that of the program, and its first such token.
+struct Own {
+    file: Rc<str>,
+    encoding: String,
+    why: OwnEncoding,
+    program: String,
+    token: TokenRef,
 }
 
 impl Source for BadByteTokens {
@@ -310,9 +367,14 @@ pub fn placed(mut splitter: LineSplitter, text: &str, bad: &[BadSourceBytes]) ->
     let mut wanted: Vec<(usize, usize)> = indexes.iter().enumerate().filter_map(|(i, at)| at.map(|at| (at, i))).collect();
     wanted.sort_unstable();
     let mut next = 0;
+    // The file of the tokens: one which began with the byte order mark of UTF-8 was read in UTF-8 (GUID-8D8BB85B).
+    let mut file: Option<Rc<str>> = None;
     while next < wanted.len() {
         let Some(d) = splitter.next() else { break };
         let Data::Token(t) = d else { continue };
+        if file.is_none() {
+            file = t.start().resource().cloned();
+        }
         if t.has_tag(Tag::END_OF_LINE) {
             continue;
         }
@@ -326,11 +388,13 @@ pub fn placed(mut splitter: LineSplitter, text: &str, bad: &[BadSourceBytes]) ->
             next += 1;
         }
     }
+    let marked = file.is_some_and(|f| cobaltite_core::util::was_read_with_byte_order_mark(Path::new(&*f)));
+    let told = |b: &BadSourceBytes| if marked { message_of_marked(b) } else { message(b, &encoding) };
     bad.iter()
         .zip(tokens_at)
         .map(|(b, token)| match token {
-            Some(t) => (Some(t), message(b, &encoding)),
-            None => (None, format!("line {}, character {}: {}", b.line, b.column, message(b, &encoding))),
+            Some(t) => (Some(t), told(b)),
+            None => (None, format!("line {}, character {}: {}", b.line, b.column, told(b))),
         })
         .collect()
 }

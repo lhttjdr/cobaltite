@@ -149,7 +149,8 @@ impl Reader<'_> {
                 if !strict.is_empty() {
                     return Ok(None);
                 }
-                let encoding = cobaltite_core::util::source_encoding().unwrap_or_default();
+                // UTF-8 for a file with the byte order mark of UTF-8, which overrides SOURCE-ENCODING (GUID-8D8BB85B).
+                let encoding = cobaltite_core::util::program_encoding(file, &cobaltite_core::util::source_encoding().unwrap_or_default());
                 Ok(Some(Source { tree: tree.clone(), rules: o.rules.clone(), utf8: is_utf8(&encoding), encoding: encoding.trim().to_lowercase(), hirdb: o.sql == Some(Precompiler::HiRdb), pro_cobol: o.sql == Some(Precompiler::Oracle), open_esql: o.sql == Some(Precompiler::OpenEsql), oracle: o.oracle, directives: o.directives.clone(), byte_order_mark: cobaltite_core::util::has_byte_order_mark(file) }))
             }
             Reader::Project(project, session, options, target) => {
@@ -195,7 +196,9 @@ impl Reader<'_> {
                     sink.error(&text, "syntax", ids::SYNTAX_UNPARSABLE, &text, |p| p.file(file));
                     return Ok(None);
                 };
-                Ok(Some(Source { tree, rules, utf8: is_utf8(&settings.encoding), encoding: settings.encoding.trim().to_lowercase(), hirdb: settings.sql == SqlPrecompiler::HiRdb, pro_cobol: settings.sql == SqlPrecompiler::Oracle, open_esql: settings.sql == SqlPrecompiler::OpenEsql, oracle, directives, byte_order_mark: cobaltite_core::util::has_byte_order_mark(file) }))
+                // UTF-8 for a file with the byte order mark of UTF-8, which overrides SOURCE-ENCODING (GUID-8D8BB85B).
+                let encoding = cobaltite_core::util::program_encoding(file, &settings.encoding);
+                Ok(Some(Source { tree, rules, utf8: is_utf8(&encoding), encoding: encoding.trim().to_lowercase(), hirdb: settings.sql == SqlPrecompiler::HiRdb, pro_cobol: settings.sql == SqlPrecompiler::Oracle, open_esql: settings.sql == SqlPrecompiler::OpenEsql, oracle, directives, byte_order_mark: cobaltite_core::util::has_byte_order_mark(file) }))
             }
         }
     }

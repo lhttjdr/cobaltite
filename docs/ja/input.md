@@ -191,14 +191,15 @@ IBM 方言では、マルチバイト文字（ソースの符号化で 2 バイ�
 
 **UTF-8 のバイト順マークはそのファイルを UTF-8 にします。** バイト X'EFBBBF' で始まるプログラム、copybook、メンバーは、プロジェクトのエンコーディング、`--encoding`、`[[override]]` が何であっても UTF-8 で読みます。桁は UTF-8 のバイトで数えます。Micro Focus の `SOURCE-ENCODING` は "can be overridden if the source file includes a Unicode byte order mark (BOM) for UTF-8, UTF-16" です（GUID-8D8BB85B、Visual COBOL 11.0。`eY4vVVGe4sV0CftO_viVtA`、12.0）。
 
-- 各ファイルは自身のマークに従います。マークのないプログラムの下のマーク付き copybook は UTF-8 で、プログラムは自身のエンコーディングのままです。
+- マーク付きのプログラムファイルは UTF-8 のプログラムです。`check`、`run`、`compile`、`java` はそれを UTF-8 として読み、実行し、リテラルは `SOURCE-ENCODING"UTF8"` と同じく UTF-8 です。
+- マークはそのファイル自身にだけ効きます。マークのない copybook はソースのエンコーディングで読みます。
+- ファイルとそのプログラムがこのように食い違うとき、そのファイルのプログラムテキストにある ASCII 以外の文字は、`[[override]]` を持つ copybook（上記）と同じく実行時に拒否します。そのようなリテラルが何になるかを述べたマニュアルはありません。マークのないプログラムの下のマーク付き copybook も、マーク付きプログラムファイルの下のマークのない copybook も同様です。コメントは数えません。解析と `check` は警告します。両方にマークを付けるか、どちらにも付けないでください。
 - ソースがもともと UTF-8 なら、マークは何も変えません。
-- そのファイルは独自のエンコーディングを持つファイル（上記）として扱います。実行時、プログラムが別のエンコーディングで読まれるなら、そのプログラムテキストの ASCII 以外の文字は拒否します。そのようなコンパイルでリテラルがどうなるかを述べたマニュアルはありません。コメントは数えません。解析と `check` は警告します。プログラムファイル自体も同様です。プログラムのエンコーディングはプロジェクトのものだからです。実行するにはプログラムに UTF-8 を指定してください。
-- UTF-8 の文字でないバイトは UTF-8 のものとして報告し、言語サーバーはバイト順マークを示します。
+- UTF-8 の文字でないバイトは "no character of UTF-8, the encoding of the file by its byte order mark" と報告します。
 - `cobaltite format` はそのファイルを UTF-8 で読み書きし、マークを保ちます。
-- 言語サーバーはエディターと同じようにファイルを読むので、差異を報告しません。また、`cobaltite.toml` がファイルに与えるエンコーディングと異なる `COBALTITE_ENCODING` を、コマンドラインが標準エラー出力に出すのと同様に、ドキュメントの 1 行目で報告します。
-- 未対応：Micro Focus も挙げる UTF-16 のバイト順マーク（X'FFFE'、X'FEFF'）。そのファイルはプロジェクトのエンコーディングで読みます。
-- テスト：`byte_order_mark_makes_a_file_utf8_guid_8d8bb85b`（crates/cobaltite-core）、`copybook_with_a_byte_order_mark_is_utf8_guid_8d8bb85b`、`bad_bytes_of_a_copybook_with_a_byte_order_mark_guid_8d8bb85b`（crates/cobaltite-parser/tests/source_bytes.rs）、`copybook_with_a_byte_order_mark_under_a_shift_jis_program_guid_8d8bb85b`、`program_with_a_byte_order_mark_guid_8d8bb85b`（apps/cobaltite-cli/tests/project_encoding.rs）、`a_byte_order_mark_keeps_utf8_under_shift_jis_guid_8d8bb85b`（apps/cobaltite-cli/tests/format.rs）、`byte_order_mark_of_utf8_in_a_shift_jis_project_guid_8d8bb85b`（apps/cobaltite-lsp/tests/server.rs）、`cobaltite_encoding_against_the_project`（apps/cobaltite-lsp/tests/environment.rs）。
+- 言語サーバーはエディターと同じようにファイルを読むので、差異を報告しません。また、`cobaltite.toml` がファイルに与えるエンコーディングと異なる `COBALTITE_ENCODING` を、コマンドラインが標準エラー出力に出すのと同様に、ドキュメントの 1 行目で報告します。マーク付きのファイルでは、メッセージがそれを示します。
+- UTF-16 のバイト順マーク（リトルエンディアン X'FFFE'、ビッグエンディアン X'FEFF'）で始まるファイルは、マークを示して拒否します。ただし、もともとその UTF-16 で読む場合（`--encoding` または `encoding`）は、マークをテキストから除きます。Micro Focus はそれを UTF-16 で読みます。別のエンコーディングで読むと、テキストでないバイトをテキストにしてしまいます。
+- テスト：`byte_order_mark_makes_a_file_utf8_guid_8d8bb85b`、`byte_order_mark_of_utf16_guid_8d8bb85b`（crates/cobaltite-core）、`copybook_with_a_byte_order_mark_is_utf8_guid_8d8bb85b`、`bad_bytes_of_a_copybook_with_a_byte_order_mark_guid_8d8bb85b`、`program_with_a_byte_order_mark_is_utf8_guid_8d8bb85b`（crates/cobaltite-parser/tests/source_bytes.rs）、`copybook_with_a_byte_order_mark_under_a_shift_jis_program_guid_8d8bb85b`、`program_with_a_byte_order_mark_guid_8d8bb85b`、`byte_order_mark_of_utf16_is_refused_guid_8d8bb85b`（apps/cobaltite-cli/tests/project_encoding.rs）、`a_byte_order_mark_keeps_utf8_under_shift_jis_guid_8d8bb85b`（apps/cobaltite-cli/tests/format.rs）、`byte_order_mark_of_utf8_in_a_shift_jis_project_guid_8d8bb85b`（apps/cobaltite-lsp/tests/server.rs）、`cobaltite_encoding_against_the_project`（apps/cobaltite-lsp/tests/environment.rs）。
 
 ## キー
 

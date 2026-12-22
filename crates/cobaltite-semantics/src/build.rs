@@ -450,7 +450,7 @@ impl Program {
         };
         let checked = match &symbol {
             None => currency_symbol(&value, &family, false),
-            Some(_) => currency_string(&value, &family),
+            Some(_) => currency_string(&value, &family, file_encoding(&sign).as_deref()),
         };
         if let Err(why) = checked {
             return self.issue(Certainty::Sure, ids::DATA_CURRENCY_SIGN, &sign, format!("{} cannot be the currency sign, {why}", text_of(&sign)));
@@ -2010,7 +2010,17 @@ fn currency_symbol(value: &str, family: &str, by_picture_symbol: bool) -> Result
 }
 
 /// Why `value` cannot be a currency string with PICTURE SYMBOL (literal-6).
-fn currency_string(value: &str, family: &str) -> Result<(), String> {
+/// The encoding of the file of a node: UTF-8 for a file which began with the byte order mark of UTF-8, which
+/// overrides SOURCE-ENCODING (GUID-8D8BB85B), else that of the sources.
+fn file_encoding(node: &Rc<Tree>) -> Option<String> {
+    let file = node.start_token().and_then(|t| t.start().resource().cloned());
+    match file.is_some_and(|f| cobaltite_core::util::was_read_with_byte_order_mark(std::path::Path::new(&*f))) {
+        true => Some("UTF-8".to_string()),
+        false => cobaltite_core::util::source_encoding(),
+    }
+}
+
+fn currency_string(value: &str, family: &str, encoding: Option<&str>) -> Result<(), String> {
     let (excluded, page) = match family {
         "IBM" => ("+-.,", "the CURRENCY SIGN clause, p. 129-130 of the Language Reference of Enterprise COBOL 6.4"),
         "MF" => ("+-,.*", "HRLHLHPDF205"),
@@ -2032,10 +2042,9 @@ fn currency_string(value: &str, family: &str) -> Result<(), String> {
     }
     // The bytes in the encoding of the source, as many however the source had the character: the NEC and IBM
     // duplicates of Shift_JIS, such as ≒ (X'81E0' and X'8790'), have two either way, not the three of UTF-8.
-    let encoding = cobaltite_core::util::source_encoding();
     let mut bytes = 0;
     for c in value.chars() {
-        let Some(n) = cobaltite_core::util::encoded_length(c, encoding.as_deref()) else {
+        let Some(n) = cobaltite_core::util::encoded_length(c, encoding) else {
             let named = encoding.as_deref().map(str::trim).filter(|e| !e.is_empty()).unwrap_or("UTF-8");
             let why = if c == '\u{FFFD}' {
                 format!("as it has bytes which are no character of {named}, the encoding of the source, so that it is not known how many bytes it has")
