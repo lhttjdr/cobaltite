@@ -150,7 +150,15 @@ Bytes which are no character of the encoding are told wherever they are read: in
 Refused, as the bytes of the source are then not known:
 
 - a literal with bytes which are no character of the encoding, as when a file in Shift_JIS is read as UTF-8 without `--encoding`;
-- a character which more than one sequence of bytes of the encoding stands for, such as the NEC-selected IBM extensions of Shift_JIS (X'ED40' and X'FA5C' are both U+7E8A).
+- a character which more than one sequence of bytes of the encoding stands for, where the code which the source has is not known (see the next paragraph).
+
+A character which the encoding of the source has more than one code for keeps, in a literal, the code which the source has. In Shift_JIS ≒ is X'8790' (NEC row 13) and X'81E0' (JIS X 0208), and 纊 is X'ED40' (NEC-selected IBM extension) and X'FA5C' (IBM extension); decoding makes one character of each pair.
+
+- For Micro Focus the two codes are two characters: DBCS characters are compared by their bytes (HRLHLHDBCS0ZU902, HRLHLHDBCS01S007), and a literal is not converted while RUNTIME-ENCODING is the encoding of the source (SOURCE-ENCODING GUID-8D8BB85B, RUNTIME-ENCODING GUID-12D27CD2). So `MOVE '≒'` of X'8790' does not equal a literal of X'81E0'.
+- The reader records the code of each such character by its place, in the source and in every copybook; a literal takes those of its own tokens, through continued literals, COPY and COPY REPLACING. One literal may have both codes.
+- This holds in the interpreter for alphanumeric literals in VALUE, 88 values, MOVE, comparisons, DISPLAY, WRITE FROM, `ALL` and 78 constants. Native code and Java take the same bytes from the IR, not yet pinned by their own tests; the text of EXEC SQL is not yet covered (T0273).
+- Refused: text not read from a file (as the language server has it from the editor); a character which the node of the literal has in more places with different codes, so that which is the literal's is not known (a 78 constant whose name has 纊 of X'ED40' and whose literal has X'FA5C'); a national literal (`N"…"`) with such a character, as its value at run time comes from a conversion whose table no page names (HRLHLHCLANU014F003).
+- Tests: `crates/cobaltite-interp/tests/two_code_literals.rs`.
 
 `cobaltite java` refuses sources of one program with different encodings, as it lowers the literals of all in one.
 

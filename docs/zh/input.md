@@ -146,7 +146,15 @@ WS-RATE = 1.0825
 以下情况会被拒绝，因为这时源程序的字节无法得知：
 
 - 字面量中有不是该编码字符的字节，例如没有 `--encoding` 时把 Shift_JIS 文件当作 UTF-8 读取；
-- 该编码中有不止一种字节序列表示的字符，例如 Shift_JIS 的 NEC 选定 IBM 扩展字符（X'ED40' 和 X'FA5C' 都是 U+7E8A）。
+- 该编码中有不止一种字节序列表示的字符，而源程序中它的码位无法得知（见下一段）。
+
+源程序编码中有不止一种码位的字符，在字面量中保持源程序中的码位。Shift_JIS 中 ≒ 是 X'8790'（NEC 第 13 区）和 X'81E0'（JIS X 0208），纊 是 X'ED40'（NEC 选定 IBM 扩展）和 X'FA5C'（IBM 扩展）；解码后每对都成为同一个字符。
+
+- 对 Micro Focus 来说两个码位是两个字符：DBCS 字符按字节比较（HRLHLHDBCS0ZU902、HRLHLHDBCS01S007），RUNTIME-ENCODING 与源程序编码相同时字面量不转换（SOURCE-ENCODING GUID-8D8BB85B、RUNTIME-ENCODING GUID-12D27CD2）。因此 X'8790' 的 `MOVE '≒'` 不等于 X'81E0' 的字面量。
+- 读取器按位置记录每个这样的字符的码位，源程序和每个 copybook 都记录；字面量取自身 token 的码位，跨续行字面量、COPY 和 COPY REPLACING 都成立。一个字面量可以同时有两种码位。
+- 解释器中适用于 VALUE、88 值、MOVE、比较、DISPLAY、WRITE FROM、`ALL` 和 78 常量中的字母数字字面量。本机代码和 Java 从 IR 取得相同的字节，但还没有各自的测试固定；EXEC SQL 文本尚未覆盖（T0273）。
+- 拒绝：不是从文件读取的文本（例如语言服务器从编辑器得到的文本）；字面量所在节点中某字符出现在多处且码位不同、无法得知字面量是哪一个（例如名字中有 X'ED40' 的 纊、字面量中有 X'FA5C' 的 78 常量）；含有这种字符的国家字面量（`N"…"`），因为其运行时的值来自一个没有任何页面指明表的转换（HRLHLHCLANU014F003）。
+- 测试：`crates/cobaltite-interp/tests/two_code_literals.rs`。
 
 同一程序的源文件编码不同时，`cobaltite java` 会拒绝，因为它把所有源文件的字面量按同一种编码转换。
 
