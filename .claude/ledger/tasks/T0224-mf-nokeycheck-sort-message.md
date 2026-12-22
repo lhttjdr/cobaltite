@@ -7,9 +7,9 @@ size: S
 estimate_h: 0.3
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0224-mf-nokeycheck-sort
+branch: t0224-mf-nokeycheck-sort
 depends: [T0216]
 claims: [crates/cobaltite-interp/src/sorting.rs (sort_open), crates/cobaltite-interp/tests/mf_run_time_directives.rs]
 evidence: [tasks/T0216-mf-directives-runtime-b2.md Log (delta review)]
@@ -30,3 +30,4 @@ From the T0216 delta review: SORT USING of a NOKEYCHECK file whose keys differ e
 ## Result
 
 ## Notes for others
+- 2026-12-22 20:58 pm: dispatched (box down).

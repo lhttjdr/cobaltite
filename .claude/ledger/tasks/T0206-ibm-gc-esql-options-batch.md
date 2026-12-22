@@ -10,7 +10,7 @@ progress: 0
 state: planned
 worktree: (create from main when dispatched)
 branch: ibm-gc-esql-options-batch
-depends: [T0204]
+depends: [T0204, T0217]
 claims: [crates/cobaltite-rules/src/options.rs and the runtime files named in the evidence]
 evidence: tasks/T0200-audit-ibm-gc-esql-directives.md (batches A-F, Notes)
 commits: []

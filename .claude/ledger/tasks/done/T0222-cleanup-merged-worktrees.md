@@ -5,9 +5,9 @@ owner: pm
 priority: 3
 size: S
 estimate_h: 0.2
-actual_min: 0
-progress: 0
-state: planned
+actual_min: 10
+progress: 100
+state: merged
 worktree:
 branch:
 depends: [T0211, T0216, T0218, T0219, T0221, T0135, T0152, T0133]
@@ -30,3 +30,4 @@ User approved 2026-12-22: after batch 201 is merged and pushed, remove the workt
 ## Result
 
 ## Notes for others
+- 2026-12-22 20:58 pm: removed 264 clean worktrees of merged branches (and their branches); 11 left: 5 with uncommitted changes (docs-readable, pcw-run, t0156-reaches-format, t0164-level-control, todo-feedback), 4 detached (docs-readable-t, m86b, merge, parse-base), mf-diagrams-ed (not merged), t0144 (open task). Listed to the user.
