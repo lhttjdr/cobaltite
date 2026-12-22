@@ -8,6 +8,7 @@ stale: check with `pgrep` before trusting them.
 ## In use
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
+- T0181/T0183/T0184 runtime-engineer since 2026-12-22 11:45: check, interp, java, cli compile, NIST 79
 
 
 ## Log
@@ -167,3 +168,5 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 10:48 T0103 used 5 (constructor rule: check 0 warnings, diagrams 10/10, dialects 122/122, manual_pages 2/2, semantics+interp 43 ok, golden full release 510/510 + 459/459; target/tmp removed; box left up)
 - 2026-12-22 10:53 T0181 used 8 (round 2: check 0 warnings, interp all, java files_and_calls/keyed_and_sorted/gnucobol, cli compile, NIST 79 plain/Java/compiled unchanged, none newly refused; target/tmp and release removed; box left up for the round)
 - 2026-12-22 11:06 merge-197 (batch 197: T0173, T0176, T0120+T0179+T0180, T0162+T0163, T0177, T0155, T0103) used 13 (first run with t0178 efa8d6cbf red: cli scan check_of_a_repository_is_the_same_with_any_number_of_threads, snapshot tests/scan/check.txt +1073 host-variable refusals from T0178 8659c5227; T0178 dropped, T0176 merged at eb6356e71; rerun green: 207 binaries, 2464 passed, 0 failed; check 0 warnings; golden full 510/510 + 459/459; NIST Java IBM 380/392 GC 383/403 ISO 382/403 0 different; compile 392/403/403; overview only line endings; main 6b9ae43a3 pushed; merge-197 dirs removed)
+- 2026-12-22 11:40 PM: user approved a box for one round (T0178 T0181 T0182 T0183 T0184 + batch 198), then down.
+- 2026-12-22 11:41 PM: box i-0765dd4a5919c5a06 READY (3 h limit ≈ 14:40). Round deadline: tips green by 13:15, batch 198 at 13:20, then down.

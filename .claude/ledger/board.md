@@ -8,7 +8,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 52/55 merged, 1 active, 1 blocked | 98% of 105.39999999999999 h | 35.9 | 1.8 h | see 进度 | 0 without estimate |
+| High priority | 52/56 merged, 3 active, 1 blocked | 98% of 105.19999999999999 h | 35.9 | 1.6 h | see 进度 | 0 without estimate |
 | Medium priority | 4/26 merged, 0 active, 2 blocked | 19% of 22.2 h | 2.4 | 18.0 h | see 进度 | 14 without estimate |
 | Low priority | 0/34 merged, 0 active, 7 blocked | 0% of 0.3 h | 0.0 | 0.3 h | see 进度 | 33 without estimate |
 
@@ -16,13 +16,14 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T0178](tasks/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | review | 100% | T0176 |
-| [T0163](tasks/T0163-cobsql-refusals-lint.md) | MF COBSQL (c): semantics refusals and lint SQL007 (CSQL-I-003) | procobol-engineer | high | blocked | 87% | T0069, T0162 |
+| [T0178](tasks/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | running | 100% | T0176 |
 | [T0182](tasks/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-22)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
- after column 7 in fixed format; an indented `$SET` in free format is silently dropped by the parser | grammar-engineer | high | planned | 0% | T0177, T0163 |
+ after column 7 in fixed format; an indented `$SET` in free format is silently dropped by the parser | grammar-engineer | high | running | 0% | T0177, T0163 |
+| [T0185](tasks/T0185-cobsql-comp-host-variables.md) | COBSQL: what happens to COMP/COMP-4 host variables (COMP→COMP-5) — research, then refuse exactly those or implement | manual-researcher | high | running | 5% |  |
+| [T0163](tasks/T0163-cobsql-refusals-lint.md) | MF COBSQL (c): semantics refusals and lint SQL007 (CSQL-I-003) | procobol-engineer | high | blocked | 87% | T0185, T0162 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0032](tasks/done/T0032-mf-adis-checks.md) | Micro Focus screen: remaining checks against Adis | runtime-engineer | high | merged | 100% |  |

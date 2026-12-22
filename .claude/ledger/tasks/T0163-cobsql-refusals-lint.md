@@ -10,7 +10,7 @@ progress: 87
 state: blocked
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0163-cobsql-semantics
 branch: t0163-cobsql-semantics
-depends: [T0069, T0162]
+depends: [T0185, T0162]
 claims: [cobaltite-semantics COBSQL checks, cobaltite-lint SQL007, docs/lint.md]
 evidence: [tasks/T0122-cobsql-implementation.md Result (design, page IDs incl. qzy1742952329320); docs/todo.md COBSQL paragraph]
 commits: [33f4f0236, 7e6155ec0, 43c9abdee, f15701a0d, 325bdb26d, 48bedd3bd]

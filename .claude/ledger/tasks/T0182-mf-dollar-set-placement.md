@@ -4,12 +4,12 @@ title: "MF $SET placement: reader accepts `$` after column 7 in fixed format; an
 owner: grammar-engineer
 priority: high
 size: M
-estimate_h: 1.5
+estimate_h: 0.8
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0182-dollar-set
+branch: t0182-dollar-set
 depends: [T0177, T0163]
 claims: [crates/cobaltite-cobol/src/sources/program_area.rs ($ indicator), crates/cobaltite-grammars/kg directive lines, docs/{,zh/,ja/}input.md]
 evidence: [tasks/T0163-cobsql-refusals-lint.md Result/Notes: HHBUCHCOMP08 "$ must be in column 7" (fixed); free format indented $SET produces no node and is dropped for every $SET; T0163 review 10:13: reader accepts `$` after col 7 (program_area.rs:477-479)]

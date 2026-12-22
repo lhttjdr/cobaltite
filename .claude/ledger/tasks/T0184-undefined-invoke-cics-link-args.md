@@ -4,7 +4,7 @@ title: "IBM rest of area: INVOKE … USING and EXEC CICS LINK COMMAREA arguments
 owner: runtime-engineer
 priority: 2
 size: S
-estimate_h: 1
+estimate_h: 0.5
 actual_min: 0
 progress: 0
 state: planned
