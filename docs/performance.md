@@ -117,6 +117,26 @@ Where the memory went before the steps:
 | peak RSS | 841 → 846 MB | 896 → 698 MB | 5.1–5.2 → 1.8 GB | 10.2 → 1.5 GB |
 | lines of the graph | 648,275 → 493,233 | 502,857 → 134,122 | 4,730,874 → 457,207 | 9,738,084 → 394,945 |
 
+## Language server: the use analysis (2026-12-23)
+
+**The semantic model of a 30,000-line program now takes 0.83–1.08 s, down from 1.02–1.25 s; that of a 10,000-line program takes 267–308 ms, down from 289–332 ms.** For its remarks about values (used before set, never used, what a called program needs), the use analysis walked the flow once for each item, once for each step that passes an item to a call, and once for each use of a parameter. It now reduces the flow to its strongly connected components once per program and answers 64 such questions in each pass over them. The results are the same.
+
+- The change: `uses::analyze` (cobaltite-semantics). The walk's graph (`following`) is unchanged: after a PERFORM, the start of what it performs; after the end of a procedure, what follows it and what follows each PERFORM that ends there; for data kept to the next call, the entries after each step that returns. `Later` finds the components (Tarjan, without recursion). In their topological order one bit per question is carried along the edges. A step comes after a set if its component can be reached from the set's, or if it shares a component that has a cycle with a step of the set. Three scans of all uses per item or per statement became index lookups.
+- The share in the profile: `uses::analyze` takes about 180 ms at 30,000 lines (3.9% of the samples of `lsp_phases`, of 18.1% for the whole model). Its remarks now take about 30 ms of that (0.7%). Before the change, the use analysis took 378 ms.
+- Same result: on the 14 programs of the three repositories, each opened and then edited, the builds before and after the change give the same `lsp_phases` output apart from the times: counts, owners and model hashes. In cobaltite-semantics, `uses::tests` keeps the old walk as a reference. On 15 programs (loops, PERFORM THRU, GO TO and GO TO DEPENDING, falling through, ALTER, sections, ENTRY, GOBACK, a nested program, and one with more than 64 steps) it checks every step and several sets of steps against the new code, for data kept and not kept. It also checks that remarks and parameter effects equal those of the old code.
+- Measured on the build machine (c7a.32xlarge, 128 CPUs), with another task running light tests at the same time; before and after alternated in each round.
+
+Semantic model (ms, `lsp_phases`, all programs of each repository, opened and edited, three rounds, lowest to highest):
+
+| Program | Before | After |
+|---|---|---|
+| 3,000 lines (8 programs) | 73–84 | 70–81 |
+| 10,000 lines (4) | 289–332 | 267–308 |
+| 30,000 lines (2) | 1,016–1,249 | 828–1,083 |
+
+- The model now grows about in step with the lines: ×3.6 from 3,000 to 10,000 lines (×3.3 the lines), ×3.1 from 10,000 to 30,000 (×3).
+- Still in the use analysis, not changed: for each item, its uses and those of what shares its storage are found by going through all uses of its record (`sharing`), and its earlier unused items are checked. Neither showed in the profile. `calls::headers` (CICS COMMAREA parameters) takes about 40 ms at 30,000 lines.
+
 ## Language server: the semantic model (2026-12-23)
 
 **The semantic model of a 30,000-line program now takes 1.0–1.4 s, down from 1.9–2.2 s, and of a 10,000-line program 0.29–0.38 s, down from 0.40–0.46 s.** For each name in each EXEC SQL statement of Pro\*COBOL, name resolution went through all paragraphs of the program and made the text of the name again for each one. It now looks the name up in a set of the paragraph names, made once for each program. The results are the same.
@@ -135,7 +155,7 @@ Semantic model (ms, `lsp_phases`, the first program of each repository, opened a
 | 30,000 lines | 1,921–2,242 | 1,043–1,360 |
 
 - Latency of an edit until its diagnostics (`lsp_latency.py`, medians of the three places, 3 rounds): 460–465 ms at 3,000 lines, 945–1,026 ms at 10,000 and 2,639–3,012 ms at 30,000. The run of 2026-12-22 below gave 442–459, 952–1,039 and 3,087–3,314 ms. This run's parse was slower (938–1,003 ms at 30,000 lines against 753–840), so the gain shows as 0.3–0.5 s, less than the 0.6–0.9 s of the model.
-- Still superlinear: the use analysis (`uses::analyze`), 16, 78 and 378 ms at 3,000, 10,000 and 30,000 lines. For its remarks about values it walks the flow from each step that passes an item, once for each such step. That needs another algorithm, not a lookup.
+- Still superlinear: the use analysis (`uses::analyze`), 16, 78 and 378 ms at 3,000, 10,000 and 30,000 lines. For its remarks about values it walks the flow from each step that passes an item, once for each such step. That needs another algorithm, not a lookup. Changed the same day: see "Language server: the use analysis" above.
 
 ## Language server: latency per edit (2026-12-22)
 
