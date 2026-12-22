@@ -116,3 +116,85 @@ fn entry_names_with_ebcdic_hrcdrhcdir1t() {
     cobaltite_interp::run(&programs, &mut out, &mut Vec::new()).unwrap();
     assert_eq!(String::from_utf8(out).unwrap(), "IN E1\n");
 }
+
+/// A fixed-format source with `$SET` of `options`.
+fn fixed(options: &str, text: &str) -> String {
+    format!("      $SET {options}\n") + &text.lines().map(|l| format!("       {l}\n")).collect::<String>()
+}
+
+/// The bytes of the names which the CALL statements of a program have, as literals.
+fn called(program: &Program) -> Vec<Vec<u8>> {
+    let names = program.blocks.iter().filter_map(|b| match &b.end {
+        cobaltite_ir::End::Call { program: cobaltite_ir::Operand::Text(t), .. } => Some(t.clone()),
+        _ => None,
+    });
+    names.collect()
+}
+
+/// A national literal in CALL names the program of its characters: it is passed as the bytes of the
+/// same alphanumeric literal, in the encoding of the source, which `Program::name_of_bytes` reads as
+/// the name which PROGRAM-ID has.
+#[test]
+fn national_call_names_in_shift_jis() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nCALL N'日本語'. CALL '日本語'. STOP RUN.\n\
+        IDENTIFICATION DIVISION.\nPROGRAM-ID. '日本語'.\nPROCEDURE DIVISION.\nGOBACK.\nEND PROGRAM '日本語'.\nEND PROGRAM T.\n";
+    let programs = lowered(source, Dialect::default(), SourceFormat::FREE, Some("Shift_JIS")).unwrap();
+    let names = called(&programs[0]);
+    assert_eq!(names, [b"\x93\xfa\x96\x7b\x8c\xea".to_vec(), b"\x93\xfa\x96\x7b\x8c\xea".to_vec()]);
+    assert_eq!(programs[0].name_of_bytes(&names[0]).unwrap(), programs[1].name);
+    assert_eq!(programs[1].name, "日本語");
+}
+
+/// [MF] MAPNAME keeps the "first eight characters" (HRCDRHCDIR8X): no page tells whether a character
+/// of Shift_JIS counts as one or as its two bytes, so a name of characters other than ASCII in more
+/// than 8 bytes is refused, in PROGRAM-ID, ENTRY and CALL; one of 8 bytes or less is the same either
+/// way, and kept.
+#[test]
+fn mapname_with_names_in_shift_jis_hrcdrhcdir8x() {
+    let lowered_sjis = |text: &str| lowered(&fixed("MAPNAME", text), Dialect::MicroFocus, SourceFormat::FIXED, Some("Shift_JIS"));
+    let refusal = |text: &str, what: &str| {
+        let errors = lowered_sjis(text).unwrap_err();
+        let expected = [what, "with MAPNAME", "in 10 bytes", "HRCDRHCDIR8X", "cyadir of Object COBOL 4.1"];
+        assert!(errors.iter().any(|e| expected.iter().all(|x| e.contains(x))), "{what}: {errors:?}");
+    };
+    refusal(&with_entry("\"日本語日本\""), "ENTRY 日本語日本");
+    refusal("IDENTIFICATION DIVISION.\nPROGRAM-ID. \"日本語日本\".\nPROCEDURE DIVISION.\n    GOBACK.\n", "PROGRAM-ID 日本語日本");
+    refusal("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    CALL \"日本語日本\"\n    GOBACK.\n", "CALL 日本語日本");
+    refusal("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    CANCEL \"日本語日本\"\n    GOBACK.\n", "CANCEL 日本語日本");
+    let programs = lowered_sjis(&with_entry("\"日本語\"")).unwrap();
+    assert_eq!(programs[0].entries[0].name, "日本語");
+    let programs = lowered_sjis("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    CALL \"日本語\"\n    GOBACK.\n").unwrap();
+    assert_eq!(called(&programs[0]), [b"\x93\xfa\x96\x7b\x8c\xea".to_vec()]);
+}
+
+/// CHARSET"EBCDIC" (HRCDRHCDIR1T): which characters EBCDIC bytes beyond ASCII are in a name no
+/// page tells (nor prnals 8.11 of Server Express 2.0), so ENTRY with such bytes is refused.
+#[test]
+fn entry_names_with_ebcdic_beyond_ascii_are_refused_hrcdrhcdir1t() {
+    let errors = lowered(&fixed("CHARSET\"EBCDIC\"", &with_entry("X\"FF\"")), Dialect::MicroFocus, SourceFormat::FIXED, None).unwrap_err();
+    let expected = ["ENTRY X\"FF\" with CHARSET\"EBCDIC\"", "HRCDRHCDIR1T", "prnals 8.11"];
+    assert!(errors.iter().any(|e| expected.iter().all(|x| e.contains(x))), "{errors:?}");
+}
+
+/// The MAP of EXEC CICS without FROM or INTO names its record, the map with O or I after it: the
+/// characters of the literal in Shift_JIS.
+#[test]
+fn cics_map_names_in_shift_jis() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\nEXEC CICS SEND MAP('画面') END-EXEC.\nGOBACK.\n";
+    let errors = lowered(source, Dialect::default(), SourceFormat::FREE, Some("Shift_JIS")).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("there is no record 画面O for the map")), "{errors:?}");
+}
+
+/// The name of a class for Java in the REPOSITORY paragraph of IBM (Enterprise COBOL Language
+/// Reference, REPOSITORY paragraph): the characters of the literal in Shift_JIS.
+#[test]
+fn java_class_names_in_shift_jis() {
+    let source = "IDENTIFICATION DIVISION.\nCLASS-ID. Account INHERITS Base.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n\
+        CLASS Base IS \"java.lang.Object\"\nCLASS Account IS \"jp.口座\".\nEND CLASS Account.\n";
+    let programs = lowered(source, Dialect::Ibm, SourceFormat::FREE, Some("Shift_JIS")).unwrap();
+    let class = programs.iter().find_map(|p| match &p.unit {
+        Unit::Class { name, .. } => Some(name.as_str()),
+        _ => None,
+    });
+    assert_eq!(class, Some("jp.口座"));
+}
