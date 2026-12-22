@@ -12,6 +12,9 @@ use std::path::PathBuf;
 use std::process::Command;
 use std::sync::OnceLock;
 
+#[path = "common/compiler.rs"]
+mod compiler;
+
 /// The tests whose programs Java does not run yet, with why. Each has to be taken out when Java
 /// does what it tests; a test which is not here and fails in Java fails.
 const NOT_YET: &[(&str, &str)] = &[
@@ -30,50 +33,6 @@ const OTHER_WORDS: &[(&str, &str, &str)] = &[(
     "the Oracle JDBC driver (oracle.jdbc.OracleDriver, as in ojdbc11) is not on the class path",
 )];
 
-/// The compiler of the tests, which stays in a JVM of its own: `javac` takes 0.3 s or more to
-/// start, and a program compiles in 20 ms. It reads a request on each line of its standard input:
-/// the classpath, the folder of the classes, and then the files, separated by tabs. It answers
-/// `OK`, or `ERR`, the errors and `END`.
-const COMPILER: &str = r#"
-import java.io.*;
-import java.nio.charset.StandardCharsets;
-import java.util.*;
-import javax.tools.*;
-
-public class SqlCompiler {
-    public static void main(String[] args) throws IOException {
-        JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
-        BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
-        PrintWriter out = new PrintWriter(new OutputStreamWriter(System.out, StandardCharsets.UTF_8), true);
-        String line;
-        while ((line = in.readLine()) != null) {
-            String[] parts = line.split("\t");
-            List<String> options = new ArrayList<>(Arrays.asList("-encoding", "UTF-8", "-Xlint:all", "-Werror", "-classpath", parts[0], "-d", parts[1]));
-            List<File> files = new ArrayList<>();
-            for (int i = 2; i < parts.length; i++) {
-                files.add(new File(parts[i]));
-            }
-            DiagnosticCollector<JavaFileObject> diagnostics = new DiagnosticCollector<>();
-            boolean ok;
-            try (StandardJavaFileManager manager = compiler.getStandardFileManager(diagnostics, null, StandardCharsets.UTF_8)) {
-                ok = compiler.getTask(null, manager, diagnostics, options, null, manager.getJavaFileObjectsFromFiles(files)).call();
-            }
-            if (ok) {
-                out.println("OK");
-            } else {
-                out.println("ERR");
-                for (Diagnostic<? extends JavaFileObject> d : diagnostics.getDiagnostics()) {
-                    if (d.getKind() != Diagnostic.Kind.NOTE) {
-                        out.println(d.toString().replace('\n', ' '));
-                    }
-                }
-                out.println("END");
-            }
-        }
-    }
-}
-"#;
-
 /// Where the runtime is compiled, with the compiler of the tests.
 fn runtime() -> &'static Path {
     static FOLDER: OnceLock<PathBuf> = OnceLock::new();
@@ -81,7 +40,7 @@ fn runtime() -> &'static Path {
         let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("sql-runtime-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let mut files = Vec::new();
-        for (name, source) in [("Cobol", cobaltite_java::RUNTIME), ("CobolSql", cobaltite_java::SQL), ("CobolDescription", cobaltite_java::DESCRIPTION), ("CobolDatabase", cobaltite_java::DATABASE), ("HexFloat", cobaltite_java::FLOATS), ("Functions", cobaltite_java::FUNCTIONS), ("SqlCompiler", COMPILER)] {
+        for (name, source) in [("Cobol", cobaltite_java::RUNTIME), ("CobolSql", cobaltite_java::SQL), ("CobolDescription", cobaltite_java::DESCRIPTION), ("CobolDatabase", cobaltite_java::DATABASE), ("HexFloat", cobaltite_java::FLOATS), ("Functions", cobaltite_java::FUNCTIONS), (compiler::CLASS, compiler::SOURCE)] {
             files.push(format!("{name}.java"));
             std::fs::write(folder.join(files.last().unwrap()), source).unwrap();
         }
@@ -101,70 +60,16 @@ fn javac(folder: &Path, files: &[String], classpath: Option<&Path>) {
     assert!(made.status.success(), "in {}:\n{errors}", folder.display());
 }
 
-/// A compiler of [`COMPILER`], which runs, and the pipes to it.
-struct Server {
-    child: std::process::Child,
-    input: std::process::ChildStdin,
-    output: std::io::BufReader<std::process::ChildStdout>,
-}
-
-/// The compilers of the test threads: as many as threads of the tests, at most 8, each in a JVM
-/// which starts once.
-fn servers() -> &'static Vec<std::sync::Mutex<Server>> {
-    static POOL: OnceLock<Vec<std::sync::Mutex<Server>>> = OnceLock::new();
-    POOL.get_or_init(|| {
-        let n = std::thread::available_parallelism().map_or(4, |n| n.get()).min(8);
-        (0..n)
-            .map(|_| {
-                let mut child = Command::new("java")
-                    .args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-cp"])
-                    .arg(runtime())
-                    .arg("SqlCompiler")
-                    .stdin(std::process::Stdio::piped())
-                    .stdout(std::process::Stdio::piped())
-                    .spawn()
-                    .expect("Java is needed for this test: javac and java have to be on the PATH");
-                let input = child.stdin.take().unwrap();
-                let output = std::io::BufReader::new(child.stdout.take().unwrap());
-                std::sync::Mutex::new(Server { child, input, output })
-            })
-            .collect()
-    })
+/// The compilers of the test threads (see [`compiler`]), each in a JVM which starts once.
+fn servers() -> &'static [std::sync::Mutex<compiler::Server>] {
+    static POOL: OnceLock<Vec<std::sync::Mutex<compiler::Server>>> = OnceLock::new();
+    POOL.get_or_init(|| compiler::pool(runtime()))
 }
 
 /// Compiles the files of `folder` into `output`, against `classpath`, with one of [`servers`].
 fn server_javac(folder: &Path, files: &[String], classpath: &Path, output: &Path) -> Result<(), String> {
-    use std::io::{BufRead, Write};
-    use std::sync::atomic::{AtomicUsize, Ordering};
-    static NEXT: AtomicUsize = AtomicUsize::new(0);
-    let pool = servers();
-    let mut server = pool[NEXT.fetch_add(1, Ordering::Relaxed) % pool.len()].lock().unwrap();
-    let mut request = format!("{}\t{}", classpath.display(), output.display());
-    for f in files {
-        request.push('\t');
-        request.push_str(&folder.join(f).display().to_string());
-    }
-    request.push('\n');
-    server.input.write_all(request.as_bytes()).and_then(|()| server.input.flush()).map_err(|e| format!("the compiler: {e}"))?;
-    let mut answer = String::new();
-    server.output.read_line(&mut answer).map_err(|e| format!("the compiler: {e}"))?;
-    let _ = &server.child;
-    match answer.trim_end() {
-        "OK" => Ok(()),
-        "ERR" => {
-            let mut errors = String::new();
-            loop {
-                let mut line = String::new();
-                server.output.read_line(&mut line).map_err(|e| format!("the compiler: {e}"))?;
-                if line.trim_end() == "END" {
-                    break;
-                }
-                errors.push_str(&line);
-            }
-            Err(errors)
-        }
-        other => Err(format!("the compiler said {other:?}")),
-    }
+    let files: Vec<PathBuf> = files.iter().map(|f| folder.join(f)).collect();
+    compiler::compile(servers(), classpath, output, &files)
 }
 
 /// The classes of each program, compiled once for the same Java sources: a test runs one program
@@ -280,6 +185,42 @@ fn not_yet_are_tests() {
     for name in NOT_YET.iter().map(|(n, _)| n).chain(OTHER_WORDS.iter().map(|(n, _, _)| n)) {
         assert!(cases.contains(&format!("fn {name}()")), "{name} is not a test of cases.rs");
     }
+}
+
+/// T0133, T0223: a compiler of the tests which writes one line which is no answer fails only the
+/// request which meets it. It is replaced at once, and the requests after it get their own
+/// answers, so their classes are there when the answer is (out of step, each later request got the
+/// `OK` of the one before it, before its own classes were written). What javac says about a source
+/// which it does not compile comes back whole.
+#[test]
+fn a_stray_line_fails_one_request() {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("sql-stray-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    // The class of the compiler is in runtime(); its standard error goes to `dir`.
+    std::fs::copy(runtime().join(format!("{}.class", compiler::CLASS)), dir.join(format!("{}.class", compiler::CLASS))).unwrap();
+    let mut server = compiler::Server::start(&dir, 0, true);
+    let mut compile = |i: usize, text: &str| {
+        let folder = dir.join(format!("P{i}"));
+        std::fs::create_dir_all(&folder).unwrap();
+        let source = folder.join(format!("P{i}.java"));
+        std::fs::write(&source, text).unwrap();
+        let result = server.request(i, &dir, &folder, &[source]);
+        (result, folder.join(format!("P{i}.class")).exists())
+    };
+    let program = |i: usize| format!("public class P{i} {{\n    public static void main(String[] a) {{\n    }}\n}}\n");
+    let (first, _) = compile(0, &program(0));
+    let said = first.expect_err("the line out of step fails the request which meets it");
+    assert!(said.contains("it answered \"a stray line\" to request 0"), "{said}");
+    for i in 1..4 {
+        let (result, is_there) = compile(i, &program(i));
+        assert!(result.is_ok() && is_there, "P{i}, after the compiler was replaced: {result:?}, class written: {is_there}");
+    }
+    let (wrong, _) = compile(4, "public class P4 {\n");
+    let said = wrong.expect_err("P4 does not compile");
+    assert!(said.contains("P4.java") && !said.contains("the compiler of the tests failed"), "{said}");
+    drop(compile);
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 include!("../../cobaltite-interp/tests/sql/cases.rs");

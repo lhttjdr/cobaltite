@@ -5,6 +5,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::OnceLock;
 
+mod compiler;
+
 use cobaltite_java::Class;
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
 use cobaltite_runtime::functions::Now;
@@ -39,49 +41,6 @@ public class Runner {
             out.print("\n=== end\n");
         }
         out.flush();
-    }
-}
-"#;
-
-/// Compiles the files of a request with the compiler of the JDK, in the JVM which stays: each
-/// request is a line `classpath<TAB>output<TAB>file...` on standard input, and `OK` or `ERR` and
-/// the messages follow on standard output, `END` after those.
-const COMPILER: &str = r#"
-import java.io.*;
-import java.nio.charset.StandardCharsets;
-import java.util.*;
-import javax.tools.*;
-
-public class Compiler {
-    public static void main(String[] args) throws IOException {
-        JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
-        BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
-        PrintWriter out = new PrintWriter(new OutputStreamWriter(System.out, StandardCharsets.UTF_8), true);
-        String line;
-        while ((line = in.readLine()) != null) {
-            String[] parts = line.split("\t");
-            List<String> options = new ArrayList<>(Arrays.asList("-encoding", "UTF-8", "-Xlint:all", "-Werror", "-classpath", parts[0], "-d", parts[1]));
-            List<File> files = new ArrayList<>();
-            for (int i = 2; i < parts.length; i++) {
-                files.add(new File(parts[i]));
-            }
-            DiagnosticCollector<JavaFileObject> diagnostics = new DiagnosticCollector<>();
-            boolean ok;
-            try (StandardJavaFileManager manager = compiler.getStandardFileManager(diagnostics, null, StandardCharsets.UTF_8)) {
-                ok = compiler.getTask(null, manager, diagnostics, options, null, manager.getJavaFileObjectsFromFiles(files)).call();
-            }
-            if (ok) {
-                out.println("OK");
-            } else {
-                out.println("ERR");
-                for (Diagnostic<? extends JavaFileObject> d : diagnostics.getDiagnostics()) {
-                    if (d.getKind() != Diagnostic.Kind.NOTE) {
-                        out.println(d.toString().replace('\n', ' '));
-                    }
-                }
-                out.println("END");
-            }
-        }
     }
 }
 "#;
@@ -360,8 +319,8 @@ fn runtime_classes() -> &'static Path {
             files.push(format!("{name}.java"));
             std::fs::write(folder.join(files.last().unwrap()), source).unwrap();
         }
-        files.push("Compiler.java".to_string());
-        std::fs::write(folder.join("Compiler.java"), COMPILER).unwrap();
+        files.push(format!("{}.java", compiler::CLASS));
+        std::fs::write(folder.join(files.last().unwrap()), compiler::SOURCE).unwrap();
         let no_java = "Java is needed for this test: javac and java have to be on the PATH";
         let made = Command::new("javac").args(JAVAC_FLAGS)
             .args(["-encoding", "UTF-8", "-Xlint:all", "-Werror"])
@@ -375,72 +334,17 @@ fn runtime_classes() -> &'static Path {
     })
 }
 
-/// A compiler of [`COMPILER`], and the pipes to it.
-struct Server {
-    _child: std::process::Child,
-    input: std::process::ChildStdin,
-    output: std::io::BufReader<std::process::ChildStdout>,
-}
-
-/// The compilers of the test threads: as many as threads of the tests, at most 8, each in a JVM
-/// which starts once. Each `javac` process of a test took 0.3 s or more just to start; the
-/// programs are small.
-fn servers() -> &'static Vec<std::sync::Mutex<Server>> {
-    static POOL: OnceLock<Vec<std::sync::Mutex<Server>>> = OnceLock::new();
-    POOL.get_or_init(|| {
-        let n = std::thread::available_parallelism().map_or(4, |n| n.get()).min(8);
-        let runtime = runtime_classes();
-        (0..n)
-            .map(|_| {
-                let mut child = Command::new("java")
-                    .args(JAVA_FLAGS)
-                    .arg("-cp")
-                    .arg(runtime)
-                    .arg("Compiler")
-                    .stdin(std::process::Stdio::piped())
-                    .stdout(std::process::Stdio::piped())
-                    .spawn()
-                    .expect("Java is needed for this test: javac and java have to be on the PATH");
-                let input = child.stdin.take().unwrap();
-                let output = std::io::BufReader::new(child.stdout.take().unwrap());
-                std::sync::Mutex::new(Server { _child: child, input, output })
-            })
-            .collect()
-    })
+/// The compilers of the test threads (see [`compiler`]), each in a JVM which starts once. Each
+/// `javac` process of a test took 0.3 s or more just to start; the programs are small.
+fn servers() -> &'static [std::sync::Mutex<compiler::Server>] {
+    static POOL: OnceLock<Vec<std::sync::Mutex<compiler::Server>>> = OnceLock::new();
+    POOL.get_or_init(|| compiler::pool(runtime_classes()))
 }
 
 /// Compiles the files of `folder` into it, against `runtime`, with one of [`servers`].
 fn compile_in_jvm(folder: &Path, files: &[String], runtime: &Path) -> Result<(), String> {
-    use std::io::{BufRead, Write};
-    use std::sync::atomic::{AtomicUsize, Ordering};
-    static NEXT: AtomicUsize = AtomicUsize::new(0);
-    let pool = servers();
-    let mut server = pool[NEXT.fetch_add(1, Ordering::Relaxed) % pool.len()].lock().unwrap();
-    let mut request = format!("{}\t{}", runtime.display(), folder.display());
-    for f in files {
-        request.push('\t');
-        request.push_str(&folder.join(f).display().to_string());
-    }
-    request.push('\n');
-    server.input.write_all(request.as_bytes()).and_then(|()| server.input.flush()).map_err(|e| format!("the compiler: {e}"))?;
-    let mut answer = String::new();
-    server.output.read_line(&mut answer).map_err(|e| format!("the compiler: {e}"))?;
-    match answer.trim_end() {
-        "OK" => Ok(()),
-        "ERR" => {
-            let mut errors = String::new();
-            loop {
-                let mut line = String::new();
-                server.output.read_line(&mut line).map_err(|e| format!("the compiler: {e}"))?;
-                if line.trim_end() == "END" {
-                    break;
-                }
-                errors.push_str(&line);
-            }
-            Err(errors)
-        }
-        other => Err(format!("the compiler said {other:?}")),
-    }
+    let files: Vec<PathBuf> = files.iter().map(|f| folder.join(f)).collect();
+    compiler::compile(servers(), runtime, folder, &files)
 }
 
 /// Translates the groups, compiles them with the runtime and runs the first program of each.
