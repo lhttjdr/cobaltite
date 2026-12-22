@@ -16,6 +16,8 @@ pub(crate) fn return_code(rules: &Rules, is_comp5: bool) -> Number {
         ReturnCode::Binary4 if rules.surroundings == Surroundings::MicroFocus && !rules.cuts_binaries => (Repr::WholeBinary, 4),
         ReturnCode::Binary4 => (Repr::Binary, 4),
         ReturnCode::Integer9 => (Repr::Integer { is_little: rules.is_little_endian }, 9),
+        // RTNCODE-SIZE"8": PIC S9(18) COMP in 8 bytes (HRCDRHCDIR5S), kept as the 4 bytes of "4" are.
+        ReturnCode::Integer18 => (Repr::Integer { is_little: rules.is_little_endian }, 18),
     };
     Number { repr, ..Number::counter(digits) }
 }
@@ -32,7 +34,7 @@ pub(crate) fn most_digits(rules: &Rules) -> u32 {
 pub(crate) fn index(rules: &Rules, bytes: Option<u64>) -> Number {
     let repr = match rules.return_code {
         ReturnCode::Binary4 => Repr::Native { is_little: rules.is_little_endian },
-        ReturnCode::Integer9 => Repr::Integer { is_little: rules.is_little_endian },
+        ReturnCode::Integer9 | ReturnCode::Integer18 => Repr::Integer { is_little: rules.is_little_endian },
     };
     match bytes {
         Some(2) => Number { repr: Repr::Native { is_little: rules.is_little_endian }, signed: false, ..Number::counter(4) },

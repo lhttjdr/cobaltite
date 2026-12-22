@@ -2147,6 +2147,54 @@ fn size_of_return_code() {
     assert!(run("RTNCODESIZE\"2\"").contains("MAIN calls SUB, whose RETURN-CODE has 2 bytes and its own 4"), "{}", run("RTNCODESIZE\"2\""));
 }
 
+/// RTNCODE-SIZE"8" (HRCDRHCDIR5S of Visual COBOL 5.0 to 11.0): RETURN-CODE is PIC S9(18) COMP in 8 bytes. P64
+/// sets it at once (HRCDRHCDIR92), on UNIX alone (HRCDRHCDIR5S): on Windows, where the two pages disagree, and
+/// without the platform, RETURN-CODE is not known and the program is not run.
+#[test]
+fn return_code_of_eight_bytes_hrcdrhcdir5s() {
+    use cobaltite_rules::Platform;
+    let source = |set: &str, name: &str, procedure: &str| {
+        format!("$SET {set}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nPROCEDURE DIVISION.\n{procedure}\nGOBACK.\nEND PROGRAM {name}.\n")
+    };
+    let holds = "MOVE 123456789012345678 TO RETURN-CODE ADD 1 TO RETURN-CODE\n\
+                 IF RETURN-CODE = 123456789012345679 DISPLAY 'ALL' ELSE DISPLAY 'CUT' END-IF\nMOVE 0 TO RETURN-CODE";
+    let execute = |set: &str, platform: Option<Platform>| shown(lowered_on(&source(set, "T", holds), platform));
+    assert_eq!(execute("P64", Some(Platform::Unix)), "ALL\n");
+    assert_eq!(execute("RTNCODE-SIZE\"8\"", None), "ALL\n");
+    assert_eq!(execute("RTNCODE-SIZE\"8\"", Some(Platform::Windows)), "ALL\n");
+    assert_eq!(execute("RTNCODE-SIZE\"4\"", None), "CUT\n");
+    assert_eq!(execute("P64 RTNCODE-SIZE\"4\"", Some(Platform::Unix)), "CUT\n");
+    assert_eq!(execute("P64 NOP64", Some(Platform::Unix)), "CUT\n");
+    let programs = lowered_on(&source("P64", "T", holds), Some(Platform::Unix)).unwrap();
+    assert_eq!(programs[0].return_code.size, 8);
+    // The message names P64, the two pages, and what to do.
+    for (platform, what) in [(None, "the rules do not tell the platform: set `platform"), (Some(Platform::Windows), "disagree on Windows")] {
+        let errors = lowered_on(&source("P64", "T", holds), platform).map(|_| ()).unwrap_err();
+        let is_told = |e: &String| e.contains("run.return-code") && e.contains(": P64 sets RTNCODE-SIZE\"8\"") && e.contains("HRCDRHCDIR92");
+        assert!(errors.iter().any(|e| is_told(e) && e.contains("HRCDRHCDIR5S") && e.contains(what)), "{platform:?}: {errors:?}");
+    }
+    // The run gives RETURN-CODE to the system, as with 4 bytes.
+    let stops = |procedure: &str| run(&lowered_on(&source("P64", "T", procedure), Some(Platform::Unix)).unwrap(), &mut Vec::new(), &mut Vec::new()).unwrap();
+    assert_eq!(stops("MOVE 7 TO RETURN-CODE"), 7);
+    assert_eq!(stops("MOVE -2 TO RETURN-CODE STOP RUN"), -2);
+    // A program which is called gives its 8 bytes back through the system area, which with P64 has 8 bytes too
+    // (HRLHLHPDF804); with RETURN-CODE of another size the CALL is refused, as with 2 and 4.
+    let main = "CALL 'SUB'\nIF RETURN-CODE = 5000000000 DISPLAY 'ALL' ELSE DISPLAY 'CUT' END-IF\nMOVE 0 TO RETURN-CODE";
+    let called = |set: &str| {
+        let mut all = lowered_on(&source("P64", "MAIN", main), Some(Platform::Unix)).unwrap();
+        all.extend(lowered_on(&source(set, "SUB", "MOVE 5000000000 TO RETURN-CODE"), Some(Platform::Unix)).unwrap());
+        shown(Ok(all))
+    };
+    assert_eq!(called("P64"), "ALL\n");
+    // Without P64 the system area has 4 bytes, as addresses: the RETURN-CODE of 8 comes back as a MOVE to COMP-5 of
+    // 4 bytes (HRLHLHPDF804), with its high bytes cut.
+    let shows = "CALL 'SUB'\nIF RETURN-CODE = 705032704 DISPLAY 'LOW' ELSE DISPLAY 'ALL' END-IF\nMOVE 0 TO RETURN-CODE";
+    let mut both = lowered_on(&source("RTNCODE-SIZE\"8\"", "MAIN", shows), None).unwrap();
+    both.extend(lowered_on(&source("RTNCODE-SIZE\"8\"", "SUB", "MOVE 5000000000 TO RETURN-CODE"), None).unwrap());
+    assert_eq!(shown(Ok(both)), "LOW\n");
+    assert!(called("P64 RTNCODE-SIZE\"4\"").contains("MAIN calls SUB, whose RETURN-CODE has 4 bytes and its own 8"), "{}", called("P64 RTNCODE-SIZE\"4\""));
+}
+
 /// BYTE-MODE-MOVE (HRCDRHCDIR8G): a MOVE of characters to an item which starts within the source
 /// moves one byte after the other, so that what was moved is moved again. Without it several bytes
 /// are moved at once, how many depends on the system, so such a MOVE ends the program.

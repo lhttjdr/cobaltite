@@ -352,7 +352,7 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 | `SYNCHRONIZED` | ✔ | ✔ ²¹ | ✔ | ✘ ²² | ✔ |
 | `USAGE BIT` | – | ✘ | ✔ | ✔ | ✔ |
 
-²⁰ `$SET P64` または `--directives P64` で、レイアウトのみ：`POINTER`、`PROCEDURE-POINTER`、`PROGRAM-POINTER` は 8 バイト（HRCDRHCDIR92、8.0 から 11.0 の HRLHLHCLANU945）、`OBJECT REFERENCE` と `INDEX` は 4 バイトのまま（HRLHLHPDF40Q）。`P64` は `RTNCODE-SIZE"8"` を設定するため、実行は拒否されます。テスト：`crates/cobaltite-semantics/tests/model.rs` の `micro_focus_64_bits` と `crates/cobaltite-rules/src/options.rs` の `micro_focus_run_time_directives`。
+²⁰ `$SET P64` または `--directives P64` で：`POINTER`、`PROCEDURE-POINTER`、`PROGRAM-POINTER` は 8 バイト（HRCDRHCDIR92、8.0 から 11.0 の HRLHLHCLANU945）、`OBJECT REFERENCE` と `INDEX` は 4 バイトのまま（HRLHLHPDF40Q）。`P64` は `RTNCODE-SIZE"8"`、つまり 8 バイトの `RETURN-CODE` を設定します。レベル 20 以降は UNIX でのみなので（HRCDRHCDIR5S）、規則に `platform = "unix"` があればプログラムは実行され、Windows または `platform` がなければレイアウトのみです。レベル 16 から 19 ではどのプラットフォームでも、レベル 15 以下ではレイアウトのみです。テスト：`crates/cobaltite-semantics/tests/model.rs` の `micro_focus_64_bits` と `crates/cobaltite-rules/src/options.rs` の `micro_focus_run_time_directives`。
 
 ²¹ 既定（`NOIBMCOMP`）ではこの句は注記にすぎません（HRLHLHPDF40N）。`IBMCOMP` では `COMP` と `COMP-5` がその大きさに整列されます。ページが埋め草を示さないもの（`IBMCOMP` でのポインタ、`INDEX`、`COMP-1`、`COMP-2`、`MFSYNC`、`ACUSYNC`）は不確かで、オフセットを持ちません。詳細：[compatibility-notes.md](compatibility-notes.md#note-21)。
 
@@ -2545,7 +2545,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 - `NOTERMPAGE` では埋めません。
 - `crates/cobaltite-interp/tests/reports.rs`（`last_page_of_micro_focus`）で両方をテストしています。
 
-ページが許さない 51 個の形式も理由なしで拒否されますが、これは正しい動作です。例：必要な値のない指令（`ARITHMETIC`、`DIALECT` など）、ページにない値（`MFSYNC"1"`、`RTNCODE-SIZE"8"` など）。`ADDRSV`、`ADDSYN`、`MAKESYN`、`OVERRIDE`、`REMOVE` は語がないとコマンドがエラーで終わります。
+ページが許さない 50 個の形式も理由なしで拒否されますが、これは正しい動作です。例：必要な値のない指令（`ARITHMETIC`、`DIALECT` など）、ページにない値（`MFSYNC"1"`、`FDCLEAR"0"` など）。`ADDRSV`、`ADDSYN`、`MAKESYN`、`OVERRIDE`、`REMOVE` は語がないとコマンドがエラーで終わります。
 
 このテストで変えたこと：
 
@@ -3009,7 +3009,14 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
   - `crates/cobaltite-semantics/tests/model.rs` のテスト `micro_focus_sync_is_documentary_by_default`、`micro_focus_sync_with_ibmcomp`、`micro_focus_mfsync_is_uncertain`、`micro_focus_acusync_is_uncertain` が、`SYNC` のある各用途のオフセットと長さを示し、`crates/cobaltite-interp/tests/micro_focus.rs` の `synchronized_items` がそれを実行します。
 - Micro Focus のアドレスは、その 32 ビット環境と同じく 4 バイトです：`POINTER`、`PROCEDURE-POINTER`（「at least 4 bytes」、HRLHLHCLANU945）、手続きポインターである `PROGRAM-POINTER`（HRLHLHPDF40Q）。
   - `OBJECT REFERENCE` は常に 4 バイト（Visual COBOL と Enterprise Developer 4.0 から 11.0 の HRLHLHPDF40Q、Server Express 4.0 SP2 と Net Express 5.0 の lhpdf40q）、`INDEX` は 4 で、8 になるのは `AMODE"64"` のときだけですが（HRLHLHPDF40Q）、`AMODE"64"` は拒否します。
-  - `P64` は COBOL システム用に予約され、64 ビット環境のために設定されるもので（HRCDRHCDIR92）、`POINTER` を 8 バイトにし、`PROCEDURE-POINTER` と `PROGRAM-POINTER` も同じです（「with a mainframe dialect or the P64 directive, 8 bytes」、Visual COBOL と Enterprise Developer 8.0 から 11.0 の HRLHLHCLANU945）。`RTNCODE-SIZE"8"` も設定しますが、`cobaltite run` にはそれがないので、そのようなプログラムはレイアウトを得ますが実行はしません。デフォルトの `NOP64` は 4 バイトと `RTNCODE-SIZE"4"` に戻します。
+  - `P64` は COBOL システム用に予約され、64 ビット環境のために設定されるもので（HRCDRHCDIR92）、`POINTER` を 8 バイトにし、`PROCEDURE-POINTER` と `PROGRAM-POINTER` も同じです（「with a mainframe dialect or the P64 directive, 8 bytes」、Visual COBOL と Enterprise Developer 8.0 から 11.0 の HRLHLHCLANU945）。デフォルトの `NOP64` は 4 バイトと `RTNCODE-SIZE"4"` に戻します。
+  - `P64` は `RTNCODE-SIZE"8"`、つまり 8 バイトの `RETURN-CODE` もすぐに設定します（HRCDRHCDIR92）。Windows でもそうなるかはバージョンによるので、`P64` のプログラムは次のように実行されます。
+    - レベル 16 から 19（`MF:16` から `MF:19`）：どのプラットフォームでも。Enterprise Developer 2.1 から 4.0 と Visual COBOL 3.0、4.0 のページ（HRCDRHCDIR92、HRCDRHCDIR5S）はプラットフォームを挙げていません。
+    - レベル 20（`MF:20`）以降と `MF` だけのとき：規則が `platform = "unix"` とするとき。Visual COBOL と Enterprise Developer 5.0 から 11.0 の HRCDRHCDIR5S が「UNIX 環境にのみ該当」とするためです。Windows ではこのページと HRCDRHCDIR92 が食い違い、`platform` がなければどちらが成り立つか分かりません。そのようなプログラムはレイアウトを得ますが実行はせず、メッセージは `P64`、二つのページ、`platform` の設定のしかたを示します。
+    - レベル 15 以下：実行しません。下の `RTNCODE-SIZE"8"` を参照。
+    - `P64` の後の `RTNCODE-SIZE` が大きさを決めれば実行されます。
+    - `P64` が設定する他の指令、`FCD3` と Enterprise Developer 2.1 から 4.0 の `INTLEVEL"5"` は何も変えません。`FCD3` はもともとデフォルトで、`INTLEVEL` は中間コードに関するものです。
+    - テスト：`crates/cobaltite-rules/src/options.rs` の `micro_focus_run_time_directives` と、下の `RTNCODE-SIZE"8"` のテスト。
   - `COBOL370` は `PROCEDURE-POINTER` と `PROGRAM-POINTER` を 8 バイトにし（「controls whether 4 or 8 bytes are allocated」、HRLHLHPDF40Q。Server Express 4.0 SP2 と Net Express 5.0 の lhclan、Enterprise Developer 2.1 の HRLHLHCLANU945）、`NOCOBOL370` が元に戻します。
   - 8.0 から 11.0 の HRLHLHCLANU945 は「mainframe dialect」がどれかを書いていません。メインフレームのコンパイラの `DIALECT` の値は、設定する他の指令のためにすべて拒否しており、どれかを受け付けるときにはまずこれを決める必要があります。
   - `FUNCTION-POINTER`、`EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`SEMAPHORE-POINTER`、`THREAD-POINTER` の大きさを書いたマニュアルはここにありません（調べたもの：Object COBOL 4.1、Server Express 2.0 と 4.0 SP2、Net Express 3.0 と 5.0、Visual COBOL と Enterprise Developer 3.0 から 11.0 の言語リファレンス。2026-12-17 に Web でこれらの名前と「Micro Focus」「bytes」、また「P64」と「pointer」で検索。Web 上の新しい HRLHLHCLANU945 は、ポインターと手続きポインターを 32 ビットで 4 バイト、64 ビットで 8 バイトとし、上のものについては何も書いていません）。したがって、それらの項目は不確かです。
@@ -3028,7 +3035,12 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
   - `ACU` の後の `NOACU` は拒否されます。ページがどの指令を戻すか書いていないからです。
 - `FP-ROUNDING"COBOL370"`、`"ENTCOBOL"`、`"MVS"`、`"OS390"`、`"OSVS"`、`"VSC2"` では、算術文の送り出し側項目のどれかが浮動小数点数なら受け取り側項目はすべて四捨五入され、`"OSVS"` 以外では受け取り側項目のどれかが浮動小数点数のときもそうなります（HRCDRHCDIR8R）。デフォルトの `NOFP-ROUNDING` と `FP-ROUNDING"ISO2002"` は `ROUNDED` があるときだけ四捨五入します。Micro Focus では `COMP-1` と `COMP-2` での計算は拒否するので、残るのは浮動小数点リテラルです：これらの値では `COMPUTE N = +7.6E0` で `N PIC 999` はページの例のとおり 8 に、なければ 7 になります。`ON SIZE ERROR` の文の中のリテラルは数えません。そのとき `DIVIDE` の剰余が四捨五入されるかどうかはページに書かれていないので、そのようなリテラルを持つ `REMAINDER` は拒否します。
 - `ODOOSVS` は拒否し、それを設定する方言（`OSVS`、`DOSVS`）も拒否します。これは、可変長の表を含む集団の長さと、そのような表に続く項目の位置を、参照したときではなく `OCCURS DEPENDING ON` の目的語が変更されたときに求めるようにします（Visual COBOL 11.0 の HRCDRHCDIR8Z、Object COBOL 4.1 と Server Express 2.0 の cyadir）。これらも、Net Express 3.0 から 4.0、Server Express 2.0、Object COBOL 4.1 の lrpdf4 も、OS/VS COBOL は目的語の現在の値を常に使ったとする Enterprise COBOL 6.4 の Migration Guide（76 ページ）も、どの変更が数えられるのか（集団への `MOVE`、`REDEFINES` を通したもの、`READ`、呼び出したプログラムによるもの）、最初の変更の前の長さが何かを書いていません。ここにある Enterprise Developer 3.0 から 11.0 と Visual COBOL 3.0 から 10.0 には、`OCCURS` のページ（HRLHLHPDF40F）の一行と `DIALECT` の一覧しかありません。
-- IBM の方言が設定する `RTNCODE-SIZE"2"` は `RETURN-CODE` を `PIC S9(4) COMP` に、デフォルトの `"4"` は `PIC S9(9) COMP` にします（HRCDRHCDIR5S）。UNIX の 64 ビット用の `"8"` は拒否します。`RTNCODE-SIZE"2"` と `TRUNC` では 4 桁を、`TRUNC` なしでは 2 バイトに入る値を保持します。`RETURNING` のないプログラムは、システム領域に残した値を呼び出したプログラムに渡すので、`RETURN-CODE` の大きさが異なる二つのプログラムの間の `CALL` は拒否します。そのときバイトの一部が未定義になるか失われるためです。
+- IBM の方言が設定する `RTNCODE-SIZE"2"` は `RETURN-CODE` を `PIC S9(4) COMP` に、デフォルトの `"4"` は `PIC S9(9) COMP` にします（HRCDRHCDIR5S）。`"8"` は 8 バイトの `PIC S9(18) COMP` にします（Enterprise Developer 2.1 から 11.0 と Visual COBOL 3.0 から 11.0 の同じページ）。インタープリター、コンパイルしたプログラム、Java のいずれでも実行し、Java では `long` です。`RTNCODE-SIZE"2"` と `TRUNC` では 4 桁を、`TRUNC` なしでは 2 バイトに入る値を保持します。`RETURNING` のないプログラムは、システム領域に残した値を呼び出したプログラムに渡すので、`RETURN-CODE` の大きさが異なる二つのプログラムの間の `CALL` は拒否します。そのときバイトの一部が未定義になるか失われるためです。
+  - `P64` がなければシステム領域はアドレスと同じく 4 バイトです（HRLHLHPDF804）。8 バイトの `RETURN-CODE` は、そこを 4 バイトの `COMP-5` への `MOVE` として戻るので、上位のバイトは切り捨てられます。
+  - レベル 15 以下では `RTNCODE-SIZE"8"` を拒否します。ここにある指令の本はそれを `PIC S9(16) COMP` とするか（Server Express 2.0、2.2 SP1、4.0 SP2 の cyadir）、持たず（Object COBOL 4.1、Server Express 1.0）、レベル 13 から 15 の本はここにありません。
+  - Java はインタープリターと同じく、`RETURN-CODE` の大きさが異なるプログラムの間の `CALL` や `INVOKE` を、実行したときに拒否します。実行されない呼び出しは実行を止めません。
+  - システムが 8 バイトから何を受け取るか：[semantic-rules.md](semantic-rules.md) の実行ステータスを参照。
+  - テスト：`crates/cobaltite-interp/tests/micro_focus.rs` と `crates/cobaltite-java/tests/micro_focus.rs` の `return_code_of_eight_bytes_hrcdrhcdir5s`、後者の `return_codes_of_other_sizes_hrcdrhcdir5s`、`apps/cobaltite-cli/tests/compile` の `return-code-8-mf` と `return-code-8-area-4-mf`。
 - Micro Focus の `RTNCODE-TYPE"COMP5"`（Visual COBOL 11.0 の GUID-A34A0AD2）は、`RETURN-CODE` を `RTNCODE-SIZE` が示す大きさの `COMP-5` にします。そのため `RTNCODE-SIZE"2"` では、`TRUNC` があっても 2 バイトに入る値を保持します。`"COMP"` がデフォルトです。ページはネイティブ COBOL だけのものとしているので、Java は `"COMP5"` を拒否します。
 - `TRUNCCOPY` は `COPY` のコピーブック名をその長さ（8 から 255）に切り詰めます（Visual COBOL 11.0 の HRCDRHCDIR9A、Object COBOL 4.1 の cyadir）。IBM の方言は `TRUNCCOPY"8"` を、その他はデフォルトの `NOTRUNCCOPY` を設定します。フォルダーと拡張子を含みうるリテラルも切り詰めるかどうかはページに書かれていないので、それより長いリテラルを持つ `COPY` は拒否します。Object COBOL 4.1 は `++INCLUDE` の名前も切り詰めます。これは `TRUNCINC` が行います（`LIBRARIAN` と `PANVALET` を参照）。
 - `COPYEXT` は、拡張子のない名前に対して `COPY` が順に試す拡張子を指定し、試すのはそれだけです。`""` は拡張子なしを表します（Visual COBOL 11.0 の HRCDRHCDIR27）。拡張子のある名前はそのファイルの名前です。

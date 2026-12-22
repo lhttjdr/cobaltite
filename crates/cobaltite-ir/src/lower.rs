@@ -222,18 +222,26 @@ pub fn lower(model: &sem::Model, options: Options) -> std::result::Result<Vec<Pr
 pub fn lower_debugging(model: &sem::Model, options: Options, debugs: bool) -> std::result::Result<Vec<Program>, Vec<Error>> {
     let whole = |text: &str| vec![Error { position: Position::default(), text: text.into() }];
     let addressed = crate::pointers::addressed(model);
-    let known = |rules: &sem::Rules| match rules.run.for_programs() {
-        Ok((run, keys)) => Ok((run, Unknown { name: rules.name.clone(), keys, after_table: rules.storage.after_variable_table, address: rules.storage.address, addressed: addressed.clone() })),
-        Err(missing) => {
-            let what = match missing.as_slice() {
-                all if all.len() <= 3 => format!("there is no rule for {}", all.join(", ")),
-                [first, second, rest @ ..] => format!("there are no rules for {first}, {second} and {} others", rest.len()),
-                _ => unreachable!("there are more than three"),
-            };
-            Err(whole(&format!("it is not known how {} executes programs: {what}", rules.name)))
+    let known = |settings: &cobaltite_rules::options::Settings| {
+        let rules = &settings.rules;
+        match rules.run.for_programs() {
+            Ok((run, keys)) => Ok((run, Unknown { name: rules.name.clone(), keys, after_table: rules.storage.after_variable_table, address: rules.storage.address, addressed: addressed.clone() })),
+            Err(missing) => {
+                let what = match missing.as_slice() {
+                    all if all.len() <= 3 => format!("there is no rule for {}", all.join(", ")),
+                    [first, second, rest @ ..] => format!("there are no rules for {first}, {second} and {} others", rest.len()),
+                    _ => unreachable!("there are more than three"),
+                };
+                // [MF] Why P64 left RETURN-CODE not known (HRCDRHCDIR92, HRCDRHCDIR5S).
+                let why = match (missing.contains(&"run.return-code"), &settings.return_code_unknown) {
+                    (true, Some(why)) => format!(": {why}"),
+                    _ => String::new(),
+                };
+                Err(whole(&format!("it is not known how {} executes programs: {what}{why}", rules.name)))
+            }
         }
     };
-    let rules = model.programs.iter().map(|p| known(&p.settings.rules)).collect::<std::result::Result<Vec<_>, _>>()?;
+    let rules = model.programs.iter().map(|p| known(&*p.settings)).collect::<std::result::Result<Vec<_>, _>>()?;
     if model.programs.is_empty() {
         return Err(whole("there is no program"));
     }

@@ -86,11 +86,18 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 - ファイル名の区切り文字 `\` または `/`（BKFHFHNAMEU002）と、コピーブックの拡張子の `COPYEXT`（HRCDRHCDIR27）
 - `LINE SEQUENTIAL` ファイルの行末：Windows では x"0D0A"、UNIX では x"0A"（BKFHFHORGSS005）。Windows では x"0A" だけで終わる行も読めます。UNIX で x"0D0A" で終わる行を読むと、前に NUL のない制御文字があることになり、不明としてプログラムを終了します。`platform` がなければ、このようなファイルは読みも書きもしません：行の最初の `READ` または `WRITE` でプログラムが終了し、メッセージが設定のしかたを示します。
 - `$COBDIR/etc/cobopt` と `COBOPT` の `-C` オプションが効くかどうか：UNIX でだけ効きます（GUID-BC811861）。
+- レベル 20 以降の `P64` での `RETURN-CODE` の大きさ：UNIX では 8 バイトです（HRCDRHCDIR5S）。Windows と `platform` がないときは、ページが食い違うので、そのようなプログラムはレイアウトを得ますが実行はしません（[compatibility.md](compatibility.md) の `P64` を参照）。
 
 `platform` を設定していない場合、目に見える変更が 2 つあります：
 
 - `LINE SEQUENTIAL` ファイルを読み書きする Micro Focus のプログラムは、そこで終了します。以前は、行末が Cobaltite を動かすマシンのものになっていました。
 - `$COBDIR/etc/cobopt` があるか `COBOPT` が設定されていると（空でも）、Micro Focus のソースはすべて読む前に拒否されます。メッセージは見つかったファイルまたは変数と、`platform` の設定を示します。以前は、UNIX のホストでは読まれ、Windows では無視されていました。
+
+8 バイトの `RETURN-CODE`（Micro Focus の `RTNCODE-SIZE"8"`）は、その下位 32 ビットとしてシステムに渡ります。8 バイトからシステムが何を受け取るかを書いたページはないので、これは Cobaltite のやり方であり、マニュアルの規定ではありません。
+
+- インタープリター、コンパイルしたプログラム、Java のいずれも下位 32 ビットを保ちます。
+- 実行の終了ステータスは、4 バイトのときと同じく最下位のバイトです。
+- `run --json` はこの 32 ビットを "returned" として報告するので、それを超える値は別の数として表示されます。
 
 ### 規則の出所
 

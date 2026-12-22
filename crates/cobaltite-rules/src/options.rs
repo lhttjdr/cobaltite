@@ -47,6 +47,9 @@ pub enum Place {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Settings {
     pub rules: Arc<Rules>,
+    /// [MF] Why RETURN-CODE is not known, where P64 left `run.return-code` so (see `p64_return_code`), for the
+    /// message which refuses the run.
+    pub return_code_unknown: Option<String>,
     /// All programs are INITIAL.
     pub is_initial: bool,
     /// The symbol in pictures, if the program does not tell one.
@@ -788,6 +791,38 @@ fn rules(all: &[(&'static str, &'static str)]) -> Effect {
     Effect::Rules(all.to_vec(), Evidence::Manual)
 }
 
+/// [MF] The RETURN-CODE which P64 gives: PIC S9(18) COMP in 8 bytes (RTNCODE-SIZE"8", HRCDRHCDIR5S), or not known.
+/// - Levels 16 to 19: P64 sets RTNCODE-SIZE"8" (HRCDRHCDIR92 of Enterprise Developer 2.1 to 4.0 and Visual COBOL
+///   3.0 and 4.0; HRCDRHCDIR5S of 2.1 to 2.3, 3.0 and 4.0), on any platform.
+/// - From level 20 on, and without a level: the same by HRCDRHCDIR92 (Visual COBOL 11.0), but "on UNIX alone" by
+///   HRCDRHCDIR5S of Visual COBOL and Enterprise Developer 5.0 to 11.0. So on UNIX alone; on Windows the two pages
+///   disagree, and without the platform it is not known which holds.
+/// - Up to level 15: see [`RETURN_CODE_8_BEFORE_16`].
+/// Where it is not known, runs are refused by run.return-code, with [`p64_unknown_why`]; layouts are still made.
+fn p64_return_code(given: &Rules) -> &'static str {
+    match (level_of_micro_focus(given), given.platform) {
+        (Some(0..=15), _) => "\"unknown\"",
+        (Some(16..=19), _) | (_, Some(Platform::Unix)) => "\"s9(18)-comp-5\"",
+        _ => "\"unknown\"",
+    }
+}
+
+/// [MF] Why RETURN-CODE is not known after P64 (see [`p64_return_code`]).
+fn p64_unknown_why(given: &Rules) -> String {
+    let pages = "P64 sets RTNCODE-SIZE\"8\", a RETURN-CODE of 8 bytes, by its page (HRCDRHCDIR92), but on UNIX alone by the \
+                 page of RTNCODE-SIZE (HRCDRHCDIR5S of Visual COBOL and Enterprise Developer 5.0 to 11.0)";
+    match (level_of_micro_focus(given), given.platform) {
+        (Some(0..=15), _) => format!("P64 sets RTNCODE-SIZE\"8\", {RETURN_CODE_8_BEFORE_16}"),
+        (_, Some(Platform::Windows)) => format!("{pages}, so the two pages disagree on Windows: give RTNCODE-SIZE after P64"),
+        _ => format!("{pages}, and the rules do not tell the platform: {}", Platform::HOW_TO_SET),
+    }
+}
+
+/// [MF] RTNCODE-SIZE"8" up to level 15, of whose books those here give another RETURN-CODE or none.
+const RETURN_CODE_8_BEFORE_16: &str = "which the books of the directives up to level 15 give as PIC S9(16) COMP (cyadir of Server Express 2.0, \
+     2.2 SP1 and 4.0 SP2), not the PIC S9(18) COMP of later levels (HRCDRHCDIR5S), or do not have (cyadir of Object COBOL 4.1 \
+     and Server Express 1.0); no book of levels 13 to 15 is here";
+
 fn rule(key: &'static str, value: &'static str) -> Effect {
     rules(&[(key, value)])
 }
@@ -860,6 +895,7 @@ impl Settings {
         let dbcs_space = rules.mf_level().is_none_or(|l| l > 7);
         Settings {
             rules,
+            return_code_unknown: None,
             is_initial: false,
             currency: None,
             n_is_dbcs,
@@ -1186,6 +1222,10 @@ impl Settings {
                 // CHARSET"EBCDIC" the order is that of the bytes in any case.
                 if changes.iter().any(|(key, _)| *key == "storage.charset") {
                     self.native_ebcdic = false;
+                }
+                // Only P64 leaves RETURN-CODE not known; the next size given makes it known again.
+                if let Some((_, value)) = changes.iter().find(|(key, _)| *key == "run.return-code") {
+                    self.return_code_unknown = (*value == "\"unknown\"").then(|| p64_unknown_why(&self.rules));
                 }
                 self.change(&changes, evidence, &s.text)
             }
@@ -3580,9 +3620,12 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("NOFLAGCD", _) if is_plain => Effect::FlagCd(None),
         ("ZEROLENGTHFALSE", _) if is_plain => Effect::ZeroLengthFalse(true),
         ("NOZEROLENGTHFALSE", _) if is_plain => Effect::ZeroLengthFalse(false),
-        // HRCDRHCDIR5S: RETURN-CODE is PIC S9(4) COMP, or S9(9) COMP. "8" is for 64 bits on UNIX.
+        // HRCDRHCDIR5S: RETURN-CODE is PIC S9(4) COMP, S9(9) COMP, or S9(18) COMP in 8 bytes (Enterprise Developer 2.1 to
+        // 11.0, Visual COBOL 3.0 to 11.0); up to level 15 see RETURN_CODE_8_BEFORE_16.
         ("RTNCODESIZE", Some("2")) => rule("run.return-code", "\"s9(4)-binary\""),
         ("RTNCODESIZE", Some("4")) => rule("run.return-code", "\"s9(9)-comp-5\""),
+        ("RTNCODESIZE", Some("8")) if level_of_micro_focus(given).is_some_and(|l| l <= 15) => Refused(RETURN_CODE_8_BEFORE_16),
+        ("RTNCODESIZE", Some("8")) => rule("run.return-code", "\"s9(18)-comp-5\""),
         // HRCDRHCDIR8R: with these all receivers are rounded where a sending item is in floating
         // point, and also where a receiver is, but with OSVS. Receivers in floating point are refused
         // for Micro Focus, see `can_compute_with` in cobaltite-ir, so the values do the same here.
@@ -3691,7 +3734,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // HRLHLHCLANU945 of Visual COBOL and Enterprise Developer 8.0 to 11.0), and PROGRAM-POINTER, which is one
         // (HRLHLHPDF40Q), and THREAD-POINTER, which holds a thread handle (rules/MF.toml).
         // An object reference keeps 4 (rules/MF.toml), INDEX too, as only AMODE"64" gives it 8
-        // (HRLHLHPDF40Q). RETURN-CODE of 8 bytes is not executed, so programs are refused by run.return-code.
+        // (HRLHLHPDF40Q). RETURN-CODE becomes S9(18) COMP by the level and the platform, see `p64_return_code`.
         // NOP64 gives addresses 4 bytes back, and a PROCEDURE-POINTER which P64 made 8 bytes long too; one which
         // COBOL370 made so keeps them, as P64 then leaves it alone.
         ("NOP64", _) if is_plain && set_by(given, "storage.procedure-pointer", "P64") => rules(&[
@@ -3703,10 +3746,10 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ]),
         ("NOP64", _) if is_plain => rules(&[("run.return-code", "\"s9(9)-comp-5\""), ("storage.address", "4"), ("storage.usage.THREAD-POINTER", "4")]),
         ("P64", _) if is_plain && given.storage.procedure_pointer == Some(8) => {
-            rules(&[("run.return-code", "\"unknown\""), ("storage.address", "8"), ("storage.usage.THREAD-POINTER", "8")])
+            rules(&[("run.return-code", p64_return_code(given)), ("storage.address", "8"), ("storage.usage.THREAD-POINTER", "8")])
         }
         ("P64", _) if is_plain => rules(&[
-            ("run.return-code", "\"unknown\""),
+            ("run.return-code", p64_return_code(given)),
             ("storage.address", "8"),
             ("storage.usage.THREAD-POINTER", "8"),
             ("storage.procedure-pointer", "8"),
@@ -4167,10 +4210,65 @@ mod tests {
                     AUTOLOCK WRITE-LOCK FILESHARE WRITETHRU NOWRITETHROUGH NOFILESHARE NOWRITELOCK";
         assert_eq!(refusals(Dialect::MicroFocus, Line::Set(none.into()), Place::BeforeAll), [""; 0]);
         assert_eq!(set("NOP64").rules.run, set("RTNCODE-SIZE\"4\"").rules.run);
-        // P64 (HRCDRHCDIR92): addresses of 8 bytes, and RTNCODE-SIZE"8", which is not executed.
+        // P64 (HRCDRHCDIR92): addresses of 8 bytes, and RTNCODE-SIZE"8", which HRCDRHCDIR5S has on UNIX alone:
+        // without the platform, and on Windows, RETURN-CODE is not known.
         let p64 = set("P64");
         assert_eq!((p64.rules.storage.address, p64.rules.storage.procedure_pointer, p64.rules.run.return_code), (Some(8), Some(8), None));
         assert_eq!(set("P64 NOP64").rules.storage.address, Some(4));
+        // The settings at a level of Micro Focus (`None`: the last) on a platform.
+        let settings_at = |syntax: Option<&str>, platform: Option<Platform>, text: &str| {
+            let of = Rules::of(Dialect::MicroFocus);
+            let chosen: Arc<Rules> = syntax.map_or(of.clone(), |syntax| of.with_syntax(syntax));
+            let mut rules = Rules::clone(&chosen);
+            rules.platform = platform;
+            let mut s = Settings::new(Arc::new(rules));
+            let refused = s.apply(&Line::Set(text.into()), Place::BeforeAll);
+            (s, refused)
+        };
+        let at = |syntax: Option<&str>, platform: Option<Platform>, text: &str| {
+            let (s, refused) = settings_at(syntax, platform, text);
+            assert_eq!(refused, [""; 0], "{text}");
+            s.rules.run.return_code
+        };
+        let on = |platform: Option<Platform>, text: &str| at(None, platform, text);
+        // Why RETURN-CODE is not known: P64, the two pages, and how to tell the platform.
+        let why = |syntax: Option<&str>, platform: Option<Platform>| settings_at(syntax, platform, "P64").0.return_code_unknown.unwrap_or_default();
+        assert!(why(None, None).contains("HRCDRHCDIR92") && why(None, None).contains("HRCDRHCDIR5S"), "{}", why(None, None));
+        assert!(why(None, None).contains(Platform::HOW_TO_SET), "{}", why(None, None));
+        assert!(why(None, Some(Platform::Windows)).contains("disagree on Windows"), "{}", why(None, Some(Platform::Windows)));
+        assert_eq!(why(None, Some(Platform::Unix)), "");
+        assert_eq!(settings_at(None, None, "P64 RTNCODE-SIZE\"4\"").0.return_code_unknown, None);
+        // Levels 16 to 19 (Enterprise Developer 2.1 to 4.0, Visual COBOL 3.0 and 4.0): P64 sets RTNCODE-SIZE"8" on any
+        // platform (HRCDRHCDIR92, HRCDRHCDIR5S of those versions). Up to level 15 the books here give S9(16) COMP or
+        // nothing (cyadir of Server Express 2.0, 2.2 SP1 and 4.0 SP2; Object COBOL 4.1, Server Express 1.0).
+        for version in ["MF:16", "MF:18", "MF:19"] {
+            for platform in [None, Some(Platform::Windows), Some(Platform::Unix)] {
+                assert_eq!(at(Some(version), platform, "P64"), Some(crate::ReturnCode::Integer18), "{version} {platform:?}");
+                assert_eq!(at(Some(version), platform, "RTNCODE-SIZE\"8\""), Some(crate::ReturnCode::Integer18), "{version}");
+            }
+        }
+        for version in ["MF:12", "MF:15"] {
+            assert_eq!(at(Some(version), Some(Platform::Unix), "P64"), None, "{version}");
+            assert!(why(Some(version), Some(Platform::Unix)).contains("S9(16) COMP"), "{version}");
+            let (_, refused) = settings_at(Some(version), Some(Platform::Unix), "RTNCODE-SIZE\"8\"");
+            assert!(refused.len() == 1 && refused[0].contains("cyadir of Server Express 2.0"), "{version}: {refused:?}");
+        }
+        assert_eq!(at(Some("MF:20"), Some(Platform::Windows), "P64"), None);
+        assert_eq!(at(Some("MF:20"), Some(Platform::Unix), "P64"), Some(crate::ReturnCode::Integer18));
+        let (eight, four, two) = (Some(crate::ReturnCode::Integer18), Some(crate::ReturnCode::Integer9), Some(crate::ReturnCode::Binary4));
+        assert_eq!(on(Some(Platform::Unix), "P64"), eight);
+        assert_eq!(on(Some(Platform::Windows), "P64"), None);
+        assert_eq!(on(None, "P64"), None);
+        // "At once": a later RTNCODE-SIZE or NOP64 wins, and P64 wins over an earlier one.
+        assert_eq!(on(Some(Platform::Unix), "RTNCODE-SIZE\"2\" P64"), eight);
+        assert_eq!(on(Some(Platform::Unix), "P64 RTNCODE-SIZE\"2\""), two);
+        assert_eq!(on(Some(Platform::Unix), "P64 NOP64"), four);
+        assert_eq!(on(Some(Platform::Windows), "P64 RTNCODE-SIZE\"4\""), four);
+        // RTNCODE-SIZE"8" itself is S9(18) COMP on either platform (HRCDRHCDIR5S); XOPEN sets "4" again (HRCDRHCDIR7E).
+        for platform in [None, Some(Platform::Windows), Some(Platform::Unix)] {
+            assert_eq!(on(platform, "RTNCODE-SIZE\"8\""), eight);
+            assert_eq!(on(platform, "RTNCODE-SIZE\"8\" XOPEN"), four);
+        }
         // THREAD-POINTER holds a thread handle, which the library routines take as a cblt-pointer (mtcblr of
         // Server Express 2.2; BKMTMTWRITS014 of Visual COBOL 8.0 passes one BY VALUE): as long as an address.
         let tp = |text: &str| set(text).rules.storage.usage("THREAD-POINTER").cloned();
