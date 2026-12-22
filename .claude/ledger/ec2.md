@@ -227,3 +227,8 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 20:31 merge-201 (batch 201 retry) used 5 (green: check 0 warnings, 212 binaries 2629/0, golden full ok, NIST Java/compiled GC/IBM/ISO1985 ok; main ba4843f4d pushed; targets deleted)
 - 2026-12-22 20:31 merge-201 down (In use empty, no cargo)
 - 2026-12-22 20:33 pm: box i-00f5a44e3b284f0e5 verified terminated (launched 11:15Z, down about 11:32Z). Round about 0.3 h, about $0.65 with tax. Batch 201 pushed (main ba4843f4d).
+- 2026-12-22 21:37 pm: box started under the user rule "blocked on tests → start EC2" (batch 202: T0217, T0224, then merge and down).
+- 2026-12-22 21:40 pm: box i-0a3c2c5017b2cad6c READY (batch 202).
+- 2026-12-22 21:46 T0224 used 15 (box left up: batch 202, T0217 in use)
+- 2026-12-22 21:47 T0217 used 7 (box left up for batch 202)
+- 2026-12-22 21:53 merge-202 (batch 202: T0217, T0224) used 20 (green, main 9b151333f pushed); target dirs deleted; down (In use empty, no cargo)
