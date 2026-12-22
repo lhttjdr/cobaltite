@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_ir::{
-    Condition, End, Expression, Given, NumberFunction, Operand, Operation, Operator, Place, Reading, Relation, Store,
+    Area, Condition, End, Expression, Given, NumberFunction, Operand, Operation, Operator, Place, Reading, Relation, Store,
 };
 use cobaltite_runtime::{Floating, Kind};
 use cobaltite_semantics::ItemId;
@@ -308,18 +308,7 @@ impl<'a> Translator<'a> {
                     if i + 1 < to.len() && !is_itself && sources.iter().any(|s| self.can_overlap(s, t)) {
                         return self.no(format!("MOVE to several items, if setting {} can change what is moved", t.name));
                     }
-                    if let (Some(_), Operand::Item(p)) = (self.ir.byte_moves, from) {
-                        let is_characters = |k: &Kind| matches!(k, Kind::Text | Kind::RightText);
-                        // Where both are known, only a target which starts within the source, after its start.
-                        let is_known = |q: &Place| q.subscripts.is_empty() && q.part.is_none() && q.slides.is_none() && q.cut.is_none();
-                        let starts_within = match is_known(p) && is_known(t) && p.area == t.area {
-                            true => p.address < t.address && t.address < p.address + p.size,
-                            false => self.can_overlap(p, t),
-                        };
-                        if is_characters(&p.kind) && is_characters(&t.kind) && starts_within {
-                            return self.no(format!("MOVE from {} to {}, which can overlap, as Micro Focus moves what overlaps as BYTE-MODE-MOVE tells", p.name, t.name));
-                        }
-                    }
+                    self.check_byte_move(from, t)?;
                     let code = self.moved(from, t)?;
                     self.method.line(code + ";");
                 }
@@ -400,7 +389,10 @@ impl<'a> Translator<'a> {
                 continue;
             }
             if !copies.is_empty() {
-                let Operation::Fill { to: group, .. } = o else { return unsupported(s) };
+                // With an item after BY the IR has a MOVE for each item, and no group to copy in.
+                let Operation::Fill { to: group, .. } = o else {
+                    return self.no("INITIALIZE with an item after BY of a table whose first element FASTINIT copies to the others (its FILLER items and pointers)");
+                };
                 let Some(item) = group.item.filter(|_| group.part.is_none() && group.cut.is_none() && self.is_viewed(group.item.unwrap_or_default())) else {
                     return unsupported(s);
                 };
@@ -411,14 +403,33 @@ impl<'a> Translator<'a> {
                     self.method.line(format!("{area}.part({b}, {}).set({area}.part({a}, {}).text());", to.size, from.size));
                 }
             }
-            // REPLACING by an item is a MOVE to each item of the category.
-            if let (true, Operation::Move { .. }) = (replaces, o) {
+            // REPLACING by an item is a MOVE to each item of the category; one in a table is
+            // there once for each occurrence, at its address, see `element_of`.
+            if let (true, Operation::Move { from, to }) = (replaces, o) {
+                if let [t] = to.as_slice() {
+                    if let Some(element) = self.element_of(t)? {
+                        self.check_byte_move(from, t)?;
+                        let code = self.moved(from, &element)?;
+                        self.method.line(code + ";");
+                        continue;
+                    }
+                }
                 self.operation(o, s)?;
                 continue;
             }
-            // A pointer gets NULL, or with REPLACING what it says; for Micro Focus an object reference too.
-            if let Operation::Point { .. } | Operation::SetObject { .. } = o {
-                self.operation(o, s)?;
+            // A pointer gets NULL, or with REPLACING what it says; for Micro Focus an object reference
+            // too. Those in a table are there for each occurrence, as with a MOVE.
+            if let Operation::Point { to, at } = o {
+                let mut elements = Vec::new();
+                for t in to {
+                    elements.push(self.element_of(t)?.unwrap_or_else(|| t.clone()));
+                }
+                self.point(&elements, at)?;
+                continue;
+            }
+            if let Operation::SetObject { to, from, class } = o {
+                let element = self.element_of(to)?.unwrap_or_else(|| to.clone());
+                self.set_object(&element, from.as_ref(), class.as_deref())?;
                 continue;
             }
             let Operation::Fill { to, pieces } = o else { return unsupported(s) };
@@ -464,6 +475,57 @@ impl<'a> Translator<'a> {
             return unsupported(s);
         }
         Ok(())
+    }
+
+    /// [MF] A MOVE which BYTE-MODE-MOVE moves otherwise than Java: from text to text which
+    /// starts within it, after its start.
+    fn check_byte_move(&self, from: &Operand, t: &Place) -> Result<()> {
+        let (Some(_), Operand::Item(p)) = (self.ir.byte_moves, from) else { return Ok(()) };
+        let is_characters = |k: &Kind| matches!(k, Kind::Text | Kind::RightText);
+        // Where both are known, only a target which starts within the source, after its start.
+        let is_known = |q: &Place| q.subscripts.is_empty() && q.part.is_none() && q.slides.is_none() && q.cut.is_none();
+        let starts_within = match is_known(p) && is_known(t) && p.area == t.area {
+            true => p.address < t.address && t.address < p.address + p.size,
+            false => self.can_overlap(p, t),
+        };
+        if is_characters(&p.kind) && is_characters(&t.kind) && starts_within {
+            return self.no(format!("MOVE from {} to {}, which can overlap, as Micro Focus moves what overlaps as BYTE-MODE-MOVE tells", p.name, t.name));
+        }
+        Ok(())
+    }
+
+    /// INITIALIZE with an item after BY moves it to each occurrence of an item in a table, at the
+    /// address of that occurrence and with only the subscripts of the group after INITIALIZE
+    /// (`initialize_by_moves` in cobaltite-ir; "INITIALIZE statement", p. 352 of the Language
+    /// Reference of Enterprise COBOL 6.4: each occurrence is set). Here that occurrence gets the
+    /// other subscripts as numbers, from where it is. `None` for one with all its subscripts.
+    pub(crate) fn element_of(&self, t: &Place) -> Result<Option<Place>> {
+        let Some(item) = t.item else { return Ok(None) };
+        let items = &self.program.items;
+        let chain = self.fields.chain(self.program, item);
+        let tables = chain.iter().filter(|&&i| items[i].occurs.is_some()).count();
+        if t.subscripts.len() >= tables {
+            return Ok(None);
+        }
+        let refused = || self.no(format!("INITIALIZE with an item after BY of {}, which is in a table, where the occurrence is not known", t.name));
+        if t.part.is_some() || t.cut.is_some() || t.slides.is_some() {
+            return refused();
+        }
+        // The item with the groups around it, innermost first, at its first occurrence.
+        let name = |i: ItemId| items[i].name.as_deref().unwrap_or("FILLER").to_uppercase();
+        let groups: Vec<String> = chain.iter().rev().skip(1).map(|&i| name(i)).collect();
+        // A GLOBAL item of a program around this one is among the data of that program, in its own storage.
+        let (ir, area) = match t.area {
+            Area::Outer(_) => (self.world.all[self.world.owner(self.id, t.area)].1, Area::Own),
+            Area::OuterParameter(_, n) => (self.world.all[self.world.owner(self.id, t.area)].1, Area::Parameter(n)),
+            _ => (self.ir, t.area),
+        };
+        let mut found = ir.data.iter().filter_map(|d| {
+            let is_it = d.area == area && d.name == name(item) && d.groups == groups && d.tables.len() == tables && d.address <= t.address;
+            is_it.then(|| occurrences(&t.subscripts, &d.tables, t.address - d.address)).flatten().map(|s| (s, d.address))
+        });
+        let (Some((subscripts, address)), None) = (found.next(), found.next()) else { return refused() };
+        Ok(Some(Place { subscripts, address, ..t.clone() }))
     }
 
     /// INITIALIZE with REPLACING by a literal, or of an edited item: the bytes
@@ -1890,5 +1952,46 @@ fn has_every(e: &Expression) -> bool {
         Expression::Binary { left, right, .. } => has_every(left) || has_every(right),
         Expression::Function(f) => f.numbers.iter().any(|n| matches!(n, Given::Every(_)) || matches!(n, Given::One(e) if has_every(e))),
         _ => false,
+    }
+}
+
+/// The subscripts of the tables after those `given`, as numbers, of the occurrence which is
+/// `offset` bytes after the first one. `tables` are those around it, from the outermost: the bytes
+/// of an occurrence and how many there are. `None` if it is not at the start of one.
+fn occurrences(given: &[cobaltite_ir::Subscript], tables: &[(usize, u64)], mut offset: usize) -> Option<Vec<cobaltite_ir::Subscript>> {
+    let mut out = given.to_vec();
+    for &(stride, max) in tables.get(given.len()..)? {
+        let n = offset.checked_div(stride)?;
+        offset %= stride;
+        if n as u64 >= max {
+            return None;
+        }
+        let value = Expression::Number(cobaltite_runtime::Decimal::new(n as i128 + 1, 0));
+        out.push(cobaltite_ir::Subscript { value, max, stride });
+    }
+    (offset == 0).then_some(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{occurrences, Expression};
+
+    /// The subscripts which `element_of` gives an occurrence, and where it refuses: an offset
+    /// which is not the start of an occurrence, or beyond the last one.
+    #[test]
+    fn occurrences_from_offsets() {
+        // TE OCCURS 2 of 11 bytes, TI OCCURS 3 of 2 bytes in it, 5 bytes after the start of TE.
+        let tables = [(11, 2), (2, 3)];
+        let number = |e: &Expression| match e {
+            Expression::Number(n) => n.to_integer(),
+            _ => None,
+        };
+        let numbers = |o: usize| occurrences(&[], &tables, o).map(|s| s.iter().map(|s| number(&s.value)).collect::<Vec<_>>());
+        assert_eq!(numbers(0), Some(vec![Some(1), Some(1)]));
+        assert_eq!(numbers(11 + 4), Some(vec![Some(2), Some(3)]));
+        assert_eq!(occurrences(&[], &tables, 11 + 4).unwrap().iter().map(|s| (s.max, s.stride)).collect::<Vec<_>>(), [(2, 11), (3, 2)]);
+        assert!(numbers(11 + 5).is_none(), "not at the start of an occurrence");
+        assert!(numbers(22).is_none(), "after the last occurrence");
+        assert!(occurrences(&[], &[(0, 2)], 0).is_none(), "no bytes");
     }
 }

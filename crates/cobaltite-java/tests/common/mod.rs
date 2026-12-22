@@ -212,6 +212,12 @@ pub fn interpreted_failure(sources: &[String], dialect: Dialect) -> String {
     }
 }
 
+/// What the interpreter displays, and "FAILED" if the program does, for values which a test pins.
+#[allow(dead_code, reason = "Not all tests need it.")]
+pub fn interpreted_by(sources: &[String], dialect: Dialect) -> String {
+    interpreted(sources, dialect, INPUT)
+}
+
 /// What the interpreter displays, and "FAILED" if the program does.
 fn interpreted(sources: &[String], dialect: Dialect, input: &str) -> String {
     let models = models_together(sources, dialect).unwrap();

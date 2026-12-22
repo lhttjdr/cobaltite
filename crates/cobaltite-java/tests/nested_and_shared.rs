@@ -158,3 +158,14 @@ fn what_is_taken_only_once() {
     assert!(errors[0].contains("setting I can change what is moved"), "{errors:?}");
     assert!(several("MOVE T(1) TO T(2) T(3). MOVE I TO I B.").is_ok());
 }
+
+/// INITIALIZE with an item after BY, in a program inside, of a GLOBAL table of the program around it: each
+/// occurrence gets it ("INITIALIZE statement", p. 352 of the Language Reference of Enterprise COBOL 6.4;
+/// T0152). GnuCOBOL 3.2 (`cobc -std=ibm`) displays `wwww|`.
+#[test]
+fn initialize_global_table_by_item() {
+    let group = vec![program("NIG", "", "01 GT GLOBAL.\n 05 GE PIC XX OCCURS 2.\n01 W PIC XX GLOBAL VALUE 'ww'.", "", "MOVE ALL '*' TO GT. CALL 'NIGA'. DISPLAY GT '|'. STOP RUN.",
+        &[inner("NIGA", "", "INITIALIZE GT REPLACING ALPHANUMERIC BY W. GOBACK.")])];
+    assert_eq!(common::interpreted_by(&group, cobaltite_semantics::Dialect::Ibm).lines().collect::<Vec<_>>(), ["wwww|"]);
+    check_groups("initialize global table", &[group], &[]);
+}

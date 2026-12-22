@@ -4,7 +4,7 @@
 mod common;
 
 use cobaltite_semantics::Dialect;
-use common::{check_all, check_groups_by, model_by, source, translated};
+use common::{check_all, check_groups_by, interpreted_by, model_by, source, translated};
 
 const N: &str = "01 N PIC 9(3) VALUE 0.\n01 M PIC S9(3)V99 VALUE 0.\n01 I PIC 99 VALUE 0.\n01 J PIC 99 VALUE 0.\n\
                  01 B PIC S9(9) COMP VALUE 0.\n01 X PIC X(5) VALUE SPACES.";
@@ -795,6 +795,69 @@ fn initialize_replacing() {
         let sources: Vec<_> = REPLACING.iter().enumerate().map(|(i, p)| vec![source(&format!("R{i}"), REPLACED, p)]).collect();
         check_groups_by(what, &sources, &[], dialect);
     }
+}
+
+/// INITIALIZE with an item after BY of a group with tables in it: each occurrence gets it
+/// ("INITIALIZE statement", p. 352 of the Language Reference of Enterprise COBOL 6.4), also of a
+/// table in a table, and of one occurrence of the outer table, with a number or an item as subscript.
+const REPLACED_TABLES: &str = "01 TB.\n 03 TE OCCURS 2.\n  05 TA PIC X(3).\n  05 TN PIC 9(2).\n  05 TI PIC X(2) OCCURS 3.\n\
+                               01 W PIC X(4) VALUE 'wxyz'.\n01 N PIC 9(3) VALUE 42.\n01 K PIC 9 VALUE 2.";
+const REPLACING_TABLES: &[&str] = &[
+    "MOVE ALL '*' TO TB. INITIALIZE TB REPLACING ALPHANUMERIC BY W NUMERIC BY N. DISPLAY TB '|'.",
+    "MOVE ALL '*' TO TB. INITIALIZE TE(2) REPLACING ALPHANUMERIC BY W. DISPLAY TB '|'.",
+    "MOVE ALL '-' TO TB. INITIALIZE TE(K) REPLACING NUMERIC BY N ALPHANUMERIC BY W. DISPLAY TB '|'. INITIALIZE TE(1) REPLACING NUMERIC BY N. DISPLAY TB '|'.",
+    "INITIALIZE TB REPLACING ALPHANUMERIC BY W. DISPLAY TA(1) '|' TA(2) '|' TI(1, 1) '|' TI(2, 3) '|'.",
+];
+
+/// What GnuCOBOL 3.2 (`cobc -std=ibm`) displays for each of [`REPLACING_TABLES`].
+const REPLACED_TABLES_SHOWN: &[&[&str]] = &[
+    &["wxy42wxwxwxwxy42wxwxwx|"],
+    &["***********wxy**wxwxwx|"],
+    &["-----------wxy42wxwxwx|", "---42------wxy42wxwxwx|"],
+    &["wxy|wxy|wx|wx|"],
+];
+
+#[test]
+fn initialize_replacing_tables_by_item() {
+    for (what, dialect) in [("replacing-tables", Dialect::Ibm), ("gc-replacing-tables", Dialect::GnuCobol)] {
+        let sources: Vec<_> = REPLACING_TABLES.iter().enumerate().map(|(i, p)| vec![source(&format!("RT{i}"), REPLACED_TABLES, p)]).collect();
+        // The values themselves, so that the interpreter and Java cannot be wrong together.
+        for (group, shown) in sources.iter().zip(REPLACED_TABLES_SHOWN) {
+            let out = interpreted_by(group, dialect);
+            assert_eq!(out.lines().collect::<Vec<_>>(), *shown, "{what}");
+        }
+        check_groups_by(what, &sources, &[], dialect);
+    }
+}
+
+/// INITIALIZE with an item after BY of a group with an OCCURS DEPENDING ON table is refused, by
+/// `cobaltite run` and so by Java: which occurrences it sets is not settled here (the IR lowers it
+/// to a MOVE for each occurrence, and the number of them is that of the ODO object only when it
+/// is executed), and no manual we have tells it for an item after BY.
+#[test]
+fn initialize_replacing_by_item_with_occurs_depending_on() {
+    let data = "01 C PIC 9 VALUE 2.\n01 TD.\n 03 TDE PIC XX OCCURS 1 TO 3 DEPENDING ON C.\n01 W PIC XX VALUE 'ww'.";
+    let program = source("T", data, "INITIALIZE TD REPLACING ALPHANUMERIC BY W. DISPLAY TD '|'.");
+    let errors = translated(&program).map(|c| c.source).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("which is of variable length")), "{errors:?}");
+    let lowered = cobaltite_ir::lower_debugging(&model_by(&program, Dialect::Ibm), cobaltite_ir::Options { utf8: true, coverage: false }, false);
+    let errors: Vec<String> = lowered.err().unwrap_or_default().iter().map(|e| e.text.clone()).collect();
+    assert!(errors.iter().any(|e| e.contains("which is of variable length")), "{errors:?}");
+}
+
+/// A table after one with OCCURS DEPENDING ON in its record: for Micro Focus it stays where the
+/// longest table puts it (NOODOSLIDE, the default: `after-variable-table = "stays"` in the rule file
+/// MF.toml), so each occurrence has its place and INITIALIZE with an item after BY sets each one
+/// in Java as `cobaltite run` does. Where it moves (IBM, GnuCOBOL, or ODOSLIDE) the IR refuses
+/// INITIALIZE of it before Java sees it.
+#[test]
+fn initialize_replacing_by_item_after_a_variable_table() {
+    let data = "01 R.\n 05 C PIC 9 VALUE 2.\n 05 T PIC X OCCURS 1 TO 3 DEPENDING ON C.\n 05 G.\n  10 GE PIC XX OCCURS 2.\n01 W PIC XX VALUE 'ww'.";
+    let program = source("RV", data, "MOVE ALL '*' TO G. INITIALIZE G REPLACING ALPHANUMERIC BY W. DISPLAY G '|'.");
+    assert_eq!(interpreted_by(&[program.clone()], Dialect::MicroFocus).lines().collect::<Vec<_>>(), ["wwww|"]);
+    check_groups_by("replacing-after-variable", &[vec![program.clone()]], &[], Dialect::MicroFocus);
+    let errors = common::translated_together(&[program], Dialect::Ibm).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("whose place or length depends on an OCCURS DEPENDING ON")), "{errors:?}");
 }
 
 /// MOVE of a numeric-edited item to a number: the number which it shows, also

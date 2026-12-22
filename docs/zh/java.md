@@ -267,7 +267,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - **带 OCCURS DEPENDING ON 的组项**总是拥有其整个表。只有在组项被作为整体使用时，其文本才用 `substring` 截断。`INITIALIZE` 是一个带出现次数的方法。
 - **Micro Focus 的 `USAGE NCHAR` 和 `JAPANESE`** 是保存其字节的字段，与字母数字数据项相同。IR 拒绝单独使用它们的一切，所以只有含它们的组项会用到它们（`data.rs` 中的 `is_text`）。
 - **向多个数据项的 MOVE** 对每个目标重新取被传送的内容。如果设置其中一个可能改变它，则被拒绝（报错）。
-- **带 REPLACING 的 INITIALIZE**（`BY` 之后为字面量），以及编辑项的 INITIALIZE，把 IR 给出的字节放进它们所覆盖的每个数据项（`initialize_replacing`）。以字节存放的组项则直接放进它的区域。其中带 `OCCURS` 或 `REDEFINES` 的组项为此以字节存放（`find_areas`）：IR 给出所有出现的字节，不给重定义其他数据项的数据项。`BY` 之后为数据项时，是 IR 的各个 `MOVE`。
+- **带 REPLACING 的 INITIALIZE**（`BY` 之后为字面量），以及编辑项的 INITIALIZE，把 IR 给出的字节放进它们所覆盖的每个数据项（`initialize_replacing`）。以字节存放的组项则直接放进它的区域。其中带 `OCCURS` 或 `REDEFINES` 的组项为此以字节存放（`find_areas`）：IR 给出所有出现的字节，不给重定义其他数据项的数据项。`BY` 之后为数据项时，是 IR 的各个 `MOVE`。IR 按地址把值移到表中数据项的每个出现，只带 `INITIALIZE` 之后那个组项的下标；Java 根据该地址和它的 `Datum` 中的表，把其余下标补成数字（`element_of`；GLOBAL 数据项用拥有它的程序的 `Datum`），找不到时拒绝。这种 `MOVE` 带过去的未定义标记也落到同一个出现上。Micro Focus 的 FASTINIT 下，若表的第一个元素要把 `FILLER` 数据项或指针复制给其他元素，`BY` 之后为数据项时拒绝，因为没有可在其中复制的组项。
 - Micro Focus 的 **FASTINIT**：IR 在 `INITIALIZE` 之前把表的第一个元素中的 `FILLER` 数据项复制到其他元素。这时记录是 `Cobol.Area`，这些复制就是复制它的字符（`fast_copy`）。
 - **`PROGRAM COLLATING SEQUENCE`** 是字段 `collation`，一个 `Cobol.Order`，记着每个字符的位置以及每个位置上的第一个字符。字符的比较用它（`collation.compare(a, b)`），字符的 `MAX`、`MIN`、`ORD-MAX`、`ORD-MIN` 也用它；`run.ord-and-char` 为 `by-sequence` 时，`ORD` 和 `CHAR` 也用它。`SORT` 或 `MERGE` 的键取语句的顺序，没有则取程序的顺序。
 - **WHEN-COMPILED** 为程序启动的时间，与 `cobaltite run` 相同：`Cobol.STARTED`，在加载 `Cobol` 时取时间。属性 `cobaltite.clock` 为测试把这个时钟设为固定的。
