@@ -5,6 +5,7 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_ir::undefined;
 use cobaltite_ir::{Advance, Area, Closing, Expression, File, FileId, Operand, Operation, Place, Reading};
 use cobaltite_runtime::files::{OpenMode, Organization};
 use cobaltite_runtime::Kind;
@@ -445,9 +446,9 @@ impl Translator<'_> {
             if into.is_some() {
                 let text = self.method.names.add("text");
                 self.method.line(format!("String {text} = {next};"));
-                self.set_record(file, into, &text, &after)?;
+                self.set_record(file, into, &text, &after, true)?;
             } else if has_record {
-                self.set_record(file, None, &next, &after)?;
+                self.set_record(file, None, &next, &after, true)?;
             } else {
                 self.method.line(format!("{next};"));
                 after.iter().for_each(|n| self.method.line(n));
@@ -486,7 +487,7 @@ impl Translator<'_> {
             };
             self.method.open(&format!("if ({is_there})"));
             if has_record {
-                self.set_record(file, into, &text, &after)?;
+                self.set_record(file, into, &text, &after, true)?;
             } else {
                 after.iter().for_each(|n| self.method.line(n));
             }
@@ -526,10 +527,11 @@ impl Translator<'_> {
             return unsupported(s);
         }
         let text = format!("{}.repeat({size})", quoted(&bytes[..1]));
-        self.set_record(file, None, &text, &[])
+        self.set_record(file, None, &text, &[], false)
     }
 
-    fn set_record(&mut self, file: FileId, into: Option<(&Operand, &Place)>, text: &str, after: &[String]) -> Result<()> {
+    /// `read`: it is what READ gave, which can be shorter than the area.
+    fn set_record(&mut self, file: FileId, into: Option<(&Operand, &Place)>, text: &str, after: &[String], read: bool) -> Result<()> {
         if let Some((area, _)) = self.record_area(file) {
             let line = format!("{area}.set({text});");
             let marks = self.read_to(file, &area);
@@ -540,6 +542,13 @@ impl Translator<'_> {
             self.note_numbers(&place);
             let code = self.put_bytes(&place, text)?;
             self.method.line(code + ";");
+        }
+        // A shorter record whose rest is not followed ends the program
+        // (`cobaltite_ir::undefined::refused_short`).
+        if let Some(refused) = read.then(|| undefined::refused_short(&self.ir.rules, &self.ir.files[file])).flatten() {
+            let name = &self.fields.files[file];
+            let size = self.ir.files[file].record.size;
+            self.method.line(format!("Cobol.shortRead({name}.length(), {size}, {});", quoted(refused.as_bytes())));
         }
         after.iter().for_each(|n| self.method.line(n));
         if let Some((from, to)) = into {

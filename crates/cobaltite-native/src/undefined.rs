@@ -86,6 +86,19 @@ pub unsafe extern "C" fn cbl_read_marks(ctx: *mut Ctx) {
     }
 }
 
+/// After a READ of a file which can leave bytes undefined where they are not followed
+/// (`cobaltite_ir::undefined::refused_short`): a shorter record ends the program with `text`.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_read_refused(ctx: *mut Ctx, text: u32) {
+    let ctx = &mut *ctx;
+    if let Some((_, size, length, _)) = ctx.undefined.read.take() {
+        if length < size {
+            let text = ctx.text(text).to_string();
+            ctx.fail(&text);
+        }
+    }
+}
+
 /// Before a MOVE which carries the bytes of its sending item, at `ptr` and `len` long, as they are
 /// (`cobaltite_ir::undefined::carries`): takes their marks. Those of ACCEPT ... FROM ENVIRONMENT
 /// end the program, as the sending item `name` is used then.

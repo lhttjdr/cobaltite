@@ -667,6 +667,39 @@ fn ibm_rest_of_area_address_kept() {
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
+/// The rest of the record area after a shorter record is undefined ("READ statement notes" in the
+/// Language Reference of 6.4). It is followed only in the program's own record areas, so a READ
+/// which gives a shorter record of a parent's GLOBAL file in a contained program, or of an EXTERNAL
+/// file, ends the run as not supported; a READ of a record as long as the area runs on.
+#[test]
+fn ibm_rest_of_area_global_and_external_reads() {
+    let long = "with-a-name-so-long-that-the-names-of-its-files-go-past-column-72";
+    let folder = std::env::temp_dir().join(format!("cobaltite-options-{}-outer-{long}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let refused = |whose: &str| {
+        format!("not supported: READ F gave a record shorter than its record area, whose rest is undefined (\"READ statement notes\" in the Language Reference of 6.4), and F is {whose}: that rest is followed only in the record areas of the program's own files")
+    };
+    let program = |kind: &str, record: &str, read: &str, inner: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO\n    '@/{kind}'.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F IS {kind} RECORD VARYING FROM 3 TO 6.\n01 R PIC X(6).\n01 R3 PIC X(3).\n\
+             PROCEDURE DIVISION.\n    OPEN OUTPUT F MOVE 'ABCDEF' TO R WRITE {record} CLOSE F\n    OPEN INPUT F\n    {read}\n    CLOSE F\n    GOBACK.\n{inner}END PROGRAM T.\n"
+        )
+    };
+    let inner = "IDENTIFICATION DIVISION.\nPROGRAM-ID. INNER.\nPROCEDURE DIVISION.\n    READ F DISPLAY R '|'\n    GOBACK.\nEND PROGRAM INNER.\n";
+    let cases = [
+        (program("GLOBAL", "R3", "CALL 'INNER'", inner), refused("GLOBAL in a program around this one")),
+        (program("GLOBAL", "R", "CALL 'INNER'", inner), "ABCDEF|\n".to_string()),
+        (program("EXTERNAL", "R3", "READ F DISPLAY R '|'", ""), refused("EXTERNAL")),
+        (program("EXTERNAL", "R", "READ F DISPLAY R '|'", ""), "ABCDEF|\n".to_string()),
+    ];
+    for (text, expected) in cases {
+        let source: String = text.replace('@', folder.to_str().unwrap()).lines().map(|l| continued(&format!("       {l}")) + "\n").collect();
+        shows(IBM, &source, &expected);
+    }
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
 /// A statement of a program called which forgets all marks, such as STRING, forgets only those of
 /// its own storage: the bytes which READ left undefined in the record of its caller stay so, and a
 /// later use of them there is the error ("READ statement notes" of the Language Reference of 6.4).

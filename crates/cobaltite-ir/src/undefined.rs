@@ -64,6 +64,31 @@ pub fn tracks(rules: &Rules, file: &File) -> bool {
         && !matches!(file.organization, Organization::Lines | Organization::Print)
 }
 
+/// What ends a program when a READ of a file which can leave bytes undefined, but whose record
+/// area is not in the program's own storage, gives a shorter record: the GLOBAL file of a program
+/// around this one, or an EXTERNAL file. Those bytes are not followed (only the program's own
+/// storage is watched), so such a READ is refused rather than letting the rest be used unchecked
+/// ("READ statement notes" in the Language Reference of 6.4). `None` for files which [`tracks`]
+/// and those whose rest is never undefined.
+pub fn refused_short(rules: &Rules, file: &File) -> Option<String> {
+    let can_leave = rules.rest_of_area == RestOfArea::Undefined
+        && file.smallest < file.record.size
+        && !file.is_for_sort
+        && !matches!(file.organization, Organization::Lines | Organization::Print);
+    if !can_leave || tracks(rules, file) {
+        return None;
+    }
+    let whose = match file.record.area {
+        Area::External(_) => "EXTERNAL",
+        _ if file.outer.is_some() => "GLOBAL in a program around this one",
+        _ => "not in the storage of the program",
+    };
+    let name = &file.name;
+    Some(format!(
+        "not supported: READ {name} gave a record shorter than its record area, whose rest is undefined (\"READ statement notes\" in the Language Reference of 6.4), and {name} is {whose}: that rest is followed only in the record areas of the program's own files"
+    ))
+}
+
 /// Whether some file of the program [`tracks`], or it has items of [`accepted`].
 pub fn has_tracked(program: &Program) -> bool {
     program.files.iter().any(|f| tracks(&program.rules, f)) || accepted(program).next().is_some()

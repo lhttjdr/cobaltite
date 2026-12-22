@@ -705,6 +705,30 @@ fn undefined_passed_and_released() {
     check_groups("undefined released", &groups, &[]);
 }
 
+/// The rest of the record area after a shorter record is undefined ("READ statement notes" in the
+/// Language Reference of 6.4) and followed only in the program's own record areas: a READ which
+/// gives a shorter record of a parent's GLOBAL file in a contained program, or of an EXTERNAL file,
+/// ends the run as `run` ends it (`ir::undefined::refused_short`); one as long as the area does not.
+#[test]
+fn undefined_global_and_external_reads() {
+    let program = |name: &str, kind: &str, record: &str, read: &str, inner: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT {name}F ASSIGN TO '@/{name}.dat'.\nDATA DIVISION.\nFILE SECTION.\n\
+             FD {name}F IS {kind} RECORD VARYING FROM 3 TO 6.\n01 R PIC X(6).\n01 R3 PIC X(3).\nPROCEDURE DIVISION.\n\
+             OPEN OUTPUT {name}F. MOVE 'ABCDEF' TO R. WRITE {record}. CLOSE {name}F. OPEN INPUT {name}F.\n{read}\nCLOSE {name}F. STOP RUN.\n{inner}END PROGRAM {name}.\n"
+        )
+    };
+    let inner = |name: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}I.\nPROCEDURE DIVISION.\nREAD {name}F. DISPLAY R '|'. GOBACK.\nEND PROGRAM {name}I.\n");
+    let groups = vec![
+        vec![program("UGLOBR", "GLOBAL", "R3", "CALL 'UGLOBRI'.", &inner("UGLOBR"))],
+        vec![program("DGLOBR", "GLOBAL", "R", "CALL 'DGLOBRI'.", &inner("DGLOBR"))],
+        vec![program("UEXTR", "EXTERNAL", "R3", "READ UEXTRF. DISPLAY R '|'.", "")],
+        vec![program("DEXTR", "EXTERNAL", "R", "READ DEXTRF. DISPLAY R '|'.", "")],
+    ];
+    check_groups("undefined global and external reads", &groups, &[]);
+}
+
 /// A run in which a program takes the address of a LINKAGE item ("ADDRESS OF", p. 19 of the Language
 /// Reference of 6.4) and a CALL passes an item of a record which READ can leave shorter ("READ
 /// statement notes") BY REFERENCE is refused, as `run` refuses it (`ir::undefined::refused_call`).

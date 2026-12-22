@@ -2697,6 +2697,13 @@ final class Cobol {
         }
     }
 
+    /** After a READ of a file whose rest of the area is undefined but not followed: a record shorter than `size` ends the program. */
+    static void shortRead(int length, int size, String text) {
+        if (length < size) {
+            throw new IllegalStateException(text);
+        }
+    }
+
     /** What is put there is not undefined any more. */
     static void defines(Area area) {
         defines(area.root(), area.offset(), area.offset() + area.size);
