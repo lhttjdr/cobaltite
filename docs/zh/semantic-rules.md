@@ -419,6 +419,35 @@ Personal COBOL 1.1 的类库在双字节环境中另有做法之处，例如 cob
 - 取 `true` 时拒绝；
 - 取 `"system"` 时只有在读取的字节都小于 x"80" 时才执行，这样的字节在任何字符集中都是单字节，见 [cobolpicx](compatibility.md#micro-focus-的面向对象-cobol)。
 
+### Solaris 上的 Micro Focus COBOL 3.2J
+
+来自 Solaris/SPARC 的 Micro Focus COBOL 3.2（日本版为 3.2J）程序需要一个自己的规则文件：SPARC 是大端序，而内置的 `MF` 规则假定 Intel 上的 Windows。不需要新的设置，`platform` 和 `run.byte-order` 已经够用。
+
+```toml
+format = 1
+name = "mf-solaris"
+extends = ["MF"]
+platform = "unix"
+
+[run]
+byte-order = "big-endian"
+```
+
+用 `--rules mf-solaris.toml` 给出，或在 `cobaltite.toml` 的 `[source]` 中写 `rules = ["mf-solaris.toml"]`，并设 `dialect = "mf"`。
+
+- `COMP-5` 和 `POINTER` 是 "native format" 和 "32-bit quantities in native byte format"（COBOL for UNIX User Guide，3.2 的 HP MPE/iX 5.0 重印版，`user-guide-23.htm`；HRLHLHCLANU943、HRLHLHCLANU944）。有了这个文件，它们在存储中和文件记录中都是高位字节在前。地址仍为 `MF` 默认的 4 字节。
+- `COMP`、`BINARY` 和 `COMP-X` 在任何规则下都是高位字节在前（"In COBOL, the highest order byte is always first"，Sun 版 COBOL 3.2 的 `changes.1`）。
+- `platform = "unix"` 给出 UNIX 的副本扩展名和名字，区分大小写。
+- 有了这个文件，`run.byte-order` 不再被报告为仅是假定。
+- `DISPLAY` 显示 `COMP-5` 与默认规则下相同，尽管这时它的字节与 `COMP-X` 相同；`COMP-X` 的 `DISPLAY` 仍被拒绝（`run.display-numbers`）。
+- 测试：`crates/cobaltite-interp/tests/micro_focus_solaris.rs`；编译后的程序用 `apps/cobaltite-cli/tests/inline` 中的 `mf-solaris` 与 `cobaltite run` 对照。
+
+这个文件不涵盖的：
+
+- 3.2 的级别（`syntax`）及其 NCHAR 扩展是另外的工作，见 [dialect-versions.md](dialect-versions.md#cobol-32-和-32j)。
+- 源代码的字符集 EUC-JP 或 Shift_JIS 用 `--encoding`（或 `cobaltite.toml` 的 `[source]` 中的 `encoding`）给出；3.2J 用的是哪一个，看机器上 `/cobver` 的 PTI 行。
+- 有两件事取决于运行 Cobaltite 的机器，而不是 `platform`：在 Windows 上 `LINE SEQUENTIAL` 文件的行以 CR LF 结束，`COBOPT` 只在 UNIX 上读取。在 T0242 让它们随 `platform` 而定之前，要得到 Solaris 的文件和选项，请在 Linux 上运行。
+
 ### GnuCOBOL 的屏幕
 
 `screens = "gnucobol"` 在 GC-run 中：屏幕按 cobc 3.2 所显示的那样，用 [tools/screens](../../tools/screens/README.md) 在终端中测得，参见[对它所知的内容](compatibility.md#gnucobol-的屏幕)。

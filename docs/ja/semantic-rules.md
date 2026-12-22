@@ -419,6 +419,35 @@ Personal COBOL 1.1 のクラスライブラリが 2 バイト環境で別のこ�
 - `true` では拒否します。
 - `"system"` では読むバイトがどれも x"80" 未満のときだけ実行します。そのようなバイトはどの文字集合でも 1 バイトです。[cobolpicx](compatibility.md#micro-focus-のオブジェクト指向-cobol) を参照してください。
 
+### Solaris の Micro Focus COBOL 3.2J
+
+Solaris/SPARC の Micro Focus COBOL 3.2（日本版は 3.2J）のプログラムには、自分の規則ファイルが 1 つ要ります。SPARC はビッグエンディアンで、組み込みの `MF` 規則は Intel 上の Windows を仮定しているからです。新しい設定は要らず、`platform` と `run.byte-order` で足ります。
+
+```toml
+format = 1
+name = "mf-solaris"
+extends = ["MF"]
+platform = "unix"
+
+[run]
+byte-order = "big-endian"
+```
+
+`--rules mf-solaris.toml` で与えるか、`cobaltite.toml` の `[source]` に `rules = ["mf-solaris.toml"]` と書き、`dialect = "mf"` とします。
+
+- `COMP-5` と `POINTER` は "native format" と "32-bit quantities in native byte format" です（COBOL for UNIX User Guide、3.2 の HP MPE/iX 5.0 再版、`user-guide-23.htm`。HRLHLHCLANU943、HRLHLHCLANU944）。このファイルで、記憶域でもファイルのレコードでも上位バイトが先になります。アドレスは `MF` の既定の 4 バイトのままです。
+- `COMP`、`BINARY`、`COMP-X` はどの規則でも上位バイトが先です（"In COBOL, the highest order byte is always first"、Sun 版 COBOL 3.2 の `changes.1`）。
+- `platform = "unix"` は UNIX のコピーブック拡張子と名前を、大文字小文字を区別して与えます。
+- このファイルがあれば、`run.byte-order` は仮定にすぎない規則として報告されなくなります。
+- `DISPLAY` は `COMP-5` を既定の規則のときと同じに表示します。このときバイトは `COMP-X` と同じですが、`COMP-X` の `DISPLAY` は引き続き拒否されます（`run.display-numbers`）。
+- テスト：`crates/cobaltite-interp/tests/micro_focus_solaris.rs`。コンパイルしたプログラムは `apps/cobaltite-cli/tests/inline` の `mf-solaris` で `cobaltite run` と照合します。
+
+このファイルでは扱わないもの：
+
+- 3.2 のレベル（`syntax`）とその NCHAR 拡張は別の作業です。[dialect-versions.md](dialect-versions.md#cobol-32-と-32j) を参照してください。
+- ソースの文字コード EUC-JP か Shift_JIS は `--encoding`（または `cobaltite.toml` の `[source]` の `encoding`）で与えます。3.2J がどちらを使ったかは、そのマシンの `/cobver` の PTI 行でわかります。
+- 2 つのことは `platform` ではなく Cobaltite を動かすマシンに従います：Windows では `LINE SEQUENTIAL` ファイルの行末が CR LF になり、`COBOPT` は UNIX でだけ読まれます。T0242 でこれらが `platform` に従うようになるまでは、Solaris のファイルとオプションを得るには Linux で動かしてください。
+
 ### GnuCOBOL の画面
 
 `screens = "gnucobol"` は GC-run にあります：cobc 3.2 が表示するとおりの画面で、[tools/screens](../../tools/screens/README.md) を使って端末で測定しました。[それについてわかっていること](compatibility.md#gnucobol-の画面)を参照してください。

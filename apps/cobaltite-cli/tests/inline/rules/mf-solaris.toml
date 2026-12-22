@@ -1,0 +1,6 @@
+format = 1
+name = 'mf-solaris'
+extends = ['MF']
+platform = 'unix'
+[run]
+byte-order = 'big-endian'
