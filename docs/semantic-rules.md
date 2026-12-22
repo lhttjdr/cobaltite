@@ -629,6 +629,46 @@ picx.cbl of cobolpicx and chararry.cbl of `CharacterArray` do by `dbcsEnvironmen
 - `"system"` executes it only where the bytes it reads have none of x"80" or more, which are
   single-byte in every code set, see [cobolpicx](compatibility.md#object-oriented-cobol-of-micro-focus).
 
+### Micro Focus COBOL 3.2J on Solaris
+
+Programs of Micro Focus COBOL 3.2 (3.2J in Japan) from Solaris on SPARC need one rule file of
+your own: SPARC is big-endian, and the built-in `MF` rules assume Windows on Intel. No new
+setting is needed; `platform` and `run.byte-order` cover it.
+
+```toml
+format = 1
+name = "mf-solaris"
+extends = ["MF"]
+platform = "unix"
+
+[run]
+byte-order = "big-endian"
+```
+
+Give it with `--rules mf-solaris.toml`, or `rules = ["mf-solaris.toml"]` under `[source]` of
+`cobaltite.toml`, with `dialect = "mf"`.
+
+- `COMP-5` and `POINTER` are "native format" and "32-bit quantities in native byte format" (COBOL
+  for UNIX User Guide, HP MPE/iX 5.0 reprint of 3.2, `user-guide-23.htm`; HRLHLHCLANU943,
+  HRLHLHCLANU944). With the file they have the highest byte first, in storage and in records of
+  files. Addresses stay 4 bytes, the default of `MF`.
+- `COMP`, `BINARY` and `COMP-X` have the highest byte first under any rules ("In COBOL, the highest
+  order byte is always first", `changes.1` of COBOL 3.2 for Sun).
+- `platform = "unix"` gives the copybook extensions and names of UNIX, with their case.
+- With the file, `run.byte-order` is no longer reported as only assumed.
+- `DISPLAY` shows `COMP-5` as with the default rules, though its bytes are then those of `COMP-X`, whose `DISPLAY` stays refused (`run.display-numbers`).
+- Tests: `crates/cobaltite-interp/tests/micro_focus_solaris.rs`; compiled programs are checked against `cobaltite run` with `mf-solaris` in `apps/cobaltite-cli/tests/inline`.
+
+Not covered by the file:
+
+- The level of 3.2 (`syntax`) and its NCHAR extension are separate work, see
+  [dialect-versions.md](dialect-versions.md#cobol-32-and-32j).
+- The code set of the source, EUC-JP or Shift_JIS, is given with `--encoding` (or `encoding` under
+  `[source]` of `cobaltite.toml`); which one 3.2J used is the PTI line of `/cobver` on the machine.
+- Two things follow the machine Cobaltite runs on, not `platform`: `LINE SEQUENTIAL` files end their
+  lines with CR LF on Windows, and `COBOPT` is read only on UNIX. Run on Linux to get the files and
+  options of Solaris, until T0242 makes them follow `platform`.
+
 ### The screen of GnuCOBOL
 
 `screens = "gnucobol"` is in GC-run: the screen as cobc 3.2 shows it, measured in a terminal with

@@ -1090,6 +1090,11 @@ impl Lowerer<'_> {
         })
     }
 
+    /// Whether the place is an item declared COMP-5 (or COMPUTATIONAL-5), whatever its bytes look like.
+    fn is_comp_5(&self, place: &Place) -> bool {
+        place.part.is_none() && place.item.is_some_and(|i| self.owner(place).program.items[i].usage == sem::Usage::NativeBinary)
+    }
+
     /// Whether it is known what DISPLAY shows of an item.
     fn can_show(&self, operand: &Operand, node: &Rc<Tree>) -> Result<()> {
         let Operand::Item(place) = operand else { return Ok(()) };
@@ -1106,7 +1111,10 @@ impl Lowerer<'_> {
                 Repr::Packed => n.signed.then_some("COMP-3 with a sign"),
                 Repr::Decimal => n.signed.then_some("COMP-2 with COMP2\"DECIMAL\" and a sign"),
                 Repr::Zoned(SignPlace::First) => n.signed.then_some("numbers with the sign in the first digit"),
-                Repr::Wrapped { is_little: false } => Some("COMP-X"),                Repr::Integer { .. } if place.name != "RETURN-CODE" => Some("special registers"),
+                // With the highest byte first (run.byte-order big-endian, as on SPARC) COMP-5 has the
+                // bytes of COMP-X, so its usage tells them apart; COMP-5 is shown by run.display-comp-5.
+                Repr::Wrapped { is_little: false } if !self.is_comp_5(place) => Some("COMP-X"),
+                Repr::Integer { .. } if place.name != "RETURN-CODE" => Some("special registers"),
                 _ => None,
             },
             _ => None,
