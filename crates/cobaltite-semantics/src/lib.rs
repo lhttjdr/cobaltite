@@ -23,6 +23,7 @@ pub use build::oracle_option;
 mod constant_expressions;
 pub mod calls;
 pub mod chart;
+mod cobsql;
 pub mod cics;
 pub mod dataflow;
 pub mod dli;
@@ -770,6 +771,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     model.oracle = options.oracle;
     build::programs(tree, &mut model, &options.rules, &options.directives, options.byte_order_mark);
     skipped_clauses(tree, &mut model);
+    cobsql::refuse(&mut model, tree, &options.directives);
     if options.pro_cobol {
         pro_cobol::included_areas(&mut model, &options.oracle);
     }

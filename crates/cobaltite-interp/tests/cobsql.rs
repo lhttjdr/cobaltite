@@ -204,6 +204,97 @@ fn cobsql_refuses_classes() {
     assert!(!plain.iter().any(|e| e.contains("PREPROCESS(cobsql)")), "{plain:?}");
 }
 
+/// The lines of a program in fixed format with `$SET P(cobsql) END-C ENDP` on its first line (when `cobsql`),
+/// `data` in Working-Storage and `procedure` as its statements: each line as it is, in columns 1 and on.
+fn cobsql_program(cobsql: bool, data: &[&str], procedure: &[&str]) -> String {
+    let mut out = String::new();
+    if cobsql {
+        out.push_str("      $SET P(cobsql) END-C ENDP\n");
+    }
+    out.push_str("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n");
+    data.iter().chain(&["       PROCEDURE DIVISION."]).chain(procedure).chain(&["           STOP RUN."]).for_each(|l| out.push_str(&format!("{l}\n")));
+    out
+}
+
+/// Text in columns 73-80 of a line.
+fn with_comment(line: &str) -> String {
+    format!("{line:<72}COMMENT1")
+}
+
+/// What COBSQL with Pro*COBOL does not take, each refused with its page (Visual COBOL 12.0 for Visual Studio), and
+/// taken by Pro*COBOL without the directive:
+/// - Pro*COBOL 8 and later reject pointers, level-88 items, external-form items and the Local-Storage Section outside
+///   copybooks (Oracle 8 and Rocket COBOL, usv1742952511467);
+/// - in the Data Division, comments starting with `*>` in any column (Migration and Development, wsr1742952511382);
+/// - an embedded SQL statement with a comment in columns 73-80 and no period, as Pro*COBOL then comments out the
+///   next line (COBSQL (Known Issues), qzy1742952329320; CSQL-W-040). With a period after it, it is not refused for
+///   that. Pro*COBOL alone ignores columns 73-80 ("columns 73 through 80 are ignored", Pro*COBOL Programmer's Guide
+///   8.0.5, 3-2), so this is a rule of COBSQL only;
+/// - the format FREE (CSQL-F-047, zak1742952538582).
+#[test]
+fn cobsql_refused_items_and_lines() {
+    let cases: Vec<(Vec<String>, Vec<String>, &str)> = vec![
+        (vec!["       01 P USAGE POINTER.".into()], vec![], "a pointer item outside a copybook"),
+        (vec!["           EXEC SQL INCLUDE SQLCA END-EXEC".into(), "       01 X PIC X.".into()], vec![], "an SQL statement without a period after it in the Data Division"),
+        (vec!["       LOCAL-STORAGE SECTION.".into(), "       01 L PIC X.".into()], vec![], "the Local-Storage Section outside a copybook"),
+        (vec!["       01 X PIC X.".into(), "           88 Y VALUE 'A'.".into()], vec![], "a level-88 item outside a copybook"),
+        (vec!["       01 X PIC X. *> note".into()], vec![], "a comment which starts with *> in the Data Division"),
+        (vec!["      *> note".into(), "       01 X PIC X.".into()], vec![], "a comment which starts with *> in the Data Division"),
+        (vec![], vec![with_comment("           EXEC SQL COMMIT END-EXEC"), "           DISPLAY 'A'.".into()], "with text in columns 73-80 and no period after it"),
+    ];
+    for (data, procedure, why) in &cases {
+        let data: Vec<&str> = data.iter().map(String::as_str).collect();
+        let procedure: Vec<&str> = procedure.iter().map(String::as_str).collect();
+        let source = cobsql_program(true, &data, &procedure);
+        let found = errors(&source, SourceFormat::FIXED, true);
+        assert!(found.iter().any(|e| e.contains(why) && e.contains("not supported with PREPROCESS(cobsql)")), "{why}\n{source}{found:?}");
+        // Plain Pro*COBOL is not changed.
+        let plain = errors(&cobsql_program(false, &data, &procedure), SourceFormat::FIXED, true);
+        assert!(!plain.iter().any(|e| e.contains("PREPROCESS(cobsql)")), "{why}: {plain:?}");
+    }
+    // A period after the statement: not refused for columns 73-80.
+    for procedure in [vec![with_comment("           EXEC SQL COMMIT END-EXEC.")], vec![with_comment("           EXEC SQL COMMIT"), "           END-EXEC.".to_string()]] {
+        let mut procedure = procedure;
+        procedure.push("           DISPLAY 'A'.".into());
+        let procedure: Vec<&str> = procedure.iter().map(String::as_str).collect();
+        let found = errors(&cobsql_program(true, &[], &procedure), SourceFormat::FIXED, true);
+        assert!(!found.iter().any(|e| e.contains("columns 73-80")), "{found:?}");
+    }
+    // The format FREE.
+    let found = errors(&format!("$SET P(cobsql) END-C ENDP\n{PROGRAM}\n"), SourceFormat::FREE, true);
+    assert!(found.iter().any(|e| e.contains("the format FREE")), "{found:?}");
+    let found = errors(&format!("{PROGRAM}\n"), SourceFormat::FREE, true);
+    assert!(!found.iter().any(|e| e.contains("the format FREE")), "{found:?}");
+}
+
+/// `cobsql.dir`, which COBSQL reads from the current folder and then along COBDIR (Setting the COBSQL Preprocessor
+/// and Compiler Directive Options, vpw1742952351254), is not read here: a program with PREPROCESS(cobsql) is refused
+/// where the folders of the directives (the current one, then that of the COBOL system) have one.
+#[test]
+fn cobsql_dir() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-cobsql-dir-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let analyze = |with_file: bool| {
+        let file = folder.join("cobsql.dir");
+        if with_file {
+            std::fs::write(&file, "CSQLT=ORACLE8\n").unwrap()
+        } else {
+            _ = std::fs::remove_file(&file)
+        }
+        let source = fixed(&format!("$SET P(cobsql) END-C ENDP\n{PROGRAM}"));
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+        let results = parser.parse_string(&source);
+        let directives = std::sync::Arc::new(cobaltite_rules::directives::Directives { outside: Vec::new(), folders: vec![folder.clone()] });
+        let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { pro_cobol: true, directives, ..Options::of(Dialect::MicroFocus) });
+        cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map(|_| Vec::new()).unwrap_or_else(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>())
+    };
+    let found = analyze(true);
+    assert!(found.iter().any(|e| e.contains("cobsql.dir, which COBSQL reads")), "{found:?}");
+    let found = analyze(false);
+    assert!(!found.iter().any(|e| e.contains("cobsql.dir")), "{found:?}");
+    _ = std::fs::remove_dir_all(&folder);
+}
+
 /// After `>>` the start ends too, as after `$IF`: the look before parsing does not work out directives of ISO 2002
 /// (cobaltite_rules::cobsql::leading_sets), so a PREPROCESS(cobsql) after one is refused as found late
 /// (vpw1742952351254).
