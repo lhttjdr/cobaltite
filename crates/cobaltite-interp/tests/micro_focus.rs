@@ -3052,8 +3052,8 @@ fn sequential_advancing() {
     assert_eq!(content, b"AB\n");
 }
 
-/// Directive pages which compatibility.md cites. SPZERO is no default (HRCDRHCDIR64): spaces in a
-/// numeric item end the program as other wrong characters do, and SPZERO itself is refused.
+/// Directive pages which compatibility.md cites. SPZERO is no default (HRCDRHCDIR64): without it spaces in a
+/// numeric item end the program as other wrong characters do; with it see the `spzero_*` tests.
 /// PROGID-COMMENT (HRCDRHCDIR94): a comment entry after the program name is taken with it (the
 /// parser reports it without, see `flags_of_micro_focus_on_comment_after_program_name`). XOPEN (HRCDRHCDIR7E) and UNICODE"PORTABLE" (HRCDRHCDIR8B) are executed; DG
 /// (HRCDRHCDIR2O) is refused, as what it changes (HRLHLHDDGI01) is not done here.
@@ -3064,7 +3064,8 @@ fn directive_pages() {
     let ended = "N does not have a valid number in it, but X\"312032\" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)";
     assert_eq!(shown(numbers("")), ended);
     assert_eq!(shown(numbers("NOSPZERO")), ended);
-    assert!(numbers("SPZERO").unwrap_err()[0].ends_with("as spaces in numeric items of USAGE DISPLAY are not taken as zeros here (HRCDRHCDIR64)"));
+    assert_eq!(shown(numbers("SPZERO NOSPZERO")), ended);
+    assert_eq!(shown(numbers("SPZERO")), "102\n");
     let commented = |set: &str| {
         let source = fixed(set, "01 A PIC X VALUE \"A\".", "    DISPLAY A").replace("PROGRAM-ID. T.", "PROGRAM-ID. T. THIS IS A COMMENT.");
         lowered_as(&source, SourceFormat::FIXED, None)
@@ -3073,6 +3074,131 @@ fn directive_pages() {
         assert_eq!(shown(commented(&format!("PROGID-COMMENT{set}"))), "A\n", "{set}");
     }
     assert!(commented("PROGID-COMMENT DG").unwrap_err()[0].contains("(HRLHLHDDGI01), is not done here"));
+}
+
+/// SPZERO: a program in fixed format, whose `procedure` may have lines `$SET ...`, which go to column 7.
+fn spzero_program(options: &str, data: &str, procedure: &str) -> String {
+    let all = format!("01 X PIC X(3) VALUE SPACES.\n01 N REDEFINES X PIC 9(3).\n01 M PIC 9(3).\n{data}");
+    fixed(options, &all, procedure).replace("       $SET", "      $SET")
+}
+
+fn spzero_shown(options: &str, data: &str, procedure: &str) -> String {
+    shown(lowered_as(&spzero_program(options, data, procedure), SourceFormat::FIXED, None))
+}
+
+/// What ends a program with SPZERO where no page tells what it does (HRCDRHCDIR64; old KB 3871 names IF statements,
+/// MOVEs and calculations).
+fn spzero_refused(how: &str) -> String {
+    format!("not supported: a numeric item of USAGE DISPLAY with spaces in it, {how}, with SPZERO of Micro Focus, as no manual says what SPZERO does then (HRCDRHCDIR64; old KB 3871 names IF statements, MOVEs and calculations)")
+}
+
+/// SPZERO (HRCDRHCDIR64): an item of spaces is 0 in arithmetic; Micro Focus COBOL for UNIX, User Guide chapter 15
+/// ("Initialization"): arithmetic on such an item is error 163 with checking, unless SPZERO is used.
+#[test]
+fn spzero_all_spaces_add_is_zero() {
+    let procedure = "    ADD 1 TO N\n    DISPLAY N\n    MOVE SPACES TO X\n    COMPUTE M = N + 5\n    DISPLAY M X";
+    assert_eq!(spzero_shown("SPZERO", "", procedure), "001\n005   \n");
+    assert!(spzero_shown("", "", procedure).contains("(error 163, COBRT163"));
+}
+
+/// SPZERO: a numeric comparison with ZERO is true for an item of spaces (COBOL 4.0.5 and Object COBOL 4.1.10 for DG/UX,
+/// changes.html: "comparing uninitialized numeric items with zero").
+#[test]
+fn spzero_if_equal_zero_true() {
+    let procedure = "    IF N = ZERO DISPLAY 'Z' END-IF\n    IF N = 0 DISPLAY '0' END-IF\n    IF N < 1 DISPLAY '<' END-IF";
+    assert_eq!(spzero_shown("SPZERO", "", procedure), "Z\n0\n<\n");
+}
+
+/// SPZERO: a MOVE to a numeric or numeric-edited item takes the spaces as zeros (old KB 3871, "MOVEs").
+#[test]
+fn spzero_move_to_numeric_gives_zero() {
+    assert_eq!(spzero_shown("SPZERO", "01 E PIC ZZ9.", "    MOVE N TO M\n    MOVE N TO E\n    DISPLAY M '[' E ']'"), "000[  0]\n");
+}
+
+/// SPZERO: the bytes stay spaces, so DISPLAY and STRING show them (old KB 3871: "Perform a literal move to the data item
+/// to be able to STRING and DISPLAY the zeroes"); a group MOVE copies them.
+#[test]
+fn spzero_display_string_show_spaces() {
+    let data = "01 T PIC X(5) VALUE ALL '*'.\n01 G.\n    05 GN PIC 9(3).";
+    let procedure = "    DISPLAY '[' N ']'\n    STRING N DELIMITED BY SIZE INTO T\n    DISPLAY T\n    MOVE X TO G\n    DISPLAY '[' GN ']'";
+    assert_eq!(spzero_shown("SPZERO", data, procedure), "[   ]\n   **\n[   ]\n");
+}
+
+/// SPZERO: each space among digits is the digit 0, as "space characters in numeric data items" of Visual COBOL 8.0
+/// (HRCDRHCDIR64) has it, not only an item of all spaces as Server Express 2.0.11 SP1 to 5.1 (cyadir) has it.
+#[test]
+fn spzero_space_among_digits_is_zero_digit() {
+    let procedure = "    MOVE '1 2' TO X\n    MOVE N TO M\n    ADD N TO M\n    DISPLAY M X\n    MOVE ' 3 ' TO X\n    IF N = 30 DISPLAY 'T' END-IF";
+    assert_eq!(spzero_shown("SPZERO", "", procedure), "2041 2\nT\n");
+}
+
+/// SPZERO is for USAGE DISPLAY only (HRCDRHCDIR64); for any other usage the results are unpredictable (User Guide
+/// chapter 15), so a packed item of spaces still ends the program with error 163 (run.invalid-zoned).
+#[test]
+fn spzero_comp3_spaces_still_163() {
+    let data = "01 Y PIC X(2) VALUE SPACES.\n01 P REDEFINES Y PIC 9(3) COMP-3.";
+    let shown = spzero_shown("SPZERO", data, "    ADD 1 TO P\n    DISPLAY P");
+    assert!(shown.contains("(error 163, COBRT163"), "{shown}");
+}
+
+/// SPZERO is "$SET: Any" with Phase Both (HRCDRHCDIR64; the legend of cyadir of Object COBOL 4.1): each statement after
+/// a $SET in the program has its setting, by its place in the source and not by when it runs.
+#[test]
+fn spzero_set_mid_program_from_that_statement() {
+    let procedure = "    PERFORM P-ON\n    MOVE N TO M\n    STOP RUN.\n$SET SPZERO\nP-ON.\n    MOVE N TO M\n    DISPLAY 'ON ' M.\n$SET NOSPZERO\nP-OFF.";
+    let source = spzero_program("", "", procedure);
+    assert!(source.contains("\n      $SET SPZERO\n"), "{source}");
+    let shown = spzero_shown("", "", procedure);
+    assert!(shown.starts_with("ON 000\nN does not have a valid number in it, but X\"202020\" (error 163"), "{shown}");
+    // From the start, and set off before the second MOVE.
+    let procedure = "    MOVE N TO M\n    DISPLAY M\n$SET NOSPZERO\n    MOVE N TO M";
+    assert!(spzero_shown("SPZERO", "", procedure).starts_with("000\nN does not have a valid number in it"));
+}
+
+/// SPZERO in a run unit of programs with different settings: a statement compiled without it keeps run.invalid-zoned,
+/// also for data passed from a program with it. No page tells of such run units; this follows from Phase Both and
+/// "$SET: Any" (HRCDRHCDIR64; the legend of cyadir of Object COBOL 4.1).
+#[test]
+fn spzero_mixed_run_unit_callee_nospzero_163() {
+    let lines = |text: &str| text.lines().map(|l| if l.starts_with('$') { format!("      {l}\n") } else { format!("       {l}\n") }).collect::<String>();
+    let source = lines(
+        "$SET SPZERO\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+         01 X PIC X(3) VALUE SPACES.\n01 N REDEFINES X PIC 9(3).\n01 M PIC 9(3).\nPROCEDURE DIVISION.\n    COMPUTE M = N + 1\n\
+         \x20   DISPLAY M\n    CALL 'S' USING N\n    STOP RUN.\nEND PROGRAM T.\n\
+         $SET NOSPZERO\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K PIC 9(3).\n\
+         LINKAGE SECTION.\n01 L PIC 9(3).\nPROCEDURE DIVISION USING L.\n    MOVE L TO K\n    DISPLAY K\n    GOBACK.\nEND PROGRAM S.",
+    );
+    let shown = shown(lowered_as(&source, SourceFormat::FIXED, None));
+    assert!(shown.starts_with("001\nL does not have a valid number in it, but X\"202020\" (error 163"), "{shown}");
+}
+
+/// SPZERO: no page tells what it does with spaces where the value is not used as a number: a MOVE to an item which is
+/// not numeric, a comparison with characters or a figurative constant, the class NUMERIC, a space where the sign is a
+/// character of its own (HRCDRHCDIR64; old KB 3871 names IF statements, MOVEs and calculations). These end the program
+/// when they meet spaces, and are as without SPZERO otherwise.
+#[test]
+fn spzero_uncovered_uses_refused() {
+    let data = "01 A PIC X(3).";
+    for (procedure, how) in [
+        ("    MOVE N TO A", "moved to an item which is not numeric"),
+        ("    IF N = SPACES DISPLAY 'S' END-IF", "compared with characters or a figurative constant"),
+        ("    IF N = '000' DISPLAY 'S' END-IF", "compared with characters or a figurative constant"),
+        ("    IF N NUMERIC DISPLAY 'S' END-IF", "tested for the class NUMERIC"),
+    ] {
+        let shown = spzero_shown("SPZERO", data, procedure);
+        assert!(shown.contains(&spzero_refused(how)), "{procedure}: {shown}");
+        let digits = format!("    MOVE '012' TO X\n{procedure}\n    DISPLAY 'D'");
+        assert!(spzero_shown("SPZERO", data, &digits).ends_with("D\n"), "{procedure}");
+    }
+    let data = "01 Y PIC X(4) VALUE '123 '.\n01 S REDEFINES Y PIC S9(3) SIGN TRAILING SEPARATE.";
+    let shown = spzero_shown("SPZERO", data, "    ADD 1 TO S");
+    assert!(shown.contains(&spzero_refused("with a space where its sign is, a character of its own")), "{shown}");
+    // With HOST-NUMMOVE (HRCDRHCDIR8U) or HOST-NUMCOMPARE (HRCDRHCDIR8T) neither page tells which of the two counts.
+    let shown = spzero_shown("SPZERO HOST-NUMMOVE", "", "    MOVE N TO M");
+    assert!(shown.contains("not supported: moving N with spaces in it, with HOST-NUMMOVE and SPZERO of Micro Focus, as no page tells which of the two counts then (HRCDRHCDIR8U, HRCDRHCDIR64)"), "{shown}");
+    let shown = spzero_shown("SPZERO HOST-NUMCOMPARE", "", "    IF N = 0 DISPLAY 'Z' END-IF");
+    assert!(shown.contains("not supported: comparing N with spaces in it, with HOST-NUMCOMPARE and SPZERO of Micro Focus, as no page tells which of the two counts then (HRCDRHCDIR8T, HRCDRHCDIR64)"), "{shown}");
+    assert_eq!(spzero_shown("SPZERO HOST-NUMMOVE HOST-NUMCOMPARE", "", "    MOVE '007' TO X\n    MOVE N TO M\n    IF N = 7 DISPLAY M END-IF"), "007\n");
 }
 
 /// COMP-5 (HRLHLHCLANU943; HRCDRHCDIR20 with COMP-5"2", the default) holds what its bytes hold:

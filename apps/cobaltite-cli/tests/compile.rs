@@ -506,3 +506,27 @@ fn sort_using_a_file_with_unchecked_keys_is_not_supported() {
     assert_ne!(executed.status.code(), Some(0), "{out}");
     fs::remove_dir_all(&work).unwrap();
 }
+
+/// SPZERO of Micro Focus (HRCDRHCDIR64): `run` takes spaces in numeric items of USAGE DISPLAY as zeros in the statements
+/// compiled with it, which compiled code does not, so the program is refused (T0232).
+#[test]
+fn spzero_is_not_supported() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("spzero-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let source = work.join("spzero.cbl");
+    let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. SZ.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 N PIC 9(3).",
+        "PROCEDURE DIVISION.", "    ADD 1 TO N", "    DISPLAY N", "    STOP RUN."];
+    let text = "      $SET SPZERO\n".to_string() + &lines.iter().map(|l| format!("       {l}\n")).collect::<String>();
+    fs::write(&source, text).unwrap();
+    let program = work.join("spzero");
+    let o = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&source).arg("-o").arg(&program).output().unwrap();
+    assert_eq!(o.status.code(), Some(1), "{}", shown(&o));
+    let errors = String::from_utf8_lossy(&o.stderr);
+    assert!(errors.contains("not supported when compiling: SPZERO of Micro Focus, by which statements take spaces in numeric items of USAGE DISPLAY as zeros (HRCDRHCDIR64)"), "{errors}");
+    assert!(!program.exists());
+    fs::remove_dir_all(&work).unwrap();
+}

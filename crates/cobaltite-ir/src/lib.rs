@@ -405,6 +405,9 @@ pub use cobaltite_runtime::connection::Reading;
 /// A key of SORT: a part of the record, or of an occurrence.
 pub use cobaltite_runtime::sorting::SortKey;
 
+/// [MF] What Java and compiled code say when they refuse a program with [`Block::spaces_zero`].
+pub const SPACES_ZERO: &str = "SPZERO of Micro Focus, by which statements take spaces in numeric items of USAGE DISPLAY as zeros (HRCDRHCDIR64), which only the interpreter does";
+
 /// Operations which are executed one after the other.
 #[derive(Debug)]
 pub struct Block {
@@ -415,6 +418,9 @@ pub struct Block {
     /// The number of the section it is in, if that is an independent segment and
     /// has to be renewed, see [`Rules::renews_segments`].
     pub segment: Option<u8>,
+    /// [MF] Its statements were compiled with SPZERO: a space in a numeric item of USAGE DISPLAY whose value they use is
+    /// the digit 0 (HRCDRHCDIR64), see `cobaltite_runtime::set_spaces_zero`. Blocks are split where it changes.
+    pub spaces_zero: bool,
 }
 
 #[derive(Debug)]

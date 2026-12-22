@@ -13,6 +13,26 @@ pub use cobaltite_rules::InvalidZoned;
 
 thread_local! {
     static INVALID_ZONED: std::cell::Cell<InvalidZoned> = const { std::cell::Cell::new(InvalidZoned::Error) };
+    static SPACES_ZERO: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// [MF] SPZERO: whether the statement being executed was compiled with it, so that a space in a numeric item of USAGE
+/// DISPLAY is the digit 0 where its value is used; its bytes stay as they are (HRCDRHCDIR64). The interpreter sets it
+/// before each operation, from the block of the statement (`Block::spaces_zero` of cobaltite-ir).
+pub fn set_spaces_zero(on: bool) {
+    SPACES_ZERO.with(|s| s.set(on));
+}
+
+fn spaces_are_zero() -> bool {
+    SPACES_ZERO.with(|s| s.get())
+}
+
+/// Runs `f` without SPZERO: for what is read as a number but is no numeric item of USAGE DISPLAY.
+pub(crate) fn without_spaces_zero<T>(f: impl FnOnce() -> T) -> T {
+    let was = SPACES_ZERO.with(|s| s.replace(false));
+    let out = f();
+    SPACES_ZERO.with(|s| s.set(was));
+    out
 }
 
 /// How the run unit reads DISPLAY numbers whose bytes are not digits, before it starts: by
@@ -258,7 +278,7 @@ impl Number {
 
     pub fn get(&self, bytes: &[u8]) -> Result<Decimal, Fault> {
         if let Some(n) = self.narrow() {
-            return charset::as_ascii(|| n.get(&narrow(bytes)));
+            return without_spaces_zero(|| charset::as_ascii(|| n.get(&narrow(bytes))));
         }
         if self.is_ebcdic() {
             // Only characters of the ASCII half can be digits or signs.
@@ -277,11 +297,17 @@ impl Number {
                     SignPlace::First | SignPlace::Last => None,
                 };
                 if self.signed && separate.is_some_and(|s| !matches!(s, b'+' | b'-')) {
+                    // [MF] SPZERO: no page tells what a space is where the sign is a character of its own.
+                    if separate == Some(&b' ') && spaces_are_zero() {
+                        return Err(Fault::SpacesWithSpzero("with a space where its sign is, a character of its own"));
+                    }
                     return Err(Fault::NotNumeric);
                 }
                 let (digits, negative) = self.zoned(bytes);
                 let mut value = 0i128;
                 for &d in digits.iter() {
+                    // [MF] SPZERO: each space is the digit 0 (HRCDRHCDIR64 of Visual COBOL 8.0 and 11.0).
+                    let d = if d == b' ' && spaces_are_zero() { b'0' } else { d };
                     if !d.is_ascii_digit() {
                         return Err(Fault::NotNumeric);
                     }
@@ -349,6 +375,7 @@ impl Number {
     /// least one digit before the point, and all decimals. A binary number which is cut
     /// to its picture has only those digits.
     pub fn generated(&self, bytes: &[u8], point: char) -> Result<String, Fault> {
+        self.refuses_spaces(bytes, "in XML GENERATE or JSON GENERATE")?;
         let mut value = self.get(bytes)?.value;
         if self.repr == Repr::Binary {
             value %= power(self.digits);
@@ -362,6 +389,16 @@ impl Number {
             digits.insert(digits.len() - decimals, point);
         }
         Ok(if value < 0 { format!("-{digits}") } else { digits })
+    }
+
+    /// [MF] SPZERO: a numeric item of USAGE DISPLAY with a space in it, used `how`, where no page tells whether the
+    /// space is a zero: HRCDRHCDIR64 names no operations, and old KB 3871 only IF statements, MOVEs and calculations,
+    /// with the bytes kept for STRING and DISPLAY. Only while a statement compiled with SPZERO is executed.
+    pub fn refuses_spaces(&self, bytes: &[u8], how: &'static str) -> Result<(), Fault> {
+        if spaces_are_zero() && matches!(self.repr, Repr::Zoned(_)) && bytes.contains(&charset::local(b' ')) {
+            return Err(Fault::SpacesWithSpzero(how));
+        }
+        Ok(())
     }
 
     /// A zoned number as GnuCOBOL reads it, also where its bytes are not digits: each digit is

@@ -203,6 +203,10 @@ pub struct Settings {
     pub host_num_move: bool,
     /// HOST-NUMCOMPARE of Micro Focus: the same for comparisons of such items (HRCDRHCDIR8T).
     pub host_num_compare: bool,
+    /// SPZERO of Micro Focus, at this place of the source: a space in a numeric item of USAGE DISPLAY is the digit 0 where a
+    /// statement compiled with it uses the value of the item (HRCDRHCDIR64). "$SET: Any", Phase Both: each statement has
+    /// its own, see `Program::spaces_zero` of cobaltite-semantics.
+    pub spaces_zero: bool,
     /// PERFORM-TYPE of Micro Focus other than "MF": how many PERFORMs which end at the same place
     /// can be active at once, 2 for "OSVS" and those like it, 1 for "RM" (HRCDRHCDIR53). `None`
     /// with "MF", the default.
@@ -681,6 +685,8 @@ enum Effect {
     FoldCallNamesToLower,
     HostNumMove(bool),
     HostNumCompare(bool),
+    /// SPZERO or NOSPZERO.
+    SpacesZero(bool),
     PerformDepth(Option<usize>),
     StickyPerform(bool),
     AreaCheck(bool),
@@ -870,6 +876,7 @@ impl Settings {
             displays_on_crt: false,
             host_num_move: false,
             host_num_compare: false,
+            spaces_zero: false,
             perform_depth: None,
             sticky_perform: false,
             area_check: false,
@@ -1215,6 +1222,7 @@ impl Settings {
             Effect::FoldCallNamesToLower => (self.folds_call_names, self.folds_to_lower) = (true, true),
             Effect::HostNumMove(checks) => self.host_num_move = checks,
             Effect::HostNumCompare(checks) => self.host_num_compare = checks,
+            Effect::SpacesZero(on) => self.spaces_zero = on,
             Effect::PerformDepth(depth) => self.perform_depth = depth,
             Effect::StickyPerform(is_sticky) => self.sticky_perform = is_sticky,
             Effect::AreaCheck(checks) => self.area_check = checks,
@@ -1415,7 +1423,10 @@ impl Settings {
                 "which is not before a program: its page lets it be in any $SET, but the settings of a program are those before it here (HRCDRHCDIR47)",
             ));
         }
-        if is_late && !is_for_clauses_after(family, s) && (s.is_definition() || !self.does_same(&before)) {
+        // SPZERO and NOSPZERO: "$SET: Any", Phase Both, each statement after them has its setting (HRCDRHCDIR64), see
+        // `Program::spaces_zero` of cobaltite-semantics.
+        let is_for_statements_after = family == Family::MicroFocus && matches!(s.name.replace('-', "").to_uppercase().as_str(), "SPZERO" | "NOSPZERO");
+        if is_late && !is_for_clauses_after(family, s) && !is_for_statements_after && (s.is_definition() || !self.does_same(&before)) {
             *self = before;
             let what = if is_for_all { "the first program" } else { "a program" };
             return Err(refused(&format!("the option {}", s.text), &format!("which is not before {what}")));
@@ -2446,7 +2457,7 @@ const GNUCOBOL_ASSIGN_EXTERNAL: [(&str, &str); 3] = [ASSIGN_EXTERNAL[0], ASSIGN_
 
 /// Those of Micro Focus which can be anywhere in a source. The others only count before the first
 /// program: "$SET" in the description of each.
-const ANYWHERE: &[&str] = &["KEYCHECK", "NOKEYCHECK", "SWITCHTYPE", "APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS", "ZEROLENGTHFALSE", "NOZEROLENGTHFALSE", "FPROUNDING", "NOFPROUNDING", "MFCOMMENT", "NOMFCOMMENT", "ACUCOMMENT", "NOACUCOMMENT", "SAA", "NOSAA", "LOCALSOURCEFORMAT", "NOLOCALSOURCEFORMAT", "EOF1A", "NOEOF1A", "NULLESCAPE", "NONULLESCAPE", "ALPHALITCONT", "BINLIT", "LITVALSIZE", "PRESERVECASE", "NOPRESERVECASE"];
+const ANYWHERE: &[&str] = &["KEYCHECK", "NOKEYCHECK", "SWITCHTYPE", "APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS", "ZEROLENGTHFALSE", "NOZEROLENGTHFALSE", "FPROUNDING", "NOFPROUNDING", "MFCOMMENT", "NOMFCOMMENT", "ACUCOMMENT", "NOACUCOMMENT", "SAA", "NOSAA", "LOCALSOURCEFORMAT", "NOLOCALSOURCEFORMAT", "EOF1A", "NOEOF1A", "NULLESCAPE", "NONULLESCAPE", "ALPHALITCONT", "BINLIT", "LITVALSIZE", "PRESERVECASE", "NOPRESERVECASE", "SPZERO", "NOSPZERO"];
 
 /// [MF] The pages in `INITIAL` with "$SET: 初期" in place of "最初の行": AUTOLOCK, BELL, CALL-RECOVERY, CHECKDIV, DATAMAP,
 /// DIALECT, IBMCOMP, RECMODE, REENTRANT and DB2.
@@ -2842,7 +2853,7 @@ const MF_DEFAULTS: &[(&str, &str)] = &[
     ("NOMS", ""), ("NOODOOSVS", ""), ("NOOLDCOPY", ""), ("NOOLDNEXTSENTENCE", ""), ("NOOLDREADINTO", ""),
     ("NOOS390", ""), ("NOOSVS", ""), ("NOOUTDD", ""), ("NOPANVALET", ""), ("NOPC1", ""), ("PERFORMTYPE", "MF"), ("PERFORMTYPE", "ROCKET"),
     ("NOPROGIDCOMMENT", ""), ("NOPROTECTLINKAGE", ""), ("QUAL", ""), ("QUALPROC", ""), ("NORDW", ""), ("REPORTLINE", "256"),
-    ("NOSPZERO", ""), ("NOSTICKYLINKAGE", ""),
+    ("NOSTICKYLINKAGE", ""),
     ("NOSTICKYPERFORM", ""), ("SYMBSTART", "1"), ("NOTRACE", ""), ("NOTRUNCCOPY", ""), ("NOVSC2", ""), ("NOXOPEN", ""),
     ("NOZWB", ""),
 ];
@@ -3602,7 +3613,10 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // National items are refused for Micro Focus in any case, see `needs_national` in cobaltite-ir, so
         // their byte order changes nothing (HRCDRHCDIR8B).
         ("UNICODE", Some("PORTABLE")) => Effect::None,
-        ("SPZERO", _) if is_plain => Refused("as spaces in numeric items of USAGE DISPLAY are not taken as zeros here (HRCDRHCDIR64)"),
+        // Spaces in numeric items of USAGE DISPLAY are zeros where a statement compiled with it uses their value; each
+        // statement has its own (HRCDRHCDIR64: "$SET: Any", Phase Both), see `Program::spaces_zero` of cobaltite-semantics.
+        ("SPZERO", _) if is_plain => Effect::SpacesZero(true),
+        ("NOSPZERO", _) if is_plain => Effect::SpacesZero(false),
         // The grammar takes a comment entry after the program name with it, and AS and the attributes without
         // it (HRCDRHCDIR94, HRLHLHPDFX02), see `WordDirectives` in cobaltite-grammars.
         ("PROGIDCOMMENT", _) if is_plain => Effect::None,
@@ -4970,9 +4984,19 @@ mod tests {
         refused("DG", "Data General Interactive COBOL 1.3");
         refused("DG\"1\"", "as it has no parameter (HRCDRHCDIR2O)");
         assert_eq!(mf("NODG"), [""; 0]);
-        // HRCDRHCDIR64: SPZERO is no default; spaces in a numeric item stay wrong data.
-        refused("SPZERO", "(HRCDRHCDIR64)");
-        assert_eq!(mf("NOSPZERO"), [""; 0]);
+        // HRCDRHCDIR64: SPZERO, not a default, and NOSPZERO; "$SET: Any", so also in a program and between programs,
+        // where each statement after it has the setting (see `spzero_*` in micro_focus.rs of cobaltite-interp).
+        assert!(set("SPZERO").spaces_zero && !set("SPZERO NOSPZERO").spaces_zero && !set("NOSPZERO").spaces_zero);
+        assert!(!Settings::new(Rules::of(Dialect::MicroFocus)).spaces_zero);
+        for place in [Place::InProgram, Place::BetweenPrograms] {
+            for line in ["SPZERO", "NOSPZERO", "SPZERO NOSPZERO"] {
+                assert_eq!(refusals(Dialect::MicroFocus, Line::Set(line.into()), place), [""; 0], "{line} {place:?}");
+            }
+        }
+        // cgrmsc of Server Express 4.0 SP2: RM does not set SPZERO (DG/UX changes.html: that setting "has been
+        // overridden"); every DIALECT sets NOSPZERO (HRCDRHCDIRB0 to BC, GUID-890698BF).
+        assert!(!set("RM").spaces_zero && !set("RM\"ANSI\"").spaces_zero && set("SPZERO RM").spaces_zero);
+        assert!(!set("SPZERO DIALECT\"MF\"").spaces_zero);
         // HRCDRHCDIR73: the page of TRUNC has neither ACU nor CHECKDIV"ILZERO", which only the notes and the page (Z6vC1BSsRIsd7rmAXRBZ4A) of
         // 12.0 tell; TRUNC"ACU" is what DIALECT"ACU" sets (GUID-04C1CFF2).
         let acu = set("TRUNC\"ACU\"");

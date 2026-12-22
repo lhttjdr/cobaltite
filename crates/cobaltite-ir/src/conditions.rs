@@ -521,9 +521,21 @@ fn compared_with_literals(lowerer: &Lowerer, (a, a_dbcs): (Value, bool), relatio
     let mut c = compared_as_is(lowerer, (a, a_dbcs), relation, (b, b_dbcs), node)?;
     for p in checked.into_iter().rev() {
         let text = format!("not supported: comparing {} with HOST-NUMCOMPARE, as its characters are not a valid number", p.name);
-        c = and(or(Condition::Class(p, Class::Numeric), Condition::Fail(text)), c);
+        c = and(or(Condition::Class(p.clone(), Class::Numeric), Condition::Fail(text)), c);
+        // [MF] With SPZERO too: no page tells which of the two counts for spaces (HRCDRHCDIR8T, HRCDRHCDIR64).
+        if lowerer.spaces_zero == Some(true) {
+            let text = format!("not supported: comparing {} with spaces in it, with HOST-NUMCOMPARE and SPZERO of Micro Focus, as no page tells which of the two counts then (HRCDRHCDIR8T, HRCDRHCDIR64)", p.name);
+            c = and(or(Condition::Not(Box::new(has_space(lowerer, &p))), Condition::Fail(text)), c);
+        }
     }
     Ok(c)
+}
+
+/// [MF] SPZERO: whether a numeric item of USAGE DISPLAY has a space in it, in the characters of the program.
+pub(crate) fn has_space(lowerer: &Lowerer, p: &Place) -> Condition {
+    let space = if lowerer.is_ebcdic() { 0x40 } else { b' ' };
+    let others: Vec<u8> = (0..=255u8).filter(|b| *b != space).collect();
+    Condition::Not(Box::new(Condition::Characters(p.clone(), others.into())))
 }
 
 /// The numeric items of USAGE DISPLAY in a value, but not those in the arguments of functions.

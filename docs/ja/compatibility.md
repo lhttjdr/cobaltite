@@ -1084,7 +1084,7 @@ GnuCOBOL の規則では、制御文字は `LINE SEQUENTIAL` ファイルに書�
 
 - GnuCOBOL は `"low-four-bits"` で、cobc 3.2 により `-std` のすべての値で実測しました（`PROBE62`）。各桁はその文字の最後の 4 ビットで、10 から 15 も含み、エラーにはなりません。`'AB1'` は 121、`' 1 '` は 10、`'1:2'` は 202、`PIC 999` の `'-12'` は 1312 です。符号を含む文字は、ゾーンが負のもののゾーン X'7_' なら負です：`PIC S999` の `'12}'` は -133 です。独立した符号は `-` のときだけ負なので、`'*012'` は 12 です。
 - IBM と COBOL 85 標準は `"error"` で、根拠は `open` です：このようなデータの結果は未定義です。標準の VI-70 と XVII-96、および Enterprise COBOL 6.4 の Programming Guide の 53 ページの "Checking for incompatible data"（デフォルトの `NOINVDATA` では結果が `OPTIMIZE` にさえ依存します、377 ページ）を参照してください。プログラムはエラーで終わり、エラーは項目とそのバイトを示します。桁は `0` から `9`、符号を含む文字はその項目の符号のいずれか、独立した符号は `+` か `-` でなければなりません。`INVDATA` と `NUMCHECK` には従いません。
-- Micro Focus は `"error-163"` で、そのマニュアルによります：中間コードはデフォルトで実行時エラー 163 で終わります。デフォルトでオンの実行時スイッチ `F` がそれを検査するためです（Visual COBOL 8.0 と 11.0 の HRRTRHRTSW0E、COBRT163 "Illegal character in numeric field"）。`CHECKNUM` なし（デフォルト）のネイティブコードはデータを有効とみなし、結果は未定義です（"Incompatible Data"、HRLHLHDPF60RU033、旧ナレッジベース記事 3791 と 2343）。そのため `cobaltite run` は中間コードと同じように実行します。無効な文字は IBM と同じで、エラーは項目とそのバイトを示し、続けて `(error 163, COBRT163: the characters of a numeric item do not agree with its picture)` を示します。`SPZERO` はデフォルトではないので、空白もゼロではありません（HRCDRHCDIR64）。ソース中の `SPZERO` はこの理由で拒否します。`CHECKNUM`、`SPZERO`、スイッチ `-F` には従いません。
+- Micro Focus は `"error-163"` で、そのマニュアルによります：中間コードはデフォルトで実行時エラー 163 で終わります。デフォルトでオンの実行時スイッチ `F` がそれを検査するためです（Visual COBOL 8.0 と 11.0 の HRRTRHRTSW0E、COBRT163 "Illegal character in numeric field"）。`CHECKNUM` なし（デフォルト）のネイティブコードはデータを有効とみなし、結果は未定義です（"Incompatible Data"、HRLHLHDPF60RU033、旧ナレッジベース記事 3791 と 2343）。そのため `cobaltite run` は中間コードと同じように実行します。無効な文字は IBM と同じで、エラーは項目とそのバイトを示し、続けて `(error 163, COBRT163: the characters of a numeric item do not agree with its picture)` を示します。`SPZERO` はデフォルトではないので、空白もゼロではありません（HRCDRHCDIR64）。`CHECKNUM` とスイッチ `-F` には従いません。ソース中の `SPZERO` には従います。下の「SPZERO」を参照。
 
 オンラインの資料でも IBM は open のままで、Micro Focus については上のページが見つかりました（2026-12-17 に検索。ページは `reference/` にあり、その README を参照）：
 
@@ -2571,7 +2571,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
   - これがあると `JSON GENERATE` は拒否します。ページは `XML GENERATE` しか挙げていないためです。
   - これがあると `PROPERTY` は拒否します。ページはそのときプロパティの外部名を大文字にしますが、ここではそうしないためです。
 - プログラムの中の `LITVAL-SIZE`（「$SET：任意」、HRCDRHCDIR47）は、そのページを理由に拒否します。ここではプログラムの設定はその前の設定だからです。プログラムの間では受け付けます。
-- 同じ監査から拒否のままのもの：`SPZERO`（64）、`DBSPACE"MIXED"`（2J）。それぞれ理由があります。`RWHARDPAGE` は T0217 から受け付けます。「報告書のページと Initial の指令」を参照。`DIRECTIVES-IN-COMMENTS` は T0226 から受け付けます。「注記行の指令」を参照。
+- 同じ監査から拒否のままのもの：`DBSPACE"MIXED"`（2J）。理由があります。`RWHARDPAGE` は T0217 から受け付けます。「報告書のページと Initial の指令」を参照。`DIRECTIVES-IN-COMMENTS` は T0226 から受け付けます。「注記行の指令」を参照。`SPZERO`（64）は T0232 から受け付けます。「SPZERO」を参照。
 - テスト：options.rs の `micro_focus_run_time_refusals_t0205` と mf_directives.rs の各行。interp の micro_focus.rs の `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a`、`comp_packed_hrcdrhcdir1z`、`symbolic_characters_from_zero_hrcdrhcdir6w`、`parameter_count_check_hrcdrhcdir51`、`names_upper_case_without_preservecase_hrcdrhcdirc9` と、micro_focus_probes.rs の PROBE14。cobaltite-java の micro_focus.rs の `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a` と `parameter_count_check_off_hrcdrhcdir51`。cobaltite-cli の compile.rs の `parameter_count_check_off_is_not_supported` とプログラム `division-undefined-mf.cbl`。
 
 **実行時の指令、第 2 弾（T0216、2026-12-22）。** 監査で残っていた指令をさらに 4 つ受け付けます。ページが定めていない場合は、プログラムがそこに達したときに拒否します。
@@ -2611,7 +2611,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
   - そのような指令をプログラムの間やプログラムの中に書くと、そのページとページの文言とともに拒否します。デフォルト値、`NO` 形式、ハイフン付きの名前（`$SET TERMPAGE`、`NOALTER`、`NO-SOURCETABSTOP`）も同じです。以前は設定を変えない場合には通していました。
   - 「$SET: 任意」の指令はどこでも書けます（`KEYCHECK`、HRCDRHCDIR3Z）。
 - テスト：options.rs の `micro_focus_late_initial_directives_t0217` と mf_directives.rs の `RWHARDPAGE` の行、interp reports.rs の `hard_pages_of_micro_focus`。
-- 後の一括に残すもの：`SPZERO`（HRCDRHCDIR64）は、どの操作が空白をゼロとして扱うかをページが述べておらず、`$SET` でどこでも変えられますが、ここでは数値の読み方は実行単位全体の 1 つの規則です。`DBSPACE"MIXED"`（HRCDRHCDIR2J）は `SPACE` との新しい比較です。
+- 後の一括に残すもの：`DBSPACE"MIXED"`（HRCDRHCDIR2J）は `SPACE` との新しい比較です。`DIRECTIVES-IN-COMMENTS` は T0226 から受け付けます。「注記行の指令」を参照。`SPZERO` は T0232 から受け付けます。「SPZERO」を参照。
 
 **注記行の指令（T0226、2026-12-22）。** `DIRECTIVES-IN-COMMENTS` を受け付けます。これが有効な間、7 桁目がアスタリスクで、アスタリスクの後の最初の要素が `$SET` の注記行は、その `$SET` として読みます。
 
@@ -2621,6 +2621,18 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 - 注記行のままのもの：`*>` や `$SET` の前にほかの文字がある行。`$SET` が行の最初の要素ではなくなるためです。`$IF`、`$DISPLAY` など `$SET` でない指令。
 - 有効な間は拒否するもの：ページがほかの注記行を挙げていないためです。7 桁目が `/` の注記行と、自由形式で 1 桁目が `*` または `/` の注記行で、最初の要素が `$SET` のもの。そのような行のあるプログラムは実行せず、解析では警告します。
 - テスト：cobaltite-parser の micro_focus.rs と options.rs の `directives_in_comments_hrcdrhcdir2s`、cobaltite-grammars の directives.rs の `set_in_a_comment_line_hrcdrhcdir2s`、mf_directives.rs の該当行。
+
+**SPZERO（HRCDRHCDIR64、T0232、2026-12-22）。** `SPZERO` でコンパイルした文が `USAGE DISPLAY` の数字項目の値を使うとき、`cobaltite run` はその中の空白を数字 0 とします。バイトは空白のままです。マニュアルが述べていない場合は、空白に出会ったときにプログラムを終えます。調査の記録は [evidence.md](evidence.md#micro-focusspzerot02272026-12-22) にあります。
+
+- ゼロとするもの：算術の演算対象（Micro Focus COBOL for UNIX のユーザーガイド第 15 章、旧 KB 3871 "calculations"）、`ZERO` との比較を含む数値比較（DG/UX の `changes.html`、KB 3871 "IF statements"）、数字項目または数字編集項目への `MOVE`（KB 3871 "MOVEs"）。
+- 数字の間の空白も含めて、空白はそれぞれ 0 です（`"1 2"` は 102）。Visual COBOL 3.0 から 11.0 と Server Express 5.0 のとおりです。Server Express 2.0.11 SP1 から 5.1 はすべて空白の項目についてだけ述べており、新しいページを優先します。
+- 変わらないもの：`DISPLAY` と `STRING` は空白を示します（KB 3871）。`ACCEPT` は受け取ったものを格納し、集団項目の `MOVE` はバイトを複写します。
+- `COMP-3` などほかの用途は、引き続きエラー 163 で終わります。その結果は「予測できない」からです（ユーザーガイド第 15 章）。
+- 空白を含む項目が次のものに出会うと拒否します。述べているページがないためです：数字でない項目への `MOVE`、文字または `ZERO` 以外の表意定数との比較（`IF N = SPACES`）、字類 `NUMERIC`、符号が独立した文字であるときのその位置の空白、`XML GENERATE` と `JSON GENERATE`。
+- 文ごと：ページは "$SET: Any" と Phase Both なので、各文はソース上でその前にある `$SET` 行の設定を `NOSPZERO` まで持ちます。その文を実行させた文の設定ではありません。それなしでコンパイルした文は、それありのプログラムから渡されたデータに対しても run.invalid-zoned のままです。このような混在した実行単位について述べるページはなく、Phase と $SET から導いたものです。
+- `RM` はこれを設定しません（Server Express 4.0 SP2 の cgrmsc）。すべての `DIALECT` は `NOSPZERO` を設定します（HRCDRHCDIRB0 から BC）。`NORM` は Visual COBOL 11.0 の `NORM` の一覧のとおりこれを保ちます（HRCDRHCDIR5R）。Server Express 4.0 SP2 の cgrmsc は `NOSPZERO` にも戻しますが、違いが出るのは `SPZERO` と `RM` の後だけです。
+- Java とコンパイルしたプログラムは `SPZERO` のあるプログラムを拒否します。Micro Focus の JVM COBOL は `SPZERO` と `HOST-NUMMOVE` または `HOST-NUMCOMPARE` の組み合わせを拒否し、ネイティブ COBOL は許します（HRCDRHCDIR64）。`run` はネイティブ COBOL のとおりで、どちらの下でも空白を含む項目の `MOVE` と比較を拒否します。
+- テスト：interp の micro_focus.rs の `spzero_*` と `directive_pages`、options.rs の `micro_focus_directive_pages` の SPZERO の部分、cobaltite-java の micro_focus.rs の `spzero_refused_hrcdrhcdir64`、cobaltite-cli の compile.rs の `spzero_is_not_supported`。
 
 **プログラムごとのスイッチ（SWITCH-TYPE、HRCDRHCDIR6V）。** Micro Focus では、デフォルトの SWITCH-TYPE"1" のとおり、各プログラムが自分のスイッチを持ちます：
 

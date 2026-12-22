@@ -161,6 +161,9 @@ pub(crate) struct Lowerer<'a> {
     pub mentions: Option<crate::debugging::Mentions>,
     /// What new blocks have for [`Block::segment`].
     pub segment: Option<u8>,
+    /// [MF] SPZERO of the statement which is lowered, `None` outside statements: what [`crate::Block::spaces_zero`] has for the
+    /// operations it adds (HRCDRHCDIR64).
+    pub spaces_zero: Option<bool>,
     /// For each token which a COPY statement brought in, where that statement is: see [`crate::syntax::copies`].
     pub copies: crate::syntax::Copies,
     /// The statements so far, see [`crate::Program::statements`].
@@ -398,6 +401,7 @@ fn program<'a>(
         is_declarative: false,
         mentions: None,
         segment: None,
+        spaces_zero: None,
         copies: crate::syntax::copies(&p.node.root()),
         statements: Vec::new(),
         taken: Vec::new(),

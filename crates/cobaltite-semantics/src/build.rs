@@ -37,14 +37,16 @@ fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tre
                 directives.extend(all_below(&c, "directive").into_iter().filter(|d| constant_of_directive(d).is_some()));
             }
             // Those in it are for the programs in it as well.
-            let (settings, assigned) = match parent {
-                Some(p) => (model.programs[p].settings.clone(), model.programs[p].assigned.clone()),
+            let (settings, assigned, spaces_zero) = match parent {
+                Some(p) => (model.programs[p].settings.clone(), model.programs[p].assigned.clone(), model.programs[p].spaces_zero.clone()),
                 None => {
-                    let (settings, assigned) = options.of_unit(&c);
-                    (settings, Rc::new(assigned))
+                    let (settings, assigned, changes) = options.of_unit(&c);
+                    let spaces_zero = crate::options::statements_with_spaces_zero(&c, settings.spaces_zero, &changes);
+                    (settings, Rc::new(assigned), Rc::new(spaces_zero))
                 }
             };
             let mut p = program(&c, parent, if parent.is_none() { directives } else { &[] }, &model.programs, settings, assigned);
+            p.spaces_zero = spaces_zero;
             p.refused.extend(options.refused());
             // COBSQL does not take object-oriented and nested programs (COBSQL (Known Issues), qzy1742952329320;
             // Database Access Preprocessors, pda1742952467598).
@@ -116,6 +118,7 @@ fn program(
         pictures: parent.map_or_else(|| pictures(&settings), |p| before[p].pictures.clone()),
         settings,
         assigned,
+        spaces_zero: Rc::default(),
         refused: Vec::new(),
         items: Vec::new(),
         conditions: Vec::new(),

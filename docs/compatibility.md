@@ -1808,8 +1808,8 @@ its own:
   results are undefined ("Incompatible Data", HRLHLHDPF60RU033; old knowledge-base articles 3791 and 2343), so
   `cobaltite run` does what intermediate code does. The same characters are wrong as for IBM, and the error names the
   item and its bytes, followed by `(error 163, COBRT163: the characters of a numeric item do not agree with its
-  picture)`. Spaces are not zeros either, as `SPZERO` is not a default (HRCDRHCDIR64). `CHECKNUM`, `SPZERO` and the
-  switch `-F` are not followed; `SPZERO` in the source is refused for this reason.
+  picture)`. Spaces are not zeros either, as `SPZERO` is not a default (HRCDRHCDIR64). `CHECKNUM` and the switch `-F`
+  are not followed. `SPZERO` in the source is followed, see "SPZERO" below.
 
 What is online leaves IBM open too, and for Micro Focus it gave the pages above (searched on 2026-12-17; the pages are
 in `reference/`, see its README):
@@ -3512,7 +3512,7 @@ Changed by this test:
   - `JSON GENERATE` is refused with it, as the page names only `XML GENERATE`.
   - `PROPERTY` is refused with it, as the external name of a property, which the page then makes upper case, is not made so here.
 - `LITVAL-SIZE` in a program ("$SET: 任意", HRCDRHCDIR47) is refused with that page, as the settings of a program are those before it here; between programs it is taken.
-- Still refused from the same audits: `SPZERO` (64) and `DBSPACE"MIXED"` (2J), each with its reason. `RWHARDPAGE` is accepted since T0217, see "Report pages and Initial directives", and `DIRECTIVES-IN-COMMENTS` since T0226, see "Directives in comment lines".
+- Still refused from the same audits: `DBSPACE"MIXED"` (2J), with its reason. `RWHARDPAGE` is accepted since T0217, see "Report pages and Initial directives", `DIRECTIVES-IN-COMMENTS` since T0226, see "Directives in comment lines", and `SPZERO` (64) since T0232, see "SPZERO".
 - Tests: `micro_focus_run_time_refusals_t0205` in options.rs and the rows of mf_directives.rs; in interp micro_focus.rs `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a`, `comp_packed_hrcdrhcdir1z`, `symbolic_characters_from_zero_hrcdrhcdir6w`, `parameter_count_check_hrcdrhcdir51` and `names_upper_case_without_preservecase_hrcdrhcdirc9`, and PROBE14 of micro_focus_probes.rs; in cobaltite-java micro_focus.rs `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a` and `parameter_count_check_off_hrcdrhcdir51`; in cobaltite-cli compile.rs `parameter_count_check_off_is_not_supported` and the program `division-undefined-mf.cbl`.
 
 **Run-time directives, second batch (T0216, 2026-12-22).** Four more directives of the audits are accepted; what their pages leave open is refused when the program reaches it.
@@ -3552,7 +3552,7 @@ Changed by this test:
   - Such a directive between programs or in a program is refused with its page and the words of that page, also its default, its `NO` form and a hyphenated name (`$SET TERMPAGE`, `NOALTER`, `NO-SOURCETABSTOP`). Before, it passed where it changed no setting.
   - Directives with "$SET: 任意" stay allowed anywhere (`KEYCHECK`, HRCDRHCDIR3Z).
 - Tests: `micro_focus_late_initial_directives_t0217` in options.rs and the row of `RWHARDPAGE` in mf_directives.rs; `hard_pages_of_micro_focus` in interp reports.rs.
-- Left for a later batch: `SPZERO` (HRCDRHCDIR64), whose page does not tell which operations take spaces as zeros, and which `$SET` can change anywhere while the reading of numbers is one rule of the run unit here; `DBSPACE"MIXED"` (HRCDRHCDIR2J), new comparisons with `SPACE`.
+- Left for a later batch: `DBSPACE"MIXED"` (HRCDRHCDIR2J), new comparisons with `SPACE`. `DIRECTIVES-IN-COMMENTS` is accepted since T0226, see "Directives in comment lines", and `SPZERO` since T0232, see "SPZERO".
 
 **Directives in comment lines (T0226, 2026-12-22).** `DIRECTIVES-IN-COMMENTS` is accepted: while it holds, a comment line with an asterisk in column 7 whose first thing after the asterisk is `$SET` is read as that `$SET`.
 
@@ -3562,6 +3562,18 @@ Changed by this test:
 - Left as comment lines: `*>` and any other text before `$SET`, which then is not the first thing on the line; `$IF`, `$DISPLAY` and other directives, which are no `$SET`.
 - Refused while it holds, as the page names no other comment line: a `$SET` first in a comment line with `/` in column 7, or with `*` or `/` in column 1 of free format. A program with one is not executed; an analysis warns of it.
 - Tests: `directives_in_comments_hrcdrhcdir2s` in cobaltite-parser micro_focus.rs and in options.rs, `set_in_a_comment_line_hrcdrhcdir2s` in cobaltite-grammars directives.rs, the row of mf_directives.rs.
+
+**SPZERO (HRCDRHCDIR64, T0232, 2026-12-22).** `cobaltite run` takes a space in a numeric item of `USAGE DISPLAY` as the digit 0 where a statement compiled with `SPZERO` uses the item's value; the bytes stay spaces. What no manual tells ends the program when it meets spaces. The search is in [evidence.md](evidence.md#micro-focus-spzero-t0227-2026-12-22).
+
+- Taken as zeros: arithmetic operands (User Guide chapter 15 of Micro Focus COBOL for UNIX; old KB 3871 "calculations"), numeric comparisons, also with `ZERO` (DG/UX `changes.html`; KB 3871 "IF statements"), and a `MOVE` to a numeric or numeric-edited item (KB 3871 "MOVEs").
+- Each space is a 0, also among digits (`"1 2"` is 102), as Visual COBOL 3.0 to 11.0 and Server Express 5.0 have it; Server Express 2.0.11 SP1 to 5.1 speak only of an item of all spaces, and the later pages win.
+- Unchanged: `DISPLAY` and `STRING` show the spaces (KB 3871), `ACCEPT` stores what it gets, a group `MOVE` copies the bytes.
+- Other usages, such as `COMP-3`, still end with error 163: their results are "unpredictable" (User Guide chapter 15).
+- Refused when an item with spaces meets them, as no page tells: a `MOVE` to an item which is not numeric, a comparison with characters or a figurative constant other than `ZERO` (`IF N = SPACES`), the class `NUMERIC`, a space where the sign is a character of its own, and `XML GENERATE` or `JSON GENERATE`.
+- Per statement: the page has "$SET: Any" and Phase Both, so each statement has the setting of the `$SET` lines before it in the source, up to `NOSPZERO`, not that of the statement which performed it. A statement compiled without it keeps run.invalid-zoned, also for data passed from a program with it. No page speaks of such mixed run units; this follows from Phase and $SET.
+- `RM` does not set it (cgrmsc of Server Express 4.0 SP2); every `DIALECT` sets `NOSPZERO` (HRCDRHCDIRB0 to BC). `NORM` keeps it as the Visual COBOL 11.0 list of `NORM` has it (HRCDRHCDIR5R); cgrmsc of Server Express 4.0 SP2 also resets `NOSPZERO`, which matters only after `SPZERO` and `RM`.
+- Java and compiled programs refuse a program with `SPZERO`. JVM COBOL of Micro Focus rejects `SPZERO` with `HOST-NUMMOVE` or `HOST-NUMCOMPARE`, native COBOL allows it (HRCDRHCDIR64); `run` does as native COBOL, and refuses a `MOVE` or comparison of an item with spaces under both.
+- Tests: `spzero_*` and `directive_pages` in interp micro_focus.rs; the SPZERO lines of `micro_focus_directive_pages` in options.rs; `spzero_refused_hrcdrhcdir64` in cobaltite-java micro_focus.rs; `spzero_is_not_supported` in cobaltite-cli compile.rs.
 
 **Switches of each program (SWITCH-TYPE, HRCDRHCDIR6V).** With Micro Focus each program has switches of its own, as SWITCH-TYPE"1", the default, has it:
 

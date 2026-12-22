@@ -213,6 +213,7 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     }
     cobaltite_runtime::charset::set(if programs.first().is_some_and(|p| p.ebcdic) { cobaltite_runtime::charset::Charset::Ebcdic } else { cobaltite_runtime::charset::Charset::Ascii });
     cobaltite_runtime::set_invalid_zoned(programs.first().map_or(cobaltite_rules::InvalidZoned::Error, |p| p.rules.invalid_zoned));
+    cobaltite_runtime::set_spaces_zero(false);
     let loaded = programs.iter().map(|_| None).collect();
     if !matches!(programs.first().map(|p| &p.unit), None | Some(cobaltite_ir::Unit::Program)) {
         let text = format!("{} is not a program, and a run starts with the first program", programs[0].name);
@@ -255,6 +256,8 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
 impl Machine<'_> {
     /// What comes at the end of the run, also after a failure.
     fn finish(mut self, result: Result<i32, Failure>) -> Result<i32, Failure> {
+        // [MF] SPZERO is per statement (see `run_at`); nothing after the run, on this thread, keeps it.
+        cobaltite_runtime::set_spaces_zero(false);
         // CSPG, at the end of the task, also by STOP RUN.
         let result = result.and_then(|code| crate::description::cics::exec::Maps::cspg_after_task(&mut self).map(|_| code).map_err(|p| p.at(0, &Position::default())));
         let result = result.and_then(|code| crate::description::dli::exec::Units::dli_ends(&mut self).map(|_| code).map_err(|p| p.at(0, &Position::default())));
@@ -492,7 +495,9 @@ impl At for Problem {
 
 impl<'a> Machine<'a> {
     fn run(&mut self) -> Result<i32, Failure> {
-        self.run_at(self.programs[0].entry)
+        let result = self.run_at(self.programs[0].entry);
+        cobaltite_runtime::set_spaces_zero(false);
+        result
     }
 
     /// Executes from `at` until the run ends, or the program which nothing called comes back.
@@ -500,9 +505,13 @@ impl<'a> Machine<'a> {
         loop {
             let id = self.current.program;
             let block = &self.programs[id].blocks[at];
+            // [MF] SPZERO is compiled into each statement (HRCDRHCDIR64: Phase Both, $SET Any), so it is set again
+            // after anything which can run other statements.
             for (operation, position) in &block.operations {
+                cobaltite_runtime::set_spaces_zero(block.spaces_zero);
                 self.operation(operation, position).map_err(|p| p.at(id, position))?;
             }
+            cobaltite_runtime::set_spaces_zero(block.spaces_zero);
             match self.next(at, &block.end).map_err(|p| p.at(id, &block.end_position))? {
                 Some(next) => {
                     if self.current.program == id && !std::mem::take(&mut self.is_back) {
@@ -1716,7 +1725,7 @@ impl<'a> Machine<'a> {
     fn number(&self, place: &Place) -> Result1<Decimal> {
         let bytes = &self.memory[self.range(place)?];
         match &*place.kind {
-            Kind::Number(n) => n.get(bytes).map_err(|_| not_a_number(&place.name, bytes)),
+            Kind::Number(n) => n.get(bytes).map_err(|f| if f == Fault::NotNumeric { not_a_number(&place.name, bytes) } else { Problem::Fault(f) }),
             _ => unreachable!("expressions are made of numbers"),
         }
     }
@@ -1845,7 +1854,14 @@ impl<'a> Machine<'a> {
             }
             Condition::Addresses(a, relation, b) => relation.holds(self.address(a)?.cmp(&self.address(b)?)),
             Condition::Same(a, b) => self.same(a, b.as_ref())?,
-            Condition::Class(p, class) => class_test(&p.kind, &self.memory[self.range(p)?], *class),
+            Condition::Class(p, class) => {
+                let bytes = &self.memory[self.range(p)?];
+                // [MF] SPZERO: no page tells whether a numeric item with spaces is NUMERIC then (HRCDRHCDIR64).
+                if let (Kind::Number(n), cobaltite_runtime::Class::Numeric) = (&*p.kind, class) {
+                    n.refuses_spaces(bytes, "tested for the class NUMERIC")?;
+                }
+                class_test(&p.kind, bytes, *class)
+            }
             Condition::Characters(p, all) => statements::in_class(&self.memory[self.range(p)?], all),
             Condition::Switch(number, on) => self.switch(*number)? == *on,
             Condition::Debugging => self.debugs()?,
