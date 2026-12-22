@@ -1179,12 +1179,12 @@ PL/SQL Language Reference 不允许其中一些函数出现在 PL/SQL 的表达�
 - `SQLERRD(1)` 和 `SQLERRD(2)` 是服务器错误的编号和严重程度，描述不提供它们：查看它们的程序会被拒绝。
 - 带表的 `CALL` 如同对每一行（全部行，或 `FOR` 所说的行数）各调用一次过程，一个作为表的参数使其他参数都成为表（ストアド プロシージャおよび結果セットの操作）。只有部分参数是表，或带表又有返回值的 `CALL` 被拒绝。
 - `GET NEXT RESULT SET` 在还有结果集时给出 0，最后一个之后给出 100 和 `02000`（GUID-B5756FC8；`OPEN` 的答案在 `result-sets` 中给出它们，见 [input.md](input.md#openesql)）；其前的 `AT` 被拒绝。
+- `SET AUTOCOMMIT ON` 和 `OFF`，以及指令 `AUTOCOMMIT`、`TRANSACTION=AUTO` 和 `ESQLVERSION=2.0`：在自动提交模式下每条语句之后提交，直到 `BEGIN TRANSACTION`；这是否关闭已打开的游标，没有页面说明，因此那时对其执行 `FETCH` 需要自己的应答（HRDBRHSQLO06、GUID-89019343，见 [input.md](input.md#openesql)）。
 
 仍然拒绝的，因为页面没有说明：
 
 - `EXECUTE IMMEDIATE` 之前的 `FOR`（该语句没有宿主变量）；
 - 没有游标或 `INTO` 的 `QUERY ODBC` 和 `OUTPUT`；
-- `SET AUTOCOMMIT ON`，它在每条语句后提交，但没有说明这对已打开的游标有什么影响（CLOSE_ON_COMMIT 只说 `COMMIT` 关闭不带 `WITH HOLD` 的游标）；
 - `FETCH PREVIOUS`，FETCH 页面把它与 `PRIOR` 并列为“一つ前の行”和“前の行”。
 
 因为这里做不到而拒绝的：

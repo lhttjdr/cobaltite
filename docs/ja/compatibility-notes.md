@@ -1179,12 +1179,12 @@ strict モードは、PL/SQL の式の中（SQL 文の外）のこうした関�
 - `SQLERRD(1)` と `SQLERRD(2)` はサーバーのエラーの番号と重大度で、記述はそれを与えません。それを見るプログラムは拒否されます。
 - 表のある `CALL` は、すべての行か `FOR` の数だけの行について、行ごとに 1 回ずつ呼ぶようにプロシージャを呼び、表である引数が 1 つあればほかの引数もすべて表になります（ストアド プロシージャおよび結果セットの操作）。一部の引数だけが表の `CALL` や、表と戻り値のある `CALL` は拒否します。
 - `GET NEXT RESULT SET` は、ほかの結果セットがある間は 0、最後の後は 100 と `02000` を返します（GUID-B5756FC8。`OPEN` の答えの `result-sets` に書きます。[input.md](input.md#openesql) を参照）。その前の `AT` は拒否します。
+- `SET AUTOCOMMIT ON` と `OFF`、および指令 `AUTOCOMMIT`、`TRANSACTION=AUTO`、`ESQLVERSION=2.0`。オートコミット モードでは `BEGIN TRANSACTION` までの各文の後でコミットします。それで開いているカーソルが閉じるかはどのページも述べていないため、そのカーソルの `FETCH` には専用の応答が要ります（HRDBRHSQLO06、GUID-89019343。[input.md](input.md#openesql) を参照）。
 
 ページが述べていないため、まだ拒否するもの：
 
 - `EXECUTE IMMEDIATE` の前の `FOR`（この文にはホスト変数がありません）。
 - カーソルや `INTO` のない `QUERY ODBC` と `OUTPUT`。
-- 各文の後でコミットする `SET AUTOCOMMIT ON`。それが開いているカーソルに何をするかが書かれていません（CLOSE_ON_COMMIT は `COMMIT` が `WITH HOLD` のないカーソルを閉じることだけを述べています）。
 - FETCH のページが `PRIOR` と並べて「一つ前の行」と「前の行」としている `FETCH PREVIOUS`。
 
 ここではできないため拒否するもの：

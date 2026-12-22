@@ -1268,12 +1268,12 @@ With it, these statements are executed with the answers of the description, as t
 - `SQLERRD(1)` and `SQLERRD(2)` are the number and the severity of an error of the server, which the description does not give: a program which looks at them is refused.
 - `CALL` with tables calls the procedure as if once for each row, of all of them or as many as `FOR` says, and one argument which is a table makes all others tables (ストアド プロシージャおよび結果セットの操作). `CALL` with only some arguments tables, or with tables and a return value, is refused.
 - `GET NEXT RESULT SET` gives 0 while there is another result set and 100 and `02000` after the last (GUID-B5756FC8; the answer of `OPEN` has them in `result-sets`, [input.md](input.md#openesql)); `AT` before it is refused.
+- `SET AUTOCOMMIT ON` and `OFF`, and the directives `AUTOCOMMIT`, `TRANSACTION=AUTO` and `ESQLVERSION=2.0`: in autocommit mode each statement is committed after it, until `BEGIN TRANSACTION`; whether that closes the cursors which are open no page tells, so a `FETCH` of one then needs an answer of its own (HRDBRHSQLO06, GUID-89019343, [input.md](input.md#openesql)).
 
 Still refused, as the pages leave it open:
 
 - `FOR` before `EXECUTE IMMEDIATE`, which has no host variables;
 - `QUERY ODBC` and `OUTPUT` without a cursor or `INTO`;
-- `SET AUTOCOMMIT ON`, which commits each statement, with nothing on what that does to the cursors which are open (CLOSE_ON_COMMIT only tells that `COMMIT` closes those without `WITH HOLD`);
 - `FETCH PREVIOUS`, which the page of FETCH has beside `PRIOR` as 一つ前の行 and 前の行.
 
 Refused as they cannot be done here:

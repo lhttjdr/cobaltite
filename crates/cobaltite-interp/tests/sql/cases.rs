@@ -4442,7 +4442,6 @@ fn what_open_esql_still_refuses() {
     of("SQL{CONNECT WITH PROMPT}.", "WITH PROMPT asks for what the connection needs in a dialog");
     of("SQL{DESCRIBE CURSOR C1 INTO :SQLDA}.", "the SQLDA of OpenESQL is not executed");
     of("SQL{DECLARE C1 DATASET CURSOR FOR SELECT A FROM T}.", "DATASET is only for the OpenESQL Managed Runtime");
-    of("SQL{SET AUTOCOMMIT ON}.", "what that does to the cursors which are open");
     of("SQL{DECLARE C1 KEYSET CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{FETCH PREVIOUS C1 INTO :NAME}.", "does not tell whether they are the same");
     of("SQL{DELETE FROM T} DISPLAY SQLERRD(1).", "SQLERRD(1) or SQLERRD(2)");
 }
@@ -4490,7 +4489,7 @@ fn sql_directive_of_micro_focus() {
     let failed = with("SQL(CLOSE_ON_ROLLBACK=NO ANSI92ENTRY)", &rows, &procedure).1.unwrap_err();
     assert!(failed.contains("is still open after ROLLBACK"), "{failed}");
     // What is refused, with the reason.
-    for (directive, why) in [("SQL(AUTOCOMMIT)", "AUTOCOMMIT"), ("SQL(DBMAN=JDBC)", "JVM COBOL"), ("SQL(ESQLVERSION=2.0)", "it sets AUTOCOMMIT"), ("SQL(NOSUCHOPTION)", "an option which OpenESQL does not have")] {
+    for (directive, why) in [("SQL(DBMAN=JDBC)", "JVM COBOL"), ("SQL(NOSUCHOPTION)", "an option which OpenESQL does not have")] {
         let source = format!("$SET {directive}\n{}", source("SQL{COMMIT} DISPLAY SQLCODE.").replace(SQLCA, OPEN_ESQL_SQLCA));
         MICRO_FOCUS.with(|m| m.set(true));
         let errors = lowered_with(&source, None).map(|_| ()).unwrap_err();
@@ -4533,7 +4532,7 @@ fn checkdupcursor_of_open_esql() {
 /// (HRDBRHSQLO08, GUID-F656FCDD, GUID-0B03FC41). The primitive directives change that after BEHAVIOR and
 /// TARGETDB (RHDBRHSQLO09F008, BKDBDBESQL08F001, BKDBDBESQL08F004, BKDBDBESQL08F006); those for prefetching,
 /// concurrency and isolation change nothing here (BKDBDBESQL08F002, BKDBDBESQL08F003, BKDBDBESQL08F005,
-/// GUID-C30B590B). UNOPTIMIZED is refused (GUID-643BE97C, GUID-F83D3B45).
+/// GUID-C30B590B). UNOPTIMIZED: see `behavior_unoptimized_guid_643be97c_a6d23ca1_773f494b`.
 #[test]
 fn behavior_of_open_esql() {
     let lowered = |directive: &str, procedure: &str| {
@@ -4582,11 +4581,178 @@ fn behavior_of_open_esql() {
     for (directive, why) in [
         ("SQL(BEHAVIOR=OPTIMIZED DEF_CURSOR=UPD)", "only works after BEHAVIOR and TARGETDB"),
         ("SQL(TARGETDB=DB2 DEF_CURSOR=UPD BEHAVIOR=ANSI)", "only works after BEHAVIOR and TARGETDB"),
-        ("SQL(BEHAVIOR=UNOPTIMIZED)", "brings back what earlier products did"),
     ] {
         let errors = lowered(directive, "SQL{COMMIT}.").unwrap_err();
         assert!(errors.iter().any(|e| e.contains(why)), "{directive}: {errors:?}");
     }
+}
+
+/// BEHAVIOR=UNOPTIMIZED brings back what earlier products did: a cursor which is not declared read only scrolls
+/// and is updatable (HRDBRHSQLO08, GUID-643BE97C of Enterprise Developer 2.3), and the cursors stay open after
+/// COMMIT and ROLLBACK, as CLOSE_ON_COMMIT and CLOSE_ON_ROLLBACK are then ignored (GUID-A6D23CA1, GUID-773F494B,
+/// GUID-F83D3B45). Refused: a FETCH which scrolls a cursor FOR READ ONLY, as no page tells whether it scrolls;
+/// the primitive directives, which the tables of HRDBRHSQLO08 have no column of UNOPTIMIZED for; ANSI92ENTRY,
+/// which closes the cursors at the end of a transaction (HRDBRHSQLO05); and SET SCROLLOPTION, which then
+/// chooses at run time whether the cursors declared after it scroll (HRDBRHESQL0Y).
+#[test]
+fn behavior_unoptimized_guid_643be97c_a6d23ca1_773f494b() {
+    let lowered = |directive: &str, procedure: &str| {
+        let source = format!("$SET {directive}\n{}", source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA));
+        MICRO_FOCUS.with(|m| m.set(true));
+        let out = lowered_with(&source, None).map(|_| ());
+        MICRO_FOCUS.with(|m| m.set(false));
+        out
+    };
+    let unoptimized = "SQL(BEHAVIOR=UNOPTIMIZED)";
+    for query in ["SELECT A FROM T FOR UPDATE OF A", "SELECT A FROM T"] {
+        let toml = answer(query, "rows = [[\"A1\"], [\"A2\"]]");
+        let procedure = format!("SQL{{DECLARE C1 CURSOR FOR {query}}} SQL{{OPEN C1}} SQL{{FETCH LAST C1 INTO :NAME}} DISPLAY NAME.
+            SQL{{FETCH PRIOR C1 INTO :NAME}} DISPLAY NAME.");
+        assert_eq!(with_sql_directive(unoptimized, &toml, &procedure), ("A2   \nA1   \n".into(), Ok(0)), "{query}");
+        // Another BEHAVIOR after it is that one.
+        if query == "SELECT A FROM T" {
+            let errors = lowered("SQL(BEHAVIOR=UNOPTIMIZED)\n$SET SQL(BEHAVIOR=OPTIMIZED)", &procedure).unwrap_err();
+            assert!(errors.iter().any(|e| e.contains("the cursor C1 only goes forward")), "{errors:?}");
+        }
+    }
+    let read_only = "SQL{DECLARE C1 CURSOR FOR SELECT A FROM T FOR READ ONLY} SQL{OPEN C1} SQL{FETCH LAST C1 INTO :NAME}.";
+    let errors = lowered(unoptimized, read_only).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("the cursor C1 only goes forward") && e.contains("GUID-643BE97C")), "{errors:?}");
+    // FETCH NEXT of a cursor FOR READ ONLY is done.
+    let toml = answer("SELECT A FROM T FOR READ ONLY", "rows = [[\"A1\"]]");
+    let next = "SQL{DECLARE C1 CURSOR FOR SELECT A FROM T FOR READ ONLY} SQL{OPEN C1} SQL{FETCH C1 INTO :NAME} DISPLAY NAME.";
+    assert_eq!(with_sql_directive(unoptimized, &toml, next), ("A1   \n".into(), Ok(0)));
+    // The cursors stay open after COMMIT and ROLLBACK, whatever CLOSE_ON_COMMIT and CLOSE_ON_ROLLBACK say.
+    let rows = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT A FROM T", "rows = [[\"A1\"], [\"A2\"]]"));
+    for end in ["COMMIT", "ROLLBACK"] {
+        let procedure = format!("SQL{{DECLARE C1 CURSOR FOR SELECT A FROM T}} SQL{{OPEN C1}} SQL{{FETCH C1 INTO :NAME}} DISPLAY NAME.
+            SQL{{{end}}} SQL{{FETCH C1 INTO :NAME}} DISPLAY NAME.");
+        for directive in [unoptimized, "SQL(BEHAVIOR=UNOPTIMIZED CLOSE_ON_COMMIT=YES CLOSE_ON_ROLLBACK=YES)"] {
+            assert_eq!(with_sql_directive(directive, &rows, &procedure), ("A1   \nA2   \n".into(), Ok(0)), "{directive}: {end}");
+        }
+        let failed = with_sql_directive("SQL(BEHAVIOR=OPTIMIZED)", &rows, &procedure).1.unwrap_err();
+        assert!(failed.contains(&format!("is still open after {end}")), "{failed}");
+    }
+    for (directive, procedure, why) in [
+        ("SQL(TARGETDB=DB2 BEHAVIOR=UNOPTIMIZED DEF_CURSOR=UPD)", "SQL{COMMIT}.", "no column for BEHAVIOR=UNOPTIMIZED"),
+        ("SQL(TARGETDB=ORACLE BEHAVIOR=UNOPTIMIZED RO_CURSOR=STATIC)", "SQL{COMMIT}.", "no column for BEHAVIOR=UNOPTIMIZED"),
+        ("SQL(BEHAVIOR=UNOPTIMIZED ANSI92ENTRY)", "SQL{COMMIT}.", "no page tells which one wins"),
+        ("SQL(ANSI92ENTRY)\n$SET SQL(BEHAVIOR=UNOPTIMIZED)", "SQL{COMMIT}.", "no page tells which one wins"),
+        ("SQL(BEHAVIOR=UNOPTIMIZED)", "SQL{SET SCROLLOPTION FORWARD}.", "chooses at run time whether the cursors declared after it scroll"),
+        ("SQL(BEHAVIOR=UNOPTIMIZED)", "SQL{SET CONCURRENCY READONLY}.", "makes the cursors after it read only"),
+    ] {
+        let errors = lowered(directive, procedure).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(why)), "{directive}: {errors:?}");
+    }
+    // SET SCROLLOPTION and SET CONCURRENCY need BEHAVIOR=UNOPTIMIZED (依存関係 of HRDBRHESQL0Y and HRDBRHESQL0V);
+    // without it they are executed as the other settings are, with what `other-sql` says, and do not choose
+    // whether a cursor scrolls here. SET CONCURRENCY other than READONLY only tells how rows are locked.
+    let others = "other-sql = { sqlcode = 0 }\n";
+    for set in ["SET SCROLLOPTION FORWARD", "SET CONCURRENCY READONLY"] {
+        assert_eq!(with_sql_directive("SQL", others, &format!("SQL{{{set}}} DISPLAY SQLCODE.")), ("+0000000000\n".into(), Ok(0)), "{set}");
+    }
+    assert_eq!(with_sql_directive(unoptimized, others, "SQL{SET CONCURRENCY LOCKCC} DISPLAY SQLCODE."), ("+0000000000\n".into(), Ok(0)));
+}
+
+/// AUTOCOMMIT (HRDBRHSQLO06), TRANSACTION=AUTO (GUID-89019343) and ESQLVERSION=2.0, which sets AUTOCOMMIT and
+/// CURSORCASE (HRDBRHSQLO0K): each statement is committed after it, until SET AUTOCOMMIT OFF, which overrides the
+/// directive, or BEGIN TRANSACTION, whose transaction the next COMMIT or ROLLBACK ends; SET AUTOCOMMIT ON turns it
+/// on. Whether that commit closes the cursors which are open no page tells, so a FETCH of one then needs an
+/// answer of its own in the description, as after COMMIT; other statements are executed as without it.
+#[test]
+fn autocommit_hrdbrhsqlo06_guid_89019343_hrdbrhsqlo0k() {
+    let rows = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT A FROM T", "rows = [[\"A1\"], [\"A2\"]]"));
+    let cursor = "SQL{DECLARE C1 CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{FETCH C1 INTO :NAME} DISPLAY NAME.
+        SQL{FETCH C1 INTO :NAME} DISPLAY NAME.";
+    let fetched = ("A1   \nA2   \n".to_string(), Ok(0));
+    for directive in ["SQL(AUTOCOMMIT)", "SQL(TRANSACTION=AUTO)", "SQL(ESQLVERSION=2.0)", "SQL(NOAUTOCOMMIT AUTOCOMMIT)"] {
+        let failed = with_sql_directive(directive, &rows, cursor).1.unwrap_err();
+        assert!(failed.contains("whether the cursor C1 is still open after the commit of autocommit mode depends on the database"), "{directive}: {failed}");
+        // SET AUTOCOMMIT OFF overrides it; BEGIN TRANSACTION starts a transaction.
+        for first in ["SET AUTOCOMMIT OFF", "SET AUTOCOMMIT = OFF", "BEGIN TRANSACTION", "BEGIN TRAN T1"] {
+            assert_eq!(with_sql_directive(directive, &rows, &format!("SQL{{{first}}} {cursor}")), fetched, "{directive}: {first}");
+        }
+        // COMMIT ends the transaction, and the connection is in autocommit mode again.
+        let again = format!("SQL{{BEGIN TRANSACTION}} SQL{{COMMIT}} {cursor}");
+        let failed = with_sql_directive(directive, &rows, &again).1.unwrap_err();
+        assert!(failed.contains("after the commit of autocommit mode"), "{directive}: {failed}");
+    }
+    for directive in ["SQL", "SQL(NOAUTOCOMMIT)", "SQL(AUTOCOMMIT NOAUTOCOMMIT)", "SQL(TRANSACTION=AUTO TRANSACTION=LOCAL)", "SQL(ESQLVERSION=3.0)"] {
+        assert_eq!(with_sql_directive(directive, &rows, cursor), fetched, "{directive}");
+    }
+    // SET AUTOCOMMIT ON turns it on; BEGIN TRANSACTION outside autocommit mode starts nothing of it.
+    let failed = with_sql_directive("SQL", &rows, &format!("SQL{{SET AUTOCOMMIT ON}} {cursor}")).1.unwrap_err();
+    assert!(failed.contains("after the commit of autocommit mode"), "{failed}");
+    assert_eq!(with_sql_directive("SQL", &rows, &format!("SQL{{BEGIN TRANSACTION}} SQL{{COMMIT}} SQL{{SET AUTOCOMMIT OFF}} {cursor}")), fetched);
+    // The other statements are executed as without it.
+    let toml = answer("INSERT INTO T VALUES (:NAME)", "with = { NAME = \"\" }\nsqlcode = 0");
+    let insert = "MOVE SPACES TO NAME. SQL{INSERT INTO T VALUES (:NAME)} DISPLAY SQLCODE.";
+    assert_eq!(with_sql_directive("SQL(AUTOCOMMIT)", &toml, insert), ("+0000000000\n".into(), Ok(0)));
+    // ESQLVERSION=2.0 sets CURSORCASE too.
+    let two = "other-sql = { sqlcode = 0 }\n".to_string() + &answer("SELECT A FROM T", "rows = [[\"A1\"]]") + &answer("SELECT B FROM T", "rows = [[\"B1\"]]");
+    let cased = "SQL{SET AUTOCOMMIT OFF} SQL{DECLARE c1 CURSOR FOR SELECT A FROM T} SQL{DECLARE C1 CURSOR FOR SELECT B FROM T}
+        SQL{OPEN C1} SQL{OPEN c1} SQL{FETCH c1 INTO :NAME} DISPLAY NAME. SQL{FETCH C1 INTO :NAME} DISPLAY NAME.";
+    assert_eq!(with_sql_directive("SQL(ESQLVERSION=2.0)", &two, cased), ("A1   \nB1   \n".into(), Ok(0)));
+    // HRDBRHSQLO0K tells what each value sets, not whether a later one takes back what 2.0 set: that is refused.
+    let errors = refused_with_directive("SQL(ESQLVERSION=2.0)\n$SET SQL(ESQLVERSION=3.0)", "SQL{COMMIT}.");
+    assert!(errors.iter().any(|e| e.contains("does not tell whether another value takes them back")), "{errors:?}");
+    let failed = with_sql_directive("SQL(ESQLVERSION=3.0 ESQLVERSION=2.0)", &rows, cursor).1.unwrap_err();
+    assert!(failed.contains("after the commit of autocommit mode"), "{failed}");
+}
+
+/// SET AUTOCOMMIT is for the connection (HRDBRHSQLO06): each connection which CONNECT makes starts with the mode
+/// of the directives, SET CONNECTION and AT choose the connection whose mode a statement has, and DISCONNECT ends
+/// one. A connection chosen by a host variable is not followed: once a connection has a mode of its own, CONNECT,
+/// SET CONNECTION and DISCONNECT with a host variable are refused, and so are SET AUTOCOMMIT and BEGIN TRANSACTION
+/// after one chose the current connection.
+#[test]
+fn autocommit_per_connection_hrdbrhsqlo06() {
+    let rows = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT A FROM T", "rows = [[\"A1\"], [\"A2\"]]"));
+    let cursor = "SQL{DECLARE C1 CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{FETCH C1 INTO :NAME} DISPLAY NAME.
+        SQL{FETCH C1 INTO :NAME} DISPLAY NAME.";
+    let fetched = ("A1   \nA2   \n".to_string(), Ok(0));
+    let two = "SQL{CONNECT TO 'DSN1' AS A} SQL{CONNECT TO 'DSN1' AS B} SQL{SET AUTOCOMMIT OFF}";
+    // B is not in autocommit mode, A still is.
+    assert_eq!(with_sql_directive("SQL(AUTOCOMMIT)", &rows, &format!("{two} {cursor}")), fetched);
+    for back in ["SQL{SET CONNECTION A}", "SQL{SET CONNECTION B} SQL{DISCONNECT CURRENT} SQL{CONNECT TO 'DSN1' AS B}"] {
+        let failed = with_sql_directive("SQL(AUTOCOMMIT)", &rows, &format!("{two} {back} {cursor}")).1.unwrap_err();
+        assert!(failed.contains("after the commit of autocommit mode"), "{back}: {failed}");
+    }
+    // Without a name, and after DISCONNECT ALL, as well.
+    let again = "SQL{SET AUTOCOMMIT OFF} SQL{DISCONNECT ALL} SQL{CONNECT TO 'DSN1'}";
+    let failed = with_sql_directive("SQL(AUTOCOMMIT)", &rows, &format!("{again} {cursor}")).1.unwrap_err();
+    assert!(failed.contains("after the commit of autocommit mode"), "{failed}");
+    // CONNECT ... AT A starts the connection A again, in the mode of the directives.
+    let at = "SQL{AT A SET AUTOCOMMIT OFF} SQL{DISCONNECT A} SQL{CONNECT :NAME IDENTIFIED BY :Q AT A USING :Q}
+        SQL{AT A DECLARE C1 CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{FETCH C1 INTO :NAME} DISPLAY NAME.";
+    // The answer of a cursor at a database has AT before its query.
+    let at_rows = format!("{rows}{}", answer("AT A SELECT A FROM T", "rows = [[\"A1\"], [\"A2\"]]"));
+    let failed = with_sql_directive("SQL(AUTOCOMMIT)", &at_rows, at).1.unwrap_err();
+    assert!(failed.contains("after the commit of autocommit mode"), "{failed}");
+    // CONNECT ... AT A does not make A the current connection: B stays current, with its mode OFF.
+    let current = "SQL{CONNECT TO 'DSN1' AS B} SQL{SET CONNECTION B} SQL{SET AUTOCOMMIT OFF}
+        SQL{CONNECT :NAME IDENTIFIED BY :Q AT A USING :Q}";
+    assert_eq!(with_sql_directive("SQL(AUTOCOMMIT)", &rows, &format!("{current} {cursor}")), fetched);
+    // A connection named by a host variable.
+    let host = "MOVE 'B' TO NAME. SQL{SET AUTOCOMMIT OFF} SQL{CONNECT TO 'DSN1' AS :NAME}.";
+    let failed = with_sql_directive("SQL(AUTOCOMMIT)", &rows, host).1.unwrap_err();
+    assert!(failed.contains("names a connection by a host variable"), "{failed}");
+    let host = "MOVE 'B' TO NAME. SQL{CONNECT TO 'DSN1' AS :NAME} SQL{SET AUTOCOMMIT OFF}.";
+    let failed = with_sql_directive("SQL(AUTOCOMMIT)", &rows, host).1.unwrap_err();
+    assert!(failed.contains("the current connection was chosen by a host variable"), "{failed}");
+}
+
+/// A cursor which the commit of autocommit mode may have closed is as one after COMMIT: OPEN of it again, also
+/// with CHECKDUPCURSOR, and CLOSE of it go by their answers in the description, as the run time cannot tell
+/// whether it is still open (HRDBRHSQLO06, HRDBRHSQLO0A).
+#[test]
+fn autocommit_reopen_and_close_hrdbrhsqlo06_hrdbrhsqlo0a() {
+    let rows = "other-sql = { sqlcode = 0 }\n".to_string() + &answer("SELECT A FROM T", "rows = [[\"A1\"]]") + &answer("SELECT A FROM T", "rows = [[\"B1\"]]");
+    let procedure = "SQL{DECLARE C1 CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{OPEN C1} DISPLAY SQLCODE. SQL{CLOSE C1} DISPLAY SQLCODE.";
+    assert_eq!(with_sql_directive("SQL(AUTOCOMMIT CHECKDUPCURSOR)", &rows, procedure), ("+0000000000\n+0000000000\n".into(), Ok(0)));
+    // Without autocommit mode CHECKDUPCURSOR gives -19516 and 24000 (HRDBRHSQLO0A).
+    let checked = "SQL{DECLARE C1 CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{OPEN C1} DISPLAY SQLCODE.";
+    assert_eq!(with_sql_directive("SQL(CHECKDUPCURSOR)", &rows, checked), ("-0000019516\n".into(), Ok(0)));
 }
 
 /// A date, a time or a timestamp of the database goes into a PIC X host variable as DATE, DATEDELIM, TIME,
@@ -4822,7 +4988,7 @@ fn refused_with_directive(directive: &str, procedure: &str) -> Vec<String> {
 /// - DESCRIBEDTCHAR, DESCRIBEDTREC, DESCRIBEVARCHAR49, DESCRIBEVARCHARPICX (GUID-158F8CE2, GUID-D9FDAD96,
 ///   GUID-AE7E4012, GUID-56744C9F): type of columns is the SQLTYPE which DESCRIBE puts.
 /// - ESQLVERSION (HRDBRHSQLO0K): 1.0 and 3.0 have the same defaults of SET CONCURRENCY and SET SCROLLOPTION
-///   (HRDBRHESQL0V, HRDBRHESQL0Y), 3.1 longer messages; 2.0 sets AUTOCOMMIT.
+///   (HRDBRHESQL0V, HRDBRHESQL0Y), 3.1 longer messages; 2.0: see `autocommit_hrdbrhsqlo06_guid_89019343_hrdbrhsqlo0k`.
 /// - GEN-CC2, GEN-CLASS-VAR, IGNORE-NESTED, JIT, PRE, OPTPER (GUID-0891C8D3, GUID-8D21CEC7, HRDBRHSQLO0O,
 ///   HRDBRHSQLO16, HRDBRHSQLO0X, GUID-5F42D98C): the code which the precompiler makes.
 /// - GEN-INIT-FLAG (HRDBRHSQLO0N) and GEN-SQLCA (GUID-F3AFCCF2, HRDBRHSQLE01): refused.
@@ -4881,7 +5047,6 @@ fn other_options_of_open_esql() {
         ("SQL(NOSAVE-RETURN-CODE)", "what RETURN-CODE then gets"),
         ("SQL(TRANSACTION=GLOBAL)", "distributed transaction manager"),
         ("SQL(TRANSACTION=MIXED)", "distributed transaction manager"),
-        ("SQL(TRANSACTION=AUTO)", "as AUTOCOMMIT does"),
         ("SQL(XAID=X1)", "Enterprise Server region"),
     ] {
         let errors = refused_with_directive(directive, procedure);
