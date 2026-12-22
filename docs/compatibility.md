@@ -1734,6 +1734,8 @@ This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefine
       subscript or reference modification moves them. `INTO` gets only as many bytes as the data
       has, and none after `QIDERR`, `ITEMERR` or `NOTFND`; the rest keeps its marks. `SET`
       and a `LENGTH` which the command sets lose the marks of the bytes they get.
+      `SEND MAP FROM` without `cics.mapsets` sends only the named fields of the symbolic map
+      which are not LOW-VALUES (dfhp4_sendmap), so only their bytes are checked, not `FILLER`.
     - `EXEC DLI`: every name or number before the command, and exactly the bytes sent, where
       they are taken: the segment in the I/O area of `ISRT`, `REPL`, `DLET` and `LOAD` (without
       `SEGLENGTH` it can run past the item), `KEYS`, and the areas of `LOG`, `CHKP` and `SYMCHKP`.

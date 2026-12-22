@@ -2165,7 +2165,7 @@ fn undefined_bytes_sent_by_cics_commands() {
         format!(
             "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO '{}/f' FILE STATUS S.\n\
              DATA DIVISION.\nFILE SECTION.\nFD F RECORD VARYING FROM 1 TO 8 DEPENDING ON L.\n01 R PIC X(6).\n01 FR. 05 FR-A PIC X(3). 05 FR-B PIC X(3).\n01 T. 05 E PIC XX OCCURS 3.\n01 PR. 05 PP POINTER.\n\
-             WORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(4) VALUE 'four'.\n01 X6 PIC X(6) VALUE 'sixsix'.\n01 N PIC S9(4) COMP.\n01 RC PIC S9(8) COMP.\n01 K PIC XX.\n01 MAPO. 05 FLD PIC X(6).\nLINKAGE SECTION.\n01 LV PIC X(4).\n\
+             WORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(4) VALUE 'four'.\n01 X6 PIC X(6) VALUE 'sixsix'.\n01 N PIC S9(4) COMP.\n01 RC PIC S9(8) COMP.\n01 K PIC XX.\n01 MAPO. 05 FLD PIC X(6).\n01 MAPF. 05 FILLER PIC X(3). 05 FO PIC X(3).\nLINKAGE SECTION.\n01 LV PIC X(4).\n\
              PROCEDURE DIVISION.\nOPEN OUTPUT F MOVE 'ABC' TO R MOVE 3 TO L WRITE R CLOSE F OPEN INPUT F READ F.\n{procedure}\nEND PROGRAM P.\n",
             folder.display()
         )
@@ -2242,6 +2242,19 @@ fn undefined_bytes_sent_by_cics_commands() {
     assert!(out.is_empty() && result.as_ref().is_err_and(|e| e.starts_with("MAPO") && e.contains("READ left it undefined")), "{out}{result:?}");
     let (out, result, _) = outcome(toml, &main("MOVE R(1:3) TO MAPO. CICS{SEND MAP('M') FROM(MAPO)}. DISPLAY 'ok'. CICS{RETURN}."));
     assert!(out.ends_with("ok\n") && result.is_ok(), "{out}{result:?}");
+    // Only the named fields of the symbolic map are sent, not FILLER (FROM "specifies the data area
+    // containing the data to be processed", dfhp4_sendmap; fields with LOW-VALUES are not sent
+    // either, `cics.md` "What is written"): a FILLER prefix with bytes which READ left undefined
+    // is not sent, so not refused. WRITEQ TS sends all of the record and is refused, which shows
+    // that the prefix is undefined.
+    let filler = "MOVE R(4:3) TO MAPF(1:3). MOVE 'xyz' TO FO.";
+    let (out, result, _) = outcome(toml, &main(&format!("{filler} CICS{{WRITEQ TS QUEUE('Q') FROM(MAPF)}}. DISPLAY 'no'.")));
+    assert!(out.is_empty() && result.as_ref().is_err_and(|e| e.starts_with("MAPF") && e.contains("READ left it undefined")), "{out}{result:?}");
+    let (out, result, _) = outcome(toml, &main(&format!("{filler} CICS{{SEND MAP('M') FROM(MAPF)}}. DISPLAY 'ok'. CICS{{RETURN}}.")));
+    assert!(out.contains("\n    FO = 'xyz'\n") && out.ends_with("ok\n") && result.is_ok(), "{out}{result:?}");
+    // A named field with undefined bytes after a defined FILLER is still refused.
+    let (out, result, _) = outcome(toml, &main("MOVE 'abc' TO MAPF(1:3). MOVE R(4:3) TO FO. CICS{SEND MAP('M') FROM(MAPF)}. DISPLAY 'no'."));
+    assert!(out.is_empty() && result.as_ref().is_err_and(|e| e.starts_with("MAPF") && e.contains("READ left it undefined")), "{out}{result:?}");
     // SET puts an address into the pointer, which is then defined, as the bytes which INTO gets.
     let read = "CICS{WRITEQ TS QUEUE('Q') FROM(W)}. CICS{READQ TS QUEUE('Q') SET(PP) LENGTH(N) ITEM(1)}.";
     let (out, result, _) = outcome(toml, &main(&format!("{read} SET ADDRESS OF LV TO PP. DISPLAY LV '|'. CICS{{RETURN}}.")));

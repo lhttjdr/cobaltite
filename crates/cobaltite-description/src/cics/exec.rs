@@ -219,7 +219,8 @@ pub trait Executes {
     /// How much the program got of the description of the input, which it has.
     fn taken(&mut self) -> Option<(&Description, &mut Taken)>;
     /// The fields of a map which have something in them, as `NAME = 'A'`. Those
-    /// with LOW-VALUES are not sent.
+    /// with LOW-VALUES are not sent. FILLER is not a field; the bytes of each field which is read
+    /// are checked as `sent` does, and only those.
     fn map_fields(&self, a: &Area<Self>) -> Result<Vec<String>, Problem>;
     /// An item which the description of the input names: where it is, its size and kind.
     fn item_named(&self, name: &ItemName) -> Result<(Self::At, usize, Kind), Problem>;
