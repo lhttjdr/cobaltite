@@ -850,7 +850,7 @@ These statements and directives are executed as the Pro\*COBOL 10.2 Programmer's
 | `PIC X(n) VARYING` | A VARCHAR, also as the text of a dynamic statement | | `varying_of_pro_cobol` |
 | NULL without an indicator | SQLCODE -1405 and SQLSTATE 22002, and no more rows are put; SQLERRMC as in [options](#options-of-procobol) | G 14-30, 7-4, 7-7, 8-9 | `null_without_indicator`, `defaults_of_pro_cobol` |
 | `ROLLBACK TO sp`, with or without SAVEPOINT; `ROLLBACK FORCE` | End no cursor | G E-56, E-57 | `defaults_of_pro_cobol`, `rollback_force_of_pro_cobol` |
-| `COMMIT`, `ROLLBACK` | End only the cursors which are FOR UPDATE, or of CURRENT OF anywhere in the source, with CLOSE_ON_COMMIT=NO; with YES all without WITH HOLD. A FETCH of such a cursor then needs an answer | G 3-11, 3-12, 5-11, 14-11 | `defaults_of_pro_cobol`, `cursors_after_commit` |
+| `COMMIT`, `ROLLBACK` | End only the cursors which are FOR UPDATE, or of CURRENT OF anywhere in the source, with CLOSE_ON_COMMIT=NO; with YES all without WITH HOLD. A FETCH of such a cursor then needs an answer. From 11.2 on ROLLBACK also ends those WITH HOLD, unless CWH_SQL99=NO | G 3-11, 3-12, 5-11, 14-11; 11.2, What's New xxvii; 26, E.14 | `defaults_of_pro_cobol`, `cursors_after_commit`, `cwh_sql99_rollback_closes_held_cursor` |
 | ALTER, ANALYZE, AUDIT, COMMENT, CREATE, DROP, GRANT, NOAUDIT, RENAME, REVOKE, TRUNCATE | End cursors as COMMIT does, also when they fail. Table 2-1 is not a complete list of data definition statements, and does not tell ALTER SESSION apart | G 3-11, E-57, Table 2-1; SQL Language Reference 23, chapter 10 | `defaults_of_pro_cobol` |
 | `OPEN` of an open cursor | Opens it again, except with MODE=ANSI | G 14-22, 5-11 | `defaults_of_pro_cobol` |
 | The end of the rows | SQLCODE +1403 with `--sql oracle`, or as END_OF_FETCH says, unless the description says `not-found` | G 14-14 | `defaults_of_pro_cobol` |
@@ -1214,6 +1214,7 @@ A `cobaltite.toml` can also give the version in `sql`, as the command line does:
 |---|---|
 | `MODE` | ORACLE, ANSI, ANSI14 or ANSI13 (also ISO, ISO14, ISO13) sets the others (Table 14-1). With ANSI and ANSI14 the status variables are `SQLCODE`, `SQLSTATE` or the SQLCA, by which of them are declared, and where, as Table 8-5 says (8-28); what it does not support is refused. With ANSI an open cursor is not opened again (5-11), and a text cut without an indicator is no error (5-5). |
 | `CLOSE_ON_COMMIT` | YES: COMMIT and ROLLBACK close all cursors without WITH HOLD (5-11, 14-11). |
+| `CWH_SQL99` | From 11.2 on. YES, the default: ROLLBACK closes cursors WITH HOLD too; NO keeps them open, as all releases before 11.2 do (Programmer's Guide 11.2, What's New xxvii, E-18; 26, Table 14-2, E.14). COMMIT is not changed. Refused for an older release, and in `EXEC ORACLE OPTION`, as it is a "command-line option" (11.2, E-18). Tests `cwh_sql99_values`, `cwh_sql99_rollback_closes_held_cursor`. |
 | `DECLARE_SECTION` | YES: only items in a Declare Section are host variables (2-15, 14-13). So a name in an SQL statement is looked for only among those: an item of the same name outside one neither makes it ambiguous nor, in a nested program, hides a GLOBAL one of the program around it (2-17, 2-18). A name which several host variables have is refused, as Pro\*COBOL refuses it with PCB-00224 "Ambiguously referenced variable": it has to be qualified as `GROUP.ITEM` (4-17, 4-18; the same in every Guide from 8.0.5 to 26). With NO, the default, all items count. |
 | `END_OF_FETCH` | 100 or 1403: the `SQLCODE` when there is no row (14-14). `not-found` of the description wins. |
 | `DYNAMIC`, `TYPE_CODE` | ANSI: for the descriptors of ANSI dynamic SQL (10-9). |
@@ -1229,7 +1230,7 @@ A `cobaltite.toml` can also give the version in `sql`, as the command line does:
 | `ORACA` | YES: the ORACA is filled (8-17); see above. Also in `EXEC ORACLE OPTION`. |
 | `THREADS` | YES: `ENABLE THREADS` is allowed, and each executable statement must be after a `CONTEXT USE` of a runtime context (12-5, 14-29). Not a micro option of MODE; the default is NO. |
 | `MEMFORPREFETCH` | Nothing, as `PREFETCH`: the memory for the rows which OPEN fetches ahead, for the speed of single row fetches, no default (Programmer's Guide 12.2, 14-35, 14-36). Also in `EXEC ORACLE OPTION`. From 12.1 on, so refused for an older release (`--sql oracle:11.2`); 0 to 4294967294 (the tables of options of 12.1 to 26). |
-| `PREFETCH` | Nothing: it only saves round trips to the server, as OPEN fetches rows ahead (5-13, 14-26). Also in `EXEC ORACLE OPTION`. No guide from 8.1.5 to 26 says that an error of a later row then comes at the OPEN. The guides allow 0 to 9999; from 11.1 on the section on scrollable cursors gives 65535 (Programmer's Guide 11.1, 5-16), against the 9999 of the page of the option (14-30), so 10000 to 65535 are refused. |
+| `PREFETCH` | Nothing: it only saves round trips to the server, as OPEN fetches rows ahead (10.2, 5-13; 26, 14.8.50). Also in `EXEC ORACLE OPTION`. No guide from 8.1.5 to 26 says that an error of a later row then comes at the OPEN. It came with 8.1.3 (Programmer's Guide 9.2, xli; 8.1.5, A-2), so it is refused for 8.0.5 and 1.8. 0 to 9999 (8.1.5, 5-20; 10.2, 5-13). From 11.1 on a second section, under Scrollable Cursors, gives 0 to 65535 (11.1, 5-16; 26, 5.6.3) against the 9999 of the first (11.1, 5-13; 26, 5.5.9), and the page of the option gives no range in any guide, so 10000 to 65535 are refused (test `prefetch_ranges_by_release`). |
 | `FORMAT`, `IRECLEN`, `ORECLEN` | How Pro\*COBOL reads the lines of the source, which has to agree with the format in which Cobaltite reads them: see [COMP5 and FORMAT](#comp5-and-format). Not in `EXEC ORACLE OPTION`. FORMAT=TERMINAL and COMP5 are refused. |
 
 With UNSAFE_NULL=NO, the default, a NULL without an indicator ends the statement with SQLCODE -1405 and
@@ -1242,10 +1243,41 @@ agree with its page of error help for 21c. A program which uses SQLERRD is refus
 undefined after a statement which failed, and for host tables the manual does not tell whether the row with the
 NULL counts (8-9).
 
-Options which only change the listing, the messages or how fast the program runs, such as
-HOLD_CURSOR, do nothing; any other option is refused, as are values which the manual does not allow
-together. `EXEC ORACLE OPTION` in the source can only have ORACA, PREFETCH, MEMFORPREFETCH and those which do nothing, as the
-manual takes the others above only from the command line or a configuration file. With MODE=ANSI14 the
+Options which only change the listing, the messages, the generated code or how fast the program runs do nothing. The other options of chapter 14 are decided one by one in the table below, each refusal with its reason and page, as are values which the manual does not allow together.
+
+- A name in none of the tables of options of the guides 8.0.5 to 26 is refused (26, 14.7, Table 14-2).
+- An abbreviation is refused with the name it stands for: Pro\*COBOL allows one "unless the abbreviation is ambiguous" (26, 14.3; 10.2, 14-3), and Cobaltite does not resolve it yet.
+- An option of a later release than `pro-cobol` is refused for it.
+- `EXEC ORACLE OPTION` in the source can have the options whose page does not say "Cannot be entered inline" (26, 14.8), when they do nothing. ORACA is followed where it stands; SELECT_ERROR and DEFINE are refused there, as an inline option holds for the statements after it in the source (26, 14.6; 10.2, 14-7).
+- Messages show USERID without its password.
+
+| Option | Taken | Refused, and why | 26, 14.8 |
+|---|---|---|---|
+| `ERRORS`, `HOLD_CURSOR`, `LTYPE`, `MAXLITERAL`, `MAXOPENCURSORS`, `RELEASE_CURSOR`, `SQLCHECK`, `XREF` | any value | | |
+| `ASACC`, `LNAME`, `ONAME`, `PAGELEN`, `USERID` | any value it allows | inline | .1, .27, .36, .41, .58 |
+| `LRECLEN` | up to 132; below 80 counts as 80 | above 132, as "an error occurs"; inline | .28 |
+| `FIPS`, `LITDELIM` | YES, NO; APOST, QUOTE: the flagger only warns, the delimiters are those of the generated code | | .18, .26 |
+| `FILE_ID`, `STMT_CACHE` | 0 to 65535 | before 11.1 (11.1, 14-18, 14-34) | .17, .55 |
+| `IMPLICIT_SVPT` | YES, NO: it only acts on a buffered insert | before 11.1 | .22 |
+| `OUTLINE`, `OUTLNPREFIX` | NO, NONE; others with SQLCHECK=SEMANTICS or FULL, as they only write a file of SQL | others without it, as Pro\*COBOL gives an error; before 11.1; inline other than NO and NONE, as where an inline SQLCHECK holds is not followed | .39, .40 |
+| `RUNOUTLINE` | NO | YES, as the precompiler executes CREATE OUTLINE in the database | .52 |
+| `PLAN_BASELINE`, `PLAN_PREFIX`, `PLAN_FIXED`, `PLAN_ENABLED`, `PLAN_RUN` | any value; without SQLCHECK=FULL they "are ignored" | PLAN_RUN=YES with PLAN_BASELINE and SQLCHECK=FULL, which executes the plan in the database; before 12.1 (12.1, 14-31); inline PLAN_RUN=YES, as where an inline SQLCHECK holds is not followed | .44 to .48 |
+| `AUTO_CONNECT` | NO | YES, which logs on as OPS$ and the user's name at the first statement; inline | .3 |
+| `CHARSET_PICX` | DB_CHARSET | NCHAR_CHARSET, a conversion by the national character set; before 10.2; inline | .4 |
+| `CHARSET_PICN` | NCHAR_CHARSET | DB_CHARSET, a conversion by the database character set; before 10.2; inline | .5 |
+| `DATE_FORMAT` | LOCAL | ISO, USA, EUR, JIS and format models (Table 14-3); inline | .9 |
+| `DB2_ARRAY` | NO | YES, the array syntax of DB2; before 11.1 | .10 |
+| `HOST` | COBOL | COB74, as no page tells what it changes; values of a platform; inline | .21 |
+| `MAX_ROW_INSERT` | 0 | 1 to 1000, a buffered insert, which moves where an error of a row is told; before 11.1 | .30 |
+| `NLS_LOCAL` | NO | YES, with which SQLLIB pads and strips blanks itself; inline | .35 |
+| `PICN_ENDIAN` | BIG | OS, UCS2 in the byte order of the machine, where PIC N is AL16UTF16 here; before 11.1 | .42 |
+| `INAME` | | always: the source is the one given to Cobaltite | .23 |
+| `INCLUDE` | | not taken yet: give the folders as folders of copybooks (`-I`), which are searched in the same place | .24 |
+| `CONFIG` | | always: the file is not read; give its options as `precompiler-options` | .8 |
+
+Tests: `listing_and_output_options_do_nothing`, `options_which_only_check_or_speed`, `default_values_accepted_others_refused`, `outline_and_plan_options`, `options_by_release`, `unknown_option_reason_names_its_page` (crates/cobaltite-rules/src/oracle.rs) and `inline_options_by_table_14_2` (sql/cases.rs, so Java runs it too).
+
+With MODE=ANSI14 the
 manual says on 3-11 and 3-12 that COMMIT and ROLLBACK close all cursors, but its Table 14-1 that
 CLOSE_ON_COMMIT is NO: such a cursor may be closed, and a FETCH of it needs an answer in the
 description.
@@ -1276,7 +1308,7 @@ A block of `EXEC SQL` (or ORACLE, TOOLS, IAF) in a copybook of COPY is refused, 
 - 8.1.5 and 8.1.6: "Copy statements are not supported by Pro\*COBOL. Instead, use the INCLUDE precompiler statement" (8.1.6, 2-14).
 - 8.0.5: "If a file contains embedded SQL, you must INCLUDE it because only INCLUDEd files are precompiled" (8.0.5, INCLUDE Statements, 2-12).
 - `EXEC SQL` in a member of `EXEC SQL INCLUDE` runs, and so does a copybook which names EXEC SQL only in a comment or a literal. Without `--sql oracle` nothing changes. A block in a branch of `$IF` which is not compiled is not refused in a copybook, as the compiler drops it there.
-- `PREPROCESS(cobsql)` of Micro Focus is not covered: its programs are refused as a whole for now.
+- Programs with `PREPROCESS(cobsql)` of Micro Focus run as programs of Pro\*COBOL, with what [COBSQL](compatibility.md#cobsql-of-micro-focus) refuses.
 - A host variable whose entry is in a copybook of COPY is refused where an SQL statement uses it, as the same sentence forbids "definitions of Host variables" there. This holds also for an indicator, for a group with an item from a copybook, for a copybook of a member, and with DECLARE_SECTION=YES and NO alike, as the precompiler does not read the entry either way. The message names the copybook and the line of the entry. An item of a copybook which no SQL statement uses stays the compiler's (test `pro_cobol_host_variables_in_a_copybook_of_copy`).
 - For the same reason, an item in a copybook of COPY does not make a host name ambiguous for Pro\*COBOL, within the program where the name is found (the innermost one with any). The entry it takes must then also be unique for the COBOL compiler in the code Pro\*COBOL generates, which passes a host variable as `CALL "SQLADR" USING item IN group ...`, qualified by the groups it parsed (README bugs 634854, 693570 and 631374; [evidence.md](evidence.md#procobol-areas-tabs-host-whenever)). The compiler needs a set of qualifiers no other entry of the name has (Object COBOL 4.1, 2.6.5.1; Enterprise Developer 2.1, HRLHLHCLANU045F001). Tests `host_name_in_source_group_with_copy_twins_passes`, `host_name_level01_with_copy_twins_is_refused`, `host_name_group_outside_declare_section_is_not_a_qualifier`, `pro_cobol_host_variables_in_a_copybook_of_copy`:
   - one entry in the program or in a member of `EXEC SQL INCLUDE`, below groups Pro\*COBOL reads whose names make it unique against all entries, COPY ones included (`G-PROG.H` beside `G-COPY.H`): it runs;

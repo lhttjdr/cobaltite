@@ -863,6 +863,11 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         o.oracle = cobaltite_rules::oracle::OracleOptions::of(&[o.precompiler_options.as_slice()])?;
         // SQLCHECK and COMMON_PARSER count for strict mode too (crate::pro_cobol::Options).
         o.syntax = o.syntax.with_pro_cobol_options(&[o.precompiler_options.as_slice()])?;
+        // The release counts for what runs too, as in a project (cobaltite_backend::session::oracle):
+        // the options it does not have, and CWH_SQL99, which only 11.2 and later have.
+        if let Some(release) = o.syntax.pro_cobol.and_then(cobaltite_rules::oracle::release_of) {
+            o.oracle = o.oracle.for_release(&[o.precompiler_options.as_slice()], release)?;
+        }
         // DEFINE= of Pro*COBOL defines a symbol of its conditional precompilation (14-14).
         o.config.defines.extend(cobaltite_rules::oracle::define_symbols(&[o.precompiler_options.as_slice()]));
     }

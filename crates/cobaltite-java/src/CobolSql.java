@@ -739,6 +739,8 @@ final class CobolSql {
         String dbms = "Native";
         boolean selectError = true;
         boolean oraca;
+        /** CWH_SQL99: ROLLBACK closes cursors WITH HOLD, from 11.2 on by default */
+        boolean cwhSql99 = true;
         int release = 2600;
     }
 
@@ -1248,6 +1250,7 @@ final class CobolSql {
                 x.dbms = (String) o.get("dbms");
                 x.selectError = bool(o.get("select_error"));
                 x.oraca = bool(o.get("oraca"));
+                x.cwhSql99 = o.get("cwh_sql99") == null || bool(o.get("cwh_sql99"));
                 x.release = (int) integer(o.get("release"));
                 s.oracle = x;
             }
@@ -2161,7 +2164,7 @@ final class CobolSql {
                 } else if (oracle == null) {
                     closes = all || !open.holds;
                 } else {
-                    closes = open.forUpdate || oracle.closeOnCommit && (all || !open.holds);
+                    closes = open.forUpdate || oracle.closeOnCommit && (all || !open.holds) || all && open.holds && oracle.cwhSql99;
                 }
                 if (closes && (!forOne || java.util.Objects.equals(database, open.database))) {
                     if (open.endedBy == null) {

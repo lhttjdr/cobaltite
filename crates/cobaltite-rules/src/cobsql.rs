@@ -346,7 +346,9 @@ pub fn of_source(outside: &[String], text: &[u8], layout: Layout) -> Result<Opti
 
 /// Why options for Pro\*COBOL which PREPROCESS(cobsql) passes (`cobsql`) and those given for it elsewhere, on
 /// the command line or in a project (`others`), cannot be taken together: when both name an option, which of
-/// them counts is not told (qfm1742952511753 says only that COBSQL passes them). DEFINE may be in both, as
+/// them counts is not told: qfm1742952511753 says only that COBSQL passes them, vpw1742952351254 only
+/// recommends one place, and Pro*COBOL 26, 14.3.1 orders the levels, not one option twice in one level
+/// (search: evidence.md, procobol-cwh-prefetch-cobsql-twice). DEFINE may be in both, as
 /// each one adds a symbol (Pro*COBOL 26ai, 14-14).
 pub fn named_twice(cobsql: &[String], others: &[&[String]]) -> Option<String> {
     let name = |o: &String| o.split('=').next().unwrap_or_default().trim().to_ascii_uppercase();
@@ -358,7 +360,7 @@ pub fn named_twice(cobsql: &[String], others: &[&[String]]) -> Option<String> {
         .collect();
     (!twice.is_empty()).then(|| {
         format!(
-            "not supported: the option {} of Pro*COBOL both in PREPROCESS(cobsql) and in the options for Pro*COBOL given elsewhere, as which of them counts is not told (qfm1742952511753)",
+            "not supported: the option {} of Pro*COBOL both in PREPROCESS(cobsql) and in the options for Pro*COBOL given elsewhere, as no page tells which of them counts: PREPROCESS(cobsql) only says that COBSQL passes them (qfm1742952511753), \"Setting the COBSQL Preprocessor and Compiler Directive Options\" only recommends one place (vpw1742952351254), and Pro*COBOL orders its levels, not one option given twice in one (Developer's Guide 26, 14.3.1)",
             twice.join(", ")
         )
     })

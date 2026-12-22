@@ -640,7 +640,7 @@ INSERT、UPDATE 和 DELETE 的表可以是子查询（G E-23、E-40、E-64），
 | `PIC X(n) VARYING` | 是 VARCHAR，作为动态语句的文本也一样 | | `varying_of_pro_cobol` |
 | 没有指示变量的 NULL | SQLCODE -1405、SQLSTATE 22002，不再放入行；SQLERRMC 见[选项](#procobol-的选项) | G 14-30、7-4、7-7、8-9 | `null_without_indicator`、`defaults_of_pro_cobol` |
 | `ROLLBACK TO sp`（带或不带 SAVEPOINT）；`ROLLBACK FORCE` | 不结束任何游标 | G E-56、E-57 | `defaults_of_pro_cobol`、`rollback_force_of_pro_cobol` |
-| `COMMIT`、`ROLLBACK` | CLOSE_ON_COMMIT=NO 时只结束 FOR UPDATE 的游标，以及源代码中任何地方用于 CURRENT OF 的游标；为 YES 时结束所有不带 WITH HOLD 的游标。此后对这样的游标 FETCH 需要答案 | G 3-11、3-12、5-11、14-11 | `defaults_of_pro_cobol`、`cursors_after_commit` |
+| `COMMIT`、`ROLLBACK` | CLOSE_ON_COMMIT=NO 时只结束 FOR UPDATE 的游标，以及源代码中任何地方用于 CURRENT OF 的游标；为 YES 时结束所有不带 WITH HOLD 的游标。此后对这样的游标 FETCH 需要答案。从 11.2 起，除非 CWH_SQL99=NO，ROLLBACK 也结束 WITH HOLD 的游标 | G 3-11、3-12、5-11、14-11；11.2，What's New xxvii；26，E.14 | `defaults_of_pro_cobol`、`cursors_after_commit`、`cwh_sql99_rollback_closes_held_cursor` |
 | ALTER、ANALYZE、AUDIT、COMMENT、CREATE、DROP、GRANT、NOAUDIT、RENAME、REVOKE、TRUNCATE | 像 COMMIT 一样结束游标，失败时也一样。Table 2-1 不是数据定义语句的完整列表，也没有区分 ALTER SESSION | G 3-11、E-57、Table 2-1；SQL Language Reference 23 第 10 章 | `defaults_of_pro_cobol` |
 | 对已打开的游标 `OPEN` | 重新打开，MODE=ANSI 时除外 | G 14-22、5-11 | `defaults_of_pro_cobol` |
 | 行的结束 | `--sql oracle` 时 SQLCODE 为 +1403，或按 END_OF_FETCH；描述写了 `not-found` 时以描述为准 | G 14-14 | `defaults_of_pro_cobol` |
@@ -902,6 +902,7 @@ Globalization Support Guide 没有给出日文字符集的对应表，只说 JA1
 |---|---|
 | `MODE` | ORACLE、ANSI、ANSI14 或 ANSI13（也可写 ISO、ISO14、ISO13），设定其余选项（Table 14-1）。ANSI 和 ANSI14 时，状态变量是 `SQLCODE`、`SQLSTATE` 还是 SQLCA，取决于声明了哪些、声明在哪里，按 Table 8-5（8-28）；它不支持的组合会被拒绝。ANSI 时已打开的游标不会再次打开（5-11），没有指示变量时截断文本不算错误（5-5）。 |
 | `CLOSE_ON_COMMIT` | YES：COMMIT 和 ROLLBACK 关闭所有没有 WITH HOLD 的游标（5-11、14-11）。 |
+| `CWH_SQL99` | 从 11.2 起才有。YES 为默认值：ROLLBACK 也关闭 WITH HOLD 的游标；NO 让它们保持打开，与 11.2 之前的所有版本一样（Programmer's Guide 11.2，What's New xxvii、E-18；26，Table 14-2、E.14）。COMMIT 不受影响。对更早的版本拒绝；在 `EXEC ORACLE OPTION` 中也拒绝，因为它是 “command-line option”（11.2，E-18）。测试 `cwh_sql99_values`、`cwh_sql99_rollback_closes_held_cursor`。 |
 | `DECLARE_SECTION` | YES：只有 Declare Section 中的数据项才是宿主变量（2-15、14-13）。因此 SQL 语句中的名字只在这些数据项中查找：Declare Section 之外的同名数据项既不会使它有歧义，在嵌套程序中也不会遮蔽外层程序的 GLOBAL 数据项（2-17、2-18）。几个宿主变量共有的名字会被拒绝，Pro\*COBOL 也以 PCB-00224 "Ambiguously referenced variable" 拒绝它：必须写成 `GROUP.ITEM` 加以限定（4-17、4-18；8.0.5 到 26 的各版指南都相同）。默认值 NO 时，所有数据项都算。 |
 | `END_OF_FETCH` | 100 或 1403：没有行时的 `SQLCODE`（14-14）。描述中的 `not-found` 优先。 |
 | `DYNAMIC`、`TYPE_CODE` | ANSI：用于 ANSI 动态 SQL 的描述符（10-9）。 |
@@ -917,12 +918,46 @@ Globalization Support Guide 没有给出日文字符集的对应表，只说 JA1
 | `ORACA` | YES：填写 ORACA（8-17）；见上文。也可写在 `EXEC ORACLE OPTION` 中。 |
 | `THREADS` | YES：允许 `ENABLE THREADS`，且每个可执行语句都必须位于某个运行时上下文的 `CONTEXT USE` 之后（12-5、14-29）。它不是 MODE 的微选项；默认值为 NO。 |
 | `MEMFORPREFETCH` | 与 `PREFETCH` 一样不改变结果：它是 OPEN 预先取行所用的内存，用于提高单行 FETCH 的速度，没有默认值（Programmer's Guide 12.2，14-35、14-36）。也可写在 `EXEC ORACLE OPTION` 中。从 12.1 起才有，所以更早的版本（`--sql oracle:11.2`）会拒绝；取值 0 到 4294967294（12.1 到 26 的选项表）。 |
-| `PREFETCH` | 不改变结果：OPEN 预先取行，只是减少与服务器的往返（5-13、14-26）。也可写在 `EXEC ORACLE OPTION` 中。8.1.5 到 26 的各版指南都没有说这样一来后面某行的错误会在 OPEN 时报告。各版指南允许 0 到 9999；从 11.1 起，可滚动游标一节写的是 65535（Programmer's Guide 11.1，5-16），与该选项本身那一页的 9999（14-30）不一致，所以 10000 到 65535 被拒绝。 |
+| `PREFETCH` | 不改变结果：OPEN 预先取行，只是减少与服务器的往返（10.2，5-13；26，14.8.50）。也可写在 `EXEC ORACLE OPTION` 中。8.1.5 到 26 的各版指南都没有说这样一来后面某行的错误会在 OPEN 时报告。它随 8.1.3 出现（Programmer's Guide 9.2，xli；8.1.5，A-2），所以对 8.0.5 和 1.8 拒绝。取值 0 到 9999（8.1.5，5-20；10.2，5-13）。从 11.1 起，可滚动游标下的第二节写的是 0 到 65535（11.1，5-16；26，5.6.3），与第一节的 9999（11.1，5-13；26，5.5.9）不一致，而各版选项本身那一页都没有给出范围，所以 10000 到 65535 被拒绝（测试 `prefetch_ranges_by_release`）。 |
 | `FORMAT`、`IRECLEN`、`ORECLEN` | Pro\*COBOL 读取源程序各行的方式，必须与 Cobaltite 读取它们的格式一致：见 [COMP5 与 FORMAT](#comp5-与-format)。不能写在 `EXEC ORACLE OPTION` 中。FORMAT=TERMINAL 和 COMP5 被拒绝。 |
 
 UNSAFE_NULL=NO（默认）时，没有指示变量的 NULL 使语句以 SQLCODE -1405 和 SQLSTATE 22002 结束（14-30、7-4、7-7）。此时 SQLERRMC 是 `pro-cobol` 所指版本的 Oracle Database Error Messages 中 ORA-01405 的文本：8.0.5 到 19 为 `ORA-01405: fetched column value is NULL`（8.0.5，15-112；19，72-58；10.1 到 11.2 的手册没有这一条，其前后的手册一致），26 为 `ORA-01405: The fetched column returned a NULL value.`（其 error help 页）。版本为 1.8、20、21 和 23 时，使用 SQLERRM 的程序会被拒绝：这里没有 1.8、20 和 23 的这本手册，而 21 的手册（72-59）与其 21c 的 error help 页不一致。使用 SQLERRD 的程序同样会被拒绝，因为语句失败后 SQLERRD(3) 没有定义，而对宿主表，手册没有说含 NULL 的那一行是否计入（8-9）。
 
-只影响列表、消息或运行速度的选项（如 HOLD_CURSOR）不起作用；其他选项会被拒绝，手册不允许同时出现的取值也会被拒绝。源代码中的 `EXEC ORACLE OPTION` 只能写 ORACA、PREFETCH、MEMFORPREFETCH 和那些不起作用的选项，因为手册规定上表中的其他选项只能来自命令行或配置文件。MODE=ANSI14 时，手册在 3-11 和 3-12 说 COMMIT 和 ROLLBACK 关闭所有游标，而其 Table 14-1 说 CLOSE_ON_COMMIT 为 NO：这样的游标可能已关闭，对它的 FETCH 需要描述中给出回答。
+只影响列表、消息、生成的代码或运行速度的选项不起作用。第 14 章的其他选项按下表逐个决定，每个拒绝都附有理由和页码；手册不允许同时出现的取值也会被拒绝。
+
+- 不在 8.0.5 到 26 各版指南任何选项表中的名称被拒绝（26，14.7，Table 14-2）。
+- 缩写被拒绝，并给出它所代表的名称：Pro\*COBOL 允许缩写，“unless the abbreviation is ambiguous”（26，14.3；10.2，14-3），而 Cobaltite 还不解析缩写。
+- 比 `pro-cobol` 更晚的版本才有的选项，对该版本拒绝。
+- 源代码中的 `EXEC ORACLE OPTION` 可以写那些页面上没有说 “Cannot be entered inline” 的选项（26，14.8），前提是它们不起作用。ORACA 按其所在位置执行；SELECT_ERROR 和 DEFINE 在那里被拒绝，因为内联选项作用于源代码中位于其后的语句（26，14.6；10.2，14-7）。
+- 消息中的 USERID 不显示密码。
+
+| 选项 | 接受 | 拒绝及理由 | 26，14.8 |
+|---|---|---|---|
+| `ERRORS`、`HOLD_CURSOR`、`LTYPE`、`MAXLITERAL`、`MAXOPENCURSORS`、`RELEASE_CURSOR`、`SQLCHECK`、`XREF` | 任何值 | | |
+| `ASACC`、`LNAME`、`ONAME`、`PAGELEN`、`USERID` | 其允许的任何值 | 内联 | .1、.27、.36、.41、.58 |
+| `LRECLEN` | 不超过 132；小于 80 按 80 计 | 超过 132，因为 “an error occurs”；内联 | .28 |
+| `FIPS`、`LITDELIM` | YES、NO；APOST、QUOTE：标记器只给警告，分隔符只用于生成的代码 | | .18、.26 |
+| `FILE_ID`、`STMT_CACHE` | 0 到 65535 | 11.1 之前（11.1，14-18、14-34） | .17、.55 |
+| `IMPLICIT_SVPT` | YES、NO：只作用于缓冲插入 | 11.1 之前 | .22 |
+| `OUTLINE`、`OUTLNPREFIX` | NO、NONE；其他值在 SQLCHECK=SEMANTICS 或 FULL 时接受，因为只写出一个 SQL 文件 | 没有它时的其他值，因为 Pro\*COBOL 报错；11.1 之前；内联时 NO 和 NONE 以外的值，因为内联 SQLCHECK 的作用位置未被跟踪 | .39、.40 |
+| `RUNOUTLINE` | NO | YES，因为预编译器会在数据库中执行 CREATE OUTLINE | .52 |
+| `PLAN_BASELINE`、`PLAN_PREFIX`、`PLAN_FIXED`、`PLAN_ENABLED`、`PLAN_RUN` | 任何值；没有 SQLCHECK=FULL 时它们 “are ignored” | PLAN_RUN=YES 同时有 PLAN_BASELINE 和 SQLCHECK=FULL，会在数据库中执行计划；12.1 之前（12.1，14-31）；内联的 PLAN_RUN=YES，因为内联 SQLCHECK 的作用位置未被跟踪 | .44 到 .48 |
+| `AUTO_CONNECT` | NO | YES，会在第一条语句时以 OPS$ 加用户名登录；内联 | .3 |
+| `CHARSET_PICX` | DB_CHARSET | NCHAR_CHARSET，按国家字符集转换；10.2 之前；内联 | .4 |
+| `CHARSET_PICN` | NCHAR_CHARSET | DB_CHARSET，按数据库字符集转换；10.2 之前；内联 | .5 |
+| `DATE_FORMAT` | LOCAL | ISO、USA、EUR、JIS 和格式模型（Table 14-3）；内联 | .9 |
+| `DB2_ARRAY` | NO | YES，即 DB2 的数组语法；11.1 之前 | .10 |
+| `HOST` | COBOL | COB74，因为没有页面说明它改变什么；平台的取值；内联 | .21 |
+| `MAX_ROW_INSERT` | 0 | 1 到 1000，即缓冲插入，会改变某行错误被报告的位置；11.1 之前 | .30 |
+| `NLS_LOCAL` | NO | YES，此时 SQLLIB 自己填充和去除空格；内联 | .35 |
+| `PICN_ENDIAN` | BIG | OS，即按机器字节序的 UCS2，而这里 PIC N 是 AL16UTF16；11.1 之前 | .42 |
+| `INAME` | | 总是：源代码就是交给 Cobaltite 的那个 | .23 |
+| `INCLUDE` | | 尚未接受：请把这些文件夹作为副本文件夹（`-I`）给出，它们在同样的位置被查找 | .24 |
+| `CONFIG` | | 总是：该文件不会被读取；请把其中的选项作为 `precompiler-options` 给出 | .8 |
+
+测试：`listing_and_output_options_do_nothing`、`options_which_only_check_or_speed`、`default_values_accepted_others_refused`、`outline_and_plan_options`、`options_by_release`、`unknown_option_reason_names_its_page`（crates/cobaltite-rules/src/oracle.rs）以及 `inline_options_by_table_14_2`（sql/cases.rs，因此 Java 也运行它）。
+
+MODE=ANSI14 时，手册在 3-11 和 3-12 说 COMMIT 和 ROLLBACK 关闭所有游标，而其 Table 14-1 说 CLOSE_ON_COMMIT 为 NO：这样的游标可能已关闭，对它的 FETCH 需要描述中给出回答。
 
 #### COMP5 与 FORMAT
 
@@ -950,7 +985,7 @@ COPY 的副本文件中的 `EXEC SQL`（或 ORACLE、TOOLS、IAF）块被拒绝�
 - 8.1.5 和 8.1.6：“Copy statements are not supported by Pro\*COBOL. Instead, use the INCLUDE precompiler statement”（8.1.6，2-14）。
 - 8.0.5：“If a file contains embedded SQL, you must INCLUDE it because only INCLUDEd files are precompiled”（8.0.5，INCLUDE Statements，2-12）。
 - `EXEC SQL INCLUDE` 成员中的 `EXEC SQL` 照常执行；只在注释或字面量中写有 EXEC SQL 的副本文件也照常执行。不指定 `--sql oracle` 时没有变化。副本文件中不被编译的 `$IF` 分支里的块不被拒绝，因为编译器在那里丢弃它。
-- Micro Focus 的 `PREPROCESS(cobsql)` 不在此列：其程序目前整体被拒绝。
+- 带有 Micro Focus 的 `PREPROCESS(cobsql)` 的程序作为 Pro\*COBOL 的程序运行，[COBSQL](compatibility.md#cobsql-of-micro-focus) 所列的拒绝除外。
 - 条目在 COPY 副本文件中的宿主变量，在 SQL 语句使用它时被拒绝，因为同一句话禁止在那里写“definitions of Host variables”。指示变量、含有来自副本文件的项的组、成员中的副本文件同样适用，DECLARE_SECTION=YES 和 NO 都一样，因为预编译器无论如何都不读这个条目。消息指出副本文件和条目所在的行。没有被 SQL 语句使用的副本文件数据项仍归编译器处理（测试 `pro_cobol_host_variables_in_a_copybook_of_copy`）。
 - 出于同样的原因，在找到名字的程序（有该名字的最内层程序）中，COPY 副本文件中的数据项不会让 Pro\*COBOL 认为宿主变量名有歧义。但它选中的条目在其生成的代码中对 COBOL 编译器也必须唯一：生成代码以 `CALL "SQLADR" USING item IN group ...` 传递宿主变量，用它解析到的组来限定（README bug 634854、693570、631374；[evidence.md](evidence.md#procobol-areas-tabs-host-whenever)）。编译器要求一组其他条目都没有的限定（Object COBOL 4.1，2.6.5.1；Enterprise Developer 2.1，HRLHLHCLANU045F001）。测试 `host_name_in_source_group_with_copy_twins_passes`、`host_name_level01_with_copy_twins_is_refused`、`host_name_group_outside_declare_section_is_not_a_qualifier`、`pro_cobol_host_variables_in_a_copybook_of_copy`：
   - 程序或 `EXEC SQL INCLUDE` 成员中的一个条目，位于 Pro\*COBOL 读取的组之下，且这些组名使它相对所有条目（含 COPY 中的）唯一（`G-PROG.H` 与 `G-COPY.H`）：照常执行；
