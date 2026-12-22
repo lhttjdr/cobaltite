@@ -225,6 +225,17 @@ pub trait Control: Executes {
             target[..text.len()].copy_from_slice(&cobaltite_runtime::charset::from_ascii_bytes(text.as_bytes()));
             return Ok(());
         }
+        // A number is put as for ASCII, which is right only where its bytes have no characters: binary and packed.
+        // Bytes (`{ hex = ... }`) are put as they are given.
+        let is_without_characters = |kind: &cobaltite_runtime::Kind| {
+            use cobaltite_runtime::Repr::*;
+            matches!(kind, cobaltite_runtime::Kind::Number(n) if matches!(n.repr, Packed | UnsignedPacked | Binary | WholeBinary))
+        };
+        if matches!(value, crate::Value::Number(_)) && cobaltite_runtime::charset::ebcdic() && !is_without_characters(&kind) {
+            return wrong(format!(
+                "not supported: {name} gets a number of the description of the input with CHARSET\"EBCDIC\", as a number is put here only into a binary or packed item then, not into one of characters"
+            ));
+        }
         crate::given::give(&name, &kind, self.bytes_mut(at, length), value)?;
         Ok(())
     }

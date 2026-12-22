@@ -266,6 +266,7 @@ CICS 翻译器的选项，凡是改变程序行为的都会照做，在这里只
 - 拒绝的，各带原因：
   - 其他所有命令（文件、TS 和 TD 队列、终端和 BMS、`START` 和 `RETRIEVE`、`LOAD`、容器、spool、文档、web）以及 `ADDRESS TCTUA`，在编译程序时；
   - `cics.commarea`，以及超出 ASCII 的 `cics.transaction` 或 `cics.terminal`，在程序开始前；
+  - `cics.assign` 的数放入二进制或压缩项以外的项，以及键 `PF22` 和 `CLRPARTN`，它们在 `DFHAID` 中的字符（`X'4A'` 和 `X'6A'`）不是 ASCII；
   - `LINK` 或 `XCTL` 到不在本次运行中的程序，即由描述告诉它做了什么的情况；
   - `EXEC DLI` 和描述的 `ims`（也包括 `CALL 'CBLTDLI'`），见 [DL/I](dli.md)。
 - `run` 与编译后的程序做相同的事（`apps/cobaltite-cli/tests/compile` 中的 `cics-ebcdic-mf`）。

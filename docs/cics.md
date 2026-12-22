@@ -325,6 +325,8 @@ the program runs, as what it reads from the description of the input or writes t
   - every other command (files, TS and TD queues, the terminal and BMS, `START` and `RETRIEVE`, `LOAD`, containers,
     spool, documents, web) and `ADDRESS TCTUA`, when the program is compiled;
   - `cics.commarea`, and `cics.transaction` or `cics.terminal` beyond ASCII, before the program starts;
+  - a number of `cics.assign` into an item other than a binary or packed one, and the keys `PF22` and `CLRPARTN`,
+    whose characters in `DFHAID` (`X'4A'` and `X'6A'`) are not ASCII;
   - `LINK` or `XCTL` to a program which is not in the run, where the description would tell what it did;
   - `EXEC DLI`, and `ims` of the description (also for `CALL 'CBLTDLI'`), see [DL/I](dli.md).
 - `run` and compiled programs do the same (`cics-ebcdic-mf` in `apps/cobaltite-cli/tests/compile`).
