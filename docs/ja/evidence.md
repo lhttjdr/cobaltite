@@ -2120,8 +2120,17 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
 
 ## Micro Focus：++INCLUDE の桁
 
-**2026-12-22 に調査。** 言語リファレンスは `++INCLUDE` を 8 桁目とし、指令 `PANVALET` のページは A 領域または B 領域とします。Cobaltite は文の構文規則である 8 桁目を採り、注記行のほかの桁の `++INCLUDE` は取り込みません。結論：[compatibility.md](compatibility.md) の `LIBRARIAN` と `PANVALET`。
+**2026-12-22 に調査。** 言語リファレンスは `++INCLUDE` を 8 桁目とし、指令 `PANVALET` のページは A 領域または B 領域とします。Cobaltite は文の構文規則である 8 桁目を採り、注記行またはプログラムテキストのほかの桁の `++INCLUDE` は拒否します。結論：[compatibility.md](compatibility.md) の `LIBRARIAN` と `PANVALET`。
 
 - 8 桁目、「大文字でなければならない」：The ++INCLUDE Statement、Enterprise Developer 2.1（英語）と Visual COBOL 11.0（日本語）の HRLHLHCOMP0I。Object COBOL 4.1、Net Express 3.0 と 4.0、Mainframe Express 2.5 SP1 の `lrcomp`。
 - A 領域または B 領域：PANVALET、Visual COBOL 11.0（日本語）の HRCDRHCDIR93。Object COBOL 4.1 の `cyadir`。
-- これらの版も、`reference/micro-focus/` の Server Express 5.1、Net Express 5.1 も、どちらかに決めるページはありません。`reference/` に新しい英語の PANVALET のページはありません（Visual COBOL 12.0 の目次には J4cMXaAKOg3eOwXUuYa1dg とあり、未ダウンロード）。
+- 最新の Visual COBOL 12.0（英語）でも食い違いは残ります：The ++INCLUDE Statement、HETE0En8QamYlmViTKEfDA は「must begin in column 8」、PANVALET、J4cMXaAKOg3eOwXUuYa1dg は「starting in Area A or Area B」。Server Express 4.0 SP2（日本語）も同じく分かれます：`classic/lrcomp.htm` 18.4.2 は 8 桁目、`cyadir.htm` の PANVALET は A 領域または B 領域。
+- `-INC` は両方のページで一致します：1 桁目（E9Gub0QV2IfurLXDqffFSw、LIBRARIAN の aDdDKFRpe93Kz7gBpzY9Rg）。PANVALET-INCLUDES-IN-COMMENTS（V0IyTIgAqQoj6LDYUYb8ZQ）は桁を述べていません。
+- `reference/micro-focus/` のどの版にも、どちらかに決めるページはありません。「Area A or Area B」の記述は PANVALET 指令のページ（Object COBOL 4.1、Server Express 1.0 から 2.2 SP1、Visual COBOL 12.0）だけにあり、言語リファレンスにはありません。そのため注記行またはプログラムテキストの行頭で、ほかの桁にある `++INCLUDE` は拒否し、メッセージに両方のページ ID を示します。
+- 調べたが見つからなかったもの（2026-12-22）：Enterprise Developer 12.0 の「About Panvalet」「About Librarian」のページ（Mainframe Access のインストールで、桁の規則はない）。Wayback Machine は CDX API も Visual COBOL 6.0 のページ HRCDRHCDIR93 のキャプチャも 503 を返しました。
+
+**TRUNCINC は最初の行より前だけ。** `TRUNCINC` は「$SET: Initial」で、それより後の `$SET` の `TRUNCINC` と `NOTRUNCINC` は Cobaltite が拒否します。
+
+- Visual COBOL 12.0、TRUNCINC、BRiMJM_KwBhc0QKOTiep9A：「$SET: Initial」、値は 8 から 255、既定は `TRUNCINC"10"`。
+- Visual COBOL 12.0、Key to Compiler Directives、lEF4ca4sYyeWktZC6C4gow：「Initial」は「only allowed on a $SET statement before the first line of COBOL code」の意味。
+- Visual COBOL 11.0（日本語）HRCDRHCDIRCC：「$SET： 最初の行」が Initial の訳。Server Express 4.0 SP2 には TRUNCINC がありません（そこでは `TRUNCCOPY` が `++INCLUDE` の名前も扱いました）。

@@ -1257,6 +1257,16 @@ impl Settings {
             *self = before;
             return Err(refused(&format!("the option {}", s.text), "which is not before the first line of COBOL code (HRCDRHCDIR2P)"));
         }
+        // TRUNCINC is "Initial" too (BRiMJM_KwBhc0QKOTiep9A of Visual COBOL 12.0; HRCDRHCDIRCC): "only allowed on
+        // a $SET statement before the first line of COBOL code" (lEF4ca4sYyeWktZC6C4gow). It changes no setting
+        // here, as the reader of ++INCLUDE takes it, so the test of `does_same` below would let it pass.
+        if is_late && family == Family::MicroFocus && matches!(s.name.replace('-', "").to_uppercase().as_str(), "TRUNCINC" | "NOTRUNCINC") {
+            *self = before;
+            return Err(refused(
+                &format!("the option {}", s.text),
+                "which is not before the first line of COBOL code (BRiMJM_KwBhc0QKOTiep9A; Initial: lEF4ca4sYyeWktZC6C4gow)",
+            ));
+        }
         if is_late && !is_for_clauses_after(family, s) && (s.is_definition() || !self.does_same(&before)) {
             *self = before;
             let what = if is_for_all { "the first program" } else { "a program" };
@@ -3572,6 +3582,25 @@ mod tests {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }
+    }
+
+    /// TRUNCINC is "$SET: Initial" (BRiMJM_KwBhc0QKOTiep9A of Visual COBOL 12.0; "$SET: 最初の行" in
+    /// HRCDRHCDIRCC of 11.0): "only allowed on a $SET statement before the first line of COBOL code"
+    /// (lEF4ca4sYyeWktZC6C4gow). Later it is refused, though it changes no setting of the options.
+    #[test]
+    fn truncinc_only_before_the_first_line_bri_mjm() {
+        let late = "not before the first line of COBOL code (BRiMJM_KwBhc0QKOTiep9A; Initial: lEF4ca4sYyeWktZC6C4gow)";
+        for text in ["TRUNCINC\"12\"", "NOTRUNCINC", "TRUNCINC\"255\""] {
+            assert_eq!(refusals(Dialect::MicroFocus, Line::Set(text.into()), Place::BeforeAll), [""; 0], "{text}");
+            assert_eq!(refusals(Dialect::MicroFocus, Line::Set(text.into()), Place::Outside), [""; 0], "{text}");
+            for place in [Place::BetweenPrograms, Place::InProgram] {
+                let refused = refusals(Dialect::MicroFocus, Line::Set(text.into()), place);
+                assert!(refused.len() == 1 && refused[0].contains(late), "{text} {place:?}: {refused:?}");
+            }
+        }
+        // The value is still checked first.
+        let refused = refusals(Dialect::MicroFocus, Line::Set("TRUNCINC\"7\"".into()), Place::InProgram);
+        assert!(refused.len() == 1 && refused[0].contains("8 to 255"), "{refused:?}");
     }
 
     #[test]

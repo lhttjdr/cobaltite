@@ -205,6 +205,8 @@ impl CopyInclude {
         // "A COPY statement shall be preceded by a space except when it is
         // the first statement in a compilation group."
         let mut can_start_copy_here = true;
+        // Whether a token of program text came before on this line.
+        let mut text_seen = false;
         while let Some(d) = line.front() {
             if let Data::Token(t) = d {
                 if can_start_copy_here
@@ -215,6 +217,13 @@ impl CopyInclude {
                     return;
                 }
                 can_start_copy_here = statement::is_blank_text(t.text());
+                if t.has_tag(Tag::PROGRAM_TEXT_AREA) && !can_start_copy_here {
+                    let t = t.clone();
+                    if !text_seen {
+                        self.misplaced_include(&t, line);
+                    }
+                    text_seen = true;
+                }
             }
             let mut d = line.pop_front().unwrap();
             // TRUNCCOPY, which changes the names of the COPY statements after it.
@@ -229,6 +238,32 @@ impl CopyInclude {
             if included {
                 return;
             }
+        }
+    }
+
+    /// [MF] ++INCLUDE first on a line of program text, but not in column 8, under PANVALET: The ++INCLUDE
+    /// Statement has it "begin in column 8" (HRLHLHCOMP0I; HETE0En8QamYlmViTKEfDA of Visual COBOL 12.0),
+    /// the page of PANVALET "starting in Area A or Area B" (HRCDRHCDIR93; J4cMXaAKOg3eOwXUuYa1dg of 12.0).
+    /// Column 8 is taken; in another column the statement is not read, and this says why, as for a comment
+    /// line. `first` is the first token of program text of the line, still at the front of `line`.
+    fn misplaced_include(&mut self, first: &cobaltite_core::TokenRef, line: &Line) {
+        if !self.dialect.is_some_and(|d| d.name == "MF" && d.word_directives.panvalet.is_some()) {
+            return;
+        }
+        let token = |i: usize| match line.get(i) {
+            Some(Data::Token(t)) => Some(t.text().to_string()),
+            _ => None,
+        };
+        let column = first.start().column();
+        if column != 8
+            && first.text() == "+"
+            && token(1).as_deref() == Some("+")
+            && token(2).as_deref() == Some("INCLUDE")
+            && statement::is_space(line, 3)
+        {
+            self.problems.push(format!(
+                "not supported: ++INCLUDE in column {column}, as the Language Reference has it begin in column 8 (HRLHLHCOMP0I; HETE0En8QamYlmViTKEfDA of Visual COBOL 12.0) and the page of PANVALET in area A or B (HRCDRHCDIR93; J4cMXaAKOg3eOwXUuYa1dg of Visual COBOL 12.0)"
+            ));
         }
     }
 
@@ -263,9 +298,10 @@ impl CopyInclude {
                 (statement, replaced)
             }
             // A comment line, whose text from column 8 on is one token. The Language References have
-            // ++INCLUDE begin in column 8 (HRLHLHCOMP0I of Visual COBOL 11.0; lrcomp of Object COBOL 4.1 and
-            // Mainframe Express 2.5), the pages of PANVALET in area A or B (HRCDRHCDIR93; cyadir of Object
-            // COBOL 4.1): column 8 is taken, another column of the comment is refused.
+            // ++INCLUDE begin in column 8 (HRLHLHCOMP0I of Visual COBOL 11.0, HETE0En8QamYlmViTKEfDA of 12.0;
+            // lrcomp of Object COBOL 4.1 and Mainframe Express 2.5), the pages of PANVALET in area A or B
+            // (HRCDRHCDIR93, J4cMXaAKOg3eOwXUuYa1dg of 12.0; cyadir of Object COBOL 4.1): column 8 is
+            // taken, another column of the comment is refused.
             Data::Token(t) if t.has_tag(Tag::COMMENT) && !t.has_tag(Tag::PROGRAM_TEXT_AREA) && t.start().column() == 8 => {
                 let t = t.clone();
                 let text = t.text();
@@ -284,7 +320,7 @@ impl CopyInclude {
                 let column = 8 + text.len() - trimmed.len();
                 if column != 8 {
                     self.problems.push(format!(
-                        "not supported: ++INCLUDE in column {column} of a comment line, as the Language Reference has it begin in column 8 (HRLHLHCOMP0I) and the page of PANVALET in area A or B (HRCDRHCDIR93)"
+                        "not supported: ++INCLUDE in column {column} of a comment line, as the Language Reference has it begin in column 8 (HRLHLHCOMP0I; HETE0En8QamYlmViTKEfDA of Visual COBOL 12.0) and the page of PANVALET in area A or B (HRCDRHCDIR93; J4cMXaAKOg3eOwXUuYa1dg of Visual COBOL 12.0)"
                     ));
                     return false;
                 }

@@ -866,6 +866,69 @@ fn micro_focus_library_includes() {
     std::fs::remove_dir_all(&dir).ok();
 }
 
+/// BASIS with a quoted file name, and INSERT after a sequence number in columns 1 to 6, in fixed
+/// format: strict mode takes both with PREPROCESS(BASIS) (HRLHLHCOMP0D, HRLHLHCOMP0F;
+/// VXx5lDb2L5_aJr7hhpO9UQ of Visual COBOL 12.0), and the preprocessor says that the BASIS mechanism
+/// is not done (HRLHLHCOMP0C), naming the whole statement.
+#[test]
+fn micro_focus_basis_and_insert_in_fixed_format_hrlhlhcomp0d() {
+    for line in ["       BASIS \"CB1.cpy\"", "000100 INSERT 000200", "000100 BASIS \"CB1.cpy\""] {
+        assert_eq!(directive_words(&format!("      $SET PREPROCESS(BASIS) ENDP\n{line}"), "MF"), [""; 0], "{line}");
+        assert_ne!(directive_words(line, "MF"), [""; 0], "{line}");
+        let source = format!(
+            "      $SET P(BASIS) ENDP\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n\
+             \x20      WORKING-STORAGE SECTION.\n{line}\n       01 AFTER-IT PIC X.\n       PROCEDURE DIVISION.\n           CONTINUE.\n"
+        );
+        let mf = Some(Dialect::from_name("MF").unwrap());
+        let config = ParserConfig { preprocessing: true, strict: mf, dialect: mf, ..Default::default() };
+        let r = CobolParser::new(config).unwrap().parse_string(&source);
+        let statement = line.trim_start_matches(|c: char| c.is_ascii_digit() || c == ' ');
+        let problems = &r.preprocessing_problems;
+        assert!(
+            problems.len() == 1 && problems[0].contains(&format!("not supported: {statement}, as the BASIS mechanism")),
+            "{line}: {problems:?}"
+        );
+        assert!(r.tree.as_ref().is_some_and(|t| t.all_text().contains("AFTER-IT")), "{line}");
+    }
+}
+
+/// The ++INCLUDE pages of Visual COBOL 12.0 still differ: column 8 (HETE0En8QamYlmViTKEfDA), area A or B
+/// (J4cMXaAKOg3eOwXUuYa1dg). Column 8 is taken; another column, of a comment line or of program text in
+/// area A or B, is refused with both page IDs, not read silently nor left as an unexplained error.
+#[test]
+fn micro_focus_include_column_of_visual_cobol_12_hete0en8() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-include-column-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("CB4.cpy"), "       01 ITEM-CB4 PIC X.\n").unwrap();
+    for (line, column, valid) in [
+        ("      *    ++INCLUDE CB4", 12, true),
+        ("           ++INCLUDE CB4", 12, false),
+        ("        ++INCLUDE CB4", 9, false),
+        ("000100     ++INCLUDE CB4", 12, false),
+    ] {
+        let source = format!(
+            "      $SET PANVALET\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n\
+             \x20      WORKING-STORAGE SECTION.\n{line}\n       01 AFTER-IT PIC X.\n       PROCEDURE DIVISION.\n           CONTINUE.\n"
+        );
+        let mf = Some(Dialect::from_name("MF").unwrap());
+        let config = ParserConfig { preprocessing: true, copybook_paths: vec![dir.clone()], strict: mf, dialect: mf, ..Default::default() };
+        let r = CobolParser::new(config).unwrap().parse_string(&source);
+        let problems = &r.preprocessing_problems;
+        assert!(problems.len() == 1 && problems[0].contains(&format!("++INCLUDE in column {column}")), "{line}: {problems:?}");
+        assert!(problems[0].contains("HETE0En8QamYlmViTKEfDA") && problems[0].contains("J4cMXaAKOg3eOwXUuYa1dg"), "{problems:?}");
+        assert!(!r.tree.as_ref().is_some_and(|t| t.all_text().contains("ITEM-CB4")), "{line}");
+        assert_eq!(r.valid, valid, "{line}: {:?}", r.errors);
+    }
+    // Without PANVALET nothing is said of the column: the statement is not known then.
+    let source = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n\
+                  \x20      WORKING-STORAGE SECTION.\n           ++INCLUDE CB4\n       PROCEDURE DIVISION.\n           CONTINUE.\n";
+    let mf = Some(Dialect::from_name("MF").unwrap());
+    let config = ParserConfig { preprocessing: true, copybook_paths: vec![dir.clone()], strict: mf, dialect: mf, ..Default::default() };
+    let r = CobolParser::new(config).unwrap().parse_string(source);
+    assert!(r.preprocessing_problems.is_empty() && !r.valid, "{:?}", r.preprocessing_problems);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
 /// How many warnings strict mode gives for a line in the working-storage section of a
 /// program in fixed format, with the preprocessor.
 fn directive_warnings(line: &str, dialect: &str) -> usize {
