@@ -130,7 +130,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR4G", "MOVE-LEN-CHECK", Accepted, &[], &["MOVE-LEN-CHECK", "NOMOVE-LEN-CHECK", r#"MOVE-LEN-CHECK"ALL""#, r#"MOVE-LEN-CHECK"TRUNC""#]),
     ("HRCDRHCDIR4H", "MS", Accepted, &[], &["MS", "NOMS", r#"MS"2""#, r#"MS"3""#, r#"MS"1""#]),
     ("HRCDRHCDIR4I", "NATIVE", Accepted, &[], &[r#"NATIVE"ASCII""#]),
-    ("HRCDRHCDIR4J", "NCHAR", Whole, &["NCHAR", r#"NCHAR"1""#, r#"NCHAR"2""#], &["NONCHAR"]),
+    ("HRCDRHCDIR4J", "NCHAR", Partly, &[r#"NCHAR"1""#], &["NCHAR", r#"NCHAR"2""#, "NONCHAR"]),
     ("HRCDRHCDIR4L", "NLS", Whole, &["NLS"], &["NONLS"]),
     ("HRCDRHCDIR4M", "OBJ", Accepted, &[], &["OBJ", r#"OBJ" source-name. obj""#]),
     ("HRCDRHCDIR4N", "ODOSLIDE", Accepted, &[], &["ODOSLIDE", "NOODOSLIDE"]),
@@ -227,7 +227,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR8S", "HOSTFD", Whole, &["HOSTFD"], &["NOHOSTFD"]),
     ("HRCDRHCDIR8T", "HOST-NUMCOMPARE", Accepted, &[], &["HOST-NUMCOMPARE", "NOHOST-NUMCOMPARE"]),
     ("HRCDRHCDIR8U", "HOST-NUMMOVE", Accepted, &[], &["HOST-NUMMOVE", "NOHOST-NUMMOVE"]),
-    ("HRCDRHCDIR8V", "JAPANESE", Whole, &["JAPANESE", r#"JAPANESE"1""#, r#"JAPANESE"2""#], &["NOJAPANESE"]),
+    ("HRCDRHCDIR8V", "JAPANESE", Partly, &[r#"JAPANESE"1""#], &["JAPANESE", r#"JAPANESE"2""#, "NOJAPANESE"]),
     ("HRCDRHCDIR8W", "LIBRARIAN", Accepted, &[], &["LIBRARIAN", r#"LIBRARIAN"1""#, r#"LIBRARIAN"2""#, "NOLIBRARIAN"]),
     ("HRCDRHCDIR8X", "MAPNAME", Accepted, &[], &["MAPNAME", "NOMAPNAME"]),
     ("HRCDRHCDIR8Y", "MVS", Accepted, &[], &["MVS", "NOMVS"]),
@@ -312,7 +312,7 @@ fn apply(form: &str) -> Vec<String> {
 fn each_directive_of_the_list() {
     assert_eq!(DIRECTIVES.len(), 277);
     let count = |v: Verdict| DIRECTIVES.iter().filter(|d| d.2 == v).count();
-    assert_eq!([count(Whole), count(Partly), count(Accepted)], [69, 36, 172]);
+    assert_eq!([count(Whole), count(Partly), count(Accepted)], [67, 38, 172]);
     for &(page, name, verdict, refused, accepted) in DIRECTIVES {
         assert!(page.starts_with("HRCDRHCDIR") || page.starts_with("GUID-"), "{name}: {page}");
         assert_eq!(verdict == Accepted, refused.is_empty(), "{name} ({page})");

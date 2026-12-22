@@ -621,6 +621,17 @@ impl Lowerer<'_> {
         let is_group = place.part.is_none() && place.item.is_some_and(|i| self.owner(place).program.items[i].is_group());
         match (&*place.kind, from) {
             (Kind::Dbcs(None, _), _) => Ok(false),
+            // With NCHAR"2" an alphanumeric, alphabetic or group sender has its characters of one byte turned into
+            // "the equivalent double-byte characters" (HRLHLHEDBC0Y G1, G4; the note of its table counts groups
+            // among them), whose table no manual of any edition has.
+            (Kind::Dbcs(Some(_), _), Operand::Item(p)) if self.program.settings.nchar && matches!(*p.kind, Kind::Text | Kind::RightText) => error(
+                node,
+                format!(
+                    "not supported: moving {} to {} with NCHAR, which turns its characters of one byte into the double-byte \
+                     characters which match them, and no manual has that table (HRLHLHEDBC0Y)",
+                    p.name, place.name
+                ),
+            ),
             (Kind::Dbcs(Some(_), _), Operand::Item(p)) if matches!(*p.kind, Kind::Dbcs(Some(_), _) | Kind::Text | Kind::RightText) => {
                 if size(from).is_some_and(|n| n < place.size && (place.size - n) % 2 != 0) && place.has_fixed_length() {
                     return error(node, format!("not supported: moving {} to {}, which would be padded with half a DBCS space", p.name, place.name));

@@ -846,6 +846,15 @@ GnuCOBOL does is found out by running cobc, never by reading the source of
 libcob, which is under the LGPL. `crates/cobaltite-interp/examples/fuzz_cobc.rs`
 compares random programs; it does not make any with files yet.
 
+**NCHAR"2" of Micro Focus, the rest (T0207, T0210).** The directive is accepted and `PIC N` runs on the DBCS items ([compatibility.md](compatibility.md)); still open:
+
+- `MOVE` from an alphanumeric, alphabetic or group item to an NCHAR item is refused when the program is lowered; by HRLHLHEDBC0Y and HRCDRHCDIR4J it could run, refusing at run time only a sender byte other than a space or a DBCS character.
+- `MOVE` from an NCHAR item to a longer alphanumeric item is refused by the DBCS rule (HRLHLHDBCS16, padding with DBCS spaces); HRLHLHEDBC0Y G2 pads with single-byte spaces, so it could run.
+- `ZERO`, `QUOTE`, `HIGH-VALUE` and `LOW-VALUE` into NCHAR items are refused by the DBCS rule (HRLHLHDBCS01U777); lhedbc01.htm "Figurative Constant Values" of Net Express 5.1 WP1 gives their values.
+- `INITIALIZE ... REPLACING NCHAR` or `JAPANESE` (HRLHLHEDBC0W): the grammar has no such category.
+- `ACCEPT` format 1 into NCHAR items, which copies the bytes (HRLHLHEDBC0V), is refused by the DBCS rule (HRLHLHDBCS11).
+- A UTF-8 locale (white paper MFWPV3-2402-00MFB), explicit `USAGE NCHAR`, NCHAR-EDITED with `/` and `0`, `QUOTE` under `APOST`, `ACCEPT` formats 4 and 5, `IS JAPANESE`.
+
 ## Compile programs
 
 `cobaltite compile` makes native programs with LLVM, as [native.md](native.md) tells. It

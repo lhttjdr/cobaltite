@@ -702,12 +702,20 @@ impl Lowerer<'_> {
 impl Lowerer<'_> {
     /// What REPLACING gives an elementary item, if it does. [MF] Those of class DBCS of the directive DBCS
     /// are of the categories DBCS, NATIONAL and NATIONAL-EDITED (HRLHLHDBCS14); a DBCS literal is only
-    /// for them (HRLHLHDBCS16).
+    /// for them (HRLHLHDBCS16). With NCHAR, PIC N is of the category NCHAR (HRLHLHEDBC0W).
     fn replacement<'r>(&self, item: &sem::DataItem, kind: &Kind, all: &'r [(String, Operand, Rc<Tree>, bool)]) -> Result<Option<&'r (String, Operand, Rc<Tree>, bool)>> {
         let name = item.name.as_deref().unwrap_or("FILLER");
         if let Kind::Dbcs(Some(_), _) = kind {
             let mut found = all.iter().filter(|r| matches!(r.0.as_str(), "DBCS" | "NATIONAL" | "NATIONAL-EDITED"));
             let first = found.next();
+            // With NCHAR, PIC N is of the category NCHAR, which only REPLACING NCHAR or JAPANESE initializes,
+            // and these do not go with DBCS or NATIONAL (HRLHLHEDBC0W).
+            if let (true, Some(r)) = (self.program.settings.nchar, first) {
+                return error(
+                    &r.2,
+                    format!("not supported: INITIALIZE of {name} with REPLACING {}, as with NCHAR it is of the category NCHAR, which only REPLACING NCHAR or JAPANESE initializes (HRLHLHEDBC0W)", r.0),
+                );
+            }
             if let (Some(_), Some(r)) = (first, found.next()) {
                 return error(&r.2, format!("not supported: INITIALIZE of {name} with REPLACING of more than one of DBCS, NATIONAL and NATIONAL-EDITED, as HRLHLHDBCS14 does not tell which"));
             }

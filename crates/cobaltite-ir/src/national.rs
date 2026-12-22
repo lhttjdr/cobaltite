@@ -69,13 +69,20 @@ impl Lowerer<'_> {
     }
 
     /// [MF] The DBCS space of items and literals of class DBCS, or why they are refused. They are those of
-    /// the directive DBCS (HRLHLHDBCS01), not of NCHAR or JAPANESE, which are refused. `n`: PIC N or an N
-    /// literal, which DBCS"3" allows (HRCDRHCDIR2I). The space is that of the code page with DBSPACE, X'8140' in
+    /// the directive DBCS (HRLHLHDBCS01), and PIC N and N literals of class NCHAR with NCHAR"2" (HRCDRHCDIR4J),
+    /// whose MOVE from alphanumeric items is refused in `check_micro_focus_dbcs_move` (HRLHLHEDBC0Y). `n`: PIC N
+    /// or an N literal, which DBCS"3" allows (HRCDRHCDIR2I). The space is that of the code page with DBSPACE, X'8140' in
     /// Shift JIS and X'A1A1' in EUC (the space B inserts, HRLHLHEDBC0N), and with NODBSPACE x"2020"
-    /// (HRCDRHCDIR2J). The code page is that of the source, as Micro Focus takes that of the locale.
+    /// (HRCDRHCDIR2J); NCHAR"2" sets DBSPACE. The code page is that of the source, as Micro Focus takes that of the locale.
     pub(crate) fn micro_focus_dbcs(&self, n: bool) -> std::result::Result<[u8; 2], String> {
         let settings = &self.program.settings;
-        match settings.dbcs_level()? {
+        // PIC G and G literals are of the directive DBCS (HRCDRHCDIR2I), which NCHAR excludes, also where DBCS"3"
+        // is only the default of the platform (HRCDRHCDIR4J).
+        if !n && settings.nchar {
+            return Err("as PIC G and G literals are of the directive DBCS, and NCHAR and DBCS exclude each other (HRCDRHCDIR4J)".into());
+        }
+        let level = if n && settings.nchar { Ok(3) } else { settings.dbcs_level() };
+        match level? {
             0 => return Err("as NODBCS is in effect, and no page tells what they are then (HRCDRHCDIR2I)".into()),
             1 => return Err("as DBCS\"1\" is that of older versions of the compiler, which no page here describes (HRCDRHCDIR2I)".into()),
             2 if n => return Err("as PIC N and N literals of DBCS come with DBCS\"3\" (HRCDRHCDIR2I)".into()),
@@ -372,6 +379,24 @@ impl Lowerer<'_> {
                  operand must be a group or of class DBCS (HRLHLHDBCS0ZU902, HRLHLHDBCS01U777): an alphanumeric item is not, and a quoted \
                  literal is alphanumeric even with DBCS characters (HRLHLHDBCS01S015)",
             );
+        }
+        // With NCHAR"2" the page pads the shorter with DBCS spaces only where both are DBCS operands
+        // (HRLHLHEDBC0T), so a group of another length than the NCHAR operand is refused.
+        if self.program.settings.nchar {
+            let size = |o: &Operand| match o {
+                Operand::Item(p) if p.part.is_none() && p.has_fixed_length() => Some(p.size),
+                Operand::Text(t) => Some(t.len()),
+                _ => None,
+            };
+            for (o, other) in [(a, b), (b, a)] {
+                let Operand::Item(p) = o else { continue };
+                if o.dbcs_space().is_none() && (size(o).is_none() || size(o) != size(other)) {
+                    return error(
+                        node,
+                        format!("not supported: comparing {} with an item of class NCHAR of another length, as the page pads only DBCS operands (HRLHLHEDBC0T)", p.name),
+                    );
+                }
+            }
         }
         Ok(())
     }

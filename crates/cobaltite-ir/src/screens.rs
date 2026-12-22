@@ -307,6 +307,18 @@ impl<'a> Lowerer<'a> {
         }
     }
 
+    /// Whether an item of class DBCS or NCHAR is below a group.
+    fn holds_dbcs(&self, group: ItemId) -> Result<bool> {
+        let items = &self.program.items;
+        for &c in &items[group].children {
+            let found = if items[c].is_group() { self.holds_dbcs(c)? } else { matches!(self.kind_of(c)?, Kind::Dbcs(..)) };
+            if found {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
     fn fields_in(&self, group: ItemId, place: &Place, start: usize, node: &Rc<Tree>, out: &mut Vec<(usize, Place)>) -> Result<()> {
         let items = &self.program.items;
         let offset = self.layout(group, node)?.offset as usize;
@@ -558,6 +570,25 @@ impl<'a> Lowerer<'a> {
                 let place = self.changed(&target)?;
                 // MS: a group is typed as one item (HRLHLHDMSO01U909).
                 let is_block = is_block || !place.has_fixed_length() || self.program.settings.ms;
+                // NCHAR: ACCEPT on the screen turns the characters of one byte typed into an item of class NCHAR into
+                // the double-byte characters which match them (HRLHLHEDBC0V formats 4 and 5), whose table no manual
+                // has; a group typed as one field would hold them unconverted.
+                if self.program.settings.nchar && is_block {
+                    let owner = self.owner(&place);
+                    if let Some(i) = place.item.filter(|&i| owner.program.items[i].is_group()) {
+                        if owner.holds_dbcs(i)? {
+                            return error(
+                                &target,
+                                format!(
+                                    "not supported: ACCEPT of {} as one field with NCHAR, as it holds items of class NCHAR, into which \
+                                     characters of one byte are turned into the double-byte characters which match them, and no manual has \
+                                     that table (HRLHLHEDBC0V)",
+                                    place.name
+                                ),
+                            );
+                        }
+                    }
+                }
                 let fields = self.fields_of(&place, &target, is_block)?;
                 // The next one follows by itself, but only AUTO ends the statement.
                 let (last, mut out) = (fields.len() - 1, Vec::new());
