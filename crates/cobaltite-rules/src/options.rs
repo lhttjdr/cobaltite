@@ -278,6 +278,10 @@ pub struct Settings {
     /// ALPHASTART of Micro Focus: the number of the first character in the order of the computer, which the
     /// numbers in an ALPHABET clause count from, 1 (the default, as the standard has it) or 0 (HRCDRHCDIR15).
     pub alphabet_start: u8,
+    /// SYMBSTART of Micro Focus: the number of the first character in the collating sequence, which the numbers of
+    /// SYMBOLIC CHARACTERS count from, 1 (the default, as ANSI has it) or 0 (for older products): with 0 `bee is 67`
+    /// is C, not B (HRCDRHCDIR6W).
+    pub symbol_start: u8,
     /// OLDBLANKLINE of Micro Focus: BLANK LINE in the screen section clears what is right of the item, as ERASE EOL
     /// does, not the whole line (HRCDRHCDIR4O).
     pub old_blank_line: bool,
@@ -298,6 +302,14 @@ pub struct Settings {
     /// COMMAND-LINE-LINKAGE of Micro Focus (GUID-5C6BEF2F): the first program of the run gets the command line as
     /// its parameter, see `Program::command_line_linkage` in cobaltite-ir.
     pub command_line_linkage: bool,
+    /// PARAMCOUNTCHECK of Micro Focus, its default: a program can be called with fewer parameters than its USING
+    /// has, and run as the main program with a LINKAGE SECTION. NOPARAMCOUNTCHECK is for programs which are called
+    /// with all of them and are not main programs then (HRCDRHCDIR51); see `Program::checks_parameter_count` in
+    /// cobaltite-ir.
+    pub checks_parameter_count: bool,
+    /// PRESERVECASE of Micro Focus, its default: the names of XML GENERATE keep the case of the data names. With
+    /// NOPRESERVECASE they are upper case, "as COBOL normally does" (HRCDRHCDIRC9).
+    pub preserves_case: bool,
     /// The translator of CICS puts the EIB and DFHCOMMAREA into the LINKAGE SECTION and the USING phrase: LINKAGE,
     /// the default, of the translator of CICS TS (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 89), or
     /// LINKAGE=YES of CICSECM of Enterprise Developer (HRCORHCPRE04). `false` with NOLINKAGE (p. 91) or LINKAGE=NO.
@@ -653,6 +665,7 @@ enum Effect {
     RestrictGoTo(bool),
     NextSentenceContinues(bool),
     AlphabetStart(u8),
+    SymbolStart(u8),
     OldBlankLine(bool),
     InitByType(bool),
     ExternalIndexes(bool),
@@ -660,6 +673,8 @@ enum Effect {
     RmFileErrors(u8),
     SignDiscard(bool),
     CommandLineLinkage(bool),
+    ParameterCountCheck(bool),
+    PreserveCase(bool),
     /// LINKAGE or NOLINKAGE of the translator of CICS, if one is given.
     CicsLinkage(Option<bool>),
     /// CICSECM of Enterprise Developer, with LINKAGE=YES or NO if it is given, or NOCICSECM (`None`, which makes it
@@ -833,6 +848,7 @@ impl Settings {
             next_sentence_continues: false,
             own_switches: fast_init,
             alphabet_start: 1,
+            symbol_start: 1,
             old_blank_line: false,
             external_indexes: false,
             init_by_type: false,
@@ -840,6 +856,8 @@ impl Settings {
             rm_file_errors: 0,
             sign_discard: false,
             command_line_linkage: false,
+            checks_parameter_count: true,
+            preserves_case: true,
             cics_linkage: true,
             declare_in_local_storage: false,
             display_at: None,
@@ -1146,6 +1164,7 @@ impl Settings {
             Effect::RestrictGoTo(restricts) => self.restricts_go_to = restricts,
             Effect::NextSentenceContinues(continues) => self.next_sentence_continues = continues,
             Effect::AlphabetStart(start) => self.alphabet_start = start,
+            Effect::SymbolStart(start) => self.symbol_start = start,
             Effect::OldBlankLine(old) => self.old_blank_line = old,
             Effect::ExternalIndexes(external) => self.external_indexes = external,
             Effect::InitByType(by_type) => self.init_by_type = by_type,
@@ -1153,6 +1172,8 @@ impl Settings {
             Effect::RmFileErrors(level) => self.rm_file_errors = level,
             Effect::SignDiscard(discards) => self.sign_discard = discards,
             Effect::CommandLineLinkage(gets) => self.command_line_linkage = gets,
+            Effect::ParameterCountCheck(checks) => self.checks_parameter_count = checks,
+            Effect::PreserveCase(keeps) => self.preserves_case = keeps,
             Effect::CicsLinkage(linkage) => self.cics_linkage = linkage.unwrap_or(self.cics_linkage),
             // "$SET: なし" (HRCDRHCDIR9K of Enterprise Developer 11.0).
             Effect::CicsEcm(_) if place != Place::Outside => {
@@ -1297,6 +1318,15 @@ impl Settings {
             return Err(refused(
                 &format!("the option {}", s.text),
                 "which is not before the first line of COBOL code (HRCDRHCDIR2H; Initial: lEF4ca4sYyeWktZC6C4gow)",
+            ));
+        }
+        // LITVAL-SIZE: "$SET: 任意" (HRCDRHCDIR47), but here the settings of a program are those before it.
+        let is_literal_size = family == Family::MicroFocus && s.name.replace('-', "").eq_ignore_ascii_case("LITVALSIZE");
+        if is_late && is_literal_size && !self.does_same(&before) {
+            *self = before;
+            return Err(refused(
+                &format!("the option {}", s.text),
+                "which is not before a program: its page lets it be in any $SET, but the settings of a program are those before it here (HRCDRHCDIR47)",
             ));
         }
         if is_late && !is_for_clauses_after(family, s) && (s.is_definition() || !self.does_same(&before)) {
@@ -2284,7 +2314,7 @@ const GNUCOBOL_ASSIGN_EXTERNAL: [(&str, &str); 3] = [ASSIGN_EXTERNAL[0], ASSIGN_
 
 /// Those of Micro Focus which can be anywhere in a source. The others only count before the first
 /// program: "$SET" in the description of each.
-const ANYWHERE: &[&str] = &["APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS", "ZEROLENGTHFALSE", "NOZEROLENGTHFALSE", "FPROUNDING", "NOFPROUNDING", "MFCOMMENT", "NOMFCOMMENT", "ACUCOMMENT", "NOACUCOMMENT", "SAA", "NOSAA", "LOCALSOURCEFORMAT", "NOLOCALSOURCEFORMAT", "EOF1A", "NOEOF1A", "NULLESCAPE", "NONULLESCAPE", "ALPHALITCONT", "BINLIT", "LITVALSIZE"];
+const ANYWHERE: &[&str] = &["APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS", "ZEROLENGTHFALSE", "NOZEROLENGTHFALSE", "FPROUNDING", "NOFPROUNDING", "MFCOMMENT", "NOMFCOMMENT", "ACUCOMMENT", "NOACUCOMMENT", "SAA", "NOSAA", "LOCALSOURCEFORMAT", "NOLOCALSOURCEFORMAT", "EOF1A", "NOEOF1A", "NULLESCAPE", "NONULLESCAPE", "ALPHALITCONT", "BINLIT", "LITVALSIZE", "PRESERVECASE", "NOPRESERVECASE"];
 
 /// What DIALECT sets, as after `$SET`, from the page of each dialect, in its order (HRCDRHCDIR2P).
 /// The page of MF has APOST and QUOTE, and each is told to be the default (HRCDRHCDIR19, 5E);
@@ -2717,12 +2747,20 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // directive is "reserved for Micro Focus internal use" and is in source code which Micro Focus provides.
         ("NOCANCEL", None) => Refused("as its page says that it is reserved for the internal use of Micro Focus, in source code which Micro Focus provides (HRCDRHCDIRCF)"),
         ("NOCSI" | "NOFASTSORT" | "NOFCD3", None) => Refused("as its page says that it is reserved for the use of the COBOL system, and is not to be changed (HRCDRHCDIR2A, 32, 8P)"),
-        ("NOCHECKDIV", None) => Refused("as its page says that what it does cannot be predicted (HRCDRHCDIR1U)"),
-        ("NOPARAMCOUNTCHECK", None) => Refused("as its page does not tell what a program does which is called with another number of parameters than it has (HRCDRHCDIR51)"),
+        // HRCDRHCDIR1U, Z6vC1BSsRIsd7rmAXRBZ4A of Visual COBOL 12.0: "With NOCHECKDIV set, the behavior is undefined"
+        // where a statement without ON SIZE ERROR divides by zero (the directive "has no effect" on those with it).
+        // So such a division is refused when it happens, as with CHECKDIV"ANSI".
+        ("NOCHECKDIV", None) => rule("run.division-by-zero", "\"undefined\""),
+        // HRCDRHCDIR51: PARAMCOUNTCHECK (the default) is needed where a program is called with fewer parameters than its
+        // USING has, or is a main program with a LINKAGE SECTION; with NOPARAMCOUNTCHECK both are refused when they
+        // happen (cobaltite-interp), and by Java and native code, which do not check them, when they are translated.
+        ("NOPARAMCOUNTCHECK", None) => Effect::ParameterCountCheck(false),
+        ("PARAMCOUNTCHECK", None) => Effect::ParameterCountCheck(true),
         // HRCDRHCDIRC9: without PRESERVECASE the names are upper case, as COBOL normally makes them, also the data
         // names in what XML GENERATE writes (and ED 2.1 HRLHLHPDFC0G: mixed case is kept "only if you specify
-        // PRESERVECASE"). XML GENERATE keeps the case of the names here.
-        ("NOPRESERVECASE", None) => Refused("as XML GENERATE does not make the names of the elements upper case here, which it then has to (HRCDRHCDIRC9)"),
+        // PRESERVECASE"). cobaltite-ir upper-cases them; JSON GENERATE, which the page does not name, and PROPERTY
+        // (cobaltite-semantics) are refused with it.
+        ("NOPRESERVECASE", None) => Effect::PreserveCase(false),
         ("NOKEYCHECK", None) => Refused("as the keys of an indexed file are checked when it is opened here (HRCDRHCDIR3Z)"),
         ("COMP", None) => Refused("as its page does not tell what COMP items do when a number does not fit (HRCDRHCDIR1Z)"),
         // HRCDRHCDIR1Y: cobol.dir is read, or not, where the directives are gathered (`directives.rs`); not in $SET.
@@ -2837,12 +2875,11 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // "2" one with a sign and digits enough.
         ("REMAINDER", Some("1")) => rule("run.remainder", "\"stored-quotient\""),
         ("REMAINDER", Some("2")) => rule("run.remainder", "\"whole-quotient\""),
-        // Open defect (T0204, for the batch of run-time refusals with NOCHECKDIV): with these "the program
-        // continues with an undefined result if it tries to divide by zero" (Z6vC1BSsRIsd7rmAXRBZ4A of Visual
-        // COBOL 12.0), so such a division should be refused when it happens, not leave the targets as they are.
-        // That needs a value of run.division-by-zero which the interpreter, the native code and Java refuse.
-        ("CHECKDIV", Some("ANSI" | "ISO2002")) => rule("run.division-by-zero", "\"ignored\""),
-        ("CHECKDIV", _) if is_plain => rule("run.division-by-zero", "\"ignored\""),
+        // With these "the program continues with an undefined result if it tries to divide by zero"
+        // (Z6vC1BSsRIsd7rmAXRBZ4A of Visual COBOL 12.0), so such a division without ON SIZE ERROR is refused when
+        // it happens, by the interpreter, the native code and Java alike.
+        ("CHECKDIV", Some("ANSI" | "ISO2002")) => rule("run.division-by-zero", "\"undefined\""),
+        ("CHECKDIV", _) if is_plain => rule("run.division-by-zero", "\"undefined\""),
         ("CHECKDIV", Some("COBOL370" | "ENTCOBOL" | "MVS" | "OS390" | "OSVS" | "VSC2")) => rule("run.division-by-zero", "\"error\""),
         // "Both the quotient and the remainder get the value of the dividend" (HRCDRHCDIR1U).
         ("CHECKDIV", Some("ACOS")) => rule("run.division-by-zero", "\"dividend\""),
@@ -2990,12 +3027,17 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("CALLFH", Some(_)) => Refused("as files are handled here, not by a file handler which the program calls (HRCDRHCDIR1N)"),
         ("AMODE", Some("24" | "31" | "64")) => Refused("as pointers are not kept in the formats of the mainframe here (HRCDRHCDIR9E)"),
         // HRCDRHCDIR1Z: COMP"DISPLAY" makes COMP the display representation of the number, which DISPLAY is;
-        // COMP"BINARY", the default, gives it back. "PACKED" and "UNPACKED" stay refused: an unsigned packed item
-        // has no sign nibble, and the bytes of the digits and the sign of "UNPACKED" are not told.
+        // COMP"BINARY", the default, gives it back. COMP"PACKED": two digits a byte and a sign nibble if the item
+        // is signed, which is COMP-3; an unsigned item has no sign nibble, the form of COMP-6, which is refused
+        // for Micro Focus, so cobaltite-semantics refuses unsigned COMP items then. "UNPACKED" stays refused: the
+        // bytes of its digits and of its sign are not told.
         ("COMP", Some("DISPLAY")) => rule("storage.comp", "\"display\""),
-        ("COMP", Some("BINARY")) if given.storage.comp == Some(crate::Comp::Display) => rule("storage.comp", "\"binary\""),
+        ("COMP", Some("PACKED")) => rule("storage.comp", "\"packed\""),
+        ("COMP", Some("BINARY")) if matches!(given.storage.comp, Some(crate::Comp::Display | crate::Comp::Packed)) => {
+            rule("storage.comp", "\"binary\"")
+        }
         ("COMP", Some("BINARY")) => Effect::None,
-        ("COMP", Some("PACKED" | "UNPACKED")) => Refused("as COMP items are binary or DISPLAY here for Micro Focus (HRCDRHCDIR1Z)"),
+        ("COMP", Some("UNPACKED")) => Refused("as the bytes of its digits and of its sign are not told on its page (HRCDRHCDIR1Z)"),
         ("SQL", _) => open_esql(s),
         ("NOSQL", _) if is_plain => Effect::OpenEsql(None),
         // The pages INITPTR and FASTINIT: both are on by default, and DIALECT"MF" sets FASTINIT.
@@ -3347,10 +3389,10 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("DBCS", None) if is_plain => Refused("as its page does not tell which level DBCS without a number is (HRCDRHCDIR2I)"),
         ("NODBCS" | "NODBCHECK" | "NODBSPACE" | "DBSPACE", _) if is_plain => Effect::None,
         ("DBSPACE", Some("MIXED")) => Refused("as then a comparison with SPACE also takes two spaces of one byte for a DBCS space, which is not done here (HRCDRHCDIR2J)"),
-        // XML GENERATE and XML PARSE are those of XMLSS and keep the case of the names, the
-        // defaults (GUID-958A71F1, HRCDRHCDIRC9); COMPAT and NOPRESERVECASE are refused.
+        // XML GENERATE and XML PARSE are those of XMLSS, the default (GUID-958A71F1); COMPAT is refused. PRESERVECASE,
+        // the default, keeps the case of the names, and NOPRESERVECASE upper-cases those of XML GENERATE (HRCDRHCDIRC9).
         ("XMLPARSE", Some("XMLSS")) => Effect::None,
-        ("PRESERVECASE", _) if is_plain => Effect::None,
+        ("PRESERVECASE", _) if is_plain => Effect::PreserveCase(true),
         // Where copybooks are looked for first, the folder of the source or the current one
         // (GUID-FBE3DF53 of Visual COBOL 11.0), is done by the dialect of the grammars, as COPYEXT
         // is. No name of a source is given without its extension (HRCDRHCDIR4X).
@@ -3398,6 +3440,9 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("ALPHASTART", Some("0")) => Effect::AlphabetStart(0),
         ("ALPHASTART", Some("1")) => Effect::AlphabetStart(1),
         ("ALPHASTART", _) => Refused("as its value is 0 or 1 (HRCDRHCDIR15)"),
+        // HRCDRHCDIR6W: "1" for ANSI, "0" for older products, which numbers from 0 (`bee is 67` is C); see cobaltite-ir.
+        ("SYMBSTART", Some("0")) => Effect::SymbolStart(0),
+        ("SYMBSTART", Some("1")) => Effect::SymbolStart(1),
         ("OLDBLANKLINE", _) if is_plain => Effect::OldBlankLine(true),
         ("NOOLDBLANKLINE", _) if is_plain => Effect::OldBlankLine(false),
         // The rest of the alphabetical list of Visual COBOL 11.0 (HRCDRHCDIR0W); their defaults are taken.
@@ -3440,7 +3485,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("LIBRARIAN" | "PANVALET", None | Some("1" | "2")) => Effect::None,
         ("OLDCOPY", _) if is_plain => Refused("as its page does not tell which rules of the standard of 1968 COPY then follows (HRCDRHCDIR90)"),
         // What a program does, which the pages do not tell enough of.
-        ("SYMBSTART", _) => Refused("as symbolic characters are numbered from 1 here (HRCDRHCDIR6W)"),
+        ("SYMBSTART", _) => Refused("as its page tells only \"1\", for ANSI, and \"0\", for older products (HRCDRHCDIR6W)"),
         // The preprocessor of CICS, for native COBOL; NOCICSECM is its default, and EXEC CICS is executed here
         // with either (HRCDRHCDIR9K of Enterprise Developer 11.0).
         ("CICSECM", _) => cics_ecm(s),
@@ -4432,7 +4477,7 @@ mod tests {
             ("NCHAR\"2\"", nchar),
             ("JAPANESE", nchar),
             ("OLDCOPY", "as its page does not tell which rules of the standard of 1968 COPY then follows (HRCDRHCDIR90)"),
-            ("SYMBSTART\"0\"", "as symbolic characters are numbered from 1 here (HRCDRHCDIR6W)"),
+            ("SYMBSTART\"2\"", "as its page tells only \"1\", for ANSI, and \"0\", for older products (HRCDRHCDIR6W)"),
             ("CALL-RECOVERY\"2\"", "as recovering after an ABEND under a handler of CICS is not done here (HRCDRHCDIR1M)"),
             ("DATA-CONTEXT", "as a program called again at a deeper link level of CICS does not get data of its own here (HRCDRHCDIR2D)"),
             ("CMPR2", "as its page does not tell what VS COBOL II release 2 does otherwise (HRCDRHCDIR8K)"),
@@ -4649,9 +4694,6 @@ mod tests {
             ("NOCSI", "(HRCDRHCDIR2A, 32, 8P)"),
             ("NOFASTSORT", "(HRCDRHCDIR2A, 32, 8P)"),
             ("NOFCD3", "(HRCDRHCDIR2A, 32, 8P)"),
-            ("NOCHECKDIV", "cannot be predicted (HRCDRHCDIR1U)"),
-            ("NOPARAMCOUNTCHECK", "(HRCDRHCDIR51)"),
-            ("NOPRESERVECASE", "(HRCDRHCDIRC9)"),
             ("NOKEYCHECK", "(HRCDRHCDIR3Z)"),
             ("COMP", "(HRCDRHCDIR1Z)"),
         ] {
@@ -4689,7 +4731,10 @@ mod tests {
         assert_eq!(set(Dialect::MicroFocus, "COMP\"DISPLAY\"").rules.storage.comp, Some(crate::Comp::Display));
         assert_eq!(set(Dialect::MicroFocus, "COMP\"DISPLAY\" COMP\"BINARY\"").rules.storage.comp, Some(crate::Comp::Binary));
         assert!(set(Dialect::MicroFocus, "COMP\"BINARY\"").does_same(&plain));
-        assert_eq!(mf("COMP\"PACKED\""), not("COMP\"PACKED\"", "as COMP items are binary or DISPLAY here for Micro Focus (HRCDRHCDIR1Z)"));
+        // COMP"PACKED" (T0205): signed COMP items are COMP-3, unsigned ones are refused by cobaltite-semantics.
+        assert_eq!(set(Dialect::MicroFocus, "COMP\"PACKED\"").rules.storage.comp, Some(crate::Comp::Packed));
+        assert_eq!(set(Dialect::MicroFocus, "COMP\"PACKED\" COMP\"BINARY\"").rules.storage.comp, Some(crate::Comp::Binary));
+        assert_eq!(mf("COMP\"UNPACKED\""), not("COMP\"UNPACKED\"", "as the bytes of its digits and of its sign are not told on its page (HRCDRHCDIR1Z)"));
         // HRCDRHCDIR47: LITVAL-SIZE up to 4, the default; not with addresses of 8 bytes (HRLHLHPDF804).
         assert_eq!(set(Dialect::MicroFocus, "LITVAL-SIZE\"2\"").literal_value_size, Some(2));
         assert_eq!(set(Dialect::MicroFocus, "LITVAL-SIZE\"2\" LITVAL-SIZE\"4\"").literal_value_size, Some(4));
@@ -4741,7 +4786,6 @@ mod tests {
             ("SWITCH-TYPE\"3\"", "as it needs the add-on of BS2000 for the run-time system (HRCDRHCDIR6V)"),
             ("CHECKDIV\"ILZERO\"", "which the page of CHECKDIV of Visual COBOL 12.0 tells for JVM COBOL only (Z6vC1BSsRIsd7rmAXRBZ4A)"),
             ("DEFAULTBYTE\"255\"", "as its value has to be a number from 0 to 254, and 255 cannot be used (HRCDRHCDIR2L)"),
-            ("NOPRESERVECASE", "as XML GENERATE does not make the names of the elements upper case here, which it then has to (HRCDRHCDIRC9)"),
             ("TRUNCCALLNAME\"0\"", "as its value is a length of at least 1 (HRCDRHCDIR99)"),
             ("TRUNCCOPY\"7\"", "as its value is a number of characters from 8 to 255 (HRCDRHCDIR9A)"),
             ("COPYEXT\"a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v,w,x,y,z\"", "as it lists up to 25 extensions of up to 10 characters (HRCDRHCDIR27)"),
@@ -4749,5 +4793,44 @@ mod tests {
             let all = mf(text);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {text}, ")) && all[0].ends_with(why), "{text}: {all:?}");
         }
+    }
+
+    /// Directives which are accepted, and whose undefined cases are refused when they happen (T0205).
+    #[test]
+    fn micro_focus_run_time_refusals_t0205() {
+        use crate::DivisionByZero;
+        let division = |text: &str| set(Dialect::MicroFocus, text).rules.run.division_by_zero;
+        // Z6vC1BSsRIsd7rmAXRBZ4A of Visual COBOL 12.0 (HRCDRHCDIR1U of 11.0): CHECKDIV, "ANSI" (the default) and "ISO2002"
+        // go on "with an undefined result", NOCHECKDIV "the behavior is undefined"; the mainframe values give error 048,
+        // ACOS the dividend.
+        let plain = Settings::new(Rules::of(Dialect::MicroFocus));
+        assert_eq!(plain.rules.run.division_by_zero, Some(DivisionByZero::Undefined));
+        for text in ["CHECKDIV", "CHECKDIV\"ANSI\"", "CHECKDIV\"ISO2002\"", "NOCHECKDIV", "CHECKDIV\"OSVS\" NOCHECKDIV"] {
+            assert_eq!(division(text), Some(DivisionByZero::Undefined), "{text}");
+        }
+        for text in ["CHECKDIV\"COBOL370\"", "CHECKDIV\"ENTCOBOL\"", "CHECKDIV\"MVS\"", "CHECKDIV\"OS390\"", "CHECKDIV\"OSVS\"", "CHECKDIV\"VSC2\""] {
+            assert_eq!(division(text), Some(DivisionByZero::Error), "{text}");
+        }
+        assert_eq!(division("CHECKDIV\"ACOS\""), Some(DivisionByZero::Dividend));
+        // HRCDRHCDIR6W: SYMBSTART"1" (the default) or "0"; "$SET: 最初の行".
+        let mf = |text: &str, place: Place| refusals(Dialect::MicroFocus, Line::Set(text.into()), place);
+        assert_eq!(plain.symbol_start, 1);
+        assert_eq!((set(Dialect::MicroFocus, "SYMBSTART\"0\"").symbol_start, set(Dialect::MicroFocus, "SYMBSTART\"0\" SYMBSTART\"1\"").symbol_start), (0, 1));
+        assert!(mf("SYMBSTART\"0\"", Place::InProgram)[0].starts_with("not supported: the option SYMBSTART\"0\", which is not before"));
+        assert!(mf("SYMBSTART\"2\"", Place::BeforeAll)[0].ends_with("(HRCDRHCDIR6W)"));
+        // HRCDRHCDIR51: PARAMCOUNTCHECK is the default; with NOPARAMCOUNTCHECK cobaltite-interp refuses a call with fewer
+        // arguments and a main program with a LINKAGE SECTION when they happen.
+        assert!(plain.checks_parameter_count);
+        assert!(!set(Dialect::MicroFocus, "NOPARAMCOUNTCHECK").checks_parameter_count);
+        assert!(set(Dialect::MicroFocus, "NOPARAMCOUNTCHECK PARAMCOUNTCHECK").checks_parameter_count);
+        // HRCDRHCDIRC9: PRESERVECASE (the default) or NOPRESERVECASE, "$SET: どこでも可": also between programs.
+        assert!(plain.preserves_case && !set(Dialect::MicroFocus, "NOPRESERVECASE").preserves_case);
+        assert!(set(Dialect::MicroFocus, "NOPRESERVECASE PRESERVECASE").preserves_case);
+        assert_eq!(mf("NOPRESERVECASE", Place::BetweenPrograms), [""; 0]);
+        // HRCDRHCDIR47: LITVAL-SIZE in a program, which its page allows ("$SET: 任意"), is refused with the page, as the
+        // settings of a program are those before it here; between programs it is taken (T0204 review).
+        let late = "which is not before a program: its page lets it be in any $SET, but the settings of a program are those before it here (HRCDRHCDIR47)";
+        assert_eq!(mf("LITVAL-SIZE\"2\"", Place::InProgram), [format!("not supported: the option LITVAL-SIZE\"2\", {late}")]);
+        assert_eq!(mf("LITVAL-SIZE\"2\"", Place::BetweenPrograms), [""; 0]);
     }
 }

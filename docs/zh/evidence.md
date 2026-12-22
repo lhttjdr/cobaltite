@@ -2234,7 +2234,7 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
 - BS2000：HRCDRHCDIR1K 没有说改变什么；Server Express 4.0 SP2 和 Net Express 5.0 的 lhdsni01（“Siemens BS2000 COBOL Syntax Support”）列出了语法，其余参见 Siemens 的手册。
 - DBCHECK：HRCDRHCDIR2H，“$SET: 最初の行”，英文为 “Initial”（Visual COBOL 12.0 的 lEF4ca4sYyeWktZC6C4gow）。
 - 搜索而没有结果：
-  - 在 `reference/micro-focus` 中除日文以外的所有目录里找 COMP 指令（`"UNPACKED"`、`"PACKED"`）的英文说明：没有，所以 `COMP"UNPACKED"` 仍然拒绝（没有说明其数字和符号的字节），`COMP"PACKED"` 也是（无符号数据项没有符号半字节）；
+  - 在 `reference/micro-focus` 中除日文以外的所有目录里找 COMP 指令（`"UNPACKED"`、`"PACKED"`）的英文说明：没有，所以 `COMP"UNPACKED"` 仍然拒绝（没有说明其数字和符号的字节），`COMP"PACKED"` 只按日文页面（HRCDRHCDIR1Z：每字节两位数字，有符号时带符号半字节）接受有符号的数据项（无符号数据项没有符号半字节；T0205）；
   - 在 Server Express 4.0 SP2、Net Express 5.0、Enterprise Developer 2.1（英文）和 Visual COBOL 11.0（英文和日文）中找“打印文件”（FDCLEAR"3"）的定义：没有，只有 ADV（HRCDRHCDIR7J）和 FILETYPE（HRCDRHCDIR37）用到这个词；
   - Server Express 4.0 SP2 的 cyadir 中的 SEQUENTIAL"ANSI"：除“符合 ANSI 的记录顺序文件”外没有更多；
   - 地址为 8 字节时 LITVAL-SIZE（HRCDRHCDIR47）和系统区（HRLHLHPDF804）哪个优先：两个页面都没有说，所以此时拒绝 LITVAL-SIZE。

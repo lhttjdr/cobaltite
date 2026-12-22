@@ -587,6 +587,7 @@ fn program<'a>(
         own_switches: p.settings.own_switches,
         rewrites_lines: rewrites_lines(&l.rules, &p.settings),
         command_line_linkage: p.settings.command_line_linkage,
+        checks_parameter_count: p.settings.checks_parameter_count,
         unit,
         parameters: l.parameters.iter().map(|&i| p.items[i].name.clone().unwrap_or_default()).collect(),
         by_value,

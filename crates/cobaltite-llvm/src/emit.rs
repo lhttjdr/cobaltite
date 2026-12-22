@@ -505,6 +505,15 @@ impl<'a> Gen<'a> {
         if let Some(r) = &programs[0].returning {
             self.refuse(format_args!("{} gives back {} with RETURNING, so it has to be called by another program", programs[0].name, r.name));
         }
+        // [MF] NOPARAMCOUNTCHECK (HRCDRHCDIR51): a call with fewer arguments, and a main program whose parameters get no
+        // storage, which the interpreter refuses when they happen, are not checked by compiled code, so such a program
+        // with parameters is refused.
+        for (i, p) in programs.iter().enumerate().filter(|(_, p)| !p.checks_parameter_count && !p.parameters.is_empty()) {
+            let before = self.program;
+            self.program = i;
+            self.refuse(format_args!("{} with NOPARAMCOUNTCHECK and parameters, as compiled code does not check the number of arguments of a call (HRCDRHCDIR51)", p.name));
+            self.program = before;
+        }
         let records = self.external_records();
         self.external_count = records.len();
         let described = self.described_data();

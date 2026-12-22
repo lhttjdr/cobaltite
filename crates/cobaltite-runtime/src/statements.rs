@@ -54,6 +54,17 @@ pub fn is_size_error(fault: Fault, checked: bool, ignores_division_by_zero: bool
     matches!(fault, Fault::DivisionByZero | Fault::TooLarge | Fault::OutOfRange | Fault::NoPower) && (checked || ignores_division_by_zero)
 }
 
+/// The fault of a computation without ON SIZE ERROR (`checked` false): a division by zero whose result is
+/// undefined (`refuses_division_by_zero`, CHECKDIV of Micro Focus, Z6vC1BSsRIsd7rmAXRBZ4A) is refused when it
+/// happens instead of being a size error. Other faults stay as they are.
+pub fn undefined_division(fault: Fault, checked: bool, refuses_division_by_zero: bool) -> Fault {
+    if fault == Fault::DivisionByZero && !checked && refuses_division_by_zero {
+        Fault::UndefinedDivision
+    } else {
+        fault
+    }
+}
+
 /// The occurrence which a subscript with the value `n` stands for, from 0.
 pub fn occurrence(n: Option<i128>, max: u64, name: &str) -> Result<usize, String> {
     match n.filter(|&n| n >= 1 && n <= max as i128) {

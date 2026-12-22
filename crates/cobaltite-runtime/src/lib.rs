@@ -166,7 +166,14 @@ pub enum Fault {
     NotPointer,
     /// Only another object reference can be set into one, and it is not shown.
     NotObject,
+    /// A division by zero without ON SIZE ERROR whose result is undefined, so it is refused when it happens
+    /// (CHECKDIV of Micro Focus, Z6vC1BSsRIsd7rmAXRBZ4A of Visual COBOL 12.0).
+    UndefinedDivision,
 }
+
+/// What [`Fault::UndefinedDivision`] says; the Java translation throws the same text.
+pub const UNDEFINED_DIVISION: &str = "not supported: division by zero without ON SIZE ERROR, whose result is undefined with this \
+CHECKDIV or NOCHECKDIV of Micro Focus (Z6vC1BSsRIsd7rmAXRBZ4A, HRCDRHCDIR1U)";
 
 impl fmt::Display for Fault {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
@@ -182,6 +189,7 @@ impl fmt::Display for Fault {
             Fault::NotObject => write!(f, "an object reference can only be set to another one, and has nothing to be shown or moved"),
             Fault::LargePower => write!(f, "not supported: a power with so many digits, or such a large exponent"),
             Fault::TooLarge => write!(f, "an intermediate result has too many digits"),
+            Fault::UndefinedDivision => write!(f, "{UNDEFINED_DIVISION}"),
         }
     }
 }

@@ -356,6 +356,38 @@ fn switches_of_each_program_are_not_supported() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// NOPARAMCOUNTCHECK of Micro Focus (HRCDRHCDIR51): `run` refuses a call with fewer arguments than the USING of the
+/// program, and a main program whose parameters get no storage, when they happen, which compiled code does not check,
+/// so a program with parameters is refused (T0205).
+#[test]
+fn parameter_count_check_off_is_not_supported() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("paramcount-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let source = work.join("paramcount.cbl");
+    let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. PC1.", "DATA DIVISION.", "LINKAGE SECTION.", "01 K PIC X.",
+        "PROCEDURE DIVISION USING K.", "    CALL \"PC2\" USING K", "    STOP RUN.", "END PROGRAM PC1.",
+        "IDENTIFICATION DIVISION.", "PROGRAM-ID. PC2.", "DATA DIVISION.", "LINKAGE SECTION.", "01 A PIC X.",
+        "PROCEDURE DIVISION USING A.", "    GOBACK.", "END PROGRAM PC2."];
+    let text = "      $SET NOPARAMCOUNTCHECK\n".to_string() + &lines.iter().map(|l| format!("       {l}\n")).collect::<String>();
+    fs::write(&source, text).unwrap();
+    let program = work.join("paramcount");
+    let o = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&source).arg("-o").arg(&program).output().unwrap();
+    assert_eq!(o.status.code(), Some(1), "{}", shown(&o));
+    let errors = String::from_utf8_lossy(&o.stderr);
+    for expected in [
+        "not supported when compiling: PC1 with NOPARAMCOUNTCHECK and parameters, as compiled code does not check the number of arguments of a call (HRCDRHCDIR51)",
+        "not supported when compiling: PC2 with NOPARAMCOUNTCHECK and parameters, as compiled code does not check the number of arguments of a call (HRCDRHCDIR51)",
+    ] {
+        assert!(errors.contains(expected), "{errors}");
+    }
+    assert!(!program.exists());
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// IBM: a run in which a program takes the address of a LINKAGE item ("ADDRESS OF", p. 19 of the
 /// Language Reference of 6.4) and a CALL passes an item of a record which READ can leave shorter
 /// ("READ statement notes") BY REFERENCE is refused, as `run` refuses it

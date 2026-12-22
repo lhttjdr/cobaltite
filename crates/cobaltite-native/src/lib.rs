@@ -714,7 +714,8 @@ pub unsafe extern "C" fn cbl_computed(ctx: *mut Ctx, program: u32, checked: bool
     if std::mem::take(&mut ctx.zero_power) && checked {
         ctx.outcome = Outcome::Failed;
     }
-    match ctx.fault.take() {
+    let refuses = ctx.rules(program).refuses_division_by_zero();
+    match ctx.fault.take().map(|fault| statements::undefined_division(fault, checked, refuses)) {
         None => 1,
         Some(fault) if statements::is_size_error(fault, checked, ctx.rules(program).ignores_division_by_zero()) => {
             ctx.outcome = Outcome::Failed;

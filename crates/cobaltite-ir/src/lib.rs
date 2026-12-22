@@ -60,7 +60,7 @@ use cobaltite_runtime::text::Search;
 use cobaltite_runtime::{Class, Collation, DateTimeFormat, Decimal, Figurative, Form, Kind};
 
 pub use communication::{Communication, Direction, Ending, PathKind};
-pub use calls::{check_return_codes, check_returning, is_little, is_of_type, not_of_type, passed, system_area, with_giving, Passed};
+pub use calls::{check_main_program, check_parameter_count, check_return_codes, check_returning, is_little, is_of_type, not_of_type, passed, system_area, with_giving, Passed};
 pub use data::Datum;
 pub use lower::{join, lower, lower_debugging, Options};
 pub use cobaltite_rules::{ByValue, Objects, Pointers, ProgramNames, Screens, Surroundings};
@@ -124,6 +124,10 @@ pub struct Program {
     /// the command line as its one parameter, the length in two bytes and then the text, as `parm` of a
     /// description of the input. Called by another program it is as without.
     pub command_line_linkage: bool,
+    /// PARAMCOUNTCHECK of Micro Focus, the default (HRCDRHCDIR51): without it a CALL with fewer arguments than the
+    /// parameters of its USING is refused when it happens, and so is a run which starts with it when parameters of
+    /// its USING get no storage (see [`check_main_program`]).
+    pub checks_parameter_count: bool,
     /// A program, or what object-oriented COBOL has.
     pub unit: Unit,
     /// The names of what it is called with.

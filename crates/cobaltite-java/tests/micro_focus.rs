@@ -654,6 +654,51 @@ fn division_by_zero_of_acos() {
     check_groups_by("mf-acos", &[vec![program.to_string()]], &[], Dialect::MicroFocus);
 }
 
+/// CHECKDIV"ANSI", the default, CHECKDIV"ISO2002" and NOCHECKDIV: a division by zero without ON SIZE ERROR has an
+/// undefined result (Z6vC1BSsRIsd7rmAXRBZ4A of Visual COBOL 12.0, HRCDRHCDIR1U), so Java refuses it when it happens,
+/// with the text of the interpreter; divisions by other numbers, and those with ON SIZE ERROR, are as in the interpreter.
+#[test]
+fn division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a() {
+    let program = |name: &str, set: &str, procedure: &str| {
+        format!(
+            "{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 N PIC 9(3) VALUE 5.\n01 M PIC 9(3) VALUE 6.\n01 Z PIC 9 VALUE 0.\n01 T PIC 9 VALUE 2.\n\
+             PROCEDURE DIVISION.\n{procedure} STOP RUN.\n"
+        )
+    };
+    let fine = "DIVIDE 1 BY Z GIVING N ON SIZE ERROR DISPLAY 'SE' END-DIVIDE DIVIDE 4 BY T GIVING N DISPLAY N \
+                COMPUTE N = 9 / T DISPLAY N DIVIDE 7 BY T GIVING N REMAINDER M DISPLAY N ' ' M DIVIDE T INTO N DISPLAY N";
+    check_groups_by("mf-undefined-division", &[vec![program("UD0", "", fine)]], &[], Dialect::MicroFocus);
+    let statements = ["COMPUTE N = 1 / Z", "DIVIDE Z INTO N", "DIVIDE 7 BY Z GIVING N REMAINDER M", "DIVIDE 1 BY Z GIVING N"];
+    let sets = ["", "$SET CHECKDIV\"ISO2002\"\n", "$SET NOCHECKDIV\n", "$SET CHECKDIV\n"];
+    let groups: Vec<Vec<String>> = statements
+        .iter()
+        .zip(sets)
+        .enumerate()
+        .map(|(i, (s, set))| vec![program(&format!("UD{}", i + 1), set, &format!("DISPLAY 'BEFORE' {s} DISPLAY 'AFTER'"))])
+        .collect();
+    let failures = common::java_failures("mf-undefined-division-refused", &groups, Dialect::MicroFocus);
+    assert_eq!(failures.matches(cobaltite_runtime::UNDEFINED_DIVISION).count(), statements.len(), "{failures}");
+}
+
+/// NOPARAMCOUNTCHECK (HRCDRHCDIR51): the interpreter refuses a call with fewer arguments and a main program whose
+/// parameters get no storage when they happen; Java checks neither, so programs with parameters are not translated.
+/// Without parameters (also with a LINKAGE SECTION), or with PARAMCOUNTCHECK, they are as before (T0205).
+#[test]
+fn parameter_count_check_off_hrcdrhcdir51() {
+    let program = |set: &str, linkage: &str, using: &str| {
+        format!(
+            "{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. PC.\nDATA DIVISION.\n{linkage}PROCEDURE DIVISION{using}.\nDISPLAY 'PC' GOBACK.\n"
+        )
+    };
+    let with = |set: &str, linkage: &str, using: &str| translated_together(&[program(set, linkage, using)], Dialect::MicroFocus).map(|_| ());
+    let errors = with("$SET NOPARAMCOUNTCHECK\n", "LINKAGE SECTION.\n01 A PIC X.\n", " USING A").unwrap_err();
+    assert!(errors.iter().any(|e| e == cobaltite_java::NO_PARAMETER_COUNT_CHECK), "{errors:?}");
+    assert!(with("$SET NOPARAMCOUNTCHECK\n", "", "").is_ok());
+    assert!(with("$SET NOPARAMCOUNTCHECK\n", "LINKAGE SECTION.\n01 A PIC X.\n", "").is_ok());
+    assert!(with("$SET PARAMCOUNTCHECK\n", "LINKAGE SECTION.\n01 A PIC X.\n", " USING A").is_ok());
+}
+
 /// COMMAND-LINE-LINKAGE (GUID-5C6BEF2F): the first program gets the command line as its parameter, but in Java a
 /// program with parameters is not run first. Called by another program it is as without.
 #[test]

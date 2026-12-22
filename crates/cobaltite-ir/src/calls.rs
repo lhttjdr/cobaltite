@@ -128,6 +128,38 @@ pub fn system_area(program: &Program) -> std::result::Result<(usize, Number), St
     Ok((size, Number { repr: Repr::Native { is_little: program.rules.is_little_endian }, ..Number::counter(digits) }))
 }
 
+/// [MF] With NOPARAMCOUNTCHECK a program has to be called with all the parameters of its USING (HRCDRHCDIR51):
+/// a CALL with fewer arguments is refused when it happens.
+pub fn check_parameter_count(called: &Program, arguments: usize) -> std::result::Result<(), String> {
+    let parameters = called.parameters.len();
+    if called.checks_parameter_count || arguments >= parameters {
+        return Ok(());
+    }
+    Err(format!(
+        "not supported: {} is called with {arguments} of the {parameters} parameters of its USING, which it needs all of with \
+         NOPARAMCOUNTCHECK (HRCDRHCDIR51)",
+        called.name
+    ))
+}
+
+/// [MF] A main program with a LINKAGE SECTION needs PARAMCOUNTCHECK (HRCDRHCDIR51). With NOPARAMCOUNTCHECK such a run
+/// is refused before it starts, but only where parameters of its USING get no storage: `given` is how many got it, from
+/// COMMAND-LINE-LINKAGE or `parm` and `parameters` of the description of the input. Items of the LINKAGE SECTION
+/// which are not parameters get their addresses by SET, as in any program; the EIB and the COMMAREA of a program for
+/// CICS are given by the run.
+pub fn check_main_program(program: &Program, given: usize) -> std::result::Result<(), String> {
+    let missing = program.parameters.len().saturating_sub(given);
+    if program.checks_parameter_count || missing == 0 || program.cics.is_some() {
+        return Ok(());
+    }
+    Err(format!(
+        "not supported: {} as the main program, as {missing} of the {} parameters of its USING get no storage, which needs \
+         PARAMCOUNTCHECK, not NOPARAMCOUNTCHECK (HRCDRHCDIR51)",
+        program.name,
+        program.parameters.len()
+    ))
+}
+
 /// For Micro Focus the RETURN-CODE of a program which calls one without RETURNING gets what that
 /// one leaves in the system area. If the two have RETURN-CODE of other sizes (RTNCODE-SIZE), some
 /// of its bytes are undefined, or lost, by the size of each and the system (HRCDRHCDIR5S).

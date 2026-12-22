@@ -84,6 +84,10 @@ const SWITCHES: &str = "CobolSwitches";
 /// The source of the class `Cobol`, which the generated classes need.
 pub const RUNTIME: &str = include_str!("Cobol.java");
 
+/// Why a program with parameters and NOPARAMCOUNTCHECK of Micro Focus is not translated.
+pub const NO_PARAMETER_COUNT_CHECK: &str = "not supported in Java: NOPARAMCOUNTCHECK with parameters, as Java does not check the number of \
+arguments of a call, nor parameters of a main program which get no storage, which the interpreter refuses then (HRCDRHCDIR51)";
+
 /// [MF] The source of the class `CobolUnit`, which has the unit test routines and runs a test case
 /// of a test suite: see `unit.rs`.
 pub const UNIT_TEST: &str = include_str!("CobolUnit.java");
@@ -317,6 +321,14 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
     // A program with parameters has no `main`, so none which it gets the command line in.
     let started = translators.iter().filter(|t| t.ir.command_line_linkage && !t.ir.parameters.is_empty() && !world.is_called(t.id));
     let errors: Vec<Error> = started.flat_map(|t| syntax::error::<()>(&t.program.node, "not supported in Java: COMMAND-LINE-LINKAGE, as a program with parameters cannot be run first").err()).collect();
+    if !errors.is_empty() {
+        return Err(errors);
+    }
+    // [MF] NOPARAMCOUNTCHECK (HRCDRHCDIR51): the interpreter refuses a call with fewer arguments, and a main program whose
+    // parameters get no storage, when they happen (cobaltite_ir::check_parameter_count, check_main_program); Java does not
+    // check them. A LINKAGE SECTION without parameters is as with PARAMCOUNTCHECK.
+    let unchecked = translators.iter().filter(|t| !t.ir.checks_parameter_count && !t.ir.parameters.is_empty());
+    let errors: Vec<Error> = unchecked.flat_map(|t| syntax::error::<()>(&t.program.node, NO_PARAMETER_COUNT_CHECK).err()).collect();
     if !errors.is_empty() {
         return Err(errors);
     }
