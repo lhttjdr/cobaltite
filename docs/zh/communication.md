@@ -65,7 +65,7 @@ source = "T1"                 # as if they were from this terminal; without it n
 `cobaltite run --dialect GC --mcs mcs.toml PROG.cbl` 拥有只属于本次运行的队列。它们在开始时为空，目的地的文件重新开始。
 
 - 如果程序把消息发送到带 `queue` 的目的地，或者[输入的描述](input.md#消息)中有消息，队列中就有消息。
-- `--started-by ORDERS/EAST` 用于带 `INITIAL INPUT` 的 `CD`：程序为之启动的那条消息所在队列的名字。
+- `--started-by ORDERS/EAST` 用于带 `INITIAL INPUT` 的 `CD`：程序为之启动的那条消息所在队列的名字，1 到 4 个名字，每个 1 到 12 个字符。名字是否放得进其项的 12 个字节，在程序启动时按源程序的编码计数（见[规则](#规则)中的“`CD` 区域中的名字”）：六个汉字在 Shift_JIS 和 EUC-JP 中放得下，尽管它们在 UTF-8 中是 18 个字节。编译后程序的 `COBALTITE_STARTED_BY` 也一样。
 - `--started-by-terminal T1` 对 `INITIAL I-O` 起同样作用。
 
 程序结束后，会报告哪些消息没有人收到。
@@ -170,7 +170,7 @@ cobaltite mcs receive --destination REPLIES --wait              # and another on
 ### 没有的东西
 
 - 在消息到达时启动程序的 MCS。`--started-by` 只是告诉程序它是这样启动的。
-- 翻译为 Java 会拒绝（报错）带 `CD` 的程序。
+- 翻译为 Java 会拒绝（报错）带 `CD` 的程序，并指出每个 `CD`。因此其区域中的名字在 Java 中不会以任何编码被读取（atcomm；cobaltite-java 的 `tests/communication.rs`，Shift_JIS 和 EUC-JP）。
 - 包含另一个程序的程序的 `CD` 不能在被包含的程序中使用。
 
 <a id="ibm-mq-against-a-real-queue-manager"></a>

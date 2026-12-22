@@ -63,7 +63,7 @@ Names have at most 12 characters, and keys 10. Without `key` any key is accepted
 `cobaltite run --dialect GC --mcs mcs.toml PROG.cbl` has the queues for this run only. They are empty at the start, and files of destinations start anew.
 
 - Messages are there if the program sends them to a destination with a `queue`, or if a [description of the input](input.md#messages) has them.
-- `--started-by ORDERS/EAST` is for a `CD` with `INITIAL INPUT`: the names of the queue with the message which the program was started for.
+- `--started-by ORDERS/EAST` is for a `CD` with `INITIAL INPUT`: the names of the queue with the message which the program was started for, 1 to 4 names of 1 to 12 characters. Whether a name fits in the 12 bytes of its item is counted in the encoding of the source when the program starts (see "Names in the area of a `CD`" under [The rules](#the-rules)): six kanji fit in Shift_JIS and EUC-JP, though they are 18 bytes of UTF-8. `COBALTITE_STARTED_BY` of a compiled program is the same.
 - `--started-by-terminal T1` is the same for `INITIAL I-O`.
 
 After the program, it is reported which messages nobody got.
@@ -168,7 +168,7 @@ Lines are ended before or after the text as `ADVANCING` says, and by one line be
 ### What is not there
 
 - An MCS which starts programs when a message arrives. `--started-by` only tells the program that it was started so.
-- The translation to Java refuses programs with a `CD`.
+- The translation to Java refuses programs with a `CD`, naming each `CD`. So the names in its area are never read in Java, in any encoding (atcomm; `tests/communication.rs` of cobaltite-java, in Shift_JIS and EUC-JP).
 - The `CD` of a program which contains another one cannot be used in that.
 
 <a id="ibm-mq-against-a-real-queue-manager"></a>
