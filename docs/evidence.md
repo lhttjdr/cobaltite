@@ -2584,3 +2584,9 @@ Searched without result:
 - `www.microfocus.co.jp/support/manuals.asp`: the domain is now parked. `www.amc.rocketsoftware.co.jp/manuals/` answers 403, as a directory listing.
 - typewritten.org, `Manual/Sun/`: under `thirdparty/MicroFocus/` there is only `COBOL_3.2`. The DG/UX folders `MicroFocus_COBOL_3.1.39` and `4.0.5` were already known.
 - `reference/micro-focus/object-cobol-4.1/cyadir.htm`: NCHAR and JAPANESE with their default NONCHAR. This is the nearest directive reference of level 10, but of the international product.
+
+What the pages of 3.2 leave open for the version `MF:3.2` (T0240, 2026-12-23):
+
+- The eleventh column of Appendix D has no heading in HP's reprint (`language-reference-81.htm` to `-83.htm`). Its only value, `ER`, is read by the key "MFER Word reserved as part of Early Release syntax".
+- `TYPEDEF` (`ER` in Appendix D) and `INVOKED` (`MFER`) are taken as `changes.1` gives them: at MF(10), and with MFOO. The notes say what the shipped release reserves.
+- The mapping of file names (`dd_`, `COBDATA`): `changes.1` refers to the COBOL System Reference, which was not found, and the User Guide of the reprint (73 pages) does not describe it. In the run `MF:3.2` goes by its level, 10, which is the procedure of Object COBOL 4.1.

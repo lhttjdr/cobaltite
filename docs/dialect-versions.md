@@ -209,6 +209,7 @@ So 12.0 is a version here with the level of 11.0, 24, and the table of 11.0, as 
 
 Each version of Micro Focus takes the table of reserved words of its own product (`words/mf`, checked 2026-12-17), and `MF"n"` in the source chooses the words of that table up to that level (HRCDRHCDIR4E: the level "enables the reserved words" of that level). The tables are:
 
+- Appendix D of the Language Reference of COBOL 3.2 (HP's reprint for MPE/iX 5.0), as `changes.1` corrects it, for COBOL 3.2 (level 10, `MF:3.2`);
 - `lrares` of Object COBOL 4.1 (level 10), Net Express 3.0 and 3.1 and Server Express 2.0 and 2.2 SP1 (11) and Net Express 4.0 (12);
 - `lhares01` of Net Express 5.0 and 5.1 WrapPack 1 and Server Express 4.0 SP1, SP2 and 5.0 (12);
 - HRLHLHARES01U005 with HRLHLHARES04 of Enterprise Developer 2.1 and Visual COBOL and Enterprise Developer 2.2, 2.2 Update 1 and 2 and 2.3, and of 3.0 to 9.0;
@@ -265,7 +266,7 @@ From Server Express 4.0 SP1 on they have levels: 11, and from 4.0 SP2 on 10 for 
 
 #### COBOL 3.2 and 3.2J
 
-Micro Focus COBOL 3.2 is the compiler of 1994 for UNIX, at level 10. "3.2J" follows the way Micro Focus Japan named its Japanese editions, as "V3.1J for UNIX". No manual of the Japanese edition was found. Cobaltite has no version `MF:3.2`: level 10 takes the table of Object COBOL 4.1 (`MF:10`, `MF:OC4.1`).
+Micro Focus COBOL 3.2 is the compiler of 1994 for UNIX, at level 10. "3.2J" follows the way Micro Focus Japan named its Japanese editions, as "V3.1J for UNIX". No manual of the Japanese edition was found. Cobaltite has it as the version `MF:3.2` ([below](#mf-3-2-version)); `MF:10` stays Object COBOL 4.1 (`MF:OC4.1`), the latest product of the level.
 
 - The release notes of Micro Focus COBOL V3.2.20 for Solaris 2.3 (SunOS 5.3) on SPARC (`main.1`, typewritten.org) list the printed manuals of 3.2. Among them are the Language Reference (Issue 14, April 1994), the Language Reference - Additional Topics (Issue 2, April 1994) and the COBOL System Reference (Issue 2, April 1994).
 - HP's reprint of the Language Reference for MPE/iX 5.0 says "Issue 14 April 1994" (`language-reference-2.htm`). It is therefore the Language Reference of 3.2, and its Appendix D is the table of reserved words of 3.2 (`MPE5.0`).
@@ -278,6 +279,18 @@ Micro Focus COBOL 3.2 is the compiler of 1994 for UNIX, at level 10. "3.2J" foll
 - Byte order: COMP-X is stored "with the most significant byte first", and COMP-5 and POINTER "in native byte format" (User Guide, "Interfacing - The Environment", `user-guide-23.htm`). SPARC stores the most significant byte first. Programs from Solaris therefore need `byte-order = "big-endian"` and `platform = "unix"` in a rule file. `MF-run.toml` assumes Windows on Intel.
 - `NCHAR"1"`, "compatibility with previous versions of Nihongo Micro Focus products" (`cyadir` of Object COBOL 4.1, HRCDRHCDIR4J), is still refused. Its only documented difference is that X"2020" is expanded to one DBCS space. The notes of 3.1 say: "For compatibility with previous products use NCHAR(1) NODBSPACE" (`changes.1`).
 - Not found: the COBOL System Reference of 3.2, with its directives and their defaults, and any manual of 3.2J. The table of directives of the Compatibility Guide gives `DBCS` for language levels 1.3 to 1.5 as "Feature absent; no directive", but "Y for the Japanese market" (present with no directive), and from 2.0 on as off by default (`compatibility-guide-90.htm`, `-91.htm`). So the Japanese edition may have had other defaults. The directives a program was compiled with must come from its `cobol.dir` and `$SET` lines. The search record is in [evidence.md](evidence.md#mf-cobol-32j).
+
+<a id="mf-3-2-version"></a>
+
+`MF:3.2` is level 10 with the table of Appendix D as the release notes of 3.2 correct it (`words/mf/3.2.txt`). So it reserves `TYPEDEF`, but not `MODIFIED` or `COMP-6`, which `MF:OC4.1` reserves.
+
+- Level 10: MF(10) is "9 plus additional features in Micro Focus COBOL Version 3.2" (Appendix D, `language-reference-81.htm`), and "The default setting of the MF directive is now MF(10)" (`changes.1`, "Compatibility issues in release V3.2").
+- Appendix D has an eleventh column, without a heading in HP's reprint, which marks `ER` the words of early release: `AS`, `COMP-6`, `COMPUTATIONAL-6`, `TYPEDEF` and the words of object orientation. In the column of MF, `INVOKED` is `MFER` and `SELFCLASS` is `MFOO` (`language-reference-81.htm` to `-83.htm`).
+- `TYPEDEF` is reserved from level 10: `changes.1` lists it with `REPEATED` and `OMITTED` as new at MF(10). `REPEATED` is MF10 in Appendix D too; `OMITTED` is a word of the standards of 1974 and 1985 anyway.
+- With `MFOO`, the fourteen words that `changes.1` lists: `SELF`, `SELFCLASS`, `OOSTACKPTR`, `SUPER`, `FACTORY`, `METHOD`, `OBJECT`, `INHERITING`, `OBJECT-STORAGE`, `PRIVATE`, `PUBLIC`, `INVOKE`, `END-INVOKE` and `INVOKED`. `AS` and `CLASS-OBJECT`, which Object COBOL 4.1 reserves with MF-OO, are not among them.
+- Not reserved: `MODIFIED` (not in Appendix D; MF7 in Object COBOL 4.1), and `COMP-6` and `COMPUTATIONAL-6` (`ER`). The notes of 3.0 in `changes.1` say that COMP-6 needs the directives `COMP-6` and `ADDRSV(COMP-6)`; with `ADDRSV"COMP-6"` it is reserved here too. Without it, strict mode reports `USAGE COMP-6` at `MF:3.2`, as the syntax is only there with the word; the same goes for every word that `words/mf/3.2.txt` marks `ER`.
+- The new default of the run-time tunable `lock_mode`, 2, changes nothing here: Cobaltite takes any `lock_mode`, which only tells how locks are put in the files for other processes (HRRTRHRTCF0C).
+- Test: `micro_focus_3_2_changes_1_and_mpe_appendix_d` in `crates/cobaltite-parser/tests/dialects.rs`.
 
 #### Levels 1 to 9 and 13 to 15
 
@@ -303,7 +316,7 @@ No other table was found of Net Express 5.1 WrapPack 2 to 6.0 SP1, Server Expres
 - the infocenter `com.microfocus.eclipse.infocenter.studee60ux`, which has other pages of Studio Enterprise Edition 6.0;
 - amc: `ED21`, `ED22`, `ED22U1`, `ED22U2` and `ED23` only, `ED24`, `VC20` to `VC22`, `VCR3`, `NX60` and `SX60` are not there.
 
-Tests: `micro_focus_versions_of_reserved_words`, `micro_focus_levels_within_a_version`, `micro_focus_object_orientation_directive` and `levels_of_micro_focus` in `crates/cobaltite-parser/tests/dialects.rs`.
+Tests: `micro_focus_versions_of_reserved_words`, `micro_focus_levels_within_a_version`, `micro_focus_object_orientation_directive`, `micro_focus_3_2_changes_1_and_mpe_appendix_d` and `levels_of_micro_focus` in `crates/cobaltite-parser/tests/dialects.rs`.
 
 #### Words which the dialect does not reserve
 

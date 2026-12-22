@@ -2566,3 +2566,9 @@ T0200 で拒否している IBM、GnuCOBOL、OpenESQL の指令を監査した�
 - `www.microfocus.co.jp/support/manuals.asp`：ドメインは現在パーキングされています。`www.amc.rocketsoftware.co.jp/manuals/` はディレクトリ一覧として 403 を返します。
 - typewritten.org、`Manual/Sun/`：`thirdparty/MicroFocus/` の下には `COBOL_3.2` しかありません。DG/UX の `MicroFocus_COBOL_3.1.39` と `4.0.5` は既知でした。
 - `reference/micro-focus/object-cobol-4.1/cyadir.htm`：NCHAR と JAPANESE、既定値は NONCHAR。レベル 10 で最も近い指令リファレンスですが、国際版の製品のものです。
+
+3.2 のマニュアルがバージョン `MF:3.2` について決めていないこと（T0240、2026-12-23）：
+
+- 付録 D の 11 番目の欄には HP の再版で見出しがありません（`language-reference-81.htm` から `-83.htm`）。その唯一の値 `ER` は、凡例「MFER Word reserved as part of Early Release syntax」によって読みます。
+- `TYPEDEF`（付録 D では `ER`）と `INVOKED`（`MFER`）は `changes.1` のとおりに扱います：MF(10) で予約し、MFOO で予約します。リリースノートは出荷されたリリースが予約する語を述べています。
+- ファイル名のマッピング（`dd_`、`COBDATA`）：`changes.1` は見つかっていない COBOL System Reference を参照しており、再版の User Guide（73 ページ）には記述がありません。実行時 `MF:3.2` はそのレベル 10、すなわち Object COBOL 4.1 の手順に従います。

@@ -51,7 +51,8 @@ text which the grammar does not know is skipped and reported. How old each versi
 | OS/VS COBOL, VS COBOL II | | single clauses | ✘ | ✘ | ✘ | – | ◐ OS/VS COBOL: [IBM VS COBOL for OS/VS 2.4](https://mirrorservice.org/sites/www.bitsavers.org/pdf/ibm/370/OS_VS/cobol/GC26-3857-3_IBM_VS_COBOL_for_OS_VS_Rel_2.4_Aug83.pdf) (GC26-3857-3, 1983, scanned); none of VS COBOL II |
 | **Micro Focus** | | | | | | | |
 | Micro Focus COBOL | levels 1 to 9 (`MF:1` to `MF:9`) ² | reserved words, manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ the Language Reference of LEVEL II COBOL (level 1; 1984 and 1985), the Language Reference of COBOL for UNIX for HP MPE/iX 5.0 (COBOL 3.2, Issue 14 of April 1994; its reserved words give levels 1 to 9) with its Additional Topics, User Guide, Getting Started and Compatibility Guide, and the release notes of COBOL 3.2.20 for Solaris 2.3 and DG/UX ([dialect-versions.md](dialect-versions.md#cobol-32-and-32j)): see [reference](../reference/README.md) |
-| `MF` | Object COBOL 4.1 (`MF:OC4.1`, `MF:10`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language Reference and other books of Object COBOL 4.1 and 4.1.20: see [reference](../reference/README.md) |
+| `MF` | COBOL 3.2 and 3.2J (`MF:3.2`) | reserved words, manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ the Language Reference of 3.2 as HP printed it for MPE/iX 5.0 (Issue 14, April 1994) and the release notes of 3.2.20 for Solaris 2.3; no manual of 3.2J ([dialect-versions.md](dialect-versions.md#mf-3-2-version)) |
+| | Object COBOL 4.1 (`MF:OC4.1`, `MF:10`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language Reference and other books of Object COBOL 4.1 and 4.1.20: see [reference](../reference/README.md) |
 | | Net Express 3.0 (`MF:NE3.0`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language Reference: see [reference](../reference/README.md) |
 | | Net Express 3.1, Server Express 2.0 and 2.2 SP1 (`MF:NE3.1`, `MF:SX2.0`, `MF:SX2.2`, `MF:11`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language References, and other books of Server Express 1.0 and 2.0: see [reference](../reference/README.md) |
 | | Net Express 4.0 (`MF:NE4.0`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language Reference: see [reference](../reference/README.md) |
@@ -148,7 +149,7 @@ The formats of "COBOL2002 言語 拡張仕様編" 04-70 (3021-3-605-60) are tran
 
 ⁵ Each version takes the table of reserved words of its own product (`words/mf`), and `MF"n"` chooses the
 words up to that level (HRCDRHCDIR4E). Levels 1 to 9 take the table of Appendix D
-of the Language Reference of COBOL for UNIX for HP MPE/iX 5.0, which gives the level of each word; 10.0 to 12.0 the English ones
+of the Language Reference of COBOL for UNIX for HP MPE/iX 5.0, which gives the level of each word; 3.2 that table with what its release notes (`changes.1`) add and take away; 10.0 to 12.0 the English ones
 of their Language References, as those of amc for 10.0 and 11.0 are that of 8.0. ◐: 13 to 15 take that of Net Express 5.0 with the words which the guides
 "Upgrading to Visual COBOL" list as added at 14 and 15, as no table of their own was found in any manual or archive
 checked. Details:
@@ -156,7 +157,7 @@ checked. Details:
 
 ⁶ `THREAD-POINTER` is as long as an address; items with `FUNCTION-POINTER`, `EVENT-POINTER`,
 `MONITOR-POINTER`, `MUTEX-POINTER` or `SEMAPHORE-POINTER` are refused, as no manual gives their size. ◐:
-levels 1 to 9 and 13 to 15, which have no Language Reference of their own, take the layouts of the nearest one. Details:
+levels 1 to 9 and 13 to 15, which have no Language Reference of their own, take the layouts of the nearest one; the Language Reference of 3.2 was not compared for layouts. Details:
 [compatibility-notes.md](compatibility-notes.md#note-6).
 
 ⁷ All diagrams of the Language References of 3.0 to 11.0 are compared with the grammar (2026-12-17, see

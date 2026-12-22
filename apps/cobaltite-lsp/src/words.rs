@@ -52,6 +52,7 @@ const LISTS: &[(&str, &str)] = &[
     ("mf/3.0.txt", include_str!("../../../crates/cobaltite-grammars/words/mf/3.0.txt")),
     ("mf/6.0.txt", include_str!("../../../crates/cobaltite-grammars/words/mf/6.0.txt")),
     ("mf/8.0.txt", include_str!("../../../crates/cobaltite-grammars/words/mf/8.0.txt")),
+    ("mf/3.2.txt", include_str!("../../../crates/cobaltite-grammars/words/mf/3.2.txt")),
     ("mf/9.0.txt", include_str!("../../../crates/cobaltite-grammars/words/mf/9.0.txt")),
     ("mf/MPE5.0.txt", include_str!("../../../crates/cobaltite-grammars/words/mf/MPE5.0.txt")),
     ("mf/NE3.0.txt", include_str!("../../../crates/cobaltite-grammars/words/mf/NE3.0.txt")),

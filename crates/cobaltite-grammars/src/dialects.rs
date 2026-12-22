@@ -655,7 +655,7 @@ pub const DIALECTS: &[Dialect] = &[
     // directive LANGLEVEL, formerly MFLEVEL, which have none (see MF_VERSIONS). A level which
     // has products stands for the latest of them (see MF_LEVELS).
     versioned("MF", "Micro Focus", &[
-        "1", "2", "3", "4", "5", "6", "7", "8", "9", "OC4.1", "NE3.0", "NE3.1", "SX2.0", "SX2.2", "NE4.0", "SX4.0SP1",
+        "1", "2", "3", "4", "5", "6", "7", "8", "9", "3.2", "OC4.1", "NE3.0", "NE3.1", "SX2.0", "SX2.2", "NE4.0", "SX4.0SP1",
         "SX4.0SP2", "NE5.0", "SX5.0", "NE5.1", "13", "14", "15", "2.1", "2.2", "2.2U1", "2.2U2", "2.3", "3.0", "4.0", "5.0",
         "6.0", "7.0", "8.0", "9.0", "10.0", "11.0", "12.0",
     ]),
@@ -686,6 +686,15 @@ pub const DIALECTS: &[Dialect] = &[
 /// are at 16 here, with VALIDATING and XML-SCHEMA, the words which the guides list as added by
 /// Visual COBOL R4 (MFLEVEL"16"). Tables which are the same are one file.
 const MF_VERSIONS: &[(&str, &str, &str)] = &[
+    // Micro Focus COBOL 3.2 (1994, UNIX; 3.2J is its Japanese edition), level 10 (MF(10) its default, "COMPATIBILITY
+    // ISSUES IN RELEASE V3.2" of its release notes, changes.1). Its table is that of Appendix D of its Language
+    // Reference (Issue 14, April 1994, as HP printed it for MPE/iX 5.0: MPE5.0) with what changes.1 says: TYPEDEF is
+    // new at MF(10), which Appendix D marks only as early release, and MFOO reserves SELF, SELFCLASS, OOSTACKPTR,
+    // SUPER, FACTORY, METHOD, OBJECT, INHERITING, OBJECT-STORAGE, PRIVATE, PUBLIC, INVOKE, END-INVOKE and INVOKED,
+    // which Appendix D gives to early release but SELFCLASS. Not reserved, unlike Object COBOL 4.1: MODIFIED, which
+    // Appendix D does not list, COMP-6 and COMPUTATIONAL-6, which it marks early release and which need ADDRSV(COMP-6)
+    // since 3.0 (changes.1, "V3.0"), and AS and CLASS-OBJECT, early release or absent, and not among those of MFOO.
+    ("3.2", "3.2", "COBOL 3.2"),
     ("OC4.1", "OC4.1", "Object COBOL 4.1"),
     ("NE3.0", "NE3.0", "Net Express 3.0"),
     // Net Express 3.1 and Server Express 2.0 and 2.2 SP1 have the same table, without FORMAT.
@@ -754,6 +763,7 @@ const MF_LEVELS: &[(&str, &str)] = &[
 fn micro_focus_table(name: &str) -> &'static str {
     match name {
         "MPE5.0" => include_str!("../words/mf/MPE5.0.txt"),
+        "3.2" => include_str!("../words/mf/3.2.txt"),
         "OC4.1" => include_str!("../words/mf/OC4.1.txt"),
         "NE3.0" => include_str!("../words/mf/NE3.0.txt"),
         "NE3.1" => include_str!("../words/mf/NE3.1.txt"),
@@ -847,6 +857,23 @@ impl Dialect {
             None if self.micro_focus_level().is_some_and(|l| l < 10) => ("MPE5.0", None),
             None => ("OC4.1", None),
         }
+    }
+
+    /// Whether the table of this version of Micro Focus marks the word `ER`: early release, as the eleventh column of
+    /// Appendix D of the Language Reference of COBOL 3.2 (HP's reprint for MPE/iX 5.0, language-reference-81 to -83)
+    /// marks it ("MFER Word reserved as part of Early Release syntax"). Such a word is not reserved, and its syntax is
+    /// not there, unless ADDRSV adds it: COMP-6 needs ADDRSV(COMP-6) (changes.1 of 3.2, V3.0).
+    fn early_release(&self, word: &str) -> bool {
+        self.name == "MF"
+            && micro_focus_table(self.micro_focus_version().0).lines().any(|line| {
+                let mut parts = line.trim_end().split(' ');
+                parts.next().is_some_and(|w| w.eq_ignore_ascii_case(word)) && parts.next() == Some("ER")
+            })
+    }
+
+    /// Whether the table of this version of Micro Focus has words of early release (see [`Dialect::early_release`]).
+    fn has_early_release(&self) -> bool {
+        self.name == "MF" && micro_focus_table(self.micro_focus_version().0).lines().any(|line| line.trim_end().ends_with(" ER"))
     }
 
     /// Each version of the dialect, oldest first; just the dialect if there
@@ -1863,12 +1890,21 @@ impl Dialect {
         // Syntax which needs a word is only there where it is reserved (HRLHLHNOTN), so
         // Micro Focus with NOMF, NOANS85 or a lower level of MF lacks what needs the words which
         // these drop.
-        let drops = self.name == "MF" && this.word_directives.drops_words();
+        // So too the words of early release of COBOL 3.2 (`ER`), which are reserved only when added: "COMP-6 is now
+        // supported ... you need to set the following directives: COMP-6 ADDRSV(COMP-6)" (changes.1, V3.0).
+        let drops = self.name == "MF" && (this.word_directives.drops_words() || this.has_early_release());
         let dropped = tree.filter(|_| drops).map(|t| keywords(t, NOT_KEYWORDS)).unwrap_or_default().into_iter().filter_map(|t| {
             let word = all_words.starting_with(&t);
             let text = word.text().to_string();
+            if this.reserves(&text) != Some(false) {
+                return None;
+            }
+            if this.early_release(&text) {
+                let say = format!("{text} is no reserved word of {}, so it cannot be used as one: it is early release, reserved only with ADDRSV.", self.full_title());
+                return Some((word, say));
+            }
             let default = Dialect { word_directives: WordDirectives::NONE, ..this };
-            let is_dropped = default.reserves(&text) == Some(true) && this.reserves(&text) == Some(false);
+            let is_dropped = this.word_directives.drops_words() && default.reserves(&text) == Some(true);
             let say = || format!("{text} is no reserved word of {} with {}, so it cannot be used as one.", self.title, this.word_directives);
             is_dropped.then(|| (word, say()))
         });
