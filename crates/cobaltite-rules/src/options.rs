@@ -69,7 +69,9 @@ pub struct Settings {
     /// locale, and DBSPACE is set (HRCDRHCDIR4J, HRCDRHCDIR8V, HRCDRHCDIR2J). NONCHAR is the default.
     pub nchar: bool,
     /// The directive DBCS of Micro Focus with a level is in effect, which NCHAR excludes (HRCDRHCDIR4J). Other
-    /// directives which set DBCS "immediately" (see [`Settings::take_dbcs`]) do not count.
+    /// directives which set DBCS "immediately" (see [`Settings::take_dbcs`]) do not count: the default
+    /// LANGLEVEL"24" itself sets DBCS"3" and DBSPACE at once, as every level above 7 does (HRCDRHCDIR4E), so
+    /// the exclusion can only be of a DBCS which the program or the user gives.
     pub dbcs_given: bool,
     /// `QUALIFY(EXTEND)` of IBM: a name with the names of all the groups which it is in, none
     /// for an item of level 01, is the one meant, even if another has these names among more.

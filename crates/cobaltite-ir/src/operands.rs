@@ -154,7 +154,7 @@ impl Lowerer<'_> {
         }
         if let Some(m) = name.modifier {
             let dbcs = match *place.kind {
-                Kind::Dbcs(space, _) => Some(space),
+                Kind::Dbcs(space, _, code) => Some((space, code)),
                 _ => None,
             };
             let is_wide = dbcs.is_some() || place.kind.is_national();
@@ -166,7 +166,7 @@ impl Lowerer<'_> {
             }
             place.part = Some(Box::new(crate::Part { width: if is_wide { 2 } else { 1 }, ..self.modifier(&m)? }));
             place.kind = Rc::new(match dbcs {
-                Some(space) => Kind::Dbcs(space, cobaltite_runtime::DbcsForm::Left),
+                Some((space, code)) => Kind::Dbcs(space, cobaltite_runtime::DbcsForm::Left, code),
                 None if is_wide => Kind::National,
                 None => Kind::Text,
             });

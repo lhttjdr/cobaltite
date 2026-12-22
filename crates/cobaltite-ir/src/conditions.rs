@@ -197,11 +197,20 @@ impl Lowerer<'_> {
         // and KANJI ask the operating system which characters are valid, and JAPANESE only names double-byte
         // Japanese and single-byte katakana (HRLHLHDBCS0ZU903).
         match *place.kind {
-            Kind::Dbcs(Some(_), _) => {
+            // NCHAR: IS JAPANESE is true if all characters are "valid single-byte Katakana or double-byte characters,
+            // or if the data item contains all spaces" (lhedbc0u.htm of Net Express 5.1 WP1); Visual COBOL names
+            // double-byte Japanese characters and half-width katakana, without the spaces (HRLHLHEDBC0U). Neither
+            // tells which pairs of bytes are valid characters, nor which spaces.
+            Kind::Dbcs(Some(_), _, Some(_)) => {
+                let why = "as no page tells which pairs of bytes are valid double-byte characters, and Net Express 5.1 WP1 counts an item of \
+                           spaces only while Visual COBOL does not (lhedbc0u.htm, HRLHLHEDBC0U)";
+                return error(node, format!("not supported: a class condition for {}, which is of class NCHAR, {why}", place.name));
+            }
+            Kind::Dbcs(Some(_), ..) => {
                 let why = "as the operating system tells which characters are valid for DBCS and KANJI, and the page does not tell which are for JAPANESE (HRLHLHDBCS0ZU903)";
                 return error(node, format!("not supported: a class condition for {}, which has DBCS characters, {why}", place.name));
             }
-            Kind::Dbcs(None, _) => return error(node, format!("not supported: a class condition for {}, which has DBCS characters", place.name)),
+            Kind::Dbcs(None, ..) => return error(node, format!("not supported: a class condition for {}, which has DBCS characters", place.name)),
             _ => {}
         }
         if let Some(name) = class.child_named("name") {
@@ -233,7 +242,7 @@ impl Lowerer<'_> {
     /// Whether the item has one of the values of a level 88.
     fn named_condition(&self, name: &Rc<Tree>, condition: (ProgramId, usize)) -> Result<Condition> {
         let place = self.conditional_variable(name, condition)?;
-        let is_dbcs = matches!(*place.kind, Kind::Dbcs(Some(_), _));
+        let is_dbcs = matches!(*place.kind, Kind::Dbcs(Some(_), ..));
         let item = Value::Operand(Operand::Item(place));
         let mut out: Option<Condition> = None;
         let values = self.condition_values(condition)?;

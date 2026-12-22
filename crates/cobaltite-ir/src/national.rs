@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_core::util::DoubleByteCode;
-use cobaltite_runtime::{expanded_picture, national, DbcsForm, Editing, Number, Signs, Repr, SignPlace};
+use cobaltite_runtime::{expanded_picture, national, DbcsForm, Editing, NcharCode, Number, Signs, Repr, SignPlace};
 use cobaltite_semantics::{self as sem, Category, Usage};
 
 use crate::lower::Lowerer;
@@ -37,7 +37,7 @@ impl Operand {
     pub(crate) fn dbcs_space(&self) -> Option<[u8; 2]> {
         match self {
             Operand::Item(p) => match *p.kind {
-                Kind::Dbcs(space, _) => space,
+                Kind::Dbcs(space, ..) => space,
                 _ => None,
             },
             _ => None,
@@ -70,7 +70,7 @@ impl Lowerer<'_> {
 
     /// [MF] The DBCS space of items and literals of class DBCS, or why they are refused. They are those of
     /// the directive DBCS (HRLHLHDBCS01), and PIC N and N literals of class NCHAR with NCHAR"2" (HRCDRHCDIR4J),
-    /// whose MOVE from alphanumeric items is refused in `check_micro_focus_dbcs_move` (HRLHLHEDBC0Y). `n`: PIC N
+    /// whose MOVE from alphanumeric items converts the characters of one byte (HRLHLHEDBC0Y, `nchar_converted`). `n`: PIC N
     /// or an N literal, which DBCS"3" allows (HRCDRHCDIR2I). The space is that of the code page with DBSPACE, X'8140' in
     /// Shift JIS and X'A1A1' in EUC (the space B inserts, HRLHLHEDBC0N), and with NODBSPACE x"2020"
     /// (HRCDRHCDIR2J); NCHAR"2" sets DBSPACE. The code page is that of the source, as Micro Focus takes that of the locale.
@@ -89,6 +89,14 @@ impl Lowerer<'_> {
             _ => {}
         }
         let Some(code) = DoubleByteCode::of_source() else {
+            // With a UTF-8 locale the double-byte characters of Micro Focus are not those of Shift JIS: a DBCS space
+            // comes out as a space of one byte (white paper MFWPV3-2402-00MFB, p. 4).
+            if n && settings.nchar {
+                return Err("as the code set of class NCHAR is not known: give the encoding of the source, Shift_JIS or EUC-JP, that of the \
+                            locale the program runs in; with a UTF-8 locale a DBCS space comes out as a space of one byte (Rocket white \
+                            paper MFWPV3-2402-00MFB, p. 4), and no page tells what class NCHAR then is"
+                    .into());
+            }
             return Err("as the code page of DBCS characters is not known: give the encoding of the source, Shift_JIS or EUC-JP".into());
         };
         Ok(if settings.dbcs_space { code.space() } else { [b' ', b' '] })
@@ -128,10 +136,124 @@ impl Lowerer<'_> {
         Ok(Operand::Text(bytes))
     }
 
-    /// What an item has with USAGE NATIONAL or DISPLAY-1.
+    /// [MF] Why a VALUE other than an N literal or SPACE is refused for an item of class NCHAR, which needs an NCHAR
+    /// literal (HRLHLHEDBC0P). A quoted literal of DBCS characters only, and ZERO, HIGH-VALUE, LOW-VALUE and QUOTE, are
+    /// NCHAR literals by Net Express 5.1 WP1 (lhedbc01.htm "NCHAR Literals", "Figurative Constants"), but not by the
+    /// pages of the DBCS chapter to which Visual COBOL sends the literals of the NCHAR chapter (HRLHLHEDBC01S010):
+    /// there a quoted literal is alphanumeric (HRLHLHDBCS01S015) and only SPACE is a DBCS literal (HRLHLHDBCS01U777).
+    pub(crate) fn nchar_value_refused<T>(&self, literal: &Operand, item: &sem::DataItem, code: NcharCode, clause: &Tree) -> Result<T> {
+        let name = item.name.as_deref().unwrap_or("FILLER");
+        let is_dbcs_only = |t: &[u8]| !t.is_empty() && t.len() % 2 == 0 && t.chunks_exact(2).all(|c| code.is_lead(c[0]) && code.is_trail(c[1]));
+        let figurative = |f: &Figurative| match f {
+            Figurative::Zero => "ZERO",
+            Figurative::HighValue => "HIGH-VALUE",
+            Figurative::Character(_) => "HIGH-VALUE or LOW-VALUE",
+            Figurative::LowValue => "LOW-VALUE",
+            Figurative::Quote => "QUOTE",
+            _ => "ALL with a literal",
+        };
+        match literal {
+            Operand::Text(t) if is_dbcs_only(t) => error(
+                clause,
+                format!(
+                    "not supported: a quoted literal as the VALUE of {name}, which is of class NCHAR and needs an NCHAR literal (HRLHLHEDBC0P): \
+                     Net Express 5.1 WP1 counts a quoted literal of DBCS characters only as one (lhedbc01.htm \"NCHAR Literals\"), but Visual \
+                     COBOL takes the literals of the NCHAR chapter from the DBCS chapter (HRLHLHEDBC01S010), where a quoted literal is \
+                     alphanumeric even with DBCS characters only (HRLHLHDBCS01S015); N\"...\" is an NCHAR literal by both"
+                ),
+            ),
+            Operand::Figurative(f) => error(
+                clause,
+                format!(
+                    "not supported: {} as the VALUE of {name}, which is of class NCHAR and needs an NCHAR literal (HRLHLHEDBC0P): Net Express \
+                     5.1 WP1 makes ZERO, HIGH-VALUE, LOW-VALUE and QUOTE NCHAR literals there (lhedbc01.htm \"Figurative Constants\"), but \
+                     Visual COBOL takes them from the DBCS chapter (HRLHLHEDBC01S010), where only SPACE is one (HRLHLHDBCS01U777)",
+                    figurative(f)
+                ),
+            ),
+            _ => error(
+                clause,
+                format!(
+                    "{name} is of class NCHAR, and its VALUE has to be an NCHAR literal, such as N\"...\", or SPACE (HRLHLHEDBC0P): a literal \
+                     with characters of one byte is alphanumeric (lhedbc01.htm \"Mixed Literals\" of Net Express 5.1 WP1, HRLHLHDBCS01S015)"
+                ),
+            ),
+        }
+    }
+
+    /// [MF] An item of class NCHAR, with the directive NCHAR (HRCDRHCDIR4J): PIC N, or USAGE NCHAR or JAPANESE,
+    /// whose picture has only N, B, / and 0 (HRLHLHEDBC0O). Only N make an NCHAR item, with B, / or 0 an
+    /// NCHAR-EDITED one, which puts in a DBCS space, slash or zero (HRLHLHEDBC0N). The code set is that of the
+    /// source, Shift JIS or EUC, as Micro Focus takes that of the locale.
+    fn nchar_kind(&self, item: &sem::DataItem) -> Result<Kind> {
+        let name = item.name.as_deref().unwrap_or("FILLER");
+        let no = |what: String| error(&item.node, format!("not supported: {name} {what}"));
+        let Some(picture) = &item.picture else { return no("is of class NCHAR, and has no picture".into()) };
+        let space = match self.micro_focus_dbcs(true) {
+            Ok(space) => space,
+            Err(why) => return no(format!("is of class NCHAR, {why}")),
+        };
+        let (code, dbcs_space, zero, slash) = match DoubleByteCode::of_source().expect("is known") {
+            DoubleByteCode::ShiftJis => (NcharCode::ShiftJis, [0x81, 0x40], [0x82, 0x4F], None),
+            DoubleByteCode::Euc => (NcharCode::Euc, [0xA1, 0xA1], [0xA3, 0xB0], Some([0xA1, 0xBF])),
+        };
+        let symbols = expanded_picture(&picture.text).unwrap_or_default();
+        if let Some(c) = symbols.iter().find(|c| !matches!(c, 'N' | 'B' | '/' | '0')) {
+            return no(format!("is of class NCHAR, and has {c} in its picture, which can only have N, B, / and 0 (HRLHLHEDBC0O)"));
+        }
+        // USAGE NCHAR or JAPANESE: "BLANK WHEN ZERO cannot be specified" (HRLHLHEDBC0O).
+        if item.blank_when_zero {
+            return error(&item.node, format!("{name} is of class NCHAR, and cannot have BLANK WHEN ZERO (HRLHLHEDBC0O)"));
+        }
+        if symbols.iter().all(|&c| c == 'N') {
+            return Ok(Kind::Dbcs(Some(space), if item.justified { DbcsForm::Right } else { DbcsForm::Left }, Some(code)));
+        }
+        if item.justified {
+            return error(&item.node, format!("{name} is edited, and cannot be JUSTIFIED"));
+        }
+        let mut puts = Vec::with_capacity(symbols.len());
+        for c in symbols {
+            puts.push(match c {
+                'N' => None,
+                'B' if space == dbcs_space => Some(space),
+                'B' => {
+                    return no(format!(
+                        "is NCHAR-EDITED with B and NODBSPACE: B puts in the DBCS space x\"{:02X}{:02X}\" of the code set (HRLHLHEDBC0N), and with \
+                         NODBSPACE the DBCS space is x\"2020\" (HRCDRHCDIR2J); which of them B puts in, no page tells",
+                        dbcs_space[0], dbcs_space[1]
+                    ))
+                }
+                '0' => Some(zero),
+                '/' => match slash {
+                    Some(slash) => Some(slash),
+                    None => {
+                        return no(
+                            "is NCHAR-EDITED with / in Shift JIS: the slash it puts in is printed x\"851E\" in every edition (HRLHLHEDBC0N), which is \
+                             no character of Shift JIS, as x\"1E\" cannot end one; the x\"A1BF\" printed for EUC would be x\"815E\" in Shift JIS, but \
+                             no page says so"
+                                .into(),
+                        )
+                    }
+                },
+                _ => unreachable!("checked"),
+            });
+        }
+        Ok(Kind::Dbcs(Some(space), DbcsForm::Edited(puts), Some(code)))
+    }
+
+    /// What an item has with USAGE NATIONAL or DISPLAY-1, or with NCHAR USAGE NCHAR or JAPANESE.
     pub fn national_kind(&self, item: &sem::DataItem) -> Result<Kind> {
         let name = item.name.as_deref().unwrap_or("FILLER");
         let no = |what: String| error(&item.node, format!("not supported: {name} {what}"));
+        // [MF] With NCHAR, PIC N, and USAGE NCHAR or JAPANESE, make items of class NCHAR (HRLHLHEDBC0N, HRLHLHEDBC0O).
+        let is_nchar_usage = is_nchar_usage(&item.usage);
+        let has_n = item.picture.as_ref().is_some_and(|p| expanded_picture(&p.text).unwrap_or_default().contains(&'N'));
+        if self.program.settings.nchar && self.is_micro_focus() && !self.rules.is_limited() && (is_nchar_usage || item.usage == Usage::Display1 && has_n) {
+            return self.nchar_kind(item);
+        }
+        if is_nchar_usage {
+            return no(format!("has USAGE {}, of the Micro Focus extensions for DBCS, which the directive NCHAR or JAPANESE turns on (HRLHLHEDBC01, HRCDRHCDIR4J)", usage_name(&item.usage)));
+        }
         // Of the directive DBCS: PIC G, and PIC N without USAGE NATIONAL (HRLHLHDBCS0T, HRLHLHDBCS0W).
         if item.usage == Usage::Display1 && self.is_micro_focus() && !self.rules.is_limited() {
             let Some(picture) = &item.picture else { return no("has no picture".into()) };
@@ -149,9 +271,9 @@ impl Lowerer<'_> {
                 }
                 _ if is_edited && symbols.contains(&'N') => no("has DBCS characters, and B with N, which only G can have (HRLHLHDBCS0T)".into()),
                 _ if is_edited && item.justified => error(&item.node, format!("{name} is edited, and cannot be JUSTIFIED")),
-                _ if is_edited => Ok(Kind::Dbcs(Some(space), DbcsForm::Edited(symbols.iter().map(|&c| c == 'B').collect()))),
-                Category::Dbcs | Category::National if item.justified => Ok(Kind::Dbcs(Some(space), DbcsForm::Right)),
-                Category::Dbcs | Category::National => Ok(Kind::Dbcs(Some(space), DbcsForm::Left)),
+                _ if is_edited => Ok(Kind::Dbcs(Some(space), DbcsForm::Edited(symbols.iter().map(|&c| (c == 'B').then_some(space)).collect()), None)),
+                Category::Dbcs | Category::National if item.justified => Ok(Kind::Dbcs(Some(space), DbcsForm::Right, None)),
+                Category::Dbcs | Category::National => Ok(Kind::Dbcs(Some(space), DbcsForm::Left, None)),
                 _ => no("has DBCS characters, and a picture which is not of them".into()),
             };
         }
@@ -162,7 +284,7 @@ impl Lowerer<'_> {
         if item.usage == Usage::Display1 {
             return match picture.category {
                 // With PIC N it is the same.
-                Category::Dbcs | Category::National if !item.justified && !picture.text.contains('B') => Ok(Kind::Dbcs(None, DbcsForm::Left)),
+                Category::Dbcs | Category::National if !item.justified && !picture.text.contains('B') => Ok(Kind::Dbcs(None, DbcsForm::Left, None)),
                 _ => no("has USAGE DISPLAY-1, and is justified or edited".into()),
             };
         }
@@ -468,4 +590,16 @@ fn own_order<T>(node: &Tree) -> Result<T> {
         node,
         "not supported: HIGH-VALUE and LOW-VALUE with national characters, in a program with a PROGRAM COLLATING SEQUENCE",
     )
+}
+
+/// [MF] USAGE NCHAR or JAPANESE (HRLHLHEDBC0O).
+pub(crate) fn is_nchar_usage(usage: &Usage) -> bool {
+    matches!(usage, Usage::Other(u) if u == "NCHAR" || u == "JAPANESE")
+}
+
+fn usage_name(usage: &Usage) -> String {
+    match usage {
+        Usage::Other(text) => text.clone(),
+        u => format!("{u:?}"),
+    }
 }

@@ -854,26 +854,41 @@ Micro Focus でも国別項目は次の理由で拒否されます。指令 `DBC
 - `LENGTH` と `BYTE-LENGTH` は DBCS 定数（HRLHLHDBCS01S014）と DBCS 項目を受け付け、各国文字以外のどの字類の項目とも同じくバイトで数えます（HRLHLHPDF70O）。IBM の `LENGTH` は DBCS 項目を受け付けません（その 6.4 の Language Reference の 583 ページ）。
 - ほかの関数は DBCS 定数を受け付けません。文字を 1 バイトずつ取るか 2 バイトずつ取るかをそのページが示さず、`REVERSE` や `UPPER-CASE` にはそれが必要なためです（テストは `micro_focus_dbcs.rs`）。
 
-指令 `NCHAR"2"`（値のない `NCHAR` と `JAPANESE` も）は 2026-12-22 から受け付けます。「対応する 2 バイト文字」の表が要る操作だけを、それが要る文で拒否します。
+指令 `NCHAR"2"`（値のない `NCHAR` と `JAPANESE` も）は 2026-12-22 から受け付けます。英数字項目から NCHAR 項目への `MOVE` も実行し、空白以外の 1 バイト文字に出会ったときだけプログラムを止めます。どの版のマニュアルにも「対応する 2 バイト文字」の表がないからです（[evidence.md](evidence.md)）。
 
-- このとき `PIC N` は NCHAR 字類で、1 文字 2 バイト、ソースのコードページ（シフト JIS か EUC）です（HRCDRHCDIR4J、HRCDRHCDIR8V）。
-- 「NCHAR および DBCS は、相互排他的な指令です」（HRCDRHCDIR4J）。`NCHAR` と一緒に指定した `DBCS` は順序にかかわらず拒否します（`NODBCS` は対象外）。`PIC G` と G リテラルも、`DBCS"3"` が Windows の既定値にすぎない場合も含めて拒否します。
+- `N` の PICTURE（`B`、`/`、`0` を含む NCHAR-EDITED も。`USAGE` なし）、およびそうした PICTURE を持つ `USAGE NCHAR` または `JAPANESE` は NCHAR 字類の項目で、1 文字 2 バイト、ソースのコードページ（シフト JIS か EUC）です。`SYNCHRONIZED` は無視し、`BLANK WHEN ZERO` は拒否します（HRCDRHCDIR4J、HRCDRHCDIR8V、HRLHLHEDBC0O）。指令がないときの `USAGE NCHAR` は、これらの拡張をその指令が有効にするので拒否します（HRLHLHEDBC01）。
+- 「NCHAR と DBCS は互いに排他的な指令です」（HRCDRHCDIR4J）：`NCHAR` と一緒に指定した `DBCS` は順序にかかわらず拒否し（`NODBCS` は数えません）、`PIC G` と G 定数も拒否します。デフォルトの `LANGLEVEL"24"` が同時に設定する `DBCS"3"`（HRCDRHCDIR4E）はプログラムが指定した `DBCS` ではないので、`NCHAR"2"` だけなら Windows でも実行します。
 - `NCHAR"2"` は `DBSPACE` を設定するので、DBCS の空白はシフト JIS で X"8140"、EUC で X"A1A1" です（HRCDRHCDIR2J、HRLHLHEDBC0N）。その後の `NODBSPACE` は指令の順序どおり x"2020" に戻します。
-- 実行するもの：`VALUE` のない項目の 1 バイトの空白（lhedbc01.htm「Spaces」）。`VALUE` の NCHAR リテラルと `SPACE`（HRLHLHEDBC0P）。NCHAR から NCHAR への `MOVE`。DBCS の空白で埋めます（HRLHLHEDBC0Y G3）。NCHAR から同じ長さか短い英数字項目への `MOVE`。バイトはそのままです（G2）。`SPACE` と `REPLACING` のない `INITIALIZE`。DBCS の空白になります（Net Express 5.1 WP1 の lhedbc01.htm）。
-- 拒否するもの：英数字、英字、集団項目から NCHAR 項目への `MOVE`（HRLHLHEDBC0Y G1、G4）。どの版のマニュアルにもその表がないためです。`VALUE` や `MOVE` の英数字リテラル。`NCHAR"1"`。空白の展開のほかにその規則を記すページがないためです（HRCDRHCDIR4J）。
-- NCHAR のページにはもっと書いてあるが、DBCS の規則で拒否するもの（todo.md 参照）：NCHAR から長い英数字項目への `MOVE`。G2 は 1 バイトの空白で埋めます（HRLHLHDBCS16 で拒否）。NCHAR 項目への `ZERO`、`QUOTE`、`HIGH-VALUE`、`LOW-VALUE`（HRLHLHDBCS01U777）。`IS JAPANESE`（HRLHLHDBCS0ZU903）。`ACCEPT`（HRLHLHDBCS11）。
-- NCHAR のページで拒否するもの：`INITIALIZE ... REPLACING DBCS`、`NATIONAL`、`NATIONAL-EDITED`。NCHAR 項目は項類 NCHAR だからです（HRLHLHEDBC0W）。画面での NCHAR 項目への `ACCEPT`。それを含む集団項目を 1 つのフィールドとして入力する場合（ブロックモード、`MS`）も含みます。その表が要るためです（HRLHLHEDBC0V 形式 4 と 5）。
-- 比較はバイトで行い、2 つの NCHAR オペランドの短いほうを DBCS の空白で埋めます。長さの違う集団項目は拒否します。ページが埋めるのは DBCS のオペランドだけだからです（HRLHLHEDBC0T）。`STRING`、`UNSTRING`、`INSPECT` は混在したオペランドを拒否します（HRLHLHEDBC0X、HRLHLHEDBC10、HRLHLHEDBC11）。
-- まだのもの：`MOVE` の拒否を実行時に行う形（送り出し側の空白と DBCS 文字は転記し、ほかのバイトでプログラムを止める）と、todo.md に挙げた残り。
+- コードセットはロケールのものです。UTF-8 のロケールでは DBCS の空白は 1 バイトの空白として出力され（Rocket ホワイトペーパー MFWPV3-2402-00MFB、4 ページ）、そのとき NCHAR 字類が何かを述べるページはありません：シフト JIS と EUC 以外のエンコーディングは拒否します。
+- 実行するもの：`VALUE` のない項目は 1 バイトの空白（lhedbc01.htm「Spaces」）。`VALUE` の N 定数と `SPACE`（HRLHLHEDBC0P）。`SPACE` と `REPLACING` のない `INITIALIZE` は DBCS の空白（Net Express 5.1 WP1 の lhedbc01.htm）。
 
-`USAGE NCHAR` または `JAPANESE` の項目は、2 バイト文字のための Micro Focus の拡張で、配置はされますが拒否されます：
+`MOVE` は HRLHLHEDBC0Y の表どおりです：
 
-- PICTURE の `N`、`B`、`/`、`0` がそれぞれ 2 バイトを占め、`SYNCHRONIZED` は無視されます（Visual COBOL と Enterprise Developer 3.0 から 11.0 の HRLHLHEDBC0N、HRLHLHEDBC0O）。そのため、それを持つレコードは配置され、全体として転記や書き出しができます。項目そのものは拒否されます。
-- その文字はロケールのコードページ、つまりシフト JIS か EUC です（HRLHLHEDBC0N；Object COBOL 4.1 の National Language Support）。
-- `MOVE` が埋め、比較が補う全角の空白はコードページで決まります（HRLHLHEDBC0T、HRLHLHEDBC0Y）。
-- また `MOVE` は 1 バイトの文字を対応する 2 バイトの文字に変えますが、その対応表はどのマニュアルにもありません。
+| 送り出し側 | 受け取り側 | 結果 |
+| --- | --- | --- |
+| NCHAR 項目または N 定数 | NCHAR、NCHAR-EDITED、JUSTIFIED NCHAR | バイトはそのまま、DBCS の空白で埋める（G3、G4、G5） |
+| NCHAR 項目または N 定数 | `JUSTIFIED` のない英数字 | バイトはそのまま、切り捨てるか 1 バイトの空白で埋める（G2） |
+| 英数字、英字、集団項目 | NCHAR、NCHAR-EDITED | DBCS 文字はそのまま、x"20" は DBCS の空白 1 つになる（G1、G4；HRCDRHCDIR4J）。ほかのバイトはプログラムを止める |
+| 英数字定数（16 進を含む）またはそれを持つ `ALL` | NCHAR、NCHAR-EDITED | プログラムを lower するときに同じく変換し、ほかの 1 バイト文字はそのとき拒否する |
+| NCHAR 以外のもの | JUSTIFIED NCHAR | エラー（S2） |
+| NCHAR-EDITED | どれでも | エラー（S1） |
 
-調べたもの：Visual COBOL と Enterprise Developer 3.0 から 11.0 の日本語マニュアル、Net Express 3.0 から 4.0、Server Express 1.0 から 5.0、Object COBOL 4.1。
+- 転記される部分だけを変換し、切り捨てられる部分は調べません。DBCS 文字の先頭バイトの後にそれを終えられるバイトがないときもプログラムを止めます。EUC の半角カタカナ（x"8E" と 1 バイト）と 3 バイトの文字（x"8F" と 2 バイト）も、その長さを示してプログラムを止めます。`MOVE CORRESPONDING` も組ごとに同じく調べます。
+- NCHAR-EDITED は `B` に X"8140"/X"A1A1"、`0` に X"824F"/X"A3B0"、EUC では `/` に X"A1BF" を入れます（HRLHLHEDBC0N）。拒否するもの：シフト JIS の `/` は、どの版でも x"851E" と印刷されていて、これはシフト JIS の文字ではありません。`NODBSPACE` のときの `B` は、X"8140" とも x"2020" とも読めます（HRCDRHCDIR2J）。
+- ネイティブのプログラムも同じランタイムで転記します。Java には DBCS 項目がないので、NCHAR 字類の項目を拒否します。
+- 比較はバイトごとで、2 つの NCHAR オペランドの短い方を DBCS の空白で埋めます。長さの違う集団項目は、ページが DBCS オペランドについてしか埋め方を述べないので拒否します（HRLHLHEDBC0T）。`STRING`、`UNSTRING`、`INSPECT` は混在したオペランドを拒否します（HRLHLHEDBC0X、HRLHLHEDBC10、HRLHLHEDBC11）。
+
+拒否のままのものと、それを定めていないページ：
+
+- `VALUE` の DBCS 文字だけの引用符付き定数、および `VALUE` や `MOVE` の `ZERO`、`HIGH-VALUE`、`LOW-VALUE`、`QUOTE`。Net Express 5.1 WP1 はこれらを NCHAR 定数とします（lhedbc01.htm「NCHAR Literals」「Figurative Constants」、値つき）が、Visual COBOL は NCHAR の章の定数を DBCS の章に任せ（HRLHLHEDBC01S010）、そこでは引用符付き定数は英数字で（HRLHLHDBCS01S015）、DBCS 定数になるのは `SPACE` だけです（HRLHLHDBCS01U777）。`VALUE` の英数字定数はエラーです（HRLHLHEDBC0P）。
+- `IS JAPANESE`：どのバイトの組が正しい 2 バイト文字かを述べるページがなく、空白だけの項目を Net Express 5.1 WP1 は含め、Visual COBOL は含めません（lhedbc0u.htm、HRLHLHEDBC0U）。
+- 形式 1 の `ACCEPT` は変換しませんが、短い行を何で埋めるかを述べるページがありません（HRLHLHEDBC0V）。画面の `ACCEPT` は、同じ欠けた表で 1 バイト文字を変換します（HRLHLHEDBC0V の形式 4 と 5）。NCHAR 項目を持つ集団項目を 1 つのフィールドとして入力する場合（ブロックモード、`MS`）も同じです。
+- `INITIALIZE ... REPLACING DBCS`、`NATIONAL`、`NATIONAL-EDITED` は、NCHAR 項目が NCHAR 範疇なので拒否します（HRLHLHEDBC0W）。`REPLACING NCHAR` は構文がまだありません（todo.md）。
+- `NCHAR"1"` は、空白の拡張のほかにその規則を述べるページがありません（HRCDRHCDIR4J）。
+
+`USAGE NCHAR` や `JAPANESE` の項目を持つレコードは指令がなくても配置でき、PICTURE の `N`、`B`、`/`、`0` はそれぞれ 2 バイトです（Visual COBOL と Enterprise Developer 3.0 から 11.0 の HRLHLHEDBC0N、HRLHLHEDBC0O）。まとめて転記し、書き出せます。
+
+「対応する 2 バイト文字」の表を調べたもの：Visual COBOL と Enterprise Developer 3.0 から 11.0 の日本語マニュアル、Net Express 3.0 から 4.0、Server Express 1.0 から 5.0、Object COBOL 4.1。2026-12 に改めて調べました（[evidence.md](evidence.md)）。
 
 `DISPLAY` は IBM の符号付き数値を、そのコンパイラの既定である `DISPSIGN(COMPAT)` と同じように表示します：小数点なしで、符号を最後の桁に含めるので、`-12.2` は `12K` になります。正の数がそのような文字を持つのはゾーン 10 進の場合だけです（`12B`）。ここではゾーン 10 進の数は常にそれを持ちますが、メインフレームでは、符号なしの数字がその集団項目に転記された後には持ちません。読みやすくするには、規則ファイルの `[run]` に `display-numbers = "readable"` を設定してください。これは GnuCOBOL の動作です。`-std=ibm`（`--rules GC,GC+IBM`）では `122-` と表示されます。
 
@@ -3425,7 +3440,7 @@ Micro Focus では次のものも含みます：
 - レベル 78 の定数、`TYPEDEF`、`FDCLEAR`、`DECLARE`、パラメータ付きの節、ポインタも変換します。節の `BY REFERENCE` のパラメータは引数の記憶域そのものです。節がその引数を名前でも使う場合や、同じレコードを二度受け取る場合も同じです。
 - 再帰的なプログラムも変換します。
 - Micro Focus の `COMP-1` と `COMP-2` は、`cobaltite run` が実行する範囲で変換します：転記、指数付きの表示、集団項目の中での使用です。それらによる計算と比較はどちらも拒否します。
-- 全体として使われる集団項目の中の `USAGE NCHAR` または `JAPANESE` の項目は、その集団項目のバイトです。`cobaltite run` がそれらのほかの使い方をすべて拒否するためです。
+- 指令 `NCHAR` のもとでは、NCHAR 字類の項目（`PIC N`、`USAGE NCHAR`、`JAPANESE`）は、Java のランタイムに DBCS 項目がないので拒否します。`cobaltite run` はそれらを実行します（HRLHLHEDBC0O、HRLHLHEDBC0Y）。指令がなければ、全体として使われる集団項目の中の `USAGE NCHAR` または `JAPANESE` の項目は、その集団項目のバイトです。`cobaltite run` がそれらのほかの使い方をすべて拒否するためです。
 
 | | 状態 |
 | --- | --- |

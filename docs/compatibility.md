@@ -1314,34 +1314,42 @@ Names, editing and functions:
 - Other functions do not take DBCS literals, as their pages do not tell whether they take the characters by one byte or
   by two, as `REVERSE` and `UPPER-CASE` would have to (tests in `micro_focus_dbcs.rs`).
 
-The directive `NCHAR"2"` (also `NCHAR` and `JAPANESE` without a value) is accepted since 2026-12-22; only what needs the table of "equivalent double-byte characters" is refused, in the statement that needs it.
+The directive `NCHAR"2"` (also `NCHAR` and `JAPANESE` without a value) is accepted since 2026-12-22. A `MOVE` from an alphanumeric item to an NCHAR item runs too: it stops the program only at a character of one byte other than a space, as no manual of any edition has the table of "equivalent double-byte characters" ([evidence.md](evidence.md)).
 
-- `PIC N` is then of class NCHAR, two bytes a character, in the code page of the source (Shift JIS or EUC) (HRCDRHCDIR4J, HRCDRHCDIR8V).
-- "NCHAR and DBCS are mutually exclusive directives" (HRCDRHCDIR4J): `DBCS` given with `NCHAR` is refused in either order (`NODBCS` is not), and so are `PIC G` and G literals, also where `DBCS"3"` is only the default of Windows.
+- A picture of `N`, also with `B`, `/` or `0` (NCHAR-EDITED) and without a `USAGE`, and `USAGE NCHAR` or `JAPANESE` with such a picture, make items of class NCHAR, two bytes a character, in the code page of the source (Shift JIS or EUC); `SYNCHRONIZED` is ignored and `BLANK WHEN ZERO` refused (HRCDRHCDIR4J, HRCDRHCDIR8V, HRLHLHEDBC0O). Without the directive, `USAGE NCHAR` is refused, as the directive turns these extensions on (HRLHLHEDBC01).
+- "NCHAR and DBCS are mutually exclusive directives" (HRCDRHCDIR4J): `DBCS` given with `NCHAR` is refused in either order (`NODBCS` is not), and so are `PIC G` and G literals. The `DBCS"3"` which the default `LANGLEVEL"24"` sets at once (HRCDRHCDIR4E) is no `DBCS` of the program, so `NCHAR"2"` alone runs on Windows too.
 - `NCHAR"2"` sets `DBSPACE`, so the DBCS space is X"8140" in Shift JIS and X"A1A1" in EUC (HRCDRHCDIR2J, HRLHLHEDBC0N); `NODBSPACE` after it sets x"2020" again, by the order of the directives.
-- Executed: SBCS spaces in items without `VALUE` (lhedbc01.htm "Spaces"), NCHAR literals and `SPACE` in `VALUE` (HRLHLHEDBC0P), `MOVE` from NCHAR to NCHAR padded with DBCS spaces (HRLHLHEDBC0Y G3), `MOVE` from NCHAR to an alphanumeric item of the same or a smaller size, bytes unchanged (G2), `SPACE` and `INITIALIZE` without `REPLACING`, which give DBCS spaces (lhedbc01.htm of Net Express 5.1 WP1).
-- Refused: `MOVE` from an alphanumeric, alphabetic or group item to an NCHAR item (HRLHLHEDBC0Y G1, G4), as no manual of any edition has the table; an alphanumeric literal in `VALUE` or `MOVE`; `NCHAR"1"`, whose rules no page describes beyond the expansion of spaces (HRCDRHCDIR4J).
-- Refused by the DBCS rules, though the NCHAR pages give more (see todo.md): `MOVE` from NCHAR to a longer alphanumeric item, which G2 pads with single-byte spaces (refused by HRLHLHDBCS16); `ZERO`, `QUOTE`, `HIGH-VALUE` and `LOW-VALUE` into NCHAR items (HRLHLHDBCS01U777); `IS JAPANESE` (HRLHLHDBCS0ZU903); `ACCEPT` (HRLHLHDBCS11).
-- Refused by the NCHAR pages: `INITIALIZE ... REPLACING DBCS`, `NATIONAL` or `NATIONAL-EDITED`, as NCHAR items are of the category NCHAR (HRLHLHEDBC0W); `ACCEPT` on the screen into NCHAR items, also of a group holding them typed as one field (block mode, `MS`), which would need the table (HRLHLHEDBC0V formats 4 and 5).
+- The code set is that of the locale. With a UTF-8 locale a DBCS space comes out as a space of one byte (Rocket white paper MFWPV3-2402-00MFB, p. 4), and no page tells what class NCHAR then is: an encoding other than Shift JIS or EUC is refused.
+- Executed: SBCS spaces in items without `VALUE` (lhedbc01.htm "Spaces"); N literals and `SPACE` in `VALUE` (HRLHLHEDBC0P); `SPACE` and `INITIALIZE` without `REPLACING`, which give DBCS spaces (lhedbc01.htm of Net Express 5.1 WP1).
+
+`MOVE` follows the table of HRLHLHEDBC0Y:
+
+| Sender | Receiver | What happens |
+| --- | --- | --- |
+| NCHAR item or N literal | NCHAR, NCHAR-EDITED, JUSTIFIED NCHAR | bytes unchanged, padded with DBCS spaces (G3, G4, G5) |
+| NCHAR item or N literal | alphanumeric without `JUSTIFIED` | bytes unchanged, cut or padded with single-byte spaces (G2) |
+| alphanumeric, alphabetic or group item | NCHAR, NCHAR-EDITED | DBCS characters unchanged, x"20" becomes one DBCS space (G1, G4; HRCDRHCDIR4J); any other byte stops the program |
+| alphanumeric literal, also hexadecimal, or `ALL` with one | NCHAR, NCHAR-EDITED | converted the same way when the program is lowered; any other character of one byte is refused then |
+| anything but NCHAR | JUSTIFIED NCHAR | error (S2) |
+| NCHAR-EDITED | anything | error (S1) |
+
+- Only what is moved is converted: what is cut off is not looked at. The first byte of a DBCS character without a byte which can end it stops the program too. In EUC a half-width katakana (x"8E" and a byte) and a character of three bytes (x"8F" and two) stop it as well, told with their size; `MOVE CORRESPONDING` checks each pair the same way.
+- NCHAR-EDITED puts in X"8140"/X"A1A1" for `B` and X"824F"/X"A3B0" for `0`, and X"A1BF" for `/` in EUC (HRLHLHEDBC0N). Refused: `/` in Shift JIS, which every edition prints as x"851E", no character of Shift JIS; `B` with `NODBSPACE`, which could be X"8140" or x"2020" (HRCDRHCDIR2J).
+- Native programs move by the same runtime. Java refuses items of class NCHAR, as it has no DBCS items.
 - Comparisons take the bytes, the shorter of two NCHAR operands padded with DBCS spaces; a group of another length is refused, as the page pads only DBCS operands (HRLHLHEDBC0T). `STRING`, `UNSTRING` and `INSPECT` refuse mixed operands (HRLHLHEDBC0X, HRLHLHEDBC10, HRLHLHEDBC11).
-- Not yet done: the run-time form of the `MOVE` refusal (spaces and DBCS characters of the sender would move, other bytes stop the program) and the rest listed in todo.md.
 
-Items with `USAGE NCHAR` or `JAPANESE`, the extensions of Micro Focus for characters of two bytes, are laid out
-but refused:
+What stays refused, each with the pages that leave it open:
 
-- They take two
-  bytes for each `N`, `B`, `/` and `0` of their picture, and `SYNCHRONIZED` is ignored (HRLHLHEDBC0N,
-  HRLHLHEDBC0O of Visual COBOL and Enterprise Developer 3.0 to 11.0). So records which have them are laid out, and
-  can be moved and written as a whole. The items themselves are refused.
-- Their characters are in the code page of
-  the locale, Shift JIS or EUC (HRLHLHEDBC0N; National Language Support of Object COBOL 4.1).
-- The code page
-  decides the space of two bytes with which `MOVE` pads and comparisons fill in (HRLHLHEDBC0T, HRLHLHEDBC0Y).
-- And `MOVE` turns characters of one byte into the characters of two bytes which match them, but no manual has that
-  table.
+- A quoted literal of DBCS characters only in `VALUE`, and `ZERO`, `HIGH-VALUE`, `LOW-VALUE` or `QUOTE` in `VALUE` or `MOVE`. Net Express 5.1 WP1 makes them NCHAR literals (lhedbc01.htm "NCHAR Literals", "Figurative Constants", with values), but Visual COBOL takes the literals of the NCHAR chapter from the DBCS chapter (HRLHLHEDBC01S010), where a quoted literal is alphanumeric (HRLHLHDBCS01S015) and only `SPACE` is a DBCS literal (HRLHLHDBCS01U777). An alphanumeric literal in `VALUE` is an error (HRLHLHEDBC0P).
+- `IS JAPANESE`: no page tells which pairs of bytes are valid double-byte characters, and Net Express 5.1 WP1 counts an item of spaces only while Visual COBOL does not (lhedbc0u.htm, HRLHLHEDBC0U).
+- `ACCEPT` format 1, which does not convert, but whose padding no page tells (HRLHLHEDBC0V); `ACCEPT` on the screen, which converts characters of one byte by the same missing table (HRLHLHEDBC0V formats 4 and 5), also into a group holding NCHAR items typed as one field (block mode, `MS`).
+- `INITIALIZE ... REPLACING DBCS`, `NATIONAL` or `NATIONAL-EDITED`, as NCHAR items are of the category NCHAR (HRLHLHEDBC0W); `REPLACING NCHAR`, which the grammar does not have yet (todo.md).
+- `NCHAR"1"`, whose rules no page describes beyond the expansion of spaces (HRCDRHCDIR4J).
 
-We looked in the Japanese manuals of Visual COBOL and Enterprise Developer 3.0 to 11.0, Net Express
-3.0 to 4.0, Server Express 1.0 to 5.0 and Object COBOL 4.1.
+Records which hold items of `USAGE NCHAR` or `JAPANESE` are laid out without the directive too, two bytes for each `N`, `B`, `/` and `0` of the picture (HRLHLHEDBC0N, HRLHLHEDBC0O of Visual COBOL and Enterprise Developer 3.0 to 11.0), and can be moved and written as a whole.
+
+The table of "equivalent double-byte characters" was looked for in the Japanese manuals of Visual COBOL and Enterprise Developer 3.0 to 11.0, Net Express
+3.0 to 4.0, Server Express 1.0 to 5.0 and Object COBOL 4.1, and again in 2026-12 ([evidence.md](evidence.md)).
 
 `DISPLAY` shows signed numbers of IBM as with `DISPSIGN(COMPAT)`, the default of its compiler:
 without a decimal point, and with the sign in the last digit, so that `-12.2` is `12K`. Positive
@@ -5127,8 +5135,8 @@ For Micro Focus these are also:
 - `COMP-1` and `COMP-2` of Micro Focus are
   translated as far as `cobaltite run` executes them: moved, shown with an exponent and in groups, while computing and
   comparing with them is refused by both.
-- Items in `USAGE NCHAR` or `JAPANESE` in a group used as a whole are its bytes, as
-  `cobaltite run` refuses all else with them.
+- Under the directive `NCHAR`, items of class NCHAR (`PIC N`, `USAGE NCHAR` or `JAPANESE`) are refused, as the Java runtime has no
+  DBCS items; `cobaltite run` executes them (HRLHLHEDBC0O, HRLHLHEDBC0Y). Without it, items in `USAGE NCHAR` or `JAPANESE` in a group used as a whole are its bytes, as `cobaltite run` refuses all else with them.
 
 | | State |
 | --- | --- |

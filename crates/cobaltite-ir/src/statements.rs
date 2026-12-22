@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::{ByValue, Shown};
-use cobaltite_runtime::{Class, Decimal, Figurative, Kind, Number, Signs, Pointer, Repr, SignPlace};
+use cobaltite_runtime::{nchar_converted, Class, DbcsForm, Decimal, Figurative, Kind, Number, Signs, Pointer, Repr, SignPlace};
 use cobaltite_semantics as sem;
 use sem::Definition;
 
@@ -610,8 +610,11 @@ impl Lowerer<'_> {
     /// (40QTXoFe5w1Rp8oV1~mJeQ), or no such MOVE (coCjRdkXPXzYULBDaoBD8g), so that is refused.
     fn check_micro_focus_dbcs_move(&self, from: &Operand, place: &Place, node: &Tree) -> Result<bool> {
         let is_literal = self.moved_dbcs_literal.get();
-        if !matches!(*place.kind, Kind::Dbcs(Some(_), _)) && from.dbcs_space().is_none() && !is_literal {
+        if !matches!(*place.kind, Kind::Dbcs(Some(_), ..)) && from.dbcs_space().is_none() && !is_literal {
             return Ok(false);
+        }
+        if self.program.settings.nchar {
+            return self.check_nchar_move(from, place, node);
         }
         let size = |o: &Operand| match o {
             Operand::Item(p) if p.part.is_none() && p.has_fixed_length() => Some(p.size),
@@ -620,27 +623,16 @@ impl Lowerer<'_> {
         };
         let is_group = place.part.is_none() && place.item.is_some_and(|i| self.owner(place).program.items[i].is_group());
         match (&*place.kind, from) {
-            (Kind::Dbcs(None, _), _) => Ok(false),
-            // With NCHAR"2" an alphanumeric, alphabetic or group sender has its characters of one byte turned into
-            // "the equivalent double-byte characters" (HRLHLHEDBC0Y G1, G4; the note of its table counts groups
-            // among them), whose table no manual of any edition has.
-            (Kind::Dbcs(Some(_), _), Operand::Item(p)) if self.program.settings.nchar && matches!(*p.kind, Kind::Text | Kind::RightText) => error(
-                node,
-                format!(
-                    "not supported: moving {} to {} with NCHAR, which turns its characters of one byte into the double-byte \
-                     characters which match them, and no manual has that table (HRLHLHEDBC0Y)",
-                    p.name, place.name
-                ),
-            ),
-            (Kind::Dbcs(Some(_), _), Operand::Item(p)) if matches!(*p.kind, Kind::Dbcs(Some(_), _) | Kind::Text | Kind::RightText) => {
+            (Kind::Dbcs(None, ..), _) => Ok(false),
+            (Kind::Dbcs(Some(_), ..), Operand::Item(p)) if matches!(*p.kind, Kind::Dbcs(Some(_), ..) | Kind::Text | Kind::RightText) => {
                 if size(from).is_some_and(|n| n < place.size && (place.size - n) % 2 != 0) && place.has_fixed_length() {
                     return error(node, format!("not supported: moving {} to {}, which would be padded with half a DBCS space", p.name, place.name));
                 }
                 Ok(true)
             }
-            (Kind::Dbcs(Some(_), _), Operand::Text(_) | Operand::Figurative(Figurative::All(_))) if is_literal => Ok(true),
-            (Kind::Dbcs(Some(_), _), Operand::Figurative(Figurative::Space)) => Ok(true),
-            (Kind::Dbcs(Some(_), _), _) => error(node, format!("this cannot be moved to {}, which is of class DBCS: only an item of class DBCS, an alphanumeric or alphabetic item, a DBCS literal or SPACE can (HRLHLHDBCS16, HRLHLHDBCS01U777)", place.name)),
+            (Kind::Dbcs(Some(_), ..), Operand::Text(_) | Operand::Figurative(Figurative::All(_))) if is_literal => Ok(true),
+            (Kind::Dbcs(Some(_), ..), Operand::Figurative(Figurative::Space)) => Ok(true),
+            (Kind::Dbcs(Some(_), ..), _) => error(node, format!("this cannot be moved to {}, which is of class DBCS: only an item of class DBCS, an alphanumeric or alphabetic item, a DBCS literal or SPACE can (HRLHLHDBCS16, HRLHLHDBCS01U777)", place.name)),
             _ if is_literal => error(node, format!("not supported: moving a DBCS literal to {}, which is not of class DBCS, as the page does not mix them (HRLHLHDBCS16)", place.name)),
             // To a group, as any MOVE to one, see `move_to`.
             (Kind::Text, Operand::Item(_)) if is_group => Ok(false),
@@ -675,6 +667,115 @@ impl Lowerer<'_> {
             }
             _ => error(node, format!("not supported: moving DBCS characters to {}, which is not alphanumeric (HRLHLHDBCS16)", place.name)),
         }
+    }
+
+    /// [MF] NCHAR: a MOVE with an item or literal of class NCHAR, by the table and rules of HRLHLHEDBC0Y; whether
+    /// `move_to` of cobaltite-runtime makes it, by the kind of the receiver.
+    /// - NCHAR to NCHAR, NCHAR-EDITED or JUSTIFIED NCHAR: the bytes unchanged, padded with DBCS spaces (G3, G4, G5).
+    /// - NCHAR to alphanumeric: the bytes unchanged, padded with single-byte spaces (G2).
+    /// - Alphanumeric, alphabetic or group to NCHAR or NCHAR-EDITED (the note of the table counts groups among
+    ///   the senders): DBCS characters unchanged, the single-byte ones converted (G1, G4). The runtime moves
+    ///   them by `nchar_converted`, which stops the program at a character other than a space, whose
+    ///   "equivalent double-byte character" no manual gives. A literal is converted here, see `nchar_literal`.
+    /// - An NCHAR-EDITED sender (S1), and another than NCHAR to JUSTIFIED NCHAR (S2), are errors.
+    fn check_nchar_move(&self, from: &Operand, place: &Place, node: &Tree) -> Result<bool> {
+        let is_literal = self.moved_dbcs_literal.get();
+        let is_nchar = |k: &Kind| matches!(k, Kind::Dbcs(Some(_), _, Some(_)));
+        let is_group = place.part.is_none() && place.item.is_some_and(|i| self.owner(place).program.items[i].is_group());
+        if let Operand::Item(p) = from {
+            if matches!(&*p.kind, Kind::Dbcs(_, DbcsForm::Edited(_), _)) {
+                return error(node, format!("{} is NCHAR-EDITED, which cannot be the sending item of a MOVE (HRLHLHEDBC0Y S1)", p.name));
+            }
+        }
+        if !is_nchar(&place.kind) {
+            return match (&*place.kind, from) {
+                // To a group, as any MOVE to one, see `move_to`.
+                (Kind::Text, Operand::Item(_)) if is_group => Ok(false),
+                (Kind::Text, Operand::Item(_) | Operand::Text(_)) => Ok(true),
+                (_, Operand::Item(p)) => error(
+                    node,
+                    format!(
+                        "not supported: moving {}, which is of class NCHAR, to {}, as the table of HRLHLHEDBC0Y moves NCHAR only to \
+                         alphanumeric items without JUSTIFIED and to items of class NCHAR",
+                        p.name, place.name
+                    ),
+                ),
+                _ => error(
+                    node,
+                    format!(
+                        "not supported: moving an NCHAR literal to {}, as the table of HRLHLHEDBC0Y moves NCHAR only to alphanumeric items \
+                         without JUSTIFIED and to items of class NCHAR",
+                        place.name
+                    ),
+                ),
+            };
+        }
+        let sends_nchar = match from {
+            Operand::Item(p) => is_nchar(&p.kind),
+            Operand::Text(_) | Operand::Figurative(Figurative::All(_)) => is_literal,
+            Operand::Figurative(Figurative::Space) => true,
+            _ => false,
+        };
+        if matches!(&*place.kind, Kind::Dbcs(_, DbcsForm::Right, _)) && !sends_nchar {
+            return error(node, format!("{} is JUSTIFIED and of class NCHAR, so what is moved to it has to be of class NCHAR (HRLHLHEDBC0Y S2)", place.name));
+        }
+        match from {
+            _ if sends_nchar => Ok(true),
+            Operand::Item(p) if matches!(*p.kind, Kind::Text | Kind::RightText) => Ok(true),
+            Operand::Figurative(f) => {
+                let name = match f {
+                    Figurative::Zero => "ZERO",
+                    Figurative::HighValue => "HIGH-VALUE",
+                    Figurative::LowValue => "LOW-VALUE",
+                    Figurative::Quote => "QUOTE",
+                    _ => "this figurative constant",
+                };
+                error(
+                    node,
+                    format!(
+                        "not supported: moving {name} to {}, which is of class NCHAR: as an alphanumeric figurative constant its characters \
+                         of one byte are converted into \"the equivalent double-byte characters\" (HRLHLHEDBC0Y), whose table no manual has; \
+                         Net Express 5.1 WP1 gives NCHAR values only where nothing but an NCHAR literal is allowed (lhedbc01.htm \"Figurative \
+                         Constants\"), which a MOVE to NCHAR is not, and Visual COBOL makes only SPACE a DBCS literal (HRLHLHDBCS01U777)",
+                        place.name
+                    ),
+                )
+            }
+            _ => error(
+                node,
+                format!(
+                    "not supported: moving this to {}, which is of class NCHAR, as the table of HRLHLHEDBC0Y has only alphanumeric, \
+                     alphabetic and NCHAR senders",
+                    place.name
+                ),
+            ),
+        }
+    }
+
+    /// [MF] NCHAR: an alphanumeric literal, or ALL with one, moved to an item of class NCHAR, with its characters
+    /// converted now as `nchar_converted` converts those of an item (HRLHLHEDBC0Y G1, G4): spaces become DBCS spaces,
+    /// DBCS characters stay; any other character is refused here. `None` if it is no such MOVE.
+    fn nchar_literal(&self, from: &Operand, place: &Place, node: &Tree) -> Result<Option<Operand>> {
+        let Kind::Dbcs(Some(space), form, Some(code)) = &*place.kind else { return Ok(None) };
+        // JUSTIFIED needs an NCHAR sender (S2), which `check_nchar_move` tells.
+        if self.moved_dbcs_literal.get() || *form == DbcsForm::Right {
+            return Ok(None);
+        }
+        // What is cut off is not converted.
+        let length = match form {
+            DbcsForm::Edited(b) => Some(2 * b.iter().filter(|b| b.is_none()).count()),
+            _ if place.part.is_none() && place.has_fixed_length() => Some(place.size),
+            _ => None,
+        };
+        let converted = |t: &[u8], length: Option<usize>| match nchar_converted(t, *space, *code, length.unwrap_or(2 * t.len())) {
+            Ok(c) => Ok(c),
+            Err(fault) => error(node, fault.to_string()),
+        };
+        Ok(match from {
+            Operand::Text(t) => Some(Operand::Text(converted(t, length)?)),
+            Operand::Figurative(Figurative::All(t)) if !t.is_empty() => Some(Operand::Figurative(Figurative::All(converted(t, None)?))),
+            _ => None,
+        })
     }
 
     /// HOST-NUMMOVE of Micro Focus: a numeric item of USAGE DISPLAY which is moved stops the
@@ -750,9 +851,11 @@ impl Lowerer<'_> {
         let from_group = matches!(&from, Operand::Item(p) if is_group(self, p));
         let mut moves: Vec<(Operand, Vec<Place>)> = Vec::new();
         for (place, node) in to {
-            let is_dbcs_move = self.check_micro_focus_dbcs_move(&from, &place, &node)?;
+            // [MF] NCHAR: an alphanumeric literal gets its characters converted for an item of class NCHAR.
+            let converted = self.nchar_literal(&from, &place, &node)?;
+            let is_dbcs_move = converted.is_some() || self.check_micro_focus_dbcs_move(&from, &place, &node)?;
             let (from, place) = match &from {
-                _ if is_dbcs_move => (from.clone(), place),
+                _ if is_dbcs_move => (converted.unwrap_or_else(|| from.clone()), place),
                 Operand::Item(_) if from_group => (from.clone(), raw(&place)),
                 Operand::Item(p) if is_wide(&place.kind) && self.is_plain_group(p) => (from.clone(), raw(&place)),
                 // SIGNDISCARD of Micro Focus (GUID-FC4EC52A): the group is taken as an alphanumeric item.
@@ -784,13 +887,18 @@ impl Lowerer<'_> {
             if place.kind.is_national() {
                 self.check_characters(&from, &node)?;
             }
-            if let (Kind::Dbcs(None, _), Operand::Item(p)) = (&*place.kind, &from) {
+            if let (Kind::Dbcs(None, ..), Operand::Item(p)) = (&*place.kind, &from) {
                 if place.part.is_none() && p.part.is_none() && p.size < place.size {
                     let text = "as it is not known which spaces DBCS items have";
                     return error(&node, format!("not supported: moving the shorter {} to {}, {text}", p.name, place.name));
                 }
             }
-            let kind = |o: &Operand| if let Operand::Item(p) = o { Some(p.kind.clone()) } else { None };
+            // Literals only with the same bytes, as one converted for NCHAR has others.
+            let kind = |o: &Operand| match o {
+                Operand::Item(p) => (Some(p.kind.clone()), None),
+                Operand::Text(t) | Operand::Figurative(Figurative::All(t)) => (None, Some(t.clone())),
+                _ => (None, None),
+            };
             match moves.last_mut().filter(|m| kind(&m.0) == kind(&from)) {
                 Some(last) => last.1.push(place),
                 None => moves.push((from, vec![place])),
@@ -869,7 +977,7 @@ impl Lowerer<'_> {
             let (Some(first), "true") = (first, value.name().unwrap_or_default()) else { return unsupported(s) };
             let place = self.conditional_variable(target, i)?;
             // [MF] A DBCS literal or SPACE to an item of class DBCS, see `named_condition`.
-            if matches!(*place.kind, Kind::Dbcs(Some(_), _)) && (first.dbcs || matches!(first.low, Operand::Figurative(Figurative::Space))) {
+            if matches!(*place.kind, Kind::Dbcs(Some(_), ..)) && (first.dbcs || matches!(first.low, Operand::Figurative(Figurative::Space))) {
                 self.add(Operation::Move { from: first.low, to: vec![place] }, s);
                 return Ok(());
             }
@@ -1144,12 +1252,17 @@ impl Lowerer<'_> {
                 return error(s, format!("not supported: CORRESPONDING with {name}, which cannot be moved to the other one"));
             }
         }
-        // None of them is in a table which the group is not in.
-        let place = |name: &Name, program, item| {
+        // None of them is in a table which the group is not in. Each is named by its own name, not that of
+        // the group, for what is said about it.
+        let place = |name: &Name, program, item, own: &sem::Program| {
             let target = sem::Target { program, definition: Definition::Item(item) };
-            self.place_in(Some(target), &name.node, self.subscripts(&name.subscripts)?)
+            let place = self.place_in(Some(target), &name.node, self.subscripts(&name.subscripts)?)?;
+            Ok(match own.items[item].name.as_deref() {
+                Some(own) => Place { name: own.to_uppercase(), ..place },
+                None => place,
+            })
         };
-        pairs.into_iter().map(|(i, j)| Ok((place(&a, a_id, i)?, place(&b, b_id, j)?))).collect()
+        pairs.into_iter().map(|(i, j)| Ok((place(&a, a_id, i, a_in)?, place(&b, b_id, j, b_in)?))).collect()
     }
 
     /// ADD and SUBTRACT with CORRESPONDING. All are computed, also if one of them

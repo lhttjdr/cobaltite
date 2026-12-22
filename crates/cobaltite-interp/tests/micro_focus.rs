@@ -497,16 +497,15 @@ fn not_yet_supported() {
 }
 
 /// HRLHLHEDBC0N, HRLHLHEDBC0O: with USAGE NCHAR or JAPANESE, N, B, / and 0 are
-/// characters of two bytes, and SYNCHRONIZED is ignored. The items themselves are
-/// refused, as the code page of their characters is that of the locale, and no
-/// manual tells what MOVE makes of characters of one byte (HRLHLHEDBC0Y), nor which space of
-/// two bytes pads them (HRLHLHEDBC0T).
+/// characters of two bytes, and SYNCHRONIZED is ignored. Without the directive NCHAR the
+/// items themselves are refused, as it turns these extensions on (HRLHLHEDBC01, HRCDRHCDIR4J);
+/// with it they run, see `nchar2_usage_nchar_hrlhlhedbc0o` in `micro_focus_dbcs.rs`.
 #[test]
 fn nchar_items() {
     let data = "01 G.\n 05 A PIC X VALUE 'A'.\n 05 N PIC N(3) USAGE NCHAR SYNC.\n 05 J PIC N/N USAGE JAPANESE.\n\
                 05 B PIC X VALUE 'B'.\n01 H PIC X(3) VALUE 'xyz'.";
     check(data, "DISPLAY LENGTH OF G. MOVE H TO G. DISPLAY G.", "000000014\nxyz           \n");
-    refused(data, "MOVE N TO H.", "not supported: N has USAGE NCHAR: its characters of two bytes are in the code page of the locale");
+    refused(data, "MOVE N TO H.", "not supported: N has USAGE NCHAR, of the Micro Focus extensions for DBCS, which the directive NCHAR or JAPANESE turns on (HRLHLHEDBC01, HRCDRHCDIR4J)");
     refused(data, "MOVE 'A' TO J.", "not supported: J has USAGE JAPANESE");
     // THREAD-POINTER holds a thread handle, a cblt-pointer of the library routines (mtcblr of Server
     // Express 2.2, BKMTMTWRITS014 of Visual COBOL 8.0): 4 bytes, as an address.

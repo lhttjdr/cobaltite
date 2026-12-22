@@ -7,7 +7,7 @@ use num_traits::{Signed, ToPrimitive};
 
 use crate::charset;
 use crate::national::{narrow, national, national_figurative, widen};
-use crate::{Collation, DbcsForm, Decimal, Exact, Fault, Kind, Number, Signs, Repr, SignPlace};
+use crate::{Collation, DbcsForm, Decimal, Exact, Fault, Kind, NcharCode, Number, Signs, Repr, SignPlace};
 
 /// As many of them as are needed.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -167,11 +167,12 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
             target.copy_from_slice(&text);
         }
         // The bytes are moved as they are, and padded with DBCS spaces (HRLHLHDBCS16). SPACE is the
-        // only figurative constant which is a DBCS literal (HRLHLHDBCS01U777).
-        Kind::Dbcs(space, form) => {
+        // only figurative constant which is a DBCS literal (HRLHLHDBCS01U777). To an item of class NCHAR
+        // an alphanumeric or alphabetic item has its characters of one byte converted (HRLHLHEDBC0Y G1, G4).
+        Kind::Dbcs(space, form, code) => {
             // The positions of characters: all of them, or the G and N of an edited item.
             let length = match form {
-                DbcsForm::Edited(b) => 2 * b.iter().filter(|&&b| !b).count(),
+                DbcsForm::Edited(b) => 2 * b.iter().filter(|b| b.is_none()).count(),
                 _ => target.len(),
             };
             let mut data = vec![0; length];
@@ -186,7 +187,10 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
                 }
                 (Source::Figurative(_), _) => return Err(Fault::DbcsSpace),
                 _ => {
-                    let text = source.characters(length)?;
+                    let text = match (source, code, space) {
+                        (Source::Item(Kind::Text | Kind::RightText, bytes), Some(code), Some(space)) => Cow::Owned(nchar_converted(bytes, *space, *code, length)?),
+                        _ => source.characters(length)?,
+                    };
                     let n = text.len().min(length);
                     let spaces = length - n;
                     // JUSTIFIED: on the right, cut on the left (HRLHLHDBCS0S).
@@ -200,11 +204,14 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
                 }
             }
             match (form, space) {
-                // A B is a DBCS space (HRLHLHDBCS0T).
-                (DbcsForm::Edited(b), Some(space)) => {
+                // A B is a DBCS space (HRLHLHDBCS0T); B, / and 0 of NCHAR-EDITED are their characters (HRLHLHEDBC0N).
+                (DbcsForm::Edited(b), Some(_)) => {
                     let mut characters = data.chunks_exact(2);
-                    for (c, &is_b) in target.chunks_exact_mut(2).zip(b) {
-                        c.copy_from_slice(if is_b { space } else { characters.next().expect("a character for each G") });
+                    for (c, put) in target.chunks_exact_mut(2).zip(b) {
+                        c.copy_from_slice(match put {
+                            Some(put) => put,
+                            None => characters.next().expect("a character for each G"),
+                        });
                     }
                 }
                 (DbcsForm::Edited(_), None) => return Err(Fault::DbcsSpace),
@@ -230,6 +237,47 @@ fn fill_dbcs(target: &mut [u8], space: [u8; 2]) -> Result<(), Fault> {
     }
     target.chunks_exact_mut(2).for_each(|c| c.copy_from_slice(&space));
     Ok(())
+}
+
+/// [MF] The characters of an alphanumeric or alphabetic item, or literal, as an item of class NCHAR gets
+/// them, as far as the first `length` bytes: "DBCS characters in the source are moved unchanged", and "the
+/// single-byte characters in the source are converted into the equivalent double-byte characters"
+/// (HRLHLHEDBC0Y G1, G4). The only such character with a rule is the space, x"20", which becomes one DBCS
+/// space with NCHAR"2" (HRCDRHCDIR4J), the space of the item (HRCDRHCDIR2J). Any other is a fault, as no
+/// manual of any edition has the table (docs/evidence.md), and so is the first byte of a DBCS character
+/// without a byte which ends it. What is cut off is not converted.
+pub fn nchar_converted(bytes: &[u8], space: [u8; 2], code: NcharCode, length: usize) -> Result<Vec<u8>, Fault> {
+    let mut out = Vec::with_capacity(length);
+    let mut i = 0;
+    while i < bytes.len() && out.len() < length {
+        let b = bytes[i];
+        if b == b' ' {
+            out.extend_from_slice(&space);
+            i += 1;
+        } else if code.is_lead(b) {
+            match bytes.get(i + 1) {
+                Some(&t) if code.is_trail(t) => out.extend_from_slice(&[b, t]),
+                _ => return Err(Fault::NcharHalfCharacter),
+            }
+            i += 2;
+        } else if code == NcharCode::Euc && b == 0x8E {
+            // A katakana of half width, two bytes in EUC.
+            return Err(match bytes.get(i + 1) {
+                Some(&t @ 0xA1..=0xDF) => Fault::NcharEucKatakana(t),
+                _ => Fault::NcharHalfCharacter,
+            });
+        } else if code == NcharCode::Euc && b == 0x8F {
+            // A character of three bytes in EUC (JIS X 0212).
+            return Err(match (bytes.get(i + 1), bytes.get(i + 2)) {
+                (Some(&s), Some(&t)) if code.is_trail(s) && code.is_trail(t) => Fault::NcharEucThreeBytes([s, t]),
+                _ => Fault::NcharHalfCharacter,
+            });
+        } else {
+            return Err(Fault::NcharSingleByte(b));
+        }
+    }
+    out.truncate(length);
+    Ok(out)
 }
 
 /// Compares with an item of DBCS characters whose space is known, by the bytes, the shorter
@@ -295,10 +343,10 @@ pub fn compare(a: Source, b: Source, collation: Option<&Collation>) -> Result<Or
     if a.is_national() || b.is_national() {
         return compare_national(a, b);
     }
-    if let Some(space) = [a, b].iter().find_map(|s| if let Source::Item(Kind::Dbcs(Some(space), _), _) = s { Some(*space) } else { None }) {
+    if let Some(space) = [a, b].iter().find_map(|s| if let Source::Item(Kind::Dbcs(Some(space), ..), _) = s { Some(*space) } else { None }) {
         return compare_dbcs(a, b, space);
     }
-    if let (Source::Item(Kind::Dbcs(None, _), a), Source::Item(Kind::Dbcs(None, _), b)) = (a, b) {
+    if let (Source::Item(Kind::Dbcs(None, ..), a), Source::Item(Kind::Dbcs(None, ..), b)) = (a, b) {
         return if a.len() == b.len() { Ok(a.cmp(b)) } else { Err(Fault::DbcsSpace) };
     }
     let (a, b) = match (a, b) {
@@ -553,6 +601,42 @@ mod tests {
         assert_eq!(moved(&Kind::RightText, 5, Source::Text(b"ABCDEFG")), b"CDEFG");
         assert_eq!(moved(&N, 3, Source::Text(b"1234")), b"234");
         assert_eq!(moved(&Kind::Text, 5, Source::Figurative(&Figurative::All(b"AB".to_vec()))), b"ABABA");
+    }
+
+    /// [MF] HRLHLHEDBC0Y G1, G4: to an item of class NCHAR an alphanumeric item has its DBCS characters moved
+    /// unchanged and its spaces made DBCS spaces (HRCDRHCDIR4J, NCHAR"2"); padded with DBCS spaces, cut on the
+    /// right. Any other character of one byte, whose "equivalent double-byte character" no manual gives, and the
+    /// first byte of a DBCS character alone are faults. NCHAR-EDITED puts in its B, / and 0 (HRLHLHEDBC0N).
+    #[test]
+    fn nchar_converting_move_hrlhlhedbc0y() {
+        let (sjis, euc) = ([0x81, 0x40], [0xA1, 0xA1]);
+        let nchar = |space, form, code| Kind::Dbcs(Some(space), form, Some(code));
+        let to = nchar(sjis, DbcsForm::Left, NcharCode::ShiftJis);
+        let x = Kind::Text;
+        assert_eq!(moved(&to, 8, Source::Item(&x, b"\x93\xFA \x96\x7B")), b"\x93\xFA\x81\x40\x96\x7B\x81\x40");
+        assert_eq!(moved(&to, 4, Source::Item(&x, b"\x93\xFA\x96\x7B\x82\xA0")), b"\x93\xFA\x96\x7B");
+        // What is cut off is not converted.
+        assert_eq!(moved(&to, 2, Source::Item(&x, b"  ab")), b"\x81\x40");
+        let euc_to = nchar(euc, DbcsForm::Left, NcharCode::Euc);
+        assert_eq!(moved(&euc_to, 6, Source::Item(&x, b"\xC6\xFC ")), b"\xC6\xFC\xA1\xA1\xA1\xA1");
+        // NODBSPACE: the DBCS space is x"2020" (HRCDRHCDIR2J).
+        assert_eq!(moved(&nchar(*b"  ", DbcsForm::Left, NcharCode::ShiftJis), 4, Source::Item(&x, b" ")), b"    ");
+        let fault = |kind: &Kind, size: usize, bytes: &[u8]| move_to(kind, &mut vec![0; size], Source::Item(&Kind::Text, bytes)).unwrap_err();
+        assert_eq!(fault(&to, 4, b"a"), Fault::NcharSingleByte(b'a'));
+        // Half-width katakana of Shift JIS (one byte) and of EUC (x"8E" and a byte), and a character of three
+        // bytes of EUC (x"8F"): none is a DBCS character, and each is told with its size.
+        assert_eq!(fault(&to, 4, b"\xB1"), Fault::NcharSingleByte(0xB1));
+        assert_eq!(fault(&euc_to, 4, b"\x8E\xB1"), Fault::NcharEucKatakana(0xB1));
+        assert_eq!(fault(&euc_to, 4, b"\x8F\xB0\xA1"), Fault::NcharEucThreeBytes([0xB0, 0xA1]));
+        assert_eq!(fault(&euc_to, 4, b"\x8E"), Fault::NcharHalfCharacter);
+        assert_eq!(fault(&to, 4, b"\x93"), Fault::NcharHalfCharacter);
+        assert_eq!(fault(&to, 4, b"\x93\x20"), Fault::NcharHalfCharacter);
+        // The bytes of an NCHAR item and of a literal are moved unchanged.
+        assert_eq!(moved(&to, 4, Source::Item(&to, b"\x93\xFA")), b"\x93\xFA\x81\x40");
+        assert_eq!(moved(&to, 4, Source::Text(b"\x93\xFA")), b"\x93\xFA\x81\x40");
+        // NCHAR-EDITED: N/N0 in Shift JIS has no "/" (its x"851E" is no DBCS character), so here NBN0.
+        let edited = nchar(sjis, DbcsForm::Edited(vec![None, Some(sjis), None, Some([0x82, 0x4F])]), NcharCode::ShiftJis);
+        assert_eq!(moved(&edited, 8, Source::Item(&x, b"\x93\xFA")), b"\x93\xFA\x81\x40\x81\x40\x82\x4F");
     }
 
     #[test]
