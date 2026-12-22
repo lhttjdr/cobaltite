@@ -4282,6 +4282,10 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
 - `RTNCODE-TYPE"COMP5"` of Micro Focus (GUID-A34A0AD2 of Visual COBOL 11.0) makes `RETURN-CODE` `COMP-5` in the size
   which `RTNCODE-SIZE` gives, so that with `RTNCODE-SIZE"2"` it holds what 2 bytes do with `TRUNC` too; `"COMP"` is
   the default. The page says it is for native COBOL only, so Java refuses `"COMP5"`.
+- `SORT-RETURN` of Micro Focus is `PIC S9(4) COMP` whatever size `RETURN-CODE` has: with `TRUNC` it holds 4 digits, without `TRUNC` what its 2 bytes do. This holds in the interpreter and in compiled programs; Java refuses `SORT-RETURN`.
+  - Sources: HRLHLHCLANU020 of Visual COBOL 3.0 to 11.0 and Enterprise Developer 2.1 to 11.0, and lrclan of Net Express 3.0 to 4.0, Mainframe Express 2.5 SP1 and 3.0 and Object COBOL 4.1.
+  - Note 5 of that page, on `XOPEN`, `RTNCODE-SIZE` and `RTNCODE-TYPE`, is on `RETURN-CODE` alone.
+  - Tests: `sort_return_is_s9_4_comp_hrlhlhclanu020` in `crates/cobaltite-interp/tests/micro_focus.rs` and `sort-return-mf` in `apps/cobaltite-cli/tests/compile`.
 - `TRUNCCOPY` cuts the names of copybooks in `COPY` to its length, from 8 to 255 (HRCDRHCDIR9A of Visual COBOL 11.0,
   cyadir of Object COBOL 4.1); the dialects of IBM set `TRUNCCOPY"8"`, the others `NOTRUNCCOPY`, the default. The
   pages do not tell whether a literal, which can have a folder and an extension, is cut, so `COPY` with a longer

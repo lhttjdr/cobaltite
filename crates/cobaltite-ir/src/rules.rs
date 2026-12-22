@@ -22,6 +22,21 @@ pub(crate) fn return_code(rules: &Rules, is_comp5: bool) -> Number {
     Number { repr, ..Number::counter(digits) }
 }
 
+/// How SORT-RETURN is kept. For Micro Focus it is S9(4) COMP whatever size RETURN-CODE has
+/// (HRLHLHCLANU020, and lrclan of Net Express 3.0 to 4.0, Mainframe Express 2.5 and 3.0, Object COBOL
+/// 4.1): note 5 of the page, on XOPEN, RTNCODE-SIZE and RTNCODE-TYPE, is on RETURN-CODE alone. As
+/// COMP it holds 4 digits with TRUNC, without TRUNC what its 2 bytes do. The others keep it as
+/// RETURN-CODE.
+pub(crate) fn sort_return(rules: &Rules, is_comp5: bool) -> Number {
+    match rules.surroundings {
+        Surroundings::MicroFocus => {
+            let repr = if rules.cuts_binaries { Repr::Binary } else { Repr::WholeBinary };
+            Number { repr, ..Number::counter(4) }
+        }
+        _ => return_code(rules, is_comp5),
+    }
+}
+
 pub use cobaltite_runtime::statements::style;
 
 /// How many digits an intermediate result can have where they count.

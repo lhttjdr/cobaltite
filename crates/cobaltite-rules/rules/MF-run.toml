@@ -74,7 +74,9 @@ data-without-value = 32
 separate-signs-without-value = "as-others"
 # (HRLHLHPDF40G)
 max-digits = 38
-# S9(9) COMP, as RTNCODE-SIZE is 4 (HRCDRHCDIR5S). SORT-RETURN is only S9(4).
+# S9(9) COMP, as RTNCODE-SIZE is 4 (HRCDRHCDIR5S). SORT-RETURN is S9(4) COMP whatever this is
+# (HRLHLHCLANU020, whose note 5 on the size is on RETURN-CODE alone): see sort_return in
+# crates/cobaltite-ir/src/rules.rs. From a manual.
 return-code = "s9(9)-comp-5"
 # TRUNC"ANSI" (HRCDRHCDIR73).
 binary = "picture"

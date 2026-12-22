@@ -3045,6 +3045,10 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
   - システムが 8 バイトから何を受け取るか：[semantic-rules.md](semantic-rules.md) の実行ステータスを参照。
   - テスト：`crates/cobaltite-interp/tests/micro_focus.rs` と `crates/cobaltite-java/tests/micro_focus.rs` の `return_code_of_eight_bytes_hrcdrhcdir5s`、後者の `return_codes_of_other_sizes_hrcdrhcdir5s`、`apps/cobaltite-cli/tests/compile` の `return-code-8-mf` と `return-code-8-area-4-mf`。
 - Micro Focus の `RTNCODE-TYPE"COMP5"`（Visual COBOL 11.0 の GUID-A34A0AD2）は、`RETURN-CODE` を `RTNCODE-SIZE` が示す大きさの `COMP-5` にします。そのため `RTNCODE-SIZE"2"` では、`TRUNC` があっても 2 バイトに入る値を保持します。`"COMP"` がデフォルトです。ページはネイティブ COBOL だけのものとしているので、Java は `"COMP5"` を拒否します。
+- Micro Focus の `SORT-RETURN` は、`RETURN-CODE` の大きさにかかわらず `PIC S9(4) COMP` です。`TRUNC` では 4 桁を、`TRUNC` なしでは 2 バイトに入る値を保持します。インタプリタでもコンパイルしたプログラムでも同じで、Java は `SORT-RETURN` を拒否します。
+  - 出典：Visual COBOL 3.0 から 11.0 と Enterprise Developer 2.1 から 11.0 の HRLHLHCLANU020、Net Express 3.0 から 4.0、Mainframe Express 2.5 SP1 と 3.0、Object COBOL 4.1 の lrclan。
+  - このページの注 5（`XOPEN`、`RTNCODE-SIZE`、`RTNCODE-TYPE`）は `RETURN-CODE` だけのものです。
+  - テスト：`crates/cobaltite-interp/tests/micro_focus.rs` の `sort_return_is_s9_4_comp_hrlhlhclanu020` と、`apps/cobaltite-cli/tests/compile` の `sort-return-mf`。
 - `TRUNCCOPY` は `COPY` のコピーブック名をその長さ（8 から 255）に切り詰めます（Visual COBOL 11.0 の HRCDRHCDIR9A、Object COBOL 4.1 の cyadir）。IBM の方言は `TRUNCCOPY"8"` を、その他はデフォルトの `NOTRUNCCOPY` を設定します。フォルダーと拡張子を含みうるリテラルも切り詰めるかどうかはページに書かれていないので、それより長いリテラルを持つ `COPY` は拒否します。Object COBOL 4.1 は `++INCLUDE` の名前も切り詰めます。これは `TRUNCINC` が行います（`LIBRARIAN` と `PANVALET` を参照）。
 - `COPYEXT` は、拡張子のない名前に対して `COPY` が順に試す拡張子を指定し、試すのはそれだけです。`""` は拡張子なしを表します（Visual COBOL 11.0 の HRCDRHCDIR27）。拡張子のある名前はそのファイルの名前です。
   - 既定値は Windows では `"cbl,CPY"`、UNIX では `",cbl,cpy"` なので、規則の `platform` から取ります（semantic-rules.md を参照）。それがなければ、たとえば 1 つのフォルダーに `BARE` と `BARE.cpy` があるときのように、両者が別のファイルを取る場合はそのコピーブックを拒否します。

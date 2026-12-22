@@ -450,7 +450,8 @@ fn unknown_rules() {
     refused(data, "DISPLAY -1.5.", "DISPLAY of a literal");
     // The DISPLAY does not have this phrase.
     check(data, "CALL 'NONE' ON EXCEPTION DISPLAY 'NO' NOT ON EXCEPTION DISPLAY 'YES' END-CALL.", "NO\n");
-    refused(data, "DISPLAY 'A'.\nEND PROGRAM T.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. U.\nPROCEDURE DIVISION.\n    DISPLAY SORT-RETURN.", "SORT-RETURN");
+    // SORT-RETURN is S9(4) COMP (HRLHLHCLANU020), which is shown as other COMP items are.
+    check(data, "DISPLAY SORT-RETURN.", "+0000\n");
 }
 
 /// Not guessed.
@@ -2145,6 +2146,23 @@ fn size_of_return_code() {
     };
     assert_eq!(run(""), "BACK\n");
     assert!(run("RTNCODESIZE\"2\"").contains("MAIN calls SUB, whose RETURN-CODE has 2 bytes and its own 4"), "{}", run("RTNCODESIZE\"2\""));
+}
+
+/// SORT-RETURN is S9(4) COMP (HRLHLHCLANU020, lrclan of Net Express 3.0): with TRUNC it holds 4
+/// digits, without TRUNC what its 2 bytes do. Note 5 of the page, on XOPEN, RTNCODE-SIZE and
+/// RTNCODE-TYPE, is on RETURN-CODE alone, so these do not change it.
+#[test]
+fn sort_return_is_s9_4_comp_hrlhlhclanu020() {
+    let procedure = "    MOVE 12345 TO SORT-RETURN RETURN-CODE\n    ADD 1 TO SORT-RETURN RETURN-CODE\n    DISPLAY SORT-RETURN\n    \
+                     IF SORT-RETURN = 12346 DISPLAY 'ALL'\n    ELSE DISPLAY 'CUT' END-IF\n    DISPLAY RETURN-CODE\n    MOVE 0 TO RETURN-CODE";
+    let execute = |set: &str| shown(lowered_as(&fixed(set, "01 X PIC X.", procedure), SourceFormat::FIXED, None));
+    assert_eq!(execute(""), "+2346\nCUT\n+000012346\n");
+    assert_eq!(execute("RTNCODESIZE\"4\""), "+2346\nCUT\n+000012346\n");
+    assert_eq!(execute("RTNCODESIZE\"8\""), "+2346\nCUT\n+000000000000012346\n");
+    assert_eq!(execute("XOPEN"), "+2346\nCUT\n+000012346\n");
+    assert_eq!(execute("RTNCODETYPE\"COMP5\""), "+2346\nCUT\n+000012346\n");
+    // Without TRUNC: what 2 bytes hold.
+    assert_eq!(execute("NOTRUNC"), "+12346\nALL\n+000012346\n");
 }
 
 /// RTNCODE-SIZE"8" (HRCDRHCDIR5S of Visual COBOL 5.0 to 11.0): RETURN-CODE is PIC S9(18) COMP in 8 bytes. P64

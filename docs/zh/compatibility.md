@@ -3034,6 +3034,10 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
   - 系统从 8 字节中得到什么：见 [semantic-rules.md](semantic-rules.md) 中的运行状态。
   - 测试：`crates/cobaltite-interp/tests/micro_focus.rs` 和 `crates/cobaltite-java/tests/micro_focus.rs` 中的 `return_code_of_eight_bytes_hrcdrhcdir5s`，后者中的 `return_codes_of_other_sizes_hrcdrhcdir5s`，以及 `apps/cobaltite-cli/tests/compile` 中的 `return-code-8-mf` 和 `return-code-8-area-4-mf`。
 - Micro Focus 的 `RTNCODE-TYPE"COMP5"`（Visual COBOL 11.0 的 GUID-A34A0AD2）使 `RETURN-CODE` 成为 `RTNCODE-SIZE` 所给大小的 `COMP-5`，因此用 `RTNCODE-SIZE"2"` 时，即使有 `TRUNC` 它也容纳 2 个字节所能容纳的值；`"COMP"` 是默认值。页面说它只用于原生 COBOL，所以 Java 拒绝 `"COMP5"`。
+- Micro Focus 的 `SORT-RETURN` 不论 `RETURN-CODE` 多大都是 `PIC S9(4) COMP`：有 `TRUNC` 时容纳 4 位数字，没有 `TRUNC` 时容纳 2 个字节所能容纳的值。解释器和编译后的程序都如此；Java 拒绝 `SORT-RETURN`。
+  - 来源：Visual COBOL 3.0 至 11.0 和 Enterprise Developer 2.1 至 11.0 的 HRLHLHCLANU020，以及 Net Express 3.0 至 4.0、Mainframe Express 2.5 SP1 和 3.0、Object COBOL 4.1 的 lrclan。
+  - 该页关于 `XOPEN`、`RTNCODE-SIZE` 和 `RTNCODE-TYPE` 的注 5 只针对 `RETURN-CODE`。
+  - 测试：`crates/cobaltite-interp/tests/micro_focus.rs` 中的 `sort_return_is_s9_4_comp_hrlhlhclanu020`，以及 `apps/cobaltite-cli/tests/compile` 中的 `sort-return-mf`。
 - `TRUNCCOPY` 把 `COPY` 中副本的名称截到它的长度，取值 8 到 255（Visual COBOL 11.0 的 HRCDRHCDIR9A，Object COBOL 4.1 的 cyadir）；IBM 的方言设定 `TRUNCCOPY"8"`，其他方言设定默认的 `NOTRUNCCOPY`。这些页面没有说明文字（它可以带文件夹和扩展名）是否也被截断，所以带更长文字的 `COPY` 会被拒绝。Object COBOL 4.1 也截断 `++INCLUDE` 的名称，这由 `TRUNCINC` 完成（见 `LIBRARIAN` 和 `PANVALET`）。
 - `COPYEXT` 给出 `COPY` 对不带扩展名的名称依次尝试的扩展名，只试这些，`""` 表示没有扩展名（Visual COBOL 11.0 的 HRCDRHCDIR27）；带扩展名的名称就是该文件的名称。
   - 它的默认值在 Windows 上是 `"cbl,CPY"`，在 UNIX 上是 `",cbl,cpy"`，所以取自规则的 `platform`（见 semantic-rules.md）；没有它时，若两者会取不同的文件，例如同一文件夹中有 `BARE` 和 `BARE.cpy`，该副本会被拒绝。
