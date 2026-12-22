@@ -191,16 +191,25 @@ impl CobaltiteBackend {
 
     /// Parses text as the contents of `path` and keeps the parse.
     pub fn parse_text(&self, path: &str, text: String, settings: &ParserSettings) -> Result<ParseResult, ApiError> {
-        self.parse_read(path, text, Vec::new(), settings)
+        self.parse_kept(path, text, None, settings)
     }
 
     /// As [`CobaltiteBackend::parse_text`], for text read with [`session::read_source_checked`]:
-    /// `bad` are its bytes which were no character of the encoding, which the messages tell.
-    pub fn parse_read(&self, path: &str, text: String, bad: Vec<cobaltite_core::util::BadSourceBytes>, settings: &ParserSettings) -> Result<ParseResult, ApiError> {
+    /// `read` is what reading found of its bytes: the bad ones, which the messages tell, and the codes of the
+    /// characters with more than one.
+    pub fn parse_read(&self, path: &str, text: String, read: cobaltite_core::util::ReadBytes, settings: &ParserSettings) -> Result<ParseResult, ApiError> {
+        self.parse_kept(path, text, Some(read), settings)
+    }
+
+    /// Parses and keeps the parse; `read` for text read from the file.
+    fn parse_kept(&self, path: &str, text: String, read: Option<cobaltite_core::util::ReadBytes>, settings: &ParserSettings) -> Result<ParseResult, ApiError> {
         let path = path.to_string();
         let settings = settings.clone();
         self.main.call(move |w| {
-            let parsed = w.session.parse_read(&path, text, bad, &settings)?;
+            let parsed = match read {
+                Some(read) => w.session.parse_read(&path, text, read, &settings)?,
+                None => w.session.parse_text(&path, text, &settings)?,
+            };
             w.next_id += 1;
             let id = w.next_id;
             w.parses.insert(id, parsed.retained);

@@ -341,17 +341,99 @@ impl std::fmt::Display for BadSourceBytes {
     }
 }
 
+/// What reading a source found of its bytes which its text does not tell: the bytes which are no
+/// character of the encoding, and the codes of the characters which the encoding has more than one
+/// code for ([`crate::sources::CharCodes`]).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ReadBytes {
+    pub bad: Vec<BadSourceBytes>,
+    pub codes: crate::sources::CharCodes,
+}
+
 /// Reads a source file as [`read_source_file_with`] does, to the same text, and gives also the
-/// bytes which are no character of the configured [`source_encoding`], with lines and columns.
-pub fn read_source_file_checked(path: impl AsRef<std::path::Path>, cuts_ctrl_z: bool) -> std::io::Result<(String, Vec<BadSourceBytes>)> {
+/// bytes which are no character of the configured [`source_encoding`], with lines and columns, and
+/// the codes of its characters which the encoding has more than one code for, by their places in
+/// the text.
+pub fn read_source_file_checked(path: impl AsRef<std::path::Path>, cuts_ctrl_z: bool) -> std::io::Result<(String, ReadBytes)> {
     crate::inputs::file(path.as_ref());
     let bytes = std::fs::read(path)?;
     let text = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes);
     let mark = bytes.len() - text.len();
     let end = if cuts_ctrl_z { end_of_text(text) } else { text.len() };
-    let (decoded, bad) = decode_placed(&text[..end], source_encoding().as_deref());
+    let encoding = source_encoding();
+    let (decoded, bad, codes) = decode_kept(&text[..end], encoding.as_deref());
     let placed = place_bad_bytes(&decoded, bad, mark);
-    Ok((decoded, placed))
+    Ok((decoded, ReadBytes { bad: placed, codes: crate::sources::CharCodes::new(encoding.as_deref(), codes) }))
+}
+
+/// The places (in characters from 1) and bytes of the characters of the input which more than one
+/// sequence of bytes of the encoding stands for ([`ambiguous`]).
+type Codes = Vec<(i32, Box<[u8]>)>;
+
+/// Decodes as [`decode_placed`] does, to the same text and bad bytes, and gives also the codes of
+/// [`ambiguous`] characters. Only an encoding of the WHATWG standard other than UTF-8 has such
+/// characters; the input is read a second time, a byte at a time, only if its text has one.
+fn decode_kept(bytes: &[u8], encoding: Option<&str>) -> (String, Vec<(BadBytes, usize)>, Codes) {
+    let (text, bad) = decode_placed(bytes, encoding);
+    let name = encoding.map(normalized).unwrap_or_default();
+    let e = match encoding.and_then(for_label) {
+        Some(e) if e != encoding_rs::UTF_8 && !is_latin_1(&name) && !is_ascii(&name) => e,
+        _ => return (text, bad, Vec::new()),
+    };
+    let twice = ambiguous(e);
+    if twice.is_empty() || !text.chars().any(|c| twice.contains(&c)) {
+        return (text, bad, Vec::new());
+    }
+    decode_codes_whatwg(bytes, e, &twice)
+}
+
+/// As [`decode_placed_whatwg`], to the same text and bad bytes (a decoder of the standard gives the
+/// same however its input is cut), with the bytes of each character of `twice`: the decoder is
+/// given one byte at a time, so that the bytes since the last character it gave are those of the
+/// next one. Where one byte ends more than one character (Big5 has codes for two), the bytes of
+/// each are not known, and those of `twice` among them are recorded with none.
+fn decode_codes_whatwg(bytes: &[u8], encoding: &'static encoding_rs::Encoding, twice: &HashSet<char>) -> (String, Vec<(BadBytes, usize)>, Codes) {
+    let mut decoder = encoding.new_decoder_without_bom_handling();
+    let (mut text, mut bad, mut codes) = (String::with_capacity(bytes.len() * 3 / 2), Vec::new(), Vec::new());
+    // Characters in `text`; the first byte of the next one; bytes which the decoder took.
+    let (mut chars, mut from, mut at) = (0usize, 0usize, 0usize);
+    loop {
+        let last = at == bytes.len();
+        text.reserve(16);
+        let before = text.len();
+        let (result, read) = decoder.decode_to_string_without_replacement(&bytes[at..(at + 1).min(bytes.len())], &mut text, last);
+        at += read;
+        let given = text[before..].chars().count();
+        let first = chars + 1;
+        chars += given;
+        match result {
+            encoding_rs::DecoderResult::InputEmpty | encoding_rs::DecoderResult::OutputFull => {
+                let new = &text[before..];
+                for (i, _) in new.chars().enumerate().filter(|(_, c)| twice.contains(c)) {
+                    let code: Box<[u8]> = if given == 1 { bytes[from..at].into() } else { Box::new([]) };
+                    codes.push((i32::try_from(first + i).unwrap_or(i32::MAX), code));
+                }
+                if given > 0 {
+                    from = at;
+                }
+                if last && matches!(result, encoding_rs::DecoderResult::InputEmpty) {
+                    return (text, bad, codes);
+                }
+            }
+            encoding_rs::DecoderResult::Malformed(length, after) => {
+                // As decode_placed_whatwg: `length` bad bytes, then `after` bytes taken beyond them.
+                for (i, _) in text[before..].chars().enumerate().filter(|(_, c)| twice.contains(c)) {
+                    codes.push((i32::try_from(first + i).unwrap_or(i32::MAX), Box::new([])));
+                }
+                let end = at - after as usize;
+                let offset = end - length as usize;
+                bad.push((BadBytes { offset, bytes: bytes[offset..end].to_vec() }, text.len()));
+                text.push('\u{FFFD}');
+                chars += 1;
+                from = end;
+            }
+        }
+    }
 }
 
 /// The lines and columns of the bad bytes from the indexes of their U+FFFD in the text.
@@ -721,7 +803,7 @@ mod tests {
             assert_eq!(checked.0, read_source_file_with(&path, cuts).unwrap());
             set_thread_source_encoding(None).unwrap();
             std::fs::remove_file(&path).unwrap();
-            checked.1.into_iter().map(|b| (b.to_string(), b.bad.offset)).collect::<Vec<_>>()
+            checked.1.bad.into_iter().map(|b| (b.to_string(), b.bad.offset)).collect::<Vec<_>>()
         };
         let place = |s: &str, offset: usize| (s.to_string(), offset);
         assert_eq!(read(b"\xef\xbb\xbfAB\xff\r\n\xef\xbf\xbdC\xfe\rD\n\xc3", None, true), [place("1:3: bytes X'FF'", 5), place("2:3: bytes X'FE'", 12), place("4:1: bytes X'C3'", 16)]);
@@ -775,6 +857,112 @@ mod tests {
         assert!(three.len() == 3 && three[2].0 == 3 && three[2].1.is_some(), "{three:?}");
         assert_eq!(of("表/x".as_bytes(), None), [(3, Some('表')), (1, Some('/')), (1, Some('x'))]);
         assert_eq!(of(b"\xE8\xA1", None), [(1, None), (1, None)]);
+    }
+
+    /// Reads bytes as a file in an encoding: its text and what reading found.
+    fn read_as(name: &str, content: &[u8], encoding: Option<&str>) -> (String, ReadBytes) {
+        let path = std::env::temp_dir().join(format!("cobaltite-codes-{name}-{}", std::process::id()));
+        std::fs::write(&path, content).unwrap();
+        set_thread_source_encoding(encoding).unwrap();
+        let read = read_source_file_checked(&path, true).unwrap();
+        assert_eq!(read.0, read_source_file_with(&path, true).unwrap());
+        set_thread_source_encoding(None).unwrap();
+        std::fs::remove_file(&path).unwrap();
+        read
+    }
+
+    fn codes(read: &ReadBytes) -> Vec<(i32, Vec<u8>)> {
+        read.codes.iter().map(|(at, b)| (at, b.to_vec())).collect()
+    }
+
+    /// Shift_JIS (CP932) has two codes for ≒, X'8790' (NEC row 13) and X'81E0' (JIS X 0208); two for
+    /// 纊, X'ED40' (NEC-selected IBM extension) and X'FA5C' (IBM extension); three for ￢, X'81CA',
+    /// X'EEF9' and X'FA54'. The reader records the code of each by its place, the one which encoding
+    /// back gives too, and no other character (T0273, T0281: two codes are two characters).
+    #[test]
+    fn two_codes_of_shift_jis_are_recorded() {
+        let (text, read) = read_as("sjis", b"A\x87\x90B\x81\xE0\r\n\xED\x40\xFA\x5C\x81\xCA\xEE\xF9\xFA\x54\x82\xA0", Some("Shift_JIS"));
+        assert_eq!(text, "A\u{2252}B\u{2252}\r\n\u{7E8A}\u{7E8A}\u{FFE2}\u{FFE2}\u{FFE2}\u{3042}");
+        let want: Vec<(i32, Vec<u8>)> = vec![
+            (2, vec![0x87, 0x90]),
+            (4, vec![0x81, 0xE0]),
+            (7, vec![0xED, 0x40]),
+            (8, vec![0xFA, 0x5C]),
+            (9, vec![0x81, 0xCA]),
+            (10, vec![0xEE, 0xF9]),
+            (11, vec![0xFA, 0x54]),
+        ];
+        assert_eq!(codes(&read), want);
+        assert_eq!(read.codes.encoding(), Some("Shift_JIS"));
+        assert_eq!(read.codes.bytes_at(2), Some(&[0x87, 0x90][..]));
+        assert_eq!(read.codes.bytes_at(3), None);
+        assert!(!read.codes.is_recorded(12));
+        assert_eq!(read.codes.within(4, 8).map(|(at, _)| at).collect::<Vec<_>>(), [4, 7, 8]);
+        // CP932 is the same encoding.
+        assert_eq!(codes(&read_as("cp932", b"\x87\x90\x81\xE0", Some("cp932")).1), [(1, vec![0x87, 0x90]), (2, vec![0x81, 0xE0])]);
+    }
+
+    /// Bytes which are no character keep their places: each is one U+FFFD, a first byte before
+    /// ASCII is one by itself and the ASCII is read again, and a first byte at the end is one.
+    #[test]
+    fn two_codes_after_bad_bytes() {
+        let (text, read) = read_as("sjis-bad", b"\xA0\x87\x90\x81\xFD\x81\xE0\x87 \xED\x40\xFA", Some("Shift_JIS"));
+        assert_eq!(text, "\u{FFFD}\u{2252}\u{FFFD}\u{2252}\u{FFFD} \u{7E8A}\u{FFFD}");
+        assert_eq!(codes(&read), [(2, vec![0x87, 0x90]), (4, vec![0x81, 0xE0]), (7, vec![0xED, 0x40])]);
+        let bad: Vec<_> = read.bad.iter().map(|b| (b.column, b.bad.hex())).collect();
+        assert_eq!(bad, [(1, "A0".to_string()), (3, "81FD".to_string()), (5, "87".to_string()), (8, "FA".to_string())]);
+    }
+
+    /// EUC-JP has characters in JIS X 0208 (two bytes) which JIS X 0212 (three bytes, X'8F' first)
+    /// has too; encoding_rs reads both. Both codes are recorded.
+    #[test]
+    fn two_codes_of_euc_jp_are_recorded() {
+        let e = encoding_rs::EUC_JP;
+        let (&c, _) = lengths_of_duplicates(e).iter().find(|(_, lengths)| **lengths == (2, 3)).expect("a character of JIS X 0208 and JIS X 0212");
+        let decodes_to = |bytes: &[u8]| e.decode_without_bom_handling_and_without_replacement(bytes).is_some_and(|t| t.chars().eq([c]));
+        let two = (0xA1..=0xFEu8).flat_map(|a| (0xA1..=0xFEu8).map(move |b| vec![a, b])).find(|b| decodes_to(b)).unwrap();
+        let three = (0xA1..=0xFEu8).flat_map(|a| (0xA1..=0xFEu8).map(move |b| vec![0x8F, a, b])).find(|b| decodes_to(b)).unwrap();
+        let content = [&b"X"[..], &three, &two, b"\n"].concat();
+        let (text, read) = read_as("euc", &content, Some("EUC-JP"));
+        assert_eq!(text, format!("X{c}{c}\n"));
+        assert_eq!(codes(&read), [(2, three), (3, two)]);
+    }
+
+    /// Nothing is recorded where an encoding has one code for each character, or the text has none
+    /// with two.
+    #[test]
+    fn no_codes_without_two_codes() {
+        assert!(read_as("utf8", "\u{2252}\u{7E8A}".as_bytes(), None).1.codes.is_empty());
+        assert!(read_as("latin1", b"A\xE9", Some("ISO-8859-1")).1.codes.is_empty());
+        let (_, read) = read_as("sjis-plain", b"\x82\xA0\x8A\xBF", Some("Shift_JIS"));
+        assert!(read.codes.is_empty() && read.codes.encoding() == Some("Shift_JIS"));
+    }
+
+    /// Read a byte at a time, the decoder gives the text and the bad bytes which it gives for the
+    /// whole input, and each code recorded is that of the character at its place; for the
+    /// encodings of the standard with characters of more than one byte.
+    #[test]
+    fn codes_read_a_byte_at_a_time() {
+        for name in ["Shift_JIS", "EUC-JP", "GBK", "gb18030", "Big5", "EUC-KR"] {
+            let e = for_label(name).unwrap();
+            let twice = ambiguous(e);
+            for a in 0x80..=0xFFu8 {
+                for b in 0..=0xFFu8 {
+                    let input = [a, b, b'A', a, b, 0x8F, a, b, a];
+                    let (text, bad) = decode_placed(&input, Some(name));
+                    let (again, bad_again, codes) = decode_codes_whatwg(&input, e, &twice);
+                    assert_eq!((&again, &bad_again), (&text, &bad), "{name} {input:02X?}");
+                    let chars: Vec<char> = text.chars().collect();
+                    let recorded = codes.iter().map(|(at, _)| *at).collect::<Vec<_>>();
+                    let wanted = (1..=chars.len()).filter(|i| twice.contains(&chars[i - 1])).map(|i| i as i32).collect::<Vec<_>>();
+                    assert_eq!(recorded, wanted, "{name} {input:02X?}");
+                    for (at, code) in codes.iter().filter(|(_, code)| !code.is_empty()) {
+                        let one = e.decode_without_bom_handling_and_without_replacement(code).map(|t| t.into_owned());
+                        assert_eq!(one, Some(chars[*at as usize - 1].to_string()), "{name} {input:02X?}");
+                    }
+                }
+            }
+        }
     }
 }
 

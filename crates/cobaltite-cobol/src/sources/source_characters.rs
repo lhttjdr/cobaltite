@@ -91,13 +91,17 @@ pub struct SourceCharacters {
     encoding: Option<Rc<str>>,
     /// Whether it is UTF-8, where a double-byte space is kept ([`SourceCharacters::mark_kept_spaces`]).
     in_utf8: bool,
+    /// The encoding of the source, which a file without one of its own has, and that of the file at hand
+    /// ([`crate::util::byte_encoding_of`]): a copybook may have one of its own.
+    source_encoding: Option<String>,
+    last_file: crate::util::LastFile,
 }
 
 impl SourceCharacters {
     pub fn new(source: Box<dyn Source>, characters: Rc<Cell<Characters>>) -> SourceCharacters {
         let encoding: Option<Rc<str>> = crate::util::byte_encoding().map(Rc::from);
         let in_utf8 = cobaltite_core::util::is_utf8(encoding.as_deref());
-        SourceCharacters { source, unseen: Unseen::default(), characters, ended: None, ends_line: false, problems: Vec::new(), encoding, in_utf8 }
+        SourceCharacters { source, unseen: Unseen::default(), characters, ended: None, ends_line: false, problems: Vec::new(), source_encoding: encoding.as_deref().map(str::to_string), encoding, in_utf8, last_file: Default::default() }
     }
 
     /// What cannot be read as it is not known what Micro Focus does: a NUL character which is not before a
@@ -150,7 +154,11 @@ impl SourceCharacters {
             // The double-byte spaces before the tabs, whose stops count the columns. In UTF-8 they stay,
             // tagged for ProgramArea (`Characters::splits_spaces`, `SourceCharacters::mark_kept_spaces`).
             // A count of references, not a copy of the name, for each line.
-            let (encoding, in_utf8) = (self.encoding.clone(), self.in_utf8);
+            let own = self.last_file.byte_encoding(t.start().resource(), &self.source_encoding);
+            let (encoding, in_utf8) = match own == self.source_encoding {
+                true => (self.encoding.clone(), self.in_utf8),
+                false => (own.as_deref().map(Rc::from), cobaltite_core::util::is_utf8(own.as_deref())),
+            };
             let tabs = |t: TokenRef| {
                 let t = if characters.splits_spaces() && !in_utf8 && t.text().contains('\u{3000}') { tokens::with_single_byte_spaces(&t) } else { t };
                 match characters.tabs.every() {

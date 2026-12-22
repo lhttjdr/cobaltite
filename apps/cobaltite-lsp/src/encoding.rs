@@ -37,7 +37,7 @@ pub fn diagnostics(source: &str, text: &Text, resource: &str, settings: &ParserS
     let mut told = Vec::new();
     if same(source, &read) {
         // The editor has the U+FFFD where the reader has them: the bytes are known.
-        for b in &bad {
+        for b in &bad.bad {
             let at = text.offset_at(b.line as u32, b.column as u32);
             told.push(at);
             let message = format!(
