@@ -2344,3 +2344,18 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
 - **CWH_SQL99。** 11.2 から 26 にだけあります。11.2 What's New xxvii（「By default, CWH_SQL99, is set to YES and held cursors are closed after ROLLBACK. Set CWH_SQL99 to NO for backward compatible behavior」）、Table 14-2 と E-18 DECLARE CURSOR、26 の Table 14-2 と E.14 です。オプションのページはどのガイドにもなく、Table 14-2 にアスタリスクはなく、E-18 は「command-line option」と呼びます。11.1 以前にはありません。
 - **PREFETCH。** 8.0.5 にはなく、8.1.3 で加わりました（9.2、xli；8.1.5、A-2）。8.1.5 から 10.2 では第 5 章に 0 から 9999 とする節が 1 つです（8.1.5、5-20；9.2、5-18；10.2、5-13）。11.1 以降はスクロール可能カーソルの下に 0 から 65535 とする 2 つ目の節があり（11.1、5-16；26、5.6.3）、1 つ目の節（11.1、5-13；26、5.5.9）と並びます。日本語の 11.1（pco05sql.htm）と 26（LNPCB370、LNPCB378）も同じ組です。オプションのページはどのガイドでも範囲を示しません（8.1.5、14-36；10.2、14-26；11.1、14-29；26、14.8.50）。Pro\*C/C++ 9.2（pc_10opt.htm）は 0 から 65535 としますが、別の製品です。
 - **PREPROCESS(cobsql) とほかの場所の両方にあるオプション。** Enterprise Developer 11.0 の qfm1742952511753 と「cobsql」を含むページ（55 ページ）、1 か所に置くよう勧めるだけの Visual COBOL 12.0 の vpw1742952351254、COBSQL 自身の読む順序を定める Server Express 4.0 SP2（日本語）、Net Express 5.0、Server Express 5.1 の dbcsql.htm、レベルの順序を定める Pro\*COBOL 26 の 14.3.1、ウェブ検索 1 回（Visual COBOL 4.0 から 7.0 と Enterprise Developer 4.0 の BKDBDBCSQLS005、Oracle 9.2 と 10g の pco14opt）。同じオプションが 2 回与えられたときにどちらが効くかを述べるものはありません。
+<a id="mf-directive-audit-2026-12-22"></a>
+
+## Micro Focus：指令の拒否の再監査（2026-12-22）
+
+監査 T0198 と T0199 は、拒否している Micro Focus の各指令をそのページと照合しました。その結論は T0204 で取り入れました（[compatibility.md](compatibility.md)、「拒否の再監査」）。以下は調べた場所とその答えです。
+
+- Visual COBOL 12.0 の CHECKDIV、Z6vC1BSsRIsd7rmAXRBZ4A（docs.rocketsoftware.com、map kqSEc7PNreRDjTSXypD2pg。2026-12-22 に取得し、`reference/micro-focus/visual-cobol-12.0-en/` にあります）：CHECKDIV、`"ANSI"`、`"ISO2002"` ではゼロによる除算は「未定義の結果で続行」し、NOCHECKDIV では「動作は未定義」です。`"ILZERO"` は「JVM COBOL コードにコンパイルする場合」だけです。`$SET: Initial`。
+- CURRENCY-SIGN：Visual COBOL 11.0 の HRCDRHCDIR2B は「有効な PICTURE 句の記号」を禁じますが、列挙していません。ここでは CURRENCY SIGN 句の一覧、すなわち Visual COBOL 11.0（英語）の SPECIAL-NAMES、UzGKIpm87v9hkZzljl_NVA を採り、方言によって変わる部分（`C`、`L`、`R`、小文字）は拒否します。
+- BS2000：HRCDRHCDIR1K は何が変わるかを書いていません。Server Express 4.0 SP2 と Net Express 5.0 の lhdsni01（「Siemens BS2000 COBOL Syntax Support」）が構文を挙げ、残りは Siemens のマニュアルに譲っています。
+- DBCHECK：HRCDRHCDIR2H、「$SET: 最初の行」、英語では「Initial」（Visual COBOL 12.0 の lEF4ca4sYyeWktZC6C4gow）。
+- 探したが見つからなかったもの：
+  - `reference/micro-focus` の日本語以外のすべてのフォルダーで COMP 指令（`"UNPACKED"`、`"PACKED"`）の英語の説明：なし。そのため `COMP"UNPACKED"` は拒否のまま（数字と符号のバイトが書かれていない）、`COMP"PACKED"` も同じ（符号なしの項目には符号のニブルがない）；
+  - Server Express 4.0 SP2、Net Express 5.0、Enterprise Developer 2.1（英語）、Visual COBOL 11.0（英語と日本語）での「印刷ファイル」（FDCLEAR"3"）の定義：なし。この語を使うのは ADV（HRCDRHCDIR7J）と FILETYPE（HRCDRHCDIR37）だけ；
+  - Server Express 4.0 SP2 の cyadir の SEQUENTIAL"ANSI"：「ANSI 準拠のレコード順編成」以上の記述なし；
+  - アドレスが 8 バイトのとき LITVAL-SIZE（HRCDRHCDIR47）とシステム領域（HRLHLHPDF804）のどちらが効くか：どちらのページにもないため、そのときは LITVAL-SIZE を拒否します。

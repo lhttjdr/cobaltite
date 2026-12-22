@@ -2343,3 +2343,18 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
 - **CWH_SQL99。** 只在 11.2 到 26 中：11.2 What's New xxvii（“By default, CWH_SQL99, is set to YES and held cursors are closed after ROLLBACK. Set CWH_SQL99 to NO for backward compatible behavior”）、Table 14-2 和 E-18 DECLARE CURSOR；26 的 Table 14-2 和 E.14。没有哪版指南有该选项的页面；Table 14-2 中没有星号，E-18 称之为 “command-line option”。11.1 及更早没有。
 - **PREFETCH。** 8.0.5 中没有；8.1.3 新增（9.2，xli；8.1.5，A-2）。8.1.5 到 10.2 第 5 章有一节，写 0 到 9999（8.1.5，5-20；9.2，5-18；10.2，5-13）。从 11.1 起，在可滚动游标下另有一节写 0 到 65535（11.1，5-16；26，5.6.3），与第一节（11.1，5-13；26，5.5.9）并存；日文 11.1（pco05sql.htm）和 26（LNPCB370、LNPCB378）也是这一对。各版选项页都没有范围（8.1.5，14-36；10.2，14-26；11.1，14-29；26，14.8.50）。Pro\*C/C++ 9.2（pc_10opt.htm）写 0 到 65535，但那是另一个产品。
 - **同时出现在 PREPROCESS(cobsql) 和别处的选项。** Enterprise Developer 11.0 的 qfm1742952511753 及其含 “cobsql” 的页面（55 页）；Visual COBOL 12.0 的 vpw1742952351254，只建议放在一处；Server Express 4.0 SP2（日文）、Net Express 5.0 和 Server Express 5.1 的 dbcsql.htm，规定的是 COBSQL 自己的读取顺序；Pro\*COBOL 26 的 14.3.1，规定的是各层次的顺序；一次网络检索（Visual COBOL 4.0 到 7.0 和 Enterprise Developer 4.0 的 BKDBDBCSQLS005，Oracle 9.2 和 10g 的 pco14opt）。都没有说同一选项给出两次时以哪个为准。
+<a id="mf-directive-audit-2026-12-22"></a>
+
+## Micro Focus：再次复查指令的拒绝（2026-12-22）
+
+复查 T0198 和 T0199 把 Micro Focus 每个被拒绝的指令与其页面逐一对照；其结论在 T0204 中实现（[compatibility.md](compatibility.md)，“再次复查的拒绝”）。以下是搜索过的地方及其答案。
+
+- Visual COBOL 12.0 的 CHECKDIV，Z6vC1BSsRIsd7rmAXRBZ4A（docs.rocketsoftware.com，map kqSEc7PNreRDjTSXypD2pg；2026-12-22 获取，现存于 `reference/micro-focus/visual-cobol-12.0-en/`）：使用 CHECKDIV、`"ANSI"` 或 `"ISO2002"` 时除以零“以未定义的结果继续”；使用 NOCHECKDIV 时“行为未定义”；`"ILZERO"` 只用于“编译为 JVM COBOL 代码时”；`$SET: Initial`。
+- CURRENCY-SIGN：Visual COBOL 11.0 的 HRCDRHCDIR2B 禁止“有效的 PICTURE 子句符号”，但没有列出；这里采用 CURRENCY SIGN 子句的列表，即 Visual COBOL 11.0（英文）SPECIAL-NAMES 的 UzGKIpm87v9hkZzljl_NVA，其中随方言而定的部分（`C`、`L`、`R`、小写）这里拒绝。
+- BS2000：HRCDRHCDIR1K 没有说改变什么；Server Express 4.0 SP2 和 Net Express 5.0 的 lhdsni01（“Siemens BS2000 COBOL Syntax Support”）列出了语法，其余参见 Siemens 的手册。
+- DBCHECK：HRCDRHCDIR2H，“$SET: 最初の行”，英文为 “Initial”（Visual COBOL 12.0 的 lEF4ca4sYyeWktZC6C4gow）。
+- 搜索而没有结果：
+  - 在 `reference/micro-focus` 中除日文以外的所有目录里找 COMP 指令（`"UNPACKED"`、`"PACKED"`）的英文说明：没有，所以 `COMP"UNPACKED"` 仍然拒绝（没有说明其数字和符号的字节），`COMP"PACKED"` 也是（无符号数据项没有符号半字节）；
+  - 在 Server Express 4.0 SP2、Net Express 5.0、Enterprise Developer 2.1（英文）和 Visual COBOL 11.0（英文和日文）中找“打印文件”（FDCLEAR"3"）的定义：没有，只有 ADV（HRCDRHCDIR7J）和 FILETYPE（HRCDRHCDIR37）用到这个词；
+  - Server Express 4.0 SP2 的 cyadir 中的 SEQUENTIAL"ANSI"：除“符合 ANSI 的记录顺序文件”外没有更多；
+  - 地址为 8 字节时 LITVAL-SIZE（HRCDRHCDIR47）和系统区（HRLHLHPDF804）哪个优先：两个页面都没有说，所以此时拒绝 LITVAL-SIZE。

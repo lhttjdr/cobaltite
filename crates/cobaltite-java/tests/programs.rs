@@ -552,7 +552,7 @@ fn options() {
     // option does not matter.
     let empty = |procedure: &str| translated(&format!("       CBL SSRANGE(ZLEN)\n{}", source("T", "01 X PIC X(3) VALUE 'ABC'.\n01 L PIC 9 VALUE 1.", procedure)));
     let errors = empty("DISPLAY X(2:L).").map(|c| c.source).unwrap_err();
-    assert!(errors.iter().any(|e| e.contains("not supported in Java: reference modification with SSRANGE(ZLEN)")), "{errors:?}");
+    assert!(errors.iter().any(|e| e.contains("not supported in Java: reference modification whose length can be 0 at run time (SSRANGE(ZLEN) of IBM, SSRANGE\"3\" of Micro Focus)")), "{errors:?}");
     assert!(empty("DISPLAY X.").is_ok());
 }
 

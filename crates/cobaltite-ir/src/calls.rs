@@ -717,7 +717,14 @@ impl Lowerer<'_> {
             if !matches!(area, 4 | 8) {
                 return error(node, format!("not supported: a system area of {area} bytes"));
             }
-            let size = size.unwrap_or(area);
+            // LITVAL-SIZE"1" to "3" (HRCDRHCDIR47): a numeric literal without SIZE has that many bytes. Its options
+            // refuse it with addresses of 8 bytes, unless P64 came after it; a given "4" is kept as such for this.
+            let literal_size = self.program.settings.literal_value_size.filter(|_| !is_length && size.is_none());
+            if literal_size.is_some() && area == 8 {
+                let why = "as the page of LITVAL-SIZE does not tell whether it or the system area of 8 bytes counts (HRCDRHCDIR47, HRLHLHPDF804)";
+                return error(node, format!("not supported: {} BY VALUE without SIZE with LITVAL-SIZE, {why}", text_of(node)));
+            }
+            let size = size.or(literal_size).unwrap_or(area);
             if !(1..=area).contains(&size) {
                 return error(node, format!("{} cannot be passed BY VALUE in {size} bytes: it has to be from 1 to {area}", text_of(node)));
             }

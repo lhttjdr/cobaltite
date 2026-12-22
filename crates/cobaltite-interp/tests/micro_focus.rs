@@ -3713,3 +3713,81 @@ fn no_qualified_names() {
     assert!(errors.iter().any(|e| e.contains("the qualified name P2 OF S1, with NOQUALPROC")), "{errors:?}");
     assert!(!errors.iter().any(|e| e.contains("X OF G")), "{errors:?}");
 }
+
+/// HRCDRHCDIR47: LITVAL-SIZE"1" to "3" passes a numeric literal BY VALUE without SIZE in so many bytes, as SIZE does;
+/// SIZE still counts. With addresses of 8 bytes it is refused, as the literal then fills the system area of 8 bytes
+/// (HRLHLHPDF804) and neither page tells which counts (T0204).
+#[test]
+fn literal_value_size_hrcdrhcdir47() {
+    let source = |set: &str, main: &str| {
+        format!(
+            "{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n{main}\nSTOP RUN.\nEND PROGRAM M.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 E PIC -9(4).\n\
+             LINKAGE SECTION.\n01 X PIC S9(4) COMP-5.\nPROCEDURE DIVISION USING BY VALUE X.\nMOVE X TO E DISPLAY E GOBACK.\nEND PROGRAM SUB.\n"
+        )
+    };
+    let two = "$SET LITVAL-SIZE\"2\"\n";
+    assert_eq!(shown(lowered_source(&source(two, "CALL 'SUB' USING BY VALUE 5 CALL 'SUB' USING BY VALUE 300"))), " 0005\n 0300\n");
+    assert_eq!(shown(lowered_source(&source(two, "CALL 'SUB' USING BY VALUE 5 SIZE 4"))), "5 is passed BY VALUE, but is not described as the parameter X");
+    // "4", the default, and none: the 4 bytes of the system area.
+    for set in ["", "$SET LITVAL-SIZE\"4\"\n", "$SET LITVAL-SIZE\"2\" LITVAL-SIZE\"4\"\n"] {
+        assert_eq!(shown(lowered_source(&source(set, "CALL 'SUB' USING BY VALUE 5"))), "5 is passed BY VALUE, but is not described as the parameter X", "{set}");
+    }
+    let errors = lowered_source(&source("$SET LITVAL-SIZE\"1\"\n", "CALL 'SUB' USING BY VALUE 300")).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("300 does not fit in the 1 byte in which it is passed BY VALUE")), "{errors:?}");
+    // Addresses of 8 bytes: the directive is refused. (Where P64 comes after it, cobaltite-ir refuses the literal; P64
+    // in $SET leaves rules of the run unknown here, so such a program is refused before that.)
+    let errors = lowered_as(&source(two, "CALL 'SUB' USING BY VALUE 5"), SourceFormat::FREE, Some(8)).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("(HRCDRHCDIR47, HRLHLHPDF804)")), "{errors:?}");
+}
+
+/// HRCDRHCDIR1Z: with COMP"DISPLAY" a COMP item is in the display representation of its number, as DISPLAY; COMP"BINARY",
+/// the default, gives the binary item back (T0204).
+#[test]
+fn comp_display_hrcdrhcdir1z() {
+    let data = "01 G.\n   05 U PIC 9(3) COMP VALUE 7.\n   05 S PIC S9(2) COMP VALUE 12.\n01 L PIC 9.";
+    let procedure = "    MOVE LENGTH OF G TO L\n    ADD 1 TO U\n    DISPLAY U ' ' L\n    IF G(1:3) = '008' DISPLAY 'TEXT' ELSE DISPLAY 'OTHER' END-IF";
+    let run = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
+    assert_eq!(run("COMP\"DISPLAY\""), "008 5\nTEXT\n");
+    assert_eq!(run("COMP\"DISPLAY\" COMP\"BINARY\""), "008 3\nOTHER\n");
+}
+
+/// HRCDRHCDIR47 with HRLHLHPDF804: where P64 comes after LITVAL-SIZE (RTNCODE-SIZE"4" makes the run rules known again),
+/// cobaltite-ir refuses the numeric literal BY VALUE without SIZE, as the options refuse LITVAL-SIZE after P64; a
+/// given "4" too, so that both orders are refused (T0204).
+#[test]
+fn literal_value_size_then_p64_hrcdrhcdir47() {
+    let source = |set: &str| {
+        format!(
+            "{set}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\nCALL 'SUB' USING BY VALUE 5\nSTOP RUN.\nEND PROGRAM M.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC S9(4) COMP-5.\n\
+             PROCEDURE DIVISION USING BY VALUE X.\nGOBACK.\nEND PROGRAM SUB.\n"
+        )
+    };
+    for size in ["2", "4"] {
+        let set = format!("$SET LITVAL-SIZE\"{size}\" P64 RTNCODE-SIZE\"4\"");
+        let errors = lowered_source(&source(&set)).map(|p| p[0].to_string()).unwrap_err();
+        let why = "5 BY VALUE without SIZE with LITVAL-SIZE, as the page of LITVAL-SIZE does not tell whether it or the system area of 8 bytes counts (HRCDRHCDIR47, HRLHLHPDF804)";
+        assert!(errors.iter().any(|e| e.contains(why)), "{set}: {errors:?}");
+        let set = format!("$SET P64 RTNCODE-SIZE\"4\" LITVAL-SIZE\"{size}\"");
+        let errors = lowered_source(&source(&set)).map(|p| p[0].to_string()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("LITVAL-SIZE") && e.contains("(HRCDRHCDIR47, HRLHLHPDF804)")), "{set}: {errors:?}");
+    }
+}
+
+/// GUID-757FB533: with INITIAL"1", the default, the WORKING-STORAGE of an IS INITIAL program is filled with DEFAULTBYTE
+/// (HRCDRHCDIR2L) and the items with VALUE get their values at each entry; a program without IS INITIAL keeps them (T0204).
+#[test]
+fn initial_one_refills_default_byte_guid_757fb533() {
+    let source = |set: &str, initial: &str| {
+        format!(
+            "{set}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\nCALL 'SUB' CALL 'SUB'\nSTOP RUN.\nEND PROGRAM M.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB{initial}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X(3).\n\
+             01 V PIC X VALUE 'v'.\nPROCEDURE DIVISION.\nDISPLAY '[' X V ']'\nMOVE 'abc' TO X MOVE 'w' TO V\nGOBACK.\nEND PROGRAM SUB.\n"
+        )
+    };
+    for set in ["$SET DEFAULTBYTE\"65\"", "$SET DEFAULTBYTE\"65\" INITIAL\"1\""] {
+        assert_eq!(shown(lowered_source(&source(set, " IS INITIAL"))), "[AAAv]\n[AAAv]\n", "{set}");
+    }
+    assert_eq!(shown(lowered_source(&source("$SET DEFAULTBYTE\"65\"", ""))), "[AAAv]\n[abcw]\n");
+}
