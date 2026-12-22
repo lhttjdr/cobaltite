@@ -383,6 +383,13 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 
 `H"nn"` 是一个数，其值为十六进制数字的二进制值："hexadecimal binary values can be attributed to numeric literals by expressing literals as: H"nn" ... nn can be repeated up to 8 times, but the number of hexadecimal digits must be even"（Visual COBOL 和 Enterprise Developer 3.0 至 11.0 的 HRLHLHCLANU014F002；Object COBOL 4.1 至 Net Express 6.0 的 lrclan）。因此 `COMP-5` 项的 `VALUE H"8AE9"` 是 35561；接受 2 至 16 个数字，且个数为偶数，其他的会带页面拒绝。级别 10 之前的手册没有它（MPE/iX 5.0 上的 COBOL for UNIX、DG/UX 的 cobol-4.0.5、Level II COBOL），因此级别 10 以下严格模式会报告。页面没有说明 `DISPLAY` 显示什么，因此拒绝。在 `ACU` 下，`H"…"` 与 `X"…"` 一样是字符字面量（BKRFRFSTRCRF2.1.2.2），保持不变（解析器和解释器的测试 `hexadecimal_numeric_literals`，以及 `acu_extensions`）。
 
+`COMP-5` 和 `COMP-X` 上的 `VALUE` 可以超过 PICTURE 中 9 的个数，直到字节能容纳的值：`PIC 9(4) COMP-5 VALUE H"8AE9"` 可以运行，值为 35561。
+
+- “The value that can be stored is limited to the largest binary number for which the allocated storage has space”，且 TRUNC 不适用（HRLHLHCLANU943）；VALUE 在“the range of values indicated by the PICTURE clause or the USAGE clause”之内（HRLHLHPDF40R）。
+- 拒绝：超出字节数的值（`PIC S9(4) COMP-5 VALUE H"8AE9"`）、没有 S 时的负值、会丢掉非零小数位的值。
+- `COMP`、`BINARY`、`COMP-3` 和 `DISPLAY` 保持 PICTURE 的限制。
+- 细节和测试：[semantic-rules.md](semantic-rules.md)（`comp-5 = "wraps"`）；检索记录见 [evidence.md](evidence.md#mf-comp5-value-storage)。
+
 ### Micro Focus 的参数化节
 
 Visual COBOL 和 Enterprise Developer 9.0 中的节可以有参数和 `RETURNING` 数据项（GUID-5F718DAC、HRLHLHPDF601），由 `PERFORM` 给出实参（GUID-FF194F09 的格式 4），并可作为函数使用（GUID-7241BE36）。10.0 和 11.0 既没有这些页面，也没有 `PERFORM` 的格式 4。这些页面带有 MF 标记，所以其他方言的 `FLAG` 会报告参数、实参和 `RETURNING`。`check` 检查：

@@ -396,3 +396,18 @@ fn lengths() {
     let reverse = source("", "", "01 X PIC X(4).", "    MOVE FUNCTION REVERSE(G\"日本\") TO X");
     refused(&reverse, Some(Platform::Windows), Some(SJIS), "only in VALUE, MOVE, relation conditions");
 }
+
+/// The VALUE of a DBCS item is a DBCS literal or SPACE (HRLHLHDBCS0X, HRLHLHDBCS01U777). A quoted literal is
+/// alphanumeric, also with DBCS characters in it (HRLHLHDBCS01S015), and quoted NCHAR literals need the
+/// directive NCHAR, which excludes DBCS (HRCDRHCDIR4J): the refusal says so and names G"..." and N"...".
+#[test]
+fn dbcs_value_quoted_literal_message_hrlhlhdbcs01s015() {
+    let data = "01 N PIC N(2) VALUE \"日本\".";
+    let e = lowered(&source("", "", data, "    DISPLAY N"), Some(Platform::Windows), Some(SJIS)).unwrap_err();
+    let expected = "an item of class DBCS needs a DBCS literal (G\"...\" or N\"...\") or SPACE as its VALUE (HRLHLHDBCS0X, \
+                    HRLHLHDBCS01U777): a quoted literal is alphanumeric even with DBCS characters (HRLHLHDBCS01S015), and \
+                    quoted NCHAR literals need the directive NCHAR, which excludes DBCS (HRCDRHCDIR4J)";
+    assert!(e.iter().any(|e| e.contains(expected)), "{e:?}");
+    let alphanumeric = "01 G PIC G(2) USAGE DISPLAY-1 VALUE 'ab'.";
+    refused(&source("", "", alphanumeric, "    DISPLAY G"), Some(Platform::Windows), Some(SJIS), "HRLHLHDBCS01S015");
+}

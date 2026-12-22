@@ -1088,6 +1088,67 @@ fn hexadecimal_numeric_literals() {
     refused(data, "DISPLAY H\"0A\".", "DISPLAY of a hexadecimal numeric literal");
 }
 
+/// A VALUE on COMP-5 is limited by the bytes, not the 9s: "the value that can be stored is limited
+/// to the largest binary number for which the allocated storage has space" (HRLHLHCLANU943), and
+/// the VALUE is in "the range of values indicated by the PICTURE clause or the USAGE clause"
+/// (HRLHLHPDF40R). H"8AE9" is the number 35561 (HRLHLHCLANU014F002), stored in the order of
+/// COMP-5, little-endian on Windows on Intel (byte-order in MF-run.toml).
+#[test]
+fn mf_comp5_value_above_picture_fits_storage_hrlhlhclanu943() {
+    let data = "01 N PIC 9(4) COMP-5 VALUE H\"8AE9\".\n01 R REDEFINES N PIC X(2).";
+    check(data, "DISPLAY N.", "35561\n");
+    check(data, "IF R = X\"E98A\" DISPLAY \"E98A\" END-IF.", "E98A\n");
+    // An alphanumeric picture: two bytes, whatever its digits are taken to be.
+    check("01 X PIC X(2) COMP-5 VALUE 65535.\n01 R REDEFINES X PIC X(2).", "IF R = X\"FFFF\" DISPLAY \"FFFF\" END-IF.", "FFFF\n");
+    refused("01 X PIC X(2) COMP-5 VALUE 70000.", "GOBACK.", "the VALUE does not fit the 2 bytes of the COMP-5 or COMP-X item (HRLHLHCLANU943)");
+}
+
+/// HRLHLHCLANU943: a decimal VALUE is limited by the same bytes, 0 to 65535 in two.
+#[test]
+fn mf_comp5_value_decimal_above_picture_hrlhlhclanu943() {
+    check("01 N PIC 9(4) COMP-5 VALUE 65535.", "DISPLAY N.", "65535\n");
+    refused("01 N PIC 9(4) COMP-5 VALUE 65536.", "DISPLAY N.", "the VALUE does not fit the 2 bytes of the COMP-5 or COMP-X item (HRLHLHCLANU943)");
+    refused("01 N PIC 9(2) COMP-5 VALUE 256.", "DISPLAY N.", "the VALUE does not fit the 1 byte of");
+    // Signed: two's complement in the bytes, down to -32768.
+    check("01 N PIC S9(4) COMP-5 VALUE -32768.\n01 R REDEFINES N PIC X(2).", "IF R = X\"0080\" DISPLAY \"0080\" END-IF.", "0080\n");
+}
+
+/// HRLHLHCLANU943 with a sign: a signed item of two bytes holds -32768 to 32767, so 35561 is too
+/// large. HRLHLHPDF40R: no negative VALUE without a sign, and no non-zero digit truncated.
+#[test]
+fn mf_comp5_signed_value_beyond_storage_refused_hrlhlhclanu943() {
+    refused("01 N PIC S9(4) COMP-5 VALUE H\"8AE9\".", "DISPLAY N.", "the VALUE does not fit the 2 bytes of the COMP-5 or COMP-X item (HRLHLHCLANU943)");
+    refused("01 N PIC S9(4) COMP-5 VALUE 32768.", "DISPLAY N.", "(HRLHLHCLANU943)");
+    refused("01 N PIC 9(4) COMP-5 VALUE -1.", "DISPLAY N.", "the VALUE is negative, and the PICTURE has no sign (HRLHLHPDF40R)");
+    refused("01 N PIC 9(2)V9 COMP-5 VALUE 1.25.", "DISPLAY N.", "they are not zeros (HRLHLHPDF40R)");
+    // Zeros after the decimal places of the picture are no loss.
+    check("01 N PIC 9(2)V9 COMP-5 VALUE 1.50.\n01 E PIC 9(2).9.", "MOVE N TO E DISPLAY E.", "01.5\n");
+}
+
+/// COMP-X is under the same rule (HRLHLHCLANU943); the manuals' own examples have VALUEs above
+/// the 9s: `05 row-number pic 99 comp-x value 255.` (uisckb.htm, Server Express 4.0 SP2) and
+/// `03 filler pic 9(2) comp-x value 126.` (uiadis.htm). COMP-X is big-endian.
+#[test]
+fn mf_compx_value_above_picture_uisckb() {
+    let data = "01 X PIC 99 COMP-X VALUE 255.\n01 R REDEFINES X PIC X.\n01 Y PIC 9(2) COMP-X VALUE 126.\n\
+                01 Z PIC 9(4) COMP-X VALUE H\"8AE9\".\n01 S REDEFINES Z PIC X(2).\n01 D PIC 9(5).";
+    check(data, "MOVE X TO D DISPLAY D.", "00255\n");
+    check(data, "IF R = X\"FF\" DISPLAY \"FF\" END-IF.", "FF\n");
+    check(data, "MOVE Y TO D DISPLAY D.", "00126\n");
+    check(data, "IF S = X\"8AE9\" DISPLAY \"8AE9\" END-IF.", "8AE9\n");
+    refused("01 X PIC 99 COMP-X VALUE 256.", "GOBACK.", "the VALUE does not fit the 1 byte of the COMP-5 or COMP-X item (HRLHLHCLANU943)");
+}
+
+/// COMP (TRUNC"ANSI", the default, HRCDRHCDIR73) keeps the limit of the picture for its VALUE
+/// (HRLHLHPDF40R): only COMP-5 and COMP-X hold what their bytes hold.
+#[test]
+fn mf_comp_value_above_picture_still_refused_hrlhlhpdf40r() {
+    refused("01 N PIC 9(4) COMP VALUE H\"8AE9\".", "DISPLAY N.", "the VALUE does not fit the PICTURE");
+    refused("01 N PIC 9(4) BINARY VALUE 10000.", "DISPLAY N.", "the VALUE does not fit the PICTURE");
+    refused("01 N PIC 9(4) COMP-3 VALUE 10000.", "DISPLAY N.", "the VALUE does not fit the PICTURE");
+    refused("01 N PIC 9(4) VALUE 10000.", "DISPLAY N.", "the VALUE does not fit the PICTURE");
+}
+
 /// In VALUE, also of a constant of level 78 (HRLHLHCLANU014F006: wherever a literal of its class can be).
 #[test]
 fn concatenation_of_literals_in_value() {

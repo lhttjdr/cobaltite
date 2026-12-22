@@ -484,6 +484,18 @@ Twelve rules have values which are only for Micro Focus:
   feed, and nothing comes before the first one.
 - `comp-5 = "wraps"`, for `COMP-5` and `COMP-X`: they get negative numbers as the complement of two, even if the
   picture has no sign, and whether there is a size error is by the digits of the picture.
+  - Their `VALUE` is limited by the bytes, not the picture: `PIC 9(4) COMP-5 VALUE H"8AE9"` is 35561, stored
+    E9 8A in the order of COMP-5 (8A E9 for COMP-X, big-endian).
+  - Still refused: a value beyond the bytes (`PIC S9(4) COMP-5 VALUE H"8AE9"`, `PIC 99 COMP-X VALUE 256`), a
+    negative value without S, and dropped decimal digits that are not zeros.
+  - `COMP`, `BINARY`, `COMP-3` and `DISPLAY` keep the limit of the picture (TRUNC"ANSI", HRCDRHCDIR73).
+  - Evidence: HRLHLHCLANU943 (the storage, not the 9s, limits COMP-5 and COMP-X, and TRUNC does not apply);
+    HRLHLHPDF40R (a VALUE in "the range of values indicated by the PICTURE clause or the USAGE clause"); the
+    examples `pic 99 comp-x value 255` and `pic 9(2) comp-x value 126` of Server Express 4.0 SP2 (`uisckb.htm`,
+    `uiadis.htm`). Search record in [evidence.md](evidence.md#mf-comp5-value-storage).
+  - Tests `mf_comp5_value_above_picture_fits_storage_hrlhlhclanu943`, `mf_comp5_value_decimal_above_picture_hrlhlhclanu943`,
+    `mf_comp5_signed_value_beyond_storage_refused_hrlhlhclanu943`, `mf_compx_value_above_picture_uisckb`,
+    `mf_comp_value_above_picture_still_refused_hrlhlhpdf40r` (interpreter, `micro_focus.rs`).
 - `comp-5-moves = "as-others"`: a `MOVE` to a `COMP-5` item stores the number as other statements do.
   - `TRUNC"ACU"` makes it `"picture"`: the number is cut to the digits of the picture, in decimal,
     see [compatibility](compatibility.md#options-in-the-source).

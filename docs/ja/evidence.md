@@ -2223,3 +2223,15 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
 - GnuCOBOL、cobc 3.2 を `-std=default` と `-std=mf` で実測：`$` が 8 桁目や 12 桁目、タブの後、自由形式で字下げした `$SET`、`$IF`/`$ELSE`/`$END`、`$DISPLAY` はすべて受理され実行されます（12 桁目の `$SET CONSTANT` で `$IF ... DEFINED` が成立し、`$DISPLAY` は文字列を出力）。行の中でほかの文字の後にある `$DISPLAY` は「invalid symbol '$'」です。
 - `EXEC SQL` ブロックの中では、プリコンパイラが何であれ、字下げした `$` 行は拒否しません。Micro Focus では、自由形式で 1 桁目が `*`、`/`、`D`、`$` 以外の行は「normal source line」（qEqyn_rdUHZxTI1S~ofKyA）なので、SQL プリプロセッサに渡る文のテキストです。cobc 3.2 は `EXEC SQL` をコンパイルしない（構文エラー、実測。その中の PL/SQL の `$IF` も「invalid IF directive」とする）ので、GnuCOBOL ではプリコンパイラが先にブロックを処理します。このブロックの外で GC の字下げした指令を読むことは未解決です（todo.md）。
 - 途中で見つけたもの：1 から 6 桁目に一連番号がある `$IF` が分岐を開かず、両方の分岐がコンパイルされていました。また、指令の前でタブ位置まで埋めたタブにより、行末がもう一度プログラムテキストとして読まれていました。どちらも修正済みで、テストは `mf_dollar_column` です。
+
+<a id="mf-comp5-value-storage"></a>
+
+## Micro Focus：COMP-5 と COMP-X で PICTURE を超える VALUE
+
+**2026-12-22 調査（台帳 T0191、T0192）。** COMP-5 と COMP-X の VALUE は PICTURE ではなく記憶域で制限されます：`PIC 9(4) COMP-5 VALUE H"8AE9"` は 35561 です。COMP、BINARY、COMP-3、DISPLAY は PICTURE の制限のままです。結論：[semantic-rules.md](semantic-rules.md)（`comp-5 = "wraps"`）。
+
+- `reference/micro-focus/enterprise-developer-2.1-en/` と `enterprise-developer-11.0-ja/`：HRLHLHCLANU943（記憶域が COMP-5 と COMP-X を制限し、"not affected by the TRUNC, COMP, and ALIGN Compiler directives"。H の値はマシンのバイト順に並ぶ数）、HRLHLHCLANU014F002（H"nn" 数字定数）、HRLHLHPDF40R（VALUE は "the range of values indicated by the PICTURE clause or the USAGE clause" の中で、ゼロでない桁の切り捨てはしない）。
+- `visual-cobol-11.0-en/`：x8Z6XLzodKj7q_Fs5M9XZQ（VALUE 句、同じ規則）。oeQ~lmEDunT01ly3h64sHA（別の方言の書式規則）と tGuHT1MntqOzDg9S7O22DA（Report Section の VALUE）は "PICTURE clause" とだけ言う。NwOth74Esi1T1AIdlMUCvg は ACUCOBOL の USAGE のページで、MF ネイティブではない。
+- `visual-cobol-11.0-ja/`：HRCDRHCDIR73（TRUNC が挙げるのは COMP、BINARY、COMP-4 だけ）と HRCDRHCDIR20（COMP-5"2"）。
+- COMP-X で 9 の数を超える VALUE の例：`server-express-4.0-sp2/uiadis.htm`（`pic 9(2) comp-x value 126`）、`uisckb.htm`（`pic 99 comp-x value 255`）、`object-cobol-4.1/` にも同じもの。Visual COBOL と Enterprise Developer のフォルダーにはそのような例がなく、H の VALUE を持つ COMP-5 の例はどのフォルダーにもない。
+- コンパイラーメッセージ（`vcedmessages-12.0-en/`、VC 3.0–11.0 ja の COBCH*.html、SE 4.0 SP2 のエラーページ）：PICTURE を超える VALUE についてのメッセージはない。

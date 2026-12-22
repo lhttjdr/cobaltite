@@ -350,6 +350,11 @@ Fujitsu 和 Hitachi 没有这样的规则。
 - `files.same-area = "storage"`：`SAME AREA` 中的文件共享其全部存储，因而也共享其记录，无论其组织方式如何。
 - `reports = "micro-focus"`：与 COBOL 85 相同，但一页以直到 `PAGE LIMIT` 的空行结束，而不是换页符，并且第一页之前什么也没有。
 - `comp-5 = "wraps"`，用于 `COMP-5` 和 `COMP-X`：它们以二进制补码形式得到负数，即使 PICTURE 没有符号也是如此；是否发生长度溢出（size error）按 PICTURE 的位数判断。
+  - 它们的 `VALUE` 受字节数限制，而不是 PICTURE：`PIC 9(4) COMP-5 VALUE H"8AE9"` 是 35561，按 COMP-5 的字节序存为 E9 8A（COMP-X 为大端序，存为 8A E9）。
+  - 仍然拒绝：超出字节数的值（`PIC S9(4) COMP-5 VALUE H"8AE9"`、`PIC 99 COMP-X VALUE 256`）、没有 S 时的负值，以及会丢掉非零小数位的值。
+  - `COMP`、`BINARY`、`COMP-3` 和 `DISPLAY` 保持 PICTURE 的限制（TRUNC"ANSI"，HRCDRHCDIR73）。
+  - 依据：HRLHLHCLANU943（限制 COMP-5 和 COMP-X 的是存储而不是 9 的个数，TRUNC 不适用）；HRLHLHPDF40R（VALUE 在“the range of values indicated by the PICTURE clause or the USAGE clause”之内）；Server Express 4.0 SP2 的示例 `pic 99 comp-x value 255` 和 `pic 9(2) comp-x value 126`（`uisckb.htm`、`uiadis.htm`）。检索记录见 [evidence.md](evidence.md#mf-comp5-value-storage)。
+  - 测试 `mf_comp5_value_above_picture_fits_storage_hrlhlhclanu943`、`mf_comp5_value_decimal_above_picture_hrlhlhclanu943`、`mf_comp5_signed_value_beyond_storage_refused_hrlhlhclanu943`、`mf_compx_value_above_picture_uisckb`、`mf_comp_value_above_picture_still_refused_hrlhlhpdf40r`（解释器，`micro_focus.rs`）。
 - `comp-5-moves = "as-others"`：`MOVE` 到 `COMP-5` 项时，与其他语句一样存放数。
   - `TRUNC"ACU"` 使它成为 `"picture"`：数按十进制截断到图形的位数，见[兼容性](compatibility.md#源程序中的选项)。
   - 其他方言也是 `"as-others"`。

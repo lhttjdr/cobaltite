@@ -2222,3 +2222,15 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
 - GnuCOBOL，cobc 3.2 用 `-std=default` 和 `-std=mf` 实测：`$` 在第 8 列或第 12 列、在制表符之后、在自由格式中缩进的 `$SET`、`$IF`/`$ELSE`/`$END` 和 `$DISPLAY` 都被接受并执行（第 12 列的 `$SET CONSTANT` 使 `$IF ... DEFINED` 成立；`$DISPLAY` 输出了其文本）；同一行其他文本之后的 `$DISPLAY` 报“invalid symbol '$'”。
 - 在 `EXEC SQL` 块内，无论用哪个预编译器，缩进的 `$` 行都不拒绝：对 Micro Focus，自由格式中第 1 列不是 `*`、`/`、`D` 或 `$` 的行是“normal source line”（qEqyn_rdUHZxTI1S~ofKyA），因此它是交给 SQL 预处理器的语句文本；cobc 3.2 不编译 `EXEC SQL`（语法错误，实测；它还把其中 PL/SQL 的 `$IF` 报为“invalid IF directive”），因此 GnuCOBOL 的预编译器先处理该块。在这类块之外读入 GC 缩进的指令仍未解决（todo.md）。
 - 顺带发现：第 1 到 6 列有序号的 `$IF` 没有开启分支，两个分支都被编译；指令前填充到制表位的制表符使行尾又被当作程序正文读取。两者均已修正，测试为 `mf_dollar_column`。
+
+<a id="mf-comp5-value-storage"></a>
+
+## Micro Focus：COMP-5 和 COMP-X 上超出 PICTURE 的 VALUE
+
+**查找于 2026-12-22（台账 T0191、T0192）。** COMP-5 和 COMP-X 上的 VALUE 受存储限制，而不是 PICTURE：`PIC 9(4) COMP-5 VALUE H"8AE9"` 是 35561。COMP、BINARY、COMP-3 和 DISPLAY 保持 PICTURE 的限制。结论：[semantic-rules.md](semantic-rules.md)（`comp-5 = "wraps"`）。
+
+- `reference/micro-focus/enterprise-developer-2.1-en/` 和 `enterprise-developer-11.0-ja/`：HRLHLHCLANU943（存储限制 COMP-5 和 COMP-X，“not affected by the TRUNC, COMP, and ALIGN Compiler directives”；H 值是按机器字节序排列的数）、HRLHLHCLANU014F002（H"nn" 数值字面量）、HRLHLHPDF40R（VALUE 在“the range of values indicated by the PICTURE clause or the USAGE clause”之内，不得截掉非零数字）。
+- `visual-cobol-11.0-en/`：x8Z6XLzodKj7q_Fs5M9XZQ（VALUE 子句，同一规则）。oeQ~lmEDunT01ly3h64sHA（另一方言的格式规则）和 tGuHT1MntqOzDg9S7O22DA（Report Section 的 VALUE）只说“PICTURE clause”；NwOth74Esi1T1AIdlMUCvg 是 ACUCOBOL 的 USAGE 页，不是 MF 原生。
+- `visual-cobol-11.0-ja/`：HRCDRHCDIR73（TRUNC 只提到 COMP、BINARY 和 COMP-4）和 HRCDRHCDIR20（COMP-5"2"）。
+- COMP-X 上 VALUE 超过 9 的个数的示例：`server-express-4.0-sp2/uiadis.htm`（`pic 9(2) comp-x value 126`）、`uisckb.htm`（`pic 99 comp-x value 255`），`object-cobol-4.1/` 中相同。Visual COBOL 和 Enterprise Developer 的目录中没有这样的示例，任何目录中都没有带 H VALUE 的 COMP-5 示例。
+- 编译器消息（`vcedmessages-12.0-en/`、VC 3.0–11.0 ja 的 COBCH*.html、SE 4.0 SP2 的错误页）：没有关于 VALUE 超出 PICTURE 的消息。
