@@ -66,6 +66,10 @@ EXEC 块（`EXEC SQL`、`EXEC CICS` 以及其他 EXEC 语句，到 `END-EXEC`）
 - 未知的编码会被拒绝，因为无法按它的字节计数列（测试 `an_unknown_encoding_is_refused`）。
 - 双字节字面量、注释和名字保持原编码的字节；断行和填充按列数计算，不按字符数。
 - 文本无法按原编码写回的文件（`encode_with` 失败）会被拒绝。
+- 编码中有两个代码的字符保持文件中的代码，因为对 Micro Focus 来说这是两个不同的字符（Visual COBOL 的 HRLHLHDBCS01S007）。Shift_JIS（CP932）中这类字符有 ≒（X'8790' 和 X'81E0'）、纊（X'ED40' 和 X'FA5C'）等。
+  - 读取时按位置记录每个这类字符的代码；结果按同样的顺序写回这些代码，字面量和注释都一样。
+  - 格式化只移动空格和换行、改变保留字的大小写，所以这些字符的顺序不变。顺序不同的结果（格式化的缺陷）会被拒绝，因为那时它们的代码无法确定。
+  - 测试：`two_code_characters_of_shift_jis_keep_their_codes` 和 `two_code_characters_changed_by_the_result_are_refused`（apps/cobaltite-cli/tests/format.rs）。
 
 ## 风格选项
 

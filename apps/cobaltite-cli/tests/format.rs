@@ -9,7 +9,7 @@ mod parallel;
 
 use std::path::{Path, PathBuf};
 
-use cobaltite_cli::format::{difference, format_bytes, format_text, format_text_with, shape, LetterCase, Refusal, Style};
+use cobaltite_cli::format::{difference, encode_keeping, format_bytes, format_text, format_text_with, shape, LetterCase, Refusal, Style};
 use cobaltite_cobol::util::{char_width_in_columns, width_in_columns};
 use cobaltite_parser::{CobolParser, Dialect, ParserConfig, SourceFormat};
 
@@ -161,6 +161,67 @@ fn shift_jis_stays_shift_jis() {
     // Shift_JIS read as UTF-8 has four, one for each byte: the first is named.
     let sjis = cobaltite_core::util::encode_with(&euc, Some("Shift_JIS")).unwrap();
     assert_eq!(format_bytes(&parser, None, &sjis, None, true), refused(format!("its bytes X'8A' on line {line} and 3 more are no character of UTF-8")));
+}
+
+/// Characters which Shift_JIS (CP932) has two codes for keep the code of the file: ≒ is X'8790'
+/// (NEC row 13) and X'81E0' (JIS X 0208), 纊 X'ED40' (NEC-selected IBM extension) and X'FA5C'
+/// (IBM extension). For Micro Focus the two codes are two characters (HRLHLHDBCS01S007 of Visual
+/// COBOL; T0273 S4), so the formatter writes back the codes of the file in their order, in
+/// literals and in comments, also where the layout moves them. The bytes are those of the same
+/// file with other characters of two bytes in their places (あいうえ), formatted, with the codes
+/// put back.
+#[test]
+fn two_code_characters_of_shift_jis_keep_their_codes() {
+    let parser = fixed();
+    let sjis = Some("Shift_JIS");
+    let text = program(&[(12, "DISPLAY \"\u{3042}\"."), (14, "DISPLAY   \"X\u{3044}\" ."), (12, "STOP RUN.")]).replace("A COMMENT LINE", "A COMMENT \u{3046}\u{3048}");
+    let placeholders = cobaltite_core::util::encode_with(&text, sjis).unwrap();
+    // X'82A0' X'82A2' X'82A4' X'82A6': あ い う え.
+    let with = |bytes: &[u8], codes: [&[u8]; 4]| {
+        let mut out = bytes.to_vec();
+        for (i, code) in codes.iter().enumerate() {
+            let place = [0x82, 0xA0 + 2 * i as u8];
+            let at = out.windows(2).position(|w| w == place).unwrap();
+            out[at..at + 2].copy_from_slice(code);
+        }
+        out
+    };
+    let laid_out = format_bytes(&parser, None, &placeholders, sjis, true).unwrap();
+    assert_ne!(laid_out, placeholders, "the layout has to move them");
+    let (near_nec, near_jis, kou_nec, kou_ibm): (&[u8], &[u8], &[u8], &[u8]) = (b"\x87\x90", b"\x81\xE0", b"\xED\x40", b"\xFA\x5C");
+    for codes in [
+        // X'8790' alone, X'81E0' alone, both in one file, and 纊 in both codes in a comment.
+        [near_nec, near_nec, b"\x82\xA4", b"\x82\xA6"],
+        [near_jis, near_jis, b"\x82\xA4", b"\x82\xA6"],
+        [near_nec, near_jis, b"\x82\xA4", b"\x82\xA6"],
+        [near_jis, near_nec, kou_ibm, kou_nec],
+        [b"\x82\xA0", b"\x82\xA2", kou_nec, kou_ibm],
+    ] {
+        let file = with(&placeholders, codes);
+        let formatted = format_bytes(&parser, None, &file, sjis, true);
+        assert_eq!(formatted, Ok(with(&laid_out, codes)), "{codes:02X?}");
+        // Formatted again, it stays as it is.
+        let again = formatted.unwrap();
+        assert_eq!(format_bytes(&parser, None, &again, sjis, true), Ok(again.clone()));
+    }
+}
+
+/// Where the characters with two codes of the result are not those of the file, one after the
+/// other, their codes are not known, and the file is refused as a defect of the formatter
+/// (HRLHLHDBCS01S007; T0273 S4).
+#[test]
+fn two_code_characters_changed_by_the_result_are_refused() {
+    let sjis = Some("Shift_JIS");
+    let kept: [(char, &[u8]); 2] = [('\u{2252}', b"\x87\x90"), ('\u{7E8A}', b"\xFA\x5C")];
+    assert_eq!(encode_keeping("A\u{2252}B\u{7E8A}", sjis, &kept), Ok(b"A\x87\x90B\xFA\x5C".to_vec()));
+    let changed = |how: &str| Err(Refusal::Changed(how.into()));
+    assert_eq!(
+        encode_keeping("\u{7E8A}\u{2252}", sjis, &kept),
+        changed("character 1 of those which Shift_JIS has more than one code for is '≒' in the file and '纊' in the result")
+    );
+    assert_eq!(encode_keeping("\u{2252}", sjis, &kept), changed("the result has 1 characters which Shift_JIS has more than one code for, the file 2"));
+    // One which the file has not: no code is known for it.
+    assert_eq!(encode_keeping("\u{2252}\u{7E8A}\u{2160}", sjis, &kept), Err(Refusal::NotEncoded("'Ⅰ' of the result is not a character of Shift_JIS".into())));
 }
 
 /// What cannot be parsed, and what the parser did not understand, is not formatted

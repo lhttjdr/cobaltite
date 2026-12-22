@@ -107,6 +107,10 @@ The file is read and written in its own encoding (`--encoding`, or that of the p
 - DBCS literals, comments and names keep the bytes of their encoding; lines are broken and padded
   by columns, not by characters.
 - A file whose text cannot be written back in its encoding (`encode_with` fails) is refused.
+- A character which the encoding has two codes for keeps the code of the file, as the two are two characters for Micro Focus (HRLHLHDBCS01S007 of Visual COBOL). In Shift_JIS (CP932) these are ≒ (X'8790' and X'81E0') and 纊 (X'ED40' and X'FA5C'), among others.
+  - The reader records the code of each by its place; the result gets the codes in the same order, in literals and comments alike.
+  - The formatter moves only spaces and line ends and changes the case of reserved words, so these characters stay in the same order. A result in which they are not (a defect of the formatter) is refused, as their codes would not be known.
+  - Tests: `two_code_characters_of_shift_jis_keep_their_codes` and `two_code_characters_changed_by_the_result_are_refused` (apps/cobaltite-cli/tests/format.rs).
 
 ## Style options
 

@@ -12,8 +12,9 @@ use std::rc::Rc;
 
 use cobaltite_cobol::util::{byte_encoding, width_in_source_columns};
 use cobaltite_core::data::{Tag, TokenRef};
+use cobaltite_core::sources::CharCodes;
 use cobaltite_core::trees::Tree;
-use cobaltite_core::util::{decode_checked_with, encode_with, end_of_text};
+use cobaltite_core::util::{decode_checked_kept, encode_with, end_of_text};
 use cobaltite_parser::{CobolParser, Dialect, ParseResults};
 
 /// The column where area A starts.
@@ -110,7 +111,7 @@ pub fn format_bytes_with(
     let _reading = ReadingEncoding::set(encoding)?;
     let mark = if bytes.starts_with(b"\xEF\xBB\xBF") { 3 } else { 0 };
     let end = if cuts_ctrl_z { mark + end_of_text(&bytes[mark..]) } else { bytes.len() };
-    let (text, bad) = decode_checked_with(&bytes[mark..end], encoding);
+    let (text, bad, codes) = decode_checked_kept(&bytes[mark..end], encoding);
     let name = encoding.unwrap_or("UTF-8");
     // Bytes which are no character of it, named with their place, as the parser tells them
     // (cobaltite_parser::bad_bytes): the result would have U+FFFD in their place.
@@ -120,17 +121,74 @@ pub fn format_bytes_with(
         let more = if bad.len() > 1 { format!(" and {} more", bad.len() - 1) } else { String::new() };
         return Err(Refusal::NotEncoded(format!("its bytes X'{}' on line {line}{more} are no character of {name}", b.hex())));
     }
-    if encode_with(&text, encoding).ok().as_deref() != Some(&bytes[mark..end]) {
+    let kept = kept_codes(&text, &codes, name)?;
+    if encode_keeping(&text, encoding, &kept).ok().as_deref() != Some(&bytes[mark..end]) {
         return Err(Refusal::NotEncoded(format!("not all of its bytes are characters of {name}")));
     }
     let out = format_text_with(parser, file, &text, style)?;
-    let encoded = encode_with(&out, encoding)
-        .map_err(|c| Refusal::NotEncoded(format!("{c:?} of the result is not a character of {name}")))?;
+    let encoded = encode_keeping(&out, encoding, &kept)?;
     let mut all = Vec::with_capacity(bytes.len());
     all.extend_from_slice(&bytes[..mark]);
     all.extend_from_slice(&encoded);
     all.extend_from_slice(&bytes[end..]);
     Ok(all)
+}
+
+/// A character which the encoding has more than one code for, with the code it has in the file:
+/// in Shift_JIS (CP932) ≒ is X'8790' and X'81E0', 纊 X'ED40' and X'FA5C'. Decoding makes one
+/// character of both codes, so the reader keeps the code of each by its place
+/// ([`cobaltite_core::util::decode_checked_kept`]).
+pub type KeptCode<'a> = (char, &'a [u8]);
+
+/// The characters with more than one code of the text, in order, with the codes the file has.
+/// Refused where the bytes of one are not known (the decoder gave it together with another).
+fn kept_codes<'a>(text: &str, codes: &'a CharCodes, name: &str) -> Result<Vec<KeptCode<'a>>, Refusal> {
+    let mut kept = Vec::new();
+    let mut chars = text.chars().enumerate();
+    for (at, bytes) in codes.iter() {
+        let Some((_, c)) = chars.by_ref().find(|(i, _)| i32::try_from(*i + 1).is_ok_and(|i| i == at)) else { break };
+        if bytes.is_empty() {
+            return Err(Refusal::NotEncoded(format!("the bytes of its character {c:?} are not known, as {name} gave it together with another")));
+        }
+        kept.push((c, bytes));
+    }
+    Ok(kept)
+}
+
+/// Encodes a text in the encoding of its file, the characters which the encoding has more than one
+/// code for with the codes of the file in their order (`kept`, from [`kept_codes`]). The formatter
+/// moves only spaces and line ends and changes the case of reserved words, so these characters are
+/// in the result as they were in the file, one after the other; where they are not, the result is
+/// refused as a defect of the formatter, as no code is known for them. A character which the
+/// encoding does not have, or one with more than one code which the file has not, is refused too.
+pub fn encode_keeping(text: &str, encoding: Option<&str>, kept: &[KeptCode<'_>]) -> Result<Vec<u8>, Refusal> {
+    let name = encoding.unwrap_or("UTF-8");
+    let encode = |part: &str| encode_with(part, encoding).map_err(|c| Refusal::NotEncoded(format!("{c:?} of the result is not a character of {name}")));
+    let twice: HashSet<char> = kept.iter().map(|(c, _)| *c).collect();
+    let in_result = text.chars().filter(|c| twice.contains(c)).count();
+    if in_result != kept.len() {
+        return Err(Refusal::Changed(format!(
+            "the result has {in_result} characters which {name} has more than one code for, the file {}",
+            kept.len()
+        )));
+    }
+    let mut out = Vec::with_capacity(text.len());
+    let (mut from, mut next) = (0, kept.iter().enumerate());
+    for (i, c) in text.char_indices().filter(|(_, c)| twice.contains(c)) {
+        out.extend(encode(&text[from..i])?);
+        // As many as `kept`, counted above.
+        let Some((n, &(was, code))) = next.next() else { break };
+        if was != c {
+            return Err(Refusal::Changed(format!(
+                "character {} of those which {name} has more than one code for is {was:?} in the file and {c:?} in the result",
+                n + 1
+            )));
+        }
+        out.extend_from_slice(code);
+        from = i + c.len_utf8();
+    }
+    out.extend(encode(&text[from..])?);
+    Ok(out)
 }
 
 /// The encoding of the file for the reader while it is formatted, on this thread: the columns of

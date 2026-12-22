@@ -219,6 +219,15 @@ pub fn decode_checked_with(bytes: &[u8], encoding: Option<&str>) -> (String, Vec
     (text, bad.into_iter().map(|(bad, _)| bad).collect())
 }
 
+/// As [`decode_checked_with`], to the same text and bad bytes, with the codes of the characters
+/// which the encoding has more than one code for, by their places in the text, as
+/// [`read_source_file_checked`] records them for a file (used by `cobaltite format`, which writes
+/// them back).
+pub fn decode_checked_kept(bytes: &[u8], encoding: Option<&str>) -> (String, Vec<BadBytes>, crate::sources::CharCodes) {
+    let (text, bad, codes) = decode_kept(bytes, encoding);
+    (text, bad.into_iter().map(|(bad, _)| bad).collect(), crate::sources::CharCodes::new(encoding, codes))
+}
+
 /// As [`decode_checked_with`], with each bad sequence the index in the text of its U+FFFD: the
 /// text alone does not tell it from a U+FFFD which the input holds as a character.
 fn decode_placed(bytes: &[u8], encoding: Option<&str>) -> (String, Vec<(BadBytes, usize)>) {
