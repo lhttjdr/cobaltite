@@ -170,7 +170,8 @@ IBM 方言では、マルチバイト文字（ソースの符号化で 2 バイ�
 - 区切り文字、`$`、実行時構成の引用符とエスケープ文字（`filename_quote_char`、`filename_escape_char`）、大文字小文字を区別しない英字は、そのエンコーディングの文字の先頭でだけ認識します。Shift_JIS の文字の 2 バイト目（表 の X'5C' や タ の X'5E' など）はどれにもなりません。
 - 文が何かをする前に拒否するもの：エンコーディングの文字でないバイトを含む名前。たとえば Shift_JIS の `CALL X"81FD"` は `not supported: the name of the program: bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read` となります。メッセージには項目（`the name of the program in N`）や、環境変数とファイルも示します。
 - コンパイルしたプログラム（`cobaltite compile`）も同じように読み、同じ名前を同じメッセージで拒否します。ソースのエンコーディングはプログラムに入ります。テストケースは `apps/cobaltite-cli/tests/compile` の `names-shift-jis-mf`（日本語の PROGRAM-ID と ENTRY の、リテラルと項目による CALL と CANCEL、ASSIGN のファイル）と `names-shift-jis-oo-mf`（日本語の METHOD-ID の INVOKE、クラスのファイル）です。
-- 未対応：CD の領域にあるキューと端末の名前（通信モジュールはまだ UTF-8 として渡します）、`cobaltite java`。
+- [通信モジュール](communication.md)の CD の領域にある名前（SYMBOLIC QUEUE、SUB-QUEUE-1 から 3、SOURCE、TERMINAL、DESTINATION）もそのエンコーディングで読みます。これらは 12 文字位置の項目だからです（Server Express 4.0 SP2 の atcomm）。そのエンコーディングの文字でないバイトは、文がメッセージ制御システムに問い合わせる前に拒否します：`not supported: the SYMBOLIC QUEUE of INQ: bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read`。そこに入れる名前（`--started-by`、`--started-by-terminal`、受け取ったメッセージの名前）はそのエンコーディングで書きます。そのエンコーディングで 12 バイトに収まらない名前や、そのエンコーディングにない文字を含む名前は、切り詰めずに拒否します。コンパイルしたプログラムも同じです（テストケース `mcs-names-shift-jis` と `mcs-names-euc-jp`）。テストファイルは `crates/cobaltite-interp/tests/communication_names_in_source_encoding.rs` です。
+- 未対応：`cobaltite java`。
 - テストファイル `crates/cobaltite-interp/tests/run_time_names_in_source_encoding.rs`（Shift_JIS と EUC-JP）。
 
 ## キー
