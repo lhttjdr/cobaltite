@@ -497,12 +497,19 @@ final class Cobol {
      */
     static String fileName(String chars, String file, Boolean windows, String... encoding) {
         String what = "the name to which the file " + file + " is assigned";
-        String name = trimmedEnd(nameIn(chars, what, encoding));
+        return toSystem(trimmedEnd(nameIn(chars, what, encoding)), trimmedEnd(chars), what, windows);
+    }
+
+    /**
+     * A name or path `name`, which the program has in the bytes `own` (its characters, a byte each), as Java gives it to
+     * the file system, see {@link #fileName}: on UNIX those bytes, which the JVM has to make of its characters, or it is
+     * refused; on Windows its characters.
+     */
+    static String toSystem(String name, String own, String what, Boolean windows) {
         boolean onWindows = windows != null ? windows : System.getProperty("os.name", "").startsWith("Windows");
         if (onWindows || name.chars().allMatch(c -> c < 0x80)) {
             return name;
         }
-        String own = trimmedEnd(chars);
         String jnu = System.getProperty("sun.jnu.encoding", System.getProperty("file.encoding", "UTF-8"));
         String made;
         try {
@@ -522,6 +529,71 @@ final class Cobol {
         throw new IllegalStateException("not supported in Java: " + what + ", " + name + ", whose bytes go to the file system of UNIX as the"
                 + " program has them, X'" + hexOf(own) + "', where Java gives it characters, which the JVM makes bytes in " + jnu
                 + (made == null ? ", which has not all of them" : ", X'" + hexOf(made) + "'") + " (run Java with a locale of that encoding)");
+    }
+
+    /**
+     * The name of an environment variable in the item `item`, whose characters these are, read in the encoding of the
+     * source without the spaces and NULs at its end, as `name_of_variable` of the interpreter has it.
+     */
+    static String variableName(String chars, String item, String... encoding) {
+        return nameIn(trimmedEnd(chars), "the name of the environment variable in " + item, encoding);
+    }
+
+    /**
+     * The environment variables which the program sets with DISPLAY UPON ENVIRONMENT-NAME and ENVIRONMENT-VALUE
+     * (HRLHLHPDF80D) or SET ENVIRONMENT of GnuCOBOL, for the run unit, as `Changed` of cobaltite-runtime: the filename
+     * mapping reads them before those of the system (BKFHFHNAMEU002). A name is its characters, read in the encoding
+     * of the source; a value the bytes of the program, a character each, which are read when a file is mapped.
+     */
+    static final class Environment {
+        private Environment() {
+        }
+
+        /** What DISPLAY UPON ENVIRONMENT-NAME had, or null. */
+        private static String chosen;
+
+        private static final java.util.Map<String, String> SET = new java.util.HashMap<>();
+
+        /** For a new run unit in the same Java: no variable was set. */
+        static void startAgain() {
+            chosen = null;
+            SET.clear();
+        }
+
+        /** DISPLAY UPON ENVIRONMENT-NAME. */
+        static void name(String name) {
+            chosen = name;
+        }
+
+        /** DISPLAY UPON ENVIRONMENT-VALUE: nothing if no name was chosen, as the interpreter has it. */
+        static void setValue(String value, boolean trims) {
+            if (chosen != null && !chosen.isEmpty()) {
+                set(chosen, value, trims);
+            }
+        }
+
+        /**
+         * Sets the variable `name` to `value`, up to a NUL; `trims` (GnuCOBOL) without the spaces at its end, which the
+         * manual of Micro Focus tells are part of it.
+         */
+        static void set(String name, String value, boolean trims) {
+            if (name.isEmpty() || name.indexOf('=') >= 0 || name.indexOf('\0') >= 0) {
+                throw new IllegalStateException("\"" + name + "\" cannot be the name of an environment variable");
+            }
+            int nul = value.indexOf('\0');
+            String kept = nul < 0 ? value : value.substring(0, nul);
+            SET.put(key(name), trims ? strip(kept) : kept);
+        }
+
+        /** The value of the variable `name` which the program has set, as the bytes of the program, or null. */
+        static String of(String name) {
+            return SET.get(key(name));
+        }
+
+        /** The names of variables are the same in any case on Windows. */
+        private static String key(String name) {
+            return System.getProperty("os.name", "").startsWith("Windows") ? name.toUpperCase(java.util.Locale.ROOT) : name;
+        }
     }
 
     /** The bytes of characters of data in hexadecimal, as in a literal X'..'. */
@@ -5414,7 +5486,7 @@ final class Cobol {
                         }
                         String of = "the method \"withAllandSortMethod\"";
                         sorted.receiver = receiverOf(of, arguments[1]);
-                        sorted.method = messageOf("a SortedCollection", of, arguments[2]);
+                        sorted.method = messageOf("a SortedCollection", of, arguments[2], of);
                     }
                     List<Long> members = membersForSet(name, a, c, values).members();
                     Ordered d = new Ordered(new ArrayList<>(), size, values, sorted);
@@ -6250,7 +6322,7 @@ final class Cobol {
                         }
                         String of = "the method \"asSortedCollectionWithSort\"";
                         receiver = receiverOf(of, arguments[0]);
-                        sortMethod = messageOf("a SortedCollection", of, arguments[1]);
+                        sortMethod = messageOf("a SortedCollection", of, arguments[1], of);
                     } else {
                         noArguments(method, arguments);
                     }
@@ -10452,6 +10524,26 @@ final class Cobol {
         /** [MF] Whether the run is in a double-byte environment, as the rule run.dbcs-environment of the program which sends the message has it, or null. */
         static Boolean dbcs;
 
+        /**
+         * The encoding of the source of the program which sends the message, as {@link Cobol#nameOf} takes it: the
+         * decoder and the name under which the encoding was given, none for UTF-8, and an empty decoder for one which
+         * it does not read.
+         */
+        static String[] encoding = {};
+
+        /**
+         * A name which the program gives in data, of a method or of an entry point (respondsTo, implements, a
+         * Callback, an entryCallback, a SortedCollection), read in the encoding of its source as the interpreter reads
+         * it (`name_in_source`), as the characters of its UTF-8, a byte each, as `Cobol.Objects` has names.
+         */
+        static String nameFromData(byte[] bytes, String what) {
+            if (encoding.length > 0 && encoding[0].isEmpty()) {
+                throw fail("not supported in Java: " + what + ", read in " + encoding[1] + " when the program runs: Cobol.nameOf reads only UTF-8,"
+                        + " Shift_JIS, EUC-JP, ISO-8859-1 and US-ASCII");
+            }
+            return charsOfUtf8(nameIn(textOf(bytes), what, encoding));
+        }
+
         /** [MF] As `single_byte_in_any_code_set` of cobaltite-runtime: no byte of x"80" or more. */
         static boolean singleByteInAnyCodeSet(byte[] bytes) {
             for (byte b : bytes) {
@@ -10594,7 +10686,7 @@ final class Cobol {
                 throw raised(q("new") + " of " + which + " gets " + count + " parameters after the name, more than six");
             }
             long receiver = isCallback ? receiverOf("the method \"new\" of Callback", arguments[0]) : 0;
-            String message = messageOf(which, "the method \"new\" of " + which, arguments[first]);
+            String message = messageOf(which, "the method \"new\" of " + which, arguments[first], which);
             List<Arg> parameters = new ArrayList<>();
             for (int i = first + 1; i < arguments.length; i++) {
                 parameters.add(addressOf(which, "new", arguments[i]));
@@ -10628,9 +10720,10 @@ final class Cobol {
 
         /**
          * [MF] The name in the PIC X(80) "amessagename", which ends at a space (clentr06); "The maximum message length is
-         * 30 characters" (clcalb00, clentr00).
+         * 30 characters" (clcalb00, clentr00). It is read in the encoding of the source, see {@link #nameFromData}; `to`
+         * tells what it is given to in a message.
          */
-        private static String messageOf(String which, String of, Arg argument) {
+        private static String messageOf(String which, String of, Arg argument, String to) {
             if ((argument.shape & SHAPE_TEXT) == 0) {
                 throw fail(of + " takes the name in PIC X(80), but " + argument.name + " is not alphanumeric");
             }
@@ -10651,7 +10744,7 @@ final class Cobol {
                 throw fail("not supported: a name of " + end + " characters for " + which
                         + ", as \"the maximum message length is 30 characters\" and the pages do not tell what happens to a longer one");
             }
-            return textOf(java.util.Arrays.copyOf(all, end));
+            return nameFromData(java.util.Arrays.copyOf(all, end), "the name which " + argument.name + " gives to " + to);
         }
 
         /** [MF] An object reference which a Callback or entryCallback passes on: BY REFERENCE, or BY CONTENT for "invoke". */
@@ -10724,9 +10817,9 @@ final class Cobol {
                 boolean isSame = false;
                 if (libraryOf(other.object) instanceof CallbackOf d) {
                     if (isCallback && d.receiver != 0) {
-                        isSame = c.receiver == d.receiver && c.message.equalsIgnoreCase(d.message);
+                        isSame = c.receiver == d.receiver && Cobol.lowerCase(c.message).equals(Cobol.lowerCase(d.message));
                     } else if (!isCallback && d.receiver == 0) {
-                        if (!d.message.equals(c.message) && d.message.equalsIgnoreCase(c.message)) {
+                        if (!d.message.equals(c.message) && Cobol.lowerCase(d.message).equals(Cobol.lowerCase(c.message))) {
                             throw fail("not supported: \"equal\" of entryCallbacks for " + q(c.message) + " and " + q(d.message)
                                     + ", as the page does not tell whether names of entry-points have case");
                         }
@@ -11397,7 +11490,7 @@ final class Cobol {
                 }
                 String of = "the method \"setSortMethod\" of a SortedCollection";
                 long r = receiverOf(of, arguments[0]);
-                String m = messageOf(which, of, arguments[1]);
+                String m = messageOf(which, of, arguments[1], which);
                 sorted.receiver = r;
                 sorted.method = m;
                 sortInto(object, c, new ArrayList<>(c.elements), null);
@@ -12459,12 +12552,7 @@ final class Cobol {
                     if (arguments.length != 1) {
                         throw fail("the method \"" + method + "\" has one parameter");
                     }
-                    String asked = textOf(stringOf(method, false, arguments[0]));
-                    int end = asked.length();
-                    while (end > 0 && asked.charAt(end - 1) == ' ') {
-                        end--;
-                    }
-                    asked = asked.substring(0, end);
+                    String asked = strip(nameFromData(stringOf(method, false, arguments[0]), "the name which " + arguments[0].name + " gives to \"respondsTo\""));
                     boolean responds = methodOf(target, object, hierarchy(kind), asked) != null || ofLibrary(OF_BEHAVIOR, asked) != null
                             || ofLibrary(OF_BASE, asked) != null;
                     return giveBoolean(method, gives, given, responds, "PIC 99 COMP-5");
@@ -12525,12 +12613,7 @@ final class Cobol {
                     if (arguments.length != 1) {
                         throw fail("the method \"" + method + "\" has one parameter");
                     }
-                    String asked = textOf(stringOf(method, false, arguments[0]));
-                    int end = asked.length();
-                    while (end > 0 && asked.charAt(end - 1) == ' ') {
-                        end--;
-                    }
-                    asked = asked.substring(0, end);
+                    String asked = strip(nameFromData(stringOf(method, false, arguments[0]), "the name which " + arguments[0].name + " gives to \"implements\""));
                     if (kind.extensions().stream().anyMatch(registered::contains)) {
                         throw fail(implementsRefused(kind.name));
                     }

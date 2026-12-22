@@ -235,6 +235,12 @@ final class KeyedFile extends CobolFile {
     }
 
     @Override
+    KeyedFile namesIn(String... encoding) {
+        super.namesIn(encoding);
+        return this;
+    }
+
+    @Override
     KeyedFile optional() {
         super.optional();
         return this;
