@@ -27,3 +27,6 @@ Split from T0360 (tasks/T0360-ub-run-rules.md, Result part D). Waits for the use
 ## Result
 
 ## Notes for others
+
+User decision 2026-12-24 07:50: default refuse, plus a ready preset (e.g. `[unspecified] preset = "mf-assumed"`) that sets these points (the 14 run rules and the 4 assumed screen values from T0365) to unguaranteed with the assumed value named; byte order selectable big/little (production may be big-endian). Tests and examples use the preset. URR039 (ISO1985 implementor-defined, values from cobc 3.2) is recorded as measured on cobc and accepted at level measured; NIST opts in explicitly when the default is refuse.
+- 2026-12-24 pm: user decided (see Brief addendum).
