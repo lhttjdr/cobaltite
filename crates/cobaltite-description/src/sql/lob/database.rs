@@ -4,7 +4,7 @@
 //! the SQLCODE; what the program does wrong by the manual is refused as with the answers.
 
 use super::*;
-use crate::sql::database::{state_of_ora, Failed, LobData, LobDone, LobOp, Texts};
+use crate::sql::database::{state_of_ora, Chars, Failed, LobData, LobDone, LobOp, Texts};
 use crate::sql::to_database::lob_kind;
 
 impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
@@ -274,9 +274,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let text = || -> String { units.iter().map(|&u| char::from_u32(u).unwrap_or(char::REPLACEMENT_CHARACTER)).collect() };
         let sent = match kind {
             HandleKind::Blob => LobData::Bytes(units.iter().map(|&u| u as u8).collect()),
-            // An NCLOB in UTF-8; a CLOB in the character set of the connection (`Texts`).
+            // An NCLOB in UTF-8; a CLOB as the bytes of the buffer, in the character set of the
+            // client, in which the connection is made (Pro*COBOL Programmer's Guide 12.2, 4-33;
+            // GUID-372A5104): those of the characters of AMOUNT (13-17).
             HandleKind::Nclob => LobData::National(text()),
-            _ => LobData::Chars(Texts::of(self.description).put(&text()).or_else(|why| wrong(format!("not supported with a database yet: {why}: {}", short(&s.text))))?),
+            _ => {
+                let bytes = self.buffer_bytes(s, l, buffer)?;
+                let n = crate::sql::nls::bytes_of_chars(Texts::of(self.description).0, &bytes, units.len());
+                LobData::Chars(Chars(bytes[..n].to_vec()))
+            }
         };
         if let Err(ending) = self.on_database(s, LobOp::Write { handle, at: Some(at), data: sent })? {
             return Ok(Result2 { ending, ..Result2::default() });

@@ -27,6 +27,8 @@ const NOT_YET: &[(&str, &str)] = &[
         "sqlrowidget_in_the_default_context_of_pro_cobol",
         "CALL \"SQLROWIDGET\" for the default runtime context, 0 BY VALUE or OMITTED (G 10.2, 4-27): the translation refuses CALL with OMITTED, and `CobolSql.sqllib` is not told how an argument is passed",
     ),
+    ("texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
+    ("lob_write_from_a_varchar_in_the_bytes_of_nls_lang_4_33", "Java cuts the VARCHAR buffer of LOB WRITE of a CLOB inside a character of JA16SJIS (X'82' of X'82A0'): with the byte values of Java (T0271 S4a, T0291)"),
 ];
 
 /// Where Java says the same as the interpreter in its own words, with why: the test, the text of

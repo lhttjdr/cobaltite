@@ -533,6 +533,53 @@ fn garbled(bytes: &[u8]) -> String {
     )
 }
 
+/// Bytes of a text in the set `set` (UTF-8 for `None`) without the white space at their end, as
+/// `str::trim_end` takes it away from their characters: the message of an error, whose end the
+/// Oracle client gives with a line break (U+3000 at the end is X'8140' of JA16SJIS). Bytes which
+/// are not of the set lose only the white space of ASCII.
+#[cfg(any(feature = "oracle", test))]
+pub(crate) fn trim_end_in(set: Option<Charset>, bytes: &[u8]) -> &[u8] {
+    let text = match set {
+        None => std::str::from_utf8(bytes).ok().map(str::to_string),
+        Some(c) => c.decode_exact(bytes).ok(),
+    };
+    let tail = text.as_deref().map(|t| &t[t.trim_end().len()..]);
+    let tail = match (tail, set) {
+        (Some(tail), None) => Some(tail.as_bytes().to_vec()),
+        (Some(tail), Some(c)) => c.encode_exact(tail).ok(),
+        (None, _) => None,
+    };
+    match tail {
+        Some(tail) if bytes.ends_with(&tail) => &bytes[..bytes.len() - tail.len()],
+        _ => bytes.trim_ascii_end(),
+    }
+}
+
+/// How many of `bytes`, in the set `set` (UTF-8 for `None`), its first `n` characters are, one
+/// for each code as `Charset::decode_exact` reads them: the AMOUNT of characters of a WRITE of a
+/// CLOB (Pro*COBOL Programmer's Guide 10.2, 13-17), sent as the bytes of the client.
+pub(crate) fn bytes_of_chars(set: Option<Charset>, bytes: &[u8], n: usize) -> usize {
+    let mut at = 0;
+    for _ in 0..n {
+        if at >= bytes.len() {
+            break;
+        }
+        at += match set {
+            Some(c @ (Charset::ShiftJis { .. } | Charset::Euc { .. })) => c.code_length(&bytes[at..]),
+            Some(Charset::UsAscii) => 1,
+            Some(Charset::Al16Utf16) if (0xD8..=0xDB).contains(&bytes[at]) => 4,
+            Some(Charset::Al16Utf16) => 2,
+            _ => match bytes[at] {
+                0xF0..=0xF7 => 4,
+                0xE0..=0xEF => 3,
+                0xC0..=0xDF => 2,
+                _ => 1,
+            },
+        };
+    }
+    at.min(bytes.len())
+}
+
 pub(crate) fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02X}")).collect()
 }
@@ -781,5 +828,34 @@ mod tests {
         assert!(s.has('\u{3042}'));
         assert!(!s.has('\u{00E9}'));
         assert!(!s.has('\u{108790}'));
+    }
+
+    /// The message of an error of the database loses the white space at its end, as its
+    /// characters did before they were bytes (`str::trim_end`; T0287 review L3): U+3000 is
+    /// X'8140' of JA16SJIS, U+00A0 is X'C2A0' of UTF-8; a byte of ASCII where they are not of the
+    /// set (GUID-372A5104).
+    #[test]
+    fn messages_without_the_white_space_at_their_end() {
+        let s = Some(sjis(false));
+        assert_eq!(trim_end_in(s, b"ORA-00001: \x82\xa0\x81\x40 \n"), b"ORA-00001: \x82\xa0");
+        // X'8790' of the NEC row 13 and ＝ (X'8181'), which is no white space, stay.
+        assert_eq!(trim_end_in(s, b"ORA-1: \x87\x90\x81\x81\n"), b"ORA-1: \x87\x90\x81\x81");
+        assert_eq!(trim_end_in(None, "ORA-1: \u{3042}\u{A0}\u{3000}\r\n".as_bytes()), "ORA-1: \u{3042}".as_bytes());
+        assert_eq!(trim_end_in(Some(Charset::UsAscii), b"ORA-1: x\t \n"), b"ORA-1: x");
+        assert_eq!(trim_end_in(None, b"ORA-1: \xff \n"), b"ORA-1: \xff");
+    }
+
+    /// WRITE of a CLOB sends AMOUNT characters (Pro*COBOL Programmer's Guide 10.2, 13-17) as the
+    /// bytes of the client (12.2, 4-33): as many bytes as those characters have, each code one,
+    /// X'8790' and X'85' of JA16SJIS too, as `decode_exact` reads them.
+    #[test]
+    fn the_bytes_of_the_first_characters_13_17() {
+        let s = Some(sjis(false));
+        assert_eq!(bytes_of_chars(s, b"A\x82\xa0\x87\x90\x85B", 3), 5);
+        assert_eq!(bytes_of_chars(s, b"A\x82\xa0\x87\x90\x85B", 4), 6);
+        assert_eq!(bytes_of_chars(s, b"A\x82\xa0", 9), 3);
+        assert_eq!(bytes_of_chars(Some(euc(false)), b"\x8f\xa2\xaf\xa4\xa2", 1), 3);
+        assert_eq!(bytes_of_chars(None, "a\u{3042}\u{1F600}b".as_bytes(), 3), 8);
+        assert_eq!(bytes_of_chars(Some(Charset::UsAscii), b"abc", 2), 2);
     }
 }
