@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.0
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree: ../koopa-rs-t0327-table-elements-bytes
 branch: t0327-table-elements-bytes
 depends: [T0282, T0314]
@@ -29,3 +29,4 @@ From T0314 Open (tasks/T0314-sql-bytes-s4c-fetch.md, Result "Review round 1"): a
 ## Result
 
 ## Notes for others
+- 2026-12-23 12:37 pm: dispatched from t0293-sql-bytes-s5 1f934bdaa (+ merge of t0282 8cd112b19 as first step).

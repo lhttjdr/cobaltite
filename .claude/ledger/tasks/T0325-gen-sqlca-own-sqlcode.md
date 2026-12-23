@@ -6,8 +6,8 @@ priority: medium
 size: M
 estimate_h: 1.5
 actual_min: 15
-progress: 100
-state: review
+progress: 85
+state: running
 worktree: ../koopa-rs-t0325-gen-sqlca-own
 branch: t0325-gen-sqlca-own
 depends: [T0237, T0322]
@@ -24,6 +24,7 @@ Implement what T0322 concluded (tasks/T0322-gen-sqlca-stdsql-research.md, Result
 ## Time
 
 - 2026-12-23 12:13 → 12:28 procobol-engineer (15 min)
+- 2026-12-23 12:31 → (open) procobol-engineer (review fixes)
 
 ## Log
 
@@ -45,3 +46,4 @@ Commit 87a583649 in t0325-gen-sqlca-own (on b85c7c659).
 
 ## Notes for others
 - 2026-12-23 12:27 pm: 87a583649 verified (trailer, clean, no downstream wording); claims extended (runtime sql.rs, description sql.rs) accepted. Review dispatched.
+- 2026-12-23 12:31 pm: review a7f3c581e (20 min): blocking defect: skip_serializing_if on SqlArea own_code/own_state breaks postcard SqlMeta for every compiled EXEC SQL program. Doubts: OCCURS, LINKAGE, missing tests, nits. Sent back.
