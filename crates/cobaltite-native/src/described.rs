@@ -61,6 +61,10 @@ pub enum DataArea {
     /// An EXTERNAL record: which of all.
     External(u32),
     Parameter(u32),
+    /// The memory of a program around this one: so many programs further out.
+    Outer(u32),
+    /// What a program around this one was called with: so many programs further out, and which.
+    OuterParameter(u32, u32),
     /// Somewhere which compiled programs do not have.
     Other,
 }
@@ -308,7 +312,7 @@ impl Ctx {
 
     /// Where argument `n` of the last call of program `id` which has not come back is, if it was
     /// called with it.
-    fn argument_of(&self, id: usize, n: usize) -> Option<usize> {
+    pub(crate) fn argument_of(&self, id: usize, n: usize) -> Option<usize> {
         let &(args, _, count) = self.called_with[id].last()?;
         // SAFETY: the arguments of a call which has not come back.
         (n < count as usize).then(|| unsafe { *(args as *const *const u8).add(n) } as usize)
@@ -348,7 +352,7 @@ impl Ctx {
                         _ => Err(Wrong::Text(statements::missing_parameter(name))),
                     }
                 }
-                DataArea::Other => Err(Wrong::Text(format!("not supported when compiling: {} in the description of the input, whose storage compiled programs do not have", d.name))),
+                DataArea::Outer(_) | DataArea::OuterParameter(..) | DataArea::Other => Err(Wrong::Text(format!("not supported when compiling: {} in the description of the input, whose storage compiled programs do not have", d.name))),
             }
         };
         let program = &self.meta.programs[caller].name;

@@ -130,10 +130,20 @@ fn compile(p: &Place, files: &[&str]) -> Option<PathBuf> {
 /// environment `env`, and checks that both do the same: the exit status, what is displayed, and
 /// the messages without the place they come from. Gives what `cobaltite run` did.
 fn run_both(p: &Place, files: &[&str], env: &[(&str, &std::ffi::OsStr)]) -> (i32, String, String) {
+    run_both_compiled(p, files, env).0
+}
+
+/// The interpreter needs cobaltite built with the feature mq, a compiled program its runtime: the
+/// message names what is missing, and is otherwise the same.
+const NEEDS_COBALTITE: &str = "needs cobaltite built with the feature mq";
+const NEEDS_RUNTIME: &str = "needs the runtime of compiled programs, cobaltite-native, built with the feature mq (cargo build -p cobaltite-native --features mq)";
+
+/// [`run_both`], and the messages of the compiled program, if programs can be compiled here.
+fn run_both_compiled(p: &Place, files: &[&str], env: &[(&str, &std::ffi::OsStr)]) -> ((i32, String, String), Option<String>) {
     let mut run = p.command(&[&RUN[..], &["in.toml"], files].concat());
     run.envs(env.iter().copied());
     let interpreted = shown(run.output().unwrap());
-    let Some(program) = compile(p, files) else { return interpreted };
+    let Some(program) = compile(p, files) else { return (interpreted, None) };
     let mut compiled = Command::new(program);
     compiled.env("COBALTITE_INPUT", p.0.join("in.toml")).current_dir(&p.0).stdin(Stdio::null()).envs(env.iter().copied());
     let compiled = shown(compiled.output().unwrap());
@@ -145,12 +155,12 @@ fn run_both(p: &Place, files: &[&str], env: &[(&str, &std::ffi::OsStr)]) -> (i32
     let text = |m: &str| {
         m.lines()
             .filter(|l| !l.starts_with("What the program does may depend on rules which are only assumed"))
-            .map(|l| l.find(": ").filter(|_| l.contains(".cbl:")).map_or(l, |i| &l[i + 2..]).replace(&folder, ""))
+            .map(|l| l.find(": ").filter(|_| l.contains(".cbl:")).map_or(l, |i| &l[i + 2..]).replace(&folder, "").replace(NEEDS_RUNTIME, NEEDS_COBALTITE))
             .collect::<Vec<_>>()
     };
     assert_eq!((interpreted.0, &interpreted.1), (compiled.0, &compiled.1), "run: {}\ncompiled: {}", interpreted.2, compiled.2);
     assert_eq!(text(&interpreted.2), text(&compiled.2));
-    interpreted
+    (interpreted, Some(compiled.2))
 }
 
 /// A compiled program makes the calls of the MQI with `[mq]` as `cobaltite run` does
@@ -181,8 +191,12 @@ fn compiled_programs_need_the_feature_mq() {
     let p = Place::new("compiled-feature");
     p.write("in.toml", MQ);
     p.write("h.cbl", &fixed(HELLO));
-    let (code, out, messages) = run_both(&p, &["h.cbl"], &[]);
-    assert!(code != 0 && out.is_empty() && messages.contains("needs cobaltite built with the feature mq"), "{messages}");
+    let ((code, out, messages), compiled) = run_both_compiled(&p, &["h.cbl"], &[]);
+    assert!(code != 0 && out.is_empty() && messages.contains(NEEDS_COBALTITE), "{messages}");
+    // What is missing for a compiled program is its runtime built with the feature.
+    if let Some(compiled) = compiled {
+        assert!(compiled.contains(NEEDS_RUNTIME) && !compiled.contains(NEEDS_COBALTITE), "{compiled}");
+    }
 }
 
 /// With the feature mq but without the C client, a compiled program does not start, as
@@ -561,4 +575,81 @@ fn mq_names_of_programs_are_not_refused_q101700_q101930_() {
     let p = Place::new("programs");
     let (code, out, messages) = run_both(&p, &mq_names_which_are_programs(&p), &qm_env(&server, &lib));
     assert_eq!((code, out.as_str()), (0, "IN MQSUB X\nDONE\n"), "{messages}");
+}
+
+/// `program` of `[[calls]]` is compared without the spaces around it, by `cobaltite run` and by a
+/// compiled program alike: with `"MQBEGIN "` CALL 'MQBEGIN' (IBM MQ 9.4 q101700_) is no call of the MQI,
+/// so it is not refused; the description, which takes the name as written, then does not answer
+/// it, and both end at the CALL in the same way.
+#[cfg(all(feature = "mq", target_os = "linux"))]
+#[test]
+#[ignore = "needs an IBM MQ queue manager: set COBALTITE_MQ, see tools/mq-test.sh"]
+fn calls_names_are_trimmed_q101700_() {
+    let (server, _, lib) = queue_manager();
+    let p = Place::new("trimmed");
+    let files = mq_names_which_are_programs(&p);
+    p.write("in.toml", &format!("{MQ}[[calls]]\nprogram = \"MQBEGIN \"\nreturn-code = 0\n"));
+    let (code, out, messages) = run_both(&p, &files, &qm_env(&server, &lib));
+    assert!(code != 0 && out.is_empty() && messages.contains("there is no program \"MQBEGIN\"") && !messages.contains("not supported: CALL 'MQBEGIN'"), "{messages}");
+}
+
+/// A nested program passes the GLOBAL items of the program around it (IBM MQ 9.4 q101760_,
+/// q101870_, q101740_, q101800_). The byte order of the fields of MQOD is told by the items which
+/// the calling program declares, and the nested program does not declare those of the program
+/// around it: `cobaltite run` and a compiled program both refuse MQOPEN, after MQCONN.
+#[cfg(all(feature = "mq", target_os = "linux"))]
+#[test]
+#[ignore = "needs an IBM MQ queue manager: set COBALTITE_MQ, see tools/mq-test.sh"]
+fn global_items_of_an_outer_program_q101870_() {
+    let (server, name, lib) = queue_manager();
+    let p = Place::new("global");
+    p.write("in.toml", MQ);
+    let program = "IDENTIFICATION DIVISION.
+PROGRAM-ID. OUTER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01  QM-NAME    PIC X(48) GLOBAL VALUE 'QMGR'.
+01  HCONN      PIC S9(9) BINARY GLOBAL.
+01  HOBJ       PIC S9(9) BINARY GLOBAL.
+01  OPTS       PIC S9(9) BINARY GLOBAL.
+01  CC         PIC S9(9) BINARY GLOBAL.
+01  RC         PIC S9(9) BINARY GLOBAL.
+01  OD GLOBAL.
+    COPY CMQODV.
+01  MQC GLOBAL.
+    COPY CMQV.
+PROCEDURE DIVISION.
+    CALL 'INNER'
+    STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INNER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01  SHOWN.
+    05 LBL     PIC X(6).
+    05 CC-E    PIC -9.
+    05 FILLER  PIC X VALUE SPACE.
+    05 RC-E    PIC 9(4).
+PROCEDURE DIVISION.
+    CALL 'MQCONN' USING QM-NAME HCONN CC RC
+    MOVE 'CONN' TO LBL PERFORM SHOW-CODES
+    MOVE 'CBL.MQPG.QUEUE' TO MQOD-OBJECTNAME
+    COMPUTE OPTS = MQOO-INQUIRE + MQOO-FAIL-IF-QUIESCING
+    CALL 'MQOPEN' USING HCONN OD OPTS HOBJ CC RC
+    MOVE 'OPEN' TO LBL PERFORM SHOW-CODES
+    CALL 'MQCLOSE' USING HCONN HOBJ MQCO-NONE CC RC
+    MOVE 'CLOSE' TO LBL PERFORM SHOW-CODES
+    CALL 'MQDISC' USING HCONN CC RC
+    MOVE 'DISC' TO LBL PERFORM SHOW-CODES
+    GOBACK.
+SHOW-CODES.
+    MOVE CC TO CC-E MOVE RC TO RC-E DISPLAY SHOWN.
+END PROGRAM INNER.
+END PROGRAM OUTER.
+";
+    p.write("outer.cbl", &fixed(&program.replace("'QMGR'", &format!("'{name}'"))));
+    let (code, out, messages) = run_both(&p, &["outer.cbl"], &qm_env(&server, &lib));
+    assert!(code != 0, "{out}\n{messages}");
+    assert_eq!(out.lines().collect::<Vec<_>>(), ["CONN   0 0000"], "{messages}");
+    assert!(messages.contains("OD of CALL 'MQOPEN': no binary item of 4 bytes is declared at byte 4 of OD (IBM MQ 9.4 q098100_)"), "{messages}");
 }

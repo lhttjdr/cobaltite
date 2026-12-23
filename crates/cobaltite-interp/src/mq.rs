@@ -32,7 +32,7 @@ impl Machine<'_> {
         if self.mq.is_none() || mq::call(name).is_none() {
             return Ok(false);
         }
-        if self.described.as_ref().is_some_and(|d| d.description.calls.iter().any(|c| c.program.eq_ignore_ascii_case(name.trim()))) {
+        if self.described.as_ref().is_some_and(|d| d.description.calls.iter().any(|c| c.program.trim().eq_ignore_ascii_case(name.trim()))) {
             return Ok(false);
         }
         self.eib_outside(name, false, arguments)?;

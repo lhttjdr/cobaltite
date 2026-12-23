@@ -703,6 +703,8 @@ impl<'a> Gen<'a> {
                 Area::Own => DataArea::Own,
                 Area::External(n) => DataArea::External(self.externals[i][n] as u32),
                 Area::Parameter(n) => DataArea::Parameter(n as u32),
+                Area::Outer(up) => DataArea::Outer(up as u32),
+                Area::OuterParameter(up, n) => DataArea::OuterParameter(up as u32, n as u32),
                 _ => DataArea::Other,
             };
             let kind = self.t.kind(&d.kind);

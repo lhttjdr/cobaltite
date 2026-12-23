@@ -13,6 +13,11 @@ use crate::{bytes, bytes_mut, Ctx, DataArea};
 /// What the compiler needs to know of the calls, so that it refuses the same as the interpreter.
 pub use cobaltite_description::mq::{call, refused_before};
 
+/// Why a compiled program does not start with `[mq]` when its runtime was built without the
+/// feature `mq`.
+pub const NEEDS_FEATURE: &str = "not supported: the mode \"ibm-mq\" of [mq] needs the runtime of compiled programs, cobaltite-native, built with the feature mq \
+(cargo build -p cobaltite-native --features mq), on Linux, with the C client of IBM MQ (communication.md, \"IBM MQ: the mode \\\"ibm-mq\\\"\")";
+
 /// The bit of an argument of [`cbl_mq_call`] in `omitted`: OMITTED, or no storage.
 pub const MQ_OMITTED: u64 = 1;
 
@@ -30,6 +35,8 @@ impl Ctx {
         }
         match mq::open_client(&m) {
             Ok(client) => self.mq = Some(client),
+            // What is missing is the runtime of compiled programs built with the feature, not cobaltite.
+            Err(_) if !cfg!(all(feature = "mq", target_os = "linux")) => self.not_given(NEEDS_FEATURE),
             Err(text) => self.not_given(&text),
         }
     }
@@ -135,20 +142,29 @@ impl Args<'_, '_> {
         }
     }
 
-    /// Where the storage of an item of program `caller` starts, as `described_item` finds it; none
-    /// for storage which compiled programs do not have.
+    /// The program `up` programs around program `caller`.
+    fn outer(&self, up: u32) -> usize {
+        (0..up).fold(self.caller, |i, _| self.ctx.meta.programs[i].parent.expect("there are as many") as usize)
+    }
+
+    /// Where the storage of an item of program `caller` starts, as the interpreter's `area_at`
+    /// finds it; none for storage which compiled programs do not have (records where a pointer
+    /// says, and the storage of an SQLDA).
     fn base(&self, area: DataArea, address: usize) -> Option<usize> {
-        let p = &self.ctx.meta.programs[self.caller];
-        match area {
-            DataArea::Own => {
-                let is_local = p.local.iter().any(|&(start, end)| (start..end).contains(&(address as u64)));
-                match self.ctx.activations[self.caller].last().filter(|_| is_local) {
-                    Some(a) => Some(a.as_ptr() as usize),
-                    None => Some(self.ctx.memories[self.caller] as usize),
-                }
+        // What each call has of its own is where its last call which has not come back has it.
+        let memory = |id: usize| {
+            let is_local = self.ctx.meta.programs[id].local.iter().any(|&(start, end)| (start..end).contains(&(address as u64)));
+            match self.ctx.activations[id].last().filter(|_| is_local) {
+                Some(a) => a.as_ptr() as usize,
+                None => self.ctx.memories[id] as usize,
             }
+        };
+        match area {
+            DataArea::Own => Some(memory(self.caller)),
+            DataArea::Outer(up) => Some(memory(self.outer(up))),
             DataArea::External(g) => Some(self.ctx.externals[g as usize] as usize),
             DataArea::Parameter(n) => self.called_with.get(n as usize).copied().filter(|&p| p != 0),
+            DataArea::OuterParameter(up, n) => self.ctx.argument_of(self.outer(up), n as usize).filter(|&p| p != 0),
             DataArea::Other => None,
         }
     }
@@ -208,10 +224,15 @@ impl Arguments for Args<'_, '_> {
         }
         let at = a.ptr as usize + offset;
         let mut found = None;
+        // An item which could be there, but whose storage compiled programs do not have.
+        let mut elsewhere = None;
         for d in &self.ctx.meta.programs[self.caller].data {
             let Kind::Number(n) = self.ctx.kind(d.kind) else { continue };
             let Some(little) = is_little(n).filter(|_| !d.is_group && d.size == size) else { continue };
-            let Some(base) = self.base(d.area, d.address) else { continue };
+            let Some(base) = self.base(d.area, d.address) else {
+                elsewhere = elsewhere.or(Some(&d.name));
+                continue;
+            };
             let Some(mut rest) = at.checked_sub(base + d.address) else { continue };
             for &(stride, count) in &d.tables {
                 let k = rest.checked_div(stride).unwrap_or(0);
@@ -229,6 +250,14 @@ impl Arguments for Args<'_, '_> {
             }
             found = Some(little);
         }
-        found.ok_or_else(|| format!("no binary item of {size} bytes is declared at byte {offset} of {}", self.name(i)))
+        match (found, elsewhere) {
+            (Some(little), _) => Ok(little),
+            // The interpreter can find it there; a compiled program refuses rather than say that none is declared.
+            (None, Some(other)) => Err(format!(
+                "not supported when compiling: the binary item at byte {offset} of {} can be {other}, whose storage (where a pointer says, or of an SQLDA) compiled programs do not have",
+                self.name(i)
+            )),
+            (None, None) => Err(format!("no binary item of {size} bytes is declared at byte {offset} of {}", self.name(i))),
+        }
     }
 }
