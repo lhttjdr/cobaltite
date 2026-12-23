@@ -1238,6 +1238,37 @@ they have the same length, and used in groups, files and `CALL`; `VALUE`, `DISPL
 For GnuCOBOL all of these are refused: cobc 3.2 warns that its national items are not finished, and puts
 characters of one byte into them in a `MOVE` from other items, but of two bytes from `N"…"`.
 
+#### National and DBCS items of other dialects
+
+The manuals of NetCOBOL and COBOL2002 tell which encoding national items take: a compiler option chooses Shift_JIS or UTF-16 (UTF-32 for NetCOBOL), so a program does not tell it by itself. Cobaltite executes none of them: `cobaltite run` refuses the programs of NetCOBOL and COBOL2002 as a whole (`FUJITSU-run.toml`, `HITACHI-run.toml`), and ACUCOBOL-GT, RM/COBOL and the standard of 1985 have no national items. The search is in [evidence.md](evidence.md#national-items-of-other-dialects).
+
+NetCOBOL (Fujitsu):
+
+- `PIC N` is a national item of `USAGE DISPLAY` only; there is no `USAGE NATIONAL` (Language Reference 12.2, 5.4.9, p. 167). Literals are `N"…"`, `NC"…"` and `NX"…"` (1.2.3.4, pp. 13–14).
+- The clause `ENCODING` gives an item SJIS (2 bytes a character), UTF16 (2) or UTF32 (4), little- or big-endian (5.4.4, pp. 159–160; ALPHABET, 4.2.3.4, p. 96).
+- Without it the compiler option `ENCODE` decides. Its default is ENCODE(SJIS,SJIS) on Windows, so national items are Shift_JIS (User's Guide V13.0 Windows, 6.2.3, p. 67), and ENCODE(UTF8,UTF16,LE) on Linux(64), so they are UTF-16LE (User's Guide V12.2 Linux(64), 6.2.3, p. 60). The byte order follows the system unless the option names it (A.3.14, p. 690); before V11 the option RCS chose (A.3.42, p. 704).
+- The national space is NX"8140" in Shift_JIS, NX"3000" or NX"00003000" in Unicode, NX"A1A1" in EUC and NX"4040" in EBCDIC-JEF (User's Guide V13.0, M.4.1, p. 958). With NSPCOMP(ASP) it compares equal to two single-byte spaces, four for UTF-32 (A.3.36, p. 701).
+- Items of two encodings are neither compared nor moved; `MOVE CONV` converts (User's Guide V13.0, 6.3.1 and 6.3.2, pp. 71–72; Language Reference 12.2, 6.3.4, p. 259).
+
+COBOL2002 (Hitachi):
+
+- `PIC N` is a Japanese item (日本語項目) of implicit `USAGE NATIONAL`, 2 bytes a character (言語 拡張仕様編 04-70, 1.6.4 and 1.6.5, pp. 42–44).
+- Shift_JIS by default. With the compiler option `-UniObjGen` it is UTF-16, big-endian on AIX and little-endian on Linux unless `-UniEndian` says otherwise (1.2, p. 30; 使用の手引 手引編 3021-3-602-50, 27.1.1 and table 27-2, pp. 621–627). Linux needs `-UniObjGen`; at run time `CBLLANG=UNICODE` and `CBLUNIENDIAN` must agree with it (table 27-3, p. 629).
+- With `-UniObjGen` the national `SPACE` is U+3000 and `ZERO` U+FF10 (1.2.1 and table 1-1, pp. 30–33).
+- ◐ Without it, only an example tells the space: in 24.3.5 (pp. 467–468) `PIC N(2) VALUE SPACE` holds four X'20', and moves and comparisons pad with X'20'; with `-JPN,V3JPNSpace` all three take X'8140'. No page gives the encoding of `PIC N` in the EUC environment of AIX (25.5.1 names only functions).
+
+The others:
+
+- ILE COBOL (IBM i 7.3), which has no rules of its own in Cobaltite: `USAGE NATIONAL` is UCS-2, CCSID 13488 unless `NTLCCSID` names another such as 1200 (Language Reference, pp. 7–8 and 10–11). `PIC N` is DBCS (`DISPLAY-1`) unless the PROCESS option `NATIONAL` is given, and `N"…"` is national only with `NATIONALPICNLIT` (pp. 11 and 34). `SPACE` is NX"0020", but comparisons pad with NX"3000" by default, which `NTLPADCHAR` changes (pp. 34 and 240).
+- ACUCOBOL-GT 8.1.3: no national items. A PICTURE gives one of five categories, none national (Reference Manual, p. 5-52); `NATIONAL` and `NATIONAL-EDITED` are only reserved words (Appendices, pp. B-10–B-11). Double-byte characters are in alphanumeric items; CODE_SYSTEM tells `ACCEPT` and `DISPLAY` their code system (SJC, EUC, BIG5, KSC, GB, DBC; p. H-44), and `LC_ALL` the locale on Windows (p. H-107). extend 10.1 adds COBOL_CHARACTER_SET (OEM, ANSI, UTF-8 or a code page) for all data of a program (release notes, ECN-4363).
+- RM/COBOL 12: no national items: five categories (Language Reference, p. 124) and no `USAGE NATIONAL` (p. 140). DBCS characters exist only on the terminal under UNIX, by `TERM-ATTR DBCS-CHARACTERS`, with no lead bytes by default (User's Guide, p. 374).
+- ISO 2002 and 2014: the national coded character set and its encoding are the implementor's; every character has the same number of bytes, not fewer than an alphanumeric one (FCD 1989:2001 and CD 1.2 of 2009, 8.1.1). A program of the standard alone has no encoding for national items.
+
+`PIC U` and the code page of DBCS items of IBM:
+
+- `PIC U` is in Enterprise COBOL 6.4 alone among the manuals in `reference/`. It is always UTF-8, CCSID 1208, whatever CODEPAGE says (Language Reference 6.4, p. 8; Programming Guide 6.4, p. 353). None of the dialects above has it.
+- DBCS items (`USAGE DISPLAY-1`) of IBM are in the DBCS part of the CODEPAGE CCSID, which has to be one of the mixed EBCDIC code pages of table 47: 930, 939, 1390, 1399, 5026, 5035, 933, 1364, 935, 1388 or 937. The default, 1140, has no DBCS part (Programming Guide 6.4, pp. 353–354). As Cobaltite runs IBM programs in ASCII, the refusals of DBCS items above stay.
+
 #### National and DBCS items of Micro Focus
 
 For Micro Focus national items are refused too, with this reason; DBCS items with the directive `DBCS` are
@@ -5288,9 +5319,9 @@ the interpreter.
 | `BINARY (n)`, `COMP-5 (n)` and the like of Micro Focus, with n bytes | ◐ where the bytes hold every value of the picture, as any other binary item; with fewer bytes no page tells what happens to a number which does not fit (HRLHLHPDF40Q) |
 | Level 78 constants of Micro Focus with expressions | ◐ integers, `LENGTH OF` and `SIZE OF` an item without `OCCURS` or a literal, and `NEXT` and `START OF` an item in the `LINKAGE SECTION` or in an `EXTERNAL` record, where they count from its level 01 item (HRLHLHPDF40R, HRLHLHEXAM0B). Elsewhere they count from the start of the `DATA DIVISION`, and where its records lie is not told, so only the difference of two such offsets in one record is worked out, as `NEXT - START OF R` (a record is laid out all the same; `widget.cbl` of Personal COBOL 1.1); nor is it told whether `LENGTH OF` an item with `OCCURS` is that of one occurrence. These, and `DATE-COMPILED`, are refused |
 | `COMP-1`, `COMP-2` | ✔, but not where a function needs an integer, nor with `REMAINDER`, nor with `ROUNDED` for GnuCOBOL |
-| National items, `PIC N` | ◐ only for IBM, see [above](#executing-programs); for Micro Focus refused with the reason, see [there](#national-and-dbcs-items-of-micro-focus) |
+| National items, `PIC N` | ◐ only for IBM, see [above](#executing-programs); for Micro Focus refused with the reason, see [there](#national-and-dbcs-items-of-micro-focus); what other dialects do, see [there](#national-and-dbcs-items-of-other-dialects) |
 | DBCS items, `PIC G` | ◐ for IBM only what does not depend on their code page; for Micro Focus with the directive `DBCS`, in the code page of the source (Shift_JIS or EUC-JP), with the refusals listed [there](#national-and-dbcs-items-of-micro-focus) |
-| `PIC U` | ✘ |
+| `PIC U` | ✘ (IBM: always UTF-8, see [there](#national-and-dbcs-items-of-other-dialects)) |
 | Pointers, `ADDRESS OF`, `ALLOCATE`, `FREE`, `BASED` | ◐ see [above](#pointers) |
 | `OCCURS DEPENDING ON` at the end of a group | ✔ |
 | `OCCURS DEPENDING ON` with something after it or within a table | ✔ for IBM: what is after it moves with the number of occurrences, and occurrences are as long as what is in them. With `-std=ibm` of GnuCOBOL only with something after it, and not with `REDEFINES` in the record, as cobc 3.2 does not find the items then. Not for the others: cobc refuses it with `-std=default`, and is not consistent with `-std=mf`. Not where the record also has `SYNCHRONIZED` binary items, nor in `RENAMES`, as keys of a file, in reports, or with the subscript `ALL`. `INITIALIZE` of such items is an error for IBM |

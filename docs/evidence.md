@@ -2899,3 +2899,24 @@ No Pro\*COBOL page says in which bytes ORASFNMC holds the file name. Cobaltite t
 - **What the Guide says.** "This string field holds the filename. At most, the first 70 characters are stored." and ORASFNML "holds the length of the filename stored in ORASFNMC" (Programmer's Guide 19, E96466-02, 8.4.5.9, 8-23); PIC X(70) in Figure 8-3 (8-20). Japanese 19 (F16159-02, `error-handling-and-diagnostics.html`): 「先頭から最長70文字分が保存されます」.
 - **Why not NLS_LANG.** The name is that of the precompiled file, which only the generated program has when SQLLIB fills the ORACA; no data of the database is involved, and no page converts the program's own data to NLS_LANG.
 - **Searched without a result.** Programmer's Guide 19 (English PDF and Japanese HTML): "ORASFNM", "filename", "file name", "INAME", "NLS_LANG"; no word on the generated code that holds the name, nor on its encoding.
+
+<a id="national-items-of-other-dialects"></a>
+
+## Other dialects: national, DBCS and PIC U items (T0042, 2026-12-23)
+
+The manuals of NetCOBOL, COBOL2002, ILE COBOL, ACUCOBOL-GT, RM/COBOL, the ISO drafts and Enterprise COBOL 6.4 answer which encoding national, DBCS and `PIC U` items take; the conclusions are in [compatibility.md](compatibility.md#national-and-dbcs-items-of-other-dialects). Two points stay unclear.
+
+- **Read in `reference/`, with an answer.**
+  - NetCOBOL: Language Reference 12.2 (B1WD-3477-04ENZ0), 1.2.3.4, 1.2.4, 4.2.3.4, 5.4.4, 5.4.9 and 6.3.4; User's Guide V13.0 Windows (B1WD-3698-01Z0), 6.2.3, 6.2.4, 6.3, A.3.14, A.3.36, A.3.42 and M.4.1.
+  - COBOL2002: 言語 拡張仕様編 04-70 (3021-3-605-60), 1.2, 1.2.1, table 1-1, 1.6.4, 1.6.5, 24.3.5 and 25.5.1; 使用の手引 手引編 (3021-3-602-50), chapter 27.
+  - ILE COBOL Language Reference 7.3 (SC09-2539-09), pp. 7–11, 34, 180, 186 and 240.
+  - ACUCOBOL-GT 8.1.3 Reference Manual (p. 5-52) and Appendices (B-10, B-11, H-44, H-107); release notes of extend 9.0 to 10.2 (ECN-4363 of 10.1).
+  - RM/COBOL 12 Language Reference (pp. 124, 140) and User's Guide (p. 374).
+  - ISO/IEC FCD 1989:2001 and CD 1.2 of 2009, 8.1.1.
+  - Enterprise COBOL 6.4 Language Reference, p. 8, and Programming Guide, CODEPAGE, pp. 353–354.
+- **Downloaded.** NetCOBOL V12.2 User's Guide Linux(64), J2UL-2305-03Z0, from resources.global.fujitsu (200, a PDF), for the default of `ENCODE` on Linux; saved as `reference/fujitsu/j2ul-2305-03z0.pdf`. The same file at software.fujitsu.com and www.fujitsu.com/jp answered with a Vercel security checkpoint page instead of the PDF, and the Wayback Machine had no capture (`2024id_`).
+- **Searched without a result.**
+  - ACUCOBOL-GT: the 8.1.3 Reference Manual and Appendices for "national", "PIC N", "DBCS", "double-byte", "UTF-16": no national item. extend-acucobol 9.2.5 pages at www.microfocus.com (BKRFRFDATAS043, BKUSUSCOMPUS2.2.10) redirected and then answered "Access Denied"; a web search found no page of docs.rocketsoftware.com on national items of ACUCOBOL-GT.
+  - RM/COBOL 12: Language Reference and User's Guide for "national", "PIC N", "unicode", "UTF-16": only the terminal DBCS of TERM-ATTR.
+  - COBOL2002: the national space without `-UniObjGen` and without `-JPN,V3JPNSpace` is given only by the example in 24.3.5, under an option that also names `-CompatiV3`; 1.2.1 and table 1-1 give it only for `-UniObjGen`. The encoding of `PIC N` in the EUC environment of AIX is not given (25.5.1 lists only functions). The 標準仕様編 is not in `reference/` (see [Hitachi: 標準仕様編](#hitachi-functions) above).
+  - Hitachi and Fujitsu: no `PIC U` in any of their manuals in `reference/`.
