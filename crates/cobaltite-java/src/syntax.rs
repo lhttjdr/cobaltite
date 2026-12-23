@@ -1,11 +1,11 @@
 //! Helpers for reading the syntax tree.
 
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::rc::Rc;
 
-use cobaltite_core::data::{Tag, Token, TokenRef};
+use cobaltite_core::data::{Tag, TokenRef};
 use cobaltite_core::trees::Tree;
+use cobaltite_ir::{copies, Copies};
 use cobaltite_semantics::text_of;
 
 use crate::{Error, Position};
@@ -22,16 +22,13 @@ pub(crate) fn position(node: &Tree) -> Position {
     }
 }
 
-/// The COPY statements which brought in the tokens of a tree, by the address of each token.
-type Copied = HashMap<*const Token, Rc<Position>>;
-
 thread_local! {
     /// Those of the last tree asked about, which is kept so that its address stays its own.
-    static COPIES: RefCell<Option<(Rc<Tree>, Rc<Copied>)>> = const { RefCell::new(None) };
+    static COPIES: RefCell<Option<(Rc<Tree>, Rc<Copies>)>> = const { RefCell::new(None) };
 }
 
 /// The COPY statement which brought in the first token of a node, with the COPY which brought that
-/// in, if it is in a copybook.
+/// in, if it is in a copybook: by `copies` of cobaltite-ir, as the IR finds them.
 fn copied_at(node: &Tree) -> Option<Rc<Position>> {
     let token = node.start_token()?;
     let root = node.parent()?.root();
@@ -42,39 +39,7 @@ fn copied_at(node: &Tree) -> Option<Rc<Position>> {
         }
         c.as_ref().expect("is there").1.clone()
     });
-    copied.get(&Rc::as_ptr(&token)).cloned()
-}
-
-/// As `copies` of cobaltite-ir (syntax.rs), whose keys these have to be: the text of a copybook comes
-/// right after its COPY statement in the tree, and its tokens name the copybook as their resource, so
-/// each token of a copybook belongs to the last COPY of that copybook before it. The words of
-/// REPLACING are in the file of their COPY statement, and so belong where that statement is.
-fn copies(root: &Rc<Tree>) -> Copied {
-    fn walk(node: &Rc<Tree>, last: &mut HashMap<Rc<str>, Rc<Position>>, out: &mut Copied) {
-        let chain = |t: &TokenRef, last: &HashMap<Rc<str>, Rc<Position>>| t.start().resource().and_then(|r| last.get(r).cloned());
-        if let (true, Some(book)) = (node.is_applied(), node.copybook()) {
-            if let Some(t) = node.start_token() {
-                let at = match node.start_position() {
-                    None => Position::default(),
-                    Some(p) => Position { file: p.resource().cloned(), line: p.linenumber, column: p.position_in_line, copied_at: chain(&t, last) },
-                };
-                last.insert(cobaltite_core::sources::canonical_name(book), Rc::new(at));
-            }
-            return;
-        }
-        if let Some(t) = node.token() {
-            if let Some(at) = chain(t, last) {
-                out.insert(Rc::as_ptr(t), at);
-            }
-            return;
-        }
-        for c in node.children() {
-            walk(&c, last, out);
-        }
-    }
-    let mut out = HashMap::new();
-    walk(root, &mut HashMap::new(), &mut out);
-    out
+    copied.token(&token)
 }
 
 pub(crate) fn error<T>(node: &Tree, text: impl Into<String>) -> Result<T> {
