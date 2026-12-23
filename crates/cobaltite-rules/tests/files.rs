@@ -130,8 +130,9 @@ fn rules_for_executing() {
     let same: Vec<_> = first.lines().enumerate().filter(same).collect();
     assert!(same.is_empty(), "{same:?}");
 
-    // run.configuration too, which is not set for Fujitsu: its manuals were not checked for it.
-    assert_eq!(Rules::of(Dialect::Fujitsu).run.complete().unwrap_err().len(), 68);
+    // run.configuration too, which is not set for Fujitsu: its manuals were not checked for it. All
+    // but run.communication, which B1WD-3304-05ENZ0 chapter 2 tells (see below).
+    assert_eq!(Rules::of(Dialect::Fujitsu).run.complete().unwrap_err().len(), 67);
     // Not what the manual does not tell, or where what it tells is none of the values.
     let missing = Rules::of(Dialect::MicroFocus).run.complete().unwrap_err();
     // Since Micro Focus has its own classes, run.objects is known too.
@@ -142,7 +143,7 @@ fn rules_for_executing() {
     assert!(!missing.contains(&"run.files.advancing-names"), "{missing:?}");
     // Programs which do not depend on these can be executed.
     assert_eq!(Rules::of(Dialect::MicroFocus).run.for_programs().unwrap().1, missing);
-    assert_eq!(Rules::of(Dialect::Fujitsu).run.for_programs().unwrap_err().len(), 68);
+    assert_eq!(Rules::of(Dialect::Fujitsu).run.for_programs().unwrap_err().len(), 67);
     f.write("x.toml", "format = 1\nname = 'x'\nextends = ['GC']\n[run]\ninspect = 'by-position'\n[run.sort]\nrecords = 'unknown'\n");
     let run = f.load(&["x.toml"]).unwrap().run;
     assert_eq!((run.inspects_by_phrase, run.complete()), (Some(false), Err(vec!["run.sort.records"])));
@@ -326,5 +327,22 @@ fn other_standards_of_cobc() {
         let rules = Rules::load(&["GC".into(), name.into()], Path::new("")).unwrap();
         let missing = rules.run.for_programs().err().unwrap_or_default();
         assert_eq!(missing, expected, "{name}");
+    }
+}
+
+/// Hitachi and Fujitsu have no communication module of the standard, so `run.communication` is
+/// "none" from their manuals: Hitachi's CD, SEND and RECEIVE are the data communication function
+/// whose meaning OpenTP1 defines (COBOL2002 言語 拡張仕様編 3021-3-605-60, chapter 8; OpenTP1 V7
+/// プログラム作成リファレンス COBOL 言語編 3000-3-D55-A0, chapter 3, p. 419), and the ten modules of
+/// NetCOBOL have none for communication (NetCOBOL V11.1 Language Reference B1WD-3304-05ENZ0,
+/// chapter 2). The other rules for executing their programs stay unknown.
+#[test]
+fn hitachi_and_fujitsu_have_no_communication_module() {
+    for d in [Dialect::Hitachi, Dialect::Hitachi64, Dialect::Fujitsu, Dialect::Fujitsu64] {
+        let rules = Rules::of(d);
+        assert_eq!(rules.run.has_communication, Some(false), "{}", d.name());
+        assert_eq!(rules.known.get("run.communication").and_then(|k| k.evidence), Some(Evidence::Manual), "{}", d.name());
+        let missing = rules.run.complete().unwrap_err();
+        assert!(!missing.contains(&"run.communication") && missing.contains(&"run.arithmetic"), "{}: {missing:?}", d.name());
     }
 }

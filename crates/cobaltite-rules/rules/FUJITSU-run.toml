@@ -1,0 +1,14 @@
+# How Fujitsu NetCOBOL executes programs: only what its manuals tell, never compared with the
+# compiler. All the other rules are not known yet, so `cobaltite run` refuses its programs with
+# their names.
+format = 1
+name = "FUJITSU-run"
+
+[run]
+# NetCOBOL has no communication module: "COBOL has the following ten modules", and the list of
+# chapter 2, "COBOL Modules", has none for communication (NetCOBOL V11.1 Language Reference,
+# B1WD-3304-05ENZ0).
+communication = "none"
+
+[evidence]
+"run.communication" = "manual"

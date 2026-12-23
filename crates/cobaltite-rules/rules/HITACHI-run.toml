@@ -1,0 +1,19 @@
+# How Hitachi COBOL2002 executes programs: only what its manuals tell, never compared with the
+# compiler. All the other rules are not known yet, so `cobaltite run` refuses its programs with
+# their names.
+format = 1
+name = "HITACHI-run"
+
+[run]
+# CD, SEND, RECEIVE, ENABLE, DISABLE are not the communication module of the standard: they are
+# the "data communication function" (データコミュニケーション機能), whose meaning OpenTP1 defines,
+# and the compiler itself only parses them (COBOL2002 言語 拡張仕様編 3021-3-605-60, chapter 8:
+# "このシステムでは，OpenTP1 を対象とする … 構文解析についてだけを記述する"; CD general rule 2:
+# "各句の意味は，オンラインコントロールプログラム側で定める"). OpenTP1 has them as its DML,
+# with COMMIT and ROLLBACK, after CODASYL COBOL 1981, only with TP1/Server Base (OpenTP1 V7
+# プログラム作成リファレンス COBOL 言語編 3000-3-D55-A0, chapter 3, p. 419). So they never go
+# to the message control system of the standard; the DML is not executed yet.
+communication = "none"
+
+[evidence]
+"run.communication" = "manual"

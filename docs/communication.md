@@ -10,6 +10,12 @@ Related: [input](input.md) · [cics](cics.md) · [semantic-rules](semantic-rules
 - cobc 3.2 compiles these statements, but they do nothing there, so that is not followed.
 - The compiler of IBM does not have them, and they are refused for `--dialect IBM`.
 
+Hitachi and Fujitsu do not have the communication module either: `run.communication` is `"none"` for `--dialect HITACHI`, `HITACHI64`, `FUJITSU` and `FUJITSU64`, so a `CD` never goes to the message control system ([HITACHI-run.toml](../crates/cobaltite-rules/rules/HITACHI-run.toml), [FUJITSU-run.toml](../crates/cobaltite-rules/rules/FUJITSU-run.toml)).
+
+- Hitachi: `CD`, `SEND`, `RECEIVE`, `ENABLE` and `DISABLE`, with `COMMIT` and `ROLLBACK`, are the data communication function, whose meaning OpenTP1 defines; the compiler only parses them (COBOL2002 言語 拡張仕様編 3021-3-605-60, chapter 8). In OpenTP1 they are the DML, after CODASYL COBOL 1981, with TP1/Server Base only (OpenTP1 V7 プログラム作成リファレンス COBOL 言語編 3000-3-D55-A0, chapter 3, p. 419). The DML is not executed yet.
+- Fujitsu: the ten modules of NetCOBOL have none for communication (NetCOBOL V11.1 Language Reference B1WD-3304-05ENZ0, chapter 2).
+- The other rules for executing programs of these dialects are not known, so `cobaltite run` still refuses their programs as a whole, naming the missing rules.
+
 Micro Focus has the module up to level 12 (`--dialect MF:12` and lower, or `syntax = "MF:12"` in the rules):
 
 - that of the standard of 1974 always,

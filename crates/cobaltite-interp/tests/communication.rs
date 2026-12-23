@@ -268,3 +268,24 @@ fn description_of_the_input() {
     failed("communication = { configuration = 'mcs.toml' }", "in.toml: communication needs `now`, as messages have the time when they arrived");
     failed(&message("{ queue = 'R', text = 'a' }"), "in.toml: the message \"a\" cannot be put in: there is no queue R");
 }
+
+/// Hitachi's CD, SEND and RECEIVE are the data communication function whose meaning OpenTP1
+/// defines, not the communication module of the standard (COBOL2002 言語 拡張仕様編 3021-3-605-60,
+/// chapter 8; OpenTP1 V7 プログラム作成リファレンス COBOL 言語編 3000-3-D55-A0, chapter 3, p. 419),
+/// and NetCOBOL has no communication module (NetCOBOL V11.1 Language Reference B1WD-3304-05ENZ0,
+/// chapter 2): with `run.communication = "none"` a CD never goes to the message control system.
+/// Their other rules for executing programs are not known, so the whole run is refused first;
+/// with those of GnuCOBOL filled in, the CD itself is refused.
+#[test]
+fn hitachi_and_fujitsu_refuse_the_communication_module() {
+    let no = "this compiler does not have the communication module of COBOL 85, by the rule run.communication";
+    let text = program(IN, "RECEIVE I MESSAGE INTO X. ACCEPT I MESSAGE COUNT.");
+    for d in [Dialect::Hitachi, Dialect::Hitachi64, Dialect::Fujitsu, Dialect::Fujitsu64] {
+        let errors = lowered(&text, d).map(|_| ()).unwrap_err();
+        assert!(errors.len() == 1 && errors[0].starts_with(&format!("it is not known how {} executes programs", d.name())), "{errors:?}");
+        let mut rules = (*cobaltite_semantics::Rules::of(d)).clone();
+        rules.run = rules.run.or(&cobaltite_semantics::Rules::of(Dialect::GnuCobol).run);
+        let errors = lowered_with(&text, cobaltite_semantics::Options { rules: rules.into(), ..cobaltite_semantics::Options::of(d) }).map(|_| ()).unwrap_err();
+        assert!(!errors.is_empty() && errors.iter().all(|e| e == no), "{}: {errors:?}", d.name());
+    }
+}

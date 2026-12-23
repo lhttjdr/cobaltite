@@ -3,7 +3,7 @@
 format = 1
 name = "FUJITSU"
 syntax = "FUJITSU"
-extends = ["common"]
+extends = ["common", "FUJITSU-run"]
 
 [storage]
 placing = "slack-before-group"
