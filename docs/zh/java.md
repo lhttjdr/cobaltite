@@ -115,7 +115,12 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - 所以文本短于约 70 个字符时，`SQLERRMC` 的前 70 个字符不同：JDBC 为 `ORA-00922: missing or invalid option\n\nhttps://docs.oracle.com/error-he`，ODPI-C 为 `ORA-00922: missing or invalid option\nHelp: https://docs.oracle.com/err`。`SQLCODE` 相同。体现这一点的程序是 commit、forupdate、loop、plsql 和 subquery（它们的 `.jdbc.out`）。
 - ORA-17000 到 ORA-17999 是驱动自身的错误（JDBC Developer's Guide 23，"JDBC Error Messages"），不是数据库的。它们被拒绝，与 ODPI-C 的 DPI- 错误相同。
 
-**取行。** 每次取一行。DATE 和 RAW 通过驱动的 `defineColumnType`，作为数据库按会话的 NLS 格式生成的文本取得，与字符宿主变量相同（Pro\*COBOL Programmer's Guide 23，4.12）；LONG RAW 作为 LONG。`n` 为 0 或负数的 `FETCH ABSOLUTE n` 为 NOT FOUND，与 OCI 相同；JDBC 会把负的 `n` 从末尾数起。
+**取行。** 每次取一行。DATE、RAW、BINARY_FLOAT 和 BINARY_DOUBLE 作为数据库生成的文本取得，与字符宿主变量相同，也与 `cobaltite run` 相同：
+
+- DATE 按会话的 NLS 格式（Pro\*COBOL Programmer's Guide 23，4.12），RAW 和 LONG RAW 为十六进制字符（4.13.5），BINARY_FLOAT 1.5 为 `1.5E+000`，而不是 `Float.toString` 的结果。
+- 游标：由驱动的 `defineColumnType` 把 DATE 和 RAW 定义为文本，LONG RAW 作为 LONG。驱动会忽略 BINARY_FLOAT 和 BINARY_DOUBLE 的定义（`getString` 给出 `1.5`，用 ojdbc11 23.26.4 实测），所以它们与下面的游标变量一样转换。
+- 块打开的游标变量：驱动不会再次定义其列（ORA-17028，用 ojdbc11 23.26.4 实测），因此 `CobolDatabase.convertedCell` 把 DATE、BINARY_FLOAT 或 BINARY_DOUBLE 原样（`getOracleObject`）送回 `SELECT CAST(:1 AS VARCHAR2(4000)) FROM DUAL`，放入 `PIC N` 时用 `NVARCHAR2`；RAW 和 LONG RAW 由 Java 自己写成十六进制字符。这个查询不写入数据库日志，因为 `run` 不发出这样的请求（T0344；`tests/oracle/curvar-text.cbl`、`picn-curvar-*.cbl`）。
+- `n` 为 0 或负数的 `FETCH ABSOLUTE n` 为 NOT FOUND，与 OCI 相同；JDBC 会把负的 `n` 从末尾数起。
 
 **绑定变量的类型。** 绑定变量按数据库接收的类型发送，与通过 OCI 相同（`BindKind`）：`Text` 作为 VARCHAR2，`Number` 作为 NUMBER，`EXEC SQL VAR ... IS DATE` 或 `... IS BOOLEAN` 的宿主变量（Pro\*COBOL Programmer's Guide 10.2，4-4，4-34；23，4.1.2.24）作为 DATE（`java.sql.Timestamp`）或 BOOLEAN。公元 1 年之前的 DATE 被拒绝，因为 `java.sql.Timestamp` 没有公元前年份。在块的包装（`CobolDatabase.wrapped`）中，绑定变量的局部变量按其类型的类型声明：`NUMBER`、`DATE`、`BOOLEAN` 或 `VARCHAR2(8191 CHAR)`。数据库日志按名字写类型：`["5","Number"]`。块中的 DATE 或 BOOLEAN 宿主表被拒绝，与 Rust 相同。
 

@@ -1,0 +1,19 @@
+SQLCODE        0
+D1  [2026-12-23 13:45:07     ]
+R1  [0102AB    ]
+BF1 [1.5E+000                ]
+BD1 [1.0000000000000001E-001 ]
+DN1       -1
+SQLCODE        0
+D2  [23-DEC-2026             ]
+BF2 [Nan                     ]
+BD2 [Inf                     ]
+BF3 [-2.5E+000               ]
+SQLCODE        0
+LR  [ABCD      ]
+SQLCODE        0
+BF4 [1.5E+000                ]
+BD4 [1.0000000000000001E-001 ]
+SQLCODE        0
+BF5 [-7.5E-001               ]
+SQLCODE        0

@@ -6,8 +6,8 @@
       * (CHARSET_PICN=NCHAR_CHARSET, Pro*COBOL Developer's Guide 26,
       * 14.8.5), and the database writes it as characters, 1.5E+000,
       * as SELECT of one into a VARCHAR2 does.
-      * Java refuses it: the JDBC driver does not define the columns of
-      * a cursor variable again (ORA-17028).
+      * Java, whose JDBC driver does not define the columns of a cursor
+      * variable again (ORA-17028), does the same (convertedCell).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.

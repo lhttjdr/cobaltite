@@ -115,7 +115,12 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 - そのため、テキストがおよそ 70 文字より短いと `SQLERRMC` の最初の 70 文字が異なります。JDBC では `ORA-00922: missing or invalid option\n\nhttps://docs.oracle.com/error-he`、ODPI-C では `ORA-00922: missing or invalid option\nHelp: https://docs.oracle.com/err` です。`SQLCODE` は同じです。これが出るプログラムは commit、forupdate、loop、plsql、subquery です（それぞれの `.jdbc.out`）。
 - ORA-17000 から ORA-17999 はドライバ自身のエラーで（JDBC Developer's Guide 23、"JDBC Error Messages"）、データベースのものではありません。ODPI-C の DPI- エラーと同じく拒否します。
 
-**行の取り出し。** 行は 1 行ずつ取り出します。DATE と RAW は、ドライバの `defineColumnType` によって、データベースがセッションの NLS 書式で作るテキストとして受け取ります。文字のホスト変数と同じです（Pro\*COBOL Programmer's Guide 23、4.12）。LONG RAW は LONG として受け取ります。`n` が 0 以下の `FETCH ABSOLUTE n` は OCI と同じく NOT FOUND です。JDBC なら負の `n` を末尾から数えます。
+**行の取り出し。** 行は 1 行ずつ取り出します。DATE、RAW、BINARY_FLOAT、BINARY_DOUBLE は、データベースが作るテキストとして受け取ります。文字のホスト変数と同じで、`cobaltite run` とも同じです。
+
+- DATE はセッションの NLS 書式で（Pro\*COBOL Programmer's Guide 23、4.12）、RAW と LONG RAW は 16 進文字で（4.13.5）、BINARY_FLOAT 1.5 は `1.5E+000` になります。`Float.toString` の結果ではありません。
+- カーソル：ドライバの `defineColumnType` で DATE と RAW をテキストとして、LONG RAW を LONG として定義します。BINARY_FLOAT と BINARY_DOUBLE の定義はドライバが無視するため（`getString` は `1.5`、ojdbc11 23.26.4 で実測）、下のカーソル変数と同じく変換します。
+- ブロックが開いたカーソル変数：ドライバはその列を定義し直しません（ORA-17028、ojdbc11 23.26.4 で実測）。そこで `CobolDatabase.convertedCell` が DATE、BINARY_FLOAT、BINARY_DOUBLE をそのまま（`getOracleObject`）`SELECT CAST(:1 AS VARCHAR2(4000)) FROM DUAL` に送り返し、`PIC N` に入るものは `NVARCHAR2` にします。RAW と LONG RAW は Java 自身が 16 進文字にします。この問合せはデータベースのログに書きません。`run` はそのような問合せをしないためです（T0344、`tests/oracle/curvar-text.cbl`、`picn-curvar-*.cbl`）。
+- `n` が 0 以下の `FETCH ABSOLUTE n` は OCI と同じく NOT FOUND です。JDBC なら負の `n` を末尾から数えます。
 
 **バインド変数の型。** バインド変数は、OCI と同じくデータベースが受け取る型で送られます（`BindKind`）。`Text` は VARCHAR2、`Number` は NUMBER、`EXEC SQL VAR ... IS DATE` または `... IS BOOLEAN` のホスト変数（Pro\*COBOL Programmer's Guide 10.2、4-4、4-34；23、4.1.2.24）は DATE（`java.sql.Timestamp`）または BOOLEAN です。1 年より前の DATE は拒否されます。`java.sql.Timestamp` に紀元前の年がないためです。ブロックの包装（`CobolDatabase.wrapped`）では、バインド変数のローカル変数はその型で宣言します：`NUMBER`、`DATE`、`BOOLEAN`、`VARCHAR2(8191 CHAR)`。データベースのログは型を名前で書きます：`["5","Number"]`。ブロック内の DATE や BOOLEAN のホスト表は Rust と同じく拒否されます。
 
