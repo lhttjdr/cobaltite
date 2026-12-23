@@ -2,22 +2,22 @@
 id: T0002
 title: "analyze: try the programs that tests build with format!"
 owner: runtime-engineer
-state: planned
+state: running
 priority: low
-size:
-estimate_h:
-actual_min: 0
-progress: 0
-started:
-finished:
-worktree:
-branch:
+size: M
+estimate_h: 1.5
+actual_min: 38
+progress: 80
+started: 2026-12-23 14:16
+finished: 2026-12-23 14:55
+worktree: ../koopa-rs-t0002-analyze-test-sources
+branch: t0002-analyze-test-sources
 depends: []
-claims:
+claims: [apps/cobaltite-cli/tests/analyze_sources.rs (new), tools/, docs/todo.md, docs/ai-loop.md, docs/graph-export.md (+zh, ja), crates/cobaltite-parser/src/parser.rs (dump hook; unclaimed)]
   - crates/cobaltite-graph/**
 evidence: []
-commits: []
-updated: 2026-12-21
+commits: [56869ddde, d851b2859]
+updated: 2026-12-23 15:00
 ---
 
 ## Brief
@@ -25,11 +25,32 @@ updated: 2026-12-21
 todo.md "Analyze on the test sources and on 1,000 programs": the texts that crates/cobaltite-interp/tests and crates/cobaltite-java/tests build with format! from fragments were not analyzed. Assemble them into complete programs (e.g. dump them from the tests) and run `cobaltite analyze` on them; fix any crash or error found, with a test.
 
 ## Time
+- 2026-12-23 14:16 → 14:51 runtime-engineer (35 min)
+- 2026-12-23 14:52 → 14:55 runtime-engineer (3 min)
+- 2026-12-23 15:00 → (open) runtime-engineer
 
 ## Log
 
 - 2026-12-21 pm: entered from docs/todo.md
+- 2026-12-23 14:16 runtime-engineer: started in worktree koopa-rs-t0002-analyze-test-sources
+- 2026-12-23 14:20 runtime-engineer: dump hook COBALTITE_DUMP_SOURCES in CobolParser::parse (cobaltite-parser/src/parser.rs, claimed by nobody: added to claims); tools/analyze-test-sources.sh written; first EC2 run
+- 2026-12-23 14:33 runtime-engineer: run 1: 8752 programs dumped from 44 test binaries; 108 of 213 groups analyzed (script bugs: dialect dir names, xargs quotes, fixed), all exit 0, no manifest errors. Found: class parts (FACTORY/OBJECT/CLASS-OBJECT) and methods named by literals all got one id (program:ACCOUNT/, ACCOUNT//), fixed in cobaltite-graph own_name + tests/analyze_sources.rs; docs graph-export id row (claims +docs/graph-export.md, unclaimed). Also: documented @path suffix for duplicate PROGRAM-IDs is not implemented (open). progress 45 (steps 1,2 done; 3 partly)
+
+- 2026-12-23 14:51 runtime-engineer: run 2-4: 8,920 programs, 170 projects, 26,424 units: 0 failed, 0 errors, 0 stderr. Duplicate vertex ids per unit (new check in the script): 2,222 before, 30 after the class-part fix (overloaded methods), 0 after NAME~n. Tests: cobaltite-parser --lib texts_are_dumped 1/1; cobaltite-cli --test analyze_sources 3/3, --test graph 34/34 (2 ignored). cargo check --workspace --tests: 0 warnings. Commit 56869ddde. progress 100 (all four steps of the brief)
+
+- 2026-12-23 14:55 runtime-engineer: PM decision: graph FORMAT 12 -> 13 (d851b2859); graph.rs pins 13 and refuses 12; docs graph-export title/status + ai-loop en/zh/ja; json.md names no graph format. cli --test graph 34/34 (2 ignored), analyze_sources 3/3, json 20/20; check workspace 0 warnings. Claims on parser.rs and graph-export.md confirmed by PM; @path collision is a separate task.
 
 ## Result
+Commit 56869ddde in t0002-analyze-test-sources.
+- Dump: COBALTITE_DUMP_SOURCES in CobolParser::parse (crates/cobaltite-parser/src/parser.rs), unit test texts_are_dumped_by_format_and_dialect.
+- Script: tools/analyze-test-sources.sh (tests of cobaltite-interp + cobaltite-java with the dump, projects by test/format/dialect, analyze with the debug build, per-program rerun of failed groups, report FAILED/ERROR/STDERR/DUPLICATE).
+- Result: no crash, no error, no stderr on 8,920 programs. Defect found and fixed in crates/cobaltite-graph/src/lib.rs: FACTORY/OBJECT/CLASS-OBJECT and methods named by literals had empty names (one id for all), overloaded methods one vertex; now CLASS/OBJECT/NAME and NAME~n. Tests apps/cobaltite-cli/tests/analyze_sources.rs (3).
+- Tests: parser lib 1/1, cli analyze_sources 3/3, cli graph 34/34; check workspace 0 warnings.
+- Docs: ai-loop.md new section (en/zh/ja), graph-export.md ids row + pointer (en/zh/ja), todo.md item replaced by the open @path item.
+- Format: bumped to 13 in d851b2859 (PM decision). Open: the program:NAME@path collision (todo.md) is a separate PM task.
 
 ## Notes for others
+- 2026-12-23 14:16 pm: dispatched from main 10d348720 (free slot after T0160).
+- 2026-12-23 14:52 pm: 56869ddde verified; decisions: bump graph FORMAT to 13 (sent back), claims parser.rs/graph-export.md confirmed; program:NAME@path collision -> T0338 (high, AI indexer).
+- 2026-12-23 14:55 pm: d851b2859 verified (FORMAT 13); to rules-reviewer (graph ids are what the indexer keys on). T0338 dispatched from this branch meanwhile.
+- 2026-12-23 15:00 pm: review handed back. Decisions: overload ids keyed by signature (ordinal only for identical signatures); coverage ids follow graph ids; same-file duplicates ~n, cross-file @path (T0338). Findings 4-6 and doubts sent too. Note relayed to T0338.

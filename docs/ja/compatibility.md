@@ -36,7 +36,7 @@
 | | 5.1（`IBM:5.1`） | 変更点の一覧 | ✔ | ✔ | ◐ | – | ✘、[6.4 の移行ガイド](https://publibfp.dhe.ibm.com/epubs/pdf/igy6mg40.pdf)のみ |
 | | 5.2、6.1、6.2、6.3（`IBM:5.2` ...） | 予約語、変更点の一覧 ¹ | ✔ | ✔ | ◐ | – | ✔ [5.2](https://publibfp.dhe.ibm.com/epubs/pdf/igy5lr20.pdf)、[6.1](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr10.pdf)、[6.2](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr20.pdf)、[6.3](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr30.pdf) |
 | | 6.4（`IBM:6.4`） | マニュアルの一部；変更点の一覧 ¹ | ✔ | ✔ | ✔ | – | ✔ [言語解説書](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr40.pdf) |
-| | 6.5 | なし | ◐ | ◐ | ◐ | – | ✘ |
+| | 6.5 | なし | ◐ | ◐ | ◐ | – | ◐ [日本語の言語解説書](https://web.archive.org/web/20260608225319/https://www.ibm.com/docs/ja/SS6SG3_6.5/pdf/lrmvs.pdf)（2025）と[移行ガイド](https://web.archive.org/web/20260607084029/https://www.ibm.com/docs/en/SS6SG3_6.5/pdf/mg.pdf)（GC27-8715-04）。英語の言語解説書はなし（[evidence.md](evidence.md#ibm-6-5-manuals)） |
 | COBOL for OS/390 & VM、COBOL for VSE/ESA | 2.2、1.1 | なし | ◐ | ◐ | ◐ | – | ✔ OS/390 & VM 2.2：[言語解説書](https://publibfp.dhe.ibm.com/epubs/pdf/igylr205.pdf)（SC26-9046-04）、[プログラミング ガイド](https://publibfp.dhe.ibm.com/epubs/pdf/igypg205.pdf)（SC26-9049-05）、[移行ガイド](https://publibfp.dhe.ibm.com/epubs/pdf/igymg202.pdf)（SC28-1939-02）。VSE/ESA 1.1：[言語解説書](https://public.dhe.ibm.com/s390/zos/vse/pdf3/manuals/sc268073.pdf)（SC26-8073-02）、[プログラミング ガイド](https://public.dhe.ibm.com/s390/zos/vse/pdf3/manuals/sc268072.pdf)（SC26-8072-02） |
 | ILE COBOL | IBM i 7.3 | マニュアル | ✔ | ✔ | ✘ | – | ✔ [言語解説書](https://www.ibm.com/docs/en/ssw_ibm_i_73/rzasb/sc092539.pdf) |
 | `ILE` | その他 | なし | ◐ | ◐ | ✘ | – | ◐ [1994 年の COBOL/400](https://fenix.tecnico.ulisboa.pt/downloadFile/3779575735022/COBOL%20IBM.pdf) |
@@ -266,8 +266,8 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
 - 問合せ、カーソル、ホスト表、動的 SQL、トランザクション、LOB、実行時コンテキスト、SQLCA と ORACA、[オプション](input.md#procobol-のオプション)を、記述の答えで実行します。
 - ガイド第 14 章の各オプションにはそれぞれの決定があります。リスト、生成されるコード、プリコンパイル時の検査、速度だけに関わるものは何もしません。AUTO_CONNECT、CHARSET_PICX、CHARSET_PICN、DATE_FORMAT、DB2_ARRAY、HOST、MAX_ROW_INSERT、NLS_LOCAL、PICN_ENDIAN は既定値だけを受け付けます。INCLUDE は `EXEC SQL INCLUDE` のフォルダーを与えます（[INCLUDE](input.md#procobol-include-option)）。ほかの値と INAME、CONFIG は理由とページを付けて拒否し、オプションでない名前とあいまいな省略形も同じで、あいまいでない省略形はそれが表すオプションで、YES か NO をとるオプションは TRUE、FALSE、1、0 も受け付けます（26、14.3、14.7、14.8；[表](input.md#procobol-のオプション)）。何もしないオプションはそのページの値だけを受け付けます（19c、14.7、テスト `values_of_the_options_which_do_nothing`）。
 - または Oracle Database で実行します。データベースでは CONNECT、1 行ずつ取り出す問合せとカーソル、DML、COMMIT と ROLLBACK、PL/SQL ブロックとそのカーソル変数、方法 1 から 4 の動的 SQL、ANSI 動的 SQL の記述子を、インタプリタでもコンパイルしたプログラムでも実行します（[Pro\*COBOL のデータベース](input.md#procobol-のデータベース)）。
-- データベースがあるとき、各セッションの言語と地域は記述ファイルの NLS_LANG のもの、それがなければインスタンスのものになり、プロセスの環境や JVM のものにはなりません（GUID-86A29834、GUID-1344B558）。SQLERRMC、SQLERRML と `CALL "SQLGLM"` は NLS_LANG の文字セットのバイトで数えます（19、8.3.4.4、8-11）。Cobaltite は OCI と同じくその文字セットで接続し、ホスト変数のバイトをそのまま送り、そのまま受け取ります。同じ文字セットのデータベースはそれをそのまま保存します（GUID-372A5104）。PL/SQL インタプリタを使うときは、そこで変わってしまうバイトは拒否します。Java は `run` と同じくバイトを oracle.sql.CHAR で送り（T0292）、`getBytes` で受け取ります（T0314、[根拠](evidence.md#jdbc-bytes)）。ただしそれは AL32UTF8 のデータベースでのことで、JA16SJIS のデータベースでは JDBC ドライバがバイトを変換し列を UTF-8 で返し、Java はまだそれを拒否しません（T0293、tests/oracle_sjis.rs）。また、PL/SQL ブロックのホスト変数とホスト表では変わってしまう場合に拒否します（[データベースと同じ文字セット](input.md#データベースと同じ文字セット)）。そのようなデータベースでは、ソースのエンコーディングで複数のコードを持つ文字（≒ は Shift_JIS の X'81E0' と X'8790'）を文に含むと拒否します。Pro\*COBOL はソースのバイトを送るためです。Java も同じです。
-- `PIC N` のホスト変数は NVARCHAR2 としてデータベースに送ります。デフォルトの CHARSET_PICN=NCHAR_CHARSET がサーバーの各国語文字セットに従って変換するためです（26、14.8.5、12.2、4.9.6.2、4-34）。その文字はどれもデータベースに届き、NLS_LANG の文字セットにない文字も届きます。インタプリタ、コンパイルしたプログラム、PL/SQL インタプリタ、Java で同じです。拒否するもの：PL/SQL ブロックの中の `PIC N` のホスト表。データベースが `PIC N` に入れる値はまだ NLS_LANG の文字セットで来ます（[文字セット](input.md#文字セット)、T0282）。
+- データベースがあるとき、各セッションの言語と地域は記述ファイルの NLS_LANG のもの、それがなければインスタンスのものになり、プロセスの環境や JVM のものにはなりません（GUID-86A29834、GUID-1344B558）。SQLERRMC、SQLERRML と `CALL "SQLGLM"` は NLS_LANG の文字セットのバイトで数えます（19、8.3.4.4、8-11）。Cobaltite は OCI と同じくその文字セットで接続し、ホスト変数のバイトをそのまま送り、そのまま受け取ります。同じ文字セットのデータベースはそれをそのまま保存します（GUID-372A5104）。PL/SQL インタプリタを使うときは、そこで変わってしまうバイトは拒否します。第 2 バイトのない JA16SJIS の第 1 バイト（PL/SQL インタプリタと応答は文字として受け取ります）は、Oracle が OCI 経由で変換するとおりに扱い、55 個すべての第 1 バイトについて測りました：後に続けられないバイトとあわせて 1 つの U+FFFD、テキストの末尾では落とします。単独のものと末尾の空白の前のものは拒否します（T0335、[input.md](input.md#文字セット)）。AL32UTF8 のデータベースでは、Java は `run` と同じくバイトを oracle.sql.CHAR で送り（T0292、文字でないバイトも、T0323）、`getBytes` で受け取ります（T0314、[根拠](evidence.md#jdbc-bytes)）。ただし PL/SQL ブロックのホスト変数とホスト表では変わってしまう場合に拒否します（[データベースと同じ文字セット](input.md#データベースと同じ文字セット)）。JA16SJIS のデータベースでは JDBC ドライバがバイトを変換し列を UTF-8 で返すので、Java はそこでは文字として送受信し、異なる結果になるもの（文字から戻らないバイト、CHAR データ・メッセージ・列名の複数のコードを持つ文字）を拒否します。CLOB と各国語データは Oracle の一つのコードで戻り、`run` と同じです（T0293、T0323、tests/oracle-sjis）。Java で未対応：データベースのテキスト末尾にある JA16SJIS の第 1 バイトで、サーバーが JDBC ドライバ向けに UTF-8 へ変換するときに落とします（GUID-B53EF51C、T0328、[根拠](evidence.md#ja16sjis-round-trip)）。そのようなデータベースでは、ソースのエンコーディングで複数のコードを持つ文字（≒ は Shift_JIS の X'81E0' と X'8790'）を文に含むと拒否します。Pro\*COBOL はソースのバイトを送るためです。Java も同じです。
+- `PIC N` のホスト変数は NVARCHAR2 としてデータベースに送ります。デフォルトの CHARSET_PICN=NCHAR_CHARSET がサーバーの各国語文字セットに従って変換するためです（26、14.8.5、12.2、4.9.6.2、4-34）。その文字はどれもデータベースに届き、NLS_LANG の文字セットにない文字も届きます。インタプリタ、コンパイルしたプログラム、PL/SQL インタプリタ、Java で同じです。拒否するもの：PL/SQL ブロックの中の `PIC N` のホスト表。データベースが `PIC N` に入れる値も各国語文字セットで来ます。SELECT INTO、FETCH、RETURNING が列を各国語文字として定義するため（14.8.5）、NLS_LANG の置換文字になる文字はありません。拒否するもの：`PIC N` への LONG、LONG RAW または CLOB、別の FETCH が `PIC N` に入れる列の `PIC X`、ANSI 記述子または SQLDA への FETCH、NLS_LANG がデータベースの文字を欠くときのカーソル変数や GET DESCRIPTOR による ANSI 記述子の CHAR データから `PIC N` への受け取り（[文字セット](input.md#文字セット)、T0282、T0324）。
 - `CALL "SQLROWIDGET"` は既定の実行時コンテキストでも使えます。null アドレス（方言が認める場合の `NULL`（GnuCOBOL など）か `OMITTED`）か `BY VALUE` の 0 です（G 10.2、4-27）。インタープリタとコンパイル済みプログラムで動き、Java はまだ対応していません（[input.md](input.md#sqlrowidget)）。
 - 文のテキストは、NLS_LANG の文字セットでのバイトのままデータベースへ送ります。X'8790' は X'81E0' にならずそのまま送ります（4-33、GUID-372A5104）。動的 SQL はホスト変数のバイト、静的 SQL はソースのバイトです。文字でないバイトは拒否します。1 つのテキストで 1 つの文字が 2 つのコードを持つものは、それを区別する NLS_LANG と同じ文字セットのデータベースでだけ拒否します。データベースが別の文字セットなら、各コードをその文字に変換するので Java も同じです。NLS_LANG と同じ文字セットのデータベースでは、JDBC は文のテキストを String でしか受け取らないので、Java はそのようなコードを持つテキストを拒否します（[データベースと同じ文字セット](input.md#データベースと同じ文字セット)）。
 - 静的な文のテキストはソースのエンコーディングから変換しません。ASCII 以外の文字があるときは、NLS_LANG のバイトがソースのバイトと同じ場合だけ実行します（Shift_JIS なら JA16SJIS(TILDE)、EUC-JP なら JA16EUC(TILDE)）。UTF8 と AL32UTF8 ではソースによらず拒否し（GUID-E8EED541）、ほかの文字セットでも拒否し（GUID-50BE1BB8、どうなるかを述べたページがない）、NLS_LANG がないときも拒否します。インタープリター、コンパイル後のプログラム、Java で同じです（[input.md](input.md#データベースと同じ文字セット)、T0301）。
@@ -380,7 +380,7 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 | GnuCOBOL | 収まれば 4 バイトの `COMP-5`、収まらなければ 8 バイト。小数点があれば常に 8 バイトで、小数点は取り除かれる。cobc 3.2 で測定 |
 | Micro Focus | 小数点を除いた 32 ビットの整数で、負でなければ `COMP-X`、負なら `COMP`。アドレスが 8 バイトでも同じです：HRLHLHPDF804 のこの文には条件がなく、隣の `BY VALUE` についての文は 32 ビットと 64 ビットを区別しています |
 | NetCOBOL | 拒否：その Language Reference には `CALL` の引数に数字定数がありません |
-| COBOL2002 | `BY VALUE` のみ。そこでは 4 バイトの 2 進数。それ以外では拒否されます |
+| COBOL2002 | `BY VALUE` で、4 バイトの 2 進数。マニュアルは `BY CONTENT` も認めていて、同じく 4 バイトの 2 進数ですが、Cobaltite はまだ拒否します（[下記](#constants-as-arguments-of-call-in-cobol2002)）。`BY REFERENCE` は定数を取りません |
 | その他 | わかっていない：ACUCOBOL-GT、RM/COBOL、HP NonStop COBOL、ISO 規格（1985、2002、2014、2023） |
 
 ### CALL の引数としての NULL
@@ -394,9 +394,28 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 | Micro Focus | 拒否："literal-3, literal-4 and literal-5 cannot be figurative constants"（HRLHLHPDF804、Visual COBOL と Enterprise Developer 4.0 から 11.0）、そして `NULL` は表意定数です（HRLHLHCLANU014F004）。`OMITTED` は null アドレスを渡します | 拒否、同じ理由 |
 | IBM | 拒否：`BY CONTENT` の定数は "a figurative constant (except ALL literal or NULL/NULLS)"、`BY REFERENCE` は定数を取りません（Enterprise COBOL 6.4 Language Reference、`CALL`。COBOL for Linux on x86 1.2 も同じ） | 拒否：`BY VALUE` の定数は数字、`ZERO`、1 文字のいずれか |
 | NetCOBOL | 拒否：`BY CONTENT` は英数字、16 進、日本語の定数だけを取ります（NetCOBOL 12.2 Language Reference、6.4.6） | 拒否：`BY VALUE` は一意名だけを取ります |
-| 日立 COBOL2002 | 拒否：定数は `BY VALUE` でだけ渡せます | 拒否：`BY VALUE` の定数は英数字定数、数字定数、`ZERO` のいずれか（04-70 の言語 拡張仕様編、16.3.2） |
+| 日立 COBOL2002 | 拒否：`BY REFERENCE` は定数を取らず、`BY CONTENT` の定数は英数字定数、整数、浮動小数点数字定数、`ZERO` のいずれかで、`NULL` ではありません（04-70 の言語 拡張仕様編、25.4.5、構文規則 1） | まだ未対応：マニュアルは認めていて、4 または 8 バイトのポインタとして渡されます（[下記](#constants-as-arguments-of-call-in-cobol2002)） |
 | RM/COBOL | 未対応：`NULL` は "the USING phrase of the CALL statement" で使えます（Language Reference Manual 第 2 版、p. 26）。定数と同じく `BY CONTENT` で渡され（p. 282）、ポインタ、つまり "a 24-byte structure" で、そのフィールドは実装依存です（p. 145）。呼ばれるプログラムが何を受け取るかは書かれていません | `CALL` の形式にありません（p. 281） |
 | その他 | 未対応：その規則（`--rules`）に `calls.null-arguments` がありません。ISO 2002 から 2023 は `NULL` を `CALL` のプログラム原型形式でだけ認めています（2009 年の CD 1.2、8.4.2.10.2） | 未対応、同じ理由 |
+
+<a id="constants-as-arguments-of-call-in-cobol2002"></a>
+
+### COBOL2002 の CALL の引数としての定数
+
+日立 COBOL2002 は定数を `BY CONTENT` と `BY VALUE` で取り、`BY REFERENCE` では取りません。マニュアルが認める `BY CONTENT` の定数と `BY VALUE` の `NULL` を、Cobaltite はまだ拒否します。この作業は [todo.md](../todo.md#calls) にあります。
+
+| 指定 | 書ける定数 | 呼ばれるプログラムが受け取るもの |
+| --- | --- | --- |
+| `BY REFERENCE` | なし（形式には `identifier-2` と `ADDRESS OF` だけ） | |
+| `BY CONTENT` | 英数字定数、小数点のない 9 けた以内の整数、浮動小数点数字定数、`ZERO` | `BY REFERENCE` のパラメータ：英数字定数はその長さの項目、数字定数と `ZERO` は 4 バイトの 2 進項目、浮動小数点数字定数は `COMP-2` |
+| `BY VALUE` | 同じもの、および `NULL` | 数字と `ZERO` は 4 バイトの 2 進数、浮動小数点は倍精度、`NULL` は 4 バイト（AIX(32)、Linux(x86)）または 8 バイト（AIX(64)、Linux(x64)）のポインタ |
+
+- 04-70 の言語 拡張仕様編（3021-3-605-60）、25.4.5「CALL 文の引数指定の拡張」、p. 502：形式では `定数3` が `BY CONTENT` に、`定数4` が `BY VALUE` にあります。構文規則 1「定数 3，定数 4 は，英数字定数，小数点のない 9 けた以内の数字定数，浮動小数点数字定数，および表意定数 ZERO でなければならない。ただし，定数 4 には表意定数 NULL も指定できる」。一般規則 3 が `定数3` のパラメータを示します。`lr502a` として転記済み（テスト `diagrams_of_hitachi`）。
+- ここにあるどの版にも同じ節があります：3021-3-605-40 と -50 の 25.4.5、3020-3-D45-Q0（2017、HTML ページ GD450550）の 26.4.5、3020-3-D45-J0（2013、HTML ページ GD450532）の 24.4.5。
+- 25.1.4（表意定数（POINTER 項目））、一般規則 1 (e)：`NULL` は「CALL 文，INVOKE 文の BY VALUE に指定する定数」に書けます。
+- 16.3.2（C 言語インタフェース機能）の構文規則 3 には `NULL` も `BY CONTENT` の定数もありませんが、25.4.5 がそれらを加えています。16.3.2 の一般規則 4 は受け取り側をユーザーズガイドに任せています。
+- 使用の手引 手引編（3021-3-602-50、-30 と -40 も同じ）、17.1.3 (2)、p. 345：`BY VALUE` での大きさと、表 17-1 の、定数ごとに受け取れる項目（`NULL` は指標データ項目、アドレスデータ項目、ポインタ項目）。このページは `BY VALUE` だけを扱います。
+- 標準仕様編の CALL 文（10.8.4）は今も入手できませんが、どの定数があるかは 25.4.5 にあるので、定数については不要になりました。検索記録：[evidence.md](evidence.md#hitachi-call-constants)。
 
 ### Micro Focus の null 終端定数
 
@@ -544,7 +563,7 @@ Enterprise Developer 9.0 の同じページも同じで、10.0 と 11.0 には�
 | 可変形式のプログラムテキストの終わり | ◐ 250 桁目、バイトで数える。GC ✔：その後のテキストは無視（cobc 3.2、実測）。MF ◐：その後のテキストは拒否。ページが上限 "250 single-byte or 125 double-byte characters" しか示さないため（HRLHLHINTR01U999、`OBGYGeKWSP4ZyaeXvNcpBQ`）。IBM：拒否。拡張ソース形式（B 領域は 252 桁目まで、SC28-3117-01、45 ページ）はサポートしないため。`PROCESS` 文や `CBL` 文の `SRCFORMAT` も拒否（SC28-3118-01、284 ページ）。その他の方言は拒否。250 桁目をまたぐ文字は実行しない（[input.md](input.md#ソースのエンコーディング)） |
 | マルチバイト文字を含むリテラルの継続 | IBM ✔ 拒否、DBCS リテラルも（SC28-3117-01、48 ページ。DBCS 文字は SC27-8713-03、58 ページ）。MF ✔ 混合リテラルは継続し（HRLHLHDBCS01S015、"This restriction has been removed"）、N リテラルと G リテラルは拒否（HRLHLHDBCS01S012、HRLHLHDBCS01S013）。GC はどれも継続する（[input.md](input.md#ソースのエンコーディング)） |
 | リテラルが与える名前（1 文字が複数バイトのエンコーディング） | ◐ `--encoding` におけるリテラルの文字として、プログラム名と同じく変換：ENTRY（HRLHLHPDF902）、EXTERNAL、METHOD-ID（HRLHLHOOXT07）、クラスのファイル、MAP、national リテラルの CALL 名、MAPNAME（HRCDRHCDIR8X。ASCII 以外の文字を含み 8 バイトを超える名前は拒否。文字で数えるかバイトで数えるかを述べたページがないため）。入口点の名前の 127 バイトはそのエンコーディングで数える（HRPGRHPROG03）。文字でないバイトは拒否。`cobaltite run` は実行時の CALL、CANCEL、INVOKE、ASSIGN、環境変数の名前をそのエンコーディングで読み、文字でないバイトを拒否（BKFHFHNAMEU002）。UNIX ではファイル名と環境変数の名前と値をプログラムのバイトのまま、Windows では文字としてシステムに渡す。EXEC CICS のコマンドの名前（`LINK PROGRAM`、`FILE`、`QUEUE`、`MAPSET` など）も同じ（[cics.md](cics.md#値と文字)）。CICS がデータに入れるもの（記述の `cics` のテキスト、`ASSIGN PROGRAM`、`RETRIEVE`、EIB が与える名前）も、そのエンコーディングのバイトで、そこにコードが一つだけない文字は拒否される。記述の次のテキストも同じ（[input.md](input.md#texts-of-the-description)）：`ACCEPT` の値（HRLHLHPDF801）、`parm`、`parameters`、`calls` が CALL（HRLHLHPDF902）と `LINK` で設定するもの、`environment`（HRLHLHPDF80D）、`arguments`、`communication` のメッセージ、`WEB EXTRACT` が与える `cics.web` の要求（HRRHCAPISE0I）、`ims` のテキスト（セグメントとメッセージ）、画面の `ACCEPT` に入力する `keys`。Java も `parm` と `parameters` をそのエンコーディングで入れ、同じ文字を同じメッセージで拒否する。DL/I の名前は ASCII のバイトとして比べ、ほかのバイトは何も指さない（[dli.md](dli.md#仕組み)）。コンパイルしたプログラムも同じ。どちらも CD の領域の名前を同じく扱い（atcomm）、そのエンコーディングで 12 バイトに収まらない名前は拒否。Java も、クラスライブラリがデータから受け取る名前とプログラムが設定する環境変数を含めて同じだが、UNIX で JVM が別のバイトを渡すことになる、ファイル名のマッピングの後そのままファイルシステムに渡る ASCII を超えるファイル名の部分と、バイトが要るところで複数のコードを持つ文字のある名前は拒否する（[Java への変換](#java-への変換)を参照）。Java は CD を持つプログラムをすべて拒否してその CD を示すので、CD の名前をどのエンコーディングでも読まない（atcomm。cobaltite-java の `tests/communication.rs`）。`--started-by` と `COBALTITE_STARTED_BY` は 12 文字で数え、領域に入れるときにそのエンコーディングのバイトで数える（[communication.md](communication.md#プログラムの実行)）。◐ なのは、Java が CD の名前を拒否するだけで実装していないため（[input.md](input.md#ソースのエンコーディング)） |
-| リテラル中の、エンコーディングで二つのコードを持つ文字（Shift_JIS の ≒ X'8790'/X'81E0'、纊 X'ED40'/X'FA5C'） | ✔ インタプリタ、コンパイルしたプログラム、Java は英数字リテラル（VALUE、88、MOVE、比較、DISPLAY、WRITE、`ALL`、78 定数）でソースのコードを保ち、継続、COPY、REPLACING をまたいでも同じ。二つのコードは二つの文字（GUID-8D8BB85B、HRLHLHDBCS0ZU902）。`analyze` のグラフではそのような文が `bytes` を持つ（[graph-export.md](graph-export.md#二つのコードを持つ文字)）。拒否：ファイルから読んでいないテキスト、分からないコード、そのような文字を含む国別リテラル（HRLHLHCLANU014F003）。EXEC SQL のテキストだけは ◐：インタプリタとコンパイル後のプログラムはソースのコードを Oracle へ送ります（T0279）が、Java は文字を送り（別の文字セットのデータベースもそのコードをこの文字に変換します）、NLS_LANG と同じ文字セットのデータベースではそのような文を拒否します。JA16SJIS のデータベースは未テストです（[input.md](input.md#データベースと同じ文字セット)）。`CALL "SQLGLS"` はインタプリタ、コンパイルしたプログラム、Java のいずれでもソースのコードを返します（T0300、Pro\*COBOL Programmer's Guide 10.2, 8-16）。ORACA の ORASTXTC も同じです（T0315、19, 8.4.5.8）。ORASFNMC はファイル名のソースのエンコーディングでのバイトで、名前にそのような文字があれば不明です（T0319、19, 8.4.5.9） |
+| リテラル中の、エンコーディングで二つのコードを持つ文字（Shift_JIS の ≒ X'8790'/X'81E0'、纊 X'ED40'/X'FA5C'） | ✔ インタプリタ、コンパイルしたプログラム、Java は英数字リテラル（VALUE、88、MOVE、比較、DISPLAY、WRITE、`ALL`、78 定数）でソースのコードを保ち、継続、COPY、REPLACING をまたいでも同じ。二つのコードは二つの文字（GUID-8D8BB85B、HRLHLHDBCS0ZU902）。`analyze` のグラフではそのような文が `bytes` を持つ（[graph-export.md](graph-export.md#二つのコードを持つ文字)）。拒否：ファイルから読んでいないテキスト、分からないコード、そのような文字を含む国別リテラル（HRLHLHCLANU014F003）。EXEC SQL のテキストだけは ◐：インタプリタとコンパイル後のプログラムはソースのコードを Oracle へ送ります（T0279）が、Java は文字を送り（別の文字セットのデータベースもそのコードをこの文字に変換します）、NLS_LANG と同じ文字セットのデータベースではそのような文を拒否します。JA16SJIS のデータベースでは tests/oracle-sjis でテストしています（static-8790、dynamic-8790。[input.md](input.md#データベースと同じ文字セット)）。`CALL "SQLGLS"` はインタプリタ、コンパイルしたプログラム、Java のいずれでもソースのコードを返します（T0300、Pro\*COBOL Programmer's Guide 10.2, 8-16）。ORACA の ORASTXTC も同じです（T0315、19, 8.4.5.8）。ORASFNMC はファイル名のソースのエンコーディングでのバイトで、名前にそのような文字があれば不明です（T0319、19, 8.4.5.9） |
 | その他の形式、たとえば GnuCOBOL の COBOLX | ✘ |
 | 条件付きコンパイル：`>>IF`、`>>EVALUATE`、`$IF` | ✔ |
 | `$SET`、`$IF`、`$ELSE`、`$END`、`$DISPLAY` の行の `$` | MF ✔ 固定形式と可変形式では 7 桁目、自由形式では 1 桁目。それ以外は拒否（タブの後、コピーブックの中も）（Visual COBOL 11.0 の HHBUCHCOMP08、Enterprise Developer 2.1 の HRLHLHCOMP0J、Visual COBOL 12.0 の qEqyn_rdUHZxTI1S~ofKyA）。GC ◐：固定形式と可変形式ではより右の位置も受理 ✔（cobc 3.2、実測）。自由形式で字下げした行は、`EXEC SQL` ブロックの外では拒否。cobc 3.2 はこれを指令として実行するが、読むにはこれらのブロックを知る指令解析が必要（todo.md）。MF と方言指定なしでもこの行は拒否。[input.md](input.md#micro-focus-の指令) を参照 |
@@ -772,7 +791,7 @@ Micro Focus については、その Language Reference によります：
 - その他の項目と、システム領域の大きさまでの定数は、そのまま、同じ記述を持つパラメータに渡されます。英数字定数と国別定数は、さらに 8 文字未満でなければなりません。
 - 浮動小数点の項目、それより大きい項目、および項目の一部は拒否されます。
 - `BY REFERENCE` または `BY CONTENT` で渡される数字定数は、小数点を除いた 32 ビットの整数です：負でなければ `COMP-X`、負なら `COMP` になります。パラメータは同じ記述でなければなりません。アドレスが 8 バイトでも同じです：Visual COBOL と Enterprise Developer 4.0 から 11.0 の HRLHLHPDF804 ではこの文に条件がなく、隣の `BY VALUE` についての文は 32 ビットと 64 ビットを区別しています。Visual COBOL と Enterprise Developer 3.0、Net Express 3.0 から 4.0、Server Express 2.0、Object COBOL 4.1 では、そこに数字定数はまったく使えません。
-- NetCOBOL には `CALL` の引数に数字定数がありません（その Language Reference の 6.4.6、構文規則 8、V11.0 から V12.2。V10.2 の COBOL文法書の 262 ページと V10.5 の 264 ページも同じ規則です）。COBOL2002 には `BY VALUE` にだけ定数があり、数字の定数は 4 バイトの 2 進数です（拡張仕様編の 16.3.2、ユーザーズガイドの 17.1.3）。どちらも、それ以外では拒否されます。
+- NetCOBOL には `CALL` の引数に数字定数がありません（その Language Reference の 6.4.6、構文規則 8、V11.0 から V12.2。V10.2 の COBOL文法書の 262 ページと V10.5 の 264 ページも同じ規則です）。そのため NetCOBOL はそこで拒否されます。COBOL2002 は数字定数を `BY VALUE` と `BY CONTENT` で 4 バイトの 2 進数として渡し、`BY REFERENCE` では定数を取りません（拡張仕様編の 25.4.5、使用の手引 手引編の 17.1.3）。`BY CONTENT` の定数は Cobaltite がまだ拒否します（[下記](#constants-as-arguments-of-call-in-cobol2002)）。
 - `GOBACK` と `EXIT PROGRAM` は、整数、システム領域の大きさを持つ項目、または項目の `ADDRESS OF` を伴う `GIVING` または `RETURNING` を持つことができます。その値はシステム領域に入り、プログラム自身の `RETURN-CODE` はそのまま残ります。この句がない場合、システム領域には `RETURN-CODE` が、その大きさの `COMP-5` への `MOVE` と同じように入ります。それより小さい項目は拒否されます：Visual COBOL と Enterprise Developer 3.0 から 11.0、および Net Express 3.0 から 4.0 と Server Express 2.0 の EXIT と STOP（HRLHLHPDF907、HRLHLHPDFC06）は、領域に必要な文字位置を持つ項目を求めています。値が領域より小さくてもよいこと（HRLHLHPDF804）は、そのとき領域の残りに何が入るかを示していません。
 - `CALL ... GIVING`（または `RETURNING`。`INTO` の有無は問わない）は、相手のプログラムの見出しに `RETURNING` がない場合、システム領域の大きさを持つ項目を必要とし、領域のバイトを受け取ります。`GIVING` がない場合、`RETURN-CODE` は、その大きさの `COMP-5` の `MOVE` として領域を受け取ります。プログラムが戻ったとき、その項目は返されたものの型と用途を持つ必要があります：整数または `RETURN-CODE` については `COMP-5`、`ADDRESS OF` については `USAGE POINTER`、それ以外は `GIVING` の後の項目の型と用途です。数値については用途だけが問題になります。そうでなければ実行はエラーで止まります。`COMP-5` と `COMP-X` はバイトの順序で区別するので、上位バイトが先にあるマシンではできません。数値でない項目は拒否されます：HRLHLHPDF804 は返されたものの型を持つとしていますが、`DIALECT"RM"` を使わない RM/COBOL プログラムについてのページ（Visual COBOL 8.0 の GUID-DE0AF376）は数値でなければならないとしており、ここにあるほかのページはそれ以上を述べていません。`RETURNING` を持つプログラムについては IBM と同じです。
 - `CALL ... GIVING ADDRESS OF` は、`LINKAGE SECTION` のレコードのアドレスを、システム領域にあるものに設定します。それはアドレスでなければなりません。
@@ -819,6 +838,45 @@ Micro Focus については、その Language Reference によります：
 拒否されるもの：国別文字に対する `ORD`、`SUBSTITUTE`、`CONCATENATE`、`STORED-CHAR-LENGTH`、`HEX-TO-CHAR`、`BIT-TO-CHAR`、`LINE SEQUENTIAL` ファイルと報告書の中の国別項目、および符号付きの国別数字項目に対する `STRING`、`UNSTRING`、`INSPECT`。`USAGE DISPLAY-1` の項目はコードページがわかりません。したがって、長さがそれ以下の他の項目への転記、同じ長さの場合の比較、および集団項目、ファイル、`CALL` の中での使用しかできません：`VALUE`、`DISPLAY`、空白、`G"…"` などの定数は拒否されます。`PIC U` の項目も拒否されます。
 
 GnuCOBOL ではこれらすべてが拒否されます：cobc 3.2 はその国別項目が未完成であると警告し、他の項目からの `MOVE` では 1 バイトの文字を入れますが、`N"…"` からは 2 バイトの文字を入れます。
+
+#### 他の方言の国別項目と DBCS 項目
+
+NetCOBOL と COBOL2002 のマニュアルは、国別項目がどのエンコードをとるかを述べています：翻訳オプションが Shift_JIS と UTF-16（NetCOBOL では UTF-32 も）から選ぶので、プログラムだけではわかりません。Cobaltite はどれも実行しません：`cobaltite run` は NetCOBOL と COBOL2002 のプログラムを丸ごと拒否し（`FUJITSU-run.toml`、`HITACHI-run.toml`）、ACUCOBOL-GT、RM/COBOL、1985 年の規格には国別項目がありません。探した記録は [evidence.md](evidence.md#national-items-of-other-dialects) にあります。
+
+これらの方言のプログラムが、規則ファイルでプログラム実行の規則を補ったために国別項目や DBCS 項目まで進んだときは、拒否のメッセージがその方言のどの規則が欠けているかを述べます（`crates/cobaltite-ir/src/national.rs`、テストは `crates/cobaltite-interp/tests/national.rs`）：
+
+- NetCOBOL：`ENCODING` 句またはオプション `ENCODE`、およびその既定値を決めるプラットフォーム。Cobaltite の規則にはどちらもありません。
+- COBOL2002：オプション `-UniObjGen`（と `-UniEndian`）。指定しないときの国別の空白は例でしかわかりません。
+- ILE COBOL（構文 `ILE`）：オプション `NTLCCSID`、`NATIONAL`、`NTLPADCHAR`。Cobaltite には ILE COBOL の規則がありません。
+- ACUCOBOL-GT（構文 `ACU`）、RM/COBOL 12、1985 年の規格：国別項目も DBCS 項目もありません。ページは下にあります。2002 年以降の規格はエンコードを実装者にゆだねます。
+
+NetCOBOL（Fujitsu）：
+
+- `PIC N` は `USAGE DISPLAY` だけの国別項目で、`USAGE NATIONAL` はありません（Language Reference 12.2、5.4.9、p. 167）。定数は `N"…"`、`NC"…"`、`NX"…"` です（1.2.3.4、pp. 13–14）。
+- `ENCODING` 句は項目に SJIS（1 文字 2 バイト）、UTF16（2）、UTF32（4）を、リトルエンディアンかビッグエンディアンで与えます（5.4.4、pp. 159–160；ALPHABET、4.2.3.4、p. 96）。
+- この句がなければ翻訳オプション `ENCODE` が決めます。省略値は Windows では ENCODE(SJIS,SJIS) で国別項目は Shift_JIS（ユーザーズガイド V13.0 Windows、6.2.3、p. 67）、Linux(64) では ENCODE(UTF8,UTF16,LE) で UTF-16LE です（ユーザーズガイド V12.2 Linux(64)、6.2.3、p. 60）。オプションがバイト順を指定しなければシステムのバイト順に従います（A.3.14、p. 690）。V11 より前はオプション RCS が選んでいました（A.3.42、p. 704）。
+- 国別の空白は Shift_JIS では NX"8140"、Unicode では NX"3000" または NX"00003000"、EUC では NX"A1A1"、EBCDIC-JEF では NX"4040" です（ユーザーズガイド V13.0、M.4.1、p. 958）。NSPCOMP(ASP) では 1 バイトの空白 2 つ（UTF-32 では 4 つ）と等しく比較されます（A.3.36、p. 701）。
+- エンコードの異なる項目どうしは比較も転記もできず、`MOVE CONV` が変換します（ユーザーズガイド V13.0、6.3.1 と 6.3.2、pp. 71–72；Language Reference 12.2、6.3.4、p. 259）。
+
+COBOL2002（Hitachi）：
+
+- `PIC N` は暗黙に `USAGE NATIONAL` の日本語項目で、1 文字 2 バイトです（言語 拡張仕様編 04-70、1.6.4 と 1.6.5、pp. 42–44）。
+- 既定は Shift_JIS です。翻訳オプション `-UniObjGen` では UTF-16 で、`-UniEndian` が指定しなければ AIX ではビッグエンディアン、Linux ではリトルエンディアンです（1.2、p. 30；使用の手引 手引編 3021-3-602-50、27.1.1 と表 27-2、pp. 621–627）。Linux では `-UniObjGen` が必須で、実行時には `CBLLANG=UNICODE` と `CBLUNIENDIAN` がそれに合っていなければなりません（表 27-3、p. 629）。
+- `-UniObjGen` では国別の `SPACE` は U+3000、`ZERO` は U+FF10 です（1.2.1 と表 1-1、pp. 30–33）。
+- ◐ 指定しない場合、空白を示すのは例だけです：24.3.5（pp. 467–468）では `PIC N(2) VALUE SPACE` は X'20' を 4 つ持ち、転記と比較も X'20' で補います。`-JPN,V3JPNSpace` ではこの三つとも X'8140' です。AIX の EUC 環境での `PIC N` のエンコードはどのページにもありません（25.5.1 は関数だけを挙げます）。
+
+その他：
+
+- ILE COBOL（IBM i 7.3）。Cobaltite に独自の規則はありません：`USAGE NATIONAL` は UCS-2 で、`NTLCCSID` が 1200 などの別の値を指定しなければ CCSID 13488 です（Language Reference、pp. 7–8 と 10–11）。`PIC N` は PROCESS オプション `NATIONAL` がなければ DBCS（`DISPLAY-1`）で、`N"…"` は `NATIONALPICNLIT` があるときだけ国別定数です（pp. 11 と 34）。`SPACE` は NX"0020" ですが、比較の補充は既定で NX"3000" で、`NTLPADCHAR` が変えます（pp. 34 と 240）。
+- ACUCOBOL-GT 8.1.3：国別項目はありません。PICTURE は五つの項類のどれかを与え、国別はその中にありません（Reference Manual、p. 5-52）。`NATIONAL` と `NATIONAL-EDITED` は予約語にすぎません（Appendices、pp. B-10–B-11）。2 バイト文字は英数字項目に入れ、CODE_SYSTEM が `ACCEPT` と `DISPLAY` にそのコード系（SJC、EUC、BIG5、KSC、GB、DBC；p. H-44）を、`LC_ALL` が Windows でロケールを伝えます（p. H-107）。extend 10.1 はプログラムのすべてのデータに対する COBOL_CHARACTER_SET（OEM、ANSI、UTF-8 またはコードページ）を加えました（リリースノート、ECN-4363）。
+- RM/COBOL 12：国別項目はありません：項類は五つで（Language Reference、p. 124）、`USAGE NATIONAL` もありません（p. 140）。DBCS 文字は UNIX の端末上だけにあり、`TERM-ATTR DBCS-CHARACTERS` で指定し、既定では先行バイトはありません（User's Guide、p. 374）。
+- ISO 2002 と 2014：国別符号化文字集合とそのエンコードは処理系が決めます。どの文字も同じバイト数で、英数字の文字より少なくはありません（FCD 1989:2001 と 2009 年の CD 1.2、8.1.1）。規格だけのプログラムでは国別項目のエンコードは決まりません。
+
+`PIC U` と IBM の DBCS 項目のコードページ：
+
+- `reference/` のマニュアルの中で `PIC U` があるのは Enterprise COBOL 6.4 だけです。CODEPAGE にかかわらず常に UTF-8、CCSID 1208 です（Language Reference 6.4、pp. 7–8；Programming Guide 6.4、p. 353）。上の方言にはどれもありません。
+- `PIC U` 項目と `U"…"` 定数は、これらのページを挙げて拒否します：実行時には三つの形、つまり 1 文字 4 バイトで UTF-8 の空白で埋める `PIC U(n)`（p. 176）、`BYTE-LENGTH`（p. 207）、`DYNAMIC LENGTH`（p. 195）のどれもなく、それらの転記、比較、関数もありません。他の方言では IBM だけの項目として拒否します。
+- IBM の DBCS 項目（`USAGE DISPLAY-1`）は CODEPAGE の CCSID の DBCS 部分にあり、その CCSID は表 47 の混合 EBCDIC コードページ 930、939、1390、1399、5026、5035、933、1364、935、1388、937 のどれかでなければなりません。既定の 1140 には DBCS 部分がありません（Programming Guide 6.4、pp. 353–354）。Cobaltite は IBM のプログラムを ASCII で実行するので、上の DBCS 項目の拒否はそのままです。
 
 #### Micro Focus の国別項目と DBCS 項目
 
@@ -1372,12 +1430,16 @@ cobc がそこで行い、こちらでも同じようにしていること：
 - Micro Focus の XML 構文：`ORGANIZATION IS XML`、`XD`、`IDENTIFIED BY`、`IS ATTRIBUTE`、`COUNT IN`、`NAMESPACE`、`PROCESSING-INSTRUCTION`、およびそのようなファイルの `OPEN`、`READ`、`WRITE`、`REWRITE`、`DELETE`、`START`、`CLOSE`。構文解析はされますが、それを含むプログラムは拒否されます。
   - そのページ（Visual COBOL と Enterprise Developer 3.0 から 11.0 の HRLHLHXMLS01 から HRLHLHXMLS17、および BKDIDIXMLOS002 と BKDIDIXMLES002 から 009 を含む XML 構文拡張のガイド）には、構文、状態コード、例があります。Net Express、Server Express、Object COBOL 4.1 にはこの構文がありません。
   - プリプロセッサが必要です：`$SET PREPROCESS(PREXML) ENDP`（BKDIDIXMLOS002、BKDIDIXMLEIDBC、HRLHLHXMLS16）。また `XD` には `TYPEDEF`、`EXTERNAL`、`THREAD-LOCAL`、`VALUE`、`ANY LENGTH` を書けません（BKDIDIXMLES004）。どちらも検査します：`PREPROCESS(PREXML)` がないと厳密モードはこの構文を報告し、`XD` にこれらの句があるとエラーになります。
-  - HRLHLHXMLS16 のほかの制限（`XD` に 78 レベルを置けない、`AT END` と `INVALID KEY` がない、`PREXML--` で始まる名前はプリプロセッサのもの）はまだ検査していません。
+  - HRLHLHXMLS16（「XML プリプロセッサの制約事項」、Enterprise Developer 2.1〜11.0、Visual COBOL 3.0〜11.0）のほかの制限も、「XML プリプロセッサを使用したアプリケーション」で検査します：`PREPROCESS(PREXML)` を指定したとき、または `XD` か `ORGANIZATION IS XML` のあるソース：
+    - `XD` で使うレベル 78 はその `XD` で記述していなければならず、`XD` のレベル 78 はその `XD` と手続き部でだけ使えます（`check.data.xd-constant`）。句の中でも、ほかのレベル 78 の値の中でも同じです。このページは `XD` にレベル 78 を置くことを禁じてはいません。
+    - XML ファイルの `READ` と `WRITE` の `AT END` と `INVALID KEY` はエラーです（`check.files.xml-phrase`）。ページが挙げていない `NOT AT END` と `NOT INVALID KEY` は拒否します。同じプログラムのほかの編成のファイルではこれらの指定を使えるというのは、「代わりに XML FILE 状態変数を使用する」からのこちらの読み方で、ページの文言ではありません。
+    - データ部の `PREXML--` で始まる名前はエラーです（`check.names.prexml`）。
+    - テスト：`crates/cobaltite-interp/tests/micro_focus.rs` の `level_78_of_an_xd_stays_in_it`、`xml_files_have_no_at_end_or_invalid_key`、`prexml_names_are_kept_for_the_preprocessor`。
   - そのプログラムを拒否する理由：例では、PIC X(80) の項目の `"Alpha value"` は末尾の空白なしで、PIC 9(18) の 1235 は先行ゼロなしで書かれ（BKDIDIXMLOS002）、`<my_tag>data<?somepi?>data</my_tag>` となります（BKDIDIXMLES006）。符号、小数点、`<` や `&` のような文字、`READ` が要素のない項目に何を残すか、何が切り捨てられるか、どの宣言と改行が書かれるか（`LINE ADVANCING`）、エンコーディングは書かれていません。`WRITE` の状態は書いた大きさなので、これらはすべて正確でなければなりません。
   - `CHECK VALIDITY` にはスキーマが要り、ストリームは URL、パイプ、CGI でもありえます。
 - XML 拡張（Visual COBOL 11.0 の書籍 "XML Extensions"、GUID-94C902E2。RM/COBOL と ACUCOBOL-GT のものと同じ）：それらを使うプログラムは、見つからないコピーブックで止まります。
   - `XML INITIALIZE`、`XML EXPORT FILE`、`XML IMPORT TEXT`、`XML TRANSFORM FILE` などの文はコンパイラの構文ではありません。WORKING-STORAGE にコピーするコピーブック `lixmlall.cpy` が、`REPLACE` によってそれらをライブラリ xmlif の呼び出しに変えます（GUID-A1EA9089、GUID-5C5BE432。RM/COBOL XML Extensions User's Guide 12.20 の "source text replacement"、`reference/rm-cobol/rm-cobol-12.20-xml-extensions.pdf`）。
-  - どちらの書籍も `lixmlall.cpy`、`lixmlrpl.cpy`、`lixmldef.cpy` のテキストや xmlif の入口を示しておらず、読み書きする文書は指令 XMLGEN が作るモデル ファイルに従いますが、その形式は書かれていません（GUID-8813ACAB、GUID-F39B1215）。
+  - どちらの書籍も `lixmlall.cpy` と `lixmlrpl.cpy` のテキストを示さず、`lixmldef.cpy` は項目 `XML-data-group`（GUID-889B3758）だけで、xmlif の入口も示しておらず、読み書きする文書は指令 XMLGEN が作るモデル ファイルに従いますが、その形式は書かれていません（GUID-8813ACAB、GUID-F39B1215）。
   - 探した記録：[evidence.md](evidence.md#mf-xml-extensions)。
 - GnuCOBOL について：属性としての `COMP` と `COMP-3` の項目（cobc はそのバイトをそのまま書き出す）、`COMP-1` と `COMP-2`、および有効でない数値。また、`TYPE` `ATTRIBUTE` または `CONTENT` と一緒に `WHEN` を伴う `SUPPRESS`：これがあると cobc 3.2 はディスクがいっぱいになるまで書き続けることがあります。
 
@@ -2661,7 +2723,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 
 - 受け付けるもの：
   - `INITIAL"1"`（GUID-757FB533）、既定値：`IS INITIAL` のプログラムは入るたびに `DEFAULTBYTE` で埋められ、次に `VALUE` を得ます。ここではそのとおりにしています。`INIT-BY-TYPE` と一緒なら順序によらず拒否します。ページが両者の併用をエラーとしているからです。`INITIAL"2"` は拒否のままです。
-  - `SSRANGE"3"`（HRCDRHCDIR6Q）：IBM の `SSRANGE(ZLEN)` と同じく、プログラムの実行時に部分参照の長さが 0 になってもかまいません。長さがリテラルの 0 ならやはりエラーです。Java は IBM のときと同じくそのような部分を拒否します。
+  - `SSRANGE"3"`（HRCDRHCDIR6Q）：IBM の `SSRANGE(ZLEN)` と同じく、プログラムの実行時に部分参照の長さが 0 になってもかまいません。長さがリテラルの 0 ならやはりエラーです。Java は IBM のときと同じくそれを実行します。下記の `SSRANGE(ZLEN)` を参照。
   - `COMP"DISPLAY"`（HRCDRHCDIR1Z）：`COMP` の項目は `DISPLAY` になります。`COMP"BINARY"` で 2 進の項目に戻ります。
   - `LITVAL-SIZE"1"` から `"4"`（HRCDRHCDIR47）：`SIZE` のない `BY VALUE` の数字リテラルをそのバイト数で渡します。アドレスが 8 バイトのときは拒否します。そのときリテラルは 8 バイトのシステム領域を満たし（HRLHLHPDF804）、どちらが効くかをどちらのページも述べていないからです。
   - レベル 12 以下の `ANALYZE`、`EANIM`、`EDITOR`、`GANIM`、`LOGICOPT`、`RNIM`、`STRUCT`、`XNIM`（Object COBOL 4.1 の cyadir）：`COBOLDIR` と同じくコマンド行と指令ファイルから受け付けます。ツール用で、項目が禁じているのは `$SET` だけだからです。`CICS-CPY`、`CICSOPT`、`CICSOPTIMIZE` は CICS の BLL セルの扱いを変えるので拒否のままです。
@@ -3292,8 +3354,9 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
   - `CURRENCY` の定数は大文字小文字をそのまま保ちます：`CURRENCY('f')` では記号は `F` ではなく `f` です（358 ページ；テスト `ibm_currency_literal_case_quotes_hex_sc27_8714_03_p358`）。定数は引用符かアポストロフィで囲む必要があるので、`CURRENCY(F)` と表意定数は拒否します。ヌル終了定数、DBCS 定数、国別定数も拒否します。
   - ページが認めているので、16 進定数は受け付けます：`CURRENCY(X'24')` は `$` です。そのバイトは、`CURRENCY SIGN` 句と同じく、ソースのエンコーディングの文字として読みます。そこで 1 文字にならないバイトは拒否します。
 - `TRUNC(OPT)` は `TRUNC(STD)` と同じですが、`open` という印が付きます：数値が PICTURE に収まる場合にだけ、結果は確実です。
-- `ARITH(EXTEND)` は 31 桁で計算します。浮動小数点、および正確でないべき乗は、これがあると拒否されます。`INTDATE(LILIAN)` と一緒の `COMBINED-DATETIME` も同様です。
-- `cobaltite java` は `ARITH(EXTEND)` と `DISPSIGN(SEP)`、および `SSRANGE(ZLEN)` での部分参照を拒否します。
+- `ARITH(EXTEND)` は 31 桁で計算します。浮動小数点は、`ARITH(COMPAT)` と同じく計算される場合（下記）を除き、これがあると拒否されます。正確でないべき乗も同様です。`INTDATE(LILIAN)` と一緒の `COMBINED-DATETIME` も同様です。
+- `cobaltite java` は `ARITH(EXTEND)` と `DISPSIGN(SEP)` を拒否します。
+- `cobaltite java` は `SSRANGE(ZLEN)` での部分参照を、部分を読む場所と部分へ転記する場所では、インタープリターと同じく実行します（両者を比べる cobaltite-java のテスト `ibm_parts_of_length_0`）。`OCCURS DEPENDING ON` で大きさが変わる集団項目の中と、`CALL` の引数（BY REFERENCE でも BY CONTENT でも）では拒否します。Micro Focus の `SSRANGE"3"` も同じで、このテストはそれも確かめます。
 - `SSRANGE(ZLEN)` では、プログラムの実行時に部分参照の長さが 0 になることがあります（6.4 の Programming Guide の "SSRANGE"）。開始位置は依然として項目の中でなければなりません。そのような部分は 0 文字の項目であり、文はそれを任意の大きさの項目についての規則で扱います：そこからの `MOVE` は転記先を空白で、転記先が数値であればゼロで埋め、そこへの `MOVE` は何も変えず、比較ではそれを空白とみなし、`DISPLAY`、`STRING`、`INSPECT` はその中に何も見つけません。長さとしての定数 0 は、Language Reference が正の長さを求めているので、いずれにせよ誤りです。それ以外の場合、長さは 1 以上でなければならず、そうでなければプログラムはエラーで終了します。`ABD` と `MSG` は検査が失敗したときに何が起こるかを示すだけで、ここではどちらの場合もエラーです。
 - IBM の既定である `NODYNAM` では、定数による `CALL` はそのプログラムを呼び出し側のプログラムの一部にし、`CANCEL` はそれに何もしません。そのように呼び出され、さらに項目による `CALL` や `DYNAM` で動的にも呼び出されるプログラムは二つ存在することになり、そうなった時点で拒否されます。プログラムのアドレスへの `SET` も、同じ方法でプログラムを見つけます。
 - IBM の既定である `PGMNAME(COMPAT)` では、他のプログラムに含まれないプログラムの名前はそのモジュールの名前です：大文字にし、8 文字で切り、ハイフンごとに `0` にし、先頭が英字でなければ英字にします。`PGMNAME(LONGUPPER)` は切らず、`PGMNAME(LONGMIXED)` は定数から書かれたとおりに取ります：そこでは語である `PROGRAM-ID` は拒否されます。動的な呼び出しと `CANCEL` は、オプションにかかわらず、そのようなプログラムをモジュールの名前で見つけます。他のプログラムに含まれるプログラムの名前は大文字だけです。
@@ -3304,9 +3367,16 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
 - 拒否されるもの：2 進項目に対する `ABD` 付きの `NUMCHECK`。つまり `BIN` 付き、データの型の指定なし、または複数の型を指定して `BIN` も `NOBIN` もない場合で、それらについては 6.4 の Programming Guide の "NUMCHECK" が示していません。`COMP-5` 以外の 2 進項目で、その数値が PICTURE より多くの桁を持つものは、送出し側項目として使われた場所でプログラムを終了させることになります。マニュアルは、それがどの使い方かを示していません：6.4 の Language Reference は、2002 年の規格がその用語を定義したと述べているだけです。2 進項目が添字として、部分参照の中で、`OCCURS DEPENDING ON` の目的語として、`CALL` の引数として（そこの "Restriction" は `BY REFERENCE` について `ZON` と `PAC` だけを挙げている）、あるいは `PERFORM … TIMES` と `VARYING`、`SET`、`SEARCH`、`GO TO … DEPENDING ON` の中で検査されるかどうかは示されていません。メインフレームが検査しないところで検査したり、その逆をしたりすれば、続行するはずのプログラムを終了させたり、その逆になったりします。
   - 同じデータの型の規則で、ゾーン 10 進またはパック 10 進の数値に対する `ABD` 付きの `NUMCHECK` も拒否します。そのような無効な数値はここでもプログラムを終了させます（上述の規則 `run.invalid-zoned`）が、終了するのはその値が読まれる場所で、`NUMCHECK` が検査する場所ではありません：各文の前に各送出し側項目を検査し、`ALPHNUM` では数値へ転記される英数字の送出し側項目も検査し、`LAX` では一部の値を有効とみなします（6.4 の Programming Guide の "NUMCHECK"、SC27-8714-03、388-390 ページ）。
   - `MSG` 付きの `NUMCHECK` は効果がありません。メッセージを加えるだけだからです。
-- 拒否されるもの：`ARITH(EXTEND)` での浮動小数点。これは 128 ビットの 16 進浮動小数点で計算されます（6.4 の Programming Guide の "Intermediate results and arithmetic precision" と "Floating-point data and intermediate results"）。それについてマニュアルが示していないこと：各演算の結果が何桁の 16 進数を持ち、それにどう丸められるか；固定小数点の項目がそのような数値から何桁を受け取るか（"Conversions and precision" には `COMP-1` について 9、`COMP-2` について 18 とあるが、拡張精度については何もない）；`SQRT` や `LOG` のような浮動小数点の関数の、拡張精度での結果。`ARITH(COMPAT)` では、演算の結果は上述のとおり表現できる最も近い数値とみなします；拡張精度の関数にはそれ以上のものが必要になります。
+- コンパイラーが `NUMCHECK` のどの検査を取り除くかも、マニュアルは示していません。そのため、そのようなデータを持つプログラムが実行時に終わるかどうかは、どのページにも書かれていない解析しだいです。2 進項目でも、ゾーン 10 進やパック 10 進の項目でも同じです。
+  - 6.3 からは、コンパイル時に見つかった無効なデータはエラー・レベルのメッセージになり、"and the check is removed" です。`MSG` でも `ABD` でも同じです（6.4 の Migration Guide、GC27-8715-03、xl、172 ページ）。
+  - "There may be fewer messages at higher OPT levels"（6.4 の Programming Guide、389 ページ）。
+  - 調べた記録は [evidence.md](evidence.md#ibm-numcheck-arith-extend-gnucobol-callfh-remove) にあります。
+- `ARITH(EXTEND)` では、受け取り側とオペランドがすべて `COMP-1` か `COMP-2` の項目で、乗算とべき乗のない算術文を実行します。`ARITH(COMPAT)` と同じく単精度か倍精度で計算されるからです（6.4 の Programming Guide の "Floating-point data and intermediate results"、SC27-8714-03、800 ページ）。
+  - その中に浮動小数点定数か外部浮動小数点項目があると拡張精度になり、拒否されます。
+  - cobaltite-interp のテスト `ibm_extended_floats_sc27_8714_03_p800` は、そのような文を両方のオプションで比べます。コンパイルされたプログラムも同じ変換を使います。Java は `ARITH(EXTEND)` 全体を拒否します。
+- 拒否されるもの：`ARITH(EXTEND)` でのそのほかの浮動小数点。浮動小数点定数との比較も含みます。これは 128 ビットの 16 進浮動小数点で計算されます（6.4 の Programming Guide の "Intermediate results and arithmetic precision" と "Floating-point data and intermediate results"）。それについてマニュアルが示していないこと：各演算の結果が何桁の 16 進数を持ち、それにどう丸められるか；固定小数点の項目がそのような数値から何桁を受け取るか（"Conversions and precision" には `COMP-1` について 9、`COMP-2` について 18 とあるが、拡張精度については何もない）；`SQRT` や `LOG` のような浮動小数点の関数の、拡張精度での結果。`ARITH(COMPAT)` では、演算の結果は上述のとおり表現できる最も近い数値とみなします；拡張精度の関数にはそれ以上のものが必要になります。
 
-cobc 3.2 で調べてわかったこと：cobc は `$SET` と `>>SET` の後の任意の名前を受け付け、知らないもの、たとえば `TRUNC`、`APOST`、`IBMCOMP` は効果がありません。`CBL`、`PROCESS`、`>>PROPAGATE` は警告付きで無視します。こちらも同じようにします。したがって `CBL` 行や `PROCESS` 行の `DEFINE` は `>>DEFINE … AS PARAMETER` に値を与えません（`-std=default`、`ibm`、`mf` で実測；テスト `gnucobol_ignores_define_in_cbl_cobc_3_2_measured`）。読み取り側は、与えられた方言によってこの `DEFINE` と `NODEFINE` を読み飛ばします。ライブラリとして呼び出す側が方言なしで、または規則の対象とは別の方言で構文解析した場合、それらが別の扱いで読まれたまま実行するのではなく、プログラムを拒否します：GnuCOBOL の規則でそれらが効いていた場合と、IBM の規則でそれらが無視されていた場合です（6.4 の Programming Guide、SC27-8714-03、360-361 ページ；テスト `define_in_cbl_read_otherwise_refused_cobc_3_2_measured_sc27_8714_03_pp_360_361`）。cobc はサポートしているがこちらがサポートしていないものは拒否されます：`ASSIGN` のその他の値、`CALLFH`、`REMOVE`。後者では cobc 3.2 は何もコンパイルしません。`ADDRSV`、`ADDSYN`、`MAKESYN`、`OVERRIDE` は、それが置かれた位置から予約語を変更します。登録集の中でも、その後に続くプログラムについても同様です。`COMP1"BINARY"` は `COMP-1` を `BINARY-SHORT SIGNED` のような項目にし、その PICTURE は考慮されません；ファイルの中の最後の `COMP1` が、どこにあってもファイル全体に適用されます（規則 `storage.comp-1`、`"float"` または `"binary-short"`）。`ASSIGN"EXTERNAL"` と `ASSIGN"DYNAMIC"` は、その後の `ASSIGN` 句の名前に適用されます。同じプログラムの中でも、`ASSIGN` と名前の間にあっても、その後に続くプログラムについても同様です。`ASSIGN"EXTERNAL"` の後では、そのような名前は、宣言されていない場所でデータ項目にはされません。
+cobc 3.2 で調べてわかったこと：cobc は `$SET` と `>>SET` の後の任意の名前を受け付け、知らないもの、たとえば `TRUNC`、`APOST`、`IBMCOMP` は効果がありません。`CBL`、`PROCESS`、`>>PROPAGATE` は警告付きで無視します。こちらも同じようにします。したがって `CBL` 行や `PROCESS` 行の `DEFINE` は `>>DEFINE … AS PARAMETER` に値を与えません（`-std=default`、`ibm`、`mf` で実測；テスト `gnucobol_ignores_define_in_cbl_cobc_3_2_measured`）。読み取り側は、与えられた方言によってこの `DEFINE` と `NODEFINE` を読み飛ばします。ライブラリとして呼び出す側が方言なしで、または規則の対象とは別の方言で構文解析した場合、それらが別の扱いで読まれたまま実行するのではなく、プログラムを拒否します：GnuCOBOL の規則でそれらが効いていた場合と、IBM の規則でそれらが無視されていた場合です（6.4 の Programming Guide、SC27-8714-03、360-361 ページ；テスト `define_in_cbl_read_otherwise_refused_cobc_3_2_measured_sc27_8714_03_pp_360_361`）。cobc はサポートしているがこちらがサポートしていないものは拒否されます：`ASSIGN` のその他の値と、`EXTFH` 以外のハンドラーを指定した `CALLFH`。このときファイルの各文がそのプログラムを FCD3 付きで呼び出します（GnuCOBOL 3.2 のマニュアルにあるのは "-fcallfh=name specifies name to be used for I/O as external provided EXTFH interface module" だけです）。単独の `CALLFH` と `CALLFH"EXTFH"` は受け付けます。cobc 3.2 はそれがないときと同じコードを生成するからです（`-C` で実測）。`REMOVE` は拒否します。cobc 3.2 はどの `REMOVE` でも異常終了するからです（Windows では状態 127、Linux では浮動小数点例外）。[evidence.md](evidence.md#ibm-numcheck-arith-extend-gnucobol-callfh-remove) を参照。`ADDRSV`、`ADDSYN`、`MAKESYN`、`OVERRIDE` は、それが置かれた位置から予約語を変更します。登録集の中でも、その後に続くプログラムについても同様です。`COMP1"BINARY"` は `COMP-1` を `BINARY-SHORT SIGNED` のような項目にし、その PICTURE は考慮されません；ファイルの中の最後の `COMP1` が、どこにあってもファイル全体に適用されます（規則 `storage.comp-1`、`"float"` または `"binary-short"`）。`ASSIGN"EXTERNAL"` と `ASSIGN"DYNAMIC"` は、その後の `ASSIGN` 句の名前に適用されます。同じプログラムの中でも、`ASSIGN` と名前の間にあっても、その後に続くプログラムについても同様です。`ASSIGN"EXTERNAL"` の後では、そのような名前は、宣言されていない場所でデータ項目にはされません。
 
 ### cobc のオプション
 
@@ -3611,9 +3681,9 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 | Micro Focus の `BINARY (n)`、`COMP-5 (n)` など、n バイトのもの | ◐ そのバイトが PICTURE のすべての値を保持できる場合は、ほかの 2 進項目と同じ；バイトがそれより少ない場合、収まらない数がどうなるかはどのページにもない（HRLHLHPDF40Q） |
 | Micro Focus の式を持つレベル 78 定数 | ◐ 整数、`OCCURS` のない項目または定数の `LENGTH OF` と `SIZE OF`、および `LINKAGE SECTION` または `EXTERNAL` レコードの項目の `NEXT` と `START OF`。そのときはそのレベル 01 項目から数える（HRLHLHPDF40R、HRLHLHEXAM0B）。それ以外では `DATA DIVISION` の先頭から数えるが、そのレコードがどこにあるかは書かれていないので、同じレコードの中の 2 つのそうしたオフセットの差だけを計算する。`NEXT - START OF R` などで、レコード自体の配置は決まっているからである（Personal COBOL 1.1 の `widget.cbl`）；`OCCURS` を持つ項目の `LENGTH OF` が 1 回分の長さかどうかも書かれていない。これらと `DATE-COMPILED` は拒否される |
 | `COMP-1`、`COMP-2` | ✔ ただし関数が整数を必要とする場所、`REMAINDER`、GnuCOBOL での `ROUNDED` は不可 |
-| 国別項目、`PIC N` | ◐ IBM についてのみ。[上述](#プログラムの実行)を参照。Micro Focus では理由とともに拒否。[そこ](#micro-focus-の国別項目と-dbcs-項目)を参照 |
+| 国別項目、`PIC N` | ◐ IBM についてのみ。[上述](#プログラムの実行)を参照。Micro Focus では理由とともに拒否。[そこ](#micro-focus-の国別項目と-dbcs-項目)を参照。他の方言では必要なオプションを挙げるか、その項目がないことを述べて拒否。[そこ](#他の方言の国別項目と-dbcs-項目)を参照 |
 | DBCS 項目、`PIC G` | ◐ IBM ではコードページに依存しないものだけ。Micro Focus では指令 `DBCS` のもと、ソースのコードページ（Shift_JIS または EUC-JP）で実行。拒否するものは[そこ](#micro-focus-の国別項目と-dbcs-項目)を参照 |
-| `PIC U` | ✘ |
+| `PIC U` | ✘ 三つの形のページを挙げて拒否（IBM：常に UTF-8。[そこ](#他の方言の国別項目と-dbcs-項目)を参照） |
 | ポインタ、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED` | ◐ [上述](#ポインタ)を参照 |
 | 集団項目の終わりにある `OCCURS DEPENDING ON` | ✔ |
 | 後に何かが続く、または表の中にある `OCCURS DEPENDING ON` | ✔ IBM について：後にあるものは出現数とともに移動し、出現の長さはその中にあるものの長さになる。GnuCOBOL の `-std=ibm` では後に何かが続く場合だけで、レコードに `REDEFINES` がある場合は不可（cobc 3.2 がその場合に項目を見つけないため）。その他については不可：cobc は `-std=default` ではこれを拒否し、`-std=mf` では一貫していない。レコードに `SYNCHRONIZED` の 2 進項目もある場合、`RENAMES` の中、ファイルのキーとして、報告書の中、添字 `ALL` を伴う場合は不可。そのような項目の `INITIALIZE` は IBM ではエラー |
@@ -3651,7 +3721,7 @@ Micro Focus では次のものも含みます：
 | `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`STOP RUN`、`DISPLAY`、`SEARCH` | ✔ |
 | `PROGRAM COLLATING SEQUENCE`、`SORT` と `MERGE` の `COLLATING SEQUENCE` | ✔ 文字の比較、キー、`MAX`、`MIN`、`ORD-MAX`、`ORD-MIN`、方言の規則が求める場合は `ORD` と `CHAR` にも |
 | `DISPLAY`、`COMP`、`COMP-3`、`COMP-5`、編集項目、表、`P` を含む PICTURE。`COMP-6`（1 バイトに 2 桁、符号なし）と 1 バイトに 1 桁の項目（`COMP2"DECIMAL"` の `COMP-2`） | ✔ `P` を含む編集項目への `ROUNDED` は除く |
-| `COMP-1`、`COMP-2` | ◐ IBM について、浮動小数点定数も。浮動小数点の関数と `ON SIZE ERROR` と一緒の固定小数点の除算は不可 |
+| `COMP-1`、`COMP-2` | ◐ IBM について、浮動小数点定数も。浮動小数点の関数と `ON SIZE ERROR` と一緒の固定小数点の除算は不可。`ARITH(EXTEND)` では `ARITH(COMPAT)` と同じく計算する場合のみ（SC27-8714-03、800 ページ） |
 | `REDEFINES`、`RENAMES`、`IS NUMERIC` | ✔ |
 | `VALUE` のないデータ | ✔ 初期値は `cobaltite run` と同じバイト（IBM では `LOW-VALUES` など）。バイトが数値でない `DISPLAY` または `COMP-3` の数値項目は、設定される前に使われうる場合だけ `Cobol.Area` になる |
 | 全体として使われる集団項目 | ✔ 数値は、`cobaltite run` と同じく、その集団項目に入れられた文字を保つ。入れ子プログラムが読むレコード、および `CALL` が設定する集団項目についてはまだ不可：そこでは数値の中の空白はゼロになり、その他の数値でないものはプログラムを終了させる |
@@ -3685,7 +3755,7 @@ Micro Focus では次のものも含みます：
 | その他の組込み関数 | ✘ |
 | 全体として使われる集団項目に対する `OCCURS DEPENDING ON` | ◐ 項目が符号を持たない場合のみ |
 | `OCCURS DEPENDING ON` を持つ表の後にある項目、およびそれを中に持つ表 | ✘ |
-| `EXEC SQL` | ◐ 入力の記述を使って `run --input` と同じく実行し、データベースなし：ホスト変数と指示変数（`COMP-1` と `COMP-2` も。IBM の規則では 16 進浮動小数点、Micro Focus の規則では 2 進浮動小数点）、SQLCA と SQLSTATE、`WHENEVER`、1 行の文、カーソル、動的 SQL、Db2 と Oracle 方式 4 の SQLDA、ANSI 動的 SQL の記述子、LOB と BFILE の文、SQLLIB のルーチン、および Pro*COBOL と OpenESQL の答えのほとんど。Oracle JDBC ドライバによる Pro*COBOL の `[database]`（ojdbc11、23.26.4.0.0 と Oracle Database Free 23.26.4 でテスト）。ドライバが OCI と違うことをするところは拒否（[java.md](java.md#jdbc-によるデータベース)）。NLS_LANG と同じ文字セットのデータベースでは、ホスト変数のバイトはそのまま送り（oracle.sql.CHAR として、T0292）、CHAR データのテキストもそのまま受け取ります（`getBytes` で、T0314、[根拠](evidence.md#jdbc-bytes)）。これは AL32UTF8 のデータベースでのことで、JA16SJIS のデータベースではドライバがバイトを変換するので、まだそうなりません（T0293）。CLOB、ブロックのホスト表の要素、文のテキストのコードは、バイトが変わってしまう場合は拒否します。未対応：`crates/cobaltite-java/tests/sql.rs` の `NOT_YET` に挙げるもの（MOVE を通した、記述にないパラメータのバイト、PL/SQL インタプリタのブロック、および OpenESQL の GEN-SQLCA が加える、プログラムの項目ではない SQLCA）。規則は第二の実装で、純粋な Java（`CobolSql.java`）；インタプリタと共有するテストが両者を同じに保つ（[java.md](java.md#exec-sql)） |
+| `EXEC SQL` | ◐ 入力の記述を使って `run --input` と同じく実行し、データベースなし：ホスト変数と指示変数（`COMP-1` と `COMP-2` も。IBM の規則では 16 進浮動小数点、Micro Focus の規則では 2 進浮動小数点）、SQLCA と SQLSTATE、`WHENEVER`、1 行の文、カーソル、動的 SQL、Db2 と Oracle 方式 4 の SQLDA、ANSI 動的 SQL の記述子、LOB と BFILE の文、SQLLIB のルーチン、および Pro*COBOL と OpenESQL の答えのほとんど。Oracle JDBC ドライバによる Pro*COBOL の `[database]`（ojdbc11、23.26.4.0.0 と Oracle Database Free 23.26.4 でテスト）。ドライバが OCI と違うことをするところは拒否（[java.md](java.md#jdbc-によるデータベース)）。NLS_LANG と同じ文字セットのデータベースでは、ホスト変数のバイトはそのまま送り（oracle.sql.CHAR として、T0292）、CHAR データのテキストもそのまま受け取ります（`getBytes` で、T0314、[根拠](evidence.md#jdbc-bytes)）。これは AL32UTF8 のデータベースでのことで、ドライバがバイトを変換する JA16SJIS のデータベースでは、テキストを文字として送受信し、`run` と異なる結果になるものを拒否します（T0293、T0323）。ただしテキスト末尾の JA16SJIS の第 1 バイトは未対応で、サーバーがドライバ向けに UTF-8 へ変換するときに落とします（GUID-B53EF51C、T0328）。CLOB、ブロックのホスト表の要素、文のテキストのコードは、バイトが変わってしまう場合は拒否します。未対応：`crates/cobaltite-java/tests/sql.rs` の `NOT_YET` に挙げるもの（MOVE を通した、記述にないパラメータのバイト、PL/SQL インタプリタのブロック、および OpenESQL の GEN-SQLCA が加える、プログラムの項目ではない SQLCA）。規則は第二の実装で、純粋な Java（`CobolSql.java`）；インタプリタと共有するテストが両者を同じに保つ（[java.md](java.md#exec-sql)） |
 
 ²⁸ Java でのポインタ：
 

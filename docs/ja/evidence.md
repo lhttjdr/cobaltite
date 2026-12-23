@@ -339,6 +339,11 @@ Web 検索：DFSMS Using Data Sets QSAM GET move mode locate mode "work area" va
 - extend ACUCOBOL-GT 9.2.5 のページ "COPY Files Simplify Coding"（プログラムには拒否する）。
 - RM/COBOL のガイド。
 
+2026-12-23 に再び調べたが、本文はない：
+
+- `reference/` で `lixmlall`、`lixmlrpl`、`lixmldef`、`xmlif`、`==XML` を検索：Visual COBOL 11.0（ja）の 49 ページがコピーブックの名前を挙げる。本文があるのは GUID-889B3758 だけで、`lixmldef.cpy` の項目 `XML-data-group` であり、`REPLACE` はない。RM/COBOL のガイド 12.20 はコピー ファイル（lixmlall、lixmldef、lixmldsp、lixmlrpl）の名前を挙げるが本文はない。
+- ウェブ：Bing（"lixmlrpl.cpy" REPLACE、"lixmldef.cpy" XML-data-group）では関係するものは見つからない。GitHub のコード検索はログインが要る。microfocus.com の extend の文書はリダイレクトされる（301）。
+
 <a id="mf-xml-four-points"></a>
 
 ## Micro Focus：XML の四つの未決点
@@ -2730,7 +2735,7 @@ Oracle JDBC ドライバは、ガイドがすべての文字データは UCS2 �
   - orai18n.jar がなければ JA16SJIS の CHAR は、その文字セットのデータベースでも拒否されます（ORA-17056）。
   - orai18n.jar があると、JA16SJIS の CHAR の `setCHAR` は文字を通して変換します：X'8790' も X'81E0' も 81,e0、X'ED40' は fa,5c として格納されます。
   - `getBytes` と `getCHAR().getBytes()` は orai18n.jar の有無にかかわらず列を UTF-8 で返します（81,e0 は X'E28992'、fa,5c は X'E7BA8A'）。したがって Java は列の X'8790' と X'81E0' を区別できません。
-  - つまり `setChars`（T0292）と `getBytes` による取得（T0314）がバイトを保持するのは AL32UTF8 のデータベースだけです。JA16SJIS のデータベースでは Java は `run` と異なるバイトを格納・取得し、しかも拒否しません。tests/oracle_sjis.rs はそれらのプログラムを Java では未対応（`JAVA_NOT_YET`）として挙げています。
+  - つまり `setChars`（T0292）と `getBytes` による取得（T0314）がバイトを保持するのは AL32UTF8 のデータベースだけです。採用（T0323）：Java はドライバがバイトを保つのを AL32UTF8 だけとみなし（`CobolDatabase.DRIVER_KEEPS`、実測した唯一の文字セット）、JA16SJIS のデータベースではテキストを文字として送受信し、`run` と異なる結果になるものを拒否します。tests/oracle-sjis の各プログラムは Java で `run` と同じ動作をするか拒否されます。
 - 使用（T0292）：NLS_LANG と同じ文字セットのデータベースでは、Java はバイトが ASCII でないホスト変数のテキストを、そのバイトの oracle.sql.CHAR としてバインドします（`CobolDatabase.java` の `Bind.sent`、`setChars`）。ログはそのバイトと、コード付きの文のテキストを ODPI-C のログと同じく書きます（`dynamic_text_with_other_codes_in_java_guid_372a5104`）。そこで引き続き拒否するもの：文のテキストのコード、PL/SQL ブロックのホスト変数。
 - 使用（T0314）：CHAR、VARCHAR2、LONG の列、RETURNING のテキスト（`getReturnResultSet`）、ブロックと CALL の OUT バインド変数（`CallableStatement.getBytes`）の `getBytes` を `Value.chars` として使います。tests/oracle/samecharset-bytes.cbl が 1521（AL32UTF8）でそれぞれを `run` と比べます。
 - 文のテキストをバイトで渡す方法を探した（T0314）：JDBC Developer's Guide 19 と 23（`reference/oracle/jdbc-*`、4 章と 19 章）には `java.lang.String` を受け取る `prepareStatement` と `prepareCall` しかなく、すべてのドライバは文字データを UCS2 で扱うとあります（GUID-CFA6BCB6）。バイトのテキストはないので、NLS_LANG と同じ文字セットのデータベースではそのコードは引き続き拒否します。
@@ -2792,7 +2797,7 @@ Shift_JIS で 2 つのコードを持つ文字、たとえば ≒ の X'8790'（
 - Fujitsu NetCOBOL 12.2 Language Reference（B1WD-3477-04ENZ0）、6.4.6：BY REFERENCE と BY VALUE は一意名だけを取ります。BY CONTENT の literal-2 は "must be a nonnumeric literal, hexadecimal nonnumeric literal, or national nonnumeric literal"。
 - ISO/IEC 1989 CD 1.2（2009）、8.4.2.10.2：NULL は "may be used only as a sending operand in an INITIALIZE or a SET statement; as an argument in a program-prototype format CALL statement, a function-prototype format function activation, or a method invocation; or in a pointer-or-object-reference relation condition"。そこでは "references a data item of category data-pointer that contains the null address"（8.4.2.10.3）。
 - GnuCOBOL 3.2、2026-12-23 に cobc で測定：`CALL 'CALLEE' USING NULL R`、`BY REFERENCE NULL`、`BY CONTENT NULL`、`NULLS` を `-std=default`、`mf`、`ibm`、`cobol2014`、`rm` で試すと、呼ばれたプログラムはパラメータの `ADDRESS OF` が NULL になります。`BY VALUE NULL` は `*(NULL)` を含む C を生成し、gcc が拒否します（"invalid use of void expression"）。`-std=rm` は例外です。GnuCOBOL のマニュアルには `call "CBL_GC_HOSTED" using null "argc"` があります。
-- 日立 COBOL2002 言語 拡張仕様編、04-70（3021-3-605-60）、16.3.2（BY VALUE 指定の CALL 文）、構文規則 3：`BY VALUE` の定数は英数字定数、数字定数、ZERO のいずれかで、NULL はありません。標準仕様編の CALL 文（10.8.4）は `reference/` にありません。
+- 日立 COBOL2002 言語 拡張仕様編、04-70（3021-3-605-60）、16.3.2（BY VALUE 指定の CALL 文）、構文規則 3：`BY VALUE` の定数は英数字定数、数字定数、ZERO のいずれかで、NULL はありません。T0024（2026-12-23）による訂正：同じ本の 25.4.5 は `NULL` を `BY VALUE` の定数として認め、25.1.4 (e) も同じです。取らないのは `BY REFERENCE` と `BY CONTENT` だけです（[hitachi-call-constants](#hitachi-call-constants)）。
 - RM/COBOL Language Reference Manual 第 2 版（バージョン 12）：NULL は "may only be used in VALUE clauses associated with a pointer data item, in relation conditions involving another pointer item, in the USING phrase of the CALL statement, ..."（p. 26）。指定のない定数は BY CONTENT で渡されます（p. 282）。CALL の形式には BY REFERENCE と BY CONTENT があり、BY VALUE はなく、OMITTED の作用対象は "have a null address"（p. 281）。"A pointer is a 24-byte structure that includes address, offset, and length fields"、実装依存（p. 145）。BY CONTENT で渡す NULL がこの 24 バイトに何を持つかは書かれていないので、未対応です。
 - IBM Enterprise COBOL for z/OS 6.4 Programming Guide、"Testing for OMITTED arguments"、p. 567："you can test whether an argument was passed as OMITTED by comparing the address of the corresponding parameter to NULL"。Language Reference は "Indicates that no argument is passed" とだけ書いています。
 - ANSI X3.23-1985、4.2.2.2.3（IV-10）：表意定数は ZERO、SPACE、HIGH-VALUE、LOW-VALUE、QUOTE、ALL literal（と記号文字）で、NULL はありません。
@@ -2881,3 +2886,178 @@ ORASFNMC がファイル名をどのバイトで持つかを述べる Pro\*COBOL
 - **ガイドの記述。**「This string field holds the filename. At most, the first 70 characters are stored.」、ORASFNML は「holds the length of the filename stored in ORASFNMC」（Programmer's Guide 19、E96466-02、8.4.5.9、8-23）。Figure 8-3（8-20）では PIC X(70)。日本語版 19（F16159-02、`error-handling-and-diagnostics.html`）：「先頭から最長70文字分が保存されます」。
 - **NLS_LANG でない理由。** プリコンパイルしたファイルの名前であり、SQLLIB が ORACA を埋めるときにそれを持つのは生成されたプログラムだけです。データベースのデータは関係せず、プログラム自身のデータを NLS_LANG に変換するページもありません。
 - **探したが見つからなかったもの。** Programmer's Guide 19（英語 PDF と日本語 HTML）：「ORASFNM」「filename」「file name」「INAME」「NLS_LANG」。名前を持つ生成コードにも、そのエンコーディングにも触れていません。
+
+<a id="ibm-6-5-manuals"></a>
+## IBM Enterprise COBOL 6.5：マニュアルと 6.4 からの変更（T0013、2026-12-23）
+
+Enterprise COBOL for z/OS 6.5（2025）の英語の移行ガイド（GC27-8715-04、2026 年 5 月 31 日更新版）と日本語の言語解説書（© 1991, 2025）が `reference/ibm/` に入りました。どちらも Wayback Machine から取得しました。英語の言語解説書（SC27-8713-04）はプログラムでは取得できませんでした。予約語は 6.4 と同じで、文脈依存語が三つ増えています。
+
+- **ファイルの出所。** `publibfp.dhe.ibm.com/epubs/pdf/igy6lr50.pdf`、`igy6mg50.pdf`、`igy6pg50.pdf` は 404（6.4 のファイル名は `igy6lr40` など）。`www.ibm.com/docs/en/SS6SG3_6.5/pdf/lrmvs.pdf`、`mg.pdf`、`pgmvs.pdf`、`download/cobolv6r5_en.zip`、`Local_build_files/pdfversion.html` は curl に「IBM notice」ページ（HTTP 403）を返します。IBM Support のページ「Enterprise COBOL for z/OS documentation library」（`ibm.com/support/pages/node/611415`）がこれらのアドレスを載せ、言語解説書を SC27-8713-04 としています。
+- **Wayback Machine、2026-12-23。** `docs/en/SS6SG3_6.5/pdf/mg.pdf`（2026-06-07）、`pgmvs.pdf`、`msg.pdf`、`Ent_COBOL_zos_6_5_LPS.pdf` と、`docs/ja/SS6SG3_6.5/pdf/` の `lrmvs.pdf`（2026-06-08）、`mg.pdf`、`pgmvs.pdf`、`cg.pdf`、`perfguide.pdf`、`msg.pdf` があります。英語の `lrmvs.pdf` は `SS6SG3_6.5` にも `SS6SG3_6.5.0` にもなく、文書一式の zip もありません。6.5 の下の日本語 `mg.pdf` は 6.4 の移行ガイド（GC27-8715-03、2022）なので保存していません。プログラミング・ガイドは取得していません。
+- **変更の要約は 6.4 までです。** 6.5 の移行ガイドの「Summary of changes」（pp. xvi-xvii）とオンラインの 6.5 言語解説書の同じページ（`SS6SG3_6.5/lr/rlsummvs.html`、web fetch で読んだもの）は 6.4 とその PTF だけを挙げています。6.5 で加わったものはページ「What's new in Enterprise COBOL for z/OS 6.5 and COBOL 6.5 with PTFs installed」（`SS6SG3_6.5/new/sum.html`、web fetch で読んだもの）にあります。
+
+6.5 で言語に加わったもの。ページは日本語の言語解説書（2025）のものです：
+
+- `TYPEDEF` 句と `TYPE` 句、ユーザー定義型（p. 65、`TYPEDEF` p. 242、`TYPE` pp. 243-244）。`TYPEDEF ... STRONG` と型を限定したポインターは PTF PH73209（2026 年 9 月）で加わり、オンラインにしかありません。
+- `::` による最上位からの修飾。例 `Move space to A::B::C`（pp. 49-50、69-76）。指標名にも使え、例 `Set mytab2::idx1 to 7`（p. 79）。
+- `PROCEDURE DIVISION USING` の `BY REFERENCE` の後の `OPTIONAL`（pp. 267、269）と、省略引数条件 `data-name-1 IS [NOT] OMITTED`（p. 291）。
+- `JSON GENERATE` の `COUNT BYTES identifier-11`（pp. 379、383）。
+- `FUNCTION ULENGTH` の二つの省略可能な引数（pp. 669-670）。
+- VSAMDB ファイル、VSAM の JSON 文書（pp. 142-146 とファイルの各ステートメント）。
+- オンラインだけにある、日本語版より後の PTF：指令 `PUSH` と `POP`（PH73031）、UTF-8 と数字項目の `MOVE` と比較（PH69556）。
+- 構文ではなくコンパイラー・オプション：`ARCH(15)`、`ARCH(10)` の廃止、既定は `ARCH(11)`。`TUNE` も同じ（移行ガイド p. 187）。`SMARTBIN(NAMES|NONAMES)`、`ADATA(EMBEDDED|SEPARATE)`（PH70635）、`TERM(SOURCELINE)`（PH72005）。`cjbuild` はデータ・セットに出力する DLL に「LIB」を付けなくなりました（移行ガイド p. 189）。
+
+予約語、6.4 と 6.5 の比較：
+
+- **予約語の表は変わっていません。** 6.4 の言語解説書（SC27-8713-03、Table 83、pp. 761-778）の潜在的予約語 61 語と規格のみの予約語 52 語は、オンラインの 6.5 のページ「Reserved words」（web fetch で読んだもの）と同じです。日本語の 6.5 言語解説書（pp. 773-787）で読めた行は列も同じです。pdftotext が CMap なしでは読めないフォントで印刷された 49 行は、日本語版に欠けている 6.4 の語の数と一致します。
+- **`TYPEDEF` は 6.5 でも潜在的予約語のままです**。6.5 にはこの句があるのにです：日本語の言語解説書 p. 786、オンラインのページ、そして移行ガイドでは `TYPEDEF` と `::` が RFD、「reserved for future development」です（付録 B、pp. 295、298）。`TYPE`、`OPTIONAL`、`OMITTED` は 6.4 ですでに予約語です。`STRONG` は表にありません。
+- **文脈依存語。** 6.4（Table 84、p. 779）は 18 語。日本語の 6.5 版（p. 788）は `IGNORING`（`JSON PARSE`）を加え、オンラインのページはさらに `CODEPAGE`（`ENCODING` 句）と `STRONG`（`TYPEDEF` 句）を加えています。`CODEPAGE` と `IGNORING` は 6.4 版の構文にすでにあり、表に載っていなかっただけです。
+
+探したが見つからなかったもの：上のアドレス、および Wayback Machine のロケール en、de、zh、es、it、ko、pt-br、zh-tw の下の英語の 6.5 言語解説書（fr はアーカイブがオフラインでした）。
+
+<a id="national-items-of-other-dialects"></a>
+
+## 他の方言：国別項目、DBCS 項目、PIC U 項目（T0042、2026-12-23）
+
+NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO の草案、Enterprise COBOL 6.4 のマニュアルは、国別項目、DBCS 項目、`PIC U` 項目がどのエンコードをとるかに答えています。結論は [compatibility.md](compatibility.md#他の方言の国別項目と-dbcs-項目) にあります。二点が不明のままです。
+
+- **`reference/` で読み、答えがあったもの。**
+  - NetCOBOL：Language Reference 12.2（B1WD-3477-04ENZ0）、1.2.3.4、1.2.4、4.2.3.4、5.4.4、5.4.9、6.3.4；ユーザーズガイド V13.0 Windows（B1WD-3698-01Z0）、6.2.3、6.2.4、6.3、A.3.14、A.3.36、A.3.42、M.4.1。
+  - COBOL2002：言語 拡張仕様編 04-70（3021-3-605-60）、1.2、1.2.1、表 1-1、1.6.4、1.6.5、24.3.5、25.5.1；使用の手引 手引編（3021-3-602-50）、27 章。
+  - ILE COBOL Language Reference 7.3（SC09-2539-09）、pp. 7–11、34、180、186、240。
+  - ACUCOBOL-GT 8.1.3 Reference Manual（p. 5-52）と Appendices（B-10、B-11、H-44、H-107）；extend 9.0 から 10.2 のリリースノート（10.1 の ECN-4363）。
+  - RM/COBOL 12 Language Reference（pp. 124、140）と User's Guide（p. 374）。
+  - ISO/IEC FCD 1989:2001 と 2009 年の CD 1.2、8.1.1。
+  - Enterprise COBOL 6.4 Language Reference、pp. 7–8、Programming Guide、CODEPAGE、pp. 353–354。`PIC U` の拒否（T0333）には Language Reference の p. 176（1 文字 4 バイト）、p. 195（`DYNAMIC LENGTH`）、p. 207（`BYTE-LENGTH`）。
+  - ANSI X3.23-1985（FIPS PUB 21-2）、5.9.4、p. VI-29：データの項類は五つで、国別はありません（T0333）。
+- **ダウンロードしたもの。** NetCOBOL V12.2 ユーザーズガイド Linux(64)、J2UL-2305-03Z0 を resources.global.fujitsu から（200、PDF）、Linux での `ENCODE` の省略値のために取得し、`reference/fujitsu/j2ul-2305-03z0.pdf` に保存。同じファイルは software.fujitsu.com と www.fujitsu.com/jp では PDF ではなく Vercel のセキュリティチェックのページを返し、Wayback Machine には保存がありませんでした（`2024id_`）。
+- **探したが見つからなかったもの。**
+  - ACUCOBOL-GT：8.1.3 の Reference Manual と Appendices で「national」「PIC N」「DBCS」「double-byte」「UTF-16」：国別項目はありません。www.microfocus.com の extend-acucobol 9.2.5 のページ（BKRFRFDATAS043、BKUSUSCOMPUS2.2.10）はリダイレクトの後「Access Denied」を返し、Web 検索でも ACUCOBOL-GT の国別項目についての docs.rocketsoftware.com のページは見つかりませんでした。
+  - RM/COBOL 12：Language Reference と User's Guide で「national」「PIC N」「unicode」「UTF-16」：TERM-ATTR の端末の DBCS だけです。
+  - COBOL2002：`-UniObjGen` も `-JPN,V3JPNSpace` もないときの国別の空白は 24.3.5 の例だけが示し、そのオプションの説明は `-CompatiV3` にも触れています。1.2.1 と表 1-1 は `-UniObjGen` の場合だけを示します。AIX の EUC 環境での `PIC N` のエンコードは示されていません（25.5.1 は関数だけを挙げます）。標準仕様編は `reference/` にありません（上の [Hitachi：標準仕様編](#hitachi-functions) を参照）。
+  - Hitachi と Fujitsu：`reference/` のどのマニュアルにも `PIC U` はありません。
+
+<a id="ja16sjis-round-trip"></a>
+
+## Pro\*COBOL：Shift-JIS の表ごとに違う JA16SJIS のコードと、文字でないバイト（T0328、2026-12-23）
+
+データベースが JA16SJIS で NLS_LANG も JA16SJIS のとき、Oracle は文字でないバイトも含めてすべてのバイトをそのまま保存し、`run` とコンパイルしたプログラムも同じです。Java はサーバーが UTF-8 に変換したものを受け取るので、知りえない値は拒否しますが、テキスト末尾で落とされた第 1 バイトは見えません。
+
+- 最初に調べたのは Database Globalization Support Guide 19（E96349-17）で、`reference/oracle/dl-nls/` に保存しました：
+  - 表 A-4 "Recommended ASCII Database Character Sets"（GUID-9529D1B5）：JA16SJIS は "Shift-JIS 16-bit Japanese"、MB、ASCII、UDC。JA16SJISTILDE は "The same as JA16SJIS except for the way that the wave dash and the tilde are mapped to and from Unicode"。23 のガイドも同じです。
+  - 付録 A の "Character Sets"（GUID-344E34CA）："Oracle Database does not document individual code page layouts"。文字の集合とコードポイントは Oracle Locale Builder で見ることになっています。したがって X'815F'、X'817C'、X'8191'、X'8192'、X'81CA' のマッピングはどのガイドにもなく、実測したものです（`sql/nls.rs`、T0251）。
+  - "Character Sets with User-Defined Characters"（GUID-EB114CE0）：Shift-JIS はユーザー定義文字に 1880 のコードポイント X'F040' から X'F9FC' を確保し（表 12-1）、JA16SJIS は 1880（表 12-2）。"User-Defined Character Cross-References Between Character Sets"（GUID-F40ADCD2）："the Shift-JIS UDC value F040 and the IBM Host UDC value 6941 are mapped to the same Unicode PUA value E000"。
+  - "Data Conversion for Thin Drivers" の表 7-6（Programming with Unicode、GUID-B53EF51C）：データベースの文字セットが US7ASCII、WE8ISO8859P1、WE8DEC、WE8MSWIN1252 でないとき、CHAR データは "conversion between the UTF-16 encoding of a Java string and UTF-8 happens in the thin driver. Then, conversion between UTF-8 and the database character set happens in the database server."
+- JA16SJIS の Oracle AI Database Free 23.26.4（`tools/oracle-db.sh` のポート 1522）で実測。各コードを `UTL_RAW.CAST_TO_VARCHAR2` とホスト変数で入れ、取り出しました（tests/oracle-sjis の `round-*`、`invalid-*`）：
+
+| バイト | 保存 | `run`、コンパイル | JDBC getString | Java |
+| --- | --- | --- | --- | --- |
+| 8160 815F 817C 8191 8192 | 同じ | 同じ | U+301C U+FF3C U+FF0D U+FFE0 U+FFE1 | 同じバイト |
+| F040 F9FC | 同じ | 同じ | U+E000 U+E757 | 同じバイト |
+| 81CA | 81CA | 81CA | U+FFE2 | 拒否：X'EEF9'、X'FA54' もある |
+| 8540 | 8540 | 8540 | U+FFFD U+0040 | 拒否 |
+| 81AD | 81AD | 81AD | U+FFFD | 拒否 |
+| 8220 | 8220。ホスト変数からは空白が除かれて 82（PICX=VARCHAR2） | 同じ | U+FFFD | 拒否 |
+| EAA7 | EAA7 | EAA7 | U+4953 | 拒否 |
+| 4182 | 4182 | 4182 | U+0041 | X'4120'：未対応 |
+| 82 | 82 | 82 | NULL | 未対応 |
+
+- JDBC が受け取る文字は、`sql/nls.rs` が UTL_I18N で取ったものと同じです。試したコードのうち CP932 と JA16SJIS が違うのは X'8160' だけです。
+- 欠陥：サーバーは UTF-8 に変換するとき、テキスト末尾の JA16SJIS の第 1 バイトを落とし、それだけなら NULL にします。Java は受け取った値からそれが分からないので、方法が決まるまで `invalid-4182` と `invalid-82` は tests/oracle_sjis.rs の `JAVA_NOT_YET` にあります（T0328）。
+- テスト：`two_codes_of_one_character_in_ja16sjis` と `jdbc_gets_what_the_server_converts_guid_b53ef51c`（apps/cobaltite-cli tests/oracle_sjis.rs）。
+
+<a id="hitachi-call-constants"></a>
+
+## 日立 COBOL2002：CALL の引数としての定数（T0024、2026-12-23）
+
+標準仕様編の CALL 文（10.8.4）は今も入手できませんが、拡張仕様編の 25.4.5 が CALL の取る定数を示しています：`BY CONTENT` と `BY VALUE` で取り、`BY REFERENCE` では取らず、`NULL` は `BY VALUE` だけです。以前の読み（定数は `BY VALUE` だけで `NULL` はない、16.3.2 による）は誤りでした。結論：[compatibility.md](compatibility.md#constants-as-arguments-of-call-in-cobol2002)。
+
+- **見つかったもの。**
+  - 04-70 の言語 拡張仕様編（3021-3-605-60）、25.4.5「CALL 文の引数指定の拡張」、p. 502：形式で `定数3` が `BY CONTENT`、`定数4` が `BY VALUE` の下にあります。構文規則 1「定数 3，定数 4 は，英数字定数，小数点のない 9 けた以内の数字定数，浮動小数点数字定数，および表意定数 ZERO でなければならない。ただし，定数 4 には表意定数 NULL も指定できる」。一般規則 3：`定数3` は `[BY REFERENCE]` で受け取られ、「(a) 英数字定数：指定した定数と同じ長さの項目 (b) 数字定数／表意定数 ZERO：4 バイトの 2 進項目 (c) 浮動小数点定数：USAGE COMP-2 の項目」。「標準仕様編 10.8.4 CALL 文」を参照しています。
+  - 同じ文が 3021-3-605-40（p. 426）と -50（p. 503）の 25.4.5、3020-3-D45-Q0（2017。PDF と HTML ページ GD450550、図 ZU352700.GIF）の 26.4.5、3020-3-D45-J0（2013。HTML ページ GD450532、同じ図の描き直し）の 24.4.5 にあります。
+  - 25.1.4 表意定数（POINTER 項目）、一般規則 1 (e)：NULL は「CALL 文，INVOKE 文の BY VALUE に指定する定数」に書けます（04-70 p. 484。-Q0 の 26.1.4、GD450535。-J0 の 24.1.4、GD450517）。
+  - 使用の手引 手引編 3021-3-602-50、17.1.3 (2)「CALL 文での定数指定の引数」、pp. 345-346、-30 と -40 も同じ：「数字定数，および ZERO は 4 バイトの 2 進形式」「浮動小数点数字定数は，倍精度浮動小数点形式」「AIX(32)，Linux(x86)の場合，NULL はポインタ（4 バイト 2 進形式）」「AIX(64)，Linux(x64)の場合，NULL はポインタ（8 バイト 2 進形式）」。表 17-1 は定数ごとに受け取れる項目を示し、`NULL` は指標、アドレス、ポインタの項目です。このページは `BY VALUE` だけを扱い、Windows での `NULL` の大きさは書いていません。
+  - 3020-3-D45-Q0 で 10.8.4 を挙げるほかのページが加えるのは：USING の浮動小数点項目（6.8.2 (3)）、19〜38 けたの項目（21.9.5、21.11.2）、動的長基本項目（22.6.2）、OLE オブジェクト（18.4 (2)）、プログラム名（26.1.6）、`NULL`（26.1.4）、`-UscoreStart` での下線付き定数（26.4.6）だけです。使用の手引が 10.8.4 (3) を挙げるのは CALL での例外についてだけです。
+- **探したが見つからなかったもの**（10.8.4 そのもの）：
+  - `reference/hitachi/`（COBOL2002 の PDF 七つ）の全文で「10.8.4」：上の参照だけ。
+  - Web 検索、2026-12-23：「COBOL2002 言語 標準仕様編 CALL文 10.8.4」「site:itpfdoc.hitachi.co.jp COBOL2002 CALL文 BY CONTENT 定数」「"標準仕様編" COBOL2002 日立 CALL文 PDF」「日立 COBOL85 言語 マニュアル CALL文 itpfdoc」「itpfdoc.hitachi.co.jp manuals link cobol_CDRM」：拡張仕様編、使用の手引、ユーザーズガイドの各版だけ。
+  - https://itpfdoc.hitachi.co.jp/manuals/link/cobol_CDRM3203A0/、CD-ROM のファイル：知られているのは `WUSERS2/c3D4290.PDF`（使用の手引 手引編 3000-3-D42-90、2011、UNIX。テキスト層に使える日本語がない）だけ。フォルダは 302 で一覧に飛び、一覧は 401 を返します。推測した名前（`WUSERS1`、`WUSERS3`、`WLANG`、`WSTD`、`WEXT`、`WGRAM`、`WREF` など、`c3D40`…`c3D45` + `90`）：404。Wayback CDX で `itpfdoc.hitachi.co.jp/manuals/link/`：`cobol_CDRM3203A0` の下はその PDF と `WUSERS2.epub` だけ。
+  - https://itpfdoc.hitachi.co.jp/manuals/3000/ の 3000-3-D40、D41、D43、D44 の PDF（版 10〜90 と A0〜M0）：404。
+  - 2026-12-17 と -18 の標準仕様編の検索（[hitachi-functions](#hitachi-functions)）は繰り返していません。
+- **ダウンロードしたもの。** `reference/hitachi/3020-3-d45-j0/` と `3020-3-d45-q0/`：上の HTML ページとその図、目次ページ GD450001。
+- **Cobaltite にとっての意味。** `calls.numeric-literals = "hitachi"` は `BY CONTENT` の定数を、`calls.null-arguments = "refused"` は `BY VALUE` の `NULL` を、どちらも 16.3.2 を理由に拒否しています。マニュアルはどちらも認めています。実装されるまでは拒否のままで、そのメッセージは 16.3.2 ではなく 25.4.5 を挙げるべきです（タスク T0024、[todo.md](../todo.md#calls)）。
+
+<a id="ibm-numcheck-arith-extend-gnucobol-callfh-remove"></a>
+
+## IBM の ABD 付き NUMCHECK と ARITH(EXTEND) の浮動小数点、GnuCOBOL の CALLFH と REMOVE（T0047、2026-12-23）
+
+`ABD` 付きの `NUMCHECK` は、2 進項目でもゾーン 10 進やパック 10 進の項目でも拒否のままです。`ARITH(EXTEND)` の浮動小数点は、マニュアルが `ARITH(COMPAT)` と同じにする場合だけ実行します。GnuCOBOL では単独の `CALLFH` と `CALLFH"EXTFH"` を受け付け、ほかのハンドラーと `REMOVE` は拒否のままです（[compatibility.md](compatibility.md#options-in-the-source)）。
+
+- **NUMCHECK、書かれていること。** 6.4 の Programming Guide（SC27-8714-03）の "NUMCHECK"、388-392 ページ：各文がデータを使う前の "sending data items" の検査；ZON、PAC、BIN（"similar to ON SIZE ERROR" のコード、COMP-5 は除く）、ALPHNUM、LAX、MSG、ABD；コンパイル時に無効とわかる検査は "a compile-time error-level message" になり、"the check is removed regardless of whether MSG or ABD is in effect"；"There may be fewer messages at higher OPT levels"（389 ページ）。"Checking for incompatible data"、53-54 ページ：クラス検査は符号も NUMPROC に照らして調べます。
+- **NUMCHECK、6.4 の Migration Guide（GC27-8715-03）。** xl ページ（6.3 の変更）："invalid data found at compile time will produce a compile-time error message and the check will be removed"；172 ページも同じ；xli ページの PH08642（冗長な検査の削除、一部はコンパイル時）、PH11667（TRUNC(BIN) での BIN）。異常終了の IGZ メッセージは示されていません。
+- **NUMCHECK、書かれていないこと。** 添字、部分参照の指定、DISPLAY や比較のオペランド、OCCURS DEPENDING ON の目的語、PERFORM TIMES や VARYING、SET、GO TO DEPENDING ON が "sending data item" かどうか；コンパイラーがコンパイル時に見つけて取り除く検査はどれか。調べたもの：6.4 と 6.2 の Programming Guide（SC27-8714-01）、6.4 の Language Reference（NUMCHECK なし）、6.4 と 6.5 の Migration Guide（GC27-8715-04）、6.4 の Performance Tuning Guide（SC27-9202-02、22 ページ："IS NUMERIC class tests ... whenever a numeric data item is used as a sender"）。
+- **ARITH(EXTEND)、書かれていること。** 6.4 の Programming Guide、794-800 ページの "Intermediate results and arithmetic precision" と "Floating-point data and intermediate results"：拡張モードでは "if all receivers and operands are COMP-1 data items and the expression contains no multiplication or exponentiation operations" なら単精度、COMP-1 か COMP-2 だけで COMP-2 が少なくとも 1 つありそのような演算がなければ倍精度、"in all other cases, extended precision"；互換モードでは同じ条件で単精度、ほかは倍精度。したがってこの 2 つの場合はどちらのオプションでも同じに計算され、Cobaltite はそれを実行します。
+- **ARITH(EXTEND)、書かれていないこと。** 拡張精度の各演算が 16 進数を何桁保ち、どう丸めるか；固定小数点の受け取り側が何桁を受け取るか（"Conversions and precision" には COMP-1 の 9 と COMP-2 の 18 だけ）；拡張精度での浮動小数点の関数の結果。調べたものは上と同じ；Principles of Operation（SA22-7832-13）は命令を説明しますが、コンパイラーがどれを使うかは示しません。
+- **GnuCOBOL の CALLFH、cobc 3.2 で実測**（Windows の MSYS2 版）：`$SET CALLFH`、`CALLFH"EXTFH"`、`CALLFH(EXTFH)`、`CALL-FH "EXTFH"`、`>>SET CALLFH"EXTFH"` では `cobc -C` は `cob_extfh_*` の呼び出しを生成せず、ないときと同じです。`-fcallfh=EXTFH` も同じです。`CALLFH"MYFH"` と `CALLFH"extfh"` は OPEN、WRITE、READ、CLOSE のたびにそのプログラムを呼び出し（`cob_extfh_open (MYFH, …)`）、それがないとリンクに失敗します。`NOCALLFH` は前のハンドラーを取り消しません。GnuCOBOL 3.2 のマニュアルにあるのは "-fcallfh=name specifies name to be used for I/O as external provided EXTFH interface module" だけです；テストスイート（`run_file.at`）は `-fcallfh=EXTFH` で "back to our own EXTFH entry point" とし、C のハンドラー `TSTFH` でもコンパイルします。
+- **GnuCOBOL の REMOVE、cobc 3.2 で実測。** どの `$SET REMOVE` でも（"TITLE"、(TITLE)、予約語でない語；`-std=default`、`mf`、`ibm`）、Windows では cobc はメッセージなしに状態 127 で終わり、Linux（EC2 の版）では "unknown (signal)" と浮動小数点例外になります。マニュアルは REMOVE を説明していません（`-fno-reserved=word` だけ）；`syn_misc.at` はこの形式を有効としていますが、そのテストはほかの行のためにコンパイルに失敗します。
+
+<a id="jdbc-stored-bytes-ja16sjis"></a>
+
+## Java の Pro\*COBOL：JA16SJIS のデータベースで CHAR データの格納バイトを JDBC で得る方法（T0334、2026-12-23）
+
+thin ドライバーには、JA16SJIS のデータベースで CHAR データの格納バイトを得る設定がありません。サーバーなら得られます。問合せの CHAR、VARCHAR2 の各列を `UTL_RAW.CAST_TO_RAW` で囲むと、X'4182'、X'82'、X'8790' を含め、格納されたバイトがすべて返ります。
+
+- 調べたもの、Oracle Database JDBC Developer's Guide 19：
+  - 21.2.3 "About Defining Column Types" の表 21-1（GUID-4E1011BD）：CHAR、VARCHAR2 の列は CHAR か VARCHAR にしか定義できず、バイナリ型にはできません。`defineColumnType` は 12.1 から非推奨です。
+  - 19 "Globalization Support"（GUID-CE02B998）と 4.4.3 "Class oracle.sql.CHAR"（GUID-CFA6BCB6）、`reference/oracle/jdbc-19-developers-guide/` に保存済み：クライアントの文字セットを決めるプロパティはありません。
+  - `oracle.jdbc.OracleConnection` の Javadoc（19 と 23）：クライアントの文字セットについて文書化されたプロパティはありません。クラスにはプロパティ `JDBCDriverCharSetId` がありますが、Javadoc にはありません。
+- サーバー側で調べたもの：PL/SQL Packages and Types Reference 19、UTL_RAW の "CAST_TO_RAW Function"（GUID-E837A246）："The data itself is not modified in any way, but its datatype is recast to a RAW datatype"。また SQL Language Reference 19：
+  - DUMP（GUID-A05793C9）：`start_position` と `length` で内部表現のバイトを選びます。
+  - SUBSTR（GUID-C8A20B57）：SUBSTRB はバイトで数えます。
+  - SELECT（GUID-CFA006CA）：列別名のリスト付きの `subquery_factoring_clause`。
+- JA16SJIS の Oracle AI Database Free 23.26.4（ポート 1522）で、ojdbc11 23.26.4 を使い、orai18n.jar なしとありで測定：
+
+| 方法 | X'4182' | X'82' | X'8790' |
+| --- | --- | --- | --- |
+| getBytes、getBinaryStream、getAsciiStream | 41 | NULL | E28992（UTF-8） |
+| defineColumnType VARBINARY、BINARY、RAW | 41 | NULL | E28992 |
+| プロパティ `JDBCDriverCharSetId=832` | orai18n.jar なしで ORA-17056、ありで 41 | | |
+| `UTL_RAW.CAST_TO_RAW(col)` | 4182 | 82 | 8790 |
+| `UTL_I18N.STRING_TO_RAW(col)`、`DUMP(col, 16)` | 4182 | 82 | 8790 |
+
+- サーバー側の方法の制限（実測）：
+  - SQL の RAW は最大 2000 バイトです。それより長い値の CAST_TO_RAW は ORA-06502 になり、それに対する UTL_RAW.SUBSTR も同じです。
+  - SUBSTRB は両端で切れた半分の文字を空白にするので、値を分割するのには使えません。第 2000 バイトをまたぐ X'8790' は、両半分とも X'20' になって返ります。
+  - `DUMP(col, 16, start, length)` は正確なバイトを返します。その文字列は 3996 文字で黙って切れるので、1 回あたり約 1300 バイトまでです。開始位置が末尾を越えると NULL です。
+  - CHAR 列は末尾の空白付きで返り、NULL は NULL のまま、NUMBER はその文字列になります。
+- 列が分からない問合せは `WITH W (C1, …, Cn) AS (<query>) SELECT …, UTL_RAW.CAST_TO_RAW(Ci), … FROM W` で包めます。列は実行前に `getMetaData` で得ます。ランタイムは DATE と RAW のためにすでにそうしています。実測：
+  - 同じ名前の 2 列、`SELECT *`、問合せ自身の WITH、UNION ALL、ORDER BY（行は順序を保つ）、FETCH FIRST、バインド変数で動きます。
+  - WITH の中の FOR UPDATE は ORA-00907 です。外側の問合せの後なら動きます。
+- ブロック、RETURNING、送信（実測）：
+  - `RETURNING UTL_RAW.CAST_TO_RAW(col) INTO ?` でバイトが得られます。ブロック内の CAST_TO_RAW でも同じです。
+  - VARCHAR2 の OUT バインドを VARBINARY で登録すると、16 進として読まれます（ORA-06502）。
+  - `setBytes` で `UTL_RAW.CAST_TO_VARCHAR2(?)` に送ったバイトはそのまま格納されます：X'8790'、X'4182'、X'82'。
+- テスト：`jdbc_gets_the_stored_bytes_from_the_server_only_guid_e837a246`（apps/cobaltite-cli tests/oracle_sjis.rs、プローブ tests/jdbc/SjisRaw.java）。Java ランタイムはまだこの方法を使っていません（T0334）。
+
+<a id="ja16sjis-first-byte"></a>
+
+## Pro\*COBOL：第 2 バイトのない JA16SJIS の第 1 バイト（T0335、2026-12-23）
+
+第 2 バイトのない JA16SJIS の第 1 バイトを、Oracle は 55 個すべての第 1 バイトについて同じ規則で変換します。後に続けられないバイトの前では 2 バイトで 1 つの U+FFFD、テキストの末尾では落とされ、単独ではテキストが NULL になります。`sql/nls.rs` も同じにしますが、単独の第 1 バイトと末尾の空白の前の第 1 バイトは拒否します。
+
+- 先に調べたもの：Database Globalization Support Guide 19 はマルチバイト文字セットで文字でないバイトについて何も書いておらず、Oracle は "does not document individual code page layouts" としています（GUID-344E34CA）。`sql/nls.rs` の対応は UTL_I18N で取ったもので（T0251）、UTL_I18N は末尾の第 1 バイトをエラーにするため、これまで「不明」として拒否していました。
+- T0328 は JA16SJIS のデータベースで、サーバーが JDBC thin ドライバ向けに UTF-8 へ変換した結果を測りました（Table 7-6、GUID-B53EF51C）：X'4182' は A、X'82' は NULL、X'8220' は 1 つの U+FFFD です（[前節](#ja16sjis-round-trip)）。
+- ここで測ったのは Pro\*COBOL が得るものです：NLS_LANG が JA16SJIS の OCI がホスト変数を AL32UTF8 の Oracle AI Database Free 23.26.4（`tools/oracle-db.sh` のポート 1521）に送り、保存されたバイトを RAWTOHEX で読みました（tests/oracle の `sjisend`、`sjislead`、`sjiscut`）：
+
+| ホスト変数のバイト | 保存結果 | 対象 |
+| --- | --- | --- |
+| X'41' と第 1 バイト | 41 | 55 個すべての第 1 バイト |
+| 第 1 バイト、X'00' から X'3F'・X'7F'・X'FD' から X'FF' のバイト、A | EFBFBD41 | 3740 個すべて（55 × 68） |
+| それ自体が文字でない X'85'・X'86'・X'EB'・X'EC'・X'EF'、そのようなバイト、A | EFBFBD、そのバイト（X'FD' から X'FF' は EFBFBD）、41 | 340 個すべて |
+| `PIC X(1)` の X'82' | NULL | |
+| `PIC X(2)` の X'8220' | NULL：空白が先に取り除かれ（PICX=VARCHAR2、10.2、14-25）、そのあと X'82' が落とされる | |
+| X'82A082' | E38182 | PL/SQL ブロックから送っても同じ |
+
+- `sql/nls.rs` が拒否するもの（メッセージにこれらの測定を書きます）：単独の第 1 バイト。NLS_LANG の文字セットのデータベースはこれを保持し（GUID-372A5104）、前に文字がないため、どのバイトが変わるかを示せません。末尾の空白の前の第 1 バイト。Pro\*COBOL は送る前に `PIC X` の空白を取り除きますが、Cobaltite は先に文字を読むため（sql.rs の `host_text`）、2 つの規則を合わせると Oracle が NULL にするところで U+FFFD になってしまいます。
+- 測っていないもの：JA16EUC は拒否のままです（GUID-344E34CA）。PL/SQL インタプリタは U+FFFD を含むテキストをすべて拒否するため（sql/interpreted.rs）、`sjislead` はデータベースとだけ実行します。
+- テスト：`a_first_byte_without_its_second_t0335`（sql/nls.rs）、tests/oracle の `sjisend`（`sjisend.interpreter` 付き）、`sjislead`、`sjiscut`。

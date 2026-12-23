@@ -277,6 +277,27 @@ final class Cobol {
         return strip(all.substring(0, start - 1) + pad(left(part, length), length) + all.substring(start - 1 + length));
     }
 
+    /**
+     * The same where the length can be 0 (SSRANGE(ZLEN) of IBM, "SSRANGE" in the Programming Guide of 6.4,
+     * SC27-8714-03): then the part has no characters. Its start has to be within the field anyway.
+     */
+    static String partOrNone(String text, int size, int start, int length) {
+        checkPartOrNone(size, start, length);
+        return length == 0 ? "" : part(text, size, start, length);
+    }
+
+    /** The field with another text in a part which can have no characters, which then changes nothing. */
+    static String replaceOrNone(String text, int size, int start, int length, String part) {
+        checkPartOrNone(size, start, length);
+        return length == 0 ? strip(pad(text, size)) : replace(text, size, start, length, part);
+    }
+
+    private static void checkPartOrNone(int size, int start, int length) {
+        if (start < 1 || start > size || length < 0 || start - 1 + length > size) {
+            throw new IndexOutOfBoundsException("(" + start + ":" + length + ") is not within " + size + " characters");
+        }
+    }
+
     /** What a text has from a position on, with all spaces. */
     static String from(String text, int start) {
         return from(text, start, text.length() - start + 1);

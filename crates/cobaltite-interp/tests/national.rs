@@ -15,13 +15,16 @@ fn source(data: &str, procedure: &str) -> String {
 }
 
 fn lowered(source: &str, dialect: Dialect) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    lowered_with(source, dialect, (*Rules::of(dialect)).clone())
+}
+
+fn lowered_with(source: &str, dialect: Dialect, mut rules: Rules) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     thread_local! {
         static PARSER: CobolParser =
             CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
     }
     let results = PARSER.with(|p| p.parse_string(source));
     assert!(results.valid, "{:?}\n{source}", results.errors);
-    let mut rules = (*Rules::of(dialect)).clone();
     rules.run.shown = Some(cobaltite_rules::Shown::Readable);
     let rules: std::sync::Arc<Rules> = rules.into();
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.clone(), ..cobaltite_semantics::Options::of(dialect) });
@@ -345,6 +348,87 @@ fn others_are_refused() {
     refused_by(Dialect::GnuCobol, "01 X PIC X(4).", "DISPLAY N'ab'.", "national literals");
     refused_by(Dialect::MicroFocus, "01 N PIC N(2) USAGE NATIONAL.", "MOVE SPACES TO N.", "only for IBM");
     refused_by(Dialect::MicroFocus, "01 N PIC N(2).", "MOVE SPACES TO N.", "the rules do not tell the platform");
-    refused("01 U PIC U(4).", "DISPLAY 'a'.", "UTF-8");
-    refused(N, "MOVE U'ab' TO X.", "UTF-8");
+}
+
+/// `PIC U` and `U"..."` of IBM are in UTF-8, CCSID 1208 (Enterprise COBOL 6.4 Language Reference, pp. 7-8), but the
+/// runtime has none of their forms: PIC U(n), 4 bytes a character (p. 176), BYTE-LENGTH (p. 207), DYNAMIC LENGTH
+/// (p. 195). The other dialects have no such items: only Enterprise COBOL 6.4 has them among the manuals.
+#[test]
+fn utf8_items_are_refused_with_the_reason() {
+    for expected in ["USAGE UTF-8", "CCSID 1208", "pp. 7-8", "p. 176", "p. 207", "p. 195", "not executed yet"] {
+        refused("01 U PIC U(4).", "DISPLAY 'a'.", expected);
+        refused(N, "MOVE U'ab' TO X.", expected);
+    }
+    refused_by(Dialect::GnuCobol, "01 X PIC X(4).", "MOVE U'ab' TO X.", "only that of Enterprise COBOL 6.4 has them");
+}
+
+/// The rules of `dialect` with the syntax `syntax`, if given, and GnuCOBOL's rules for executing programs where they
+/// have none, so that the program comes to its national items: otherwise those of NetCOBOL, COBOL2002 and RM/COBOL are
+/// refused as a whole (FUJITSU-run.toml, HITACHI-run.toml, RM-run.toml).
+#[track_caller]
+fn refused_in(dialect: Dialect, syntax: Option<&str>, data: &str, procedure: &str, expected: &[&str]) {
+    let mut rules = (*Rules::of(dialect)).clone();
+    rules.run = rules.run.or(&Rules::of(Dialect::GnuCobol).run);
+    if let Some(syntax) = syntax {
+        rules.syntax = Some(syntax.into());
+    }
+    let errors = match lowered_with(&source(data, procedure), dialect, rules) {
+        Ok(p) => panic!("{}", p[0]),
+        Err(errors) => errors,
+    };
+    for e in expected {
+        assert!(errors.iter().any(|t| t.contains(e)), "{e}: {errors:?}");
+    }
+}
+
+const ITEM: &str = "01 N PIC N(2) USAGE NATIONAL.";
+const LITERAL: (&str, &str) = ("01 X PIC X(4).", "DISPLAY N'ab'.");
+
+/// NetCOBOL: the clause ENCODING (Language Reference 12.2, 5.4.4, pp. 159-160), else the compiler option ENCODE,
+/// Shift_JIS by default on Windows (User's Guide V13.0 Windows, 6.2.3, p. 67), UTF-16LE on Linux(64) (User's Guide
+/// V12.2 Linux(64), 6.2.3, p. 60). Neither ENCODE nor the platform is in the rules.
+#[test]
+fn netcobol_national_items_need_encode() {
+    for dialect in [Dialect::Fujitsu, Dialect::Fujitsu64] {
+        refused_in(dialect, None, ITEM, "MOVE SPACES TO N.", &["NetCOBOL", "ENCODING", "ENCODE", "pp. 159-160", "p. 67", "p. 60"]);
+        refused_in(dialect, None, "01 N PIC N(2).", "MOVE SPACES TO N.", &["ENCODE"]);
+        refused_in(dialect, None, LITERAL.0, LITERAL.1, &["national literals", "ENCODE"]);
+    }
+}
+
+/// COBOL2002: Shift_JIS, or UTF-16 with -UniObjGen (言語 拡張仕様編 04-70, 1.2, p. 30; 使用の手引 手引編
+/// 3021-3-602-50, 27.1.1, pp. 621-627); without it only the example of 24.3.5 (pp. 467-468) tells the space.
+#[test]
+fn cobol2002_national_items_need_uniobjgen() {
+    for dialect in [Dialect::Hitachi, Dialect::Hitachi64] {
+        refused_in(dialect, None, ITEM, "MOVE SPACES TO N.", &["COBOL2002", "-UniObjGen", "-UniEndian", "p. 30", "pp. 621-627", "pp. 467-468"]);
+        refused_in(dialect, None, LITERAL.0, LITERAL.1, &["national literals", "-UniObjGen"]);
+    }
+}
+
+/// ILE COBOL: UCS-2 of CCSID 13488 unless NTLCCSID, PIC N DBCS unless the PROCESS option NATIONAL, comparisons padded
+/// with NX"3000" unless NTLPADCHAR (ILE COBOL Language Reference 7.3, SC09-2539-09, pp. 7-8, 10-11, 34 and 240).
+/// Cobaltite has no rule file of ILE COBOL; the syntax ILE is given to those of GnuCOBOL.
+#[test]
+fn ile_national_items_need_its_options() {
+    refused_in(Dialect::GnuCobol, Some("ILE"), ITEM, "MOVE SPACES TO N.", &["ILE COBOL", "CCSID 13488", "NTLCCSID", "NATIONAL", "NTLPADCHAR", "SC09-2539-09"]);
+    refused_in(Dialect::GnuCobol, Some("ILE"), LITERAL.0, LITERAL.1, &["national literals", "NTLCCSID"]);
+}
+
+/// ACUCOBOL-GT 8.1.3 (Reference Manual p. 5-52; Appendices pp. B-10-B-11, H-44) and RM/COBOL 12 (Language Reference
+/// pp. 124 and 140; User's Guide p. 374) have no national items; nor has the standard of 1985 (ANSI X3.23-1985, 5.9.4,
+/// p. VI-29). The standards of 2002 on leave their encoding to the implementor (FCD 1989:2001 and CD 1.2 of 2009, 8.1.1).
+#[test]
+fn dialects_without_national_items_say_so() {
+    let none = |dialect: Dialect, syntax: Option<&str>, expected: &[&str]| {
+        refused_in(dialect, syntax, ITEM, "MOVE SPACES TO N.", expected);
+        refused_in(dialect, syntax, "01 G PIC G(2) USAGE DISPLAY-1.", "MOVE SPACES TO G.", expected);
+        refused_in(dialect, syntax, LITERAL.0, LITERAL.1, expected);
+    };
+    none(Dialect::GnuCobol, Some("ACU"), &["ACUCOBOL-GT has no national or DBCS items", "p. 5-52", "B-10", "H-44"]);
+    none(Dialect::Rm, None, &["RM/COBOL 12 has no national or DBCS items", "p. 124", "p. 140", "p. 374"]);
+    none(Dialect::Iso1985, None, &["the standard of 1985 has no national or DBCS items", "p. VI-29"]);
+    for syntax in ["ISO:2002", "ISO:2014", "ISO"] {
+        refused_in(Dialect::Iso1985, Some(syntax), ITEM, "MOVE SPACES TO N.", &["to the implementor", "8.1.1"]);
+    }
 }

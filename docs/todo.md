@@ -272,8 +272,10 @@ Open:
    for instance, after `AT` in `ACCEPT`. And `EXEC`, `EXECUTE` and `END-EXEC` are names
    everywhere for cobc, which has no `EXEC` itself, but are kept as keywords for `EXEC SQL`
    of precompilers.
-4. Enterprise COBOL 6.5 (2025) is newer than the versions we know. Its Language Reference and
-   migration guide are not in `reference/` (listed there as not found).
+4. Enterprise COBOL 6.5 (2025): its syntax is not marked in the grammar and there is no `IBM:6.5` yet.
+   What it added (`TYPEDEF` and `TYPE`, `::`, `OPTIONAL` and `IS OMITTED`, `COUNT BYTES`, VSAMDB),
+   with the pages, is in [evidence.md](evidence.md#ibm-6-5-manuals); its reserved words are those of 6.4.
+   `reference/` has its Language Reference only in Japanese.
 5. Versions of ILE, ACUCOBOL-GT, RM/COBOL, COBOL2002, NonStop and GnuCOBOL (after Micro Focus); what `reference/`
    has is in dialect-versions.md. Missing: a second ILE release; for ACUCOBOL-GT the release notes of extend
    10.1.1 and 10.2.1; for RM/COBOL, marking the diagrams by version with the manuals of 7.5 to 11, which
@@ -352,10 +354,11 @@ A currency symbol in lower case in a picture (`CURRENCY SIGN IS "f"` with `PIC f
 
 ## Calls
 
-- Hitachi: `COBOL2002 言語 標準仕様編` 10.8.4 `CALL` is not among the manuals here. Looked up were 16.3.2
-  of `COBOL2002 言語 拡張仕様編`, in the four editions which are here and in the page of the 2017 edition in
-  HTML, and 17.1.3 of `COBOL2002 ユーザーズガイド` in HTML: a constant is only in the `BY VALUE` phrase; a
-  numeric one has 9 digits at most and no decimal point, and is passed as 4 bytes in binary.
+- Hitachi COBOL2002: a constant `BY CONTENT` and `NULL` `BY VALUE`, which 25.4.5 of the 言語 拡張仕様編 allows,
+  are still refused (`calls.numeric-literals`, `calls.null-arguments`; T0024). What they pass is in
+  [compatibility.md](compatibility.md#constants-as-arguments-of-call-in-cobol2002). The CALL statement of the
+  標準仕様編 (10.8.4) is still not to be had, but is no longer needed for constants
+  ([evidence.md](evidence.md#hitachi-call-constants)).
 - A container is also compared with the programs to which it is passed on, but only if
   these commands name the channel with a literal or an item with a known value, not if
   its name is from `ASSIGN CHANNEL`.
@@ -633,10 +636,9 @@ statements and `EXIT PROGRAM` are each alone on a line, the fixed format, no `CO
 (BKUIUIWNSYS004); search other manuals of ACUCOBOL-GT for the characters of `BOXED`, `SHADOW`, `DISPLAY LINE` and
 `DISPLAY BOX`, and for the colours of a window.
 
-The XML syntax of Micro Focus: check the other limits of HRLHLHXMLS16 (no level 78 in an `XD`, no `AT END` or
-`INVALID KEY`, names beginning `PREXML--`). XML
-Extensions (GUID-94C902E2) wait for the text of `lixmlall.cpy`, `lixmlrpl.cpy` and `lixmldef.cpy` or for another
-manual which tells what its statements do as syntax; see compatibility.md for what was searched.
+The XML Extensions of Micro Focus (GUID-94C902E2) wait for the text of `lixmlall.cpy`, `lixmlrpl.cpy` and
+`lixmldef.cpy` or for another manual which tells what its statements do as syntax; see compatibility.md for what
+was searched.
 
 Gaps of the grammar against the syntax diagrams of Micro Focus 3.0 to 8.0 (compatibility.md, note 7; plain `known: … accepted` lines of the specs, pinned by `MF_COVERAGE` of `crates/cobaltite-parser/tests/diagrams.rs`). Each version stays ◐ there until its gaps are gone (8.0 for its missing image):
 
@@ -762,8 +764,10 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    the manual, as for some of them it gives only the syntax.
 
 
-National items are there only for IBM. For dialects other than IBM, GnuCOBOL and Micro Focus it has to be found out first what they do, and for DBCS items and
-`PIC U` which code page to take, see [compatibility.md](compatibility.md#executing-programs).
+National items are executed only for IBM. What the other dialects do with them, and which code page DBCS items and `PIC U` of IBM take, is found ([compatibility.md](compatibility.md#national-and-dbcs-items-of-other-dialects), T0042), and the refusals name each dialect's option or say that it has none (T0333). Still open:
+
+- `PIC U` of IBM, always UTF-8 (CCSID 1208), is refused with its pages: the runtime has none of its three forms (`PIC U(n)`, `BYTE-LENGTH`, `DYNAMIC LENGTH`; Language Reference 6.4, pp. 176, 195, 207), nor their moves, comparisons and functions. Executing them is a task of its own, for the interpreter, native code and Java together.
+- The national space of COBOL2002 without `-UniObjGen` is told only by an example (拡張仕様編 04-70, 24.3.5), and the encoding of `PIC N` in its EUC environment by no page.
 
 Of `EXEC SQL`, these are refused: descriptors in `OPEN`, `FETCH` and `EXECUTE` whose `SQLDATA` is not a pointer, or
 with other types than those in [compatibility.md](compatibility.md#what-can-be-executed): graphic ones (464, 468, 472) need
@@ -803,15 +807,6 @@ Of the [XML and JSON statements](compatibility.md#xml-and-json), DBCS characters
 codes of IBM are missing, which are in the manual of z/OS XML System Services.
 Never give cobc 3.2 a `SUPPRESS … WHEN` together with `TYPE … ATTRIBUTE` without a limit for the
 size of files: it can write to its temporary file without end.
-
-These [options in the source](compatibility.md#options-in-the-source) change what a program does and are refused:
-
-- IBM: `NUMCHECK` with `ABD` for binary items, and floating point with `ARITH(EXTEND)`, as the manuals do not tell
-  enough, see [compatibility.md](compatibility.md#options-in-the-source); `NUMCHECK` with `ABD` for zoned or packed items,
-  as such a number ends a program here where its value is read, not where `NUMCHECK` checks it (pp. 388-390 of the
-  Programming Guide of 6.4). Reference modification with
-  `SSRANGE(ZLEN)` in Java.
-- GnuCOBOL: `CALLFH`, `REMOVE`.
 
 For IBM, using the rest of the record area after a shorter record is told only up to a statement of the same program which
 is not followed and does not tell what it changes, such as `STRING` or `INSPECT`, not through items which point into the area, and not for a file whose records

@@ -167,22 +167,38 @@ with why; nothing is made up in its place.
   `dynamic_text_with_its_codes_guid_372a5104` of `cases.rs` and `dynamic_text_with_other_codes_in_java_guid_372a5104`
   of `tests/oracle.rs`.
 - **Bytes of host variables** (`Bind.sent`, T0292): the text of a bind variable whose bytes are not ASCII keeps the bytes
-  of its host variable. A database of the set of NLS_LANG gets them as an `oracle.sql.CHAR` in its set, which the driver
-  sends as they are, so bytes which do not come back from their characters (X'8790' of JA16SJIS) are no longer refused
-  there, except in blocks of PL/SQL, where they stay refused. The log writes these bytes and the text of a statement with its codes,
+  of its host variable. A database of the set of NLS_LANG in AL32UTF8, where the driver is measured to keep them
+  (`CobolDatabase.DRIVER_KEEPS`), gets them as an `oracle.sql.CHAR` in its set, which the driver sends as they are, so bytes which are no character there (X'FF' of AL32UTF8; `sentChars`, T0323,
+  `tests/oracle/samecharset-bytes.cbl`, and from a bind variable of Method 4, `samecharset-bnddv.cbl`) are not refused,
+  except in blocks of PL/SQL, where they stay refused, and in the buffer of LOB WRITE into a CLOB, which the driver takes
+  only as characters (`Clob.setString`; `samecharset-lobwrite.cbl`). The log writes these bytes and the text of a statement with its codes,
   as `run` does; `dynamic_text_with_other_codes_in_java_guid_372a5104` compares the two logs. Without the Oracle ID of the
-  set of the connection, and for a JA16SJIS CHAR without orai18n.jar (ORA-17056), the statement is refused, never sent
-  as characters.
+  set of the connection the statement is refused, never sent as characters.
+- **At a database of the set of NLS_LANG whose bytes the driver converts** (T0323): at one in JA16SJIS the driver
+  stores the bytes of an `oracle.sql.CHAR` through their characters, X'8790' as X'81E0', and gives columns in UTF-8
+  (T0293, [evidence](evidence.md#jdbc-bytes)); no other set is measured, so only AL32UTF8 counts as keeping them. There
+  the runtime sends and gets texts as characters (`setString`, `getString`, no orai18n.jar needed) and refuses what
+  would differ from `run`: a host variable whose code does not come back from its character (X'8790', X'ED40', as in
+  blocks), and a character of more than one code which the database gives in a column, by RETURNING, or in a host
+  table (`fetchedText`). Where the database holds characters, a CLOB, NCHAR, NVARCHAR2 or a text which Oracle makes,
+  Oracle gives the one code of each, X'81E0' for U+2252, as Java does (`Value.held`; `held-8790.cbl`). Tests: the 17 programs of `tests/oracle-sjis` (`two_codes_of_one_character_in_ja16sjis` of
+  `tests/oracle_sjis.rs`), each equal to `run` or refused in Java (`<name>.java.out`).
+- **Messages and names of columns** (T0323): the driver gives the message of an error (SQLERRMC, `CALL "SQLGLM"`) and
+  the names of columns of DESCRIBE as characters at any database, while Pro*COBOL gets the bytes which a database of
+  the set of NLS_LANG has (GUID-372A5104). There Java refuses one with a character of more than one code, or with
+  U+FFFD (`charactersOfTheDatabase`), as far as SQLERRMC or MSG-TEXT holds it; tested by `glm-8790.cbl`, `glm-long.cbl`
+  (after the 70 bytes of SQLERRMC, not refused) and `name-8790.cbl` of `tests/oracle-sjis`.
 - **Bytes of texts from the database** (`Value.chars`, Rust's `Value::Chars`, T0314): at a database of the set of
-  NLS_LANG (`Database.carriesBytes`) the runtime gets by `getBytes`, which gives the bytes which the database has
+  NLS_LANG in AL32UTF8 (`Database.carriesBytes`) the runtime gets by `getBytes`, which gives the bytes which the database has
   ([evidence](evidence.md#jdbc-bytes)), the columns of CHAR, VARCHAR2 and LONG, the texts of RETURNING, and what a
   block or CALL gives back in a bind variable. They take the paths which they take in `run`:
   - as they are into PIC X, VARCHAR and the external datatypes of characters (tested: CHARF and STRING), cut before a
     character, with the indicator counting the bytes (Pro*COBOL Programmer's Guide 10.2, 4-19), also in Method 4 and
     ANSI descriptors, and the ROWID of WHERE CURRENT OF, which is ASCII;
-  - read strictly as characters into PIC N, numbers, and NUMBER, VARNUM and DATE of EXEC SQL VAR: bytes which are no
+  - read strictly as characters into numbers, and NUMBER, VARNUM and DATE of EXEC SQL VAR: bytes which are no
     character of the set, or a code which is not the only one of its character, are refused (12.2, 4-33, 4-34;
-    tested for PIC N and numbers).
+    tested for numbers). A column into PIC N is defined in the national character set instead (`defineColumnType`
+    with the national form of use, `getNString`), as in `run` (14.8.5; [character sets](input.md#character-sets)).
   - Not as bytes: NCHAR and NVARCHAR2, national data in both runtimes; DATE and RAW, which the database makes into
     texts; a CLOB, which the driver gives only as characters (`getString`, and LOB READ) and which is refused where
     its bytes are not known (`Value.charData`); the elements of host tables which a block gives back, which the driver
@@ -195,8 +211,9 @@ with why; nothing is made up in its place.
       Method 4, a CLOB of characters by SELECT and LOB READ;
     - `tests/oracle/samecharset-ansi.cbl`: FETCH INTO an ANSI descriptor and GET DESCRIPTOR DATA;
     - `tests/oracle/samecharset-clob.cbl` and `samecharset-lobread.cbl`: a CLOB with U+FFFD, refused in Java only;
-    - `tests/oracle-refused/samecharset-bytes-picn.cbl` and `samecharset-number.cbl`: into PIC N and a number, refused
-      in all three.
+    - `tests/oracle/samecharset-bytes-picn.cbl`: into PIC N, in the national character set, X'FF' as U+FFFD, as Oracle
+      converts it, the same in all three;
+    - `tests/oracle-refused/samecharset-number.cbl`: into a number, refused in all three.
 
 **A block of PL/SQL is sent inside one of the runtime's own.** JDBC cannot bind a placeholder which is in the
 block more than once (ORA-17041 by index, ORA-01006 when each one is bound), and gives back NULL for a bind

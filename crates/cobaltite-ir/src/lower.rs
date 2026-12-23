@@ -131,6 +131,9 @@ pub(crate) struct Lowerer<'a> {
     /// The arithmetic statement being lowered rounds all its receivers, see
     /// `rounds_after_floating` of the settings.
     pub rounds_all: Cell<bool>,
+    /// An arithmetic statement with ARITH(EXTEND) is being lowered: its operands and receivers can be COMP-1 or
+    /// COMP-2 items, which `Lowerer::extended_floats` checks for the whole statement.
+    pub floats_by_statement: Cell<bool>,
     /// In DIVIDE with CHECKDIV"ACOS", where the divisor is known not to be zero, see `Lowerer::divide`.
     pub divides_by_not_zero: Cell<bool>,
     /// How many operations more than the source the multiplications into which `**` by integral literals was
@@ -406,6 +409,7 @@ fn program<'a>(
         registers: Vec::new(),
         asks_exceptions: Default::default(),
         rounds_all: Cell::new(false),
+        floats_by_statement: Cell::new(false),
         divides_by_not_zero: Cell::new(false),
         power_products: Cell::new(0),
         computed_products: Cell::new(None),
@@ -1081,7 +1085,7 @@ impl<'a> Lowerer<'a> {
                 // Why its picture is not understood.
                 let why = string.as_ref().and_then(|s| self.program.issues.iter().find(|i| Rc::ptr_eq(&i.node, s)));
                 let text = match (string.map(|p| upper(&p)), why) {
-                    (Some(p), _) if p.starts_with('U') => format!("not supported: {name}, which has USAGE UTF-8"),
+                    (Some(p), _) if p.starts_with('U') => format!("not supported: {name}, which has USAGE UTF-8: {}", self.utf8_refused()),
                     (_, Some(why)) => format!("the length of {name} is not known: {}", why.text),
                     _ => format!("the length of {name} is not known"),
                 };

@@ -28,6 +28,7 @@ ids! {
     NAMES_AMBIGUOUS = "check.names.ambiguous", "a name with several definitions";
     NAMES_ALL_OF_ITEM = "check.names.all-of-item", "ALL with a data item, not a symbolic character";
     NAMES_TYPE_AS_ITEM = "check.names.type-as-item", "a type where a data item is wanted";
+    NAMES_PREXML = "check.names.prexml", "a name beginning PREXML--, which the XML preprocessor of Micro Focus keeps for itself";
 
     // Qualification and literals.
     QUALIFICATION_METHOD = "check.qualification.method", "`::` of NetCOBOL, which is an in-line method invocation";
@@ -59,6 +60,7 @@ ids! {
     DATA_RENAMES = "check.data.renames", "RENAMES of what is not in the record";
     DATA_VARYING = "check.data.varying", "VARYING of Pro*COBOL with a picture which is not alphanumeric";
     DATA_XD = "check.data.xd", "a clause which an item of an XD cannot have";
+    DATA_XD_CONSTANT = "check.data.xd-constant", "a level 78 of an XD used outside it, or one used in an XD which does not describe it";
     DATA_PICTURE = "check.data.picture", "a picture string which is wrong or not understood";
     DATA_CURRENCY_SIGN = "check.data.currency-sign", "a CURRENCY SIGN which cannot be one";
     DATA_CURRENCY_SYMBOL = "check.data.currency-symbol", "a currency symbol which cannot be one";
@@ -124,6 +126,9 @@ ids! {
     CALLS_SIZE = "check.calls.size", "an argument which is shorter than the parameter";
     CALLS_NUMBERS = "check.calls.numbers", "an argument whose number differs in form, decimals or byte order from the parameter";
     CALLS_LITERAL = "check.calls.literal", "a numeric literal as an argument which the compiler does not pass so";
+
+    // Files.
+    FILES_XML_PHRASE = "check.files.xml-phrase", "AT END or INVALID KEY of READ or WRITE for an XML file of Micro Focus";
 
     // CICS.
     CICS_COMMAREA_SIZE = "check.cics.commarea-size", "a COMMAREA of another length than DFHCOMMAREA";

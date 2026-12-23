@@ -304,6 +304,11 @@ Searched on 2026-12-17:
 - The page "COPY Files Simplify Coding" of extend ACUCOBOL-GT 9.2.5 (refused to programs).
 - The RM/COBOL guide.
 
+Searched again on 2026-12-23, without the text:
+
+- `reference/` for `lixmlall`, `lixmlrpl`, `lixmldef`, `xmlif` and `==XML`: 49 pages of Visual COBOL 11.0 (ja) name the copybooks; only GUID-889B3758 gives text, the item `XML-data-group` of `lixmldef.cpy`, no `REPLACE`. The RM/COBOL guide 12.20 names the copy files (lixmlall, lixmldef, lixmldsp, lixmlrpl) without their text.
+- The web: Bing ("lixmlrpl.cpy" REPLACE; "lixmldef.cpy" XML-data-group) found nothing about them; GitHub code search needs a login; the extend documentation at microfocus.com redirects (301).
+
 <a id="mf-xml-four-points"></a>
 
 ## Micro Focus: the four open points of XML
@@ -2748,7 +2753,7 @@ The Oracle JDBC driver can keep the bytes, although its guide says that all char
   - Without orai18n.jar a JA16SJIS CHAR is refused (ORA-17056), also at a database of that set.
   - With it, `setCHAR` of a JA16SJIS CHAR converts through the characters: X'8790' and X'81E0' are both stored as 81,e0, X'ED40' as fa,5c.
   - `getBytes` and `getCHAR().getBytes()` give the column in UTF-8 (X'E28992' for 81,e0, X'E7BA8A' for fa,5c), with orai18n.jar or without, so Java cannot tell X'8790' from X'81E0' in a column.
-  - So `setChars` (T0292) and the fetch by `getBytes` (T0314) keep the bytes only at a database in AL32UTF8. At one in JA16SJIS Java stores and fetches other bytes than `run` without refusing; tests/oracle_sjis.rs lists those programs as not yet in Java (`JAVA_NOT_YET`).
+  - So `setChars` (T0292) and the fetch by `getBytes` (T0314) keep the bytes only at a database in AL32UTF8. Used (T0323): Java takes the driver to keep them only at AL32UTF8 (`CobolDatabase.DRIVER_KEEPS`, the only set measured to); at a database in JA16SJIS it sends and gets texts as characters and refuses what would differ from `run`, and each program of tests/oracle-sjis does what `run` does or is refused in Java.
 - Used (T0292): at a database of the set of NLS_LANG, Java binds the text of a host variable whose bytes are not ASCII as an oracle.sql.CHAR of those bytes (`Bind.sent`, `setChars` in `CobolDatabase.java`). Its log writes these bytes, and the text of a statement with its codes, as the log of ODPI-C does (`dynamic_text_with_other_codes_in_java_guid_372a5104`). Still refused there: codes in the texts of statements, and host variables in blocks of PL/SQL.
 - Used (T0314): `getBytes` of CHAR, VARCHAR2 and LONG columns, of the texts of RETURNING (`getReturnResultSet`) and of OUT bind variables of blocks and CALL (`CallableStatement.getBytes`), as `Value.chars`; tests/oracle/samecharset-bytes.cbl checks each against `run` on 1521 (AL32UTF8).
 - Searched for the text of a statement as bytes (T0314): the JDBC Developer's Guide 19 and 23 (`reference/oracle/jdbc-*`, chapters 4 and 19) have only `prepareStatement` and `prepareCall` with a `java.lang.String`, and say that all drivers handle character data in UCS2 (GUID-CFA6BCB6); no form of the text in bytes, so codes in it stay refused at a database of the set of NLS_LANG.
@@ -2810,7 +2815,7 @@ GnuCOBOL takes `NULL` as an argument of `CALL`, except with `-std=cobol85` and `
 - Fujitsu NetCOBOL 12.2 Language Reference (B1WD-3477-04ENZ0), 6.4.6: BY REFERENCE and BY VALUE take identifiers; literal-2 of BY CONTENT "must be a nonnumeric literal, hexadecimal nonnumeric literal, or national nonnumeric literal".
 - ISO/IEC 1989 CD 1.2 (2009), 8.4.2.10.2: NULL "may be used only as a sending operand in an INITIALIZE or a SET statement; as an argument in a program-prototype format CALL statement, a function-prototype format function activation, or a method invocation; or in a pointer-or-object-reference relation condition". There it "references a data item of category data-pointer that contains the null address" (8.4.2.10.3).
 - GnuCOBOL 3.2, measured with cobc on 2026-12-23: `CALL 'CALLEE' USING NULL R`, `BY REFERENCE NULL`, `BY CONTENT NULL` and `NULLS`, with `-std=default`, `mf`, `ibm`, `cobol2014` and `rm`: the called program finds `ADDRESS OF` its parameter NULL. `BY VALUE NULL` makes C with `*(NULL)` which gcc refuses ("invalid use of void expression"), except with `-std=rm`. The GnuCOBOL manual shows `call "CBL_GC_HOSTED" using null "argc"`.
-- Hitachi COBOL2002 言語 拡張仕様編 of 04-70 (3021-3-605-60), 16.3.2 (CALL with BY VALUE), syntax rule 3: a constant BY VALUE is an alphanumeric or numeric constant or ZERO; no NULL. The CALL statement of the 標準仕様編 (10.8.4) is not in `reference/`.
+- Hitachi COBOL2002 言語 拡張仕様編 of 04-70 (3021-3-605-60), 16.3.2 (CALL with BY VALUE), syntax rule 3: a constant BY VALUE is an alphanumeric or numeric constant or ZERO; no NULL. Corrected by T0024 (2026-12-23): 25.4.5 of the same book allows NULL as the constant BY VALUE, and 25.1.4 (e) as well; only BY REFERENCE and BY CONTENT take none ([hitachi-call-constants](#hitachi-call-constants)).
 - RM/COBOL Language Reference Manual, second edition (version 12): NULL "may only be used in VALUE clauses associated with a pointer data item, in relation conditions involving another pointer item, in the USING phrase of the CALL statement, ..." (p. 26); a literal without a phrase is passed BY CONTENT (p. 282); the format of CALL has BY REFERENCE and BY CONTENT, no BY VALUE, and OMITTED operands "have a null address" (p. 281); "A pointer is a 24-byte structure that includes address, offset, and length fields", implementation-dependent (p. 145). What a NULL passed BY CONTENT holds in those 24 bytes is not told, so it is not supported.
 - IBM Enterprise COBOL for z/OS 6.4 Programming Guide, "Testing for OMITTED arguments", p. 567: "you can test whether an argument was passed as OMITTED by comparing the address of the corresponding parameter to NULL"; the Language Reference only says "Indicates that no argument is passed".
 - ANSI X3.23-1985, 4.2.2.2.3 (IV-10): the figurative constants are ZERO, SPACE, HIGH-VALUE, LOW-VALUE, QUOTE and ALL literal (and symbolic characters); there is no NULL.
@@ -2899,3 +2904,178 @@ No Pro\*COBOL page says in which bytes ORASFNMC holds the file name. Cobaltite t
 - **What the Guide says.** "This string field holds the filename. At most, the first 70 characters are stored." and ORASFNML "holds the length of the filename stored in ORASFNMC" (Programmer's Guide 19, E96466-02, 8.4.5.9, 8-23); PIC X(70) in Figure 8-3 (8-20). Japanese 19 (F16159-02, `error-handling-and-diagnostics.html`): 「先頭から最長70文字分が保存されます」.
 - **Why not NLS_LANG.** The name is that of the precompiled file, which only the generated program has when SQLLIB fills the ORACA; no data of the database is involved, and no page converts the program's own data to NLS_LANG.
 - **Searched without a result.** Programmer's Guide 19 (English PDF and Japanese HTML): "ORASFNM", "filename", "file name", "INAME", "NLS_LANG"; no word on the generated code that holds the name, nor on its encoding.
+
+<a id="ibm-6-5-manuals"></a>
+## IBM Enterprise COBOL 6.5: the manuals and what changed from 6.4 (T0013, 2026-12-23)
+
+Of Enterprise COBOL for z/OS 6.5 (2025), `reference/ibm/` now has the Migration Guide in English (GC27-8715-04, 31 May 2026 update) and the Language Reference in Japanese (© 1991, 2025), both from the Wayback Machine. The English Language Reference (SC27-8713-04) could not be had by a program. The reserved words are the same as in 6.4; three context-sensitive words were added.
+
+- **Where the files came from.** `publibfp.dhe.ibm.com/epubs/pdf/igy6lr50.pdf`, `igy6mg50.pdf` and `igy6pg50.pdf` answer 404 (the names of 6.4 were `igy6lr40` and so on). `www.ibm.com/docs/en/SS6SG3_6.5/pdf/lrmvs.pdf`, `mg.pdf`, `pgmvs.pdf`, `download/cobolv6r5_en.zip` and `Local_build_files/pdfversion.html` answer curl with an "IBM notice" page (HTTP 403). The IBM Support page "Enterprise COBOL for z/OS documentation library" (`ibm.com/support/pages/node/611415`) lists these addresses and SC27-8713-04 for the Language Reference.
+- **Wayback Machine, 2026-12-23.** It has `docs/en/SS6SG3_6.5/pdf/mg.pdf` (2026-06-07), `pgmvs.pdf`, `msg.pdf` and `Ent_COBOL_zos_6_5_LPS.pdf`, and of `docs/ja/SS6SG3_6.5/pdf/` the files `lrmvs.pdf` (2026-06-08), `mg.pdf`, `pgmvs.pdf`, `cg.pdf`, `perfguide.pdf` and `msg.pdf`. It has no English `lrmvs.pdf`, under `SS6SG3_6.5` or `SS6SG3_6.5.0`, nor the zip of the documentation. The Japanese `mg.pdf` under 6.5 is the Migration Guide of 6.4 (GC27-8715-03, 2022) and was not kept. The Programming Guide was not fetched.
+- **The summaries of changes stop at 6.4.** The "Summary of changes" of the 6.5 Migration Guide (pp. xvi-xvii) and of the 6.5 Language Reference online (`SS6SG3_6.5/lr/rlsummvs.html`, read with a web fetch) list 6.4 and its PTFs only. What 6.5 added is on the page "What's new in Enterprise COBOL for z/OS 6.5 and COBOL 6.5 with PTFs installed" (`SS6SG3_6.5/new/sum.html`, read with a web fetch).
+
+What 6.5 added to the language, with the pages of the Japanese Language Reference (2025):
+
+- `TYPEDEF` and `TYPE` clauses, user-defined types (p. 65; `TYPEDEF` p. 242, `TYPE` pp. 243-244). `TYPEDEF ... STRONG` and pointers restricted to a type came with PTF PH73209 (September 2026) and are only online.
+- Qualification from the highest level down with `::`, as in `Move space to A::B::C` (pp. 49-50, 69-76), also of index names, as in `Set mytab2::idx1 to 7` (p. 79).
+- `OPTIONAL` after `BY REFERENCE` in `PROCEDURE DIVISION USING` (pp. 267, 269) and the omitted-argument condition `data-name-1 IS [NOT] OMITTED` (p. 291).
+- `COUNT BYTES identifier-11` in `JSON GENERATE` (pp. 379, 383).
+- Two optional arguments of `FUNCTION ULENGTH` (pp. 669-670).
+- VSAMDB files, JSON documents in VSAM (pp. 142-146 and the statements of files).
+- Only online, PTFs after the Japanese edition: the directives `PUSH` and `POP` (PH73031), `MOVE` and comparisons of UTF-8 with numeric items (PH69556).
+- Compiler options, not syntax: `ARCH(15)`, `ARCH(10)` removed, `ARCH(11)` the default; the same for `TUNE` (Migration Guide p. 187); `SMARTBIN(NAMES|NONAMES)`; `ADATA(EMBEDDED|SEPARATE)` (PH70635); `TERM(SOURCELINE)` (PH72005). `cjbuild` no longer prefixes "LIB" to a DLL written to a data set (Migration Guide p. 189).
+
+Reserved words, 6.4 against 6.5:
+
+- **The table of reserved words did not change.** The 61 potential reserved words and the 52 standard-only words of the 6.4 Language Reference (SC27-8713-03, Table 83, pp. 761-778) are the same as on the 6.5 page "Reserved words" (read with a web fetch). In the Japanese 6.5 Language Reference (pp. 773-787) the rows read have the same columns; the 49 rows whose word was printed in a font that pdftotext does not read without the CMap are as many as the words of 6.4 it lacks.
+- **`TYPEDEF` stays a potential reserved word** in 6.5, though 6.5 has the clause: Japanese Language Reference p. 786, the page online, and the Migration Guide, where `TYPEDEF` and `::` are RFD, "reserved for future development" (Appendix B, pp. 295 and 298). `TYPE`, `OPTIONAL` and `OMITTED` were reserved in 6.4 already. `STRONG` is not in the table.
+- **Context-sensitive words.** 6.4 (Table 84, p. 779) has 18. The Japanese 6.5 edition (p. 788) adds `IGNORING` (`JSON PARSE`); the page online adds `CODEPAGE` (`ENCODING` phrase) and `STRONG` (`TYPEDEF` clause) too. `CODEPAGE` and `IGNORING` are in the syntax of the 6.4 edition already, without being listed.
+
+Searched without a result: the English 6.5 Language Reference at the addresses above and in the Wayback Machine under the locales en, de, zh, es, it, ko, pt-br and zh-tw (for fr the archive was offline).
+
+<a id="national-items-of-other-dialects"></a>
+
+## Other dialects: national, DBCS and PIC U items (T0042, 2026-12-23)
+
+The manuals of NetCOBOL, COBOL2002, ILE COBOL, ACUCOBOL-GT, RM/COBOL, the ISO drafts and Enterprise COBOL 6.4 answer which encoding national, DBCS and `PIC U` items take; the conclusions are in [compatibility.md](compatibility.md#national-and-dbcs-items-of-other-dialects). Two points stay unclear.
+
+- **Read in `reference/`, with an answer.**
+  - NetCOBOL: Language Reference 12.2 (B1WD-3477-04ENZ0), 1.2.3.4, 1.2.4, 4.2.3.4, 5.4.4, 5.4.9 and 6.3.4; User's Guide V13.0 Windows (B1WD-3698-01Z0), 6.2.3, 6.2.4, 6.3, A.3.14, A.3.36, A.3.42 and M.4.1.
+  - COBOL2002: 言語 拡張仕様編 04-70 (3021-3-605-60), 1.2, 1.2.1, table 1-1, 1.6.4, 1.6.5, 24.3.5 and 25.5.1; 使用の手引 手引編 (3021-3-602-50), chapter 27.
+  - ILE COBOL Language Reference 7.3 (SC09-2539-09), pp. 7–11, 34, 180, 186 and 240.
+  - ACUCOBOL-GT 8.1.3 Reference Manual (p. 5-52) and Appendices (B-10, B-11, H-44, H-107); release notes of extend 9.0 to 10.2 (ECN-4363 of 10.1).
+  - RM/COBOL 12 Language Reference (pp. 124, 140) and User's Guide (p. 374).
+  - ISO/IEC FCD 1989:2001 and CD 1.2 of 2009, 8.1.1.
+  - Enterprise COBOL 6.4 Language Reference, pp. 7–8, and Programming Guide, CODEPAGE, pp. 353–354; for the refusal of `PIC U` (T0333) the Language Reference, pp. 176 (4 bytes a character), 195 (`DYNAMIC LENGTH`) and 207 (`BYTE-LENGTH`).
+  - ANSI X3.23-1985 (FIPS PUB 21-2), 5.9.4, p. VI-29: five categories of data, none national (T0333).
+- **Downloaded.** NetCOBOL V12.2 User's Guide Linux(64), J2UL-2305-03Z0, from resources.global.fujitsu (200, a PDF), for the default of `ENCODE` on Linux; saved as `reference/fujitsu/j2ul-2305-03z0.pdf`. The same file at software.fujitsu.com and www.fujitsu.com/jp answered with a Vercel security checkpoint page instead of the PDF, and the Wayback Machine had no capture (`2024id_`).
+- **Searched without a result.**
+  - ACUCOBOL-GT: the 8.1.3 Reference Manual and Appendices for "national", "PIC N", "DBCS", "double-byte", "UTF-16": no national item. extend-acucobol 9.2.5 pages at www.microfocus.com (BKRFRFDATAS043, BKUSUSCOMPUS2.2.10) redirected and then answered "Access Denied"; a web search found no page of docs.rocketsoftware.com on national items of ACUCOBOL-GT.
+  - RM/COBOL 12: Language Reference and User's Guide for "national", "PIC N", "unicode", "UTF-16": only the terminal DBCS of TERM-ATTR.
+  - COBOL2002: the national space without `-UniObjGen` and without `-JPN,V3JPNSpace` is given only by the example in 24.3.5, under an option that also names `-CompatiV3`; 1.2.1 and table 1-1 give it only for `-UniObjGen`. The encoding of `PIC N` in the EUC environment of AIX is not given (25.5.1 lists only functions). The 標準仕様編 is not in `reference/` (see [Hitachi: 標準仕様編](#hitachi-functions) above).
+  - Hitachi and Fujitsu: no `PIC U` in any of their manuals in `reference/`.
+
+<a id="ja16sjis-round-trip"></a>
+
+## Pro\*COBOL: the codes of JA16SJIS where tables of Shift-JIS differ, and bytes which are none (T0328, 2026-12-23)
+
+At a database in JA16SJIS with NLS_LANG in JA16SJIS, Oracle keeps every byte, also those which are no character, and `run` and compiled do the same; Java gets what the server converts to UTF-8, so it refuses what it cannot know, but it cannot see a first byte dropped at the end of a text.
+
+- Searched first, Database Globalization Support Guide 19 (E96349-17), saved in `reference/oracle/dl-nls/`:
+  - Table A-4 "Recommended ASCII Database Character Sets" (GUID-9529D1B5): JA16SJIS is "Shift-JIS 16-bit Japanese", MB, ASCII, UDC; JA16SJISTILDE "The same as JA16SJIS except for the way that the wave dash and the tilde are mapped to and from Unicode". The 23 guide says the same.
+  - "Character Sets" of Appendix A (GUID-344E34CA): "Oracle Database does not document individual code page layouts"; the repertoire and code points are in Oracle Locale Builder. So the mapping of X'815F', X'817C', X'8191', X'8192' and X'81CA' is not in any guide; it was measured (`sql/nls.rs`, T0251).
+  - "Character Sets with User-Defined Characters" (GUID-EB114CE0): Shift-JIS has 1880 code points for user-defined characters, X'F040' to X'F9FC' (Table 12-1), and JA16SJIS has 1880 (Table 12-2); "User-Defined Character Cross-References Between Character Sets" (GUID-F40ADCD2): "the Shift-JIS UDC value F040 and the IBM Host UDC value 6941 are mapped to the same Unicode PUA value E000".
+  - "Data Conversion for Thin Drivers", Table 7-6 (Programming with Unicode, GUID-B53EF51C): for CHAR data of a database whose set is not US7ASCII, WE8ISO8859P1, WE8DEC or WE8MSWIN1252, "conversion between the UTF-16 encoding of a Java string and UTF-8 happens in the thin driver. Then, conversion between UTF-8 and the database character set happens in the database server."
+- Measured on Oracle AI Database Free 23.26.4 in JA16SJIS (port 1522 of `tools/oracle-db.sh`), each code put in by `UTL_RAW.CAST_TO_VARCHAR2` and from a host variable, then fetched (tests/oracle-sjis `round-*`, `invalid-*`):
+
+| Bytes | Stored | `run`, compiled | JDBC getString | Java |
+| --- | --- | --- | --- | --- |
+| 8160 815F 817C 8191 8192 | the same | the same | U+301C U+FF3C U+FF0D U+FFE0 U+FFE1 | the same bytes |
+| F040 F9FC | the same | the same | U+E000 U+E757 | the same bytes |
+| 81CA | 81CA | 81CA | U+FFE2 | refused: also X'EEF9', X'FA54' |
+| 8540 | 8540 | 8540 | U+FFFD U+0040 | refused |
+| 81AD | 81AD | 81AD | U+FFFD | refused |
+| 8220 | 8220; 82 from a host variable, which strips the blank (PICX=VARCHAR2) | the same | U+FFFD | refused |
+| EAA7 | EAA7 | EAA7 | U+4953 | refused |
+| 4182 | 4182 | 4182 | U+0041 | X'4120': not yet |
+| 82 | 82 | 82 | NULL | not yet |
+
+- The characters which JDBC gets are those of `sql/nls.rs`, which were taken by UTL_I18N: CP932 and JA16SJIS agree on all codes tested but X'8160'.
+- The defect: the server drops a first byte of JA16SJIS at the end of a text when it converts to UTF-8, and gives NULL for one alone. Java cannot see it in the value it gets, so `invalid-4182` and `invalid-82` are in `JAVA_NOT_YET` of tests/oracle_sjis.rs until a way is decided (T0328).
+- Tests: `two_codes_of_one_character_in_ja16sjis` and `jdbc_gets_what_the_server_converts_guid_b53ef51c` (apps/cobaltite-cli tests/oracle_sjis.rs).
+
+<a id="hitachi-call-constants"></a>
+
+## Hitachi COBOL2002: constants as arguments of CALL (T0024, 2026-12-23)
+
+The CALL statement of the 標準仕様編 (10.8.4) is still not to be had, but 25.4.5 of the 拡張仕様編 says which constants CALL takes: `BY CONTENT` and `BY VALUE`, not `BY REFERENCE`, and `NULL` only `BY VALUE`. The earlier reading, constants only `BY VALUE` and no `NULL` (16.3.2), was wrong. Conclusion: [compatibility.md](compatibility.md#constants-as-arguments-of-call-in-cobol2002).
+
+- **Found.**
+  - 言語 拡張仕様編 of 04-70 (3021-3-605-60), 25.4.5 "CALL 文の引数指定の拡張", p. 502: `定数3` under `BY CONTENT`, `定数4` under `BY VALUE` in the format; syntax rule 1 "定数 3，定数 4 は，英数字定数，小数点のない 9 けた以内の数字定数，浮動小数点数字定数，および表意定数 ZERO でなければならない。ただし，定数 4 には表意定数 NULL も指定できる"; general rule 3: `定数3` is received `[BY REFERENCE]`, "(a) 英数字定数：指定した定数と同じ長さの項目 (b) 数字定数／表意定数 ZERO：4 バイトの 2 進項目 (c) 浮動小数点定数：USAGE COMP-2 の項目". It refers to "標準仕様編 10.8.4 CALL 文".
+  - The same text in 25.4.5 of 3021-3-605-40 (p. 426) and -50 (p. 503), 26.4.5 of 3020-3-D45-Q0 (2017; PDF and HTML page GD450550 with figure ZU352700.GIF) and 24.4.5 of 3020-3-D45-J0 (2013; HTML page GD450532, the same figure redrawn).
+  - 25.1.4 表意定数（POINTER 項目）, general rule 1 (e): NULL can be written as "CALL 文，INVOKE 文の BY VALUE に指定する定数" (04-70 p. 484; 26.1.4 of -Q0, GD450535; 24.1.4 of -J0, GD450517).
+  - 使用の手引 手引編 3021-3-602-50, 17.1.3 (2) "CALL 文での定数指定の引数", pp. 345-346, the same in -30 and -40: "数字定数，および ZERO は 4 バイトの 2 進形式", "浮動小数点数字定数は，倍精度浮動小数点形式", "AIX(32)，Linux(x86)の場合，NULL はポインタ（4 バイト 2 進形式）", "AIX(64)，Linux(x64)の場合，NULL はポインタ（8 バイト 2 進形式）"; table 17-1 says which receiving items each constant may have, `NULL` index, address and pointer items. It speaks of `BY VALUE` only and names no Windows size for `NULL`.
+  - The other pages of 3020-3-D45-Q0 which name 10.8.4 add only: floating-point items in USING (6.8.2 (3)), items of 19 to 38 digits (21.9.5, 21.11.2), dynamic-length items (22.6.2), OLE objects (18.4 (2)), program names (26.1.6), `NULL` (26.1.4) and constants with leading underscores under `-UscoreStart` (26.4.6). 使用の手引 cites 10.8.4 (3) only for exceptions in CALL.
+- **Searched without a result**, for 10.8.4 itself:
+  - `reference/hitachi/` (the seven COBOL2002 PDFs), all text, for "10.8.4": only the references above.
+  - Web searches, 2026-12-23: "COBOL2002 言語 標準仕様編 CALL文 10.8.4", "site:itpfdoc.hitachi.co.jp COBOL2002 CALL文 BY CONTENT 定数", "\"標準仕様編\" COBOL2002 日立 CALL文 PDF", "日立 COBOL85 言語 マニュアル CALL文 itpfdoc", "itpfdoc.hitachi.co.jp manuals link cobol_CDRM": only editions of the 拡張仕様編, 使用の手引 and ユーザーズガイド.
+  - https://itpfdoc.hitachi.co.jp/manuals/link/cobol_CDRM3203A0/, the files of a CD-ROM: only `WUSERS2/c3D4290.PDF` (使用の手引 手引編 3000-3-D42-90, 2011, UNIX; its text layer has no usable Japanese) is known; the folder answers 302 to a listing which answers 401. Guessed names (`WUSERS1`, `WUSERS3`, `WLANG`, `WSTD`, `WEXT`, `WGRAM`, `WREF` and others, with `c3D40`…`c3D45` + `90`): 404. Wayback CDX for `itpfdoc.hitachi.co.jp/manuals/link/`: only that PDF and `WUSERS2.epub` under `cobol_CDRM3203A0`.
+  - PDFs of 3000-3-D40, D41, D43 and D44 (editions 10 to 90 and A0 to M0) under https://itpfdoc.hitachi.co.jp/manuals/3000/: 404.
+  - The searches of 2026-12-17 and -18 for 標準仕様編 ([hitachi-functions](#hitachi-functions)) were not repeated.
+- **Downloaded.** `reference/hitachi/3020-3-d45-j0/` and `3020-3-d45-q0/`: the HTML pages above with their figures and the contents page GD450001.
+- **What this means for Cobaltite.** `calls.numeric-literals = "hitachi"` refuses a constant `BY CONTENT`, and `calls.null-arguments = "refused"` refuses `NULL` `BY VALUE`, both with 16.3.2 as the reason. The manual allows both; until they are done they stay refused, and their messages are to name 25.4.5 instead of 16.3.2 (task T0024, [todo.md](todo.md#calls)).
+
+<a id="ibm-numcheck-arith-extend-gnucobol-callfh-remove"></a>
+
+## IBM NUMCHECK with ABD and ARITH(EXTEND) floating point, GnuCOBOL CALLFH and REMOVE (T0047, 2026-12-23)
+
+`NUMCHECK` with `ABD` stays refused, for binary and for zoned or packed items; floating point with `ARITH(EXTEND)` is executed only where the manual makes it that of `ARITH(COMPAT)`. For GnuCOBOL, `CALLFH` alone and `CALLFH"EXTFH"` are accepted, other handlers and `REMOVE` stay refused ([compatibility.md](compatibility.md#options-in-the-source)).
+
+- **NUMCHECK, what is told.** Programming Guide of 6.4 (SC27-8714-03), "NUMCHECK", pp. 388-392: checks of "sending data items", before the data is used in each statement; ZON, PAC, BIN (code "similar to ON SIZE ERROR", not COMP-5), ALPHNUM, LAX, MSG and ABD; checks found invalid at compile time give "a compile-time error-level message" and "the check is removed regardless of whether MSG or ABD is in effect"; "There may be fewer messages at higher OPT levels" (p. 389). "Checking for incompatible data", pp. 53-54: the class test also checks signs against NUMPROC.
+- **NUMCHECK, Migration Guide of 6.4 (GC27-8715-03).** p. xl (changes of 6.3): "invalid data found at compile time will produce a compile-time error message and the check will be removed"; p. 172, the same; PH08642 on p. xli (redundant checks removed, some done at compile time), PH11667 (BIN with TRUNC(BIN)). The IGZ message of the abend is not named.
+- **NUMCHECK, not told.** Whether a subscript, a reference modifier, an operand of DISPLAY or of a comparison, the object of OCCURS DEPENDING ON, PERFORM TIMES or VARYING, SET or GO TO DEPENDING ON is a "sending data item"; which checks the compiler finds at compile time and removes. Searched: the Programming Guides of 6.4 and 6.2 (SC27-8714-01), the Language Reference of 6.4 (no NUMCHECK), the Migration Guides of 6.4 and 6.5 (GC27-8715-04), the Performance Tuning Guide of 6.4 (SC27-9202-02, p. 22: "IS NUMERIC class tests ... whenever a numeric data item is used as a sender").
+- **ARITH(EXTEND), what is told.** Programming Guide of 6.4, pp. 794-800, "Intermediate results and arithmetic precision" and "Floating-point data and intermediate results": in extended mode single precision "if all receivers and operands are COMP-1 data items and the expression contains no multiplication or exponentiation operations", long precision if they are COMP-1 or COMP-2 with at least one COMP-2 and no such operations, "in all other cases, extended precision"; in compatibility mode single precision on the same condition and long precision otherwise. So those two cases are computed alike with either option, which Cobaltite executes.
+- **ARITH(EXTEND), not told.** How many hexadecimal digits each extended-precision operation keeps and how it rounds to them; how many digits a fixed-point receiver gets ("Conversions and precision" has 9 for COMP-1 and 18 for COMP-2 only); the results of the floating-point functions in extended precision. Searched as above; the Principles of Operation (SA22-7832-13) describes the instructions, not which ones the compiler uses.
+- **GnuCOBOL CALLFH, measured with cobc 3.2** (Windows MSYS2 build): `cobc -C` with `$SET CALLFH`, `CALLFH"EXTFH"`, `CALLFH(EXTFH)`, `CALL-FH "EXTFH"` and `>>SET CALLFH"EXTFH"` generates no `cob_extfh_*` call, as without it, and so does `-fcallfh=EXTFH`; `CALLFH"MYFH"` and `CALLFH"extfh"` call that program for each OPEN, WRITE, READ and CLOSE (`cob_extfh_open (MYFH, …)`), and linking fails without it. `NOCALLFH` does not undo an earlier handler. The GnuCOBOL 3.2 manual has only "-fcallfh=name specifies name to be used for I/O as external provided EXTFH interface module"; the test suite (`run_file.at`) compiles with `-fcallfh=EXTFH` "back to our own EXTFH entry point" and with a C handler `TSTFH`.
+- **GnuCOBOL REMOVE, measured with cobc 3.2.** Any `$SET REMOVE` ("TITLE", (TITLE), a word which is not reserved; `-std=default`, `mf`, `ibm`) ends cobc with status 127 and no message on Windows, and with "unknown (signal)" and a floating point exception on Linux (EC2 build). The manual does not describe REMOVE (only `-fno-reserved=word`); `syn_misc.at` calls the form valid, in a test whose compile fails for other lines.
+
+<a id="jdbc-stored-bytes-ja16sjis"></a>
+
+## Pro\*COBOL in Java: a JDBC way to the stored bytes of CHAR data at a JA16SJIS database (T0334, 2026-12-23)
+
+No setting of the thin driver gives the stored bytes of CHAR data at a JA16SJIS database. The server can give them: `UTL_RAW.CAST_TO_RAW` around each CHAR and VARCHAR2 column of the query returns every stored byte, X'4182', X'82' and X'8790' included.
+
+- Searched, Oracle Database JDBC Developer's Guide 19:
+  - 21.2.3 "About Defining Column Types", Table 21-1 (GUID-4E1011BD): a CHAR or VARCHAR2 column can be defined as CHAR or VARCHAR only, not as a binary type. `defineColumnType` is deprecated since 12.1.
+  - 19 "Globalization Support" (GUID-CE02B998) and 4.4.3 "Class oracle.sql.CHAR" (GUID-CFA6BCB6), already in `reference/oracle/jdbc-19-developers-guide/`: no property that sets the character set of the client.
+  - The Javadoc of `oracle.jdbc.OracleConnection`, 19 and 23: no documented property for the character set of the client. The class has the property `JDBCDriverCharSetId`, which is not in the Javadoc.
+- Searched for the server side: PL/SQL Packages and Types Reference 19, UTL_RAW, "CAST_TO_RAW Function" (GUID-E837A246): "The data itself is not modified in any way, but its datatype is recast to a RAW datatype". Also SQL Language Reference 19:
+  - DUMP (GUID-A05793C9): `start_position` and `length` select bytes of the internal representation.
+  - SUBSTR (GUID-C8A20B57): SUBSTRB counts bytes.
+  - SELECT (GUID-CFA006CA): `subquery_factoring_clause` with a list of column aliases.
+- Measured on Oracle AI Database Free 23.26.4 in JA16SJIS (port 1522), with ojdbc11 23.26.4, without and with orai18n.jar:
+
+| Way | X'4182' | X'82' | X'8790' |
+| --- | --- | --- | --- |
+| getBytes, getBinaryStream, getAsciiStream | 41 | NULL | E28992 (UTF-8) |
+| defineColumnType VARBINARY, BINARY, RAW | 41 | NULL | E28992 |
+| property `JDBCDriverCharSetId=832` | ORA-17056 without orai18n.jar; 41 with it | | |
+| `UTL_RAW.CAST_TO_RAW(col)` | 4182 | 82 | 8790 |
+| `UTL_I18N.STRING_TO_RAW(col)`, `DUMP(col, 16)` | 4182 | 82 | 8790 |
+
+- Limits of the server route, measured:
+  - A RAW has at most 2000 bytes in SQL: CAST_TO_RAW of a longer value is ORA-06502, and so is UTL_RAW.SUBSTR over it.
+  - SUBSTRB turns half a character at either end into a blank, so the value cannot be cut in pieces with it: X'8790' across byte 2000 comes back as X'20' twice.
+  - `DUMP(col, 16, start, length)` gives exact bytes. Its text is cut silently at 3996 characters, so at most about 1300 bytes per call. A start beyond the end gives NULL.
+  - A CHAR column comes with its blanks, NULL stays NULL, and a NUMBER becomes its text.
+- A query of unknown columns can be wrapped as `WITH W (C1, …, Cn) AS (<query>) SELECT …, UTL_RAW.CAST_TO_RAW(Ci), … FROM W`. Its columns come from `getMetaData` before execution, as the runtime already does for DATE and RAW. Measured:
+  - It works with two columns of one name, `SELECT *`, a WITH of the query's own, UNION ALL, ORDER BY (the rows keep the order), FETCH FIRST, and bind variables.
+  - FOR UPDATE inside the WITH is ORA-00907. After the outer query it works.
+- Blocks, RETURNING and sending, measured:
+  - `RETURNING UTL_RAW.CAST_TO_RAW(col) INTO ?` gives the bytes; so does CAST_TO_RAW inside a block.
+  - An OUT bind of a VARCHAR2 registered as VARBINARY is read as hexadecimal (ORA-06502).
+  - Bytes sent with `setBytes` to `UTL_RAW.CAST_TO_VARCHAR2(?)` are stored unchanged: X'8790', X'4182' and X'82'.
+- Test: `jdbc_gets_the_stored_bytes_from_the_server_only_guid_e837a246` (apps/cobaltite-cli tests/oracle_sjis.rs, probe tests/jdbc/SjisRaw.java). The Java runtime does not use this route yet (T0334).
+
+<a id="ja16sjis-first-byte"></a>
+
+## Pro\*COBOL: a first byte of JA16SJIS without its second (T0335, 2026-12-23)
+
+Oracle converts a first byte of JA16SJIS which has no second byte by one rule for all 55 first bytes: before a byte which cannot follow it both are one U+FFFD, at the end of the text it is dropped, alone the text is NULL. `sql/nls.rs` does the same, but refuses one alone and one before blanks at the end.
+
+- Searched first: the Database Globalization Support Guide 19 says nothing of bytes which are no character of a multibyte set, and Oracle "does not document individual code page layouts" (GUID-344E34CA). `sql/nls.rs` took the mappings with UTL_I18N (T0251), which gives an error for a first byte at the end, so it refused it as not known.
+- T0328 measured the conversion of the server to UTF-8 for the JDBC thin driver at the database in JA16SJIS (Table 7-6, GUID-B53EF51C): X'4182' is A, X'82' NULL, X'8220' one U+FFFD ([above](#ja16sjis-round-trip)).
+- Measured here what Pro\*COBOL gets: OCI with NLS_LANG in JA16SJIS sends host variables to Oracle AI Database Free 23.26.4 in AL32UTF8 (port 1521 of `tools/oracle-db.sh`), and the stored bytes are read with RAWTOHEX (tests/oracle `sjisend`, `sjislead`, `sjiscut`):
+
+| Bytes of the host variable | Stored | For |
+| --- | --- | --- |
+| X'41' and a first byte | 41 | each of the 55 first bytes |
+| a first byte, a byte X'00' to X'3F', X'7F', X'FD' to X'FF', and A | EFBFBD41 | all 3740 (55 × 68) |
+| X'85', X'86', X'EB', X'EC' or X'EF', which are no character of their own, such a byte, and A | EFBFBD, the byte (EFBFBD for X'FD' to X'FF'), 41 | all 340 |
+| X'82' in `PIC X(1)` | NULL | |
+| X'8220' in `PIC X(2)` | NULL: the blank is taken away first (PICX=VARCHAR2, 10.2, 14-25), then X'82' is dropped | |
+| X'82A082' | E38182 | also from a block of PL/SQL |
+
+- Refused in `sql/nls.rs`, with these measurements in the message: a first byte alone, which a database of the set of NLS_LANG keeps (GUID-372A5104) while there is no character before it to tell which bytes change; and one before blanks at the end, as Pro\*COBOL takes the blanks of `PIC X` away before it sends, and Cobaltite reads the characters first (`host_text` of sql.rs), so that the two rules would give U+FFFD where Oracle has NULL.
+- Not measured: JA16EUC, which stays refused (GUID-344E34CA); the interpreter of PL/SQL refuses U+FFFD in any text (sql/interpreted.rs), so `sjislead` runs only with the database.
+- Tests: `a_first_byte_without_its_second_t0335` (sql/nls.rs); tests/oracle `sjisend` with `sjisend.interpreter`, `sjislead`, `sjiscut`.

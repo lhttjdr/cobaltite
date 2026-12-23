@@ -1,0 +1,25 @@
+format = 1
+# What Oracle Database Free gave to picn-receive.cbl, as answers: it does the same with them.
+environment = { NLS_LANG = "JAPANESE_JAPAN.JA16SJIS", NLS_NCHAR = "AL16UTF16" }
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = '''SELECT TO_CHAR(UNISTR('\00E9\D83D\DE00')) INTO :TXT FROM DUAL'''
+rows = [["\u00E9\U0001F600"]]
+
+[[sql]]
+statement = '''SELECT TO_CHAR(UNISTR('\0101\00E9')), 'AB' FROM DUAL'''
+rows = []
+
+[[sql]]
+statement = "FETCH C1 INTO :TXT, :OUT"
+rows = [["\u0101\u00E9", "AB"]]
+
+[[sql]]
+statement = '''SELECT V INTO :TXT FROM CBL_PICNC'''
+rows = [["\u00E9\U0001F600"]]
+
+[[sql]]
+statement = "INSERT INTO CBL_PICNR ..."
+rows = [["\u00E9"]]
+row-count = 1

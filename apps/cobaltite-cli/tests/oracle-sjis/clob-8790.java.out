@@ -1,5 +1,3 @@
 SQLCODE        0
-SQLCODE        0
-STORED 81E0
 --- refused
-not supported: what the database has for :BACK: U+2252, which it has at X'81E0', X'8790', and Cobaltite gets only the character
+not supported: the bytes X'8790' in TXT, which JA16SJIS reads as U+2252, which Cobaltite sends, and which the database stores as X'81E0'

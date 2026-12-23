@@ -46,6 +46,7 @@ mod syntax;
 mod texts;
 mod types;
 mod uses;
+mod xml_syntax;
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -416,7 +417,7 @@ pub struct File {
     pub name_node: Rc<Tree>,
     /// The SELECT statement.
     pub select: Option<Rc<Tree>>,
-    /// The FD or SD entry.
+    /// The FD, SD or XD entry.
     pub description: Option<Rc<Tree>>,
     pub is_sort_file: bool,
     pub global: bool,
@@ -806,6 +807,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
         constant_expressions::after_layout(p);
     }
     resolve::references(&mut model, options);
+    xml_syntax::check(&mut model, tree);
     // Pro*COBOL: WHENEVER holds to the end of the source file, across program units (G 8-15, E-69).
     let whenevers = options.pro_cobol.then(|| pro_cobol::whenevers(tree));
     for p in &mut model.programs {

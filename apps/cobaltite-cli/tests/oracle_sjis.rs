@@ -16,14 +16,22 @@
 //!   the bytes are kept, X'8790' as X'8790'. A CLOB column is the exception: it stores U+2252,
 //!   which comes back as X'81E0' in `run` and compiled (measured with Oracle Free 23.26.4; the
 //!   Globalization Support Guide 19, "Programming with Unicode", says of NCLOB that it is kept in
-//!   a form compatible with UCS-2 and converted); Java refuses to fetch it, as it gets only the
-//!   character from JDBC (T0314).
+//!   a form compatible with UCS-2 and converted); Java gets the character from JDBC and gives
+//!   X'81E0' too, as for an NVARCHAR2 (`held-8790`, T0323). A message whose X'8790' comes
+//!   after the 70 bytes of SQLERRMC is not refused in Java (`glm-long`).
 //! - Text of statements, static (from the source in Shift_JIS) and dynamic: X'8790' is sent and
 //!   kept; two codes of one character in one text are refused (docs/input.md, "The same
 //!   character set as the database"). Java refuses a text with such a code (`codesKept`).
 //! - A block of PL/SQL gets the bytes of its host variables; Java refuses them, as it sends them
 //!   as characters, naming the first which would change, as `run` does with the interpreter of
 //!   PL/SQL (`block_with_the_interpreter_names_the_first_host_variable`).
+//! - The codes where tables of Shift-JIS differ (`round-*`: the wave dash X'8160', X'815F',
+//!   X'817C', X'8191', X'8192', X'81CA', the characters of users X'F040' and X'F9FC'), and
+//!   bytes which are no character (`invalid-*`), put in by SQL (UTL_RAW) and from a host
+//!   variable: `run` and compiled keep the bytes of each, as the database does. Java, which
+//!   gets what the server converts to UTF-8 (`jdbc_gets_what_the_server_converts_guid_b53ef51c`),
+//!   does the same for those of one character and refuses the others: X'81CA' (U+FFE2 is X'EEF9'
+//!   and X'FA54' too), U+FFFD, the characters of X'EAA5' to X'EAFC'.
 //!
 //! The database is that of COBALTITE_ORACLE_JA16SJIS, such as `//localhost:1522/FREEPDB1`, with
 //! the user COBALTITE and the password COBALTITE, as `COBALTITE_ORACLE_CHARSET=JA16SJIS
@@ -46,7 +54,20 @@ const PROGRAMS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/oracle-sjis")
 const NLS_LANG: &str = "JAPANESE_JAPAN.JA16SJIS";
 
 /// How many programs `tests/oracle-sjis` has.
-const PROGRAM_COUNT: usize = 15;
+const PROGRAM_COUNT: usize = 33;
+
+/// The programs which Java does not do yet, with why: the conversion of the server to UTF-8,
+/// which the thin driver gets (Database Globalization Support Guide 19, Table 7-6,
+/// GUID-B53EF51C), drops a first byte of JA16SJIS at the end of a text, so that Java gets X'4182'
+/// as A, and X'82' alone as NULL, and cannot see it, while the database keeps the bytes (T0328).
+/// The server gives the bytes by UTL_RAW.CAST_TO_RAW, which the runtime does not use yet
+/// (`jdbc_gets_the_stored_bytes_from_the_server_only_guid_e837a246`, T0334).
+const JAVA_NOT_YET: &[(&str, &str)] = &[
+    ("invalid-4182", DROPPED),
+    ("invalid-82", DROPPED),
+];
+
+const DROPPED: &str = "the thin driver gets the text without a first byte at its end, which Java cannot see (GUID-B53EF51C)";
 
 fn shown(o: &Output) -> String {
     format!("exit {:?}\n--- out\n{}--- errors\n{}", o.status.code(), String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))
@@ -86,34 +107,15 @@ fn args(name: &str) -> Vec<String> {
     }
 }
 
-/// The programs whose host variables the Java runtime binds as an oracle.sql.CHAR of JA16SJIS
-/// (`CobolDatabase.setChars`, T0292), which the Oracle JDBC driver has only with orai18n.jar on
-/// the class path (JDBC Developer's Guide 19, "Globalization Support", GUID-CE02B998): without it
-/// Java refuses them with a message which names orai18n.jar (`CobolDatabase.withoutOrai18n`).
-const NEED_ORAI18N: &[&str] = &["bind-81e0", "bind-8790", "bind-ed40", "bind-fa5c", "clob-8790", "returning-8790", "table-8790"];
-
-/// Why the JDBC driver cannot keep the bytes at this database.
-const CONVERTED: &str = "the JDBC driver converts the bytes at a database in JA16SJIS (jdbc_converts_the_bytes_in_ja16sjis_guid_cfa6bcb6)";
-
-/// The programs which Java does not do yet as it should, with why; without orai18n.jar those of
-/// [`NEED_ORAI18N`] are refused, as they should be, and the others are not run. The
-/// Java runtime sends the bytes of host variables as an oracle.sql.CHAR and gets those of columns
-/// by getBytes (T0292, T0314), which keeps them at a database in AL32UTF8 but not in JA16SJIS:
-/// there it stores other bytes, gets UTF-8, and has messages and names as characters, so it does
-/// other than `run` without saying so, where it has to refuse as long as JDBC cannot keep them
-/// (docs/java.md, "A database through JDBC").
-const JAVA_NOT_YET: &[(&str, &str)] = &[
-    ("bind-81e0", CONVERTED),
-    ("bind-8790", CONVERTED),
-    ("bind-ed40", CONVERTED),
-    ("bind-fa5c", CONVERTED),
-    ("returning-8790", CONVERTED),
-    ("table-8790", CONVERTED),
-    ("stored-8790", CONVERTED),
-    ("stored-ed40", CONVERTED),
-    ("glm-8790", "the message of the database comes from JDBC as characters, which Java gives SQLERRMC and SQLGLM in X'81E0'"),
-    ("name-8790", "the name of a column comes from JDBC as characters, which Java gives the descriptor in X'81E0'"),
-];
+/// The Java runtime, at this database: the JDBC driver keeps no bytes of CHAR data in JA16SJIS
+/// (`jdbc_converts_the_bytes_in_ja16sjis_guid_cfa6bcb6`), so the runtime sends and gets texts as
+/// characters there, not as an oracle.sql.CHAR (`CobolDatabase.DRIVER_KEEPS`), and refuses where
+/// their bytes would change or are not known: a host variable whose code is not the one which its
+/// character goes back to (X'8790', X'ED40'), and a character of more than one code in a column,
+/// a message (SQLERRMC, SQLGLM) or the name of a column (`CobolSql.charactersOfTheDatabase`). So
+/// each program does what `run` does or is refused (`<name>.java.out`), with orai18n.jar and
+/// without it alike, as no oracle.sql.CHAR of JA16SJIS is made (docs/java.md, "A database
+/// through JDBC").
 
 /// The program `name` translated to Java and compiled by javac into `folder`: the class with main.
 fn in_java(name: &str, source: &Path, folder: &Path) -> Result<String, String> {
@@ -157,7 +159,7 @@ fn java(main: &str, folder: &Path, jars: &[PathBuf], input: &Path, log: &Path, w
 /// it refuses what `run` executes, and asks the database what `run` asks through ODPI-C, as both
 /// write it into their log of the database (COBALTITE_DATABASE_LOG, cobaltite.database.log); a
 /// refused program what it asked before it was refused. Java runs with orai18n.jar
-/// ([`jdbc::ORAI18N_URL`]) and without it, when the programs of [`NEED_ORAI18N`] are refused.
+/// ([`jdbc::ORAI18N_URL`]) and without it, alike.
 #[test]
 #[ignore = "needs an Oracle database in JA16SJIS: set COBALTITE_ORACLE_JA16SJIS, see tools/oracle-db.sh"]
 fn two_codes_of_one_character_in_ja16sjis() {
@@ -170,12 +172,13 @@ fn two_codes_of_one_character_in_ja16sjis() {
     let options = native::options().unwrap_or_else(|why| panic!("{why}"));
     let (ojdbc, orai18n) = (jdbc::ojdbc(), jdbc::orai18n());
     let database = work.join("database.toml");
-    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"{NLS_LANG}\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    // NLS_NCHAR in AL16UTF16, as PIC N holds UTF-16 (picn-8790; Pro*COBOL Programmer's Guide 12.2, 4-33, 4-34).
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"{NLS_LANG}\", NLS_NCHAR = \"AL16UTF16\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
     let mut names: Vec<String> = fs::read_dir(PROGRAMS).unwrap().flatten().filter_map(|e| e.file_name().to_str()?.strip_suffix(".cbl").map(String::from)).collect();
     names.sort();
     assert_eq!(names.len(), PROGRAM_COUNT, "the programs of tests/oracle-sjis: {names:?}");
-    for name in NEED_ORAI18N.iter().chain(JAVA_NOT_YET.iter().map(|(n, _)| n)) {
-        assert!(names.iter().any(|n| n == name), "{name} of NEED_ORAI18N or JAVA_NOT_YET is no program of tests/oracle-sjis");
+    for (name, _) in JAVA_NOT_YET {
+        assert!(names.iter().any(|n| n == name), "{name} of JAVA_NOT_YET is no program of tests/oracle-sjis");
     }
     let mut wrong = Vec::new();
     for name in &names {
@@ -201,34 +204,26 @@ fn two_codes_of_one_character_in_ja16sjis() {
                 continue;
             }
         };
-        let in_java = if Path::new(PROGRAMS).join(format!("{name}.java.out")).exists() { expected(name, "java.out") } else { e };
-        let not_yet = JAVA_NOT_YET.iter().find(|(n, _)| *n == name.as_str());
-        let theirs = work.join(format!("{name}-jdbc.log"));
-        if let Some((_, why)) = not_yet {
+        if let Some((_, why)) = JAVA_NOT_YET.iter().find(|(n, _)| *n == name.as_str()) {
             eprintln!("not yet in Java: {name}: {why}");
-        } else {
-            let o = java(&main, &folder, &[ojdbc.clone(), orai18n.clone()], &database, &theirs, &work);
-            wrong.extend(differs(name, "in Java", &o, &in_java));
-            let (sent, sent_by_java) = (fs::read_to_string(&ours).unwrap_or_default(), fs::read_to_string(&theirs).unwrap_or_default());
-            let compared = match in_java.refused {
-                Some(_) => sent.lines().take(sent_by_java.lines().count()).eq(sent_by_java.lines()),
-                None => sent == sent_by_java,
-            };
-            if !compared {
-                let first = sent.lines().zip(sent_by_java.lines()).position(|(a, b)| a != b).unwrap_or_else(|| sent.lines().count().min(sent_by_java.lines().count()));
-                let line = |t: &str| t.lines().nth(first).unwrap_or("(nothing)").to_string();
-                wrong.push(format!("{name}: Java sends the database otherwise than ODPI-C, first in line {}:\n  ODPI-C {}\n  JDBC   {}", first + 1, line(&sent), line(&sent_by_java)));
-            }
+            continue;
+        }
+        let in_java = if Path::new(PROGRAMS).join(format!("{name}.java.out")).exists() { expected(name, "java.out") } else { e };
+        let theirs = work.join(format!("{name}-jdbc.log"));
+        let o = java(&main, &folder, &[ojdbc.clone(), orai18n.clone()], &database, &theirs, &work);
+        wrong.extend(differs(name, "in Java", &o, &in_java));
+        let (sent, sent_by_java) = (fs::read_to_string(&ours).unwrap_or_default(), fs::read_to_string(&theirs).unwrap_or_default());
+        let compared = match in_java.refused {
+            Some(_) => sent.lines().take(sent_by_java.lines().count()).eq(sent_by_java.lines()),
+            None => sent == sent_by_java,
+        };
+        if !compared {
+            let first = sent.lines().zip(sent_by_java.lines()).position(|(a, b)| a != b).unwrap_or_else(|| sent.lines().count().min(sent_by_java.lines().count()));
+            let line = |t: &str| t.lines().nth(first).unwrap_or("(nothing)").to_string();
+            wrong.push(format!("{name}: Java sends the database otherwise than ODPI-C, first in line {}:\n  ODPI-C {}\n  JDBC   {}", first + 1, line(&sent), line(&sent_by_java)));
         }
         let without = java(&main, &folder, &[ojdbc.clone()], &database, &theirs, &work);
-        if NEED_ORAI18N.contains(&name.as_str()) {
-            let out = String::from_utf8_lossy(&without.stdout);
-            if without.status.success() || !in_java.out.starts_with(out.as_ref()) || !String::from_utf8_lossy(&without.stderr).contains("only with orai18n.jar on the class path") {
-                wrong.push(format!("{name} in Java without orai18n.jar is not refused for it:\n{}", shown(&without)));
-            }
-        } else if not_yet.is_none() {
-            wrong.extend(differs(name, "in Java without orai18n.jar", &without, &in_java));
-        }
+        wrong.extend(differs(name, "in Java without orai18n.jar", &without, &in_java));
     }
     assert!(wrong.is_empty(), "{} of {} runs differ from what they should do:\n{}", wrong.len(), 4 * names.len(), wrong.join("\n\n"));
     fs::remove_dir_all(&work).unwrap();
@@ -329,6 +324,223 @@ public class SjisBytes {
     let _ = fs::remove_dir_all(&work);
 }
 
+/// What the JDBC thin driver gets for the bytes of a VARCHAR2 column at the database in
+/// JA16SJIS: the database converts them to UTF-8, as JA16SJIS is none of the "selected character
+/// sets" (Database Globalization Support Guide 19, "Data Conversion for Thin Drivers", Table 7-6,
+/// GUID-B53EF51C), so getString has the characters of the server's conversion, measured with
+/// Oracle AI Database Free 23.26.4 and the ojdbc11 of [`jdbc::OJDBC_URL`], with orai18n.jar and
+/// without it alike.
+#[test]
+#[ignore = "needs an Oracle database in JA16SJIS: set COBALTITE_ORACLE_JA16SJIS, see tools/oracle-db.sh"]
+fn jdbc_gets_what_the_server_converts_guid_b53ef51c() {
+    let Ok(at) = std::env::var("COBALTITE_ORACLE_JA16SJIS") else {
+        eprintln!("Skipped: no database in JA16SJIS (COBALTITE_ORACLE_JA16SJIS), see tools/oracle-db.sh");
+        return;
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-sjis-server-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let codes = ["8160", "815F", "817C", "8191", "8192", "81CA", "F040", "F9FC", "8540", "81AD", "EAA7", "4182", "82", "8220", "418241", "8790", "ED40"];
+    let probe = format!(
+        r#"import java.sql.*;
+
+public class SjisServer {{
+    public static void main(String[] a) throws Exception {{
+        String[] codes = {{{}}};
+        Connection c = DriverManager.getConnection("jdbc:oracle:thin:@" + a[0], a[1], a[2]);
+        try (Statement s = c.createStatement()) {{
+            try {{ s.execute("DROP TABLE CBL_SJIS_SERVER"); }} catch (SQLException e) {{ }}
+            s.execute("CREATE TABLE CBL_SJIS_SERVER (K NUMBER, V VARCHAR2(20))");
+            for (int k = 0; k < codes.length; k++) {{
+                s.execute("INSERT INTO CBL_SJIS_SERVER VALUES (" + k + ", UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW('" + codes[k] + "')))");
+            }}
+        }}
+        try (Statement s = c.createStatement(); ResultSet r = s.executeQuery("SELECT K, RAWTOHEX(UTL_RAW.CAST_TO_RAW(V)), V FROM CBL_SJIS_SERVER ORDER BY K")) {{
+            while (r.next()) {{
+                StringBuilder b = new StringBuilder(r.getString(2) + " ->");
+                String v = r.getString(3);
+                if (v == null) b.append(" null"); else v.codePoints().forEach(p -> b.append(String.format(" U+%04X", p)));
+                System.out.println(b);
+            }}
+        }}
+        try (Statement s = c.createStatement()) {{
+            s.execute("DROP TABLE CBL_SJIS_SERVER");
+        }}
+        c.close();
+    }}
+}}
+"#,
+        codes.iter().map(|c| format!("\"{c}\"")).collect::<Vec<_>>().join(", ")
+    );
+    fs::write(work.join("SjisServer.java"), probe).unwrap();
+    let ojdbc = jdbc::ojdbc();
+    let made = Command::new("javac").args(["-encoding", "UTF-8", "-nowarn", "-cp"]).arg(&ojdbc).arg("-d").arg(&work).arg(work.join("SjisServer.java")).output().expect("javac has to be on the PATH");
+    assert!(made.status.success(), "{}", shown(&made));
+    let run = |jars: &[PathBuf]| {
+        let mut classpath = work.display().to_string();
+        for jar in jars {
+            classpath = format!("{classpath}{}{}", jdbc::SEPARATOR, jar.display());
+        }
+        shown(&Command::new("java").arg("-cp").arg(&classpath).args(["SjisServer", &at, "COBALTITE", "COBALTITE"]).output().unwrap())
+    };
+    // Each code of Shift-JIS which is a character gets that character, as UTL_I18N gives it
+    // (`sql/nls.rs`); bytes which are none U+FFFD, a lone byte for itself and the code of no
+    // character, X'8220' too, for both bytes; X'EAA7' a character which is no mapping; and a first
+    // byte at the end of the text is dropped, X'82' alone giving NULL.
+    let measured = [
+        "8160 -> U+301C",
+        "815F -> U+FF3C",
+        "817C -> U+FF0D",
+        "8191 -> U+FFE0",
+        "8192 -> U+FFE1",
+        "81CA -> U+FFE2",
+        "F040 -> U+E000",
+        "F9FC -> U+E757",
+        "8540 -> U+FFFD U+0040",
+        "81AD -> U+FFFD",
+        "EAA7 -> U+4953",
+        "4182 -> U+0041",
+        "82 -> null",
+        "8220 -> U+FFFD",
+        "418241 -> U+0041 U+FFFD",
+        "8790 -> U+2252",
+        "ED40 -> U+7E8A",
+    ];
+    let expected = format!("exit Some(0)\n--- out\n{}\n--- errors\n", measured.join("\n"));
+    assert_eq!(run(std::slice::from_ref(&ojdbc)), expected, "without orai18n.jar");
+    assert_eq!(run(&[ojdbc.clone(), jdbc::orai18n()]), expected, "with orai18n.jar");
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// Where a JDBC program can get the bytes of CHAR data at the database in JA16SJIS, which the
+/// thin driver gets converted to UTF-8 (`jdbc_gets_what_the_server_converts_guid_b53ef51c`), so
+/// that X'4182' comes as A and X'82' as NULL (T0334). Measured with Oracle AI Database Free
+/// 23.26.4 and the ojdbc11 of [`jdbc::OJDBC_URL`], without and with orai18n.jar, by the probe
+/// `tests/jdbc/SjisRaw.java`:
+///
+/// - Not from the driver: getBytes, getBinaryStream, getAsciiStream and defineColumnType to
+///   VARBINARY, BINARY or RAW give the server's conversion (JDBC Developer's Guide 19, 21.2.3
+///   "About Defining Column Types", Table 21-1, GUID-4E1011BD, defines CHAR and VARCHAR2 as CHAR
+///   or VARCHAR only). Of the properties of OracleConnection with CHAR, NLS or CONVER in their
+///   names none is the character set of the client; the one not in the documentation,
+///   JDBCDriverCharSetId, needs orai18n.jar and changes nothing.
+/// - From the server: UTL_RAW.CAST_TO_RAW, which leaves "the data itself ... not modified in any
+///   way" (PL/SQL Packages and Types Reference 19, UTL_RAW, "CAST_TO_RAW Function",
+///   GUID-E837A246), gives the stored bytes of every code, X'8790' and X'ED40' too, and a CHAR
+///   with its blanks; so do UTL_I18N.STRING_TO_RAW and DUMP (SQL Language Reference 19, DUMP,
+///   GUID-A05793C9). A RAW has at most 2000 bytes in SQL, so CAST_TO_RAW of more is ORA-06502;
+///   SUBSTRB, which counts bytes (SQL Language Reference 19, SUBSTR, GUID-C8A20B57), makes the
+///   half of a character at its ends a blank; DUMP with a start and a length
+///   takes bytes, but its text ends silently at 3996 characters, so some 1300 bytes at a time.
+/// - A query whose columns are not known can be wrapped in a WITH whose column aliases name its
+///   columns (SQL Language Reference 19, SELECT, subquery_factoring_clause, GUID-CFA006CA), each
+///   CHAR and VARCHAR2 of them through CAST_TO_RAW, as getMetaData describes them before the
+///   query runs: with two columns of one name, ORDER BY (whose order the rows keep), a WITH of its
+///   own, UNION ALL, `SELECT *`, FETCH FIRST and bind variables; FOR UPDATE has to follow the
+///   outer query (ORA-00907 inside).
+/// - RETURNING with CAST_TO_RAW, and CAST_TO_RAW in a block, give the bytes; an OUT bind of a
+///   VARCHAR2 as VARBINARY is converted from hexadecimal (ORA-06502). Bytes sent by setBytes to
+///   UTL_RAW.CAST_TO_VARCHAR2 are stored as they are, X'8790', X'4182' and X'82' alike.
+#[test]
+#[ignore = "needs an Oracle database in JA16SJIS: set COBALTITE_ORACLE_JA16SJIS, see tools/oracle-db.sh"]
+fn jdbc_gets_the_stored_bytes_from_the_server_only_guid_e837a246() {
+    let Ok(at) = std::env::var("COBALTITE_ORACLE_JA16SJIS") else {
+        eprintln!("Skipped: no database in JA16SJIS (COBALTITE_ORACLE_JA16SJIS), see tools/oracle-db.sh");
+        return;
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-sjis-raw-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    fs::write(work.join("SjisRaw.java"), include_str!("jdbc/SjisRaw.java")).unwrap();
+    let ojdbc = jdbc::ojdbc();
+    let made = Command::new("javac").args(["-encoding", "UTF-8", "-nowarn", "-cp"]).arg(&ojdbc).arg("-d").arg(&work).arg(work.join("SjisRaw.java")).output().expect("javac has to be on the PATH");
+    assert!(made.status.success(), "{}", shown(&made));
+    let run = |jars: &[PathBuf]| {
+        let mut classpath = work.display().to_string();
+        for jar in jars {
+            classpath = format!("{classpath}{}{}", jdbc::SEPARATOR, jar.display());
+        }
+        shown(&Command::new("java").arg("-cp").arg(&classpath).args(["SjisRaw", &at, "COBALTITE", "COBALTITE"]).output().unwrap())
+    };
+    let measured = |property: &str| {
+        let lines = [
+            // The driver.
+            "4182 getBytes: 41",
+            "4182 define VARBINARY: 41",
+            "4182 define BINARY: 41",
+            "4182 define RAW: 41",
+            "4182 getBinaryStream: 41",
+            "4182 getAsciiStream: 41",
+            "82 getBytes: null",
+            "82 define VARBINARY: null",
+            "82 define BINARY: null",
+            "82 define RAW: null",
+            "82 getBinaryStream: null",
+            "82 getAsciiStream: null",
+            "properties: [JDBCDriverCharSetId, defaultNChar, mapStringParameterToCHAR, oracle.jdbc.convertNcharLiterals, oracle.jdbc.strictASCIIConversion]",
+            property,
+            // The server.
+            "4182 CAST_TO_RAW: 4182",
+            "4182 CHAR(4) CAST_TO_RAW: 41822020",
+            "4182 STRING_TO_RAW: 4182",
+            "4182 DUMP: Typ=1 Len=2: 41,82",
+            "82 CAST_TO_RAW: 82",
+            "82 CHAR(4) CAST_TO_RAW: 82202020",
+            "82 STRING_TO_RAW: 82",
+            "82 DUMP: Typ=1 Len=1: 82",
+            "418241 CAST_TO_RAW: 418241",
+            "418241 CHAR(4) CAST_TO_RAW: 41824120",
+            "418241 STRING_TO_RAW: 418241",
+            "418241 DUMP: Typ=1 Len=3: 41,82,41",
+            "8220 CAST_TO_RAW: 8220",
+            "8220 CHAR(4) CAST_TO_RAW: 82202020",
+            "8220 STRING_TO_RAW: 8220",
+            "8220 DUMP: Typ=1 Len=2: 82,20",
+            "8790 CAST_TO_RAW: 8790",
+            "8790 CHAR(4) CAST_TO_RAW: 87902020",
+            "8790 STRING_TO_RAW: 8790",
+            "8790 DUMP: Typ=1 Len=2: 87,90",
+            "ED40 CAST_TO_RAW: ED40",
+            "ED40 CHAR(4) CAST_TO_RAW: ED402020",
+            "ED40 STRING_TO_RAW: ED40",
+            "ED40 DUMP: Typ=1 Len=2: ed,40",
+            "NULL CAST_TO_RAW: null",
+            "NUMBER CAST_TO_RAW: 31322E35",
+            // More than 2000 bytes.
+            "2002 LENGTHB: 2002",
+            "2002 CAST_TO_RAW: ORA-06502 PL/SQL: value or conversion error: raw variable length too long",
+            "2002 UTL_RAW.SUBSTR: ORA-06502 PL/SQL: value or conversion error: raw variable length too long",
+            "2002 SUBSTRB to 2000: 4120",
+            "2002 SUBSTRB from 2001: 2042",
+            "2002 DUMP 1999 4: Typ=1 Len=2002: 41,87,90,42",
+            "2002 DUMP 2002 1000: Typ=1 Len=2002: 42",
+            "2002 DUMP 2003 1000: null",
+            "4000 getBytes: 3999 bytes ..41414141",
+            "4000 DUMP 3999 1000: Typ=1 Len=4000: 41,82",
+            "4000 DUMP 1 1300 length: 3915",
+            "4000 DUMP 1 1400 length: 3996",
+            // A query wrapped in a WITH with column aliases.
+            "WITH 0: 4182 4182 0;",
+            "WITH 1: 418241;82;4182;",
+            "WITH 2: 82;",
+            "WITH 3: 4182;82;",
+            "WITH 4: 4 8790 87902020;",
+            "WITH 5: 4182;82;",
+            "WITH 6: ORA-00907 missing right parenthesis",
+            "WITH 7: 4182;",
+            "described: NUMBER(0) VARCHAR2(4000) CHAR(4)",
+            "WITH bound: 82 1",
+            // Blocks, RETURNING, and bytes sent.
+            "block CAST_TO_RAW: 4182",
+            "block VARCHAR2 as VARBINARY: ORA-06502 PL/SQL: value or conversion error: hex to raw conversion error",
+            "RETURNING CAST_TO_RAW: 82",
+            "sent CAST_TO_VARCHAR2: 8790 4182 82",
+        ];
+        format!("exit Some(0)\n--- out\n{}\n--- errors\n", lines.join("\n"))
+    };
+    assert_eq!(run(std::slice::from_ref(&ojdbc)), measured("JDBCDriverCharSetId 832: ORA-17056 Non-supported character set (add orai18n.jar in the classpath): JA16SJIS"), "without orai18n.jar");
+    assert_eq!(run(&[ojdbc.clone(), jdbc::orai18n()]), measured("JDBCDriverCharSetId 832: 41"), "with orai18n.jar");
+    let _ = fs::remove_dir_all(&work);
+}
+
 /// `tests/oracle-sjis/block-two.cbl` with the interpreter of PL/SQL beside the database
 /// (`plsql = "interpreter"`), which has the characters of host variables: it refuses the block, as
 /// X'8790' would be stored as X'81E0' (GUID-372A5104), and names the first host variable which
@@ -349,5 +561,35 @@ fn block_with_the_interpreter_names_the_first_host_variable() {
     let e = expected("block-two", "java.out");
     assert!(differs("block-two", "run with the interpreter", &ran, &e).is_none(), "{}", shown(&ran));
     assert!(!String::from_utf8_lossy(&ran.stderr).contains("SECOND-TXT"), "{}", shown(&ran));
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// `invalid-4182` and `invalid-82` with the interpreter of PL/SQL beside the database, which has
+/// the characters of host variables: Cobaltite reads X'4182' as A, as Oracle converts a first byte
+/// of JA16SJIS at the end of a text (tests/oracle `sjisend`, T0335), and refuses it, as the
+/// database in the character set of NLS_LANG keeps X'4182' while A would be stored as X'41'
+/// (GUID-372A5104); X'82' alone, which Oracle makes NULL, is refused as well. Before, the fetch of
+/// the row which SQL put in gives ORA-29275, as the database gives the interpreter characters.
+#[test]
+#[ignore = "needs an Oracle database in JA16SJIS: set COBALTITE_ORACLE_JA16SJIS, see tools/oracle-db.sh"]
+fn a_first_byte_at_the_end_with_the_interpreter_t0335() {
+    let Ok(at) = std::env::var("COBALTITE_ORACLE_JA16SJIS") else {
+        eprintln!("Skipped: no database in JA16SJIS (COBALTITE_ORACLE_JA16SJIS), see tools/oracle-db.sh");
+        return;
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-sjis-end-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"{NLS_LANG}\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"interpreter\"\n")).unwrap();
+    for (name, why) in [
+        ("invalid-4182", "not supported: the bytes X'4182' in TXT, which JA16SJIS reads as U+0041, which Cobaltite sends, and which the database stores as X'41'"),
+        ("invalid-82", "TXT has a text which is not of JA16SJIS, the character set of NLS_LANG: the byte X'82' is a first byte of a character alone, which Oracle converts to no character, so that the text is NULL"),
+    ] {
+        let source = Path::new(PROGRAMS).join(format!("{name}.cbl"));
+        let ran = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("run").arg("--input").arg(&database).args(args(name)).arg(&source).current_dir(&work).output().unwrap();
+        let out = String::from_utf8_lossy(&ran.stdout);
+        assert!(!ran.status.success() && String::from_utf8_lossy(&ran.stderr).contains(why), "{name}: {}", shown(&ran));
+        assert!(out.contains("SQLCODE   -29275\nFETCHED 20202020\n"), "{name}: {}", shown(&ran));
+    }
     let _ = fs::remove_dir_all(&work);
 }

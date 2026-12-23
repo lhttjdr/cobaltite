@@ -300,6 +300,11 @@ APAR 和其他 IBM 页面（都是缺陷或其他主题）：
 - extend ACUCOBOL-GT 9.2.5 的页面 "COPY Files Simplify Coding"（拒绝程序访问）。
 - RM/COBOL 的指南。
 
+2026-12-23 再次搜索，仍没有文本：
+
+- 在 `reference/` 中搜索 `lixmlall`、`lixmlrpl`、`lixmldef`、`xmlif` 和 `==XML`：Visual COBOL 11.0（ja）有 49 个页面提到这些副本；只有 GUID-889B3758 给出文本，即 `lixmldef.cpy` 的数据项 `XML-data-group`，没有 `REPLACE`。RM/COBOL 指南 12.20 列出了副本文件（lixmlall、lixmldef、lixmldsp、lixmlrpl），但没有其文本。
+- 网络：Bing（"lixmlrpl.cpy" REPLACE；"lixmldef.cpy" XML-data-group）没有找到相关内容；GitHub 代码搜索需要登录；microfocus.com 上 extend 的文档会重定向（301）。
+
 <a id="mf-xml-four-points"></a>
 
 ## Micro Focus：XML 的四个未决点
@@ -2729,7 +2734,7 @@ Oracle JDBC 驱动能保留字节，尽管其指南说所有字符数据都经�
   - 没有 orai18n.jar 时 JA16SJIS 的 CHAR 被拒绝（ORA-17056），在该字符集的数据库上也是如此。
   - 有 orai18n.jar 时，`setCHAR` 传 JA16SJIS 的 CHAR 会经过字符转换：X'8790' 和 X'81E0' 都存为 81,e0，X'ED40' 存为 fa,5c。
   - `getBytes` 和 `getCHAR().getBytes()` 以 UTF-8 给出列（81,e0 为 X'E28992'，fa,5c 为 X'E7BA8A'），有没有 orai18n.jar 都一样，所以 Java 无法区分列中的 X'8790' 和 X'81E0'。
-  - 因此 `setChars`（T0292）和用 `getBytes` 取值（T0314）只在 AL32UTF8 数据库上保留字节。在 JA16SJIS 数据库上 Java 存入和取出的字节与 `run` 不同，却不拒绝；tests/oracle_sjis.rs 把这些程序列为 Java 尚未支持（`JAVA_NOT_YET`）。
+  - 因此 `setChars`（T0292）和用 `getBytes` 取值（T0314）只在 AL32UTF8 数据库上保留字节。采用（T0323）：Java 只认为驱动在 AL32UTF8 上保留字节（`CobolDatabase.DRIVER_KEEPS`，唯一实测的字符集）；在 JA16SJIS 数据库上按字符发送和取得文本，并拒绝会与 `run` 不同的情况，tests/oracle-sjis 的每个程序在 Java 中与 `run` 相同或被拒绝。
 - 已使用（T0292）：在字符集与 NLS_LANG 相同的数据库上，Java 把字节不是 ASCII 的宿主变量文本作为这些字节的 oracle.sql.CHAR 绑定（`CobolDatabase.java` 的 `Bind.sent`、`setChars`）。其日志写出这些字节，语句文本带其码位写出，与 ODPI-C 的日志相同（`dynamic_text_with_other_codes_in_java_guid_372a5104`）。在那里仍拒绝：语句文本中的码位、PL/SQL 块中的宿主变量。
 - 已使用（T0314）：CHAR、VARCHAR2 和 LONG 列、RETURNING 的文本（`getReturnResultSet`）以及块和 CALL 的 OUT 绑定变量（`CallableStatement.getBytes`）的 `getBytes`，作为 `Value.chars`；tests/oracle/samecharset-bytes.cbl 在 1521（AL32UTF8）上逐项与 `run` 比较。
 - 查找语句文本的字节形式（T0314）：JDBC Developer's Guide 19 和 23（`reference/oracle/jdbc-*`，第 4 章和第 19 章）只有接收 `java.lang.String` 的 `prepareStatement` 和 `prepareCall`，并说所有驱动以 UCS2 处理字符数据（GUID-CFA6BCB6）；没有字节形式的文本，所以在字符集与 NLS_LANG 相同的数据库上，其中的码位仍被拒绝。
@@ -2791,7 +2796,7 @@ GnuCOBOL 接受 `NULL` 作为 `CALL` 的实参（`-std=cobol85` 和 `xopen` 除�
 - Fujitsu NetCOBOL 12.2 Language Reference（B1WD-3477-04ENZ0），6.4.6：BY REFERENCE 和 BY VALUE 只接受标识符；BY CONTENT 的 literal-2 "must be a nonnumeric literal, hexadecimal nonnumeric literal, or national nonnumeric literal"。
 - ISO/IEC 1989 CD 1.2（2009），8.4.2.10.2：NULL "may be used only as a sending operand in an INITIALIZE or a SET statement; as an argument in a program-prototype format CALL statement, a function-prototype format function activation, or a method invocation; or in a pointer-or-object-reference relation condition"。在那里它 "references a data item of category data-pointer that contains the null address"（8.4.2.10.3）。
 - GnuCOBOL 3.2，2026-12-23 用 cobc 实测：`CALL 'CALLEE' USING NULL R`、`BY REFERENCE NULL`、`BY CONTENT NULL` 和 `NULLS`，在 `-std=default`、`mf`、`ibm`、`cobol2014` 和 `rm` 下，被调程序看到其形参的 `ADDRESS OF` 为 NULL。`BY VALUE NULL` 生成带 `*(NULL)` 的 C 代码，gcc 拒绝（"invalid use of void expression"），`-std=rm` 除外。GnuCOBOL 手册中有 `call "CBL_GC_HOSTED" using null "argc"`。
-- Hitachi COBOL2002 言語 拡張仕様編，04-70（3021-3-605-60），16.3.2（带 BY VALUE 的 CALL），语法规则 3：`BY VALUE` 的常量是字母数字常量、数值常量或 ZERO，没有 NULL。標準仕様編的 CALL 语句（10.8.4）不在 `reference/` 中。
+- Hitachi COBOL2002 言語 拡張仕様編，04-70（3021-3-605-60），16.3.2（带 BY VALUE 的 CALL），语法规则 3：`BY VALUE` 的常量是字母数字常量、数值常量或 ZERO，没有 NULL。T0024（2026-12-23）更正：同一本书的 25.4.5 允许 `NULL` 作为 `BY VALUE` 的常量，25.1.4 (e) 也是如此；只有 `BY REFERENCE` 和 `BY CONTENT` 不接受它（[hitachi-call-constants](#hitachi-call-constants)）。
 - RM/COBOL Language Reference Manual 第二版（版本 12）：NULL "may only be used in VALUE clauses associated with a pointer data item, in relation conditions involving another pointer item, in the USING phrase of the CALL statement, ..."（p. 26）；不带短语的字面量以 BY CONTENT 传递（p. 282）；CALL 的格式有 BY REFERENCE 和 BY CONTENT，没有 BY VALUE，OMITTED 的操作数 "have a null address"（p. 281）；"A pointer is a 24-byte structure that includes address, offset, and length fields"，取决于实现（p. 145）。以 BY CONTENT 传递的 NULL 在这 24 个字节中是什么没有说明，所以不支持。
 - IBM Enterprise COBOL for z/OS 6.4 Programming Guide，"Testing for OMITTED arguments"，p. 567："you can test whether an argument was passed as OMITTED by comparing the address of the corresponding parameter to NULL"；Language Reference 只说 "Indicates that no argument is passed"。
 - ANSI X3.23-1985，4.2.2.2.3（IV-10）：表意常量是 ZERO、SPACE、HIGH-VALUE、LOW-VALUE、QUOTE 和 ALL literal（以及符号字符），没有 NULL。
@@ -2880,3 +2885,178 @@ Pro\*COBOL 不会把 SQL 文本从源代码的编码转换过去：Oracle 的页
 - **手册的说法。**「This string field holds the filename. At most, the first 70 characters are stored.」，ORASFNML「holds the length of the filename stored in ORASFNMC」（Programmer's Guide 19，E96466-02，8.4.5.9，8-23）；Figure 8-3（8-20）中为 PIC X(70)。日文版 19（F16159-02，`error-handling-and-diagnostics.html`）：「先頭から最長70文字分が保存されます」。
 - **为什么不是 NLS_LANG。** 这是预编译的文件的名字，SQLLIB 填写 ORACA 时只有生成的程序含有它；不涉及数据库的数据，也没有页面把程序自己的数据转换为 NLS_LANG。
 - **查过但没有结果。** Programmer's Guide 19（英文 PDF 和日文 HTML）：「ORASFNM」「filename」「file name」「INAME」「NLS_LANG」；没有提到保存这个名字的生成代码及其编码。
+
+<a id="ibm-6-5-manuals"></a>
+## IBM Enterprise COBOL 6.5：手册，以及相对 6.4 的变化（T0013，2026-12-23）
+
+Enterprise COBOL for z/OS 6.5（2025）的英文迁移指南（GC27-8715-04，2026 年 5 月 31 日更新版）和日文语言参考（© 1991, 2025）现在都在 `reference/ibm/` 中，均取自 Wayback Machine。英文语言参考（SC27-8713-04）无法用程序取得。保留字与 6.4 相同；上下文相关字增加了三个。
+
+- **文件的来源。** `publibfp.dhe.ibm.com/epubs/pdf/igy6lr50.pdf`、`igy6mg50.pdf` 和 `igy6pg50.pdf` 返回 404（6.4 的文件名是 `igy6lr40` 等）。`www.ibm.com/docs/en/SS6SG3_6.5/pdf/lrmvs.pdf`、`mg.pdf`、`pgmvs.pdf`、`download/cobolv6r5_en.zip` 和 `Local_build_files/pdfversion.html` 对 curl 返回 “IBM notice” 页面（HTTP 403）。IBM Support 页面 “Enterprise COBOL for z/OS documentation library”（`ibm.com/support/pages/node/611415`）列出了这些地址，并写明语言参考为 SC27-8713-04。
+- **Wayback Machine，2026-12-23。** 有 `docs/en/SS6SG3_6.5/pdf/mg.pdf`（2026-06-07）、`pgmvs.pdf`、`msg.pdf` 和 `Ent_COBOL_zos_6_5_LPS.pdf`，以及 `docs/ja/SS6SG3_6.5/pdf/` 下的 `lrmvs.pdf`（2026-06-08）、`mg.pdf`、`pgmvs.pdf`、`cg.pdf`、`perfguide.pdf` 和 `msg.pdf`。没有英文的 `lrmvs.pdf`（`SS6SG3_6.5` 和 `SS6SG3_6.5.0` 下都没有），也没有文档的 zip。6.5 下的日文 `mg.pdf` 是 6.4 的迁移指南（GC27-8715-03，2022），没有保留。编程指南没有下载。
+- **变更摘要只写到 6.4。** 6.5 迁移指南的 “Summary of changes”（pp. xvi-xvii）和在线 6.5 语言参考的同名页面（`SS6SG3_6.5/lr/rlsummvs.html`，用 web fetch 读取）只列出 6.4 及其 PTF。6.5 新增的内容在页面 “What's new in Enterprise COBOL for z/OS 6.5 and COBOL 6.5 with PTFs installed”（`SS6SG3_6.5/new/sum.html`，用 web fetch 读取）。
+
+6.5 在语言上新增的内容，页码为日文语言参考（2025）的页码：
+
+- `TYPEDEF` 和 `TYPE` 子句，即用户定义类型（p. 65；`TYPEDEF` p. 242，`TYPE` pp. 243-244）。`TYPEDEF ... STRONG` 和限定类型的指针随 PTF PH73209（2026 年 9 月）加入，只在在线文档中。
+- 用 `::` 从最高层向下限定，如 `Move space to A::B::C`（pp. 49-50、69-76），索引名也可以，如 `Set mytab2::idx1 to 7`（p. 79）。
+- `PROCEDURE DIVISION USING` 中 `BY REFERENCE` 之后的 `OPTIONAL`（pp. 267、269），以及省略实参条件 `data-name-1 IS [NOT] OMITTED`（p. 291）。
+- `JSON GENERATE` 的 `COUNT BYTES identifier-11`（pp. 379、383）。
+- `FUNCTION ULENGTH` 的两个可选实参（pp. 669-670）。
+- VSAMDB 文件，即 VSAM 中的 JSON 文档（pp. 142-146 以及各文件语句）。
+- 只在在线文档中、晚于日文版的 PTF：指令 `PUSH` 和 `POP`（PH73031），UTF-8 与数值项的 `MOVE` 和比较（PH69556）。
+- 编译选项，不是语法：`ARCH(15)`，去掉 `ARCH(10)`，默认 `ARCH(11)`；`TUNE` 相同（迁移指南 p. 187）；`SMARTBIN(NAMES|NONAMES)`；`ADATA(EMBEDDED|SEPARATE)`（PH70635）；`TERM(SOURCELINE)`（PH72005）。`cjbuild` 向数据集输出 DLL 时不再加 “LIB” 前缀（迁移指南 p. 189）。
+
+保留字，6.4 与 6.5 的比较：
+
+- **保留字表没有变化。** 6.4 语言参考（SC27-8713-03，Table 83，pp. 761-778）的 61 个潜在保留字和 52 个仅标准保留字，与在线 6.5 页面 “Reserved words”（用 web fetch 读取）相同。日文 6.5 语言参考（pp. 773-787）中能读出的行列相同；有 49 行的单词用了 pdftotext 没有 CMap 就读不出的字体，其数目与日文版缺少的 6.4 单词数相同。
+- **`TYPEDEF` 在 6.5 中仍是潜在保留字**，尽管 6.5 已有该子句：日文语言参考 p. 786、在线页面，以及迁移指南，其中 `TYPEDEF` 和 `::` 为 RFD，即 “reserved for future development”（附录 B，pp. 295 和 298）。`TYPE`、`OPTIONAL` 和 `OMITTED` 在 6.4 中已是保留字。`STRONG` 不在表中。
+- **上下文相关字。** 6.4（Table 84，p. 779）有 18 个。日文 6.5 版（p. 788）增加了 `IGNORING`（`JSON PARSE`）；在线页面还增加了 `CODEPAGE`（`ENCODING` 短语）和 `STRONG`（`TYPEDEF` 子句）。`CODEPAGE` 和 `IGNORING` 在 6.4 版的语法中已有，只是没有列入表中。
+
+查过但没有结果：在上述地址，以及 Wayback Machine 中 en、de、zh、es、it、ko、pt-br 和 zh-tw 各语言版本下查找英文 6.5 语言参考（fr 时存档服务离线）。
+
+<a id="national-items-of-other-dialects"></a>
+
+## 其他方言：国家字符、DBCS 和 PIC U 数据项（T0042，2026-12-23）
+
+NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO 草案和 Enterprise COBOL 6.4 的手册回答了国家字符、DBCS 和 `PIC U` 数据项采用哪种编码；结论见 [compatibility.md](compatibility.md#其他方言的国家字符和-dbcs-数据项)。有两点仍不明确。
+
+- **在 `reference/` 中阅读并得到答案的。**
+  - NetCOBOL：Language Reference 12.2（B1WD-3477-04ENZ0），1.2.3.4、1.2.4、4.2.3.4、5.4.4、5.4.9 和 6.3.4；User's Guide V13.0 Windows（B1WD-3698-01Z0），6.2.3、6.2.4、6.3、A.3.14、A.3.36、A.3.42 和 M.4.1。
+  - COBOL2002：言語 拡張仕様編 04-70（3021-3-605-60），1.2、1.2.1、表 1-1、1.6.4、1.6.5、24.3.5 和 25.5.1；使用の手引 手引編（3021-3-602-50），第 27 章。
+  - ILE COBOL Language Reference 7.3（SC09-2539-09），pp. 7–11、34、180、186 和 240。
+  - ACUCOBOL-GT 8.1.3 Reference Manual（p. 5-52）和 Appendices（B-10、B-11、H-44、H-107）；extend 9.0 至 10.2 的发行说明（10.1 的 ECN-4363）。
+  - RM/COBOL 12 Language Reference（pp. 124、140）和 User's Guide（p. 374）。
+  - ISO/IEC FCD 1989:2001 和 2009 年的 CD 1.2，8.1.1。
+  - Enterprise COBOL 6.4 Language Reference，pp. 7–8，以及 Programming Guide，CODEPAGE，pp. 353–354；拒绝 `PIC U` 时（T0333）引用 Language Reference 的 p. 176（每字符 4 字节）、p. 195（`DYNAMIC LENGTH`）和 p. 207（`BYTE-LENGTH`）。
+  - ANSI X3.23-1985（FIPS PUB 21-2），5.9.4，p. VI-29：数据有五种类别，其中没有国家字符（T0333）。
+- **下载的。** NetCOBOL V12.2 User's Guide Linux(64)，J2UL-2305-03Z0，来自 resources.global.fujitsu（200，PDF），用于 Linux 上 `ENCODE` 的默认值；保存为 `reference/fujitsu/j2ul-2305-03z0.pdf`。同一文件在 software.fujitsu.com 和 www.fujitsu.com/jp 返回的是 Vercel 安全检查页面而不是 PDF，Wayback Machine 没有快照（`2024id_`）。
+- **查过但没有结果。**
+  - ACUCOBOL-GT：在 8.1.3 的 Reference Manual 和 Appendices 中查「national」「PIC N」「DBCS」「double-byte」「UTF-16」：没有国家字符数据项。www.microfocus.com 上 extend-acucobol 9.2.5 的页面（BKRFRFDATAS043、BKUSUSCOMPUS2.2.10）重定向后返回「Access Denied」；网络搜索没有找到 docs.rocketsoftware.com 上关于 ACUCOBOL-GT 国家字符数据项的页面。
+  - RM/COBOL 12：在 Language Reference 和 User's Guide 中查「national」「PIC N」「unicode」「UTF-16」：只有 TERM-ATTR 的终端 DBCS。
+  - COBOL2002：不指定 `-UniObjGen` 和 `-JPN,V3JPNSpace` 时的国家字符空格只由 24.3.5 的示例给出，而该选项的说明还提到 `-CompatiV3`；1.2.1 和表 1-1 只对 `-UniObjGen` 给出它。AIX 的 EUC 环境下 `PIC N` 的编码没有给出（25.5.1 只列出函数）。标准仕様編不在 `reference/` 中（见上文 [Hitachi：標準仕様編](#hitachi-functions)）。
+  - Hitachi 和 Fujitsu：`reference/` 中它们的手册都没有 `PIC U`。
+
+<a id="ja16sjis-round-trip"></a>
+
+## Pro\*COBOL：Shift-JIS 各表不一致的 JA16SJIS 编码，以及不是字符的字节（T0328，2026-12-23）
+
+数据库为 JA16SJIS、NLS_LANG 也为 JA16SJIS 时，Oracle 原样保存每个字节，连不是字符的字节也一样，`run` 和编译后的程序也如此；Java 拿到的是服务器转换成 UTF-8 的结果，所以拒绝无法知道的值，但看不到文本末尾被丢掉的首字节。
+
+- 先查的是 Database Globalization Support Guide 19（E96349-17），已保存到 `reference/oracle/dl-nls/`：
+  - 表 A-4 "Recommended ASCII Database Character Sets"（GUID-9529D1B5）：JA16SJIS 是 "Shift-JIS 16-bit Japanese"，MB、ASCII、UDC；JA16SJISTILDE 是 "The same as JA16SJIS except for the way that the wave dash and the tilde are mapped to and from Unicode"。23 版的指南相同。
+  - 附录 A 的 "Character Sets"（GUID-344E34CA）："Oracle Database does not document individual code page layouts"，字符集合与码位要看 Oracle Locale Builder。所以 X'815F'、X'817C'、X'8191'、X'8192'、X'81CA' 的映射不在任何指南里，是实测的（`sql/nls.rs`，T0251）。
+  - "Character Sets with User-Defined Characters"（GUID-EB114CE0）：Shift-JIS 为用户定义字符保留 1880 个码位，X'F040' 到 X'F9FC'（表 12-1），JA16SJIS 有 1880 个（表 12-2）；"User-Defined Character Cross-References Between Character Sets"（GUID-F40ADCD2）："the Shift-JIS UDC value F040 and the IBM Host UDC value 6941 are mapped to the same Unicode PUA value E000"。
+  - "Data Conversion for Thin Drivers" 的表 7-6（Programming with Unicode，GUID-B53EF51C）：数据库字符集不是 US7ASCII、WE8ISO8859P1、WE8DEC、WE8MSWIN1252 时，CHAR 数据 "conversion between the UTF-16 encoding of a Java string and UTF-8 happens in the thin driver. Then, conversion between UTF-8 and the database character set happens in the database server."
+- 在 JA16SJIS 的 Oracle AI Database Free 23.26.4（`tools/oracle-db.sh` 的 1522 端口）上实测，每个编码分别用 `UTL_RAW.CAST_TO_VARCHAR2` 和宿主变量写入，再取回（tests/oracle-sjis 的 `round-*`、`invalid-*`）：
+
+| 字节 | 保存 | `run`、编译 | JDBC getString | Java |
+| --- | --- | --- | --- | --- |
+| 8160 815F 817C 8191 8192 | 相同 | 相同 | U+301C U+FF3C U+FF0D U+FFE0 U+FFE1 | 相同字节 |
+| F040 F9FC | 相同 | 相同 | U+E000 U+E757 | 相同字节 |
+| 81CA | 81CA | 81CA | U+FFE2 | 拒绝：还有 X'EEF9'、X'FA54' |
+| 8540 | 8540 | 8540 | U+FFFD U+0040 | 拒绝 |
+| 81AD | 81AD | 81AD | U+FFFD | 拒绝 |
+| 8220 | 8220；从宿主变量写入为 82，空格被去掉（PICX=VARCHAR2） | 相同 | U+FFFD | 拒绝 |
+| EAA7 | EAA7 | EAA7 | U+4953 | 拒绝 |
+| 4182 | 4182 | 4182 | U+0041 | X'4120'：尚未支持 |
+| 82 | 82 | 82 | NULL | 尚未支持 |
+
+- JDBC 拿到的字符与 `sql/nls.rs` 用 UTL_I18N 取得的一致：测过的编码中，CP932 与 JA16SJIS 只有 X'8160' 不同。
+- 缺陷：服务器转换成 UTF-8 时丢掉文本末尾的 JA16SJIS 首字节，单独一个时给出 NULL。Java 从拿到的值里看不出来，所以在决定办法之前，`invalid-4182` 和 `invalid-82` 列在 tests/oracle_sjis.rs 的 `JAVA_NOT_YET` 里（T0328）。
+- 测试：`two_codes_of_one_character_in_ja16sjis` 和 `jdbc_gets_what_the_server_converts_guid_b53ef51c`（apps/cobaltite-cli tests/oracle_sjis.rs）。
+
+<a id="hitachi-call-constants"></a>
+
+## 日立 COBOL2002：作为 CALL 实参的常量（T0024，2026-12-23）
+
+標準仕様編 的 CALL 语句（10.8.4）仍然无法获得，但 拡張仕様編 的 25.4.5 说明了 CALL 接受哪些常量：`BY CONTENT` 和 `BY VALUE` 接受，`BY REFERENCE` 不接受，`NULL` 只用于 `BY VALUE`。以前的理解（常量只在 `BY VALUE` 中、没有 `NULL`，依据 16.3.2）是错的。结论：[compatibility.md](compatibility.md#constants-as-arguments-of-call-in-cobol2002)。
+
+- **找到的。**
+  - 04-70 的言語 拡張仕様編（3021-3-605-60），25.4.5「CALL 文の引数指定の拡張」，p. 502：格式中 `定数3` 在 `BY CONTENT` 下，`定数4` 在 `BY VALUE` 下；语法规则 1「定数 3，定数 4 は，英数字定数，小数点のない 9 けた以内の数字定数，浮動小数点数字定数，および表意定数 ZERO でなければならない。ただし，定数 4 には表意定数 NULL も指定できる」；一般规则 3：`定数3` 以 `[BY REFERENCE]` 接收，「(a) 英数字定数：指定した定数と同じ長さの項目 (b) 数字定数／表意定数 ZERO：4 バイトの 2 進項目 (c) 浮動小数点定数：USAGE COMP-2 の項目」。它引用「標準仕様編 10.8.4 CALL 文」。
+  - 3021-3-605-40（p. 426）和 -50（p. 503）的 25.4.5，3020-3-D45-Q0（2017；PDF 和 HTML 页 GD450550，图 ZU352700.GIF）的 26.4.5，3020-3-D45-J0（2013；HTML 页 GD450532，同一个图重新绘制）的 24.4.5，文字相同。
+  - 25.1.4 表意定数（POINTER 項目），一般规则 1 (e)：NULL 可以写在「CALL 文，INVOKE 文の BY VALUE に指定する定数」中（04-70 p. 484；-Q0 的 26.1.4，GD450535；-J0 的 24.1.4，GD450517）。
+  - 使用の手引 手引編 3021-3-602-50，17.1.3 (2)「CALL 文での定数指定の引数」，pp. 345-346，-30 和 -40 相同：「数字定数，および ZERO は 4 バイトの 2 進形式」「浮動小数点数字定数は，倍精度浮動小数点形式」「AIX(32)，Linux(x86)の場合，NULL はポインタ（4 バイト 2 進形式）」「AIX(64)，Linux(x64)の場合，NULL はポインタ（8 バイト 2 進形式）」；表 17-1 说明每种常量可以对应哪些接收数据项，`NULL` 为索引、地址和指针数据项。该页只讲 `BY VALUE`，也没有给出 Windows 上 `NULL` 的大小。
+  - 3020-3-D45-Q0 中引用 10.8.4 的其他页只补充了：USING 中的浮点数据项（6.8.2 (3)）、19 至 38 位的数据项（21.9.5、21.11.2）、动态长度数据项（22.6.2）、OLE 对象（18.4 (2)）、程序名（26.1.6）、`NULL`（26.1.4），以及 `-UscoreStart` 下以下划线开头的常量（26.4.6）。使用の手引 引用 10.8.4 (3) 只是为了 CALL 中的异常。
+- **查过但没有结果**（找 10.8.4 本身）：
+  - `reference/hitachi/`（七个 COBOL2002 PDF）的全部文字，找「10.8.4」：只有上面的引用。
+  - 网络搜索，2026-12-23：「COBOL2002 言語 標準仕様編 CALL文 10.8.4」「site:itpfdoc.hitachi.co.jp COBOL2002 CALL文 BY CONTENT 定数」「"標準仕様編" COBOL2002 日立 CALL文 PDF」「日立 COBOL85 言語 マニュアル CALL文 itpfdoc」「itpfdoc.hitachi.co.jp manuals link cobol_CDRM」：只有 拡張仕様編、使用の手引 和 ユーザーズガイド 的各版本。
+  - https://itpfdoc.hitachi.co.jp/manuals/link/cobol_CDRM3203A0/，一张 CD-ROM 的文件：只知道 `WUSERS2/c3D4290.PDF`（使用の手引 手引編 3000-3-D42-90，2011，UNIX；其文字层没有可用的日文）；该文件夹回答 302，转到一个回答 401 的列表。猜测的名字（`WUSERS1`、`WUSERS3`、`WLANG`、`WSTD`、`WEXT`、`WGRAM`、`WREF` 等，配 `c3D40`…`c3D45` + `90`）：404。Wayback CDX 中 `itpfdoc.hitachi.co.jp/manuals/link/`：`cobol_CDRM3203A0` 下只有那个 PDF 和 `WUSERS2.epub`。
+  - https://itpfdoc.hitachi.co.jp/manuals/3000/ 下 3000-3-D40、D41、D43 和 D44 的 PDF（版本 10 至 90 和 A0 至 M0）：404。
+  - 2026-12-17 和 -18 对 標準仕様編 的搜索（[hitachi-functions](#hitachi-functions)）没有重复。
+- **下载的。** `reference/hitachi/3020-3-d45-j0/` 和 `3020-3-d45-q0/`：上面的 HTML 页及其图，以及目录页 GD450001。
+- **对 Cobaltite 的意义。** `calls.numeric-literals = "hitachi"` 拒绝 `BY CONTENT` 的常量，`calls.null-arguments = "refused"` 拒绝 `BY VALUE` 的 `NULL`，理由都是 16.3.2。手册两者都允许；在实现之前它们仍被拒绝，其消息应改为引用 25.4.5 而不是 16.3.2（任务 T0024，[todo.md](../todo.md#calls)）。
+
+<a id="ibm-numcheck-arith-extend-gnucobol-callfh-remove"></a>
+
+## IBM 带 ABD 的 NUMCHECK 与 ARITH(EXTEND) 下的浮点，GnuCOBOL 的 CALLFH 与 REMOVE（T0047，2026-12-23）
+
+带 `ABD` 的 `NUMCHECK` 仍被拒绝，二进制数据项和区位、压缩十进制数据项都是如此；`ARITH(EXTEND)` 下的浮点只在手册使其与 `ARITH(COMPAT)` 相同之处执行。GnuCOBOL 中单独的 `CALLFH` 和 `CALLFH"EXTFH"` 被接受，其他处理程序和 `REMOVE` 仍被拒绝（[compatibility.md](compatibility.md#options-in-the-source)）。
+
+- **NUMCHECK，手册所说。** 6.4 版 Programming Guide（SC27-8714-03）的 "NUMCHECK"，第 388-392 页：检查 "sending data items"，在每条语句使用数据之前；ZON、PAC、BIN（"similar to ON SIZE ERROR" 的代码，不含 COMP-5）、ALPHNUM、LAX、MSG 和 ABD；编译时发现无效的检查给出 "a compile-time error-level message"，且 "the check is removed regardless of whether MSG or ABD is in effect"；"There may be fewer messages at higher OPT levels"（第 389 页）。"Checking for incompatible data"，第 53-54 页：类别测试也按 NUMPROC 检查符号。
+- **NUMCHECK，6.4 版 Migration Guide（GC27-8715-03）。** 第 xl 页（6.3 的变更）："invalid data found at compile time will produce a compile-time error message and the check will be removed"；第 172 页相同；第 xli 页的 PH08642（去掉多余检查，部分在编译时进行）、PH11667（TRUNC(BIN) 下的 BIN）。没有给出异常终止的 IGZ 消息。
+- **NUMCHECK，没有说明的。** 下标、引用修饰符、DISPLAY 或比较的操作数、OCCURS DEPENDING ON 的对象、PERFORM TIMES 或 VARYING、SET 或 GO TO DEPENDING ON 是否是 "sending data item"；编译器在编译时发现并去掉哪些检查。检索过：6.4 版和 6.2 版 Programming Guide（SC27-8714-01）、6.4 版 Language Reference（没有 NUMCHECK）、6.4 版和 6.5 版 Migration Guide（GC27-8715-04）、6.4 版 Performance Tuning Guide（SC27-9202-02，第 22 页："IS NUMERIC class tests ... whenever a numeric data item is used as a sender"）。
+- **ARITH(EXTEND)，手册所说。** 6.4 版 Programming Guide 第 794-800 页的 "Intermediate results and arithmetic precision" 和 "Floating-point data and intermediate results"：扩展模式下，"if all receivers and operands are COMP-1 data items and the expression contains no multiplication or exponentiation operations" 时用单精度，都是 COMP-1 或 COMP-2、至少一个 COMP-2 且没有这些运算时用长精度，"in all other cases, extended precision"；兼容模式下同一条件用单精度，否则用长精度。因此这两种情况在两个选项下计算相同，Cobaltite 执行它们。
+- **ARITH(EXTEND)，没有说明的。** 扩展精度的每次运算保留多少位十六进制数字、如何舍入；定点接收项得到多少位数字（"Conversions and precision" 只给出 COMP-1 的 9 位和 COMP-2 的 18 位）；扩展精度下浮点函数的结果。检索范围同上；Principles of Operation（SA22-7832-13）描述指令，不说明编译器使用哪些指令。
+- **GnuCOBOL 的 CALLFH，用 cobc 3.2 实测**（Windows MSYS2 版）：对 `$SET CALLFH`、`CALLFH"EXTFH"`、`CALLFH(EXTFH)`、`CALL-FH "EXTFH"` 和 `>>SET CALLFH"EXTFH"`，`cobc -C` 不生成任何 `cob_extfh_*` 调用，与没有时相同，`-fcallfh=EXTFH` 也一样；`CALLFH"MYFH"` 和 `CALLFH"extfh"` 会在每个 OPEN、WRITE、READ 和 CLOSE 时调用该程序（`cob_extfh_open (MYFH, …)`），没有它时链接失败。`NOCALLFH` 不会撤销之前的处理程序。GnuCOBOL 3.2 手册只有 "-fcallfh=name specifies name to be used for I/O as external provided EXTFH interface module"；测试套件（`run_file.at`）用 `-fcallfh=EXTFH` 编译，"back to our own EXTFH entry point"，也用 C 处理程序 `TSTFH`。
+- **GnuCOBOL 的 REMOVE，用 cobc 3.2 实测。** 任何 `$SET REMOVE`（"TITLE"、(TITLE)、非保留字；`-std=default`、`mf`、`ibm`）在 Windows 上使 cobc 以状态 127 结束且没有消息，在 Linux（EC2 版）上给出 "unknown (signal)" 和浮点异常。手册没有描述 REMOVE（只有 `-fno-reserved=word`）；`syn_misc.at` 称该形式有效，但所在测试因其他行而编译失败。
+
+<a id="jdbc-stored-bytes-ja16sjis"></a>
+
+## Java 中的 Pro\*COBOL：在 JA16SJIS 数据库上用 JDBC 取得 CHAR 数据的存储字节（T0334，2026-12-23）
+
+thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的存储字节。服务器可以给出：在查询的每个 CHAR、VARCHAR2 列外加 `UTL_RAW.CAST_TO_RAW`，就能得到全部存储字节，包括 X'4182'、X'82' 和 X'8790'。
+
+- 查过 Oracle Database JDBC Developer's Guide 19：
+  - 21.2.3 "About Defining Column Types" 的表 21-1（GUID-4E1011BD）：CHAR、VARCHAR2 列只能定义为 CHAR 或 VARCHAR，不能定义为二进制类型。`defineColumnType` 自 12.1 起已废弃。
+  - 19 "Globalization Support"（GUID-CE02B998）和 4.4.3 "Class oracle.sql.CHAR"（GUID-CFA6BCB6），已在 `reference/oracle/jdbc-19-developers-guide/`：没有设定客户端字符集的属性。
+  - `oracle.jdbc.OracleConnection` 的 Javadoc（19 和 23）：没有文档记载的客户端字符集属性。该类有属性 `JDBCDriverCharSetId`，但 Javadoc 里没有它。
+- 查过服务器端：PL/SQL Packages and Types Reference 19 的 UTL_RAW "CAST_TO_RAW Function"（GUID-E837A246）："The data itself is not modified in any way, but its datatype is recast to a RAW datatype"。另有 SQL Language Reference 19：
+  - DUMP（GUID-A05793C9）：`start_position` 和 `length` 选取内部表示的字节。
+  - SUBSTR（GUID-C8A20B57）：SUBSTRB 按字节计数。
+  - SELECT（GUID-CFA006CA）：带列别名列表的 `subquery_factoring_clause`。
+- 在 JA16SJIS 的 Oracle AI Database Free 23.26.4（1522 端口）上，用 ojdbc11 23.26.4，不带和带 orai18n.jar 各测一次：
+
+| 方式 | X'4182' | X'82' | X'8790' |
+| --- | --- | --- | --- |
+| getBytes、getBinaryStream、getAsciiStream | 41 | NULL | E28992（UTF-8） |
+| defineColumnType VARBINARY、BINARY、RAW | 41 | NULL | E28992 |
+| 属性 `JDBCDriverCharSetId=832` | 没有 orai18n.jar 时 ORA-17056；有时 41 | | |
+| `UTL_RAW.CAST_TO_RAW(col)` | 4182 | 82 | 8790 |
+| `UTL_I18N.STRING_TO_RAW(col)`、`DUMP(col, 16)` | 4182 | 82 | 8790 |
+
+- 服务器端方式的限制（实测）：
+  - SQL 中 RAW 最多 2000 字节：更长的值做 CAST_TO_RAW 得 ORA-06502，对它做 UTL_RAW.SUBSTR 也一样。
+  - SUBSTRB 把两端被切开的半个字符变成空格，所以不能用它分段：跨第 2000 字节的 X'8790' 取回时两半都变成 X'20'。
+  - `DUMP(col, 16, start, length)` 给出准确的字节。它的文本在 3996 个字符处被静默截断，所以每次最多约 1300 字节。起点超过末尾时为 NULL。
+  - CHAR 列带着尾部空格返回，NULL 仍是 NULL，NUMBER 变成它的文本。
+- 列未知的查询可以包装成 `WITH W (C1, …, Cn) AS (<query>) SELECT …, UTL_RAW.CAST_TO_RAW(Ci), … FROM W`。列在执行前由 `getMetaData` 得到，运行时对 DATE 和 RAW 已经这样做。实测：
+  - 同名的两列、`SELECT *`、查询自带的 WITH、UNION ALL、ORDER BY（行保持顺序）、FETCH FIRST 和绑定变量都可以。
+  - FOR UPDATE 放在 WITH 里面得 ORA-00907，放在外层查询之后可以。
+- 块、RETURNING 和发送（实测）：
+  - `RETURNING UTL_RAW.CAST_TO_RAW(col) INTO ?` 能得到字节；块内的 CAST_TO_RAW 也可以。
+  - 把 VARCHAR2 的 OUT 绑定注册为 VARBINARY 时按十六进制解读（ORA-06502）。
+  - 用 `setBytes` 发给 `UTL_RAW.CAST_TO_VARCHAR2(?)` 的字节原样保存：X'8790'、X'4182' 和 X'82'。
+- 测试：`jdbc_gets_the_stored_bytes_from_the_server_only_guid_e837a246`（apps/cobaltite-cli tests/oracle_sjis.rs，探针 tests/jdbc/SjisRaw.java）。Java 运行时尚未采用这一方式（T0334）。
+
+<a id="ja16sjis-first-byte"></a>
+
+## Pro\*COBOL：缺少第二个字节的 JA16SJIS 首字节（T0335，2026-12-23）
+
+对没有第二个字节的 JA16SJIS 首字节，Oracle 对全部 55 个首字节按同一条规则转换：后面跟着不能跟随它的字节时两个字节合成一个 U+FFFD，在文本末尾时被丢弃，单独一个时文本为 NULL。`sql/nls.rs` 照此处理，但拒绝单独的首字节和末尾空格之前的首字节。
+
+- 先查过的：Database Globalization Support Guide 19 没有说明多字节字符集中不是字符的字节，而且 Oracle "does not document individual code page layouts"（GUID-344E34CA）。`sql/nls.rs` 的对应关系是用 UTL_I18N 取得的（T0251），它对末尾的首字节报错，所以原来作为"未知"拒绝。
+- T0328 在 JA16SJIS 数据库上实测了服务器为 JDBC thin 驱动转换成 UTF-8 的结果（Table 7-6，GUID-B53EF51C）：X'4182' 为 A，X'82' 为 NULL，X'8220' 为一个 U+FFFD（[上文](#ja16sjis-round-trip)）。
+- 这里实测的是 Pro\*COBOL 得到的结果：NLS_LANG 为 JA16SJIS 的 OCI 把宿主变量发给 AL32UTF8 的 Oracle AI Database Free 23.26.4（`tools/oracle-db.sh` 的端口 1521），用 RAWTOHEX 读出保存的字节（tests/oracle 的 `sjisend`、`sjislead`、`sjiscut`）：
+
+| 宿主变量的字节 | 保存的结果 | 范围 |
+| --- | --- | --- |
+| X'41' 加首字节 | 41 | 全部 55 个首字节 |
+| 首字节、X'00' 到 X'3F'、X'7F'、X'FD' 到 X'FF' 中的一个字节，再加 A | EFBFBD41 | 全部 3740 个（55 × 68） |
+| 本身不是字符的 X'85'、X'86'、X'EB'、X'EC' 或 X'EF'，这样的字节，再加 A | EFBFBD、该字节（X'FD' 到 X'FF' 为 EFBFBD）、41 | 全部 340 个 |
+| `PIC X(1)` 中的 X'82' | NULL | |
+| `PIC X(2)` 中的 X'8220' | NULL：先去掉空格（PICX=VARCHAR2，10.2，14-25），再丢弃 X'82' | |
+| X'82A082' | E38182 | 从 PL/SQL 块发送时也一样 |
+
+- `sql/nls.rs` 拒绝以下情况，消息中写明这些实测：单独的首字节，NLS_LANG 字符集的数据库会保留它（GUID-372A5104），而它前面没有字符可以说明哪些字节会变；以及末尾空格之前的首字节，因为 Pro\*COBOL 发送前先去掉 `PIC X` 的空格，而 Cobaltite 先读出字符（sql.rs 的 `host_text`），两条规则合起来会在 Oracle 为 NULL 的地方得到 U+FFFD。
+- 未实测：JA16EUC，仍然拒绝（GUID-344E34CA）；PL/SQL 解释器拒绝任何含 U+FFFD 的文本（sql/interpreted.rs），所以 `sjislead` 只和数据库一起运行。
+- 测试：`a_first_byte_without_its_second_t0335`（sql/nls.rs）；tests/oracle 的 `sjisend`（带 `sjisend.interpreter`）、`sjislead`、`sjiscut`。
