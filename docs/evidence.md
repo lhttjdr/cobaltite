@@ -2953,3 +2953,32 @@ The manuals of NetCOBOL, COBOL2002, ILE COBOL, ACUCOBOL-GT, RM/COBOL, the ISO dr
   - RM/COBOL 12: Language Reference and User's Guide for "national", "PIC N", "unicode", "UTF-16": only the terminal DBCS of TERM-ATTR.
   - COBOL2002: the national space without `-UniObjGen` and without `-JPN,V3JPNSpace` is given only by the example in 24.3.5, under an option that also names `-CompatiV3`; 1.2.1 and table 1-1 give it only for `-UniObjGen`. The encoding of `PIC N` in the EUC environment of AIX is not given (25.5.1 lists only functions). The 標準仕様編 is not in `reference/` (see [Hitachi: 標準仕様編](#hitachi-functions) above).
   - Hitachi and Fujitsu: no `PIC U` in any of their manuals in `reference/`.
+
+<a id="ja16sjis-round-trip"></a>
+
+## Pro\*COBOL: the codes of JA16SJIS where tables of Shift-JIS differ, and bytes which are none (T0328, 2026-12-23)
+
+At a database in JA16SJIS with NLS_LANG in JA16SJIS, Oracle keeps every byte, also those which are no character, and `run` and compiled do the same; Java gets what the server converts to UTF-8, so it refuses what it cannot know, but it cannot see a first byte dropped at the end of a text.
+
+- Searched first, Database Globalization Support Guide 19 (E96349-17), saved in `reference/oracle/dl-nls/`:
+  - Table A-4 "Recommended ASCII Database Character Sets" (GUID-9529D1B5): JA16SJIS is "Shift-JIS 16-bit Japanese", MB, ASCII, UDC; JA16SJISTILDE "The same as JA16SJIS except for the way that the wave dash and the tilde are mapped to and from Unicode". The 23 guide says the same.
+  - "Character Sets" of Appendix A (GUID-344E34CA): "Oracle Database does not document individual code page layouts"; the repertoire and code points are in Oracle Locale Builder. So the mapping of X'815F', X'817C', X'8191', X'8192' and X'81CA' is not in any guide; it was measured (`sql/nls.rs`, T0251).
+  - "Character Sets with User-Defined Characters" (GUID-EB114CE0): Shift-JIS has 1880 code points for user-defined characters, X'F040' to X'F9FC' (Table 12-1), and JA16SJIS has 1880 (Table 12-2); "User-Defined Character Cross-References Between Character Sets" (GUID-F40ADCD2): "the Shift-JIS UDC value F040 and the IBM Host UDC value 6941 are mapped to the same Unicode PUA value E000".
+  - "Data Conversion for Thin Drivers", Table 7-6 (Programming with Unicode, GUID-B53EF51C): for CHAR data of a database whose set is not US7ASCII, WE8ISO8859P1, WE8DEC or WE8MSWIN1252, "conversion between the UTF-16 encoding of a Java string and UTF-8 happens in the thin driver. Then, conversion between UTF-8 and the database character set happens in the database server."
+- Measured on Oracle AI Database Free 23.26.4 in JA16SJIS (port 1522 of `tools/oracle-db.sh`), each code put in by `UTL_RAW.CAST_TO_VARCHAR2` and from a host variable, then fetched (tests/oracle-sjis `round-*`, `invalid-*`):
+
+| Bytes | Stored | `run`, compiled | JDBC getString | Java |
+| --- | --- | --- | --- | --- |
+| 8160 815F 817C 8191 8192 | the same | the same | U+301C U+FF3C U+FF0D U+FFE0 U+FFE1 | the same bytes |
+| F040 F9FC | the same | the same | U+E000 U+E757 | the same bytes |
+| 81CA | 81CA | 81CA | U+FFE2 | refused: also X'EEF9', X'FA54' |
+| 8540 | 8540 | 8540 | U+FFFD U+0040 | refused |
+| 81AD | 81AD | 81AD | U+FFFD | refused |
+| 8220 | 8220; 82 from a host variable, which strips the blank (PICX=VARCHAR2) | the same | U+FFFD | refused |
+| EAA7 | EAA7 | EAA7 | U+4953 | refused |
+| 4182 | 4182 | 4182 | U+0041 | X'4120': not yet |
+| 82 | 82 | 82 | NULL | not yet |
+
+- The characters which JDBC gets are those of `sql/nls.rs`, which were taken by UTL_I18N: CP932 and JA16SJIS agree on all codes tested but X'8160'.
+- The defect: the server drops a first byte of JA16SJIS at the end of a text when it converts to UTF-8, and gives NULL for one alone. Java cannot see it in the value it gets, so `invalid-4182` and `invalid-82` are in `JAVA_NOT_YET` of tests/oracle_sjis.rs until a way is decided (T0328).
+- Tests: `two_codes_of_one_character_in_ja16sjis` and `jdbc_gets_what_the_server_converts_guid_b53ef51c` (apps/cobaltite-cli tests/oracle_sjis.rs).
