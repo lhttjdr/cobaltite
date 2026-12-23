@@ -177,11 +177,15 @@ and `tcpserver_which_cannot_listen` in apps/cobaltite-cli/tests/coverage.rs.
 JSON, with the ids and positions of the JSON output and the CFG/DFD export (docs/graph-export.md, "Ids"
 and "Positions"):
 
-- `programs`: for each program, `id` (`program:SHOP`, `program:OUTER/INNER`), `file` and `hash`, the
-  SHA-256 of its text after `COPY` and `REPLACE`;
+- `programs`: for each program, `id` (`program:SHOP`, `program:OUTER/INNER`, named as the graph names
+  it, [Names of programs](graph-export.md#names-of-programs)), `file` and `hash`, the
+  SHA-256 of its text after `COPY` and `REPLACE`; with `--project`, a program whose id another file
+  of the project has too is `program:SHOP@src/shop.cbl`, as in the graph, for which every program
+  file of the project is parsed for its names;
 - `procedures`: `id` (`section:SHOP/MAIN`, `paragraph:SHOP/MAIN/FIRST-PARA`, `paragraph:SHOP//PARA` in no
   section), `position` and `count`;
-- `statements`: `id` (`statement:SHOP/MAIN/FIRST-PARA#1`, from 1 in each paragraph, nested statements in
+- `statements`: `id` (`statement:SHOP/MAIN/FIRST-PARA#1`, `statement:SHOP//#1` before the first
+  paragraph, from 1 in each paragraph, nested statements in
   the order of the text), `kind`, `position` and `count`;
 - `branches`: `statement`, `case`, `position` and `count`;
 - `decisions`: `statement`, `position`, `conditions` (each with `position`, `within`, `true`, `false`,

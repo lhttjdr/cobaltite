@@ -4,15 +4,6 @@ The open items, by area.
 
 Related: [evidence](evidence.md) · [compatibility](compatibility.md) · [all docs](README.md)
 
-## Analyze on the COBOL of the tests
-
-`analyze` on the complete programs of the tests found no crash and no error
-([graph-export.md](graph-export.md#the-cobol-of-the-tests)). Not tried yet:
-
-- The texts which `crates/cobaltite-interp/tests` and `crates/cobaltite-java/tests` build with
-  `format!` from fragments (for example the `data` and `procedure` of `lowered`), as they are not
-  complete programs in the files.
-
 ## Find dynamic SQL by executing the program
 
 `cobaltite sql` does this, with inputs which are [described in files](input.md#finding-dynamic-sql).

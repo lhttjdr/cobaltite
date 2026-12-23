@@ -95,7 +95,7 @@ fn manifest() {
     let out = root.join("out");
     analyze(&root, &out);
     let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
-    assert_eq!(manifest["format"], 12);
+    assert_eq!(manifest["format"], 13);
     assert_eq!(manifest["layer"], "base");
     let unit = &manifest["units"]["src/main.cbl"];
     assert_eq!(unit["programs"], serde_json::json!(["program:MAIN", "program:MAIN/INNER"]));
@@ -1109,8 +1109,9 @@ fn units_plain_and_gzip_graph() {
     let _ = std::fs::remove_dir_all(&gz);
 }
 
-/// A base manifest of another format is refused, with the reason: format 1, and format 11, whose
-/// REACHES went from statement to statement (format 12 has the Definitions vertices).
+/// A base manifest of another format is refused, with the reason: format 1; format 11, whose
+/// REACHES went from statement to statement (format 12 has the Definitions vertices); and format 12, whose
+/// ids of the factory, object, CLASS-OBJECT and methods of a class were not their own (format 13).
 #[test]
 fn old_base_format_is_refused() {
     let root = copy_of("incremental", "old-base");
@@ -1118,14 +1119,14 @@ fn old_base_format_is_refused() {
     analyze(&root, &base);
     let path = base.join("manifest.json");
     let upper = outside(&root, "upper");
-    for old in [1, 11] {
+    for old in [1, 11, 12] {
         let mut m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         m["format"] = serde_json::json!(old);
         std::fs::write(&path, serde_json::to_string(&m).unwrap()).unwrap();
         let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(&root).arg("--base").arg(&path).arg("-o").arg(&upper).output().unwrap();
         assert_ne!(run.status.code(), Some(0));
         let err = String::from_utf8_lossy(&run.stderr);
-        assert!(err.contains(&format!("format {old},")) && err.contains("format 12") && err.contains("write a new base layer"), "{err}");
+        assert!(err.contains(&format!("format {old},")) && err.contains("format 13") && err.contains("write a new base layer"), "{err}");
     }
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(&base);
@@ -1619,4 +1620,398 @@ fn program_drill() {
     for dir in [&root, &full, &drill, &croot, &cout, &outside(&croot, "none"), &outside(&croot, "sum")] {
         let _ = std::fs::remove_dir_all(dir);
     }
+}
+
+/// The project `incremental` with a second program `B` in `src/b2.cbl`, which has a nested
+/// program, and two programs `T` in one file and a third in another.
+fn with_duplicates(test: &str) -> PathBuf {
+    let root = copy_of("incremental", test);
+    add_second_b(&root);
+    std::fs::write(
+        root.join("src/t.cbl"),
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    DISPLAY \"T1\".\n    GOBACK.\nEND PROGRAM T.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    DISPLAY \"T2\".\n    GOBACK.\nEND PROGRAM T.\n",
+    )
+    .unwrap();
+    std::fs::write(root.join("src/t2.cbl"), "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    DISPLAY \"T3\".\n    GOBACK.\n").unwrap();
+    root
+}
+
+fn add_second_b(root: &Path) {
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(
+        root.join("src/b2.cbl"),
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. B.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L-X PIC X(4).\nPROCEDURE DIVISION USING L-X.\n    DISPLAY \"OLD \" L-X.\n    CALL \"INNER\".\n    GOBACK.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. INNER.\nPROCEDURE DIVISION.\n    DISPLAY \"IN\".\n    GOBACK.\nEND PROGRAM INNER.\nEND PROGRAM B.\n",
+    )
+    .unwrap();
+}
+
+fn manifest_of(dir: &Path) -> serde_json::Value {
+    serde_json::from_str(&std::fs::read_to_string(dir.join("manifest.json")).unwrap()).unwrap()
+}
+
+/// The id of a line: of a vertex, or the property `id` of an edge.
+fn line_id(v: &serde_json::Value) -> String {
+    if v["type"] == "relationship" { v["properties"]["id"].as_str() } else { v["id"].as_str() }.unwrap().to_string()
+}
+
+/// Two programs of one PROGRAM-ID in two files of a project: each has `@<unit>` after its name,
+/// and so do all ids under it (docs/graph-export.md#ids); a program that is unique keeps its id;
+/// two of one name in one file stay `T` and `T~2`, and only `T`, which another file has, gets
+/// `@<unit>`. A CALL and a CICS transaction of the name go to both, `ambiguous`.
+#[test]
+fn duplicate_program_ids_get_the_unit() {
+    let root = with_duplicates("dup-ids");
+    let toml = root.join("cobaltite.toml");
+    std::fs::write(&toml, std::fs::read_to_string(&toml).unwrap() + "\n[cics.transactions]\nTB = \"B\"\nTA = \"A\"\n").unwrap();
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let graph = json_lines(&out.join("graph.ndjson"));
+    let nodes: Vec<String> = graph.iter().filter(|v| v["type"] == "node").map(line_id).collect();
+    let mut seen = std::collections::BTreeSet::new();
+    for id in graph.iter().map(line_id) {
+        assert!(seen.insert(id.clone()), "two lines have the id {id}");
+    }
+    let has = |id: &str| nodes.iter().any(|n| n == id);
+    for id in [
+        "program:A",
+        "program:C",
+        "program:B@src/b.cbl",
+        "program:B@src/b2.cbl",
+        "program:B@src/b2.cbl/INNER",
+        "statement:B@src/b.cbl//#1",
+        "statement:B@src/b2.cbl//#1",
+        "statement:B@src/b2.cbl/INNER//#1",
+        "data:B@src/b.cbl/L-X",
+        "data:B@src/b2.cbl/L-X",
+        "program:T@src/t.cbl",
+        "program:T~2",
+        "program:T@src/t2.cbl",
+        "statement:T~2//#1",
+    ] {
+        assert!(has(id), "{id} in {nodes:?}");
+    }
+    assert!(!has("program:B") && !has("program:T"), "{nodes:?}");
+    let b = graph.iter().find(|v| v["id"] == "program:B@src/b2.cbl").unwrap();
+    assert_eq!(b["properties"]["name"], "B");
+    assert_eq!(b["properties"]["unit"], "src/b2.cbl");
+    // CALL "B" of A goes to both, each ambiguous, with its PASSES; the CALL "INNER" of the nested
+    // program's parent goes to the one program of that name.
+    let calls: Vec<&serde_json::Value> = graph.iter().filter(|v| v["label"] == "CALLS" && v["start"]["id"] == "statement:A//#2").collect();
+    let mut ends: Vec<&str> = calls.iter().map(|c| c["end"]["id"].as_str().unwrap()).collect();
+    ends.sort();
+    assert_eq!(ends, vec!["program:B@src/b.cbl", "program:B@src/b2.cbl"]);
+    assert!(calls.iter().all(|c| c["properties"]["ambiguous"] == true), "{calls:?}");
+    let inner: Vec<&serde_json::Value> = graph.iter().filter(|v| v["label"] == "CALLS" && v["end"]["id"] == "program:B@src/b2.cbl/INNER").collect();
+    assert_eq!(inner.len(), 1, "{inner:?}");
+    assert!(inner[0]["properties"].get("ambiguous").is_none());
+    let passes: Vec<&str> = graph.iter().filter(|v| v["label"] == "PASSES" && v["start"]["id"] == "data:A/WS-A").map(|v| v["end"]["id"].as_str().unwrap()).collect();
+    assert!(passes.contains(&"data:B@src/b.cbl/L-X") && passes.contains(&"data:B@src/b2.cbl/L-X"), "{passes:?}");
+    // RUNS of the transaction TB, which names B: both, ambiguous; TA: A alone. No Program of
+    // `found: false` is made for B.
+    let runs = |t: &str| -> Vec<(String, serde_json::Value)> {
+        let mut v: Vec<(String, serde_json::Value)> = graph
+            .iter()
+            .filter(|v| v["label"] == "RUNS" && v["start"]["id"] == format!("transaction:{t}"))
+            .map(|v| (v["end"]["id"].as_str().unwrap().to_string(), v["properties"].get("ambiguous").cloned().unwrap_or(serde_json::Value::Null)))
+            .collect();
+        v.sort_by(|a, b| a.0.cmp(&b.0));
+        v
+    };
+    assert_eq!(runs("TB"), vec![("program:B@src/b.cbl".to_string(), serde_json::json!(true)), ("program:B@src/b2.cbl".to_string(), serde_json::json!(true))]);
+    assert_eq!(runs("TA"), vec![("program:A".to_string(), serde_json::Value::Null)]);
+    assert!(!graph.iter().any(|v| v["properties"]["found"] == false), "nothing is not found");
+    // The manifest lists the programs by their ids.
+    let m = manifest_of(&out);
+    assert_eq!(m["units"]["src/b.cbl"]["programs"], serde_json::json!(["program:B@src/b.cbl"]));
+    assert_eq!(m["units"]["src/b2.cbl"]["programs"], serde_json::json!(["program:B@src/b2.cbl", "program:B@src/b2.cbl/INNER"]));
+    assert_eq!(m["units"]["src/t.cbl"]["programs"], serde_json::json!(["program:T@src/t.cbl", "program:T~2"]));
+    assert_eq!(m["units"]["src/a.cbl"]["programs"], serde_json::json!(["program:A"]));
+    assert_eq!(m["units"]["src/b.cbl"]["summary"][0]["plain"], "program:B");
+    assert!(m["units"]["src/a.cbl"]["summary"][0].get("plain").is_none());
+    // The same with more jobs.
+    let out4 = outside(&root, "out4");
+    analyze_with(&root, &out4, &["--jobs", "4"]);
+    assert_eq!(read_text(&out4.join("graph.ndjson")), read_text(&out.join("graph.ndjson")));
+    for dir in [&root, &out, &out4] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// `analyze --base`: adding a second program of an id that one unit had alone changes that unit
+/// (its ids get `@<unit>`), and removing it changes it back; a unit that keeps its `@<unit>` is
+/// reused. Each upper layer has the keys and program ids of a base written anew from the same
+/// files (docs/graph-export.md#ids, "Units, keys and the manifest").
+#[test]
+fn incremental_duplicate_program_id_added_and_removed() {
+    let root = copy_of("incremental", "inc-dup");
+    let base = outside(&root, "base");
+    analyze(&root, &base);
+    let base_m = manifest_of(&base);
+
+    // Added: src/b2.cbl is added, src/b.cbl is changed; A is not parsed, its links are new.
+    add_second_b(&root);
+    let upper = outside(&root, "upper");
+    analyze_with(&root, &upper, &["--base", base.join("manifest.json").to_str().unwrap()]);
+    let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("changes.json")).unwrap()).unwrap();
+    assert_eq!(changed_units(&changes, "added"), vec!["src/b2.cbl"]);
+    assert_eq!(changed_units(&changes, "changed"), vec!["src/b.cbl"]);
+    assert_eq!(changed_units(&changes, "removed"), Vec::<String>::new());
+    let changed_b = changes["changed"].as_array().unwrap().iter().find(|u| u["unit"] == "src/b.cbl").unwrap();
+    assert_eq!(changed_b["programs"], serde_json::json!(["program:B@src/b.cbl"]));
+    let upper_m = manifest_of(&upper);
+    assert_eq!(upper_m["analyzed"], serde_json::json!(["src/b.cbl", "src/b2.cbl"]));
+    assert_ne!(upper_m["units"]["src/b.cbl"]["key"], base_m["units"]["src/b.cbl"]["key"]);
+    let deletes = json_lines(&upper.join("delete.jsonl"));
+    assert!(deletes.contains(&serde_json::json!({"type":"delete","unit":"src/b.cbl"})), "{deletes:?}");
+    assert!(deletes.iter().any(|d| d["id"] == "statement:A//#2 CALLS program:B"), "{deletes:?}");
+    let upserts = json_lines(&upper.join("upsert.jsonl"));
+    let ids: Vec<String> = upserts.iter().map(line_id).collect();
+    for id in ["program:B@src/b.cbl", "program:B@src/b2.cbl", "statement:A//#2 CALLS program:B@src/b.cbl", "statement:A//#2 CALLS program:B@src/b2.cbl"] {
+        assert!(ids.iter().any(|i| i == id), "{id} in {ids:?}");
+    }
+    assert!(!ids.iter().any(|i| i == "program:B" || i.starts_with("statement:A//#1")), "A is not written again: {ids:?}");
+
+    // The upper layer is what a new base of these files is.
+    let base2 = outside(&root, "base2");
+    analyze(&root, &base2);
+    let base2_m = manifest_of(&base2);
+    for unit in ["src/a.cbl", "src/b.cbl", "src/c.cbl", "src/b2.cbl"] {
+        assert_eq!(upper_m["units"][unit]["key"], base2_m["units"][unit]["key"], "{unit}");
+        assert_eq!(upper_m["units"][unit]["programs"], base2_m["units"][unit]["programs"], "{unit}");
+    }
+
+    // A change elsewhere: src/b.cbl keeps its `@<unit>` and is reused.
+    let c = root.join("src/c.cbl");
+    let c_text = std::fs::read_to_string(&c).unwrap();
+    std::fs::write(&c, format!("{c_text}\n")).unwrap();
+    let upper3 = outside(&root, "upper3");
+    analyze_with(&root, &upper3, &["--base", base2.join("manifest.json").to_str().unwrap()]);
+    let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper3.join("changes.json")).unwrap()).unwrap();
+    assert_eq!(changed_units(&changes, "changed"), vec!["src/c.cbl"]);
+    assert_eq!(manifest_of(&upper3)["analyzed"], serde_json::json!(["src/c.cbl"]));
+    std::fs::write(&c, c_text).unwrap();
+
+    // Removed: src/b.cbl is changed back to `program:B`, with the key of the first base.
+    std::fs::remove_file(root.join("src/b2.cbl")).unwrap();
+    let upper2 = outside(&root, "upper2");
+    analyze_with(&root, &upper2, &["--base", base2.join("manifest.json").to_str().unwrap()]);
+    let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper2.join("changes.json")).unwrap()).unwrap();
+    assert_eq!(changed_units(&changes, "removed"), vec!["src/b2.cbl"]);
+    assert_eq!(changed_units(&changes, "changed"), vec!["src/b.cbl"]);
+    let upper2_m = manifest_of(&upper2);
+    assert_eq!(upper2_m["units"]["src/b.cbl"]["programs"], serde_json::json!(["program:B"]));
+    assert_eq!(upper2_m["units"]["src/b.cbl"]["key"], base_m["units"]["src/b.cbl"]["key"]);
+    let deletes = json_lines(&upper2.join("delete.jsonl"));
+    assert!(deletes.contains(&serde_json::json!({"type":"delete","unit":"src/b.cbl"})), "{deletes:?}");
+    assert!(deletes.contains(&serde_json::json!({"type":"delete","unit":"src/b2.cbl"})), "{deletes:?}");
+    assert!(deletes.iter().any(|d| d["id"] == "statement:A//#2 CALLS program:B@src/b.cbl"), "{deletes:?}");
+    let upserts = json_lines(&upper2.join("upsert.jsonl"));
+    assert!(upserts.iter().any(|v| line_id(v) == "statement:A//#2 CALLS program:B"), "{upserts:?}");
+    for dir in [&root, &base, &upper, &base2, &upper2, &upper3] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// --program of a name which two units have is refused, naming the units; `NAME@<unit>` takes
+/// one, with the ids of the whole project.
+#[test]
+fn program_drill_of_a_duplicate_id() {
+    let root = copy_of("incremental", "drill-dup");
+    add_second_b(&root);
+    let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(&root).arg("--program").arg("b").arg("-o").arg(outside(&root, "both")).output().unwrap();
+    assert_ne!(run.status.code(), Some(0));
+    let err = String::from_utf8_lossy(&run.stderr);
+    assert!(err.contains("more than one unit") && err.contains("src/b.cbl") && err.contains("src/b2.cbl") && err.contains("NAME@<unit>"), "{err}");
+    let drill = outside(&root, "drill");
+    analyze_with(&root, &drill, &["--program", "b@src/b2.cbl"]);
+    let m = manifest_of(&drill);
+    assert_eq!(m["analyzed"], serde_json::json!(["src/b2.cbl"]));
+    assert_eq!(m["units"]["src/b2.cbl"]["programs"], serde_json::json!(["program:B@src/b2.cbl", "program:B@src/b2.cbl/INNER"]));
+    let full = outside(&root, "full");
+    analyze(&root, &full);
+    assert_eq!(std::fs::read(drill.join("units/src/b2.cbl.cgu.gz")).unwrap(), std::fs::read(full.join("units/src/b2.cbl.cgu.gz")).unwrap());
+    for dir in [&root, &drill, &full, &outside(&root, "both")] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// `run --coverage --project`: the ids of coverage are those of the graph, `@<unit>` included, for
+/// the program, a nested one, its paragraphs and statements (docs/graph-export.md, "Names of
+/// programs"); without the second file they are plain. Every id of the coverage file is a vertex
+/// of the graph.
+#[test]
+fn coverage_ids_of_a_duplicate_id() {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-cov-dup-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"dup\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\n").unwrap();
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    DISPLAY \"P\".\n    CALL \"Q\".\n    STOP RUN.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. Q.\nPROCEDURE DIVISION.\nMAIN-PARA.\n    DISPLAY \"Q\".\n    GOBACK.\nEND PROGRAM Q.\nEND PROGRAM P.\n";
+    std::fs::write(root.join("src/p.cbl"), program).unwrap();
+    let coverage_of = |root: &Path, file: &str| -> serde_json::Value {
+        let _ = std::fs::remove_file(root.join("cov.json"));
+        let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(root).args(["run", "--project", ".", "--coverage=cov.json", file]).output().unwrap();
+        assert_eq!(run.status.code(), Some(0), "{}", String::from_utf8_lossy(&run.stderr));
+        let v = serde_json::from_str(&std::fs::read_to_string(root.join("cov.json")).unwrap()).unwrap();
+        std::fs::remove_file(root.join("cov.json")).unwrap();
+        v
+    };
+    // The ids of programs, procedures and statements in a coverage file.
+    let ids_of = |v: &serde_json::Value| -> Vec<String> {
+        let mut out = Vec::new();
+        for p in v["programs"].as_array().unwrap() {
+            out.push(p["id"].as_str().unwrap().to_string());
+            for key in ["procedures", "statements"] {
+                out.extend(p[key].as_array().unwrap().iter().map(|x| x["id"].as_str().unwrap().to_string()));
+            }
+        }
+        out
+    };
+    let graph_ids = |root: &Path| -> std::collections::BTreeSet<String> {
+        let out = outside(root, "out");
+        analyze(root, &out);
+        let ids = json_lines(&out.join("graph.ndjson")).iter().filter(|v| v["type"] == "node").map(line_id).collect();
+        let _ = std::fs::remove_dir_all(&out);
+        ids
+    };
+    let coverage = |root: &Path| coverage_of(root, "src/p.cbl");
+    let alone = ids_of(&coverage(&root));
+    for id in ["program:P", "program:P/Q", "statement:P//#1", "paragraph:P/Q//MAIN-PARA", "statement:P/Q//MAIN-PARA#1"] {
+        assert!(alone.iter().any(|i| i == id), "{id} in {alone:?}");
+    }
+    let graph = graph_ids(&root);
+    assert!(alone.iter().all(|i| graph.contains(i)), "{alone:?} in {graph:?}");
+    std::fs::write(root.join("src/p2.cbl"), program).unwrap();
+    let both = ids_of(&coverage(&root));
+    for id in ["program:P@src/p.cbl", "program:P@src/p.cbl/Q", "statement:P@src/p.cbl//#1", "statement:P@src/p.cbl/Q//MAIN-PARA#1"] {
+        assert!(both.iter().any(|i| i == id), "{id} in {both:?}");
+    }
+    // The same ids when the command line names the file through `..`, or (on UNIX) through a
+    // symbolic link to the project: the file is found by its canonical path.
+    assert_eq!(ids_of(&coverage_of(&root, "src/../src/p.cbl")), both);
+    #[cfg(unix)]
+    {
+        let link = outside(&root, "link");
+        let _ = std::fs::remove_file(&link);
+        std::os::unix::fs::symlink(&root, &link).unwrap();
+        let via = link.join("src/p.cbl");
+        assert_eq!(ids_of(&coverage_of(&root, via.to_str().unwrap())), both);
+        let _ = std::fs::remove_file(&link);
+    }
+    let graph = graph_ids(&root);
+    assert!(both.iter().all(|i| graph.contains(i)), "{both:?} in {graph:?}");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A project of its own in a temporary folder, free format, with these files under `src`.
+fn project_of(test: &str, files: &[(&str, &str)]) -> PathBuf {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-{test}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\n").unwrap();
+    for (name, text) in files {
+        std::fs::write(root.join("src").join(name), text).unwrap();
+    }
+    root
+}
+
+/// `--program PAY` of `x.cbl`, which also has `UTIL`, which `y.cbl` has too: the drill writes
+/// `program:UTIL@src/x.cbl`, as the full graph does, though it makes the graph of `x.cbl` alone
+/// (docs/graph-export.md, "Drill down to one program").
+#[test]
+fn program_drill_ids_are_those_of_the_full_graph() {
+    let util = "IDENTIFICATION DIVISION.\nPROGRAM-ID. UTIL.\nPROCEDURE DIVISION.\n    GOBACK.\nEND PROGRAM UTIL.\n";
+    let x = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. PAY.\nPROCEDURE DIVISION.\n    CALL \"UTIL\".\n    GOBACK.\nEND PROGRAM PAY.\n{util}");
+    let root = project_of("drill-full", &[("x.cbl", &x), ("y.cbl", util)]);
+    let (full, drill) = (outside(&root, "full"), outside(&root, "drill"));
+    analyze(&root, &full);
+    analyze_with(&root, &drill, &["--program", "pay"]);
+    let (fm, dm) = (manifest_of(&full), manifest_of(&drill));
+    assert_eq!(dm["analyzed"], serde_json::json!(["src/x.cbl"]));
+    assert_eq!(fm["units"]["src/x.cbl"]["programs"], serde_json::json!(["program:PAY", "program:UTIL@src/x.cbl"]));
+    assert_eq!(dm["units"]["src/x.cbl"]["programs"], fm["units"]["src/x.cbl"]["programs"]);
+    assert_eq!(dm["units"]["src/x.cbl"]["key"], fm["units"]["src/x.cbl"]["key"]);
+    assert_eq!(std::fs::read(drill.join("units/src/x.cbl.cgu.gz")).unwrap(), std::fs::read(full.join("units/src/x.cbl.cgu.gz")).unwrap());
+    for dir in [&root, &full, &drill] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// `@` in a name is `%40` (docs/graph-export.md, "Names of programs"): a literal PROGRAM-ID
+/// "P@X.CBL" cannot be taken for `P` of a unit `X.CBL`, which a project with a second `P` in
+/// `X.CBL` would write as `P@X.CBL`.
+#[test]
+fn at_in_a_name_is_escaped() {
+    let p = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    GOBACK.\n";
+    let root = project_of("at-escaped", &[("a.cbl", "IDENTIFICATION DIVISION.\nPROGRAM-ID. \"P@X.CBL\".\nPROCEDURE DIVISION.\n    GOBACK.\n"), ("p.cbl", p), ("x.cbl", p)]);
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let m = manifest_of(&out);
+    assert_eq!(m["units"]["src/a.cbl"]["programs"], serde_json::json!(["program:P%40X.CBL"]));
+    assert_eq!(m["units"]["src/p.cbl"]["programs"], serde_json::json!(["program:P@src/p.cbl"]));
+    assert_eq!(m["units"]["src/x.cbl"]["programs"], serde_json::json!(["program:P@src/x.cbl"]));
+    for dir in [&root, &out] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// A CALL of an ENTRY name which two programs have goes to both, each `ambiguous: true`, with the
+/// PASSES of each (docs/graph-export.md, "Between programs"); a CALL of a name which one program
+/// enters is not ambiguous.
+#[test]
+fn call_of_an_entry_of_two_programs_is_ambiguous() {
+    let callee = |name: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L-X PIC X(4).\nPROCEDURE DIVISION.\n    GOBACK.\nENTRY \"ENT\" USING L-X.\n    DISPLAY L-X.\n    GOBACK.\n");
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W-X PIC X(4).\nPROCEDURE DIVISION.\n    CALL \"ENT\" USING W-X.\n    CALL \"E1\".\n    STOP RUN.\n";
+    let root = project_of("entry-ambiguous", &[("main.cbl", main), ("e1.cbl", &callee("E1")), ("e2.cbl", &callee("E2"))]);
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let graph = json_lines(&out.join("graph.ndjson"));
+    let calls = |from: &str| -> Vec<(String, serde_json::Value)> {
+        let mut v: Vec<(String, serde_json::Value)> = graph
+            .iter()
+            .filter(|v| v["label"] == "CALLS" && v["start"]["id"] == from)
+            .map(|v| (v["end"]["id"].as_str().unwrap().to_string(), v["properties"].get("ambiguous").cloned().unwrap_or(serde_json::Value::Null)))
+            .collect();
+        v.sort_by(|a, b| a.0.cmp(&b.0));
+        v
+    };
+    assert_eq!(calls("statement:MAIN//#1"), vec![("program:E1".to_string(), serde_json::json!(true)), ("program:E2".to_string(), serde_json::json!(true))]);
+    assert_eq!(calls("statement:MAIN//#2"), vec![("program:E1".to_string(), serde_json::Value::Null)]);
+    let passes: Vec<&str> = graph.iter().filter(|v| v["label"] == "PASSES" && v["start"]["id"] == "data:MAIN/W-X").map(|v| v["end"]["id"].as_str().unwrap()).collect();
+    assert!(passes.contains(&"data:E1/L-X") && passes.contains(&"data:E2/L-X"), "{passes:?}");
+    for dir in [&root, &out] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// Coverage of a file with two top-level programs of one PROGRAM-ID has `P` and `P~2`, the ids of
+/// the graph (docs/graph-export.md, "Names of programs"); with a third `P` in another file, `P@<unit>`
+/// and `P~2`.
+#[test]
+fn coverage_ids_with_a_repeated_name_in_one_file() {
+    let two = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    DISPLAY \"P1\".\n    STOP RUN.\nEND PROGRAM P.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    DISPLAY \"P2\".\n    GOBACK.\nEND PROGRAM P.\n";
+    let root = project_of("cov-repeated", &[("p.cbl", two)]);
+    let ids = |root: &Path| -> (Vec<String>, std::collections::BTreeSet<String>) {
+        let _ = std::fs::remove_file(root.join("cov.json"));
+        let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(root).args(["run", "--project", ".", "--coverage=cov.json", "src/p.cbl"]).output().unwrap();
+        assert_eq!(run.status.code(), Some(0), "{}", String::from_utf8_lossy(&run.stderr));
+        let cov: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(root.join("cov.json")).unwrap()).unwrap();
+        std::fs::remove_file(root.join("cov.json")).unwrap();
+        let mut programs = Vec::new();
+        let mut all = Vec::new();
+        for p in cov["programs"].as_array().unwrap() {
+            programs.push(p["id"].as_str().unwrap().to_string());
+            all.push(p["id"].as_str().unwrap().to_string());
+            all.extend(p["statements"].as_array().unwrap().iter().map(|s| s["id"].as_str().unwrap().to_string()));
+        }
+        let out = outside(root, "out");
+        analyze(root, &out);
+        let graph: std::collections::BTreeSet<String> = json_lines(&out.join("graph.ndjson")).iter().filter(|v| v["type"] == "node").map(line_id).collect();
+        let _ = std::fs::remove_dir_all(&out);
+        assert!(all.iter().all(|i| graph.contains(i)), "{all:?} in {graph:?}");
+        (programs, graph)
+    };
+    assert_eq!(ids(&root).0, vec!["program:P", "program:P~2"]);
+    std::fs::write(root.join("src/q.cbl"), "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    GOBACK.\n").unwrap();
+    assert_eq!(ids(&root).0, vec!["program:P@src/p.cbl", "program:P~2"]);
+    let _ = std::fs::remove_dir_all(&root);
 }

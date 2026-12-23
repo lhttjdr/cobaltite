@@ -106,9 +106,9 @@ JaCoCo 统计翻译出的 Java；`cobaltite coverage jacoco` 把它的报告映�
 
 JSON，使用 JSON 输出和 CFG/DFD 导出共用的 ID 和位置写法（docs/graph-export.md，“Ids”和“Positions”）：
 
-- `programs`：每个程序的 `id`（`program:SHOP`、`program:OUTER/INNER`）、`file` 和 `hash`（它经过 `COPY` 和 `REPLACE` 之后的文本的 SHA-256）；
+- `programs`：每个程序的 `id`（`program:SHOP`、`program:OUTER/INNER`，名字与图里相同，见[程序的名字](graph-export.md#程序的名字)）、`file` 和 `hash`（它经过 `COPY` 和 `REPLACE` 之后的文本的 SHA-256）；使用 `--project` 时，若项目里另一个文件也有同一 id 的程序，id 为 `program:SHOP@src/shop.cbl`，与图一致，为此会解析项目里每个程序文件以取得程序名；
 - `procedures`：`id`（`section:SHOP/MAIN`、`paragraph:SHOP/MAIN/FIRST-PARA`，不属于任何节的段落为 `paragraph:SHOP//PARA`）、`position` 和 `count`；
-- `statements`：`id`（`statement:SHOP/MAIN/FIRST-PARA#1`，在每个段落里从 1 起，嵌套语句按文本顺序）、`kind`、`position` 和 `count`；
+- `statements`：`id`（`statement:SHOP/MAIN/FIRST-PARA#1`，第一个段落之前为 `statement:SHOP//#1`，在每个段落里从 1 起，嵌套语句按文本顺序）、`kind`、`position` 和 `count`；
 - `branches`：`statement`、`case`、`position` 和 `count`；
 - `decisions`：`statement`、`position`、`conditions`（每个有 `position`、`within`、`true`、`false`、`not_evaluated` 和 `mcdc`）和 `vectors`（`values` 写作 `TF-`、`outcome` 和 `count`），按向量累加。
 

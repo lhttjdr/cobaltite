@@ -363,6 +363,26 @@ AI 跑全部测试时，要给每个套各自调用的程序。
 4. 如果在第 1 条之后语义模型仍慢于解析，再只重做改动的部分。
 5. 暂不做红绿树：它能缩短的那部分解析在 3,000 行时占一轮的 12%，10,000 行时不到 2%，且在各种大小下都少于模型。完成第 1 和第 4 条后用 `measure.py` 再测。
 
+## 测试里的程序（2026-12-23）
+
+对解释器和 Java 运行时测试由片段经 `format!` 拼出的程序运行 `analyze`，没有崩溃、没有错误，标准错误上也没有输出。它发现类里几个程序共用一个 id，已修正。
+
+- 运行范围：`cobaltite-interp` 和 `cobaltite-java` 的 44 个测试程序里的 8,920 个不同程序，按测试、格式和方言（解析器所用的方言，否则 `mf`、`gc`、`ibm` 各一次）分成 170 个项目，由检查溢出的调试版分析了 26,424 个单元。
+- 已修正：类的工厂、对象和 `CLASS-OBJECT` 名字为空，用字面量命名的方法（`METHOD-ID. "started".`）也是，所以它们连同语句和数据都是 `program:ACCOUNT/` 或 `program:ACCOUNT//`；重载的方法也合成一个顶点。现在是 `ACCOUNT/CLASS-OBJECT/started()` 和 `SHOWS/OBJECT/show(V:S9(9):BINARY)`，每个方法的名字里带签名（[程序的名字](graph-export.md#程序的名字)，格式 13）；`run` 的覆盖率文件现在用同样的 ID，由 `apps/cobaltite-cli/tests/analyze_sources.rs` 固定。
+- 后来已修（T0338）：项目里两个文件中 PROGRAM-ID 相同的两个程序原来 id 相同；现在名字后带单元，如 `T@src/t.cbl`（[程序的名字](graph-export.md#程序的名字)）。
+- 带 `CLASS-OBJECT` 的 Micro Focus 类在 `gc` 和 `ibm` 的项目里没有程序，因为那些语法里没有它；这是方言所致，不是缺陷。
+
+在仓库根目录重做：
+
+```sh
+tools/analyze-test-sources.sh [<folder>]
+```
+
+- 它用 `COBALTITE_DUMP_SOURCES=<folder>/dump` 运行两个 crate 的测试。设了这个变量，解析器把每个不来自文件的文本写到 `<test>/<format>[-<dialect>]/<hash>.cbl`。
+- 然后为每个目录、每种方言建一个项目并运行 `analyze`；失败的运行逐个程序重做。
+- `<folder>/report.txt` 列出失败或 panic 的运行（项目失败时即使每个程序单独都通过也列出）、manifest 里的错误、标准错误上的任何输出、一个单元里出现两次的顶点 id，以及名字为空的程序 id。有任何一项时脚本以 1 退出。
+- `<folder>` 默认是 `$CARGO_TARGET_DIR/test-sources`。这些程序不提交。
+
 ## 再次运行
 
 ```sh

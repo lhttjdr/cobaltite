@@ -18,12 +18,14 @@ mod cics;
 mod control;
 mod data;
 pub mod mq;
+mod ids;
 mod sql;
+pub use ids::program_ids;
 pub use calls::{links, shared};
 use control::{control, Cfg};
 
 /// The version of the format, part of the key of a unit.
-pub const FORMAT: u32 = 12;
+pub const FORMAT: u32 = 13;
 
 /// How the path of a copybook which comes with cobaltite begins, as `<builtin>/oracle/SQLCA.cpy`.
 const BUILT_IN: &str = "<builtin>";
@@ -142,6 +144,10 @@ pub struct Source<'a> {
     /// Parses an SQL statement as it would be in a program, for the literal text of PREPARE and
     /// EXECUTE IMMEDIATE.
     pub parse_sql: &'a dyn Fn(&str) -> Option<Rc<Tree>>,
+    /// The ids of the programs of this file which are in no other program ([`top_program_ids`]) and
+    /// which another file of the project has too: their ids get `@<unit>` after that name, and so do
+    /// all ids under them (docs/graph-export.md#ids). Empty where no other file has one of them.
+    pub shared_names: &'a [String],
 }
 
 /// The graph of the programs of one source file.
@@ -154,14 +160,16 @@ pub fn build(tree: &Rc<Tree>, model: &Model, source: &Source) -> Graph {
 pub fn build_with(tree: &Rc<Tree>, model: &Model, source: &Source, with_reaches: bool) -> Graph {
     let mut g = Graph::default();
     let places = Places::new(tree, source, &model.source_bytes);
-    let ids: Vec<String> = (0..model.programs.len()).map(|i| program_name(model, i)).collect();
+    let ids = program_ids_in(model, source.unit, source.shared_names);
+    // The own name of each, the last part of its id: names have no `/` ([`program_ids`]).
+    let owns: Vec<String> = program_ids(model).iter().map(|id| id.rsplit('/').next().unwrap_or(id).to_string()).collect();
     let mut nested: HashMap<usize, usize> = HashMap::new();
     let mut cfgs = Vec::new();
     let data_ids = data::item_ids_all(model, &ids);
     for (i, p) in model.programs.iter().enumerate() {
         // The COPY statements of a program are not those of the programs in it.
         let inner: HashSet<*const Tree> = model.programs.iter().filter(|q| q.parent == Some(i)).map(|q| Rc::as_ptr(&q.node)).collect();
-        cfgs.push(program(&mut g, &places, p, i, &ids[i], source, &data_ids, &inner));
+        cfgs.push(program(&mut g, &places, p, i, (&ids[i], &owns[i]), source, &data_ids, &inner));
         if let Some(parent) = p.parent {
             let mut props = places.unit();
             let n = nested.entry(parent).or_insert(0);
@@ -174,14 +182,62 @@ pub fn build_with(tree: &Rc<Tree>, model: &Model, source: &Source, with_reaches:
     g
 }
 
-/// `OUTER/INNER`, in upper case.
-fn program_name(model: &Model, i: usize) -> String {
-    let p = &model.programs[i];
-    let own = name(&p.name);
-    match p.parent {
-        Some(parent) => format!("{}/{own}", program_name(model, parent)),
-        None => own,
+/// The names of the programs of a model in their ids ([`program_ids`]), where those of `shared_names`
+/// (programs in no other one whose id another file of the project has too) are `NAME@<unit>`, and the
+/// programs in them are under that: `NAME@<unit>/INNER`. `~n` counts within one file, `@<unit>` tells
+/// files apart: `T@src/t.cbl`, `T~2`, `T@src/t2.cbl` (docs/graph-export.md, "Names of programs").
+pub fn program_ids_in(model: &Model, unit: &str, shared_names: &[String]) -> Vec<String> {
+    let plain = program_ids(model);
+    let mut ids: Vec<String> = Vec::with_capacity(plain.len());
+    for (p, id) in model.programs.iter().zip(&plain) {
+        let id = match p.parent {
+            // The plain id of a program in another begins with that of the other and `/`.
+            Some(parent) => format!("{}{}", ids[parent], &id[plain[parent].len()..]),
+            None if shared_names.contains(id) => format!("{id}@{unit}"),
+            None => id.clone(),
+        };
+        ids.push(id);
     }
+    ids
+}
+
+/// The ids, without `program:`, of the programs of a file which are in no other program, as they
+/// are without `@<unit>`: `analyze` compares them between the files of a project to find the
+/// [`Source::shared_names`] of each, and `run --coverage` does the same.
+pub fn top_program_ids(model: &Model) -> Vec<String> {
+    model.programs.iter().zip(program_ids(model)).filter(|(p, _)| p.parent.is_none()).map(|(_, id)| id).collect()
+}
+
+/// The names which more than one unit has among its [`top_program_ids`], for each unit that has
+/// one of them: the [`Source::shared_names`] of that unit. A name twice in one unit is `NAME~2`
+/// there already, so only other units count.
+pub fn shared_names<'a>(units: impl IntoIterator<Item = (&'a str, &'a [String])>) -> BTreeMap<String, Vec<String>> {
+    let units: Vec<(&str, &[String])> = units.into_iter().collect();
+    let mut by_name: BTreeMap<&str, std::collections::BTreeSet<&str>> = BTreeMap::new();
+    for (unit, names) in &units {
+        for n in names.iter() {
+            by_name.entry(n.as_str()).or_default().insert(*unit);
+        }
+    }
+    let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for (unit, names) in &units {
+        let mut shared: Vec<String> = names.iter().filter(|n| by_name.get(n.as_str()).is_some_and(|u| u.len() > 1)).cloned().collect();
+        shared.sort();
+        shared.dedup();
+        if !shared.is_empty() {
+            out.insert(unit.to_string(), shared);
+        }
+    }
+    out
+}
+
+/// The id of a program without `program:` and without the `@<unit>` of its outermost program;
+/// `None` where it has none.
+fn plain_id(prog: &str, source: &Source) -> Option<String> {
+    let suffix = format!("@{}", source.unit);
+    let at = prog.find(&suffix)?;
+    let rest = &prog[at + suffix.len()..];
+    (rest.is_empty() || rest.starts_with('/')).then(|| format!("{}{rest}", &prog[..at]))
 }
 
 /// A name as an id has it: in upper case, a literal without its quotes.
@@ -231,9 +287,8 @@ fn copybook_of(places: &Places, copy: &Rc<Tree>) -> (String, Map<String, Value>)
 }
 
 #[allow(clippy::too_many_arguments)]
-fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, prog: &str, source: &Source, data_ids: &[Vec<String>], inner: &HashSet<*const Tree>) -> Cfg {
+fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, (prog, own): (&str, &str), source: &Source, data_ids: &[Vec<String>], inner: &HashSet<*const Tree>) -> Cfg {
     let id = format!("program:{prog}");
-    let own = prog.rsplit('/').next().unwrap_or(prog);
     let mut program_props = places.of(&p.node);
     program_props.insert("name".into(), json!(own));
     program_props.insert("source".into(), json!(source.unit));
@@ -380,6 +435,10 @@ fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, prog: &str
         by_book.entry(book).or_insert_with(|| (props, Vec::new())).1.push(places.of(copy));
     }
     let mut summary = summary;
+    // The id without `@<unit>`, by which a CICS transaction names the program (`RUNS`).
+    if let Some(plain) = plain_id(prog, source) {
+        summary["plain"] = json!(format!("program:{plain}"));
+    }
     summary["copybooks"] = Value::Array(by_book.iter().map(|(book, (props, _))| {
         let mut v = props.clone();
         v.insert("id".into(), json!(book));

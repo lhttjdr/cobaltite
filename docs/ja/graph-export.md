@@ -1,10 +1,10 @@
-# グラフ出力：制御フローとデータフローの JSON lines（形式 12）
+# グラフ出力：制御フローとデータフローの JSON lines（形式 13）
 
 `cobaltite analyze` が書く JSON lines です。各プログラムの制御フローとデータフローをグラフ データベース向けに出力します。
 
 関連：[ai-loop](ai-loop.md) · [json](json.md) · [performance](performance.md) · [文書の目次](README.md#文書の目次)
 
-状態：形式 12（2026-12-22：IBM MQ の呼び出しを加えた形式 11 で、`REACHES` を共有の `Definitions` 頂点経由にしたもの。[データフロー](#データフロー)を参照）、2026-12-21 実装（サイズと速度は[圧縮と速度](#圧縮と速度)を参照）。各部分はその出力をテストが固定している（[テスト](#テスト)を参照）。
+状態：形式 13（2026-12-23：形式 12 で、クラスのファクトリ、オブジェクト、`CLASS-OBJECT`、メソッドに固有の ID を付けたもの。[ID](#id) を参照。形式 12 は 2026-12-22：IBM MQ の呼び出しを加えた形式 11 で、`REACHES` を共有の `Definitions` 頂点経由にしたもの。[データフロー](#データフロー)を参照）、2026-12-21 実装（サイズと速度は[圧縮と速度](#圧縮と速度)を参照）。各部分はその出力をテストが固定している（[テスト](#テスト)を参照）。
 
 `cobaltite analyze` は、プロジェクトの各プログラムについて文単位の制御フローグラフとデータフローを出力し、プログラム同士をつなぐ呼び出し・ファイル・表・CICS データも出力する。出力は型付きの頂点と型付きの辺からなるグラフで、1 行に 1 つの JSON オブジェクトを書く。グラフデータベース向けである。ArcadeDB に合わせて設計しており、下層は ArcadeDB の Neo4j インポーターが読める形式である。
 
@@ -93,7 +93,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 
 | kind | 名前 | 例 |
 |---|---|---|
-| `program` | PROGRAM-ID。入れ子のプログラムは `OUTER/INNER` | `program:PAYROLL` |
+| `program` | PROGRAM-ID。入れ子のプログラムは `OUTER/INNER`。クラス、メソッド、重なる名前は[プログラムの名前](#プログラムの名前)を参照 | `program:PAYROLL`、`program:SHOWS/OBJECT/show(V:S9(9):BINARY)` |
 | `section` | `PROG/SECTION` | `section:PAYROLL/MAIN-SECTION` |
 | `paragraph` | `PROG/SECTION/PARA`。どの節にも属さない段落は節名を空にして `PROG//PARA` | `paragraph:PAYROLL//MAIN` |
 | `statement` | `<段落名>#<n>`：段落の n 番目の文（1 から数え、入れ子の文も本文の順に数える） | `statement:PAYROLL//MAIN#3` |
@@ -114,9 +114,29 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 - 宣言部分（declaratives）の節の文も、ほかの文と同じく段落名にその節を含む。
 - ほかの段落が変わっても文の ID は変わらない。段落の中の変更で動くのは、その段落でそれより後の文の ID だけである。
 
-1 つのプロジェクトに同じ PROGRAM-ID のプログラムが 2 つあるときは、ソースのパスで区別する：`program:PAYROLL@src/old/payroll.cbl`。そのプログラムのすべての ID に同じ `@path` を付ける。このようなプログラムはマニフェストに載せる。
-
 辺の ID は `<from id> <LABEL> <to id>` と書く。同じラベルの辺が 2 本、同じ 2 つの頂点を結ぶときは、ラベルの後に辺の case を付ける：`block:P//A#1 FLOWS_TO[false] block:P//B#1`。
+
+### プログラムの名前
+
+ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを大文字にしたもので、前にそれを含むプログラムの名前が付く。そのような名前がないプログラムや同じ名前のプログラムは、次のように名付ける。`run` のカバレッジも同じ名前を使う（[coverage.md](coverage.md#ファイル)）。
+
+- クラスのファクトリ、オブジェクト、クラス オブジェクト（Micro Focus の `CLASS-OBJECT`、Object COBOL 4.1 の lrooxt 17.4）は `FACTORY`、`OBJECT`、`CLASS-OBJECT`。Micro Focus のインデクサーは `INDEXER`。何も名前を与えないプログラムは種類で名付ける（`PROGRAM`、`METHOD`、`PROPERTY`、`ITERATOR`）ので、`/` で終わる ID はない。
+- メソッドは名前とシグネチャ：USING のパラメーターの型をそれぞれ `[V:|O:]<picture>[:<usage>][[n]]`（BY VALUE、BY OUTPUT。集団項目は `G<バイト数>`）と書く。例：`show(V:S9(9):BINARY,V:X)`。RETURNING は含まない。Enterprise COBOL のシグネチャと同じである（6.4 Language Reference、"Method signature" p. 111、"Method overloading" p. 112）。そのため、オーバーロードを追加、削除、移動しても他の ID は変わらない。
+- リテラルで書いたメソッド名は大文字小文字をそのまま保つ。Enterprise COBOL は「大文字小文字を区別して」処理する（p. 111）。Micro Focus が呼び出すメソッド名を小文字にするのは OOCTRL(+F) のときだけで、Java のためである（HRLHLHOOXT01）。
+- 名前の中の `%`、`/`、`~`、`,`、`@` は `%25`、`%2F`、`%7E`、`%2C`、`%40` と書く。そのため `@<unit>` の `@` が名前の一部になることはない：リテラルの `PROGRAM-ID. "P@X.CBL".` は `P%40X.CBL` で、単位 `X.CBL` の `P` ではない。
+- 1 つのソース ファイルの中で、同じプログラムの中または最上位で前と同じ名前のプログラムは `NAME~n`（その名前の n 番目、2 から）。これは PROGRAM-ID が同じ最上位のプログラム 2 本か、シグネチャが同じメソッド 2 つ（Enterprise COBOL は受け付けない、p. 112）のときだけ起きる。
+- 1 つのプロジェクトの 2 つのファイルで PROGRAM-ID が同じ 2 本のプログラムには、次のように `@<unit>` を付ける。
+
+プロジェクトの別々のファイルに同じ id のプログラムが 2 つあるときは、単位（ファイルのパス）で区別する：`program:PAYROLL@src/old/payroll.cbl`。ほかのファイルにないプログラムは id がそのまま。
+
+- 対象：ほかのプログラムの中になく、プロジェクトの別のファイルにも同じ id があるプログラム。そのすべてに `@<unit>` を付け、元の id のまま残るものはない。そのため、どのファイルが先にあったかで id は変わらない。
+- 位置：いちばん外側のプログラムの名前の後で、その下のすべての id に付く：`paragraph:PAYROLL@src/old/payroll.cbl//MAIN`、`data:PAYROLL@src/old/payroll.cbl/EMP-REC`、`program:PAYROLL@src/old/payroll.cbl/INNER`、シグネチャ付きのメソッドは `program:SHOWS@src/shows.cbl/OBJECT/show(V:X)`。各頂点の `unit` がそのパスなので、`@` と単位を取り除けば付かない id になる。
+- `~n` との関係：1 つのファイルの同名の 2 つのプログラムは `NAME` と `NAME~2`（上記）で、`@<unit>` はほかのファイルがあるときだけ付く。`src/t.cbl` に `T` が 2 つ、`src/t2.cbl` に 1 つあれば、id は `T@src/t.cbl`、`T~2`、`T@src/t2.cbl` になる：`~n` はファイルの中で数え、`@<unit>` はファイルを区別する。
+- マニフェストの `programs` はこれらの id で載せる。このようなプログラムの要約には `plain`（`@<unit>` のない id）がある。
+- その名前の CALL と、それを書いた CICS トランザクションは、そのそれぞれにつながり、`ambiguous` を持つ（[プログラム間](#プログラム間)）。
+- 同じ id の 2 つ目のプログラムを加えると、1 つ目の単位が変わる：その id に `@<unit>` が付く（[上層](#上層)）。それを削除すると、残った方は元に戻る。
+- このような名前の `analyze --program NAME` はエラーになり、単位を挙げる。`--program NAME@<unit>` で 1 つを選ぶ（[1 本のプログラムへのドリルダウン](#1-本のプログラムへのドリルダウン)）。
+- `run --coverage --project <dir>` も同じ id を書く（[coverage.md](coverage.md#ファイル)）。
 
 ## 位置
 
@@ -279,6 +299,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
   - BY REFERENCE の実引数と COMMAREA は双方向に渡る。返りの辺は `back: true` を持つ。
   - 1 つの文が複数の CALLS 辺に、または 1 組の項目が複数の PASSES 辺に現れるとき、ID は角括弧で区別する：`PASSES[<文の ID>#<order>]`。
   - どの単位にもない呼び先は `found: false` の `Program` になり、CALLS 辺は出さず、その文は `unknown` に `not-found` を持つ。
+  - 複数のプログラムがその名前で入れるとき（プロジェクトの複数のファイルにある同じ PROGRAM-ID のプログラム、[プログラムの名前](#プログラムの名前) を参照、または複数のプログラムの同じ ENTRY 名）は、そのそれぞれへの CALLS 辺に `ambiguous: true` を付け、それぞれの USING への PASSES も書く：実行単位がどれをロードするかはビルドとロードの方法により、ソースからはわからない。
 - **ファイル：**
   - 各 `FileDescription` は外部名で `File` に `ASSIGNED_TO` する。
   - 同じ名前を ASSIGN する 2 つのプログラムは、その `File` 頂点を共有する。
@@ -293,7 +314,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
   - COMMAREA 付きの LINK と XCTL は `CALLS`（`via` で区別）で、COMMAREA の項目から呼ばれるプログラムの DFHCOMMAREA への `PASSES` を両方向に持つ（`back: true`）。
   - PUT、DELETE、MOVE の移す先は `Container` への `WRITES`、GET と MOVE の移す元は `READS` である（`channel/name` は字面から）。
   - RETURN TRANSID と START は `Transaction` への `STARTS` である。
-  - プロジェクトの `[cics.transactions]` 表がトランザクションのプログラムを書いていれば、`RUNS` でトランザクションをそのプログラムにつなぐ（links 単位。表にあるがどの単位にもないプログラムは `found: false` の `Program`）。
+  - プロジェクトの `[cics.transactions]` 表がトランザクションのプログラムを書いていれば、`RUNS` でトランザクションをそのプログラムにつなぐ（links 単位。表にあるがどの単位にもないプログラムは `found: false` の `Program`。複数のファイルにある PROGRAM-ID には、そのそれぞれへ `ambiguous: true` の `RUNS`）。
 
 ### IBM MQ
 
@@ -361,6 +382,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 - 環境変数 COBDIR と COBOPT、および USE または DIRECTIVES が `$` で指す変数
 - cobaltite のバージョンと実行ファイルのハッシュ
 - 形式のバージョン
+- ほかの単位に同じ id のプログラムがあるため id に `@<unit>` が付くプログラムの名前（[プログラムの名前](#プログラムの名前)）。それがない単位のキーは以前と同じ
 
 これはエクスポートの索引キャッシュ（`apps/cobaltite-cli/src/index_cache.rs`）のキーに形式のバージョンを加えたものである。上層はまず、下層のマニフェストに保存された `read` の入力から各単位のキーを計算する。キーが下層と同じ単位は構文解析も書き出しもせず、links にはその要約を下層のマニフェストから使う。copybook が変われば、それを COPY するすべての単位のキーが変わる。
 
@@ -459,6 +481,13 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 
 `--whole-callers` を付けると、link の変わった単位も丸ごと changed として出力する。これでツールはプログラム単位の置き換えだけで済む。
 
+ほかのファイルを加えたり削除したりすると、単位の id が変わることがある（[プログラムの名前](#プログラムの名前)）。そのような単位は構文解析し直し、編集された単位と同じく `changed` になるので、`changes.json` のリストは正しいままである：
+
+- 2 つ目の `PROGRAM-ID. B` を持つ `src/b2.cbl` を加えると、`src/b2.cbl` は added、`src/b.cbl` は changed になる。その頂点は単位ごと削除され、`program:B@src/b.cbl` として書き直され、`changes.json` のその項目はこれらの id を挙げる。`program:B` への links は削除され、両方への links が `ambiguous` 付きで書かれる
+- `src/b2.cbl` をまた削除すると、それは removed、`src/b.cbl` は changed で `program:B` に戻り、キーも以前と同じになる
+- `@<unit>` が変わらない単位はほかと同じく再利用する
+- 上層のキーとプログラムの id は、同じファイルから新しく書いた下層と同じである
+
 ## 制御レベル
 
 `analyze --level control` はデータの到達定義（`Definitions` 頂点と `DEFINES_INTO`、`REACHES` の辺、[データフロー](#データフロー)参照）を除いたグラフ全体を書く：プログラム、節、段落、文、基本ブロック、`FLOWS_TO`、`PERFORMS`、データ項目、`USES`、ファイル、表、列、呼び出し。
@@ -489,7 +518,9 @@ schema には `Definitions`、`DEFINES_INTO`、`REACHES` の型とその索引�
 - ほかの単位のプログラムへの links はない：ほかの単位のプログラムを呼ぶ `CALL` は文としてだけ残り、`CALLS` の辺、`PASSES` の辺、呼び先プログラムの頂点はここにはない（それらは `summary` や `control` のグラフにある）。そのための `found: false` の `Program` は作らず、ここでは文に `not_found` もない。
 - `manifest.json` はその 1 単位だけの下層のマニフェストで、`"program": "<NAME>"`（大文字の PROGRAM-ID）を持つ。`links.jsonl`、`shared.jsonl`、`schema.sql` は下層と同じで、その単位に対するものである。
 
-`PROGRAM-ID` とその名前を含むファイルだけを構文解析するので、ドリルダウンは 1 単位だけを解析する。どの単位にもない名前、複数の単位にある名前はエラーであり、`--program` を `--base` や `--level control|summary` と一緒に使うのもエラーである。`proj100`（100 本、[圧縮と速度](#圧縮と速度)）では：
+`PROGRAM-ID` とその名前を含むファイルだけを解析するので、ドリルダウンは 1 単位だけのグラフを作る。どの単位にもない名前、複数の単位にある名前はエラーであり、`--program` を `--base` や `--level control|summary` と一緒に使うのもエラーである。複数の単位にある名前のエラーは、その単位を挙げる。`--program NAME@<unit>` はその単位のプログラムを選び、id は [プログラムの名前](#プログラムの名前) のとおりである。ドリルダウンの id は全量のグラフと同じである：その単位の各プログラムの `@<unit>` を決めるため、ほかのプログラムファイルもプログラム名を得るために構文解析する（グラフは作らない）。大きなプロジェクトのドリルダウンはその分の時間がかかる。下の表はこれより前に測ったものである。
+
+`proj100`（100 本、[圧縮と速度](#圧縮と速度)）では：
 
 | | `analyze -o`（full） | `--program PGM0000` |
 |---|---:|---:|
@@ -759,6 +790,8 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
 
 インタープリターと Java 実行時のテストのソースには完全なプログラムが 120 本ある（Micro Focus 自由形式 95 本、固定形式 7 本、GnuCOBOL 18 本。ほかは断片を `format!` でつなぐ）。Pro*COBOL for Oracle には `apps/cobaltite-cli/tests/oracle` にサンプルが 35 本ある。合わせて 155 本である。各フォルダの全体の実行と `--base` の実行にクラッシュもエラーもなかった：何も変わっていなければ解析する単位は 0、プログラム 1 本が変わればその単位だけである。不明の理由は文書にあるものだけだった：`not-found` は CALL するプログラムがどの単位にもないか、CALL するデータ項目の値がそのような名前であること、`assign` はデータ項目への ASSIGN、`call-target` は値の分からないデータ項目の CALL、それに見つからなかった copybook（テストが実行時に自分で書くもの）。EXECUTE IMMEDIATE や PREPARE のリテラル SQL 文字列は今は静的な SQL として解析され、その表と列に `READS` と `WRITES` がある。
 
+`format!` で組み立てるプログラムは `tools/analyze-test-sources.sh` が解析する：[テストのプログラム](ai-loop.md#テストのプログラム2026-12-23)を参照。
+
 下の表は形式 2 で測ったものである。
 
 プロジェクト：ビルドマシンの `~/proj100`。約 3000 行のプログラム 100 本（Micro Focus、EXEC SQL を含む Pro*COBOL、共有 copybook 104 個）で、`parse_speed write-corpus` で作った。マシン：128 コア、246 GB。`-j 32`。数値はどれも `/usr/bin/time -v` での 1 回の実行（経過時間、最大常駐メモリ）。サイズは `du -sb` と `stat` による、10^6 バイト単位の値である。
@@ -910,7 +943,8 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
 - 位置と ID：
   - copybook から COPY された copybook の中の文
   - 入れ子のプログラム
-  - PROGRAM-ID が同じ 2 つのプログラム
+  - PROGRAM-ID が同じ 2 つのプログラム、1 つのファイルの中（`~n`）と 2 つのファイル（`@<unit>`。入れ子のプログラム、データ、`ambiguous` の CALLS と RUNS、マニフェスト、`--jobs 4`、`--program` のエラーと `NAME@<unit>`、`run --coverage --project` の id）
+  - 上層で同じ id の 2 つ目のプログラムを加え、また削除すること（1 つ目の単位が changed になること、そのキー、その links、新しく書いた下層と同じこと）
   - 1 つの段落を変えても、ほかの段落の ID が変わらないこと
   - Shift_JIS の二つのコードを持つ文字（≒ X'8790' と X'81E0'）：エンコードして得られないコードのときだけ `bytes` があること。copybook から来た文と、一つのリテラルに両方のコードがある場合も同じ。コードだけを変えた後の上層
 - 上層：

@@ -1,10 +1,10 @@
-# 图导出：控制流与数据流的 JSON lines（格式 12）
+# 图导出：控制流与数据流的 JSON lines（格式 13）
 
 `cobaltite analyze` 输出的 JSON lines：每个程序的控制流和数据流，供图数据库使用。
 
 相关：[ai-loop](ai-loop.md) · [json](json.md) · [performance](performance.md) · [文档目录](README.md#文档目录)
 
-状态：格式 12（2026-12-22：在加入 IBM MQ 调用的格式 11 基础上，`REACHES` 改为经过共享的 `Definitions` 顶点，见[数据流](#数据流)），2026-12-21 已实现（大小与速度见[压缩与速度](#压缩与速度)）。每一部分都有测试固定其输出（见[测试](#测试)）。
+状态：格式 13（2026-12-23：在格式 12 基础上，类的工厂、对象、`CLASS-OBJECT` 和方法有了各自的 ID，见 [ID](#id)；格式 12，2026-12-22：在加入 IBM MQ 调用的格式 11 基础上，`REACHES` 改为经过共享的 `Definitions` 顶点，见[数据流](#数据流)），2026-12-21 已实现（大小与速度见[压缩与速度](#压缩与速度)）。每一部分都有测试固定其输出（见[测试](#测试)）。
 
 `cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
 
@@ -93,7 +93,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 
 | kind | 名字 | 例 |
 |---|---|---|
-| `program` | PROGRAM-ID；嵌套程序为 `OUTER/INNER` | `program:PAYROLL` |
+| `program` | PROGRAM-ID；嵌套程序为 `OUTER/INNER`；类、方法和重复的名字见[程序的名字](#程序的名字) | `program:PAYROLL`、`program:SHOWS/OBJECT/show(V:S9(9):BINARY)` |
 | `section` | `PROG/SECTION` | `section:PAYROLL/MAIN-SECTION` |
 | `paragraph` | `PROG/SECTION/PARA`；不属于任何节的段落节名为空：`PROG//PARA` | `paragraph:PAYROLL//MAIN` |
 | `statement` | `<段落名>#<n>`，段落里第 n 个语句，从 1 起，嵌套语句按正文顺序计数 | `statement:PAYROLL//MAIN#3` |
@@ -114,9 +114,29 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - 说明部分（declaratives）的节里的语句，段落名里带该节，与其他语句相同。
 - 别的段落改了，语句 ID 不变。段落内部的改动只会挪动该段落里其后语句的 ID。
 
-一个项目里两个程序的 PROGRAM-ID 相同时，用源文件路径区分：`program:PAYROLL@src/old/payroll.cbl`。该程序的所有 ID 都加上同样的 `@path`。清单里列出这样的程序。
-
 边的 ID 写作 `<from id> <LABEL> <to id>`。同一 label 的两条边连接同样两个顶点时，在 label 后加上边的 case：`block:P//A#1 FLOWS_TO[false] block:P//B#1`。
+
+### 程序的名字
+
+程序在 ID 里的名字是它的 PROGRAM-ID、CLASS-ID 等，大写，前面是包含它的程序的名字。没有这样的名字、或名字相同的程序，按下面的规则命名。`run` 的覆盖率用同样的名字（[coverage.md](coverage.md#文件)）。
+
+- 类的工厂、对象和类对象（Micro Focus 的 `CLASS-OBJECT`，Object COBOL 4.1 lrooxt 的 17.4）为 `FACTORY`、`OBJECT` 和 `CLASS-OBJECT`；Micro Focus 的索引器为 `INDEXER`。什么也没给出名字的程序按其种类命名（`PROGRAM`、`METHOD`、`PROPERTY`、`ITERATOR`），所以没有 ID 以 `/` 结尾。
+- 方法为名字加签名：USING 参数的类型，每个写作 `[V:|O:]<picture>[:<usage>][[n]]`（BY VALUE、BY OUTPUT；组项为 `G<字节数>`），如 `show(V:S9(9):BINARY,V:X)`。RETURNING 不在其中，与 Enterprise COBOL 的签名相同（6.4 Language Reference，"Method signature" 第 111 页，"Method overloading" 第 112 页）。所以增加、删除或移动一个重载不会改变其他 ID。
+- 用字面量写的方法名保留大小写。Enterprise COBOL "以区分大小写的方式" 处理它（第 111 页）；Micro Focus 只在 OOCTRL(+F) 时把调用的方法名转成小写，为了 Java（HRLHLHOOXT01）。
+- 名字里的 `%`、`/`、`~`、`,` 和 `@` 写作 `%25`、`%2F`、`%7E`、`%2C` 和 `%40`，所以 `@<unit>` 的 `@` 不会出现在名字里：字面量 `PROGRAM-ID. "P@X.CBL".` 是 `P%40X.CBL`，而不是单元 `X.CBL` 里的 `P`。
+- 在同一个源文件里，同一程序内或顶层与前面同名的程序为 `NAME~n`，即该名字的第 n 个，从 2 起。只有两个 PROGRAM-ID 相同的顶层程序，或两个签名相同的方法（Enterprise COBOL 不接受，第 112 页）才会这样。
+- 在一个项目的两个文件里，PROGRAM-ID 相同的两个程序加 `@<unit>`，如下。
+
+项目里不同文件中 id 相同的两个程序，用它们的单元（文件路径）区分：`program:PAYROLL@src/old/payroll.cbl`。没有其他文件同名的程序保留原来的 id。
+
+- 哪些：不在其他程序里、且项目里另一个文件也有同一 id 的程序。它们全都加 `@<unit>`，没有哪个保留原 id，所以 id 不取决于哪个文件先在。
+- 位置：加在最外层程序的名字之后，它下面的每个 id 都一样：`paragraph:PAYROLL@src/old/payroll.cbl//MAIN`、`data:PAYROLL@src/old/payroll.cbl/EMP-REC`、`program:PAYROLL@src/old/payroll.cbl/INNER`，方法带签名：`program:SHOWS@src/shows.cbl/OBJECT/show(V:X)`。每个顶点的 `unit` 就是该路径，去掉 `@` 和单元即得不带它的 id。
+- 与 `~n` 的关系：同一文件里的两个同名程序是 `NAME` 和 `NAME~2`（见上），`@<unit>` 只因其他文件而加。`src/t.cbl` 里有两个 `T`、`src/t2.cbl` 里有一个时，id 是 `T@src/t.cbl`、`T~2` 和 `T@src/t2.cbl`：`~n` 在文件内计数，`@<unit>` 区分文件。
+- 清单的 `programs` 用这些 id 列出它们；这种程序的摘要带 `plain`，即不带 `@<unit>` 的 id。
+- 对该名字的 CALL，以及写了它的 CICS 事务，连到其中每一个，带 `ambiguous`（[程序之间](#程序之间)）。
+- 加入同一 id 的第二个程序，会使第一个的单元变化：它的 id 加上 `@<unit>`（[上层](#上层)）。删掉它，剩下的那个变回原样。
+- 对这种名字的 `analyze --program NAME` 会报错并列出单元；`--program NAME@<unit>` 选其中一个（[下钻到单个程序](#下钻到单个程序)）。
+- `run --coverage --project <dir>` 写出同样的 id（[coverage.md](coverage.md#文件)）。
 
 ## 位置
 
@@ -278,7 +298,8 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - `PASSES` 从每个实参指向被调程序或 ENTRY 的 USING 里同一位置的形参，带 `order`（从 1）、`passing`（`reference`、`content`、`value`、`commarea`）和 `statement`（CALL 的 ID）；
   - BY REFERENCE 的实参和 COMMAREA 是双向传递的：返回边带 `back: true`；
   - 一个语句在多条 CALLS 边里，或一对项在多条 PASSES 边里时，ID 里用方括号带上区分：`PASSES[<语句 ID>#<order>]`；
-  - 所有单元里都没有的被调程序是一个 `found: false` 的 `Program`；CALLS 边不输出，该语句带 `unknown`：`not-found`。
+  - 所有单元里都没有的被调程序是一个 `found: false` 的 `Program`；CALLS 边不输出，该语句带 `unknown`：`not-found`；
+  - 不止一个程序以该名字进入时（项目的几个文件里 PROGRAM-ID 相同的程序，见 [程序的名字](#程序的名字)，或几个程序的同一 ENTRY 名），到每一个都有 CALLS 边，带 `ambiguous: true`，并有到各自 USING 的 PASSES：运行单元载入哪一个取决于构建和载入方式，源代码里看不出。
 - **文件：**
   - 每个 `FileDescription` 按外部名 `ASSIGNED_TO` 一个 `File`；
   - ASSIGN 同一名字的两个程序共享这个 `File` 顶点；
@@ -293,7 +314,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - 带 COMMAREA 的 LINK 和 XCTL 是 `CALLS`（看 `via`），并有从 COMMAREA 项指向被调程序 DFHCOMMAREA 的 `PASSES`，双向（`back: true`）；
   - PUT、DELETE 和 MOVE 的目标是对 `Container` 的 `WRITES`，GET 和 MOVE 的来源是 `READS`（`channel/name` 取自字面量）；
   - RETURN TRANSID 和 START 是对 `Transaction` 的 `STARTS`；
-  - 项目的 `[cics.transactions]` 表写了事务对应的程序时，用 `RUNS` 把事务连到该程序（在 links 单元里；表里写了但不在任何单元的程序是 `found: false` 的 `Program`）。
+  - 项目的 `[cics.transactions]` 表写了事务对应的程序时，用 `RUNS` 把事务连到该程序（在 links 单元里；表里写了但不在任何单元的程序是 `found: false` 的 `Program`；几个文件里都有的 PROGRAM-ID 到每一个都有 `RUNS`，带 `ambiguous: true`）。
 
 ### IBM MQ
 
@@ -360,7 +381,8 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 - 除 `cobaltite.toml` 外读取设置所用文件的字节，以及查找过但不存在的路径：规则文件及其 extends 的文件、`cobol.dir`、`$COBDIR/etc/cobopt`、USE 或 DIRECTIVES 指定的指令文件；
 - 环境变量 COBDIR 和 COBOPT，以及 USE 或 DIRECTIVES 用 `$` 指定的变量；
 - cobaltite 的版本和其可执行文件的哈希；
-- 格式的版本。
+- 格式的版本；
+- 因另一单元有同一 id 的程序而 id 带 `@<unit>` 的那些程序的名字（[程序的名字](#程序的名字)）；没有这种程序的单元，键与以前相同。
 
 这与导出索引缓存（`apps/cobaltite-cli/src/index_cache.rs`）的键相同，另加格式版本。上层先用底层清单里保存的 `read` 输入算出每个单元的键：键与底层相同的单元不解析、不重写，links 用底层清单里的摘要。copybook 改了，所有 COPY 它的单元的键都会变。
 
@@ -459,6 +481,13 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 
 加 `--whole-callers` 时，有 link 变化的单元也整个作为 changed 输出，这样工具只需按程序替换。
 
+加入或删除另一个文件时，一个单元的 id 可能改变（[程序的名字](#程序的名字)）。这样的单元会重新解析，并像被编辑过的单元一样是 `changed`，所以 `changes.json` 的列表保持正确：
+
+- 加入带第二个 `PROGRAM-ID. B` 的 `src/b2.cbl`：`src/b2.cbl` 是 added，`src/b.cbl` 是 changed，它的顶点随单元删除并重写为 `program:B@src/b.cbl`，它在 `changes.json` 里的条目列出这些 id；到 `program:B` 的 links 被删除，写出到两者的 links，带 `ambiguous`；
+- 再删掉 `src/b2.cbl`：它是 removed，`src/b.cbl` 是 changed，变回 `program:B`，键与以前相同；
+- 保持 `@<unit>` 不变的单元照常复用；
+- 上层的键和程序 id 与用同样文件新写的底层相同。
+
 ## 控制级别
 
 `analyze --level control` 写出除数据的到达定义（`Definitions` 顶点以及 `DEFINES_INTO` 和 `REACHES` 边，见[数据流](#数据流)）之外的完整图：程序、节、段落、语句、基本块、`FLOWS_TO`、`PERFORMS`、数据项、`USES`、文件、表、列和调用。
@@ -489,7 +518,9 @@ schema 仍保留 `Definitions`、`DEFINES_INTO` 和 `REACHES` 类型及其索引
 - 不包含到其他单元程序的 links：调用其他单元程序的 `CALL` 在图中保留它的语句，但它的 `CALLS` 边、`PASSES` 边和对方程序的顶点不在这里（它们在 `summary` 或 `control` 图里）；不为它们生成 `found: false` 的 `Program`，这里的语句也没有 `not_found`；
 - `manifest.json` 是一个只有该单元的底层清单，带 `"program": "<NAME>"`（大写的 PROGRAM-ID）；`links.jsonl`、`shared.jsonl`、`schema.sql` 与底层相同，只是针对该单元。
 
-只解析含有 `PROGRAM-ID` 和该名字的文件，所以一次下钻只解析一个单元；没有单元有这个程序、或不止一个单元有，都会报错；`--program` 不能与 `--base` 或 `--level control|summary` 同用。在 `proj100` 上（100 个程序，[压缩与速度](#压缩与速度)）：
+只分析含有 `PROGRAM-ID` 和该名字的文件，所以一次下钻只生成一个单元的图；没有单元有这个程序、或不止一个单元有，都会报错；`--program` 不能与 `--base` 或 `--level control|summary` 同用。名字在不止一个单元里时，报错信息列出这些单元；`--program NAME@<unit>` 选那个单元的程序，id 按 [程序的名字](#程序的名字)。下钻的 id 与全量图相同：为决定该单元每个程序的 `@<unit>`，其他程序文件也会解析以取得其程序名（不生成它们的图），大项目的下钻要为此花时间；下表是在此之前测的。
+
+在 `proj100` 上（100 个程序，[压缩与速度](#压缩与速度)）：
 
 | | `analyze -o`（full） | `--program PGM0000` |
 |---|---:|---:|
@@ -758,6 +789,8 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
 
 解释器和 Java 运行时测试的源码里有 120 个完整程序（Micro Focus 自由格式 95 个、固定格式 7 个，GnuCOBOL 18 个；其余是由片段经 `format!` 拼出的），Pro*COBOL for Oracle 在 `apps/cobaltite-cli/tests/oracle` 有 35 个样例：共 155 个。每个目录的完整运行和 `--base` 运行都没有崩溃、没有错误：项目没变时一个单元也不解析，改一个程序时只解析该单元。未知原因都是文档里写的那些：`not-found` 是 CALL 的程序不在任何单元里，或 CALL 的数据项的值是这样一个名字；`assign` 是 ASSIGN 到数据项；`call-target` 是 CALL 一个值未知的数据项；以及找不到的 copybook（测试在运行时自己写出它们）。EXECUTE IMMEDIATE 或 PREPARE 里的字面量 SQL 字符串现在按静态 SQL 分析：它的表和列有 `READS` 和 `WRITES`。
 
+由 `format!` 拼出的程序由 `tools/analyze-test-sources.sh` 分析：见[测试里的程序](ai-loop.md#测试里的程序2026-12-23)。
+
 下面的表是用格式 2 测的。
 
 项目：构建机上的 `~/proj100`，100 个约 3000 行的程序（Micro Focus，含 EXEC SQL 的 Pro*COBOL，104 个共享 copybook），由 `parse_speed write-corpus` 生成。机器：128 核，246 GB；`-j 32`。每个数是 `/usr/bin/time -v` 运行一次的结果（墙钟时间、最大常驻内存）；大小来自 `du -sb` 和 `stat`，单位 10^6 字节。
@@ -909,7 +942,8 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
 - 位置与 ID：
   - 被 copybook 再 COPY 进来的 copybook 里的语句；
   - 嵌套程序；
-  - PROGRAM-ID 相同的两个程序；
+  - PROGRAM-ID 相同的两个程序，在同一文件里（`~n`）和在两个文件里（`@<unit>`，含嵌套程序、数据、带 `ambiguous` 的 CALLS 和 RUNS、清单、`--jobs 4`、`--program` 报错与 `NAME@<unit>`，以及 `run --coverage --project` 的 id）；
+  - 在上层里加入和删除同一 id 的第二个程序（第一个单元 changed、它的键、它的 links，以及与新写的底层相同）；
   - 改一个段落，其他段落的 ID 不变；
   - Shift_JIS 中有两种码位的字符（≒ X'8790' 和 X'81E0'）：只有编码回去得不到的码位才有 `bytes`，来自 copybook 的语句和一个字面量中有两种码位时也一样；只改码位之后的上层；
 - 上层：
