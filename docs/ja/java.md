@@ -180,7 +180,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
   - そのような文を翻訳する間、`Translator::unchecked` がその受け取り側を示します。
   - 格納で桁が多すぎうる箇所では、`stored_as` が値を `Cobol.undefined`（小数点より前の桁数）か `Cobol.undefinedBytes`（`COMP-5`、`COMP-X`：そのバイト）に通し、`edited` は `Cobol.undefined` に通します。収まらない定数は `Cobol.undefinedInt`、`undefinedLong`、`undefinedBig` になります。これらは `statements::Undefined` のメッセージを投げます。
   - このとき 4 バイトの `COMP-5` 項目への合計は `int` では計算しません。折り返してしまうからです。
-- **数字編集項目から数値への `MOVE`** は `Cobol.deEdit` で、インタプリタの `Editing::number` の移植です。`Editing::symbol_codes` が与える PICTURE の記号を受け取るので、PICTURE はインタプリタのランタイムで一度だけ読まれます（`de_edited`）。`Cobol.edit` はまだ自分で PICTURE を読みます。
+- **数字編集項目から数値への `MOVE`** は `Cobol.deEdit` で、インタプリタの `Editing::number` の移植です。`Editing::symbol_codes` が与える PICTURE の記号を受け取るので、PICTURE はインタプリタのランタイムで一度だけ読まれます（`de_edited`）。数値をこのような項目に入れる `Cobol.edit` は `Editing::edit_by_symbols` の移植で、同じ記号のコードと PICTURE の桁数とスケールを受け取ります（`edited`）。
 
 ### 制御の流れ
 

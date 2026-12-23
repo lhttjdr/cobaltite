@@ -425,7 +425,9 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   - A sum into a 4-byte `COMP-5` item is then not done in `int`, which would wrap.
 - **MOVE of a numeric-edited item to a number** is `Cobol.deEdit`, a port of `Editing::number` of
   the interpreter. It gets the symbols of the picture as `Editing::symbol_codes` gives them, so the picture is
-  read only once, in the runtime of the interpreter (`de_edited`). `Cobol.edit` still reads the picture itself.
+  read only once, in the runtime of the interpreter (`de_edited`). `Cobol.edit`, which
+  puts a number into such an item, is a port of `Editing::edit_by_symbols` and gets the same codes, with the
+  digits and the scale of the picture (`edited`).
 
 ### Control flow
 

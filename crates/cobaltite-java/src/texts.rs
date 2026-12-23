@@ -42,6 +42,29 @@ impl Text {
     }
 }
 
+/// The digits and the scale of a numeric-edited item, which `Cobol.edit` needs with the codes of
+/// `Editing::symbol_codes`: those of its PICTURE, or for one without an item (such as one of a report)
+/// its digit positions counted in the codes, which are all but the first of a floating string, and the
+/// scale which makes the digits before the point.
+fn edited_size(e: &cobaltite_runtime::Editing, picture: Option<&cobaltite_semantics::Picture>) -> (u32, i32) {
+    if let Some(p) = picture {
+        return (p.digits, p.scale);
+    }
+    let (mut digits, mut floating, mut codes) = (0u32, 0u32, e.symbol_codes().into_bytes().into_iter());
+    while let Some(code) = codes.next() {
+        match code {
+            b'9' | b'Z' => digits += 1,
+            b'L' => floating += 1,
+            _ => {}
+        }
+        if b"ZFLI.".contains(&code) {
+            codes.next();
+        }
+    }
+    let digits = digits + floating.saturating_sub(1);
+    (digits, digits as i32 - e.digits_before_point())
+}
+
 /// A string literal for characters which are a single byte each.
 pub(crate) fn quoted(bytes: &[u8]) -> String {
     // "----------"
@@ -645,8 +668,10 @@ impl Translator<'_> {
             (None, Kind::Edited(e)) => e.blank_when_zero(),
             (None, _) => false,
         };
-        let comma = self.program.pictures.decimal_point_is_comma;
-        let more = if comma || blank_when_zero { format!(", {comma}, {blank_when_zero}") } else { String::new() };
+        // The symbols of its picture, as the interpreter edits by them (`Editing::edit_by_symbols`).
+        let (Kind::Edited(e) | Kind::NationalEdited(e)) = &*p.kind else { unreachable!("a numeric-edited item") };
+        let (digits, scale) = edited_size(e, p.item.and_then(|i| self.program.items[description_of(self.program, i)].picture.as_ref()));
+        let more = format!(", {}, {digits}, {scale}, {blank_when_zero}", quoted(e.symbol_codes().as_bytes()));
         // In an arithmetic statement without ON SIZE ERROR a size error leaves its value undefined
         // (Micro Focus: yaGIFm~isanvDJYFRzN45g), which ends the run, as `statements::check_result` of
         // cobaltite-runtime does.
@@ -658,7 +683,7 @@ impl Translator<'_> {
             let fault = cobaltite_runtime::statements::check_result(&p.kind, p.size, &literal, false, false, self.unchecked);
             if fault.is_err() {
                 let text = quoted(cobaltite_runtime::Fault::Undefined(why).to_string().as_bytes());
-                return format!("Cobol.edit(Cobol.undefinedBig({text}), \"{}\"{more})", self.picture(p));
+                return format!("Cobol.edit(Cobol.undefinedBig({text}){more})");
             }
         }
         let value = if n.kind == Type::Big || n.literal.is_some() { n.big() } else { n.code };
@@ -669,7 +694,7 @@ impl Translator<'_> {
             }
             _ => value,
         };
-        format!("Cobol.edit({value}, \"{}\"{more})", self.picture(p))
+        format!("Cobol.edit({value}{more})")
     }
 
     /// What is moved to a number.

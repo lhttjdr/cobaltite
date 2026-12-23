@@ -763,7 +763,7 @@ fn what_scaled_pictures_look_like() {
 /// remainder, and of numbers with a P in their picture.
 const SIZES: &str = "01 G.\n 05 A PIC 99 VALUE 95.\n 05 B PIC S9V9 VALUE 1.5.\n 05 C PIC 9 VALUE 3.\n01 H.\n 05 A PIC 99 VALUE 10.\n 05 B PIC S9V9 VALUE 9.\n 05 C PIC 9 VALUE 8.\n\
                      01 Q PIC S99 VALUE 0.\n01 Q2 PIC S9V9 VALUE 0.\n01 R PIC S9V99 VALUE 0.\n01 N PIC S9(3) VALUE 17.\n01 Z PIC 9 VALUE 0.\n\
-                     01 P1 PIC 99PP VALUE 0.\n01 P2 PIC PP99 VALUE 0.\n01 P3 PIC SVPP9 VALUE 0.\n01 W PIC S9(6)V9(6).\n01 E1 PIC $999.00.\n01 E2 PIC .9999/99.\n01 E3 PIC ***99.";
+                     01 P1 PIC 99PP VALUE 0.\n01 P2 PIC PP99 VALUE 0.\n01 P3 PIC SVPP9 VALUE 0.\n01 W PIC S9(6)V9(6).\n01 E1 PIC $999.00.\n01 E2 PIC $$$$$.9999/99.\n01 E3 PIC ***99.";
 const SIZE_ERRORS: &[&str] = &[
     "SUBTRACT -9 FROM N GIVING E1 ROUNDED ON SIZE ERROR DISPLAY 'SE' NOT ON SIZE ERROR DISPLAY 'OK' END-SUBTRACT DISPLAY E1.
      MULTIPLY N BY 100 GIVING E1 Q ROUNDED ON SIZE ERROR DISPLAY 'SE' END-MULTIPLY DISPLAY E1 ' ' Q.
@@ -810,6 +810,28 @@ fn ibm_not_on_size_error_alone_keeps_nistir_5510() {
                      MULTIPLY 999999 BY 999999 GIVING E F ROUNDED NOT ON SIZE ERROR DISPLAY 'NOT' END-MULTIPLY DISPLAY E ' ' F. \
                      ADD 1 TO D NOT ON SIZE ERROR DISPLAY 'NOT' END-ADD DISPLAY D.";
     check_groups_by("ibm-not-alone", &[vec![source("NOTALONE", data, procedure)]], &[], Dialect::Ibm);
+}
+
+/// Numeric editing (the editing rules of the PICTURE clause, HRLHLHPDF40G): `Cobol.edit` edits by the codes
+/// of `Editing::symbol_codes`, as the interpreter does, with fixed and floating signs and currency signs,
+/// insertion characters, CR and DB, zeros suppressed by Z and *, BLANK WHEN ZERO, P at either end, and
+/// DECIMAL-POINT IS COMMA, for positive, negative and zero values and values with more digits than fit.
+#[test]
+fn editing_by_symbol_codes_hrlhlhpdf40g() {
+    let data = "01 A PIC +$$,$$9.99.\n01 B PIC --,--9.99.\n01 C PIC **,**9.99CR.\n01 D PIC ZZ9.99DB.\n01 E PIC +9B0/9.\n\
+                01 F PIC Z,ZZZ.ZZ BLANK WHEN ZERO.\n01 G PIC $$$$$.\n01 H PIC ***.**.\n01 I PIC ++++.\n01 J PIC ZZ.ZZ-.\n\
+                01 K PIC $$$PP.\n01 L PIC PP99-.\n01 V PIC S9(6)V9(3).";
+    let one = "MOVE V TO A B C D E F G H I J K L DISPLAY A '|' B '|' C '|' D '|' E '|' F '|' G '|' H '|' I '|' J '|' K '|' L '|'.";
+    let values = ["0", "-0.5", "1234.567", "-98765.4", "0.01", "-7", "999999.999", "0.002"];
+    let procedure: String = values.iter().map(|v| format!("MOVE {v} TO V {one}\n")).collect();
+    let plain = source("ED", data, &procedure);
+    let comma = plain.replace("DATA DIVISION.", "ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES. DECIMAL-POINT IS COMMA.\nDATA DIVISION.")
+        .replace("PROGRAM-ID. ED.", "PROGRAM-ID. EDC.")
+        .replace(",$$9.99", ".$$9,99").replace("--,--9.99", "--.--9,99").replace("**,**9.99CR", "**.**9,99CR").replace("ZZ9.99DB", "ZZ9,99DB")
+        .replace("Z,ZZZ.ZZ", "Z.ZZZ,ZZ").replace("***.**", "***,**").replace("ZZ.ZZ-", "ZZ,ZZ-")
+        .replace("MOVE -0.5 ", "MOVE -0,5 ").replace("MOVE 1234.567 ", "MOVE 1234,567 ").replace("MOVE -98765.4 ", "MOVE -98765,4 ")
+        .replace("MOVE 0.01 ", "MOVE 0,01 ").replace("MOVE 999999.999 ", "MOVE 999999,999 ").replace("MOVE 0.002 ", "MOVE 0,002 ");
+    check_all("editing-codes", &[plain, comma]);
 }
 
 /// A RENAMES of one edited item is edited as that item is.
