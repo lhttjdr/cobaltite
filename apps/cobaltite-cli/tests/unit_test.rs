@@ -67,7 +67,8 @@ fn timeless(report: &str) -> String {
 
 /// GUID-F0EE10E3: the text report; GUID-E6B7EBE0: set-up, test case and teardown, each test case
 /// as if the program had not run before (-isolate:true of GUID-E3D17BF8); CBVCEL00_1100_NAUT
-/// p. 26: "Overall Result Passed".
+/// p. 26: "Overall Result Passed". A test case passes with return code 0 and no routine of failure
+/// (GUID-338FFB06, GUID-530BEEE6).
 #[test]
 fn test_cases_which_pass() {
     let p = Place::new("pass");

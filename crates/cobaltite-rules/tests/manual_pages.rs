@@ -13,8 +13,13 @@
 //! - Hitachi (OpenTP1, itpfdoc.hitachi.co.jp): the name of the HTML page, `PCBL` or `TCPI` and four
 //!   digits, such as `PCBL9999`.
 //!
-//! Not checked: the part numbers of IBM and Oracle (`SC27-8713-03`, `A96113-04`), which name a book,
-//! with a page or section written in many ways after them.
+//! Not checked:
+//! - the part numbers of IBM and Oracle (`SC27-8713-03`, `A96113-04`), which name a book, with a
+//!   page or section written in many ways after them;
+//! - the topic IDs of IBM Documentation (`dfhp4_sendmap`, `dfha2_…`), which are small letters,
+//!   digits and `_` like many words of code;
+//! - the page names of Server Express and of older Micro Focus books (`rhesql16`, `cyadir`), small
+//!   letters which the same pages of later books have as `HR…` IDs.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;

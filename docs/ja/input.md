@@ -1777,8 +1777,8 @@ OpenESQL がデータベースを決める方法：
   - `INIT=S` と `INIT=X` は拒否します。ibk1742952485065 の Comments はこの 2 つを挙げますが（「instead of using INIT, INIT=S or INIT=X」）、これは Db2 プリプロセッサーの `INIT` の値です。`INIT[={[PROT|P] | S | X}]` で、`INIT=S` は `INIT` と同じく共有モードで接続し、`INIT=X` は「Generates a CONNECT statement in exclusive mode」（12.0 の pev1742952501134）。
   - OpenESQL の `INIT` の構文には、どのバージョンにもこの 2 つはありません：ibk1742952485065、3.0 から 11.0 の HRDBRHSQLO0P、Server Express 4.0 SP2 の dbesql.htm と 5.1 WP2 の rhsqlo0p の `[NO]INIT`。
   - 概要のページ Database Connections には「INIT - to identify the data source name」「DB - to identify the database」とあります（8.0 と 11.0 の GUID-CFEF4211、12.0 の nbj1742952474252）。そう書くのはこのページだけで、`INIT` には名前を指定できる値がないので、オプション自身のページに従います。
-- データベースを選ぶ指令はありません。`TARGETDB` はあるデータベース向けに調整するだけです。「特定のデータ ソースのパフォーマンスを最適化する場合にこの指令を設定します」、既定値は `NOTARGETDB` です（HRDBRHSQLO12。12.0 の qqt1742952490982 は `PGSQL` と `PGSQLAWS` を加えます）。
-- `TARGETDB` が変えるもの：`FOR READ ONLY` を残すのは `DB2` だけです。`AUTOFETCH` は `MSSQLSERVER` でだけ働きます（HRDBRHSQLO07）。`BEHAVIOR` の前には `DB2`、`ORACLE` または `MSSQLSERVER` の `TARGETDB` が要ります（COBES0201、GUID-34A47026）。`UPD_CURSOR=DYNAMIC` は `ORACLE` ではエラーです（COBES0208、GUID-BE5DA735）。
+- データベースを選ぶ指令はありません。`TARGETDB` はあるデータベース向けに調整するだけです。「特定のデータ ソースのパフォーマンスを最適化する場合にこの指令を設定します」、既定値は `NOTARGETDB` です（HRDBRHSQLO12。12.0 の qqt1742952490982 は `PGSQL` と `PGSQLAWS` を加えます）。この 2 つは拒否します。ここの規則は 11.0 に従うためです。
+- `TARGETDB` が変えるもの：`FOR READ ONLY` を残すのは `DB2` だけです。`AUTOFETCH` は `MSSQLSERVER` でだけ働きます（HRDBRHSQLO07）。`BEHAVIOR` の前には `DB2`、`ORACLE` または `MSSQLSERVER` の `TARGETDB` が要ります（COBES0201、GUID-34A47026）。`UPD_CURSOR=DYNAMIC` は `ORACLE` ではエラーです（COBES0208、GUID-BE5DA735）。どちらのエラーもここでは拒否し、後者は順序を問いません（テスト `behavior_of_open_esql`）。
 - Enterprise Developer の `DIALECT`（HCOSS、HCOPG）は Db2 の SQL を T-SQL または PostgreSQL に書き換えます（Enterprise Developer 12.0 の tko1742951800123、ogr1742952786371）。既定値の `DIALECT=NONE` は "Equivalent to not specifying DIALECT" なので受け付けます。`MAINFRAME` と `MIXED` は拒否します。
 - `DIALECT` は Enterprise Developer だけのオプションで、Visual COBOL にはありません。
   - Enterprise Developer 12.0 では「SQL Compiler Directive Options - HCOSS」（rtw1742951807493）と「- HCOPG」（aod1742952786018）の下にあり、両製品に共通の一覧（iog1742952486558）にはありません。

@@ -21,11 +21,9 @@ cpe1742952510998	pending: COBSQL leaves copybooks to the preprocessor CP (compat
 npw1742952538665	pending: COBSQL refuses .NET and JVM code (CSQL-F-048, compatibility.md); no test names the page yet
 HCOMCMDEVEUSET	source: describes the page list and page buffer of BMS, cited for SET, which is refused as no page tells the orders written (cics.md, What BMS refuses)
 HCOMCMDEVES019	source: the first of HCOMCMDEVES019 to ES024 on the page buffer of BMS, cited for SET, which is refused (cics.md, What BMS refuses)
-HRRHCAPIAS04	pending: SET of SEND MAP with MAPPINGDEV is only syntax (cics.md, table of options); no test names the page yet
 HRRHCAPIAS09	source: SEND TEXT MAPPED, named as what could be done for SET, which is refused (cics.md)
 BKMDMDINTRS007	source: Enterprise Developer calls its CICS API a subset of IBM's, the reason the CICS TS manuals are the specification (precompilers.md)
 GUID-68FB85DA	pending: SAME AS is not supported for Micro Focus (typedef.md); no test names the page yet
-GUID-530BEEE6	pending: when a test case of MFUnit passes, as GUID-338FFB06 which the code names (mfunit.md); no test names this page yet
 GUID-EA6054B9	pending: the restrictions of MFUnit test cases, which are not checked (mfunit.md)
 GUID-10D3F8CE	source: among the MFUnit pages searched for MFU-FAIL-RETURN-CODE and the failure report, which no page gives (mfunit.md, What was looked for)
 GUID-56868D50	source: among the MFUnit pages searched for MFU-FAIL-RETURN-CODE and the failure report, which no page gives (mfunit.md, What was looked for)
@@ -37,10 +35,7 @@ lnp1742952472170	source: that OpenESQL uses ODBC drivers and data sources (input
 bcj1764777205979	source: the page of Visual COBOL 12.0 on CONNECT, as HRDBRHESQL07 of 11.0 which the code names
 njx1742952484881	source: the page of Visual COBOL 12.0 for HRDBRHSQLO0G of 11.0, which the code names
 ibk1742952485065	source: the page of Visual COBOL 12.0 for HRDBRHSQLO0P of 8.0, which the code names
-qqt1742952490982	source: the page of Visual COBOL 12.0 for TARGETDB, HRDBRHSQLO12 which the code names; it adds PGSQL and PGSQLAWS
 wyi1742952484157	source: the page of Visual COBOL 12.0 for FETCH, HRDBRHESQL0I which the code names
-GUID-34A47026	pending: a rule of OpenESQL which input.md gives; no test names the page yet
-GUID-BE5DA735	pending: a rule of OpenESQL which input.md gives; no test names the page yet
 GUID-CFEF4211	pending: a rule of OpenESQL which input.md gives; no test names the page yet
 nbj1742952474252	pending: a rule of OpenESQL which input.md gives; no test names the page yet
 HRDBRHESQL13	pending: a rule of OpenESQL which input.md gives; no test names the page yet
@@ -54,9 +49,9 @@ rzl1742952189757	pending: a rule of OpenESQL which input.md gives; no test names
 iaf1742952518103	pending: a rule of OpenESQL which input.md gives; no test names the page yet
 djy1742952468182	pending: a rule of OpenESQL which input.md gives; no test names the page yet
 vup1742952488715	pending: a rule of OpenESQL which input.md gives; no test names the page yet
-gmc1742952483983	source: for an interpreter of T-SQL for the stored procedures of SQL Server, which does not exist yet (input.md)
-iaq1742951816041	source: for an interpreter of T-SQL for the stored procedures of SQL Server, which does not exist yet (input.md)
-txg1742951277566	source: for an interpreter of T-SQL for the stored procedures of SQL Server, which does not exist yet (input.md)
+gmc1742952483983	pending: for an interpreter of T-SQL for the stored procedures of SQL Server, which does not exist yet (input.md)
+iaq1742951816041	pending: for an interpreter of T-SQL for the stored procedures of SQL Server, which does not exist yet (input.md)
+txg1742951277566	pending: for an interpreter of T-SQL for the stored procedures of SQL Server, which does not exist yet (input.md)
 yiw1742952217328	source: that stored procedure calls are less portable than other OpenESQL statements; nothing to execute
 hff1742952527287	source: where the page is (the Linux/UNIX book of Visual COBOL 12.0), cited for that (input.md)
 rme1742952214503	source: that Enterprise Developer has tooling to migrate Db2 to SQL Server (input.md); nothing to execute

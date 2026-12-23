@@ -4685,7 +4685,9 @@ fn checkdupcursor_of_open_esql() {
 /// (HRDBRHSQLO08, GUID-F656FCDD, GUID-0B03FC41). The primitive directives change that after BEHAVIOR and
 /// TARGETDB (RHDBRHSQLO09F008, BKDBDBESQL08F001, BKDBDBESQL08F004, BKDBDBESQL08F006); those for prefetching,
 /// concurrency and isolation change nothing here (BKDBDBESQL08F002, BKDBDBESQL08F003, BKDBDBESQL08F005,
-/// GUID-C30B590B). UNOPTIMIZED: see `behavior_unoptimized_guid_643be97c_a6d23ca1_773f494b`.
+/// GUID-C30B590B). UNOPTIMIZED: see `behavior_unoptimized_guid_643be97c_a6d23ca1_773f494b`. Refused: BEHAVIOR without
+/// TARGETDB of DB2, ORACLE or MSSQLSERVER before it (COBES0201, GUID-34A47026), and UPD_CURSOR=DYNAMIC with
+/// TARGETDB=ORACLE (COBES0208, GUID-BE5DA735).
 #[test]
 fn behavior_of_open_esql() {
     let lowered = |directive: &str, procedure: &str| {
@@ -4710,29 +4712,39 @@ fn behavior_of_open_esql() {
         let errors = lowered(directive, &scrolling(query).1).unwrap_err();
         assert!(errors.iter().any(|e| e.contains("the cursor C1 only goes forward")), "{directive}: {query}: {errors:?}");
     };
-    for directive in ["SQL", "SQL(BEHAVIOR=OPTIMIZED)", "SQL(BEHAVIOR=MAINFRAME)"] {
+    for directive in ["SQL", "SQL(TARGETDB=DB2 BEHAVIOR=OPTIMIZED)", "SQL(TARGETDB=DB2 BEHAVIOR=MAINFRAME)"] {
         scrolls(directive, update);
         forward(directive, neither);
         forward(directive, read_only);
     }
-    scrolls("SQL(BEHAVIOR=ANSI)", update);
-    scrolls("SQL(BEHAVIOR=ANSI)", neither);
-    forward("SQL(BEHAVIOR=ANSI)", read_only);
+    scrolls("SQL(TARGETDB=DB2 BEHAVIOR=ANSI)", update);
+    scrolls("SQL(TARGETDB=DB2 BEHAVIOR=ANSI)", neither);
+    forward("SQL(TARGETDB=DB2 BEHAVIOR=ANSI)", read_only);
     // READ ONLY of OpenESQL in DECLARE makes it read only.
-    let errors = lowered("SQL(BEHAVIOR=ANSI)", "SQL{DECLARE C1 READ ONLY CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{FETCH LAST C1 INTO :NAME}.").unwrap_err();
+    let errors = lowered("SQL(TARGETDB=DB2 BEHAVIOR=ANSI)", "SQL{DECLARE C1 READ ONLY CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{FETCH LAST C1 INTO :NAME}.").unwrap_err();
     assert!(errors.iter().any(|e| e.contains("the cursor C1 only goes forward")), "{errors:?}");
     // The primitive directives.
     forward("SQL(TARGETDB=ORACLE BEHAVIOR=OPTIMIZED UPD_CURSOR=FORWARD)", update);
     scrolls("SQL(TARGETDB=ORACLE BEHAVIOR=OPTIMIZED DEF_CURSOR=UPD)", neither);
     scrolls("SQL(TARGETDB=DB2 BEHAVIOR=ANSI RO_CURSOR=STATIC)", read_only);
     forward("SQL(TARGETDB=DB2 BEHAVIOR=ANSI DEF_CURSOR=RO)", neither);
+    scrolls("SQL(TARGETDB=DB2 BEHAVIOR=OPTIMIZED UPD_CURSOR=DYNAMIC)", update);
     // BEHAVIOR sets them to its own again.
-    scrolls("SQL(TARGETDB=DB2 BEHAVIOR=ANSI DEF_CURSOR=RO)\n$SET SQL(BEHAVIOR=ANSI)", neither);
-    let others = "SQL(TARGETDB=INFORMIX BEHAVIOR=MAINFRAME PF_RO_CURSOR=16 PF_UPD_CURSOR=4K UPD_CONCURRENCY=OPTCC IC_FH_ISOLATION=RR ISOLATION=CR AUTOFETCH NOAUTOFETCH)";
+    scrolls("SQL(TARGETDB=DB2 BEHAVIOR=ANSI DEF_CURSOR=RO)\n$SET SQL(TARGETDB=DB2 BEHAVIOR=ANSI)", neither);
+    let others = "SQL(TARGETDB=ORACLE BEHAVIOR=MAINFRAME PF_RO_CURSOR=16 PF_UPD_CURSOR=4K UPD_CONCURRENCY=OPTCC IC_FH_ISOLATION=RR ISOLATION=CR AUTOFETCH NOAUTOFETCH)";
     scrolls(others, update);
     forward(others, neither);
     for (directive, why) in [
-        ("SQL(BEHAVIOR=OPTIMIZED DEF_CURSOR=UPD)", "only works after BEHAVIOR and TARGETDB"),
+        ("SQL(NOTARGETDB DEF_CURSOR=UPD)", "only works after BEHAVIOR and TARGETDB"),
+        // BEHAVIOR needs TARGETDB of DB2, ORACLE or MSSQLSERVER before it (COBES0201, GUID-34A47026).
+        ("SQL(BEHAVIOR=OPTIMIZED)", "COBES0201, GUID-34A47026"),
+        ("SQL(BEHAVIOR=UNOPTIMIZED)", "COBES0201, GUID-34A47026"),
+        ("SQL(BEHAVIOR=ANSI TARGETDB=DB2)", "COBES0201, GUID-34A47026"),
+        ("SQL(TARGETDB=INFORMIX BEHAVIOR=MAINFRAME)", "COBES0201, GUID-34A47026"),
+        ("SQL(TARGETDB=POSTGRESQL)\n$SET SQL(BEHAVIOR=ANSI)", "COBES0201, GUID-34A47026"),
+        // UPD_CURSOR=DYNAMIC cannot be given with TARGETDB=ORACLE (COBES0208, GUID-BE5DA735), in either order.
+        ("SQL(TARGETDB=ORACLE BEHAVIOR=ANSI UPD_CURSOR=DYNAMIC)", "COBES0208, GUID-BE5DA735"),
+        ("SQL(TARGETDB=DB2 BEHAVIOR=ANSI UPD_CURSOR=DYNAMIC)\n$SET SQL(TARGETDB=ORACLE)", "COBES0208, GUID-BE5DA735"),
         ("SQL(TARGETDB=DB2 DEF_CURSOR=UPD BEHAVIOR=ANSI)", "only works after BEHAVIOR and TARGETDB"),
     ] {
         let errors = lowered(directive, "SQL{COMMIT}.").unwrap_err();
@@ -4756,7 +4768,7 @@ fn behavior_unoptimized_guid_643be97c_a6d23ca1_773f494b() {
         MICRO_FOCUS.with(|m| m.set(false));
         out
     };
-    let unoptimized = "SQL(BEHAVIOR=UNOPTIMIZED)";
+    let unoptimized = "SQL(TARGETDB=DB2 BEHAVIOR=UNOPTIMIZED)";
     for query in ["SELECT A FROM T FOR UPDATE OF A", "SELECT A FROM T"] {
         let toml = answer(query, "rows = [[\"A1\"], [\"A2\"]]");
         let procedure = format!("SQL{{DECLARE C1 CURSOR FOR {query}}} SQL{{OPEN C1}} SQL{{FETCH LAST C1 INTO :NAME}} DISPLAY NAME.
@@ -4764,7 +4776,7 @@ fn behavior_unoptimized_guid_643be97c_a6d23ca1_773f494b() {
         assert_eq!(with_sql_directive(unoptimized, &toml, &procedure), ("A2   \nA1   \n".into(), Ok(0)), "{query}");
         // Another BEHAVIOR after it is that one.
         if query == "SELECT A FROM T" {
-            let errors = lowered("SQL(BEHAVIOR=UNOPTIMIZED)\n$SET SQL(BEHAVIOR=OPTIMIZED)", &procedure).unwrap_err();
+            let errors = lowered("SQL(TARGETDB=DB2 BEHAVIOR=UNOPTIMIZED)\n$SET SQL(TARGETDB=DB2 BEHAVIOR=OPTIMIZED)", &procedure).unwrap_err();
             assert!(errors.iter().any(|e| e.contains("the cursor C1 only goes forward")), "{errors:?}");
         }
     }
@@ -4780,19 +4792,19 @@ fn behavior_unoptimized_guid_643be97c_a6d23ca1_773f494b() {
     for end in ["COMMIT", "ROLLBACK"] {
         let procedure = format!("SQL{{DECLARE C1 CURSOR FOR SELECT A FROM T}} SQL{{OPEN C1}} SQL{{FETCH C1 INTO :NAME}} DISPLAY NAME.
             SQL{{{end}}} SQL{{FETCH C1 INTO :NAME}} DISPLAY NAME.");
-        for directive in [unoptimized, "SQL(BEHAVIOR=UNOPTIMIZED CLOSE_ON_COMMIT=YES CLOSE_ON_ROLLBACK=YES)"] {
+        for directive in [unoptimized, "SQL(TARGETDB=DB2 BEHAVIOR=UNOPTIMIZED CLOSE_ON_COMMIT=YES CLOSE_ON_ROLLBACK=YES)"] {
             assert_eq!(with_sql_directive(directive, &rows, &procedure), ("A1   \nA2   \n".into(), Ok(0)), "{directive}: {end}");
         }
-        let failed = with_sql_directive("SQL(BEHAVIOR=OPTIMIZED)", &rows, &procedure).1.unwrap_err();
+        let failed = with_sql_directive("SQL(TARGETDB=DB2 BEHAVIOR=OPTIMIZED)", &rows, &procedure).1.unwrap_err();
         assert!(failed.contains(&format!("is still open after {end}")), "{failed}");
     }
     for (directive, procedure, why) in [
         ("SQL(TARGETDB=DB2 BEHAVIOR=UNOPTIMIZED DEF_CURSOR=UPD)", "SQL{COMMIT}.", "no column for BEHAVIOR=UNOPTIMIZED"),
         ("SQL(TARGETDB=ORACLE BEHAVIOR=UNOPTIMIZED RO_CURSOR=STATIC)", "SQL{COMMIT}.", "no column for BEHAVIOR=UNOPTIMIZED"),
-        ("SQL(BEHAVIOR=UNOPTIMIZED ANSI92ENTRY)", "SQL{COMMIT}.", "no page tells which one wins"),
-        ("SQL(ANSI92ENTRY)\n$SET SQL(BEHAVIOR=UNOPTIMIZED)", "SQL{COMMIT}.", "no page tells which one wins"),
-        ("SQL(BEHAVIOR=UNOPTIMIZED)", "SQL{SET SCROLLOPTION FORWARD}.", "chooses at run time whether the cursors declared after it scroll"),
-        ("SQL(BEHAVIOR=UNOPTIMIZED)", "SQL{SET CONCURRENCY READONLY}.", "makes the cursors after it read only"),
+        ("SQL(TARGETDB=DB2 BEHAVIOR=UNOPTIMIZED ANSI92ENTRY)", "SQL{COMMIT}.", "no page tells which one wins"),
+        ("SQL(ANSI92ENTRY)\n$SET SQL(TARGETDB=DB2 BEHAVIOR=UNOPTIMIZED)", "SQL{COMMIT}.", "no page tells which one wins"),
+        ("SQL(TARGETDB=DB2 BEHAVIOR=UNOPTIMIZED)", "SQL{SET SCROLLOPTION FORWARD}.", "chooses at run time whether the cursors declared after it scroll"),
+        ("SQL(TARGETDB=DB2 BEHAVIOR=UNOPTIMIZED)", "SQL{SET CONCURRENCY READONLY}.", "makes the cursors after it read only"),
     ] {
         let errors = lowered(directive, procedure).unwrap_err();
         assert!(errors.iter().any(|e| e.contains(why)), "{directive}: {errors:?}");
@@ -5079,6 +5091,7 @@ fn cursorcase_of_open_esql() {
 ///   goes only with DEFAULT.
 /// - TARGETDB (HRDBRHSQLO12): only a FOR READ ONLY which OpenESQL itself adds; MSSQLSERVER is refused, as
 ///   AUTOFETCH is then on, whose page (HRDBRHSQLO07) is not clear on what it does to an error of OPEN.
+///   PGSQL and PGSQLAWS, which Visual COBOL 12.0 adds (qqt1742952490982), are refused, as the rules follow 11.0.
 /// - DECDEL (HRDBRHSQLO0I): the decimal point of the text of a number for ODBC.
 /// - USER-SQLDA (GUID-80529280): only whether the precompiler takes an SQLDA for a host variable.
 /// - ARRAYCHECK (GUID-3970CF2B): only whether the precompiler reports COBES0125 and COBES0112, which it may
@@ -5112,6 +5125,8 @@ fn options_of_open_esql_which_change_nothing_here() {
         ("SQL(NIST)", "NIST interpretation of ANSI 92 entry level"),
         ("SQL(ODBCV3)", "may then differ, but not which"),
         ("SQL(TARGETDB=MSSQLSERVER)", "once only on UNIX and once without that"),
+        ("SQL(TARGETDB=PGSQL)", "qqt1742952490982"),
+        ("SQL(TARGETDB=PGSQLAWS)", "qqt1742952490982"),
         ("SQL(ALLOWNULLCHAR PICXBINDING=PAD)", "ALLOWNULLCHAR goes only with PICXBINDING=DEFAULT"),
         ("SQL(PICXBINDING=VARIABLE ALLOWNULLCHAR)", "ALLOWNULLCHAR goes only with PICXBINDING=DEFAULT"),
     ] {

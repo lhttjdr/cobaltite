@@ -4029,7 +4029,8 @@ fn on_devices(platform: Option<cobaltite_rules::Platform>, select: &str, fd: &st
 /// Device names of Micro Focus, with `device_name_detection` TRUE, its default (HRRTRHRTCF1S). On UNIX :CI: and stdin
 /// are the standard input, :CO: and stdout the standard output, :CE: and stderr the standard error, in their case
 /// (15.2.1 of prdevc, Server Express 4.0 SP2); on Windows also RDR, :CO, ERR, CON for the console, NUL and :BB to
-/// discard, in any case (Table 14-1 of prdevc, Object COBOL 4.1; デバイス名の割り当て, BKFHFHNAMES011; HHFLCHNAME05). Sequential and
+/// discard, in any case (Table 14-1 of prdevc, Object COBOL 4.1; デバイス名の割り当て, BKFHFHNAMES011;
+/// HHFLCHNAME05). Sequential and
 /// line sequential files can be on them (16.2.2 of prdevc). Records are read from what ACCEPT reads, a line at a
 /// time, so that ACCEPT gets the next one, and written in order with what DISPLAY writes. Printers and ports are
 /// refused, as no page tells what they do.
