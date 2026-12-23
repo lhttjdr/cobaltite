@@ -16,6 +16,10 @@ statement = "FETCH C1 INTO :TXT, :OUT"
 rows = [["\u0101\u00E9", "AB"]]
 
 [[sql]]
+statement = '''SELECT V INTO :TXT FROM CBL_PICNC'''
+rows = [["\u00E9\U0001F600"]]
+
+[[sql]]
 statement = "INSERT INTO CBL_PICNR ..."
 rows = [["\u00E9"]]
 row-count = 1

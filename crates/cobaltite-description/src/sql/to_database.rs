@@ -826,6 +826,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // takes the bytes of NLS_LANG would get converted by Cobaltite, not by Oracle as
                 // Pro*COBOL has them: refused, before anything is fetched.
                 if let Some(c) = declared {
+                    // So does a FETCH into a descriptor of ANSI dynamic SQL or an SQLDA, whose items
+                    // would get those characters converted by Cobaltite as well.
+                    if (s.into_ansi.is_some() || s.into_oracle.is_some()) && c.nationals.contains(&true) {
+                        return refuse("FETCH into a descriptor or an SQLDA from a cursor which another FETCH puts into a PIC N host variable, so that OPEN gets those columns in the national character set (CHARSET_PICN=NCHAR_CHARSET, Pro*COBOL Developer's Guide 26, 14.8.5)");
+                    }
                     for (i, h) in s.into.iter().enumerate() {
                         if c.nationals.get(i) == Some(&true) && !into_nationals[i] && into_bytes[i] {
                             return refuse(&format!(

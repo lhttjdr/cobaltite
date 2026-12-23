@@ -413,7 +413,7 @@ fn row_cells(codec: Codec, row: &Row, r: usize, into: &[Option<LobInto>], nation
         if nationals.get(i) == Some(&true) {
             let t = row.sql_values()[i].oracle_type().map_err(codec.failer())?;
             if matches!(t, OracleType::Long | OracleType::CLOB) {
-                return Err(Failed::Refused(national_refused(i + 1, &t.to_string())));
+                return Err(Failed::Refused(national_refused(i + 1)));
             }
         }
         match into.get(i).and_then(|o| o.as_ref()) {

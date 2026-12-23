@@ -160,6 +160,18 @@ final class CobolDescription {
          * the one code of each character in that set, as the runtime does, so a character of more than one code is not refused.
          */
         final boolean held;
+        /**
+         * Whether `text` is CHAR data (CHAR, VARCHAR2, LONG, CLOB) which OCI gives in the character set of NLS_LANG, where Rust has
+         * `Value::Chars`: a PIC N host variable takes it only where that set lacks no character of the database
+         * (`Executing::national_received`, CobolSql.nationalReceived).
+         */
+        boolean nlsData;
+
+        /** This value, as CHAR data in the set of NLS_LANG (`nlsData`). */
+        Value inNlsLang() {
+            nlsData = true;
+            return this;
+        }
 
         private Value(String text, BigDecimal number, byte[] bytes, byte[] chars) {
             this(text, number, bytes, chars, false);

@@ -61,6 +61,22 @@
                DISPLAY "FETCH NOT WHOLE"
            END-IF.
            DISPLAY OUT(1:2).
+      * A column of VARCHAR2(2 CHAR), with e-acute and U+1F600, which
+      * PIC N holds in three UTF-16 codes: defined with its size in
+      * bytes, as oracle.rs and Java do, it is not cut.
+           EXEC SQL DROP TABLE CBL_PICNC END-EXEC.
+           EXEC SQL CREATE TABLE CBL_PICNC (V VARCHAR2(2 CHAR)) END-EXEC.
+           EXEC SQL INSERT INTO CBL_PICNC
+               VALUES (TO_CHAR(UNISTR('\00E9\D83D\DE00')))
+           END-EXEC.
+           MOVE SPACES TO TXT-HEX.
+           EXEC SQL SELECT V INTO :TXT FROM CBL_PICNC END-EXEC.
+           IF TXT-HEX = X'00E9D83DDE000020'
+               DISPLAY "COLUMN WHOLE"
+           ELSE
+               DISPLAY "COLUMN NOT WHOLE"
+           END-IF.
+           EXEC SQL DROP TABLE CBL_PICNC END-EXEC.
       * RETURNING ... INTO PIC N.
            EXEC SQL INSERT INTO CBL_PICNR
                VALUES (TO_CHAR(UNISTR('\00E9')))

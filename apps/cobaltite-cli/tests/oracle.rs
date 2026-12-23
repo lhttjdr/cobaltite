@@ -436,7 +436,10 @@ fn refused_one(name: &str, work: &Path, options: &[String]) -> Vec<String> {
 /// Java runtime has the same rule (`CobolSql.java`).
 const REFUSED_ALSO_IN_JAVA: &[&str] = &[
     "picn-clob",
+    "picn-descriptor-char",
+    "picn-descriptor-mixed",
     "picn-fetch-mixed",
+    "picn-longraw",
     "picn-table-block",
     "picn-variable",
     "samecharset-number",

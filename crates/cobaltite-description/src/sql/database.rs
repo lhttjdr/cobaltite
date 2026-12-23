@@ -100,14 +100,14 @@ impl Bind {
     }
 }
 
-/// Why the column `n` (from 1) of the type `kind`, a LONG or a CLOB, is refused for a PIC N host
+/// Why the column `n` (from 1), a LONG, a LONG RAW or a CLOB, is refused for a PIC N host
 /// variable: Pro*COBOL gets it in the national character set (CHARSET_PICN=NCHAR_CHARSET, the
 /// default: Pro*COBOL Developer's Guide 26, 14.8.5), but it is not defined in it, as an NVARCHAR2 is
 /// (`oracle::national_define`), and comes in the character set of NLS_LANG, which lacks characters
 /// that the database may have. The same in Java (`CobolDatabase.nationalRefused`).
-pub fn national_refused(n: usize, kind: &str) -> String {
+pub fn national_refused(n: usize) -> String {
     format!(
-        "not supported with a database yet: the column {n} of the type {kind} into a PIC N host variable, which Pro*COBOL gets in the \
+        "not supported with a database yet: the column {n}, a LONG, a LONG RAW or a CLOB, into a PIC N host variable, which Pro*COBOL gets in the \
          national character set (CHARSET_PICN=NCHAR_CHARSET, Pro*COBOL Developer's Guide 26, 14.8.5), while it comes in the character \
          set of NLS_LANG here; TO_NCHAR makes it national"
     )

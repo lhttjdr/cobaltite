@@ -1314,9 +1314,10 @@ final class CobolDatabase {
                     } else if (r.isText()) {
                         oracle(statement, "registerReturnParameter", new Class<?>[] {int.class, int.class, int.class}, binds.size() + j + 1, Types.VARCHAR, 32767);
                     } else if (r.isNational()) {
-                        // The characters, as a PIC N host variable has them (14.8.5): the JDBC driver gives a VARCHAR2 as the
-                        // characters which the database has, not in the set of NLS_LANG, where `oracle::returning` takes an NVARCHAR2
-                        // (the driver refuses NVARCHAR here with ORA-17068, measured with ojdbc11 23.26.4).
+                        // In the national character set, as a PIC N host variable has it (14.8.5), as `oracle::returning` takes an
+                        // NVARCHAR2: a VARCHAR of the national form of use (the driver refuses NVARCHAR here with ORA-17068, measured
+                        // with ojdbc11 23.26.4).
+                        oracle(statement, "setFormOfUse", new Class<?>[] {int.class, short.class}, binds.size() + j + 1, (short) 2);
                         oracle(statement, "registerReturnParameter", new Class<?>[] {int.class, int.class, int.class}, binds.size() + j + 1, Types.VARCHAR, 32767);
                     } else {
                         // A locator of a LOB: the LOB of each row, which the database keeps for its handle (Pro*COBOL
@@ -1343,7 +1344,7 @@ final class CobolDatabase {
                                 row.add(returned.getString(j + 1));
                                 rowChars.add(kept ? returned.getBytes(j + 1) : null);
                             } else if (r.isNational()) {
-                                row.add(returned.getString(j + 1));
+                                row.add(returned.getNString(j + 1));
                                 rowChars.add(null);
                             } else {
                                 rowChars.add(null);
@@ -2143,8 +2144,11 @@ final class CobolDatabase {
             String type = m.getColumnTypeName(i);
             boolean national = i - 1 < nationals.size() && Boolean.TRUE.equals(nationals.get(i - 1));
             if (national && (CHAR_DATA_DEFINED.contains(type) || type.equals("DATE") || type.equals("RAW") || type.equals("BINARY_FLOAT") || type.equals("BINARY_DOUBLE"))) {
-                // Into PIC N: in the national character set, as `oracle::national_define` (Pro*COBOL Developer's Guide 26, 14.8.5).
-                oracle(statement, "defineColumnType", new Class<?>[] {int.class, int.class, int.class, short.class}, i, Types.NVARCHAR, type.equals("VARCHAR2") || type.equals("CHAR") ? Math.max(1, Math.min(m.getPrecision(i), TEXT_BIND)) : 4000, (short) 2);
+                // Into PIC N: in the national character set, as `oracle::national_define` (Pro*COBOL Developer's Guide 26, 14.8.5). The
+                // size is in characters, those of a text bind (`TEXT_BIND`): getPrecision gives the characters of a column of CHAR
+                // semantics, which a character beyond U+FFFF takes two of in UTF-16, so it would cut it where oracle.rs, which takes
+                // the size in bytes, does not.
+                oracle(statement, "defineColumnType", new Class<?>[] {int.class, int.class, int.class, short.class}, i, Types.NVARCHAR, type.equals("VARCHAR2") || type.equals("CHAR") ? TEXT_BIND : 4000, (short) 2);
             } else if (type.equals("DATE") || type.equals("RAW")) {
                 oracle(statement, "defineColumnType", new Class<?>[] {int.class, int.class, int.class}, i, Types.VARCHAR, 4000);
             } else if (type.equals("LONG RAW")) {
@@ -2174,7 +2178,7 @@ final class CobolDatabase {
                 String type = m.getColumnTypeName(i);
                 // A LONG RAW too, which oracle.rs defines as a LONG for characters.
                 if (national && (type.equals("CLOB") || type.equals("LONG") || type.equals("LONG RAW"))) {
-                    throw Failed.refused(nationalRefused(i, type));
+                    throw Failed.refused(nationalRefused(i));
                 }
                 out.add(cell(rows, m, i, national));
             }
@@ -2182,9 +2186,9 @@ final class CobolDatabase {
         return out;
     }
 
-    /** `national_refused` of database.rs: why a LONG or a CLOB column `n` is refused for a PIC N host variable (14.8.5). */
-    static String nationalRefused(int n, String kind) {
-        return "not supported with a database yet: the column " + n + " of the type " + kind + " into a PIC N host variable, which Pro*COBOL gets in the"
+    /** `national_refused` of database.rs: why a LONG, LONG RAW or CLOB column `n` is refused for a PIC N host variable (14.8.5). */
+    static String nationalRefused(int n) {
+        return "not supported with a database yet: the column " + n + ", a LONG, a LONG RAW or a CLOB, into a PIC N host variable, which Pro*COBOL gets in the"
                 + " national character set (CHARSET_PICN=NCHAR_CHARSET, Pro*COBOL Developer's Guide 26, 14.8.5), while it comes in the character"
                 + " set of NLS_LANG here; TO_NCHAR makes it national";
     }
@@ -2289,8 +2293,11 @@ final class CobolDatabase {
                         // texts which Oracle makes of a DATE or RAW), Oracle gives the one code of each in the set of NLS_LANG, which
                         // the runtime gives too (`Value.held`); CHAR, VARCHAR2 and LONG hold the bytes, which are not known here.
                         String t = rows.getString(i);
+                        // CHAR data, also of a CLOB, comes through OCI in the set of NLS_LANG (`Value.inNlsLang`), which a PIC N
+                        // host variable takes only where that set lacks no character of the database (`national_received`).
                         cell = t == null ? CobolDescription.Cell.NULL
-                                : CobolDescription.Cell.value(CHAR_DATA.contains(type) ? CobolDescription.Value.text(t) : CobolDescription.Value.heldText(t));
+                                : CobolDescription.Cell.value(CHAR_DATA.contains(type) ? CobolDescription.Value.text(t).inNlsLang()
+                                        : type.equals("CLOB") ? CobolDescription.Value.heldText(t).inNlsLang() : CobolDescription.Value.heldText(t));
                     }
                 }
             }

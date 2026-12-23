@@ -1042,14 +1042,17 @@ Pro*COBOL はホスト変数のテキストを NLS_LANG の文字セットで受
 データベースが `PIC N` のホスト変数に入れる値も各国語文字セットで来ます。CHARSET_PICN=NCHAR_CHARSET が PIC N のバッファをそれで定義するためです（26、14.8.5、12.2、4-34 の 4.9.6.2）。そのため VARCHAR2 の é や U+1F600 はそのまま来ます。NLS_LANG の文字セットなら別の文字に置き換わります（JA16SJIS は é を `e` に、U+1F600 を X'8148' にします）。
 
 - SELECT INTO と FETCH：`PIC N` に入る列はどれも NVARCHAR2 として定義し、データベースが各国語文字セットに変換します。データベースが文字にする DATE、RAW、BINARY_FLOAT も同じです。カーソルでは、プログラムのどれかの FETCH が `PIC N` に入れる列を OPEN が定義します。
-- RETURNING ... INTO `PIC N`：NVARCHAR2 のバインド変数。Java は VARCHAR として登録します。JDBC ドライバはここで NVARCHAR を拒否し（ORA-17068、ojdbc11 23.26.4 で実測）、NLS_LANG ではなくデータベースの文字を返すためです。
+- その NVARCHAR2 の大きさは文字数で、列のバイト数と同じです（Java：テキストのバインドの大きさ）。そのため VARCHAR2(2 CHAR) の é と U+1F600（UTF-16 で 3 コード）は切れません。
+- RETURNING ... INTO `PIC N`：NVARCHAR2 のバインド変数。Java は各国語の form of use（`setFormOfUse`）の VARCHAR として登録し、`getNString` で読みます。JDBC ドライバはここで NVARCHAR を拒否するためです（ORA-17068、ojdbc11 23.26.4 で実測）。そのため JA16SJIS のデータベースでも NVARCHAR2 列の é はそのままで、`run` と同じです。
 - データベースと並べた PL/SQL インタプリタ、コンパイルしたプログラム、Java（各国語の form of use 付きの `defineColumnType`、`getNString`）で同じです。データベースの文字でないバイトは Oracle の変換どおりに来ます：AL32UTF8 の X'FF' は U+FFFD です（Oracle Database Free 23.26.4 で実測）。COBALTITE_DATABASE_LOG のログは、そのような列があるとき `open` にその列のリストを加え、`returning` のそのような列を `National` と書きます。
 - 何も取り出す前に拒否するもの：
-  - `PIC N` への LONG または CLOB。各国語文字として定義されず、NLS_LANG の文字セットで来るためです（TO_NCHAR で各国語文字になります）；
+  - `PIC N` への LONG、LONG RAW または CLOB。各国語文字として定義されず、NLS_LANG の文字セットで来るためです（TO_NCHAR で各国語文字になります）。Rust と Java で同じメッセージです；
   - 同じカーソルの別の FETCH が `PIC N` に入れる列を `PIC X` に入れる FETCH。OPEN がそれを NLS_LANG のバイトではなく各国語文字で受け取ったためです；
+  - 別の FETCH が `PIC N` に入れるカーソルから ANSI 記述子または SQLDA への FETCH。理由は同じです；
   - NLS_LANG の文字セットがデータベースの文字を欠く（Unicode でもデータベースの文字セットでもない）ときの、カーソル変数から `PIC N` への FETCH。列を定義したのは、それを開いたブロックだからです。
-- Java ではまだ同じでないもの：記述子の CHAR データを `PIC N` の DATA 項目に入れること。`run` は NLS_LANG がデータベースの文字を欠くとき拒否しますが、Java は JDBC ドライバが与えるとおりに受け取ります。
-- テスト：`pic_n_is_fetched_in_the_national_character_set_14_8_5`（sql/oracle.rs、JA16SJIS で接続）、tests/oracle/picn-receive.cbl（SELECT INTO、FETCH、RETURNING。run、コンパイル、データベースと並べた PL/SQL インタプリタ、Java）、tests/oracle-refused/picn-clob.cbl、picn-fetch-mixed.cbl、picn-variable.cbl（Java でも）、JA16SJIS のデータベースでの tests/oracle-sjis/picn-8790.cbl（VARCHAR2 の X'8790' を `PIC N` に入れると U+2252。NLS_LANG のバイトでは X'81E0' と区別できません。run、コンパイル、Java）。
+- 来たときに拒否するもの：NLS_LANG の文字セットがデータベースの文字を欠くときに、GET DESCRIPTOR が ANSI 記述子の CHAR データを `PIC N` に入れること。記述子はその TYPE のとおりその文字セットで受け取っており（10.2、10-4）、Oracle がすでにその文字を置き換えています。Java も同じで、ドライバが NLS_LANG の文字セットで与える CHAR データのテキストに印を付けます。
+- 該当しないもの：方法 4 は SELDVTYP が示す外部データ型のバイトを SELDV の項目に書きます（11-12、表 11-2）。その表に各国語のコードはないため、そこで `PIC N` のホスト変数として受け取るものはありません。
+- テスト：`pic_n_is_fetched_in_the_national_character_set_14_8_5`（sql/oracle.rs、JA16SJIS で接続）、tests/oracle/picn-receive.cbl（SELECT INTO、FETCH、RETURNING。run、コンパイル、データベースと並べた PL/SQL インタプリタ、Java）、tests/oracle-refused/picn-clob.cbl、picn-longraw.cbl、picn-fetch-mixed.cbl、picn-descriptor-mixed.cbl、picn-descriptor-char.cbl、picn-variable.cbl（Java でも）、JA16SJIS のデータベースでの tests/oracle-sjis/picn-8790.cbl（VARCHAR2 の X'8790' を `PIC N` に入れると U+2252。NLS_LANG のバイトでは X'81E0' と区別できません）と picn-returning.cbl（é を持つ NVARCHAR2 の RETURNING）。run、コンパイル、Java。
 - ホスト変数のために切り詰めるテキストはクライアント文字セットの文字の前で切り、標識変数にはその文字セットのバイト数で長さが入ります。実際の Oracle と同じです（tests/oracle/nls.cbl）。
 - SQLERRMC にはエラーのメッセージの先頭、SQLERRML にはその長さが入り、どちらもその文字セットのバイトで数え、文字の前で切ります。`CALL "SQLGLM"` の MSG-TEXT と MSG-LENGTH も同じです（19、8.3.4.4、8-11。10.2、8-9、8-10）。ASCII でないメッセージには記述ファイルの NLS_LANG が要ります（テスト `sqlerrmc_and_sqlglm_in_bytes_of_nls_lang`）。
 - ほかのプリコンパイラでは、UTF-8 以外のエンコーディングで ASCII でないテキストは拒否します。
