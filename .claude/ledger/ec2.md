@@ -8,8 +8,8 @@ stale: check with `pgrep` before trusting them.
 ## In use
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
-- T0289 procobol-engineer since 2026-12-23 08:05: cargo test -p cobaltite-description, interp sql, oracle-test.sh
-- T0290 procobol-engineer since 2026-12-23 08:05: check, description/interp sql tests, oracle-test.sh
+- T0289 procobol-engineer since 2026-12-23 09:06: LOB READ fix, oracle-test.sh
+- T0279 procobol-engineer since 2026-12-23 09:02: interp sql, java sql, cli oracle
 
 
 ## Log
@@ -339,3 +339,16 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 08:06 T0023 used 14 (box left up: T0289, T0290 in use)
 - 2026-12-23 08:07 merge-tester batch 215 started (T0250 T0253 T0262/T0286 T0277 T0280 T0281).
 - 2026-12-23 08:21 merge-215 (batch 215: T0250 T0253 T0277 T0280 T0281 T0286+T0262) used 12 (green: 2855/0 in 231 result lines, check 0 warnings, golden/NIST Java/NIST compile 0, cli compile 12 no Skipped, manual_pages 2, oracle-test 33+5, oracle_sjis skipped without JA16SJIS db; main 2871605c0 pushed; target dirs of the 6 worktrees and merge-215 deleted; box left up: T0289 T0290 in use)
+- 2026-12-23 08:27 T0290 used 22 (check 0 warnings, description, interp sql, java sql, cli compile, oracle on port 1531 in an own container, removed; target/tmp deleted; box left up for others)
+- 2026-12-23 08:35 T0283 used 4
+- 2026-12-23 08:39 T0283 used 3 (box left up)
+- 2026-12-23 08:40 T0289 used 35 (box left up for the PM)
+- 2026-12-23 08:48 T0295 used 14 (box left up: others in use)
+- 2026-12-23 08:55 T0279 used 15 (box left up: others in use)
+- 2026-12-23 08:56 T0295 used 6 (box left up: others in use)
+- 2026-12-23 08:56 merge-216 (batch 216: T0023 T0283) used 12 (red: cobaltite-java files_and_calls values_and_returning expects "CALL with OMITTED", T0023 fc20009de changed the message; else 2869 passed, check 0 warnings, golden/NIST Java/NIST compile 0, cli compile 12 no Skipped, manual_pages 2, oracle-test 33+5; main untouched; merge-216 target dirs removed; box left up: others in use)
+- 2026-12-23 08:57 batch 216 red (T0023 java test string); rerun after the fix.
+- 2026-12-23 08:59 T0023 used 8
+- 2026-12-23 09:03 T0289 used 13 (review fixes: check x2, description, interp sql, manual_pages, oracle-test.sh, Oracle measurement; target/tmp removed; box left up for the PM)
+- 2026-12-23 09:06 merge-216 (batch 216 rerun: T0023 T0283 + 4efc911c0) used 10 (green: 2870/0 in 232 result lines, check 0 warnings, golden/NIST Java/NIST compile 0, cli compile 12 no Skipped, manual_pages 2, oracle-test 33+5; main be2c74869 pushed; target dirs of t0023, t0283, merge-216 removed; box left up: T0289 in use)
+- 2026-12-23 09:07 batch 216 green, pushed be2c74869.

@@ -2,11 +2,11 @@
 id: T0023
 title: "CALL ... USING NULL without BY VALUE: which dialects, what is passed"
 owner: procobol-engineer
-state: ready-to-merge
+state: merged
 priority: high (Pro*COBOL/MF; raised 2026-12-23 after the user asked to raise similar tasks)
 size: M
 estimate_h: 1.5
-actual_min: 64
+actual_min: 72
 progress: 100
 started: 2026-12-23 06:54
 finished: 2026-12-23 08:07
@@ -29,8 +29,8 @@ evidence:
   - Fujitsu NetCOBOL 12.2 LR 6.4.6
   - ISO/IEC 1989 CD 1.2 (2009) 8.4.2.10.2
   - cobc 3.2 measured 2026-12-23
-commits: [fc20009de, e9dad9eba]
-updated: 2026-12-23 08:09
+commits: [fc20009de, e9dad9eba, 4efc911c0]
+updated: 2026-12-23 08:59
 ---
 
 ## Brief
@@ -40,6 +40,7 @@ todo.md "Calls": `CALL "SQLROWIDGET" USING NULL rowid` (Pro*COBOL Guide 10.2, 4-
 ## Time
 - 2026-12-23 06:54 → 07:35 procobol-engineer (41 min)
 - 2026-12-23 07:44 → 08:07 procobol-engineer (23 min)
+- 2026-12-23 08:51 → 08:59 procobol-engineer (8 min)
 - 2026-12-23 07:37 → 07:43 rules-reviewer (6 min)
 - 2026-12-23 08:07 → 08:09 rules-reviewer (2 min)
 
@@ -69,6 +70,7 @@ todo.md "Calls": `CALL "SQLROWIDGET" USING NULL rowid` (Pro*COBOL Guide 10.2, 4-
 - 2026-12-23 08:06 EC2: check --workspace --tests 0 warnings 0 errors; interp pointers 16/16, sql 127/127; rules files 15/15, manual_pages 2/2 (whole cobaltite-rules 65+ green in the run before); java sql 129/129, pointers 14/14; cli compile 12/12, no Skipped (incl. sql-oracle-rowid-null-gc and the .shows). Not run: oracle-test.sh (Oracle path unchanged this round; lower.rs change only affects items without VALUE under first-value rules). Commit e9dad9eba. Progress 100%.
 - 2026-12-23 08:09 rules-reviewer: re-review of e9dad9eba (read-only): verdict merge. (1) calls.null-arguments: GC null-address, GC+COBOL85 and ISO1985 refused (overrides GC; tested via Rules::load GC+GC+COBOL85 and Rules::of(Iso1985)), MF/IBM/FUJITSU(64)/HITACHI(64) refused, RM pointer-by-content, None -> not supported; every row tested in pointers.rs. (2) lower.rs is_sql_handle = sql_pseudo except Context; only those items skip first-value clearing / get zero bytes in INIT-BY-TYPE, as pointers already do; ordinary GC items untouched. (3) GC USING NULL tested in interp (GNUCOBOL flag) and compile sql-oracle-rowid-null-gc; .shows pin UPDATED/DELETED and !SQLCODE/!not supported; other-sql removed so a wrong ROWID fails. (4) RM 12 LR checked: NULL allowed "in the USING phrase of the CALL statement", literal BY CONTENT, pointer "a 24-byte structure ... implementation-dependent", OMITTED null address: not supported is right (callee would get the address of a pointer, not a null address). (5) GC rules with another dialect's syntax/null_arguments: sound as a unit test of the rule value and message; a real run of those dialects can only refuse earlier. (6) IBM PG 6.4 p. 567 "Testing for OMITTED arguments" says what is cited.
 - 2026-12-23 08:09 rules-reviewer: low notes, not blocking: (a) Hitachi without BY VALUE is worded as a language rule ("NULL cannot be ...", table "refused: a constant is passed only BY VALUE") though the 標準仕様編 CALL page (10.8.4) is not in reference/; 16.3.2 covers only BY VALUE. Better "not supported: page not here" for the non-BY VALUE case. (b) null_argument's `_` arm gives the COBOL 85 message to any refused rule set whose syntax is not MF/IBM/FUJITSU/HITACHI (GC+COBOL85 reaches it as syntax GC); a --rules file with refused would get that text.
+- 2026-12-23 08:59 batch 216 red: java tests/files_and_calls.rs:494 expected the old exact text "CALL with OMITTED"; fixed to the new text. Other Java tests match by contains. EC2: whole cobaltite-java package green (20 binaries, 0 failed). Commit 4efc911c0.
 ## Result
 
 - NULL in CALL USING is the rule `calls.null-arguments`: GnuCOBOL passes a null address (cobc 3.2: default, mf, mf-strict, ibm, mvs, gcos, cobol2002, cobol2014, bs2000, acu, realia, rm); GC+COBOL85 and ISO1985 refuse it (cobc -std=cobol85/xopen; ANSI 85 IV-10); MF, IBM, NetCOBOL, Hitachi (16.3.2) refuse with pages; RM/COBOL allows it but passes a 24-byte pointer BY CONTENT whose fields are not told (LRM pp. 26, 145, 282) -> not supported; rules without the key -> not supported. Tests in interp pointers.rs for every row.
@@ -85,3 +87,6 @@ todo.md "Calls": `CALL "SQLROWIDGET" USING NULL rowid` (Pro*COBOL Guide 10.2, 4-
 - 2026-12-23 07:42 pm: review back; sent to the author: refuse NULL in ISO1985 and GC+COBOL85; find the cause of the GC SQL-ROWID refusal (fix it or record it); .shows file; NetCOBOL and others tests; OMITTED pages.
 - 2026-12-23 08:07 pm: e9dad9eba verified; re-review sent. Follow-up candidate: grammar takes CALL ... OMITTED for Fujitsu/Hitachi without manual support (T0297).
 - 2026-12-23 08:09 pm: re-review passed (e9dad9eba); ready for batch 216. Two low notes moved to T0297.
+- 2026-12-23 08:57 pm: batch 216 red: java files_and_calls values_and_returning still expects the old refusal text (calls.rs:416 changed in fc20009de); sent back for the one-line fix. T0283 green in that run.
+- 2026-12-23 09:00 pm: 4efc911c0 verified; ready; batch 216 rerun.
+- 2026-12-23 09:07 pm: merged in batch 216 (main be2c74869, pushed).
