@@ -2,22 +2,22 @@
 id: T0108
 title: "manual_pages test: also check Hitachi page IDs (PCBL…, TCPI…) and other non-GUID/HR/BK citations"
 owner: runtime-engineer
-state: planned
+state: running
 priority: medium
 size: S
 estimate_h: 1
 actual_min: 0
 progress: 0
-started:
+started: 2026-12-23 09:11
 finished:
-worktree:
-branch:
+worktree: ../koopa-rs-t0108-manual-pages-ids
+branch: t0108-manual-pages-ids
 depends: [T0066]
 claims:
   - crates/cobaltite-rules/tests/manual_pages.rs
 evidence: []
 commits: []
-updated: 2026-12-22 00:13
+updated: 2026-12-23 09:11
 ---
 
 ## Brief
@@ -26,10 +26,15 @@ From the T0066 review (tasks/T0066-opentp1.md, finding 6): `cargo test -p cobalt
 
 ## Time
 
+- 2026-12-23 09:11 → (open) runtime-engineer
+
 ## Log
 
 - 2026-12-22 00:13 pm: created from the T0066 review
 
+- 2026-12-23 09:11 runtime-engineer: started in worktree koopa-rs-t0108-manual-pages-ids
+
 ## Result
 
 ## Notes for others
+- 2026-12-23 09:10 pm: dispatched from main be2c74869 (more parallel work, user 09:10).

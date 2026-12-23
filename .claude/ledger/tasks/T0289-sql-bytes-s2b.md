@@ -7,14 +7,14 @@ size: M
 estimate_h: 1.5
 actual_min: 71
 progress: 100
-state: running
+state: ready-to-merge
 worktree: ../koopa-rs-t0289-sql-bytes-s2b
 branch: t0289-sql-bytes-s2b
 depends: [T0288]
 claims: [see T0271 Result step S2b]
 evidence: [tasks/T0271-sql-byte-values.md Result (design, step table)]
-updated: 2026-12-23 09:04
-commits: [8099a1f24, 6c1344c58]
+updated: 2026-12-23 09:12
+commits: [8099a1f24, 6c1344c58, 6988295d8]
 ---
 
 ## Brief
@@ -27,7 +27,7 @@ Step S2b of T0271; scope, claims and tests are in tasks/T0271-sql-byte-values.md
 - 2026-12-23 08:40 → 08:46 rules-reviewer (6 min)
 - 2026-12-23 09:03 → 09:04 rules-reviewer (1 min)
 - 2026-12-23 08:48 → 09:02 procobol-engineer (14 min)
-- 2026-12-23 09:04 → (open) procobol-engineer
+- 2026-12-23 09:04 → 09:11 procobol-engineer (7 min)
 
 ## Log
 
@@ -49,6 +49,7 @@ Step S2b of T0271; scope, claims and tests are in tasks/T0271-sql-byte-values.md
 - 2026-12-23 08:49 procobol-engineer: fix round started (7 items from the coordinator, review 08:46). Progress 10% (items read).
 - 2026-12-23 08:58 procobol-engineer: measured on Oracle Free (AL32UTF8): UTL_I18N.STRING_TO_RAW and CONVERT give X'8148' for U+100041, U+F0000, U+1F600, U+0E01 (U+3042 82A0, U+E000 F040): kept, evidence.md en/zh/ja + DB test. Code: CHAR cells and block/RETURNING values of a UTF-8 connection are Value::Text again (oracle.rs cell, to_database `Back`), messages/names as bytes only when exact, LOB READ of a UTF-8 connection via host_bytes; interpreter cells_out removed (inner gives Text, fetched_text runs); EBCDIC branch for Chars (given.rs, sql.rs give); fitting tests; 4 new oracle-refused programs (nls-not-told-char/message, dynamic-two-codes, samecharset-fffd-interpreter; runner takes `<name>.interpreter`); docs. Progress 60% (code+docs; build/tests left).
 - 2026-12-23 09:02 procobol-engineer: check --workspace --tests with and without cobaltite-cli/oracle 0 warnings; description lib 32/32; interp --test sql 131/131; manual_pages 2/2; oracle-test.sh (AL32UTF8, KEEP) description 38/38 (incl. the new X'8148' test), cli oracle 5/5 (refused_with_the_database runs the 4 new programs). Committed 6c1344c58. Progress 100%.
+- 2026-12-23 09:11 procobol-engineer: re-review item (Log 09:04): LOB READ without bytes decodes with Texts::received (the interpreter gives the NLS_LANG set). New tests/oracle/lobreadsjis (JA16SJIS, .interpreter): reads X'82A042', AMOUNT 2; it fails without the fix (checked), passes with it: oracle-test.sh description 38/38, cli oracle 5/5; check --tests with oracle 0 warnings. Committed 6988295d8.
 
 - 2026-12-23 09:04 rules-reviewer: re-review of 6c1344c58. Fixed: (1) cells/block/RETURNING values/messages/names come as Text from a UTF-8 connection (oracle.rs cell, `Back`), refused via host_bytes/message_start_in; tests nls-not-told-char/message. (2) cells_out removed, Interpreted gives Text, fetched_text runs; test samecharset-fffd-interpreter. (3) X'8148' measured (evidence.md#plane16-ja16sjis en/zh/ja, UTL_I18N and CONVERT); the new DB test compares the table with Oracle's conversion through the JA16SJIS connection, so it is not circular. (4) EBCDIC: ASCII Chars converted, others refused, given.rs test. (5)-(7) dynamic-two-codes test, fitting 5C/short cases, docs fixed.
   - [bug, low-medium, new] lob/database.rs:221-230: the non-exact LOB READ path does String::from_utf8(c.0). With plsql = "interpreter", Interpreted::lob (interpreted.rs ~1027) hands back LobData::Chars already re-encoded by `outward` into the NLS_LANG set. Case: interpreter + NLS_LANG JA16SJIS + LOB READ of a CLOB holding あ → refused "the Oracle client gave a text which is not UTF-8". Before S2b this worked (Texts::got decoded in the NLS_LANG set). Fix: Texts::of(self.description).received(&c), plus a test (unit test with Interpreted, or an oracle program with .interpreter and a JA16SJIS NLS_LANG).
@@ -75,3 +76,4 @@ Open: dynamic SQL/CONNECT text with X'8790' at a byte-carrying DB refused until 
 - 2026-12-23 08:40 pm: 8099a1f24 verified; rules-reviewer dispatched.
 - 2026-12-23 08:47 pm: review handed back (missing refusal without NLS_LANG; interpreter path reopens T0252; X'8148' unmeasured: decided to measure on Oracle Free; EBCDIC; tests; docs). Plan: T0287-T0290 + T0279 merge as one batch (T0289 refusal 5 is lifted by T0290).
 - 2026-12-23 09:03 pm: 6c1344c58 verified; re-review sent. Note for the chain merge: tests/oracle-refused/dynamic-two-codes.cbl must turn into a passing program or go when T0290 merges.
+- 2026-12-23 09:11 pm: 6988295d8 verified (LOB READ regression fixed); T0287+T0288+T0289 ready; merge with T0290+T0279 when T0279 is done.

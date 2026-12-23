@@ -14,7 +14,7 @@ worktree: none (research; records go to docs/evidence.md via a later docs commit
 branch: none
 depends: []
 claims: []
-evidence: user feedback 2026-12-22 (screenshot of downstream report: 263 programs, 217 accepted, ~40 refused on purpose; run with --sql oracle:19 --directives "DBCS 3" NOEOF-1A --precompiler-option IRECLEN=200 ORECLEN=200); HRLHLHCLANU943; HRLHLHPDF40R (VC 11.0 en x8Z6XLzodKj7q_Fs5M9XZQ); HRLHLHCLANU014F002; HRCDRHCDIR73; HRCDRHCDIR20; uiadis.htm and uisckb.htm of Server Express 4.0 SP2 / Object COBOL 4.1
+evidence: user feedback 2026-12-22 (screenshot of user report: 263 programs, 217 accepted, ~40 refused on purpose; run with --sql oracle:19 --directives "DBCS 3" NOEOF-1A --precompiler-option IRECLEN=200 ORECLEN=200); HRLHLHCLANU943; HRLHLHPDF40R (VC 11.0 en x8Z6XLzodKj7q_Fs5M9XZQ); HRLHLHCLANU014F002; HRCDRHCDIR73; HRCDRHCDIR20; uiadis.htm and uisckb.htm of Server Express 4.0 SP2 / Object COBOL 4.1
 commits: []
 updated: 2026-12-22
 ---
@@ -25,7 +25,7 @@ Research only: find what the manuals say (page IDs), what was searched, and prop
 - 2026-12-22 12:31 → 12:44 manual-researcher (13 min)
 ## Log
 - 2026-12-22 12:31 manual-researcher: started; grep refusal in crates/, then reference/ for hex VALUE rules
-- 2026-12-22 12:33 manual-researcher: refusal is crates/cobaltite-ir/src/lower.rs:1407 (Kind::Number, `n.put(&mut bytes, number, false, true)` fails); H"8AE9" is already lowered to the number 35561 in crates/cobaltite-ir/src/operands.rs:519-528 (HRLHLHCLANU014F002). The second sentence of the downstream message ("A COMP-5 item is not truncated…") is in no worktree: the downstream tool added it
+- 2026-12-22 12:33 manual-researcher: refusal is crates/cobaltite-ir/src/lower.rs:1407 (Kind::Number, `n.put(&mut bytes, number, false, true)` fails); H"8AE9" is already lowered to the number 35561 in crates/cobaltite-ir/src/operands.rs:519-528 (HRLHLHCLANU014F002). The second sentence of the user message ("A COMP-5 item is not truncated…") is in no worktree: the user tool added it
 - 2026-12-22 12:36 manual-researcher: HRLHLHCLANU943 (ED 2.1 en, ED 11.0 ja): COMP-X/COMP-5 limited by storage, not by the 9s, not affected by TRUNC; VALUE rule HRLHLHPDF40R: range "indicated by the PICTURE clause or the USAGE clause" (progress 50%: rule pages found)
 - 2026-12-22 12:40 manual-researcher: MF examples with VALUE over the 9s on COMP-X: uiadis.htm `pic 9(2) comp-x value 126`, uisckb.htm `pic 99 comp-x value 255` (SE 4.0 SP2, Object COBOL 4.1); none in VC/ED folders (progress 80%)
 - 2026-12-22 12:43 manual-researcher: TRUNC (HRCDRHCDIR73) and COMP-5 directive (HRCDRHCDIR20) read; compiler message lists searched without result; Result written (progress 100%: all brief questions answered)

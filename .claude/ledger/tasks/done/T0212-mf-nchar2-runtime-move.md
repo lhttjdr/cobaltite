@@ -2,7 +2,7 @@
 id: T0212
 title: MF NCHAR"2" phase 2 - run-time converting MOVE (spaces, DBCS pairs), remaining NCHAR cases
 owner: runtime-engineer
-priority: high (downstream production)
+priority: high (user production)
 size: L
 estimate_h: 1.5
 actual_min: 71

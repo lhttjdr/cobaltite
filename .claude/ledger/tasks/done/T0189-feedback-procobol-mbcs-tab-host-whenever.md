@@ -14,7 +14,7 @@ worktree: none (research; records go to docs/evidence.md via a later docs commit
 branch: none
 depends: []
 claims: []
-evidence: user feedback 2026-12-22 (screenshot of downstream report: 263 programs, 217 accepted, ~40 refused on purpose; run with --sql oracle:19 --directives "DBCS 3" NOEOF-1A --precompiler-option IRECLEN=200 ORECLEN=200)
+evidence: user feedback 2026-12-22 (screenshot of user report: 263 programs, 217 accepted, ~40 refused on purpose; run with --sql oracle:19 --directives "DBCS 3" NOEOF-1A --precompiler-option IRECLEN=200 ORECLEN=200)
   - Pro*COBOL 26 (G44201, JA G45628-02) GUID-776F3ADD Coding Areas, GUID-EA15DD4C Comments, GUID-11119814 Continuation Lines, GUID-0499C071 Copy Statements, GUID-1F3428EE Nested Programs, GUID-3B5CE55B Group Items as Host Variables, GUID-97E271FE DO PERFORM, GUID-CA276F71 Coding WHENEVER/DO PERFORM, GUID-0B66770E Scope
   - Pro*COBOL 19c E96466-02: 2.2.4 (2-9/2-10), 2.2.6, 2.2.8 (2-12), 2.3.2 (2-17), 2.4.1 (2-18/2-19), 4.3.2.1 (4-18), 8.3.8.8 (8-14), 8.3.9.1 (8-15), 8.3.9.3 (8-17), 14.4.3 (14-6)
   - Database Error Messages 9.2 A96525-01 p. 43-9 (PCB-00223, PCB-00224), p. 43-19 (PCB-00403); 11.2 E17766-03 p. 108-15 (PCB-00403); also in 8.0.5 and 10.2
@@ -23,8 +23,8 @@ commits: []
 updated: 2026-12-22
 ---
 ## Brief
-Three downstream refusals:
-(1) ~20 programs: Japanese comments/literals in EXEC SQL text. Cobaltite refuses 'a character of more than one byte in a line of EXEC SQL of Pro*COBOL in columns 11 to 12 counted in bytes of Shift_JIS, across the end of an area ... as no guide tells in which area Pro*COBOL takes it' and 'a tab in a line of EXEC SQL ... as no guide tells in which column the text after it is'. Find how Pro*COBOL (19c and other versions, NLS/multibyte, source format, FORMAT=ANSI/TERMINAL, margins) treats a multibyte char straddling an area boundary (col 7/8, 11/12, 72) and tabs. Downstream offers to run the real precompiler on a sample and send the output (that is evidence from the user's own environment, not a probe by us; note whether it would help).
+Three user refusals:
+(1) ~20 programs: Japanese comments/literals in EXEC SQL text. Cobaltite refuses 'a character of more than one byte in a line of EXEC SQL of Pro*COBOL in columns 11 to 12 counted in bytes of Shift_JIS, across the end of an area ... as no guide tells in which area Pro*COBOL takes it' and 'a tab in a line of EXEC SQL ... as no guide tells in which column the text after it is'. Find how Pro*COBOL (19c and other versions, NLS/multibyte, source format, FORMAT=ANSI/TERMINAL, margins) treats a multibyte char straddling an area boundary (col 7/8, 11/12, 72) and tabs. User offers to run the real precompiler on a sample and send the output (that is evidence from the user's own environment, not a probe by us; note whether it would help).
 (2) 1 program: host name KEIYK-CD has 3 definitions; Cobaltite refuses as ambiguous (PCB-00224), but the production precompile succeeds. Check DECLARE_SECTION option, which items are host variables, qualification and search order rules.
 (3) EXEC SQL WHENEVER ... DO PERFORM <section> where the section does not exist (test doubles): Cobaltite errors 'there is no section or paragraph ...'. Find what Pro*COBOL and the COBOL compiler do / say; whether a warning-level path is grounded.
 Research only: find what the manuals say (page IDs), what was searched, and propose the exact behaviour Cobaltite could implement (or a user-declared option, if manuals are silent). No code. Write findings in Result; search records as a draft for docs/evidence.md in Notes.
@@ -59,7 +59,7 @@ Conclusion: the refusal at columns 11/12 and the refusal of comment lines in a b
   - Proposed: a tab after column 7 of a comment line in a block is not refused (same reasoning as above).
   - Proposed: a tab in SQL text, or anywhere in columns 1 to 7, stays refused.
   - Optional, if the user wants it: a user-declared tab rule for Pro*COBOL (for example `tab = "byte"` or a tab stop such as 8), in the same way the byte count was a user decision on 2026-12-22. This rests on the user's environment, not on a manual.
-- **The downstream offer (real procob output on a sample).** It would help only the residue: tabs in SQL text, and straddles at 72/73 in literals and words. The generated .cob shows where Pro*COBOL put the text, so it could ground the value of a user-declared option for that environment and version.
+- **The user offer (real procob output on a sample).** It would help only the residue: tabs in SQL text, and straddles at 72/73 in literals and words. The generated .cob shows where Pro*COBOL put the text, so it could ground the value of a user-declared option for that environment and version.
   - Decision for the user/PM: the forbidden list in .claude/rules/evidence.md names IBM, MF, Fujitsu and Hitachi, not Oracle, but Pro*COBOL output is not among "What counts" either.
   - The main fixes above do not need it.
 - **Tests to pin:**
@@ -78,7 +78,7 @@ Conclusion: the most likely cause is that Cobaltite counts definitions which Pro
   - "PCB-00224 Ambiguously referenced variable ... Cause: There is more than one variable of the same name and the qualification given was insufficient";
   - "PCB-00223 Undeclared variable ... Cause: A variable used in a SQL statement was not declared ... or if option DECLARE_SECTION=YES the declaration was not in a DECLARE SECTION" (Error Messages 9.2 A96525-01, p. 43-9; 11.2 E17766-03).
 - **Other grounded causes, all already modelled when the options are given:**
-  - DECLARE_SECTION=YES or MODE=ANSI. These may sit in the system configuration file pcbcfg.cfg or a user configuration file, not on the command line (19c 14.4.3, 14-6; 2.3.2, 2-17). The downstream run passed neither.
+  - DECLARE_SECTION=YES or MODE=ANSI. These may sit in the system configuration file pcbcfg.cfg or a user configuration file, not on the command line (19c 14.4.3, 14-6; 2.3.2, 2-17). The user run passed neither.
   - Nested programs and GLOBAL: the innermost definition wins (26 GUID-1F3428EE; 19c 2.4.1, 2-18/2-19).
   - Qualification `:GROUP.ITEM` (26 GUID-3B5CE55B area; 19c 4.3.2.1, 4-18).
 - **Stays ambiguous, by the manual:** a level-01 item and a subordinate item of the same name that are both visible. GUID-1F3428EE: "would result in an ambiguous host variable error".
@@ -86,9 +86,9 @@ Conclusion: the most likely cause is that Cobaltite counts definitions which Pro
 - **Proposed:**
   - For `--sql oracle`, host-name candidates are only the items in the program text and in EXEC SQL INCLUDE members; items from COPY copybooks are left out (GUID-0499C071).
   - A name defined only in COPY copybooks would then be PCB-00223 by the manual.
-  - Impact: measure against the 217 accepted downstream programs before switching. Some may take host variables from COPY.
+  - Impact: measure against the 217 accepted user programs before switching. Some may take host variables from COPY.
   - Open: the generated code's form of the reference, qualified or not, is undocumented. So whether the compiler then sees three names is not known.
-- **Needs from downstream:** for each of the three KEIYK-CD definitions, the file (main source, COPY member or INCLUDE member), the program (nested?), the level and parent group, and whether it is inside a Declare Section. Also the production procob options, including pcbcfg.cfg and any CONFIG= file, and whether the build uses COBSQL/CP.
+- **Needs from user:** for each of the three KEIYK-CD definitions, the file (main source, COPY member or INCLUDE member), the program (nested?), the level and parent group, and whether it is inside a Declare Section. Also the production procob options, including pcbcfg.cfg and any CONFIG= file, and whether the build uses COBSQL/CP.
 - **Tests to pin:**
   - `host_names_from_copy_are_not_host_variables` (GUID-0499C071);
   - `host_name_only_in_copy_is_pcb_00223` (GUID-0499C071, A96525-01 43-9);
@@ -114,9 +114,9 @@ Conclusion: the refusal is grounded and should stay. No warning-level path is gr
 
 PM:
 - (1) can be implemented without new evidence; the paths are in oracle.rs and compiler_directives.rs above.
-- (2) needs the downstream facts listed above before code.
+- (2) needs the user facts listed above before code.
 - (3) needs a user decision on the deferred option.
-- User decision: whether the procob output from the downstream environment may ground a user-declared tab option.
+- User decision: whether the procob output from the user environment may ground a user-declared tab option.
 - The evidence.md draft is below, for the later docs commit (en/zh/ja).
 
 ### Draft for docs/evidence.md

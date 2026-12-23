@@ -2,7 +2,7 @@
 id: T0239
 title: "MF 3.2 NCHAR extension in the grammar: JAPANESE class condition from level 10; INITIALIZE REPLACING NCHAR/JAPANESE"
 owner: grammar-engineer
-priority: high (MF 3.2J downstream, user 2026-12-23)
+priority: high (MF 3.2J user, user 2026-12-23)
 size: S
 estimate_h: 0.4
 actual_min: 24

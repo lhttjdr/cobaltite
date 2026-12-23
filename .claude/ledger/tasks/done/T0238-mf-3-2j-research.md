@@ -1,8 +1,8 @@
 ---
 id: T0238
-title: "Downstream uses Micro Focus COBOL 3.2J: what Cobaltite knows of 3.2 (MFLEVEL 10), what manuals exist, what is missing"
+title: "what Cobaltite knows of 3.2 (MFLEVEL 10), what manuals exist, what is missing"
 owner: manual-researcher
-priority: high (user 2026-12-23: 下游用的mf 3.2j)
+priority: high (user 2026-12-23)
 size: M
 estimate_h: 1.0
 actual_min: 21
@@ -21,7 +21,7 @@ updated: 2026-12-23 02:16
 
 ## Brief
 
-The user's downstream indexer works on code for Micro Focus COBOL 3.2J (Japanese edition). Establish: (1) which product 3.2J is (platform, year, Japanese distributor, relation to COBOL 3.2 / MFLEVEL 10 / COBOL for UNIX), (2) which manuals of 3.2 or 3.2J exist in reference/ or can be found online (amc.rocketsoftware.co.jp, Wayback, bitsavers, Japanese sources; Japanese search terms), (3) how Cobaltite treats 3.2 today (dialect/version settings, MFLEVEL"10", reserved words, directive defaults, DBCS/NCHAR/Japanese features such as PIC N and the JAPANESE directive), and (4) the gaps that matter for reading, analysing (CFG/DFD) and running 3.2J programs, ranked. Download what is found into reference/ (README row, SHA256SUMS line), record every search in docs/evidence.md. Output: a short gap list in the Result with proposed follow-up tasks and sizes; docs changes en/zh/ja where facts are established. No code.
+The user's indexer works on code for Micro Focus COBOL 3.2J (Japanese edition). Establish: (1) which product 3.2J is (platform, year, Japanese distributor, relation to COBOL 3.2 / MFLEVEL 10 / COBOL for UNIX), (2) which manuals of 3.2 or 3.2J exist in reference/ or can be found online (amc.rocketsoftware.co.jp, Wayback, bitsavers, Japanese sources; Japanese search terms), (3) how Cobaltite treats 3.2 today (dialect/version settings, MFLEVEL"10", reserved words, directive defaults, DBCS/NCHAR/Japanese features such as PIC N and the JAPANESE directive), and (4) the gaps that matter for reading, analysing (CFG/DFD) and running 3.2J programs, ranked. Download what is found into reference/ (README row, SHA256SUMS line), record every search in docs/evidence.md. Output: a short gap list in the Result with proposed follow-up tasks and sizes; docs changes en/zh/ja where facts are established. No code.
 
 ## Time
 - 2026-12-23 01:53 → 02:11 manual-researcher (18 min)
@@ -46,7 +46,6 @@ The user's downstream indexer works on code for Micro Focus COBOL 3.2J (Japanese
 - Tests that should pin these: JAPANESE class test at MF:10 with NCHAR (name additional-topics-49 / lhedbc0u); INITIALIZE REPLACING NCHAR (HRLHLHEDBC0W); MF:3.2 reserves TYPEDEF/REPEATED, not MODIFIED (changes.1, MPE5.0 Appendix D); COMP-5 big-endian under the Solaris rules (user-guide-23).
 
 ## Notes for others
-- 2026-12-23 pm: user: platform is UNIX, Solaris; relayed to the researcher (byte order, EUC-JP vs Shift_JIS).
 - 2026-12-23 02:11 manual-researcher: the downloaded files are git-ignored and exist only in the worktree reference/micro-focus/{cobol-3.2-sun,cobol-3.2.20-dgux,cobol-for-unix-hp-mpeix-5.0} (402 files); copy them to the main checkout reference/ when merging. Edited docs/{,zh/,ja/}compatibility.md row 53 outside claims (no task claimed it) because manuals were added.
 - 2026-12-23 pm: 848d97602 verified; reference files copied to the main checkout (git-ignored); follow-ups T0239 (gaps 1-2), T0240 (gap 3), T0241 (gap 4) dispatched; gap 5 (NCHAR"1") waits for the user's cobol.dir. Review dispatched.
 - 2026-12-23 pm: review passed. ready-to-merge (goes in with T0240, which is based on this branch). Nit (zh space before “ in COMP-X bullet) passed to T0240.

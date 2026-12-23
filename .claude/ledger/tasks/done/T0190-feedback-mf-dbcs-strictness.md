@@ -12,12 +12,12 @@ worktree: none (research; records go to docs/evidence.md via a later docs commit
 branch: none
 depends: []
 claims: []
-evidence: user feedback 2026-12-22 (screenshot of downstream report: 263 programs, 217 accepted, ~40 refused on purpose; run with --sql oracle:19 --directives "DBCS 3" NOEOF-1A --precompiler-option IRECLEN=200 ORECLEN=200)
+evidence: user feedback 2026-12-22 (screenshot of user report: 263 programs, 217 accepted, ~40 refused on purpose; run with --sql oracle:19 --directives "DBCS 3" NOEOF-1A --precompiler-option IRECLEN=200 ORECLEN=200)
 commits: []
 updated: 2026-12-22
 ---
 ## Brief
-~15 downstream programs refused, compiled with MF directive DBCS(3):
+~15 user programs refused, compiled with MF directive DBCS(3):
 - 'an item of class DBCS needs a DBCS literal or SPACE as its VALUE' (8 programs): PIC N(n) with alphanumeric literal VALUE.
 - 'moving X to Y, which would be padded with DBCS spaces as the page says, which an alphanumeric item does not have' (5): MOVE between DBCS and a shorter alphanumeric item.
 - 'an item of class DBCS can only be compared with another, a group, a DBCS literal or SPACE' (1).
@@ -57,7 +57,7 @@ Conclusion: under DBCS"3" (without NCHAR/JAPANESE, which the manuals call mutual
    - DBSPACE"MIXED" (`HRCDRHCDIR2J`) only widens comparisons with SPACE (already allowed), not with alphanumeric data.
    - NCHAR Relation Conditions `6bbi5lBF0cN6sXn_1w_1QA` has no "each operand" rule, but only applies with NCHAR.
 
-Recommendation for the PM/user: ask downstream whether their real build uses NCHAR/JAPANESE (Japanese MF shops usually do) rather than DBCS"3". If so, the right work item is NCHAR-chapter support (quoted all-DBCS literal = NCHAR literal; NCHAR -> alnum padded with SBCS spaces; alnum -> NCHAR converts SBCS to DBCS equivalents, which needs a documented conversion table, not yet found), all with page IDs above. Under DBCS"3" only item 2(a) is executable from the manuals.
+Recommendation for the PM/user: ask user whether their real build uses NCHAR/JAPANESE (Japanese MF shops usually do) rather than DBCS"3". If so, the right work item is NCHAR-chapter support (quoted all-DBCS literal = NCHAR literal; NCHAR -> alnum padded with SBCS spaces; alnum -> NCHAR converts SBCS to DBCS equivalents, which needs a documented conversion table, not yet found), all with page IDs above. Under DBCS"3" only item 2(a) is executable from the manuals.
 
 Tests to pin (one per conclusion, each naming the page):
 - `dbcs_value_quoted_literal_is_alphanumeric_refused` (HRLHLHDBCS0X, HRLHLHDBCS01S015): PIC N VALUE '…' refused; VALUE N"…"/G"…"/SPACE accepted.
@@ -73,7 +73,7 @@ No code, no commits, no EC2.
 ### Production defaults (new fact 2026-12-22: VC cob64, COBFLAGS COPYLIST HOSTARITHMETIC NOBWZSTAR NODBCHECK NATIVE-FLOATING-POINT NOQUERY STDERR; no DBCS/NCHAR given)
 Conclusion: under the VC defaults the DBCS chapter applies all the same, so the three cases fall under the same rules as above. Each default and the page it comes from:
 - `DIALECT"MF"` is the default (HRCDRHCDIR2P), and its list sets `DBCS"3"`, `DBSPACE` and `DBCHECK` (HRCDRHCDIRB7, VC 8.0 and 11.0 ja; the production `NODBCHECK` overrides `DBCHECK`).
-- Against that, the DBCS page gives the default as `DBCS"3"` (Windows) or `NODBCS` (UNIX). VC 5.0, 8.0 and 11.0 ja `HRCDRHCDIR2I` all say 「DBCS"3" (Windows) または NODBCS (UNIX)」. cob64 suggests UNIX, so the two pages conflict for this user. This is already recorded in docs/compatibility.md ("National and DBCS items of Micro Focus"), where Cobaltite refuses DBCS items on UNIX unless the program or the options give DBCS/NODBCS. That is why downstream had to add DBCS"3". No page describes what `NODBCS` does with PIC N; uxMmQaJOlcy6rT_Ig6P1lA only says the DBCS directive "makes your COBOL compiler recognize two data categories in which data is stored in DBCS".
+- Against that, the DBCS page gives the default as `DBCS"3"` (Windows) or `NODBCS` (UNIX). VC 5.0, 8.0 and 11.0 ja `HRCDRHCDIR2I` all say 「DBCS"3" (Windows) または NODBCS (UNIX)」. cob64 suggests UNIX, so the two pages conflict for this user. This is already recorded in docs/compatibility.md ("National and DBCS items of Micro Focus"), where Cobaltite refuses DBCS items on UNIX unless the program or the options give DBCS/NODBCS. That is why user had to add DBCS"3". No page describes what `NODBCS` does with PIC N; uxMmQaJOlcy6rT_Ig6P1lA only says the DBCS directive "makes your COBOL compiler recognize two data categories in which data is stored in DBCS".
 - `NCHAR` default is `NONCHAR` (HRCDRHCDIR4J); `JAPANESE` default is `NOJAPANESE` (HRCDRHCDIR8V). So the NCHAR chapter does not apply.
 - `NSYMBOL` default is `NSYMBOL"DBCS"` (HRCDRHCDIR8A, VC 5.0/8.0/11.0 ja). PIC N without USAGE is DISPLAY-1, i.e. DBCS, and an N"…" literal is a DBCS literal. PICTURE clause, VC 11.0 en `CO0sjK6eooh6Hh~bp4JtFQ`: "represents a DBCS character when USAGE DISPLAY-1 is specified, or when no USAGE clause is specified and the NSYMBOL"DBCS" Compiler directive is in effect".
 - `DBSPACE`: set by DIALECT"MF" (HRCDRHCDIRB7) and the default above MF"7" (HRCDRHCDIR2J). The DBCS space is the system's (X'8140' in Shift JIS), not x"2020". So option 2(a) of the Result (NODBSPACE) does not apply to this user; the padding conflict stands for them.
@@ -135,6 +135,6 @@ Fourth round 2026-12-22 (13:53-14:06): HRCDRHCDIRB7 vs HRCDRHCDIR2I, and third-p
   8. Qiita OR Zenn "Visual COBOL" OR "Server Express" DBCS 指令 日本語 PIC N コンパイル (no Qiita/Zenn hits)
   9. Micro Focus knowledgebase "DBSPACE" OR "DBCS space" MOVE "PIC X" receiving padded x"8140" (no KB article)
 - No errata, no KB article and no community post found for either conflict.
-- Partial conclusion on B7 vs 2I: the reading key (HRCDRHCDIR0X), the UNIX editions (VC 5.0/9.0 EclUNIX "Default: NODBCS") and SE 4.0 SP2 (UNIX) all support NODBCS for a UNIX compile that sets neither DIALECT nor MF/LANGLEVEL. Not settled: HRCDRHCDIR2P's "the MF dialect sets the directives to their default values" with the B7 list (written once for all platforms; its UNIX edition is not captured). Still no page says what NODBCS does with PIC N / N"…". Also possibly relevant: $COBDIR/etc/cobol.dir (HHBUCHCOMP09) can hold site directives; asking downstream for its content is a question to them, not a compiler probe.
+- Partial conclusion on B7 vs 2I: the reading key (HRCDRHCDIR0X), the UNIX editions (VC 5.0/9.0 EclUNIX "Default: NODBCS") and SE 4.0 SP2 (UNIX) all support NODBCS for a UNIX compile that sets neither DIALECT nor MF/LANGLEVEL. Not settled: HRCDRHCDIR2P's "the MF dialect sets the directives to their default values" with the B7 list (written once for all platforms; its UNIX edition is not captured). Still no page says what NODBCS does with PIC N / N"…". Also possibly relevant: $COBDIR/etc/cobol.dir (HHBUCHCOMP09) can hold site directives; asking user for its content is a question to them, not a compiler probe.
 
 - 2026-12-22 15:32 pm: merged in batch 199 (main 16a7154cb, pushed).
