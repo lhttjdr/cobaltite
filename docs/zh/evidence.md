@@ -2873,3 +2873,26 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
   - 把 VARCHAR2 的 OUT 绑定注册为 VARBINARY 时按十六进制解读（ORA-06502）。
   - 用 `setBytes` 发给 `UTL_RAW.CAST_TO_VARCHAR2(?)` 的字节原样保存：X'8790'、X'4182' 和 X'82'。
 - 测试：`jdbc_gets_the_stored_bytes_from_the_server_only_guid_e837a246`（apps/cobaltite-cli tests/oracle_sjis.rs，探针 tests/jdbc/SjisRaw.java）。自 T0337 起，Java 运行时对查询的 CHAR 和 VARCHAR2 列采用这一方式（`CobolDatabase.raw`）。
+
+<a id="ja16sjis-first-byte"></a>
+
+## Pro\*COBOL：缺少第二个字节的 JA16SJIS 首字节（T0335，2026-12-23）
+
+对没有第二个字节的 JA16SJIS 首字节，Oracle 对全部 55 个首字节按同一条规则转换：后面跟着不能跟随它的字节时两个字节合成一个 U+FFFD，在文本末尾时被丢弃，单独一个时文本为 NULL。`sql/nls.rs` 照此处理，但拒绝单独的首字节和末尾空格之前的首字节。
+
+- 先查过的：Database Globalization Support Guide 19 没有说明多字节字符集中不是字符的字节，而且 Oracle "does not document individual code page layouts"（GUID-344E34CA）。`sql/nls.rs` 的对应关系是用 UTL_I18N 取得的（T0251），它对末尾的首字节报错，所以原来作为"未知"拒绝。
+- T0328 在 JA16SJIS 数据库上实测了服务器为 JDBC thin 驱动转换成 UTF-8 的结果（Table 7-6，GUID-B53EF51C）：X'4182' 为 A，X'82' 为 NULL，X'8220' 为一个 U+FFFD（[上文](#ja16sjis-round-trip)）。
+- 这里实测的是 Pro\*COBOL 得到的结果：NLS_LANG 为 JA16SJIS 的 OCI 把宿主变量发给 AL32UTF8 的 Oracle AI Database Free 23.26.4（`tools/oracle-db.sh` 的端口 1521），用 RAWTOHEX 读出保存的字节（tests/oracle 的 `sjisend`、`sjislead`、`sjiscut`）：
+
+| 宿主变量的字节 | 保存的结果 | 范围 |
+| --- | --- | --- |
+| X'41' 加首字节 | 41 | 全部 55 个首字节 |
+| 首字节、X'00' 到 X'3F'、X'7F'、X'FD' 到 X'FF' 中的一个字节，再加 A | EFBFBD41 | 全部 3740 个（55 × 68） |
+| 本身不是字符的 X'85'、X'86'、X'EB'、X'EC' 或 X'EF'，这样的字节，再加 A | EFBFBD、该字节（X'FD' 到 X'FF' 为 EFBFBD）、41 | 全部 340 个 |
+| `PIC X(1)` 中的 X'82' | NULL | |
+| `PIC X(2)` 中的 X'8220' | NULL：先去掉空格（PICX=VARCHAR2，10.2，14-25），再丢弃 X'82' | |
+| X'82A082' | E38182 | 从 PL/SQL 块发送时也一样 |
+
+- `sql/nls.rs` 拒绝以下情况，消息中写明这些实测：单独的首字节，NLS_LANG 字符集的数据库会保留它（GUID-372A5104），而它前面没有字符可以说明哪些字节会变；以及末尾空格之前的首字节，因为 Pro\*COBOL 发送前先去掉 `PIC X` 的空格，而 Cobaltite 先读出字符（sql.rs 的 `host_text`），两条规则合起来会在 Oracle 为 NULL 的地方得到 U+FFFD。
+- 未实测：JA16EUC，仍然拒绝（GUID-344E34CA）；PL/SQL 解释器拒绝任何含 U+FFFD 的文本（sql/interpreted.rs），所以 `sjislead` 只和数据库一起运行。
+- 测试：`a_first_byte_without_its_second_t0335`（sql/nls.rs）；tests/oracle 的 `sjisend`（带 `sjisend.interpreter`）、`sjislead`、`sjiscut`。

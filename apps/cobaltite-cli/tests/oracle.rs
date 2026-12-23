@@ -247,6 +247,11 @@ const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
     // LOB WRITE sends the bytes of the buffer (12.2, 4-33), X'FF' too, but the JDBC driver takes a CLOB only as characters
     // (Clob.setString, GUID-CFA6BCB6): refused where the bytes are no characters (T0323).
     ("samecharset-lobwrite", "with the database", "which the JDBC driver takes only as characters"),
+    // A first byte of JA16SJIS without its second, which Oracle converts by one rule, measured through OCI
+    // (sql/nls.rs, T0335): the decoder of the Java runtime still refuses it as not known (CobolSql.java).
+    ("sjiscut", "with the database", "and it is not known what Oracle takes for them"),
+    ("sjisend", "with the database", "and it is not known what Oracle takes for them"),
+    ("sjislead", "with the database", "and it is not known what Oracle takes for them"),
 ];
 
 /// The same programs translated to Java, whose runtime executes their statements through JDBC
