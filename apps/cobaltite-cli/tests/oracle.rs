@@ -782,3 +782,101 @@ fn host_length_with_the_database() {
     db.disconnect().unwrap();
     let _ = fs::remove_dir_all(&work);
 }
+
+/// The text of dynamic SQL in a host variable goes to the database with its bytes, in the
+/// character set of NLS_LANG (Pro*COBOL Programmer's Guide 12.2, 4-33): X'8790' of the NEC row 13
+/// as it is, not as X'81E0', the code of U+2252 which Oracle reads it as. The AL32UTF8 database of
+/// tools/oracle-db.sh converts it to U+2252 (Database Globalization Support Guide 19,
+/// GUID-372A5104), which comes back as X'81E0'; a database of JA16SJIS keeps it (T0293). The
+/// interpreter of PL/SQL beside the database has the character, which goes to the database in
+/// UTF-8, and does the same.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn dynamic_text_with_its_codes_guid_372a5104() {
+    use cobaltite_description::sql::database::Database;
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-dyncodes-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let program = work.join("dyncodes.cbl");
+    // In the format FIXED, the default of Pro*COBOL (FORMAT=ANSI, 10.2, 14-16).
+    let data = [
+        "01 SQLCA.",
+        "   05 SQLCAID PIC X(8).",
+        "   05 SQLCABC PIC S9(9) COMP-5.",
+        "   05 SQLCODE PIC S9(9) COMP-5.",
+        "   05 SQLERRM.",
+        "      49 SQLERRML PIC S9(4) COMP-5.",
+        "      49 SQLERRMC PIC X(70).",
+        "   05 SQLERRP PIC X(8).",
+        "   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.",
+        "   05 SQLWARN PIC X(8).",
+        "   05 SQLEXT PIC X(8).",
+        "01 USR PIC X(10) VALUE \"COBALTITE\".",
+        "01 PWD PIC X(10) VALUE \"COBALTITE\".",
+        "01 STMT PIC X(80).",
+        "01 BACK PIC X(20).",
+        "01 K PIC 9(4).",
+        "01 SHOWN PIC -(8)9.",
+    ];
+    // The table is dropped before, by the test.
+    let procedure = [
+        "EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+        "EXEC SQL CREATE TABLE CBL_DYNCODES",
+        "  (K NUMBER(4), NAME VARCHAR2(20)) END-EXEC.",
+        "MOVE SPACES TO STMT.",
+        "STRING \"INSERT INTO CBL_DYNCODES VALUES (1, '\"",
+        "  X'8790' \"')\" DELIMITED BY SIZE INTO STMT.",
+        "EXEC SQL EXECUTE IMMEDIATE :STMT END-EXEC.",
+        "MOVE SQLCODE TO SHOWN. DISPLAY \"INSERT \" SHOWN.",
+        "EXEC SQL SELECT ASCIISTR(NAME) INTO :BACK",
+        "  FROM CBL_DYNCODES WHERE K = 1 END-EXEC.",
+        "DISPLAY \"STORED \" BACK.",
+        "EXEC SQL SELECT NAME INTO :BACK",
+        "  FROM CBL_DYNCODES WHERE K = 1 END-EXEC.",
+        "IF BACK = X'81E0' DISPLAY \"BACK AS X'81E0'\" END-IF.",
+        "MOVE SPACES TO STMT.",
+        "STRING \"SELECT K FROM CBL_DYNCODES WHERE NAME = '\"",
+        "  X'8790' \"'\" DELIMITED BY SIZE INTO STMT.",
+        "EXEC SQL PREPARE S FROM :STMT END-EXEC.",
+        "EXEC SQL DECLARE C CURSOR FOR S END-EXEC.",
+        "EXEC SQL OPEN C END-EXEC.",
+        "EXEC SQL FETCH C INTO :K END-EXEC.",
+        "MOVE SQLCODE TO SHOWN. DISPLAY \"FOUND \" K SHOWN.",
+        "EXEC SQL CLOSE C END-EXEC.",
+        "EXEC SQL DROP TABLE CBL_DYNCODES END-EXEC.",
+        "EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+        "STOP RUN.",
+    ];
+    let source = format!(
+        "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. DYNCODES.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n{}\n       PROCEDURE DIVISION.\n{}\n",
+        data.map(|l| format!("       {l}")).join("\n"),
+        procedure.map(|l| format!("           {l}")).join("\n")
+    );
+    assert!(source.lines().all(|l| l.len() <= 72), "{source}");
+    fs::write(&program, source).unwrap();
+    for (how, plsql, sent) in [("database", "", "27879027"), ("interpreter", "plsql = \"interpreter\"\n", "27E2899227")] {
+        let input = work.join(format!("{how}.toml"));
+        let environment = "environment = { NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }";
+        fs::write(&input, format!("format = 1\n{environment}\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n{plsql}")).unwrap();
+        let log = work.join(format!("{how}.log"));
+        let _ = fs::remove_file(&log);
+        let _serially = COBALTITE_PROGRAM_TABLES.lock().unwrap_or_else(|e| e.into_inner());
+        let mut db = cobaltite_description::sql::Oracle::new(at.clone(), None);
+        db.connect("COBALTITE", "COBALTITE", None).unwrap_or_else(|e| panic!("COBALTITE/COBALTITE, which tools/oracle-db.sh makes: {e:?}"));
+        let _ = db.execute(&"DROP TABLE CBL_DYNCODES".into(), &mut []);
+        db.disconnect().unwrap();
+        let o = cobaltite()
+            .args(["run", "--dialect", "ibm", "--sql", "oracle", "--encoding", "Shift_JIS", "--input"])
+            .arg(&input)
+            .arg(&program)
+            .current_dir(&work)
+            .env("COBALTITE_DATABASE_LOG", &log)
+            .output()
+            .unwrap();
+        let expected = format!("INSERT {0:>9}\nSTORED {1:<20}\nBACK AS X'81E0'\nFOUND 0001{0:>9}\n", 0, "\\2252");
+        assert_eq!(shown(&o), format!("exit Some(0)\n--- out\n{expected}--- errors\n"), "{how}");
+        let log = fs::read_to_string(&log).unwrap();
+        assert!(log.contains(sent), "{how}: {log}");
+    }
+    let _ = fs::remove_dir_all(&work);
+}

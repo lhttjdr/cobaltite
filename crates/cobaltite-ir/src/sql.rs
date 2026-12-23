@@ -849,6 +849,8 @@ impl Lowerer<'_> {
                 for_the_database,
                 encoding: self.source_encoding(),
                 bytes_not_known,
+                // Not yet taken from the codes which the source has (`bytes_of`).
+                codes: Default::default(),
             })),
             exec,
         );

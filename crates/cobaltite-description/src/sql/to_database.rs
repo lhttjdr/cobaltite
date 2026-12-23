@@ -14,7 +14,7 @@ const SELECTED: &str = "SELECT INTO";
 
 impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// What the database of `[database]` gives to a statement.
-    pub(super) fn from_database(&mut self, s: &Sql<M::Place>, other: Option<&str>, values: &[(String, Option<HostSent>)]) -> Done<Answer> {
+    pub(super) fn from_database(&mut self, s: &Sql<M::Place>, other: Option<&str>, codes: &Codes, values: &[(String, Option<HostSent>)]) -> Done<Answer> {
         let text = short(&s.text);
         let refuse = |why: &str| wrong(format!("not supported with a database yet: {why}: {text}"));
         if s.oracle.is_none() {
@@ -431,7 +431,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // Bytes which would not reach a database of the character set of the client as they are
         // (GUID-372A5104), now that it is known which database that is.
         self.as_they_are()?;
-        let db = &mut InText { db: &mut **self.session.database.as_mut().expect("it is opened"), texts };
+        self.codes_kept(s, codes)?;
+        let db = &mut InText { db: &mut **self.session.database.as_mut().expect("it is opened"), texts, codes: codes.clone() };
         let answered: Answered<Answer> = match &s.action {
             SqlAction::Execute if first == "CONNECT" => {
                 if has("ALTER") {
@@ -980,16 +981,20 @@ fn sent_kind(code: i32, what: &str) -> Done<BindKind> {
 
 /// The database with the texts of statements as characters, as [`Executing`] has them still:
 /// the text of a statement is encoded with [`Texts`], in the character set in which the
-/// connection is made. The values of the host variables go as their bytes, and what comes back
-/// stays bytes: values, messages and the names of columns (T0271).
+/// connection is made, with the codes of its characters ([`Sql::codes`], `nls::encode_coded`).
+/// The values of the host variables go as their bytes, and what comes back stays bytes: values,
+/// messages and the names of columns (T0271).
 struct InText<'d> {
     db: &'d mut dyn Database,
     texts: Texts,
+    codes: Codes,
 }
 
 impl InText<'_> {
+    /// The bytes of the text of a statement: with the codes which it has for some characters,
+    /// and as [`Texts::put`] gives those of the others.
     fn chars(&self, text: &str) -> Answered<Chars> {
-        self.texts.put(text).map_err(Failed::Refused)
+        nls::encode_coded(self.texts.0, text, &self.codes, |t| self.texts.put(t).map(|c| c.0)).map(Chars).map_err(Failed::Refused)
     }
 
     /// How what this database gives back is taken.
