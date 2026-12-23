@@ -5,14 +5,15 @@ owner: java-engineer
 priority: high
 size: L
 estimate_h: 3.5
-actual_min: 0
-progress: 60
-state: running
+actual_min: 44
+progress: 95
+state: review
 worktree: ../koopa-rs-t0357-java-sjis-dbms-sql
 branch: t0357-java-sjis-dbms-sql
 depends: T0353
 claims: crates/cobaltite-java/src/CobolDatabase.java, CobolSql.java, crates/cobaltite-java/tests/sql.rs, tests/oracle-sjis
-updated: 2026-12-24 05:43
+commits: [852d8aaf4]
+updated: 2026-12-24 06:10
 ---
 
 ## Brief
@@ -20,15 +21,32 @@ updated: 2026-12-24 05:43
 Follow-up of T0353 (see tasks/T0353-java-sjis-returning-out-long.md Result, "Open"). Today Java refuses this case at a JA16SJIS database; build the exact route the T0353 author described, remove the refusal, pin with oracle_sjis programs (run, compiled, Java, Java without orai18n.jar equal) and java sql tests naming the manual pages. Docs en/zh/ja, compatibility.md.
 
 ## Time
-- 2026-12-24 05:26 → (open) java-engineer
+- 2026-12-24 05:26 → 06:10 java-engineer (44 min)
+- 2026-12-24 06:10 → 06:14 reviewer (4 min)
 
 ## Log
 
 - 2026-12-24 pm: split from T0353.
 - 2026-12-24 05:30 java-engineer: measured in the JA16SJIS DB (sqlplus): TO_REFCURSOR works after TO_CURSOR_NUMBER + DESCRIBE_COLUMNS; COLUMN_VALUE_LONG offset 0-based, gives 4182 exact; FETCH_ROWS after the end raises ORA-01002. Downloaded DBMS_SQL 19 page (reference README row + SHA256SUMS).
 - 2026-12-24 05:43 java-engineer: code written (CobolDatabase: Dbms, dbmsConverted/dbmsFetched/dbmsRow, wrapper kind "Cursor", open() LONG route withLong/openedByDbms; remaining refusal narrowed), new program dbms-4182 (.out measured by run, .java.out), longcolumn/curvar .java.out removed, sql test dbms_sql_route_for_long_and_cursor_variables_t0357, docs java/input/compatibility en/zh/ja. Tests running. progress 60%.
+- 2026-12-24 05:50 java-engineer: first run: java sql 175/175, oracle 10/10, oracle_sjis 2/220 runs differ (dbms-4182 Java with/without orai18n: LONG of row 1 NULL); longcolumn-4182 and curvar-4182 now equal in all 4 runs. Cause measured with sqlplus: COLUMN_VALUE_LONG gives no bytes of row 1 when row 2's LONG is NULL and FETCH_ROWS runs in another call than DEFINE_COLUMN_LONG (Oracle Free 23.26.4). Fix: LONG defined as VARCHAR2(32767) by DEFINE_COLUMN, COLUMN_VALUE with column_error; ORA-01406 (>32767 bytes) refused. Docs/tests updated. Rerun pending. progress 80%.
+- 2026-12-24 06:08 java-engineer: green: check --workspace --tests 0 warnings; cobaltite-java all 23 binaries ok (sql 175); manual_pages 3/3; oracle 10/10; oracle_sjis 6/6 (55 programs x 4 runs). Committed 852d8aaf4. target/tmp and probe files on the box removed; ec2.md line removed (box left up: T0359 and merge-236 in use). progress 100%.
+- 2026-12-24 06:14 reviewer: review of 852d8aaf4: no silent loss found in the tested paths; findings (untested refusals ORA-01406 and narrowed LONG refusal, actual_length unused, SQLERRMC with ORA-06512, PIC N refusal before FETCH_ROWS, DBMS cursor leak on error path) in the reviewer handoff.
 
 ## Result
 
+Commit 852d8aaf4 on t0357-java-sjis-dbms-sql. At a JA16SJIS-like database (RAW_ROUTE), Java:
+- Query with a LONG column (all columns CHAR/VARCHAR2/LONG/NUMBER/FLOAT, no locator, not scrollable): opened in a block as REF CURSOR, made a DBMS_SQL cursor (TO_CURSOR_NUMBER GUID-C105E213), described (GUID-E7924792), defined (DEFINE_COLUMN GUID-7D8E4D94; texts and LONG as VARCHAR2(32767)); each FETCH one block (FETCH_ROWS, COLUMN_VALUE GUID-4BD2A96C), each text as UTL_RAW.CAST_TO_RAW, PIC N as TO_NCHAR; after NOT FOUND no more FETCH_ROWS (ORA-01002); CLOSE -> CLOSE_CURSOR. (CobolDatabase.withLong, openedByDbms, Dbms, dbmsRow)
+- Cursor variable of a block: a local SYS_REFCURSOR of the wrap (kind "Cursor"), converted after the block (dbmsConverted); with other column types it goes back by TO_REFCURSOR (GUID-6006977D) and the old path (with its refusal) applies.
+- Still refused: LONG > 32767 bytes (ORA-01406 in column_error), LONG of a scrollable cursor or beside other column types/locators, CHAR data of a cursor variable beside other column types (dbms-4182.java.out). DEFINE_COLUMN_LONG/COLUMN_VALUE_LONG deliberately not used (measured data loss, see Log 05:50).
+- Tests: longcolumn-4182 and curvar-4182 now equal in all 4 runs (.java.out removed); new dbms-4182 (.out, .java.out); PROGRAM_COUNT 55; sql probe dbms_sql_route_for_long_and_cursor_variables_t0357.
+- Docs java.md, input.md, compatibility.md en/zh/ja; reference/README.md row + SHA256SUMS line for oracle/plsql-packages-19/DBMS_SQL.html (file in the main checkout's reference/, untracked as all manuals).
+- Paths beyond the claims: apps/cobaltite-cli/tests/oracle_sjis.rs (count, doc), docs, reference/README.md, reference/SHA256SUMS.
+
+Open: a LONG of more than 32767 bytes (would need COLUMN_VALUE_LONG, which lost data in the measured case); cursor variables mixing CHAR data with DATE/RAW/other types (DBMS_SQL route could define DATE etc. too, ~1 h). Not tested with a real LONG > 32767 bytes (the refusal on ORA-01406 rests on the COLUMN_VALUE page, not a measurement).
+
 ## Notes for others
 - 2026-12-24 05:25 pm: dispatched from t0353-java-sjis-rest 6d4a6680f.
+- 2026-12-24 06:08 java-engineer: while my oracle_sjis ran, merge-236 also ran the Oracle suites against the same databases (same table names); my run passed, but parallel Oracle runs can collide.
+- 2026-12-24 06:10 pm: 852d8aaf4 verified (trailer, clean); review dispatched.
+- 2026-12-24 06:14 pm: review: fix before merge: tests for new refusals; actual_length check not only column_error; PIC N refusal only with a row; SQLERRMC strip ORA-06512; cursor leak. Sent back (box stopping; may need next box).

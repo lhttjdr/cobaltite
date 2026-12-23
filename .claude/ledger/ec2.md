@@ -6,7 +6,6 @@ your line is gone and `box.sh run 'pgrep -x cargo'` prints nothing. Lines older 
 stale: check with `pgrep` before trusting them.
 
 ## In use
-- T0357 java-engineer since 2026-12-24 05:26: worktree t0357-java-sjis-dbms-sql (cobaltite-java sql, oracle_sjis)
 
 
 
@@ -531,3 +530,5 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-24 04:05 box-setup: cobaltite-oracle (AL32UTF8) up on 1521 04:05, login COBALTITE ok, NLS_CHARACTERSET=AL32UTF8; ~/oracle/instantclient present; JA16SJIS build on 1522 starting
 - 2026-12-24 04:18 box-setup: cobaltite-oracle-ja16sjis up on 1522 (image built 04:05-~04:14, healthy ~04:18), login COBALTITE ok, NLS_CHARACTERSET=JA16SJIS; both containers kept; box left up for T0352/T0341/batch 233 (box-setup used 25)
 - 2026-12-24 04:34 pm: PM keepalive SSH sessions stopped (user: an unused box must not be kept up); the 7-minute idle check stays in force.
+- 2026-12-24 06:10 pm: note: T0357 oracle_sjis and merge-236 Oracle suites ran on the same databases at once (both passed, but table names can collide). From now on every Oracle run, also in task worktrees, goes through `flock /tmp/cobaltite-oracle.lock` (as tools/oracle-test.sh does); briefs say so.
+- 2026-12-24 06:15 pm: box i-039ce285bac492085 stopped itself when idle (~06:13); cleaned up with box.sh down. Up 03:52-06:13, ~2.35 h, ~$4.9. Today total ~$5.4 (incl. 00:03 box ~$0.5).
