@@ -233,9 +233,12 @@ const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
     // CALL "SQLROWIDGET" after DELETE: OCI gives the ROWID of the last row deleted (OCI_ATTR_ROWID); the JDBC
     // driver gives no key for DELETE (docs/java.md, "A database through JDBC").
     ("rowidget-delete", "with the database", "as the JDBC driver gives the ROWID only after INSERT ... VALUES and UPDATE"),
-    // A DATE of a cursor variable into PIC N: the JDBC driver does not define the columns of a cursor variable again
-    // (ORA-17028), which oracle.rs does at its first FETCH (Pro*COBOL Developer's Guide 26, 14.8.5).
+    // A DATE, RAW, BINARY_FLOAT or BINARY_DOUBLE of a cursor variable into PIC N: the JDBC driver does not
+    // define the columns of a cursor variable again (ORA-17028), which oracle.rs does at its first FETCH (Pro*COBOL Developer's Guide 26, 14.8.5).
     ("picn-curvar-date", "with the database", "not supported in Java: the column 1 of the type DATE of a cursor variable into a PIC N host variable"),
+    ("picn-curvar-raw", "with the database", "not supported in Java: the column 1 of the type RAW of a cursor variable into a PIC N host variable"),
+    ("picn-curvar-bfloat", "with the database", "not supported in Java: the column 1 of the type BINARY_FLOAT of a cursor variable into a PIC N host variable"),
+    ("picn-curvar-bdouble", "with the database", "not supported in Java: the column 1 of the type BINARY_DOUBLE of a cursor variable into a PIC N host variable"),
     // The default runtime context of CALL "SQLROWIDGET", 0 BY VALUE or a null address (G 10.2, 4-27):
     // `CobolSql.sqllib` is not told how an argument is passed yet.
     ("rowidget-default", "translated", "CALL \"SQLROWIDGET\" with the runtime context BY VALUE"),
