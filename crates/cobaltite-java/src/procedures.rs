@@ -20,6 +20,10 @@ use crate::statements::Method;
 use crate::syntax::{all_named, body, error, nodes, position, statements, unsupported, upper, Result};
 use crate::{key, Translator};
 
+/// How many items for the description of the input one method makes (see `parameter_item_methods`): an item with many
+/// groups and tables takes a few hundred bytes of code, and a method of Java can have 64 KB.
+const ITEMS_IN_A_METHOD: usize = 100;
+
 pub(crate) struct Unit {
     /// `None` for the statements before any section or paragraph.
     pub procedure: Option<usize>,
@@ -629,6 +633,7 @@ impl Translator<'_> {
             catch_go_back(&mut out);
         } else {
             self.main_method(&mut out);
+            out.extend(self.parameter_item_methods());
         }
         out
     }
@@ -809,7 +814,8 @@ impl Translator<'_> {
     /// The call which fills the parameters of the first program from the description of the
     /// input, if it has parameters (`CobolSql.parameters`). It has the items of the program as the
     /// interpreter has them (`given::Item` of the data of the IR): their kinds, tables and areas, so
-    /// that the description names, puts and refuses as `given::fill_parameter` does.
+    /// that the description names, puts and refuses as `given::fill_parameter` does. They are made in
+    /// the methods of [`Translator::parameter_item_methods`], so that `main` stays small however many there are.
     fn parameters_call(&self) -> Option<String> {
         if self.id != 0 || self.ir.parameters.is_empty() {
             return None;
@@ -820,24 +826,42 @@ impl Translator<'_> {
             let field = self.fields.areas.field_name(item)?.to_string();
             parameters.push(format!("new CobolSql.Parameter({}, program.{field})", crate::encoded::quoted_text(name)));
         }
-        let items: Vec<String> = self.ir.data.iter().map(|d| self.parameter_item(d)).collect();
+        let parts: Vec<String> = (0..self.ir.data.len().div_ceil(ITEMS_IN_A_METHOD)).map(|i| format!("items{i}()")).collect();
         // The texts go in in the encoding of the source (`given::text_bytes`): the decoder of `Cobol.nameOf` for it, ""
         // if it has none, and the name under which messages give it, as `given` does.
         let encoding = self.ir.source_encoding.as_deref();
         let decoder = crate::encoded::decoder(encoding).unwrap_or_default();
         let label = encoding.unwrap_or("UTF-8");
-        let mut call = format!(
-            "CobolSql.parameters({}, new String[] {{\"{decoder}\", {}}}, new CobolSql.Parameter[] {{{}}}",
+        Some(format!(
+            "CobolSql.parameters({}, new String[] {{\"{decoder}\", {}}}, new CobolSql.Parameter[] {{{}}},\n                CobolSql.items({}))",
             crate::encoded::quoted_text(&self.ir.name),
             crate::encoded::quoted_text(label),
-            parameters.join(", ")
-        );
-        for i in items {
-            call.push_str(",\n                ");
-            call.push_str(&i);
+            parameters.join(", "),
+            parts.join(", ")
+        ))
+    }
+
+    /// The methods which make the items of [`Translator::parameters_call`], so many in each, as a method of Java has
+    /// at most 64 KB of code.
+    fn parameter_item_methods(&self) -> Vec<String> {
+        if self.parameters_call().is_none() {
+            return Vec::new();
         }
-        call.push(')');
-        Some(call)
+        let mut out = Vec::new();
+        for (i, chunk) in self.ir.data.chunks(ITEMS_IN_A_METHOD).enumerate() {
+            out.push(String::new());
+            if i == 0 {
+                out.push("    /** The items of the program, which the description of the input names (`CobolSql.parameters`). */".into());
+            }
+            out.push(format!("    private static CobolSql.Item[] items{i}() {{"));
+            out.push("        return new CobolSql.Item[] {".into());
+            for d in chunk {
+                out.push(format!("            {},", self.parameter_item(d)));
+            }
+            out.push("        };".into());
+            out.push("    }".into());
+        }
+        out
     }
 
     /// An item of the program for `CobolSql.parameters`, as `given::Item` has it: the parameter it is in (-1 for
@@ -861,14 +885,17 @@ impl Translator<'_> {
             return format!("new CobolSql.Item({}, new String[] {{{}}}, new int[] {{{}}}, {based})", quoted(&d.name), groups.join(", "), tables.join(", "));
         }
         let kind = serde_json::to_string(&*d.kind).expect("a kind is made of what serde writes");
-        // `given::fill_parameter`: ZERO into the numbers, the floating point and the numeric-edited items. ZERO is no
-        // bytes of a source which could be wrong, so the move does not fail.
+        // `given::fill_parameter`: ZERO into the numbers, the floating point and the numeric-edited items. A move fails
+        // only for bytes of its source which are not what their kind is, and ZERO has none: a failure is a defect here.
         let is_number = matches!(&*d.kind, cobaltite_runtime::Kind::Number(_) | cobaltite_runtime::Kind::Floating(_)) || d.kind.numeric_editing().is_some();
         let zero = match is_number && !d.is_group && !d.redefines {
             true => {
                 let mut bytes = vec![0; d.size];
-                cobaltite_runtime::move_to(&d.kind, &mut bytes, cobaltite_runtime::Source::Figurative(&cobaltite_runtime::Figurative::Zero))
-                    .map_or("null".to_string(), |()| crate::texts::quoted(&bytes))
+                let zero = cobaltite_runtime::Source::Figurative(&cobaltite_runtime::Figurative::Zero);
+                if let Err(f) = cobaltite_runtime::move_to(&d.kind, &mut bytes, zero) {
+                    panic!("internal error: ZERO does not go into {} ({:?}): {f:?}", d.name, d.kind);
+                }
+                crate::texts::quoted(&bytes)
             }
             false => "null".to_string(),
         };

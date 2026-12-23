@@ -57,10 +57,7 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
     - 名字是程序中的字符，消息中也是如此；
     - 其他区域的名字，或正在填充的参数之后的参数中的名字，以解释器的措辞拒绝。
     测试：`crates/cobaltite-java/tests/sql.rs` 的 `description_parameters_*`，与解释器对照；
-  - 有 `parm` 时，解释器只用长度的 2 个字节和文本的字节调用程序，超出这些字节的数据项在被使用（读或写）时终止运行。Java 有整个区域，并把其余部分设为未知（T0317）：
-    - 读这样的数据项同样在该处终止运行，但给出的是字节未知的消息；
-    - 写它不被拒绝，MOVE 会把未知的部分继续带走，与 `rest = "unknown"` 相同。
-    测试：`crates/cobaltite-java/tests/sql.rs` 的 `description_parm_shorter_than_the_parameter`；
+  - 程序只以描述给出的内容被调用（T0317）：有 `parm` 时是长度的 2 个字节和文本的字节，有 `parameters` 时是每个记录的字节（其后更长的 REDEFINES 会超出这些字节），末尾省略的参数则不传。每条语句之前，`Cobol.reach` 像解释器的 `range_at` 一样检查该语句读或写的参数中的每个位置，措辞也相同：`C goes up to byte 102, but the program was called with something of 6 bytes`、`Q is used, but the program was called without it`。测试：`crates/cobaltite-java/tests/sql.rs` 的 `description_parm_shorter_than_the_parameter` 和 `description_parameters_shorter_than_their_area`；
   - 未知字节是私用区的字符（从 `\uE000` 起），每种原因一个，所以 MOVE、STRING、UNSTRING 和 INSPECT 像搬运其他字符一样搬运它；
   - 解释器检查的地方（解释器的 `unknown.rs` 和 `strings.rs`），Java 也检查：在读数据项的语句之前（`Cobol.known`）、在条件中，以及 STRING、UNSTRING、INSPECT 和 TRIM 比较或分界之处；消息与解释器一样给出数据项的名字；
   - SQL 一侧把这些字符当作未知范围，用于带 PART 的部分文本；

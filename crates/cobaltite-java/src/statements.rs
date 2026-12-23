@@ -230,6 +230,7 @@ impl<'a> Translator<'a> {
     }
 
     fn statement_with_place(&mut self, s: &Rc<Tree>) -> Result<Reach> {
+        self.reach_before(s)?;
         self.undefined_before(s)?;
         self.unknown_before(s)?;
         self.section_functions(s)?;

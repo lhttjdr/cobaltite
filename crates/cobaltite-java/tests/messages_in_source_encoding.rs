@@ -140,12 +140,18 @@ fn messages_of_undefined_bytes_show_japanese_names() {
 /// What the program does in the interpreter with the description of the input `toml`, read in Shift_JIS, by
 /// Micro Focus on UNIX: what it displays, and the message if it fails.
 fn interpreted_with_description(source: &str, toml: &str) -> (String, Option<String>) {
+    interpreted_described(source, toml, true)
+}
+
+/// The same, recording the statements of SQL or not.
+fn interpreted_described(source: &str, toml: &str, recording: bool) -> (String, Option<String>) {
     use cobaltite_interp::description::Description;
     use cobaltite_interp::{run_in, Described, Failure, World};
     let models = with_rules(on_unix(), || with_encoding(ENCODING, || common::models_together(&[source.to_string()], Dialect::MicroFocus))).unwrap();
     let lowered = models.iter().map(|m| cobaltite_ir::lower(m, cobaltite_ir::Options { utf8: false, coverage: false }).unwrap_or_else(|e| panic!("{:?}", e.iter().map(|e| &e.text).collect::<Vec<_>>())));
     let programs = cobaltite_ir::join(lowered.collect());
-    let mut described = Described::recording(Description::parse(toml, "in.toml", std::path::Path::new("")).unwrap());
+    let description = Description::parse(toml, "in.toml", std::path::Path::new("")).unwrap();
+    let mut described = if recording { Described::recording(description) } else { Described::new(description) };
     let mut out = Vec::new();
     let now = || panic!("the time of the computer is not asked for");
     let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: Some(&mut described), terminal: None };
@@ -197,6 +203,16 @@ fn messages_of_unknown_parameters_show_japanese_data_names() {
         // of the parameters as Java strings, not the bytes of their UTF-8 (T0317): the whole message is the same.
         assert!(shown.starts_with("BEFORE\nFAILED") && shown.contains(expected) && !shown.contains("AFTER"), "{what}: Java shows {shown}");
     }
+    // Without recording the statements of SQL the program is called without the parameter, and using it ends the run
+    // with `missing_parameter` (described.rs of the interpreter; `Cobol.reach` in Java, T0317).
+    let source = program("    DISPLAY 入力");
+    let missing = "入力 is used, but the program was called without it";
+    assert_eq!(interpreted_described(&source, toml, false), ("BEFORE\n".to_string(), Some(missing.to_string())), "the interpreter");
+    let group = vec![vec![source]];
+    let shown = with_env("COBALTITE_INPUT", path.clone().into_os_string(), || {
+        with_rules(on_unix(), || with_encoding(ENCODING, || java_shown("messages-missing", &group, Dialect::MicroFocus))).remove(0)
+    });
+    assert!(shown.starts_with("BEFORE\nFAILED") && shown.contains(missing) && !shown.contains("AFTER"), "Java shows {shown}");
     let _ = std::fs::remove_dir_all(&folder);
 }
 

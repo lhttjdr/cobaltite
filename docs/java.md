@@ -113,12 +113,13 @@ interpreter decides what is right, and the tests compare with it.
     - a name of another area, or of a parameter after the one being filled, is refused with the interpreter's words.
     Tests: the `description_parameters_*` tests of `crates/cobaltite-java/tests/sql.rs`, checked against the
     interpreter;
-  - with `parm` the interpreter calls the program with the 2 bytes of the length and the bytes of the text only, and
-    an item which goes beyond them ends the run where it is used, read or written. Java has the whole area and makes
-    the rest not known (T0317):
-    - reading such an item ends the run there too, but with the message of bytes not known;
-    - writing it is not refused, and a MOVE carries what is not known on, as for `rest = "unknown"`.
-    Test: `description_parm_shorter_than_the_parameter` of `crates/cobaltite-java/tests/sql.rs`;
+  - the program is called with what the description gives, and only with that (T0317): with `parm` the 2 bytes of
+    the length and the bytes of the text, with `parameters` the bytes of each record (a longer REDEFINES after it
+    goes beyond them), and without the parameters left out at the end. Before each statement `Cobol.reach` checks
+    each place of a parameter which it uses, read or written, as `range_at` of the interpreter does, with its
+    words: `C goes up to byte 102, but the program was called with something of 6 bytes`, `Q is used, but the
+    program was called without it`. Tests: `description_parm_shorter_than_the_parameter` and
+    `description_parameters_shorter_than_their_area` of `crates/cobaltite-java/tests/sql.rs`;
   - a byte not known is a character of the private use area (`\uE000` on), one for each reason, so that
     MOVE, STRING, UNSTRING and INSPECT carry it as they carry any character;
   - where the interpreter checks (`unknown.rs` and `strings.rs` of the interpreter), the Java does too:

@@ -1962,11 +1962,9 @@ final class CobolSql {
             Cobol.Area area = parameters[0].area;
             int room = Math.min(all.length, Cobol.sizeOf(area));
             area.put(1, room, new String(all, 0, room));
-            // The interpreter calls the program with these bytes only, and an item which goes beyond them ends the run
-            // where it is used, read or written (`beyond_parameter`). Java has the whole area: the rest is not known,
-            // so that reading it ends the run too, though with other words, and writing it does not (docs/java.md).
-            String why = "beyond the " + all.length + " bytes of `parm` which " + program + " was called with";
-            fillUnknown(area, room, Cobol.sizeOf(area) - room, why);
+            // The interpreter calls the program with these bytes only, and a place which goes beyond them ends the run
+            // where it is used, read or written (`beyond_parameter`): `Cobol.reach` checks it before each statement.
+            Cobol.calledWith(area, all.length);
             return;
         }
         List<CobolDescription.Parameter> given = description.parameters;
@@ -1981,13 +1979,42 @@ final class CobolSql {
         for (int i = 0; i < given.size(); i++) {
             fillParameter(i, parameters, given.get(i), items, program, encoding);
         }
-        if (System.getProperty("cobaltite.sql.record") != null) {
-            for (int i = given.size(); i < parameters.length; i++) {
-                Parameter p = parameters[i];
-                String why = "the parameter " + p.name + ", which the description of the input does not have";
-                fillUnknown(p.area, 0, Cobol.sizeOf(p.area), why);
+        // To find the statements of SQL, a parameter which the description does not have is there, as long as its
+        // record, but what is in it is not known. Else the program is called without it, and using it ends the run
+        // (`missing_parameter`, which `Cobol.reach` tells).
+        boolean recording = System.getProperty("cobaltite.sql.record") != null;
+        for (int i = given.size(); i < parameters.length; i++) {
+            Parameter p = parameters[i];
+            Item record = record(items, i);
+            // The interpreter stops at the first one without a record: those after it are not there either.
+            recording &= record != null;
+            if (!recording) {
+                Cobol.calledWithout(p.area, p.name);
+                continue;
+            }
+            String why = "the parameter " + p.name + ", which the description of the input does not have";
+            fillUnknown(p.area, 0, Math.min(record.size, Cobol.sizeOf(p.area)), why);
+            Cobol.calledWith(p.area, record.size);
+        }
+    }
+
+    /** `given::parameter_record`: the record of parameter `number`, or null. */
+    private static Item record(Item[] items, int number) {
+        for (Item d : items) {
+            if (d.parameter == number && d.groups.length == 0 && !d.redefines) {
+                return d;
             }
         }
+        return null;
+    }
+
+    /** The items which the methods of a program give, together. */
+    static Item[] items(Item[]... parts) {
+        List<Item> all = new ArrayList<>();
+        for (Item[] part : parts) {
+            all.addAll(java.util.Arrays.asList(part));
+        }
+        return all.toArray(new Item[0]);
     }
 
     private static String parameterNames(Parameter[] parameters) {
@@ -2010,18 +2037,14 @@ final class CobolSql {
      */
     private static void fillParameter(int number, Parameter[] parameters, CobolDescription.Parameter given, Item[] items, String program, String[] encoding) {
         Parameter p = parameters[number];
-        // `given::parameter_record`
-        Item record = null;
-        for (Item d : items) {
-            if (d.parameter == number && d.groups.length == 0 && !d.redefines) {
-                record = d;
-                break;
-            }
-        }
+        Item record = record(items, number);
         if (record == null) {
             throw wrong("not supported: a value for the parameter " + given.name);
         }
-        byte[] bytes = new byte[Cobol.sizeOf(p.area)];
+        // The interpreter calls the program with the bytes of the record, which a REDEFINES after it can pass:
+        // what goes beyond them is not there (`Cobol.reach`).
+        byte[] bytes = new byte[Math.min(record.size, Cobol.sizeOf(p.area))];
+        Cobol.calledWith(p.area, record.size);
         if (given.value != null) {
             give(given.name, record.kind(), bytes, given.value, encoding);
             put(p.area, 0, bytes);

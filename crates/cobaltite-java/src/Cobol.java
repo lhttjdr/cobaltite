@@ -3202,6 +3202,33 @@ final class Cobol {
         return null;
     }
 
+    /** The program is called with only the first `bytes` of the parameter whose area is `area` (`parm`, a REDEFINES). */
+    static void calledWith(Area area, int bytes) {
+        Area root = area.rootArea();
+        root.calledWith = bytes < root.size ? bytes : -1;
+    }
+
+    /** The program is called without the parameter `name`, whose area is `area`. */
+    static void calledWithout(Area area, String name) {
+        area.rootArea().calledWithout = name;
+    }
+
+    /**
+     * Before a statement which uses `area`, the bytes of the place `name` of a parameter: ends the run if the program
+     * was called without them, as the interpreter does where it finds the place (`range_at`: `beyond_parameter`, and
+     * `area_of`: `missing_parameter`).
+     */
+    static void reach(Area area, String name) {
+        Area root = area.rootArea();
+        if (root.calledWithout != null) {
+            throw new IllegalStateException(root.calledWithout + " is used, but the program was called without it");
+        }
+        int last = area.offset() + area.size;
+        if (root.calledWith >= 0 && last > root.calledWith) {
+            throw new IllegalStateException(name + " goes up to byte " + last + ", but the program was called with something of " + root.calledWith + " bytes");
+        }
+    }
+
     /** `cobaltite_runtime::unknown::text`. */
     static String unknownText(String name, String why) {
         return name + " is used, but what is in it is not known, as it comes from " + why;
@@ -3533,6 +3560,12 @@ final class Cobol {
          */
         private int pieceFirst = -1;
         private int pieceSize;
+        /**
+         * Of the area of a parameter of the first program, which the description of the input fills: how many of its
+         * bytes the program is called with (-1: all), and the name of the parameter if it is called without it.
+         */
+        private int calledWith = -1;
+        private String calledWithout;
 
         /**
          * SET ADDRESS OF: from now on it is where the address is, which is found again when it is

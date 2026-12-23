@@ -565,7 +565,9 @@ fn description_parameters_justified_right() {
 }
 
 /// T0317: a pointer gets no value but its bytes ("PT is a pointer, and cannot get a value"), and a floating-point item
-/// (COMP-1, COMP-2 of Micro Focus) a number, not a text, as `given::give_in` has it; Java took a text for both. A
+/// (COMP-1, COMP-2 of Micro Focus) a number, not a text, as `given::give_in` has it; Java took a text for both. USAGE
+/// POINTER holds an address and COMP-1 and COMP-2 floating-point numbers, not characters (USAGE clause, HRLHLHPDF40Q of
+/// Visual COBOL 11.0; POINTER, HRLHLHCLANU944); docs/input.md, "Parameters", for the description. A
 /// number goes into COMP-2 as `move_to` puts it, and ZERO with `rest = "initialized"`.
 #[test]
 fn description_parameters_pointers_and_floating_point() {
@@ -608,21 +610,88 @@ fn description_parameters_with_japanese_names() {
 }
 
 /// T0317: with `parm` the interpreter calls the program with the 2 bytes of the length and the bytes of the text only:
-/// an item which goes beyond them ends the run where it is used (`beyond_parameter`; the test `parameters` of
-/// crates/cobaltite-interp/tests/described.rs). Java has the whole area, whose rest it makes not known: reading C ends
-/// the run before anything of the statement is done, in other words; what is within, `C(1:L)`, is read as in the
-/// interpreter. Writing beyond them is not refused in Java (docs/java.md).
+/// a place which goes beyond them ends the run where it is used, read or written (`range_at`, `beyond_parameter`; the
+/// test `parameters` of crates/cobaltite-interp/tests/described.rs), and so does Java (`Cobol.reach` before each
+/// statement), with the same words; what is within, `C(1:L)`, is used as in the interpreter.
 #[test]
 fn description_parm_shorter_than_the_parameter() {
-    let main = |procedure: &str| given_program("01 P.\n 05 L PIC S9(4) COMP.\n 05 C PIC X(100).", "P", procedure);
+    let main = |procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W PIC X(100).\nLINKAGE SECTION.\n\
+             01 P.\n 05 L PIC S9(4) COMP.\n 05 C PIC X(100).\nPROCEDURE DIVISION USING P.\nDISPLAY 'BEFORE'.\n{procedure}\nDISPLAY 'AFTER'.\nGOBACK.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 Q PIC X(102).\nPROCEDURE DIVISION USING Q.\nDISPLAY 'IN SUB'.\nGOBACK.\n\
+             END PROGRAM SUB.\nEND PROGRAM MAIN.\n"
+        );
+        model_with(&source, None)
+    };
     let toml = description("parm = 'A,42'\n");
-    let (out, result, _) = ran(&[main("DISPLAY L '[' C(1:L) ']'.")], false, Some(&toml));
-    assert_eq!((out.as_str(), result), ("+0004[A,42]\n", Ok(0)));
-    let (out, result, _) = interpreted(&[main("DISPLAY 'BEFORE'. DISPLAY C. DISPLAY 'AFTER'.")], false, Some(&toml));
-    assert_eq!((out.as_str(), result), ("BEFORE\n", Err("C goes up to byte 102, but the program was called with something of 6 bytes".to_string())));
-    let name = "description_parm_shorter_than_the_parameter";
-    let (folder, _, out, result, _) = in_java(&[main("DISPLAY 'BEFORE'. DISPLAY C. DISPLAY 'AFTER'.")], false, Some(&toml), name);
-    let words = "C is used, but what is in it is not known, as it comes from beyond the 6 bytes of `parm` which MAIN was called with";
-    assert_eq!((out.as_str(), result), ("BEFORE\n", Err(words.to_string())), "{}", folder.display());
-    let _ = std::fs::remove_dir_all(&folder);
+    let (out, result, _) = ran(&[main("DISPLAY L '[' C(1:L) ']'. MOVE 'xy' TO C(1:2). DISPLAY C(1:L).")], false, Some(&toml));
+    assert_eq!((out.as_str(), result), ("BEFORE\n+0004[A,42]\nxy42\nAFTER\n", Ok(0)));
+    let beyond = |what: &str| Err(format!("{what} goes up to byte 102, but the program was called with something of 6 bytes"));
+    for (procedure, what) in [
+        ("DISPLAY C.", "C"),
+        ("MOVE SPACES TO C.", "C"),
+        ("MOVE C TO W.", "C"),
+        ("MOVE C(1:4) TO W.", "C"),
+        ("MOVE C(1:5) TO W.", "C"),
+        ("INITIALIZE P.", "P"),
+        ("CALL 'SUB' USING P.", "P"),
+        ("IF C = SPACES DISPLAY 'SPACES' END-IF.", "C"),
+    ] {
+        let (out, result, _) = ran(&[main(procedure)], false, Some(&toml));
+        let expected = match procedure {
+            "MOVE C(1:4) TO W." => Ok(0),
+            "MOVE C(1:5) TO W." => Err("C goes up to byte 7, but the program was called with something of 6 bytes".to_string()),
+            _ => beyond(what),
+        };
+        let shown = if expected.is_ok() { "BEFORE\nAFTER\n" } else { "BEFORE\n" };
+        assert_eq!((out.as_str(), result), (shown, expected), "{procedure}");
+    }
+}
+
+/// T0317 review: the program is called with the bytes of the record of a parameter (`described.rs`: `record.size`),
+/// which a longer REDEFINES after it passes: the interpreter ends the run where PX is used (`beyond_parameter`), and so
+/// does Java. A parameter left out is not known here, as these tests record the statements of SQL; without that it is
+/// missing (`messages_of_unknown_parameters_show_japanese_data_names`).
+#[test]
+fn description_parameters_shorter_than_their_area() {
+    let main = |procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P PIC X(4).\n01 PX REDEFINES P PIC X(10).\n01 Q PIC X(2).\n\
+             PROCEDURE DIVISION USING P Q.\nDISPLAY 'BEFORE'.\n{procedure}\nDISPLAY 'AFTER'.\n"
+        );
+        model_with(&source, None)
+    };
+    let toml = description("[[parameters]]\nname = 'P'\nvalue = 'abcd'\n");
+    let cases: [(&str, Result<i32, String>); 4] = [
+        ("DISPLAY P PX(1:4).", Ok(0)),
+        ("DISPLAY PX.", Err("PX goes up to byte 10, but the program was called with something of 4 bytes".to_string())),
+        ("MOVE SPACES TO PX.", Err("PX goes up to byte 10, but the program was called with something of 4 bytes".to_string())),
+        // The tests record the statements of SQL, for which a parameter left out is there, but not known.
+        ("DISPLAY Q.", Err("Q is used, but what is in it is not known, as it comes from the parameter Q, which the description of the input does not have".to_string())),
+    ];
+    for (procedure, expected) in cases {
+        let (out, result, _) = ran(&[main(procedure)], false, Some(&toml));
+        let shown = match (&expected, procedure) {
+            (Ok(_), _) => "BEFORE\nabcdabcd\nAFTER\n",
+            _ => "BEFORE\n",
+        };
+        assert_eq!((out.as_str(), result), (shown, expected), "{procedure}");
+    }
+}
+
+/// T0317 review: the items which the description can name are made in methods of 100 each, not in `main`, whose code
+/// a method of Java has at most 64 KB of: a program with 5000 items of WORKING-STORAGE and a parameter of 500 compiles
+/// and gets its parameter.
+#[test]
+fn description_parameters_of_a_program_with_many_items() {
+    let working: String = (0..5000).map(|i| format!("01 W{i} PIC X.\n")).collect();
+    let linkage: String = (0..500).map(|i| format!(" 05 F{i} PIC 9.\n")).collect();
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{working}LINKAGE SECTION.\n01 P.\n{linkage}\
+         PROCEDURE DIVISION USING P.\nDISPLAY F0 F499 P(250:3).\n"
+    );
+    let toml = description("[[parameters]]\nname = 'P'\nrest = 'initialized'\n[parameters.values]\nF499 = 7\n");
+    let (out, result, _) = ran(&[model_with(&source, None)], false, Some(&toml));
+    assert_eq!((out.as_str(), result), ("07000\n", Ok(0)));
 }

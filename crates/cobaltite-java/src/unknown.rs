@@ -150,3 +150,53 @@ impl Translator<'_> {
         Ok(())
     }
 }
+
+impl Translator<'_> {
+    /// Whether the program can be called with fewer bytes of a parameter than it has, or without one: the first
+    /// program, whose parameters the description of the input gives (`parm`, a record which a REDEFINES passes,
+    /// parameters left out at the end).
+    pub fn checks_reach(&self) -> bool {
+        self.id == 0 && !self.ir.parameters.is_empty()
+    }
+
+    /// Before a statement: each place of a parameter which its operations and what ends it use, in their order, has
+    /// to be in what the program was called with (`Cobol.reach`), as `range_at` of the interpreter finds when it
+    /// evaluates the place, read or written.
+    pub fn reach_before(&mut self, s: &Rc<Tree>) -> Result<()> {
+        if !self.checks_reach() {
+            return Ok(());
+        }
+        let mut places: Vec<&Place> = Vec::new();
+        for o in self.operations(s) {
+            crate::data::operation_places(o, &mut places);
+        }
+        let ends = self.ends.get(&crate::key(&crate::syntax::position(s))).cloned().unwrap_or_default();
+        for e in ends {
+            crate::data::end_places(e, &mut places);
+        }
+        let mut lines: Vec<String> = Vec::new();
+        for p in places.into_iter().filter(|p| matches!(p.area, cobaltite_ir::Area::Parameter(_))) {
+            // A place without an item of the program is not in its LINKAGE SECTION.
+            let Some(item) = p.item else { continue };
+            if p.slides.is_some() || (p.cut.is_some() && p.part.is_some()) {
+                return self.no(format!("{}, which the description of the input can leave out, with an OCCURS DEPENDING ON", p.name));
+            }
+            let area = match &p.cut {
+                Some(cut) => {
+                    let length = self.length_after(0, p, cut)?;
+                    let whole = self.area_of(item, &Place { cut: None, ..p.clone() })?;
+                    format!("{whole}.part(1, {length})")
+                }
+                None => self.area_of(item, p)?,
+            };
+            let line = format!("Cobol.reach({area}, {});", quoted_text(&p.name));
+            if !lines.contains(&line) {
+                lines.push(line);
+            }
+        }
+        for line in lines {
+            self.method.line(line);
+        }
+        Ok(())
+    }
+}
