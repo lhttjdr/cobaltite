@@ -49,6 +49,14 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
 - 第一个程序的参数（描述中的 `parm` 和 `parameters`，按 `given.rs` 的方式填充）：
   - `main` 把参数区域交给 `CobolSql.parameters`，它用描述中的值填充每个参数，其余部分按 `rest` 填空格、低值、初始值或未知字节；
   - `parm` 和 `parameters` 的文本按其字符在源程序编码中的字节放入，与 T0295 以来的解释器和本机代码相同（`given::text_bytes`、`give_in`；GUID-12D27CD2）：在该编码中没有代码或有多个代码的字符（∪ 在 Shift_JIS 中是 X'81BE' 和 X'879B'）以相同的消息拒绝（`CobolSql.textBytes`，它由 `Cobol.nameOf` 建立 Shift_JIS 和 EUC-JP 的代码）。`parm` 的长度在程序开始时按这些字节计算，读描述时按字符计算。national 项得到 UTF-16。UTF-8、Shift_JIS、EUC-JP、ISO-8859-1 和 US-ASCII 以外的编码拒绝非 ASCII 的文本：Java 以 `not supported in Java` 消息拒绝，而解释器会写入它们。Shift_JIS 的外字（U+E000 至 U+E757）写回 X'F040' 至 X'F9FC'，与 T0311 以来的 cobaltite-core 相同；¥、‾ 和 − 没有能解码回来的代码，与 T0313 以来的 cobaltite-core 一样被拒绝。消息按描述中的写法给出数据项名，并像 Rust 的 `{:?}` 那样写出文本（`CobolSql.printable`：Rust 转义的码位表，由测试 `debug_escapes_what_rust_escapes` 与构建它的 Rust 对照）。测试：`crates/cobaltite-java/tests/sql.rs` 的 `description_texts_*`，与解释器对照，含 ソ（X'835C'）和 表（X'955C'）；
+  - 数据项与解释器相同，即 IR 数据的 `given::Item`，带有其种类、表和 BASED 记录，所以值按 `given::give_in` 的方式放入（T0317）：
+    - 数字放入数字项，浮点项只接受数字；
+    - JUSTIFIED RIGHT 项把文本放在右端；
+    - 指针只接受其字节；
+    - 下标指定某一次出现；`rest = "initialized"` 把 ZERO 放入每个数字项、浮点项和数字编辑项的每次出现（`Z9` 得到 ` 0`）；
+    - 名字是程序中的字符，消息中也是如此；
+    - 其他区域的名字，或正在填充的参数之后的参数中的名字，以解释器的措辞拒绝。
+    测试：`crates/cobaltite-java/tests/sql.rs` 的 `description_parameters_*`，与解释器对照；
   - 未知字节是私用区的字符（从 `\uE000` 起），每种原因一个，所以 MOVE、STRING、UNSTRING 和 INSPECT 像搬运其他字符一样搬运它；
   - 解释器检查的地方（解释器的 `unknown.rs` 和 `strings.rs`），Java 也检查：在读数据项的语句之前（`Cobol.known`）、在条件中，以及 STRING、UNSTRING、INSPECT 和 TRIM 比较或分界之处；消息与解释器一样给出数据项的名字；
   - SQL 一侧把这些字符当作未知范围，用于带 PART 的部分文本；

@@ -596,6 +596,30 @@ fn class_names_in_the_encoding_of_the_source_clbase06() {
     check("names-class-gaiji", &[&client, &account, &eleven], "Shift_JIS");
 }
 
+/// T0317: the refusal of å of [`class_names_in_the_encoding_of_the_source_clbase06`], run first in a thread of its
+/// own, is the same as after the other runs of that test: nothing depends on what ran before it in its thread. The
+/// class is the ANGSTROM SIGN U+212B, which Shift_JIS has (X'81F0'); T0313's copy of the case, which was not
+/// translated alone ("Å is not defined", and a literal with no code), had the LATIN CAPITAL LETTER A WITH RING ABOVE
+/// U+00C5 that the editor makes of it, which neither encoding has. Hence the escapes.
+#[test]
+fn class_names_refused_in_a_thread_of_their_own_clbase06() {
+    for encoding in ["Shift_JIS", "EUC-JP", "sjis"] {
+        let text = std::thread::spawn(move || {
+            let refusing = "    INVOKE \u{212B} \"new\" RETURNING A\n    DISPLAY \"MADE\"\n    INVOKE A \"className\" RETURNING T\n    DISPLAY \"NOT HERE\"";
+            let (client, account, eleven) = (names_client(refusing), class_named("口座Α", "口座Α"), class_named("\u{212B}", "\u{212B}"));
+            let text = shown("names-class-alone", &[&client, &account, &eleven], encoding);
+            check("names-class-alone", &[&client, &account, &eleven], encoding);
+            text
+        })
+        .join()
+        .unwrap_or_else(|e| std::panic::resume_unwind(e));
+        let refused = format!(
+            "not supported: \"className\" of the class library gives a name with the character å (U+00E5), for which {encoding}, the encoding in which the source is read, has no single sequence of bytes"
+        );
+        assert!(text.contains(&refused) && !text.contains("NOT HERE"), "{encoding}: {text}");
+    }
+}
+
 /// `Cobol.nameOf` reads as `decode_strict_with` of cobaltite-core, which is the WHATWG encoding
 /// standard of encoding_rs: the same characters, or the same bytes refused at the same offset, for
 /// every byte, every two bytes after one of Shift_JIS or EUC-JP which can begin a character, every

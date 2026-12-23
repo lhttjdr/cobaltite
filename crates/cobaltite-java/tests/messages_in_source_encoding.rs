@@ -59,6 +59,18 @@ fn external_record_described_longer_later_hrlhlhpdf409() {
     fails_alike("messages-external", &[main, sub], Dialect::MicroFocus, "BEFORE\n", "the EXTERNAL record 共有 has 6 bytes in 副, but 4 bytes in the program before");
 }
 
+/// [MF] The same where the program called later does not use the EXTERNAL record which it describes longer: the
+/// interpreter makes every EXTERNAL record of a program when it loads it (`Machine::external`), and so does Java now
+/// when it makes the object of the program; it made only those which the program uses (T0312, T0317).
+#[test]
+fn external_record_described_longer_later_and_not_used_hrlhlhpdf409() {
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 共有 PIC X(4) EXTERNAL.\n\
+                PROCEDURE DIVISION.\n    MOVE \"abcd\" TO 共有\n    DISPLAY \"BEFORE\"\n    CALL \"副\"\n    DISPLAY \"AFTER\"\n    STOP RUN.\nEND PROGRAM MAIN.\n";
+    let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. \"副\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 共有 PIC X(6) EXTERNAL.\n\
+               PROCEDURE DIVISION.\n    DISPLAY \"AFTER\"\n    GOBACK.\nEND PROGRAM \"副\".\n";
+    fails_alike("messages-external-unused", &[main, sub], Dialect::MicroFocus, "BEFORE\n", "the EXTERNAL record 共有 has 6 bytes in 副, but 4 bytes in the program before");
+}
+
 /// [MF] CALL of an entry point (HRPGRHPROG03 of Visual COBOL 11.0) of a program which was not called itself
 /// names the entry point and the program in their characters (calls.rs, T0306).
 #[test]
@@ -181,11 +193,9 @@ fn messages_of_unknown_parameters_show_japanese_data_names() {
         let shown = with_env("JAVA_TOOL_OPTIONS", record.into(), || with_env("COBALTITE_INPUT", path.clone().into_os_string(), || {
             with_rules(on_unix(), || with_encoding(ENCODING, || java_shown(what, &group, Dialect::MicroFocus))).remove(0)
         }));
-        // The name of the parameter in the reason comes from `CobolSql.parameters`, which has the bytes of its UTF-8
-        // there yet: T0299 makes the parameters of the description those of the source encoding, and then the
-        // whole message is the same.
-        let site = "入力 is used, but what is in it is not known, as it comes from the parameter ";
-        assert!(shown.starts_with("BEFORE\nFAILED") && shown.contains(site) && !shown.contains("AFTER"), "{what}: Java shows {shown}");
+        // The name of the parameter in the reason is in its characters too, since `CobolSql.parameters` has the names
+        // of the parameters as Java strings, not the bytes of their UTF-8 (T0317): the whole message is the same.
+        assert!(shown.starts_with("BEFORE\nFAILED") && shown.contains(expected) && !shown.contains("AFTER"), "{what}: Java shows {shown}");
     }
     let _ = std::fs::remove_dir_all(&folder);
 }

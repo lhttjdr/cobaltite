@@ -77,13 +77,25 @@ final class CobolUnit {
             System.out.flush();
             results.println("stopped " + code.getAsInt());
         } catch (RuntimeException e) {
-            tellSaid(results, calls);
-            System.out.flush();
-            String message = e.getMessage() == null ? e.toString() : e.getMessage();
-            String text = Cobol.where(e) + message;
-            results.println("failed " + (message.startsWith("not supported") ? 1 : 0) + " " + hex(text.getBytes(StandardCharsets.UTF_8)));
+            failed(results, calls, e);
+        } catch (ExceptionInInitializerError e) {
+            // A program whose object is made when it is first called, and fails then (an EXTERNAL record longer than
+            // before), as the generated main tells it (`Cobol.failed`).
+            if (!(e.getCause() instanceof RuntimeException cause)) {
+                throw e;
+            }
+            failed(results, calls, cause);
         }
         results.close();
+    }
+
+    /** Tells what went wrong in call `calls`. */
+    private static void failed(PrintStream results, int calls, RuntimeException e) {
+        tellSaid(results, calls);
+        System.out.flush();
+        String message = e.getMessage() == null ? e.toString() : e.getMessage();
+        String text = Cobol.where(e) + message;
+        results.println("failed " + (message.startsWith("not supported") ? 1 : 0) + " " + hex(text.getBytes(StandardCharsets.UTF_8)));
     }
 
     private static void tellSaid(PrintStream results, int call) {

@@ -12,7 +12,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_runtime::files::OpenMode;
-use cobaltite_semantics::{Definition, ItemId};
+use cobaltite_semantics::Definition;
 
 use crate::comments::javadoc;
 use crate::names::{camel, constant, Scope};
@@ -807,71 +807,82 @@ impl Translator<'_> {
     }
 
     /// The call which fills the parameters of the first program from the description of the
-    /// input, if it has parameters (`CobolSql.parameters`).
+    /// input, if it has parameters (`CobolSql.parameters`). It has the items of the program as the
+    /// interpreter has them (`given::Item` of the data of the IR): their kinds, tables and areas, so
+    /// that the description names, puts and refuses as `given::fill_parameter` does.
     fn parameters_call(&self) -> Option<String> {
         if self.id != 0 || self.ir.parameters.is_empty() {
             return None;
         }
-        let mut args = Vec::new();
+        let mut parameters = Vec::new();
         for (n, name) in self.ir.parameters.iter().enumerate() {
             let item = crate::sharing::parameter_of(self.program, self.ir, n)?;
             let field = self.fields.areas.field_name(item)?.to_string();
-            let mut items = Vec::new();
-            self.parameter_items(item, item, &[], &mut items);
-            let items: Vec<String> = items
-                .into_iter()
-                .map(|(name, groups, offset, size, kind)| {
-                    let groups: Vec<String> = groups.iter().map(|g| crate::texts::quoted(g.as_bytes())).collect();
-                    format!(
-                        "new CobolSql.Item({}, new String[] {{{}}}, {offset}, {size}, {kind})",
-                        crate::texts::quoted(name.as_bytes()),
-                        groups.join(", ")
-                    )
-                })
-                .collect();
-            let items = if items.is_empty() { String::new() } else { format!(", {}", items.join(", ")) };
-            args.push(format!("new CobolSql.Parameter({}, program.{field}{items})", crate::texts::quoted(name.as_bytes())));
+            parameters.push(format!("new CobolSql.Parameter({}, program.{field})", crate::encoded::quoted_text(name)));
         }
+        let items: Vec<String> = self.ir.data.iter().map(|d| self.parameter_item(d)).collect();
         // The texts go in in the encoding of the source (`given::text_bytes`): the decoder of `Cobol.nameOf` for it, ""
         // if it has none, and the name under which messages give it, as `given` does.
         let encoding = self.ir.source_encoding.as_deref();
         let decoder = crate::encoded::decoder(encoding).unwrap_or_default();
         let label = encoding.unwrap_or("UTF-8");
-        Some(format!(
-            "CobolSql.parameters({}, new String[] {{\"{decoder}\", {}}}, {})",
-            crate::texts::quoted(self.ir.name.as_bytes()),
-            crate::texts::quoted(label.as_bytes()),
-            args.join(", ")
-        ))
+        let mut call = format!(
+            "CobolSql.parameters({}, new String[] {{\"{decoder}\", {}}}, new CobolSql.Parameter[] {{{}}}",
+            crate::encoded::quoted_text(&self.ir.name),
+            crate::encoded::quoted_text(label),
+            parameters.join(", ")
+        );
+        for i in items {
+            call.push_str(",\n                ");
+            call.push_str(&i);
+        }
+        call.push(')');
+        Some(call)
     }
 
-    /// The items of a parameter, with the groups they are in, from inside out, as the description
-    /// of the input names them (`given::Item`).
-    fn parameter_items(&self, root: ItemId, item: ItemId, groups: &[String], out: &mut Vec<(String, Vec<String>, usize, usize, u8)>) {
-        let i = &self.program.items[item];
-        let Some(l) = i.layout else { return };
-        let base = self.program.items[root].layout.map_or(0, |l| l.offset);
-        let offset = l.offset.saturating_sub(base) as usize;
-        let name = i.name.clone().unwrap_or_else(|| "FILLER".to_string());
-        let kind = if crate::data::number_of_item(self.program, item).is_some() {
-            1
-        } else if crate::data::is_national(i) {
-            // `CobolSql.give` puts a text in it in UTF-16, as `given::give_in`.
-            3
-        } else if i.is_group() || crate::data::is_text(i) {
-            0
-        } else {
-            2
+    /// An item of the program for `CobolSql.parameters`, as `given::Item` has it: the parameter it is in (-1 for
+    /// none), its name and groups, where it is there and its size, its kind (the JSON of `cobaltite_runtime::Kind`),
+    /// the tables it is in, whether it is a group or redefines, the record whose pointer gives its address if it is
+    /// BASED, and what ZERO puts into it for `rest = "initialized"`, if it is a number or numeric-edited.
+    fn parameter_item(&self, d: &cobaltite_ir::Datum) -> String {
+        use cobaltite_ir::Area;
+        let (parameter, based) = match d.area {
+            Area::Parameter(n) => (Some(n), None),
+            Area::Based(n) => (self.ir.based[n].parameter, Some(&self.ir.based[n].name)),
+            _ => (None, None),
         };
-        out.push((name.clone(), groups.to_vec(), offset, l.size as usize, kind));
-        for &c in &i.children {
-            if self.program.items[c].layout.is_none() {
-                continue;
-            }
-            let mut inner = groups.to_vec();
-            inner.insert(0, name.clone());
-            self.parameter_items(root, c, &inner, out);
+        let quoted = crate::encoded::quoted_text;
+        let groups: Vec<String> = d.groups.iter().map(|g| quoted(g)).collect();
+        let tables: Vec<String> = d.tables.iter().flat_map(|&(stride, max)| [stride.to_string(), max.to_string()]).collect();
+        let parameter = parameter.map_or("-1".to_string(), |n| n.to_string());
+        let based = based.map_or("null".to_string(), |b| quoted(b));
+        if parameter == "-1" {
+            // Not in a parameter: only found, to say so.
+            return format!("new CobolSql.Item({}, new String[] {{{}}}, new int[] {{{}}}, {based})", quoted(&d.name), groups.join(", "), tables.join(", "));
         }
+        let kind = serde_json::to_string(&*d.kind).expect("a kind is made of what serde writes");
+        // `given::fill_parameter`: ZERO into the numbers, the floating point and the numeric-edited items. ZERO is no
+        // bytes of a source which could be wrong, so the move does not fail.
+        let is_number = matches!(&*d.kind, cobaltite_runtime::Kind::Number(_) | cobaltite_runtime::Kind::Floating(_)) || d.kind.numeric_editing().is_some();
+        let zero = match is_number && !d.is_group && !d.redefines {
+            true => {
+                let mut bytes = vec![0; d.size];
+                cobaltite_runtime::move_to(&d.kind, &mut bytes, cobaltite_runtime::Source::Figurative(&cobaltite_runtime::Figurative::Zero))
+                    .map_or("null".to_string(), |()| crate::texts::quoted(&bytes))
+            }
+            false => "null".to_string(),
+        };
+        format!(
+            "new CobolSql.Item({parameter}, {}, new String[] {{{}}}, {}, {}, {}, new int[] {{{}}}, {}, {}, {based}, {zero})",
+            quoted(&d.name),
+            groups.join(", "),
+            d.address,
+            d.size,
+            quoted(&kind),
+            tables.join(", "),
+            d.is_group,
+            d.redefines
+        )
     }
 
     fn main_method(&self, out: &mut Vec<String>) {

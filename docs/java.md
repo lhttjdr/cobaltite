@@ -102,6 +102,17 @@ interpreter decides what is right, and the tests compare with it.
     `description_texts_*` tests
     of `crates/cobaltite-java/tests/sql.rs`, checked against the
     interpreter, with ソ (X'835C') and 表 (X'955C');
+  - the items are those of the interpreter, `given::Item` of the data of the IR, with their kinds, tables and BASED
+    records, so a value goes in as `given::give_in` puts it (T0317):
+    - a number goes into a number item, and floating point takes only a number;
+    - a JUSTIFIED RIGHT item gets a text at its right end;
+    - a pointer takes only its bytes;
+    - subscripts name an occurrence, and `rest = "initialized"` puts ZERO into each occurrence of every number,
+      floating-point and numeric-edited item (`Z9` gets ` 0`);
+    - the names are those of the program in its characters, also in messages;
+    - a name of another area, or of a parameter after the one being filled, is refused with the interpreter's words.
+    Tests: the `description_parameters_*` tests of `crates/cobaltite-java/tests/sql.rs`, checked against the
+    interpreter;
   - a byte not known is a character of the private use area (`\uE000` on), one for each reason, so that
     MOVE, STRING, UNSTRING and INSPECT carry it as they carry any character;
   - where the interpreter checks (`unknown.rs` and `strings.rs` of the interpreter), the Java does too:

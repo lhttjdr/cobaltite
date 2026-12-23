@@ -49,6 +49,14 @@ COBOL を Java にどう変換するかを、`crates/cobaltite-java` を変更�
 - 最初のプログラムのパラメータ（記述の `parm` と `parameters`。`given.rs` と同じように埋めます）：
   - `main` はパラメータの領域を `CobolSql.parameters` に渡し、そこで記述の値を入れ、残りは `rest` に従って空白、LOW-VALUE、初期値または値の分からないバイトにします；
   - `parm` と `parameters` のテキストは、その文字のソースのエンコーディングでのバイトとして入ります。T0295 以降のインタープリタとネイティブコードと同じです（`given::text_bytes`、`give_in`；GUID-12D27CD2）。そのエンコーディングにコードがない文字、または複数ある文字（∪ は Shift_JIS の X'81BE' と X'879B'）は同じメッセージで拒否します（`CobolSql.textBytes`。Shift_JIS と EUC-JP のコードは `Cobol.nameOf` から作ります）。`parm` の長さはプログラムの開始時にそのバイトで数え、記述を読むときは文字で数えます。national 項目には UTF-16 が入ります。UTF-8、Shift_JIS、EUC-JP、ISO-8859-1、US-ASCII 以外のエンコーディングでは ASCII 以外のテキストを拒否します。Java は `not supported in Java` のメッセージで拒否しますが、インタープリタは書き込みます。Shift_JIS の外字（U+E000 から U+E757）は T0311 以降の cobaltite-core と同じく X'F040' から X'F9FC' に戻します。¥、‾、− は復号して戻るコードがないため、T0313 以降の cobaltite-core と同じく拒否します。メッセージはデータ項目の名前を記述での書き方で示し、テキストは Rust の `{:?}` と同じように書きます（`CobolSql.printable`：Rust がエスケープするコードポイントの表で、テスト `debug_escapes_what_rust_escapes` がそれをビルドする Rust と照合します）。テスト：`crates/cobaltite-java/tests/sql.rs` の `description_texts_*`。インタープリタと照合し、ソ（X'835C'）と表（X'955C'）を含みます；
+  - 項目はインタプリタと同じ、IR のデータの `given::Item` で、種類、表、BASED のレコードを持ちます。そのため値は `given::give_in` と同じように入ります（T0317）：
+    - 数値は数値項目に入り、浮動小数点の項目は数値だけを受け取ります；
+    - JUSTIFIED RIGHT の項目にはテキストが右端に入ります；
+    - ポインタはそのバイトだけを受け取ります；
+    - 添字は出現を指定し、`rest = "initialized"` はすべての数値項目、浮動小数点項目、数字編集項目の各出現に ZERO を入れます（`Z9` は ` 0`）；
+    - 名前はプログラムの文字のままで、メッセージでも同じです；
+    - ほかの領域の名前や、埋めているパラメータより後のパラメータの名前は、インタプリタと同じ言葉で拒否します。
+    テスト：`crates/cobaltite-java/tests/sql.rs` の `description_parameters_*`。インタプリタと照合します；
   - 値の分からないバイトは私用領域の文字（`\uE000` から）で、理由ごとに一つです。そのため MOVE、STRING、UNSTRING、INSPECT はほかの文字と同じようにそれを運びます；
   - インタプリタが検査するところ（インタプリタの `unknown.rs` と `strings.rs`）では Java も検査します。データ項目を読む文の前（`Cobol.known`）、条件の中、そして STRING、UNSTRING、INSPECT、TRIM が比較や区切りをするところです。メッセージはインタプリタと同じくデータ項目の名前を示します；
   - SQL 側はこれらの文字を値の分からない範囲として扱い、PART 付きの部分テキストに使います；
