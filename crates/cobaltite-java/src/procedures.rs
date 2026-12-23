@@ -138,12 +138,12 @@ impl Translator<'_> {
         self.find_ranges();
     }
 
-    /// What a statement means is found by its position.
+    /// What a statement means is found by its position, with the COPY statements which brought it in.
     fn check_positions(&mut self, division: &Rc<Tree>) {
         let mut seen = HashSet::new();
         for s in all_named(division, &["statement"]) {
             if !seen.insert(key(&position(&s))) {
-                let text = "not supported in Java: the same copybook several times in the PROCEDURE DIVISION";
+                let text = "not supported in Java: two statements at the same place of the source, brought in by the same COPY statements";
                 return self.fail(error::<()>(&s, text).unwrap_err());
             }
         }

@@ -3772,7 +3772,7 @@ Micro Focus では次のものも含みます：
 | `REDEFINES`、`RENAMES`、`IS NUMERIC` | ✔ |
 | `VALUE` のないデータ | ✔ 初期値は `cobaltite run` と同じバイト（IBM では `LOW-VALUES` など）。バイトが数値でない `DISPLAY` または `COMP-3` の数値項目は、設定される前に使われうる場合だけ `Cobol.Area` になる |
 | 全体として使われる集団項目 | ✔ 数値は、`cobaltite run` と同じく、その集団項目に入れられた文字を保つ。入れ子プログラムが読むレコード、および `CALL` が設定する集団項目についてはまだ不可：そこでは数値の中の空白はゼロになり、その他の数値でないものはプログラムを終了させる |
-| `CALL`、`CANCEL`、`LINKAGE SECTION`、`LOCAL-STORAGE SECTION` | ◐ 一緒に与えられたプログラムについて。再帰的なプログラム（`RECURSIVE`、Micro Focus では `LOCAL-STORAGE SECTION` を持つものも）は、戻る前に（ほかのプログラムを通しても）再び呼べます。中にプログラム、パラメータ付きの節、`DECLARE` を持つものも同様です。ただしポインタを使うもの、節の `BY REFERENCE` のパラメータを持つものは、インタプリタが拒否するので除きます。ほかのプログラムは、そのように呼ばれうる場合は拒否します |
+| `CALL`、`CANCEL`、`LINKAGE SECTION`、`LOCAL-STORAGE SECTION` | ◐ 一緒に与えられたプログラムについて。再帰的なプログラム（`RECURSIVE`、Micro Focus では `LOCAL-STORAGE SECTION` を持つものも）は、戻る前に（ほかのプログラムを通しても）再び呼べます。中にプログラム、パラメータ付きの節、`DECLARE` を持つものも同様です。ただしポインタを使うもの、節の `BY REFERENCE` のパラメータを持つものは、インタプリタが拒否するので除きます。ほかのプログラムは、そのように呼ばれうる場合は拒否します。与えられていないプログラムのリテラル名の `CALL` は、入力の記述のない `cobaltite run` と同じく、その `ON EXCEPTION` を実行するか実行を終えます。`CBLTDLI`、`AIBTDLI` と `MQ...` は拒否します |
 | ポインタ、`ADDRESS OF`、`SET ADDRESS OF` | ◐ ポインタは数、つまり `cobaltite run` が与えるアドレスなので、表示されるアドレスも同じです ²⁸ |
 | `BY VALUE`、`RETURNING` | ◐ 項目はパラメータと同じ記述が必要。GnuCOBOL では項目付きの `RETURNING` は不可。`OMITTED` ✘ |
 | Micro Focus の `ENTRY` | ◐ `cobaltite run` と同じ（[mfunit.md](mfunit.md#entry)）。項目中の名前による `CALL` も。`CANCEL` は新しいオブジェクトを作り、その入口点はプログラムの次の `CALL` を待ちます。そのほかに拒否するもの：ほかの文の中の文のブロックにある `ENTRY`（終わりのない `IF` の中など。HRLHLHPDF902 は JVM COBOL への変換時にこれを許可していません）、同じ文の中で `ENTRY` より前にある `NEXT SENTENCE`、そのとき実行中かもしれないプログラムや見出しの `USING` の後に項目があるプログラムの入口点の `CALL` |

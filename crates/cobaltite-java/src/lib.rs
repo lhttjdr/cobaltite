@@ -503,10 +503,18 @@ fn switches_class(given: &[bool], highest: u8) -> Class {
 }
 
 /// Identifies a [`Position`].
-type At = (Option<Rc<str>>, i32, i32);
+/// A place in the source: its file, line and column, and those of each COPY statement which brought it in,
+/// so that each copy of a copybook is a place of its own.
+type At = (Option<Rc<str>>, i32, i32, Vec<(Option<Rc<str>>, i32, i32)>);
 
 fn key(p: &Position) -> At {
-    (p.file.clone(), p.line, p.column)
+    let mut copies = Vec::new();
+    let mut at = p.copied_at.as_deref();
+    while let Some(c) = at {
+        copies.push((c.file.clone(), c.line, c.column));
+        at = c.copied_at.as_deref();
+    }
+    (p.file.clone(), p.line, p.column, copies)
 }
 
 struct Translator<'a> {

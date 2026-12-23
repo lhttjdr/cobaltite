@@ -392,7 +392,9 @@ fn what_is_refused() {
     let s = |linkage: &str, using: &str, procedure: &str| subprogram("S", "", linkage, using, procedure);
     let main = |procedure: &str| main_program("M", data, procedure);
     let two = "01 X PIC X.\n01 Y PIC X.";
-    refused(&[main("CALL 'S'.")], "not among the given programs");
+    // Java makes no calls of IMS or IBM MQ, which the interpreter makes with a description of the input.
+    refused(&[main("CALL 'CBLTDLI' USING A.")], "CALL of CBLTDLI, which is not among the given programs");
+    refused(&[main("CALL 'MQCONN' USING A.")], "CALL of MQCONN, which is not among the given programs");
     refused(&[main("CALL P ON EXCEPTION MOVE 1 TO A NOT ON EXCEPTION DISPLAY 'B' END-CALL."), s("", "", "GOBACK.")], "with both ON EXCEPTION and NOT ON EXCEPTION");
     refused(&[main("CALL P."), s("01 X PIC X(8).", "X", "CALL X.")], "called again before it came back");
     refused(&[main("CALL 'S' USING A."), s(two, "X Y", "MOVE X TO Y.")], "with 1 of the 2 items");
@@ -408,6 +410,33 @@ fn what_is_refused() {
     translated(&[debugging.into()]);
     refused(&[main("EXEC CICS RETURN END-EXEC.")], "not supported in Java: EXEC CICS");
     refused(&[main("EXEC DLI CHKP ID('C1') END-EXEC.")], "not supported in Java: EXEC DLI");
+}
+
+/// CALL of a program which is not given (CALL, HRLHLHPDF902): ON EXCEPTION or ON OVERFLOW is done, and
+/// without one the run ends, as in the interpreter, which says "there is no program". The translation
+/// notes it, as a description of the input could tell the interpreter of such a program.
+#[test]
+fn call_of_a_program_not_given_hrlhlhpdf902() {
+    let data = "01 A PIC X(4) VALUE 'abcd'.\n01 N PIC 9 VALUE 0.";
+    let main = main_program(
+        "M",
+        data,
+        "CALL 'NOPE' ON EXCEPTION DISPLAY 'NONE' END-CALL. CALL 'NOPE' USING A ON OVERFLOW DISPLAY 'OVER' END-CALL. \
+         CALL 'NOPE' USING BY CONTENT A N ON EXCEPTION ADD 1 TO N NOT ON EXCEPTION DISPLAY 'NOT' END-CALL. DISPLAY N. \
+         CALL 'S' USING A. DISPLAY A. IF N = 2 CALL 'NOPE' USING A END-CALL END-IF. DISPLAY 'NOT HERE'. CALL 'NOPE'. DISPLAY 'END'. STOP RUN.",
+    );
+    let called = subprogram("S", "", "01 X PIC X(4).", "X", "MOVE 'wxyz' TO X. GOBACK.");
+    check_groups("not-given", &[vec![main.clone(), called.clone()]], &[]);
+    let notes = translated_together(&[main, called], Default::default()).unwrap().iter().flat_map(|c| c.notes.clone()).map(|n| n.text).collect::<Vec<_>>();
+    assert!(notes.iter().any(|n| n.contains("CALL of NOPE, which is not among the given programs, does what cobaltite run does")), "{notes:?}");
+    // With EXEC SQL, which can leave bytes unknown, the items given are checked first, as in the interpreter.
+    let java = |procedure: &str| {
+        let source = main_program("Q", "01 H PIC X(4).\n01 G.\n 05 G1 PIC X(4).", procedure);
+        translated_together(&[source], Dialect::MicroFocus).unwrap().remove(0).source
+    };
+    let with_sql = java("EXEC SQL SELECT 'a' INTO :H FROM DUAL END-EXEC. CALL 'NOPE' USING H G.");
+    assert_eq!(with_sql.matches("Cobol.checkUnknown(").count(), 1, "{with_sql}");
+    assert!(!java("CALL 'NOPE' USING H G.").contains("Cobol.checkUnknown("));
 }
 
 /// A program of the tests of `cobaltite compile`, in free format, without the sequence and indicator

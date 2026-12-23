@@ -61,6 +61,7 @@ use cobaltite_runtime::{Class, Collation, DateTimeFormat, Decimal, Figurative, F
 
 pub use communication::{Communication, Direction, Ending, PathKind};
 pub use calls::{check_main_program, check_parameter_count, check_return_codes, check_returning, is_little, is_of_type, not_of_type, passed, system_area, with_giving, Passed};
+pub use syntax::{copies, Copies};
 pub use data::Datum;
 pub use lower::{join, lower, lower_debugging, Options};
 pub use cobaltite_rules::{ByValue, Objects, Pointers, ProgramNames, Screens, Surroundings};

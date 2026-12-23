@@ -2873,16 +2873,8 @@ final class Cobol {
         return strip(out.toString());
     }
 
-    static String edit(long value, String picture) {
-        return edit(BigDecimal.valueOf(value), picture);
-    }
-
-    static String edit(BigDecimal value, String picture) {
-        return edit(value, picture, false, false);
-    }
-
-    static String edit(long value, String picture, boolean commaIsPoint, boolean blankWhenZero) {
-        return edit(BigDecimal.valueOf(value), picture, commaIsPoint, blankWhenZero);
+    static String edit(long value, String codes, int digits, int scale, boolean blankWhenZero) {
+        return edit(BigDecimal.valueOf(value), codes, digits, scale, blankWhenZero);
     }
 
     /**
@@ -3002,98 +2994,105 @@ final class Cobol {
         return new BigDecimal(negative ? value.negate() : value, scale);
     }
 
-    /** A number in a picture such as ZZ,ZZ9.99-. */
-    static String edit(BigDecimal value, String picture, boolean commaIsPoint, boolean blankWhenZero) {
-        char point = commaIsPoint ? ',' : '.';
-        char comma = commaIsPoint ? '.' : ',';
-        // CR and DB as one character each, which is doubled in the end.
-        String all = expand(picture).replace("CR", "c").replace("DB", "d");
-
-        // The first of several signs only makes room for the others.
-        char floating = 0;
-        for (char c : all.toCharArray()) {
-            if ("9ZB0/VcdP*".indexOf(c) < 0 && c != point && c != comma && all.indexOf(c) != all.lastIndexOf(c)) {
-                floating = c;
-            }
-        }
+    /**
+     * A number in a numeric-edited item, as the interpreter edits it (Editing::edit_by_symbols). The codes are
+     * those of Editing::symbol_codes, as for deEdit; {@code digits} and {@code scale} are those of its picture,
+     * the scale below zero with P at its end. The spaces at the end are left out, as of other texts.
+     */
+    static String edit(BigDecimal value, String codes, int digits, int scale, boolean blankWhenZero) {
         int count = 0;
-        int decimals = 0;
-        boolean isAfterPoint = false;
-        boolean hasFloated = false;
-        for (char c : all.toCharArray()) {
-            if (c == point || c == 'V') {
-                isAfterPoint = true;
-            } else if (c == '9' || c == 'Z' || c == '*' || (c == floating && hasFloated)) {
-                count++;
-                decimals += isAfterPoint ? 1 : 0;
-            } else if (c == floating) {
-                hasFloated = true;
+        char[] tags = new char[codes.length()];
+        char[] marks = new char[codes.length()];
+        for (int i = 0; i < codes.length(); count++) {
+            tags[count] = codes.charAt(i++);
+            if ("ZFLI.".indexOf(tags[count]) >= 0) {
+                marks[count] = codes.charAt(i++);
             }
         }
-        // P stands for digits which are not there, after the others or before them.
-        int scaling = (int) all.chars().filter(c -> c == 'P').count();
-        if (scaling > 0) {
-            decimals = all.indexOf('P') < all.indexOf('9') ? scaling + count : -scaling;
-        }
-
-        BigInteger number = value.setScale(decimals, RoundingMode.DOWN).unscaledValue().abs().mod(BigInteger.TEN.pow(count));
+        BigInteger number = value.setScale(scale, RoundingMode.DOWN).unscaledValue().abs().mod(BigInteger.TEN.pow(digits));
+        // Zero has no sign, also if other digits were cut off.
         boolean isZero = number.signum() == 0;
         boolean isNegative = value.signum() < 0 && !isZero;
-        char fill = all.indexOf('*') >= 0 ? '*' : ' ';
-        boolean suppresses = all.indexOf('Z') >= 0 || all.indexOf('*') >= 0 || floating != 0;
-        if (isZero && (blankWhenZero || (suppresses && all.indexOf('9') < 0))) {
-            StringBuilder blank = new StringBuilder();
-            for (char c : all.toCharArray()) {
-                boolean showsPoint = c == point && fill == '*' && !blankWhenZero;
-                String one = showsPoint ? String.valueOf(c) : String.valueOf(blankWhenZero ? ' ' : fill);
-                blank.append(c == 'V' || c == 'P' ? "" : c == 'c' || c == 'd' ? one + one : one);
+        char fill = ' ';
+        boolean hasPlace = false;
+        boolean suppresses = false;
+        for (int k = 0; k < count; k++) {
+            if (tags[k] == 'Z' && marks[k] == '*') {
+                fill = '*';
             }
-            return strip(blank.toString());
+            hasPlace |= tags[k] == '9';
+            suppresses |= tags[k] == 'Z' || tags[k] == 'L';
         }
-
-        String digits = count == 0 ? "" : number.toString();
-        digits = "0".repeat(Math.max(0, count - digits.length())) + digits;
         StringBuilder out = new StringBuilder();
+        if (isZero && (blankWhenZero || (!hasPlace && suppresses))) {
+            for (int k = 0; k < count; k++) {
+                char c = blankWhenZero ? ' ' : tags[k] == '.' && fill == '*' ? marks[k] : fill;
+                out.append(String.valueOf(c).repeat(tags[k] == 'V' ? 0 : tags[k] == 'C' || tags[k] == 'D' ? 2 : 1));
+            }
+            return strip(out.toString());
+        }
+        String shown = number.toString();
+        String all = "0".repeat(Math.max(0, digits - shown.length())) + shown;
         int next = 0;
+        // Whether it is in front of the first digit to be shown, after a symbol which suppresses
+        // zeros; and the sign to put there.
         boolean isLeading = false;
         boolean hasStarted = false;
         boolean isInString = false;
-        boolean floats = false;
-        for (char c : all.toCharArray()) {
-            boolean isSuppressing = c == 'Z' || c == '*' || (c == floating && c != 0);
-            if (c == floating && !isInString) {
+        char floating = 0;
+        for (int k = 0; k < count; k++) {
+            char tag = tags[k];
+            if (tag == 'L' && !isInString) {
                 isInString = true;
-                floats = true;
+                floating = marks[k];
                 isLeading = !hasStarted;
                 out.append(fill);
                 continue;
             }
-            if (isSuppressing && !isInString) {
-                isInString = true;
-                isLeading = !hasStarted;
+            boolean ends = false;
+            switch (tag) {
+                case '9' -> {
+                    ends = true;
+                }
+                case 'Z', 'L' -> {
+                    if (!isInString) {
+                        isInString = true;
+                        isLeading = !hasStarted;
+                    }
+                    char d = next < all.length() ? all.charAt(next) : '0';
+                    next++;
+                    if (isLeading && d == '0') {
+                        out.append(fill);
+                        continue;
+                    }
+                    ends = true;
+                }
+                case '.', 'V' -> {
+                    ends = true;
+                }
+                default -> {
+                }
             }
-            if (isSuppressing && isLeading && digits.charAt(next) == '0') {
-                out.append(fill);
-                next++;
-                continue;
-            }
-            if (isSuppressing || c == '9' || c == point || c == 'V') {
-                if (isLeading && floats) {
+            if (ends) {
+                if (isLeading && floating != 0 && out.length() > 0) {
                     out.setCharAt(out.length() - 1, sign(floating, isNegative));
                 }
                 isLeading = false;
                 hasStarted = true;
             }
-            if (isSuppressing || c == '9') {
-                out.append(digits.charAt(next++));
-            } else if (c == point) {
-                out.append(c);
-            } else if (c == comma || c == 'B' || c == '0' || c == '/') {
-                out.append(isLeading ? fill : c == 'B' ? ' ' : c);
-            } else if (c == 'c' || c == 'd') {
-                out.append(!isNegative ? "  " : c == 'c' ? "CR" : "DB");
-            } else if (c != 'V' && c != 'P') {
-                out.append(sign(c, isNegative));
+            switch (tag) {
+                case '9' -> {
+                    out.append(next < all.length() ? all.charAt(next) : '0');
+                    next++;
+                }
+                case 'Z', 'L' -> out.append(next - 1 < all.length() ? all.charAt(next - 1) : '0');
+                case 'I' -> out.append(isLeading ? fill : marks[k]);
+                case '.' -> out.append(marks[k]);
+                case 'F' -> out.append(sign(marks[k], isNegative));
+                case 'C' -> out.append(isNegative ? "CR" : "  ");
+                case 'D' -> out.append(isNegative ? "DB" : "  ");
+                default -> {
+                }
             }
         }
         return strip(out.toString());

@@ -17,7 +17,7 @@ COBOL を Java にどう変換するかを、`crates/cobaltite-java` を変更�
 
 ## 何がどこから来るか
 
-構造は構文木から、意味は `cobaltite_ir::lower()` から来ます。両者はソース中の位置で対応付けます。何が正しいかはインタプリタが決め、テストはインタプリタと比較します。
+構造は構文木から、意味は `cobaltite_ir::lower()` から来ます。両者はソース中の位置と、それを取り込んだ COPY 文で対応付けます。そのため `PROCEDURE DIVISION` に何度も複写された同じ登録集は、複写ごとに別の位置になります（`syntax.rs` の `position`。IR の `source_place` と同じ）。何が正しいかはインタプリタが決め、テストはインタプリタと比較します。
 
 プログラムは互いに呼び出しうるので、`translate()` はすべてのプログラムを一度に受け取ります：
 
@@ -190,7 +190,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
   - そのような文を翻訳する間、`Translator::unchecked` がその受け取り側を示します。
   - 格納で桁が多すぎうる箇所では、`stored_as` が値を `Cobol.undefined`（小数点より前の桁数）か `Cobol.undefinedBytes`（`COMP-5`、`COMP-X`：そのバイト）に通し、`edited` は `Cobol.undefined` に通します。収まらない定数は `Cobol.undefinedInt`、`undefinedLong`、`undefinedBig` になります。これらは `statements::Undefined` のメッセージを投げます。
   - このとき 4 バイトの `COMP-5` 項目への合計は `int` では計算しません。折り返してしまうからです。
-- **数字編集項目から数値への `MOVE`** は `Cobol.deEdit` で、インタプリタの `Editing::number` の移植です。`Editing::symbol_codes` が与える PICTURE の記号を受け取るので、PICTURE はインタプリタのランタイムで一度だけ読まれます（`de_edited`）。`Cobol.edit` はまだ自分で PICTURE を読みます。
+- **数字編集項目から数値への `MOVE`** は `Cobol.deEdit` で、インタプリタの `Editing::number` の移植です。`Editing::symbol_codes` が与える PICTURE の記号を受け取るので、PICTURE はインタプリタのランタイムで一度だけ読まれます（`de_edited`）。数値をこのような項目に入れる `Cobol.edit` は `Editing::edit_by_symbols` の移植で、同じ記号のコードと PICTURE の桁数とスケールを受け取ります（`edited`）。
 
 ### 制御の流れ
 
@@ -212,8 +212,9 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 - **ゾーン形式の数を持つパラメータ**（単独でもグループの中でも）は `Cobol.Area` です。プログラムが呼ばれるとき実引数に数が入っているとは限らず、`BY CONTENT` のコピーはその一部しか埋めないこともあるためです。そのバイトはプログラムがパラメータを読む所でだけ読まれるので、数でない数はそこで `run.invalid-zoned` によりプログラムを終わらせます。インタプリタと同じです。
 - **パック 10 進数を持つパラメータ**も同じ理由で `Cobol.Area` です。`CALL` に渡された `VALUE` のない項目のバイトは `run.data-without-value` によるもので、Micro Focus では空白（`DEFAULTBYTE"32"`、HRCDRHCDIR2L）であり、パック 10 進数ではありません。プログラムがどの経路でも、読み得る所や終わる前にそのすべてへ数を格納する場合（`assigned.rs` の `sets_parameter_first`）だけはフィールドのままです。そのとき `CALL` は実引数のバイトをまったく渡さず、プログラムが格納したものを受け取ります。呼び出し側のそのような項目もそれ自体が領域にあり、ゾーン形式の数と同じくバイトをそのまま渡します。テスト: `tests/micro_focus.rs` の `packed_without_value`。
 - **データ項目にある名前の CALL** は、パラメータが合い、すでに活動中であることがありえない、与えられたすべてのプログラムに対する `switch` です。注記がそれらの名前を挙げます。IBM では、データ項目は、このプログラムの中のプログラムをその名前で、ほかのプログラムの中にないプログラムをそのモジュールの名前で見つけます。後者は `Cobol.calledName` によります。両者が同じ場合、`Cobol.calledApart` がモジュールの名前の前に `/` を付け、`switch` のうち他のプログラムの中にないプログラムの `case` のラベルもそうします。
+- **与えられたプログラムにないリテラル名の CALL** は、そのプログラムを記述する入力の記述がないときの `cobaltite run` と同じです（`calls.rs` の `not_given`）。`ON EXCEPTION` か `ON OVERFLOW` があればそれを実行し、なければ "there is no program" で実行を終えます。その前に、インタプリタの `check_known` と同じく、渡す項目に分からないバイト（入力の記述が一部しか与えないパラメータ、または EXEC SQL が残したもの）があれば実行を終えます。EXEC SQL かパラメータのあるプログラムが入力の記述とともに実行されるとき（Java では入力の記述は呼び出しを記述できません）も、インタプリタと同じく、そこで "there is no program …, and nothing about it in the description of the input" で実行を終えます。入力の記述がそのプログラムを記述しうるため、翻訳は注記を出します。IMS（`CBLTDLI`、`AIBTDLI`）と IBM MQ（`MQ...`）の呼び出しは拒否します。
 - **IBM のリテラルと NODYNAM による CALL**：プログラムのクラスは、プログラムが存在する間、どのように呼び出されたかを `calledDynamically` に保持します。そのようにも動的にも呼び出されるプログラムは二重に存在することになるので、それが起きた時点で拒否します。
-- **ON EXCEPTION** は注記とともに省きます：プログラムはすべて揃っているからです。
+- 一緒に与えられたプログラムの `CALL` の **ON EXCEPTION** は注記とともに省きます：それらのプログラムはすべて揃っているからです。
 - **CANCEL** は新しいオブジェクトを作ります。プログラムのファイルは、その前に `closeFiles()` で閉じます。名前がデータ項目にある場合は、`CALL` と同じく `switch` です。
 - **入れ子のプログラム**は内部クラスで、それを囲むプログラムの中に一つのオブジェクトを持ちます。そのため、囲むプログラムと同じように GLOBAL データをフィールドとして使います。ソース単位の中で同じ名前を二度使うことはありません。ただし `run` と `closeFiles` は除きます。
 - **LOCAL-STORAGE** は、`run()` が最初に `startLocalStorage()` で設定するフィールドです。

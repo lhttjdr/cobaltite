@@ -23,7 +23,7 @@ pub(crate) fn position(node: &Tree) -> Position {
 /// tokens name the copybook as their resource; so each token of a copybook belongs to the last COPY
 /// of that copybook before it. The words of REPLACING are in the file of their COPY statement, and
 /// so belong where that statement is.
-pub(crate) struct Copies {
+pub struct Copies {
     tokens: std::collections::HashMap<*const cobaltite_core::data::Token, Rc<Position>>,
     /// By the file and line of the position.
     lines: std::collections::HashMap<(Rc<str>, i32), Rc<Position>>,
@@ -42,7 +42,7 @@ impl Copies {
     }
 }
 
-pub(crate) fn copies(root: &Rc<Tree>) -> Copies {
+pub fn copies(root: &Rc<Tree>) -> Copies {
     fn walk(node: &Rc<Tree>, last: &mut std::collections::HashMap<Rc<str>, Rc<Position>>, out: &mut Copies) {
         let chain = |t: &TokenRef, last: &std::collections::HashMap<Rc<str>, Rc<Position>>| t.start().resource().and_then(|r| last.get(r).cloned());
         if let (true, Some(book)) = (node.is_applied(), node.copybook()) {

@@ -227,8 +227,8 @@ fn programs() {
     let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. sub.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9.\n\
                PROCEDURE DIVISION.\nADD 1 TO N. DISPLAY N. GOBACK.\n";
     check_groups_by("gc-programs", &[vec![main.into(), sub.into()]], &[], Dialect::GnuCobol);
-    let errors = translated_together(&[main.replace("CALL 'sub'", "CALL 'Sub'"), sub.into()], Dialect::GnuCobol).map(|_| ()).unwrap_err();
-    assert!(errors[0].contains("CALL of Sub, which is not among"), "{errors:?}");
+    // Sub is not sub: the run ends there, as there is no program Sub.
+    check_groups_by("gc-programs-case", &[vec![main.replace("CALL 'sub'", "CALL 'Sub'"), sub.into()]], &[], Dialect::GnuCobol);
 }
 
 #[test]
