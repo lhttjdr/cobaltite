@@ -154,12 +154,35 @@ final class CobolDescription {
          * read as its characters.
          */
         final boolean charData;
+        /**
+         * Whether `text` is one which the database holds as characters, not as bytes of the character set of NLS_LANG: a CLOB, NCHAR,
+         * NVARCHAR2, NCLOB, or a text which Oracle makes, where the connection does not keep bytes (CobolDatabase.cell). Oracle gives
+         * the one code of each character in that set, as the runtime does, so a character of more than one code is not refused.
+         */
+        final boolean held;
+        /**
+         * Whether `text` is CHAR data (CHAR, VARCHAR2, LONG, CLOB) which OCI gives in the character set of NLS_LANG, where Rust has
+         * `Value::Chars`: a PIC N host variable takes it only where that set lacks no character of the database
+         * (`Executing::national_received`, CobolSql.nationalReceived).
+         */
+        boolean nlsData;
+
+        /** This value, as CHAR data in the set of NLS_LANG (`nlsData`). */
+        Value inNlsLang() {
+            nlsData = true;
+            return this;
+        }
 
         private Value(String text, BigDecimal number, byte[] bytes, byte[] chars) {
             this(text, number, bytes, chars, false);
         }
 
         private Value(String text, BigDecimal number, byte[] bytes, byte[] chars, boolean charData) {
+            this(text, number, bytes, chars, charData, false);
+        }
+
+        private Value(String text, BigDecimal number, byte[] bytes, byte[] chars, boolean charData, boolean held) {
+            this.held = held;
             this.text = text;
             this.number = number;
             this.bytes = bytes;
@@ -174,6 +197,11 @@ final class CobolDescription {
         /** A text of CHAR data which came as characters where the bytes would be wanted (`charData`). */
         static Value charDataText(String t) {
             return new Value(t, null, null, null, true);
+        }
+
+        /** A text which the database holds as characters (`held`). */
+        static Value heldText(String t) {
+            return new Value(t, null, null, null, false, true);
         }
 
         static Value number(BigDecimal n) {

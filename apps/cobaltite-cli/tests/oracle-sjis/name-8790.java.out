@@ -1,0 +1,4 @@
+SQLCODE        0
+SQLCODE        0
+--- refused
+not supported: what the database has for the name of the column 1: U+2252, which it has at X'81E0', X'8790', and Cobaltite gets only the character

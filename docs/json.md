@@ -109,6 +109,7 @@ not by the text.
 | `check.names.ambiguous` | a name with several definitions |
 | `check.names.all-of-item` | ALL with a data item, not a symbolic character |
 | `check.names.type-as-item` | a type where a data item is wanted |
+| `check.names.prexml` | a name beginning PREXML--, which the XML preprocessor of Micro Focus keeps for itself |
 | `check.qualification.method` | `::` of NetCOBOL, which is an in-line method invocation |
 | `check.qualification.level` | qualification with `::` which the level of Micro Focus does not have |
 | `check.qualification.flag` | qualification with `::` which FLAG and FLAGAS refuse |
@@ -134,6 +135,7 @@ not by the text.
 | `check.data.renames` | RENAMES of what is not in the record |
 | `check.data.varying` | VARYING of Pro*COBOL with a picture which is not alphanumeric |
 | `check.data.xd` | a clause which an item of an XD cannot have |
+| `check.data.xd-constant` | a level 78 of an XD used outside it, or one used in an XD which does not describe it |
 | `check.data.picture` | a picture string which is wrong or not understood |
 | `check.data.currency-sign` | a CURRENCY SIGN which cannot be one |
 | `check.data.currency-symbol` | a currency symbol which cannot be one |
@@ -181,6 +183,7 @@ not by the text.
 | `check.calls.size` | an argument which is shorter than the parameter |
 | `check.calls.numbers` | an argument whose number differs in form, decimals or byte order from the parameter |
 | `check.calls.literal` | a numeric literal as an argument which the compiler does not pass so |
+| `check.files.xml-phrase` | AT END or INVALID KEY of READ or WRITE for an XML file of Micro Focus |
 | `check.cics.commarea-size` | a COMMAREA of another length than DFHCOMMAREA |
 | `check.unsupported.feature` | what Cobaltite does not support, or the rules do not tell |
 | `run.program.not-executable` | what the sources have which cannot be executed |

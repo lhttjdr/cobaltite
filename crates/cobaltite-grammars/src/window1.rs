@@ -170,14 +170,18 @@ fn copy_and_replace(tree: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
 }
 
 /// What the program has against these limits: the token to put each on, and what the window
-/// syntax needs.
-pub fn objections(tree: &Rc<Tree>, apart: &[Rc<Tree>]) -> Vec<(TokenRef, String)> {
-    let mut statements = Vec::new();
-    window_statements(tree, &mut statements);
-    let mut found = not_fixed(tree).into_iter().collect::<Vec<_>>();
-    found.extend(column_73(tree));
-    found.extend(not_alone(tree, &statements));
-    found.extend(continued_literals(&statements));
+/// syntax needs. Without `layout`, only COPY REPLACING and REPLACE: the checks of the syntax
+/// diagrams write their sentences in free format (`Dialect::without_layout_checks`).
+pub fn objections(tree: &Rc<Tree>, apart: &[Rc<Tree>], layout: bool) -> Vec<(TokenRef, String)> {
+    let mut found = Vec::new();
+    if layout {
+        let mut statements = Vec::new();
+        window_statements(tree, &mut statements);
+        found.extend(not_fixed(tree));
+        found.extend(column_73(tree));
+        found.extend(not_alone(tree, &statements));
+        found.extend(continued_literals(&statements));
+    }
     found.extend(replacing(tree, apart));
     found
 }

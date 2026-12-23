@@ -272,8 +272,10 @@ Open:
    for instance, after `AT` in `ACCEPT`. And `EXEC`, `EXECUTE` and `END-EXEC` are names
    everywhere for cobc, which has no `EXEC` itself, but are kept as keywords for `EXEC SQL`
    of precompilers.
-4. Enterprise COBOL 6.5 (2025) is newer than the versions we know. Its Language Reference and
-   migration guide are not in `reference/` (listed there as not found).
+4. Enterprise COBOL 6.5 (2025): its syntax is not marked in the grammar and there is no `IBM:6.5` yet.
+   What it added (`TYPEDEF` and `TYPE`, `::`, `OPTIONAL` and `IS OMITTED`, `COUNT BYTES`, VSAMDB),
+   with the pages, is in [evidence.md](evidence.md#ibm-6-5-manuals); its reserved words are those of 6.4.
+   `reference/` has its Language Reference only in Japanese.
 5. Versions of ILE, ACUCOBOL-GT, RM/COBOL, COBOL2002, NonStop and GnuCOBOL (after Micro Focus); what `reference/`
    has is in dialect-versions.md. Missing: a second ILE release; for ACUCOBOL-GT the release notes of extend
    10.1.1 and 10.2.1; for RM/COBOL, marking the diagrams by version with the manuals of 7.5 to 11, which
@@ -633,10 +635,9 @@ Micro Focus, but for what the pages leave open (compatibility.md). Still to do: 
 the Reference Manual of ACUCOBOL-GT 8.1.3 tells (pp. 6-148, 6-149) where the pages of Micro Focus are silent
 ([evidence.md](evidence.md#acu-window-characters)).
 
-The XML syntax of Micro Focus: check the other limits of HRLHLHXMLS16 (no level 78 in an `XD`, no `AT END` or
-`INVALID KEY`, names beginning `PREXML--`). XML
-Extensions (GUID-94C902E2) wait for the text of `lixmlall.cpy`, `lixmlrpl.cpy` and `lixmldef.cpy` or for another
-manual which tells what its statements do as syntax; see compatibility.md for what was searched.
+The XML Extensions of Micro Focus (GUID-94C902E2) wait for the text of `lixmlall.cpy`, `lixmlrpl.cpy` and
+`lixmldef.cpy` or for another manual which tells what its statements do as syntax; see compatibility.md for what
+was searched.
 
 Gaps of the grammar against the syntax diagrams of Micro Focus 3.0 to 8.0 (compatibility.md, note 7; plain `known: … accepted` lines of the specs, pinned by `MF_COVERAGE` of `crates/cobaltite-parser/tests/diagrams.rs`). Each version stays ◐ there until its gaps are gone (8.0 for its missing image):
 
@@ -762,8 +763,11 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    the manual, as for some of them it gives only the syntax.
 
 
-National items are there only for IBM. For dialects other than IBM, GnuCOBOL and Micro Focus it has to be found out first what they do, and for DBCS items and
-`PIC U` which code page to take, see [compatibility.md](compatibility.md#executing-programs).
+National items are executed only for IBM. What the other dialects do with them, and which code page DBCS items and `PIC U` of IBM take, is found ([compatibility.md](compatibility.md#national-and-dbcs-items-of-other-dialects), T0042). Still open:
+
+- The refusal of national items outside IBM, GnuCOBOL and Micro Focus says "it is not known what others do" (`crates/cobaltite-ir/src/national.rs`); it should name the encoding option of the dialect (NetCOBOL `ENCODE`, COBOL2002 `-UniObjGen`) or say that the dialect has no national items (ACUCOBOL-GT, RM/COBOL).
+- `PIC U` of IBM, always UTF-8 (CCSID 1208), is not executed yet.
+- The national space of COBOL2002 without `-UniObjGen` is told only by an example (拡張仕様編 04-70, 24.3.5), and the encoding of `PIC N` in its EUC environment by no page.
 
 Of `EXEC SQL`, these are refused: descriptors in `OPEN`, `FETCH` and `EXECUTE` whose `SQLDATA` is not a pointer, or
 with other types than those in [compatibility.md](compatibility.md#what-can-be-executed): graphic ones (464, 468, 472) need

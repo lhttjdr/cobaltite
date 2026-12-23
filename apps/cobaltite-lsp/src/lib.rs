@@ -44,8 +44,23 @@ use projects::{Event, Projects};
 
 type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
 
-/// How long nothing has to come from the editor before files are analyzed.
+/// How long nothing has to come from the editor before files are analyzed, at
+/// most. The server cannot stop an analysis once begun, so one begun before the
+/// editor sends the next change delays that change by up to what the analysis
+/// takes. Waiting as long as the last analysis of the document took bounds that
+/// loss by the wait (the break-even rule of ski rental); see [`pause_for`].
 const PAUSE: Duration = Duration::from_millis(250);
+
+/// The least wait, so that changes which the editor sends together (one edit
+/// in several places, an undo) are analyzed once.
+const LEAST_PAUSE: Duration = Duration::from_millis(50);
+
+/// How long to wait after a change before a document is analyzed again: as
+/// long as its last analysis took, between [`LEAST_PAUSE`] and [`PAUSE`];
+/// [`PAUSE`] if it was not analyzed yet.
+fn pause_for(cost: Option<Duration>) -> Duration {
+    cost.map_or(PAUSE, |c| c.clamp(LEAST_PAUSE, PAUSE))
+}
 
 struct Document {
     /// What the parser calls the file.
@@ -58,6 +73,8 @@ struct Document {
     analysis: Option<Analysis>,
     /// The calls between the programs were checked since the analysis.
     is_outdated: bool,
+    /// How long its last analysis took.
+    cost: Option<Duration>,
 }
 
 struct Server {
@@ -139,7 +156,7 @@ impl Server {
         let (messages, events) = (self.connection.receiver.clone(), self.events.clone());
         let mut last = Instant::now();
         loop {
-            let pause = if self.is_waiting() { PAUSE.saturating_sub(last.elapsed()) } else { Duration::MAX };
+            let pause = if self.is_waiting() { self.pause().saturating_sub(last.elapsed()) } else { Duration::MAX };
             // Events may come all the time, so these do not count.
             if pause.is_zero() && messages.is_empty() {
                 self.catch_up()?;
@@ -181,6 +198,14 @@ impl Server {
 
     fn is_waiting(&self) -> bool {
         self.documents.values().any(|d| d.analysis.is_none() || d.is_outdated) || self.projects.is_waiting()
+    }
+
+    /// How long nothing has to come from the editor before the server catches
+    /// up: the longest wait of the documents to analyze; [`PAUSE`] if there are
+    /// none and only the projects or the calls between programs are behind.
+    fn pause(&self) -> Duration {
+        let documents = self.documents.values().filter(|d| d.analysis.is_none());
+        documents.map(|d| pause_for(d.cost)).max().unwrap_or(PAUSE)
     }
 
     /// Analyzes what has changed, as long as the editor has nothing new.
@@ -226,6 +251,7 @@ impl Server {
     fn analysis(&mut self, uri: &Url) -> Result<Option<&Analysis>> {
         let Some(document) = self.documents.get_mut(uri) else { return Ok(None) };
         if document.analysis.is_none() {
+            let start = Instant::now();
             let (path, file) = (path_of(uri), document.file.clone());
             let root = self.projects.root(&path);
             if root != document.root {
@@ -240,6 +266,7 @@ impl Server {
             }
             let (between, are_all_checked) = self.projects.add(&root, &file, new.entry().cloned());
             new.check(&between);
+            document.cost = Some(start.elapsed());
             let (diagnostics, version) = (new.diagnostics.clone(), document.version);
             document.analysis = Some(new);
             if are_all_checked {
@@ -405,7 +432,7 @@ impl Server {
                 let d = from_value::<DidOpenTextDocumentParams>(n.params)?.text_document;
                 let file = canonical_name(&path_of(&d.uri)).to_string();
                 let (text, version) = (d.text, d.version);
-                let new = Document { file, text, version, root: None, analysis: None, is_outdated: false };
+                let new = Document { file, text, version, root: None, analysis: None, is_outdated: false, cost: None };
                 self.documents.insert(d.uri, new);
             }
             note::DidChangeTextDocument::METHOD => {
@@ -479,5 +506,25 @@ impl Server {
             }
         }
         self.publish_config_errors()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// T0160: the wait after a change is as long as the last analysis of the
+    /// document took, between 50 and 250 ms (docs/performance.md, "Language
+    /// server: the wait before an analysis").
+    #[test]
+    fn wait_after_a_change_follows_the_last_analysis() {
+        let ms = Duration::from_millis;
+        assert_eq!(pause_for(None), ms(250), "not analyzed yet: the longest wait");
+        assert_eq!(pause_for(Some(ms(0))), ms(50));
+        assert_eq!(pause_for(Some(ms(20))), ms(50), "changes sent together are analyzed once");
+        assert_eq!(pause_for(Some(ms(50))), ms(50));
+        assert_eq!(pause_for(Some(ms(180))), ms(180), "as long as a wasted analysis would cost");
+        assert_eq!(pause_for(Some(ms(250))), ms(250));
+        assert_eq!(pause_for(Some(ms(3000))), ms(250), "never longer than before");
     }
 }

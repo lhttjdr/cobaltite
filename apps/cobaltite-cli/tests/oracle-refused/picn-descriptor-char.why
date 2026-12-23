@@ -1,0 +1,1 @@
+a PIC N host variable, which Pro*COBOL gets in the national character set (CHARSET_PICN=NCHAR_CHARSET, Pro*COBOL Developer's Guide 26, 14.8.5), but which comes here from a cursor variable or into a descriptor

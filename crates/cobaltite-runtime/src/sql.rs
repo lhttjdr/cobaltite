@@ -644,6 +644,11 @@ pub struct Cursor<P> {
     /// locator of a LOB (G 13-5), so that OPEN gets it from the database as one.
     #[serde(default)]
     pub locators: Vec<bool>,
+    /// Pro*COBOL: for each column, from the first, whether a FETCH of the program puts it into a
+    /// PIC N host variable, so that OPEN gets it from the database in the national character set
+    /// (CHARSET_PICN=NCHAR_CHARSET, the default: Pro*COBOL Developer's Guide 26, 14.8.5).
+    #[serde(default)]
+    pub nationals: Vec<bool>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -996,8 +1001,9 @@ impl<P> Cursor<P> {
         };
         let Cursor { holds, scrolls, counts_rows, has_rowsets, is_foreign, current_of, .. } = *self;
         let locators = self.locators.clone();
+        let nationals = self.nationals.clone();
         let at = self.at.as_ref().map(|t| t.map(f));
-        Cursor { name: self.name.clone(), query, holds, scrolls, counts_rows, has_rowsets, is_foreign, at, current_of, locators }
+        Cursor { name: self.name.clone(), query, holds, scrolls, counts_rows, has_rowsets, is_foreign, at, current_of, locators, nationals }
     }
 }
 

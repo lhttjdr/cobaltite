@@ -1890,6 +1890,23 @@ fn micro_focus_window1_ans85_from_outside_bkuiuiwnsys004() {
     assert_eq!(ans85[0].token.as_ref().map(|t| t.text().to_string()).as_deref(), Some("IDENTIFICATION"));
 }
 
+/// The checks of the syntax diagrams parse without the checks of the layout (free format, column 73, alone on a
+/// line, continued literals; BKUIUIWNSYS004): those of the directives and statements stay.
+#[test]
+fn micro_focus_window1_without_layout_checks_bkuiuiwnsys004() {
+    let strict = Dialect::from_name("MF").map(|d| d.without_layout_checks());
+    let config = ParserConfig { format: SourceFormat::FREE, strict, dialect: strict, ..Default::default() };
+    let source = "$SET PREPROCESS\"window1\" ENDP\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+                  01 S PIC X(10).\nPROCEDURE DIVISION.\nMAIN.\nDISPLAY S. CLOSE WINDOW S.\nREPLACE ==A== BY ==B==.\n";
+    let r = CobolParser::new(config).unwrap().parse_string(source);
+    assert!(r.valid, "{:?}", r.errors);
+    let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
+    assert_eq!(texts.len(), 1, "{texts:?}");
+    assert!(texts[0].contains("REPLACE must not be used (BKUIUIWNSYS004)"), "{texts:?}");
+    // With them, free format and CLOSE WINDOW after DISPLAY are reported too.
+    assert_eq!(window1_program("$SET PREPROCESS\"window1\" ENDP\n", "DISPLAY S. CLOSE WINDOW S.", SourceFormat::FREE).1.len(), 2);
+}
+
 /// "You should not use COPY REPLACING or REPLACE statements" and "the ANS85 Compiler directive is
 /// implied. You must not unset this directive either explicitly or implicitly" (BKUIUIWNSYS004,
 /// uiwnsy of Server Express 4.0 SP2). DIALECT"OSVS" sets NOANS85 (HRCDRHCDIRB0 to BC).
