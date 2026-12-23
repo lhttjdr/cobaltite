@@ -419,6 +419,9 @@ impl CobolParser {
     /// `read`: what reading `text` from `file` found of its bytes; `None` for text not read.
     fn parse(&self, file: Option<&Path>, text: &str, mut kept: Option<&mut KeptParse>, read: Option<&ReadBytes>) -> ParseResults {
         let start = Instant::now();
+        if file.is_none() {
+            self.dump_source(text);
+        }
         // A program file with the byte order mark of UTF-8 is a program in UTF-8 (GUID-8D8BB85B).
         let _marked = crate::bad_bytes::MarkedProgram::enter(file);
         let kind = self.project.parser_for(file);
@@ -431,6 +434,51 @@ impl CobolParser {
         }
         results.time = start.elapsed();
         results
+    }
+
+    /// With `COBALTITE_DUMP_SOURCES=<folder>`, writes a text which is parsed without a file to
+    /// `<folder>/<program>/<format>[-<dialect>]/<hash>.cbl`, `<program>` being the name of this
+    /// process without the suffix which cargo gives test programs. The tests build most of their
+    /// programs with `format!` from fragments; `tools/analyze-test-sources.sh` collects them this
+    /// way and runs `cobaltite analyze` on them (docs/ai-loop.md). Nothing is written without the
+    /// variable, and a text which cannot be written is left out.
+    fn dump_source(&self, text: &str) {
+        if let Some(folder) = std::env::var_os("COBALTITE_DUMP_SOURCES") {
+            self.dump_source_into(Path::new(&folder), text);
+        }
+    }
+
+    /// See [`CobolParser::dump_source`]; the path written, if it was.
+    fn dump_source_into(&self, folder: &Path, text: &str) -> Option<PathBuf> {
+        use std::hash::{Hash, Hasher};
+        let program = std::env::current_exe()
+            .ok()
+            .and_then(|p| p.file_stem().map(|s| s.to_string_lossy().into_owned()))
+            .map(|s| match s.rsplit_once('-') {
+                Some((name, hash)) if hash.len() == 16 && hash.bytes().all(|b| b.is_ascii_hexdigit()) => name.to_string(),
+                _ => s,
+            })
+            .unwrap_or_else(|| "unknown".into());
+        let format = format!("{:?}", self.project.default_format()).to_lowercase();
+        let kind = match self.dialect {
+            Some(d) => format!("{format}-{}", d.name.to_lowercase()),
+            None => format,
+        };
+        // The hasher of the standard library with its fixed keys: the same text has the same name in
+        // every run, so that texts which many tests parse are written once.
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        text.hash(&mut hasher);
+        let dir = folder.join(program).join(kind);
+        let path = dir.join(format!("{:016x}.cbl", hasher.finish()));
+        if path.exists() {
+            return Some(path);
+        }
+        std::fs::create_dir_all(&dir).ok()?;
+        // Through a file of this thread, renamed: tests in threads may write the same text at once.
+        let partial = dir.join(format!("{:016x}.{:?}.part", hasher.finish(), std::thread::current().id()).replace(['(', ')'], ""));
+        std::fs::write(&partial, text).ok()?;
+        std::fs::rename(&partial, &path).ok()?;
+        Some(path)
     }
 
     /// Parses text which does not come from a file, as a compilation group.
@@ -748,4 +796,33 @@ fn find_token_at(data: &[Data], best: &Position) -> Option<TokenRef> {
         }
     }
     first.cloned()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `COBALTITE_DUMP_SOURCES` (tools/analyze-test-sources.sh, docs/ai-loop.md): a text parsed without a
+    /// file goes to `<folder>/<program>/<format>[-<dialect>]/<hash>.cbl`, once for the same text.
+    #[test]
+    fn texts_are_dumped_by_format_and_dialect() {
+        let folder = std::env::temp_dir().join(format!("cobaltite-dump-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        let text = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\n";
+        let free = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+        let path = free.dump_source_into(&folder, text).unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), text);
+        assert_eq!(path.parent().unwrap().file_name().unwrap(), "free");
+        // The program is that of the test, without cargo's hash.
+        let program = path.parent().unwrap().parent().unwrap().file_name().unwrap().to_string_lossy().into_owned();
+        assert!(program.starts_with("cobaltite_parser"), "{program}");
+        assert_eq!(free.dump_source_into(&folder, text).unwrap(), path, "the same text, the same file");
+        let mf = CobolParser::new(ParserConfig { dialect: Dialect::from_name("MF"), ..Default::default() }).unwrap();
+        let fixed = mf.dump_source_into(&folder, text).unwrap();
+        assert_eq!(fixed.parent().unwrap().file_name().unwrap(), "fixed-mf");
+        assert_eq!(fixed.file_name(), path.file_name());
+        let written = std::fs::read_dir(path.parent().unwrap()).unwrap().count();
+        assert_eq!(written, 1, "no file of a thread is left");
+        let _ = std::fs::remove_dir_all(&folder);
+    }
 }

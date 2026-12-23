@@ -4,14 +4,16 @@ The open items, by area.
 
 Related: [evidence](evidence.md) · [compatibility](compatibility.md) · [all docs](README.md)
 
-## Analyze on the COBOL of the tests
+## Analyze: two programs with one PROGRAM-ID in a project
 
-`analyze` on the complete programs of the tests found no crash and no error
-([graph-export.md](graph-export.md#the-cobol-of-the-tests)). Not tried yet:
+[graph-export.md](graph-export.md#ids) says that such programs are told apart by the path of their
+source (`program:PAYROLL@src/old/payroll.cbl`) and that the manifest lists them. Neither is done:
+both get `program:PAYROLL`, and so do the ids of their paragraphs, statements and data.
 
-- The texts which `crates/cobaltite-interp/tests` and `crates/cobaltite-java/tests` build with
-  `format!` from fragments (for example the `data` and `procedure` of `lowered`), as they are not
-  complete programs in the files.
+- Found by `tools/analyze-test-sources.sh` ([ai-loop.md](ai-loop.md#the-programs-of-the-tests-2026-12-23)),
+  whose projects have hundreds of programs named `T`.
+- The suffix depends on the other units of the project, so the key of a unit and `analyze --base`
+  have to take it into account.
 
 ## Find dynamic SQL by executing the program
 

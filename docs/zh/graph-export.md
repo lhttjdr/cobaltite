@@ -93,7 +93,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 
 | kind | 名字 | 例 |
 |---|---|---|
-| `program` | PROGRAM-ID；嵌套程序为 `OUTER/INNER` | `program:PAYROLL` |
+| `program` | PROGRAM-ID；嵌套程序为 `OUTER/INNER`；类里的工厂、对象和类对象（Micro Focus 的 `CLASS-OBJECT`）为 `CLASS/FACTORY`、`CLASS/OBJECT` 和 `CLASS/CLASS-OBJECT`，方法在它们之下，用字面量写的名字（`METHOD-ID. "started".`）去掉引号；同一程序里与前面同名的程序（重载的方法）为 `NAME~n`，即该名字的第 n 个，从 2 起 | `program:PAYROLL`、`program:ACCOUNT/OBJECT/STARTED`、`program:SHOWS/OBJECT/SHOW~2` |
 | `section` | `PROG/SECTION` | `section:PAYROLL/MAIN-SECTION` |
 | `paragraph` | `PROG/SECTION/PARA`；不属于任何节的段落节名为空：`PROG//PARA` | `paragraph:PAYROLL//MAIN` |
 | `statement` | `<段落名>#<n>`，段落里第 n 个语句，从 1 起，嵌套语句按正文顺序计数 | `statement:PAYROLL//MAIN#3` |
@@ -757,6 +757,8 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
 ### 测试里的 COBOL
 
 解释器和 Java 运行时测试的源码里有 120 个完整程序（Micro Focus 自由格式 95 个、固定格式 7 个，GnuCOBOL 18 个；其余是由片段经 `format!` 拼出的），Pro*COBOL for Oracle 在 `apps/cobaltite-cli/tests/oracle` 有 35 个样例：共 155 个。每个目录的完整运行和 `--base` 运行都没有崩溃、没有错误：项目没变时一个单元也不解析，改一个程序时只解析该单元。未知原因都是文档里写的那些：`not-found` 是 CALL 的程序不在任何单元里，或 CALL 的数据项的值是这样一个名字；`assign` 是 ASSIGN 到数据项；`call-target` 是 CALL 一个值未知的数据项；以及找不到的 copybook（测试在运行时自己写出它们）。EXECUTE IMMEDIATE 或 PREPARE 里的字面量 SQL 字符串现在按静态 SQL 分析：它的表和列有 `READS` 和 `WRITES`。
+
+由 `format!` 拼出的程序由 `tools/analyze-test-sources.sh` 分析：见[测试里的程序](ai-loop.md#测试里的程序2026-12-23)。
 
 下面的表是用格式 2 测的。
 

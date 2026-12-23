@@ -137,7 +137,7 @@ nested program) from `section:A/B`. Names are written in upper case, as COBOL co
 
 | Kind | Name | Example |
 |---|---|---|
-| `program` | the PROGRAM-ID; a nested program is `OUTER/INNER` | `program:PAYROLL` |
+| `program` | the PROGRAM-ID; a nested program is `OUTER/INNER`; in a class the factory, the object and the class object (`CLASS-OBJECT` of Micro Focus) are `CLASS/FACTORY`, `CLASS/OBJECT` and `CLASS/CLASS-OBJECT`, and a method is under them, with a name written as a literal (`METHOD-ID. "started".`) without its quotes; a second and later program of one name in the same program (overloaded methods) is `NAME~n`, the n-th of that name, from 2 | `program:PAYROLL`, `program:ACCOUNT/OBJECT/STARTED`, `program:SHOWS/OBJECT/SHOW~2` |
 | `section` | `PROG/SECTION` | `section:PAYROLL/MAIN-SECTION` |
 | `paragraph` | `PROG/SECTION/PARA`; a paragraph in no section has an empty section, `PROG//PARA` | `paragraph:PAYROLL//MAIN` |
 | `statement` | `<paragraph name>#<n>`, the n-th statement of the paragraph, from 1, nested statements counted in the order of the text | `statement:PAYROLL//MAIN#3` |
@@ -1074,6 +1074,9 @@ give: `not-found` for a call of a program which no unit has or of a data item wh
 name, `assign` for ASSIGN to a data item, `call-target` for CALL of a data item whose value is not
 known, and a copybook which was not found (the tests write those when they run). A literal SQL string in EXECUTE IMMEDIATE or PREPARE is now analyzed as
 static SQL: its tables and columns have `READS` and `WRITES`.
+
+The programs built with `format!` are analyzed by `tools/analyze-test-sources.sh`: see
+[The programs of the tests](ai-loop.md#the-programs-of-the-tests-2026-12-23).
 
 The tables below were measured with format 2.
 

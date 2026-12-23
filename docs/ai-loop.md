@@ -452,6 +452,39 @@ What to do, in this order:
 4. The semantic model made again only for what changed, if it is still slower than the parse after 1.
 5. No red-green tree for now: the part of the parse it could shorten is 12% of a cycle at 3,000 lines and under 2% at 10,000, and less than the model at every size. Measure again with `measure.py` after 1 and 4.
 
+## The programs of the tests (2026-12-23)
+
+`analyze` on the programs which the tests of the interpreter and of the Java run time build with
+`format!` from fragments had no crash, no error and no output on standard error. It found ids which
+were one for several programs of a class; those are fixed.
+
+- What was run: 8,920 different programs from 44 test programs of `cobaltite-interp` and
+  `cobaltite-java`, put into 170 projects by test, format and dialect (those the parser had, or each
+  of `mf`, `gc` and `ibm`), 26,424 units analyzed by the debug build, which checks for overflow.
+- Fixed: the factory, the object and the `CLASS-OBJECT` of a class had the empty name, and so had
+  every method named by a literal (`METHOD-ID. "started".`), so all of them were `program:ACCOUNT/`
+  or `program:ACCOUNT//`, with their statements and data; overloaded methods were one vertex too.
+  They are now `ACCOUNT/CLASS-OBJECT/STARTED` and `SHOW~2` ([Ids](graph-export.md#ids)), pinned by
+  `apps/cobaltite-cli/tests/analyze_sources.rs`.
+- Not done: two programs with one PROGRAM-ID in one project get the same ids, though the doc
+  gives them the path of their source ([todo](todo.md)).
+- The classes of Micro Focus with `CLASS-OBJECT` have no programs in the projects of `gc` and
+  `ibm`, whose syntax does not have it; that is the dialect, not a defect.
+
+To repeat it, from the root of the repository:
+
+```sh
+tools/analyze-test-sources.sh [<folder>]
+```
+
+- It runs the tests of both crates with `COBALTITE_DUMP_SOURCES=<folder>/dump`. With it the parser
+  writes every text which it parses without a file to `<test>/<format>[-<dialect>]/<hash>.cbl`.
+- It then makes a project of each folder for each dialect and runs `analyze` on it; a run which
+  fails is repeated program by program.
+- `<folder>/report.txt` lists runs that failed or panicked, manifest errors, output on standard
+  error, and vertex ids which one unit has twice. The script exits with 1 if there is any.
+- `<folder>` defaults to `$CARGO_TARGET_DIR/test-sources`. The programs are not committed.
+
 ## To run it again
 
 ```sh

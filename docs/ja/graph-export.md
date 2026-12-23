@@ -93,7 +93,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 
 | kind | 名前 | 例 |
 |---|---|---|
-| `program` | PROGRAM-ID。入れ子のプログラムは `OUTER/INNER` | `program:PAYROLL` |
+| `program` | PROGRAM-ID。入れ子のプログラムは `OUTER/INNER`。クラスのファクトリ、オブジェクト、クラス オブジェクト（Micro Focus の `CLASS-OBJECT`）は `CLASS/FACTORY`、`CLASS/OBJECT`、`CLASS/CLASS-OBJECT` で、メソッドはその下にあり、リテラルで書いた名前（`METHOD-ID. "started".`）は引用符を除く。同じプログラムの中で前のものと同じ名前のプログラム（オーバーロードしたメソッド）は `NAME~n`（その名前の n 番目、2 から） | `program:PAYROLL`、`program:ACCOUNT/OBJECT/STARTED`、`program:SHOWS/OBJECT/SHOW~2` |
 | `section` | `PROG/SECTION` | `section:PAYROLL/MAIN-SECTION` |
 | `paragraph` | `PROG/SECTION/PARA`。どの節にも属さない段落は節名を空にして `PROG//PARA` | `paragraph:PAYROLL//MAIN` |
 | `statement` | `<段落名>#<n>`：段落の n 番目の文（1 から数え、入れ子の文も本文の順に数える） | `statement:PAYROLL//MAIN#3` |
@@ -758,6 +758,8 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
 ### テストにある COBOL
 
 インタープリターと Java 実行時のテストのソースには完全なプログラムが 120 本ある（Micro Focus 自由形式 95 本、固定形式 7 本、GnuCOBOL 18 本。ほかは断片を `format!` でつなぐ）。Pro*COBOL for Oracle には `apps/cobaltite-cli/tests/oracle` にサンプルが 35 本ある。合わせて 155 本である。各フォルダの全体の実行と `--base` の実行にクラッシュもエラーもなかった：何も変わっていなければ解析する単位は 0、プログラム 1 本が変わればその単位だけである。不明の理由は文書にあるものだけだった：`not-found` は CALL するプログラムがどの単位にもないか、CALL するデータ項目の値がそのような名前であること、`assign` はデータ項目への ASSIGN、`call-target` は値の分からないデータ項目の CALL、それに見つからなかった copybook（テストが実行時に自分で書くもの）。EXECUTE IMMEDIATE や PREPARE のリテラル SQL 文字列は今は静的な SQL として解析され、その表と列に `READS` と `WRITES` がある。
+
+`format!` で組み立てるプログラムは `tools/analyze-test-sources.sh` が解析する：[テストのプログラム](ai-loop.md#テストのプログラム2026-12-23)を参照。
 
 下の表は形式 2 で測ったものである。
 
