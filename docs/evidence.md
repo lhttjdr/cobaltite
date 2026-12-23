@@ -2848,3 +2848,26 @@ At a database in JA16SJIS with NLS_LANG in JA16SJIS, Oracle keeps every byte, al
 - The characters which JDBC gets are those of `sql/nls.rs`, which were taken by UTL_I18N: CP932 and JA16SJIS agree on all codes tested but X'8160'.
 - The defect: the server drops a first byte of JA16SJIS at the end of a text when it converts to UTF-8, and gives NULL for one alone. Java cannot see it in the value it gets, so `invalid-4182` and `invalid-82` are in `JAVA_NOT_YET` of tests/oracle_sjis.rs until a way is decided (T0328).
 - Tests: `two_codes_of_one_character_in_ja16sjis` and `jdbc_gets_what_the_server_converts_guid_b53ef51c` (apps/cobaltite-cli tests/oracle_sjis.rs).
+
+<a id="ja16sjis-first-byte"></a>
+
+## Pro\*COBOL: a first byte of JA16SJIS without its second (T0335, 2026-12-23)
+
+Oracle converts a first byte of JA16SJIS which has no second byte by one rule for all 55 first bytes: before a byte which cannot follow it both are one U+FFFD, at the end of the text it is dropped, alone the text is NULL. `sql/nls.rs` does the same, but refuses one alone and one before blanks at the end.
+
+- Searched first: the Database Globalization Support Guide 19 says nothing of bytes which are no character of a multibyte set, and Oracle "does not document individual code page layouts" (GUID-344E34CA). `sql/nls.rs` took the mappings with UTL_I18N (T0251), which gives an error for a first byte at the end, so it refused it as not known.
+- T0328 measured the conversion of the server to UTF-8 for the JDBC thin driver at the database in JA16SJIS (Table 7-6, GUID-B53EF51C): X'4182' is A, X'82' NULL, X'8220' one U+FFFD ([above](#ja16sjis-round-trip)).
+- Measured here what Pro\*COBOL gets: OCI with NLS_LANG in JA16SJIS sends host variables to Oracle AI Database Free 23.26.4 in AL32UTF8 (port 1521 of `tools/oracle-db.sh`), and the stored bytes are read with RAWTOHEX (tests/oracle `sjisend`, `sjislead`, `sjiscut`):
+
+| Bytes of the host variable | Stored | For |
+| --- | --- | --- |
+| X'41' and a first byte | 41 | each of the 55 first bytes |
+| a first byte, a byte X'00' to X'3F', X'7F', X'FD' to X'FF', and A | EFBFBD41 | all 3740 (55 × 68) |
+| X'85', X'86', X'EB', X'EC' or X'EF', which are no character of their own, such a byte, and A | EFBFBD, the byte (EFBFBD for X'FD' to X'FF'), 41 | all 340 |
+| X'82' in `PIC X(1)` | NULL | |
+| X'8220' in `PIC X(2)` | NULL: the blank is taken away first (PICX=VARCHAR2, 10.2, 14-25), then X'82' is dropped | |
+| X'82A082' | E38182 | also from a block of PL/SQL |
+
+- Refused in `sql/nls.rs`, with these measurements in the message: a first byte alone, which a database of the set of NLS_LANG keeps (GUID-372A5104) while there is no character before it to tell which bytes change; and one before blanks at the end, as Pro\*COBOL takes the blanks of `PIC X` away before it sends, and Cobaltite reads the characters first (`host_text` of sql.rs), so that the two rules would give U+FFFD where Oracle has NULL.
+- Not measured: JA16EUC, which stays refused (GUID-344E34CA); the interpreter of PL/SQL refuses U+FFFD in any text (sql/interpreted.rs), so `sjislead` runs only with the database.
+- Tests: `a_first_byte_without_its_second_t0335` (sql/nls.rs); tests/oracle `sjisend` with `sjisend.interpreter`, `sjislead`, `sjiscut`.

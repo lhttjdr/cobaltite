@@ -20,10 +20,14 @@
 //!   rows of NEC (X'AD') and IBM (X'F9' to X'FC').
 //! - Bytes which are no character are U+FFFD: a lone byte (and a first byte of a row which has
 //!   none, of Shift-JIS) for itself, two bytes of a code which has none for both.
+//! - A first byte of Shift-JIS before a byte which cannot follow it is U+FFFD with that byte, and
+//!   at the end of the text it is dropped, as Oracle converts them, measured through OCI for
+//!   every first byte (`sjis_lead_without_trail`, T0335); refused alone and before blanks at the
+//!   end, where what Pro*COBOL sends depends on more than the bytes.
 //! - Refused: X'EAA5' to X'EAFC' of Shift-JIS, which are no character, but for some of which
 //!   Oracle gives characters which are no mapping, and the characters which it puts as those
-//!   ([`GARBLED_SJIS`]); and, as for no character set it is known, a first byte at the end of the
-//!   text, or before a byte which cannot follow it.
+//!   ([`GARBLED_SJIS`]); and bytes of EUC which are not one code (a first byte at the end, or
+//!   before a byte which cannot follow it), which were not measured.
 //! - A character goes to its code, and some more to that of a character like them, such as
 //!   U+00A5 and U+301C to X'5C' and X'8160' of JA16SJISTILDE, and U+00C0 to X'41' (the tables
 //!   [`ONE_WAY_SJIS`] and so on); any other to the replacement character, X'8148' and X'A1A9'.
@@ -191,6 +195,49 @@ impl Charset {
     }
 }
 
+/// How Oracle converts a first byte of JA16SJIS where it cannot start a character, measured
+/// through OCI with NLS_LANG in JA16SJIS and a database in AL32UTF8 for each of the 55 first
+/// bytes (X'81' to X'9F' and X'E0' to X'FC' but X'85', X'86', X'EB', X'EC' and X'EF'; tests/oracle
+/// `sjislead`, `sjiscut`, T0335), and through the conversion of the server to UTF-8 for JDBC
+/// (Database Globalization Support Guide 19, Table 7-6, GUID-B53EF51C; tests/oracle_sjis.rs):
+/// - before a byte which cannot follow it (X'00' to X'3F', X'7F', X'FD' to X'FF'), both bytes are
+///   one U+FFFD (X'822041' is U+FFFD A);
+/// - at the end of the text it is dropped (X'4182' is A), and alone it is no character, so that
+///   the text is NULL; refused here, as a database in the character set of NLS_LANG keeps it
+///   (GUID-372A5104), and there is no character before it to tell which bytes change
+///   ([`Charset::first_changed`]);
+/// - before blanks at the end: refused, as which of the two applies depends on the blanks, which
+///   Pro*COBOL takes away from PIC X before (PICX=VARCHAR2, Programmer's Guide 10.2, 14-25:
+///   X'8220' from PIC X(2) is NULL), while Cobaltite reads the characters first.
+fn sjis_lead_without_trail(bytes: &[u8], at: usize) -> Result<Option<usize>, String> {
+    let lead = bytes[at];
+    match bytes.get(at + 1) {
+        None if at == 0 => Err(format!(
+            "the byte X'{lead:02X}' is a first byte of a character alone, which Oracle converts to no character, so that the text is NULL \
+             ({ORACLE_FREE}), while a database in this character set keeps it as it is (Database Globalization Support Guide 19, \
+             GUID-372A5104)"
+        )),
+        None => Ok(None),
+        Some(_) if bytes[at + 1..].iter().all(|&b| b == b' ') => Err(format!(
+            "the bytes X'{}' are a first byte of a character before blanks at the end, which Oracle converts with the first blank to U+FFFD, \
+             but drops where the blanks are taken away first, as Pro*COBOL does with PIC X (PICX=VARCHAR2, Pro*COBOL Programmer's Guide \
+             10.2, 14-25) ({ORACLE_FREE}), while Cobaltite reads the characters before it takes the blanks away",
+            hex(&bytes[at..])
+        )),
+        Some(_) => Ok(Some(2)),
+    }
+}
+
+/// The length of what Oracle converts as one at the start of `bytes`, which is not empty, of
+/// JA16SJIS: a first byte and the next one, whatever it is ([`sjis_lead_without_trail`]), and one
+/// byte otherwise.
+fn sjis_unit(bytes: &[u8]) -> usize {
+    match bytes[0] {
+        0x00..=0x80 | 0xA0..=0xDF | 0xFD..=0xFF | 0x85 | 0x86 | 0xEB | 0xEC | 0xEF => 1,
+        _ => bytes.len().min(2),
+    }
+}
+
 fn decode_sjis(tilde: bool, bytes: &[u8]) -> Result<String, String> {
     let mut out = String::new();
     let mut at = 0;
@@ -203,7 +250,15 @@ fn decode_sjis(tilde: bool, bytes: &[u8]) -> Result<String, String> {
             _ => {
                 let pair = match bytes.get(at + 1) {
                     Some(&t @ (0x40..=0x7E | 0x80..=0xFC)) => [b, t],
-                    _ => return Err(not_known(&bytes[at..(at + 2).min(bytes.len())])),
+                    _ => match sjis_lead_without_trail(bytes, at)? {
+                        // Dropped at the end.
+                        None => break,
+                        Some(n) => {
+                            out.push('\u{FFFD}');
+                            at += n;
+                            continue;
+                        }
+                    },
                 };
                 if GARBLED_SJIS.contains(&u16::from_be_bytes(pair)) {
                     return Err(garbled(&pair));
@@ -327,21 +382,34 @@ impl Charset {
     /// The first code of `bytes` which does not come back as it is from the character which this
     /// set reads it as: the code, the character, and what that becomes (`None` if it is refused).
     /// `None` if all do, or if the bytes are no text of the set (which is refused before).
+    ///
+    /// A first byte of JA16SJIS which Oracle drops at the end of the text ([`sjis_lead_without_trail`])
+    /// does not come back either: it is given with the code before it, which the set reads as the
+    /// character before it (X'4182' as A, which comes back as X'41').
     pub(crate) fn first_changed(self, bytes: &[u8]) -> Option<(Vec<u8>, char, Option<Vec<u8>>)> {
         let text = self.decode(bytes).ok()?;
         let mut at = 0;
+        let mut last = None;
         for c in text.chars() {
             let back = self.encode_char(c).ok();
             if let Some(b) = back.as_ref().filter(|b| bytes[at..].starts_with(b)) {
-                at += b.len();
+                let n = b.len();
+                last = Some((at, c, back));
+                at += n;
                 continue;
             }
-            // The code of the character: the shortest bytes from here which are read as it alone.
+            // The code of the character: what Shift-JIS converts as one, or the shortest bytes
+            // from here which are read as it alone.
             let rest = bytes.len() - at;
-            let n = (1..=rest.min(4)).find(|&n| self.decode(&bytes[at..at + n]).is_ok_and(|t| t.chars().eq(std::iter::once(c)))).unwrap_or(1);
+            let n = match self {
+                Charset::ShiftJis { .. } => sjis_unit(&bytes[at..]),
+                _ => (1..=rest.min(4)).find(|&n| self.decode(&bytes[at..at + n]).is_ok_and(|t| t.chars().eq(std::iter::once(c)))).unwrap_or(1),
+            };
             return Some((bytes[at..at + n].to_vec(), c, back));
         }
-        None
+        // `decode` refuses a first byte alone, so that there is a character before a dropped one.
+        let (start, c, back) = last.filter(|_| at < bytes.len())?;
+        Some((bytes[start..].to_vec(), c, back))
     }
 
     /// The codes which this set reads as `c`, if it has more than one (vendor codes of the same
@@ -494,10 +562,14 @@ fn no(bytes: &[u8]) -> String {
     format!("the bytes X'{}' are no character of it", hex(bytes))
 }
 
+/// Bytes of JA16EUC which are no character and not one code of it, for which what Oracle does
+/// was not measured: Oracle does not document the layout of its character sets (Database
+/// Globalization Support Guide 19, "Character Sets", GUID-344E34CA), and the measurement of
+/// JA16SJIS (`sjis_lead_without_trail`) was made at a database of that set.
 fn not_known(bytes: &[u8]) -> String {
     format!(
-        "the bytes X'{}' are no character of it, and it is not known what Oracle takes for them ({ORACLE_FREE} gives U+FFFD for other \
-         bytes which are none, but an error for a first byte at the end)",
+        "the bytes X'{}' are no character of it, and it is not known what Oracle takes for them: Oracle does not document the layout of \
+         its character sets (Database Globalization Support Guide 19, GUID-344E34CA), and {ORACLE_FREE} was measured for JA16SJIS only",
         hex(bytes)
     )
 }
@@ -859,10 +931,10 @@ mod tests {
             assert_eq!(decoded(s, b"\x85\x40\x86\xB1"), "\u{FFFD}@\u{FFFD}\u{FF71}");
             assert_eq!(decoded(s, b"\x81\xAD\xFC\x80"), "\u{FFFD}\u{FFFD}");
             assert_eq!(decoded(e, b"\xA9\xA1\x8F\xA1\xA1"), "\u{FFFD}\u{FFFD}");
-            // Where Oracle gives an error, or it is not known what it does, refused.
-            assert!(s.decode(b"A\x82").unwrap_err().contains("X'82' are no character of it, and it is not known"));
-            assert!(s.decode(b"\x82\x20").unwrap_err().contains("X'8220' are no character"));
+            // Where it is not known what Oracle does, refused (GUID-344E34CA): JA16EUC was not
+            // measured; for Shift-JIS see `a_first_byte_without_its_second_t0335`.
             assert!(e.decode(b"\xA4").unwrap_err().contains("X'A4' are no character"));
+            assert!(e.decode(b"\xA4").unwrap_err().contains("GUID-344E34CA"));
             assert!(e.decode(b"\x8E\xE0").unwrap_err().contains("X'8EE0' are no character"));
             assert!(e.decode(b"\x80").unwrap_err().contains("X'80' are no character"));
             // X'EAA5' to X'EAFC', for some of which Oracle gives characters which are no mapping
@@ -873,6 +945,47 @@ mod tests {
             assert_eq!(s.encode("\u{4953}"), Err('\u{4953}'));
             assert_eq!(s.encode("\u{EA}"), Err('\u{EA}'));
             assert_eq!(e.encode("\u{EA}"), Ok(b"\x8F\xAB\xB4".to_vec()));
+        }
+    }
+
+    /// A first byte of JA16SJIS without a second, as Oracle AI Database Free 23.26.4 converts it
+    /// from a host variable through OCI to AL32UTF8 for each of the 55 first bytes (tests/oracle
+    /// `sjislead` and `sjiscut`), and on the server to UTF-8 for JDBC (Database Globalization
+    /// Support Guide 19, Table 7-6, GUID-B53EF51C; `jdbc_gets_what_the_server_converts_guid_b53ef51c`):
+    /// before a byte which cannot follow it one U+FFFD for both, at the end dropped.
+    #[test]
+    fn a_first_byte_without_its_second_t0335() {
+        let leads = || (0x81..=0x9Fu8).chain(0xE0..=0xFC).filter(|b| ![0x85, 0x86, 0xEB, 0xEC, 0xEF].contains(b));
+        assert_eq!(leads().count(), 55);
+        for s in [sjis(false), sjis(true)] {
+            for lead in leads() {
+                assert_eq!(decoded(s, &[b'A', lead]), "A", "X'41{lead:02X}'");
+                for trail in (0x00..=0x3Fu8).chain([0x7F, 0xFD, 0xFE, 0xFF]) {
+                    assert_eq!(decoded(s, &[lead, trail, b'A']), "\u{FFFD}A", "X'{lead:02X}{trail:02X}41'");
+                }
+                // Alone, the text is NULL, which a database of the set does not make of it.
+                assert!(s.decode(&[lead]).unwrap_err().contains("a first byte of a character alone, which Oracle converts to no character"));
+            }
+            // X'85' and the like are U+FFFD of their own, the byte after them too.
+            assert_eq!(decoded(s, b"\x85\x20A"), "\u{FFFD} A");
+            assert_eq!(decoded(s, b"A\x85"), "A\u{FFFD}");
+            assert_eq!(decoded(s, b"\x82\xA0\x82"), "\u{3042}");
+            assert_eq!(decoded(s, b"\x82\x20\x20A"), "\u{FFFD} A");
+            // Before blanks at the end: Pro*COBOL takes them away from PIC X first (PICX=VARCHAR2,
+            // 14-25), and X'8220' of PIC X(2) is NULL, while X'822041' is U+FFFD A.
+            let e = s.decode(b"A\x82\x20\x20").unwrap_err();
+            assert!(e.starts_with("the bytes X'822020' are a first byte of a character before blanks at the end") && e.contains("14-25"), "{e}");
+            // What would not come back as it is: the dropped byte with the code before it, the
+            // pair with U+FFFD.
+            assert_eq!(s.first_changed(b"A\x82"), Some((b"A\x82".to_vec(), 'A', Some(b"A".to_vec()))));
+            assert_eq!(s.first_changed(b"\x82\xA0\x82"), Some((b"\x82\xA0\x82".to_vec(), '\u{3042}', Some(b"\x82\xA0".to_vec()))));
+            assert_eq!(s.first_changed(b"A\x82\x0AB"), Some((b"\x82\x0A".to_vec(), '\u{FFFD}', Some(b"\x81\x48".to_vec()))));
+            assert_eq!(s.first_changed(b"A\x82\x41"), Some((b"\x82\x41".to_vec(), '\u{FFFD}', Some(b"\x81\x48".to_vec()))));
+            assert_eq!(s.first_changed(b"A\x82\xA0"), None);
+            // A text of a statement keeps its codes: no first byte without its second.
+            assert!(s.decode_coded(b"A\x82", "Q").is_err());
+            assert!(s.decode_coded(b"\x82\x0AA", "Q").is_err());
+            assert_eq!(s.decode_shown(b"\x82\x0AA"), "\u{FFFD}\nA");
         }
     }
 

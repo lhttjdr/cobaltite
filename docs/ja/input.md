@@ -1048,7 +1048,12 @@ Globalization Support Guide は日本語の文字セットの対応表を示し�
 - JA16SJISTILDE は Windows の Shift_JIS で、NEC と IBM の拡張文字、利用者定義文字（X'F040' から X'F9FC'、U+E000 から U+E757）を持ちます。JA16SJIS も同じですが、X'8160' が U+FF5E ではなく U+301C です。
 - JA16EUC は JIS X 0208、半角カタカナ、JIS X 0212 を持ち、X'A1C1' は U+301C（JA16EUCTILDE では U+FF5E）、X'A1C2' は U+2016、X'A1DD' は U+2212 で、NEC と IBM の行はありません。
 - 文字はそのコードになり、いくつかの文字は Oracle と同じく似た文字のコードになります（U+FF5E と U+301C はどちらも X'8160'、U+2016 は X'8161'、U+00A5 は X'5C'、U+00C0 は X'41'）。それ以外の文字は代替文字 X'8148' または X'A1A9' になります。文字でないバイトは U+FFFD になります。
-- 次のものは拒否します：Shift_JIS の X'EAA5' から X'EAFC'（その一部に対して Oracle Free は対応ではない文字を返します）と、Oracle Free がそれらのバイトにする文字（U+00EA など）、そしてテキスト末尾の第 1 バイトや、後に続けられないバイトの前の第 1 バイト（Oracle がエラーにするか、試していないもの）です。
+- 次のものは拒否します：Shift_JIS の X'EAA5' から X'EAFC'（その一部に対して Oracle Free は対応ではない文字を返します）と、Oracle Free がそれらのバイトにする文字（U+00EA など）、そして JA16EUC で 1 つのコードにならないバイトです。後者は測っていません。Oracle は文字セットのコード配置を公開していないためです（GUID-344E34CA）。
+- 第 2 バイトのない JA16SJIS の第 1 バイトは、Oracle が変換するとおりに扱います。NLS_LANG が JA16SJIS、データベースが AL32UTF8 のときに OCI 経由で 55 個すべての第 1 バイトについて測ったもので、サーバーが JDBC 向けに UTF-8 へ変換するときも同じです（GUID-B53EF51C）。PL/SQL インタプリタと記述ファイルの応答が受け取るのはこのテキストです。NLS_LANG と同じ文字セットのデータベースではバイトがそのまま残るため、そこで PL/SQL インタプリタを使うとこのテキストは拒否します（GUID-372A5104）。
+  - 後に続けられないバイト（X'00' から X'3F'、X'7F'、X'FD' から X'FF'）の前では、2 バイトで 1 つの U+FFFD になります：X'822041' は U+FFFD A です。
+  - テキストの末尾では落とされます：X'4182' は A です。
+  - 拒否：単独の第 1 バイト（Oracle は NULL にしますが、NLS_LANG の文字セットのデータベースは保持します）と、末尾の空白の前の第 1 バイトです。Pro\*COBOL は `PIC X` の空白を先に取り除きます（PICX=VARCHAR2、10.2、14-25；`PIC X(2)` の X'8220' は NULL）が、Cobaltite は先に文字を読むためです。
+  - テスト：`a_first_byte_without_its_second_t0335`（sql/nls.rs）、tests/oracle の `sjisend`（PL/SQL インタプリタでも）、`sjislead`、`sjiscut`（[根拠](evidence.md#ja16sjis-first-byte)）。
 - データベースと NLS_LANG がどちらも JA16SJIS のとき、Shift-JIS の表ごとに違うコード（X'8160'、X'815F'、X'817C'、X'8191'、X'8192'、X'81CA'）、利用者定義文字 X'F040' と X'F9FC'、文字でないバイトは、SQL で入れてもホスト変数から入れても、取り出すと `run` とコンパイルしたプログラムでは元のバイトのままで、データベースが保存するとおりです（GUID-372A5104）。Java はここで X'81CA' と文字でないバイトを拒否し、テキスト末尾の第 1 バイトはまだ見えません。サーバーが JDBC ドライバ向けに UTF-8 へ変換するときに落とすためです（GUID-B53EF51C）。テスト：tests/oracle-sjis の `round-*` と `invalid-*`、`jdbc_gets_what_the_server_converts_guid_b53ef51c`（[根拠](evidence.md#ja16sjis-round-trip)）。
 
 #### セッションの言語と地域
