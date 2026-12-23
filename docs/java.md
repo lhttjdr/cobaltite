@@ -463,6 +463,34 @@ Names of programs, entry points, methods and files are read in the encoding of t
   offset 0 are no character of EUC-JP, the encoding in which the source is read`.
 - `Cobol.Objects` keeps the names of methods as the characters of their UTF-8, a byte each, and compares
   them in the case of ASCII letters only, as the interpreter does.
+- Messages which name a method or entry point show its characters, read strictly from those bytes, so that they are
+  the interpreter's text byte for byte: `does not understand "出金"`, and the messages of a Callback or entryCallback
+  (`"invoke" of an entryCallback for "未定"`). The test `messages_show_japanese_method_names_clcalb06` compares them
+  in Shift_JIS and EUC-JP.
+- Messages which name a data-name or the file of a class show its characters too, byte for byte as the
+  interpreter's: an argument of INVOKE (`"becomes" with 依存`), the item after RETURNING of INVOKE and of a
+  Callback, the parameter BY VALUE and the item after RETURNING of the method a Callback calls, and the class
+  `口座` (`an object of 口座 does not understand "出金"`).
+  - The translator writes data-names into the Java source as their characters (`\uXXXX`).
+  - The file of a class stays the characters of its UTF-8, a byte each, as CALL of a class extension compares it;
+    messages read it strictly.
+  - The test `messages_show_japanese_data_and_class_names_hrlhlhdbcs01s007` compares them in Shift_JIS and EUC-JP.
+- The messages of statements and of checks at run time show data-names as their characters as well: pointers
+  (`指標 would point outside the record which it points into`), CALL through a pointer
+  (`the program in 手続 is called, but it is NULL`), INSPECT of a signed number, the checks of bytes which are not
+  known or undefined, STRING and UNSTRING, the routines of unit tests, and refusals with a file or program name.
+  - Names which are also compared stay the bytes of their UTF-8: the keys of EXTERNAL records and files, the
+    program which owns undefined bytes, and SQL parameter names.
+  - The class library compares the name in CLASS-ID with the file of the class (`className`, `display`) as
+    characters in lower case, as the interpreter does; Java lowered the bytes of their UTF-8, which changed
+    X'C0' to X'DE' too (the Greek `Α` of a class `口座Α`).
+  - The tests `messages_of_statements_show_japanese_data_names_hrlhlhdbcs01s007` and
+    `class_names_for_people_are_compared_as_characters_clbase06` compare them in Shift_JIS and EUC-JP.
+  - What the class library gives the program, the names of classes (`className`, `description`, `display`,
+    `Name`) and the message of `whatdidntIUnderstand`, is in the encoding of the source, not UTF-8, as in the
+    interpreter: `bytesForPeople` encodes the characters as `text_in_encoding` of cobaltite-runtime does (no JIS
+    X 0212 in EUC-JP) and refuses a character of no single code with its message (test
+    `class_names_in_the_encoding_of_the_source_clbase06`).
 - On UNIX a file name beyond ASCII goes to the file system as the bytes of the program. Java gives a path
   only as characters, which the JVM makes bytes in its encoding of file names (`sun.jnu.encoding`).
   After the filename mapping, `CobolFile` checks each part of the name which goes to the file system as it

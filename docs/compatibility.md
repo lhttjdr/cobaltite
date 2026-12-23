@@ -2459,6 +2459,14 @@ Of Base for an object, with the name of its class in lower case, as "checkaccoun
 - `description`, "an instance of the class checkaccount" in a CharacterArray (clbase0j, 17.4.1);
 - `display`, which displays that description (clbase0m).
 
+In a source read in Shift_JIS, EUC-JP or another encoding, the class library gives these names in that encoding, as the program has all its names, not as their UTF-8: `口座α` for the file "口座Α" is X'8CFB8DC083BF' in Shift_JIS and X'B8FDBAC2A6C1' in EUC-JP.
+
+- The same holds for `Name` of Behavior (clbeha0i), `displayRecursion`, the description of a class object, what the system exception handler displays, and the message which `whatdidntIUnderstand` gives (clbase25).
+- A name in lower case with a character which the encoding does not have, or has more than one code for, is refused, as which bytes the program gets is not known: `å`, the file "Å" (the angstrom sign U+212B) in lower case, in Shift_JIS and EUC-JP.
+- A user-defined character (gaiji) of Shift_JIS, X'F040' to X'F9FC', which is read as U+E000 to U+E757, goes back to its one code (the mapping of CP932), here as in every place where characters of the source are made bytes again (`encode_with` of cobaltite-core).
+- `whatdidntIUnderstand` checks the message for upper case letters on its characters, so `飛ぶα` is given back (clbase25).
+- Tests: `run_time_names_class_names_in_the_encoding_of_the_source_clbase06`, `class-names-shift-jis-mf` and `class-names-euc-jp-mf` compiled, and `class_names_in_the_encoding_of_the_source_clbase06` in Java.
+
 `respondsTo` of Behavior (clbeha0m): whether the class object has a method of the name in a CharacterArray, of its class, one it inherits from, Behavior or Base, in any case and without spaces at its end, as for `INVOKE`; 1 or 0. The page says "Return true if this class responds to the message lnkMessage" (clbeha0m of Server Express 2.0 and 4.0 SP2), while the source of Behavior in Personal COBOL for Windows 1.1 sends `implements` to the class and each class it inherits from, which asks about the methods of their instances. As the two disagree, the page is followed, so a method only of the instances gives 0 (test `micro_focus_character_array`).
 
 Other methods of Base and Behavior, as their pages tell:

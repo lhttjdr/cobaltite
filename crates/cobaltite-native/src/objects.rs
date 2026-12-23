@@ -750,17 +750,20 @@ impl Ctx {
             "Name" => {
                 no_arguments(self, method);
                 let name = self.name_for_people(method, class);
-                self.give_characters(program, method, given, name);
+                let bytes = self.in_source(method, &name);
+                self.give_characters(program, method, given, bytes);
             }
             "className" if !is_class => {
                 no_arguments(self, method);
                 let name = self.name_for_people(method, class);
-                self.give_characters(program, method, given, name);
+                let bytes = self.in_source(method, &name);
+                self.give_characters(program, method, given, bytes);
             }
             "description" => {
                 no_arguments(self, method);
                 let name = self.name_for_people(method, class);
-                self.give_characters(program, method, given, library::description_of(&name, is_class));
+                let bytes = self.in_source(method, &library::description_of(&name, is_class));
+                self.give_characters(program, method, given, bytes);
             }
             // "display" and "displayRecursion", "size" and "sizeInBytes", "implements",
             // "CompatibilityError", "malloc" and "dealloc", as in the interpreter.
@@ -773,7 +776,8 @@ impl Ctx {
                 let name = self.name_for_people(method, class);
                 let description = library::description_of(&name, is_class);
                 let text = if method == "display" { description } else { library::recursion_of(&description) };
-                self.write_out(program, text.as_bytes());
+                let bytes = self.in_source(method, &text);
+                self.write_out(program, &bytes);
             }
             "size" | "sizeInBytes" => {
                 no_arguments(self, method);
@@ -845,7 +849,10 @@ impl Ctx {
                 no_arguments(self, method);
                 let running = self.objects.not_understood.last().filter(|n| n.1 == object).map(|n| n.2.clone());
                 match cobaltite_runtime::objects::not_understood(running.as_deref()) {
-                    Ok(message) => self.give_characters(program, method, given, message),
+                    Ok(message) => {
+                        let bytes = self.in_source(method, &message);
+                        self.give_characters(program, method, given, bytes);
+                    }
                     Err(text) => self.fail(&text),
                 }
             }
@@ -946,8 +953,8 @@ impl Ctx {
     }
 
     /// A new CharacterArray with these characters.
-    fn give_characters(&mut self, program: usize, method: &str, given: &Given, text: String) {
-        let made = library::Make::new_library(self, Library::Characters(text.into_bytes(), Text::CharacterArray), false);
+    fn give_characters(&mut self, program: usize, method: &str, given: &Given, characters: Vec<u8>) {
+        let made = library::Make::new_library(self, Library::Characters(characters, Text::CharacterArray), false);
         self.give_object(program, method, given, Some(made));
     }
 
@@ -980,6 +987,13 @@ impl Ctx {
             ));
         }
         name
+    }
+
+    /// The bytes of a text with a name which the class library gives the program, in the encoding of the source, as the
+    /// interpreter's `in_source`.
+    fn in_source(&mut self, method: &str, text: &str) -> Vec<u8> {
+        let encoding = self.meta.source_encoding.as_deref();
+        library::text_in_encoding(method, cobaltite_core::util::encode_with(text, encoding), encoding).unwrap_or_else(|why| self.fail(&why))
     }
 }
 

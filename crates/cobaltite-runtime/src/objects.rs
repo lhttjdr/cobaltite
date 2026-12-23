@@ -991,6 +991,26 @@ pub fn dealloc_refused(name: &str) -> String {
     format!("\"dealloc\" with {name}, which does not have the address of memory which \"malloc\" gave: \"This memory must have been allocated using malloc method\" (clbase0f)")
 }
 
+/// [MF] The bytes of a text which the class library gives the program with a name in it: the name
+/// of a class ("Name" of Behavior, clbeha0i; "className" of Base, clbase06), a description with it
+/// ("description", clbase0j; "display", clbase0m, 17.4.1; the system exception handler) or the name of a
+/// message ("whatdidntIUnderstand", clbase25). The name is that of the literal in CLASS-CONTROL
+/// (11.2) or of INVOKE, which the program has in the encoding of its source, as all its names
+/// (T0261), so the text is given in that encoding, not as UTF-8. A character which the encoding
+/// does not have, or has more than one code for (U+7E8A is X'ED40' and X'FA5C' of Shift_JIS), is
+/// refused, as which bytes the program gets is not known: a name in lower case can have one, as
+/// å for the file "Å". `encoded` is what `encode_with` of cobaltite-core makes of the text, and `method` the method
+/// of the class library which gives it.
+pub fn text_in_encoding(method: &str, encoded: Result<Vec<u8>, char>, encoding: Option<&str>) -> Result<Vec<u8>, String> {
+    encoded.map_err(|c| {
+        format!(
+            "not supported: {method:?} of the class library gives a name with the character {c} (U+{:04X}), for which {}, the encoding in which the source is read, has no single sequence of bytes",
+            u32::from(c),
+            encoding.unwrap_or("UTF-8")
+        )
+    })
+}
+
 /// [MF] The description of an object (clbase0j): "an instance of the class checkaccount" for an
 /// object of CheckAccount (17.4.1), and for a class object "Description" of Behavior, which overrides
 /// "description" of Base, as names of methods have no case: "the class " and the name of the class

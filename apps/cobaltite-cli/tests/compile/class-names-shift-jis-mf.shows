@@ -1,0 +1,2 @@
+not supported: "className" of the class library gives a name with the character å (U+00E5), for which Shift_JIS, the encoding in which the source is read, has no single sequence of bytes
+!NOT HERE

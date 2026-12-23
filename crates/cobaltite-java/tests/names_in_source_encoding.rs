@@ -379,6 +379,221 @@ fn environment_values_with_bytes_of_no_character_are_refused_bkfhfhnameu002() {
     assert!(shown.contains(expected) && shown.contains("has bytes which are no character of UTF-8"), "{shown}");
 }
 
+/// [MF] Messages of the class library which name a method or entry point show its characters, as the interpreter's do,
+/// not the bytes of its UTF-8 which `Cobol.Objects` keeps (T0294): a Japanese method which Account does not have stops
+/// the run, as Base does not understand it (11.3.1); a Callback (clcalb06) and an entryCallback (clentr09) whose
+/// Japanese message is no method or program of the run are refused. In Shift_JIS and EUC-JP, compared byte for byte.
+#[test]
+fn messages_show_japanese_method_names_clcalb06() {
+    let data = "01 M PIC X(80) VALUE \"出金\".";
+    let class = account();
+    let cases = [
+        ("    INVOKE Account \"new\" RETURNING A\n    INVOKE A \"出金\"", "does not understand \"出金\", so Base stops the run"),
+        (
+            "    INVOKE Account \"new\" RETURNING A\n    INVOKE Callback \"new\" USING A M RETURNING C\n    INVOKE C \"invoke\"",
+            "not supported: \"invoke\" of a Callback with \"出金\", which an object of ",
+        ),
+        (
+            "    MOVE \"未定\" TO M\n    INVOKE entryCallback \"new\" USING M RETURNING C\n    INVOKE C \"invoke\"",
+            "not supported: \"invoke\" of an entryCallback for \"未定\", which is not a program of this run",
+        ),
+    ];
+    for encoding in ENCODINGS {
+        for (statements, expected) in cases {
+            let source = library_client(data, statements);
+            let shown = shown("names-messages", &[&source, &class], encoding);
+            assert!(shown.contains(expected), "{encoding}: {shown}");
+            check("names-messages", &[&source, &class], encoding);
+        }
+    }
+}
+
+/// The class 口座 (its file in CLASS-CONTROL, "OO Programming with Object COBOL" 11.2), whose objects have 入金, with
+/// a parameter BY VALUE, and 照会, which gives back a number; its items have Japanese data-names (HRLHLHDBCS01S007).
+fn japanese_account() -> String {
+    let method = |name: &str, data: &str, header: &str, statements: &str| {
+        format!("METHOD-ID. \"{name}\".\nDATA DIVISION.\nLINKAGE SECTION.\n{data}\nPROCEDURE DIVISION{header}.\n{statements}\n    EXIT METHOD.\nEND METHOD \"{name}\".\n")
+    };
+    format!(
+        "CLASS-ID. Account INHERITS FROM Base.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"口座\"\n    Base IS CLASS \"base\".\n\
+         OBJECT.\n{}{}END OBJECT.\nEND CLASS Account.\n",
+        method("入金", "01 金額 PIC S9(9) COMP-5.", " USING BY VALUE 金額", "    DISPLAY \"DEPOSIT\""),
+        method("照会", "01 残高 PIC S9(9) COMP-5.", " RETURNING 残高", "    MOVE 1 TO 残高"),
+    )
+}
+
+/// [MF] Messages which name data-names (HRLHLHDBCS01S007) and the file of a class show their characters, as the
+/// interpreter's do, not the bytes of their UTF-8 (T0304): an argument of INVOKE ("becomes" with null, clbase04),
+/// the item after RETURNING of INVOKE and of "invoke" of a Callback (clcalb06),
+/// the parameter BY VALUE of the method which a Callback calls, the item after RETURNING of that method, the
+/// class 口座, which does not understand a message (11.3.1), the class extension 追加 of 口座, which gets no messages
+/// (17.3), and the handler registered for the class object of 口座, which an object of its subclass 支店 does not get
+/// (20.2.2). In Shift_JIS and EUC-JP, compared byte for byte.
+#[test]
+fn messages_show_japanese_data_and_class_names_hrlhlhdbcs01s007() {
+    let data = "01 依存 OBJECT REFERENCE.\n01 結果 PIC 99 COMP-5.\n01 参照 OBJECT REFERENCE.\n01 預入額 PIC S9(9) COMP-5 VALUE 5.\n\
+                01 番号 PIC X(4) COMP-5 VALUE 7.\n01 Q OBJECT REFERENCE.\n01 M PIC X(80) VALUE \"入金\".";
+    let others = |head: &str, word: &str, file: &str| {
+        format!(
+            "CLASS-ID. {head}.\nOBJECT SECTION.\nCLASS-CONTROL.\n    {word} IS CLASS \"{file}\"\n    Account IS CLASS \"口座\"\n    Base IS CLASS \"base\".\n\
+             CLASS-OBJECT.\nEND CLASS-OBJECT.\nOBJECT.\nEND OBJECT.\nEND CLASS {word}.\n"
+        )
+    };
+    let classes = [japanese_account(), others("Extra EXTEND Account", "Extra", "追加"), others("Branch INHERITS FROM Account", "Branch", "支店")];
+    let made = "    INVOKE Account \"new\" RETURNING A\n";
+    let cases = [
+        (format!("{made}    INVOKE A \"becomes\" USING 依存"), "not supported: \"becomes\" with 依存, which is null"),
+        (format!("{made}    INVOKE A \"入金\" USING BY VALUE 預入額 RETURNING 結果"), "the method \"入金\" gives nothing back, but INVOKE has 結果 after RETURNING"),
+        (
+            format!("{made}    INVOKE Callback \"new\" USING A M RETURNING C\n    INVOKE C \"invoke\" USING 依存"),
+            "Callback passes the addresses of its parameters, but 入金 has the parameter 金額 BY VALUE",
+        ),
+        (
+            format!("{made}    MOVE \"照会\" TO M\n    INVOKE Callback \"new\" USING A M RETURNING C\n    INVOKE C \"invoke\" RETURNING 参照"),
+            "照会 gives back 残高, which is not described as 参照",
+        ),
+        (format!("{made}    INVOKE A \"出金\""), "an object of 口座 does not understand \"出金\", so Base stops the run"),
+        ("    INVOKE Extra \"new\" RETURNING B".to_string(), "\"new\" is sent to the class extension 追加, which gets no messages: its methods are those of 口座 (17.3)"),
+        (
+            "    SET Q TO Account\n    INVOKE Callback \"new\" USING Q M RETURNING C\n    INVOKE ExceptionManager \"register\" USING Q C\n\
+             \x20   INVOKE Branch \"new\" RETURNING B\n    INVOKE B \"raiseException\" USING 番号 RETURNING 参照"
+                .to_string(),
+            "not supported: an exception of an object of 支店 with an exception handler registered for the class object of 口座, which it inherits from",
+        ),
+    ];
+    let controls = "\"口座\"\n    Extra IS CLASS \"追加\"\n    Branch IS CLASS \"支店\"\n    ExceptionManager IS CLASS \"exptnmgr\"";
+    for encoding in ENCODINGS {
+        for (statements, expected) in &cases {
+            let source = library_client(data, statements).replace("\"account\"", controls);
+            let sources = [source.as_str(), classes[0].as_str(), classes[1].as_str(), classes[2].as_str()];
+            let shown = shown("names-data-messages", &sources, encoding);
+            assert!(shown.contains(expected), "{encoding}: {shown}");
+            check("names-data-messages", &sources, encoding);
+        }
+    }
+}
+
+/// [MF] Messages of statements which name a data-name (HRLHLHDBCS01S007) show its characters, as the interpreter's
+/// do, not the bytes of its UTF-8 (T0306): SET UP BY which would leave the record (HRLHLHPDFC03), CALL through a
+/// PROCEDURE-POINTER which is NULL (with the program SUB there to be called), and INSPECT REPLACING which would put a
+/// letter into a signed number. In Shift_JIS and EUC-JP, compared byte for byte.
+#[test]
+fn messages_of_statements_show_japanese_data_names_hrlhlhdbcs01s007() {
+    let main = |statements: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 記録.\n 05 前 PIC X(4) VALUE \"abcd\".\n 05 後 PIC X(4) VALUE \"efgh\".\n01 指標 USAGE POINTER.\n\
+             01 手続 USAGE PROCEDURE-POINTER.\n01 数値 PIC S9(3) VALUE 123.\n\
+             PROCEDURE DIVISION.\n{statements}\n    STOP RUN.\nEND PROGRAM MAIN.\n"
+        )
+    };
+    let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\n\
+               PROCEDURE DIVISION.\n    DISPLAY \"SUB\"\n    GOBACK.\nEND PROGRAM SUB.\n";
+    let cases = [
+        ("    SET 指標 TO ADDRESS OF 記録\n    SET 指標 UP BY 9", "指標 would point outside the record which it points into"),
+        ("    SET 手続 TO NULL\n    CALL 手続", "the program in 手続 is called, but it is NULL"),
+        ("    INSPECT 数値 REPLACING ALL \"1\" BY \"A\"", "数値 has a sign, and can only get digits from INSPECT"),
+    ];
+    for encoding in ENCODINGS {
+        for (statements, expected) in cases {
+            let source = main(statements);
+            let shown = shown("names-statement-messages", &[&source, sub], encoding);
+            assert!(shown.contains(expected), "{encoding}: {shown}");
+            check("names-statement-messages", &[&source, sub], encoding);
+        }
+    }
+}
+
+/// [MF] "className" (clbase06) and "display" (clbase0m, 17.4.1) of an object of the class 口座Α, whose file in CLASS-CONTROL is
+/// "口座α" (11.2): the two names are the same in lower case, as characters, so the class library gives the name, in
+/// Java as in the interpreter, whose `to_lowercase` lowers characters; Java lowered the bytes of their UTF-8, which
+/// made X'CE91' of Α X'EE91' (T0306). A class whose CLASS-ID is not its file is refused with the same message.
+#[test]
+fn class_names_for_people_are_compared_as_characters_clbase06() {
+    let class_of = |word: &str| {
+        format!(
+            "CLASS-ID. {word} INHERITS FROM Base.\nOBJECT SECTION.\nCLASS-CONTROL.\n    {word} IS CLASS \"口座α\"\n    Base IS CLASS \"base\".\n\
+             OBJECT.\nMETHOD-ID. \"入金\".\nPROCEDURE DIVISION.\n    EXIT METHOD.\nEND METHOD \"入金\".\nEND OBJECT.\nEND CLASS {word}.\n"
+        )
+    };
+    let client_of = |word: &str| {
+        format!(
+            "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    {word} IS CLASS \"口座α\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\nPROCEDURE DIVISION.\n\
+             \x20   INVOKE {word} \"new\" RETURNING A\n    INVOKE A \"display\"\n    DISPLAY \" \"\n\
+             \x20   INVOKE A \"className\" RETURNING T\n    INVOKE T \"display\"\n    DISPLAY \" \"\n    STOP RUN.\nEND PROGRAM Bank.\n"
+        )
+    };
+    for encoding in ENCODINGS {
+        let (source, class) = (client_of("口座Α"), class_of("口座Α"));
+        let text = shown("names-class-name", &[&source, &class], encoding);
+        assert!(text.starts_with("an instance of the class ") && !text.contains("not supported"), "{encoding}: {text}");
+        check("names-class-name", &[&source, &class], encoding);
+        let (source, class) = (client_of("口座"), class_of("口座"));
+        let text = shown("names-class-name-other", &[&source, &class], encoding);
+        assert!(text.contains("not supported: \"display\" of an object of ") && text.contains("whose file is \"口座α\""), "{encoding}: {text}");
+        check("names-class-name-other", &[&source, &class], encoding);
+    }
+}
+
+/// The class `word` whose file in CLASS-CONTROL is `file`, of `run_time_names_class_names_in_the_encoding_of_the_source_clbase06`
+/// of the interpreter.
+fn class_named(word: &str, file: &str) -> String {
+    format!(
+        "CLASS-ID. {word} INHERITS FROM Base.\nOBJECT SECTION.\nCLASS-CONTROL.\n    {word} IS CLASS \"{file}\"\n    Base IS CLASS \"base\".\n\
+         OBJECT.\nMETHOD-ID. \"doesNotUnderstand\".\nLOCAL-STORAGE SECTION.\n01 S OBJECT REFERENCE.\nPROCEDURE DIVISION.\n\
+         \x20   INVOKE SELF \"whatdidntIUnderstand\" RETURNING S\n    INVOKE S \"display\"\n    DISPLAY \" not understood\"\n    EXIT METHOD.\n\
+         END METHOD \"doesNotUnderstand\".\nEND OBJECT.\nEND CLASS {word}.\n"
+    )
+}
+
+/// The client of the classes 口座Α and Å of the same test.
+fn names_client(statements: &str) -> String {
+    format!(
+        "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    口座Α IS CLASS \"口座Α\"\n    Å IS CLASS \"Å\".\n\
+         DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\nPROCEDURE DIVISION.\n{statements}\n\
+         \x20   STOP RUN.\nEND PROGRAM Bank.\n"
+    )
+}
+
+/// [MF] "Name" of Behavior (clbeha0i of Server Express 4.0 SP2), "className" of Base (clbase06), "description"
+/// (clbase0j), "display" (clbase0m, 17.4.1) and "whatdidntIUnderstand" (clbase25) give the name in the encoding of the source,
+/// in Java as in the interpreter (`run_time_names_class_names_in_the_encoding_of_the_source_clbase06`): 口座α, the
+/// file "口座Α" (11.2) in lower case, is X'8CFB8DC083BF' in Shift_JIS, not its UTF-8, which both gave before (T0311).
+/// å, the file "Å" in lower case, which neither encoding has, is refused with the interpreter's message. The message
+/// 飛ぶα, with a lower case Greek letter, is no longer refused for upper case letters (clbase25): Java looked at the
+/// bytes of its UTF-8, of which X'CE' is Î. The gaiji X'F040' of Shift_JIS comes back as X'F040'.
+#[test]
+fn class_names_in_the_encoding_of_the_source_clbase06() {
+    let asked = "    INVOKE 口座Α \"new\" RETURNING A\n    INVOKE A \"display\"\n    DISPLAY \" \"\n    INVOKE A \"displayRecursion\"\n    DISPLAY \" \"\n\
+                 \x20   INVOKE A \"className\" RETURNING T\n    INVOKE T \"display\"\n    DISPLAY \" \"\n\
+                 \x20   INVOKE A \"description\" RETURNING T\n    INVOKE T \"display\"\n    DISPLAY \" \"\n\
+                 \x20   INVOKE 口座Α \"Name\" RETURNING T\n    INVOKE T \"display\"\n    DISPLAY \" \"\n\
+                 \x20   INVOKE 口座Α \"display\"\n    DISPLAY \" \"\n    INVOKE A \"飛ぶα\"";
+    let expected = "an instance of the class 口座α \n...recursive reference to an instance of the class 口座α... \n口座α \n\
+                    an instance of the class 口座α \n口座α \nthe class 口座α \n飛ぶα not understood\n";
+    let refusing = "    INVOKE Å \"new\" RETURNING A\n    DISPLAY \"MADE\"\n    INVOKE A \"className\" RETURNING T\n    DISPLAY \"NOT HERE\"";
+    for encoding in ENCODINGS {
+        let (client, account, eleven) = (names_client(asked), class_named("口座Α", "口座Α"), class_named("Å", "Å"));
+        // Java writes bytes, a character each.
+        let bytes: String = cobaltite_core::util::encode_with(expected, Some(encoding)).unwrap().into_iter().map(char::from).collect();
+        assert_eq!(shown("names-class-bytes", &[&client, &account, &eleven], encoding), bytes, "{encoding}");
+        check("names-class-bytes", &[&client, &account, &eleven], encoding);
+        let client = names_client(refusing);
+        let text = shown("names-class-refused", &[&client, &account, &eleven], encoding);
+        let refused = format!(
+            "not supported: \"className\" of the class library gives a name with the character å (U+00E5), for which {encoding}, the encoding in which the source is read, has no single sequence of bytes"
+        );
+        assert!(text.contains(&refused) && !text.contains("NOT HERE"), "{encoding}: {text}");
+        check("names-class-refused", &[&client, &account, &eleven], encoding);
+    }
+    // The user-defined character X'F040' of Shift_JIS (U+E000) goes back to X'F040', as in core's `encode_with`.
+    let (client, account, eleven) = (names_client("    INVOKE 口座Α \"new\" RETURNING A\n    INVOKE A \"外\u{E000}\""), class_named("口座Α", "口座Α"), class_named("Å", "Å"));
+    let expected: String = [&[0x8A, 0x4F, 0xF0, 0x40][..], b" not understood\n"].concat().into_iter().map(char::from).collect();
+    assert_eq!(shown("names-class-gaiji", &[&client, &account, &eleven], "Shift_JIS"), expected);
+    check("names-class-gaiji", &[&client, &account, &eleven], "Shift_JIS");
+}
+
 /// `Cobol.nameOf` reads as `decode_strict_with` of cobaltite-core, which is the WHATWG encoding
 /// standard of encoding_rs: the same characters, or the same bytes refused at the same offset, for
 /// every byte, every two bytes after one of Shift_JIS or EUC-JP which can begin a character, every

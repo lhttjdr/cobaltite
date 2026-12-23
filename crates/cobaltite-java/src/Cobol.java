@@ -4022,6 +4022,14 @@ final class Cobol {
                 this.parent = parent;
             }
 
+            /**
+             * The file, as its characters, for messages: {@link #name} is the characters of its UTF-8, a byte each, as the
+             * names of methods are, which CALL of a class extension compares (`register`).
+             */
+            String shown() {
+                return textOfUtf8(name);
+            }
+
             /** The data of the CLASS-OBJECT paragraph, as at first: null without one. */
             abstract Part newFactory();
 
@@ -4121,7 +4129,7 @@ final class Cobol {
 
             /** The class it is of, as messages tell it: the file of one of the class library. */
             String className() {
-                return library != null ? fileOf(library) : kind.name;
+                return library != null ? fileOf(library) : kind.shown();
             }
         }
 
@@ -4389,7 +4397,7 @@ final class Cobol {
                         Object m = methodOf(receiver, r, classes, called);
                         if (m == null) {
                             String what = r.isClass ? "the class object of" : "an object of";
-                            throw fail("not supported: the signal to " + q(called) + ", which " + what + " " + r.kind.name
+                            throw fail("not supported: the signal to " + q(called) + ", which " + what + " " + r.kind.shown()
                                     + " has no method of its own for, as no page tells whether it is then sent \"doesNotUnderstand\"");
                         }
                         Entered entered = (Entered) entered(r, m);
@@ -4503,7 +4511,7 @@ final class Cobol {
                 default:
                     why = "";
             }
-            return "not supported: the method \"" + method + "\" of " + of + " of the class library" + why;
+            return "not supported: the method " + q(method) + " of " + of + " of the class library" + why;
         }
 
         private static RuntimeException fail(String text) {
@@ -4685,10 +4693,10 @@ final class Cobol {
         private static int sizeIn(String method, Arg argument) {
             Long size = wordIn(argument);
             if (size == null) {
-                throw fail("the method \"" + method + "\" takes a size in PIC S9(9) COMP-5, but " + argument.name + " is not described so");
+                throw fail("the method " + q(method) + " takes a size in PIC S9(9) COMP-5, but " + argument.name + " is not described so");
             }
             if (size < 0) {
-                throw fail("the method \"" + method + "\" takes a size, but " + argument.name + " is " + size);
+                throw fail("the method " + q(method) + " takes a size, but " + argument.name + " is " + size);
             }
             return (int) (long) size;
         }
@@ -4696,7 +4704,7 @@ final class Cobol {
         private static long indexIn(String method, Arg argument) {
             Long index = wordIn(argument);
             if (index == null) {
-                throw fail("the method \"" + method + "\" takes an index in PIC S9(9) COMP-5, but " + argument.name + " is not described so");
+                throw fail("the method " + q(method) + " takes an index in PIC S9(9) COMP-5, but " + argument.name + " is not described so");
             }
             return index;
         }
@@ -4704,13 +4712,13 @@ final class Cobol {
         /** [MF] Characters at the start of the item after RETURNING, as `give_bytes` of cobaltite-runtime. */
         private static Object giveBytes(String method, int gives, String given, Area givenArea, byte[] bytes) {
             if (gives == GIVES_NOTHING) {
-                throw fail("the method \"" + method + "\" gives back the characters, but INVOKE has no RETURNING");
+                throw fail("the method " + q(method) + " gives back the characters, but INVOKE has no RETURNING");
             }
             if (givenArea == null) {
                 throw fail("not supported in Java: " + given + ", which is not an item, after RETURNING of a method of the class library");
             }
             if (givenArea.size < bytes.length) {
-                throw fail("\"" + method + "\" puts " + bytes.length + " characters into " + given + ", which has " + givenArea.size
+                throw fail(q(method) + " puts " + bytes.length + " characters into " + given + ", which has " + givenArea.size
                         + ", so it would write over what is after it");
             }
             givenArea.put(1, bytes.length, textOf(bytes));
@@ -4721,17 +4729,17 @@ final class Cobol {
         private static byte[] stringOf(String method, boolean isBytes, Arg argument) {
             String a = isBytes ? "a ByteArray" : "a CharacterArray";
             if (!argument.isObject()) {
-                throw fail("the method \"" + method + "\" takes " + a + ", but " + argument.name + " is not an object reference");
+                throw fail("the method " + q(method) + " takes " + a + ", but " + argument.name + " is not an object reference");
             }
             Instance o = argument.object == 0 ? null : all.get((int) argument.object - 1);
             if (o != null && !o.isGone && o.library instanceof Characters c && c.isBytes == isBytes && c.undefined) {
-                throw fail("not supported: \"" + method + "\" with " + argument.name + ", " + a
+                throw fail("not supported: " + q(method) + " with " + argument.name + ", " + a
                         + " whose contents are undefined, as \"new\" or \"withLength\" made it (clchar14, clchar1e)");
             }
             if (o != null && !o.isGone && o.library instanceof Characters c && c.isBytes == isBytes) {
                 return c.bytes.clone();
             }
-            throw fail("not supported: \"" + method + "\" with " + argument.name + ", which does not refer to " + a);
+            throw fail("not supported: " + q(method) + " with " + argument.name + ", which does not refer to " + a);
         }
 
         /** [MF] "equal" of Filename, as `same_characters` of cobaltite-runtime. */
@@ -4745,7 +4753,7 @@ final class Cobol {
             if (!spacesAfter) {
                 return java.util.Arrays.equals(x, y);
             }
-            throw fail("not supported: \"" + method + "\" of Filenames of " + x.length + " and " + y.length
+            throw fail("not supported: " + q(method) + " of Filenames of " + x.length + " and " + y.length
                     + " characters which differ only by spaces at the end, as the class library reference does not tell whether they are equal");
         }
 
@@ -4755,7 +4763,7 @@ final class Cobol {
             for (int i = 0; i < out.length; i++) {
                 int b = out[i] & 0xFF;
                 if (b > 0x7F) {
-                    throw fail("not supported: \"" + method + "\" of " + which + " with the byte x\"" + String.format("%02X", b)
+                    throw fail("not supported: " + q(method) + " of " + which + " with the byte x\"" + String.format("%02X", b)
                             + "\", which is not of ASCII, as the class library reference does not tell how it is folded");
                 }
                 if (upper && b >= 'a' && b <= 'z') {
@@ -4807,7 +4815,7 @@ final class Cobol {
 
         private static Arg one(String method, Arg[] arguments) {
             if (arguments.length != 1) {
-                throw fail("the method \"" + method + "\" has one parameter");
+                throw fail("the method " + q(method) + " has one parameter");
             }
             return arguments[0];
         }
@@ -5020,8 +5028,32 @@ final class Cobol {
             }
         }
 
-        private static String q(String text) {
-            return "\"" + text + "\"";
+        /**
+         * A name of a method or entry point in quotes, for a message: `Cobol.Objects` has it as the characters of its
+         * UTF-8, a byte each (see {@link Cobol#charsOfUtf8}), the message shows its characters, as the interpreter's
+         * does ("does not understand", the message of a Callback).
+         */
+        private static String q(String name) {
+            return "\"" + textOfUtf8(name) + "\"";
+        }
+
+        /** The characters of a name of `Cobol.Objects`, read strictly: anything else is a defect of the runtime, not shown garbled. */
+        static String textOfUtf8(String name) {
+            byte[] bytes = new byte[name.length()];
+            for (int i = 0; i < bytes.length; i++) {
+                char c = name.charAt(i);
+                if (c > 0xFF) {
+                    throw new IllegalStateException("a name of Cobol.Objects is the characters of its UTF-8, a byte each, but " + name + " has U+"
+                            + String.format("%04X", (int) c));
+                }
+                bytes[i] = (byte) c;
+            }
+            try {
+                return java.nio.charset.StandardCharsets.UTF_8.newDecoder().onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                        .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT).decode(java.nio.ByteBuffer.wrap(bytes)).toString();
+            } catch (java.nio.charset.CharacterCodingException e) {
+                throw new IllegalStateException("a name of Cobol.Objects is the characters of its UTF-8, a byte each, but " + name + " is no UTF-8", e);
+            }
         }
 
         /** The file of the class of an object of the class library, as `Library::class` of cobaltite-runtime. */
@@ -5126,7 +5158,7 @@ final class Cobol {
             if (i.kind == null) {
                 return null;
             }
-            return methodOf(object, i, hierarchy(i.kind), name) != null ? i.kind.name : null;
+            return methodOf(object, i, hierarchy(i.kind), name) != null ? i.kind.shown() : null;
         }
 
         /** INVOKE of a class of the class library, by its file. */
@@ -9746,7 +9778,7 @@ final class Cobol {
             } else if (name.equalsIgnoreCase("withSpaceOrNullTerminator")) {
                 // "with the value of null or space-terminated string lnkString" (clchar1i, clbyar1h).
                 if (arguments.length != 1) {
-                    throw fail("the method \"" + name + "\" has one parameter");
+                    throw fail("the method " + q(name) + " has one parameter");
                 }
                 byte[] bytes = arguments[0].bytes();
                 int end = -1;
@@ -9754,19 +9786,19 @@ final class Cobol {
                     end = bytes[i] == 0 || bytes[i] == ' ' ? i : -1;
                 }
                 if (end < 0) {
-                    throw fail("the method \"" + name + "\" takes a string which ends with a null or a space, but " + arguments[0].name + " has none");
+                    throw fail("the method " + q(name) + " takes a string which ends with a null or a space, but " + arguments[0].name + " has none");
                 }
                 characters = java.util.Arrays.copyOf(bytes, end);
             } else if (name.equalsIgnoreCase("withLengthValue") || name.equalsIgnoreCase("withByteLengthValue")) {
                 // "Returns a new CharacterArray instance of length lnkSize and value lnkValue" (clchar1f, clchar1h,
                 // clbyar1e, clbyar1g).
                 if (arguments.length != 2) {
-                    throw fail("the method \"" + name + "\" has two parameters");
+                    throw fail("the method " + q(name) + " has two parameters");
                 }
                 int size = sizeIn(name, arguments[0]);
                 byte[] bytes = arguments[1].bytes();
                 if (size > bytes.length) {
-                    throw fail("not supported: \"" + name + "\" with " + size + " bytes of " + arguments[1].name + ", which has " + bytes.length
+                    throw fail("not supported: " + q(name) + " with " + size + " bytes of " + arguments[1].name + ", which has " + bytes.length
                             + ": what is after it is not read");
                 }
                 characters = java.util.Arrays.copyOf(bytes, size);
@@ -9795,7 +9827,7 @@ final class Cobol {
             } else if (name.equalsIgnoreCase("new") || name.equalsIgnoreCase("withLength")) {
                 // "Returns a new CharacterArray instance of length lnkSize. The contents are undefined" (clchar14, clchar1e, clbyar13, clbyar1d).
                 if (arguments.length != 1) {
-                    throw fail("the method \"" + name + "\" has one parameter");
+                    throw fail("the method " + q(name) + " has one parameter");
                 }
                 Characters u = new Characters(new byte[sizeIn(name, arguments[0])], isBytes);
                 java.util.Arrays.fill(u.bytes, (byte) ' ');
@@ -9832,7 +9864,7 @@ final class Cobol {
             } else if (refusedTextMethod(isBytes, name) != null) {
                 throw fail(refusedTextMethod(isBytes, name));
             } else {
-                throw fail("not supported: the method \"" + name + "\" of the class " + className + " of the class library");
+                throw fail("not supported: the method " + q(name) + " of the class " + className + " of the class library");
             }
             chararryBranch(isBytes, name, characters);
             return giveObject(name, gives, given, newCharacters(characters, isBytes));
@@ -9868,12 +9900,12 @@ final class Cobol {
         /** [MF] What a comparison of a CharacterArray or ByteArray compares with, as `compared_with` of cobaltite-runtime. */
         private static byte[] comparedWith(String method, Arg argument) {
             if (!argument.isObject()) {
-                throw fail("the method \"" + method + "\" takes a CharacterArray or a ByteArray, but " + argument.name + " is not an object reference");
+                throw fail("the method " + q(method) + " takes a CharacterArray or a ByteArray, but " + argument.name + " is not an object reference");
             }
             Instance o = argument.object == 0 ? null : all.get((int) argument.object - 1);
             Object library = o == null || o.isGone ? null : o.library;
             if (library instanceof Characters c && c.undefined) {
-                throw fail("not supported: \"" + method + "\" with " + argument.name + ", a " + c.name()
+                throw fail("not supported: " + q(method) + " with " + argument.name + ", a " + c.name()
                         + " whose contents are undefined, as \"new\" or \"withLength\" made it (clchar14, clchar1e)");
             }
             if (library instanceof Characters c) {
@@ -9882,21 +9914,21 @@ final class Cobol {
             if (library instanceof Value v && v.template().intrinsic() == Intrinsic.PIC_X) {
                 return v.bytes().clone();
             }
-            throw fail("not supported: \"" + method + "\" with " + argument.name + ", which does not refer to a CharacterArray, a ByteArray or an instance of cobolpicx");
+            throw fail("not supported: " + q(method) + " with " + argument.name + ", which does not refer to a CharacterArray, a ByteArray or an instance of cobolpicx");
         }
 
         /** [MF] The first compareLength bytes of compareValue, as `by_length_value` of cobaltite-runtime. */
         private static byte[] byLengthValue(String method, Arg[] arguments) {
             if (arguments.length != 2) {
-                throw fail("the method \"" + method + "\" has two parameters");
+                throw fail("the method " + q(method) + " has two parameters");
             }
             int n = sizeIn(method, arguments[0]);
             byte[] given = arguments[1].bytes();
             if (given.length < n) {
-                throw fail("\"" + method + "\" reads " + n + " bytes of " + arguments[1].name + ", which has " + given.length + ", so it would read past its end");
+                throw fail(q(method) + " reads " + n + " bytes of " + arguments[1].name + ", which has " + given.length + ", so it would read past its end");
             }
             if (n == 0) {
-                throw fail("not supported: \"" + method + "\" with the length 0, as the data it compares with has at least one byte");
+                throw fail("not supported: " + q(method) + " with the length 0, as the data it compares with has at least one byte");
             }
             return java.util.Arrays.copyOf(given, n);
         }
@@ -9908,7 +9940,7 @@ final class Cobol {
             byte[] b = folded(y, true, method, which);
             boolean isEqual = compareCharacters(a, b) == 0;
             if (isEqual && a.length != b.length && isBytes) {
-                throw fail("not supported: \"" + method + "\" of ByteArrays of " + a.length + " and " + b.length
+                throw fail("not supported: " + q(method) + " of ByteArrays of " + a.length + " and " + b.length
                         + " bytes which differ only by spaces at the end, as chararry.cbl gives true then and picx.cbl, of cobolpicx, which \"provides the same functionality as ByteArray\" (clbyar00), false");
             }
             return isEqual;
@@ -10113,12 +10145,12 @@ final class Cobol {
             } else if (name.equalsIgnoreCase("indexOfSubCollection")) {
                 // (clchar13, clbyar12)
                 if (arguments.length != 2) {
-                    throw fail("the method \"" + name + "\" has two parameters");
+                    throw fail("the method " + q(name) + " has two parameters");
                 }
                 byte[] search = stringOf(name, c.isBytes, arguments[0]);
                 long from = indexIn(name, arguments[1]);
                 if (from < 1 || from > characters.length || search.length == 0) {
-                    throw fail("not supported: \"" + name + "\" of " + which + " of " + characters.length + " characters from " + from
+                    throw fail("not supported: " + q(name) + " of " + which + " of " + characters.length + " characters from " + from
                             + ", or of an empty string, as the class library reference does not tell what it does then");
                 }
                 return giveInteger(name, gives, given, indexOf(characters, search, (int) from));
@@ -10215,7 +10247,7 @@ final class Cobol {
             } else if (refusedTextMethod(c.isBytes, name) != null) {
                 throw fail(refusedTextMethod(c.isBytes, name));
             } else {
-                throw fail("not supported: the method \"" + name + "\" of " + which + " of the class library");
+                throw fail("not supported: the method " + q(name) + " of " + which + " of the class library");
             }
             chararryBranch(c.isBytes, name, made);
             return giveObject(name, gives, given, newCharacters(made, c.isBytes));
@@ -10225,8 +10257,8 @@ final class Cobol {
         private static int at(String method, Arg argument, byte[] characters, String which) {
             long i = indexIn(method, argument);
             if (i < 1 || i > characters.length) {
-                throw raised(argument.name + " is " + i + ", which is outside the bounds of " + which + ", 1 to " + characters.length + ", for \""
-                        + method + "\"");
+                throw raised(argument.name + " is " + i + ", which is outside the bounds of " + which + ", 1 to " + characters.length + ", for "
+                        + q(method));
             }
             return (int) i - 1;
         }
@@ -10238,7 +10270,7 @@ final class Cobol {
             boolean reads = !(writes || name.equalsIgnoreCase("size") || name.equalsIgnoreCase("sizeInBytes") || name.equalsIgnoreCase("finalize")
                     || name.equalsIgnoreCase("isClass") || name.equalsIgnoreCase("containsCharacters"));
             if (reads) {
-                throw fail("not supported: the method \"" + name + "\" of a " + c.name()
+                throw fail("not supported: the method " + q(name) + " of a " + c.name()
                         + " whose contents are undefined, as \"new\" or \"withLength\" made it (clchar14, clchar1e): \"setValue\", \"moveValue\" or \"resetValue\" gives it characters");
             }
             Object done = toCharacters(object, c, name, gives, given, givenArea, arguments);
@@ -10333,13 +10365,13 @@ final class Cobol {
         /** [MF] The name of the Filename which an argument refers to, as `filename_of` of cobaltite-runtime. */
         private static byte[] filenameOf(String method, Arg argument) {
             if (!argument.isObject()) {
-                throw fail("the method \"" + method + "\" takes a Filename, but " + argument.name + " is not an object reference");
+                throw fail("the method " + q(method) + " takes a Filename, but " + argument.name + " is not an object reference");
             }
             Instance o = argument.object == 0 ? null : all.get((int) argument.object - 1);
             if (o != null && !o.isGone && o.library instanceof FilenameOf f) {
                 return f.name.clone();
             }
-            throw fail("not supported: \"" + method + "\" with " + argument.name + ", which does not refer to a Filename");
+            throw fail("not supported: " + q(method) + " with " + argument.name + ", which does not refer to a Filename");
         }
 
         /** [MF] The characters of a parameter in PIC X up to a null, as `up_to_null` of cobaltite-runtime. */
@@ -10350,7 +10382,7 @@ final class Cobol {
                     return java.util.Arrays.copyOf(bytes, i);
                 }
             }
-            throw fail("the method \"" + method + "\" takes a string which ends with a null, but " + argument.name + " has none");
+            throw fail("the method " + q(method) + " takes a string which ends with a null, but " + argument.name + " has none");
         }
 
         /** [MF] A message to the class Filename, as `to_filenames` of cobaltite-runtime (clflnm06). */
@@ -10371,12 +10403,12 @@ final class Cobol {
             } else if (name.equalsIgnoreCase("withLengthValue") || name.equalsIgnoreCase("withBufferLengthValue")) {
                 // (clflnm11, clflnm14)
                 if (arguments.length != 2) {
-                    throw fail("the method \"" + name + "\" has two parameters");
+                    throw fail("the method " + q(name) + " has two parameters");
                 }
                 int size = sizeIn(name, arguments[0]);
                 byte[] bytes = arguments[1].bytes();
                 if (size > bytes.length) {
-                    throw fail("not supported: \"" + name + "\" with " + size + " bytes of " + arguments[1].name + ", which has " + bytes.length
+                    throw fail("not supported: " + q(name) + " with " + size + " bytes of " + arguments[1].name + ", which has " + bytes.length
                             + ": what is after it is not read");
                 }
                 int end = size;
@@ -10385,10 +10417,10 @@ final class Cobol {
                 }
                 made = java.util.Arrays.copyOf(bytes, end);
             } else if (name.equalsIgnoreCase("expandWildcards") || name.equalsIgnoreCase("findFirst")) {
-                throw fail("not supported: \"" + name + "\" of Filename, as the class library reference does not tell which wildcards there are,"
+                throw fail("not supported: " + q(name) + " of Filename, as the class library reference does not tell which wildcards there are,"
                         + " nor in which order it gives the files (clflnm0d, clflnm0h)");
             } else {
-                throw fail("not supported: the method \"" + name + "\" of the class Filename of the class library");
+                throw fail("not supported: the method " + q(name) + " of the class Filename of the class library");
             }
             return giveObject(name, gives, given, madeLibrary(new FilenameOf(made), false));
         }
@@ -10400,14 +10432,14 @@ final class Cobol {
             }
             String path = new String(name, java.nio.charset.StandardCharsets.UTF_8);
             if (!java.util.Arrays.equals(path.getBytes(java.nio.charset.StandardCharsets.UTF_8), name)) {
-                throw fail("not supported: \"" + method + "\" of a Filename whose name is not of UTF-8, which the system does not take here");
+                throw fail("not supported: " + q(method) + " of a Filename whose name is not of UTF-8, which the system does not take here");
             }
             try {
                 return java.nio.file.Files.readAttributes(java.nio.file.Paths.get(path), java.nio.file.attribute.BasicFileAttributes.class);
             } catch (java.nio.file.NoSuchFileException e) {
                 return null;
             } catch (java.io.IOException | java.nio.file.InvalidPathException e) {
-                throw fail("not supported: \"" + method + "\" of a Filename whose file the system does not tell of, as the class library reference does not tell what it gives back then");
+                throw fail("not supported: " + q(method) + " of a Filename whose file the system does not tell of, as the class library reference does not tell what it gives back then");
             }
         }
 
@@ -10420,7 +10452,7 @@ final class Cobol {
                 slash |= name[i] == '/';
             }
             if (at < 0 || slash) {
-                throw fail("not supported: \"" + method + "\" of a Filename without \"\\\" or with \"/\", as the class library reference shows only names such as c:\\dos\\fred.txt");
+                throw fail("not supported: " + q(method) + " of a Filename without \"\\\" or with \"/\", as the class library reference shows only names such as c:\\dos\\fred.txt");
             }
             return at + 1;
         }
@@ -10436,7 +10468,7 @@ final class Cobol {
                 }
             }
             if (points != 1 || at == 0 || at + 1 == file.length) {
-                throw fail("not supported: \"" + method + "\" of a Filename whose name after its path has no point, more than one, or one at an end,"
+                throw fail("not supported: " + q(method) + " of a Filename whose name after its path has no point, more than one, or one at an end,"
                         + " as the class library reference shows only names such as fred.txt");
             }
             return at;
@@ -10454,10 +10486,10 @@ final class Cobol {
                 }
             }
             if (!fits && isPath) {
-                throw fail("not supported: \"" + method + "\" with a path which does not end with \"\\\", or has \"/\", as the class library reference shows only paths such as c:\\windows\\");
+                throw fail("not supported: " + q(method) + " with a path which does not end with \"\\\", or has \"/\", as the class library reference shows only paths such as c:\\windows\\");
             }
             if (!fits) {
-                throw fail("not supported: \"" + method + "\" with a part which is empty or has \"\\\", \"/\" or a point, as the class library reference does not tell what the name becomes then");
+                throw fail("not supported: " + q(method) + " with a part which is empty or has \"\\\", \"/\" or a point, as the class library reference does not tell what the name becomes then");
             }
         }
 
@@ -10556,7 +10588,7 @@ final class Cobol {
                 noArguments(name, arguments);
                 return giveBoolean(name, gives, given, false, "PIC 99 COMP-5");
             } else if (List.of("basename", "extension", "path", "filenameWithOutDir").stream().anyMatch(name::equalsIgnoreCase)) {
-                throw fail("not supported: \"" + name + "\" of Filename, as the class library reference does not tell the class of the object which it gives back"
+                throw fail("not supported: " + q(name) + " of Filename, as the class library reference does not tell the class of the object which it gives back"
                         + " (clflnm05, clflnm0e, clflnm0r, clflnm0f), a CharacterArray or a Filename, of which a path is one too, and there is no source of Filename: \"getValue\" is executed");
             } else if (name.equalsIgnoreCase("fullfilename")) {
                 throw fail("not supported: \"fullfilename\" of Filename, whose page tells what \"basename\" gives back (clflnm0j)");
@@ -10567,14 +10599,14 @@ final class Cobol {
             } else if (name.equalsIgnoreCase("containsDBCSCharacters")) {
                 throw fail("not supported: \"containsDBCSCharacters\" of Filename, whose page tells what \"containsCharacters\" does (clflnm07)");
             } else if (name.equalsIgnoreCase("IsHidden") || name.equalsIgnoreCase("IsReadOnly") || name.equalsIgnoreCase("IsSystemFile")) {
-                throw fail("not supported: \"" + name + "\" of Filename, as the class library reference does not tell which files of the system are hidden,"
+                throw fail("not supported: " + q(name) + " of Filename, as the class library reference does not tell which files of the system are hidden,"
                         + " read-only or system files (clflnm0o, clflnm0p, clflnm0q)");
             } else if (name.equalsIgnoreCase("getAddress")) {
                 throw fail("not supported: \"getAddress\" of Filename, whose page gives back the address in an OBJECT (clflnm0k)");
             } else if (name.equalsIgnoreCase("asInternalFilename")) {
                 throw fail("not supported: \"asInternalFilename\" of Filename, whose page tells only \"Return the internal filename\" (clflnm03)");
             }
-            throw fail("not supported: the method \"" + name + "\" of a Filename of the class library");
+            throw fail("not supported: the method " + q(name) + " of a Filename of the class library");
         }
 
         /** The files of Callback, entryCallback, the ExceptionManager and SortedCollection (clcalb00, clentr00, clexpt00, clsrtd00). */
@@ -10631,7 +10663,7 @@ final class Cobol {
         /** Before a method or program which the class library calls gets its arguments: there must be as many as it has parameters. */
         static void count(Arg[] arguments, int parameters, String name) {
             if (arguments.length != parameters) {
-                throw fail("not supported in Java: " + name + " with " + arguments.length + " parameters from the class library, which has "
+                throw fail("not supported in Java: " + textOfUtf8(name) + " with " + arguments.length + " parameters from the class library, which has "
                         + parameters);
             }
         }
@@ -11089,7 +11121,7 @@ final class Cobol {
                 Object m = methodOf(receiver, r, classes, message);
                 if (m == null) {
                     String what = r.isClass ? "the class object of" : "an object of";
-                    throw fail("not supported: \"invoke\" of a Callback with " + q(message) + ", which " + what + " " + r.kind.name
+                    throw fail("not supported: \"invoke\" of a Callback with " + q(message) + ", which " + what + " " + r.kind.shown()
                             + " has no method of its own for: only methods written in COBOL are executed from a Callback");
                 }
                 entered = (Entered) entered(r, m);
@@ -11105,7 +11137,7 @@ final class Cobol {
                 throw fail("not supported in Java: " + given + " after RETURNING of \"invoke\" of " + which + ", which is not an object reference");
             }
             if (gives == GIVES_OBJECT && !entered.givesObject()) {
-                throw fail(entered.name() + " gives back " + entered.given() + ", which is not described as " + given);
+                throw fail(textOfUtf8(entered.name()) + " gives back " + entered.given() + ", which is not described as " + given);
             }
             Object back = entered.enter(parameters.toArray(new Arg[0]));
             return gives == GIVES_OBJECT ? back : null;
@@ -11115,7 +11147,7 @@ final class Cobol {
         private static void checkAddresses(Entered entered, int count, String which) {
             String byValue = entered.byValue(count);
             if (byValue != null) {
-                throw fail(which + " passes the addresses of its parameters, but " + entered.name() + " has the parameter " + byValue + " BY VALUE");
+                throw fail(which + " passes the addresses of its parameters, but " + textOfUtf8(entered.name()) + " has the parameter " + byValue + " BY VALUE");
             }
         }
 
@@ -11387,7 +11419,8 @@ final class Cobol {
                 throw fail("not supported: the exception " + id + " for the system exception handler of the class library, which displays the message which \"errorMessage\" gives for it, which is not executed for it (clexpt03)");
             }
             text.append(" \nHit enter to terminate program.\n");
-            System.out.print(text);
+            byte[] shown = bytesForPeople("description", textOfUtf8(text.toString()));
+            System.out.write(shown, 0, shown.length);
             if (typedLine() == null) {
                 throw fail("there is nothing more to ACCEPT, which the system exception handler of the class library does after \"Hit enter to terminate program.\"");
             }
@@ -11448,7 +11481,7 @@ final class Cobol {
                 for (long[] h : handlers) {
                     if (h[0] == o) {
                         throw fail("not supported: an exception of " + objectForPeople(object) + " with an exception handler registered for the class object of "
-                                + classes.get(k).name + ", which it inherits from, as the manual tells only of the class of the object");
+                                + classes.get(k).shown() + ", which it inherits from, as the manual tells only of the class of the object");
                     }
                 }
             }
@@ -11995,7 +12028,7 @@ final class Cobol {
             if (object != 0) {
                 Instance o = all.get((int) object - 1);
                 if (o.kind == null || !hierarchy(o.kind).contains(kind)) {
-                    throw fail(to + " cannot refer to an object of " + o.className() + ", which is not " + kind.name
+                    throw fail(to + " cannot refer to an object of " + o.className() + ", which is not " + kind.shown()
                             + " and does not inherit from it");
                 }
             }
@@ -12027,11 +12060,11 @@ final class Cobol {
         /** INVOKE of a factory method of a class. */
         static Object sendToClass(Kind kind, String method, int gives, String given, Area givenArea, Arg... arguments) {
             if (kind.extended() != null) {
-                throw fail("\"" + trimmed(method) + "\" is sent to the class extension " + kind.name
-                        + ", which gets no messages: its methods are those of " + kind.extended().name + " (17.3)");
+                throw fail("\"" + trimmed(method) + "\" is sent to the class extension " + kind.shown()
+                        + ", which gets no messages: its methods are those of " + kind.extended().shown() + " (17.3)");
             }
             long target = classObject(kind);
-            return find(target, kind.name, all.get((int) target - 1), hierarchy(kind), trimmed(method), gives, given, givenArea, arguments, false, List.of());
+            return find(target, kind.shown(), all.get((int) target - 1), hierarchy(kind), trimmed(method), gives, given, givenArea, arguments, false, List.of());
         }
 
         /** INVOKE SUPER in a method of a class. */
@@ -12061,7 +12094,7 @@ final class Cobol {
 
         /** [MF] As `get_dependents_refused` of cobaltite-runtime. */
         private static String getDependentsRefused(String name) {
-            return "not supported: \"" + name + "\" of Dependent, which returns \"a list of dependents\" (cldepn05), as no page tells of which class the list"
+            return "not supported: " + q(name) + " of Dependent, which returns \"a list of dependents\" (cldepn05), as no page tells of which class the list"
                     + " is and dependnt.cbl of Personal COBOL 1.1 has no such method";
         }
 
@@ -12185,20 +12218,20 @@ final class Cobol {
             givesNothing(method, gives, given);
             for (Arg a : arguments) {
                 if (!a.isObject()) {
-                    throw fail("the method \"" + method + "\" takes an object, but " + a.name + " is not an object reference");
+                    throw fail("the method " + q(method) + " takes an object, but " + a.name + " is not an object reference");
                 }
             }
             switch (method) {
                 case "removeDependencies":
                     if (arguments.length != 0) {
-                        throw fail("the method \"" + method + "\" has no parameters, but INVOKE has USING");
+                        throw fail("the method " + q(method) + " has no parameters, but INVOKE has USING");
                     }
                     removeDependencies(target);
                     return null;
                 case "addDependent":
                 case "removeDependent": {
                     if (arguments.length != 1) {
-                        throw fail("the method \"" + method + "\" has one parameter");
+                        throw fail("the method " + q(method) + " has one parameter");
                     }
                     long d = arguments[0].object;
                     String name = arguments[0].name;
@@ -12219,7 +12252,7 @@ final class Cobol {
                     // Of the class library, the collections, CharacterArray, ByteArray, Callback and entryCallback inherit "addAssociate" from Dependent.
                     boolean understands = o.library != null ? isDependent(o.library) : !o.isClass && rootOf(o.kind).dependent();
                     if (!understands) {
-                        throw fail((o.isClass ? "the class object of" : "an object of") + " " + (o.library != null ? fileOf(o.library) : o.kind.name) + " does not understand \"addAssociate\","
+                        throw fail((o.isClass ? "the class object of" : "an object of") + " " + (o.library != null ? fileOf(o.library) : o.kind.shown()) + " does not understand \"addAssociate\","
                                 + " which \"addDependent\" sends to the dependent (dependnt.cbl of Personal COBOL 1.1), so Base stops the run");
                     }
                     List<Long> of = dependentsOf.computeIfAbsent(target, k -> new ArrayList<>());
@@ -12234,23 +12267,23 @@ final class Cobol {
                 }
                 default: {
                     if (arguments.length == 0) {
-                        throw fail("not supported: \"" + method + "\" without its parameter, which the dependents then get as a null object reference"
+                        throw fail("not supported: " + q(method) + " without its parameter, which the dependents then get as a null object reference"
                                 + " (dependnt.cbl of Personal COBOL 1.1), as no item here holds it");
                     }
                     if (arguments.length > 1) {
-                        throw fail("the method \"" + method + "\" has one parameter");
+                        throw fail("the method " + q(method) + " has one parameter");
                     }
                     List<Long> of = dependentsOf.getOrDefault(target, List.of());
                     if (of.isEmpty()) {
                         return null;
                     }
                     if (of.size() > 1) {
-                        throw fail("not supported: \"" + method + "\" of an object with " + of.size() + " dependents, as it goes to them in the order of an"
+                        throw fail("not supported: " + q(method) + " of an object with " + of.size() + " dependents, as it goes to them in the order of an"
                                 + " IdentitySet (dependnt.cbl of Personal COBOL 1.1), which no page tells");
                     }
                     long d = of.get(0);
                     if (d == target || notifying.contains(d)) {
-                        throw fail("not supported: \"" + method + "\", which comes back to an object which sent it on to its dependents and would go round"
+                        throw fail("not supported: " + q(method) + ", which comes back to an object which sent it on to its dependents and would go round"
                                 + " forever");
                     }
                     Instance o = all.get((int) d - 1);
@@ -12294,7 +12327,7 @@ final class Cobol {
             for (Kind e : extensions) {
                 if (e.name.equalsIgnoreCase(trimmed)) {
                     if (withItems) {
-                        throw fail("not supported: CALL of the class extension " + e.name
+                        throw fail("not supported: CALL of the class extension " + e.shown()
                                 + " with USING or RETURNING, as the manual tells only that the CALL registers its methods");
                     }
                     register(e);
@@ -12326,7 +12359,7 @@ final class Cobol {
                     }
                 }
                 if (found.size() > 1) {
-                    throw fail("not supported: \"" + name + "\" to " + kind.name
+                    throw fail("not supported: " + q(name) + " to " + kind.shown()
                             + ", which it has more than once with its class extensions, as the manual does not tell which is executed");
                 }
                 if (found.size() == 1) {
@@ -12373,7 +12406,7 @@ final class Cobol {
             for (Kind k : classes) {
                 for (Kind e : k.extensions()) {
                     if (!registered.contains(e) && extensionMethod(target, object, e, null, lower) != null) {
-                        throw fail("\"" + name + "\" is a method of the class extension " + e.name
+                        throw fail(q(name) + " is a method of the class extension " + e.shown()
                                 + ", which no CALL registered before it was invoked (17.3)");
                     }
                 }
@@ -12414,7 +12447,7 @@ final class Cobol {
             if (delegate != null) {
                 // "Specify an object (aDelegate) that acts as the delegate for this object if the message is not understood"
                 // (clbase1x), as `delegated` of cobaltite-runtime.
-                String of = what + " " + object.kind.name;
+                String of = what + " " + object.kind.shown();
                 if (own != null) {
                     throw fail("not supported: " + q(name) + " to " + of
                             + ", which has a delegate and a method \"doesNotUnderstand\" of its own, as no page tells which of them gets the message");
@@ -12438,10 +12471,10 @@ final class Cobol {
                 return find(delegate, null, to, hierarchy(to.kind), name, gives, given, givenArea, arguments, false, next);
             }
             if (own == null) {
-                throw fail(what + " " + object.kind.name + " does not understand \"" + name + "\", so Base stops the run");
+                throw fail(what + " " + object.kind.shown() + " does not understand " + q(name) + ", so Base stops the run");
             }
             if (gives != GIVES_NOTHING) {
-                throw fail("not supported: \"" + name + "\", which " + what + " " + object.kind.name
+                throw fail("not supported: " + q(name) + ", which " + what + " " + object.kind.shown()
                         + " does not understand, with " + given
                         + " after RETURNING, as the manual does not tell what it gets after \"doesNotUnderstand\"");
             }
@@ -12537,15 +12570,15 @@ final class Cobol {
                 throw new AssertionError("all methods of the NilObject are above");
             }
             if (ofLibrary(OF_BASE, name) != null || ofLibrary(OF_BEHAVIOR, name) != null) {
-                throw fail("not supported: \"" + name + "\" to the NilObject, which a null object reference refers to,"
+                throw fail("not supported: " + q(name) + " to the NilObject, which a null object reference refers to,"
                         + " as the class library reference does not tell what it does with methods of Base and Behavior");
             }
-            throw fail("the NilObject, which a null object reference refers to, does not understand \"" + name + "\", so Base stops the run");
+            throw fail("the NilObject, which a null object reference refers to, does not understand " + q(name) + ", so Base stops the run");
         }
 
         private static void noArguments(String method, Object[] arguments) {
             if (arguments.length != 0) {
-                throw fail("the method \"" + method + "\" has no parameters, but INVOKE has USING");
+                throw fail("the method " + q(method) + " has no parameters, but INVOKE has USING");
             }
         }
 
@@ -12592,7 +12625,7 @@ final class Cobol {
 
         private static void givesNothing(String method, int gives, String given) {
             if (gives != GIVES_NOTHING) {
-                throw fail("the method \"" + method + "\" gives nothing back, but INVOKE has " + given + " after RETURNING");
+                throw fail("the method " + q(method) + " gives nothing back, but INVOKE has " + given + " after RETURNING");
             }
         }
 
@@ -12633,10 +12666,10 @@ final class Cobol {
                     return giveObject(method, gives, given, shallowCopy(object));
                 case "equal":
                     if (arguments.length != 1) {
-                        throw fail("the method \"" + method + "\" has one parameter");
+                        throw fail("the method " + q(method) + " has one parameter");
                     }
                     if (!arguments[0].isObject()) {
-                        throw fail("the method \"" + method + "\" compares with an object, but " + arguments[0] + " is not an object reference");
+                        throw fail("the method " + q(method) + " compares with an object, but " + arguments[0] + " is not an object reference");
                     }
                     return giveBoolean(method, gives, given, arguments[0].object == target, "PIC 99 COMP-5");
                 case "setDelegate":
@@ -12708,7 +12741,7 @@ final class Cobol {
                         break;
                     }
                     if (arguments.length != 1) {
-                        throw fail("the method \"" + method + "\" has one parameter");
+                        throw fail("the method " + q(method) + " has one parameter");
                     }
                     String asked = strip(nameFromData(stringOf(method, false, arguments[0]), "the name which " + arguments[0].name + " gives to \"respondsTo\""));
                     boolean responds = methodOf(target, object, hierarchy(kind), asked) != null || ofLibrary(OF_BEHAVIOR, asked) != null
@@ -12723,7 +12756,7 @@ final class Cobol {
                 // CharacterArray, as "className" of Base.
                 case "Name":
                     noArguments(method, arguments);
-                    return giveObject(method, gives, given, newCharacters(bytesOf(nameForPeople(method, kind)), false));
+                    return giveObject(method, gives, given, newCharacters(bytesForPeople(method, textOfUtf8(nameForPeople(method, kind))), false));
                 // The message for which Base sent "doesNotUnderstand" to a method which still runs, as `not_understood`
                 // of the class library in cobaltite-runtime (clbase25).
                 case "whatdidntIUnderstand": {
@@ -12732,10 +12765,11 @@ final class Cobol {
                     if (running == null || running.object != object) {
                         throw fail("\"whatdidntIUnderstand\" of Base is for the method \"doesNotUnderstand\" which Base sent a message to, while it runs, as otherwise \"you may get unpredictable results\" (clbase25)");
                     }
-                    if (running.message.codePoints().anyMatch(Character::isUpperCase)) {
-                        throw fail("not supported: \"whatdidntIUnderstand\" for \"" + running.message + "\", which has upper case letters: OOCTRL(+F) folds the name of a method in a literal to lower case, but no page tells whether it folds that in an item");
+                    String message = textOfUtf8(running.message);
+                    if (message.codePoints().anyMatch(Character::isUpperCase)) {
+                        throw fail("not supported: \"whatdidntIUnderstand\" for \"" + message + "\", which has upper case letters: OOCTRL(+F) folds the name of a method in a literal to lower case, but no page tells whether it folds that in an item");
                     }
-                    return giveObject(method, gives, given, newCharacters(bytesOf(running.message), false));
+                    return giveObject(method, gives, given, newCharacters(bytesForPeople(method, message), false));
                 }
                 // "Return the classname of this instance" (clbase06), as a CharacterArray.
                 case "className":
@@ -12743,19 +12777,20 @@ final class Cobol {
                         break;
                     }
                     noArguments(method, arguments);
-                    return giveObject(method, gives, given, newCharacters(bytesOf(nameForPeople(method, kind)), false));
+                    return giveObject(method, gives, given, newCharacters(bytesForPeople(method, textOfUtf8(nameForPeople(method, kind))), false));
                 // "Return a string which contains the description of this object" (clbase0j), as `description_of` of
                 // the class library in cobaltite-runtime; "display" displays it, and "displayRecursion" so, as
                 // `recursion_of`.
                 case "description":
                     noArguments(method, arguments);
-                    return giveObject(method, gives, given, newCharacters(bytesOf(descriptionOf(nameForPeople(method, kind), isClass)), false));
+                    return giveObject(method, gives, given, newCharacters(bytesForPeople(method, textOfUtf8(descriptionOf(nameForPeople(method, kind), isClass))), false));
                 case "display":
                 case "displayRecursion": {
                     noArguments(method, arguments);
                     givesNothing(method, gives, given);
                     String description = descriptionOf(nameForPeople(method, kind), isClass);
-                    System.out.print(method.equals("display") ? description : "...recursive reference to " + description + "...");
+                    byte[] shown = bytesForPeople(method, textOfUtf8(method.equals("display") ? description : "...recursive reference to " + description + "..."));
+                    System.out.write(shown, 0, shown.length);
                     return null;
                 }
                 // As `OBJECT_HANDLE_SIZE` of the class library in cobaltite-runtime.
@@ -12769,11 +12804,11 @@ final class Cobol {
                         break;
                     }
                     if (arguments.length != 1) {
-                        throw fail("the method \"" + method + "\" has one parameter");
+                        throw fail("the method " + q(method) + " has one parameter");
                     }
                     String asked = strip(nameFromData(stringOf(method, false, arguments[0]), "the name which " + arguments[0].name + " gives to \"implements\""));
                     if (kind.extensions().stream().anyMatch(registered::contains)) {
-                        throw fail(implementsRefused(kind.name));
+                        throw fail(implementsRefused(kind.shown()));
                     }
                     Part part = kind.newInstance();
                     boolean has = part != null && kind.method(part, Cobol.lowerCase(asked)) != null;
@@ -12834,7 +12869,7 @@ final class Cobol {
                     }
                     noArguments(method, arguments);
                     if (kind.parent == null) {
-                        throw fail("not supported: \"superclass\" of " + kind.name + ", which inherits from Base, which is not a class written in COBOL");
+                        throw fail("not supported: \"superclass\" of " + kind.shown() + ", which inherits from Base, which is not a class written in COBOL");
                     }
                     return giveObject(method, gives, given, classObject(kind.parent));
                 case "isTypeOf":
@@ -12844,14 +12879,14 @@ final class Cobol {
                         break;
                     }
                     if (arguments.length != 1) {
-                        throw fail("the method \"" + method + "\" has one parameter");
+                        throw fail("the method " + q(method) + " has one parameter");
                     }
                     if (!arguments[0].isObject()) {
-                        throw fail("the method \"" + method + "\" takes a class, but " + arguments[0].name + " is not an object reference");
+                        throw fail("the method " + q(method) + " takes a class, but " + arguments[0].name + " is not an object reference");
                     }
                     Instance asked = arguments[0].object == 0 ? null : all.get((int) arguments[0].object - 1);
                     if (asked == null || !asked.isClass || asked.kind == null) {
-                        throw fail("not supported: \"" + method + "\" with " + arguments[0].name + ", which is not the class object of a class written in COBOL");
+                        throw fail("not supported: " + q(method) + " with " + arguments[0].name + ", which is not the class object of a class written in COBOL");
                     }
                     List<Kind> classes = hierarchy(kind);
                     boolean is;
@@ -12897,9 +12932,9 @@ final class Cobol {
                 return value;
             }
             if (gives == GIVES_NOTHING) {
-                throw fail("the method \"" + method + "\" gives back " + picture + ", but INVOKE has no RETURNING");
+                throw fail("the method " + q(method) + " gives back " + picture + ", but INVOKE has no RETURNING");
             }
-            throw fail("the method \"" + method + "\" gives back " + picture + ", but " + given + " is not described so");
+            throw fail("the method " + q(method) + " gives back " + picture + ", but " + given + " is not described so");
         }
 
         private static Long giveObject(String method, int gives, String given, long object) {
@@ -12907,9 +12942,9 @@ final class Cobol {
                 return object;
             }
             if (gives == GIVES_NOTHING) {
-                throw fail("the method \"" + method + "\" gives back an object reference, but INVOKE has no RETURNING");
+                throw fail("the method " + q(method) + " gives back an object reference, but INVOKE has no RETURNING");
             }
-            throw fail("the method \"" + method + "\" gives back an object reference, but " + given + " is not one");
+            throw fail("the method " + q(method) + " gives back an object reference, but " + given + " is not one");
         }
 
         /**
@@ -12921,13 +12956,13 @@ final class Cobol {
                 return value;
             }
             if (gives == GIVES_WHOLE) {
-                throw fail("not supported: the method \"" + method + "\" gives back " + value + " in PIC S9(9) COMP-5, which " + given
+                throw fail("not supported: the method " + q(method) + " gives back " + value + " in PIC S9(9) COMP-5, which " + given
                         + ", a binary item without a sign, would hold as another number");
             }
             if (gives == GIVES_NOTHING) {
-                throw fail("the method \"" + method + "\" gives back PIC S9(9) COMP-5, but INVOKE has no RETURNING");
+                throw fail("the method " + q(method) + " gives back PIC S9(9) COMP-5, but INVOKE has no RETURNING");
             }
-            throw fail("the method \"" + method + "\" gives back PIC S9(9) COMP-5, but " + given + " is not described so");
+            throw fail("the method " + q(method) + " gives back PIC S9(9) COMP-5, but " + given + " is not described so");
         }
 
         /** [MF] A number which a method gives back in PIC 9(9) COMP-5, as `give_word` of cobaltite-runtime. */
@@ -12936,9 +12971,9 @@ final class Cobol {
                 return value;
             }
             if (gives == GIVES_NOTHING) {
-                throw fail("the method \"" + method + "\" gives back PIC 9(9) COMP-5, but INVOKE has no RETURNING");
+                throw fail("the method " + q(method) + " gives back PIC 9(9) COMP-5, but INVOKE has no RETURNING");
             }
-            throw fail("the method \"" + method + "\" gives back PIC 9(9) COMP-5, but " + given + " is not described so");
+            throw fail("the method " + q(method) + " gives back PIC 9(9) COMP-5, but " + given + " is not described so");
         }
 
         /** As `description_of` of the class library in cobaltite-runtime. */
@@ -12952,10 +12987,60 @@ final class Cobol {
                     + ", which a class extension extends, as the source of Behavior in Personal COBOL for Windows 1.1 looks in the method dictionary of the class and no page tells whether that has the methods of its class extensions";
         }
 
+        /**
+         * The bytes of a text with a name which the class library gives the program (`text` has its characters), in the
+         * encoding of the source of the program which sends the message, as `text_in_encoding` of the class library in
+         * cobaltite-runtime: a character which the encoding has not, or has more than one code for, is refused.
+         */
+        private static byte[] bytesForPeople(String method, String text) {
+            String decoder = encoding.length > 0 ? encoding[0] : "UTF-8";
+            String label = encoding.length > 1 ? encoding[1] : decoder;
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            for (int i = 0; i < text.length(); i = text.offsetByCodePoints(i, 1)) {
+                int c = text.codePointAt(i);
+                String code;
+                switch (decoder) {
+                    case "UTF-8":
+                        code = charsOfUtf8(new String(Character.toChars(c)));
+                        break;
+                    case "ISO-8859-1":
+                        code = c <= 0xFF ? String.valueOf((char) c) : null;
+                        break;
+                    case "US-ASCII":
+                        code = c < 0x80 ? String.valueOf((char) c) : null;
+                        break;
+                    case "Shift_JIS":
+                    case "EUC-JP": {
+                        // The encoder of EUC-JP writes no character of JIS X 0212, three bytes after X'8F' (the WHATWG
+                        // encoding standard), as `encode_with` of cobaltite-core.
+                        List<String> all = codesOf(decoder).get(c);
+                        code = all != null && all.size() == 1 && all.get(0).length() < 3 ? all.get(0) : null;
+                        break;
+                    }
+                    default:
+                        if (c >= 0x80) {
+                            throw new IllegalStateException("not supported in Java: " + q(method) + " of the class library, which gives a name in " + label
+                                    + " when the program runs: Cobol.nameOf reads only UTF-8, Shift_JIS, EUC-JP, ISO-8859-1 and US-ASCII");
+                        }
+                        code = String.valueOf((char) c);
+                }
+                if (code == null) {
+                    throw fail("not supported: " + q(method) + " of the class library gives a name with the character " + new String(Character.toChars(c)) + " (U+"
+                            + String.format("%04X", c) + "), for which " + label + ", the encoding in which the source is read, has no single sequence of bytes");
+                }
+                for (int k = 0; k < code.length(); k++) {
+                    out.write(code.charAt(k));
+                }
+            }
+            return out.toByteArray();
+        }
+
         /** The name of a class which the class library gives people, as `name_for_people` of the interpreter. */
         private static String nameForPeople(String method, Kind kind) {
-            if (!kind.word.toLowerCase(java.util.Locale.ROOT).equals(kind.name)) {
-                throw fail("not supported: \"" + method + "\" of an object of " + kind.word + ", whose file is \"" + kind.name
+            // The characters are compared, as the interpreter's `to_lowercase` compares them, not the bytes of their UTF-8,
+            // of which toLowerCase would change X'C0' to X'DE' too.
+            if (!textOfUtf8(kind.word).toLowerCase(java.util.Locale.ROOT).equals(kind.shown())) {
+                throw fail("not supported: " + q(method) + " of an object of " + textOfUtf8(kind.word) + ", whose file is \"" + kind.shown()
                         + "\": whether the class library takes the name of CLASS-ID or that of the file, the manual does not tell");
             }
             return kind.name;

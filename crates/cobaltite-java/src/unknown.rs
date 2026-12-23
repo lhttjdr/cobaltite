@@ -16,8 +16,8 @@ use cobaltite_core::trees::Tree;
 use cobaltite_ir::{unknown, Condition, Given, Operand, Operation, Place, TextCall, TextFunction};
 use cobaltite_runtime::Kind;
 
+use crate::encoded::quoted_text;
 use crate::syntax::Result;
-use crate::texts::quoted;
 use crate::Translator;
 
 /// The argument of a function which moves its characters on as they are, if some of them are
@@ -55,7 +55,7 @@ impl Translator<'_> {
         let mut out = Vec::new();
         for p in places {
             let text = self.known_text(p)?;
-            let line = format!("Cobol.known({text}, {});", quoted(p.name.as_bytes()));
+            let line = format!("Cobol.known({text}, {});", quoted_text(&p.name));
             if !out.contains(&line) {
                 out.push(line);
             }
@@ -68,7 +68,7 @@ impl Translator<'_> {
         let mut parts = Vec::new();
         for p in places {
             let text = self.known_text(p)?;
-            let part = format!("Cobol.knownBool({text}, {})", quoted(p.name.as_bytes()));
+            let part = format!("Cobol.knownBool({text}, {})", quoted_text(&p.name));
             if !parts.contains(&part) {
                 parts.push(part);
             }
@@ -138,7 +138,7 @@ impl Translator<'_> {
                     continue;
                 }
                 let text = self.known_text(p)?;
-                let line = format!("Cobol.known({text}, {});", quoted(p.name.as_bytes()));
+                let line = format!("Cobol.known({text}, {});", quoted_text(&p.name));
                 if !lines.contains(&line) {
                     lines.push(line);
                 }

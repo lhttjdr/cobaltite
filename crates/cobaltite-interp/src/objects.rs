@@ -981,14 +981,14 @@ impl<'a> Machine<'a> {
             "Name" => {
                 no_arguments(method)?;
                 let name = self.name_for_people(method, class)?;
-                let made = self.new_characters(name.into_bytes());
+                let made = self.new_characters(self.in_source(method, &name)?);
                 self.give_object(method, invoke, Some(made))?;
             }
             // "Return the classname of this instance" (clbase06), as a CharacterArray.
             "className" if !is_class => {
                 no_arguments(method)?;
                 let name = self.name_for_people(method, class)?;
-                let made = self.new_characters(name.into_bytes());
+                let made = self.new_characters(self.in_source(method, &name)?);
                 self.give_object(method, invoke, Some(made))?;
             }
             // "Return a string which contains the description of this object" (clbase0j), see
@@ -996,7 +996,7 @@ impl<'a> Machine<'a> {
             "description" => {
                 no_arguments(method)?;
                 let name = self.name_for_people(method, class)?;
-                let made = self.new_characters(description_of(&name, is_class).into_bytes());
+                let made = self.new_characters(self.in_source(method, &description_of(&name, is_class))?);
                 self.give_object(method, invoke, Some(made))?;
             }
             // "The default "display" method in Base displays a description of the object"
@@ -1012,7 +1012,8 @@ impl<'a> Machine<'a> {
                 let name = self.name_for_people(method, class)?;
                 let description = description_of(&name, is_class);
                 let text = if method == "display" { description } else { recursion_of(&description) };
-                self.write_out(text.as_bytes())?;
+                let bytes = self.in_source(method, &text)?;
+                self.write_out(&bytes)?;
             }
             // See `OBJECT_HANDLE_SIZE` of the class library in cobaltite-runtime.
             "size" | "sizeInBytes" => {
@@ -1080,7 +1081,7 @@ impl<'a> Machine<'a> {
                 no_arguments(method)?;
                 let running = self.not_understood.last().filter(|n| n.1 == object).map(|n| n.2.as_str());
                 let message = cobaltite_runtime::objects::not_understood(running).map_err(Problem::Text)?;
-                let made = self.new_characters(message.into_bytes());
+                let made = self.new_characters(self.in_source(method, &message)?);
                 self.give_object(method, invoke, Some(made))?;
             }
             m if cobaltite_runtime::components::SIGNALLING.contains(&m) => return self.to_component(m, object, invoke, arguments),
@@ -1273,6 +1274,14 @@ impl<'a> Machine<'a> {
             ));
         }
         Ok(name.clone())
+    }
+
+    /// [MF] The bytes of a text with a name which the class library gives the program, in the
+    /// encoding of its source, as `name_in_source` reads its names: see `text_in_encoding` of the
+    /// class library in cobaltite-runtime.
+    fn in_source(&self, method: &str, text: &str) -> Result1<Vec<u8>> {
+        let encoding = self.programs[self.current.program].source_encoding.as_deref();
+        text_in_encoding(method, cobaltite_core::util::encode_with(text, encoding), encoding).map_err(Problem::Text)
     }
 }
 
@@ -1799,7 +1808,8 @@ impl<'a> Machine<'a> {
     fn default_handler(&mut self, object: Option<usize>, id: i128, invoke: &'a Invoke) -> Result1<BlockId> {
         let description = self.handler_description(object, id)?;
         let text = default_handler_text(id, description).map_err(Problem::Text)?;
-        self.write_out(text.as_bytes())?;
+        let bytes = self.in_source("description", &text)?;
+        self.write_out(&bytes)?;
         self.out.flush()?;
         if self.input.read_until(b'\n', &mut Vec::new())? == 0 {
             return wrong("there is nothing more to ACCEPT, which the system exception handler of the class library does after \"Hit enter to terminate program.\"".into());
