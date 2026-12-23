@@ -241,11 +241,12 @@ fn test_suites_do_the_same_compiled_and_in_java() {
     for ((name, _, _), ran) in suites.iter().zip(ran_all) {
         assert_eq!(ran[1], ran[0], "{name}, compiled");
         if *name == "errored" {
-            // Java has only the programs which it is given: a CALL of another is refused when the
-            // suite is translated, as for `cobaltite java`, with the code of what is refused.
+            // A CALL of a program which is not given ends the run in Java as in the interpreter; the
+            // translation notes it, as a description of the input could tell of the program.
             let (code, out, err, report) = &ran[2];
-            assert_eq!((*code, out.as_str(), report), (42, "", &None), "{name}, in Java");
-            assert!(err.contains("errored.cbl:25:8: not supported in Java: CALL of NoSuchProgram, which is not among the given programs"), "{err}");
+            assert_eq!((code, out, report), (&ran[0].0, &ran[0].1, &ran[0].3), "{name}, in Java");
+            let note = "errored.cbl:25:8: note: CALL of NoSuchProgram, which is not among the given programs, does what cobaltite run does";
+            assert!(err.starts_with(ran[0].2.as_str()) && err.contains(note), "{err}");
         } else {
             assert_eq!(ran[2], ran[0], "{name}, in Java");
         }
