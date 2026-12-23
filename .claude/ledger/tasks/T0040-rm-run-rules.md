@@ -2,12 +2,12 @@
 id: T0040
 title: "RM/COBOL group R: rules of execution"
 owner: runtime-engineer
-state: running
+state: ready-to-merge
 priority: medium
 size: M
 estimate_h: 2.0
-actual_min: 28
-progress: 85
+actual_min: 36
+progress: 100
 started: 2026-12-24 04:26
 finished:
 worktree: ../koopa-rs-t0040-rm-group-r
@@ -21,8 +21,8 @@ claims:
   - crates/cobaltite-interp/tests/rm_cobol.rs
   - docs/{,zh/,ja/}{todo,evidence,compatibility}.md (RM group R)
 evidence: [RM/COBOL LRM 2nd ed. pp. 17, 21, 149, 202, 203, 407; UG 2nd ed. pp. 168, 205, 367, 448]
-commits: [312ccb84a]
-updated: 2026-12-24 04:54
+commits: [312ccb84a, 2630474fb]
+updated: 2026-12-24 05:13
 ---
 
 ## Brief
@@ -31,7 +31,7 @@ todo.md "Execute more of COBOL" 2, group R: while one rule that all programs nee
 
 ## Time
 - 2026-12-24 04:26 → 04:54 runtime-engineer (28 min)
-- 2026-12-24 05:05 → (open) runtime-engineer (review fixes)
+- 2026-12-24 05:05 → 05:13 runtime-engineer (review fixes, 8 min)
 
 ## Log
 
@@ -43,6 +43,8 @@ todo.md "Execute more of COBOL" 2, group R: while one rule that all programs nee
 - 2026-12-24 04:48 runtime-engineer: settled from LRM/UG 12 (RM-run.toml, evidence manual): division-by-zero undefined (p.202), invalid-zoned error + zoned-moves by-value (p.203), return-code s9(4)-binary (p.21, p.407, UG p.168), data-without-value spaces (UG pp.205,367; EXTERNAL records refused), length-digits as-needed (pp.17,149). Other 22 made refusable where needed (run.rs SELDOM_NEEDED + needs() in cobaltite-ir: arithmetic guard exact_without_rule for /, **, >30 digits; comp-5, floating, functions, debug, CALL/CANCEL, ACCEPT, DISPLAY of non-unsigned-zoned, files (FILE_RULES), table SORT). Side effect: GC+ACU/GC+RM now run (accept refused per ACCEPT). Tests: rules rm_cobol/files/size_errors 26/26, interp rm_cobol 25/25 green; check 0 warnings (ir, rules, interp). Docs en/zh/ja: evidence#rm-run-rules, compatibility Executing programs, gnucobol-layout; todo group R rewritten to open items. progress 80% (basis: code+tests+docs done, broader test run + commit left)
 
 - 2026-12-24 04:54 runtime-engineer: broader tests green: -p cobaltite-rules all binaries ok, interp rm_cobol/pointers/national/programs/micro_focus_probes ok, java rm_cobol ok, cli compile 14/14 (ran, not skipped) input 47/47 rules 4/4; cargo check --workspace --tests 0 warnings. Commit 312ccb84a. EC2 line removed (box left up: T0353 still in use). progress 85% (basis: this session's scope done; open list below is remaining work of the task)
+
+- 2026-12-24 05:13 runtime-engineer: review fixes, commit 2630474fb. (1) GC+ACU screens = console-is-crt (new Screens::ConsoleIsCrt; acu-strict.conf console-is-crt: yes): DISPLAY without UPON / UPON CONSOLE refused, UPON SYSOUT runs; test interp gnucobol console_is_crt_of_gc_acu; docs gnucobol-layout en/zh/ja + todo (realia also console-is-crt: yes but uses GC+MVS: added as open). (2) RM index bytes: lower.rs index_bytes_shown refuses a group holding an index data item, or an item redefining it, where used (LRM p.145); test bytes_of_index_data_items_lrm_p145. (3) run.rs precision comment restated. (4) statements.rs DISPLAY comment restated (readable would insert a point; micro-focus default shows the digits as RM does); RM-run.toml zoned-moves cites LRM pp.351-352; test return_code_lrm_p21. EXTERNAL check kept on syntax RM: not trivial as a rule value, since GC+MF/ACU/RM have data-without-value spaces but EXTERNAL records measured LOW-VALUES. Tests: check --workspace --tests 0 warnings; -p cobaltite-rules all ok; interp rm_cobol 27/27, gnucobol 78/78, screens 20/20.
 
 ## Result
 
@@ -66,3 +68,4 @@ Remaining (split list, also in docs/todo.md group R):
 - 2026-12-24 04:54 runtime-engineer: also touched (unclaimed by others) crates/cobaltite-rules/src/lib.rs (export FILE_RULES), crates/cobaltite-rules/tests/files.rs, docs/{,zh/,ja/}gnucobol-layout.md. Behaviour change for the batch: GC+ACU and GC+RM programs now run (ACCEPT console/SYSIN refused with run.accept); RM programs run. Status is review, not done: the split list under Result is what is left of T0040 (about 5 h or more; arithmetic is L).
 - 2026-12-24 04:55 pm: 312ccb84a verified (trailer, clean); review dispatched. Remaining split list in Result (5 items) to become tasks after review.
 - 2026-12-24 05:05 pm: review approve with fixes: GC+ACU DISPLAY without UPON must be refused (console-is-crt unmeasured); RM index-item bytes visible via group MOVE (refuse if small); run.rs:530 comment; nits. Sent back.
+- 2026-12-24 05:13 pm: 2630474fb verified (trailer, clean); review fixes done; ready-to-merge (batch 235). Remaining group R items stay in todo.md.

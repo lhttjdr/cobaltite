@@ -6,7 +6,6 @@ your line is gone and `box.sh run 'pgrep -x cargo'` prints nothing. Lines older 
 stale: check with `pgrep` before trusting them.
 
 ## In use
-- T0040 runtime-engineer since 2026-12-24 05:25: worktree t0040-rm-group-r (check, rules, interp rm_cobol/gnucobol)
 
 
 
