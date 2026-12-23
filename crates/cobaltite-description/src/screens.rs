@@ -6,7 +6,7 @@
 use std::io::Write;
 
 use cobaltite_runtime::screen::program::{control_words, Blank, Colours, Control, ControlProblem, Corner, Erase, Form as ScreenForm, Input, Parts, Piece, ScreenCall, Showing, Spot, Step, What, Window};
-use cobaltite_runtime::screen::{shown, Area, Ended, Field, FieldOptions, Form, Key, Marks, Paint, Reaction, Screen, Terminal, Verb, Waited};
+use cobaltite_runtime::screen::{shown, Area, Encoding, Ended, Field, FieldOptions, Form, Key, Marks, Paint, Reaction, Screen, Terminal, Verb, Waited};
 use cobaltite_runtime::{Decimal, Kind};
 
 use crate::executing::Problem;
@@ -48,6 +48,9 @@ pub trait Executes {
     fn has_screens_of_gnucobol(&self) -> bool;
     fn terminal(&mut self) -> Option<&mut dyn Terminal>;
     fn out(&mut self) -> &mut dyn Write;
+    /// The encoding in which the source of the program is read (`None`: UTF-8): a character typed into an item is
+    /// the bytes of its code in it, as the literals of the program have it (RUNTIME-ENCODING, GUID-12D27CD2).
+    fn screen_encoding(&self) -> Option<&str>;
     /// Whether the description of the input has the keys which are typed.
     fn has_described_keys(&self) -> bool;
     /// The keys of the description of the input for the next ACCEPT, if it has them.
@@ -69,6 +72,19 @@ pub trait Executes {
     fn move_item(&mut self, from: &Item<Self>, to: &[Item<Self>]) -> Done<()>;
     /// What the statement ended with, for ON EXCEPTION.
     fn set_failed(&mut self, failed: bool);
+}
+
+/// The encoding in which the source of the program is read, for what is typed into its items, `None` for UTF-8: a
+/// character is the bytes of its code there, as the literals of the program have it (RUNTIME-ENCODING,
+/// GUID-12D27CD2), with the character helpers of cobaltite-core, also for the second bytes of Shift_JIS which are
+/// those of ASCII (表 is X'955C').
+pub fn source_characters(encoding: Option<&str>) -> Option<Encoding> {
+    let name = encoding.filter(|e| !cobaltite_core::util::is_utf8(Some(e)))?;
+    Some(Encoding {
+        name: name.to_string(),
+        starts: |bytes, e| cobaltite_core::util::character_starts_with(bytes, Some(e)),
+        bytes_of: |c, e| cobaltite_core::util::encode_with(&c.to_string(), Some(e)).ok(),
+    })
 }
 
 /// What an item is shown or typed with.
@@ -204,24 +220,30 @@ pub trait Screens: Executes {
         self.put_screen(screen)
     }
 
-    /// The same for ACCEPT: a line, up to Enter.
+    /// The same for ACCEPT: a line, up to Enter. Each character typed is the bytes of its code in the encoding of the
+    /// source (RUNTIME-ENCODING, GUID-12D27CD2; ACCEPT HRLHLHPDF801); one which has no code there, or more than one,
+    /// rings the bell and is not taken.
     fn line_on_screen(&mut self) -> Done<Vec<u8>> {
-        let mut line = String::new();
+        // The bytes of each character, so that Backspace takes away all of the last one.
+        let mut line: Vec<Vec<u8>> = Vec::new();
         let mut screen = self.take_screen()?;
         let start = screen.clone();
         loop {
             screen = start.clone();
-            screen.print(line.as_bytes());
+            screen.print(&line.concat());
             self.put_screen(screen)?;
             match self.terminal_key()? {
-                Key::Character(c) => line.push(c),
+                Key::Character(c) => match Encoding::typed(source_characters(self.screen_encoding()).as_ref(), c) {
+                    Some(bytes) => line.push(bytes),
+                    None => self.bell()?,
+                },
                 Key::Backspace => _ = line.pop(),
                 Key::Enter => break,
                 _ => self.bell()?,
             }
         }
         self.print_on_screen(b"\n")?;
-        Ok(line.into_bytes())
+        Ok(line.concat())
     }
 
     fn display_on_screen(&mut self, all: &[Showing<Self::Parts>]) -> Done<()> {
@@ -285,7 +307,7 @@ pub trait Screens: Executes {
             let paint = self.paint(&look.colours, &screen, matches!(p.spot, Spot::Grid { .. }))?;
             // MS without UPDATE: only fields of characters, see the IR.
             let bytes = if look.field.starts_empty { vec![b' '; bytes.len()] } else { bytes };
-            fields.push(Field::new(at, self.item(&input.place).kind, &bytes, look.field, paint, form.comma_is_point));
+            fields.push(Field::new(at, self.item(&input.place).kind, &bytes, look.field, paint, form.comma_is_point).in_encoding(source_characters(self.screen_encoding())));
             inputs.push(input);
         }
         let functions = self.on_screen().functions.clone();
@@ -600,12 +622,19 @@ trait Shared: Executes {
 
     /// What is typed next. `described` are the rest of the keys which are in a
     /// description for this ACCEPT.
+    /// A character of the description which the encoding of the source has no code for, or more than one, is refused,
+    /// naming it: its bytes in the item would not be known.
     fn typed(&mut self, described: &mut Option<std::vec::IntoIter<Key>>) -> Done<Key> {
         match described {
             None => self.terminal_key(),
-            Some(keys) => keys.next().ok_or_else(|| {
-                Problem::Text(format!("value {} of `keys` in the description of the input does not end this ACCEPT", self.on_screen().accepted))
-            }),
+            Some(keys) => {
+                let accepted = self.on_screen().accepted;
+                let key = keys.next().ok_or_else(|| Problem::Text(format!("value {accepted} of `keys` in the description of the input does not end this ACCEPT")))?;
+                if let Key::Character(c) = key {
+                    crate::given::text_bytes(&format!("value {accepted} of `keys`"), &c.to_string(), self.screen_encoding()).map_err(Problem::Text)?;
+                }
+                Ok(key)
+            }
         }
     }
 

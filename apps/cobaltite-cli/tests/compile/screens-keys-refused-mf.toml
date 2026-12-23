@@ -1,0 +1,4 @@
+format = 1
+
+# ∪ has two codes in Shift_JIS, the encoding of the source: refused.
+keys = ["a∪{Enter}"]

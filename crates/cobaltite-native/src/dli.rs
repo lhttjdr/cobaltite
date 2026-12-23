@@ -38,7 +38,12 @@ fn text_of_problem(p: Problem) -> String {
 impl Ctx {
     /// Makes the PCBs and the databases, if the description has them, as the interpreter's
     /// `prepare_dli`.
+    /// The texts of `ims` are read again in the encoding of the source (`Description::with_ims_in`).
     pub(crate) fn prepare_dli(&mut self) -> Result<(), String> {
+        let encoding = self.meta.source_encoding.clone();
+        if let Some(d) = self.described.as_mut() {
+            d.description.with_ims_in(encoding.as_deref()).map_err(|e| e.to_string())?;
+        }
         let Some(ims) = self.described.as_ref().and_then(|d| d.description.ims.clone()) else { return Ok(()) };
         self.masks = (0..ims.pcbs.len()).map(|p| exec::first_mask(&ims, p).into_boxed_slice()).collect();
         let masks = self.masks.iter().map(|m| m.as_ptr() as usize..m.as_ptr() as usize + m.len()).collect();

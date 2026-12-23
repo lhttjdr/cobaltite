@@ -995,8 +995,6 @@ fn is_media_type(t: &str) -> bool {
     }
 }
 
-/// "HOSTNAME: The HOST option contains a character host name. IPV4: The address is a dotted
-/// decimal IPv4 address. IPV6: The address is a colon hexadecimal IPv6 address."
 /// Whether two names, in the bytes of `encoding` (that of the source), are the same without regard to case: the
 /// letters of ASCII of single-byte characters are folded, the bytes of a character of more than one byte are compared
 /// as they are, as the second byte of one of Shift_JIS can be a letter (ア X'8341', ヂ X'8361').
@@ -1014,6 +1012,8 @@ fn same_name(a: &[u8], b: &[u8], encoding: Option<&str>) -> bool {
         })
 }
 
+/// "HOSTNAME: The HOST option contains a character host name. IPV4: The address is a dotted
+/// decimal IPv4 address. IPV6: The address is a colon hexadecimal IPv6 address."
 fn host_type(host: &str) -> i128 {
     let parts: Vec<&str> = host.split('.').collect();
     let is_byte = |p: &&str| !p.is_empty() && p.len() <= 3 && p.bytes().all(|b| b.is_ascii_digit()) && p.parse::<u16>().is_ok_and(|n| n <= 255);

@@ -240,8 +240,9 @@ Micro Focus の `CHARSET"EBCDIC"` では、テキストと数値はすべての�
 - コンパイルしたプログラムも同じです。Java はまだです：`parm` と `parameters` の値を UTF-8 で入れ、`accept` と `calls` は拒否します。
 - `arguments`（ACCEPT FROM ARGUMENT-VALUE と COMMAND-LINE）も同じく入ります。入れられないものはプログラムの開始前に拒否します。`cobaltite run` 自身のコマンド行の引数は、システムが与えるままです。
 - `communication` のメッセージ（`text` と `segments`）も、メッセージ制御システムを作るときに同じく入ります：`日本語ソ表` は Shift_JIS で 10 バイトです。
-- まだのもの：`ims` のテキスト（DL/I のセグメント）と、画面の `ACCEPT` に入力するキー（`keys`）は UTF-8 で入ります。
-- テスト `description_texts_*`（crates/cobaltite-interp/tests/description_texts_in_source_encoding.rs）、コンパイルのケース `description-texts-shift-jis-mf`、`description-parameters-euc-jp-mf`、`description-texts-refused-mf`、`description-arguments-refused-mf`、`description-parm-long-shift-jis-mf`、`description-messages-shift-jis`、`cics-web-texts-shift-jis-mf`（apps/cobaltite-cli/tests/compile）。
+- `ims` のテキストも同じです：`records` のセグメント（DL/I が入出力領域に渡し、そのキーをプログラムが与えるキーとバイトごとに比べるもの）と `messages` です。長さはこのバイトで数えます：`"表01日本語"` は Shift_JIS では 10 バイト、UTF-8 では 14 バイトのセグメントです。根拠はこれらのテキストと同じく `PIC X` データのエンコーディングについての GUID-12D27CD2 で、入出力領域はそのようなデータです。DL/I そのものについては何も述べておらず、`reference/` に IMS のマニュアルはありません。
+- 画面の `ACCEPT` に入力するキー（`keys`、および端末で打ち込むもの）も同じです：`'日本{Enter}'` は `PIC X(4)` を満たします。Left、Right、Backspace、Delete はそのエンコーディングの文字単位で動き、2 バイト目が ASCII のバックスラッシュである Shift_JIS の 表（X'955C'）も同様です。文字の一部は残しません：上書き中の Backspace は上書きされたものをすべて戻し、挿入で末尾から押し出される文字は丸ごと捨てます。記述のキーにそのエンコーディングでコードがない、または複数ある文字があれば、その文字を示して拒否します（`` not supported: "∪" for value 1 of `keys` has '∪', ... ``）。端末で打ち込まれたそのような文字はベルを鳴らし、受け付けません。
+- テスト `description_texts_*`（crates/cobaltite-interp/tests/description_texts_in_source_encoding.rs）、コンパイルのケース `description-texts-shift-jis-mf`、`description-parameters-euc-jp-mf`、`description-texts-refused-mf`、`description-arguments-refused-mf`、`description-parm-long-shift-jis-mf`、`description-messages-shift-jis`、`cics-web-texts-shift-jis-mf`（apps/cobaltite-cli/tests/compile）。`ims` と `keys` についてはテスト `ims_texts_*` と `screen_keys_*`（crates/cobaltite-interp/tests/dli_and_screen_texts_in_source_encoding.rs）、`texts_in_the_encoding_of_the_source_guid_12d27cd2`（crates/cobaltite-runtime/src/screen.rs）、コンパイルのケース `dli-texts-shift-jis-mf`、`screens-keys-shift-jis-mf`、`screens-keys-cut-shift-jis-mf`、`screens-keys-refused-mf`。`communication` には `description-messages-refused-shift-jis` もあります。
 
 ## パラメータ
 
