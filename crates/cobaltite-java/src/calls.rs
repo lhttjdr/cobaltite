@@ -590,6 +590,8 @@ impl<'a> Translator<'a> {
         };
         self.method.line(format!("givenArea = {value};"));
         self.method.line(format!("givenKind = \"{}\";", area_kind(&given.kind, self.ir.rules.is_little_endian)));
+        // What it is, for the message when the item after RETURNING of the CALL does not have its type and usage.
+        self.method.line(format!("givenName = {};", crate::encoded::quoted_text(&given.name)));
         self.method.line("isGiven = true;");
         if self.is_called() {
             if !is_goback {
@@ -891,7 +893,10 @@ impl<'a> Translator<'a> {
         let mut object = self.object_of(id);
         let is_outer = self.world.parents[id].is_none();
         if is_outer && (!passed.is_empty() || call.returning.is_some() || self.world.uses_return_code) {
-            object = self.method.names.add(&names::camel(name));
+            // A name without case, as one in Japanese, would be that of the class, and hide it.
+            let camel = names::camel(name);
+            let camel = if camel == class { format!("{camel}Program") } else { camel };
+            object = self.method.names.add(&camel);
             self.method.line(format!("{class} {object} = {class}.program;"));
         }
         // A call of a recursive program which can be running: it gets a frame of its own.
@@ -1023,7 +1028,17 @@ impl<'a> Translator<'a> {
             if let Some(Returning::Item(a)) = call.returning {
                 let wanted = area_kind(&a.kind, little);
                 if kinds.len() > 1 || kinds[0].0 != wanted {
-                    let text = crate::encoded::quoted_text(&format!("{name} gives back the system area, but {} after RETURNING does not have its type and usage", a.name));
+                    // The message names what was given back, RETURN-CODE or the item after GIVING, as the
+                    // interpreter's `not_of_type` does (T0312): `areaName` of the program tells which.
+                    let text = match gives {
+                        // The words of `not_of_type`, around the name which is only known when the program comes back.
+                        true => format!(
+                            "{} + {object}.areaName + {}",
+                            crate::encoded::quoted_text(&format!("{} gives back ", to.ir.name)),
+                            crate::encoded::quoted_text(&format!(", but {} after RETURNING does not have its type and usage", a.name))
+                        ),
+                        false => crate::encoded::quoted_text(&cobaltite_ir::not_of_type(&to.ir.name, &to.ir.return_code, a)),
+                    };
                     self.method.line(format!("if (!\"{wanted}\".equals({kind_of_area})) {{\n    throw new IllegalStateException({text});\n}}"));
                 }
             }
@@ -1200,10 +1215,14 @@ impl<'a> Translator<'a> {
                 Some(a) => {
                     let address = self.pointer_value(&Address::Of(Place { cut: None, ..a.place.clone() }))?;
                     // Without the rules of GnuCOBOL what has no address cannot be passed.
-                    let is_based = a.place.item.is_some_and(|i| self.based_records().contains(&self.record_of(i)));
-                    match is_based && !self.ir.rules.has_gnucobol_pointers() {
-                        true => format!("Cobol.argumentAt({address}, {})", crate::encoded::quoted_text(&a.place.name)),
-                        false => address,
+                    let based = a.place.item.map(|i| self.record_of(i)).filter(|r| self.based_records().contains(r));
+                    match based {
+                        // The message names the record, as the interpreter's `based` does (T0312).
+                        Some(record) if !self.ir.rules.has_gnucobol_pointers() => {
+                            let name = self.program.items[record].name.as_deref().unwrap_or_default();
+                            format!("Cobol.argumentAt({address}, {})", crate::encoded::quoted_text(name))
+                        }
+                        _ => address,
                     }
                 }
             };

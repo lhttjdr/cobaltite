@@ -110,6 +110,18 @@ final class Cobol {
         System.exit(3);
     }
 
+    /**
+     * The same where a program called for the first time fails when its object is made, as the interpreter fails when it
+     * loads the program (an EXTERNAL record which it describes longer than a program before): the failure itself is told,
+     * where the CALL is, not the error of the JVM which wraps it.
+     */
+    static void failed(ExceptionInInitializerError e) {
+        if (!(e.getCause() instanceof RuntimeException cause)) {
+            throw e;
+        }
+        failed(cause);
+    }
+
     /** The bytes of a text: a character of it is a byte, as COBOL data are. */
     private static byte[] bytesOfChars(String text) {
         byte[] bytes = new byte[text.length()];
