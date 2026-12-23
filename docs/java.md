@@ -868,7 +868,10 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
 - **Numbers with `P` in their picture**: `DISPLAY` shows their digits with the zeros which `P` stands for, or
   the point before them, as `display` in `moves.rs` of the runtime (`Cobol.showScaled`). `MOVE` of an edited
   item with `P` to a number takes the number which it shows, with the zeros of `P` (`Cobol.deEdit` with a
-  negative scale).
+  negative scale). By the rules of Micro Focus (`run.display-numbers = "micro-focus"`) `DISPLAY` shows only the
+  digits which are stored, without the zeros of `P` and without a point, as other numbers are converted to
+  USAGE DISPLAY (HRLHLHPDF80D) and `P` is no character of the item (HRLHLHPDF40G); `display_as` in `moves.rs`
+  does the same.
 - **Counters and pointers** which get too large end the program, with
   `Cobol.counted`.
 

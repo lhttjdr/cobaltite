@@ -62,6 +62,23 @@ fn display_of_numbers() {
                                 ADD 1 TO B2. DISPLAY B2. STOP RUN.");
 }
 
+/// DISPLAY of numbers with P by the rules of Micro Focus: they are converted to USAGE DISPLAY, of
+/// the size after the conversion (HRLHLHPDF80D), and P is no character position of them
+/// (HRLHLHPDF40G), so only the digits which are stored are shown, without the zeros which P stands
+/// for and without a point, with the sign as for other numbers; a zoned one which is no number is
+/// shown as it is.
+#[test]
+fn display_of_numbers_with_p_hrlhlhpdf80d_hrlhlhpdf40g() {
+    let data = "01 A PIC 99PPP VALUE 12000.\n01 B PIC S99PP VALUE -1200.\n01 C PIC VPP99 VALUE .00045.\n\
+                01 D PIC SVPP9 SIGN TRAILING SEPARATE VALUE -.007.\n01 L PIC S9PP SIGN LEADING SEPARATE VALUE 300.\n\
+                01 E PIC S9(3)PP COMP VALUE -12300.\n01 F PIC PP99 COMP-5 VALUE .0012.\n01 G PIC 9PP COMP-3 VALUE 300.\n\
+                01 H PIC S99P COMP-5 VALUE -120.\n01 W PIC 99PPP.";
+    check("mf-display-p", data, "DISPLAY A ' ' B ' ' C ' ' D ' ' L. DISPLAY E ' ' F ' ' G ' ' H. DISPLAY '[' W ']'. \
+                                  ADD 5000 TO A. SUBTRACT 300 FROM B. MOVE 0.0009 TO C. MOVE 0 TO D. \
+                                  COMPUTE E = E * 2. MOVE 0.0099 TO F. MOVE 900 TO G. \
+                                  DISPLAY A ' ' B ' ' C ' ' D. DISPLAY E ' ' F ' ' G ' ' H. STOP RUN.");
+}
+
 /// [MF] COMP-5 keeps the whole result while it fits its bytes, also with more digits than its PICTURE
 /// (gor1gbCfj_mv7KpGDb7mTQ, e_tGrNvvqQi1SuyfwFUsHw: 163); only ON SIZE ERROR goes by the PICTURE. A
 /// value beyond the bytes is undefined (yaGIFm~isanvDJYFRzN45g): see `size_error_undefined_yagifm`.

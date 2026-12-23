@@ -3750,7 +3750,7 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 
 Micro Focus では次のものも含みます：
 
-- `VALUE` のないデータが空白であること、40 桁の算術、数値の `DISPLAY`、数値の最後のバイトを符号ごと保持する `COMP-5` と `COMP-X`（`BINARY(n)` と `COMP-5(n)` も）。
+- `VALUE` のないデータが空白であること、40 桁の算術、数値の `DISPLAY`（PICTURE に `P` のある数値は格納されている数字だけ、HRLHLHPDF80D、HRLHLHPDF40G）、数値の最後のバイトを符号ごと保持する `COMP-5` と `COMP-X`（`BINARY(n)` と `COMP-5(n)` も）。
 - そのファイル（ヘッダー付きの長さの異なるレコードと `LINE SEQUENTIAL`）。
 - レベル 78 の定数、`TYPEDEF`、`FDCLEAR`、`DECLARE`、パラメータ付きの節、ポインタも変換します。節の `BY REFERENCE` のパラメータは引数の記憶域そのものです。節がその引数を名前でも使う場合や、同じレコードを二度受け取る場合も同じです。
 - 再帰的なプログラムも変換します。
