@@ -2666,7 +2666,7 @@ ODPI-C 可以原样传递宿主变量的字节：连接以 NLS_LANG 的字符集
 
 ## Java 中的 Pro\*COBOL：经 JDBC 传 CHAR 和 VARCHAR2 的字节（T0292，2026-12-23）
 
-Oracle JDBC 驱动能保留字节，尽管其指南说所有字符数据都经过 UCS2。字符集为数据库字符集的 `oracle.sql.CHAR` 按原样发送其字节，`getBytes` 和 `getCHAR` 给出列的字节。自 T0292 起，Java 运行时以这种方式发送宿主变量的字节；在字符集与 NLS_LANG 相同的数据库上，来自数据库的值和含这类码位的语句文本仍被拒绝（[input.md](input.md#与数据库相同的字符集)）。
+Oracle JDBC 驱动能保留字节，尽管其指南说所有字符数据都经过 UCS2。字符集为数据库字符集的 `oracle.sql.CHAR` 按原样发送其字节，`getBytes` 和 `getCHAR` 给出列的字节。自 T0292 起，Java 运行时以这种方式发送宿主变量的字节，自 T0314 起用 `getBytes` 取得 CHAR 数据的字节；在字符集与 NLS_LANG 相同的数据库上，含这类码位的语句文本仍被拒绝（[input.md](input.md#与数据库相同的字符集)）。
 
 - 阅读：JDBC Developer's Guide 19 和 23（`reference/oracle/jdbc-{19,23}-developers-guide/`），两版文字相同。
   - 4.4.3 “Class oracle.sql.CHAR”（GUID-CFA6BCB6）：所有驱动都以 UCS2 处理字符数据，CHAR “does not prevent conversions”；其唯一用途是 “character data in the form of raw bytes encoded in an Oracle Globalization Support character set”。
@@ -2677,7 +2677,9 @@ Oracle JDBC 驱动能保留字节，尽管其指南说所有字符数据都经�
   - VARCHAR2 上的 `setBytes` 绑定 RAW，数据库存为十六进制字符 `8790`。
   - 其他字符集的 CHAR 经过 UCS2：`new CHAR(X'8790', JA16SJIS)` 和 X'81E0' 都存为 U+2252（e2,89,92）；X'ED40' 和 X'FA5C' 都存为 U+7E8A；X'85' 被拒绝（ORA-17154）。没有 orai18n.jar 时 JA16SJIS 的 CHAR 被拒绝（ORA-17056）。在客户端，`new CHAR("≒", JA16SJIS)` 是 X'81E0'。
 - 未实测：JA16SJIS 数据库（`tools/oracle-db.sh` 的 1522 端口）上的同样操作，构建机上没有其镜像。由 T0293 在那里检查。
-- 已使用（T0292）：在字符集与 NLS_LANG 相同的数据库上，Java 把字节不是 ASCII 的宿主变量文本作为这些字节的 oracle.sql.CHAR 绑定（`CobolDatabase.java` 的 `Bind.sent`、`setChars`）。其日志写出这些字节，语句文本带其码位写出，与 ODPI-C 的日志相同（`dynamic_text_with_other_codes_in_java_guid_372a5104`）。在那里仍拒绝：数据库给出的值（`getBytes` 能给出，但 `CobolSql.java` 的写入路径接收字符）、语句文本中的码位、PL/SQL 块中的宿主变量。
+- 已使用（T0292）：在字符集与 NLS_LANG 相同的数据库上，Java 把字节不是 ASCII 的宿主变量文本作为这些字节的 oracle.sql.CHAR 绑定（`CobolDatabase.java` 的 `Bind.sent`、`setChars`）。其日志写出这些字节，语句文本带其码位写出，与 ODPI-C 的日志相同（`dynamic_text_with_other_codes_in_java_guid_372a5104`）。在那里仍拒绝：语句文本中的码位、PL/SQL 块中的宿主变量。
+- 已使用（T0314）：CHAR、VARCHAR2 和 LONG 列、RETURNING 的文本（`getReturnResultSet`）以及块和 CALL 的 OUT 绑定变量（`CallableStatement.getBytes`）的 `getBytes`，作为 `Value.chars`；tests/oracle/samecharset-bytes.cbl 在 1521（AL32UTF8）上逐项与 `run` 比较。
+- 查找语句文本的字节形式（T0314）：JDBC Developer's Guide 19 和 23（`reference/oracle/jdbc-*`，第 4 章和第 19 章）只有接收 `java.lang.String` 的 `prepareStatement` 和 `prepareCall`，并说所有驱动以 UCS2 处理字符数据（GUID-CFA6BCB6）；没有字节形式的文本，所以在字符集与 NLS_LANG 相同的数据库上，其中的码位仍被拒绝。
 
 <a id="plane16-ja16sjis"></a>
 

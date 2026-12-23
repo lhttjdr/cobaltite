@@ -2667,7 +2667,7 @@ ODPI-C はホスト変数のバイトをそのまま渡せます。接続が NLS
 
 ## Java の Pro\*COBOL：JDBC での CHAR と VARCHAR2 のバイト（T0292、2026-12-23）
 
-Oracle JDBC ドライバは、ガイドがすべての文字データは UCS2 を通ると書いているにもかかわらず、バイトを保持できます。データベースの文字セットの `oracle.sql.CHAR` はそのバイトのまま送られ、`getBytes` と `getCHAR` は列のバイトを返します。T0292 から Java ランタイムはホスト変数のバイトをこの方法で送ります。NLS_LANG と同じ文字セットのデータベースでは、データベースからの値とそのようなコードを持つ文のテキストは引き続き拒否します（[input.md](input.md#データベースと同じ文字セット)）。
+Oracle JDBC ドライバは、ガイドがすべての文字データは UCS2 を通ると書いているにもかかわらず、バイトを保持できます。データベースの文字セットの `oracle.sql.CHAR` はそのバイトのまま送られ、`getBytes` と `getCHAR` は列のバイトを返します。T0292 から Java ランタイムはホスト変数のバイトをこの方法で送り、T0314 から CHAR データのバイトを `getBytes` で受け取ります。NLS_LANG と同じ文字セットのデータベースでは、そのようなコードを持つ文のテキストは引き続き拒否します（[input.md](input.md#データベースと同じ文字セット)）。
 
 - 読んだもの：JDBC Developer's Guide 19 と 23（`reference/oracle/jdbc-{19,23}-developers-guide/`）、両版で同じ文です。
   - 4.4.3「Class oracle.sql.CHAR」（GUID-CFA6BCB6）：すべてのドライバは文字データを UCS2 で扱い、CHAR は「does not prevent conversions」。唯一の用途は「character data in the form of raw bytes encoded in an Oracle Globalization Support character set」です。
@@ -2678,7 +2678,9 @@ Oracle JDBC ドライバは、ガイドがすべての文字データは UCS2 �
   - VARCHAR2 への `setBytes` は RAW をバインドし、データベースは 16 進文字 `8790` として格納します。
   - 他の文字セットの CHAR は UCS2 を通ります：`new CHAR(X'8790', JA16SJIS)` も X'81E0' も U+2252（e2,89,92）、X'ED40' と X'FA5C' はどちらも U+7E8A、X'85' は拒否されます（ORA-17154）。orai18n.jar がなければ JA16SJIS の CHAR は拒否されます（ORA-17056）。クライアントでは `new CHAR("≒", JA16SJIS)` は X'81E0' です。
 - 未測定：JA16SJIS のデータベース（`tools/oracle-db.sh` のポート 1522）での同じ操作。ビルドマシンにそのイメージがありませんでした。T0293 がそこで確認します。
-- 使用（T0292）：NLS_LANG と同じ文字セットのデータベースでは、Java はバイトが ASCII でないホスト変数のテキストを、そのバイトの oracle.sql.CHAR としてバインドします（`CobolDatabase.java` の `Bind.sent`、`setChars`）。ログはそのバイトと、コード付きの文のテキストを ODPI-C のログと同じく書きます（`dynamic_text_with_other_codes_in_java_guid_372a5104`）。そこで引き続き拒否するもの：データベースが返す値（`getBytes` は返しますが、`CobolSql.java` の格納経路は文字を受け取ります）、文のテキストのコード、PL/SQL ブロックのホスト変数。
+- 使用（T0292）：NLS_LANG と同じ文字セットのデータベースでは、Java はバイトが ASCII でないホスト変数のテキストを、そのバイトの oracle.sql.CHAR としてバインドします（`CobolDatabase.java` の `Bind.sent`、`setChars`）。ログはそのバイトと、コード付きの文のテキストを ODPI-C のログと同じく書きます（`dynamic_text_with_other_codes_in_java_guid_372a5104`）。そこで引き続き拒否するもの：文のテキストのコード、PL/SQL ブロックのホスト変数。
+- 使用（T0314）：CHAR、VARCHAR2、LONG の列、RETURNING のテキスト（`getReturnResultSet`）、ブロックと CALL の OUT バインド変数（`CallableStatement.getBytes`）の `getBytes` を `Value.chars` として使います。tests/oracle/samecharset-bytes.cbl が 1521（AL32UTF8）でそれぞれを `run` と比べます。
+- 文のテキストをバイトで渡す方法を探した（T0314）：JDBC Developer's Guide 19 と 23（`reference/oracle/jdbc-*`、4 章と 19 章）には `java.lang.String` を受け取る `prepareStatement` と `prepareCall` しかなく、すべてのドライバは文字データを UCS2 で扱うとあります（GUID-CFA6BCB6）。バイトのテキストはないので、NLS_LANG と同じ文字セットのデータベースではそのコードは引き続き拒否します。
 
 <a id="plane16-ja16sjis"></a>
 

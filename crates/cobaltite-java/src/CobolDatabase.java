@@ -71,6 +71,11 @@ final class CobolDatabase {
          * log writes them.
          */
         byte[] sent;
+        /**
+         * The bytes of a text which a block of PL/SQL gives back, as the database has them, where the connection keeps them
+         * (`carriesBytes`, Rust's `Chars` of the `Bind`); null for the others.
+         */
+        byte[] got;
 
         Bind(String value, String kind) {
             this.value = value;
@@ -89,6 +94,7 @@ final class CobolDatabase {
         Bind copy() {
             Bind b = new Bind(value, kind);
             b.sent = sent;
+            b.got = got;
             return b;
         }
     }
@@ -155,7 +161,8 @@ final class CobolDatabase {
     }
 
     /** INSERT, UPDATE or DELETE with RETURNING: the rows which it changed, and what it returned for each. */
-    record Returned(long count, List<List<String>> rows) {
+    /** `chars`: for each value of `rows` which is a text of CHAR data, its bytes where the connection keeps them (`Value.chars`), else null. */
+    record Returned(long count, List<List<String>> rows, List<List<byte[]>> chars) {
     }
 
     /**
@@ -317,6 +324,14 @@ final class CobolDatabase {
         /** `Database::charset`: the character set of the database of the connection now; null without one. */
         default String charset() {
             return null;
+        }
+
+        /**
+         * `Database::carries_bytes`: whether the texts of CHAR data come as the bytes of the character set of NLS_LANG
+         * (`Value.chars`), as the connection now is to a database of that set, which keeps them as they are (GUID-372A5104).
+         */
+        default boolean carriesBytes() {
+            return false;
         }
 
         /** The codes of the text of the statement which comes next (`Sql::codes`), for the log, which writes the text with them. */
@@ -801,6 +816,17 @@ final class CobolDatabase {
             return connections.containsKey(current) ? charsets.get(current) : null;
         }
 
+        @Override
+        public boolean carriesBytes() {
+            Connection c = connections.get(current);
+            try {
+                Integer set = c == null ? null : bytesKept(c);
+                return set != null && set >= 0;
+            } catch (SQLException e) {
+                throw new IllegalStateException("internal error: the connection does not tell what it wraps: " + e.getMessage());
+            }
+        }
+
         /**
          * Whether the statement can be run with Statement.RETURN_GENERATED_KEYS, whose driver asks the server for ROWID with
          * DML returning (Oracle JDBC Developer's Guide 19c, "Retrieval of Auto-Generated Keys", 3-4 to 3-6). Measured with
@@ -1058,6 +1084,7 @@ final class CobolDatabase {
                     CallableStatement call = (CallableStatement) statement;
                     for (int i = 0; i < binds.size(); i++) {
                         binds.get(i).value = calledBack(binds.get(i), call, i + 1);
+                        binds.get(i).got = gotBytes(call, i + 1, binds.get(i));
                     }
                     rowid = null;
                 } else {
@@ -1153,8 +1180,14 @@ final class CobolDatabase {
                     switch (slot.how()) {
                         case "In" -> {
                         }
-                        case "Out" -> b.one.value = givenBack(statement, at, b.one);
-                        case "InOut" -> b.one.value = calledBack(b.one, statement, at);
+                        case "Out" -> {
+                            b.one.value = givenBack(statement, at, b.one);
+                            b.one.got = gotBytes(statement, at, b.one);
+                        }
+                        case "InOut" -> {
+                            b.one.value = calledBack(b.one, statement, at);
+                            b.one.got = gotBytes(statement, at, b.one);
+                        }
                         default -> {
                             if (b.is.equals("Cursor")) {
                                 // One which the block did not open is NULL, and a FETCH from it gets what the database says of a
@@ -1273,17 +1306,24 @@ final class CobolDatabase {
                 }
                 long count = statement.executeLargeUpdate();
                 List<List<String>> rows = new ArrayList<>();
+                List<List<byte[]>> chars = new ArrayList<>();
                 String at = current;
+                // A text of the database as its bytes where the connection keeps them (`carriesBytes`), as `cell`.
+                boolean kept = carriesBytes();
                 try (ResultSet returned = (ResultSet) oracle(statement, "getReturnResultSet", new Class<?>[] {})) {
                     while (returned.next()) {
                         List<String> row = new ArrayList<>();
+                        List<byte[]> rowChars = new ArrayList<>();
                         for (int j = 0; j < into.size(); j++) {
                             Returning r = into.get(j);
                             if (r.isNumber()) {
                                 row.add(numberText(returned.getBigDecimal(j + 1)));
+                                rowChars.add(null);
                             } else if (r.isText()) {
                                 row.add(returned.getString(j + 1));
+                                rowChars.add(kept ? returned.getBytes(j + 1) : null);
                             } else {
+                                rowChars.add(null);
                                 Object lob = lobOf(returned, j + 1, r.kind());
                                 if (lob == null) {
                                     heldLobs.remove(r.handle());
@@ -1295,12 +1335,13 @@ final class CobolDatabase {
                             }
                         }
                         rows.add(row);
+                        chars.add(rowChars);
                     }
                 }
                 // The driver cannot ask for the ROWID with DML returning of its own in the same statement (JDBC
                 // Developer's Guide 23, 4.6.4): none here, so a SQLROWIDGET after RETURNING is refused.
                 rowid = null;
-                return new Returned(count, rows);
+                return new Returned(count, rows, chars);
             } catch (SQLException e) {
                 throw failed(e);
             }
@@ -2105,6 +2146,38 @@ final class CobolDatabase {
         return out;
     }
 
+    /**
+     * The types of columns whose texts the database keeps in its own character set: CHAR, VARCHAR2 and LONG (SQL Language Reference
+     * 23, "Character Data Types", "LONG Data Type"). Their bytes come as they are where the connection keeps them (`keptBytes`).
+     */
+    private static final java.util.Set<String> CHAR_DATA = java.util.Set.of("CHAR", "VARCHAR2", "LONG");
+
+    /**
+     * Whether the rows come from a connection to a database of the character set of NLS_LANG (`BYTES_KEPT`), whose texts of CHAR data
+     * come as their bytes (`Value.chars`): `getBytes` gives them as the database has them (measured, docs/evidence.md#jdbc-bytes).
+     */
+    private static boolean keptBytes(ResultSet rows) throws SQLException {
+        Statement s = rows.getStatement();
+        Integer set = s == null ? null : bytesKept(s.getConnection());
+        if (set == null) {
+            // Each connection of `connect` is in BYTES_KEPT; rows of another one would come as characters, also where the bytes count.
+            throw new IllegalStateException("internal error: the rows do not come from a connection of CONNECT, so it is not known whether their texts come as bytes (CobolDatabase.keptBytes)");
+        }
+        return set >= 0;
+    }
+
+    /** The bytes of a text which a block gives back in the bind variable `at`, where the connection keeps them (`Bind.got`); null otherwise. */
+    private static byte[] gotBytes(CallableStatement statement, int at, Bind b) throws SQLException {
+        if (b.value == null || isLocator(b.kind) || !b.kind.equals("Text")) {
+            return null;
+        }
+        Integer set = bytesKept(statement.getConnection());
+        if (set == null) {
+            throw new IllegalStateException("internal error: the connection of the block is not one of CONNECT, so it is not known whether its texts come as bytes (CobolDatabase.gotBytes)");
+        }
+        return set >= 0 ? statement.getBytes(at) : null;
+    }
+
     /** `cell`: a value of a column of a row. */
     private static CobolDescription.Cell cell(ResultSet rows, ResultSetMetaData m, int i) throws SQLException, Failed {
         {
@@ -2150,9 +2223,15 @@ final class CobolDatabase {
                     cell = rows.wasNull() ? CobolDescription.Cell.NULL : CobolDescription.Cell.bool(b);
                 }
                 default -> {
-                    // Texts, and what is defined as a text (`forRows`): the database converts it as for a character host variable.
-                    String t = rows.getString(i);
-                    cell = t == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.text(t));
+                    if (CHAR_DATA.contains(type) && keptBytes(rows)) {
+                        // The bytes which the database has, in the character set of NLS_LANG (GUID-372A5104), as ODPI-C gives them.
+                        byte[] b = rows.getBytes(i);
+                        cell = b == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.chars(b));
+                    } else {
+                        // Texts, and what is defined as a text (`forRows`): the database converts it as for a character host variable.
+                        String t = rows.getString(i);
+                        cell = t == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.text(t));
+                    }
                 }
             }
             return cell;
@@ -2799,6 +2878,11 @@ final class CobolDatabase {
         @Override
         public String charset() {
             return inner.charset();
+        }
+
+        @Override
+        public boolean carriesBytes() {
+            return inner.carriesBytes();
         }
     }
 

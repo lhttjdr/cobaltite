@@ -251,10 +251,6 @@ const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
     ("calldemo-charf", "with the database", "not supported in Java: a host table of CHARF"),
     // A host table which a block only reads: the JDBC driver cannot give its elements back.
     ("calldemo", "with the database", "not supported in Java: what the block leaves in the host table of the bind variable 1"),
-    // NLS_LANG of the character set of the database: ODPI-C connects in it and gives the bytes of the
-    // database as they are (Globalization Support Guide 19, GUID-372A5104), the JDBC driver gives
-    // characters (JDBC Developer's Guide 19, GUID-CFA6BCB6), so Java refuses what they do not tell.
-    ("samecharset-fffd", "with the database", "so that the bytes are not known"),
     // Host tables of locators of LOBs are not in the Java runtime yet (docs/java.md).
     ("lobtab", "with the database", "host tables of locators of LOBs"),
     // NCHAR and NVARCHAR2 in DESCRIBE OUTPUT: JDBC gives no size in bytes for OCTET_LENGTH (docs/java.md).
@@ -455,7 +451,7 @@ fn refused_one(name: &str, work: &Path, options: &[String]) -> Vec<String> {
 
 /// The programs of `tests/oracle-refused` which are refused in Java as well, through JDBC, as the
 /// Java runtime has the same rule (`CobolSql.java`).
-const REFUSED_ALSO_IN_JAVA: &[&str] = &["sqltext-other-set", "twocodes", "twocodes2"];
+const REFUSED_ALSO_IN_JAVA: &[&str] = &["samecharset-bytes-picn", "sqltext-other-set", "twocodes", "twocodes2"];
 
 /// The program translated to Java and run with the database: what it did, or why it did not run.
 fn refused_in_java_one(name: &str, source: &Path, args: &[String], database: &Path, work: &Path) -> Result<Output, String> {
@@ -1095,8 +1091,9 @@ fn dynamic_text_with_other_codes_in_java_guid_372a5104() {
 /// even bytes which are no character of it (X'8790' in AL32UTF8), and getBytes and getCHAR give
 /// the bytes which the column has, while getString gives U+FFFD for them. setBytes binds a RAW,
 /// which the database converts to hexadecimal characters. These are the ways by which Java could
-/// keep the bytes at a database of the character set of NLS_LANG (GUID-372A5104), where Java now
-/// refuses what would change (`CobolSql.java`, `codesKept`, `fetchedText`).
+/// keep the bytes at a database of the character set of NLS_LANG (GUID-372A5104): Java sends the
+/// bytes of host variables as such a CHAR (T0292) and gets texts of CHAR data by getBytes (T0314,
+/// tests/oracle/samecharset-bytes.cbl); only the text of a statement goes as a String (`codesKept`).
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
 fn jdbc_keeps_the_bytes_of_the_set_of_the_database() {

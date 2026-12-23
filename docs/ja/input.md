@@ -1087,7 +1087,7 @@ Cobaltite は、OCI が Pro\*COBOL のためにするのと同じく NLS_LANG �
   - 拒否：文字セットの文字でないバイト（単独の X'85'）、NLS_LANG の文字セットでその文字のコードでないコード。
   - 1 つのテキストで 1 つの文字が 2 つのコードを持つもの（X'8790' と X'81E0'）は、データベースの文字セットが NLS_LANG と同じときだけ拒否します。そのデータベースは 2 つを区別するからです。それ以外ではデータベースが両方を同じ文字に変換し、記述ファイルの応答も文字に対するものなので、文字を送ります。
   - 記述ファイルの応答は文字に対するものです。PL/SQL インタプリタは文字を受け取ります。そのようなコードを含むテキストは、データベースの文字セットが異なれば実行し、NLS_LANG と同じなら拒否します。そのデータベースはバイトをそのまま保存するためです。
-  - Java もコードを保持し（T0271 S4a）、静的・動的とも同じものを拒否しますが、JDBC にはテキストの文字を渡します。データベースが別の文字セットなら各コードをその文字に変換するので、Java は `run` と同じようにテキストを実行します。NLS_LANG と同じ文字セットのデータベースはコードをそのまま保持しますが、JDBC はコードを送らないので、Java はそのようなコードを持つテキストを拒否します（"not supported in Java"。ドライバはバイトを送れます。[根拠](evidence.md#jdbc-bytes)）。
+  - Java もコードを保持し（T0271 S4a）、静的・動的とも同じものを拒否しますが、JDBC にはテキストの文字を渡します。データベースが別の文字セットなら各コードをその文字に変換するので、Java は `run` と同じようにテキストを実行します。NLS_LANG と同じ文字セットのデータベースはコードをそのまま保持しますが、JDBC はコードを送らないので、Java はそのようなコードを持つテキストを拒否します（"not supported in Java"）。JDBC ドライバは文のテキストを `java.lang.String` としてしか受け取らず、バイトを保つのはバインド値だけだからです（[根拠](evidence.md#jdbc-bytes)）。
     - テスト：`dynamic_text_with_its_codes_guid_372a5104` と `static_text_with_the_codes_of_the_source_guid_372a5104`（cobaltite-interp tests/sql/cases.rs、Java でも応答で実行）、Oracle Database Free で `dynamic_text_with_other_codes_in_java_guid_372a5104`（cobaltite-cli tests/oracle.rs、AL32UTF8 のデータベース）。
     - 未テスト：JA16SJIS のデータベースでの拒否。そのデータベースが必要です（T0293）。
   - `CALL "SQLGLS"` が返すテキストもこれらのコードを持ちます（T0300、上の SQLLIB ルーチンを参照）。
@@ -1099,7 +1099,11 @@ Cobaltite は、OCI が Pro\*COBOL のためにするのと同じく NLS_LANG �
   - JA16SJIS では é は e に、ā は X'8148'（？）になります。Oracle Database Free 23.26.4 の変換と同じです。US7ASCII（`NLS_LANG = false`）では é を拒否します。
   - テスト：`texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104`（cobaltite-interp tests/sql/cases.rs）、`the_interpreter_takes_the_bytes_of_nls_lang_guid_372a5104`（sql/interpreted.rs）。
 - データベースのエラーのメッセージは、NLS_LANG の文字セットの文字として末尾の空白を除きます（U+3000 は JA16SJIS の X'8140'。テストは sql/nls.rs の `messages_without_the_white_space_at_their_end`）。
-- Java はデータベースがあってもこの拒否を続けます。ランタイムは JDBC ドライバから文字を受け取り、ドライバはガイドによればすべての文字データを UCS2 で扱います（JDBC Developer's Guide 19、4.4.3、GUID-CFA6BCB6）。実際にはドライバは列のバイトを返します（`getBytes`）が、ランタイムはまだ使っていません。送る側では、データベースの文字セットの `oracle.sql.CHAR` のバイトはそのまま送られる（実測、[根拠](evidence.md#jdbc-bytes)）ので、Java はそこで `run` と同じくホスト変数のバイトを送ります（T0292）。PL/SQL ブロックのホスト変数は除き、引き続き拒否します。
+- Java もこのようなデータベースではバイトをそのまま送り、受け取ります。ガイドによれば JDBC ドライバはすべての文字データを UCS2 で扱います（JDBC Developer's Guide 19、4.4.3、GUID-CFA6BCB6）が、実際にはデータベースの文字セットの `oracle.sql.CHAR` のバイトをそのまま送り、`getBytes` で列のバイトを返します（実測、[根拠](evidence.md#jdbc-bytes)）。
+  - 送る側（T0292）：ホスト変数のバイトを `run` と同じく送ります。PL/SQL ブロックの中では、変わってしまうものは引き続き拒否します。
+  - 受け取る側（T0314）：行と FETCH の CHAR、VARCHAR2、LONG の列、RETURNING の値、ブロックや CALL がバインド変数に返す値を、`run` と同じホスト変数に入れ、同じホスト変数（PIC N、数値）では拒否します。
+  - バイトが分からないため引き続き拒否：ブロックが返すホスト表の要素（ドライバは文字で返す）と、文のテキストのコード（上記）。
+  - Oracle Database Free でのテスト（`run`、コンパイル、Java）：tests/oracle/samecharset-bytes.cbl（AL32UTF8 で X'E38182FF' を SELECT、FETCH、RETURNING、ブロック、VARCHAR、切り捨てで受け取る）、samecharset-fffd.cbl、tests/oracle-refused/samecharset-bytes-picn.cbl。
 - データベースの文字セットは NLS_DATABASE_PARAMETERS の NLS_CHARACTERSET で、CONNECT のたびに、セッションを設定するブロックの中で問い合わせます。
 - テスト：`bytes_as_they_are_guid_372a5104` と `codes_which_do_not_come_back_as_they_are_guid_372a5104`（sql/nls.rs）、`pic_n_with_the_bytes_of_nls_lang_4_33`（sql.rs）、`the_connection_is_in_the_character_set_of_nls_lang_guid_372a5104`（sql/database.rs）、`a_user_name_or_password_which_is_not_ascii_dpi_common_create_params`（sql/oracle.rs）、`oracle_method_4` の JA16SJIS の名前（cobaltite-interp tests/sql/cases.rs）。AL32UTF8 の Oracle Database Free で：`texts_go_as_bytes_guid_372a5104` と `clobs_and_the_statement_cache`（sql/oracle.rs、JA16SJIS で接続するのでデータベースが変換）、tests/oracle/nls.cbl、samecharset-fffd.cbl（両側が AL32UTF8 で、U+FFFD はそのバイトで返る）、lobvarchar.cbl、nchar-plane16-picx.cbl と nchar-plane16-picn.cbl（NVARCHAR2 の U+100041）。
 - 何も変換しない JA16SJIS のデータベース（`COBALTITE_ORACLE_CHARSET=JA16SJIS bash tools/oracle-db.sh`）でのテスト：tests/oracle-sjis（tests/oracle_sjis.rs）、インタプリタとコンパイル後の両方。ホスト変数からの X'8790'、X'81E0'、X'ED40'、X'FA5C' と、SQL で格納した X'8790' と X'ED40' は、格納しても取り出してもそのバイトのままです。JA16SJIS は X'8790' と X'81E0' を同じ文字と読み、X'ED40' と X'FA5C' も同様です。
