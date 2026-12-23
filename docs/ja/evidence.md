@@ -2816,3 +2816,13 @@ Micro Focus（Adis）では、置換（上書き）モードの Backspace はカ
   - Visual COBOL 11.0 日本語版の BKCICIADCFS023 は `reference/` になかったので、https://www.amc.rocketsoftware.co.jp/manuals/VC110/Eclipse/BKCICIADCFS023.html から取得しました（200、8.0 のコピーとバイト単位で同じ）。
   - `reference/` の ACUCOBOL-GT 8.1.3 Reference Manual、富士通の PDF 9 冊、日立のほかの PDF：Backspace はありません。
 - **Cobaltite にとっての意味。** `run` は `--dialect MF` で、`ACCEPT` の開始時にフィールドのその位置にあった文字を戻します。文字を入力して取り消すだけなら復元バッファーと同じですが、Delete、Clear to End of Field、Clear Field の後（Adis はそれらが消去した文字を取り出す）、カーソルキーで移動した位置で上書きした後（Adis は入力の順に取り出す）、挿入モード（Delete と Backspace はオーバーフロー バッファーから末尾を埋める）では違います。
+
+<a id="procobol-orasfnmc-bytes"></a>
+
+## Pro\*COBOL：ORASFNMC のファイル名のバイト（T0319、2026-12-23）
+
+ORASFNMC がファイル名をどのバイトで持つかを述べる Pro\*COBOL のページはありません。Cobaltite は名前のソースのエンコーディングでのバイト（リテラルと同じ）を取り、文字の前で切ります。コードがない文字や複数ある文字があれば、フィールドを不明とします（[input.md](input.md#oraca)）。
+
+- **ガイドの記述。**「This string field holds the filename. At most, the first 70 characters are stored.」、ORASFNML は「holds the length of the filename stored in ORASFNMC」（Programmer's Guide 19、E96466-02、8.4.5.9、8-23）。Figure 8-3（8-20）では PIC X(70)。日本語版 19（F16159-02、`error-handling-and-diagnostics.html`）：「先頭から最長70文字分が保存されます」。
+- **NLS_LANG でない理由。** プリコンパイルしたファイルの名前であり、SQLLIB が ORACA を埋めるときにそれを持つのは生成されたプログラムだけです。データベースのデータは関係せず、プログラム自身のデータを NLS_LANG に変換するページもありません。
+- **探したが見つからなかったもの。** Programmer's Guide 19（英語 PDF と日本語 HTML）：「ORASFNM」「filename」「file name」「INAME」「NLS_LANG」。名前を持つ生成コードにも、そのエンコーディングにも触れていません。

@@ -1417,6 +1417,47 @@ fn statement_bytes_in(description: &Description, last: &LastStatement, limit: us
     Ok(out)
 }
 
+/// The bytes of the name of the file which has the statement, at most `limit`, cut before a
+/// character, which ORASFNMC of the ORACA holds and ORASFNML counts (Pro*COBOL Programmer's Guide
+/// 19, 8.4.5.9, 8-23: "This string field holds the filename. At most, the first 70 characters are
+/// stored", in the PIC X(70) of Figure 8-3, 8-20). The Guide does not say in which bytes. The name
+/// is that of the file which Pro*COBOL precompiled, which only the program it generated has when
+/// SQLLIB fills the ORACA, not the database, so it is not converted to NLS_LANG: the bytes of its
+/// characters in `encoding`, the encoding of the source (`None`: UTF-8), as a literal of the
+/// program has them (T0319). Where a character which goes into the field has no code there, or
+/// more than one (as U+2252, X'81E0' and X'8790' of Shift_JIS), or is not known (U+FFFD), the
+/// bytes are not known; a character after the field does not matter.
+fn file_name_bytes(file: &str, encoding: Option<&str>, limit: usize) -> Result<Vec<u8>, String> {
+    let mut out = Vec::new();
+    for c in file.chars() {
+        if out.len() >= limit {
+            break;
+        }
+        let code = match c {
+            _ if c.is_ascii() => vec![c as u8],
+            '\u{FFFD}' => {
+                return Err(format!(
+                    "ORASFNMC of the ORACA holds what is not known: the bytes of the name of the file {file}, which has a character which \
+                     Cobaltite does not know (U+FFFD)"
+                ))
+            }
+            _ => cobaltite_core::util::encode_with(c.encode_utf8(&mut [0; 4]), encoding).map_err(|_| {
+                format!(
+                    "ORASFNMC of the ORACA holds what is not known: the bytes of the name of the file {file}, as {}, the encoding of the \
+                     source, has no code for its character {c} (U+{:04X}), or more than one",
+                    encoding.unwrap_or("UTF-8"),
+                    u32::from(c)
+                )
+            })?,
+        };
+        if out.len() + code.len() > limit {
+            break;
+        }
+        out.extend(code);
+    }
+    Ok(out)
+}
+
 /// The start of the message of an error of Pro*COBOL with at most `limit` bytes in the character
 /// set of the client, that of NLS_LANG (Pro*COBOL Programmer's Guide 12.2, 4-33), cut before a
 /// character: what SQLERRMC gets, with SQLERRML its length (19, 8.3.4.4, 8-11), and MSG-TEXT of
@@ -2351,11 +2392,27 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             Err(why) => self.oraca_not_known(&[&area.text.0, &area.text.1], reads, &why)?,
         }
         // ORASFNML "the length of the filename stored in ORASFNMC", of which "At most, the first
-        // 70 characters are stored"; ORASLNR "the line at (or near) which the current SQL
-        // statement can be found" (10.2, 8-19, 8-20).
-        let file = prefix_bytes(&file, 70).to_string();
-        self.set_place(&area.file.0, &Value::Number(Decimal::new(file.len() as i128, 0)))?;
-        self.set_place(&area.file.1, &Value::Text(file))?;
+        // 70 characters are stored" (19, 8.4.5.9, 8-23, in the PIC X(70) of Figure 8-3, 8-20):
+        // the bytes of the name in the encoding of the source, cut before a character, and their
+        // number (T0319, see [`file_name_bytes`]). Where they are not known, neither field is.
+        let size = self.m.size(&area.file.1)?.min(70);
+        match file_name_bytes(&file, self.encoding.as_deref(), size) {
+            Ok(bytes) => {
+                // A name in ASCII as before, as a text (so also with CHARSET"EBCDIC").
+                match String::from_utf8(bytes.clone()).ok().filter(|t| t.is_ascii()) {
+                    Some(text) => self.set_place(&area.file.1, &Value::Text(text))?,
+                    None => {
+                        let name = self.m.name(&area.file.1).to_string();
+                        let kind = self.m.kind(&area.file.1).clone();
+                        give_text_bytes(&name, &kind, self.m.bytes_mut(&area.file.1)?, &bytes, &file)?;
+                    }
+                }
+                self.set_place(&area.file.0, &Value::Number(Decimal::new(bytes.len() as i128, 0)))?;
+            }
+            Err(why) => self.oraca_not_known(&[&area.file.0, &area.file.1], reads, &why)?,
+        }
+        // ORASLNR "the line at (or near) which the current SQL statement can be found" (10.2,
+        // 8-20).
         self.set_place(&area.line, &Value::Number(Decimal::new(line as i128, 0)))
     }
 

@@ -5634,6 +5634,11 @@ fn program_head(name: &str) -> String {
 
 /// As [`model_of_file`], of a whole source.
 fn model_of_source(source: &[u8], as_text: bool) -> cobaltite_semantics::Model {
+    model_of_source_named(source, as_text, "P.cbl")
+}
+
+/// As [`model_of_source`], from a file of the name `name`.
+fn model_of_source_named(source: &[u8], as_text: bool, name: &str) -> cobaltite_semantics::Model {
     // No byte of the codes here is that of `{` or `}`.
     let mut bytes = Vec::new();
     let mut rest = source;
@@ -5652,7 +5657,7 @@ fn model_of_source(source: &[u8], as_text: bool) -> cobaltite_semantics::Model {
     bytes.push(b'\n');
     let dir = std::env::temp_dir().join(format!("cobaltite-sql-codes-{}-{:?}", std::process::id(), std::thread::current().id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join("P.cbl");
+    let file = dir.join(name);
     std::fs::write(&file, &bytes).unwrap();
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
     let results = match as_text {
@@ -5889,6 +5894,67 @@ fn orastxtc_holds_the_bytes_which_sqlgls_gives_8_22() {
     let error = result.unwrap_err();
     assert_eq!(out, format!("{}\n", "A".repeat(24)));
     assert!(error.contains("ORASTXTL of the ORACA counts what is not known: the bytes of the text of INSERT INTO T VALUES ('AAAA"), "{error}");
+}
+
+/// ORASFNMC holds the name of the file which has the statement, "At most, the first 70
+/// characters", and ORASFNML "the length of the filename stored in ORASFNMC" (Pro*COBOL
+/// Programmer's Guide 19, 8.4.5.9, 8-23; the PIC X(70) of Figure 8-3, 8-20): the bytes of its
+/// characters in the encoding of the source, as a literal has them, not converted to NLS_LANG
+/// (here not told), cut before a character, and their number (T0319). Where a character in the
+/// 70 bytes has no code, or more than one, both are not known: the statement runs, and reading
+/// them stops the program.
+#[test]
+fn orasfnmc_holds_the_bytes_of_the_name_of_the_file_8_23() {
+    let head = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{DATA}\n{ORACA}\n\
+         EXEC ORACLE OPTION (ORACA=YES) END-EXEC.\nPROCEDURE DIVISION.\nMOVE 3 TO ORASTXTF. MOVE SPACES TO ORASFNMC.\n\
+         SQL{{INSERT INTO T VALUES (1)}}. DISPLAY 'SENT'.\n"
+    );
+    let toml = description(&answer("INSERT INTO T VALUES (1)", "sqlcode = 0"));
+    let run = |sjis: bool, name: &str, shown: &str| {
+        let source = [head.as_bytes(), shown.as_bytes()].concat();
+        let (out, result, _) = match sjis {
+            true => shift_jis(|| ran(&[model_of_source_named(&source, false, name)], false, Some(&toml))),
+            false => ran(&[model_of_source_named(&source, false, name)], false, Some(&toml)),
+        };
+        (out, result)
+    };
+    // 顧客更新 is X'8CDA8B718D589056' in Shift_JIS, 8 bytes, and 12 in UTF-8.
+    let shown = " MOVE ORASFNML TO C. DISPLAY 'LEN' C. IF ORASFNMC(1:2) = X'8CDA' DISPLAY 'X8CDA' END-IF.
+        IF ORASFNMC(1:3) = X'E9A1A7' DISPLAY 'XE9A1A7' END-IF. IF ORASFNMC(9:8) = '.cbl' DISPLAY 'SJIS-END' END-IF.
+        IF ORASFNMC(13:8) = '.cbl' DISPLAY 'UTF8-END' END-IF.";
+    let name = "\u{9867}\u{5BA2}\u{66F4}\u{65B0}.cbl";
+    assert_eq!(run(true, name, shown), ("SENT\nLEN   12\nX8CDA\nSJIS-END\n".to_string(), Ok(0)));
+    assert_eq!(run(false, name, shown), ("SENT\nLEN   16\nXE9A1A7\nUTF8-END\n".to_string(), Ok(0)));
+    // After 68 A, 顧 is at bytes 69 and 70, which it keeps; after 69 A at 70 and 71, and ORASFNMC
+    // is cut before it, at 69 bytes.
+    let at = " MOVE ORASFNML TO C. DISPLAY 'LEN' C. IF ORASFNMC(69:2) = X'8CDA' DISPLAY 'X8CDA' END-IF.
+        IF ORASFNMC(70:1) = SPACE DISPLAY 'CUT' ORASFNMC(69:1) END-IF.";
+    for (a, expected) in [(68, "SENT\nLEN   70\nX8CDA\n"), (69, "SENT\nLEN   69\nCUTA\n")] {
+        let name = format!("{}\u{9867}.cbl", "A".repeat(a));
+        assert_eq!(run(true, &name, at), (expected.to_string(), Ok(0)), "{a}");
+    }
+    // ≒ is X'81E0' and X'8790' of Shift_JIS, é none: which bytes Pro*COBOL has is not known.
+    for (c, code) in [('\u{2252}', "2252"), ('\u{E9}', "00E9")] {
+        let name = format!("{c}.cbl");
+        for reads in [" DISPLAY ORASFNMC.", " DISPLAY ORASFNML."] {
+            let (out, result) = run(true, &name, reads);
+            let error = match result {
+                Err(error) => error,
+                Ok(code) => panic!("{name}{reads}: it ends with {code} and shows {out:?}"),
+            };
+            assert_eq!(out, "SENT\n", "{name}{reads}: {error}");
+            let why = format!(
+                "ORASFNMC of the ORACA holds what is not known: the bytes of the name of the file {name}, as Shift_JIS, the encoding of the \
+                 source, has no code for its character {c} (U+{code}), or more than one"
+            );
+            assert!(error.contains(&why), "{name}{reads}: {error}");
+        }
+    }
+    // After the 70 bytes it does not matter.
+    let name = format!("{}\u{2252}.cbl", "A".repeat(70));
+    let shown = " MOVE ORASFNML TO C. DISPLAY 'LEN' C. DISPLAY ORASFNMC(70:1).";
+    assert_eq!(run(true, &name, shown), ("SENT\nLEN   70\nA\n".to_string(), Ok(0)));
 }
 
 /// Where the bytes of ORASTXTC are not known (Pro*COBOL Programmer's Guide 19, 8.4.5.8, 8-22;

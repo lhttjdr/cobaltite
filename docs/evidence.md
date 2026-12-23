@@ -2834,3 +2834,13 @@ In Micro Focus (Adis), Backspace in replace (overtype) mode moves the cursor bac
   - Visual COBOL 11.0 ja BKCICIADCFS023 was not in `reference/`; fetched from https://www.amc.rocketsoftware.co.jp/manuals/VC110/Eclipse/BKCICIADCFS023.html (200, the same bytes as the 8.0 copy).
   - ACUCOBOL-GT 8.1.3 Reference Manual, the nine Fujitsu PDFs and the other Hitachi PDFs in `reference/`: no Backspace.
 - **What this means for Cobaltite.** `run` with `--dialect MF` puts back the character which the field had at that position when the `ACCEPT` began. That is the same as the restore buffer as long as characters are only typed and taken back; it differs after Delete, Clear to End of Field or Clear Field (Adis pops what they cleared), after typing over at places reached with cursor keys (Adis pops in the order typed), and in insert mode, where Delete and Backspace fill the end from the overflow buffer.
+
+<a id="procobol-orasfnmc-bytes"></a>
+
+## Pro\*COBOL: the bytes of the file name in ORASFNMC (T0319, 2026-12-23)
+
+No Pro\*COBOL page says in which bytes ORASFNMC holds the file name. Cobaltite takes the bytes of the name in the encoding of the source, as a literal has them, cut before a character, and marks the field not known where a character has no code or more than one ([input.md](input.md#the-oraca)).
+
+- **What the Guide says.** "This string field holds the filename. At most, the first 70 characters are stored." and ORASFNML "holds the length of the filename stored in ORASFNMC" (Programmer's Guide 19, E96466-02, 8.4.5.9, 8-23); PIC X(70) in Figure 8-3 (8-20). Japanese 19 (F16159-02, `error-handling-and-diagnostics.html`): 「先頭から最長70文字分が保存されます」.
+- **Why not NLS_LANG.** The name is that of the precompiled file, which only the generated program has when SQLLIB fills the ORACA; no data of the database is involved, and no page converts the program's own data to NLS_LANG.
+- **Searched without a result.** Programmer's Guide 19 (English PDF and Japanese HTML): "ORASFNM", "filename", "file name", "INAME", "NLS_LANG"; no word on the generated code that holds the name, nor on its encoding.

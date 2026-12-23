@@ -990,7 +990,10 @@ ORACA=YES 时，每条语句之后填写 ORACA（8-17 至 8-21）；这时 ORACA
   - 这些字节未知，或有 NLS_LANG 字符集没有的字符时，这些字段成为未知，而不像 SQLGLS 那样拒绝：语句照常执行，读取它们的程序停下。这样的字符在 70 个字节之后时，只有 ORASTXTL 未知。包含它们的 ORASTXT 和整个 ORACA 也未知（测试 `oraca_groups_with_orastxtc_not_known_8_22`）；Java 在那里同样停下，但报出的是字段名而不是组名（Java 尚未对应）。
   - 测试：`orastxtc_holds_the_bytes_which_sqlgls_gives_8_22` 和 `statement_bytes_with_a_host_name_not_in_nls_lang_8_16_8_22`（cobaltite-interp tests/sql/cases.rs，Java 也运行）；tests/compile/sql-oracle-orastxtc-sjis.cbl（cobaltite-cli，编译后与 `run` 相同）；`oraca_text_not_known_stops_a_compiled_program_8_22`（cobaltite-cli tests/compile.rs：编译后的程序在该语句处停下）。
 - CONNECT、FETCH、COMMIT 和 ROLLBACK 由 Pro\*COBOL 解析，所以不保存其文本（8-20）。EXECUTE IMMEDIATE、PREPARE、EXECUTE、OPEN 以及其他送给 Oracle 的语句保存文本；方法 2 和 3 的示例在 EXECUTE 或 OPEN 失败后显示已准备语句的文本（9-11 至 9-17）。对 CLOSE、DESCRIBE 等，手册没有说 Oracle 是否解析它们，所以之后文本各字段为未知。
-- ORASFNMC 是源文件名（不含文件夹），ORASFNML 是其长度，ORASLNR 是 `EXEC SQL` 开始的行（手册说「at (or near)」，8-20）。
+- ORASFNMC 是源文件名（不含文件夹），最多 70 字节，ORASFNML 是存入的字节数（19, 8.4.5.9, 8-23：「At most, the first 70 characters are stored」）。ORASLNR 是 `EXEC SQL` 开始的行（手册说「at (or near)」，8-20）。
+  - 字节是文件名在源程序编码中的字节，与字面量相同，在字符之前截断；与 NLS_LANG 无关，因为 SQLLIB 填写 ORACA 时只有 Pro\*COBOL 生成的程序含有这个名字。手册没有说是哪些字节；解释器、编译后的程序和 Java 做法相同（T0319）。
+  - 70 字节内的字符在该编码中没有码位或有多个码位（≒，Shift_JIS 的 X'81E0' 和 X'8790'）时，两个字段都无法得知：语句照常执行，读取它们的程序停止。Java 拒绝编码不是 UTF-8、Shift_JIS、EUC-JP、ISO-8859-1、US-ASCII 时的非 ASCII 文件名。
+  - 测试：`orasfnmc_holds_the_bytes_of_the_name_of_the_file_8_23`（cobaltite-interp tests/sql/cases.rs，Java 也运行）；`orasfnmc_in_the_encoding_of_the_source_compiled_8_23`（cobaltite-cli tests/compile.rs，Shift_JIS 的 顧客更新.cbl，编译后与 `run` 相同）。
 - 游标缓存的统计（ORAHOC、ORAMOC、ORACOC、ORANOR、ORANPR、ORANEX）是 SQLLIB 与数据库交互的结果，而这里没有数据库：设置它们的 COMMIT 或 ROLLBACK 之后（8-20），它们为未知。
 - ORACCHF、ORADBGF 和 ORAHCHF 只让 SQLLIB 自检，这里不起作用。
 - ORACAID 和 ORACABC 保持程序中的值，因为手册没有说 SQLLIB 何时设置它们。

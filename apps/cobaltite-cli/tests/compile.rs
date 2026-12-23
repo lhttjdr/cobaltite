@@ -293,6 +293,99 @@ fn storage_which_a_link_level_still_uses_is_not_supported() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// Pro*COBOL with ORACA=YES: ORASFNMC holds the name of the file, at most 70 bytes, and ORASFNML
+/// their number (Pro*COBOL Programmer's Guide 19, 8.4.5.9, 8-23; Figure 8-3, 8-20), in the bytes
+/// of the encoding of the source (T0319): here 顧客更新.cbl in Shift_JIS, X'8CDA8B718D589056' and
+/// .cbl, 12 bytes, the same compiled as with `run`. With ≒ in the name, X'81E0' and X'8790' of
+/// Shift_JIS, the bytes are not known: `run` stops where the program reads them, a compiled
+/// program at the statement.
+#[test]
+fn orasfnmc_in_the_encoding_of_the_source_compiled_8_23() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("orasfnmc-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORAFNM.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SQLCA.
+          05 SQLCODE PIC S9(9) COMP-5.
+          05 SQLERRM.
+             49 SQLERRML PIC S9(4) COMP-5.
+             49 SQLERRMC PIC X(70).
+          05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.
+       01 ORACA.
+          05 ORACAID PIC X(8).
+          05 ORACABC PIC S9(9) COMP.
+          05 ORACCHF PIC S9(9) COMP.
+          05 ORADBGF PIC S9(9) COMP.
+          05 ORAHCHF PIC S9(9) COMP.
+          05 ORASTXTF PIC S9(9) COMP.
+          05 ORASTXT.
+             49 ORASTXTL PIC S9(4) COMP.
+             49 ORASTXTC PIC X(70).
+          05 ORASFNM.
+             49 ORASFNML PIC S9(4) COMP.
+             49 ORASFNMC PIC X(70).
+          05 ORASLNR PIC S9(9) COMP.
+          05 ORAHOC PIC S9(9) COMP.
+          05 ORAMOC PIC S9(9) COMP.
+          05 ORACOC PIC S9(9) COMP.
+          05 ORANOR PIC S9(9) COMP.
+          05 ORANPR PIC S9(9) COMP.
+          05 ORANEX PIC S9(9) COMP.
+           EXEC ORACLE OPTION (ORACA=YES) END-EXEC.
+       01 NAME-LEN PIC 9(4).
+       PROCEDURE DIVISION.
+           MOVE 3 TO ORASTXTF.
+           DISPLAY \"STARTED\".
+           EXEC SQL INSERT INTO T VALUES (1) END-EXEC.
+           MOVE ORASFNML TO NAME-LEN.
+           DISPLAY \"ORASFNML \" NAME-LEN.
+           IF ORASFNMC(1:8) = X'8CDA8B718D589056'
+             DISPLAY \"ORASFNMC IN SHIFT_JIS\"
+           END-IF.
+           IF ORASFNMC(9:62) = \".cbl\"
+             DISPLAY \"ORASFNMC ENDS AFTER THE NAME\"
+           END-IF.
+           STOP RUN.
+";
+    let input = work.join("in.toml");
+    fs::write(&input, "format = 1\n[[sql]]\nstatement = \"INSERT INTO T VALUES (1)\"\nsqlcode = 0\n").unwrap();
+    let language = ["--dialect", "ibm", "--sql", "oracle", "--encoding", "Shift_JIS"];
+    let shows = "STARTED\nORASFNML 0012\nORASFNMC IN SHIFT_JIS\nORASFNMC ENDS AFTER THE NAME\n";
+    let why = "ORASFNMC of the ORACA holds what is not known: the bytes of the name of the file \u{2252}.cbl, as Shift_JIS, the encoding of \
+        the source, has no code for its character \u{2252} (U+2252), or more than one";
+    for (name, known) in [("\u{9867}\u{5BA2}\u{66F4}\u{65B0}.cbl", true), ("\u{2252}.cbl", false)] {
+        let source = work.join(name);
+        fs::write(&source, program).unwrap();
+        let ran = cobaltite().arg("run").arg("--input").arg(&input).args(language).arg(&source).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        let executable = work.join("orafnm");
+        let compiled = cobaltite().arg("compile").args(options).args(language).arg(&source).arg("-o").arg(&executable).output().unwrap();
+        assert!(compiled.status.success(), "{name}: {}", shown(&compiled));
+        let executed = Command::new(&executable).env("COBALTITE_INPUT", &input).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        if known {
+            assert!(ran.status.success(), "{name}: {}", shown(&ran));
+            assert_eq!(String::from_utf8_lossy(&ran.stdout), shows, "{name}: {}", shown(&ran));
+            assert!(executed.status.success(), "{name}: {}", shown(&executed));
+            assert_eq!(String::from_utf8_lossy(&executed.stdout), shows, "{name}: {}", shown(&executed));
+        } else {
+            assert!(!ran.status.success(), "{name}: {}", shown(&ran));
+            assert_eq!(String::from_utf8_lossy(&ran.stdout), "STARTED\n", "{name}: {}", shown(&ran));
+            assert!(String::from_utf8_lossy(&ran.stderr).contains(why), "{name}: {}", shown(&ran));
+            assert_eq!(executed.status.code(), Some(3), "{name}: {}", shown(&executed));
+            assert_eq!(String::from_utf8_lossy(&executed.stdout), "STARTED\n", "{name}: {}", shown(&executed));
+            let refusal = format!("not supported in a compiled program which looks at them: {why}");
+            assert!(String::from_utf8_lossy(&executed.stderr).contains(&refusal), "{name}: {}", shown(&executed));
+        }
+        fs::remove_file(&source).unwrap();
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// Pro*COBOL with ORACA=YES: where the bytes of the text which ORASTXTC holds are not known
 /// (Pro*COBOL Programmer's Guide 19, 8.4.5.8, 8-22), here two codes of one character in the text
 /// of the statement (T0315), `run` marks the field not known and stops where the program reads

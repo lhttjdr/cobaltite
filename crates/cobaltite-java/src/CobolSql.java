@@ -5143,10 +5143,102 @@ final class CobolSql {
                     setPlace(area.textLength, whole(all.length));
                 }
             }
-            String file = prefixBytes(s.sourceFile, 70);
-            setPlace(area.fileLength, whole(utf8Length(file)));
-            setPlace(area.file, CobolDescription.Value.text(file));
+            // ORASFNMC: the bytes of the name of the file in the encoding of the source, at most 70, cut before a character; ORASFNML:
+            // their number (19, 8.4.5.9, 8-23; `file_name_bytes` of sql.rs, T0319).
+            byte[] name = null;
+            try {
+                name = fileNameBytes(s.sourceFile, s.encoding, Math.min(m.rawBytes(area.file).length, 70));
+            } catch (Wrong why) {
+                oracaNotKnown(List.of(area.fileLength, area.file), reads, why.getMessage());
+            }
+            if (name != null) {
+                if (isAsciiBytes(name)) {
+                    setPlace(area.file, CobolDescription.Value.text(new String(name, StandardCharsets.US_ASCII)));
+                } else {
+                    giveBytes(area.file, name, s.sourceFile);
+                }
+                setPlace(area.fileLength, whole(name.length));
+            }
             setPlace(area.line, whole(s.sourceLine));
+        }
+
+        /** Whether all of these bytes are of ASCII. */
+        private static boolean isAsciiBytes(byte[] bytes) {
+            for (byte b : bytes) {
+                if (b < 0) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        /**
+         * `file_name_bytes` of sql.rs: the bytes of the name of the file which has the statement, at most `limit`, cut before a
+         * character, which ORASFNMC of the ORACA holds (Pro*COBOL Programmer's Guide 19, 8.4.5.9, 8-23): those of its characters in
+         * `encoding`, the encoding of the source (null: UTF-8), as a literal has them (`Cobol.bytesIn`). A character which goes into
+         * the field with no code there, or more than one, or U+FFFD, makes them not known.
+         */
+        static byte[] fileNameBytes(String file, String encoding, int limit) {
+            String label = encoding == null || encoding.trim().isEmpty() ? "UTF-8" : encoding;
+            String decoder = nameDecoder(encoding);
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            for (int i = 0; i < file.length(); ) {
+                if (out.size() >= limit) {
+                    break;
+                }
+                int ch = file.codePointAt(i);
+                i += Character.charCount(ch);
+                byte[] code;
+                if (ch < 0x80) {
+                    code = new byte[] {(byte) ch};
+                } else if (ch == 0xFFFD) {
+                    throw wrong("ORASFNMC of the ORACA holds what is not known: the bytes of the name of the file " + file
+                            + ", which has a character which Cobaltite does not know (U+FFFD)");
+                } else if (decoder == null) {
+                    throw wrong("not supported in Java: the bytes of the name of the file " + file + " for ORASFNMC of the ORACA in " + label
+                            + ", the encoding of the source: Cobol.bytesIn has only UTF-8, Shift_JIS, EUC-JP, ISO-8859-1 and US-ASCII");
+                } else {
+                    String one = new String(Character.toChars(ch));
+                    try {
+                        code = Cobol.bytesIn(one, "ORASFNMC", decoder, label).getBytes(StandardCharsets.ISO_8859_1);
+                    } catch (IllegalStateException e) {
+                        code = null;
+                    }
+                    // ISO-8859-1 and US-ASCII give the characters themselves: one above X'FF', or above X'7F' in US-ASCII, has no code.
+                    if (code != null && (decoder.equals("ISO-8859-1") && ch > 0xFF || decoder.equals("US-ASCII"))) {
+                        code = null;
+                    }
+                    if (code == null) {
+                        throw wrong("ORASFNMC of the ORACA holds what is not known: the bytes of the name of the file " + file + ", as " + label
+                                + ", the encoding of the source, has no code for its character " + one + " (U+" + String.format(Locale.ROOT, "%04X", ch)
+                                + "), or more than one");
+                    }
+                }
+                if (out.size() + code.length > limit) {
+                    break;
+                }
+                out.writeBytes(code);
+            }
+            return out.toByteArray();
+        }
+
+        /**
+         * `decoder` of encoded.rs (cobaltite-java): the decoder of `Cobol.bytesIn` for the encoding of the source, as cobaltite-core
+         * names it; null for one which it has none for.
+         */
+        static String nameDecoder(String encoding) {
+            if (encoding == null || encoding.trim().isEmpty()) {
+                return "UTF-8";
+            }
+            String name = encoding.trim().toLowerCase(Locale.ROOT).replace('_', '-');
+            return switch (name) {
+                case "csshiftjis", "ms932", "ms-kanji", "shift-jis", "sjis", "windows-31j", "x-sjis", "cp932", "windows-932" -> "Shift_JIS";
+                case "cseucpkdfmtjapanese", "euc-jp", "x-euc-jp" -> "EUC-JP";
+                case "unicode-1-1-utf-8", "unicode11utf8", "unicode20utf8", "utf-8", "utf8", "x-unicode20utf8" -> "UTF-8";
+                case "iso-8859-1", "iso8859-1", "latin1", "l1", "8859-1", "iso-latin-1", "cp819" -> "ISO-8859-1";
+                case "us-ascii", "ascii", "646", "iso646-us" -> "US-ASCII";
+                default -> null;
+            };
         }
 
         /** `Executing::oraca_not_known` */

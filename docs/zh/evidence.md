@@ -2815,3 +2815,13 @@ Pro\*COBOL 不会把 SQL 文本从源代码的编码转换过去：Oracle 的页
   - Visual COBOL 11.0 日文版的 BKCICIADCFS023 原本不在 `reference/` 中；从 https://www.amc.rocketsoftware.co.jp/manuals/VC110/Eclipse/BKCICIADCFS023.html 获取（200，与 8.0 的副本字节相同）。
   - `reference/` 中的 ACUCOBOL-GT 8.1.3 Reference Manual、九个富士通 PDF 和其他日立 PDF：没有 Backspace。
 - **对 Cobaltite 的意义。** `run` 在 `--dialect MF` 下放回 `ACCEPT` 开始时字段在该位置的字符。只要只输入字符又退回，这与恢复缓冲区相同；在 Delete、Clear to End of Field 或 Clear Field 之后（Adis 弹出它们清除的字符）、在用光标键移到的位置覆盖输入之后（Adis 按输入顺序弹出），以及插入模式下（Delete 和 Backspace 用溢出缓冲区填补末尾）则不同。
+
+<a id="procobol-orasfnmc-bytes"></a>
+
+## Pro\*COBOL：ORASFNMC 中文件名的字节（T0319，2026-12-23）
+
+没有任何 Pro\*COBOL 页面说明 ORASFNMC 以哪些字节保存文件名。Cobaltite 取文件名在源程序编码中的字节（与字面量相同），在字符之前截断；字符没有码位或有多个码位时，字段标为无法得知（[input.md](input.md#oraca)）。
+
+- **手册的说法。**「This string field holds the filename. At most, the first 70 characters are stored.」，ORASFNML「holds the length of the filename stored in ORASFNMC」（Programmer's Guide 19，E96466-02，8.4.5.9，8-23）；Figure 8-3（8-20）中为 PIC X(70)。日文版 19（F16159-02，`error-handling-and-diagnostics.html`）：「先頭から最長70文字分が保存されます」。
+- **为什么不是 NLS_LANG。** 这是预编译的文件的名字，SQLLIB 填写 ORACA 时只有生成的程序含有它；不涉及数据库的数据，也没有页面把程序自己的数据转换为 NLS_LANG。
+- **查过但没有结果。** Programmer's Guide 19（英文 PDF 和日文 HTML）：「ORASFNM」「filename」「file name」「INAME」「NLS_LANG」；没有提到保存这个名字的生成代码及其编码。
