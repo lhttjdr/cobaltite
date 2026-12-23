@@ -2796,7 +2796,7 @@ GnuCOBOL 接受 `NULL` 作为 `CALL` 的实参（`-std=cobol85` 和 `xopen` 除�
 - Fujitsu NetCOBOL 12.2 Language Reference（B1WD-3477-04ENZ0），6.4.6：BY REFERENCE 和 BY VALUE 只接受标识符；BY CONTENT 的 literal-2 "must be a nonnumeric literal, hexadecimal nonnumeric literal, or national nonnumeric literal"。
 - ISO/IEC 1989 CD 1.2（2009），8.4.2.10.2：NULL "may be used only as a sending operand in an INITIALIZE or a SET statement; as an argument in a program-prototype format CALL statement, a function-prototype format function activation, or a method invocation; or in a pointer-or-object-reference relation condition"。在那里它 "references a data item of category data-pointer that contains the null address"（8.4.2.10.3）。
 - GnuCOBOL 3.2，2026-12-23 用 cobc 实测：`CALL 'CALLEE' USING NULL R`、`BY REFERENCE NULL`、`BY CONTENT NULL` 和 `NULLS`，在 `-std=default`、`mf`、`ibm`、`cobol2014` 和 `rm` 下，被调程序看到其形参的 `ADDRESS OF` 为 NULL。`BY VALUE NULL` 生成带 `*(NULL)` 的 C 代码，gcc 拒绝（"invalid use of void expression"），`-std=rm` 除外。GnuCOBOL 手册中有 `call "CBL_GC_HOSTED" using null "argc"`。
-- Hitachi COBOL2002 言語 拡張仕様編，04-70（3021-3-605-60），16.3.2（带 BY VALUE 的 CALL），语法规则 3：`BY VALUE` 的常量是字母数字常量、数值常量或 ZERO，没有 NULL。標準仕様編的 CALL 语句（10.8.4）不在 `reference/` 中。
+- Hitachi COBOL2002 言語 拡張仕様編，04-70（3021-3-605-60），16.3.2（带 BY VALUE 的 CALL），语法规则 3：`BY VALUE` 的常量是字母数字常量、数值常量或 ZERO，没有 NULL。T0024（2026-12-23）更正：同一本书的 25.4.5 允许 `NULL` 作为 `BY VALUE` 的常量，25.1.4 (e) 也是如此；只有 `BY REFERENCE` 和 `BY CONTENT` 不接受它（[hitachi-call-constants](#hitachi-call-constants)）。
 - RM/COBOL Language Reference Manual 第二版（版本 12）：NULL "may only be used in VALUE clauses associated with a pointer data item, in relation conditions involving another pointer item, in the USING phrase of the CALL statement, ..."（p. 26）；不带短语的字面量以 BY CONTENT 传递（p. 282）；CALL 的格式有 BY REFERENCE 和 BY CONTENT，没有 BY VALUE，OMITTED 的操作数 "have a null address"（p. 281）；"A pointer is a 24-byte structure that includes address, offset, and length fields"，取决于实现（p. 145）。以 BY CONTENT 传递的 NULL 在这 24 个字节中是什么没有说明，所以不支持。
 - IBM Enterprise COBOL for z/OS 6.4 Programming Guide，"Testing for OMITTED arguments"，p. 567："you can test whether an argument was passed as OMITTED by comparing the address of the corresponding parameter to NULL"；Language Reference 只说 "Indicates that no argument is passed"。
 - ANSI X3.23-1985，4.2.2.2.3（IV-10）：表意常量是 ZERO、SPACE、HIGH-VALUE、LOW-VALUE、QUOTE 和 ALL literal（以及符号字符），没有 NULL。
@@ -2963,3 +2963,24 @@ NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO 草案和 Enterp
 - JDBC 拿到的字符与 `sql/nls.rs` 用 UTL_I18N 取得的一致：测过的编码中，CP932 与 JA16SJIS 只有 X'8160' 不同。
 - 缺陷：服务器转换成 UTF-8 时丢掉文本末尾的 JA16SJIS 首字节，单独一个时给出 NULL。Java 从拿到的值里看不出来，所以在决定办法之前，`invalid-4182` 和 `invalid-82` 列在 tests/oracle_sjis.rs 的 `JAVA_NOT_YET` 里（T0328）。
 - 测试：`two_codes_of_one_character_in_ja16sjis` 和 `jdbc_gets_what_the_server_converts_guid_b53ef51c`（apps/cobaltite-cli tests/oracle_sjis.rs）。
+
+<a id="hitachi-call-constants"></a>
+
+## 日立 COBOL2002：作为 CALL 实参的常量（T0024，2026-12-23）
+
+標準仕様編 的 CALL 语句（10.8.4）仍然无法获得，但 拡張仕様編 的 25.4.5 说明了 CALL 接受哪些常量：`BY CONTENT` 和 `BY VALUE` 接受，`BY REFERENCE` 不接受，`NULL` 只用于 `BY VALUE`。以前的理解（常量只在 `BY VALUE` 中、没有 `NULL`，依据 16.3.2）是错的。结论：[compatibility.md](compatibility.md#constants-as-arguments-of-call-in-cobol2002)。
+
+- **找到的。**
+  - 04-70 的言語 拡張仕様編（3021-3-605-60），25.4.5「CALL 文の引数指定の拡張」，p. 502：格式中 `定数3` 在 `BY CONTENT` 下，`定数4` 在 `BY VALUE` 下；语法规则 1「定数 3，定数 4 は，英数字定数，小数点のない 9 けた以内の数字定数，浮動小数点数字定数，および表意定数 ZERO でなければならない。ただし，定数 4 には表意定数 NULL も指定できる」；一般规则 3：`定数3` 以 `[BY REFERENCE]` 接收，「(a) 英数字定数：指定した定数と同じ長さの項目 (b) 数字定数／表意定数 ZERO：4 バイトの 2 進項目 (c) 浮動小数点定数：USAGE COMP-2 の項目」。它引用「標準仕様編 10.8.4 CALL 文」。
+  - 3021-3-605-40（p. 426）和 -50（p. 503）的 25.4.5，3020-3-D45-Q0（2017；PDF 和 HTML 页 GD450550，图 ZU352700.GIF）的 26.4.5，3020-3-D45-J0（2013；HTML 页 GD450532，同一个图重新绘制）的 24.4.5，文字相同。
+  - 25.1.4 表意定数（POINTER 項目），一般规则 1 (e)：NULL 可以写在「CALL 文，INVOKE 文の BY VALUE に指定する定数」中（04-70 p. 484；-Q0 的 26.1.4，GD450535；-J0 的 24.1.4，GD450517）。
+  - 使用の手引 手引編 3021-3-602-50，17.1.3 (2)「CALL 文での定数指定の引数」，pp. 345-346，-30 和 -40 相同：「数字定数，および ZERO は 4 バイトの 2 進形式」「浮動小数点数字定数は，倍精度浮動小数点形式」「AIX(32)，Linux(x86)の場合，NULL はポインタ（4 バイト 2 進形式）」「AIX(64)，Linux(x64)の場合，NULL はポインタ（8 バイト 2 進形式）」；表 17-1 说明每种常量可以对应哪些接收数据项，`NULL` 为索引、地址和指针数据项。该页只讲 `BY VALUE`，也没有给出 Windows 上 `NULL` 的大小。
+  - 3020-3-D45-Q0 中引用 10.8.4 的其他页只补充了：USING 中的浮点数据项（6.8.2 (3)）、19 至 38 位的数据项（21.9.5、21.11.2）、动态长度数据项（22.6.2）、OLE 对象（18.4 (2)）、程序名（26.1.6）、`NULL`（26.1.4），以及 `-UscoreStart` 下以下划线开头的常量（26.4.6）。使用の手引 引用 10.8.4 (3) 只是为了 CALL 中的异常。
+- **查过但没有结果**（找 10.8.4 本身）：
+  - `reference/hitachi/`（七个 COBOL2002 PDF）的全部文字，找「10.8.4」：只有上面的引用。
+  - 网络搜索，2026-12-23：「COBOL2002 言語 標準仕様編 CALL文 10.8.4」「site:itpfdoc.hitachi.co.jp COBOL2002 CALL文 BY CONTENT 定数」「"標準仕様編" COBOL2002 日立 CALL文 PDF」「日立 COBOL85 言語 マニュアル CALL文 itpfdoc」「itpfdoc.hitachi.co.jp manuals link cobol_CDRM」：只有 拡張仕様編、使用の手引 和 ユーザーズガイド 的各版本。
+  - https://itpfdoc.hitachi.co.jp/manuals/link/cobol_CDRM3203A0/，一张 CD-ROM 的文件：只知道 `WUSERS2/c3D4290.PDF`（使用の手引 手引編 3000-3-D42-90，2011，UNIX；其文字层没有可用的日文）；该文件夹回答 302，转到一个回答 401 的列表。猜测的名字（`WUSERS1`、`WUSERS3`、`WLANG`、`WSTD`、`WEXT`、`WGRAM`、`WREF` 等，配 `c3D40`…`c3D45` + `90`）：404。Wayback CDX 中 `itpfdoc.hitachi.co.jp/manuals/link/`：`cobol_CDRM3203A0` 下只有那个 PDF 和 `WUSERS2.epub`。
+  - https://itpfdoc.hitachi.co.jp/manuals/3000/ 下 3000-3-D40、D41、D43 和 D44 的 PDF（版本 10 至 90 和 A0 至 M0）：404。
+  - 2026-12-17 和 -18 对 標準仕様編 的搜索（[hitachi-functions](#hitachi-functions)）没有重复。
+- **下载的。** `reference/hitachi/3020-3-d45-j0/` 和 `3020-3-d45-q0/`：上面的 HTML 页及其图，以及目录页 GD450001。
+- **对 Cobaltite 的意义。** `calls.numeric-literals = "hitachi"` 拒绝 `BY CONTENT` 的常量，`calls.null-arguments = "refused"` 拒绝 `BY VALUE` 的 `NULL`，理由都是 16.3.2。手册两者都允许；在实现之前它们仍被拒绝，其消息应改为引用 25.4.5 而不是 16.3.2（任务 T0024，[todo.md](../todo.md#calls)）。

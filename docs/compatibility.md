@@ -505,7 +505,7 @@ They are compared with the parameter only where it is known how they are passed:
 | GnuCOBOL | `COMP-5` of 4 bytes if it fits, else of 8; always 8 with a decimal point, which is dropped. Measured with cobc 3.2 |
 | Micro Focus | an integer of 32 bits without its decimal point, in `COMP-X` if it is not negative and in `COMP` if it is. Also with addresses of 8 bytes: the sentence of HRLHLHPDF804 has no condition, while the one on `BY VALUE` beside it tells 32 and 64 bits apart |
 | NetCOBOL | refused: its Language Reference has no numeric literal among the arguments of `CALL` |
-| COBOL2002 | only `BY VALUE`, where it is 4 bytes in binary; elsewhere it is refused |
+| COBOL2002 | `BY VALUE`, as 4 bytes in binary. The manual also allows it `BY CONTENT`, as 4 bytes in binary, which Cobaltite still refuses ([below](#constants-as-arguments-of-call-in-cobol2002)); `BY REFERENCE` takes no constant |
 | the others | not known: ACUCOBOL-GT, RM/COBOL, HP NonStop COBOL and the ISO standard (1985, 2002, 2014 and 2023) |
 
 ### NULL as an argument of CALL
@@ -519,9 +519,26 @@ They are compared with the parameter only where it is known how they are passed:
 | Micro Focus | refused: "literal-3, literal-4 and literal-5 cannot be figurative constants" (HRLHLHPDF804, Visual COBOL and Enterprise Developer 4.0 to 11.0), and `NULL` is one (HRLHLHCLANU014F004). `OMITTED` passes a null address | refused, the same |
 | IBM | refused: the literal `BY CONTENT` is "a figurative constant (except ALL literal or NULL/NULLS)", and `BY REFERENCE` takes none (Enterprise COBOL 6.4 Language Reference, `CALL`; COBOL for Linux on x86 1.2 the same) | refused: the literal `BY VALUE` is numeric, `ZERO` or one character |
 | NetCOBOL | refused: `BY CONTENT` takes only alphanumeric, hexadecimal and national literals (NetCOBOL 12.2 Language Reference, 6.4.6) | refused: `BY VALUE` takes identifiers only |
-| Hitachi COBOL2002 | refused: a constant is passed only `BY VALUE` | refused: a constant `BY VALUE` is alphanumeric, numeric or `ZERO` (言語 拡張仕様編 of 04-70, 16.3.2) |
+| Hitachi COBOL2002 | refused: `BY REFERENCE` takes no constant, and the constant `BY CONTENT` is alphanumeric, an integer, floating-point or `ZERO`, not `NULL` (言語 拡張仕様編 of 04-70, 25.4.5, syntax rule 1) | not yet supported: the manual allows it, as a pointer of 4 or 8 bytes ([below](#constants-as-arguments-of-call-in-cobol2002)) |
 | RM/COBOL | not supported: `NULL` is allowed "in the USING phrase of the CALL statement" (Language Reference Manual, second edition, p. 26) and passed `BY CONTENT` as literals are (p. 282), as a pointer, "a 24-byte structure" whose fields are implementation-dependent (p. 145), so what the program which is called finds is not told | not in the format of `CALL` (p. 281) |
 | the others | not supported: their rules (`--rules`) have no `calls.null-arguments`. ISO 2002 to 2023 allow `NULL` only in the program-prototype format of `CALL` (CD 1.2 of 2009, 8.4.2.10.2) | not supported, the same |
+
+### Constants as arguments of CALL in COBOL2002
+
+Hitachi COBOL2002 takes constants `BY CONTENT` and `BY VALUE`, and none `BY REFERENCE`. Cobaltite still refuses a constant `BY CONTENT` and `NULL` `BY VALUE`, which the manual allows; the work is open in [todo.md](todo.md#calls).
+
+| Phrase | Constants allowed | What the program which is called gets |
+| --- | --- | --- |
+| `BY REFERENCE` | none (the format has `identifier-2` and `ADDRESS OF` only) | |
+| `BY CONTENT` | alphanumeric, an integer of up to 9 digits without a decimal point, floating-point, `ZERO` | a parameter `BY REFERENCE`: an alphanumeric constant as an item of its length, a numeric one and `ZERO` as 4 bytes in binary, a floating-point one as `COMP-2` |
+| `BY VALUE` | the same, and `NULL` | numbers and `ZERO` as 4 bytes in binary, floating-point as double precision, `NULL` as a pointer of 4 bytes (AIX(32), Linux(x86)) or 8 (AIX(64), Linux(x64)) |
+
+- 言語 拡張仕様編 of 04-70 (3021-3-605-60), 25.4.5 "CALL 文の引数指定の拡張", p. 502: the format has `定数3` under `BY CONTENT` and `定数4` under `BY VALUE`; syntax rule 1, "定数 3，定数 4 は，英数字定数，小数点のない 9 けた以内の数字定数，浮動小数点数字定数，および表意定数 ZERO でなければならない。ただし，定数 4 には表意定数 NULL も指定できる"; general rule 3 gives the parameter of `定数3`. Transcribed as `lr502a` (test `diagrams_of_hitachi`).
+- The same section in every edition here: 25.4.5 of 3021-3-605-40 and -50, 26.4.5 of 3020-3-D45-Q0 (2017, HTML page GD450550), 24.4.5 of 3020-3-D45-J0 (2013, HTML page GD450532).
+- 25.1.4 (表意定数（POINTER 項目）), general rule 1 (e): `NULL` can be written as "CALL 文，INVOKE 文の BY VALUE に指定する定数".
+- 16.3.2 (C 言語インタフェース機能), syntax rule 3, has no `NULL` and no constant `BY CONTENT`, but 25.4.5 adds them; 16.3.2 general rule 4 sends the receiving side to the user's guides.
+- 使用の手引 手引編 (3021-3-602-50, also -30 and -40), 17.1.3 (2), p. 345: the sizes `BY VALUE`, and table 17-1 of which receiving item each constant may have (`NULL`: index, address and pointer items). The page speaks of `BY VALUE` only.
+- The CALL statement of the 標準仕様編 (10.8.4) is still not to be had; 25.4.5 says which constants there are, so it is not needed for them. Search record: [evidence.md](evidence.md#hitachi-call-constants).
 
 ### Null-terminated literals of Micro Focus
 
@@ -1136,8 +1153,9 @@ For Micro Focus, from its Language Reference:
   decimal point: in `COMP-X` if it is not negative, in `COMP` if it is. The parameter has to have the same
   description. So it is with addresses of 8 bytes as well: Visual COBOL and Enterprise Developer 4.0 to 11.0 have the sentence in HRLHLHPDF804 without a condition, while the one on `BY VALUE` beside it tells 32 and 64 bits apart. Visual COBOL and Enterprise Developer 3.0, Net Express 3.0 to 4.0, Server Express 2.0 and Object COBOL 4.1 have no numeric literals there at all.
 - NetCOBOL has no numeric literal among the arguments of `CALL` (6.4.6 of its Language Reference, syntax
-  rule 8, in V11.0 to V12.2; the same rule in the COBOL文法書 of V10.2, p. 262, and V10.5, p. 264). COBOL2002 has constants only in `BY VALUE`, where a numeric one is 4 bytes in binary (16.3.2 of
-  the 拡張仕様編, 17.1.3 of the ユーザーズガイド). Both are refused elsewhere.
+  rule 8, in V11.0 to V12.2; the same rule in the COBOL文法書 of V10.2, p. 262, and V10.5, p. 264), so it is refused there. COBOL2002 passes a numeric constant
+  as 4 bytes in binary `BY VALUE` and `BY CONTENT` and takes none `BY REFERENCE` (25.4.5 of the 拡張仕様編, 17.1.3 of
+  the 使用の手引 手引編); Cobaltite still refuses it `BY CONTENT` ([below](#constants-as-arguments-of-call-in-cobol2002)).
 - `GOBACK` and `EXIT PROGRAM` can have `GIVING` or `RETURNING` with an integer, an item with the size of the
   system area, or `ADDRESS OF` an item. Its value goes to the system area, and the program's own `RETURN-CODE` stays
   as it was. Without the phrase the system area gets `RETURN-CODE`, as a `MOVE` to `COMP-5` of its size would put it
