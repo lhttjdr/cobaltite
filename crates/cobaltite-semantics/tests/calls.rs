@@ -455,7 +455,8 @@ fn containers_passed_on_in_the_current_channel() {
     let unit = |name: &str, text: &str| {
         let text = text.replace('{', "EXEC CICS ").replace('}', " END-EXEC.");
         let source = program(name, "01 L PIC X.", "", &format!("{text} EXEC CICS RETURN END-EXEC."));
-        let source = source.replace("LINKAGE SECTION.", "01 CH PIC X(16).\n01 CH8 PIC X(8).\n01 CHV PIC X(16) VALUE 'C'.\nLINKAGE SECTION.");
+        let storage = "01 CH PIC X(16).\n01 CH8 PIC X(8).\n01 CHV PIC X(16) VALUE 'C'.\n01 CH20 PIC X(20).\n01 GR.\n 05 CHG PIC X(16).\n01 CHR PIC X(16).\n01 CHRR REDEFINES CHR PIC X(16).\n01 P USAGE POINTER.\n";
+        let source = source.replace("LINKAGE SECTION.\n01 L PIC X.", &format!("{storage}LINKAGE SECTION.\n01 L PIC X.\n01 LK PIC X(16)."));
         let m = model(&source, Dialect::default());
         summarize(&m).iter().map(|u| u.at(&|_| ())).collect::<Vec<Unit<()>>>()
     };
@@ -488,6 +489,18 @@ fn containers_passed_on_in_the_current_channel() {
     // The container may be another one from there on.
     check(&format!("{{ASSIGN CHANNEL(CH)}} {{PUT CONTAINER('X') CHANNEL(CH) FROM(A)}} {on}"), &[]);
     check(&format!("{{ASSIGN CHANNEL(CH)}} {{PUT CONTAINER('X') FROM(A)}} {on}"), &[]);
+    // A longer item has room for the 16 characters.
+    check("{ASSIGN CHANNEL(CH20)} {LINK PROGRAM('LAST') CHANNEL(CH20)}", &[less]);
+    check("{ASSIGN CHANNEL(CHG)} {LINK PROGRAM('LAST') CHANNEL(CHG)}", &[less]);
+    check("{ASSIGN CHANNEL(CHR)} {LINK PROGRAM('LAST') CHANNEL(CHR)}", &[less]);
+    // Other names of its storage: a group around it, an item which REDEFINES it, a pointer to it.
+    check("{ASSIGN CHANNEL(CHG)} MOVE SPACES TO GR. {LINK PROGRAM('LAST') CHANNEL(CHG)}", &[]);
+    check("{ASSIGN CHANNEL(CHR)} MOVE 'D' TO CHRR. {LINK PROGRAM('LAST') CHANNEL(CHR)}", &[]);
+    check(&format!("SET P TO ADDRESS OF CH. {{ASSIGN CHANNEL(CH)}} SET ADDRESS OF LK TO P. MOVE 'D' TO LK. {on}"), &[]);
+    // ASSIGN in a paragraph which is performed on every path, or only on some (the RETURN which
+    // `unit` adds is in SET-END).
+    check(&format!("PERFORM SET-CH. {on} {{RETURN}} SET-CH. {{ASSIGN CHANNEL(CH)}} SET-END."), &[less]);
+    check(&format!("IF A = 1 PERFORM SET-CH END-IF. {on} {{RETURN}} SET-CH. {{ASSIGN CHANNEL(CH)}} SET-END."), &[]);
 }
 
 #[test]
