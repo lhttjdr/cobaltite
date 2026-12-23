@@ -265,6 +265,11 @@ CICS トランスレータのオプションのうち、プログラムの動作
   - 文字のコンテナの CCSID は、最初の `PUT` の `FROMCCSID` か「the CCSID of the region」で、`GET` は `INTOCCSID` かリージョンの CCSID でデータを返します（PUT CONTAINER dfhp4_putcontainerchannel、GET CONTAINER dfhp4_getcontainerchannel）。
   - コードページは IANA の名前か CCSID です。CCSID が変わるデータは拒否されます（1200、1201、1202 の間を除く）。CICS は自身の表と「the z/OS conversion services」（dfhp3_dcprep）で変換し、それらを示すページがないからです。[コンテナの変換](#conversion-of-containers)を参照してください。
   - 入る以上のデータを残す `BYTEOFFSET` 付きの `GET CONTAINER` は、API リファレンスが `LENGERR` かどうかを示していないため拒否されます。
+  - `check` は、コンテナを、それを受け取るプログラム、およびそのプログラムがさらに渡す先のプログラムと比較します。チャネルは、定数、値のわかる項目、またはそのコマンドの前に `ASSIGN CHANNEL` だけが値を設定した項目で示されている必要があります。最後のものが現行チャネル、つまりプログラムが起動されたときのチャネルです。
+    - 「A program's current channel is the channel - if there is one - with which it was invoked」であり、その呼び出しの間は「does not change」です（「The current channel」、dfhp3_ch_curif）。
+    - `ASSIGN CHANNEL` は「Returns the 16-character name of the current channel of the program, if one exists; otherwise blanks」です（ASSIGN、dfhp4_assign。「Discovering which containers were passed to a program」、dfhp3_ch_whichcon）。16 文字より短い項目は対象にしません。
+    - 比較しないもの：そのコマンドの時点でほかの値を持ちうる項目と、プログラムが自分の現行チャネルに入れるコンテナ（その名前は呼び出し側しか知りません）。
+    - テスト：`cobaltite-semantics` の `containers_passed_on_in_the_current_channel`。
 - `GETMAIN` が与えた記憶域は、`FREEMAIN` またはタスクの終了まで、取得したプログラムの後も残ります。
   - 長さは CICS と同じく 16 の倍数に切り上げられます。`INITIMG` がなければゼロが入ります（CICS は内容を定めていません）。
   - 記憶域の上限は分からないため、領域が足りないかもしれない `GETMAIN` は拒否され、すでに返された記憶域の `FREEMAIN` も拒否されます。

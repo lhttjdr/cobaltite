@@ -653,6 +653,25 @@ fn build(statement: &Rc<Tree>) -> Option<Build> {
     Some(Build { parts, into: into?, pointer })
 }
 
+/// Whether whatever an item has right before a step was put there by statements of the
+/// program for which `is_it` holds: none of its values can be the initial one, nor come
+/// from elsewhere. Only for a program of which the flow is known in full.
+pub(crate) fn only_set_by(p: &Program, id: ProgramId, item: ItemId, step: StepId, is_it: impl Fn(StepId, &Use) -> bool) -> bool {
+    let record = &p.items[p.record_of(item)];
+    if !p.flow.complete || !p.gaps.is_empty() || record.external || record.global || p.items[item].global {
+        return false;
+    }
+    let mut at: BTreeMap<StepId, Vec<&Use>> = BTreeMap::new();
+    for u in uses::of_storage(p, item).filter(|u| !matches!(u.access, Access::Read | Access::Length)) {
+        match u.step {
+            Some(s) if u.program == id => at.entry(s).or_default().push(u),
+            _ => return false,
+        }
+    }
+    let (steps, from_start) = Back::new(&p.flow).last(step, |s| at.contains_key(&s));
+    !from_start && !steps.is_empty() && steps.iter().all(|s| at[s].iter().all(|u| is_it(*s, u)))
+}
+
 // -- backwards ---------------------------------------------------------------
 
 /// The [`Flow`] the other way round.

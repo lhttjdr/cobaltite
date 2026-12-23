@@ -265,6 +265,11 @@ CICS 翻译器的选项，凡是改变程序行为的都会照做，在这里属
   - 字符容器的 CCSID 是其第一次 `PUT` 的 `FROMCCSID` 或“the CCSID of the region”，`GET` 以 `INTOCCSID` 或区域的 CCSID 给出数据（PUT CONTAINER dfhp4_putcontainerchannel、GET CONTAINER dfhp4_getcontainerchannel）。
   - 代码页是 IANA 名字或 CCSID；CCSID 会改变的数据被拒绝（1200、1201 和 1202 之间除外），因为 CICS 用它自己的表和“the z/OS conversion services”（dfhp3_dcprep）转换，而没有页面给出它们；见[容器的转换](#conversion-of-containers)。
   - 带 `BYTEOFFSET` 且剩余数据多于可容纳空间的 `GET CONTAINER` 会被拒绝，因为 API 参考没有说明这是否为 `LENGERR`。
+  - `check` 把容器与得到它的程序以及这些程序再传给的程序相比较。通道必须由字面量、值已知的数据项，或在该命令之前只由 `ASSIGN CHANNEL` 设置的数据项指明：后者就是当前通道，即程序被启动时所带的通道。
+    - “A program's current channel is the channel - if there is one - with which it was invoked”，并且在这次调用中“does not change”（“The current channel”，dfhp3_ch_curif）。
+    - `ASSIGN CHANNEL`“Returns the 16-character name of the current channel of the program, if one exists; otherwise blanks”（ASSIGN，dfhp4_assign；“Discovering which containers were passed to a program”，dfhp3_ch_whichcon）。短于 16 个字符的数据项不予采用。
+    - 不比较：在该命令处仍可能有其他值的数据项，以及程序放入自己当前通道的容器，其名字只有调用者知道。
+    - 测试：`cobaltite-semantics` 的 `containers_passed_on_in_the_current_channel`。
 - `GETMAIN` 得到的存储一直保留到 `FREEMAIN` 或任务结束，在得到它的程序结束后也是如此。
   - 其长度与 CICS 一样向上取整为 16 的倍数。没有 `INITIMG` 时其中为零（CICS 未规定其内容）。
   - 由于不知道 CICS 存储的上限，可能没有足够空间的 `GETMAIN` 会被拒绝，对已归还的存储执行 `FREEMAIN` 也会被拒绝。

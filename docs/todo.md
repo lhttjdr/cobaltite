@@ -358,9 +358,9 @@ A currency symbol in lower case in a picture (`CURRENCY SIGN IS "f"` with `PIC f
   of `COBOL2002 言語 拡張仕様編`, in the four editions which are here and in the page of the 2017 edition in
   HTML, and 17.1.3 of `COBOL2002 ユーザーズガイド` in HTML: a constant is only in the `BY VALUE` phrase; a
   numeric one has 9 digits at most and no decimal point, and is passed as 4 bytes in binary.
-- A container is also compared with the programs to which it is passed on, but only if
-  these commands name the channel with a literal or an item with a known value, not if
-  its name is from `ASSIGN CHANNEL`.
+- A container which a program puts into its own current channel (`PUT CONTAINER` without
+  `CHANNEL`, or with a name from `ASSIGN CHANNEL`) is compared with no program, as only its
+  callers know the name of that channel ([cics.md](cics.md#storage-and-channels)).
 
 ## Small gaps of the command line and the desktop application
 

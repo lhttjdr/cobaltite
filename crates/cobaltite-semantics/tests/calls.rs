@@ -444,6 +444,52 @@ fn containers_which_are_passed_on() {
     }
 }
 
+/// A program which passes on its current channel by the name which ASSIGN CHANNEL gives:
+/// "A program's current channel is the channel - if there is one - with which it was
+/// invoked", and it "does not change" ("The current channel", CICS TS 5.3 Application
+/// Programming Guide SC34-7401-00, dfhp3_ch_curif); ASSIGN CHANNEL "Returns the
+/// 16-character name of the current channel of the program" (Application Programming
+/// Reference SC34-7402-00, dfhp4_assign; dfhp3_ch_whichcon).
+#[test]
+fn containers_passed_on_in_the_current_channel() {
+    let unit = |name: &str, text: &str| {
+        let text = text.replace('{', "EXEC CICS ").replace('}', " END-EXEC.");
+        let source = program(name, "01 L PIC X.", "", &format!("{text} EXEC CICS RETURN END-EXEC."));
+        let source = source.replace("LINKAGE SECTION.", "01 CH PIC X(16).\n01 CH8 PIC X(8).\n01 CHV PIC X(16) VALUE 'C'.\nLINKAGE SECTION.");
+        let m = model(&source, Dialect::default());
+        summarize(&m).iter().map(|u| u.at(&|_| ())).collect::<Vec<Unit<()>>>()
+    };
+    let check = |between: &str, expected: &[&str]| {
+        let files = [
+            unit("MAIN", "{PUT CONTAINER('X') CHANNEL('C') FROM(W)} {LINK PROGRAM('SUB') CHANNEL('C')}"),
+            unit("SUB", between),
+            unit("LAST", "{GET CONTAINER('X') INTO(A)}"),
+        ];
+        assert_eq!(link(&files)[0].iter().map(|f| f.text.clone()).collect::<Vec<_>>(), expected, "{between}");
+    };
+    let less = "LAST has room for only 4 bytes of the container X, which it gets through SUB, but W has 8 bytes";
+    let on = "{LINK PROGRAM('LAST') CHANNEL(CH)}";
+    check(&format!("{{ASSIGN CHANNEL(CH)}} {on}"), &[less]);
+    check(&format!("{{ASSIGN CHANNEL(CH)}} {}", on.replace("LINK", "XCTL")), &[less]);
+    check(&format!("{{ASSIGN CHANNEL(CH)}} DISPLAY CH. {{PUT CONTAINER('Y') FROM(A)}} {on}"), &[less]);
+    // CH does not have the name of the current channel there, or not always.
+    check(on, &[]);
+    check(&format!("{on} {{ASSIGN CHANNEL(CH)}}"), &[]);
+    check(&format!("IF A = 1 EXEC CICS ASSIGN CHANNEL(CH) END-EXEC END-IF. {on}"), &[]);
+    check(&format!("{{ASSIGN CHANNEL(CH)}} ACCEPT CH. {on}"), &[]);
+    check(&format!("{{ASSIGN CHANNEL(CH)}} MOVE 'D' TO CH. {on}"), &[]);
+    check(&format!("{{ASSIGN CHANNEL(CH) PROGRAM(CH)}} {on}"), &[]);
+    // ASSIGN gives 16 characters, which CH8 has no room for.
+    check("{ASSIGN CHANNEL(CH8)} {LINK PROGRAM('LAST') CHANNEL(CH8)}", &[]);
+    // Its VALUE is gone by then.
+    check("{ASSIGN CHANNEL(CHV)} {LINK PROGRAM('LAST') CHANNEL(CHV)}", &[less]);
+    check("{LINK PROGRAM('LAST') CHANNEL(CHV)}", &[less]);
+    check("{ASSIGN CHANNEL(CHV)} {LINK PROGRAM('LAST') CHANNEL('D')} {LINK PROGRAM('LAST') CHANNEL(CHV)}", &[less]);
+    // The container may be another one from there on.
+    check(&format!("{{ASSIGN CHANNEL(CH)}} {{PUT CONTAINER('X') CHANNEL(CH) FROM(A)}} {on}"), &[]);
+    check(&format!("{{ASSIGN CHANNEL(CH)}} {{PUT CONTAINER('X') FROM(A)}} {on}"), &[]);
+}
+
 #[test]
 fn data_lengths() {
     let issues = |options: &str| {
