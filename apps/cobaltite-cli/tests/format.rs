@@ -148,6 +148,27 @@ fn a_byte_order_mark_keeps_utf8_under_shift_jis_guid_8d8bb85b() {
     assert_eq!(format_bytes(&parser, None, &bytes, Some("Shift_JIS"), true), Ok(bytes.clone()));
 }
 
+/// A file which begins with the byte order mark of UTF-16 (X'FFFE', X'FEFF') would be UTF-16 for Micro Focus
+/// (SOURCE-ENCODING, GUID-8D8BB85B of Visual COBOL 11.0): under another encoding it is refused, naming the mark, as
+/// the parser refuses it, and nothing is written.
+#[test]
+fn a_utf16_byte_order_mark_is_refused_guid_8d8bb85b() {
+    let parser = fixed();
+    let text = program(&[(12, "DISPLAY \"A\"."), (12, "STOP RUN.")]);
+    for (mark, name, hex) in [(&b"\xFF\xFE"[..], "UTF-16LE", "FFFE"), (&b"\xFE\xFF"[..], "UTF-16BE", "FEFF")] {
+        let bytes = [mark, text.as_bytes()].concat();
+        for encoding in [None, Some("Shift_JIS")] {
+            match format_bytes(&parser, None, &bytes, encoding, true) {
+                Err(Refusal::NotEncoded(why)) => assert!(
+                    why.starts_with(&format!("not supported: the file begins with X'{hex}', the byte order mark of {name}, which makes it {name} for Micro Focus (SOURCE-ENCODING, GUID-8D8BB85B)")),
+                    "{why}"
+                ),
+                other => panic!("{name} {encoding:?}: {other:?}"),
+            }
+        }
+    }
+}
+
 /// A file of Shift_JIS is written back in Shift_JIS, its bytes as they were.
 #[test]
 fn shift_jis_stays_shift_jis() {

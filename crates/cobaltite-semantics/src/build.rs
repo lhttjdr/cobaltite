@@ -10,9 +10,11 @@ use crate::syntax::*;
 use crate::*;
 use crate::ids;
 
-pub(crate) fn programs(tree: &Rc<Tree>, model: &mut Model, rules: &Arc<Rules>, directives: &Arc<Directives>, byte_order_mark: Option<bool>) {
+pub(crate) fn programs(tree: &Rc<Tree>, model: &mut Model, rules: &Arc<Rules>, directives: &Arc<Directives>, byte_order_mark: Option<bool>, encoding: Option<&str>) {
     let mut options = OptionsSoFar::new(rules, directives, byte_order_mark, tree, model.pro_cobol);
-    units(tree, None, &mut Vec::new(), model, &mut options);
+    let bytes = model.source_bytes.clone();
+    let encodings = FileEncodings { read: &bytes, text: encoding };
+    units(tree, None, &mut Vec::new(), model, &mut options, &encodings);
     if let Some(last) = model.programs.iter_mut().rfind(|p| p.parent.is_none()) {
         last.refused.extend(options.refused());
     }
@@ -33,7 +35,7 @@ pub(crate) fn programs(tree: &Rc<Tree>, model: &mut Model, rules: &Arc<Rules>, d
 }
 
 /// `directives`: those which define constants, in this program or before it.
-fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tree>>, model: &mut Model, options: &mut OptionsSoFar) {
+fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tree>>, model: &mut Model, options: &mut OptionsSoFar, encodings: &FileEncodings) {
     for c in tree.children() {
         if c.is_node_named("directive") && parent.is_none() {
             options.saw(&c);
@@ -52,7 +54,7 @@ fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tre
                     (settings, Rc::new(assigned), Rc::new(spaces_zero))
                 }
             };
-            let mut p = program(&c, parent, if parent.is_none() { directives } else { &[] }, &model.programs, settings, assigned);
+            let mut p = program(&c, parent, if parent.is_none() { directives } else { &[] }, &model.programs, settings, assigned, encodings);
             p.spaces_zero = spaces_zero;
             p.refused.extend(options.refused());
             // COBSQL does not take object-oriented and nested programs (COBSQL (Known Issues), qzy1742952329320;
@@ -68,9 +70,9 @@ fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tre
                 }
             }
             model.programs.push(p);
-            units(&c, Some(id), directives, model, options);
+            units(&c, Some(id), directives, model, options, encodings);
         } else {
-            units(&c, parent, directives, model, options);
+            units(&c, parent, directives, model, options, encodings);
         }
     }
 }
@@ -105,6 +107,7 @@ fn program(
     before: &[Program],
     settings: Arc<Settings>,
     assigned: Rc<Vec<(Rc<Tree>, Arc<Rules>)>>,
+    encodings: &FileEncodings,
 ) -> Program {
     let rules = &settings.rules.clone();
     let name = part(unit, "identificationDivision")
@@ -169,11 +172,11 @@ fn program(
         }
     }
     if let Some(d) = part(unit, "environmentDivision") {
-        p.environment(&d);
+        p.environment(&d, encodings);
     }
     // [MF OO COBOL] A class has its CLASS-CONTROL paragraph also after its environment division.
     if let Some(d) = part(unit, "objectSection").filter(|_| unit.has_child("classDefinition")) {
-        p.environment(&d);
+        p.environment(&d, encodings);
     }
     // [MF OO COBOL] The constant-names of the Object-Storage Section of the class object,
     // which "may be used wherever a literal appears in a format" and "can only be used after
@@ -337,7 +340,7 @@ impl Program {
         }
     }
 
-    fn environment(&mut self, node: &Rc<Tree>) {
+    fn environment(&mut self, node: &Rc<Tree>, encodings: &FileEncodings) {
         // The grammar skips the rest of the paragraph if it comes across
         // something it does not know.
         if node.is_node_named("specialNamesParagraph") && has_own_text(node) {
@@ -352,7 +355,7 @@ impl Program {
                 "numericSignIs" => {
                     self.pictures.numeric_sign = Some(Sign { leading: c.has_child("leading"), separate: c.has_child("separate") });
                 }
-                "currencySignIs" => self.currency(&c),
+                "currencySignIs" => self.currency(&c, encodings),
                 "alphabetIs" => {
                     self.first_identifier(&c, "alphabet name");
                     let utf32 = first_below(&c, "alphabetType").is_some_and(|t| name_of(&t).starts_with("UTF32"));
@@ -418,7 +421,7 @@ impl Program {
                         self.first(&k, "identifier", "record key");
                     }
                 }
-                _ => self.environment(&c),
+                _ => self.environment(&c, encodings),
             }
         }
     }
@@ -440,7 +443,7 @@ impl Program {
     /// Reference of Enterprise COBOL 6.4, HRLHLHPDF205 of Micro Focus, and for GnuCOBOL what
     /// cobc 3.2 refuses with "invalid character in currency symbol" (the OpenCOBOL 1.1
     /// Programmer's Guide only says "any single character").
-    fn currency(&mut self, node: &Rc<Tree>) {
+    fn currency(&mut self, node: &Rc<Tree>, encodings: &FileEncodings) {
         let Some(sign) = first_below(node, "sign").and_then(|c| first_below(&c, "literal")) else { return };
         let symbol = first_below(node, "symbol").and_then(|c| first_below(&c, "literal"));
         let family = self.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next().unwrap_or_default().to_string();
@@ -450,7 +453,7 @@ impl Program {
         };
         let checked = match &symbol {
             None => currency_symbol(&value, &family, false),
-            Some(_) => currency_string(&value, &family, file_encoding(&sign).as_deref()),
+            Some(_) => currency_string(&value, &family, encodings.of(&sign).as_deref()),
         };
         if let Err(why) = checked {
             return self.issue(Certainty::Sure, ids::DATA_CURRENCY_SIGN, &sign, format!("{} cannot be the currency sign, {why}", text_of(&sign)));
@@ -2009,12 +2012,27 @@ fn currency_symbol(value: &str, family: &str, by_picture_symbol: bool) -> Result
     Ok(())
 }
 
-/// The encoding of the file of a node, in which it was read: UTF-8 for a file which began with the byte order mark
-/// of UTF-8, which overrides SOURCE-ENCODING (GUID-8D8BB85B); that of an `[[override]]` of the project for a copybook;
-/// else that of the sources (cobaltite_cobol::util::file_encoding, whose settings the parse of this thread left).
-fn file_encoding(node: &Rc<Tree>) -> Option<String> {
-    let file = node.start_token().and_then(|t| t.start().resource().cloned());
-    cobaltite_cobol::util::file_encoding(file.as_deref())
+/// The encodings in which the files of a parse were read, given to the model, not taken from the thread which
+/// analyses (the LSP and `analyze` may analyse elsewhere than they parse).
+pub(crate) struct FileEncodings<'a> {
+    /// The encoding of each file which was read, as the reader recorded it ([`cobaltite_core::sources::CharCodes`]).
+    read: &'a cobaltite_core::sources::SourceBytes,
+    /// That of text which was not read from a file ([`crate::Options::encoding`]).
+    text: Option<&'a str>,
+}
+
+impl FileEncodings<'_> {
+    /// The encoding of the file of a node, in which it was read: UTF-8 for a file which began with the byte order
+    /// mark of UTF-8, which overrides SOURCE-ENCODING (GUID-8D8BB85B); that of an `[[override]]` of the project for a
+    /// copybook; else that of the sources, as the reader recorded it. For text which was not read, that of
+    /// [`crate::Options::encoding`]. `None` is UTF-8.
+    fn of(&self, node: &Rc<Tree>) -> Option<String> {
+        let token = node.start_token();
+        match token.as_ref().and_then(|t| self.read.of(t.start().resource_name())) {
+            Some(codes) => codes.encoding().map(str::to_string),
+            None => self.text.map(str::to_string),
+        }
+    }
 }
 
 /// Why `value` cannot be a currency string with PICTURE SYMBOL (literal-6).

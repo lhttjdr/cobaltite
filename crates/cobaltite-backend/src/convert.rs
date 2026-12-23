@@ -43,6 +43,10 @@ pub struct Retained {
     /// The codes of the characters of the source and its copybooks which their encoding has more than
     /// one code for ([`ParseOutcome::source_bytes`]), for the model and the graph.
     pub source_bytes: Arc<cobaltite_core::sources::SourceBytes>,
+    /// The encoding of the file, for its text where it was not read (from an editor): UTF-8 where it begins with
+    /// the byte order mark of UTF-8 (GUID-8D8BB85B), else that of the sources; `None` for UTF-8. See
+    /// `cobaltite_semantics::Options::encoding`.
+    pub encoding: Option<String>,
     pub file: MainFile,
     node_ids: FastMap<*const Tree, u32>,
     spans: Vec<Span>,
@@ -531,6 +535,7 @@ pub fn convert(outcome: ParseOutcome, resource: &str, mode: Mode, settings: &Par
     };
 
     let Builder { file, tokens, node_ids, spans, .. } = b;
+    let encoding = Some(cobaltite_core::util::program_encoding(std::path::Path::new(resource), &settings.encoding)).map(|e| e.trim().to_string()).filter(|e| !e.is_empty());
     Converted {
         tokens,
         expansions,
@@ -538,7 +543,7 @@ pub fn convert(outcome: ParseOutcome, resource: &str, mode: Mode, settings: &Par
         outline: outline_items,
         messages,
         metrics,
-        retained: Retained { tree: outcome.tree, mode, sql: settings.sql, oracle, transactions, directives, source_bytes: Arc::new(outcome.source_bytes), file, node_ids, spans },
+        retained: Retained { tree: outcome.tree, mode, sql: settings.sql, oracle, transactions, directives, source_bytes: Arc::new(outcome.source_bytes), encoding, file, node_ids, spans },
     }
 }
 
