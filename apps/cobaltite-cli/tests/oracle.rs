@@ -247,9 +247,9 @@ const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
     // LOB WRITE sends the bytes of the buffer (12.2, 4-33), X'FF' too, but the JDBC driver takes a CLOB only as characters
     // (Clob.setString, GUID-CFA6BCB6): refused where the bytes are no characters (T0323).
     ("samecharset-lobwrite", "with the database", "which the JDBC driver takes only as characters"),
-    // A first byte of JA16SJIS alone (X'82' in PIC X(1)), and one before blanks at the end, which Oracle makes NULL as
+    // A first byte of JA16SJIS alone (X'82' in PIC X(1), and X'8220' in PIC X(2), which loses its blank first, T0342), which Oracle makes NULL as
     // Pro*COBOL takes the blanks away first (PICX=VARCHAR2, 10.2, 14-25; measured through OCI, T0335): Java sends characters,
-    // and refuses these as the interpreter of PL/SQL does (`CobolSql.sjisLeadWithoutTrail`, T0337). sjisend and sjislead pass.
+    // and refuses these as the interpreter of PL/SQL does (`CobolSql.sjisLeadWithoutTrail`, T0337). sjisend, sjislead and sjispad pass.
     ("sjiscut", "with the database", "is a first byte of a character alone, which Oracle converts to no character"),
 ];
 

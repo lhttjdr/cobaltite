@@ -3713,7 +3713,8 @@ final class CobolSql {
          * through OCI with NLS_LANG in JA16SJIS and a database in AL32UTF8 for each of the 55 first bytes (tests/oracle `sjislead`,
          * `sjiscut`, T0335), and through the conversion of the server to UTF-8 for JDBC (Database Globalization Support Guide 19,
          * Table 7-6, GUID-B53EF51C): before a byte which cannot follow it both bytes are one U+FFFD (2 is given); at the end of the
-         * text it is dropped (-1); alone, and before blanks at the end, refused, as `run` does (T0335).
+         * text it is dropped (-1); alone, and before blanks at the end where they are read with it (`withoutBlanks` takes them away from a PIC X
+         * first, T0342), refused, as `run` does (T0335).
          */
         private static int sjisLeadWithoutTrail(byte[] bytes, int at) throws CobolDescription.Why {
             int lead = bytes[at] & 0xFF;
@@ -3731,7 +3732,7 @@ final class CobolSql {
             if (blanks) {
                 throw new CobolDescription.Why("the bytes X'" + hex(Arrays.copyOfRange(bytes, at, bytes.length)) + "' are a first byte of a character before blanks at the end, which Oracle converts with the first blank to U+FFFD,"
                         + " but drops where the blanks are taken away first, as Pro*COBOL does with PIC X (PICX=VARCHAR2, Pro*COBOL Programmer's Guide"
-                        + " 10.2, 14-25) (" + ORACLE_FREE + "), while Cobaltite reads the characters before it takes the blanks away");
+                        + " 10.2, 14-25) (" + ORACLE_FREE + "), while here the blanks are read with the characters");
             }
             return 2;
         }
@@ -4434,28 +4435,18 @@ final class CobolSql {
         }
 
         /**
-         * `trimSpaces` of a text of `chars`, which keeps its bytes (`sentBytes`, `changedAt`) for what it gives: the bytes without as
-         * many spaces at their end, as X'20' is no byte of a character of more than one byte in the sets of NLS_LANG.
+         * `without_blanks` of sql.rs: the bytes of a host variable of characters without the blanks at their end, which Pro*COBOL takes
+         * away from what it sends as VARCHAR2, a PIC X with PICX=VARCHAR2 (Pro*COBOL Programmer's Guide 10.2, 4-23, 14-25): from the
+         * bytes, before their characters are read, so that a first byte of JA16SJIS before the blanks is at the end, where Oracle drops
+         * it (X'82A08220' is U+3042, `sjisLeadWithoutTrail`, T0342). The blank is X'20' in each character set of NLS_LANG which is taken,
+         * and no byte of a code of more bytes in them.
          */
-        String keptTrim(String text) {
-            String trimmed = trimSpaces(text);
-            if (trimmed != text) {
-                byte[] bytes = sentBytes.get(text);
-                if (bytes != null) {
-                    sentBytes.put(trimmed, Arrays.copyOf(bytes, bytes.length - (text.length() - trimmed.length())));
-                }
-                for (int i = 0; i < changedAt.size(); i++) {
-                    if (changedAt.get(i).first == text) {
-                        changedAt.set(i, new CobolDescription.Pair<>(trimmed, changedAt.get(i).second));
-                    }
-                }
-                for (int i = 0; i < notCharsAt.size(); i++) {
-                    if (notCharsAt.get(i).first == text) {
-                        notCharsAt.set(i, new CobolDescription.Pair<>(trimmed, notCharsAt.get(i).second));
-                    }
-                }
+        static byte[] withoutBlanks(byte[] bytes) {
+            int end = bytes.length;
+            while (end > 0 && bytes[end - 1] == ' ') {
+                end--;
             }
-            return trimmed;
+            return end == bytes.length ? bytes : Arrays.copyOf(bytes, end);
         }
 
         /** `Executing::same_charset`: whether the database of the connection now has `set`, the character set of the client. */
@@ -7766,7 +7757,7 @@ final class CobolSql {
                 }
                 return switch (e.kind) {
                     case CHAR, CHAR_F, LONG -> sentChars(data, name);
-                    case VARCHAR2, VARCHAR, LONG_VARCHAR -> keptTrim(sentChars(data, name));
+                    case VARCHAR2, VARCHAR, LONG_VARCHAR -> sentChars(withoutBlanks(data), name);
                     case STRING, CHAR_Z -> {
                         int end = data.length;
                         for (int i = 0; i < data.length; i++) {
@@ -7775,8 +7766,8 @@ final class CobolSql {
                                 break;
                             }
                         }
-                        String text = sentChars(Arrays.copyOfRange(data, 0, end), name);
-                        yield e.kind == ExternalType.STRING ? keptTrim(text) : text;
+                        byte[] cut = Arrays.copyOfRange(data, 0, end);
+                        yield sentChars(e.kind == ExternalType.STRING ? withoutBlanks(cut) : cut, name);
                     }
                     // `host_value`: the bytes, which the answers of the description compare as bytes (`rawText`); with a
                     // database it gets their hexadecimal digits.
@@ -7798,7 +7789,7 @@ final class CobolSql {
                         }
                         yield trimSpaces(new String(data, StandardCharsets.US_ASCII));
                     }
-                    default -> keptTrim(sentChars(data, name));
+                    default -> sentChars(withoutBlanks(data), name);
                 };
             }
             if (!h.value.isItem()) {
@@ -7826,7 +7817,7 @@ final class CobolSql {
                         }
                     }
                 }
-                String text = keptTrim(sentChars(Arrays.copyOfRange(bytes, 0, end), m.name(p)));
+                String text = sentChars(withoutBlanks(Arrays.copyOfRange(bytes, 0, end)), m.name(p));
                 if (detectsDates != null) {
                     String d = detected(text, detectsDates);
                     if (d != null) {
@@ -7923,8 +7914,8 @@ final class CobolSql {
                 return trimSpaces(lossy(text));
             }
             if (value.isItem()) {
-                byte[] bytes = m.bytes(value.item);
-                return keptTrim(sent ? sentChars(bytes, m.name(value.item)) : chars(bytes, m.name(value.item)));
+                byte[] bytes = withoutBlanks(m.bytes(value.item));
+                return sent ? sentChars(bytes, m.name(value.item)) : chars(bytes, m.name(value.item));
             }
             BigDecimal n = number(value.length);
             int size = m.size(value.text);
