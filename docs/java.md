@@ -164,16 +164,19 @@ with why; nothing is made up in its place.
     [evidence](evidence.md#jdbc-stored-bytes-ja16sjis)). The query is wrapped as
     `WITH COBALTITE_RAW (C1, ..., Cn) AS (query) SELECT ... FROM COBALTITE_RAW`, each such column as
     `UTL_RAW.CAST_TO_RAW(Ci)` (GUID-E837A246), or, where it can have more than the 2000 bytes of a RAW, as
-    `DUMP(Ci, 16, start, 1000)` for each 1000 bytes (GUID-A05793C9). A for_update_clause follows the outer query, with
-    the columns of OF named by their aliases; the log has the text of the query itself (`CobolDatabase.raw`).
+    `DUMP(Ci, 16, start, 1000)` for each 1000 bytes (GUID-A05793C9). A for_update_clause follows the outer query, where OF
+    can name only columns of the WITH (ORA-00904). OF picks only the tables whose rows are locked (GUID-CFA006CA), so of a
+    query of one table it is left away (`CobolDatabase.forUpdate`). Comments stay in the text, and its words are
+    read without them. The log has the text of the query itself (`CobolDatabase.raw`).
   - Still as characters (`getString`), refused where a character of more than one code comes (`fetchedText`): LONG
     columns, RETURNING, what a block gives back, and cursor variables. There a first byte of JA16SJIS at the end of a
     text, which the server drops when it converts to UTF-8 for the driver (GUID-B53EF51C), is not seen yet.
-  - Refused: FOR UPDATE OF a column which is not one of the select list (ORA-00904 after the wrap), and a query with
-    functions of its WITH.
+  - Refused: FOR UPDATE of a query of more than one table, as which rows FOR UPDATE of a WITH of a join locks is not
+    known to be those which the query locks (`raw-forupdate.java.out`), and a query with functions of its WITH, which
+    Oracle does not take inside another WITH (`raw-withfunction`).
   - Where the database holds characters, a CLOB, NCHAR, NVARCHAR2 or a text which Oracle makes, Oracle gives the one
     code of each, X'81E0' for U+2252, as Java does (`Value.held`; `held-8790.cbl`).
-  - Tests: the 37 programs of `tests/oracle-sjis` (`two_codes_of_one_character_in_ja16sjis` of
+  - Tests: the 39 programs of `tests/oracle-sjis` (`two_codes_of_one_character_in_ja16sjis` of
     `tests/oracle_sjis.rs`), each equal to `run` or refused in Java (`<name>.java.out`).
 - **Messages and names of columns** (T0323): the driver gives the message of an error (SQLERRMC, `CALL "SQLGLM"`) and
   the names of columns of DESCRIBE as characters at any database, while Pro*COBOL gets the bytes which a database of

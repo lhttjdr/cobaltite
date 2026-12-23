@@ -2867,7 +2867,7 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
   - LONG 列可以通过 WITH。WITH 中的 CURSOR 表达式得 ORA-22902。
   - NULL 的 DUMP 是文本 `NULL`；字节为小写十六进制，没有前导零（`Typ=1 Len=2: a,41`）。
   - `getPrecision` 对 VARCHAR2(10 BYTE) 和 VARCHAR2(10 CHAR) 都给出 10，所以不能由它得知列的字节数。
-  - 由 tests/oracle-sjis 的 `raw-long`、`raw-cursor` 和 `raw-dynamic` 固定。
+  - 由 tests/oracle-sjis 的 `raw-long`、`raw-cursor`、`raw-dynamic` 和 `raw-forupdate` 固定；`raw-forupdate` 从第二个连接用 NOWAIT 检查 `run` 中连接的 FOR UPDATE OF 锁定哪些行，Java 拒绝它。
 - 块、RETURNING 和发送（实测）：
   - `RETURNING UTL_RAW.CAST_TO_RAW(col) INTO ?` 能得到字节；块内的 CAST_TO_RAW 也可以。
   - 把 VARCHAR2 的 OUT 绑定注册为 VARBINARY 时按十六进制解读（ORA-06502）。

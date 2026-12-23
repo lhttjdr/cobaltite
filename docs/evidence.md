@@ -2886,7 +2886,7 @@ No setting of the thin driver gives the stored bytes of CHAR data at a JA16SJIS 
   - A LONG column passes through the WITH. A CURSOR expression in the WITH is ORA-22902.
   - DUMP of NULL is the text `NULL`; the bytes are hexadecimal in lower case without a leading zero (`Typ=1 Len=2: a,41`).
   - `getPrecision` gives 10 for VARCHAR2(10 BYTE) and VARCHAR2(10 CHAR) alike, so the bytes of a column are not known from it.
-  - Pinned by tests/oracle-sjis `raw-long`, `raw-cursor` and `raw-dynamic`.
+  - Pinned by tests/oracle-sjis `raw-long`, `raw-cursor`, `raw-dynamic` and `raw-forupdate`; `raw-forupdate` checks with NOWAIT from a second connection which rows a join FOR UPDATE OF locks in `run`, which Java refuses.
 - Blocks, RETURNING and sending, measured:
   - `RETURNING UTL_RAW.CAST_TO_RAW(col) INTO ?` gives the bytes; so does CAST_TO_RAW inside a block.
   - An OUT bind of a VARCHAR2 registered as VARBINARY is read as hexadecimal (ORA-06502).

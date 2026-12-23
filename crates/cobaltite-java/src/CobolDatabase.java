@@ -2226,8 +2226,8 @@ final class CobolDatabase {
      * UTL_RAW.CAST_TO_RAW(Ci), which gives the data "not modified in any way" (PL/SQL Packages and Types Reference 19, UTL_RAW,
      * GUID-E837A246), or, where it can have more than the 2000 bytes of a RAW, as DUMP(Ci, 16, start, 1000) for each 1000 bytes
      * (SQL Language Reference 19, DUMP, GUID-A05793C9). The bind variables stay those of the text, in its order. The
-     * for_update_clause follows the outer query, as Oracle refuses it inside (ORA-00907), with the columns of OF named by their
-     * aliases (ORA-00904 for those of the tables). The rows come in the order of the query: the outer query has no join, set
+     * for_update_clause follows the outer query, as Oracle refuses it inside (ORA-00907), with its OF as `forUpdate` makes it.
+     * Comments stay in the text; the words are read without them (`withoutComments`). The rows come in the order of the query: the outer query has no join, set
      * operation or ORDER BY of its own; measured with Oracle AI Database Free 23.26.4 (T0334), which the SQL Language Reference
      * does not promise in words. LONG columns stay as they are (CAST_TO_RAW takes no LONG).
      */
@@ -2240,17 +2240,14 @@ final class CobolDatabase {
         int n;
         String[] types;
         long[] precisions;
-        String[] names;
         try (PreparedStatement described = c.prepareStatement(text)) {
             ResultSetMetaData m = described.getMetaData();
             n = m == null ? 0 : m.getColumnCount();
             types = new String[n];
             precisions = new long[n];
-            names = new String[n];
             for (int k = 0; k < n; k++) {
                 types[k] = m.getColumnTypeName(k + 1);
                 precisions[k] = m.getPrecision(k + 1);
-                names[k] = m.getColumnName(k + 1);
             }
         }
         int[] pieces = new int[n];
@@ -2267,7 +2264,9 @@ final class CobolDatabase {
         if (!any) {
             return null;
         }
-        List<CobolSql.WordAt> words = CobolSql.wordsAt(text).first;
+        // The words outside quotes, parentheses and comments, at their places in the text (`withoutComments`).
+        String masked = withoutComments(text);
+        List<CobolSql.WordAt> words = CobolSql.wordsAt(masked).first;
         if (words.size() > 1 && words.get(0).word().equals("WITH") && (words.get(1).word().equals("FUNCTION") || words.get(1).word().equals("PROCEDURE"))) {
             throw Failed.refused("not supported in Java: a query with functions or procedures of its WITH, at a database of the character set of NLS_LANG"
                     + " whose bytes the JDBC driver converts: the bytes of its CHAR data come only from the server, by a WITH around the query,"
@@ -2279,12 +2278,16 @@ final class CobolDatabase {
                 forAt = w;
             }
         }
-        String query = forAt < 0 ? text : text.substring(0, words.get(forAt).start());
+        ForUpdate lock = forAt < 0 ? new ForUpdate(text, "", 0) : forUpdate(text, masked, words, forAt);
         StringBuilder sent = new StringBuilder("WITH ").append(RAW_QUERY).append(" (");
         for (int k = 0; k < n; k++) {
             sent.append(k == 0 ? "" : ", ").append('C').append(k + 1);
         }
-        sent.append(") AS (").append(query.stripTrailing()).append(") SELECT ");
+        for (int k = 0; k < lock.extra(); k++) {
+            sent.append(", K").append(k + 1);
+        }
+        // The parenthesis on a line of its own, after a comment with -- at the end of the query.
+        sent.append(") AS (").append(lock.query().stripTrailing()).append("\n) SELECT ");
         int[] at = new int[n];
         int column = 1;
         for (int k = 0; k < n; k++) {
@@ -2305,8 +2308,8 @@ final class CobolDatabase {
             }
         }
         sent.append(" FROM ").append(RAW_QUERY);
-        if (forAt >= 0) {
-            sent.append(' ').append(forUpdate(text, words, forAt, names));
+        if (!lock.clause().isEmpty()) {
+            sent.append(' ').append(lock.clause());
         }
         return new Raw(sent.toString(), at, pieces);
     }
@@ -2318,53 +2321,79 @@ final class CobolDatabase {
      * precision in characters for a column of CHAR semantics, so the bytes are not known from it alone; 0 where it does not tell.
      */
     private static long rawMost(String type, long p) {
+        if (p <= 0) {
+            // Not told: as many as the type can have, 32767 for a VARCHAR2 with MAX_STRING_SIZE = EXTENDED.
+            return type.equals("CHAR") ? 2000 : 32767;
+        }
         long most = type.equals("CHAR") ? 2000 : p > 4000 ? 32767 : 4000;
-        return p <= 0 ? most : Math.min(p * 4, most);
+        return Math.min(p * 4, most);
+    }
+
+    /** How `forUpdate` moves a for_update_clause: the query to wrap, the clause of the outer query, and the columns added to the query (none). */
+    private record ForUpdate(String query, String clause, int extra) {
     }
 
     /**
-     * The for_update_clause of the query `text` from its word `forAt` (FOR), for the outer query of `raw`: the columns of OF, which
-     * name columns of the tables of the query, become the aliases of the columns of the select list of those names.
+     * The for_update_clause of the query `text` from its word `forAt` (FOR), moved after the outer query of `raw`, where only the
+     * columns of the WITH can be named (ORA-00904 for those of the tables, measured in T0337). The columns of OF tell only which
+     * tables have their rows locked ("Use the OF ... column clause to lock the select rows only for a particular table or view in a
+     * join", SQL Language Reference 19, SELECT, for_update_clause, GUID-CFA006CA), so of a query of one table OF is left away: FOR
+     * UPDATE of the WITH locks the rows of that table (`raw-forupdate`, `raw-cursor`). A query of more than one table is refused:
+     * which rows FOR UPDATE of a WITH of a join locks is not measured to be those which the query itself locks. `masked` is the text
+     * with its comments as blanks (`withoutComments`), of which `words` are.
      */
-    private static String forUpdate(String text, List<CobolSql.WordAt> words, int forAt, String[] names) throws Failed {
+    private static ForUpdate forUpdate(String text, String masked, List<CobolSql.WordAt> words, int forAt) throws Failed {
         int from = words.get(forAt).start();
-        if (forAt + 2 >= words.size() || !words.get(forAt + 2).word().equals("OF")) {
-            return text.substring(from).strip();
+        String query = text.substring(0, from);
+        if (CobolSql.ofOneTable(masked.substring(0, from)) != null) {
+            throw Failed.refused("not supported in Java: FOR UPDATE of a query of more than one table, at a database of the character set of NLS_LANG"
+                    + " whose bytes the JDBC driver converts: the bytes of its CHAR data come only from the server, by a WITH around the query,"
+                    + " and which rows FOR UPDATE of a WITH of a join locks is not known to be those which the query locks (SQL Language Reference 19,"
+                    + " SELECT, for_update_clause, GUID-CFA006CA; T0337)");
         }
-        int listStart = words.get(forAt + 2).end();
-        int listEnd = text.length();
+        if (forAt + 2 >= words.size() || !words.get(forAt + 2).word().equals("OF")) {
+            return new ForUpdate(query, text.substring(from).strip(), 0);
+        }
+        String rest = "";
         for (int w = forAt + 3; w < words.size(); w++) {
             String word = words.get(w).word();
             if (word.equals("NOWAIT") || word.equals("WAIT") || word.equals("SKIP")) {
-                listEnd = words.get(w).start();
+                rest = " " + text.substring(words.get(w).start()).strip();
                 break;
             }
         }
-        List<String> aliases = new ArrayList<>();
-        for (String item : text.substring(listStart, listEnd).split(",")) {
-            String it = item.strip();
-            String name;
-            if (it.endsWith("\"") && it.lastIndexOf('"', it.length() - 2) >= 0) {
-                name = it.substring(it.lastIndexOf('"', it.length() - 2) + 1, it.length() - 1);
-            } else {
-                name = CobolSql.asciiUpper(it.substring(it.lastIndexOf('.') + 1).strip());
-            }
-            int found = -1;
-            int count = 0;
-            for (int k = 0; k < names.length; k++) {
-                if (names[k].equals(name)) {
-                    found = k;
-                    count++;
+        return new ForUpdate(query, "FOR UPDATE" + rest, 0);
+    }
+
+    /**
+     * The text with each comment outside quotes, `--` to the end of the line and `/* ... * /`, as blanks of the same length, so that
+     * the words of `CobolSql.wordsAt` are found at their places in the text, which keeps its comments and hints.
+     */
+    private static String withoutComments(String text) {
+        StringBuilder out = new StringBuilder(text);
+        char quote = 0;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (quote != 0) {
+                if (c == quote) {
+                    quote = 0;
                 }
+            } else if (c == '\'' || c == '"') {
+                quote = c;
+            } else if (c == '-' && text.startsWith("--", i)) {
+                for (; i < text.length() && text.charAt(i) != '\n'; i++) {
+                    out.setCharAt(i, ' ');
+                }
+            } else if (c == '/' && text.startsWith("/*", i)) {
+                int end = text.indexOf("*/", i + 2);
+                end = end < 0 ? text.length() : end + 2;
+                for (; i < end; i++) {
+                    out.setCharAt(i, text.charAt(i) == '\n' ? '\n' : ' ');
+                }
+                i--;
             }
-            if (count != 1) {
-                throw Failed.refused("not supported in Java: FOR UPDATE OF " + it + ", which is not one column of the select list, at a database of the"
-                        + " character set of NLS_LANG whose bytes the JDBC driver converts: the bytes of its CHAR data come only from the server, by"
-                        + " a WITH around the query, after which only the columns of its select list can be named (ORA-00904)");
-            }
-            aliases.add("C" + (found + 1));
         }
-        return text.substring(from, listStart).strip() + " " + String.join(", ", aliases) + " " + text.substring(listEnd).strip();
+        return out.toString();
     }
 
     /**
@@ -2398,7 +2427,9 @@ final class CobolDatabase {
             }
         }
         if (out.size() != length) {
-            throw new IllegalStateException("internal error: DUMP gave " + out.size() + " of the " + length + " bytes of the column " + at + " (CobolDatabase.rawCell)");
+            throw Failed.refused("not supported in Java: a text of " + length + " bytes, more than the " + out.size() + " which the pieces of DUMP took,"
+                    + " as the JDBC driver did not tell how long the column can be (getPrecision), at a database of the character set of NLS_LANG"
+                    + " whose bytes it converts, so that the bytes come only from the server (T0337)");
         }
         return CobolDescription.Cell.value(CobolDescription.Value.chars(out.toByteArray()));
     }

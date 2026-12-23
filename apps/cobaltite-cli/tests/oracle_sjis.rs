@@ -34,7 +34,9 @@
 //!   send bytes which are no character from a host variable (`invalid-*.java.out`).
 //! - The wrap of the query for those bytes (T0337): DUMP pieces above 2000 bytes (`raw-long`),
 //!   FOR UPDATE OF with CURRENT OF, CHAR, two columns of one name and `SELECT *` (`raw-cursor`),
-//!   and an ANSI descriptor (`raw-dynamic`).
+//!   an ANSI descriptor (`raw-dynamic`), FOR UPDATE OF a column not selected and comments in the
+//!   text (`raw-forupdate`); refused in Java: FOR UPDATE of a join (`raw-forupdate.java.out`) and
+//!   functions of a WITH (`raw-withfunction`).
 //!
 //! The database is that of COBALTITE_ORACLE_JA16SJIS, such as `//localhost:1522/FREEPDB1`, with
 //! the user COBALTITE and the password COBALTITE, as `COBALTITE_ORACLE_CHARSET=JA16SJIS
@@ -57,7 +59,7 @@ const PROGRAMS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/oracle-sjis")
 const NLS_LANG: &str = "JAPANESE_JAPAN.JA16SJIS";
 
 /// How many programs `tests/oracle-sjis` has.
-const PROGRAM_COUNT: usize = 37;
+const PROGRAM_COUNT: usize = 39;
 
 /// The programs which Java does not do yet, with why. None: the conversion of the server to
 /// UTF-8, which the thin driver gets (Database Globalization Support Guide 19, Table 7-6,

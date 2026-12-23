@@ -2868,7 +2868,7 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
   - LONG の列は WITH を通ります。WITH の中の CURSOR 式は ORA-22902 です。
   - NULL の DUMP はテキスト `NULL` です。バイトは小文字の 16 進で、先頭のゼロはありません（`Typ=1 Len=2: a,41`）。
   - `getPrecision` は VARCHAR2(10 BYTE) にも VARCHAR2(10 CHAR) にも 10 を返すので、列のバイト数はそこからはわかりません。
-  - tests/oracle-sjis の `raw-long`、`raw-cursor`、`raw-dynamic` で固定しています。
+  - tests/oracle-sjis の `raw-long`、`raw-cursor`、`raw-dynamic`、`raw-forupdate` で固定しています。`raw-forupdate` は 2 つ目の接続から NOWAIT で、`run` で結合の FOR UPDATE OF がどの行をロックするかを確かめます。Java はこれを拒否します。
 - ブロック、RETURNING、送信（実測）：
   - `RETURNING UTL_RAW.CAST_TO_RAW(col) INTO ?` でバイトが得られます。ブロック内の CAST_TO_RAW でも同じです。
   - VARCHAR2 の OUT バインドを VARBINARY で登録すると、16 進として読まれます（ORA-06502）。
