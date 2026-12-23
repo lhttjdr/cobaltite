@@ -1315,9 +1315,9 @@ OpenESQL 的关键字（HRDBRHESQL14：自身的 130 个，ODBC 的 239 个；BK
 
 Cobaltite 的处理：`STRING` 送入数字项，以及关系条件中括号里的字母数字项，在降级（lowering）时拒绝，无指令、`OSVS` 和 `VSC2` 下都一样（`crates/cobaltite-interp/tests/micro_focus.rs` 中的测试 `string_into_a_number_is_refused` 和 `alphanumeric_items_in_parentheses_are_refused`）。括号中的非数字常量在关系的两边都接受，因为规则没有限定位置；无指令也接受，因为它不需要保留字（HRLHLHNOTN）。`FLAG` 加 `FLAGAS"S"` 或 `"E"` 时，`ANS85` 和 `ISO2002` 报告它，因为它们没有该框的任何图标；`OSVS`、`VSC2`、`MF` 不报告，`COBOL370`、`OS390`、`ENTCOBOL` 也不报告，因为它们包含所有标有 VSC2 的内容（HRLHLHNOTN）。测试：`crates/cobaltite-parser/tests/dialects.rs` 中的 `literals_in_parentheses_in_relations`，以及 `crates/cobaltite-interp/tests/micro_focus.rs` 中的 `literals_in_parentheses_are_compared`。括号中有两个对象时，如 `X = ('A' OR 'B')`，是缩写组合条件，所有方言都有。
 
-## 注 23：数字常量在分隔符处结束
+## 注 23：数字常量之后不能紧跟的字符
 
-数字常量之后必须是分隔符，除 GnuCOBOL 的一种情况（见下）外所有方言都如此：`.5E`、`1.5E`、`+1A`、`-1_2` 和 `1.5-A` 都被拒绝。此前解析器把 `VALUE .5E` 当作常量 `.5` 加条件名的字母表名 `E`（`VALUE literal [IN] alphabet-name`），这是在 Fujitsu 的浮点常量中发现的（`tests/diagrams/fujitsu/lr12a.ebnf`，p. 12）。
+整数或小数的数字常量之后不能直接跟字母、数字、连字符、下划线，或后面带数字的句点；除 GnuCOBOL 的一种情况（见下）外，所有方言都拒绝。因此 `.5E`、`1.5E`、`+1A`、`-1_2` 和 `1.5-A` 都被拒绝。此前解析器把 `VALUE .5E` 当作常量 `.5` 加条件名的字母表名 `E`（`VALUE literal [IN] alphabet-name`），这是在 Fujitsu 的浮点常量中发现的（`tests/diagrams/fujitsu/lr12a.ebnf`，p. 12）。
 
 规则：
 
@@ -1325,13 +1325,20 @@ Cobaltite 的处理：`STRING` 送入数字项，以及关系条件中括号里�
 - 句点只有在其后跟空格时才是分隔符，所以 `1.5E` 中的 `1` 也不是常量。
 - 来源：ISO 1989:1985 4.2.1 Separators 和 4.2.2 Character-Strings（p. IV-4）；ISO/IEC 1989:2002 8.3.1 Character-strings（p. 68）和 8.3.2 Separators（p. 83）；Micro Focus 的 Character-strings（HRLHLHCLANU905）和 Separators（HRLHLHCLANU904）；IBM Enterprise COBOL for z/OS 6.4 Language Reference 第 3 章（p. 11）和第 4 章 Separators（p. 49）。
 
-仍然可以结束常量的：空格、句子或条目末尾的句点、逗号或分号、括号、冒号（`(1:2)`）。浮点常量（`1.5E+3`、`-.5E-3`）在指数的数字之后结束（Micro Focus HRLHLHCLANU014F002；Fujitsu p. 12；IBM 第 3 章，p. 45）。以数字开头的字，如 `12E` 或 `404-NOT-FOUND`，仍然是字。测试：`crates/cobaltite-parser/tests/dialects.rs` 中的 `a_numeric_literal_ends_at_a_separator`，对每个方言都检查。
+常量之后仍然接受的：空格、句子或条目末尾的句点、逗号或分号、括号、冒号（`(1:2)`）。浮点常量（`1.5E+3`、`-.5E-3`；Micro Focus HRLHLHCLANU014F002、Fujitsu p. 12、IBM 第 3 章 p. 45）在指数有数字时接受；以数字开头的字，如 `12E` 或 `404-NOT-FOUND`，仍然是字。测试：`crates/cobaltite-parser/tests/dialects.rs` 中的 `a_numeric_literal_ends_at_a_separator`，对每个方言都检查。
+
+以下情况同一规则也禁止，但尚未检查（后续任务 T0307）：
+
+- 紧跟在常量之后的 `+`、`*`、`/`、`=`、`<` 和 `>`，如 `1.5+2`；
+- 紧跟在常量之后的开引号，如 `1"A"`；
+- 浮点常量指数之后的内容：`1.5E+3.5` 和 `1.5E3_X` 不被拒绝。
 
 唯一的例外是 GnuCOBOL：在带小数点的常量之后，减号加数字开始另一个常量。cobc 3.2（2026-12-23 实测）：
 
 | 文本 | cobc 3.2 |
 | --- | --- |
 | `78 A VALUE 1.5-2+3.` | 接受 |
+| `78 A VALUE 1.5+2.` | 接受（`+` 尚未对任何方言检查） |
 | `78 A VALUE 1-2.` | 拒绝：`1-2` 是一个字 |
 | `78 A VALUE 1.5-A.` | 拒绝 |
 | `78 A VALUE 1.5E.` | 拒绝 |
