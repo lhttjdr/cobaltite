@@ -17,7 +17,7 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
 
 ## 各部分从哪里来
 
-结构来自语法树，含义来自 `cobaltite_ir::lower()`；两者按在源程序中的位置对应起来。由解释器决定什么是正确的，测试与它比较。
+结构来自语法树，含义来自 `cobaltite_ir::lower()`；两者按在源程序中的位置以及带入它们的 COPY 语句对应起来，因此多次复制到 `PROCEDURE DIVISION` 中的同一个副本文件，在每一处复制中都是各自的位置（`syntax.rs` 的 `position`，与 IR 的 `source_place` 相同）。由解释器决定什么是正确的，测试与它比较。
 
 `translate()` 一次得到所有程序，因为它们可能相互调用：
 

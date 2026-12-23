@@ -535,6 +535,20 @@ fn copybooks() {
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
+/// The same copybook several times in the PROCEDURE DIVISION, also with other words for REPLACING (the COPY
+/// statement, HRLHLHCOMP02 of Visual COBOL 11.0): each copy is a place of its own, as in the interpreter,
+/// whose operations know the COPY statement which brought them in.
+#[test]
+fn same_copybook_several_times_hrlhlhcomp02() {
+    let twice: &[u8] = b"ADD 1 TO N.\nIF N > 2 DISPLAY 'BIG ' N ELSE DISPLAY 'SMALL ' N END-IF.\n";
+    let step: &[u8] = b"MOVE :X: TO N.\nDISPLAY 'STEP ' N.\n";
+    let procedure = "COPY TWICE.\nCOPY TWICE.\nCOPY STEP REPLACING ==:X:== BY ==5==.\nCOPY STEP REPLACING ==:X:== BY ==1==.\nCOPY TWICE.\nSTOP RUN.";
+    let source = source("COPIES", "01 N PIC 9 VALUE 0.", procedure);
+    common::with_source_files("copies", "UTF-8", cobaltite_parser::SourceFormat::FREE, &[("TWICE.cpy", twice), ("STEP.cpy", step)], || {
+        check_all("copies", &[source]);
+    });
+}
+
 /// Options in the source count in Java as well.
 #[test]
 fn options() {

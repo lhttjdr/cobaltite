@@ -1958,6 +1958,8 @@ impl<'a> Translator<'a> {
                 };
                 all.iter().any(is_passed).then_some(at)
             }))
+            // By the place in its file alone, as the tokens below have no COPY statements: all copies of a copybook count.
+            .map(|(file, line, column, _)| (file.clone(), *line, *column))
             .collect();
         if setting.is_empty() {
             return false;
