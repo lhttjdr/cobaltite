@@ -147,6 +147,9 @@ pub struct OnScreen {
     windows: Vec<WindowState>,
     current: Option<usize>,
     had_windows: bool,
+    /// For Micro Focus: whether ACCEPTs left in the restore buffer of Adis, and in its overflow buffer, what is not
+    /// a space, see [`Form::left`].
+    adis_left: [bool; 2],
     /// All of the screen while a statement uses the current window, see [`Shared::take_view`].
     base: Option<Screen>,
 }
@@ -311,7 +314,7 @@ pub trait Screens: Executes {
             inputs.push(input);
         }
         let functions = self.on_screen().functions.clone();
-        let mut typing = Form::new(fields, functions, screen.columns());
+        let mut typing = Form::new(fields, functions, screen.columns()).after(self.on_screen().adis_left);
         // An item for CURSOR which does not have a place is left alone.
         let wanted = match &form.cursor {
             Some(p) => self.halves(p)?.filter(|&(l, c)| l > 0 && (1..=screen.columns()).contains(&c) && l <= screen.size() / screen.columns()),
@@ -371,8 +374,10 @@ pub trait Screens: Executes {
                 Reaction::Done => {}
                 Reaction::Refused => self.bell()?,
                 Reaction::Ended(how) => break how,
+                Reaction::Unsupported(why) => return Err(Problem::Text(format!("not supported: {why}"))),
             }
         };
+        self.on_screen_mut().adis_left = typing.left();
         if described.is_some_and(|mut rest| rest.next().is_some()) {
             let text = format!("value {} of `keys` in the description of the input goes on after the end of this ACCEPT", self.on_screen().accepted);
             return Err(Problem::Text(text));
