@@ -1439,3 +1439,34 @@ not for `OSVS`, `VSC2` and `MF`, nor for `COBOL370`, `OS390` and `ENTCOBOL`, whi
 VSC2 (HRLHLHNOTN). Tests: `literals_in_parentheses_in_relations` in `crates/cobaltite-parser/tests/dialects.rs`
 and `literals_in_parentheses_are_compared` in `crates/cobaltite-interp/tests/micro_focus.rs`. Two objects in
 parentheses, as `X = ('A' OR 'B')`, are an abbreviated combined condition, which all dialects have.
+
+## Note 23: what may not follow a numeric literal
+
+A numeric literal, integer or decimal, may not be followed directly by a letter, a digit, a hyphen, an underscore, or a period with digits after it; that is refused in every dialect, but for one case of GnuCOBOL (below). So `.5E`, `1.5E`, `+1A`, `-1_2` and `1.5-A` are refused. Before, the parser took `VALUE .5E` as the literal `.5` and the alphabet-name `E` of a condition-name (`VALUE literal [IN] alphabet-name`), found with the floating-point literal of Fujitsu (`tests/diagrams/fujitsu/lr12a.ebnf`, p. 12).
+
+The rule:
+
+- A character-string, which a literal is, is delimited by separators; a letter, a digit, a hyphen or an underscore right after the last digit goes on with it. `.5E` is then one character-string, and neither a literal nor a COBOL word, as `.` is no character of a word.
+- A period is a separator only when a space follows it, so the `1` of `1.5E` is no literal either.
+- Sources: ISO 1989:1985 4.2.1 Separators and 4.2.2 Character-Strings (p. IV-4); ISO/IEC 1989:2002 8.3.1 Character-strings (p. 68) and 8.3.2 Separators (p. 83); Micro Focus Character-strings (HRLHLHCLANU905) and Separators (HRLHLHCLANU904); IBM Enterprise COBOL for z/OS 6.4 Language Reference, chapter 3 (p. 11) and chapter 4, Separators (p. 49).
+
+Still taken after a literal: a space, the period at the end of a sentence or entry, a comma or a semicolon, a parenthesis, a colon (`(1:2)`). A floating-point literal (`1.5E+3`, `-.5E-3`; Micro Focus HRLHLHCLANU014F002, Fujitsu p. 12, IBM chapter 3, p. 45) is taken when its exponent has digits, and a word which starts with digits, as `12E` or `404-NOT-FOUND`, is still a word. Test: `a_numeric_literal_ends_at_a_separator` in `crates/cobaltite-parser/tests/dialects.rs`, for each dialect.
+
+Not checked yet (follow-up T0307), though the same rule forbids them:
+
+- `+`, `*`, `/`, `=`, `<` and `>` right after a literal, as in `1.5+2`;
+- an opening quote right after a literal, as in `1"A"`;
+- what follows the exponent of a floating-point literal: `1.5E+3.5` and `1.5E3_X` are not refused.
+
+GnuCOBOL is the one exception: after a literal with a decimal point, a minus sign and digits start another literal. cobc 3.2 (measured on 2026-12-23):
+
+| Text | cobc 3.2 |
+| --- | --- |
+| `78 A VALUE 1.5-2+3.` | taken |
+| `78 A VALUE 1.5+2.` | taken (a `+` is not checked by any dialect yet) |
+| `78 A VALUE 1-2.` | refused: `1-2` is a word |
+| `78 A VALUE 1.5-A.` | refused |
+| `78 A VALUE 1.5E.` | refused |
+| `78 A VALUE -1_2.` | refused |
+
+So `GC` takes it, and strict mode of the other dialects reports it (same test).

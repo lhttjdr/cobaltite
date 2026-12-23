@@ -7,7 +7,7 @@ name: numeric-character-string-1 | 12
 name: numeric-character-string-2 | 5
 name: numeric-character-string-3 | 3
 # the parts of one word, written with ~; each sign and each digit string is drawn in brackets, so each sentence, which leaves out all but one of them, lacks the digits of the mantissa or of the exponent
-# E, E3 and 12E are COBOL words, so they are taken as data names (the program text has no rule of a literal for them to break); VALUE takes them too, as constant names, and .5E as .5 and the alphabet-name E of a condition-name
+# E, E3 and 12E are COBOL words, so they are taken as data names (the program text has no rule of a literal for them to break); VALUE takes them too, as constant names. .5E is one character-string, delimited by separators (ISO 1989:1985 4.2.2, p. IV-4), so it is no literal .5 with the alphabet-name E of a condition-name (a_numeric_literal_ends_at_a_separator in tests/dialects.rs)
 known: +E | refused | rule 4 (p. 12): the integer part and the decimal part of the mantissa have 1 to 16 digits
 known: -E | refused | rule 4 (p. 12): the integer part and the decimal part of the mantissa have 1 to 16 digits
 known: E+ | refused | rule 4 (p. 12): the integer part and the decimal part of the mantissa have 1 to 16 digits

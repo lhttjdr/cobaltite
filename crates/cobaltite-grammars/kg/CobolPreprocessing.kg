@@ -186,14 +186,22 @@ end
 def integerLiteral =
     ( '+' ++ uintgr
     | '-' ++ uintgr
-    
     | uintgr
-      # We want to be sure this is not the start of a cobolWord.
-      # E.g. 404-NOT-FOUND
-      (++ ( %at %not ( '-' | '_' | (@WORD _)) 
-          | eof 
-          )
-      )
+    )
+    # Not the start of a COBOL word, such as 404-NOT-FOUND, and no part of a longer one.
+    (++ delimited)
+end
+
+# A numeric literal is a character-string, and a character-string is delimited by separators: a
+# letter, a digit, a hyphen or an underscore right after its last digit would go on with it, so
+# .5E and +1A are each one character-string, which is neither a literal nor a COBOL word. A period
+# is a separator only when a space follows it, so the 1 of 1.5E is no literal either.
+# ISO 1989:1985 4.2.1 and 4.2.2 (p. IV-4); ISO/IEC 1989:2002 8.3.1 (p. 68) and 8.3.2 (p. 83);
+# [MF] Character-strings HRLHLHCLANU905, Separators HRLHLHCLANU904; [IBM] Enterprise COBOL 6.4
+# Language Reference, chapter 3 (p. 11) and chapter 4, Separators (p. 49).
+private def delimited =
+    ( %at %not ('-' | '_' | (@WORD _) | ('.' ++ (@NUMBER _)))
+    | eof
     )
 end
 
@@ -306,6 +314,12 @@ end
 def decimal =
     ( ('+' | '-') ++ unsigned_decimal
     | unsigned_decimal
+    )
+    # [GnuCOBOL] A sign after the decimal point and its digits starts another literal: cobc 3.2
+    # takes 78 A VALUE 1.5-2+3 (measured 2026-12-23), but not 1-2, which is a word, nor 1.5-A.
+    (++ ( %only(GC) %at ('-' ++ (@NUMBER _))
+        | delimited
+        )
     )
 end
 

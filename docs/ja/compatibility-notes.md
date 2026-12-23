@@ -1331,3 +1331,34 @@ OpenESQL のバージョンを厳密モードに伝えるものがないため�
 どちらの書き方を認める指令もない。`DIALECT`、`OSVS`、`VSC2`、`ENTCOBOL`、`COBOL370`、`ANS85`、`MF`、`OS390`、`COMP`、`IBMCOMP` のページ（全フォルダで 137 か所）は、`STRING`、かっこ、比較条件について何も言っていない。`DIALECT"ENTCOBOL"` は `NOOSVS` と `NOVSC2` を設定する（HRCDRHCDIRB5）が、これらの指令は語を予約するだけなので（HRLHLHNOTN）、ここでは何も変えない。JVM COBOL と .NET COBOL の式（GUID-CF8F85BD、VC 3.0〜11.0 ja）は `(expression)` を認めるが、そこでの比較は 2 つの算術式の間であり、作用対象は数字かその演算子を持つ型であり、ネイティブコードではない。
 
 Cobaltite の扱い：数字項目への `STRING` と、比較条件のかっこ内の英数字項目は、下位変換（lowering）の時点で拒否する。指令なし、`OSVS`、`VSC2` のどれでも同じである（`crates/cobaltite-interp/tests/micro_focus.rs` のテスト `string_into_a_number_is_refused` と `alphanumeric_items_in_parentheses_are_refused`）。かっこ内の文字定数は、規則が位置を限っていないので比較の両側で受け付け、語を必要としないので指令なしでも受け付ける（HRLHLHNOTN）。`FLAG` と `FLAGAS"S"` または `"E"` のとき、その枠のアイコンをどちらも持たない `ANS85` と `ISO2002` はこれを報告する。`OSVS`、`VSC2`、`MF` は報告せず、VSC2 の枠をすべて持つ `COBOL370`、`OS390`、`ENTCOBOL` も報告しない（HRLHLHNOTN）。テスト：`crates/cobaltite-parser/tests/dialects.rs` の `literals_in_parentheses_in_relations` と、`crates/cobaltite-interp/tests/micro_focus.rs` の `literals_in_parentheses_are_compared`。`X = ('A' OR 'B')` のようにかっこ内に目的語が 2 つあるものは略記組み合わせ比較条件であり、すべての方言にある。
+
+## 注 23：数字定数の直後に書けないもの
+
+整数または小数の数字定数の直後には、英字、数字、ハイフン、下線、数字が後に続く終止符を書けない。GnuCOBOL の 1 つの場合（後述）を除き、すべての方言で拒否する。したがって `.5E`、`1.5E`、`+1A`、`-1_2`、`1.5-A` は拒否する。以前の構文解析は `VALUE .5E` を定数 `.5` と条件名の字母名 `E`（`VALUE literal [IN] alphabet-name`）として受け付けていた。Fujitsu の浮動小数点数字定数で見つかった（`tests/diagrams/fujitsu/lr12a.ebnf`、p. 12）。
+
+規則：
+
+- 定数は文字列（character-string）であり、文字列は分離符で区切られる。最後の数字の直後の英字、数字、ハイフン、下線はその文字列の続きである。したがって `.5E` は 1 つの文字列であり、`.` は語の文字ではないので、定数でも COBOL 語でもない。
+- 終止符は後に空白が続くときだけ分離符なので、`1.5E` の `1` も定数ではない。
+- 出典：ISO 1989:1985 4.2.1 Separators と 4.2.2 Character-Strings（p. IV-4）；ISO/IEC 1989:2002 8.3.1 Character-strings（p. 68）と 8.3.2 Separators（p. 83）；Micro Focus の Character-strings（HRLHLHCLANU905）と Separators（HRLHLHCLANU904）；IBM Enterprise COBOL for z/OS 6.4 Language Reference 第 3 章（p. 11）と第 4 章 Separators（p. 49）。
+
+定数の後で引き続き受け付けるもの：空白、文または記述項の終わりの終止符、コンマまたはセミコロン、かっこ、コロン（`(1:2)`）。浮動小数点数字定数（`1.5E+3`、`-.5E-3`；Micro Focus HRLHLHCLANU014F002、Fujitsu p. 12、IBM 第 3 章 p. 45）は指数に数字があれば受け付け、`12E` や `404-NOT-FOUND` のように数字で始まる語は引き続き語である。テスト：`crates/cobaltite-parser/tests/dialects.rs` の `a_numeric_literal_ends_at_a_separator`、方言ごとに確認する。
+
+同じ規則が禁じているが、まだ検査していないもの（後続タスク T0307）：
+
+- 定数の直後の `+`、`*`、`/`、`=`、`<`、`>`（`1.5+2` など）；
+- 定数の直後の開始引用符（`1"A"` など）；
+- 浮動小数点数字定数の指数の後に続くもの：`1.5E+3.5` と `1.5E3_X` は拒否しない。
+
+唯一の例外は GnuCOBOL である：小数点のある定数の後では、負号と数字が別の定数を始める。cobc 3.2（2026-12-23 に実測）：
+
+| テキスト | cobc 3.2 |
+| --- | --- |
+| `78 A VALUE 1.5-2+3.` | 受け付ける |
+| `78 A VALUE 1.5+2.` | 受け付ける（`+` はまだどの方言でも検査しない） |
+| `78 A VALUE 1-2.` | 拒否：`1-2` は語 |
+| `78 A VALUE 1.5-A.` | 拒否 |
+| `78 A VALUE 1.5E.` | 拒否 |
+| `78 A VALUE -1_2.` | 拒否 |
+
+したがって `GC` はこれを受け付け、ほかの方言の厳格モードはこれを報告する（同じテスト）。
