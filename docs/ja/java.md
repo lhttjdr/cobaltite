@@ -82,7 +82,7 @@ COBOL を Java にどう変換するかを、`crates/cobaltite-java` を変更�
 - **データベースからのテキストのバイト**（`Value.chars`、Rust の `Value::Chars`、T0314）：NLS_LANG と同じ文字セットのデータベース（`Database.carriesBytes`）では、ランタイムは `getBytes` でデータベースが持つバイトを受け取ります（[根拠](evidence.md#jdbc-bytes)）。対象は CHAR、VARCHAR2、LONG の列、RETURNING のテキスト、ブロックや CALL がバインド変数に返す値です。`run` と同じ経路を通ります。
   - PIC X、VARCHAR、文字の外部データ型（テスト済みは CHARF と STRING）にはそのまま入り、文字の前で切られ、標識変数はバイト数を持ちます（Pro\*COBOL Programmer's Guide 10.2、4-19）。Method 4 と ANSI 記述子でも同じで、WHERE CURRENT OF の ROWID は ASCII なのでそのまま使えます。
   - PIC N、数値、EXEC SQL VAR の NUMBER、VARNUM、DATE には文字として厳密に読みます。その文字セットの文字でないバイトや、文字の唯一のコードでないコードは拒否します（12.2、4-33、4-34。テスト済みは PIC N と数値）。
-  - バイトとしないもの：NCHAR と NVARCHAR2（どちらのランタイムでも各国語データ）、DATE と RAW（データベースがテキストにする）、CLOB（ドライバは文字でしか返さない（`getString` と LOB READ）ので、バイトが分からなければ拒否、`Value.charData`）、ブロックが返すホスト表の要素（ドライバは文字で返す（`getPlsqlIndexTable`）ので、バイトが分からなければ `tableTexts` が拒否）。この拒否にはテストがありません。`run` もこれらの要素を文字で受け取り（X'FF' は U+FFFD）、比べる共通の結果がまだないためです。
+  - バイトとしないもの：NCHAR と NVARCHAR2（どちらのランタイムでも各国語データ）、DATE と RAW（データベースがテキストにする）、CLOB（ドライバは文字でしか返さない（`getString` と LOB READ）ので、バイトが分からなければ拒否、`Value.charData`）、ブロックが返すホスト表の要素（ドライバは文字で返す（`getPlsqlIndexTable`）ので、バイトが分からなければ `tableTexts` が拒否）。テスト：`tests/oracle/samecharset-table.cbl`。その X'FF' を `run` とコンパイル後のプログラムはバイトとして受け取り、Java は拒否します（T0327）。
   - テスト（AL32UTF8 で UTF-8 でない X'E38182FF'）：
     - `tests/oracle/samecharset-bytes.cbl`：SELECT、FETCH、RETURNING、ブロック、VARCHAR、切り捨て。`run`、コンパイル、Java で同じ。
     - `tests/oracle/samecharset-paths.cbl`：UPDATE と DELETE の WHERE CURRENT OF、EXEC SQL VAR の CHARF と STRING、Method 4、文字の CLOB を SELECT と LOB READ で。

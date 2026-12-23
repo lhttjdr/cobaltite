@@ -82,7 +82,7 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
 - **来自数据库的文本的字节**（`Value.chars`，即 Rust 的 `Value::Chars`，T0314）：在字符集与 NLS_LANG 相同的数据库上（`Database.carriesBytes`），运行时用 `getBytes` 取得数据库所存的字节（见[证据](evidence.md#jdbc-bytes)）：CHAR、VARCHAR2 和 LONG 列，RETURNING 的文本，以及块或 CALL 在绑定变量中返回的值。它们走与 `run` 相同的路径：
   - 按原样放入 PIC X、VARCHAR 以及字符的外部数据类型（已测试 CHARF 和 STRING），在字符之前截断，指示符计字节数（Pro\*COBOL Programmer's Guide 10.2，4-19）；Method 4 和 ANSI 描述符也一样，WHERE CURRENT OF 的 ROWID 是 ASCII，也照样可用。
   - 放入 PIC N、数值以及 EXEC SQL VAR 的 NUMBER、VARNUM 和 DATE 时严格按字符读取：不是该字符集字符的字节，或不是其字符唯一码位的码位，被拒绝（12.2，4-33，4-34；已测试 PIC N 和数值）。
-  - 不按字节：NCHAR 和 NVARCHAR2（两个运行时中都是国家字符数据）；DATE 和 RAW（由数据库做成文本）；CLOB，驱动只按字符给出（`getString` 以及 LOB READ），字节未知时被拒绝（`Value.charData`）；块返回的宿主表元素，驱动按字符给出（`getPlsqlIndexTable`），字节未知时由 `tableTexts` 拒绝。这一拒绝没有测试：`run` 也按字符取得这些元素（X'FF' 成为 U+FFFD），目前没有可比较的共同结果。
+  - 不按字节：NCHAR 和 NVARCHAR2（两个运行时中都是国家字符数据）；DATE 和 RAW（由数据库做成文本）；CLOB，驱动只按字符给出（`getString` 以及 LOB READ），字节未知时被拒绝（`Value.charData`）；块返回的宿主表元素，驱动按字符给出（`getPlsqlIndexTable`），字节未知时由 `tableTexts` 拒绝。测试：`tests/oracle/samecharset-table.cbl`，其中的 X'FF' 在 `run` 和编译后的程序中按字节取得，Java 拒绝（T0327）。
   - 测试（在 AL32UTF8 下使用不是 UTF-8 的 X'E38182FF'）：
     - `tests/oracle/samecharset-bytes.cbl`：SELECT、FETCH、RETURNING、块、VARCHAR 和截断，`run`、编译后和 Java 结果相同；
     - `tests/oracle/samecharset-paths.cbl`：UPDATE 和 DELETE WHERE CURRENT OF，EXEC SQL VAR 的 CHARF 和 STRING，Method 4，以 SELECT 和 LOB READ 取得字符组成的 CLOB；
