@@ -10,8 +10,7 @@ stale: check with `pgrep` before trusting them.
 
 
 
-- T0317 java-engineer since 2026-12-23 12:26: cargo test -p cobaltite-java, cargo check (review fixes)
-- T0325 procobol-engineer since 2026-12-23 12:31: review fixes: cli compile, java sql, interp sql
+- T0323 java-engineer since 2026-12-23 12:45: oracle_sjis, oracle, java sql tests
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
 
 
@@ -418,3 +417,7 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 12:28 T0314 used 19 (review round 1: check 0 warnings, cobaltite-java 21 binaries, cli oracle 1521 10/10, manual_pages; target/tmp removed; box left up)
 - 2026-12-23 12:31 merge-224 (batch 224: T0319 T0320 T0322+T0237) used 14 (green: check 0 warnings, 237 result lines 2990/0 incl. grammars stages 10/0+2/0, cli compile 14 no Skipped, manual_pages 3/3, golden full 3/3, NIST Java 380/383/382 and compiled 392/403/403, overview pages unchanged, oracle-test 41+10+1; main c981ab820 pushed; merge-224 dirs deleted; box left up for PM)
 - 2026-12-23 12:34 T0293 used 30 (JA16SJIS image built, container cobaltite-oracle-ja16sjis on 1522 left up)
+- 2026-12-23 12:38 T0325 used 15 (review fixes)
+- 2026-12-23 12:41 T0317 used 15 (review fixes: cobaltite-java tests, check, cli unit_test; target/tmp removed; box left up: others in use)
+- 2026-12-23 12:50 T0327 used 13 (box left up: others in use)
+- 2026-12-23 12:57 merge-225 (batch 225: T0293+T0314 T0282) used 17 (green: check 0 warnings incl. cli --features oracle --tests, 237 result lines 2993/0 incl. grammars stages 10/0+2/0, cli compile 14 no Skipped, manual_pages 3/3, golden full 3/3, NIST Java 380/383/382 and compiled 392/403/403, no diagram specs touched, oracle-test with JA16SJIS 1522: 43+10+3; main 4a2d4fcd5 pushed; merge-225 dirs deleted; box left up for PM)
