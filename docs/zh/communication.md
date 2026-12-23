@@ -12,6 +12,12 @@
 - cobc 3.2 能编译这些语句，但它们在那里什么也不做，所以这一点不予遵循。
 - IBM 的编译器没有它们，对 `--dialect IBM` 它们被拒绝（报错）。
 
+Hitachi 和 Fujitsu 也没有通信模块：对 `--dialect HITACHI`、`HITACHI64`、`FUJITSU` 和 `FUJITSU64`，`run.communication` 为 `"none"`，所以 `CD` 绝不会交给消息控制系统（[HITACHI-run.toml](../../crates/cobaltite-rules/rules/HITACHI-run.toml)、[FUJITSU-run.toml](../../crates/cobaltite-rules/rules/FUJITSU-run.toml)）。
+
+- Hitachi：`CD`、`SEND`、`RECEIVE`、`ENABLE` 和 `DISABLE`，连同 `COMMIT` 和 `ROLLBACK`，是数据通信功能，其含义由 OpenTP1 规定；编译器只做语法分析（COBOL2002 言語 拡張仕様編 3021-3-605-60，第 8 章）。在 OpenTP1 中它们是 DML，源自 CODASYL COBOL 1981，只能用于 TP1/Server Base（OpenTP1 V7 プログラム作成リファレンス COBOL 言語編 3000-3-D55-A0，第 3 章，p. 419）。DML 尚未执行。
+- Fujitsu：NetCOBOL 的十个模块中没有通信模块（NetCOBOL V11.1 Language Reference B1WD-3304-05ENZ0，第 2 章）。
+- 这些方言执行程序的其他规则尚不知道，所以 `cobaltite run` 仍然整体拒绝它们的程序，并列出缺少的规则。
+
 Micro Focus 到 12 级为止有该模块（`--dialect MF:12` 及更低，或规则中的 `syntax = "MF:12"`）：
 
 - 1974 年标准的通信模块总是有；

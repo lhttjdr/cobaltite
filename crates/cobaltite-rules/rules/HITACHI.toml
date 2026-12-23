@@ -3,7 +3,7 @@
 format = 1
 name = "HITACHI"
 syntax = "HITACHI"
-extends = ["common"]
+extends = ["common", "HITACHI-run"]
 
 [storage]
 placing = "slack-before-group"
