@@ -246,14 +246,12 @@ Cobaltite 自己的 MQI 写成后，将用真实的 IBM MQ 队列管理器检验
 
 尚未实现，按以下顺序：
 
-- 本机编译做同样的事。目前编译后的程序拒绝带 `[mq]` 的描述，什么都不执行。
-- Java 翻译先拒绝。目前 Java 运行时的描述读取器把 `[mq]` 当作不认识的键而拒绝。
 - 根据描述应答的模式 `"mock"`，以及用两种方式运行同一批程序的测试。
 
 <a id="ibm-mq-the-mode-ibm-mq"></a>
 ## IBM MQ：模式 "ibm-mq"
 
-输入描述中有 `[mq] mode = "ibm-mq"` 时，`cobaltite run` 通过 IBM MQ 的 C 客户端，把 `CALL 'MQCONN'` 及另外十一个 MQI 调用交给真实的队列管理器。IBM MQ 9.4.x 参考页面没有确定的部分会被拒绝，并指明页面，调用不会发出。
+输入描述中有 `[mq] mode = "ibm-mq"` 时，`cobaltite run` 和编译为本机代码的程序通过 IBM MQ 的 C 客户端，把 `CALL 'MQCONN'` 及另外十一个 MQI 调用交给真实的队列管理器。IBM MQ 9.4.x 参考页面没有确定的部分会被拒绝，并指明页面，调用不会发出。
 
 ```toml
 format = 1
@@ -265,9 +263,10 @@ mode = "ibm-mq"
 - 客户端连接到哪里，由客户端自己的配置决定（`MQSERVER`、通道定义表），Cobaltite 不读取它。
 - 通道要求用户和密码时，取自 `COBALTITE_MQ_USER` 和 `COBALTITE_MQ_PASSWORD`，两者都设或都不设。它们按 IBM MQ 9.4 q095610_ 的 C 声明放进版本 1 的 MQCSP，交给 MQCONNX。
 - 有 `[mq]` 但没有 `mode`、是别的模式或有别的键的描述，在读取时就被拒绝。
-- 编译为本机代码的程序拒绝带 `[mq]` 的描述。
+- 编译为本机代码的程序按同样的规则发出同样的调用（`crates/cobaltite-native/src/mq.rs`，与解释器一样经由 `cobaltite_description::mq`）：每个整数的字节序、CCSID 和 Encoding 的检查、结构的版本，以及运行开始前的拒绝。它的运行时也需要 feature `mq`（`cargo build -p cobaltite-native --features mq`）；没有时程序不会开始，消息与 `cobaltite run` 相同。
+- 翻译为 Java 的程序在开始前拒绝带 `[mq]` 的描述：Java 保持纯 Java，没有 IBM MQ 的客户端（`crates/cobaltite-java/tests/descriptions.rs`）。
 
-由 `crates/cobaltite-description/tests/mq.rs`（用代替 C 客户端的客户端）和 `apps/cobaltite-cli/tests/mq_mode.rs`（针对 `tools/mq-qm.sh` 的队列管理器）测试；`tools/mq-test.sh` 以 feature `mq` 运行两者。2026-12-23 在 EC2 上用 C 客户端 9.4.5.1 实测：一条消息放入并取回，空队列给出 MQRC_NO_MSG_AVAILABLE（2033）；队列深度表明 MQPUT1 的消息被 MQBACK 撤回、被 MQCMIT 保留；对 InhibitPut 执行 MQSET 后得到 MQRC_PUT_INHIBITED（2051）。
+由 `crates/cobaltite-description/tests/mq.rs`（用代替 C 客户端的客户端）和 `apps/cobaltite-cli/tests/mq_mode.rs`（针对 `tools/mq-qm.sh` 的队列管理器）测试；`tools/mq-test.sh` 以 feature `mq` 运行两者。`mq_mode.rs` 的每个程序都用 `cobaltite run` 和编译后各运行一次，两者的退出状态、输出和消息必须相同。2026-12-23 在 EC2 上用 C 客户端 9.4.5.1 实测：一条消息放入并取回，空队列给出 MQRC_NO_MSG_AVAILABLE（2033）；队列深度表明 MQPUT1 的消息被 MQBACK 撤回、被 MQCMIT 保留；对 InhibitPut 执行 MQSET 后得到 MQRC_PUT_INHIBITED（2051）。
 
 ### 调用
 

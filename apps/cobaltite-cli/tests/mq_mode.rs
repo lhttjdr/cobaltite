@@ -111,22 +111,90 @@ fn the_mode_needs_the_c_client() {
     assert!(messages.contains("takes COBALTITE_MQ_USER and COBALTITE_MQ_PASSWORD together"), "{messages}");
 }
 
-/// A compiled program refuses a description with `[mq]` and executes nothing: the mode is of
-/// `cobaltite run` only.
-#[test]
-fn compiled_programs_refuse_mq() {
+/// Compiles the programs `files` of `p` into `h`, with the options of `RUN`; none where programs
+/// cannot be compiled here.
+fn compile(p: &Place, files: &[&str]) -> Option<PathBuf> {
     let options = match native::options() {
         Ok(o) => o,
-        Err(why) => return eprintln!("Skipped: {why}."),
+        Err(why) => {
+            eprintln!("Skipped: {why}.");
+            return None;
+        }
     };
-    let p = Place::new("compiled");
+    let compiled = p.command(&["compile", "--preprocess", "--dialect", "MF"]).args(options).args(files).args(["-o", "h"]).output().unwrap();
+    assert!(compiled.status.success(), "{}", String::from_utf8_lossy(&compiled.stderr));
+    Some(p.0.join("h"))
+}
+
+/// Runs `files` with `cobaltite run` and compiled, each with the description `in.toml` and the
+/// environment `env`, and checks that both do the same: the exit status, what is displayed, and
+/// the messages without the place they come from. Gives what `cobaltite run` did.
+fn run_both(p: &Place, files: &[&str], env: &[(&str, &std::ffi::OsStr)]) -> (i32, String, String) {
+    let mut run = p.command(&[&RUN[..], &["in.toml"], files].concat());
+    run.envs(env.iter().copied());
+    let interpreted = shown(run.output().unwrap());
+    let Some(program) = compile(p, files) else { return interpreted };
+    let mut compiled = Command::new(program);
+    compiled.env("COBALTITE_INPUT", p.0.join("in.toml")).current_dir(&p.0).stdin(Stdio::null()).envs(env.iter().copied());
+    let compiled = shown(compiled.output().unwrap());
+    // The interpreter tells where a message comes from as the compiled program does, or not at
+    // all for what ends the run before it starts; the text after it is the same. Which rules are
+    // only assumed `cobaltite compile` tells, not the program; the program names the description
+    // by its whole path.
+    let folder = format!("{}/", p.0.display());
+    let text = |m: &str| {
+        m.lines()
+            .filter(|l| !l.starts_with("What the program does may depend on rules which are only assumed"))
+            .map(|l| l.find(": ").filter(|_| l.contains(".cbl:")).map_or(l, |i| &l[i + 2..]).replace(&folder, ""))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!((interpreted.0, &interpreted.1), (compiled.0, &compiled.1), "run: {}\ncompiled: {}", interpreted.2, compiled.2);
+    assert_eq!(text(&interpreted.2), text(&compiled.2));
+    interpreted
+}
+
+/// A compiled program makes the calls of the MQI with `[mq]` as `cobaltite run` does
+/// (crates/cobaltite-native/src/mq.rs): the refusals before the run starts are the same, MQSUB
+/// (IBM MQ 9.4 q101930_, q100010_) and MQCMIT with 2 arguments (q101750_).
+#[test]
+fn compiled_programs_refuse_as_run_q100010_q101750_() {
+    let p = Place::new("compiled-refused");
+    p.write("in.toml", MQ);
+    let program = |call: &str| {
+        fixed(&format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. R.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 H PIC S9(9) BINARY.\n01 SD PIC X(400).\n\
+             01 CC PIC S9(9) BINARY.\n01 RC PIC S9(9) BINARY.\nPROCEDURE DIVISION.\n    DISPLAY 'BEFORE'\n    {call}\n    STOP RUN.\n"
+        ))
+    };
+    p.write("sub.cbl", &program("CALL 'MQSUB' USING H SD H H CC RC"));
+    p.write("cmit.cbl", &program("CALL 'MQCMIT' USING H CC"));
+    let (code, out, messages) = run_both(&p, &["sub.cbl"], &[]);
+    assert!(code != 0 && out.is_empty() && messages.contains("not supported: CALL 'MQSUB' in the mode \"ibm-mq\" (IBM MQ 9.4 q101930_)"), "{messages}");
+    let (code, out, messages) = run_both(&p, &["cmit.cbl"], &[]);
+    assert!(code != 0 && out.is_empty() && messages.contains("CALL 'MQCMIT' has 2 arguments, but IBM MQ 9.4 q101750_ gives it 3 parameters"), "{messages}");
+}
+
+/// Without the feature mq, a compiled program refuses `[mq]` before it starts, as `cobaltite run`.
+#[cfg(not(all(feature = "mq", target_os = "linux")))]
+#[test]
+fn compiled_programs_need_the_feature_mq() {
+    let p = Place::new("compiled-feature");
     p.write("in.toml", MQ);
     p.write("h.cbl", &fixed(HELLO));
-    let compiled = p.command(&["compile"]).args(options).args(["h.cbl", "-o", "h"]).output().unwrap();
-    assert!(compiled.status.success(), "{}", String::from_utf8_lossy(&compiled.stderr));
-    let (code, out, messages) = shown(Command::new(p.0.join("h")).env("COBALTITE_INPUT", p.0.join("in.toml")).current_dir(&p.0).stdin(Stdio::null()).output().unwrap());
-    assert!(code != 0 && out.is_empty(), "{code} {out} {messages}");
-    assert!(messages.contains("not supported: [mq] in the description of the input of a compiled program"), "{messages}");
+    let (code, out, messages) = run_both(&p, &["h.cbl"], &[]);
+    assert!(code != 0 && out.is_empty() && messages.contains("needs cobaltite built with the feature mq"), "{messages}");
+}
+
+/// With the feature mq but without the C client, a compiled program does not start, as
+/// `cobaltite run`.
+#[cfg(all(feature = "mq", target_os = "linux"))]
+#[test]
+fn compiled_programs_need_the_c_client() {
+    let p = Place::new("compiled-client");
+    p.write("in.toml", MQ);
+    p.write("h.cbl", &fixed(HELLO));
+    let (code, out, messages) = run_both(&p, &["h.cbl"], &[("LD_LIBRARY_PATH", p.0.as_os_str())]);
+    assert!(code != 0 && out.is_empty() && messages.contains("needs the C client of IBM MQ, libmqic_r.so, which could not be loaded"), "{messages}");
 }
 
 /// The program which tests/mq_mode.rs runs against the queue manager: MQCONN (IBM MQ 9.4
@@ -226,6 +294,12 @@ fn queue_manager() -> (String, String, PathBuf) {
     (format!("{}/TCP/{}", parts[1], parts[0]), parts[2].to_string(), PathBuf::from(variable("COBALTITE_MQ_REDIST")).join("lib64"))
 }
 
+/// The environment of the C client for the queue manager: MQSERVER and where the library is.
+#[cfg(all(feature = "mq", target_os = "linux"))]
+fn qm_env<'a>(server: &'a str, lib: &'a std::path::Path) -> [(&'static str, &'a std::ffi::OsStr); 2] {
+    [("MQSERVER", std::ffi::OsStr::new(server)), ("LD_LIBRARY_PATH", lib.as_os_str())]
+}
+
 /// The program above against the queue manager: a message put and got back through the C client,
 /// with the codes of each call, and MQRC_NO_MSG_AVAILABLE (2033) when the queue is empty.
 #[cfg(all(feature = "mq", target_os = "linux"))]
@@ -236,8 +310,7 @@ fn put_and_get_against_the_queue_manager_q101760_q101880_q101830_() {
     let p = Place::new("put-get");
     p.write("in.toml", MQ);
     p.write("mqpg.cbl", &fixed(&PUT_GET.replace("'QMGR'", &format!("'{name}'"))));
-    let run = p.command(&[&RUN[..], &["in.toml", "mqpg.cbl"]].concat()).env("MQSERVER", &server).env("LD_LIBRARY_PATH", &lib).output().unwrap();
-    let (code, out, messages) = shown(run);
+    let (code, out, messages) = run_both(&p, &["mqpg.cbl"], &qm_env(&server, &lib));
     assert_eq!(code, 0, "{out}\n{messages}");
     let expected = [
         "CONN   0 0000",
@@ -267,8 +340,7 @@ fn encoding_without_a_value_is_not_put_q091390_() {
     p.write("in.toml", MQ);
     let program = PUT_GET.replace("'QMGR'", &format!("'{name}'")).replace("    MOVE 546 TO MQMD-ENCODING\n", "    MOVE MQENC-NATIVE TO MQMD-ENCODING\n").replace("CBL.MQPG.QUEUE", "CBL.MQPN.QUEUE");
     p.write("mqpg.cbl", &fixed(&program));
-    let run = p.command(&[&RUN[..], &["in.toml", "mqpg.cbl"]].concat()).env("MQSERVER", &server).env("LD_LIBRARY_PATH", &lib).output().unwrap();
-    let (code, out, messages) = shown(run);
+    let (code, out, messages) = run_both(&p, &["mqpg.cbl"], &qm_env(&server, &lib));
     assert!(code != 0, "{out}\n{messages}");
     assert_eq!(out.lines().collect::<Vec<_>>(), ["CONN   0 0000", "OPEN   0 0000"], "{messages}");
     assert!(messages.contains("is no encoding") && messages.contains("q091390_"), "{messages}");
@@ -286,8 +358,7 @@ fn handle_of_another_usage_is_refused_q101760_() {
     p.write("in.toml", MQ);
     let program = PUT_GET.replace("'QMGR'", &format!("'{name}'")).replace("01  HCONN      PIC S9(9) BINARY.", "01  HCONN      PIC 9(9).");
     p.write("mqpg.cbl", &fixed(&program));
-    let run = p.command(&[&RUN[..], &["in.toml", "mqpg.cbl"]].concat()).env("MQSERVER", &server).env("LD_LIBRARY_PATH", &lib).output().unwrap();
-    let (code, out, messages) = shown(run);
+    let (code, out, messages) = run_both(&p, &["mqpg.cbl"], &qm_env(&server, &lib));
     assert!(code != 0 && out.is_empty(), "{out}\n{messages}");
     assert!(messages.contains("CALL 'MQCONN': HCONN is no binary item of 4 bytes, as an MQLONG is PIC S9(9) BINARY (IBM MQ 9.4 q101760_)"), "{messages}");
 }
@@ -407,8 +478,7 @@ fn connx_put1_units_and_set_q101770_q101890_q101690_q101750_q101900_() {
     let p = Place::new("units");
     p.write("in.toml", MQ);
     p.write("mqx2.cbl", &fixed(&UNITS.replace("'QMGR'", &format!("'{name}'"))));
-    let run = p.command(&[&RUN[..], &["in.toml", "mqx2.cbl"]].concat()).env("MQSERVER", &server).env("LD_LIBRARY_PATH", &lib).output().unwrap();
-    let (code, out, messages) = shown(run);
+    let (code, out, messages) = run_both(&p, &["mqx2.cbl"], &qm_env(&server, &lib));
     assert_eq!(code, 0, "{out}\n{messages}");
     let expected = [
         "CONNX  0 0000",
@@ -452,8 +522,7 @@ fn comp5_arrays_of_mqinq_q101840_() {
         .replace("01  INTS       PIC S9(9) BINARY.", "01  INTS       PIC S9(9) COMP-5.");
     assert!(program.contains("SELS       PIC S9(9) COMP-5") && program.contains("INTS       PIC S9(9) COMP-5"));
     p.write("mqpc.cbl", &fixed(&program));
-    let run = p.command(&[&RUN[..], &["in.toml", "mqpc.cbl"]].concat()).env("MQSERVER", &server).env("LD_LIBRARY_PATH", &lib).output().unwrap();
-    let (code, out, messages) = shown(run);
+    let (code, out, messages) = run_both(&p, &["mqpc.cbl"], &qm_env(&server, &lib));
     assert_eq!(code, 0, "{out}\n{messages}");
     assert_eq!(out.lines().nth(4), Some("DEPTH  0001"), "{out}\n{messages}");
 }
@@ -461,7 +530,7 @@ fn comp5_arrays_of_mqinq_q101840_() {
 /// A CALL of a name of the MQI which `[[calls]]` of the description answers, or which finds a
 /// program of the run, is no call of the MQI: MQBEGIN (refused by the mode, IBM MQ 9.4 q101700_) and
 /// MQSUB (q101930_) here, also with another number of arguments than the pages give.
-fn mq_names_which_are_programs(p: &Place) -> Vec<String> {
+fn mq_names_which_are_programs(p: &Place) -> [&'static str; 2] {
     p.write("in.toml", &format!("{MQ}[[calls]]\nprogram = \"MQBEGIN\"\nreturn-code = 0\n"));
     p.write(
         "main.cbl",
@@ -471,16 +540,15 @@ fn mq_names_which_are_programs(p: &Place) -> Vec<String> {
         "mqsub.cbl",
         &fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. MQSUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC X.\nPROCEDURE DIVISION USING X.\n    DISPLAY 'IN MQSUB ' X\n    GOBACK.\n"),
     );
-    [&RUN[..], &["in.toml", "main.cbl", "mqsub.cbl"]].concat().iter().map(|s| s.to_string()).collect()
+    ["main.cbl", "mqsub.cbl"]
 }
 
+/// Compiled programs as `cobaltite run` (`run_both`).
 #[cfg(not(all(feature = "mq", target_os = "linux")))]
 #[test]
 fn mq_names_of_programs_are_not_refused_q101700_q101930_() {
     let p = Place::new("programs");
-    let arguments = mq_names_which_are_programs(&p);
-    let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();
-    let (code, out, messages) = shown(p.command(&arguments).output().unwrap());
+    let (code, out, messages) = run_both(&p, &mq_names_which_are_programs(&p), &[]);
     // The run stops only because the mode needs the feature, not at MQBEGIN or MQSUB.
     assert!(code != 0 && out.is_empty() && messages.contains("needs cobaltite built with the feature mq") && !messages.contains("CALL 'MQ"), "{messages}");
 }
@@ -491,8 +559,6 @@ fn mq_names_of_programs_are_not_refused_q101700_q101930_() {
 fn mq_names_of_programs_are_not_refused_q101700_q101930_() {
     let (server, _, lib) = queue_manager();
     let p = Place::new("programs");
-    let arguments = mq_names_which_are_programs(&p);
-    let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();
-    let (code, out, messages) = shown(p.command(&arguments).env("MQSERVER", &server).env("LD_LIBRARY_PATH", &lib).output().unwrap());
+    let (code, out, messages) = run_both(&p, &mq_names_which_are_programs(&p), &qm_env(&server, &lib));
     assert_eq!((code, out.as_str()), (0, "IN MQSUB X\nDONE\n"), "{messages}");
 }

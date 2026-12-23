@@ -21,6 +21,7 @@ mod dli;
 mod entries;
 mod inline;
 mod markup;
+mod mq;
 mod screens;
 mod sql;
 mod undefined;
@@ -662,6 +663,7 @@ impl<'a> Gen<'a> {
             let _ = writeln!(self.globals, "@x{g} = internal global [{} x i8] zeroinitializer, align 16", size.max(1));
         }
         self.sql_needs();
+        self.mq_refused();
         for i in 0..programs.len() {
             self.program_function(i);
         }
@@ -3173,6 +3175,7 @@ impl<'a> Gen<'a> {
         if programs[program].oracle.is_some() {
             self.oracle_call(name, length, arguments, then);
         }
+        self.mq_call(name, length, literal, arguments, then);
         let (yes, no) = (self.label(), self.label());
         let (how, item) = match returning {
             None => (cobaltite_native::RETURNS_NONE, None),
@@ -3831,6 +3834,7 @@ impl<'a> Gen<'a> {
         out.push_str(dli::DECLARATIONS);
         out.push_str(screens::DECLARATIONS);
         out.push_str(markup::DECLARATIONS);
+        out.push_str(mq::DECLARATIONS);
         out.push_str(inline::DECLARATIONS);
         out.push('\n');
         let _ = writeln!(out, "@meta = private unnamed_addr constant [{} x i8] {}", meta.len(), llvm_bytes(&meta));

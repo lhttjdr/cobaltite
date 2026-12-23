@@ -23,6 +23,10 @@ pub fn options() -> Result<&'static [String], &'static str> {
         if cfg!(feature = "oracle") {
             build.args(["--features", "oracle"]);
         }
+        // With the C client of IBM MQ, as the programs of `tests/mq_mode.rs` need it.
+        if cfg!(feature = "mq") {
+            build.args(["--features", "mq"]);
+        }
         if !cfg!(debug_assertions) {
             build.arg("--release");
         }
@@ -35,8 +39,13 @@ pub fn options() -> Result<&'static [String], &'static str> {
         // a program against it takes 0.1 s instead of 0.5 s, and the executable is 300 KB instead
         // of 10 MB. Each test binary makes it if it is not there yet, at a name of its own and
         // then renames it, as they run at the same time.
+        // It is in a folder of the features of the runtime: the archive of a build with other
+        // features can be older than a shared library made from the last one.
         let lib = if cfg!(target_os = "linux") {
-            let so = profile.join("libcobaltite_native.so");
+            let features: Vec<&str> = [("oracle", cfg!(feature = "oracle")), ("mq", cfg!(feature = "mq"))].into_iter().filter(|f| f.1).map(|f| f.0).collect();
+            let folder = profile.join(["native"].into_iter().chain(features).collect::<Vec<_>>().join("-"));
+            std::fs::create_dir_all(&folder).map_err(|e| format!("{}: {e}", folder.display()))?;
+            let so = folder.join("libcobaltite_native.so");
             let newer = |a: &Path, b: &Path| match (std::fs::metadata(a).and_then(|m| m.modified()), std::fs::metadata(b).and_then(|m| m.modified())) {
                 (Ok(a), Ok(b)) => a >= b,
                 _ => false,

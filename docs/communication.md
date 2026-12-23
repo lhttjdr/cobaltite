@@ -244,14 +244,12 @@ What is built, tested by `apps/cobaltite-cli/tests/mq_queue_manager.rs`:
 
 Not built yet, in this order:
 
-- Native compilation doing the same. Today a compiled program refuses a description with `[mq]` and executes nothing.
-- The Java translation refusing first. Today the reader of descriptions of the Java runtime refuses `[mq]` as a key it does not know.
 - The mode `"mock"` from a description, and tests which run the same programs both ways.
 
 <a id="ibm-mq-the-mode-ibm-mq"></a>
 ## IBM MQ: the mode "ibm-mq"
 
-With `[mq] mode = "ibm-mq"` in the description of the input, `cobaltite run` passes `CALL 'MQCONN'` and eleven other calls of the MQI to a real queue manager through the C client of IBM MQ. What the pages of the IBM MQ 9.4.x reference do not settle is refused, naming the page, and the call is not made.
+With `[mq] mode = "ibm-mq"` in the description of the input, `cobaltite run` and programs compiled to native code pass `CALL 'MQCONN'` and eleven other calls of the MQI to a real queue manager through the C client of IBM MQ. What the pages of the IBM MQ 9.4.x reference do not settle is refused, naming the page, and the call is not made.
 
 ```toml
 format = 1
@@ -263,9 +261,10 @@ mode = "ibm-mq"
 - Where the client connects is the client's own configuration (`MQSERVER`, a channel definition table), which Cobaltite does not read.
 - The user and the password, when the channel asks for them, come from `COBALTITE_MQ_USER` and `COBALTITE_MQ_PASSWORD`, both or neither. They go to MQCONNX in an MQCSP of version 1, as C declares it on IBM MQ 9.4 q095610_.
 - A description with `[mq]` but no `mode`, another mode or another key is refused when it is read.
-- A program compiled to native code refuses a description with `[mq]`.
+- A program compiled to native code makes the same calls with the same rules (`crates/cobaltite-native/src/mq.rs`, through `cobaltite_description::mq` as the interpreter): the byte order of each integer, the CCSID and Encoding checks, the versions of the structures, and the refusals before the run starts. Its runtime needs the feature `mq` too (`cargo build -p cobaltite-native --features mq`); without it the program does not start, with the same message as `cobaltite run`.
+- A program translated to Java refuses a description with `[mq]` before it starts: Java stays pure Java and has no client of IBM MQ (`crates/cobaltite-java/tests/descriptions.rs`).
 
-Tested by `crates/cobaltite-description/tests/mq.rs`, with a client which stands for the C client, and by `apps/cobaltite-cli/tests/mq_mode.rs` against the queue manager of `tools/mq-qm.sh` (`tools/mq-test.sh` runs both with the feature `mq`). Measured on EC2 on 2026-12-23 with the C client 9.4.5.1: a message put and got back, and MQRC_NO_MSG_AVAILABLE (2033) from the empty queue; a message of MQPUT1 taken back by MQBACK and one kept by MQCMIT, as the depth of the queue shows; MQRC_PUT_INHIBITED (2051) after MQSET of InhibitPut.
+Tested by `crates/cobaltite-description/tests/mq.rs`, with a client which stands for the C client, and by `apps/cobaltite-cli/tests/mq_mode.rs` against the queue manager of `tools/mq-qm.sh` (`tools/mq-test.sh` runs both with the feature `mq`). Each program of `mq_mode.rs` runs with `cobaltite run` and compiled, and both must give the same exit status, output and messages. Measured on EC2 on 2026-12-23 with the C client 9.4.5.1: a message put and got back, and MQRC_NO_MSG_AVAILABLE (2033) from the empty queue; a message of MQPUT1 taken back by MQBACK and one kept by MQCMIT, as the depth of the queue shows; MQRC_PUT_INHIBITED (2051) after MQSET of InhibitPut.
 
 ### The calls
 

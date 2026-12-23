@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
 /// were compiled before cannot go with.
-pub const VERSION: u32 = 30;
+pub const VERSION: u32 = 31;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Meta {
@@ -43,6 +43,13 @@ pub struct Meta {
     /// If a program has EXEC SQL: the position of the first statement, and why the run needs a
     /// description of the input.
     pub sql_needs: Option<(u32, String)>,
+    /// Each CALL of the MQI by a literal which a description with `[mq]` refuses before the run
+    /// starts, in the order of the programs: its position, the name called, and why
+    /// (`cobaltite_description::mq::refused_before`). Calls of programs of the run and of their
+    /// entry points are not among them; those which `calls` of the description answers are left
+    /// out when the run starts, as `cobaltite run` does.
+    #[serde(default)]
+    pub mq_refused: Vec<(u32, String, String)>,
     /// Each EXEC CICS command.
     pub cics: Vec<crate::cics::CicsMeta>,
     /// Each EXEC DLI command.

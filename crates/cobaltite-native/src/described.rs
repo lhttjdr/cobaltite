@@ -82,11 +82,6 @@ pub(crate) fn read(has_arguments: bool, encoding: Option<&str>) -> (Option<Descr
         if has_arguments {
             wrong("With COBALTITE_INPUT the arguments are in that file, so the program cannot be given any.");
         }
-        // The calls of the MQI are made by `cobaltite run` only (communication.md, "IBM MQ: the
-        // mode \"ibm-mq\""); a compiled program would take them for calls of programs.
-        if description.mq.is_some() {
-            wrong("not supported: [mq] in the description of the input of a compiled program; the mode \"ibm-mq\" is of cobaltite run only, nothing was executed.");
-        }
         let (calls, answers) = (Calls::new(&description), vec![0; description.sql.len()]);
         let taken = Taken::new(&description);
         let dli = cobaltite_description::dli::exec::Counts::new(&description);
@@ -231,7 +226,7 @@ impl Ctx {
 
     /// Ends the run before the first program starts, as `cobaltite run` does when the
     /// description does not go with it: without a place.
-    fn not_given(&mut self, text: &str) -> ! {
+    pub(crate) fn not_given(&mut self, text: &str) -> ! {
         let _ = self.close_all();
         let _ = std::io::Write::flush(&mut self.out);
         eprintln!("{text}");
@@ -372,6 +367,7 @@ pub extern "C" fn cbl_parameters(ctx: &mut Ctx) -> u64 {
     if let Err(text) = ctx.prepare_dli() {
         ctx.not_given(&text);
     }
+    ctx.prepare_mq();
     ctx.make_parameters();
     ctx.addresses = ctx.parameters.iter_mut().map(|p| p.as_mut_ptr()).collect();
     ctx.lengths = ctx.parameters.iter().map(|p| p.len() as u64).collect();
