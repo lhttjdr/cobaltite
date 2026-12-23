@@ -1525,6 +1525,12 @@ NilObject 的以下方法被拒绝（clnill02）：
 - `description`，把 "an instance of the class checkaccount" 放在 CharacterArray 中返回（clbase0j，17.4.1）；
 - `display`，显示这个描述（clbase0m）。
 
+在以 Shift_JIS、EUC-JP 或其他编码读取的源代码中，类库以该编码给出这些名字，与程序的其他名字相同，而不是其 UTF-8：文件 "口座Α" 的 `口座α` 在 Shift_JIS 中是 X'8CFB8DC083BF'，在 EUC-JP 中是 X'B8FDBAC2A6C1'。
+
+- Behavior 的 `Name`（clbeha0i）、`displayRecursion`、类对象的描述、系统异常处理程序显示的内容，以及 `whatdidntIUnderstand` 给出的消息（clbase25）也是如此。
+- 小写后的名字中有该编码没有的字符，或有多个编码的字符时拒绝，因为程序得到哪些字节无从知道：如文件 "Å"（埃符号 U+212B）的小写 `å`，在 Shift_JIS 和 EUC-JP 中都拒绝。
+- 测试：`run_time_names_class_names_in_the_encoding_of_the_source_clbase06`，编译的 `class-names-shift-jis-mf` 和 `class-names-euc-jp-mf`，以及 Java 的 `class_names_in_the_encoding_of_the_source_clbase06`。
+
 Behavior 的 `respondsTo`（clbeha0m）：类对象是否有 CharacterArray 中那个名字的方法，包括它的类、它继承的类、Behavior 和 Base 的方法；不区分大小写，去掉末尾空格，与 `INVOKE` 相同；返回 1 或 0。页面写的是 "Return true if this class responds to the message lnkMessage"（Server Express 2.0 和 4.0 SP2 的 clbeha0m），而 Personal COBOL for Windows 1.1 的 Behavior 源代码对该类及其继承的每个类发送 `implements`，问的是其实例的方法；两者不一致，按页面实现，所以只有实例才有的方法返回 0（测试 `micro_focus_character_array`）。
 
 Base 和 Behavior 的其他方法，按其页面：

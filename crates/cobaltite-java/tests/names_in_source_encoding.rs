@@ -536,6 +536,57 @@ fn class_names_for_people_are_compared_as_characters_clbase06() {
     }
 }
 
+/// The class `word` whose file in CLASS-CONTROL is `file`, of `run_time_names_class_names_in_the_encoding_of_the_source_clbase06`
+/// of the interpreter.
+fn class_named(word: &str, file: &str) -> String {
+    format!(
+        "CLASS-ID. {word} INHERITS FROM Base.\nOBJECT SECTION.\nCLASS-CONTROL.\n    {word} IS CLASS \"{file}\"\n    Base IS CLASS \"base\".\n\
+         OBJECT.\nMETHOD-ID. \"doesNotUnderstand\".\nLOCAL-STORAGE SECTION.\n01 S OBJECT REFERENCE.\nPROCEDURE DIVISION.\n\
+         \x20   INVOKE SELF \"whatdidntIUnderstand\" RETURNING S\n    INVOKE S \"display\"\n    DISPLAY \" not understood\"\n    EXIT METHOD.\n\
+         END METHOD \"doesNotUnderstand\".\nEND OBJECT.\nEND CLASS {word}.\n"
+    )
+}
+
+/// The client of the classes 口座Α and Å of the same test.
+fn names_client(statements: &str) -> String {
+    format!(
+        "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    口座Α IS CLASS \"口座Α\"\n    Å IS CLASS \"Å\".\n\
+         DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\nPROCEDURE DIVISION.\n{statements}\n\
+         \x20   STOP RUN.\nEND PROGRAM Bank.\n"
+    )
+}
+
+/// [MF] "Name" of Behavior (clbeha0i of Server Express 4.0 SP2), "className" of Base (clbase06), "description"
+/// (clbase0j), "display" (17.4.1) and "whatdidntIUnderstand" (clbase25) give the name in the encoding of the source,
+/// in Java as in the interpreter (`run_time_names_class_names_in_the_encoding_of_the_source_clbase06`): 口座α, the
+/// file "口座Α" (11.2) in lower case, is X'8CFB8DC083BF' in Shift_JIS, not its UTF-8, which both gave before (T0311).
+/// å, the file "Å" in lower case, which neither encoding has, is refused with the interpreter's message.
+#[test]
+fn class_names_in_the_encoding_of_the_source_clbase06() {
+    let asked = "    INVOKE 口座Α \"new\" RETURNING A\n    INVOKE A \"display\"\n    DISPLAY \" \"\n    INVOKE A \"displayRecursion\"\n    DISPLAY \" \"\n\
+                 \x20   INVOKE A \"className\" RETURNING T\n    INVOKE T \"display\"\n    DISPLAY \" \"\n\
+                 \x20   INVOKE A \"description\" RETURNING T\n    INVOKE T \"display\"\n    DISPLAY \" \"\n\
+                 \x20   INVOKE 口座Α \"Name\" RETURNING T\n    INVOKE T \"display\"\n    DISPLAY \" \"\n\
+                 \x20   INVOKE 口座Α \"display\"\n    DISPLAY \" \"\n    INVOKE A \"飛ぶ\"";
+    let expected = "an instance of the class 口座α \n...recursive reference to an instance of the class 口座α... \n口座α \n\
+                    an instance of the class 口座α \n口座α \nthe class 口座α \n飛ぶ not understood\n";
+    let refusing = "    INVOKE Å \"new\" RETURNING A\n    DISPLAY \"MADE\"\n    INVOKE A \"className\" RETURNING T\n    DISPLAY \"NOT HERE\"";
+    for encoding in ENCODINGS {
+        let (client, account, eleven) = (names_client(asked), class_named("口座Α", "口座Α"), class_named("Å", "Å"));
+        // Java writes bytes, a character each.
+        let bytes: String = cobaltite_core::util::encode_with(expected, Some(encoding)).unwrap().into_iter().map(char::from).collect();
+        assert_eq!(shown("names-class-bytes", &[&client, &account, &eleven], encoding), bytes, "{encoding}");
+        check("names-class-bytes", &[&client, &account, &eleven], encoding);
+        let client = names_client(refusing);
+        let text = shown("names-class-refused", &[&client, &account, &eleven], encoding);
+        let refused = format!(
+            "not supported: \"className\" of the class library gives a name with the character å (U+00E5), for which {encoding}, the encoding in which the source is read, has no single sequence of bytes"
+        );
+        assert!(text.contains(&refused) && !text.contains("NOT HERE"), "{encoding}: {text}");
+        check("names-class-refused", &[&client, &account, &eleven], encoding);
+    }
+}
+
 /// `Cobol.nameOf` reads as `decode_strict_with` of cobaltite-core, which is the WHATWG encoding
 /// standard of encoding_rs: the same characters, or the same bytes refused at the same offset, for
 /// every byte, every two bytes after one of Shift_JIS or EUC-JP which can begin a character, every

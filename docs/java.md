@@ -471,6 +471,11 @@ Names of programs, entry points, methods and files are read in the encoding of t
     X'C0' to X'DE' too (the Greek `Α` of a class `口座Α`).
   - The tests `messages_of_statements_show_japanese_data_names_hrlhlhdbcs01s007` and
     `class_names_for_people_are_compared_as_characters_clbase06` compare them in Shift_JIS and EUC-JP.
+  - What the class library gives the program, the names of classes (`className`, `description`, `display`,
+    `Name`) and the message of `whatdidntIUnderstand`, is in the encoding of the source, not UTF-8, as in the
+    interpreter: `bytesForPeople` encodes the characters as `text_in_encoding` of cobaltite-runtime does (no JIS
+    X 0212 in EUC-JP) and refuses a character of no single code with its message (test
+    `class_names_in_the_encoding_of_the_source_clbase06`).
 - On UNIX a file name beyond ASCII goes to the file system as the bytes of the program. Java gives a path
   only as characters, which the JVM makes bytes in its encoding of file names (`sun.jnu.encoding`).
   After the filename mapping, `CobolFile` checks each part of the name which goes to the file system as it
