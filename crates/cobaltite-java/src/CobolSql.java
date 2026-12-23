@@ -3698,9 +3698,54 @@ final class CobolSql {
         /** `TO_GARBLED_SJIS` of nls.rs. */
         private static final int[] TO_GARBLED_SJIS = {0x00EA, 0x0110, 0x2054, 0x4632, 0x4953, 0x4F20, 0x5554, 0x6C78, 0x7332, 0x800F, 0x8083};
 
+        /**
+         * `not_known` of nls.rs: bytes of JA16EUC which are no character and not one code of it, for which what Oracle does was not
+         * measured: Oracle does not document the layout of its character sets (Database Globalization Support Guide 19, "Character
+         * Sets", GUID-344E34CA), and the measurement of JA16SJIS (`sjisLeadWithoutTrail`) was made at a database of that set.
+         */
         private static String notKnown(byte[] bytes) {
-            return "the bytes X'" + hex(bytes) + "' are no character of it, and it is not known what Oracle takes for them (" + ORACLE_FREE
-                    + " gives U+FFFD for other bytes which are none, but an error for a first byte at the end)";
+            return "the bytes X'" + hex(bytes) + "' are no character of it, and it is not known what Oracle takes for them: Oracle does not document the layout of"
+                    + " its character sets (Database Globalization Support Guide 19, GUID-344E34CA), and " + ORACLE_FREE + " was measured for JA16SJIS only";
+        }
+
+        /**
+         * `sjis_lead_without_trail` of nls.rs: how Oracle converts a first byte of JA16SJIS where it cannot start a character, measured
+         * through OCI with NLS_LANG in JA16SJIS and a database in AL32UTF8 for each of the 55 first bytes (tests/oracle `sjislead`,
+         * `sjiscut`, T0335), and through the conversion of the server to UTF-8 for JDBC (Database Globalization Support Guide 19,
+         * Table 7-6, GUID-B53EF51C): before a byte which cannot follow it both bytes are one U+FFFD (2 is given); at the end of the
+         * text it is dropped (-1); alone, and before blanks at the end, refused, as `run` does (T0335).
+         */
+        private static int sjisLeadWithoutTrail(byte[] bytes, int at) throws CobolDescription.Why {
+            int lead = bytes[at] & 0xFF;
+            if (at + 1 >= bytes.length) {
+                if (at == 0) {
+                    throw new CobolDescription.Why("the byte X'" + String.format(Locale.ROOT, "%02X", lead) + "' is a first byte of a character alone, which Oracle converts to no character, so that the text is NULL ("
+                            + ORACLE_FREE + "), while a database in this character set keeps it as it is (Database Globalization Support Guide 19, GUID-372A5104)");
+                }
+                return -1;
+            }
+            boolean blanks = true;
+            for (int k = at + 1; k < bytes.length; k++) {
+                blanks &= bytes[k] == ' ';
+            }
+            if (blanks) {
+                throw new CobolDescription.Why("the bytes X'" + hex(Arrays.copyOfRange(bytes, at, bytes.length)) + "' are a first byte of a character before blanks at the end, which Oracle converts with the first blank to U+FFFD,"
+                        + " but drops where the blanks are taken away first, as Pro*COBOL does with PIC X (PICX=VARCHAR2, Pro*COBOL Programmer's Guide"
+                        + " 10.2, 14-25) (" + ORACLE_FREE + "), while Cobaltite reads the characters before it takes the blanks away");
+            }
+            return 2;
+        }
+
+        /**
+         * `sjis_unit` of nls.rs: the length of what Oracle converts as one at `at` of `bytes` of JA16SJIS: a first byte and the next
+         * one, whatever it is (`sjisLeadWithoutTrail`), and one byte otherwise.
+         */
+        private static int sjisUnit(byte[] bytes, int at) {
+            int b = bytes[at] & 0xFF;
+            if (b <= 0x80 || b >= 0xA0 && b <= 0xDF || b >= 0xFD || b == 0x85 || b == 0x86 || b == 0xEB || b == 0xEC || b == 0xEF) {
+                return 1;
+            }
+            return Math.min(2, bytes.length - at);
         }
 
         private static String garbled(byte[] bytes) {
@@ -3723,7 +3768,14 @@ final class CobolSql {
                 } else {
                     int t = at + 1 < bytes.length ? bytes[at + 1] & 0xFF : -1;
                     if (!(t >= 0x40 && t <= 0x7E || t >= 0x80 && t <= 0xFC)) {
-                        throw new CobolDescription.Why(notKnown(Arrays.copyOfRange(bytes, at, Math.min(at + 2, bytes.length))));
+                        int n = sjisLeadWithoutTrail(bytes, at);
+                        if (n < 0) {
+                            // Dropped at the end.
+                            break;
+                        }
+                        out.append('\uFFFD');
+                        at += n;
+                        continue;
                     }
                     byte[] pair = {(byte) b, (byte) t};
                     int code = b << 8 | t;
@@ -4016,6 +4068,8 @@ final class CobolSql {
         /**
          * `Charset::first_changed`: the first code of `bytes` which does not come back as it is from the character which this
          * set reads it as; null if all do, or if the bytes are no text of the set (Globalization Support Guide 19, GUID-372A5104).
+         * A first byte of JA16SJIS which Oracle drops at the end of the text (`sjisLeadWithoutTrail`) does not come back either: it
+         * is given with the code before it, which the set reads as the character before it (X'4182' as A, which comes back as X'41').
          */
         Changed firstChanged(byte[] bytes) {
             String text;
@@ -4025,6 +4079,9 @@ final class CobolSql {
                 return null;
             }
             int at = 0;
+            int lastAt = -1;
+            int lastChar = 0;
+            byte[] lastBack = null;
             for (int i = 0; i < text.length(); ) {
                 int c = text.codePointAt(i);
                 i += Character.charCount(c);
@@ -4035,11 +4092,18 @@ final class CobolSql {
                     back = null;
                 }
                 if (back != null && at + back.length <= bytes.length && Arrays.equals(Arrays.copyOfRange(bytes, at, at + back.length), back)) {
+                    lastAt = at;
+                    lastChar = c;
+                    lastBack = back;
                     at += back.length;
                     continue;
                 }
-                // The code of the character: the shortest bytes from here which are read as it alone.
+                // The code of the character: what Shift-JIS converts as one, or the shortest bytes from here which are read as it
+                // alone.
                 int n = 1;
+                if (this == SHIFT_JIS || this == SHIFT_JIS_TILDE) {
+                    return new Changed(Arrays.copyOfRange(bytes, at, at + sjisUnit(bytes, at)), c, back);
+                }
                 for (int k = 1; k <= Math.min(4, bytes.length - at); k++) {
                     try {
                         String one = decode(Arrays.copyOfRange(bytes, at, at + k));
@@ -4053,7 +4117,11 @@ final class CobolSql {
                 }
                 return new Changed(Arrays.copyOfRange(bytes, at, at + n), c, back);
             }
-            return null;
+            // `decode` refuses a first byte alone, so that there is a character before a dropped one.
+            if (lastAt < 0 || at >= bytes.length) {
+                return null;
+            }
+            return new Changed(Arrays.copyOfRange(bytes, lastAt, bytes.length), lastChar, lastBack);
         }
 
         /** The tables of `Charset::several_codes`, by the ordinal of the set, made when first wanted. */

@@ -3070,11 +3070,17 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
 - 列が分からない問合せは `WITH W (C1, …, Cn) AS (<query>) SELECT …, UTL_RAW.CAST_TO_RAW(Ci), … FROM W` で包めます。列は実行前に `getMetaData` で得ます。ランタイムは DATE と RAW のためにすでにそうしています。実測：
   - 同じ名前の 2 列、`SELECT *`、問合せ自身の WITH、UNION ALL、ORDER BY（行は順序を保つ）、FETCH FIRST、バインド変数で動きます。
   - WITH の中の FOR UPDATE は ORA-00907 です。外側の問合せの後なら動きます。
+- 包み方のその他、T0337 のプローブで両方のデータベース（ポート 1521 と 1522）で実測、2026-12-23：
+  - 外側の問合せの後の、表の列の FOR UPDATE OF は ORA-00904 です。別名（Ci）の OF なら動きます。NOWAIT、SKIP LOCKED、WITH の中の ORDER BY と外側の FOR UPDATE も動きます。
+  - LONG の列は WITH を通ります。WITH の中の CURSOR 式は ORA-22902 です。
+  - NULL の DUMP はテキスト `NULL` です。バイトは小文字の 16 進で、先頭のゼロはありません（`Typ=1 Len=2: a,41`）。
+  - `getPrecision` は VARCHAR2(10 BYTE) にも VARCHAR2(10 CHAR) にも 10 を返すので、列のバイト数はそこからはわかりません。
+  - tests/oracle-sjis の `raw-long`、`raw-cursor`、`raw-dynamic`、`raw-forupdate` で固定しています。`raw-forupdate` は 2 つ目の接続から NOWAIT で、`run` で結合の FOR UPDATE OF がどの行をロックするかを確かめます。Java はこれを拒否します。
 - ブロック、RETURNING、送信（実測）：
   - `RETURNING UTL_RAW.CAST_TO_RAW(col) INTO ?` でバイトが得られます。ブロック内の CAST_TO_RAW でも同じです。
   - VARCHAR2 の OUT バインドを VARBINARY で登録すると、16 進として読まれます（ORA-06502）。
   - `setBytes` で `UTL_RAW.CAST_TO_VARCHAR2(?)` に送ったバイトはそのまま格納されます：X'8790'、X'4182'、X'82'。
-- テスト：`jdbc_gets_the_stored_bytes_from_the_server_only_guid_e837a246`（apps/cobaltite-cli tests/oracle_sjis.rs、プローブ tests/jdbc/SjisRaw.java）。Java ランタイムはまだこの方法を使っていません（T0334）。
+- テスト：`jdbc_gets_the_stored_bytes_from_the_server_only_guid_e837a246`（apps/cobaltite-cli tests/oracle_sjis.rs、プローブ tests/jdbc/SjisRaw.java）。Java ランタイムは T0337 から、問合せの CHAR と VARCHAR2 の列にこの方法を使います（`CobolDatabase.raw`）。
 
 <a id="ja16sjis-first-byte"></a>
 

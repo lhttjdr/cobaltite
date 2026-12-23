@@ -56,3 +56,36 @@ pub fn orai18n() -> PathBuf {
 
 /// The separator of the class path.
 pub const SEPARATOR: &str = if cfg!(windows) { ";" } else { ":" };
+
+/// The log of the database (`tests/oracle.rs`, `tests/oracle_sjis.rs`) with each ROWID, which is
+/// another one each time the tables are made again, as `ROWID`: a string of JSON of 18 characters of base 64 (SQL Language Reference 23,
+/// "ROWID Pseudocolumn"), or of `*` and base 64, as Oracle writes the universal ROWID of a row of an
+/// index-organized table (SQL Language Reference 23, "UROWID Data Type").
+pub fn without_rowids(log: &str) -> String {
+    let mut out = String::with_capacity(log.len());
+    let mut chars = log.chars();
+    while let Some(c) = chars.next() {
+        out.push(c);
+        if c != '"' {
+            continue;
+        }
+        let mut word = String::new();
+        let mut escaped = false;
+        for c in chars.by_ref() {
+            if escaped {
+                escaped = false;
+            } else if c == '\\' {
+                escaped = true;
+            } else if c == '"' {
+                break;
+            }
+            word.push(c);
+        }
+        let base64 = |s: &str| s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'+' || b == b'/');
+        let is_rowid = (word.len() == 18 && base64(&word))
+            || word.strip_prefix('*').is_some_and(|rest| !rest.is_empty() && base64(rest));
+        out.push_str(if is_rowid { "ROWID" } else { &word });
+        out.push('"');
+    }
+    out
+}

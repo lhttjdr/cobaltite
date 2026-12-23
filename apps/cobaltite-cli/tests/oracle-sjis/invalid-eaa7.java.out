@@ -2,5 +2,7 @@ SQLCODE        0
 DATABASE JA16SJIS
 SQLCODE        0
 STORED 1 EAA7    
+SQLCODE        0
+FETCHED EAA72020
 --- refused
-not supported: the character 䥓 (U+4953) for :BACK, which JA16SJIS, the character set of NLS_LANG, does not have, or which Oracle AI Database 26ai Free 23.26.4.0.0 puts as bytes which are no character of it (X'EAA5' to X'EAFC')
+TXT has a text which is not of JA16SJIS, the character set of NLS_LANG: the bytes X'EAA7' are no character of it, and Oracle AI Database 26ai Free 23.26.4.0.0 gives characters for them which are no mapping of Shift-JIS

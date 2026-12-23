@@ -253,45 +253,11 @@ const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
     // LOB WRITE sends the bytes of the buffer (12.2, 4-33), X'FF' too, but the JDBC driver takes a CLOB only as characters
     // (Clob.setString, GUID-CFA6BCB6): refused where the bytes are no characters (T0323).
     ("samecharset-lobwrite", "with the database", "which the JDBC driver takes only as characters"),
-    // A first byte of JA16SJIS without its second, which Oracle converts by one rule, measured through OCI
-    // (sql/nls.rs, T0335): the decoder of the Java runtime still refuses it as not known (CobolSql.java).
-    ("sjiscut", "with the database", "and it is not known what Oracle takes for them"),
-    ("sjisend", "with the database", "and it is not known what Oracle takes for them"),
-    ("sjislead", "with the database", "and it is not known what Oracle takes for them"),
+    // A first byte of JA16SJIS alone (X'82' in PIC X(1)), and one before blanks at the end, which Oracle makes NULL as
+    // Pro*COBOL takes the blanks away first (PICX=VARCHAR2, 10.2, 14-25; measured through OCI, T0335): Java sends characters,
+    // and refuses these as the interpreter of PL/SQL does (`CobolSql.sjisLeadWithoutTrail`, T0337). sjisend and sjislead pass.
+    ("sjiscut", "with the database", "is a first byte of a character alone, which Oracle converts to no character"),
 ];
-
-/// The log of the database with each ROWID, which is another one each time the tables are made
-/// again, as `ROWID`: a string of JSON of 18 characters of base 64 (SQL Language Reference 23,
-/// "ROWID Pseudocolumn"), or of `*` and base 64, as Oracle writes the universal ROWID of a row of an
-/// index-organized table (SQL Language Reference 23, "UROWID Data Type").
-fn without_rowids(log: &str) -> String {
-    let mut out = String::with_capacity(log.len());
-    let mut chars = log.chars();
-    while let Some(c) = chars.next() {
-        out.push(c);
-        if c != '"' {
-            continue;
-        }
-        let mut word = String::new();
-        let mut escaped = false;
-        for c in chars.by_ref() {
-            if escaped {
-                escaped = false;
-            } else if c == '\\' {
-                escaped = true;
-            } else if c == '"' {
-                break;
-            }
-            word.push(c);
-        }
-        let base64 = |s: &str| s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'+' || b == b'/');
-        let is_rowid = (word.len() == 18 && base64(&word))
-            || word.strip_prefix('*').is_some_and(|rest| !rest.is_empty() && base64(rest));
-        out.push_str(if is_rowid { "ROWID" } else { &word });
-        out.push('"');
-    }
-    out
-}
 
 /// The same programs translated to Java, whose runtime executes their statements through JDBC
 /// (crates/cobaltite-java/src/CobolDatabase.java), with the Oracle JDBC driver of [`jdbc::OJDBC_URL`]: each
@@ -376,7 +342,7 @@ fn in_java_one(name: &str, work: &Path, jar: &Path, separator: &str) -> Vec<Stri
     let o = java(&database, Some(&theirs));
     check(&mut wrong, name, "with the database", &o, by_jdbc.as_deref().unwrap_or(&expected));
     let (sent, sent_by_java) = (fs::read_to_string(&ours).unwrap_or_default(), fs::read_to_string(&theirs).unwrap_or_default());
-    let (sent, sent_by_java) = (without_rowids(&sent), without_rowids(&sent_by_java));
+    let (sent, sent_by_java) = (jdbc::without_rowids(&sent), jdbc::without_rowids(&sent_by_java));
     // What a refused program sent is what it sent before it was refused.
     let compared = match refused_in_java(name, "with the database") {
         Some(_) => sent.lines().take(sent_by_java.lines().count()).eq(sent_by_java.lines()),

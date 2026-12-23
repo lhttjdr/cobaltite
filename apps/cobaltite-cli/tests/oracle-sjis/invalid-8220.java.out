@@ -2,6 +2,7 @@ SQLCODE        0
 DATABASE JA16SJIS
 SQLCODE        0
 STORED 1 8220    
+SQLCODE        0
+FETCHED 82202020
 --- refused
-not supported: what the database has for :BACK: bytes which are no character of it, which Cobaltite gets as U+FFFD, so that the bytes are not known
-GUID-372A5104
+TXT has a text which is not of JA16SJIS, the character set of NLS_LANG: the bytes X'8220' are a first byte of a character before blanks at the end

@@ -786,9 +786,9 @@ final class CobolDatabase {
 
     /**
      * An open cursor: its statement and rows, and the connection where it was opened; `nationals`, the columns which it gets in the
-     * national character set (`forRows`).
+     * national character set (`forRows`); `raw`, how the query was wrapped for the bytes of its CHAR data, or null.
      */
-    private record Open(String connection, Statement statement, ResultSet rows, List<Boolean> nationals) {
+    private record Open(String connection, Statement statement, ResultSet rows, List<Boolean> nationals, Raw raw) {
     }
 
     /** `Oracle` of oracle.rs, by JDBC. */
@@ -1036,7 +1036,8 @@ final class CobolDatabase {
             // A database of the character set of NLS_LANG keeps the bytes of the texts as they are (GUID-372A5104), and the driver
             // sends those of an oracle.sql.CHAR in the set of the database as they are, and gives those of a column by getBytes, but
             // only where it is measured to do so (`DRIVER_KEEPS`, docs/evidence.md#jdbc-bytes). At another database of that set,
-            // such as one in JA16SJIS, the texts go and come as characters, and CobolSql refuses those whose bytes would change.
+            // such as one in JA16SJIS, the texts go as characters, and CobolSql refuses those whose bytes would change; CHAR and VARCHAR2
+            // columns of queries come as their bytes from the server (`Raw`).
             if (clientSet != null && charset != null && clientSet.equalsIgnoreCase(charset) && DRIVER_KEEPS.contains(CobolSql.asciiUpper(charset))) {
                 try (PreparedStatement s = c.prepareStatement("SELECT NLS_CHARSET_ID(?) FROM DUAL")) {
                     s.setString(1, charset);
@@ -1059,6 +1060,13 @@ final class CobolDatabase {
                 // driver converts through their characters (`DRIVER_KEEPS`).
                 synchronized (BYTES_KEPT) {
                     BYTES_KEPT.put(c, -1);
+                }
+                // At a database of the set of NLS_LANG, whose bytes the driver converts (JA16SJIS), the server gives the bytes of CHAR
+                // and VARCHAR2 columns by UTL_RAW.CAST_TO_RAW (`Raw`, T0334).
+                if (clientSet != null && charset != null && clientSet.equalsIgnoreCase(charset)) {
+                    synchronized (RAW_ROUTE) {
+                        RAW_ROUTE.put(c, true);
+                    }
                 }
             }
             // The one which it replaces ends, and its transaction is rolled back, as ODPI-C does when it closes one.
@@ -1245,7 +1253,7 @@ final class CobolDatabase {
                 // None after a block of PL/SQL or a CALL, as OCI_ATTR_ROWID measured with Oracle Database Free 23.
                 rowid = null;
                 for (CobolDescription.Pair<String, ResultSet> o : opened) {
-                    Open was = cursors.put(o.first, new Open(current, statement, o.second, List.of()));
+                    Open was = cursors.put(o.first, new Open(current, statement, o.second, List.of(), null));
                     if (was != null && was.statement != statement) {
                         quietly(was);
                     }
@@ -1382,13 +1390,16 @@ final class CobolDatabase {
             Connection c = connection();
             PreparedStatement statement = null;
             try {
-                statement = scrollable ? c.prepareStatement(text, ResultSet.TYPE_SCROLL_INSENSITIVE, ResultSet.CONCUR_READ_ONLY) : c.prepareStatement(text);
-                forRows(statement, nationals);
+                // The text of the query itself goes to the log (`Logged`), as ODPI-C sends it; here it may be wrapped (`raw`).
+                Raw raw = raw(c, text, nationals, locators);
+                String sent = raw == null ? text : raw.text();
+                statement = scrollable ? c.prepareStatement(sent, ResultSet.TYPE_SCROLL_INSENSITIVE, ResultSet.CONCUR_READ_ONLY) : c.prepareStatement(sent);
+                forRows(statement, nationals, raw);
                 for (int i = 0; i < binds.size(); i++) {
                     bind(statement, i + 1, binds.get(i), heldLobs);
                 }
                 ResultSet rows = statement.executeQuery();
-                Open was = cursors.put(cursor, new Open(current, statement, rows, List.copyOf(nationals)));
+                Open was = cursors.put(cursor, new Open(current, statement, rows, List.copyOf(nationals), raw));
                 if (was != null) {
                     quietly(was);
                 }
@@ -1417,7 +1428,7 @@ final class CobolDatabase {
             } catch (SQLException e) {
                 throw failed(e);
             }
-            cursors.put(cursor, new Open(open.connection(), open.statement(), open.rows(), List.copyOf(nationals)));
+            cursors.put(cursor, new Open(open.connection(), open.statement(), open.rows(), List.copyOf(nationals), open.raw()));
         }
 
         @Override
@@ -1498,7 +1509,7 @@ final class CobolDatabase {
                     return null;
                 }
                 List<LobKeep> kept = new ArrayList<>();
-                Scrolled got = new Scrolled(row(rows, into, open.nationals, kept, 0), rows.getRow());
+                Scrolled got = new Scrolled(row(rows, into, open.nationals, open.raw, kept, 0), rows.getRow());
                 keepLobs(at, kept);
                 return got;
             } catch (SQLException e) {
@@ -1522,7 +1533,7 @@ final class CobolDatabase {
             List<LobKeep> kept = new ArrayList<>();
             try {
                 while (out.size() < n && rows.next()) {
-                    out.add(row(rows, into, open.nationals, kept, out.size()));
+                    out.add(row(rows, into, open.nationals, open.raw, kept, out.size()));
                 }
             } catch (SQLException e) {
                 throw failed(e);
@@ -1536,7 +1547,7 @@ final class CobolDatabase {
             Connection c = connection();
             String at = current;
             try (PreparedStatement statement = c.prepareStatement(text)) {
-                forRows(statement, List.of());
+                forRows(statement, List.of(), null);
                 for (int i = 0; i < binds.size(); i++) {
                     bind(statement, i + 1, binds.get(i), heldLobs);
                 }
@@ -1549,7 +1560,7 @@ final class CobolDatabase {
                         for (int i = 1; i <= into.size(); i++) {
                             LocatorSlot slot = into.get(i - 1);
                             if (slot == null) {
-                                cells.add(cell(rows, m, i, false));
+                                cells.add(cell(rows, m, i, i, false));
                             } else {
                                 Object lob = lobOf(rows, i, slot.kind());
                                 cells.add(lob == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.text("")));
@@ -2154,15 +2165,20 @@ final class CobolDatabase {
      * NLS formats of the session, as for a character host variable (Pro*COBOL Programmer's Guide 10.2, 4-36; 23, 4.12, 4.13.5),
      * LONG RAW as a LONG. JDBC has no way to tell that without the driver's defineColumnType, which needs the columns of the query,
      * which getMetaData describes before it is executed. The driver does not take it for TIMESTAMP and INTERVAL, which it formats
-     * itself, nor for BLOB: `row` refuses those.
+     * itself, nor for BLOB: `row` refuses those. With `raw` the columns of the query are those of the wrapped one which `raw.at` tells,
+     * and those which come as bytes are not defined.
      */
-    private static void forRows(PreparedStatement statement, List<Boolean> nationals) throws SQLException, Failed {
+    private static void forRows(PreparedStatement statement, List<Boolean> nationals, Raw raw) throws SQLException, Failed {
         statement.setFetchSize(1);
         ResultSetMetaData m = statement.getMetaData();
-        int n = m == null ? 0 : m.getColumnCount();
-        for (int i = 1; i <= n; i++) {
+        int n = raw != null ? raw.at().length : m == null ? 0 : m.getColumnCount();
+        for (int k = 1; k <= n; k++) {
+            if (raw != null && raw.pieces()[k - 1] != 0) {
+                continue;
+            }
+            int i = raw == null ? k : raw.at()[k - 1];
             String type = m.getColumnTypeName(i);
-            boolean national = i - 1 < nationals.size() && Boolean.TRUE.equals(nationals.get(i - 1));
+            boolean national = k - 1 < nationals.size() && Boolean.TRUE.equals(nationals.get(k - 1));
             if (national && (CHAR_DATA_DEFINED.contains(type) || type.equals("DATE") || type.equals("RAW") || type.equals("BINARY_FLOAT") || type.equals("BINARY_DOUBLE"))) {
                 // Into PIC N: in the national character set, as `oracle::national_define` (Pro*COBOL Developer's Guide 26, 14.8.5). The
                 // size is in characters, those of a text bind (`TEXT_BIND`): getPrecision gives the characters of a column of CHAR
@@ -2175,6 +2191,247 @@ final class CobolDatabase {
                 oracle(statement, "defineColumnType", new Class<?>[] {int.class, int.class}, i, Types.LONGVARCHAR);
             }
         }
+    }
+
+    /**
+     * The connections to a database of the character set of NLS_LANG whose bytes the JDBC driver converts (not in `DRIVER_KEEPS`, so
+     * JA16SJIS): the server gives the stored bytes of their CHAR and VARCHAR2 columns (`Raw`), which no way of the driver gives
+     * (T0334, docs/evidence.md#jdbc-stored-bytes-ja16sjis).
+     */
+    private static final Map<Connection, Boolean> RAW_ROUTE = new java.util.WeakHashMap<>();
+
+    /** The most bytes which UTL_RAW.CAST_TO_RAW gives in SQL: a RAW has at most 2000 (ORA-06502 above, measured in T0334). */
+    private static final int RAW_MOST = 2000;
+
+    /** The bytes which one DUMP takes: its text, three characters a byte, stays below the 3996 at which Oracle cuts it (T0334). */
+    private static final int DUMP_PIECE = 1000;
+
+    /** The name of the WITH which wraps a query (`raw`). */
+    private static final String RAW_QUERY = "COBALTITE_RAW";
+
+    /**
+     * How a query was wrapped so that the server gives the bytes of its CHAR data (`raw`): the text which is prepared; for each column
+     * of the query, from 0, the column of the rows where it starts, from 1, and how it comes: 0 as it is, -1 as a RAW of
+     * UTL_RAW.CAST_TO_RAW, n > 0 as n texts of DUMP of 1000 bytes each.
+     */
+    record Raw(String text, int[] at, int[] pieces) {
+    }
+
+    /**
+     * The query `text` wrapped so that each CHAR and VARCHAR2 column comes as the bytes which the database has, at a connection of
+     * `RAW_ROUTE`; null at another one, or where no column is CHAR data which goes into characters (not a PIC N host variable, which
+     * gets national characters, nor a locator). The text becomes
+     * `WITH COBALTITE_RAW (C1, ..., Cn) AS (text) SELECT ... FROM COBALTITE_RAW [for_update_clause]`, whose column aliases name the
+     * columns of the query (SQL Language Reference 19, SELECT, subquery_factoring_clause, GUID-CFA006CA), each CHAR and VARCHAR2 as
+     * UTL_RAW.CAST_TO_RAW(Ci), which gives the data "not modified in any way" (PL/SQL Packages and Types Reference 19, UTL_RAW,
+     * GUID-E837A246), or, where it can have more than the 2000 bytes of a RAW, as DUMP(Ci, 16, start, 1000) for each 1000 bytes
+     * (SQL Language Reference 19, DUMP, GUID-A05793C9). The bind variables stay those of the text, in its order. The
+     * for_update_clause follows the outer query, as Oracle refuses it inside (ORA-00907), with its OF as `forUpdate` makes it.
+     * Comments stay in the text; the words are read without them (`withoutComments`). The rows come in the order of the query: the outer query has no join, set
+     * operation or ORDER BY of its own; measured with Oracle AI Database Free 23.26.4 (T0334), which the SQL Language Reference
+     * does not promise in words. LONG columns stay as they are (CAST_TO_RAW takes no LONG).
+     */
+    private static Raw raw(Connection c, String text, List<Boolean> nationals, List<Boolean> locators) throws SQLException, Failed {
+        synchronized (RAW_ROUTE) {
+            if (!RAW_ROUTE.containsKey(c)) {
+                return null;
+            }
+        }
+        int n;
+        String[] types;
+        long[] precisions;
+        try (PreparedStatement described = c.prepareStatement(text)) {
+            ResultSetMetaData m = described.getMetaData();
+            n = m == null ? 0 : m.getColumnCount();
+            types = new String[n];
+            precisions = new long[n];
+            for (int k = 0; k < n; k++) {
+                types[k] = m.getColumnTypeName(k + 1);
+                precisions[k] = m.getPrecision(k + 1);
+            }
+        }
+        int[] pieces = new int[n];
+        boolean any = false;
+        for (int k = 0; k < n; k++) {
+            boolean national = k < nationals.size() && Boolean.TRUE.equals(nationals.get(k));
+            boolean locator = k < locators.size() && Boolean.TRUE.equals(locators.get(k));
+            if (CHAR_DATA_DEFINED.contains(types[k]) && !national && !locator) {
+                long most = rawMost(types[k], precisions[k]);
+                pieces[k] = most <= RAW_MOST ? -1 : (int) ((most + DUMP_PIECE - 1) / DUMP_PIECE);
+                any = true;
+            }
+        }
+        if (!any) {
+            return null;
+        }
+        // The words outside quotes, parentheses and comments, at their places in the text (`withoutComments`).
+        String masked = withoutComments(text);
+        List<CobolSql.WordAt> words = CobolSql.wordsAt(masked).first;
+        if (words.size() > 1 && words.get(0).word().equals("WITH") && (words.get(1).word().equals("FUNCTION") || words.get(1).word().equals("PROCEDURE"))) {
+            throw Failed.refused("not supported in Java: a query with functions or procedures of its WITH, at a database of the character set of NLS_LANG"
+                    + " whose bytes the JDBC driver converts: the bytes of its CHAR data come only from the server, by a WITH around the query,"
+                    + " in which Oracle takes no plsql_declarations (SQL Language Reference 19, SELECT, GUID-CFA006CA)");
+        }
+        int forAt = -1;
+        for (int w = 0; w + 1 < words.size(); w++) {
+            if (words.get(w).word().equals("FOR") && words.get(w + 1).word().equals("UPDATE")) {
+                forAt = w;
+            }
+        }
+        ForUpdate lock = forAt < 0 ? new ForUpdate(text, "", 0) : forUpdate(text, masked, words, forAt);
+        StringBuilder sent = new StringBuilder("WITH ").append(RAW_QUERY).append(" (");
+        for (int k = 0; k < n; k++) {
+            sent.append(k == 0 ? "" : ", ").append('C').append(k + 1);
+        }
+        for (int k = 0; k < lock.extra(); k++) {
+            sent.append(", K").append(k + 1);
+        }
+        // The parenthesis on a line of its own, after a comment with -- at the end of the query.
+        sent.append(") AS (").append(lock.query().stripTrailing()).append("\n) SELECT ");
+        int[] at = new int[n];
+        int column = 1;
+        for (int k = 0; k < n; k++) {
+            at[k] = column;
+            String name = "C" + (k + 1);
+            String sep = k == 0 ? "" : ", ";
+            if (pieces[k] < 0) {
+                sent.append(sep).append("UTL_RAW.CAST_TO_RAW(").append(name).append(')');
+                column += 1;
+            } else if (pieces[k] > 0) {
+                for (int j = 0; j < pieces[k]; j++) {
+                    sent.append(j == 0 ? sep : ", ").append("DUMP(").append(name).append(", 16, ").append(j * DUMP_PIECE + 1).append(", ").append(DUMP_PIECE).append(')');
+                }
+                column += pieces[k];
+            } else {
+                sent.append(sep).append(name);
+                column += 1;
+            }
+        }
+        sent.append(" FROM ").append(RAW_QUERY);
+        if (!lock.clause().isEmpty()) {
+            sent.append(' ').append(lock.clause());
+        }
+        return new Raw(sent.toString(), at, pieces);
+    }
+
+    /**
+     * The most bytes which a CHAR or VARCHAR2 column of the precision `p` can have: a character has at most 4 bytes in any character
+     * set of a database (AL32UTF8, Database Globalization Support Guide 19, "Unicode Encodings"), a CHAR at most 2000 bytes, a
+     * VARCHAR2 4000, or 32767 with MAX_STRING_SIZE = EXTENDED (SQL Language Reference 19, "Data Types", CHAR and VARCHAR2). The driver gives the
+     * precision in characters for a column of CHAR semantics, so the bytes are not known from it alone; 0 where it does not tell.
+     */
+    private static long rawMost(String type, long p) {
+        if (p <= 0) {
+            // Not told: as many as the type can have, 32767 for a VARCHAR2 with MAX_STRING_SIZE = EXTENDED.
+            return type.equals("CHAR") ? 2000 : 32767;
+        }
+        long most = type.equals("CHAR") ? 2000 : p > 4000 ? 32767 : 4000;
+        return Math.min(p * 4, most);
+    }
+
+    /** How `forUpdate` moves a for_update_clause: the query to wrap, the clause of the outer query, and the columns added to the query (none). */
+    private record ForUpdate(String query, String clause, int extra) {
+    }
+
+    /**
+     * The for_update_clause of the query `text` from its word `forAt` (FOR), moved after the outer query of `raw`, where only the
+     * columns of the WITH can be named (ORA-00904 for those of the tables, measured in T0337). The columns of OF tell only which
+     * tables have their rows locked ("Use the OF ... column clause to lock the select rows only for a particular table or view in a
+     * join", SQL Language Reference 19, SELECT, for_update_clause, GUID-CFA006CA), so of a query of one table OF is left away: FOR
+     * UPDATE of the WITH locks the rows of that table (`raw-forupdate`, `raw-cursor`). A query of more than one table is refused:
+     * which rows FOR UPDATE of a WITH of a join locks is not measured to be those which the query itself locks. `masked` is the text
+     * with its comments as blanks (`withoutComments`), of which `words` are.
+     */
+    private static ForUpdate forUpdate(String text, String masked, List<CobolSql.WordAt> words, int forAt) throws Failed {
+        int from = words.get(forAt).start();
+        String query = text.substring(0, from);
+        if (CobolSql.ofOneTable(masked.substring(0, from)) != null) {
+            throw Failed.refused("not supported in Java: FOR UPDATE of a query of more than one table, at a database of the character set of NLS_LANG"
+                    + " whose bytes the JDBC driver converts: the bytes of its CHAR data come only from the server, by a WITH around the query,"
+                    + " and which rows FOR UPDATE of a WITH of a join locks is not known to be those which the query locks (SQL Language Reference 19,"
+                    + " SELECT, for_update_clause, GUID-CFA006CA; T0337)");
+        }
+        if (forAt + 2 >= words.size() || !words.get(forAt + 2).word().equals("OF")) {
+            return new ForUpdate(query, text.substring(from).strip(), 0);
+        }
+        String rest = "";
+        for (int w = forAt + 3; w < words.size(); w++) {
+            String word = words.get(w).word();
+            if (word.equals("NOWAIT") || word.equals("WAIT") || word.equals("SKIP")) {
+                rest = " " + text.substring(words.get(w).start()).strip();
+                break;
+            }
+        }
+        return new ForUpdate(query, "FOR UPDATE" + rest, 0);
+    }
+
+    /**
+     * The text with each comment outside quotes, `--` to the end of the line and `/* ... * /`, as blanks of the same length, so that
+     * the words of `CobolSql.wordsAt` are found at their places in the text, which keeps its comments and hints.
+     */
+    private static String withoutComments(String text) {
+        StringBuilder out = new StringBuilder(text);
+        char quote = 0;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (quote != 0) {
+                if (c == quote) {
+                    quote = 0;
+                }
+            } else if (c == '\'' || c == '"') {
+                quote = c;
+            } else if (c == '-' && text.startsWith("--", i)) {
+                for (; i < text.length() && text.charAt(i) != '\n'; i++) {
+                    out.setCharAt(i, ' ');
+                }
+            } else if (c == '/' && text.startsWith("/*", i)) {
+                int end = text.indexOf("*/", i + 2);
+                end = end < 0 ? text.length() : end + 2;
+                for (; i < end; i++) {
+                    out.setCharAt(i, text.charAt(i) == '\n' ? '\n' : ' ');
+                }
+                i--;
+            }
+        }
+        return out.toString();
+    }
+
+    /**
+     * A cell of CHAR data which `raw` wrapped, from the column `at` of the rows: the bytes of a RAW of CAST_TO_RAW (`pieces` -1), or
+     * those of the texts of DUMP, `Typ=1 Len=3000: 78,79,...` with hexadecimal bytes, of which the first tells the length; NULL for
+     * the text NULL of DUMP, and a piece which starts after the end is null (measured in T0334). The bytes go on the path of those
+     * of a connection which keeps them (`Value.chars`).
+     */
+    private static CobolDescription.Cell rawCell(ResultSet rows, int at, int pieces) throws SQLException, Failed {
+        if (pieces < 0) {
+            byte[] b = rows.getBytes(at);
+            return b == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.chars(b));
+        }
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        long length = -1;
+        for (int j = 0; j < pieces; j++) {
+            String d = rows.getString(at + j);
+            if (d == null) {
+                break;
+            }
+            if (d.equals("NULL") && j == 0) {
+                return CobolDescription.Cell.NULL;
+            }
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("^Typ=\\d+ Len=(\\d+): ([0-9a-f]{1,2}(?:,[0-9a-f]{1,2})*)$").matcher(d);
+            if (!m.matches()) {
+                throw new IllegalStateException("internal error: DUMP gave " + d + " for the column " + at + " (CobolDatabase.rawCell)");
+            }
+            length = Long.parseLong(m.group(1));
+            for (String x : m.group(2).split(",")) {
+                out.write(Integer.parseInt(x, 16));
+            }
+        }
+        if (out.size() != length) {
+            throw Failed.refused("not supported in Java: a text of " + length + " bytes, more than the " + out.size() + " which the pieces of DUMP took,"
+                    + " as the JDBC driver did not tell how long the column can be (getPrecision), at a database of the character set of NLS_LANG"
+                    + " whose bytes it converts, so that the bytes come only from the server (T0337)");
+        }
+        return CobolDescription.Cell.value(CobolDescription.Value.chars(out.toByteArray()));
     }
 
     /**
@@ -2204,11 +2461,18 @@ final class CobolDatabase {
      * the row (an empty text, or NULL), which go to `kept` with the handle of the locator of that row, for the caller to keep;
      * a row beyond the handles keeps none (a locator has one handle, as Java refuses host tables of locators).
      */
-    private static List<CobolDescription.Cell> row(ResultSet rows, List<LocatorSlot> into, List<Boolean> nationals, List<LobKeep> kept, int r) throws SQLException, Failed {
+    private static List<CobolDescription.Cell> row(ResultSet rows, List<LocatorSlot> into, List<Boolean> nationals, Raw raw, List<LobKeep> kept, int r) throws SQLException, Failed {
         ResultSetMetaData m = rows.getMetaData();
         List<CobolDescription.Cell> out = new ArrayList<>();
-        for (int i = 1; i <= m.getColumnCount(); i++) {
-            LocatorSlot slot = into != null && i - 1 < into.size() ? into.get(i - 1) : null;
+        int n = raw == null ? m.getColumnCount() : raw.at().length;
+        for (int k = 1; k <= n; k++) {
+            // The column k of the query is the column i of the rows, which may be wrapped (`Raw`).
+            int i = raw == null ? k : raw.at()[k - 1];
+            if (raw != null && raw.pieces()[k - 1] != 0) {
+                out.add(rawCell(rows, i, raw.pieces()[k - 1]));
+                continue;
+            }
+            LocatorSlot slot = into != null && k - 1 < into.size() ? into.get(k - 1) : null;
             if (slot != null) {
                 Object lob = lobOf(rows, i, slot.kind());
                 if (r == 0) {
@@ -2216,13 +2480,13 @@ final class CobolDatabase {
                 }
                 out.add(lob == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.text("")));
             } else {
-                boolean national = i - 1 < nationals.size() && Boolean.TRUE.equals(nationals.get(i - 1));
+                boolean national = k - 1 < nationals.size() && Boolean.TRUE.equals(nationals.get(k - 1));
                 String type = m.getColumnTypeName(i);
                 // A LONG RAW too, which oracle.rs defines as a LONG for characters.
                 if (national && (type.equals("CLOB") || type.equals("LONG") || type.equals("LONG RAW"))) {
-                    throw Failed.refused(nationalRefused(i));
+                    throw Failed.refused(nationalRefused(k));
                 }
-                out.add(cell(rows, m, i, national));
+                out.add(cell(rows, m, i, k, national));
             }
         }
         return out;
@@ -2271,9 +2535,9 @@ final class CobolDatabase {
     }
 
     /** `cell`: a value of a column of a row; `national` for one which `forRows` defined in the national character set. */
-    private static CobolDescription.Cell cell(ResultSet rows, ResultSetMetaData m, int i, boolean national) throws SQLException, Failed {
+    private static CobolDescription.Cell cell(ResultSet rows, ResultSetMetaData m, int at, int i, boolean national) throws SQLException, Failed {
         {
-            String type = m.getColumnTypeName(i);
+            String type = m.getColumnTypeName(at);
             CobolDescription.Cell cell;
             if (type.startsWith("TIMESTAMP") || type.startsWith("INTERVAL")) {
                 // Pro*COBOL gets the characters which Oracle converts them to with the NLS formats of the session (Pro*COBOL
@@ -2289,21 +2553,21 @@ final class CobolDatabase {
             }
             if (national && (CHAR_DATA_DEFINED.contains(type) || type.equals("DATE") || type.equals("RAW") || type.equals("BINARY_FLOAT") || type.equals("BINARY_DOUBLE"))) {
                 // Characters in the national character set (`forRows`), as ODPI-C gives an NVARCHAR2.
-                String t = rows.getNString(i);
+                String t = rows.getNString(at);
                 return t == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.text(t));
             }
             switch (type) {
                 case "NUMBER", "FLOAT", "BINARY_FLOAT", "BINARY_DOUBLE" -> {
                     String text = switch (type) {
                         case "BINARY_FLOAT" -> {
-                            float f = rows.getFloat(i);
+                            float f = rows.getFloat(at);
                             yield rows.wasNull() ? null : Float.toString(f);
                         }
                         case "BINARY_DOUBLE" -> {
-                            double d = rows.getDouble(i);
+                            double d = rows.getDouble(at);
                             yield rows.wasNull() ? null : Double.toString(d);
                         }
-                        default -> numberText(rows.getBigDecimal(i));
+                        default -> numberText(rows.getBigDecimal(at));
                     };
                     if (text == null) {
                         cell = CobolDescription.Cell.NULL;
@@ -2316,25 +2580,25 @@ final class CobolDatabase {
                     }
                 }
                 case "BOOLEAN" -> {
-                    boolean b = rows.getBoolean(i);
+                    boolean b = rows.getBoolean(at);
                     cell = rows.wasNull() ? CobolDescription.Cell.NULL : CobolDescription.Cell.bool(b);
                 }
                 default -> {
                     if (CHAR_DATA.contains(type) && keptBytes(rows)) {
                         // The bytes which the database has, in the character set of NLS_LANG (GUID-372A5104), as ODPI-C gives them.
-                        byte[] b = rows.getBytes(i);
+                        byte[] b = rows.getBytes(at);
                         cell = b == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.chars(b));
                     } else if (type.equals("CLOB") && keptBytes(rows)) {
                         // A CLOB is CHAR data too, whose bytes ODPI-C gives in the set of NLS_LANG, but the JDBC driver only its
                         // characters (getString): the runtime refuses them where the bytes are not known (Value.charData).
-                        String t = rows.getString(i);
+                        String t = rows.getString(at);
                         cell = t == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.charDataText(t));
                     } else {
                         // Texts, and what is defined as a text (`forRows`): the database converts it as for a character host variable.
                         // Where the database holds characters, not bytes of NLS_LANG (a CLOB here, NCHAR, NVARCHAR2, NCLOB, and the
                         // texts which Oracle makes of a DATE or RAW), Oracle gives the one code of each in the set of NLS_LANG, which
                         // the runtime gives too (`Value.held`); CHAR, VARCHAR2 and LONG hold the bytes, which are not known here.
-                        String t = rows.getString(i);
+                        String t = rows.getString(at);
                         // CHAR data, also of a CLOB, comes through OCI in the set of NLS_LANG (`Value.inNlsLang`), which a PIC N
                         // host variable takes only where that set lacks no character of the database (`national_received`).
                         cell = t == null ? CobolDescription.Cell.NULL
