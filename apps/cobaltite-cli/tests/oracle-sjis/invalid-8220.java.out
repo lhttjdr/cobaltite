@@ -5,4 +5,4 @@ STORED 1 8220
 SQLCODE        0
 FETCHED 82202020
 --- refused
-TXT has a text which is not of JA16SJIS, the character set of NLS_LANG: the bytes X'8220' are no character of it
+TXT has a text which is not of JA16SJIS, the character set of NLS_LANG: the bytes X'8220' are a first byte of a character before blanks at the end
