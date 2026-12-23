@@ -1,0 +1,75 @@
+//! Where `DECIMAL-POINT IS COMMA` is in force, found by a reading of the whole source before
+//! anything gets parsed (see [`Parse::with_decimal_comma`](crate::parse::Parse::with_decimal_comma)):
+//! the comma is then the decimal point of numeric literals, and the period is not. The grammar asks
+//! for it with [`Parse::decimal_point_is_comma`](crate::parse::Parse::decimal_point_is_comma).
+
+use std::rc::Rc;
+
+use crate::data::TokenRef;
+use crate::util::FastSet;
+
+/// What a program uses as its decimal point.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DecimalPoint {
+    Period,
+    Comma,
+    /// Not known: the clause may be in text which the source does not hold, such as a copybook
+    /// which was not expanded.
+    Unknown,
+}
+
+/// What a comma right between two digits is where the period is the decimal point, as in `1,2`: a
+/// comma is a separator only with a space after it (HRLHLHCLANU904), but compilers differ.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum CommaBetweenDigits {
+    /// Refused.
+    #[default]
+    Refused,
+    /// A separator in subscripts only, refused elsewhere.
+    SeparatesSubscripts,
+    /// A separator.
+    Separates,
+}
+
+/// The decimal point of each token, by its programs. A token outside of all of them has a period.
+#[derive(Default)]
+pub struct DecimalComma {
+    comma: FastSet<usize>,
+    unknown: FastSet<usize>,
+    /// See [`CommaBetweenDigits`]; it is up to the dialect.
+    pub comma_between_digits: CommaBetweenDigits,
+}
+
+impl DecimalComma {
+
+    /// Gives a token the decimal point of its program.
+    pub fn add_token(&mut self, token: &TokenRef, point: DecimalPoint) {
+        let key = Rc::as_ptr(token) as usize;
+        match point {
+            DecimalPoint::Period => {}
+            DecimalPoint::Comma => {
+                self.comma.insert(key);
+            }
+            DecimalPoint::Unknown => {
+                self.unknown.insert(key);
+            }
+        }
+    }
+
+    /// The decimal point of a token of the source.
+    pub fn of(&self, token: &TokenRef) -> DecimalPoint {
+        let key = Rc::as_ptr(token) as usize;
+        if self.comma.contains(&key) {
+            DecimalPoint::Comma
+        } else if self.unknown.contains(&key) {
+            DecimalPoint::Unknown
+        } else {
+            DecimalPoint::Period
+        }
+    }
+
+    /// Whether the clause is nowhere in force, nor may be.
+    pub fn is_plain(&self) -> bool {
+        self.comma.is_empty() && self.unknown.is_empty()
+    }
+}

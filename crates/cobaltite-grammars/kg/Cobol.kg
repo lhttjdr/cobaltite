@@ -9760,7 +9760,10 @@ def floatingPoint =
     # in 1.5E+3.5, which go on with the literal, and an operator, a relation character or a quote
     # (separated). [MF] HRLHLHCLANU014F002, HRLHLHCLANU904/905; cobc 3.2 reports 1.5E+3.5 as an
     # invalid floating-point literal (measured 2026-12-23).
-    ( ( ( ['+' | '-'] ++ uintgr
+    # A period without DECIMAL-POINT IS COMMA, a comma with it (see decimal, T0341): cobc 3.2 refuses
+    # 1.5E+0 with the clause, and 1,5E+0 without it (measured 2026-12-23).
+    ( %not commaIsDecimalPoint
+      ( ( ['+' | '-'] ++ uintgr
         | uintgr
         )
         ++ . ++ uintgr ++ exponent
@@ -9772,7 +9775,8 @@ def floatingPoint =
       # 3.2 reports 1,5E+3,5 there ("invalid floating-point literal"); a period and digits do not for
       # cobc, which takes 1,5E+3.5 (measured 2026-12-23), but the period is no separator for the
       # others, as it has no space after it (HRLHLHCLANU904).
-    | ( ['+' | '-'] ++ uintgr
+    | %not periodIsDecimalPoint
+      ( ['+' | '-'] ++ uintgr
       | uintgr
       )
       ++ ',' ++ uintgr ++ exponent

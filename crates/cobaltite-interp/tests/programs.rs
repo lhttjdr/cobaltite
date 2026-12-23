@@ -1735,3 +1735,27 @@ fn variables_which_allocate_files_of_ibm() {
     assert_eq!(q1.as_deref(), Some(&b"abc"[..]));
     assert_eq!(q4.as_deref(), Some(&b"def"[..]));
 }
+
+/// T0341: with DECIMAL-POINT IS COMMA, `1,2` is the literal 1.2 (ISO/IEC 1989:2002 12.2.6, general
+/// rule 14; [IBM] Enterprise COBOL 6.4 Language Reference, DECIMAL-POINT IS COMMA clause, p. 131), so
+/// `F(1,2)` has no two subscripts: refused for every dialect but Micro Focus, which reads two with
+/// NODPC-IN-SUBSCRIPT, its default (HRCDRHCDIRCG; `decimal_point_in_subscripts` of micro_focus.rs).
+/// cobc 3.2 refuses `E(1,2)` there ("positive numeric integer is required here", measured 2026-12-23).
+#[test]
+fn a_comma_between_digits_in_subscripts_with_decimal_point_is_comma() {
+    use cobaltite_semantics::Dialect;
+    let source = |subscripts: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n\
+             SPECIAL-NAMES. DECIMAL-POINT IS COMMA.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 T.\n   05 E OCCURS 3.\n      10 F PIC X OCCURS 3.\nPROCEDURE DIVISION.\n\
+             MOVE \"ABCDEF\" TO T\nDISPLAY F({subscripts})\nSTOP RUN.\n"
+        )
+    };
+    for dialect in [Dialect::Ibm, Dialect::GnuCobol, Dialect::Iso1985] {
+        let e = lowered_by(&source("1,2"), dialect).unwrap_err();
+        assert!(e.iter().any(|e| e.contains("a comma between digits in subscripts with DECIMAL-POINT IS COMMA")), "{dialect:?}: {e:?}");
+        assert!(lowered_by(&source("1, 2"), dialect).is_ok(), "{dialect:?}");
+    }
+    assert!(lowered_by(&source("1,2"), Dialect::MicroFocus).is_ok());
+}

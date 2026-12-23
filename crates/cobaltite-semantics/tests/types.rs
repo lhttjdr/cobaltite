@@ -272,9 +272,11 @@ fn values_of_conditions() {
     check_item("01 A PIC X.\n 88 C VALUE 'XY'.", &["~A cannot have the value 'XY' of C"]);
     check_item("01 A PIC 9.\n 88 C VALUE 10.", &["~A cannot have the value 10 of C"]);
     check_item("01 A PIC 9.\n 88 C VALUE 5 THRU 99.", &[]);
-    // Three values, as the comma is not a decimal point.
-    check_item("01 A PIC 9.\n 88 C VALUE 1,2,3.", &[]);
-    check_item("01 A PIC 9.\n 88 C VALUE 1,12.", &["~A cannot have the value 12 of C"]);
+    // Three values, as the comma is not a decimal point. Without a space after the comma, as in
+    // 1,2,3, the parser refuses them (HRLHLHCLANU904; a_comma_between_digits_is_no_separator in
+    // cobaltite-parser, T0341).
+    check_item("01 A PIC 9.\n 88 C VALUE 1, 2, 3.", &[]);
+    check_item("01 A PIC 9.\n 88 C VALUE 1, 12.", &["~A cannot have the value 12 of C"]);
 }
 
 /// The picture of an external floating-point item has the form of HRLHLHPDF401IMG (rule 12 of HRLHLHPDF40G of
