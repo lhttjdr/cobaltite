@@ -1774,6 +1774,25 @@ C クライアントが MQCCSI_Q_MGR（0）に対してどの CCSID を付ける
 - `https://www.ibm.com/docs/en/ibm-mq/9.4.x?topic=variables-mqccsid`、2026-12-23：curl には HTTP 403。www.ibm.com/docs のすべてのページと同じ。
 - Wayback Machine の availability API（この URL）、2026-12-23：スナップショットなし。
 
+<a id="ibm-mq-mock-pages"></a>
+## IBM MQ: モード "mock" の根拠となるページ
+
+IBM MQ 9.4 の 3 冊のマニュアルを PDF 全体として `reference/ibm-mq` に置いた（台帳 T0345、2026-12-24）。「未確定」に挙げた点を除き、mock がまねるべき 12 の呼び出しでキュー・マネージャーが何をするかは、これで決まる。
+
+- **読み方：** `public.dhe.ibm.com/software/integration/wmq/docs/V9.4/PDFs/` は curl に HTTP 200 を返し、マニュアルの一覧を出す。`mq94.refdev.pdf`、`mq94.develop.pdf`、`mq94.reference.pdf` をダウンロードした（Last-Modified 2026-11-11）。`www.ibm.com/docs` は curl に今も 403 を返す。トピック・ページ（q097395_、q096715_、q098655_、q101830_、q101870_、q101880_、q101890_、q101840_、q101900_、q101740_、q101760_、q101800_、q101750_、q101690_、q101700_、q102970_、q103130_ から q103300_、q026790_、q026800_、q026860_、q026865_、q026870_、q103830_）は WebFetch で読み、トピック ID を調べ、PDF と同じ文であることを確かめた。
+- **条件：** マニュアルには IBM の著作権表示があり、本文の再配布は許されていない（許されるのはサンプル・プログラムだけ、refdev p. 2158）。ここの他のマニュアルと同じく、ファイルは Git に入れず、リポジトリには README の行と SHA256SUMS の行だけを置く。
+- **トピック ID とページ、`mq94.refdev.pdf`：** 定数 MQGMO_* p. 65、MQOO_* p. 101、MQPMO_* p. 106、MQCC_* p. 31、MQCO_* p. 50、MQMO_* p. 98、MQRC_* p. 120、MQIA_* p. 68、MQCA_* p. 19。MQGMO（q096710_/q096715_）pp. 320-356、MQMD（q097390_/q097395_）pp. 376-421、MQPMO（q098650_/q098655_）pp. 459-469、MQBACK（q101690_）p. 603、MQBEGIN（q101700_）p. 606、MQCLOSE（q101740_）p. 624、MQCMIT（q101750_）p. 631、MQCONN（q101760_）p. 635、MQDISC（q101800_）p. 658、MQGET（q101830_）p. 666、MQINQ（q101840_）p. 678、MQOPEN（q101870_）p. 704、MQPUT（q101880_）p. 721、MQPUT1（q101890_）p. 734、MQSET（q101900_）p. 744。キュー・マネージャーの属性（q101960_）p. 768、MaxPriority と MaxUncommittedMsgs p. 794-795。キューの属性（q102970_）p. 808、CurrentQDepth（q103130_）p. 817、MaxQDepth（q103290_）と MsgDeliverySequence（q103300_）p. 827。戻りコード p. 846、MQI オプションの検査規則（q103830_）pp. 847-849。
+- **`mq94.develop.pdf`：** "Committing and backing out units of work"（q026790_）p. 919：作業単位の中で取り出したメッセージは "remains on the queue until the program commits"。したがってバックアウト後も元の位置にある。
+- **`mq94.reference.pdf`：** API 理由コードは p. 1135 から。2008（p. 1140）と 2022（p. 1147）は、MQINQ が入るだけの属性を埋めると言う。2093-2096（p. 1178）は、各コンテキスト・オプションに必要なオープン・オプションを示す。
+
+**どのページでも決まらない点（2026-12-24 に 3 冊の PDF とトピック・ページで検索）：**
+
+- 進行中の作業単位がないときの MQCMIT と MQBACK：q101750_ も q101690_ も何を返すかを言わない。理由コード 2012（reference p. 1142）も言わない。
+- 生成される MsgId と CorrelId の、"AMQ" とキュー・マネージャー名より後のバイト："a product-specific implementation of a unique string" で "a value derived from the system clock" を含む（refdev pp. 409-411）。決まっているのは一意であることだけ。
+- 複数のエラーが同時に当てはまるときの検査の順序："the particular error reported depends on the implementation"（refdev p. 846）。
+- MQBEGIN は環境による：MQI クライアントでは 2012、外部リソース・マネージャーがなければ 2121（警告）（q101700_、reference p. 1142）。
+- キュー・マネージャーが環境から取るコンテキスト・フィールド（UserIdentifier、AccountingToken、PutApplType、PutApplName、refdev pp. 413-419）：ページはプラットフォームごとの出所を示すが、mock が知りうる値ではない。
+
 <a id="mfunit-failed-test-cases"></a>
 ## Micro Focus：MFUnit の失敗したテスト ケースのレポート
 
