@@ -7,7 +7,7 @@ size: M
 estimate_h: 1.5
 actual_min: 22
 progress: 100
-state: review
+state: ready-to-merge
 worktree: ../koopa-rs-t0316-separator-operators
 branch: t0316-separator-operators
 depends: T0307, T0310 (all edit Cobol.kg)
@@ -46,3 +46,4 @@ The last two cases of the separator rule after T0017/T0307: a literal directly f
 - 2026-12-23 10:36 pm: from T0307 review: under DECIMAL-POINT IS COMMA, 1,5E+3,5 is not refused (CobolPreprocessing.kg:202 delimited only treats '.' ++ NUMBER as continuation). Include it.
 - 2026-12-23 11:21 pm: dispatched from main 281986121.
 - 2026-12-23 11:44 pm: 62107eb84 verified; golden corrected.tsv KP009 rule-stack text change accepted (position/validity/counts/hash unchanged). Review dispatched. Open items -> T0321.
+- 2026-12-23 11:51 pm: review pass (afb915ee4, 11:44-11:50, 6 min): no defects. Open points relayed to T0321. -> ready-to-merge, batch 223.

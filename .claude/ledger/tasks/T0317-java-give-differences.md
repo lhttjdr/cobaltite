@@ -21,10 +21,12 @@ updated: 2026-12-23
 T0299 found three places where Java's description `give` differs from the Rust interpreter (given.rs give_in): JUSTIFIED RIGHT is ignored; pointer and floating items accept text that Rust refuses; `rest = 'initialized'` does not zero numeric-edited items. Make Java do what Rust does, with cross-check tests (run vs Java) for each, citing the description-file docs/manual pages Rust's behaviour rests on. Docs en/zh/ja if java.md lists differences.
 
 ## Time
+- 2026-12-23 11:49 → (open) java-engineer
 
 ## Log
 
 - 2026-12-23 pm: created from T0299 Result.
+- 2026-12-23 11:49 java-engineer: started; scope = 3 brief items + 5 relayed notes (unknown-param msg/ExceptionInInitializerError, Å helper order, EXTERNAL unused, parm area 2+len, checkUnknown after T0315).
 
 ## Result
 
@@ -34,3 +36,4 @@ T0299 found three places where Java's description `give` differs from the Rust i
 - 2026-12-23 11:19 pm: from T0312: Java creates an EXTERNAL record only in programs that use it; check whether the interpreter creates it for unused declarations too (a later longer description would then fail there); make Java match, cross-check test.
 - 2026-12-23 11:26 pm: from T0299: Java parm area is the whole parameter, the interpreter gives only 2+length bytes (reading beyond fails there); make Java match.
 - 2026-12-23 11:48 pm: dispatched from main 17fa24f09.
+- 2026-12-23 11:48 pm: from T0315: Java Cobol.checkUnknown names the marked field (ORASTXTL) instead of the group being read (ORASTXT) and prefixes a file position; make it match the interpreter and take oraca_groups_with_orastxtc_not_known_8_22 off NOT_YET in java tests/sql.rs (after T0315 merges; branch from main then).

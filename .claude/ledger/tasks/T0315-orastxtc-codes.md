@@ -6,8 +6,8 @@ priority: high
 size: S
 estimate_h: 0.8
 actual_min: 23
-progress: 90
-state: review
+progress: 100
+state: ready-to-merge
 worktree: ../koopa-rs-t0315-orastxtc-codes
 branch: t0315-orastxtc-codes
 commits: [dc58df7c4, d5b1e6ccc]
@@ -57,3 +57,4 @@ Open:
 - 2026-12-23 11:21 pm: dispatched from main 281986121.
 - 2026-12-23 11:35 pm: dc58df7c4 verified; review dispatched; ORASFNMC follow-up T0319.
 - 2026-12-23 11:39 pm: review passed (~20 min); 3 small items sent back: Figure 8-3 page 8-20, compiled refusal test, group MOVE/DISPLAY test.
+- 2026-12-23 11:48 pm: d5b1e6ccc verified (3 items); ready-to-merge, batch 223. Java checkUnknown naming (group vs marked field) relayed to T0317.

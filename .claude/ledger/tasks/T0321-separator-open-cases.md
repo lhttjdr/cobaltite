@@ -29,3 +29,4 @@ Open cases left by T0316: (1) GC: cobc 3.2 rejects `COMPUTE A = 1+2` and `1 +2` 
 ## Result
 
 ## Notes for others
+- 2026-12-23 11:51 pm: relayed from T0316 review (tasks/T0316-*.md): (1) goesOnAfterQuote in CobolPreprocessing.kg:335: no test per value for - * / > right after a closing quote (`'A'-1`, `'A'*2`, `'A'>B`), and the (= %not =) exception looks unreachable: test or remove; (2) prefixed literals X'41'TO, N'A'TO lack own cases; (3) strict mode now also reports for ACU, RM, Fujitsu, Hitachi on MF + ISO 1989:1985 4.2.1 evidence only: find each vendor page or limit the report.

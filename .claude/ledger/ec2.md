@@ -6,12 +6,13 @@ your line is gone and `box.sh run 'pgrep -x cargo'` prints nothing. Lines older 
 stale: check with `pgrep` before trusting them.
 
 ## In use
-- T0237 procobol-engineer since 2026-12-23 11:44: cargo check + test interp/java sql, rules
 
 
 
 
 - T0314 java-engineer since 2026-12-23 11:32: cargo check, cargo test -p cobaltite-java, cli oracle (1521)
+- T0282 procobol-engineer since 2026-12-23 11:50: cargo check, cargo test -p cobaltite-description -p cobaltite-plsql -p cobaltite-interp (sql), cli oracle (1521, after T0314)
+- T0317 java-engineer since 2026-12-23 12:05: cargo test -p cobaltite-java (names, sql), cargo check
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
 
 
@@ -406,3 +407,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 11:43 T0316 used 12 (target/tmp removed; box left up, not mine to stop)
 - 2026-12-23 11:47 merge-222 (batch 222) used 20 (green, main 17fa24f09 pushed; box left up: T0237/T0314/T0315 in use)
 - 2026-12-23 11:48 T0315 used 15 (review fixes)
+- 2026-12-23 11:48 T0237 used 4

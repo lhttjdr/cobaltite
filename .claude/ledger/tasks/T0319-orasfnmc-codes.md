@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.5
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree: ../koopa-rs-t0319-orasfnmc
 branch: t0319-orasfnmc
 depends: T0315
@@ -21,6 +21,7 @@ updated: 2026-12-23
 After T0315, ORASTXTC holds the statement bytes; ORASFNMC (the file name) is still the first 70 bytes of UTF-8. Make it the bytes of the name in the source/NLS encoding as the manual describes, cut before a character, same in interpreter, native and Java; test with a Japanese file name citing the page; docs en/zh/ja.
 
 ## Time
+- 2026-12-23 11:49 → (open) procobol-engineer
 
 ## Log
 
@@ -29,3 +30,4 @@ After T0315, ORASTXTC holds the statement bytes; ORASFNMC (the file name) is sti
 ## Result
 
 ## Notes for others
+- 2026-12-23 11:48 pm: dispatched from t0315-orastxtc-codes d5b1e6ccc.
