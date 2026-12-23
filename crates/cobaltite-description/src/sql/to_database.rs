@@ -1033,7 +1033,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let mut out = Vec::new();
         for j in 1..=self.sqlda_room(d)? {
             let code = (self.sqlda_value(&d.kind.occurrence(j))? & 0x7FFF) as i32;
-            // BNDDVLN: the length of the buffer of the value (11-6).
+            // BNDDVLN: the length of the buffer of the value (11-6). A negative one never comes
+            // here: `oracle_values` (sql.rs), which reads the values of the SQLDA before any
+            // statement goes to the database, refuses it ("BNDDVLN(j) is n").
             let length = usize::try_from(self.sqlda_number(&d.vlen.occurrence(j))?).unwrap_or(0);
             out.push(sent_kind(code, length, &format!("the bind variable {j} of the SQLDA, of BNDDVTYP({j})"))?);
         }
