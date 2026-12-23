@@ -1858,11 +1858,11 @@ impl Dialect {
         if let Some(t) = tree {
             directives_in(t, &mut directives);
         }
-        let window1 = self.window1_ans85(tree, &directives);
+        let (window1, window1_set) = self.window1_directives(tree, &directives);
         let this = self.with_directives(directives);
         let all_words = Words::of(tree.into_iter().chain(apart));
         // The limits of the window syntax of ACUCOBOL-GT (BKUIUIWNSYS004, see crate::window1).
-        let window1 = window1.into_iter().chain(tree.filter(|_| self.name == "MF" && this.word_directives.window1).map(|t| crate::window1::objections(t, apart)).unwrap_or_default());
+        let window1 = window1.into_iter().chain(tree.filter(|_| self.name == "MF" && window1_set).map(|t| crate::window1::objections(t, apart)).unwrap_or_default());
         let window1 = window1.map(|(token, needs)| {
             let word = all_words.starting_with(&token);
             let say = format!("{}: {} with PREPROCESS\"window1\": {needs} ({}).", word.text(), self.full_title(), crate::window1::PAGE);
@@ -2076,29 +2076,32 @@ impl Dialect {
         syntax.chain(names).chain(freed).chain(dropped).chain(relative).chain(formats).chain(subscripts).chain(contextual).chain(right_names).chain(writes).chain(bare).chain(occurs).chain(iconed).chain(std_iconed).chain(pro_cobol).chain(open_esql).chain(window1).collect()
     }
 
-    /// Where Micro Focus first has both `PREPROCESS"window1"` and NOANS85, which a directive sets
-    /// explicitly or implicitly, as `DIALECT"OSVS"` does: the window syntax needs ANS85, which
-    /// "must not" be unset (BKUIUIWNSYS004). On the directive which makes it so, or on the first
-    /// word if the directives from outside the source do.
-    fn window1_ans85(&self, tree: Option<&Rc<Tree>>, directives: &[Rc<Tree>]) -> Option<(TokenRef, String)> {
+    /// What the directives, from outside the source and in it in their order, do to the window syntax of
+    /// Micro Focus: whether `PREPROCESS"window1"` holds at any point, so that its limits are checked
+    /// (BKUIUIWNSYS004, see crate::window1), and where both it and NOANS85 first hold, which a directive
+    /// sets explicitly or implicitly, as `DIALECT"OSVS"` does: the window syntax needs ANS85, which
+    /// "must not" be unset. That is put on the directive which makes it so, or on the first word if the
+    /// directives from outside the source do.
+    fn window1_directives(&self, tree: Option<&Rc<Tree>>, directives: &[Rc<Tree>]) -> (Option<(TokenRef, String)>, bool) {
         if self.name != "MF" {
-            return None;
+            return (None, false);
         }
         let both = |w: &WordDirectives| w.window1 && w.no_ans85;
-        let needs = "ANS85 must not be unset, explicitly or implicitly".to_string();
+        let needs = || "ANS85 must not be unset, explicitly or implicitly".to_string();
         let mut w = self.word_directives;
-        if both(&w) {
-            return tree.and_then(|t| t.start_token()).map(|t| (t, needs));
-        }
+        let mut set = w.window1;
+        let first_word = || tree.and_then(|t| t.tokens().into_iter().find(|t| t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.text().trim().is_empty()));
+        let mut found = both(&w).then(|| first_word().map(|t| (t, needs()))).flatten();
         for d in directives {
             let Some(text) = set_text(d) else { continue };
             let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
             w = w.set(&text);
-            if both(&w) {
-                return d.start_token().map(|t| (t, needs));
+            set |= w.window1;
+            if found.is_none() && both(&w) {
+                found = d.start_token().map(|t| (t, needs()));
             }
         }
-        None
+        (found, set)
     }
 
     /// What this dialect does not have of the syntax without text in a source without any token

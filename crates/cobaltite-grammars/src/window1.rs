@@ -10,10 +10,13 @@
 //! - "Alphanumeric literals must not be continued over the end of any line which includes a
 //!   windowing statement" ([`continued_literals`]).
 //! - "The windowing syntax is supported only for fixed format COBOL source" ([`not_fixed`]):
-//!   free and variable format are reported. "Column 73 must not be used ..., as this column is always
-//!   treated as being set to a space" asks nothing more of fixed format, where column 73 is in the
-//!   identification area anyway.
-//! - "You should not use COPY REPLACING or REPLACE statements" ([`replacing`]).
+//!   free and variable format are reported.
+//! - "Column 73 must not be used within source programs which use windowing syntax, as this column
+//!   is always treated as being set to a space character" ([`column_73`]): taken as it is written,
+//!   any character but a space from column 73 on is reported, sequence numbers in the identification
+//!   area too.
+//! - "You should not use COPY REPLACING or REPLACE statements" ([`replacing`]), with preprocessing or
+//!   without it.
 //! - "the ANS85 Compiler directive is implied. You must not unset this directive either explicitly
 //!   or implicitly": see `Dialect::check`, which follows the directives in their order.
 
@@ -118,17 +121,30 @@ fn not_fixed(tree: &Rc<Tree>) -> Option<(TokenRef, String)> {
     Some((t, format!("the window syntax is supported only in fixed format, not in {format} format")))
 }
 
-/// `COPY ... REPLACING` and `REPLACE` among what is parsed on its own.
-fn replacing(apart: &[Rc<Tree>]) -> Vec<(TokenRef, String)> {
-    let mut found = Vec::new();
-    for tree in apart {
+/// "Column 73 must not be used within source programs which use windowing syntax": any character
+/// but a space from column 73 on, in the identification area of fixed format, sequence numbers too.
+fn column_73(tree: &Rc<Tree>) -> Vec<(TokenRef, String)> {
+    let used = tree.tokens().into_iter().filter(|t| t.has_tag(Tag::IDENTIFICATION_AREA) && !t.text().trim().is_empty());
+    used.map(|t| (t, "column 73 and what follows must not be used, as column 73 is always taken as a space".to_string())).collect()
+}
+
+/// `COPY ... REPLACING` and `REPLACE`, in the program, where they stay without preprocessing, and
+/// among what is parsed on its own; each once.
+fn replacing(tree: &Rc<Tree>, apart: &[Rc<Tree>]) -> Vec<(TokenRef, String)> {
+    let mut found: Vec<(TokenRef, String)> = Vec::new();
+    for tree in std::iter::once(tree).chain(apart) {
         let mut statements = Vec::new();
         copy_and_replace(tree, &mut statements);
         for statement in statements {
-            if statement.is_node_named("replaceStatement") {
-                found.extend(statement.start_token().map(|t| (t, "REPLACE must not be used".to_string())));
-            } else if let Some(phrase) = first_named(&statement, "replacing") {
-                found.extend(phrase.start_token().map(|t| (t, "COPY REPLACING must not be used".to_string())));
+            let objection = if statement.is_node_named("replaceStatement") {
+                statement.start_token().map(|t| (t, "REPLACE must not be used".to_string()))
+            } else {
+                first_named(&statement, "replacing").and_then(|p| p.start_token()).map(|t| (t, "COPY REPLACING must not be used".to_string()))
+            };
+            let Some((token, say)) = objection else { continue };
+            let place = |t: &TokenRef| (t.start().resource().cloned(), t.start().position_in_file, t.start().linenumber);
+            if !found.iter().any(|(t, _)| place(t) == place(&token)) {
+                found.push((token, say));
             }
         }
     }
@@ -159,8 +175,9 @@ pub fn objections(tree: &Rc<Tree>, apart: &[Rc<Tree>]) -> Vec<(TokenRef, String)
     let mut statements = Vec::new();
     window_statements(tree, &mut statements);
     let mut found = not_fixed(tree).into_iter().collect::<Vec<_>>();
+    found.extend(column_73(tree));
     found.extend(not_alone(tree, &statements));
     found.extend(continued_literals(&statements));
-    found.extend(replacing(apart));
+    found.extend(replacing(tree, apart));
     found
 }

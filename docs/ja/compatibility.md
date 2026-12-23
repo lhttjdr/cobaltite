@@ -1255,13 +1255,14 @@ ACUCOBOL-GT のウィンドウ構文（Micro Focus では指令 `PREPROCESS"wind
 - `ON EXCEPTION` または `CRT STATUS` のある `BEFORE TIME`（時間切れでの終了が例外かどうか、どの状態になるか）、入力の記述にキーがあるときの `BEFORE TIME`、時間内に打たれた文字でないキー。
 - ウィンドウ構文の開始時と終了時に何が再表示されるか。これは `AUTOCLOSE` のためのものです。
 
-厳密モードは、ソースを読むときにウィンドウ構文の制限を検査します（BKUIUIWNSYS004、uiwnsy。テストは `crates/cobaltite-parser/tests/dialects.rs` の `micro_focus_window1_*_bkuiuiwnsys004`）：
+指令のどこかで `PREPROCESS"window1"` が成り立っていれば、厳密モードはソースを読むときにウィンドウ構文の制限を検査します（BKUIUIWNSYS004、uiwnsy。テストは `crates/cobaltite-parser/tests/dialects.rs` の `micro_focus_window1_*_bkuiuiwnsys004`）：
 
 - `DISPLAY WINDOW`、`DISPLAY BOX`、`DISPLAY LINE`、`CLOSE WINDOW`、`EXIT PROGRAM` はそれぞれ単独の行に置く：その文のどの行にも、ほかの文、段落名、その他のテキストを置けません。ページが "any line which includes a windowing statement" で継続されるリテラルに触れているので、複数行にわたってもかまいません。後ろの終止符はその他のテキストに数えません。
 - これらの文の行末を越えて英数字リテラルを継続しない。
-- 固定形式のみ：自由形式と可変形式は、最初の語で 1 回だけ報告します。"must not be used" とされるカラム 73 は、固定形式ではもともと識別領域です。
-- `COPY REPLACING` も `REPLACE` も使わない。
-- ANS85 は "is implied" で、設定解除してはいけません：`NOANS85`、または `DIALECT"OSVS"` のようにそれを設定する指令は、それとウィンドウ構文がともに成り立つようになった指令で報告します。
+- 固定形式のみ：自由形式と可変形式は、最初の語で 1 回だけ報告します。
+- カラム 73 は "must not be used"。書かれたとおりに扱い、カラム 73 以降の空白以外の文字はすべて報告します。識別領域の一連番号も同じです。
+- 前処理の有無にかかわらず、`COPY REPLACING` も `REPLACE` も使わない。
+- ANS85 は "is implied" で、設定解除してはいけません：`NOANS85`、または `DIALECT"OSVS"` のようにそれを設定する指令は、それとウィンドウ構文がともに成り立つようになった指令で報告します。ソースの外の指令が両方を設定するときは、最初の語で報告します。
 
 ### GnuCOBOL の画面
 

@@ -1255,13 +1255,14 @@ ACUCOBOL-GT 的窗口语法（Micro Focus 在设置指令 `PREPROCESS"window1"` 
 - 带 `ON EXCEPTION` 或 `CRT STATUS` 的 `BEFORE TIME`（超时结束是否算异常，给出什么状态）、输入描述中有按键时的 `BEFORE TIME`，以及时限内输入的不是字符的键。
 - 窗口语法开始和结束时重新显示什么，这是 `AUTOCLOSE` 的用途。
 
-严格模式在读入源代码时检查窗口语法的限制（BKUIUIWNSYS004，uiwnsy；测试为 `crates/cobaltite-parser/tests/dialects.rs` 中的 `micro_focus_window1_*_bkuiuiwnsys004`）：
+只要 `PREPROCESS"window1"` 在指令中的任何位置成立过，严格模式就在读入源代码时检查窗口语法的限制（BKUIUIWNSYS004，uiwnsy；测试为 `crates/cobaltite-parser/tests/dialects.rs` 中的 `micro_focus_window1_*_bkuiuiwnsys004`）：
 
 - `DISPLAY WINDOW`、`DISPLAY BOX`、`DISPLAY LINE`、`CLOSE WINDOW` 和 `EXIT PROGRAM` 各自单独占一行：它所在的任何一行上都没有别的语句、段落名或其他文本。它可以延续到多行，因为页面说到在 "any line which includes a windowing statement" 中续行的字面量；它后面的句点不算其他文本。
 - 这些语句的行末不能有续行的字母数字字面量。
-- 只限固定格式：自由格式和可变格式只报告一次，报告在其第一个单词上。"must not be used" 的第 73 列在固定格式中本来就属于标识区。
-- 没有 `COPY REPLACING`，也没有 `REPLACE`。
-- ANS85 "is implied"，不得取消：`NOANS85`，或像 `DIALECT"OSVS"` 那样设置它的指令，报告在使它与窗口语法同时成立的那条指令上。
+- 只限固定格式：自由格式和可变格式只报告一次，报告在其第一个单词上。
+- 第 73 列 "must not be used"，按字面理解：从第 73 列起任何非空格字符都会报告，标识区中的序号也一样。
+- 没有 `COPY REPLACING`，也没有 `REPLACE`，无论是否进行预处理。
+- ANS85 "is implied"，不得取消：`NOANS85`，或像 `DIALECT"OSVS"` 那样设置它的指令，报告在使它与窗口语法同时成立的那条指令上；源代码外部的指令同时设置两者时，报告在第一个单词上。
 
 ### GnuCOBOL 的屏幕
 
