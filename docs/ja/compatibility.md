@@ -3246,7 +3246,7 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
 - `TRUNC(OPT)` は `TRUNC(STD)` と同じですが、`open` という印が付きます：数値が PICTURE に収まる場合にだけ、結果は確実です。
 - `ARITH(EXTEND)` は 31 桁で計算します。浮動小数点は、`ARITH(COMPAT)` と同じく計算される場合（下記）を除き、これがあると拒否されます。正確でないべき乗も同様です。`INTDATE(LILIAN)` と一緒の `COMBINED-DATETIME` も同様です。
 - `cobaltite java` は `ARITH(EXTEND)` と `DISPSIGN(SEP)` を拒否します。
-- `cobaltite java` は `SSRANGE(ZLEN)` での部分参照を、部分を読む場所と部分へ転記する場所では、インタープリターと同じく実行します（両者を比べる cobaltite-java のテスト `ibm_parts_of_length_0`）。`OCCURS DEPENDING ON` で大きさが変わる集団項目の中と、部分を領域として渡す場所（`CALL` など）では拒否します。
+- `cobaltite java` は `SSRANGE(ZLEN)` での部分参照を、部分を読む場所と部分へ転記する場所では、インタープリターと同じく実行します（両者を比べる cobaltite-java のテスト `ibm_parts_of_length_0`）。`OCCURS DEPENDING ON` で大きさが変わる集団項目の中と、`CALL` の引数（BY REFERENCE でも BY CONTENT でも）では拒否します。Micro Focus の `SSRANGE"3"` も同じで、このテストはそれも確かめます。
 - `SSRANGE(ZLEN)` では、プログラムの実行時に部分参照の長さが 0 になることがあります（6.4 の Programming Guide の "SSRANGE"）。開始位置は依然として項目の中でなければなりません。そのような部分は 0 文字の項目であり、文はそれを任意の大きさの項目についての規則で扱います：そこからの `MOVE` は転記先を空白で、転記先が数値であればゼロで埋め、そこへの `MOVE` は何も変えず、比較ではそれを空白とみなし、`DISPLAY`、`STRING`、`INSPECT` はその中に何も見つけません。長さとしての定数 0 は、Language Reference が正の長さを求めているので、いずれにせよ誤りです。それ以外の場合、長さは 1 以上でなければならず、そうでなければプログラムはエラーで終了します。`ABD` と `MSG` は検査が失敗したときに何が起こるかを示すだけで、ここではどちらの場合もエラーです。
 - IBM の既定である `NODYNAM` では、定数による `CALL` はそのプログラムを呼び出し側のプログラムの一部にし、`CANCEL` はそれに何もしません。そのように呼び出され、さらに項目による `CALL` や `DYNAM` で動的にも呼び出されるプログラムは二つ存在することになり、そうなった時点で拒否されます。プログラムのアドレスへの `SET` も、同じ方法でプログラムを見つけます。
 - IBM の既定である `PGMNAME(COMPAT)` では、他のプログラムに含まれないプログラムの名前はそのモジュールの名前です：大文字にし、8 文字で切り、ハイフンごとに `0` にし、先頭が英字でなければ英字にします。`PGMNAME(LONGUPPER)` は切らず、`PGMNAME(LONGMIXED)` は定数から書かれたとおりに取ります：そこでは語である `PROGRAM-ID` は拒否されます。動的な呼び出しと `CANCEL` は、オプションにかかわらず、そのようなプログラムをモジュールの名前で見つけます。他のプログラムに含まれるプログラムの名前は大文字だけです。
@@ -3258,7 +3258,7 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
   - 同じデータの型の規則で、ゾーン 10 進またはパック 10 進の数値に対する `ABD` 付きの `NUMCHECK` も拒否します。そのような無効な数値はここでもプログラムを終了させます（上述の規則 `run.invalid-zoned`）が、終了するのはその値が読まれる場所で、`NUMCHECK` が検査する場所ではありません：各文の前に各送出し側項目を検査し、`ALPHNUM` では数値へ転記される英数字の送出し側項目も検査し、`LAX` では一部の値を有効とみなします（6.4 の Programming Guide の "NUMCHECK"、SC27-8714-03、388-390 ページ）。
   - `MSG` 付きの `NUMCHECK` は効果がありません。メッセージを加えるだけだからです。
 - コンパイラーが `NUMCHECK` のどの検査を取り除くかも、マニュアルは示していません。そのため、そのようなデータを持つプログラムが実行時に終わるかどうかは、どのページにも書かれていない解析しだいです。2 進項目でも、ゾーン 10 進やパック 10 進の項目でも同じです。
-  - 6.3 からは、コンパイル時に見つかった無効なデータはエラー・レベルのメッセージになり、"and the check is removed" です。`MSG` でも `ABD` でも同じです（6.4 の Migration Guide、GC27-8715-03、lviii、172 ページ）。
+  - 6.3 からは、コンパイル時に見つかった無効なデータはエラー・レベルのメッセージになり、"and the check is removed" です。`MSG` でも `ABD` でも同じです（6.4 の Migration Guide、GC27-8715-03、xl、172 ページ）。
   - "There may be fewer messages at higher OPT levels"（6.4 の Programming Guide、389 ページ）。
   - 調べた記録は [evidence.md](evidence.md#ibm-numcheck-arith-extend-gnucobol-callfh-remove) にあります。
 - `ARITH(EXTEND)` では、受け取り側とオペランドがすべて `COMP-1` か `COMP-2` の項目で、乗算とべき乗のない算術文を実行します。`ARITH(COMPAT)` と同じく単精度か倍精度で計算されるからです（6.4 の Programming Guide の "Floating-point data and intermediate results"、SC27-8714-03、800 ページ）。

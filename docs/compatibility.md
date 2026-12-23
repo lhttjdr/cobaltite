@@ -4751,7 +4751,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
 - `ARITH(EXTEND)` computes with 31 digits. Floating point is refused with it, but where it is computed as with `ARITH(COMPAT)` (see below), and so are powers which are not exact. So is
   `COMBINED-DATETIME` with `INTDATE(LILIAN)`.
 - `cobaltite java` refuses `ARITH(EXTEND)` and `DISPSIGN(SEP)`.
-- `cobaltite java` executes reference modification with `SSRANGE(ZLEN)` as the interpreter does where the part is read or moved to (test `ibm_parts_of_length_0` of cobaltite-java, which compares both). It refuses such a part in a group whose size varies with `OCCURS DEPENDING ON` and where the part is passed as an area, as to `CALL`.
+- `cobaltite java` executes reference modification with `SSRANGE(ZLEN)` as the interpreter does where the part is read or moved to (test `ibm_parts_of_length_0` of cobaltite-java, which compares both). It refuses such a part in a group whose size varies with `OCCURS DEPENDING ON` and as an argument of `CALL`, by reference or by content. The same holds for `SSRANGE"3"` of Micro Focus, which the test checks too.
 - With `SSRANGE(ZLEN)` reference modification can have the length 0 when the program is executed ("SSRANGE" in
   the Programming Guide of 6.4). Its start still has to be within the item. Such a part is an item of no characters,
   which statements treat by their rules for items of any size: `MOVE` from it fills the target with spaces, or with
@@ -4802,7 +4802,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   item, alphanumeric senders moved to numbers with `ALPHNUM`, and with `LAX` some values count as valid ("NUMCHECK" in the
   Programming Guide of 6.4, SC27-8714-03, pp. 388-390). `NUMCHECK` with `MSG` has no effect, as it only adds a message.
 - Nor do the manuals tell which checks of `NUMCHECK` the compiler removes. So whether a program with such data ends at run time depends on an analysis which no page describes, for binary items and for zoned or packed ones alike.
-  - From 6.3 on, invalid data found at compile time gives an error-level message "and the check is removed", with `MSG` or `ABD` (Migration Guide of 6.4, GC27-8715-03, pp. lviii, 172).
+  - From 6.3 on, invalid data found at compile time gives an error-level message "and the check is removed", with `MSG` or `ABD` (Migration Guide of 6.4, GC27-8715-03, pp. xl, 172).
   - "There may be fewer messages at higher OPT levels" (Programming Guide of 6.4, p. 389).
   - The search is recorded in [evidence.md](evidence.md#ibm-numcheck-arith-extend-gnucobol-callfh-remove).
 - With `ARITH(EXTEND)` an arithmetic statement is executed whose receivers and operands are all `COMP-1` or `COMP-2` items, without multiplication or exponentiation. It is computed in single or long precision, as with `ARITH(COMPAT)` ("Floating-point data and intermediate results" in the Programming Guide of 6.4, SC27-8714-03, p. 800).

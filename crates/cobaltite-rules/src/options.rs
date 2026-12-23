@@ -2067,12 +2067,12 @@ fn numcheck_ends(arguments: &[String]) -> (bool, bool) {
 /// with code "similar to ON SIZE ERROR", not COMP-5 ones ("NUMCHECK" in the Programming Guide of 6.4, SC27-8714-03,
 /// pp. 388-392), but no page tells whether a subscript, an operand of DISPLAY or of a comparison is such an item,
 /// and checks which the compiler finds at compile time are removed, "regardless of whether NUMCHECK(MSG) or
-/// NUMCHECK(ABD) is in effect" (Migration Guide of 6.4, GC27-8715-03, pp. lviii, 172), which ones the manuals do
+/// NUMCHECK(ABD) is in effect" (Migration Guide of 6.4, GC27-8715-03, pp. xl, 172), which ones the manuals do
 /// not tell. The search is in docs/evidence.md.
 const NUMCHECK_BINARY: &str = "as the manual does not tell which uses of binary items it checks: \"sending data items\", but not \
                                whether a subscript or an operand of DISPLAY or of a comparison is one, nor which checks the compiler \
                                removes as it finds them at compile time, with MSG or ABD (Enterprise COBOL 6.4 Programming Guide, \
-                               SC27-8714-03, pp. 388-392; Migration Guide, GC27-8715-03, pp. lviii, 172; see docs/evidence.md)";
+                               SC27-8714-03, pp. 388-392; Migration Guide, GC27-8715-03, pp. xl, 172; see docs/evidence.md)";
 
 /// Why NUMCHECK with ABD for zoned or packed numbers is refused. Such a number which is not valid ends the
 /// program here too (`run.invalid-zoned = "error"` of IBM), but where its value is read, which is not where
@@ -2084,7 +2084,7 @@ const NUMCHECK_ZONED: &str = "as a zoned or packed number which is not valid end
                               not where NUMCHECK checks it: before each statement for each sending item, with ALPHNUM and \
                               LAX as the Enterprise COBOL 6.4 Programming Guide tells (SC27-8714-03, pp. 388-390), and the \
                               manuals do not tell which checks the compiler removes as it finds them at compile time, with MSG \
-                              or ABD (Migration Guide, GC27-8715-03, pp. lviii, 172; see docs/evidence.md)";
+                              or ABD (Migration Guide, GC27-8715-03, pp. xl, 172; see docs/evidence.md)";
 
 /// [IBM] CURRENCY(literal) ("CURRENCY" in the Programming Guide of 6.4, SC27-8714-03, p. 358): "a valid COBOL
 /// alphanumeric literal (optionally a hexadecimal literal) that represents a single character", delimited "with
@@ -4250,7 +4250,7 @@ mod tests {
         for wrong in ["NUMCHECK(ABD)", "NC(BIN(NOTRUNCBIN),ABD)", "NUMCHECK(ZON,PAC,ABD)", "NC(MSG,ABD)"] {
             let all = refusals(Dialect::Ibm, Line::Process(wrong.into()), Place::BeforeAll);
             assert_eq!(all, [format!("not supported: the option {wrong}, {NUMCHECK_BINARY}")]);
-            assert!(all[0].contains("SC27-8714-03, pp. 388-392") && all[0].contains("GC27-8715-03, pp. lviii, 172"), "{all:?}");
+            assert!(all[0].contains("SC27-8714-03, pp. 388-392") && all[0].contains("GC27-8715-03, pp. xl, 172"), "{all:?}");
         }
         for wrong in ["NUMCHECK(ZON,ABD)", "NC(PAC,ABD)", "NC(ZON(LAX),PAC,NOBIN,ABD)", "NC(NOZON,BIN,ABD,NOBIN)"] {
             let all = refusals(Dialect::Ibm, Line::Process(wrong.into()), Place::BeforeAll);

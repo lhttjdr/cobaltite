@@ -133,7 +133,7 @@ fn ibm_extended_floats_sc27_8714_03_p800() {
     for (procedure, what) in [
         ("MULTIPLY F BY G", "computing with F with ARITH(EXTEND)"),
         ("COMPUTE H = F * G", "computing with F with ARITH(EXTEND)"),
-        ("COMPUTE H = F ** 2", "computing with F with ARITH(EXTEND)"),
+        ("COMPUTE H = F ** 2", "an exponentiation in floating point with ARITH(EXTEND)"),
         ("ADD 1 TO F", "computing with F with ARITH(EXTEND)"),
         ("COMPUTE N = F + G", "computing with F with ARITH(EXTEND)"),
         ("ADD F TO N", "computing with F with ARITH(EXTEND)"),
@@ -141,9 +141,25 @@ fn ibm_extended_floats_sc27_8714_03_p800() {
         ("ADD F TO G ON SIZE ERROR ADD N TO F END-ADD", "computing with F with ARITH(EXTEND)"),
         ("IF N > 1.5E0 DISPLAY N END-IF", "comparing in floating point with ARITH(EXTEND)"),
         ("IF F > G DISPLAY N END-IF", "computing with F with ARITH(EXTEND)"),
+        // "floating-point exponentiations are always evaluated using extended-precision" (p. 800), also by 1.
+        ("COMPUTE H = F ** 1 + G", "an exponentiation in floating point with ARITH(EXTEND)"),
+        ("COMPUTE H = G - F ** 2", "an exponentiation in floating point with ARITH(EXTEND)"),
     ] {
         let errors = wrong(procedure);
-        assert!(errors.len() == 1 && errors[0].contains(what) && errors[0].contains("SC27-8714-03, pp. 794-800"), "{procedure}: {errors:?}");
+        assert!(errors.len() == 1 && errors[0].contains(what) && errors[0].contains("SC27-8714-03, p"), "{procedure}: {errors:?}");
+    }
+}
+
+/// ARITHMETIC"ENTCOBOL" and "OS390" of Micro Focus have the arithmetic of ARITH(EXTEND) (HRLHLPDF603S005), but no
+/// page of Micro Focus tells how they compute in floating point, so p. 800 of the Programming Guide of IBM does not
+/// make COMP-1 and COMP-2 statements run there: they stay refused, as before.
+#[test]
+fn mf_entcobol_floats_hrlhlpdf603s005() {
+    let data = "01 F COMP-2 VALUE 1.25E0.\n01 G COMP-2 VALUE 1.05E1.";
+    for set in ["      $SET ARITHMETIC\"ENTCOBOL\"", "      $SET ARITHMETIC\"OS390\""] {
+        let source = format!("{set}\n{}", program("T", data, "ADD F TO G DISPLAY G"));
+        let errors = lowered(MF, &source).map(|_| ()).unwrap_err();
+        assert!(errors.len() == 1 && errors[0].contains("not supported: computing with F"), "{set}: {errors:?}");
     }
 }
 
@@ -292,11 +308,11 @@ fn ibm_parts_of_length_0() {
 #[test]
 fn refused_options() {
     let t = program("T", "01 N PIC 9.", "DISPLAY N");
-    // Enterprise COBOL 6.4 Programming Guide, SC27-8714-03, pp. 388-392; Migration Guide, GC27-8715-03, pp. lviii, 172.
+    // Enterprise COBOL 6.4 Programming Guide, SC27-8714-03, pp. 388-392; Migration Guide, GC27-8715-03, pp. xl, 172.
     let errors = lowered(IBM, &format!("       CBL LIST,NUMCHECK(BIN,ABD),FOO(1)\n{t}")).map(|_| ()).unwrap_err();
     assert_eq!(errors.len(), 2, "{errors:?}");
     let binary = "1:not supported: the option NUMCHECK(BIN,ABD), as the manual does not tell which uses of binary items it checks";
-    assert!(errors[0].starts_with(binary) && errors[0].contains("GC27-8715-03, pp. lviii, 172"), "{errors:?}");
+    assert!(errors[0].starts_with(binary) && errors[0].contains("GC27-8715-03, pp. xl, 172"), "{errors:?}");
     assert_eq!(errors[1], "1:there is no option FOO(1)");
     // It is for nothing, but would be if a program was added.
     refused(IBM, &format!("{t}       CBL EXIT(INEXIT(X))\n"), &["10:not supported: the option EXIT(INEXIT(X)), which cannot be in the source"]);

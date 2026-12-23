@@ -773,6 +773,13 @@ impl Lowerer<'_> {
         crate::os_vs::shape(e, &s).or_else(|why| error(node, format!("not supported: {why}")))
     }
 
+    /// IBM with ARITH(EXTEND): `run.arithmetic = "limited-31"` with the syntax of IBM. ARITHMETIC"ENTCOBOL" and "OS390" of
+    /// Micro Focus set the same arithmetic, but no page of Micro Focus tells how it computes in floating point then
+    /// (HRLHLPDF603S005), so what p. 800 of the Programming Guide of 6.4 allows is for IBM only.
+    pub(crate) fn ibm_arith_extend(&self) -> bool {
+        self.rules.precision == Precision::Limited31 && self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("IBM")
+    }
+
     /// See [`number_of`].
     pub fn number_of(&self, value: Value, node: &Tree) -> Result<Expression> {
         // In an arithmetic statement with ARITH(EXTEND), `extended_floats` of statements.rs decides.
@@ -853,6 +860,11 @@ impl Lowerer<'_> {
                        is no product of the base with itself");
         }
         let is_extended = self.rules.precision == Precision::Limited31;
+        // "In extended mode, floating-point exponentiations are always evaluated using extended-precision floating-point
+        // arithmetic" (Programming Guide of 6.4, SC27-8714-03, p. 800), also F ** 1, checked before it is folded.
+        if self.ibm_arith_extend() && (base.is_float() || exponent.is_float()) {
+            return no("an exponentiation in floating point with ARITH(EXTEND), which is always evaluated in extended-precision floating point (Enterprise COBOL 6.4 Programming Guide, SC27-8714-03, p. 800)");
+        }
         if is_extended && integer.is_none() {
             return no("an exponent which is not an integer literal with ARITH(EXTEND), as it is computed in floating point");
         }

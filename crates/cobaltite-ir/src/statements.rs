@@ -484,7 +484,7 @@ impl Lowerer<'_> {
             "acceptStatement" => self.accept(&s, context),
             "addStatement" | "subtractStatement" | "multiplyStatement" | "divideStatement" | "computeStatement" => {
                 self.rounds_all.set(self.program.settings.rounds_after_floating && has_floating_literal(&s));
-                self.floats_by_statement.set(self.rules.precision == cobaltite_rules::Precision::Limited31);
+                self.floats_by_statement.set(self.ibm_arith_extend());
                 let lowered = match s.name().unwrap_or_default() {
                     "addStatement" => self.add_statement(&s, context),
                     "subtractStatement" => self.subtract(&s, context),
@@ -1549,7 +1549,7 @@ impl Lowerer<'_> {
 
     /// `continues`: see [`Operation::Compute`].
     fn compute_for(&mut self, s: &Rc<Tree>, mut value: Expression, targets: Vec<Target>, update: Update, continues: bool) -> Result<()> {
-        if self.rules.precision == cobaltite_rules::Precision::Limited31 {
+        if self.ibm_arith_extend() {
             extended_floats(s, &value, &targets, update)?;
         }
         let receivers: Vec<_> = targets.iter().map(Target::receiver).collect();

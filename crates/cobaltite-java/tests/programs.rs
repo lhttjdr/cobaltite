@@ -578,6 +578,18 @@ fn ibm_parts_of_length_0() {
         vec![source("ZLEN4", data, "DISPLAY 'BEFORE' DISPLAY X(2:L).")],
     ];
     check_groups_by("zero-length", &groups, &[], Dialect::Ibm);
+    // SSRANGE"3" of Micro Focus (HRCDRHCDIR6Q) gives parts the same rule.
+    let mf = [format!("$SET SSRANGE\"3\"\n{}", source("ZLENMF1", data, procedure)), format!("$SET SSRANGE\"3\"\n{}", source("ZLENMF2", data, "MOVE 6 TO P DISPLAY 'BEFORE' DISPLAY X(P:L)."))];
+    check_groups_by("zero-length-mf", &[vec![mf[0].clone()], vec![mf[1].clone()]], &[], Dialect::MicroFocus);
+    assert_eq!(interpreted_by(&[mf[0].clone()], Dialect::MicroFocus), interpreted_by(&groups[0], Dialect::Ibm));
+    // Not yet passed to CALL, BY REFERENCE or BY CONTENT.
+    let sub = source("ZSUB", "LINKAGE SECTION.\n01 A PIC X(5).", "DISPLAY 'IN'.").replace("PROCEDURE DIVISION.", "PROCEDURE DIVISION USING A.");
+    let sub = sub.replace("WORKING-STORAGE SECTION.\nLINKAGE SECTION.", "LINKAGE SECTION.");
+    for how in ["", "BY CONTENT "] {
+        let main = format!("       CBL SSRANGE(ZLEN)\n{}", source("ZMAIN", data, &format!("CALL 'ZSUB' USING {how}X(2:L).")));
+        let errors = common::translated_together(&[main, sub.clone()], Dialect::Ibm).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("CALL with a part of X") && e.contains("whose length can be 0 at run time")), "{how}: {errors:?}");
+    }
     assert_eq!(interpreted_by(&groups[0], Dialect::Ibm), "[]\n[   ]\nABCDE\nSPACES\nLESS\n000\nABC*** 4\n0\n[]\n[BC]\nABCQR\n");
     for g in &groups[1..] {
         assert_eq!(interpreted_by(g, Dialect::Ibm), "BEFORE\nFAILED");

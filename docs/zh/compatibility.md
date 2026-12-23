@@ -3235,7 +3235,7 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
 - `TRUNC(OPT)` 与 `TRUNC(STD)` 相同，但标记为 `open`：只有在数字能放进其 PICTURE 时结果才是确定的。
 - `ARITH(EXTEND)` 以 31 位数字计算。浮点在该选项下会被拒绝，但按 `ARITH(COMPAT)` 方式计算之处除外（见下文）；不精确的乘方也会被拒绝。`COMBINED-DATETIME` 与 `INTDATE(LILIAN)` 一起使用时也会被拒绝。
 - `cobaltite java` 拒绝 `ARITH(EXTEND)` 和 `DISPSIGN(SEP)`。
-- `cobaltite java` 在读取或移入部分之处，与解释器一样执行 `SSRANGE(ZLEN)` 下的引用修饰（cobaltite-java 的测试 `ibm_parts_of_length_0` 比较两者）。在大小随 `OCCURS DEPENDING ON` 变化的组中，以及部分作为区域传递之处（如传给 `CALL`），它拒绝这样的部分。
+- `cobaltite java` 在读取或移入部分之处，与解释器一样执行 `SSRANGE(ZLEN)` 下的引用修饰（cobaltite-java 的测试 `ibm_parts_of_length_0` 比较两者）。在大小随 `OCCURS DEPENDING ON` 变化的组中，以及作为 `CALL` 的实参（BY REFERENCE 或 BY CONTENT）时，它拒绝这样的部分。Micro Focus 的 `SSRANGE"3"` 也是如此，该测试也检查它。
 - 在 `SSRANGE(ZLEN)` 下，程序执行时引用修饰的长度可以为 0（6.4 版 Programming Guide 中的 "SSRANGE"）。其起始位置仍须在数据项内。这样的部分是一个零字符的数据项，各语句按其适用于任意大小数据项的规则处理它：从它 `MOVE` 时用空格填充目标（目标为数字时用零），向它 `MOVE` 不改变任何东西，比较时将其视为空格，`DISPLAY`、`STRING` 和 `INSPECT` 在其中找不到任何东西。字面量 0 作为长度无论如何都是错误的，因为 Language Reference 要求长度为正。否则长度必须至少为 1，不是时程序出错终止。`ABD` 和 `MSG` 只决定检查失败时发生什么，而在这里无论哪种情况都是错误。
 - 在 `NODYNAM`（IBM 的默认值）下，用字面量 `CALL` 会使被调程序成为调用程序的一部分，`CANCEL` 对它不起作用。一个既以这种方式调用、又被动态调用（通过用数据项 `CALL` 或通过 `DYNAM`）的程序将会存在两份，在这种情况发生时会被拒绝。`SET` 为程序地址时，以同样方式查找程序。
 - 在 `PGMNAME(COMPAT)`（IBM 的默认值）下，不在其他程序之中的程序的名称就是其模块的名称：大写，截取前 8 个字符，每个连字符变为 `0`，首字符不是字母时变为一个字母。`PGMNAME(LONGUPPER)` 不截断，`PGMNAME(LONGMIXED)` 按原样取自字面量：此时作为单词的 `PROGRAM-ID` 会被拒绝。无论该选项如何，动态调用和 `CANCEL` 都按模块名查找这样的程序。其他程序之中的程序的名称只用大写。
@@ -3245,7 +3245,7 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
 - `VLR` 用于长度不同的顺序文件、相对文件或索引文件的记录。在 `VLR(STANDARD)`（默认值）下，对于比程序的记录短或长的记录，`READ` 将 `FILE STATUS` 设为 04。在 `VLR(COMPAT)` 下，如果记录不符合 `RECORD VARYING FROM … TO …`，或在该子句未作说明时不符合程序的记录，则设为 04。这就是 6.4 版 Programming Guide 中 "VLR" 的表格。它也适用于相对文件和索引文件，因为 6.4 版 Language Reference 对每个 `READ` 都有这一规定（"READ statement notes"，以及 "File status key" 中的 04），6.4 版 Migration Guide 的表 11 对 VSAM 文件也给出 04。记录比记录区长的相对文件或索引文件在这里无法打开（39），因此记录永远不会被截断；手册对此没有更多说明。记录长度单一、每条记录前不带长度的顺序文件，仍然只对不完整的最后一条记录给出 04。
 - 被拒绝的是 `NUMCHECK` 在针对二进制数据项时带 `ABD`：带 `BIN`、不带任何数据类型，或带多个类型而既无 `BIN` 也无 `NOBIN`，对这些情况 6.4 版 Programming Guide 中的 "NUMCHECK" 没有说明。二进制数据项（但不是 `COMP-5`）的数值位数多于其 PICTURE 时，在其作为发送项使用之处会使程序终止。手册没有说明是哪些用法：6.4 版 Language Reference 只说 2002 年标准定义了这些术语。没有说明的是：二进制数据项作为下标、在引用修饰中、作为 `OCCURS DEPENDING ON` 的对象、作为 `CALL` 的实参（那里的 "Restriction" 对 `BY REFERENCE` 只提到 `ZON` 和 `PAC`），或在 `PERFORM … TIMES` 和 `VARYING`、`SET`、`SEARCH` 和 `GO TO … DEPENDING ON` 中时是否被检查。在大型机不检查的某些地方进行检查，或者反之，会使程序在本应继续执行之处终止，或者反之。按同样的数据类型规则，针对区位十进制数或压缩十进制数带 `ABD` 的 `NUMCHECK` 也被拒绝。这样的无效数字在这里同样会使程序终止（上文的规则 `run.invalid-zoned`），但终止于读取其值之处，而不是 `NUMCHECK` 检查它之处：在每条语句之前检查每个发送项，带 `ALPHNUM` 时也检查移入数字的字母数字发送项，带 `LAX` 时某些值算作有效（6.4 版 Programming Guide 中的 "NUMCHECK"，SC27-8714-03，第 388-390 页）。`NUMCHECK` 带 `MSG` 时不起作用，因为它只增加一条消息。
 - 手册也没有说明编译器会去掉 `NUMCHECK` 的哪些检查。因此，带这类数据的程序在运行时是否终止，取决于没有任何页面描述的分析，二进制数据项与区位或压缩十进制数据项都是如此。
-  - 从 6.3 起，编译时发现的无效数据会给出错误级消息，"and the check is removed"，无论 `MSG` 还是 `ABD`（6.4 版 Migration Guide，GC27-8715-03，第 lviii、172 页）。
+  - 从 6.3 起，编译时发现的无效数据会给出错误级消息，"and the check is removed"，无论 `MSG` 还是 `ABD`（6.4 版 Migration Guide，GC27-8715-03，第 xl、172 页）。
   - "There may be fewer messages at higher OPT levels"（6.4 版 Programming Guide，第 389 页）。
   - 检索记录见 [evidence.md](evidence.md#ibm-numcheck-arith-extend-gnucobol-callfh-remove)。
 - 在 `ARITH(EXTEND)` 下，接收项和操作数全部为 `COMP-1` 或 `COMP-2` 数据项、且没有乘法和乘方的算术语句会被执行。它以单精度或长精度计算，与 `ARITH(COMPAT)` 相同（6.4 版 Programming Guide 中的 "Floating-point data and intermediate results"，SC27-8714-03，第 800 页）。
