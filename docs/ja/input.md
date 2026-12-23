@@ -1674,7 +1674,7 @@ PROXY_USER = false        # false は NULL
 - `DBMAN=ODBC`、`NOAUTOCOMMIT`、`STMTCACHE`、`PREFETCH`、`CONNECTIONPOOL`、`THREAD`（スレッドは 1 つ）、トレース（`CTRACE`、`HSFTRACE`、`ODBCTRACE`、`TRACELEVEL`）。
 - コンパイルのためだけのもの：`CHECK`、`FIPSFLAG`、`DB`、`PASS`、それにプリコンパイラが SQLDA をホスト変数とみなさないようにするだけの `USER-SQLDA`（GUID-80529280）。
 - `PICXBINDING`。`PIC X` のホスト変数が送るものの末尾の空白か、空白だけのものに空の文字列を送るかを変えるだけで、答えはこれらを区別しないからです（Oracle がそれを NULL として保存するのはデータベースの動作です）。ただし `ALLOWNULLCHAR` があるときは `PICXBINDING=DEFAULT` だけを受け付けます（GUID-B62C5427）。
-- OpenESQL 自身が付ける `FOR READ ONLY` を残すか除くかだけの `TARGETDB`（HRDBRHSQLO12）。
+- `TARGETDB`。プログラムが得るものについては、OpenESQL 自身が付ける `FOR READ ONLY` を残すか除くかだけです（HRDBRHSQLO12）。ほかのどのオプションを受け付けるかも決めます。`BEHAVIOR` の前には `DB2` か `ORACLE` が要り、`ORACLE` は `UPD_CURSOR=DYNAMIC` と併用できません（下の拒否を参照）。`MSSQLSERVER`、`PGSQL`、`PGSQLAWS` は拒否します。
 - ODBC に渡す数値の文字列の小数点である `DECDEL`（答えは数値を値で比べるため。HRDBRHSQLO0I）。
 - プリコンパイラが COBES0125 と COBES0112 を報告するかを決めるだけの `ARRAYCHECK` と `NOARRAYCHECK`。表でないホスト変数にインジケーターの表を使うと、プリコンパイラはこれらを誤って出すことがあります（GUID-3970CF2B、GUID-5C18BD3D、HRDBRHSQLE0L）。そのとき集団項目は、BKDBDBEDB2S011 のとおり順にインジケーターを得ます。
 
@@ -1683,6 +1683,9 @@ PROXY_USER = false        # false は NULL
 - `DBMAN=JDBC`。JVM COBOL 用だからです。
 - `NIST`。ページが ANSI 92 エントリ レベルの NIST 解釈に従うことしか述べていないからです（HRDBRHSQLO0R。Server Express 4.0 SP2 も同じで、2026-12-17 の検索でも Visual COBOL 2.3 から 5.0 のページにそれ以上の記述はありませんでした）。
 - `TARGETDB=MSSQLSERVER`。そのとき既定の `BEHAVIOR=OPTIMIZED` で `AUTOFETCH` が有効になり、そのページは `OPEN` のエラーが次の `FETCH` まで延期されることを、一か所では UNIX だけとし、もう一か所ではそう限っていないからです（HRDBRHSQLO07）。
+- 前に `DB2`、`ORACLE` または `MSSQLSERVER` の `TARGETDB` がない `BEHAVIOR`。エラーです（COBES0201、GUID-34A47026）。
+- `TARGETDB=ORACLE` と `UPD_CURSOR=DYNAMIC` の組み合わせ（順序は問いません）。エラーです（COBES0208、GUID-BE5DA735）。
+- Visual COBOL 12.0 が加えた `TARGETDB=PGSQL` と `TARGETDB=PGSQLAWS`（qqt1742952490982）。ここの規則はそれらのない 11.0 に従うためです。
 - `ODBCV3`。SQLCODE と SQLSTATE が変わることがあるとページが述べながらどれが変わるかを述べておらず、OpenESQL 自身は `02000`、`21000`、`24000` を返し、`ANSI92ENTRY` のページでは `ODBCV3` がその `24000` の 1 つを `07005` に変えるからです（HRDBRHSQLO0U、HRDBRHSQLO05）。
 
 ほかのオプションは後述の `ERRORMAP` の後にあります。
