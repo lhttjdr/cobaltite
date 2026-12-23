@@ -27,6 +27,10 @@ const NOT_YET: &[(&str, &str)] = &[
         "sqlrowidget_in_the_default_context_of_pro_cobol",
         "CALL \"SQLROWIDGET\" for the default runtime context, 0 BY VALUE or OMITTED (G 10.2, 4-27): the translation refuses CALL with OMITTED, and `CobolSql.sqllib` is not told how an argument is passed",
     ),
+    (
+        "gen_sqlca_of_open_esql_guid_f3afccf2",
+        "the SQLCA which GEN-SQLCA of OpenESQL adds (GUID-F3AFCCF2) is storage of the program without items, which the lowering gives as places of its own, while the translation declares fields only for items",
+    ),
     ("texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
     ("dynamic_text_with_its_codes_by_the_interpreter_guid_372a5104", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
 ];

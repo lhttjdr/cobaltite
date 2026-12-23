@@ -199,8 +199,10 @@ pub(crate) struct Lowerer<'a> {
     /// The dimension of each host table from EXEC SQL ARRAYLEN, by its item: the host variable,
     /// its name, and whether it has EXECUTE (G 6-12, 6-13).
     pub arraylens: HashMap<(ProgramId, ItemId), (Target, Rc<Tree>, bool)>,
-    /// The parts of the SQLCA which HiRDB adds.
+    /// The parts of the SQLCA which HiRDB adds, or GEN-SQLCA of OpenESQL.
     pub sqlca: Vec<Place>,
+    /// The starting values of that of GEN-SQLCA, which is in the memory of the program.
+    pub(crate) sqlca_values: Vec<(usize, Vec<u8>)>,
     pub communications: Vec<Communication>,
     /// For parameterized sections.
     pub(crate) sections: crate::sections::Sections,
@@ -438,6 +440,7 @@ fn program<'a>(
         sql_vars: HashMap::new(),
         arraylens: HashMap::new(),
         sqlca: Vec::new(),
+        sqlca_values: Vec::new(),
         communications: Vec::new(),
         sections: Default::default(),
         cics_area: None,
@@ -521,6 +524,7 @@ fn program<'a>(
     let mut values = l.markup_registers(model);
     values.extend(l.cleared());
     values.extend(l.initial_values());
+    values.extend(std::mem::take(&mut l.sqlca_values));
     l.describe_files();
     l.describe_communications();
     values.extend(l.describe_debugging().unwrap_or_else(|e| {
@@ -958,6 +962,9 @@ impl<'a> Lowerer<'a> {
 
     /// The SQLCA of HiRDB is EXTERNAL, so it is the same one in all programs.
     fn added_sqlca(&mut self, model: &sem::Model) {
+        if self.open_esql.is_some_and(|o| o.gen_sqlca) {
+            return self.generated_sqlca(model);
+        }
         let has_own = self.program.items.iter().any(|i| i.parent.is_none() && i.name.as_deref() == Some("SQLCA"));
         match model.sqlca {
             sem::AddedSqlca::None => {}

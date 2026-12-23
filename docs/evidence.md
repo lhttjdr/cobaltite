@@ -2566,7 +2566,20 @@ What these options do is in [input.md](input.md#openesql). This is what was read
 - Enterprise Developer 11.0 (Japanese): HRDBRHSQLO08 (`BEHAVIOR`: UNOPTIMIZED "未確定カーソルの更新およびスクロールが可能"; its tables of primitive directives have columns for OPTIMIZED, MAINFRAME, JCL, ANSI and CICS only), GUID-A6D23CA1 and GUID-773F494B (with UNOPTIMIZED `CLOSE_ON_COMMIT` and `CLOSE_ON_ROLLBACK` are ignored and the cursors stay open), HRDBRHSQLO05 (`ANSI92ENTRY` closes cursors without HOLD at the end of a transaction), HRDBRHESQL0Y (`SET SCROLLOPTION` needs UNOPTIMIZED; default DYNAMIC, KEYSET with `ESQLVERSION=2.0`, FORWARD if the driver has no DYNAMIC).
 - Enterprise Developer 2.3 (Japanese): GUID-643BE97C ("読み取り専用として明示的に指定されたデータ アクセス以外のすべてに対してスクロール可能かつ更新可能") and GUID-F83D3B45 (UNOPTIMIZED for programs with SET CONCURRENCY, SET SCROLLOPTION, SET CURSORTYPE or FETCH after COMMIT).
 - Enterprise Developer 11.0 (Japanese): HRDBRHSQLO06 (`AUTOCOMMIT`: every statement committed; `SET AUTOCOMMIT` overrides it; `BEGIN TRANSACTION` starts a transaction until the next COMMIT or ROLLBACK), GUID-89019343 (`TRANSACTION=AUTO` the same), HRDBRHSQLO0K (`ESQLVERSION=2.0` sets AUTOCOMMIT and CURSORCASE, and SET CONCURRENCY=OPTCC, SET SCROLLOPTION=KEYSET).
-- Not found: whether a cursor declared `FOR READ ONLY` scrolls with UNOPTIMIZED (a scrolling `FETCH` of it is refused); what a primitive directive does after UNOPTIMIZED (refused); which of ANSI92ENTRY and UNOPTIMIZED wins (refused); whether the commit of autocommit mode closes the open cursors (a `FETCH` then needs its own answer). GEN-SQLCA (GUID-F3AFCCF2, Enterprise Developer 7.0 English) stays refused; it is left for a task of its own.
+- Not found: whether a cursor declared `FOR READ ONLY` scrolls with UNOPTIMIZED (a scrolling `FETCH` of it is refused); what a primitive directive does after UNOPTIMIZED (refused); which of ANSI92ENTRY and UNOPTIMIZED wins (refused); whether the commit of autocommit mode closes the open cursors (a `FETCH` then needs its own answer). GEN-SQLCA: see the next section.
+
+<a id="openesql-gen-sqlca"></a>
+
+## OpenESQL: GEN-SQLCA (T0237, 2026-12-23)
+
+GEN-SQLCA gives a program without its own SQLCA, SQLCODE or SQLSTATE the SQLCA of `EXEC SQL INCLUDE SQLCA`; with one of them it stays refused. What it does is in [input.md](input.md#openesql).
+
+- GUID-F3AFCCF2 (Enterprise Developer 7.0 and 8.0 English, 3.0 to 11.0 Japanese; the same text in English as tlz1743705309072 of 9.0, rdc1743377755734 of 10.0 and yez1742952524397 of 11.0 and 12.0): "Generates an SQLCA equivalent to coding an EXEC SQL INCLUDE SQLCA statement". Its Comments: if the program defines SQLCODE (SQLSTATE), "the generated copybook defines SQLCODE and ensures that SQLCODE is updated"; if not, "the generated copybook defines them"; "equivalent to STDSQL(YES) on mainframe DB2 z/OS".
+- HRDBRHSQLE01 (Enterprise Developer 11.0 Japanese): COBES0003, "More than one definition exists of one or more of the following fields: SQLCA, SQLCODE, or SQLSTATE"; COBES0004, nested or multi-source programs are not supported.
+- HRDBRHESQL15 (Visual COBOL 11.0 Japanese): the layout of the SQLCA, 136 bytes, the same as the copybook which Cobaltite brings.
+- BKDBDBESQLS015 (Visual COBOL 11.0 Japanese): without `INCLUDE SQLCA` the compiler still allocates an SQLCA that the program cannot reach, and copies its SQLCODE and SQLSTATE into items of those names the program declares.
+- BKDBDBDATAS003 and BKDBDBDATAS004 (SQLCODE and SQLSTATE variables): nothing on GEN-SQLCA beyond the link to it.
+- Reading: the Comments describe the SQLCA defining SQLCODE and SQLSTATE next to the program's own, which is a second definition (COBES0003), and do not tell which one the names then mean. DB2's STDSQL(YES) is not in `reference/`, and searching the Micro Focus pages for STDSQL found only the GEN-SQLCA page. So that case, and an SQLCA of the program's own besides the generated one, are refused.
 
 <a id="mf-cobol-32j"></a>
 

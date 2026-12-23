@@ -2548,7 +2548,20 @@ T0200 で拒否している IBM、GnuCOBOL、OpenESQL の指令を監査した�
 - Enterprise Developer 11.0（日本語）：HRDBRHSQLO08（`BEHAVIOR`：UNOPTIMIZED は「未確定カーソルの更新およびスクロールが可能」。プリミティブ指令の表には OPTIMIZED、MAINFRAME、JCL、ANSI、CICS の列しかない）、GUID-A6D23CA1 と GUID-773F494B（UNOPTIMIZED では `CLOSE_ON_COMMIT` と `CLOSE_ON_ROLLBACK` を無視し、カーソルは開いたまま）、HRDBRHSQLO05（`ANSI92ENTRY` はトランザクションの終わりに HOLD でないカーソルを閉じる）、HRDBRHESQL0Y（`SET SCROLLOPTION` には UNOPTIMIZED が必要。既定は DYNAMIC、`ESQLVERSION=2.0` では KEYSET、ドライバーに DYNAMIC がなければ FORWARD）。
 - Enterprise Developer 2.3（日本語）：GUID-643BE97C（「読み取り専用として明示的に指定されたデータ アクセス以外のすべてに対してスクロール可能かつ更新可能」）と GUID-F83D3B45（SET CONCURRENCY、SET SCROLLOPTION、SET CURSORTYPE、COMMIT の後の FETCH を含むプログラムに UNOPTIMIZED）。
 - Enterprise Developer 11.0（日本語）：HRDBRHSQLO06（`AUTOCOMMIT`：すべての文をコミット。`SET AUTOCOMMIT` が上書き。`BEGIN TRANSACTION` は次の COMMIT か ROLLBACK までのトランザクションを開始）、GUID-89019343（`TRANSACTION=AUTO` も同じ）、HRDBRHSQLO0K（`ESQLVERSION=2.0` は AUTOCOMMIT と CURSORCASE、SET CONCURRENCY=OPTCC、SET SCROLLOPTION=KEYSET を設定）。
-- 見つからなかったもの：UNOPTIMIZED で `FOR READ ONLY` と宣言したカーソルがスクロールするか（それをスクロールする `FETCH` は拒否）、UNOPTIMIZED の後のプリミティブ指令が何をするか（拒否）、ANSI92ENTRY と UNOPTIMIZED のどちらが優先するか（拒否）、オートコミット モードのコミットで開いているカーソルが閉じるか（そのときの `FETCH` には専用の応答が要る）。GEN-SQLCA（GUID-F3AFCCF2、Enterprise Developer 7.0 英語版）は拒否のままで、別のタスクに回します。
+- 見つからなかったもの：UNOPTIMIZED で `FOR READ ONLY` と宣言したカーソルがスクロールするか（それをスクロールする `FETCH` は拒否）、UNOPTIMIZED の後のプリミティブ指令が何をするか（拒否）、ANSI92ENTRY と UNOPTIMIZED のどちらが優先するか（拒否）、オートコミット モードのコミットで開いているカーソルが閉じるか（そのときの `FETCH` には専用の応答が要る）。GEN-SQLCA：次の節を参照。
+
+<a id="openesql-gen-sqlca"></a>
+
+## OpenESQL：GEN-SQLCA（T0237、2026-12-23）
+
+GEN-SQLCA は、SQLCA、SQLCODE、SQLSTATE のどれも自分で持たないプログラムに `EXEC SQL INCLUDE SQLCA` の SQLCA を与えます。どれかを持つときは拒否のままです。何をするかは [input.md](input.md#openesql) にあります。
+
+- GUID-F3AFCCF2（Enterprise Developer 7.0 と 8.0 英語版、3.0 から 11.0 日本語版。英語で同じ文は 9.0 の tlz1743705309072、10.0 の rdc1743377755734、11.0 と 12.0 の yez1742952524397）：「アプリケーション プログラムでコーディングする EXEC SQL INCLUDE SQLCA 文と同等の SQLCA を生成します」。説明：SQLCODE（SQLSTATE）がアプリケーションで定義されている場合、「生成されたコピーブックは、SQLCODE を定義し、…SQLCODE が適切に更新されるようにします」、定義されていない場合は「生成されたコピーブックによって定義されます」、「メインフレーム DB2 z/OS 上の STDSQL(YES) と同等です」。
+- HRDBRHSQLE01（Enterprise Developer 11.0 日本語版）：COBES0003「プログラムに <トークン> の定義が複数含まれています」（SQLCA、SQLCODE、SQLSTATE）、COBES0004 は入れ子プログラムとマルチソース プログラムを使用できないというもの。
+- HRDBRHESQL15（Visual COBOL 11.0 日本語版）：SQLCA のレイアウト。136 バイトで、Cobaltite が持つコピーブックと同じです。
+- BKDBDBESQLS015（Visual COBOL 11.0 日本語版）：`INCLUDE SQLCA` がなくてもコンパイラはプログラムからアクセスできない SQLCA を割り当て、プログラムが宣言した同じ名前の項目にその SQLCODE と SQLSTATE をコピーします。
+- BKDBDBDATAS003 と BKDBDBDATAS004（SQLCODE 変数と SQLSTATE 変数）：GEN-SQLCA へのリンクのほかには何もありません。
+- 読み方：説明は、プログラム自身の SQLCODE と SQLSTATE に加えて SQLCA もそれらを定義するというもので、それは二つ目の定義（COBES0003）であり、そのとき名前がどちらを指すかも述べていません。DB2 の STDSQL(YES) は `reference/` になく、Micro Focus のページで STDSQL を検索しても GEN-SQLCA のページしか見つかりませんでした。そのため、この場合と、生成される SQLCA のほかにプログラム自身の SQLCA がある場合は拒否します。
 
 <a id="mf-cobol-32j"></a>
 

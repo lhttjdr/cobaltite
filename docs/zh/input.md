@@ -1771,6 +1771,11 @@ PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique 
 - `PICXBINARY` 让 `PIC X` 宿主变量原样得到二进制列（`{ hex = "..." }`）的字节，字节数须与其相同；不带它（默认）时这被拒绝，因为页面没有说明那时得到什么，但 `SQL TYPE IS BINARY(n)` 的项会得到它们（GUID-4C913416）。
 - `TESTSQLSTATE` 让 `WHENEVER` 按 SQLSTATE 的类别判断，与其示例相同：01 为 `SQLWARNING`，00、01、02 以外的为 `SQLERROR`。此时错误的答案需要 `sqlstate`，`CONTINUE` 以外的 `WHENEVER NOT FOUND` 被拒绝，因为示例中没有它的代码（GUID-299C4668）。
 - 带 `GEN-HV-FROM-GROUP` 时，`FETCH` 或单行 `SELECT` 的 `INTO` 之后含有组项的组项是其各基本项，按其顺序；不带它时以及在其他地方被拒绝，因为预编译器给出 COBES0103（GUID-244188B3）。
+- `GEN-SQLCA` 让程序得到 `EXEC SQL INCLUDE SQLCA` 会给出的 SQLCA，而不必写该语句（GUID-F3AFCCF2；测试 `gen_sqlca_of_open_esql_guid_f3afccf2`）：
+  - 其布局和值是 SQLCA 数据结构的（HRDBRHESQL15），其名字可以用包含它们的组项限定；
+  - 程序自己声明 `SQLCA`、`SQLCODE` 或 `SQLSTATE` 时被拒绝：页面说那时 SQLCA 也定义 `SQLCODE` 和 `SQLSTATE`，而多于一个定义是错误 COBES0003（HRDBRHSQLE01），也没有页面说明这些名字那时指哪一个（[证据](evidence.md#openesql-gen-sqlca)）；
+  - 在嵌套程序中被拒绝，OpenESQL 不支持嵌套程序（COBES0004）；
+  - Java 尚不支持，会拒绝这样的程序。
 
 以下选项在这里不改变任何东西：
 
@@ -1796,7 +1801,6 @@ PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique 
 
 - 其他代码的 `CONCAT` 和 `NOT`，因为其页面没有说明那时该字符在语句中变成什么，而 `CONCAT` 的页面对 `|` 给出 33，即 `!`（HRDBRHSQLO0C、HRDBRHSQLO0S）；
 - `GEN-INIT-FLAG`，因为没有页面说明 SQL-INIT-FLAG 的图像和值（HRDBRHSQLO0N）；
-- `GEN-SQLCA`，因为其页面说它生成的 SQLCA 在程序自己定义 `SQLCODE` 和 `SQLSTATE` 时也定义它们，而这是错误 COBES0003（GUID-F3AFCCF2、HRDBRHSQLE01）；
 - 在开始时连接的 `INIT`，因为其页面没有说明连接失败时程序得到什么；
 - 只用于 `DBMAN=JDBC` 的 `JNDI` 和 `JNDIENC`（GUID-32A34C25）；
 - `ODBCVER=30` 和 `38`，与 `ODBCV3` 相同；

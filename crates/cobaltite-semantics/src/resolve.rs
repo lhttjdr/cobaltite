@@ -797,9 +797,12 @@ impl Resolver<'_> {
             && hirdb::description(&name).is_some()
             && wanted.iter().all(|q| hirdb::description(q) == Some(""));
         let of_dli = self.dli && wanted.is_empty() && dli::description(&name).is_some();
+        // [MF] The SQLCA which GEN-SQLCA of OpenESQL adds (GUID-F3AFCCF2), see `open_esql`.
+        let of_open_esql = self.program().settings.open_esql.is_some_and(|o| o.gen_sqlca) && open_esql::names_one(&name, &wanted);
         let built_in = of_cics
             || of_dli
             || of_hirdb
+            || of_open_esql
             || is_function
             || (wanted.is_empty() && functions::is_intrinsic(&name) && self.all_intrinsic())
             || self.is_provided(&name, &wanted)

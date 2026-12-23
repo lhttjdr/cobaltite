@@ -5192,7 +5192,7 @@ fn refused_with_directive(directive: &str, procedure: &str) -> Vec<String> {
 ///   (HRDBRHESQL0V, HRDBRHESQL0Y), 3.1 longer messages; 2.0: see `autocommit_hrdbrhsqlo06_guid_89019343_hrdbrhsqlo0k`.
 /// - GEN-CC2, GEN-CLASS-VAR, IGNORE-NESTED, JIT, PRE, OPTPER (GUID-0891C8D3, GUID-8D21CEC7, HRDBRHSQLO0O,
 ///   HRDBRHSQLO16, HRDBRHSQLO0X, GUID-5F42D98C): the code which the precompiler makes.
-/// - GEN-INIT-FLAG (HRDBRHSQLO0N) and GEN-SQLCA (GUID-F3AFCCF2, HRDBRHSQLE01): refused.
+/// - GEN-INIT-FLAG (HRDBRHSQLO0N): refused; NOGEN-SQLCA, the default. GEN-SQLCA: see `gen_sqlca_of_open_esql_guid_f3afccf2`.
 /// - IGNORESCHEMAERRORS (GUID-5F8603A6), with CHECK at compile time; INIT=PROT (HRDBRHSQLO0P); INIT refused, and so are
 ///   INIT=S and INIT=X, which are values of the INIT of the Db2 preprocessor (pev1742952501134), not of OpenESQL.
 /// - JNDI, JNDIENC: only for DBMAN=JDBC (GUID-32A34C25).
@@ -5234,7 +5234,6 @@ fn other_options_of_open_esql() {
         ("SQL(CONCAT=124)", "do not tell what the character then becomes"),
         ("SQL(NOT=94)", "do not tell what the character then becomes"),
         ("SQL(GEN-INIT-FLAG)", "neither the picture nor the values of SQL-INIT-FLAG"),
-        ("SQL(GEN-SQLCA)", "COBES0003"),
         ("SQL(INIT)", "connects at the start"),
         ("SQL(INIT=S)", "values of the INIT of the Db2 preprocessor (pev1742952501134)"),
         ("SQL(INIT=X)", "values of the INIT of the Db2 preprocessor (pev1742952501134)"),
@@ -5273,6 +5272,69 @@ fn gen_hv_from_group_of_open_esql() {
     // Only after INTO of those.
     let errors = refused_with_directive("SQL(GEN-HV-FROM-GROUP)", "SQL{INSERT INTO T VALUES (:DEEP)}.");
     assert!(errors.iter().any(|e| e.contains("as it has groups in it")), "{errors:?}");
+}
+
+/// GEN-SQLCA: the program has "an SQLCA equivalent to coding an EXEC SQL INCLUDE SQLCA statement" (GUID-F3AFCCF2
+/// of Enterprise Developer 7.0 to 12.0), with the layout and the values of the SQLCA data structure (HRDBRHESQL15 of
+/// Visual COBOL 11.0): it displays what it displays with that SQLCA written out, also with other starting bytes
+/// (DEFAULTBYTE, INIT-BY-TYPE), and its names can be qualified by the groups around them. Refused where the program
+/// declares SQLCA, SQLCODE or SQLSTATE itself, as the page has the SQLCA define SQLCODE and SQLSTATE also then while
+/// more than one definition is the error COBES0003 (HRDBRHSQLE01), and in nested programs, which OpenESQL does not
+/// support (COBES0004). NOGEN-SQLCA takes it back.
+#[test]
+fn gen_sqlca_of_open_esql_guid_f3afccf2() {
+    const WRITTEN: &str = "01 SQLCA. 05 SQLCAID PIC X(8) VALUE 'SQLCA   '. 05 SQLCABC PIC S9(9) COMP-5 VALUE 136.
+    05 SQLCODE PIC S9(9) COMP-5 VALUE 0. 05 SQLERRM. 49 SQLERRML PIC S9(4) COMP-5. 49 SQLERRMC PIC X(70). 05 SQLERRP PIC X(8).
+    05 SQLERRD PIC S9(9) COMP-5 OCCURS 6 VALUE 0. 05 SQLWARN. 10 SQLWARN0 PIC X. 10 SQLWARN1 PIC X. 10 SQLWARN2 PIC X.
+    10 SQLWARN3 PIC X. 10 SQLWARN4 PIC X. 10 SQLWARN5 PIC X. 10 SQLWARN6 PIC X. 10 SQLWARN7 PIC X. 05 SQLEXT.
+    10 SQLWARN8 PIC X. 10 SQLWARN9 PIC X. 10 SQLWARN10 PIC X. 10 SQLWARNA PIC X REDEFINES SQLWARN10. 05 SQLSTATE PIC X(5).";
+    let run = |directive: &str, data: &str, toml: &str, procedure: &str| {
+        let source = format!("$SET {directive}\n{}", source(procedure).replace(SQLCA, data));
+        MICRO_FOCUS.with(|m| m.set(true));
+        let out = outcome(toml, &source);
+        MICRO_FOCUS.with(|m| m.set(false));
+        (out.0, out.1)
+    };
+    let refused = |directive: &str, data: &str, procedure: &str| {
+        let source = format!("$SET {directive}\n{}", source(procedure).replace(SQLCA, data));
+        MICRO_FOCUS.with(|m| m.set(true));
+        let errors = lowered_with(&source, None).map(|_| ()).unwrap_err();
+        MICRO_FOCUS.with(|m| m.set(false));
+        errors
+    };
+    let toml = answer("UPDATE T SET A = 1", "sqlcode = -1\nsqlstate = '42000'\nmessage = 'boom'") + &answer("DELETE FROM T", "sqlcode = 0\nrow-count = 3");
+    let procedure = "DISPLAY '[' SQLCAID '|' SQLCABC '|' SQLCODE '|' SQLERRD(3) '|' SQLERRP '|' SQLWARN '|' SQLSTATE '|' SQLERRML ']'.
+        SQL{UPDATE T SET A = 1} DISPLAY SQLCODE '|' SQLSTATE '|' SQLERRML '|' SQLERRMC(1:4) '|' SQLWARN0 OF SQLWARN OF SQLCA '|'
+        SQLCODE OF SQLCA '|' SQLWARNA OF SQLCA.
+        SQL{DELETE FROM T} DISPLAY SQLCODE '|' SQLSTATE '|' SQLERRD(3) '|' SQLERRD OF SQLCA (3). MOVE SQLCA TO Q. DISPLAY Q(1:8).";
+    for (generated, written) in [
+        ("SQL(GEN-SQLCA)", "SQL"),
+        ("SQL(GEN-SQLCA) DEFAULTBYTE\"0\"", "SQL DEFAULTBYTE\"0\""),
+        ("SQL(GEN-SQLCA) INIT-BY-TYPE", "SQL INIT-BY-TYPE"),
+    ] {
+        let (out, result) = run(generated, "", &toml, procedure);
+        assert_eq!((&out, &result), (&run(written, WRITTEN, &toml, procedure).0, &Ok(0)), "{generated}");
+        assert!(out.starts_with("[SQLCA   |+0000000136|+0000000000|+0000000000|"), "{generated}: {out:?}");
+        assert!(out.contains("\n-0000000001|42000|") && out.contains("|boom|"), "{generated}: {out:?}");
+        assert!(out.ends_with("\n+0000000000|00000|+0000000003|+0000000003\nSQLCA   \n"), "{generated}: {out:?}");
+    }
+    // The program declares them itself.
+    for (data, name) in [(OPEN_ESQL_SQLCA, "SQLCA"), ("01 SQLCODE PIC S9(9) COMP-5.", "SQLCODE"), ("01 SQLSTATE PIC X(5).", "SQLSTATE")] {
+        let errors = refused("SQL(GEN-SQLCA)", data, "SQL{DELETE FROM T}.");
+        assert!(errors.iter().any(|e| e.contains(&format!("declares {name} itself")) && e.contains("COBES0003")), "{name}: {errors:?}");
+    }
+    let nested = "SQL{DELETE FROM T}. STOP RUN. IDENTIFICATION DIVISION. PROGRAM-ID. Q. PROCEDURE DIVISION. EXIT PROGRAM.
+        END PROGRAM Q. END PROGRAM P.";
+    let errors = refused("SQL(GEN-SQLCA)", "", nested);
+    assert!(errors.iter().any(|e| e.contains("COBES0004")), "{errors:?}");
+    // SQLERRD(1) is refused for OpenESQL, as with an SQLCA which is written out.
+    let errors = refused("SQL(GEN-SQLCA)", "", "SQL{DELETE FROM T}. DISPLAY SQLERRD(1).");
+    assert!(errors.iter().any(|e| e.contains("SQLERRD(1) or SQLERRD(2)")), "{errors:?}");
+    // Without it, or with a group which is not around the name, there is no such item.
+    for (directive, procedure) in [("SQL(GEN-SQLCA NOGEN-SQLCA)", "DISPLAY SQLCODE."), ("SQL", "DISPLAY SQLCODE."), ("SQL(GEN-SQLCA)", "DISPLAY SQLCODE OF SQLWARN.")] {
+        let errors = refused(directive, "", procedure);
+        assert!(errors.iter().any(|e| e.contains("SQLCODE")), "{directive} {procedure}: {errors:?}");
+    }
 }
 
 /// TESTSQLSTATE: WHENEVER goes by the class of SQLSTATE, 01 for SQLWARNING and any but 00, 01 and 02 for

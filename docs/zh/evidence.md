@@ -2547,7 +2547,20 @@ T0200 审查被拒绝的 IBM、GnuCOBOL 和 OpenESQL 指令时，下列各项没
 - Enterprise Developer 11.0（日文）：HRDBRHSQLO08（`BEHAVIOR`：UNOPTIMIZED "未確定カーソルの更新およびスクロールが可能"；其基本指令表只有 OPTIMIZED、MAINFRAME、JCL、ANSI 和 CICS 的列）、GUID-A6D23CA1 和 GUID-773F494B（在 UNOPTIMIZED 下 `CLOSE_ON_COMMIT` 和 `CLOSE_ON_ROLLBACK` 被忽略，游标保持打开）、HRDBRHSQLO05（`ANSI92ENTRY` 在事务结束时关闭非 HOLD 游标）、HRDBRHESQL0Y（`SET SCROLLOPTION` 需要 UNOPTIMIZED；默认 DYNAMIC，`ESQLVERSION=2.0` 时为 KEYSET，驱动程序没有 DYNAMIC 时为 FORWARD）。
 - Enterprise Developer 2.3（日文）：GUID-643BE97C（"読み取り専用として明示的に指定されたデータ アクセス以外のすべてに対してスクロール可能かつ更新可能"）和 GUID-F83D3B45（UNOPTIMIZED 用于含 SET CONCURRENCY、SET SCROLLOPTION、SET CURSORTYPE 或 COMMIT 之后的 FETCH 的程序）。
 - Enterprise Developer 11.0（日文）：HRDBRHSQLO06（`AUTOCOMMIT`：每条语句都提交；`SET AUTOCOMMIT` 覆盖它；`BEGIN TRANSACTION` 开始一个事务，直到下一个 COMMIT 或 ROLLBACK）、GUID-89019343（`TRANSACTION=AUTO` 相同）、HRDBRHSQLO0K（`ESQLVERSION=2.0` 设置 AUTOCOMMIT 和 CURSORCASE，以及 SET CONCURRENCY=OPTCC、SET SCROLLOPTION=KEYSET）。
-- 未找到：在 UNOPTIMIZED 下声明为 `FOR READ ONLY` 的游标能否滚动（滚动它的 `FETCH` 被拒绝）；UNOPTIMIZED 之后的基本指令起什么作用（被拒绝）；ANSI92ENTRY 和 UNOPTIMIZED 谁优先（被拒绝）；自动提交模式的提交是否关闭已打开的游标（那时的 `FETCH` 需要自己的应答）。GEN-SQLCA（GUID-F3AFCCF2，Enterprise Developer 7.0 英文版）仍被拒绝，留给单独的任务。
+- 未找到：在 UNOPTIMIZED 下声明为 `FOR READ ONLY` 的游标能否滚动（滚动它的 `FETCH` 被拒绝）；UNOPTIMIZED 之后的基本指令起什么作用（被拒绝）；ANSI92ENTRY 和 UNOPTIMIZED 谁优先（被拒绝）；自动提交模式的提交是否关闭已打开的游标（那时的 `FETCH` 需要自己的应答）。GEN-SQLCA：见下一节。
+
+<a id="openesql-gen-sqlca"></a>
+
+## OpenESQL：GEN-SQLCA（T0237，2026-12-23）
+
+程序自己没有 SQLCA、SQLCODE 和 SQLSTATE 时，GEN-SQLCA 给它 `EXEC SQL INCLUDE SQLCA` 的 SQLCA；有其中之一时仍被拒绝。它做什么见 [input.md](input.md#openesql)。
+
+- GUID-F3AFCCF2（Enterprise Developer 7.0 和 8.0 英文版，3.0 至 11.0 日文版；英文同文的还有 9.0 的 tlz1743705309072、10.0 的 rdc1743377755734、11.0 和 12.0 的 yez1742952524397）："Generates an SQLCA equivalent to coding an EXEC SQL INCLUDE SQLCA statement"。其 Comments：程序定义了 SQLCODE（SQLSTATE）时，"the generated copybook defines SQLCODE and ensures that SQLCODE is updated"；没有定义时，"the generated copybook defines them"；"equivalent to STDSQL(YES) on mainframe DB2 z/OS"。
+- HRDBRHSQLE01（Enterprise Developer 11.0 日文版）：COBES0003，"More than one definition exists of one or more of the following fields: SQLCA, SQLCODE, or SQLSTATE"；COBES0004，不支持嵌套或多源程序。
+- HRDBRHESQL15（Visual COBOL 11.0 日文版）：SQLCA 的布局，136 字节，与 Cobaltite 自带的副本相同。
+- BKDBDBESQLS015（Visual COBOL 11.0 日文版）：没有 `INCLUDE SQLCA` 时编译器仍分配一个程序访问不到的 SQLCA，并把其中的 SQLCODE 和 SQLSTATE 复制到程序声明的同名数据项。
+- BKDBDBDATAS003 和 BKDBDBDATAS004（SQLCODE 和 SQLSTATE 变量）：除了指向 GEN-SQLCA 的链接外没有更多内容。
+- 解读：Comments 描述的是 SQLCA 在程序自己的 SQLCODE 和 SQLSTATE 之外也定义它们，这是第二个定义（COBES0003），也没有说明这些名字那时指哪一个。DB2 的 STDSQL(YES) 不在 `reference/` 中，在 Micro Focus 的页面中搜索 STDSQL 只找到 GEN-SQLCA 的页面。因此这种情况，以及在生成的 SQLCA 之外程序自己还有 SQLCA 的情况，都被拒绝。
 
 <a id="mf-cobol-32j"></a>
 

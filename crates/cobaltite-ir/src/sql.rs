@@ -2517,6 +2517,85 @@ impl Lowerer<'_> {
         }))
     }
 
+    /// [MF] The SQLCA which GEN-SQLCA of OpenESQL adds, as EXEC SQL INCLUDE SQLCA would (GUID-F3AFCCF2; its
+    /// layout HRDBRHESQL15 of Visual COBOL 11.0, see [`cobaltite_semantics::open_esql`]): its parts go to
+    /// `sqlca`, which its names stand for, in the memory of the program, and its starting values to
+    /// `sqlca_values`, as an item of the WORKING-STORAGE SECTION has them.
+    pub(crate) fn generated_sqlca(&mut self, model: &cobaltite_semantics::Model) {
+        use cobaltite_rules::FirstValue;
+        use cobaltite_runtime::charset;
+        use cobaltite_semantics::open_esql::{Field, Value, SQLCA};
+        let p = self.program;
+        let own = (0..p.items.len()).find(|&i| matches!(p.items[i].name.as_deref(), Some("SQLCA" | "SQLCODE" | "SQLSTATE")) && !p.is_in_type(i));
+        if let Some(i) = own {
+            let name = p.items[i].name.clone().unwrap_or_default();
+            let text = format!(
+                "not supported: GEN-SQLCA in a program which declares {name} itself: its page (GUID-F3AFCCF2) has the SQLCA which it adds \
+                 define SQLCODE and SQLSTATE also then, while more than one definition of SQLCA, SQLCODE or SQLSTATE is the error COBES0003 \
+                 (HRDBRHSQLE01), and no page tells which of them the names then stand for"
+            );
+            return self.fail(Error { position: position(&p.items[i].node), text });
+        }
+        if p.parent.is_some() || model.programs.iter().any(|x| x.parent == Some(self.id)) {
+            let text = "not supported: GEN-SQLCA in a program which is in another or has others in it, which OpenESQL does not support \
+                        (COBES0004, HRDBRHSQLE01), so that no page tells which of them get the SQLCA";
+            return self.fail(Error { position: position(&p.node), text: text.into() });
+        }
+        let little = self.rules.is_little_endian;
+        let repr = if self.rules.wraps_binaries { Repr::Wrapped { is_little: little } } else { Repr::Native { is_little: little } };
+        let size: usize = SQLCA.iter().filter(|f| !f.redefines).map(|f| f.size * f.times).sum();
+        let start = self.temporary("SQLCA", size).address;
+        let (mut parts, mut spans) = (Vec::new(), Vec::new());
+        let (mut address, mut before) = (start, start);
+        for f in SQLCA.iter().filter(|f| f.size > 0) {
+            let at = if f.redefines { before } else { address };
+            let digits = if f.size == 2 { 4 } else { 9 };
+            let kind = if f.binary { Kind::Number(Number { repr, ..Number::counter(digits) }) } else { Kind::Text };
+            let subscripts = match f.times {
+                1 => Vec::new(),
+                n => vec![Subscript { value: Expression::Number(Decimal::new(1, 0)), max: n as u64, stride: f.size }],
+            };
+            parts.push(Place { name: f.name.into(), area: Area::Own, address: at, size: f.size, kind: Rc::new(kind), subscripts, cut: None, slides: None, part: None, item: None });
+            spans.push((f, at, f.size * f.times));
+            if !f.redefines {
+                before = address;
+                address += f.size * f.times;
+            }
+        }
+        // A group spans the items in it.
+        let is_in = |f: &Field, group: &str| std::iter::successors(f.parent, |g| SQLCA.iter().find(|x| x.name == *g).and_then(|x| x.parent)).any(|g| g == group);
+        for g in SQLCA.iter().filter(|f| f.size == 0) {
+            let inside = spans.iter().filter(|(f, _, _)| is_in(f, g.name));
+            let from = inside.clone().map(|(_, at, _)| *at).min().unwrap_or(start);
+            let to = inside.map(|(_, at, n)| at + n).max().unwrap_or(start);
+            parts.push(Place { name: g.name.into(), area: Area::Own, address: from, size: to - from, kind: Rc::new(Kind::Text), subscripts: Vec::new(), cut: None, slides: None, part: None, item: None });
+        }
+        // What the items without a VALUE have, as `cleared` gives it: the byte of the rule, then what INITIALIZE
+        // puts there with INIT-BY-TYPE, or where the rule is that.
+        let first = self.rules.first_value;
+        let mut bytes = vec![first.byte(charset::local).unwrap_or(0); size];
+        let by_type = first == FirstValue::Initialized || p.settings.init_by_type;
+        if by_type && !(first == FirstValue::LowValues && !self.rules.separate_signs_are_zero) {
+            for (f, at, n) in spans.iter().filter(|(f, _, _)| f.value.is_none() && !f.redefines) {
+                let fill = if f.binary { 0 } else { charset::local(b' ') };
+                bytes[at - start..at - start + n].fill(fill);
+            }
+        }
+        for (f, at, n) in spans.iter().filter(|(f, _, _)| !f.redefines) {
+            let at = at - start;
+            match f.value {
+                None => {}
+                Some(Value::Text(t)) => bytes[at..at + n].copy_from_slice(&t.bytes().map(charset::local).collect::<Vec<_>>()),
+                Some(Value::Number(v)) => {
+                    let one = if little { (v as i32).to_le_bytes() } else { (v as i32).to_be_bytes() };
+                    bytes[at..at + n].chunks_mut(f.size).for_each(|c| c.copy_from_slice(&one));
+                }
+            }
+        }
+        self.sqlca = parts;
+        self.sqlca_values.push((start, bytes));
+    }
+
     fn sqlca_area(&self) -> Result<SqlArea> {
         let uses = |name: &str| self.program.references.iter().any(|r| r.name == name);
         // Which one of SQLERRD the program looks at, if it is a number.
@@ -2580,6 +2659,8 @@ impl Lowerer<'_> {
             let named = |name: &str| self.sqlca.iter().find(|p| p.name == name).cloned();
             return Ok(SqlArea {
                 code: named("SQLCODE"),
+                // Only that of GEN-SQLCA has SQLSTATE, not that of HiRDB.
+                state: named("SQLSTATE"),
                 count: named("SQLERRD").map(|p| occurrence(&p, 3)),
                 total: named("SQLERRD").map(|p| occurrence(&p, 2)).filter(|_| self.open_esql.is_none()),
                 message: named("SQLERRML").zip(named("SQLERRMC")),

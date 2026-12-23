@@ -35,6 +35,7 @@ pub mod hirdb;
 pub mod ids;
 mod layout;
 mod never;
+pub mod open_esql;
 mod options;
 pub mod picture;
 pub mod pro_cobol;

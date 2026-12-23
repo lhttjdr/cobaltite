@@ -1772,6 +1772,11 @@ PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique 
 - `PICXBINARY` があると、`PIC X` のホスト変数はバイナリ列（`{ hex = "..." }`）のバイトをそのまま、その長さだけ得ます。ない場合（既定）は、そのとき何を得るかをページが述べていないので拒否します。ただし `SQL TYPE IS BINARY(n)` の項目はそれを得ます（GUID-4C913416）。
 - `TESTSQLSTATE` があると、`WHENEVER` はその例のとおり SQLSTATE のクラスで判断します：01 は `SQLWARNING`、00、01、02 以外は `SQLERROR` です。そのときエラーの答えには `sqlstate` が要り、`CONTINUE` 以外の `WHENEVER NOT FOUND` は、例にそのコードがないので拒否します（GUID-299C4668）。
 - `GEN-HV-FROM-GROUP` があると、`FETCH` か単一行 `SELECT` の `INTO` の後の、集団項目を含む集団項目は、その基本項目を順に並べたものです。ないとき、またほかの場所では、プリコンパイラが COBES0103 を出すので拒否します（GUID-244188B3）。
+- `GEN-SQLCA` があると、プログラムは `EXEC SQL INCLUDE SQLCA` が与える SQLCA を、その文を書かずに持ちます（GUID-F3AFCCF2。テスト `gen_sqlca_of_open_esql_guid_f3afccf2`）。
+  - レイアウトと値は SQLCA データ構造体のものです（HRDBRHESQL15）。名前は、それを含む集団項目で修飾できます。
+  - プログラムが `SQLCA`、`SQLCODE` か `SQLSTATE` を自分で宣言しているときは拒否します。そのときも SQLCA が `SQLCODE` と `SQLSTATE` を定義するとページは述べますが、定義が複数あるのはエラー COBES0003 で（HRDBRHSQLE01）、そのとき名前がどちらを指すかはどのページも述べていません（[証拠](evidence.md#openesql-gen-sqlca)）。
+  - 入れ子プログラムでは拒否します。OpenESQL は入れ子プログラムをサポートしません（COBES0004）。
+  - Java はまだ対応しておらず、そのようなプログラムを拒否します。
 
 次のものはここでは何も変えません：
 
@@ -1797,7 +1802,6 @@ PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique 
 
 - ほかのコードの `CONCAT` と `NOT`（そのとき文字が文の中で何になるかをページが述べておらず、`CONCAT` のページは `|` に 33、つまり `!` を挙げているので。HRDBRHSQLO0C、HRDBRHSQLO0S）。
 - SQL-INIT-FLAG の PICTURE も値もどのページも述べていない `GEN-INIT-FLAG`（HRDBRHSQLO0N）。
-- 作る SQLCA が、プログラムが定義していても `SQLCODE` と `SQLSTATE` を定義するとページが述べ、それはエラー COBES0003 である `GEN-SQLCA`（GUID-F3AFCCF2、HRDBRHSQLE01）。
 - 最初に接続する `INIT`（失敗したときにプログラムが何を得るかをページが述べていないので）。
 - `DBMAN=JDBC` だけの `JNDI` と `JNDIENC`（GUID-32A34C25）。
 - `ODBCV3` と同じく `ODBCVER=30` と `38`。
