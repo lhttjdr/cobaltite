@@ -529,7 +529,7 @@ fn what_is_done_with_commareas() {
     assert_eq!(texts(&[units(&call), units(&sub)]), none);
 }
 
-/// What the manuals of Micro Focus, Hitachi and Fujitsu say of a numeric literal among the
+/// What the manuals of Micro Focus and Fujitsu say of a numeric literal among the
 /// arguments of CALL. NetCOBOL: rule 8 of 6.4.6, the same in V10.2 (p. 262), V10.5 (p. 264) and
 /// V11.0 to V12.2.
 #[test]
@@ -540,9 +540,6 @@ fn numeric_literals_of_other_compilers() {
     };
     let call = "CALL 'SUB' USING 5 BY CONTENT -1.5 'A' BY VALUE 5.";
     assert_eq!(issues(Dialect::MicroFocus, call), Vec::<String>::new());
-    let hitachi = |n: &str| format!("not supported: {n}, as COBOL2002 has constants in CALL only BY VALUE");
-    assert_eq!(issues(Dialect::Hitachi, call), [hitachi("5"), hitachi("-1.5")]);
-    assert_eq!(issues(Dialect::Hitachi64, "CALL 'SUB' USING BY VALUE 5."), Vec::<String>::new());
     let fujitsu = |n: &str| format!("not supported: {n}, as NetCOBOL has no numeric literal among the arguments of CALL");
     assert_eq!(issues(Dialect::Fujitsu, call), [fujitsu("5"), fujitsu("-1.5"), fujitsu("5")]);
     // Micro Focus: an integer of 32 bits in binary, which is compared with the parameter.
@@ -551,6 +548,44 @@ fn numeric_literals_of_other_compilers() {
     assert_eq!(linked("01 P PIC S9(9)V99 COMP.", "CALL 'SUB' USING 5."), ["!SUB uses 5 bytes of P, but 5 has only 4 bytes"]);
     assert_eq!(linked("01 P PIC S9(7)V99 COMP.", "CALL 'SUB' USING 5."), ["!5 has 0 decimals, but P of SUB has 2"]);
     assert_eq!(linked("01 P PIC S9(9) COMP.", "CALL 'SUB' USING BY VALUE 5."), ["!5 is passed by value, but SUB expects P by reference"]);
+}
+
+/// Hitachi COBOL2002, 言語 拡張仕様編 of 04-70 (3021-3-605-60), 25.4.5 "CALL 文の引数指定の拡張",
+/// p. 502: constants BY CONTENT (定数3) and BY VALUE (定数4), none BY REFERENCE; syntax rule 1:
+/// alphanumeric, integers of up to 9 digits without a decimal point, floating-point and ZERO, and
+/// NULL BY VALUE (which the lowering checks). General rule 3: BY CONTENT the program which is
+/// called gets an alphanumeric item of the same length, a binary item of 4 bytes, or COMP-2.
+#[test]
+fn constants_of_hitachi_call_25_4_5() {
+    let issues = |dialect, procedure: &str| {
+        let m = model(&program("MAIN", "01 L PIC X.", "", procedure), dialect);
+        m.programs[0].issues.iter().map(|i| i.text.clone()).collect::<Vec<_>>()
+    };
+    let none = Vec::<String>::new();
+    let wrong = |n: &str, why: &str| format!("{n} cannot be an argument of CALL, as {why} (COBOL2002 言語 拡張仕様編 25.4.5, syntax rule 1)");
+    let by_reference = "COBOL2002 takes no constant BY REFERENCE";
+    let integer = "a numeric constant there is an integer of up to 9 digits without a decimal point, or floating-point";
+    let figurative = "the only figurative constants which COBOL2002 takes there are ZERO, and NULL BY VALUE";
+    for hitachi in [Dialect::Hitachi, Dialect::Hitachi64] {
+        let call = "CALL 'SUB' USING 5 BY CONTENT -1.5 'A' BY VALUE 5.";
+        assert_eq!(issues(hitachi, call), [wrong("5", by_reference), wrong("-1.5", integer)]);
+        let allowed = "CALL 'SUB' USING BY CONTENT 123456789 -5 1.5E3 ZERO 'AB' X'41' BY VALUE 5 -1.5E-3 ZEROS 'A' NULL.";
+        assert_eq!(issues(hitachi, allowed), none);
+        assert_eq!(issues(hitachi, "CALL 'SUB' USING 'A' BY REFERENCE ZERO 1.5E3."), [wrong("'A'", by_reference), wrong("ZERO", by_reference), wrong("1.5E3", by_reference)]);
+        assert_eq!(issues(hitachi, "CALL 'SUB' USING BY CONTENT 1234567890 BY VALUE 12.5."), [wrong("1234567890", integer), wrong("12.5", integer)]);
+        assert_eq!(issues(hitachi, "CALL 'SUB' USING BY CONTENT SPACE BY VALUE HIGH-VALUE."), [wrong("SPACE", figurative), wrong("HIGH-VALUE", figurative)]);
+        // NULL other than BY VALUE is refused where CALL is lowered (interpreter tests, pointers.rs).
+        assert_eq!(issues(hitachi, "CALL 'SUB' USING BY REFERENCE NULL BY CONTENT NULL."), none);
+    }
+    // What the program which is called gets BY CONTENT is compared with its parameter.
+    let linked = |linkage: &str, caller: &str| findings_of(Dialect::Hitachi, caller, linkage, " USING P", "DISPLAY P.");
+    assert_eq!(linked("01 P PIC S9(9) COMP.", "CALL 'SUB' USING BY CONTENT 5."), none);
+    assert_eq!(linked("01 P PIC S9(9) COMP.", "CALL 'SUB' USING BY CONTENT ZERO."), none);
+    assert_eq!(linked("01 P PIC S9(18) COMP.", "CALL 'SUB' USING BY CONTENT 5."), ["!SUB uses 8 bytes of P, but 5 has only 4 bytes"]);
+    assert_eq!(linked("01 P PIC S9(7)V99 COMP.", "CALL 'SUB' USING BY CONTENT 5."), ["!5 has 0 decimals, but P of SUB has 2"]);
+    assert_eq!(linked("01 P COMP-2.", "CALL 'SUB' USING BY CONTENT 1.5E3."), none);
+    assert_eq!(linked("01 P PIC S9(9) COMP.", "CALL 'SUB' USING BY CONTENT 1.5E3."), ["!1.5E3 is floating point, but P of SUB is binary"]);
+    assert_eq!(linked("01 P PIC X(2).", "CALL 'SUB' USING BY CONTENT 'AB'."), none);
 }
 
 /// A national or DBCS literal names a program as its characters (Micro Focus, `names_of_programs`

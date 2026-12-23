@@ -380,12 +380,12 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 | GnuCOBOL | 能放下则为 4 字节的 `COMP-5`，否则为 8 字节；带小数点时总是 8 字节，且去掉小数点。用 cobc 3.2 测得 |
 | Micro Focus | 去掉小数点的 32 位整数，不为负时为 `COMP-X`，为负时为 `COMP`。地址为 8 字节时也是如此：HRLHLHPDF804 的这句话没有条件，而旁边关于 `BY VALUE` 的那句区分了 32 位和 64 位 |
 | NetCOBOL | 拒绝：其 Language Reference 的 `CALL` 参数中没有数值字面量 |
-| COBOL2002 | `BY VALUE`，为 4 字节的二进制数。手册也允许 `BY CONTENT`，同样为 4 字节的二进制数，但 Cobaltite 仍然拒绝（[见下](#constants-as-arguments-of-call-in-cobol2002)）；`BY REFERENCE` 不接受常量 |
+| COBOL2002 | `BY VALUE` 和 `BY CONTENT`，为 4 字节的二进制数，`BY CONTENT` 时与形参比较；带小数点或超过 9 位时拒绝，`BY REFERENCE` 也拒绝，因为它不接受常量（[见下](#constants-as-arguments-of-call-in-cobol2002)） |
 | 其他 | 未知：ACUCOBOL-GT、RM/COBOL、HP NonStop COBOL 和 ISO 标准（1985、2002、2014 和 2023） |
 
 ### 作为 CALL 实参的 NULL
 
-`CALL 'SUB' USING NULL` 在 GnuCOBOL 接受它的地方传递空地址，在其他地方被拒绝，因为手册不允许在那里写 `NULL`，或者没有说明它传递什么。Pro\*COBOL 用它表示 `SQLROWIDGET` 的默认运行时上下文，并为不允许它的编译器给出以 `BY VALUE` 传递 `S9(9) COMP VALUE 0` 数据项的写法（G 10.2，4-27；[input.md](input.md#sqlrowidget)）。测试：crates/cobaltite-interp/tests/pointers.rs 中的 `null_as_an_argument_of_call`（覆盖每一行），以及 `sqlrowidget_in_the_default_context_of_pro_cobol`。规则是 `calls.null-arguments`。
+`CALL 'SUB' USING NULL` 在 GnuCOBOL 接受它的地方传递空地址，在其他地方被拒绝，因为手册不允许在那里写 `NULL`，或者没有说明它传递什么。Pro\*COBOL 用它表示 `SQLROWIDGET` 的默认运行时上下文，并为不允许它的编译器给出以 `BY VALUE` 传递 `S9(9) COMP VALUE 0` 数据项的写法（G 10.2，4-27；[input.md](input.md#sqlrowidget)）。测试：crates/cobaltite-interp/tests/pointers.rs 中的 `null_as_an_argument_of_call`（覆盖除日立外的每一行，日立由 `constants_of_hitachi_call_25_4_5` 覆盖），以及 `sqlrowidget_in_the_default_context_of_pro_cobol`。规则是 `calls.null-arguments`。
 
 | 方言 | 不带 `BY VALUE` 的 `NULL` | `BY VALUE NULL` |
 | --- | --- | --- |
@@ -394,7 +394,7 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 | Micro Focus | 拒绝："literal-3, literal-4 and literal-5 cannot be figurative constants"（HRLHLHPDF804，Visual COBOL 和 Enterprise Developer 4.0 至 11.0），而 `NULL` 是表意常量（HRLHLHCLANU014F004）。`OMITTED` 传递空地址 | 拒绝，理由相同 |
 | IBM | 拒绝：`BY CONTENT` 的字面量是 "a figurative constant (except ALL literal or NULL/NULLS)"，`BY REFERENCE` 不接受字面量（Enterprise COBOL 6.4 Language Reference，`CALL`；COBOL for Linux on x86 1.2 相同） | 拒绝：`BY VALUE` 的字面量只能是数值、`ZERO` 或一个字符 |
 | NetCOBOL | 拒绝：`BY CONTENT` 只接受字母数字、十六进制和国家字面量（NetCOBOL 12.2 Language Reference，6.4.6） | 拒绝：`BY VALUE` 只接受标识符 |
-| Hitachi COBOL2002 | 拒绝：`BY REFERENCE` 不接受常量，`BY CONTENT` 的常量是字母数字、整数、浮点数或 `ZERO`，不能是 `NULL`（04-70 的言語 拡張仕様編，25.4.5，语法规则 1） | 尚不支持：手册允许它，作为 4 或 8 字节的指针传递（[见下](#constants-as-arguments-of-call-in-cobol2002)） |
+| Hitachi COBOL2002 | 拒绝：`BY REFERENCE` 不接受常量，`BY CONTENT` 的常量是字母数字、整数、浮点数或 `ZERO`，不能是 `NULL`（04-70 的言語 拡張仕様編，25.4.5，语法规则 1；25.1.4，一般规则 1 (e)） | 地址长度的空指针：`HITACHI` 为 4 字节，`HITACHI64` 为 8 字节；不知道该长度时拒绝。尚不执行，因为日立没有 `run.by-value` 的规则（[见下](#constants-as-arguments-of-call-in-cobol2002)） |
 | RM/COBOL | 不支持：允许 `NULL` 出现在 "the USING phrase of the CALL statement"（Language Reference Manual 第二版，p. 26），它像字面量一样以 `BY CONTENT` 传递（p. 282），是一个指针，即 "a 24-byte structure"，其字段取决于实现（p. 145），所以被调用的程序得到什么没有说明 | 不在 `CALL` 的格式中（p. 281） |
 | 其他 | 不支持：它们的规则（`--rules`）没有 `calls.null-arguments`。ISO 2002 至 2023 只在 `CALL` 的程序原型格式中允许 `NULL`（2009 年的 CD 1.2，8.4.2.10.2） | 不支持，理由相同 |
 
@@ -402,7 +402,13 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 
 ### COBOL2002 中作为 CALL 实参的常量
 
-日立 COBOL2002 在 `BY CONTENT` 和 `BY VALUE` 中接受常量，在 `BY REFERENCE` 中不接受。手册允许的 `BY CONTENT` 常量和 `BY VALUE` 的 `NULL`，Cobaltite 目前仍然拒绝；这项工作记在 [todo.md](../todo.md#calls) 中。
+日立 COBOL2002 在 `BY CONTENT` 和 `BY VALUE` 中接受常量，在 `BY REFERENCE` 中不接受。Cobaltite 按手册检查它们，并按下表传递。日立的程序目前还不执行，因为不知道日立如何执行程序（`HITACHI-run.toml`）。
+
+- 以 25.4.5 语法规则 1 为理由拒绝：`BY REFERENCE` 或不带短语的任何常量；带小数点或超过 9 位的数值常量；`ZERO` 和 `NULL` 以外的表意常量；其他常量，例如国家常量；以及 `BY VALUE` 以外的 `NULL`。
+- `BY CONTENT` 时，形参与所传递的内容比较：4 字节的二进制数、`COMP-2`，或与字母数字常量等长的字节。
+- `NULL BY VALUE` 是地址长度的空指针：`HITACHI` 为 4 字节，`HITACHI64` 为 8 字节。不知道该长度或长度为其他值时拒绝；因为日立没有 `run.by-value` 的规则，尚不执行。17.1.3 没有给出 Windows 的大小。
+- 表 17-1 的接收数据项尚不检查，因为日立的 `BY VALUE` 不执行。
+- 测试：crates/cobaltite-semantics/tests/calls.rs 中的 `constants_of_hitachi_call_25_4_5`（检查），以及 crates/cobaltite-interp/tests/pointers.rs 中的同名测试（所传递的内容，用 Micro Focus 和 IBM 的运行规则，加上日立关于 `CALL` 和地址的规则来运行）。
 
 | 指定 | 允许的常量 | 被调用的程序得到什么 |
 | --- | --- | --- |
@@ -415,6 +421,11 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 - 25.1.4（表意定数（POINTER 項目）），一般规则 1 (e)：`NULL` 可以写在「CALL 文，INVOKE 文の BY VALUE に指定する定数」中。
 - 16.3.2（C 言語インタフェース機能）的语法规则 3 没有 `NULL`，也没有 `BY CONTENT` 的常量，但 25.4.5 补上了它们；16.3.2 的一般规则 4 把接收方的规则交给用户指南。
 - 使用の手引 手引編（3021-3-602-50，-30 和 -40 也一样），17.1.3 (2)，p. 345：`BY VALUE` 时的大小，以及表 17-1：每种常量可以对应哪些接收数据项（`NULL`：索引数据项、地址数据项和指针数据项）。该页只讲 `BY VALUE`。
+- 表 17-1（pp. 345-346）是从 3021-3-602-50 渲染后的页面读取的，因为该 PDF 的文本层没有日文：
+  - ○「指定できる」：数值常量和 `ZERO` 到二进制数据项；字母数字常量到字母、字母数字和外部十进制数据项；浮点常量到双精度内部浮点数据项；`NULL` 到索引数据项、地址数据项和指针数据项。
+  - 空白：「受け渡しできるかどうかはプラットフォームに依存するため，動作保証についてはユーザ責任とする」。
+  - ×「指定してはならない（指定したときの結果は保証しない）」：其中包括所有常量到单精度浮点数据项，浮点以外的所有常量到双精度浮点数据项，以及浮点常量到其他所有数据项。
+  - 注 ※：数值常量和 `ZERO` 到索引数据项、对象引用、地址数据项和指针数据项为 ×，但在 AIX(32) 和 Linux(x86) 上为空白。
 - 標準仕様編 的 CALL 语句（10.8.4）仍然无法获得；25.4.5 已说明有哪些常量，因此常量方面不再需要它。搜索记录：[evidence.md](evidence.md#hitachi-call-constants)。
 
 ### Micro Focus 的以 null 结尾的字面量
@@ -791,7 +802,7 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../crates/cobaltite-rules/src
 - 其他不超过系统区大小的数据项和字面量按原样传递，形参的描述须相同。字母数字字面量和国家字符字面量还须少于 8 个字符。
 - 浮点数据项、更大的数据项以及数据项的一部分会被拒绝。
 - 以 `BY REFERENCE` 或 `BY CONTENT` 传递的数值字面量是去掉小数点的 32 位整数：不为负时为 `COMP-X`，为负时为 `COMP`。形参必须具有相同的描述。地址为 8 字节时也是如此：Visual COBOL 和 Enterprise Developer 4.0 至 11.0 的 HRLHLHPDF804 中这句话没有条件，而旁边关于 `BY VALUE` 的那句区分了 32 位和 64 位。Visual COBOL 和 Enterprise Developer 3.0、Net Express 3.0 至 4.0、Server Express 2.0 和 Object COBOL 4.1 在这里根本不允许数值字面量。
-- NetCOBOL 的 `CALL` 参数中没有数值字面量（其 Language Reference 的 6.4.6，语法规则 8，V11.0 到 V12.2；V10.2 的 COBOL文法書 第 262 页和 V10.5 的第 264 页也是同样的规则）。因此 NetCOBOL 在那里会被拒绝。COBOL2002 以 `BY VALUE` 和 `BY CONTENT` 把数值常量作为 4 字节的二进制数传递，`BY REFERENCE` 不接受常量（拡張仕様編 的 25.4.5，使用の手引 手引編 的 17.1.3）；`BY CONTENT` 的常量 Cobaltite 仍然拒绝（[见下](#constants-as-arguments-of-call-in-cobol2002)）。
+- NetCOBOL 的 `CALL` 参数中没有数值字面量（其 Language Reference 的 6.4.6，语法规则 8，V11.0 到 V12.2；V10.2 的 COBOL文法書 第 262 页和 V10.5 的第 264 页也是同样的规则）。因此 NetCOBOL 在那里会被拒绝。COBOL2002 以 `BY VALUE` 和 `BY CONTENT` 把数值常量作为 4 字节的二进制数传递，`BY REFERENCE` 不接受常量（拡張仕様編 的 25.4.5，使用の手引 手引編 的 17.1.3）；`BY CONTENT` 时与形参比较（[见下](#constants-as-arguments-of-call-in-cobol2002)）。
 - `GOBACK` 和 `EXIT PROGRAM` 可以带 `GIVING` 或 `RETURNING`，后接整数、大小与系统区相同的数据项，或某数据项的 `ADDRESS OF`。其值放入系统区，程序自身的 `RETURN-CODE` 保持不变。没有该短语时，系统区得到 `RETURN-CODE`，与 `MOVE` 到该大小的 `COMP-5` 所放入的相同。更小的数据项会被拒绝：在 Visual COBOL 和 Enterprise Developer 3.0 至 11.0 以及 Net Express 3.0 至 4.0 和 Server Express 2.0 中，EXIT 和 STOP（HRLHLHPDF907、HRLHLHPDFC06）都要求数据项具有系统区所需的字符位置数；返回值可以小于系统区（HRLHLHPDF804）并没有说明此时系统区其余部分是什么。
 - 如果另一程序的头部没有 `RETURNING`，`CALL ... GIVING`（或 `RETURNING`，带或不带 `INTO`）需要一个大小与系统区相同的数据项，并得到系统区的字节。没有 `GIVING` 时，`RETURN-CODE` 得到系统区，如同对该大小的 `COMP-5` 进行 `MOVE`。程序返回时，该数据项的类型和 `USAGE` 必须与对方返回的内容一致：整数或 `RETURN-CODE` 为 `COMP-5`，`ADDRESS OF` 为 `USAGE POINTER`，否则与 `GIVING` 之后的数据项相同。对于数字，只看 `USAGE`。否则运行以错误停止。`COMP-5` 和 `COMP-X` 靠字节顺序区分，因此在高位字节在前的机器上不行。不是数字的数据项会被拒绝：HRLHLHPDF804 让它取得所返回内容的类型，但关于不用 `DIALECT"RM"` 的 RM/COBOL 程序的页面（Visual COBOL 8.0 的 GUID-DE0AF376）说它必须是数字，这里没有其他页面说得更多。另一程序有 `RETURNING` 时，与 IBM 相同。
 - `CALL ... GIVING ADDRESS OF` 将 `LINKAGE SECTION` 中某记录的地址设为系统区中的内容，该内容必须是地址。

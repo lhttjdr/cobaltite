@@ -675,6 +675,16 @@ fn arguments(model: &Model, targets: &HashMap<*const Tree, Target>, using: &Rc<T
                     Some(NumericArguments::MicroFocus) if a.is_number && passing != Passing::Value => {
                         (a.size, a.number) = (Some(4), Some(Number { form: Form::Binary, scale: 0, is_native: false }));
                     }
+                    // COBOL2002 BY CONTENT: a numeric constant and ZERO as a binary item of 4
+                    // bytes, a floating-point one as COMP-2 (言語 拡張仕様編 25.4.5, general rule 3).
+                    Some(NumericArguments::Hitachi) if passing == Passing::Content => {
+                        let is_zero = first_below(&l, "figurativeConstant").is_some_and(|f| matches!(text_of(&f).to_ascii_uppercase().as_str(), "ZERO" | "ZEROS" | "ZEROES"));
+                        if first_below(&l, "floatingPoint").is_some() {
+                            (a.size, a.number) = (Some(8), Some(Number { form: Form::Float, scale: 0, is_native: false }));
+                        } else if a.is_number || is_zero {
+                            (a.size, a.number) = (Some(4), Some(Number { form: Form::Binary, scale: 0, is_native: false }));
+                        }
+                    }
                     _ => {}
                 }
                 a.room = a.size;
@@ -745,10 +755,12 @@ pub(crate) fn check_literals(p: &mut Program, rules: &Rules) {
                 p.issue(Certainty::Remark, crate::remarks::NOT_ALL_COMPILERS, &a.place, format!("{} is a number, which not all compilers can pass other than BY VALUE", a.text));
             }
         }
-        // COBOL2002: a constant is only in the BY VALUE phrase (16.3.2 of the 拡張仕様編).
         Some(NumericArguments::Hitachi) => {
-            for a in all().into_iter().filter(|a| a.passing != Passing::Value) {
-                p.issue(Certainty::Sure, ids::CALLS_LITERAL, &a.place, format!("not supported: {}, as COBOL2002 has constants in CALL only BY VALUE", a.text));
+            let constants = p.calls.iter().flat_map(|c| c.arguments.iter().flatten()).filter_map(|a| Some((a.clone(), a.place.child_named("literal")?))).collect::<Vec<_>>();
+            for (a, literal) in constants {
+                if let Some(why) = hitachi_constant(&a, &literal) {
+                    p.issue(Certainty::Sure, ids::CALLS_LITERAL, &a.place, format!("{} cannot be an argument of CALL, as {why} (COBOL2002 言語 拡張仕様編 25.4.5, syntax rule 1)", a.text));
+                }
             }
         }
         // NetCOBOL: literal-2 must be a nonnumeric literal (6.4.6 of the Language Reference).
@@ -759,6 +771,37 @@ pub(crate) fn check_literals(p: &mut Program, rules: &Rules) {
         }
         _ => {}
     }
+}
+
+/// Why COBOL2002 does not take a constant as an argument of CALL, if it does not. The format of
+/// 25.4.5 of the 言語 拡張仕様編 (04-70, p. 502) has `定数3` BY CONTENT and `定数4` BY VALUE and
+/// none BY REFERENCE; syntax rule 1: "定数 3，定数 4 は，英数字定数，小数点のない 9 けた以内の数字
+/// 定数，浮動小数点数字定数，および表意定数 ZERO でなければならない。ただし，定数 4 には表意定数
+/// NULL も指定できる". NULL is checked where CALL is lowered.
+fn hitachi_constant(a: &Argument, literal: &Rc<Tree>) -> Option<&'static str> {
+    let figurative = first_below(literal, "figurativeConstant").map(|f| text_of(&f).to_ascii_uppercase());
+    if figurative.as_deref().is_some_and(|f| matches!(f, "NULL" | "NULLS")) {
+        return None;
+    }
+    if a.passing == Passing::Reference {
+        return Some("COBOL2002 takes no constant BY REFERENCE");
+    }
+    if let Some(f) = figurative {
+        return (!matches!(f.as_str(), "ZERO" | "ZEROS" | "ZEROES")).then_some("the only figurative constants which COBOL2002 takes there are ZERO, and NULL BY VALUE");
+    }
+    if let Some(number) = first_below(literal, "numericLiteral").filter(|_| first_below(literal, "concatenatedLiteral").is_none()) {
+        if first_below(&number, "floatingPoint").is_some() {
+            return None;
+        }
+        let text = text_of(&number);
+        let digits = text.chars().filter(char::is_ascii_digit).count();
+        return (text.contains(['.', ',']) || digits > 9).then_some("a numeric constant there is an integer of up to 9 digits without a decimal point, or floating-point");
+    }
+    let alphanumeric = first_below(literal, "alphanumericLiteral").is_some_and(|l| {
+        let text = text_of(&l).to_ascii_uppercase();
+        text.strip_prefix('X').unwrap_or(&text).starts_with(['"', '\''])
+    });
+    (!alphanumeric).then_some("the constants which COBOL2002 takes there are alphanumeric, numeric, floating-point and ZERO")
 }
 
 /// The characters in a literal.

@@ -380,12 +380,12 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 | GnuCOBOL | 収まれば 4 バイトの `COMP-5`、収まらなければ 8 バイト。小数点があれば常に 8 バイトで、小数点は取り除かれる。cobc 3.2 で測定 |
 | Micro Focus | 小数点を除いた 32 ビットの整数で、負でなければ `COMP-X`、負なら `COMP`。アドレスが 8 バイトでも同じです：HRLHLHPDF804 のこの文には条件がなく、隣の `BY VALUE` についての文は 32 ビットと 64 ビットを区別しています |
 | NetCOBOL | 拒否：その Language Reference には `CALL` の引数に数字定数がありません |
-| COBOL2002 | `BY VALUE` で、4 バイトの 2 進数。マニュアルは `BY CONTENT` も認めていて、同じく 4 バイトの 2 進数ですが、Cobaltite はまだ拒否します（[下記](#constants-as-arguments-of-call-in-cobol2002)）。`BY REFERENCE` は定数を取りません |
+| COBOL2002 | `BY VALUE` と `BY CONTENT` で、4 バイトの 2 進数。`BY CONTENT` ではパラメータと比べます。小数点があるか 9 けたを超えると拒否し、定数を取らない `BY REFERENCE` も拒否します（[下記](#constants-as-arguments-of-call-in-cobol2002)） |
 | その他 | わかっていない：ACUCOBOL-GT、RM/COBOL、HP NonStop COBOL、ISO 規格（1985、2002、2014、2023） |
 
 ### CALL の引数としての NULL
 
-`CALL 'SUB' USING NULL` は、GnuCOBOL が受け付けるところでは null アドレスを渡し、それ以外では拒否されます。マニュアルがそこに `NULL` を認めていないか、何が渡されるかを書いていないからです。Pro\*COBOL は `SQLROWIDGET` のデフォルトの実行時コンテキストにこれを渡し、認めないコンパイラ向けには `S9(9) COMP VALUE 0` の項目を `BY VALUE` で渡す書き方を示しています（G 10.2、4-27、[input.md](input.md#sqlrowidget)）。テスト：crates/cobaltite-interp/tests/pointers.rs の `null_as_an_argument_of_call`（すべての行）、`sqlrowidget_in_the_default_context_of_pro_cobol`。規則は `calls.null-arguments` です。
+`CALL 'SUB' USING NULL` は、GnuCOBOL が受け付けるところでは null アドレスを渡し、それ以外では拒否されます。マニュアルがそこに `NULL` を認めていないか、何が渡されるかを書いていないからです。Pro\*COBOL は `SQLROWIDGET` のデフォルトの実行時コンテキストにこれを渡し、認めないコンパイラ向けには `S9(9) COMP VALUE 0` の項目を `BY VALUE` で渡す書き方を示しています（G 10.2、4-27、[input.md](input.md#sqlrowidget)）。テスト：crates/cobaltite-interp/tests/pointers.rs の `null_as_an_argument_of_call`（日立以外のすべての行。日立は `constants_of_hitachi_call_25_4_5`）、`sqlrowidget_in_the_default_context_of_pro_cobol`。規則は `calls.null-arguments` です。
 
 | 方言 | `BY VALUE` なしの `NULL` | `BY VALUE NULL` |
 | --- | --- | --- |
@@ -394,7 +394,7 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 | Micro Focus | 拒否："literal-3, literal-4 and literal-5 cannot be figurative constants"（HRLHLHPDF804、Visual COBOL と Enterprise Developer 4.0 から 11.0）、そして `NULL` は表意定数です（HRLHLHCLANU014F004）。`OMITTED` は null アドレスを渡します | 拒否、同じ理由 |
 | IBM | 拒否：`BY CONTENT` の定数は "a figurative constant (except ALL literal or NULL/NULLS)"、`BY REFERENCE` は定数を取りません（Enterprise COBOL 6.4 Language Reference、`CALL`。COBOL for Linux on x86 1.2 も同じ） | 拒否：`BY VALUE` の定数は数字、`ZERO`、1 文字のいずれか |
 | NetCOBOL | 拒否：`BY CONTENT` は英数字、16 進、日本語の定数だけを取ります（NetCOBOL 12.2 Language Reference、6.4.6） | 拒否：`BY VALUE` は一意名だけを取ります |
-| 日立 COBOL2002 | 拒否：`BY REFERENCE` は定数を取らず、`BY CONTENT` の定数は英数字定数、整数、浮動小数点数字定数、`ZERO` のいずれかで、`NULL` ではありません（04-70 の言語 拡張仕様編、25.4.5、構文規則 1） | まだ未対応：マニュアルは認めていて、4 または 8 バイトのポインタとして渡されます（[下記](#constants-as-arguments-of-call-in-cobol2002)） |
+| 日立 COBOL2002 | 拒否：`BY REFERENCE` は定数を取らず、`BY CONTENT` の定数は英数字定数、整数、浮動小数点数字定数、`ZERO` のいずれかで、`NULL` ではありません（04-70 の言語 拡張仕様編、25.4.5、構文規則 1。25.1.4、一般規則 1 (e)） | アドレスの長さの null ポインタ：`HITACHI` では 4 バイト、`HITACHI64` では 8 バイト。その長さがわからなければ拒否します。日立には `run.by-value` の規則がないので、まだ実行しません（[下記](#constants-as-arguments-of-call-in-cobol2002)） |
 | RM/COBOL | 未対応：`NULL` は "the USING phrase of the CALL statement" で使えます（Language Reference Manual 第 2 版、p. 26）。定数と同じく `BY CONTENT` で渡され（p. 282）、ポインタ、つまり "a 24-byte structure" で、そのフィールドは実装依存です（p. 145）。呼ばれるプログラムが何を受け取るかは書かれていません | `CALL` の形式にありません（p. 281） |
 | その他 | 未対応：その規則（`--rules`）に `calls.null-arguments` がありません。ISO 2002 から 2023 は `NULL` を `CALL` のプログラム原型形式でだけ認めています（2009 年の CD 1.2、8.4.2.10.2） | 未対応、同じ理由 |
 
@@ -402,7 +402,13 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 
 ### COBOL2002 の CALL の引数としての定数
 
-日立 COBOL2002 は定数を `BY CONTENT` と `BY VALUE` で取り、`BY REFERENCE` では取りません。マニュアルが認める `BY CONTENT` の定数と `BY VALUE` の `NULL` を、Cobaltite はまだ拒否します。この作業は [todo.md](../todo.md#calls) にあります。
+日立 COBOL2002 は定数を `BY CONTENT` と `BY VALUE` で取り、`BY REFERENCE` では取りません。Cobaltite はそれらをマニュアルどおりに検査し、下の表のとおりに渡します。日立がプログラムをどう実行するかがわからないので（`HITACHI-run.toml`）、日立のプログラムはまだ実行しません。
+
+- 25.4.5 の構文規則 1 を理由に拒否するもの：`BY REFERENCE` または指定なしの定数すべて、小数点があるか 9 けたを超える数字定数、`ZERO` と `NULL` 以外の表意定数、日本語定数などそのほかの定数、`BY VALUE` 以外の `NULL`。
+- `BY CONTENT` では、パラメータを渡されるものと比べます：4 バイトの 2 進数、`COMP-2`、または英数字定数と同じバイト数。
+- `NULL BY VALUE` はアドレスの長さの null ポインタです：`HITACHI` では 4 バイト、`HITACHI64` では 8 バイト。その長さがわからないかほかの値なら拒否します。日立には `run.by-value` の規則がないので、まだ実行しません。17.1.3 には Windows での大きさがありません。
+- 日立の `BY VALUE` は実行しないので、表 17-1 の受け取り側の項目はまだ検査しません。
+- テスト：crates/cobaltite-semantics/tests/calls.rs の `constants_of_hitachi_call_25_4_5`（検査）、crates/cobaltite-interp/tests/pointers.rs の同名のテスト（渡されるもの。Micro Focus と IBM の実行規則に、日立の `CALL` とアドレスの規則を合わせて実行します）。
 
 | 指定 | 書ける定数 | 呼ばれるプログラムが受け取るもの |
 | --- | --- | --- |
@@ -415,6 +421,11 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 - 25.1.4（表意定数（POINTER 項目））、一般規則 1 (e)：`NULL` は「CALL 文，INVOKE 文の BY VALUE に指定する定数」に書けます。
 - 16.3.2（C 言語インタフェース機能）の構文規則 3 には `NULL` も `BY CONTENT` の定数もありませんが、25.4.5 がそれらを加えています。16.3.2 の一般規則 4 は受け取り側をユーザーズガイドに任せています。
 - 使用の手引 手引編（3021-3-602-50、-30 と -40 も同じ）、17.1.3 (2)、p. 345：`BY VALUE` での大きさと、表 17-1 の、定数ごとに受け取れる項目（`NULL` は指標データ項目、アドレスデータ項目、ポインタ項目）。このページは `BY VALUE` だけを扱います。
+- 表 17-1（pp. 345-346）は、PDF のテキスト層に日本語がないため、3021-3-602-50 を描画したページから読みました：
+  - ○「指定できる」：数字定数と `ZERO` から 2 進項目へ、英数字定数から英字項目・英数字項目・外部 10 進項目へ、浮動小数点数字定数から倍精度内部浮動小数点数字項目へ、`NULL` から指標データ項目・アドレスデータ項目・ポインタ項目へ。
+  - 空白：「受け渡しできるかどうかはプラットフォームに依存するため，動作保証についてはユーザ責任とする」。
+  - ×「指定してはならない（指定したときの結果は保証しない）」：とくに、すべての定数から単精度内部浮動小数点数字項目へ、浮動小数点以外のすべての定数から倍精度内部浮動小数点数字項目へ、浮動小数点数字定数からほかのすべての項目へ。
+  - 注 ※：数字定数と `ZERO` から指標データ項目・オブジェクト参照・アドレスデータ項目・ポインタ項目へは × ですが、AIX(32) と Linux(x86) では空白です。
 - 標準仕様編の CALL 文（10.8.4）は今も入手できませんが、どの定数があるかは 25.4.5 にあるので、定数については不要になりました。検索記録：[evidence.md](evidence.md#hitachi-call-constants)。
 
 ### Micro Focus の null 終端定数
@@ -791,7 +802,7 @@ Micro Focus については、その Language Reference によります：
 - その他の項目と、システム領域の大きさまでの定数は、そのまま、同じ記述を持つパラメータに渡されます。英数字定数と国別定数は、さらに 8 文字未満でなければなりません。
 - 浮動小数点の項目、それより大きい項目、および項目の一部は拒否されます。
 - `BY REFERENCE` または `BY CONTENT` で渡される数字定数は、小数点を除いた 32 ビットの整数です：負でなければ `COMP-X`、負なら `COMP` になります。パラメータは同じ記述でなければなりません。アドレスが 8 バイトでも同じです：Visual COBOL と Enterprise Developer 4.0 から 11.0 の HRLHLHPDF804 ではこの文に条件がなく、隣の `BY VALUE` についての文は 32 ビットと 64 ビットを区別しています。Visual COBOL と Enterprise Developer 3.0、Net Express 3.0 から 4.0、Server Express 2.0、Object COBOL 4.1 では、そこに数字定数はまったく使えません。
-- NetCOBOL には `CALL` の引数に数字定数がありません（その Language Reference の 6.4.6、構文規則 8、V11.0 から V12.2。V10.2 の COBOL文法書の 262 ページと V10.5 の 264 ページも同じ規則です）。そのため NetCOBOL はそこで拒否されます。COBOL2002 は数字定数を `BY VALUE` と `BY CONTENT` で 4 バイトの 2 進数として渡し、`BY REFERENCE` では定数を取りません（拡張仕様編の 25.4.5、使用の手引 手引編の 17.1.3）。`BY CONTENT` の定数は Cobaltite がまだ拒否します（[下記](#constants-as-arguments-of-call-in-cobol2002)）。
+- NetCOBOL には `CALL` の引数に数字定数がありません（その Language Reference の 6.4.6、構文規則 8、V11.0 から V12.2。V10.2 の COBOL文法書の 262 ページと V10.5 の 264 ページも同じ規則です）。そのため NetCOBOL はそこで拒否されます。COBOL2002 は数字定数を `BY VALUE` と `BY CONTENT` で 4 バイトの 2 進数として渡し、`BY REFERENCE` では定数を取りません（拡張仕様編の 25.4.5、使用の手引 手引編の 17.1.3）。`BY CONTENT` ではパラメータと比べます（[下記](#constants-as-arguments-of-call-in-cobol2002)）。
 - `GOBACK` と `EXIT PROGRAM` は、整数、システム領域の大きさを持つ項目、または項目の `ADDRESS OF` を伴う `GIVING` または `RETURNING` を持つことができます。その値はシステム領域に入り、プログラム自身の `RETURN-CODE` はそのまま残ります。この句がない場合、システム領域には `RETURN-CODE` が、その大きさの `COMP-5` への `MOVE` と同じように入ります。それより小さい項目は拒否されます：Visual COBOL と Enterprise Developer 3.0 から 11.0、および Net Express 3.0 から 4.0 と Server Express 2.0 の EXIT と STOP（HRLHLHPDF907、HRLHLHPDFC06）は、領域に必要な文字位置を持つ項目を求めています。値が領域より小さくてもよいこと（HRLHLHPDF804）は、そのとき領域の残りに何が入るかを示していません。
 - `CALL ... GIVING`（または `RETURNING`。`INTO` の有無は問わない）は、相手のプログラムの見出しに `RETURNING` がない場合、システム領域の大きさを持つ項目を必要とし、領域のバイトを受け取ります。`GIVING` がない場合、`RETURN-CODE` は、その大きさの `COMP-5` の `MOVE` として領域を受け取ります。プログラムが戻ったとき、その項目は返されたものの型と用途を持つ必要があります：整数または `RETURN-CODE` については `COMP-5`、`ADDRESS OF` については `USAGE POINTER`、それ以外は `GIVING` の後の項目の型と用途です。数値については用途だけが問題になります。そうでなければ実行はエラーで止まります。`COMP-5` と `COMP-X` はバイトの順序で区別するので、上位バイトが先にあるマシンではできません。数値でない項目は拒否されます：HRLHLHPDF804 は返されたものの型を持つとしていますが、`DIALECT"RM"` を使わない RM/COBOL プログラムについてのページ（Visual COBOL 8.0 の GUID-DE0AF376）は数値でなければならないとしており、ここにあるほかのページはそれ以上を述べていません。`RETURNING` を持つプログラムについては IBM と同じです。
 - `CALL ... GIVING ADDRESS OF` は、`LINKAGE SECTION` のレコードのアドレスを、システム領域にあるものに設定します。それはアドレスでなければなりません。

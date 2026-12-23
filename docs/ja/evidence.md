@@ -2901,4 +2901,4 @@ ORASFNMC がファイル名をどのバイトで持つかを述べる Pro\*COBOL
   - https://itpfdoc.hitachi.co.jp/manuals/3000/ の 3000-3-D40、D41、D43、D44 の PDF（版 10〜90 と A0〜M0）：404。
   - 2026-12-17 と -18 の標準仕様編の検索（[hitachi-functions](#hitachi-functions)）は繰り返していません。
 - **ダウンロードしたもの。** `reference/hitachi/3020-3-d45-j0/` と `3020-3-d45-q0/`：上の HTML ページとその図、目次ページ GD450001。
-- **Cobaltite にとっての意味。** `calls.numeric-literals = "hitachi"` は `BY CONTENT` の定数を、`calls.null-arguments = "refused"` は `BY VALUE` の `NULL` を、どちらも 16.3.2 を理由に拒否しています。マニュアルはどちらも認めています。実装されるまでは拒否のままで、そのメッセージは 16.3.2 ではなく 25.4.5 を挙げるべきです（タスク T0024、[todo.md](../todo.md#calls)）。
+- **Cobaltite にとっての意味。** T0339 で対応済み：`calls.numeric-literals = "hitachi"` は `BY CONTENT` の定数を受け付け、`BY REFERENCE` の定数を拒否します。`calls.null-arguments = "pointer-by-value"` は `NULL` を `BY VALUE` でだけ受け付けます。理由には 25.4.5 を挙げます（[compatibility.md](compatibility.md#constants-as-arguments-of-call-in-cobol2002)）。表 17-1 は、テキスト層に日本語がないため、3021-3-602-50 を描画した 345-346 ページから読みました。

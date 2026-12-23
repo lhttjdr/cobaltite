@@ -2900,4 +2900,4 @@ Pro\*COBOL 不会把 SQL 文本从源代码的编码转换过去：Oracle 的页
   - https://itpfdoc.hitachi.co.jp/manuals/3000/ 下 3000-3-D40、D41、D43 和 D44 的 PDF（版本 10 至 90 和 A0 至 M0）：404。
   - 2026-12-17 和 -18 对 標準仕様編 的搜索（[hitachi-functions](#hitachi-functions)）没有重复。
 - **下载的。** `reference/hitachi/3020-3-d45-j0/` 和 `3020-3-d45-q0/`：上面的 HTML 页及其图，以及目录页 GD450001。
-- **对 Cobaltite 的意义。** `calls.numeric-literals = "hitachi"` 拒绝 `BY CONTENT` 的常量，`calls.null-arguments = "refused"` 拒绝 `BY VALUE` 的 `NULL`，理由都是 16.3.2。手册两者都允许；在实现之前它们仍被拒绝，其消息应改为引用 25.4.5 而不是 16.3.2（任务 T0024，[todo.md](../todo.md#calls)）。
+- **对 Cobaltite 的意义。** 已在 T0339 中完成：`calls.numeric-literals = "hitachi"` 接受 `BY CONTENT` 的常量，拒绝 `BY REFERENCE` 的常量；`calls.null-arguments = "pointer-by-value"` 只在 `BY VALUE` 中接受 `NULL`，理由引用 25.4.5（[compatibility.md](compatibility.md#constants-as-arguments-of-call-in-cobol2002)）。表 17-1 随后从 3021-3-602-50 渲染后的第 345-346 页读取，因为其文本层没有日文。
