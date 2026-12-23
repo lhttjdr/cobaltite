@@ -563,3 +563,33 @@ fn block_with_the_interpreter_names_the_first_host_variable() {
     assert!(!String::from_utf8_lossy(&ran.stderr).contains("SECOND-TXT"), "{}", shown(&ran));
     let _ = fs::remove_dir_all(&work);
 }
+
+/// `invalid-4182` and `invalid-82` with the interpreter of PL/SQL beside the database, which has
+/// the characters of host variables: Cobaltite reads X'4182' as A, as Oracle converts a first byte
+/// of JA16SJIS at the end of a text (tests/oracle `sjisend`, T0335), and refuses it, as the
+/// database in the character set of NLS_LANG keeps X'4182' while A would be stored as X'41'
+/// (GUID-372A5104); X'82' alone, which Oracle makes NULL, is refused as well. Before, the fetch of
+/// the row which SQL put in gives ORA-29275, as the database gives the interpreter characters.
+#[test]
+#[ignore = "needs an Oracle database in JA16SJIS: set COBALTITE_ORACLE_JA16SJIS, see tools/oracle-db.sh"]
+fn a_first_byte_at_the_end_with_the_interpreter_t0335() {
+    let Ok(at) = std::env::var("COBALTITE_ORACLE_JA16SJIS") else {
+        eprintln!("Skipped: no database in JA16SJIS (COBALTITE_ORACLE_JA16SJIS), see tools/oracle-db.sh");
+        return;
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-sjis-end-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"{NLS_LANG}\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"interpreter\"\n")).unwrap();
+    for (name, why) in [
+        ("invalid-4182", "not supported: the bytes X'4182' in TXT, which JA16SJIS reads as U+0041, which Cobaltite sends, and which the database stores as X'41'"),
+        ("invalid-82", "TXT has a text which is not of JA16SJIS, the character set of NLS_LANG: the byte X'82' is a first byte of a character alone, which Oracle converts to no character, so that the text is NULL"),
+    ] {
+        let source = Path::new(PROGRAMS).join(format!("{name}.cbl"));
+        let ran = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("run").arg("--input").arg(&database).args(args(name)).arg(&source).current_dir(&work).output().unwrap();
+        let out = String::from_utf8_lossy(&ran.stdout);
+        assert!(!ran.status.success() && String::from_utf8_lossy(&ran.stderr).contains(why), "{name}: {}", shown(&ran));
+        assert!(out.contains("SQLCODE   -29275\nFETCHED 20202020\n"), "{name}: {}", shown(&ran));
+    }
+    let _ = fs::remove_dir_all(&work);
+}

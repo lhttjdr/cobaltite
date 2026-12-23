@@ -3038,3 +3038,26 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
   - VARCHAR2 の OUT バインドを VARBINARY で登録すると、16 進として読まれます（ORA-06502）。
   - `setBytes` で `UTL_RAW.CAST_TO_VARCHAR2(?)` に送ったバイトはそのまま格納されます：X'8790'、X'4182'、X'82'。
 - テスト：`jdbc_gets_the_stored_bytes_from_the_server_only_guid_e837a246`（apps/cobaltite-cli tests/oracle_sjis.rs、プローブ tests/jdbc/SjisRaw.java）。Java ランタイムはまだこの方法を使っていません（T0334）。
+
+<a id="ja16sjis-first-byte"></a>
+
+## Pro\*COBOL：第 2 バイトのない JA16SJIS の第 1 バイト（T0335、2026-12-23）
+
+第 2 バイトのない JA16SJIS の第 1 バイトを、Oracle は 55 個すべての第 1 バイトについて同じ規則で変換します。後に続けられないバイトの前では 2 バイトで 1 つの U+FFFD、テキストの末尾では落とされ、単独ではテキストが NULL になります。`sql/nls.rs` も同じにしますが、単独の第 1 バイトと末尾の空白の前の第 1 バイトは拒否します。
+
+- 先に調べたもの：Database Globalization Support Guide 19 はマルチバイト文字セットで文字でないバイトについて何も書いておらず、Oracle は "does not document individual code page layouts" としています（GUID-344E34CA）。`sql/nls.rs` の対応は UTL_I18N で取ったもので（T0251）、UTL_I18N は末尾の第 1 バイトをエラーにするため、これまで「不明」として拒否していました。
+- T0328 は JA16SJIS のデータベースで、サーバーが JDBC thin ドライバ向けに UTF-8 へ変換した結果を測りました（Table 7-6、GUID-B53EF51C）：X'4182' は A、X'82' は NULL、X'8220' は 1 つの U+FFFD です（[前節](#ja16sjis-round-trip)）。
+- ここで測ったのは Pro\*COBOL が得るものです：NLS_LANG が JA16SJIS の OCI がホスト変数を AL32UTF8 の Oracle AI Database Free 23.26.4（`tools/oracle-db.sh` のポート 1521）に送り、保存されたバイトを RAWTOHEX で読みました（tests/oracle の `sjisend`、`sjislead`、`sjiscut`）：
+
+| ホスト変数のバイト | 保存結果 | 対象 |
+| --- | --- | --- |
+| X'41' と第 1 バイト | 41 | 55 個すべての第 1 バイト |
+| 第 1 バイト、X'00' から X'3F'・X'7F'・X'FD' から X'FF' のバイト、A | EFBFBD41 | 3740 個すべて（55 × 68） |
+| それ自体が文字でない X'85'・X'86'・X'EB'・X'EC'・X'EF'、そのようなバイト、A | EFBFBD、そのバイト（X'FD' から X'FF' は EFBFBD）、41 | 340 個すべて |
+| `PIC X(1)` の X'82' | NULL | |
+| `PIC X(2)` の X'8220' | NULL：空白が先に取り除かれ（PICX=VARCHAR2、10.2、14-25）、そのあと X'82' が落とされる | |
+| X'82A082' | E38182 | PL/SQL ブロックから送っても同じ |
+
+- `sql/nls.rs` が拒否するもの（メッセージにこれらの測定を書きます）：単独の第 1 バイト。NLS_LANG の文字セットのデータベースはこれを保持し（GUID-372A5104）、前に文字がないため、どのバイトが変わるかを示せません。末尾の空白の前の第 1 バイト。Pro\*COBOL は送る前に `PIC X` の空白を取り除きますが、Cobaltite は先に文字を読むため（sql.rs の `host_text`）、2 つの規則を合わせると Oracle が NULL にするところで U+FFFD になってしまいます。
+- 測っていないもの：JA16EUC は拒否のままです（GUID-344E34CA）。PL/SQL インタプリタは U+FFFD を含むテキストをすべて拒否するため（sql/interpreted.rs）、`sjislead` はデータベースとだけ実行します。
+- テスト：`a_first_byte_without_its_second_t0335`（sql/nls.rs）、tests/oracle の `sjisend`（`sjisend.interpreter` 付き）、`sjislead`、`sjiscut`。
