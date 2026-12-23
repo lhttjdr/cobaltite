@@ -477,3 +477,17 @@ fn binary_items() {
     let out = typed_out(data, "DISPLAY ONE AT 0101.");
     assert!(out.contains("not supported: DISPLAY of the control character 0 on the screen"), "{out}");
 }
+
+/// Backspace and Delete with the restore and overflow buffers of Adis (Backspace Character, 機能 14 of BKCICIADISS043
+/// of Visual COBOL 11.0; uikeyc of Server Express 4.0 SP2): Backspace after Delete puts back what Delete took, not
+/// what was there at first; in insert mode Delete fills the end from what the insert pushed out. The pages do not
+/// tell whether the end of an ACCEPT empties the buffers, so Backspace in the next one past what it typed itself is
+/// not supported.
+#[test]
+fn restore_and_overflow_buffers_of_adis_bkciciadiss043() {
+    let data = "01 X PIC X(4) VALUE 'ABCD'.";
+    check("", data, "ACCEPT X AT 0101 DISPLAY X AT 0201.", "['{Right}{Delete}{Backspace}{Enter}']", &end("2,5", "BCD\nBCD\n"));
+    check("", data, "ACCEPT X AT 0101 DISPLAY X AT 0201.", "['{Insert}xy{Delete}{Enter}']", &end("2,5", "xyBC\nxyBC\n"));
+    let out = typed(&source("", data, "ACCEPT X AT 0101 ACCEPT X AT 0101."), "['x{Enter}', '{Right}{Backspace}']");
+    assert!(out.ends_with("do not tell whether the end of an ACCEPT empties these buffers; only Clear Screen is said to"), "{out}");
+}

@@ -2802,4 +2802,4 @@ Pro\*COBOL 不会把 SQL 文本从源代码的编码转换过去：Oracle 的页
   - `reference/micro-focus/**`（所有版本，英文和日文）中搜索 "replacement mode"、"replace mode"、"overtype"、"insert mode"、"auto-restore"、"restore buffer"、"retype buffer"、置換編集、自動復元、復元バッファ、再入力バッファ：只有上述页面；这里的 Visual COBOL 10.0 和 11.0 英文页面不包括 Adis 各书；Net Express 3.0 和 3.1 的 `fhdfed.htm` 以及 Server Express 5.0 的 `rhsqst13.htm`、`rhsqus03.htm` 讲的是编辑器和 SQL 工具。
   - Visual COBOL 11.0 日文版的 BKCICIADCFS023 原本不在 `reference/` 中；从 https://www.amc.rocketsoftware.co.jp/manuals/VC110/Eclipse/BKCICIADCFS023.html 获取（200，与 8.0 的副本字节相同）。
   - `reference/` 中的 ACUCOBOL-GT 8.1.3 Reference Manual、九个富士通 PDF 和其他日立 PDF：没有 Backspace。
-- **对 Cobaltite 的意义。** `run` 在 `--dialect MF` 下放回 `ACCEPT` 开始时字段在该位置的字符。只要只输入字符又退回，这与恢复缓冲区相同；在 Delete、Clear to End of Field 或 Clear Field 之后（Adis 弹出它们清除的字符）、在用光标键移到的位置覆盖输入之后（Adis 按输入顺序弹出），以及插入模式下（Delete 和 Backspace 用溢出缓冲区填补末尾）则不同。
+- **对 Cobaltite 的意义。** T0320 之前，`run` 在 `--dialect MF` 下放回 `ACCEPT` 开始时字段在该位置的字符，在 Delete 或清除之后、在用光标键移到的位置覆盖输入之后以及插入模式下与 Adis 不同。T0320 起它按上文保留恢复缓冲区和溢出缓冲区；页面未说明之处采用的解读和拒绝的情形见 [compatibility.md](compatibility.md#micro-focus-的屏幕)。
