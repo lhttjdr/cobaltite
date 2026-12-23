@@ -6,7 +6,6 @@ your line is gone and `box.sh run 'pgrep -x cargo'` prints nothing. Lines older 
 stale: check with `pgrep` before trusting them.
 
 ## In use
-- T0341 grammar-engineer since 2026-12-24 04:29: review fixes, golden full, semantics+interp
 - T0352 procobol-engineer since 2026-12-24 03:54: worktree t0342-host-text-blanks (check, interp/java sql, description, oracle tests)
 - T0353 java-engineer since 2026-12-24 04:21: worktree t0353-java-sjis-rest (check, java sql, oracle, oracle_sjis)
 
@@ -64,6 +63,7 @@ stale: check with `pgrep` before trusting them.
 
 
 ## Log
+- 2026-12-24 04:35 T0341 used (review fixes; green: check 0 warnings, related 490/0, golden full 3/3 + nist 5/5, semantics+interp 1251/0 after the types.rs fix, manual_pages 3/3; target/tmp and target/release removed; box left up: others in use)
 - 2026-12-24 04:32 merge-233 (batch 233: T0344 T0342 T0350) used 40 (green: conflicts input.md en/zh/ja, invalid-8220.java.out deleted as T0350; check 0 warnings incl. cli --features oracle and mq --tests, 241 binaries 3102/0, golden full 3/3, NIST Java 380/383/382, compiled 392/403/403, oracle 45+13+10+6 incl. oracle_sjis against JA16SJIS 1522, mq 13+8; main 87e647021 pushed; merge-233 dirs removed; box left up: others in use)
 - 2026-12-24 04:18 T0341 used 22 min (green: check 0 warnings, related 488/0, golden full 3/3 + nist 5/5, semantics+interp 1250/0; target/tmp and target/release removed; box left up: others in use)
 - 2026-12-24 00:11 box-setup: i-08cb10bd2fa2f18ce shut itself down ~00:03 during the JA16SJIS image build (idle cron counts only cargo/rustc/java or an open SSH session; docker build not counted); JA16SJIS never ready; In use line removed
@@ -527,3 +527,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-24 04:03 box-setup: i-039ce285bac492085 setup done (/var/lib/tools ~04:00); main 84d7f25b8 synced to ~/src
 - 2026-12-24 04:05 box-setup: cobaltite-oracle (AL32UTF8) up on 1521 04:05, login COBALTITE ok, NLS_CHARACTERSET=AL32UTF8; ~/oracle/instantclient present; JA16SJIS build on 1522 starting
 - 2026-12-24 04:18 box-setup: cobaltite-oracle-ja16sjis up on 1522 (image built 04:05-~04:14, healthy ~04:18), login COBALTITE ok, NLS_CHARACTERSET=JA16SJIS; both containers kept; box left up for T0352/T0341/batch 233 (box-setup used 25)
+- 2026-12-24 04:34 pm: PM keepalive SSH sessions stopped (user: an unused box must not be kept up); the 7-minute idle check stays in force.

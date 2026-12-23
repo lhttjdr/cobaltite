@@ -38,6 +38,9 @@ todo.md "Translating to Java": DISPLAY of a number with P; MOVE of an edited ite
 - 2026-12-24 04:29 java-engineer: texts.rs shown_as_stored: Micro Focus style shows a number with P from its stored digits (storage(n)), as display_as in cobaltite-runtime moves.rs (no P zeros, no point; HRLHLHPDF80D conversion to USAGE DISPLAY, HRLHLHPDF40G P no character). Only national stays refused there. New test micro_focus.rs display_of_numbers_with_p_hrlhlhpdf80d_hrlhlhpdf40g (zoned trailing/leading separate/embedded, leading P, COMP, COMP-5, COMP-3, no VALUE). Docs java.md, compatibility.md (en/zh/ja), todo.md.
 - 2026-12-24 04:30 java-engineer: EC2: cargo check --locked --workspace --tests 0 warnings; manual_pages 3/3; cobaltite-java --test micro_focus 60/60. Commit bf6293188. NIST Java not run (batch). Progress stays 40% = 4 of 10 brief items (item 1 now fully closed, MF included); no new size estimate needed: the other 6 items remain at about 1.5 h.
 
+- 2026-12-24 04:31 → session 2 (PM: continue with Cobol.edit, CALL of a program not given, copybook several times).
+- 2026-12-24 04:38 java-engineer: d0bdc3976: Cobol.edit is a port of Editing::edit_by_symbols and takes the symbol_codes + digits + scale (texts.rs edited/edited_size; Cobol.java). New test programs.rs editing_by_symbol_codes_hrlhlhpdf40g (also DECIMAL-POINT IS COMMA). EC2: check 0 warnings; all cobaltite-java tests passed (22 binaries, 0 failed). Docs java.md en/zh/ja, todo.md. Progress 50% (5 of 10).
+
 ## Result
 
 - Session 2026-12-24: bf6293188 on t0029-java-refused-p: Micro Focus DISPLAY of a number with P translated (was refused). Tests: check 0 warnings, manual_pages 3/3, java micro_focus 60/60. NIST Java to be run in the batch.

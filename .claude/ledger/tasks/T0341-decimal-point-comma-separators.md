@@ -5,17 +5,17 @@ owner: grammar-engineer
 priority: low
 size: L
 estimate_h: 3.5
-actual_min: 49
-progress: 85
-state: running
+actual_min: 62
+progress: 100
+state: ready-to-merge
 worktree: ../koopa-rs-t0341-dpc-separators
 branch: t0341-dpc-separators
 depends: [T0321]
 claims: [cobaltite-core, cobaltite-parser, cobaltite-grammars]
 evidence: T0321 Result and Notes for others; compatibility-notes.md Note 23
-commits: [76178c229]
+commits: [76178c229, d4b93582c]
 finished: 2026-12-24 04:18
-updated: 2026-12-24 04:18
+updated: 2026-12-24 04:35
 ---
 
 ## Brief
@@ -25,6 +25,7 @@ Case 4 of T0321: separators of numeric literals when DECIMAL-POINT IS COMMA is i
 ## Time
 - 2026-12-23 23:52 → 2026-12-24 00:16 grammar-engineer (24 min)
 - 2026-12-24 03:53 → 2026-12-24 04:18 grammar-engineer (25 min)
+- 2026-12-24 04:22 → 2026-12-24 04:35 grammar-engineer (13 min)
 
 ## Log
 
@@ -42,12 +43,12 @@ Case 4 of T0321: separators of numeric literals when DECIMAL-POINT IS COMMA is i
 
 - 2026-12-24 04:21 reviewer: 76178c229 reviewed (read-only). Confirmed: without DPC `ADD 1,2 TO A` was refused at lowering (cobaltite-ir operands.rs:542, comma not the point) and is now parsed as 1 and 2 and executed in MF/IBM/ISO/FUJITSU, pinned by the_decimal_point_is_the_one_of_the_program (!complains for all dialects) though HRLHLHCLANU904 makes a comma a separator only with a space after it: refuse outside GC now rather than leave it as todo "not reported". Doubts: E(1,2) with DPC runs as two subscripts for IBM/ISO/FUJITSU (pre-existing; IR check operands.rs:65 only for MF DPC-IN-SUBSCRIPT); Unknown case is acceptable as a stated limit (IR refuses a literal with the other point, operands.rs:441/542, so no wrong value), but Note 23 says "configuration section" while the scan marks any unexpanded or missing COPY before DATA/PROCEDURE DIVISION (FILE-CONTROL SELECT copybooks too); Kept compares only the per-program list. No other native/def name clash (16 natives vs kg defs). Backend 4 lines correct.
 
+- 2026-12-24 04:35 grammar-engineer: review fixes d4b93582c: (1) comma between digits without DPC refused in all non-GC dialects, also non-strict (delimited excludes periodIsDecimalPoint , ++ digit; separated takes it when native commaSeparatesDigits: GC anywhere, MF/no dialect in subscripts per HRCDRHCDIRCG; dialect passed by decimal_comma_of); test a_comma_between_digits_is_no_separator. (2) IR operands.rs: with DPC E(1,2) refused outside MF/no dialect; test a_comma_between_digits_in_subscripts_with_decimal_point_is_comma (interp programs.rs, IBM/GC/ISO1985; Fujitsu has no run rules). (3) Note 23 en/zh/ja wording: any unexpanded/missing COPY before DATA/PROCEDURE DIVISION or PROGRAM-ID. (4) Kept::moved_to reuses a unit only if every item has the same decimal point old vs new (programs list removed); test a_parse_again_has_the_decimal_point_of_each_program (it would also pass with the old list key; the fix is structural). semantics types.rs values_of_conditions: VALUE 1,2,3 now refused by the parser, written with spaces. EC2: check 0 warnings; core/grammars/parser/backend/kg/stage/ir 48 binaries 490/0; golden full 3/3 + nist 5/5, no Skipped, no expectation changed; semantics+interp 57 binaries green after the types.rs fix; manual_pages 3/3.
+
 ## Result
-- 76178c229 (branch t0341-dpc-separators, on main 84d7f25b8): pre-scan of DECIMAL-POINT IS COMMA per program (cobaltite-grammars decimal_comma.rs; nesting inherits, END marker ends; unexpanded COPY in the header -> unknown), core DecimalComma + Parse::with_decimal_comma/decimal_point_is_comma (one shared reading of the source; Kept compares the per-program list), natives commaIsDecimalPoint/periodIsDecimalPoint (the name decimalIsComma is taken by the SPECIAL-NAMES rule), CobolPreprocessing.kg decimal/unsigned_decimal (",5", "1,5,3" GC only), Cobol.kg floatingPoint; wired in cobaltite-parser and cobaltite-backend parser.rs (backend outside the listed claims, unclaimed).
-- Tests (parser tests/dialects.rs): the_decimal_point_is_the_one_of_the_program, the_decimal_point_of_a_contained_program, the_decimal_point_from_a_copybook, the_decimal_point_of_a_copybook_by_itself_is_not_known (the limit, per PM review); copybooks/DPC.CPY.
-- Tests run: see last log line (all green).
-- Docs: Note 23 en/zh/ja (new paragraph incl. the stated limit, cobc rows, open list), todo.md Separators of literals. compatibility.md tables unchanged (parse correctness, no support change). No diagram spec changed.
-- Open (todo.md): comma right after a literal without DPC not reported (MF NODPC-IN-SUBSCRIPT takes E(1,2)); E(1,2) with DPC two subscripts everywhere (cobc refuses); literals of COPY/REPLACE/directives take either point.
+- 76178c229 + d4b93582c (branch t0341-dpc-separators, on main 84d7f25b8). See the two log lines above for content and tests.
+- Outside listed claims (unclaimed by others): cobaltite-backend parser.rs (4 lines), cobaltite-ir operands.rs (E(1,2) refusal), cobaltite-interp tests/programs.rs, cobaltite-semantics tests/types.rs.
+- Docs: Note 23 en/zh/ja, todo.md (open: literals of COPY/REPLACE/directives take either point). compatibility.md tables unchanged.
 
 ## Notes for others
 - 2026-12-23 23:52 pm: dispatched from main 84d7f25b8 (box up).
@@ -55,3 +56,4 @@ Case 4 of T0321: separators of numeric literals when DECIMAL-POINT IS COMMA is i
 - 2026-12-24 03:52 pm: box i-039ce285bac492085 up; resumed for testing.
 - 2026-12-24 04:18 pm: 76178c229 verified (trailer, clean); review dispatched.
 - 2026-12-24 04:22 pm: decision on review: fix before merge: (1) regression, `ADD 1,2` without DPC now runs as two literals in non-GC dialects: refuse outside GC (HRLHLHCLANU904), test; (2) with DPC, E(1,2) as two subscripts in IBM/ISO/FUJITSU: refuse like the MF DPC-IN-SUBSCRIPT check (operands.rs:65), test; (3) Note 23 wording: every unexpanded COPY before DATA/PROCEDURE, copybook not found, COPY before PROGRAM-ID; (4) Kept reuse: include which program each literal belongs to in the key, or test that it cannot reuse wrongly.
+- 2026-12-24 04:35 pm: d4b93582c verified (trailer, clean); all 4 review points fixed; values_of_conditions input changed from VALUE 1,2,3 to 1, 2, 3 because the former is now refused (HRLHLHCLANU904), test intent kept; ready-to-merge.
