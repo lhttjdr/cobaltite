@@ -75,7 +75,7 @@ fn wrong(text: &str) -> ! {
 /// with what `COBALTITE_STARTED_BY` or `COBALTITE_STARTED_BY_TERMINAL` tells, as
 /// `--started-by` and `--started-by-terminal` do. As `cobaltite run`, a description does not go
 /// with arguments or `COBALTITE_DEBUGGING`, which it has itself.
-pub(crate) fn read(has_arguments: bool) -> (Option<Described>, Option<System>) {
+pub(crate) fn read(has_arguments: bool, encoding: Option<&str>) -> (Option<Described>, Option<System>) {
     // As `cobaltite run`: what cannot be used ends the run before it starts.
     let described = std::env::var_os("COBALTITE_INPUT").map(|path| {
         let description = Description::read(&PathBuf::from(path)).unwrap_or_else(|e| wrong(&e.to_string()));
@@ -87,7 +87,7 @@ pub(crate) fn read(has_arguments: bool) -> (Option<Described>, Option<System>) {
         let dli = cobaltite_description::dli::exec::Counts::new(&description);
         Described { description, time: Time::default(), accepted: 0, calls, call: None, answers, sql: Default::default(), taken, dli, typed: Default::default() }
     });
-    let described_one = described.as_ref().and_then(|d| d.description.communication(&now).unwrap_or_else(|e| wrong(&e)));
+    let described_one = described.as_ref().and_then(|d| d.description.communication(&now, encoding).unwrap_or_else(|e| wrong(&e)));
     let variable = |name: &str| std::env::var_os(name).map(|v| v.into_string().unwrap_or_else(|v| wrong(&format!("{name} is not Unicode: {v:?}"))));
     let started = match (variable("COBALTITE_STARTED_BY"), variable("COBALTITE_STARTED_BY_TERMINAL")) {
         (Some(_), Some(_)) => wrong("COBALTITE_STARTED_BY and COBALTITE_STARTED_BY_TERMINAL cannot both be there."),

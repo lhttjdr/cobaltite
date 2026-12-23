@@ -296,8 +296,9 @@ pub fn names(text: &str) -> Result<Names, String> {
 }
 
 /// The message control system which a description has.
-pub fn described_system(d: &Description) -> Result<Option<Local>, ExitCode> {
-    d.communication(&cobaltite_interp::now).map_err(|e| {
+/// Its messages are in `encoding`, that in which the source of the programs is read.
+pub fn described_system(d: &Description, encoding: Option<&str>) -> Result<Option<Local>, ExitCode> {
+    d.communication(&cobaltite_interp::now, encoding).map_err(|e| {
         eprintln!("{e}");
         ExitCode::from(2)
     })
@@ -345,10 +346,11 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
         eprintln!("{e}");
         ExitCode::from(2)
     };
-    let described_one = described.as_ref().map_or(Ok(None), |d| described_system(d.description()))?;
+    // The messages of the description are made when the encoding of the programs is known, after they are lowered.
+    let has_described_one = described.as_ref().is_some_and(|d| d.description().communication.is_some());
     let mut remote = None;
     let mut local = match &o.mcs {
-        Some(_) if described_one.is_some() => return Err(wrong("The description of the input has communication already, so --mcs cannot be used.".into())),
+        Some(_) if has_described_one => return Err(wrong("The description of the input has communication already, so --mcs cannot be used.".into())),
         Some(address) if crate::mcs::is_address(address) => {
             remote = Some(Remote::connect(address, o.started.clone()).map_err(wrong)?);
             None
@@ -358,7 +360,7 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
             Some(Local::new(&configuration, moment(&cobaltite_interp::now()), o.started.clone()).map_err(wrong)?)
         }
         None if o.started.is_some() => return Err(wrong("--started-by needs --mcs.".into())),
-        None => described_one,
+        None => None,
     };
     if described.is_some() && o.debugging {
         eprintln!("With --input this is in that file, as debugging = true, so --debugging cannot be used.");
@@ -377,6 +379,10 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
         Err(code) => return Err(code),
     };
     report_assumed(&all, &mut sink);
+    if let (true, Some(d)) = (has_described_one, &described) {
+        let encoding = all.programs.first().and_then(|p| p.source_encoding.as_deref());
+        local = described_system(d.description(), encoding)?;
+    }
     // The server of output=tcpserver listens before the program starts, or nothing runs.
     let mut listener = match &agent {
         Some(a) if a.output.as_deref() == Some("tcpserver") => match crate::coverage::listen(&a.address) {

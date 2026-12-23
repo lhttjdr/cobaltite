@@ -2691,7 +2691,7 @@ Shift_JIS で 2 つのコードを持つ文字、たとえば ≒ の X'8790'（
 <a id="bms-namel-dbcs"></a>
 ## CICS BMS：DBCS 文字のフィールドの NAMEL（T0295、2026-12-23）
 
-入力フィールドの長さサブフィールドである NAMEL は、DBCS 文字のフィールドでもバイトを数えます。そこで文字を数えるとするページはなく、フィールドの単位を述べるページはどれもバイトで数えます。
+入力フィールドの長さサブフィールドである NAMEL は、ここでは DBCS 文字のフィールドでもバイトを数えます。これは LENGTH と GINIT からの推論です：DBCS のフィールドでの長さサブフィールドの単位を述べるページはなく（Guide は区別せず「characters」と言います）、フィールドの単位を述べるページはどれもバイトで数えます。
 
 - CICS TS 5.3 Application Programming Reference（SC34-7402-00）、DFHMDF の `LENGTH`：「specifies the length (1-256 bytes) of the field」（p. 940）。`GINIT`：「the length must be even and is the number of bytes in the string (that is, not the number of DBCS characters)」（p. 939）。`SOSI`：SO と SI は「both occupy a single screen position」（p. 944）。
 - CICS TS 5.3 Application Programming Guide（SC34-7401-00）、「Formatted screen input」：「The length subfield tells how many characters were sent. A 3270 terminal sends only non-null characters」（p. 817）。DBCS のフィールドには触れていません。入力サブフィールドは `LENGTH` バイトのフィールドです。

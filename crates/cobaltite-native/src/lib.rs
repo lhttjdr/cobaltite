@@ -246,7 +246,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     let external_files = meta.external_files.len();
     let records = meta.programs.iter().flat_map(|p| &p.externals).map(|e| e.0 as usize + 1).max().unwrap_or(0);
     let arguments = arguments();
-    let (described, mcs) = described::read(!arguments.is_empty());
+    let (described, mcs) = described::read(!arguments.is_empty(), meta.source_encoding.as_deref());
     let debugging = if described.is_some() { false } else { debugging() };
     // Those of a description in the encoding of the source, as its literals; one which cannot be is refused when the
     // first program starts (`make_parameters`).

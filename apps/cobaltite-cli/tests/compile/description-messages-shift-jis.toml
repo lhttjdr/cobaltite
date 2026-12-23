@@ -1,0 +1,7 @@
+format = 1
+now = 2024-12-31T23:59:58Z
+
+# The text goes to the program in Shift_JIS, the encoding of its source.
+[communication]
+configuration = "mcs-queues.toml"
+messages = [{ queue = ["ORDERS"], text = "日本語ソ表" }]

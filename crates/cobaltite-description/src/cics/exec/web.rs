@@ -278,7 +278,7 @@ pub trait Webs: Executes {
             return raised("LENGERR", 1);
         }
         // "The form field with the given name cannot be found."
-        let Some((_, value)) = pairs.iter().find(|(n, _)| n.eq_ignore_ascii_case(&wanted)) else { return raised("NOTFND", 1) };
+        let Some((_, value)) = pairs.iter().find(|(n, _)| same_name(n, &wanted, self.source_encoding())) else { return raised("NOTFND", 1) };
         if has(c, "SET") {
             // "The pointer reference is valid until the end of the task."
             self.copy_for_set(c, value)?;
@@ -302,7 +302,7 @@ pub trait Webs: Executes {
             return raised("LENGERR", 1);
         }
         // The names of header fields are "case-insensitive" (RFC 7230, 3.2).
-        let found: Vec<&Vec<u8>> = pairs.iter().filter(|(n, _)| n.eq_ignore_ascii_case(&wanted)).map(|(_, v)| v).collect();
+        let found: Vec<&Vec<u8>> = pairs.iter().filter(|(n, _)| same_name(n, &wanted, self.source_encoding())).map(|(_, v)| v).collect();
         match found[..] {
             [] => raised("NOTFND", 1),
             [value] => {
@@ -327,7 +327,7 @@ pub trait Webs: Executes {
                 return wrong(format!("{} needs NAMELENGTH with the name", c.text));
             }
             let wanted = self.given_name(c, name)?;
-            match pairs.iter().position(|(n, _)| n.eq_ignore_ascii_case(&wanted)) {
+            match pairs.iter().position(|(n, _)| same_name(n, &wanted, self.source_encoding())) {
                 Some(i) => next = i,
                 None => return raised("NOTFND", 1),
             }
@@ -997,6 +997,23 @@ fn is_media_type(t: &str) -> bool {
 
 /// "HOSTNAME: The HOST option contains a character host name. IPV4: The address is a dotted
 /// decimal IPv4 address. IPV6: The address is a colon hexadecimal IPv6 address."
+/// Whether two names, in the bytes of `encoding` (that of the source), are the same without regard to case: the
+/// letters of ASCII of single-byte characters are folded, the bytes of a character of more than one byte are compared
+/// as they are, as the second byte of one of Shift_JIS can be a letter (ア X'8341', ヂ X'8361').
+fn same_name(a: &[u8], b: &[u8], encoding: Option<&str>) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    if a.is_ascii() && b.is_ascii() {
+        return a.eq_ignore_ascii_case(b);
+    }
+    let (ca, cb) = (cobaltite_core::util::characters_with(a, encoding), cobaltite_core::util::characters_with(b, encoding));
+    ca.len() == cb.len()
+        && ca.iter().zip(&cb).all(|((ra, _), (rb, _))| {
+            ra == rb && if ra.len() == 1 { a[ra.clone()].eq_ignore_ascii_case(&b[rb.clone()]) } else { a[ra.clone()] == b[rb.clone()] }
+        })
+}
+
 fn host_type(host: &str) -> i128 {
     let parts: Vec<&str> = host.split('.').collect();
     let is_byte = |p: &&str| !p.is_empty() && p.len() <= 3 && p.bytes().all(|b| b.is_ascii_digit()) && p.parse::<u16>().is_ok_and(|n| n <= 255);

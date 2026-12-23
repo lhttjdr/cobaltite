@@ -2690,7 +2690,7 @@ ODPI-C 可以原样传递宿主变量的字节：连接以 NLS_LANG 的字符集
 <a id="bms-namel-dbcs"></a>
 ## CICS BMS：含 DBCS 字符的字段的 NAMEL（T0295，2026-12-23）
 
-NAMEL，即输入字段的长度子字段，按字节计数，DBCS 字符的字段也一样。没有页面说那里按字符计数，而给出字段单位的页面都按字节计数。
+NAMEL，即输入字段的长度子字段，在这里按字节计数，DBCS 字符的字段也一样。这是从 LENGTH 和 GINIT 推断的：没有页面给出 DBCS 字段中长度子字段的单位（Guide 说 “characters”，但没有区分），而给出字段单位的页面都按字节计数。
 
 - CICS TS 5.3 Application Programming Reference（SC34-7402-00），DFHMDF 的 `LENGTH`：“specifies the length (1-256 bytes) of the field”（第 940 页）；`GINIT`：“the length must be even and is the number of bytes in the string (that is, not the number of DBCS characters)”（第 939 页）；`SOSI`：SO 和 SI “both occupy a single screen position”（第 944 页）。
 - CICS TS 5.3 Application Programming Guide（SC34-7401-00），“Formatted screen input”：“The length subfield tells how many characters were sent. A 3270 terminal sends only non-null characters”（第 817 页）。它没有谈到 DBCS 字段；输入子字段是 `LENGTH` 字节的字段。

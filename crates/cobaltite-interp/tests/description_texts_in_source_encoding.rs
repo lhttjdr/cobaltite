@@ -252,3 +252,61 @@ fn description_texts_parm_length_counts_bytes_of_the_encoding_guid_12d27cd2() {
     assert!(error.contains("parm is too long: it has 32768 bytes in Shift_JIS, and its length has to fit into a halfword"), "{error}");
     assert!(out.is_empty());
 }
+
+/// The names of query parameters and headers "are not case sensitive" (dfhp4_webread; RFC 7230, 3.2), but only letters
+/// of single-byte characters are folded: the second byte of ア (X'8341') and of ヂ (X'8361') in Shift_JIS are 'A' and
+/// 'a', and still QUERYPARM('ヂ'), STARTBROWSE QUERYPARM('ヂ') and HTTPHEADER('ヂ') do not find ア, while 'x-name'
+/// finds 'X-Name'.
+#[test]
+fn description_texts_web_names_fold_only_single_bytes_dfhp4_webread() {
+    let data = "01 V PIC X(20). 01 VL PIC S9(8) COMP. 01 R PIC S9(8) COMP. 01 NM PIC X(2).";
+    let procedure = "    MOVE 20 TO VL\n    CICS{WEB READ QUERYPARM('ヂ') NAMELENGTH(2) VALUE(V) VALUELENGTH(VL) RESP(R)}\n    IF R = 13 DISPLAY \"NOTFND\" END-IF\n\
+        MOVE 'ヂ' TO NM\n    CICS{WEB STARTBROWSE QUERYPARM(NM) NAMELENGTH(2) RESP(R)}\n    IF R = 13 DISPLAY \"NOTFND\" END-IF\n\
+        MOVE 20 TO VL\n    CICS{WEB READ HTTPHEADER('ヂ') NAMELENGTH(2) VALUE(V) VALUELENGTH(VL) RESP(R)}\n    IF R = 13 DISPLAY \"NOTFND\" END-IF\n\
+        MOVE 20 TO VL\n    CICS{WEB READ QUERYPARM('ア') NAMELENGTH(2) VALUE(V) VALUELENGTH(VL)}\n    DISPLAY V(1:VL)\n\
+        MOVE 20 TO VL\n    CICS{WEB READ HTTPHEADER('x-name') NAMELENGTH(6) VALUE(V) VALUELENGTH(VL)}\n    DISPLAY V(1:VL)\n    CICS{RETURN}.";
+    let main = program(data, "01 DFHCOMMAREA PIC X(4).", "", procedure);
+    let toml = "[cics]\n[cics.web]\nmethod = 'GET'\npath = '/'\nquery = 'ア=1'\nversion = 'HTTP/1.1'\nscheme = 'http'\nhost = 'h'\n\
+        headers = [{ name = 'ア', value = '2' }, { name = 'X-Name', value = '3' }]\n";
+    let (out, result) = outcome(toml, &main, "Shift_JIS");
+        assert_eq!((out.as_str(), result), ("NOTFND\nNOTFND\nNOTFND\n1\n3\n", Ok(0)));
+}
+
+/// The parse of `parm` refuses a text of more than 32767 characters, which has more bytes in every encoding; one of
+/// fewer characters, but more than 32767 bytes in the encoding of the source, is refused when the program starts
+/// (GUID-12D27CD2): 11000 kanji have 33000 bytes in UTF-8, 22000 in Shift_JIS.
+#[test]
+fn description_texts_parm_too_long_when_read_and_when_started_guid_12d27cd2() {
+    let error = Description::parse(&format!("format = 1\nparm = '{}'\n", "a".repeat(32768)), "in.toml", Path::new("")).unwrap_err().to_string();
+    assert!(error.contains("parm is too long"), "{error}");
+    Description::parse(&format!("format = 1\nparm = '{}'\n", "a".repeat(32767)), "in.toml", Path::new("")).unwrap();
+    let d = Description::parse(&format!("format = 1\nparm = '{}'\n", "日".repeat(11000)), "in.toml", Path::new("")).unwrap();
+    let error = cobaltite_interp::description::given::given(&d, "MAIN", &["P".to_string()], &|_| false, None).unwrap_err();
+    assert_eq!(error, "parm is too long: it has 33000 bytes in UTF-8, and its length has to fit into a halfword");
+    let fits = cobaltite_interp::description::given::given(&d, "MAIN", &["P".to_string()], &|_| false, Some("Shift_JIS")).unwrap().unwrap();
+    assert_eq!(fits.len(), 2 + 22000);
+}
+
+/// Texts whose second bytes in Shift_JIS are X'5C', the backslash of ASCII: ソ (X'835C') and 表 (X'955C'), go in as
+/// they are through ACCEPT (HRLHLHPDF801), `parm`, `arguments` and the query string of `cics.web` (dfhp4_webread),
+/// where '&' and '=' are found only between characters.
+#[test]
+fn description_texts_with_5c_second_bytes_hrlhlhpdf801() {
+    let main = program(
+        "01 A PIC X(4). 01 G PIC X(4).",
+        "01 P. 05 L PIC S9(4) COMP. 05 T PIC X(4).",
+        " USING P",
+        "    ACCEPT A\n    ACCEPT G FROM ARGUMENT-VALUE\n    IF A = \"ソ表\" AND G = \"表ソ\" AND L = 4 AND T = \"ソ表\" DISPLAY \"5C\" END-IF.",
+    );
+    let (out, result) = outcome("accept = ['ソ表']\narguments = ['表ソ']\nparm = 'ソ表'\n", &main, "Shift_JIS");
+    assert_eq!((out.as_str(), result), ("5C\n", Ok(0)));
+    let web = program(
+        "01 V PIC X(20). 01 VL PIC S9(8) COMP.",
+        "01 DFHCOMMAREA PIC X(4).",
+        "",
+        "    MOVE 20 TO VL\n    CICS{WEB READ QUERYPARM('表') NAMELENGTH(2) VALUE(V) VALUELENGTH(VL)}\n    IF VL = 4 AND V(1:4) = \"ソ表\" DISPLAY \"QUERY\" END-IF\n    CICS{RETURN}.",
+    );
+    let toml = "[cics]\n[cics.web]\nmethod = 'GET'\npath = '/'\nquery = '表=ソ表&ソ=1'\nversion = 'HTTP/1.1'\nscheme = 'http'\nhost = 'h'\n";
+    let (out, result) = outcome(toml, &web, "Shift_JIS");
+    assert_eq!((out.as_str(), result), ("QUERY\n", Ok(0)));
+}

@@ -2709,7 +2709,7 @@ Searched without result:
 <a id="bms-namel-dbcs"></a>
 ## CICS BMS: NAMEL of a field with DBCS characters (T0295, 2026-12-23)
 
-NAMEL, the length subfield of an input field, counts bytes, also in a field of DBCS characters. No page says that it counts characters there, and every page that gives a unit for the field counts bytes.
+NAMEL, the length subfield of an input field, counts bytes here, also in a field of DBCS characters. This is inferred from LENGTH and GINIT: no page gives the unit of the length subfield in a DBCS field (the Guide speaks of "characters" without one), and every page that gives a unit for the field counts bytes.
 
 - CICS TS 5.3 Application Programming Reference (SC34-7402-00), DFHMDF `LENGTH`: "specifies the length (1-256 bytes) of the field" (p. 940); `GINIT`: "the length must be even and is the number of bytes in the string (that is, not the number of DBCS characters)" (p. 939); `SOSI`: SO and SI "both occupy a single screen position" (p. 944).
 - CICS TS 5.3 Application Programming Guide (SC34-7401-00), "Formatted screen input": "The length subfield tells how many characters were sent. A 3270 terminal sends only non-null characters" (p. 817). It does not speak of DBCS fields; the input subfield is the field of `LENGTH` bytes.

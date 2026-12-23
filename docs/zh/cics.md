@@ -293,10 +293,10 @@ CICS 翻译器的选项，凡是改变程序行为的都会照做，在这里属
   - 描述中的名称也按这些字节计算：`transaction`、`terminal`、`rtransid` 和 `rtermid` 最多 4 字节，因此 `'端末'` 在 Shift_JIS 和 EUC-JP 中放得下，在 UTF-8 中放不下（`terminal has 4 bytes at most in the encoding of the source`）。`transactions`（4）、`load`（8）和 `templates`（48）的名称也一样。放不进 EIB 字段的文本被拒绝，而不是截断。
   - 操作员在映射中输入的内容（输入的 `values`，dfhp4_receivemap）也是这些字节：`LENGTH=4` 的字段中的 `'日本'` 在 Shift_JIS 中是 X'93FA967B'，NAMEL 为 4。CSPG 的链请求（`C/取引`）中的事务也按这些字节，最多 4 字节；不是该编码字符的输入字节在发送请求的 ENTER 下被拒绝，在其他键下以十六进制显示（`PF3 X'81FD'`）。
   - 源码以不同编码读入的程序在任务开始前被拒绝，因为 `cics` 的文本只读一次：`not supported: EXEC CICS with programs whose sources are read in different encodings`。
-  - `cics.web` 的请求也是这些字节，因为 CICS 以 “in the EBCDIC code page specified by the LOCALCCSID” 给出它：`WEB EXTRACT` 给出 `HOST`、`HTTPMETHOD`、`HTTPVERSION`、`PATH` 和 `QUERYSTRING`（dfhp4_webextract，HRRHCAPISE0I），`WEB READ` 和 `WEB READNEXT` 给出头和查询字符串，长度按这些字节计算：`path = '/日本'` 在 Shift_JIS 中是 5。没有唯一代码的字符被拒绝并指出该字符。
+  - `cics.web` 的请求也是这些字节，因为 CICS 以 “in the EBCDIC code page specified by the LOCALCCSID” 给出它：`WEB EXTRACT` 给出 `HOST`、`HTTPMETHOD`、`HTTPVERSION`、`PATH` 和 `QUERYSTRING`（dfhp4_webextract，HRRHCAPISE0I），`WEB READ` 和 `WEB READNEXT` 给出头和查询字符串，长度按这些字节计算：`path = '/日本'` 在 Shift_JIS 中是 5。没有唯一代码的字符被拒绝并指出该字符。名称只在单字节字符中不区分大小写：`QUERYPARM('ヂ')`（X'8361'）找不到 `ア`（X'8341'）。
   - `web.body` 仍为 UTF-8：它是客户端发送的内容。
   - 不存在的程序通过 `LINK` 设置的内容（描述的 `calls`，dfhp4_link）以这些字节放入 COMMAREA，与 CALL 相同（[input.md](input.md#texts-of-the-description)）。
-  - NAMEL 按字节计数，DBCS 字符的字段也一样：没有页面说那里按字符计数，而字段及其初始值都按字节计数（`LENGTH`，“1-256 bytes”，SC34-7402-00 第 940 页；`GINIT`，“the number of bytes in the string (that is, not the number of DBCS characters)”，第 939 页；Enterprise Developer 的 CASXB0012E，“When PS=8, LENGTH= must be even”）。搜索记录：[evidence.md](evidence.md#bms-namel-dbcs)。
+  - NAMEL 按字节计数，DBCS 字符的字段也一样。这是从 LENGTH 和 GINIT 推断的：没有页面给出那里 NAMEL 的单位，而字段及其初始值都按字节计数（`LENGTH`，“1-256 bytes”，SC34-7402-00 第 940 页；`GINIT`，“the number of bytes in the string (that is, not the number of DBCS characters)”，第 939 页；Enterprise Developer 的 CASXB0012E，“When PS=8, LENGTH= must be even”）。搜索记录：[evidence.md](evidence.md#bms-namel-dbcs)。
   - 测试 `cics_texts_*`（crates/cobaltite-interp/tests/cics_names_in_source_encoding.rs），编译用例 `cics-texts-shift-jis-mf`（apps/cobaltite-cli/tests/compile）。
 - `--dialect ibm` 也以 ASCII 运行：只有 Micro Focus 的 `CHARSET"EBCDIC"` 使数据成为 EBCDIC（见下）。
 

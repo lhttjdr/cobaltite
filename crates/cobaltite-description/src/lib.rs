@@ -740,8 +740,9 @@ impl Description {
 
     /// The message control system for a program with a CD, with the messages which
     /// it gets. `None` if the description has none. `now`: the time of the
-    /// computer.
-    pub fn communication(&self, now: &dyn Fn() -> Now) -> Result<Option<Local>, String> {
+    /// computer. The texts of the messages are in `encoding`, that in which the source of the
+    /// programs is read, see [`given::text_bytes`].
+    pub fn communication(&self, now: &dyn Fn() -> Now, encoding: Option<&str>) -> Result<Option<Local>, String> {
         let Some(c) = &self.communication else { return Ok(None) };
         let now = match self.now {
             Some(Clock::Stopped(now)) => now,
@@ -751,8 +752,11 @@ impl Description {
         let configuration = Configuration::read(&c.configuration).map_err(|e| e.to_string())?;
         let mut local = Local::new(&configuration, moment(&now), c.started.clone())?;
         for m in &c.messages {
+            // They were read as texts, so they are UTF-8.
+            let text = |s: &Vec<u8>| String::from_utf8(s.clone()).expect("a text of the description");
+            let segments = m.segments.iter().map(|s| given::text_bytes("a message of `communication`", &text(s), encoding)).collect::<Result<Vec<_>, _>>()?;
             for _ in 0..m.times {
-                let put = local.put(m.to.clone(), &m.source, m.segments.clone(), m.ends_group);
+                let put = local.put(m.to.clone(), &m.source, segments.clone(), m.ends_group);
                 put.map_err(|e| format!("{}: the message {:?} cannot be put in: {e}", self.name, String::from_utf8_lossy(&m.segments[0])))?;
             }
         }
