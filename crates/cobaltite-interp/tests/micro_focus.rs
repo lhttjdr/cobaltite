@@ -2987,11 +2987,20 @@ fn level_78_of_an_xd_stays_in_it() {
     // M of the WORKING-STORAGE SECTION in the XD.
     let from_storage = xml_errors("01 R.\n    03 E PIC X OCCURS M.", "78 M VALUE 2.\n01 W PIC X.", "    DISPLAY M");
     assert!(has(&from_storage, "the level 78 M is used in an XD, so it has to be described in that XD"), "{from_storage:?}");
+    // The same in the value of another level 78 (HRLHLHXMLS16): N of the XD in a level 78 of the WORKING-STORAGE
+    // SECTION, and M of the WORKING-STORAGE SECTION in a level 78 of the XD.
+    let in_value = xml_errors(IN_XD, "78 L VALUE N.\n01 W PIC X.", "    DISPLAY L");
+    assert!(has(&in_value, "the level 78 N of an XD is only for that XD and the procedure division"), "{in_value:?}");
+    let into_xd = xml_errors("78 K VALUE M.\n01 R PIC X.", "78 M VALUE 2.\n01 W PIC X.", "    DISPLAY K");
+    assert!(has(&into_xd, "the level 78 M is used in an XD, so it has to be described in that XD"), "{into_xd:?}");
+    // A level 78 of the XD in the value of another one of the same XD is in its scope.
+    let same = xml_errors("78 N VALUE 3.\n78 K VALUE N.\n01 R PIC X.", "01 W PIC X.", "    DISPLAY K");
+    assert!(!has(&same, "level 78"), "{same:?}");
 }
 
 /// HRLHLHXMLS16: READ and WRITE of an XML file have no AT END or INVALID KEY phrase; the status of the file is used
 /// instead. NOT AT END and NOT INVALID KEY, which the page does not name, are refused. A file of another organization
-/// keeps its phrases.
+/// keeps its phrases: a reading of "Use the XML FILE status variable instead", not words of the page.
 #[test]
 fn xml_files_have_no_at_end_or_invalid_key() {
     let has = |errors: &[String], text: &str| errors.iter().any(|e| e.contains(text));
@@ -3016,6 +3025,21 @@ fn prexml_names_are_kept_for_the_preprocessor() {
     }
     let other = xml_errors("01 R PIC X.", "01 PREXML-W PIC X.", "    DISPLAY PREXML-W");
     assert!(!has(&other, "PREXML--"), "{other:?}");
+    // The page is of "applications using the XML Preprocessor": PREPROCESS(PREXML) without an XML file too, but not a
+    // program without it.
+    let program = |set: &str| {
+        let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+        let source = set.to_string()
+            + &lines("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 PREXML--W PIC X VALUE 'a'.\nPROCEDURE DIVISION.\n    DISPLAY PREXML--W\n    STOP RUN.");
+        match lowered_as(&source, SourceFormat::FIXED, None) {
+            Ok(_) => Vec::new(),
+            Err(errors) => errors,
+        }
+    };
+    let set = program("      $SET PREPROCESS(PREXML) ENDP\n");
+    assert!(has(&set, "PREXML--W: names beginning PREXML-- are kept for the XML preprocessor"), "{set:?}");
+    let plain = program("");
+    assert!(!has(&plain, "PREXML--"), "{plain:?}");
 }
 
 /// The XML syntax of Micro Focus (HRLHLHXMLS01 to HRLHLHXMLS17, and the guide, BKDIDIXMLES002 to

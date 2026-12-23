@@ -2178,11 +2178,15 @@ These are refused, as it is not known what the compiler does:
     `EXTERNAL`, `THREAD-LOCAL`, `VALUE` or `ANY LENGTH` (BKDIDIXMLES004). Both are checked: strict mode reports the syntax without `PREPROCESS(PREXML)`,
     and such a clause in an `XD` is an error.
   - The other limits of HRLHLHXMLS16 ("XML Preprocessor Restrictions", Enterprise Developer 2.1 to 11.0, Visual
-    COBOL 3.0 to 11.0) are checked too, in a source with an `XD` or `ORGANIZATION IS XML`:
+    COBOL 3.0 to 11.0) are checked too, for "applications using the XML Preprocessor": with `PREPROCESS(PREXML)`,
+    or in a source with an `XD` or `ORGANIZATION IS XML`:
     - A level 78 used in an `XD` has to be described in that `XD`, and one of an `XD` is used only there and in
-      the procedure division (`check.data.xd-constant`). The page does not forbid level 78 in an `XD`.
+      the procedure division (`check.data.xd-constant`), in clauses and in the values of other level 78 items.
+      The page does not forbid level 78 in an `XD`.
     - `AT END` and `INVALID KEY` of `READ` and `WRITE` for an XML file are errors (`check.files.xml-phrase`).
-      `NOT AT END` and `NOT INVALID KEY`, which the page does not name, are refused.
+      `NOT AT END` and `NOT INVALID KEY`, which the page does not name, are refused. That files of other
+      organizations in the same program keep these phrases is our reading of "Use the XML FILE status variable
+      instead", not words of the page.
     - Names of the data division beginning `PREXML--` are errors (`check.names.prexml`).
     - Tests: `level_78_of_an_xd_stays_in_it`, `xml_files_have_no_at_end_or_invalid_key` and
       `prexml_names_are_kept_for_the_preprocessor` in `crates/cobaltite-interp/tests/micro_focus.rs`.

@@ -5,11 +5,13 @@
 //! - A level 78 used in an XD is described in that XD; a level 78 of an XD is used only in that XD and in the
 //!   procedure division, not in another section of the data division.
 //! - READ and WRITE have no AT END or INVALID KEY phrase for an XML file; the program uses the status of the
-//!   file instead. The page does not name NOT AT END or NOT INVALID KEY, so what they do is not told: they
-//!   are refused.
+//!   file instead. That files of other organizations keep these phrases is a reading of "Use the XML FILE status
+//!   variable instead", not words of the page. The page does not name NOT AT END or NOT INVALID KEY, so what they
+//!   do is not told: they are refused.
 //! - Names beginning `PREXML--` are kept for the preprocessor.
 //!
-//! A source uses the preprocessor when it has an XD or `ORGANIZATION IS XML`, which only PREXML gives
+//! A program uses the preprocessor when PREPROCESS(PREXML) is set for it, or when its source has an XD or
+//! `ORGANIZATION IS XML`, which only PREXML gives
 //! (BKDIDIXMLOS002): without it strict mode reports the syntax.
 
 use std::collections::HashMap;
@@ -17,18 +19,22 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 
-use crate::syntax::{all_below, first_below, says};
-use crate::{ids, Certainty, Definition, Model, Outcome, Program};
+use crate::syntax::{all_below, first_below, is_word, says};
+use crate::{ids, Certainty, Constant, Definition, Model, Outcome, Program};
 
 const PAGE: &str = "HRLHLHXMLS16";
 
 pub(crate) fn check(model: &mut Model, tree: &Rc<Tree>) {
-    if !uses_xml(tree) {
+    let has_xml = uses_xml(tree);
+    if !has_xml && !model.programs.iter().any(|p| p.settings.prexml) {
         return;
     }
     let mut scopes = HashMap::new();
     xd_scopes(tree, &mut None, &mut scopes);
     for id in 0..model.programs.len() {
+        if !has_xml && !model.programs[id].settings.prexml {
+            continue;
+        }
         let issues = constants(model, id, &scopes);
         let statements = xml_statements(model, id);
         let p = &mut model.programs[id];
@@ -83,29 +89,74 @@ fn data_entry(node: &Rc<Tree>) -> Option<Rc<Tree>> {
     None
 }
 
-/// The uses of level 78 items in the data division which are outside the scope that HRLHLHXMLS16 gives them.
+/// The uses of level 78 items in the data division which are outside the scope that HRLHLHXMLS16 gives them: as
+/// names in clauses, and in the values of other level 78 items.
 fn constants(model: &Model, id: usize, scopes: &HashMap<*const Tree, *const Tree>) -> Vec<(Rc<Tree>, String)> {
     let mut issues = Vec::new();
-    for r in &model.programs[id].references {
-        let Outcome::Resolved(t) = &r.outcome else { continue };
-        let Definition::Constant(c) = t.definition else { continue };
-        let Some(constant) = model.programs.get(t.program).and_then(|p| p.constants.get(c)) else { continue };
+    let mut take = |node: &Rc<Tree>, entry: &Rc<Tree>, constant: &Constant| {
         if constant.by_directive {
-            continue;
+            return;
         }
-        let Some(entry) = data_entry(&r.node) else { continue };
-        let used_in = scopes.get(&Rc::as_ptr(&entry));
+        let used_in = scopes.get(&Rc::as_ptr(entry));
         let described_in = scopes.get(&Rc::as_ptr(&constant.node));
         if used_in == described_in {
-            continue;
+            return;
         }
         let text = match used_in {
             Some(_) => format!("the level 78 {} is used in an XD, so it has to be described in that XD ({PAGE})", constant.name),
             None => format!("the level 78 {} of an XD is only for that XD and the procedure division, not for another section of the data division ({PAGE})", constant.name),
         };
-        issues.push((r.node.clone(), text));
+        issues.push((node.clone(), text));
+    };
+    let p = &model.programs[id];
+    for r in &p.references {
+        let Outcome::Resolved(t) = &r.outcome else { continue };
+        let Definition::Constant(c) = t.definition else { continue };
+        let Some(constant) = model.programs.get(t.program).and_then(|p| p.constants.get(c)) else { continue };
+        let Some(entry) = data_entry(&r.node) else { continue };
+        take(&r.node, &entry, constant);
+    }
+    // The resolver does not go into level 78 entries: their values name others of the program (the model works out
+    // the value with earlier ones, `crate::build`), or GLOBAL ones of a program which contains it.
+    for (i, c) in p.constants.iter().enumerate().filter(|(_, c)| !c.by_directive) {
+        for word in value_words(&c.node) {
+            let name = word.text().to_uppercase();
+            // As in clauses, where the resolver takes a level 78 described further on too.
+            let own = p.constants[..i].iter().rev().find(|e| e.name == name).or_else(|| p.constants[i + 1..].iter().find(|e| e.name == name));
+            let outer = || {
+                let mut up = p.parent;
+                while let Some(o) = up {
+                    if let Some(e) = model.programs[o].constants.iter().rev().find(|e| e.name == name && e.global) {
+                        return Some(e);
+                    }
+                    up = model.programs[o].parent;
+                }
+                None
+            };
+            if let Some(constant) = own.or_else(outer) {
+                take(&word, &c.node, constant);
+            }
+        }
     }
     issues
+}
+
+/// The words in the value of a level 78 entry, but for those in literals.
+fn value_words(entry: &Rc<Tree>) -> Vec<Rc<Tree>> {
+    fn walk(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
+        for c in node.children() {
+            if c.is_token() {
+                if !c.is_water() && is_word(c.text().trim()) {
+                    out.push(c);
+                }
+            } else if !(c.is_node_named("entryName") || c.is_node_named("levelNumber") || c.is_node_named("literal")) {
+                walk(&c, out);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    walk(entry, &mut out);
+    out
 }
 
 /// Whether a file is one of the XML syntax: described by an XD, or `ORGANIZATION IS XML`.
