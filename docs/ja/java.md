@@ -205,6 +205,10 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
   - 変換器はデータ名をその文字として Java のソースに書きます（`\uXXXX`）。
   - クラスのファイル名はその UTF-8 のバイト（1 バイト 1 文字）のまま持ちます。クラス拡張の CALL がそれを比べるためです。メッセージでは厳密に読みます。
   - テスト `messages_show_japanese_data_and_class_names_hrlhlhdbcs01s007` が Shift_JIS と EUC-JP で比べます。
+- 文と実行時の検査のメッセージも、データ名をその文字で示します。ポインター（`指標 would point outside the record which it points into`）、ポインターによる CALL（`the program in 手続 is called, but it is NULL`）、符号付きの数の INSPECT、不明または未定義のバイトの検査、STRING と UNSTRING、単体テストのルーチン、ファイル名やプログラム名を含む拒否です。
+  - 比較にも使う名前は UTF-8 のバイトのままです。EXTERNAL のレコードとファイルのキー、未定義のバイトを持つプログラム、SQL のパラメーター名です。
+  - クラスライブラリは CLASS-ID の名前とクラスのファイル（`className`、`display`）を、インタープリターと同じく文字として小文字にして比べます。Java は以前その UTF-8 のバイトを小文字にしていたため、X'C0' から X'DE' も変わりました（クラス `口座Α` のギリシャ文字 `Α`）。
+  - テスト `messages_of_statements_show_japanese_data_names_hrlhlhdbcs01s007` と `class_names_for_people_are_compared_as_characters_clbase06` が Shift_JIS と EUC-JP で比べます。
 - UNIX では ASCII を超えるファイル名はプログラムのバイトのままファイルシステムに渡ります。Java はパスを文字でしか渡せず、JVM がファイル名のエンコーディング（`sun.jnu.encoding`）でバイトにします。ファイル名のマッピングの後、`CobolFile` は名前のうちそのままファイルシステムに渡る各部分を確かめます。JVM がそこからプログラムのバイトを作れなければ拒否します（UTF-8 の JVM で動く Shift_JIS のプログラムなど）。そのエンコーディングのロケールで Java を動かしてください。環境変数がマッピングする要素は関係ありません。`dd_フォルダ` を ASCII のパスにすれば、`フォルダ/a.txt` はどの JVM でも開けます。
 - OPEN と SORT の `USING`、`GIVING` はこのようにファイル名を渡します。ファイルの場所を与える環境変数（`dd_`、`DD_`、`COBDATA`）の値は、UNIX でそのエンコーディングの文字でないバイトがあれば拒否します。JVM はそれを U+FFFD として持ち、別のバイトを渡すからです。
 - クラスライブラリがデータから受け取る名前も同じく読みます。実行のなかに UTF-8 以外のエンコーディングのプログラムがあるとき、プログラムが `INVOKE` の前に設定する `Cobol.Objects.encoding` によります。"respondsTo"（clbeha0m）と "implements"（clbeha0b）のメッセージ、Callback（clcalb06）と SortedCollection のメッセージ、entryCallback の入口点（clentr09）です。

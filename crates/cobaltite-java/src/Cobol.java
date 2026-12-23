@@ -12986,7 +12986,9 @@ final class Cobol {
 
         /** The name of a class which the class library gives people, as `name_for_people` of the interpreter. */
         private static String nameForPeople(String method, Kind kind) {
-            if (!kind.word.toLowerCase(java.util.Locale.ROOT).equals(kind.name)) {
+            // The characters are compared, as the interpreter's `to_lowercase` compares them, not the bytes of their UTF-8,
+            // of which toLowerCase would change X'C0' to X'DE' too.
+            if (!textOfUtf8(kind.word).toLowerCase(java.util.Locale.ROOT).equals(kind.shown())) {
                 throw fail("not supported: " + q(method) + " of an object of " + textOfUtf8(kind.word) + ", whose file is \"" + kind.shown()
                         + "\": whether the class library takes the name of CLASS-ID or that of the file, the manual does not tell");
             }

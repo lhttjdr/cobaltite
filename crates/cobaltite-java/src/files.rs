@@ -566,7 +566,7 @@ impl Translator<'_> {
         if let Some(refused) = read.then(|| undefined::refused_short(&self.ir.rules, &self.ir.files[file])).flatten() {
             let name = &self.fields.files[file];
             let size = self.ir.files[file].record.size;
-            self.method.line(format!("Cobol.shortRead({name}.length(), {size}, {});", quoted(refused.as_bytes())));
+            self.method.line(format!("Cobol.shortRead({name}.length(), {size}, {});", crate::encoded::quoted_text(&refused)));
         }
         after.iter().for_each(|n| self.method.line(n));
         if let Some((from, to)) = into {

@@ -170,7 +170,7 @@ impl<'a> Translator<'a> {
                 let Some(item) = p.item else { return self.no(format!("the address of {}", p.name)) };
                 let record = self.record_of(item);
                 let view = self.area_of(item, p)?;
-                let name = crate::texts::quoted(p.name.as_bytes());
+                let name = crate::encoded::quoted_text(&p.name);
                 if self.based_records().contains(&record) {
                     let area = self.area_name(record)?;
                     let gnucobol = self.ir.rules.has_gnucobol_pointers();
@@ -203,7 +203,7 @@ impl<'a> Translator<'a> {
     fn put_pointer(&mut self, to: &Place, value: &str) -> Result<()> {
         let path = self.path(to)?;
         let value = match to.size < 8 {
-            true => format!("Cobol.fitted({value}, {}, {})", to.size, crate::texts::quoted(to.name.as_bytes())),
+            true => format!("Cobol.fitted({value}, {}, {})", to.size, crate::encoded::quoted_text(&to.name)),
             false => value.to_string(),
         };
         self.method.line(format!("{};", crate::areas::assigned(&path, &value)));
@@ -281,7 +281,7 @@ impl<'a> Translator<'a> {
             None if self.is_pointer_item(pointer) => self.path(pointer)?,
             None => return self.no(format!("FREE of {}", pointer.name)),
         };
-        let name = crate::texts::quoted(pointer.name.as_bytes());
+        let name = crate::encoded::quoted_text(&pointer.name);
         let gnucobol = self.ir.rules.has_gnucobol_pointers();
         self.method.open(&format!("if (Cobol.Addresses.free({value}, {name}, {gnucobol}))"));
         self.point_to(std::slice::from_ref(pointer), "0L".into())?;
@@ -303,7 +303,7 @@ impl<'a> Translator<'a> {
             _ => n.code,
         };
         let path = self.path(pointer)?;
-        let name = crate::texts::quoted(pointer.name.as_bytes());
+        let name = crate::encoded::quoted_text(&pointer.name);
         let moved = match self.ir.rules.pointers == Pointers::MicroFocus {
             true => format!("Cobol.Addresses.within({path}, {by}, {name})"),
             false => format!("{path} + {by}"),
@@ -331,7 +331,7 @@ impl<'a> Translator<'a> {
     /// The bytes of a pointer item.
     pub fn pointer_bytes(&mut self, p: &Place) -> Result<crate::texts::Text> {
         let little = self.ir.rules.has_little_pointers();
-        let (path, name) = (self.path(p)?, crate::texts::quoted(p.name.as_bytes()));
+        let (path, name) = (self.path(p)?, crate::encoded::quoted_text(&p.name));
         Ok(crate::texts::Text::known(format!("Cobol.pointerBytes({path}, {}, {little}, {name})", p.size), p.size))
     }
 

@@ -460,6 +460,17 @@ Names of programs, entry points, methods and files are read in the encoding of t
   - The file of a class stays the characters of its UTF-8, a byte each, as CALL of a class extension compares it;
     messages read it strictly.
   - The test `messages_show_japanese_data_and_class_names_hrlhlhdbcs01s007` compares them in Shift_JIS and EUC-JP.
+- The messages of statements and of checks at run time show data-names as their characters as well: pointers
+  (`指標 would point outside the record which it points into`), CALL through a pointer
+  (`the program in 手続 is called, but it is NULL`), INSPECT of a signed number, the checks of bytes which are not
+  known or undefined, STRING and UNSTRING, the routines of unit tests, and refusals with a file or program name.
+  - Names which are also compared stay the bytes of their UTF-8: the keys of EXTERNAL records and files, the
+    program which owns undefined bytes, and SQL parameter names.
+  - The class library compares the name in CLASS-ID with the file of the class (`className`, `display`) as
+    characters in lower case, as the interpreter does; Java lowered the bytes of their UTF-8, which changed
+    X'C0' to X'DE' too (the Greek `Α` of a class `口座Α`).
+  - The tests `messages_of_statements_show_japanese_data_names_hrlhlhdbcs01s007` and
+    `class_names_for_people_are_compared_as_characters_clbase06` compare them in Shift_JIS and EUC-JP.
 - On UNIX a file name beyond ASCII goes to the file system as the bytes of the program. Java gives a path
   only as characters, which the JVM makes bytes in its encoding of file names (`sun.jnu.encoding`).
   After the filename mapping, `CobolFile` checks each part of the name which goes to the file system as it
