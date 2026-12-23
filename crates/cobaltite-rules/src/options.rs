@@ -1772,6 +1772,11 @@ fn preprocessor(s: &Setting, given: &[&Setting], place: Place) -> Vec<String> {
     if s.argument().is_some_and(|a| a.eq_ignore_ascii_case("BASIS")) {
         return vec![refused(&what, "as the BASIS mechanism, which edits another source file by its sequence numbers, is not done here (HRLHLHCOMP0C)")];
     }
+    // CP, named after COBSQL, expands the copybooks for it, which COBSQL itself does not (cpe1742952510998 of Visual
+    // COBOL 12.0); Pro*COBOL would then see what they have, which is not done here.
+    if s.argument().is_some_and(|a| a.eq_ignore_ascii_case("CP")) {
+        return vec![refused(&what, "as CP expands the copybooks before COBSQL and Pro*COBOL see them (cpe1742952510998), which is not done here: Pro*COBOL here never opens the copybooks of COPY")];
+    }
     if !matches!(s.argument(), Some("WINDOW1" | "PREXML")) {
         return vec![refused(&what, "as only the preprocessors \"window1\" and PREXML are known")];
     }
@@ -2661,6 +2666,11 @@ fn open_esql(s: &Setting) -> Effect {
             // PROT only makes the code which protects the database when the program ends abnormally; the database
             // is the description here (HRDBRHSQLO0P).
             ("NOINIT", None) | ("INIT", Some("PROT" | "P")) => SqlOption::None,
+            // The Comments of the OpenESQL page name INIT=S and INIT=X, but they are values of the INIT of the Db2
+            // preprocessor, shared and exclusive mode (pev1742952501134); the OpenESQL syntax has neither.
+            ("INIT", Some("S" | "X")) => {
+                return Refused("with INIT=S or INIT=X, which are values of the INIT of the Db2 preprocessor (pev1742952501134), not of OpenESQL, whose INIT takes only PROT or P (HRDBRHSQLO0P)")
+            }
             ("INIT", _) => {
                 return Refused("with INIT, which connects at the start with what DB and PASS tell, as its page (HRDBRHSQLO0P) does not tell what the program gets when that fails")
             }

@@ -361,7 +361,7 @@ fn cobsql_pre_scan_in_shift_jis_and_euc_jp_hhbuchcomp08() {
 #[test]
 fn cobsql_copybooks_left_to_cp_cpe1742952510998() {
     let (out, s) = set("P(cobsql) END-C ENDP P(cp)");
-    assert!(out.len() == 1 && out[0].to_ascii_uppercase().contains("P(CP)") && out[0].contains("only the preprocessors"), "{out:?}");
+    assert!(out.len() == 1 && out[0].to_ascii_uppercase().contains("P(CP)") && out[0].contains("CP expands the copybooks") && out[0].contains("cpe1742952510998"), "{out:?}");
     assert!(s.cobsql.is_some_and(|c| c.precompiler_options.is_empty()));
 }
 
@@ -370,7 +370,9 @@ fn cobsql_copybooks_left_to_cp_cpe1742952510998() {
 #[test]
 fn cobsql_without_dotnet_and_jvm_npw1742952538665() {
     for directive in ["ILGEN", "JVMGEN"] {
-        let (out, _) = set(&format!("P(cobsql) END-C ENDP {directive}"));
-        assert!(out.len() == 1 && out[0].contains(directive) && out[0].contains(".NET or JVM code"), "{directive}: {out:?}");
+        for line in [format!("P(cobsql) END-C ENDP {directive}"), directive.to_string()] {
+            let (out, _) = set(&line);
+            assert!(out.len() == 1 && out[0].contains(directive) && out[0].contains(".NET or JVM code"), "{line}: {out:?}");
+        }
     }
 }
