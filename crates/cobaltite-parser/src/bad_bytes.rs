@@ -136,13 +136,14 @@ impl Drop for InOwnEncoding {
     }
 }
 
-/// The encoding in which the reader read, by the name that was given. An unknown name is never
-/// taken as if it had been used (the reader falls back to UTF-8 for it), but setting one fails before.
+/// The encoding in which the reader read, by the name that was given. Setting an unknown name fails, and
+/// the reader refuses one of COBALTITE_ENCODING (T0308); where text was decoded with one all the same, the
+/// decoders of core read none of its bytes as a character, so that each is no character of that name.
 pub fn encoding_read() -> String {
     match cobaltite_core::util::source_encoding() {
         Some(e) if !e.trim().is_empty() => match cobaltite_core::util::check_encoding(&e) {
             Ok(()) => e.trim().to_string(),
-            Err(_) => format!("UTF-8, in which the encoding {} that is not known is read", e.trim()),
+            Err(_) => format!("{}, which is no encoding that is known", e.trim()),
         },
         _ => "UTF-8".to_string(),
     }

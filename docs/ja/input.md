@@ -74,6 +74,8 @@ WS-RATE = 1.0825
 
 `--encoding Shift_JIS`（またはプロジェクトの `encoding`、または `COBALTITE_ENCODING`）は、ソースと登録集を読むエンコーディングを指定します。既定は UTF-8 です。
 
+- 知られていないエンコーディングは拒否し、UTF-8 として読むことはありません。`--encoding` は "Unknown encoding"、`COBALTITE_ENCODING` は "Unknown encoding in COBALTITE_ENCODING" で、どちらもファイルを読む前に拒否します（終了コード 2）。
+- 言語サーバーでは、どのプロジェクトにも属さないファイルと `cobaltite.toml` のないプロジェクトはそのような `COBALTITE_ENCODING` でファイルを拒否して一度だけ報告し、`cobaltite.toml` のあるプロジェクトは異なるエンコーディングの警告の代わりにそれを報告します（[独自のエンコーディングの登録集](#copybook-encodings)）。
 - 英数字リテラルはソースにあるとおりのバイトを持ち、VALUE、MOVE、比較でも同じです。`DISPLAY` とファイルは項目のバイトを変換せずにそのまま出します。
 - N リテラル、G リテラル、Micro Focus の `PIC N` はこれによって変わりません。
 - Pro*COBOL のホスト変数のテキストは代わりに NLS_LANG の文字セットになります。[Pro*COBOL の SQLCA と回答](#procobol-の-sqlca-と回答)を参照してください。

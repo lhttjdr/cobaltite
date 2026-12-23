@@ -364,3 +364,27 @@ fn program_with_a_byte_order_mark_in_java_guid_8d8bb85b() {
     let java = Command::new("java").arg("-cp").arg(&folder).arg("P").current_dir(&f.0).output().expect("java has to be on the PATH");
     assert_eq!(without_cr(&java.stdout), expected, "{}", String::from_utf8_lossy(&java.stderr));
 }
+
+/// COBALTITE_ENCODING with a label which is no encoding is refused at its source, naming the variable, as
+/// `--encoding` with one is: before any file is read, for check and run, with and without a project, never read
+/// as UTF-8 (T0308). A known label by it is still taken.
+#[test]
+fn an_unknown_cobaltite_encoding_is_refused_not_utf8() {
+    let program = b"       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n           DISPLAY 'OK'.\n           STOP RUN.\n";
+    let f = Folder::new("unknown-environment", &[("P.cbl", program.to_vec())]);
+    for args in [&["check", "P.cbl"][..], &["check", "--json", "P.cbl"], &["run", "P.cbl"], &["run", "--project", ".", "P.cbl"], &["check", "--project", ".", "P.cbl"]] {
+        let (out, errors, code) = with_environment(&f.0, args, Some("bogus"));
+        assert_eq!(code, Some(2), "{args:?}: {out} {errors}");
+        assert_eq!(errors.trim(), "Unknown encoding in COBALTITE_ENCODING: bogus", "{args:?}");
+        assert!(!out.contains("OK"), "{args:?}: {out}");
+    }
+    // --encoding is refused alike, by its own message.
+    let (_, errors, code) = cobaltite(&f.0, &["check", "--encoding", "bogus", "P.cbl"]);
+    assert_eq!(code, Some(2), "{errors}");
+    assert!(errors.starts_with("Unknown encoding: bogus"), "{errors}");
+    // A known one, and an empty one (none), run.
+    for encoding in ["Shift_JIS", ""] {
+        let (out, errors, code) = with_environment(&f.0, &["run", "P.cbl"], Some(encoding));
+        assert_eq!((code, out.trim()), (Some(0), "OK"), "{encoding:?}: {errors}");
+    }
+}
