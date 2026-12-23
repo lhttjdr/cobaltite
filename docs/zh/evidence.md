@@ -2862,8 +2862,14 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
 - 列未知的查询可以包装成 `WITH W (C1, …, Cn) AS (<query>) SELECT …, UTL_RAW.CAST_TO_RAW(Ci), … FROM W`。列在执行前由 `getMetaData` 得到，运行时对 DATE 和 RAW 已经这样做。实测：
   - 同名的两列、`SELECT *`、查询自带的 WITH、UNION ALL、ORDER BY（行保持顺序）、FETCH FIRST 和绑定变量都可以。
   - FOR UPDATE 放在 WITH 里面得 ORA-00907，放在外层查询之后可以。
+- 包装的更多情况，T0337 的探针在两个数据库（端口 1521 和 1522）上实测，2026-12-23：
+  - 外层查询之后的 FOR UPDATE OF 表的列得 ORA-00904；OF 其别名（Ci）可以。NOWAIT、SKIP LOCKED，以及 WITH 内的 ORDER BY 加外层的 FOR UPDATE 都可以。
+  - LONG 列可以通过 WITH。WITH 中的 CURSOR 表达式得 ORA-22902。
+  - NULL 的 DUMP 是文本 `NULL`；字节为小写十六进制，没有前导零（`Typ=1 Len=2: a,41`）。
+  - `getPrecision` 对 VARCHAR2(10 BYTE) 和 VARCHAR2(10 CHAR) 都给出 10，所以不能由它得知列的字节数。
+  - 由 tests/oracle-sjis 的 `raw-long`、`raw-cursor` 和 `raw-dynamic` 固定。
 - 块、RETURNING 和发送（实测）：
   - `RETURNING UTL_RAW.CAST_TO_RAW(col) INTO ?` 能得到字节；块内的 CAST_TO_RAW 也可以。
   - 把 VARCHAR2 的 OUT 绑定注册为 VARBINARY 时按十六进制解读（ORA-06502）。
   - 用 `setBytes` 发给 `UTL_RAW.CAST_TO_VARCHAR2(?)` 的字节原样保存：X'8790'、X'4182' 和 X'82'。
-- 测试：`jdbc_gets_the_stored_bytes_from_the_server_only_guid_e837a246`（apps/cobaltite-cli tests/oracle_sjis.rs，探针 tests/jdbc/SjisRaw.java）。Java 运行时尚未采用这一方式（T0334）。
+- 测试：`jdbc_gets_the_stored_bytes_from_the_server_only_guid_e837a246`（apps/cobaltite-cli tests/oracle_sjis.rs，探针 tests/jdbc/SjisRaw.java）。自 T0337 起，Java 运行时对查询的 CHAR 和 VARCHAR2 列采用这一方式（`CobolDatabase.raw`）。

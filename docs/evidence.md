@@ -2881,8 +2881,14 @@ No setting of the thin driver gives the stored bytes of CHAR data at a JA16SJIS 
 - A query of unknown columns can be wrapped as `WITH W (C1, …, Cn) AS (<query>) SELECT …, UTL_RAW.CAST_TO_RAW(Ci), … FROM W`. Its columns come from `getMetaData` before execution, as the runtime already does for DATE and RAW. Measured:
   - It works with two columns of one name, `SELECT *`, a WITH of the query's own, UNION ALL, ORDER BY (the rows keep the order), FETCH FIRST, and bind variables.
   - FOR UPDATE inside the WITH is ORA-00907. After the outer query it works.
+- More of the wrap, measured on both databases (ports 1521 and 1522) with a probe of T0337, 2026-12-23:
+  - FOR UPDATE OF a column of the tables after the outer query is ORA-00904; OF its alias (Ci) works. NOWAIT, SKIP LOCKED, and ORDER BY inside the WITH with FOR UPDATE after it work.
+  - A LONG column passes through the WITH. A CURSOR expression in the WITH is ORA-22902.
+  - DUMP of NULL is the text `NULL`; the bytes are hexadecimal in lower case without a leading zero (`Typ=1 Len=2: a,41`).
+  - `getPrecision` gives 10 for VARCHAR2(10 BYTE) and VARCHAR2(10 CHAR) alike, so the bytes of a column are not known from it.
+  - Pinned by tests/oracle-sjis `raw-long`, `raw-cursor` and `raw-dynamic`.
 - Blocks, RETURNING and sending, measured:
   - `RETURNING UTL_RAW.CAST_TO_RAW(col) INTO ?` gives the bytes; so does CAST_TO_RAW inside a block.
   - An OUT bind of a VARCHAR2 registered as VARBINARY is read as hexadecimal (ORA-06502).
   - Bytes sent with `setBytes` to `UTL_RAW.CAST_TO_VARCHAR2(?)` are stored unchanged: X'8790', X'4182' and X'82'.
-- Test: `jdbc_gets_the_stored_bytes_from_the_server_only_guid_e837a246` (apps/cobaltite-cli tests/oracle_sjis.rs, probe tests/jdbc/SjisRaw.java). The Java runtime does not use this route yet (T0334).
+- Test: `jdbc_gets_the_stored_bytes_from_the_server_only_guid_e837a246` (apps/cobaltite-cli tests/oracle_sjis.rs, probe tests/jdbc/SjisRaw.java). The Java runtime takes this route for the CHAR and VARCHAR2 columns of queries since T0337 (`CobolDatabase.raw`).

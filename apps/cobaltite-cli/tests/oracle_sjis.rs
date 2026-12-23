@@ -28,10 +28,13 @@
 //! - The codes where tables of Shift-JIS differ (`round-*`: the wave dash X'8160', X'815F',
 //!   X'817C', X'8191', X'8192', X'81CA', the characters of users X'F040' and X'F9FC'), and
 //!   bytes which are no character (`invalid-*`), put in by SQL (UTL_RAW) and from a host
-//!   variable: `run` and compiled keep the bytes of each, as the database does. Java, which
-//!   gets what the server converts to UTF-8 (`jdbc_gets_what_the_server_converts_guid_b53ef51c`),
-//!   does the same for those of one character and refuses the others: X'81CA' (U+FFE2 is X'EEF9'
-//!   and X'FA54' too), U+FFFD, the characters of X'EAA5' to X'EAFC'.
+//!   variable: `run` and compiled keep the bytes of each, as the database does. Java gets the
+//!   CHAR and VARCHAR2 columns of queries from the server as their bytes (UTL_RAW.CAST_TO_RAW,
+//!   `jdbc_gets_the_stored_bytes_from_the_server_only_guid_e837a246`, T0337), and refuses to
+//!   send bytes which are no character from a host variable (`invalid-*.java.out`).
+//! - The wrap of the query for those bytes (T0337): DUMP pieces above 2000 bytes (`raw-long`),
+//!   FOR UPDATE OF with CURRENT OF, CHAR, two columns of one name and `SELECT *` (`raw-cursor`),
+//!   and an ANSI descriptor (`raw-dynamic`).
 //!
 //! The database is that of COBALTITE_ORACLE_JA16SJIS, such as `//localhost:1522/FREEPDB1`, with
 //! the user COBALTITE and the password COBALTITE, as `COBALTITE_ORACLE_CHARSET=JA16SJIS
@@ -54,20 +57,14 @@ const PROGRAMS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/oracle-sjis")
 const NLS_LANG: &str = "JAPANESE_JAPAN.JA16SJIS";
 
 /// How many programs `tests/oracle-sjis` has.
-const PROGRAM_COUNT: usize = 34;
+const PROGRAM_COUNT: usize = 37;
 
-/// The programs which Java does not do yet, with why: the conversion of the server to UTF-8,
-/// which the thin driver gets (Database Globalization Support Guide 19, Table 7-6,
-/// GUID-B53EF51C), drops a first byte of JA16SJIS at the end of a text, so that Java gets X'4182'
-/// as A, and X'82' alone as NULL, and cannot see it, while the database keeps the bytes (T0328).
-/// The server gives the bytes by UTL_RAW.CAST_TO_RAW, which the runtime does not use yet
-/// (`jdbc_gets_the_stored_bytes_from_the_server_only_guid_e837a246`, T0334).
-const JAVA_NOT_YET: &[(&str, &str)] = &[
-    ("invalid-4182", DROPPED),
-    ("invalid-82", DROPPED),
-];
-
-const DROPPED: &str = "the thin driver gets the text without a first byte at its end, which Java cannot see (GUID-B53EF51C)";
+/// The programs which Java does not do yet, with why. None: the conversion of the server to
+/// UTF-8, which the thin driver gets (Database Globalization Support Guide 19, Table 7-6,
+/// GUID-B53EF51C), drops a first byte of JA16SJIS at the end of a text (invalid-4182, invalid-82),
+/// so the runtime fetches CHAR and VARCHAR2 columns by UTL_RAW.CAST_TO_RAW of the server
+/// (`jdbc_gets_the_stored_bytes_from_the_server_only_guid_e837a246`, T0334, T0337).
+const JAVA_NOT_YET: &[(&str, &str)] = &[];
 
 fn shown(o: &Output) -> String {
     format!("exit {:?}\n--- out\n{}--- errors\n{}", o.status.code(), String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))
@@ -212,7 +209,8 @@ fn two_codes_of_one_character_in_ja16sjis() {
         let theirs = work.join(format!("{name}-jdbc.log"));
         let o = java(&main, &folder, &[ojdbc.clone(), orai18n.clone()], &database, &theirs, &work);
         wrong.extend(differs(name, "in Java", &o, &in_java));
-        let (sent, sent_by_java) = (fs::read_to_string(&ours).unwrap_or_default(), fs::read_to_string(&theirs).unwrap_or_default());
+        // The ROWIDs of CURRENT OF are others each time the tables are made (raw-cursor).
+        let (sent, sent_by_java) = (jdbc::without_rowids(&fs::read_to_string(&ours).unwrap_or_default()), jdbc::without_rowids(&fs::read_to_string(&theirs).unwrap_or_default()));
         let compared = match in_java.refused {
             Some(_) => sent.lines().take(sent_by_java.lines().count()).eq(sent_by_java.lines()),
             None => sent == sent_by_java,

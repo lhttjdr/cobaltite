@@ -1,0 +1,8 @@
+SQLCODE        0
+DATABASE JA16SJIS
+SQLCODE        0
+STORED 1 82      
+SQLCODE        0
+FETCHED 82202020
+--- refused
+TXT has a text which is not of JA16SJIS, the character set of NLS_LANG: the bytes X'82' are no character of it

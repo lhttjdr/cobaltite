@@ -249,39 +249,6 @@ const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
     ("samecharset-lobwrite", "with the database", "which the JDBC driver takes only as characters"),
 ];
 
-/// The log of the database with each ROWID, which is another one each time the tables are made
-/// again, as `ROWID`: a string of JSON of 18 characters of base 64 (SQL Language Reference 23,
-/// "ROWID Pseudocolumn"), or of `*` and base 64, as Oracle writes the universal ROWID of a row of an
-/// index-organized table (SQL Language Reference 23, "UROWID Data Type").
-fn without_rowids(log: &str) -> String {
-    let mut out = String::with_capacity(log.len());
-    let mut chars = log.chars();
-    while let Some(c) = chars.next() {
-        out.push(c);
-        if c != '"' {
-            continue;
-        }
-        let mut word = String::new();
-        let mut escaped = false;
-        for c in chars.by_ref() {
-            if escaped {
-                escaped = false;
-            } else if c == '\\' {
-                escaped = true;
-            } else if c == '"' {
-                break;
-            }
-            word.push(c);
-        }
-        let base64 = |s: &str| s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'+' || b == b'/');
-        let is_rowid = (word.len() == 18 && base64(&word))
-            || word.strip_prefix('*').is_some_and(|rest| !rest.is_empty() && base64(rest));
-        out.push_str(if is_rowid { "ROWID" } else { &word });
-        out.push('"');
-    }
-    out
-}
-
 /// The same programs translated to Java, whose runtime executes their statements through JDBC
 /// (crates/cobaltite-java/src/CobolDatabase.java), with the Oracle JDBC driver of [`jdbc::OJDBC_URL`]: each
 /// does `<name>.out` with the database, and with the answers of `<name>.toml`, or without it is
@@ -365,7 +332,7 @@ fn in_java_one(name: &str, work: &Path, jar: &Path, separator: &str) -> Vec<Stri
     let o = java(&database, Some(&theirs));
     check(&mut wrong, name, "with the database", &o, by_jdbc.as_deref().unwrap_or(&expected));
     let (sent, sent_by_java) = (fs::read_to_string(&ours).unwrap_or_default(), fs::read_to_string(&theirs).unwrap_or_default());
-    let (sent, sent_by_java) = (without_rowids(&sent), without_rowids(&sent_by_java));
+    let (sent, sent_by_java) = (jdbc::without_rowids(&sent), jdbc::without_rowids(&sent_by_java));
     // What a refused program sent is what it sent before it was refused.
     let compared = match refused_in_java(name, "with the database") {
         Some(_) => sent.lines().take(sent_by_java.lines().count()).eq(sent_by_java.lines()),

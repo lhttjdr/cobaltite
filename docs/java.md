@@ -157,12 +157,24 @@ with why; nothing is made up in its place.
 - **At a database of the set of NLS_LANG whose bytes the driver converts** (T0323): at one in JA16SJIS the driver
   stores the bytes of an `oracle.sql.CHAR` through their characters, X'8790' as X'81E0', and gives columns in UTF-8
   (T0293, [evidence](evidence.md#jdbc-bytes)); no other set is measured, so only AL32UTF8 counts as keeping them. There
-  the runtime sends and gets texts as characters (`setString`, `getString`, no orai18n.jar needed) and refuses what
-  would differ from `run`: a host variable whose code does not come back from its character (X'8790', X'ED40', as in
-  blocks), and a character of more than one code which the database gives in a column, by RETURNING, or in a host
-  table (`fetchedText`). Where the database holds characters, a CLOB, NCHAR, NVARCHAR2 or a text which Oracle makes,
-  Oracle gives the one code of each, X'81E0' for U+2252, as Java does (`Value.held`; `held-8790.cbl`). Tests: the 17 programs of `tests/oracle-sjis` (`two_codes_of_one_character_in_ja16sjis` of
-  `tests/oracle_sjis.rs`), each equal to `run` or refused in Java (`<name>.java.out`).
+  the runtime sends texts as characters (`setString`, no orai18n.jar needed) and refuses a host variable whose code
+  does not come back from its character (X'8790', X'ED40', as in blocks).
+  - It gets the CHAR and VARCHAR2 columns of queries (cursors, SELECT INTO, dynamic SQL) as the bytes which the
+    database has, from the server, as no way of the driver gives them (T0334, T0337,
+    [evidence](evidence.md#jdbc-stored-bytes-ja16sjis)). The query is wrapped as
+    `WITH COBALTITE_RAW (C1, ..., Cn) AS (query) SELECT ... FROM COBALTITE_RAW`, each such column as
+    `UTL_RAW.CAST_TO_RAW(Ci)` (GUID-E837A246), or, where it can have more than the 2000 bytes of a RAW, as
+    `DUMP(Ci, 16, start, 1000)` for each 1000 bytes (GUID-A05793C9). A for_update_clause follows the outer query, with
+    the columns of OF named by their aliases; the log has the text of the query itself (`CobolDatabase.raw`).
+  - Still as characters (`getString`), refused where a character of more than one code comes (`fetchedText`): LONG
+    columns, RETURNING, what a block gives back, and cursor variables. There a first byte of JA16SJIS at the end of a
+    text, which the server drops when it converts to UTF-8 for the driver (GUID-B53EF51C), is not seen yet.
+  - Refused: FOR UPDATE OF a column which is not one of the select list (ORA-00904 after the wrap), and a query with
+    functions of its WITH.
+  - Where the database holds characters, a CLOB, NCHAR, NVARCHAR2 or a text which Oracle makes, Oracle gives the one
+    code of each, X'81E0' for U+2252, as Java does (`Value.held`; `held-8790.cbl`).
+  - Tests: the 37 programs of `tests/oracle-sjis` (`two_codes_of_one_character_in_ja16sjis` of
+    `tests/oracle_sjis.rs`), each equal to `run` or refused in Java (`<name>.java.out`).
 - **Messages and names of columns** (T0323): the driver gives the message of an error (SQLERRMC, `CALL "SQLGLM"`) and
   the names of columns of DESCRIBE as characters at any database, while Pro*COBOL gets the bytes which a database of
   the set of NLS_LANG has (GUID-372A5104). There Java refuses one with a character of more than one code, or with
