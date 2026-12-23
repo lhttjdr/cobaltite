@@ -1,0 +1,4 @@
+SQLCODE        0
+--- refused
+not supported in Java: the host table of the bind variable 1, whose elements a block gives back
+getPlsqlIndexTable

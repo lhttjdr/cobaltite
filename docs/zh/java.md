@@ -82,14 +82,23 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
 - **驱动会转换字节的、字符集与 NLS_LANG 相同的数据库**（T0323）：在 JA16SJIS 数据库上，驱动经由字符保存 `oracle.sql.CHAR` 的字节，X'8790' 存为 X'81E0'，并以 UTF-8 给出列（T0293，见[证据](evidence.md#jdbc-bytes)）；其他字符集未实测，所以只有 AL32UTF8 算作保留字节。在那里运行时按字符发送文本（`setString`，不需要 orai18n.jar），但字符保不住其字节的文本按原样发送：
   - 码位不能从其字符还原（X'8790'、X'ED40'）或不是字符（单独的 X'82'、X'4182'，T0328）的宿主变量文本，作为其字节的 RAW 放进 `UTL_RAW.CAST_TO_VARCHAR2(:n)` 发送（PL/SQL Packages and Types Reference，UTL_RAW），数据库按原样得到这些字节，与 NLS_LANG 为数据库字符集时的 OCI 相同（GUID-372A5104）。`CobolDatabase.asBytes` 在文本中每个这样的绑定变量外面加上这个函数，它与 `bound` 用同一方式读引号（`quoteEnd`），所以两者看到相同的标记，注释中的也一样；日志中写的是 `run` 发送的文本（T0350，`invalid-*`）。
   - 宿主表的各行：某一行的文本这样发送时，该列所有行的文本都这样发送（`bytesSent`）；其中字节未知的文本按 NLS_LANG 字符集中的字符的字节发送（`rawBytes`），X'8790' 旁边的 X'82A0' 按其字节发送（`table-82a0`）。
-  - 拒绝：超过 RAW 的 2000 字节的这种文本（`long-8790`、`table-long`），该字符集没有的字符，以及 PL/SQL 块或 CALL 中字符保不住其字节的文本，因为其绑定变量可能返回值（`call-8790`）；字符能保住字节的文本在那里按字符发送（`call-82a0`）。
+  - 拒绝：超过 RAW 的 2000 字节的这种文本（`long-8790`、`table-long`），该字符集没有的字符，以及 PL/SQL 块或 CALL 中字符保不住其字节的文本，因为其绑定变量可能返回值（`call-8790`）；字符能保住字节的文本按字符送入块中（`block-82a0`）。
   - 没有 orai18n.jar 时，以 ORA-17056 失败的连接被拒绝并说明原因：在 JVM 中已有一次成功登录之后，ojdbc11 23.26.4 在同一 JVM 中对 JA16SJIS 数据库的第二次登录失败，例如 AT 数据库（“ORA-17056: Non supported character set”，T0337 实测）；第一次登录时，消息说明这是第一次。有 orai18n.jar 时两个都能连接；测试对每个程序都分别在有和没有它的情况下运行（`second-logon.without-orai18n.out`，T0350）。
 
   - 查询（游标、SELECT INTO、动态 SQL）的 CHAR 和 VARCHAR2 列按数据库所存的字节取得，由服务器给出，因为驱动没有任何办法给出它们（T0334，T0337，[证据](evidence.md#jdbc-stored-bytes-ja16sjis)）。查询被包装成 `WITH COBALTITE_RAW (C1, ..., Cn) AS (query) SELECT ... FROM COBALTITE_RAW`，每个这样的列为 `UTL_RAW.CAST_TO_RAW(Ci)`（GUID-E837A246），可能超过 RAW 的 2000 字节时为每 1000 字节一个 `DUMP(Ci, 16, start, 1000)`（GUID-A05793C9）。for_update_clause 放在外层查询之后，在那里 OF 只能指定 WITH 的列（ORA-00904）。OF 只决定哪些表的行被锁定（GUID-CFA006CA）：所以单表查询时省去 OF（`CobolDatabase.forUpdate`）。注释留在文本中，读取单词时不看注释。日志中写的是查询本身的文本（`CobolDatabase.raw`）。
-  - 仍按字符取得（`getString`），出现有多个码位的字符时拒绝（`fetchedText`）：LONG 列、RETURNING、块返回的值和游标变量。在那里文本末尾的 JA16SJIS 首字节尚看不到，服务器为驱动转换成 UTF-8 时会丢掉它（GUID-B53EF51C）。
+  - RETURNING 把每个送入字符宿主变量的文本按数据库所存的字节取得（T0353，`returning-4182`、`returning-8790`）。returning_clause 中每个这样的表达式 `e` 以 33 个 `DUMP(TO_CHAR(e), 16, start, 1000)` 返回，对应 MAX_STRING_SIZE = EXTENDED 时 VARCHAR2 的 32767 字节（`CobolDatabase.returnedRaw`，GUID-A05793C9）：
+    - TO_CHAR 把任何值变成数据库字符集的文本，与 Oracle 为字符宿主变量所做的转换相同：CHAR 数据保持原样，NUMBER 或 DATE 使用会话的 NLS 格式；
+    - TO_CHAR 给出的文本不会更长，所以语句执行后不再拒绝任何东西；运行时读出的表达式个数与 INTO 不同的 returning_clause 在执行前被拒绝；
+    - 日志中写的是程序的文本。
+  - 块把每个文本以其包装中变量的 `UTL_RAW.CAST_TO_RAW(Qk)` 返回，即 PL/SQL 所持有的字节（GUID-E837A246；`block-4182`）。
+  - 拒绝（T0353）：驱动只按字符给出下列文本，运行时的包装也够不到它们。这种文本末尾的 JA16SJIS 首字节会无声无息地丢失，因为服务器为驱动转换成 UTF-8 时会丢掉它（GUID-B53EF51C）。NULL 不被拒绝。
+    - LONG 列，SQL 的任何函数都不接受它（`longcolumn-4182`）；
+    - 游标变量的 CHAR 数据列，其查询在打开它的块中（`curvar-4182`）；
+    - 块中的文本宿主表，驱动只按字符返回其元素（`getPlsqlIndexTable`；`blocktable-4182`）；
+    - 带文本绑定变量的 CALL，它按原样绑定例程的变量，所以无法在其外面加函数：静态的、动态的（PREPARE 和 EXECUTE USING）以及与游标变量并列的（`call-82a0`、`call-dynamic-82a0`、`call-curvar-82a0`，`.java.out`）。
   - 拒绝：多表查询的 FOR UPDATE，因为不知道连接的 WITH 的 FOR UPDATE 锁定的行是否就是查询本身锁定的行（`raw-forupdate.java.out`）；以及 WITH 中带有函数的查询，Oracle 不在另一个 WITH 内接受它（`raw-withfunction`）。
   - 数据库按字符保存的值（CLOB、NCHAR、NVARCHAR2 或 Oracle 生成的文本），Oracle 给出每个字符唯一的码位，U+2252 为 X'81E0'，Java 也一样（`Value.held`；`held-8790.cbl`）。
-  - 测试：`tests/oracle-sjis` 的 45 个程序（`tests/oracle_sjis.rs` 的 `two_codes_of_one_character_in_ja16sjis`），每个在 Java 中与 `run` 相同或被拒绝（`<name>.java.out`）。
+  - 测试：`tests/oracle-sjis` 的 54 个程序（`tests/oracle_sjis.rs` 的 `two_codes_of_one_character_in_ja16sjis`），每个在 Java 中与 `run` 相同或被拒绝（`<name>.java.out`）。
 - **消息和列名**（T0323）：驱动在任何数据库上都以字符给出错误消息（SQLERRMC、`CALL "SQLGLM"`）和 DESCRIBE 的列名，而 Pro*COBOL 取得字符集与 NLS_LANG 相同的数据库所存的字节（GUID-372A5104）。在那里 Java 拒绝含有多个码位的字符或 U+FFFD 的消息和列名（`charactersOfTheDatabase`），只看 SQLERRMC 或 MSG-TEXT 存入的部分；由 `tests/oracle-sjis` 的 `glm-8790.cbl`、`glm-long.cbl`（在 SQLERRMC 的 70 字节之后，不拒绝）和 `name-8790.cbl` 测试。
 - **来自数据库的文本的字节**（`Value.chars`，即 Rust 的 `Value::Chars`，T0314）：在字符集与 NLS_LANG 相同的 AL32UTF8 数据库上（`Database.carriesBytes`），运行时用 `getBytes` 取得数据库所存的字节（见[证据](evidence.md#jdbc-bytes)）：CHAR、VARCHAR2 和 LONG 列，RETURNING 的文本，以及块或 CALL 在绑定变量中返回的值。它们走与 `run` 相同的路径：
   - 按原样放入 PIC X、VARCHAR 以及字符的外部数据类型（已测试 CHARF 和 STRING），在字符之前截断，指示符计字节数（Pro\*COBOL Programmer's Guide 10.2，4-19）；Method 4 和 ANSI 描述符也一样，WHERE CURRENT OF 的 ROWID 是 ASCII，也照样可用。

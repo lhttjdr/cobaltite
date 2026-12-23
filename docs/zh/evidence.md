@@ -3018,7 +3018,7 @@ NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO 草案和 Enterp
 | 82 | 82 | 82 | NULL | 尚未支持 |
 
 - JDBC 拿到的字符与 `sql/nls.rs` 用 UTL_I18N 取得的一致：测过的编码中，CP932 与 JA16SJIS 只有 X'8160' 不同。
-- 缺陷：服务器转换成 UTF-8 时丢掉文本末尾的 JA16SJIS 首字节，单独一个时给出 NULL，Java 从拿到的值里看不出来；上表的 Java 列是 T0328 时的情况。现在查询从服务器取得所存的字节（T0337），宿主变量的文本作为 `UTL_RAW.CAST_TO_VARCHAR2` 中的 RAW 发送（T0350），所以 `invalid-*` 在 Java 中与 `run` 相同，tests/oracle_sjis.rs 的 `JAVA_NOT_YET` 为空。仍按字符取得：RETURNING、块返回的值、LONG 列和游标变量（[java.md](java.md)）。
+- 缺陷：服务器转换成 UTF-8 时丢掉文本末尾的 JA16SJIS 首字节，单独一个时给出 NULL，Java 从拿到的值里看不出来；上表的 Java 列是 T0328 时的情况。现在查询从服务器取得所存的字节（T0337），宿主变量的文本作为 `UTL_RAW.CAST_TO_VARCHAR2` 中的 RAW 发送（T0350），所以 `invalid-*` 在 Java 中与 `run` 相同，tests/oracle_sjis.rs 的 `JAVA_NOT_YET` 为空。RETURNING 和块在宿主变量中返回的值也按其字节取得（DUMP、UTL_RAW.CAST_TO_RAW，T0353）；包装够不到的 LONG 列、游标变量的列、块返回的宿主表和带文本的 CALL 被拒绝，因为驱动只按字符给出它们（[java.md](java.md)）。
 - 测试：`two_codes_of_one_character_in_ja16sjis` 和 `jdbc_gets_what_the_server_converts_guid_b53ef51c`（apps/cobaltite-cli tests/oracle_sjis.rs）。
 
 <a id="hitachi-call-constants"></a>

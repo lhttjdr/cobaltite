@@ -1158,7 +1158,8 @@ Cobaltite は、OCI が Pro\*COBOL のためにするのと同じく NLS_LANG �
   - CLOB の列は例外です：データベースが変換するので、X'8790' はインタプリタとコンパイル後で X'81E0' として戻り、Java は取り出しを拒否します（実測。Globalization Support Guide 19「Programming with Unicode」は NCLOB について UCS-2 互換の形で保持すると書いています）。
   - Java はこれらのバイトを保てません：JDBC ドライバは JA16SJIS のデータベースでそれらを変換し、列を UTF-8 で返します（[根拠](evidence.md#jdbc-bytes)）。そのためそこでは Java はテキストを文字として送受信し（orai18n.jar の有無によらず）、`run` と異なる結果になるものを拒否します（T0323）。
     - PL/SQL ブロックや CALL のホスト変数やホスト表の X'8790' と X'ED40'。それぞれ X'81E0' と X'FA5C' として格納されてしまうためです。SQL 文では RAW として UTL_RAW.CAST_TO_VARCHAR2 に入れて送り（2000 バイトまで）、`run` と同じく格納されます（T0350、bind-8790、table-8790）。
-    - CHAR データの列、RETURNING、エラーのメッセージのうち SQLERRMC や MSG-TEXT に入る部分、列名から来る ≒ や 纊 のような二つのコードを持つ文字。
+    - エラーのメッセージのうち SQLERRMC や MSG-TEXT に入る部分、列名から来る ≒ や 纊 のような二つのコードを持つ文字。
+    - LONG の列、カーソル変数の列、ブロックが返すホスト表、CALL のすべてのテキスト。ドライバは文字としてしか返さず、末尾の第 1 バイトが跡を残さずに失われるためです（GUID-B53EF51C）。RETURNING とブロックがホスト変数に返す値はそのバイトとして受け取ります（T0353、returning-4182、block-4182）。
   - Java でも、ホスト変数の X'81E0' と X'FA5C' は `run` と同じく格納します。U+2252 を持つ CLOB や NVARCHAR2 は Oracle の一つのコード X'81E0' で戻り、`run` と同じです（held-8790）。tests/oracle-sjis の各プログラムは Java で `run` と同じ動作をするか拒否されます（`<name>.java.out`）。
 
 ### Pro*COBOL のオプション

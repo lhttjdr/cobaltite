@@ -929,6 +929,32 @@ public class FixedChars {
 }
 "#;
 
+/// The probe of `raw_route_returning_and_block_wrap_t0353`.
+const RAW_RETURNING_PROBE: &str = r#"import java.util.List;
+
+public class RawReturning {
+    static CobolDatabase.Returning r(String kind) {
+        return new CobolDatabase.Returning(kind);
+    }
+
+    static void returning(String text, int binds, CobolDatabase.Returning... into) {
+        try {
+            System.out.println(CobolDatabase.returnedRaw(text, binds, List.of(into)).replace("\n", "\\n"));
+        } catch (CobolDatabase.Failed f) {
+            System.out.println(f.getMessage());
+        }
+    }
+
+    public static void main(String[] a) throws Exception {
+        returning("INSERT INTO T VALUES (:1) RETURNING T, N INTO :2, :3", 1, r("Text"), r("Number"));
+        returning("UPDATE T SET A = 1 RETURN SUBSTR(A, 1, ','), /* x, y */ B -- z, w\n INTO :1, :2", 0, r("Number"), r("Text"));
+        returning("DELETE FROM T RETURNING A INTO :1, :2", 0, r("Text"), r("Text"));
+        System.out.println(CobolDatabase.wrapped("BEGIN :1 := 'A'; :2 := 1; END;", List.of("Text", "Number"), true).text());
+        System.out.println(CobolDatabase.wrapped("BEGIN :1 := 'A'; :2 := 1; END;", List.of("Text", "Number"), false).text());
+    }
+}
+"#;
+
 /// T0352: a CHARF whose bytes go as they are (setCHAR where the charsets are equal, or the RAW of T0350 at JA16SJIS) is cast
 /// to `CHAR(n BYTE)`, n the most bytes of its rows, so that it compares blank-padded (SQL Language Reference 23, "Blank-Padded
 /// and Nonpadded Comparison Semantics"); ASCII goes by setFixedCHAR without a cast. Refused: more than the 2000 bytes of a CHAR
@@ -963,6 +989,40 @@ fn charf_cast_to_char_and_its_refusals_t0352() {
             .to_string(),
         "half kept: 5 SELECT 1 FROM T WHERE C = CAST(:1 AS CHAR(5 BYTE))".to_string(),
         "text: 0 SELECT 1 FROM T WHERE C = UTL_RAW.CAST_TO_VARCHAR2(:1)".to_string(),
+    ];
+    assert_eq!(shown.lines().collect::<Vec<_>>(), expected.iter().map(String::as_str).collect::<Vec<_>>());
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+/// At a database in JA16SJIS, whose bytes the JDBC driver converts, Java gets each text of
+/// RETURNING as the pieces of DUMP of TO_CHAR of its expression (SQL Language Reference 19, DUMP,
+/// GUID-A05793C9), with the marks of INTO one for each piece, and refuses RETURNING whose
+/// expressions it does not read as many as INTO has; a block gives back a text as
+/// UTL_RAW.CAST_TO_RAW of its variable (PL/SQL Packages and Types Reference 19, UTL_RAW,
+/// GUID-E837A246), as the driver drops a first byte at the end of a text (GUID-B53EF51C, T0353).
+/// At a database, `tests/oracle-sjis` (returning-4182, block-4182).
+#[test]
+fn raw_route_returning_and_block_wrap_t0353() {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("raw-returning-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("RawReturning.java"), RAW_RETURNING_PROBE).unwrap();
+    javac(&folder, &["RawReturning.java".to_string()], Some(runtime()));
+    let separator = if cfg!(windows) { ";" } else { ":" };
+    let out = Command::new("java").arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("RawReturning").output().unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
+    let dumped = |e: &str| (0..33).map(|p| format!("DUMP(TO_CHAR({e}), 16, {}, 1000)", p * 1000 + 1)).collect::<Vec<_>>().join(", ");
+    let marks = |from: usize, to: usize| (from..=to).map(|k| format!(":{k}")).collect::<Vec<_>>().join(", ");
+    let expected = [
+        format!("INSERT INTO T VALUES (:1) RETURNING {}, N INTO {}", dumped("T"), marks(2, 35)),
+        format!("UPDATE T SET A = 1 RETURN SUBSTR(A, 1, ','), {} INTO {}", dumped("B"), marks(1, 34)),
+        "not supported in Java: RETURNING whose expressions the runtime does not read as 2, as many as INTO has, at a database of the \
+         character set of NLS_LANG whose bytes the JDBC driver converts, where it gets each text as the bytes which DUMP gives of its \
+         expression (T0353)"
+            .to_string(),
+        "DECLARE Q1 VARCHAR2(8191 CHAR) := :i1; Q2 NUMBER := :i2; BEGIN BEGIN Q1 := 'A'; Q2 := 1; END; :o1 := UTL_RAW.CAST_TO_RAW(Q1); :o2 := Q2; END;"
+            .to_string(),
+        "DECLARE Q1 VARCHAR2(8191 CHAR) := :i1; Q2 NUMBER := :i2; BEGIN BEGIN Q1 := 'A'; Q2 := 1; END; :o1 := Q1; :o2 := Q2; END;".to_string(),
     ];
     assert_eq!(shown.lines().collect::<Vec<_>>(), expected.iter().map(String::as_str).collect::<Vec<_>>());
     let _ = std::fs::remove_dir_all(&folder);
