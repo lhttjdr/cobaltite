@@ -201,7 +201,12 @@ end
 # HRLHLHPDF60A); nor is an opening quote, which a space or a left parenthesis comes before (1'A').
 # ISO 1989:1985 4.2.1 and 4.2.2 (p. IV-4); ISO/IEC 1989:2002 8.3.1 (p. 68) and 8.3.2 (p. 83);
 # [MF] Character-strings HRLHLHCLANU905, Separators HRLHLHCLANU904; [IBM] Enterprise COBOL 6.4
-# Language Reference, chapter 3 (p. 11) and chapter 4, Separators (p. 49).
+# Language Reference, chapter 3 (p. 11) and chapter 4, Separators (p. 49). The other vendors list the
+# same separators and the spaces around operators: [ACU] ACUCOBOL-GT 8.1.3 Reference Manual, 2.1.4
+# (p. 2-8, 2-9) and Arithmetic Expressions (p. 6-6); [RM] RM/COBOL 12 Language Reference Manual,
+# Separators (p. 6, 7) and Arithmetic Operators (p. 205); [Fujitsu] NetCOBOL V11.1 Language Reference,
+# 1.2.1 (p. 2, 3) and arithmetic expressions, rule 4 (p. 242); [ILE] ILE COBOL Language Reference
+# 7.3, p. 40 and p. 228; [Tandem] NonStop COBOL Manual 862332-003, p. 58 and p. 274.
 private def delimited =
     ( %at %not ( '-' | '_' | (@WORD _) | ('.' ++ (@NUMBER _))
                | '+' | '*' | '/' | '=' | '<' | '>' | (@STRING _)
@@ -213,9 +218,13 @@ end
 # [GnuCOBOL] cobc 3.2 takes an operator, a relation character and an opening quote right after a
 # numeric literal: 1*2, 1/2, 1**2, 1+A, 1=A, 1<A, 1>=A, 1'A' and 1"A" (measured 2026-12-23 with
 # -std=default, mf, ibm, cobol85 and acu). A sign and digits start another literal there, so cobc
-# reports COMPUTE A = 1+2 or 1.5+2 as two literals, as it does 1 +2.
+# reports COMPUTE A = 1+2 or 1.5+2 as two literals, as it does 1 +2; a minus sign, a point and digits
+# do as well, as ADD 1-.5 TO A adds 1 and -.5 (T0321, measured 2026-12-23), where 1-2 is a word.
+# [Hitachi] No page of COBOL2002 at hand says what a separator is (only the extensions, 3021-3-605,
+# and the user's guide, 3021-3-602), so its strict mode does not report these either (T0321).
 private def separated =
-    ( %only(GC) %at ('+' | '*' | '/' | '=' | '<' | '>' | (@STRING _))
+    ( %only(GC HITACHI) %at ('+' | '*' | '/' | '=' | '<' | '>' | (@STRING _))
+    | %only(GC) %at ('-' ++ '.' ++ (@NUMBER _))
     | delimited
     )
 end
@@ -308,28 +317,34 @@ private def str =
     
     # Because of continuations, strings may be split across lines. So we need
     # to check if there are any more parts (STRINGs) following the initial one,
-    # albeit without skipping whitespace.
-    [++ ((@STRING _)+)]
+    # albeit without skipping whitespace. The quote which starts the continuation line is skipped
+    # text, which comes before each such part; a string right after a closing quote is another
+    # literal ('A'"B", T0321).
+    [++ ((spaced (@STRING _))+)]
 
     # A separator follows the closing quote: a space, a comma, a semicolon, a period, a right
     # parenthesis or a pseudo-text delimiter ([MF] Separators HRLHLHCLANU904; ISO 1989:1985 4.2.1,
-    # p. IV-4). So 'AB'TO, 'A'1 and 'A'=B are refused.
+    # p. IV-4; the other vendors at delimited). So 'AB'TO, 'A'1, 'A'=B and 'A'"B" are refused.
     (++ closed)
 end
 
-# [GnuCOBOL] cobc 3.2 takes a word, a number, an operator and a relation character right after a
-# closing quote: MOVE 'AB'TO B, DISPLAY 'A'1, DISPLAY 'A'+1, IF 'A'=B, IF B>'A'AND ... (measured
-# 2026-12-23 with -std=default, mf, ibm, cobol85 and acu).
+# [GnuCOBOL] cobc 3.2 takes a word, a number, an operator, a relation character and an opening quote
+# right after a closing quote: MOVE 'AB'TO B, DISPLAY 'A'1, DISPLAY 'A'+1, IF 'A'=B, IF B>'A'AND ...
+# (measured 2026-12-23 with -std=default, mf, ibm, cobol85 and acu); COMPUTE A = H'0A'*2, H'0A'/2,
+# H'0A'**2, H'0A'-C, IF H'0A'>C, and DISPLAY 'A'"B", where MOVE 'A'"B" TO B shows that these are two
+# literals (T0321). [Hitachi] as at separated.
 private def closed =
     ( %at %not goesOnAfterQuote
     | eof
-    | %only(GC) %at goesOnAfterQuote
+    | %only(GC HITACHI) %at goesOnAfterQuote
     )
 end
 
+# A closing pseudo-text delimiter may follow (HRLHLHCLANU904), but pseudo-text is never parsed as
+# literals (pseudoLiteral), so = is refused here whatever follows it.
 private def goesOnAfterQuote =
-    ( (@WORD _) | (@NUMBER _)
-    | '+' | '-' | '*' | '/' | ('=' %not '=') | '<' | '>'
+    ( (@WORD _) | (@NUMBER _) | (@STRING _)
+    | '+' | '-' | '*' | '/' | '=' | '<' | '>'
     )
 end
 
@@ -352,8 +367,9 @@ def decimal =
     | unsigned_decimal
     )
     # [GnuCOBOL] A sign after the decimal point and its digits starts another literal: cobc 3.2
-    # takes 78 A VALUE 1.5-2+3 (measured 2026-12-23), but not 1-2, which is a word, nor 1.5-A.
-    (++ ( %only(GC) %at ('-' ++ (@NUMBER _))
+    # adds 1.5 and -2 in ADD 1.5-2 TO A, and 1.5 and -.5 in ADD 1.5-.5 TO A (T0321, measured
+    # 2026-12-23: A is then -0.5 and 1.0), but takes neither 1-2, which is a word, nor 1.5-A.
+    (++ ( %only(GC) %at ('-' ++ ['.'] ++ (@NUMBER _))
         | separated
         )
     )

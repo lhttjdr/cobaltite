@@ -2904,3 +2904,11 @@ ACUCOBOL-GT のマニュアルは、`DISPLAY WINDOW` の色がウィンドウの
   - `reference/acucobol/` の extend 9.0 から 10.2 のリリースノート：BOXED は入力フィールドについてだけです（9.2.3 の ECN-4274、9.2.1）。
   - Wayback Machine の `supportline.microfocus.com/documentation/books/acu/813/` の一覧：PDF は Reference Manual、Appendices、User Interface Programming だけです。
 - **ダウンロードしたもの。** `reference/acucobol/acucobol-gt-8.1.3-appendices.pdf`。
+
+## 定数の分離符：`&` の前後の空白とほかのベンダー（T0321、2026-12-23）
+
+- **Micro Focus の現在のページ。** Concatenation Expressions（HRLHLHCLANU014F006、Enterprise Developer 2.1 から 11.0）は空白について何も述べていない。Separators（HRLHLHCLANU904）は終了区切り記号の後に来てよいもの、開始区切り記号の前に来てよいものを挙げており、`&` はその中にない。
+- **Micro Focus の古いページ。** MPE/iX 5.0 向けに再版された COBOL for UNIX の Language Reference（`reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/language-reference-6.htm`、1994 年 4 月版）の "Definition of the Concatenation Operator"：「&」は直前と直後に分離符の空白が必要。Net Express 3.0 の `lrclan` と Mainframe Express 3.0 の `lhclan` は現在のページと同じで、空白の規則はない。
+- **ほかのベンダー。** ISO/IEC FCD 1989:2001 8.7.3（p. 120）、NetCOBOL V11.1 Language Reference 1.2.1（p. 3）、RM/COBOL 12 Language Reference Manual の Separators（p. 6、7）。`&` は分離符ではない。
+- **ほかの方言の分離符と演算子。** ACUCOBOL-GT 8.1.3 Reference Manual 2.1.4（p. 2-8、2-9）、p. 6-6、RM/COBOL 12 の p. 6、7、205、NetCOBOL V11.1 の p. 2、3、242、ILE COBOL 7.3（SC09-2539-09）の p. 40、228、NonStop COBOL 862332-003 の p. 58、274、IBM Enterprise COBOL 6.4 の p. 50、267。
+- **Hitachi、見つからなかった。** `reference/hitachi/` の COBOL2002 マニュアル（拡張仕様編 3021-3-605、使用の手引 3021-3-602、3000-3-D55、3000-3-D70、3020-3-D45）は、VOS3 互換のオプション（`-V3RecEased,QuoteCheck`）を除いて分離符について述べていないので、Hitachi の厳格モードはこれらを報告しない。

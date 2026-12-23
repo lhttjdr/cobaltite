@@ -2922,3 +2922,11 @@ The manuals of ACUCOBOL-GT tell how the colours of `DISPLAY WINDOW` count for th
   - The extend release notes 9.0 to 10.2 in `reference/acucobol/`: BOXED only for entry fields (ECN-4274 of 9.2.3; 9.2.1).
   - The Wayback Machine list of `supportline.microfocus.com/documentation/books/acu/813/`: as PDFs only the Reference Manual, the Appendices and User Interface Programming.
 - **Downloaded.** `reference/acucobol/acucobol-gt-8.1.3-appendices.pdf`.
+
+## Separators of literals: spaces around `&`, the other vendors (T0321, 2026-12-23)
+
+- **Micro Focus, current pages.** Concatenation Expressions (HRLHLHCLANU014F006, Enterprise Developer 2.1 to 11.0) has no word on spaces. Separators (HRLHLHCLANU904) lists what may follow a closing delimiter and come before an opening one; `&` is not among them.
+- **Micro Focus, older pages.** The Language Reference of COBOL for UNIX, reprinted for MPE/iX 5.0 (`reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/language-reference-6.htm`, issue of April 1994), "Definition of the Concatenation Operator": "&", which must be immediately preceded and followed by the separator space. `lrclan` of Net Express 3.0 and `lhclan` of Mainframe Express 3.0 copy the current page, without a rule on spaces.
+- **Other vendors.** ISO/IEC FCD 1989:2001 8.7.3 (p. 120); NetCOBOL V11.1 Language Reference 1.2.1 (p. 3); RM/COBOL 12 Language Reference Manual, Separators (p. 6, 7), where `&` is no separator.
+- **Separators and operators of the other dialects.** ACUCOBOL-GT 8.1.3 Reference Manual 2.1.4 (p. 2-8, 2-9), p. 6-6; RM/COBOL 12, p. 6, 7, 205; NetCOBOL V11.1, p. 2, 3, 242; ILE COBOL 7.3 (SC09-2539-09), p. 40, 228; NonStop COBOL 862332-003, p. 58, 274; IBM Enterprise COBOL 6.4, p. 50, 267.
+- **Hitachi, searched without a result.** The COBOL2002 manuals in `reference/hitachi/` (3021-3-605 extensions, 3021-3-602 user's guide, 3000-3-D55, 3000-3-D70, 3020-3-D45) say nothing of separators but for options of VOS3 compatibility (`-V3RecEased,QuoteCheck`), so strict mode of Hitachi does not report these cases.

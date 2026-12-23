@@ -597,6 +597,15 @@ second on VI-71 and the third on XII-4.
 reports: a test which fails and is not there is an error, and so is one which is there and
 does not fail.
 
+## Separators of literals
+
+What strict mode checks between literals is in [Note 23](compatibility-notes.md#note-23-what-may-not-follow-a-numeric-literal). Still open (T0321):
+
+- `DECIMAL-POINT IS COMMA`: the grammar does not know the clause, so `1,2` is always a decimal. cobc 3.2 reads it as two literals without the clause (`ADD 1,2 TO A` adds 3), and refuses `1.5` with it. The parser needs the clause of each program, nested ones included, before it parses the procedure division (a reading of the source first, as for the statements which a program defines).
+- A minus sign right after a closing quote is a concatenation operator for cobc 3.2 (`'A'-'B'` is `AB`); the grammar has no such operator, so `GC` takes `DISPLAY 'A'-1` as two literals, which cobc refuses.
+- `E(C+1)` is two subscripts for cobc 3.2; the grammar takes a relative subscript.
+- A binary operator right after a name (`C+C`, `C+ 2`) is not reported, though the manuals want a space before it too.
+
 ## Syntax of Micro Focus
 
 Of the syntax in the manual of Visual COBOL 8.0, some is parsed but refused when programs are lowered:

@@ -2903,3 +2903,11 @@ ACUCOBOL-GT 的手册说明了 `DISPLAY WINDOW` 的颜色如何作用于窗口�
   - `reference/acucobol/` 中 extend 9.0 到 10.2 的发行说明：BOXED 只涉及输入字段（9.2.3 的 ECN-4274；9.2.1）。
   - Wayback Machine 中 `supportline.microfocus.com/documentation/books/acu/813/` 的列表：PDF 只有 Reference Manual、Appendices 和 User Interface Programming。
 - **已下载。** `reference/acucobol/acucobol-gt-8.1.3-appendices.pdf`。
+
+## 常量的分隔符：`&` 前后的空格和其他厂商（T0321，2026-12-23）
+
+- **Micro Focus 当前页面。** Concatenation Expressions（HRLHLHCLANU014F006，Enterprise Developer 2.1 到 11.0）没有提到空格。Separators（HRLHLHCLANU904）列出了可以跟在闭定界符之后、位于开定界符之前的分隔符，其中没有 `&`。
+- **Micro Focus 旧页面。** 为 MPE/iX 5.0 再版的 COBOL for UNIX Language Reference（`reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/language-reference-6.htm`，1994 年 4 月版）的 "Definition of the Concatenation Operator"：“&”，前后必须紧接分隔符空格。Net Express 3.0 的 `lrclan` 和 Mainframe Express 3.0 的 `lhclan` 与当前页面相同，没有空格的规则。
+- **其他厂商。** ISO/IEC FCD 1989:2001 8.7.3（p. 120）；NetCOBOL V11.1 Language Reference 1.2.1（p. 3）；RM/COBOL 12 Language Reference Manual 的 Separators（p. 6、7），`&` 不是分隔符。
+- **其他方言的分隔符和运算符。** ACUCOBOL-GT 8.1.3 Reference Manual 2.1.4（p. 2-8、2-9）、p. 6-6；RM/COBOL 12 的 p. 6、7、205；NetCOBOL V11.1 的 p. 2、3、242；ILE COBOL 7.3（SC09-2539-09）的 p. 40、228；NonStop COBOL 862332-003 的 p. 58、274；IBM Enterprise COBOL 6.4 的 p. 50、267。
+- **Hitachi，未找到。** `reference/hitachi/` 中的 COBOL2002 手册（扩展规格编 3021-3-605、使用手引 3021-3-602、3000-3-D55、3000-3-D70、3020-3-D45）除 VOS3 兼容选项（`-V3RecEased,QuoteCheck`）外没有提到分隔符，所以 Hitachi 的严格模式不报告这些情况。
