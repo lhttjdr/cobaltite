@@ -1017,8 +1017,10 @@ final class CobolDatabase {
             }
             charsets.put(current, charset);
             // A database of the character set of NLS_LANG keeps the bytes of the texts as they are (GUID-372A5104), and the driver
-            // sends those of an oracle.sql.CHAR in the set of the database as they are (measured, docs/evidence.md#jdbc-bytes).
-            if (clientSet != null && charset != null && clientSet.equalsIgnoreCase(charset)) {
+            // sends those of an oracle.sql.CHAR in the set of the database as they are, and gives those of a column by getBytes, but
+            // only where it is measured to do so (`DRIVER_KEEPS`, docs/evidence.md#jdbc-bytes). At another database of that set,
+            // such as one in JA16SJIS, the texts go and come as characters, and CobolSql refuses those whose bytes would change.
+            if (clientSet != null && charset != null && clientSet.equalsIgnoreCase(charset) && DRIVER_KEEPS.contains(CobolSql.asciiUpper(charset))) {
                 try (PreparedStatement s = c.prepareStatement("SELECT NLS_CHARSET_ID(?) FROM DUAL")) {
                     s.setString(1, charset);
                     try (ResultSet r = s.executeQuery()) {
@@ -1036,7 +1038,8 @@ final class CobolDatabase {
                     throw failed(e);
                 }
             } else {
-                // Another set: the texts go as characters, which the database converts.
+                // Another set: the texts go as characters, which the database converts; or the set of NLS_LANG, whose bytes the
+                // driver converts through their characters (`DRIVER_KEEPS`).
                 synchronized (BYTES_KEPT) {
                     BYTES_KEPT.put(c, -1);
                 }
@@ -2236,8 +2239,12 @@ final class CobolDatabase {
                         cell = t == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.charDataText(t));
                     } else {
                         // Texts, and what is defined as a text (`forRows`): the database converts it as for a character host variable.
+                        // Where the database holds characters, not bytes of NLS_LANG (a CLOB here, NCHAR, NVARCHAR2, NCLOB, and the
+                        // texts which Oracle makes of a DATE or RAW), Oracle gives the one code of each in the set of NLS_LANG, which
+                        // the runtime gives too (`Value.held`); CHAR, VARCHAR2 and LONG hold the bytes, which are not known here.
                         String t = rows.getString(i);
-                        cell = t == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.text(t));
+                        cell = t == null ? CobolDescription.Cell.NULL
+                                : CobolDescription.Cell.value(CHAR_DATA.contains(type) ? CobolDescription.Value.text(t) : CobolDescription.Value.heldText(t));
                     }
                 }
             }
@@ -2397,7 +2404,16 @@ final class CobolDatabase {
      */
     private static final Map<Connection, Integer> BYTES_KEPT = new java.util.WeakHashMap<>();
 
-    /** The Oracle ID of the character set of the database of `c`, if it is that of NLS_LANG; -1 for another set; null for a connection not made by `connect`. */
+    /**
+     * The character sets of a database at which the Oracle JDBC driver is measured to keep the bytes of CHAR data: AL32UTF8
+     * (`jdbc_keeps_the_bytes_of_the_set_of_the_database` of cobaltite-cli tests/oracle.rs). Not JA16SJIS, where `setCHAR` stores
+     * X'8790' as X'81E0' and getBytes gives UTF-8 (`jdbc_converts_the_bytes_in_ja16sjis_guid_cfa6bcb6` of tests/oracle_sjis.rs),
+     * as the JDBC Developer's Guide 19 says that oracle.sql.CHAR "does not prevent conversions" (4.4.3, GUID-CFA6BCB6); no other set is
+     * measured, so the driver is taken to convert there too.
+     */
+    static final java.util.Set<String> DRIVER_KEEPS = java.util.Set.of("AL32UTF8");
+
+    /** The Oracle ID of the character set of the database of `c`, if it is that of NLS_LANG and the driver keeps its bytes (`DRIVER_KEEPS`); -1 for another set or one whose bytes the driver converts; null for a connection not made by `connect`. */
     private static Integer bytesKept(Connection c) throws SQLException {
         synchronized (BYTES_KEPT) {
             Integer set = BYTES_KEPT.get(c);
@@ -2428,25 +2444,12 @@ final class CobolDatabase {
             cls.getMethod("setCHAR", int.class, chars).invoke(statement.unwrap(cls), i, value);
         } catch (InvocationTargetException e) {
             if (e.getCause() instanceof SQLException s) {
-                if (s.getErrorCode() == ORA_17056) {
-                    throw Failed.refused(withoutOrai18n(s));
-                }
                 throw s;
             }
             throw Failed.refused("the Oracle JDBC driver failed: " + e.getCause());
         } catch (ReflectiveOperationException e) {
             throw Failed.refused("not supported: this Oracle JDBC driver has no oracle.sql.CHAR with setCHAR (" + e.getMessage() + ")");
         }
-    }
-
-    /** ORA-17056 of the driver: "Non-supported character set (add orai18n.jar in the classpath)". */
-    static final int ORA_17056 = 17056;
-
-    /** Why a CHAR in the set of the database cannot be bound: the driver has that set only with orai18n.jar (ORA-17056). */
-    static String withoutOrai18n(SQLException e) {
-        return "not supported: the bytes of a host variable go to this database of the character set of NLS_LANG as an oracle.sql.CHAR of "
-                + "that set, which the Oracle JDBC driver has only with orai18n.jar on the class path (JDBC Developer's Guide 19, "
-                + "\"Globalization Support\", GUID-CE02B998): " + e.getMessage().lines().findFirst().orElse("");
     }
 
     /** The LOB of a column of a row, by the kind of its locator; null for NULL. */

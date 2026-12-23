@@ -9,15 +9,16 @@
 //! Each program `<name>.cbl` does with `run` and compiled what `<name>.out` has: the lines it
 //! displays, and after a line `--- refused` the texts which its message has, if it is refused;
 //! with the options of `<name>.args` if there is one. In Java it does `<name>.java.out` if there
-//! is one, else `<name>.out`, or it is in `JAVA_NOT_YET` with why.
+//! is one, else `<name>.out`.
 //!
 //! - From host variables and host tables, by RETURNING, from SQL (`stored-*`), into a CLOB
 //!   column, in a message (SQLERRMC, SQLGLM) and in the name of a column (ANSI descriptor):
 //!   the bytes are kept, X'8790' as X'8790'. A CLOB column is the exception: it stores U+2252,
 //!   which comes back as X'81E0' in `run` and compiled (measured with Oracle Free 23.26.4; the
 //!   Globalization Support Guide 19, "Programming with Unicode", says of NCLOB that it is kept in
-//!   a form compatible with UCS-2 and converted); Java refuses to fetch it, as it gets only the
-//!   character from JDBC (T0314).
+//!   a form compatible with UCS-2 and converted); Java gets the character from JDBC and gives
+//!   X'81E0' too, as for an NVARCHAR2 (`held-8790`, T0323). A message whose X'8790' comes
+//!   after the 70 bytes of SQLERRMC is not refused in Java (`glm-long`).
 //! - Text of statements, static (from the source in Shift_JIS) and dynamic: X'8790' is sent and
 //!   kept; two codes of one character in one text are refused (docs/input.md, "The same
 //!   character set as the database"). Java refuses a text with such a code (`codesKept`).
@@ -46,7 +47,7 @@ const PROGRAMS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/oracle-sjis")
 const NLS_LANG: &str = "JAPANESE_JAPAN.JA16SJIS";
 
 /// How many programs `tests/oracle-sjis` has.
-const PROGRAM_COUNT: usize = 15;
+const PROGRAM_COUNT: usize = 17;
 
 fn shown(o: &Output) -> String {
     format!("exit {:?}\n--- out\n{}--- errors\n{}", o.status.code(), String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))
@@ -86,34 +87,15 @@ fn args(name: &str) -> Vec<String> {
     }
 }
 
-/// The programs whose host variables the Java runtime binds as an oracle.sql.CHAR of JA16SJIS
-/// (`CobolDatabase.setChars`, T0292), which the Oracle JDBC driver has only with orai18n.jar on
-/// the class path (JDBC Developer's Guide 19, "Globalization Support", GUID-CE02B998): without it
-/// Java refuses them with a message which names orai18n.jar (`CobolDatabase.withoutOrai18n`).
-const NEED_ORAI18N: &[&str] = &["bind-81e0", "bind-8790", "bind-ed40", "bind-fa5c", "clob-8790", "returning-8790", "table-8790"];
-
-/// Why the JDBC driver cannot keep the bytes at this database.
-const CONVERTED: &str = "the JDBC driver converts the bytes at a database in JA16SJIS (jdbc_converts_the_bytes_in_ja16sjis_guid_cfa6bcb6)";
-
-/// The programs which Java does not do yet as it should, with why; without orai18n.jar those of
-/// [`NEED_ORAI18N`] are refused, as they should be, and the others are not run. The
-/// Java runtime sends the bytes of host variables as an oracle.sql.CHAR and gets those of columns
-/// by getBytes (T0292, T0314), which keeps them at a database in AL32UTF8 but not in JA16SJIS:
-/// there it stores other bytes, gets UTF-8, and has messages and names as characters, so it does
-/// other than `run` without saying so, where it has to refuse as long as JDBC cannot keep them
-/// (docs/java.md, "A database through JDBC").
-const JAVA_NOT_YET: &[(&str, &str)] = &[
-    ("bind-81e0", CONVERTED),
-    ("bind-8790", CONVERTED),
-    ("bind-ed40", CONVERTED),
-    ("bind-fa5c", CONVERTED),
-    ("returning-8790", CONVERTED),
-    ("table-8790", CONVERTED),
-    ("stored-8790", CONVERTED),
-    ("stored-ed40", CONVERTED),
-    ("glm-8790", "the message of the database comes from JDBC as characters, which Java gives SQLERRMC and SQLGLM in X'81E0'"),
-    ("name-8790", "the name of a column comes from JDBC as characters, which Java gives the descriptor in X'81E0'"),
-];
+/// The Java runtime, at this database: the JDBC driver keeps no bytes of CHAR data in JA16SJIS
+/// (`jdbc_converts_the_bytes_in_ja16sjis_guid_cfa6bcb6`), so the runtime sends and gets texts as
+/// characters there, not as an oracle.sql.CHAR (`CobolDatabase.DRIVER_KEEPS`), and refuses where
+/// their bytes would change or are not known: a host variable whose code is not the one which its
+/// character goes back to (X'8790', X'ED40'), and a character of more than one code in a column,
+/// a message (SQLERRMC, SQLGLM) or the name of a column (`CobolSql.charactersOfTheDatabase`). So
+/// each program does what `run` does or is refused (`<name>.java.out`), with orai18n.jar and
+/// without it alike, as no oracle.sql.CHAR of JA16SJIS is made (docs/java.md, "A database
+/// through JDBC").
 
 /// The program `name` translated to Java and compiled by javac into `folder`: the class with main.
 fn in_java(name: &str, source: &Path, folder: &Path) -> Result<String, String> {
@@ -157,7 +139,7 @@ fn java(main: &str, folder: &Path, jars: &[PathBuf], input: &Path, log: &Path, w
 /// it refuses what `run` executes, and asks the database what `run` asks through ODPI-C, as both
 /// write it into their log of the database (COBALTITE_DATABASE_LOG, cobaltite.database.log); a
 /// refused program what it asked before it was refused. Java runs with orai18n.jar
-/// ([`jdbc::ORAI18N_URL`]) and without it, when the programs of [`NEED_ORAI18N`] are refused.
+/// ([`jdbc::ORAI18N_URL`]) and without it, alike.
 #[test]
 #[ignore = "needs an Oracle database in JA16SJIS: set COBALTITE_ORACLE_JA16SJIS, see tools/oracle-db.sh"]
 fn two_codes_of_one_character_in_ja16sjis() {
@@ -174,9 +156,6 @@ fn two_codes_of_one_character_in_ja16sjis() {
     let mut names: Vec<String> = fs::read_dir(PROGRAMS).unwrap().flatten().filter_map(|e| e.file_name().to_str()?.strip_suffix(".cbl").map(String::from)).collect();
     names.sort();
     assert_eq!(names.len(), PROGRAM_COUNT, "the programs of tests/oracle-sjis: {names:?}");
-    for name in NEED_ORAI18N.iter().chain(JAVA_NOT_YET.iter().map(|(n, _)| n)) {
-        assert!(names.iter().any(|n| n == name), "{name} of NEED_ORAI18N or JAVA_NOT_YET is no program of tests/oracle-sjis");
-    }
     let mut wrong = Vec::new();
     for name in &names {
         let e = expected(name, "out");
@@ -202,33 +181,21 @@ fn two_codes_of_one_character_in_ja16sjis() {
             }
         };
         let in_java = if Path::new(PROGRAMS).join(format!("{name}.java.out")).exists() { expected(name, "java.out") } else { e };
-        let not_yet = JAVA_NOT_YET.iter().find(|(n, _)| *n == name.as_str());
         let theirs = work.join(format!("{name}-jdbc.log"));
-        if let Some((_, why)) = not_yet {
-            eprintln!("not yet in Java: {name}: {why}");
-        } else {
-            let o = java(&main, &folder, &[ojdbc.clone(), orai18n.clone()], &database, &theirs, &work);
-            wrong.extend(differs(name, "in Java", &o, &in_java));
-            let (sent, sent_by_java) = (fs::read_to_string(&ours).unwrap_or_default(), fs::read_to_string(&theirs).unwrap_or_default());
-            let compared = match in_java.refused {
-                Some(_) => sent.lines().take(sent_by_java.lines().count()).eq(sent_by_java.lines()),
-                None => sent == sent_by_java,
-            };
-            if !compared {
-                let first = sent.lines().zip(sent_by_java.lines()).position(|(a, b)| a != b).unwrap_or_else(|| sent.lines().count().min(sent_by_java.lines().count()));
-                let line = |t: &str| t.lines().nth(first).unwrap_or("(nothing)").to_string();
-                wrong.push(format!("{name}: Java sends the database otherwise than ODPI-C, first in line {}:\n  ODPI-C {}\n  JDBC   {}", first + 1, line(&sent), line(&sent_by_java)));
-            }
+        let o = java(&main, &folder, &[ojdbc.clone(), orai18n.clone()], &database, &theirs, &work);
+        wrong.extend(differs(name, "in Java", &o, &in_java));
+        let (sent, sent_by_java) = (fs::read_to_string(&ours).unwrap_or_default(), fs::read_to_string(&theirs).unwrap_or_default());
+        let compared = match in_java.refused {
+            Some(_) => sent.lines().take(sent_by_java.lines().count()).eq(sent_by_java.lines()),
+            None => sent == sent_by_java,
+        };
+        if !compared {
+            let first = sent.lines().zip(sent_by_java.lines()).position(|(a, b)| a != b).unwrap_or_else(|| sent.lines().count().min(sent_by_java.lines().count()));
+            let line = |t: &str| t.lines().nth(first).unwrap_or("(nothing)").to_string();
+            wrong.push(format!("{name}: Java sends the database otherwise than ODPI-C, first in line {}:\n  ODPI-C {}\n  JDBC   {}", first + 1, line(&sent), line(&sent_by_java)));
         }
         let without = java(&main, &folder, &[ojdbc.clone()], &database, &theirs, &work);
-        if NEED_ORAI18N.contains(&name.as_str()) {
-            let out = String::from_utf8_lossy(&without.stdout);
-            if without.status.success() || !in_java.out.starts_with(out.as_ref()) || !String::from_utf8_lossy(&without.stderr).contains("only with orai18n.jar on the class path") {
-                wrong.push(format!("{name} in Java without orai18n.jar is not refused for it:\n{}", shown(&without)));
-            }
-        } else if not_yet.is_none() {
-            wrong.extend(differs(name, "in Java without orai18n.jar", &without, &in_java));
-        }
+        wrong.extend(differs(name, "in Java without orai18n.jar", &without, &in_java));
     }
     assert!(wrong.is_empty(), "{} of {} runs differ from what they should do:\n{}", wrong.len(), 4 * names.len(), wrong.join("\n\n"));
     fs::remove_dir_all(&work).unwrap();

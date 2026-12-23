@@ -4316,6 +4316,38 @@ final class CobolSql {
             throw notTold(false, name);
         }
 
+        /**
+         * The texts of `sentChars` whose bytes are no characters of the set of NLS_LANG, each with why `chars` would refuse them, in
+         * the order in which they were read, matched by identity: they go to the database only as the bytes of their host variables
+         * (`asTheyAre`).
+         */
+        final List<CobolDescription.Pair<String, String>> notCharsAt = new ArrayList<>();
+
+        /**
+         * `Executing::sent_text`: the characters of the bytes of a host variable which go to the database as they are, where it takes
+         * them so (`exact`): bytes which are no character of the set of NLS_LANG are only shown, as U+FFFD (`shown`), and kept with
+         * why they would be refused (`notCharsAt`), as Rust sends them as they are (GUID-372A5104); otherwise as `chars`.
+         */
+        String sentChars(byte[] bytes, String name) {
+            if (!exact() || isAscii(bytes)) {
+                return chars(bytes, name);
+            }
+            CobolDescription.Pair<String, Charset> c = clientCharset(false);
+            if (c == null) {
+                throw notTold(false, name);
+            }
+            try {
+                c.second.decode(bytes);
+            } catch (CobolDescription.Why why) {
+                String text = shown(bytes);
+                sentBytes.put(text, bytes.clone());
+                notCharsAt.add(new CobolDescription.Pair<>(text, name + " has a text which is not of " + c.first + ", the character set of NLS_LANG: "
+                        + why.getMessage()));
+                return text;
+            }
+            return chars(bytes, name);
+        }
+
         /** `b` with the bytes of its text (`Bind.sent`), where `chars` read it from bytes which are not ASCII. */
         CobolDatabase.Bind sent(CobolDatabase.Bind b) {
             if (b.value != null && b.kind.equals("Text")) {
@@ -4338,6 +4370,11 @@ final class CobolSql {
                 for (int i = 0; i < changedAt.size(); i++) {
                     if (changedAt.get(i).first == text) {
                         changedAt.set(i, new CobolDescription.Pair<>(trimmed, changedAt.get(i).second));
+                    }
+                }
+                for (int i = 0; i < notCharsAt.size(); i++) {
+                    if (notCharsAt.get(i).first == text) {
+                        notCharsAt.set(i, new CobolDescription.Pair<>(trimmed, notCharsAt.get(i).second));
                     }
                 }
             }
@@ -4548,6 +4585,14 @@ final class CobolSql {
          * (`Bind.sent`), which a database of the character set of NLS_LANG keeps as they are, so that they are not refused.
          */
         void asTheyAre(java.util.Set<String> asBytes) {
+            // Bytes which are no characters go only as they are, wherever the database is.
+            List<CobolDescription.Pair<String, String>> notChars = new ArrayList<>(notCharsAt);
+            notCharsAt.clear();
+            for (CobolDescription.Pair<String, String> e : notChars) {
+                if (!asBytes.contains(e.first)) {
+                    throw wrong(e.second);
+                }
+            }
             String why = changed;
             changed = null;
             List<CobolDescription.Pair<String, String>> all = new ArrayList<>(changedAt);
@@ -4581,10 +4626,13 @@ final class CobolSql {
          * `Executing::fetched_text`: refuses a text which the database gives for a host variable, if it has the character set of the
          * client. Not where its texts of CHAR data come as bytes (`exact`), as in Rust: the texts then are those of national data, which
          * Pro*COBOL gets in the character set of NLS_NCHAR (4-33), and those which Oracle makes, such as a DATE in the format of the session. But a CLOB which
-         * the JDBC driver gave only as characters (`Value.charData`) is refused there where its bytes are not known.
+         * the JDBC driver gave only as characters (`Value.charData`) is refused there where its bytes are not known. Nor, where the
+         * connection does not keep bytes (a database in JA16SJIS), a text which the database holds as characters (`Value.held`: a
+         * CLOB, national data, a text which Oracle makes), of which Oracle gives the one code of each character, as `run` gets
+         * X'81E0' for a CLOB which has U+2252 (T0293).
          */
         void fetchedText(CobolDescription.Value value, String name) {
-            if (exact() && !value.charData) {
+            if (value.held || exact() && !value.charData) {
                 return;
             }
             charactersOfTheDatabase(value.text, name);
@@ -5660,6 +5708,12 @@ final class CobolSql {
                 if (out.size() + code.length > limit) {
                     break;
                 }
+                // The message of a database of the character set of NLS_LANG has its bytes, which Pro*COBOL gives as they are
+                // (GUID-372A5104), while the JDBC driver gives it as characters (SQLException.getMessage): a character which is
+                // stored is refused where its bytes are not known from it.
+                if (ch >= 0x80) {
+                    charactersOfTheDatabase(new String(Character.toChars(ch)), "the message of the error");
+                }
                 out.writeBytes(code);
             }
             return out.toByteArray();
@@ -6649,9 +6703,10 @@ final class CobolSql {
             // Bytes which would not reach a database of the character set of the client as they are (GUID-372A5104), now that it is
             // known which database that is.
             // The texts which go as the bytes of their host variables: those of each bind variable, which JDBC binds one at a time,
-            // except in a block of PL/SQL, whose host tables go as characters.
+            // except in a block of PL/SQL, whose host tables go as characters; and only where the driver keeps them (`exact`): at a
+            // database in JA16SJIS it converts them through their characters (CobolDatabase.DRIVER_KEEPS), so all go as characters.
             java.util.Set<String> asBytes = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
-            if (!block) {
+            if (!block && exact()) {
                 for (List<CobolDatabase.Bind> c : columns) {
                     for (CobolDatabase.Bind b : c) {
                         if (b.sent != null) {
@@ -7036,6 +7091,9 @@ final class CobolSql {
                         List<CobolDatabase.Described> described = db.describe(t);
                         List<CobolDescription.Column> cols = new ArrayList<>();
                         for (CobolDatabase.Described d : described) {
+                            // The name, which DESCRIBE puts into the SQLDA or the descriptor, comes from the JDBC driver as characters,
+                            // while Pro*COBOL gets the bytes which the database has (GUID-372A5104): refused where they are not known.
+                            charactersOfTheDatabase(d.name(), "the name of the column " + (cols.size() + 1));
                             long length = switch (d.code()) {
                                 case 1, 2, 23, 96 -> d.size();
                                 // A DATE is "fixed at 7 bytes" (Pro*COBOL Programmer's Guide 10.2, Table 4-1 on 4-2).
@@ -7530,8 +7588,8 @@ final class CobolSql {
                     return internal;
                 }
                 return switch (e.kind) {
-                    case CHAR, CHAR_F, LONG -> chars(data, name);
-                    case VARCHAR2, VARCHAR, LONG_VARCHAR -> keptTrim(chars(data, name));
+                    case CHAR, CHAR_F, LONG -> sentChars(data, name);
+                    case VARCHAR2, VARCHAR, LONG_VARCHAR -> keptTrim(sentChars(data, name));
                     case STRING, CHAR_Z -> {
                         int end = data.length;
                         for (int i = 0; i < data.length; i++) {
@@ -7540,7 +7598,7 @@ final class CobolSql {
                                 break;
                             }
                         }
-                        String text = chars(Arrays.copyOfRange(data, 0, end), name);
+                        String text = sentChars(Arrays.copyOfRange(data, 0, end), name);
                         yield e.kind == ExternalType.STRING ? keptTrim(text) : text;
                     }
                     // `host_value`: the bytes, which the answers of the description compare as bytes (`rawText`); with a
@@ -7563,11 +7621,11 @@ final class CobolSql {
                         }
                         yield trimSpaces(new String(data, StandardCharsets.US_ASCII));
                     }
-                    default -> keptTrim(chars(data, name));
+                    default -> keptTrim(sentChars(data, name));
                 };
             }
             if (!h.value.isItem()) {
-                return hostText(h.value);
+                return hostText(h.value, true);
             }
             Place p = h.value.item;
             CobolDescription.Kind k = m.kind(p);
@@ -7591,7 +7649,7 @@ final class CobolSql {
                         }
                     }
                 }
-                String text = keptTrim(chars(Arrays.copyOfRange(bytes, 0, end), m.name(p)));
+                String text = keptTrim(sentChars(Arrays.copyOfRange(bytes, 0, end), m.name(p)));
                 if (detectsDates != null) {
                     String d = detected(text, detectsDates);
                     if (d != null) {
@@ -7600,7 +7658,7 @@ final class CobolSql {
                 }
                 return text;
             }
-            return hostText(h.value);
+            return hostText(h.value, true);
         }
 
         /**
@@ -7669,6 +7727,14 @@ final class CobolSql {
 
         /** `Executing::host_text`: the characters; spaces at the end of an item of fixed length do not count. */
         String hostText(HostValue value) {
+            return hostText(value, false);
+        }
+
+        /**
+         * `host_text`, or with `sent` `host_sent`: the characters of a bind variable which goes to the database as the bytes of its host
+         * variable (`sentChars`).
+         */
+        String hostText(HostValue value, boolean sent) {
             // PIC N: a bind variable, a national text, as the precompiler refuses it where no bind takes it (`host_text`).
             if (value.isItem() && m.kind(value.item).isNational()) {
                 Place p = value.item;
@@ -7680,7 +7746,8 @@ final class CobolSql {
                 return trimSpaces(lossy(text));
             }
             if (value.isItem()) {
-                return keptTrim(chars(m.bytes(value.item), m.name(value.item)));
+                byte[] bytes = m.bytes(value.item);
+                return keptTrim(sent ? sentChars(bytes, m.name(value.item)) : chars(bytes, m.name(value.item)));
             }
             BigDecimal n = number(value.length);
             int size = m.size(value.text);
@@ -7689,7 +7756,8 @@ final class CobolSql {
                 throw wrong("the length of " + m.name(value.text) + " is not from 0 to " + size);
             }
             // Only the characters as far as its length goes are read, and checked.
-            return chars(m.bytesPart(value.text, 0, k.intValue()), m.name(value.text));
+            byte[] part = m.bytesPart(value.text, 0, k.intValue());
+            return sent ? sentChars(part, m.name(value.text)) : chars(part, m.name(value.text));
         }
 
         /** `Executing::dynamic_text` */
@@ -8194,7 +8262,7 @@ final class CobolSql {
                             // The external datatypes which are characters: VARCHAR2 (1), LONG (8) and CHARF (96) (Table 11-2 on 11-12).
                             case 1, 8, 96 -> {
                                 Place p = m.atNumberAddress(at, (int) len, textKind(), what);
-                                yield hostText(new HostValue(p, null, null));
+                                yield hostText(new HostValue(p, null, null), true);
                             }
                             case 3 -> {
                                 int size = (int) len;
@@ -10317,7 +10385,7 @@ final class CobolSql {
                 if (given) {
                     bytes = m.bytesPart(buffer.value.text, 0, room);
                 } else {
-                    hostText(buffer.value);
+                    hostText(buffer.value, true);
                     bytes = m.bytesPart(buffer.value.text, 0, CobolDescription.toInteger(number(buffer.value.length)).intValue());
                 }
             } else if (buffer.external != null) {
@@ -10334,7 +10402,19 @@ final class CobolSql {
                 }
                 return out;
             }
-            // In the character set of the client (Pro*COBOL Programmer's Guide 12.2, 4-33).
+            // In the character set of the client (Pro*COBOL Programmer's Guide 12.2, 4-33). Pro*COBOL sends the bytes of a CLOB as they
+            // are, also those which are no character of the set (as `buffer_data` of Rust does where they go as they are, `exact`), but the
+            // JDBC driver takes a CLOB only as characters.
+            if (kind.equals("Clob") && exact() && !isAscii(bytes)) {
+                CobolDescription.Pair<String, Charset> c = clientCharset(false);
+                try {
+                    c.second.decode(bytes);
+                } catch (CobolDescription.Why why) {
+                    throw wrong("not supported in Java: " + shortly(s.text) + ", as " + buffer.name + " has bytes which are no character of " + c.first
+                            + " (" + why.getMessage() + "), which Pro*COBOL sends to the CLOB as they are, which the JDBC driver takes only as characters "
+                            + "(Clob.setString; JDBC Developer's Guide 19, 4.4.3, GUID-CFA6BCB6)");
+                }
+            }
             chars(bytes, buffer.name).codePoints().forEach(out::add);
             return out;
         }

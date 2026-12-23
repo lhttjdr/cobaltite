@@ -2730,7 +2730,7 @@ Oracle JDBC ドライバは、ガイドがすべての文字データは UCS2 �
   - orai18n.jar がなければ JA16SJIS の CHAR は、その文字セットのデータベースでも拒否されます（ORA-17056）。
   - orai18n.jar があると、JA16SJIS の CHAR の `setCHAR` は文字を通して変換します：X'8790' も X'81E0' も 81,e0、X'ED40' は fa,5c として格納されます。
   - `getBytes` と `getCHAR().getBytes()` は orai18n.jar の有無にかかわらず列を UTF-8 で返します（81,e0 は X'E28992'、fa,5c は X'E7BA8A'）。したがって Java は列の X'8790' と X'81E0' を区別できません。
-  - つまり `setChars`（T0292）と `getBytes` による取得（T0314）がバイトを保持するのは AL32UTF8 のデータベースだけです。JA16SJIS のデータベースでは Java は `run` と異なるバイトを格納・取得し、しかも拒否しません。tests/oracle_sjis.rs はそれらのプログラムを Java では未対応（`JAVA_NOT_YET`）として挙げています。
+  - つまり `setChars`（T0292）と `getBytes` による取得（T0314）がバイトを保持するのは AL32UTF8 のデータベースだけです。採用（T0323）：Java はドライバがバイトを保つのを AL32UTF8 だけとみなし（`CobolDatabase.DRIVER_KEEPS`、実測した唯一の文字セット）、JA16SJIS のデータベースではテキストを文字として送受信し、`run` と異なる結果になるものを拒否します。tests/oracle-sjis の各プログラムは Java で `run` と同じ動作をするか拒否されます。
 - 使用（T0292）：NLS_LANG と同じ文字セットのデータベースでは、Java はバイトが ASCII でないホスト変数のテキストを、そのバイトの oracle.sql.CHAR としてバインドします（`CobolDatabase.java` の `Bind.sent`、`setChars`）。ログはそのバイトと、コード付きの文のテキストを ODPI-C のログと同じく書きます（`dynamic_text_with_other_codes_in_java_guid_372a5104`）。そこで引き続き拒否するもの：文のテキストのコード、PL/SQL ブロックのホスト変数。
 - 使用（T0314）：CHAR、VARCHAR2、LONG の列、RETURNING のテキスト（`getReturnResultSet`）、ブロックと CALL の OUT バインド変数（`CallableStatement.getBytes`）の `getBytes` を `Value.chars` として使います。tests/oracle/samecharset-bytes.cbl が 1521（AL32UTF8）でそれぞれを `run` と比べます。
 - 文のテキストをバイトで渡す方法を探した（T0314）：JDBC Developer's Guide 19 と 23（`reference/oracle/jdbc-*`、4 章と 19 章）には `java.lang.String` を受け取る `prepareStatement` と `prepareCall` しかなく、すべてのドライバは文字データを UCS2 で扱うとあります（GUID-CFA6BCB6）。バイトのテキストはないので、NLS_LANG と同じ文字セットのデータベースではそのコードは引き続き拒否します。

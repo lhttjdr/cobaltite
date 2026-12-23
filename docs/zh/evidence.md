@@ -2729,7 +2729,7 @@ Oracle JDBC 驱动能保留字节，尽管其指南说所有字符数据都经�
   - 没有 orai18n.jar 时 JA16SJIS 的 CHAR 被拒绝（ORA-17056），在该字符集的数据库上也是如此。
   - 有 orai18n.jar 时，`setCHAR` 传 JA16SJIS 的 CHAR 会经过字符转换：X'8790' 和 X'81E0' 都存为 81,e0，X'ED40' 存为 fa,5c。
   - `getBytes` 和 `getCHAR().getBytes()` 以 UTF-8 给出列（81,e0 为 X'E28992'，fa,5c 为 X'E7BA8A'），有没有 orai18n.jar 都一样，所以 Java 无法区分列中的 X'8790' 和 X'81E0'。
-  - 因此 `setChars`（T0292）和用 `getBytes` 取值（T0314）只在 AL32UTF8 数据库上保留字节。在 JA16SJIS 数据库上 Java 存入和取出的字节与 `run` 不同，却不拒绝；tests/oracle_sjis.rs 把这些程序列为 Java 尚未支持（`JAVA_NOT_YET`）。
+  - 因此 `setChars`（T0292）和用 `getBytes` 取值（T0314）只在 AL32UTF8 数据库上保留字节。采用（T0323）：Java 只认为驱动在 AL32UTF8 上保留字节（`CobolDatabase.DRIVER_KEEPS`，唯一实测的字符集）；在 JA16SJIS 数据库上按字符发送和取得文本，并拒绝会与 `run` 不同的情况，tests/oracle-sjis 的每个程序在 Java 中与 `run` 相同或被拒绝。
 - 已使用（T0292）：在字符集与 NLS_LANG 相同的数据库上，Java 把字节不是 ASCII 的宿主变量文本作为这些字节的 oracle.sql.CHAR 绑定（`CobolDatabase.java` 的 `Bind.sent`、`setChars`）。其日志写出这些字节，语句文本带其码位写出，与 ODPI-C 的日志相同（`dynamic_text_with_other_codes_in_java_guid_372a5104`）。在那里仍拒绝：语句文本中的码位、PL/SQL 块中的宿主变量。
 - 已使用（T0314）：CHAR、VARCHAR2 和 LONG 列、RETURNING 的文本（`getReturnResultSet`）以及块和 CALL 的 OUT 绑定变量（`CallableStatement.getBytes`）的 `getBytes`，作为 `Value.chars`；tests/oracle/samecharset-bytes.cbl 在 1521（AL32UTF8）上逐项与 `run` 比较。
 - 查找语句文本的字节形式（T0314）：JDBC Developer's Guide 19 和 23（`reference/oracle/jdbc-*`，第 4 章和第 19 章）只有接收 `java.lang.String` 的 `prepareStatement` 和 `prepareCall`，并说所有驱动以 UCS2 处理字符数据（GUID-CFA6BCB6）；没有字节形式的文本，所以在字符集与 NLS_LANG 相同的数据库上，其中的码位仍被拒绝。
