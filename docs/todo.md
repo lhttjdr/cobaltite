@@ -359,9 +359,13 @@ A currency symbol in lower case in a picture (`CURRENCY SIGN IS "f"` with `PIC f
   [compatibility.md](compatibility.md#constants-as-arguments-of-call-in-cobol2002). The CALL statement of the
   標準仕様編 (10.8.4) is still not to be had, but is no longer needed for constants
   ([evidence.md](evidence.md#hitachi-call-constants)).
-- A container is also compared with the programs to which it is passed on, but only if
-  these commands name the channel with a literal or an item with a known value, not if
-  its name is from `ASSIGN CHANNEL`.
+- A container which a program puts into its own current channel (`PUT CONTAINER` without
+  `CHANNEL`, or with a name from `ASSIGN CHANNEL`) is compared with no program, as only its
+  callers know the name of that channel ([cics.md](cics.md#storage-and-channels)).
+- When a container is followed through a program, only that program's own `PUT`, `MOVE`
+  and `DELETE CONTAINER` count as changing it. A program which it links to first with the
+  same channel, and which puts the container again, is not looked at, so the container can
+  be compared with the size it had before.
 
 ## Small gaps of the command line and the desktop application
 

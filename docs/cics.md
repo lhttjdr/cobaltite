@@ -308,6 +308,17 @@ With `NOLENGTH` a command that leaves out `LENGTH` but has a data area is refuse
     [the conversion of containers](#conversion-of-containers).
   - `GET CONTAINER` with `BYTEOFFSET` which leaves more than there is room for is refused, as the API reference does not
     say whether that is `LENGERR`.
+  - `check` compares a container with the programs which get it and with those to which they pass it on. The channel
+    has to be named by a literal, an item whose value is known, or an item which only `ASSIGN CHANNEL` set before the
+    command: that is the current channel, the one with which the program was started.
+    - "A program's current channel is the channel - if there is one - with which it was invoked", and it "does not
+      change" in that invocation ("The current channel", dfhp3_ch_curif).
+    - `ASSIGN CHANNEL` "Returns the 16-character name of the current channel of the program, if one exists; otherwise
+      blanks" (ASSIGN, dfhp4_assign; "Discovering which containers were passed to a program", dfhp3_ch_whichcon). An
+      item shorter than 16 characters is not taken.
+    - Not compared: an item which can still have another value at the command, and a container which a program puts
+      into its own current channel, whose name only its callers know.
+    - Test: `containers_passed_on_in_the_current_channel` of `cobaltite-semantics`.
 - What `GETMAIN` gives stays until `FREEMAIN` or the end of the task, also after the program which got it.
   - Its length is rounded up to a multiple of 16, as by CICS. Without `INITIMG` it has zeros; CICS does not say what it
     has.
