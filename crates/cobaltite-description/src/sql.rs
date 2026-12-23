@@ -1513,11 +1513,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if s.oracle.is_none() {
             return Ok(());
         }
-        let sent = |text: &str| database::bound(text).map_or_else(|_| text.to_string(), |(t, _)| t);
+        let sent = |text: &str| -> Done<String> { database::bound(text).map(|(t, _)| t).map_err(Wrong::Text) };
         let (text, what) = match &s.action {
-            SqlAction::Execute | SqlAction::Call => (sent(&s.text), "its text".to_string()),
+            SqlAction::Execute | SqlAction::Call => (sent(&s.text)?, "its text".to_string()),
             SqlAction::Open { .. } => match &self.cursor().query {
-                Query::Text { text, .. } => (sent(text), format!("the query of the cursor {}", self.cursor().name)),
+                Query::Text { text, .. } => (sent(text)?, format!("the query of the cursor {}", self.cursor().name)),
                 Query::Prepared(_) => return Ok(()),
             },
             SqlAction::Prepare { from: SqlText::Literal(t), .. } | SqlAction::ExecuteImmediate { from: SqlText::Literal(t) } => (t.clone(), "its text".to_string()),

@@ -1050,13 +1050,13 @@ Cobaltite 像 OCI 为 Pro\*COBOL 所做的那样，以 NLS_LANG 的字符集连�
   - UTF8 或 AL32UTF8 时拒绝，不论源程序是什么编码，UTF-8 也一样："Pro*COBOL does not support source code written with Unicode"（Programmer's Guide 19，4.9，GUID-E8EED541）。
   - 其他字符集（包括 US7ASCII）时拒绝，因为没有页面说明这时字节会变成什么（[证据](evidence.md#procobol-sql-text-not-nls)）。
   - 描述文件中没有 NLS_LANG 时拒绝，没有数据库时也一样，因为字符集未知。
-  - 检查的是发往数据库的文本：去掉宿主变量和 INTO 的静态文本、OPEN 所打开游标的查询、PREPARE 和 EXECUTE IMMEDIATE 的字面量。宿主变量中的动态 SQL 文本和宿主变量的值是 NLS_LANG 字符集的字节（GUID-50BE1BB8，GUID-1AEFC772），不因源程序编码而拒绝。
+  - 检查的是发往数据库的文本：去掉宿主变量和 INTO 的静态文本（包括 CALL）、OPEN 所打开游标的查询、PREPARE 和 EXECUTE IMMEDIATE 的字面量。宿主变量中的动态 SQL 文本和宿主变量的值是 NLS_LANG 字符集的字节（GUID-50BE1BB8，GUID-1AEFC772），不因源程序编码而拒绝。
   - 测试：`static_text_not_converted_to_nls_lang_guid_e8eed541_guid_302cbdbc_guid_50be1bb8`（cobaltite-interp tests/sql/cases.rs，Java 也运行），以及使用 Oracle Database Free 的 tests/oracle-refused/twocodes.cbl（Shift_JIS，AL32UTF8）和 sqltext-other-set.cbl（Shift_JIS，JA16EUC），`run`、编译后和 Java。
 - 静态语句的文本，以及 OPEN 所打开游标的查询，对于源程序编码中有多个码位的字符，按源程序所用的码位发送（`Sql::codes`）。读取器记录每个这种字符的码位（T0276），降级时保留与字符集给出的码位不同的那些：NEC 第 13 区的 X'8790' 以 X'8790' 到达数据库，X'81E0' 照原样。
   - 测试：`static_text_with_the_codes_of_the_source_guid_372a5104`（cobaltite-interp tests/sql/cases.rs，Java 也用应答运行），以及使用 Oracle Database Free 的 `static_text_with_the_codes_of_the_source_guid_372a5104`（cobaltite-cli tests/oracle.rs：INSERT、SELECT 和 OPEN 的查询，日志中为 X'8790'；直接连接数据库运行，也在数据库旁使用解释器运行）。
 - 数据库的字符集与 NLS_LANG 相同时拒绝：源程序中码位未知的语句。即不是从源程序编码的文件读入的文本（如编辑器给出的），以及同一语句中一个字符的两个码位（X'8790' 和 X'81E0'，或 X'ED40' 和 X'FA5C'），只有这样的数据库才会把它们区分开；其他情况下这样的字符按字符发送，与动态 SQL 的文本相同。消息中写出该字符及其码位。
   - Pro\*COBOL 以源程序的字节发送文本，这样的数据库会原样保存。Cobaltite 只有字符：在 Shift_JIS 中 ≒（U+2252）是 JIS X 0208 的 X'81E0' 或 NEC 第 13 区的 X'8790'，纊（U+7E8A）是 X'ED40' 或 X'FA5C'。
-  - 字符集不同时照常执行，因为数据库把两个码位都转换成同一个字符；使用描述文件的应答时也照常执行，应答针对的是字符。
+  - 数据库的字符集与 NLS_LANG 不同、而 NLS_LANG 的字节就是源程序的字节时照常执行（Shift_JIS 配 JA16SJIS 或 JA16SJISTILDE，EUC-JP 配 JA16EUC 或 JA16EUCTILDE），因为数据库把两个码位都转换成同一个字符；使用描述文件的应答时也照常执行，应答针对的是字符。NLS_LANG 的字节不是源程序的字节时，上面的规则先拒绝该文本：含 ≒ 的 Shift_JIS 源程序、NLS_LANG 为 AL32UTF8、数据库为 JA16SJIS 时拒绝。
   - 测试：`statement_text_with_two_codes_guid_372a5104`（cobaltite-interp tests/sql/cases.rs，Java 也运行），以及使用 Oracle Database Free 的 tests/oracle-refused/twocodes2.cbl（同一语句中有 X'8790' 和 X'81E0'，两端都是 AL32UTF8；`run`、编译后和 Java）。
 - 无论在哪里执行都拒绝：静态语句的文本或 OPEN 发送的查询中不是源程序编码字符的字节，与动态 SQL 的文本相同。测试：`statement_text_with_two_codes_guid_372a5104`。
 - 有数据库时拒绝：源程序的码位在 NLS_LANG 的字符集中不是该字符的码位，Pro\*COBOL 会以该字符集发送这些字节（`nls::encode_coded`）。静态文本先由上面的规则拒绝：Shift_JIS 源程序而 NLS_LANG 为 AL32UTF8 时，因含 ASCII 以外的字符而拒绝（tests/oracle-refused/twocodes.cbl）。
@@ -1241,7 +1241,7 @@ IRECLEN，即输入行的长度，按各版指南所写的接受。ORECLEN，即
   - 编码区“can be overridden by your compiler's rules”（26，GUID-776F3ADD）。
 - 因此 Shift_JIS 或 EUC 的行在字节数放得下时可以执行：文本按字节不超过第 IRECLEN 列。Cobaltite 读取这样的源程序时也按字节计数（[源程序的编码](#源程序的编码)），所以 EUC 的半角片假名占两列，块中其后的文本可能移到第 73 到 80 列而被忽略；同一行在 Shift_JIS 中仍在 B 区（测试 `pro_cobol_columns_of_euc_and_shift_jis`；[evidence.md](evidence.md#euc-halfwidth-kana-columns)）。
 - 块中一行里跨过 6/7、7/8 或 72/73 列的字符，如占第 72 和 73 列的全角字符或 Shift_JIS 的 §，被拒绝，因为没有哪本指南说明 Pro\*COBOL 把它算入哪个区（不拒绝的情形见[注释行与区边界](#procobol-block-area-ends)）。字节数不明的字符（U+FFFD，代表不成字符的字节，或编码中没有的字符，如 Shift_JIS 中的 U+FFE8 到 U+FFEE）在任何行都被拒绝，因为其后文本的列不明。
-- 按 UTF-8 读取的源程序从 11.1 起只能有 ASCII，注释也一样：“Pro*COBOL does not support source code written with Unicode. If you want to set UTF8 to locale, source code should be written with only ASCII code”（11.1，B28428-03，4-30；26，GUID-E8EED541）。没有版本的 kind 也按此规则。11.1 之前（`oracle:10.2` 及更早），UTF-8 的行和其他编码一样按字节计数。Cobaltite 读取 Pro\*COBOL 的源程序时也按 UTF-8 的字节计列，所以只拒绝 IRECLEN 之后的文本和块中跨过某区末尾的字符。
+- 按 UTF-8 读取的源程序从 11.1 起只能有 ASCII，注释也一样：“Pro*COBOL does not support source code written with Unicode. If you want to set UTF8 to locale, source code should be written with only ASCII code”（11.1，B28428-03，4-30；26，GUID-E8EED541）。没有版本的 kind 也按此规则。11.1 之前（`oracle:10.2` 及更早），UTF-8 的行和其他编码一样按字节计数。但发往数据库的 SQL 语句文本含 ASCII 以外的字符、且 NLS_LANG 为 UTF8 或 AL32UTF8 时，这些版本也拒绝：10.2 及更早的手册没有这一页，Pro\*COBOL 这时发送什么未知，而 Cobaltite 拒绝未知的行为（design.md；[与数据库相同的字符集](#与数据库相同的字符集)，测试 `static_text_not_converted_to_nls_lang_guid_e8eed541_guid_302cbdbc_guid_50be1bb8`）。Cobaltite 读取 Pro\*COBOL 的源程序时也按 UTF-8 的字节计列，所以只拒绝 IRECLEN 之后的文本和块中跨过某区末尾的字符。
 - 项目没有给出 `format` 时，FORMAT=VARIABLE 按每个文件自己的 `sql` 和选项（包括 `--precompiler-option`）决定其格式；其他预编译器，或不含 FORMAT=VARIABLE 的选项，保持 `[source]` 的格式。
 - VARIABLE 的 253 列只在“with the FORMAT=VARIABLE IRECLEN=300 options”时成立。Cobaltite 自己的 VARIABLE 格式到第 250 列为止（见 [compatibility.md](compatibility.md)），这一界限不以 Oracle 的任何页为依据：IRECLEN 更大时，第 250 列之后的文本按这一界限被拒绝。
 - FORMAT 一页把其余的交给平台：“The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler.”

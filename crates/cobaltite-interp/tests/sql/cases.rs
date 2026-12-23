@@ -5764,6 +5764,12 @@ fn static_text_not_converted_to_nls_lang_guid_e8eed541_guid_302cbdbc_guid_50be1b
         assert!(error.starts_with(&format!("not supported: {insert}, as its text has the character \u{3042} (U+3042) from the source, which is in {has}: ")), "{error}");
         assert!(error.contains(why), "{error}");
     };
+    // Also with Pro*COBOL 10.2, whose manuals have no such page: what it sends then is not known,
+    // so it is refused all the same (design.md, "Refuse what is unknown").
+    let none: &[String] = &[];
+    let release_10_2 = OracleOptions::of(&[none]).and_then(|o| o.for_release(&[none], 1002)).unwrap();
+    let (out, result, _) = outcome_with(&with_answer("AMERICAN_AMERICA.AL32UTF8"), &source(&program), Some(release_10_2));
+    refused_as((out, result), unicode, "UTF-8, and NLS_LANG has AL32UTF8");
     // UTF8 and AL32UTF8: refused for a source in UTF-8 and one in Shift_JIS alike (GUID-E8EED541).
     for set in ["AMERICAN_AMERICA.AL32UTF8", "AMERICAN_AMERICA.UTF8"] {
         let short = set.rsplit('.').next().unwrap();
