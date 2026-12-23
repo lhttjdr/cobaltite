@@ -182,7 +182,7 @@ TCP 用です。送信するものはすべて、先頭に長さを 4 バイト�
 <a id="ibm-mq-against-a-real-queue-manager"></a>
 ## 実際のキュー・マネージャーによる IBM MQ の検証
 
-Cobaltite 自身の MQI は、書かれた後、実際の IBM MQ キュー・マネージャーで検証します。PL/SQL のインタープリターを Oracle Database Free で検証するのと同じです。モード `"ibm-mq"` は呼び出しをキュー・マネージャーに渡し、テストは同じプログラムを両方で実行して比べます。キュー・マネージャーは、EC2 のビルドマシン上のコンテナで動く IBM MQ Advanced for Developers です。構成は 2026-12-22 から作られ、テストされています（[できているもの](#ibm-mq-what-is-built)）。モード `"ibm-mq"` と Cobaltite 自身の MQI はまだです。
+Cobaltite 自身の MQI は、書かれた後、実際の IBM MQ キュー・マネージャーで検証します。PL/SQL のインタープリターを Oracle Database Free で検証するのと同じです。モード `"ibm-mq"` は呼び出しをキュー・マネージャーに渡し、テストは同じプログラムを両方で実行して比べます。キュー・マネージャーは、EC2 のビルドマシン上のコンテナで動く IBM MQ Advanced for Developers です。構成は 2026-12-22 から、モード `"ibm-mq"` は 2026-12-23 から作られ、テストされています（[できているもの](#ibm-mq-what-is-built)、[モード](#ibm-mq-the-mode-ibm-mq)）。Cobaltite 自身の MQI はまだです。
 
 - 現代的なブローカー（RabbitMQ、Kafka、Artemis）は後でトランスポートになることはあっても、MQ の振る舞いの根拠にはなりません。
 - 仕様は IBM MQ のマニュアルのままです。キュー・マネージャーとの違いは Cobaltite の欠陥であり、そこから規則を取るのではありません。
@@ -246,7 +246,83 @@ Cobaltite 自身の MQI は、書かれた後、実際の IBM MQ キュー・マ
 
 まだできていないもの。この順に作ります：
 
-- Rust のクライアント（フィーチャー `mq`）：C クライアントを通して、ユーザーとパスワード付きの `MQCONNX`、`MQOPEN`、`MQPUT`、`MQGET`、`MQCLOSE`、`MQDISC`。それぞれに IBM MQ 9.4 マニュアルのページ ID を付けます。MQCNO、MQCSP、MQMD、MQPMO、MQGMO のページはまだ読んでいません。
-- `cobaltite run` の `CALL 'MQ…'` に対するモード `"ibm-mq"`。バイナリ項目のバイト順と `MQENC_NATIVE` の対応が必要で、まだ決まっていません（[precompilers.md](precompilers.md#subsystems-the-product-decides-not-the-dialect)）。
-- ネイティブ・コンパイルで同じことをするか拒否すること。Java への翻訳はまず拒否。
+- ネイティブ・コンパイルで同じことをすること。今はコンパイルしたプログラムが `[mq]` のある記述を拒否し、何も実行しません。
+- Java への翻訳はまず拒否。今は Java ランタイムの記述の読み取りが `[mq]` を知らないキーとして拒否します。
 - 記述から応答するモード `"mock"` と、同じプログラムを両方で実行するテスト。
+
+<a id="ibm-mq-the-mode-ibm-mq"></a>
+## IBM MQ：モード "ibm-mq"
+
+入力の記述に `[mq] mode = "ibm-mq"` があると、`cobaltite run` は `CALL 'MQCONN'` とほかの 11 の MQI 呼び出しを、IBM MQ の C クライアントを通して実際のキュー・マネージャーに渡します。IBM MQ 9.4.x のリファレンスのページが決めていないことはページを示して拒否し、呼び出しはしません。
+
+```toml
+format = 1
+[mq]
+mode = "ibm-mq"
+```
+
+- Linux でフィーチャー `mq` 付きでビルドした `cobaltite` と、動的リンカーが見つけられる場所の C クライアント `libmqic_r.so` が必要です（`tools/mq-qm.sh` の再配布可能クライアントなら、`LD_LIBRARY_PATH` をその `lib64` にします）。ないと実行は始まりません。
+- クライアントの接続先はクライアント自身の構成（`MQSERVER`、チャネル定義テーブル）で決まり、Cobaltite はそれを読みません。
+- チャネルがユーザーとパスワードを求めるときは、`COBALTITE_MQ_USER` と `COBALTITE_MQ_PASSWORD` から取ります（両方か、どちらもなしか）。IBM MQ 9.4 q095610_ の C の宣言どおりのバージョン 1 の MQCSP に入れて MQCONNX に渡します。
+- `[mq]` があって `mode` がない記述、ほかのモードやほかのキーのある記述は、読むときに拒否します。
+- ネイティブ・コードにコンパイルしたプログラムは `[mq]` のある記述を拒否します。
+
+`crates/cobaltite-description/tests/mq.rs`（C クライアントの代わりのクライアントで）と、`apps/cobaltite-cli/tests/mq_mode.rs`（`tools/mq-qm.sh` のキュー・マネージャーに対して）がテストします。`tools/mq-test.sh` は両方をフィーチャー `mq` 付きで実行します。2026-12-23 に EC2 で C クライアント 9.4.5.1 を使って測ったこと：メッセージを書いて読み戻し、空のキューからは MQRC_NO_MSG_AVAILABLE（2033）。キューの深さが示すとおり、MQPUT1 のメッセージは MQBACK で取り消され、MQCMIT で残る。InhibitPut を MQSET した後は MQRC_PUT_INHIBITED（2051）。
+
+### 呼び出し
+
+| 呼び出し | ページ（IBM MQ 9.4） | モード "ibm-mq" で |
+| --- | --- | --- |
+| MQCONN | q101760_ | 行う。キュー・マネージャーに対してテスト |
+| MQCONNX | q101770_ | バージョン 1 の MQCNO で行う。キュー・マネージャーに対してテスト |
+| MQDISC | q101800_ | 行う。キュー・マネージャーに対してテスト |
+| MQOPEN | q101870_ | バージョン 1 の MQOD で行う。キュー・マネージャーに対してテスト |
+| MQCLOSE | q101740_ | 行う。キュー・マネージャーに対してテスト |
+| MQPUT | q101880_ | 行う。キュー・マネージャーに対してテスト |
+| MQPUT1 | q101890_ | 行う。キュー・マネージャーに対してテスト |
+| MQGET | q101830_ | 行う。キュー・マネージャーに対してテスト |
+| MQINQ | q101840_ | 行う。キュー・マネージャーに対してテスト |
+| MQSET | q101900_ | 行う。キュー・マネージャーに対してテスト |
+| MQCMIT、MQBACK | q101750_、q101690_ | 行う。キュー・マネージャーに対してテスト |
+| MQBEGIN | q101700_ | 拒否：まだ作っていない |
+| MQBUFMH、MQCRTMH、MQMHBUF、MQDLTMH、MQDLTMP、MQINQMP、MQSETMP | q101710_、q101780_、q101860_、q101810_、q101820_、q101850_、q101910_ | 拒否：メッセージ・ハンドルを作らない |
+| MQCB | q101720_ | 拒否：コールバックは C クライアントから実行中のプログラムを呼ぶことになる。MQCB_FUNCTION（q101730_）は読んでいない |
+| MQSUB | q101930_ | 拒否：MQSD の COBOL の宣言（q100010_）が使えない |
+| MQCTL、MQSTAT、MQSUBRQ | q101790_、q101920_、q101940_ | 拒否：それぞれのオプション構造を読んでいない |
+
+プログラムがリテラルで指定した呼び出しが拒否されるもの、またはページと違う数の引数を持つものなら、実行は始まる前に終わります。
+
+- 実行のプログラムやエントリーが見つかる名前、または記述の `[[calls]]` にある名前は、そのプログラムまたはその記述された呼び出しで、MQI の呼び出しではありません：実行前の検査もせず、キュー・マネージャーにも渡しません。`[[calls]] program = "MQBEGIN"` と COBOL のプログラム `MQSUB` でテストしています。
+
+### 引数
+
+パラメーターである整数（Hconn、Hobj、Options、BufferLength、CompCode、Reason など）は MQLONG で、ページの COBOL の宣言では `PIC S9(9) BINARY` です。MQI はその 4 バイトを読み書きするので、このモードも同じようにします。
+
+- それらの引数は 4 バイトのバイナリ項目でなければならず、ほかのものは呼び出しの前に拒否します。出力も同じです。
+- ハンドルは PICTURE より大きいことがあります：C クライアントは Hconn として `2113929222` を返し、S9(9) には収まりません。MQI が書いたとおりの 4 バイトのまま保ちます。
+
+構造は引数のバイトで、そのページの COBOL の宣言どおりに並びます。すべてのフィールドが文字と整数であるバージョンだけを受け付けます：そこでは C の宣言が同じフィールドを同じオフセットに持ちます（[evidence.md](evidence.md#ibm-mq-structures)）。
+
+| 構造 | 受け付けるバージョン | 拒否 |
+| --- | --- | --- |
+| MQMD（q097390_） | 1（324 バイト）と 2（364） | ほかのもの |
+| MQOD（q098100_） | 1（168 バイト） | 2 以降：ポインター |
+| MQPMO（q098650_） | 1（128 バイト） | 2 以降：ポインターとメッセージ・ハンドル |
+| MQGMO（q096710_、q096715_） | 1 から 4（72、80、100、112 バイト） | MQHM_NONE でない MsgHandle |
+| MQCNO（q095410_） | 1（StrucId、Version、Options） | 2 から 5：ポインター。SecurityParmsPtr の MQCSP は Reserved2 より後の COBOL の宣言がない（q095610_、q095615_）。6 から 8：ページに PIC がない |
+
+- `PIC X(n)` のフィールドはそのまま渡します。整数のフィールドは、プログラムがその位置に宣言したバイナリ項目のとおりに読み（BINARY は上位バイトが先、COMP-5 はマシンの順序）、マシンの MQLONG または MQINT64 として C クライアントに渡します。呼び出しの後、同じやり方でプログラムに返します。MQI が COBOL からどのバイト順で受け取るかを述べるページはありません（[evidence.md](evidence.md#ibm-mq-structures)）。
+- その位置に同じ大きさのバイナリ項目が宣言されていない、または順序の違う二つが宣言されているフィールドは拒否します。受け付けるバージョンでない Version も拒否します。
+- MQGET は Buffer にメッセージのバイトだけを、最大 BufferLength まで入れます。Buffer の残りはそのままです。BufferLength が Buffer より長ければ拒否します。C クライアントが負の DataLength を返せば、実行はエラーで終わります。
+- MQINQ と MQSET は MQLONG の配列（Selectors、IntAttrs）を受け取ります。各要素は構造のフィールドと同じく、その宣言の順序で読み書きします。個数が配列より大きければ拒否します。COMP-5 の配列でキュー・マネージャーに対してテストしています。
+
+### Encoding
+
+このモードは MQMD-ENCODING を設定も変換もしません：キュー・マネージャーはプログラムが入れたものを受け取ります。Encoding が種類ごとに一つの定数を足したものでない MQPUT と MQPUT1 は拒否します（q103990_、q091390_）。
+
+- IBM MQ 9.4 q091390_ は、Windows の Micro Focus COBOL の MQENC_NATIVE を 17 とし、Linux や AIX の Micro Focus COBOL には値を示していません。そのため Cobaltite に付属する登録集は MQENC-NATIVE に値を与えません。
+- それを MQMD-ENCODING に転記するプログラムは、値のない項目のバイトを入れることになり、それは encoding ではありません：MQCONN と MQOPEN の後で、MQPUT が拒否されます。
+
+このモードは CCSID も選びません：MQMD-CODEDCHARSETID はデータの CCSID でなければなりません。MQCCSI_Q_MGR（0）またはほかの 0 以下の値を持つ MQPUT と MQPUT1 は拒否し、MQGMO_CONVERT とそのような値を持つ MQGET も拒否します（q097390_）。
+
+- MQCCSI_Q_MGR のとき、C クライアントは環境から取った CCSID をメッセージに付けます。その取り方を述べるページは見つかりませんでした（[evidence.md](evidence.md#ibm-mq-client-ccsid)）。その CCSID はプログラムのエンコードとは限らず、Shift_JIS のプログラムが UTF-8 と付いた Shift_JIS のバイトを入れることがありえます。

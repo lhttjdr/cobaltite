@@ -182,7 +182,7 @@ cobaltite mcs receive --destination REPLIES --wait              # and another on
 <a id="ibm-mq-against-a-real-queue-manager"></a>
 ## 用真实的队列管理器检验 IBM MQ
 
-Cobaltite 自己的 MQI 写成后，将用真实的 IBM MQ 队列管理器检验，就像 PL/SQL 解释器用 Oracle Database Free 检验一样。模式 `"ibm-mq"` 把调用交给队列管理器，测试用两种方式运行同一批程序并比较。队列管理器是 EC2 构建机上容器中的 IBM MQ Advanced for Developers。搭建部分自 2026-12-22 起已实现并有测试（[已实现的部分](#ibm-mq-what-is-built)）；模式 `"ibm-mq"` 和 Cobaltite 自己的 MQI 还没有。
+Cobaltite 自己的 MQI 写成后，将用真实的 IBM MQ 队列管理器检验，就像 PL/SQL 解释器用 Oracle Database Free 检验一样。模式 `"ibm-mq"` 把调用交给队列管理器，测试用两种方式运行同一批程序并比较。队列管理器是 EC2 构建机上容器中的 IBM MQ Advanced for Developers。搭建部分自 2026-12-22 起已实现并有测试（[已实现的部分](#ibm-mq-what-is-built)），模式 `"ibm-mq"` 自 2026-12-23 起已实现（[模式](#ibm-mq-the-mode-ibm-mq)）；Cobaltite 自己的 MQI 还没有。
 
 - 现代消息中间件（RabbitMQ、Kafka、Artemis）以后可以作为传输层，但绝不作为 MQ 行为的依据。
 - IBM MQ 的手册仍是规范。与队列管理器的差异是 Cobaltite 的缺陷，而不是从它那里取来的规则。
@@ -246,7 +246,83 @@ Cobaltite 自己的 MQI 写成后，将用真实的 IBM MQ 队列管理器检验
 
 尚未实现，按以下顺序：
 
-- Rust 客户端（feature `mq`）：通过 C 客户端调用带用户和密码的 `MQCONNX`、`MQOPEN`、`MQPUT`、`MQGET`、`MQCLOSE` 和 `MQDISC`，每个都附 IBM MQ 9.4 手册的页面 ID。MQCNO、MQCSP、MQMD、MQPMO 和 MQGMO 的页面还没有读。
-- `cobaltite run` 对 `CALL 'MQ…'` 的模式 `"ibm-mq"`。它需要二进制项的字节序与 `MQENC_NATIVE` 的对应关系，这一点尚未确定（[precompilers.md](precompilers.md#subsystems-the-product-decides-not-the-dialect)）。
-- 本机编译做同样的事或拒绝；Java 翻译先拒绝。
+- 本机编译做同样的事。目前编译后的程序拒绝带 `[mq]` 的描述，什么都不执行。
+- Java 翻译先拒绝。目前 Java 运行时的描述读取器把 `[mq]` 当作不认识的键而拒绝。
 - 根据描述应答的模式 `"mock"`，以及用两种方式运行同一批程序的测试。
+
+<a id="ibm-mq-the-mode-ibm-mq"></a>
+## IBM MQ：模式 "ibm-mq"
+
+输入描述中有 `[mq] mode = "ibm-mq"` 时，`cobaltite run` 通过 IBM MQ 的 C 客户端，把 `CALL 'MQCONN'` 及另外十一个 MQI 调用交给真实的队列管理器。IBM MQ 9.4.x 参考页面没有确定的部分会被拒绝，并指明页面，调用不会发出。
+
+```toml
+format = 1
+[mq]
+mode = "ibm-mq"
+```
+
+- 需要在 Linux 上以 feature `mq` 构建的 `cobaltite`，以及动态链接器能找到的 C 客户端 `libmqic_r.so`（对 `tools/mq-qm.sh` 的可再发行客户端，把 `LD_LIBRARY_PATH` 设为它的 `lib64`）。缺少时运行不会开始。
+- 客户端连接到哪里，由客户端自己的配置决定（`MQSERVER`、通道定义表），Cobaltite 不读取它。
+- 通道要求用户和密码时，取自 `COBALTITE_MQ_USER` 和 `COBALTITE_MQ_PASSWORD`，两者都设或都不设。它们按 IBM MQ 9.4 q095610_ 的 C 声明放进版本 1 的 MQCSP，交给 MQCONNX。
+- 有 `[mq]` 但没有 `mode`、是别的模式或有别的键的描述，在读取时就被拒绝。
+- 编译为本机代码的程序拒绝带 `[mq]` 的描述。
+
+由 `crates/cobaltite-description/tests/mq.rs`（用代替 C 客户端的客户端）和 `apps/cobaltite-cli/tests/mq_mode.rs`（针对 `tools/mq-qm.sh` 的队列管理器）测试；`tools/mq-test.sh` 以 feature `mq` 运行两者。2026-12-23 在 EC2 上用 C 客户端 9.4.5.1 实测：一条消息放入并取回，空队列给出 MQRC_NO_MSG_AVAILABLE（2033）；队列深度表明 MQPUT1 的消息被 MQBACK 撤回、被 MQCMIT 保留；对 InhibitPut 执行 MQSET 后得到 MQRC_PUT_INHIBITED（2051）。
+
+### 调用
+
+| 调用 | 页面（IBM MQ 9.4） | 在模式 "ibm-mq" 中 |
+| --- | --- | --- |
+| MQCONN | q101760_ | 执行，针对队列管理器测试 |
+| MQCONNX | q101770_ | 以版本 1 的 MQCNO 执行，针对队列管理器测试 |
+| MQDISC | q101800_ | 执行，针对队列管理器测试 |
+| MQOPEN | q101870_ | 以版本 1 的 MQOD 执行，针对队列管理器测试 |
+| MQCLOSE | q101740_ | 执行，针对队列管理器测试 |
+| MQPUT | q101880_ | 执行，针对队列管理器测试 |
+| MQPUT1 | q101890_ | 执行，针对队列管理器测试 |
+| MQGET | q101830_ | 执行，针对队列管理器测试 |
+| MQINQ | q101840_ | 执行，针对队列管理器测试 |
+| MQSET | q101900_ | 执行，针对队列管理器测试 |
+| MQCMIT、MQBACK | q101750_、q101690_ | 执行，针对队列管理器测试 |
+| MQBEGIN | q101700_ | 拒绝：尚未实现 |
+| MQBUFMH、MQCRTMH、MQMHBUF、MQDLTMH、MQDLTMP、MQINQMP、MQSETMP | q101710_、q101780_、q101860_、q101810_、q101820_、q101850_、q101910_ | 拒绝：不创建消息句柄 |
+| MQCB | q101720_ | 拒绝：回调会由 C 客户端调用运行中的程序；MQCB_FUNCTION（q101730_）未读 |
+| MQSUB | q101930_ | 拒绝：MQSD 的 COBOL 声明（q100010_）无法使用 |
+| MQCTL、MQSTAT、MQSUBRQ | q101790_、q101920_、q101940_ | 拒绝：它们的选项结构未读 |
+
+程序用字面量指名的调用若被拒绝，或参数个数与页面不同，运行在开始前就结束。
+
+- 能找到本次运行中某个程序或入口的名字，或者在描述的 `[[calls]]` 中的名字，是那个程序或那个描述的调用，不是 MQI 调用：运行前不检查它，也不交给队列管理器。用 `[[calls]] program = "MQBEGIN"` 和 COBOL 程序 `MQSUB` 测试。
+
+### 参数
+
+作为参数的整数（Hconn、Hobj、Options、BufferLength、CompCode、Reason 等）是 MQLONG，在页面的 COBOL 声明中是 `PIC S9(9) BINARY`。MQI 读写它们的 4 个字节，所以这个模式也这样做。
+
+- 这些参数对应的实参必须是 4 字节的二进制项；否则在调用发出前就拒绝，输出参数也一样。
+- 句柄可能超过 PICTURE 的范围：C 客户端给出的 Hconn 是 `2113929222`，S9(9) 容纳不下。它按 MQI 写入的 4 个字节保留。
+
+结构就是实参的字节，按其页面上 COBOL 声明的位置排列。只接受所有字段都是字符和整数的版本：这时 C 声明的字段和偏移相同（[evidence.md](evidence.md#ibm-mq-structures)）。
+
+| 结构 | 接受的版本 | 拒绝 |
+| --- | --- | --- |
+| MQMD（q097390_） | 1（324 字节）和 2（364） | 其他版本 |
+| MQOD（q098100_） | 1（168 字节） | 2 及以后：指针 |
+| MQPMO（q098650_） | 1（128 字节） | 2 及以后：指针和消息句柄 |
+| MQGMO（q096710_、q096715_） | 1 到 4（72、80、100、112 字节） | 不是 MQHM_NONE 的 MsgHandle |
+| MQCNO（q095410_） | 1（StrucId、Version、Options） | 2 到 5：指针，而且 SecurityParmsPtr 所指的 MQCSP 在 Reserved2 之后没有 COBOL 声明（q095610_、q095615_）；6 到 8：页面上没有 PIC |
+
+- `PIC X(n)` 字段原样传递。整数字段按程序在该位置声明的二进制项读取（BINARY 高位字节在前，COMP-5 按机器的字节序），作为本机的 MQLONG 或 MQINT64 交给 C 客户端。调用之后再以同样方式交回程序。没有页面说明 MQI 从 COBOL 取什么字节序（[evidence.md](evidence.md#ibm-mq-structures)）。
+- 程序在该位置没有声明同样大小的二进制项，或声明了两个字节序不同的项，该字段会被拒绝；不是接受的版本的 Version 也被拒绝。
+- MQGET 只把消息的字节放进 Buffer，最多 BufferLength 个；Buffer 的其余部分保持原样。BufferLength 比 Buffer 长时拒绝。C 客户端给出负的 DataLength 时，运行以错误结束。
+- MQINQ 和 MQSET 接受 MQLONG 的数组（Selectors、IntAttrs）；每个元素按其声明的字节序读写，和结构的字段一样。个数超过数组时拒绝。用 COMP-5 的数组对队列管理器测试过。
+
+### Encoding
+
+这个模式不设置也不转换 MQMD-ENCODING：队列管理器得到程序放在那里的值。Encoding 不是由每类常量各取一个组成的 MQPUT 或 MQPUT1 会被拒绝（q103990_、q091390_）。
+
+- IBM MQ 9.4 q091390_ 给出 Windows 上 Micro Focus COBOL 的 MQENC_NATIVE 为 17，Linux 或 AIX 上的 Micro Focus COBOL 没有值。所以 Cobaltite 自带的拷贝簿不给 MQENC-NATIVE 值。
+- 程序把它移入 MQMD-ENCODING，移入的是该项没有值时的字节，不构成编码：MQPUT 被拒绝，此前 MQCONN 和 MQOPEN 已经执行。
+
+这个模式也不选择 CCSID：MQMD-CODEDCHARSETID 必须是数据的 CCSID。带 MQCCSI_Q_MGR（0）或其他 0 及以下值的 MQPUT 或 MQPUT1 会被拒绝，带 MQGMO_CONVERT 和这种值的 MQGET 也一样（q097390_）。
+
+- 用 MQCCSI_Q_MGR 时，C 客户端给消息标上从其环境取得的 CCSID。没有找到说明取法的页面（[evidence.md](evidence.md#ibm-mq-client-ccsid)），而那个 CCSID 不一定是程序的编码：Shift_JIS 的程序可能放入标为 UTF-8 的 Shift_JIS 字节。

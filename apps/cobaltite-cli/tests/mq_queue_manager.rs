@@ -164,7 +164,7 @@ fn mq_test_passes_include_ignored_first() {
         assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
         String::from_utf8_lossy(&output.stdout).lines().map(str::to_owned).collect()
     };
-    let start = ["cargo", "test", "-p", "cobaltite-cli", "--test", "mq_queue_manager", "--locked"];
+    let start = ["cargo", "test", "-p", "cobaltite-cli", "--features", "mq", "--test", "mq_queue_manager", "--test", "mq_mode", "--locked"];
     let expect = |middle: &[&str]| -> Vec<String> { start.iter().chain(middle).map(|s| s.to_string()).collect() };
     assert_eq!(run(&[]), expect(&["--", "--include-ignored"]));
     assert_eq!(

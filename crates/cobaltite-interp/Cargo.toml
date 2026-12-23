@@ -23,3 +23,5 @@ cobaltite-semantics = { path = "../cobaltite-semantics" }
 [features]
 # Pro*COBOL with a real Oracle Database (`[database]` of the description of the input).
 oracle = ["cobaltite-description/oracle"]
+# IBM MQ with a real queue manager (`[mq] mode = "ibm-mq"` of the description of the input).
+mq = ["cobaltite-description/mq"]

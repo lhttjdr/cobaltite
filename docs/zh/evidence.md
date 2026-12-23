@@ -1762,6 +1762,16 @@ IBM MQ 9.4.x 页面上 MQMD、MQPMO 和 MQGMO 的 COBOL 布局是完整的；MQC
   - Linux 没有 Micro Focus 的行。"Preparing COBOL programs in Linux"（q028500_，develop）用 `cob64 -xvP amqsput.cbl -L... -lmqmcb` 编译 Micro Focus，没有字节序选项；IBM COBOL 用 `-q"BINARY(BE)" -q"FLOAT(BE)" -q"UTF16(BE)"`，没有任何解释。Windows 页面（q028680_）用 `cobol amq0put0 LITLINK`，CICS 用 `/LITLINK /NOTRUNC`。
   - 没有页面说明 MQI 期望 COBOL 程序传来的 MQMD、MQPMO、MQGMO 等结构中的二进制字段采用哪种字节序。
 - **查过但没有结果：** Linux 或 AIX 上 Micro Focus COBOL 的 MQENC_NATIVE 值（q091390_、q028500_、q023730_、q023750_、q097395_）；关于 COBOL BINARY、COMP-5 或字节序的句子（q023750_、q023730_、q028680_、q028500_）；完整的 MQSD COBOL 声明（9.4.x 和 9.3 的 q100010_）。未读：MQSD（q100015_）和 MQPMO（q098655_）的字段详情。
+- **结构中整数字段的字节序（台账 T0150，2026-12-23）：** 没有页面说明 MQI 以什么字节序从 COBOL 程序取这些字段。模式 "ibm-mq" 按程序在该处声明的项读取每个字段（BINARY 高位字节在前，COMP-5 按机器的字节序，依方言的规则），再把各页 C 声明中的本机 MQLONG 交给 C 客户端，因此 MQI 得到的是程序所持有的值。该处没有声明同样大小的二进制项的字段会被拒绝（[communication.md](communication.md#ibm-mq-the-mode-ibm-mq)）。
+
+<a id="ibm-mq-client-ccsid"></a>
+## IBM MQ：C 客户端的 CCSID
+
+没有找到说明 C 客户端对 MQCCSI_Q_MGR（0）放入哪个 CCSID 的页面，因此模式 "ibm-mq" 拒绝带这个值的 MQPUT 或 MQPUT1，以及带 MQGMO_CONVERT 的 MQGET（[communication.md](communication.md#ibm-mq-the-mode-ibm-mq)）。
+
+- `reference/ibm-mq`：MQMD 的摘录（q097390_）只给出初始值 MQCCSI_Q_MGR（0）；CodedCharSetId 的字段详情（q097395_）未摘录。
+- `https://www.ibm.com/docs/en/ibm-mq/9.4.x?topic=variables-mqccsid`，2026-12-23：curl 得到 HTTP 403，www.ibm.com/docs 的所有页面都如此。
+- Wayback Machine 对该 URL 的 availability API，2026-12-23：没有快照。
 
 <a id="mfunit-failed-test-cases"></a>
 ## Micro Focus：MFUnit 失败的测试用例的报告

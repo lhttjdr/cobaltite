@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Runs the tests against a real IBM MQ queue manager, which are ignored without one.
+# Runs the tests against a real IBM MQ queue manager, which are ignored without one: those of the
+# setup (tests/mq_queue_manager.rs) and the mode "ibm-mq" (tests/mq_mode.rs), with the feature mq.
 #
 #   COBALTITE_MQ_LICENSE=accept bash tools/mq-test.sh [options of cargo test] [-- options of the tests]
 #
@@ -25,7 +26,7 @@ for option in "$@"; do
     cargo_options+=("$option")
   fi
 done
-command=(cargo test -p cobaltite-cli --test mq_queue_manager --locked "${cargo_options[@]}" -- --include-ignored "${test_options[@]}")
+command=(cargo test -p cobaltite-cli --features mq --test mq_queue_manager --test mq_mode --locked "${cargo_options[@]}" -- --include-ignored "${test_options[@]}")
 
 if [ -n "${COBALTITE_MQ_DRY_RUN:-}" ]; then
   printf '%s\n' "${command[@]}"
