@@ -23,6 +23,7 @@ pub mod open_esql;
 pub mod pro_cobol;
 pub mod reserved;
 pub mod tokens;
+pub mod window1;
 pub mod words;
 
 use std::path::{Path, PathBuf};

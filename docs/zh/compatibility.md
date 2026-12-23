@@ -1246,8 +1246,8 @@ ACUCOBOL-GT 的窗口语法（Micro Focus 在设置指令 `PREPROCESS"window1"` 
 
 以下内容会被拒绝，因为页面没有说明其结果：
 
-- `DISPLAY LINE`、`DISPLAY BOX`、`BOXED` 和 `SHADOW`：用哪些字符画（"the line-drawing set of the terminal"，或 "equivalent ASCII characters"）。
-- `DISPLAY WINDOW` 中的 `HIGHLIGHT`、`LOWLIGHT`、颜色和 `WITH COLOR`：它们是否适用于窗口中的语句。带 `REVERSED` 的窗口中的颜色和 `REVERSE-VIDEO`：它们是否也被交换。
+- `DISPLAY LINE`、`DISPLAY BOX`、`BOXED` 和 `SHADOW`：用哪些字符画（"the line-drawing set of the terminal"，或 "equivalent ASCII characters"）。ACUCOBOL-GT 8.1.3 的手册也把它们交给终端和它自己的运行时设置 DOS_BOX_CHARS 与 SHADOW-STYLE；搜索记录见 [evidence.md](evidence.md#acu-window-characters)。
+- `DISPLAY WINDOW` 中的 `HIGHLIGHT`、`LOWLIGHT`、颜色和 `WITH COLOR`：它们是否适用于窗口中的语句。带 `REVERSED` 的窗口中的颜色和 `REVERSE-VIDEO`：它们是否也被交换。ACUCOBOL-GT 8.1.3 的 Reference Manual 把窗口的颜色和亮度作为窗口中之后语句的默认值，并说 `REVERSED` "affect every ACCEPT and DISPLAY statement"（第 6-148、6-149 页）；按此执行仍待完成（todo.md）。
 - 超出屏幕边缘的窗口：页面只说它 "extends off the screen"。
 - 在窗口中：不带位置的 `ACCEPT` 或 `DISPLAY`（其数据项 "do not appear in the windows"）、`CURSOR`（是否从窗口的角开始计算），以及窗口最后一行以下的位置（是窗口上移还是屏幕上移）。
 - 创建窗口之后，`DISPLAY SPACES UPON CRT` 以外的清除：`BLANK`、`ERASE`、`ALL X"01"`、`ALL X"02"` 以及在某个位置的 `SPACE`。
@@ -1255,7 +1255,13 @@ ACUCOBOL-GT 的窗口语法（Micro Focus 在设置指令 `PREPROCESS"window1"` 
 - 带 `ON EXCEPTION` 或 `CRT STATUS` 的 `BEFORE TIME`（超时结束是否算异常，给出什么状态）、输入描述中有按键时的 `BEFORE TIME`，以及时限内输入的不是字符的键。
 - 窗口语法开始和结束时重新显示什么，这是 `AUTOCLOSE` 的用途。
 
-尚未检查：这些语句和 `EXIT PROGRAM` 各自单独占一行、固定格式、没有 `COPY REPLACING` 或 `REPLACE`（BKUIUIWNSYS004）。
+严格模式在读入源代码时检查窗口语法的限制（BKUIUIWNSYS004，uiwnsy；测试为 `crates/cobaltite-parser/tests/dialects.rs` 中的 `micro_focus_window1_*_bkuiuiwnsys004`）：
+
+- `DISPLAY WINDOW`、`DISPLAY BOX`、`DISPLAY LINE`、`CLOSE WINDOW` 和 `EXIT PROGRAM` 各自单独占一行：它所在的任何一行上都没有别的语句、段落名或其他文本。它可以延续到多行，因为页面说到在 "any line which includes a windowing statement" 中续行的字面量；它后面的句点不算其他文本。
+- 这些语句的行末不能有续行的字母数字字面量。
+- 只限固定格式：自由格式和可变格式只报告一次，报告在其第一个单词上。"must not be used" 的第 73 列在固定格式中本来就属于标识区。
+- 没有 `COPY REPLACING`，也没有 `REPLACE`。
+- ANS85 "is implied"，不得取消：`NOANS85`，或像 `DIALECT"OSVS"` 那样设置它的指令，报告在使它与窗口语法同时成立的那条指令上。
 
 ### GnuCOBOL 的屏幕
 

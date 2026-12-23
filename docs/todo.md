@@ -628,10 +628,10 @@ With `NOMF` or `NOANS85`, as `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24
 no longer reserved is reported.
 
 The window syntax of ACUCOBOL-GT (`PREPROCESS"window1"`, BKUIUIWNSY of Visual COBOL 11.0) is executed on the screen of
-Micro Focus, but for what the pages leave open (compatibility.md). Still to do: check when the source is read that the
-statements and `EXIT PROGRAM` are each alone on a line, the fixed format, no `COPY REPLACING` or `REPLACE`, and ANS85
-(BKUIUIWNSYS004); search other manuals of ACUCOBOL-GT for the characters of `BOXED`, `SHADOW`, `DISPLAY LINE` and
-`DISPLAY BOX`, and for the colours of a window.
+Micro Focus, but for what the pages leave open (compatibility.md). Still to do: the colours and the intensity of
+`DISPLAY WINDOW` as the defaults of the later statements in the window, and `REVERSED` for every statement in it, which
+the Reference Manual of ACUCOBOL-GT 8.1.3 tells (pp. 6-148, 6-149) where the pages of Micro Focus are silent
+([evidence.md](evidence.md#acu-window-characters)).
 
 The XML syntax of Micro Focus: check the other limits of HRLHLHXMLS16 (no level 78 in an `XD`, no `AT END` or
 `INVALID KEY`, names beginning `PREXML--`). XML
