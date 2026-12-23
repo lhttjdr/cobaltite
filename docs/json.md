@@ -182,7 +182,7 @@ not by the text.
 | `check.calls.passing` | BY VALUE where BY REFERENCE is expected, or the other way |
 | `check.calls.size` | an argument which is shorter than the parameter |
 | `check.calls.numbers` | an argument whose number differs in form, decimals or byte order from the parameter |
-| `check.calls.literal` | a numeric literal as an argument which the compiler does not pass so |
+| `check.calls.literal` | a constant as an argument which the compiler does not take or pass so |
 | `check.files.xml-phrase` | AT END or INVALID KEY of READ or WRITE for an XML file of Micro Focus |
 | `check.cics.commarea-size` | a COMMAREA of another length than DFHCOMMAREA |
 | `check.unsupported.feature` | what Cobaltite does not support, or the rules do not tell |

@@ -3040,7 +3040,7 @@ The CALL statement of the 標準仕様編 (10.8.4) is still not to be had, but 2
   - PDFs of 3000-3-D40, D41, D43 and D44 (editions 10 to 90 and A0 to M0) under https://itpfdoc.hitachi.co.jp/manuals/3000/: 404.
   - The searches of 2026-12-17 and -18 for 標準仕様編 ([hitachi-functions](#hitachi-functions)) were not repeated.
 - **Downloaded.** `reference/hitachi/3020-3-d45-j0/` and `3020-3-d45-q0/`: the HTML pages above with their figures and the contents page GD450001.
-- **What this means for Cobaltite.** `calls.numeric-literals = "hitachi"` refuses a constant `BY CONTENT`, and `calls.null-arguments = "refused"` refuses `NULL` `BY VALUE`, both with 16.3.2 as the reason. The manual allows both; until they are done they stay refused, and their messages are to name 25.4.5 instead of 16.3.2 (task T0024, [todo.md](todo.md#calls)).
+- **What this means for Cobaltite.** Done in T0339: `calls.numeric-literals = "hitachi"` takes constants `BY CONTENT` and refuses them `BY REFERENCE`, and `calls.null-arguments = "pointer-by-value"` takes `NULL` only `BY VALUE`, with 25.4.5 as the reason ([compatibility.md](compatibility.md#constants-as-arguments-of-call-in-cobol2002)). Table 17-1 was then read from the rendered pages 345-346 of 3021-3-602-50, as its text layer has no Japanese.
 
 <a id="ibm-numcheck-arith-extend-gnucobol-callfh-remove"></a>
 

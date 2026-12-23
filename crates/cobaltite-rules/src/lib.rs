@@ -359,8 +359,11 @@ pub enum NumericArguments {
     /// the decimal point, in COMP-X if it is not negative and in COMP if it is (HRLHLHPDF804 of
     /// Visual COBOL and Enterprise Developer 4.0 to 11.0), also with addresses of 64 bits.
     MicroFocus,
-    /// As COBOL2002 has them: only BY VALUE, where they are 4 bytes in binary
-    /// (16.3.2 of the 拡張仕様編, 17.1.3 of the ユーザーズガイド).
+    /// As COBOL2002 has them: BY CONTENT and BY VALUE, none BY REFERENCE; an integer of up to 9
+    /// digits without a decimal point, or floating-point. BY CONTENT the program which is called
+    /// gets an integer as a binary item of 4 bytes and a floating-point one as COMP-2 (言語
+    /// 拡張仕様編 of 04-70, 25.4.5, syntax rule 1 and general rule 3, p. 502); BY VALUE they are
+    /// 4 bytes in binary and double precision (使用の手引 手引編 3021-3-602-50, 17.1.3 (2)).
     Hitachi,
     /// NetCOBOL has no numeric literal among the arguments of CALL (6.4.6 of the Language
     /// Reference, syntax rule 8, of V11.0 to V12.2; the same rule in the COBOL文法書 of V10.2,
@@ -368,7 +371,7 @@ pub enum NumericArguments {
     Fujitsu,
 }
 
-/// What CALL does with the figurative constant NULL as an argument without BY VALUE
+/// What CALL does with the figurative constant NULL as an argument
 /// (`calls.null-arguments`). The dialects which have no such rule refuse it by their pages.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NullArguments {
@@ -384,6 +387,12 @@ pub enum NullArguments {
     /// a literal without a phrase is passed BY CONTENT (p. 282), and a pointer is a 24-byte
     /// structure whose fields are implementation-dependent (p. 145).
     PointerByContent,
+    /// Only BY VALUE, as a pointer whose value is NULL, of the length of addresses: COBOL2002
+    /// takes NULL as `定数4`, the constant BY VALUE, and no constant BY REFERENCE (言語 拡張仕様編
+    /// of 04-70, 25.4.5, syntax rule 1; 25.1.4, general rule 1 (e)), and passes it as a pointer of
+    /// 4 bytes on AIX(32) and Linux(x86) and of 8 on AIX(64) and Linux(x64) (使用の手引 手引編
+    /// 3021-3-602-50, 17.1.3 (2), p. 345).
+    PointerByValue,
 }
 
 /// Bytes by a number of digits or characters.

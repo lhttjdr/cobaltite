@@ -354,11 +354,9 @@ A currency symbol in lower case in a picture (`CURRENCY SIGN IS "f"` with `PIC f
 
 ## Calls
 
-- Hitachi COBOL2002: a constant `BY CONTENT` and `NULL` `BY VALUE`, which 25.4.5 of the 言語 拡張仕様編 allows,
-  are still refused (`calls.numeric-literals`, `calls.null-arguments`; T0024). What they pass is in
-  [compatibility.md](compatibility.md#constants-as-arguments-of-call-in-cobol2002). The CALL statement of the
-  標準仕様編 (10.8.4) is still not to be had, but is no longer needed for constants
-  ([evidence.md](evidence.md#hitachi-call-constants)).
+- Hitachi COBOL2002: the receiving items which table 17-1 of the 使用の手引 手引編 (17.1.3 (2)) allows for each
+  constant `BY VALUE` are not checked, as `BY VALUE` is not executed for Hitachi (no `run.by-value`). The
+  cells are in [compatibility.md](compatibility.md#constants-as-arguments-of-call-in-cobol2002).
 - A container which a program puts into its own current channel (`PUT CONTAINER` without
   `CHANNEL`, or with a name from `ASSIGN CHANNEL`) is compared with no program, as only its
   callers know the name of that channel ([cics.md](cics.md#storage-and-channels)).

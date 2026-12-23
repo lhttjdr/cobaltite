@@ -369,7 +369,7 @@ pub(crate) fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String>
         "types.constant-logic" => put!(rules.constant_logic, |v| choice(v, &[("bits", ConstantLogic::Bits), ("truth", ConstantLogic::Truth)])),
         "types.hp-octal-literals" => put!(rules.hp_octal_literals, yes_or_no),
         "calls.null-arguments" => {
-            put!(rules.null_arguments, |v| choice(v, &[("null-address", NullArguments::NullAddress), ("refused", NullArguments::Refused), ("pointer-by-content", NullArguments::PointerByContent)]))
+            put!(rules.null_arguments, |v| choice(v, &[("null-address", NullArguments::NullAddress), ("refused", NullArguments::Refused), ("pointer-by-content", NullArguments::PointerByContent), ("pointer-by-value", NullArguments::PointerByValue)]))
         }
         "calls.numeric-literals" => put!(rules.numeric_arguments, |v| choice(
             v,

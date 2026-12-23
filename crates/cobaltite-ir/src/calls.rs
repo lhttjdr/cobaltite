@@ -661,7 +661,7 @@ impl Lowerer<'_> {
         }
         let node = only(a)?;
         if crate::pointers::is_null(&node) {
-            return self.null_argument(&node, by);
+            return self.null_argument(&node, by, s);
         }
         self.argument_of(&node, by, size, s)
     }
@@ -688,8 +688,12 @@ impl Lowerer<'_> {
     /// - Fujitsu: BY REFERENCE and BY VALUE take identifiers, BY CONTENT also "a nonnumeric
     ///   literal, hexadecimal nonnumeric literal, or national nonnumeric literal" (NetCOBOL 12.2
     ///   Language Reference, 6.4.6).
-    /// - Hitachi: a constant BY VALUE is alphanumeric, numeric or ZERO (COBOL2002 言語 拡張仕様編
-    ///   of 04-70, 16.3.2, syntax rule 3); the CALL statement of the 標準仕様編 is not here.
+    /// - Hitachi: NULL is a constant only BY VALUE, and BY REFERENCE takes none (COBOL2002 言語
+    ///   拡張仕様編 of 04-70, 25.4.5, syntax rule 1, p. 502; 25.1.4, general rule 1 (e)). It is
+    ///   passed as a pointer of 4 bytes on AIX(32) and Linux(x86) and of 8 on AIX(64) and Linux(x64)
+    ///   (使用の手引 手引編 3021-3-602-50, 17.1.3 (2), p. 345), whose table 17-1 allows index data,
+    ///   address data and pointer items to receive it. Hitachi has no rule for run.by-value, so a
+    ///   CALL BY VALUE is not executed yet.
     /// - RM/COBOL: NULL may be used "in the USING phrase of the CALL statement" (Language Reference
     ///   Manual, second edition, p. 26), BY CONTENT as a literal without a phrase (p. 282), which is
     ///   a pointer: "a 24-byte structure that includes address, offset, and length fields" which are
@@ -697,12 +701,13 @@ impl Lowerer<'_> {
     /// - COBOL 85 has no NULL (ANSI X3.23-1985, 4.2.2.2.3, IV-10), and cobc 3.2 -std=cobol85
     ///   refuses it: ISO1985 and GC+COBOL85. ISO NULL "may be used only ... as an argument in a
     ///   program-prototype format CALL statement" (ISO/IEC 1989 CD 1.2 of 2009, 8.4.2.10.2).
-    fn null_argument(&mut self, node: &Rc<Tree>, by: By) -> Result<Argument> {
+    fn null_argument(&mut self, node: &Rc<Tree>, by: By, s: &Tree) -> Result<Argument> {
         use cobaltite_rules::NullArguments;
         let page = "for the default runtime context of SQLROWIDGET, the Pro*COBOL Programmer's Guide passes 0 BY VALUE in an item of S9(9) COMP VALUE 0 (10.2, 4-27)";
         let rules = &self.program.settings.rules;
         let syntax = rules.syntax.as_deref().unwrap_or_default().split(':').next().unwrap_or_default().to_string();
-        match rules.null_arguments {
+        let null_arguments = rules.null_arguments;
+        match null_arguments {
             Some(NullArguments::NullAddress) if by == By::Value => {
                 error(node, format!("not supported: NULL BY VALUE as an argument of CALL, as cobc 3.2 makes C of it which does not compile, except with -std=rm; {page}"))
             }
@@ -710,6 +715,21 @@ impl Lowerer<'_> {
                 let place = self.temporary("NULL", 0);
                 Ok(Argument { end: self.end_of(&place), place, passing: Passing::Omitted, is_copy: false })
             }
+            Some(NullArguments::PointerByValue) if by == By::Value => {
+                self.needs("run.by-value", node)?;
+                let platforms = "COBOL2002 passes it as a pointer of 4 bytes on AIX(32) and Linux(x86) and of 8 on AIX(64) and Linux(x64), and names no other (使用の手引 手引編 3021-3-602-50, 17.1.3 (2), p. 345)";
+                match self.address_size() {
+                    Some(4 | 8) => {}
+                    Some(n) => return error(node, format!("not supported: NULL BY VALUE with addresses of {n} bytes, as {platforms}")),
+                    None => return error(node, format!("not supported: NULL BY VALUE, as the length of addresses is not known, and {platforms}")),
+                }
+                let place = self.passed_address(node, Address::Null, s)?;
+                Ok(Argument { end: self.end_of(&place), place: place.clone(), passing: Passing::Value(Operand::Item(place)), is_copy: true })
+            }
+            Some(NullArguments::PointerByValue) => error(
+                node,
+                format!("NULL cannot be an argument of CALL other than BY VALUE: BY REFERENCE takes no constant, and NULL is a constant only BY VALUE (COBOL2002 言語 拡張仕様編 of 04-70, 25.4.5, syntax rule 1; 25.1.4, general rule 1 (e)); {page}"),
+            ),
             Some(NullArguments::PointerByContent) => error(
                 node,
                 format!("not supported: NULL as an argument of CALL, which RM/COBOL passes BY CONTENT as a pointer (Language Reference Manual, second edition, pp. 26, 282), a 24-byte structure whose fields are implementation-dependent (p. 145), so what the program which is called finds is not told; {page}"),
@@ -718,7 +738,9 @@ impl Lowerer<'_> {
                 "MF" => format!("NULL cannot be an argument of CALL, as the literals of BY REFERENCE, BY CONTENT and BY VALUE cannot be figurative constants (HRLHLHPDF804, HRLHLHCLANU014F004); OMITTED passes a null address, and {page}"),
                 "IBM" => format!("NULL cannot be an argument of CALL: the literal BY CONTENT cannot be NULL, the one BY VALUE is numeric, ZERO or one character, and BY REFERENCE takes none (Enterprise COBOL 6.4 Language Reference, CALL statement); {page}"),
                 "FUJITSU" => format!("NULL cannot be an argument of CALL: BY CONTENT takes only nonnumeric, hexadecimal and national literals, and BY REFERENCE and BY VALUE only identifiers (NetCOBOL 12.2 Language Reference, 6.4.6); {page}"),
-                "HITACHI" => format!("NULL cannot be an argument of CALL: a constant BY VALUE is alphanumeric, numeric or ZERO (COBOL2002 言語 拡張仕様編, 16.3.2); {page}"),
+                // A file of `--rules` which extends HITACHI with "refused".
+                "HITACHI" if by == By::Value => format!("not supported: NULL BY VALUE, which COBOL2002 takes (言語 拡張仕様編 of 04-70, 25.4.5, syntax rule 1; 25.1.4, general rule 1 (e)), as these rules have calls.null-arguments = \"refused\"; {page}"),
+                "HITACHI" => format!("NULL cannot be an argument of CALL other than BY VALUE: BY REFERENCE takes no constant, and NULL is a constant only BY VALUE (COBOL2002 言語 拡張仕様編 of 04-70, 25.4.5, syntax rule 1; 25.1.4, general rule 1 (e)); {page}"),
                 _ => format!("NULL cannot be an argument of CALL here: COBOL 85 has no figurative constant NULL (ANSI X3.23-1985, IV-10), and cobc 3.2 -std=cobol85 refuses it; {page}"),
             }),
             None => error(node, format!("not supported: NULL as an argument of CALL, as these rules have no calls.null-arguments; {page}")),
@@ -731,6 +753,16 @@ impl Lowerer<'_> {
             return self.value_argument(node, size, s);
         }
         let is_length = self.length_of(node).is_some();
+        // COBOL2002 passes a constant BY CONTENT as if BY REFERENCE: an alphanumeric one as an
+        // item of its length, a numeric one and ZERO as a binary item of 4 bytes, a floating-point
+        // one as COMP-2 (言語 拡張仕様編 of 04-70, 25.4.5, general rule 3). Which constants it
+        // takes is checked with the model (syntax rule 1).
+        let is_hitachi = by == By::Content && self.program.settings.rules.numeric_arguments == Some(cobaltite_rules::NumericArguments::Hitachi);
+        if let Some(n) = self.floating_literal(node).filter(|_| is_hitachi && !is_length) {
+            self.refuses_double(node)?;
+            let kind = Kind::Floating(if self.rules.has_binary_floats { Floating::Long } else { Floating::HexadecimalLong });
+            return Ok(self.copied(node, 8, Rc::new(kind), Operand::Number(n?, 16), Passing::Reference, s));
+        }
         // [MF] A DBCS literal as an alphanumeric one (HRLHLHDBCS01S014): its bytes.
         let value = self.value_or_dbcs_literal(node)?.0;
         if let Some(at) = self.as_address(&value) {
@@ -762,6 +794,15 @@ impl Lowerer<'_> {
                 self.for_the_call(&place);
                 self.add(Operation::Move { from: Operand::Number(Decimal::new(n.value, 0), 9), to: vec![place.clone()] }, s);
                 return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: true });
+            }
+            Operand::Number(n, digits) if is_hitachi && !is_length => {
+                if n.scale != 0 || digits > 9 {
+                    return error(node, format!("{} cannot be passed BY CONTENT: it has to be an integer of up to 9 digits without a decimal point (COBOL2002 言語 拡張仕様編 25.4.5, syntax rule 1)", text_of(node)));
+                }
+                return Ok(self.copied(node, 4, Rc::new(Kind::Number(Number { repr: Repr::Binary, signed: true, ..Number::counter(9) })), Operand::Number(n, 9), Passing::Reference, s));
+            }
+            Operand::Figurative(Figurative::Zero) if is_hitachi => {
+                return Ok(self.copied(node, 4, Rc::new(Kind::Number(Number { repr: Repr::Binary, signed: true, ..Number::counter(9) })), Operand::Number(Decimal::new(0, 0), 9), Passing::Reference, s));
             }
             _ => return unsupported(node),
         };
