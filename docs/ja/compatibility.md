@@ -2873,7 +2873,7 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
 
 `b""` リテラルを数とするかブール値とするかを決める `BINLIT"NUMERIC"` と `BINLIT"BOOLEAN"`（GUID-9B910ADC）は効果がありません。Micro Focus のそのようなリテラルはどちらでも拒否するためです。
 
-`SOURCE-ENCODING`（GUID-8D8BB85B）と `RUNTIME-ENCODING`（GUID-12D27CD2）：ソースはプロジェクトまたは `--encoding` の指定どおりに読みますが、英数字データはこれらの指令によるソースのエンコーディングで符号化します：
+`SOURCE-ENCODING`（GUID-8D8BB85B）と `RUNTIME-ENCODING`（GUID-12D27CD2）：ソースはプロジェクトまたは `--encoding` の指定どおりに、UTF-8 のバイト順マークを持つファイルは UTF-8 で読みますが（[input.md](input.md#byte-order-mark)）、英数字データはこれらの指令によるソースのエンコーディングで符号化します：
 
 - 既定は `ANSI`、バイト順マークがあれば UTF です（読み込み時に取り除くため、`run` などのコマンドはファイルを見て確かめます。言語サーバは分かりません）。`RUNTIME-ENCODING` があればその値で、どの UTF も UTF-8 になります。
 - 両者が同じなら、リテラルのバイトはファイルのバイトそのままです。

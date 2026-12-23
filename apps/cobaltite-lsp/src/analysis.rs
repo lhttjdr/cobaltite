@@ -92,6 +92,17 @@ impl Analysis {
         a
     }
 
+    /// Tells, on the first line, that COBALTITE_ENCODING names another encoding than the `cobaltite.toml` of the
+    /// project gives the file, which it is read in (`cobaltite_project::Project::environment_disagrees`), as the
+    /// command line tells it on standard error.
+    pub fn disagreeing_environment(&mut self, message: String) {
+        let d = diagnostic(self.text.range(0, self.text.line_end(0, usize::MAX)), Severity::Warning, message);
+        if self.found.is_none() {
+            self.diagnostics.push(d.clone());
+        }
+        self.encoding.push(d);
+    }
+
     fn parse(&mut self, source: String) -> Result<(), ApiError> {
         let result = self.backend.parse_again(&self.resource, source, &self.settings)?;
         let entry = match self.backend.index_parsed(&result, &self.settings) {

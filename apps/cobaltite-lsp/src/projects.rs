@@ -179,6 +179,12 @@ impl Projects {
         }
     }
 
+    /// What to tell where COBALTITE_ENCODING names another encoding than the `cobaltite.toml` of the project
+    /// gives the file, which it is read in (`cobaltite_project::Project::environment_disagrees`).
+    pub fn environment_disagrees(&self, root: &Option<PathBuf>, file: &Path) -> Option<String> {
+        self.get(root)?.workspace.project().environment_disagrees(file)
+    }
+
     /// What has to parse a file so that it can be taken into the index.
     pub fn backend(&self, root: &Option<PathBuf>, file: &str) -> Arc<CobaltiteBackend> {
         self.get(root).filter(|o| o.programs.contains(file)).map_or(&self.others, |o| &o.backend).clone()

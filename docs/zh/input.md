@@ -196,6 +196,20 @@ WS-RATE = 1.0825
 - 没有 `cobaltite.toml` 时，项目的编码只是从程序推测的，因此改用 `COBALTITE_ENCODING`。有 `cobaltite.toml` 时保留它给文件的编码；`COBALTITE_ENCODING` 不同时在标准错误输出上警告一次。`--encoding` 与 `--project` 一起使用时仍被拒绝。
 - 测试：`copybooks_in_encodings_of_their_own_guid_8d8bb85b`、`names_of_the_same_encoding` 和 `a_detected_project_gives_no_encoding`（crates/cobaltite-project）；`shift_jis_copybook_under_a_utf8_program_guid_8d8bb85b`、`utf8_copybook_under_a_shift_jis_program_guid_8d8bb85b`、`the_same_encoding_by_another_label` 和 `cobaltite_encoding_and_the_encoding_of_the_project`（apps/cobaltite-cli/tests/project_encoding.rs）。
 
+<a id="byte-order-mark"></a>
+
+**UTF-8 的字节顺序标记使其文件成为 UTF-8。** 以字节 X'EFBBBF' 开头的程序、copybook 或成员用 UTF-8 读取，不管项目的编码、`--encoding` 或 `[[override]]` 怎么说。它的列按 UTF-8 的字节计数。Micro Focus 的 `SOURCE-ENCODING` "can be overridden if the source file includes a Unicode byte order mark (BOM) for UTF-8, UTF-16"（GUID-8D8BB85B，Visual COBOL 11.0；`eY4vVVGe4sV0CftO_viVtA`，12.0）。
+
+- 带标记的程序文件是 UTF-8 程序：`check`、`run`、`compile` 和 `java` 都按 UTF-8 读取和运行它，它的字面量是 UTF-8，与 `SOURCE-ENCODING"UTF8"` 相同。
+- 标记只对它自己的文件有效。没有标记的 copybook 仍用源的编码读取。
+- 文件与其程序这样不一致时，执行时该文件程序文本中 ASCII 以外的字符被拒绝，与带 `[[override]]` 的 copybook（见上）一样；没有手册说明这样的字面量是什么。无标记程序下带标记的 copybook、带标记程序文件下无标记的 copybook 都是如此。注释不算；解析和 `check` 给出警告。请两者都加标记，或都不加。
+- 源本来就是 UTF-8 时，标记不改变任何东西。
+- 不是 UTF-8 字符的字节报告为 "no character of UTF-8, the encoding of the file by its byte order mark"。
+- `cobaltite format` 用 UTF-8 读写这样的文件，并保留标记。
+- 语言服务器与编辑器一样读取该文件，因此不报告差异。它还会在文档第一行报告与 `cobaltite.toml` 给文件的编码不同的 `COBALTITE_ENCODING`，与命令行在标准错误输出上报告的一样；带标记的文件，消息会说明标记。
+- 以 UTF-16 字节顺序标记（小端 X'FFFE'，大端 X'FEFF'）开头的文件被拒绝，并写明该标记；但若它本来就用该 UTF-16 读取（`--encoding` 或 `encoding`），则标记不进入文本。Micro Focus 会用 UTF-16 读取它；用其他编码读取会把并非文本的字节当成文本。
+- 测试：`byte_order_mark_makes_a_file_utf8_guid_8d8bb85b` 和 `byte_order_mark_of_utf16_guid_8d8bb85b`（crates/cobaltite-core）；`copybook_with_a_byte_order_mark_is_utf8_guid_8d8bb85b`、`bad_bytes_of_a_copybook_with_a_byte_order_mark_guid_8d8bb85b` 和 `program_with_a_byte_order_mark_is_utf8_guid_8d8bb85b`（crates/cobaltite-parser/tests/source_bytes.rs）；`copybook_with_a_byte_order_mark_under_a_shift_jis_program_guid_8d8bb85b`、`program_with_a_byte_order_mark_guid_8d8bb85b` 和 `byte_order_mark_of_utf16_is_refused_guid_8d8bb85b`（apps/cobaltite-cli/tests/project_encoding.rs）；`a_byte_order_mark_keeps_utf8_under_shift_jis_guid_8d8bb85b`（apps/cobaltite-cli/tests/format.rs）；`byte_order_mark_of_utf8_in_a_shift_jis_project_guid_8d8bb85b`（apps/cobaltite-lsp/tests/server.rs）和 `cobaltite_encoding_against_the_project`（apps/cobaltite-lsp/tests/environment.rs）。
+
 ## 按键
 
 `keys` 给出屏幕上每个 `ACCEPT` 所键入的内容；`--dialect MF` [支持屏幕](compatibility.md#micro-focus-的屏幕)，`--dialect GC` [也支持](compatibility.md#gnucobol-的屏幕)：

@@ -863,3 +863,47 @@ fn editor_text_against_the_file_in_the_encoding_of_the_project() {
     assert!(has(&found, "U+FFFD, which the editor puts in").is_empty() && has(&found, "the editor reads").is_empty(), "{found:#?}");
     e.stop();
 }
+
+/// A file which begins with the byte order mark of UTF-8 is read in UTF-8 in a project in Shift_JIS, as editors read
+/// it: the mark overrides SOURCE-ENCODING for its file (GUID-8D8BB85B of Visual COBOL 11.0). The server tells no
+/// difference from the editor's text then, and names bytes which are no character of UTF-8 as such.
+#[test]
+fn byte_order_mark_of_utf8_in_a_shift_jis_project_guid_8d8bb85b() {
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ENC.
+       PROCEDURE DIVISION.
+      * 日本語
+           GOBACK.
+";
+    let has = |found: &[Value], text: &str| found.iter().filter(|d| d["message"].as_str().unwrap().contains(text)).map(|d| show(&d["range"])).collect::<Vec<_>>();
+    let f = Folder::new("enc-bom", &[("cobaltite.toml", "[source]\nencoding = \"Shift_JIS\"\n")]);
+    std::fs::create_dir_all(f.0.join("src")).unwrap();
+    std::fs::write(f.0.join("src/ENC.cbl"), [&b"\xEF\xBB\xBF"[..], program.as_bytes()].concat()).unwrap();
+    let e = Editor::new(Some(&f), json!({}));
+    let uri = f.uri("src/ENC.cbl");
+    e.open(&uri, program);
+    let found = e.diagnostics(&uri).1;
+    assert!(has(&found, "editor").is_empty() && has(&found, "no character").is_empty(), "{found:#?}");
+    e.stop();
+
+    // X'FF' in the comment: no character of UTF-8, where the editor has its U+FFFD.
+    let mut bytes = [&b"\xEF\xBB\xBF"[..], program.as_bytes()].concat();
+    let at = bytes.windows(2).position(|w| w == b"* ").unwrap() + 2;
+    bytes.insert(at, 0xFF);
+    std::fs::write(f.0.join("src/ENC.cbl"), &bytes).unwrap();
+    let e = Editor::new(Some(&f), json!({}));
+    e.open(&uri, &String::from_utf8_lossy(&bytes[3..]));
+    let found = e.diagnostics(&uri).1;
+    assert_eq!(has(&found, "bytes X'FF' are no character of UTF-8, by the byte order mark of the file"), ["3:8-3:9"], "{found:#?}");
+    assert!(has(&found, "the editor reads").is_empty(), "{found:#?}");
+    e.stop();
+
+    // The byte order mark of UTF-16 in a project in Shift_JIS: the file is refused, naming the mark.
+    let units: Vec<u8> = program.encode_utf16().flat_map(u16::to_le_bytes).collect();
+    std::fs::write(f.0.join("src/ENC.cbl"), [&b"\xFF\xFE"[..], &units[..]].concat()).unwrap();
+    let e = Editor::new(Some(&f), json!({}));
+    e.open(&uri, program);
+    let found = e.diagnostics(&uri).1;
+    assert_eq!(has(&found, "the byte order mark of UTF-16LE"), ["0:0-0:31"], "{found:#?}");
+    e.stop();
+}

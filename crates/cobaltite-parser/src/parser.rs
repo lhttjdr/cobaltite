@@ -419,6 +419,8 @@ impl CobolParser {
     /// `read`: what reading `text` from `file` found of its bytes; `None` for text not read.
     fn parse(&self, file: Option<&Path>, text: &str, mut kept: Option<&mut KeptParse>, read: Option<&ReadBytes>) -> ParseResults {
         let start = Instant::now();
+        // A program file with the byte order mark of UTF-8 is a program in UTF-8 (GUID-8D8BB85B).
+        let _marked = crate::bad_bytes::MarkedProgram::enter(file);
         let kind = self.project.parser_for(file);
         let mut results = self.do_parse(file, text, kind, kept.as_deref_mut(), read);
         if !results.valid && file.is_some() && matches!(kind, ParserKind::CompilationGroup) {

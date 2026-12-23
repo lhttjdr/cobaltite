@@ -132,3 +132,69 @@ fn text_not_read_has_no_codes() {
     assert!(r.source_bytes.is_empty() && r.source_bytes.files().next().is_none());
     assert!(codes_of(&r, '\u{2252}').iter().all(|(_, codes)| codes.is_empty()));
 }
+
+/// A copybook which begins with the byte order mark of UTF-8 is read in UTF-8 under a program in Shift_JIS: the mark
+/// overrides SOURCE-ENCODING for its file (GUID-8D8BB85B of Visual COBOL 11.0, eY4vVVGe4sV0CftO_viVtA of 12.0). Its
+/// text is that of its UTF-8, its codes are recorded as UTF-8, and its characters other than ASCII in program text are
+/// told (executing refuses them, as for a copybook with an encoding of its own). Bytes of UTF-8 which are no characters
+/// of Shift_JIS are no bad bytes then; without the mark they are.
+#[test]
+fn copybook_with_a_byte_order_mark_is_utf8_guid_8d8bb85b() {
+    let program = b"       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n           COPY BOOK.\n       PROCEDURE DIVISION.\n           STOP RUN.\n";
+    let book = |mark: &[u8]| concat(&[mark, "       01 D PIC X(6) VALUE '漢字'.\n".as_bytes()]);
+    let f = Folder::new("bom", &[("P.cbl", program.to_vec()), ("BOOK.cpy", book(b"\xEF\xBB\xBF"))]);
+    let r = parse_shift_jis(&f);
+    assert!(r.valid, "{:?}", r.errors);
+    let texts: Vec<String> = r.tree.as_ref().unwrap().tokens().iter().map(|t| t.text().to_string()).collect();
+    assert!(texts.iter().any(|t| t == "'漢字'"), "{texts:?}");
+    let files: Vec<_> = r.source_bytes.files().map(|(name, codes)| (name.map(|n| n.rsplit(['/', '\\']).next().unwrap_or(n).to_string()), codes.encoding().map(str::to_string))).collect();
+    assert!(files.contains(&(Some("BOOK.cpy".to_string()), Some("UTF-8".to_string()))), "{files:?}");
+    assert!(files.contains(&(Some("P.cbl".to_string()), Some("Shift_JIS".to_string()))), "{files:?}");
+    let said: Vec<String> = r.warnings.iter().map(|w| w.to_string()).collect();
+    assert!(!said.iter().any(|w| w.contains("are no character of")), "{said:?}");
+    let own: Vec<_> = said.iter().filter(|w| w.contains("characters other than ASCII in a file which is read in UTF-8, by its byte order mark, while the program is read in Shift_JIS")).collect();
+    assert_eq!(own.len(), 1, "{said:?}");
+    // Without the mark the copybook is read in Shift_JIS, where its UTF-8 has bytes which are no characters: also on
+    // this thread, which read it with the mark before (as a language server reads a copybook again after an edit).
+    std::fs::write(f.0.join("BOOK.cpy"), book(b"")).unwrap();
+    let r = parse_shift_jis(&f);
+    let said: Vec<String> = r.warnings.iter().map(|w| w.to_string()).collect();
+    assert!(said.iter().any(|w| w.contains("are no character of Shift_JIS")), "{said:?}");
+    assert!(!said.iter().any(|w| w.contains("byte order mark")), "{said:?}");
+}
+
+/// Bytes of a copybook with the byte order mark of UTF-8 which are no character of UTF-8 are told as such, not as
+/// bytes of the encoding of the program (GUID-8D8BB85B).
+#[test]
+fn bad_bytes_of_a_copybook_with_a_byte_order_mark_guid_8d8bb85b() {
+    let program = b"       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n           COPY BOOK.\n       PROCEDURE DIVISION.\n           STOP RUN.\n";
+    let f = Folder::new("bom-bad", &[("P.cbl", program.to_vec()), ("BOOK.cpy", b"\xEF\xBB\xBF       01 D PIC X(2) VALUE '\xFF'.\n".to_vec())]);
+    let r = parse_shift_jis(&f);
+    let said: Vec<String> = r.warnings.iter().map(|w| w.to_string()).collect();
+    assert!(said.iter().any(|w| w.contains("bytes X'FF' are no character of UTF-8")), "{said:?}");
+}
+
+/// A program file with the byte order mark of UTF-8 under sources in Shift_JIS is a program in UTF-8 (GUID-8D8BB85B):
+/// its codes are UTF-8, while its copybook without the mark is read in Shift_JIS, the encoding of the sources, with the
+/// codes of Shift_JIS, and told as a file of another encoding than the program for its literal.
+#[test]
+fn program_with_a_byte_order_mark_is_utf8_guid_8d8bb85b() {
+    let program = concat(&[b"\xEF\xBB\xBF", "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 A PIC X(6) VALUE '漢字'.\n           COPY BOOK.\n       PROCEDURE DIVISION.\n           STOP RUN.\n".as_bytes()]);
+    let book = concat(&[b"       01 D PIC X(4) VALUE '", KOU_NEC, KOU_IBM, b"'.\n"]);
+    let f = Folder::new("bom-program", &[("P.cbl", program), ("BOOK.cpy", book)]);
+    let r = parse_shift_jis(&f);
+    assert!(r.valid, "{:?}", r.errors);
+    let texts: Vec<String> = r.tree.as_ref().unwrap().tokens().iter().map(|t| t.text().to_string()).collect();
+    assert!(texts.iter().any(|t| t == "'漢字'") && texts.iter().any(|t| t == "'\u{7E8A}\u{7E8A}'"), "{texts:?}");
+    let files: Vec<_> = r.source_bytes.files().map(|(name, codes)| (name.map(|n| n.rsplit(['/', '\\']).next().unwrap_or(n).to_string()), codes.encoding().map(str::to_string))).collect();
+    assert!(files.contains(&(Some("P.cbl".to_string()), Some("UTF-8".to_string()))), "{files:?}");
+    assert!(files.contains(&(Some("BOOK.cpy".to_string()), Some("Shift_JIS".to_string()))), "{files:?}");
+    let kou = codes_of(&r, '\u{7E8A}');
+    assert_eq!(kou.first().map(|(_, c)| c.clone()), Some(vec![KOU_NEC.to_vec(), KOU_IBM.to_vec()]), "{kou:?}");
+    let said: Vec<String> = r.warnings.iter().map(|w| w.to_string()).collect();
+    assert!(!said.iter().any(|w| w.contains("are no character of")), "{said:?}");
+    let sources = "characters other than ASCII in a copybook which is read in Shift_JIS, the encoding of the sources, as it has no byte order mark, while the program is read in UTF-8";
+    assert_eq!(said.iter().filter(|w| w.contains(sources)).count(), 1, "{said:?}");
+    // The program file itself is no file of another encoding.
+    assert!(!said.iter().any(|w| w.contains("P.cbl") && w.contains("not supported when executing")), "{said:?}");
+}

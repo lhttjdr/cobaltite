@@ -235,6 +235,9 @@ impl Server {
             let settings = self.projects.settings(&root, &path);
             let backend = self.projects.backend(&root, &file);
             let mut new = Analysis::new(backend, file.clone(), document.text.clone(), settings);
+            if let Some(message) = self.projects.environment_disagrees(&root, &path) {
+                new.disagreeing_environment(message);
+            }
             let (between, are_all_checked) = self.projects.add(&root, &file, new.entry().cloned());
             new.check(&between);
             let (diagnostics, version) = (new.diagnostics.clone(), document.version);
