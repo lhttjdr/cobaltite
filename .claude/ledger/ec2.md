@@ -7,18 +7,17 @@ stale: check with `pgrep` before trusting them.
 
 ## In use
 
-- T0047 runtime-engineer since 2026-12-23 14:59: review fixes; check workspace; test options (rules, interp, semantics), java programs, manual_pages
+- T0034 grammar-engineer since 2026-12-23 15:02: diagrams fix: -p cobaltite-parser all, golden full, check
 
 
 
 
 
 
-- T0332 procobol-engineer since 2026-12-23 14:34: cargo check workspace + cli oracle; test cli oracle, oracle_sjis, java sql, description oracle
 
 
 
-- T0335 procobol-engineer since 2026-12-23 14:45: cargo check workspace; test description nls, cli oracle (sjiscut) and oracle_sjis (feature oracle)
+
 
 
 
@@ -37,6 +36,7 @@ stale: check with `pgrep` before trusting them.
 
 
 ## Log
+- 2026-12-23 15:02 T0047 used 15 (review fixes; box left up)
 - 2026-12-23 14:54 T0330 used 3 (box left up: the PM manages it)
 - 2026-12-23 14:46 T0047 used 30 (box left up: others in use)
 - 2026-12-23 14:41 T0330 used 9 (box left up: the PM manages it)
@@ -466,3 +466,5 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 14:29 T0049 used 15 (box left up for others)
 - 2026-12-23 14:58 T0049 used 8 (review fixes; box left up for others)
 - 2026-12-23 14:30 merge-227 (batch 227: T0323 T0326) used 15 (green: conflicts oracle.rs REFUSED_IN_JAVA both kept, compatibility.md en/zh/ja combined; check 0 warnings incl. cli --features oracle --tests, 237 result lines 3011/0 incl. stages 10/0+2/0, manual_pages 3/3, cli compile 14/14 no Skipped, golden full 3/3, NIST Java 380/383/382 and compiled 392/403/403, no diagram specs touched, oracle-test JA16SJIS 1522: 43+10+3; main 5472747af pushed; merge-227 dirs deleted; box left up for PM)
+- 2026-12-23 15:00 T0332 used 26 (check workspace + cli oracle 0 warnings; cli oracle 10/10, oracle_sjis 3/3, java sql 148/148, manual_pages 3/3; target/tmp removed; box left up for the PM)
+- 2026-12-23 15:04 T0335 used 20 (box left up: the PM manages it; oracle containers kept)

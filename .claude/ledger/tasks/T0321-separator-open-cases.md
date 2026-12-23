@@ -53,3 +53,4 @@ Open cases left by T0316: (1) GC: cobc 3.2 rejects `COMPUTE A = 1+2` and `1 +2` 
 - 2026-12-23 14:20 pm: dispatched from t0034-mf-window1-checks b87975b2e (ready-to-merge, batch 228).
 - 2026-12-23 14:59 grammar-engineer → PM: (a) T0034 b87975b2e is red: `cargo test -p cobaltite-parser --test diagrams diagrams_of_micro_focus` fails with 473 failures (472 BKUIUIWNSY01IMG sentences "window syntax is supported only in fixed format, not in free format", plus the note 7 coverage snapshot), measured on the base without T0321's changes. Batch 228 should not merge it as is; T0321 inherits it. (b) base.rs (`spaced` moved) is outside T0321's claims, in T0034's. (c) Case 4 (DECIMAL-POINT IS COMMA) wants its own task, see Result.
 - 2026-12-23 15:00 pm: base T0034 is red (diagrams test); merge the T0034 fix before batching.
+- 2026-12-23 15:00 pm: 790994724 verified; base.rs edit accepted; to rules-reviewer; must merge the T0034 fix before batching; case 4 -> T0341.

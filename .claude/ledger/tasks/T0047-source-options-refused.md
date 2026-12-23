@@ -2,12 +2,12 @@
 id: T0047
 title: "Options in the source still refused (NUMCHECK, ARITH(EXTEND), SSRANGE(ZLEN) in Java, CALLFH, REMOVE)"
 owner: runtime-engineer
-state: running
+state: ready-to-merge
 priority: low
 size: M
 estimate_h: 2.0
-actual_min: 26
-progress: 85
+actual_min: 33
+progress: 100
 started:
 finished: 2026-12-23 14:46
 worktree: ../koopa-rs-t0047-source-options
@@ -19,8 +19,8 @@ evidence:
   - Enterprise COBOL 6.4 Programming Guide SC27-8714-03 pp. 388-392, 794-800
   - Enterprise COBOL 6.4 Migration Guide GC27-8715-03 pp. lviii, 172
   - cobc 3.2 measured (CALLFH -C, REMOVE aborts)
-commits: [7888b4773]
-updated: 2026-12-23 14:46
+commits: [7888b4773, 57fb28aba]
+updated: 2026-12-23 15:02
 ---
 
 ## Brief
@@ -29,14 +29,17 @@ todo.md "Execute more of COBOL": IBM NUMCHECK with ABD (binary; zoned/packed), f
 
 ## Time
 - 2026-12-23 14:20 → 14:46 runtime-engineer (26 min)
-- 2026-12-23 14:55 → (open) runtime-engineer
+- 2026-12-23 14:55 → 15:02 runtime-engineer (7 min)
 
 ## Log
 
 - 2026-12-21 pm: entered from docs/todo.md
 - 2026-12-23 14:46 runtime-engineer: committed 7888b4773; tests green (see Result); state review
+- 2026-12-23 15:02 runtime-engineer: review fixes in 57fb28aba: (1) bypass only with IBM syntax, MF ENTCOBOL/OS390 test; (2) float ** refused before folding, tests F ** 1 + G, G - F ** 2; (3) Migration Guide p. xl (PH08642 p. xli) in code/tests/docs en zh ja; (4) p. 801 for comparisons; (c) MF SSRANGE"3" Java cross-check; (d) Java refuses empty-able part as CALL argument (BY REFERENCE/CONTENT), tested. EC2: check 0 warnings; rules lib options 43/43, manual_pages 3/3, interp options 37/37, semantics options 10/10, java programs 31/31.
 
 ## Result
+
+Review fixes: commit 57fb28aba (see log 2026-12-23 15:02).
 
 Commit 7888b4773 on t0047-source-options.
 - Java: SSRANGE(ZLEN) zero-length refmod executed where read/moved to (Cobol.partOrNone/replaceOrNone); cross-check ibm_parts_of_length_0 (java programs). Still refused: ODO groups, part passed as area (CALL).
@@ -51,3 +54,4 @@ Commit 7888b4773 on t0047-source-options.
 - 2026-12-23 14:19 pm: dispatched from main 10d348720 (free slot after T0013).
 - 2026-12-23 14:46 pm: 7888b4773 verified; to rules-reviewer.
 - 2026-12-23 14:55 pm: review findings 1-4 + doubts c,d sent back.
+- 2026-12-23 15:02 pm: 57fb28aba verified; review fixed (targeted); ready-to-merge.

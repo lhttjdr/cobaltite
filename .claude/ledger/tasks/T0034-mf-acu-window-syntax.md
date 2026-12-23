@@ -18,7 +18,7 @@ claims:
   - crates/cobaltite-grammars/**
 evidence: [BKUIUIWNSYS004 (VC 11.0), uiwnsy (SE 4.0 SP2), ACUCOBOL-GT 8.1.3 Reference Manual 6-148 6-149 6-151 6-155 6-158, Appendices H-58]
 commits: [fabe45b36, b87975b2e]
-updated: 2026-12-23 14:20
+updated: 2026-12-23 15:00
 ---
 
 ## Brief
@@ -28,6 +28,7 @@ todo.md "Syntax of Micro Focus": check when the source is read that statements a
 ## Time
 - 2026-12-23 13:48 → 14:08 grammar-engineer (20 min)
 - 2026-12-23 14:13 → 14:20 grammar-engineer (review fixes, 7 min)
+- 2026-12-23 15:00 → (open) grammar-engineer (diagrams red)
 
 ## Log
 
@@ -60,3 +61,4 @@ todo.md "Syntax of Micro Focus": check when the source is read that statements a
 - 2026-12-23 14:20 grammar-engineer: EC2: check --workspace --tests 0 warnings; parser dialects 140/140; manual_pages 3/3; golden full cobol85 510/510, cobol85_pp 459/459, 0 differ. Commit b87975b2e. State review.
 - 2026-12-23 14:20 pm: b87975b2e verified; review fixes done (targeted); ready-to-merge.
 - 2026-12-23 15:00 pm: dropped from batch 228: parser --test diagrams diagrams_of_micro_focus 473 failures (free-format window specs vs fixed-format check). Sent back; T0330 and T0321 (built on it) wait for the fix.
+- 2026-12-23 15:00 grammar-engineer: PM: diagrams_of_micro_focus red (473, free-format window specs); fixing

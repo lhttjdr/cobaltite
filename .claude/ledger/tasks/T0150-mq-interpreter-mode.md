@@ -6,8 +6,8 @@ priority: 2
 size: L
 estimate_h: 2.5
 actual_min: 38
-progress: 100
-state: review
+progress: 85
+state: running
 worktree: ../koopa-rs-t0150-mq-client
 branch: t0150-mq-client
 depends: [T0140, T0149]
@@ -55,3 +55,4 @@ Commit 0b228a243 (branch t0150-mq-client, on main 10d348720). No dependency chan
 - 2026-12-23 14:53 T0150: docs/todo.md (claimed by T0042) lines 869-870 still say MQ calls are only in the copybook table and the real QM is "later": at merge, update them to point at communication.md#ibm-mq-the-mode-ibm-mq and keep only the open steps (mock mode, own MQI, native, Java). AGENTS.md could name COBALTITE_MQ / tools/mq-test.sh among the services of tests. (done in 1bd1efc56 after T0042 ended)
 - 2026-12-23 14:54 pm: 0b228a243 verified; asked for todo.md update and queue-manager tests of MQCONNX/MQPUT1/MQSET/MQCMIT/MQBACK before review. Parts D-F (native, Java refusal test, mock) remain T0151.
 - 2026-12-23 14:57 pm: 1bd1efc56 verified; to rules-reviewer.
+- 2026-12-23 15:02 pm: review passed with bugs (array byte order, pre-run refusal vs [[calls]]/programs, MQCB test, CCSID labelling, evidence line); sent back.

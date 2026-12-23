@@ -2,7 +2,7 @@
 id: T0049
 title: "GnuCOBOL: MOVE of non-digit DISPLAY numbers as cobc does"
 owner: runtime-engineer
-state: review
+state: ready-to-merge
 priority: medium
 size: S
 estimate_h: 1.5
@@ -68,3 +68,4 @@ New run rule `zoned-moves` (by-value | by-characters), GC = by-characters (measu
 - 2026-12-23 13:48 pm: dispatched from main 589a9d66b (parallelism raised; box has 128 vCPU, load ~10).
 - 2026-12-23 14:30 pm: d1a8d25c0 verified; to rules-reviewer.
 - 2026-12-23 14:37 pm: review findings 1-5 sent back to the author; overlap note sent to T0047.
+- 2026-12-23 15:03 pm: 325cca8a1 verified (trailer, clean); review round fixed per Result; ready-to-merge (llvm emit touched: batch NIST compiled covers it).
