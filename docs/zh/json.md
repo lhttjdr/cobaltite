@@ -176,7 +176,7 @@
 | `check.calls.passing` | 需要 BY REFERENCE 却是 BY VALUE，或反过来 |
 | `check.calls.size` | 比形参短的实参 |
 | `check.calls.numbers` | 形式、小数位或字节序与形参不同的数值实参 |
-| `check.calls.literal` | 编译器不这样传递的数值字面量实参 |
+| `check.calls.literal` | 编译器不接受或不这样传递的常量实参 |
 | `check.cics.commarea-size` | COMMAREA 与 DFHCOMMAREA 长度不同 |
 | `check.unsupported.feature` | Cobaltite 不支持的，或规则没有说明的 |
 | `run.program.not-executable` | 源程序里无法执行的内容 |

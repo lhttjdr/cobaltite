@@ -123,7 +123,7 @@ ids! {
     CALLS_PASSING = "check.calls.passing", "BY VALUE where BY REFERENCE is expected, or the other way";
     CALLS_SIZE = "check.calls.size", "an argument which is shorter than the parameter";
     CALLS_NUMBERS = "check.calls.numbers", "an argument whose number differs in form, decimals or byte order from the parameter";
-    CALLS_LITERAL = "check.calls.literal", "a numeric literal as an argument which the compiler does not pass so";
+    CALLS_LITERAL = "check.calls.literal", "a constant as an argument which the compiler does not take or pass so";
 
     // CICS.
     CICS_COMMAREA_SIZE = "check.cics.commarea-size", "a COMMAREA of another length than DFHCOMMAREA";

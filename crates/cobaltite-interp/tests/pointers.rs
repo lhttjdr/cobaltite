@@ -304,6 +304,19 @@ fn constants_of_hitachi_call_25_4_5() {
         unknown.storage.address = None;
         let text = lowered_in(&null_by_value, Dialect::Ibm, std::sync::Arc::new(unknown)).unwrap_err();
         assert!(text.contains("not supported: NULL BY VALUE, as the length of addresses is not known, and COBOL2002 passes it as a pointer of 4 bytes on AIX(32) and Linux(x86) and of 8 on AIX(64) and Linux(x64), and names no other (使用の手引 手引編 3021-3-602-50, 17.1.3 (2), p. 345)"), "{hitachi:?}: {text}");
+        // Addresses of another length, as a file of `--rules` can give: 17.1.3 (2) names none.
+        let mut other = (*ibm).clone();
+        other.storage.address = Some(2);
+        let text = lowered_in(&null_by_value, Dialect::Ibm, std::sync::Arc::new(other)).unwrap_err();
+        assert!(text.contains("not supported: NULL BY VALUE with addresses of 2 bytes, as COBOL2002 passes it as a pointer of 4 bytes on AIX(32) and Linux(x86) and of 8 on AIX(64) and Linux(x64), and names no other (使用の手引 手引編 3021-3-602-50, 17.1.3 (2), p. 345)"), "{hitachi:?}: {text}");
+        // Rules which extend those of Hitachi with calls.null-arguments = "refused" still name
+        // 25.4.5, not COBOL 85.
+        let mut refusing = (*ibm).clone();
+        refusing.null_arguments = Some(cobaltite_rules::NullArguments::Refused);
+        let refusing = std::sync::Arc::new(refusing);
+        let text = lowered_in(&null_by_value, Dialect::Ibm, refusing.clone()).unwrap_err();
+        assert!(text.contains("not supported: NULL BY VALUE, which COBOL2002 takes (言語 拡張仕様編 of 04-70, 25.4.5, syntax rule 1; 25.1.4, general rule 1 (e)), as these rules have calls.null-arguments = \"refused\""), "{hitachi:?}: {text}");
+        refused("CALL 'S' USING BY CONTENT NULL BY REFERENCE R", refusing, Dialect::Ibm, null);
     }
     // Without a rule for BY VALUE, NULL BY VALUE is not executed.
     let mut no_by_value = (*like(Dialect::Ibm, Dialect::Hitachi)).clone();

@@ -738,6 +738,9 @@ impl Lowerer<'_> {
                 "MF" => format!("NULL cannot be an argument of CALL, as the literals of BY REFERENCE, BY CONTENT and BY VALUE cannot be figurative constants (HRLHLHPDF804, HRLHLHCLANU014F004); OMITTED passes a null address, and {page}"),
                 "IBM" => format!("NULL cannot be an argument of CALL: the literal BY CONTENT cannot be NULL, the one BY VALUE is numeric, ZERO or one character, and BY REFERENCE takes none (Enterprise COBOL 6.4 Language Reference, CALL statement); {page}"),
                 "FUJITSU" => format!("NULL cannot be an argument of CALL: BY CONTENT takes only nonnumeric, hexadecimal and national literals, and BY REFERENCE and BY VALUE only identifiers (NetCOBOL 12.2 Language Reference, 6.4.6); {page}"),
+                // A file of `--rules` which extends HITACHI with "refused".
+                "HITACHI" if by == By::Value => format!("not supported: NULL BY VALUE, which COBOL2002 takes (言語 拡張仕様編 of 04-70, 25.4.5, syntax rule 1; 25.1.4, general rule 1 (e)), as these rules have calls.null-arguments = \"refused\"; {page}"),
+                "HITACHI" => format!("NULL cannot be an argument of CALL other than BY VALUE: BY REFERENCE takes no constant, and NULL is a constant only BY VALUE (COBOL2002 言語 拡張仕様編 of 04-70, 25.4.5, syntax rule 1; 25.1.4, general rule 1 (e)); {page}"),
                 _ => format!("NULL cannot be an argument of CALL here: COBOL 85 has no figurative constant NULL (ANSI X3.23-1985, IV-10), and cobc 3.2 -std=cobol85 refuses it; {page}"),
             }),
             None => error(node, format!("not supported: NULL as an argument of CALL, as these rules have no calls.null-arguments; {page}")),
