@@ -3085,7 +3085,7 @@ final class Cobol {
                     out.append(next < all.length() ? all.charAt(next) : '0');
                     next++;
                 }
-                case 'Z', 'L' -> out.append(all.charAt(next - 1));
+                case 'Z', 'L' -> out.append(next - 1 < all.length() ? all.charAt(next - 1) : '0');
                 case 'I' -> out.append(isLeading ? fill : marks[k]);
                 case '.' -> out.append(marks[k]);
                 case 'F' -> out.append(sign(marks[k], isNegative));

@@ -733,3 +733,33 @@ fn description_parameters_of_a_program_with_many_items() {
     let (out, result, _) = ran(&[model_with(&source, None)], false, Some(&toml));
     assert_eq!((out.as_str(), result), ("07000\n", Ok(0)));
 }
+
+/// T0029: a CALL of a program which is not given checks the items which it gives first, as `check_known` of the
+/// interpreter does before ON EXCEPTION (CALL, HRLHLHPDF902): one whose bytes are not known ends the run, in Java as
+/// in the interpreter, also BY CONTENT after a literal. Not known are a parameter which the description of the input
+/// does not have (W) and SQLCODE after a dynamic statement of which only part of the text is known. Then, as there is a
+/// description of the input which tells nothing of the program, the run ends before ON EXCEPTION too (`Calls::next`).
+#[test]
+fn call_of_a_program_not_given_checks_what_it_gives_hrlhlhpdf902() {
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n01 Q PIC X(60). 01 N PIC 9 VALUE 3.
+LINKAGE SECTION.\n01 W PIC X(10).\nPROCEDURE DIVISION USING W.\n{procedure}\n"
+        )
+    };
+    let other = "other-sql = { sqlcode = 0 }";
+    let run = |procedure: &str| outcome(other, &program(procedure));
+    let call = |by: &str| format!("DISPLAY 'ON'. CALL 'NOPE' USING BY CONTENT 'abc' {by} ON EXCEPTION DISPLAY 'X' END-CALL. DISPLAY 'END'.");
+    let (out, result, _) = run(&call("BY CONTENT N"));
+    assert_eq!((out.as_str(), result), ("ON\n", Err("there is no program \"NOPE\", and nothing about it in the description of the input".to_string())));
+    let missing = "W is used, but what is in it is not known, as it comes from the parameter W, which the description of the input does not have";
+    for by in ["BY CONTENT W", "BY REFERENCE W"] {
+        let (out, result, _) = run(&call(by));
+        assert_eq!((out.as_str(), result), ("ON\n", Err(missing.to_string())), "{by}");
+    }
+    let text = "MOVE 'DELETE FROM T WHERE ' TO Q. MOVE W TO Q(21:10). SQL{EXECUTE IMMEDIATE :Q}.";
+    let executed = "an SQL statement of which only part of the text is known: EXECUTE IMMEDIATE :Q";
+    let (out, result, _) = run(&format!("{text} {}", call("BY CONTENT SQLCODE")));
+    assert_eq!((out.as_str(), result), ("ON\n", Err(format!("SQLCODE is used, but what is in it is not known, as it comes from {executed}"))));
+}

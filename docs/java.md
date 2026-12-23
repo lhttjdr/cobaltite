@@ -492,13 +492,16 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   `case`s of the `switch` for the programs which are not in another one.
 - **CALL of a literal name which is not among the given programs** does what `cobaltite run` does without
   a description of the input which tells of the program (`not_given` in `calls.rs`): `ON EXCEPTION` or
-  `ON OVERFLOW` if it has one, or else the run ends with "there is no program". With EXEC SQL in the run unit it
-  first ends if an item which it gives has bytes which are not known. A note says so, as the description could tell
+  `ON OVERFLOW` if it has one, or else the run ends with "there is no program". Before that it
+  ends, as `check_known` of the interpreter, if an item which it gives has bytes which are not known: a parameter
+  which the description of the input tells only in part, or what EXEC SQL left. Where a program with EXEC SQL or
+  parameters runs with a description, which cannot tell of calls in Java, the run ends there too, as in the
+  interpreter: "there is no program …, and nothing about it in the description of the input". A note says so, as the description could tell
   of the program. The calls of IMS (`CBLTDLI`, `AIBTDLI`) and IBM MQ (`MQ...`) are refused.
 - **CALL with a literal and NODYNAM** of IBM: the class of the program keeps in
   `calledDynamically` how it was called, as long as the program is there. A program called
   both so and dynamically would be there twice, and is refused when that happens.
-- **ON EXCEPTION** is left out, with a note: the programs are all there.
+- **ON EXCEPTION** of a `CALL` of a program given together is left out, with a note: those programs are all there.
 - **CANCEL** makes a new object. Files of the program are closed before, with
   `closeFiles()`. If the name is in an item it is a `switch`, as for `CALL`.
 - **Nested programs** are inner classes, with one object in the program around

@@ -542,9 +542,14 @@ fn copybooks() {
 fn same_copybook_several_times_hrlhlhcomp02() {
     let twice: &[u8] = b"ADD 1 TO N.\nIF N > 2 DISPLAY 'BIG ' N ELSE DISPLAY 'SMALL ' N END-IF.\n";
     let step: &[u8] = b"MOVE :X: TO N.\nDISPLAY 'STEP ' N.\n";
-    let procedure = "COPY TWICE.\nCOPY TWICE.\nCOPY STEP REPLACING ==:X:== BY ==5==.\nCOPY STEP REPLACING ==:X:== BY ==1==.\nCOPY TWICE.\nSTOP RUN.";
-    let source = source("COPIES", "01 N PIC 9 VALUE 0.", procedure);
-    common::with_source_files("copies", "UTF-8", cobaltite_parser::SourceFormat::FREE, &[("TWICE.cpy", twice), ("STEP.cpy", step)], || {
+    // One copied by another, and a loop which the IR knows by where it is.
+    let inner: &[u8] = b"DISPLAY 'INNER ' N.\n";
+    let outer: &[u8] = b"COPY INNER.\nPERFORM VARYING I FROM 1 BY 1 UNTIL I > 2 ADD 1 TO N DISPLAY 'I ' I ' ' N END-PERFORM.\nCOPY INNER.\n";
+    let procedure = "COPY TWICE.\nCOPY TWICE.\nCOPY STEP REPLACING ==:X:== BY ==5==.\nCOPY STEP REPLACING ==:X:== BY ==1==.\nCOPY TWICE.\n\
+                     COPY OUTER.\nMOVE 0 TO N.\nCOPY OUTER.\nSTOP RUN.";
+    let source = source("COPIES", "01 N PIC 9 VALUE 0.\n01 I PIC 9.", procedure);
+    let books = [("TWICE.cpy", twice), ("STEP.cpy", step), ("INNER.cpy", inner), ("OUTER.cpy", outer)];
+    common::with_source_files("copies", "UTF-8", cobaltite_parser::SourceFormat::FREE, &books, || {
         check_all("copies", &[source]);
     });
 }
