@@ -2899,3 +2899,31 @@ No Pro\*COBOL page says in which bytes ORASFNMC holds the file name. Cobaltite t
 - **What the Guide says.** "This string field holds the filename. At most, the first 70 characters are stored." and ORASFNML "holds the length of the filename stored in ORASFNMC" (Programmer's Guide 19, E96466-02, 8.4.5.9, 8-23); PIC X(70) in Figure 8-3 (8-20). Japanese 19 (F16159-02, `error-handling-and-diagnostics.html`): 「先頭から最長70文字分が保存されます」.
 - **Why not NLS_LANG.** The name is that of the precompiled file, which only the generated program has when SQLLIB fills the ORACA; no data of the database is involved, and no page converts the program's own data to NLS_LANG.
 - **Searched without a result.** Programmer's Guide 19 (English PDF and Japanese HTML): "ORASFNM", "filename", "file name", "INAME", "NLS_LANG"; no word on the generated code that holds the name, nor on its encoding.
+
+<a id="ibm-6-5-manuals"></a>
+## IBM Enterprise COBOL 6.5: the manuals and what changed from 6.4 (T0013, 2026-12-23)
+
+Of Enterprise COBOL for z/OS 6.5 (2025), `reference/ibm/` now has the Migration Guide in English (GC27-8715-04, 31 May 2026 update) and the Language Reference in Japanese (© 1991, 2025), both from the Wayback Machine. The English Language Reference (SC27-8713-04) could not be had by a program. The reserved words are the same as in 6.4; three context-sensitive words were added.
+
+- **Where the files came from.** `publibfp.dhe.ibm.com/epubs/pdf/igy6lr50.pdf`, `igy6mg50.pdf` and `igy6pg50.pdf` answer 404 (the names of 6.4 were `igy6lr40` and so on). `www.ibm.com/docs/en/SS6SG3_6.5/pdf/lrmvs.pdf`, `mg.pdf`, `pgmvs.pdf`, `download/cobolv6r5_en.zip` and `Local_build_files/pdfversion.html` answer curl with an "IBM notice" page (HTTP 403). The IBM Support page "Enterprise COBOL for z/OS documentation library" (`ibm.com/support/pages/node/611415`) lists these addresses and SC27-8713-04 for the Language Reference.
+- **Wayback Machine, 2026-12-23.** It has `docs/en/SS6SG3_6.5/pdf/mg.pdf` (2026-06-07), `pgmvs.pdf`, `msg.pdf` and `Ent_COBOL_zos_6_5_LPS.pdf`, and of `docs/ja/SS6SG3_6.5/pdf/` the files `lrmvs.pdf` (2026-06-08), `mg.pdf`, `pgmvs.pdf`, `cg.pdf`, `perfguide.pdf` and `msg.pdf`. It has no English `lrmvs.pdf`, under `SS6SG3_6.5` or `SS6SG3_6.5.0`, nor the zip of the documentation. The Japanese `mg.pdf` under 6.5 is the Migration Guide of 6.4 (GC27-8715-03, 2022) and was not kept. The Programming Guide was not fetched.
+- **The summaries of changes stop at 6.4.** The "Summary of changes" of the 6.5 Migration Guide (pp. xvi-xvii) and of the 6.5 Language Reference online (`SS6SG3_6.5/lr/rlsummvs.html`, read with a web fetch) list 6.4 and its PTFs only. What 6.5 added is on the page "What's new in Enterprise COBOL for z/OS 6.5 and COBOL 6.5 with PTFs installed" (`SS6SG3_6.5/new/sum.html`, read with a web fetch).
+
+What 6.5 added to the language, with the pages of the Japanese Language Reference (2025):
+
+- `TYPEDEF` and `TYPE` clauses, user-defined types (p. 65; `TYPEDEF` p. 242, `TYPE` pp. 243-244). `TYPEDEF ... STRONG` and pointers restricted to a type came with PTF PH73209 (September 2026) and are only online.
+- Qualification from the highest level down with `::`, as in `Move space to A::B::C` (pp. 49-50, 69-76), also of index names, as in `Set mytab2::idx1 to 7` (p. 79).
+- `OPTIONAL` after `BY REFERENCE` in `PROCEDURE DIVISION USING` (pp. 267, 269) and the omitted-argument condition `data-name-1 IS [NOT] OMITTED` (p. 291).
+- `COUNT BYTES identifier-11` in `JSON GENERATE` (pp. 379, 383).
+- Two optional arguments of `FUNCTION ULENGTH` (pp. 669-670).
+- VSAMDB files, JSON documents in VSAM (pp. 142-146 and the statements of files).
+- Only online, PTFs after the Japanese edition: the directives `PUSH` and `POP` (PH73031), `MOVE` and comparisons of UTF-8 with numeric items (PH69556).
+- Compiler options, not syntax: `ARCH(15)`, `ARCH(10)` removed, `ARCH(11)` the default; the same for `TUNE` (Migration Guide p. 187); `SMARTBIN(NAMES|NONAMES)`; `ADATA(EMBEDDED|SEPARATE)` (PH70635); `TERM(SOURCELINE)` (PH72005). `cjbuild` no longer prefixes "LIB" to a DLL written to a data set (Migration Guide p. 189).
+
+Reserved words, 6.4 against 6.5:
+
+- **The table of reserved words did not change.** The 61 potential reserved words and the 52 standard-only words of the 6.4 Language Reference (SC27-8713-03, Table 83, pp. 761-778) are the same as on the 6.5 page "Reserved words" (read with a web fetch). In the Japanese 6.5 Language Reference (pp. 773-787) the rows read have the same columns; the 49 rows whose word was printed in a font that pdftotext does not read without the CMap are as many as the words of 6.4 it lacks.
+- **`TYPEDEF` stays a potential reserved word** in 6.5, though 6.5 has the clause: Japanese Language Reference p. 786, the page online, and the Migration Guide, where `TYPEDEF` and `::` are RFD, "reserved for future development" (Appendix B, pp. 295 and 298). `TYPE`, `OPTIONAL` and `OMITTED` were reserved in 6.4 already. `STRONG` is not in the table.
+- **Context-sensitive words.** 6.4 (Table 84, p. 779) has 18. The Japanese 6.5 edition (p. 788) adds `IGNORING` (`JSON PARSE`); the page online adds `CODEPAGE` (`ENCODING` phrase) and `STRONG` (`TYPEDEF` clause) too. `CODEPAGE` and `IGNORING` are in the syntax of the 6.4 edition already, without being listed.
+
+Searched without a result: the English 6.5 Language Reference at the addresses above and in the Wayback Machine under the locales en, de, zh, es, it, ko, pt-br and zh-tw (for fr the archive was offline).
