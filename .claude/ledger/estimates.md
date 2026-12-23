@@ -230,7 +230,7 @@ Batch 198 (8 tasks) green on the first run in 8 min of EC2: 207 binaries, 2486 p
 | T0202 | procobol | 1.5 | 47 | 0.52 | one round, 6 bugs |
 | T0210 | runtime | 1.0 | 28 | 0.47 | first cut only (65%); rest in T0212 |
 | T0189 | research | 1.0 | 29 | 0.48 | |
-| T0190 | research | 1.0 | 40 | 0.67 | conflict unresolved, moot for downstream |
+| T0190 | research | 1.0 | 40 | 0.67 | conflict unresolved, moot for user |
 | T0191 | research | 1.0 | 13 | 0.22 | |
 | T0195 | research | 0.5 | 12 | 0.40 | |
 | T0201 | research | 1.0 | 13 | 0.22 | |

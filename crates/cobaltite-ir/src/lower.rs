@@ -188,6 +188,8 @@ pub(crate) struct Lowerer<'a> {
     /// The entries of the SCREEN SECTION.
     pub screens: Vec<crate::screens::Entry>,
     pub cursors: Vec<Cursor>,
+    /// The DECLARE of each of `cursors`, by its index, for the codes of its query which OPEN sends.
+    pub(crate) declarations: Vec<Rc<Tree>>,
     /// The statements which DECLARE STATEMENT puts at a database: the name, AT, and whether
     /// it is in this program.
     pub statements_at: Vec<(String, Rc<Tree>, bool)>,
@@ -431,6 +433,7 @@ fn program<'a>(
         procedures: p.procedures.iter().map(|x| x.name.clone()).collect(),
         screens: Vec::new(),
         cursors: Vec::new(),
+        declarations: Vec::new(),
         statements_at: Vec::new(),
         sql_vars: HashMap::new(),
         arraylens: HashMap::new(),
@@ -2236,7 +2239,7 @@ impl<'a> Lowerer<'a> {
     /// The characters of the tokens of `node` which the reader recorded the codes of, in order, from
     /// files read in `encoding`: each character (`None` where the reader did not know its own bytes)
     /// and its bytes (empty then).
-    fn recorded_codes(&self, node: &Tree, encoding: &str) -> Vec<(Option<char>, Box<[u8]>)> {
+    pub(crate) fn recorded_codes(&self, node: &Tree, encoding: &str) -> Vec<(Option<char>, Box<[u8]>)> {
         let same = |e: Option<&str>| {
             let normal = |e: &str| e.trim().to_ascii_lowercase().replace('_', "-");
             e.is_some_and(|e| normal(e) == normal(encoding))

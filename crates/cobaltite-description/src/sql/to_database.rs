@@ -3,7 +3,9 @@
 //! for each FETCH the rows which it fetched.
 
 use super::interpreted::Answers;
-use super::database::{bound, state_of_ora, Answered, Bind, BindKind, Bound, Database, Failed, LobInto, LobKind, LobOp, LobType, Returning, Scroll, TableKind};
+use super::database::{Answered, Failed};
+
+use super::database::{bound, state_of_ora, Bind, BindKind, Bound, Chars, Database, Described, LobDone, LobInto, LobKind, LobOp, LobType, Returning, Scroll, TableKind, Texts};
 use super::*;
 use crate::ItemName;
 
@@ -12,7 +14,7 @@ const SELECTED: &str = "SELECT INTO";
 
 impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// What the database of `[database]` gives to a statement.
-    pub(super) fn from_database(&mut self, s: &Sql<M::Place>, other: Option<&str>, values: &[(String, Option<String>)]) -> Done<Answer> {
+    pub(super) fn from_database(&mut self, s: &Sql<M::Place>, other: Option<&str>, codes: &Codes, values: &[(String, Option<HostSent>)]) -> Done<Answer> {
         let text = short(&s.text);
         let refuse = |why: &str| wrong(format!("not supported with a database yet: {why}: {text}"));
         if s.oracle.is_none() {
@@ -243,6 +245,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if kinds_given.is_some() && block {
             return refuse("a block of PL/SQL with a descriptor or an SQLDA");
         }
+        // The texts go to the database as the bytes of the host variables, in the character set
+        // of NLS_LANG, in which the connection is made (Pro*COBOL Programmer's Guide 12.2, 4-33,
+        // 4-34; GUID-372A5104); characters which an item does not hold in it, as those of PIC N,
+        // are encoded in it (see `HostSent`).
+        let texts = Texts::of(self.description);
+        // What comes back: bytes, with a connection in the character set of NLS_LANG (see `Back`).
+        let back = Back { texts, bytes: self.exact() };
+        let bytes_of = |v: &HostSent| -> Done<Chars> {
+            match &v.bytes {
+                Some(b) => Ok(b.clone()),
+                None => texts.put(&v.text).or_else(|why| wrong(format!("{why}: {text}"))),
+            }
+        };
         let columns: Vec<Vec<Bind>> = if let Some(kinds) = &kinds_given {
             // With FOR n, n values of each item, one after the other (`ansi_values`,
             // `oracle_values`): the n elements of a column, as those of a host table.
@@ -253,8 +268,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             values
                 .chunks(n)
                 .zip(kinds)
-                .map(|(elements, &kind)| elements.iter().map(|(_, v)| Bind { value: v.clone(), kind }).collect())
-                .collect()
+                .map(|(elements, &kind)| elements.iter().map(|(_, v)| Ok(Bind { value: v.as_ref().map(bytes_of).transpose()?, kind })).collect::<Done<Vec<Bind>>>())
+                .collect::<Done<_>>()?
         } else {
             let each = |h: &Host<M::Place>| if table_n.is_some() && h.occurs.is_some() { table_n.expect("it has tables") } else { 1 };
             if hosts.iter().map(|h| each(h)).sum::<usize>() != values.len() {
@@ -272,7 +287,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let mut column = Vec::new();
                     for j in 0..k {
                         let one = if h.occurs.is_some() && table_n.is_some() { h.occurrence(j as u64 + 1) } else { (*h).clone() };
-                        column.push(Bind { value: Some(self.handle_of(&one)?.to_string()), kind });
+                        column.push(Bind { value: Some(Chars::from(self.handle_of(&one)?.to_string())), kind });
                     }
                     columns.push(column);
                     at += k;
@@ -291,9 +306,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         (Some(e), Some(_)) if e.kind.is_raw() => {
                             let one = if k > 1 { h.occurrence(j as u64 + 1) } else { (*h).clone() };
                             let (data, _) = self.external_data(&one, e)?;
-                            Some(data.iter().map(|b| format!("{b:02X}")).collect())
+                            Some(Chars::from(data.iter().map(|b| format!("{b:02X}")).collect::<String>()))
                         }
-                        _ => v.clone(),
+                        _ => v.as_ref().map(bytes_of).transpose()?,
                     };
                     column.push(Bind { value, kind });
                 }
@@ -350,7 +365,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 let value = match &after.value {
                     None => None,
-                    Some(v) => Some(value_of(v, after.is_number()).or_else(wrong)?),
+                    Some(v) => Some(back.value(v, after.is_number()).or_else(wrong)?),
                 };
                 sets.push((item_name(&hosts[i].name), value));
             }
@@ -371,8 +386,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 Some(Named::Literal(name)) => Some(name.to_uppercase()),
                 Some(Named::Host(name)) => {
                     let at = hosts.iter().position(|h| h.name.trim_start_matches(':').eq_ignore_ascii_case(&name));
-                    match at.and_then(|i| binds[i].value.as_deref()) {
-                        Some(v) => Some(v.trim().to_uppercase()),
+                    // The name is the characters of the host variable, as AT of other statements.
+                    match at.and_then(|i| values.get(i)).and_then(|(_, v)| v.as_ref()) {
+                        Some(v) => Some(v.text.trim().to_uppercase()),
                         None => return wrong(format!("the database of AT :{name} is NULL: {text}")),
                     }
                 }
@@ -415,13 +431,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // Bytes which would not reach a database of the character set of the client as they are
         // (GUID-372A5104), now that it is known which database that is.
         self.as_they_are()?;
-        let db = self.session.database.as_mut().expect("it is opened");
+        self.codes_kept(s, codes)?;
+        let db = &mut InText { db: &mut **self.session.database.as_mut().expect("it is opened"), texts, codes: codes.clone() };
         let answered: Answered<Answer> = match &s.action {
             SqlAction::Execute if first == "CONNECT" => {
                 if has("ALTER") {
                     return refuse("ALTER AUTHORIZATION");
                 }
-                let value = |i: usize| binds.get(i).and_then(|b| b.value.clone()).unwrap_or_default();
+                // The user, the password and the database are given to the connection as the
+                // characters of their host variables (`Database::connect`).
+                let value = |i: usize| values.get(i).and_then(|(_, v)| v.as_ref()).map(|v| v.text.clone()).unwrap_or_default();
                 let (user, password) = if has("IDENTIFIED") {
                     (value(0), value(1))
                 } else {
@@ -473,7 +492,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let (count, rows) = match db.returning(&t, &chosen(&at), &returning) {
                         Ok(r) => r,
                         Err(Failed::Database { code, message }) => {
-                            let ending = Ending { code: -code, state: Some(state_of_ora(code).into()), message: Some(message), ..Ending::default() };
+                            let ending = back.ending(code, message);
                             return Ok(Answer::of_database(None, Vec::new(), ending));
                         }
                         Err(Failed::Refused(why)) => return wrong(format!("{why}: {text}")),
@@ -486,9 +505,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             for (v, r) in one.iter().zip(&returning) {
                                 row.push(match (v, r) {
                                     (None, _) => Cell::Null,
-                                    (Some(v), Returning::Number) => Cell::Value(value_of(v, true).or_else(wrong)?),
-                                    (Some(v), Returning::Text) => Cell::Value(value_of(v, false).or_else(wrong)?),
-                                    (Some(v), Returning::Boolean) => Cell::Boolean(v.eq_ignore_ascii_case("TRUE")),
+                                    (Some(v), Returning::Number) => Cell::Value(back.value(v, true).or_else(wrong)?),
+                                    (Some(v), Returning::Text) => Cell::Value(back.value(v, false).or_else(wrong)?),
+                                    (Some(v), Returning::Boolean) => Cell::Boolean(v.ascii().is_some_and(|t| t.eq_ignore_ascii_case("TRUE"))),
                                     (Some(_), Returning::Lob(..)) => Cell::Value(Value::Text(String::new())),
                                 });
                             }
@@ -509,7 +528,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let _ = db.close(SELECTED);
                 let rows = match rows {
                     Ok(rows) => rows,
-                    Err(e) => return finish(Err(e), &text),
+                    Err(e) => return finish(back, Err(e), &text),
                 };
                 match rows.len() {
                     // Without tables: no row is NOT FOUND, which `answered` makes of no rows.
@@ -530,7 +549,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     _ => {
                         for handle in lob_into.iter().flatten().flat_map(|l| &l.handles) {
                             if let Err(e) = db.lob(LobOp::Forget(*handle)) {
-                                return finish(Err(e), &text);
+                                return finish(back, Err(e), &text);
                             }
                         }
                         Ok(Answer::of_database(None, Vec::new(), Ending { code: -2112, state: Some("21000".into()), ..Ending::default() }))
@@ -552,7 +571,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         return wrong(format!("not allowed: host tables with CURRENT OF (Pro*COBOL Programmer's Guide 10.2, 7-5): {text}"));
                     }
                     let first = words(&t).into_iter().next().unwrap_or_default();
-                    return finish(many(&mut **db, &t, &chosen_rows(&at), &first, nothing_found, mode), &text);
+                    return finish(back, many(db, &t, &chosen_rows(&at), &first, nothing_found, mode), &text);
                 }
                 if let Some((from, to, name)) = current_of(&t) {
                     let open = self.session.open.iter().find(|(k, o)| k.0 == source && k.1.eq_ignore_ascii_case(&name) && o.ended_by.is_none());
@@ -561,7 +580,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         return Ok(Answer::of_database(None, Vec::new(), Ending { code: -2118, state: Some("24000".into()), message, ..Ending::default() }));
                     };
                     t = format!("{}ROWID = CHARTOROWID(:{}){}", &t[..from], given.len() + 1, &t[to..]);
-                    given.push(Bind { value: Some(rowid.clone()), kind: BindKind::Text });
+                    given.push(Bind { value: Some(Chars::from(rowid.as_str())), kind: BindKind::Text });
                 }
                 let changes = ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&first);
                 db.execute(&t, &mut given).map(|n| if changes { changed(first, n, nothing_found, mode) } else { done(None) })
@@ -603,11 +622,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 match db.execute_block_answered(&t, &mut given, &mut answers) {
                     Err(e) => Err(e),
                     Ok(_) => {
-                        let sets = table_sets(&places, &given, &hosts)?;
+                        let sets = table_sets(back, &places, &given, &hosts)?;
                         let row = match places.iter().position(Option::is_none).map(|i| &given[i]) {
                             None => None,
                             Some(Bound::One(Bind { value: None, .. })) => Some(vec![vec![Cell::Null]]),
-                            Some(Bound::One(Bind { value: Some(v), kind })) => Some(vec![vec![Cell::Value(value_of(v, *kind == BindKind::Number).or_else(wrong)?)]]),
+                            Some(Bound::One(Bind { value: Some(v), kind })) => Some(vec![vec![Cell::Value(back.value(v, *kind == BindKind::Number).or_else(wrong)?)]]),
                             Some(Bound::Table { .. } | Bound::Cursor(_)) => return refuse("CALL ... INTO which returns a host table"),
                         };
                         // Its cursor variables are open, as `open_variables` takes them, with the
@@ -653,13 +672,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 match db.execute_answered(&t, &mut given, &mut answers) {
                     Err(e) => Err(e),
                     Ok(_) => {
-                        let (at, back): (Vec<usize>, Vec<Bind>) = places.iter().zip(&given).filter_map(|(p, b)| Some(((*p)?, b.clone()))).unzip();
+                        let (at, gave): (Vec<usize>, Vec<Bind>) = places.iter().zip(&given).filter_map(|(p, b)| Some(((*p)?, b.clone()))).unzip();
                         let row = match places.iter().position(Option::is_none).map(|i| &given[i]) {
                             None => None,
                             Some(Bind { value: None, .. }) => Some(vec![vec![Cell::Null]]),
-                            Some(Bind { value: Some(v), kind }) => Some(vec![vec![Cell::Value(value_of(v, *kind == BindKind::Number).or_else(wrong)?)]]),
+                            Some(Bind { value: Some(v), kind }) => Some(vec![vec![Cell::Value(back.value(v, *kind == BindKind::Number).or_else(wrong)?)]]),
                         };
-                        Ok(Answer::of_database(row, sets(&at, &back)?, Ending::default()))
+                        Ok(Answer::of_database(row, sets(&at, &gave)?, Ending::default()))
                     }
                 }
             }
@@ -669,34 +688,34 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let (t, at) = to_bind(other.unwrap_or_default())?;
                 if table_rows.is_some() {
                     let first = words(&t).into_iter().next().unwrap_or_default();
-                    return finish(many(&mut **db, &t, &chosen_rows(&at), &first, nothing_found, mode), &text);
+                    return finish(back, many(db, &t, &chosen_rows(&at), &first, nothing_found, mode), &text);
                 }
                 if repeated_rows.is_some() {
                     // Once for each element (6-13), each time with its elements; all host variables
                     // are tables, as the IR refuses scalars with them (7-10). What a time gives back
                     // goes to its elements. An error stops it there, with the elements of the times
                     // before set, as "processing stops at the row that caused the error" (7-6).
-                    let mut back = Vec::new();
+                    let mut items = Vec::new();
                     let mut ending = Ending::default();
                     for (r, row) in chosen_rows(&at).into_iter().enumerate() {
                         let mut given = row;
                         match db.execute(&t, &mut given) {
                             Ok(_) => {}
                             Err(Failed::Database { code, message }) => {
-                                ending = Ending { code: -code, state: Some(state_of_ora(code).into()), message: Some(message), ..Ending::default() };
+                                ending = back.ending(code, message);
                                 break;
                             }
-                            Err(e) => return finish(Err(e), &text),
+                            Err(e) => return finish(back, Err(e), &text),
                         }
                         for (&i, after) in at.iter().zip(&given) {
                             let value = match &after.value {
                                 None => None,
-                                Some(v) => Some(value_of(v, after.is_number()).or_else(wrong)?),
+                                Some(v) => Some(back.value(v, after.is_number()).or_else(wrong)?),
                             };
-                            back.push((item_name_at(&hosts[i].name, r as u64 + 1), value));
+                            items.push((item_name_at(&hosts[i].name, r as u64 + 1), value));
                         }
                     }
-                    return Ok(Answer::of_database(None, back, ending));
+                    return Ok(Answer::of_database(None, items, ending));
                 }
                 if block_rows.is_some() {
                     // The host variables of USING, one for each bind variable of the block, the
@@ -709,8 +728,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let names = bound(other.unwrap_or_default()).map(|(_, n)| n).unwrap_or_default();
                     let mut answers = Answers::new(self.description, &mut *self.given, names);
                     return match db.execute_block_answered(&t, &mut given, &mut answers) {
-                        Err(e) => finish(Err(e), &text),
-                        Ok(_) => Ok(Answer::of_database(None, table_sets(&places, &given, &hosts)?, Ending::default())),
+                        Err(e) => finish(back, Err(e), &text),
+                        Ok(_) => Ok(Answer::of_database(None, table_sets(back, &places, &given, &hosts)?, Ending::default())),
                     };
                 }
                 let mut given = chosen(&at);
@@ -791,6 +810,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         let k = key.clone().expect("it is a cursor");
                         match rows.first_mut().and_then(Vec::pop) {
                             Some(Cell::Value(Value::Text(rowid))) => self.session.current_rows.insert(k, rowid),
+                            // The ROWID as CHAR data, which is ASCII (SQL Language Reference 23, "ROWID Pseudocolumn").
+                            Some(Cell::Value(Value::Chars(c))) if c.ascii().is_some() => self.session.current_rows.insert(k, String::from_utf8_lossy(&c.0).into_owned()),
                             _ => self.session.current_rows.remove(&k),
                         };
                     }
@@ -821,16 +842,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let (t, _) = bound(other.unwrap_or_default()).or_else(wrong)?;
                 let described = match db.describe(&t) {
                     Ok(d) => d,
-                    Err(e) => return finish(Err(e), &text),
+                    Err(e) => return finish(back, Err(e), &text),
                 };
                 let mut columns = Vec::new();
-                for d in described {
+                for (name, d) in described {
                     // NCHAR and NVARCHAR2 are an Oracle extension of ANSI dynamic SQL ("Support for
                     // object types, NCHAR columns, and LOBs", 10.4; Table 10-5 on 10-13). For the SQLDA
                     // of Method 4 the guides tell SELDVLN in bytes for CHAR only (11-8) and nothing of
                     // national columns (Pro*COBOL Programmer's Guide 10.2, 23 and 26, chapter 11).
                     if d.national && s.describes_oracle.is_some() {
-                        return refuse(&format!("DESCRIBE SELECT LIST of the NCHAR or NVARCHAR2 column {}, of which the guides tell nothing for the SQLDA of Method 4 (Pro*COBOL Programmer's Guide 23, 11-8; NCHAR columns are an extension of ANSI dynamic SQL, 10.4)", d.name));
+                        return refuse(&format!("DESCRIBE SELECT LIST of the NCHAR or NVARCHAR2 column {name}, of which the guides tell nothing for the SQLDA of Method 4 (Pro*COBOL Programmer's Guide 23, 11-8; NCHAR columns are an extension of ANSI dynamic SQL, 10.4)"));
                     }
                     let length = match d.code {
                         // VARCHAR2, CHAR and RAW: the maximum length in bytes (11-6, 10-12), and a
@@ -842,7 +863,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         12 => 7,
                         // LONG, ROWID and LONG RAW: no guide tells their LENGTH or SELDVLN (10-12,
                         // 11-6, 11-7, Table 4-1 on 4-2), nor OCI_ATTR_DATA_SIZE (Table 8-13).
-                        code => return refuse(&format!("DESCRIBE of the column {} of the internal datatype {code}, whose length no guide tells (Pro*COBOL Programmer's Guide 10.2, 10-12, 11-6, 4-2)", d.name)),
+                        code => return refuse(&format!("DESCRIBE of the column {name} of the internal datatype {code}, whose length no guide tells (Pro*COBOL Programmer's Guide 10.2, 10-12, 11-6, 4-2)")),
                     };
                     // OCTET_LENGTH: the length in bytes; for NCHAR and NVARCHAR2 the LENGTH is in
                     // characters (10-12, 10-13).
@@ -870,7 +891,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         character_set: None,
                         national: Some(national),
                     };
-                    columns.push(crate::Column { name: d.name, kind: 0, length: 0, ccsid: None, oracle: Some(oracle) });
+                    columns.push(crate::Column { name, name_chars: back.bytes.then(|| d.name.clone()), kind: 0, length: 0, ccsid: None, oracle: Some(oracle) });
                 }
                 let mut a = Answer::of_database(None, Vec::new(), Ending::default());
                 a.columns = Some(columns);
@@ -891,7 +912,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         };
         // The ROWID of the last row which it changed, which CALL "SQLROWIDGET" gives (4-27).
         let rowid = db.last_rowid();
-        finish(answered.map(|mut a| {
+        finish(back, answered.map(|mut a| {
             a.ending.rowid = rowid;
             a
         }), &text)
@@ -958,6 +979,113 @@ fn sent_kind(code: i32, what: &str) -> Done<BindKind> {
     }
 }
 
+/// The database with the texts of statements as characters, as [`Executing`] has them still:
+/// the text of a statement is encoded with [`Texts`], in the character set in which the
+/// connection is made, with the codes of its characters ([`Sql::codes`], `nls::encode_coded`).
+/// The values of the host variables go as their bytes, and what comes back stays bytes: values,
+/// messages and the names of columns (T0271).
+struct InText<'d> {
+    db: &'d mut dyn Database,
+    texts: Texts,
+    codes: Codes,
+}
+
+impl InText<'_> {
+    /// The bytes of the text of a statement: with the codes which it has for some characters,
+    /// and as [`Texts::put`] gives those of the others.
+    fn chars(&self, text: &str) -> Answered<Chars> {
+        nls::encode_coded(self.texts.0, text, &self.codes, |t| self.texts.put(t).map(|c| c.0)).map(Chars).map_err(Failed::Refused)
+    }
+
+    /// How what this database gives back is taken.
+    fn back(&self) -> Back {
+        Back { texts: self.texts, bytes: self.db.carries_bytes() }
+    }
+
+    /// The failure as the database gave it, with its message as bytes (see [`Back::ending`]).
+    fn failed(&self, f: Failed) -> Failed {
+        f
+    }
+
+    fn connect(&mut self, user: &str, password: &str, using: Option<&str>) -> Answered<()> {
+        self.db.connect(user, password, using).map_err(|f| self.failed(f))
+    }
+
+    fn execute(&mut self, text: &str, binds: &mut [Bind]) -> Answered<u64> {
+        let text = self.chars(text)?;
+        self.db.execute(&text, binds).map_err(|f| self.failed(f))
+    }
+
+    fn execute_answered(&mut self, text: &str, binds: &mut [Bind], answers: &mut dyn cobaltite_plsql::Sql) -> Answered<u64> {
+        let text = self.chars(text)?;
+        self.db.execute_answered(&text, binds, answers).map_err(|f| self.failed(f))
+    }
+
+    fn execute_block_answered(&mut self, text: &str, binds: &mut [Bound], answers: &mut dyn cobaltite_plsql::Sql) -> Answered<u64> {
+        let text = self.chars(text)?;
+        self.db.execute_block_answered(&text, binds, answers).map_err(|f| self.failed(f))
+    }
+
+    fn execute_many(&mut self, text: &str, rows: &[Vec<Bind>]) -> (u64, Answered<()>) {
+        let text = match self.chars(text) {
+            Ok(text) => text,
+            Err(e) => return (0, Err(e)),
+        };
+        let (n, done) = self.db.execute_many(&text, rows);
+        (n, done.map_err(|f| self.failed(f)))
+    }
+
+    fn returning(&mut self, text: &str, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<Chars>>>)> {
+        let text = self.chars(text)?;
+        self.db.returning(&text, binds, into).map_err(|f| self.failed(f))
+    }
+
+    fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool, locators: &[bool]) -> Answered<()> {
+        let text = self.chars(text)?;
+        self.db.open(cursor, &text, binds, scrollable, locators).map_err(|f| self.failed(f))
+    }
+
+    /// The columns, each with its name as it is shown (its bytes stay in [`Described::name`]).
+    fn describe(&mut self, text: &str) -> Answered<Vec<(String, Described)>> {
+        let text = self.chars(text)?;
+        let described = self.db.describe(&text).map_err(|f| self.failed(f))?;
+        Ok(described.into_iter().map(|d| (self.texts.shown(&d.name), d)).collect())
+    }
+
+    fn scroll(&mut self, cursor: &str, to: Scroll, into: &[Option<LobInto>]) -> Answered<Option<(Vec<Cell>, u64)>> {
+        self.db.scroll(cursor, to, into).map_err(|f| self.failed(f))
+    }
+
+    fn fetch(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> Answered<Vec<Vec<Cell>>> {
+        self.db.fetch(cursor, n, into).map_err(|f| self.failed(f))
+    }
+
+    fn close(&mut self, cursor: &str) -> Answered<()> {
+        self.db.close(cursor).map_err(|f| self.failed(f))
+    }
+
+    fn commit(&mut self) -> Answered<()> {
+        self.db.commit().map_err(|f| self.failed(f))
+    }
+
+    fn rollback(&mut self) -> Answered<()> {
+        self.db.rollback().map_err(|f| self.failed(f))
+    }
+
+    fn disconnect(&mut self) -> Answered<()> {
+        self.db.disconnect().map_err(|f| self.failed(f))
+    }
+
+    /// A statement of LOBs without texts, as forgetting a locator.
+    fn lob(&mut self, op: LobOp) -> Answered<LobDone> {
+        self.db.lob(op).map_err(|f| self.failed(f))
+    }
+
+    fn last_rowid(&self) -> Option<String> {
+        self.db.last_rowid()
+    }
+}
+
 /// The name of the cursor of the database of the cursor variable of a handle, which is unique in
 /// the run (see [`Database`]).
 pub(super) fn variable_cursor(handle: u64) -> String {
@@ -989,12 +1117,12 @@ fn without_for(text: &str) -> &str {
 
 /// What the database gave, as an answer: an error of the database is its SQLCODE, SQLSTATE and
 /// message; one which is not supported stops the run.
-fn finish(answered: Answered<Answer>, text: &str) -> Done<Answer> {
+fn finish(back: Back, answered: Answered<Answer>, text: &str) -> Done<Answer> {
     match answered {
         Ok(a) => Ok(a),
         Err(Failed::Refused(why)) => wrong(format!("{why}: {text}")),
         Err(Failed::Database { code, message }) => {
-            let ending = Ending { code: -code, state: Some(state_of_ora(code).into()), message: Some(message), ..Ending::default() };
+            let ending = back.ending(code, message);
             Ok(Answer::of_database(None, Vec::new(), ending))
         }
     }
@@ -1016,12 +1144,12 @@ fn fewer_rows(n: usize, most: usize) -> String {
 /// Programmer's Guide 10.2, 7-9 to 7-12): SQLERRD(3) has the rows which it processed, also those
 /// before the row which stopped it with an error, as "Processing stops at the row that caused the
 /// error, so SQLERRD(3) gives the number of rows processed successfully" (7-6).
-fn many(db: &mut dyn Database, t: &str, rows: &[Vec<Bind>], first: &str, not_found: i32, mode: Option<Mode>) -> Answered<Answer> {
+fn many(db: &mut InText<'_>, t: &str, rows: &[Vec<Bind>], first: &str, not_found: i32, mode: Option<Mode>) -> Answered<Answer> {
     let (n, done) = db.execute_many(t, rows);
     match done {
         Ok(()) => Ok(changed(first, n, not_found, mode)),
         Err(Failed::Database { code, message }) => {
-            let ending = Ending { code: -code, state: Some(state_of_ora(code).into()), message: Some(message), rows: i32::try_from(n).ok(), ..Ending::default() };
+            let ending = Ending { rows: i32::try_from(n).ok(), ..db.back().ending(code, message) };
             Ok(Answer::of_database(None, Vec::new(), ending))
         }
         Err(e) => Err(e),
@@ -1061,7 +1189,7 @@ fn item_name_at(host: &str, n: u64) -> ItemName {
 /// scalar, and for a host table an item for each element which its PL/SQL table has after the
 /// block, as `"EMP-NAME(1)"`. A host table of the block which is not bound to a parameter keeps
 /// its elements, as none comes back.
-fn table_sets<P>(places: &[Option<usize>], given: &[Bound], hosts: &[&Host<P>]) -> Done<Vec<(ItemName, Option<Value>)>> {
+fn table_sets<P>(back: Back, places: &[Option<usize>], given: &[Bound], hosts: &[&Host<P>]) -> Done<Vec<(ItemName, Option<Value>)>> {
     let mut sets = Vec::new();
     for (p, b) in places.iter().zip(given) {
         let Some(i) = p else { continue };
@@ -1072,7 +1200,7 @@ fn table_sets<P>(places: &[Option<usize>], given: &[Bound], hosts: &[&Host<P>]) 
             Bound::One(b) => {
                 let value = match &b.value {
                     None => None,
-                    Some(v) => Some(value_of(v, b.is_number()).or_else(wrong)?),
+                    Some(v) => Some(back.value(v, b.is_number()).or_else(wrong)?),
                 };
                 sets.push((item_name(host), value));
             }
@@ -1080,7 +1208,7 @@ fn table_sets<P>(places: &[Option<usize>], given: &[Bound], hosts: &[&Host<P>]) 
                 for (j, e) in elements.iter().enumerate() {
                     let value = match e {
                         None => None,
-                        Some(v) => Some(value_of(v, *kind == TableKind::Number).or_else(wrong)?),
+                        Some(v) => Some(back.value(v, *kind == TableKind::Number).or_else(wrong)?),
                     };
                     sets.push((item_name_at(host, j as u64 + 1), value));
                 }
@@ -1090,11 +1218,43 @@ fn table_sets<P>(places: &[Option<usize>], given: &[Bound], hosts: &[&Host<P>]) 
     Ok(sets)
 }
 
-fn value_of(text: &str, number: bool) -> Result<Value, String> {
-    if !number {
-        return Ok(Value::Text(text.to_string()));
+/// How what the database gives back is taken (T0271 S2b). With a connection in the character set
+/// of NLS_LANG (`bytes`, `Executing::exact`) a text is its bytes (`Value::Chars`), which go into a
+/// host variable as they are, and so is the message of an error (Pro*COBOL Programmer's Guide
+/// 12.2, 4-33; 10.2, 8-9). Otherwise, with a connection in UTF-8 (no NLS_LANG, or one which is not
+/// supported) or the interpreter of PL/SQL, whose texts are characters, a text is its characters,
+/// decoded strictly from the bytes of `texts`, which the program takes as it takes its own: one
+/// which is not ASCII is refused without NLS_LANG, and with the interpreter what would not come
+/// back as the same bytes is refused (`Executing::host_bytes`, `Executing::fetched_text`).
+#[derive(Clone, Copy)]
+struct Back {
+    texts: Texts,
+    bytes: bool,
+}
+
+impl Back {
+    /// What a bind variable got back, as a value; a number is ASCII.
+    fn value(self, chars: &Chars, number: bool) -> Result<Value, String> {
+        match (number, chars.ascii()) {
+            (false, _) if self.bytes => Ok(Value::Chars(chars.clone())),
+            (false, _) => self.texts.received(chars).map(Value::Text),
+            (true, Some(t)) => super::database::oracle_number(t).map(Value::Number).ok_or_else(|| format!("the number {t} which a block of PL/SQL gave back is no NUMBER of Oracle (SQL Language Reference 23, 2-12)")),
+            (true, None) => Err(format!("the number {chars:?} which a block of PL/SQL gave back is no NUMBER of Oracle (SQL Language Reference 23, 2-12)")),
+        }
     }
-    super::database::oracle_number(text).map(Value::Number).ok_or_else(|| format!("the number {text} which a block of PL/SQL gave back is no NUMBER of Oracle (SQL Language Reference 23, 2-12)"))
+
+    /// An error of the database: its SQLCODE, SQLSTATE, and its message as it is shown, and as
+    /// its bytes, which SQLERRMC and CALL "SQLGLM" then get as they are; without them the message
+    /// is encoded as a text of the program (`message_start_in`).
+    fn ending(self, code: i32, message: Chars) -> Ending {
+        Ending {
+            code: -code,
+            state: Some(state_of_ora(code).into()),
+            message: Some(self.texts.message(&message)),
+            message_chars: self.bytes.then_some(message),
+            ..Ending::default()
+        }
+    }
 }
 
 /// The words of a text outside quotes, with where each is and how deep in parentheses, and

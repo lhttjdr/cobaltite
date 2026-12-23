@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 
 use cobaltite_copybooks::Precompiler;
-use cobaltite_interp::description::sql::database::{self, Bind, BindKind, Database, Failed as DbFailed};
+use cobaltite_interp::description::sql::database::{self, Bind, BindKind, Database, Failed as DbFailed, Texts};
 use cobaltite_interp::description::{Cell, Description, Value};
 use cobaltite_lint::{DbColumn, Schema};
 
@@ -14,13 +14,15 @@ use crate::Options;
 
 pub struct Oracle {
     db: Box<dyn Database>,
+    /// The texts for the database, in the character set of NLS_LANG of the description.
+    texts: Texts,
     cache: HashMap<String, Vec<DbColumn>>,
     next: u64,
 }
 
-fn why(e: DbFailed) -> String {
+fn why(texts: Texts, e: DbFailed) -> String {
     match e {
-        DbFailed::Database { message, .. } => message,
+        DbFailed::Database { message, .. } => texts.message(&message),
         DbFailed::Refused(s) => s,
     }
 }
@@ -51,8 +53,9 @@ pub fn open(o: &Options) -> Result<Option<Box<dyn Schema>>, Failed> {
         }
     };
     let mut db = database::open(&desc).map_err(|e| Failed(format!("{}: the database: {e}", path.display()), 3))?;
-    db.connect(&user, &password, None).map_err(|e| Failed(format!("{}: the database of [database]: {}", path.display(), why(e)), 3))?;
-    Ok(Some(Box::new(Oracle { db, cache: HashMap::new(), next: 0 })))
+    let texts = Texts::of(&desc);
+    db.connect(&user, &password, None).map_err(|e| Failed(format!("{}: the database of [database]: {}", path.display(), why(texts, e)), 3))?;
+    Ok(Some(Box::new(Oracle { db, texts, cache: HashMap::new(), next: 0 })))
 }
 
 impl Schema for Oracle {
@@ -62,11 +65,13 @@ impl Schema for Oracle {
             return Ok(cols.clone());
         }
         let query = "SELECT COLUMN_NAME, DATA_TYPE, TO_CHAR(CHAR_LENGTH), TO_CHAR(DATA_LENGTH) FROM ALL_TAB_COLUMNS WHERE TABLE_NAME = :1 AND OWNER = USER ORDER BY COLUMN_ID";
-        let binds = [Bind { value: Some(key.clone()), kind: BindKind::Text }];
+        let binds = [Bind { value: Some(self.texts.put(&key)?), kind: BindKind::Text }];
+        let texts = self.texts;
+        let why = |e| why(texts, e);
         self.next += 1;
         let cursor = format!("cobaltite-lint-columns-{}", self.next);
         let locators = [false, false, false, false];
-        self.db.open(&cursor, query, &binds, false, &locators).map_err(why)?;
+        self.db.open(&cursor, &query.into(), &binds, false, &locators).map_err(why)?;
         let mut rows = Vec::new();
         loop {
             let fetched = self.db.fetch(&cursor, 1000, &[]).map_err(why)?;
@@ -76,9 +81,12 @@ impl Schema for Oracle {
             rows.extend(fetched);
         }
         let _ = self.db.close(&cursor);
+        let texts = self.texts;
         let text = |c: &Cell| -> String {
             match c {
                 Cell::Value(Value::Text(t)) => t.clone(),
+                // CHAR data in the bytes of the character set of the connection.
+                Cell::Value(Value::Chars(chars)) => texts.shown(chars),
                 _ => String::new(),
             }
         };

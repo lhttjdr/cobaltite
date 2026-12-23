@@ -2662,6 +2662,27 @@ ODPI-C 可以原样传递宿主变量的字节：连接以 NLS_LANG 的字符集
 - JDBC Developer's Guide 19，4.4.3 “Class oracle.sql.CHAR”（GUID-CFA6BCB6）：“All Oracle JDBC drivers handle all character data in the Java UCS2 character set. Using the oracle.sql.CHAR does not prevent conversions between the database character set and UCS2 character set”；GUID-98B72A83：“oracle.sql.CHAR is not an exact representation of the data in Oracle format. oracle.sql.CHAR is constructed from java.lang.String”。第 19 章 “Globalization Support”：NLS_LANG “has no effect”。因此 JDBC 拿不到 CHAR 数据在数据库中的字节；只有转换为 RAW 的 SQL（UTL_RAW）可以，但那会改变语句。
 - 测试用的 JA16SJIS 数据库：gvenzl/oracle-free（`tools/oracle-db.sh` 使用的镜像）的数据库是预先建好的，没有设置字符集的选项（其 README 中没有）。oracle/docker-images 的 `OracleDatabase/SingleInstance/dockerfiles/23.26.0/Containerfile.free` 从 download.oracle.com 的 RPM 构建 Oracle Free，其 `createDB.sh` 在 `oracle-free-26ai configure` 建库之前把 `ORACLE_CHARACTERSET`（默认 AL32UTF8）写入 `oracle-free-26ai.conf` 的 `CHARSET`。因此首次启动该镜像时加 `-e ORACLE_CHARACTERSET=JA16SJIS` 即可得到 JA16SJIS 数据库。2026-12-23（T0253）已试过：`tools/oracle-db.sh` 在 `COBALTITE_ORACLE_CHARSET=JA16SJIS` 时用提交 e8be1c6e0738 和 RPM 23.26.4（`--build-arg INSTALL_FILE_1`）构建镜像，NLS_DATABASE_PARAMETERS 中的 NLS_CHARACTERSET 是 JA16SJIS；tests/oracle-sjis 对它运行。
 
+<a id="plane16-ja16sjis"></a>
+
+## Pro\*COBOL：JA16SJIS 没有的字符（T0289，2026-12-23）
+
+Oracle 把 JA16SJIS 没有的字符（包括私用平面 15 和 16 的字符）转换为替代字符 X'8148'。Cobaltite 的表也这样做，因此不再为这些平面保留拒绝。
+
+- 先查阅：Database Globalization Support Guide 19 和 23 没有给出 JA16SJIS 的对应表（Table A-4 只列出字符集名），也没有说明补充字符如何转换到它。
+- 在 Oracle AI Database 26ai Free 23.26.4（gvenzl/oracle-free:23-slim，AL32UTF8，NCHAR 为 AL16UTF16）上实测，2026-12-23：
+
+| 字符 | `UTL_I18N.STRING_TO_RAW(UNISTR(..), 'JA16SJIS')` | `CONVERT(TO_CHAR(..), 'JA16SJIS', 'AL32UTF8')` |
+| --- | --- | --- |
+| U+100041（平面 16） | 8148 | 81,48 |
+| U+F0000（平面 15） | 8148 | |
+| U+1F600（表情符号） | 8148 | |
+| U+0E01（泰文，BMP） | 8148 | |
+| U+3042（对照） | 82A0 | |
+| U+E000（BMP 私用区） | F040 | |
+
+- 平面 16 字符的 `TO_CHAR` 也得到 X'8148'，所以从 AL16UTF16 经数据库字符集的转换结果相同。
+- 测试：`characters_which_ja16sjis_does_not_have_are_x8148_guid_372a5104`（sql/oracle.rs）通过 JA16SJIS 的连接重复这一测量，并与 Cobaltite 的表比较。
+
 <a id="two-code-characters"></a>
 
 ## Micro Focus 和 IBM：名字、REPLACING 和字面量中有两个编码的同一字符（T0281，2026-12-23）
@@ -2704,3 +2725,18 @@ GnuCOBOL 接受 `NULL` 作为 `CALL` 的实参（`-std=cobol85` 和 `xopen` 除�
 - ANSI X3.23-1985，4.2.2.2.3（IV-10）：表意常量是 ZERO、SPACE、HIGH-VALUE、LOW-VALUE、QUOTE 和 ALL literal（以及符号字符），没有 NULL。
 - GnuCOBOL 3.2，2026-12-23 用 cobc 对同一程序的更多实测：`-std=mvs`、`gcos`、`cobol2002`、`bs2000`、`acu`、`realia` 和 `mf-strict`：空地址（`NONE ABCD`；`acu` 和 `realia` 用 `DISPLAY ... UPON SYSOUT`，因为它们的 `DISPLAY` 会打开终端）。`-std=cobol85` 和 `xopen`："'NULL' is not defined, but is a reserved word in another dialect"。`-std=ibm-strict`：`USING NULL R` 传递空地址，`BY CONTENT NULL` 报 "syntax error, unexpected Identifier, expecting CONTENT or REFERENCE or VALUE"，与 IBM 的页面一致；Cobaltite 没有 `ibm-strict` 的规则。
 - `compile --dialect gc` 曾拒绝 `01 MY-ROWID SQL-ROWID.`（"not supported: 01 MY-ROWID SQL-ROWID."）：在 GnuCOBOL 中每个没有 VALUE 的数据项都有初始值，而 Pro\*COBOL 的句柄是指针数据项，却被送去用 SPACE 或 ZERO 清空，指针不能接受这些值，而不是像指针那样初始为空。这是 Cobaltite 的缺陷，已在 crates/cobaltite-ir/src/lower.rs 中修复（`is_sql_handle`）；手册没有给这些数据项 VALUE（G 10.2，4-12，E-7）。
+
+<a id="bms-namel-dbcs"></a>
+## CICS BMS：含 DBCS 字符的字段的 NAMEL（T0295，2026-12-23）
+
+NAMEL，即输入字段的长度子字段，在这里按字节计数，DBCS 字符的字段也一样。这是从 LENGTH 和 GINIT 推断的：没有页面给出 DBCS 字段中长度子字段的单位（Guide 说 “characters”，但没有区分），而给出字段单位的页面都按字节计数。
+
+- CICS TS 5.3 Application Programming Reference（SC34-7402-00），DFHMDF 的 `LENGTH`：“specifies the length (1-256 bytes) of the field”（第 940 页）；`GINIT`：“the length must be even and is the number of bytes in the string (that is, not the number of DBCS characters)”（第 939 页）；`SOSI`：SO 和 SI “both occupy a single screen position”（第 944 页）。
+- CICS TS 5.3 Application Programming Guide（SC34-7401-00），“Formatted screen input”：“The length subfield tells how many characters were sent. A 3270 terminal sends only non-null characters”（第 817 页）。它没有谈到 DBCS 字段；输入子字段是 `LENGTH` 字节的字段。
+- Enterprise Developer 11.0（日文），BMS 画面设计器的消息 CASXB0012E：“When PS=8, LENGTH= must be even”（`reference/micro-focus/enterprise-developer-11.0-ja/CASXB0000-CASXB0019-JUMP-OFF.html`）：纯 DBCS 字符的字段，其长度按字节计。
+
+搜索而无结果：
+
+- 在 SC34-7402-00 和 SC34-7401-00 中搜索 DBCS、double-byte、SOSI、PS 和 “length subfield”：没有关于 DBCS 字段中 L 子字段单位的内容。
+- CICS/MVS 2.1.2 Application Programmer's Reference（SC33-0512-1，1991）中搜索 DBCS、SOSI 和 “length field”：只有 SOSI 操作数。
+- 在 `reference/micro-focus/**` 中搜索含 DBCS、SOSI 或 PS=8 的 DFHMDF 页面（含 DFHMDF 的 31 页）：只有画面设计器的 DBCS 属性页（GUID-74BC8833、GUID-76F77551）、终端类型的 SOSI（HRMTRHCSDS08）和 CASXB 消息。

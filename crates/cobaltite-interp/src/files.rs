@@ -98,7 +98,7 @@ impl<'a> Machine<'a> {
     pub(crate) fn feed(&mut self, id: FileId) -> Result1<()> {
         let i = self.home_at(id);
         let line = match cobaltite_runtime::configuration::FirstInput::is_on() {
-            true => Some(self.changed.line(self.all_arguments()?)),
+            true => Some(self.changed.line(&self.all_arguments()?)),
             false => None,
         };
         self.files[i].connection.opened.feed_first(&mut *self.input, &mut self.first_input, i, line.as_deref()).map_err(Problem::Text)

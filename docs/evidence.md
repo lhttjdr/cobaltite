@@ -2681,6 +2681,27 @@ ODPI-C can pass the bytes of host variables as they are: a connection takes the 
 - JDBC Developer's Guide 19, 4.4.3 "Class oracle.sql.CHAR" (GUID-CFA6BCB6): "All Oracle JDBC drivers handle all character data in the Java UCS2 character set. Using the oracle.sql.CHAR does not prevent conversions between the database character set and UCS2 character set"; GUID-98B72A83: "oracle.sql.CHAR is not an exact representation of the data in Oracle format. oracle.sql.CHAR is constructed from java.lang.String". Chapter 19 "Globalization Support": NLS_LANG "has no effect". So JDBC gives no bytes of the database for CHAR data; only SQL which casts to RAW (UTL_RAW) would, and that changes the statement.
 - A JA16SJIS database for the tests: gvenzl/oracle-free (the image of `tools/oracle-db.sh`) has a database made in advance and no setting of its character set (its README has none). oracle/docker-images, `OracleDatabase/SingleInstance/dockerfiles/23.26.0/Containerfile.free`, builds Oracle Free from the RPM of download.oracle.com, and its `createDB.sh` puts `ORACLE_CHARACTERSET` (default AL32UTF8) into `CHARSET` of `oracle-free-26ai.conf` before `oracle-free-26ai configure` makes the database. So `-e ORACLE_CHARACTERSET=JA16SJIS` on the first start of that image gives one. Tried on 2026-12-23 (T0253): `tools/oracle-db.sh` with `COBALTITE_ORACLE_CHARSET=JA16SJIS` builds it from commit e8be1c6e0738 with the RPM 23.26.4 (`--build-arg INSTALL_FILE_1`), and NLS_DATABASE_PARAMETERS then has NLS_CHARACTERSET JA16SJIS; tests/oracle-sjis runs against it.
 
+<a id="plane16-ja16sjis"></a>
+
+## Pro\*COBOL: characters which JA16SJIS does not have (T0289, 2026-12-23)
+
+Oracle converts a character which JA16SJIS does not have, also one of the private use planes 15 and 16, to the replacement character X'8148'. Cobaltite's table does the same, so no refusal is kept for these planes.
+
+- Searched first: the Database Globalization Support Guide 19 and 23 give no mapping of JA16SJIS (Table A-4 only names the set), and no conversion of supplementary characters to it.
+- Measured on Oracle AI Database 26ai Free 23.26.4 (gvenzl/oracle-free:23-slim, AL32UTF8, NCHAR AL16UTF16), 2026-12-23:
+
+| Character | `UTL_I18N.STRING_TO_RAW(UNISTR(..), 'JA16SJIS')` | `CONVERT(TO_CHAR(..), 'JA16SJIS', 'AL32UTF8')` |
+| --- | --- | --- |
+| U+100041 (plane 16) | 8148 | 81,48 |
+| U+F0000 (plane 15) | 8148 | |
+| U+1F600 (emoji) | 8148 | |
+| U+0E01 (Thai, BMP) | 8148 | |
+| U+3042 (control) | 82A0 | |
+| U+E000 (BMP private use) | F040 | |
+
+- `TO_CHAR` of the plane-16 character gives X'8148' too, so the conversion from AL16UTF16 through the database set gives the same.
+- Test: `characters_which_ja16sjis_does_not_have_are_x8148_guid_372a5104` (sql/oracle.rs) repeats this through the connection in JA16SJIS and checks Cobaltite's table against it.
+
 <a id="two-code-characters"></a>
 
 ## Micro Focus and IBM: one character with two codes in names, REPLACING and literals (T0281, 2026-12-23)
@@ -2723,3 +2744,18 @@ GnuCOBOL takes `NULL` as an argument of `CALL`, except with `-std=cobol85` and `
 - ANSI X3.23-1985, 4.2.2.2.3 (IV-10): the figurative constants are ZERO, SPACE, HIGH-VALUE, LOW-VALUE, QUOTE and ALL literal (and symbolic characters); there is no NULL.
 - GnuCOBOL 3.2, more runs of the same program with cobc on 2026-12-23: `-std=mvs`, `gcos`, `cobol2002`, `bs2000`, `acu`, `realia` and `mf-strict`: the null address (`NONE ABCD`, for `acu` and `realia` with `DISPLAY ... UPON SYSOUT`, as their `DISPLAY` opens the terminal). `-std=cobol85` and `xopen`: "'NULL' is not defined, but is a reserved word in another dialect". `-std=ibm-strict`: `USING NULL R` passes the null address, `BY CONTENT NULL` is "syntax error, unexpected Identifier, expecting CONTENT or REFERENCE or VALUE", as IBM's page has it; Cobaltite has no rules for `ibm-strict`.
 - `compile --dialect gc` refused `01 MY-ROWID SQL-ROWID.` ("not supported: 01 MY-ROWID SQL-ROWID."): with GnuCOBOL each item without a VALUE gets a first value, and the handles of Pro\*COBOL, which are pointer items, went to the clearing with SPACE or ZERO, which a pointer cannot take, instead of starting null as pointers do. A defect of Cobaltite, fixed in crates/cobaltite-ir/src/lower.rs (`is_sql_handle`); the guide gives these items no VALUE (G 10.2, 4-12, E-7).
+
+<a id="bms-namel-dbcs"></a>
+## CICS BMS: NAMEL of a field with DBCS characters (T0295, 2026-12-23)
+
+NAMEL, the length subfield of an input field, counts bytes here, also in a field of DBCS characters. This is inferred from LENGTH and GINIT: no page gives the unit of the length subfield in a DBCS field (the Guide speaks of "characters" without one), and every page that gives a unit for the field counts bytes.
+
+- CICS TS 5.3 Application Programming Reference (SC34-7402-00), DFHMDF `LENGTH`: "specifies the length (1-256 bytes) of the field" (p. 940); `GINIT`: "the length must be even and is the number of bytes in the string (that is, not the number of DBCS characters)" (p. 939); `SOSI`: SO and SI "both occupy a single screen position" (p. 944).
+- CICS TS 5.3 Application Programming Guide (SC34-7401-00), "Formatted screen input": "The length subfield tells how many characters were sent. A 3270 terminal sends only non-null characters" (p. 817). It does not speak of DBCS fields; the input subfield is the field of `LENGTH` bytes.
+- Enterprise Developer 11.0 (Japanese), BMS painter messages, CASXB0012E: "When PS=8, LENGTH= must be even" (`reference/micro-focus/enterprise-developer-11.0-ja/CASXB0000-CASXB0019-JUMP-OFF.html`): a field of pure DBCS characters has its length in bytes.
+
+Searched without result:
+
+- SC34-7402-00 and SC34-7401-00 for DBCS, double-byte, SOSI, PS and "length subfield": nothing on the unit of the L subfield in a DBCS field.
+- CICS/MVS 2.1.2 Application Programmer's Reference (SC33-0512-1, 1991) for DBCS, SOSI and "length field": the SOSI operand only.
+- `reference/micro-focus/**` for DFHMDF pages with DBCS, SOSI or PS=8 (31 pages with DFHMDF): only the painter's DBCS property page (GUID-74BC8833, GUID-76F77551), SOSI of the terminal type (HRMTRHCSDS08) and the CASXB messages.

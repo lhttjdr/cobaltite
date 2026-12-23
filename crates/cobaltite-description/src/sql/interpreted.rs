@@ -7,7 +7,10 @@ use std::collections::HashMap;
 
 use cobaltite_plsql::{Checked, Column, Executed, NoSql, Options, ReturnKind, Session, SessionAsk, SessionValue, Sql, Statement};
 
-use super::database::{Answered, Bind, BindKind, Bound, Database, Described, Failed, LobDone, LobInto, LobOp, Returning, Scroll, TableKind};
+use cobaltite_plsql_base::{Answered, Bind, BindKind, Failed};
+
+use super::database::{self, Bound, Chars, Database, Described, LobData, LobDone, LobInto, LobOp, Returning, Scroll, TableKind};
+use super::nls::Charset;
 use crate::{words, Cell, Description, Value};
 
 /// The database of `[database]` for the statements of SQL of a block, with the cursors which the
@@ -30,14 +33,44 @@ impl<'d> Inner<'d> {
     /// SESSIONTIMEZONE or DBTIMEZONE of the database which the block runs in, as text.
     fn zone_text(&mut self, query: &str) -> Answered<String> {
         let _ = self.db.close(SELECTED);
-        self.db.open(SELECTED, query, &[], false, &[]).map_err(without_help)?;
-        let rows = self.db.fetch(SELECTED, 1, &[]).map_err(without_help);
+        self.db.open(SELECTED, &Chars::utf8(query), &[], false, &[]).map_err(inner_failed)?;
+        let rows = self.db.fetch(SELECTED, 1, &[]).map_err(inner_failed);
         let _ = self.db.close(SELECTED);
         match rows?.into_iter().next().and_then(|r| r.into_iter().next()) {
             Some(Cell::Value(Value::Text(t))) => Ok(t),
             _ => Err(Failed::Refused("not supported yet in PL/SQL: the time zone of the session is no text".into())),
         }
     }
+}
+
+/// A bind of the interpreter for its database, which is connected to in UTF-8.
+fn to_inner(b: &Bind) -> database::Bind {
+    database::Bind { value: b.value.as_deref().map(Chars::utf8), kind: b.kind }
+}
+
+/// A text which the database in UTF-8 gave.
+fn of_utf8(c: Chars) -> Answered<String> {
+    String::from_utf8(c.0).map_err(|e| Failed::Refused(format!("the Oracle client gave a text which is not UTF-8: {e}")))
+}
+
+fn from_inner(b: database::Bind) -> Answered<Bind> {
+    Ok(Bind { value: b.value.map(of_utf8).transpose()?, kind: b.kind })
+}
+
+/// An error of the database in UTF-8 for the interpreter.
+fn failed_inner(f: database::Failed) -> Failed {
+    match f {
+        database::Failed::Database { code, message } => match of_utf8(message) {
+            Ok(message) => Failed::Database { code, message },
+            Err(e) => e,
+        },
+        database::Failed::Refused(why) => Failed::Refused(why),
+    }
+}
+
+/// The same, as the interpreter takes it for the statements of SQL of a block: see [`without_help`].
+fn inner_failed(f: database::Failed) -> Failed {
+    without_help(failed_inner(f))
 }
 
 /// The message of an error of the database without its Help line, which the interpreter adds
@@ -121,8 +154,10 @@ impl Sql for Inner<'_> {
         let query = words(text).first().is_some_and(|w| w == "SELECT" || w == "WITH");
         let number = |v: Option<String>| Bind { value: v, kind: BindKind::Number };
         let text_of = |v: Option<String>| Bind { value: v, kind: BindKind::Text };
-        let mut binds = [text_of(Some(text.into())), number(Some(if query { "1" } else { "0" }.into())), number(None), number(None), text_of(None), text_of(None)];
-        self.db.execute(PARSE, &mut binds).map_err(without_help)?;
+        let given = [text_of(Some(text.into())), number(Some(if query { "1" } else { "0" }.into())), number(None), number(None), text_of(None), text_of(None)];
+        let mut sent: Vec<database::Bind> = given.iter().map(to_inner).collect();
+        self.db.execute(&Chars::utf8(PARSE), &mut sent).map_err(inner_failed)?;
+        let binds = sent.into_iter().map(from_inner).collect::<Answered<Vec<_>>>()?;
         let int = |b: &Bind| b.value.as_deref().and_then(|v| v.trim().parse::<i64>().ok()).unwrap_or_default();
         let code = int(&binds[3]);
         if code != 0 {
@@ -134,45 +169,47 @@ impl Sql for Inner<'_> {
     }
 
     fn execute(&mut self, s: &Statement) -> Answered<Executed> {
-        let binds: Vec<Bind> = s.binds.iter().map(|(_, b)| b.clone()).collect();
+        let binds: Vec<database::Bind> = s.binds.iter().map(|(_, b)| to_inner(b)).collect();
         if !s.query {
             let mut binds = binds;
-            let count = self.db.execute(s.text, &mut binds).map_err(without_help)?;
+            let count = self.db.execute(&Chars::utf8(s.text), &mut binds).map_err(inner_failed)?;
             return Ok(Executed { rows: Vec::new(), count });
         }
         let _ = self.db.close(SELECTED);
-        self.db.open(SELECTED, s.text, &binds, false, &[]).map_err(without_help)?;
-        let rows = self.db.fetch(SELECTED, 2, &[]).map_err(without_help);
+        self.db.open(SELECTED, &Chars::utf8(s.text), &binds, false, &[]).map_err(inner_failed)?;
+        let rows = self.db.fetch(SELECTED, 2, &[]).map_err(inner_failed);
         let _ = self.db.close(SELECTED);
         let rows = rows?.iter().map(|r| r.iter().map(bind_of).collect::<Answered<Vec<_>>>()).collect::<Answered<Vec<_>>>()?;
         Ok(Executed { count: rows.len() as u64, rows })
     }
 
     fn describe(&mut self, text: &str) -> Answered<Vec<Column>> {
-        let columns = self.db.describe(text).map_err(without_help)?;
-        Ok(columns
+        let columns = self.db.describe(&Chars::utf8(text)).map_err(inner_failed)?;
+        columns
             .into_iter()
-            .map(|c| Column {
-                name: c.name,
-                code: c.code,
-                size: c.size,
-                precision: c.precision.filter(|p| *p > 0),
-                scale: c.scale,
-                national: c.national,
+            .map(|c| {
+                Ok(Column {
+                    name: of_utf8(c.name)?,
+                    code: c.code,
+                    size: c.size,
+                    precision: c.precision.filter(|p| *p > 0),
+                    scale: c.scale,
+                    national: c.national,
+                })
             })
-            .collect())
+            .collect()
     }
 
     fn open(&mut self, s: &Statement) -> Answered<u64> {
         self.next += 1;
         let handle = self.next;
-        let binds: Vec<Bind> = s.binds.iter().map(|(_, b)| b.clone()).collect();
-        self.db.open(&Inner::name(handle), s.text, &binds, false, &[]).map_err(without_help)?;
+        let binds: Vec<database::Bind> = s.binds.iter().map(|(_, b)| to_inner(b)).collect();
+        self.db.open(&Inner::name(handle), &Chars::utf8(s.text), &binds, false, &[]).map_err(inner_failed)?;
         Ok(handle)
     }
 
     fn fetch(&mut self, cursor: u64) -> Answered<Option<Vec<Bind>>> {
-        let rows = self.db.fetch(&Inner::name(cursor), 1, &[]).map_err(without_help)?;
+        let rows = self.db.fetch(&Inner::name(cursor), 1, &[]).map_err(inner_failed)?;
         match rows.into_iter().next() {
             None => Ok(None),
             Some(row) => Ok(Some(row.iter().map(bind_of).collect::<Answered<Vec<_>>>()?)),
@@ -180,14 +217,14 @@ impl Sql for Inner<'_> {
     }
 
     fn close(&mut self, cursor: u64) -> Answered<()> {
-        self.db.close(&Inner::name(cursor)).map_err(without_help)
+        self.db.close(&Inner::name(cursor)).map_err(inner_failed)
     }
 
     /// All rows of the query, for BULK COLLECT: fetched a thousand at a time.
     fn execute_bulk(&mut self, s: &Statement) -> Answered<Executed> {
-        let binds: Vec<Bind> = s.binds.iter().map(|(_, b)| b.clone()).collect();
+        let binds: Vec<database::Bind> = s.binds.iter().map(|(_, b)| to_inner(b)).collect();
         let _ = self.db.close(SELECTED);
-        self.db.open(SELECTED, s.text, &binds, false, &[]).map_err(without_help)?;
+        self.db.open(SELECTED, &Chars::utf8(s.text), &binds, false, &[]).map_err(inner_failed)?;
         let mut cells = Vec::new();
         let fetched = loop {
             match self.db.fetch(SELECTED, 1000, &[]) {
@@ -202,7 +239,7 @@ impl Sql for Inner<'_> {
             }
         };
         let _ = self.db.close(SELECTED);
-        fetched.map_err(without_help)?;
+        fetched.map_err(inner_failed)?;
         let rows = cells.iter().map(|r| r.iter().map(bind_of).collect::<Answered<Vec<_>>>()).collect::<Answered<Vec<_>>>()?;
         Ok(Executed { count: rows.len() as u64, rows })
     }
@@ -217,33 +254,33 @@ impl Sql for Inner<'_> {
 
     fn execute_returning(&mut self, s: &Statement, kinds: &[ReturnKind], kept: u64) -> Answered<(u64, Vec<Vec<Bind>>)> {
         let (binds, into) = returning_binds(s, kinds);
-        let got = self.db.returning_plsql(s.text, &binds, &into, kept).map_err(without_help)?;
-        Ok(returning_rows(kinds, got))
+        let got = self.db.returning_plsql(&Chars::utf8(s.text), &binds, &into, kept).map_err(inner_failed)?;
+        returning_rows(kinds, got)
     }
 
     fn execute_returning_bulk(&mut self, s: &Statement, kinds: &[ReturnKind], held: Option<u64>) -> Answered<(u64, Vec<Vec<Bind>>)> {
         let (binds, into) = returning_binds(s, kinds);
-        let got = self.db.returning_plsql_bulk(s.text, &binds, &into, held).map_err(without_help)?;
-        Ok(returning_rows(kinds, got))
+        let got = self.db.returning_plsql_bulk(&Chars::utf8(s.text), &binds, &into, held).map_err(inner_failed)?;
+        returning_rows(kinds, got)
     }
 
     /// The session functions asked of the database, as a query of DUAL (SQL Language Reference
     /// 23, chapter 7): USER, UID, SYS_GUID as RAWTOHEX (a RAW of 16 bytes) and
     /// SYS_CONTEXT(namespace, attribute).
     fn session(&mut self, ask: SessionAsk<'_>) -> Answered<SessionValue> {
-        let text_of = |v: String| Bind { value: Some(v), kind: BindKind::Text };
-        let (text, binds): (&str, Vec<Bind>) = match ask {
+        let text_of = |v: &str| database::Bind { value: Some(Chars::utf8(v)), kind: BindKind::Text };
+        let (text, binds): (&str, Vec<database::Bind>) = match ask {
             SessionAsk::User => ("SELECT USER FROM DUAL", vec![]),
             SessionAsk::Uid => ("SELECT UID FROM DUAL", vec![]),
             SessionAsk::Guid => ("SELECT RAWTOHEX(SYS_GUID()) FROM DUAL", vec![]),
             SessionAsk::Context { namespace, attribute } => (
                 "SELECT SYS_CONTEXT(:1, :2) FROM DUAL",
-                vec![text_of(namespace.to_string()), text_of(attribute.to_string())],
+                vec![text_of(namespace), text_of(attribute)],
             ),
         };
         let _ = self.db.close(SELECTED);
-        self.db.open(SELECTED, text, &binds, false, &[]).map_err(without_help)?;
-        let rows = self.db.fetch(SELECTED, 1, &[]).map_err(without_help);
+        self.db.open(SELECTED, &Chars::utf8(text), &binds, false, &[]).map_err(inner_failed)?;
+        let rows = self.db.fetch(SELECTED, 1, &[]).map_err(inner_failed);
         let _ = self.db.close(SELECTED);
         let cell = rows?.first().and_then(|r| r.first()).cloned().unwrap_or(Cell::Null);
         let value = bind_of(&cell)?.value.filter(|t| !t.is_empty());
@@ -273,8 +310,8 @@ impl Sql for Inner<'_> {
 }
 
 /// The binds and the kinds of RETURNING INTO for the database.
-fn returning_binds(s: &Statement, kinds: &[ReturnKind]) -> (Vec<Bind>, Vec<Returning>) {
-    let binds: Vec<Bind> = s.binds.iter().map(|(_, b)| b.clone()).collect();
+fn returning_binds(s: &Statement, kinds: &[ReturnKind]) -> (Vec<database::Bind>, Vec<Returning>) {
+    let binds: Vec<database::Bind> = s.binds.iter().map(|(_, b)| to_inner(b)).collect();
     let into: Vec<Returning> = kinds
         .iter()
         .map(|k| match k {
@@ -287,25 +324,27 @@ fn returning_binds(s: &Statement, kinds: &[ReturnKind]) -> (Vec<Bind>, Vec<Retur
 }
 
 /// The rows of RETURNING INTO as binds of the interpreter.
-fn returning_rows(kinds: &[ReturnKind], got: (u64, Vec<Vec<Option<String>>>)) -> (u64, Vec<Vec<Bind>>) {
+fn returning_rows(kinds: &[ReturnKind], got: (u64, Vec<Vec<Option<Chars>>>)) -> Answered<(u64, Vec<Vec<Bind>>)> {
     let (count, rows) = got;
     let rows = rows
         .into_iter()
         .map(|row| {
             row.into_iter()
                 .zip(kinds)
-                .map(|(v, k)| Bind {
-                    value: v,
-                    kind: match k {
-                        ReturnKind::Number => BindKind::Number,
-                        ReturnKind::Text => BindKind::Text,
-                        ReturnKind::Boolean => BindKind::Boolean,
-                    },
+                .map(|(v, k)| {
+                    Ok(Bind {
+                        value: v.map(of_utf8).transpose()?,
+                        kind: match k {
+                            ReturnKind::Number => BindKind::Number,
+                            ReturnKind::Text => BindKind::Text,
+                            ReturnKind::Boolean => BindKind::Boolean,
+                        },
+                    })
                 })
                 .collect()
         })
-        .collect();
-    (count, rows)
+        .collect::<Answered<_>>()?;
+    Ok((count, rows))
 }
 
 /// The answers of the description of the input for the statements of SQL of a block, which no
@@ -601,7 +640,8 @@ impl Sql for Answers<'_> {
 }
 
 pub struct Interpreted {
-    /// The database of `[database]`, if there is one.
+    /// The database of `[database]`, if there is one, connected to in UTF-8: its texts are the
+    /// bytes of UTF-8 ([`Chars`]).
     inner: Option<Box<dyn Database>>,
     options: Options,
     /// What each connection keeps from block to block, as each is a session of its own: the buffer
@@ -609,44 +649,33 @@ pub struct Interpreted {
     sessions: HashMap<String, Session>,
     /// The connection of [`Database::at`].
     connection: String,
+    /// The character set of the texts of the program ([`Chars`]), that of NLS_LANG; `None` for
+    /// UTF-8 (`database::Texts`).
+    client: Program,
 }
 
 impl Interpreted {
     /// For the major version of Oracle of `kind`, one of [`crate::INTERPRETED`], whose cases are
     /// checked against Oracle AI Database 26ai Free, release 23.26.
     pub fn new(inner: Option<Box<dyn Database>>, version: u16) -> Interpreted {
-        Interpreted { inner, options: Options { version: version.to_string() }, sessions: HashMap::new(), connection: String::new() }
+        Interpreted { inner, options: Options { version: version.to_string() }, sessions: HashMap::new(), connection: String::new(), client: Program(None) }
     }
 
-    fn inner(&mut self) -> Answered<&mut Box<dyn Database>> {
+    /// With the texts of the program in the character set `client`, that of NLS_LANG, or in
+    /// UTF-8 with `None`.
+    pub(crate) fn with_client(mut self, client: Option<Charset>) -> Interpreted {
+        self.client = Program(client);
+        self
+    }
+
+    fn inner(&mut self) -> database::Answered<&mut Box<dyn Database>> {
         // Without connect the answers have the other statements (`to_the_database`).
-        self.inner.as_mut().ok_or_else(|| Failed::Refused("not supported without connect of [database]: statements of SQL for the database".into()))
-    }
-}
-
-impl Database for Interpreted {
-    /// The connection is that of the database of `[database]`; without one, only blocks without SQL run here, so there is none to choose.
-    fn at(&mut self, connection: &str) {
-        self.connection = connection.to_string();
-        if let Some(inner) = self.inner.as_mut() {
-            inner.at(connection);
-        }
+        self.inner.as_mut().ok_or_else(|| database::Failed::Refused(WITHOUT_CONNECT.into()))
     }
 
-    fn connect(&mut self, user: &str, password: &str, using: Option<&str>) -> Answered<()> {
-        self.inner()?.connect(user, password, using)?;
-        self.sessions.insert(self.connection.clone(), Session::default());
-        Ok(())
-    }
-
-    fn execute(&mut self, text: &str, binds: &mut [Bind]) -> Answered<u64> {
-        self.execute_answered(text, binds, &mut NoSql)
-    }
-
-    /// A block: its SQL goes to the database of `[database]`, or without one to the answers of
-    /// the description of the input. CREATE and DROP of stored subprograms belong to the
-    /// interpreter, and CALL executes one of them (or of a package).
-    fn execute_answered(&mut self, text: &str, binds: &mut [Bind], answers: &mut dyn Sql) -> Answered<u64> {
+    /// A statement with the binds of the interpreter, which has characters: a block, CREATE,
+    /// DROP or CALL of a stored subprogram, or another statement, which goes to the database.
+    fn run_answered(&mut self, text: &str, binds: &mut [Bind], answers: &mut dyn Sql) -> Answered<u64> {
         if let Some(kind) = stored_statement(text) {
             let session = self.sessions.entry(self.connection.clone()).or_default();
             return match kind {
@@ -687,10 +716,153 @@ impl Database for Interpreted {
                 None => cobaltite_plsql::run(text, binds, answers, session, &self.options),
             };
         }
-        self.inner()?.execute(text, binds)
+        let Some(inner) = self.inner.as_mut() else { return Err(Failed::Refused(WITHOUT_CONNECT.into())) };
+        let mut sent: Vec<database::Bind> = binds.iter().map(to_inner).collect();
+        let done = inner.execute(&Chars::utf8(text), &mut sent).map_err(failed_inner);
+        for (b, s) in binds.iter_mut().zip(sent) {
+            *b = from_inner(s)?;
+        }
+        done
+    }
+}
+
+/// Why a statement of SQL is refused without connect.
+const WITHOUT_CONNECT: &str = "not supported without connect of [database]: statements of SQL for the database";
+
+/// The texts of the program for the interpreter and its database, which have characters, and
+/// back ([`Interpreted::with_client`]): decoded and encoded strictly in the character set of
+/// NLS_LANG, as what would not come back as the same bytes is refused before
+/// (`Executing::as_they_are`); `None` for UTF-8.
+#[derive(Clone, Copy)]
+struct Program(Option<Charset>);
+
+impl Program {
+    fn text(self, c: &Chars) -> database::Answered<String> {
+        match self.0 {
+            None => String::from_utf8(c.0.clone()).map_err(|e| database::Failed::Refused(format!("not supported: a text for the interpreter of PL/SQL which is not UTF-8: {e}"))),
+            // Strictly: `decode` reads a code of JA16SJIS or JA16EUC which is no character as
+            // U+FFFD, as Oracle does, which no host variable of the program has sent; such bytes
+            // are refused, as `Executing::chars` records them before (T0249). In the other sets
+            // U+FFFD is a character of its own bytes, such as X'EFBFBD' of AL32UTF8 (T0288 review).
+            Some(set) => match set.decode(&c.0) {
+                Ok(text) if !(set.replaces_no_character() && text.contains('\u{FFFD}')) => Ok(text),
+                Ok(_) => Err(database::Failed::Refused(format!(
+                    "not supported: a text for the interpreter of PL/SQL which is not of the character set of NLS_LANG: it has bytes which are no character of it, in X'{}'",
+                    super::nls::hex(&c.0)
+                ))),
+                Err(why) => Err(database::Failed::Refused(format!("not supported: a text for the interpreter of PL/SQL which is not of the character set of NLS_LANG: {why}"))),
+            },
+        }
     }
 
-    fn execute_block(&mut self, text: &str, binds: &mut [Bound]) -> Answered<u64> {
+    fn chars(self, text: &str, what: &str) -> database::Answered<Chars> {
+        match self.0 {
+            None => Ok(Chars::utf8(text)),
+            Some(set) => set.encode(text).map(Chars).map_err(|ch| {
+                database::Failed::Refused(format!(
+                    "not supported: the character {ch} (U+{:04X}) in {what} of the interpreter of PL/SQL, which the character set of NLS_LANG does not have",
+                    u32::from(ch)
+                ))
+            }),
+        }
+    }
+
+    fn bind_in(self, b: &database::Bind) -> database::Answered<Bind> {
+        Ok(Bind { value: b.value.as_ref().map(|c| self.text(c)).transpose()?, kind: b.kind })
+    }
+
+    fn bind_out(self, b: Bind) -> database::Answered<database::Bind> {
+        Ok(database::Bind { value: b.value.map(|t| self.chars(&t, "a value")).transpose()?, kind: b.kind })
+    }
+
+    /// An error of the interpreter, with its message in the character set of the program.
+    fn failed_out(self, f: Failed) -> database::Failed {
+        match f {
+            Failed::Database { code, message } => match self.chars(&message, "the message of an error") {
+                Ok(message) => database::Failed::Database { code, message },
+                Err(e) => e,
+            },
+            Failed::Refused(why) => database::Failed::Refused(why),
+        }
+    }
+
+    /// A text of the program for the database in UTF-8.
+    fn inward(self, c: &Chars) -> database::Answered<Chars> {
+        match self.0 {
+            None => Ok(c.clone()),
+            Some(_) => self.text(c).map(Chars::utf8),
+        }
+    }
+
+    /// A text of the database in UTF-8 for the program.
+    fn outward(self, c: Chars) -> database::Answered<Chars> {
+        match self.0 {
+            None => Ok(c),
+            Some(_) => {
+                let text = String::from_utf8(c.0).map_err(|e| database::Failed::Refused(format!("the Oracle client gave a text which is not UTF-8: {e}")))?;
+                self.chars(&text, "a text of the database")
+            }
+        }
+    }
+
+    fn binds_in(self, binds: &[database::Bind]) -> database::Answered<Vec<database::Bind>> {
+        binds.iter().map(|b| Ok(database::Bind { value: b.value.as_ref().map(|c| self.inward(c)).transpose()?, kind: b.kind })).collect()
+    }
+
+    /// An error of the database in UTF-8, with its message in the character set of the program.
+    fn out_failed(self, f: database::Failed) -> database::Failed {
+        match f {
+            database::Failed::Database { code, message } => match self.outward(message) {
+                Ok(message) => database::Failed::Database { code, message },
+                Err(e) => e,
+            },
+            other => other,
+        }
+    }
+
+    fn rows_out(self, got: (u64, Vec<Vec<Option<Chars>>>)) -> database::Answered<(u64, Vec<Vec<Option<Chars>>>)> {
+        let (count, rows) = got;
+        let rows = rows.into_iter().map(|r| r.into_iter().map(|v| v.map(|c| self.outward(c)).transpose()).collect()).collect::<database::Answered<_>>()?;
+        Ok((count, rows))
+    }
+}
+
+impl Database for Interpreted {
+    /// The connection is that of the database of `[database]`; without one, only blocks without SQL run here, so there is none to choose.
+    fn at(&mut self, connection: &str) {
+        self.connection = connection.to_string();
+        if let Some(inner) = self.inner.as_mut() {
+            inner.at(connection);
+        }
+    }
+
+    fn connect(&mut self, user: &str, password: &str, using: Option<&str>) -> database::Answered<()> {
+        let p = self.client;
+        self.inner()?.connect(user, password, using).map_err(|f| p.out_failed(f))?;
+        self.sessions.insert(self.connection.clone(), Session::default());
+        Ok(())
+    }
+
+    fn execute(&mut self, text: &Chars, binds: &mut [database::Bind]) -> database::Answered<u64> {
+        self.execute_answered(text, binds, &mut NoSql)
+    }
+
+    /// A block: its SQL goes to the database of `[database]`, or without one to the answers of
+    /// the description of the input. CREATE and DROP of stored subprograms belong to the
+    /// interpreter, and CALL executes one of them (or of a package). The texts of the program
+    /// are characters for the interpreter ([`Program`]).
+    fn execute_answered(&mut self, text: &Chars, binds: &mut [database::Bind], answers: &mut dyn Sql) -> database::Answered<u64> {
+        let p = self.client;
+        let text = p.text(text)?;
+        let mut local: Vec<Bind> = binds.iter().map(|b| p.bind_in(b)).collect::<database::Answered<_>>()?;
+        let done = self.run_answered(&text, &mut local, answers).map_err(|f| p.failed_out(f));
+        for (b, l) in binds.iter_mut().zip(local) {
+            *b = p.bind_out(l)?;
+        }
+        done
+    }
+
+    fn execute_block(&mut self, text: &Chars, binds: &mut [Bound]) -> database::Answered<u64> {
         self.execute_block_answered(text, binds, &mut NoSql)
     }
 
@@ -698,91 +870,124 @@ impl Database for Interpreted {
     /// PL/SQL table of `INDEX BY BINARY_INTEGER` to the interpreter, with its elements of the
     /// type which the database binds them as, and the block gives back as many elements as the
     /// PL/SQL table has.
-    fn execute_block_answered(&mut self, text: &str, binds: &mut [Bound], answers: &mut dyn Sql) -> Answered<u64> {
+    fn execute_block_answered(&mut self, text: &Chars, binds: &mut [Bound], answers: &mut dyn Sql) -> database::Answered<u64> {
         if binds.iter().any(|b| matches!(b, Bound::Cursor(_))) {
-            return Err(Failed::Refused("not supported yet in PL/SQL: a block which a cursor variable is passed to, as the interpreter of PL/SQL has no cursor variables yet".into()));
+            return Err(database::Failed::Refused("not supported yet in PL/SQL: a block which a cursor variable is passed to, as the interpreter of PL/SQL has no cursor variables yet".into()));
         }
-        let mut given: Vec<cobaltite_plsql::BlockBind> = binds
-            .iter()
-            .map(|b| match b {
-                Bound::One(b) => cobaltite_plsql::BlockBind::One(b.clone()),
+        let p = self.client;
+        let text = p.text(text)?;
+        let mut given = Vec::new();
+        for b in binds.iter() {
+            given.push(match b {
+                Bound::One(b) => cobaltite_plsql::BlockBind::One(p.bind_in(b)?),
                 Bound::Table { kind, elements } => cobaltite_plsql::BlockBind::Table {
                     kind: match kind {
                         TableKind::Number => cobaltite_plsql::TableKind::Number,
                         TableKind::Char => cobaltite_plsql::TableKind::Char,
                         TableKind::Varchar2 => cobaltite_plsql::TableKind::Varchar2,
                     },
-                    elements: elements.clone(),
+                    elements: elements.iter().map(|e| e.as_ref().map(|c| p.text(c)).transpose()).collect::<database::Answered<_>>()?,
                 },
                 Bound::Cursor(_) => unreachable!("a cursor variable is refused above"),
-            })
-            .collect();
+            });
+        }
         let session = self.sessions.entry(self.connection.clone()).or_default();
         let result = match self.inner.as_mut() {
-            Some(inner) => cobaltite_plsql::run_block(text, &mut given, &mut Inner::new(&mut **inner), session, &self.options),
-            None => cobaltite_plsql::run_block(text, &mut given, answers, session, &self.options),
+            Some(inner) => cobaltite_plsql::run_block(&text, &mut given, &mut Inner::new(&mut **inner), session, &self.options),
+            None => cobaltite_plsql::run_block(&text, &mut given, answers, session, &self.options),
         };
-        result?;
+        result.map_err(|f| p.failed_out(f))?;
         for (b, g) in binds.iter_mut().zip(given) {
             match (b, g) {
-                (Bound::One(b), cobaltite_plsql::BlockBind::One(g)) => *b = g,
-                (Bound::Table { elements, .. }, cobaltite_plsql::BlockBind::Table { elements: given, .. }) => *elements = given,
+                (Bound::One(b), cobaltite_plsql::BlockBind::One(g)) => *b = p.bind_out(g)?,
+                (Bound::Table { elements, .. }, cobaltite_plsql::BlockBind::Table { elements: given, .. }) => {
+                    *elements = given.into_iter().map(|e| e.map(|t| p.chars(&t, "an element of a PL/SQL table")).transpose()).collect::<database::Answered<_>>()?;
+                }
                 _ => {}
             }
         }
         Ok(1)
     }
 
-    fn execute_many(&mut self, text: &str, rows: &[Vec<Bind>]) -> (u64, Answered<()>) {
+    fn execute_many(&mut self, text: &Chars, rows: &[Vec<database::Bind>]) -> (u64, database::Answered<()>) {
+        let p = self.client;
+        let sent = p.inward(text).and_then(|t| Ok((t, rows.iter().map(|r| p.binds_in(r)).collect::<database::Answered<Vec<_>>>()?)));
+        let (text, rows) = match sent {
+            Ok(sent) => sent,
+            Err(e) => return (0, Err(e)),
+        };
         match self.inner() {
-            Ok(inner) => inner.execute_many(text, rows),
+            Ok(inner) => {
+                let (n, done) = inner.execute_many(&text, &rows);
+                (n, done.map_err(|f| p.out_failed(f)))
+            }
             Err(e) => (0, Err(e)),
         }
     }
 
-    fn returning(&mut self, text: &str, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
-        self.inner()?.returning(text, binds, into)
+    fn returning(&mut self, text: &Chars, binds: &[database::Bind], into: &[Returning]) -> database::Answered<(u64, Vec<Vec<Option<Chars>>>)> {
+        let p = self.client;
+        let (text, binds) = (p.inward(text)?, p.binds_in(binds)?);
+        let got = self.inner()?.returning(&text, &binds, into).map_err(|f| p.out_failed(f))?;
+        p.rows_out(got)
     }
 
-    fn returning_plsql(&mut self, text: &str, binds: &[Bind], into: &[Returning], kept: u64) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
-        self.inner()?.returning_plsql(text, binds, into, kept)
+    fn returning_plsql(&mut self, text: &Chars, binds: &[database::Bind], into: &[Returning], kept: u64) -> database::Answered<(u64, Vec<Vec<Option<Chars>>>)> {
+        let p = self.client;
+        let (text, binds) = (p.inward(text)?, p.binds_in(binds)?);
+        let got = self.inner()?.returning_plsql(&text, &binds, into, kept).map_err(|f| p.out_failed(f))?;
+        p.rows_out(got)
     }
 
-    fn returning_plsql_bulk(&mut self, text: &str, binds: &[Bind], into: &[Returning], held: Option<u64>) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
-        self.inner()?.returning_plsql_bulk(text, binds, into, held)
+    fn returning_plsql_bulk(&mut self, text: &Chars, binds: &[database::Bind], into: &[Returning], held: Option<u64>) -> database::Answered<(u64, Vec<Vec<Option<Chars>>>)> {
+        let p = self.client;
+        let (text, binds) = (p.inward(text)?, p.binds_in(binds)?);
+        let got = self.inner()?.returning_plsql_bulk(&text, &binds, into, held).map_err(|f| p.out_failed(f))?;
+        p.rows_out(got)
     }
 
-    fn describe(&mut self, text: &str) -> Answered<Vec<Described>> {
+    fn describe(&mut self, text: &Chars) -> database::Answered<Vec<Described>> {
         // A query is the database's to describe.
-        self.inner()?.describe(text)
+        let p = self.client;
+        let text = p.inward(text)?;
+        let described = self.inner()?.describe(&text).map_err(|f| p.out_failed(f))?;
+        described.into_iter().map(|d| Ok(Described { name: p.outward(d.name.clone())?, ..d })).collect()
     }
 
-    fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool, locators: &[bool]) -> Answered<()> {
-        self.inner()?.open(cursor, text, binds, scrollable, locators)
+    fn open(&mut self, cursor: &str, text: &Chars, binds: &[database::Bind], scrollable: bool, locators: &[bool]) -> database::Answered<()> {
+        let p = self.client;
+        let (text, binds) = (p.inward(text)?, p.binds_in(binds)?);
+        self.inner()?.open(cursor, &text, &binds, scrollable, locators).map_err(|f| p.out_failed(f))
     }
 
-    fn scroll(&mut self, cursor: &str, to: Scroll, into: &[Option<LobInto>]) -> Answered<Option<(Vec<crate::Cell>, u64)>> {
-        self.inner()?.scroll(cursor, to, into)
+    fn scroll(&mut self, cursor: &str, to: Scroll, into: &[Option<LobInto>]) -> database::Answered<Option<(Vec<crate::Cell>, u64)>> {
+        let p = self.client;
+        self.inner()?.scroll(cursor, to, into).map_err(|f| p.out_failed(f))
     }
 
-    fn fetch(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> Answered<Vec<Vec<crate::Cell>>> {
-        self.inner()?.fetch(cursor, n, into)
+    fn fetch(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> database::Answered<Vec<Vec<crate::Cell>>> {
+        let p = self.client;
+        self.inner()?.fetch(cursor, n, into).map_err(|f| p.out_failed(f))
     }
 
-    fn close(&mut self, cursor: &str) -> Answered<()> {
-        self.inner()?.close(cursor)
+    fn close(&mut self, cursor: &str) -> database::Answered<()> {
+        let p = self.client;
+        self.inner()?.close(cursor).map_err(|f| p.out_failed(f))
     }
 
-    fn commit(&mut self) -> Answered<()> {
-        self.inner()?.commit()
+    fn commit(&mut self) -> database::Answered<()> {
+        let p = self.client;
+        self.inner()?.commit().map_err(|f| p.out_failed(f))
     }
 
-    fn rollback(&mut self) -> Answered<()> {
-        self.inner()?.rollback()
+    fn rollback(&mut self) -> database::Answered<()> {
+        let p = self.client;
+        self.inner()?.rollback().map_err(|f| p.out_failed(f))
     }
 
-    fn disconnect(&mut self) -> Answered<()> {
-        self.inner()?.disconnect()?;
+    fn disconnect(&mut self) -> database::Answered<()> {
+        let p = self.client;
+        self.inner()?.disconnect().map_err(|f| p.out_failed(f))?;
         self.sessions.remove(&self.connection);
         Ok(())
     }
@@ -795,8 +1000,17 @@ impl Database for Interpreted {
         self.inner.as_ref().and_then(|inner| inner.charset())
     }
 
-    fn lob(&mut self, op: LobOp) -> Answered<LobDone> {
-        self.inner()?.lob(op)
+    /// A CLOB is written and read through the connection in UTF-8.
+    fn lob(&mut self, op: LobOp) -> database::Answered<LobDone> {
+        let p = self.client;
+        let op = match op {
+            LobOp::Write { handle, at, data: LobData::Chars(c) } => LobOp::Write { handle, at, data: LobData::Chars(p.inward(&c)?) },
+            other => other,
+        };
+        match self.inner()?.lob(op).map_err(|f| p.out_failed(f))? {
+            LobDone::Data(LobData::Chars(c)) => Ok(LobDone::Data(LobData::Chars(p.outward(c)?))),
+            other => Ok(other),
+        }
     }
 }
 
@@ -905,4 +1119,50 @@ fn bind_order(block: &str, count: usize) -> Vec<usize> {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sjis(t: &str) -> Chars {
+        Chars(Charset::ShiftJis { tilde: false }.encode(t).unwrap())
+    }
+
+    /// The interpreter of PL/SQL has characters, and the program's texts are the bytes of NLS_LANG
+    /// (Pro*COBOL Programmer's Guide 12.2, 4-33; GUID-372A5104): a block gets its binds decoded, and
+    /// gives back its values and the message of its error encoded, in JA16SJIS here.
+    #[test]
+    fn the_interpreter_takes_the_bytes_of_nls_lang_guid_372a5104() {
+        let mut db = Interpreted::new(None, 23).with_client(Some(Charset::ShiftJis { tilde: false }));
+        let mut binds = [database::Bind { value: None, kind: BindKind::Text }, database::Bind { value: Some(sjis("\u{3042}")), kind: BindKind::Text }];
+        db.execute(&sjis("BEGIN :1 := :2 || '\u{3044}'; END;"), &mut binds).unwrap();
+        assert_eq!(binds[0].value, Some(sjis("\u{3042}\u{3044}")));
+        let e = db.execute(&sjis("BEGIN RAISE_APPLICATION_ERROR(-20001, '\u{3042}'); END;"), &mut []).unwrap_err();
+        assert!(matches!(&e, database::Failed::Database { code: 20001, message } if message.0.starts_with(&sjis("ORA-20001: \u{3042}").0)), "{e:?}");
+        // Bytes which are no character of the set; a character which it does not have, such as
+        // U+00E9 of US7ASCII (JA16SJIS puts its replacement character, as Oracle converts).
+        let e = db.execute(&Chars(vec![0x82]), &mut []).unwrap_err();
+        assert!(matches!(&e, database::Failed::Refused(m) if m.starts_with("not supported: a text for the interpreter of PL/SQL which is not of the character set of NLS_LANG")), "{e:?}");
+        // X'85', which `decode` reads as U+FFFD as Oracle does, is refused too, in a value, and
+        // in a text for the inner connection, as a piece of a CLOB (T0287 review L4).
+        let mut binds = [database::Bind { value: None, kind: BindKind::Text }, database::Bind { value: Some(Chars(vec![0x41, 0x85])), kind: BindKind::Text }];
+        let e = db.execute(&sjis("BEGIN :1 := :2; END;"), &mut binds).unwrap_err();
+        assert!(matches!(&e, database::Failed::Refused(m) if m.contains("it has bytes which are no character of it, in X'4185'")), "{e:?}");
+        let program = Program(Some(Charset::ShiftJis { tilde: false }));
+        assert!(matches!(program.inward(&Chars(vec![0x85])), Err(database::Failed::Refused(m)) if m.contains("X'85'")));
+        assert_eq!(program.inward(&sjis("\u{3042}")).ok(), Some(Chars::utf8("\u{3042}")));
+        // U+FFFD of its own bytes X'EFBFBD' in AL32UTF8 is a character, and passes.
+        let utf8 = Program(Some(Charset::Al32Utf8));
+        assert_eq!(utf8.text(&Chars(vec![0x41, 0xEF, 0xBF, 0xBD])).ok().as_deref(), Some("A\u{FFFD}"));
+        let mut db = Interpreted::new(None, 23).with_client(Some(Charset::UsAscii));
+        let mut binds = [database::Bind { value: None, kind: BindKind::Text }];
+        let e = db.execute(&Chars::utf8("BEGIN :1 := UNISTR('\\00E9'); END;"), &mut binds).unwrap_err();
+        assert!(matches!(&e, database::Failed::Refused(m) if m.starts_with("not supported: the character \u{e9} (U+00E9) in a value of the interpreter of PL/SQL")), "{e:?}");
+        // Without NLS_LANG the texts are UTF-8.
+        let mut db = Interpreted::new(None, 23);
+        let mut binds = [database::Bind { value: None, kind: BindKind::Text }];
+        db.execute(&Chars::utf8("BEGIN :1 := '\u{3042}'; END;"), &mut binds).unwrap();
+        assert_eq!(binds[0].value, Some(Chars::utf8("\u{3042}")));
+    }
 }

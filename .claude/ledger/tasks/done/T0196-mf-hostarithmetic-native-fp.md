@@ -2,7 +2,7 @@
 id: T0196
 title: MF: accept HOSTARITHMETIC and NATIVE-FLOATING-POINT
 owner: runtime-engineer
-priority: high (downstream production directives, 2026-12-22)
+priority: high (user production directives, 2026-12-22)
 size: S
 estimate_h: 1.2
 actual_min: 47

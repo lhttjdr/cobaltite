@@ -293,8 +293,10 @@ CICS トランスレータのオプションのうち、プログラムの動作
   - 記述の名前もこのバイトで数えます：`transaction`、`terminal`、`rtransid`、`rtermid` は最大 4 バイトで、`'端末'` は Shift_JIS と EUC-JP では入りますが、UTF-8 では入りません（`terminal has 4 bytes at most in the encoding of the source`）。`transactions`（4）、`load`（8）、`templates`（48）の名前も同じです。EIB のフィールドに入らないテキストは切り詰めず拒否します。
   - オペレーターがマップに入力するもの（入力の `values`、dfhp4_receivemap）もこのバイトです：`LENGTH=4` のフィールドの `'日本'` は Shift_JIS で X'93FA967B' で、NAMEL は 4 です。CSPG のチェーン要求（`C/取引`）のトランザクションもこのバイトで、最大 4 バイトです。エンコーディングの文字でない入力バイトは、要求を送る ENTER では拒否し、ほかのキーでは 16 進で示します（`PF3 X'81FD'`）。
   - ソースが異なるエンコーディングで読まれたプログラムどうしは、`cics` のテキストを一度だけ読むため、タスクの開始前に拒否されます：`not supported: EXEC CICS with programs whose sources are read in different encodings`。
+  - `cics.web` の要求もこのバイトです。CICS は「in the EBCDIC code page specified by the LOCALCCSID」で与えるからです：`WEB EXTRACT` は `HOST`、`HTTPMETHOD`、`HTTPVERSION`、`PATH`、`QUERYSTRING`（dfhp4_webextract、HRRHCAPISE0I）、`WEB READ` と `WEB READNEXT` はヘッダーと照会ストリングを与え、長さはそのバイトで数えます：`path = '/日本'` は Shift_JIS で 5 です。コードが 1 つでない文字は、その文字を示して拒否します。名前の大文字と小文字を区別しないのは 1 バイトの文字だけです：`QUERYPARM('ヂ')`（X'8361'）は `ア`（X'8341'）を見つけません。
   - `web.body` は UTF-8 のままです：クライアントが送るものだからです。
-  - まだソースのエンコーディングでないもの：記述のほかの部分のテキスト（`accept`、`parm`、`parameters`、`calls`）は UTF-8 です。
+  - ないプログラムが `LINK` で設定するもの（記述の `calls`、dfhp4_link）は、CALL と同じくこのバイトで COMMAREA に入ります（[input.md](input.md#texts-of-the-description)）。
+  - NAMEL は DBCS 文字のフィールドでもバイトを数えます。これは LENGTH と GINIT からの推論です：そこでの NAMEL の単位を述べるページはなく、フィールドとその初期値はバイトで数えます（`LENGTH`「1-256 bytes」、SC34-7402-00 p. 940；`GINIT`「the number of bytes in the string (that is, not the number of DBCS characters)」、p. 939；Enterprise Developer の CASXB0012E「When PS=8, LENGTH= must be even」）。検索の記録：[evidence.md](evidence.md#bms-namel-dbcs)。
   - テスト `cics_texts_*`（crates/cobaltite-interp/tests/cics_names_in_source_encoding.rs）、コンパイルのケース `cics-texts-shift-jis-mf`（apps/cobaltite-cli/tests/compile）。
 - `--dialect ibm` も ASCII で実行します。データを EBCDIC にするのは Micro Focus の `CHARSET"EBCDIC"` だけです（下記）。
 

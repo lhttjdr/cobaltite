@@ -2663,6 +2663,27 @@ ODPI-C はホスト変数のバイトをそのまま渡せます。接続が NLS
 - JDBC Developer's Guide 19、4.4.3「Class oracle.sql.CHAR」（GUID-CFA6BCB6）：「All Oracle JDBC drivers handle all character data in the Java UCS2 character set. Using the oracle.sql.CHAR does not prevent conversions between the database character set and UCS2 character set」。GUID-98B72A83：「oracle.sql.CHAR is not an exact representation of the data in Oracle format. oracle.sql.CHAR is constructed from java.lang.String」。第 19 章「Globalization Support」：NLS_LANG は「has no effect」。したがって JDBC では CHAR データのデータベース上のバイトは得られません。RAW にキャストする SQL（UTL_RAW）なら得られますが、文が変わってしまいます。
 - テスト用の JA16SJIS データベース：gvenzl/oracle-free（`tools/oracle-db.sh` のイメージ）のデータベースは作成済みで、文字セットを設定する手段はありません（README に記載なし）。oracle/docker-images の `OracleDatabase/SingleInstance/dockerfiles/23.26.0/Containerfile.free` は download.oracle.com の RPM から Oracle Free を構築し、その `createDB.sh` は `oracle-free-26ai configure` でデータベースを作る前に `ORACLE_CHARACTERSET`（既定値 AL32UTF8）を `oracle-free-26ai.conf` の `CHARSET` に書き込みます。したがってこのイメージの初回起動で `-e ORACLE_CHARACTERSET=JA16SJIS` を指定すれば JA16SJIS のデータベースが得られます。2026-12-23（T0253）に試しました：`tools/oracle-db.sh` は `COBALTITE_ORACLE_CHARSET=JA16SJIS` のとき、コミット e8be1c6e0738 と RPM 23.26.4（`--build-arg INSTALL_FILE_1`）でイメージを作り、NLS_DATABASE_PARAMETERS の NLS_CHARACTERSET は JA16SJIS になります。tests/oracle-sjis はこれに対して実行します。
 
+<a id="plane16-ja16sjis"></a>
+
+## Pro\*COBOL：JA16SJIS にない文字（T0289、2026-12-23）
+
+Oracle は JA16SJIS にない文字を、私用面 15 と 16 の文字も含めて、代替文字 X'8148' に変換します。Cobaltite の表も同じなので、これらの面に対する拒否は残しません。
+
+- 先に調べたもの：Database Globalization Support Guide 19 と 23 には JA16SJIS の対応表がなく（Table A-4 は文字セット名だけ）、補助文字をそれに変換する規則もありません。
+- Oracle AI Database 26ai Free 23.26.4（gvenzl/oracle-free:23-slim、AL32UTF8、NCHAR は AL16UTF16）で実測、2026-12-23：
+
+| 文字 | `UTL_I18N.STRING_TO_RAW(UNISTR(..), 'JA16SJIS')` | `CONVERT(TO_CHAR(..), 'JA16SJIS', 'AL32UTF8')` |
+| --- | --- | --- |
+| U+100041（面 16） | 8148 | 81,48 |
+| U+F0000（面 15） | 8148 | |
+| U+1F600（絵文字） | 8148 | |
+| U+0E01（タイ文字、BMP） | 8148 | |
+| U+3042（対照） | 82A0 | |
+| U+E000（BMP の私用領域） | F040 | |
+
+- 面 16 の文字の `TO_CHAR` も X'8148' になるので、AL16UTF16 からデータベースの文字セットを経る変換も同じです。
+- テスト：`characters_which_ja16sjis_does_not_have_are_x8148_guid_372a5104`（sql/oracle.rs）が JA16SJIS の接続で同じ測定を繰り返し、Cobaltite の表と比べます。
+
 <a id="two-code-characters"></a>
 
 ## Micro Focus と IBM：名前、REPLACING、定数で 2 つのコードを持つ同じ文字（T0281、2026-12-23）
@@ -2705,3 +2726,18 @@ Shift_JIS で 2 つのコードを持つ文字、たとえば ≒ の X'8790'（
 - ANSI X3.23-1985、4.2.2.2.3（IV-10）：表意定数は ZERO、SPACE、HIGH-VALUE、LOW-VALUE、QUOTE、ALL literal（と記号文字）で、NULL はありません。
 - GnuCOBOL 3.2、2026-12-23 に同じプログラムを cobc でさらに測定：`-std=mvs`、`gcos`、`cobol2002`、`bs2000`、`acu`、`realia`、`mf-strict`：null アドレス（`NONE ABCD`。`acu` と `realia` は `DISPLAY` が端末を開くので `DISPLAY ... UPON SYSOUT` で）。`-std=cobol85` と `xopen`："'NULL' is not defined, but is a reserved word in another dialect"。`-std=ibm-strict`：`USING NULL R` は null アドレスを渡し、`BY CONTENT NULL` は "syntax error, unexpected Identifier, expecting CONTENT or REFERENCE or VALUE" で、IBM のページのとおりです。Cobaltite には `ibm-strict` の規則はありません。
 - `compile --dialect gc` は `01 MY-ROWID SQL-ROWID.` を拒否していました（"not supported: 01 MY-ROWID SQL-ROWID."）。GnuCOBOL では VALUE のない項目すべてに初期値があり、Pro\*COBOL のハンドルはポインタ項目なのに、ポインタのように null で始まらず、SPACE や ZERO でのクリアに回されていました。ポインタはこれらを受け取れません。Cobaltite の欠陥で、crates/cobaltite-ir/src/lower.rs で直しました（`is_sql_handle`）。ガイドはこれらの項目に VALUE を与えていません（G 10.2、4-12、E-7）。
+
+<a id="bms-namel-dbcs"></a>
+## CICS BMS：DBCS 文字のフィールドの NAMEL（T0295、2026-12-23）
+
+入力フィールドの長さサブフィールドである NAMEL は、ここでは DBCS 文字のフィールドでもバイトを数えます。これは LENGTH と GINIT からの推論です：DBCS のフィールドでの長さサブフィールドの単位を述べるページはなく（Guide は区別せず「characters」と言います）、フィールドの単位を述べるページはどれもバイトで数えます。
+
+- CICS TS 5.3 Application Programming Reference（SC34-7402-00）、DFHMDF の `LENGTH`：「specifies the length (1-256 bytes) of the field」（p. 940）。`GINIT`：「the length must be even and is the number of bytes in the string (that is, not the number of DBCS characters)」（p. 939）。`SOSI`：SO と SI は「both occupy a single screen position」（p. 944）。
+- CICS TS 5.3 Application Programming Guide（SC34-7401-00）、「Formatted screen input」：「The length subfield tells how many characters were sent. A 3270 terminal sends only non-null characters」（p. 817）。DBCS のフィールドには触れていません。入力サブフィールドは `LENGTH` バイトのフィールドです。
+- Enterprise Developer 11.0（日本語）、BMS ペインターのメッセージ CASXB0012E：「When PS=8, LENGTH= must be even」（`reference/micro-focus/enterprise-developer-11.0-ja/CASXB0000-CASXB0019-JUMP-OFF.html`）：純粋な DBCS 文字のフィールドの長さはバイトです。
+
+検索して見つからなかったもの：
+
+- SC34-7402-00 と SC34-7401-00 で DBCS、double-byte、SOSI、PS、「length subfield」：DBCS のフィールドでの L サブフィールドの単位についての記述はない。
+- CICS/MVS 2.1.2 Application Programmer's Reference（SC33-0512-1、1991）で DBCS、SOSI、「length field」：SOSI オペランドだけ。
+- `reference/micro-focus/**` で DBCS、SOSI、PS=8 を含む DFHMDF のページ（DFHMDF を含む 31 ページ）：ペインターの DBCS プロパティのページ（GUID-74BC8833、GUID-76F77551）、端末タイプの SOSI（HRMTRHCSDS08）、CASXB メッセージだけ。

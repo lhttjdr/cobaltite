@@ -1,6 +1,6 @@
 ---
 id: T0195
-title: Downstream production MF directives - support status and gaps
+title: MF production directives - support status and gaps
 owner: manual-researcher
 priority: high (user feedback 2026-12-22)
 size: S
@@ -14,7 +14,7 @@ worktree: none (research)
 branch: none
 depends: []
 claims: []
-evidence: user screenshot 2026-12-22: production COBFLAGS = -P -C "COPYLIST HOSTARITHMETIC NOBWZSTAR NODBCHECK NATIVE-FLOATING-POINT NOQUERY STDERR"; Visual COBOL cob64 (cob32 for 32-bit); Oracle 19c client procob 64-bit; runtime -lsql19; COBCPY path list (common, dkz, dkn subsystems); precompiler options from .mak (no IRECLEN/ORECLEN); no NLS_LANG/NLS_NCHAR in libwork. DBCS"3", NOEOF-1A, SOURCETABSTOP were added by downstream only to get through Cobaltite.
+evidence: user-reported directive set 2026-12-22 (kept in local notes, not in the repo)
 commits: []
 updated: 2026-12-22
 ---
@@ -48,7 +48,7 @@ Candidate tasks:
 
 SOURCETABSTOP / NOEOF-1A:
 - SOURCETABSTOP is not needed. The command-line default is "8" (HRCDRHCDIRCE), and Cobaltite uses tab length 8 (parser.rs:74; micro_focus.rs:2548 tab_stops gives "A   B" without the directive). Tabs in EXEC SQL lines are a Pro*COBOL matter (T0189): procob reads the .pco first, so SOURCETABSTOP does not affect them.
-- NOEOF-1A: the default is EOF-1A on Windows and NOEOF-1A on UNIX (GUID-F58A04C3). Cobaltite refuses an x"1A" only while the platform is unknown (source_characters.rs:166), so downstream should set `platform = "unix"` in a rule file instead. Side note: `platform = "unix"` also makes the DBCS default NODBCS (HRCDRHCDIR2I: DBCS"3" on Windows, NODBCS on UNIX), but the same page says MF"n" with n>7 sets DBCS"3". How that dependency meets the UNIX default belongs to T0190/T0193.
+- NOEOF-1A: the default is EOF-1A on Windows and NOEOF-1A on UNIX (GUID-F58A04C3). Cobaltite refuses an x"1A" only while the platform is unknown (source_characters.rs:166), so a UNIX project should set `platform = "unix"` in a rule file instead. Side note: `platform = "unix"` also makes the DBCS default NODBCS (HRCDRHCDIR2I: DBCS"3" on Windows, NODBCS on UNIX), but the same page says MF"n" with n>7 sets DBCS"3". How that dependency meets the UNIX default belongs to T0190/T0193.
 
 Evidence draft for docs/evidence.md: no search failed, and every answer was found locally on 2026-12-22. Sources: reference/micro-focus/visual-cobol-11.0-ja HRCDRHCDIR{29,8C,1L,2H,BD,5D,6R,2I}.html; visual-cobol-8.0-ja HRCDRHCDIR{29,8C,BD}.html; server-express-4.0-sp2/cyadir.htm (HOSTARITHMETIC, same text); visual-cobol-11.0-en yaGIFm~isanvDJYFRzN45g.html and X~izEPBZ_fizqEGvwTzZCw.html. No English Visual COBOL directive page was fetched; it was not needed, as the Japanese text is the same in 8.0, 11.0 and SE 4.0 SP2.
 No commits, no code, no EC2.

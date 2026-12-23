@@ -75,7 +75,7 @@ fn wrong(text: &str) -> ! {
 /// with what `COBALTITE_STARTED_BY` or `COBALTITE_STARTED_BY_TERMINAL` tells, as
 /// `--started-by` and `--started-by-terminal` do. As `cobaltite run`, a description does not go
 /// with arguments or `COBALTITE_DEBUGGING`, which it has itself.
-pub(crate) fn read(has_arguments: bool) -> (Option<Described>, Option<System>) {
+pub(crate) fn read(has_arguments: bool, encoding: Option<&str>) -> (Option<Described>, Option<System>) {
     // As `cobaltite run`: what cannot be used ends the run before it starts.
     let described = std::env::var_os("COBALTITE_INPUT").map(|path| {
         let description = Description::read(&PathBuf::from(path)).unwrap_or_else(|e| wrong(&e.to_string()));
@@ -87,7 +87,7 @@ pub(crate) fn read(has_arguments: bool) -> (Option<Described>, Option<System>) {
         let dli = cobaltite_description::dli::exec::Counts::new(&description);
         Described { description, time: Time::default(), accepted: 0, calls, call: None, answers, sql: Default::default(), taken, dli, typed: Default::default() }
     });
-    let described_one = described.as_ref().and_then(|d| d.description.communication(&now).unwrap_or_else(|e| wrong(&e)));
+    let described_one = described.as_ref().and_then(|d| d.description.communication(&now, encoding).unwrap_or_else(|e| wrong(&e)));
     let variable = |name: &str| std::env::var_os(name).map(|v| v.into_string().unwrap_or_else(|v| wrong(&format!("{name} is not Unicode: {v:?}"))));
     let started = match (variable("COBALTITE_STARTED_BY"), variable("COBALTITE_STARTED_BY_TERMINAL")) {
         (Some(_), Some(_)) => wrong("COBALTITE_STARTED_BY and COBALTITE_STARTED_BY_TERMINAL cannot both be there."),
@@ -152,7 +152,7 @@ impl Ctx {
     /// What ACCEPT gets from the description. `None` if it reads the standard input.
     pub(crate) fn described_line(&mut self) -> Option<Vec<u8>> {
         let d = self.described.as_mut()?;
-        match d.description.accepted_line(&mut d.accepted) {
+        match d.description.accepted_line_in(&mut d.accepted, self.meta.source_encoding.as_deref()) {
             Ok(line) => line,
             Err(text) => self.fail(&text),
         }
@@ -176,10 +176,8 @@ impl Ctx {
         let shown = self.shown_os_name(name);
         match self.description() {
             None => cobaltite_runtime::outside::os_variable(name),
-            Some(d) => match d.environment.iter().find(|(n, _)| cobaltite_runtime::outside::is_same_variable(n, &shown)) {
-                Some((_, value)) => Ok(value.clone().map(String::into_bytes)),
-                None => Err(cobaltite_runtime::outside::not_described(&shown)),
-            },
+            // In the encoding of the source, as a literal (see `Description::variable_in`).
+            Some(d) => d.variable_in(&shown, self.meta.source_encoding.as_deref()),
         }
     }
 
@@ -243,6 +241,10 @@ impl Ctx {
         if let Some(text) = description.as_ref().and_then(|d| given::texts_in_ebcdic(d).err()) {
             self.not_given(&text);
         }
+        // The arguments in the encoding of the source, as the interpreter's `main_parameters` checks them.
+        if let Some(text) = description.as_ref().and_then(|d| d.arguments_in(self.meta.source_encoding.as_deref()).err()) {
+            self.not_given(&text);
+        }
         // See `Program::command_line_linkage` in cobaltite-ir.
         if self.meta.programs[0].command_line_linkage {
             let p = &self.meta.programs[0];
@@ -273,7 +275,7 @@ impl Ctx {
         }
         let p = &self.meta.programs[0];
         let by_value = |i: usize| p.by_value.get(i).copied().unwrap_or(false);
-        let made = match given::given(&description, &p.name, &p.parameters, &by_value) {
+        let made = match given::given(&description, &p.name, &p.parameters, &by_value, self.meta.source_encoding.as_deref()) {
             Ok(Some(parm)) => Ok(vec![parm]),
             Ok(None) => self.fill_parameters(&description),
             Err(text) => Err(text),
@@ -296,7 +298,7 @@ impl Ctx {
                 DataArea::Parameter(n) if n as usize > i => Err(Wrong::Text(statements::missing_parameter(&p.parameters[n as usize]))),
                 _ => Ok(0),
             };
-            if !given::fill_parameter(i, given, record, &items, &p.name, &mut bytes, &mut area, None).map_err(text_of)?.is_empty() {
+            if !given::fill_parameter(i, given, record, &items, &p.name, &mut bytes, &mut area, self.meta.source_encoding.as_deref()).map_err(text_of)?.is_empty() {
                 return Err(format!("not supported in compiled programs: `rest = \"unknown\"` for the parameter {}", given.name));
             }
             all.push(bytes);
@@ -477,14 +479,14 @@ pub unsafe extern "C" fn cbl_described_call(
         let kind = ctx.kind(kind).clone();
         // SAFETY: it is within an argument BY REFERENCE.
         let target = bytes_mut(range.start as *mut u8, range.len() as u64);
-        if let Err(w) = given::give(&item_name.text, &kind, target, value) {
+        if let Err(w) = given::give_in(&item_name.text, &kind, target, value, ctx.meta.source_encoding.as_deref()) {
             ctx.fail(&text_of(w));
         }
     }
     let result = match (how, returns) {
         (RETURNS_ITEM, Some(value)) => {
             let kind = ctx.kind(returning_kind).clone();
-            given::give(&ctx.meta.texts[returning_name as usize], &kind, bytes_mut(returning, returning_len), value)
+            given::give_in(&ctx.meta.texts[returning_name as usize], &kind, bytes_mut(returning, returning_len), value, ctx.meta.source_encoding.as_deref())
         }
         (RETURNS_ITEM | RETURNS_NOTHING, _) => Ok(()),
         _ => {

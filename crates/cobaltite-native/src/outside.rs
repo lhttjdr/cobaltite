@@ -73,7 +73,7 @@ pub unsafe extern "C" fn cbl_outside(ctx: *mut Ctx, program: u32, what: u32, kin
         }
         NEXT_ARGUMENT => {
             let all = std::mem::take(&mut ctx.arguments);
-            let next = ctx.changed.next_argument(&all).map(|a| a.map(|a| a.as_bytes().to_vec()));
+            let next = ctx.changed.next_argument(&all).map(|a| a.map(<[u8]>::to_vec));
             ctx.arguments = all;
             match next {
                 Ok(Some(text)) => {

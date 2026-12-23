@@ -5,16 +5,16 @@ owner: procobol-engineer
 priority: high (Japanese)
 size: M
 estimate_h: 2.0
-actual_min: 31
+actual_min: 46
 progress: 100
-state: running
+state: merged
 worktree: ../koopa-rs-t0279-literal-bytes-sql
 branch: t0279-literal-bytes-sql
 depends: [T0290]
 claims: [crates/cobaltite-ir/src/sql.rs, crates/cobaltite-ir/src/lower.rs (recorded_codes pub(crate) only), crates/cobaltite-java/src/CobolSql.java (F5), crates/cobaltite-description/src/sql/nls.rs + sql.rs statement_text/codes parts (F2, F6; T0290 code), tests: crates/cobaltite-interp/tests/sql/cases.rs, crates/cobaltite-description tests, apps/cobaltite-cli/tests/oracle.rs + oracle-refused/twocodes, crates/cobaltite-java/tests/sql.rs, docs input.md + compatibility.md en/zh/ja]
 evidence: [tasks/T0273-source-literals-keep-bytes.md Result (design, step table)]
-updated: 2026-12-23 09:02
-commits: [633b7c5fc (merge of main), b443b4a30]
+updated: 2026-12-23 09:13
+commits: [633b7c5fc (merge of main), b443b4a30, b46e445e4]
 ---
 
 ## Brief
@@ -24,7 +24,8 @@ Step of T0273; the design and this step's scope, claims and tests are in tasks/T
 ## Time
 
 - 2026-12-23 08:29 → 08:55 procobol-engineer (26 min)
-- 2026-12-23 09:02 → (open) procobol-engineer
+- 2026-12-23 09:02 → 09:13 procobol-engineer (11 min)
+- 2026-12-23 09:14 → 09:18 rules-reviewer (4 min)
 - 2026-12-23 08:57 → 09:02 rules-reviewer (5 min)
 
 ## Log
@@ -40,6 +41,8 @@ Step of T0273; the design and this step's scope, claims and tests are in tasks/T
 - 2026-12-23 09:01 rules-reviewer: R2 (medium, refusal narrowed; behaviour change): Shift_JIS source with ≒ as X'81E0' (canonical) and NLS_LANG AL32UTF8 with an AL32UTF8 DB was refused before (bytes_not_known, same set); now codes are empty and bytes_not_known None, so it executes sending E28992 while Pro*COBOL sends the source bytes 81E0 as AL32UTF8 (T0274 note). Same gap as every other non-ASCII char (listed in Open: source encoding != NLS set), so not new in kind, but the twocodes scenario with X'81E0' instead of X'8790' now executes. PM: keep the T0274 refusal as its own task.
 - 2026-12-23 09:01 rules-reviewer: R3 (medium, pre-existing T0290, lossy in Java): Java keeps no codes of dynamic text and F5 covers only static; EXECUTE IMMEDIATE with X'8790' in the host variable at a JA16SJIS DB runs in Java and stores X'81E0' (Rust sends 8790, or refuses two codes). Documented as "not yet", but it is a silent divergence contrary to refuse-the-unknown; suggest Java refuse non-canonical codes of a dynamic text at a DB of the NLS set until T0291 (decodable in CobolSql with its decode_sjis tables).
 - 2026-12-23 09:01 rules-reviewer: D1 (low, doubt): IR codes_of_text returns at the first two-codes char, after adding that char's earlier sorted non-canonical code (纊 ED40+FA5C: codes gets ED40, then Err) and before later chars; at a DB of another set the text then goes with ED40 for both occurrences, unlike the dynamic path which clears the code. Converted to the same char there, so no wrong answer, but inconsistent with the docs ("the characters go"); clear the char's code on Err (no test covers 纊 two codes). D2 (low): codes_of_text takes recorded codes of the whole statement node (host variable names, comments inside EXEC SQL), so a char at another code only there makes a false two-codes refusal at a same-set DB (over-refusal, safe). D3 (low): query_node falls back to the first DECLARE of that name in any program, not necessarily the one self.cursors resolved; identical text with other codes would send the wrong code. D4 (low, design): static no-char bytes (U+FFFD in source text) are refused only at a same-set DB (char_not_known via bytes_not_known), dynamic ones everywhere (F2); docs state both, PM may want them aligned.
+- 2026-12-23 09:13 procobol-engineer: review round (pm 09:01) done in b46e445e4. R1 oracle-refused/twocodes2 (8790+81E0 in one static statement, AL32UTF8/AL32UTF8) refused by source_bytes_kept in run/compiled and by bytesNotKnown in Java (REFUSED_ALSO_IN_JAVA); stale docs fixed (IR bytes_not_known, runtime Sql::bytes_not_known, cases.rs). R3 Java `statementCodes` + firstChanged in chars(): dynamic text with a non-canonical code refused at a database ("not supported in Java: STMT has the code X'8790' ..."), cli test dynamic_text_with_other_codes_refused_in_java_guid_372a5104 (Rust runs, Java refused). D1 codes_of_text continues after a two-code char and drops its code (纊 ED40+FA5C test). D3 Lowerer::declarations (lower.rs field) filled with cursors; query_node by index; not found with unknown codes -> refused; test: foreign OPEN takes P1's codes, two programs declaring C -> "declared twice" (existing rule). D4 no-char bytes in static text/query refused at lowering for Pro*COBOL. Tests EC2: check 0 warnings; interp sql 134 + two_code_literals 5; java sql 136; description lib 33; manual_pages 2; cli oracle all 8/8. Docs input.md/compatibility.md en/zh/ja.
+- 2026-12-23 09:15 rules-reviewer: re-review of b46e445e4 (read-only): merge. R1 twocodes2 (8790+81E0, AL32UTF8 both sides) hits source_bytes_kept (why matches Rust message and Java bytesNotKnown message; coded null since 81E0 is canonical and the two-code char is dropped) in run/compiled/Java; stale comments fixed (IR, runtime, cases.rs). R3 Java statementCodes only around dynamicText, firstChanged refusal at a database; cli test where Rust runs (JA16SJIS NLS, AL32UTF8 DB) and Java refuses. D1 codes_of_text continues, retain drops the two-code char, test 纊 both orders with ≒ keeping 8790. D3 declarations pushed beside cursors at both push sites only (indices aligned), query_node by index; not-found refusal has no test (hard to reach), low. D4 FFFD in text/query refused at lowering for Pro*COBOL, test incl. OPEN query; note: a genuine U+FFFD in a UTF-8 source is refused too (over-refusal, safe). Docs en/zh/ja updated. EC2 numbers per 09:13 log; nothing run by me.
 ## Result
 
 Commits 633b7c5fc (merge of main: T0276 needed; one conflict in description sql.rs RAW/ROWID host value, main rules + T0288 HostSent) and b443b4a30 on t0279-literal-bytes-sql (on T0290 deec8d777; merge together with T0290).
@@ -52,7 +55,7 @@ Done:
 - Tests (pages GUID-372A5104, 12.2 4-33): interp `static_text_with_the_codes_of_the_source_guid_372a5104` (file read in Shift_JIS: codes, 纊 ED40/FA5C, two codes, OPEN query, editor text; mock runs incl. two codes; also in Java); `dynamic_text_with_its_codes_guid_372a5104` now runs two codes with the mock; nls test: two codes not Err, every JA16SJIS/JA16SJISTILDE 2-byte code and every JA16EUC/JA16EUCTILDE code round-trips, FF5E A1C1/8FA2B7 in EUCTILDE; cli oracle new `static_text_with_the_codes_of_the_source_guid_372a5104` (log: 2C2027879027 INSERT, 3D2027879027 SELECT, 4B452027879027 OPEN query, two codes as 2781E081E027; interpreter E28992) and dynamic test asserts the prepared SELECT bytes 3D2027879027 (F1) and two codes running (F2); oracle-refused/twocodes now refused by encode_coded (X'8790' no code of U+2252 in AL32UTF8) and in Java by F5 (.why "the code X'8790' of the character").
 - Docs: input.md (en/zh/ja) static-text bullet, refusal bullet, dynamic two codes, Java not yet; compatibility.md (en/zh/ja) footnote line and the two-code literals row: stays ◐ (Java refuses, JA16SJIS DB untested, SQLGLS).
 
-Open:
+Open (after review round b46e445e4: R2 -> T0301; D2 over-refusal from host names/comments in the statement node stays, safe):
 - Same-set side of the two-code refusals (static and dynamic) and DUMP = 8790 need a JA16SJIS DB: T0293.
 - `CALL "SQLGLS"` gives the set's canonical codes: needs `last_statement` with codes in description sql.rs plus interp/native/Java; not small, not done.
 - Java keeps no codes: T0291 (S4a) should replace the F5 refusal.
@@ -68,3 +71,5 @@ Open:
 - 2026-12-23 08:56 procobol-engineer (for T0293): pin at the JA16SJIS DB: static INSERT with X'8790' stored as 8790; static and dynamic two codes refused there (`source_bytes_kept`, `statement_chars` with `keeps_bytes`).
 - 2026-12-23 08:57 pm: commits verified; rules-reviewer dispatched.
 - 2026-12-23 09:01 pm: review back; decided: R1 test + comments, R3 Java refuses non-canonical codes in dynamic text, D1 纊 consistency, D3 cursor resolution, D4 refuse non-character bytes everywhere; R2 → T0301.
+- 2026-12-23 09:15 pm: re-review passed; ready-to-merge, batch 217 (SQL chain).
+- 2026-12-23 09:31 pm: merged in batch 217 (main 8b5dbcda5, 2902/0, NIST unchanged).

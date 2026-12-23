@@ -242,6 +242,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let rowid = match value {
                 None => None,
                 Some(Value::Text(t)) => Some(t.clone()),
+                // A ROWID which the database gave as CHAR data is ASCII (SQL Language Reference
+                // 23, "ROWID Pseudocolumn").
+                Some(Value::Chars(c)) => match c.ascii() {
+                    Some(t) => Some(t.to_string()),
+                    None => return wrong(format!("not supported: the ROWID {c:?} for {}, which is not ASCII", h.name)),
+                },
                 Some(_) => return wrong(format!("in the description of the input, the ROWID for {} needs a text", h.name)),
             };
             self.session.rowids.insert(handle, rowid);
@@ -431,25 +437,32 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
     }
 
-    /// The data in the buffer of WRITE: as much as WITH LENGTH says, else that of VARCHAR or
-    /// of its length field, else all of it.
-    fn buffer_data(&self, s: &Sql<M::Place>, l: &LobStatement<M::Place>, buffer: &Host<M::Place>, kind: HandleKind) -> Done<Vec<u32>> {
+    /// The bytes in the buffer of WRITE: as much as WITH LENGTH says, else that of VARCHAR or
+    /// of its length field, else all of it. A CLOB goes to a database as these bytes, which are
+    /// in the character set of the client (Pro*COBOL Programmer's Guide 12.2, 4-33).
+    pub(super) fn buffer_bytes(&self, s: &Sql<M::Place>, l: &LobStatement<M::Place>, buffer: &Host<M::Place>) -> Done<Vec<u8>> {
         let given = Self::role(l, LobRole::Length).is_some();
         let room = self.buffer_room(s, l, buffer)?;
-        let bytes: Vec<u8> = match (&buffer.value, &buffer.external) {
+        Ok(match (&buffer.value, &buffer.external) {
             (HostValue::Varying { text, .. }, _) if given => self.m.bytes_part(text, 0, room)?.to_vec(),
-            (HostValue::Varying { .. }, _) => self.host_text(&buffer.value)?.into_bytes(),
+            (HostValue::Varying { .. }, _) => self.host_sent(&buffer.value)?.bytes.map(|b| b.0).unwrap_or_default(),
             (HostValue::Item(p), Some(e)) => {
                 let k = e.kind.varying().unwrap_or(0);
                 if given || k == 0 { self.m.bytes_part(p, k, room)?.to_vec() } else { self.external_data(buffer, e)?.0.to_vec() }
             }
             (HostValue::Item(p), None) => self.m.bytes_part(p, 0, room)?.to_vec(),
-        };
+        })
+    }
+
+    /// The data in the buffer of WRITE (see [`Self::buffer_bytes`]): the bytes of a BLOB, the
+    /// characters of a CLOB.
+    fn buffer_data(&self, s: &Sql<M::Place>, l: &LobStatement<M::Place>, buffer: &Host<M::Place>, kind: HandleKind) -> Done<Vec<u32>> {
+        let bytes = self.buffer_bytes(s, l, buffer)?;
         if kind == HandleKind::Blob {
             return Ok(bytes.iter().map(|&b| b as u32).collect());
         }
         // In the character set of the client (Pro*COBOL Programmer's Guide 12.2, 4-33).
-        let text = self.chars(&bytes, &buffer.name)?;
+        let text = self.sent_text(&bytes, &buffer.name)?;
         Ok(text.chars().map(|c| c as u32).collect())
     }
 

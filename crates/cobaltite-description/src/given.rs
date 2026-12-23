@@ -97,6 +97,23 @@ pub fn give_in(name: &str, kind: &Kind, target: &mut [u8], value: &Value, encodi
         (Value::Bytes(b), _) if b.len() == size => target.copy_from_slice(b),
         (Value::Bytes(b), _) => return wrong(format_args!("{name} has {size} bytes, not {}", b.len())),
         (_, Kind::Pointer(_)) => return wrong(format_args!("{name} is a pointer, and cannot get a value")),
+        // With CHARSET"EBCDIC" the data is EBCDIC: a text of a database which is ASCII is converted
+        // to it, as one of the description is (below); any other is refused, as is such a text.
+        (Value::Chars(c), _) if charset::ebcdic() => match c.ascii() {
+            Some(t) => return give(name, kind, target, &Value::Text(t.to_string())),
+            None => {
+                return wrong(format_args!(
+                    "not supported: the text X'{}' of the database for {name} with CHARSET\"EBCDIC\", as a text is converted to EBCDIC here only when it is ASCII",
+                    c.0.iter().map(|b| format!("{b:02X}")).collect::<String>()
+                ))
+            }
+        },
+        // The bytes of a text of a database go into a character item as they are (see
+        // `Value::Chars`); the SQL of Pro*COBOL makes characters of them for the others.
+        (Value::Chars(c), k) if !k.is_national() && !matches!(k, Kind::Number(_) | Kind::Floating(_)) => {
+            return give_text_bytes(name, kind, target, &c.0, &String::from_utf8_lossy(&c.0));
+        }
+        (Value::Chars(_), _) => return wrong(format_args!("{name} does not take the bytes of a text of the database as they are")),
         (Value::Text(_), Kind::Number(_) | Kind::Floating(_)) => return wrong(format_args!("{name} needs a number, not a text")),
         (Value::Text(t), k) if t.len() > size && !k.is_national() => {
             return wrong(format_args!("{t:?} is too long for {name}, which has {size} bytes"));
@@ -147,6 +164,23 @@ pub fn give_text_bytes(name: &str, kind: &Kind, target: &mut [u8], bytes: &[u8],
     Ok(())
 }
 
+/// The bytes of a text of the description which goes into the data of a program as it is, such as a value for
+/// ACCEPT, `parm` or that of an environment variable: those of its characters in `encoding`, the encoding in which
+/// the source of the program is read (`None`: UTF-8), as a literal of the program has them, and as [`give_in`] puts
+/// a text. `what` names it: a character which the encoding has no code for, or more than one (U+7E8A in Shift_JIS,
+/// X'ED40' and X'FA5C'), is refused, naming it.
+pub fn text_bytes(what: &str, text: &str, encoding: Option<&str>) -> Result<Vec<u8>, String> {
+    if text.is_ascii() || cobaltite_core::util::is_utf8(encoding) {
+        return Ok(text.as_bytes().to_vec());
+    }
+    cobaltite_core::util::encode_with(text, encoding).map_err(|c| {
+        let encoding = encoding.unwrap_or("UTF-8");
+        format!(
+            "in the description of the input, not supported: {text:?} for {what} has {c:?}, for which {encoding}, the encoding in which the source of the program is read, has no code, or more than one"
+        )
+    })
+}
+
 // -- the first program ---------------------------------------------------------
 
 /// With CHARSET"EBCDIC" (HRCDRHCDIR1T), checks before the first program starts that every text which the
@@ -180,8 +214,9 @@ pub fn texts_in_ebcdic(d: &Description) -> Result<(), String> {
 
 /// Checks that what a description gives the first program, `program` with the parameters
 /// `names`, goes with it. With `parm` gives the one parameter: the length of the text in two
-/// bytes, and then the text. `by_value` tells whether a parameter is BY VALUE.
-pub fn given(d: &Description, program: &str, names: &[String], by_value: &dyn Fn(usize) -> bool) -> Result<Option<Vec<u8>>, String> {
+/// bytes, and then the text. `by_value` tells whether a parameter is BY VALUE. The text is in `encoding`, that of the
+/// source of the program, and its length counts those bytes (see [`text_bytes`]).
+pub fn given(d: &Description, program: &str, names: &[String], by_value: &dyn Fn(usize) -> bool, encoding: Option<&str>) -> Result<Option<Vec<u8>>, String> {
     if let Some(parm) = &d.parm {
         if names.len() != 1 {
             return Err(format!("there is a `parm` in the description of the input, but {program} has {} parameters, not one", names.len()));
@@ -189,9 +224,14 @@ pub fn given(d: &Description, program: &str, names: &[String], by_value: &dyn Fn
         if by_value(0) {
             return Err(format!("there is a `parm` in the description of the input, but {program} has {} BY VALUE", names[0]));
         }
-        let mut bytes = (parm.len() as u16).to_be_bytes().to_vec();
+        let text = text_bytes("`parm`", parm, encoding)?;
+        // Its length has to fit into a halfword, in the bytes of the encoding.
+        if text.len() > i16::MAX as usize {
+            return Err(format!("parm is too long: it has {} bytes in {}, and its length has to fit into a halfword", text.len(), encoding.unwrap_or("UTF-8")));
+        }
+        let mut bytes = (text.len() as u16).to_be_bytes().to_vec();
         // The length is binary; the text is EBCDIC with CHARSET"EBCDIC", as all data (prnals 8.11).
-        bytes.extend(charset::from_ascii_bytes(parm.as_bytes()));
+        bytes.extend(charset::from_ascii_bytes(&text));
         return Ok(Some(bytes));
     }
     let given = d.parameters.iter().map(|p| &p.name);
@@ -372,4 +412,30 @@ pub fn check_returning(name: &str, does: &Does, returning: Returning) -> Result<
 /// Why program `name` cannot set an item which the description names.
 pub fn cannot_set(name: &str, item: &ItemName) -> String {
     format!("{name} cannot set {}, as it is not called with that BY REFERENCE", item.text)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::sql::database::Chars;
+
+    /// With CHARSET"EBCDIC" (HRCDRHCDIR1T) a text which a database gave as its bytes is converted
+    /// to EBCDIC where it is ASCII, as a text of the description is (prnals 8.11 of Server Express
+    /// 2.0), and refused where it is not, as such a text is.
+    #[test]
+    fn texts_of_a_database_with_charset_ebcdic_hrcdrhcdir1t() {
+        charset::set(charset::Charset::Ebcdic);
+        let mut target = [0u8; 4];
+        let given = give("X", &Kind::Text, &mut target, &Value::Chars(Chars(b"AB".to_vec())));
+        let refused = give("X", &Kind::Text, &mut [0u8; 4], &Value::Chars(Chars(vec![0xE3, 0x81, 0x82])));
+        charset::set(charset::Charset::Ascii);
+        given.unwrap();
+        assert_eq!(target, [0xC1, 0xC2, 0x40, 0x40]);
+        let why = format!("{refused:?}");
+        assert!(why.contains("not supported: the text X'E38182' of the database for X with CHARSET\\\"EBCDIC\\\""), "{why}");
+        // Without it the bytes go as they are.
+        let mut target = [0u8; 4];
+        give("X", &Kind::Text, &mut target, &Value::Chars(Chars(vec![0xE3, 0x81, 0x82]))).unwrap();
+        assert_eq!(target, [0xE3, 0x81, 0x82, 0x20]);
+    }
 }

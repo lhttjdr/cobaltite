@@ -336,7 +336,27 @@ final class CobolDatabase {
         }
         Database database = new Jdbc(d.connect(), d.version(), CobolSql.rowidUsed, nls);
         String log = System.getProperty("cobaltite.database.log");
-        return log == null ? database : new Logged(database, log);
+        return log == null ? database : new Logged(database, log, textsCharset(description));
+    }
+
+    /**
+     * `database::Texts::of`: the character set of NLS_LANG of the description, in which the texts of the program go to the database;
+     * null for UTF-8, where it tells none or one which is not supported.
+     */
+    static CobolSql.Charset textsCharset(CobolDescription.Description description) {
+        for (Map.Entry<String, String> e : description.environment.entrySet()) {
+            if (CobolSql.isSameVariable(e.getKey(), "NLS_LANG")) {
+                if (e.getValue() == null) {
+                    return CobolSql.Charset.US_ASCII;
+                }
+                try {
+                    return CobolSql.Charset.ofNlsLang(e.getValue()).second;
+                } catch (CobolDescription.Why why) {
+                    return null;
+                }
+            }
+        }
+        return null;
     }
 
     /** Why there is no database without the Oracle JDBC driver. */
@@ -2349,9 +2369,12 @@ final class CobolDatabase {
     static final class Logged implements Database {
         private final Database inner;
         private final Writer out;
+        /** The character set of the texts for the database (`textsCharset`), null for UTF-8. */
+        private final CobolSql.Charset client;
 
-        Logged(Database inner, String file) {
+        Logged(Database inner, String file, CobolSql.Charset client) {
             this.inner = inner;
+            this.client = client;
             try {
                 this.out = new OutputStreamWriter(new FileOutputStream(file, true), StandardCharsets.UTF_8);
             } catch (IOException e) {
@@ -2370,12 +2393,39 @@ final class CobolDatabase {
             }
         }
 
-        private static List<Object> binds(List<Bind> binds) {
+        private List<Object> binds(List<Bind> binds) {
             List<Object> out = new ArrayList<>();
             for (Bind b : binds) {
-                out.add(List.of(b.value == null ? NULL : b.value, b.kind));
+                out.add(List.of(chars(b.value), b.kind));
             }
             return out;
+        }
+
+        /**
+         * A text for the database as Rust's `chars_json`: null as null, ASCII as a string, any other as ["bytes", hex] of its bytes in
+         * the character set of the connection (`textsCharset`), which is what Rust's `Chars` has.
+         */
+        private Object chars(String text) {
+            if (text == null) {
+                return NULL;
+            }
+            if (CobolDescription.isAscii(text)) {
+                return text;
+            }
+            byte[] bytes;
+            if (client == null) {
+                bytes = text.getBytes(StandardCharsets.UTF_8);
+            } else {
+                try {
+                    bytes = client.encode(text);
+                } catch (CobolDescription.Why why) {
+                    // The log never decides whether a statement runs: a character which the set
+                    // does not have is logged as the bytes of the text in UTF-8, in which JDBC
+                    // takes it.
+                    bytes = text.getBytes(StandardCharsets.UTF_8);
+                }
+            }
+            return List.of("bytes", hex(bytes));
         }
 
         @Override
@@ -2392,7 +2442,7 @@ final class CobolDatabase {
 
         @Override
         public long execute(String text, List<Bind> binds) throws Failed {
-            log("execute", text, binds(binds));
+            log("execute", chars(text), binds(binds));
             return inner.execute(text, binds);
         }
 
@@ -2401,18 +2451,18 @@ final class CobolDatabase {
             List<Object> all = new ArrayList<>();
             for (Bound b : binds) {
                 switch (b.is) {
-                    case "One" -> all.add(List.of(b.one.value == null ? NULL : b.one.value, b.one.kind));
+                    case "One" -> all.add(List.of(chars(b.one.value), b.one.kind));
                     case "Cursor" -> all.add(List.of("cursor", b.cursor));
                     default -> {
                         List<Object> elements = new ArrayList<>();
                         for (String e : b.elements) {
-                            elements.add(e == null ? NULL : e);
+                            elements.add(chars(e));
                         }
                         all.add(List.of(b.kind, elements));
                     }
                 }
             }
-            log("execute_block", text, all);
+            log("execute_block", chars(text), all);
             return inner.executeBlock(text, binds);
         }
 
@@ -2422,7 +2472,7 @@ final class CobolDatabase {
             for (List<Bind> row : rows) {
                 all.add(binds(row));
             }
-            log("execute_many", text, all);
+            log("execute_many", chars(text), all);
             return inner.executeMany(text, rows);
         }
 
@@ -2433,7 +2483,7 @@ final class CobolDatabase {
             for (Returning r : into) {
                 kinds.add(r.isNumber() ? Boolean.TRUE : r.isText() ? Boolean.FALSE : r.kind());
             }
-            log("returning", text, binds(binds), kinds);
+            log("returning", chars(text), binds(binds), kinds);
             return inner.returning(text, binds, into);
         }
 
@@ -2449,13 +2499,13 @@ final class CobolDatabase {
         @Override
         public void open(String cursor, String text, List<Bind> binds, boolean scrollable, List<Boolean> locators) throws Failed {
             List<Object> which = new ArrayList<>(locators);
-            log("open", cursor, text, binds(binds), scrollable, which);
+            log("open", cursor, chars(text), binds(binds), scrollable, which);
             inner.open(cursor, text, binds, scrollable, locators);
         }
 
         @Override
         public List<Described> describe(String text) throws Failed {
-            log("describe", text);
+            log("describe", chars(text));
             return inner.describe(text);
         }
 
@@ -2474,7 +2524,7 @@ final class CobolDatabase {
 
         @Override
         public List<List<CobolDescription.Cell>> selectLobs(String text, List<Bind> binds, List<LocatorSlot> into, int most) throws Failed {
-            log("select_lobs", text, binds(binds), slots(into), (long) most);
+            log("select_lobs", chars(text), binds(binds), slots(into), (long) most);
             return inner.selectLobs(text, binds, into, most);
         }
 
@@ -2515,7 +2565,9 @@ final class CobolDatabase {
                 case "Write" -> {
                     items.add(op.handle);
                     items.add(op.at == null ? NULL : (Object) op.at);
-                    items.add(List.of(op.flag ? "Text" : "Bytes", op.flag ? (op.text == null ? "" : op.text) : hex(op.bytes == null ? new byte[0] : op.bytes)));
+                    // As Rust's: a CLOB as its `Chars`, an NCLOB as the text which goes in UTF-8.
+                    Object text = "Nclob".equals(op.lobKind) ? (op.text == null ? "" : op.text) : chars(op.text == null ? "" : op.text);
+                    items.add(List.of(op.flag ? "Text" : "Bytes", op.flag ? text : hex(op.bytes == null ? new byte[0] : op.bytes)));
                 }
                 case "Trim" -> {
                     items.add(op.handle);

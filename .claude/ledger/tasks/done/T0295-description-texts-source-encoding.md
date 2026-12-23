@@ -5,15 +5,15 @@ owner: runtime-engineer
 priority: high
 size: M
 estimate_h: 1.5
-actual_min: 34
-progress: 95
-state: running
+actual_min: 43
+progress: 100
+state: merged
 worktree: ../koopa-rs-t0295-description-texts
 branch: t0295-description-texts
 depends: T0286
-claims: crates/cobaltite-description (given.rs, lib.rs, cics/exec/web.rs), crates/cobaltite-interp (described.rs, outside.rs, files.rs, functions.rs), crates/cobaltite-native (described.rs, cics.rs, lib.rs, outside.rs), crates/cobaltite-runtime (outside.rs)
+claims: crates/cobaltite-description (given.rs, lib.rs, cics/exec/web.rs), crates/cobaltite-interp (described.rs, outside.rs, files.rs, functions.rs), crates/cobaltite-native (described.rs, cics.rs, lib.rs, outside.rs), crates/cobaltite-runtime (outside.rs), apps/cobaltite-cli (run.rs, sql.rs described_system), crates/cobaltite-interp tests/communication.rs
 evidence: see T0286 Result; docs/evidence.md#bms-namel-dbcs
-commits: 5f868dc96 eee487488
+commits: 5f868dc96 eee487488 1acc19e29
 updated: 2026-12-23
 ---
 
@@ -25,8 +25,11 @@ Follow-up from T0286 Open (tasks/T0286-cics-texts-java-raw.md, Result). For a so
 
 - 2026-12-23 08:22 → 08:49 runtime-engineer (27 min)
 - 2026-12-23 08:49 → 08:56 runtime-engineer (7 min, PM follow-up)
+- 2026-12-23 09:03 → 09:12 runtime-engineer (9 min, review fixes)
 
 - 2026-12-23 08:57 → 09:04 reviewer (7 min, review)
+
+- 2026-12-23 09:13 → 09:20 reviewer (7 min, re-review)
 
 ## Log
 
@@ -47,6 +50,11 @@ Follow-up from T0286 Open (tasks/T0286-cics-texts-java-raw.md, Result). For a so
 - 2026-12-23 09:03 reviewer L2 (test gap): no 5C trail-byte text (ソ X'835C', 表 X'955C') in description_texts_* or the compile cases; paths are byte-transparent (join on b' ', split on '&'/'=' all < 0x40), no failure found, nothing pins it.
 - 2026-12-23 09:03 reviewer doubts: (a) interp checks arguments with programs[0].source_encoding (described.rs:275) but all_arguments uses the current program's (outside.rs:93); native uses the one meta encoding: differ only if programs of a run have different encodings. (b) evidence.md#bms-namel-dbcs: bytes is an inference (no page states the L-subfield unit for PS=8), and 'no page counts characters there' sits next to Guide p.817 'how many characters were sent'; say 'inferred from LENGTH/GINIT'. (c) WEB query: raw non-ASCII now Shift_JIS but %XX escapes give the client's bytes: mixed encodings in one value; pre-existing.
 
+- 2026-12-23 09:12 review fixes (commit 1acc19e29): M1 web.rs same_name() folds case only in single-byte characters (core characters_with), used by READ QUERYPARM/FORMFIELD, HTTPHEADER, STARTBROWSE; M3 communication messages in source encoding (Description::communication(now, encoding); CLI run.rs makes them after lowering with programs[0] encoding, sql.rs likewise; native read() gets meta encoding); DL/I `ims` texts and screen `keys` NOT done (DL/I needs a re-read like with_cics_in; keys need a screens-trait encoding and the screen-section field path) -> docs narrowed (input.md, compat row en/zh/ja) and listed open; L1 tests parse 32768 chars refused / 32767 ok, UTF-8 11000 kanji refused at start (33000 bytes), fits in Shift_JIS; L2 ソ/表 via ACCEPT, parm, arguments, query string + communication compile case; doubt (b) NAMEL wording "inferred from LENGTH and GINIT" (cics.md, evidence.md en/zh/ja). EC2: check 0 warnings; interp description_texts 13/13, cics 61/61, cics_names 15/15, communication 10/10; description+native+runtime ok; cli compile 12/12 (new case description-messages-shift-jis), input 47/47, mcs 3/3, mq_queue_manager 7/7; NIST CM* 4 dialect tests ok, by_the_rules_of_ibm panics "there are no such programs" (no CM programs in the IBM table: selection artefact, not a failure); manual_pages 2/2. progress 95%.
+
+- 2026-12-23 09:19 reviewer re-review 1acc19e29: MERGE. M1 ok: same_name (web.rs) folds only 1-byte characters via characters_with, used at READ QUERYPARM/FORMFIELD (reads_pair), HTTPHEADER, STARTBROWSE; test web_names_fold_only_single_bytes covers ア/ヂ for all three plus 'x-name'. M3 ok: Description::communication(now, encoding) encodes segments with text_bytes; native read() gets meta encoding; all callers updated. run.rs order change acceptable: communication errors still come before anything runs, only after lowering/source errors (and --mcs conflict is still checked first via has_described_one); no test pins the order, none needed. DL/I `ims` and typed `keys` listed as not yet in input.md and the compat row (en/zh/ja). L1/L2 tests present. NAMEL wording now "inferred from LENGTH and GINIT" (cics.md, evidence.md en/zh/ja). run.rs/sql.rs: no running or review task claims them.
+- 2026-12-23 09:19 reviewer nits (not blocking): (1) web.rs:1000 same_name was inserted between host_type's doc comment ("HOSTNAME: ...") and fn host_type, so that doc now attaches to same_name and host_type has none; move it. (2) No refusal test for a message of `communication` with a character without one code (new refusal site, same text_bytes). (3) description-messages-shift-jis.cbl names no page. (4) the last assert_eq! in web_names_fold_only_single_bytes is indented 8 spaces.
+
 ## Result
 
 Done (commit 5f868dc96, branch t0295-description-texts):
@@ -57,6 +65,8 @@ Done (commit 5f868dc96, branch t0295-description-texts):
 - Docs en/zh/ja: input.md, cics.md, compatibility.md names row, evidence.md.
 
 Open:
+- (review M3) Not yet in the source encoding: DL/I segment texts of `ims` (dli.rs characters(), parsed before the encoding is known; needs a re-read like with_cics_in) and the keys typed for ACCEPT on the screen (`keys`, screens.rs line_on_screen and the screen-section fields of cobaltite-runtime). Docs say so.
+- (review M2) Java parse of parm counts UTF-8 bytes, Rust characters: moved to T0299.
 - Java: `parm` and `parameters` still UTF-8 (CobolSql.parameters / fillParameter in CobolSql.java, claimed by T0289/T0290). Needs: procedures.rs to pass the source encoding to `CobolSql.parameters`, and parm/give to encode strictly as `given::text_bytes`/`give_in`. Java refuses `accept` and `calls` already; its `environment` is only read for SQL (NLS_LANG), not into items.
 - (closed in eee487488) `arguments` now in the source encoding, refused before start.
 - (closed in eee487488) parse check of parm counts characters; length counted in source-encoding bytes at start (11000 kanji fit in Shift_JIS). Java parse still counts UTF-8 bytes (Java follow-up).
@@ -68,3 +78,6 @@ Open:
 - 2026-12-23 08:49 pm: 5f868dc96 verified; asked to finish arguments and the parm length check before review. Java parm/parameters → T0299.
 - 2026-12-23 08:57 pm: commits verified; rules-reviewer dispatched.
 - 2026-12-23 09:03 pm: review back; M1 (web.rs case folding of SJIS trail bytes) and M3 (messages, DL/I, screen keys) to fix before merge, L1 L2 tests, NAMEL wording; M2 → T0299.
+- 2026-12-23 09:13 pm: 1acc19e29 verified; re-review sent; DL/I texts and screen keys → T0302 (branched from this).
+- 2026-12-23 09:15 pm: re-review passed; ready-to-merge, batch 217 (SQL chain).
+- 2026-12-23 09:31 pm: merged in batch 217 (main 8b5dbcda5, 2902/0, NIST unchanged).

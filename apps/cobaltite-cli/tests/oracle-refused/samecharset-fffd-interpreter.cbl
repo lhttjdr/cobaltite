@@ -1,10 +1,11 @@
        IDENTIFICATION DIVISION.
-       PROGRAM-ID. ORAPLANE.
-      * NLS_LANG JA16SJIS (nchar-plane16-picx.database): Cobaltite
-      * holds bytes of JA16SJIS which are no character of it, or not
-      * its only code, as characters of the private use planes 15
-      * and 16, so U+100041 of NVARCHAR2 into PIC X is refused
-      * (Globalization Support Guide 19, GUID-372A5104).
+       PROGRAM-ID. ORAFFFI.
+      * samecharset-fffd with plsql = "interpreter": the interpreter
+      * of PL/SQL takes characters, and its database is connected to
+      * in UTF-8, so the bytes of U+FFFD are not known, which the
+      * database of the character set of NLS_LANG keeps as they are
+      * (Database Globalization Support Guide 19, GUID-372A5104): it
+      * is refused, as in Java (T0249, T0252).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.
@@ -31,7 +32,6 @@
        01 TXT PIC X(8).
        PROCEDURE DIVISION.
            EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
-           EXEC SQL SELECT UNISTR('\DBC0\DC41') INTO :TXT FROM DUAL
-           END-EXEC.
-           DISPLAY "FETCHED".
+           EXEC SQL SELECT UNISTR('\FFFD') INTO :TXT FROM DUAL END-EXEC.
+           DISPLAY "FETCHED " TXT.
            STOP RUN.

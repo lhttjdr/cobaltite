@@ -247,7 +247,7 @@ fn description_of_the_input() {
         "{start}started-by-queue = ['Q', 'B']\nmessages = [\n{{ queue = ['Q', 'B'], source = 'T', segments = ['a', 'b'], ends-group = true }},\n{{ queue = ['Q', 'B'], text = 'c', times = 2 }}]"
     ));
     let d = d.unwrap();
-    let mut mcs = d.communication(&cobaltite_interp::now).unwrap();
+    let mut mcs = d.communication(&cobaltite_interp::now, None).unwrap();
     let text = program(&IN.replace("FOR", "FOR INITIAL"),
         "RECEIVE I MESSAGE INTO X. DISPLAY X(1:ILEN) IQ1 IEND IDATE ITIME. ACCEPT N FROM TIME. ACCEPT N FROM TIME. ACCEPT X FROM TIME. DISPLAY X. ACCEPT X FROM DATE. DISPLAY X.\n\
          ACCEPT I COUNT. DISPLAY ICNT.");
@@ -262,7 +262,7 @@ fn description_of_the_input() {
     wrong(&message("{ queue = 'Q' }"), "line 6: a message must have a text or segments");
     wrong(&message("{ queue = 'Q', text = 'a', segments = ['b'] }"), "line 6: a message cannot have both text and segments");
     let failed = |text: &str, expected: &str| {
-        let error = description(text).unwrap().communication(&cobaltite_interp::now).map(|_| ()).unwrap_err();
+        let error = description(text).unwrap().communication(&cobaltite_interp::now, None).map(|_| ()).unwrap_err();
         assert_eq!(error, expected);
     };
     failed("communication = { configuration = 'mcs.toml' }", "in.toml: communication needs `now`, as messages have the time when they arrived");

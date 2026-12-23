@@ -7,7 +7,7 @@ size: M
 estimate_h: 1.0
 actual_min: 42
 progress: 100
-state: blocked
+state: merged
 worktree: ../koopa-rs-t0290-sql-bytes-s3
 branch: t0290-sql-bytes-s3
 depends: [T0288]
@@ -65,3 +65,5 @@ Not done / open:
 - 2026-12-23 07:49 pm: dispatched; worktree from t0288-sql-bytes-s2a 92e953f82 (S2b and S3 in parallel, per T0271 order).
 - 2026-12-23 08:28 pm: deec8d777 verified; rules-reviewer dispatched; T0279 branched from it.
 - 2026-12-23 08:34 pm: review passed with follow-ups; F2 decided (two codes refused only at a database of the NLS_LANG set; invalid bytes refused everywhere); F1 F2 F4 F5 F6 fixed in T0279; T0290 merges with T0279.
+- 2026-12-23 09:15 pm: re-review passed; ready-to-merge, batch 217 (SQL chain).
+- 2026-12-23 09:31 pm: merged in batch 217 (main 8b5dbcda5, 2902/0, NIST unchanged).

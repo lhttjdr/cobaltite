@@ -83,7 +83,7 @@ Checked and fine:
   - input.md and compatibility.md say the same in en, zh and ja;
   - the CJK spacing check of the added lines finds nothing;
   - the evidence.md section exists in all three languages;
-  - the word "downstream" does not appear;
+  - the word "user" does not appear;
   - no vendor-compiler comparison is added.
 - Before commit, still run `cargo test -p cobaltite-rules --test manual_pages`, because HRCDRHCDIR0X and HHBUCHCOMP09 are newly cited.
 

@@ -1,0 +1,17 @@
+format = 1
+
+# The texts go into the data of the program in Shift_JIS, the encoding of its source.
+[cics]
+[cics.web]
+method = "GET"
+path = "/日本"
+query = "a=日本"
+version = "HTTP/1.1"
+scheme = "http"
+host = "h"
+headers = [{ name = "X-Name", value = "日本語" }]
+
+[[calls]]
+program = "SUB"
+[calls.sets]
+C = "日本語"
