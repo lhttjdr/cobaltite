@@ -488,6 +488,11 @@ fn a_numeric_literal_ends_at_a_separator() {
             (data, "MOVE +1A TO A."),
             (data, "MOVE 1.5-A TO A."),
             (data, "MOVE -1_2 TO A."),
+            // T0307: a level-number is a character-string as well, so 05E, 05-E and 05_E are one
+            // character-string and no level-number ([MF] HRLHLHCLANU905; cobc 3.2 takes 05E for a word).
+            ("01 C. 05E PIC X.", "CONTINUE."),
+            ("01 C. 05-E PIC X.", "CONTINUE."),
+            ("01 C. 05_E PIC X.", "CONTINUE."),
         ] {
             assert!(complains(&program(data, statements), dialect), "{dialect}: {data} {statements}");
         }
@@ -503,7 +508,9 @@ fn a_numeric_literal_ends_at_a_separator() {
         for statements in ["COMPUTE A = 1.5E+3.", "COMPUTE A = -.5E-3 + 1.5E3."] {
             assert!(!complains(&program(data, statements), dialect), "{dialect}: {statements}");
         }
-        for statements in ["COMPUTE A = 1.5E+3A.", "COMPUTE A = 1.5E3-A."] {
+        // T0307: a period and digits after the exponent go on with it too (cobc 3.2: "invalid
+        // floating-point literal: '1.5E+3.5'"), as does an underscore.
+        for statements in ["COMPUTE A = 1.5E+3A.", "COMPUTE A = 1.5E3-A.", "COMPUTE A = 1.5E+3.5.", "COMPUTE A = 1.5E3_X."] {
             assert!(complains(&program(data, statements), dialect), "{dialect}: {statements}");
         }
     }

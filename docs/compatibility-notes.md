@@ -1452,11 +1452,20 @@ The rule:
 
 Still taken after a literal: a space, the period at the end of a sentence or entry, a comma or a semicolon, a parenthesis, a colon (`(1:2)`). A floating-point literal (`1.5E+3`, `-.5E-3`; Micro Focus HRLHLHCLANU014F002, Fujitsu p. 12, IBM chapter 3, p. 45) is taken when its exponent has digits, and a word which starts with digits, as `12E` or `404-NOT-FOUND`, is still a word. Test: `a_numeric_literal_ends_at_a_separator` in `crates/cobaltite-parser/tests/dialects.rs`, for each dialect.
 
-Not checked yet (follow-up T0307), though the same rule forbids them:
+The same rule holds for a level-number and after an exponent (T0307), in every dialect:
 
-- `+`, `*`, `/`, `=`, `<` and `>` right after a literal, as in `1.5+2`;
-- an opening quote right after a literal, as in `1"A"`;
-- what follows the exponent of a floating-point literal: `1.5E+3.5` and `1.5E3_X` are not refused.
+- `05E`, `05-E` and `05_E` are one character-string, so no level-number; cobc 3.2 takes `05E` for a word too (measured 2026-12-23).
+- A period and digits right after the exponent go on with the literal: `1.5E+3.5` is refused, as cobc 3.2 does ("invalid floating-point literal"). `1.5E3_X` is refused as well; the exponent already took every letter, digit, hyphen and underscore after it.
+- Test: the same `a_numeric_literal_ends_at_a_separator`.
+
+Not checked yet, though the same rule forbids them; cobc 3.2 takes some of them, so GnuCOBOL needs its own exceptions first (measured 2026-12-23):
+
+| Text | cobc 3.2 |
+| --- | --- |
+| `COMPUTE A = 1*2` (`*`, `/`, `=`, `<`, `>` right after a literal) | taken |
+| `COMPUTE A = 1.5+2` | refused: `+2` starts another literal |
+| `DISPLAY 1'A'` (an opening quote right after a literal) | taken |
+| `MOVE 'AB'TO B` (no separator after a closing quote) | taken |
 
 GnuCOBOL is the one exception: after a literal with a decimal point, a minus sign and digits start another literal. cobc 3.2 (measured on 2026-12-23):
 

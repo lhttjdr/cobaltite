@@ -9723,6 +9723,11 @@ def floatingPoint =
     | ('+' | '-') ++ . ++ uintgr ++ exponent
     | . ++ uintgr ++ exponent
     )
+    # A separator ends the literal after the digits of its exponent. The exponent takes every letter,
+    # digit, hyphen and underscore which follows, so what is left to refuse is a period and digits, as
+    # in 1.5E+3.5, which go on with the literal. [MF] HRLHLHCLANU014F002, HRLHLHCLANU904/905; cobc 3.2
+    # reports 1.5E+3.5 as an invalid floating-point literal (measured 2026-12-23).
+    ++ delimited
 end
 
 def addressOf =
