@@ -383,6 +383,31 @@ pub struct Field {
     is_after_point: bool,
     is_changed: bool,
     comma_is_point: bool,
+    /// That of the source of the program, `None` for UTF-8: see [`Field::in_encoding`].
+    encoding: Option<Encoding>,
+}
+
+/// An encoding of the source of a program other than UTF-8, such as Shift_JIS, in which the characters typed into its
+/// items are, as its literals have them. What executes the program gives its functions.
+#[derive(Clone, Debug)]
+pub struct Encoding {
+    pub name: String,
+    /// Whether each byte starts a character of the encoding: the second byte of one of Shift_JIS can be that of
+    /// ASCII (表 is X'955C').
+    pub starts: fn(&[u8], &str) -> Vec<bool>,
+    /// The bytes of a character which is not ASCII; `None` if the encoding has no code for it, or more than one
+    /// (∪ is X'81BE' and X'879B' of Shift_JIS).
+    pub bytes_of: fn(char, &str) -> Option<Vec<u8>>,
+}
+
+impl Encoding {
+    /// The bytes of a character typed, in this encoding, or in UTF-8 for `None`.
+    pub fn typed(encoding: Option<&Encoding>, c: char) -> Option<Vec<u8>> {
+        match encoding {
+            Some(e) if !c.is_ascii() => (e.bytes_of)(c, &e.name),
+            _ => Some(c.encode_utf8(&mut [0; 4]).as_bytes().to_vec()),
+        }
+    }
 }
 
 /// Whether numbers of this kind can be typed on the screen: those which have all
@@ -452,7 +477,34 @@ impl Field {
             position: 0,
             is_changed: false,
             comma_is_point,
+            encoding: None,
         }
+    }
+
+    /// The field of an item of a program whose source is read in `encoding` (`None`: UTF-8). A character typed is the
+    /// bytes of its code in it ([`Encoding::typed`]); one which has none, or more than one, is not taken. The cursor
+    /// goes over the characters of the encoding.
+    pub fn in_encoding(mut self, encoding: Option<Encoding>) -> Field {
+        self.encoding = encoding;
+        self
+    }
+
+    /// Whether each byte of the content starts a character.
+    fn starts(&self) -> Vec<bool> {
+        match &self.encoding {
+            None => self.content.iter().map(|b| b & 0xC0 != 0x80).collect(),
+            Some(e) => (e.starts)(&self.content, &e.name),
+        }
+    }
+
+    /// The end of the character at `at`, or of those over which `at + length` reaches.
+    fn character_end(&self, at: usize, length: usize) -> usize {
+        let starts = self.starts();
+        let mut end = (at + length).min(starts.len());
+        while end < starts.len() && !starts[end] {
+            end += 1;
+        }
+        end
     }
 
     /// The characters of the item. `None` if nothing was typed.
@@ -502,7 +554,8 @@ impl Field {
     /// Moves by one, if it can.
     fn step(&mut self, forward: bool) -> bool {
         let Shape::Number { before, after, most, .. } = &self.shape else {
-            let is_inside = |i: &usize| self.content.get(*i).is_some_and(|b| b & 0xC0 != 0x80);
+            let starts = self.starts();
+            let is_inside = |i: &usize| starts.get(*i).is_some_and(|s| *s);
             let next = match forward {
                 true => (self.position + 1..self.content.len()).find(is_inside),
                 false => (0..self.position).rev().find(is_inside),
@@ -530,18 +583,22 @@ impl Field {
         if c.is_control() {
             return false;
         }
-        let mut buffer = [0; 4];
-        let new = c.encode_utf8(&mut buffer).as_bytes();
+        // One which the encoding of the source has no code for, or more than one, is not taken.
+        let Some(new) = Encoding::typed(self.encoding.as_ref(), c) else { return false };
         let size = self.content.len();
-        // The last one is typed over again and again.
-        let at = self.position.min(size.saturating_sub(1));
+        // The last one is typed over again and again, from where it starts.
+        let mut at = self.position.min(size.saturating_sub(1));
+        let starts = self.starts();
+        while at > 0 && !starts[at] {
+            at -= 1;
+        }
         if at + new.len() > size {
             return false;
         }
         let old = match inserts {
             true => 0,
             // As many columns, and no part of a character stays.
-            false => new.len() + self.content[at + new.len()..].iter().take_while(|b| **b & 0xC0 == 0x80).count(),
+            false => self.character_end(at, new.len()) - at,
         };
         let spaces = old.saturating_sub(new.len());
         self.content.splice(at..at + old, new.iter().copied().chain(std::iter::repeat_n(b' ', spaces)));
@@ -636,8 +693,8 @@ impl Field {
             }
             (Shape::Text, Key::Delete) => {
                 let at = self.position.min(self.content.len() - 1);
-                let more = self.content[at + 1..].iter().take_while(|b| **b & 0xC0 == 0x80).count();
-                self.content.drain(at..=at + more);
+                let end = self.character_end(at, 1);
+                self.content.drain(at..end);
                 self.content.resize(self.original.1.len(), b' ');
             }
             (Shape::Text, Key::ClearToEnd) => self.content[self.position.min(self.original.1.len())..].fill(b' '),
@@ -1014,6 +1071,42 @@ mod tests {
         assert_eq!(go(&[Key::ClearField]), ("    ".into(), 0));
         assert_eq!(go(&[Key::Undo]), ("ABCD".into(), 0));
         assert_eq!(go(&[Key::Character('é'), Key::Character('z')]), ("ézD".into(), 3));
+    }
+
+    /// A character typed into an item of a program whose source is in Shift_JIS or EUC-JP is the bytes of its code
+    /// there, as the literals of the program have it (RUNTIME-ENCODING, GUID-12D27CD2); the cursor goes over its
+    /// characters, also over 表, X'955C' in Shift_JIS, whose second byte is the backslash of ASCII. ∪, which Shift_JIS
+    /// has two codes for (X'81BE', X'879B'), and 한, which neither has, are not taken.
+    #[test]
+    fn texts_in_the_encoding_of_the_source_guid_12d27cd2() {
+        // As the executor of the program gives it, with the helpers of cobaltite-core.
+        let of = |name: &str| Encoding {
+            name: name.to_string(),
+            starts: |b, e| cobaltite_core::util::character_starts_with(b, Some(e)),
+            bytes_of: |c, e| cobaltite_core::util::encode_with(&c.to_string(), Some(e)).ok(),
+        };
+        for encoding in ["Shift_JIS", "EUC-JP"] {
+            let bytes = |text: &str| cobaltite_core::util::encode_with(text, Some(encoding)).unwrap();
+            let field = Field::new(0, &Kind::Text, b"ABCDEF", FieldOptions::default(), Paint::default(), false).in_encoding(Some(of(encoding)));
+            let mut f = Form::new(vec![field], Vec::new(), 80);
+            let mut go = |keys: &[Key]| {
+                let reactions: Vec<Reaction> = keys.iter().map(|k| f.key(*k)).collect();
+                (f.fields[0].content.clone(), f.cursor(), reactions)
+            };
+            let done = |n: usize| vec![Reaction::Done; n];
+            assert_eq!(go(&[Key::Character('表')]), (bytes("表CDEF"), 2, done(1)), "{encoding}");
+            let refused = if encoding == "Shift_JIS" { '∪' } else { '한' };
+            assert_eq!(go(&[Key::Character(refused)]), (bytes("表CDEF"), 2, vec![Reaction::Refused]), "{encoding}");
+            assert_eq!(go(&[Key::Left]), (bytes("表CDEF"), 0, done(1)), "{encoding}");
+            assert_eq!(go(&[Key::Right, Key::Left, Key::Delete]), (bytes("CDEF  "), 0, done(3)), "{encoding}");
+            assert_eq!(go(&[Key::Character('日'), Key::Left, Key::Character('z')]), (bytes("z EF  "), 1, done(3)), "{encoding}");
+            assert_eq!(go(&[Key::End, Key::Left, Key::Character('表')]), (bytes("z EF表"), 5, done(3)), "{encoding}");
+            assert_eq!(go(&[Key::Backspace]), (bytes("z EF  "), 4, done(1)), "{encoding}");
+        }
+        let sjis = of("Shift_JIS");
+        assert_eq!(Encoding::typed(Some(&sjis), '表'), Some(vec![0x95, 0x5C]));
+        assert_eq!(Encoding::typed(Some(&sjis), '∪'), None);
+        assert_eq!(Encoding::typed(None, '表'), Some("表".as_bytes().to_vec()));
     }
 
     #[test]

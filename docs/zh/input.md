@@ -226,8 +226,9 @@ keys = ["4711{Tab}Smith{Enter}", "{F3}"]
 - 编译后的程序也一样。Java 尚未支持：它以 UTF-8 放入 `parm` 和 `parameters` 的值，并拒绝 `accept` 和 `calls`。
 - `arguments`（ACCEPT FROM ARGUMENT-VALUE 和 COMMAND-LINE）也一样放入；不能放入的在程序开始前被拒绝。`cobaltite run` 自身命令行的参数保持系统给出的样子。
 - `communication` 的消息（`text` 和 `segments`）在建立消息控制系统时也一样放入：`日本語ソ表` 在 Shift_JIS 中是 10 字节。
-- 尚未支持：`ims` 的文本（DL/I 的段）和在屏幕上为 `ACCEPT` 输入的按键（`keys`）以 UTF-8 放入。
-- 测试 `description_texts_*`（crates/cobaltite-interp/tests/description_texts_in_source_encoding.rs），编译用例 `description-texts-shift-jis-mf`、`description-parameters-euc-jp-mf`、`description-texts-refused-mf`、`description-arguments-refused-mf`、`description-parm-long-shift-jis-mf`、`description-messages-shift-jis` 和 `cics-web-texts-shift-jis-mf`（apps/cobaltite-cli/tests/compile）。
+- `ims` 的文本也一样：`records` 的段（DL/I 把它们交给 I/O 区域，并把其键与程序给出的键按字节比较）以及 `messages`。它们的长度按这些字节计数：`"表01日本語"` 在 Shift_JIS 中是 10 字节的段，在 UTF-8 中是 14 字节。
+- 在屏幕上为 `ACCEPT` 输入的按键也一样（`keys`，以及在终端上输入的内容）：`'日本{Enter}'` 填满 `PIC X(4)`。Left、Right、Backspace 和 Delete 按该编码的完整字符移动，也包括 Shift_JIS 中第二个字节是 ASCII 反斜杠的 表（X'955C'）。描述中的按键若含该编码没有代码或有多个代码的字符，则被拒绝并指出该字符（`` not supported: "∪" for value 1 of `keys` has '∪', ... ``）；在终端上输入的这种字符会响铃且不被接受。
+- 测试 `description_texts_*`（crates/cobaltite-interp/tests/description_texts_in_source_encoding.rs），编译用例 `description-texts-shift-jis-mf`、`description-parameters-euc-jp-mf`、`description-texts-refused-mf`、`description-arguments-refused-mf`、`description-parm-long-shift-jis-mf`、`description-messages-shift-jis` 和 `cics-web-texts-shift-jis-mf`（apps/cobaltite-cli/tests/compile）；`ims` 和 `keys` 的测试为 `ims_texts_*` 和 `screen_keys_*`（crates/cobaltite-interp/tests/dli_and_screen_texts_in_source_encoding.rs）、`texts_in_the_encoding_of_the_source_guid_12d27cd2`（crates/cobaltite-runtime/src/screen.rs），以及编译用例 `dli-texts-shift-jis-mf`、`screens-keys-shift-jis-mf` 和 `screens-keys-refused-mf`。
 
 ## 参数
 

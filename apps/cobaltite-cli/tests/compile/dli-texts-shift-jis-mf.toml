@@ -1,0 +1,20 @@
+format = 1
+now = 2024-12-31T08:30:05+01:00
+
+# The texts of ims go into the data of a program in Shift_JIS in its bytes.
+[ims]
+[[ims.pcbs]]
+type = "io"
+[[ims.pcbs]]
+type = "db"
+name = "SHOP"
+database = "SHOPDB"
+procopt = "AP"
+[[ims.databases]]
+name = "SHOPDB"
+organization = "HIDAM"
+segments = [{ name = "CUST", length = 10, key = { name = "CUSTNO", start = 1, length = 4 }, fields = [{ name = "CNAME", start = 5, length = 6 }] }]
+records = [["CUST", "表01日本語"], ["CUST", "表02ソ表  "]]
+[[ims.messages]]
+terminal = "LTERM1"
+text = "日本語ソ表"
