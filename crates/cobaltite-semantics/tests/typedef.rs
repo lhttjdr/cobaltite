@@ -252,7 +252,13 @@ mod micro_focus {
         beside("01 T PIC X.\n01 S TYPEDEF REDEFINES T PIC X.", "REDEFINES cannot be given beside TYPEDEF");
         beside("01 S TYPEDEF GLOBAL.\n 05 A PIC 9.", "GLOBAL cannot be given beside TYPEDEF");
         beside("01 S TYPEDEF EXTERNAL.\n 05 A PIC 9.", "EXTERNAL cannot be given beside TYPEDEF");
-        beside("01 S TYPEDEF DYNAMIC LENGTH.\n 05 A PIC X.", "DYNAMIC LENGTH cannot be given beside TYPEDEF");
+        // The item has no length either, as that of an item with DYNAMIC LENGTH varies at run time (GUID-281996F7 of
+        // Visual COBOL 7.0 to 12.0).
+        check(
+            "01 S TYPEDEF DYNAMIC LENGTH.\n 05 A PIC X.",
+            "CONTINUE.",
+            &["DYNAMIC LENGTH cannot be given beside TYPEDEF", "the length of S is not known: it has DYNAMIC LENGTH, so its length varies at run time"],
+        );
         beside("01 G.\n 05 S TYPEDEF.\n  10 A PIC 9.", "TYPEDEF is only for an item of level 01, not of level 05");
         beside("01 FILLER TYPEDEF.\n 05 A PIC 9.", "TYPEDEF needs a name, so it cannot be FILLER");
         // VALUE is for the item with TYPEDEF and for the condition names, not for the other items.
