@@ -6344,6 +6344,38 @@ fn static_text_not_converted_to_nls_lang_guid_e8eed541_guid_302cbdbc_guid_50be1b
     assert_eq!(run(value, &format!("MOVE X'82A0' TO NAME. SQL{{{bound}}}. DISPLAY 'SENT'.")), sent());
 }
 
+/// Pro*COBOL takes the blanks at the end away from what it sends as VARCHAR2, a `PIC X` with
+/// PICX=VARCHAR2 (Pro*COBOL Programmer's Guide 10.2, 4-23, 14-25), from its bytes, before the
+/// database converts them; CHARF keeps them (4-23). So a first byte of JA16SJIS before the blanks
+/// of a `PIC X` is at the end of what is sent, where Oracle drops it (measured through OCI, tests/oracle
+/// `sjiscut`, T0335): X'82A082' in PIC X(5) is あ (T0342). Alone it is refused, as a database in the
+/// character set of NLS_LANG keeps it (GUID-372A5104); before the blanks which CHARF keeps it is
+/// refused too, as it is not known here whether they go.
+#[test]
+fn blanks_go_before_the_characters_are_read_14_25() {
+    let japanese = "environment = { NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }\n";
+    let delete = |name: &str, text: &str| format!("{japanese}{}", answer(&format!("DELETE FROM T WHERE A = :{name}"), &format!("with = {{ {name} = '{text}' }}\nsqlcode = 0")));
+    let program = |declarations: &str, procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{declarations}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let sent = |name: &str, bytes: &str| format!("MOVE X'{bytes}' TO {name}. SQL{{DELETE FROM T WHERE A = :{name}}}. DISPLAY 'SENT'.");
+    // PIC X: X'82A0822020' goes as X'82A082', whose X'82' at the end Oracle drops.
+    assert_eq!(shift_jis(|| outcome_for(&delete("NAME", "\u{3042}"), &source(&sent("NAME", "82A082")), true)).0, "SENT\n");
+    assert_eq!(shift_jis(|| outcome_for(&delete("NAME", "A"), &source(&sent("NAME", "4182")), true)).0, "SENT\n");
+    // X'8220202020' goes as X'82' alone.
+    let (_, result, _) = shift_jis(|| outcome_for(&delete("NAME", ""), &source(&sent("NAME", "82")), true));
+    let error = result.unwrap_err();
+    assert!(error.contains("NAME has a text which is not of JA16SJIS, the character set of NLS_LANG: the byte X'82' is a first byte of a character alone"), "{error}");
+    // VARCHAR2 of EXEC SQL VAR strips them as PICX=VARCHAR2 does; CHARF sends them.
+    let decl = "01 VV PIC X(5). EXEC SQL VAR VV IS VARCHAR2 END-EXEC.
+        01 VC PIC X(5). EXEC SQL VAR VC IS CHARF END-EXEC.";
+    assert_eq!(shift_jis(|| outcome_for(&delete("VV", "\u{3042}"), &program(decl, &sent("VV", "82A082")), true)).0, "SENT\n");
+    let (_, result, _) = shift_jis(|| outcome_for(&delete("VC", "\u{3042}"), &program(decl, &sent("VC", "82A082")), true));
+    let error = result.unwrap_err();
+    assert!(error.contains("VC has a text which is not of JA16SJIS, the character set of NLS_LANG: the bytes X'822020' are a first byte of a character before blanks at the end") && error.contains("14-25"), "{error}");
+}
+
 /// WHENEVER ... DO CALL passes the name with the bytes of the source, as CALL does with a literal
 /// (Pro*COBOL Programmer's Guide 10.2, 8-13, E-68): ｱ is X'B1' in Shift_JIS, not EF BD B1 of UTF-8;
 /// ≒, which X'81E0' and X'8790' both are, is refused.

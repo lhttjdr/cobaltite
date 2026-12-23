@@ -22,8 +22,8 @@
 //!   none, of Shift-JIS) for itself, two bytes of a code which has none for both.
 //! - A first byte of Shift-JIS before a byte which cannot follow it is U+FFFD with that byte, and
 //!   at the end of the text it is dropped, as Oracle converts them, measured through OCI for
-//!   every first byte (`sjis_lead_without_trail`, T0335); refused alone and before blanks at the
-//!   end, where what Pro*COBOL sends depends on more than the bytes.
+//!   every first byte (`sjis_lead_without_trail`, T0335); refused alone, and before blanks at the
+//!   end where they are read with it (Cobaltite takes them away from `PIC X` first, T0342).
 //! - Refused: X'EAA5' to X'EAFC' of Shift-JIS, which are no character, but for some of which
 //!   Oracle gives characters which are no mapping, and the characters which it puts as those
 //!   ([`GARBLED_SJIS`]); and bytes of EUC which are not one code (a first byte at the end, or
@@ -206,9 +206,11 @@ impl Charset {
 ///   the text is NULL; refused here, as a database in the character set of NLS_LANG keeps it
 ///   (GUID-372A5104), and there is no character before it to tell which bytes change
 ///   ([`Charset::first_changed`]);
-/// - before blanks at the end: refused, as which of the two applies depends on the blanks, which
-///   Pro*COBOL takes away from PIC X before (PICX=VARCHAR2, Programmer's Guide 10.2, 14-25:
-///   X'8220' from PIC X(2) is NULL), while Cobaltite reads the characters first.
+/// - before blanks at the end: refused, as which of the two applies depends on whether the blanks
+///   go, which Pro*COBOL takes away from PIC X before (PICX=VARCHAR2, Programmer's Guide 10.2,
+///   14-25). Cobaltite takes them away from the bytes of a `PIC X` host variable before it reads
+///   them (`without_blanks` of sql.rs, T0342: X'82A08220' is あ), so this is left for a text whose
+///   blanks are read with its characters, such as the text of a statement of dynamic SQL.
 fn sjis_lead_without_trail(bytes: &[u8], at: usize) -> Result<Option<usize>, String> {
     let lead = bytes[at];
     match bytes.get(at + 1) {
@@ -221,7 +223,7 @@ fn sjis_lead_without_trail(bytes: &[u8], at: usize) -> Result<Option<usize>, Str
         Some(_) if bytes[at + 1..].iter().all(|&b| b == b' ') => Err(format!(
             "the bytes X'{}' are a first byte of a character before blanks at the end, which Oracle converts with the first blank to U+FFFD, \
              but drops where the blanks are taken away first, as Pro*COBOL does with PIC X (PICX=VARCHAR2, Pro*COBOL Programmer's Guide \
-             10.2, 14-25) ({ORACLE_FREE}), while Cobaltite reads the characters before it takes the blanks away",
+             10.2, 14-25) ({ORACLE_FREE}), while here the blanks are read with the characters",
             hex(&bytes[at..])
         )),
         Some(_) => Ok(Some(2)),

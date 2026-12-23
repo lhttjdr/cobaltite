@@ -1162,6 +1162,17 @@ pub(crate) fn raw_text(bytes: &[u8]) -> String {
     }
 }
 
+/// `bytes` of a host variable of characters without the blanks at their end, which Pro*COBOL takes
+/// away from what it sends as VARCHAR2, a `PIC X` with PICX=VARCHAR2 (Pro*COBOL Programmer's Guide
+/// 10.2, 4-23, 14-25): from the bytes, before the database converts them, so before Cobaltite reads
+/// their characters. So a first byte of JA16SJIS before the blanks is at the end of what is sent,
+/// where Oracle drops it (X'82A08220' is あ, `sjis_lead_without_trail` of nls.rs, T0342). The blank is
+/// X'20' in each character set of NLS_LANG which Cobaltite takes, which are all ASCII at X'20' and have
+/// no code of more bytes with it (EBCDIC ones are refused, `nls::Charset::of`).
+fn without_blanks(bytes: &[u8]) -> &[u8] {
+    &bytes[..bytes.iter().rposition(|&b| b != b' ').map_or(0, |i| i + 1)]
+}
+
 /// A value as a message shows it: the bytes of [`raw_text`] as X'..', others as they are.
 fn shown_raw(value: &str) -> String {
     let is_byte = |c: char| (0x100000..=0x1000FF).contains(&u32::from(c));
@@ -3343,14 +3354,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// What a host variable of characters sends: the bytes of `bytes` as they are, in the
     /// character set of NLS_LANG, in which Pro*COBOL sends them (Pro*COBOL Programmer's Guide
     /// 12.2, 4-33; GUID-372A5104), with the characters which they are ([`Executing::chars`],
-    /// which refuses what is not taken). `trim`: without the spaces at the end, which is the same
-    /// on the bytes, as X'20' is no part of a code of more bytes in the sets of NLS_LANG.
+    /// which refuses what is not taken). `trim`: without the blanks at the end, which are taken
+    /// away from the bytes before their characters are read ([`without_blanks`]).
     fn sent_chars(&self, bytes: &[u8], name: &str, trim: bool) -> Done<HostSent> {
+        let bytes = if trim { without_blanks(bytes) } else { bytes };
         let text = self.sent_text(bytes, name)?;
-        let (text, bytes) = match trim {
-            true => (text.trim_end_matches(' ').to_string(), &bytes[..bytes.iter().rposition(|&b| b != b' ').map_or(0, |i| i + 1)]),
-            false => (text, bytes),
-        };
         Ok(HostSent { text, bytes: Some(Chars(bytes.to_vec())), national: false })
     }
 
@@ -3370,7 +3378,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
     }
 
-    /// The characters. Spaces at the end of an item of fixed length do not count.
+    /// The characters. Blanks at the end of an item of fixed length do not count; they are taken
+    /// away from its bytes before its characters are read ([`without_blanks`]).
     fn host_text(&self, value: &HostValue<M::Place>) -> Done<String> {
         match value {
             // PIC N holds national characters, which are UTF-16 (see `cobaltite_runtime::national`).
@@ -3390,7 +3399,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             HostValue::Item(p) => {
                 let bytes = self.m.bytes(p)?;
-                Ok(self.chars(bytes, self.m.name(p))?.trim_end_matches(' ').to_string())
+                self.chars(without_blanks(bytes), self.m.name(p))
             }
             // Only the characters as far as its length goes are read, and checked.
             HostValue::Varying { length, text } => {

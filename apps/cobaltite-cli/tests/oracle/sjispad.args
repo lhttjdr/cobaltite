@@ -1,0 +1,1 @@
+--dialect ibm --sql oracle --encoding Shift_JIS --precompiler-option PICX=VARCHAR2

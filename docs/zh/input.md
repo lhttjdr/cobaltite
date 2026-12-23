@@ -1075,11 +1075,12 @@ Globalization Support Guide 没有给出日文字符集的对应表，只说 JA1
 - JA16EUC 含 JIS X 0208、半角片假名和 JIS X 0212，X'A1C1' 为 U+301C（JA16EUCTILDE 中为 U+FF5E），X'A1C2' 为 U+2016，X'A1DD' 为 U+2212，不含 NEC 和 IBM 的行。
 - 字符转换为它的码位，另有一些如 Oracle 那样转换为相近字符的码位（U+FF5E 和 U+301C 都到 X'8160'，U+2016 到 X'8161'，U+00A5 到 X'5C'，U+00C0 到 X'41'），其他字符转换为替代字符 X'8148' 或 X'A1A9'；不是字符的字节为 U+FFFD。
 - 以下会被拒绝：Shift_JIS 的 X'EAA5' 到 X'EAFC'，对其中一些 Oracle Free 给出的字符并不是对应关系，以及它转换成这些字节的字符（如 U+00EA）；还有 JA16EUC 中不构成一个编码的字节，这些未经实测，因为 Oracle 不公开其字符集的编码布局（GUID-344E34CA）。
-- 缺少第二个字节的 JA16SJIS 首字节按 Oracle 的转换来处理：在 NLS_LANG 为 JA16SJIS、数据库为 AL32UTF8 时经 OCI 对全部 55 个首字节实测，服务器为 JDBC 转换成 UTF-8 时也一样（GUID-B53EF51C）。PL/SQL 解释器和描述文件的应答得到的就是这样的文本，Java 按字符发送的也是这样（`CobolSql.sjisLeadWithoutTrail`，T0337），它在其他字符集的数据库上也拒绝单独的首字节和末尾空格之前的首字节，而 Oracle 会把它变成 NULL（tests/oracle `sjiscut`）；数据库与 NLS_LANG 字符集相同时字节保持原样，因此在那里使用 PL/SQL 解释器时这种文本会被拒绝（GUID-372A5104）。
+- 缺少第二个字节的 JA16SJIS 首字节按 Oracle 的转换来处理：在 NLS_LANG 为 JA16SJIS、数据库为 AL32UTF8 时经 OCI 对全部 55 个首字节实测，服务器为 JDBC 转换成 UTF-8 时也一样（GUID-B53EF51C）。PL/SQL 解释器和描述文件的应答得到的就是这样的文本，Java 按字符发送的也是这样（`CobolSql.sjisLeadWithoutTrail`，T0337），它在其他字符集的数据库上也拒绝单独的首字节，而 Oracle 会把它变成 NULL（tests/oracle `sjiscut`）；数据库与 NLS_LANG 字符集相同时字节保持原样，因此在那里使用 PL/SQL 解释器时这种文本会被拒绝（GUID-372A5104）。
   - 后面跟着不能跟随它的字节（X'00' 到 X'3F'、X'7F'、X'FD' 到 X'FF'）时，两个字节合成一个 U+FFFD：X'822041' 为 U+FFFD A。
   - 在文本末尾时被丢弃：X'4182' 为 A。
-  - 拒绝：单独一个首字节，Oracle 把它变成 NULL，而 NLS_LANG 字符集的数据库会保留它；以及末尾空格之前的首字节，因为 Pro\*COBOL 先去掉 `PIC X` 的空格（PICX=VARCHAR2，10.2，14-25；`PIC X(2)` 的 X'8220' 为 NULL），而 Cobaltite 先读出字符。
-  - 测试：`a_first_byte_without_its_second_t0335`（sql/nls.rs），tests/oracle 的 `sjisend`（也用 PL/SQL 解释器）、`sjislead` 和 `sjiscut`（[证据](evidence.md#ja16sjis-first-byte)）。
+  - 在 `PIC X`（以及 `EXEC SQL VAR` 的 VARCHAR2 和 STRING）末尾空格之前的首字节，去掉空格后就在末尾，因此被丢弃：Cobaltite 先从字节中去掉空格再读出字符，与 Pro\*COBOL 在发送前去掉空格一致（PICX=VARCHAR2，10.2，4-23，14-25）。`PIC X(4)` 的 X'82A08220' 为あ；`PIC X(2)` 的 X'8220' 成为单独的 X'82'（T0342）。
+  - 拒绝：单独一个首字节，Oracle 把它变成 NULL，而 NLS_LANG 字符集的数据库会保留它；以及与空格一起读出的空格之前的首字节，例如保留空格的 `EXEC SQL VAR` 的 CHARF（4-23），因为在那里不知道空格是否会被去掉。
+  - 测试：`a_first_byte_without_its_second_t0335`（sql/nls.rs），`blanks_go_before_the_characters_are_read_14_25`（解释器和 Java），tests/oracle 的 `sjisend` 和 `sjispad`（也用 PL/SQL 解释器）、`sjislead` 和 `sjiscut`（[证据](evidence.md#ja16sjis-first-byte)）。
 - 数据库与 NLS_LANG 都是 JA16SJIS 时，Shift-JIS 各表不一致的编码（X'8160'、X'815F'、X'817C'、X'8191'、X'8192'、X'81CA'）、用户自定义字符 X'F040' 和 X'F9FC'，以及不是字符的字节，无论用 SQL 还是从宿主变量写入，取回时在 `run` 和编译后的程序中都保持原来的字节，与数据库保存的一致（GUID-372A5104）。Java 从查询的 CHAR 和 VARCHAR2 列按原样取得这些字节，由服务器给出（UTL_RAW.CAST_TO_RAW，GUID-E837A246，T0337），但拒绝发送宿主变量中不是字符的字节；经由 RETURNING、块和 LONG 列仍取得字符，在那里文本末尾的首字节尚看不到，服务器为 JDBC 驱动转换成 UTF-8 时会丢掉它（GUID-B53EF51C）。测试：tests/oracle-sjis 的 `round-*`、`invalid-*` 和 `raw-*`，`jdbc_gets_what_the_server_converts_guid_b53ef51c`（[证据](evidence.md#ja16sjis-round-trip)）。
 
 #### 会话的语言和地区
