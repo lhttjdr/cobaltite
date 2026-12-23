@@ -379,6 +379,35 @@ fn environment_values_with_bytes_of_no_character_are_refused_bkfhfhnameu002() {
     assert!(shown.contains(expected) && shown.contains("has bytes which are no character of UTF-8"), "{shown}");
 }
 
+/// [MF] Messages of the class library which name a method or entry point show its characters, as the interpreter's do,
+/// not the bytes of its UTF-8 which `Cobol.Objects` keeps (T0294): a Japanese method which Account does not have stops
+/// the run, as Base does not understand it (11.3.1); a Callback (clcalb06) and an entryCallback (clentr09) whose
+/// Japanese message is no method or program of the run are refused. In Shift_JIS and EUC-JP, compared byte for byte.
+#[test]
+fn messages_show_japanese_method_names_clcalb06() {
+    let data = "01 M PIC X(80) VALUE \"出金\".";
+    let class = account();
+    let cases = [
+        ("    INVOKE Account \"new\" RETURNING A\n    INVOKE A \"出金\"", "does not understand \"出金\", so Base stops the run"),
+        (
+            "    INVOKE Account \"new\" RETURNING A\n    INVOKE Callback \"new\" USING A M RETURNING C\n    INVOKE C \"invoke\"",
+            "not supported: \"invoke\" of a Callback with \"出金\", which an object of ",
+        ),
+        (
+            "    MOVE \"未定\" TO M\n    INVOKE entryCallback \"new\" USING M RETURNING C\n    INVOKE C \"invoke\"",
+            "not supported: \"invoke\" of an entryCallback for \"未定\", which is not a program of this run",
+        ),
+    ];
+    for encoding in ENCODINGS {
+        for (statements, expected) in cases {
+            let source = library_client(data, statements);
+            let shown = shown("names-messages", &[&source, &class], encoding);
+            assert!(shown.contains(expected), "{encoding}: {shown}");
+            check("names-messages", &[&source, &class], encoding);
+        }
+    }
+}
+
 /// `Cobol.nameOf` reads as `decode_strict_with` of cobaltite-core, which is the WHATWG encoding
 /// standard of encoding_rs: the same characters, or the same bytes refused at the same offset, for
 /// every byte, every two bytes after one of Shift_JIS or EUC-JP which can begin a character, every
