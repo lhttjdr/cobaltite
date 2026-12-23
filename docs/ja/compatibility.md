@@ -771,10 +771,13 @@ Micro Focus の根拠：
 
 ## プログラムの実行
 
-`cobaltite run` は、サポートしていないものを含むプログラムを拒否（エラーに）します。既定の `--dialect IBM`、`--dialect MF`、`--dialect GC`、`--dialect ISO:1985` の規則に従い、その他の方言は拒否します。
+`cobaltite run` は、サポートしていないものを含むプログラムを拒否（エラーに）します。既定の `--dialect IBM`、`--dialect MF`、`--dialect GC`、`--dialect ISO:1985`、`--dialect RM` の規則に従い、その他の方言は拒否します。
 
 - IBM と Micro Focus の規則はそれぞれのマニュアルによるもので、GnuCOBOL の規則は cobc 3.2 が既定の構成で行うものです。規格については[前述](#方言とバージョン)の ¹¹ を参照してください。
-- `--dialect RM` には RM/COBOL の記憶の規則と、実行の規則 63 のうちマニュアルによる 36 があります（[RM-run.toml](../../crates/cobaltite-rules/rules/RM-run.toml)）。中間結果が何桁を保つかなど、残りはマニュアルにないため、そのプログラムはこれらの規則の名前とともに拒否されます。
+- `--dialect RM` には RM/COBOL の記憶の規則と、実行の規則 69 のうちマニュアルによる 47 があります（[RM-run.toml](../../crates/cobaltite-rules/rules/RM-run.toml)）。2026-12-24 からは残りの 22 のどれもすべてのプログラムには必要でないため、RM/COBOL のプログラムは実行されます。そのいずれかに依存する部分は、規則の名前とともに拒否されます（[evidence.md](evidence.md#rm-run-rules)）：
+  - 除算、べき乗、30 桁を超える結果を含む算術（`run.arithmetic`：36 桁は保証される（User's Guide p. 448）が、商をどう保つかは書かれていない）
+  - `COMP-5` 項目、`CALL` と `CANCEL`、コンソールと `SYSIN` からの `ACCEPT`、`USAGE DISPLAY` の符号なしの数以外の数の `DISPLAY`、ファイル、`USE FOR DEBUGGING`
+  - `EXTERNAL` レコード。RM/COBOL はこれを埋め文字で埋めます（User's Guide pp. 205, 367）。
 - `--dialect HITACHI` と `--dialect FUJITSU` には、それぞれマニュアルによる実行の規則 `run.communication` が 1 つあります（[HITACHI-run.toml](../../crates/cobaltite-rules/rules/HITACHI-run.toml)、[FUJITSU-run.toml](../../crates/cobaltite-rules/rules/FUJITSU-run.toml)）。どちらにも標準の通信モジュールはありません。Hitachi の `CD`、`SEND`、`RECEIVE` は OpenTP1 のもので、まだ実行されません。ほかの規則はまだ分からないため、そのプログラムはこれらの規則の名前とともに拒否されます。
 
 IBM と GnuCOBOL が異なる点は [run.rs](../../crates/cobaltite-rules/src/run.rs) に一覧があります。無効な数値と範囲外の添字は、どちらでもエラーでプログラムを終了させます。`USING` または `GIVING` のファイルが読み書きできない場合も同様です。開けない場合に限り、GnuCOBOL はそのファイルを除外し、`SORT-RETURN` に 16 を入れます。

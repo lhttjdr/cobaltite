@@ -179,6 +179,8 @@ impl Lowerer<'_> {
     fn describe_file(&self, id: FileId, linage: Option<Linage>, instead: Option<Place>) -> Result<File> {
         let file = &self.program.files[id];
         let name = &file.name;
+        // Every file depends on these, which RM/COBOL leaves unknown (rules/RM-run.toml).
+        self.needs_all(&cobaltite_rules::FILE_RULES, &format!("the file {name}"), &file.name_node)?;
         let (Some(select), Some(description)) = (&file.select, &file.description) else {
             return error(&file.name_node, format!("{name} needs both a SELECT and an FD"));
         };

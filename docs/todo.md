@@ -309,15 +309,14 @@ Still open:
 
 - 32-bit has no rules: there was no cobc for it to measure.
 - The rules for executing programs with `-std=cobol85`, `mvs`, `acu`, `rm` and `gcos` were measured
-  with the programs of `cobaltite probe` (`crates/cobaltite-rules/tests/probe/`). Only `GC+MVS`
-  executes programs: in the others some rules could not be measured, and each of these is needed
-  by all programs, so none are executed. Checking these in `cobaltite-ir` only where a program
-  needs them would let the others execute more:
+  with the programs of `cobaltite probe` (`crates/cobaltite-rules/tests/probe/`). `GC+MVS`, `GC+ACU`
+  and `GC+RM` execute programs ([gnucobol-layout.md](gnucobol-layout.md)); in the others some rules
+  could not be measured, and each of these is needed by all programs, so none are executed. Checking
+  these in `cobaltite-ir` only where a program needs them would let the others execute more:
   - `GC+COBOL85`: `return-code`, `comp-5`, `floating-point`, `byte-order`, `sort.missing-files` and
     `sort.return-after-end`, whose programs use what `-std=cobol85` does not have.
-  - `GC+ACU`, `GC+RM`: `accept`, as `ACCEPT` is on the screen. With `-std=acu` plain `DISPLAY` is
-    on the screen as well (`console-is-crt`), which is not a rule here: its programs were
-    measured with `-fno-console-is-crt`.
+  - `GC+ACU`: with `-std=acu` plain `DISPLAY` is on the screen (`console-is-crt`), which is not a
+    rule here: its programs were measured with `-fno-console-is-crt`, and execute as with it.
   - `GC+GCOS`: `floating-point`, `byte-order` and `files.length-of-record`, as `COMP-1`, `COMP-2`
     and `COMP-5` stand for other usages there.
 - Screens with these values of `-std` are not as with `-std=default` (`tools/screens/gnucobol-*.out`),
@@ -709,32 +708,32 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    lowering refuses, found on 2026-12-18 by lowering the 2633 programs which its syntax diagrams make
    (`crates/cobaltite-parser/tests/diagrams/rm`) as `--dialect RM` does. Clauses which lowering passes over
    without a word are not in it. 15 items in 6 groups, after group R:
-   - R. Rules of execution which the manuals leave unknown, each with its pages in
-     `crates/cobaltite-rules/rules/RM-run.toml`; while one which all programs need is unknown, every program of
-     `--dialect RM` is refused. Not told: `run.arithmetic` (30 digits but in `COMPUTE`, LRM pp. 201, 205; 36
-     guaranteed, UG p. 448), `run.division-by-zero` and `run.invalid-zoned` (undefined, LRM pp. 202–203),
-     `run.program-names` (the case of a literal in `CALL`), `run.files.assigned-name` (an item of 256 characters
-     for a name which is not described, LRM p. 80). No value of the rule fits, so the rule needs one more or has
-     to be split: `run.return-code` (RETURN-CODE is `S9999 COMP-4`, LRM p. 21, but an index-name holds the
-     displacement, UG p. 177), `run.data-without-value` (the fill character is in `EXTERNAL` records too, UG
-     p. 367), `run.comp-5` (a size error by the picture, and no wrapping, LRM pp. 143–144), `run.display-numbers`
-     (the bytes as they are without `CONVERT`, LRM pp. 301, 306), `run.accept` (a number, but the end of the
-     input ends the run, UG p. 44), `run.files.status` (READ PREVIOUS and LINAGE as GnuCOBOL, status 02 as IBM:
-     UG p. 419, LRM pp. 379, 440), `run.files.length-of-record`, `rest-of-area`, `line-sequential` (UG p. 248),
-     `run.files.record-contains` (LRM p. 106), `run.pointers` (ordered, LRM pp. 207, 209). What RM
-     does not have, for which the rule needs a value `none`: `run.floating-point`, `run.length-digits`,
-     `run.integer-dates`, `run.ord-and-char`, `run.numval-f-sign` (no intrinsic functions, LRM p. 445),
-     `run.debug-item`, `run.debug-subjects`, `run.reports` (not implemented, LRM p. 443, UG p. 673),
-     `run.sort.sort-return` and `run.sort.tables` (LRM p. 410). Storage: `SYNCHRONIZED` pads items of any usage
-     to an even length (LRM pp. 139–140), which `storage.sync` cannot say, so they are refused; `BINARY (n)`
-     with fewer bytes than the picture has its size error by the bytes (LRM p. 143), but what `MOVE` and
-     arithmetic without `ON SIZE ERROR` store is not told, so it is refused. But `COMPUTE` without
-     `ON SIZE ERROR` stores `MAX-VALUE` of `S9(4) BINARY(2)`, 32767, where `MOVE` stores 2767 (LRM pp. 19–20), so
-     a size error of a binary item without the phrase keeps what its bytes hold; `run.arithmetic` cannot say that yet. Java has no signs in a digit but
-     those of `SIGN"ASCII"`, so not those of RM (UG p. 458).
+   - R. Rules of execution which the manuals leave unknown. Since 2026-12-24 none is needed by every program, so
+     programs of `--dialect RM` run, and what depends on one of these is refused with its name
+     ([compatibility.md](compatibility.md#executing-programs), [evidence.md](evidence.md#rm-run-rules), pages in
+     `crates/cobaltite-rules/rules/RM-run.toml`). Open, each to let more run:
+     - `run.arithmetic`: a value for RM/COBOL, which guarantees 36 digits and 18 for exponentiation (UG p. 448)
+       but tells neither the decimals of a quotient nor how longer intermediate results are cut (LRM pp. 200–205,
+       292, 316). Until then division, `**` and results of more than 30 digits are refused. With it, a size error
+       of a binary item without `ON SIZE ERROR` keeps what its bytes hold (`COMPUTE` stores 32767 in
+       `S9(4) BINARY(2)`, where `MOVE` stores 2767, LRM pp. 19–20).
+     - One more value or a split: `run.comp-5` (BINARY with the bytes of the machine, LRM pp. 143–144),
+       `run.display-numbers` (the bytes as they are without `CONVERT`, LRM pp. 301, 306), `run.accept` (a number,
+       but the end of the input ends the run, UG p. 44), `run.pointers` (ordered, LRM pp. 207, 209), and the
+       fill character in `EXTERNAL` records (UG pp. 205, 367), which are refused.
+     - Files, all refused while these five are unknown: `run.files.status` (READ PREVIOUS and LINAGE as
+       GnuCOBOL, status 02 as IBM: UG p. 419, LRM pp. 379, 440), `run.files.length-of-record`, `rest-of-area`
+       (UG p. 248), `run.files.record-contains` (LRM pp. 105–106), `run.files.assigned-name` (an item of 256
+       characters for a name which is not described, LRM p. 80); and `run.files.line-sequential` (UG p. 248).
+     - Not told: `run.program-names`, the case of a name which `CALL` "matches" (UG p. 240; a word has its value
+       in upper case, LRM p. 21), so `CALL` and `CANCEL` are refused.
+     - Storage: `SYNCHRONIZED` pads items of any usage to an even length (LRM pp. 139–140), which `storage.sync`
+       cannot say, so they are refused; `BINARY (n)` with fewer bytes than the picture has its size error by the
+       bytes (LRM p. 143), but what `MOVE` and arithmetic without `ON SIZE ERROR` store is not told, so it is
+       refused. Java has no signs in a digit but those of `SIGN"ASCII"`, so not those of RM (UG p. 458).
    - A. (1) The communication module: CD (pp. 151–152), `DISABLE` and `ENABLE` (pp. 298–299, 318–319), `PURGE`,
      `RECEIVE` (pp. 386–388), `SEND` (p. 401). `run.communication` of RM is now `standard`
-     (LRM pp. 151–152), which waits only for group R. The forms of RM of
+     (LRM pp. 151–152), and programs with a CD run since group R; its statements are not lowered yet. The forms of RM of
      `DISABLE` and `ENABLE` (`INPUT [TERMINAL]`, `I-O TERMINAL`, `OUTPUT`, `TERMINAL`, `[WITH] KEY`) are not
      supported either.
    - B. Identifiers: (9) the special registers `WHEN-COMPILED` and `PROGRAM-ID` in `VALUE` clauses (pp. 21–22).
@@ -754,7 +753,7 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
      `TO VALUE`, `DEFAULT` and `WITH FILLER` (p. 333); (24) `INSPECT ... TRAILING` (pp. 337–338); (25) `STOP`
      with an identifier, and `STOP RUN` with a value (p. 424).
 
-   In this order: first group R, as every program waits for it; then what does not need the terminal (A, B, C,
+   In this order: first what is open of group R, `run.arithmetic` and the files; then what does not need the terminal (A, B, C,
    D, 14, 17, 20, 22 to 25); the terminal, the
    screen section and locks (15, 16, 18, 19, 21) last, after the rules of execution are looked for in
    the manual, as for some of them it gives only the syntax.

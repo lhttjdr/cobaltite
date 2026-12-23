@@ -819,6 +819,27 @@ impl<'a> Lowerer<'a> {
         }
     }
 
+    /// The error of [`needs`](Self::needs) for `key`, with what makes it needed here.
+    pub(crate) fn unknown_rule(&self, key: &str, why: &str, node: &Tree) -> Error {
+        let text = format!("it is not known how {} executes this: there is no rule for {key}, and {why}", self.unknown.name);
+        error::<()>(node, text).unwrap_err()
+    }
+
+    /// Whether the rule `key` is known, as [`needs`](Self::needs) asks.
+    pub(crate) fn knows(&self, key: &str) -> bool {
+        !self.unknown.keys.contains(&key)
+    }
+
+    /// An error with all of `keys` which are not known, where `what` depends on all of them.
+    pub(crate) fn needs_all(&self, keys: &[&str], what: &str, node: &Tree) -> Result<()> {
+        let unknown: Vec<&str> = keys.iter().copied().filter(|k| !self.knows(k)).collect();
+        match unknown.as_slice() {
+            [] => Ok(()),
+            [one] => error(node, format!("it is not known how {} executes {what}: there is no rule for {one}", self.unknown.name)),
+            [all @ .., last] => error(node, format!("it is not known how {} executes {what}: there are no rules for {} and {last}", self.unknown.name, all.join(", "))),
+        }
+    }
+
     pub fn fail(&mut self, e: Error) {
         if !self.errors.iter().any(|x| x.position == e.position && x.text == e.text) {
             self.errors.push(e);
@@ -1172,6 +1193,18 @@ impl<'a> Lowerer<'a> {
             },
             _ => return unsupported(&item.node),
         };
+        // RM/COBOL fills the read-write memory of the run unit with its fill character, also the items of
+        // WORKING-STORAGE without a VALUE (User's Guide, second edition, pp. 205, 367), which EXTERNAL
+        // records are; the run starts them as LOW-VALUES.
+        if self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("RM") {
+            return error(
+                &item.node,
+                format!(
+                    "not supported: the EXTERNAL record {name}, which RM/COBOL fills with its fill character, a space unless the F \
+                     Option or FILL-CHARACTER says otherwise (User's Guide, second edition, pp. 205, 367), as other data without a VALUE"
+                ),
+            );
+        }
         let size = self.layout(id, &item.node)?.total() as usize;
         self.externals.push(External { name, size, of_file: false });
         Ok(self.externals.len() - 1)
@@ -1889,6 +1922,9 @@ impl<'a> Lowerer<'a> {
         if let Some((digits, signed)) = item.layout.and_then(|l| item.usage.as_native(l.size)) {
             return Ok(Kind::Number(Number { repr: Repr::Native { is_little: self.rules.is_little_endian }, digits, scale: 0, signed, signs: Signs::Ascii }));
         }
+        if matches!(item.usage, Usage::Float | Usage::Double) {
+            self.needs("run.floating-point", &item.node)?;
+        }
         match item.usage {
             Usage::Float if self.rules.has_binary_floats => return Ok(Kind::Floating(Floating::Short)),
             Usage::Double if self.rules.has_binary_floats => return Ok(Kind::Floating(Floating::Long)),
@@ -1908,6 +1944,9 @@ impl<'a> Lowerer<'a> {
             let Usage::Other(text) = &item.usage else { return no(format!("has USAGE {}", usage())) };
             let base = text.split('(').next().unwrap_or_default().trim();
             let is_native = matches!(base, "COMP-5" | "COMPUTATIONAL-5");
+            if is_native {
+                self.needs("run.comp-5", &item.node)?;
+            }
             let repr = match (is_native, self.rules.cuts_binaries, self.rules.wraps_binaries) {
                 (true, _, true) => Repr::Wrapped { is_little: self.rules.is_little_endian },
                 (true, _, false) => Repr::Native { is_little: self.rules.is_little_endian },
@@ -1930,6 +1969,9 @@ impl<'a> Lowerer<'a> {
                 ));
             }
             return self.kind_by_picture(picture, repr, item.blank_when_zero, item.justified).or_else(no);
+        }
+        if matches!(item.usage, Usage::NativeBinary | Usage::CompX) {
+            self.needs("run.comp-5", &item.node)?;
         }
         let repr = match item.usage {
             Usage::Display => {

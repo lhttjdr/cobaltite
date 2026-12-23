@@ -1154,6 +1154,14 @@ impl Lowerer<'_> {
         if operand.is_dbcs() && operand.dbcs_space().is_none() {
             return error(node, format!("not supported: DISPLAY of {}, as the code page of DBCS characters is not known", place.name));
         }
+        // Without the rule only the digits of a number without a sign are known, which all of its values
+        // show as the characters which they are.
+        if let Kind::Number(n) = &*place.kind {
+            if !self.knows("run.display-numbers") && !(matches!(n.repr, Repr::Zoned(_)) && !n.signed && n.scale >= 0) {
+                let why = format!("{} is a number which has a sign, is not of USAGE DISPLAY or has P in its picture", place.name);
+                return Err(self.unknown_rule("run.display-numbers", &why, node));
+            }
+        }
         let unknown = match &*place.kind {
             Kind::Number(n) => match n.repr {
                 Repr::Packed => n.signed.then_some("COMP-3 with a sign"),
@@ -1479,6 +1487,8 @@ impl Lowerer<'_> {
         let Some(remainder) = s.child_named("remainder") else {
             return self.arithmetic(s, binary(Operator::Divide, dividend, divisor), targets, Update::Replace, context);
         };
+        // The quotient of which the remainder is computed is not shaped as an expression.
+        self.needs("run.arithmetic", s)?;
         let remainder = self.targets(&remainder)?.pop();
         let (Some(t), Some(remainder), true) = (targets.pop(), remainder, targets.is_empty()) else {
             return unsupported(s);

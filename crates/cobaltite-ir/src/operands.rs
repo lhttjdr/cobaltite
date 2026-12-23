@@ -762,6 +762,11 @@ impl Lowerer<'_> {
     /// `direct`: it goes to one receiver, into which its last operation stores, as "ADD ir5 TO ir1 yielding
     /// Y" on p. 420 of GC26-3857-3, unless TRUNC makes a single pair an intermediate result (p. 419).
     pub(crate) fn shaped_for(&self, e: &mut Expression, receivers: &[(u32, bool)], operands: u32, direct: Option<crate::os_vs::Receiver>, node: &Tree) -> Result<Form> {
+        if !self.knows("run.arithmetic") {
+            if let Err(why) = exact_without_rule(e) {
+                return Err(self.unknown_rule("run.arithmetic", why, node));
+            }
+        }
         let operands = operands.max(decimals(e));
         let plain = receivers.iter().map(|r| r.0).max().unwrap_or(0).max(operands);
         let wanted = receivers.iter().map(|r| r.0 + r.1 as u32).max().unwrap_or(0).max(operands);
@@ -814,6 +819,10 @@ impl Lowerer<'_> {
                         "subtract" => binary(Operator::Subtract, out, right),
                         "multiply" => binary(Operator::Multiply, out, right),
                         "divide" => binary(Operator::Divide, out, right),
+                        // Before `power` makes products of it, which `exact_without_rule` would take.
+                        "power" if !self.knows("run.arithmetic") => {
+                            return Err(self.unknown_rule("run.arithmetic", "it raises to a power, of which 18 digits are guaranteed", &n));
+                        }
                         "power" => self.power(out, right, &n)?,
                         _ => return unsupported(node),
                     };
@@ -1053,6 +1062,37 @@ fn form_of_power(base: &Expression, form: Form, times: i128, most: u32) -> Optio
 
 /// Decides on the precision of every intermediate result, with at most as many digits
 /// as `most`.
+/// The most digits which a result can have where `run.arithmetic` is not known.
+const DIGITS_WITHOUT_RULE: u32 = 30;
+
+/// Where `run.arithmetic` is not known: whether each operation of `e` only adds, subtracts or
+/// multiplies, with at most 30 digits in its result. Every value of the rule then computes `e` exactly,
+/// as [`shape`] cuts nothing of it. For RM/COBOL, which guarantees 36 digits (User's Guide, second
+/// edition, p. 448) but tells neither how many decimals a quotient keeps nor how intermediate results
+/// beyond them are cut (Language Reference Manual, second edition, pp. 200-205, 292), such an
+/// expression is all which is known. Otherwise what it does, for the message.
+fn exact_without_rule(e: &Expression) -> std::result::Result<Form, &'static str> {
+    let form = match e {
+        Expression::Number(_) | Expression::Item(_) | Expression::Value(_) => shape(&mut e.clone(), 0, cobaltite_runtime::MAX_DIGITS),
+        Expression::Float(_) => return Err("it is in floating point"),
+        Expression::Function(_) => return Err("it has a function"),
+        Expression::Negate(inner) => exact_without_rule(inner)?,
+        Expression::Binary { operator, left, right, .. } => {
+            let (a, b) = (exact_without_rule(left)?, exact_without_rule(right)?);
+            match operator {
+                Operator::Add | Operator::Subtract => Form { integer: a.integer.max(b.integer) + 1, decimals: a.decimals.max(b.decimals) },
+                Operator::Multiply => Form { integer: a.integer + b.integer, decimals: a.decimals + b.decimals },
+                Operator::Divide => return Err("it divides, and the decimals of a quotient are not known"),
+                Operator::Power => return Err("it raises to a power, of which 18 digits are guaranteed"),
+            }
+        }
+    };
+    match form.integer + form.decimals {
+        n if n > DIGITS_WITHOUT_RULE => Err("a result can have more than 30 digits, and how these are cut is not known"),
+        _ => Ok(form),
+    }
+}
+
 pub(crate) fn shape(e: &mut Expression, wanted: u32, most: u32) -> Form {
     match e {
         Expression::Number(n) => {

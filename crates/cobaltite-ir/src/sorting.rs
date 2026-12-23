@@ -73,6 +73,7 @@ impl Lowerer<'_> {
     }
 
     fn sort_table(&mut self, s: &Rc<Tree>) -> Result<()> {
+        self.needs("run.sort.tables", s)?;
         let (mut table, mut phrases) = (None, Vec::new());
         for n in nodes(s) {
             match n.name().unwrap_or_default() {

@@ -771,10 +771,13 @@ Micro Focus 的依据：
 
 ## 执行程序
 
-`cobaltite run` 会拒绝（报错）含有任何不支持内容的程序。它遵循 `--dialect IBM`（默认）、`--dialect MF`、`--dialect GC` 或 `--dialect ISO:1985` 的规则，拒绝其他方言。
+`cobaltite run` 会拒绝（报错）含有任何不支持内容的程序。它遵循 `--dialect IBM`（默认）、`--dialect MF`、`--dialect GC`、`--dialect ISO:1985` 或 `--dialect RM` 的规则，拒绝其他方言。
 
 - IBM 和 Micro Focus 的规则来自其手册；GnuCOBOL 的规则是 cobc 3.2 在默认配置下的行为。关于标准，参见[上文](#方言和版本)的 ¹¹。
-- `--dialect RM` 有 RM/COBOL 的存储规则，以及 63 条执行规则中取自其手册的 36 条（[RM-run.toml](../../crates/cobaltite-rules/rules/RM-run.toml)）；其余规则（如中间结果保留多少位）手册未说明，因此其程序仍会被拒绝，并给出这些规则的名称。
+- `--dialect RM` 有 RM/COBOL 的存储规则，以及 69 条执行规则中取自其手册的 47 条（[RM-run.toml](../../crates/cobaltite-rules/rules/RM-run.toml)）。自 2026-12-24 起，其余 22 条都不是所有程序都需要的，因此 RM/COBOL 程序可以执行；依赖其中某条规则的部分会被拒绝，并给出规则名称（[evidence.md](evidence.md#rm-run-rules)）：
+  - 含除法、乘方或结果超过 30 位的算术（`run.arithmetic`：保证 36 位，User's Guide p. 448，但未说明商如何保留）；
+  - `COMP-5` 数据项，`CALL` 和 `CANCEL`，从控制台和 `SYSIN` 的 `ACCEPT`，除 `USAGE DISPLAY` 无符号数以外的数的 `DISPLAY`，文件，`USE FOR DEBUGGING`；
+  - `EXTERNAL` 记录，RM/COBOL 用其填充字符填充它们（User's Guide pp. 205, 367）。
 - `--dialect HITACHI` 和 `--dialect FUJITSU` 各有一条取自其手册的执行规则 `run.communication`（[HITACHI-run.toml](../../crates/cobaltite-rules/rules/HITACHI-run.toml)、[FUJITSU-run.toml](../../crates/cobaltite-rules/rules/FUJITSU-run.toml)）：两者都没有标准的通信模块。Hitachi 的 `CD`、`SEND` 和 `RECEIVE` 属于 OpenTP1，尚不执行。其余规则尚不清楚，因此其程序仍会被拒绝，并给出这些规则的名称。
 
 IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../crates/cobaltite-rules/src/run.rs)。无效的数字和越界的下标对两者都会使程序出错终止，`USING` 或 `GIVING` 的文件无法读取或写入时也是如此。只有在文件无法打开时，GnuCOBOL 才会将其略去，并在 `SORT-RETURN` 中放入 16。

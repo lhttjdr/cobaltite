@@ -3150,3 +3150,20 @@ Micro Focus はネイティブ COBOL で、Visual COBOL と Enterprise Developer
   - `ED21`、`ED22`、`ED22U1`（`html/`）の ULENGTH（GUID-B1074B5A）は 404。Visual COBOL 2.2 Update 2 の新機能（GUID-AD5D0C55）は U 関数に触れていません。
   - `reference/` の Visual COBOL 3.0 から 5.0、Enterprise Developer 2.1 から 5.0 の言語リファレンスに PIC U、USAGE UTF-8、BYTE-LENGTH はありません。
 - **これを固定すべきテスト**（実装または拒否するタスクが追加）：各テストがページを名指しします。少なくとも HRLHLHPDF40G、GUID-ED574236、GUID-03D75585、HRLHLHPDF40R、HRLHLHPDFA02、HRLHLHPDF60C、HRLHLHPDF40V、HRLHLHPDF70O、GUID-D7ABC936、HRCDRHCDIR4E（`MF"21"` 未満では PIC U を拒否し、それ以降は受け付ける）。U 関数はレベル 18 から、GUID-B1074B5A。
+
+<a id="rm-run-rules"></a>
+## RM/COBOL：プログラムを実行する規則（T0040、2026-12-24）
+
+すべてのプログラムが必要とする 6 つの規則を RM/COBOL 12 のマニュアルから決めました。残りの 22 はマニュアルになく、それに依存する部分だけを拒否します（[RM-run.toml](../../crates/cobaltite-rules/rules/RM-run.toml)）。
+
+- **決まったもの**（Language Reference Manual 第 2 版「LRM」、User's Guide 第 2 版「UG」）：
+  - `run.division-by-zero = "undefined"`：ゼロ除算は「always causes a size error condition」で、SIZE ERROR がなければ受け取り側は「are undefined」です（LRM p. 202）。
+  - `run.invalid-zoned = "error"`、したがって `run.zoned-moves = "by-value"`：「No checking is done ... results are undefined」（LRM p. 203、Incompatible Data）。
+  - `run.return-code = "s9(4)-binary"`：RETURN-CODE は `PICTURE S9999 COMP-4` です（LRM p. 21）。RM/COBOL は「treats index data items as if they contained occurrence numbers」（LRM p. 407）ので、指標データ項目は出現番号を 4 バイトで持ちます（UG p. 168）。
+  - `run.data-without-value = "spaces"`：埋め文字（既定は空白）は WORKING-STORAGE の VALUE のない項目に入ります（F オプション、UG p. 205、FILL-CHARACTER、UG p. 367）。EXTERNAL レコードもそのような項目ですが、規則では LOW-VALUES になるため拒否します。
+  - `run.length-digits = "as-needed"`：LENGTH OF は「may be used wherever an integer literal may be used」（LRM p. 17、p. 149）。
+- **マニュアルにないもの**（必要なところで拒否）：
+  - `run.arithmetic`：COMPUTE 以外では作用対象の合成桁数が最大 30 桁（LRM pp. 201, 292）、「The maximum guaranteed precision for mathematical calculations is 36 decimal digits」で、べき乗は 18 桁です（UG p. 448）。商が小数を何桁持つか、それより長い中間結果をどう切るかは書かれていません。加算、減算、乗算だけで各結果が 30 桁以下の式は規則のどの値でも正確に計算されるため実行し、除算、べき乗、それより長い結果は拒否します。
+  - `run.comp-5`：COMP-5 は機械のバイト順の BINARY で（LRM pp. 143-144）、合う値がありません。`run.program-names`：CALL は名前が「matches」するプログラムを探しますが（UG p. 240）、大文字小文字を区別するかは書かれておらず、語であるプログラム名の値は大文字です（LRM p. 21）。`run.accept`、`run.display-numbers`、`run.pointers`、すべてのファイルが依存する 5 つの `run.files.*`、RM/COBOL に該当機能がない規則（関数、Debug、Report Writer、表の SORT）：RM-run.toml を参照。
+- **算術について探したが答えがなかったもの**：`reference/rm-cobol/` の 7.5、8.0、9 の言語リファレンスと 7.5、8.0、9 のユーザーズ ガイド（7.5 と 8.0 の UG も 36 桁、「Arithmetic Statements」に中間結果の説明なし）、11 と 12.07 から 12.14 の補足、10.01 の readme（算術については Table 20（p. 204）の訂正と、PICTURE より少ないバイトの 2 進項目の SIZE ERROR の修正 1066808 のみ）。DIVIDE の、商と被除数が 19 桁を超えると「the accuracy of the REMAINDER data item may be greater than that obtainable by the use of a COMPUTE statement」という記述（LRM p. 316、7.5 と 8.0 も同じ）は COMPUTE の制限をうかがわせますが、その内容は書かれていません。
+- **テスト**：`run_rules_from_the_manuals` と `run_rules_not_told`（cobaltite-rules、`tests/rm_cobol.rs`）、`programs_run_with_the_rules_of_rm_ug448`、`arithmetic_not_told_lrm_p201`、`incompatible_data_lrm_p203`、`refused_where_a_rule_is_not_told`、`files_not_told`（cobaltite-interp、`tests/rm_cobol.rs`）。

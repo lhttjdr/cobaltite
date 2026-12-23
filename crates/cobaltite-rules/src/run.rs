@@ -499,8 +499,8 @@ pub enum Surroundings {
     MicroFocus,
 }
 
-/// Rules which few programs depend on. `cobaltite-ir` refuses those which do
-/// where one is not known, and so the values here are never used.
+/// Rules which few programs depend on, or only some of their statements. `cobaltite-ir` refuses
+/// those which do where one is not known, and so the values here are never used for them.
 const SELDOM_NEEDED: Run = Run {
     shown: Some(Shown::MicroFocus),
     has_lilian_dates: Some(false),
@@ -524,8 +524,39 @@ const SELDOM_NEEDED: Run = Run {
     // For rules which do not have it: the run refuses what depends on it when it gets there, as a
     // message can be sent to any object.
     dbcs_environment: Some(None),
+    // Those which RM/COBOL leaves unknown, each refused where cobaltite-ir asks for it (`needs`):
+    // arithmetic where an expression divides, raises to a power or has more than 30 digits in a result
+    // (see `exact_without_rule` there); with fewer digits and only +, - and * every value of the rule
+    // computes the same. The other values of `is_limited` are never asked where it is not known.
+    precision: Some(Precision::Limited),
+    // COMP-5 items.
+    wraps_binaries: Some(false),
+    // COMP-1 and COMP-2 in floating point, of which RM/COBOL has none.
+    has_binary_floats: Some(true),
+    // Intrinsic functions, of which RM/COBOL has none (run.integer-dates is above).
+    numbers_by_collation: Some(false),
+    numval_f_signs_after: Some(false),
+    // USE FOR DEBUGGING.
+    debugs_by_cause: Some(false),
+    debugs_all: Some(false),
+    // CALL, CANCEL and ENTRY.
+    program_names: Some(ProgramNames::AnyCase),
+    // ACCEPT from the console and SYSIN.
+    accepts_numbers: Some(true),
+    // Files: all of them where one of these is not known (`files.rs` of cobaltite-ir).
+    assigns_to_items: Some(true),
+    record_header: Some(RecordHeader::CountsRecord),
+    rest_of_area: Some(RestOfArea::Undefined),
+    has_gnucobol_statuses: Some(false),
+    record_lengths: Some(RecordLengths::AsDescribed),
+    // SORT of a table.
+    sorts_tables_by_collation: Some(false),
     ..Run::NONE
 };
+
+/// The rules for files which every file depends on: where one is not known, cobaltite-ir refuses
+/// each file (see [`SELDOM_NEEDED`]).
+pub const FILE_RULES: [&str; 5] = ["run.files.assigned-name", "run.files.length-of-record", "run.files.rest-of-area", "run.files.status", "run.files.record-contains"];
 
 impl Run {
     /// Enough to execute programs, with the keys of those which are still not
