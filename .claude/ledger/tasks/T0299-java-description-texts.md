@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.0
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree: ../koopa-rs-t0299-java-description-texts
 branch: t0299-java-description-texts
 depends: T0295, T0291
@@ -31,3 +31,4 @@ From T0295 Open: Java still puts parm and parameters of the description in UTF-8
 
 ## Notes for others
 - 2026-12-23 09:03 pm: from the T0295 review M2: Java CobolDescription.java:917 counts the parm in UTF-8 bytes at parse time; Rust now counts characters at parse time and bytes of the source encoding at start. Make Java equal.
+- 2026-12-23 10:15 pm: dispatched from t0301-sql-text 88fa4f5cd (contains T0291). CobolSql.java is shared with T0292 (binds/fetch/log) and T0301 (textInNlsLang): edit only your own region.

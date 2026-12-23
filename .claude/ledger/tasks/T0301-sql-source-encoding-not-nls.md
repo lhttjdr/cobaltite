@@ -5,16 +5,16 @@ owner: procobol-engineer
 priority: high
 size: S
 estimate_h: 1.5
-actual_min: 39
+actual_min: 43
 progress: 100
-state: review
+state: ready-to-merge
 worktree: ../koopa-rs-t0301-sql-text
 branch: t0301-sql-text
 depends: T0279, T0291
 claims: description sql.rs (statement text), nls.rs, java CobolSql (statement text)
 evidence: T0274 note; T0279 review R2 (tasks/T0279-literal-bytes-sql.md, Log 09:01)
-commits: [da70b87f3 (t0301-research, evidence only), 9ba55af22 (merge of t0301-research), 6151a1b48 (merge of T0291 df14602e6), 3609ac18a (code, tests, docs) on t0301-sql-text]
-updated: 2026-12-23 10:05
+commits: [da70b87f3 (t0301-research, evidence only), 9ba55af22 (merge of t0301-research), 6151a1b48 (merge of T0291 df14602e6), 3609ac18a (code, tests, docs), 88fa4f5cd (review fixes) on t0301-sql-text]
+updated: 2026-12-23 10:15
 ---
 
 ## Brief
@@ -25,6 +25,7 @@ From the T0279 review, R2: a Shift_JIS source with ≒ as X'81E0', NLS_LANG AL32
 - 2026-12-23 09:11 → 09:17 manual-researcher (6 min)
 - 2026-12-23 09:33 → 09:38 procobol-engineer (5 min)
 - 2026-12-23 09:37 → 10:05 procobol-engineer (28 min)
+- 2026-12-23 10:11 → 10:15 procobol-engineer (4 min)
 
 ## Log
 
@@ -42,6 +43,8 @@ From the T0279 review, R2: a Shift_JIS source with ≒ as X'81E0', NLS_LANG AL32
 - 2026-12-23 09:50 procobol-engineer: Rust part: description sql.rs `text_in_nls_lang` (after source_bytes_kept; texts: bound(static), OPEN query, PREPARE/EXECUTE IMMEDIATE literal), nls.rs `is_unicode`/`is_that_of` (DoubleByteCode families). Interp test added; affected tests fixed: texts_for_the_interpreter (text case now refused), cli input pro_cobol_columns_of_euc_and_shift_jis and pro_cobol_format_and_ireclen (NLS_LANG = source set). EC2: interp all green (sql 137/137), cli input 47/47.
 - 2026-12-23 09:58 procobol-engineer: merged T0291 df14602e6 (6151a1b48; twocodes.cbl comment conflict, mine kept); Java mirror `textInNlsLang` + `doubleByteCode` in CobolSql.java, called right after sourceBytesKept (before codesKept, as Rust: codes_kept/encode_coded run later in to_database). oracle-refused: twocodes.why now the GUID-E8EED541 refusal; new sqltext-other-set (Shift_JIS, JA16EUC); both in REFUSED_ALSO_IN_JAVA.
 - 2026-12-23 10:03 procobol-engineer: EC2: java sql 139/139 (cross-check incl. new test), oracle-test.sh: description 41/41, cli oracle 8/8 (first run had in_java_with_the_database 8/52 differing in lob etc., unrelated programs, green on rerun: likely Oracle shared with parallel sessions), oracle_sjis 1/1; manual_pages 2/2; cargo check --workspace --tests 0 warnings. Commit 3609ac18a. progress 100 = all of the brief's done items.
+- 2026-12-23 10:15 procobol-engineer: review fixes 88fa4f5cd: input.md 10.2 paragraph (E8EED541 refusal for all releases, design.md), 'executed where sets differ' bullet limited to NLS_LANG = source family, CALL in checked texts (en/zh/ja); cases.rs 10.2 case; sql.rs bound with ? (no fallback). EC2: interp sql 137/137, java sql 139/139, manual_pages 2/2, check 0 warnings.
+
 ## Result
 
 Code part (procobol-engineer, 2026-12-23), branch t0301-sql-text: 9ba55af22 (merge research), 6151a1b48 (merge T0291 df14602e6), 3609ac18a (code, tests, docs). Contains T0291: merge after or with it.
@@ -65,3 +68,5 @@ Research part (manual-researcher, 2026-12-23), commit da70b87f3 in branch t0301-
 - 2026-12-23 09:38 procobol-engineer (for pm): CobolSql.java has to change: this is a run-time check, because NLS_LANG is not known at lowering. Needs a go-ahead to edit CobolSql.java (about 25 lines in sourceBytesKept, plus a helper for charset families), after or together with T0291. crates/cobaltite-java/tests/sql.rs (claimed by T0291) changes only if a case must go to NOT_YET. Plan and questions are in the handback.
 - 2026-12-23 09:37 pm: decisions: (1) Java edit approved on top of T0291 (Rust part uncommitted until T0291 tip is merged in); (2) dynamic host-variable text: no refusal, pin with test; (3) UTF-8 source + AL32UTF8: non-ASCII static text refused too (GUID-E8EED541); (4) mock without NLS_LANG: same not-told error as host variables.
 - 2026-12-23 10:06 pm: 3609ac18a verified; sent to rules-reviewer. Decision on oracle:10.2 and earlier: keep the E8EED541 refusal (manuals of those versions silent -> refuse what is unknown, design.md); docs should say so. Oracle flake seen twice (shared DB with parallel runs) -> merge-tester runs oracle-test.sh alone.
+- 2026-12-23 10:11 pm: review (15 min): code OK; docs: 10.2 refusal + test, stale "executed where sets differ", unreachable fallback in text_in_nls_lang, CALL in list. Sent back.
+- 2026-12-23 10:15 pm: 88fa4f5cd verified (4 review items; 10.2 pinned via for_release(1002)); ready-to-merge with T0291, batch 220.

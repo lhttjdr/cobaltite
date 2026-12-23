@@ -4,16 +4,17 @@ title: "T0271 S4b: JDBC byte access measured (getCHAR/setCHAR), implement or ref
 owner: java-engineer
 priority: high (Japanese)
 size: M
-estimate_h: 1.0
-actual_min: 0
-progress: 0
+estimate_h: 2.5
+actual_min: 12
+progress: 45
 state: running
 worktree: ../koopa-rs-t0292-sql-bytes-s4b
 branch: t0292-sql-bytes-s4b
 depends: [T0291, T0253]
 claims: [see T0271 Result step S4b]
 evidence: [tasks/T0271-sql-byte-values.md Result (design, step table)]
-updated: 2026-12-23
+commits: [ca36c2d89]
+updated: 2026-12-23 10:10
 ---
 
 ## Brief
@@ -21,14 +22,30 @@ updated: 2026-12-23
 Step S4b of T0271; scope, claims and tests are in tasks/T0271-sql-byte-values.md, Result, step S4b. Every commit stays green. Scratch files in your own scratchpad subfolder.
 
 ## Time
-- 2026-12-23 09:58 → (open) java-engineer
+- 2026-12-23 09:58 → 10:10 java-engineer (12 min)
+- 2026-12-23 10:11 → (open) java-engineer
 
 ## Log
 
+- 2026-12-23 09:58 java-engineer: state running; registered in ec2.md. JA16SJIS container (1522) not on the box (only cobaltite-oracle 1521; image not built, a build takes 30-40 min, not started).
+- 2026-12-23 10:00 java-engineer: JDBC Developer's Guide 19 and 23, chapters "Globalization Support" (GUID-CE02B998) and "Oracle Extensions" (4.4.3 Class oracle.sql.CHAR, GUID-CFA6BCB6), into reference/oracle/jdbc-{19,23}-developers-guide/ (README rows; SHA256SUMS lines appended, the file is not sorted).
+- 2026-12-23 10:02 java-engineer: probes on 1521 (AL32UTF8, ojdbc11 23.26.2): a JA16SJIS CHAR needs orai18n.jar (ORA-17056 without); with it setCHAR of JA16SJIS 8790 and 81E0 both store U+2252, ED40/FA5C both U+7E8A, 85 gives ORA-17154; setBytes on VARCHAR2 binds a RAW (stores hex text). getBytes/getCHAR give the column bytes.
+- 2026-12-23 10:04 java-engineer: key probe: setCHAR(new CHAR(X'8790', AL32UTF8)) at the AL32UTF8 DB stores 87,90 as they are; getBytes/getCHAR give 8790, getString U+FFFD U+FFFD. A CHAR in the DB set passes its bytes unconverted (the manual says UCS2 always), so Java could send and get bytes at a DB of the NLS set.
+- 2026-12-23 10:06 java-engineer: test jdbc_keeps_the_bytes_of_the_set_of_the_database (cli tests/oracle.rs, ignored without DB) -> 1/1 on EC2 1521 (first run failed only on c.commit() under autocommit, removed).
+- 2026-12-23 10:08 java-engineer: docs evidence.md (new section #jdbc-bytes, correction note on the T0251 bullet), input.md, java.md, compatibility.md en/zh/ja: no longer "JDBC has no bytes"; the runtime does not use them yet. check -p cobaltite-cli --features oracle --tests: 0 warnings; manual_pages 2/2. Commit ca36c2d89.
+- 2026-12-23 10:10 java-engineer: stopped: the implementation needs CobolSql.java (PM: ask first) and a JA16SJIS DB to verify. progress 45 (basis: 6 deliverables; download, measurement on 1521, evidence, docs done; measurement on 1522, byte implementation and log fix open; the implementation is the largest). Remaining estimate 2.5 h raw. state blocked.
 - 2026-12-23 pm: created from the T0271 design.
 
 ## Result
 
+Done (ca36c2d89): JDBC guide chapters 19/23 in reference/oracle. Measured on 1521: an oracle.sql.CHAR in the DB set goes with its bytes as they are, getBytes/getCHAR give the column bytes, setBytes binds a RAW, a CHAR of another set goes through UCS2 (JA16SJIS 8790 and 81E0 -> U+2252). Test jdbc_keeps_the_bytes_of_the_set_of_the_database (1/1). Docs corrected (en/zh/ja). No Java runtime change.
+
+Open:
+- Bytes in Java at a DB of the NLS set: Bind values as byte[] (send by setCHAR(new CHAR(bytes, CharacterSet.make(dbId)))), fetch by getBytes into a byte Value, Chars puts in CobolSql.java; then drop the codesKept/fetchedText refusals there. Needs CobolSql.java (put paths, Bind construction, the codesKept call ~5808): PM approval. orai18n.jar may be needed for a JA16SJIS CHAR even at a JA16SJIS DB (unmeasured).
+- Java log 81E0 vs 8790: Logged needs the codes of the text (one call in CobolSql after codesKept, ~5808) or byte Binds; same approval.
+- Verify at a JA16SJIS DB (1522): the image has to be built (30-40 min, tools/oracle-db.sh); fits T0293.
+
 ## Notes for others
 - 2026-12-23 09:57 pm: scope added from T0291 review (tasks/T0291-sql-bytes-s4a.md Log): S4a items deferred here: byte[] values, Chars puts, Database interface in bytes (Java); Java DB log bytes 81E0 vs 8790.
 - 2026-12-23 09:57 pm: dispatched from t0291-sql-bytes-s4a df14602e6 (review passed).
+- 2026-12-23 10:11 pm: ca36c2d89 (docs+evidence+1521 measurement) noted; estimate raised 1.0 -> 2.5 h (scope: Java byte binds/fetch/log, as deferred from S4a); CobolSql.java edits approved (away from textInNlsLang); JA16SJIS measurement folded into T0293.
