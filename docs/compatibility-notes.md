@@ -1517,9 +1517,11 @@ DECIMAL-POINT IS COMMA decides the decimal point of the numeric literals of each
 - The clause applies to the programs contained in its own (HRLHLHPDF205; ISO/IEC 1989:2002 12.2.3, general rule 1), not to the next program after `END PROGRAM`.
 - A floating-point literal has the same point: `1,5E+0` with the clause, `1.5E+0` without it.
 - A comma and digits right after a literal with a decimal comma go on with it, so `1,5,3` is no literal (HRLHLHCLANU904/905); `GC` takes it, as cobc 3.2 adds 1,5 and ,3.
-- A limit: where the parser cannot know the clause, it takes either point, as before, and checks neither. This is so in a copybook parsed by itself, which does not tell whether the program that copies it has the clause, and in a program whose configuration section copies a copybook which was not expanded (a parse without preprocessing). Tests: `the_decimal_point_of_a_copybook_by_itself_is_not_known` and `the_decimal_point_from_a_copybook`.
-- A subscript is an integer in the grammar, so `E(1,2)` has two subscripts with the clause too, as Micro Focus has it with `NODPC-IN-SUBSCRIPT`, its default (HRCDRHCDIRCG); with `DPC-IN-SUBSCRIPT` such a subscript is refused when the program is lowered.
-- Tests: `the_decimal_point_is_the_one_of_the_program`, `the_decimal_point_of_a_contained_program`, `the_decimal_point_from_a_copybook` and `the_decimal_point_of_a_copybook_by_itself_is_not_known` in `crates/cobaltite-parser/tests/dialects.rs`.
+- A limit: where the parser cannot know the clause, it takes either point, as before, and checks neither. This is so in a copybook parsed by itself, which does not tell whether the program that copies it has the clause, and in a program with a COPY which was not expanded before its data or procedure division, or before its PROGRAM-ID: a parse without preprocessing, or a copybook which was not found, wherever the COPY is (configuration section, FILE-CONTROL and the rest). Tests: `the_decimal_point_of_a_copybook_by_itself_is_not_known` and `the_decimal_point_from_a_copybook`.
+- With the clause, `E(1,2)` has two subscripts only for Micro Focus, by `NODPC-IN-SUBSCRIPT`, its default (HRCDRHCDIRCG), and without a dialect; with `DPC-IN-SUBSCRIPT`, and in the other dialects, where `1,2` is the literal 1.2, it is refused when the program is lowered, as cobc 3.2 refuses it (test `a_comma_between_digits_in_subscripts_with_decimal_point_is_comma` in `crates/cobaltite-interp/tests/programs.rs`).
+- Without the clause, a comma right between two digits is no separator, as a comma is one only with a space after it (HRLHLHCLANU904; ISO/IEC 1989:2002 8.3.2; IBM p. 49): `ADD 1,2 TO A` and `ADD 1.5,3 TO A` are refused, in strict mode and without it. `GC` takes them, as cobc 3.2 does; Micro Focus, and a parse without a dialect, take `E(1,2)` as two subscripts (HRCDRHCDIRCG makes the comma a point there only with the clause).
+- A parse again after a change uses what it kept only where the tokens have the decimal point they had before, so moving an `END PROGRAM` changes how `1,5` is read as in a fresh parse.
+- Tests: `the_decimal_point_is_the_one_of_the_program`, `the_decimal_point_of_a_contained_program`, `the_decimal_point_from_a_copybook`, `the_decimal_point_of_a_copybook_by_itself_is_not_known`, `a_comma_between_digits_is_no_separator`, `a_parse_again_has_the_decimal_point_of_each_program` in `crates/cobaltite-parser/tests/dialects.rs`.
 
 cobc 3.2, measured on 2026-12-23 with `-std=default`, `mf`, `ibm`, `cobol85` and `acu` (all alike):
 
@@ -1547,9 +1549,7 @@ cobc 3.2, measured on 2026-12-23 with `-std=default`, `mf`, `ibm`, `cobol85` and
 
 Not checked yet:
 
-- A comma right after a literal and before a digit, as in `ADD 1,2 TO A` without DECIMAL-POINT IS COMMA, is not reported, although a comma is a separator only with a space after it (HRLHLHCLANU904). Micro Focus takes `E(1,2)` as two subscripts with `NODPC-IN-SUBSCRIPT` (HRCDRHCDIRCG), so where it may stand needs a reading of its own ([todo](todo.md#separators-of-literals)).
-- With DECIMAL-POINT IS COMMA, `E(1,2)` is two subscripts in every dialect; cobc 3.2 refuses it, as 1,2 is no integer.
-- Literals in COPY, REPLACE and compiler directives take either point, while the clause does not apply to them (ISO/IEC 1989:2002 12.2.6, the note to general rule 14).
+- Literals in COPY, REPLACE and compiler directives take either point, while the clause does not apply to them (ISO/IEC 1989:2002 12.2.6, the note to general rule 14) ([todo](todo.md#separators-of-literals)).
 - cobc 3.2 reads a minus sign right after a closing quote as a concatenation operator (`'A'-'B'` is `AB`), which the grammar does not have; `GC` takes `DISPLAY 'A'-1` as two literals, which cobc refuses.
 - cobc 3.2 reads `E(C+1)` as two subscripts (it reports "'E' requires one subscript"), where the grammar takes a relative subscript.
 - A binary operator right after a name, as `C+C` or `C+ 2`, is not reported, although Micro Focus and the others want a space before it too.

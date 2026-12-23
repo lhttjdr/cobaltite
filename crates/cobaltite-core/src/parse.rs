@@ -669,6 +669,12 @@ impl<'g> Parse<'g> {
         }
     }
 
+    /// What a comma right between two digits is, where the period is the decimal point; `None`
+    /// without [`Parse::with_decimal_comma`].
+    pub fn comma_between_digits(&self) -> Option<crate::decimal_comma::CommaBetweenDigits> {
+        self.decimal_comma.as_ref().map(|d| d.comma_between_digits)
+    }
+
     /// The whole source, which the first call reads and puts back.
     fn read_source(&mut self) -> Rc<Vec<Data>> {
         if let Some(items) = &self.read {
@@ -721,12 +727,10 @@ impl<'g> Parse<'g> {
             (Some(a), Some(b)) => a.is_same(b),
             _ => false,
         };
-        let programs = |d: &Option<Rc<DecimalComma>>| d.as_ref().map(|d| d.programs().to_vec());
-        let is_same = |k: &Kept| is_same(k) && k.statements == self.statements && programs(&k.decimal_comma) == programs(&self.decimal_comma);
-        let mut kept = before.filter(is_same).unwrap_or_default().moved_to(items.clone());
+        let is_same = |k: &Kept| is_same(k) && k.statements == self.statements && k.decimal_comma.is_some() == self.decimal_comma.is_some();
+        let mut kept = before.filter(is_same).unwrap_or_default().moved_to(items.clone(), self.decimal_comma.clone());
         kept.names = self.names.clone();
         kept.statements = self.statements.clone();
-        kept.decimal_comma = self.decimal_comma.clone();
         let items = Rc::new(items);
         self.source = Box::new(Items::new(items.clone(), source));
         self.keeper = Some(Keeper { kept, items, repeated, stack: Rc::from([]) });

@@ -13,12 +13,39 @@
 //!   one which precedes another has an end marker (ISO/IEC 1989:2002 10.2, p. 171, and 10.6.2, syntax
 //!   rule 1, p. 176). So a program starts at its `PROGRAM-ID` (or `FUNCTION-ID`, `CLASS-ID`,
 //!   `INTERFACE-ID`, `METHOD-ID`), and one which starts before its end marker is contained in it.
-//! - Where the configuration section of a program copies a copybook which was not expanded (a parse
-//!   without preprocessing), the clause may be in it: the decimal point is not known there, nor in
-//!   the programs which it contains, unless the clause is in the source.
+//! - Where a program has a COPY which was not expanded (a parse without preprocessing, or a copybook
+//!   which was not found) before its data or procedure division, or before its PROGRAM-ID, the clause
+//!   may be in it: the decimal point is not known there, nor in the programs which it contains, unless
+//!   the clause is in the source.
 
 use cobaltite_core::data::{Data, Tag};
-use cobaltite_core::decimal_comma::{DecimalComma, DecimalPoint};
+use cobaltite_core::decimal_comma::{CommaBetweenDigits, DecimalComma, DecimalPoint};
+
+use crate::dialects::Dialect;
+
+/// [`decimal_comma`], with what a comma right between two digits is in the dialect (`dialect` or
+/// `strict`, whichever is given) where the period is the decimal point, as in `ADD 1,2 TO A`:
+///
+/// - A comma is a separator only with a space after it ([MF] Separators HRLHLHCLANU904; ISO/IEC
+///   1989:2002 8.3.2, p. 83; [IBM] Enterprise COBOL 6.4 Language Reference, Separators, p. 49), so
+///   `1,2` is one character-string and no literal: refused.
+/// - [MF] In subscripts it is a separator: DPC-IN-SUBSCRIPT (HRCDRHCDIRCG of Visual COBOL 11.0) makes
+///   it the decimal point there only with DECIMAL-POINT IS COMMA, so `E(1,2)` has two subscripts
+///   otherwise. Without a dialect it is the same, as it was before T0341.
+/// - [GnuCOBOL] cobc 3.2 takes it as a separator anywhere: `ADD 1,2 TO A` adds 1 and 2 (measured
+///   2026-12-23).
+pub fn decimal_comma_of(dialect: Option<Dialect>) -> impl FnOnce(&[Data]) -> DecimalComma {
+    let comma_between_digits = match dialect.map(|d| d.name) {
+        Some("GC") => CommaBetweenDigits::Separates,
+        Some("MF") | None => CommaBetweenDigits::SeparatesSubscripts,
+        Some(_) => CommaBetweenDigits::Refused,
+    };
+    move |source| {
+        let mut found = decimal_comma(source);
+        found.comma_between_digits = comma_between_digits;
+        found
+    }
+}
 
 /// Where the clause is in force in `source`, the whole stream which the parser reads.
 pub fn decimal_comma(source: &[Data]) -> DecimalComma {
@@ -109,9 +136,6 @@ pub fn decimal_comma(source: &[Data]) -> DecimalComma {
         points.push(point);
     }
     let mut found = DecimalComma::default();
-    for &point in &points {
-        found.add_program(point);
-    }
     let mut next = 0;
     let mut point = DecimalPoint::Period;
     for (i, d) in source.iter().enumerate() {

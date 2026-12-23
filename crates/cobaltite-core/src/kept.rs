@@ -86,8 +86,16 @@ impl Kept {
         (self.reused, self.units.values().map(Vec::len).sum())
     }
 
-    /// What is still right when there are other things in the stream.
-    pub(crate) fn moved_to(self, items: Vec<Data>) -> Kept {
+    /// What is still right when there are other things in the stream. `decimal_comma` tells where
+    /// DECIMAL-POINT IS COMMA is in force in the new stream: a unit whose tokens now have another
+    /// decimal point than before is not used again, as when an END PROGRAM moved (T0341).
+    pub(crate) fn moved_to(self, items: Vec<Data>, decimal_comma: Option<Rc<DecimalComma>>) -> Kept {
+        let point = |d: &Option<Rc<DecimalComma>>, item: Option<&Data>| match (d, item.and_then(Data::as_token)) {
+            (Some(d), Some(t)) => Some(d.of(t)),
+            _ => None,
+        };
+        let plain = |d: &Option<Rc<DecimalComma>>| d.as_ref().is_none_or(|d| d.is_plain());
+        let both_plain = plain(&self.decimal_comma) && plain(&decimal_comma);
         let (old, new) = (self.items.len(), items.len());
         let shortest = old.min(new);
         let mut before = Alike::default();
@@ -117,10 +125,16 @@ impl Kept {
                 } else {
                     continue;
                 };
+                let same_points = || {
+                    (0..unit.seen).all(|k| point(&self.decimal_comma, self.items.get(at + k)) == point(&decimal_comma, items.get(place + k)))
+                };
+                if !both_plain && !same_points() {
+                    continue;
+                }
                 units.entry((place, p)).or_default().push(unit);
             }
         }
-        Kept { items, units, reused: 0, names: self.names, statements: self.statements, decimal_comma: self.decimal_comma }
+        Kept { items, units, reused: 0, names: self.names, statements: self.statements, decimal_comma }
     }
 }
 

@@ -212,6 +212,9 @@ end
 private def delimited =
     ( %at %not ( '-' | '_' | (@WORD _) | ('.' ++ (@NUMBER _))
                | '+' | '*' | '/' | '=' | '<' | '>' | (@STRING _)
+               # A comma is a separator only with a space after it (HRLHLHCLANU904), so 1,2 is one
+               # character-string; with DECIMAL-POINT IS COMMA it may be a literal (decimal, T0341).
+               | (periodIsDecimalPoint ',' ++ (@NUMBER _))
                )
     | eof
     )
@@ -224,6 +227,9 @@ end
 # do as well, as ADD 1-.5 TO A adds 1 and -.5 (T0321, measured 2026-12-23), where 1-2 is a word.
 private def separated =
     ( %only(GC) %at ('+' | '*' | '/' | '=' | '<' | '>' | (@STRING _) | ('-' ++ '.' ++ (@NUMBER _)))
+    # A comma right between two digits, without DECIMAL-POINT IS COMMA, separates them for GnuCOBOL,
+    # and for Micro Focus in subscripts; the dialect decides (commaSeparatesDigits, T0341).
+    | %at (periodIsDecimalPoint ',' ++ (@NUMBER _)) commaSeparatesDigits
     | delimited
     )
 end
@@ -367,7 +373,7 @@ end
 # without it. The clause applies to the programs contained in its own (crate::decimal_comma). A
 # limit: where the parse does not know whether it is in force, commaIsDecimalPoint and
 # periodIsDecimalPoint both fail, and either point is taken, as before: a copybook parsed
-# by itself, or a program whose configuration section copies a copybook which was not expanded.
+# by itself, or a program with a COPY which was not expanded before its data or procedure division.
 def decimal =
     ( ('+' | '-') ++ unsigned_decimal
     | unsigned_decimal

@@ -509,7 +509,7 @@ impl CobolParser {
         // A copybook by itself does not tell whether the program which copies it has
         // DECIMAL-POINT IS COMMA, so its parse does not know the decimal point.
         if !is_copybook {
-            parse = parse.with_decimal_comma(cobaltite_grammars::decimal_comma::decimal_comma);
+            parse = parse.with_decimal_comma(cobaltite_grammars::decimal_comma::decimal_comma_of(self.dialect.or(self.strict)));
         }
         let mut kept = kept;
         if let Some(kept) = &mut kept {

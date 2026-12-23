@@ -5,6 +5,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use cobaltite_core::data::{Data, Tag, TokenRef};
+use cobaltite_core::decimal_comma::CommaBetweenDigits;
 use cobaltite_core::grammar::dsl::{native, not_a_keyword, r};
 use cobaltite_core::grammar::{Gid, GrammarBehavior, GrammarsBuilder, Visibility};
 use cobaltite_core::parse::Parse;
@@ -218,6 +219,22 @@ pub fn define_cobol_preprocessing_base(b: &mut GrammarsBuilder, g: Gid, words: &
     // (crate::decimal_comma); neither where it is not known, as in a copybook parsed by itself.
     b.rule(g, "commaIsDecimalPoint", "commaIsDecimalPoint", Visibility::Private, true, native("commaIsDecimalPoint", |parse, _g| parse.decimal_point_is_comma() == Some(true)));
     b.rule(g, "periodIsDecimalPoint", "periodIsDecimalPoint", Visibility::Private, true, native("periodIsDecimalPoint", |parse, _g| parse.decimal_point_is_comma() == Some(false)));
+    // Whether a comma right between two digits, as in 1,2, separates them here, by the dialect
+    // (crate::decimal_comma::decimal_comma_of).
+    b.rule(
+        g,
+        "commaSeparatesDigits",
+        "commaSeparatesDigits",
+        Visibility::Private,
+        true,
+        native("commaSeparatesDigits", |parse, _g| match parse.comma_between_digits() {
+            Some(CommaBetweenDigits::Separates) => true,
+            Some(CommaBetweenDigits::SeparatesSubscripts) => {
+                parse.innermost(&["argument", "subscript", "arg", "nested", "referenceModifier"]) == Some("subscript")
+            }
+            _ => false,
+        }),
+    );
 }
 
 // ---------------------------------------------------------------------------

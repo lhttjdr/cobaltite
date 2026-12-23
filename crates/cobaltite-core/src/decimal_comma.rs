@@ -18,21 +18,29 @@ pub enum DecimalPoint {
     Unknown,
 }
 
+/// What a comma right between two digits is where the period is the decimal point, as in `1,2`: a
+/// comma is a separator only with a space after it (HRLHLHCLANU904), but compilers differ.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum CommaBetweenDigits {
+    /// Refused.
+    #[default]
+    Refused,
+    /// A separator in subscripts only, refused elsewhere.
+    SeparatesSubscripts,
+    /// A separator.
+    Separates,
+}
+
 /// The decimal point of each token, by its programs. A token outside of all of them has a period.
 #[derive(Default)]
 pub struct DecimalComma {
     comma: FastSet<usize>,
     unknown: FastSet<usize>,
-    /// The decimal point of each program, in the order in which they start: two parses with the same
-    /// list read the same tokens the same way (see `Kept`).
-    programs: Vec<DecimalPoint>,
+    /// See [`CommaBetweenDigits`]; it is up to the dialect.
+    pub comma_between_digits: CommaBetweenDigits,
 }
 
 impl DecimalComma {
-    /// Adds a program, in the order in which they start.
-    pub fn add_program(&mut self, point: DecimalPoint) {
-        self.programs.push(point);
-    }
 
     /// Gives a token the decimal point of its program.
     pub fn add_token(&mut self, token: &TokenRef, point: DecimalPoint) {
@@ -58,10 +66,6 @@ impl DecimalComma {
         } else {
             DecimalPoint::Period
         }
-    }
-
-    pub fn programs(&self) -> &[DecimalPoint] {
-        &self.programs
     }
 
     /// Whether the clause is nowhere in force, nor may be.

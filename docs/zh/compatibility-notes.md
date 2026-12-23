@@ -1392,9 +1392,11 @@ DECIMAL-POINT IS COMMA 决定每个程序中数字常量的小数点（T0341）�
 - 该子句也适用于它所在程序包含的程序（HRLHLHPDF205；ISO/IEC 1989:2002 12.2.3 通用规则 1），不适用于 `END PROGRAM` 之后的下一个程序。
 - 浮点常量使用同一个小数点：有该子句时是 `1,5E+0`，没有时是 `1.5E+0`。
 - 在以逗号为小数点的常量之后紧跟的逗号加数字属于该常量的延续，所以 `1,5,3` 不是常量（HRLHLHCLANU904/905）；`GC` 接受它，因为 cobc 3.2 把它当作 1,5 加 ,3。
-- 限制：解析器无法知道该子句时，两种小数点都接受（与以前相同），也都不检查。这包括单独解析的副本（它不能说明复制它的程序是否有该子句），以及配置节中复制了未展开副本的程序（不做预处理的解析）。测试：`the_decimal_point_of_a_copybook_by_itself_is_not_known` 和 `the_decimal_point_from_a_copybook`。
-- 语法中的下标是整数，所以有该子句时 `E(1,2)` 也是两个下标，这与 Micro Focus 在默认的 `NODPC-IN-SUBSCRIPT` 下相同（HRCDRHCDIRCG）；在 `DPC-IN-SUBSCRIPT` 下，这样的下标在降级程序时被拒绝。
-- 测试：`crates/cobaltite-parser/tests/dialects.rs` 中的 `the_decimal_point_is_the_one_of_the_program`、`the_decimal_point_of_a_contained_program`、`the_decimal_point_from_a_copybook` 和 `the_decimal_point_of_a_copybook_by_itself_is_not_known`。
+- 限制：解析器无法知道该子句时，两种小数点都接受（与以前相同），也都不检查。这包括单独解析的副本（它不能说明复制它的程序是否有该子句），以及在数据部或过程部之前、或在 PROGRAM-ID 之前有未展开 COPY 的程序：不做预处理的解析，或者找不到的副本，不论 COPY 在哪里（配置节、FILE-CONTROL 等）。测试：`the_decimal_point_of_a_copybook_by_itself_is_not_known` 和 `the_decimal_point_from_a_copybook`。
+- 有该子句时，只有 Micro Focus 在默认的 `NODPC-IN-SUBSCRIPT` 下（HRCDRHCDIRCG）以及不指定方言时，`E(1,2)` 才是两个下标；在 `DPC-IN-SUBSCRIPT` 下以及其他方言中，`1,2` 是常量 1.2，降级程序时被拒绝，与 cobc 3.2 一样（`crates/cobaltite-interp/tests/programs.rs` 中的测试 `a_comma_between_digits_in_subscripts_with_decimal_point_is_comma`）。
+- 没有该子句时，紧夹在两个数字之间的逗号不是分隔符，因为逗号只有后面跟空格时才是分隔符（HRLHLHCLANU904；ISO/IEC 1989:2002 8.3.2；IBM 第 49 页）：`ADD 1,2 TO A` 和 `ADD 1.5,3 TO A` 被拒绝，严格模式和非严格模式都一样。`GC` 接受它们，与 cobc 3.2 相同；Micro Focus 以及不指定方言的解析把 `E(1,2)` 当作两个下标（HRCDRHCDIRCG 只在有该子句时才使那里的逗号成为小数点）。
+- 修改后重新解析时，只有当记号的小数点与以前相同时才重用保留的结果，所以移动 `END PROGRAM` 后，`1,5` 的读法与全新解析相同。
+- 测试：`crates/cobaltite-parser/tests/dialects.rs` 中的 `the_decimal_point_is_the_one_of_the_program`、`the_decimal_point_of_a_contained_program`、`the_decimal_point_from_a_copybook`、`the_decimal_point_of_a_copybook_by_itself_is_not_known`、`a_comma_between_digits_is_no_separator` 和 `a_parse_again_has_the_decimal_point_of_each_program`。
 
 cobc 3.2，2026-12-23 用 `-std=default`、`mf`、`ibm`、`cobol85` 和 `acu` 实测（结果全部相同）：
 
@@ -1422,9 +1424,7 @@ cobc 3.2，2026-12-23 用 `-std=default`、`mf`、`ibm`、`cobol85` 和 `acu` �
 
 尚未检查：
 
-- 紧跟在常量之后、数字之前的逗号（如没有 DECIMAL-POINT IS COMMA 时的 `ADD 1,2 TO A`）不被报告，尽管逗号只有在后面跟空格时才是分隔符（HRLHLHCLANU904）。Micro Focus 在 `NODPC-IN-SUBSCRIPT` 下把 `E(1,2)` 当作两个下标（HRCDRHCDIRCG），所以它可以出现在哪里需要单独查阅手册（[todo](../todo.md#separators-of-literals)）。
-- 有 DECIMAL-POINT IS COMMA 时，`E(1,2)` 在所有方言中都是两个下标；cobc 3.2 拒绝它，因为 1,2 不是整数。
-- COPY、REPLACE 和编译器指令中的常量两种小数点都接受，而该子句并不适用于它们（ISO/IEC 1989:2002 12.2.6 通用规则 14 的注）。
+- COPY、REPLACE 和编译器指令中的常量两种小数点都接受，而该子句并不适用于它们（ISO/IEC 1989:2002 12.2.6 通用规则 14 的注）（[todo](../todo.md#separators-of-literals)）。
 - cobc 3.2 把紧跟在闭引号之后的减号读成连接运算符（`'A'-'B'` 即 `AB`），语法没有这种运算符；`GC` 把 `DISPLAY 'A'-1` 当作两个常量接受，而 cobc 拒绝它。
 - cobc 3.2 把 `E(C+1)` 读成两个下标（报告“'E' requires one subscript”），而语法把它当作相对下标。
 - 紧跟在名字之后的二元运算符（如 `C+C` 或 `C+ 2`）不被报告，尽管 Micro Focus 和其他厂商也要求运算符之前有空格。

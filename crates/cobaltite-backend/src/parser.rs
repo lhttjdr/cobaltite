@@ -173,7 +173,7 @@ impl Parser for GrammarParser {
         }
         // As cobaltite_parser does: a copybook by itself does not tell the decimal point.
         if !opts.copybook {
-            parse = parse.with_decimal_comma(cobaltite_grammars::decimal_comma::decimal_comma);
+            parse = parse.with_decimal_comma(cobaltite_grammars::decimal_comma::decimal_comma_of(opts.dialect.or(opts.strict)));
         }
         let mut kept = kept;
         if let Some(kept) = &mut kept {

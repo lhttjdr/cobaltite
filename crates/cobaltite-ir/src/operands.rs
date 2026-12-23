@@ -65,6 +65,14 @@ impl Lowerer<'_> {
                     if self.program.settings.comma_in_subscripts && self.program.pictures.decimal_point_is_comma && has_decimal_comma(&node) {
                         return error(&node, "not supported: a comma between digits in subscripts with DPC-IN-SUBSCRIPT, which makes it a decimal point");
                     }
+                    // T0341: with DECIMAL-POINT IS COMMA, 1,2 is the literal 1.2 (ISO/IEC 1989:2002 12.2.6,
+                    // general rule 14; [IBM] Enterprise COBOL 6.4 Language Reference, p. 131), which is no
+                    // subscript; cobc 3.2 refuses E(1,2) there. Only Micro Focus reads two subscripts, with
+                    // NODPC-IN-SUBSCRIPT (HRCDRHCDIRCG), and so does a program without a dialect.
+                    let syntax = self.program.settings.rules.syntax.as_deref().map(|s| s.split(':').next().unwrap_or(s));
+                    if !matches!(syntax, None | Some("MF")) && self.program.pictures.decimal_point_is_comma && has_decimal_comma(&node) {
+                        return error(&node, "not supported: a comma between digits in subscripts with DECIMAL-POINT IS COMMA, which makes them one decimal literal");
+                    }
                     let subscripts = node.children_named("subscript");
                     let Some(name) = node.child_named("dataName") else { return unsupported(&node) };
                     return Ok(Name { node: name, subscripts, modifier });

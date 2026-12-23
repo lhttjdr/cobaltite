@@ -747,7 +747,7 @@ fn the_decimal_point_is_the_one_of_the_program() {
         for statements in ["ADD 1.5 TO A.", "ADD 1,5.3 TO A.", "COMPUTE A = 1.5 * 2.", "MOVE .5 TO A."] {
             assert!(complains(&comma(statements), dialect), "{dialect}: {statements}");
         }
-        for statements in ["ADD 1.5 TO A.", "MOVE .5 TO A.", "ADD 1,2 TO A.", "ADD 1, 2 TO A."] {
+        for statements in ["ADD 1.5 TO A.", "MOVE .5 TO A.", "ADD 1, 2 TO A.", "ADD 1 ,2 TO A."] {
             assert!(!complains(&period(statements), dialect), "{dialect}: {statements}");
         }
         assert!(complains(&period("COMPUTE A = 1,5 * 2."), dialect), "{dialect}: COMPUTE A = 1,5 * 2");
@@ -778,6 +778,43 @@ fn the_decimal_point_is_the_one_of_the_program() {
     assert_eq!(literals(comma("MOVE 1 TO E(1,2).")), ["1", "1", "2"]);
 }
 
+/// T0341: without DECIMAL-POINT IS COMMA, a comma right between two digits is no separator, as a
+/// comma is one only with a space after it ([MF] Separators HRLHLHCLANU904; ISO/IEC 1989:2002 8.3.2,
+/// p. 83; [IBM] Enterprise COBOL 6.4 Language Reference, Separators, p. 49), so `ADD 1,2 TO A` and
+/// `ADD 1.5,3 TO A` are refused, with or without strict mode.
+/// - [GnuCOBOL] cobc 3.2 adds 1 and 2, and 1.5 and 3 (measured 2026-12-23): `GC` takes them.
+/// - [MF] In subscripts it separates them: DPC-IN-SUBSCRIPT (HRCDRHCDIRCG of Visual COBOL 11.0) makes
+///   it a decimal point only with DECIMAL-POINT IS COMMA, so `E(1,2)` has two subscripts otherwise.
+///   Without a dialect it is the same.
+#[test]
+fn a_comma_between_digits_is_no_separator() {
+    let period = |statements: &str| decimal_comma_program(false, statements);
+    for dialect in ["MF", "IBM", "FUJITSU", "ISO", "HITACHI"] {
+        for statements in ["ADD 1,2 TO A.", "ADD 1.5,3 TO A."] {
+            assert!(complains(&period(statements), dialect), "{dialect}: {statements}");
+        }
+    }
+    for dialect in ["IBM", "FUJITSU", "ISO", "HITACHI"] {
+        assert!(complains(&period("MOVE 1 TO E(1,2)."), dialect), "{dialect}: E(1,2)");
+    }
+    for statements in ["ADD 1,2 TO A.", "ADD 1.5,3 TO A.", "MOVE 1 TO E(1,2)."] {
+        assert!(!complains(&period(statements), "GC"), "GC: {statements}");
+    }
+    assert!(!complains(&period("MOVE 1 TO E(1,2)."), "MF"));
+    // Not only in strict mode: the parse of a dialect refuses it as well.
+    let parsed = |dialect: Option<&str>, statements: &str| {
+        let dialect = dialect.map(|d| Dialect::from_name(d).unwrap());
+        let config = ParserConfig { format: SourceFormat::FREE, dialect, ..Default::default() };
+        CobolParser::new(config).unwrap().parse_string(&period(statements))
+    };
+    for dialect in [Some("MF"), Some("IBM"), None] {
+        assert!(numeric_literals(&parsed(dialect, "ADD 1,2 TO A.")).is_empty(), "{dialect:?}");
+    }
+    assert_eq!(numeric_literals(&parsed(Some("GC"), "ADD 1,2 TO A.")), ["1", "2"]);
+    assert_eq!(numeric_literals(&parsed(Some("MF"), "MOVE 1 TO E(1,2).")), ["1", "1", "2"]);
+    assert_eq!(numeric_literals(&parsed(None, "MOVE 1 TO E(1,2).")), ["1", "1", "2"]);
+}
+
 /// T0341: the clause applies to the programs contained in its own, and not to the next one after
 /// its end marker ([MF] HRLHLHPDF205: "All clauses specified in the Special-Names paragraph for a
 /// source element also apply to source elements contained within that source element"; ISO/IEC
@@ -803,9 +840,37 @@ fn the_decimal_point_of_a_contained_program() {
         assert!(!complains(&source(true, "ADD 1.5 TO A."), dialect), "{dialect}");
         assert!(complains(&source(true, "COMPUTE A = 1,5 * 2."), dialect), "{dialect}");
     }
-    let literals = |source: String| numeric_literals(&parse(&source, "MF"));
+    let literals = |source: String| numeric_literals(&parse(&source, "GC"));
     assert_eq!(literals(source(false, "ADD 1,5 TO A.")), ["1,5"]);
     assert_eq!(literals(source(true, "ADD 1,5 TO A.")), ["1", "5"]);
+}
+
+/// T0341: a parse again after a change uses what it kept only where the tokens have the same
+/// decimal point as before (Kept::moved_to), so moving an END PROGRAM, which moves the next program
+/// into one with DECIMAL-POINT IS COMMA or out of it, reads `1,5` as a fresh parse does.
+#[test]
+fn a_parse_again_has_the_decimal_point_of_each_program() {
+    use cobaltite_parser::KeptParse;
+    let program = |end_first: bool| {
+        let (inner_end, outer_end) = if end_first { ("END PROGRAM P.\n", "") } else { ("", "END PROGRAM P.\n") };
+        format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. CONFIGURATION SECTION.\n\
+             SPECIAL-NAMES. DECIMAL-POINT IS COMMA.\nPROCEDURE DIVISION.\nMAIN.\nCALL 'Q'.\n{inner_end}\
+             IDENTIFICATION DIVISION. PROGRAM-ID. Q.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 A PIC S9(4)V99.\n\
+             PROCEDURE DIVISION.\nMAIN.\nADD 1,5 TO A.\nADD 2,5 TO A.\nEND PROGRAM Q.\n{outer_end}"
+        )
+    };
+    let strict = Some(Dialect::from_name("GC").unwrap());
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, strict, dialect: strict, ..Default::default() }).unwrap();
+    let mut kept = KeptParse::default();
+    for end_first in [true, false, true, false] {
+        let text = program(end_first);
+        let again = parser.parse_again(None, &text, &mut kept);
+        let fresh = parser.parse_string(&text);
+        assert_eq!(numeric_literals(&again), numeric_literals(&fresh), "{end_first}");
+        let expected: &[&str] = if end_first { &["1", "5", "2", "5"] } else { &["1,5", "2,5"] };
+        assert_eq!(numeric_literals(&again), expected, "{end_first}");
+    }
 }
 
 /// T0341, a limit: a copybook parsed by itself does not tell whether the program which copies it has
