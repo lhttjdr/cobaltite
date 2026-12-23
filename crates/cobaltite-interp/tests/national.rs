@@ -352,14 +352,75 @@ fn others_are_refused() {
 
 /// `PIC U` and `U"..."` of IBM are in UTF-8, CCSID 1208 (Enterprise COBOL 6.4 Language Reference, pp. 7-8), but the
 /// runtime has none of their forms: PIC U(n), 4 bytes a character (p. 176), BYTE-LENGTH (p. 207), DYNAMIC LENGTH
-/// (p. 195). The other dialects have no such items: only Enterprise COBOL 6.4 has them among the manuals.
+/// (p. 195). Dialects other than IBM and Micro Focus have no such items: among the manuals only Enterprise COBOL 6.4 and
+/// Micro Focus from 6.0 (HRLHLHPDF40G) have them.
 #[test]
 fn utf8_items_are_refused_with_the_reason() {
     for expected in ["USAGE UTF-8", "CCSID 1208", "pp. 7-8", "p. 176", "p. 207", "p. 195", "not executed yet"] {
         refused("01 U PIC U(4).", "DISPLAY 'a'.", expected);
         refused(N, "MOVE U'ab' TO X.", expected);
     }
-    refused_by(Dialect::GnuCobol, "01 X PIC X(4).", "MOVE U'ab' TO X.", "only that of Enterprise COBOL 6.4 has them");
+    for expected in ["only those of IBM Enterprise COBOL 6.4", "Micro Focus from Visual COBOL and Enterprise Developer 6.0", "HRLHLHPDF40G"] {
+        refused_by(Dialect::GnuCobol, "01 X PIC X(4).", "MOVE U'ab' TO X.", expected);
+    }
+}
+
+/// [MF] Micro Focus has `PIC U` (class UTF-8) from Visual COBOL and Enterprise Developer 6.0, level MF"21" (What's New
+/// of 6.0, GUID-60E2DD1E; PICTURE, HRLHLHPDF40G; levels of the directive MF, HRCDRHCDIR4E), and `DISPLAY-PICU` from 8.0,
+/// level 22 (GUID-44E3F22D, GUID-D7ABC936). From level 21, and at the last level (`MF` alone), they are refused with the
+/// rules of their pages, which the runtime does not have yet: 4 bytes a character, x'20' padding, cut on a character
+/// boundary (UTF-8 data, GUID-ED574236), BYTE-LENGTH (HRLHLHPDF40G), VALUE (HRLHLHPDF40R), U and UX literals
+/// (GUID-03D75585), MOVE (HRLHLHPDFA02), comparison (HRLHLHPDF60C), GROUP-USAGE UTF-8 (HRLHLHPDF40V), LENGTH
+/// (HRLHLHPDF70O) and DISPLAY-PICU (GUID-D7ABC936). It is not "IBM only" (evidence.md#mf-pic-u).
+#[test]
+fn micro_focus_utf8_items_from_level_21_are_refused_with_their_pages() {
+    let pages = [
+        "level MF\"21\"",
+        "HRCDRHCDIR4E",
+        "GUID-ED574236",
+        "HRLHLHPDF40G",
+        "HRLHLHPDF40R",
+        "GUID-03D75585",
+        "HRLHLHPDFA02",
+        "HRLHLHPDF60C",
+        "HRLHLHPDF40V",
+        "HRLHLHPDF70O",
+        "GUID-D7ABC936",
+        "not executed yet",
+    ];
+    for syntax in [None, Some("MF:21"), Some("MF:22"), Some("MF:23")] {
+        refused_in(Dialect::MicroFocus, syntax, "01 U PIC U(4).", "DISPLAY 'a'.", &["USAGE UTF-8"]);
+        refused_in(Dialect::MicroFocus, syntax, "01 U PIC U(4).", "DISPLAY 'a'.", &pages);
+        refused_in(Dialect::MicroFocus, syntax, "01 X PIC X(4).", "MOVE U'ab' TO X.", &pages);
+        let errors = match lowered_with(&source("01 U PIC U(4).", "DISPLAY 'a'."), Dialect::MicroFocus, micro_focus(syntax)) {
+            Ok(p) => panic!("{}", p[0]),
+            Err(errors) => errors,
+        };
+        assert!(errors.iter().all(|e| !e.contains("IBM")), "{syntax:?}: {errors:?}");
+    }
+}
+
+/// [MF] Below level 21 (6.0) Micro Focus has no `PIC U` and no UTF-8 literals (PICTURE, HRLHLHPDF40G, not in the
+/// Language References of 3.0 to 5.0; HRCDRHCDIR4E): they are refused as not in that version, also at level 18 of
+/// COBOL Server 2.3J, which has only the U functions on alphanumeric text (GUID-B1074B5A).
+#[test]
+fn micro_focus_utf8_items_below_level_21_are_refused_as_not_in_the_version() {
+    for (syntax, level) in [("MF:18", "level 18"), ("MF:20", "level 20")] {
+        let expected = ["from Visual COBOL and Enterprise Developer 6.0", "HRLHLHPDF40G", "HRCDRHCDIR4E", level];
+        refused_in(Dialect::MicroFocus, Some(syntax), "01 U PIC U(4).", "DISPLAY 'a'.", &expected);
+        refused_in(Dialect::MicroFocus, Some(syntax), "01 X PIC X(4).", "MOVE U'ab' TO X.", &expected);
+    }
+}
+
+/// The rules of Micro Focus with the syntax `syntax`, if given, and GnuCOBOL's rules for executing programs where
+/// they have none, as for [`refused_in`].
+fn micro_focus(syntax: Option<&str>) -> Rules {
+    let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+    rules.run = rules.run.or(&Rules::of(Dialect::GnuCobol).run);
+    if let Some(syntax) = syntax {
+        rules.syntax = Some(syntax.into());
+    }
+    rules
 }
 
 /// The rules of `dialect` with the syntax `syntax`, if given, and GnuCOBOL's rules for executing programs where they

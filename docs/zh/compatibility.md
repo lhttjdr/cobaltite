@@ -886,8 +886,8 @@ COBOL2002（Hitachi）：
 
 `PIC U` 和 IBM 的 DBCS 数据项的代码页：
 
-- 在 `reference/` 的手册中，只有 Enterprise COBOL 6.4 有 `PIC U`。它总是 UTF-8，CCSID 1208，与 CODEPAGE 无关（Language Reference 6.4，pp. 7–8；Programming Guide 6.4，p. 353）。上述方言都没有它。
-- `PIC U` 数据项和 `U"…"` 字面量会被拒绝，并给出这些页码：运行时没有它的三种形式，即每字符 4 字节、用 UTF-8 空格填充的 `PIC U(n)`（p. 176）、`BYTE-LENGTH`（p. 207）和 `DYNAMIC LENGTH`（p. 195），也没有它们的移动、比较和函数。其他方言把它们作为只属于 IBM 的数据项拒绝。
+- 在 `reference/` 的手册中，有 `PIC U` 的是 Enterprise COBOL 6.4 和 Visual COBOL 与 Enterprise Developer 6.0 起的 Micro Focus（见 [Micro Focus](#utf-8-items-of-micro-focus)）。IBM 的 `PIC U` 总是 UTF-8，CCSID 1208，与 CODEPAGE 无关（Language Reference 6.4，pp. 7–8；Programming Guide 6.4，p. 353）。上述方言都没有它。
+- IBM 的 `PIC U` 数据项和 `U"…"` 字面量会被拒绝，并给出这些页码：运行时没有它的三种形式，即每字符 4 字节、用 UTF-8 空格填充的 `PIC U(n)`（p. 176）、`BYTE-LENGTH`（p. 207）和 `DYNAMIC LENGTH`（p. 195），也没有它们的移动、比较和函数。IBM 和 Micro Focus 以外的方言把它们作为只有这两者才有的数据项拒绝。
 - IBM 的 DBCS 数据项（`USAGE DISPLAY-1`）采用 CODEPAGE 的 CCSID 中的 DBCS 部分，该 CCSID 必须是表 47 中的混合 EBCDIC 代码页之一：930、939、1390、1399、5026、5035、933、1364、935、1388 或 937。默认的 1140 没有 DBCS 部分（Programming Guide 6.4，pp. 353–354）。由于 Cobaltite 以 ASCII 运行 IBM 的程序，上文对 DBCS 数据项的拒绝保持不变。
 
 #### Micro Focus 的国家字符和 DBCS 数据项
@@ -909,6 +909,19 @@ COBOL2002（Hitachi）：
 仅在国家字符数据项之间的移动可以执行，但程序无法显示或比较它们。
 
 我们查阅了 Visual COBOL 和 Enterprise Developer 3.0 到 11.0 的日文手册，包括 Programmer's Guide 中关于 Unicode 的页面（HHNLCHUNIC01 到 05）以及 5.0、8.0 和 11.0 的指令 `NATIONAL`、`NSYMBOL`、`UNICODE`、`NCHAR` 和 `DBCS`，还有 Net Express 3.0 到 4.0、Server Express 1.0 到 5.0 和 Object COBOL 4.1。Net Express 4.0 最先有国家字符字面量和 `USAGE NATIONAL`；更早的版本只有 `NATIONAL-OF`、`DISPLAY-OF` 和 `CHAR-NATIONAL`。
+
+<a id="utf-8-items-of-micro-focus"></a>
+
+Micro Focus 的 UTF-8 数据项（`PIC U`、`U"…"`、`UX"…"`）在每个级别都会被拒绝：低于级别 21 时因为该版本没有它们，从级别 21 起因为运行时还没有它们的规则。它们并非只属于 IBM（[evidence.md](evidence.md#mf-pic-u)）。
+
+| 级别 | 手册所述 | Cobaltite 的处理 |
+| --- | --- | --- |
+| 20 及以下（5.0 及更早；COBOL Server 2.3J 为 18） | 3.0 到 5.0 的 Language Reference 中没有 `PIC U`、`BYTE-LENGTH` 和 UTF-8 字面量 | 作为该版本没有的内容拒绝：Micro Focus 从 6.0（级别 `MF"21"`）起才有它们（HRLHLHPDF40G、HRCDRHCDIR4E） |
+| 21（6.0、7.0）及以上，以及单独的 `MF` | `PIC U`、`BYTE-LENGTH`、`U"…"`、`UX"…"`、`GROUP-USAGE UTF-8`（6.0 的新功能 GUID-60E2DD1E；PICTURE，HRLHLHPDF40G；级别，HRCDRHCDIR4E） | 拒绝，给出下列规则并说明 “not executed yet” |
+| 22（8.0）及以上 | 指令 `DISPLAY-PICU`（GUID-44E3F22D、GUID-D7ABC936） | 接受但不起作用，见[指令](#哪些选项改变程序的行为) |
+
+- 运行时需要的规则，拒绝信息中逐一给出：每字符 4 字节，用 x'20' 填充，在字符边界截断（UTF-8 数据，GUID-ED574236）；`BYTE-LENGTH n` 恰好 n 字节（HRLHLHPDF40G）；`VALUE` 转换字母数字字面量（HRLHLHPDF40R）；`U` 和 `UX` 字面量按 UTF-8 检查（GUID-03D75585）；`MOVE` 把其他发送项转换为 UTF-8（HRLHLHPDFA02）；比较时用 UTF-8 空格填充并忽略排序序列（HRLHLHPDF60C）；`GROUP-USAGE UTF-8` 只含 `BYTE-LENGTH` 数据项（HRLHLHPDF40V）；`LENGTH` 计算字符数（HRLHLHPDF70O）；`DISPLAY-PICU` 为显示而转换它们（GUID-D7ABC936）。
+- 测试：`micro_focus_utf8_items_from_level_21_are_refused_with_their_pages` 和 `micro_focus_utf8_items_below_level_21_are_refused_as_not_in_the_version`（`crates/cobaltite-interp/tests/national.rs`）。
 
 在指令 `DBCS` 下适用 Language Reference 的 “DBCS Support” 一章（HRLHLHDBCS01），其数据项受支持：没有 `USAGE` 的 `PIC N`（在默认的 `NSYMBOL"DBCS"` 下为 DBCS，HRCDRHCDIR8A）或带 `USAGE DISPLAY-1` 的 `PIC N`、`PIC G`，以及 `N"…"` 和 `G"…"` 字面量（HRLHLHDBCS0T、HRLHLHDBCS0W）。
 
@@ -3259,7 +3272,7 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
   - `FCDALIGN`（`SYSIN`、`SYSOUT`、`SYSPUNCH` 的 FCD 如何对齐，GUID-333747C2）。
   - 默认值 `EBC-COL-SEQ"1"` 和 `SORTTYPE"DFSORT"`（GUID-AFB39961、GUID-F509BF2B）。
   - 带 `RELAXED` 和 `OPTIONAL` 的 `PROTOTYPE`（无论严重级别，HRCDRHCDIR7K）。
-  - `DISPLAY-PICU`（GUID-D7ABC936，因为不支持 `PIC U` 项）。
+  - `DISPLAY-PICU`（GUID-D7ABC936，8.0 起），因为 Micro Focus 从 6.0 起才有的 `PIC U` 项会被拒绝（见[那里](#utf-8-items-of-micro-focus)）。
   - 默认值 `METHODDEFAULT"reference"`、`NOCHECKREFMOD`、`NOMAINFRAME-FLOATING-POINT` 和 `NOFCDCAT`。
   - `AUTOLOCK`、`WRITELOCK` 以及两者合一的 `FILESHARE`（HRCDRHCDIR1F、HRCDRHCDIR7C、HRCDRHCDIR36）改变的是其他程序看到的锁，`cobaltite run` 看不到它们（见上文关于锁的部分）。
   - `WRITETHROUGH`（HRCDRHCDIR7D）绕过系统的缓冲区写入，只有崩溃时才看得出来。
@@ -3650,7 +3663,7 @@ HRRTRHRTCF02 的 53 个调节项中，以下会改变 Cobaltite 的结果，按�
 | `COMP-1`、`COMP-2` | ✔，但不能用于函数需要整数之处，不能与 `REMAINDER` 一起使用，对 GnuCOBOL 也不能与 `ROUNDED` 一起使用 |
 | 国家字符数据项、`PIC N` | ◐ 只对 IBM，参见[上文](#执行程序)；对 Micro Focus 拒绝并给出理由，参见[那里](#micro-focus-的国家字符和-dbcs-数据项)；其他方言拒绝并说出所需的选项或说明没有这种数据项，参见[那里](#其他方言的国家字符和-dbcs-数据项) |
 | DBCS 数据项、`PIC G` | ◐ 对 IBM 只限不依赖于其代码页的内容；对 Micro Focus 在指令 `DBCS` 下按源程序的代码页（Shift_JIS 或 EUC-JP）执行，拒绝的内容见[那里](#micro-focus-的国家字符和-dbcs-数据项) |
-| `PIC U` | ✘ 拒绝并给出其三种形式的页码（IBM：总是 UTF-8，参见[那里](#其他方言的国家字符和-dbcs-数据项)） |
+| `PIC U` | ✘ 拒绝并给出其三种形式的页码（IBM：总是 UTF-8，参见[那里](#其他方言的国家字符和-dbcs-数据项)）；Micro Focus 从 6.0（级别 21）起给出其页码拒绝，低于该级别则作为该版本没有的内容拒绝，参见[那里](#utf-8-items-of-micro-focus) |
 | 指针、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED` | ◐ 参见[上文](#指针) |
 | 位于组项末尾的 `OCCURS DEPENDING ON` | ✔ |
 | 其后还有内容或位于表内的 `OCCURS DEPENDING ON` | ✔ 对 IBM：其后的内容随元素个数移动，元素的长度与其中的内容一致。对 GnuCOBOL 的 `-std=ibm`，只适用于其后还有内容的情况，且记录中不能有 `REDEFINES`，因为此时 cobc 3.2 找不到这些数据项。不适用于其他方言：cobc 在 `-std=default` 下拒绝它，在 `-std=mf` 下行为不一致。记录中还有 `SYNCHRONIZED` 二进制数据项时不行，在 `RENAMES` 中、作为文件的键、在报表中或与下标 `ALL` 一起使用时也不行。对 IBM，对这类数据项 `INITIALIZE` 是错误 |

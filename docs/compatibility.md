@@ -1303,8 +1303,8 @@ The others:
 
 `PIC U` and the code page of DBCS items of IBM:
 
-- `PIC U` is in Enterprise COBOL 6.4 alone among the manuals in `reference/`. It is always UTF-8, CCSID 1208, whatever CODEPAGE says (Language Reference 6.4, pp. 7–8; Programming Guide 6.4, p. 353). None of the dialects above has it.
-- `PIC U` items and `U"…"` literals are refused with these pages: the runtime has none of the three forms, `PIC U(n)` with 4 bytes a character padded with UTF-8 blanks (p. 176), `BYTE-LENGTH` (p. 207) and `DYNAMIC LENGTH` (p. 195), nor their moves, comparisons and functions. Other dialects refuse them as items of IBM alone.
+- `PIC U` is in Enterprise COBOL 6.4 and in Micro Focus from Visual COBOL and Enterprise Developer 6.0 on (see [Micro Focus](#utf-8-items-of-micro-focus)) among the manuals in `reference/`. For IBM it is always UTF-8, CCSID 1208, whatever CODEPAGE says (Language Reference 6.4, pp. 7–8; Programming Guide 6.4, p. 353). None of the dialects above has it.
+- `PIC U` items and `U"…"` literals of IBM are refused with these pages: the runtime has none of the three forms, `PIC U(n)` with 4 bytes a character padded with UTF-8 blanks (p. 176), `BYTE-LENGTH` (p. 207) and `DYNAMIC LENGTH` (p. 195), nor their moves, comparisons and functions. Dialects other than IBM and Micro Focus refuse them as items which only those two have.
 - DBCS items (`USAGE DISPLAY-1`) of IBM are in the DBCS part of the CODEPAGE CCSID, which has to be one of the mixed EBCDIC code pages of table 47: 930, 939, 1390, 1399, 5026, 5035, 933, 1364, 935, 1388 or 937. The default, 1140, has no DBCS part (Programming Guide 6.4, pp. 353–354). As Cobaltite runs IBM programs in ASCII, the refusals of DBCS items above stay.
 
 #### National and DBCS items of Micro Focus
@@ -1341,6 +1341,19 @@ Programmer's Guide (HHNLCHUNIC01 to 05) and the directives `NATIONAL`, `NSYMBOL`
 of 5.0, 8.0 and 11.0, in Net Express 3.0 to 4.0, Server Express 1.0 to 5.0 and Object COBOL 4.1. Net Express
 4.0 is the first with national literals and `USAGE NATIONAL`; the older ones only have `NATIONAL-OF`,
 `DISPLAY-OF` and `CHAR-NATIONAL`.
+
+<a id="utf-8-items-of-micro-focus"></a>
+
+UTF-8 items of Micro Focus (`PIC U`, `U"…"`, `UX"…"`) are refused at every level: below level 21 as not in that version, from it because the runtime does not have their rules yet. They are not items of IBM alone ([evidence.md](evidence.md#mf-pic-u)).
+
+| Level | What the manuals say | What Cobaltite does |
+| --- | --- | --- |
+| up to 20 (5.0 and older; COBOL Server 2.3J is 18) | no `PIC U`, `BYTE-LENGTH` or UTF-8 literals in the Language References of 3.0 to 5.0 | refused as not in that version: Micro Focus has them from 6.0, level `MF"21"` (HRLHLHPDF40G, HRCDRHCDIR4E) |
+| 21 (6.0, 7.0) and later, `MF` alone | `PIC U`, `BYTE-LENGTH`, `U"…"`, `UX"…"`, `GROUP-USAGE UTF-8` (What's New of 6.0, GUID-60E2DD1E; PICTURE, HRLHLHPDF40G; levels, HRCDRHCDIR4E) | refused, with the rules below and "not executed yet" |
+| 22 (8.0) and later | the directive `DISPLAY-PICU` (GUID-44E3F22D, GUID-D7ABC936) | taken without effect, see [the directives](#which-options-change-what-programs-do) |
+
+- The rules which the runtime would need, each named in the refusal: 4 bytes a character, padded with x'20' and cut on a character boundary (UTF-8 data, GUID-ED574236); `BYTE-LENGTH n` exactly n bytes (HRLHLHPDF40G); `VALUE` converts alphanumeric literals (HRLHLHPDF40R); `U` and `UX` literals checked as UTF-8 (GUID-03D75585); `MOVE` converts other senders to UTF-8 (HRLHLHPDFA02); a comparison pads with UTF-8 blanks and ignores the collating sequence (HRLHLHPDF60C); `GROUP-USAGE UTF-8` holds only `BYTE-LENGTH` items (HRLHLHPDF40V); `LENGTH` counts characters (HRLHLHPDF70O); `DISPLAY-PICU` converts them for display (GUID-D7ABC936).
+- Tests: `micro_focus_utf8_items_from_level_21_are_refused_with_their_pages` and `micro_focus_utf8_items_below_level_21_are_refused_as_not_in_the_version` (`crates/cobaltite-interp/tests/national.rs`).
 
 With the directive `DBCS`, the chapter "DBCS Support" of the Language Reference applies (HRLHLHDBCS01), and
 its items are supported: `PIC N` without `USAGE`, which is DBCS with `NSYMBOL"DBCS"`, the default
@@ -4738,7 +4751,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   - `FCDALIGN` (how the FCDs of `SYSIN`, `SYSOUT` and `SYSPUNCH` are aligned, GUID-333747C2).
   - `EBC-COL-SEQ"1"` and `SORTTYPE"DFSORT"`, the defaults (GUID-AFB39961, GUID-F509BF2B).
   - `PROTOTYPE` with `RELAXED` and `OPTIONAL`, whatever the severity (HRCDRHCDIR7K).
-  - `DISPLAY-PICU` (GUID-D7ABC936), as `PIC U` items are not supported.
+  - `DISPLAY-PICU` (GUID-D7ABC936, 8.0 on), as `PIC U` items, which Micro Focus has from 6.0 on, are refused (see [there](#utf-8-items-of-micro-focus)).
   - The defaults `METHODDEFAULT"reference"`, `NOCHECKREFMOD`, `NOMAINFRAME-FLOATING-POINT` and `NOFCDCAT`.
   - `AUTOLOCK`, `WRITELOCK` and `FILESHARE`, which is the two together (HRCDRHCDIR1F, HRCDRHCDIR7C,
     HRCDRHCDIR36), change the locks which other programs see, which `cobaltite run` does not (see the locks above).
@@ -5421,7 +5434,7 @@ the interpreter.
 | `COMP-1`, `COMP-2` | ✔, but not where a function needs an integer, nor with `REMAINDER`, nor with `ROUNDED` for GnuCOBOL |
 | National items, `PIC N` | ◐ only for IBM, see [above](#executing-programs); for Micro Focus refused with the reason, see [there](#national-and-dbcs-items-of-micro-focus); other dialects refused with the option they need or because they have none, see [there](#national-and-dbcs-items-of-other-dialects) |
 | DBCS items, `PIC G` | ◐ for IBM only what does not depend on their code page; for Micro Focus with the directive `DBCS`, in the code page of the source (Shift_JIS or EUC-JP), with the refusals listed [there](#national-and-dbcs-items-of-micro-focus) |
-| `PIC U` | ✘ refused with the pages of its three forms (IBM: always UTF-8, see [there](#national-and-dbcs-items-of-other-dialects)) |
+| `PIC U` | ✘ refused with the pages of its three forms (IBM: always UTF-8, see [there](#national-and-dbcs-items-of-other-dialects)); Micro Focus from 6.0 (level 21) with its pages, below that as not in the version, see [there](#utf-8-items-of-micro-focus) |
 | Pointers, `ADDRESS OF`, `ALLOCATE`, `FREE`, `BASED` | ◐ see [above](#pointers) |
 | `OCCURS DEPENDING ON` at the end of a group | ✔ |
 | `OCCURS DEPENDING ON` with something after it or within a table | ✔ for IBM: what is after it moves with the number of occurrences, and occurrences are as long as what is in them. With `-std=ibm` of GnuCOBOL only with something after it, and not with `REDEFINES` in the record, as cobc 3.2 does not find the items then. Not for the others: cobc refuses it with `-std=default`, and is not consistent with `-std=mf`. Not where the record also has `SYNCHRONIZED` binary items, nor in `RENAMES`, as keys of a file, in reports, or with the subscript `ALL`. `INITIALIZE` of such items is an error for IBM |
