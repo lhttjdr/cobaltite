@@ -1,0 +1,431 @@
+{
+  "comment": "The plan of tools/docs-split/split.mjs. Paths of moves and splits are relative to the root of each language (docs/, docs/zh/, docs/ja/); assets and readmes are repository paths. A claim names an English heading by its text, or by 'Parent > Child' where the text is not unique, or {\"match\": regex, \"level\": n}. See README.md.",
+  "languages": {
+    "en": "docs/",
+    "zh": "docs/zh/",
+    "ja": "docs/ja/"
+  },
+  "moves": [
+    {
+      "from": "architecture.md",
+      "to": "start/architecture.md"
+    },
+    {
+      "from": "gui-features.md",
+      "to": "using/gui-features.md"
+    },
+    {
+      "from": "formatter.md",
+      "to": "using/formatter.md"
+    },
+    {
+      "from": "lint.md",
+      "to": "using/lint.md"
+    },
+    {
+      "from": "json.md",
+      "to": "using/json.md"
+    },
+    {
+      "from": "ai-loop.md",
+      "to": "ai/ai-loop.md"
+    },
+    {
+      "from": "corpus.md",
+      "to": "ai/corpus.md"
+    },
+    {
+      "from": "semantic-rules.md",
+      "to": "execution/semantic-rules.md"
+    },
+    {
+      "from": "cics.md",
+      "to": "execution/cics.md"
+    },
+    {
+      "from": "dli.md",
+      "to": "execution/dli.md"
+    },
+    {
+      "from": "communication.md",
+      "to": "execution/communication.md"
+    },
+    {
+      "from": "precompilers.md",
+      "to": "execution/precompilers.md"
+    },
+    {
+      "from": "mfunit.md",
+      "to": "execution/mfunit.md"
+    },
+    {
+      "from": "coverage.md",
+      "to": "execution/coverage.md"
+    },
+    {
+      "from": "performance.md",
+      "to": "execution/performance.md"
+    },
+    {
+      "from": "java.md",
+      "to": "translation/java.md"
+    },
+    {
+      "from": "native.md",
+      "to": "translation/native.md"
+    },
+    {
+      "from": "dialect-versions.md",
+      "to": "dialects/dialect-versions.md"
+    },
+    {
+      "from": "dialect-history.md",
+      "to": "dialects/dialect-history.md"
+    },
+    {
+      "from": "gnucobol-layout.md",
+      "to": "dialects/gnucobol-layout.md"
+    },
+    {
+      "from": "typedef.md",
+      "to": "dialects/typedef.md"
+    },
+    {
+      "from": "syntax-diagrams.md",
+      "to": "dialects/syntax-diagrams.md"
+    },
+    {
+      "from": "syntax-diagrams/",
+      "to": "dialects/syntax-diagrams/"
+    }
+  ],
+  "assets": [
+    {
+      "from": "docs/architecture.svg",
+      "to": "docs/start/architecture.svg"
+    },
+    {
+      "from": "docs/pipeline.svg",
+      "to": "docs/start/pipeline.svg"
+    },
+    {
+      "from": "docs/input-model.svg",
+      "to": "docs/using/input/input-model.svg"
+    },
+    {
+      "from": "docs/ai-loop.svg",
+      "to": "docs/ai/ai-loop.svg"
+    },
+    {
+      "from": "docs/cics-tasks.svg",
+      "to": "docs/execution/cics-tasks.svg"
+    },
+    {
+      "from": "docs/precompilers.svg",
+      "to": "docs/execution/precompilers.svg"
+    },
+    {
+      "from": "docs/mf-item7.tsv",
+      "to": "docs/dialects/compatibility-notes/mf-item7.tsv"
+    }
+  ],
+  "splits": [
+    {
+      "from": "compatibility.md",
+      "index": "dialects/compatibility/README.md",
+      "parts": [
+        {
+          "to": "dialects/compatibility/sources.md",
+          "claims": [
+            "Source formats and embedded languages"
+          ]
+        },
+        {
+          "to": "dialects/compatibility/execution.md",
+          "claims": [
+            "Executing programs"
+          ]
+        },
+        {
+          "to": "dialects/compatibility/national-dbcs.md",
+          "claims": [
+            "National and DBCS items of Micro Focus"
+          ]
+        },
+        {
+          "to": "dialects/compatibility/oo-micro-focus.md",
+          "claims": [
+            "Object-oriented COBOL of Micro Focus"
+          ]
+        },
+        {
+          "to": "dialects/compatibility/options.md",
+          "claims": [
+            "Options in the source"
+          ]
+        },
+        {
+          "to": "dialects/compatibility/option-effects.md",
+          "claims": [
+            "Which options change what programs do"
+          ]
+        }
+      ]
+    },
+    {
+      "from": "compatibility-notes.md",
+      "index": "dialects/compatibility-notes/README.md",
+      "parts": [
+        {
+          "to": "dialects/compatibility-notes/diagrams.md",
+          "title": {
+            "en": "Language References and diagrams",
+            "zh": "语言参考和语法图",
+            "ja": "言語リファレンスと構文図"
+          },
+          "claims": [
+            "Micro Focus: Language References and diagrams",
+            "IBM Enterprise COBOL: Language References and diagrams",
+            "RM/COBOL: Language Reference and diagrams",
+            "Hitachi COBOL2002: 拡張仕様編 and diagrams",
+            "ACUCOBOL-GT: Reference Manual and diagrams"
+          ]
+        },
+        {
+          "to": "dialects/compatibility-notes/strict-mode.md",
+          "title": {
+            "en": "Strict mode and reserved words of Micro Focus",
+            "zh": "Micro Focus 的严格模式和保留字",
+            "ja": "Micro Focus の厳格モードと予約語"
+          },
+          "claims": [
+            "Note 4: strict mode by level of Micro Focus",
+            "Note 5: reserved words of each Micro Focus version"
+          ]
+        },
+        {
+          "to": "dialects/compatibility-notes/procobol.md",
+          "title": {
+            "en": "Pro*COBOL and OpenESQL",
+            "zh": "Pro\\*COBOL 和 OpenESQL",
+            "ja": "Pro\\*COBOL と OpenESQL"
+          },
+          "claims": [
+            "Note 17: what is executed of Pro*COBOL",
+            "Note 18: what each version of Pro*COBOL has",
+            "Note 19: OpenESQL"
+          ]
+        }
+      ]
+    },
+    {
+      "from": "input.md",
+      "index": "using/input/README.md",
+      "parts": [
+        {
+          "to": "using/input/sql.md",
+          "claims": [
+            "SQL"
+          ]
+        },
+        {
+          "to": "using/input/sqlca.md",
+          "claims": [
+            "The SQLCA and the answers of Pro*COBOL"
+          ]
+        },
+        {
+          "to": "using/input/procobol-options.md",
+          "claims": [
+            "Options of Pro*COBOL"
+          ]
+        },
+        {
+          "to": "using/input/databases.md",
+          "title": {
+            "en": "Databases",
+            "zh": "数据库",
+            "ja": "データベース"
+          },
+          "claims": [
+            "A database for Pro*COBOL",
+            "Databases of COBOL"
+          ]
+        },
+        {
+          "to": "using/input/interpreters.md",
+          "title": {
+            "en": "The interpreters of PL/SQL and T-SQL",
+            "zh": "PL/SQL 和 T-SQL 解释器",
+            "ja": "PL/SQL と T-SQL のインタープリター"
+          },
+          "claims": [
+            "The interpreter of PL/SQL",
+            "The interpreter of T-SQL"
+          ]
+        },
+        {
+          "to": "using/input/openesql.md",
+          "claims": [
+            "OpenESQL"
+          ]
+        }
+      ]
+    },
+    {
+      "from": "evidence.md",
+      "index": "evidence/README.md",
+      "parts": [
+        {
+          "to": "evidence/sql.md",
+          "title": {
+            "en": "Search records: Pro*COBOL, OpenESQL, COBSQL and T-SQL",
+            "zh": "查找记录：Pro\\*COBOL、OpenESQL、COBSQL 和 T-SQL",
+            "ja": "探した記録：Pro\\*COBOL、OpenESQL、COBSQL、T-SQL"
+          },
+          "claims": [
+            {
+              "match": "^(Pro\\\\?\\*COBOL|T-SQL|OpenESQL|Micro Focus:? COBSQL|Micro Focus: OpenESQL)",
+              "level": 2
+            }
+          ],
+          "stub": "part"
+        },
+        {
+          "to": "evidence/plsql.md",
+          "title": {
+            "en": "Search records: PL/SQL",
+            "zh": "查找记录：PL/SQL",
+            "ja": "探した記録：PL/SQL"
+          },
+          "claims": [
+            {
+              "match": "^PL/SQL",
+              "level": 2
+            }
+          ],
+          "stub": "part"
+        },
+        {
+          "to": "evidence/cics-mq.md",
+          "title": {
+            "en": "Search records: CICS, IMS and IBM MQ",
+            "zh": "查找记录：CICS、IMS 和 IBM MQ",
+            "ja": "探した記録：CICS、IMS、IBM MQ"
+          },
+          "claims": [
+            {
+              "match": "^(CICS|IBM MQ)",
+              "level": 2
+            }
+          ],
+          "stub": "part"
+        },
+        {
+          "to": "evidence/micro-focus.md",
+          "title": {
+            "en": "Search records: Micro Focus",
+            "zh": "查找记录：Micro Focus",
+            "ja": "探した記録：Micro Focus"
+          },
+          "claims": [
+            {
+              "match": "^Micro Focus",
+              "level": 2
+            }
+          ],
+          "stub": "part"
+        }
+      ]
+    },
+    {
+      "from": "graph-export.md",
+      "index": "ai/graph-export/README.md",
+      "parts": [
+        {
+          "to": "ai/graph-export/units.md",
+          "title": {
+            "en": "Graph export: units, the upper layer and its levels",
+            "zh": "图导出：单元、上层及其级别",
+            "ja": "グラフのエクスポート：単位、上層とそのレベル"
+          },
+          "claims": [
+            "Units, keys and the manifest",
+            "The upper layer",
+            "Control level",
+            "Summary level",
+            "Drill down to one program"
+          ]
+        },
+        {
+          "to": "ai/graph-export/arcadedb.md",
+          "title": {
+            "en": "Graph export: ArcadeDB and the indexing tool",
+            "zh": "图导出：ArcadeDB 与索引工具",
+            "ja": "グラフのエクスポート：ArcadeDB と索引ツール"
+          },
+          "claims": [
+            "Importing into ArcadeDB",
+            "For the indexing tool: a complete example"
+          ]
+        },
+        {
+          "to": "ai/graph-export/speed.md",
+          "title": {
+            "en": "Graph export: speed, tests and sources",
+            "zh": "图导出：速度、测试与来源",
+            "ja": "グラフのエクスポート：速度、テスト、出典"
+          },
+          "claims": [
+            "Compression and speed",
+            "Tests",
+            "What it is built from"
+          ]
+        }
+      ]
+    }
+  ],
+  "readmes": [
+    {
+      "comment": "docs/zh/README.md and docs/ja/README.md hold the translation of the root README and, at their end, the table of contents (T0125). The translation moves next to the root README; the table stays.",
+      "from": "docs/zh/README.md",
+      "index": "README.zh.md",
+      "toc": "docs/zh/README.md",
+      "tocHeading": "文档目录",
+      "lang": "zh"
+    },
+    {
+      "from": "docs/ja/README.md",
+      "index": "README.ja.md",
+      "toc": "docs/ja/README.md",
+      "tocHeading": "文書の目次",
+      "lang": "ja"
+    }
+  ],
+  "hints": [
+    {
+      "comment": "Outside the docs, a mention of evidence.md or input.md without a section, in the PL/SQL crate, means its PL/SQL records and the interpreter of PL/SQL.",
+      "files": "^crates/cobaltite-plsql/",
+      "doc": "evidence.md",
+      "part": "evidence/plsql.md"
+    },
+    {
+      "files": "^crates/cobaltite-plsql/",
+      "doc": "input.md",
+      "part": "using/input/interpreters.md"
+    }
+  ],
+  "codePatches": "built into split.mjs (patchCode): crates/cobaltite-rules/tests/manual_pages.rs, crates/cobaltite-lint/tests/lint.rs, crates/cobaltite-parser/tests/diagrams.rs",
+  "skipDirs": [
+    ".git",
+    "target",
+    "node_modules",
+    "reference",
+    "vendor",
+    ".claude/ledger",
+    ".claude/worktrees",
+    "testdata/koopa",
+    "tools/golden-parser/expected"
+  ],
+  "lockFile": "tools/docs-split/map.lock.json"
+}
