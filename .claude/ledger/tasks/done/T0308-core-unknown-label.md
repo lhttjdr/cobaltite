@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.0
 actual_min: 19
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0308-core-unknown-label
 branch: t0308-core-unknown-label
 depends: T0305
@@ -45,3 +45,4 @@ Done (d4ca113ce + review fixes 9e3cc474a, branch t0308-core-unknown-label, on T0
 - 2026-12-23 10:09 pm: d4ca113ce verified; sent to rules-reviewer.
 - 2026-12-23 10:12 pm: review (12 min) passed with small fixes: bad_bytes.rs stale fallback text; LSP single-file None branch must refuse; duplicate warning. Decision: CLI refuses unknown COBALTITE_ENCODING even when overridden (broken setting). Sent back.
 - 2026-12-23 10:19 pm: fixes 9e3cc474a verified (trailers, clean); accepted without re-review; batch 220.
+- 2026-12-23 10:39 pm: merged in batch 220 (main 6026578b3, 2938/0).

@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.5
 actual_min: 43
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0301-sql-text
 branch: t0301-sql-text
 depends: T0279, T0291
@@ -70,3 +70,4 @@ Research part (manual-researcher, 2026-12-23), commit da70b87f3 in branch t0301-
 - 2026-12-23 10:06 pm: 3609ac18a verified; sent to rules-reviewer. Decision on oracle:10.2 and earlier: keep the E8EED541 refusal (manuals of those versions silent -> refuse what is unknown, design.md); docs should say so. Oracle flake seen twice (shared DB with parallel runs) -> merge-tester runs oracle-test.sh alone.
 - 2026-12-23 10:11 pm: review (15 min): code OK; docs: 10.2 refusal + test, stale "executed where sets differ", unreachable fallback in text_in_nls_lang, CALL in list. Sent back.
 - 2026-12-23 10:15 pm: 88fa4f5cd verified (4 review items; 10.2 pinned via for_release(1002)); ready-to-merge with T0291, batch 220.
+- 2026-12-23 10:39 pm: merged in batch 220 (main 6026578b3, 2938/0).

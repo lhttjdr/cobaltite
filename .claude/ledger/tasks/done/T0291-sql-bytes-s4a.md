@@ -7,7 +7,7 @@ size: M
 estimate_h: 1.5
 actual_min: 17
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0291-sql-bytes-s4a
 branch: t0291-sql-bytes-s4a
 depends: [T0289, T0290]
@@ -57,3 +57,4 @@ Not done / open:
 - 2026-12-23 09:37 pm: note: T0301 will merge your branch and add ~25 lines to CobolSql.java (sourceBytesKept ~3765) after you commit; tell the PM your tip when done.
 - 2026-12-23 09:52 pm: df14602e6 verified; sent to rules-reviewer; T0301 told to merge this tip.
 - 2026-12-23 09:57 pm: review passed (reviewer 09:52-09:56); ready-to-merge, batch 219 (merge with or after T0301). Test gaps relayed to T0292/T0293.
+- 2026-12-23 10:39 pm: merged in batch 220 (main 6026578b3, 2938/0).

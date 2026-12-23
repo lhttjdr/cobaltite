@@ -4,17 +4,17 @@ title: "T0271 S4b: JDBC byte access measured (getCHAR/setCHAR), implement or ref
 owner: java-engineer
 priority: high (Japanese)
 size: M
-estimate_h: 2.5
-actual_min: 12
-progress: 45
+estimate_h: 1.5
+actual_min: 32
+progress: 80
 state: running
 worktree: ../koopa-rs-t0292-sql-bytes-s4b
 branch: t0292-sql-bytes-s4b
 depends: [T0291, T0253]
 claims: [see T0271 Result step S4b]
 evidence: [tasks/T0271-sql-byte-values.md Result (design, step table)]
-commits: [ca36c2d89]
-updated: 2026-12-23 10:10
+commits: [ca36c2d89, 1bde6dc9e]
+updated: 2026-12-23 10:31
 ---
 
 ## Brief
@@ -23,7 +23,8 @@ Step S4b of T0271; scope, claims and tests are in tasks/T0271-sql-byte-values.md
 
 ## Time
 - 2026-12-23 09:58 → 10:10 java-engineer (12 min)
-- 2026-12-23 10:11 → (open) java-engineer
+- 2026-12-23 10:11 → 10:31 java-engineer (20 min)
+- 2026-12-23 10:36 → (open) java-engineer
 
 ## Log
 
@@ -36,6 +37,11 @@ Step S4b of T0271; scope, claims and tests are in tasks/T0271-sql-byte-values.md
 - 2026-12-23 10:10 java-engineer: stopped: the implementation needs CobolSql.java (PM: ask first) and a JA16SJIS DB to verify. progress 45 (basis: 6 deliverables; download, measurement on 1521, evidence, docs done; measurement on 1522, byte implementation and log fix open; the implementation is the largest). Remaining estimate 2.5 h raw. state blocked.
 - 2026-12-23 pm: created from the T0271 design.
 
+- 2026-12-23 10:11 java-engineer: PM approved CobolSql.java changes (write path, Bind construction, log call ~5808); resumed, state running.
+- 2026-12-23 10:20 java-engineer: Bind.sent (host bytes, non-ASCII) from chars() via an identity map (sentBytes, keptTrim for trimmed texts); Jdbc binds it with setChars (oracle.sql.CHAR by reflection, set id from NLS_CHARSET_ID at CONNECT when NLS set == DB set); asTheyAre skips changed texts bound as bytes (not in PL/SQL blocks); Logged writes Bind.sent bytes and statement texts with Database.codes(textCodes).
+- 2026-12-23 10:27 java-engineer: EC2: cobaltite-java all tests green (sql 138/138); cli oracle (1521) 9/9 then 10/10 with the new test; check -p cobaltite-cli --features oracle --tests 0 warnings. A temporary stderr trace (reverted, not committed) showed setChars runs with set 873.
+- 2026-12-23 10:31 java-engineer: commit 1bde6dc9e (code, tests, docs en/zh/ja). Receive side (getBytes into byte values, dropping fetchedText) not done: needs a Chars value through all put paths of CobolSql.java (S2b-sized). progress 75 (basis: send bytes + log + docs done; receive open). Remaining estimate 2 h raw.
+
 ## Result
 
 Done (ca36c2d89): JDBC guide chapters 19/23 in reference/oracle. Measured on 1521: an oracle.sql.CHAR in the DB set goes with its bytes as they are, getBytes/getCHAR give the column bytes, setBytes binds a RAW, a CHAR of another set goes through UCS2 (JA16SJIS 8790 and 81E0 -> U+2252). Test jdbc_keeps_the_bytes_of_the_set_of_the_database (1/1). Docs corrected (en/zh/ja). No Java runtime change.
@@ -45,7 +51,13 @@ Open:
 - Java log 81E0 vs 8790: Logged needs the codes of the text (one call in CobolSql after codesKept, ~5808) or byte Binds; same approval.
 - Verify at a JA16SJIS DB (1522): the image has to be built (30-40 min, tools/oracle-db.sh); fits T0293.
 
+Session 2 (1bde6dc9e): at a DB of the NLS_LANG set Java sends host-variable bytes as oracle.sql.CHAR (Bind.sent, setChars); refusal of changed bytes dropped for those binds (not PL/SQL block host tables); the Java DB log writes bind bytes and texts with their codes like ODPI-C (8790, not 81E0). Tests: dynamic_text_with_other_codes_in_java (log equality with a bound X'8790'), host_bytes_in_java_at_the_set_of_the_database_guid_372a5104; cli oracle 10/10, cobaltite-java all green.
+Still open: receive side (getBytes -> byte value through the put paths, then drop fetchedText at the same set); statement-text codes at the same set (codesKept still refuses; could go as bytes too); table elements of PL/SQL blocks.
+
 ## Notes for others
+- 2026-12-23 10:31 java-engineer (for T0293): tests/oracle_sjis.rs has no Java leg; add one there (translate, javac, ojdbc11 as in tests/oracle.rs) with <name>.java.out after measuring at 1522: expected STORED of 8790/ED40 now equal to run; FETCH back still refused in Java (fetchedText) until the receive side is done.
 - 2026-12-23 09:57 pm: scope added from T0291 review (tasks/T0291-sql-bytes-s4a.md Log): S4a items deferred here: byte[] values, Chars puts, Database interface in bytes (Java); Java DB log bytes 81E0 vs 8790.
 - 2026-12-23 09:57 pm: dispatched from t0291-sql-bytes-s4a df14602e6 (review passed).
 - 2026-12-23 10:11 pm: ca36c2d89 (docs+evidence+1521 measurement) noted; estimate raised 1.0 -> 2.5 h (scope: Java byte binds/fetch/log, as deferred from S4a); CobolSql.java edits approved (away from textInNlsLang); JA16SJIS measurement folded into T0293.
+- 2026-12-23 10:32 pm: 1bde6dc9e verified (trailers, clean). Send side closes this task (estimate cut to the part done, 1.5 h); receive side (getBytes through all CobolSql write paths, codesKept for same-charset statement text) split into T0314. Review dispatched.
+- 2026-12-23 10:36 pm: review not passed (reviewer ~25 min): asTheyAre order nondeterministic; java.md:141 fragment; bytesKept silent setString fallback; setChars ORA-17056 without orai18n must be a refusal; docs claim narrower block refusal than code; GUID-CE02B998 check. Sent back with all six.

@@ -28,6 +28,7 @@ The interpreter refuses an EXTERNAL record that a later program declares longer,
 
 - 2026-12-23 pm: created from T0306 Open.
 - 2026-12-23 10:05 java-engineer: started in worktree.
+- 2026-12-23 10:24 java-engineer: fix: generated main also catches ExceptionInInitializerError, Cobol.failed(cause) (procedures.rs catch_failure, Cobol.java). NOTE procedures.rs is in T0299 claims (T0299 not started; 3-line hunk in catch_failure only, no overlap with parameters_call). Found+fixed: argumentAt named the item, interpreter names the based record (calls.rs); local var of called program object = class name for caseless (Japanese) names, javac -Werror warning (calls.rs). New tests/messages_in_source_encoding.rs: 6 tests (external, entry, pointers x3, undefined x3, unknown x6, system area) pass on EC2. Unknown-parameter reason shows parameter name as UTF-8 bytes in Java (CobolSql.parameters, T0299 scope): test checks the site prefix only. progress 80.
 
 ## Result
 

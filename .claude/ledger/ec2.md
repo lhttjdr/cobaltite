@@ -7,10 +7,13 @@ stale: check with `pgrep` before trusting them.
 
 ## In use
 
+- T0292 java-engineer since 2026-12-23 10:36: review fixes, cli oracle 1521, java sql
+
+- T0311 runtime-engineer since 2026-12-23 10:35: review fixes: core, interp, java, cli compile/format
+
+- T0300 procobol-engineer since 2026-12-23 10:36: review round, interp/java sql, cli compile
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
-- T0292 java-engineer since 2026-12-23 10:11: cobaltite-java sql, cli oracle (1521)
 - T0312 java-engineer since 2026-12-23 10:06: cargo test -p cobaltite-java
-- T0311 runtime-engineer since 2026-12-23 10:17: check, interp/java/cli compile tests
 
 
 ## Log
@@ -381,3 +384,12 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 10:15 T0301 used 4
 - 2026-12-23 10:18 merge-219 (batch 219: T0017 T0306) used 5 (green: check 0 warnings, 235 result lines 2931/0 incl. grammars stages 10/0, golden full, NIST Java 380/383/382 and compiled 392/403/403, cli compile 12, manual_pages 3/3, overview pages unchanged, oracle-test 41+8+1 first run; main 2e8dcc4ae pushed; merge-219 target dirs deleted; box left up: others in use)
 - 2026-12-23 10:18 T0308 used 5 (review fixes: workspace check 0 warnings; project+parser+backend+lsp 38 binaries 440/1 then lsp 5 binaries green after fix; target/tmp and release removed; box left up)
+- 2026-12-23 10:27 T0311 used 14
+- 2026-12-23 10:30 T0303 used 5
+- 2026-12-23 10:31 T0292 used 20
+- 2026-12-23 10:32 T0300 used 12
+- 2026-12-23 10:33 T0307 used 10
+- 2026-12-23 10:34 T0303 used 3
+- 2026-12-23 10:38 T0299 used 12
+- 2026-12-23 10:39 merge-220 (batch 220: T0291 T0301 T0308) used 15 (green: check 0 warnings, 236 result lines 2938/0 incl. grammars stages 10/0+2/0, cli compile 12 no Skipped, manual_pages 3/3, golden full, NIST Java 380/383/382 and compiled 392/403/403, overview pages unchanged, oracle-test 41+8+1 (oracle_sjis without JA16SJIS db: image not built on this box); main 6026578b3 pushed; merge-220 target deleted; box left up)
+- 2026-12-23 10:39 T0307 used 3

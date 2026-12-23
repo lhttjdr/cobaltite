@@ -10,7 +10,7 @@ progress: 0
 state: planned
 worktree: ../koopa-rs-t0310-goback-width
 branch: t0310-goback-width
-depends: T0017
+depends: T0017, T0307 (both edit Cobol.kg)
 claims: crates/cobaltite-grammars/kg/Cobol.kg (gobackStatement ~6194), parser tests/dialects.rs, docs if a note is needed
 evidence: T0017 Log 10:01 (tasks/T0017-fujitsu-literal-separator.md): gobackStatement = (addressOf | identifier | integer) %not moreArithmeticOp | %except(MF) arithmeticExpression; cobc 3.2 accepts GOBACK RETURNING 1.5 but refuses 1 + 2
 updated: 2026-12-23
