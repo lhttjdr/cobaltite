@@ -2,7 +2,7 @@
 id: T0035
 title: "MF XML syntax: limits of HRLHLHXMLS16; XML Extensions"
 owner: grammar-engineer
-state: ready-to-merge
+state: merged
 priority: medium
 size: S
 estimate_h: 1.5
@@ -51,3 +51,4 @@ c9517edab on t0035-mf-xml-limits. New crates/cobaltite-semantics/src/xml_syntax.
 - 2026-12-23 14:06 pm: verified c9517edab (trailer, clean tree); sent to rules-reviewer.
 - 2026-12-23 14:09 pm: review pass with finding 1 (78 used in the VALUE of another 78 not seen: resolve.rs skips constantEntry) and doubt 1 (PREPROCESS(PREXML) without an XML file gets no PREXML-- check); both sent back to the author; doubt 2 docs: mark the LINE SEQUENTIAL reading as a reading.
 - 2026-12-23 14:17 pm: d9a2919b6 verified (trailer, clean); review points fixed (targeted round, no second review); Settings.prexml in rules/options.rs accepted; ready-to-merge.
+- 2026-12-23 15:00 pm: merged in batch 228 (main 1f379949a, 3015/0, oracle 44+10+4).

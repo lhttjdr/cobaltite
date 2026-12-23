@@ -1,4 +1,4 @@
-# Board (updated 2026-12-23 14:30)
+# Board (updated 2026-12-23 15:00)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,22 +8,22 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 177/185 merged, 5 active, 0 blocked | 91% of 270.4 h | 100.1 | 23.8 h | see 进度 | 1 without estimate |
-| Medium priority | 47/67 merged, 6 active, 3 blocked | 76% of 73.5 h | 23.8 | 17.6 h | see 进度 | 8 without estimate |
-| Low priority | 6/49 merged, 6 active, 8 blocked | 15% of 26.6 h | 1.9 | 22.6 h | see 进度 | 30 without estimate |
+| High priority | 179/187 merged, 5 active, 0 blocked | 90% of 276.4 h | 100.3 | 26.9 h | see 进度 | 0 without estimate |
+| Medium priority | 49/67 merged, 4 active, 3 blocked | 81% of 73.5 h | 25.3 | 13.7 h | see 进度 | 8 without estimate |
+| Low priority | 8/52 merged, 5 active, 8 blocked | 34% of 34.1 h | 4.0 | 22.5 h | see 进度 | 29 without estimate |
 
 ## Tasks
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T0332](tasks/T0332-picn-cursor-variables.md) | Pro*COBOL: cursor variables (SQL-CURSOR) fetched into PIC N where NLS_LANG lacks database characters | procobol-engineer | high | running | 0% | T0324 |
-| [T0334](tasks/T0334-java-raw-char-route.md) | Java at JA16SJIS: find a pure-JDBC route to the stored bytes of CHAR data (truncated lead byte X'4182'/X'82' silently changed today) | procobol-engineer | high | running | 0% | T0328 |
-| [T0335](tasks/T0335-nls-trailing-lead-byte.md) | Rust nls.rs: make the trailing lead byte and X'8220' exact from the measured server behaviour (byte dropped; one U+FFFD) | procobol-engineer | high | running | 0% | T0328 |
-| [T0324](tasks/T0324-picn-receive-national.md) | PIC N receive side: INTO/FETCH/RETURNING in the national character set (no silent replacement character) | procobol-engineer | high | ready-to-merge | 100% | T0282, T0314, T0323 |
-| [T0328](tasks/T0328-ja16sjis-roundtrip-table.md) | JA16SJIS round trip of the characters where CP932 and Oracle's JA16SJIS may differ (wave dash, 815F, 817C, 8191/8192/81CA, gaiji F040-F9FC, invalid bytes) | procobol-engineer | high | ready-to-merge | 100% | T0323 |
-| [T0127](tasks/T0127-docs-phase2-plan.md) | Docs phase 2 — split big docs, chapter folders, path rewrite (to be split) | pm | high | planned | 0% | T0125, T0126, T0069, T0060, T0061, T0106, T0107 |
+| [T0127](tasks/T0127-docs-phase2-plan.md) | Docs phase 2 — split big docs, chapter folders, path rewrite (to be split) | docs-writer | high | running | 0% | T0125, T0126, T0069, T0060, T0061, T0106, T0107 |
+| [T0332](tasks/T0332-picn-cursor-variables.md) | Pro*COBOL: cursor variables (SQL-CURSOR) fetched into PIC N where NLS_LANG lacks database characters | procobol-engineer | high | running | 70% | T0324 |
+| [T0335](tasks/T0335-nls-trailing-lead-byte.md) | Rust nls.rs: make the trailing lead byte and X'8220' exact from the measured server behaviour (byte dropped; one U+FFFD) | procobol-engineer | high | running | 70% | T0328 |
+| [T0338](tasks/T0338-graph-duplicate-program-ids.md) | Graph export: two programs with one PROGRAM-ID in a project get program:NAME@path ids, as graph-export.md#ids says (today they collide) | runtime-engineer | high | running | 0% | T0002 |
+| [T0334](tasks/T0334-java-raw-char-route.md) | Java at JA16SJIS: find a pure-JDBC route to the stored bytes of CHAR data (truncated lead byte X'4182'/X'82' silently changed today) | procobol-engineer | high | ready-to-merge | 100% | T0328, T0332 |
 | [T0271](tasks/T0271-sql-byte-values.md) | Pro*COBOL: carry CHAR text as bytes (byte-valued Bind/Cell) instead of private-use escapes | procobol-engineer | high | planned | 10% | T0252 |
 | [T0273](tasks/T0273-source-literals-keep-bytes.md) | Shift_JIS literals with two-code characters keep the source bytes (instead of refusing) | runtime-engineer | high | planned | 10% | T0274 |
+| [T0337](tasks/T0337-java-ja16sjis-raw-fetch.md) | Java at non-keeping charsets: fetch CHAR bytes exactly via server-side UTL_RAW.CAST_TO_RAW (query wrapping, DUMP pieces > 2000 bytes) | procobol-engineer | high | planned | 0% | T0334, T0332 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0023](tasks/done/T0023-calls-null-argument.md) | CALL ... USING NULL without BY VALUE: which dialects, what is passed | procobol-engineer | high | merged | 100% |  |
@@ -92,7 +92,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-23 14:30)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-23 15:00)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -204,15 +204,15 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0315](tasks/done/T0315-orastxtc-codes.md) | ORACA ORASTXTC holds the statement bytes (as SQLGLS), not the first 70 characters | procobol-engineer | high | merged | 100% | T0300 (LastStatement codes) |
 | [T0319](tasks/done/T0319-orasfnmc-codes.md) | ORACA ORASFNMC (file name) in the source encoding bytes, cut before a character | procobol-engineer | high | merged | 100% | T0315 |
 | [T0323](tasks/done/T0323-java-send-raw-bytes.md) | Java bytes at Oracle: send raw bytes where the driver keeps them, refuse where it converts (JA16SJIS); empty JAVA_NOT_YET of oracle_sjis | java-engineer | high | merged | 100% | T0282, T0293 |
+| [T0324](tasks/done/T0324-picn-receive-national.md) | PIC N receive side: INTO/FETCH/RETURNING in the national character set (no silent replacement character) | procobol-engineer | high | merged | 100% | T0282, T0314, T0323 |
 | [T0327](tasks/done/T0327-rust-table-elements-bytes.md) | Rust: PL/SQL host-table elements set by a block at an exact database come as characters (X'FF' -> U+FFFD silently) | procobol-engineer | high | merged | 100% | T0282, T0314 |
+| [T0328](tasks/done/T0328-ja16sjis-roundtrip-table.md) | JA16SJIS round trip of the characters where CP932 and Oracle's JA16SJIS may differ (wave dash, 815F, 817C, 8191/8192/81CA, gaiji F040-F9FC, invalid bytes) | procobol-engineer | high | merged | 100% | T0323 |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
-| [T0150](tasks/T0150-mq-interpreter-mode.md) | IBM MQ: Rust client (feature mq) and interpreter mode \"ibm-mq\" for CALL 'MQ...' | runtime-engineer | medium | running | 0% | T0140, T0149 |
-| [T0330](tasks/T0330-mf-window-colours.md) | MF/ACU window colours in the interpreter (defaults for later statements, REVERSED) | runtime-engineer | medium | running | 0% | T0034 |
+| [T0034](tasks/T0034-mf-acu-window-syntax.md) | MF PREPROCESS\"window1\": source checks; ACU window characters | grammar-engineer | medium | running | 90% |  |
 | [T0049](tasks/T0049-gc-move-invalid-zoned.md) | GnuCOBOL: MOVE of non-digit DISPLAY numbers as cobc does | runtime-engineer | medium | review | 100% |  |
-| [T0013](tasks/T0013-ibm-6-5.md) | Enterprise COBOL 6.5 manuals | manual-researcher | medium | ready-to-merge | 100% |  |
-| [T0034](tasks/T0034-mf-acu-window-syntax.md) | MF PREPROCESS\"window1\": source checks; ACU window characters | grammar-engineer | medium | ready-to-merge | 100% |  |
-| [T0035](tasks/T0035-mf-xml-limits.md) | MF XML syntax: limits of HRLHLHXMLS16; XML Extensions | grammar-engineer | medium | ready-to-merge | 100% |  |
+| [T0150](tasks/T0150-mq-interpreter-mode.md) | IBM MQ: Rust client (feature mq) and interpreter mode \"ibm-mq\" for CALL 'MQ...' | runtime-engineer | medium | review | 100% | T0140, T0149 |
+| [T0330](tasks/T0330-mf-window-colours.md) | MF/ACU window colours in the interpreter (defaults for later statements, REVERSED) | runtime-engineer | medium | ready-to-merge | 100% | T0034 |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |
 | [T0038](tasks/T0038-mf-functions-13-15.md) | MF intrinsic functions of levels 13 to 15 | manual-researcher | medium | blocked | 0% |  |
 | [T0144](tasks/T0144-openesql-odbc-run.md) | OpenESQL: run EXEC SQL through ODBC (CONNECT forms, SQLSTATE to SQLCODE, binding, kind) | procobol-engineer | medium | blocked | 80% | T0131 |
@@ -227,8 +227,10 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0067](tasks/T0067-db2-sql-pl.md) | Db2 SQL PL: an interpreter of its own | manual-researcher | medium | planned | 0% | T0062 |
 | [T0117](tasks/T0117-mq-interpreter.md) | MQ step 3: mode \"interpreter\": Cobaltite's own MQI after the IBM MQ manuals, checked against a real queue manager | runtime-engineer | medium | planned | 0% | T0115, T0116 |
 | [T0296](tasks/T0296-java-sqlrowidget-default-context.md) | Java: SQLROWIDGET with the default runtime context | java-engineer | medium | planned | 0% | T0023 |
+| [T0013](tasks/done/T0013-ibm-6-5.md) | Enterprise COBOL 6.5 manuals | manual-researcher | medium | merged | 100% |  |
 | [T0017](tasks/done/T0017-fujitsu-literal-separator.md) | Separator required between a literal and the next word (.5E) | grammar-engineer | medium | merged | 100% |  |
 | [T0027](tasks/done/T0027-mfunit-extras.md) | MF Unit Testing Framework: reports of failed cases, metadata, data-driven, coverage | runtime-engineer | medium | merged | 100% |  |
+| [T0035](tasks/done/T0035-mf-xml-limits.md) | MF XML syntax: limits of HRLHLHXMLS16; XML Extensions | grammar-engineer | medium | merged | 100% |  |
 | [T0108](tasks/done/T0108-manual-pages-hitachi-ids.md) | manual_pages test: also check Hitachi page IDs (PCBL…, TCPI…) and other non-GUID/HR/BK citations | runtime-engineer | medium | merged | 100% | T0066 |
 | [T0110](tasks/done/T0110-ibm-rest-of-area-followups.md) | IBM rest of record area: refusal names the search; RL207A use-check false positive; examine the other NIST stops | runtime-engineer | medium | merged | 100% | T0107 |
 | [T0118](tasks/done/T0118-hitachi-fujitsu-no-communication.md) | Hitachi and Fujitsu run rules: no ISO communication module (Hitachi CD/SEND/RECEIVE belong to OpenTP1) | runtime-engineer | medium | merged | 100% |  |
@@ -279,12 +281,11 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0115](tasks/done/T0115-mq-mock.md) | MQ step 2: [mq] mode \"mock\": MQI calls answered by the description | runtime-engineer | medium | dropped | 0% | T0114 |
 | [T0116](tasks/done/T0116-mq-real-queue-manager-plan.md) | MQ: licence of IBM MQ Advanced for Developers in a container on EC2, and the setup plan (mode \"ibm-mq\") | manual-researcher | medium | dropped | 100% | T0130 |
 | [T0135](tasks/done/T0135-procobol-include-format-check.md) | Pro*COBOL — check EXEC SQL INCLUDE file lines against FORMAT/IRECLEN | procobol-engineer | medium | dropped | 100% | T0123, T0163 |
-| [T0002](tasks/T0002-analyze-format-fragments.md) | analyze: try the programs that tests build with format! | runtime-engineer | low | running | 0% |  |
-| [T0047](tasks/T0047-source-options-refused.md) | Options in the source still refused (NUMCHECK, ARITH(EXTEND), SSRANGE(ZLEN) in Java, CALLFH, REMOVE) | runtime-engineer | low | running | 0% |  |
-| [T0321](tasks/T0321-separator-open-cases.md) | Literal separators, remaining: GC `1+2`/`1 +2` (cobc reads +2 as a literal), closing quote + opening quote, `&` after a quote, DECIMAL-POINT IS COMMA in the grammar | grammar-engineer | low | running | 0% | T0316 |
-| [T0333](tasks/T0333-national-other-dialects-impl.md) | National items of other dialects: needs_national() names the dialect's rule (NetCOBOL ENCODE, COBOL2002 -UniObjGen, ILE NTLCCSID, ACU/RM none); IBM PIC U as UTF-8 | runtime-engineer | low | running | 0% | T0042 |
-| [T0042](tasks/T0042-national-other-dialects.md) | National, DBCS and PIC U items for dialects other than IBM/GC/MF | manual-researcher | low | ready-to-merge | 100% |  |
-| [T0160](tasks/T0160-lsp-adaptive-pause.md) | LSP: shorter or adaptive wait before analysis (PAUSE 250 ms) | runtime-engineer | low | ready-to-merge | 100% | T0148 |
+| [T0002](tasks/T0002-analyze-format-fragments.md) | analyze: try the programs that tests build with format! | runtime-engineer | low | running | 80% |  |
+| [T0047](tasks/T0047-source-options-refused.md) | Options in the source still refused (NUMCHECK, ARITH(EXTEND), SSRANGE(ZLEN) in Java, CALLFH, REMOVE) | runtime-engineer | low | running | 85% |  |
+| [T0321](tasks/T0321-separator-open-cases.md) | Literal separators, remaining: GC `1+2`/`1 +2` (cobc reads +2 as a literal), closing quote + opening quote, `&` after a quote, DECIMAL-POINT IS COMMA in the grammar | grammar-engineer | low | review | 85% | T0316 |
+| [T0024](tasks/T0024-calls-hitachi-channel.md) | Calls: Hitachi CALL constants research (25.4.5); implementation in T0339, ASSIGN CHANNEL in T0340 | manual-researcher | low | ready-to-merge | 100% |  |
+| [T0333](tasks/T0333-national-other-dialects-impl.md) | National items of other dialects: needs_national() names the dialect's rule (NetCOBOL ENCODE, COBOL2002 -UniObjGen, ILE NTLCCSID, ACU/RM none); IBM PIC U as UTF-8 | runtime-engineer | low | ready-to-merge | 100% | T0042 |
 | [T0003](tasks/T0003-sql-picture-in-window.md) | Desktop app: try the dynamic-SQL picture in the window | ec2-runner | low | blocked | 0% |  |
 | [T0009](tasks/T0009-netcobol-v13.md) | NetCOBOL V13: reserved words and grammar marks | manual-researcher | low | blocked | 0% |  |
 | [T0010](tasks/T0010-iso-2023-words.md) | ISO 2023: reserved words and marks | manual-researcher | low | blocked | 0% |  |
@@ -301,7 +302,6 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0019](tasks/T0019-acu-grammar-gaps.md) | ACUCOBOL-GT: what the grammar lacks by the diagrams | grammar-engineer | low | planned | 0% |  |
 | [T0021](tasks/T0021-gc-std-rules-per-program.md) | GnuCOBOL -std=cobol85/acu/rm/gcos: check unknown rules only where needed | runtime-engineer | low | planned | 0% |  |
 | [T0022](tasks/T0022-gc-testsuite-rest.md) | GnuCOBOL test suite: what is still reported | grammar-engineer | low | planned | 0% |  |
-| [T0024](tasks/T0024-calls-hitachi-channel.md) | Calls: Hitachi CALL constants; CICS channel named by ASSIGN CHANNEL | runtime-engineer | low | planned | 0% |  |
 | [T0026](tasks/T0026-lsp-other-systems.md) | VS Code extension and LSP on Linux and macOS; memory of kept parse | ec2-runner | low | planned | 0% |  |
 | [T0028](tasks/T0028-sql-balancers-decision.md) | Nested SQL parse speed: balancers past limiters / one %balancing | grammar-engineer | low | planned | 0% |  |
 | [T0030](tasks/T0030-java-assigned-analysis.md) | Java: fewer numbers in Cobol.Area (set-before-use analysis) | java-engineer | low | planned | 0% | T0029 |
@@ -322,9 +322,14 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0318](tasks/T0318-fujitsu-goback-strict.md) | Strict FUJITSU reports GOBACK (NetCOBOL has none); HITACHI GOBACK rules from the COBOL2002 standard volume | grammar-engineer | low | planned | 0% | T0310, T0316 (both edit Cobol.kg) |
 | [T0329](tasks/T0329-java-unknown-marks-raw-area.md) | Java: unknown SQL marks as marker characters checked on the raw area (names the group, stops where the interpreter stops) | java-engineer | low | planned | 0% | T0326 |
 | [T0331](tasks/T0331-ibm-6-5-grammar.md) | IBM Enterprise COBOL 6.5: dialect IBM:6.5 and grammar marks (TYPEDEF, ::, OPTIONAL/OMITTED, JSON COUNT BYTES, ULENGTH args) | grammar-engineer | low | planned | 0% | T0013 |
+| [T0336](tasks/T0336-ibm-pic-u.md) | IBM PIC U (UTF-8, CCSID 1208): layout, the three forms, MOVE/compare, U functions in interpreter, native and Java | runtime-engineer | low | planned | 0% | T0333 |
+| [T0339](tasks/T0339-hitachi-call-constants.md) | Hitachi COBOL2002: CALL constants by 拡張仕様編 25.4.5 (BY CONTENT/BY VALUE constants, NULL), replacing the 16.3.2 reading | runtime-engineer | low | planned | 0% | T0024 |
+| [T0340](tasks/T0340-cics-assign-channel-containers.md) | CICS: compare containers with the programs they are passed to when the channel name comes from ASSIGN CHANNEL | runtime-engineer | low | planned | 0% | T0024 |
+| [T0042](tasks/done/T0042-national-other-dialects.md) | National, DBCS and PIC U items for dialects other than IBM/GC/MF | manual-researcher | low | merged | 100% |  |
 | [T0133](tasks/done/T0133-nist-java-gc-javac-flake.md) | NIST Java GC flake under load — "1 not compiled by javac", then "Could not find or load main class | java-engineer | low | merged | 100% |  |
 | [T0142](tasks/done/T0142-java-comp1-comp2-sql-host.md) | Java runtime: COMP-1/COMP-2 SQL host variables (method 4 FLOAT included) | java-engineer | low | merged | 100% | T0124 |
 | [T0153](tasks/done/T0153-reference-registration-3.md) | reference/: register files saved after batch 191 (Unicode ch. 3, MQ structure pages, ...) | manual-researcher | low | merged | 100% |  |
+| [T0160](tasks/done/T0160-lsp-adaptive-pause.md) | LSP: shorter or adaptive wait before analysis (PAUSE 250 ms) | runtime-engineer | low | merged | 100% | T0148 |
 | [T0222](tasks/done/T0222-cleanup-merged-worktrees.md) | Remove worktrees (and local branches) of merged tasks after batch 201 | pm | low | merged | 100% | T0211, T0216, T0218, T0219, T0221, T0135, T0152, T0133 |
 | [T0223](tasks/done/T0223-java-test-protocol-ids.md) | Java test helpers (cobaltite-java tests/common/mod.rs, tests/sql.rs) - same id-less JVM line protocol as the NIST driver had | java-engineer | low | merged | 100% | T0133 |
 | [T0309](tasks/done/T0309-accept-backspace-overtype.md) | Research: what Backspace restores in overtype mode of an ACCEPT field (original value or the content before typing) | manual-researcher | low | merged | 100% | T0302 |

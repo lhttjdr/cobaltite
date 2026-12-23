@@ -2,12 +2,12 @@
 id: T0034
 title: "MF PREPROCESS\"window1\": source checks; ACU window characters"
 owner: grammar-engineer
-state: ready-to-merge
+state: running
 priority: medium
 size: S
 estimate_h: 1.5
 actual_min: 27
-progress: 100
+progress: 90
 started: 2026-12-23 13:48
 finished: 2026-12-23 14:20
 worktree: ../koopa-rs-t0034-mf-window1-checks
@@ -59,3 +59,4 @@ todo.md "Syntax of Micro Focus": check when the source is read that statements a
 - 2026-12-23 14:18 grammar-engineer: review fixes: column 73 literal (IDENTIFICATION_AREA non-blank), replacing() walks tree + apart deduped, window1 held at any point (window1_directives), outside-directive objection put on first word (first run showed it on leading blanks), `with` asserts valid; first run 2 failures (test control had CLOSE WINDOW without window1; objection on blanks) fixed
 - 2026-12-23 14:20 grammar-engineer: EC2: check --workspace --tests 0 warnings; parser dialects 140/140; manual_pages 3/3; golden full cobol85 510/510, cobol85_pp 459/459, 0 differ. Commit b87975b2e. State review.
 - 2026-12-23 14:20 pm: b87975b2e verified; review fixes done (targeted); ready-to-merge.
+- 2026-12-23 15:00 pm: dropped from batch 228: parser --test diagrams diagrams_of_micro_focus 473 failures (free-format window specs vs fixed-format check). Sent back; T0330 and T0321 (built on it) wait for the fix.

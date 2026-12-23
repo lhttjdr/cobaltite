@@ -2,7 +2,7 @@
 id: T0042
 title: "National, DBCS and PIC U items for dialects other than IBM/GC/MF"
 owner: manual-researcher
-state: ready-to-merge
+state: merged
 priority: low
 size: M
 estimate_h: 1.0
@@ -54,3 +54,4 @@ Commit 56ee2f79a in t0042-national-dialects (docs only, no tests run: none touch
 - 2026-12-23 14:23 manual-researcher: implementation follow-up (not done, outside claims): crates/cobaltite-ir/src/national.rs needs_national() reason for other dialects should name the dialect option (NetCOBOL ENCODE, NetCOBOL LR 12.2 5.4.4 / UG 6.2.3; COBOL2002 -UniObjGen, 拡張仕様編 1.2) or say the dialect has no national items (ACU 8.1.3 p. 5-52, RM 12 LR p. 124), with a test naming those pages. IBM PIC U (EC 6.4 LR p. 8, UTF-8 CCSID 1208) could be executed. See docs/compatibility.md#national-and-dbcs-items-of-other-dialects.
 - 2026-12-23 14:08 pm: dispatched from main 10d348720 (free slot after T0035).
 - 2026-12-23 14:23 pm: 56ee2f79a verified; docs-only, accepted; follow-up T0333.
+- 2026-12-23 15:00 pm: merged in batch 228 (main 1f379949a, 3015/0, oracle 44+10+4).

@@ -1,15 +1,15 @@
 ---
 id: T0127
 title: Docs phase 2 — split big docs, chapter folders, path rewrite (to be split)
-owner: pm
+owner: docs-writer
 priority: 1
-size: XL
-estimate_h: 0
+size: M
+estimate_h: 1.5
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0127-docs-split
+branch: t0127-docs-split
 depends: [T0125, T0126, T0069, T0060, T0061, T0106, T0107]
 claims: []
 evidence: []
@@ -57,3 +57,4 @@ Added 2026-12-22 00:56 from T0125 (tasks/T0125-docs-toc-openers.md, Result):
 ## Notes for others
 
 - From T0145 (tasks/T0145-graph-reaches-cubic.md Notes): docs/ai-loop.md still names REACHES as the first thing to fix; after T0145 merges, update it (graph unit 30k: 509 s -> 21 s; remaining cost is REACHES edge count, quadratic).
+- 2026-12-23 14:38 pm: deps all merged; step 1 dispatched: design + re-runnable split script (no moves committed), because nearly every running task edits compatibility.md/input.md/evidence.md; the split itself runs in a quiet window after a batch.

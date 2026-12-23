@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.3
 actual_min: 27
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0160-lsp-pause
 branch: t0160-lsp-pause
 depends: [T0148]
@@ -42,3 +42,4 @@ After T0158 the 250 ms wait is 54% of latency at 3k. Shorten or make it adaptive
 ## Notes for others
 - 2026-12-23 13:48 pm: dispatched from main 589a9d66b (parallelism raised; box has 128 vCPU, load ~10).
 - 2026-12-23 14:16 pm: 42ec95323 verified (trailer, clean); small, unit-tested change accepted without second review; ready-to-merge.
+- 2026-12-23 15:00 pm: merged in batch 228 (main 1f379949a, 3015/0, oracle 44+10+4).

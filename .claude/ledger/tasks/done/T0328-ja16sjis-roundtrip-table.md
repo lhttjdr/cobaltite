@@ -8,7 +8,7 @@ estimate_h: 1.5
 actual_min: 32
 started: 2026-12-23 13:51
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0328-ja16sjis-roundtrip
 branch: t0328-ja16sjis-roundtrip
 depends: [T0323]
@@ -50,3 +50,4 @@ Commit ef15d7cb3 on t0328-ja16sjis-roundtrip (from t0323-java-send-raw 0bc143f69
 - 2026-12-23 13:51 pm: dispatched from t0323-java-send-raw 0bc143f69 (ready-to-merge).
 - 2026-12-23 14:23 procobol-engineer → PM: decision needed. At a JA16SJIS database Java (characters mode, T0323) silently loses a first byte at the end of a stored text (server conversion to UTF-8 for the thin driver, GUID-B53EF51C). Options: (a) Java refuses every fetch of CHAR data at a database whose set the driver does not keep (strict, breaks most JA16SJIS Java fetches); (b) keep characters mode and document the gap (now JAVA_NOT_YET with reason); (c) research another JDBC route to the bytes. CobolSql/CobolDatabase are T0323/T0324 territory, so not changed here.
 - 2026-12-23 14:24 pm: ef15d7cb3 verified; tests/docs only, accepted. Java defect decision: (c) research a JDBC route to raw bytes in T0334, gap stays documented (b) meanwhile; nls.rs exactness for trailing lead byte and X8220 in T0335.
+- 2026-12-23 15:00 pm: merged in batch 228 (main 1f379949a, 3015/0, oracle 44+10+4).
