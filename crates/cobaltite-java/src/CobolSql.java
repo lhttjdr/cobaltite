@@ -4406,7 +4406,7 @@ final class CobolSql {
          * why they would be refused (`notCharsAt`), as Rust sends them as they are (GUID-372A5104); otherwise as `chars`.
          */
         String sentChars(byte[] bytes, String name) {
-            if (!exact() || isAscii(bytes)) {
+            if (!sendsSomeBytes() || isAscii(bytes)) {
                 return chars(bytes, name);
             }
             CobolDescription.Pair<String, Charset> c = clientCharset(false);
@@ -4695,6 +4695,14 @@ final class CobolSql {
          * bytes of host variables go as they are: in Java a connection to a database of the character set of NLS_LANG
          * (`CobolDatabase.Database.carriesBytes`), which keeps them (GUID-372A5104). Not so for the answers of the description.
          */
+        /**
+         * Whether bytes of host variables can go to the database as they are (`Database.sendsSomeBytes`): where `exact`, and in Java
+         * also at a database in JA16SJIS, as RAWs in UTL_RAW.CAST_TO_VARCHAR2 (T0350), where Rust's `exact` holds too.
+         */
+        boolean sendsSomeBytes() {
+            return oracle && session.database != null && session.database.sendsSomeBytes();
+        }
+
         boolean exact() {
             return oracle && session.database != null && session.database.carriesBytes();
         }
@@ -6822,13 +6830,14 @@ final class CobolSql {
             // Bytes which would not reach a database of the character set of the client as they are (GUID-372A5104), now that it is
             // known which database that is.
             // The texts which go as the bytes of their host variables: those of each bind variable, which JDBC binds one at a time,
-            // except in a block of PL/SQL, whose host tables go as characters; and only where the driver keeps them (`exact`): at a
-            // database in JA16SJIS it converts them through their characters (CobolDatabase.DRIVER_KEEPS), so all go as characters.
+            // except in a block of PL/SQL, whose host tables go as characters; and only where they go so (`Database.sendsBytes`): where
+            // the driver keeps them (`exact`), and at a database in JA16SJIS, whose bytes it converts through their characters
+            // (CobolDatabase.DRIVER_KEEPS), as RAWs in UTL_RAW.CAST_TO_VARCHAR2, of up to 2000 bytes (T0350).
             java.util.Set<String> asBytes = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
-            if (!block && exact()) {
+            if (!block && sendsSomeBytes()) {
                 for (List<CobolDatabase.Bind> c : columns) {
                     for (CobolDatabase.Bind b : c) {
-                        if (b.sent != null) {
+                        if (b.sent != null && db.sendsBytes(b)) {
                             asBytes.add(b.value);
                         }
                     }

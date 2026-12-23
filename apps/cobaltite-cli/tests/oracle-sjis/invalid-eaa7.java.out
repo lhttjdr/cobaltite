@@ -1,8 +1,0 @@
-SQLCODE        0
-DATABASE JA16SJIS
-SQLCODE        0
-STORED 1 EAA7    
-SQLCODE        0
-FETCHED EAA72020
---- refused
-TXT has a text which is not of JA16SJIS, the character set of NLS_LANG: the bytes X'EAA7' are no character of it, and Oracle AI Database 26ai Free 23.26.4.0.0 gives characters for them which are no mapping of Shift-JIS

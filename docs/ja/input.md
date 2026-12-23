@@ -1080,7 +1080,7 @@ Globalization Support Guide は日本語の文字セットの対応表を示し�
   - テキストの末尾では落とされます：X'4182' は A です。
   - 拒否：単独の第 1 バイト（Oracle は NULL にしますが、NLS_LANG の文字セットのデータベースは保持します）と、末尾の空白の前の第 1 バイトです。Pro\*COBOL は `PIC X` の空白を先に取り除きます（PICX=VARCHAR2、10.2、14-25；`PIC X(2)` の X'8220' は NULL）が、Cobaltite は先に文字を読むためです。
   - テスト：`a_first_byte_without_its_second_t0335`（sql/nls.rs）、tests/oracle の `sjisend`（PL/SQL インタプリタでも）、`sjislead`、`sjiscut`（[根拠](evidence.md#ja16sjis-first-byte)）。
-- データベースと NLS_LANG がどちらも JA16SJIS のとき、Shift-JIS の表ごとに違うコード（X'8160'、X'815F'、X'817C'、X'8191'、X'8192'、X'81CA'）、利用者定義文字 X'F040' と X'F9FC'、文字でないバイトは、SQL で入れてもホスト変数から入れても、取り出すと `run` とコンパイルしたプログラムでは元のバイトのままで、データベースが保存するとおりです（GUID-372A5104）。Java は問い合わせの CHAR と VARCHAR2 の列からはそれらをそのまま受け取り、サーバーから得ます（UTL_RAW.CAST_TO_RAW、GUID-E837A246、T0337）が、送るホスト変数の文字でないバイトは拒否します。RETURNING、ブロック、LONG の列からはまだ文字として受け取り、そこではテキスト末尾の第 1 バイトはまだ見えません。サーバーが JDBC ドライバ向けに UTF-8 へ変換するときに落とすためです（GUID-B53EF51C）。テスト：tests/oracle-sjis の `round-*`、`invalid-*` と `raw-*`、`jdbc_gets_what_the_server_converts_guid_b53ef51c`（[根拠](evidence.md#ja16sjis-round-trip)）。
+- データベースと NLS_LANG がどちらも JA16SJIS のとき、Shift-JIS の表ごとに違うコード（X'8160'、X'815F'、X'817C'、X'8191'、X'8192'、X'81CA'）、利用者定義文字 X'F040' と X'F9FC'、文字でないバイトは、SQL で入れてもホスト変数から入れても、取り出すと `run` とコンパイルしたプログラムでは元のバイトのままで、データベースが保存するとおりです（GUID-372A5104）。Java は問い合わせの CHAR と VARCHAR2 の列からはそれらをそのまま受け取り、サーバーから得ます（UTL_RAW.CAST_TO_RAW、GUID-E837A246、T0337）、SQL 文ではホスト変数のバイトを RAW として UTL_RAW.CAST_TO_VARCHAR2 に入れて送ります（T0350）。RETURNING、ブロック、LONG の列からはまだ文字として受け取り、そこではテキスト末尾の第 1 バイトはまだ見えません。サーバーが JDBC ドライバ向けに UTF-8 へ変換するときに落とすためです（GUID-B53EF51C）。テスト：tests/oracle-sjis の `round-*`、`invalid-*` と `raw-*`、`jdbc_gets_what_the_server_converts_guid_b53ef51c`（[根拠](evidence.md#ja16sjis-round-trip)）。
 
 #### セッションの言語と地域
 
@@ -1155,7 +1155,7 @@ Cobaltite は、OCI が Pro\*COBOL のためにするのと同じく NLS_LANG �
   - PL/SQL ブロックはホスト変数のバイトを受け取ります。PL/SQL インタプリタでは拒否し、最初に変わるホスト変数を示します。
   - CLOB の列は例外です：データベースが変換するので、X'8790' はインタプリタとコンパイル後で X'81E0' として戻り、Java は取り出しを拒否します（実測。Globalization Support Guide 19「Programming with Unicode」は NCLOB について UCS-2 互換の形で保持すると書いています）。
   - Java はこれらのバイトを保てません：JDBC ドライバは JA16SJIS のデータベースでそれらを変換し、列を UTF-8 で返します（[根拠](evidence.md#jdbc-bytes)）。そのためそこでは Java はテキストを文字として送受信し（orai18n.jar の有無によらず）、`run` と異なる結果になるものを拒否します（T0323）。
-    - ホスト変数やホスト表の X'8790' と X'ED40'。それぞれ X'81E0' と X'FA5C' として格納されてしまうためです。
+    - PL/SQL ブロックや CALL のホスト変数やホスト表の X'8790' と X'ED40'。それぞれ X'81E0' と X'FA5C' として格納されてしまうためです。SQL 文では RAW として UTL_RAW.CAST_TO_VARCHAR2 に入れて送り（2000 バイトまで）、`run` と同じく格納されます（T0350、bind-8790、table-8790）。
     - CHAR データの列、RETURNING、エラーのメッセージのうち SQLERRMC や MSG-TEXT に入る部分、列名から来る ≒ や 纊 のような二つのコードを持つ文字。
   - Java でも、ホスト変数の X'81E0' と X'FA5C' は `run` と同じく格納します。U+2252 を持つ CLOB や NVARCHAR2 は Oracle の一つのコード X'81E0' で戻り、`run` と同じです（held-8790）。tests/oracle-sjis の各プログラムは Java で `run` と同じ動作をするか拒否されます（`<name>.java.out`）。
 

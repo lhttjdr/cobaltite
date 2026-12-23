@@ -177,8 +177,19 @@ with why; nothing is made up in its place.
 - **At a database of the set of NLS_LANG whose bytes the driver converts** (T0323): at one in JA16SJIS the driver
   stores the bytes of an `oracle.sql.CHAR` through their characters, X'8790' as X'81E0', and gives columns in UTF-8
   (T0293, [evidence](evidence.md#jdbc-bytes)); no other set is measured, so only AL32UTF8 counts as keeping them. There
-  the runtime sends texts as characters (`setString`, no orai18n.jar needed) and refuses a host variable whose code
-  does not come back from its character (X'8790', X'ED40', as in blocks).
+  the runtime sends texts as characters (`setString`, no orai18n.jar needed), but those whose bytes the characters would
+  not keep go as they are:
+  - The text of a host variable whose code does not come back from its character (X'8790', X'ED40') or which is no
+    character (X'82' alone, X'4182', T0328) goes as a RAW of its bytes in `UTL_RAW.CAST_TO_VARCHAR2(:n)` (PL/SQL
+    Packages and Types Reference, UTL_RAW), which gives the database those bytes as they are, as OCI does where NLS_LANG
+    has the set of the database (GUID-372A5104). `CobolDatabase.asBytes` puts the function round each such bind variable
+    of the text, outside quotes and comments; the log has the text as `run` sends it (T0350, `invalid-*`).
+  - Refused: such a text of more than the 2000 bytes of a RAW, and one in a block of PL/SQL or a CALL, whose bind
+    variables may give values back (as before).
+  - Without orai18n.jar a second connection, such as AT a database, is refused with why: ojdbc11 23.26.4 then fails a
+    second logon in the same JVM at a database in JA16SJIS ("ORA-17056: Non supported character set", measured in
+    T0337). With orai18n.jar both connect; the tests run each program with and without it
+    (`second-logon.without-orai18n.out`, T0350).
   - It gets the CHAR and VARCHAR2 columns of queries (cursors, SELECT INTO, dynamic SQL) as the bytes which the
     database has, from the server, as no way of the driver gives them (T0334, T0337,
     [evidence](evidence.md#jdbc-stored-bytes-ja16sjis)). The query is wrapped as
@@ -196,7 +207,7 @@ with why; nothing is made up in its place.
     Oracle does not take inside another WITH (`raw-withfunction`).
   - Where the database holds characters, a CLOB, NCHAR, NVARCHAR2 or a text which Oracle makes, Oracle gives the one
     code of each, X'81E0' for U+2252, as Java does (`Value.held`; `held-8790.cbl`).
-  - Tests: the 39 programs of `tests/oracle-sjis` (`two_codes_of_one_character_in_ja16sjis` of
+  - Tests: the 40 programs of `tests/oracle-sjis` (`two_codes_of_one_character_in_ja16sjis` of
     `tests/oracle_sjis.rs`), each equal to `run` or refused in Java (`<name>.java.out`).
 - **Messages and names of columns** (T0323): the driver gives the message of an error (SQLERRMC, `CALL "SQLGLM"`) and
   the names of columns of DESCRIBE as characters at any database, while Pro*COBOL gets the bytes which a database of
