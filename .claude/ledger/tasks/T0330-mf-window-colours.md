@@ -57,3 +57,4 @@ Execute window colours as T0034 found them in the ACU 8.1.3 Reference Manual pp.
 - 2026-12-23 14:49 pm: review (COLOR 0 documented in uidatt; 26-31 wrong error; ACCEPT untested; ACU link) sent back to author. Flag 2 resolved: MF calls it ACUCOBOL windowing syntax.
 - 2026-12-23 14:55 pm: b47e44549 verified; review fixed (targeted); ready-to-merge (contains t0034).
 - 2026-12-23 15:00 pm: base T0034 is red (diagrams test); merge the T0034 fix before batching.
+- 2026-12-23 15:05 pm: T0034 fix is 91f31065e (contains main 1f379949a); merge it before batching.

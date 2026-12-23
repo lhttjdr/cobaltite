@@ -7,7 +7,7 @@ size: M
 estimate_h: 2.0
 actual_min: 11
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0333-national-impl
 branch: t0333-national-impl
 depends: [T0042]
@@ -46,3 +46,4 @@ Commit 28347c5a1 in t0333-national-impl (from 56ee2f79a).
 ## Notes for others
 - 2026-12-23 14:23 pm: dispatched from t0042-national-dialects 56ee2f79a.
 - 2026-12-23 14:37 pm: 28347c5a1 verified; refusal messages with page tests, accepted without second review; PIC U execution -> T0336 (low, planned).
+- 2026-12-23 15:29 pm: merged in batch 229 (main f1aab82c1, 3025/0, oracle 45+10+6).

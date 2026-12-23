@@ -5,18 +5,18 @@ owner: runtime-engineer
 priority: 2
 size: L
 estimate_h: 2.5
-actual_min: 38
-progress: 85
-state: running
+actual_min: 52
+progress: 100
+state: ready-to-merge
 worktree: ../koopa-rs-t0150-mq-client
 branch: t0150-mq-client
 depends: [T0140, T0149]
 claims: [MQ client crate/module behind feature mq, interpreter CALL 'MQ*' dispatch, docs communication.md MQ running, compatibility MQ rows]
 evidence: [T0140 07ac14c65 tools/mq-qm.sh; T0138 mq.rs call table; T0149 structures]
-commits: [0b228a243, 1bd1efc56]
+commits: [0b228a243, 1bd1efc56, bbaa24e49]
 started: 2026-12-23 14:17
-finished: 2026-12-23 14:57
-updated: 2026-12-23 14:57
+finished: 2026-12-23 15:17
+updated: 2026-12-23 15:17
 ---
 ## Brief
 
@@ -26,6 +26,7 @@ Parts B+C of T0140's split: a Rust MQ client behind feature mq (C client 9.4.5.1
 
 - 2026-12-23 14:17 → 14:53 runtime-engineer (36 min)
 - 2026-12-23 14:55 → 14:57 runtime-engineer (2 min)
+- 2026-12-23 15:03 → 15:17 runtime-engineer (14 min)
 
 ## Log
 
@@ -37,6 +38,9 @@ Parts B+C of T0140's split: a Rust MQ client behind feature mq (C client 9.4.5.1
 
 - 2026-12-23 14:57 runtime-engineer: commit 1bd1efc56: QM test for MQCONNX/MQPUT1/MQBACK/MQCMIT/MQSET (CBL.MQX2.QUEUE, SET added to app authrec); tools/mq-test.sh mq_mode 8/8, mq_queue_manager 8/8; checks 0 warnings; todo.md updated; docs say all 12 calls tested on the QM.
 
+- 2026-12-23 15:03 runtime-engineer: review round started (5 points + negative DataLength).
+- 2026-12-23 15:17 runtime-engineer: commit bbaa24e49: structure fields and MQINQ/MQSET arrays by declared order (Arguments::is_little via ir Datum lookup; no binary item there refused); [[calls]] names and programs/entries of the run exempt from the pre-run refusal and the dispatch; MQCB test cites q101730_; CodedCharSetId <= 0 refused on put and on MQGET+CONVERT (client CCSID page unreachable: ibm.com 403, no Wayback; evidence.md#ibm-mq-client-ccsid); negative DataLength an error; evidence byte-order line en/zh/ja. EC2: description tests/mq 13/13, cli mq_mode (no feature) 5/5, mq-test.sh mq_mode 10/10 + mq_queue_manager 8/8, manual_pages 3/3, check --workspace --tests and --features mq 0 warnings. progress 100%.
+
 ## Result
 
 Commit 0b228a243 (branch t0150-mq-client, on main 10d348720). No dependency change (dlopen through extern "C", Cargo.lock unchanged).
@@ -46,6 +50,7 @@ Commit 0b228a243 (branch t0150-mq-client, on main 10d348720). No dependency chan
 - Tests: crates/cobaltite-description/tests/mq.rs 9 (fake client; MQMD offsets q097390_, versions q098650_/q096710_/q096715_/q098100_, refusals, one table test of all 25 call pages); apps/cobaltite-cli/tests/mq_mode.rs 4 everywhere + 3 against the QM (put/get/inq/2033; MQENC-NATIVE refused; display Hconn refused); tools/mq-test.sh now runs mq_queue_manager + mq_mode with --features mq (its dry-run test updated); cobaltite.mqsc defines and clears CBL.MQPG.QUEUE and CBL.MQPN.QUEUE.
 - Docs: docs/{,zh/,ja/}communication.md (new section "IBM MQ: the mode "ibm-mq"", built/not built lists), docs/{,zh/,ja/}compatibility.md (IBM MQ row in "Products which programs use").
 - Follow-up 1bd1efc56: MQCONNX, MQPUT1, MQSET, MQCMIT, MQBACK tested against the real QM (mq_mode connx_put1_units_and_set_…: MQBACK removes, MQCMIT keeps, MQSET InhibitPut -> MQPUT1 2051); docs/todo.md MQ items reduced to the open steps; mq-test.sh: mq_mode 8/8, mq_queue_manager 8/8; check --workspace --tests and cli --features mq: 0 warnings.
+- Review fix bbaa24e49: arrays and structure fields per declaration (COMP-5 MQINQ tested on the QM, CBL.MQPC.QUEUE); [[calls]]/programs named MQ* not refused (tested: [[calls]] MQBEGIN, PROGRAM-ID MQSUB); MQCB refusal test q101730_; CCSID <= 0 refused (q097390_, evidence.md#ibm-mq-client-ccsid); negative DataLength error; docs communication.md + evidence.md en/zh/ja.
 - Open: MQCNO v2-5, MQOD/MQPMO v2+ (pointers) not taken; native doing the same (T0140 part D); Java refusal test (part E); mode "mock" (part F); a dynamic CALL of a refused MQ call (by an item) is refused only when reached.
 
 ## Notes for others
@@ -56,3 +61,4 @@ Commit 0b228a243 (branch t0150-mq-client, on main 10d348720). No dependency chan
 - 2026-12-23 14:54 pm: 0b228a243 verified; asked for todo.md update and queue-manager tests of MQCONNX/MQPUT1/MQSET/MQCMIT/MQBACK before review. Parts D-F (native, Java refusal test, mock) remain T0151.
 - 2026-12-23 14:57 pm: 1bd1efc56 verified; to rules-reviewer.
 - 2026-12-23 15:02 pm: review passed with bugs (array byte order, pre-run refusal vs [[calls]]/programs, MQCB test, CCSID labelling, evidence line); sent back.
+- 2026-12-23 15:18 pm: bbaa24e49 verified; review fixed (CCSID refused with search recorded); ready-to-merge.

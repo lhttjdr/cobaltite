@@ -5,18 +5,18 @@ owner: procobol-engineer
 priority: high
 size: S
 estimate_h: 1.0
-actual_min: 38
+actual_min: 43
 progress: 100
-state: review
+state: ready-to-merge
 worktree: ../koopa-rs-t0332-picn-cursor-vars
 branch: t0332-picn-cursor-vars
 depends: [T0324]
 claims: [crates/cobaltite-description (cursor variable fetch), crates/cobaltite-java SQL runtime (cursor variables), apps/cobaltite-cli/tests/oracle* (new programs)]
 evidence: T0324 Result (open from round 1: cursor variables into PIC N still refused); input.md PIC N receive section; Pro*COBOL Developer's Guide 26 14.8.5; Programmer's Guide 10.2 6-25, 4-36
-commits: [e3a15ae7a]
-updated: 2026-12-23 15:00
+commits: [e3a15ae7a, de5107782]
+updated: 2026-12-23 15:12
 started: 2026-12-23 14:22
-finished: 2026-12-23 15:00
+finished: 2026-12-23 15:12
 ---
 
 ## Brief
@@ -25,6 +25,8 @@ T0324 made PIC N receive in the national character set for ordinary cursors, RET
 
 ## Time
 - 2026-12-23 14:22 → 15:00 procobol-engineer (38 min)
+- 2026-12-23 15:07 → 15:12 procobol-engineer (5 min)
+- 2026-12-23 15:02 → 15:07 rules-reviewer (5 min, review)
 
 ## Log
 
@@ -35,10 +37,13 @@ T0324 made PIC N receive in the national character set for ordinary cursors, RET
 - 2026-12-23 14:48 procobol-engineer: run 2 started (cli oracle+sjis, java sql).
 - 2026-12-23 14:55 procobol-engineer: run 2: oracle_sjis 3/3 (20 programs incl. picn-variable-8790); cli oracle red only from picn-curvar-date (missing PWD in my new program, fixed). Run 3 had Java diffs in descvals/samecharset-lobwrite/scroll, unrelated: merge-228 and t0335 ran oracle tests on the same containers at the same time (ps). Run 4 alone: cli oracle 10/10. java sql 148/148, manual_pages 3/3, check workspace --tests 0 warnings, cli --features oracle --tests 0 warnings.
 - 2026-12-23 15:00 procobol-engineer: committed e3a15ae7a; ec2 line removed (26 min); box left up.
+- 2026-12-23 15:07 procobol-engineer: review fixes started: RAW/BINARY_FLOAT/BINARY_DOUBLE Java refusal programs; compatibility BINARY_DOUBLE.
+- 2026-12-23 15:12 procobol-engineer: review fixes de5107782: oracle/picn-curvar-raw, -bfloat, -bdouble (run/compiled RAW 0102AB, 1.5E+000; Java refused, REFUSED_IN_JAVA); compatibility en/zh/ja BINARY_DOUBLE; input.md test lists. check workspace + cli oracle 0 warnings, java sql 148/148, cli oracle 10/10 (flock /tmp/cobaltite-oracle.lock).
+- 2026-12-23 15:07 rules-reviewer: review of e3a15ae7a: pass with 3 minor findings (untested Java RAW/BINARY_* refusals; BINARY_DOUBLE missing from compatibility.md en/zh/ja; pre-existing Java DATE-from-cursor-variable divergence to a follow-up task).
 
 ## Result
 
-Commit e3a15ae7a on t0332-picn-cursor-vars (from t0324-picn-receive 2ed782ac5).
+Commits e3a15ae7a and de5107782 (review fixes: RAW/BINARY_FLOAT/BINARY_DOUBLE Java refusal programs, compatibility BINARY_DOUBLE) on t0332-picn-cursor-vars (from t0324-picn-receive 2ed782ac5).
 
 Done:
 - The first FETCH of a cursor variable (opened by a block or a stored procedure) defines the columns it puts into PIC N as NVARCHAR2 before any row is fetched, as OPEN does for a cursor (14.8.5; 10.2 6-25 "as you would from a static cursor"). Reopened by a block, it starts anew (Open.nationals per opening).
@@ -59,3 +64,5 @@ Open:
 - 2026-12-23 15:00 procobol-engineer (for PM/T0328): oracle_sjis.rs PROGRAM_COUNT 19 -> 20 (one program, picn-variable-8790); at merge with T0328 add both counts. docs/input.md (en/zh/ja) PIC N receive Tests bullet changed.
 - 2026-12-23 15:00 procobol-engineer (for PM): oracle tests of several worktrees ran on the same containers at once (merge-228, t0335, T0332) and gave false Java diffs (descvals, samecharset-lobwrite, scroll); a lock or separate containers per run would avoid it.
 - 2026-12-23 15:01 pm: e3a15ae7a verified; vendor/oracle edits accepted for review; to rules-reviewer. T0337 dispatched from this branch + t0334.
+- 2026-12-23 15:07 pm: review passed; findings 2,3 sent back (small); finding 1 -> T0344.
+- 2026-12-23 15:13 pm: de5107782 verified; ready-to-merge (batch 230).

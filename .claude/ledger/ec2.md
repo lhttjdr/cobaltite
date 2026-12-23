@@ -7,7 +7,18 @@ stale: check with `pgrep` before trusting them.
 
 ## In use
 
-- T0034 grammar-engineer since 2026-12-23 15:02: diagrams fix: -p cobaltite-parser all, golden full, check
+- T0338 runtime-engineer since 2026-12-23 15:29: merge t0002: check workspace; cli graph, analyze_sources, coverage, json, unit_test, graph --lib; tools/analyze-test-sources.sh
+
+
+- T0151 runtime-engineer since 2026-12-23 15:22: native/llvm/cli mq_mode + compile, check with and without --features mq
+
+
+
+
+
+
+- T0337 procobol-engineer since 2026-12-23 15:07: java sql, cli oracle/oracle_sjis (feature oracle), check
+
 
 
 
@@ -45,7 +56,9 @@ stale: check with `pgrep` before trusting them.
 
 - 2026-12-23 14:21 T0324 used 17 (box left up: others in use; oracle containers kept)
 - 2026-12-23 14:59 T0321 used 11 (box left up: the PM manages it)
+- 2026-12-23 15:26 T0321 used 9 (box left up: the PM manages it)
 (append: `- 2026-12-21 23:02 T0007 up|down|used <minutes>`)
+- 2026-12-23 15:30 merge-229 (batch 229: T0024 T0333 T0047 T0334 T0335 merged; T0049 dropped, red: its tip 325cca8a1 alone fails cobaltite-java random `nested` (javac cannot find symbol mNText(), mG.tText(1): zoned_move_guard calls Text accessors of items not in areas.tested) and NIST Java GC (SM205A, ST101A, ST119A javac errors; SQ108A, SQ122A, SQ136A-138A refused); second run without T0049 green: check 0 warnings incl. cli --features oracle, 237 binaries 3025/0, stages 10+2, manual_pages 3/3, cli compile 14/14 no Skipped, golden full 3/3, NIST Java 380/383/382, compiled 392/403/403, oracle 45+10+6; main f1aab82c1 pushed; merge-229 dirs removed; box left up for PM) used 24
 - 2026-12-23 14:59 merge-228 (batch 228: T0013 T0042 T0160 T0035 T0324 T0328; T0034 dropped, red: its tip b87975b2e fails parser diagrams_of_micro_focus, 473 failures 'window syntax is supported only in fixed format') used 29 (second run green: check 0 warnings incl. cli --features oracle, 237 result lines 3015/0, stages 10+2, manual_pages 3/3, cli compile 14/14 no Skipped, golden full 3/3, NIST Java 380/383/382, compiled 392/403/403, oracle 44+10+4; main 1f379949a pushed; merge-228 dirs removed; box left up for PM)
 - 2026-12-21 pcw-directives used 10
 - 2026-12-21 pcw-guibase used 40
@@ -468,3 +481,5 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 14:30 merge-227 (batch 227: T0323 T0326) used 15 (green: conflicts oracle.rs REFUSED_IN_JAVA both kept, compatibility.md en/zh/ja combined; check 0 warnings incl. cli --features oracle --tests, 237 result lines 3011/0 incl. stages 10/0+2/0, manual_pages 3/3, cli compile 14/14 no Skipped, golden full 3/3, NIST Java 380/383/382 and compiled 392/403/403, no diagram specs touched, oracle-test JA16SJIS 1522: 43+10+3; main 5472747af pushed; merge-227 dirs deleted; box left up for PM)
 - 2026-12-23 15:00 T0332 used 26 (check workspace + cli oracle 0 warnings; cli oracle 10/10, oracle_sjis 3/3, java sql 148/148, manual_pages 3/3; target/tmp removed; box left up for the PM)
 - 2026-12-23 15:04 T0335 used 20 (box left up: the PM manages it; oracle containers kept)
+- 2026-12-23 15:05 T0034 used 5 (diagrams fix; box left up: others in use)
+- 2026-12-23 15:12 T0332 used 5 (review fixes: check 0 warnings x2, java sql 148/148, cli oracle 10/10 under flock; target/tmp removed; box left up)

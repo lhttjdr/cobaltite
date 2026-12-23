@@ -2,7 +2,7 @@
 id: T0047
 title: "Options in the source still refused (NUMCHECK, ARITH(EXTEND), SSRANGE(ZLEN) in Java, CALLFH, REMOVE)"
 owner: runtime-engineer
-state: ready-to-merge
+state: merged
 priority: low
 size: M
 estimate_h: 2.0
@@ -55,3 +55,4 @@ Commit 7888b4773 on t0047-source-options.
 - 2026-12-23 14:46 pm: 7888b4773 verified; to rules-reviewer.
 - 2026-12-23 14:55 pm: review findings 1-4 + doubts c,d sent back.
 - 2026-12-23 15:02 pm: 57fb28aba verified; review fixed (targeted); ready-to-merge.
+- 2026-12-23 15:29 pm: merged in batch 229 (main f1aab82c1, 3025/0, oracle 45+10+6).

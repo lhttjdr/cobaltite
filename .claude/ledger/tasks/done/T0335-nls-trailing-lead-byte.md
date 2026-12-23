@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.0
 actual_min: 40
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0335-nls-exact
 branch: t0335-nls-exact
 depends: [T0328]
@@ -48,3 +48,4 @@ Commit a7177d38c on t0335-nls-exact (from ef15d7cb3).
 ## Notes for others
 - 2026-12-23 15:04 procobol-engineer: (1) sql.rs host_text decodes PIC X before trimming blanks; stripping trailing X'20 bytes first (as Pro*COBOL does, 14-25) would let nls.rs drop the X'82 of X'82A08220...' instead of refusing it (beware CHARSET EBCDIC, where blank is X'40). Out of T0335 claims. (2) Java CobolSql.java decodeSjis needs the same rule (T0334/T0323 area); then drop the 3 sjis* lines of REFUSED_IN_JAVA in tests/oracle.rs.
 - 2026-12-23 15:04 pm: a7177d38c verified; narrow, measured (3740 cases), accepted without second review; ready-to-merge. Java decodeSjis port relayed to T0337; host_text trailing blanks -> T0342.
+- 2026-12-23 15:29 pm: merged in batch 229 (main f1aab82c1, 3025/0, oracle 45+10+6).

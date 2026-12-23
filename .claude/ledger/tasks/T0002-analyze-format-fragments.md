@@ -2,22 +2,22 @@
 id: T0002
 title: "analyze: try the programs that tests build with format!"
 owner: runtime-engineer
-state: running
+state: review
 priority: low
 size: M
 estimate_h: 1.5
-actual_min: 38
-progress: 80
+actual_min: 63
+progress: 100
 started: 2026-12-23 14:16
-finished: 2026-12-23 14:55
+finished: 2026-12-23 15:25
 worktree: ../koopa-rs-t0002-analyze-test-sources
 branch: t0002-analyze-test-sources
 depends: []
 claims: [apps/cobaltite-cli/tests/analyze_sources.rs (new), tools/, docs/todo.md, docs/ai-loop.md, docs/graph-export.md (+zh, ja), crates/cobaltite-parser/src/parser.rs (dump hook; unclaimed)]
   - crates/cobaltite-graph/**
 evidence: []
-commits: [56869ddde, d851b2859]
-updated: 2026-12-23 15:00
+commits: [56869ddde, d851b2859, 87145747e]
+updated: 2026-12-23 15:25
 ---
 
 ## Brief
@@ -27,7 +27,7 @@ todo.md "Analyze on the test sources and on 1,000 programs": the texts that crat
 ## Time
 - 2026-12-23 14:16 → 14:51 runtime-engineer (35 min)
 - 2026-12-23 14:52 → 14:55 runtime-engineer (3 min)
-- 2026-12-23 15:00 → (open) runtime-engineer
+- 2026-12-23 15:00 → 15:25 runtime-engineer (25 min)
 
 ## Log
 
@@ -40,7 +40,12 @@ todo.md "Analyze on the test sources and on 1,000 programs": the texts that crat
 
 - 2026-12-23 14:55 runtime-engineer: PM decision: graph FORMAT 12 -> 13 (d851b2859); graph.rs pins 13 and refuses 12; docs graph-export title/status + ai-loop en/zh/ja; json.md names no graph format. cli --test graph 34/34 (2 ignored), analyze_sources 3/3, json 20/20; check workspace 0 warnings. Claims on parser.rs and graph-export.md confirmed by PM; @path collision is a separate task.
 
+- 2026-12-23 15:14 runtime-engineer: review fixes in progress: ids.rs in cobaltite-graph (method name + USING signature, RETURNING left out per Enterprise COBOL 6.4 LR p.111-112; literal case kept per LR p.111 and HRLHLHOOXT01; FACTORY/OBJECT/CLASS-OBJECT/INDEXER/iterator names, kind fallback; escaping; ~n only for same name in one file; panic instead of silent fallback); coverage ids from cobaltite_graph::program_ids via Lowered.ids, and statements before the first paragraph now PROG//#n as in the graph (was PROG#n); script FAILED for groups + STDERR always + EMPTY-NAME; parser .part with pid + test for no dump from files; docs graph-export Names of programs, coverage.md, ai-loop (en/zh/ja). First run: 5/7 analyze_sources, 2 fixed (iterator name, coverage PROG//).
+
+- 2026-12-23 15:25 runtime-engineer: review fixes committed 87145747e. Tests: graph --lib 22/22; parser --lib texts_are_dumped 2/2; rules manual_pages 3/3; cli analyze_sources 7/7, graph 34/34 (2 ignored), coverage 9/9, json 20/20, unit_test 7/7; script: 170 groups, 0 failed/errors/stderr/duplicates/empty names; check workspace 0 warnings. Deviation: RETURNING left out of the signature (LR 6.4 p.112: return type not part of it). Also found and fixed: coverage statements before the first paragraph were PROG#n (graph PROG//#n); coverage report cut function names at the last :.
+
 ## Result
+Review round (87145747e): method ids by USING signature (no RETURNING, LR 6.4 pp.111-112), literal case kept, escaping, INDEXER/iterator names, ~n only within a file; coverage ids = graph ids (Lowered.ids), PROG//#n, report split_once; script FAILED for groups/STDERR always/EMPTY-NAME; parser no dump from files + pid in .part; docs graph-export Names of programs, coverage.md, ai-loop en/zh/ja. Tests as in the log line above.
 Commit 56869ddde in t0002-analyze-test-sources.
 - Dump: COBALTITE_DUMP_SOURCES in CobolParser::parse (crates/cobaltite-parser/src/parser.rs), unit test texts_are_dumped_by_format_and_dialect.
 - Script: tools/analyze-test-sources.sh (tests of cobaltite-interp + cobaltite-java with the dump, projects by test/format/dialect, analyze with the debug build, per-program rerun of failed groups, report FAILED/ERROR/STDERR/DUPLICATE).
@@ -54,3 +59,4 @@ Commit 56869ddde in t0002-analyze-test-sources.
 - 2026-12-23 14:52 pm: 56869ddde verified; decisions: bump graph FORMAT to 13 (sent back), claims parser.rs/graph-export.md confirmed; program:NAME@path collision -> T0338 (high, AI indexer).
 - 2026-12-23 14:55 pm: d851b2859 verified (FORMAT 13); to rules-reviewer (graph ids are what the indexer keys on). T0338 dispatched from this branch meanwhile.
 - 2026-12-23 15:00 pm: review handed back. Decisions: overload ids keyed by signature (ordinal only for identical signatures); coverage ids follow graph ids; same-file duplicates ~n, cross-file @path (T0338). Findings 4-6 and doubts sent too. Note relayed to T0338.
+- 2026-12-23 15:25 pm: 87145747e verified; RETURNING left out of signatures accepted (EC 6.4 LR p. 112). Joint review with T0338 after T0338 merges this.

@@ -2,7 +2,7 @@
 id: T0024
 title: "Calls: Hitachi CALL constants research (25.4.5); implementation in T0339, ASSIGN CHANNEL in T0340"
 owner: manual-researcher
-state: ready-to-merge
+state: merged
 priority: low
 size: M
 estimate_h: 1.0
@@ -50,3 +50,4 @@ Part (1), manual-researcher, 2026-12-23: commit 939f35553 (t0024-calls-rest). 10
   - NULL BY REFERENCE / BY CONTENT stay refused, but the message should cite 25.4.5 rule 1, not 16.3.2.
   - Tests should name "拡張仕様編 25.4.5" (and 25.1.4, 使用の手引 17.1.3); then update the docs rows marked "not yet" / "still refuses" in compatibility.md (en/zh/ja) and drop the todo.md Calls item for Hitachi.
 - 2026-12-23 15:00 pm: 939f35553 verified (docs); closed as research; implementation -> T0339, part 2 -> T0340.
+- 2026-12-23 15:29 pm: merged in batch 229 (main f1aab82c1, 3025/0, oracle 45+10+6).

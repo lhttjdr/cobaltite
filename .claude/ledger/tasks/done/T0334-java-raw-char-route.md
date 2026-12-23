@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.5
 actual_min: 13
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0334-java-raw-char
 branch: t0334-java-raw-char
 depends: [T0328, T0332]
@@ -68,3 +68,4 @@ Open: phase 2 waits for T0332 to finish CobolSql/CobolDatabase.
 ## Notes for others
 - 2026-12-23 14:38 procobol-engineer → PM: phase 1 done (ee1ce6a50, tests/docs only). An exact route exists (server-side UTL_RAW.CAST_TO_RAW via a WITH wrap; DUMP pieces above 2000 bytes). Proposal in Result. Blocked on T0332 for CobolSql/CobolDatabase; phase 2 is about 2.5–3.5 h.
 - 2026-12-23 14:39 pm: ee1ce6a50 verified (probe + docs); phase 1 closes T0334 as ready-to-merge; phase 2 becomes T0337 (depends T0332).
+- 2026-12-23 15:29 pm: merged in batch 229 (main f1aab82c1, 3025/0, oracle 45+10+6).

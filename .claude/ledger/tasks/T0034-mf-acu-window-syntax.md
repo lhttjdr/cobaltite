@@ -2,14 +2,14 @@
 id: T0034
 title: "MF PREPROCESS\"window1\": source checks; ACU window characters"
 owner: grammar-engineer
-state: running
+state: ready-to-merge
 priority: medium
 size: S
 estimate_h: 1.5
-actual_min: 27
-progress: 90
+actual_min: 32
+progress: 100
 started: 2026-12-23 13:48
-finished: 2026-12-23 14:20
+finished: 2026-12-23 15:05
 worktree: ../koopa-rs-t0034-mf-window1-checks
 branch: t0034-mf-window1-checks
 depends: []
@@ -17,8 +17,8 @@ claims:
   - crates/cobaltite-cobol/**
   - crates/cobaltite-grammars/**
 evidence: [BKUIUIWNSYS004 (VC 11.0), uiwnsy (SE 4.0 SP2), ACUCOBOL-GT 8.1.3 Reference Manual 6-148 6-149 6-151 6-155 6-158, Appendices H-58]
-commits: [fabe45b36, b87975b2e]
-updated: 2026-12-23 15:00
+commits: [fabe45b36, b87975b2e, 91f31065e]
+updated: 2026-12-23 15:05
 ---
 
 ## Brief
@@ -28,7 +28,7 @@ todo.md "Syntax of Micro Focus": check when the source is read that statements a
 ## Time
 - 2026-12-23 13:48 → 14:08 grammar-engineer (20 min)
 - 2026-12-23 14:13 → 14:20 grammar-engineer (review fixes, 7 min)
-- 2026-12-23 15:00 → (open) grammar-engineer (diagrams red)
+- 2026-12-23 15:00 → 15:05 grammar-engineer (diagrams red, 5 min)
 
 ## Log
 
@@ -41,6 +41,7 @@ todo.md "Syntax of Micro Focus": check when the source is read that statements a
 - 2026-12-23 14:07 grammar-engineer: commit fabe45b36 in t0034-mf-window1-checks; target/tmp and release removed on EC2
 
 ## Result
+- Diagrams fix (91f31065e, merge of main 1f379949a): diagrams_of_micro_focus was red (473 free-format window sentences hit the fixed-format check); harness now uses Dialect::without_layout_checks; window1 checks unchanged elsewhere. -p cobaltite-parser all 19 binaries 335/335, golden full green, check 0 warnings.
 - Review round (b87975b2e): column 73 reported literally (any non-blank from column 73 on, sequence numbers too); COPY REPLACING/REPLACE found without preprocessing too; limits checked when window1 held at any point; outside window1+NOANS85 on the first word; tests _column_73_, _set_at_any_point_, _replacing_without_preprocessing_, _ans85_from_outside_; compatibility.md en/zh/ja updated. Tests: check 0 warnings, dialects 140/140, manual_pages 3/3, golden full 510/510 + 459/459.
 - Commit fabe45b36 in branch t0034-mf-window1-checks (from main 589a9d66b).
 - Strict mode checks the limits of BKUIUIWNSYS004 (uiwnsy of SE 4.0 SP2) with PREPROCESS"window1": DISPLAY WINDOW/BOX/LINE, CLOSE WINDOW, EXIT PROGRAM each alone on its lines (may span lines; period allowed); no alphanumeric literal continued over the end of their lines; fixed format only (free/variable reported once); no COPY REPLACING, no REPLACE; ANS85 not unset (NOANS85 or DIALECT"OSVS", on the directive after which both hold). Column 73: nothing to check in fixed format (identification area).
@@ -62,3 +63,5 @@ todo.md "Syntax of Micro Focus": check when the source is read that statements a
 - 2026-12-23 14:20 pm: b87975b2e verified; review fixes done (targeted); ready-to-merge.
 - 2026-12-23 15:00 pm: dropped from batch 228: parser --test diagrams diagrams_of_micro_focus 473 failures (free-format window specs vs fixed-format check). Sent back; T0330 and T0321 (built on it) wait for the fix.
 - 2026-12-23 15:00 grammar-engineer: PM: diagrams_of_micro_focus red (473, free-format window specs); fixing
+- 2026-12-23 15:05 grammar-engineer: merged main 1f379949a (conflicts SHA256SUMS, evidence.md en/zh/ja: both kept); diagram harness parses with new Dialect::without_layout_checks (layout limits only; REPLACING/REPLACE/ANS85 still checked); test _without_layout_checks_; EC2: check 0 warnings, -p cobaltite-parser 19/19 binaries 335 passed 0 failed, golden full 510/510 + 459/459 0 differ. Commit 91f31065e. State review.
+- 2026-12-23 15:05 pm: 91f31065e verified (all parser binaries green, golden full); ready-to-merge for batch 230 with T0330.
