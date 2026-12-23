@@ -47,7 +47,7 @@ const PROGRAMS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/oracle-sjis")
 const NLS_LANG: &str = "JAPANESE_JAPAN.JA16SJIS";
 
 /// How many programs `tests/oracle-sjis` has.
-const PROGRAM_COUNT: usize = 17;
+const PROGRAM_COUNT: usize = 19;
 
 fn shown(o: &Output) -> String {
     format!("exit {:?}\n--- out\n{}--- errors\n{}", o.status.code(), String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))
@@ -152,7 +152,8 @@ fn two_codes_of_one_character_in_ja16sjis() {
     let options = native::options().unwrap_or_else(|why| panic!("{why}"));
     let (ojdbc, orai18n) = (jdbc::ojdbc(), jdbc::orai18n());
     let database = work.join("database.toml");
-    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"{NLS_LANG}\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    // NLS_NCHAR in AL16UTF16, as PIC N holds UTF-16 (picn-8790; Pro*COBOL Programmer's Guide 12.2, 4-33, 4-34).
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"{NLS_LANG}\", NLS_NCHAR = \"AL16UTF16\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
     let mut names: Vec<String> = fs::read_dir(PROGRAMS).unwrap().flatten().filter_map(|e| e.file_name().to_str()?.strip_suffix(".cbl").map(String::from)).collect();
     names.sort();
     assert_eq!(names.len(), PROGRAM_COUNT, "the programs of tests/oracle-sjis: {names:?}");

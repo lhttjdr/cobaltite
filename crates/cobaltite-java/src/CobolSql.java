@@ -1024,6 +1024,8 @@ final class CobolSql {
         boolean currentOf;
         /** `Cursor::locators`: for each column, whether a FETCH of the program puts it into a locator of a LOB (G 13-5). */
         List<Boolean> locators = new ArrayList<>();
+        /** `Cursor::nationals`: for each column, whether a FETCH of the program puts it into a PIC N host variable (14.8.5). */
+        List<Boolean> nationals = new ArrayList<>();
     }
 
     /** `OracaArea` */
@@ -1512,6 +1514,11 @@ final class CobolSql {
             if (m.get("locators") != null) {
                 for (Object o : list(m.get("locators"))) {
                     c.locators.add(Boolean.TRUE.equals(o));
+                }
+            }
+            if (m.get("nationals") != null) {
+                for (Object o : list(m.get("nationals"))) {
+                    c.nationals.add(Boolean.TRUE.equals(o));
                 }
             }
             return c;
@@ -4721,6 +4728,9 @@ final class CobolSql {
          * are (see `charsGot`): `Value.chars` becomes a text; any other value stays.
          */
         CobolDescription.Value asReceived(Host h, CobolDescription.Value value) {
+            if ((value.isText() && value.nlsData || value.isChars()) && isNational(h)) {
+                nationalReceived(h.name);
+            }
             if (!value.isChars() || takesBytes(h)) {
                 return value;
             }
@@ -6475,6 +6485,16 @@ final class CobolSql {
                 }
             }
             String variable = s.action.is("FetchVariable") || s.action.is("CloseVariable") ? CobolDatabase.variableCursor(cursorHandle(s, s.action.host)) : null;
+            // A cursor variable into PIC N where NLS_LANG lacks characters of the database, as `to_database.rs`: through OCI its CHAR
+            // data comes in the set of NLS_LANG, which the JDBC driver has not, but the Java runtime refuses the same.
+            if (s.action.is("FetchVariable") && clientCharset(false) != null) {
+                for (Host h : s.into) {
+                    String why = isNational(h) ? nationalLossless(h.name) : null;
+                    if (why != null) {
+                        throw wrong(why + ": " + text);
+                    }
+                }
+            }
             boolean fetchesTables = (s.action.is("Fetch") && !s.action.isRowset || s.action.is("FetchVariable")) && s.uses.stream().allMatch(h -> h.occurs == null)
                     && !s.into.isEmpty() && s.into.stream().allMatch(h -> h.occurs != null);
             boolean hasTables = descriptorN == null && s.rows != null || both.stream().anyMatch(h -> h.occurs != null);
@@ -6684,6 +6704,12 @@ final class CobolSql {
             for (Host h : s.into) {
                 intoNumbers.add(isNumber(h));
             }
+            // `into_nationals`: the PIC N host variables of INTO, which get the texts of the database in the national character set
+            // (Pro*COBOL Developer's Guide 26, 14.8.5; Programmer's Guide 12.2, 4-34).
+            List<Boolean> intoNationals = new ArrayList<>();
+            for (Host h : s.into) {
+                intoNationals.add(isNational(h));
+            }
             // `Returning`: a locator of a LOB gets the LOB of the row for its handle (G 10.2, 13-5, 13-8).
             List<CobolDatabase.Returning> intoReturns = new ArrayList<>();
             for (int k = 0; k < intoNumbers.size(); k++) {
@@ -6691,7 +6717,7 @@ final class CobolSql {
                 if (isLobHost(h)) {
                     intoReturns.add(new CobolDatabase.Returning(h.handle, handleOf(h)));
                 } else {
-                    intoReturns.add(new CobolDatabase.Returning(intoNumbers.get(k) ? "Number" : "Text"));
+                    intoReturns.add(new CobolDatabase.Returning(intoNumbers.get(k) ? "Number" : intoNationals.get(k) ? "National" : "Text"));
                 }
             }
             // FOR n FETCH into a descriptor or an SQLDA gets n rows (10-7, 11-33).
@@ -6789,6 +6815,7 @@ final class CobolSql {
                                         CobolDatabase.Returning kind = intoReturns.get(k);
                                         row.add(one.get(k) == null ? CobolDescription.Cell.NULL
                                                 : CobolDescription.Cell.value(kind.isNumber() ? valueOf(one.get(k), true)
+                                                        : kind.isNational() ? CobolDescription.Value.text(one.get(k))
                                                         : kind.isText() ? (oneChars.get(k) != null ? CobolDescription.Value.chars(oneChars.get(k)) : valueOf(one.get(k), false))
                                                         : CobolDescription.Value.text("")));
                                     }
@@ -6813,7 +6840,7 @@ final class CobolSql {
                             List<List<CobolDescription.Cell>> rows = null;
                             CobolDatabase.Failed failed = null;
                             try {
-                                db.open(SELECTED, b.first, chosen(binds, b.second), false, locators);
+                                db.open(SELECTED, b.first, chosen(binds, b.second), false, locators, intoNationals);
                                 rows = db.fetch(SELECTED, most + 1, lobInto);
                             } catch (CobolDatabase.Failed f) {
                                 failed = f;
@@ -7027,7 +7054,7 @@ final class CobolSql {
                             // As `let _ = db.close(&cursor)`.
                         }
                         session.currentRows.remove(key);
-                        db.open(cursor, t, chosen(binds, b.second), c.scrolls, c.locators);
+                        db.open(cursor, t, chosen(binds, b.second), c.scrolls, c.locators, c.nationals);
                         return ofDatabase(new ArrayList<>(), new ArrayList<>(), new CobolDescription.Ending());
                     }
                     case "Fetch" -> {
@@ -7042,6 +7069,22 @@ final class CobolSql {
                         }
                         if (lost && to != null && List.of("Next", "Prior", "Current", "Relative").contains(to.to())) {
                             throw wrong(beyondRows(key.name()) + ": " + text);
+                        }
+                        // OPEN got each column which a FETCH puts into PIC N in the national character set (`Cursor::nationals`): a host
+                        // variable which takes the bytes of NLS_LANG is refused for it, before anything is fetched (`to_database.rs`).
+                        if (declared != null) {
+                            // So does a FETCH into a descriptor or an SQLDA, as `to_database.rs`.
+                            if ((s.intoAnsi != null || s.intoOracle != null) && declared.nationals.contains(Boolean.TRUE)) {
+                                throw refuseWithDatabase("FETCH into a descriptor or an SQLDA from a cursor which another FETCH puts into a PIC N host variable, so that OPEN gets those columns in the national character set (CHARSET_PICN=NCHAR_CHARSET, Pro*COBOL Developer's Guide 26, 14.8.5)", text);
+                            }
+                            for (int i = 0; i < s.into.size(); i++) {
+                                Host h = s.into.get(i);
+                                if (i < declared.nationals.size() && declared.nationals.get(i) && !intoNationals.get(i) && takesBytes(h)) {
+                                    throw refuseWithDatabase(h.name + ", which takes the bytes of the character set of NLS_LANG, gets the column " + (i + 1)
+                                            + " of a cursor which another FETCH puts into a PIC N host variable, so that OPEN gets it in the national character set"
+                                            + " (CHARSET_PICN=NCHAR_CHARSET, Pro*COBOL Developer's Guide 26, 14.8.5)", text);
+                                }
+                            }
                         }
                         Long position = null;
                         List<List<CobolDescription.Cell>> rows;
@@ -7433,6 +7476,40 @@ final class CobolSql {
         }
 
         /** `Executing::is_number` of to_database.rs */
+        /**
+         * `Executing::national_received`: refuses CHAR data which comes in the set of NLS_LANG (`Value.nlsData`, or bytes) for the PIC N
+         * host variable `name`, where that set lacks characters of the database: a descriptor of ANSI dynamic SQL (14.8.5).
+         */
+        void nationalReceived(String name) {
+            String why = clientCharset(false) != null ? nationalLossless(name) : null;
+            if (why != null) {
+                throw wrong(why);
+            }
+        }
+
+        /** `Executing::is_national`: a PIC N host variable, without VAR (4-34), which is no handle. */
+        boolean isNational(Host h) {
+            return h.handle == null && h.external == null && h.value.isItem() && m.kind(h.value.item).isNational();
+        }
+
+        /**
+         * `Executing::national_lossless`: null where the character set of NLS_LANG has every character of the database (a set of Unicode,
+         * or that of the database), else why a PIC N host variable `name` cannot get CHAR data in it.
+         */
+        String nationalLossless(String name) {
+            CobolDescription.Pair<String, Charset> client = clientCharset(false);
+            boolean lossless = client != null && (client.second == Charset.AL32UTF8 || client.second == Charset.UTF8 || sameCharset(client.first));
+            if (lossless) {
+                return null;
+            }
+            String set = client == null ? "US7ASCII" : client.first;
+            String database = session.database == null || session.database.charset() == null ? "not known" : session.database.charset();
+            return "not supported with a database yet: CHAR data for " + name + ", a PIC N host variable, which Pro*COBOL gets in the national"
+                    + " character set (CHARSET_PICN=NCHAR_CHARSET, Pro*COBOL Developer's Guide 26, 14.8.5), but which comes here from a cursor"
+                    + " variable or into a descriptor in " + set + ", the character set of NLS_LANG, to which Oracle converts it from " + database
+                    + ", the character set of the database, with another character for one which " + set + " lacks; TO_NCHAR makes it national";
+        }
+
         boolean isNumber(Host h) {
             if (h.handle != null || !h.value.isItem()) {
                 return false;
@@ -8740,8 +8817,14 @@ final class CobolSql {
                     m.write(p, target);
                     return;
                 }
+                if (kind.isNational()) {
+                    nationalReceived(name);
+                }
                 give(name, p, CobolDescription.Value.text(charsGot(value.chars, name)));
                 return;
+            }
+            if (value.isText() && value.nlsData && kind.isNational()) {
+                nationalReceived(name);
             }
             if (value.isText() && !CobolDescription.isAscii(value.text) && !kind.isNational() && kind.is != CobolDescription.Kind.Is.NUMBER
                     && kind.is != CobolDescription.Kind.Is.FLOATING && kind.is != CobolDescription.Kind.Is.POINTER) {
@@ -8801,10 +8884,16 @@ final class CobolSql {
         /** `Executing::set_host` */
         void setHost(Host h, CobolDescription.Value value) {
             if (value.isText()) {
-                fetchedText(value, h.name);
                 Place place = h.value.place();
-                if (m.kind(place).isNational()) {
+                // A PIC N host variable holds the characters, which the database gives it in the national character set (14.8.5): no
+                // bytes of NLS_LANG have to be known for it, as `set_host`.
+                if (m.kind(place).isNational() && h.external == null) {
                     nationalCharset(CobolDescription.isAscii(value.text), h.name);
+                } else {
+                    fetchedText(value, h.name);
+                    if (m.kind(place).isNational()) {
+                        nationalCharset(CobolDescription.isAscii(value.text), h.name);
+                    }
                 }
             }
             if (h.value.isItem()) {
@@ -9931,7 +10020,8 @@ final class CobolSql {
                                         end = k;
                                     }
                                     truncated = true;
-                                    value = CobolDescription.Value.text(text.substring(0, end));
+                                    // Still CHAR data in the set of NLS_LANG, where it was (`Value.nlsData`).
+                                    value = v.nlsData ? CobolDescription.Value.text(text.substring(0, end)).inNlsLang() : CobolDescription.Value.text(text.substring(0, end));
                                 }
                                 long indicator = isCut ? textLength : 0;
                                 if (entry.indicator != null && entry.indicator.ref() != null) {

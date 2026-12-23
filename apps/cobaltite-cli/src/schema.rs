@@ -71,7 +71,7 @@ impl Schema for Oracle {
         self.next += 1;
         let cursor = format!("cobaltite-lint-columns-{}", self.next);
         let locators = [false, false, false, false];
-        self.db.open(&cursor, &query.into(), &binds, false, &locators).map_err(why)?;
+        self.db.open(&cursor, &query.into(), &binds, false, &locators, &[]).map_err(why)?;
         let mut rows = Vec::new();
         loop {
             let fetched = self.db.fetch(&cursor, 1000, &[]).map_err(why)?;
