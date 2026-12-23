@@ -81,9 +81,12 @@ impl Schema for Oracle {
             rows.extend(fetched);
         }
         let _ = self.db.close(&cursor);
+        let texts = self.texts;
         let text = |c: &Cell| -> String {
             match c {
                 Cell::Value(Value::Text(t)) => t.clone(),
+                // CHAR data in the bytes of the character set of the connection.
+                Cell::Value(Value::Chars(chars)) => texts.shown(chars),
                 _ => String::new(),
             }
         };

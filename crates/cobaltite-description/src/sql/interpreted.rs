@@ -742,9 +742,10 @@ impl Program {
             None => String::from_utf8(c.0.clone()).map_err(|e| database::Failed::Refused(format!("not supported: a text for the interpreter of PL/SQL which is not UTF-8: {e}"))),
             // Strictly: `decode` reads a code of JA16SJIS or JA16EUC which is no character as
             // U+FFFD, as Oracle does, which no host variable of the program has sent; such bytes
-            // are refused, as `Executing::chars` records them before (T0249).
+            // are refused, as `Executing::chars` records them before (T0249). In the other sets
+            // U+FFFD is a character of its own bytes, such as X'EFBFBD' of AL32UTF8 (T0288 review).
             Some(set) => match set.decode(&c.0) {
-                Ok(text) if !text.contains('\u{FFFD}') => Ok(text),
+                Ok(text) if !(set.replaces_no_character() && text.contains('\u{FFFD}')) => Ok(text),
                 Ok(_) => Err(database::Failed::Refused(format!(
                     "not supported: a text for the interpreter of PL/SQL which is not of the character set of NLS_LANG: it has bytes which are no character of it, in X'{}'",
                     super::nls::hex(&c.0)
@@ -1151,6 +1152,9 @@ mod tests {
         let program = Program(Some(Charset::ShiftJis { tilde: false }));
         assert!(matches!(program.inward(&Chars(vec![0x85])), Err(database::Failed::Refused(m)) if m.contains("X'85'")));
         assert_eq!(program.inward(&sjis("\u{3042}")).ok(), Some(Chars::utf8("\u{3042}")));
+        // U+FFFD of its own bytes X'EFBFBD' in AL32UTF8 is a character, and passes.
+        let utf8 = Program(Some(Charset::Al32Utf8));
+        assert_eq!(utf8.text(&Chars(vec![0x41, 0xEF, 0xBF, 0xBD])).ok().as_deref(), Some("A\u{FFFD}"));
         let mut db = Interpreted::new(None, 23).with_client(Some(Charset::UsAscii));
         let mut binds = [database::Bind { value: None, kind: BindKind::Text }];
         let e = db.execute(&Chars::utf8("BEGIN :1 := UNISTR('\\00E9'); END;"), &mut binds).unwrap_err();

@@ -2662,6 +2662,27 @@ ODPI-C 可以原样传递宿主变量的字节：连接以 NLS_LANG 的字符集
 - JDBC Developer's Guide 19，4.4.3 “Class oracle.sql.CHAR”（GUID-CFA6BCB6）：“All Oracle JDBC drivers handle all character data in the Java UCS2 character set. Using the oracle.sql.CHAR does not prevent conversions between the database character set and UCS2 character set”；GUID-98B72A83：“oracle.sql.CHAR is not an exact representation of the data in Oracle format. oracle.sql.CHAR is constructed from java.lang.String”。第 19 章 “Globalization Support”：NLS_LANG “has no effect”。因此 JDBC 拿不到 CHAR 数据在数据库中的字节；只有转换为 RAW 的 SQL（UTL_RAW）可以，但那会改变语句。
 - 测试用的 JA16SJIS 数据库：gvenzl/oracle-free（`tools/oracle-db.sh` 使用的镜像）的数据库是预先建好的，没有设置字符集的选项（其 README 中没有）。oracle/docker-images 的 `OracleDatabase/SingleInstance/dockerfiles/23.26.0/Containerfile.free` 从 download.oracle.com 的 RPM 构建 Oracle Free，其 `createDB.sh` 在 `oracle-free-26ai configure` 建库之前把 `ORACLE_CHARACTERSET`（默认 AL32UTF8）写入 `oracle-free-26ai.conf` 的 `CHARSET`。因此首次启动该镜像时加 `-e ORACLE_CHARACTERSET=JA16SJIS` 即可得到 JA16SJIS 数据库。2026-12-23（T0253）已试过：`tools/oracle-db.sh` 在 `COBALTITE_ORACLE_CHARSET=JA16SJIS` 时用提交 e8be1c6e0738 和 RPM 23.26.4（`--build-arg INSTALL_FILE_1`）构建镜像，NLS_DATABASE_PARAMETERS 中的 NLS_CHARACTERSET 是 JA16SJIS；tests/oracle-sjis 对它运行。
 
+<a id="plane16-ja16sjis"></a>
+
+## Pro\*COBOL：JA16SJIS 没有的字符（T0289，2026-12-23）
+
+Oracle 把 JA16SJIS 没有的字符（包括私用平面 15 和 16 的字符）转换为替代字符 X'8148'。Cobaltite 的表也这样做，因此不再为这些平面保留拒绝。
+
+- 先查阅：Database Globalization Support Guide 19 和 23 没有给出 JA16SJIS 的对应表（Table A-4 只列出字符集名），也没有说明补充字符如何转换到它。
+- 在 Oracle AI Database 26ai Free 23.26.4（gvenzl/oracle-free:23-slim，AL32UTF8，NCHAR 为 AL16UTF16）上实测，2026-12-23：
+
+| 字符 | `UTL_I18N.STRING_TO_RAW(UNISTR(..), 'JA16SJIS')` | `CONVERT(TO_CHAR(..), 'JA16SJIS', 'AL32UTF8')` |
+| --- | --- | --- |
+| U+100041（平面 16） | 8148 | 81,48 |
+| U+F0000（平面 15） | 8148 | |
+| U+1F600（表情符号） | 8148 | |
+| U+0E01（泰文，BMP） | 8148 | |
+| U+3042（对照） | 82A0 | |
+| U+E000（BMP 私用区） | F040 | |
+
+- 平面 16 字符的 `TO_CHAR` 也得到 X'8148'，所以从 AL16UTF16 经数据库字符集的转换结果相同。
+- 测试：`characters_which_ja16sjis_does_not_have_are_x8148_guid_372a5104`（sql/oracle.rs）通过 JA16SJIS 的连接重复这一测量，并与 Cobaltite 的表比较。
+
 <a id="two-code-characters"></a>
 
 ## Micro Focus 和 IBM：名字、REPLACING 和字面量中有两个编码的同一字符（T0281，2026-12-23）

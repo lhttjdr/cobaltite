@@ -463,7 +463,7 @@ pub unsafe extern "C" fn cbl_oracle_call(ctx: *mut Ctx, name: *const u8, len: u6
                 ctx.fail("CALL \"SQLGLM\": argument is not PIC X");
             }
             // In bytes of the character set of NLS_LANG, as SQLERRMC (`sql::message_start_in`).
-            let made = ctx.described.as_ref().map(|d| sql::message_start_in(&d.description, &message, limit, d.sql.carries_bytes()));
+            let made = ctx.described.as_ref().map(|d| sql::message_start_in(&d.description, &message, d.sql.last_message_chars.as_ref(), limit));
             let bytes = match made {
                 Some(Ok(bytes)) => bytes,
                 Some(Err(text)) => ctx.fail(&text),

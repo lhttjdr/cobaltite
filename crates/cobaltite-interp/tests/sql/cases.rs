@@ -4315,6 +4315,19 @@ fn var_rowid_of_pro_cobol() {
     assert_eq!((out, result), ("+0000000000\n".to_string(), Ok(0)));
 }
 
+/// Pro*COBOL: the text of a ROWID which a host variable of EXEC SQL VAR ... IS ROWID holds is
+/// ASCII (G 10.2, 4-7; SQL Language Reference 23, "ROWID Pseudocolumn"): a byte which is not is
+/// refused, named (T0288 review).
+#[test]
+fn var_rowid_of_pro_cobol_is_ascii_4_7() {
+    let decl = "01 RID PIC X(30). EXEC SQL VAR RID IS ROWID END-EXEC.";
+    let procedure = "MOVE X'41428241' TO RID. EXEC SQL UPDATE T SET V = 'X' WHERE ROWID = :RID END-EXEC. DISPLAY SQLCODE.";
+    let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{decl}\nPROCEDURE DIVISION.\n{procedure}");
+    let (_, result, _) = outcome_for("other-sql = { sqlcode = 0 }\n", &source, true);
+    let e = format!("{result:?}");
+    assert!(e.contains("not supported: RID of ROWID has the bytes X'41428241"), "{e}");
+}
+
 /// Pro*COBOL: a block of PL/SQL of dynamic SQL Method 2 takes its host variables in USING, and
 /// gives its output host variables back through them (G 9-22).
 #[test]

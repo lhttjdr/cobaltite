@@ -40,7 +40,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         };
         match db.lob(op) {
             Ok(done) => Ok(Ok(done)),
-            Err(Failed::Database { code, message }) => Ok(Err(Ending { code: -code, state: Some(state_of_ora(code).into()), message: Some(texts.message(&message)), ..Ending::default() })),
+            Err(Failed::Database { code, message }) => Ok(Err(Ending {
+                code: -code,
+                state: Some(state_of_ora(code).into()),
+                message: Some(texts.message(&message)),
+                // As bytes only from a connection in the set of NLS_LANG (see `Back` of to_database.rs).
+                message_chars: self.exact().then_some(message),
+                ..Ending::default()
+            })),
             Err(Failed::Refused(why)) => wrong(format!("not supported with a database yet: {why}: {}", short(&s.text))),
         }
     }
@@ -195,10 +202,18 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let n = b.len().min(room);
                 (b[..n].to_vec(), n as u64)
             }
+            // A CLOB as the bytes of the client, as they are, each code a character (12.2, 4-33).
+            LobData::Chars(c) if self.exact() => {
+                let (n, codes) = crate::sql::nls::fitting(Texts::of(self.description).0, &c.0, room);
+                (c.0[..n].to_vec(), codes as u64)
+            }
+            // That of a connection which does not carry the bytes of NLS_LANG as its characters, as
+            // an NCLOB: UTF-8 without NLS_LANG or with one which is not supported, where one which
+            // is not ASCII is refused (`host_bytes`), or the set of NLS_LANG, in which the
+            // interpreter of PL/SQL gives its texts (see `Texts::received`).
             LobData::Chars(_) | LobData::National(_) => {
-                // A CLOB as characters still (T0271), as an NCLOB.
                 let t = match data {
-                    LobData::Chars(c) => Texts::of(self.description).got(&c).or_else(|why| wrong(format!("not supported with a database yet: {why}: {}", short(&s.text))))?,
+                    LobData::Chars(c) => Texts::of(self.description).received(&c).or_else(|why| wrong(format!("{why}: {}", short(&s.text))))?,
                     LobData::National(t) => t,
                     LobData::Bytes(_) => unreachable!("a text"),
                 };
