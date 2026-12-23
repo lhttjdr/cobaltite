@@ -123,7 +123,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 - クラスのファクトリ、オブジェクト、クラス オブジェクト（Micro Focus の `CLASS-OBJECT`、Object COBOL 4.1 の lrooxt 17.4）は `FACTORY`、`OBJECT`、`CLASS-OBJECT`。Micro Focus のインデクサーは `INDEXER`。何も名前を与えないプログラムは種類で名付ける（`PROGRAM`、`METHOD`、`PROPERTY`、`ITERATOR`）ので、`/` で終わる ID はない。
 - メソッドは名前とシグネチャ：USING のパラメーターの型をそれぞれ `[V:|O:]<picture>[:<usage>][[n]]`（BY VALUE、BY OUTPUT。集団項目は `G<バイト数>`）と書く。例：`show(V:S9(9):BINARY,V:X)`。RETURNING は含まない。Enterprise COBOL のシグネチャと同じである（6.4 Language Reference、"Method signature" p. 111、"Method overloading" p. 112）。そのため、オーバーロードを追加、削除、移動しても他の ID は変わらない。
 - リテラルで書いたメソッド名は大文字小文字をそのまま保つ。Enterprise COBOL は「大文字小文字を区別して」処理する（p. 111）。Micro Focus が呼び出すメソッド名を小文字にするのは OOCTRL(+F) のときだけで、Java のためである（HRLHLHOOXT01）。
-- 名前の中の `%`、`/`、`~`、`,` は `%25`、`%2F`、`%7E`、`%2C` と書く。
+- 名前の中の `%`、`/`、`~`、`,`、`@` は `%25`、`%2F`、`%7E`、`%2C`、`%40` と書く。そのため `@<unit>` の `@` が名前の一部になることはない：リテラルの `PROGRAM-ID. "P@X.CBL".` は `P%40X.CBL` で、単位 `X.CBL` の `P` ではない。
 - 1 つのソース ファイルの中で、同じプログラムの中または最上位で前と同じ名前のプログラムは `NAME~n`（その名前の n 番目、2 から）。これは PROGRAM-ID が同じ最上位のプログラム 2 本か、シグネチャが同じメソッド 2 つ（Enterprise COBOL は受け付けない、p. 112）のときだけ起きる。
 - 1 つのプロジェクトの 2 つのファイルで PROGRAM-ID が同じ 2 本のプログラムには、次のように `@<unit>` を付ける。
 
@@ -518,7 +518,7 @@ schema には `Definitions`、`DEFINES_INTO`、`REACHES` の型とその索引�
 - ほかの単位のプログラムへの links はない：ほかの単位のプログラムを呼ぶ `CALL` は文としてだけ残り、`CALLS` の辺、`PASSES` の辺、呼び先プログラムの頂点はここにはない（それらは `summary` や `control` のグラフにある）。そのための `found: false` の `Program` は作らず、ここでは文に `not_found` もない。
 - `manifest.json` はその 1 単位だけの下層のマニフェストで、`"program": "<NAME>"`（大文字の PROGRAM-ID）を持つ。`links.jsonl`、`shared.jsonl`、`schema.sql` は下層と同じで、その単位に対するものである。
 
-`PROGRAM-ID` とその名前を含むファイルだけを構文解析するので、ドリルダウンは 1 単位だけを解析する。どの単位にもない名前、複数の単位にある名前はエラーであり、`--program` を `--base` や `--level control|summary` と一緒に使うのもエラーである。複数の単位にある名前のエラーは、その単位を挙げる。`--program NAME@<unit>` はその単位のプログラムを選び、id は [プログラムの名前](#プログラムの名前) のとおりである。その単位のほかのプログラムの `@<unit>` は、構文解析したファイル（`PROGRAM-ID` とその名前を含むファイル）の間で決まる。
+`PROGRAM-ID` とその名前を含むファイルだけを解析するので、ドリルダウンは 1 単位だけのグラフを作る。どの単位にもない名前、複数の単位にある名前はエラーであり、`--program` を `--base` や `--level control|summary` と一緒に使うのもエラーである。複数の単位にある名前のエラーは、その単位を挙げる。`--program NAME@<unit>` はその単位のプログラムを選び、id は [プログラムの名前](#プログラムの名前) のとおりである。ドリルダウンの id は全量のグラフと同じである：その単位の各プログラムの `@<unit>` を決めるため、ほかのプログラムファイルもプログラム名を得るために構文解析する（グラフは作らない）。大きなプロジェクトのドリルダウンはその分の時間がかかる。下の表はこれより前に測ったものである。
 
 `proj100`（100 本、[圧縮と速度](#圧縮と速度)）では：
 

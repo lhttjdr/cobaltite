@@ -49,8 +49,8 @@ pub fn program_ids(model: &Model) -> Vec<String> {
 ///   which a program invokes to lower case only with OOCTRL(+F), for Java (HRLHLHOOXT01).
 /// - A program for which none of this gives a name is named by its kind, `PROGRAM`, `METHOD`,
 ///   `PROPERTY` or `ITERATOR`, so that no id ends with `/`.
-/// - `%`, `/`, `~` and `,` in a name are written `%25`, `%2F`, `%7E` and `%2C`: `/` parts the names,
-///   `~` comes before the number of a repeated name and `,` parts the parameters of a signature.
+/// - `%`, `/`, `~`, `,` and `@` in a name are written `%25`, `%2F`, `%7E`, `%2C` and `%40`: `/` parts the names,
+///   `~` comes before the number of a repeated name and `,` parts the parameters of a signature, `@` comes before the unit of a program whose PROGRAM-ID another file has.
 pub(crate) fn own_name(p: &Program) -> String {
     let node = &p.node;
     if node.is_node_named("methodDefinition") {
@@ -94,7 +94,7 @@ fn unquoted(text: &str) -> String {
 }
 
 fn escaped(name: &str) -> String {
-    name.replace('%', "%25").replace('/', "%2F").replace('~', "%7E").replace(',', "%2C")
+    name.replace('%', "%25").replace('/', "%2F").replace('~', "%7E").replace(',', "%2C").replace('@', "%40")
 }
 
 /// The parameters of the USING phrase of a method's header, each as `[V:|O:]<type>` (BY VALUE, BY

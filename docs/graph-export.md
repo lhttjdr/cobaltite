@@ -182,7 +182,9 @@ as follows. Coverage of `run` uses the same names ([coverage.md](coverage.md#the
 - A method name written as a literal keeps its case. Enterprise COBOL processes it "in a
   case-sensitive manner" (p. 111); Micro Focus folds invoked names to lower case only with
   OOCTRL(+F), for Java (HRLHLHOOXT01).
-- `%`, `/`, `~` and `,` in a name are written `%25`, `%2F`, `%7E` and `%2C`.
+- `%`, `/`, `~`, `,` and `@` in a name are written `%25`, `%2F`, `%7E`, `%2C` and `%40`, so that
+  the `@` of `@<unit>` is never part of a name: a literal `PROGRAM-ID. "P@X.CBL".` is `P%40X.CBL`,
+  not `P` of the unit `X.CBL`.
 - In one source file, a second program with the same name in the same program, or at the top, is
   `NAME~n`, the n-th of that name, from 2. This happens only with two top-level programs with one
   PROGRAM-ID, or two methods with one signature, which Enterprise COBOL does not accept (p. 112).
@@ -798,11 +800,13 @@ now opens one program. `<name>` is its PROGRAM-ID, in any case; a nested program
   PROGRAM-ID in upper case); `links.jsonl`, `shared.jsonl` and `schema.sql` are those of a base
   layer, for the unit.
 
-Only files which hold `PROGRAM-ID` and the name are parsed, so a drill parses one unit; a name which
+Only files which hold `PROGRAM-ID` and the name are analyzed, so a drill makes the graph of one unit; a name which
 no unit has, or which more than one unit has, is an error, as is `--program` with `--base` or with
 `--level control|summary`. The error for a name in more than one unit names the units; `--program
-NAME@<unit>` takes the program of that unit, with the ids of [Names of programs](#names-of-programs). The `@<unit>` of the other
-programs of the unit is decided among the files parsed, those which hold `PROGRAM-ID` and the name.
+NAME@<unit>` takes the program of that unit, with the ids of [Names of programs](#names-of-programs). The ids of a drill are
+those of the full graph: to decide the `@<unit>` of every program of the unit, the other program
+files are parsed for the names of their programs too (not for their graph), which a drill of a large
+project pays for; the table below was measured before this.
 
 On `proj100` (100 programs, [Compression and speed](#compression-and-speed)):
 

@@ -1847,9 +1847,9 @@ fn coverage_ids_of_a_duplicate_id() {
     std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"dup\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\n").unwrap();
     let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    DISPLAY \"P\".\n    CALL \"Q\".\n    STOP RUN.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. Q.\nPROCEDURE DIVISION.\nMAIN-PARA.\n    DISPLAY \"Q\".\n    GOBACK.\nEND PROGRAM Q.\nEND PROGRAM P.\n";
     std::fs::write(root.join("src/p.cbl"), program).unwrap();
-    let coverage = |root: &Path| -> serde_json::Value {
+    let coverage_of = |root: &Path, file: &str| -> serde_json::Value {
         let _ = std::fs::remove_file(root.join("cov.json"));
-        let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(root).args(["run", "--project", ".", "--coverage=cov.json", "src/p.cbl"]).output().unwrap();
+        let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(root).args(["run", "--project", ".", "--coverage=cov.json", file]).output().unwrap();
         assert_eq!(run.status.code(), Some(0), "{}", String::from_utf8_lossy(&run.stderr));
         let v = serde_json::from_str(&std::fs::read_to_string(root.join("cov.json")).unwrap()).unwrap();
         std::fs::remove_file(root.join("cov.json")).unwrap();
@@ -1873,6 +1873,7 @@ fn coverage_ids_of_a_duplicate_id() {
         let _ = std::fs::remove_dir_all(&out);
         ids
     };
+    let coverage = |root: &Path| coverage_of(root, "src/p.cbl");
     let alone = ids_of(&coverage(&root));
     for id in ["program:P", "program:P/Q", "statement:P//#1", "paragraph:P/Q//MAIN-PARA", "statement:P/Q//MAIN-PARA#1"] {
         assert!(alone.iter().any(|i| i == id), "{id} in {alone:?}");
@@ -1884,7 +1885,133 @@ fn coverage_ids_of_a_duplicate_id() {
     for id in ["program:P@src/p.cbl", "program:P@src/p.cbl/Q", "statement:P@src/p.cbl//#1", "statement:P@src/p.cbl/Q//MAIN-PARA#1"] {
         assert!(both.iter().any(|i| i == id), "{id} in {both:?}");
     }
+    // The same ids when the command line names the file through `..`, or (on UNIX) through a
+    // symbolic link to the project: the file is found by its canonical path.
+    assert_eq!(ids_of(&coverage_of(&root, "src/../src/p.cbl")), both);
+    #[cfg(unix)]
+    {
+        let link = outside(&root, "link");
+        let _ = std::fs::remove_file(&link);
+        std::os::unix::fs::symlink(&root, &link).unwrap();
+        let via = link.join("src/p.cbl");
+        assert_eq!(ids_of(&coverage_of(&root, via.to_str().unwrap())), both);
+        let _ = std::fs::remove_file(&link);
+    }
     let graph = graph_ids(&root);
     assert!(both.iter().all(|i| graph.contains(i)), "{both:?} in {graph:?}");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A project of its own in a temporary folder, free format, with these files under `src`.
+fn project_of(test: &str, files: &[(&str, &str)]) -> PathBuf {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-{test}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\n").unwrap();
+    for (name, text) in files {
+        std::fs::write(root.join("src").join(name), text).unwrap();
+    }
+    root
+}
+
+/// `--program PAY` of `x.cbl`, which also has `UTIL`, which `y.cbl` has too: the drill writes
+/// `program:UTIL@src/x.cbl`, as the full graph does, though it makes the graph of `x.cbl` alone
+/// (docs/graph-export.md, "Drill down to one program").
+#[test]
+fn program_drill_ids_are_those_of_the_full_graph() {
+    let util = "IDENTIFICATION DIVISION.\nPROGRAM-ID. UTIL.\nPROCEDURE DIVISION.\n    GOBACK.\nEND PROGRAM UTIL.\n";
+    let x = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. PAY.\nPROCEDURE DIVISION.\n    CALL \"UTIL\".\n    GOBACK.\nEND PROGRAM PAY.\n{util}");
+    let root = project_of("drill-full", &[("x.cbl", &x), ("y.cbl", util)]);
+    let (full, drill) = (outside(&root, "full"), outside(&root, "drill"));
+    analyze(&root, &full);
+    analyze_with(&root, &drill, &["--program", "pay"]);
+    let (fm, dm) = (manifest_of(&full), manifest_of(&drill));
+    assert_eq!(dm["analyzed"], serde_json::json!(["src/x.cbl"]));
+    assert_eq!(fm["units"]["src/x.cbl"]["programs"], serde_json::json!(["program:PAY", "program:UTIL@src/x.cbl"]));
+    assert_eq!(dm["units"]["src/x.cbl"]["programs"], fm["units"]["src/x.cbl"]["programs"]);
+    assert_eq!(dm["units"]["src/x.cbl"]["key"], fm["units"]["src/x.cbl"]["key"]);
+    assert_eq!(std::fs::read(drill.join("units/src/x.cbl.cgu.gz")).unwrap(), std::fs::read(full.join("units/src/x.cbl.cgu.gz")).unwrap());
+    for dir in [&root, &full, &drill] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// `@` in a name is `%40` (docs/graph-export.md, "Names of programs"): a literal PROGRAM-ID
+/// "P@X.CBL" cannot be taken for `P` of a unit `X.CBL`, which a project with a second `P` in
+/// `X.CBL` would write as `P@X.CBL`.
+#[test]
+fn at_in_a_name_is_escaped() {
+    let p = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    GOBACK.\n";
+    let root = project_of("at-escaped", &[("a.cbl", "IDENTIFICATION DIVISION.\nPROGRAM-ID. \"P@X.CBL\".\nPROCEDURE DIVISION.\n    GOBACK.\n"), ("p.cbl", p), ("x.cbl", p)]);
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let m = manifest_of(&out);
+    assert_eq!(m["units"]["src/a.cbl"]["programs"], serde_json::json!(["program:P%40X.CBL"]));
+    assert_eq!(m["units"]["src/p.cbl"]["programs"], serde_json::json!(["program:P@src/p.cbl"]));
+    assert_eq!(m["units"]["src/x.cbl"]["programs"], serde_json::json!(["program:P@src/x.cbl"]));
+    for dir in [&root, &out] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// A CALL of an ENTRY name which two programs have goes to both, each `ambiguous: true`, with the
+/// PASSES of each (docs/graph-export.md, "Between programs"); a CALL of a name which one program
+/// enters is not ambiguous.
+#[test]
+fn call_of_an_entry_of_two_programs_is_ambiguous() {
+    let callee = |name: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L-X PIC X(4).\nPROCEDURE DIVISION.\n    GOBACK.\nENTRY \"ENT\" USING L-X.\n    DISPLAY L-X.\n    GOBACK.\n");
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W-X PIC X(4).\nPROCEDURE DIVISION.\n    CALL \"ENT\" USING W-X.\n    CALL \"E1\".\n    STOP RUN.\n";
+    let root = project_of("entry-ambiguous", &[("main.cbl", main), ("e1.cbl", &callee("E1")), ("e2.cbl", &callee("E2"))]);
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let graph = json_lines(&out.join("graph.ndjson"));
+    let calls = |from: &str| -> Vec<(String, serde_json::Value)> {
+        let mut v: Vec<(String, serde_json::Value)> = graph
+            .iter()
+            .filter(|v| v["label"] == "CALLS" && v["start"]["id"] == from)
+            .map(|v| (v["end"]["id"].as_str().unwrap().to_string(), v["properties"].get("ambiguous").cloned().unwrap_or(serde_json::Value::Null)))
+            .collect();
+        v.sort_by(|a, b| a.0.cmp(&b.0));
+        v
+    };
+    assert_eq!(calls("statement:MAIN//#1"), vec![("program:E1".to_string(), serde_json::json!(true)), ("program:E2".to_string(), serde_json::json!(true))]);
+    assert_eq!(calls("statement:MAIN//#2"), vec![("program:E1".to_string(), serde_json::Value::Null)]);
+    let passes: Vec<&str> = graph.iter().filter(|v| v["label"] == "PASSES" && v["start"]["id"] == "data:MAIN/W-X").map(|v| v["end"]["id"].as_str().unwrap()).collect();
+    assert!(passes.contains(&"data:E1/L-X") && passes.contains(&"data:E2/L-X"), "{passes:?}");
+    for dir in [&root, &out] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// Coverage of a file with two top-level programs of one PROGRAM-ID has `P` and `P~2`, the ids of
+/// the graph (docs/graph-export.md, "Names of programs"); with a third `P` in another file, `P@<unit>`
+/// and `P~2`.
+#[test]
+fn coverage_ids_with_a_repeated_name_in_one_file() {
+    let two = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    DISPLAY \"P1\".\n    STOP RUN.\nEND PROGRAM P.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    DISPLAY \"P2\".\n    GOBACK.\nEND PROGRAM P.\n";
+    let root = project_of("cov-repeated", &[("p.cbl", two)]);
+    let ids = |root: &Path| -> (Vec<String>, std::collections::BTreeSet<String>) {
+        let _ = std::fs::remove_file(root.join("cov.json"));
+        let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(root).args(["run", "--project", ".", "--coverage=cov.json", "src/p.cbl"]).output().unwrap();
+        assert_eq!(run.status.code(), Some(0), "{}", String::from_utf8_lossy(&run.stderr));
+        let cov: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(root.join("cov.json")).unwrap()).unwrap();
+        std::fs::remove_file(root.join("cov.json")).unwrap();
+        let mut programs = Vec::new();
+        let mut all = Vec::new();
+        for p in cov["programs"].as_array().unwrap() {
+            programs.push(p["id"].as_str().unwrap().to_string());
+            all.push(p["id"].as_str().unwrap().to_string());
+            all.extend(p["statements"].as_array().unwrap().iter().map(|s| s["id"].as_str().unwrap().to_string()));
+        }
+        let out = outside(root, "out");
+        analyze(root, &out);
+        let graph: std::collections::BTreeSet<String> = json_lines(&out.join("graph.ndjson")).iter().filter(|v| v["type"] == "node").map(line_id).collect();
+        let _ = std::fs::remove_dir_all(&out);
+        assert!(all.iter().all(|i| graph.contains(i)), "{all:?} in {graph:?}");
+        (programs, graph)
+    };
+    assert_eq!(ids(&root).0, vec!["program:P", "program:P~2"]);
+    std::fs::write(root.join("src/q.cbl"), "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    GOBACK.\n").unwrap();
+    assert_eq!(ids(&root).0, vec!["program:P@src/p.cbl", "program:P~2"]);
     let _ = std::fs::remove_dir_all(&root);
 }

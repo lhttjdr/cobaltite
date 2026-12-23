@@ -123,7 +123,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - 类的工厂、对象和类对象（Micro Focus 的 `CLASS-OBJECT`，Object COBOL 4.1 lrooxt 的 17.4）为 `FACTORY`、`OBJECT` 和 `CLASS-OBJECT`；Micro Focus 的索引器为 `INDEXER`。什么也没给出名字的程序按其种类命名（`PROGRAM`、`METHOD`、`PROPERTY`、`ITERATOR`），所以没有 ID 以 `/` 结尾。
 - 方法为名字加签名：USING 参数的类型，每个写作 `[V:|O:]<picture>[:<usage>][[n]]`（BY VALUE、BY OUTPUT；组项为 `G<字节数>`），如 `show(V:S9(9):BINARY,V:X)`。RETURNING 不在其中，与 Enterprise COBOL 的签名相同（6.4 Language Reference，"Method signature" 第 111 页，"Method overloading" 第 112 页）。所以增加、删除或移动一个重载不会改变其他 ID。
 - 用字面量写的方法名保留大小写。Enterprise COBOL "以区分大小写的方式" 处理它（第 111 页）；Micro Focus 只在 OOCTRL(+F) 时把调用的方法名转成小写，为了 Java（HRLHLHOOXT01）。
-- 名字里的 `%`、`/`、`~` 和 `,` 写作 `%25`、`%2F`、`%7E` 和 `%2C`。
+- 名字里的 `%`、`/`、`~`、`,` 和 `@` 写作 `%25`、`%2F`、`%7E`、`%2C` 和 `%40`，所以 `@<unit>` 的 `@` 不会出现在名字里：字面量 `PROGRAM-ID. "P@X.CBL".` 是 `P%40X.CBL`，而不是单元 `X.CBL` 里的 `P`。
 - 在同一个源文件里，同一程序内或顶层与前面同名的程序为 `NAME~n`，即该名字的第 n 个，从 2 起。只有两个 PROGRAM-ID 相同的顶层程序，或两个签名相同的方法（Enterprise COBOL 不接受，第 112 页）才会这样。
 - 在一个项目的两个文件里，PROGRAM-ID 相同的两个程序加 `@<unit>`，如下。
 
@@ -518,7 +518,7 @@ schema 仍保留 `Definitions`、`DEFINES_INTO` 和 `REACHES` 类型及其索引
 - 不包含到其他单元程序的 links：调用其他单元程序的 `CALL` 在图中保留它的语句，但它的 `CALLS` 边、`PASSES` 边和对方程序的顶点不在这里（它们在 `summary` 或 `control` 图里）；不为它们生成 `found: false` 的 `Program`，这里的语句也没有 `not_found`；
 - `manifest.json` 是一个只有该单元的底层清单，带 `"program": "<NAME>"`（大写的 PROGRAM-ID）；`links.jsonl`、`shared.jsonl`、`schema.sql` 与底层相同，只是针对该单元。
 
-只解析含有 `PROGRAM-ID` 和该名字的文件，所以一次下钻只解析一个单元；没有单元有这个程序、或不止一个单元有，都会报错；`--program` 不能与 `--base` 或 `--level control|summary` 同用。名字在不止一个单元里时，报错信息列出这些单元；`--program NAME@<unit>` 选那个单元的程序，id 按 [程序的名字](#程序的名字)。该单元其他程序的 `@<unit>` 在解析过的文件（含有 `PROGRAM-ID` 和该名字的文件）之间决定。
+只分析含有 `PROGRAM-ID` 和该名字的文件，所以一次下钻只生成一个单元的图；没有单元有这个程序、或不止一个单元有，都会报错；`--program` 不能与 `--base` 或 `--level control|summary` 同用。名字在不止一个单元里时，报错信息列出这些单元；`--program NAME@<unit>` 选那个单元的程序，id 按 [程序的名字](#程序的名字)。下钻的 id 与全量图相同：为决定该单元每个程序的 `@<unit>`，其他程序文件也会解析以取得其程序名（不生成它们的图），大项目的下钻要为此花时间；下表是在此之前测的。
 
 在 `proj100` 上（100 个程序，[压缩与速度](#压缩与速度)）：
 

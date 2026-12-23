@@ -46,7 +46,8 @@ fn file_of(p: &Position, file: &Path) -> String {
 /// another file of the project has too. Empty without a project.
 #[derive(Default, Debug)]
 pub struct SharedIds {
-    root: std::path::PathBuf,
+    /// The program files of the project, by their canonical paths, with their units.
+    files: std::collections::BTreeMap<std::path::PathBuf, String>,
     by_unit: std::collections::BTreeMap<String, Vec<String>>,
 }
 
@@ -54,19 +55,20 @@ impl SharedIds {
     /// Those of the project in `folder`: every program file of it is parsed for the names of its
     /// programs, as `analyze` does.
     pub fn of_project(folder: &Path) -> Result<SharedIds, String> {
-        let (root, by_unit) = crate::analyze::project_shared_names(folder)?;
-        Ok(SharedIds { root, by_unit })
+        let (files, by_unit) = crate::analyze::project_shared_names(folder)?;
+        Ok(SharedIds { files, by_unit })
     }
 
     /// The unit of a source file, and the ids of its programs which have `@<unit>`
-    /// ([`cobaltite_graph::program_ids_in`]).
+    /// ([`cobaltite_graph::program_ids_in`]). The file is found by its canonical path, as the
+    /// command line may name it through `..`, a symbolic link or another case; a file which is no
+    /// program file of the project is no unit of `analyze` either, and has no `@<unit>`.
     pub fn of_file(&self, file: &Path) -> (String, &[String]) {
-        if self.by_unit.is_empty() {
+        let Some(unit) = std::fs::canonicalize(file).ok().and_then(|p| self.files.get(&p)) else {
             return (String::new(), &[]);
-        }
-        let unit = crate::analyze::relative(&self.root, file);
-        let shared = self.by_unit.get(&unit).map_or(&[][..], Vec::as_slice);
-        (unit, shared)
+        };
+        let shared = self.by_unit.get(unit).map_or(&[][..], Vec::as_slice);
+        (unit.clone(), shared)
     }
 }
 

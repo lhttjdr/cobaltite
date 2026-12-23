@@ -993,18 +993,15 @@ fn schema_sql() -> String {
     s
 }
 
-/// The root of the project in `folder`, and for each of its units the ids of its programs in no
-/// other one which another unit has too ([`shared_of`]), as `analyze` finds them: each program file
-/// is parsed for the names of its programs ([`cobaltite_graph::top_program_ids`]). A file which
-/// cannot be parsed has no programs, as in `analyze`. For the ids of `run --coverage`.
-pub(crate) fn project_shared_names(folder: &Path) -> Result<(PathBuf, BTreeMap<String, Vec<String>>), String> {
-    let workspace = Workspace::open(folder).map_err(|e| e.to_string())?;
-    let root = workspace.project().root().to_path_buf();
-    let entries = job_entries(&workspace, &root);
-    let grammars = shared_grammars(&entries)?;
+/// For each unit of `entries`, the ids of its programs in no other one which another unit has too
+/// ([`shared_of`]), as `analyze` finds them: each program file is parsed for the names of its
+/// programs ([`cobaltite_graph::top_program_ids`]), not for its graph. A file which cannot be parsed
+/// has no programs, as in `analyze`.
+fn shared_names_of(entries: &[(String, IndexJob)], threads: Option<usize>) -> Result<BTreeMap<String, Vec<String>>, String> {
+    let grammars = shared_grammars(entries)?;
     let n = entries.len();
     let mut tops: Vec<Vec<String>> = vec![Vec::new(); n];
-    let workers = std::thread::available_parallelism().map_or(1, |n| n.get()).min(n).max(1);
+    let workers = threads.unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get())).min(n).max(1);
     let stopped = on_threads(
         workers,
         n,
@@ -1030,8 +1027,23 @@ pub(crate) fn project_shared_names(folder: &Path) -> Result<(PathBuf, BTreeMap<S
     if stopped.is_some() {
         return Err("the threads could not start".into());
     }
-    let names = cobaltite_graph::shared_names(entries.iter().zip(&tops).map(|((u, _), t)| (u.as_str(), t.as_slice())));
-    Ok((root, names))
+    Ok(cobaltite_graph::shared_names(entries.iter().zip(&tops).map(|((u, _), t)| (u.as_str(), t.as_slice()))))
+}
+
+/// The program files of the project in `folder`, each by its canonical path (symbolic links,
+/// `.` and `..` resolved; on Windows the case of the file system), with its unit, and the
+/// [`shared_names_of`] its units. For the ids of `run --coverage`, which must be those of `analyze`.
+pub(crate) fn project_shared_names(folder: &Path) -> Result<(BTreeMap<PathBuf, String>, BTreeMap<String, Vec<String>>), String> {
+    let workspace = Workspace::open(folder).map_err(|e| e.to_string())?;
+    let root = workspace.project().root().to_path_buf();
+    let entries = job_entries(&workspace, &root);
+    let names = shared_names_of(&entries, None)?;
+    let mut files = BTreeMap::new();
+    for (unit, job) in &entries {
+        let path = std::fs::canonicalize(&job.file).map_err(|e| format!("{}: {e}", job.file))?;
+        files.insert(path, unit.clone());
+    }
+    Ok((files, names))
 }
 
 fn job_entries(workspace: &Workspace, root: &Path) -> Vec<(String, IndexJob)> {
@@ -1069,8 +1081,14 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
         }
     };
     let analyzed = analyze_indices(&entries, &indices, &ctx, &shared, threads)?;
-    // Programs of one id in more than one unit: those units again, with `@<unit>` in the ids.
-    let names = shared_of(analyzed.iter().map(|a| (a.unit.as_str(), a.programs.as_slice())));
+    // Programs of one id in more than one unit: those units again, with `@<unit>` in the ids. A
+    // drill parsed only some units; the names of all the others decide too, so that its ids are
+    // those of the full graph.
+    let names = if want.is_some() && indices.len() < entries.len() {
+        shared_names_of(&entries, threads)?
+    } else {
+        shared_of(analyzed.iter().map(|a| (a.unit.as_str(), a.programs.as_slice())))
+    };
     let analyzed = with_shared_names(analyzed, &names, &entries, &Context { shared: &names, ..ctx }, &shared, threads)?;
     let analyzed = match &want {
         None => analyzed,
