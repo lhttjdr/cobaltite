@@ -494,7 +494,7 @@ Enterprise Developer 9.0 の同じページも同じで、10.0 と 11.0 には�
 | Oracle Database（PL/SQL インタープリター用） | 19、21、23、26（`kind = "oracle:V"` と `plsql = "interpreter"`） | PL/SQL インタープリター：19 と 21 の文面は Error Help のページの 19c と 21c のタブおよび Database Error Messages 19・21 から、23 と 26 の文面は Oracle AI Database 26ai Free 23.26.4 で実測。19 では `FOR` の拡張イテレーターと限定式の `OTHERS`（21c）を拒否する（[input.md](input.md#plsql-インタープリター)、[evidence.md](evidence.md#plsql-versions)） |
 | Micro Focus Dialog System | 2；文字モードについては Net Express 3.0 のもの | 制御ブロック `DS-CNTRL.MF`、および文字モード用の `DS-CNTRL.ANS`。同じ名前の二つは別の項目を持つ。どちらを指すかはプログラム自身の中の名前、たとえば文字モード用の `DS-SYSTEM-ERROR-NO` や `DS-PANEL-NAME` で判断する。どれもなければグラフィカルな画面用のもの。`--dialog-system graphical` または `character`、および `cobaltite.toml` の `dialog-system` で指定できる。 |
 | 日立 OpenTP1 | Version 7：プログラム作成リファレンス COBOL言語編 3000-3-D55-A0（2024）とプロトコル TP1/NET/TCP/IP編 3000-3-D70-50（2024） | `CALL` インタフェース（CBLDC… プログラム、要求コードとステータスコード、XATMI と TX）、調査済み。まだ実行しない。[input.md](input.md#opentp1) を参照。XATMI と TX の登録集（版は記録していない） |
-| IBM MQ | IBM MQ 9.4.x のリファレンス：各呼び出しと MQMD、MQOD、MQPMO、MQGMO、MQCNO のページ（[evidence.md](evidence.md#ibm-mq-calls)）。C クライアント 9.4.5.1 | `cobaltite run` のモード "ibm-mq" での MQI 呼び出し：12 を行い、すべて実際のキュー・マネージャーに対してテスト。13 はページを示して拒否。コンパイルしたプログラムは `[mq]` を拒否（[communication.md](communication.md#ibm-mq-the-mode-ibm-mq)） |
+| IBM MQ | IBM MQ 9.4.x のリファレンス：各呼び出しと MQMD、MQOD、MQPMO、MQGMO、MQCNO のページ（[evidence.md](evidence.md#ibm-mq-calls)）。C クライアント 9.4.5.1 | `cobaltite run` とコンパイルしたプログラム（同じ動作）のモード "ibm-mq" での MQI 呼び出し：12 を行い、すべて実際のキュー・マネージャーに対して両方でテスト。13 はページを示して拒否。Java は `[mq]` を拒否（[communication.md](communication.md#ibm-mq-the-mode-ibm-mq)） |
 | Db2 for z/OS、Oracle Pro\*COBOL、IBM MQ | 記録していない | 登録集、およびプリコンパイラが項目をどう扱うか |
 
 ## 機能

@@ -61,6 +61,10 @@ pub enum DataArea {
     /// An EXTERNAL record: which of all.
     External(u32),
     Parameter(u32),
+    /// The memory of a program around this one: so many programs further out.
+    Outer(u32),
+    /// What a program around this one was called with: so many programs further out, and which.
+    OuterParameter(u32, u32),
     /// Somewhere which compiled programs do not have.
     Other,
 }
@@ -81,11 +85,6 @@ pub(crate) fn read(has_arguments: bool, encoding: Option<&str>) -> (Option<Descr
         let description = Description::read(&PathBuf::from(path)).unwrap_or_else(|e| wrong(&e.to_string()));
         if has_arguments {
             wrong("With COBALTITE_INPUT the arguments are in that file, so the program cannot be given any.");
-        }
-        // The calls of the MQI are made by `cobaltite run` only (communication.md, "IBM MQ: the
-        // mode \"ibm-mq\""); a compiled program would take them for calls of programs.
-        if description.mq.is_some() {
-            wrong("not supported: [mq] in the description of the input of a compiled program; the mode \"ibm-mq\" is of cobaltite run only, nothing was executed.");
         }
         let (calls, answers) = (Calls::new(&description), vec![0; description.sql.len()]);
         let taken = Taken::new(&description);
@@ -231,7 +230,7 @@ impl Ctx {
 
     /// Ends the run before the first program starts, as `cobaltite run` does when the
     /// description does not go with it: without a place.
-    fn not_given(&mut self, text: &str) -> ! {
+    pub(crate) fn not_given(&mut self, text: &str) -> ! {
         let _ = self.close_all();
         let _ = std::io::Write::flush(&mut self.out);
         eprintln!("{text}");
@@ -313,7 +312,7 @@ impl Ctx {
 
     /// Where argument `n` of the last call of program `id` which has not come back is, if it was
     /// called with it.
-    fn argument_of(&self, id: usize, n: usize) -> Option<usize> {
+    pub(crate) fn argument_of(&self, id: usize, n: usize) -> Option<usize> {
         let &(args, _, count) = self.called_with[id].last()?;
         // SAFETY: the arguments of a call which has not come back.
         (n < count as usize).then(|| unsafe { *(args as *const *const u8).add(n) } as usize)
@@ -353,7 +352,7 @@ impl Ctx {
                         _ => Err(Wrong::Text(statements::missing_parameter(name))),
                     }
                 }
-                DataArea::Other => Err(Wrong::Text(format!("not supported when compiling: {} in the description of the input, whose storage compiled programs do not have", d.name))),
+                DataArea::Outer(_) | DataArea::OuterParameter(..) | DataArea::Other => Err(Wrong::Text(format!("not supported when compiling: {} in the description of the input, whose storage compiled programs do not have", d.name))),
             }
         };
         let program = &self.meta.programs[caller].name;
@@ -372,6 +371,7 @@ pub extern "C" fn cbl_parameters(ctx: &mut Ctx) -> u64 {
     if let Err(text) = ctx.prepare_dli() {
         ctx.not_given(&text);
     }
+    ctx.prepare_mq();
     ctx.make_parameters();
     ctx.addresses = ctx.parameters.iter_mut().map(|p| p.as_mut_ptr()).collect();
     ctx.lengths = ctx.parameters.iter().map(|p| p.len() as u64).collect();

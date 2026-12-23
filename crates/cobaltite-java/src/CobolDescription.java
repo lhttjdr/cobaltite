@@ -1005,6 +1005,10 @@ final class CobolDescription {
                     self.parameters.add(parameter(t));
                 }
             }
+            // IBM MQ (docs/communication.md, "IBM MQ: the mode \"ibm-mq\""): cobaltite run and compiled programs pass the calls to
+            // the C client of IBM MQ; Java stays pure Java, without a client of its own, so it makes none.
+            case "mq" -> throw problem("mq is not taken by a program translated to Java: the calls of IBM MQ (CALL 'MQCONN' and the others) are made "
+                    + "only by cobaltite run and by compiled programs, through the C client of IBM MQ, and Java has no client of IBM MQ; nothing was executed", item);
             default -> {
                 if (NOT_OF_SQL.contains(key)) {
                     throw problem(key + " is not taken by a program translated to Java, which takes only what EXEC SQL needs of a description of the input: "

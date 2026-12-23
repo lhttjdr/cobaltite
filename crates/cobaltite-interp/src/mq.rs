@@ -32,7 +32,7 @@ impl Machine<'_> {
         if self.mq.is_none() || mq::call(name).is_none() {
             return Ok(false);
         }
-        if self.described.as_ref().is_some_and(|d| d.description.calls.iter().any(|c| c.program.eq_ignore_ascii_case(name.trim()))) {
+        if self.described.as_ref().is_some_and(|d| d.description.calls.iter().any(|c| c.program.trim().eq_ignore_ascii_case(name.trim()))) {
             return Ok(false);
         }
         self.eib_outside(name, false, arguments)?;
@@ -164,14 +164,9 @@ pub(crate) fn refused_call(programs: &[cobaltite_ir::Program], described: &[&str
             if is_program || described.iter().any(|c| c.trim().eq_ignore_ascii_case(name)) {
                 continue;
             }
-            let text = match call.refused {
-                Some(why) => format!("not supported: CALL '{}' in the mode \"ibm-mq\" ({}): {why}", call.name, call.page),
-                None if arguments.len() != call.parameters => {
-                    format!("CALL '{}' has {} arguments, but {} gives it {} parameters", call.name, arguments.len(), call.page, call.parameters)
-                }
-                None => continue,
-            };
-            return Some((i, b.end_position.clone(), text));
+            if let Some(text) = mq::refused_before(call, arguments.len()) {
+                return Some((i, b.end_position.clone(), text));
+            }
         }
     }
     None

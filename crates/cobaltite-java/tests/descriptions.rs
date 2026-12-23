@@ -260,3 +260,17 @@ fn database_and_its_session_read_the_same_in_rust_and_java() {
         assert_eq!(theirs(text), ours, "in Java:\n{text}");
     }
 }
+
+/// IBM MQ: `[mq]`, which the interpreter and compiled programs take (communication.md, "IBM MQ:
+/// the mode \"ibm-mq\""; IBM MQ 9.4 q101640_, the calls), is refused by Java with a clear message:
+/// Java stays pure Java and has no client of IBM MQ, so a translated program makes no call of the
+/// MQI and the run does not start.
+#[test]
+fn java_refuses_mq_q101640_() {
+    assert!(ours("[mq]\nmode = \"ibm-mq\"\n").starts_with("OK"));
+    let java = theirs("[mq]\nmode = \"ibm-mq\"\n");
+    assert!(
+        java.starts_with("ERR ") && java.contains("mq is not taken by a program translated to Java") && java.contains("Java has no client of IBM MQ") && java.contains("nothing was executed"),
+        "{java}"
+    );
+}

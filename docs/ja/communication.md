@@ -246,14 +246,12 @@ Cobaltite 自身の MQI は、書かれた後、実際の IBM MQ キュー・マ
 
 まだできていないもの。この順に作ります：
 
-- ネイティブ・コンパイルで同じことをすること。今はコンパイルしたプログラムが `[mq]` のある記述を拒否し、何も実行しません。
-- Java への翻訳はまず拒否。今は Java ランタイムの記述の読み取りが `[mq]` を知らないキーとして拒否します。
 - 記述から応答するモード `"mock"` と、同じプログラムを両方で実行するテスト。
 
 <a id="ibm-mq-the-mode-ibm-mq"></a>
 ## IBM MQ：モード "ibm-mq"
 
-入力の記述に `[mq] mode = "ibm-mq"` があると、`cobaltite run` は `CALL 'MQCONN'` とほかの 11 の MQI 呼び出しを、IBM MQ の C クライアントを通して実際のキュー・マネージャーに渡します。IBM MQ 9.4.x のリファレンスのページが決めていないことはページを示して拒否し、呼び出しはしません。
+入力の記述に `[mq] mode = "ibm-mq"` があると、`cobaltite run` とネイティブ・コードにコンパイルしたプログラムは `CALL 'MQCONN'` とほかの 11 の MQI 呼び出しを、IBM MQ の C クライアントを通して実際のキュー・マネージャーに渡します。IBM MQ 9.4.x のリファレンスのページが決めていないことはページを示して拒否し、呼び出しはしません。
 
 ```toml
 format = 1
@@ -265,9 +263,10 @@ mode = "ibm-mq"
 - クライアントの接続先はクライアント自身の構成（`MQSERVER`、チャネル定義テーブル）で決まり、Cobaltite はそれを読みません。
 - チャネルがユーザーとパスワードを求めるときは、`COBALTITE_MQ_USER` と `COBALTITE_MQ_PASSWORD` から取ります（両方か、どちらもなしか）。IBM MQ 9.4 q095610_ の C の宣言どおりのバージョン 1 の MQCSP に入れて MQCONNX に渡します。
 - `[mq]` があって `mode` がない記述、ほかのモードやほかのキーのある記述は、読むときに拒否します。
-- ネイティブ・コードにコンパイルしたプログラムは `[mq]` のある記述を拒否します。
+- ネイティブ・コードにコンパイルしたプログラムは、同じ規則で同じ呼び出しをします（`crates/cobaltite-native/src/mq.rs`、インタープリターと同じく `cobaltite_description::mq` を通して）：各整数のバイト順、CCSID と Encoding の確認、構造体のバージョン、実行開始前の拒否。そのランタイムにもフィーチャー `mq` が必要です（`cargo build -p cobaltite-native --features mq`）。ないとプログラムは始まらず、メッセージは `cobaltite run` と同じです。
+- Java に翻訳したプログラムは、`[mq]` のある記述を始まる前に拒否します。Java は純粋な Java のままで、IBM MQ のクライアントを持ちません（`crates/cobaltite-java/tests/descriptions.rs`）。
 
-`crates/cobaltite-description/tests/mq.rs`（C クライアントの代わりのクライアントで）と、`apps/cobaltite-cli/tests/mq_mode.rs`（`tools/mq-qm.sh` のキュー・マネージャーに対して）がテストします。`tools/mq-test.sh` は両方をフィーチャー `mq` 付きで実行します。2026-12-23 に EC2 で C クライアント 9.4.5.1 を使って測ったこと：メッセージを書いて読み戻し、空のキューからは MQRC_NO_MSG_AVAILABLE（2033）。キューの深さが示すとおり、MQPUT1 のメッセージは MQBACK で取り消され、MQCMIT で残る。InhibitPut を MQSET した後は MQRC_PUT_INHIBITED（2051）。
+`crates/cobaltite-description/tests/mq.rs`（C クライアントの代わりのクライアントで）と、`apps/cobaltite-cli/tests/mq_mode.rs`（`tools/mq-qm.sh` のキュー・マネージャーに対して）がテストします。`tools/mq-test.sh` は両方をフィーチャー `mq` 付きで実行します。`mq_mode.rs` の各プログラムは `cobaltite run` とコンパイルしたものの両方で実行し、終了状態、出力、メッセージが同じでなければなりません。2026-12-23 に EC2 で C クライアント 9.4.5.1 を使って測ったこと：メッセージを書いて読み戻し、空のキューからは MQRC_NO_MSG_AVAILABLE（2033）。キューの深さが示すとおり、MQPUT1 のメッセージは MQBACK で取り消され、MQCMIT で残る。InhibitPut を MQSET した後は MQRC_PUT_INHIBITED（2051）。
 
 ### 呼び出し
 

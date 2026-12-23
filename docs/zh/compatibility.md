@@ -494,7 +494,7 @@ Enterprise Developer 9.0 的同一页面相同，10.0 和 11.0 没有这个页�
 | Oracle Database，用于 PL/SQL 解释器 | 19、21、23、26（`kind = "oracle:V"` 加 `plsql = "interpreter"`） | PL/SQL 解释器：19 和 21 的文本取自 Error Help 页面的 19c 和 21c 标签以及 Database Error Messages 19 和 21，23 和 26 的文本在 Oracle AI Database 26ai Free 23.26.4 上实测；对 19，`FOR` 的扩展迭代器和限定表达式的 `OTHERS`（21c）拒绝（[input.md](input.md#plsql-解释器)、[evidence.md](evidence.md#plsql-versions)） |
 | Micro Focus Dialog System | 2；字符模式为 Net Express 3.0 所带的版本 | 控制块 `DS-CNTRL.MF`，以及用于字符模式的 `DS-CNTRL.ANS`。两个同名控制块包含不同的数据项。具体指哪一个，由程序本身使用的名称决定，例如字符模式的 `DS-SYSTEM-ERROR-NO` 或 `DS-PANEL-NAME`。没有任何这类名称时，为用于图形屏幕的那个。`--dialog-system graphical` 或 `character`，以及 `cobaltite.toml` 中的 `dialog-system`，可以指定它。 |
 | 日立 OpenTP1 | Version 7：プログラム作成リファレンス COBOL言語編 3000-3-D55-A0（2024）和プロトコル TP1/NET/TCP/IP編 3000-3-D70-50（2024） | `CALL` 接口（CBLDC… 程序、请求码和状态码、XATMI 和 TX），已调研；尚不执行，见 [input.md](input.md#opentp1)；XATMI 和 TX 的拷贝簿，其版本我们没有记录 |
-| IBM MQ | IBM MQ 9.4.x 参考：各调用以及 MQMD、MQOD、MQPMO、MQGMO、MQCNO 的页面（[evidence.md](evidence.md#ibm-mq-calls)）；C 客户端 9.4.5.1 | `cobaltite run` 的模式 "ibm-mq" 中的 MQI 调用：执行 12 个，每个都针对真实队列管理器测试，拒绝 13 个并指明页面；编译后的程序拒绝 `[mq]`（[communication.md](communication.md#ibm-mq-the-mode-ibm-mq)） |
+| IBM MQ | IBM MQ 9.4.x 参考：各调用以及 MQMD、MQOD、MQPMO、MQGMO、MQCNO 的页面（[evidence.md](evidence.md#ibm-mq-calls)）；C 客户端 9.4.5.1 | `cobaltite run` 和编译后的程序（两者行为相同）在模式 "ibm-mq" 中的 MQI 调用：执行 12 个，每个都以两种方式针对真实队列管理器测试，拒绝 13 个并指明页面；Java 拒绝 `[mq]`（[communication.md](communication.md#ibm-mq-the-mode-ibm-mq)） |
 | Db2 for z/OS、Oracle Pro\*COBOL、IBM MQ | 我们没有记录 | 拷贝簿，以及预编译器对数据项的处理 |
 
 ## 功能

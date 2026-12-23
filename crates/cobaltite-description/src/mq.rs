@@ -117,6 +117,17 @@ pub fn call(name: &str) -> Option<&'static MqCall> {
     CALLS.iter().find(|c| c.name == name)
 }
 
+/// Why a CALL of the MQI by a literal, with `arguments` arguments, is refused before the run
+/// starts: the mode refuses the call, or its page gives it another number of parameters. The
+/// interpreter and compiled programs both ask this, so that they refuse the same calls.
+pub fn refused_before(call: &MqCall, arguments: usize) -> Option<String> {
+    match call.refused {
+        Some(why) => Some(format!("not supported: CALL '{}' in the mode \"ibm-mq\" ({}): {why}", call.name, call.page)),
+        None if arguments != call.parameters => Some(format!("CALL '{}' has {arguments} arguments, but {} gives it {} parameters", call.name, call.page, call.parameters)),
+        None => None,
+    }
+}
+
 // -- what the mode needs of the program and of the client --------------------
 
 /// The arguments of a CALL, as the program has them.
@@ -355,11 +366,8 @@ fn check_ccsid(c: &[u8], what: &str) -> Result<(), String> {
 /// the call is not made.
 pub fn execute(name: &str, arguments: &mut dyn Arguments, client: &mut dyn Client) -> Result<(), String> {
     let call = call(name).ok_or_else(|| format!("{name} is no call of the MQI"))?;
-    if let Some(why) = call.refused {
-        return Err(format!("not supported: CALL '{}' in the mode \"ibm-mq\" ({}): {why}", call.name, call.page));
-    }
-    if arguments.count() != call.parameters {
-        return Err(format!("CALL '{}' has {} arguments, but {} gives it {} parameters", call.name, arguments.count(), call.page, call.parameters));
+    if let Some(text) = refused_before(call, arguments.count()) {
+        return Err(text);
     }
     if let Some(i) = (0..call.parameters).find(|&i| arguments.is_omitted(i)) {
         return Err(format!("CALL '{}': argument {} is omitted, but {} gives every parameter of the call", call.name, i + 1, call.page));

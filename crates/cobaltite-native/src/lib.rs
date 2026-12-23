@@ -20,6 +20,7 @@ pub mod dli;
 mod levels;
 mod meta;
 pub mod markup;
+pub mod mq;
 pub mod objects;
 pub mod outside;
 mod pointers;
@@ -191,6 +192,8 @@ pub struct Ctx {
     cics: cics::Session,
     /// What there is of IMS, and the masks of its PCBs.
     dli: cobaltite_description::dli::exec::Session,
+    /// The C client of IBM MQ, with `[mq]` in the description (`mq`).
+    mq: Option<Box<dyn cobaltite_description::mq::Client>>,
     masks: Vec<Box<[u8]>>,
     /// What is on the screen, and what is known of it.
     on_screen: cobaltite_description::screens::OnScreen,
@@ -323,6 +326,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         undefined: Default::default(),
         cics: Default::default(),
         dli: Default::default(),
+        mq: None,
         masks: Vec::new(),
         observed: Vec::new(),
         vectors: Vec::new(),
