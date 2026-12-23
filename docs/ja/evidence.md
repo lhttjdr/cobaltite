@@ -2909,3 +2909,24 @@ Enterprise COBOL for z/OS 6.5（2025）の英語の移行ガイド（GC27-8715-0
 - **文脈依存語。** 6.4（Table 84、p. 779）は 18 語。日本語の 6.5 版（p. 788）は `IGNORING`（`JSON PARSE`）を加え、オンラインのページはさらに `CODEPAGE`（`ENCODING` 句）と `STRONG`（`TYPEDEF` 句）を加えています。`CODEPAGE` と `IGNORING` は 6.4 版の構文にすでにあり、表に載っていなかっただけです。
 
 探したが見つからなかったもの：上のアドレス、および Wayback Machine のロケール en、de、zh、es、it、ko、pt-br、zh-tw の下の英語の 6.5 言語解説書（fr はアーカイブがオフラインでした）。
+
+<a id="national-items-of-other-dialects"></a>
+
+## 他の方言：国別項目、DBCS 項目、PIC U 項目（T0042、2026-12-23）
+
+NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO の草案、Enterprise COBOL 6.4 のマニュアルは、国別項目、DBCS 項目、`PIC U` 項目がどのエンコードをとるかに答えています。結論は [compatibility.md](compatibility.md#他の方言の国別項目と-dbcs-項目) にあります。二点が不明のままです。
+
+- **`reference/` で読み、答えがあったもの。**
+  - NetCOBOL：Language Reference 12.2（B1WD-3477-04ENZ0）、1.2.3.4、1.2.4、4.2.3.4、5.4.4、5.4.9、6.3.4；ユーザーズガイド V13.0 Windows（B1WD-3698-01Z0）、6.2.3、6.2.4、6.3、A.3.14、A.3.36、A.3.42、M.4.1。
+  - COBOL2002：言語 拡張仕様編 04-70（3021-3-605-60）、1.2、1.2.1、表 1-1、1.6.4、1.6.5、24.3.5、25.5.1；使用の手引 手引編（3021-3-602-50）、27 章。
+  - ILE COBOL Language Reference 7.3（SC09-2539-09）、pp. 7–11、34、180、186、240。
+  - ACUCOBOL-GT 8.1.3 Reference Manual（p. 5-52）と Appendices（B-10、B-11、H-44、H-107）；extend 9.0 から 10.2 のリリースノート（10.1 の ECN-4363）。
+  - RM/COBOL 12 Language Reference（pp. 124、140）と User's Guide（p. 374）。
+  - ISO/IEC FCD 1989:2001 と 2009 年の CD 1.2、8.1.1。
+  - Enterprise COBOL 6.4 Language Reference、p. 8、Programming Guide、CODEPAGE、pp. 353–354。
+- **ダウンロードしたもの。** NetCOBOL V12.2 ユーザーズガイド Linux(64)、J2UL-2305-03Z0 を resources.global.fujitsu から（200、PDF）、Linux での `ENCODE` の省略値のために取得し、`reference/fujitsu/j2ul-2305-03z0.pdf` に保存。同じファイルは software.fujitsu.com と www.fujitsu.com/jp では PDF ではなく Vercel のセキュリティチェックのページを返し、Wayback Machine には保存がありませんでした（`2024id_`）。
+- **探したが見つからなかったもの。**
+  - ACUCOBOL-GT：8.1.3 の Reference Manual と Appendices で「national」「PIC N」「DBCS」「double-byte」「UTF-16」：国別項目はありません。www.microfocus.com の extend-acucobol 9.2.5 のページ（BKRFRFDATAS043、BKUSUSCOMPUS2.2.10）はリダイレクトの後「Access Denied」を返し、Web 検索でも ACUCOBOL-GT の国別項目についての docs.rocketsoftware.com のページは見つかりませんでした。
+  - RM/COBOL 12：Language Reference と User's Guide で「national」「PIC N」「unicode」「UTF-16」：TERM-ATTR の端末の DBCS だけです。
+  - COBOL2002：`-UniObjGen` も `-JPN,V3JPNSpace` もないときの国別の空白は 24.3.5 の例だけが示し、そのオプションの説明は `-CompatiV3` にも触れています。1.2.1 と表 1-1 は `-UniObjGen` の場合だけを示します。AIX の EUC 環境での `PIC N` のエンコードは示されていません（25.5.1 は関数だけを挙げます）。標準仕様編は `reference/` にありません（上の [Hitachi：標準仕様編](#hitachi-functions) を参照）。
+  - Hitachi と Fujitsu：`reference/` のどのマニュアルにも `PIC U` はありません。

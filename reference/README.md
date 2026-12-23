@@ -152,6 +152,7 @@ is from. We take facts from them, never their text.
 | `fujitsu/b1wd-1361-06z0.pdf` | NetCOBOL V10.5 COBOL文法書, December 2012 | <https://resources.global.fujitsu/software/manual/b1wd-1361/06z000/b1wd-1361-06z0.pdf> | 2026-12-14 |
 | `fujitsu/b1wd-3698-01z0.pdf` | NetCOBOL V13.0 ユーザーズガイド (user's guide, in Japanese), Windows, February 2026 | <https://resources.global.fujitsu/software/manual/b1wd-3698/01z000/b1wd-3698-01z0.pdf> | 2026-12-14 |
 | `fujitsu/j2ul-2319-01enz0.pdf` | NetCOBOL V12.0.0 Release Notes, Linux (64) | <https://resources.global.fujitsu/software/manual/j2ul-2319/01enz000/j2ul-2319-01enz0.pdf> | 2026-12-14 |
+| `fujitsu/j2ul-2305-03z0.pdf` | NetCOBOL V12.2 ユーザーズガイド (user's guide, in Japanese), Linux(64), May 2020: the default encoding of national items, ENCODE(UTF8,UTF16,LE) (6.2.3) | <https://resources.global.fujitsu/software/manual/j2ul-2305/03z000/j2ul-2305-03z0.pdf> | 2026-12-23 |
 | `fujitsu/ncintro.pdf` | NetCOBOL, introduction of the product, in Japanese | below <https://docs.fujitsu/documents/> | 2026-12-13 |
 | `fujitsu/nclineup.pdf` | NetCOBOL, the products and their versions, in Japanese | <https://docs.fujitsu/documents/002482/netcobol-lineup.pdf> | 2026-12-13 |
 | `ibm/enterprise-cobol-6.4-language-reference.pdf` | Enterprise COBOL for z/OS 6.4 Language Reference, SC27-8713-03 | <https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr40.pdf> | 2026-12-14 |

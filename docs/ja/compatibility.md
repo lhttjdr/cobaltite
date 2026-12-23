@@ -820,6 +820,37 @@ Micro Focus については、その Language Reference によります：
 
 GnuCOBOL ではこれらすべてが拒否されます：cobc 3.2 はその国別項目が未完成であると警告し、他の項目からの `MOVE` では 1 バイトの文字を入れますが、`N"…"` からは 2 バイトの文字を入れます。
 
+#### 他の方言の国別項目と DBCS 項目
+
+NetCOBOL と COBOL2002 のマニュアルは、国別項目がどのエンコードをとるかを述べています：翻訳オプションが Shift_JIS と UTF-16（NetCOBOL では UTF-32 も）から選ぶので、プログラムだけではわかりません。Cobaltite はどれも実行しません：`cobaltite run` は NetCOBOL と COBOL2002 のプログラムを丸ごと拒否し（`FUJITSU-run.toml`、`HITACHI-run.toml`）、ACUCOBOL-GT、RM/COBOL、1985 年の規格には国別項目がありません。探した記録は [evidence.md](evidence.md#national-items-of-other-dialects) にあります。
+
+NetCOBOL（Fujitsu）：
+
+- `PIC N` は `USAGE DISPLAY` だけの国別項目で、`USAGE NATIONAL` はありません（Language Reference 12.2、5.4.9、p. 167）。定数は `N"…"`、`NC"…"`、`NX"…"` です（1.2.3.4、pp. 13–14）。
+- `ENCODING` 句は項目に SJIS（1 文字 2 バイト）、UTF16（2）、UTF32（4）を、リトルエンディアンかビッグエンディアンで与えます（5.4.4、pp. 159–160；ALPHABET、4.2.3.4、p. 96）。
+- この句がなければ翻訳オプション `ENCODE` が決めます。省略値は Windows では ENCODE(SJIS,SJIS) で国別項目は Shift_JIS（ユーザーズガイド V13.0 Windows、6.2.3、p. 67）、Linux(64) では ENCODE(UTF8,UTF16,LE) で UTF-16LE です（ユーザーズガイド V12.2 Linux(64)、6.2.3、p. 60）。オプションがバイト順を指定しなければシステムのバイト順に従います（A.3.14、p. 690）。V11 より前はオプション RCS が選んでいました（A.3.42、p. 704）。
+- 国別の空白は Shift_JIS では NX"8140"、Unicode では NX"3000" または NX"00003000"、EUC では NX"A1A1"、EBCDIC-JEF では NX"4040" です（ユーザーズガイド V13.0、M.4.1、p. 958）。NSPCOMP(ASP) では 1 バイトの空白 2 つ（UTF-32 では 4 つ）と等しく比較されます（A.3.36、p. 701）。
+- エンコードの異なる項目どうしは比較も転記もできず、`MOVE CONV` が変換します（ユーザーズガイド V13.0、6.3.1 と 6.3.2、pp. 71–72；Language Reference 12.2、6.3.4、p. 259）。
+
+COBOL2002（Hitachi）：
+
+- `PIC N` は暗黙に `USAGE NATIONAL` の日本語項目で、1 文字 2 バイトです（言語 拡張仕様編 04-70、1.6.4 と 1.6.5、pp. 42–44）。
+- 既定は Shift_JIS です。翻訳オプション `-UniObjGen` では UTF-16 で、`-UniEndian` が指定しなければ AIX ではビッグエンディアン、Linux ではリトルエンディアンです（1.2、p. 30；使用の手引 手引編 3021-3-602-50、27.1.1 と表 27-2、pp. 621–627）。Linux では `-UniObjGen` が必須で、実行時には `CBLLANG=UNICODE` と `CBLUNIENDIAN` がそれに合っていなければなりません（表 27-3、p. 629）。
+- `-UniObjGen` では国別の `SPACE` は U+3000、`ZERO` は U+FF10 です（1.2.1 と表 1-1、pp. 30–33）。
+- ◐ 指定しない場合、空白を示すのは例だけです：24.3.5（pp. 467–468）では `PIC N(2) VALUE SPACE` は X'20' を 4 つ持ち、転記と比較も X'20' で補います。`-JPN,V3JPNSpace` ではこの三つとも X'8140' です。AIX の EUC 環境での `PIC N` のエンコードはどのページにもありません（25.5.1 は関数だけを挙げます）。
+
+その他：
+
+- ILE COBOL（IBM i 7.3）。Cobaltite に独自の規則はありません：`USAGE NATIONAL` は UCS-2 で、`NTLCCSID` が 1200 などの別の値を指定しなければ CCSID 13488 です（Language Reference、pp. 7–8 と 10–11）。`PIC N` は PROCESS オプション `NATIONAL` がなければ DBCS（`DISPLAY-1`）で、`N"…"` は `NATIONALPICNLIT` があるときだけ国別定数です（pp. 11 と 34）。`SPACE` は NX"0020" ですが、比較の補充は既定で NX"3000" で、`NTLPADCHAR` が変えます（pp. 34 と 240）。
+- ACUCOBOL-GT 8.1.3：国別項目はありません。PICTURE は五つの項類のどれかを与え、国別はその中にありません（Reference Manual、p. 5-52）。`NATIONAL` と `NATIONAL-EDITED` は予約語にすぎません（Appendices、pp. B-10–B-11）。2 バイト文字は英数字項目に入れ、CODE_SYSTEM が `ACCEPT` と `DISPLAY` にそのコード系（SJC、EUC、BIG5、KSC、GB、DBC；p. H-44）を、`LC_ALL` が Windows でロケールを伝えます（p. H-107）。extend 10.1 はプログラムのすべてのデータに対する COBOL_CHARACTER_SET（OEM、ANSI、UTF-8 またはコードページ）を加えました（リリースノート、ECN-4363）。
+- RM/COBOL 12：国別項目はありません：項類は五つで（Language Reference、p. 124）、`USAGE NATIONAL` もありません（p. 140）。DBCS 文字は UNIX の端末上だけにあり、`TERM-ATTR DBCS-CHARACTERS` で指定し、既定では先行バイトはありません（User's Guide、p. 374）。
+- ISO 2002 と 2014：国別符号化文字集合とそのエンコードは処理系が決めます。どの文字も同じバイト数で、英数字の文字より少なくはありません（FCD 1989:2001 と 2009 年の CD 1.2、8.1.1）。規格だけのプログラムでは国別項目のエンコードは決まりません。
+
+`PIC U` と IBM の DBCS 項目のコードページ：
+
+- `reference/` のマニュアルの中で `PIC U` があるのは Enterprise COBOL 6.4 だけです。CODEPAGE にかかわらず常に UTF-8、CCSID 1208 です（Language Reference 6.4、p. 8；Programming Guide 6.4、p. 353）。上の方言にはどれもありません。
+- IBM の DBCS 項目（`USAGE DISPLAY-1`）は CODEPAGE の CCSID の DBCS 部分にあり、その CCSID は表 47 の混合 EBCDIC コードページ 930、939、1390、1399、5026、5035、933、1364、935、1388、937 のどれかでなければなりません。既定の 1140 には DBCS 部分がありません（Programming Guide 6.4、pp. 353–354）。Cobaltite は IBM のプログラムを ASCII で実行するので、上の DBCS 項目の拒否はそのままです。
+
 #### Micro Focus の国別項目と DBCS 項目
 
 Micro Focus でも国別項目は次の理由で拒否されます。指令 `DBCS` のもとの DBCS 項目はサポートします（後述）。国別項目についてそのマニュアルが述べていること：
@@ -3563,9 +3594,9 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 | Micro Focus の `BINARY (n)`、`COMP-5 (n)` など、n バイトのもの | ◐ そのバイトが PICTURE のすべての値を保持できる場合は、ほかの 2 進項目と同じ；バイトがそれより少ない場合、収まらない数がどうなるかはどのページにもない（HRLHLHPDF40Q） |
 | Micro Focus の式を持つレベル 78 定数 | ◐ 整数、`OCCURS` のない項目または定数の `LENGTH OF` と `SIZE OF`、および `LINKAGE SECTION` または `EXTERNAL` レコードの項目の `NEXT` と `START OF`。そのときはそのレベル 01 項目から数える（HRLHLHPDF40R、HRLHLHEXAM0B）。それ以外では `DATA DIVISION` の先頭から数えるが、そのレコードがどこにあるかは書かれていないので、同じレコードの中の 2 つのそうしたオフセットの差だけを計算する。`NEXT - START OF R` などで、レコード自体の配置は決まっているからである（Personal COBOL 1.1 の `widget.cbl`）；`OCCURS` を持つ項目の `LENGTH OF` が 1 回分の長さかどうかも書かれていない。これらと `DATE-COMPILED` は拒否される |
 | `COMP-1`、`COMP-2` | ✔ ただし関数が整数を必要とする場所、`REMAINDER`、GnuCOBOL での `ROUNDED` は不可 |
-| 国別項目、`PIC N` | ◐ IBM についてのみ。[上述](#プログラムの実行)を参照。Micro Focus では理由とともに拒否。[そこ](#micro-focus-の国別項目と-dbcs-項目)を参照 |
+| 国別項目、`PIC N` | ◐ IBM についてのみ。[上述](#プログラムの実行)を参照。Micro Focus では理由とともに拒否。[そこ](#micro-focus-の国別項目と-dbcs-項目)を参照。他の方言については[そこ](#他の方言の国別項目と-dbcs-項目)を参照 |
 | DBCS 項目、`PIC G` | ◐ IBM ではコードページに依存しないものだけ。Micro Focus では指令 `DBCS` のもと、ソースのコードページ（Shift_JIS または EUC-JP）で実行。拒否するものは[そこ](#micro-focus-の国別項目と-dbcs-項目)を参照 |
-| `PIC U` | ✘ |
+| `PIC U` | ✘（IBM：常に UTF-8。[そこ](#他の方言の国別項目と-dbcs-項目)を参照） |
 | ポインタ、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED` | ◐ [上述](#ポインタ)を参照 |
 | 集団項目の終わりにある `OCCURS DEPENDING ON` | ✔ |
 | 後に何かが続く、または表の中にある `OCCURS DEPENDING ON` | ✔ IBM について：後にあるものは出現数とともに移動し、出現の長さはその中にあるものの長さになる。GnuCOBOL の `-std=ibm` では後に何かが続く場合だけで、レコードに `REDEFINES` がある場合は不可（cobc 3.2 がその場合に項目を見つけないため）。その他については不可：cobc は `-std=default` ではこれを拒否し、`-std=mf` では一貫していない。レコードに `SYNCHRONIZED` の 2 進項目もある場合、`RENAMES` の中、ファイルのキーとして、報告書の中、添字 `ALL` を伴う場合は不可。そのような項目の `INITIALIZE` は IBM ではエラー |

@@ -820,6 +820,37 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../crates/cobaltite-rules/src
 
 对 GnuCOBOL，以上全部会被拒绝：cobc 3.2 警告其国家字符数据项尚未完成，并且在从其他数据项 `MOVE` 时向其中放入单字节字符，而从 `N"…"` 则放入双字节字符。
 
+#### 其他方言的国家字符和 DBCS 数据项
+
+NetCOBOL 和 COBOL2002 的手册说明了国家字符数据项采用哪种编码：由编译选项在 Shift_JIS 和 UTF-16（NetCOBOL 还有 UTF-32）之间选择，所以程序本身并不表明这一点。Cobaltite 不执行其中任何一种：`cobaltite run` 整体拒绝 NetCOBOL 和 COBOL2002 的程序（`FUJITSU-run.toml`、`HITACHI-run.toml`），而 ACUCOBOL-GT、RM/COBOL 和 1985 年的标准没有国家字符数据项。查找记录见 [evidence.md](evidence.md#national-items-of-other-dialects)。
+
+NetCOBOL（Fujitsu）：
+
+- `PIC N` 是只能为 `USAGE DISPLAY` 的国家字符数据项；没有 `USAGE NATIONAL`（Language Reference 12.2，5.4.9，p. 167）。字面量为 `N"…"`、`NC"…"` 和 `NX"…"`（1.2.3.4，pp. 13–14）。
+- `ENCODING` 子句给数据项指定 SJIS（每字符 2 字节）、UTF16（2）或 UTF32（4），小端或大端（5.4.4，pp. 159–160；ALPHABET，4.2.3.4，p. 96）。
+- 没有该子句时由编译选项 `ENCODE` 决定。其默认值在 Windows 上为 ENCODE(SJIS,SJIS)，国家字符数据项为 Shift_JIS（User's Guide V13.0 Windows，6.2.3，p. 67）；在 Linux(64) 上为 ENCODE(UTF8,UTF16,LE)，即 UTF-16LE（User's Guide V12.2 Linux(64)，6.2.3，p. 60）。选项未指定字节序时按系统的字节序（A.3.14，p. 690）；V11 之前由选项 RCS 选择（A.3.42，p. 704）。
+- 国家字符空格在 Shift_JIS 中为 NX"8140"，在 Unicode 中为 NX"3000" 或 NX"00003000"，在 EUC 中为 NX"A1A1"，在 EBCDIC-JEF 中为 NX"4040"（User's Guide V13.0，M.4.1，p. 958）。指定 NSPCOMP(ASP) 时，它与两个单字节空格（UTF-32 为四个）比较相等（A.3.36，p. 701）。
+- 两种编码的数据项既不能比较也不能移动；`MOVE CONV` 进行转换（User's Guide V13.0，6.3.1 和 6.3.2，pp. 71–72；Language Reference 12.2，6.3.4，p. 259）。
+
+COBOL2002（Hitachi）：
+
+- `PIC N` 是隐含 `USAGE NATIONAL` 的日本语项目（日本語項目），每字符 2 字节（言語 拡張仕様編 04-70，1.6.4 和 1.6.5，pp. 42–44）。
+- 默认为 Shift_JIS。指定编译选项 `-UniObjGen` 时为 UTF-16，除非 `-UniEndian` 另行指定，在 AIX 上为大端，在 Linux 上为小端（1.2，p. 30；使用の手引 手引編 3021-3-602-50，27.1.1 和表 27-2，pp. 621–627）。Linux 必须指定 `-UniObjGen`；运行时 `CBLLANG=UNICODE` 和 `CBLUNIENDIAN` 必须与之一致（表 27-3，p. 629）。
+- 指定 `-UniObjGen` 时，国家字符的 `SPACE` 为 U+3000，`ZERO` 为 U+FF10（1.2.1 和表 1-1，pp. 30–33）。
+- ◐ 不指定时，只有一个示例说明空格：24.3.5（pp. 467–468）中 `PIC N(2) VALUE SPACE` 存放四个 X'20'，移动和比较也用 X'20' 填充；指定 `-JPN,V3JPNSpace` 时三者都取 X'8140'。没有任何一页给出 AIX 的 EUC 环境下 `PIC N` 的编码（25.5.1 只列出函数）。
+
+其他：
+
+- ILE COBOL（IBM i 7.3），在 Cobaltite 中没有自己的规则：`USAGE NATIONAL` 为 UCS-2，CCSID 13488，除非 `NTLCCSID` 指定其他值，如 1200（Language Reference，pp. 7–8 和 10–11）。除非给出 PROCESS 选项 `NATIONAL`，`PIC N` 是 DBCS（`DISPLAY-1`）；只有指定 `NATIONALPICNLIT` 时 `N"…"` 才是国家字符字面量（pp. 11 和 34）。`SPACE` 为 NX"0020"，但比较时默认用 NX"3000" 填充，`NTLPADCHAR` 可改变它（pp. 34 和 240）。
+- ACUCOBOL-GT 8.1.3：没有国家字符数据项。PICTURE 给出五种类别之一，其中没有国家字符（Reference Manual，p. 5-52）；`NATIONAL` 和 `NATIONAL-EDITED` 只是保留字（Appendices，pp. B-10–B-11）。双字节字符放在字母数字数据项中；CODE_SYSTEM 告诉 `ACCEPT` 和 `DISPLAY` 其代码体系（SJC、EUC、BIG5、KSC、GB、DBC；p. H-44），`LC_ALL` 在 Windows 上指定区域设置（p. H-107）。extend 10.1 增加了 COBOL_CHARACTER_SET（OEM、ANSI、UTF-8 或代码页），作用于程序的全部数据（发行说明，ECN-4363）。
+- RM/COBOL 12：没有国家字符数据项：五种类别（Language Reference，p. 124），没有 `USAGE NATIONAL`（p. 140）。DBCS 字符只存在于 UNIX 下的终端，由 `TERM-ATTR DBCS-CHARACTERS` 指定，默认没有前导字节（User's Guide，p. 374）。
+- ISO 2002 和 2014：国家编码字符集及其编码由实现者决定；每个字符的字节数相同，且不少于字母数字字符（FCD 1989:2001 和 2009 年的 CD 1.2，8.1.1）。仅凭标准的程序本身，国家字符数据项没有编码。
+
+`PIC U` 和 IBM 的 DBCS 数据项的代码页：
+
+- 在 `reference/` 的手册中，只有 Enterprise COBOL 6.4 有 `PIC U`。它总是 UTF-8，CCSID 1208，与 CODEPAGE 无关（Language Reference 6.4，p. 8；Programming Guide 6.4，p. 353）。上述方言都没有它。
+- IBM 的 DBCS 数据项（`USAGE DISPLAY-1`）采用 CODEPAGE 的 CCSID 中的 DBCS 部分，该 CCSID 必须是表 47 中的混合 EBCDIC 代码页之一：930、939、1390、1399、5026、5035、933、1364、935、1388 或 937。默认的 1140 没有 DBCS 部分（Programming Guide 6.4，pp. 353–354）。由于 Cobaltite 以 ASCII 运行 IBM 的程序，上文对 DBCS 数据项的拒绝保持不变。
+
 #### Micro Focus 的国家字符和 DBCS 数据项
 
 对 Micro Focus，国家字符数据项同样会被拒绝，理由如下；在指令 `DBCS` 下的 DBCS 数据项则受支持，见下文。其手册关于国家字符数据项讲到的：
@@ -3550,9 +3581,9 @@ HRRTRHRTCF02 的 53 个调节项中，以下会改变 Cobaltite 的结果，按�
 | Micro Focus 的 `BINARY (n)`、`COMP-5 (n)` 等，占 n 个字节 | ◐ 字节能容纳 PICTURE 的所有值时，与其他二进制数据项相同；字节更少时，没有哪一页说明放不下的数会怎样（HRLHLHPDF40Q） |
 | Micro Focus 带表达式的 78 级常量 | ◐ 整数，不带 `OCCURS` 的数据项或字面量的 `LENGTH OF` 和 `SIZE OF`，以及 `LINKAGE SECTION` 中或 `EXTERNAL` 记录中数据项的 `NEXT` 和 `START OF`，此时从其 01 级数据项起算（HRLHLHPDF40R、HRLHLHEXAM0B）。其他情况从 `DATA DIVISION` 的起点起算，而其记录位于何处没有说明，所以只计算同一记录中两个这样的偏移之差，如 `NEXT - START OF R`（记录本身的布局是确定的；Personal COBOL 1.1 的 `widget.cbl`）；带 `OCCURS` 的数据项的 `LENGTH OF` 是否为一次出现的长度也没有说明。这些以及 `DATE-COMPILED` 会被拒绝 |
 | `COMP-1`、`COMP-2` | ✔，但不能用于函数需要整数之处，不能与 `REMAINDER` 一起使用，对 GnuCOBOL 也不能与 `ROUNDED` 一起使用 |
-| 国家字符数据项、`PIC N` | ◐ 只对 IBM，参见[上文](#执行程序)；对 Micro Focus 拒绝并给出理由，参见[那里](#micro-focus-的国家字符和-dbcs-数据项) |
+| 国家字符数据项、`PIC N` | ◐ 只对 IBM，参见[上文](#执行程序)；对 Micro Focus 拒绝并给出理由，参见[那里](#micro-focus-的国家字符和-dbcs-数据项)；其他方言的做法参见[那里](#其他方言的国家字符和-dbcs-数据项) |
 | DBCS 数据项、`PIC G` | ◐ 对 IBM 只限不依赖于其代码页的内容；对 Micro Focus 在指令 `DBCS` 下按源程序的代码页（Shift_JIS 或 EUC-JP）执行，拒绝的内容见[那里](#micro-focus-的国家字符和-dbcs-数据项) |
-| `PIC U` | ✘ |
+| `PIC U` | ✘（IBM：总是 UTF-8，参见[那里](#其他方言的国家字符和-dbcs-数据项)） |
 | 指针、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED` | ◐ 参见[上文](#指针) |
 | 位于组项末尾的 `OCCURS DEPENDING ON` | ✔ |
 | 其后还有内容或位于表内的 `OCCURS DEPENDING ON` | ✔ 对 IBM：其后的内容随元素个数移动，元素的长度与其中的内容一致。对 GnuCOBOL 的 `-std=ibm`，只适用于其后还有内容的情况，且记录中不能有 `REDEFINES`，因为此时 cobc 3.2 找不到这些数据项。不适用于其他方言：cobc 在 `-std=default` 下拒绝它，在 `-std=mf` 下行为不一致。记录中还有 `SYNCHRONIZED` 二进制数据项时不行，在 `RENAMES` 中、作为文件的键、在报表中或与下标 `ALL` 一起使用时也不行。对 IBM，对这类数据项 `INITIALIZE` 是错误 |

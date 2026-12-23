@@ -2908,3 +2908,24 @@ Enterprise COBOL for z/OS 6.5（2025）的英文迁移指南（GC27-8715-04，20
 - **上下文相关字。** 6.4（Table 84，p. 779）有 18 个。日文 6.5 版（p. 788）增加了 `IGNORING`（`JSON PARSE`）；在线页面还增加了 `CODEPAGE`（`ENCODING` 短语）和 `STRONG`（`TYPEDEF` 子句）。`CODEPAGE` 和 `IGNORING` 在 6.4 版的语法中已有，只是没有列入表中。
 
 查过但没有结果：在上述地址，以及 Wayback Machine 中 en、de、zh、es、it、ko、pt-br 和 zh-tw 各语言版本下查找英文 6.5 语言参考（fr 时存档服务离线）。
+
+<a id="national-items-of-other-dialects"></a>
+
+## 其他方言：国家字符、DBCS 和 PIC U 数据项（T0042，2026-12-23）
+
+NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO 草案和 Enterprise COBOL 6.4 的手册回答了国家字符、DBCS 和 `PIC U` 数据项采用哪种编码；结论见 [compatibility.md](compatibility.md#其他方言的国家字符和-dbcs-数据项)。有两点仍不明确。
+
+- **在 `reference/` 中阅读并得到答案的。**
+  - NetCOBOL：Language Reference 12.2（B1WD-3477-04ENZ0），1.2.3.4、1.2.4、4.2.3.4、5.4.4、5.4.9 和 6.3.4；User's Guide V13.0 Windows（B1WD-3698-01Z0），6.2.3、6.2.4、6.3、A.3.14、A.3.36、A.3.42 和 M.4.1。
+  - COBOL2002：言語 拡張仕様編 04-70（3021-3-605-60），1.2、1.2.1、表 1-1、1.6.4、1.6.5、24.3.5 和 25.5.1；使用の手引 手引編（3021-3-602-50），第 27 章。
+  - ILE COBOL Language Reference 7.3（SC09-2539-09），pp. 7–11、34、180、186 和 240。
+  - ACUCOBOL-GT 8.1.3 Reference Manual（p. 5-52）和 Appendices（B-10、B-11、H-44、H-107）；extend 9.0 至 10.2 的发行说明（10.1 的 ECN-4363）。
+  - RM/COBOL 12 Language Reference（pp. 124、140）和 User's Guide（p. 374）。
+  - ISO/IEC FCD 1989:2001 和 2009 年的 CD 1.2，8.1.1。
+  - Enterprise COBOL 6.4 Language Reference，p. 8，以及 Programming Guide，CODEPAGE，pp. 353–354。
+- **下载的。** NetCOBOL V12.2 User's Guide Linux(64)，J2UL-2305-03Z0，来自 resources.global.fujitsu（200，PDF），用于 Linux 上 `ENCODE` 的默认值；保存为 `reference/fujitsu/j2ul-2305-03z0.pdf`。同一文件在 software.fujitsu.com 和 www.fujitsu.com/jp 返回的是 Vercel 安全检查页面而不是 PDF，Wayback Machine 没有快照（`2024id_`）。
+- **查过但没有结果。**
+  - ACUCOBOL-GT：在 8.1.3 的 Reference Manual 和 Appendices 中查「national」「PIC N」「DBCS」「double-byte」「UTF-16」：没有国家字符数据项。www.microfocus.com 上 extend-acucobol 9.2.5 的页面（BKRFRFDATAS043、BKUSUSCOMPUS2.2.10）重定向后返回「Access Denied」；网络搜索没有找到 docs.rocketsoftware.com 上关于 ACUCOBOL-GT 国家字符数据项的页面。
+  - RM/COBOL 12：在 Language Reference 和 User's Guide 中查「national」「PIC N」「unicode」「UTF-16」：只有 TERM-ATTR 的终端 DBCS。
+  - COBOL2002：不指定 `-UniObjGen` 和 `-JPN,V3JPNSpace` 时的国家字符空格只由 24.3.5 的示例给出，而该选项的说明还提到 `-CompatiV3`；1.2.1 和表 1-1 只对 `-UniObjGen` 给出它。AIX 的 EUC 环境下 `PIC N` 的编码没有给出（25.5.1 只列出函数）。标准仕様編不在 `reference/` 中（见上文 [Hitachi：標準仕様編](#hitachi-functions)）。
+  - Hitachi 和 Fujitsu：`reference/` 中它们的手册都没有 `PIC U`。
