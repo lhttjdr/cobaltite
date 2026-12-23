@@ -2239,8 +2239,12 @@ final class CobolDatabase {
                         cell = t == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.charDataText(t));
                     } else {
                         // Texts, and what is defined as a text (`forRows`): the database converts it as for a character host variable.
+                        // Where the database holds characters, not bytes of NLS_LANG (a CLOB here, NCHAR, NVARCHAR2, NCLOB, and the
+                        // texts which Oracle makes of a DATE or RAW), Oracle gives the one code of each in the set of NLS_LANG, which
+                        // the runtime gives too (`Value.held`); CHAR, VARCHAR2 and LONG hold the bytes, which are not known here.
                         String t = rows.getString(i);
-                        cell = t == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.text(t));
+                        cell = t == null ? CobolDescription.Cell.NULL
+                                : CobolDescription.Cell.value(CHAR_DATA.contains(type) ? CobolDescription.Value.text(t) : CobolDescription.Value.heldText(t));
                     }
                 }
             }
@@ -2440,25 +2444,12 @@ final class CobolDatabase {
             cls.getMethod("setCHAR", int.class, chars).invoke(statement.unwrap(cls), i, value);
         } catch (InvocationTargetException e) {
             if (e.getCause() instanceof SQLException s) {
-                if (s.getErrorCode() == ORA_17056) {
-                    throw Failed.refused(withoutOrai18n(s));
-                }
                 throw s;
             }
             throw Failed.refused("the Oracle JDBC driver failed: " + e.getCause());
         } catch (ReflectiveOperationException e) {
             throw Failed.refused("not supported: this Oracle JDBC driver has no oracle.sql.CHAR with setCHAR (" + e.getMessage() + ")");
         }
-    }
-
-    /** ORA-17056 of the driver: "Non-supported character set (add orai18n.jar in the classpath)". */
-    static final int ORA_17056 = 17056;
-
-    /** Why a CHAR in the set of the database cannot be bound: the driver has that set only with orai18n.jar (ORA-17056). */
-    static String withoutOrai18n(SQLException e) {
-        return "not supported: the bytes of a host variable go to this database of the character set of NLS_LANG as an oracle.sql.CHAR of "
-                + "that set, which the Oracle JDBC driver has only with orai18n.jar on the class path (JDBC Developer's Guide 19, "
-                + "\"Globalization Support\", GUID-CE02B998): " + e.getMessage().lines().findFirst().orElse("");
     }
 
     /** The LOB of a column of a row, by the kind of its locator; null for NULL. */
