@@ -113,6 +113,12 @@ interpreter decides what is right, and the tests compare with it.
     - a name of another area, or of a parameter after the one being filled, is refused with the interpreter's words.
     Tests: the `description_parameters_*` tests of `crates/cobaltite-java/tests/sql.rs`, checked against the
     interpreter;
+  - with `parm` the interpreter calls the program with the 2 bytes of the length and the bytes of the text only, and
+    an item which goes beyond them ends the run where it is used, read or written. Java has the whole area and makes
+    the rest not known (T0317):
+    - reading such an item ends the run there too, but with the message of bytes not known;
+    - writing it is not refused, and a MOVE carries what is not known on, as for `rest = "unknown"`.
+    Test: `description_parm_shorter_than_the_parameter` of `crates/cobaltite-java/tests/sql.rs`;
   - a byte not known is a character of the private use area (`\uE000` on), one for each reason, so that
     MOVE, STRING, UNSTRING and INSPECT carry it as they carry any character;
   - where the interpreter checks (`unknown.rs` and `strings.rs` of the interpreter), the Java does too:

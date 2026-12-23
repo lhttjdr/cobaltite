@@ -606,3 +606,23 @@ fn description_parameters_with_japanese_names() {
         assert_eq!(filled(linkage, "入力", "DISPLAY 名前.", toml), Err("the description of the input does not tell what is in 入力 from byte 5 on: it needs more values, or `rest`".to_string()));
     });
 }
+
+/// T0317: with `parm` the interpreter calls the program with the 2 bytes of the length and the bytes of the text only:
+/// an item which goes beyond them ends the run where it is used (`beyond_parameter`; the test `parameters` of
+/// crates/cobaltite-interp/tests/described.rs). Java has the whole area, whose rest it makes not known: reading C ends
+/// the run before anything of the statement is done, in other words; what is within, `C(1:L)`, is read as in the
+/// interpreter. Writing beyond them is not refused in Java (docs/java.md).
+#[test]
+fn description_parm_shorter_than_the_parameter() {
+    let main = |procedure: &str| given_program("01 P.\n 05 L PIC S9(4) COMP.\n 05 C PIC X(100).", "P", procedure);
+    let toml = description("parm = 'A,42'\n");
+    let (out, result, _) = ran(&[main("DISPLAY L '[' C(1:L) ']'.")], false, Some(&toml));
+    assert_eq!((out.as_str(), result), ("+0004[A,42]\n", Ok(0)));
+    let (out, result, _) = interpreted(&[main("DISPLAY 'BEFORE'. DISPLAY C. DISPLAY 'AFTER'.")], false, Some(&toml));
+    assert_eq!((out.as_str(), result), ("BEFORE\n", Err("C goes up to byte 102, but the program was called with something of 6 bytes".to_string())));
+    let name = "description_parm_shorter_than_the_parameter";
+    let (folder, _, out, result, _) = in_java(&[main("DISPLAY 'BEFORE'. DISPLAY C. DISPLAY 'AFTER'.")], false, Some(&toml), name);
+    let words = "C is used, but what is in it is not known, as it comes from beyond the 6 bytes of `parm` which MAIN was called with";
+    assert_eq!((out.as_str(), result), ("BEFORE\n", Err(words.to_string())), "{}", folder.display());
+    let _ = std::fs::remove_dir_all(&folder);
+}

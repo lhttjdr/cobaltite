@@ -57,6 +57,10 @@ COBOL を Java にどう変換するかを、`crates/cobaltite-java` を変更�
     - 名前はプログラムの文字のままで、メッセージでも同じです；
     - ほかの領域の名前や、埋めているパラメータより後のパラメータの名前は、インタプリタと同じ言葉で拒否します。
     テスト：`crates/cobaltite-java/tests/sql.rs` の `description_parameters_*`。インタプリタと照合します；
+  - `parm` があるとき、インタプリタは長さの 2 バイトとテキストのバイトだけでプログラムを呼び、それを超える項目は使われたとき（読み書きとも）に実行を終えます。Java は領域全体を持ち、残りを値の分からないものにします（T0317）：
+    - そのような項目を読むと同じくそこで実行を終えますが、メッセージは値の分からないバイトのものです；
+    - 書くことは拒否せず、MOVE は `rest = "unknown"` と同じく値の分からない部分を運びます。
+    テスト：`crates/cobaltite-java/tests/sql.rs` の `description_parm_shorter_than_the_parameter`；
   - 値の分からないバイトは私用領域の文字（`\uE000` から）で、理由ごとに一つです。そのため MOVE、STRING、UNSTRING、INSPECT はほかの文字と同じようにそれを運びます；
   - インタプリタが検査するところ（インタプリタの `unknown.rs` と `strings.rs`）では Java も検査します。データ項目を読む文の前（`Cobol.known`）、条件の中、そして STRING、UNSTRING、INSPECT、TRIM が比較や区切りをするところです。メッセージはインタプリタと同じくデータ項目の名前を示します；
   - SQL 側はこれらの文字を値の分からない範囲として扱い、PART 付きの部分テキストに使います；
