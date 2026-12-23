@@ -300,6 +300,11 @@ APAR 和其他 IBM 页面（都是缺陷或其他主题）：
 - extend ACUCOBOL-GT 9.2.5 的页面 "COPY Files Simplify Coding"（拒绝程序访问）。
 - RM/COBOL 的指南。
 
+2026-12-23 再次搜索，仍没有文本：
+
+- 在 `reference/` 中搜索 `lixmlall`、`lixmlrpl`、`lixmldef`、`xmlif` 和 `==XML`：Visual COBOL 11.0（ja）有 49 个页面提到这些副本；只有 GUID-889B3758 给出文本，即 `lixmldef.cpy` 的数据项 `XML-data-group`，没有 `REPLACE`。RM/COBOL 指南 12.20 列出了副本文件（lixmlall、lixmldef、lixmldsp、lixmlrpl），但没有其文本。
+- 网络：Bing（"lixmlrpl.cpy" REPLACE；"lixmldef.cpy" XML-data-group）没有找到相关内容；GitHub 代码搜索需要登录；microfocus.com 上 extend 的文档会重定向（301）。
+
 <a id="mf-xml-four-points"></a>
 
 ## Micro Focus：XML 的四个未决点

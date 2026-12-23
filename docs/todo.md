@@ -635,10 +635,9 @@ statements and `EXIT PROGRAM` are each alone on a line, the fixed format, no `CO
 (BKUIUIWNSYS004); search other manuals of ACUCOBOL-GT for the characters of `BOXED`, `SHADOW`, `DISPLAY LINE` and
 `DISPLAY BOX`, and for the colours of a window.
 
-The XML syntax of Micro Focus: check the other limits of HRLHLHXMLS16 (no level 78 in an `XD`, no `AT END` or
-`INVALID KEY`, names beginning `PREXML--`). XML
-Extensions (GUID-94C902E2) wait for the text of `lixmlall.cpy`, `lixmlrpl.cpy` and `lixmldef.cpy` or for another
-manual which tells what its statements do as syntax; see compatibility.md for what was searched.
+The XML Extensions of Micro Focus (GUID-94C902E2) wait for the text of `lixmlall.cpy`, `lixmlrpl.cpy` and
+`lixmldef.cpy` or for another manual which tells what its statements do as syntax; see compatibility.md for what
+was searched.
 
 Gaps of the grammar against the syntax diagrams of Micro Focus 3.0 to 8.0 (compatibility.md, note 7; plain `known: … accepted` lines of the specs, pinned by `MF_COVERAGE` of `crates/cobaltite-parser/tests/diagrams.rs`). Each version stays ◐ there until its gaps are gone (8.0 for its missing image):
 

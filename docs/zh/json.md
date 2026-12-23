@@ -105,6 +105,7 @@
 | `check.names.ambiguous` | 有多个定义的名字 |
 | `check.names.all-of-item` | ALL 后是数据项而不是符号字符 |
 | `check.names.type-as-item` | 需要数据项的地方用了类型 |
+| `check.names.prexml` | 以 PREXML-- 开头的名字，Micro Focus 的 XML 预处理器留给自己用 |
 | `check.qualification.method` | NetCOBOL 的 `::`，那是行内方法调用 |
 | `check.qualification.level` | Micro Focus 该级别还没有的 `::` 限定 |
 | `check.qualification.flag` | FLAG 和 FLAGAS 拒绝的 `::` 限定 |
@@ -130,6 +131,7 @@
 | `check.data.renames` | RENAMES 的对象不在该记录里 |
 | `check.data.varying` | Pro*COBOL 的 VARYING 用了非字母数字的图形 |
 | `check.data.xd` | XD 的数据项不能有的子句 |
+| `check.data.xd-constant` | XD 的 78 级项在该 XD 之外使用，或在未描述它的 XD 中使用 |
 | `check.data.picture` | 错误或无法理解的图形字符串 |
 | `check.data.currency-sign` | 不能作为货币符号的 CURRENCY SIGN |
 | `check.data.currency-symbol` | 不能作为货币符号的符号 |
@@ -177,6 +179,7 @@
 | `check.calls.size` | 比形参短的实参 |
 | `check.calls.numbers` | 形式、小数位或字节序与形参不同的数值实参 |
 | `check.calls.literal` | 编译器不这样传递的数值字面量实参 |
+| `check.files.xml-phrase` | 对 Micro Focus 的 XML 文件的 READ 或 WRITE 带 AT END 或 INVALID KEY |
 | `check.cics.commarea-size` | COMMAREA 与 DFHCOMMAREA 长度不同 |
 | `check.unsupported.feature` | Cobaltite 不支持的，或规则没有说明的 |
 | `run.program.not-executable` | 源程序里无法执行的内容 |

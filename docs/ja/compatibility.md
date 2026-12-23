@@ -1355,12 +1355,16 @@ cobc がそこで行い、こちらでも同じようにしていること：
 - Micro Focus の XML 構文：`ORGANIZATION IS XML`、`XD`、`IDENTIFIED BY`、`IS ATTRIBUTE`、`COUNT IN`、`NAMESPACE`、`PROCESSING-INSTRUCTION`、およびそのようなファイルの `OPEN`、`READ`、`WRITE`、`REWRITE`、`DELETE`、`START`、`CLOSE`。構文解析はされますが、それを含むプログラムは拒否されます。
   - そのページ（Visual COBOL と Enterprise Developer 3.0 から 11.0 の HRLHLHXMLS01 から HRLHLHXMLS17、および BKDIDIXMLOS002 と BKDIDIXMLES002 から 009 を含む XML 構文拡張のガイド）には、構文、状態コード、例があります。Net Express、Server Express、Object COBOL 4.1 にはこの構文がありません。
   - プリプロセッサが必要です：`$SET PREPROCESS(PREXML) ENDP`（BKDIDIXMLOS002、BKDIDIXMLEIDBC、HRLHLHXMLS16）。また `XD` には `TYPEDEF`、`EXTERNAL`、`THREAD-LOCAL`、`VALUE`、`ANY LENGTH` を書けません（BKDIDIXMLES004）。どちらも検査します：`PREPROCESS(PREXML)` がないと厳密モードはこの構文を報告し、`XD` にこれらの句があるとエラーになります。
-  - HRLHLHXMLS16 のほかの制限（`XD` に 78 レベルを置けない、`AT END` と `INVALID KEY` がない、`PREXML--` で始まる名前はプリプロセッサのもの）はまだ検査していません。
+  - HRLHLHXMLS16（「XML プリプロセッサの制約事項」、Enterprise Developer 2.1〜11.0、Visual COBOL 3.0〜11.0）のほかの制限も、「XML プリプロセッサを使用したアプリケーション」で検査します：`PREPROCESS(PREXML)` を指定したとき、または `XD` か `ORGANIZATION IS XML` のあるソース：
+    - `XD` で使うレベル 78 はその `XD` で記述していなければならず、`XD` のレベル 78 はその `XD` と手続き部でだけ使えます（`check.data.xd-constant`）。句の中でも、ほかのレベル 78 の値の中でも同じです。このページは `XD` にレベル 78 を置くことを禁じてはいません。
+    - XML ファイルの `READ` と `WRITE` の `AT END` と `INVALID KEY` はエラーです（`check.files.xml-phrase`）。ページが挙げていない `NOT AT END` と `NOT INVALID KEY` は拒否します。同じプログラムのほかの編成のファイルではこれらの指定を使えるというのは、「代わりに XML FILE 状態変数を使用する」からのこちらの読み方で、ページの文言ではありません。
+    - データ部の `PREXML--` で始まる名前はエラーです（`check.names.prexml`）。
+    - テスト：`crates/cobaltite-interp/tests/micro_focus.rs` の `level_78_of_an_xd_stays_in_it`、`xml_files_have_no_at_end_or_invalid_key`、`prexml_names_are_kept_for_the_preprocessor`。
   - そのプログラムを拒否する理由：例では、PIC X(80) の項目の `"Alpha value"` は末尾の空白なしで、PIC 9(18) の 1235 は先行ゼロなしで書かれ（BKDIDIXMLOS002）、`<my_tag>data<?somepi?>data</my_tag>` となります（BKDIDIXMLES006）。符号、小数点、`<` や `&` のような文字、`READ` が要素のない項目に何を残すか、何が切り捨てられるか、どの宣言と改行が書かれるか（`LINE ADVANCING`）、エンコーディングは書かれていません。`WRITE` の状態は書いた大きさなので、これらはすべて正確でなければなりません。
   - `CHECK VALIDITY` にはスキーマが要り、ストリームは URL、パイプ、CGI でもありえます。
 - XML 拡張（Visual COBOL 11.0 の書籍 "XML Extensions"、GUID-94C902E2。RM/COBOL と ACUCOBOL-GT のものと同じ）：それらを使うプログラムは、見つからないコピーブックで止まります。
   - `XML INITIALIZE`、`XML EXPORT FILE`、`XML IMPORT TEXT`、`XML TRANSFORM FILE` などの文はコンパイラの構文ではありません。WORKING-STORAGE にコピーするコピーブック `lixmlall.cpy` が、`REPLACE` によってそれらをライブラリ xmlif の呼び出しに変えます（GUID-A1EA9089、GUID-5C5BE432。RM/COBOL XML Extensions User's Guide 12.20 の "source text replacement"、`reference/rm-cobol/rm-cobol-12.20-xml-extensions.pdf`）。
-  - どちらの書籍も `lixmlall.cpy`、`lixmlrpl.cpy`、`lixmldef.cpy` のテキストや xmlif の入口を示しておらず、読み書きする文書は指令 XMLGEN が作るモデル ファイルに従いますが、その形式は書かれていません（GUID-8813ACAB、GUID-F39B1215）。
+  - どちらの書籍も `lixmlall.cpy` と `lixmlrpl.cpy` のテキストを示さず、`lixmldef.cpy` は項目 `XML-data-group`（GUID-889B3758）だけで、xmlif の入口も示しておらず、読み書きする文書は指令 XMLGEN が作るモデル ファイルに従いますが、その形式は書かれていません（GUID-8813ACAB、GUID-F39B1215）。
   - 探した記録：[evidence.md](evidence.md#mf-xml-extensions)。
 - GnuCOBOL について：属性としての `COMP` と `COMP-3` の項目（cobc はそのバイトをそのまま書き出す）、`COMP-1` と `COMP-2`、および有効でない数値。また、`TYPE` `ATTRIBUTE` または `CONTENT` と一緒に `WHEN` を伴う `SUPPRESS`：これがあると cobc 3.2 はディスクがいっぱいになるまで書き続けることがあります。
 

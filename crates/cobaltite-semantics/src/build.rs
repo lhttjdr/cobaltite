@@ -711,8 +711,9 @@ impl DataBuilder<'_> {
                 "objectStorageSection" => self.enter(Section::WorkingStorage, &c),
                 "reportSection" | "screenSection" | "threadLocalStorageSection"
                 | "basedStorageSection" | "constantSection" | "windowSection" => self.enter(Section::Other, &c),
-                "fdFileDescriptionEntry" | "sdFileDescriptionEntry" => self.file_description(&c),
-                "xdFileDescriptionEntry" => self.in_xd = true,
+                // [MF] An XD of the XML syntax describes its file as an FD does, with the records after it
+                // (HRLHLHXMLS02); they are not records of the file of an FD before it.
+                "fdFileDescriptionEntry" | "sdFileDescriptionEntry" | "xdFileDescriptionEntry" => self.file_description(&c),
                 "dataDescriptionEntry" => self.entry(&c),
                 "constantEntry" => self.constant(&c),
                 "communicationDescriptionEntry" => {
@@ -882,7 +883,7 @@ impl DataBuilder<'_> {
     }
 
     fn file_description(&mut self, node: &Rc<Tree>) {
-        self.in_xd = false;
+        self.in_xd = node.is_node_named("xdFileDescriptionEntry");
         let Some(name) = first_below(node, "fileName") else { return };
         let f = self.p.file(&name);
         let file = &mut self.p.files[f];
