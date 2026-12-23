@@ -1,0 +1,28 @@
+SQLCODE        0
+SQLCODE        0
+SQLCODE        0
+SQLCODE        0
+K        1
+V        0  65 130  32  32 
+L        0 135 144  65 130 
+SQLCODE        0
+K        2
+V       -1  32  32  32  32 
+L       -1  32  32  32  32 
+SQLCODE     1403
+SQLCODE        0
+SQLCODE        0
+SQLCODE        0
+K        1
+C  65  66  32  32 
+V        0  65 130  32  32 
+SQLCODE        0
+K        2
+C  67  68  32  32 
+V       -1  32  32  32  32 
+SQLCODE     1403
+SQLCODE        0
+SQLCODE        0
+SQLCODE        0
+V  65 130  32  32 
+SQLCODE        0

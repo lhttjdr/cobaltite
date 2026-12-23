@@ -216,11 +216,28 @@ with why; nothing is made up in its place.
     - the log has the text of the program.
   - A block gives back each text as `UTL_RAW.CAST_TO_RAW(Qk)` of the variable of its wrap, the bytes which PL/SQL has
     (GUID-E837A246; `block-4182`).
-  - Refused, as the driver gives them only as characters and no wrap of the runtime reaches them (T0353). A first byte
-    of JA16SJIS at the end of such a text would be lost without a sign, as the server drops it when it converts to
+  - A LONG column, which no function of SQL takes, and a cursor variable, whose query is in the block which opened it,
+    are read through DBMS_SQL, each text as the bytes which PL/SQL has (T0357; `longcolumn-4182`, `curvar-4182`,
+    `dbms-4182`; PL/SQL Packages and Types Reference 19, DBMS_SQL):
+    - a query with a LONG column is opened in a block as a REF CURSOR, and a cursor variable is a local REF CURSOR of
+      the wrap of its block; after it, TO_CURSOR_NUMBER makes it a cursor of DBMS_SQL (GUID-C105E213);
+    - DESCRIBE_COLUMNS (GUID-E7924792) gives its types; with CHAR, VARCHAR2 or LONG columns and else only NUMBER
+      columns, each is defined there (DEFINE_COLUMN, GUID-7D8E4D94), each text, a LONG too, as a VARCHAR2 of 32767
+      bytes; otherwise TO_REFCURSOR (GUID-6006977D) makes it a REF CURSOR again;
+    - each FETCH is a block with FETCH_ROWS, which gives each text as `UTL_RAW.CAST_TO_RAW` (GUID-E837A246), into
+      PIC N as TO_NCHAR; a LONG of more than 32767 bytes, which COLUMN_VALUE marks with ORA-01406 in its column_error
+      (GUID-4BD2A96C), is refused;
+    - a LONG is not read by DEFINE_COLUMN_LONG and COLUMN_VALUE_LONG: these gave no bytes of the first of two rows
+      whose second LONG was NULL, where FETCH_ROWS ran in another call than the definition, as each FETCH does
+      (measured with Oracle Free 23.26.4);
+    - after NOT FOUND no FETCH_ROWS is sent, as DBMS_SQL then raises ORA-01002 (measured with Oracle Free 23.26.4);
+      CLOSE sends CLOSE_CURSOR.
+  - Refused, as the driver gives them only as characters and no wrap of the runtime reaches them (T0353, T0357). A first
+    byte of JA16SJIS at the end of such a text would be lost without a sign, as the server drops it when it converts to
     UTF-8 for the driver (GUID-B53EF51C). A NULL is not refused.
-    - a LONG column, which no function of SQL takes (`longcolumn-4182`);
-    - a column of CHAR data of a cursor variable, whose query is in the block which opened it (`curvar-4182`);
+    - a LONG column of a scrollable cursor, or beside a locator or a column of another type than CHAR, VARCHAR2, LONG
+      and NUMBER;
+    - a column of CHAR data of a cursor variable beside a column of such another type (`dbms-4182.java.out`);
     - a host table of texts in a block, whose elements the driver gives back only as characters
       (`getPlsqlIndexTable`; `blocktable-4182`);
     - CALL with a text bind variable, which binds the variables of the routine as they are, so that no function can be

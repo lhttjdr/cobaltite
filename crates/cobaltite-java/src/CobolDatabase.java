@@ -796,9 +796,32 @@ final class CobolDatabase {
     /**
      * An open cursor: its statement and rows, and the connection where it was opened; `nationals`, the columns which it gets in the
      * national character set (`forRows`); `raw`, how the query was wrapped for the bytes of its CHAR data, or null; `variable`, a
-     * cursor variable which a block opened, whose columns are not defined (`convertedCell`).
+     * cursor variable which a block opened, whose columns are not defined (`convertedCell`); `dbms`, a cursor of DBMS_SQL whose rows
+     * come by blocks of PL/SQL (`Dbms`), for which `rows` and `statement` are null.
      */
-    private record Open(String connection, Statement statement, ResultSet rows, List<Boolean> nationals, Raw raw, boolean variable) {
+    private record Open(String connection, Statement statement, ResultSet rows, List<Boolean> nationals, Raw raw, boolean variable, Dbms dbms) {
+    }
+
+    /**
+     * A cursor of DBMS_SQL on the connection `c`, of the number `number`, whose columns have the types `types` of DESCRIBE_COLUMNS
+     * (1 VARCHAR2, 2 NUMBER, 8 LONG, 96 CHAR): the rows of a query with a LONG column, or of a cursor variable, at a connection of
+     * `RAW_ROUTE` (JA16SJIS), where the JDBC driver gives CHAR data only as characters, from which the server has dropped a first
+     * byte of a code at the end (GUID-B53EF51C), and no wrap of SQL reaches them: a LONG is in no function of SQL, and the query of a
+     * cursor variable is in the block which opened it. PL/SQL has the bytes, and gives each text as UTL_RAW.CAST_TO_RAW of it
+     * (`dbmsFetched`, T0357). `done` after FETCH_ROWS found no row, after which DBMS_SQL would raise ORA-01002 (measured with
+     * Oracle Free 23.26.4), where a ResultSet of JDBC only has no more rows.
+     */
+    static final class Dbms {
+        final Connection c;
+        final long number;
+        final int[] types;
+        boolean done;
+
+        Dbms(Connection c, long number, int[] types) {
+            this.c = c;
+            this.number = number;
+            this.types = types;
+        }
     }
 
     /** `Oracle` of oracle.rs, by JDBC. */
@@ -1018,6 +1041,10 @@ final class CobolDatabase {
         }
 
         private static void quietly(Open o) {
+            if (o.dbms != null) {
+                dbmsClosed(o.dbms);
+                return;
+            }
             try {
                 o.statement.close();
             } catch (SQLException e) {
@@ -1213,7 +1240,8 @@ final class CobolDatabase {
                 List<String> kinds = new ArrayList<>();
                 for (Bound b : binds) {
                     // CHARF ("Char") goes into a block as a text, with its blanks, as ODPI-C binds it there (`oracle::bound`).
-                    kinds.add(!b.is.equals("One") ? "Kept" : b.one.kind.equals("Char") ? "Text" : b.one.kind);
+                    // A cursor variable at a connection of RAW_ROUTE becomes a cursor of DBMS_SQL in the block (`dbmsConverted`, T0357).
+                    kinds.add(b.is.equals("Cursor") && rawRoute() ? "Cursor" : !b.is.equals("One") ? "Kept" : b.one.kind.equals("Char") ? "Text" : b.one.kind);
                 }
                 Wrapped w = wrapped(text, kinds, rawRoute());
                 sent = w.text();
@@ -1254,6 +1282,9 @@ final class CobolDatabase {
                         case "In" -> bind(statement, at, b.one, heldLobs, true);
                         // A text as the RAW of `wrapped` at a connection of RAW_ROUTE.
                         case "Out" -> statement.registerOutParameter(at, raw && isText(b.one.kind) ? Types.VARBINARY : sqlType(b.one.kind));
+                        case "CursorNumber" -> statement.registerOutParameter(at, Types.NUMERIC);
+                        case "CursorTypes" -> statement.registerOutParameter(at, Types.VARCHAR);
+                        case "CursorRows" -> statement.registerOutParameter(at, Types.REF_CURSOR);
                         case "InOut" -> {
                             bind(statement, at, b.one, heldLobs, true);
                             if (!isLocator(b.one.kind)) {
@@ -1294,12 +1325,32 @@ final class CobolDatabase {
                 }
                 statement.execute();
                 List<CobolDescription.Pair<String, ResultSet>> opened = new ArrayList<>();
+                List<CobolDescription.Pair<String, Dbms>> converted = new ArrayList<>();
+                BigDecimal dbmsNumber = null;
+                String dbmsTypes = null;
                 for (int p = 0; p < plan.size(); p++) {
                     int at = p + 1;
                     Slot slot = plan.get(p);
                     Bound b = binds.get(slot.k() - 1);
                     switch (slot.how()) {
                         case "In" -> {
+                        }
+                        // A cursor variable of `dbmsConverted`: a cursor of DBMS_SQL and its types, or else a REF CURSOR, in this order.
+                        case "CursorNumber" -> dbmsNumber = statement.getBigDecimal(at);
+                        case "CursorTypes" -> dbmsTypes = statement.getString(at);
+                        case "CursorRows" -> {
+                            if (dbmsNumber != null) {
+                                converted.add(new CobolDescription.Pair<>(b.cursor, new Dbms(c, dbmsNumber.longValueExact(), dbmsTypes(dbmsTypes))));
+                            } else {
+                                // One which the block did not open is NULL, as below.
+                                ResultSet rows = statement.getObject(at, ResultSet.class);
+                                if (rows != null) {
+                                    rows.setFetchSize(1);
+                                    opened.add(new CobolDescription.Pair<>(b.cursor, rows));
+                                }
+                            }
+                            dbmsNumber = null;
+                            dbmsTypes = null;
                         }
                         case "Out" -> {
                             if (raw && isText(b.one.kind)) {
@@ -1351,8 +1402,14 @@ final class CobolDatabase {
                 long n = Math.max(statement.getUpdateCount(), 0);
                 // None after a block of PL/SQL or a CALL, as OCI_ATTR_ROWID measured with Oracle Database Free 23.
                 rowid = null;
+                for (CobolDescription.Pair<String, Dbms> o : converted) {
+                    Open was = cursors.put(o.first, new Open(current, null, null, List.of(), null, true, o.second));
+                    if (was != null) {
+                        quietly(was);
+                    }
+                }
                 for (CobolDescription.Pair<String, ResultSet> o : opened) {
-                    Open was = cursors.put(o.first, new Open(current, statement, o.second, List.of(), null, true));
+                    Open was = cursors.put(o.first, new Open(current, statement, o.second, List.of(), null, true, null));
                     if (was != null && was.statement != statement) {
                         quietly(was);
                     }
@@ -1526,6 +1583,10 @@ final class CobolDatabase {
                 // The text of the query itself goes to the log (`Logged`), as ODPI-C sends it; here it may be wrapped (`raw`).
                 boolean[] bytes = bytesSent(List.of(binds));
                 String asBytes = sentText(text, List.of(binds), bytes);
+                if (!scrollable && withLong(c, asBytes, locators)) {
+                    openedByDbms(c, cursor, asBytes, binds, bytes, nationals);
+                    return;
+                }
                 Raw raw = raw(c, asBytes, nationals, locators);
                 String sent = raw == null ? asBytes : raw.text();
                 statement = scrollable ? c.prepareStatement(sent, ResultSet.TYPE_SCROLL_INSENSITIVE, ResultSet.CONCUR_READ_ONLY) : c.prepareStatement(sent);
@@ -1534,11 +1595,57 @@ final class CobolDatabase {
                     bind(statement, i + 1, binds.get(i), heldLobs, rawIn(bytes, i));
                 }
                 ResultSet rows = statement.executeQuery();
-                Open was = cursors.put(cursor, new Open(current, statement, rows, List.copyOf(nationals), raw, false));
+                Open was = cursors.put(cursor, new Open(current, statement, rows, List.copyOf(nationals), raw, false, null));
                 if (was != null) {
                     quietly(was);
                 }
                 statement = null;
+            } catch (SQLException e) {
+                throw failed(e);
+            } finally {
+                if (statement != null) {
+                    try {
+                        statement.close();
+                    } catch (SQLException e) {
+                        // Nothing is left of it.
+                    }
+                }
+            }
+        }
+
+        /**
+         * Opens the query `sent` with a LONG column (`withLong`) as a cursor of DBMS_SQL (`Dbms`): a block opens it as a REF CURSOR,
+         * with the bind variables of the query, which PL/SQL binds as those of the block, and makes it a cursor of DBMS_SQL
+         * (`dbmsConverted`). Where that block makes it a REF CURSOR again, its rows come as those of a cursor variable.
+         */
+        private void openedByDbms(Connection c, String cursor, String sent, List<Bind> binds, boolean[] bytes, List<Boolean> nationals) throws Failed {
+            // The semicolon on a line of its own, after a comment with -- at the end of the query.
+            String block = "DECLARE COBALTITE_Q SYS_REFCURSOR; BEGIN OPEN COBALTITE_Q FOR " + sent.stripTrailing() + "\n; " + dbmsConverted("COBALTITE_Q", "1") + " END;";
+            CallableStatement statement = null;
+            try {
+                statement = c.prepareCall(block);
+                for (int i = 0; i < binds.size(); i++) {
+                    bind(statement, i + 1, binds.get(i), heldLobs, rawIn(bytes, i));
+                }
+                int at = binds.size() + 1;
+                statement.registerOutParameter(at, Types.NUMERIC);
+                statement.registerOutParameter(at + 1, Types.VARCHAR);
+                statement.registerOutParameter(at + 2, Types.REF_CURSOR);
+                statement.execute();
+                BigDecimal number = statement.getBigDecimal(at);
+                Open made;
+                if (number != null) {
+                    made = new Open(current, null, null, List.copyOf(nationals), null, false, new Dbms(c, number.longValueExact(), dbmsTypes(statement.getString(at + 1))));
+                } else {
+                    ResultSet rows = statement.getObject(at + 2, ResultSet.class);
+                    rows.setFetchSize(1);
+                    made = new Open(current, statement, rows, List.copyOf(nationals), null, true, null);
+                    statement = null;
+                }
+                Open was = cursors.put(cursor, made);
+                if (was != null) {
+                    quietly(was);
+                }
             } catch (SQLException e) {
                 throw failed(e);
             } finally {
@@ -1560,7 +1667,7 @@ final class CobolDatabase {
             }
             // oracle.rs defines the columns here (`column_define`); the JDBC driver does not define those of a cursor variable again
             // (ORA-17028), so `convertedCell` converts what the definition would.
-            cursors.put(cursor, new Open(open.connection(), open.statement(), open.rows(), List.copyOf(nationals), open.raw(), open.variable()));
+            cursors.put(cursor, new Open(open.connection(), open.statement(), open.rows(), List.copyOf(nationals), open.raw(), open.variable(), open.dbms()));
         }
 
         @Override
@@ -1623,6 +1730,10 @@ final class CobolDatabase {
         @Override
         public Scrolled scroll(String cursor, Scroll to, List<LocatorSlot> into) throws Failed {
             Open open = cursor(cursor);
+            if (open.dbms != null) {
+                // `open` makes none of a scrollable cursor, and a cursor variable is not scrollable.
+                throw new IllegalStateException("internal error: a scrollable cursor of DBMS_SQL (CobolDatabase.scroll)");
+            }
             ResultSet rows = open.rows;
             String at = current;
             try {
@@ -1659,6 +1770,21 @@ final class CobolDatabase {
         @Override
         public List<List<CobolDescription.Cell>> fetch(String cursor, int n, List<LocatorSlot> into) throws Failed {
             Open open = cursor(cursor);
+            if (open.dbms != null) {
+                List<List<CobolDescription.Cell>> out = new ArrayList<>();
+                try {
+                    while (out.size() < n) {
+                        List<CobolDescription.Cell> row = dbmsRow(open.dbms, open.nationals);
+                        if (row == null) {
+                            break;
+                        }
+                        out.add(row);
+                    }
+                } catch (SQLException e) {
+                    throw failed(e);
+                }
+                return out;
+            }
             ResultSet rows = open.rows;
             String at = current;
             List<List<CobolDescription.Cell>> out = new ArrayList<>();
@@ -1728,7 +1854,9 @@ final class CobolDatabase {
         @Override
         public void close(String cursor) {
             Open o = cursors.remove(cursor);
-            if (o != null) {
+            if (o != null && o.dbms != null) {
+                dbmsClosed(o.dbms);
+            } else if (o != null) {
                 try {
                     o.rows.close();
                 } catch (SQLException e) {
@@ -2178,7 +2306,8 @@ final class CobolDatabase {
      * ODPI-C, which gives the values of the bind variables only after the block ended well. With `raw`, at a connection of
      * `RAW_ROUTE` (JA16SJIS), a text goes back as `UTL_RAW.CAST_TO_RAW(Qk)`, the bytes which PL/SQL has, "not modified in any way"
      * (PL/SQL Packages and Types Reference 19, UTL_RAW, GUID-E837A246), as the driver gives a text only as characters, from which a
-     * first byte of JA16SJIS at the end has gone (GUID-B53EF51C, T0353).
+     * first byte of JA16SJIS at the end has gone (GUID-B53EF51C, T0353); and a cursor variable of the kind "Cursor" is a local
+     * REF CURSOR, which after the block becomes a cursor of DBMS_SQL (`dbmsConverted`, T0357).
      */
     static Wrapped wrapped(String text, List<String> kinds, boolean raw) throws Failed {
         char letter = 0;
@@ -2239,6 +2368,12 @@ final class CobolDatabase {
         StringBuilder back = new StringBuilder();
         for (int k = 1; k <= kinds.size(); k++) {
             String kind = kinds.get(k - 1);
+            if (kind.equals("Cursor")) {
+                // A cursor variable at a connection of RAW_ROUTE: a local REF CURSOR, made a cursor of DBMS_SQL after the block (`dbmsConverted`).
+                out.append(letter).append(k).append(" SYS_REFCURSOR; ");
+                back.append(' ').append(dbmsConverted(letter + "" + k, "" + k));
+                continue;
+            }
             if (kind.equals("Kept")) {
                 continue;
             }
@@ -2262,12 +2397,182 @@ final class CobolDatabase {
         slots.addAll(kept);
         for (int k = 1; k <= kinds.size(); k++) {
             String kind = kinds.get(k - 1);
-            if (!kind.equals("Kept") && !isLocator(kind)) {
+            if (kind.equals("Cursor")) {
+                slots.add(new Slot(k, "CursorNumber"));
+                slots.add(new Slot(k, "CursorTypes"));
+                slots.add(new Slot(k, "CursorRows"));
+            } else if (!kind.equals("Kept") && !isLocator(kind)) {
                 slots.add(new Slot(k, "Out"));
             }
         }
         out.append(back).append(" END;");
         return new Wrapped(out.toString(), slots, prefix);
+    }
+
+    /**
+     * A block of PL/SQL, put after another, which makes the open REF CURSOR `ref` a cursor of DBMS_SQL (TO_CURSOR_NUMBER, PL/SQL
+     * Packages and Types Reference 19, DBMS_SQL, GUID-C105E213), at a connection of `RAW_ROUTE` (`Dbms`). It reads the types of its
+     * columns (DESCRIBE_COLUMNS, GUID-E7924792): where one is CHAR data of the character set of the database (VARCHAR2 1, LONG 8,
+     * CHAR 96, of col_charsetform 1, not NCHAR or NVARCHAR2) and each other a NUMBER (2), it defines them (DEFINE_COLUMN,
+     * GUID-7D8E4D94), each text, a LONG too, as a VARCHAR2 of 32767 bytes, the most of a VARCHAR2 of PL/SQL, and gives the number in
+     * `:n<s>` and the types in `:t<s>` as `1,2,`; else it makes it a REF CURSOR again (TO_REFCURSOR, GUID-6006977D: "OPENed, PARSEd,
+     * and EXECUTEd", which TO_CURSOR_NUMBER gives, "in the same way as a DBMS_SQL cursor that has already been executed"; measured
+     * after DESCRIBE_COLUMNS with Oracle Free 23.26.4), given in `:r<s>`, whose rows come as those of other cursor variables. One which
+     * is not open stays so, in `:r<s>`. Each mark is in the text once, as the JDBC driver binds by places (`wrapped`). A LONG is not
+     * defined by DEFINE_COLUMN_LONG: COLUMN_VALUE_LONG then gave no bytes of the first of two rows, whose second LONG was NULL, when
+     * FETCH_ROWS ran in another call than the definition (measured with Oracle Free 23.26.4, T0357), as each FETCH of the program is.
+     */
+    static String dbmsConverted(String ref, String s) {
+        return "DECLARE COBALTITE_N INTEGER; COBALTITE_T VARCHAR2(4000); COBALTITE_R SYS_REFCURSOR; COBALTITE_C INTEGER; COBALTITE_D DBMS_SQL.DESC_TAB;"
+                + " COBALTITE_V VARCHAR2(32767); COBALTITE_M NUMBER; COBALTITE_OK BOOLEAN := FALSE; COBALTITE_BAD BOOLEAN := FALSE;"
+                + " BEGIN IF " + ref + "%ISOPEN THEN COBALTITE_N := DBMS_SQL.TO_CURSOR_NUMBER(" + ref + ");"
+                + " DBMS_SQL.DESCRIBE_COLUMNS(COBALTITE_N, COBALTITE_C, COBALTITE_D);"
+                + " FOR COBALTITE_J IN 1 .. COBALTITE_C LOOP COBALTITE_T := COBALTITE_T || COBALTITE_D(COBALTITE_J).col_type || ',';"
+                + " IF COBALTITE_D(COBALTITE_J).col_type IN (1, 8, 96) AND COBALTITE_D(COBALTITE_J).col_charsetform = 1 THEN COBALTITE_OK := TRUE;"
+                + " ELSIF COBALTITE_D(COBALTITE_J).col_type <> 2 THEN COBALTITE_BAD := TRUE; END IF; END LOOP;"
+                + " IF COBALTITE_OK AND NOT COBALTITE_BAD THEN FOR COBALTITE_J IN 1 .. COBALTITE_C LOOP"
+                + " IF COBALTITE_D(COBALTITE_J).col_type = 2 THEN DBMS_SQL.DEFINE_COLUMN(COBALTITE_N, COBALTITE_J, COBALTITE_M);"
+                + " ELSE DBMS_SQL.DEFINE_COLUMN(COBALTITE_N, COBALTITE_J, COBALTITE_V, 32767); END IF; END LOOP;"
+                + " ELSE COBALTITE_R := DBMS_SQL.TO_REFCURSOR(COBALTITE_N); COBALTITE_N := NULL; COBALTITE_T := NULL; END IF;"
+                + " ELSE COBALTITE_R := " + ref + "; END IF;"
+                + " :n" + s + " := COBALTITE_N; :t" + s + " := COBALTITE_T; :r" + s + " := COBALTITE_R; END;";
+    }
+
+    /** The types of the columns of a query which a cursor of DBMS_SQL takes (`dbmsConverted`), as the JDBC driver names them. */
+    private static final java.util.Set<String> DBMS_TYPES = java.util.Set.of("CHAR", "VARCHAR2", "LONG", "NUMBER", "FLOAT");
+
+    /**
+     * Whether the query `text` goes by a cursor of DBMS_SQL (`Dbms`) at a connection of `RAW_ROUTE`: one of its columns is a LONG,
+     * whose bytes no wrap of SQL gives (`raw`), and each column is of `DBMS_TYPES`, none into a locator. Another one keeps the way
+     * of `raw`, where a LONG which is not NULL is refused (`cell`).
+     */
+    private static boolean withLong(Connection c, String text, List<Boolean> locators) throws SQLException {
+        if (!rawRouted(c) || locators.contains(Boolean.TRUE)) {
+            return false;
+        }
+        boolean any = false;
+        try (PreparedStatement described = c.prepareStatement(text)) {
+            ResultSetMetaData m = described.getMetaData();
+            int n = m == null ? 0 : m.getColumnCount();
+            for (int k = 1; k <= n; k++) {
+                String type = m.getColumnTypeName(k);
+                if (!DBMS_TYPES.contains(type)) {
+                    return false;
+                }
+                any |= type.equals("LONG");
+            }
+        }
+        return any;
+    }
+
+    /** The types of `dbmsConverted` (`1,8,`), as DESCRIBE_COLUMNS gives them. */
+    static int[] dbmsTypes(String t) {
+        String[] parts = t == null ? new String[0] : t.split(",");
+        int[] types = new int[parts.length];
+        for (int j = 0; j < parts.length; j++) {
+            types[j] = Integer.parseInt(parts[j].trim());
+        }
+        return types;
+    }
+
+    /**
+     * The block which fetches the next row of a cursor of `Dbms` (FETCH_ROWS) and gives its cells: `:1` the number of the cursor, `:2`
+     * 1 for a row and 0 for none, then for each column, in order, a text as UTL_RAW.CAST_TO_RAW of it, the bytes which PL/SQL has,
+     * "not modified in any way" (UTL_RAW, GUID-E837A246), or into PIC N (`nationals`) as TO_NCHAR of it, as the database converts a
+     * column defined for one (`forRows`); a LONG so too, with the column_error of COLUMN_VALUE (GUID-4BD2A96C), ORA-01406 where it
+     * has more than the 32767 bytes of its definition (`dbmsConverted`); a NUMBER as it is.
+     */
+    static String dbmsFetched(int[] types, List<Boolean> nationals) {
+        StringBuilder b = new StringBuilder("DECLARE COBALTITE_N INTEGER := :1; COBALTITE_F INTEGER; COBALTITE_V VARCHAR2(32767); COBALTITE_M NUMBER;"
+                + " COBALTITE_E NUMBER; COBALTITE_A INTEGER; BEGIN COBALTITE_F := DBMS_SQL.FETCH_ROWS(COBALTITE_N); :2 := COBALTITE_F; IF COBALTITE_F > 0 THEN");
+        for (int j = 1; j <= types.length; j++) {
+            boolean national = j - 1 < nationals.size() && Boolean.TRUE.equals(nationals.get(j - 1));
+            switch (types[j - 1]) {
+                case 2 -> b.append(" DBMS_SQL.COLUMN_VALUE(COBALTITE_N, ").append(j).append(", COBALTITE_M); :c").append(j).append(" := COBALTITE_M;");
+                case 8 -> b.append(" DBMS_SQL.COLUMN_VALUE(COBALTITE_N, ").append(j).append(", COBALTITE_V, COBALTITE_E, COBALTITE_A); :c")
+                        .append(j).append(" := UTL_RAW.CAST_TO_RAW(COBALTITE_V); :e").append(j).append(" := COBALTITE_E;");
+                default -> b.append(" DBMS_SQL.COLUMN_VALUE(COBALTITE_N, ").append(j).append(", COBALTITE_V); :c").append(j).append(" := ")
+                        .append(national ? "TO_NCHAR(COBALTITE_V)" : "UTL_RAW.CAST_TO_RAW(COBALTITE_V)").append(';');
+            }
+        }
+        return b.append(" END IF; END;").toString();
+    }
+
+    /**
+     * The next row of `d`, as `row` gives those of a ResultSet; null where there is none. A LONG into PIC N is refused, as in `row`
+     * (`nationalRefused`).
+     */
+    private static List<CobolDescription.Cell> dbmsRow(Dbms d, List<Boolean> nationals) throws SQLException, Failed {
+        if (d.done) {
+            return null;
+        }
+        for (int j = 0; j < d.types.length; j++) {
+            if (d.types[j] == 8 && j < nationals.size() && Boolean.TRUE.equals(nationals.get(j))) {
+                throw Failed.refused(nationalRefused(j + 1));
+            }
+        }
+        List<CobolDescription.Cell> out = new ArrayList<>();
+        try (CallableStatement s = d.c.prepareCall(dbmsFetched(d.types, nationals))) {
+            s.setLong(1, d.number);
+            s.registerOutParameter(2, Types.INTEGER);
+            int at = 3;
+            int[] first = new int[d.types.length];
+            for (int j = 0; j < d.types.length; j++) {
+                boolean national = j < nationals.size() && Boolean.TRUE.equals(nationals.get(j));
+                first[j] = at;
+                s.registerOutParameter(at, d.types[j] == 2 ? Types.NUMERIC : national ? Types.NVARCHAR : Types.VARBINARY);
+                at += 1;
+                if (d.types[j] == 8) {
+                    s.registerOutParameter(at, Types.INTEGER);
+                    at += 1;
+                }
+            }
+            s.execute();
+            if (s.getInt(2) == 0) {
+                d.done = true;
+                return null;
+            }
+            for (int j = 0; j < d.types.length; j++) {
+                boolean national = j < nationals.size() && Boolean.TRUE.equals(nationals.get(j));
+                if (d.types[j] == 2) {
+                    String text = numberText(s.getBigDecimal(first[j]));
+                    if (text == null) {
+                        out.add(CobolDescription.Cell.NULL);
+                        continue;
+                    }
+                    BigDecimal n = oracleNumber(text);
+                    if (n == null) {
+                        throw Failed.refused("the number " + text + " of the column " + (j + 1) + " of a row is no NUMBER of Oracle (SQL Language Reference 23, 2-12)");
+                    }
+                    out.add(CobolDescription.Cell.value(CobolDescription.Value.number(n)));
+                } else if (national) {
+                    String t = s.getNString(first[j]);
+                    out.add(t == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.text(t)));
+                } else if (d.types[j] == 8) {
+                    if (s.getInt(first[j] + 1) == 1406) {
+                        throw Failed.refused(charsOnly("a LONG column " + (j + 1) + " of more than 32767 bytes", "the runtime reads a LONG through DBMS_SQL"
+                                + " as a VARCHAR2 of PL/SQL, of at most 32767 bytes (PL/SQL Packages and Types Reference 19, DBMS_SQL, COLUMN_VALUE,"
+                                + " GUID-4BD2A96C), as COLUMN_VALUE_LONG lost bytes when it was measured (T0357)"));
+                    }
+                    byte[] b = s.getBytes(first[j]);
+                    out.add(b == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.chars(b)));
+                } else {
+                    byte[] b = s.getBytes(first[j]);
+                    out.add(b == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.chars(b)));
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Closes the cursor of DBMS_SQL of `d` (CLOSE_CURSOR); one whose connection has ended has ended with it. */
+    private static void dbmsClosed(Dbms d) {
+        try (CallableStatement s = d.c.prepareCall("DECLARE COBALTITE_N INTEGER := :1; BEGIN DBMS_SQL.CLOSE_CURSOR(COBALTITE_N); END;")) {
+            s.setLong(1, d.number);
+            s.execute();
+        } catch (SQLException e) {
+            // It ends with its connection.
+        }
     }
 
     /** Whether a text is a block of PL/SQL, which [`wrapped`] takes. */
@@ -2889,16 +3194,21 @@ final class CobolDatabase {
                         byte[] b = rows.getBytes(at);
                         cell = b == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.chars(b));
                     } else if (CHAR_DATA.contains(type) && rawRouted(rows.getStatement().getConnection())) {
-                        // Not wrapped by `raw`: a LONG, which neither UTL_RAW.CAST_TO_RAW nor DUMP takes (SQL Language Reference 19,
-                        // Data Types, "LONG Data Type": no LONG in functions), or a column of a cursor variable, whose query is in the
-                        // block which opened it. A NULL loses nothing.
+                        // Not wrapped by `raw` nor read by a cursor of DBMS_SQL (`Dbms`, T0357): a LONG, which neither
+                        // UTL_RAW.CAST_TO_RAW nor DUMP takes (SQL Language Reference 19, Data Types, "LONG Data Type": no LONG in
+                        // functions), of a scrollable cursor, into a locator or beside a column of another type than `DBMS_TYPES`; or a
+                        // column of a cursor variable beside such a column. A NULL loses nothing.
                         String t = rows.getString(at);
                         if (t != null) {
                             throw Failed.refused(type.equals("LONG")
-                                    ? charsOnly("the LONG column " + i, "a LONG is in no function of SQL, such as UTL_RAW.CAST_TO_RAW and DUMP, by which the"
-                                            + " runtime gets the bytes of CHAR and VARCHAR2 columns (SQL Language Reference 19, Data Types, LONG Data Type)")
-                                    : charsOnly("the column " + i + " of a cursor variable, of the type " + type, "its query is in the block which opened it,"
-                                            + " where the runtime cannot wrap it as other queries (CobolDatabase.raw)"));
+                                    ? charsOnly("the LONG column " + i + " of a scrollable cursor, or of a query with a locator or a column of another type than"
+                                            + " CHAR, VARCHAR2, LONG and NUMBER", "a LONG is in no function of SQL, such as UTL_RAW.CAST_TO_RAW and DUMP (SQL Language"
+                                            + " Reference 19, Data Types, LONG Data Type), and the runtime reads it through DBMS_SQL only where the query has no other"
+                                            + " columns and is not scrollable (PL/SQL Packages and Types Reference 19, DBMS_SQL, TO_CURSOR_NUMBER, GUID-C105E213)")
+                                    : charsOnly("the column " + i + " of a cursor variable, of the type " + type + ", beside a column of another type than CHAR,"
+                                            + " VARCHAR2, LONG and NUMBER", "its query is in the block which opened it, and the runtime reads such a cursor through"
+                                            + " DBMS_SQL only where it has no other columns (PL/SQL Packages and Types Reference 19, DBMS_SQL, TO_CURSOR_NUMBER,"
+                                            + " GUID-C105E213)"));
                         }
                         cell = CobolDescription.Cell.NULL;
                     } else if (type.equals("CLOB") && keptBytes(rows)) {

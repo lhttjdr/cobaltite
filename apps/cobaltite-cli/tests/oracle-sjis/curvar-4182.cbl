@@ -2,12 +2,13 @@
        PROGRAM-ID. SJISCURV.
       * A cursor variable whose VARCHAR2 column has X'4182' of
       * JA16SJIS, a first byte at the end. Pro*COBOL gets the bytes
-      * (Database Globalization Support Guide 19, GUID-372A5104). Java
-      * refuses it: the driver gives the column only as characters,
-      * from which the server drops X'82' at the end (GUID-B53EF51C),
-      * and the query is in the block, where the runtime cannot wrap it
-      * by UTL_RAW.CAST_TO_RAW as other queries (T0353). A NULL of the
-      * first row loses nothing.
+      * (Database Globalization Support Guide 19, GUID-372A5104). The
+      * driver gives the column only as characters, from which the
+      * server drops X'82' at the end (GUID-B53EF51C), and the query
+      * is in the block, so Java makes the cursor one of DBMS_SQL in
+      * the block (TO_CURSOR_NUMBER, PL/SQL Packages and Types
+      * Reference 19, GUID-C105E213) and reads each text as a RAW
+      * (T0357). The first row has a NULL.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.

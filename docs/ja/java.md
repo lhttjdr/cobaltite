@@ -91,9 +91,15 @@ COBOL を Java にどう変換するかを、`crates/cobaltite-java` を変更�
     - TO_CHAR が返すテキストはそれより長くならないので、文の実行後に拒否するものはありません。ランタイムが読んだ式の数が INTO と違う returning_clause は実行前に拒否します。
     - ログにはプログラムのテキストを書きます。
   - ブロックは各テキストを、包みの変数の `UTL_RAW.CAST_TO_RAW(Qk)`、つまり PL/SQL が持つバイトとして返します（GUID-E837A246、`block-4182`）。
-  - 拒否（T0353）：ドライバが文字としてしか返さず、ランタイムの包みも届かないもの。そのようなテキスト末尾の JA16SJIS の第 1 バイトは、サーバーがドライバ向けに UTF-8 へ変換するときに落とすので（GUID-B53EF51C）、跡を残さずに失われます。NULL は拒否しません。
-    - LONG の列。SQL のどの関数も受け付けません（`longcolumn-4182`）。
-    - カーソル変数の CHAR データの列。その問い合わせはそれを開いたブロックの中にあります（`curvar-4182`）。
+  - LONG の列（SQL のどの関数も受け付けません）とカーソル変数（その問い合わせはそれを開いたブロックの中にあります）は DBMS_SQL で読み、各テキストを PL/SQL が持つバイトとして受け取ります（T0357、`longcolumn-4182`、`curvar-4182`、`dbms-4182`、PL/SQL Packages and Types Reference 19、DBMS_SQL）。
+    - LONG の列を持つ問い合わせはブロックの中で REF CURSOR として開き、カーソル変数はそのブロックの包みの局所 REF CURSOR にします。その後 TO_CURSOR_NUMBER で DBMS_SQL のカーソルにします（GUID-C105E213）。
+    - DESCRIBE_COLUMNS（GUID-E7924792）で型を得ます。CHAR、VARCHAR2、LONG の列があり、ほかは NUMBER の列だけのとき、そこで各列を定義します（DEFINE_COLUMN、GUID-7D8E4D94）。各テキストは LONG も含めて 32767 バイトの VARCHAR2 として定義します。それ以外は TO_REFCURSOR（GUID-6006977D）で REF CURSOR に戻します。
+    - 各 FETCH は FETCH_ROWS を持つブロックで、各テキストを `UTL_RAW.CAST_TO_RAW`（GUID-E837A246）として、PIC N へは TO_NCHAR として返します。32767 バイトを超える LONG（COLUMN_VALUE がその column_error に ORA-01406 を返します、GUID-4BD2A96C）は拒否します。
+    - LONG は DEFINE_COLUMN_LONG と COLUMN_VALUE_LONG では読みません。FETCH_ROWS が定義と別の呼び出しで実行されるとき（各 FETCH がそうです）、2 行目の LONG が NULL である 2 行について、1 行目のバイトを返しませんでした（Oracle Free 23.26.4 で実測）。
+    - NOT FOUND の後は FETCH_ROWS を送りません。DBMS_SQL はそのとき ORA-01002 を出すためです（Oracle Free 23.26.4 で実測）。CLOSE は CLOSE_CURSOR を送ります。
+  - 拒否（T0353、T0357）：ドライバが文字としてしか返さず、ランタイムの包みも届かないもの。そのようなテキスト末尾の JA16SJIS の第 1 バイトは、サーバーがドライバ向けに UTF-8 へ変換するときに落とすので（GUID-B53EF51C）、跡を残さずに失われます。NULL は拒否しません。
+    - スクロール可能なカーソルの LONG の列、またはロケータや CHAR、VARCHAR2、LONG、NUMBER 以外の型の列と並ぶ LONG の列。
+    - そのようなほかの型の列と並ぶカーソル変数の CHAR データの列（`dbms-4182.java.out`）。
     - ブロックの中のテキストのホスト表。ドライバはその要素を文字としてしか返しません（`getPlsqlIndexTable`、`blocktable-4182`）。
     - テキストのバインド変数を持つ CALL。ルーチンの変数をそのままバインドするので、関数をかぶせられません。静的なもの、動的なもの（PREPARE と EXECUTE USING）、カーソル変数と並ぶもの（`call-82a0`、`call-dynamic-82a0`、`call-curvar-82a0`、`.java.out`）。
   - 拒否：複数の表の問い合わせの FOR UPDATE（結合の WITH の FOR UPDATE がロックする行が、問い合わせ自身がロックする行と同じかはわかりません、`raw-forupdate.java.out`）と、WITH に関数を持つ問い合わせ（Oracle は別の WITH の中では受け付けません、`raw-withfunction`）。

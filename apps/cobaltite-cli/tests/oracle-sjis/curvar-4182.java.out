@@ -1,8 +1,0 @@
-SQLCODE        0
-SQLCODE        0
-SQLCODE        0
-SQLCODE        0
-INDICATOR       -1
---- refused
-not supported in Java: the column 1 of a cursor variable, of the type VARCHAR2, at a database of the character set of NLS_LANG
-its query is in the block which opened it

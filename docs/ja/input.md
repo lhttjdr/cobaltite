@@ -1159,7 +1159,7 @@ Cobaltite は、OCI が Pro\*COBOL のためにするのと同じく NLS_LANG �
   - Java はこれらのバイトを保てません：JDBC ドライバは JA16SJIS のデータベースでそれらを変換し、列を UTF-8 で返します（[根拠](evidence.md#jdbc-bytes)）。そのためそこでは Java はテキストを文字として送受信し（orai18n.jar の有無によらず）、`run` と異なる結果になるものを拒否します（T0323）。
     - PL/SQL ブロックや CALL のホスト変数やホスト表の X'8790' と X'ED40'。それぞれ X'81E0' と X'FA5C' として格納されてしまうためです。SQL 文では RAW として UTL_RAW.CAST_TO_VARCHAR2 に入れて送り（2000 バイトまで）、`run` と同じく格納されます（T0350、bind-8790、table-8790）。
     - エラーのメッセージのうち SQLERRMC や MSG-TEXT に入る部分、列名から来る ≒ や 纊 のような二つのコードを持つ文字。
-    - LONG の列、カーソル変数の列、ブロックが返すホスト表、CALL のすべてのテキスト。ドライバは文字としてしか返さず、末尾の第 1 バイトが跡を残さずに失われるためです（GUID-B53EF51C）。RETURNING とブロックがホスト変数に返す値はそのバイトとして受け取ります（T0353、returning-4182、block-4182）。
+    - ブロックが返すホスト表と CALL のすべてのテキスト、32767 バイトを超える LONG の列、スクロール可能なカーソルの LONG の列や CHAR、VARCHAR2、LONG、NUMBER 以外の型の列と並ぶ LONG の列、そのような列を持つカーソル変数。ドライバは文字としてしか返さず、末尾の第 1 バイトが跡を残さずに失われるためです（GUID-B53EF51C）。RETURNING とブロックがホスト変数に返す値はそのバイトとして受け取り（T0353、returning-4182、block-4182）、ほかの LONG の列とカーソル変数は DBMS_SQL で受け取ります（T0357、longcolumn-4182、curvar-4182、dbms-4182）。
   - Java でも、ホスト変数の X'81E0' と X'FA5C' は `run` と同じく格納します。U+2252 を持つ CLOB や NVARCHAR2 は Oracle の一つのコード X'81E0' で戻り、`run` と同じです（held-8790）。tests/oracle-sjis の各プログラムは Java で `run` と同じ動作をするか拒否されます（`<name>.java.out`）。
 
 ### Pro*COBOL のオプション
