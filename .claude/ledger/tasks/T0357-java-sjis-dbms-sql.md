@@ -6,13 +6,13 @@ priority: high
 size: L
 estimate_h: 3.5
 actual_min: 0
-progress: 0
+progress: 60
 state: running
 worktree: ../koopa-rs-t0357-java-sjis-dbms-sql
 branch: t0357-java-sjis-dbms-sql
 depends: T0353
 claims: crates/cobaltite-java/src/CobolDatabase.java, CobolSql.java, crates/cobaltite-java/tests/sql.rs, tests/oracle-sjis
-updated: 2026-12-24 05:26
+updated: 2026-12-24 05:43
 ---
 
 ## Brief
@@ -25,6 +25,8 @@ Follow-up of T0353 (see tasks/T0353-java-sjis-returning-out-long.md Result, "Ope
 ## Log
 
 - 2026-12-24 pm: split from T0353.
+- 2026-12-24 05:30 java-engineer: measured in the JA16SJIS DB (sqlplus): TO_REFCURSOR works after TO_CURSOR_NUMBER + DESCRIBE_COLUMNS; COLUMN_VALUE_LONG offset 0-based, gives 4182 exact; FETCH_ROWS after the end raises ORA-01002. Downloaded DBMS_SQL 19 page (reference README row + SHA256SUMS).
+- 2026-12-24 05:43 java-engineer: code written (CobolDatabase: Dbms, dbmsConverted/dbmsFetched/dbmsRow, wrapper kind "Cursor", open() LONG route withLong/openedByDbms; remaining refusal narrowed), new program dbms-4182 (.out measured by run, .java.out), longcolumn/curvar .java.out removed, sql test dbms_sql_route_for_long_and_cursor_variables_t0357, docs java/input/compatibility en/zh/ja. Tests running. progress 60%.
 
 ## Result
 
