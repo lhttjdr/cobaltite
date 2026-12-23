@@ -6,7 +6,7 @@
 
 use std::path::Path;
 
-use cobaltite_description::mq::{self, Arguments, Client, Codes, Mode, Mq, MQGMO, MQMD, MQOD, MQPMO};
+use cobaltite_description::mq::{self, Arguments, Client, Codes, Mode, Mq, Orders, MQGMO, MQMD, MQOD, MQPMO};
 use cobaltite_description::Description;
 
 fn read(text: &str) -> Result<Description, String> {
@@ -77,6 +77,8 @@ fn calls_q101640_and_their_pages() {
 enum Arg {
     Int(i64),
     Bytes(Vec<u8>),
+    /// Bytes of items declared COMP-5, least significant byte first.
+    Comp5(Vec<u8>),
     Omitted,
 }
 
@@ -101,17 +103,20 @@ impl Arguments for Args {
     }
     fn bytes(&self, i: usize) -> Result<Vec<u8>, String> {
         match &self.0[i] {
-            Arg::Bytes(b) => Ok(b.clone()),
+            Arg::Bytes(b) | Arg::Comp5(b) => Ok(b.clone()),
             other => Err(format!("{other:?} has no bytes")),
         }
     }
     fn set_bytes(&mut self, i: usize, offset: usize, bytes: &[u8]) -> Result<(), String> {
-        let Arg::Bytes(b) = &mut self.0[i] else { return Err("no bytes".into()) };
+        let (Arg::Bytes(b) | Arg::Comp5(b)) = &mut self.0[i] else { return Err("no bytes".into()) };
         b[offset..offset + bytes.len()].copy_from_slice(bytes);
         Ok(())
     }
     fn name(&self, i: usize) -> String {
         format!("ARG-{}", i + 1)
+    }
+    fn is_little(&self, i: usize, _offset: usize, _size: usize) -> Result<bool, String> {
+        Ok(matches!(self.0[i], Arg::Comp5(_)))
     }
 }
 
@@ -122,6 +127,8 @@ struct Fake {
     queue: Vec<(Vec<u8>, Vec<u8>)>,
     /// The MQMD of the last MQPUT, as the C client got it.
     put_md: Vec<u8>,
+    /// A DataLength which MQGET gives instead.
+    data_length: Option<i32>,
 }
 
 fn ne(c: &[u8], at: usize) -> i32 {
@@ -166,7 +173,7 @@ impl Client for Fake {
         message[..364].copy_from_slice(&md[..364]);
         let n = data.len().min(buffer.len());
         buffer[..n].copy_from_slice(&data[..n]);
-        (data.len() as i32, (0, 0))
+        (self.data_length.unwrap_or(data.len() as i32), (0, 0))
     }
     fn commit(&mut self, hconn: i32) -> Codes {
         self.calls.push(format!("commit {hconn}"));
@@ -200,7 +207,7 @@ fn long(b: &[u8], at: usize) -> i32 {
 fn mqmd(version: i32, encoding: i32) -> Vec<u8> {
     let mut b = vec![b' '; 364];
     b[..4].copy_from_slice(b"MD  ");
-    for (at, n) in [(4, version), (8, 0), (12, 8), (16, -1), (20, 0), (24, encoding), (28, 0), (40, -1), (44, 2), (96, 0), (272, 0), (348, 1), (352, 0), (356, 0), (360, -1)] {
+    for (at, n) in [(4, version), (8, 0), (12, 8), (16, -1), (20, 0), (24, encoding), (28, 1208), (40, -1), (44, 2), (96, 0), (272, 0), (348, 1), (352, 0), (356, 0), (360, -1)] {
         b[at..at + 4].copy_from_slice(&be(n));
     }
     b[48..96].fill(0);
@@ -248,26 +255,26 @@ fn name48(name: &str) -> Vec<u8> {
 fn mqmd_offsets_q097390_() {
     let mut cobol = mqmd(2, 546);
     cobol[72..96].copy_from_slice(&[0x11; 24]);
-    assert_eq!(mq::version_of(&MQMD, &cobol, "MD").unwrap(), (2, 364));
-    let c = mq::to_c(&MQMD, &cobol, 364);
+    assert_eq!(mq::version_of(&MQMD, &cobol, false, "MD").unwrap(), (2, 364));
+    let c = mq::to_c(&MQMD, &cobol, 364, &Orders::binary(&MQMD, 364));
     assert_eq!(ne(&c, 4), 2);
     assert_eq!(ne(&c, 24), 546);
     assert_eq!(&c[32..40], b"MQSTR   ");
     assert_eq!(&c[48..72], &[0; 24]);
     assert_eq!(&c[72..96], &[0x11; 24]);
     assert_eq!(ne(&c, 360), -1);
-    assert_eq!(mq::from_c(&MQMD, &c, 364), cobol);
+    assert_eq!(mq::from_c(&MQMD, &c, 364, &Orders::binary(&MQMD, 364)), cobol);
     let mut v1 = mqmd(1, 546);
     v1.truncate(324);
-    assert_eq!(mq::version_of(&MQMD, &v1, "MD").unwrap(), (1, 324));
-    let e = mq::version_of(&MQMD, &mqmd(2, 546)[..324], "MD").unwrap_err();
+    assert_eq!(mq::version_of(&MQMD, &v1, false, "MD").unwrap(), (1, 324));
+    let e = mq::version_of(&MQMD, &mqmd(2, 546)[..324], false, "MD").unwrap_err();
     assert!(e.contains("MD has 324 bytes, but MQMD version 2 has 364 (IBM MQ 9.4 q097390_)"), "{e}");
-    let e = mq::version_of(&MQMD, &mqmd(3, 546), "MD").unwrap_err();
+    let e = mq::version_of(&MQMD, &mqmd(3, 546), false, "MD").unwrap_err();
     assert!(e.contains("not supported: MQMD version 3 in MD (IBM MQ 9.4 q097390_)"), "{e}");
     // A version which is no BINARY of COBOL, as one in the order of an Intel machine, is no version.
     let mut swapped = mqmd(2, 546);
     swapped[4..8].copy_from_slice(&2i32.to_le_bytes());
-    assert!(mq::version_of(&MQMD, &swapped, "MD").unwrap_err().contains("version 33554432"));
+    assert!(mq::version_of(&MQMD, &swapped, false, "MD").unwrap_err().contains("version 33554432"));
 }
 
 /// MQPMO (IBM MQ 9.4 q098650_): version 1 ends at 128, and version 2 adds pointers. MQGMO (IBM MQ
@@ -278,17 +285,17 @@ fn structure_versions_q098650_q096710_q096715_q098100_() {
     assert_eq!(MQPMO.versions, &[(1, 128)]);
     assert_eq!(MQGMO.versions, &[(1, 72), (2, 80), (3, 100), (4, 112)]);
     assert_eq!(MQOD.versions, &[(1, 168)]);
-    let e = mq::version_of(&MQPMO, &mqpmo(2, 0), "PMO").unwrap_err();
+    let e = mq::version_of(&MQPMO, &mqpmo(2, 0), false, "PMO").unwrap_err();
     assert!(e.contains("not supported: MQPMO version 2 in PMO (IBM MQ 9.4 q098650_)") && e.contains("pointers"), "{e}");
-    let e = mq::version_of(&MQOD, &mqod(2, "Q"), "OD").unwrap_err();
+    let e = mq::version_of(&MQOD, &mqod(2, "Q"), false, "OD").unwrap_err();
     assert!(e.contains("not supported: MQOD version 2 in OD (IBM MQ 9.4 q098100_)") && e.contains("pointers"), "{e}");
     for (v, end) in [(1, 72), (2, 80), (3, 100), (4, 112)] {
-        assert_eq!(mq::version_of(&MQGMO, &mqgmo(v, 0, 0), "GMO").unwrap(), (v, end));
+        assert_eq!(mq::version_of(&MQGMO, &mqgmo(v, 0, 0), false, "GMO").unwrap(), (v, end));
     }
     // MsgHandle, S9(18) BINARY at 104, is MQINT64 for the C client.
     let mut g = mqgmo(4, 0, 0);
     g[104..112].copy_from_slice(&5i64.to_be_bytes());
-    let c = mq::to_c(&MQGMO, &g, 112);
+    let c = mq::to_c(&MQGMO, &g, 112, &Orders::binary(&MQGMO, 112));
     assert_eq!(i64::from_ne_bytes(c[104..112].try_into().unwrap()), 5);
 }
 
@@ -421,4 +428,70 @@ fn refusals_q095410_q095610_q095615_q100010_q096715_() {
 fn ibm_mq_needs_the_feature() {
     let e = mq::open_client(&Mq { mode: Mode::IbmMq }).err().unwrap();
     assert!(e.contains("needs cobaltite built with the feature mq"), "{e}");
+}
+
+/// MQINQ (IBM MQ 9.4 q101840_) and MQSET (q101900_) take arrays of MQLONG: an array the program
+/// declares COMP-5 is read and given back in the order of COMP-5, and a structure declared so is
+/// read so (IBM MQ 9.4 q097390_), not as BINARY.
+#[test]
+fn comp5_arrays_and_fields_q101840_q101900_q097390_() {
+    let mut fake = Fake::default();
+    let selectors: Vec<u8> = [3, 20].iter().flat_map(|n: &i32| n.to_le_bytes()).collect();
+    let mut inq = Args(vec![Arg::Int(7), Arg::Int(3), Arg::Int(2), Arg::Comp5(selectors), Arg::Int(2), Arg::Comp5(vec![0; 8]), Arg::Int(0), Arg::Bytes(Vec::new()), Arg::Int(9), Arg::Int(9)]);
+    mq::execute("MQINQ", &mut inq, &mut fake).unwrap();
+    assert_eq!(fake.calls, ["inquire 7 3 [3, 20]"]);
+    assert_eq!(inq.0[5], Arg::Comp5([100i32, 101].iter().flat_map(|n| n.to_le_bytes()).collect()));
+    let mut md = mqmd(2, 546);
+    for at in [4, 8, 12, 16, 20, 24, 28, 40, 44, 96, 272, 348, 352, 356, 360] {
+        md[at..at + 4].reverse();
+    }
+    let mut put = Args(vec![Arg::Int(7), Arg::Int(3), Arg::Comp5(md), Arg::Bytes(mqpmo(1, 0)), Arg::Int(1), Arg::Bytes(b"X".to_vec()), Arg::Int(9), Arg::Int(9)]);
+    mq::execute("MQPUT", &mut put, &mut fake).unwrap();
+    assert_eq!((ne(&fake.put_md, 4), ne(&fake.put_md, 24), ne(&fake.put_md, 28)), (2, 546, 1208));
+    let Arg::Comp5(back) = &put.0[2] else { panic!() };
+    assert_eq!(i32::from_le_bytes(back[24..28].try_into().unwrap()), 546);
+}
+
+/// CodedCharSetId MQCCSI_Q_MGR (0, the initial value of MQMD, IBM MQ 9.4 q097390_) and the other
+/// special values leave the CCSID to the C client, which takes one from its environment: an MQPUT
+/// with them, or an MQGET with MQGMO_CONVERT, is refused and not made.
+#[test]
+fn ccsid_of_the_client_is_refused_q097390_() {
+    let mut fake = Fake::default();
+    for ccsid in [0, -1, -2, -3, -4] {
+        let mut md = mqmd(1, 546);
+        md[28..32].copy_from_slice(&be(ccsid));
+        let mut put = Args(vec![Arg::Int(7), Arg::Int(3), Arg::Bytes(md), Arg::Bytes(mqpmo(1, 0)), Arg::Int(1), Arg::Bytes(b"X".to_vec()), Arg::Int(9), Arg::Int(9)]);
+        let e = mq::execute("MQPUT", &mut put, &mut fake).unwrap_err();
+        assert!(e.contains(&format!("MQMD-CODEDCHARSETID {ccsid} in ARG-3 of CALL 'MQPUT' is no CCSID")) && e.contains("q097390_"), "{e}");
+    }
+    let mut md = mqmd(2, 0);
+    md[28..32].copy_from_slice(&be(0));
+    // MQGMO_CONVERT
+    let mut get = Args(vec![Arg::Int(7), Arg::Int(3), Arg::Bytes(md), Arg::Bytes(mqgmo(1, 16384, 0)), Arg::Int(1), Arg::Bytes(vec![0; 1]), Arg::Int(0), Arg::Int(9), Arg::Int(9)]);
+    let e = mq::execute("MQGET", &mut get, &mut fake).unwrap_err();
+    assert!(e.contains("with MQGMO_CONVERT is no CCSID"), "{e}");
+    assert!(fake.calls.is_empty());
+}
+
+/// MQCB (IBM MQ 9.4 q101720_) is refused naming the page of MQCB_FUNCTION, q101730_, which is not
+/// read.
+#[test]
+fn mqcb_refusal_names_q101730_() {
+    let mut fake = Fake::default();
+    let mut cb = Args((0..8).map(|_| Arg::Int(0)).collect());
+    let e = mq::execute("MQCB", &mut cb, &mut fake).unwrap_err();
+    assert!(e.contains("not supported: CALL 'MQCB' in the mode \"ibm-mq\" (IBM MQ 9.4 q101720_)") && e.contains("MQCB_FUNCTION, q101730_, is not read"), "{e}");
+    assert!(fake.calls.is_empty());
+}
+
+/// A negative DataLength from the C client (MQGET, IBM MQ 9.4 q101830_: DataLength is the length of
+/// the message) is an error, not 0 bytes.
+#[test]
+fn negative_data_length_is_an_error_q101830_() {
+    let mut fake = Fake { data_length: Some(-1), ..Fake::default() };
+    fake.queue.push((mq::to_c(&MQMD, &mqmd(2, 546), 364, &Orders::binary(&MQMD, 364)), b"AB".to_vec()));
+    let mut get = Args(vec![Arg::Int(7), Arg::Int(3), Arg::Bytes(mqmd(2, 0)), Arg::Bytes(mqgmo(1, 0, 0)), Arg::Int(2), Arg::Bytes(vec![0; 2]), Arg::Int(0), Arg::Int(9), Arg::Int(9)]);
+    let e = mq::execute("MQGET", &mut get, &mut fake).unwrap_err();
+    assert!(e.contains("the C client gave DataLength -1, which is negative (IBM MQ 9.4 q101830_)"), "{e}");
 }

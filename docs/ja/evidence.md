@@ -1758,6 +1758,16 @@ IBM MQ 9.4.x のページで MQMD、MQPMO、MQGMO の COBOL レイアウトは�
   - Linux には Micro Focus の行がない。"Preparing COBOL programs in Linux"（q028500_、develop）は Micro Focus を `cob64 -xvP amqsput.cbl -L... -lmqmcb` でコンパイルし、バイト順のオプションはない。IBM COBOL は `-q"BINARY(BE)" -q"FLOAT(BE)" -q"UTF16(BE)"` を使うが、説明の文はない。Windows のページ（q028680_）は `cobol amq0put0 LITLINK`、CICS では `/LITLINK /NOTRUNC` を使う。
   - COBOL プログラムから渡す MQMD、MQPMO、MQGMO などの構造体の 2 進フィールドを MQI がどのバイト順で期待するかを述べるページはない。
 - **探したが見つからなかったもの：** Linux または AIX の Micro Focus COBOL の MQENC_NATIVE の値（q091390_、q028500_、q023730_、q023750_、q097395_）。COBOL の BINARY、COMP-5、バイト順についての文（q023750_、q023730_、q028680_、q028500_）。完全な MQSD の COBOL 宣言（9.4.x と 9.3 の q100010_）。読んでいないもの：MQSD（q100015_）と MQPMO（q098655_）のフィールドの詳細。
+- **構造体の整数フィールドのバイト順（台帳 T0150、2026-12-23）：** MQI が COBOL プログラムからどのバイト順で受け取るかを述べるページはない。モード "ibm-mq" は各フィールドを、プログラムがそこで宣言した項目のとおりに読み（BINARY は上位バイトが先、COMP-5 はマシンの順序、方言の規則による）、各ページの C 宣言にあるマシンの MQLONG として C クライアントに渡す。こうして MQI はプログラムが持つ値を受け取る。そこに同じ大きさの二進項目が宣言されていないフィールドは拒否する（[communication.md](communication.md#ibm-mq-the-mode-ibm-mq)）。
+
+<a id="ibm-mq-client-ccsid"></a>
+## IBM MQ：C クライアントの CCSID
+
+C クライアントが MQCCSI_Q_MGR（0）に対してどの CCSID を付けるかを述べるページは見つからなかった。そのためモード "ibm-mq" は、この値の MQPUT と MQPUT1、および MQGMO_CONVERT 付きの MQGET を拒否する（[communication.md](communication.md#ibm-mq-the-mode-ibm-mq)）。
+
+- `reference/ibm-mq`：MQMD の抜粋（q097390_）は初期値 MQCCSI_Q_MGR（0）だけを示す。CodedCharSetId のフィールドの詳細（q097395_）は抜粋していない。
+- `https://www.ibm.com/docs/en/ibm-mq/9.4.x?topic=variables-mqccsid`、2026-12-23：curl には HTTP 403。www.ibm.com/docs のすべてのページと同じ。
+- Wayback Machine の availability API（この URL）、2026-12-23：スナップショットなし。
 
 <a id="mfunit-failed-test-cases"></a>
 ## Micro Focus：MFUnit の失敗したテスト ケースのレポート

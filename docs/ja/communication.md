@@ -292,6 +292,8 @@ mode = "ibm-mq"
 
 プログラムがリテラルで指定した呼び出しが拒否されるもの、またはページと違う数の引数を持つものなら、実行は始まる前に終わります。
 
+- 実行のプログラムやエントリーが見つかる名前、または記述の `[[calls]]` にある名前は、そのプログラムまたはその記述された呼び出しで、MQI の呼び出しではありません：実行前の検査もせず、キュー・マネージャーにも渡しません。`[[calls]] program = "MQBEGIN"` と COBOL のプログラム `MQSUB` でテストしています。
+
 ### 引数
 
 パラメーターである整数（Hconn、Hobj、Options、BufferLength、CompCode、Reason など）は MQLONG で、ページの COBOL の宣言では `PIC S9(9) BINARY` です。MQI はその 4 バイトを読み書きするので、このモードも同じようにします。
@@ -309,10 +311,10 @@ mode = "ibm-mq"
 | MQGMO（q096710_、q096715_） | 1 から 4（72、80、100、112 バイト） | MQHM_NONE でない MsgHandle |
 | MQCNO（q095410_） | 1（StrucId、Version、Options） | 2 から 5：ポインター。SecurityParmsPtr の MQCSP は Reserved2 より後の COBOL の宣言がない（q095610_、q095615_）。6 から 8：ページに PIC がない |
 
-- `PIC X(n)` のフィールドはそのまま渡します。`PIC S9(9) BINARY` と `PIC S9(18) BINARY` のフィールドは BINARY の持ち方（上位バイトが先）で読み、マシンの MQLONG と MQINT64 として C クライアントに渡します。呼び出しの後、同じやり方でプログラムに返します。
-- プログラムの BINARY でないバージョン、たとえば Intel マシンのバイト順のものは、受け付けるバージョンではないので拒否します。
-- MQGET は Buffer にメッセージのバイトだけを、最大 BufferLength まで入れます。Buffer の残りはそのままです。BufferLength が Buffer より長ければ拒否します。
-- MQINQ と MQSET は `PIC S9(9) BINARY` の配列を受け取ります。個数が配列より大きければ拒否します。
+- `PIC X(n)` のフィールドはそのまま渡します。整数のフィールドは、プログラムがその位置に宣言したバイナリ項目のとおりに読み（BINARY は上位バイトが先、COMP-5 はマシンの順序）、マシンの MQLONG または MQINT64 として C クライアントに渡します。呼び出しの後、同じやり方でプログラムに返します。MQI が COBOL からどのバイト順で受け取るかを述べるページはありません（[evidence.md](evidence.md#ibm-mq-structures)）。
+- その位置に同じ大きさのバイナリ項目が宣言されていない、または順序の違う二つが宣言されているフィールドは拒否します。受け付けるバージョンでない Version も拒否します。
+- MQGET は Buffer にメッセージのバイトだけを、最大 BufferLength まで入れます。Buffer の残りはそのままです。BufferLength が Buffer より長ければ拒否します。C クライアントが負の DataLength を返せば、実行はエラーで終わります。
+- MQINQ と MQSET は MQLONG の配列（Selectors、IntAttrs）を受け取ります。各要素は構造のフィールドと同じく、その宣言の順序で読み書きします。個数が配列より大きければ拒否します。COMP-5 の配列でキュー・マネージャーに対してテストしています。
 
 ### Encoding
 
@@ -320,3 +322,7 @@ mode = "ibm-mq"
 
 - IBM MQ 9.4 q091390_ は、Windows の Micro Focus COBOL の MQENC_NATIVE を 17 とし、Linux や AIX の Micro Focus COBOL には値を示していません。そのため Cobaltite に付属する登録集は MQENC-NATIVE に値を与えません。
 - それを MQMD-ENCODING に転記するプログラムは、値のない項目のバイトを入れることになり、それは encoding ではありません：MQCONN と MQOPEN の後で、MQPUT が拒否されます。
+
+このモードは CCSID も選びません：MQMD-CODEDCHARSETID はデータの CCSID でなければなりません。MQCCSI_Q_MGR（0）またはほかの 0 以下の値を持つ MQPUT と MQPUT1 は拒否し、MQGMO_CONVERT とそのような値を持つ MQGET も拒否します（q097390_）。
+
+- MQCCSI_Q_MGR のとき、C クライアントは環境から取った CCSID をメッセージに付けます。その取り方を述べるページは見つかりませんでした（[evidence.md](evidence.md#ibm-mq-client-ccsid)）。その CCSID はプログラムのエンコードとは限らず、Shift_JIS のプログラムが UTF-8 と付いた Shift_JIS のバイトを入れることがありえます。

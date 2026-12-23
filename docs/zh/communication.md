@@ -292,6 +292,8 @@ mode = "ibm-mq"
 
 程序用字面量指名的调用若被拒绝，或参数个数与页面不同，运行在开始前就结束。
 
+- 能找到本次运行中某个程序或入口的名字，或者在描述的 `[[calls]]` 中的名字，是那个程序或那个描述的调用，不是 MQI 调用：运行前不检查它，也不交给队列管理器。用 `[[calls]] program = "MQBEGIN"` 和 COBOL 程序 `MQSUB` 测试。
+
 ### 参数
 
 作为参数的整数（Hconn、Hobj、Options、BufferLength、CompCode、Reason 等）是 MQLONG，在页面的 COBOL 声明中是 `PIC S9(9) BINARY`。MQI 读写它们的 4 个字节，所以这个模式也这样做。
@@ -309,10 +311,10 @@ mode = "ibm-mq"
 | MQGMO（q096710_、q096715_） | 1 到 4（72、80、100、112 字节） | 不是 MQHM_NONE 的 MsgHandle |
 | MQCNO（q095410_） | 1（StrucId、Version、Options） | 2 到 5：指针，而且 SecurityParmsPtr 所指的 MQCSP 在 Reserved2 之后没有 COBOL 声明（q095610_、q095615_）；6 到 8：页面上没有 PIC |
 
-- `PIC X(n)` 字段原样传递；`PIC S9(9) BINARY` 和 `PIC S9(18) BINARY` 字段按 BINARY 的存放方式（高位字节在前）读取，作为本机的 MQLONG 和 MQINT64 交给 C 客户端。调用之后再以同样方式交回程序。
-- 不是程序的 BINARY 的版本号，比如按 Intel 机器字节序存放的，不是接受的版本，会被拒绝。
-- MQGET 只把消息的字节放进 Buffer，最多 BufferLength 个；Buffer 的其余部分保持原样。BufferLength 比 Buffer 长时拒绝。
-- MQINQ 和 MQSET 接受 `PIC S9(9) BINARY` 的数组；个数超过数组时拒绝。
+- `PIC X(n)` 字段原样传递。整数字段按程序在该位置声明的二进制项读取（BINARY 高位字节在前，COMP-5 按机器的字节序），作为本机的 MQLONG 或 MQINT64 交给 C 客户端。调用之后再以同样方式交回程序。没有页面说明 MQI 从 COBOL 取什么字节序（[evidence.md](evidence.md#ibm-mq-structures)）。
+- 程序在该位置没有声明同样大小的二进制项，或声明了两个字节序不同的项，该字段会被拒绝；不是接受的版本的 Version 也被拒绝。
+- MQGET 只把消息的字节放进 Buffer，最多 BufferLength 个；Buffer 的其余部分保持原样。BufferLength 比 Buffer 长时拒绝。C 客户端给出负的 DataLength 时，运行以错误结束。
+- MQINQ 和 MQSET 接受 MQLONG 的数组（Selectors、IntAttrs）；每个元素按其声明的字节序读写，和结构的字段一样。个数超过数组时拒绝。用 COMP-5 的数组对队列管理器测试过。
 
 ### Encoding
 
@@ -320,3 +322,7 @@ mode = "ibm-mq"
 
 - IBM MQ 9.4 q091390_ 给出 Windows 上 Micro Focus COBOL 的 MQENC_NATIVE 为 17，Linux 或 AIX 上的 Micro Focus COBOL 没有值。所以 Cobaltite 自带的拷贝簿不给 MQENC-NATIVE 值。
 - 程序把它移入 MQMD-ENCODING，移入的是该项没有值时的字节，不构成编码：MQPUT 被拒绝，此前 MQCONN 和 MQOPEN 已经执行。
+
+这个模式也不选择 CCSID：MQMD-CODEDCHARSETID 必须是数据的 CCSID。带 MQCCSI_Q_MGR（0）或其他 0 及以下值的 MQPUT 或 MQPUT1 会被拒绝，带 MQGMO_CONVERT 和这种值的 MQGET 也一样（q097390_）。
+
+- 用 MQCCSI_Q_MGR 时，C 客户端给消息标上从其环境取得的 CCSID。没有找到说明取法的页面（[evidence.md](evidence.md#ibm-mq-client-ccsid)），而那个 CCSID 不一定是程序的编码：Shift_JIS 的程序可能放入标为 UTF-8 的 Shift_JIS 字节。

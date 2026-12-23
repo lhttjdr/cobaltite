@@ -179,6 +179,7 @@ PROCEDURE DIVISION.
     CALL 'MQOPEN' USING HCONN OD OPTS HOBJ CC RC
     MOVE 'OPEN' TO LBL PERFORM SHOW-CODES
     MOVE 546 TO MQMD-ENCODING
+    MOVE 1208 TO MQMD-CODEDCHARSETID
     MOVE MQFMT-STRING TO MQMD-FORMAT
     MOVE 'HELLO FROM COBALTITE' TO BUF
     MOVE 20 TO BUFLEN
@@ -340,6 +341,7 @@ PROCEDURE DIVISION.
     MOVE 'CONNX' TO LBL PERFORM SHOW-CODES
     MOVE 'CBL.MQX2.QUEUE' TO MQOD-OBJECTNAME
     MOVE 546 TO MQMD-ENCODING
+    MOVE 1208 TO MQMD-CODEDCHARSETID
     MOVE MQFMT-STRING TO MQMD-FORMAT
     MOVE MQPMO-SYNCPOINT TO MQPMO-OPTIONS
     MOVE 'BACKED OUT' TO BUF
@@ -432,4 +434,65 @@ fn connx_put1_units_and_set_q101770_q101890_q101690_q101750_q101900_() {
         "DISC   0 0000",
     ];
     assert_eq!(out.lines().collect::<Vec<_>>(), expected, "{messages}");
+}
+
+/// MQINQ (IBM MQ 9.4 q101840_) with Selectors and IntAttrs declared COMP-5, in the order of the
+/// machine: the depth is read and given back in that order, not as BINARY.
+#[cfg(all(feature = "mq", target_os = "linux"))]
+#[test]
+#[ignore = "needs an IBM MQ queue manager: set COBALTITE_MQ, see tools/mq-test.sh"]
+fn comp5_arrays_of_mqinq_q101840_() {
+    let (server, name, lib) = queue_manager();
+    let p = Place::new("comp5");
+    p.write("in.toml", MQ);
+    let program = PUT_GET
+        .replace("'QMGR'", &format!("'{name}'"))
+        .replace("CBL.MQPG.QUEUE", "CBL.MQPC.QUEUE")
+        .replace("01  SELS       PIC S9(9) BINARY VALUE 3.", "01  SELS       PIC S9(9) COMP-5 VALUE 3.")
+        .replace("01  INTS       PIC S9(9) BINARY.", "01  INTS       PIC S9(9) COMP-5.");
+    assert!(program.contains("SELS       PIC S9(9) COMP-5") && program.contains("INTS       PIC S9(9) COMP-5"));
+    p.write("mqpc.cbl", &fixed(&program));
+    let run = p.command(&[&RUN[..], &["in.toml", "mqpc.cbl"]].concat()).env("MQSERVER", &server).env("LD_LIBRARY_PATH", &lib).output().unwrap();
+    let (code, out, messages) = shown(run);
+    assert_eq!(code, 0, "{out}\n{messages}");
+    assert_eq!(out.lines().nth(4), Some("DEPTH  0001"), "{out}\n{messages}");
+}
+
+/// A CALL of a name of the MQI which `[[calls]]` of the description answers, or which finds a
+/// program of the run, is no call of the MQI: MQBEGIN (refused by the mode, IBM MQ 9.4 q101700_) and
+/// MQSUB (q101930_) here, also with another number of arguments than the pages give.
+fn mq_names_which_are_programs(p: &Place) -> Vec<String> {
+    p.write("in.toml", &format!("{MQ}[[calls]]\nprogram = \"MQBEGIN\"\nreturn-code = 0\n"));
+    p.write(
+        "main.cbl",
+        &fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nPROCEDURE DIVISION.\n    CALL 'MQBEGIN'\n    CALL 'MQSUB' USING 'X'\n    DISPLAY 'DONE'\n    STOP RUN.\n"),
+    );
+    p.write(
+        "mqsub.cbl",
+        &fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. MQSUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC X.\nPROCEDURE DIVISION USING X.\n    DISPLAY 'IN MQSUB ' X\n    GOBACK.\n"),
+    );
+    [&RUN[..], &["in.toml", "main.cbl", "mqsub.cbl"]].concat().iter().map(|s| s.to_string()).collect()
+}
+
+#[cfg(not(all(feature = "mq", target_os = "linux")))]
+#[test]
+fn mq_names_of_programs_are_not_refused_q101700_q101930_() {
+    let p = Place::new("programs");
+    let arguments = mq_names_which_are_programs(&p);
+    let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();
+    let (code, out, messages) = shown(p.command(&arguments).output().unwrap());
+    // The run stops only because the mode needs the feature, not at MQBEGIN or MQSUB.
+    assert!(code != 0 && out.is_empty() && messages.contains("needs cobaltite built with the feature mq") && !messages.contains("CALL 'MQ"), "{messages}");
+}
+
+#[cfg(all(feature = "mq", target_os = "linux"))]
+#[test]
+#[ignore = "needs an IBM MQ queue manager: set COBALTITE_MQ, see tools/mq-test.sh"]
+fn mq_names_of_programs_are_not_refused_q101700_q101930_() {
+    let (server, _, lib) = queue_manager();
+    let p = Place::new("programs");
+    let arguments = mq_names_which_are_programs(&p);
+    let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();
+    let (code, out, messages) = shown(p.command(&arguments).env("MQSERVER", &server).env("LD_LIBRARY_PATH", &lib).output().unwrap());
+    assert_eq!((code, out.as_str()), (0, "IN MQSUB X\nDONE\n"), "{messages}");
 }

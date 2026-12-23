@@ -1777,6 +1777,16 @@ The COBOL layouts of MQMD, MQPMO and MQGMO are complete on the IBM MQ 9.4.x page
   - Linux has no Micro Focus row. "Preparing COBOL programs in Linux" (q028500_, develop) compiles Micro Focus with `cob64 -xvP amqsput.cbl -L... -lmqmcb` and no option on byte order, and IBM COBOL with `-q"BINARY(BE)" -q"FLOAT(BE)" -q"UTF16(BE)"`, with no sentence explaining them. The Windows page (q028680_) uses `cobol amq0put0 LITLINK`, and `/LITLINK /NOTRUNC` for CICS.
   - No page says in which byte order the MQI expects the binary fields of MQMD, MQPMO, MQGMO and the other structures from a COBOL program.
 - **Searched without result:** an MQENC_NATIVE value for Micro Focus COBOL on Linux or AIX (q091390_, q028500_, q023730_, q023750_, q097395_); sentences on COBOL BINARY, COMP-5 or byte order (q023750_, q023730_, q028680_, q028500_); a complete MQSD COBOL declaration (9.4.x and 9.3 q100010_). Not read: the field details of MQSD (q100015_) and MQPMO (q098655_).
+- **The byte order of the integer fields of the structures (ledger T0150, 2026-12-23):** no page states in which byte order the MQI takes them from a COBOL program. The mode "ibm-mq" reads each field as the program declares the item there (BINARY most significant byte first, COMP-5 in the order of the machine, by the rules of the dialect) and gives the C client the MQLONG of the machine which the C declaration on each page has, so the MQI gets the value the program holds. A field with no binary item of its size declared there is refused ([communication.md](communication.md#ibm-mq-the-mode-ibm-mq)).
+
+<a id="ibm-mq-client-ccsid"></a>
+## IBM MQ: the CCSID of the C client
+
+No page was found which says how the C client chooses the CCSID it puts for MQCCSI_Q_MGR (0), so the mode "ibm-mq" refuses an MQPUT or MQPUT1 with it, and an MQGET with MQGMO_CONVERT ([communication.md](communication.md#ibm-mq-the-mode-ibm-mq)).
+
+- `reference/ibm-mq`: the extract of MQMD (q097390_) gives only the initial value MQCCSI_Q_MGR (0); the field details of CodedCharSetId (q097395_) were not extracted.
+- `https://www.ibm.com/docs/en/ibm-mq/9.4.x?topic=variables-mqccsid`, 2026-12-23: HTTP 403 to curl, as every page of www.ibm.com/docs.
+- Wayback Machine availability API for that URL, 2026-12-23: no snapshot.
 
 <a id="mfunit-failed-test-cases"></a>
 ## Micro Focus: the reports of a failed MFUnit test case

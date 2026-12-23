@@ -241,7 +241,11 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
         Problem::Text(text) => Failure::Input(text),
         p => p.at(0, &Position::default()),
     })?;
-    if let Some((program, position, text)) = m.described.as_ref().and_then(|d| d.description.mq.as_ref()).and_then(|_| mq::refused_call(programs)) {
+    let refused = m.described.as_ref().filter(|d| d.description.mq.is_some()).and_then(|d| {
+        let calls: Vec<&str> = d.description.calls.iter().map(|c| c.program.as_str()).collect();
+        mq::refused_call(programs, &calls)
+    });
+    if let Some((program, position, text)) = refused {
         return Err(Failure::Program { program, position, text });
     }
     m.prepare_mq().map_err(|p| match p {

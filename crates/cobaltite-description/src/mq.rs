@@ -9,11 +9,13 @@
 //! not settle is refused, naming the page, and the call is not made.
 //!
 //! - Integers which are parameters themselves (Hconn, Options, CompCode, ...) are read and set by
-//!   their description in the program, as any item.
+//!   their 4 bytes in the byte order of the binary item the program passes.
 //! - A structure (MQMD, MQOD, MQPMO, MQGMO, MQCNO) is the bytes of the argument as the COBOL
-//!   declaration on its page places them: `PIC X(n)` fields are passed as they are, `PIC S9(9)
-//!   BINARY` fields are read as BINARY is held (most significant byte first, `Repr::Binary` of
-//!   cobaltite-runtime) and given to the C client as MQLONG of the machine. Only versions whose
+//!   declaration on its page places them: `PIC X(n)` fields are passed as they are, an integer
+//!   field is read in the order of the binary item the program declares at its place (BINARY
+//!   most significant byte first, COMP-5 in the order of the machine; none there is refused) and
+//!   given to the C client as MQLONG of the machine. No page states the byte order the MQI takes
+//!   from COBOL (docs/evidence.md, IBM MQ structures). Only versions whose
 //!   fields are all characters and integers are taken, where the C declaration has the same
 //!   fields in the same order at the same offsets; a version with a pointer is refused.
 //! - The client is the C client of the queue manager's version (9.4.5.1, tools/mq-qm.sh), loaded
@@ -133,6 +135,10 @@ pub trait Arguments {
     fn set_bytes(&mut self, i: usize, offset: usize, bytes: &[u8]) -> Result<(), String>;
     /// The name of the argument, for messages.
     fn name(&self, i: usize) -> String;
+    /// Whether the binary item of `size` bytes which the program declares at `offset` of the
+    /// argument has its least significant byte first (COMP-5 on a little-endian machine) or its
+    /// most significant byte (BINARY); refused if no such item is declared there.
+    fn is_little(&self, i: usize, offset: usize, size: usize) -> Result<bool, String>;
 }
 
 /// What a call gives back: CompCode and Reason.
@@ -221,17 +227,47 @@ pub const MQGMO: Layout = Layout {
     other: "the page has versions 1 to 4",
 };
 
-fn long_at(bytes: &[u8], at: usize) -> i32 {
-    i32::from_be_bytes(bytes[at..at + 4].try_into().expect("4 bytes"))
+fn read_long(bytes: &[u8], at: usize, little: bool) -> i32 {
+    let b: [u8; 4] = bytes[at..at + 4].try_into().expect("4 bytes");
+    if little { i32::from_le_bytes(b) } else { i32::from_be_bytes(b) }
+}
+
+fn write_long(bytes: &mut [u8], at: usize, n: i32, little: bool) {
+    bytes[at..at + 4].copy_from_slice(&if little { n.to_le_bytes() } else { n.to_be_bytes() });
+}
+
+/// How the program declares the integer fields of a structure, up to where its version ends:
+/// whether each of `Layout::longs` and then of `Layout::longs64` has its least significant byte
+/// first.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Orders {
+    pub longs: Vec<bool>,
+    pub longs64: Vec<bool>,
+}
+
+impl Orders {
+    /// Every field `PIC S9(n) BINARY`, as the COPY files on the pages declare them.
+    pub fn binary(layout: &Layout, end: usize) -> Orders {
+        let longs = layout.longs.iter().filter(|&&at| at + 4 <= end).map(|_| false).collect();
+        let longs64 = layout.longs64.iter().filter(|&&at| at + 8 <= end).map(|_| false).collect();
+        Orders { longs, longs64 }
+    }
+
+    /// As the program declares them, from `Arguments::is_little`.
+    fn of(layout: &Layout, end: usize, a: &dyn Arguments, i: usize) -> Result<Orders, String> {
+        let longs = layout.longs.iter().filter(|&&at| at + 4 <= end).map(|&at| a.is_little(i, at, 4)).collect::<Result<_, _>>()?;
+        let longs64 = layout.longs64.iter().filter(|&&at| at + 8 <= end).map(|&at| a.is_little(i, at, 8)).collect::<Result<_, _>>()?;
+        Ok(Orders { longs, longs64 })
+    }
 }
 
 /// The version of a structure in the bytes of an argument, and where it ends; refused if it is
-/// not taken, or if the argument is shorter.
-pub fn version_of(layout: &Layout, cobol: &[u8], what: &str) -> Result<(i32, usize), String> {
+/// not taken, or if the argument is shorter. `little`: how the program declares Version.
+pub fn version_of(layout: &Layout, cobol: &[u8], little: bool, what: &str) -> Result<(i32, usize), String> {
     if cobol.len() < 8 {
         return Err(format!("{what} has {} bytes, too few for {} ({})", cobol.len(), layout.name, layout.page));
     }
-    let version = long_at(cobol, 4);
+    let version = read_long(cobol, 4, little);
     let Some(&(_, end)) = layout.versions.iter().find(|(v, _)| *v == version) else {
         return Err(format!("not supported: {} version {version} in {what} ({}): {}", layout.name, layout.page, layout.other));
     };
@@ -241,30 +277,30 @@ pub fn version_of(layout: &Layout, cobol: &[u8], what: &str) -> Result<(i32, usi
     Ok((version, end))
 }
 
-/// The structure as the C client takes it.
-pub fn to_c(layout: &Layout, cobol: &[u8], end: usize) -> Vec<u8> {
+/// The structure as the C client takes it, its integers read as the program declares them.
+pub fn to_c(layout: &Layout, cobol: &[u8], end: usize, orders: &Orders) -> Vec<u8> {
     let mut c = vec![0; C_SIZE];
     c[..end].copy_from_slice(&cobol[..end]);
-    for &at in layout.longs.iter().filter(|&&at| at + 4 <= end) {
-        c[at..at + 4].copy_from_slice(&long_at(cobol, at).to_ne_bytes());
+    for (&at, &little) in layout.longs.iter().filter(|&&at| at + 4 <= end).zip(&orders.longs) {
+        c[at..at + 4].copy_from_slice(&read_long(cobol, at, little).to_ne_bytes());
     }
-    for &at in layout.longs64.iter().filter(|&&at| at + 8 <= end) {
-        let n = i64::from_be_bytes(cobol[at..at + 8].try_into().expect("8 bytes"));
+    for (&at, &little) in layout.longs64.iter().filter(|&&at| at + 8 <= end).zip(&orders.longs64) {
+        let b: [u8; 8] = cobol[at..at + 8].try_into().expect("8 bytes");
+        let n = if little { i64::from_le_bytes(b) } else { i64::from_be_bytes(b) };
         c[at..at + 8].copy_from_slice(&n.to_ne_bytes());
     }
     c
 }
 
-/// The structure as the C client gave it back, as the program has it.
-pub fn from_c(layout: &Layout, c: &[u8], end: usize) -> Vec<u8> {
+/// The structure as the C client gave it back, as the program declares it.
+pub fn from_c(layout: &Layout, c: &[u8], end: usize, orders: &Orders) -> Vec<u8> {
     let mut cobol = c[..end].to_vec();
-    for &at in layout.longs.iter().filter(|&&at| at + 4 <= end) {
-        let n = i32::from_ne_bytes(c[at..at + 4].try_into().expect("4 bytes"));
-        cobol[at..at + 4].copy_from_slice(&n.to_be_bytes());
+    for (&at, &little) in layout.longs.iter().filter(|&&at| at + 4 <= end).zip(&orders.longs) {
+        write_long(&mut cobol, at, i32::from_ne_bytes(c[at..at + 4].try_into().expect("4 bytes")), little);
     }
-    for &at in layout.longs64.iter().filter(|&&at| at + 8 <= end) {
+    for (&at, &little) in layout.longs64.iter().filter(|&&at| at + 8 <= end).zip(&orders.longs64) {
         let n = i64::from_ne_bytes(c[at..at + 8].try_into().expect("8 bytes"));
-        cobol[at..at + 8].copy_from_slice(&n.to_be_bytes());
+        cobol[at..at + 8].copy_from_slice(&if little { n.to_le_bytes() } else { n.to_be_bytes() });
     }
     cobol
 }
@@ -283,14 +319,33 @@ pub fn is_encoding(encoding: i32) -> bool {
 /// The Encoding of an MQMD which a program puts: refused if it is no encoding. The copybooks
 /// which come with Cobaltite give MQENC-NATIVE no value, as IBM MQ 9.4 q091390_ gives none for
 /// Micro Focus COBOL on Linux or AIX (only 17 for Micro Focus COBOL on Windows).
-fn check_encoding(message: &[u8], what: &str) -> Result<(), String> {
-    let encoding = long_at(message, 24);
+fn check_encoding(c: &[u8], what: &str) -> Result<(), String> {
+    let encoding = i32::from_ne_bytes(c[24..28].try_into().expect("4 bytes"));
     if is_encoding(encoding) {
         return Ok(());
     }
     Err(format!(
         "not supported: MQMD-ENCODING {encoding} in {what} is no encoding: one constant of each kind added up (IBM MQ 9.4 q103990_, q091390_); \
          IBM MQ 9.4 q091390_ gives MQENC_NATIVE no value for Micro Focus COBOL on Linux or AIX, so the copybooks of Cobaltite give MQENC-NATIVE none"
+    ))
+}
+
+/// The CodedCharSetId of an MQMD (offset 28, IBM MQ 9.4 q097390_) which a program puts, or with
+/// which it asks MQGET to convert: refused if it is not a CCSID but MQCCSI_Q_MGR (0, the initial
+/// value) or another special value (MQCCSI_EMBEDDED -1, MQCCSI_INHERIT -2, MQCCSI_APPL -3,
+/// MQCCSI_AS_PUBLISHED -4). With them the C client takes a CCSID of its own, from its environment;
+/// the page which says how was not reachable (docs/evidence.md, "IBM MQ: the CCSID of the C
+/// client"), and the program's characters, in the encoding of its source, could be labelled with
+/// another CCSID without anything telling it.
+fn check_ccsid(c: &[u8], what: &str) -> Result<(), String> {
+    let ccsid = i32::from_ne_bytes(c[28..32].try_into().expect("4 bytes"));
+    if ccsid > 0 {
+        return Ok(());
+    }
+    Err(format!(
+        "not supported: MQMD-CODEDCHARSETID {ccsid} in {what} is no CCSID but MQCCSI_Q_MGR or another special value (IBM MQ 9.4 q097390_): the C client would take \
+         a CCSID from its environment, which no page read says how, and could label the characters of the program, in the encoding of its source, with another one; \
+         set MQMD-CODEDCHARSETID to the CCSID of the data"
     ))
 }
 
@@ -330,11 +385,13 @@ pub fn execute(name: &str, arguments: &mut dyn Arguments, client: &mut dyn Clien
     }
     let long = |a: &dyn Arguments, i: usize| -> Result<i32, String> { a.long(i).map_err(|e| format!("CALL '{}': {e} ({})", call.name, call.page)) };
     let set = |a: &mut dyn Arguments, i: usize, n: i32| -> Result<(), String> { a.set_long(i, n).map_err(|e| format!("CALL '{}': {e} ({})", call.name, call.page)) };
-    let structure = |a: &dyn Arguments, i: usize, layout: &Layout| -> Result<(Vec<u8>, usize), String> {
+    let structure = |a: &dyn Arguments, i: usize, layout: &Layout| -> Result<(Vec<u8>, usize, Orders), String> {
         let what = format!("{} of CALL '{}'", a.name(i), call.name);
         let bytes = a.bytes(i)?;
-        let (_, end) = version_of(layout, &bytes, &what)?;
-        Ok((to_c(layout, &bytes, end), end))
+        let in_page = |e: String| format!("{what}: {e} ({})", layout.page);
+        let (_, end) = version_of(layout, &bytes, a.is_little(i, 4, 4).map_err(in_page)?, &what)?;
+        let orders = Orders::of(layout, end, a, i).map_err(in_page)?;
+        Ok((to_c(layout, &bytes, end, &orders), end, orders))
     };
     let buffer = |a: &dyn Arguments, length: i32, i: usize| -> Result<Vec<u8>, String> {
         let bytes = a.bytes(i)?;
@@ -356,7 +413,7 @@ pub fn execute(name: &str, arguments: &mut dyn Arguments, client: &mut dyn Clien
                 format!("CALL '{}': QMgrName {} has {} bytes, not the 48 of MQ_Q_MGR_NAME_LENGTH ({})", call.name, a.name(0), bytes.len(), call.page)
             })?;
             let options = match call.name {
-                "MQCONNX" => connect_options(&a.bytes(1)?, &a.name(1))?,
+                "MQCONNX" => connect_options(a, 1)?,
                 _ => 0,
             };
             let (hconn, done) = client.connect(&name, options);
@@ -373,10 +430,10 @@ pub fn execute(name: &str, arguments: &mut dyn Arguments, client: &mut dyn Clien
         // MQOPEN (q101870_): Hconn, ObjDesc input/output, Options, Hobj output.
         "MQOPEN" => {
             let hconn = long(a, 0)?;
-            let (mut od, end) = structure(a, 1, &MQOD)?;
+            let (mut od, end, od_orders) = structure(a, 1, &MQOD)?;
             let options = long(a, 2)?;
             let (hobj, done) = client.open(hconn, &mut od, options);
-            a.set_bytes(1, 0, &from_c(&MQOD, &od, end))?;
+            a.set_bytes(1, 0, &from_c(&MQOD, &od, end, &od_orders))?;
             set(a, 3, hobj)?;
             codes(a, done, 4)
         }
@@ -396,29 +453,34 @@ pub fn execute(name: &str, arguments: &mut dyn Arguments, client: &mut dyn Clien
                 _ => None,
             };
             let hobj = if object.is_none() { long(a, 1)? } else { 0 };
-            let (mut md, md_end) = structure(a, 2, &MQMD)?;
-            check_encoding(&from_c(&MQMD, &md, md_end), &format!("{} of CALL '{}'", a.name(2), call.name))?;
-            let (mut pmo, pmo_end) = structure(a, 3, &MQPMO)?;
+            let (mut md, md_end, md_orders) = structure(a, 2, &MQMD)?;
+            check_encoding(&md, &format!("{} of CALL '{}'", a.name(2), call.name))?;
+            check_ccsid(&md, &format!("{} of CALL '{}'", a.name(2), call.name))?;
+            let (mut pmo, pmo_end, pmo_orders) = structure(a, 3, &MQPMO)?;
             let length = long(a, 4)?;
             let data = buffer(a, length, 5)?;
             let done = match object {
-                Some((mut od, od_end)) => {
+                Some((mut od, od_end, od_orders)) => {
                     let done = client.put1(hconn, &mut od, &mut md, &mut pmo, &data);
-                    a.set_bytes(1, 0, &from_c(&MQOD, &od, od_end))?;
+                    a.set_bytes(1, 0, &from_c(&MQOD, &od, od_end, &od_orders))?;
                     done
                 }
                 None => client.put(hconn, hobj, &mut md, &mut pmo, &data),
             };
-            a.set_bytes(2, 0, &from_c(&MQMD, &md, md_end))?;
-            a.set_bytes(3, 0, &from_c(&MQPMO, &pmo, pmo_end))?;
+            a.set_bytes(2, 0, &from_c(&MQMD, &md, md_end, &md_orders))?;
+            a.set_bytes(3, 0, &from_c(&MQPMO, &pmo, pmo_end, &pmo_orders))?;
             codes(a, done, 6)
         }
         // MQGET (q101830_): Hconn, Hobj, MsgDesc and GetMsgOpts input/output, BufferLength input,
         // Buffer and DataLength output. Only the bytes of the message are put into Buffer.
         "MQGET" => {
             let (hconn, hobj) = (long(a, 0)?, long(a, 1)?);
-            let (mut md, md_end) = structure(a, 2, &MQMD)?;
-            let (mut gmo, gmo_end) = structure(a, 3, &MQGMO)?;
+            let (mut md, md_end, md_orders) = structure(a, 2, &MQMD)?;
+            let (mut gmo, gmo_end, gmo_orders) = structure(a, 3, &MQGMO)?;
+            // MQGMO_CONVERT (16384) converts to the CodedCharSetId of MsgDesc.
+            if i32::from_ne_bytes(gmo[8..12].try_into().expect("4 bytes")) & 16384 != 0 {
+                check_ccsid(&md, &format!("{} of CALL 'MQGET' with MQGMO_CONVERT", a.name(2)))?;
+            }
             if gmo_end >= 112 && i64::from_ne_bytes(gmo[104..112].try_into().expect("8 bytes")) != 0 {
                 return Err(format!("not supported: MQGMO-MSGHANDLE of CALL 'MQGET' is not MQHM_NONE: message handles are not made by the mode \"ibm-mq\" ({})", MQGMO.page));
             }
@@ -429,9 +491,12 @@ pub fn execute(name: &str, arguments: &mut dyn Arguments, client: &mut dyn Clien
             })?;
             let mut data = vec![0; n];
             let (got, done) = client.get(hconn, hobj, &mut md, &mut gmo, &mut data);
-            a.set_bytes(2, 0, &from_c(&MQMD, &md, md_end))?;
-            a.set_bytes(3, 0, &from_c(&MQGMO, &gmo, gmo_end))?;
-            let returned = usize::try_from(got).unwrap_or(0).min(n);
+            a.set_bytes(2, 0, &from_c(&MQMD, &md, md_end, &md_orders))?;
+            a.set_bytes(3, 0, &from_c(&MQGMO, &gmo, gmo_end, &gmo_orders))?;
+            let Ok(returned) = usize::try_from(got) else {
+                return Err(format!("CALL 'MQGET': the C client gave DataLength {got}, which is negative ({})", call.page));
+            };
+            let returned = returned.min(n);
             a.set_bytes(5, 0, &data[..returned])?;
             set(a, 6, got)?;
             codes(a, done, 7)
@@ -450,18 +515,21 @@ pub fn execute(name: &str, arguments: &mut dyn Arguments, client: &mut dyn Clien
         // and input of MQSET. The arrays are of PIC S9(9) BINARY.
         "MQINQ" | "MQSET" => {
             let (hconn, hobj) = (long(a, 0)?, long(a, 1)?);
-            let selectors = longs(a, long(a, 2)?, 3, call)?;
+            let (selectors, _) = longs(a, long(a, 2)?, 3, call)?;
             let int_count = long(a, 4)?;
             let char_length = long(a, 6)?;
             let chars = buffer(a, char_length, 7)?;
             if call.name == "MQSET" {
-                let integers = longs(a, int_count, 5, call)?;
+                let (integers, _) = longs(a, int_count, 5, call)?;
                 return codes(a, client.set(hconn, hobj, &selectors, &integers, &chars), 8);
             }
-            let mut integers = longs(a, int_count, 5, call)?;
+            let (mut integers, orders) = longs(a, int_count, 5, call)?;
             let mut chars = chars;
             let done = client.inquire(hconn, hobj, &selectors, &mut integers, &mut chars);
-            let bytes: Vec<u8> = integers.iter().flat_map(|n| n.to_be_bytes()).collect();
+            let mut bytes = vec![0; 4 * integers.len()];
+            for (k, (&n, &little)) in integers.iter().zip(&orders).enumerate() {
+                write_long(&mut bytes, 4 * k, n, little);
+            }
             a.set_bytes(5, 0, &bytes)?;
             a.set_bytes(7, 0, &chars)?;
             codes(a, done, 8)
@@ -470,24 +538,30 @@ pub fn execute(name: &str, arguments: &mut dyn Arguments, client: &mut dyn Clien
     }
 }
 
-/// `count` integers of an array of `PIC S9(9) BINARY` items.
-fn longs(a: &dyn Arguments, count: i32, i: usize, call: &MqCall) -> Result<Vec<i32>, String> {
+/// `count` integers of an array of MQLONG, each read as the program declares it (BINARY or
+/// COMP-5), with how each is declared.
+fn longs(a: &dyn Arguments, count: i32, i: usize, call: &MqCall) -> Result<(Vec<i32>, Vec<bool>), String> {
     let bytes = a.bytes(i)?;
     match usize::try_from(count) {
-        Ok(n) if n * 4 <= bytes.len() => Ok((0..n).map(|k| long_at(&bytes, 4 * k)).collect()),
+        Ok(n) if n * 4 <= bytes.len() => {
+            let orders = (0..n).map(|k| a.is_little(i, 4 * k, 4)).collect::<Result<Vec<_>, _>>().map_err(|e| format!("CALL '{}': {e} ({})", call.name, call.page))?;
+            Ok(((0..n).map(|k| read_long(&bytes, 4 * k, orders[k])).collect(), orders))
+        }
         _ => Err(format!("CALL '{}': the count {count} is more than the {} integers of {}, or negative ({})", call.name, bytes.len() / 4, a.name(i), call.page)),
     }
 }
 
 /// The Options of the MQCNO of CALL 'MQCONNX', which the mode takes in version 1 only (IBM MQ 9.4
 /// q095410_): StrucId, Version and Options, no pointer.
-fn connect_options(cobol: &[u8], what: &str) -> Result<i32, String> {
+fn connect_options(a: &dyn Arguments, i: usize) -> Result<i32, String> {
     let page = "IBM MQ 9.4 q095410_";
+    let (cobol, what) = (a.bytes(i)?, a.name(i));
     if cobol.len() < 12 {
         return Err(format!("{what} of CALL 'MQCONNX' has {} bytes, too few for MQCNO version 1 ({page})", cobol.len()));
     }
-    match long_at(cobol, 4) {
-        1 => Ok(long_at(cobol, 8)),
+    let declared = |at: usize| a.is_little(i, at, 4).map_err(|e| format!("{what} of CALL 'MQCONNX': {e} ({page})"));
+    match read_long(&cobol, 4, declared(4)?) {
+        1 => Ok(read_long(&cobol, 8, declared(8)?)),
         v @ 2..=5 => Err(format!(
             "not supported: MQCNO version {v} in {what} of CALL 'MQCONNX' ({page}): the mode \"ibm-mq\" takes version 1 only, as versions 2 to 5 have pointers \
              (ClientConnPtr, SSLConfigPtr, SecurityParmsPtr); the MQCSP of SecurityParmsPtr has no COBOL declaration past Reserved2, PIC X(4) where C has MQBYTE8 \

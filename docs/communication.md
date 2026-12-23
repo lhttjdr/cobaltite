@@ -290,6 +290,8 @@ Tested by `crates/cobaltite-description/tests/mq.rs`, with a client which stands
 
 A refused call, or a call with another number of arguments than its page gives, ends the run before it starts when the program names it with a literal.
 
+- A name which finds a program or an entry of the run, or which is in `[[calls]]` of the description, is that program or that described call, not an MQI call: it is neither checked before the run nor passed to the queue manager. Tested with `[[calls]] program = "MQBEGIN"` and a COBOL program `MQSUB`.
+
 ### The arguments
 
 Integers which are parameters (Hconn, Hobj, Options, BufferLength, CompCode, Reason, …) are MQLONG, `PIC S9(9) BINARY` in the COBOL declarations of the pages. The MQI reads and writes their 4 bytes, so the mode does the same.
@@ -307,10 +309,10 @@ A structure is the bytes of the argument as the COBOL declaration on its page pl
 | MQGMO (q096710_, q096715_) | 1 to 4 (72, 80, 100, 112 bytes) | a MsgHandle which is not MQHM_NONE |
 | MQCNO (q095410_) | 1 (StrucId, Version, Options) | 2 to 5: pointers, and the MQCSP of SecurityParmsPtr has no COBOL declaration past Reserved2 (q095610_, q095615_); 6 to 8: no PIC on the page |
 
-- `PIC X(n)` fields are passed as they are; `PIC S9(9) BINARY` and `PIC S9(18) BINARY` fields are read as BINARY is held, most significant byte first, and given to the C client as MQLONG and MQINT64 of the machine. After the call the program gets them back the same way.
-- A version which is no BINARY of the program, such as one in the order of an Intel machine, is no version taken, and is refused.
-- MQGET puts only the bytes of the message into Buffer, at most BufferLength; the rest of Buffer stays as it was. A BufferLength longer than Buffer is refused.
-- MQINQ and MQSET take arrays of `PIC S9(9) BINARY`; a count larger than the array is refused.
+- `PIC X(n)` fields are passed as they are. An integer field is read as the program declares the binary item at its place (BINARY most significant byte first, COMP-5 in the order of the machine), and given to the C client as MQLONG or MQINT64 of the machine. After the call the program gets it back the same way. No page states the byte order the MQI takes from COBOL ([evidence.md](evidence.md#ibm-mq-structures)).
+- A field where the program declares no binary item of its size, or two of different orders, is refused, and so is a Version which is no version taken.
+- MQGET puts only the bytes of the message into Buffer, at most BufferLength; the rest of Buffer stays as it was. A BufferLength longer than Buffer is refused. A negative DataLength from the C client ends the run with an error.
+- MQINQ and MQSET take arrays of MQLONG (Selectors, IntAttrs); each element is read and written in the order of its declaration, as the fields of a structure. A count larger than the array is refused. Tested with COMP-5 arrays against the queue manager.
 
 ### Encoding
 
@@ -318,3 +320,7 @@ The mode does not set or convert MQMD-ENCODING: the queue manager gets what the 
 
 - IBM MQ 9.4 q091390_ gives MQENC_NATIVE 17 for Micro Focus COBOL on Windows and no value for Micro Focus COBOL on Linux or AIX. So the copybooks which come with Cobaltite give MQENC-NATIVE no value.
 - A program which moves it into MQMD-ENCODING moves the bytes the item has without a value, which are no encoding: the MQPUT is refused, after MQCONN and MQOPEN were made.
+
+The mode does not choose a CCSID either: MQMD-CODEDCHARSETID must be the CCSID of the data. An MQPUT or MQPUT1 with MQCCSI_Q_MGR (0) or another value of 0 or less is refused, and so is an MQGET with MQGMO_CONVERT and such a value (q097390_).
+
+- With MQCCSI_Q_MGR the C client labels the message with a CCSID it takes from its environment. No page found says how ([evidence.md](evidence.md#ibm-mq-client-ccsid)), and that CCSID need not be the encoding of the program: a Shift_JIS program could put Shift_JIS bytes labelled UTF-8.

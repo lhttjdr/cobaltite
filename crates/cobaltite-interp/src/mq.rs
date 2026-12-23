@@ -110,16 +110,60 @@ impl Arguments for Args<'_, '_, '_> {
     fn name(&self, i: usize) -> String {
         self.arguments[i].place.name.clone()
     }
+
+    /// From the items of the calling program (`cobaltite_ir::Program::data`): those of `size` bytes of
+    /// binary which start at that byte, also as an occurrence of a table.
+    fn is_little(&self, i: usize, offset: usize, size: usize) -> Result<bool, String> {
+        let place = &self.arguments[i].place;
+        if let (0, Kind::Number(n)) = (offset, &*place.kind) {
+            if let Some(little) = is_little(n).filter(|_| place.size == size) {
+                return Ok(little);
+            }
+        }
+        let at = self.range(i)?.start + offset;
+        let mut found = None;
+        for d in &self.m.programs[self.m.current.program].data {
+            let Kind::Number(n) = &*d.kind else { continue };
+            let Some(little) = is_little(n).filter(|_| !d.is_group && d.size == size) else { continue };
+            let Ok((base, _)) = self.m.area_at(d.area, d.address) else { continue };
+            let Some(mut rest) = at.checked_sub(base + d.address) else { continue };
+            for &(stride, count) in &d.tables {
+                let k = rest.checked_div(stride).unwrap_or(0);
+                if k as u64 >= count {
+                    rest = usize::MAX;
+                    break;
+                }
+                rest -= k * stride;
+            }
+            if rest != 0 {
+                continue;
+            }
+            if found.is_some_and(|f| f != little) {
+                return Err(format!("the items at byte {offset} of {} have their bytes in different orders", place.name));
+            }
+            found = Some(little);
+        }
+        found.ok_or_else(|| format!("no binary item of {size} bytes is declared at byte {offset} of {}", place.name))
+    }
 }
 
 /// The first CALL of the programs, by a literal, of a call of the MQI which the mode "ibm-mq"
 /// refuses, or with another number of arguments than its page gives: so that the run does not
 /// start, rather than stop at the call after other calls changed the queues.
-pub(crate) fn refused_call(programs: &[cobaltite_ir::Program]) -> Option<(usize, cobaltite_ir::Position, String)> {
+/// A call which `calls` of the description answers, or which finds a program or an entry point of
+/// the run, is not one of the MQI, as at the CALL (`Machine::call`).
+pub(crate) fn refused_call(programs: &[cobaltite_ir::Program], described: &[&str]) -> Option<(usize, cobaltite_ir::Position, String)> {
+    use cobaltite_ir::programs::{find_entry, find_program};
     for (i, program) in programs.iter().enumerate() {
         for b in &program.blocks {
             let cobaltite_ir::End::Call { program: cobaltite_ir::Operand::Text(name), arguments, .. } = &b.end else { continue };
-            let Some(call) = std::str::from_utf8(name).ok().and_then(mq::call) else { continue };
+            let Ok(name) = std::str::from_utf8(name) else { continue };
+            let Some(call) = mq::call(name) else { continue };
+            let (name, dynamic) = (name.trim(), !program.calls_statically);
+            let is_program = !matches!(find_program(programs, i, name, dynamic), Ok(None)) || !matches!(find_entry(programs, name, dynamic), Ok(None));
+            if is_program || described.iter().any(|c| c.trim().eq_ignore_ascii_case(name)) {
+                continue;
+            }
             let text = match call.refused {
                 Some(why) => format!("not supported: CALL '{}' in the mode \"ibm-mq\" ({}): {why}", call.name, call.page),
                 None if arguments.len() != call.parameters => {
