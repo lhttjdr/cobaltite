@@ -7,7 +7,7 @@ size: M
 estimate_h: 2.5
 actual_min: 58
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0282-pic-n-nvarchar2
 branch: t0282-pic-n-nvarchar2
 depends: [T0288]
@@ -67,3 +67,4 @@ Review round (8cd112b19): bind_of/bindOf without dead arms; PL/SQL interpreter b
 - 2026-12-23 12:07 pm: 60c363d03 verified (trailer, clean, no downstream wording, 29 files). Review dispatched. Receive direction (silent replacement character for PIC N INTO/FETCH/RETURNING) -> T0324 high, after T0323. picn-table-block into REFUSED_ALSO_IN_JAVA -> T0324.
 - 2026-12-23 12:15 pm: review a9687423b (25 min): no blocking defect. Back to author: docs sentence + dead bind_of arms; PL/SQL interpreter NVARCHAR2 -> National bind (silent loss); restore refusal for non-bind PIC N uses (FILE SET, CHARACTER_SET_NAME, BOOLEAN). picn-table-block Java list stays in T0324.
 - 2026-12-23 12:36 pm: 8cd112b19 verified (trailer, clean, no downstream wording). Points 1-2 fixed (plus DESC_TAB2 fix found by the test); point 3: the precompiler already refuses PIC N there (13-7, 13-15, 10-12, 10-13, 4-34), pinned by pic_n_is_refused_where_no_bind_takes_it_14_8_5: accepted. ready-to-merge.
+- 2026-12-23 12:57 pm: merged in batch 225 (main 4a2d4fcd5, 2993/0, oracle_sjis 3/3).

@@ -7,7 +7,7 @@ size: M
 estimate_h: 2.0
 actual_min: 53
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0314-sql-bytes-fetch
 branch: t0314-sql-bytes-fetch
 depends: T0292 (review), T0299, T0300 (all edit CobolSql.java)
@@ -77,3 +77,4 @@ Review round 1 (3eb3923d8):
 - 2026-12-23 12:03 pm: 5b09f870d (+ merge 094b06bba) verified: trailers on all, clean, no downstream wording, 24 files. Review dispatched. Send-side follow-up -> T0323.
 - 2026-12-23 12:09 pm: review a0bc55d2b (25 min): 2 confirmed defects (WHERE CURRENT OF at exact -> SQL-02118; CLOB silently differs from Rust) + untested doc claims; sent back to author with doubts (LOB READ silent, parm cell in merge). 
 - 2026-12-23 12:28 pm: 3eb3923d8 verified (trailer, clean, no downstream wording): both defects fixed with tests (WHERE CURRENT OF at exact; CLOB refused at exact), docs narrowed to tested claims; parm cell confirmed. No second review (targeted fixes). ready-to-merge. Rust host-table elements at exact -> T0327.
+- 2026-12-23 12:58 pm: merged in batch 225 (main 4a2d4fcd5, 2993/0, oracle_sjis 3/3).

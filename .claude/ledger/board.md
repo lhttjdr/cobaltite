@@ -1,4 +1,4 @@
-# Board (updated 2026-12-23 12:57)
+# Board (updated 2026-12-23 12:58)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,7 +8,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 172/181 merged, 5 active, 0 blocked | 91% of 265.4 h | 97.5 | 23.2 h | see 进度 | 1 without estimate |
+| High priority | 175/181 merged, 2 active, 0 blocked | 91% of 265.4 h | 97.5 | 23.3 h | see 进度 | 1 without estimate |
 | Medium priority | 44/66 merged, 2 active, 3 blocked | 73% of 66.5 h | 21.8 | 18.1 h | see 进度 | 12 without estimate |
 | Low priority | 6/46 merged, 0 active, 8 blocked | 27% of 10.1 h | 1.2 | 7.4 h | see 进度 | 33 without estimate |
 
@@ -17,9 +17,6 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
 | [T0323](tasks/T0323-java-send-raw-bytes.md) | Java bytes at Oracle: send raw bytes where the driver keeps them, refuse where it converts (JA16SJIS); empty JAVA_NOT_YET of oracle_sjis | java-engineer | high | running | 60% | T0282, T0293 |
-| [T0282](tasks/T0282-procobol-pic-n-nvarchar2.md) | Pro*COBOL: bind PIC N host variables as NVARCHAR2 in NLS_NCHAR (national BindKind) | procobol-engineer | high | ready-to-merge | 100% | T0288 |
-| [T0293](tasks/T0293-sql-bytes-s5.md) | T0271 S5: end-to-end JA16SJIS suite and docs | procobol-engineer | high | ready-to-merge | 100% | T0292, T0314 |
-| [T0314](tasks/T0314-sql-bytes-s4c-fetch.md) | T0271 S4c: Java fetches stored bytes (getBytes/getCHAR) at the set of the database; same-charset statement text codes | java-engineer | high | ready-to-merge | 100% | T0292 (review), T0299, T0300 (all edit CobolSql.java) |
 | [T0327](tasks/T0327-rust-table-elements-bytes.md) | Rust: PL/SQL host-table elements set by a block at an exact database come as characters (X'FF' -> U+FFFD silently) | procobol-engineer | high | ready-to-merge | 100% | T0282, T0314 |
 | [T0127](tasks/T0127-docs-phase2-plan.md) | Docs phase 2 — split big docs, chapter folders, path rewrite (to be split) | pm | high | planned | 0% | T0125, T0126, T0069, T0060, T0061, T0106, T0107 |
 | [T0271](tasks/T0271-sql-byte-values.md) | Pro*COBOL: carry CHAR text as bytes (byte-valued Bind/Cell) instead of private-use escapes | procobol-engineer | high | planned | 10% | T0252 |
@@ -93,7 +90,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-23 12:57)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-23 12:58)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -177,6 +174,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0279](tasks/done/T0279-literal-bytes-sql.md) | T0273 S5: EXEC SQL text with the recorded codes to Oracle | procobol-engineer | high | merged | 100% | T0290 |
 | [T0280](tasks/done/T0280-literal-bytes-json.md) | T0273 S6: optional hex bytes field in CFG/DFD JSON | runtime-engineer | high | merged | 100% | T0276 |
 | [T0281](tasks/done/T0281-two-code-replacing-names.md) | T0273 S7: two-code characters in REPLACE/REPLACING matching and user-defined names (research first) | grammar-engineer | high | merged | 100% | T0276 |
+| [T0282](tasks/done/T0282-procobol-pic-n-nvarchar2.md) | Pro*COBOL: bind PIC N host variables as NVARCHAR2 in NLS_NCHAR (national BindKind) | procobol-engineer | high | merged | 100% | T0288 |
 | [T0283](tasks/done/T0283-member-bom-encoding.md) | Copybook encoding: a member's own byte order mark sets its encoding (GUID-8D8BB85B); LSP warns on COBALTITE_ENCODING mismatch | grammar-engineer | high | merged | 100% | T0260, T0275 |
 | [T0285](tasks/done/T0285-component-names-callback-bytes.md) | Names follow-up: component signal/socket/method names strict (interp components.rs); Callback getMessage returns the program's bytes; two-code env keys Java vs interp | runtime-engineer | high | merged | 100% | T0268 |
 | [T0286](tasks/done/T0286-cics-texts-java-raw.md) | Encoding direction: CICS texts put into program items (ASSIGN PROGRAM, description cics.input, commarea) in the source encoding; Java RAW/ROWID strict | runtime-engineer | high | merged | 100% | T0262 |
@@ -186,6 +184,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0290](tasks/done/T0290-sql-bytes-s3.md) | T0271 S3: SQL text as Chars with Codes | procobol-engineer | high | merged | 100% | T0288 |
 | [T0291](tasks/done/T0291-sql-bytes-s4a.md) | T0271 S4a: Java mirror and cross-checks | java-engineer | high | merged | 100% | T0289, T0290 |
 | [T0292](tasks/done/T0292-sql-bytes-s4b.md) | T0271 S4b: JDBC byte access measured (getCHAR/setCHAR), implement or refuse | java-engineer | high | merged | 100% | T0291, T0253 |
+| [T0293](tasks/done/T0293-sql-bytes-s5.md) | T0271 S5: end-to-end JA16SJIS suite and docs | procobol-engineer | high | merged | 100% | T0292, T0314 |
 | [T0295](tasks/done/T0295-description-texts-source-encoding.md) | Rest of the description texts in the source encoding (accept, parm, calls, environment, WEB EXTRACT) | runtime-engineer | high | merged | 100% | T0286 |
 | [T0298](tasks/done/T0298-bom-followups.md) | Byte order mark follow-ups: copybook read errors, compile/java tests, thread state | runtime-engineer | high | merged | 100% | T0283 |
 | [T0299](tasks/done/T0299-java-description-texts.md) | Java: parm and parameters of the description in the source encoding | java-engineer | high | merged | 100% | T0311, T0313 (merge t0313 tip 053d252ab) |
@@ -199,6 +198,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0311](tasks/done/T0311-class-names-source-encoding.md) | className / description / display give the class file name in the source encoding (interp, native, then Java) | runtime-engineer | high | merged | 100% | T0306 |
 | [T0312](tasks/done/T0312-java-external-longer-record.md) | Java: EXTERNAL record declared longer -> refusal not ExceptionInInitializerError; tests for the untested T0306 message sites | java-engineer | high | merged | 100% | T0306 |
 | [T0313](tasks/done/T0313-yen-sign-encode.md) | Shift_JIS/EUC-JP encode of U+00A5, U+203E, U+2212: Rust core and Java disagree; refusal label spelling | runtime-engineer | high | merged | 100% | T0311 (shares the bytesForPeople/text_in_encoding helpers) |
+| [T0314](tasks/done/T0314-sql-bytes-s4c-fetch.md) | T0271 S4c: Java fetches stored bytes (getBytes/getCHAR) at the set of the database; same-charset statement text codes | java-engineer | high | merged | 100% | T0292 (review), T0299, T0300 (all edit CobolSql.java) |
 | [T0315](tasks/done/T0315-orastxtc-codes.md) | ORACA ORASTXTC holds the statement bytes (as SQLGLS), not the first 70 characters | procobol-engineer | high | merged | 100% | T0300 (LastStatement codes) |
 | [T0319](tasks/done/T0319-orasfnmc-codes.md) | ORACA ORASFNMC (file name) in the source encoding bytes, cut before a character | procobol-engineer | high | merged | 100% | T0315 |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
