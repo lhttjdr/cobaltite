@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.5
 actual_min: 17
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0319-orasfnmc
 branch: t0319-orasfnmc
 depends: T0315
@@ -50,3 +50,4 @@ Open:
 ## Notes for others
 - 2026-12-23 11:48 pm: dispatched from t0315-orastxtc-codes d5b1e6ccc.
 - 2026-12-23 12:06 pm: e76689faa verified (trailer, clean, no downstream wording). Source-encoding reading accepted (name only reaches SQLLIB from the generated program; documented in evidence.md); evidence.md/compile.rs outside claims accepted. Small, tests on all three back ends: no separate review. ready-to-merge, batch 224 (contains T0315).
+- 2026-12-23 12:29 pm: merged in batch 224 (main c981ab820, 2990/0).

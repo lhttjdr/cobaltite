@@ -12,7 +12,6 @@ stale: check with `pgrep` before trusting them.
 
 - T0293 procobol-engineer since 2026-12-23 12:05: JA16SJIS image + oracle_sjis tests (cli, java)
 - T0317 java-engineer since 2026-12-23 12:26: cargo test -p cobaltite-java, cargo check (review fixes)
-- merge-224 integrator since 2026-12-23 12:17: batch 224 full merge test (worktree merge-224)
 - T0282 procobol-engineer since 2026-12-23 12:22: check, description/plsql/java tests, then cli oracle (1521) after T0314
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
 
@@ -418,3 +417,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 12:20 T0317 used 25 (cobaltite-java tests, check, cli unit_test; target/tmp removed; box left up: others in use)
 - 2026-12-23 12:26 T0325 used 20
 - 2026-12-23 12:28 T0314 used 19 (review round 1: check 0 warnings, cobaltite-java 21 binaries, cli oracle 1521 10/10, manual_pages; target/tmp removed; box left up)
+- 2026-12-23 12:31 merge-224 (batch 224: T0319 T0320 T0322+T0237) used 14 (green: check 0 warnings, 237 result lines 2990/0 incl. grammars stages 10/0+2/0, cli compile 14 no Skipped, manual_pages 3/3, golden full 3/3, NIST Java 380/383/382 and compiled 392/403/403, overview pages unchanged, oracle-test 41+10+1; main c981ab820 pushed; merge-224 dirs deleted; box left up for PM)

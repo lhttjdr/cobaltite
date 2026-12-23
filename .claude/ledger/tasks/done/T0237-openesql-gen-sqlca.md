@@ -7,7 +7,7 @@ size: M
 estimate_h: 2.0
 actual_min: 27
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0237-gen-sqlca
 branch: t0237-gen-sqlca
 depends: [T0234]
@@ -45,3 +45,4 @@ GEN-SQLCA accepted: a program declaring none of SQLCA, SQLCODE, SQLSTATE gets th
 - 2026-12-23 11:49 pm: c90f3ad85 verified; review dispatched. Java GEN-SQLCA (NOT_YET) noted for later.
 - 2026-12-23 11:53 pm: review a1ddf3ad6 (25 min): no confirmed bug. Back to author for: (2) any other SQLCA field name (SQLERRD, SQLWARN0 ...) declared by the program must be refused like SQLCA/SQLCODE/SQLSTATE (resolve.rs:801 silently picks the user item; check only at sql.rs:2529); (3) test + evidence line for INCLUDE SQLCA together with GEN-SQLCA; (4) Java: assert translate refuses (not just NOT_YET skip). Point (1), STDSQL(YES) for own SQLCODE/SQLSTATE, goes to research T0322; the refusal stays until then. Merges in batch 224.
 - 2026-12-23 12:01 pm: a10170413 verified (trailer, clean, no downstream wording): 3 review points fixed; small and targeted, no second review. ready-to-merge, batch 224. Note for T0322: base its branch on a10170413 when merging docs.
+- 2026-12-23 12:29 pm: merged in batch 224 (main c981ab820, 2990/0).

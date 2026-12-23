@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.8
 actual_min: 19
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0322-stdsql-research
 branch: t0322-stdsql-research
 depends: []
@@ -56,3 +56,4 @@ Docs: docs/{,zh/,ja/}evidence.md#openesql-gen-sqlca, docs/{,zh/,ja/}input.md (re
 ## Notes for others
 - 2026-12-23 12:01 pm: note: T0237 tip is now a10170413 (adds an INCLUDE SQLCA line to evidence.md/input.md); merge it into your branch before committing to avoid a conflict.
 - 2026-12-23 12:13 pm: b85c7c659 verified (trailer, clean, no downstream wording, docs+README+SHA256SUMS; PDFs in main reference/ibm, gitignored as usual). ready-to-merge, batch 224 (contains T0237 a10170413). Implementation -> T0325.
+- 2026-12-23 12:29 pm: merged in batch 224 (main c981ab820, 2990/0).
