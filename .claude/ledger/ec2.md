@@ -8,6 +8,7 @@ stale: check with `pgrep` before trusting them.
 ## In use
 - T0352 procobol-engineer since 2026-12-24 03:54: worktree t0342-host-text-blanks (check, interp/java sql, description, oracle tests)
 - T0353 java-engineer since 2026-12-24 04:21: worktree t0353-java-sjis-rest (check, java sql, oracle, oracle_sjis)
+- T0040 runtime-engineer since 2026-12-24 04:42: worktree t0040-rm-group-r (check, rules + interp rm tests)
 
 
 

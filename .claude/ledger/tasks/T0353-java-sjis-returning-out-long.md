@@ -6,14 +6,14 @@ priority: high
 size: M
 estimate_h: 3.0
 actual_min: 0
-progress: 0
+progress: 60
 state: running
 worktree: ../koopa-rs-t0353-java-sjis-rest
 branch: t0353-java-sjis-rest
 depends: [T0350, T0352]
 claims: [crates/cobaltite-java runtime CobolDatabase.java, apps/cobaltite-cli/tests/oracle_sjis.rs]
 evidence: tasks/T0350-java-sjis-other-paths.md (Result, Open)
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 ## Brief
@@ -26,6 +26,8 @@ Rest of T0350. RETURNING INTO via CAST_TO_RAW (DUMP pieces over 2000 bytes); OUT
 ## Log
 
 - 2026-12-23 pm: created from T0350 Open (PM decision: split; LONG/cursor variables: search for an exact route, else refuse).
+- 2026-12-24 04:50 java-engineer: plan: RETURNING -> DUMP(TO_CHAR(e),16,..,1000) x4 (returnedRaw); block wrapper Out -> UTL_RAW.CAST_TO_RAW(Qk) as VARBINARY; refuse at RAW_ROUTE (no wrap reaches them): LONG column, cursor-variable CHAR column (non-NULL), Varchar2 host tables of blocks, CALL with a text bind (static + dynamic). Exact route seen for LONG/cursor variables but not built: DBMS_SQL (TO_CURSOR_NUMBER / COLUMN_VALUE_LONG) per fetch in PL/SQL -> Open.
+- 2026-12-24 05:00 java-engineer: java sql raw_route probes 2/2 (new raw_route_returning_and_block_wrap_t0353). run outputs measured for 5 new programs (returning-4182, block-4182, longcolumn-4182, curvar-4182, blocktable-4182); .out/.java.out written; returning-8790.java.out removed (now equal); call-82a0.java.out added. progress 60% (code+tests written, docs en/zh/ja done; oracle_sjis run pending).
 
 ## Result
 
