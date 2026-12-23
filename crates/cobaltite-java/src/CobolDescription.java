@@ -148,16 +148,32 @@ final class CobolDescription {
         final BigDecimal number;
         final byte[] bytes;
         final byte[] chars;
+        /**
+         * Whether `text` is a text of CHAR data which the JDBC driver gave only as characters, also where the connection keeps the
+         * bytes of texts: a CLOB, whose bytes `getBytes` does not give (CobolDatabase.cell). They are known only where one code is
+         * read as its characters.
+         */
+        final boolean charData;
 
         private Value(String text, BigDecimal number, byte[] bytes, byte[] chars) {
+            this(text, number, bytes, chars, false);
+        }
+
+        private Value(String text, BigDecimal number, byte[] bytes, byte[] chars, boolean charData) {
             this.text = text;
             this.number = number;
             this.bytes = bytes;
             this.chars = chars;
+            this.charData = charData;
         }
 
         static Value text(String t) {
             return new Value(t, null, null, null);
+        }
+
+        /** A text of CHAR data which came as characters where the bytes would be wanted (`charData`). */
+        static Value charDataText(String t) {
+            return new Value(t, null, null, null, true);
         }
 
         static Value number(BigDecimal n) {

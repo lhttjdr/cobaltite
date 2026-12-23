@@ -71,10 +71,15 @@ COBOL を Java にどう変換するかを、`crates/cobaltite-java` を変更�
 - **文のテキストのコード**（`CobolSql.Codes`、`Sql::codes`）：Java は `run` と同じく、NLS_LANG の文字セットで複数のコードを持つ文字について、ソースまたは動的 SQL のホスト変数が持つコードを保持します。たとえば ≒ の X'8790' です（Pro\*COBOL Programmer's Guide 12.2、4-33）。JDBC はテキストを文字として受け取ります。別の文字セットのデータベースはそのコードをその文字に変換するので、Java は `run` と同じようにテキストを実行します。NLS_LANG と同じ文字セットのデータベースはコードをそのまま保持するので（GUID-372A5104）、Java はそこでそのようなテキストを拒否します（`codesKept`）。ドライバは文のテキストを `java.lang.String` としてしか受け取らず（`prepareStatement`、`prepareCall`）、UCS2 から変換します（JDBC Developer's Guide 19 と 23、4.4.3、GUID-CFA6BCB6）。`oracle.sql.CHAR` がバイトを保つのはバインド値のときだけです（[根拠](evidence.md#jdbc-bytes)）。
 - **ホスト変数のバイト**（`Bind.sent`、T0292）：バイトが ASCII でないバインド変数のテキストは、ホスト変数のバイトを保持します。NLS_LANG と同じ文字セットのデータベースはそれをその文字セットの `oracle.sql.CHAR` として受け取り、ドライバはそのまま送るので、文字から戻らないバイト（JA16SJIS の X'8790'）はそこではもう拒否しません。PL/SQL ブロックの中では引き続き拒否します。ログは `run` と同じくそのバイトとコード付きの文のテキストを書き、`dynamic_text_with_other_codes_in_java_guid_372a5104` が二つのログを比べます。接続の文字セットの Oracle ID が得られないとき、および orai18n.jar なしで JA16SJIS の CHAR をバインドするとき（ORA-17056）は、文を拒否し、文字として送ることはしません。テスト：`cases.rs` の `dynamic_text_with_its_codes_guid_372a5104` と `tests/oracle.rs` の `dynamic_text_with_other_codes_in_java_guid_372a5104`。
 - **データベースからのテキストのバイト**（`Value.chars`、Rust の `Value::Chars`、T0314）：NLS_LANG と同じ文字セットのデータベース（`Database.carriesBytes`）では、ランタイムは `getBytes` でデータベースが持つバイトを受け取ります（[根拠](evidence.md#jdbc-bytes)）。対象は CHAR、VARCHAR2、LONG の列、RETURNING のテキスト、ブロックや CALL がバインド変数に返す値です。`run` と同じ経路を通ります。
-  - PIC X、VARCHAR、文字と RAW の外部データ型にはそのまま入り、文字の前で切られ、標識変数はバイト数を持ちます（Pro\*COBOL Programmer's Guide 10.2、4-19）。Method 4 と ANSI 記述子でも同じです。
-  - PIC N、数値、EXEC SQL VAR の NUMBER、VARNUM、DATE には文字として厳密に読みます。その文字セットの文字でないバイトや、文字の唯一のコードでないコードは拒否します（12.2、4-33、4-34）。
-  - バイトとしないもの：NCHAR と NVARCHAR2（どちらのランタイムでも各国語データ）、DATE と RAW（データベースがテキストにする）、ブロックが返すホスト表の要素（ドライバは文字で返す（`getPlsqlIndexTable`）ので、バイトが分からなければ引き続き拒否、`tableTexts`）。
-  - テスト：`tests/oracle/samecharset-bytes.cbl`（AL32UTF8 で UTF-8 でない X'E38182FF' を SELECT、FETCH、RETURNING、ブロック、VARCHAR、切り捨てで受け取り、`run`、コンパイル、Java で同じ）と `tests/oracle-refused/samecharset-bytes-picn.cbl`（PIC N へ、三つとも拒否）。
+  - PIC X、VARCHAR、文字の外部データ型（テスト済みは CHARF と STRING）にはそのまま入り、文字の前で切られ、標識変数はバイト数を持ちます（Pro\*COBOL Programmer's Guide 10.2、4-19）。Method 4 と ANSI 記述子でも同じで、WHERE CURRENT OF の ROWID は ASCII なのでそのまま使えます。
+  - PIC N、数値、EXEC SQL VAR の NUMBER、VARNUM、DATE には文字として厳密に読みます。その文字セットの文字でないバイトや、文字の唯一のコードでないコードは拒否します（12.2、4-33、4-34。テスト済みは PIC N と数値）。
+  - バイトとしないもの：NCHAR と NVARCHAR2（どちらのランタイムでも各国語データ）、DATE と RAW（データベースがテキストにする）、CLOB（ドライバは文字でしか返さない（`getString` と LOB READ）ので、バイトが分からなければ拒否、`Value.charData`）、ブロックが返すホスト表の要素（ドライバは文字で返す（`getPlsqlIndexTable`）ので、バイトが分からなければ `tableTexts` が拒否）。この拒否にはテストがありません。`run` もこれらの要素を文字で受け取り（X'FF' は U+FFFD）、比べる共通の結果がまだないためです。
+  - テスト（AL32UTF8 で UTF-8 でない X'E38182FF'）：
+    - `tests/oracle/samecharset-bytes.cbl`：SELECT、FETCH、RETURNING、ブロック、VARCHAR、切り捨て。`run`、コンパイル、Java で同じ。
+    - `tests/oracle/samecharset-paths.cbl`：UPDATE と DELETE の WHERE CURRENT OF、EXEC SQL VAR の CHARF と STRING、Method 4、文字の CLOB を SELECT と LOB READ で。
+    - `tests/oracle/samecharset-ansi.cbl`：ANSI 記述子への FETCH INTO と GET DESCRIPTOR DATA。
+    - `tests/oracle/samecharset-clob.cbl` と `samecharset-lobread.cbl`：U+FFFD を持つ CLOB。Java だけが拒否。
+    - `tests/oracle-refused/samecharset-bytes-picn.cbl` と `samecharset-number.cbl`：PIC N と数値へ。三つとも拒否。
 
 **PL/SQL のブロックは、ランタイム自身のブロックの中に入れて送ります。** JDBC はブロックに複数回現れるプレースホルダをバインドできず（番号では ORA-17041、各箇所をバインドすると ORA-01006）、ブロックが読むだけのバインド変数には NULL を返します。OCI ではそのままです。そこで各プレースホルダ `:k` を同じ長さのローカル変数 `Qk` にし、その型で宣言して、ランタイム自身のバインド変数で設定し、取り戻します。
 

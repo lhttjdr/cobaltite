@@ -4391,13 +4391,14 @@ final class CobolSql {
         /**
          * `Executing::fetched_text`: refuses a text which the database gives for a host variable, if it has the character set of the
          * client. Not where its texts of CHAR data come as bytes (`exact`), as in Rust: the texts then are those of national data, which
-         * Pro*COBOL gets in the character set of NLS_NCHAR (4-33), and those which Oracle makes, such as a DATE in the format of the session.
+         * Pro*COBOL gets in the character set of NLS_NCHAR (4-33), and those which Oracle makes, such as a DATE in the format of the session. But a CLOB which
+         * the JDBC driver gave only as characters (`Value.charData`) is refused there where its bytes are not known.
          */
-        void fetchedText(String text, String name) {
-            if (exact()) {
+        void fetchedText(CobolDescription.Value value, String name) {
+            if (exact() && !value.charData) {
                 return;
             }
-            charactersOfTheDatabase(text, name);
+            charactersOfTheDatabase(value.text, name);
         }
 
         /**
@@ -6687,6 +6688,9 @@ final class CobolSql {
                             CobolDescription.Cell last = rows.isEmpty() || rows.get(0).isEmpty() ? null : rows.get(0).remove(rows.get(0).size() - 1);
                             if (last != null && last.is == CobolDescription.Cell.Is.VALUE && last.value.isText()) {
                                 session.currentRows.put(key, last.value.text);
+                            } else if (last != null && last.is == CobolDescription.Cell.Is.VALUE && last.value.isChars() && last.value.ascii() != null) {
+                                // The ROWID as CHAR data, which is ASCII (SQL Language Reference 23, "ROWID Pseudocolumn").
+                                session.currentRows.put(key, last.value.ascii());
                             } else {
                                 session.currentRows.remove(key);
                             }
@@ -7945,7 +7949,7 @@ final class CobolSql {
                                 String text = value.isText() ? value.text : CobolDescription.written(value.number);
                                 right = value.isNumber();
                                 if (value.isText()) {
-                                    fetchedText(text, what);
+                                    fetchedText(value, what);
                                 }
                                 // In the character set of the client.
                                 CobolDescription.Pair<String, Integer> cut = cutText(text, size, what);
@@ -8405,7 +8409,7 @@ final class CobolSql {
         /** `Executing::set_host` */
         void setHost(Host h, CobolDescription.Value value) {
             if (value.isText()) {
-                fetchedText(value.text, h.name);
+                fetchedText(value, h.name);
                 Place place = h.value.place();
                 if (m.kind(place).isNational()) {
                     nationalCharset(CobolDescription.isAscii(value.text), h.name);
@@ -10779,6 +10783,11 @@ final class CobolSql {
                     taken = n;
                 } else {
                     String t = d.text == null ? "" : d.text;
+                    if (kind.equals("Clob") && exact()) {
+                        // ODPI-C reads the bytes of a CLOB in the set of NLS_LANG, the JDBC driver only its characters: refused
+                        // where the bytes are not known (GUID-372A5104), as the CLOB of a row (`fetchedText`).
+                        charactersOfTheDatabase(t, buffer.name);
+                    }
                     java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
                     for (int k = 0; k < t.length(); ) {
                         int cp = t.codePointAt(k);

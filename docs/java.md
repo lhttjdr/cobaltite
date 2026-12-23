@@ -157,16 +157,27 @@ with why; nothing is made up in its place.
   NLS_LANG (`Database.carriesBytes`) the runtime gets by `getBytes`, which gives the bytes which the database has
   ([evidence](evidence.md#jdbc-bytes)), the columns of CHAR, VARCHAR2 and LONG, the texts of RETURNING, and what a
   block or CALL gives back in a bind variable. They take the paths which they take in `run`:
-  - as they are into PIC X, VARCHAR and the external datatypes of characters and RAW, cut before a character, with the
-    indicator counting the bytes (Pro*COBOL Programmer's Guide 10.2, 4-19), also in Method 4 and ANSI descriptors;
+  - as they are into PIC X, VARCHAR and the external datatypes of characters (tested: CHARF and STRING), cut before a
+    character, with the indicator counting the bytes (Pro*COBOL Programmer's Guide 10.2, 4-19), also in Method 4 and
+    ANSI descriptors, and the ROWID of WHERE CURRENT OF, which is ASCII;
   - read strictly as characters into PIC N, numbers, and NUMBER, VARNUM and DATE of EXEC SQL VAR: bytes which are no
-    character of the set, or a code which is not the only one of its character, are refused (12.2, 4-33, 4-34).
+    character of the set, or a code which is not the only one of its character, are refused (12.2, 4-33, 4-34;
+    tested for PIC N and numbers).
   - Not as bytes: NCHAR and NVARCHAR2, national data in both runtimes; DATE and RAW, which the database makes into
-    texts; the elements of host tables which a block gives back, which the driver gives as characters
-    (`getPlsqlIndexTable`) and which stay refused where their bytes are not known (`tableTexts`).
-  - Tests: `tests/oracle/samecharset-bytes.cbl` (X'E38182FF', which is no UTF-8, at AL32UTF8 through SELECT, FETCH,
-    RETURNING, a block, a VARCHAR and a cut, the same in `run`, compiled and in Java) and
-    `tests/oracle-refused/samecharset-bytes-picn.cbl` (into PIC N, refused in all three).
+    texts; a CLOB, which the driver gives only as characters (`getString`, and LOB READ) and which is refused where
+    its bytes are not known (`Value.charData`); the elements of host tables which a block gives back, which the driver
+    gives as characters (`getPlsqlIndexTable`) and which `tableTexts` refuses where their bytes are not known. That
+    refusal has no test: `run` gets these elements as characters too, X'FF' as U+FFFD, so there is no common result to
+    compare with yet.
+  - Tests, at AL32UTF8 with X'E38182FF', which is no UTF-8:
+    - `tests/oracle/samecharset-bytes.cbl`: SELECT, FETCH, RETURNING, a block, a VARCHAR and a cut, the same in `run`,
+      compiled and in Java;
+    - `tests/oracle/samecharset-paths.cbl`: UPDATE and DELETE WHERE CURRENT OF, CHARF and STRING of EXEC SQL VAR,
+      Method 4, a CLOB of characters by SELECT and LOB READ;
+    - `tests/oracle/samecharset-ansi.cbl`: FETCH INTO an ANSI descriptor and GET DESCRIPTOR DATA;
+    - `tests/oracle/samecharset-clob.cbl` and `samecharset-lobread.cbl`: a CLOB with U+FFFD, refused in Java only;
+    - `tests/oracle-refused/samecharset-bytes-picn.cbl` and `samecharset-number.cbl`: into PIC N and a number, refused
+      in all three.
 
 **A block of PL/SQL is sent inside one of the runtime's own.** JDBC cannot bind a placeholder which is in the
 block more than once (ORA-17041 by index, ORA-01006 when each one is bound), and gives back NULL for a bind

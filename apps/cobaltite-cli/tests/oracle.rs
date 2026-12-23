@@ -261,6 +261,11 @@ const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
     // The default runtime context of CALL "SQLROWIDGET", 0 BY VALUE or a null address (G 10.2, 4-27):
     // `CobolSql.sqllib` is not told how an argument is passed yet.
     ("rowidget-default", "translated", "CALL \"SQLROWIDGET\" with the runtime context BY VALUE"),
+    // At a database of the set of NLS_LANG, ODPI-C gives the bytes of a CLOB, the JDBC driver only its characters
+    // (getString, and LOB READ): U+FFFD, which TO_CLOB made of X'FF', is refused (GUID-372A5104,
+    // docs/evidence.md#jdbc-bytes).
+    ("samecharset-clob", "with the database", "so that the bytes are not known"),
+    ("samecharset-lobread", "with the database", "so that the bytes are not known"),
 ];
 
 /// The log of the database with each ROWID, which is another one each time the tables are made
@@ -451,7 +456,7 @@ fn refused_one(name: &str, work: &Path, options: &[String]) -> Vec<String> {
 
 /// The programs of `tests/oracle-refused` which are refused in Java as well, through JDBC, as the
 /// Java runtime has the same rule (`CobolSql.java`).
-const REFUSED_ALSO_IN_JAVA: &[&str] = &["samecharset-bytes-picn", "sqltext-other-set", "twocodes", "twocodes2"];
+const REFUSED_ALSO_IN_JAVA: &[&str] = &["samecharset-bytes-picn", "samecharset-number", "sqltext-other-set", "twocodes", "twocodes2"];
 
 /// The program translated to Java and run with the database: what it did, or why it did not run.
 fn refused_in_java_one(name: &str, source: &Path, args: &[String], database: &Path, work: &Path) -> Result<Output, String> {

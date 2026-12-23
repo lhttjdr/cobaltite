@@ -2227,6 +2227,11 @@ final class CobolDatabase {
                         // The bytes which the database has, in the character set of NLS_LANG (GUID-372A5104), as ODPI-C gives them.
                         byte[] b = rows.getBytes(i);
                         cell = b == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.chars(b));
+                    } else if (type.equals("CLOB") && keptBytes(rows)) {
+                        // A CLOB is CHAR data too, whose bytes ODPI-C gives in the set of NLS_LANG, but the JDBC driver only its
+                        // characters (getString): the runtime refuses them where the bytes are not known (Value.charData).
+                        String t = rows.getString(i);
+                        cell = t == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.charDataText(t));
                     } else {
                         // Texts, and what is defined as a text (`forRows`): the database converts it as for a character host variable.
                         String t = rows.getString(i);
