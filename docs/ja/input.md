@@ -161,14 +161,17 @@ IBM 方言では、マルチバイト文字（ソースの符号化で 2 バイ�
 
 <a id="characters-written-as-another"></a>
 
-Cobaltite が文字からソースのエンコーディングのバイトを書くときは、デコードすると同じ文字に戻るコードだけを使います。Shift_JIS と EUC-JP の ¥（U+00A5）、‾（U+203E）、−（U+2212）にはそのようなコードがないため拒否し、メッセージではエンコーディング名を与えられたとおりに示します（`sjis` は `sjis` のまま）。
+Cobaltite が文字からソースのエンコーディングのバイトを書くときは、デコードすると同じ文字に戻るコードだけを使います。エンコーダーのコードをデコードすると別の文字になる文字にはコードを与えず拒否し、メッセージではエンコーディング名を与えられたとおりに示します（`sjis` は `sjis` のまま）。
+
+- Shift_JIS と EUC-JP：¥（U+00A5）、‾（U+203E）、−（U+2212）。
+- ISO-2022-JP：− と半角カタカナ 63 文字（U+FF61〜U+FF9F）。エンコーダーはこれらを JIS X 0208 の全角カタカナとして書きます（ｱ は ア になり、U+30A2 にデコードされる。12.2.2 "ISO-2022-JP encoder"、index ISO-2022-JP katakana）。
 
 - 記述ファイルのテキスト（CICS の入力、`cics.assign` など）、クラスライブラリが返す名前、そのほか cobaltite-core の `encode_with` がエンコードするすべてに当てはまります。`encoded_length` と `encoder_bytes` もこれらにコードを返しません。
 - WHATWG Encoding Standard のエンコーダーは ¥ を X'5C'、‾ を X'7E'、− を －（U+FF0D）のコード X'817C' と X'A1DD' に書きます（12.1.2 "EUC-JP encoder"、12.3.2 "Shift_JIS encoder"、2026-12-21 版）。
 - そのデコーダーはこれらのコードを `\`、`~`、－ と読み、CP932 のマッピングも同じです（unicode.org MICSFT/WINDOWS/CP932.TXT、0x5C、0x7E、0x817C）。そのため、バイトは別の文字に戻ってしまいます。
 - Java ランタイムも同じく拒否します（`Cobol.bytesIn`、クラスライブラリが返す名前）。そのコードはデコーダーから作られるためです。
-- `\`、`~`、－ そのものは従来どおり書きます。ISO-2022-JP では ¥ と ‾ に固有のコード（JIS X 0201 ローマ字）があり、デコードするとそれらに戻ります。− はそこでも拒否します。
-- テスト：`characters_written_as_another_are_not_encoded_whatwg_12_3_2`（crates/cobaltite-core）、`cics_texts_with_characters_written_as_another_are_refused_whatwg_12_3_2`（crates/cobaltite-interp/tests/cics_names_in_source_encoding.rs）、Java でのエンコーディング名について `class_names_in_the_encoding_of_the_source_clbase06`（crates/cobaltite-java/tests/names_in_source_encoding.rs）。調査記録：[evidence.md](evidence.md#characters-written-as-another)。
+- `\`、`~`、－ そのものは従来どおり書きます。ISO-2022-JP では ¥ と ‾ に固有のコード（JIS X 0201 ローマ字）があり、デコードするとそれらに戻ります。Shift_JIS と EUC-JP には半角カタカナがあります（ｱ は X'B1' と X'8EB1'）。
+- テスト：`characters_written_as_another_are_not_encoded_whatwg_12_3_2_and_12_2_2`（crates/cobaltite-core）、`cics_texts_with_characters_written_as_another_are_refused_whatwg_12_3_2`（crates/cobaltite-interp/tests/cics_names_in_source_encoding.rs）、Java でのエンコーディング名について `class_names_in_the_encoding_of_the_source_clbase06`（crates/cobaltite-java/tests/names_in_source_encoding.rs）。調査記録：[evidence.md](evidence.md#characters-written-as-another)。
 
 一つのプログラムのソースのエンコーディングが異なるとき、`cobaltite java` はそれを拒否します。すべてのソースのリテラルを一つのエンコーディングで変換するからです。
 

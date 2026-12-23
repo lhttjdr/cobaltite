@@ -530,8 +530,10 @@ pub fn encode_with(text: &str, encoding: Option<&str>) -> Result<Vec<u8>, char> 
 /// which its decoder reads back as that other. In Shift_JIS and EUC-JP these are ¥ (U+00A5) as X'5C' and
 /// ‾ (U+203E) as X'7E', which decode to U+005C and U+007E, and − (U+2212) as the code of － (U+FF0D),
 /// X'817C' and X'A1DD' (12.1.2 "EUC-JP encoder" and 12.3.2 "Shift_JIS encoder" of the standard; the
-/// mapping of CP932, unicode.org MICSFT/WINDOWS/CP932.TXT, has none of the three either). Such a code
-/// would not come back as the character, so it is not written for it (T0313).
+/// mapping of CP932, unicode.org MICSFT/WINDOWS/CP932.TXT, has none of the three either). In ISO-2022-JP
+/// these are − and the katakana of half width, U+FF61 to U+FF9F, which its encoder writes as those of full
+/// width of JIS X 0208 (12.2.2 "ISO-2022-JP encoder", index ISO-2022-JP katakana), read back as U+30xx.
+/// Such a code would not come back as the character, so it is not written for it (T0313).
 fn written_as_another(c: char, e: &'static encoding_rs::Encoding) -> bool {
     let mut buffer = [0; 4];
     let text = c.encode_utf8(&mut buffer);
@@ -919,7 +921,7 @@ mod tests {
     /// character, so none is written for it, by `encode_with`, `encoder_bytes` and `encoded_length`
     /// alike, as the Java runtime's encoders (`Cobol.bytesIn`, `bytesForPeople`) refuse them (T0313).
     #[test]
-    fn characters_written_as_another_are_not_encoded_whatwg_12_3_2() {
+    fn characters_written_as_another_are_not_encoded_whatwg_12_3_2_and_12_2_2() {
         for encoding in ["Shift_JIS", "sjis", "windows-31j", "EUC-JP"] {
             for c in ['\u{00A5}', '\u{203E}', '\u{2212}'] {
                 assert_eq!(encode_with(&c.to_string(), Some(encoding)), Err(c), "{encoding} {c}");
@@ -938,6 +940,15 @@ mod tests {
         // In ISO-2022-JP ¥ and ‾ have codes of their own (JIS X 0201 Roman), which decode back to them; − not.
         assert_eq!(encode_with("\u{00A5}", Some("ISO-2022-JP")).unwrap(), [0x1B, 0x28, 0x4A, 0x5C, 0x1B, 0x28, 0x42]);
         assert_eq!(encode_with("\u{2212}", Some("ISO-2022-JP")), Err('\u{2212}'));
+        // Its encoder writes the katakana of half width as those of full width of JIS X 0208 (12.2.2, index
+        // ISO-2022-JP katakana), which decode to U+30xx: none of the 63 gets a code there; ｱ stays X'B1' of Shift_JIS.
+        for c in '\u{FF61}'..='\u{FF9F}' {
+            assert_eq!(encode_with(&format!("a{c}"), Some("ISO-2022-JP")), Err(c), "{c}");
+            assert_eq!(encoder_bytes(c, Some("ISO-2022-JP")), None, "{c}");
+            assert_eq!(encoded_length(c, Some("ISO-2022-JP")), None, "{c}");
+        }
+        assert_eq!(encode_with("\u{30A2}", Some("ISO-2022-JP")).unwrap(), [0x1B, 0x24, 0x42, 0x25, 0x22, 0x1B, 0x28, 0x42]);
+        assert_eq!(encode_with("\u{FF71}", Some("Shift_JIS")).unwrap(), [0xB1]);
         // Elsewhere nothing changes: ¥ of ISO-8859-1 and of UTF-8.
         assert_eq!(encode_with("\u{00A5}", Some("ISO-8859-1")).unwrap(), [0xA5]);
         assert_eq!(encode_with("\u{00A5}", None).unwrap(), "\u{00A5}".as_bytes());

@@ -161,14 +161,17 @@ WS-RATE = 1.0825
 
 <a id="characters-written-as-another"></a>
 
-Cobaltite 把字符写成源文件编码的字节时，只用解码后能回到同一字符的代码。Shift_JIS 和 EUC-JP 中的 ¥（U+00A5）、‾（U+203E）和 −（U+2212）没有这样的代码，因此被拒绝，消息中的编码名照原样给出（`sjis` 仍是 `sjis`）。
+Cobaltite 把字符写成源文件编码的字节时，只用解码后能回到同一字符的代码：编码器给出的代码解码后变成另一个字符的，不给代码并拒绝，消息中的编码名照原样给出（`sjis` 仍是 `sjis`）。
+
+- Shift_JIS 和 EUC-JP：¥（U+00A5）、‾（U+203E）和 −（U+2212）。
+- ISO-2022-JP：− 和 63 个半角片假名 U+FF61 至 U+FF9F。其编码器把它们写成 JIS X 0208 的全角片假名（ｱ 写成 ア，解码为 U+30A2；12.2.2 "ISO-2022-JP encoder"，index ISO-2022-JP katakana）。
 
 - 适用于描述文件中的文本（CICS 输入、`cics.assign` 等）、类库给出的名字，以及 cobaltite-core 的 `encode_with` 编码的其他一切；`encoded_length` 和 `encoder_bytes` 对它们也不给代码。
 - WHATWG Encoding Standard 的编码器把 ¥ 写成 X'5C'，‾ 写成 X'7E'，− 写成 －（U+FF0D）的代码 X'817C' 和 X'A1DD'（12.1.2 "EUC-JP encoder"、12.3.2 "Shift_JIS encoder"，2026-12-21 版）。
 - 其解码器把这些代码读成 `\`、`~` 和 －，与 CP932 的映射相同（unicode.org MICSFT/WINDOWS/CP932.TXT，0x5C、0x7E、0x817C），所以这些字节会变回别的字符。
 - Java 运行时同样拒绝（`Cobol.bytesIn`、类库给出的名字），因为它的代码来自它的解码器。
-- `\`、`~` 和 － 本身照旧写出。ISO-2022-JP 中 ¥ 和 ‾ 有自己的代码（JIS X 0201 罗马字），解码后回到它们；− 在那里也被拒绝。
-- 测试：`characters_written_as_another_are_not_encoded_whatwg_12_3_2`（crates/cobaltite-core）、`cics_texts_with_characters_written_as_another_are_refused_whatwg_12_3_2`（crates/cobaltite-interp/tests/cics_names_in_source_encoding.rs）、`class_names_in_the_encoding_of_the_source_clbase06` 检查 Java 中的编码名（crates/cobaltite-java/tests/names_in_source_encoding.rs）。调查记录：[evidence.md](evidence.md#characters-written-as-another)。
+- `\`、`~` 和 － 本身照旧写出。ISO-2022-JP 中 ¥ 和 ‾ 有自己的代码（JIS X 0201 罗马字），解码后回到它们；Shift_JIS 和 EUC-JP 有半角片假名（ｱ 是 X'B1' 和 X'8EB1'）。
+- 测试：`characters_written_as_another_are_not_encoded_whatwg_12_3_2_and_12_2_2`（crates/cobaltite-core）、`cics_texts_with_characters_written_as_another_are_refused_whatwg_12_3_2`（crates/cobaltite-interp/tests/cics_names_in_source_encoding.rs）、`class_names_in_the_encoding_of_the_source_clbase06` 检查 Java 中的编码名（crates/cobaltite-java/tests/names_in_source_encoding.rs）。调查记录：[evidence.md](evidence.md#characters-written-as-another)。
 
 同一程序的源文件编码不同时，`cobaltite java` 会拒绝，因为它把所有源文件的字面量按同一种编码转换。
 

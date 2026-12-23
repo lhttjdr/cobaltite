@@ -2726,12 +2726,12 @@ GnuCOBOL takes `NULL` as an argument of `CALL`, except with `-std=cobol85` and `
 
 <a id="characters-written-as-another"></a>
 
-## Shift_JIS and EUC-JP: ¥, ‾ and − have no code which comes back (T0313, 2026-12-23)
+## Characters whose code decodes to another one: ¥, ‾, − and the ISO-2022-JP half-width katakana (T0313, 2026-12-23)
 
-Cobaltite writes no code for ¥ (U+00A5), ‾ (U+203E) and − (U+2212) in Shift_JIS and EUC-JP, as each code it could write decodes to another character ([input.md](input.md#characters-written-as-another)). No COBOL manual speaks of these characters; the encoding standards do.
+Cobaltite writes no code for a character whose code from the encoder decodes to another character: ¥ (U+00A5), ‾ (U+203E) and − (U+2212) in Shift_JIS and EUC-JP, − and the katakana of half width in ISO-2022-JP ([input.md](input.md#characters-written-as-another)). No COBOL manual speaks of these characters; the encoding standards do.
 
 - WHATWG Encoding Standard, version of 2026-12-21 (`reference/whatwg/encoding-standard.html`), 12.3.2 "Shift_JIS encoder": "If codePoint is U+00A5 (¥), then return byte 0x5C. If codePoint is U+203E (‾), then return byte 0x7E. … If codePoint is U+2212 (−), then set it to U+FF0D (－)." 12.1.2 "EUC-JP encoder" has the same three steps. The decoders (12.1.1, 12.3.1) return an ASCII byte as its code point, so X'5C' is U+005C and X'7E' U+007E; X'817C' and X'A1DD' are U+FF0D (index jis0208).
-- The same standard, 12.2.2 "ISO-2022-JP encoder": ¥ and ‾ are X'5C' and X'7E' of the Roman state (JIS X 0201), which its decoder reads back as ¥ and ‾; − is set to U+FF0D there too.
+- The same standard, 12.2.2 "ISO-2022-JP encoder": ¥ and ‾ are X'5C' and X'7E' of the Roman state (JIS X 0201), which its decoder reads back as ¥ and ‾; − is set to U+FF0D there too, and a katakana of half width (U+FF61 to U+FF9F) to the code point of index ISO-2022-JP katakana, a katakana of full width of JIS X 0208 (ｱ to ア, U+30A2), as the state has no JIS X 0201 katakana.
 - Microsoft CP932 to Unicode table 2.01 of 1998-04-15 (unicode.org `Public/MAPPINGS/VENDORS/MICSFT/WINDOWS/CP932.TXT`, `reference/unicode/vendors/CP932.TXT`): 0x5C is U+005C, 0x7E U+007E, 0x817C U+FF0D; U+00A5, U+203E and U+2212 are in no row.
 - The Java runtime already had the codes of its decoder only (`Cobol.codesOf`, used by `bytesIn` and the names of the class library), so it refused the three while `encode_with` of cobaltite-core wrote X'5C', X'7E' and X'817C' (found by T0311). Core was changed; the bytes of Rust and Java now agree.
 - Not used: the obsolete JIS X 0208 Shift_JIS table of unicode.org (`OBSOLETE/EASTASIA/JIS/SHIFTJIS.TXT`), which reads X'5C' as ¥ (JIS X 0201 Roman), as Cobaltite decodes Shift_JIS by the WHATWG standard, the mapping of CP932; a code is written only where the decoder Cobaltite uses gives the character back.
