@@ -349,6 +349,7 @@ COBALTITE_GOLDEN=full cargo test --release     # the whole COBOL 85 test suite
 ### 7. 证据与进度
 
 - [evidence](evidence.md)：在哪里查找过手册和页面。
+- [unspecified-behaviour](unspecified-behaviour.md)：手册没有确定的行为由 Cobaltite 如何处理：拒绝、按实测值或不保证地接受。
 - [todo](../todo.md)：未完成的事项（仅英文）。
 
 ## 许可证

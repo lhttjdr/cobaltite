@@ -55,4 +55,5 @@ Related: [README](../README.md) · [compatibility](compatibility.md) · [todo](t
 ## 7. Evidence and progress
 
 - [evidence](evidence.md): where manuals and pages were searched for.
+- [unspecified-behaviour](unspecified-behaviour.md): what Cobaltite does where no manual settles the behaviour: refuse, measured or unguaranteed.
 - [todo](todo.md): the open items.
