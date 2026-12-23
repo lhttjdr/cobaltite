@@ -429,3 +429,57 @@ fn description_texts_user_defined_characters_of_shift_jis_guid_12d27cd2() {
     });
     assert!(error.contains("not supported: \"\\u{3000}한\" for T has '한'"), "{error}");
 }
+
+/// T0299 re-review: `CobolSql.debug` escapes exactly the code points which Rust's `{:?}` of a text escapes
+/// (`char::escape_debug` with grapheme extenders escaped), for all of U+0000 to U+10FFFF: its table `ESCAPED` is that
+/// of the Rust which builds this, so a new toolchain with another Unicode makes this fail until the table is made again.
+#[test]
+fn debug_escapes_what_rust_escapes() {
+    let source = cobaltite_java::SQL;
+    let from = source.find("static final String ESCAPED =").expect("ESCAPED in CobolSql.java");
+    let to = from + source[from..].find(';').unwrap();
+    let text: String = source[from..to].split('"').skip(1).step_by(2).collect();
+    let java: Vec<(u32, u32)> = text
+        .split_whitespace()
+        .map(|r| {
+            let (a, b) = r.split_once('-').unwrap();
+            (u32::from_str_radix(a, 16).unwrap(), u32::from_str_radix(b, 16).unwrap())
+        })
+        .collect();
+    let escaped_by_java = |u: u32| java.iter().any(|&(a, b)| a <= u && u <= b);
+    let special = ['\t', '\r', '\n', '\\', '"', '\0'];
+    for u in 0..=0x10FFFFu32 {
+        let Some(c) = char::from_u32(u) else { continue };
+        if special.contains(&c) {
+            continue;
+        }
+        let rust = format!("{:?}", c.to_string()).contains("\\u{");
+        assert_eq!(escaped_by_java(u), rust, "U+{u:04X}: Rust {}", if rust { "escapes it" } else { "writes it as it is" });
+    }
+}
+
+/// T0299 re-review: messages write a text as Rust's `{:?}` does, from the table of the toolchain, not from the Unicode
+/// of the JDK. With rustc 1.100.1 the half-width sound marks ﾞ (U+FF9E) and ﾟ (U+FF9F) are written as they are (they
+/// are no longer Grapheme_Extend), while the vowel sign ো's part U+09BE (Mc, Other_Grapheme_Extend) and the Hangul tone
+/// mark U+302E are escaped, which the categories of the JDK did not tell: in a text too long for its item, and in one
+/// with a character without a code.
+#[test]
+fn description_texts_messages_escape_as_rust_does() {
+    let refused = |toml: &str| {
+        shift_jis(|| {
+            let main = given_program("01 P. 05 T PIC X(4).", "P", "DISPLAY 'STARTED'.");
+            let (out, result, _) = ran(&[main], false, Some(&description(toml)));
+            assert_eq!(out, "", "{toml}");
+            result.unwrap_err()
+        })
+    };
+    let p = |text: &str| format!("[[parameters]]\nname = 'P'\n[parameters.values]\nT = '{text}'\n");
+    let error = refused(&p("ﾃﾞｰﾀﾍﾞｰｽ"));
+    assert!(error.contains("\"ﾃﾞｰﾀﾍﾞｰｽ\" is too long for T, which has 4 bytes, and it has 8 in Shift_JIS"), "{error}");
+    let error = refused(&p("ｶﾞﾟ한"));
+    assert!(error.contains("not supported: \"ｶﾞﾟ한\" for T has '한', for which Shift_JIS,"), "{error}");
+    let error = refused(&p("ｶ\u{9BE}"));
+    assert!(error.contains("not supported: \"ｶ\\u{9be}\" for T has '\\u{9be}', for which Shift_JIS,"), "{error}");
+    let error = refused(&p("\u{302E}"));
+    assert!(error.contains("not supported: \"\\u{302e}\" for T has '\\u{302e}', for which Shift_JIS,"), "{error}");
+}

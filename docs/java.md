@@ -97,7 +97,9 @@ interpreter decides what is right, and the tests compare with it.
     than ASCII with a "not supported in Java" message, although the interpreter writes them. The user-defined characters of Shift_JIS (U+E000 to U+E757)
     go back to X'F040' to X'F9FC', as in cobaltite-core since T0311; ¥, ‾ and − have no code which decodes back
     and are refused, as there since T0313. A message names the item as the description
-    writes it, and writes the text as Rust's `{:?}` does (`CobolSql.printable`). Tests: the `description_texts_*` tests
+    writes it, and writes the text as Rust's `{:?}` does (`CobolSql.printable`: a table of the code points Rust
+    escapes, which the test `debug_escapes_what_rust_escapes` checks against the Rust that builds it). Tests: the
+    `description_texts_*` tests
     of `crates/cobaltite-java/tests/sql.rs`, checked against the
     interpreter, with ソ (X'835C') and 表 (X'955C');
   - a byte not known is a character of the private use area (`\uE000` on), one for each reason, so that
