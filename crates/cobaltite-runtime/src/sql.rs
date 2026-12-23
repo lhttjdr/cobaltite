@@ -80,12 +80,14 @@ pub struct Sql<P> {
     /// of host variables (for Pro*COBOL that of NLS_LANG or NLS_NCHAR, 12.2, 4-33, 4-34).
     #[serde(default)]
     pub encoding: Option<String>,
-    /// Why the bytes which the source has for its text are not known, if they are not: a
-    /// character which more than one code of the encoding of the source is, such as U+2252, which
-    /// X'81E0' and X'8790' of Shift_JIS both are, or bytes which are no character of it (see
-    /// `bytes_not_known` of cobaltite-ir). Pro*COBOL sends those bytes, which a database with
-    /// the character set of NLS_LANG keeps as they are (Database Globalization Support Guide 19,
-    /// GUID-372A5104), so the statement is refused there.
+    /// Why the bytes which the source has for its text are not known, if they are not, although
+    /// [`Sql::codes`] has the codes which the reader recorded: a character which more than one
+    /// code of the encoding of the source is, such as U+2252, which X'81E0' and X'8790' of
+    /// Shift_JIS both are, in a text not read from a file in that encoding (as an editor gives
+    /// it), or such a character at two codes in the statement (see `codes_of_text` of
+    /// cobaltite-ir). Pro*COBOL sends the bytes of the source, which a database with the character
+    /// set of NLS_LANG keeps as they are (Database Globalization Support Guide 19, GUID-372A5104),
+    /// so the statement is refused there.
     #[serde(default)]
     pub bytes_not_known: Option<String>,
     /// For Pro*COBOL: the code which the source has for each character of its text, and of the

@@ -29,7 +29,7 @@ const NOT_YET: &[(&str, &str)] = &[
     ),
     ("texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
     ("lob_write_from_a_varchar_in_the_bytes_of_nls_lang_4_33", "Java cuts the VARCHAR buffer of LOB WRITE of a CLOB inside a character of JA16SJIS (X'82' of X'82A0'): with the byte values of Java (T0271 S4a, T0291)"),
-    ("dynamic_text_with_its_codes_guid_372a5104", "Java keeps no codes of the characters of a text of dynamic SQL, so it does not refuse two codes of one character (X'8790' and X'81E0'): with the byte values of Java (T0271 S4a, T0291)"),
+    ("dynamic_text_with_its_codes_guid_372a5104", "Java keeps no codes of the characters of a text of dynamic SQL, and reads its bytes in its own way: with the byte values of Java (T0271 S4a, T0291)"),
     ("dynamic_text_with_its_codes_by_the_interpreter_guid_372a5104", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
 ];
 

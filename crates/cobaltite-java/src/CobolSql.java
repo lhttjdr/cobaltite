@@ -803,6 +803,8 @@ final class CobolSql {
         String encoding;
         /** `bytes_not_known`: why the bytes which the source has for its text are not known. */
         String bytesNotKnown;
+        /** `codes`: the first character of its text which the source has at a code other than the one of the character set, and that code (`Sql::codes`). */
+        String coded;
 
         Sql copy() {
             Sql s = new Sql();
@@ -834,6 +836,7 @@ final class CobolSql {
             s.forTheDatabase = forTheDatabase;
             s.encoding = encoding;
             s.bytesNotKnown = bytesNotKnown;
+            s.coded = coded;
             return s;
         }
     }
@@ -1312,6 +1315,17 @@ final class CobolSql {
             s.forTheDatabase = (String) m.get("for_the_database");
             s.encoding = (String) m.get("encoding");
             s.bytesNotKnown = (String) m.get("bytes_not_known");
+            List<Object> codes = m.get("codes") == null ? List.of() : list(m.get("codes"));
+            if (!codes.isEmpty()) {
+                List<Object> first = list(codes.get(0));
+                String c = (String) first.get(0);
+                List<Object> code = list(first.get(1));
+                byte[] bytes = new byte[code.size()];
+                for (int i = 0; i < bytes.length; i++) {
+                    bytes[i] = (byte) integer(code.get(i));
+                }
+                s.coded = "the code X'" + hex(bytes) + "' of the character " + c + " (U+" + String.format("%04X", c.codePointAt(0)) + ")";
+            }
             return s;
         }
 
@@ -3228,8 +3242,8 @@ final class CobolSql {
         }
 
         private static String garbled(byte[] bytes) {
-            return "not supported: the bytes X'" + hex(bytes) + "', which are no character of it, and for which " + ORACLE_FREE
-                    + " gives characters which are no mapping of Shift-JIS (X'EAA5' to X'EAFC')";
+            return "the bytes X'" + hex(bytes) + "' are no character of it, and " + ORACLE_FREE
+                    + " gives characters for them which are no mapping of Shift-JIS (X'EAA5' to X'EAFC'), so they are not supported";
         }
 
         /** `decode_sjis` of nls.rs: JA16SJIS, or JA16SJISTILDE with `tilde`. */
@@ -3690,6 +3704,14 @@ final class CobolSql {
                     + "Environment Variable\"), and NLS_NCHAR that of NLS_LANG");
         }
 
+        /**
+         * While the text of a statement of dynamic SQL is read: the Rust runtime keeps the code of each character which the set of
+         * NLS_LANG has at another code (`Executing::statement_chars`, `Sql::codes`) and sends it, as Pro*COBOL sends the bytes
+         * (Pro*COBOL Programmer's Guide 12.2, 4-33; GUID-372A5104). This one does not keep them yet, so at a database it refuses such a
+         * text rather than send the code which the set gives (T0279 R3, until T0271 S4a).
+         */
+        boolean statementCodes;
+
         /** `Executing::chars`: the characters of a host variable of PIC X. */
         String chars(byte[] bytes, String name) {
             if (!oracle) {
@@ -3703,6 +3725,15 @@ final class CobolSql {
                     text = c.second.decode(bytes);
                 } catch (CobolDescription.Why why) {
                     throw wrong(name + " has a text which is not of " + c.first + ", the character set of NLS_LANG: " + why.getMessage());
+                }
+                if (statementCodes && session.database != null && !isAscii(bytes)) {
+                    Charset.Changed ch = c.second.firstChanged(bytes);
+                    if (ch != null) {
+                        throw wrong("not supported in Java: " + name + " has the code X'" + hex(ch.code()) + "' of the character "
+                                + new String(Character.toChars(ch.ch())) + " (U+" + String.format(Locale.ROOT, "%04X", ch.ch())
+                                + ") in the text of a statement, which Pro*COBOL sends (GUID-372A5104), while the Java runtime sends the code which "
+                                + c.first + " gives the character");
+                    }
                 }
                 if (!isAscii(bytes) && changed == null) {
                     Charset.Changed ch = c.second.firstChanged(bytes);
@@ -3732,6 +3763,12 @@ final class CobolSql {
          * at a database which has the character set of the client, which keeps the bytes of the source that Pro*COBOL sends (GUID-372A5104).
          */
         void sourceBytesKept(Sql s) {
+            // The Rust runtime sends these codes (`Sql::codes`, `nls::encode_coded`); this one does not keep them yet, and
+            // would send the code which the character set gives the character instead, so it says so at a database.
+            if (s.coded != null && s.oracle != null && session.database != null) {
+                throw wrong("not supported in Java: " + shortly(s.text) + ", as the source has " + s.coded
+                        + " in its text, which Pro*COBOL sends (GUID-372A5104), while the Java runtime sends the code which the character set of NLS_LANG gives the character");
+            }
             if (s.bytesNotKnown == null || s.oracle == null || session.database == null || session.database.charset() == null) {
                 return;
             }
@@ -4067,7 +4104,15 @@ final class CobolSql {
                 s.through = null;
             }
             CobolDescription.Description description = this.description;
-            String dynamic = s.action.is("Prepare") || s.action.is("ExecuteImmediate") ? dynamicText(s.action.from) : null;
+            String dynamic = null;
+            if (s.action.is("Prepare") || s.action.is("ExecuteImmediate")) {
+                statementCodes = true;
+                try {
+                    dynamic = dynamicText(s.action.from);
+                } finally {
+                    statementCodes = false;
+                }
+            }
             Long used;
             if (s.rows == null || s.action.is("Fetch")) {
                 used = null;

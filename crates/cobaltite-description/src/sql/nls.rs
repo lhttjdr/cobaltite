@@ -490,8 +490,8 @@ fn not_known(bytes: &[u8]) -> String {
 
 fn garbled(bytes: &[u8]) -> String {
     format!(
-        "not supported: the bytes X'{}', which are no character of it, and for which {ORACLE_FREE} gives characters which \
-         are no mapping of Shift-JIS (X'EAA5' to X'EAFC')",
+        "the bytes X'{}' are no character of it, and {ORACLE_FREE} gives characters for them which are no mapping of Shift-JIS \
+         (X'EAA5' to X'EAFC'), so they are not supported",
         hex(bytes)
     )
 }
@@ -560,14 +560,16 @@ pub(crate) fn hex(bytes: &[u8]) -> String {
 impl Charset {
     /// The characters of the bytes of the text of a statement in `what`, and the code of each
     /// character which does not come back from it as it is. `Err` for bytes which are no
-    /// character of the set, which the text of a statement cannot have, and for two codes of one
-    /// character, as a text holds one code for each.
-    pub(crate) fn decode_coded(self, bytes: &[u8], what: &str) -> Result<(String, Codes), String> {
+    /// character of the set, which the text of a statement cannot have. A character which the
+    /// text has at two codes has an empty code in the codes, as a text holds one code for each,
+    /// and the third part tells it ([`two_codes`]): a database of the set keeps the two apart,
+    /// while one of another set converts both to the character (GUID-372A5104).
+    pub(crate) fn decode_coded(self, bytes: &[u8], what: &str) -> Result<(String, Codes, Option<String>), String> {
         let not_of = |why: String| format!("{what} has a text which is not of {}, the character set of NLS_LANG: {why}", self.name());
-        let (mut codes, mut seen) = (Codes::default(), Codes::default());
+        let (mut codes, mut seen, mut two) = (Codes::default(), Codes::default(), None);
         if !matches!(self, Charset::ShiftJis { .. } | Charset::Euc { .. }) {
             // Each character of UTF-8, ASCII and UTF-16 has one code.
-            return Ok((self.decode(bytes).map_err(not_of)?, codes));
+            return Ok((self.decode(bytes).map_err(not_of)?, codes, None));
         }
         let mut out = String::new();
         let mut at = 0;
@@ -580,16 +582,28 @@ impl Charset {
             };
             // The code of each character beyond ASCII, so that one at two codes is seen, whichever
             // comes first; only those which do not come back from the character are kept.
-            if !c.is_ascii() {
-                seen.add(c, code).map_err(|had| two_codes(c, &had, code, what))?;
-            }
-            if self.encode_char(c).ok().as_deref() != Some(code) {
-                codes.add(c, code).expect("seen has the same code");
+            let again = match c.is_ascii() {
+                true => Ok(()),
+                false => seen.add(c, code),
+            };
+            match again {
+                // One which has two codes already keeps its empty code (`add` gives `Err`).
+                Ok(()) if self.encode_char(c).ok().as_deref() != Some(code) => {
+                    let _ = codes.add(c, code);
+                }
+                Ok(()) => {}
+                Err(had) => {
+                    two.get_or_insert_with(|| two_codes(c, &had, code, what));
+                    match codes.0.iter_mut().find(|(k, _)| *k == c) {
+                        Some((_, kept)) => kept.clear(),
+                        None => codes.0.push((c, Vec::new())),
+                    }
+                }
             }
             out.push(c);
             at += code.len();
         }
-        Ok((out, codes))
+        Ok((out, codes, two))
     }
 
     /// Whether `code` is a code of `c` in this set.
@@ -840,7 +854,7 @@ mod tests {
             // X'EAA5' to X'EAFC', for some of which Oracle gives characters which are no mapping
             // (X'EAA7' is U+4953), and those characters.
             assert!(s.decode(b"\xEA\xA4").is_ok());
-            assert!(s.decode(b"\xEA\xA7").unwrap_err().contains("not supported: the bytes X'EAA7'"));
+            assert!(s.decode(b"\xEA\xA7").unwrap_err().starts_with("the bytes X'EAA7' are no character of it"));
             assert!(s.decode(b"\xEA\xFC").unwrap_err().contains("X'EAA5' to X'EAFC'"));
             assert_eq!(s.encode("\u{4953}"), Err('\u{4953}'));
             assert_eq!(s.encode("\u{EA}"), Err('\u{EA}'));
@@ -889,33 +903,72 @@ mod tests {
         // X'8790' of the NEC row 13 is U+2252, whose code is X'81E0'; X'ED40' is U+7E8A, whose
         // code is X'FA5C'.
         let nec = b"'\x87\x90' AND '\x82\xa0\xED\x40'";
-        let (text, codes) = s.decode_coded(nec, "Q").unwrap();
-        assert_eq!(text, "'\u{2252}' AND '\u{3042}\u{7E8A}'");
+        let (text, codes, two) = s.decode_coded(nec, "Q").unwrap();
+        assert_eq!((text.as_str(), two), ("'\u{2252}' AND '\u{3042}\u{7E8A}'", None));
         assert_eq!(codes, Codes(vec![('\u{2252}', b"\x87\x90".to_vec()), ('\u{7E8A}', b"\xED\x40".to_vec())]));
         assert_eq!(put(Some(s), &text, &codes).unwrap(), nec);
         // The same code again, and the codes which the set gives.
         assert_eq!(s.decode_coded(b"\x87\x90\x87\x90", "Q").unwrap().1.0.len(), 1);
-        assert_eq!(s.decode_coded(b"\x81\xe0\xFA\x5C", "Q").unwrap(), ("\u{2252}\u{7E8A}".to_string(), Codes::default()));
+        assert_eq!(s.decode_coded(b"\x81\xe0\xFA\x5C", "Q").unwrap(), ("\u{2252}\u{7E8A}".to_string(), Codes::default(), None));
         assert_eq!(put(Some(s), "\u{2252}", &Codes::default()).unwrap(), b"\x81\xe0");
-        // Two codes of one character, and bytes which are no character.
-        let e = s.decode_coded(b"\x87\x90\x81\xe0", "Q").unwrap_err();
-        assert_eq!(e, "not supported: Q has the character \u{2252} (U+2252) both as X'8790' and as X'81E0', and a text goes to the database with one code for each character");
+        // Two codes of one character, in either order and again: the character has an empty code,
+        // and the third part tells why a database of the set would get other bytes (T0290 review
+        // F2: refused only there, see `statement_chars` of sql.rs).
+        let two = "not supported: Q has the character \u{2252} (U+2252) both as X'8790' and as X'81E0', and a text goes to the database with one code for each character";
+        let both = Codes(vec![('\u{2252}', Vec::new())]);
+        assert_eq!(s.decode_coded(b"\x87\x90\x81\xe0", "Q").unwrap(), ("\u{2252}\u{2252}".to_string(), both.clone(), Some(two.to_string())));
+        let (_, codes, why) = s.decode_coded(b"\x81\xe0\x87\x90\x87\x90", "Q").unwrap();
+        assert_eq!((codes, why.unwrap().contains("both as X'81E0' and as X'8790'")), (both, true));
+        // Bytes which are no character.
         let e = s.decode_coded(b"A\x85", "Q").unwrap_err();
         assert_eq!(e, "Q has a text which is not of JA16SJIS, the character set of NLS_LANG: the bytes X'85' are no character of it");
         assert!(s.decode_coded(b"A\x82", "Q").unwrap_err().starts_with("Q has a text which is not of JA16SJIS"));
-        // Every code of two bytes of JA16SJIS comes back as it is.
-        for lead in (0x81..=0x9Fu8).chain(0xE0..=0xFC) {
-            for trail in (0x40..=0x7Eu8).chain(0x80..=0xFC) {
-                let code = [lead, trail];
-                if let Ok((text, codes)) = s.decode_coded(&code, "Q") {
-                    assert_eq!(put(Some(s), &text, &codes).unwrap(), code, "X'{}'", hex(&code));
+        // F6 of the T0290 review: the message of X'EAA5' to X'EAFC' has one "not supported".
+        let e = s.decode_coded(b"\xEA\xA7", "Q").unwrap_err();
+        assert!(e.starts_with("Q has a text which is not of JA16SJIS, the character set of NLS_LANG: the bytes X'EAA7' are no character of it") && !e.contains("not supported:"), "{e}");
+        // Every code of two bytes of JA16SJIS and JA16SJISTILDE comes back as it is.
+        for s in [sjis(false), sjis(true)] {
+            for lead in (0x81..=0x9Fu8).chain(0xE0..=0xFC) {
+                for trail in (0x40..=0x7Eu8).chain(0x80..=0xFC) {
+                    let code = [lead, trail];
+                    if let Ok((text, codes, None)) = s.decode_coded(&code, "Q") {
+                        assert_eq!(put(Some(s), &text, &codes).unwrap(), code, "{} X'{}'", s.name(), hex(&code));
+                    }
                 }
             }
         }
-        // JIS X 0212 of JA16EUC, three bytes; UTF-8 has one code for each character.
-        let (text, codes) = euc(false).decode_coded(b"\x8f\xa2\xaf", "Q").unwrap();
+        // Every code of JA16EUC and JA16EUCTILDE (F4 of the T0290 review): two bytes, the kana of
+        // X'8E', and JIS X 0212 of X'8F', three bytes. Only JA16EUCTILDE has a code which is not the
+        // one of its character, X'8FA2B7' of U+FF5E (whose code is X'A1C1').
+        let row = || 0xA1..=0xFEu8;
+        let mut kept = Vec::new();
+        for e in [euc(false), euc(true)] {
+            let mut all: Vec<Vec<u8>> = row().flat_map(|a| row().map(move |b| vec![a, b])).collect();
+            all.extend((0xA1..=0xDFu8).map(|b| vec![0x8E, b]));
+            all.extend(row().flat_map(|a| row().map(move |b| vec![0x8F, a, b])));
+            let mut other = Vec::new();
+            for code in all {
+                if let Ok((text, codes, None)) = e.decode_coded(&code, "Q") {
+                    assert_eq!(put(Some(e), &text, &codes).unwrap(), code, "{} X'{}'", e.name(), hex(&code));
+                    other.extend((!codes.is_empty()).then(|| code.clone()));
+                }
+            }
+            kept.push(other);
+        }
+        assert_eq!(kept, [Vec::<Vec<u8>>::new(), vec![b"\x8f\xa2\xb7".to_vec()]]);
+        let (text, codes, _) = euc(false).decode_coded(b"\x8f\xa2\xaf", "Q").unwrap();
         assert_eq!(put(Some(euc(false)), &text, &codes).unwrap(), b"\x8f\xa2\xaf");
-        assert_eq!(Charset::Al32Utf8.decode_coded("\u{2252}".as_bytes(), "Q").unwrap(), ("\u{2252}".to_string(), Codes::default()));
+        // The TILDE sets: X'8160' of JA16SJISTILDE, X'A1C1' and X'8FA2B7' of JA16EUCTILDE.
+        for (set, code) in [(sjis(true), &b"\x81\x60"[..]), (euc(true), b"\xa1\xc1"), (euc(true), b"\x8f\xa2\xb7")] {
+            let (text, codes, two) = set.decode_coded(code, "Q").unwrap();
+            assert_eq!((put(Some(set), &text, &codes).unwrap().as_slice(), two), (code, None), "{} X'{}'", set.name(), hex(code));
+        }
+        let (a, _, _) = euc(true).decode_coded(b"\xa1\xc1", "Q").unwrap();
+        let (b, _, _) = euc(true).decode_coded(b"\x8f\xa2\xb7", "Q").unwrap();
+        // Both are U+FF5E there, so that one text with both has two codes of it.
+        assert_eq!((a.as_str(), b.as_str()), ("\u{FF5E}", "\u{FF5E}"));
+        assert!(euc(true).decode_coded(b"\xa1\xc1\x8f\xa2\xb7", "Q").unwrap().2.is_some());
+        assert_eq!(Charset::Al32Utf8.decode_coded("\u{2252}".as_bytes(), "Q").unwrap(), ("\u{2252}".to_string(), Codes::default(), None));
         // A code which is not one of its character in the set of NLS_LANG, as one of a source in
         // another encoding, is refused.
         let wrong = Codes(vec![('\u{2252}', b"\x81\x48".to_vec())]);

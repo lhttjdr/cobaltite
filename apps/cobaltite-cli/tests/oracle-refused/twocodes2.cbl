@@ -1,11 +1,12 @@
        IDENTIFICATION DIVISION.
-       PROGRAM-ID. ORADYN2.
-      * NLS_LANG JA16SJIS (dynamic-two-codes.database), connected in
-      * it, to the AL32UTF8 database: X'8790' of NEC row 13 in the
-      * text of a dynamic statement, which Cobaltite parses and sends
-      * as characters, where it is U+2252, whose code is X'81E0'
-      * (Database Globalization Support Guide 19, GUID-372A5104):
-      * refused until the text goes as its bytes (T0271 S3).
+       PROGRAM-ID. ORATWOS2.
+      * Shift_JIS (twocodes2.args), with X'8790' of NEC row 13 and
+      * X'81E0' of JIS X 0208, both U+2252, in the text of one
+      * statement. NLS_LANG AL32UTF8 is the character set of the
+      * database, which keeps the bytes which Pro*COBOL sends as they
+      * are (Database Globalization Support Guide 19, GUID-372A5104):
+      * one code for each character cannot send both, so it is
+      * refused, also in Java.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.
@@ -29,11 +30,10 @@
           05 SQLEXT PIC X(8).
        01 USR PIC X(10) VALUE "COBALTITE".
        01 PWD PIC X(10) VALUE "COBALTITE".
-       01 STMT PIC X(40).
+       01 TXT PIC X(8).
        PROCEDURE DIVISION.
            EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
-           STRING "BEGIN NULL; END; -- " X"8790" DELIMITED BY SIZE
-             INTO STMT.
-           EXEC SQL EXECUTE IMMEDIATE :STMT END-EXEC.
-           DISPLAY "EXECUTED".
+           EXEC SQL SELECT ASCIISTR('áêÅ‡') INTO :TXT FROM DUAL
+           END-EXEC.
+           DISPLAY "CONVERTED " TXT.
            STOP RUN.

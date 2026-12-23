@@ -1031,19 +1031,23 @@ Cobaltite は、OCI が Pro\*COBOL のためにするのと同じく NLS_LANG �
   - CHARSET"EBCDIC" では、データベースのテキストが ASCII なら記述ファイルのテキストと同じく EBCDIC に変換し、そうでなければ拒否します。テスト：`texts_of_a_database_with_charset_ebcdic_hrcdrhcdir1t`（given.rs）。
   - テスト：`bytes_as_they_are_guid_372a5104`（sql/nls.rs）、`pic_n_with_the_bytes_of_nls_lang_4_33` と `messages_in_the_bytes_of_nls_lang_8_9`（sql.rs）、`texts_go_as_bytes_guid_372a5104`（sql/oracle.rs）、Oracle Database Free で tests/oracle/nchar-plane16-picx.cbl と nchar-plane16-picn.cbl（NVARCHAR2 の U+100041 は `PIC X` で X'8148'、`PIC N` でその UTF-16）。
 - NLS_LANG がないか、サポートしない文字セットのとき、接続は UTF-8 です。CHAR データとエラーのメッセージは文字で返り、ASCII でないものは拒否します。Pro\*COBOL がどのバイトを渡すか分からないためです。Oracle Database Free でのテスト：tests/oracle-refused/nls-not-told-char.cbl（SELECT UNISTR('\3042') INTO `PIC X`）と nls-not-told-message.cbl（SQLERRMC）。
-- Cobaltite が解析して文字で送るホスト変数のテキスト、たとえば PREPARE FROM のホスト変数の SQL は、その文字の唯一のコードでないコードや文字でないバイトがあれば拒否します。そのバイトが失われるためです（文のテキストもバイトになるまで、T0271 S3）。Oracle Database Free でのテスト：tests/oracle-refused/dynamic-two-codes.cbl（EXECUTE IMMEDIATE の X'8790'、NLS_LANG は JA16SJIS）。
 - EXEC SQL VAR ... IS ROWID のホスト変数は ROWID のテキストを持ち、それは ASCII です（SQL Language Reference 23、"ROWID Pseudocolumn"）。ほかのバイトがあれば、そのバイトを示して拒否します。テスト：`var_rowid_of_pro_cobol_is_ascii_4_7`（cobaltite-interp tests/sql/cases.rs）。
-- データベースの文字セットが NLS_LANG のものと同じとき拒否するもの：文のテキスト、または OPEN が開くカーソルの問合せに、ソースのエンコーディングで複数のコードを持つ文字か、その文字でないバイトがある文。メッセージはその文字とコードを示します。
+- 静的な文のテキストと、OPEN が開くカーソルの問合せは、ソースのエンコーディングで複数のコードを持つ文字について、ソースのコードで送ります（`Sql::codes`）。読み込み時にそのような文字のコードを記録し（T0276）、下位変換で文字セットが与えるものと異なるコードを残します。NEC 13 区の X'8790' は X'8790' のまま、X'81E0' もそのままデータベースに届きます。
+  - テスト：`static_text_with_the_codes_of_the_source_guid_372a5104`（cobaltite-interp tests/sql/cases.rs、Java でも応答で実行）、Oracle Database Free では `static_text_with_the_codes_of_the_source_guid_372a5104`（cobaltite-cli tests/oracle.rs。INSERT、SELECT、OPEN の問合せがログで X'8790'。データベースで直接実行し、データベースの横のインタプリタでも実行）。
+- データベースの文字セットが NLS_LANG のものと同じとき拒否するもの：ソースでのコードがわからない文。ソースのエンコーディングのファイルから読んでいないテキスト（エディタが渡すものなど）と、1 つの文で 1 つの文字が 2 つのコードを持つもの（X'8790' と X'81E0'、X'ED40' と X'FA5C'）です。後者を区別するのはそのようなデータベースだけで、それ以外ではその文字は動的 SQL のテキストと同じく文字として送ります。メッセージはその文字とコードを示します。
   - Pro\*COBOL はテキストをソースのバイトで送り、そのようなデータベースはそれをそのまま保存します。Cobaltite には文字しかありません。Shift_JIS で ≒（U+2252）は JIS X 0208 の X'81E0' か NEC 13 区の X'8790'、纊（U+7E8A）は X'ED40' か X'FA5C' です。
   - 文字セットが異なるときは実行します。データベースはどちらのコードも同じ文字に変換するからです。記述ファイルの応答でも実行します。応答は文字に対するものです。
-  - Java も同じです。テスト：`statement_text_with_two_codes_guid_372a5104`（cobaltite-interp tests/sql/cases.rs、Java でも実行）、Oracle Database Free では tests/oracle-refused/twocodes.cbl（Shift_JIS のソース、両側とも AL32UTF8。`run`、コンパイル後、Java）。
+  - テスト：`statement_text_with_two_codes_guid_372a5104`（cobaltite-interp tests/sql/cases.rs、Java でも実行）、Oracle Database Free では tests/oracle-refused/twocodes2.cbl（1 つの文に X'8790' と X'81E0'、両側とも AL32UTF8。`run`、コンパイル後、Java）。
+- どこで実行しても拒否するもの：静的な文のテキストや OPEN が送る問合せにある、ソースのエンコーディングの文字でないバイト。動的 SQL のテキストと同じです。テスト：`statement_text_with_two_codes_guid_372a5104`。
+- データベースがあるとき拒否するもの：NLS_LANG の文字セットでその文字のコードでないソースのコード。たとえば NLS_LANG が AL32UTF8 のときの Shift_JIS のソースの X'8790' で、Pro\*COBOL はそのバイトをその文字セットとして送ります。テスト：Oracle Database Free で tests/oracle-refused/twocodes.cbl（`run` とコンパイル後。Java は下記）。
 - ホスト変数にある動的 SQL のテキスト（PREPARE、EXECUTE IMMEDIATE）は、ホスト変数のバイトのままデータベースへ送ります。Cobaltite はそれを文字として読み、文字セットで複数のコードを持つ文字についてはテキストが使っているコードを記録し、そのコードでテキストを送ります。
   - NEC 13 区の X'8790' は X'81E0' ではなく X'8790' のままデータベースに届きます。テストの AL32UTF8 データベースはそれを U+2252 に変換し、取り出すと X'81E0' になります。
-  - 静的な文のテキストも、ソースが文字に使っているコードで同じように送りますが、IR はまだそのコードを記録していません。それまではそのような文は上の項目のとおり拒否します。
-  - 拒否：1 つのテキストで 1 つの文字が 2 つのコードを持つもの（X'8790' と X'81E0'）、文字セットの文字でないバイト（単独の X'85'）、NLS_LANG の文字セットでその文字のコードでないコード。
+  - 静的な文のテキストも、ソースのコードで同じように送ります（上記）。準備した文は、EXECUTE か OPEN が送るまでそのコードを保持します。
+  - 拒否：文字セットの文字でないバイト（単独の X'85'）、NLS_LANG の文字セットでその文字のコードでないコード。
+  - 1 つのテキストで 1 つの文字が 2 つのコードを持つもの（X'8790' と X'81E0'）は、データベースの文字セットが NLS_LANG と同じときだけ拒否します。そのデータベースは 2 つを区別するからです。それ以外ではデータベースが両方を同じ文字に変換し、記述ファイルの応答も文字に対するものなので、文字を送ります。
   - 記述ファイルの応答は文字に対するものです。PL/SQL インタプリタは文字を受け取ります。そのようなコードを含むテキストは、データベースの文字セットが異なれば実行し、NLS_LANG と同じなら拒否します。そのデータベースはバイトをそのまま保存するためです。
-  - 未対応：Java はコードを保持しません。`CALL "SQLGLS"` が返すテキストは、文字セットが各文字に与えるコードになります。
-  - テスト：`statement_texts_with_their_codes_guid_372a5104`（sql/nls.rs）、`dynamic_text_with_its_codes_guid_372a5104` と `dynamic_text_with_its_codes_by_the_interpreter_guid_372a5104`（cobaltite-interp tests/sql/cases.rs）、Oracle Database Free では `dynamic_text_with_its_codes_guid_372a5104`（cobaltite-cli tests/oracle.rs、データベースで直接実行し、データベースの横のインタプリタでも実行）。
+  - 未対応：Java はコードを保持しません。データベースがあるときは、ソースにそのようなコードがある静的な文と、文字セットがその文字に与えるものと異なるコードを含む動的 SQL のテキストを、文字セットが与えるコードで送る代わりに拒否します（"not supported in Java"）。テスト：`dynamic_text_with_other_codes_refused_in_java_guid_372a5104`（cobaltite-cli tests/oracle.rs）。`CALL "SQLGLS"` が返すテキストは、文字セットが各文字に与えるコードになります。
+  - テスト：`statement_texts_with_their_codes_guid_372a5104`（sql/nls.rs。JA16SJIS、JA16EUC とその TILDE の文字セットの全コードも）、`dynamic_text_with_its_codes_guid_372a5104` と `dynamic_text_with_its_codes_by_the_interpreter_guid_372a5104`（cobaltite-interp tests/sql/cases.rs）、Oracle Database Free では `dynamic_text_with_its_codes_guid_372a5104`（cobaltite-cli tests/oracle.rs、データベースで直接実行し、データベースの横のインタプリタでも実行）。
 - 拒否するもの：NLS_LANG の文字セットにない文字を持つ `PIC N` のホスト変数。その文字セットで送るためで、Pro\*COBOL は NLS_NCHAR の文字セットで送ります（4-33）。データベースのバイトで NLS_LANG の文字でないもの、またはその文字の唯一のコードでないものを `PIC N` のホスト変数に入れること。ASCII でないユーザー名とパスワード。
 - ODPI-C の文キャッシュは使いません。同じテキストを LOB ロケータありとなしで一度ずつ準備すると、もう一方の文が使われ、サーバーは ORA-03106 を返しました（Oracle Database Free 23.26.4 で実測）。
 - PL/SQL インタプリタ（`plsql = "interpreter"`）はバイトでなく文字を扱うので、Cobaltite は以前どおり UTF-8 で接続します。そのうえで、データベースの文字セットが NLS_LANG のものと同じとき、Cobaltite は同じバイトのままにならない値を拒否します。送るときは、文字から戻すと同じバイトにならないもの。受け取るときは、その文字セットで複数のコードが読まれる文字（U+7E8A は X'ED40' と X'FA5C'）と U+FFFD。これはデータベースがホスト変数に入れる値だけが対象で、ORACA のテキストのようなプログラム自身のテキストは対象外です。Oracle Database Free でのテスト：tests/oracle-refused/samecharset-fffd-interpreter.cbl（インタプリタでの AL32UTF8 の U+FFFD）。
