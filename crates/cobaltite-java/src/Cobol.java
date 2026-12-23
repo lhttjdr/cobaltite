@@ -122,6 +122,22 @@ final class Cobol {
         failed(cause);
     }
 
+    /** The classes of the programs whose object for calls is made, which a program makes when it is first called. */
+    private static final java.util.Set<String> LOADED = new java.util.HashSet<>();
+
+    /** The object of the program of this class is made. */
+    static void loaded(String program) {
+        LOADED.add(program);
+    }
+
+    /**
+     * Whether it is: CANCEL of a program which is not does nothing, as in the interpreter, and does not touch its class,
+     * which would make the object, and its EXTERNAL records with it.
+     */
+    static boolean isLoaded(String program) {
+        return LOADED.contains(program);
+    }
+
     /** The bytes of a text: a character of it is a byte, as COBOL data are. */
     private static byte[] bytesOfChars(String text) {
         byte[] bytes = new byte[text.length()];

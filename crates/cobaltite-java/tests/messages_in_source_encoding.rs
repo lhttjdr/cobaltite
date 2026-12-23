@@ -220,3 +220,28 @@ fn returning_names_the_item_given_back_hrlhlhpdf804() {
                PROCEDURE DIVISION.\n    IF N = 1\n        GOBACK GIVING 甲\n    END-IF\n    GOBACK GIVING 乙.\nEND PROGRAM \"副\".\n";
     fails_alike("messages-given-back", &[main, sub], Dialect::MicroFocus, "BEFORE\n", "副 gives back 甲, but 戻値 after RETURNING does not have its type and usage");
 }
+
+/// [MF] CANCEL of a program which was not called yet does nothing in the interpreter (`unload` acts only on a
+/// loaded program), and so in Java: its class is not touched, which would make its object,
+/// and so its EXTERNAL record, which is longer than in the program before. The run ends at the CALL after it (T0312).
+#[test]
+fn cancel_before_the_first_call_does_not_load_the_program() {
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 共有 PIC X(4) EXTERNAL.\n\
+                PROCEDURE DIVISION.\n    MOVE \"abcd\" TO 共有\n    DISPLAY \"BEFORE\"\n    CANCEL \"副\"\n    DISPLAY \"MID\"\n    CALL \"副\"\n    DISPLAY \"AFTER\"\n    STOP RUN.\nEND PROGRAM MAIN.\n";
+    let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. \"副\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 共有 PIC X(6) EXTERNAL.\n\
+               PROCEDURE DIVISION.\n    DISPLAY \"AFTER\" 共有\n    GOBACK.\nEND PROGRAM \"副\".\n";
+    fails_alike("messages-cancel-first", &[main, sub], Dialect::MicroFocus, "BEFORE\nMID\n", "the EXTERNAL record 共有 has 6 bytes in 副, but 4 bytes in the program before");
+}
+
+/// [MF] A record without a name (FILLER) of the LINKAGE SECTION, without an address: an item of it passed to a
+/// program which takes the address of its parameter is refused with FILLER, as the interpreter names the record
+/// (`based_record` of cobaltite-ir, T0312). ADDRESS OF its first item, which is NULL, makes it a record whose address
+/// the program follows.
+#[test]
+fn argument_in_a_filler_record_without_an_address_hrlhlhpdfc03() {
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 指標 USAGE POINTER.\nLINKAGE SECTION.\n01 FILLER.\n 05 子 PIC X(4).\n\
+                PROCEDURE DIVISION.\n    SET 指標 TO ADDRESS OF 子\n    DISPLAY \"BEFORE\"\n    CALL \"SUB\" USING 子\n    DISPLAY \"AFTER\"\n    STOP RUN.\nEND PROGRAM MAIN.\n";
+    let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 P USAGE POINTER.\nLINKAGE SECTION.\n01 L PIC X(4).\n\
+               PROCEDURE DIVISION USING L.\n    SET P TO ADDRESS OF L\n    DISPLAY \"AFTER\"\n    GOBACK.\nEND PROGRAM SUB.\n";
+    fails_alike("messages-argument-filler", &[main, sub], Dialect::MicroFocus, "BEFORE\n", "FILLER is used, but it has no address");
+}

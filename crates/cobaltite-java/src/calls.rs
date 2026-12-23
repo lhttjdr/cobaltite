@@ -805,6 +805,20 @@ impl<'a> Translator<'a> {
     /// Its address is not good any more, but for GnuCOBOL it is.
     fn cancel_one(&mut self, id: usize) {
         let forgets = !self.ir.rules.has_gnucobol_pointers() && self.world.all.iter().any(|(_, l)| program_names(l).next().is_some() || has_program_addresses(l));
+        // A program which is not in another and was not called yet has nothing to cancel, as in the interpreter:
+        // its class is not touched, which would make its object, and so its EXTERNAL records (T0312).
+        let is_outer = self.world.parents[id].is_none() && self.invoked.is_none();
+        if is_outer {
+            self.method.open(&format!("if (Cobol.isLoaded({}))", crate::encoded::quoted_text(&self.world.classes[id])));
+        }
+        self.cancel_loaded(id, forgets);
+        if is_outer {
+            self.method.close("");
+        }
+    }
+
+    /// The same, of a program whose object is there.
+    fn cancel_loaded(&mut self, id: usize, forgets: bool) {
         if self.world.called_statically.contains(&id) {
             self.method.open(&format!("if (Boolean.TRUE.equals({}.calledDynamically))", self.world.classes[id]));
             self.start_anew(id);
@@ -1219,7 +1233,8 @@ impl<'a> Translator<'a> {
                     match based {
                         // The message names the record, as the interpreter's `based` does (T0312).
                         Some(record) if !self.ir.rules.has_gnucobol_pointers() => {
-                            let name = self.program.items[record].name.as_deref().unwrap_or_default();
+                            // FILLER for a record without a name, as `based_record` of cobaltite-ir names it.
+                            let name = self.ir.based.iter().find(|b| b.record == record).map(|b| b.name.as_str()).unwrap_or("FILLER");
                             format!("Cobol.argumentAt({address}, {})", crate::encoded::quoted_text(name))
                         }
                         _ => address,

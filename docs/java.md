@@ -783,7 +783,8 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   which describes it longer, or shorter where the rules do not allow that, ends the run with the message of the
   interpreter (`the EXTERNAL record 共有 has 6 bytes in 副, but 4 bytes in the program before`) when it is first
   called, before anything of it is done: its object is made then, in the initializer of its class, and `main`
-  tells the failure inside the `ExceptionInInitializerError` (`Cobol.failed`). An
+  tells the failure inside the `ExceptionInInitializerError` (`Cobol.failed`). `CANCEL` of a program
+  which was not called yet does nothing, as in the interpreter, and does not touch its class (`Cobol.isLoaded`). An
   `EXTERNAL` file is one `CobolFile`, which `CobolFile.external(name, () -> ...)` makes for the first program;
   each program still sets its own `FILE STATUS` and has its own declaratives.
 - **`LINAGE`**: before each `OPEN` and `WRITE` the file gets the values the clause has then, `f.paged(lines, footing,
