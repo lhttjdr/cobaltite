@@ -923,10 +923,11 @@ fn raw_route_returning_and_block_wrap_t0353() {
     let out = Command::new("java").arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("RawReturning").output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
-    let dumped = |e: &str| (0..4).map(|p| format!("DUMP(TO_CHAR({e}), 16, {}, 1000)", p * 1000 + 1)).collect::<Vec<_>>().join(", ");
+    let dumped = |e: &str| (0..33).map(|p| format!("DUMP(TO_CHAR({e}), 16, {}, 1000)", p * 1000 + 1)).collect::<Vec<_>>().join(", ");
+    let marks = |from: usize, to: usize| (from..=to).map(|k| format!(":{k}")).collect::<Vec<_>>().join(", ");
     let expected = [
-        format!("INSERT INTO T VALUES (:1) RETURNING {}, N INTO :2, :3, :4, :5, :6", dumped("T")),
-        format!("UPDATE T SET A = 1 RETURN SUBSTR(A, 1, ','), {} INTO :1, :2, :3, :4, :5", dumped("B")),
+        format!("INSERT INTO T VALUES (:1) RETURNING {}, N INTO {}", dumped("T"), marks(2, 35)),
+        format!("UPDATE T SET A = 1 RETURN SUBSTR(A, 1, ','), {} INTO {}", dumped("B"), marks(1, 34)),
         "not supported in Java: RETURNING whose expressions the runtime does not read as 2, as many as INTO has, at a database of the \
          character set of NLS_LANG whose bytes the JDBC driver converts, where it gets each text as the bytes which DUMP gives of its \
          expression (T0353)"

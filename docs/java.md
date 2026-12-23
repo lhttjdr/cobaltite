@@ -190,7 +190,7 @@ with why; nothing is made up in its place.
     its bytes (`table-82a0`).
   - Refused: such a text of more than the 2000 bytes of a RAW (`long-8790`, `table-long`), a character which the set
     does not have, and a text in a block of PL/SQL or a CALL whose bytes characters would not keep, as their bind
-    variables may give values back (`call-8790`); texts which characters keep go into a block as characters.
+    variables may give values back (`call-8790`); texts which characters keep go into a block as characters (`block-82a0`).
   - Without orai18n.jar a connection which fails with ORA-17056 is refused with why: after a logon of the JVM which
     worked, ojdbc11 23.26.4 fails a second logon in the same JVM at a database in JA16SJIS, such as AT a database
     ("ORA-17056: Non supported character set", measured in T0337); at a first logon the message says it is the first.
@@ -207,12 +207,12 @@ with why; nothing is made up in its place.
     read without them. The log has the text of the query itself (`CobolDatabase.raw`).
   - RETURNING gives each text into a character host variable as the bytes which the database has (T0353,
     `returning-4182`, `returning-8790`). Each such expression `e` of the returning_clause is returned as
-    `DUMP(TO_CHAR(e), 16, start, 1000)` four times, for the 4000 bytes of a VARCHAR2 with MAX_STRING_SIZE = STANDARD
+    `DUMP(TO_CHAR(e), 16, start, 1000)` 33 times, for the 32767 bytes of a VARCHAR2 with MAX_STRING_SIZE = EXTENDED
     (`CobolDatabase.returnedRaw`, GUID-A05793C9):
     - TO_CHAR makes any value a text of the database character set, as Oracle converts it for a character host
       variable: CHAR data stays as it is, a NUMBER or DATE takes the NLS formats of the session;
-    - a longer text is refused, and so is a returning_clause whose expressions the runtime does not read as many as
-      INTO has;
+    - no text which TO_CHAR gives is longer, so nothing is refused after the statement ran; a returning_clause whose
+      expressions the runtime does not read as many as INTO has is refused before it runs;
     - the log has the text of the program.
   - A block gives back each text as `UTL_RAW.CAST_TO_RAW(Qk)` of the variable of its wrap, the bytes which PL/SQL has
     (GUID-E837A246; `block-4182`).
@@ -224,13 +224,14 @@ with why; nothing is made up in its place.
     - a host table of texts in a block, whose elements the driver gives back only as characters
       (`getPlsqlIndexTable`; `blocktable-4182`);
     - CALL with a text bind variable, which binds the variables of the routine as they are, so that no function can be
-      put round them (`call-82a0.java.out`).
+      put round them: static, dynamic (PREPARE and EXECUTE USING) and beside a cursor variable (`call-82a0`,
+      `call-dynamic-82a0`, `call-curvar-82a0`, `.java.out`).
   - Refused: FOR UPDATE of a query of more than one table, as which rows FOR UPDATE of a WITH of a join locks is not
     known to be those which the query locks (`raw-forupdate.java.out`), and a query with functions of its WITH, which
     Oracle does not take inside another WITH (`raw-withfunction`).
   - Where the database holds characters, a CLOB, NCHAR, NVARCHAR2 or a text which Oracle makes, Oracle gives the one
     code of each, X'81E0' for U+2252, as Java does (`Value.held`; `held-8790.cbl`).
-  - Tests: the 50 programs of `tests/oracle-sjis` (`two_codes_of_one_character_in_ja16sjis` of
+  - Tests: the 54 programs of `tests/oracle-sjis` (`two_codes_of_one_character_in_ja16sjis` of
     `tests/oracle_sjis.rs`), each equal to `run` or refused in Java (`<name>.java.out`).
 - **Messages and names of columns** (T0323): the driver gives the message of an error (SQLERRMC, `CALL "SQLGLM"`) and
   the names of columns of DESCRIBE as characters at any database, while Pro*COBOL gets the bytes which a database of

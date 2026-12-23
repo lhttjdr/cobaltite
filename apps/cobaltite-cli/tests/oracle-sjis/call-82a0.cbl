@@ -3,11 +3,12 @@
       * X'82A0' of JA16SJIS, a character which converts to itself, from
       * a host variable by CALL of a procedure and in a block of PL/SQL,
       * into a database in JA16SJIS: kept (Database Globalization
-      * Support Guide 19, GUID-372A5104). Java sends the texts of CALL
-      * and of blocks as characters, which keep these bytes; it does not
-      * refuse them (T0350). The parameter is IN OUT and set, as Java
-      * refuses an IN parameter of CALL, whose value the JDBC driver
-      * gives back as NULL.
+      * Support Guide 19, GUID-372A5104). The parameter is IN OUT and
+      * set. Java refuses the CALL (call-82a0.java.out): the JDBC
+      * driver gives back what the procedure leaves in it only as
+      * characters, from which the server drops a first byte at the
+      * end (GUID-B53EF51C), and no function can be put round a
+      * parameter of CALL (T0353); the block alone is block-82a0.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.

@@ -1483,7 +1483,7 @@ final class CobolDatabase {
                                 row.add(numberText(returned.getBigDecimal(column[j])));
                                 rowChars.add(null);
                             } else if (r.isText() && dumped) {
-                                byte[] b = dumpedBytes(returned, column[j], RETURNED_PIECES, "RETURNING");
+                                byte[] b = dumpedBytes(returned, column[j], RETURNED_PIECES, true);
                                 // The text only tells NULL from a value; the bytes are the value (`Value.chars`).
                                 row.add(b == null ? null : "");
                                 rowChars.add(b);
@@ -2365,10 +2365,11 @@ final class CobolDatabase {
     private static final int DUMP_PIECE = 1000;
 
     /**
-     * The pieces of DUMP of each text of RETURNING (`returnedRaw`): 4 of 1000 bytes, the 4000 of a VARCHAR2 with MAX_STRING_SIZE =
-     * STANDARD (SQL Language Reference 19, Data Types, VARCHAR2). A longer text is refused (`dumpedBytes`).
+     * The pieces of DUMP of each text of RETURNING (`returnedRaw`): 33 of 1000 bytes, for the 32767 bytes of a VARCHAR2 with
+     * MAX_STRING_SIZE = EXTENDED, the longest text which TO_CHAR gives in SQL (SQL Language Reference 19, Data Types, VARCHAR2); a
+     * longer one fails at the database. So each text fits, and nothing is refused after the statement ran (`dumpedBytes`).
      */
-    static final int RETURNED_PIECES = 4;
+    static final int RETURNED_PIECES = 33;
 
     /**
      * The text of INSERT, UPDATE or DELETE with `RETURNING e1, ..., en INTO :b+1, ..., :b+n`, as `returning` gets it after the `b`
@@ -2634,17 +2635,17 @@ final class CobolDatabase {
             byte[] b = rows.getBytes(at);
             return b == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.chars(b));
         }
-        byte[] b = dumpedBytes(rows, at, pieces, null);
+        byte[] b = dumpedBytes(rows, at, pieces, false);
         return b == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.chars(b));
     }
 
     /**
      * The bytes of the texts of DUMP in `pieces` columns of the rows from `at`, `Typ=1 Len=3000: 78,79,...` with hexadecimal bytes, of
      * which the first tells the length; null for the text NULL of DUMP, and a piece which starts after the end is null (measured in
-     * T0334). `returning`: null for the columns of a query (`rawCell`), or what the pieces are of (`returnedRaw`), where a text of more
-     * bytes than they took is refused with that.
+     * T0334). `returning`: the pieces of RETURNING (`returnedRaw`), which take any text, so that a longer one is an internal error;
+     * else the columns of a query (`rawCell`), where such a text is refused.
      */
-    static byte[] dumpedBytes(ResultSet rows, int at, int pieces, String returning) throws SQLException, Failed {
+    static byte[] dumpedBytes(ResultSet rows, int at, int pieces, boolean returning) throws SQLException, Failed {
         java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
         long length = -1;
         for (int j = 0; j < pieces; j++) {
@@ -2664,14 +2665,14 @@ final class CobolDatabase {
                 out.write(Integer.parseInt(x, 16));
             }
         }
+        if (out.size() != length && returning) {
+            throw new IllegalStateException("internal error: RETURNING gave a text of " + length + " bytes, more than the " + out.size()
+                    + " which its pieces of DUMP take (CobolDatabase.dumpedBytes)");
+        }
         if (out.size() != length) {
-            String why = returning == null
-                    ? " as the JDBC driver did not tell how long the column can be (getPrecision), at a database of the character set of NLS_LANG"
-                            + " whose bytes it converts, so that the bytes come only from the server (T0337)"
-                    : " which " + returning + " gives for a text of up to the 4000 bytes of a VARCHAR2 (SQL Language Reference 19, Data Types,"
-                            + " VARCHAR2), at a database of the character set of NLS_LANG whose bytes the JDBC driver converts, so that the bytes"
-                            + " come only from the server (T0353)";
-            throw Failed.refused("not supported in Java: a text of " + length + " bytes, more than the " + out.size() + " which the pieces of DUMP took," + why);
+            throw Failed.refused("not supported in Java: a text of " + length + " bytes, more than the " + out.size() + " which the pieces of DUMP took,"
+                    + " as the JDBC driver did not tell how long the column can be (getPrecision), at a database of the character set of NLS_LANG"
+                    + " whose bytes it converts, so that the bytes come only from the server (T0337)");
         }
         return out.toByteArray();
     }
