@@ -2014,6 +2014,12 @@ The book "Adis" agrees with what `run` does in four more points, and tests pin t
 - A place of `AT` off the screen moves the screen up by one line, and lines of a group which go past the screen are lost (BKCICIADISS021).
 - An item takes as many columns as it has bytes, except in DBCS encodings such as EUC, where a character can take another size on the screen than in memory. A binary item shows its bytes as they are stored, two for `9(4) COMP`. Only the `DISPLAY` of ANSI makes numbers `USAGE DISPLAY` first (BKCICIADISS008, 009).
 
+Backspace in replace mode follows the book "Adis" only while characters are just typed and taken back. Adis puts back a character popped from a restore buffer, which typing over, Delete, Clear to End of Field and Clear Field fill; an empty buffer gives a space, or a zero in a number. `run` puts back what the field had at that position when the `ACCEPT` began.
+
+- Sources: Standard Adis Key Functions (`uikeyc` of Server Express 4.0 SP2) and the ADISCTRL option "Auto-restore during backspace in replacement editing mode", whose default restores "previously overtyped characters" and whose option 2 gives spaces (BKCICIADCFS023 of Visual COBOL 11.0).
+- Where `run` differs: after Delete or a clear, after typing over at places reached with cursor keys, and in insert mode, where Adis fills the end from an overflow buffer of the characters an insert pushed out.
+- Search record: [evidence.md](evidence.md#mf-backspace-replace-mode).
+
 And these are not done yet: `SIZE` in `ACCEPT`; `TIME-OUT`; `PROTECT`, `GRID`, `LEFTLINE`, `OVERLINE`, `TAB` and
 `ECHO` in the item of `CONTROL`; `OCCURS` and `GLOBAL` in the `SCREEN SECTION`;
 `SECURE` with `USING` or `FROM`; a number with a sign, unless it is `SEPARATE`; options after a screen item in a

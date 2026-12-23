@@ -2783,3 +2783,24 @@ Pro\*COBOL は SQL テキストをソースのエンコードから変換しま�
   - NLS_LANG が UTF8 または AL32UTF8 で、別のエンコードのソースから来た文に ASCII を超える文字がある：GUID-E8EED541（と GUID-302CBDBC）を挙げて拒否。
   - そのほかの組み合わせ（たとえば EUC のソースと NLS_LANG JA16SJIS）：文は NLS_LANG の文字セットのバイトとして扱われる（GUID-50BE1BB8）ので、ソースのバイトをその文字セットとして送るのがページの述べることですが、その文字セットで無効なテキストはどこにも述べられていません。二つの文字セットが違うときに ASCII 以外の文のテキストを拒否するのが安全な読み方です。
   - ホスト変数：バイトをそのまま、NLS_LANG の文字セットとして渡す（GUID-1AEFC772）。T0251 と同じです。
+
+<a id="mf-backspace-replace-mode"></a>
+
+## Micro Focus：ACCEPT のフィールドの置換モードでの Backspace（T0309、2026-12-23）
+
+Micro Focus（Adis）では、置換（上書き）モードの Backspace はカーソルを 1 文字戻し、そこに復元バッファーから取り出した文字を置きます。上書きされた文字が、最後に上書きされたものから順に戻ります。`ACCEPT` の開始時にフィールドのその位置にあった値でも、プロンプト文字でもありません。バッファーが空のとき、またはその文字がフィールドで有効でないときはスペース、数字フィールドではゼロです。これがデフォルトで、ADISCTRL の設定 "Auto-restore during backspace in replacement editing mode" のオプション 2 ではスペースになります。
+
+- **Backspace Character。** "Moves the cursor to the unprotected character position logically preceding the current one, pushes the character there into the retype buffer and replaces it with one popped from the restore buffer. When in insert mode, removal is achieved by moving the remaining characters in the field along one position and popping a character from the overflow buffer to occupy the gap at the end." と "In either case, if the relevant buffer is empty or the next character is not valid for the field, a space or zero (according to type of field) is used."（Server Express 4.0 SP2、"Configuring Your Keyboard"、Standard Adis Key Functions、`uikeyc.htm`。Visual COBOL 11.0 と 8.0 の日本語版 BKCICIADISS043 の 機能 14：文字のバックスペース も同じ：「その文字を再入力用のバッファーにプッシュし、復元用のバッファーから取得した文字に置き換えます」。）
+- **ほかに復元バッファーに入れるもの。** Delete Character は "Pushes the character currently under the cursor into the restore buffer"（数字フィールドを除く）。Clear to End of Field と Clear Field は消去した文字を入れます。Clear Screen は復元バッファーと再入力バッファーを空にします（同じページ）。挿入で末尾から押し出された文字はオーバーフロー バッファーに入ります（Insert Single Character、同じページ）。
+- **設定。** "Auto-restore during backspace in replacement editing mode. Specify the action of the Backspace key in free-format fields, when in replacement editing mode"：1 "Auto-restore is enabled. Previously overtyped characters are restored, as characters are deleted. This is the default."、2 "Auto-restore is disabled. Deleted characters are replaced by spaces."（Server Express 4.0 SP2、"Configuring Enhanced ACCEPT and DISPLAY"、`uiadcf.htm`。Object COBOL 4.1 の `uiadcf.htm` も同じ。日本語では Visual COBOL 11.0 と 8.0 の BKCICIADCFS023 の 置換編集モードでのバックスペース中の自動復元。）
+- **数値。** 00000 の PIC 9(5) で 1、2、4 と入力すると 12400、Backspace で 12000（Server Express 4.0 SP2、"Adis"、`uiadis.htm`）。
+- **書かれていないこと。** 上書き入力が古い文字を復元バッファーに入れることは設定の説明にしかありません。バッファーに入る文字数、別のフィールドに移ると空になるか（挙げられているのは Clear Screen だけ）も書かれていません。Retype Character は "Pops a character from the restore buffer" ですが、Backspace が入れるのは再入力バッファーです。Visual COBOL 11.0 も同じ書き方（復元用のバッファー）なので、不明のままです。
+- **ほかのベンダー（参考のみ）。**
+  - RM/COBOL 12 User's Guide、p. 213（フィールド編集キー）と p. 382（TERM-INPUT、BACKSPACE）：破壊的なバックスペースで、置換モードと挿入モードを区別せずに説明されています。カーソルの左の文字を削除し、残りを左に詰め、右端にプロンプト文字（PROMPT がなければスペース）を置きます。
+  - 日立 COBOL2002 使用の手引 手引編（3021-3-602-50）、12.2.2 キーの機能、p. 256：BackSpace は「現在カーソルが位置づけられているカラムの入力を取り消し，カーソルが左に 1 カラム移動します」で、そこに何が残るかは書かれていません。3021-3-602-30 と -40 も同じ一覧です。
+  - GnuCOBOL：[tools/screens](../../tools/screens/README.md) で cobc 3.2 を実測（[compatibility.md](compatibility.md#gnucobol-の画面)）。ここでは測り直していません。
+- **検索して見つからなかったもの。**
+  - `reference/micro-focus/**`（全版、英語と日本語）で "replacement mode"、"replace mode"、"overtype"、"insert mode"、"auto-restore"、"restore buffer"、"retype buffer"、置換編集、自動復元、復元バッファ、再入力バッファ：上のページだけです。ここにある Visual COBOL 10.0 と 11.0 の英語ページには Adis の本が含まれていません。Net Express 3.0 と 3.1 の `fhdfed.htm`、Server Express 5.0 の `rhsqst13.htm`、`rhsqus03.htm` はエディターと SQL ツールの話です。
+  - Visual COBOL 11.0 日本語版の BKCICIADCFS023 は `reference/` になかったので、https://www.amc.rocketsoftware.co.jp/manuals/VC110/Eclipse/BKCICIADCFS023.html から取得しました（200、8.0 のコピーとバイト単位で同じ）。
+  - `reference/` の ACUCOBOL-GT 8.1.3 Reference Manual、富士通の PDF 9 冊、日立のほかの PDF：Backspace はありません。
+- **Cobaltite にとっての意味。** `run` は `--dialect MF` で、`ACCEPT` の開始時にフィールドのその位置にあった文字を戻します。文字を入力して取り消すだけなら復元バッファーと同じですが、Delete、Clear to End of Field、Clear Field の後（Adis はそれらが消去した文字を取り出す）、カーソルキーで移動した位置で上書きした後（Adis は入力の順に取り出す）、挿入モード（Delete と Backspace はオーバーフロー バッファーから末尾を埋める）では違います。
