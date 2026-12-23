@@ -1773,6 +1773,25 @@ IBM MQ 9.4.x 页面上 MQMD、MQPMO 和 MQGMO 的 COBOL 布局是完整的；MQC
 - `https://www.ibm.com/docs/en/ibm-mq/9.4.x?topic=variables-mqccsid`，2026-12-23：curl 得到 HTTP 403，www.ibm.com/docs 的所有页面都如此。
 - Wayback Machine 对该 URL 的 availability API，2026-12-23：没有快照。
 
+<a id="ibm-mq-mock-pages"></a>
+## IBM MQ：模式 "mock" 所依据的页面
+
+IBM MQ 9.4 的三本手册已作为完整 PDF 存入 `reference/ibm-mq`（账本 T0345，2026-12-24）。除"未能确定"所列各点外，它们确定了 mock 需模仿的 12 个调用中队列管理器的行为。
+
+- **读取方式：** `public.dhe.ibm.com/software/integration/wmq/docs/V9.4/PDFs/` 对 curl 返回 HTTP 200 并列出各手册；下载了 `mq94.refdev.pdf`、`mq94.develop.pdf` 和 `mq94.reference.pdf`（Last-Modified 2026-11-11）。`www.ibm.com/docs` 对 curl 仍返回 403；用 WebFetch 读取了主题页（q097395_、q096715_、q098655_、q101830_、q101870_、q101880_、q101890_、q101840_、q101900_、q101740_、q101760_、q101800_、q101750_、q101690_、q101700_、q102970_、q103130_ 至 q103300_、q026790_、q026800_、q026860_、q026865_、q026870_、q103830_），用于找到主题 ID 并核对 PDF 的文字相同。
+- **条款：** 手册带有 IBM 的版权声明，未授权再分发正文（只授权示例程序，refdev p. 2158）。与这里所有手册一样，文件不进 Git；仓库只有 README 的行和 SHA256SUMS 的行。
+- **主题 ID 与页码，`mq94.refdev.pdf`：** 常量 MQGMO_* p. 65、MQOO_* p. 101、MQPMO_* p. 106、MQCC_* p. 31、MQCO_* p. 50、MQMO_* p. 98、MQRC_* p. 120、MQIA_* p. 68、MQCA_* p. 19；MQGMO（q096710_/q096715_）pp. 320-356；MQMD（q097390_/q097395_）pp. 376-421；MQPMO（q098650_/q098655_）pp. 459-469；MQBACK（q101690_）p. 603；MQBEGIN（q101700_）p. 606；MQCLOSE（q101740_）p. 624；MQCMIT（q101750_）p. 631；MQCONN（q101760_）p. 635；MQDISC（q101800_）p. 658；MQGET（q101830_）p. 666；MQINQ（q101840_）p. 678；MQOPEN（q101870_）p. 704；MQPUT（q101880_）p. 721；MQPUT1（q101890_）p. 734；MQSET（q101900_）p. 744；队列管理器属性（q101960_）p. 768，MaxPriority 和 MaxUncommittedMsgs p. 794-795；队列属性（q102970_）p. 808，CurrentQDepth（q103130_）p. 817，MaxQDepth（q103290_）和 MsgDeliverySequence（q103300_）p. 827；返回码 p. 846；MQI 选项的校验规则（q103830_）pp. 847-849。
+- **`mq94.develop.pdf`：** "Committing and backing out units of work"（q026790_）p. 919：在工作单元中取出的消息 "remains on the queue until the program commits"，因此回退后它留在原位置。
+- **`mq94.reference.pdf`：** API 原因码从 p. 1135 起；2008（p. 1140）和 2022（p. 1147）说 MQINQ 按空间填入尽可能多的属性；2093-2096（p. 1178）指出各上下文选项所需的打开选项。
+
+**没有任何页面确定的点（2026-12-24 在三本 PDF 和主题页中检索）：**
+
+- 没有进行中的工作单元时的 MQCMIT 或 MQBACK：q101750_ 和 q101690_ 没有说返回什么；原因码 2012（reference p. 1142）也没有说。
+- 生成的 MsgId 和 CorrelId 在 "AMQ" 与队列管理器名之后的字节："a product-specific implementation of a unique string"，含 "a value derived from the system clock"（refdev pp. 409-411）。只规定了唯一性。
+- 多个错误同时成立时的检查顺序："the particular error reported depends on the implementation"（refdev p. 846）。
+- MQBEGIN 取决于环境：MQI 客户端中为 2012，没有外部资源管理器时为 2121（警告）（q101700_，reference p. 1142）。
+- 队列管理器从环境取得的上下文字段（UserIdentifier、AccountingToken、PutApplType、PutApplName；refdev pp. 413-419）：页面给出各平台的来源，而不是 mock 能知道的值。
+
 <a id="mfunit-failed-test-cases"></a>
 ## Micro Focus：MFUnit 失败的测试用例的报告
 

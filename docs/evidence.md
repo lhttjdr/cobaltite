@@ -1793,6 +1793,25 @@ No page was found which says how the C client chooses the CCSID it puts for MQCC
 - `https://www.ibm.com/docs/en/ibm-mq/9.4.x?topic=variables-mqccsid`, 2026-12-23: HTTP 403 to curl, as every page of www.ibm.com/docs.
 - Wayback Machine availability API for that URL, 2026-12-23: no snapshot.
 
+<a id="ibm-mq-mock-pages"></a>
+## IBM MQ: the pages for the mode "mock"
+
+The three IBM MQ 9.4 books are in `reference/ibm-mq` as whole PDFs (ledger T0345, 2026-12-24). They settle what a queue manager does on each of the 12 calls that a mock must imitate, except the points listed under "Not settled".
+
+- **How read:** `public.dhe.ibm.com/software/integration/wmq/docs/V9.4/PDFs/` answers curl with HTTP 200 and lists the books; `mq94.refdev.pdf`, `mq94.develop.pdf` and `mq94.reference.pdf` were downloaded (Last-Modified 2026-11-11). `www.ibm.com/docs` still gives curl 403; WebFetch of the topic pages (q097395_, q096715_, q098655_, q101830_, q101870_, q101880_, q101890_, q101840_, q101900_, q101740_, q101760_, q101800_, q101750_, q101690_, q101700_, q102970_, q103130_ to q103300_, q026790_, q026800_, q026860_, q026865_, q026870_, q103830_) was used to find the topic IDs and to check that the PDFs have the same text.
+- **Terms:** the books carry IBM's copyright notice and no grant to redistribute the text (only the sample programs, refdev p. 2158). Like every manual here, the files stay out of Git; the repository has the README rows and the SHA256SUMS lines.
+- **Topic ID to page, `mq94.refdev.pdf`:** constants MQGMO_* p. 65, MQOO_* p. 101, MQPMO_* p. 106, MQCC_* p. 31, MQCO_* p. 50, MQMO_* p. 98, MQRC_* p. 120, MQIA_* p. 68, MQCA_* p. 19; MQGMO (q096710_/q096715_) pp. 320-356; MQMD (q097390_/q097395_) pp. 376-421; MQPMO (q098650_/q098655_) pp. 459-469; MQBACK (q101690_) p. 603; MQBEGIN (q101700_) p. 606; MQCLOSE (q101740_) p. 624; MQCMIT (q101750_) p. 631; MQCONN (q101760_) p. 635; MQDISC (q101800_) p. 658; MQGET (q101830_) p. 666; MQINQ (q101840_) p. 678; MQOPEN (q101870_) p. 704; MQPUT (q101880_) p. 721; MQPUT1 (q101890_) p. 734; MQSET (q101900_) p. 744; queue manager attributes (q101960_) p. 768, MaxPriority and MaxUncommittedMsgs p. 794-795; queue attributes (q102970_) p. 808, CurrentQDepth (q103130_) p. 817, MaxQDepth (q103290_) and MsgDeliverySequence (q103300_) p. 827; return codes p. 846; rules for validating MQI options (q103830_) pp. 847-849.
+- **`mq94.develop.pdf`:** "Committing and backing out units of work" (q026790_) p. 919: a message got in a unit of work "remains on the queue until the program commits", so a backout leaves it where it was.
+- **`mq94.reference.pdf`:** API reason codes from p. 1135; 2008 (p. 1140) and 2022 (p. 1147) say MQINQ fills as many attributes as there is room for; 2093-2096 (p. 1178) name the open option a context option needs.
+
+**Not settled by any page (searched 2026-12-24 in the three PDFs and on the topic pages):**
+
+- MQCMIT or MQBACK with no unit of work in progress: q101750_ and q101690_ do not say what they return; nor does reason code 2012 (reference p. 1142).
+- The bytes of a generated MsgId and CorrelId after "AMQ" and the queue manager name: "a product-specific implementation of a unique string" with "a value derived from the system clock" (refdev pp. 409-411). Only uniqueness is specified.
+- The order of checks when several errors apply: "the particular error reported depends on the implementation" (refdev p. 846).
+- MQBEGIN depends on the environment: 2012 in an MQI client, 2121 (warning) with no external resource managers (q101700_, reference p. 1142).
+- The context fields the queue manager takes from the environment (UserIdentifier, AccountingToken, PutApplType, PutApplName; refdev pp. 413-419): the pages give their source per platform, not values a mock could know.
+
 <a id="mfunit-failed-test-cases"></a>
 ## Micro Focus: the reports of a failed MFUnit test case
 
