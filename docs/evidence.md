@@ -2685,7 +2685,7 @@ ODPI-C can pass the bytes of host variables as they are: a connection takes the 
 
 ## Pro\*COBOL in Java: the bytes of CHAR and VARCHAR2 through JDBC (T0292, 2026-12-23)
 
-The Oracle JDBC driver can keep the bytes, although its guide says that all character data goes through UCS2. An `oracle.sql.CHAR` in the character set of the database is sent with its bytes as they are, and `getBytes` and `getCHAR` give the bytes of a column. The Java runtime does not use this yet and keeps its refusals at a database of the set of NLS_LANG ([input.md](input.md#the-same-character-set-as-the-database)).
+The Oracle JDBC driver can keep the bytes, although its guide says that all character data goes through UCS2. An `oracle.sql.CHAR` in the character set of the database is sent with its bytes as they are, and `getBytes` and `getCHAR` give the bytes of a column. Since T0292 the Java runtime sends the bytes of host variables this way; values from the database and statement texts with such codes are still refused at a database of the set of NLS_LANG ([input.md](input.md#the-same-character-set-as-the-database)).
 
 - Read: JDBC Developer's Guide 19 and 23 (`reference/oracle/jdbc-{19,23}-developers-guide/`), the same text in both.
   - 4.4.3 "Class oracle.sql.CHAR" (GUID-CFA6BCB6): all drivers handle character data in UCS2, and CHAR "does not prevent conversions"; its only use is "character data in the form of raw bytes encoded in an Oracle Globalization Support character set".
@@ -2696,7 +2696,7 @@ The Oracle JDBC driver can keep the bytes, although its guide says that all char
   - `setBytes` on a VARCHAR2 binds a RAW, which the database stores as the hexadecimal characters `8790`.
   - A CHAR of another set goes through UCS2: `setCHAR` of `new CHAR(X'8790', JA16SJIS)` and of X'81E0' both store U+2252 (e2,89,92); X'ED40' and X'FA5C' both U+7E8A; X'85' is refused (ORA-17154). Without orai18n.jar a JA16SJIS CHAR is refused (ORA-17056). On the client, `new CHAR("≒", JA16SJIS)` has X'81E0'.
 - Not measured: the same at a JA16SJIS database (port 1522 of `tools/oracle-db.sh`), whose image was not on the build machine. T0293 checks it there.
-- What follows: Java could send and get the bytes at a database of the set of NLS_LANG, values by `setCHAR` with the set of the database and columns by `getBytes`. That needs byte values in `CobolDatabase.Database` and in the put paths of `CobolSql.java` (deferred from T0271 S4a); the log of Java needs the codes of the text for the same reason.
+- Used (T0292): at a database of the set of NLS_LANG, Java binds the text of a host variable whose bytes are not ASCII as an oracle.sql.CHAR of those bytes (`Bind.sent`, `setChars` in `CobolDatabase.java`). Its log writes these bytes, and the text of a statement with its codes, as the log of ODPI-C does (`dynamic_text_with_other_codes_in_java_guid_372a5104`). Still refused there: values which the database gives (`getBytes` gives them, but the put paths of `CobolSql.java` take characters), codes in the texts of statements, and host tables in blocks of PL/SQL.
 
 <a id="plane16-ja16sjis"></a>
 
