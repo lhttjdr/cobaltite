@@ -328,10 +328,6 @@ fn oracle_put_number(ctx: &mut Ctx, arg: (*mut u8, u64, u32), n: i128, what: &st
     }
 }
 
-fn oracle_put_text(ctx: &mut Ctx, arg: (*mut u8, u64, u32), text: &str, what: &str) {
-    oracle_put_bytes(ctx, arg, text.as_bytes(), what);
-}
-
 fn oracle_put_bytes(ctx: &mut Ctx, arg: (*mut u8, u64, u32), bytes: &[u8], what: &str) {
     let (ptr, len, kind) = arg;
     let kind = ctx.kind(kind).clone();
@@ -477,12 +473,27 @@ pub unsafe extern "C" fn cbl_oracle_call(ctx: *mut Ctx, name: *const u8, len: u6
             let stmlen_in = oracle_number(ctx, args[1], "STMLEN");
             let size = args[0].1 as usize;
             let valid = matches!(ctx.kind(args[0].2), Kind::Text | Kind::RightText) && stmlen_in >= 0 && (stmlen_in as usize) <= size;
-            let (text, code) = match (valid, last) {
-                (true, Some((text, code))) => (oracle_prefix(&text, stmlen_in as usize).to_string(), code),
-                _ => (String::new(), 0),
+            // SQLSTM is PIC X, checked before the text, as in the interpreter and Java.
+            if !matches!(ctx.kind(args[0].2), Kind::Text | Kind::RightText) {
+                ctx.fail("CALL \"SQLGLS\": argument is not PIC X");
+            }
+            // The bytes which Pro*COBOL has for the text, with the codes of the source
+            // (`sql::statement_start_in`).
+            let (bytes, code) = match (valid, last) {
+                (true, Some(last)) => {
+                    let limit = stmlen_in as usize;
+                    let made = ctx.described.as_ref().map(|d| sql::statement_start_in(&d.description, &last, limit));
+                    let bytes = match made {
+                        Some(Ok(bytes)) => bytes,
+                        Some(Err(text)) => ctx.fail(&text),
+                        None => ctx.fail("internal error: CALL \"SQLGLS\" after a statement, which needs a description of the input"),
+                    };
+                    (bytes, last.code)
+                }
+                _ => (Vec::new(), 0),
             };
-            oracle_put_text(ctx, args[0], &text, "SQLGLS");
-            oracle_put_number(ctx, args[1], text.len() as i128, "STMLEN");
+            oracle_put_bytes(ctx, args[0], &bytes, "SQLGLS");
+            oracle_put_number(ctx, args[1], bytes.len() as i128, "STMLEN");
             oracle_put_number(ctx, args[2], code as i128, "SQLFC");
         }
         _ => ctx.fail(&format!("CALL \"{runtime}\": not a routine of SQLLIB which is known", runtime = routine)),
