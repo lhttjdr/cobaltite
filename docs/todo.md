@@ -352,10 +352,11 @@ A currency symbol in lower case in a picture (`CURRENCY SIGN IS "f"` with `PIC f
 
 ## Calls
 
-- Hitachi: `COBOL2002 言語 標準仕様編` 10.8.4 `CALL` is not among the manuals here. Looked up were 16.3.2
-  of `COBOL2002 言語 拡張仕様編`, in the four editions which are here and in the page of the 2017 edition in
-  HTML, and 17.1.3 of `COBOL2002 ユーザーズガイド` in HTML: a constant is only in the `BY VALUE` phrase; a
-  numeric one has 9 digits at most and no decimal point, and is passed as 4 bytes in binary.
+- Hitachi COBOL2002: a constant `BY CONTENT` and `NULL` `BY VALUE`, which 25.4.5 of the 言語 拡張仕様編 allows,
+  are still refused (`calls.numeric-literals`, `calls.null-arguments`; T0024). What they pass is in
+  [compatibility.md](compatibility.md#constants-as-arguments-of-call-in-cobol2002). The CALL statement of the
+  標準仕様編 (10.8.4) is still not to be had, but is no longer needed for constants
+  ([evidence.md](evidence.md#hitachi-call-constants)).
 - A container is also compared with the programs to which it is passed on, but only if
   these commands name the channel with a literal or an item with a known value, not if
   its name is from `ASSIGN CHANNEL`.
