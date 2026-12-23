@@ -11,8 +11,12 @@ target gobackStatement;
 +[ GOBACK GIVING ADDRESS OF foo ]
 +[ GOBACK RETURNING ADDRESS OF foo ]
 
--[ GOBACK GIVING 1.5 ]
--[ GOBACK RETURNING 1.5 ]
+# Cobaltite: GnuCOBOL takes a decimal after GIVING and RETURNING: cobc 3.2 compiles GOBACK RETURNING 1.5
+# and GOBACK GIVING 1.5 (measured 2026-12-23). Micro Focus takes only an integer or an identifier
+# (HRLHLHPDF908; strict mode reports it, a_decimal_after_goback in crates/cobaltite-parser/tests/dialects.rs).
+# These were rejected only because the 1 of 1.5 was taken as an integer and .5 was left over.
++[ GOBACK GIVING 1.5 ]
++[ GOBACK RETURNING 1.5 ]
 -[ GOBACK GIVING "foo" ]
 -[ GOBACK RETURNING "foo" ]
 

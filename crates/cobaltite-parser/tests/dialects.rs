@@ -432,6 +432,22 @@ fn complains(source: &str, dialect: &str) -> bool {
         || tree.is_some_and(|t| t.tokens().iter().any(|t| t.has_tag(Tag::WATER)))
 }
 
+/// A decimal after GIVING or RETURNING of GOBACK: Micro Focus takes only an integer or an identifier
+/// there (GOBACK, HRLHLHPDF908), so its strict mode reports `1.5`; GnuCOBOL takes it, as cobc 3.2
+/// compiles `GOBACK RETURNING 1.5` and `GOBACK GIVING 1.5` (measured 2026-12-23). The stage
+/// GobackStatement.stage of Koopa, which has no dialect, takes it since the `1` of `1.5` is no integer.
+#[test]
+fn a_decimal_after_goback() {
+    let data = "01 A PIC 9.";
+    for phrase in ["GIVING", "RETURNING"] {
+        let integer = program(data, &format!("GOBACK {phrase} 1."));
+        let decimal = program(data, &format!("GOBACK {phrase} 1.5."));
+        assert!(!complains(&integer, "MF"), "MF: {phrase} 1");
+        assert!(complains(&decimal, "MF"), "MF: {phrase} 1.5");
+        assert!(!complains(&decimal, "GC"), "GC: {phrase} 1.5");
+    }
+}
+
 /// A numeric literal is a character-string, and a character-string is delimited by separators, so
 /// `.5E` is one character-string: not the literal `.5` and the alphabet-name `E` of a condition-name
 /// (`VALUE literal [IN] alphabet-name`), as the parser took it. No dialect has such a word, nor
