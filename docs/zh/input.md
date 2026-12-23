@@ -1773,7 +1773,8 @@ PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique 
 - 带 `GEN-HV-FROM-GROUP` 时，`FETCH` 或单行 `SELECT` 的 `INTO` 之后含有组项的组项是其各基本项，按其顺序；不带它时以及在其他地方被拒绝，因为预编译器给出 COBES0103（GUID-244188B3）。
 - `GEN-SQLCA` 让程序得到 `EXEC SQL INCLUDE SQLCA` 会给出的 SQLCA，而不必写该语句（GUID-F3AFCCF2；测试 `gen_sqlca_of_open_esql_guid_f3afccf2`）：
   - 其布局和值是 SQLCA 数据结构的（HRDBRHESQL15），其名字可以用包含它们的组项限定；
-  - 程序自己声明 `SQLCA`、`SQLCODE` 或 `SQLSTATE` 时被拒绝：页面说那时 SQLCA 也定义 `SQLCODE` 和 `SQLSTATE`，而多于一个定义是错误 COBES0003（HRDBRHSQLE01），也没有页面说明这些名字那时指哪一个（[证据](evidence.md#openesql-gen-sqlca)）；
+  - 程序自己声明 `SQLCA` 时被拒绝：多于一个定义是错误 COBES0003（HRDBRHSQLE01），页面说与之等价的 STDSQL(YES) 也禁止这样做（Db2 12 SQL Reference SC27-8859-02，"SQL standard language"）；
+  - 程序自己声明 `SQLCODE` 或 `SQLSTATE` 时被拒绝，尚未实现。手册说明了它做什么：这些名字那时指程序自己的数据项，每条 `EXEC SQL` 语句之后它们得到 SQLCA 的值，而 SQLCA 把自己的字段放在别的名字下（BKDBDBESQLS015；Db2 12 SQL Reference SC27-8859-02，"SQL standard language"；[证据](evidence.md#openesql-gen-sqlca)）；
   - 程序自己声明该 SQLCA 的任何其他名字（`SQLERRD`、`SQLWARN0`、`SQLEXT` 等），或用 `EXEC SQL INCLUDE SQLCA` 引入它时被拒绝：那时名字被声明了两次，也没有页面说明它指哪一个；
   - 在嵌套程序中被拒绝，OpenESQL 不支持嵌套程序（COBES0004）；
   - Java 尚不支持，会拒绝这样的程序。

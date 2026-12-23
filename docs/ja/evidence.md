@@ -2552,17 +2552,52 @@ T0200 で拒否している IBM、GnuCOBOL、OpenESQL の指令を監査した�
 
 <a id="openesql-gen-sqlca"></a>
 
-## OpenESQL：GEN-SQLCA（T0237、2026-12-23）
+## OpenESQL：GEN-SQLCA（T0237、T0322、2026-12-23）
 
-GEN-SQLCA は、SQLCA、SQLCODE、SQLSTATE のどれも自分で持たないプログラムに `EXEC SQL INCLUDE SQLCA` の SQLCA を与えます。どれかを持つときは拒否のままです。何をするかは [input.md](input.md#openesql) にあります。
+GEN-SQLCA は、SQLCA、SQLCODE、SQLSTATE のどれも自分で持たないプログラムに `EXEC SQL INCLUDE SQLCA` の SQLCA を与えます。何をするかは [input.md](input.md#openesql) にあります。プログラムが SQLCODE か SQLSTATE を自分で宣言したときどうなるかは、複数のマニュアルを合わせると分かります（T0322）。生成される SQLCA はその二つのフィールドをプログラムが使えない名前で持ち、`EXEC SQL` 文ごとにその値をプログラムの項目にコピーします。実装されるまで、Cobaltite はこの場合を拒否したままです。
 
 - GUID-F3AFCCF2（Enterprise Developer 7.0 と 8.0 英語版、3.0 から 11.0 日本語版。英語で同じ文は 9.0 の tlz1743705309072、10.0 の rdc1743377755734、11.0 と 12.0 の yez1742952524397）：「アプリケーション プログラムでコーディングする EXEC SQL INCLUDE SQLCA 文と同等の SQLCA を生成します」。説明：SQLCODE（SQLSTATE）がアプリケーションで定義されている場合、「生成されたコピーブックは、SQLCODE を定義し、…SQLCODE が適切に更新されるようにします」、定義されていない場合は「生成されたコピーブックによって定義されます」、「メインフレーム DB2 z/OS 上の STDSQL(YES) と同等です」。
 - HRDBRHSQLE01（Enterprise Developer 11.0 日本語版）：COBES0003「プログラムに <トークン> の定義が複数含まれています」（SQLCA、SQLCODE、SQLSTATE）、COBES0004 は入れ子プログラムとマルチソース プログラムを使用できないというもの。
 - HRDBRHESQL15（Visual COBOL 11.0 日本語版）：SQLCA のレイアウト。136 バイトで、Cobaltite が持つコピーブックと同じです。
 - BKDBDBESQLS015（Visual COBOL 11.0 日本語版）：`INCLUDE SQLCA` がなくてもコンパイラはプログラムからアクセスできない SQLCA を割り当て、プログラムが宣言した同じ名前の項目にその SQLCODE と SQLSTATE をコピーします。
 - BKDBDBDATAS003 と BKDBDBDATAS004（SQLCODE 変数と SQLSTATE 変数）：GEN-SQLCA へのリンクのほかには何もありません。
-- 読み方：説明は、プログラム自身の SQLCODE と SQLSTATE に加えて SQLCA もそれらを定義するというもので、それは二つ目の定義（COBES0003）であり、そのとき名前がどちらを指すかも述べていません。DB2 の STDSQL(YES) は `reference/` になく、Micro Focus のページで STDSQL を検索しても GEN-SQLCA のページしか見つかりませんでした。そのため、この場合と、生成される SQLCA のほかにプログラム自身の SQLCA がある場合は拒否します。
 - GEN-SQLCA と `EXEC SQL INCLUDE SQLCA` を一緒に使う場合と、プログラムが SQLCA のほかの名前（SQLERRD、SQLWARN0 など）を自分で宣言する場合：ページは追加される SQLCA を "equivalent to coding an EXEC SQL INCLUDE SQLCA statement" と述べるので、そのとき SQLCA またはその名前は二度宣言され（SQLCA なら COBES0003）、名前がどちらを指すかはどのページも述べていません。拒否します（テスト `gen_sqlca_of_open_esql_guid_f3afccf2`）。
+
+GEN-SQLCA とプログラム自身の SQLCODE、SQLSTATE（T0322）。GUID-F3AFCCF2 が同等とする STDSQL(YES) は Db2 for z/OS に書かれており、`reference/ibm/` に入れました。
+
+- Db2 12 for z/OS SQL Reference、SC27-8859-02（2017）、"SQL standard language"（db2z_sqlstandardlanguage）、334-335 ページ：
+  - "When STDSQL(YES) is specified, the Db2 precompiler or coprocessor automatically generates an SQLCA that includes the variable name SQLCADE instead of SQLCODE and SQLSTAT instead of SQLSTATE."
+  - "After each SQL statement executes, Db2 assigns status information to SQLCODE and SQLSTATE"："Db2 assigns the value in SQLCADE to SQLCODE"、"Db2 assigns the value in SQLSTAT to SQLSTATE"。どちらも宣言がなければ SQLCADE が SQLCODE に入ります。
+  - "SQLCODE should be defined as a fullword integer and SQLSTATE should be defined as a 5-byte character string. SQLCODE and SQLSTATE cannot be part of any structure."
+  - "An SQLCA must not be defined in your program, either by coding its definition manually or by using the INCLUDE SQLCA statement." INCLUDE SQLCA は警告付きで無視され、手で書いた SQLCA、SQLCADE、SQLSTAT はコンパイル時に生成されたものと衝突します。
+- Db2 12 for z/OS Application Programming and SQL Guide、SC27-8845-02（2017）：
+  - "Defining the SQL communications area, SQLSTATE, and SQLCODE in COBOL"（db2z_definesqlcommunicationcobol）、323-324 ページ："For COBOL programs, when you specify STDSQL(YES), you must declare an SQLCODE variable. Db2 declares an SQLCA area for you in the WORKING-STORAGE SECTION." SQLCODE は "as PIC S9(9) BINARY, PIC S9(9) COMP-4, PIC S9(9) COMP-5, or PICTURE S9(9) COMP"、SQLSTATE は "as PICTURE X(5)" で宣言します。"Do not declare an SQLSTATE variable as an element of a structure."
+  - 195 ページ："If you specify the STDSQL(YES) precompiler option, these host variables receive the return codes, and you should not include an SQLCA in your program."
+  - 表 141（db2z_descriptionprocessingoptions）、928 ページ：STDSQL(YES) は "indicates that the precompiled SQL statements in the source program conform to certain rules of the SQL standard"。NOFOR を含意します。
+- ibm.com/docs の Db2 13 for z/OS（SSEPEK_13.0.0、同じ二つのトピック）は、要約する取得ツール経由でしか読めませんでした。規則は同じです。ダウンロードはできません（403）。
+- プログラムの項目へのコピーは OpenESQL と同じくらい古いものです。Net Express 3.0 `dbesql.htm`（OpenESQL）："if you declare either of the data items sqlcode or sqlstate separately, the COBOL Compiler generates code to copy the corresponding fields in the SQLCA to the user-defined fields after each EXEC SQL statement"。Server Express 4.0 SP2 `dbesql.htm` に同じ文があり、Visual COBOL 11.0 の BKDBDBESQLS015 は同じことを日本語で述べています。
+- Net Express 3.0 `dbedb2.htm`（DB2 ECM）：同じコピーで、"provided for ANSI compatibility"。
+- Net Express 3.0 `dbesql.htm` と BKDBDBESQLS015（注）：SQLCA、SQLCODE、SQLSTATE はホスト変数として宣言する必要がありません。
+
+読み方：
+
+- 名前 `SQLCODE`（`SQLSTATE`）はプログラム自身の項目を指します。生成される SQLCA はそのフィールドを別の名前（Db2 では SQLCADE、SQLSTAT）で持つので、二つ目の定義（COBES0003）にはなりません。
+- `EXEC SQL` 文ごとに、その後で項目は SQLCA のフィールドの値を受け取ります：GUID-F3AFCCF2 "updated appropriately on every SQL statement"、BKDBDBESQLS015「各 EXEC SQL 文の実行後」、Db2 "After each SQL statement executes"。
+- 二つのうちプログラムが宣言しないほうは、生成される SQLCA が定義します（"If SQLCODE or SQLSTATE is not defined in the application, the generated copybook defines them"）。Db2 ではそのとき SQLSTATE そのものがありませんが、OpenESQL については Micro Focus のページが優先します。
+- ほかのフィールド（SQLERRD、SQLWARN0、SQLERRM など）は INCLUDE SQLCA のときと同じ SQLCA のフィールドです。Db2 が名前を変えるのは SQLCODE と SQLSTATE だけです。
+- PICTURE と用途：Micro Focus のページには書かれていません。「同等」が指すのは Db2 の規則です。SQLCODE は `PIC S9(9)` で BINARY、COMP、COMP-4 か COMP-5、SQLSTATE は `PIC X(5)`、どちらも集団項目の中には置きません。それ以外の宣言は拒否のままです。
+- Db2 が STDSQL(YES) で求める DECLARE SECTION は要りません。Micro Focus はこれらの項目がホスト変数である必要はないとしています。
+- 拒否のままのもの：SQLCADE か SQLSTAT の参照（名前を変えたフィールドの名前を述べる Micro Focus のページはありません）、GEN-SQLCA と `EXEC SQL INCLUDE SQLCA` の併用（Db2 は警告付きで無視しますが、そう述べる Micro Focus のページはなく、COBES0003 は二つ目の SQLCA をエラーとします）、プログラムが宣言するほかの SQLCA の名前（どちらのマニュアルも触れていません）。
+- したがってこのコピーを実装する根拠はあります。対象は、上の Db2 の PICTURE を持つ 01 か 77 レベルの SQLCODE と SQLSTATE です。
+
+見つからなかった検索（2026-12-23）：
+
+- ibm.com/docs、Db2 13 と 12（`/docs/api/v1/content/SSEPEK_13.0.0/...`、`/docs/en/SSEPEK_13.0.0/pdf/db2z_13_apsgbook.pdf`、`db2z_13_sqlrefbook.pdf`、トピックの URL）：curl にはブラウザーのヘッダーの有無にかかわらず 403。
+- web.archive.org（`db2z_sqlstandardlanguage` の availability API と CDX）："Temporarily Offline"。
+- public.dhe.ibm.com `ps/products/db2/info/vr{11,12,13}/pdf/en_US/db2z_<v>_{apsgbook,sqlrefbook}.pdf`：404。
+- publib.boulder.ibm.com `epubs/pdf/`：`dsnsqo00`、`dsnapo00`、`dsnsqq00`、`dsnapq00`、`dsnsqp03`、`dsnapp03` は 404。そこで見つかったのは、保存した二冊のほかに DB2 10（`dsnsqm00`、`dsnapm00`）、DB2 11（`dsnsqn00`、`dsnapn00`）、Db2 12 の -00 版と -01 版です。保存したのは Db2 12 の最新版（-02）です。
+- `reference/micro-focus/` の全バージョンの Micro Focus のページでの `STDSQL`、`SQLCADE`、`SQLSTAT`：GUID-F3AFCCF2 とその英語版だけで、SQLCADE はどこにもありません。
+- BKDBDBDATAS003、BKDBDBDATAS004：SQLCODE や SQLSTATE の PICTURE については何もありません。
 
 <a id="mf-cobol-32j"></a>
 

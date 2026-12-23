@@ -2577,7 +2577,8 @@ Taken, with what they do here:
 - With `GEN-HV-FROM-GROUP` a group of groups after `INTO` of `FETCH` or a singleton `SELECT` is its elementary items, in their order; without it, and elsewhere, it is refused, as the precompiler gives COBES0103 (GUID-244188B3).
 - `GEN-SQLCA` gives the program the SQLCA that `EXEC SQL INCLUDE SQLCA` would, without the statement (GUID-F3AFCCF2; test `gen_sqlca_of_open_esql_guid_f3afccf2`):
   - its layout and values are those of the SQLCA data structure (HRDBRHESQL15), and its names can be qualified by the groups around them;
-  - refused where the program declares `SQLCA`, `SQLCODE` or `SQLSTATE` itself: the page has the SQLCA define `SQLCODE` and `SQLSTATE` also then, while more than one definition is the error COBES0003 (HRDBRHSQLE01), and no page tells which one the names then mean ([evidence](evidence.md#openesql-gen-sqlca));
+  - refused where the program declares `SQLCA` itself: more than one definition is the error COBES0003 (HRDBRHSQLE01), and STDSQL(YES), which the page calls equivalent, forbids it too (Db2 12 SQL Reference SC27-8859-02, "SQL standard language");
+  - refused, not yet implemented, where the program declares `SQLCODE` or `SQLSTATE` itself. The manuals tell what it does: those names are then the program's items, which receive the values of the SQLCA after each `EXEC SQL` statement, while the SQLCA keeps its own under other names (BKDBDBESQLS015; Db2 12 SQL Reference SC27-8859-02, "SQL standard language"; [evidence](evidence.md#openesql-gen-sqlca));
   - refused where the program declares any other name of that SQLCA (`SQLERRD`, `SQLWARN0`, `SQLEXT` and so on), or brings it with `EXEC SQL INCLUDE SQLCA`: the name is then declared twice, and no page tells which one it means;
   - refused in nested programs, which OpenESQL does not support (COBES0004);
   - not yet in Java, which refuses such a program.

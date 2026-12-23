@@ -2570,17 +2570,52 @@ What these options do is in [input.md](input.md#openesql). This is what was read
 
 <a id="openesql-gen-sqlca"></a>
 
-## OpenESQL: GEN-SQLCA (T0237, 2026-12-23)
+## OpenESQL: GEN-SQLCA (T0237, T0322, 2026-12-23)
 
-GEN-SQLCA gives a program without its own SQLCA, SQLCODE or SQLSTATE the SQLCA of `EXEC SQL INCLUDE SQLCA`; with one of them it stays refused. What it does is in [input.md](input.md#openesql).
+GEN-SQLCA gives a program without its own SQLCA, SQLCODE or SQLSTATE the SQLCA of `EXEC SQL INCLUDE SQLCA`. What it does is in [input.md](input.md#openesql). Where the program declares its own SQLCODE or SQLSTATE, the manuals together tell what happens (T0322): the generated SQLCA keeps those two fields under names the program cannot use, and after each `EXEC SQL` statement their values are copied into the program's items. Cobaltite still refuses that case until it is implemented.
 
 - GUID-F3AFCCF2 (Enterprise Developer 7.0 and 8.0 English, 3.0 to 11.0 Japanese; the same text in English as tlz1743705309072 of 9.0, rdc1743377755734 of 10.0 and yez1742952524397 of 11.0 and 12.0): "Generates an SQLCA equivalent to coding an EXEC SQL INCLUDE SQLCA statement". Its Comments: if the program defines SQLCODE (SQLSTATE), "the generated copybook defines SQLCODE and ensures that SQLCODE is updated"; if not, "the generated copybook defines them"; "equivalent to STDSQL(YES) on mainframe DB2 z/OS".
 - HRDBRHSQLE01 (Enterprise Developer 11.0 Japanese): COBES0003, "More than one definition exists of one or more of the following fields: SQLCA, SQLCODE, or SQLSTATE"; COBES0004, nested or multi-source programs are not supported.
 - HRDBRHESQL15 (Visual COBOL 11.0 Japanese): the layout of the SQLCA, 136 bytes, the same as the copybook which Cobaltite brings.
 - BKDBDBESQLS015 (Visual COBOL 11.0 Japanese): without `INCLUDE SQLCA` the compiler still allocates an SQLCA that the program cannot reach, and copies its SQLCODE and SQLSTATE into items of those names the program declares.
 - BKDBDBDATAS003 and BKDBDBDATAS004 (SQLCODE and SQLSTATE variables): nothing on GEN-SQLCA beyond the link to it.
-- Reading: the Comments describe the SQLCA defining SQLCODE and SQLSTATE next to the program's own, which is a second definition (COBES0003), and do not tell which one the names then mean. DB2's STDSQL(YES) is not in `reference/`, and searching the Micro Focus pages for STDSQL found only the GEN-SQLCA page. So that case, and an SQLCA of the program's own besides the generated one, are refused.
 - `EXEC SQL INCLUDE SQLCA` together with GEN-SQLCA, and any other name of the SQLCA (SQLERRD, SQLWARN0 ...) that the program declares: the page calls the added SQLCA "equivalent to coding an EXEC SQL INCLUDE SQLCA statement", so the SQLCA, or that name, is then declared twice (COBES0003 for the SQLCA), and no page tells which one the names mean. Refused (test `gen_sqlca_of_open_esql_guid_f3afccf2`).
+
+The program's own SQLCODE and SQLSTATE with GEN-SQLCA (T0322). The STDSQL(YES) that GUID-F3AFCCF2 calls equivalent is described in Db2 for z/OS, now in `reference/ibm/`:
+
+- Db2 12 for z/OS SQL Reference, SC27-8859-02 (2017), "SQL standard language" (db2z_sqlstandardlanguage), p. 334-335:
+  - "When STDSQL(YES) is specified, the Db2 precompiler or coprocessor automatically generates an SQLCA that includes the variable name SQLCADE instead of SQLCODE and SQLSTAT instead of SQLSTATE."
+  - "After each SQL statement executes, Db2 assigns status information to SQLCODE and SQLSTATE": "Db2 assigns the value in SQLCADE to SQLCODE", "Db2 assigns the value in SQLSTAT to SQLSTATE"; with neither declared, SQLCADE goes to SQLCODE.
+  - "SQLCODE should be defined as a fullword integer and SQLSTATE should be defined as a 5-byte character string. SQLCODE and SQLSTATE cannot be part of any structure."
+  - "An SQLCA must not be defined in your program, either by coding its definition manually or by using the INCLUDE SQLCA statement." An INCLUDE SQLCA is ignored with a warning; a hand-coded SQLCA, SQLCADE or SQLSTAT conflicts with the generated one at compile time.
+- Db2 12 for z/OS Application Programming and SQL Guide, SC27-8845-02 (2017):
+  - "Defining the SQL communications area, SQLSTATE, and SQLCODE in COBOL" (db2z_definesqlcommunicationcobol), p. 323-324: "For COBOL programs, when you specify STDSQL(YES), you must declare an SQLCODE variable. Db2 declares an SQLCA area for you in the WORKING-STORAGE SECTION." SQLCODE is declared "as PIC S9(9) BINARY, PIC S9(9) COMP-4, PIC S9(9) COMP-5, or PICTURE S9(9) COMP", SQLSTATE "as PICTURE X(5)"; "Do not declare an SQLSTATE variable as an element of a structure."
+  - p. 195: "If you specify the STDSQL(YES) precompiler option, these host variables receive the return codes, and you should not include an SQLCA in your program."
+  - Table 141 (db2z_descriptionprocessingoptions), p. 928: STDSQL(YES) "indicates that the precompiled SQL statements in the source program conform to certain rules of the SQL standard"; it implies NOFOR.
+- Db2 13 for z/OS on ibm.com/docs (SSEPEK_13.0.0, the same two topics), read only through a summarising fetch tool: the same rules. Not downloadable (403).
+- The copy into the program's items is as old as OpenESQL. Net Express 3.0 `dbesql.htm` (OpenESQL): "if you declare either of the data items sqlcode or sqlstate separately, the COBOL Compiler generates code to copy the corresponding fields in the SQLCA to the user-defined fields after each EXEC SQL statement". Server Express 4.0 SP2 `dbesql.htm` has the same sentence, and BKDBDBESQLS015 of Visual COBOL 11.0 the same in Japanese.
+- Net Express 3.0 `dbedb2.htm` (DB2 ECM): the same copy, "provided for ANSI compatibility".
+- Net Express 3.0 `dbesql.htm` and BKDBDBESQLS015 (注): SQLCA, SQLCODE and SQLSTATE need not be declared as host variables.
+
+Reading:
+
+- The name `SQLCODE` (`SQLSTATE`) means the program's item. The generated SQLCA holds its field under another name (SQLCADE, SQLSTAT in Db2), so there is no second definition (COBES0003).
+- After each `EXEC SQL` statement the item receives the value of the SQLCA's field: GUID-F3AFCCF2 "updated appropriately on every SQL statement", BKDBDBESQLS015 "各 EXEC SQL 文の実行後", Db2 "After each SQL statement executes".
+- The one of the two that the program does not declare is defined by the generated SQLCA ("If SQLCODE or SQLSTATE is not defined in the application, the generated copybook defines them"). Db2 then has no SQLSTATE at all; for OpenESQL the Micro Focus page wins.
+- The other fields (SQLERRD, SQLWARN0, SQLERRM ...) are those of the SQLCA, as with INCLUDE SQLCA: Db2 renames only SQLCODE and SQLSTATE.
+- Picture and usage: no Micro Focus page states them. The Db2 rules are what "equivalent" points to: SQLCODE `PIC S9(9)` with BINARY, COMP, COMP-4 or COMP-5; SQLSTATE `PIC X(5)`; neither inside a group. Any other declaration stays refused.
+- A DECLARE SECTION, which Db2 requires with STDSQL(YES), is not needed: Micro Focus says these items need not be host variables.
+- Still refused: a reference to SQLCADE or SQLSTAT (no Micro Focus page names the renamed fields); `EXEC SQL INCLUDE SQLCA` with GEN-SQLCA (Db2 ignores it with a warning, but no Micro Focus page says so, and COBES0003 names a second SQLCA an error); other SQLCA names declared by the program (neither manual speaks of them).
+- So implementing the copy is warranted, for SQLCODE and SQLSTATE at level 01 or 77 with the Db2 pictures above.
+
+Searched without result (2026-12-23):
+
+- ibm.com/docs, Db2 13 and 12 (`/docs/api/v1/content/SSEPEK_13.0.0/...`, `/docs/en/SSEPEK_13.0.0/pdf/db2z_13_apsgbook.pdf`, `db2z_13_sqlrefbook.pdf`, the topic URLs): 403 to curl, with and without browser headers.
+- web.archive.org (availability API and CDX for `db2z_sqlstandardlanguage`): "Temporarily Offline".
+- public.dhe.ibm.com `ps/products/db2/info/vr{11,12,13}/pdf/en_US/db2z_<v>_{apsgbook,sqlrefbook}.pdf`: 404.
+- publib.boulder.ibm.com `epubs/pdf/`: `dsnsqo00`, `dsnapo00`, `dsnsqq00`, `dsnapq00`, `dsnsqp03`, `dsnapp03` 404. Found there, besides the two kept: DB2 10 (`dsnsqm00`, `dsnapm00`), DB2 11 (`dsnsqn00`, `dsnapn00`) and Db2 12 editions -00 and -01; the latest Db2 12 editions (-02) were kept.
+- Micro Focus pages in `reference/micro-focus/` (all versions) for `STDSQL`, `SQLCADE` and `SQLSTAT`: only GUID-F3AFCCF2 and its English copies; SQLCADE nowhere.
+- BKDBDBDATAS003, BKDBDBDATAS004: nothing on pictures of SQLCODE or SQLSTATE.
 
 <a id="mf-cobol-32j"></a>
 
