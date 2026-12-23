@@ -13,7 +13,7 @@ CUR = [["2026-12-23 13:45:07", "0102AB", "1.5E+000", "1.0000000000000001E-001", 
 statement = "EXECUTE BEGIN OPEN :CUR FOR SELECT DATE ..."
 sqlcode = 0
 [sql.opens]
-CUR = [["23-DEC-2026", "Nan", "Inf", "-2.5E+000"]]
+CUR = [["23-DEC-2026", "Nan", "Inf", "-2.5E+000", { null = true }, { null = true }]]
 
 [[sql]]
 statement = "EXECUTE BEGIN OPEN :CUR FOR SELECT L FROM CBL_CVT_LR ..."
@@ -22,8 +22,8 @@ sqlcode = 0
 CUR = [["ABCD"]]
 
 [[sql]]
-statement = "SELECT TO_BINARY_FLOAT(1.5), TO_BINARY_DOUBLE(0.1) FROM DUAL"
-rows = [["1.5E+000", "1.0000000000000001E-001"]]
+statement = "SELECT TO_BINARY_FLOAT(1.5), TO_BINARY_DOUBLE(0.1), CAST(NULL AS BINARY_DOUBLE) FROM DUAL"
+rows = [["1.5E+000", "1.0000000000000001E-001", { null = true }]]
 
 [[sql]]
 statement = "SELECT TO_BINARY_FLOAT(-0.75) INTO :BF FROM DUAL"

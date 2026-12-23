@@ -1,0 +1,12 @@
+format = 1
+# What Oracle Database Free gave to picn-binary.cbl, as answers: it does the same with them.
+environment = { NLS_LANG = "JAPANESE_JAPAN.JA16SJIS", NLS_NCHAR = "AL16UTF16" }
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "SELECT TO_BINARY_FLOAT(1.5), CAST(NULL AS BINARY_DOUBLE) FROM DUAL"
+rows = [["1.5E+000", { null = true }]]
+
+[[sql]]
+statement = "SELECT TO_BINARY_DOUBLE(0.5) INTO :VTX FROM DUAL"
+rows = [["5.0E-001"]]

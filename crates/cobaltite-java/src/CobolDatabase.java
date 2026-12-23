@@ -2482,17 +2482,33 @@ final class CobolDatabase {
         if (of == null) {
             throw new IllegalStateException("internal error: the rows have no statement (CobolDatabase.convertedCell)");
         }
-        String text = national ? "SELECT CAST(:1 AS NVARCHAR2(2000)) FROM DUAL" : "SELECT CAST(:1 AS VARCHAR2(4000)) FROM DUAL";
-        try (PreparedStatement s = of.getConnection().prepareStatement(text)) {
-            oracle(s, "setOracleObject", new Class<?>[] {int.class, datumClass}, 1, datum);
-            try (ResultSet r = s.executeQuery()) {
-                if (!r.next()) {
-                    throw new IllegalStateException("internal error: SELECT ... FROM DUAL gave no row (CobolDatabase.convertedCell)");
-                }
-                String t = national ? r.getNString(1) : r.getString(1);
-                // CAST of a value which is not NULL is not NULL.
-                return CobolDescription.Cell.value(national ? CobolDescription.Value.text(t) : CobolDescription.Value.heldText(t));
+        PreparedStatement s = conversion(of.getConnection(), national);
+        oracle(s, "setOracleObject", new Class<?>[] {int.class, datumClass}, 1, datum);
+        try (ResultSet r = s.executeQuery()) {
+            if (!r.next()) {
+                throw new IllegalStateException("internal error: SELECT ... FROM DUAL gave no row (CobolDatabase.convertedCell)");
             }
+            String t = national ? r.getNString(1) : r.getString(1);
+            // CAST of a value which is not NULL is not NULL.
+            return CobolDescription.Cell.value(national ? CobolDescription.Value.text(t) : CobolDescription.Value.heldText(t));
+        }
+    }
+
+    /**
+     * The statements of `convertedCell` of each connection, prepared once: `SELECT CAST(:1 AS VARCHAR2(4000)) FROM DUAL`, and with
+     * NVARCHAR2(2000) for PIC N, the most characters which an NVARCHAR2 of SQL takes in AL16UTF16 (SQL Language Reference 23,
+     * "NVARCHAR2 Data Type"); the texts of a DATE, BINARY_FLOAT or BINARY_DOUBLE are far shorter. They end with their connection.
+     */
+    private static final Map<Connection, PreparedStatement[]> CONVERSIONS = new java.util.WeakHashMap<>();
+
+    private static PreparedStatement conversion(Connection c, boolean national) throws SQLException {
+        synchronized (CONVERSIONS) {
+            PreparedStatement[] two = CONVERSIONS.computeIfAbsent(c, k -> new PreparedStatement[2]);
+            int k = national ? 1 : 0;
+            if (two[k] == null || two[k].isClosed()) {
+                two[k] = c.prepareStatement(national ? "SELECT CAST(:1 AS NVARCHAR2(2000)) FROM DUAL" : "SELECT CAST(:1 AS VARCHAR2(4000)) FROM DUAL");
+            }
+            return two[k];
         }
     }
 

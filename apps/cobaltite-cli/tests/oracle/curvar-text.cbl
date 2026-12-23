@@ -41,6 +41,9 @@
        01 BD PIC X(24).
        01 DN PIC X(24).
        01 DN-IND PIC S9(4) COMP.
+       01 NB PIC X(24).
+       01 NB-IND PIC S9(4) COMP.
+       01 R-IND PIC S9(4) COMP.
        01 SHOWN-N PIC -(8)9.
        PROCEDURE DIVISION.
            EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
@@ -73,16 +76,22 @@
            EXEC SQL EXECUTE
              BEGIN
                OPEN :CUR FOR SELECT DATE '2026-12-23', BINARY_FLOAT_NAN,
-                 BINARY_DOUBLE_INFINITY, TO_BINARY_FLOAT(-2.5)
+                 BINARY_DOUBLE_INFINITY, TO_BINARY_FLOAT(-2.5),
+                 CAST(NULL AS BINARY_FLOAT), CAST(NULL AS RAW(2))
                  FROM DUAL;
              END;
            END-EXEC.
-           EXEC SQL FETCH :CUR INTO :D, :BF, :BD, :DN END-EXEC.
+           EXEC SQL FETCH :CUR INTO :D, :BF, :BD, :DN, :NB:NB-IND,
+             :R:R-IND END-EXEC.
            PERFORM SHOW-CODE.
            DISPLAY "D2  [" D "]"
            DISPLAY "BF2 [" BF "]"
            DISPLAY "BD2 [" BD "]"
            DISPLAY "BF3 [" DN "]"
+           MOVE NB-IND TO SHOWN-N.
+           DISPLAY "NB2" SHOWN-N.
+           MOVE R-IND TO SHOWN-N.
+           DISPLAY "NR2" SHOWN-N.
            EXEC SQL CLOSE :CUR END-EXEC.
       * LONG RAW, which oracle.rs defines as a LONG.
            EXEC SQL EXECUTE
@@ -108,13 +117,16 @@
            EXEC SQL DROP TABLE CBL_CVT_LR END-EXEC.
       * A cursor and SELECT INTO: the same texts.
            EXEC SQL DECLARE C1 CURSOR FOR
-             SELECT TO_BINARY_FLOAT(1.5), TO_BINARY_DOUBLE(0.1)
+             SELECT TO_BINARY_FLOAT(1.5), TO_BINARY_DOUBLE(0.1),
+             CAST(NULL AS BINARY_DOUBLE)
              FROM DUAL END-EXEC.
            EXEC SQL OPEN C1 END-EXEC.
-           EXEC SQL FETCH C1 INTO :BF, :BD END-EXEC.
+           EXEC SQL FETCH C1 INTO :BF, :BD, :NB:NB-IND END-EXEC.
            PERFORM SHOW-CODE.
            DISPLAY "BF4 [" BF "]"
            DISPLAY "BD4 [" BD "]"
+           MOVE NB-IND TO SHOWN-N.
+           DISPLAY "NB4" SHOWN-N.
            EXEC SQL CLOSE C1 END-EXEC.
            MOVE SPACES TO BF.
            EXEC SQL SELECT TO_BINARY_FLOAT(-0.75) INTO :BF FROM DUAL
