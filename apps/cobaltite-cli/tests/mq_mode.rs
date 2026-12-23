@@ -1,0 +1,292 @@
+//! IBM MQ: the mode "ibm-mq" of `[mq]` in the description of the input, with which `cobaltite run`
+//! passes `CALL 'MQCONN'` and the other calls of the MQI to a real queue manager through the C
+//! client of IBM MQ (docs/communication.md, "IBM MQ: the mode \"ibm-mq\"").
+//!
+//! The refusals run everywhere. The program against the queue manager needs the feature `mq` and
+//! the queue manager of tools/mq-qm.sh, and is ignored without them; tools/mq-test.sh runs it
+//! with `--features mq --include-ignored`. What the mode does with each argument is tested without
+//! a queue manager in crates/cobaltite-description/tests/mq.rs.
+
+mod native;
+
+use std::path::PathBuf;
+use std::process::{Command, Output, Stdio};
+
+struct Place(PathBuf);
+
+impl Place {
+    fn new(name: &str) -> Place {
+        let folder = std::env::temp_dir().join(format!("cobaltite-mq-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        Place(PathBuf::from(&*cobaltite_core::sources::canonical_name(&folder)))
+    }
+
+    fn write(&self, name: &str, text: &str) {
+        std::fs::write(self.0.join(name), text).unwrap();
+    }
+
+    fn command(&self, arguments: &[&str]) -> Command {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+        c.args(arguments).current_dir(&self.0).stdin(Stdio::null());
+        c
+    }
+}
+
+/// The exit status, what is displayed, and the messages.
+fn shown(out: Output) -> (i32, String, String) {
+    let text = |b: Vec<u8>| String::from_utf8(b).unwrap().replace("\r\n", "\n");
+    (out.status.code().unwrap_or(-1), text(out.stdout), text(out.stderr))
+}
+
+/// Lines of the format FIXED, from column 8.
+fn fixed(text: &str) -> String {
+    text.lines().map(|l| format!("       {l}\n")).inspect(|l| assert!(l.trim_end().len() <= 72, "{l}")).collect()
+}
+
+const MQ: &str = "format = 1\n[mq]\nmode = \"ibm-mq\"\n";
+
+const RUN: [&str; 5] = ["run", "--preprocess", "--dialect", "MF", "--input"];
+
+/// The calls which the mode knows are those of the graph export (`cobaltite_graph::mq::CALLS`,
+/// T0138), with the same page of IBM MQ 9.4.x and as many parameters, children of "Function
+/// calls" (IBM MQ 9.4 q101640_).
+#[test]
+fn mq_calls_are_those_of_the_graph_q101640_() {
+    for c in &cobaltite_graph::mq::CALLS {
+        let m = cobaltite_description::mq::call(c.name).unwrap_or_else(|| panic!("{}", c.name));
+        assert_eq!((m.page, m.parameters), (c.page, c.parameters.len()), "{}", c.name);
+    }
+}
+
+/// A CALL of the MQI which the mode refuses, here MQSUB, whose MQSD has no usable COBOL
+/// declaration (IBM MQ 9.4 q100010_), ends the run before it starts, with or without the C
+/// client: the DISPLAY before it is not executed. Another number of arguments than MQCMIT has on
+/// its page (IBM MQ 9.4 q101750_) as well.
+#[test]
+fn refused_calls_stop_the_run_before_it_starts_q100010_q101750_() {
+    let p = Place::new("refused");
+    p.write("in.toml", MQ);
+    let program = |call: &str| {
+        fixed(&format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. R.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 H PIC S9(9) BINARY.\n01 SD PIC X(400).\n\
+             01 CC PIC S9(9) BINARY.\n01 RC PIC S9(9) BINARY.\nPROCEDURE DIVISION.\n    DISPLAY 'BEFORE'\n    {call}\n    STOP RUN.\n"
+        ))
+    };
+    p.write("sub.cbl", &program("CALL 'MQSUB' USING H SD H H CC RC"));
+    p.write("cmit.cbl", &program("CALL 'MQCMIT' USING H CC"));
+    let (code, out, messages) = shown(p.command(&[&RUN[..], &["in.toml", "sub.cbl"]].concat()).output().unwrap());
+    assert!(code != 0 && out.is_empty(), "{code} {out} {messages}");
+    assert!(messages.contains("not supported: CALL 'MQSUB' in the mode \"ibm-mq\" (IBM MQ 9.4 q101930_)") && messages.contains("q100010_"), "{messages}");
+    let (code, out, messages) = shown(p.command(&[&RUN[..], &["in.toml", "cmit.cbl"]].concat()).output().unwrap());
+    assert!(code != 0 && out.is_empty(), "{code} {out} {messages}");
+    assert!(messages.contains("CALL 'MQCMIT' has 2 arguments, but IBM MQ 9.4 q101750_ gives it 3 parameters"), "{messages}");
+}
+
+const HELLO: &str = "IDENTIFICATION DIVISION.\nPROGRAM-ID. H.\nPROCEDURE DIVISION.\n    DISPLAY 'HELLO'\n    STOP RUN.\n";
+
+/// Without the feature mq, `[mq]` is refused before the program runs.
+#[cfg(not(all(feature = "mq", target_os = "linux")))]
+#[test]
+fn the_mode_needs_the_feature_mq() {
+    let p = Place::new("feature");
+    p.write("in.toml", MQ);
+    p.write("h.cbl", &fixed(HELLO));
+    let (code, out, messages) = shown(p.command(&[&RUN[..], &["in.toml", "h.cbl"]].concat()).output().unwrap());
+    assert!(code != 0 && out.is_empty(), "{code} {out} {messages}");
+    assert!(messages.contains("needs cobaltite built with the feature mq"), "{messages}");
+}
+
+/// With the feature mq, but without the C client where the dynamic linker looks, the run does not
+/// start.
+#[cfg(all(feature = "mq", target_os = "linux"))]
+#[test]
+fn the_mode_needs_the_c_client() {
+    let p = Place::new("client");
+    p.write("in.toml", MQ);
+    p.write("h.cbl", &fixed(HELLO));
+    let (code, out, messages) = shown(p.command(&[&RUN[..], &["in.toml", "h.cbl"]].concat()).env("LD_LIBRARY_PATH", &p.0).output().unwrap());
+    assert!(code != 0 && out.is_empty(), "{code} {out} {messages}");
+    assert!(messages.contains("needs the C client of IBM MQ, libmqic_r.so, which could not be loaded"), "{messages}");
+    let (_, _, messages) = shown(p.command(&[&RUN[..], &["in.toml", "h.cbl"]].concat()).env("COBALTITE_MQ_USER", "app").env_remove("COBALTITE_MQ_PASSWORD").output().unwrap());
+    assert!(messages.contains("takes COBALTITE_MQ_USER and COBALTITE_MQ_PASSWORD together"), "{messages}");
+}
+
+/// A compiled program refuses a description with `[mq]` and executes nothing: the mode is of
+/// `cobaltite run` only.
+#[test]
+fn compiled_programs_refuse_mq() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let p = Place::new("compiled");
+    p.write("in.toml", MQ);
+    p.write("h.cbl", &fixed(HELLO));
+    let compiled = p.command(&["compile"]).args(options).args(["h.cbl", "-o", "h"]).output().unwrap();
+    assert!(compiled.status.success(), "{}", String::from_utf8_lossy(&compiled.stderr));
+    let (code, out, messages) = shown(Command::new(p.0.join("h")).env("COBALTITE_INPUT", p.0.join("in.toml")).current_dir(&p.0).stdin(Stdio::null()).output().unwrap());
+    assert!(code != 0 && out.is_empty(), "{code} {out} {messages}");
+    assert!(messages.contains("not supported: [mq] in the description of the input of a compiled program"), "{messages}");
+}
+
+/// The program which tests/mq_mode.rs runs against the queue manager: MQCONN (IBM MQ 9.4
+/// q101760_), MQOPEN (q101870_), MQPUT (q101880_), MQGET (q101830_) with a wait and again with
+/// none, MQINQ (q101840_) of the current depth, MQCLOSE (q101740_) and MQDISC (q101800_), with the
+/// copybooks which come with Cobaltite. MQENC-NATIVE has no value in them (IBM MQ 9.4 q091390_
+/// gives none for Micro Focus COBOL on Linux), so the program sets MQMD-ENCODING itself.
+#[cfg(all(feature = "mq", target_os = "linux"))]
+const PUT_GET: &str = "IDENTIFICATION DIVISION.
+PROGRAM-ID. MQPG.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01  QM-NAME    PIC X(48) VALUE 'QMGR'.
+01  HCONN      PIC S9(9) BINARY.
+01  HOBJ       PIC S9(9) BINARY.
+01  OPTS       PIC S9(9) BINARY.
+01  CC         PIC S9(9) BINARY.
+01  RC         PIC S9(9) BINARY.
+01  BUFLEN     PIC S9(9) BINARY.
+01  DATALEN    PIC S9(9) BINARY.
+01  SELCOUNT   PIC S9(9) BINARY VALUE 1.
+01  SELS       PIC S9(9) BINARY VALUE 3.
+01  INTCOUNT   PIC S9(9) BINARY VALUE 1.
+01  INTS       PIC S9(9) BINARY.
+01  CHARLEN    PIC S9(9) BINARY VALUE 0.
+01  CHRS       PIC X(1).
+01  BUF        PIC X(40).
+01  SHOWN.
+    05 LBL     PIC X(6).
+    05 CC-E    PIC -9.
+    05 FILLER  PIC X VALUE SPACE.
+    05 RC-E    PIC 9(4).
+01  N-E        PIC -9(4).
+01  OD.
+    COPY CMQODV.
+01  MD.
+    COPY CMQMDV.
+01  PMO.
+    COPY CMQPMOV.
+01  GMO.
+    COPY CMQGMOV.
+01  MQC.
+    COPY CMQV.
+PROCEDURE DIVISION.
+    CALL 'MQCONN' USING QM-NAME HCONN CC RC
+    MOVE 'CONN' TO LBL PERFORM SHOW-CODES
+    MOVE 'CBL.MQPG.QUEUE' TO MQOD-OBJECTNAME
+    COMPUTE OPTS = MQOO-OUTPUT + MQOO-INPUT-AS-Q-DEF
+                 + MQOO-INQUIRE + MQOO-FAIL-IF-QUIESCING
+    CALL 'MQOPEN' USING HCONN OD OPTS HOBJ CC RC
+    MOVE 'OPEN' TO LBL PERFORM SHOW-CODES
+    MOVE 546 TO MQMD-ENCODING
+    MOVE MQFMT-STRING TO MQMD-FORMAT
+    MOVE 'HELLO FROM COBALTITE' TO BUF
+    MOVE 20 TO BUFLEN
+    COMPUTE MQPMO-OPTIONS = MQPMO-NO-SYNCPOINT + MQPMO-NEW-MSG-ID
+    CALL 'MQPUT' USING HCONN HOBJ MD PMO BUFLEN BUF CC RC
+    MOVE 'PUT' TO LBL PERFORM SHOW-CODES
+    CALL 'MQINQ' USING HCONN HOBJ SELCOUNT SELS INTCOUNT INTS
+                       CHARLEN CHRS CC RC
+    MOVE 'INQ' TO LBL PERFORM SHOW-CODES
+    MOVE INTS TO N-E DISPLAY 'DEPTH ' N-E
+    MOVE SPACES TO BUF
+    MOVE 0 TO MQMD-ENCODING
+    MOVE SPACES TO MQMD-FORMAT
+    COMPUTE MQGMO-OPTIONS = MQGMO-NO-SYNCPOINT + MQGMO-WAIT
+    MOVE 2000 TO MQGMO-WAITINTERVAL
+    MOVE 40 TO BUFLEN
+    CALL 'MQGET' USING HCONN HOBJ MD GMO BUFLEN BUF DATALEN CC RC
+    MOVE 'GET' TO LBL PERFORM SHOW-CODES
+    MOVE DATALEN TO N-E
+    DISPLAY 'DATA ' N-E ' ' BUF(1:DATALEN) '|' MQMD-FORMAT '|'
+    MOVE MQMD-ENCODING TO N-E DISPLAY 'ENCODING ' N-E
+    MOVE MQGMO-NO-WAIT TO MQGMO-OPTIONS
+    MOVE MQMI-NONE TO MQMD-MSGID
+    CALL 'MQGET' USING HCONN HOBJ MD GMO BUFLEN BUF DATALEN CC RC
+    MOVE 'GET' TO LBL PERFORM SHOW-CODES
+    CALL 'MQCLOSE' USING HCONN HOBJ MQCO-NONE CC RC
+    MOVE 'CLOSE' TO LBL PERFORM SHOW-CODES
+    CALL 'MQDISC' USING HCONN CC RC
+    MOVE 'DISC' TO LBL PERFORM SHOW-CODES
+    STOP RUN.
+SHOW-CODES.
+    MOVE CC TO CC-E MOVE RC TO RC-E DISPLAY SHOWN.
+";
+
+/// The queue manager of tools/mq-qm.sh: where it listens, for MQSERVER of the C client, and its
+/// name.
+#[cfg(all(feature = "mq", target_os = "linux"))]
+fn queue_manager() -> (String, String, PathBuf) {
+    let variable = |name: &str| std::env::var(name).unwrap_or_else(|_| panic!("{name} is set by tools/mq-qm.sh, see tools/mq-test.sh"));
+    // host(port)/channel/queue manager
+    let mq = variable("COBALTITE_MQ");
+    let parts: Vec<&str> = mq.split('/').collect();
+    assert_eq!(parts.len(), 3, "{mq}");
+    (format!("{}/TCP/{}", parts[1], parts[0]), parts[2].to_string(), PathBuf::from(variable("COBALTITE_MQ_REDIST")).join("lib64"))
+}
+
+/// The program above against the queue manager: a message put and got back through the C client,
+/// with the codes of each call, and MQRC_NO_MSG_AVAILABLE (2033) when the queue is empty.
+#[cfg(all(feature = "mq", target_os = "linux"))]
+#[test]
+#[ignore = "needs an IBM MQ queue manager: set COBALTITE_MQ, see tools/mq-test.sh"]
+fn put_and_get_against_the_queue_manager_q101760_q101880_q101830_() {
+    let (server, name, lib) = queue_manager();
+    let p = Place::new("put-get");
+    p.write("in.toml", MQ);
+    p.write("mqpg.cbl", &fixed(&PUT_GET.replace("'QMGR'", &format!("'{name}'"))));
+    let run = p.command(&[&RUN[..], &["in.toml", "mqpg.cbl"]].concat()).env("MQSERVER", &server).env("LD_LIBRARY_PATH", &lib).output().unwrap();
+    let (code, out, messages) = shown(run);
+    assert_eq!(code, 0, "{out}\n{messages}");
+    let expected = [
+        "CONN   0 0000",
+        "OPEN   0 0000",
+        "PUT    0 0000",
+        "INQ    0 0000",
+        "DEPTH  0001",
+        "GET    0 0000",
+        "DATA  0020 HELLO FROM COBALTITE|MQSTR   |",
+        "ENCODING  0546",
+        "GET    2 2033",
+        "CLOSE  0 0000",
+        "DISC   0 0000",
+    ];
+    assert_eq!(out.lines().collect::<Vec<_>>(), expected, "{messages}");
+}
+
+/// A message whose MQMD-ENCODING is MQENC-NATIVE of the copybooks of Cobaltite, which have no value
+/// for it (IBM MQ 9.4 q091390_), is not put: the run ends at the MQPUT with the page, after MQCONN
+/// and MQOPEN were made.
+#[cfg(all(feature = "mq", target_os = "linux"))]
+#[test]
+#[ignore = "needs an IBM MQ queue manager: set COBALTITE_MQ, see tools/mq-test.sh"]
+fn encoding_without_a_value_is_not_put_q091390_() {
+    let (server, name, lib) = queue_manager();
+    let p = Place::new("native");
+    p.write("in.toml", MQ);
+    let program = PUT_GET.replace("'QMGR'", &format!("'{name}'")).replace("    MOVE 546 TO MQMD-ENCODING\n", "    MOVE MQENC-NATIVE TO MQMD-ENCODING\n").replace("CBL.MQPG.QUEUE", "CBL.MQPN.QUEUE");
+    p.write("mqpg.cbl", &fixed(&program));
+    let run = p.command(&[&RUN[..], &["in.toml", "mqpg.cbl"]].concat()).env("MQSERVER", &server).env("LD_LIBRARY_PATH", &lib).output().unwrap();
+    let (code, out, messages) = shown(run);
+    assert!(code != 0, "{out}\n{messages}");
+    assert_eq!(out.lines().collect::<Vec<_>>(), ["CONN   0 0000", "OPEN   0 0000"], "{messages}");
+    assert!(messages.contains("is no encoding") && messages.contains("q091390_"), "{messages}");
+}
+
+/// Hconn is PIC S9(9) BINARY in the COBOL invocation of MQCONN (IBM MQ 9.4 q101760_): the MQI
+/// writes the 4 bytes of an MQLONG there. An item of another usage is refused before the call is
+/// made.
+#[cfg(all(feature = "mq", target_os = "linux"))]
+#[test]
+#[ignore = "needs an IBM MQ queue manager: set COBALTITE_MQ, see tools/mq-test.sh"]
+fn handle_of_another_usage_is_refused_q101760_() {
+    let (server, name, lib) = queue_manager();
+    let p = Place::new("display");
+    p.write("in.toml", MQ);
+    let program = PUT_GET.replace("'QMGR'", &format!("'{name}'")).replace("01  HCONN      PIC S9(9) BINARY.", "01  HCONN      PIC 9(9).");
+    p.write("mqpg.cbl", &fixed(&program));
+    let run = p.command(&[&RUN[..], &["in.toml", "mqpg.cbl"]].concat()).env("MQSERVER", &server).env("LD_LIBRARY_PATH", &lib).output().unwrap();
+    let (code, out, messages) = shown(run);
+    assert!(code != 0 && out.is_empty(), "{out}\n{messages}");
+    assert!(messages.contains("CALL 'MQCONN': HCONN is no binary item of 4 bytes, as an MQLONG is PIC S9(9) BINARY (IBM MQ 9.4 q101760_)"), "{messages}");
+}

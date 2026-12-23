@@ -6,3 +6,8 @@
 DEFINE QLOCAL(CBL.SETUP.QUEUE) REPLACE
 * The user app of the developer configuration may use the queues CBL.*, as it may DEV.*.
 SET AUTHREC PROFILE('CBL.**') OBJTYPE(QUEUE) PRINCIPAL('app') AUTHADD(BROWSE,GET,INQ,PUT,DSP)
+* tests/mq_mode.rs: the queues of its programs, empty at each start.
+DEFINE QLOCAL(CBL.MQPG.QUEUE) REPLACE
+CLEAR QLOCAL(CBL.MQPG.QUEUE)
+DEFINE QLOCAL(CBL.MQPN.QUEUE) REPLACE
+CLEAR QLOCAL(CBL.MQPN.QUEUE)

@@ -180,7 +180,7 @@ Lines are ended before or after the text as `ADVANCING` says, and by one line be
 <a id="ibm-mq-against-a-real-queue-manager"></a>
 ## IBM MQ against a real queue manager
 
-Cobaltite's own MQI, when it is written, is checked against a real IBM MQ queue manager, as the PL/SQL interpreter is checked against Oracle Database Free. The mode `"ibm-mq"` passes the calls to the queue manager, and tests run the same programs both ways and compare. The queue manager is IBM MQ Advanced for Developers in a container on the build machine on EC2. The setup is built and tested since 2026-12-22 ([what is built](#ibm-mq-what-is-built)); the mode `"ibm-mq"` and Cobaltite's own MQI are not.
+Cobaltite's own MQI, when it is written, is checked against a real IBM MQ queue manager, as the PL/SQL interpreter is checked against Oracle Database Free. The mode `"ibm-mq"` passes the calls to the queue manager, and tests run the same programs both ways and compare. The queue manager is IBM MQ Advanced for Developers in a container on the build machine on EC2. The setup is built and tested since 2026-12-22 ([what is built](#ibm-mq-what-is-built)), and the mode `"ibm-mq"` since 2026-12-23 ([the mode](#ibm-mq-the-mode-ibm-mq)); Cobaltite's own MQI is not built yet.
 
 - A modern broker (RabbitMQ, Kafka, Artemis) may later be a transport, never the source of what MQ does.
 - The IBM MQ manuals stay the specification. A difference from the queue manager is a defect of Cobaltite, not a rule taken from it.
@@ -244,7 +244,77 @@ What is built, tested by `apps/cobaltite-cli/tests/mq_queue_manager.rs`:
 
 Not built yet, in this order:
 
-- The client in Rust (feature `mq`): `MQCONNX` with the user and the password, `MQOPEN`, `MQPUT`, `MQGET`, `MQCLOSE` and `MQDISC` through the C client, each with the page ID of the IBM MQ 9.4 manual. The pages of MQCNO, MQCSP, MQMD, MQPMO and MQGMO are not yet read.
-- The mode `"ibm-mq"` of `cobaltite run` for `CALL 'MQ…'`. It needs the byte order of binary items against `MQENC_NATIVE`, which is open ([precompilers.md](precompilers.md#subsystems-the-product-decides-not-the-dialect)).
-- Native compilation doing the same or refusing it; the Java translation refusing first.
+- Native compilation doing the same. Today a compiled program refuses a description with `[mq]` and executes nothing.
+- The Java translation refusing first. Today the reader of descriptions of the Java runtime refuses `[mq]` as a key it does not know.
 - The mode `"mock"` from a description, and tests which run the same programs both ways.
+
+<a id="ibm-mq-the-mode-ibm-mq"></a>
+## IBM MQ: the mode "ibm-mq"
+
+With `[mq] mode = "ibm-mq"` in the description of the input, `cobaltite run` passes `CALL 'MQCONN'` and eleven other calls of the MQI to a real queue manager through the C client of IBM MQ. What the pages of the IBM MQ 9.4.x reference do not settle is refused, naming the page, and the call is not made.
+
+```toml
+format = 1
+[mq]
+mode = "ibm-mq"
+```
+
+- It needs `cobaltite` built with the feature `mq`, on Linux, and the C client `libmqic_r.so` where the dynamic linker finds it (for the redistributable client of `tools/mq-qm.sh`, `LD_LIBRARY_PATH` set to its `lib64`). Without them the run does not start.
+- Where the client connects is the client's own configuration (`MQSERVER`, a channel definition table), which Cobaltite does not read.
+- The user and the password, when the channel asks for them, come from `COBALTITE_MQ_USER` and `COBALTITE_MQ_PASSWORD`, both or neither. They go to MQCONNX in an MQCSP of version 1, as C declares it on IBM MQ 9.4 q095610_.
+- A description with `[mq]` but no `mode`, another mode or another key is refused when it is read.
+- A program compiled to native code refuses a description with `[mq]`.
+
+Tested by `crates/cobaltite-description/tests/mq.rs`, with a client which stands for the C client, and by `apps/cobaltite-cli/tests/mq_mode.rs` against the queue manager of `tools/mq-qm.sh` (`tools/mq-test.sh` runs both with the feature `mq`). Measured on EC2 on 2026-12-23 with the C client 9.4.5.1: a message put and got back, and MQRC_NO_MSG_AVAILABLE (2033) from the empty queue.
+
+### The calls
+
+| Call | Page (IBM MQ 9.4) | In the mode "ibm-mq" |
+| --- | --- | --- |
+| MQCONN | q101760_ | made, against the queue manager |
+| MQCONNX | q101770_ | made with an MQCNO of version 1; checked without a queue manager |
+| MQDISC | q101800_ | made, against the queue manager |
+| MQOPEN | q101870_ | made with an MQOD of version 1, against the queue manager |
+| MQCLOSE | q101740_ | made, against the queue manager |
+| MQPUT | q101880_ | made, against the queue manager |
+| MQPUT1 | q101890_ | made; checked without a queue manager |
+| MQGET | q101830_ | made, against the queue manager |
+| MQINQ | q101840_ | made, against the queue manager |
+| MQSET | q101900_ | made; checked without a queue manager |
+| MQCMIT, MQBACK | q101750_, q101690_ | made; checked without a queue manager |
+| MQBEGIN | q101700_ | refused: not made yet |
+| MQBUFMH, MQCRTMH, MQMHBUF, MQDLTMH, MQDLTMP, MQINQMP, MQSETMP | q101710_, q101780_, q101860_, q101810_, q101820_, q101850_, q101910_ | refused: message handles are not made |
+| MQCB | q101720_ | refused: a callback would call a program of the run from the C client; MQCB_FUNCTION (q101730_) is not read |
+| MQSUB | q101930_ | refused: the COBOL declaration of MQSD (q100010_) cannot be used |
+| MQCTL, MQSTAT, MQSUBRQ | q101790_, q101920_, q101940_ | refused: their option structures are not read |
+
+A refused call, or a call with another number of arguments than its page gives, ends the run before it starts when the program names it with a literal.
+
+### The arguments
+
+Integers which are parameters (Hconn, Hobj, Options, BufferLength, CompCode, Reason, …) are MQLONG, `PIC S9(9) BINARY` in the COBOL declarations of the pages. The MQI reads and writes their 4 bytes, so the mode does the same.
+
+- An argument for one of them must be a binary item of 4 bytes; another is refused before the call is made, the outputs too.
+- A handle may be larger than the picture: the C client gave `2113929222` as Hconn, which the picture S9(9) does not hold. It is kept as the 4 bytes, as the MQI writes it.
+
+A structure is the bytes of the argument as the COBOL declaration on its page places them. Only versions whose fields are all characters and integers are taken: there the C declaration has the same fields at the same offsets ([evidence.md](evidence.md#ibm-mq-structures)).
+
+| Structure | Versions taken | Refused |
+| --- | --- | --- |
+| MQMD (q097390_) | 1 (324 bytes) and 2 (364) | others |
+| MQOD (q098100_) | 1 (168 bytes) | 2 and later: pointers |
+| MQPMO (q098650_) | 1 (128 bytes) | 2 and later: pointers and message handles |
+| MQGMO (q096710_, q096715_) | 1 to 4 (72, 80, 100, 112 bytes) | a MsgHandle which is not MQHM_NONE |
+| MQCNO (q095410_) | 1 (StrucId, Version, Options) | 2 to 5: pointers, and the MQCSP of SecurityParmsPtr has no COBOL declaration past Reserved2 (q095610_, q095615_); 6 to 8: no PIC on the page |
+
+- `PIC X(n)` fields are passed as they are; `PIC S9(9) BINARY` and `PIC S9(18) BINARY` fields are read as BINARY is held, most significant byte first, and given to the C client as MQLONG and MQINT64 of the machine. After the call the program gets them back the same way.
+- A version which is no BINARY of the program, such as one in the order of an Intel machine, is no version taken, and is refused.
+- MQGET puts only the bytes of the message into Buffer, at most BufferLength; the rest of Buffer stays as it was. A BufferLength longer than Buffer is refused.
+- MQINQ and MQSET take arrays of `PIC S9(9) BINARY`; a count larger than the array is refused.
+
+### Encoding
+
+The mode does not set or convert MQMD-ENCODING: the queue manager gets what the program put there. An MQPUT or MQPUT1 whose Encoding is not made of one constant of each kind is refused (q103990_, q091390_).
+
+- IBM MQ 9.4 q091390_ gives MQENC_NATIVE 17 for Micro Focus COBOL on Windows and no value for Micro Focus COBOL on Linux or AIX. So the copybooks which come with Cobaltite give MQENC-NATIVE no value.
+- A program which moves it into MQMD-ENCODING moves the bytes the item has without a value, which are no encoding: the MQPUT is refused, after MQCONN and MQOPEN were made.

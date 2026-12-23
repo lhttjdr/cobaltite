@@ -82,6 +82,11 @@ pub(crate) fn read(has_arguments: bool, encoding: Option<&str>) -> (Option<Descr
         if has_arguments {
             wrong("With COBALTITE_INPUT the arguments are in that file, so the program cannot be given any.");
         }
+        // The calls of the MQI are made by `cobaltite run` only (communication.md, "IBM MQ: the
+        // mode \"ibm-mq\""); a compiled program would take them for calls of programs.
+        if description.mq.is_some() {
+            wrong("not supported: [mq] in the description of the input of a compiled program; the mode \"ibm-mq\" is of cobaltite run only, nothing was executed.");
+        }
         let (calls, answers) = (Calls::new(&description), vec![0; description.sql.len()]);
         let taken = Taken::new(&description);
         let dli = cobaltite_description::dli::exec::Counts::new(&description);

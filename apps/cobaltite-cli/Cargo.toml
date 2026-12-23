@@ -40,6 +40,9 @@ sha2 = "0.10"
 # Pro*COBOL with a real Oracle Database (`[database]` of the description of the input); the
 # tests of `tests/oracle.rs` need it, see `tools/oracle-test.sh`.
 oracle = ["cobaltite-interp/oracle"]
+# IBM MQ with a real queue manager (`[mq] mode = "ibm-mq"` of the description of the input); the
+# tests of `tests/mq_mode.rs` against one need it, see `tools/mq-test.sh`.
+mq = ["cobaltite-interp/mq"]
 
 [dev-dependencies]
 # For tests/oracle.rs, which makes the tables of the sample programs of the guide in the database.

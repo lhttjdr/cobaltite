@@ -20,3 +20,6 @@ oracle = { version = "0.6", optional = true }
 [features]
 # Pro*COBOL with a real Oracle Database: `[database]` in the description of the input.
 oracle = ["dep:oracle"]
+# IBM MQ with a real queue manager: the mode "ibm-mq" of `[mq]` in the description of the input,
+# through the C client of IBM MQ, loaded at run time (Linux).
+mq = []

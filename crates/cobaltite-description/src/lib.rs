@@ -12,6 +12,7 @@ mod clock;
 pub mod dli;
 pub mod given;
 pub mod markup;
+pub mod mq;
 pub mod screens;
 pub mod sql;
 
@@ -83,6 +84,8 @@ pub struct Description {
     pub not_found: Option<i32>,
     /// The database which executes the SQL statements, in place of `sql` and `other-sql`.
     pub database: Option<Database>,
+    /// What executes the calls of the MQI of IBM MQ, `[mq]` (communication.md, "IBM MQ: the mode \"ibm-mq\"").
+    pub mq: Option<mq::Mq>,
     /// Its text and the folder of its paths, from which `cics` is read again in the encoding of the program: see
     /// [`Description::with_cics_in`].
     source: Rc<str>,
@@ -640,6 +643,7 @@ impl Description {
             not_found: None,
             bfiles: Vec::new(),
             database: None,
+            mq: None,
             source: Rc::from(text),
             folder: folder.to_path_buf(),
         };
@@ -955,6 +959,7 @@ impl Description {
                 }
                 self.database = Some(Database { version, connect, plsql, session: session.map(|(s, _)| s) });
             }
+            "mq" => self.mq = Some(mq::Mq::read(table(key, item)?)?),
             "not-found" => {
                 let code = integer(key, item)?;
                 self.not_found = Some(code);

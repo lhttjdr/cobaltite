@@ -17,6 +17,7 @@ mod files;
 mod sorting;
 mod functions;
 mod markup;
+mod mq;
 mod objects;
 mod outside;
 mod pointers;
@@ -226,7 +227,7 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     let declared = None;
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
     let forgetting = programs.iter().map(undefined::forgetting).collect();
-    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default() };
+    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), mq: None, documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default() };
     m.set_switches(switches);
     // [MF] A run starts with the system exception handler of the class library.
     cobaltite_runtime::objects::set_own_system_handler(false);
@@ -237,6 +238,13 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
         p => p.at(0, &Position::default()),
     })?;
     m.prepare_dli().map_err(|p| match p {
+        Problem::Text(text) => Failure::Input(text),
+        p => p.at(0, &Position::default()),
+    })?;
+    if let Some((program, position, text)) = m.described.as_ref().and_then(|d| d.description.mq.as_ref()).and_then(|_| mq::refused_call(programs)) {
+        return Err(Failure::Program { program, position, text });
+    }
+    m.prepare_mq().map_err(|p| match p {
         Problem::Text(text) => Failure::Input(text),
         p => p.at(0, &Position::default()),
     })?;
@@ -401,6 +409,8 @@ struct Machine<'a> {
     addresses: RefCell<pointers::Addresses>,
     cics: cics::Session<'a>,
     dli: crate::description::dli::exec::Session,
+    /// The C client of IBM MQ, for the mode "ibm-mq" of `[mq]`.
+    mq: Option<Box<dyn crate::description::mq::Client>>,
     /// Those of XML PARSE, the last one started at the end.
     documents: Vec<markup::Reading>,
     mcs: Option<&'a mut dyn cobaltite_mcs::Control>,
@@ -854,6 +864,9 @@ impl<'a> Machine<'a> {
                     return Ok(then);
                 }
                 if self.call_oracle(&name, arguments)? {
+                    return Ok(then);
+                }
+                if self.call_mq(&name, arguments)? {
                     return Ok(then);
                 }
                 if self.described.is_some() && self.call_described(&name, arguments, returning)? {
