@@ -1,0 +1,2 @@
+      * DECIMAL-POINT IS COMMA, for dialects.rs (T0341).
+       SPECIAL-NAMES. DECIMAL-POINT IS COMMA.

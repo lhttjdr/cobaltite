@@ -10,6 +10,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::rc::Rc;
 
+use crate::decimal_comma::{DecimalComma, DecimalPoint};
 use crate::data::{same_opt, Data, DataKey, DialectMark, DialectUse, Mark, NodeName, Position, Tag, Tags, TokenRef};
 use crate::grammar::{Gid, Grammars, Node, Opt, Visibility, P};
 pub use crate::kept::Kept;
@@ -478,6 +479,12 @@ pub struct Parse<'g> {
     names: Option<Rc<Names>>,
     /// See [`Parse::with_statements`].
     statements: Rc<BTreeSet<Rc<str>>>,
+    /// See [`Parse::with_decimal_comma`]; `None` where the source was not read for it.
+    decimal_comma: Option<Rc<DecimalComma>>,
+    /// The whole source, as the first of [`Parse::with_names`], [`Parse::with_statements`] and
+    /// [`Parse::with_decimal_comma`] read it, for the others: each reading is kept as an `Items`
+    /// which holds it, and reading that again would keep the source twice (0.7 MB for 3,000 lines).
+    read: Option<Rc<Vec<Data>>>,
     /// Where the parse got to if nothing was matched at all.
     nowhere: Position,
     /// What this parse makes of the names and marks of the grammar: `Rc`s of its own, so that
@@ -591,6 +598,8 @@ impl<'g> Parse<'g> {
             keeper: None,
             names: None,
             statements: Rc::default(),
+            decimal_comma: None,
+            read: None,
             nowhere: Position::zero(),
         }
     }
@@ -614,10 +623,8 @@ impl<'g> Parse<'g> {
     /// as keywords. `find` is given the whole source, which this reads. To be
     /// called before anything gets parsed.
     pub fn with_names(mut self, find: impl FnOnce(&[Data]) -> Option<Names>) -> Self {
-        let items = self.read_all();
+        let items = self.read_source();
         self.names = find(&items).map(Rc::new);
-        let source = std::mem::replace(&mut self.source, Box::new(NullSource::default()));
-        self.source = Box::new(Items::new(Rc::new(items), source));
         self
     }
 
@@ -625,27 +632,53 @@ impl<'g> Parse<'g> {
     /// texts. `find` is given the whole source, which this reads. To be called before
     /// anything gets parsed. A rule asks for them with [`Parse::at_defined_statement`].
     pub fn with_statements(mut self, find: impl FnOnce(&[Data]) -> BTreeSet<Rc<str>>) -> Self {
-        let items = self.read_all();
+        let items = self.read_source();
         self.statements = Rc::new(find(&items));
-        let source = std::mem::replace(&mut self.source, Box::new(NullSource::default()));
-        self.source = Box::new(Items::new(Rc::new(items), source));
         self
     }
 
-    /// Both of [`Parse::with_names`] and [`Parse::with_statements`], from one reading of the source:
-    /// each reading was kept as an `Items` which holds it, so both together kept the source twice
-    /// (0.7 MB for 3,000 lines).
+    /// Both of [`Parse::with_names`] and [`Parse::with_statements`], from one reading of the source.
     pub fn with_names_and_statements(
-        mut self,
+        self,
         find_names: impl FnOnce(&[Data]) -> Option<Names>,
         find_statements: impl FnOnce(&[Data]) -> BTreeSet<Rc<str>>,
     ) -> Self {
-        let items = self.read_all();
-        self.names = find_names(&items).map(Rc::new);
-        self.statements = Rc::new(find_statements(&items));
-        let source = std::mem::replace(&mut self.source, Box::new(NullSource::default()));
-        self.source = Box::new(Items::new(Rc::new(items), source));
+        self.with_names(find_names).with_statements(find_statements)
+    }
+
+    /// Where `DECIMAL-POINT IS COMMA` is in force. `find` is given the whole source, which this
+    /// reads. To be called before anything gets parsed. A rule asks for it with
+    /// [`Parse::decimal_point_is_comma`]; without this it is known nowhere.
+    pub fn with_decimal_comma(mut self, find: impl FnOnce(&[Data]) -> DecimalComma) -> Self {
+        let items = self.read_source();
+        self.decimal_comma = Some(Rc::new(find(&items)));
         self
+    }
+
+    /// Whether the comma is the decimal point of the next token, which this does not skip; `None`
+    /// if that is not known (see [`Parse::with_decimal_comma`]).
+    pub fn decimal_point_is_comma(&mut self) -> Option<bool> {
+        let dpc = self.decimal_comma.clone()?;
+        self.bookmark();
+        let next = self.forward();
+        self.rewind();
+        match next.as_ref().and_then(Data::as_token).map_or(DecimalPoint::Period, |t| dpc.of(t)) {
+            DecimalPoint::Comma => Some(true),
+            DecimalPoint::Period => Some(false),
+            DecimalPoint::Unknown => None,
+        }
+    }
+
+    /// The whole source, which the first call reads and puts back.
+    fn read_source(&mut self) -> Rc<Vec<Data>> {
+        if let Some(items) = &self.read {
+            return items.clone();
+        }
+        let items = Rc::new(self.read_all());
+        let source = std::mem::replace(&mut self.source, Box::new(NullSource::default()));
+        self.source = Box::new(Items::new(items.clone(), source));
+        self.read = Some(items.clone());
+        items
     }
 
     /// Whether the next word is one of those given to [`Parse::with_statements`].
@@ -674,6 +707,8 @@ impl<'g> Parse<'g> {
     /// before anything gets parsed, but after [`Parse::with_names`] and
     /// [`Parse::with_statements`]; reads the whole source.
     pub fn keeping(mut self, before: Option<Kept>) -> Self {
+        // This reading takes the place of the one before.
+        self.read = None;
         let items = self.read_all();
         if items.iter().any(Data::is_marker) {
             // The parser does not count these, so it does not know where it is.
@@ -686,10 +721,12 @@ impl<'g> Parse<'g> {
             (Some(a), Some(b)) => a.is_same(b),
             _ => false,
         };
-        let is_same = |k: &Kept| is_same(k) && k.statements == self.statements;
+        let programs = |d: &Option<Rc<DecimalComma>>| d.as_ref().map(|d| d.programs().to_vec());
+        let is_same = |k: &Kept| is_same(k) && k.statements == self.statements && programs(&k.decimal_comma) == programs(&self.decimal_comma);
         let mut kept = before.filter(is_same).unwrap_or_default().moved_to(items.clone());
         kept.names = self.names.clone();
         kept.statements = self.statements.clone();
+        kept.decimal_comma = self.decimal_comma.clone();
         let items = Rc::new(items);
         self.source = Box::new(Items::new(items.clone(), source));
         self.keeper = Some(Keeper { kept, items, repeated, stack: Rc::from([]) });

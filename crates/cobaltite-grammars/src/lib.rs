@@ -17,6 +17,7 @@
 //! | `directives` | `DirectivesGrammar`         | `Directives.kg`                               |
 
 pub mod base;
+pub mod decimal_comma;
 pub mod dialects;
 pub mod notes;
 pub mod open_esql;

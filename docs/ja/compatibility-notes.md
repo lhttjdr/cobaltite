@@ -1402,6 +1402,17 @@ DECIMAL-POINT IS COMMA のもとでは、指数の後のカンマと数字は浮
 - `1,5E+3.5` は `GC` では受け付ける（cobc 3.2 が受け付ける）。ほかの方言では拒否する：終止符の後に空白がない（HRLHLHCLANU904）。
 - テスト：`a_floating_point_literal_with_a_decimal_comma_ends_at_a_separator`、`MF`、`IBM`、`FUJITSU`、`GC` について。
 
+DECIMAL-POINT IS COMMA は各プログラムの数字定数の小数点を決める（T0341）。構文解析は解析の前に各プログラムのこの句を読む：句があれば `1,5` と `,5` は定数で `1.5` は定数ではなく、句がなければ `1,2` は 2 つの定数である。
+
+- この句は数字定数の中でカンマと終止符の働きを入れ替える：Micro Focus Special-Names 段落（HRLHLHPDF205）、ISO/IEC 1989:2002 12.2.6 一般規則 14（p. 205）、IBM Enterprise COBOL 6.4 Language Reference（p. 131）。
+- 定数は小数点で始まってもよい（ISO/IEC 1989:2002 8.3.1.2.2.1 規則 3）。よって句があれば `,5` と `-,5` は定数である。句がないときの `.5` と同じである。
+- この句は、そのプログラムが含むプログラムにも適用される（HRLHLHPDF205；ISO/IEC 1989:2002 12.2.3 一般規則 1）。`END PROGRAM` の後の次のプログラムには適用されない。
+- 浮動小数点数字定数も同じ小数点を使う：句があれば `1,5E+0`、なければ `1.5E+0`。
+- 小数点がカンマの定数の直後のカンマと数字はその定数の続きなので、`1,5,3` は定数ではない（HRLHLHCLANU904/905）。`GC` は受け付ける。cobc 3.2 は 1,5 と ,3 を加える。
+- 制限：構文解析が句を知り得ないところでは、以前と同じくどちらの小数点も受け付け、どちらも検査しない。単独で解析する登録集原文（複写するプログラムに句があるかどうか分からない）と、展開していない登録集原文を構成節で複写するプログラム（前処理なしの解析）がこれにあたる。テスト：`the_decimal_point_of_a_copybook_by_itself_is_not_known`、`the_decimal_point_from_a_copybook`。
+- 文法では添字は整数なので、句があっても `E(1,2)` は 2 つの添字である。Micro Focus の既定値 `NODPC-IN-SUBSCRIPT` と同じである（HRCDRHCDIRCG）。`DPC-IN-SUBSCRIPT` のときは、プログラムを下げる時にその添字を拒否する。
+- テスト：`crates/cobaltite-parser/tests/dialects.rs` の `the_decimal_point_is_the_one_of_the_program`、`the_decimal_point_of_a_contained_program`、`the_decimal_point_from_a_copybook`、`the_decimal_point_of_a_copybook_by_itself_is_not_known`。
+
 cobc 3.2、2026-12-23 に `-std=default`、`mf`、`ibm`、`cobol85`、`acu` で実測（結果はすべて同じ）：
 
 | テキスト | cobc 3.2 |
@@ -1419,12 +1430,18 @@ cobc 3.2、2026-12-23 に `-std=default`、`mf`、`ibm`、`cobol85`、`acu` で�
 | `DISPLAY 'A'-'B'`（AB）；`DISPLAY 'A'-1` | 受け付ける；拒否：「only literals with the same category can be concatenated」 |
 | `COMPUTE A = 1,5E+3,5`（DECIMAL-POINT IS COMMA） | 拒否：無効な浮動小数点数字定数 |
 | `COMPUTE A = 1,5E+3`、`1,5E+3.5`（DECIMAL-POINT IS COMMA） | 受け付ける |
-| `ADD 1,2 TO A`、DECIMAL-POINT IS COMMA なし | 受け付ける：1 と 2 を加える。カンマは分離符 |
-| `ADD 1,2 TO A`；`ADD 1.5 TO A`、DECIMAL-POINT IS COMMA あり | 受け付ける：1.2；拒否：「unexpected .」 |
+| `ADD 1,2 TO A`、`ADD ,5 TO A`、`ADD 1.5,3 TO A`、DECIMAL-POINT IS COMMA なし | 受け付ける：3.00、5.00、4.50。カンマは分離符 |
+| `ADD 1,5E+0 TO A`、DECIMAL-POINT IS COMMA なし | 拒否 |
+| `ADD 1,5 TO A`、`ADD ,5`、`ADD -,5`、`ADD +,5`、`ADD 1 ,5`、`ADD 1, 5`、`ADD 1,5E+0`、DECIMAL-POINT IS COMMA あり | 受け付ける：1,50、0,50、-0,50、0,50、1,50、6,00、1,50 |
+| `ADD 1,5,3 TO A`、DECIMAL-POINT IS COMMA あり | 受け付ける：1,5 と ,3 を加える（1,80） |
+| `ADD 1.5 TO A`、`ADD 1,5.3`、`ADD 1.5E+0`、DECIMAL-POINT IS COMMA あり | 拒否：「unexpected .」 |
+| DECIMAL-POINT IS COMMA のあるプログラムが含むプログラムの `ADD 1,5 TO A`；その `END PROGRAM` の後の次のプログラム | 1,50；6.00 |
 
 まだ検査していないもの：
 
-- 文法は DECIMAL-POINT IS COMMA を知らないので、`1,2` は常に小数である。cobc 3.2 はこの句がなければ 2 つの定数と読む。句があるとき `1.5` は拒否しない。構文解析は先に各プログラムのこの句を知る必要がある（[todo](../todo.md#separators-of-literals)）。
+- 定数の直後で数字の前にあるカンマ（DECIMAL-POINT IS COMMA なしの `ADD 1,2 TO A` など）は報告しない。カンマは後に空白があるときだけ分離符である（HRLHLHCLANU904）が、Micro Focus は `NODPC-IN-SUBSCRIPT` で `E(1,2)` を 2 つの添字とする（HRCDRHCDIRCG）ので、どこに書けるかはマニュアルを別に読む必要がある（[todo](../todo.md#separators-of-literals)）。
+- DECIMAL-POINT IS COMMA があるとき、`E(1,2)` はすべての方言で 2 つの添字である。cobc 3.2 は 1,2 が整数でないので拒否する。
+- COPY、REPLACE、コンパイラ指令の中の定数はどちらの小数点も受け付けるが、この句はそれらには適用されない（ISO/IEC 1989:2002 12.2.6 一般規則 14 の注）。
 - cobc 3.2 は終了引用符の直後の負号を連結演算子と読む（`'A'-'B'` は `AB`）が、文法にはこの演算子がない。`GC` は `DISPLAY 'A'-1` を 2 つの定数として受け付けるが、cobc は拒否する。
 - cobc 3.2 は `E(C+1)` を 2 つの添字と読む（「'E' requires one subscript」）が、文法は相対添字とする。
 - 名前の直後の 2 項演算子（`C+C`、`C+ 2`）は報告しない。Micro Focus もほかのベンダーも演算子の前にも空白を求めている。

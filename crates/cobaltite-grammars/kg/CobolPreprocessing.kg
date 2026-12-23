@@ -357,10 +357,17 @@ end
 # -----------------------------------------------------------------------------
 # Decimals
 #
-# Whether we're working on a decimal is something which can only be decided at
-# parsing time. But it does require some lexer info.
-#
-# TODO Allow ",2"; which is still tricky.
+# The decimal point is a period, or a comma where DECIMAL-POINT IS COMMA is in force (T0341): the
+# clause exchanges the functions of comma and period in numeric literals ([MF] Special-Names paragraph
+# HRLHLHPDF205; ISO/IEC 1989:2002 12.2.6, general rule 14 (p. 205); [IBM] Enterprise COBOL 6.4
+# Language Reference, DECIMAL-POINT IS COMMA clause (p. 131)). So with it 1.5 is no literal, as cobc
+# 3.2 refuses it, and without it 1,2 is two, as cobc adds 1 and 2 in ADD 1,2 TO A (measured
+# 2026-12-23). The decimal point may come first (ISO/IEC 1989:2002 8.3.1.2.2.1, rule 3, p. 76): ,5
+# is a literal with the clause, as cobc takes ADD ,5 TO A and ADD -,5 TO A there, and adds 5
+# without it. The clause applies to the programs contained in its own (crate::decimal_comma). A
+# limit: where the parse does not know whether it is in force, commaIsDecimalPoint and
+# periodIsDecimalPoint both fail, and either point is taken, as before: a copybook parsed
+# by itself, or a program whose configuration section copies a copybook which was not expanded.
 def decimal =
     ( ('+' | '-') ++ unsigned_decimal
     | unsigned_decimal
@@ -369,14 +376,21 @@ def decimal =
     # adds 1.5 and -2 in ADD 1.5-2 TO A, and 1.5 and -.5 in ADD 1.5-.5 TO A (T0321, measured
     # 2026-12-23: A is then -0.5 and 1.0), but takes neither 1-2, which is a word, nor 1.5-A.
     (++ ( %only(GC) %at ('-' ++ ['.'] ++ (@NUMBER _))
-        | separated
+        # With the clause, a comma and digits go on with the literal, as a period and digits do
+        # without it, so 1,5,3 is one character-string and no literal (HRLHLHCLANU904/905). cobc 3.2
+        # adds 1,5 and ,3 in ADD 1,5,3 TO A (A is 1,80; T0341, measured 2026-12-23).
+        | %only(GC) %at (commaIsDecimalPoint ',' ++ (@NUMBER _))
+        | %not (commaIsDecimalPoint ',' ++ (@NUMBER _)) separated
         )
     )
 end
 
 private def unsigned_decimal =
-    ( uintgr ++ ( (',' | '.') uintgr )
-    | '.' ++ uintgr
+    ( uintgr ++ ( (%not periodIsDecimalPoint ',') uintgr
+                | (%not commaIsDecimalPoint '.') uintgr
+                )
+    | %not commaIsDecimalPoint '.' ++ uintgr
+    | commaIsDecimalPoint ',' ++ uintgr
     )
 end
 

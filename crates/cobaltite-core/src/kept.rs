@@ -20,6 +20,7 @@ use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use crate::data::{Data, TokenRef};
+use crate::decimal_comma::DecimalComma;
 use crate::grammar::P;
 use crate::names::Names;
 use crate::sources::{Source, Unseen};
@@ -75,6 +76,8 @@ pub struct Kept {
     pub(crate) names: Option<Rc<Names>>,
     /// See [`Parse::with_statements`](crate::parse::Parse::with_statements).
     pub(crate) statements: Rc<BTreeSet<Rc<str>>>,
+    /// See [`Parse::with_decimal_comma`](crate::parse::Parse::with_decimal_comma).
+    pub(crate) decimal_comma: Option<Rc<DecimalComma>>,
 }
 
 impl Kept {
@@ -117,7 +120,7 @@ impl Kept {
                 units.entry((place, p)).or_default().push(unit);
             }
         }
-        Kept { items, units, reused: 0, names: self.names, statements: self.statements }
+        Kept { items, units, reused: 0, names: self.names, statements: self.statements, decimal_comma: self.decimal_comma }
     }
 }
 

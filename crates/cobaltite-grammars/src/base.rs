@@ -214,6 +214,10 @@ pub fn define_cobol_preprocessing_base(b: &mut GrammarsBuilder, g: Gid, words: &
             next.is_some_and(|d| !parse.grammars.is_program_text(g, &d) || parse.grammars.behavior(g).can_be_skipped(&d, Some(parse)))
         }),
     );
+    // Whether DECIMAL-POINT IS COMMA is in force at what comes next, or is known not to be
+    // (crate::decimal_comma); neither where it is not known, as in a copybook parsed by itself.
+    b.rule(g, "commaIsDecimalPoint", "commaIsDecimalPoint", Visibility::Private, true, native("commaIsDecimalPoint", |parse, _g| parse.decimal_point_is_comma() == Some(true)));
+    b.rule(g, "periodIsDecimalPoint", "periodIsDecimalPoint", Visibility::Private, true, native("periodIsDecimalPoint", |parse, _g| parse.decimal_point_is_comma() == Some(false)));
 }
 
 // ---------------------------------------------------------------------------

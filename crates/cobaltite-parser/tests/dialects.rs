@@ -698,6 +698,167 @@ fn a_floating_point_literal_with_a_decimal_comma_ends_at_a_separator() {
     }
 }
 
+/// A program with DECIMAL-POINT IS COMMA, or none, and then the statements given, in free format.
+fn decimal_comma_program(clause: bool, statements: &str) -> String {
+    let clause = if clause { "SPECIAL-NAMES. DECIMAL-POINT IS COMMA.\n" } else { "" };
+    format!(
+        "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. CONFIGURATION SECTION.\n{clause}\
+         DATA DIVISION. WORKING-STORAGE SECTION.\n01 A PIC S9(4)V99.\n01 T.\n 05 E PIC 9 OCCURS 9.\n\
+         PROCEDURE DIVISION.\nMAIN.\n{statements}\n"
+    )
+}
+
+/// The numeric literals of the procedure divisions of a parse, as text.
+fn numeric_literals(r: &ParseResults) -> Vec<String> {
+    fn walk(tree: &Rc<Tree>, found: &mut Vec<String>, procedure: bool) {
+        if procedure && matches!(tree.name(), Some("integerLiteral" | "decimal" | "floatingPoint")) {
+            found.push(tree.tokens().iter().map(|t| t.text().to_string()).collect());
+            return;
+        }
+        let procedure = procedure || tree.name() == Some("procedureDivision");
+        tree.children().iter().for_each(|c| walk(c, found, procedure));
+    }
+    let mut found = Vec::new();
+    walk(r.tree.as_ref().unwrap(), &mut found, false);
+    found
+}
+
+/// T0341: DECIMAL-POINT IS COMMA exchanges the functions of comma and period in numeric literals, so
+/// the parser reads the clause of each program before it parses (cobaltite_grammars::decimal_comma).
+/// - [MF] Special-Names paragraph, HRLHLHPDF205 (Enterprise Developer 2.1 to 11.0); ISO/IEC
+///   1989:2002 12.2.6, general rule 14 (p. 205); [IBM] Enterprise COBOL 6.4 Language Reference,
+///   DECIMAL-POINT IS COMMA clause (p. 131). A literal may start with its decimal point (ISO/IEC
+///   1989:2002 8.3.1.2.2.1, rule 3, p. 76).
+/// - [GnuCOBOL] cobc 3.2 (measured 2026-12-23, `-std=default`, `mf`, `ibm`): with the clause it takes
+///   `ADD 1,5 TO A` (1,50), `ADD ,5` (0,50), `ADD -,5`, `ADD +,5`, `ADD 1 ,5` (1,50), `ADD 1, 5` (6,00),
+///   `ADD 1,5E+0`, and adds 1,5 and ,3 in `ADD 1,5,3` (1,80); it refuses `ADD 1.5`, `ADD 1,5.3` and
+///   `ADD 1.5E+0`. Without it, `ADD 1,2` adds 1 and 2 (3.00), `ADD ,5` adds 5, `ADD 1.5,3` adds 4.50,
+///   and `ADD 1,5E+0` is refused.
+/// - A comma and digits right after a literal with a decimal comma go on with it (HRLHLHCLANU904/905),
+///   so `1,5,3` is no literal; only `GC` takes it.
+#[test]
+fn the_decimal_point_is_the_one_of_the_program() {
+    let comma = |statements: &str| decimal_comma_program(true, statements);
+    let period = |statements: &str| decimal_comma_program(false, statements);
+    for dialect in ["MF", "IBM", "FUJITSU", "ISO", "GC"] {
+        for statements in ["ADD 1,5 TO A.", "ADD ,5 TO A.", "ADD -,5 TO A.", "ADD +,5 TO A.", "ADD 1 ,5 TO A.", "ADD 1, 5 TO A.", "COMPUTE A = 1,5 * 2."] {
+            assert!(!complains(&comma(statements), dialect), "{dialect}: {statements}");
+        }
+        for statements in ["ADD 1.5 TO A.", "ADD 1,5.3 TO A.", "COMPUTE A = 1.5 * 2.", "MOVE .5 TO A."] {
+            assert!(complains(&comma(statements), dialect), "{dialect}: {statements}");
+        }
+        for statements in ["ADD 1.5 TO A.", "MOVE .5 TO A.", "ADD 1,2 TO A.", "ADD 1, 2 TO A."] {
+            assert!(!complains(&period(statements), dialect), "{dialect}: {statements}");
+        }
+        assert!(complains(&period("COMPUTE A = 1,5 * 2."), dialect), "{dialect}: COMPUTE A = 1,5 * 2");
+    }
+    for dialect in ["MF", "IBM", "FUJITSU", "GC"] {
+        assert!(!complains(&comma("COMPUTE A = 1,5E+0."), dialect), "{dialect}: 1,5E+0");
+        assert!(complains(&comma("COMPUTE A = 1.5E+0."), dialect), "{dialect}: 1.5E+0");
+        assert!(!complains(&period("COMPUTE A = 1.5E+0."), dialect), "{dialect}: 1.5E+0");
+        assert!(complains(&period("COMPUTE A = 1,5E+0."), dialect), "{dialect}: 1,5E+0");
+    }
+    // What the literals are.
+    let literals = |source: String| numeric_literals(&parse(&source, "GC"));
+    assert_eq!(literals(comma("ADD 1,5 TO A.")), ["1,5"]);
+    assert_eq!(literals(comma("ADD ,5 TO A.")), [",5"]);
+    assert_eq!(literals(comma("ADD -,5 TO A.")), ["-,5"]);
+    assert_eq!(literals(comma("ADD 1 ,5 TO A.")), ["1", ",5"]);
+    assert_eq!(literals(comma("ADD 1, 5 TO A.")), ["1", "5"]);
+    assert_eq!(literals(comma("ADD 1,5,3 TO A.")), ["1,5", ",3"]);
+    assert_eq!(literals(period("ADD 1,2 TO A.")), ["1", "2"]);
+    assert_eq!(literals(period("ADD ,5 TO A.")), ["5"]);
+    assert_eq!(literals(period("ADD 1.5,3 TO A.")), ["1.5", "3"]);
+    assert!(!complains(&comma("ADD 1,5,3 TO A."), "GC"));
+    for dialect in ["MF", "IBM", "FUJITSU", "ISO"] {
+        assert!(complains(&comma("ADD 1,5,3 TO A."), dialect), "{dialect}: 1,5,3");
+    }
+    // [MF] With NODPC-IN-SUBSCRIPT, the default, the clause is off in subscripts (HRCDRHCDIRCG of
+    // Visual COBOL 11.0), so E(1,2) has two; cobaltite_ir refuses it with DPC-IN-SUBSCRIPT.
+    assert_eq!(literals(comma("MOVE 1 TO E(1,2).")), ["1", "1", "2"]);
+}
+
+/// T0341: the clause applies to the programs contained in its own, and not to the next one after
+/// its end marker ([MF] HRLHLHPDF205: "All clauses specified in the Special-Names paragraph for a
+/// source element also apply to source elements contained within that source element"; ISO/IEC
+/// 1989:2002 12.2.3, general rule 1, p. 191, and 10.2, p. 171). cobc 3.2 adds 1,50 with `ADD 1,5
+/// TO A` in a contained program, and 6.00 in the next one after `END PROGRAM` (measured 2026-12-23).
+#[test]
+fn the_decimal_point_of_a_contained_program() {
+    let source = |end_first: bool, statements: &str| {
+        let (inner_end, outer_end) = if end_first { ("END PROGRAM P.\n", "") } else { ("", "END PROGRAM P.\n") };
+        format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. CONFIGURATION SECTION.\n\
+             SPECIAL-NAMES. DECIMAL-POINT IS COMMA.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 B PIC 9V9 VALUE 1,5.\n\
+             PROCEDURE DIVISION.\nMAIN.\nCALL 'Q'.\n{inner_end}\
+             IDENTIFICATION DIVISION. PROGRAM-ID. Q.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 A PIC S9(4)V99.\n\
+             PROCEDURE DIVISION.\nMAIN.\n{statements}\nEND PROGRAM Q.\n{outer_end}"
+        )
+    };
+    for dialect in ["MF", "IBM", "ISO"] {
+        // Contained.
+        assert!(!complains(&source(false, "ADD 1,5 TO A."), dialect), "{dialect}");
+        assert!(complains(&source(false, "ADD 1.5 TO A."), dialect), "{dialect}");
+        // The next one.
+        assert!(!complains(&source(true, "ADD 1.5 TO A."), dialect), "{dialect}");
+        assert!(complains(&source(true, "COMPUTE A = 1,5 * 2."), dialect), "{dialect}");
+    }
+    let literals = |source: String| numeric_literals(&parse(&source, "MF"));
+    assert_eq!(literals(source(false, "ADD 1,5 TO A.")), ["1,5"]);
+    assert_eq!(literals(source(true, "ADD 1,5 TO A.")), ["1", "5"]);
+}
+
+/// T0341, a limit: a copybook parsed by itself does not tell whether the program which copies it has
+/// DECIMAL-POINT IS COMMA (HRLHLHPDF205), so its decimal point is not known and either is taken, as
+/// before: `1,5` and `1.5` are each one decimal there. Documented in Note 23.
+#[test]
+fn the_decimal_point_of_a_copybook_by_itself_is_not_known() {
+    let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+    let r = CobolParser::new(config).unwrap().parse_text(Some(std::path::Path::new("PARA.CPY")), "ADD 1,5 TO A.\nADD 1.5 TO A.\n");
+    assert!(r.valid, "{:?}", r.errors);
+    fn walk(tree: &Rc<Tree>, found: &mut Vec<String>) {
+        if matches!(tree.name(), Some("integerLiteral" | "decimal" | "floatingPoint")) {
+            found.push(tree.tokens().iter().map(|t| t.text().to_string()).collect());
+            return;
+        }
+        tree.children().iter().for_each(|c| walk(c, found));
+    }
+    let mut found = Vec::new();
+    walk(r.tree.as_ref().unwrap(), &mut found);
+    assert_eq!(found, ["1,5", "1.5"]);
+}
+
+/// T0341: the clause in a copybook counts where the copybook is expanded. Where it is not (no
+/// preprocessing), the decimal point of the program is not known, and either is taken, as before: a
+/// limit, documented in Note 23.
+#[test]
+fn the_decimal_point_from_a_copybook() {
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/copybooks");
+    let source = |statements: &str| {
+        format!(
+            "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       ENVIRONMENT DIVISION.\n\
+             \x20      CONFIGURATION SECTION.\n       COPY DPC.\n       DATA DIVISION.\n\
+             \x20      WORKING-STORAGE SECTION.\n       01 A PIC S9(4)V99.\n       PROCEDURE DIVISION.\n\
+             \x20          {statements}\n"
+        )
+    };
+    let parse = |preprocessing: bool, statements: &str| {
+        let strict = Some(Dialect::from_name("IBM").unwrap());
+        let config = ParserConfig { preprocessing, copybook_paths: vec![folder.clone()], strict, dialect: strict, ..Default::default() };
+        CobolParser::new(config).unwrap().parse_string(&source(statements))
+    };
+    let r = parse(true, "ADD 1,5 TO A.");
+    assert!(r.valid && r.errors.is_empty() && r.warnings.is_empty(), "{:?} {:?}", r.errors, r.warnings);
+    assert_eq!(r.preprocessing_problems, Vec::<String>::new());
+    assert_eq!(numeric_literals(&r), ["1,5"]);
+    assert!(!parse(true, "ADD 1.5 TO A.").valid);
+    for statements in ["ADD 1,5 TO A.", "ADD 1.5 TO A."] {
+        let r = parse(false, statements);
+        assert!(r.valid, "{statements}: {:?}", r.errors);
+        assert_eq!(numeric_literals(&r), [&statements[4..7]]);
+    }
+}
+
 /// T0321: a sign with digits right after it is no binary operator, as a binary operator has a space
 /// after it; `+2` in `C +2` is a literal, and two operands are no expression.
 /// - [MF] Arithmetic Operators HRLHLPDF603S001; ISO/IEC 1989:2002 8.7.1 (p. 120); [IBM] Enterprise
@@ -6596,3 +6757,4 @@ fn other_precompilers_in_open_esql() {
         assert_eq!(at(true, "", &format!("EXEC SQL DECLARE C1 CURSOR FOR {queries} END-EXEC.")), Vec::<String>::new(), "{queries}");
     }
 }
+
