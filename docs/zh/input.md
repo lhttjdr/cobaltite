@@ -1001,10 +1001,11 @@ Cobaltite 像 OCI 为 Pro\*COBOL 所做的那样，以 NLS_LANG 的字符集连�
 - 从其字符转换回来后字节不同的码位，也原样到达数据库：NEC 第 13 区的 X'8790'（U+2252，X'81E0' 也是它）、X'ED40'（U+7E8A，X'FA5C' 也是它），以及不是字符的字节。宿主变量的值和 LOB WRITE 的片段以数据项的字节发送；LOB WRITE 发送 AMOUNT 个字符的字节（10.2，13-17）。在 Cobaltite 内部，语句的文本和取回的内容仍用私用平面 15 和 16 中代表这些字节的字符（sql/nls.rs 的 `decode_exact`）。测试：`lob_write_from_a_varchar_in_the_bytes_of_nls_lang_4_33`（cobaltite-interp tests/sql/cases.rs）和 `the_bytes_of_the_first_characters_13_17`（sql/nls.rs）。
 - 静态语句的文本，以及 OPEN 所打开游标的查询，对于源程序编码中有多个码位的字符，按源程序所用的码位发送（`Sql::codes`）。读取器记录每个这种字符的码位（T0276），降级时保留与字符集给出的码位不同的那些：NEC 第 13 区的 X'8790' 以 X'8790' 到达数据库，X'81E0' 照原样。
   - 测试：`static_text_with_the_codes_of_the_source_guid_372a5104`（cobaltite-interp tests/sql/cases.rs，Java 也用应答运行），以及使用 Oracle Database Free 的 `static_text_with_the_codes_of_the_source_guid_372a5104`（cobaltite-cli tests/oracle.rs：INSERT、SELECT 和 OPEN 的查询，日志中为 X'8790'；直接连接数据库运行，也在数据库旁使用解释器运行）。
-- 数据库的字符集与 NLS_LANG 相同时拒绝：源程序中码位未知的语句。即不是从源程序编码的文件读入的文本（如编辑器给出的）、不是该编码字符的字节，以及同一语句中一个字符的两个码位（X'8790' 和 X'81E0'），只有这样的数据库才会把它们区分开。消息中写出该字符及其码位。
+- 数据库的字符集与 NLS_LANG 相同时拒绝：源程序中码位未知的语句。即不是从源程序编码的文件读入的文本（如编辑器给出的），以及同一语句中一个字符的两个码位（X'8790' 和 X'81E0'，或 X'ED40' 和 X'FA5C'），只有这样的数据库才会把它们区分开；其他情况下这样的字符按字符发送，与动态 SQL 的文本相同。消息中写出该字符及其码位。
   - Pro\*COBOL 以源程序的字节发送文本，这样的数据库会原样保存。Cobaltite 只有字符：在 Shift_JIS 中 ≒（U+2252）是 JIS X 0208 的 X'81E0' 或 NEC 第 13 区的 X'8790'，纊（U+7E8A）是 X'ED40' 或 X'FA5C'。
   - 字符集不同时照常执行，因为数据库把两个码位都转换成同一个字符；使用描述文件的应答时也照常执行，应答针对的是字符。
-  - 测试：`statement_text_with_two_codes_guid_372a5104`（cobaltite-interp tests/sql/cases.rs，Java 也运行）。
+  - 测试：`statement_text_with_two_codes_guid_372a5104`（cobaltite-interp tests/sql/cases.rs，Java 也运行），以及使用 Oracle Database Free 的 tests/oracle-refused/twocodes2.cbl（同一语句中有 X'8790' 和 X'81E0'，两端都是 AL32UTF8；`run`、编译后和 Java）。
+- 无论在哪里执行都拒绝：静态语句的文本或 OPEN 发送的查询中不是源程序编码字符的字节，与动态 SQL 的文本相同。测试：`statement_text_with_two_codes_guid_372a5104`。
 - 有数据库时拒绝：源程序的码位在 NLS_LANG 的字符集中不是该字符的码位，例如 Shift_JIS 源程序的 X'8790' 而 NLS_LANG 为 AL32UTF8，Pro\*COBOL 会以该字符集发送这些字节。测试：使用 Oracle Database Free 的 tests/oracle-refused/twocodes.cbl（`run` 和编译后；Java 见下）。
 - 宿主变量中的动态 SQL 文本（PREPARE、EXECUTE IMMEDIATE）以宿主变量的字节发往数据库。Cobaltite 把它读作字符，并对字符集中有多个码位的字符记下文本所用的码位；文本按这些码位发送。
   - NEC 第 13 区的 X'8790' 以 X'8790' 到达数据库，而不是 X'81E0'。测试用的 AL32UTF8 数据库把它转换为 U+2252，取回时是 X'81E0'。
@@ -1012,7 +1013,7 @@ Cobaltite 像 OCI 为 Pro\*COBOL 所做的那样，以 NLS_LANG 的字符集连�
   - 拒绝：不是该字符集字符的字节（单独的 X'85'），以及在 NLS_LANG 的字符集中不是该字符码位的码位。
   - 同一文本中一个字符的两个码位（X'8790' 和 X'81E0'）只在数据库字符集与 NLS_LANG 相同时拒绝，因为那样的数据库会把它们区分开。其他情况下数据库把两者都转换成同一个字符，描述文件的应答也针对字符，所以发送字符。
   - 描述文件的应答针对字符。PL/SQL 解释器拿到的是字符：含有这种码位的文本，在数据库字符集不同时执行，在数据库字符集与 NLS_LANG 相同时拒绝，因为那样的数据库会原样保存字节。
-  - 尚未支持：Java 不保留码位。连接数据库时，它拒绝源程序含有这种码位的静态语句（"not supported in Java"），而不是发送字符集给出的码位；动态文本中的两个码位它不拒绝。`CALL "SQLGLS"` 给出的文本用的是字符集给各字符的码位。
+  - 尚未支持：Java 不保留码位。连接数据库时，它拒绝源程序含有这种码位的静态语句，以及含有与字符集给该字符的码位不同的码位的动态 SQL 文本（"not supported in Java"），而不是发送字符集给出的码位。测试：`dynamic_text_with_other_codes_refused_in_java_guid_372a5104`（cobaltite-cli tests/oracle.rs）。`CALL "SQLGLS"` 给出的文本用的是字符集给各字符的码位。
   - 测试：`statement_texts_with_their_codes_guid_372a5104`（sql/nls.rs，也遍历 JA16SJIS、JA16EUC 及其 TILDE 字符集的每个码位）；`dynamic_text_with_its_codes_guid_372a5104` 和 `dynamic_text_with_its_codes_by_the_interpreter_guid_372a5104`（cobaltite-interp tests/sql/cases.rs）；使用 Oracle Database Free 的 `dynamic_text_with_its_codes_guid_372a5104`（cobaltite-cli tests/oracle.rs，直接连接数据库运行，也在数据库旁使用解释器运行）。
 - 拒绝：`PIC N` 宿主变量中有 NLS_LANG 字符集没有的字符，因为它以该字符集发送，而 Pro\*COBOL 以 NLS_NCHAR 的字符集发送（4-33）；数据库中不是 NLS_LANG 字符的字节放入 `PIC N` 宿主变量；NCHAR 数据中、NLS_LANG 为 JA16SJIS 或 JA16EUC 时描述文件的应答中、以及数据库不传送字节时错误消息中的私用平面 15 和 16 的字符，因为它会被当作字节；不是 ASCII 的用户名或口令。
 - ODPI-C 的语句缓存关闭。同一文本一次带 LOB 定位符、一次不带地准备时，会拿到另一次的语句，服务器回答 ORA-03106（在 Oracle Database Free 23.26.4 上实测）。

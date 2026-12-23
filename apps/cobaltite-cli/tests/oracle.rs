@@ -451,7 +451,7 @@ fn refused_one(name: &str, work: &Path, options: &[String]) -> Vec<String> {
 
 /// The programs of `tests/oracle-refused` which are refused in Java as well, through JDBC, as the
 /// Java runtime has the same rule (`CobolSql.java`).
-const REFUSED_ALSO_IN_JAVA: &[&str] = &["twocodes"];
+const REFUSED_ALSO_IN_JAVA: &[&str] = &["twocodes", "twocodes2"];
 
 /// The program translated to Java and run with the database: what it did, or why it did not run.
 fn refused_in_java_one(name: &str, source: &Path, args: &[String], database: &Path, work: &Path) -> Result<Output, String> {
@@ -1000,5 +1000,61 @@ fn static_text_with_the_codes_of_the_source_guid_372a5104() {
             assert!(log.contains(bytes), "{how}: {bytes} not in {log}");
         }
     }
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// Java keeps no codes of the characters of a text of dynamic SQL yet (T0271 S4a), so with a
+/// database it refuses one which has a code other than the one the character set of NLS_LANG gives
+/// its character, here X'8790' of the NEC row 13 for U+2252, rather than send X'81E0' (T0279 R3):
+/// Pro*COBOL sends the bytes (Pro*COBOL Programmer's Guide 12.2, 4-33; GUID-372A5104), as `run`
+/// does.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn dynamic_text_with_other_codes_refused_in_java_guid_372a5104() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-jdyncodes-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let program = work.join("jdyncodes.cbl");
+    let data = [
+        "01 SQLCA.",
+        "   05 SQLCAID PIC X(8).",
+        "   05 SQLCABC PIC S9(9) COMP-5.",
+        "   05 SQLCODE PIC S9(9) COMP-5.",
+        "   05 SQLERRM.",
+        "      49 SQLERRML PIC S9(4) COMP-5.",
+        "      49 SQLERRMC PIC X(70).",
+        "   05 SQLERRP PIC X(8).",
+        "   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.",
+        "   05 SQLWARN PIC X(8).",
+        "   05 SQLEXT PIC X(8).",
+        "01 USR PIC X(10) VALUE \"COBALTITE\".",
+        "01 PWD PIC X(10) VALUE \"COBALTITE\".",
+        "01 STMT PIC X(80).",
+        "01 SHOWN PIC -(8)9.",
+    ];
+    let procedure = [
+        "EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+        "MOVE SPACES TO STMT.",
+        "STRING \"DECLARE A VARCHAR2(8) := '\" X'8790'",
+        "  \"'; BEGIN NULL; END;\" DELIMITED BY SIZE INTO STMT.",
+        "EXEC SQL EXECUTE IMMEDIATE :STMT END-EXEC.",
+        "MOVE SQLCODE TO SHOWN. DISPLAY \"DONE \" SHOWN.",
+        "EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+        "STOP RUN.",
+    ];
+    let source = format!(
+        "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. JDYNCODE.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n{}\n       PROCEDURE DIVISION.\n{}\n",
+        data.map(|l| format!("       {l}")).join("\n"),
+        procedure.map(|l| format!("           {l}")).join("\n")
+    );
+    assert!(source.lines().all(|l| l.len() <= 72), "{source}");
+    fs::write(&program, source).unwrap();
+    let input = work.join("database.toml");
+    fs::write(&input, format!("format = 1\nenvironment = {{ NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }}\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    let ran = cobaltite().args(["run", "--dialect", "ibm", "--sql", "oracle", "--input"]).arg(&input).arg(&program).current_dir(&work).output().unwrap();
+    assert_eq!(shown(&ran), format!("exit Some(0)\n--- out\nDONE {:>9}\n--- errors\n", 0));
+    let java = refused_in_java_one("jdyncodes", &program, &[], &input, &work).unwrap_or_else(|why| panic!("{why}"));
+    let why = "not supported in Java: STMT has the code X'8790' of the character";
+    assert!(!java.status.success() && String::from_utf8_lossy(&java.stderr).contains(why), "{}", shown(&java));
     let _ = fs::remove_dir_all(&work);
 }

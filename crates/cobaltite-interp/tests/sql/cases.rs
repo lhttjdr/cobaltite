@@ -5401,9 +5401,12 @@ fn literals_in_the_encoding_of_the_source() {
 /// character set of NLS_LANG keeps as they are (Database Globalization Support Guide 19, "Should the
 /// NLS_LANG Setting Match the Database Character Set?", GUID-372A5104); Cobaltite has its
 /// characters. Of a character which more than one code of Shift_JIS is, X'8790' (NEC row 13) and
-/// X'81E0' (JIS X 0208) for U+2252, X'ED40' and X'FA5C' for U+7E8A, the bytes are not known, so
-/// such a statement is refused there when it is executed (`oracle-refused/twocodes` of
-/// cobaltite-cli). Without a database the answers are for its characters, which it is executed with.
+/// X'81E0' (JIS X 0208) for U+2252, X'ED40' and X'FA5C' for U+7E8A, the bytes are not known in a
+/// text not read from a file, as here, so such a statement is refused there when it is executed
+/// (read from a file, with both codes in one statement: `oracle-refused/twocodes2` of
+/// cobaltite-cli; with one, `static_text_with_the_codes_of_the_source_guid_372a5104`). Without a
+/// database the answers are for its characters, which it is executed with. Bytes which are no
+/// character are refused everywhere (T0279 D4).
 #[test]
 fn statement_text_with_two_codes_guid_372a5104() {
     use cobaltite_ir::Operation;
@@ -5426,10 +5429,15 @@ fn statement_text_with_two_codes_guid_372a5104() {
     // OPEN sends the query of DECLARE.
     let open = not_known(&format!("SQL{{DECLARE C CURSOR FOR SELECT A FROM T WHERE A = '{nec}'}}. SQL{{OPEN C}}."), true);
     assert!(open.contains(&("OPEN C".into(), why(&nec, "X'81E0' and X'8790'", "the query of C"))), "{open:?}");
-    // Bytes which are no character of Shift_JIS.
+    // Bytes which are no character of Shift_JIS are refused wherever it is executed, as in a text
+    // of dynamic SQL (T0279 D4), also in DECLARE and the query which OPEN sends.
     let broken = sjis(b"A\x82");
-    let bad = Some("its text has bytes which are no character of Shift_JIS, the encoding in which the source is read".to_string());
-    assert_eq!(not_known(&format!("SQL{{{}}}.", insert(&broken)), true), [(insert(&broken), bad)]);
+    let bad = "has bytes which are no character of Shift_JIS, the encoding in which the source is read, which Pro*COBOL sends as they are";
+    let errors = shift_jis(|| lowered_for(&source(&format!("SQL{{{}}}.", insert(&broken))), true)).map(|p| p.len()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains(&format!("its text {bad}"))), "{errors:?}");
+    let open = source(&format!("SQL{{DECLARE C CURSOR FOR SELECT A FROM T WHERE A = '{broken}'}}. SQL{{OPEN C}}."));
+    let errors = shift_jis(|| lowered_for(&open, true)).map(|p| p.len()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains(bad)), "{errors:?}");
     // One code, and the source in UTF-8.
     let one = sjis(b"\x82\xa0");
     assert_eq!(not_known(&format!("SQL{{{}}}.", insert(&one)), true), [(insert(&one), None)]);
@@ -5491,10 +5499,19 @@ fn dynamic_text_with_its_codes_by_the_interpreter_guid_372a5104() {
 /// --encoding Shift_JIS` reads it, with the codes the reader recorded (`ParseResults::source_bytes`);
 /// or, `as_text`, from its text as an editor gives it, without them.
 fn model_of_file(procedure: &[u8], as_text: bool) -> cobaltite_semantics::Model {
-    let head = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{DATA}\nPROCEDURE DIVISION.\n");
+    model_of_source(&[program_head("P").as_bytes(), procedure].concat(), as_text)
+}
+
+/// The start of a program `name` with the data of these tests, as far as PROCEDURE DIVISION.
+fn program_head(name: &str) -> String {
+    format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{DATA}\nPROCEDURE DIVISION.\n")
+}
+
+/// As [`model_of_file`], of a whole source.
+fn model_of_source(source: &[u8], as_text: bool) -> cobaltite_semantics::Model {
     // No byte of the codes here is that of `{` or `}`.
-    let mut bytes = head.into_bytes();
-    let mut rest = procedure;
+    let mut bytes = Vec::new();
+    let mut rest = source;
     while !rest.is_empty() {
         if let Some(after) = rest.strip_prefix(b"SQL{") {
             bytes.extend_from_slice(b"EXEC SQL ");
@@ -5564,9 +5581,32 @@ fn static_text_with_the_codes_of_the_source_guid_372a5104() {
     // Two codes of one character in one statement.
     let both = lowered(&insert(b"\x87\x90\x81\xe0"), false);
     assert_eq!(both[0].2.as_deref(), Some("its text has the character \u{2252} (U+2252) both as X'81E0' and as X'8790' of Shift_JIS"));
+    // 纊 at both codes: no code for it, as for a text of dynamic SQL, so that elsewhere than at a
+    // database of the set of NLS_LANG the character goes; ≒ before it keeps its code (T0279 D1).
+    let kou = lowered(&insert(b"\x87\x90\xed\x40\xfa\x5c"), false);
+    let why = "its text has the character \u{7E8A} (U+7E8A) both as X'ED40' and as X'FA5C' of Shift_JIS";
+    assert_eq!(kou[0].1, [('\u{2252}', b"\x87\x90".to_vec())]);
+    assert_eq!(kou[0].2.as_deref(), Some(why));
+    let kou = lowered(&insert(b"\xfa\x5c\xed\x40\x87\x90"), false);
+    assert_eq!((kou[0].1.clone(), kou[0].2.is_some()), (vec![('\u{2252}', b"\x87\x90".to_vec())], true));
     // OPEN sends the query of DECLARE, with its codes.
     let open = lowered(&[&b"SQL{DECLARE C CURSOR FOR SELECT A FROM T WHERE A = '"[..], b"\x87\x90", b"'}. SQL{OPEN C}."].concat(), false);
     assert!(open.contains(&("OPEN C".into(), vec![('\u{2252}', b"\x87\x90".to_vec())], None)), "{open:?}");
+    // The cursor of another program of the source: OPEN takes the query of the DECLARE which the
+    // cursor was resolved to (T0279 D3). Two programs which both declare it are refused.
+    let declare = |code: &[u8]| [&b"SQL{DECLARE C CURSOR FOR SELECT A FROM T WHERE A = '"[..], code, b"'}."].concat();
+    let two = [program_head("P1").as_bytes(), &declare(b"\x87\x90"), b" SQL{OPEN C}.\nEND PROGRAM P1.\n", program_head("P2").as_bytes(), b"SQL{OPEN C}.\nEND PROGRAM P2.\n"].concat();
+    let model = shift_jis(|| model_of_source(&two, false));
+    let programs = shift_jis(|| cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: false, coverage: false })).unwrap_or_else(|e| panic!("{:?}", e.iter().map(|e| &e.text).collect::<Vec<_>>()));
+    let opened: Vec<_> = programs.iter().flat_map(|p| &p.blocks).flat_map(|b| &b.operations).filter_map(|(o, _)| match o {
+        Operation::Sql(s) if s.text == "OPEN C" => Some((s.codes.0.clone(), s.bytes_not_known.clone())),
+        _ => None,
+    }).collect();
+    assert_eq!(opened, [(vec![('\u{2252}', b"\x87\x90".to_vec())], None), (vec![('\u{2252}', b"\x87\x90".to_vec())], None)]);
+    let both = [program_head("P1").as_bytes(), &declare(b"\x87\x90"), b"\nEND PROGRAM P1.\n", program_head("P2").as_bytes(), &declare(b"\x81\xe0"), b" SQL{OPEN C}.\nEND PROGRAM P2.\n"].concat();
+    let model = shift_jis(|| model_of_source(&both, false));
+    let errors = shift_jis(|| cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: false, coverage: false })).map(|p| p.len()).unwrap_err();
+    assert!(errors.iter().any(|e| e.text.contains("the cursor C is declared twice in this source")), "{:?}", errors.iter().map(|e| &e.text).collect::<Vec<_>>());
     // As an editor gives it, the codes are not known.
     let why = "the character \u{2252} (U+2252) of its text is X'81E0' and X'8790' of Shift_JIS, and which of them the source has is not known";
     assert_eq!(lowered(&insert(b"\x87\x90"), true), [(text(near), vec![], Some(why.into()))]);

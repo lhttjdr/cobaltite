@@ -3704,6 +3704,14 @@ final class CobolSql {
                     + "Environment Variable\"), and NLS_NCHAR that of NLS_LANG");
         }
 
+        /**
+         * While the text of a statement of dynamic SQL is read: the Rust runtime keeps the code of each character which the set of
+         * NLS_LANG has at another code (`Executing::statement_chars`, `Sql::codes`) and sends it, as Pro*COBOL sends the bytes
+         * (Pro*COBOL Programmer's Guide 12.2, 4-33; GUID-372A5104). This one does not keep them yet, so at a database it refuses such a
+         * text rather than send the code which the set gives (T0279 R3, until T0271 S4a).
+         */
+        boolean statementCodes;
+
         /** `Executing::chars`: the characters of a host variable of PIC X. */
         String chars(byte[] bytes, String name) {
             if (!oracle) {
@@ -3717,6 +3725,15 @@ final class CobolSql {
                     text = c.second.decode(bytes);
                 } catch (CobolDescription.Why why) {
                     throw wrong(name + " has a text which is not of " + c.first + ", the character set of NLS_LANG: " + why.getMessage());
+                }
+                if (statementCodes && session.database != null && !isAscii(bytes)) {
+                    Charset.Changed ch = c.second.firstChanged(bytes);
+                    if (ch != null) {
+                        throw wrong("not supported in Java: " + name + " has the code X'" + hex(ch.code()) + "' of the character "
+                                + new String(Character.toChars(ch.ch())) + " (U+" + String.format(Locale.ROOT, "%04X", ch.ch())
+                                + ") in the text of a statement, which Pro*COBOL sends (GUID-372A5104), while the Java runtime sends the code which "
+                                + c.first + " gives the character");
+                    }
                 }
                 if (!isAscii(bytes) && changed == null) {
                     Charset.Changed ch = c.second.firstChanged(bytes);
@@ -4087,7 +4104,15 @@ final class CobolSql {
                 s.through = null;
             }
             CobolDescription.Description description = this.description;
-            String dynamic = s.action.is("Prepare") || s.action.is("ExecuteImmediate") ? dynamicText(s.action.from) : null;
+            String dynamic = null;
+            if (s.action.is("Prepare") || s.action.is("ExecuteImmediate")) {
+                statementCodes = true;
+                try {
+                    dynamic = dynamicText(s.action.from);
+                } finally {
+                    statementCodes = false;
+                }
+            }
             Long used;
             if (s.rows == null || s.action.is("Fetch")) {
                 used = null;

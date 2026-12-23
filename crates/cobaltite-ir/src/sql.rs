@@ -445,13 +445,12 @@ fn not_updatable(select: &Rc<Tree>) -> std::result::Result<Option<String>, Strin
     Ok(None)
 }
 
-/// Why the bytes which the source has for the text of a statement are not known, if they are not:
-/// a character which more than one code of `encoding`, the encoding of the source, is (X'8790' of
-/// NEC row 13 and X'81E0' of JIS X 0208 are both U+2252 in Shift_JIS, X'ED40' and X'FA5C' both
-/// U+7E8A), or bytes which are no character of it. Pro*COBOL sends the bytes of the source, which
-/// a database with the character set of NLS_LANG keeps as they are (Database Globalization
-/// Support Guide 19, GUID-372A5104), while Cobaltite sends characters: the execution refuses the
-/// statement then (`Sql::bytes_not_known`).
+/// Whether `text` has characters whose bytes in the source are not known without the codes which
+/// the reader recorded ([`Lowerer::codes_of_text`]), and why: a character which more than one code
+/// of `encoding`, the encoding of the source, is (X'8790' of NEC row 13 and X'81E0' of JIS X 0208
+/// are both U+2252 in Shift_JIS, X'ED40' and X'FA5C' both U+7E8A), or bytes which are no character
+/// of it. Pro*COBOL sends the bytes of the source, which a database with the character set of
+/// NLS_LANG keeps as they are (Database Globalization Support Guide 19, GUID-372A5104).
 fn bytes_not_known(text: &str, what: &str, encoding: &str) -> Option<String> {
     if text.is_ascii() {
         return None;
@@ -507,16 +506,18 @@ impl Lowerer<'_> {
     /// gives; `codes` gets only the others, as the text goes with that one anyway.
     ///
     /// `Some` with why the bytes are not known (`Sql::bytes_not_known`): a character not recorded
-    /// (text not read from a file in `encoding`, bytes which are no character) and one which the
-    /// source has with two codes in the statement, which the database keeps apart only if it has
-    /// the character set of NLS_LANG: elsewhere each is converted to the same character.
+    /// (text not read from a file in `encoding`, as an editor gives it) and one which the source
+    /// has with two codes in the statement, which the database keeps apart only if it has the
+    /// character set of NLS_LANG: elsewhere each is converted to the same character, so such a
+    /// character goes without a code, as in a text of dynamic SQL. Bytes which are no character
+    /// are refused before ([`Lowerer::sql`]).
     fn codes_of_text(&self, nodes: &[Rc<Tree>], text: &str, what: &str, encoding: &str, all: &mut Codes, codes: &mut Codes) -> Option<String> {
         let unknown = |c: &char| cobaltite_core::util::encode_with(c.encode_utf8(&mut [0; 4]), Some(encoding)).is_err();
         if text.is_ascii() || !text.chars().any(|c| unknown(&c)) {
             return None;
         }
         let recorded: Vec<_> = nodes.iter().flat_map(|n| self.recorded_codes(n, encoding)).collect();
-        let mut seen = Vec::new();
+        let (mut seen, mut why) = (Vec::new(), None);
         for c in text.chars().filter(unknown) {
             if seen.contains(&c) {
                 continue;
@@ -526,34 +527,32 @@ impl Lowerer<'_> {
             its.sort();
             its.dedup();
             // Not recorded, or recorded without its own bytes.
-            if c == '\u{FFFD}' || its.is_empty() || its.iter().any(|b| b.is_empty()) {
+            if its.is_empty() || its.iter().any(|b| b.is_empty()) {
                 return Some(char_not_known(c, what, encoding));
             }
             for code in its {
                 if let Err(had) = all.add(c, code) {
                     let hex = |b: &[u8]| b.iter().map(|b| format!("{b:02X}")).collect::<String>();
-                    return Some(format!("{what} has the character {c} (U+{:04X}) both as X'{}' and as X'{}' of {encoding}", u32::from(c), hex(&had), hex(code)));
+                    why.get_or_insert_with(|| format!("{what} has the character {c} (U+{:04X}) both as X'{}' and as X'{}' of {encoding}", u32::from(c), hex(&had), hex(code)));
+                    codes.0.retain(|(k, _)| *k != c);
+                    break;
                 }
                 if cobaltite_core::util::encoder_bytes(c, Some(encoding)).as_deref() != Some(code) {
                     let _ = codes.add(c, code);
                 }
             }
         }
-        None
+        why
     }
 
-    /// The query of the cursor `name` which DECLARE has, as a node, in this program or another of
-    /// the source.
-    fn query_node(&self, exec: &Rc<Tree>, name: &str) -> Option<Vec<Rc<Tree>>> {
-        let cased = self.cursor_case();
-        let d = own_declaration(&self.program.node, name, cased).or_else(|| {
-            let mut all = Vec::new();
-            all_declarations(&exec.root(), &mut all);
-            all.into_iter().find(|d| d.child_named("cursorName").is_some_and(|n| cursor_name(&n, cased) == name))
-        })?;
+    /// The query of the cursor `cursor` (an index into `cursors`) as nodes of its DECLARE, which
+    /// [`Lowerer::declared_cursors`] or [`Lowerer::foreign_cursors`] resolved for this program.
+    fn query_node(&self, cursor: usize) -> Option<Vec<Rc<Tree>>> {
+        let d = self.declarations.get(cursor)?;
         let query = d.child_named("queryExpression")?;
         Some(std::iter::once(query).chain(d.child_named("moreQueries")).collect())
     }
+
     pub fn sql(&mut self, exec: &Rc<Tree>, context: Context) -> Result<()> {
         let s = statement(exec)?;
         // USING before INTO is the order of Pro*COBOL in EXECUTE (10-17), and only Pro*COBOL has INTO in
@@ -878,27 +877,37 @@ impl Lowerer<'_> {
         // OPEN sends the query of its cursor, which DECLARE has.
         let query = match &action {
             SqlAction::Open { cursor } => match &self.cursors[*cursor].query {
-                Query::Text { text, .. } => {
-                    let name = &self.cursors[*cursor].name;
-                    Some((text.clone(), format!("the query of {name}"), self.query_node(exec, name)))
-                }
+                Query::Text { text, .. } => Some((text.clone(), format!("the query of {}", self.cursors[*cursor].name), self.query_node(*cursor))),
                 Query::Prepared(_) => None,
             },
             _ => None,
         };
+        // Pro*COBOL sends the bytes of the source (GUID-372A5104): bytes which are no character of
+        // its encoding are refused, wherever it is executed, as in a text of dynamic SQL.
+        if self.oracle.is_some() {
+            let texts = std::iter::once((&text, "its text".to_string())).chain(query.as_ref().map(|(q, what, _)| (q, what.clone())));
+            if let Some((_, what)) = texts.into_iter().find(|(t, _)| t.contains('\u{FFFD}')) {
+                let encoding = self.source_encoding().unwrap_or_else(|| "UTF-8".into());
+                return error(&s, format!("not supported: {}, as {what} has bytes which are no character of {encoding}, the encoding in which the source is read, which Pro*COBOL sends as they are (Database Globalization Support Guide 19, GUID-372A5104)", text_of(&s)));
+            }
+        }
         // The codes which the source has for its characters (`Sql::codes`), and why its bytes are
         // not known if they are not.
         let mut codes = Codes::default();
-        let bytes_not_known = self.source_encoding().and_then(|e| {
-            let mut all = Codes::default();
-            let own = self.codes_of_text(std::slice::from_ref(&s), &text, "its text", &e, &mut all, &mut codes);
-            own.or_else(|| {
-                query.and_then(|(q, what, nodes)| match nodes {
-                    Some(nodes) => self.codes_of_text(&nodes, &q, &what, &e, &mut all, &mut codes),
-                    None => bytes_not_known(&q, &what, &e),
-                })
-            })
-        });
+        let encoding = self.source_encoding();
+        let mut all = Codes::default();
+        let mut bytes_not_known = encoding.as_ref().and_then(|e| self.codes_of_text(std::slice::from_ref(&s), &text, "its text", e, &mut all, &mut codes));
+        if let (Some(e), Some((q, what, nodes))) = (&encoding, query) {
+            let why = match nodes {
+                Some(nodes) => self.codes_of_text(&nodes, &q, &what, e, &mut all, &mut codes),
+                // Where the DECLARE is not known, nor are the codes of its query.
+                None if self::bytes_not_known(&q, &what, e).is_some() => {
+                    return error(&s, format!("not supported: {}, as the DECLARE of the cursor is not found, so the codes of {what} in the source are not known", text_of(&s)));
+                }
+                None => None,
+            };
+            bytes_not_known = bytes_not_known.or(why);
+        }
         self.add(
             Operation::Sql(Box::new(Sql {
                 text,
@@ -1796,7 +1805,10 @@ impl Lowerer<'_> {
                 "execSQLStatement" => {
                     if let Some(d) = c.descendant(&["sqlStatement", "declareCursorStatement"]) {
                         match self.declared_cursor(&d) {
-                            Ok(cursor) => self.cursors.push(cursor),
+                            Ok(cursor) => {
+                                self.cursors.push(cursor);
+                                self.declarations.push(d.clone());
+                            }
                             Err(e) => self.fail(e),
                         }
                     }
@@ -1824,12 +1836,13 @@ impl Lowerer<'_> {
                 // What is wrong with it is told for its own program.
                 let Ok(cursor) = self.foreign_cursor(&d) else { continue };
                 if id < this && own.contains(&cursor.name) {
-                    let again = own_declaration(&self.program.node, &cursor.name, self.cursor_case()).unwrap_or(d);
+                    let again = own_declaration(&self.program.node, &cursor.name, self.cursor_case()).unwrap_or_else(|| d.clone());
                     let text = format!("the cursor {} is declared twice in this source", cursor.name);
                     self.fail(Error { position: crate::syntax::position(&again), text });
                 }
                 if !self.cursors.iter().any(|c| c.name == cursor.name) {
                     self.cursors.push(cursor);
+                    self.declarations.push(d.clone());
                 }
             }
         }
@@ -2829,16 +2842,6 @@ fn declarations(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
 /// The name of a cursor: in upper case, or as it is written with CURSORCASE of OpenESQL.
 fn cursor_name(name: &Tree, cased: bool) -> String {
     if cased { text_of(name) } else { upper(name) }
-}
-
-/// The DECLARE CURSOR statements under `node`, in all its programs.
-fn all_declarations(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
-    for c in node.children() {
-        match c.descendant(&["sqlStatement", "declareCursorStatement"]) {
-            Some(d) if c.is_node_named("execSQLStatement") => out.push(d),
-            _ => all_declarations(&c, out),
-        }
-    }
 }
 
 fn own_declaration(program: &Rc<Tree>, cursor: &str, cased: bool) -> Option<Rc<Tree>> {
