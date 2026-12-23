@@ -5323,7 +5323,38 @@ fn gen_sqlca_of_open_esql_guid_f3afccf2() {
         let errors = refused("SQL(GEN-SQLCA)", data, "SQL{DELETE FROM T}.");
         assert!(errors.iter().any(|e| e.contains(&format!("declares {name} itself")) && e.contains("COBES0003")), "{name}: {errors:?}");
     }
-    let nested = "SQL{DELETE FROM T}. STOP RUN. IDENTIFICATION DIVISION. PROGRAM-ID. Q. PROCEDURE DIVISION. EXIT PROGRAM.
+    // Or any other name of the SQLCA (HRDBRHESQL15), also in a group of its own: the added SQLCA declares it too, and no page
+    // tells which of the two the name then stands for (COBES0003, HRDBRHSQLE01).
+    for (data, name) in [
+        ("01 SQLERRD PIC S9(9) COMP-5 OCCURS 6.", "SQLERRD"),
+        ("01 MINE. 05 SQLWARN0 PIC X.", "SQLWARN0"),
+        ("01 SQLERRM PIC X(70).", "SQLERRM"),
+        ("01 SQLCABC PIC S9(9) COMP-5.", "SQLCABC"),
+        ("01 MINE. 05 SQLEXT. 10 SQLWARNA PIC X.", "SQLEXT"),
+    ] {
+        let errors = refused("SQL(GEN-SQLCA)", data, "SQL{DELETE FROM T}. DISPLAY SQLERRD(3).");
+        assert!(errors.iter().any(|e| e.contains(&format!("declares {name} itself")) && e.contains("HRDBRHESQL15") && e.contains("COBES0003")), "{name}: {errors:?}");
+    }
+    // EXEC SQL INCLUDE SQLCA with GEN-SQLCA: a second SQLCA (COBES0003), refused as one written out.
+    let folder = std::env::temp_dir().join(format!("cobaltite-gen-sqlca-test-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("SQLCA.cpy"), include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../cobaltite-copybooks/builtin/openesql/SQLCA.cpy"))).unwrap();
+    let included = |directive: &str| {
+        let text = format!("$SET {directive}\n{}", source("SQL{DELETE FROM T}. DISPLAY SQLCODE.").replace(SQLCA, "EXEC SQL INCLUDE SQLCA END-EXEC."));
+        let config = ParserConfig { format: SourceFormat::FREE, preprocessing: true, copybook_paths: vec![folder.clone()], ..Default::default() };
+        let results = CobolParser::new(config).unwrap().parse_string(&text);
+        assert!(results.valid, "{:?}\n{text}", results.errors);
+        let mut rules = (*cobaltite_semantics::Rules::of(cobaltite_semantics::Dialect::MicroFocus)).clone();
+        rules.run.shown = Some(cobaltite_rules::Shown::Readable);
+        let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.into(), ..Default::default() });
+        cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map(|_| ()).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>())
+    };
+    // The copybook is there: without GEN-SQLCA the program is not refused.
+    assert_eq!(included("SQL"), Ok(()));
+    let errors = included("SQL(GEN-SQLCA)").unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("declares SQLCA itself") && e.contains("COBES0003")), "{errors:?}");
+    let _ = std::fs::remove_dir_all(&folder);
+    let nested ="SQL{DELETE FROM T}. STOP RUN. IDENTIFICATION DIVISION. PROGRAM-ID. Q. PROCEDURE DIVISION. EXIT PROGRAM.
         END PROGRAM Q. END PROGRAM P.";
     let errors = refused("SQL(GEN-SQLCA)", "", nested);
     assert!(errors.iter().any(|e| e.contains("COBES0004")), "{errors:?}");

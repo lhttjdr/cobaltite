@@ -2578,6 +2578,7 @@ Taken, with what they do here:
 - `GEN-SQLCA` gives the program the SQLCA that `EXEC SQL INCLUDE SQLCA` would, without the statement (GUID-F3AFCCF2; test `gen_sqlca_of_open_esql_guid_f3afccf2`):
   - its layout and values are those of the SQLCA data structure (HRDBRHESQL15), and its names can be qualified by the groups around them;
   - refused where the program declares `SQLCA`, `SQLCODE` or `SQLSTATE` itself: the page has the SQLCA define `SQLCODE` and `SQLSTATE` also then, while more than one definition is the error COBES0003 (HRDBRHSQLE01), and no page tells which one the names then mean ([evidence](evidence.md#openesql-gen-sqlca));
+  - refused where the program declares any other name of that SQLCA (`SQLERRD`, `SQLWARN0`, `SQLEXT` and so on), or brings it with `EXEC SQL INCLUDE SQLCA`: the name is then declared twice, and no page tells which one it means;
   - refused in nested programs, which OpenESQL does not support (COBES0004);
   - not yet in Java, which refuses such a program.
 

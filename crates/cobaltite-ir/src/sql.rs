@@ -2524,16 +2524,27 @@ impl Lowerer<'_> {
     pub(crate) fn generated_sqlca(&mut self, model: &cobaltite_semantics::Model) {
         use cobaltite_rules::FirstValue;
         use cobaltite_runtime::charset;
-        use cobaltite_semantics::open_esql::{Field, Value, SQLCA};
+        use cobaltite_semantics::open_esql::{field, Field, Value, SQLCA};
         let p = self.program;
-        let own = (0..p.items.len()).find(|&i| matches!(p.items[i].name.as_deref(), Some("SQLCA" | "SQLCODE" | "SQLSTATE")) && !p.is_in_type(i));
+        // Any name of the SQLCA, also one which EXEC SQL INCLUDE SQLCA brings.
+        let own = (0..p.items.len()).find(|&i| p.items[i].name.as_deref().and_then(field).is_some() && !p.is_in_type(i));
         if let Some(i) = own {
             let name = p.items[i].name.clone().unwrap_or_default();
-            let text = format!(
-                "not supported: GEN-SQLCA in a program which declares {name} itself: its page (GUID-F3AFCCF2) has the SQLCA which it adds \
-                 define SQLCODE and SQLSTATE also then, while more than one definition of SQLCA, SQLCODE or SQLSTATE is the error COBES0003 \
-                 (HRDBRHSQLE01), and no page tells which of them the names then stand for"
-            );
+            let text = if matches!(name.as_str(), "SQLCA" | "SQLCODE" | "SQLSTATE") {
+                format!(
+                    "not supported: GEN-SQLCA in a program which declares {name} itself: its page (GUID-F3AFCCF2) has the SQLCA which it adds \
+                     define SQLCODE and SQLSTATE also then, while more than one definition of SQLCA, SQLCODE or SQLSTATE is the error COBES0003 \
+                     (HRDBRHSQLE01), and no page tells which of them the names then stand for"
+                )
+            } else {
+                // The SQLCA which is added is "equivalent to coding an EXEC SQL INCLUDE SQLCA statement" (GUID-F3AFCCF2), so
+                // the name is declared twice; no page tells whether the name then is ambiguous or which of the two it means.
+                format!(
+                    "not supported: GEN-SQLCA in a program which declares {name} itself, a name of the SQLCA which GEN-SQLCA adds \
+                     (HRDBRHESQL15) as EXEC SQL INCLUDE SQLCA would (GUID-F3AFCCF2): no page tells which of the two {name} then stands for, \
+                     and more than one definition of SQLCA is the error COBES0003 (HRDBRHSQLE01)"
+                )
+            };
             return self.fail(Error { position: position(&p.items[i].node), text });
         }
         if p.parent.is_some() || model.programs.iter().any(|x| x.parent == Some(self.id)) {

@@ -1775,6 +1775,7 @@ PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique 
 - `GEN-SQLCA` があると、プログラムは `EXEC SQL INCLUDE SQLCA` が与える SQLCA を、その文を書かずに持ちます（GUID-F3AFCCF2。テスト `gen_sqlca_of_open_esql_guid_f3afccf2`）。
   - レイアウトと値は SQLCA データ構造体のものです（HRDBRHESQL15）。名前は、それを含む集団項目で修飾できます。
   - プログラムが `SQLCA`、`SQLCODE` か `SQLSTATE` を自分で宣言しているときは拒否します。そのときも SQLCA が `SQLCODE` と `SQLSTATE` を定義するとページは述べますが、定義が複数あるのはエラー COBES0003 で（HRDBRHSQLE01）、そのとき名前がどちらを指すかはどのページも述べていません（[証拠](evidence.md#openesql-gen-sqlca)）。
+  - プログラムがその SQLCA のほかの名前（`SQLERRD`、`SQLWARN0`、`SQLEXT` など）を自分で宣言しているとき、または `EXEC SQL INCLUDE SQLCA` で取り込んでいるときも拒否します。そのとき名前は二度宣言され、どちらを指すかはどのページも述べていません。
   - 入れ子プログラムでは拒否します。OpenESQL は入れ子プログラムをサポートしません（COBES0004）。
   - Java はまだ対応しておらず、そのようなプログラムを拒否します。
 

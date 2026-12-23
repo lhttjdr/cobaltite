@@ -2561,6 +2561,7 @@ T0200 审查被拒绝的 IBM、GnuCOBOL 和 OpenESQL 指令时，下列各项没
 - BKDBDBESQLS015（Visual COBOL 11.0 日文版）：没有 `INCLUDE SQLCA` 时编译器仍分配一个程序访问不到的 SQLCA，并把其中的 SQLCODE 和 SQLSTATE 复制到程序声明的同名数据项。
 - BKDBDBDATAS003 和 BKDBDBDATAS004（SQLCODE 和 SQLSTATE 变量）：除了指向 GEN-SQLCA 的链接外没有更多内容。
 - 解读：Comments 描述的是 SQLCA 在程序自己的 SQLCODE 和 SQLSTATE 之外也定义它们，这是第二个定义（COBES0003），也没有说明这些名字那时指哪一个。DB2 的 STDSQL(YES) 不在 `reference/` 中，在 Micro Focus 的页面中搜索 STDSQL 只找到 GEN-SQLCA 的页面。因此这种情况，以及在生成的 SQLCA 之外程序自己还有 SQLCA 的情况，都被拒绝。
+- `EXEC SQL INCLUDE SQLCA` 与 GEN-SQLCA 同时使用，以及程序自己声明 SQLCA 的任何其他名字（SQLERRD、SQLWARN0 等）：页面说添加的 SQLCA "equivalent to coding an EXEC SQL INCLUDE SQLCA statement"，所以那时 SQLCA 或该名字被声明了两次（SQLCA 则是 COBES0003），也没有页面说明这些名字指哪一个。被拒绝（测试 `gen_sqlca_of_open_esql_guid_f3afccf2`）。
 
 <a id="mf-cobol-32j"></a>
 

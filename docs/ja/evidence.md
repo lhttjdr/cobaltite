@@ -2562,6 +2562,7 @@ GEN-SQLCA は、SQLCA、SQLCODE、SQLSTATE のどれも自分で持たないプ�
 - BKDBDBESQLS015（Visual COBOL 11.0 日本語版）：`INCLUDE SQLCA` がなくてもコンパイラはプログラムからアクセスできない SQLCA を割り当て、プログラムが宣言した同じ名前の項目にその SQLCODE と SQLSTATE をコピーします。
 - BKDBDBDATAS003 と BKDBDBDATAS004（SQLCODE 変数と SQLSTATE 変数）：GEN-SQLCA へのリンクのほかには何もありません。
 - 読み方：説明は、プログラム自身の SQLCODE と SQLSTATE に加えて SQLCA もそれらを定義するというもので、それは二つ目の定義（COBES0003）であり、そのとき名前がどちらを指すかも述べていません。DB2 の STDSQL(YES) は `reference/` になく、Micro Focus のページで STDSQL を検索しても GEN-SQLCA のページしか見つかりませんでした。そのため、この場合と、生成される SQLCA のほかにプログラム自身の SQLCA がある場合は拒否します。
+- GEN-SQLCA と `EXEC SQL INCLUDE SQLCA` を一緒に使う場合と、プログラムが SQLCA のほかの名前（SQLERRD、SQLWARN0 など）を自分で宣言する場合：ページは追加される SQLCA を "equivalent to coding an EXEC SQL INCLUDE SQLCA statement" と述べるので、そのとき SQLCA またはその名前は二度宣言され（SQLCA なら COBES0003）、名前がどちらを指すかはどのページも述べていません。拒否します（テスト `gen_sqlca_of_open_esql_guid_f3afccf2`）。
 
 <a id="mf-cobol-32j"></a>
 

@@ -235,6 +235,12 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         for p in m.programs.iter().filter(|p| p.settings.maps_names) {
             errors.extend(syntax::error::<()>(&p.node, "not supported in Java: MAPNAME, which Micro Focus has for native COBOL only").err());
         }
+        // T0237: the SQLCA which GEN-SQLCA of OpenESQL adds (GUID-F3AFCCF2) is storage which the lowering gives as places
+        // without data items, while the translation declares fields only for items.
+        for p in m.programs.iter().filter(|p| p.settings.open_esql.is_some_and(|o| o.gen_sqlca)) {
+            let text = "not supported in Java: GEN-SQLCA of OpenESQL, whose SQLCA (GUID-F3AFCCF2) has no data items to declare as fields";
+            errors.extend(syntax::error::<()>(&p.node, text).err());
+        }
         for p in m.programs.iter().filter(|p| p.settings.rules.storage.ebcdic == Some(true)) {
             errors.extend(syntax::error::<()>(&p.node, "not supported in Java: EBCDIC data (CHARSET\"EBCDIC\")").err());
         }

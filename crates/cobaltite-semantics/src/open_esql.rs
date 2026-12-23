@@ -6,7 +6,9 @@
 //! The page also says that the copybook defines SQLCODE and SQLSTATE when the program defines them, which
 //! would be a second definition, the error COBES0003 (HRDBRHSQLE01); which of them the names then stand for
 //! no page tells. So the lowering refuses GEN-SQLCA where a program declares SQLCA, SQLCODE or SQLSTATE
-//! itself, and where it is nested or has programs in it, which OpenESQL does not support (COBES0004).
+//! itself, or any other name of the SQLCA (SQLERRD, SQLWARN0, ..., also by EXEC SQL INCLUDE SQLCA), which
+//! name resolution would otherwise leave to the program's own item, and where it is nested or has programs
+//! in it, which OpenESQL does not support (COBES0004).
 
 /// A starting value: text, or a binary number.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
