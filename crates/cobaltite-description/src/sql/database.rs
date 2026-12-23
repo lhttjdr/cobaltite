@@ -82,7 +82,9 @@ impl std::fmt::Debug for Chars {
 /// A bind variable for the database.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Bind {
-    /// `None` for NULL. A text as its [`Chars`]; the others as the ASCII texts which `Bind` of
+    /// `None` for NULL. A text as its [`Chars`]; a national text (`BindKind::National`) as the
+    /// bytes of AL16UTF16 which its PIC N host variable has ([`national_chars`]), whatever the
+    /// character set of the connection; the others as the ASCII texts which `Bind` of
     /// cobaltite-plsql-base has: a NUMBER as its digits, a DATE as `YYYY-MM-DD HH:MI:SS` (with `-`
     /// before a year BC), a BOOLEAN as `TRUE` or `FALSE`, a RAW as the hexadecimal characters of
     /// its bytes, a locator of a LOB as its handle in the program.
@@ -96,6 +98,24 @@ impl Bind {
     pub fn is_number(&self) -> bool {
         self.kind == BindKind::Number
     }
+}
+
+/// The bytes of a national text (`BindKind::National`): AL16UTF16, which is UTF-16 with the high
+/// byte first, as a PIC N host variable holds it here (`cobaltite_runtime::characters_of_national`;
+/// Pro*COBOL Programmer's Guide 12.2, 4.9 on 4-32: "AL16UTF16 can be used with PIC N").
+pub fn national_chars(text: &str) -> Chars {
+    Chars(text.encode_utf16().flat_map(u16::to_be_bytes).collect())
+}
+
+/// The characters of the bytes of a national text ([`national_chars`]), strictly: an odd number of
+/// bytes, or half of a surrogate pair alone, is refused, as it is no character.
+pub fn national_text(chars: &Chars) -> Result<String, String> {
+    let bytes = chars.as_bytes();
+    if bytes.len() % 2 != 0 {
+        return Err(format!("the national text X'{}' has an odd number of bytes, so that it is no AL16UTF16", hex(bytes)));
+    }
+    let units: Vec<u16> = bytes.chunks_exact(2).map(|b| u16::from_be_bytes([b[0], b[1]])).collect();
+    String::from_utf16(&units).map_err(|_| format!("the national text X'{}' has half of a surrogate pair alone, so that it is no AL16UTF16", hex(bytes)))
 }
 
 /// Why a statement failed.
@@ -636,10 +656,12 @@ fn chars_json(v: Option<&Chars>) -> Json<'_> {
     v.map_or(Json::Null, Json::Chars)
 }
 
-/// The name of a `BindKind` in the log: Text, Number, Date, Boolean, or the kind of a LOB.
+/// The name of a `BindKind` in the log: Text, National, Number, Date, Boolean, Raw, or the kind of
+/// a LOB.
 fn kind_name(kind: BindKind) -> &'static str {
     match kind {
         BindKind::Text => "Text",
+        BindKind::National => "National",
         BindKind::Number => "Number",
         BindKind::Date => "Date",
         BindKind::Boolean => "Boolean",
@@ -663,8 +685,18 @@ fn lob_kind_name(kind: LobKind) -> &'static str {
     }
 }
 
+/// A bind as its value and the name of its kind. A national text is always `["bytes", "<hex>"]`,
+/// of its bytes of AL16UTF16, as ASCII is no text of one byte for each character in it.
+fn bind_json(b: &Bind) -> Json<'_> {
+    let value = match (&b.value, b.kind) {
+        (Some(c), BindKind::National) => Json::List(vec![Json::Text("bytes"), Json::Owned(hex(&c.0))]),
+        (v, _) => chars_json(v.as_ref()),
+    };
+    Json::List(vec![value, Json::Text(kind_name(b.kind))])
+}
+
 fn binds_json(binds: &[Bind]) -> Json<'_> {
-    Json::List(binds.iter().map(|b| Json::List(vec![chars_json(b.value.as_ref()), Json::Text(kind_name(b.kind))])).collect())
+    Json::List(binds.iter().map(bind_json).collect())
 }
 
 /// The locator of each column of INTO: `null`, or the kind of its LOB and the handles of its
@@ -759,7 +791,7 @@ impl Database for Logged {
         let all = binds
             .iter()
             .map(|b| match b {
-                Bound::One(b) => Json::List(vec![chars_json(b.value.as_ref()), Json::Text(kind_name(b.kind))]),
+                Bound::One(b) => bind_json(b),
                 Bound::Cursor(name) => Json::List(vec![Json::Text("cursor"), Json::Text(name)]),
                 Bound::Table { kind, elements } => {
                     let kind = match kind {
@@ -1347,12 +1379,34 @@ mod tests {
         assert_eq!(read(interpreter).unwrap().database.unwrap().plsql, Plsql::Interpreter);
     }
 
+    /// A national text (`BindKind::National`) is the AL16UTF16 of its PIC N host variable, which
+    /// can be used with PIC N (Pro*COBOL Programmer's Guide 12.2, 4.9 on 4-32), and which goes as
+    /// an NVARCHAR2 (Developer's Guide 26, 14.8.5): UTF-16 with the high byte first, read strictly.
+    #[test]
+    fn national_texts_are_al16utf16_4_32() {
+        assert_eq!(national_chars("A\u{3042}\u{1F600}"), Chars(vec![0x00, 0x41, 0x30, 0x42, 0xD8, 0x3D, 0xDE, 0x00]));
+        assert_eq!(national_text(&Chars(vec![0x00, 0x41, 0x30, 0x42, 0xD8, 0x3D, 0xDE, 0x00])).as_deref(), Ok("A\u{3042}\u{1F600}"));
+        assert_eq!(national_text(&Chars(Vec::new())).as_deref(), Ok(""));
+        let e = national_text(&Chars(vec![0x00, 0x41, 0x30])).unwrap_err();
+        assert!(e.contains("X'004130' has an odd number of bytes"), "{e}");
+        let e = national_text(&Chars(vec![0xDE, 0x00, 0x00, 0x41])).unwrap_err();
+        assert!(e.contains("X'DE000041' has half of a surrogate pair alone"), "{e}");
+    }
+
     /// The texts of a database are the bytes of the character set of its connection, that of
     /// NLS_LANG for the program (Pro*COBOL Programmer's Guide 12.2, 4-33; GUID-372A5104): the log
     /// of COBALTITE_DATABASE_LOG writes one which is ASCII as a string and any other as its bytes,
     /// so that X'8790' of JA16SJIS is X'8790' there, and not a character which stands for it.
     #[test]
     fn texts_are_bytes_of_the_connection_guid_372a5104() {
+        let national = |t: &str| {
+            let mut out = String::new();
+            bind_json(&Bind { value: Some(national_chars(t)), kind: BindKind::National }).write(&mut out);
+            out
+        };
+        // A national text, of PIC N, is the bytes of its AL16UTF16 in the log, ASCII too (T0282).
+        assert_eq!(national("A\u{E9}"), r#"[["bytes","004100E9"],"National"]"#);
+        assert_eq!(national("\u{1F600}"), r#"[["bytes","D83DDE00"],"National"]"#);
         let json = |v: Option<&Chars>| {
             let mut out = String::new();
             chars_json(v).write(&mut out);

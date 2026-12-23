@@ -5,7 +5,7 @@
 use super::interpreted::Answers;
 use super::database::{Answered, Failed};
 
-use super::database::{bound, state_of_ora, Bind, BindKind, Bound, Chars, Database, Described, LobDone, LobInto, LobKind, LobOp, LobType, Returning, Scroll, TableKind, Texts};
+use super::database::{bound, national_chars, national_text, state_of_ora, Bind, BindKind, Bound, Chars, Database, Described, LobDone, LobInto, LobKind, LobOp, LobType, Returning, Scroll, TableKind, Texts};
 use super::*;
 use crate::ItemName;
 
@@ -247,15 +247,27 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         // The texts go to the database as the bytes of the host variables, in the character set
         // of NLS_LANG, in which the connection is made (Pro*COBOL Programmer's Guide 12.2, 4-33,
-        // 4-34; GUID-372A5104); characters which an item does not hold in it, as those of PIC N,
-        // are encoded in it (see `HostSent`).
+        // 4-34; GUID-372A5104). Those of PIC N go as national texts, an NVARCHAR2 of the
+        // AL16UTF16 which the item holds, as CHARSET_PICN=NCHAR_CHARSET, the default, converts the
+        // PIC N bind buffer according to the National Character Set of the server (Pro*COBOL
+        // Developer's Guide 26, 14.8.5; Programmer's Guide 12.2, 4.9.6.2 on 4-34).
         let texts = Texts::of(self.description);
         // What comes back: bytes, with a connection in the character set of NLS_LANG (see `Back`).
         let back = Back { texts, bytes: self.exact() };
-        let bytes_of = |v: &HostSent| -> Done<Chars> {
-            match &v.bytes {
-                Some(b) => Ok(b.clone()),
-                None => texts.put(&v.text).or_else(|why| wrong(format!("{why}: {text}"))),
+        // The value of a bind of `kind`: a PIC N item for one of characters as a national text.
+        let bind_of = |v: Option<&HostSent>, kind: BindKind| -> Done<Bind> {
+            let Some(v) = v else { return Ok(Bind { value: None, kind }) };
+            match (&v.bytes, v.national) {
+                (_, true) if kind == BindKind::Text || kind == BindKind::National => Ok(Bind { value: Some(national_chars(&v.text)), kind: BindKind::National }),
+                (Some(b), _) => Ok(Bind { value: Some(b.clone()), kind }),
+                (None, _) if v.text.is_ascii() => Ok(Bind { value: Some(Chars::from(v.text.as_str())), kind }),
+                // The characters of a PIC N item for a bind of a number, a DATE or another type
+                // which is not characters, which no page tells (Programmer's Guide 10.2, Table
+                // 11-2 on 11-12). A descriptor refuses such DATA before (`ansi_external`); this
+                // keeps them from going as another kind.
+                (None, true) => wrong(format!("not supported with a database: characters other than ASCII of a PIC N item for a bind variable which is not a text: {text}")),
+                // Only the text of a LOB of the answers is no bytes of an item, which no database gets.
+                (None, false) => wrong(format!("not supported with a database: a text which is not the bytes of a host variable: {text}")),
             }
         };
         let columns: Vec<Vec<Bind>> = if let Some(kinds) = &kinds_given {
@@ -268,7 +280,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             values
                 .chunks(n)
                 .zip(kinds)
-                .map(|(elements, &kind)| elements.iter().map(|(_, v)| Ok(Bind { value: v.as_ref().map(bytes_of).transpose()?, kind })).collect::<Done<Vec<Bind>>>())
+                .map(|(elements, &kind)| elements.iter().map(|(_, v)| bind_of(v.as_ref(), kind)).collect::<Done<Vec<Bind>>>())
                 .collect::<Done<_>>()?
         } else {
             let each = |h: &Host<M::Place>| if table_n.is_some() && h.occurs.is_some() { table_n.expect("it has tables") } else { 1 };
@@ -293,8 +305,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     at += k;
                     continue;
                 }
-                // EXEC SQL VAR DATE and BOOLEAN are sent as such: the text of `host_value`.
+                // EXEC SQL VAR DATE and BOOLEAN are sent as such: the text of `host_value`. A PIC N
+                // item, which has no VAR (4-34), is a national text, NULL too.
+                let national = h.external.is_none() && matches!(&h.value, HostValue::Item(p) if self.m.kind(p).is_national());
                 let kind = match h.external.as_ref().map(|e| e.kind) {
+                    _ if national => BindKind::National,
                     Some(ExternalType::Date) => BindKind::Date,
                     Some(ExternalType::Boolean) => BindKind::Boolean,
                     Some(ExternalType::Number | ExternalType::Varnum) => BindKind::Number,
@@ -302,15 +317,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 };
                 let mut column = Vec::new();
                 for (j, (_, v)) in values[at..at + k].iter().enumerate() {
-                    let value = match (&h.external, v) {
+                    let bind = match (&h.external, v) {
                         (Some(e), Some(_)) if e.kind.is_raw() => {
                             let one = if k > 1 { h.occurrence(j as u64 + 1) } else { (*h).clone() };
                             let (data, _) = self.external_data(&one, e)?;
-                            Some(Chars::from(data.iter().map(|b| format!("{b:02X}")).collect::<String>()))
+                            Bind { value: Some(Chars::from(data.iter().map(|b| format!("{b:02X}")).collect::<String>())), kind }
                         }
-                        _ => v.as_ref().map(bytes_of).transpose()?,
+                        _ => bind_of(v.as_ref(), kind)?,
                     };
-                    column.push(Bind { value, kind });
+                    column.push(bind);
                 }
                 columns.push(column);
                 at += k;
@@ -329,6 +344,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 _ => TableKind::Char,
             })
             .collect();
+        // A host table of PIC N is CHARF (12.2, Table 4-6 on 4-12), which Table 6-1 passes to a
+        // PL/SQL table of CHAR, but with CHARSET_PICN=NCHAR_CHARSET its elements are national
+        // texts (26, 14.8.5), and a PL/SQL table of national texts is not bound yet.
+        if block_rows.is_some() && hosts.iter().zip(&columns).any(|(h, c)| h.occurs.is_some() && c.iter().any(|b| b.kind == BindKind::National)) {
+            return refuse("a host table of PIC N in a block of PL/SQL, whose elements go as national texts (Pro*COBOL Developer's Guide 26, 14.8.5), as a PL/SQL table of them is not bound yet");
+        }
         // For INSERT, UPDATE, DELETE and MERGE with tables, and a block executed once for each
         // element, one row of binds for each element.
         let rows_of_binds: Vec<Vec<Bind>> = match table_rows.or(repeated_rows) {
@@ -365,7 +386,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 let value = match &after.value {
                     None => None,
-                    Some(v) => Some(back.value(v, after.is_number()).or_else(wrong)?),
+                    Some(v) => Some(back.value(v, after.kind).or_else(wrong)?),
                 };
                 sets.push((item_name(&hosts[i].name), value));
             }
@@ -505,8 +526,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             for (v, r) in one.iter().zip(&returning) {
                                 row.push(match (v, r) {
                                     (None, _) => Cell::Null,
-                                    (Some(v), Returning::Number) => Cell::Value(back.value(v, true).or_else(wrong)?),
-                                    (Some(v), Returning::Text) => Cell::Value(back.value(v, false).or_else(wrong)?),
+                                    (Some(v), Returning::Number) => Cell::Value(back.value(v, BindKind::Number).or_else(wrong)?),
+                                    (Some(v), Returning::Text) => Cell::Value(back.value(v, BindKind::Text).or_else(wrong)?),
                                     (Some(v), Returning::Boolean) => Cell::Boolean(v.ascii().is_some_and(|t| t.eq_ignore_ascii_case("TRUE"))),
                                     (Some(_), Returning::Lob(..)) => Cell::Value(Value::Text(String::new())),
                                 });
@@ -626,7 +647,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         let row = match places.iter().position(Option::is_none).map(|i| &given[i]) {
                             None => None,
                             Some(Bound::One(Bind { value: None, .. })) => Some(vec![vec![Cell::Null]]),
-                            Some(Bound::One(Bind { value: Some(v), kind })) => Some(vec![vec![Cell::Value(back.value(v, *kind == BindKind::Number).or_else(wrong)?)]]),
+                            Some(Bound::One(Bind { value: Some(v), kind })) => Some(vec![vec![Cell::Value(back.value(v, *kind).or_else(wrong)?)]]),
                             Some(Bound::Table { .. } | Bound::Cursor(_)) => return refuse("CALL ... INTO which returns a host table"),
                         };
                         // Its cursor variables are open, as `open_variables` takes them, with the
@@ -676,7 +697,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         let row = match places.iter().position(Option::is_none).map(|i| &given[i]) {
                             None => None,
                             Some(Bind { value: None, .. }) => Some(vec![vec![Cell::Null]]),
-                            Some(Bind { value: Some(v), kind }) => Some(vec![vec![Cell::Value(back.value(v, *kind == BindKind::Number).or_else(wrong)?)]]),
+                            Some(Bind { value: Some(v), kind }) => Some(vec![vec![Cell::Value(back.value(v, *kind).or_else(wrong)?)]]),
                         };
                         Ok(Answer::of_database(row, sets(&at, &gave)?, Ending::default()))
                     }
@@ -710,7 +731,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         for (&i, after) in at.iter().zip(&given) {
                             let value = match &after.value {
                                 None => None,
-                                Some(v) => Some(back.value(v, after.is_number()).or_else(wrong)?),
+                                Some(v) => Some(back.value(v, after.kind).or_else(wrong)?),
                             };
                             items.push((item_name_at(&hosts[i].name, r as u64 + 1), value));
                         }
@@ -1200,7 +1221,7 @@ fn table_sets<P>(back: Back, places: &[Option<usize>], given: &[Bound], hosts: &
             Bound::One(b) => {
                 let value = match &b.value {
                     None => None,
-                    Some(v) => Some(back.value(v, b.is_number()).or_else(wrong)?),
+                    Some(v) => Some(back.value(v, b.kind).or_else(wrong)?),
                 };
                 sets.push((item_name(host), value));
             }
@@ -1208,7 +1229,7 @@ fn table_sets<P>(back: Back, places: &[Option<usize>], given: &[Bound], hosts: &
                 for (j, e) in elements.iter().enumerate() {
                     let value = match e {
                         None => None,
-                        Some(v) => Some(back.value(v, *kind == TableKind::Number).or_else(wrong)?),
+                        Some(v) => Some(back.value(v, if *kind == TableKind::Number { BindKind::Number } else { BindKind::Text }).or_else(wrong)?),
                     };
                     sets.push((item_name_at(host, j as u64 + 1), value));
                 }
@@ -1233,9 +1254,12 @@ struct Back {
 }
 
 impl Back {
-    /// What a bind variable got back, as a value; a number is ASCII.
-    fn value(self, chars: &Chars, number: bool) -> Result<Value, String> {
+    /// What a bind variable of `kind` got back, as a value; a number is ASCII, and a national text
+    /// its characters, from its AL16UTF16 (`BindKind::National`).
+    fn value(self, chars: &Chars, kind: BindKind) -> Result<Value, String> {
+        let number = kind == BindKind::Number;
         match (number, chars.ascii()) {
+            _ if kind == BindKind::National => national_text(chars).map(Value::Text),
             (false, _) if self.bytes => Ok(Value::Chars(chars.clone())),
             (false, _) => self.texts.received(chars).map(Value::Text),
             (true, Some(t)) => super::database::oracle_number(t).map(Value::Number).ok_or_else(|| format!("the number {t} which a block of PL/SQL gave back is no NUMBER of Oracle (SQL Language Reference 23, 2-12)")),

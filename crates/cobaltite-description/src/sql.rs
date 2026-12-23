@@ -145,10 +145,13 @@ pub struct Seen {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct HostSent {
     pub(crate) text: String,
-    /// `None` for characters which the item does not hold in that character set, as those of a
-    /// PIC N item (UTF-16 here) and the text of a LOB of the answers: they are encoded in it
-    /// where they are sent (see `to_database`).
+    /// `None` for characters which the item does not hold in that character set: those of a PIC N
+    /// item (`national`), and the text of a LOB of the answers, which no database gets.
     pub(crate) bytes: Option<Chars>,
+    /// Of a PIC N item: its characters go to a database as a national text, an NVARCHAR2 of
+    /// AL16UTF16, which is how the item holds them here (`BindKind::National`; Pro*COBOL
+    /// Developer's Guide 26, 14.8.5).
+    pub(crate) national: bool,
 }
 
 impl HostSent {
@@ -156,7 +159,7 @@ impl HostSent {
     /// bytes in each character set of the client.
     fn of_text(text: String) -> HostSent {
         let bytes = text.is_ascii().then(|| Chars::from(text.as_str()));
-        HostSent { text, bytes }
+        HostSent { text, bytes, national: false }
     }
 }
 
@@ -1301,19 +1304,6 @@ fn variable<'d>(description: &'d Description, name: &str) -> Option<Option<&'d s
     found.map(|(_, v)| v.as_deref())
 }
 
-/// See [`Executing::national_sent`].
-fn national_sent(set: &str, c: nls::Charset, text: &str, name: &str) -> Result<(), String> {
-    match text.chars().find(|&ch| !c.has(ch)) {
-        Some(ch) => Err(format!(
-            "not supported: the character {ch} (U+{:04X}) of {name}, a PIC N host variable, which Cobaltite sends to the database \
-             in {set}, the character set of NLS_LANG, which does not have it, while Pro*COBOL sends it in that of NLS_NCHAR \
-             ({CHARSET_PAGES})",
-            u32::from(ch)
-        )),
-        None => Ok(()),
-    }
-}
-
 /// See [`Executing::chars_got`]: the characters of the bytes `chars` of a text of the database,
 /// in the set of NLS_LANG (`None`: UTF-8), strictly.
 fn text_received(set: Option<(String, nls::Charset)>, chars: &Chars, name: &str) -> Result<String, String> {
@@ -1723,18 +1713,6 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             None if is_ascii => Ok(()),
             None => Err(self.not_told(true, name)),
         }
-    }
-
-    /// With a database which takes the bytes of NLS_LANG ([`Executing::exact`]), a PIC N host
-    /// variable is sent as a text of that character set, not of NLS_NCHAR as Pro*COBOL sends it
-    /// (4-33): a character which that set does not have is refused, as it would not reach the
-    /// database.
-    fn national_sent(&self, text: &str, name: &str) -> Done<()> {
-        if text.is_ascii() || !self.exact() {
-            return Ok(());
-        }
-        let Some((set, c)) = self.client_charset(false)? else { return Ok(()) };
-        national_sent(&set, c, text, name).map_err(Wrong::Text)
     }
 
     /// The characters of a text of CHAR data which the database gave as the bytes of NLS_LANG
@@ -3242,13 +3220,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             true => (text.trim_end_matches(' ').to_string(), &bytes[..bytes.iter().rposition(|&b| b != b' ').map_or(0, |i| i + 1)]),
             false => (text, bytes),
         };
-        Ok(HostSent { text, bytes: Some(Chars(bytes.to_vec())) })
+        Ok(HostSent { text, bytes: Some(Chars(bytes.to_vec())), national: false })
     }
 
     /// As [`Executing::host_text`], with the bytes which go to a database (see [`HostSent`]).
     fn host_sent(&self, value: &HostValue<M::Place>) -> Done<HostSent> {
         match value {
-            HostValue::Item(p) if self.m.kind(p).is_national() => self.host_text(value).map(HostSent::of_text),
+            HostValue::Item(p) if self.m.kind(p).is_national() => self.host_text(value).map(|text| HostSent { text, bytes: None, national: true }),
             HostValue::Item(p) => self.sent_chars(self.m.bytes(p)?, self.m.name(p), true),
             HostValue::Varying { length, text } => {
                 let n = self.number(length)?;
@@ -3271,7 +3249,6 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     Ok(text) => {
                         self.national_charset(text.is_ascii(), self.m.name(p))?;
                         let text = String::from_utf8_lossy(&text).trim_end_matches(' ').to_string();
-                        self.national_sent(&text, self.m.name(p))?;
                         Ok(text)
                     }
                     Err(_) => wrong(format!("{} has no national characters", self.m.name(p))),
@@ -6022,18 +5999,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 mod tests {
     use super::*;
 
-    /// With a database which takes the bytes of NLS_LANG, a PIC N host variable goes in that
-    /// character set, not in that of NLS_NCHAR as for Pro*COBOL (Pro*COBOL Programmer's Guide
-    /// 12.2, 4-33): a character which the set lacks is refused. What the database gives as the
-    /// bytes of NLS_LANG goes into a host variable of characters strictly (T0271 S2b): bytes which
-    /// are no character, or a code which is not the only one of its character, are refused, as the
-    /// character is not known.
+    /// What the database gives as the bytes of NLS_LANG (Pro*COBOL Programmer's Guide 12.2, 4-33)
+    /// goes into a host variable of characters strictly (T0271 S2b): bytes which are no character,
+    /// or a code which is not the only one of its character, are refused, as the character is not
+    /// known. A PIC N host variable is sent as a national text (`BindKind::National`, T0282).
     #[test]
     fn pic_n_with_the_bytes_of_nls_lang_4_33() {
         let s = nls::Charset::ShiftJis { tilde: false };
-        assert!(national_sent("JA16SJIS", s, "\u{3042}\u{65E5}", "N").is_ok());
-        let e = national_sent("JA16SJIS", s, "a\u{00E9}", "N").unwrap_err();
-        assert!(e.starts_with("not supported: the character \u{00E9} (U+00E9) of N, a PIC N host variable, which Cobaltite sends"), "{e}");
         let sjis = || Some(("JA16SJIS".to_string(), s));
         assert_eq!(text_received(sjis(), &Chars(b"\x82\xA0\x81\xE0".to_vec()), "N").as_deref(), Ok("\u{3042}\u{2252}"));
         let e = text_received(sjis(), &Chars(b"\x82\xA0\x87\x90".to_vec()), "N").unwrap_err();

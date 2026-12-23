@@ -1,0 +1,22 @@
+format = 1
+# What Oracle Database Free gave to picn-nvarchar2.cbl, as answers: it does the same with them.
+environment = { NLS_LANG = "JAPANESE_JAPAN.JA16SJIS", NLS_NCHAR = "AL16UTF16" }
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = '''SELECT ASCIISTR(:TXT) INTO :OUT FROM DUAL'''
+rows = [['\00E9\D83D\DE00\3042']]
+
+[[sql]]
+statement = "SELECT LENGTHB(:TXT) INTO :LEN FROM DUAL"
+rows = [[8]]
+
+[[sql]]
+statement = "EXECUTE BEGIN :TXT ..."
+sqlcode = 0
+[sql.sets]
+TXT = "\u0101\u00E9"
+
+[[sql]]
+statement = "SELECT NVL(ASCIISTR(:TXT:IND), 'NULL') INTO :OUT FROM DUAL"
+rows = [['NULL']]

@@ -10982,6 +10982,10 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
             return Err(Failed::Refused(format!(
                 "not supported yet in PL/SQL: a locator of a LOB as the bind variable :{name} of a block: the interpreter keeps the LOBs which the block makes (DBMS_LOB.CREATETEMPORARY), not the LOB of a Pro*COBOL locator (Pro*COBOL Programmer's Guide 10.2, 13-5 to 13-8)"
             )));
+        } else if b.kind == BindKind::National {
+            // An NVARCHAR2, of a PIC N host variable (Pro*COBOL Developer's Guide 26, 14.8.5), of
+            // 8191 characters, as the database path binds it (cobaltite-description sql/oracle.rs).
+            (Type::Nvarchar2 { size: 8191 }, b.value.clone().map_or(Value::Null, Value::ntext))
         } else {
             // A text bind variable is a VARCHAR2 of 32764 bytes, as the database path binds it: 8191
             // characters of up to 4 bytes (measured: 8192 are a LONG for PL/SQL, see

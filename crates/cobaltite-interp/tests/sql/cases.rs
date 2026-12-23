@@ -6009,10 +6009,11 @@ fn host_text_in_the_character_set_of_the_client() {
 /// set of NLS_LANG, in which OCI converts them (Pro*COBOL Programmer's Guide 12.2, 4-33;
 /// Database Globalization Support Guide 19, GUID-372A5104). A character which the set does not
 /// have is put as Oracle Free 23.26.4 puts it in JA16SJIS, é as e and ā as X'8148' (？) (see
-/// nls.rs, "ONE_WAY_SJIS"), or refused where the set refuses
-/// it, as US7ASCII does, in a value, here of PIC N, which
-/// goes in that set (input.md, "The same character set as the database"). A static text from the
-/// source with such a character is refused before (T0301).
+/// nls.rs, "ONE_WAY_SJIS"), or refused where the set refuses it, as US7ASCII does. Here the value
+/// of PIC N goes as a national text, an NVARCHAR2 with all its characters (Pro*COBOL Developer's
+/// Guide 26, 14.8.5), and what the block gives back to the PIC X host variable goes in that set
+/// (input.md, "The same character set as the database"). A static text from the source with such
+/// a character is refused before (T0301).
 #[test]
 fn texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104() {
     const INTERPRETER: &str = "[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n";
@@ -6034,7 +6035,17 @@ fn texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104() {
     let (out, result, _) = outcome_for(&japanese, &program(value), true);
     assert_eq!((out.as_str(), result), ("VALUE X658148\n", Ok(0)));
     let (_, result, _) = outcome_for(&ascii, &program(value), true);
-    assert!(result.as_ref().is_err_and(|e| e.contains("the character \u{E9} (U+00E9) in a text for the database, which the character set of NLS_LANG, in which it is sent, does not have")), "{result:?}");
+    assert!(result.as_ref().is_err_and(|e| e.contains("the character \u{E9} (U+00E9) in a value of the interpreter of PL/SQL, which the character set of NLS_LANG does not have")), "{result:?}");
+    // The PIC N value is an NVARCHAR2 for the block, as for Oracle (14.8.5): LENGTHB counts the
+    // two bytes of each character of AL16UTF16, ASCIISTR sees ā, and what the block gives back to
+    // K comes back with all its characters, with NLS_LANG of either set.
+    let national = "SQL{EXECUTE BEGIN :NAME := LENGTHB(:K); END;}. DISPLAY NAME. \
+        SQL{EXECUTE BEGIN :NAME := SUBSTR(ASCIISTR(:K), 6, 5); :K := UNISTR('\\3042\\00E9'); END;}. DISPLAY NAME. \
+        IF K = N'\u{3042}\u{E9}' DISPLAY 'BACK' END-IF.";
+    for toml in [&japanese, &ascii] {
+        let (out, result, _) = outcome_for(toml, &program(national), true);
+        assert_eq!((out.as_str(), result), ("4    \n\\0101\nBACK\n", Ok(0)));
+    }
 }
 
 /// Pro*COBOL embeds CREATE PACKAGE and CREATE PACKAGE BODY (Pro*COBOL Programmer's Guide 23,

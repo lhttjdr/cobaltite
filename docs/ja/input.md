@@ -1015,6 +1015,15 @@ Pro*COBOL はホスト変数のテキストを NLS_LANG の文字セットで受
 - ホスト変数のバイトは、ソースのエンコーディングにかかわらず、その文字セットで読み書きします。ASCII だけのテキストにはどちらも要りません。
 - 文字セットは US7ASCII、AL32UTF8、UTF8（U+FFFF を超える文字は拒否）、JA16SJIS、JA16SJISTILDE、JA16EUC、JA16EUCTILDE、そして NLS_NCHAR 用の AL16UTF16 です。各言語の既定の文字セットは使わないので、NLS_LANG には文字セットを書かなければなりません。
 - ここでは `PIC N` は UTF-16 を持つので、その文字セットは AL16UTF16 でなければならず、ほかは拒否します。
+
+`PIC N` のホスト変数は NVARCHAR2（各国語文字のテキスト）としてデータベースに送り、データベースがその各国語文字セットに変換します。デフォルトで、受け付ける唯一の値である CHARSET_PICN=NCHAR_CHARSET は、「the PIC N bind or define buffer」をサーバー側の各国語文字セットに従って変換します（Developer's Guide 26、14.8.5、12.2、4.9.6.2、4-34）。
+
+- そのため、その文字はどれもデータベースに届きます。NLS_LANG の文字セットにない文字、たとえば JA16SJIS での é や U+1F600 も届きます。PL/SQL ブロックが返す値もそのまま戻ります。
+- PL/SQL インタプリタ（そこではバインド変数は NVARCHAR2）、コンパイルしたプログラム、Java（`setNString`）でも同じです。
+- COBALTITE_DATABASE_LOG のログは、その値を AL16UTF16 のバイト `["bytes","00E9"]` として、種類 `National` とともに書きます。
+- 拒否するもの：PL/SQL ブロックの中の `PIC N` のホスト表。各国語文字のテキストの PL/SQL 表はまだバインドしないためです。型が文字でない記述子の項目の DATA に `PIC N` の項目を使うこと。たとえば NUMBER（2）は `PIC X(n)` のためのものです（10.2、Table 11-2、11-12）。
+- まだのもの：データベースが `PIC N` に入れる値（FETCH、SELECT INTO、RETURNING）は、まだ NLS_LANG の文字セットの CHAR データとして来ます（[データベースと同じ文字セット](#データベースと同じ文字セット)を参照）。各国語文字としては定義しません。
+- テスト：`national_texts_are_al16utf16_4_32` と `texts_are_bytes_of_the_connection_guid_372a5104`（sql/database.rs）、`texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104`（cobaltite-interp tests/sql/cases.rs）、Oracle Database Free を使う `pic_n_goes_as_nvarchar2_14_8_5`（sql/oracle.rs、JA16SJIS で接続）、tests/oracle/picn-nvarchar2.cbl（run、コンパイル、データベースと並べた PL/SQL インタプリタ、Java）と tests/oracle-refused/picn-table-block.cbl、picn-descriptor-number.cbl。
 - ホスト変数のために切り詰めるテキストはクライアント文字セットの文字の前で切り、標識変数にはその文字セットのバイト数で長さが入ります。実際の Oracle と同じです（tests/oracle/nls.cbl）。
 - SQLERRMC にはエラーのメッセージの先頭、SQLERRML にはその長さが入り、どちらもその文字セットのバイトで数え、文字の前で切ります。`CALL "SQLGLM"` の MSG-TEXT と MSG-LENGTH も同じです（19、8.3.4.4、8-11。10.2、8-9、8-10）。ASCII でないメッセージには記述ファイルの NLS_LANG が要ります（テスト `sqlerrmc_and_sqlglm_in_bytes_of_nls_lang`）。
 - ほかのプリコンパイラでは、UTF-8 以外のエンコーディングで ASCII でないテキストは拒否します。
@@ -1042,7 +1051,7 @@ Globalization Support Guide は日本語の文字セットの対応表を示し�
 
 Cobaltite は、OCI が Pro\*COBOL のためにするのと同じく NLS_LANG の文字セットで Oracle Database に接続し、ホスト変数のバイトをそのまま送り、そのまま受け取ります。その文字セットがデータベースのものと同じとき、Oracle は何も変換しません。バイトをそのまま格納し、データベースにあるバイトをそのまま返します（Database Globalization Support Guide 19、「Should the NLS_LANG Setting Match the Database Character Set?」、GUID-372A5104）。違うときはデータベースが変換します。
 
-- その文字セットで送受信するもの：文のテキスト、CHAR、VARCHAR2、LONG と CLOB のデータの値（バインド変数、PL/SQL 表にバインドするホスト表の要素、行、ブロックと RETURNING が返す値、LOB READ と WRITE の各部分）、DESCRIBE の列名（Method 4 の SQLDA にもこの文字セットで入る、11-9）、エラーのメッセージ（ODPI-C `dpiCommonCreateParams.encoding`、[vendor/oracle/README.cobaltite.md](../../vendor/oracle/README.cobaltite.md)）。NCHAR、NVARCHAR2 と NCLOB のデータは UTF-8 のままです。
+- その文字セットで送受信するもの：文のテキスト、CHAR、VARCHAR2、LONG と CLOB のデータの値（バインド変数、PL/SQL 表にバインドするホスト表の要素、行、ブロックと RETURNING が返す値、LOB READ と WRITE の各部分）、DESCRIBE の列名（Method 4 の SQLDA にもこの文字セットで入る、11-9）、エラーのメッセージ（ODPI-C `dpiCommonCreateParams.encoding`、[vendor/oracle/README.cobaltite.md](../../vendor/oracle/README.cobaltite.md)）。NCHAR、NVARCHAR2 と NCLOB のデータ、および NVARCHAR2 として送る `PIC N` のホスト変数（[文字セット](#文字セット)を参照）は UTF-8 のままです。
 - 文字から戻すと同じバイトにならないコードも、そのままデータベースに届きます。NEC 13 区の X'8790'（U+2252 で、X'81E0' も同じ文字）、X'ED40'（U+7E8A で、X'FA5C' も同じ）、文字でないバイトです。ホスト変数の値と LOB WRITE の断片は項目のバイトで送ります。LOB WRITE は AMOUNT 文字分のバイトを送ります（10.2、13-17）。テスト：`lob_write_from_a_varchar_in_the_bytes_of_nls_lang_4_33`（cobaltite-interp tests/sql/cases.rs）、`the_bytes_of_the_first_characters_13_17`（sql/nls.rs）、Oracle Database Free で tests/oracle/lobvarchar.cbl（AL32UTF8：VARCHAR の AMOUNT 1 で あ の 3 バイトが入り、LENGTH は 1、DUMP で確認）。
 - データベースから返るものもバイトのままです。行と FETCH の CHAR データ、ブロックと RETURNING が返す値、LOB READ の断片、DESCRIBE の列名、SQLERRMC と CALL "SQLGLM" のエラーのメッセージです（12.2、4-33；10.2、8-9）。
   - `PIC X` と VARCHAR のホスト変数、文字の外部データ型は、そのバイトをそのまま受け取ります。文字セットがコードを読むとおりに文字の前で切り、文字の途中では切りません（4-19）。標識変数と SQLERRML はバイトで数えます。バイトをそのまま保つ JA16SJIS のデータベースでは X'8790' は X'8790' で返ります。AL32UTF8 のデータベースは U+2252 を格納しており、X'81E0' で返ります（`texts_go_as_bytes_guid_372a5104`）。
@@ -1078,10 +1087,10 @@ Cobaltite は、OCI が Pro\*COBOL のためにするのと同じく NLS_LANG �
     - 未テスト：JA16SJIS のデータベースでの拒否。そのデータベースが必要です（T0293）。
   - `CALL "SQLGLS"` が返すテキストもこれらのコードを持ちます（T0300、上の SQLLIB ルーチンを参照）。
   - テスト：`statement_texts_with_their_codes_guid_372a5104`（sql/nls.rs。JA16SJIS、JA16EUC とその TILDE の文字セットの全コードも）、`dynamic_text_with_its_codes_guid_372a5104` と `dynamic_text_with_its_codes_by_the_interpreter_guid_372a5104`（cobaltite-interp tests/sql/cases.rs）、Oracle Database Free では `dynamic_text_with_its_codes_guid_372a5104`（cobaltite-cli tests/oracle.rs、データベースで直接実行し、データベースの横のインタプリタでも実行）。
-- 拒否するもの：NLS_LANG の文字セットにない文字を持つ `PIC N` のホスト変数。その文字セットで送るためで、Pro\*COBOL は NLS_NCHAR の文字セットで送ります（4-33）。データベースのバイトで NLS_LANG の文字でないもの、またはその文字の唯一のコードでないものを `PIC N` のホスト変数に入れること。ASCII でないユーザー名とパスワード。
+- 拒否するもの：データベースのバイトで NLS_LANG の文字でないもの、またはその文字の唯一のコードでないものを `PIC N` のホスト変数に入れること。ASCII でないユーザー名とパスワード。
 - ODPI-C の文キャッシュは使いません。同じテキストを LOB ロケータありとなしで一度ずつ準備すると、もう一方の文が使われ、サーバーは ORA-03106 を返しました（Oracle Database Free 23.26.4 で実測）。
 - PL/SQL インタプリタ（`plsql = "interpreter"`）はバイトでなく文字を扱うので、Cobaltite は以前どおり UTF-8 で接続します。そのうえで、データベースの文字セットが NLS_LANG のものと同じとき、Cobaltite は同じバイトのままにならない値を拒否します。送るときは、文字から戻すと同じバイトにならないもの。受け取るときは、その文字セットで複数のコードが読まれる文字（U+7E8A は X'ED40' と X'FA5C'）と U+FFFD。これはデータベースがホスト変数に入れる値だけが対象で、ORACA のテキストのようなプログラム自身のテキストは対象外です。Oracle Database Free でのテスト：tests/oracle-refused/samecharset-fffd-interpreter.cbl（インタプリタでの AL32UTF8 の U+FFFD）。
-- PL/SQL インタプリタは、Oracle と同じようにプログラムのテキストを受け取ります。NLS_LANG の文字セットのバイトとして受け取り、厳密に読みます。そのようなバイトで持つ項目のない文字、つまり文のテキストと `PIC N` の値の文字は、Oracle が変換するとおりにその文字セットに符号化し、その文字セットが受け付けないものは拒否します。その文字セットの文字でないバイトは拒否します。AL32UTF8 で自身のバイト（X'EFBFBD'）の U+FFFD は文字なので通ります。
+- PL/SQL インタプリタは、Oracle と同じようにプログラムのテキストを受け取ります。NLS_LANG の文字セットのバイトとして受け取り、厳密に読みます。そのようなバイトで持つ項目のない文字、つまり文のテキストの文字は、Oracle が変換するとおりにその文字セットに符号化し（`PIC N` の値は NVARCHAR2 で、すべての文字を保ちます）、その文字セットが受け付けないものは拒否します。その文字セットの文字でないバイトは拒否します。AL32UTF8 で自身のバイト（X'EFBFBD'）の U+FFFD は文字なので通ります。
   - JA16SJIS では é は e に、ā は X'8148'（？）になります。Oracle Database Free 23.26.4 の変換と同じです。US7ASCII（`NLS_LANG = false`）では é を拒否します。
   - テスト：`texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104`（cobaltite-interp tests/sql/cases.rs）、`the_interpreter_takes_the_bytes_of_nls_lang_guid_372a5104`（sql/interpreted.rs）。
 - データベースのエラーのメッセージは、NLS_LANG の文字セットの文字として末尾の空白を除きます（U+3000 は JA16SJIS の X'8140'。テストは sql/nls.rs の `messages_without_the_white_space_at_their_end`）。
