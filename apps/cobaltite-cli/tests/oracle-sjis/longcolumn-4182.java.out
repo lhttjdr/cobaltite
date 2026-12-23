@@ -1,0 +1,7 @@
+SQLCODE        0
+SQLCODE        0
+SQLCODE        0
+INDICATOR       -1
+--- refused
+not supported in Java: the LONG column 1, at a database of the character set of NLS_LANG whose bytes the JDBC driver converts (JA16SJIS)
+a LONG is in no function of SQL

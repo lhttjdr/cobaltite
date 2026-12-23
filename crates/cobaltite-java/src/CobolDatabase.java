@@ -105,6 +105,11 @@ final class CobolDatabase {
         return kind != null && (kind.equals("Blob") || kind.equals("Clob") || kind.equals("Nclob") || kind.equals("Bfile"));
     }
 
+    /** Whether `kind` of a `Bind` is a text of characters of NLS_LANG: Text, or Char of a CHARF host variable. */
+    static boolean isText(String kind) {
+        return kind != null && (kind.equals("Text") || kind.equals("Char"));
+    }
+
     /** The JDBC type of a LOB: `Types.BLOB`, `Types.CLOB`, `Types.NCLOB`, or Oracle's BFILE (`OracleTypes.BFILE`, -13). */
     static int lobType(String kind) {
         return switch (kind) {
@@ -1144,6 +1149,14 @@ final class CobolDatabase {
             }
             Connection c = connection();
             boolean plsql = isPlsql(text);
+            if (plsql && rawRoute()) {
+                for (int i = 0; i < binds.size(); i++) {
+                    if (isText(binds.get(i).kind)) {
+                        throw Failed.refused(charsOnly("the bind variable " + (i + 1) + " of CALL, which gives back a text", "CALL binds the variables"
+                                + " of the routine as they are, so that no function can be put round them, as in a block (CobolDatabase.wrapped)"));
+                    }
+                }
+            }
             boolean keys = rowidUsed && !plsql && wantsGeneratedKeys(text);
             // In a block or CALL, whose parameters may give values back, the texts go as characters: CobolSql sends none there as a
             // RAW (`calls` of `fromDatabase`), and has refused those whose bytes characters would not keep (`asTheyAre`, T0350).
@@ -1188,13 +1201,27 @@ final class CobolDatabase {
                 for (Bound b : binds) {
                     kinds.add(!b.is.equals("One") ? "Kept" : b.one.kind);
                 }
-                Wrapped w = wrapped(text, kinds);
+                Wrapped w = wrapped(text, kinds, rawRoute());
                 sent = w.text();
                 plan = w.slots();
                 firstLineExtra = w.prefix();
             } else {
                 for (int i = 0; i < binds.size(); i++) {
                     plan.add(new Slot(i + 1, binds.get(i).is.equals("One") ? "InOut" : "Kept"));
+                }
+            }
+            boolean raw = rawRoute();
+            if (raw) {
+                for (int i = 0; i < binds.size(); i++) {
+                    Bound b = binds.get(i);
+                    if (b.is.equals("One") && isText(b.one.kind) && !isBlock(text)) {
+                        throw Failed.refused(charsOnly("the bind variable " + (i + 1) + " of CALL, which gives back a text", "CALL binds the variables"
+                                + " of the routine as they are, so that no function can be put round them, as in a block (CobolDatabase.wrapped)"));
+                    }
+                    if (!b.is.equals("One") && !b.is.equals("Cursor") && !b.kind.equals("Number")) {
+                        throw Failed.refused(charsOnly("the host table of the bind variable " + (i + 1) + ", whose elements a block gives back",
+                                "the driver gives the elements of a PL/SQL table only as characters (getPlsqlIndexTable)"));
+                    }
                 }
             }
             CallableStatement statement;
@@ -1211,7 +1238,8 @@ final class CobolDatabase {
                     Bound b = binds.get(slot.k() - 1);
                     switch (slot.how()) {
                         case "In" -> bind(statement, at, b.one, heldLobs);
-                        case "Out" -> statement.registerOutParameter(at, sqlType(b.one.kind));
+                        // A text as the RAW of `wrapped` at a connection of RAW_ROUTE.
+                        case "Out" -> statement.registerOutParameter(at, raw && isText(b.one.kind) ? Types.VARBINARY : sqlType(b.one.kind));
                         case "InOut" -> {
                             bind(statement, at, b.one, heldLobs);
                             if (!isLocator(b.one.kind)) {
@@ -1260,8 +1288,15 @@ final class CobolDatabase {
                         case "In" -> {
                         }
                         case "Out" -> {
-                            b.one.value = givenBack(statement, at, b.one);
-                            b.one.got = gotBytes(statement, at, b.one);
+                            if (raw && isText(b.one.kind)) {
+                                // The bytes which PL/SQL has (`wrapped`); the text only tells NULL from a value (`Value.chars`).
+                                byte[] got = statement.getBytes(at);
+                                b.one.value = got == null ? null : "";
+                                b.one.got = got;
+                            } else {
+                                b.one.value = givenBack(statement, at, b.one);
+                                b.one.got = gotBytes(statement, at, b.one);
+                            }
                         }
                         case "InOut" -> {
                             b.one.value = calledBack(b.one, statement, at);
@@ -1376,27 +1411,47 @@ final class CobolDatabase {
         public Returned returning(String text, List<Bind> binds, List<Returning> into) throws Failed {
             Connection c = connection();
             boolean[] bytes = bytesSent(List.of(binds));
-            try (PreparedStatement statement = c.prepareStatement(asBytes(text, bytes))) {
+            String sent = asBytes(text, bytes);
+            // At a database of the set of NLS_LANG whose bytes the driver converts (JA16SJIS), each text comes as the pieces of DUMP
+            // of the bytes which the database has (`returnedRaw`), as the driver gives it only as characters.
+            boolean dumped = false;
+            for (Returning r : into) {
+                dumped |= r.isText() && rawRoute();
+            }
+            if (dumped) {
+                sent = returnedRaw(sent, binds.size(), into);
+            }
+            // The column of the returned rows, from 1, where each of INTO starts.
+            int[] column = new int[into.size()];
+            try (PreparedStatement statement = c.prepareStatement(sent)) {
                 for (int i = 0; i < binds.size(); i++) {
                     bind(statement, i + 1, binds.get(i), heldLobs, rawIn(bytes, i));
                 }
+                int place = binds.size() + 1;
                 for (int j = 0; j < into.size(); j++) {
                     Returning r = into.get(j);
+                    column[j] = place - binds.size();
                     if (r.isNumber()) {
-                        oracle(statement, "registerReturnParameter", new Class<?>[] {int.class, int.class}, binds.size() + j + 1, Types.NUMERIC);
+                        oracle(statement, "registerReturnParameter", new Class<?>[] {int.class, int.class}, place, Types.NUMERIC);
+                    } else if (r.isText() && dumped) {
+                        for (int p = 0; p < RETURNED_PIECES; p++) {
+                            oracle(statement, "registerReturnParameter", new Class<?>[] {int.class, int.class, int.class}, place + p, Types.VARCHAR, 4000);
+                        }
+                        place += RETURNED_PIECES - 1;
                     } else if (r.isText()) {
-                        oracle(statement, "registerReturnParameter", new Class<?>[] {int.class, int.class, int.class}, binds.size() + j + 1, Types.VARCHAR, 32767);
+                        oracle(statement, "registerReturnParameter", new Class<?>[] {int.class, int.class, int.class}, place, Types.VARCHAR, 32767);
                     } else if (r.isNational()) {
                         // In the national character set, as a PIC N host variable has it (14.8.5), as `oracle::returning` takes an
                         // NVARCHAR2: a VARCHAR of the national form of use (the driver refuses NVARCHAR here with ORA-17068, measured
                         // with ojdbc11 23.26.4).
-                        oracle(statement, "setFormOfUse", new Class<?>[] {int.class, short.class}, binds.size() + j + 1, (short) 2);
-                        oracle(statement, "registerReturnParameter", new Class<?>[] {int.class, int.class, int.class}, binds.size() + j + 1, Types.VARCHAR, 32767);
+                        oracle(statement, "setFormOfUse", new Class<?>[] {int.class, short.class}, place, (short) 2);
+                        oracle(statement, "registerReturnParameter", new Class<?>[] {int.class, int.class, int.class}, place, Types.VARCHAR, 32767);
                     } else {
                         // A locator of a LOB: the LOB of each row, which the database keeps for its handle (Pro*COBOL
                         // Programmer's Guide 10.2, 13-5, 13-8).
-                        oracle(statement, "registerReturnParameter", new Class<?>[] {int.class, int.class}, binds.size() + j + 1, lobType(r.kind()));
+                        oracle(statement, "registerReturnParameter", new Class<?>[] {int.class, int.class}, place, lobType(r.kind()));
                     }
+                    place++;
                 }
                 long count = statement.executeLargeUpdate();
                 List<List<String>> rows = new ArrayList<>();
@@ -1411,17 +1466,22 @@ final class CobolDatabase {
                         for (int j = 0; j < into.size(); j++) {
                             Returning r = into.get(j);
                             if (r.isNumber()) {
-                                row.add(numberText(returned.getBigDecimal(j + 1)));
+                                row.add(numberText(returned.getBigDecimal(column[j])));
                                 rowChars.add(null);
+                            } else if (r.isText() && dumped) {
+                                byte[] b = dumpedBytes(returned, column[j], RETURNED_PIECES, "RETURNING");
+                                // The text only tells NULL from a value; the bytes are the value (`Value.chars`).
+                                row.add(b == null ? null : "");
+                                rowChars.add(b);
                             } else if (r.isText()) {
-                                row.add(returned.getString(j + 1));
-                                rowChars.add(kept ? returned.getBytes(j + 1) : null);
+                                row.add(returned.getString(column[j]));
+                                rowChars.add(kept ? returned.getBytes(column[j]) : null);
                             } else if (r.isNational()) {
-                                row.add(returned.getNString(j + 1));
+                                row.add(returned.getNString(column[j]));
                                 rowChars.add(null);
                             } else {
                                 rowChars.add(null);
-                                Object lob = lobOf(returned, j + 1, r.kind());
+                                Object lob = lobOf(returned, column[j], r.kind());
                                 if (lob == null) {
                                     heldLobs.remove(r.handle());
                                     row.add(null);
@@ -2101,9 +2161,12 @@ final class CobolDatabase {
      * as `:k`, of a letter which no name of the block begins with followed by digits, so that the lines of the block keep their
      * columns; and the declarations are on its first line, so that it keeps its line numbers: only the columns of its first
      * line are more by the length of the declarations. When the block ends with an error nothing is given back, as with
-     * ODPI-C, which gives the values of the bind variables only after the block ended well.
+     * ODPI-C, which gives the values of the bind variables only after the block ended well. With `raw`, at a connection of
+     * `RAW_ROUTE` (JA16SJIS), a text goes back as `UTL_RAW.CAST_TO_RAW(Qk)`, the bytes which PL/SQL has, "not modified in any way"
+     * (PL/SQL Packages and Types Reference 19, UTL_RAW, GUID-E837A246), as the driver gives a text only as characters, from which a
+     * first byte of JA16SJIS at the end has gone (GUID-B53EF51C, T0353).
      */
-    static Wrapped wrapped(String text, List<String> kinds) throws Failed {
+    static Wrapped wrapped(String text, List<String> kinds, boolean raw) throws Failed {
         char letter = 0;
         for (char c : "QZXJKVWYBCDFGHLMNPRST".toCharArray()) {
             java.util.regex.Pattern used = java.util.regex.Pattern.compile("(?<![A-Za-z0-9_$#])[" + c + Character.toLowerCase(c) + "][0-9]+(?![A-Za-z0-9_$#])");
@@ -2176,7 +2239,7 @@ final class CobolDatabase {
             slots.add(new Slot(k, "In"));
             if (!isLocator(kind)) {
                 // A locator of a LOB stays what it was, as `oracle::given_back` has it: no value comes back for it.
-                back.append(" :o").append(k).append(" := ").append(letter).append(k).append(';');
+                back.append(" :o").append(k).append(" := ").append(raw && isText(kind) ? "UTL_RAW.CAST_TO_RAW(" + letter + k + ")" : letter + "" + k).append(';');
             }
         }
         out.append("BEGIN ");
@@ -2260,11 +2323,101 @@ final class CobolDatabase {
      */
     private static final Map<Connection, Boolean> RAW_ROUTE = new java.util.WeakHashMap<>();
 
+    /** Whether `c` is a connection of `RAW_ROUTE`. */
+    private static boolean rawRouted(Connection c) {
+        synchronized (RAW_ROUTE) {
+            return c != null && RAW_ROUTE.containsKey(c);
+        }
+    }
+
+    /**
+     * Why Java refuses `what`, a text which the JDBC driver gives only as characters at a connection of `RAW_ROUTE` (JA16SJIS), and
+     * which no wrap of the runtime gives as bytes, `why`: the server converts it to UTF-8 for the driver, which drops a first byte
+     * of JA16SJIS at the end of a text (Database Globalization Support Guide 19, Table 7-6, GUID-B53EF51C; measured, X'4182' comes
+     * as A), and gives a character of two codes as the one character, so that the bytes which the database has are not known, which
+     * Pro*COBOL gets where NLS_LANG has the set of the database (GUID-372A5104). Not refused where they could have been dropped
+     * without a sign (T0353).
+     */
+    static String charsOnly(String what, String why) {
+        return "not supported in Java: " + what + ", at a database of the character set of NLS_LANG whose bytes the JDBC driver converts (JA16SJIS):"
+                + " the driver gives it only as characters, from which the server has dropped a first byte of a code at the end of the text"
+                + " (Database Globalization Support Guide 19, GUID-B53EF51C), so that the bytes of the database are not known, and " + why;
+    }
+
     /** The most bytes which UTL_RAW.CAST_TO_RAW gives in SQL: a RAW has at most 2000 (ORA-06502 above, measured in T0334). */
     private static final int RAW_MOST = 2000;
 
     /** The bytes which one DUMP takes: its text, three characters a byte, stays below the 3996 at which Oracle cuts it (T0334). */
     private static final int DUMP_PIECE = 1000;
+
+    /**
+     * The pieces of DUMP of each text of RETURNING (`returnedRaw`): 4 of 1000 bytes, the 4000 of a VARCHAR2 with MAX_STRING_SIZE =
+     * STANDARD (SQL Language Reference 19, Data Types, VARCHAR2). A longer text is refused (`dumpedBytes`).
+     */
+    static final int RETURNED_PIECES = 4;
+
+    /**
+     * The text of INSERT, UPDATE or DELETE with `RETURNING e1, ..., en INTO :b+1, ..., :b+n`, as `returning` gets it after the `b`
+     * bind variables of the statement, with each expression `ei` of a text of INTO (`Returning.isText`) returned as the pieces of
+     * `DUMP(TO_CHAR(ei), 16, start, 1000)` of `RETURNED_PIECES`, and the marks of INTO one for each, at a connection of `RAW_ROUTE`.
+     * The returning_clause takes expressions (SQL Language Reference 19, INSERT, DELETE, UPDATE, returning_clause); TO_CHAR gives a
+     * text of the database character set, as Oracle converts any value for a character host variable (CHAR data stays as it is, a
+     * NUMBER or DATE as with the NLS formats of the session, national data into the set of the database), and DUMP gives its bytes
+     * as the database has them (SQL Language Reference 19, DUMP, GUID-A05793C9), where the driver would give only characters, from
+     * which a first byte of JA16SJIS at the end has gone (GUID-B53EF51C). The expressions are read without comments
+     * (`withoutComments`), split at the commas outside parentheses and quotes (`CobolSql.wordsAt`); where they are not as many as
+     * INTO has, it is refused.
+     */
+    static String returnedRaw(String text, int binds, List<Returning> into) throws Failed {
+        StringBuilder marks = new StringBuilder(" INTO ");
+        for (int j = 0; j < into.size(); j++) {
+            marks.append(j == 0 ? "" : ", ").append(':').append(binds + j + 1);
+        }
+        if (!text.endsWith(marks.toString())) {
+            throw new IllegalStateException("internal error: the text of RETURNING does not end with" + marks + " (CobolDatabase.returnedRaw)");
+        }
+        String head = withoutComments(text.substring(0, text.length() - marks.length()));
+        CobolDescription.Pair<List<CobolSql.WordAt>, List<Integer>> all = CobolSql.wordsAt(head);
+        int from = -1;
+        for (CobolSql.WordAt w : all.first) {
+            if (w.word().equals("RETURNING") || w.word().equals("RETURN")) {
+                from = w.end();
+            }
+        }
+        List<String> expressions = new ArrayList<>();
+        if (from >= 0) {
+            int start = from;
+            for (int comma : all.second) {
+                if (comma > from) {
+                    expressions.add(head.substring(start, comma).strip());
+                    start = comma + 1;
+                }
+            }
+            expressions.add(head.substring(start).strip());
+        }
+        if (from < 0 || expressions.size() != into.size() || expressions.contains("")) {
+            throw Failed.refused("not supported in Java: RETURNING whose expressions the runtime does not read as " + into.size() + ", as many as INTO has,"
+                    + " at a database of the character set of NLS_LANG whose bytes the JDBC driver converts, where it gets each text as the bytes"
+                    + " which DUMP gives of its expression (T0353)");
+        }
+        StringBuilder out = new StringBuilder(text.substring(0, from));
+        StringBuilder in = new StringBuilder(" INTO ");
+        int mark = binds + 1;
+        for (int j = 0; j < into.size(); j++) {
+            String e = expressions.get(j);
+            String sep = j == 0 ? " " : ", ";
+            if (into.get(j).isText()) {
+                for (int p = 0; p < RETURNED_PIECES; p++) {
+                    out.append(p == 0 ? sep : ", ").append("DUMP(TO_CHAR(").append(e).append("), 16, ").append(p * DUMP_PIECE + 1).append(", ").append(DUMP_PIECE).append(')');
+                    in.append(mark == binds + 1 ? "" : ", ").append(':').append(mark++);
+                }
+            } else {
+                out.append(sep).append(e);
+                in.append(mark == binds + 1 ? "" : ", ").append(':').append(mark++);
+            }
+        }
+        return out.append(in).toString();
+    }
 
     /** The name of the WITH which wraps a query (`raw`). */
     private static final String RAW_QUERY = "COBALTITE_RAW";
@@ -2467,6 +2620,17 @@ final class CobolDatabase {
             byte[] b = rows.getBytes(at);
             return b == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.chars(b));
         }
+        byte[] b = dumpedBytes(rows, at, pieces, null);
+        return b == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.chars(b));
+    }
+
+    /**
+     * The bytes of the texts of DUMP in `pieces` columns of the rows from `at`, `Typ=1 Len=3000: 78,79,...` with hexadecimal bytes, of
+     * which the first tells the length; null for the text NULL of DUMP, and a piece which starts after the end is null (measured in
+     * T0334). `returning`: null for the columns of a query (`rawCell`), or what the pieces are of (`returnedRaw`), where a text of more
+     * bytes than they took is refused with that.
+     */
+    static byte[] dumpedBytes(ResultSet rows, int at, int pieces, String returning) throws SQLException, Failed {
         java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
         long length = -1;
         for (int j = 0; j < pieces; j++) {
@@ -2475,11 +2639,11 @@ final class CobolDatabase {
                 break;
             }
             if (d.equals("NULL") && j == 0) {
-                return CobolDescription.Cell.NULL;
+                return null;
             }
             java.util.regex.Matcher m = java.util.regex.Pattern.compile("^Typ=\\d+ Len=(\\d+): ([0-9a-f]{1,2}(?:,[0-9a-f]{1,2})*)$").matcher(d);
             if (!m.matches()) {
-                throw new IllegalStateException("internal error: DUMP gave " + d + " for the column " + at + " (CobolDatabase.rawCell)");
+                throw new IllegalStateException("internal error: DUMP gave " + d + " for the column " + at + " (CobolDatabase.dumpedBytes)");
             }
             length = Long.parseLong(m.group(1));
             for (String x : m.group(2).split(",")) {
@@ -2487,11 +2651,15 @@ final class CobolDatabase {
             }
         }
         if (out.size() != length) {
-            throw Failed.refused("not supported in Java: a text of " + length + " bytes, more than the " + out.size() + " which the pieces of DUMP took,"
-                    + " as the JDBC driver did not tell how long the column can be (getPrecision), at a database of the character set of NLS_LANG"
-                    + " whose bytes it converts, so that the bytes come only from the server (T0337)");
+            String why = returning == null
+                    ? " as the JDBC driver did not tell how long the column can be (getPrecision), at a database of the character set of NLS_LANG"
+                            + " whose bytes it converts, so that the bytes come only from the server (T0337)"
+                    : " which " + returning + " gives for a text of up to the 4000 bytes of a VARCHAR2 (SQL Language Reference 19, Data Types,"
+                            + " VARCHAR2), at a database of the character set of NLS_LANG whose bytes the JDBC driver converts, so that the bytes"
+                            + " come only from the server (T0353)";
+            throw Failed.refused("not supported in Java: a text of " + length + " bytes, more than the " + out.size() + " which the pieces of DUMP took," + why);
         }
-        return CobolDescription.Cell.value(CobolDescription.Value.chars(out.toByteArray()));
+        return out.toByteArray();
     }
 
     /**
@@ -2705,6 +2873,19 @@ final class CobolDatabase {
                         // The bytes which the database has, in the character set of NLS_LANG (GUID-372A5104), as ODPI-C gives them.
                         byte[] b = rows.getBytes(at);
                         cell = b == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.chars(b));
+                    } else if (CHAR_DATA.contains(type) && rawRouted(rows.getStatement().getConnection())) {
+                        // Not wrapped by `raw`: a LONG, which neither UTL_RAW.CAST_TO_RAW nor DUMP takes (SQL Language Reference 19,
+                        // Data Types, "LONG Data Type": no LONG in functions), or a column of a cursor variable, whose query is in the
+                        // block which opened it. A NULL loses nothing.
+                        String t = rows.getString(at);
+                        if (t != null) {
+                            throw Failed.refused(type.equals("LONG")
+                                    ? charsOnly("the LONG column " + i, "a LONG is in no function of SQL, such as UTL_RAW.CAST_TO_RAW and DUMP, by which the"
+                                            + " runtime gets the bytes of CHAR and VARCHAR2 columns (SQL Language Reference 19, Data Types, LONG Data Type)")
+                                    : charsOnly("the column " + i + " of a cursor variable, of the type " + type, "its query is in the block which opened it,"
+                                            + " where the runtime cannot wrap it as other queries (CobolDatabase.raw)"));
+                        }
+                        cell = CobolDescription.Cell.NULL;
                     } else if (type.equals("CLOB") && keptBytes(rows)) {
                         // A CLOB is CHAR data too, whose bytes ODPI-C gives in the set of NLS_LANG, but the JDBC driver only its
                         // characters (getString): the runtime refuses them where the bytes are not known (Value.charData).

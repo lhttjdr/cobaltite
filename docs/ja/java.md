@@ -82,14 +82,23 @@ COBOL を Java にどう変換するかを、`crates/cobaltite-java` を変更�
 - **ドライバがバイトを変換する、NLS_LANG と同じ文字セットのデータベース**（T0323）：JA16SJIS のデータベースでは、ドライバは `oracle.sql.CHAR` のバイトを文字を経由して格納し、X'8790' を X'81E0' として格納し、列を UTF-8 で返します（T0293、[根拠](evidence.md#jdbc-bytes)）。ほかの文字セットは実測していないので、バイトを保つのは AL32UTF8 だけとみなします。そこではランタイムはテキストを文字として送ります（`setString`、orai18n.jar は不要）。ただし文字ではバイトが保たれないテキストはそのまま送ります。
   - コードが文字から戻らない（X'8790'、X'ED40'）か、文字でない（単独の X'82'、X'4182'、T0328）ホスト変数のテキストは、そのバイトの RAW として `UTL_RAW.CAST_TO_VARCHAR2(:n)` に入れて送ります（PL/SQL Packages and Types Reference、UTL_RAW）。データベースはそのバイトをそのまま受け取り、NLS_LANG がデータベースの文字セットのときの OCI と同じです（GUID-372A5104）。`CobolDatabase.asBytes` がテキストのそのようなバインド変数ごとにこの関数をかぶせます。引用符は `bound` と同じ方法で読むので（`quoteEnd`）、両者は同じ印を見ます。コメントの中でも同じです。ログには `run` が送るテキストを書きます（T0350、`invalid-*`）。
   - ホスト表の行：ある行のテキストをこう送るとき、その列のすべての行のテキストもこう送ります（`bytesSent`）。そこでバイトが分からないテキストは、NLS_LANG の文字セットでのその文字のバイトとして送り（`rawBytes`）、X'8790' の隣の X'82A0' はそのバイトとして送ります（`table-82a0`）。
-  - 拒否：RAW の 2000 バイトを超えるそのようなテキスト（`long-8790`、`table-long`）、その文字セットにない文字、そして PL/SQL ブロックや CALL の中で文字ではバイトが保たれないテキスト。そのバインド変数は値を返すことがあるためです（`call-8790`）。文字でバイトが保たれるテキストはそこでも文字として送ります（`call-82a0`）。
+  - 拒否：RAW の 2000 バイトを超えるそのようなテキスト（`long-8790`、`table-long`）、その文字セットにない文字、そして PL/SQL ブロックや CALL の中で文字ではバイトが保たれないテキスト。そのバインド変数は値を返すことがあるためです（`call-8790`）。文字でバイトが保たれるテキストはブロックへ文字として送ります。
   - orai18n.jar がないとき、ORA-17056 で失敗した接続は理由を示して拒否します。JVM で一度ログオンが成功した後、ojdbc11 23.26.4 は同じ JVM で JA16SJIS のデータベースへの 2 回目のログオンに失敗するためです。AT のデータベースなどがそうです（「ORA-17056: Non supported character set」、T0337 で実測）。最初のログオンのときは、メッセージはそれが最初であると言います。orai18n.jar があれば両方つながります。テストは各プログラムをそれがある場合とない場合の両方で実行します（`second-logon.without-orai18n.out`、T0350）。
 
   - 問い合わせ（カーソル、SELECT INTO、動的 SQL）の CHAR と VARCHAR2 の列は、データベースが持つバイトとしてサーバーから受け取ります。ドライバにはそれを返す方法がないためです（T0334、T0337、[根拠](evidence.md#jdbc-stored-bytes-ja16sjis)）。問い合わせを `WITH COBALTITE_RAW (C1, ..., Cn) AS (query) SELECT ... FROM COBALTITE_RAW` で包み、そのような列はそれぞれ `UTL_RAW.CAST_TO_RAW(Ci)`（GUID-E837A246）、RAW の 2000 バイトを超えうるときは 1000 バイトごとの `DUMP(Ci, 16, start, 1000)`（GUID-A05793C9）にします。for_update_clause は外側の問い合わせの後に置きます。そこでは OF は WITH の列しか指定できません（ORA-00904）。OF はどの表の行をロックするかを決めるだけです（GUID-CFA006CA）。そのため 1 つの表の問い合わせでは OF を省きます（`CobolDatabase.forUpdate`）。コメントはテキストに残し、単語はコメントを除いて読みます。ログには問い合わせそのもののテキストを書きます（`CobolDatabase.raw`）。
-  - まだ文字として受け取り（`getString`）、複数のコードを持つ文字が来れば拒否するもの（`fetchedText`）：LONG の列、RETURNING、ブロックが返す値、カーソル変数。そこではテキスト末尾の JA16SJIS の第 1 バイトはまだ見えません。サーバーがドライバ向けに UTF-8 へ変換するときに落とすためです（GUID-B53EF51C）。
+  - RETURNING は、文字のホスト変数に入る各テキストをデータベースが持つバイトとして受け取ります（T0353、`returning-4182`、`returning-8790`）。returning_clause のそのような式 `e` はそれぞれ `DUMP(TO_CHAR(e), 16, start, 1000)` 4 つとして返します。MAX_STRING_SIZE = STANDARD のときの VARCHAR2 の 4000 バイトの分です（`CobolDatabase.returnedRaw`、GUID-A05793C9）。
+    - TO_CHAR はどの値もデータベースの文字セットのテキストにします。Oracle が文字のホスト変数のために変換するのと同じです。CHAR データはそのまま、NUMBER や DATE はセッションの NLS 書式になります。
+    - それより長いテキストは拒否します。ランタイムが読んだ式の数が INTO と違う returning_clause も拒否します。
+    - ログにはプログラムのテキストを書きます。
+  - ブロックは各テキストを、包みの変数の `UTL_RAW.CAST_TO_RAW(Qk)`、つまり PL/SQL が持つバイトとして返します（GUID-E837A246、`block-4182`）。
+  - 拒否（T0353）：ドライバが文字としてしか返さず、ランタイムの包みも届かないもの。そのようなテキスト末尾の JA16SJIS の第 1 バイトは、サーバーがドライバ向けに UTF-8 へ変換するときに落とすので（GUID-B53EF51C）、跡を残さずに失われます。NULL は拒否しません。
+    - LONG の列。SQL のどの関数も受け付けません（`longcolumn-4182`）。
+    - カーソル変数の CHAR データの列。その問い合わせはそれを開いたブロックの中にあります（`curvar-4182`）。
+    - ブロックの中のテキストのホスト表。ドライバはその要素を文字としてしか返しません（`getPlsqlIndexTable`、`blocktable-4182`）。
+    - テキストのバインド変数を持つ CALL。ルーチンの変数をそのままバインドするので、関数をかぶせられません（`call-82a0.java.out`）。
   - 拒否：複数の表の問い合わせの FOR UPDATE（結合の WITH の FOR UPDATE がロックする行が、問い合わせ自身がロックする行と同じかはわかりません、`raw-forupdate.java.out`）と、WITH に関数を持つ問い合わせ（Oracle は別の WITH の中では受け付けません、`raw-withfunction`）。
   - データベースが文字として持つもの（CLOB、NCHAR、NVARCHAR2、Oracle が作るテキスト）は、Oracle が各文字の一つのコードを返し（U+2252 は X'81E0'）、Java も同じです（`Value.held`、`held-8790.cbl`）。
-  - テスト：`tests/oracle-sjis` の 45 のプログラム（`tests/oracle_sjis.rs` の `two_codes_of_one_character_in_ja16sjis`）。それぞれ Java で `run` と同じになるか拒否されます（`<name>.java.out`）。
+  - テスト：`tests/oracle-sjis` の 50 のプログラム（`tests/oracle_sjis.rs` の `two_codes_of_one_character_in_ja16sjis`）。それぞれ Java で `run` と同じになるか拒否されます（`<name>.java.out`）。
 - **メッセージと列名**（T0323）：ドライバはエラーのメッセージ（SQLERRMC、`CALL "SQLGLM"`）と DESCRIBE の列名をどのデータベースでも文字として返しますが、Pro*COBOL は NLS_LANG と同じ文字セットのデータベースが持つバイトを受け取ります（GUID-372A5104）。そこでは Java は複数のコードを持つ文字や U+FFFD を含むものを拒否します（`charactersOfTheDatabase`）。対象は SQLERRMC や MSG-TEXT に入る部分だけです。テストは `tests/oracle-sjis` の `glm-8790.cbl`、`glm-long.cbl`（SQLERRMC の 70 バイトより後なので拒否しない）、`name-8790.cbl` です。
 - **データベースからのテキストのバイト**（`Value.chars`、Rust の `Value::Chars`、T0314）：NLS_LANG と同じ文字セットで AL32UTF8 のデータベース（`Database.carriesBytes`）では、ランタイムは `getBytes` でデータベースが持つバイトを受け取ります（[根拠](evidence.md#jdbc-bytes)）。対象は CHAR、VARCHAR2、LONG の列、RETURNING のテキスト、ブロックや CALL がバインド変数に返す値です。`run` と同じ経路を通ります。
   - PIC X、VARCHAR、文字の外部データ型（テスト済みは CHARF と STRING）にはそのまま入り、文字の前で切られ、標識変数はバイト数を持ちます（Pro\*COBOL Programmer's Guide 10.2、4-19）。Method 4 と ANSI 記述子でも同じで、WHERE CURRENT OF の ROWID は ASCII なのでそのまま使えます。

@@ -35,8 +35,16 @@
 //!   of a host variable as a RAW in UTL_RAW.CAST_TO_VARCHAR2 (T0350): the same as `run`, also for
 //!   rows of a host table beside a row of X'8790' (`table-82a0`). Refused in Java: a RAW has at
 //!   most 2000 bytes (`long-8790`, `table-long`), and CALL, whose parameters may give values
-//!   back, gets characters (`call-8790`); a character which converts to itself goes in CALL and in
-//!   blocks (`call-82a0`).
+//!   back, gets characters (`call-8790`); a character which converts to itself goes in blocks
+//!   (`call-82a0`).
+//! - What comes back as text, with X'4182', a first byte at the end, which the driver would lose
+//!   (T0353): RETURNING as the pieces of DUMP, with X'8790' where two pieces meet, a CHAR, a
+//!   NUMBER and a DATE (`returning-4182`, `returning-8790`), and a block as UTL_RAW.CAST_TO_RAW
+//!   of the variables of its wrap (`block-4182`): the same in Java as in `run`. Refused in Java,
+//!   as the driver gives them only as characters and no wrap reaches them: a LONG column
+//!   (`longcolumn-4182`), a column of a cursor variable (`curvar-4182`), a host table which a
+//!   block gives back (`blocktable-4182`), and CALL with a text (`call-82a0.java.out`); a NULL
+//!   before them is not refused.
 //! - The wrap of the query for those bytes (T0337): DUMP pieces above 2000 bytes (`raw-long`),
 //!   FOR UPDATE OF with CURRENT OF, CHAR, two columns of one name and `SELECT *` (`raw-cursor`),
 //!   an ANSI descriptor (`raw-dynamic`), FOR UPDATE OF a column not selected and comments in the
@@ -66,7 +74,7 @@ const PROGRAMS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/oracle-sjis")
 const NLS_LANG: &str = "JAPANESE_JAPAN.JA16SJIS";
 
 /// How many programs `tests/oracle-sjis` has.
-const PROGRAM_COUNT: usize = 45;
+const PROGRAM_COUNT: usize = 50;
 
 /// The programs which Java does not do yet, with why. None: the conversion of the server to
 /// UTF-8, which the thin driver gets (Database Globalization Support Guide 19, Table 7-6,
