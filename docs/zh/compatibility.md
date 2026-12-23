@@ -1324,12 +1324,16 @@ cobc 在以下情况中的做法，我们也照做：
 - Micro Focus 的 XML 语法：`ORGANIZATION IS XML`、`XD`、`IDENTIFIED BY`、`IS ATTRIBUTE`、`COUNT IN`、`NAMESPACE`、`PROCESSING-INSTRUCTION`，以及这类文件的 `OPEN`、`READ`、`WRITE`、`REWRITE`、`DELETE`、`START` 和 `CLOSE`。它能解析，但含有它的程序会被拒绝。
   - 它的页面（Visual COBOL 和 Enterprise Developer 3.0 到 11.0 的 HRLHLHXMLS01 到 HRLHLHXMLS17，以及 XML 语法扩展的指南，含 BKDIDIXMLOS002 和 BKDIDIXMLES002 到 009）给出了语法、状态码和示例。Net Express、Server Express 和 Object COBOL 4.1 没有这种语法。
   - 它需要预处理器：`$SET PREPROCESS(PREXML) ENDP`（BKDIDIXMLOS002、BKDIDIXMLEIDBC、HRLHLHXMLS16），而且 `XD` 中不能有 `TYPEDEF`、`EXTERNAL`、`THREAD-LOCAL`、`VALUE` 或 `ANY LENGTH`（BKDIDIXMLES004）。这两点都会检查：没有 `PREPROCESS(PREXML)` 时严格模式会报告这些语法，`XD` 中出现这些子句是错误。
-  - HRLHLHXMLS16 的其他限制（`XD` 中不能有 78 层，不支持 `AT END` 和 `INVALID KEY`，以 `PREXML--` 开头的名字留给预处理器）还没有检查。
+  - HRLHLHXMLS16（“XML Preprocessor Restrictions”，Enterprise Developer 2.1 到 11.0，Visual COBOL 3.0 到 11.0）的其他限制也会检查，只要源程序中有 `XD` 或 `ORGANIZATION IS XML`：
+    - 在 `XD` 中使用的 78 层必须在该 `XD` 中描述，而 `XD` 的 78 层只能在该 `XD` 和过程部中使用（`check.data.xd-constant`）。该页面并没有禁止在 `XD` 中写 78 层。
+    - 对 XML 文件的 `READ` 和 `WRITE` 带 `AT END` 或 `INVALID KEY` 是错误（`check.files.xml-phrase`）。页面没有提到的 `NOT AT END` 和 `NOT INVALID KEY` 被拒绝。
+    - 数据部中以 `PREXML--` 开头的名字是错误（`check.names.prexml`）。
+    - 测试：`crates/cobaltite-interp/tests/micro_focus.rs` 中的 `level_78_of_an_xd_stays_in_it`、`xml_files_have_no_at_end_or_invalid_key` 和 `prexml_names_are_kept_for_the_preprocessor`。
   - 含有它的程序为何被拒绝：示例显示 PIC X(80) 数据项的 `"Alpha value"` 写出时去掉了尾部空格，PIC 9(18) 的 1235 去掉了前导零（BKDIDIXMLOS002），以及 `<my_tag>data<?somepi?>data</my_tag>`（BKDIDIXMLES006）。它们没有说明符号、小数点、`<` 和 `&` 这类字符、`READ` 在没有对应元素的数据项里留下什么、什么会被截断、写出哪种声明和换行（`LINE ADVANCING`），以及编码。`WRITE` 的状态是写出内容的大小，所以这些都必须精确。
   - `CHECK VALIDITY` 需要模式（schema），流还可以是 URL、管道和 CGI。
 - XML 扩展（Visual COBOL 11.0 的书 "XML Extensions"，GUID-94C902E2，与 RM/COBOL 和 ACUCOBOL-GT 的相同）：含有它们的程序会停在找不到的副本上。
   - `XML INITIALIZE`、`XML EXPORT FILE`、`XML IMPORT TEXT`、`XML TRANSFORM FILE` 等语句不是编译器的语法。复制到 WORKING-STORAGE 中的副本 `lixmlall.cpy` 用 `REPLACE` 把它们变成对库 xmlif 的调用（GUID-A1EA9089、GUID-5C5BE432；RM/COBOL XML Extensions User's Guide 12.20 中的 "source text replacement"，`reference/rm-cobol/rm-cobol-12.20-xml-extensions.pdf`）。
-  - 两本书都没有给出 `lixmlall.cpy`、`lixmlrpl.cpy` 和 `lixmldef.cpy` 的文本或 xmlif 的入口点，而它们读写的文档遵循指令 XMLGEN 生成的模型文件，其格式没有说明（GUID-8813ACAB、GUID-F39B1215）。
+  - 两本书都没有给出 `lixmlall.cpy` 和 `lixmlrpl.cpy` 的文本，`lixmldef.cpy` 只给出了数据项 `XML-data-group`（GUID-889B3758），也没有给出 xmlif 的入口点，而它们读写的文档遵循指令 XMLGEN 生成的模型文件，其格式没有说明（GUID-8813ACAB、GUID-F39B1215）。
   - 查找记录：[evidence.md](evidence.md#mf-xml-extensions)。
 - 对 GnuCOBOL：作为属性的 `COMP` 和 `COMP-3` 数据项（cobc 会按原样写出其字节）、`COMP-1` 和 `COMP-2`，以及无效的数字。还有 `SUPPRESS` 中 `WHEN` 与 `TYPE` `ATTRIBUTE` 或 `CONTENT` 一起使用的情况：此时 cobc 3.2 可能一直写到磁盘写满。
 

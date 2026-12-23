@@ -339,6 +339,11 @@ Web 検索：DFSMS Using Data Sets QSAM GET move mode locate mode "work area" va
 - extend ACUCOBOL-GT 9.2.5 のページ "COPY Files Simplify Coding"（プログラムには拒否する）。
 - RM/COBOL のガイド。
 
+2026-12-23 に再び調べたが、本文はない：
+
+- `reference/` で `lixmlall`、`lixmlrpl`、`lixmldef`、`xmlif`、`==XML` を検索：Visual COBOL 11.0（ja）の 49 ページがコピーブックの名前を挙げる。本文があるのは GUID-889B3758 だけで、`lixmldef.cpy` の項目 `XML-data-group` であり、`REPLACE` はない。RM/COBOL のガイド 12.20 はコピー ファイル（lixmlall、lixmldef、lixmldsp、lixmlrpl）の名前を挙げるが本文はない。
+- ウェブ：Bing（"lixmlrpl.cpy" REPLACE、"lixmldef.cpy" XML-data-group）では関係するものは見つからない。GitHub のコード検索はログインが要る。microfocus.com の extend の文書はリダイレクトされる（301）。
+
 <a id="mf-xml-four-points"></a>
 
 ## Micro Focus：XML の四つの未決点

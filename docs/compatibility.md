@@ -2177,8 +2177,15 @@ These are refused, as it is not known what the compiler does:
     `$SET PREPROCESS(PREXML) ENDP` (BKDIDIXMLOS002, BKDIDIXMLEIDBC, HRLHLHXMLS16), and an `XD` has no `TYPEDEF`,
     `EXTERNAL`, `THREAD-LOCAL`, `VALUE` or `ANY LENGTH` (BKDIDIXMLES004). Both are checked: strict mode reports the syntax without `PREPROCESS(PREXML)`,
     and such a clause in an `XD` is an error.
-  - The other limits of HRLHLHXMLS16 (no level 78 in an `XD`, no
-    `AT END` or `INVALID KEY`, names beginning `PREXML--` kept for the preprocessor) are not checked yet.
+  - The other limits of HRLHLHXMLS16 ("XML Preprocessor Restrictions", Enterprise Developer 2.1 to 11.0, Visual
+    COBOL 3.0 to 11.0) are checked too, in a source with an `XD` or `ORGANIZATION IS XML`:
+    - A level 78 used in an `XD` has to be described in that `XD`, and one of an `XD` is used only there and in
+      the procedure division (`check.data.xd-constant`). The page does not forbid level 78 in an `XD`.
+    - `AT END` and `INVALID KEY` of `READ` and `WRITE` for an XML file are errors (`check.files.xml-phrase`).
+      `NOT AT END` and `NOT INVALID KEY`, which the page does not name, are refused.
+    - Names of the data division beginning `PREXML--` are errors (`check.names.prexml`).
+    - Tests: `level_78_of_an_xd_stays_in_it`, `xml_files_have_no_at_end_or_invalid_key` and
+      `prexml_names_are_kept_for_the_preprocessor` in `crates/cobaltite-interp/tests/micro_focus.rs`.
   - Why its programs are refused: the examples show
     `"Alpha value"` of a PIC X(80) item written without its trailing spaces, 1235 of PIC 9(18) without its leading
     zeros (BKDIDIXMLOS002) and `<my_tag>data<?somepi?>data</my_tag>` (BKDIDIXMLES006). They do not tell signs,
@@ -2192,7 +2199,8 @@ These are refused, as it is not known what the compiler does:
     statements are no syntax of the compiler. The copybook `lixmlall.cpy`, copied into the WORKING-STORAGE, turns
     them by `REPLACE` into calls of the library xmlif (GUID-A1EA9089, GUID-5C5BE432; "source text replacement" in
     the RM/COBOL XML Extensions User's Guide 12.20, `reference/rm-cobol/rm-cobol-12.20-xml-extensions.pdf`).
-  - Neither book gives the text of `lixmlall.cpy`, `lixmlrpl.cpy` and `lixmldef.cpy` or the entry points of xmlif,
+  - Neither book gives the text of `lixmlall.cpy` and `lixmlrpl.cpy`, of `lixmldef.cpy` more than its item
+    `XML-data-group` (GUID-889B3758), or the entry points of xmlif,
     and the documents they read and write follow model files which the directive XMLGEN makes in a form which is
     not told (GUID-8813ACAB, GUID-F39B1215).
   - Search record: [evidence.md](evidence.md#mf-xml-extensions).

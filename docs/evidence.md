@@ -304,6 +304,11 @@ Searched on 2026-12-17:
 - The page "COPY Files Simplify Coding" of extend ACUCOBOL-GT 9.2.5 (refused to programs).
 - The RM/COBOL guide.
 
+Searched again on 2026-12-23, without the text:
+
+- `reference/` for `lixmlall`, `lixmlrpl`, `lixmldef`, `xmlif` and `==XML`: 49 pages of Visual COBOL 11.0 (ja) name the copybooks; only GUID-889B3758 gives text, the item `XML-data-group` of `lixmldef.cpy`, no `REPLACE`. The RM/COBOL guide 12.20 names the copy files (lixmlall, lixmldef, lixmldsp, lixmlrpl) without their text.
+- The web: Bing ("lixmlrpl.cpy" REPLACE; "lixmldef.cpy" XML-data-group) found nothing about them; GitHub code search needs a login; the extend documentation at microfocus.com redirects (301).
+
 <a id="mf-xml-four-points"></a>
 
 ## Micro Focus: the four open points of XML
