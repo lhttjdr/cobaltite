@@ -67,7 +67,7 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
   - 输出必须是 `<name>.out`，驱动的消息写法不同时是 `<name>.jdbc.out`（见下）；
   - 两个运行时都把发送的内容写进日志：`run` 用 `COBALTITE_DATABASE_LOG`，Java 用系统属性 `cobaltite.database.log`。两份日志必须相同，其中每个 ROWID 记作 `ROWID`，因为每次重建表时它都不同；
   - Java 拒绝的内容在 `REFUSED_IN_JAVA` 中，附原因。
-- **语句文本的码位**（`CobolSql.Codes`，`Sql::codes`）：Java 与 `run` 一样，保留源程序或动态 SQL 宿主变量给某个字符的码位，该字符在 NLS_LANG 的字符集中有多个码位，例如 ≒ 的 X'8790'（Pro\*COBOL Programmer's Guide 12.2，4-33）。JDBC 以字符接收文本。字符集不同的数据库把该码位转换为其字符，所以 Java 与 `run` 一样执行该文本。字符集与 NLS_LANG 相同的数据库会保留码位（GUID-372A5104），所以 Java 在那里拒绝这样的文本（`codesKept`）；经 JDBC 传字节见 T0292。测试：`cases.rs` 的 `dynamic_text_with_its_codes_guid_372a5104` 和 `tests/oracle.rs` 的 `dynamic_text_with_other_codes_in_java_guid_372a5104`。
+- **语句文本的码位**（`CobolSql.Codes`，`Sql::codes`）：Java 与 `run` 一样，保留源程序或动态 SQL 宿主变量给某个字符的码位，该字符在 NLS_LANG 的字符集中有多个码位，例如 ≒ 的 X'8790'（Pro\*COBOL Programmer's Guide 12.2，4-33）。JDBC 以字符接收文本。字符集不同的数据库把该码位转换为其字符，所以 Java 与 `run` 一样执行该文本。字符集与 NLS_LANG 相同的数据库会保留码位（GUID-372A5104），所以 Java 在那里拒绝这样的文本（`codesKept`）。驱动本可以发送码位：数据库字符集的 `oracle.sql.CHAR` 按原样发送其字节，`getBytes` 给出列的字节（`tests/oracle.rs` 的 `jdbc_keeps_the_bytes_of_the_set_of_the_database`，见[证据](evidence.md#jdbc-bytes)）；运行时尚未使用。测试：`cases.rs` 的 `dynamic_text_with_its_codes_guid_372a5104` 和 `tests/oracle.rs` 的 `dynamic_text_with_other_codes_in_java_guid_372a5104`。
 
 **PL/SQL 块被放在运行时自己的块里发送。** JDBC 无法绑定在块中出现多次的占位符（按序号绑定为 ORA-17041，每处都绑定为 ORA-01006），而且对块只读取的绑定变量返回 NULL，OCI 则保持原值。所以每个占位符 `:k` 变成同样长度的局部变量 `Qk`，按其类型声明，通过运行时自己的绑定变量设值和取回：
 

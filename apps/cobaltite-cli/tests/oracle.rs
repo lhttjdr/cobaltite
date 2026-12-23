@@ -1063,3 +1063,90 @@ fn dynamic_text_with_other_codes_in_java_guid_372a5104() {
     assert_eq!(shown(&java), format!("exit Some(0)\n--- out\nDONE {:>9}\n--- errors\n", 0));
     let _ = fs::remove_dir_all(&work);
 }
+
+/// What the Oracle JDBC driver does with the bytes of a CHAR or VARCHAR2 value (T0292, T0271 S4b),
+/// measured with the AL32UTF8 database of tools/oracle-db.sh and the ojdbc11 of [`OJDBC_URL`]. The
+/// JDBC Developer's Guide (19 and 23, 4.4.3 "Class oracle.sql.CHAR", GUID-CFA6BCB6, in `reference/oracle/`) says that
+/// all character data goes through UCS2 and that oracle.sql.CHAR "does not prevent conversions";
+/// but an oracle.sql.CHAR in the character set of the database is sent with its bytes as they are,
+/// even bytes which are no character of it (X'8790' in AL32UTF8), and getBytes and getCHAR give
+/// the bytes which the column has, while getString gives U+FFFD for them. setBytes binds a RAW,
+/// which the database converts to hexadecimal characters. These are the ways by which Java could
+/// keep the bytes at a database of the character set of NLS_LANG (GUID-372A5104), where Java now
+/// refuses what would change (`CobolSql.java`, `codesKept`, `fetchedText`).
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn jdbc_keeps_the_bytes_of_the_set_of_the_database() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-jdbcbytes-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let probe = r#"import java.sql.*;
+import oracle.jdbc.*;
+import oracle.sql.*;
+
+public class JdbcBytes {
+    static String hex(byte[] b) {
+        if (b == null) return "null";
+        StringBuilder s = new StringBuilder();
+        for (byte x : b) s.append(String.format("%02X", x));
+        return s.toString();
+    }
+
+    static String one(Connection c, String sql) throws SQLException {
+        try (Statement s = c.createStatement(); ResultSet r = s.executeQuery(sql)) {
+            r.next();
+            return r.getString(1);
+        }
+    }
+
+    public static void main(String[] a) throws Exception {
+        Connection c = DriverManager.getConnection("jdbc:oracle:thin:@" + a[0], a[1], a[2]);
+        System.out.println("set " + one(c, "SELECT value FROM nls_database_parameters WHERE parameter = 'NLS_CHARACTERSET'"));
+        try (Statement s = c.createStatement()) {
+            try { s.execute("DROP TABLE CBL_JDBCBYTES"); } catch (SQLException e) { }
+            s.execute("CREATE TABLE CBL_JDBCBYTES (K NUMBER, V VARCHAR2(20))");
+        }
+        CharacterSet set = CharacterSet.make(CharacterSet.AL32UTF8_CHARSET);
+        byte[][] sent = {{(byte) 0x87, (byte) 0x90}, {(byte) 0xE2, (byte) 0x89, (byte) 0x92}};
+        for (int k = 0; k < sent.length; k++) {
+            try (PreparedStatement p = c.prepareStatement("INSERT INTO CBL_JDBCBYTES VALUES (?, ?)")) {
+                p.setInt(1, k);
+                ((OraclePreparedStatement) p).setCHAR(2, new CHAR(sent[k], set));
+                p.execute();
+            }
+        }
+        try (PreparedStatement p = c.prepareStatement("INSERT INTO CBL_JDBCBYTES VALUES (?, ?)")) {
+            p.setInt(1, 2);
+            p.setBytes(2, sent[0]);
+            p.execute();
+        }
+        try (Statement s = c.createStatement(); ResultSet r = s.executeQuery("SELECT K, DUMP(V, 16), V, V, V FROM CBL_JDBCBYTES ORDER BY K")) {
+            while (r.next()) {
+                StringBuilder chars = new StringBuilder();
+                r.getString(5).codePoints().forEach(cp -> chars.append(String.format(" U+%04X", cp)));
+                System.out.println(r.getInt(1) + " " + r.getString(2) + " getBytes " + hex(r.getBytes(3)) + " getCHAR "
+                        + hex(((OracleResultSet) r).getCHAR(4).getBytes()) + " getString" + chars);
+            }
+        }
+        try (Statement s = c.createStatement()) {
+            s.execute("DROP TABLE CBL_JDBCBYTES");
+        }
+        c.close();
+    }
+}
+"#;
+    fs::write(work.join("JdbcBytes.java"), probe).unwrap();
+    let made = Command::new("javac").args(["-encoding", "UTF-8", "-nowarn", "-cp"]).arg(ojdbc()).arg("-d").arg(&work).arg(work.join("JdbcBytes.java")).output().expect("javac has to be on the PATH");
+    assert!(made.status.success(), "{}", shown(&made));
+    let separator = if cfg!(windows) { ";" } else { ":" };
+    let classpath = format!("{}{separator}{}", work.display(), ojdbc().display());
+    let ran = Command::new("java").arg("-cp").arg(&classpath).args(["JdbcBytes", &at, "COBALTITE", "COBALTITE"]).output().unwrap();
+    let expected = [
+        "set AL32UTF8",
+        "0 Typ=1 Len=2: 87,90 getBytes 8790 getCHAR 8790 getString U+FFFD U+FFFD",
+        "1 Typ=1 Len=3: e2,89,92 getBytes E28992 getCHAR E28992 getString U+2252",
+        "2 Typ=1 Len=4: 38,37,39,30 getBytes 38373930 getCHAR 38373930 getString U+0038 U+0037 U+0039 U+0030",
+    ];
+    assert_eq!(shown(&ran), format!("exit Some(0)\n--- out\n{}\n--- errors\n", expected.join("\n")));
+    let _ = fs::remove_dir_all(&work);
+}

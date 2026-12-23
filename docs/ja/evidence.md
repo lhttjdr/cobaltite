@@ -2660,8 +2660,25 @@ ODPI-C はホスト変数のバイトをそのまま渡せます。接続が NLS
 - ODPI-C でそのエンコーディングになるテキスト：`dpiConn_prepareStmt` の SQL（「as a byte string in the encoding used for CHAR data」、`functions/dpiConn.html`）、ユーザー名とパスワード、`dpiQueryInfo.name`（列名）、CHAR の値の `dpiBytes.ptr`、および `dpiErrorInfo.message`。その `encoding` は「For OCI errors ... is the CHAR encoding used when the connection was created」です（`structs/dpiErrorInfo.html`）。`dpiVar_setFromBytes` は与えられたバイトをそのまま受け取ります（`functions/dpiVar.html`）。
 - crate oracle 0.6.3 はこれらをすべて UTF-8 として読み（`src/lib.rs` と `src/sql_value.rs` の `String::from_utf8_lossy`、`src/sql_type/lob.rs` の CLOB の `str::from_utf8`）、`encoding` を設定する手段もありません。バイトを渡すにはパッチが必要です：コネクタのエンコーディング、バイトからの文、バイトとしての CHAR の値と CLOB、バイトとしてのエラーメッセージと列名。
 - データベースの文字セットは CONNECT の後で初めて分かります（T0249 のセッションブロック）が、エンコーディングは ODPI-C の接続時に決まります。したがって接続は常に NLS_LANG の文字セットを使う必要があり、これは Pro\*COBOL の OCI と同じです。データベースの文字セットが異なれば、Cobaltite の変換表ではなく Oracle が変換します。
-- JDBC Developer's Guide 19、4.4.3「Class oracle.sql.CHAR」（GUID-CFA6BCB6）：「All Oracle JDBC drivers handle all character data in the Java UCS2 character set. Using the oracle.sql.CHAR does not prevent conversions between the database character set and UCS2 character set」。GUID-98B72A83：「oracle.sql.CHAR is not an exact representation of the data in Oracle format. oracle.sql.CHAR is constructed from java.lang.String」。第 19 章「Globalization Support」：NLS_LANG は「has no effect」。したがって JDBC では CHAR データのデータベース上のバイトは得られません。RAW にキャストする SQL（UTL_RAW）なら得られますが、文が変わってしまいます。
+- JDBC Developer's Guide 19、4.4.3「Class oracle.sql.CHAR」（GUID-CFA6BCB6）：「All Oracle JDBC drivers handle all character data in the Java UCS2 character set. Using the oracle.sql.CHAR does not prevent conversions between the database character set and UCS2 character set」。GUID-98B72A83：「oracle.sql.CHAR is not an exact representation of the data in Oracle format. oracle.sql.CHAR is constructed from java.lang.String」。第 19 章「Globalization Support」：NLS_LANG は「has no effect」。したがって JDBC では CHAR データのデータベース上のバイトは得られません。RAW にキャストする SQL（UTL_RAW）なら得られますが、文が変わってしまいます。データベースの文字セットの CHAR については T0292 が別の結果を測りました（[下記](#jdbc-bytes)）。
 - テスト用の JA16SJIS データベース：gvenzl/oracle-free（`tools/oracle-db.sh` のイメージ）のデータベースは作成済みで、文字セットを設定する手段はありません（README に記載なし）。oracle/docker-images の `OracleDatabase/SingleInstance/dockerfiles/23.26.0/Containerfile.free` は download.oracle.com の RPM から Oracle Free を構築し、その `createDB.sh` は `oracle-free-26ai configure` でデータベースを作る前に `ORACLE_CHARACTERSET`（既定値 AL32UTF8）を `oracle-free-26ai.conf` の `CHARSET` に書き込みます。したがってこのイメージの初回起動で `-e ORACLE_CHARACTERSET=JA16SJIS` を指定すれば JA16SJIS のデータベースが得られます。2026-12-23（T0253）に試しました：`tools/oracle-db.sh` は `COBALTITE_ORACLE_CHARSET=JA16SJIS` のとき、コミット e8be1c6e0738 と RPM 23.26.4（`--build-arg INSTALL_FILE_1`）でイメージを作り、NLS_DATABASE_PARAMETERS の NLS_CHARACTERSET は JA16SJIS になります。tests/oracle-sjis はこれに対して実行します。
+
+<a id="jdbc-bytes"></a>
+
+## Java の Pro\*COBOL：JDBC での CHAR と VARCHAR2 のバイト（T0292、2026-12-23）
+
+Oracle JDBC ドライバは、ガイドがすべての文字データは UCS2 を通ると書いているにもかかわらず、バイトを保持できます。データベースの文字セットの `oracle.sql.CHAR` はそのバイトのまま送られ、`getBytes` と `getCHAR` は列のバイトを返します。Java ランタイムはまだこれを使わず、NLS_LANG と同じ文字セットのデータベースでの拒否を続けます（[input.md](input.md#データベースと同じ文字セット)）。
+
+- 読んだもの：JDBC Developer's Guide 19 と 23（`reference/oracle/jdbc-{19,23}-developers-guide/`）、両版で同じ文です。
+  - 4.4.3「Class oracle.sql.CHAR」（GUID-CFA6BCB6）：すべてのドライバは文字データを UCS2 で扱い、CHAR は「does not prevent conversions」。唯一の用途は「character data in the form of raw bytes encoded in an Oracle Globalization Support character set」です。
+  - 第 19 章「Globalization Support」（GUID-CE02B998）：NLS_LANG は効果がなく、他の文字セットには orai18n.jar が必要です。
+  - CHAR の列の `getBytes` が何を返すか、データベースの文字セットの CHAR を `setCHAR` が変換するかは、どちらにも書かれていません。
+- 実測：Oracle Database Free 23.26.4（AL32UTF8 のデータベース）、ojdbc11 23.26.2 と 23.26.4（テスト `jdbc_keeps_the_bytes_of_the_set_of_the_database`、cobaltite-cli tests/oracle.rs）：
+  - UTF-8 ではないバイトの `new CHAR(X'8790', AL32UTF8)` を `setCHAR` すると 87,90 が格納されます（DUMP）。`getBytes` と `getCHAR().getBytes()` は X'8790'、`getString` は U+FFFD U+FFFD です。
+  - VARCHAR2 への `setBytes` は RAW をバインドし、データベースは 16 進文字 `8790` として格納します。
+  - 他の文字セットの CHAR は UCS2 を通ります：`new CHAR(X'8790', JA16SJIS)` も X'81E0' も U+2252（e2,89,92）、X'ED40' と X'FA5C' はどちらも U+7E8A、X'85' は拒否されます（ORA-17154）。orai18n.jar がなければ JA16SJIS の CHAR は拒否されます（ORA-17056）。クライアントでは `new CHAR("≒", JA16SJIS)` は X'81E0' です。
+- 未測定：JA16SJIS のデータベース（`tools/oracle-db.sh` のポート 1522）での同じ操作。ビルドマシンにそのイメージがありませんでした。T0293 がそこで確認します。
+- 帰結：NLS_LANG と同じ文字セットのデータベースでは、Java は値をデータベースの文字セットの `setCHAR` で、列を `getBytes` で、バイトのまま送受信できます。それには `CobolDatabase.Database` と `CobolSql.java` の格納経路にバイトの値が必要です（T0271 S4a から持ち越し）。Java のログも同じ理由でテキストのコードが必要です。
 
 <a id="plane16-ja16sjis"></a>
 

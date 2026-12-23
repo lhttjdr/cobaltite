@@ -2659,8 +2659,25 @@ ODPI-C 可以原样传递宿主变量的字节：连接以 NLS_LANG 的字符集
 - ODPI-C 中按该编码处理的文本：`dpiConn_prepareStmt` 的 SQL（“as a byte string in the encoding used for CHAR data”，`functions/dpiConn.html`）、用户名和密码、`dpiQueryInfo.name`（列名）、CHAR 值的 `dpiBytes.ptr`，以及 `dpiErrorInfo.message`，其 `encoding` “For OCI errors ... is the CHAR encoding used when the connection was created”（`structs/dpiErrorInfo.html`）。`dpiVar_setFromBytes` 按给定的字节接收（`functions/dpiVar.html`）。
 - oracle 0.6.3 crate 把这些都当作 UTF-8 读取（`src/lib.rs` 和 `src/sql_value.rs` 中的 `String::from_utf8_lossy`，`src/sql_type/lob.rs` 中 CLOB 的 `str::from_utf8`），也没有设置 `encoding` 的方法。传字节需要打补丁：连接器的编码、从字节创建语句、以字节处理 CHAR 值和 CLOB、以字节取得错误消息和列名。
 - 数据库的字符集要到 CONNECT 之后才知道（T0249 的会话块），而编码在 ODPI-C 连接时就已确定。因此连接必须始终采用 NLS_LANG 的字符集，与 Pro\*COBOL 的 OCI 相同；数据库字符集不同时由 Oracle 转换，而不是 Cobaltite 的转换表。
-- JDBC Developer's Guide 19，4.4.3 “Class oracle.sql.CHAR”（GUID-CFA6BCB6）：“All Oracle JDBC drivers handle all character data in the Java UCS2 character set. Using the oracle.sql.CHAR does not prevent conversions between the database character set and UCS2 character set”；GUID-98B72A83：“oracle.sql.CHAR is not an exact representation of the data in Oracle format. oracle.sql.CHAR is constructed from java.lang.String”。第 19 章 “Globalization Support”：NLS_LANG “has no effect”。因此 JDBC 拿不到 CHAR 数据在数据库中的字节；只有转换为 RAW 的 SQL（UTL_RAW）可以，但那会改变语句。
+- JDBC Developer's Guide 19，4.4.3 “Class oracle.sql.CHAR”（GUID-CFA6BCB6）：“All Oracle JDBC drivers handle all character data in the Java UCS2 character set. Using the oracle.sql.CHAR does not prevent conversions between the database character set and UCS2 character set”；GUID-98B72A83：“oracle.sql.CHAR is not an exact representation of the data in Oracle format. oracle.sql.CHAR is constructed from java.lang.String”。第 19 章 “Globalization Support”：NLS_LANG “has no effect”。因此 JDBC 拿不到 CHAR 数据在数据库中的字节；只有转换为 RAW 的 SQL（UTL_RAW）可以，但那会改变语句。T0292 对数据库字符集的 CHAR 测得不同的结果（[见下](#jdbc-bytes)）。
 - 测试用的 JA16SJIS 数据库：gvenzl/oracle-free（`tools/oracle-db.sh` 使用的镜像）的数据库是预先建好的，没有设置字符集的选项（其 README 中没有）。oracle/docker-images 的 `OracleDatabase/SingleInstance/dockerfiles/23.26.0/Containerfile.free` 从 download.oracle.com 的 RPM 构建 Oracle Free，其 `createDB.sh` 在 `oracle-free-26ai configure` 建库之前把 `ORACLE_CHARACTERSET`（默认 AL32UTF8）写入 `oracle-free-26ai.conf` 的 `CHARSET`。因此首次启动该镜像时加 `-e ORACLE_CHARACTERSET=JA16SJIS` 即可得到 JA16SJIS 数据库。2026-12-23（T0253）已试过：`tools/oracle-db.sh` 在 `COBALTITE_ORACLE_CHARSET=JA16SJIS` 时用提交 e8be1c6e0738 和 RPM 23.26.4（`--build-arg INSTALL_FILE_1`）构建镜像，NLS_DATABASE_PARAMETERS 中的 NLS_CHARACTERSET 是 JA16SJIS；tests/oracle-sjis 对它运行。
+
+<a id="jdbc-bytes"></a>
+
+## Java 中的 Pro\*COBOL：经 JDBC 传 CHAR 和 VARCHAR2 的字节（T0292，2026-12-23）
+
+Oracle JDBC 驱动能保留字节，尽管其指南说所有字符数据都经过 UCS2。字符集为数据库字符集的 `oracle.sql.CHAR` 按原样发送其字节，`getBytes` 和 `getCHAR` 给出列的字节。Java 运行时尚未使用这一点，在字符集与 NLS_LANG 相同的数据库上仍保留拒绝（[input.md](input.md#与数据库相同的字符集)）。
+
+- 阅读：JDBC Developer's Guide 19 和 23（`reference/oracle/jdbc-{19,23}-developers-guide/`），两版文字相同。
+  - 4.4.3 “Class oracle.sql.CHAR”（GUID-CFA6BCB6）：所有驱动都以 UCS2 处理字符数据，CHAR “does not prevent conversions”；其唯一用途是 “character data in the form of raw bytes encoded in an Oracle Globalization Support character set”。
+  - 第 19 章 “Globalization Support”（GUID-CE02B998）：NLS_LANG 不起作用；其他字符集需要 orai18n.jar。
+  - 两处都没有说 CHAR 列的 `getBytes` 给出什么，也没有说 `setCHAR` 是否转换数据库字符集的 CHAR。
+- 实测：Oracle Database Free 23.26.4（AL32UTF8 数据库），ojdbc11 23.26.2 和 23.26.4（测试 `jdbc_keeps_the_bytes_of_the_set_of_the_database`，cobaltite-cli tests/oracle.rs）：
+  - `setCHAR` 传 `new CHAR(X'8790', AL32UTF8)`（不是 UTF-8 的字节）存为 87,90（DUMP）。`getBytes` 和 `getCHAR().getBytes()` 给出 X'8790'，`getString` 给出 U+FFFD U+FFFD。
+  - VARCHAR2 上的 `setBytes` 绑定 RAW，数据库存为十六进制字符 `8790`。
+  - 其他字符集的 CHAR 经过 UCS2：`new CHAR(X'8790', JA16SJIS)` 和 X'81E0' 都存为 U+2252（e2,89,92）；X'ED40' 和 X'FA5C' 都存为 U+7E8A；X'85' 被拒绝（ORA-17154）。没有 orai18n.jar 时 JA16SJIS 的 CHAR 被拒绝（ORA-17056）。在客户端，`new CHAR("≒", JA16SJIS)` 是 X'81E0'。
+- 未实测：JA16SJIS 数据库（`tools/oracle-db.sh` 的 1522 端口）上的同样操作，构建机上没有其镜像。由 T0293 在那里检查。
+- 结论：在字符集与 NLS_LANG 相同的数据库上，Java 可以收发字节：值用数据库字符集的 `setCHAR`，列用 `getBytes`。这需要 `CobolDatabase.Database` 和 `CobolSql.java` 的写入路径使用字节值（T0271 S4a 推迟的部分）；Java 的日志出于同样原因需要文本的码位。
 
 <a id="plane16-ja16sjis"></a>
 

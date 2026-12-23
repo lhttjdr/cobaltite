@@ -129,7 +129,9 @@ with why; nothing is made up in its place.
   than one code, such as X'8790' for ≒ (Pro\*COBOL Programmer's Guide 12.2, 4-33). JDBC takes the text as
   characters. A database of another character set converts the code to its character, so Java executes the
   text as `run` does. One of the set of NLS_LANG would keep the code (GUID-372A5104), so Java refuses such a
-  text there (`codesKept`); the bytes through JDBC are T0292. Tests: `dynamic_text_with_its_codes_guid_372a5104`
+  text there (`codesKept`). The driver could send the code: an `oracle.sql.CHAR` in the set of the database goes with
+  its bytes as they are, and `getBytes` gives those of a column (`jdbc_keeps_the_bytes_of_the_set_of_the_database`
+  of `tests/oracle.rs`, [evidence](evidence.md#jdbc-bytes)); the runtime does not use them yet. Tests: `dynamic_text_with_its_codes_guid_372a5104`
   of `cases.rs` and `dynamic_text_with_other_codes_in_java_guid_372a5104` of `tests/oracle.rs`.
 
 **A block of PL/SQL is sent inside one of the runtime's own.** JDBC cannot bind a placeholder which is in the
