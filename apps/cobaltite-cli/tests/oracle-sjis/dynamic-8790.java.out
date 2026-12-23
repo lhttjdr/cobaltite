@@ -1,0 +1,4 @@
+SQLCODE        0
+--- refused
+not supported in Java: 
+whose text has the character ≒ (U+2252) as X'8790', which Pro*COBOL sends, while JDBC takes the characters of the text

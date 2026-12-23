@@ -3408,6 +3408,25 @@ final class CobolSql {
             + "are (Database Globalization Support Guide 19, \"Should the NLS_LANG Setting Match the Database Character Set?\", GUID-372A5104), "
             + "while Cobaltite sends and gets characters, which the database converts";
 
+    /**
+     * `nls::code_at`: the length of the code at `at` of the bytes of a text in the character set `set` (null: UTF-8), which is not
+     * past their end.
+     */
+    static int codeAt(Charset set, byte[] bytes, int at) {
+        int b = bytes[at] & 0xFF;
+        int n;
+        if (set == Charset.SHIFT_JIS || set == Charset.SHIFT_JIS_TILDE || set == Charset.EUC || set == Charset.EUC_TILDE) {
+            n = set.codeLength(bytes, at);
+        } else if (set == Charset.US_ASCII) {
+            n = 1;
+        } else if (set == Charset.AL16UTF16) {
+            n = b >= 0xD8 && b <= 0xDB ? 4 : 2;
+        } else {
+            n = b >= 0xF0 && b <= 0xF7 ? 4 : b >= 0xE0 && b <= 0xEF ? 3 : b >= 0xC0 && b <= 0xDF ? 2 : 1;
+        }
+        return Math.min(n, bytes.length - at);
+    }
+
     /** `nls::Charset`: a character set of the client of Oracle. */
     enum Charset {
         US_ASCII,
@@ -4454,8 +4473,35 @@ final class CobolSql {
             }
         }
 
-        /** `Executing::fetched_text`: refuses a text which the database gives for a host variable, if it has the character set of the client. */
-        void fetchedText(String text, String name) {
+        /**
+         * `Executing::exact`: Pro*COBOL at a database whose texts of CHAR data come as their bytes (`Value.chars`), and to which the
+         * bytes of host variables go as they are: in Java a connection to a database of the character set of NLS_LANG
+         * (`CobolDatabase.Database.carriesBytes`), which keeps them (GUID-372A5104). Not so for the answers of the description.
+         */
+        boolean exact() {
+            return oracle && session.database != null && session.database.carriesBytes();
+        }
+
+        /**
+         * `Executing::fetched_text`: refuses a text which the database gives for a host variable, if it has the character set of the
+         * client. Not where its texts of CHAR data come as bytes (`exact`), as in Rust: the texts then are those of national data, which
+         * Pro*COBOL gets in the character set of NLS_NCHAR (4-33), and those which Oracle makes, such as a DATE in the format of the session. But a CLOB which
+         * the JDBC driver gave only as characters (`Value.charData`) is refused there where its bytes are not known.
+         */
+        void fetchedText(CobolDescription.Value value, String name) {
+            if (exact() && !value.charData) {
+                return;
+            }
+            charactersOfTheDatabase(value.text, name);
+        }
+
+        /**
+         * Refuses a text of CHAR data which the database gave as characters, if it has the character set of the client: Oracle gives the
+         * bytes which it has as they are, and from the characters these are known only where one code is read as them (GUID-372A5104).
+         * For `fetchedText`, and for the elements of host tables which a block gives back, which the JDBC driver gives as characters
+         * also where the connection keeps the bytes.
+         */
+        void charactersOfTheDatabase(String text, String name) {
             if (!oracle || CobolDescription.isAscii(text)) {
                 return;
             }
@@ -4484,6 +4530,120 @@ final class CobolSql {
                     throw wrong("not supported: what the database has for " + name + ": " + which + ", so that the bytes are not known: " + SAME_CHARSET);
                 }
             }
+        }
+
+        /**
+         * `Executing::chars_got`: the characters of a text of CHAR data which the database gave as the bytes of NLS_LANG (`Value.chars`),
+         * for a host variable which takes characters: a number, PIC N, or an external datatype of its own format. Strictly: bytes which
+         * are no character of the set, or a code which is not the only one of its character, are refused, as the character which a PIC
+         * N host variable would hold is not known then, while Pro*COBOL takes national data in the character set of NLS_NCHAR
+         * (Pro*COBOL Programmer's Guide 12.2, 4-33, 4-34).
+         */
+        String charsGot(byte[] chars, String name) {
+            String ascii = CobolDescription.Value.chars(chars).ascii();
+            if (ascii != null) {
+                return ascii;
+            }
+            CobolDescription.Pair<String, Charset> set = clientCharset(false);
+            if (set == null) {
+                // Only a connection in the character set of NLS_LANG gives bytes (`exact`).
+                throw new IllegalStateException("internal error: bytes of a text of the database without NLS_LANG");
+            }
+            String text;
+            try {
+                text = set.second.decode(chars);
+            } catch (CobolDescription.Why why) {
+                throw notReceived(set.first, "X'" + hex(chars) + "'", name);
+            }
+            Charset.Changed changed = set.second.firstChanged(chars);
+            if (changed != null) {
+                throw notReceived(set.first, "X'" + hex(changed.code()) + "'", name);
+            }
+            boolean replacesNoCharacter = set.second == Charset.SHIFT_JIS || set.second == Charset.SHIFT_JIS_TILDE || set.second == Charset.EUC
+                    || set.second == Charset.EUC_TILDE;
+            if (text.indexOf('\uFFFD') >= 0 && replacesNoCharacter) {
+                throw notReceived(set.first, "in X'" + hex(chars) + "'", name);
+            }
+            return text;
+        }
+
+        /** `text_received`: why the bytes `what` of a text of the database are refused for `name`. */
+        private Wrong notReceived(String set, String what, String name) {
+            return wrong("not supported: the bytes " + what + " which the database gives for " + name + ", which are no character of " + set
+                    + ", the character set of NLS_LANG, or one which has other bytes, so that the character is not known (" + CHARSET_PAGES + ")");
+        }
+
+        /**
+         * `Executing::as_received`: a value which the database gave, for a host variable which does not take the bytes of a text as they
+         * are (see `charsGot`): `Value.chars` becomes a text; any other value stays.
+         */
+        CobolDescription.Value asReceived(Host h, CobolDescription.Value value) {
+            if (!value.isChars() || takesBytes(h)) {
+                return value;
+            }
+            return CobolDescription.Value.text(charsGot(value.chars, h.name));
+        }
+
+        /**
+         * `Executing::takes_bytes`: whether a host variable takes the bytes of a text as they are: PIC X and VARCHAR, and the external
+         * datatypes of characters and RAW (Pro*COBOL Programmer's Guide 10.2, 4-4 to 4-8).
+         */
+        boolean takesBytes(Host h) {
+            if (h.external != null) {
+                return h.external.kind.isText() || h.external.kind.isRaw();
+            }
+            CobolDescription.Kind kind = m.kind(h.value.place());
+            return !kind.isNational() && kind.is != CobolDescription.Kind.Is.NUMBER && kind.is != CobolDescription.Kind.Is.FLOATING
+                    && kind.is != CobolDescription.Kind.Is.POINTER;
+        }
+
+        /**
+         * `Executing::shown`: the characters of a text of the database as its bytes, as they are shown in messages: U+FFFD for a code
+         * which is no character of NLS_LANG (`Texts::shown`).
+         */
+        String shown(byte[] chars) {
+            String ascii = CobolDescription.Value.chars(chars).ascii();
+            if (ascii != null) {
+                return ascii;
+            }
+            CobolDescription.Pair<String, Charset> set;
+            try {
+                set = clientCharset(false);
+            } catch (Wrong why) {
+                set = null;
+            }
+            if (set == null) {
+                return new String(chars, StandardCharsets.UTF_8);
+            }
+            StringBuilder out = new StringBuilder();
+            for (int at = 0; at < chars.length; ) {
+                int n = codeAt(set.second, chars, at);
+                try {
+                    out.append(set.second.decode(Arrays.copyOfRange(chars, at, at + n)));
+                } catch (CobolDescription.Why why) {
+                    out.append('\uFFFD');
+                }
+                at += n;
+            }
+            return out.toString();
+        }
+
+        /** `nls::fitting`: how many of the bytes of a text of the database fit into `room`, cut before a code, never inside one (4-19). */
+        int fitting(byte[] chars, int room) {
+            Charset set = null;
+            if (CobolDescription.Value.chars(chars).ascii() == null) {
+                CobolDescription.Pair<String, Charset> c = clientCharset(false);
+                set = c == null ? null : c.second;
+            }
+            int at = 0;
+            while (at < chars.length) {
+                int n = codeAt(set, chars, at);
+                if (at + n > room) {
+                    break;
+                }
+                at += n;
+            }
+            return at;
         }
 
         /** `Executing::host_bytes`: the bytes of a text for a host variable of PIC X. */
@@ -6460,11 +6620,13 @@ final class CobolSql {
                                 if (r.rows().size() == 1) {
                                     List<CobolDescription.Cell> row = new ArrayList<>();
                                     List<String> one = r.rows().get(0);
+                                    List<byte[]> oneChars = r.chars().get(0);
                                     for (int k = 0; k < one.size(); k++) {
                                         CobolDatabase.Returning kind = intoReturns.get(k);
                                         row.add(one.get(k) == null ? CobolDescription.Cell.NULL
                                                 : CobolDescription.Cell.value(kind.isNumber() ? valueOf(one.get(k), true)
-                                                        : kind.isText() ? valueOf(one.get(k), false) : CobolDescription.Value.text("")));
+                                                        : kind.isText() ? (oneChars.get(k) != null ? CobolDescription.Value.chars(oneChars.get(k)) : valueOf(one.get(k), false))
+                                                        : CobolDescription.Value.text("")));
                                     }
                                     List<List<CobolDescription.Cell>> rows = new ArrayList<>();
                                     rows.add(row);
@@ -6595,6 +6757,7 @@ final class CobolSql {
                                 }
                             }
                             db.executeBlock(t, given);
+                            tableTexts(places, given, hosts);
                             List<CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value>> sets = tableSets(places, given, hosts);
                             List<List<CobolDescription.Cell>> row = null;
                             int at = places.indexOf(null);
@@ -6661,7 +6824,7 @@ final class CobolSql {
                                 }
                                 for (int k = 0; k < b.second.size(); k++) {
                                     CobolDatabase.Bind after = given.get(k);
-                                    back.add(new CobolDescription.Pair<>(itemNameAt(hosts.get(b.second.get(k)).name, r + 1), after.value == null ? null : valueOf(after.value, after.isNumber())));
+                                    back.add(new CobolDescription.Pair<>(itemNameAt(hosts.get(b.second.get(k)).name, r + 1), after.value == null ? null : valueOf(after)));
                                 }
                             }
                             return ofDatabase(null, back, ending);
@@ -6674,6 +6837,7 @@ final class CobolSql {
                                 given.add(hosts.get(i).occurs != null ? CobolDatabase.Bound.table(kinds.get(i), elementsOf(columns.get(i))) : CobolDatabase.Bound.one(binds.get(i).copy()));
                             }
                             db.executeBlock(t, given);
+                            tableTexts(places, given, hosts);
                             return ofDatabase(null, tableSets(places, given, hosts), new CobolDescription.Ending());
                         }
                         List<CobolDatabase.Bind> given = chosen(binds, b.second);
@@ -6738,6 +6902,9 @@ final class CobolSql {
                             CobolDescription.Cell last = rows.isEmpty() || rows.get(0).isEmpty() ? null : rows.get(0).remove(rows.get(0).size() - 1);
                             if (last != null && last.is == CobolDescription.Cell.Is.VALUE && last.value.isText()) {
                                 session.currentRows.put(key, last.value.text);
+                            } else if (last != null && last.is == CobolDescription.Cell.Is.VALUE && last.value.isChars() && last.value.ascii() != null) {
+                                // The ROWID as CHAR data, which is ASCII (SQL Language Reference 23, "ROWID Pseudocolumn").
+                                session.currentRows.put(key, last.value.ascii());
                             } else {
                                 session.currentRows.remove(key);
                             }
@@ -6901,7 +7068,7 @@ final class CobolSql {
         }
 
         private static List<List<CobolDescription.Cell>> oneCell(CobolDatabase.Bind b) {
-            CobolDescription.Cell c = b.value == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(valueOf(b.value, b.isNumber()));
+            CobolDescription.Cell c = b.value == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(valueOf(b));
             List<List<CobolDescription.Cell>> rows = new ArrayList<>();
             rows.add(new ArrayList<>(List.of(c)));
             return rows;
@@ -6985,9 +7152,32 @@ final class CobolSql {
                     continue;
                 }
                 CobolDatabase.Bind after = given.get(k);
-                out.add(new CobolDescription.Pair<>(itemName(h.name), after.value == null ? null : valueOf(after.value, after.isNumber())));
+                out.add(new CobolDescription.Pair<>(itemName(h.name), after.value == null ? null : valueOf(after)));
             }
             return out;
+        }
+
+        /**
+         * Refuses, where the connection keeps the bytes of texts (`exact`), an element of a host table of characters which a block gave
+         * back and whose bytes are not known: the JDBC driver gives the elements of a PL/SQL table as characters (getPlsqlIndexTable),
+         * while Oracle gives the bytes which the database has (GUID-372A5104). Elsewhere `setHost` refuses them (`fetchedText`).
+         */
+        void tableTexts(List<Integer> places, List<CobolDatabase.Bound> given, List<Host> hosts) {
+            if (!exact()) {
+                return;
+            }
+            for (int k = 0; k < places.size(); k++) {
+                Integer p = places.get(k);
+                CobolDatabase.Bound b = given.get(k);
+                if (p == null || !b.is.equals("Table") || b.kind.equals("Number")) {
+                    continue;
+                }
+                for (int j = 0; j < b.elements.size(); j++) {
+                    if (b.elements.get(j) != null) {
+                        charactersOfTheDatabase(b.elements.get(j), itemNameAt(hosts.get(p).name, j + 1).text);
+                    }
+                }
+            }
         }
 
         /** `table_sets`: one item for a scalar, and for a host table an item for each element which its PL/SQL table has after the block. */
@@ -7003,7 +7193,7 @@ final class CobolSql {
                 switch (b.is) {
                     case "Cursor" -> {
                     }
-                    case "One" -> out.add(new CobolDescription.Pair<>(itemName(host), b.one.value == null ? null : valueOf(b.one.value, b.one.isNumber())));
+                    case "One" -> out.add(new CobolDescription.Pair<>(itemName(host), b.one.value == null ? null : valueOf(b.one)));
                     default -> {
                         for (int j = 0; j < b.elements.size(); j++) {
                             String e = b.elements.get(j);
@@ -7013,6 +7203,11 @@ final class CobolSql {
                 }
             }
             return out;
+        }
+
+        /** What a block gave back in a bind variable: the bytes of a text where the connection keeps them (`Bind.got`), else `valueOf`. */
+        private static CobolDescription.Value valueOf(CobolDatabase.Bind b) {
+            return b.got != null ? CobolDescription.Value.chars(b.got) : valueOf(b.value, b.isNumber());
         }
 
         /** `value_of` of to_database.rs */
@@ -7955,23 +8150,28 @@ final class CobolSql {
                         // The external datatypes which are characters: VARCHAR2 (1), LONG (8) and CHARF (96). "Oracle, using the lengths stored
                         // in SELDVLN, left-justifies CHAR or VARCHAR2 data, and right-justifies NUMBER data" (11-28).
                         case 1, 8, 96 -> {
-                            String text;
+                            int size = (int) len;
+                            byte[] tail;
+                            int length;
                             boolean right;
-                            if (value.isText()) {
-                                text = value.text;
+                            if (value.isChars()) {
+                                // A text of the database as its bytes, cut before a character (4-19).
+                                tail = Arrays.copyOf(value.chars, fitting(value.chars, size));
+                                length = value.chars.length;
                                 right = false;
-                            } else if (value.isNumber()) {
-                                text = CobolDescription.written(value.number);
-                                right = true;
+                            } else if (value.isText() || value.isNumber()) {
+                                String text = value.isText() ? value.text : CobolDescription.written(value.number);
+                                right = value.isNumber();
+                                if (value.isText()) {
+                                    fetchedText(value, what);
+                                }
+                                // In the character set of the client.
+                                CobolDescription.Pair<String, Integer> cut = cutText(text, size, what);
+                                tail = hostBytes(cut.first, what);
+                                length = cut.second;
                             } else {
                                 throw wrong("not supported: bytes for " + what + ", which is of the external datatype " + code + " (Pro*COBOL Programmer's Guide 11-12)");
                             }
-                            int size = (int) len;
-                            if (value.isText()) {
-                                fetchedText(text, what);
-                            }
-                            CobolDescription.Pair<String, Integer> cut = cutText(text, size, what);
-                            byte[] tail = hostBytes(cut.first, what);
                             byte[] bytes = new byte[size];
                             Arrays.fill(bytes, (byte) ' ');
                             if (right) {
@@ -7979,8 +8179,8 @@ final class CobolSql {
                             } else {
                                 System.arraycopy(tail, 0, bytes, 0, tail.length);
                             }
-                            if (cut.second > size) {
-                                truncated = BigInteger.valueOf(cut.second);
+                            if (length > size) {
+                                truncated = BigInteger.valueOf(length);
                             }
                             Place p = m.atNumberAddress(at, size, textKind(), what);
                             m.write(p, bytes);
@@ -8212,7 +8412,7 @@ final class CobolSql {
                         indicated = 0;
                     }
                     default -> {
-                        CobolDescription.Value v = asCharacters(s, h, cell.value);
+                        CobolDescription.Value v = asCharacters(s, h, asReceived(h, cell.value));
                         CobolDescription.Pair<CobolDescription.Value, Long> cut = fitted(s, h, v, occurrence != null, false);
                         if (cut != null) {
                             setHost(h, cut.first);
@@ -8242,10 +8442,12 @@ final class CobolSql {
 
         /** `Executing::fitted`: for Pro*COBOL, a text longer than its host variable: as much as fits, and how long it is. */
         CobolDescription.Pair<CobolDescription.Value, Long> fitted(Sql s, Host h, CobolDescription.Value value, boolean isTable, boolean fromBlock) {
-            if (!value.isText()) {
+            if (!value.isText() && !value.isChars()) {
                 return null;
             }
-            String t = value.text;
+            // A text of the database as its bytes (`Value.chars`) is cut by them, before a character; its characters are for the messages.
+            byte[] chars = value.isChars() ? value.chars : null;
+            String t = chars != null ? shown(chars) : value.text;
             if (h.external != null && (h.external.kind == ExternalType.DATE || h.external.kind == ExternalType.NUMBER || h.external.kind == ExternalType.VARNUM)) {
                 return null;
             }
@@ -8271,7 +8473,7 @@ final class CobolSql {
                 size = m.size(place);
             }
             boolean asItIs = CobolDescription.isAscii(t) || h.external != null && h.external.kind.isRaw();
-            int length = national ? t.length() : asItIs ? utf8Length(t) : hostBytes(t, h.name).length;
+            int length = chars != null ? chars.length : national ? t.length() : asItIs ? utf8Length(t) : hostBytes(t, h.name).length;
             if (length <= size) {
                 return null;
             }
@@ -8291,6 +8493,9 @@ final class CobolSql {
             if (h.indicator == null && o.dbms.equals("Native") && o.mode.equals("Oracle")) {
                 throw wrong("not supported: the description of the input has " + debug(t) + " for " + h.name + ", which has " + size + " " + unit + " and no indicator: the "
                         + "Pro*COBOL Programmer's Guide says on page 4-20 that this is an error with MODE=ORACLE, on 5-5 that it is not: " + shortly(s.text));
+            }
+            if (chars != null) {
+                return new CobolDescription.Pair<>(CobolDescription.Value.chars(Arrays.copyOf(chars, fitting(chars, size))), (long) length);
             }
             String cut;
             if (national) {
@@ -8347,6 +8552,19 @@ final class CobolSql {
         /** `Executing::give`: puts a value into a place, with the name for messages. */
         void give(String name, Place p, CobolDescription.Value value) {
             CobolDescription.Kind kind = m.kind(p);
+            // A text of the database goes into a character item as its bytes, which have to fit (see `fitted`); into others as its
+            // characters.
+            if (value.isChars()) {
+                if (!kind.isNational() && kind.is != CobolDescription.Kind.Is.NUMBER && kind.is != CobolDescription.Kind.Is.FLOATING
+                        && kind.is != CobolDescription.Kind.Is.POINTER) {
+                    byte[] target = m.rawBytes(p);
+                    CobolDescription.giveTextBytes(name, kind, target, value.chars, shown(value.chars));
+                    m.write(p, target);
+                    return;
+                }
+                give(name, p, CobolDescription.Value.text(charsGot(value.chars, name)));
+                return;
+            }
             if (value.isText() && !CobolDescription.isAscii(value.text) && !kind.isNational() && kind.is != CobolDescription.Kind.Is.NUMBER
                     && kind.is != CobolDescription.Kind.Is.FLOATING && kind.is != CobolDescription.Kind.Is.POINTER) {
                 byte[] bytes = hostBytes(value.text, name);
@@ -8405,7 +8623,7 @@ final class CobolSql {
         /** `Executing::set_host` */
         void setHost(Host h, CobolDescription.Value value) {
             if (value.isText()) {
-                fetchedText(value.text, h.name);
+                fetchedText(value, h.name);
                 Place place = h.value.place();
                 if (m.kind(place).isNational()) {
                     nationalCharset(CobolDescription.isAscii(value.text), h.name);
@@ -8425,25 +8643,33 @@ final class CobolSql {
                 give(h.name, p, value);
                 return;
             }
-            if (!value.isText()) {
+            if (!value.isText() && !value.isChars()) {
                 throw wrong("in the description of the input, " + h.name + " needs a text");
             }
             give(h.name, h.value.text, value);
-            int n = hostBytes(value.text, h.name).length;
+            int n = value.isChars() ? value.chars.length : hostBytes(value.text, h.name).length;
             setPlace(h.value.length, whole(n));
         }
 
         /** `Executing::set_external_host`: into a host variable which EXEC SQL VAR gave an external datatype. */
-        void setExternalHost(String name, Place p, External e, CobolDescription.Value value) {
+        void setExternalHost(String name, Place p, External e, CobolDescription.Value given) {
+            // A text of the database of a character type (`Value.chars`) is its bytes; for NUMBER, VARNUM and DATE, which have their own
+            // format, its characters.
+            CobolDescription.Value value = given;
+            if (given.isChars() && (e.kind == ExternalType.NUMBER || e.kind == ExternalType.VARNUM || e.kind == ExternalType.DATE)) {
+                value = CobolDescription.Value.text(charsGot(given.chars, name));
+            }
             byte[] textData = null;
-            if (value.isText() && !e.kind.isRaw()) {
+            if (value.isChars()) {
+                textData = value.chars;
+            } else if (value.isText() && !e.kind.isRaw()) {
                 textData = hostBytes(value.text, name);
             } else if (value.isText()) {
                 textData = value.text.getBytes(StandardCharsets.UTF_8);
             }
             final byte[] text = textData;
             java.util.function.Function<CobolDescription.Value, byte[]> dataOf = v -> {
-                if (v.isText()) {
+                if (v.isText() || v.isChars()) {
                     return text == null ? new byte[0] : text;
                 }
                 if (v.isBytes()) {
@@ -8531,10 +8757,10 @@ final class CobolSql {
                         throw wrong(name + " has " + size + " bytes, not " + value.bytes.length);
                     }
                     m.write(p, value.bytes.clone());
-                } else if (value.isText()) {
+                } else if (value.isText() || value.isChars()) {
                     byte[] data = text == null ? new byte[0] : text;
                     if (data.length > size) {
-                        throw wrong(debug(value.text) + " is too long for " + name + ", which has " + size + " bytes");
+                        throw wrong(debug(value.isChars() ? shown(value.chars) : value.text) + " is too long for " + name + ", which has " + size + " bytes");
                     }
                     Arrays.fill(bytes, e.kind.isRaw() ? 0 : (byte) ' ');
                     System.arraycopy(data, 0, bytes, 0, data.length);
@@ -8697,6 +8923,7 @@ final class CobolSql {
                 if (putHandleValue(s, h, CobolDescription.Cell.value(value))) {
                     continue;
                 }
+                value = asReceived(h, value);
                 if (s.oracle != null) {
                     fitted(s, h, value, false, true);
                 }
@@ -9119,7 +9346,7 @@ final class CobolSql {
                             // The value which the FETCH kept in the item, by its TYPE and LENGTH, goes into the host
                             // variable of GET as into any host variable (10-4, 10-12), cut with SQLWARN1 if it does not
                             // fit (Sample Program 12, 10-24, 10-25).
-                            CobolDescription.Value v = asCharacters(s, host, fetched.value());
+                            CobolDescription.Value v = asCharacters(s, host, asReceived(host, fetched.value()));
                             CobolDescription.Pair<CobolDescription.Value, Long> f = fitted(s, host, v, false, false);
                             if (f != null) {
                                 setHost(host, f.first);
@@ -9131,7 +9358,7 @@ final class CobolSql {
                         }
                         Host typed = ansiTyped(o, entry.kind, host);
                         ansiExternal(o, what, typed, entry);
-                        setHost(typed, fetched.value());
+                        setHost(typed, asReceived(typed, fetched.value()));
                     }
                 }
                 case "ReturnedLength", "ReturnedOctetLength" -> {
@@ -9477,10 +9704,12 @@ final class CobolSql {
                         default -> {
                             CobolDescription.Value v = cell.value;
                             String text = v.isText() ? v.text : null;
-                            long textLength = text == null ? 0 : text.getBytes(StandardCharsets.UTF_8).length;
-                            boolean isCut = text != null && textLength > length;
+                            // A text of the database as its bytes (`Value.chars`).
+                            boolean isTextual = text != null || v.isChars();
+                            long textLength = text != null ? text.getBytes(StandardCharsets.UTF_8).length : v.isChars() ? v.chars.length : 0;
+                            boolean isCut = isTextual && textLength > length;
                             // "It is undefined for fixed-length character types" (10-12, 10-19).
-                            Long returnedLength = (code == 1 || code == 8) && text != null && !isCut ? Long.valueOf(textLength) : null;
+                            Long returnedLength = (code == 1 || code == 8) && isTextual && !isCut ? Long.valueOf(textLength) : null;
                             if (entry.returnedLength != null) {
                                 if (returnedLength == null) {
                                     throw wrong("not supported: RETURNED_LENGTH of VALUE " + (j + 1) + " of the descriptor " + key.name() + ", as it is undefined for fixed-length character types, and not told for others (Pro*COBOL Programmer's Guide 10.2, 10-12, 10-19)");
@@ -9489,24 +9718,28 @@ final class CobolSql {
                             }
                             if (entry.data != null && entry.data.values() == null) {
                                 Host h = ansiTyped(o, entry.kind, entry.data.host()).occurrence(at);
+                                CobolDescription.Value got = asReceived(h, v);
                                 long indicated;
-                                CobolDescription.Pair<CobolDescription.Value, Long> f = fitted(s, h, v, array != null, false);
+                                CobolDescription.Pair<CobolDescription.Value, Long> f = fitted(s, h, got, array != null, false);
                                 if (f != null) {
                                     setHost(h, f.first);
                                     truncated = true;
                                     indicated = f.second;
                                 } else {
-                                    setHost(h, v);
+                                    setHost(h, got);
                                     indicated = 0;
                                 }
                                 if (entry.indicator != null && entry.indicator.ref() != null) {
                                     setPlace(ansiPlace(entry.indicator.ref(), at), ansiNumber(indicated));
                                 }
-                                ansiPut(entry, new AnsiFetched(false, v, indicated, returnedLength), i, array != null);
+                                ansiPut(entry, new AnsiFetched(false, got, indicated, returnedLength), i, array != null);
                             } else {
                                 // The value is kept for GET DESCRIPTOR, cut to the length of the item.
                                 CobolDescription.Value value = v;
-                                if (isCut) {
+                                if (isCut && v.isChars()) {
+                                    truncated = true;
+                                    value = CobolDescription.Value.chars(Arrays.copyOf(v.chars, fitting(v.chars, (int) length)));
+                                } else if (isCut) {
                                     int end = 0;
                                     int bytes = 0;
                                     for (int k = 0; k < text.length(); ) {
@@ -9736,6 +9969,12 @@ final class CobolSql {
                     rowid = null;
                 } else if (value.isText()) {
                     rowid = value.text;
+                } else if (value.isChars()) {
+                    // A ROWID which the database gave as CHAR data is ASCII (SQL Language Reference 23, "ROWID Pseudocolumn").
+                    rowid = value.ascii();
+                    if (rowid == null) {
+                        throw wrong("not supported: the ROWID " + value.debug().substring("Chars(".length(), value.debug().length() - 1) + " for " + h.name + ", which is not ASCII");
+                    }
                 } else {
                     throw wrong("in the description of the input, the ROWID for " + h.name + " needs a text");
                 }
@@ -10758,6 +10997,11 @@ final class CobolSql {
                     taken = n;
                 } else {
                     String t = d.text == null ? "" : d.text;
+                    if (kind.equals("Clob") && exact()) {
+                        // ODPI-C reads the bytes of a CLOB in the set of NLS_LANG, the JDBC driver only its characters: refused
+                        // where the bytes are not known (GUID-372A5104), as the CLOB of a row (`fetchedText`).
+                        charactersOfTheDatabase(t, buffer.name);
+                    }
                     java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
                     for (int k = 0; k < t.length(); ) {
                         int cp = t.codePointAt(k);

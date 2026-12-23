@@ -137,28 +137,56 @@ final class CobolDescription {
     /** `INTERPRETED`: the major versions of Oracle which the interpreter of PL/SQL is for: 19, 21, 23 and 26. */
     static final List<Integer> INTERPRETED = List.of(19, 21, 23, 26);
 
-    /** `Value`: what is put into an item. */
+    /**
+     * `Value`: what is put into an item. `chars` are the bytes of a text of CHAR data which the database gave in the character set
+     * of NLS_LANG, as they are (Rust's `Value::Chars`): a database of that set keeps the bytes (Database Globalization Support Guide
+     * 19, GUID-372A5104), and the JDBC driver gives them by `getBytes` (docs/evidence.md#jdbc-bytes). They are not the bytes of a
+     * RAW, which are `bytes`.
+     */
     static final class Value {
         final String text;
         final BigDecimal number;
         final byte[] bytes;
+        final byte[] chars;
+        /**
+         * Whether `text` is a text of CHAR data which the JDBC driver gave only as characters, also where the connection keeps the
+         * bytes of texts: a CLOB, whose bytes `getBytes` does not give (CobolDatabase.cell). They are known only where one code is
+         * read as its characters.
+         */
+        final boolean charData;
 
-        private Value(String text, BigDecimal number, byte[] bytes) {
+        private Value(String text, BigDecimal number, byte[] bytes, byte[] chars) {
+            this(text, number, bytes, chars, false);
+        }
+
+        private Value(String text, BigDecimal number, byte[] bytes, byte[] chars, boolean charData) {
             this.text = text;
             this.number = number;
             this.bytes = bytes;
+            this.chars = chars;
+            this.charData = charData;
         }
 
         static Value text(String t) {
-            return new Value(t, null, null);
+            return new Value(t, null, null, null);
+        }
+
+        /** A text of CHAR data which came as characters where the bytes would be wanted (`charData`). */
+        static Value charDataText(String t) {
+            return new Value(t, null, null, null, true);
         }
 
         static Value number(BigDecimal n) {
-            return new Value(null, n, null);
+            return new Value(null, n, null, null);
         }
 
         static Value bytes(byte[] b) {
-            return new Value(null, null, b);
+            return new Value(null, null, b, null);
+        }
+
+        /** `Value::Chars` */
+        static Value chars(byte[] c) {
+            return new Value(null, null, null, c);
         }
 
         boolean isText() {
@@ -173,6 +201,20 @@ final class CobolDescription {
             return bytes != null;
         }
 
+        boolean isChars() {
+            return chars != null;
+        }
+
+        /** `Chars::ascii`: the text of `chars`, if they are ASCII, which are the same bytes in every character set of the client. */
+        String ascii() {
+            for (byte b : chars) {
+                if (b < 0) {
+                    return null;
+                }
+            }
+            return new String(chars, StandardCharsets.US_ASCII);
+        }
+
         /** As `{value:?}` writes it. */
         String debug() {
             if (text != null) {
@@ -180,6 +222,14 @@ final class CobolDescription {
             }
             if (number != null) {
                 return "Number(Decimal { value: " + number.unscaledValue() + ", scale: " + number.scale() + " })";
+            }
+            if (chars != null) {
+                String a = ascii();
+                StringBuilder hex = new StringBuilder();
+                for (byte b : chars) {
+                    hex.append(String.format(java.util.Locale.ROOT, "%02X", b & 0xFF));
+                }
+                return "Chars(" + (a != null ? CobolSql.debug(a) : "X'" + hex + "'") + ")";
             }
             StringBuilder out = new StringBuilder("Bytes([");
             for (int i = 0; i < bytes.length; i++) {
@@ -2528,6 +2578,15 @@ final class CobolDescription {
         }
         if (kind.is == Kind.Is.POINTER) {
             throw wrong(name + " is a pointer, and cannot get a value");
+        }
+        // The bytes of a text of a database go into a character item as they are (see `Value.chars`); the SQL of Pro*COBOL makes
+        // characters of them for the others.
+        if (value.isChars()) {
+            if (!kind.isNational() && kind.is != Kind.Is.NUMBER && kind.is != Kind.Is.FLOATING) {
+                giveTextBytes(name, kind, target, value.chars, new String(value.chars, StandardCharsets.UTF_8));
+                return;
+            }
+            throw wrong(name + " does not take the bytes of a text of the database as they are");
         }
         if (value.isText()) {
             byte[] t = value.text.getBytes(StandardCharsets.UTF_8);

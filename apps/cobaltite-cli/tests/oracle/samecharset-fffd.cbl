@@ -4,8 +4,9 @@
       * set of the database: Oracle converts nothing (Database
       * Globalization Support Guide 19, GUID-372A5104), and the
       * connection is in that set, as OCI connects for Pro*COBOL: the
-      * bytes of U+FFFD come as they are. Java refuses it, as JDBC
-      * gives characters (JDBC Developer's Guide 19, GUID-CFA6BCB6).
+      * bytes of U+FFFD come as they are. UNISTR gives NVARCHAR2, which
+      * Java gets as characters from the JDBC driver, as ODPI-C does,
+      * and puts in the bytes of NLS_LANG, as the Rust runtime does.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.

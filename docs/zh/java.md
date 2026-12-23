@@ -68,8 +68,18 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
   - 输出必须是 `<name>.out`，驱动的消息写法不同时是 `<name>.jdbc.out`（见下）；
   - 两个运行时都把发送的内容写进日志：`run` 用 `COBALTITE_DATABASE_LOG`，Java 用系统属性 `cobaltite.database.log`。两份日志必须相同，其中每个 ROWID 记作 `ROWID`，因为每次重建表时它都不同；
   - Java 拒绝的内容在 `REFUSED_IN_JAVA` 中，附原因。
-- **语句文本的码位**（`CobolSql.Codes`，`Sql::codes`）：Java 与 `run` 一样，保留源程序或动态 SQL 宿主变量给某个字符的码位，该字符在 NLS_LANG 的字符集中有多个码位，例如 ≒ 的 X'8790'（Pro\*COBOL Programmer's Guide 12.2，4-33）。JDBC 以字符接收文本。字符集不同的数据库把该码位转换为其字符，所以 Java 与 `run` 一样执行该文本。字符集与 NLS_LANG 相同的数据库会保留码位（GUID-372A5104），所以 Java 在那里拒绝这样的文本（`codesKept`）。驱动本可以发送码位：数据库字符集的 `oracle.sql.CHAR` 按原样发送其字节，`getBytes` 给出列的字节（`tests/oracle.rs` 的 `jdbc_keeps_the_bytes_of_the_set_of_the_database`，见[证据](evidence.md#jdbc-bytes)）；运行时尚未对文本使用。
-- **宿主变量的字节**（`Bind.sent`，T0292）：字节不是 ASCII 的绑定变量文本保留其宿主变量的字节。字符集与 NLS_LANG 相同的数据库以其字符集的 `oracle.sql.CHAR` 接收这些字节，驱动按原样发送，所以不能从字符还原的字节（JA16SJIS 的 X'8790'）在那里不再被拒绝；PL/SQL 块中的除外，仍被拒绝。日志与 `run` 一样写出这些字节和带码位的语句文本；`dynamic_text_with_other_codes_in_java_guid_372a5104` 比较两份日志。来自数据库的值仍按字符读取，会改变时被拒绝（`fetchedText`）。得不到连接字符集的 Oracle ID 时，以及没有 orai18n.jar 而要绑定 JA16SJIS 的 CHAR 时（ORA-17056），语句被拒绝，绝不改为按字符发送。测试：`cases.rs` 的 `dynamic_text_with_its_codes_guid_372a5104` 和 `tests/oracle.rs` 的 `dynamic_text_with_other_codes_in_java_guid_372a5104`。
+- **语句文本的码位**（`CobolSql.Codes`，`Sql::codes`）：Java 与 `run` 一样，保留源程序或动态 SQL 宿主变量给某个字符的码位，该字符在 NLS_LANG 的字符集中有多个码位，例如 ≒ 的 X'8790'（Pro\*COBOL Programmer's Guide 12.2，4-33）。JDBC 以字符接收文本。字符集不同的数据库把该码位转换为其字符，所以 Java 与 `run` 一样执行该文本。字符集与 NLS_LANG 相同的数据库会保留码位（GUID-372A5104），所以 Java 在那里拒绝这样的文本（`codesKept`）。驱动只以 `java.lang.String` 接收语句文本（`prepareStatement`、`prepareCall`），并从 UCS2 转换（JDBC Developer's Guide 19 和 23，4.4.3，GUID-CFA6BCB6）；`oracle.sql.CHAR` 只在作为绑定值时保留字节（见[证据](evidence.md#jdbc-bytes)）。
+- **宿主变量的字节**（`Bind.sent`，T0292）：字节不是 ASCII 的绑定变量文本保留其宿主变量的字节。字符集与 NLS_LANG 相同的数据库以其字符集的 `oracle.sql.CHAR` 接收这些字节，驱动按原样发送，所以不能从字符还原的字节（JA16SJIS 的 X'8790'）在那里不再被拒绝；PL/SQL 块中的除外，仍被拒绝。日志与 `run` 一样写出这些字节和带码位的语句文本；`dynamic_text_with_other_codes_in_java_guid_372a5104` 比较两份日志。得不到连接字符集的 Oracle ID 时，以及没有 orai18n.jar 而要绑定 JA16SJIS 的 CHAR 时（ORA-17056），语句被拒绝，绝不改为按字符发送。测试：`cases.rs` 的 `dynamic_text_with_its_codes_guid_372a5104` 和 `tests/oracle.rs` 的 `dynamic_text_with_other_codes_in_java_guid_372a5104`。
+- **来自数据库的文本的字节**（`Value.chars`，即 Rust 的 `Value::Chars`，T0314）：在字符集与 NLS_LANG 相同的数据库上（`Database.carriesBytes`），运行时用 `getBytes` 取得数据库所存的字节（见[证据](evidence.md#jdbc-bytes)）：CHAR、VARCHAR2 和 LONG 列，RETURNING 的文本，以及块或 CALL 在绑定变量中返回的值。它们走与 `run` 相同的路径：
+  - 按原样放入 PIC X、VARCHAR 以及字符的外部数据类型（已测试 CHARF 和 STRING），在字符之前截断，指示符计字节数（Pro\*COBOL Programmer's Guide 10.2，4-19）；Method 4 和 ANSI 描述符也一样，WHERE CURRENT OF 的 ROWID 是 ASCII，也照样可用。
+  - 放入 PIC N、数值以及 EXEC SQL VAR 的 NUMBER、VARNUM 和 DATE 时严格按字符读取：不是该字符集字符的字节，或不是其字符唯一码位的码位，被拒绝（12.2，4-33，4-34；已测试 PIC N 和数值）。
+  - 不按字节：NCHAR 和 NVARCHAR2（两个运行时中都是国家字符数据）；DATE 和 RAW（由数据库做成文本）；CLOB，驱动只按字符给出（`getString` 以及 LOB READ），字节未知时被拒绝（`Value.charData`）；块返回的宿主表元素，驱动按字符给出（`getPlsqlIndexTable`），字节未知时由 `tableTexts` 拒绝。这一拒绝没有测试：`run` 也按字符取得这些元素（X'FF' 成为 U+FFFD），目前没有可比较的共同结果。
+  - 测试（在 AL32UTF8 下使用不是 UTF-8 的 X'E38182FF'）：
+    - `tests/oracle/samecharset-bytes.cbl`：SELECT、FETCH、RETURNING、块、VARCHAR 和截断，`run`、编译后和 Java 结果相同；
+    - `tests/oracle/samecharset-paths.cbl`：UPDATE 和 DELETE WHERE CURRENT OF，EXEC SQL VAR 的 CHARF 和 STRING，Method 4，以 SELECT 和 LOB READ 取得字符组成的 CLOB；
+    - `tests/oracle/samecharset-ansi.cbl`：FETCH INTO ANSI 描述符和 GET DESCRIPTOR DATA；
+    - `tests/oracle/samecharset-clob.cbl` 和 `samecharset-lobread.cbl`：含 U+FFFD 的 CLOB，只有 Java 拒绝；
+    - `tests/oracle-refused/samecharset-bytes-picn.cbl` 和 `samecharset-number.cbl`：放入 PIC N 和数值，三者都拒绝。
 
 **PL/SQL 块被放在运行时自己的块里发送。** JDBC 无法绑定在块中出现多次的占位符（按序号绑定为 ORA-17041，每处都绑定为 ORA-01006），而且对块只读取的绑定变量返回 NULL，OCI 则保持原值。所以每个占位符 `:k` 变成同样长度的局部变量 `Qk`，按其类型声明，通过运行时自己的绑定变量设值和取回：
 
