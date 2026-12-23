@@ -2705,3 +2705,15 @@ Shift_JIS で 2 つのコードを持つ文字、たとえば ≒ の X'8790'（
 - ANSI X3.23-1985、4.2.2.2.3（IV-10）：表意定数は ZERO、SPACE、HIGH-VALUE、LOW-VALUE、QUOTE、ALL literal（と記号文字）で、NULL はありません。
 - GnuCOBOL 3.2、2026-12-23 に同じプログラムを cobc でさらに測定：`-std=mvs`、`gcos`、`cobol2002`、`bs2000`、`acu`、`realia`、`mf-strict`：null アドレス（`NONE ABCD`。`acu` と `realia` は `DISPLAY` が端末を開くので `DISPLAY ... UPON SYSOUT` で）。`-std=cobol85` と `xopen`："'NULL' is not defined, but is a reserved word in another dialect"。`-std=ibm-strict`：`USING NULL R` は null アドレスを渡し、`BY CONTENT NULL` は "syntax error, unexpected Identifier, expecting CONTENT or REFERENCE or VALUE" で、IBM のページのとおりです。Cobaltite には `ibm-strict` の規則はありません。
 - `compile --dialect gc` は `01 MY-ROWID SQL-ROWID.` を拒否していました（"not supported: 01 MY-ROWID SQL-ROWID."）。GnuCOBOL では VALUE のない項目すべてに初期値があり、Pro\*COBOL のハンドルはポインタ項目なのに、ポインタのように null で始まらず、SPACE や ZERO でのクリアに回されていました。ポインタはこれらを受け取れません。Cobaltite の欠陥で、crates/cobaltite-ir/src/lower.rs で直しました（`is_sql_handle`）。ガイドはこれらの項目に VALUE を与えていません（G 10.2、4-12、E-7）。
+
+<a id="characters-written-as-another"></a>
+
+## Shift_JIS と EUC-JP：¥、‾、− には戻ってくるコードがない（T0313、2026-12-23）
+
+Shift_JIS と EUC-JP では、Cobaltite は ¥（U+00A5）、‾（U+203E）、−（U+2212）のコードを書きません。書けるどのコードもデコードすると別の文字になるためです（[input.md](input.md#characters-written-as-another)）。COBOL のマニュアルはこれらの文字に触れておらず、エンコーディングの標準が触れています。
+
+- WHATWG Encoding Standard、2026-12-21 版（`reference/whatwg/encoding-standard.html`）、12.3.2 "Shift_JIS encoder"："If codePoint is U+00A5 (¥), then return byte 0x5C. If codePoint is U+203E (‾), then return byte 0x7E. … If codePoint is U+2212 (−), then set it to U+FF0D (－)." 12.1.2 "EUC-JP encoder" にも同じ三つの手順があります。デコーダー（12.1.1、12.3.1）は ASCII のバイトを同じ値のコードポイントとして返すので、X'5C' は U+005C、X'7E' は U+007E、X'817C' と X'A1DD' は U+FF0D です（index jis0208）。
+- 同じ標準の 12.2.2 "ISO-2022-JP encoder"：¥ と ‾ は Roman 状態（JIS X 0201）の X'5C' と X'7E' で、デコーダーは ¥ と ‾ に読み戻します。− はそこでも U+FF0D に置き換えられます。
+- Microsoft CP932 to Unicode table 2.01、1998-04-15（unicode.org `Public/MAPPINGS/VENDORS/MICSFT/WINDOWS/CP932.TXT`、`reference/unicode/vendors/CP932.TXT`）：0x5C は U+005C、0x7E は U+007E、0x817C は U+FF0D です。U+00A5、U+203E、U+2212 はどの行にもありません。
+- Java ランタイムはもともとデコーダーのコードだけを持っており（`Cobol.codesOf`、`bytesIn` とクラスライブラリの名前で使用）、この三文字を拒否していましたが、cobaltite-core の `encode_with` は X'5C'、X'7E'、X'817C' を書いていました（T0311 で発見）。core を修正し、Rust と Java のバイトが一致しました。
+- 採らなかったもの：unicode.org の廃止された JIS X 0208 Shift_JIS 表（`OBSOLETE/EASTASIA/JIS/SHIFTJIS.TXT`）は X'5C' を ¥（JIS X 0201 ローマ字）と読みます。Cobaltite は Shift_JIS を WHATWG 標準（CP932 のマッピング）でデコードし、使うデコーダーが同じ文字に戻すときだけコードを書きます。

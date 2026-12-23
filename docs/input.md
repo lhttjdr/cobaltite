@@ -163,6 +163,17 @@ A character which the encoding of the source has more than one code for keeps, i
 - Refused: text not read from a file (as the language server has it from the editor); a character which the node of the literal has in more places with different codes, so that which is the literal's is not known (a 78 constant whose name has 纊 of X'ED40' and whose literal has X'FA5C'); a national literal (`N"…"`) with such a character, as its value at run time comes from a conversion whose table no page names (HRLHLHCLANU014F003).
 - Tests: `crates/cobaltite-interp/tests/two_code_literals.rs`; compiled, `apps/cobaltite-cli/tests/compile/two-codes-mf.cbl` with its bytes in `two-codes-mf.bytes`; Java, `crates/cobaltite-java/tests/two_code_literals.rs`.
 
+<a id="characters-written-as-another"></a>
+
+Text which Cobaltite writes in the encoding of the source from characters gets only codes which decode back to the same character. In Shift_JIS and EUC-JP, ¥ (U+00A5), ‾ (U+203E) and − (U+2212) have no such code and are refused, naming the encoding as it was given (`sjis` stays `sjis`).
+
+- This holds for the texts of a description (CICS input, `cics.assign` and the like), the names which the class library gives, and everything else that `encode_with` of cobaltite-core encodes; `encoded_length` and `encoder_bytes` know no code for them either.
+- The encoders of the WHATWG Encoding Standard write X'5C' for ¥, X'7E' for ‾ and the code of － (U+FF0D) for −, X'817C' and X'A1DD' (12.1.2 "EUC-JP encoder", 12.3.2 "Shift_JIS encoder", version of 2026-12-21).
+- Its decoders read those codes as `\`, `~` and －, as the mapping of CP932 does (unicode.org MICSFT/WINDOWS/CP932.TXT, 0x5C, 0x7E, 0x817C), so the bytes would come back as other characters.
+- The Java runtime refuses them the same way (`Cobol.bytesIn`, the names of the class library), as its codes come from its decoder.
+- `\`, `~` and － themselves are written as before. ISO-2022-JP has codes of its own for ¥ and ‾ (JIS X 0201 Roman), which decode back to them; − is refused there too.
+- Tests: `characters_written_as_another_are_not_encoded_whatwg_12_3_2` (crates/cobaltite-core), `cics_texts_with_characters_written_as_another_are_refused_whatwg_12_3_2` (crates/cobaltite-interp/tests/cics_names_in_source_encoding.rs), `class_names_in_the_encoding_of_the_source_clbase06` for the name of the encoding in Java (crates/cobaltite-java/tests/names_in_source_encoding.rs). Search record: [evidence.md](evidence.md#characters-written-as-another).
+
 `cobaltite java` refuses sources of one program with different encodings, as it lowers the literals of all in one.
 
 A name which a literal gives is the characters of the literal in the encoding of the source, the same as the program names written there. `ENTRY "日本語"` in a source read with `--encoding Shift_JIS` is the entry point 日本語.

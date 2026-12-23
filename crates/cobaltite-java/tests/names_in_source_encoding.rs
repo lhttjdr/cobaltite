@@ -573,7 +573,9 @@ fn class_names_in_the_encoding_of_the_source_clbase06() {
     let expected = "an instance of the class 口座α \n...recursive reference to an instance of the class 口座α... \n口座α \n\
                     an instance of the class 口座α \n口座α \nthe class 口座α \n飛ぶα not understood\n";
     let refusing = "    INVOKE Å \"new\" RETURNING A\n    DISPLAY \"MADE\"\n    INVOKE A \"className\" RETURNING T\n    DISPLAY \"NOT HERE\"";
-    for encoding in ENCODINGS {
+    // `sjis`: the refusal names the encoding as it was given, in Java (the label `encoding[1]`) as in the interpreter
+    // (T0313).
+    for encoding in ["Shift_JIS", "EUC-JP", "sjis"] {
         let (client, account, eleven) = (names_client(asked), class_named("口座Α", "口座Α"), class_named("Å", "Å"));
         // Java writes bytes, a character each.
         let bytes: String = cobaltite_core::util::encode_with(expected, Some(encoding)).unwrap().into_iter().map(char::from).collect();
