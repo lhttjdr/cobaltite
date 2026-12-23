@@ -1,4 +1,4 @@
-# Board (updated 2026-12-23 17:17)
+# Board (updated 2026-12-23 19:34)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,7 +8,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 191/195 merged, 2 active, 0 blocked | 98% of 287.4 h | 105.5 | 7.0 h | see 进度 | 0 without estimate |
+| High priority | 191/197 merged, 4 active, 0 blocked | 98% of 292.4 h | 109.7 | 6.6 h | see 进度 | 0 without estimate |
 | Medium priority | 54/68 merged, 0 active, 3 blocked | 82% of 74.5 h | 26.2 | 13.6 h | see 进度 | 8 without estimate |
 | Low priority | 16/54 merged, 0 active, 8 blocked | 32% of 58.6 h | 6.4 | 39.7 h | see 进度 | 29 without estimate |
 
@@ -16,10 +16,12 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T0342](tasks/T0342-host-text-trailing-blanks.md) | Pro*COBOL host_text: strip trailing blanks before decoding (PICX=VARCHAR2, 14-25), so a character cut before padding (X'82A08220..') becomes exact | procobol-engineer | high | running | 0% | T0335, T0337 |
-| [T0344](tasks/T0344-java-refcursor-date-text.md) | Java: DATE and BINARY_* from a cursor variable into character hosts differ silently from Rust (no defines on ref cursors) — refuse or define | java-engineer | high | running | 0% | T0332, T0337 |
+| [T0352](tasks/T0352-picx-charf-binds.md) | Pro*COBOL: scalar PIC X binds follow PICX (default CHARF keeps trailing blanks), Rust and Java | procobol-engineer | high | running | 55% | T0350 T0342 |
+| [T0342](tasks/T0342-host-text-trailing-blanks.md) | Pro*COBOL host_text: strip trailing blanks before decoding (PICX=VARCHAR2, 14-25), so a character cut before padding (X'82A08220..') becomes exact | procobol-engineer | high | ready-to-merge | 100% | T0335, T0337 |
+| [T0344](tasks/T0344-java-refcursor-date-text.md) | Java: DATE and BINARY_* from a cursor variable into character hosts differ silently from Rust (no defines on ref cursors) — refuse or define | java-engineer | high | ready-to-merge | 100% | T0332, T0337 |
+| [T0350](tasks/T0350-java-sjis-other-paths.md) | Java at JA16SJIS: send texts as RAW via CAST_TO_VARCHAR2; ORA-17056 refusal; (rest split to T0353) | java-engineer | high | ready-to-merge | 100% | T0337, T0344 |
 | [T0343](tasks/T0343-docs-split-run.md) | Docs phase 2: run tools/docs-split in a quiet window, fix tests, add the table-of-contents test | docs-writer | high | planned | 0% | T0127 |
-| [T0350](tasks/T0350-java-sjis-other-paths.md) | Java at JA16SJIS: exact bytes on the remaining paths (RETURNING INTO, OUT binds, host tables, LONG, cursor variables) and sending via CAST_TO_VARCHAR2 | java-engineer | high | planned | 0% | T0337, T0344 |
+| [T0353](tasks/T0353-java-sjis-returning-out-long.md) | Java at JA16SJIS: exact bytes for RETURNING INTO, OUT binds, block host tables, LONG and cursor variables; refuse where not exact | java-engineer | high | planned | 0% | T0350, T0352 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0023](tasks/done/T0023-calls-null-argument.md) | CALL ... USING NULL without BY VALUE: which dialects, what is passed | procobol-engineer | high | merged | 100% |  |
@@ -89,7 +91,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-23 17:17)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-23 19:34)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 

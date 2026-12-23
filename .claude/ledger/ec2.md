@@ -54,6 +54,9 @@ stale: check with `pgrep` before trusting them.
 
 
 
+
+
+
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
 
 
@@ -505,3 +508,7 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 15:59 pm: user rule from now: start the box only when 3+ tasks wait on tests or a batch is due; down right after. Today ~04:30-16:18 nearly continuous, ~$23.5.
 - 2026-12-23 16:25 pm: i-063ad19e74da6462c ended at its 3 h limit (13:20-16:20, ~$6.1). New box i-0a8a92acdd62c27b7 (Spot c7a.32xlarge, $2.08/h) up for batch 232 (5 ready + T0337, T0348) under the batching rule.
 - 2026-12-23 17:16 pm: batch 232 green (3099/0); box i-0a8a92acdd62c27b7 down (16:25-17:16, ~$1.8). Day total ~$25.9.
+- 2026-12-23 17:43 pm: box i-061208c15a30941da (Spot c7a.32xlarge) up for batch 233 (T0342, T0344 waiting; T0352 nearly done): setup ~20 min + JA16SJIS image ~35 min overlap the coding.
+- 2026-12-23 19:34 pm: i-061208c15a30941da terminated ~19:33 by the T0350 agent (box.sh down; rule: PM only) while batch 233 had just started. 17:42-19:33, ~$3.8. Batch 233 stopped; no new box without user approval.
+
+- 2026-12-23 19:35 batch 233 (merge agent): blocked, box terminated 19:33 before the test; merge-233 at a044e955a (T0344 ff 2a9c50ce5 + T0342 8eb4d5bd4, compatibility.md en/zh/ja one-line conflict resolved: T0342 line + T0344 line), worktree ../koopa-rs-merge-233 kept, not tested, main untouched.
