@@ -2526,15 +2526,63 @@ impl Lowerer<'_> {
         use cobaltite_runtime::charset;
         use cobaltite_semantics::open_esql::{field, Field, Value, SQLCA};
         let p = self.program;
-        // Any name of the SQLCA, also one which EXEC SQL INCLUDE SQLCA brings.
-        let own = (0..p.items.len()).find(|&i| p.items[i].name.as_deref().and_then(field).is_some() && !p.is_in_type(i));
+        // Any name of the SQLCA, also one which EXEC SQL INCLUDE SQLCA brings, but SQLCODE and SQLSTATE of the program's own
+        // as STDSQL(YES) has them, which `own_status` gives.
+        let own = (0..p.items.len()).find(|&i| {
+            let name = p.items[i].name.as_deref();
+            name.and_then(field).is_some() && !p.is_in_type(i) && !(matches!(name, Some("SQLCODE" | "SQLSTATE")) && p.items[i].parent.is_none())
+        });
+        // SQLCODE and SQLSTATE of the program's own: the names stand for them, and they get the values of the SQLCA after
+        // each statement (BKDBDBESQLS015 of Visual COBOL 11.0, GUID-F3AFCCF2 "equivalent to STDSQL(YES)"; Db2 12 SQL
+        // Reference SC27-8859-02, "SQL standard language", p. 334-335). Their pictures are those of Db2, as no page of
+        // Micro Focus has any (Db2 12 Application Programming and SQL Guide SC27-8845-02, "Defining the SQL communications
+        // area, SQLSTATE, and SQLCODE in COBOL", p. 323-324).
+        for name in ["SQLCODE", "SQLSTATE"] {
+            let all = (0..p.items.len()).filter(|&i| p.items[i].name.as_deref() == Some(name) && p.items[i].parent.is_none() && !p.is_in_type(i));
+            let all = all.collect::<Vec<_>>();
+            if let [_, second, ..] = all.as_slice() {
+                let text = format!("not supported: GEN-SQLCA in a program which declares {name} more than once, which is the error COBES0003 (HRDBRHSQLE01)");
+                return self.fail(Error { position: position(&p.items[*second].node), text });
+            }
+            let Some(&i) = all.first() else { continue };
+            let item = &p.items[i];
+            let picture = item.picture.as_ref().filter(|_| item.children.is_empty());
+            let right = match name {
+                "SQLCODE" => picture.is_some_and(|c| c.category == cobaltite_semantics::Category::Numeric && c.digits == 9 && c.scale == 0 && c.signed)
+                    && matches!(item.usage, Usage::Binary | Usage::NativeBinary),
+                _ => picture.is_some_and(|c| c.category == cobaltite_semantics::Category::Alphanumeric && c.positions == 5) && item.usage == Usage::Display,
+            };
+            if !right {
+                let wanted = if name == "SQLCODE" { "PIC S9(9) BINARY, COMP, COMP-4 or COMP-5" } else { "PIC X(5)" };
+                let text = format!(
+                    "not supported: GEN-SQLCA with an own {name} which is not {wanted}, as Db2 wants it with STDSQL(YES), which GUID-F3AFCCF2 \
+                     calls equivalent (Db2 12 Application Programming and SQL Guide SC27-8845-02, \"Defining the SQL communications area, \
+                     SQLSTATE, and SQLCODE in COBOL\", p. 323-324); no page of Micro Focus tells what is copied into another"
+                );
+                return self.fail(Error { position: position(&item.node), text });
+            }
+        }
+        // The fields of the SQLCA which the names of the program's own stand for elsewhere have other names there (SQLCADE and
+        // SQLSTAT in Db2), which no page of Micro Focus names: SQLCODE OF SQLCA is not one of them.
+        let renamed = p.references.iter().find(|r| matches!(r.outcome, cobaltite_semantics::Outcome::BuiltIn) && self.own_status(&r.name).is_some());
+        if let Some(r) = renamed {
+            let name = &r.name;
+            let text = format!(
+                "not supported: {name} of the SQLCA which GEN-SQLCA adds, in a program which declares {name} itself: the SQLCA then has that field \
+                 under another name (SQLCADE or SQLSTAT with STDSQL(YES) of Db2, SC27-8859-02, \"SQL standard language\", p. 334-335), which \
+                 no page of Micro Focus names (GUID-F3AFCCF2, BKDBDBESQLS015)"
+            );
+            return self.fail(Error { position: position(&r.node), text });
+        }
         if let Some(i) = own {
             let name = p.items[i].name.clone().unwrap_or_default();
             let text = if matches!(name.as_str(), "SQLCA" | "SQLCODE" | "SQLSTATE") {
                 format!(
-                    "not supported: GEN-SQLCA in a program which declares {name} itself: its page (GUID-F3AFCCF2) has the SQLCA which it adds \
-                     define SQLCODE and SQLSTATE also then, while more than one definition of SQLCA, SQLCODE or SQLSTATE is the error COBES0003 \
-                     (HRDBRHSQLE01), and no page tells which of them the names then stand for"
+                    "not supported: GEN-SQLCA in a program which declares {name} itself{}: its page (GUID-F3AFCCF2) has the SQLCA which it adds \
+                     define SQLCODE and SQLSTATE where the program does not, while more than one definition of SQLCA, SQLCODE or SQLSTATE is \
+                     the error COBES0003 (HRDBRHSQLE01), and STDSQL(YES) of Db2, which it calls equivalent, wants SQLCODE and SQLSTATE \
+                     outside any structure and no SQLCA (Db2 12 SQL Reference SC27-8859-02, \"SQL standard language\", p. 334-335)",
+                    if name == "SQLCA" { "" } else { " in a group" }
                 )
             } else {
                 // The SQLCA which is added is "equivalent to coding an EXEC SQL INCLUDE SQLCA statement" (GUID-F3AFCCF2), so
@@ -2646,7 +2694,10 @@ impl Lowerer<'_> {
         }
         // With MODE=ORACLE and ANSI13 the status is in the SQLCA, which has to be in the scope of the
         // statements (Pro*COBOL Programmer's Guide 10.2, 2-7, 2-20); an SQLCODE of its own is not it.
+        // With GEN-SQLCA of OpenESQL the status is in the SQLCA which it adds, see `generated_sqlca`.
+        let generated = self.open_esql.is_some_and(|o| o.gen_sqlca);
         let found = match self.oracle.filter(|o| matches!(o.mode, Mode::Oracle | Mode::Ansi13)) {
+            _ if generated => None,
             Some(_) => {
                 let area = self.outwards().find_map(|l| {
                     let items = &l.program.items;
@@ -2668,7 +2719,20 @@ impl Lowerer<'_> {
         };
         let Some((l, code)) = found else {
             let named = |name: &str| self.sqlca.iter().find(|p| p.name == name).cloned();
+            // The program's own SQLCODE and SQLSTATE with GEN-SQLCA, which get the values of the SQLCA's.
+            let own = |name: &str| {
+                self.own_status(name)
+                    .map(|id| {
+                        let items = &self.program.items;
+                        let target = Target { program: self.id, definition: Definition::Item(id) };
+                        let place = self.place_in(Some(target), &items[id].node, Vec::new())?;
+                        Ok(Place { name: name.to_string(), ..place })
+                    })
+                    .transpose()
+            };
             return Ok(SqlArea {
+                own_code: own("SQLCODE")?,
+                own_state: own("SQLSTATE")?,
                 code: named("SQLCODE"),
                 // Only that of GEN-SQLCA has SQLSTATE, not that of HiRDB.
                 state: named("SQLSTATE"),
@@ -2798,6 +2862,14 @@ impl Lowerer<'_> {
             warnings: plain(in_area("SQLWARN"))?,
             ..nothing
         })
+    }
+
+    /// [MF] SQLCODE or SQLSTATE which the program declares itself at level 01 or 77, with GEN-SQLCA: the name stands for
+    /// it, and it gets the value of the field of the SQLCA after each statement (see `generated_sqlca`, which checks it).
+    fn own_status(&self, name: &str) -> Option<ItemId> {
+        let p = self.program;
+        let generated = self.open_esql.is_some_and(|o| o.gen_sqlca) && matches!(name, "SQLCODE" | "SQLSTATE");
+        (0..p.items.len()).find(|&i| generated && p.items[i].name.as_deref() == Some(name) && p.items[i].parent.is_none() && !p.is_in_type(i))
     }
 
     /// SQLCODE, if it can be used in this program, or in those in it.

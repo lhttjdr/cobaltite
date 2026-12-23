@@ -3,12 +3,16 @@
 //! to write. Its layout is that of the SQLCA data structure (HRDBRHESQL15 of Visual COBOL 11.0), the same
 //! as the copybook which EXEC SQL INCLUDE SQLCA brings.
 //!
-//! The page also says that the copybook defines SQLCODE and SQLSTATE when the program defines them, which
-//! would be a second definition, the error COBES0003 (HRDBRHSQLE01); which of them the names then stand for
-//! no page tells. So the lowering refuses GEN-SQLCA where a program declares SQLCA, SQLCODE or SQLSTATE
-//! itself, or any other name of the SQLCA (SQLERRD, SQLWARN0, ..., also by EXEC SQL INCLUDE SQLCA), which
-//! name resolution would otherwise leave to the program's own item, and where it is nested or has programs
-//! in it, which OpenESQL does not support (COBES0004).
+//! Where the program declares SQLCODE or SQLSTATE itself at level 01 or 77, those names stand for its
+//! items, which get the values of the SQLCA's fields after each statement, while the SQLCA keeps them
+//! under other names (BKDBDBESQLS015; GUID-F3AFCCF2 calls it equivalent to STDSQL(YES) of Db2, Db2 12 SQL
+//! Reference SC27-8859-02, "SQL standard language", p. 334-335): name resolution leaves the names to the
+//! program's items, and the lowering copies the values, with the pictures of Db2 (SC27-8845-02, p.
+//! 323-324). The lowering refuses GEN-SQLCA where a program declares SQLCA itself, SQLCODE or SQLSTATE in
+//! a group or with another picture, or any other name of the SQLCA (SQLERRD, SQLWARN0, ..., also by EXEC
+//! SQL INCLUDE SQLCA), which name resolution would otherwise leave to the program's own item, a field of
+//! the SQLCA whose name the program's own item has, and where it is nested or has programs in it, which
+//! OpenESQL does not support (COBES0004).
 
 /// A starting value: text, or a binary number.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

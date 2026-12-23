@@ -2554,7 +2554,7 @@ T0200 で拒否している IBM、GnuCOBOL、OpenESQL の指令を監査した�
 
 ## OpenESQL：GEN-SQLCA（T0237、T0322、2026-12-23）
 
-GEN-SQLCA は、SQLCA、SQLCODE、SQLSTATE のどれも自分で持たないプログラムに `EXEC SQL INCLUDE SQLCA` の SQLCA を与えます。何をするかは [input.md](input.md#openesql) にあります。プログラムが SQLCODE か SQLSTATE を自分で宣言したときどうなるかは、複数のマニュアルを合わせると分かります（T0322）。生成される SQLCA はその二つのフィールドをプログラムが使えない名前で持ち、`EXEC SQL` 文ごとにその値をプログラムの項目にコピーします。実装されるまで、Cobaltite はこの場合を拒否したままです。
+GEN-SQLCA は、SQLCA、SQLCODE、SQLSTATE のどれも自分で持たないプログラムに `EXEC SQL INCLUDE SQLCA` の SQLCA を与えます。何をするかは [input.md](input.md#openesql) にあります。プログラムが SQLCODE か SQLSTATE を自分で宣言したときどうなるかは、複数のマニュアルを合わせると分かります（T0322）。生成される SQLCA はその二つのフィールドをプログラムが使えない名前で持ち、`EXEC SQL` 文ごとにその値をプログラムの項目にコピーします。T0325 から Cobaltite はこのとおりに実行し、ピクチャは Db2 の規則に従います（テスト `gen_sqlca_own_sqlcode_copied_after_each_statement_bkdbdbesqls015`、`gen_sqlca_own_sqlcode_picture_refused_db2z_definesqlcommunicationcobol`）。
 
 - GUID-F3AFCCF2（Enterprise Developer 7.0 と 8.0 英語版、3.0 から 11.0 日本語版。英語で同じ文は 9.0 の tlz1743705309072、10.0 の rdc1743377755734、11.0 と 12.0 の yez1742952524397）：「アプリケーション プログラムでコーディングする EXEC SQL INCLUDE SQLCA 文と同等の SQLCA を生成します」。説明：SQLCODE（SQLSTATE）がアプリケーションで定義されている場合、「生成されたコピーブックは、SQLCODE を定義し、…SQLCODE が適切に更新されるようにします」、定義されていない場合は「生成されたコピーブックによって定義されます」、「メインフレーム DB2 z/OS 上の STDSQL(YES) と同等です」。
 - HRDBRHSQLE01（Enterprise Developer 11.0 日本語版）：COBES0003「プログラムに <トークン> の定義が複数含まれています」（SQLCA、SQLCODE、SQLSTATE）、COBES0004 は入れ子プログラムとマルチソース プログラムを使用できないというもの。
