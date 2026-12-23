@@ -161,6 +161,20 @@ IBM 方言では、マルチバイト文字（ソースの符号化で 2 バイ�
 - 拒否：ファイルから読んでいないテキスト（言語サーバーがエディターから受け取るテキストなど）。リテラルのノードの中でその文字が複数の場所に異なるコードで現れ、リテラルのものがどれか分からない場合（名前に X'ED40' の 纊、リテラルに X'FA5C' の 纊 を持つ 78 定数など）。そのような文字を含む国別リテラル（`N"…"`）。実行時の値は、どのページも表を示さない変換で決まるからです（HRLHLHCLANU014F003）。
 - テスト：`crates/cobaltite-interp/tests/two_code_literals.rs`。コンパイル：`apps/cobaltite-cli/tests/compile/two-codes-mf.cbl`（バイトは `two-codes-mf.bytes`）。Java：`crates/cobaltite-java/tests/two_code_literals.rs`。
 
+<a id="characters-written-as-another"></a>
+
+Cobaltite が文字からソースのエンコーディングのバイトを書くときは、デコードすると同じ文字に戻るコードだけを使います。エンコーダーのコードをデコードすると別の文字になる文字にはコードを与えず拒否し、メッセージではエンコーディング名を与えられたとおりに示します（`sjis` は `sjis` のまま）。
+
+- Shift_JIS と EUC-JP：¥（U+00A5）、‾（U+203E）、−（U+2212）。
+- ISO-2022-JP：− と半角カタカナ 63 文字（U+FF61〜U+FF9F）。エンコーダーはこれらを JIS X 0208 の全角カタカナとして書きます（ｱ は ア になり、U+30A2 にデコードされる。12.2.2 "ISO-2022-JP encoder"、index ISO-2022-JP katakana）。
+
+- 記述ファイルのテキスト（CICS の入力、`cics.assign` など）、クラスライブラリが返す名前、そのほか cobaltite-core の `encode_with` がエンコードするすべてに当てはまります。`encoded_length` と `encoder_bytes` もこれらにコードを返しません。
+- WHATWG Encoding Standard のエンコーダーは ¥ を X'5C'、‾ を X'7E'、− を －（U+FF0D）のコード X'817C' と X'A1DD' に書きます（12.1.2 "EUC-JP encoder"、12.3.2 "Shift_JIS encoder"、2026-12-21 版）。
+- そのデコーダーはこれらのコードを `\`、`~`、－ と読み、CP932 のマッピングも同じです（unicode.org MICSFT/WINDOWS/CP932.TXT、0x5C、0x7E、0x817C）。そのため、バイトは別の文字に戻ってしまいます。
+- Java ランタイムも同じく拒否します（`Cobol.bytesIn`、クラスライブラリが返す名前）。そのコードはデコーダーから作られるためです。
+- `\`、`~`、－ そのものは従来どおり書きます。ISO-2022-JP では ¥ と ‾ に固有のコード（JIS X 0201 ローマ字）があり、デコードするとそれらに戻ります。Shift_JIS と EUC-JP には半角カタカナがあります（ｱ は X'B1' と X'8EB1'）。
+- テスト：`characters_written_as_another_are_not_encoded_whatwg_12_3_2_and_12_2_2`（crates/cobaltite-core）、`cics_texts_with_characters_written_as_another_are_refused_whatwg_12_3_2`（crates/cobaltite-interp/tests/cics_names_in_source_encoding.rs）、Java でのエンコーディング名について `class_names_in_the_encoding_of_the_source_clbase06`（crates/cobaltite-java/tests/names_in_source_encoding.rs）。調査記録：[evidence.md](evidence.md#characters-written-as-another)。
+
 一つのプログラムのソースのエンコーディングが異なるとき、`cobaltite java` はそれを拒否します。すべてのソースのリテラルを一つのエンコーディングで変換するからです。
 
 リテラルが与える名前は、ソースのエンコーディングにおけるそのリテラルの文字であり、ソースに書かれたプログラム名と同じです。`--encoding Shift_JIS` で読んだソースの `ENTRY "日本語"` は入口点 日本語 です。
@@ -239,7 +253,7 @@ Micro Focus の `CHARSET"EBCDIC"` では、テキストと数値はすべての�
 - これは `ACCEPT` の値（HRLHLHPDF801）、`parm`（長さはこのバイトで数えます。記述を読むときも同じで、漢字 11000 字は UTF-8 では 33000 バイトですが Shift_JIS では入ります）、`parameters` の値、`calls` が設定し返すもの（CALL、HRLHLHPDF902、EXEC CICS の `LINK`）、`environment`（ENVIRONMENT-VALUE、HRLHLHPDF80D）に当てはまります。`cics` のテキストは [cics.md](cics.md#values-and-characters) にあります。
 - エンコーディングにコードがない文字（한）や、コードが複数ある文字（∪ は Shift_JIS の X'81BE' と X'879B'）は、プログラムがそれを受け取る前に、その文字を示して拒否します：`not supported: "∪" for the value 1 for ACCEPT has '∪', for which Shift_JIS, the encoding in which the source of the program is read, has no code, or more than one`。`parm` と `parameters` はプログラムの開始前に拒否します。
 - `{ hex = "..." }` はそのままです。ASCII はどのソースのエンコーディングでも同じバイトです。
-- コンパイルしたプログラムも同じです。Java はまだです：`parm` と `parameters` の値を UTF-8 で入れ、`accept` と `calls` は拒否します。
+- コンパイルしたプログラムも同じです。Java も `parm` と `parameters` の値では同じです（`CobolSql.textBytes`、同じ拒否と同じメッセージ。[java.md](java.md) を参照）。`accept` と `calls` は拒否します。
 - `arguments`（ACCEPT FROM ARGUMENT-VALUE と COMMAND-LINE）も同じく入ります。入れられないものはプログラムの開始前に拒否します。`cobaltite run` 自身のコマンド行の引数は、システムが与えるままです。
 - `communication` のメッセージ（`text` と `segments`）も、メッセージ制御システムを作るときに同じく入ります：`日本語ソ表` は Shift_JIS で 10 バイトです。
 - `ims` のテキストも同じです：`records` のセグメント（DL/I が入出力領域に渡し、そのキーをプログラムが与えるキーとバイトごとに比べるもの）と `messages` です。長さはこのバイトで数えます：`"表01日本語"` は Shift_JIS では 10 バイト、UTF-8 では 14 バイトのセグメントです。根拠はこれらのテキストと同じく `PIC X` データのエンコーディングについての GUID-12D27CD2 で、入出力領域はそのようなデータです。DL/I そのものについては何も述べておらず、`reference/` に IMS のマニュアルはありません。

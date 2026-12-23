@@ -111,14 +111,9 @@ fn recorded(s: &cobaltite_interp::Statement) -> serde_json::Value {
     serde_json::json!([s.text, s.dynamic, s.executes, values, s.code, s.partial])
 }
 
-/// Runs the programs with the interpreter and in Java, and gives what the interpreter does, after
-/// checking that Java does the same.
-fn ran(models: &[cobaltite_semantics::Model], utf8: bool, description: Option<&str>) -> (String, Result<i32, String>, Option<cobaltite_interp::Described>) {
-    let ours = interpreted(models, utf8, description);
-    let name = test_name();
-    if NOT_YET.iter().any(|(n, _)| *n == name) {
-        return ours;
-    }
+/// Runs the programs in Java, in a folder of their own for the test `name`: the folder, the file
+/// where the statements are recorded, what they display, why the run ended, and the standard error.
+fn in_java(models: &[cobaltite_semantics::Model], utf8: bool, description: Option<&str>, name: &str) -> (PathBuf, PathBuf, String, Result<i32, String>, String) {
     static RUN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let n = RUN.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("sql-{name}-{n}-{}", std::process::id()));
@@ -162,6 +157,18 @@ fn ran(models: &[cobaltite_semantics::Model], utf8: bool, description: Option<&s
         Some(code) => Ok(code),
         None => Err(format!("ended by a signal: {errors}")),
     };
+    (folder, record, theirs_out, theirs, errors)
+}
+
+/// Runs the programs with the interpreter and in Java, and gives what the interpreter does, after
+/// checking that Java does the same.
+fn ran(models: &[cobaltite_semantics::Model], utf8: bool, description: Option<&str>) -> (String, Result<i32, String>, Option<cobaltite_interp::Described>) {
+    let ours = interpreted(models, utf8, description);
+    let name = test_name();
+    if NOT_YET.iter().any(|(n, _)| *n == name) {
+        return ours;
+    }
+    let (folder, record, theirs_out, theirs, errors) = in_java(models, utf8, description, &name);
     let mut different = Vec::new();
     if theirs_out != ours.0 {
         different.push(format!("it displays {:?}, but in Java {theirs_out:?}", ours.0));
@@ -230,3 +237,249 @@ fn a_stray_line_fails_one_request() {
 }
 
 include!("../../cobaltite-interp/tests/sql/cases.rs");
+
+// -- texts of the description in the encoding of the source (T0299) ----------------------------------
+
+/// A first program with the parameters `linkage` (`USING` names them), which the description fills.
+fn given_program(linkage: &str, using: &str, procedure: &str) -> cobaltite_semantics::Model {
+    let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nLINKAGE SECTION.\n{linkage}\nPROCEDURE DIVISION USING {using}.\n{procedure}\n");
+    model_with(&source, None)
+}
+
+/// T0299, as the interpreter since T0295 (GUID-12D27CD2: a literal is not converted while RUNTIME-ENCODING is the
+/// encoding of the source, and so are the texts which the program gets): `parm` and the values of `parameters` go into
+/// the program as the bytes of their characters in the encoding of the source, in Java as in the interpreter. ソ
+/// (X'835C') and 表 (X'955C') have X'5C' as their second byte, and ｶﾅ is X'B6C5'; a national item gets UTF-16. ¥, ‾ and −,
+/// which have no code that decodes back (T0313), are refused: see the test of refusals. The length of `parm` counts the bytes of
+/// Shift_JIS: 11000 kanji fit (22000 bytes, 33000 in UTF-8), 16384 do not.
+#[test]
+fn description_texts_parm_and_parameters_in_shift_jis_guid_12d27cd2() {
+    shift_jis(|| {
+        let parm = given_program("01 P. 05 L PIC S9(4) COMP. 05 T PIC X(10).", "P", "IF L = 8 AND T(1:8) = X'835C955C93FA967B' DISPLAY 'PARM' END-IF.");
+        let (out, result, _) = ran(&[parm], false, Some(&description("parm = 'ソ表日本'\n")));
+        assert_eq!((out.as_str(), result), ("PARM\n", Ok(0)));
+
+        let long = given_program("01 P. 05 L PIC S9(4) COMP. 05 T PIC X(22000).", "P", "IF L = 22000 AND T(21999:2) = X'93FA' DISPLAY 'PARM 22000' END-IF.");
+        let (out, result, _) = ran(&[long], false, Some(&description(&format!("parm = '{}'\n", "日".repeat(11000)))));
+        assert_eq!((out.as_str(), result), ("PARM 22000\n", Ok(0)));
+        let long = given_program("01 P. 05 L PIC S9(4) COMP. 05 T PIC X(22000).", "P", "DISPLAY 'STARTED'.");
+        let (out, result, _) = ran(&[long], false, Some(&description(&format!("parm = '{}'\n", "日".repeat(16384)))));
+        let error = result.unwrap_err();
+        assert!(out.is_empty() && error.contains("parm is too long: it has 32768 bytes in Shift_JIS, and its length has to fit into a halfword"), "{error}");
+
+        let parameters = given_program(
+            "01 P. 05 T PIC X(6). 05 U PIC X(4).\n01 Q PIC X(4).\n01 W. 05 N PIC N(3) USAGE NATIONAL.\n01 WX REDEFINES W PIC X(6).",
+            "P Q W",
+            "IF T = X'955C835C2020' AND U = SPACES DISPLAY 'T' END-IF.\nIF Q = X'B6C52020' DISPLAY 'Q' END-IF.\nIF WX = X'65E5672C0020' DISPLAY 'N' END-IF.",
+        );
+        let toml = "[[parameters]]\nname = 'P'\nrest = 'spaces'\n[parameters.values]\nT = '表ソ'\n[[parameters]]\nname = 'Q'\nvalue = 'ｶﾅ'\n\
+                    [[parameters]]\nname = 'W'\nrest = 'unknown'\n[parameters.values]\nN = '日本'\n";
+        let (out, result, _) = ran(&[parameters], false, Some(&description(toml)));
+        assert_eq!((out.as_str(), result), ("T\nQ\nN\n", Ok(0)));
+    });
+}
+
+/// T0299: the same in EUC-JP, where 日本 is X'C6FCCBDC' and ｶ X'8EB6'.
+#[test]
+fn description_texts_parm_and_parameters_in_euc_jp_guid_12d27cd2() {
+    encoded("EUC-JP", || {
+        let parm = given_program("01 P. 05 L PIC S9(4) COMP. 05 T PIC X(10).", "P", "IF L = 6 AND T(1:6) = X'C6FCCBDC8EB6' DISPLAY 'PARM' END-IF.");
+        let (out, result, _) = ran(&[parm], false, Some(&description("parm = '日本ｶ'\n")));
+        assert_eq!((out.as_str(), result), ("PARM\n", Ok(0)));
+        let parameters = given_program("01 P. 05 T PIC X(6).", "P", "IF T = X'C6FCCBDC2020' DISPLAY 'T' END-IF.");
+        let (out, result, _) = ran(&[parameters], false, Some(&description("[[parameters]]\nname = 'P'\n[parameters.values]\nT = '日本'\n")));
+        assert_eq!((out.as_str(), result), ("T\n", Ok(0)));
+    });
+}
+
+/// T0299: a character which the encoding of the source has no code for (한), or more than one (∪ is X'81BE' and
+/// X'879B' of Shift_JIS), is refused before the program starts, with the words of the
+/// interpreter (GUID-12D27CD2). Of a text with both, the one of more than one code is named, as `encode_with` does.
+/// A text too long for its item in Shift_JIS is refused with the bytes it has there; one too long for a national item
+/// with its characters.
+#[test]
+fn description_texts_without_one_code_are_refused_in_java_guid_12d27cd2() {
+    let refused = |encoding: &str, toml: &str, linkage: &str, using: &str| {
+        encoded(encoding, || {
+            let main = given_program(linkage, using, "DISPLAY 'STARTED'.");
+            let (out, result, _) = ran(&[main], false, Some(&description(toml)));
+            assert_eq!(out, "", "{encoding} {toml}");
+            result.unwrap_err()
+        })
+    };
+    let parm = "01 P. 05 L PIC S9(4) COMP. 05 T PIC X(10).";
+    let parameters = "01 P. 05 T PIC X(6).";
+    let p = |text: &str| format!("[[parameters]]\nname = 'P'\n[parameters.values]\nT = '{text}'\n");
+    let words = |text: &str, c: char, what: &str, encoding: &str| {
+        format!("in the description of the input, not supported: {text:?} for {what} has {c:?}, for which {encoding}, the encoding in which the source of the program is read, has no code, or more than one")
+    };
+    // ¥, ‾ and − have no code which decodes back (T0313); of ¥ and 한 the encoder names 한, which it cannot write, but with a
+    // user-defined character, which goes character by character, the first.
+    let cases = [
+        ("Shift_JIS", "한", '한'),
+        ("EUC-JP", "한", '한'),
+        ("Shift_JIS", "∪", '∪'),
+        ("Shift_JIS", "a한∪", '∪'),
+        ("Shift_JIS", "¥", '¥'),
+        ("Shift_JIS", "‾", '‾'),
+        ("Shift_JIS", "−", '−'),
+        ("EUC-JP", "¥", '¥'),
+        ("EUC-JP", "−", '−'),
+        ("Shift_JIS", "¥한", '한'),
+        ("Shift_JIS", "\u{E000}¥한", '¥'),
+    ];
+    for (encoding, text, c) in cases {
+        let error = refused(encoding, &format!("parm = '{text}'\n"), parm, "P");
+        assert!(error.contains(&words(text, c, "`parm`", encoding)), "{error}");
+        let error = refused(encoding, &p(text), parameters, "P");
+        assert!(error.contains(&words(text, c, "T", encoding)), "{error}");
+    }
+    let error = refused("Shift_JIS", &p("日本語ソ"), parameters, "P");
+    assert!(error.contains("in the description of the input, \"日本語ソ\" is too long for T, which has 6 bytes, and it has 8 in Shift_JIS"), "{error}");
+    let error = refused("Shift_JIS", "[[parameters]]\nname = 'W'\nvalue = '日本語'\n", "01 W PIC N(2) USAGE NATIONAL.", "W");
+    assert!(error.contains("in the description of the input, Text(\"日本語\") is too long for W, which has 2 characters"), "{error}");
+}
+
+/// T0299 review: a refusal names the item as the description writes it, as `given::fill_parameter` does (`name.text`
+/// of `values`, the name of the parameter for `value`, which the description reads in capitals): `t`, `T OF P`, `Q`.
+#[test]
+fn description_texts_refusals_name_the_item_as_written_guid_12d27cd2() {
+    let words = |what: &str| {
+        format!("in the description of the input, not supported: \"한\" for {what} has '한', for which Shift_JIS, the encoding in which the source of the program is read, has no code, or more than one")
+    };
+    for (toml, what) in [
+        ("[[parameters]]\nname = 'P'\n[parameters.values]\nt = '한'\n[[parameters]]\nname = 'Q'\nvalue = 'A'\n", "t"),
+        ("[[parameters]]\nname = 'P'\n[parameters.values]\n'T OF P' = '한'\n[[parameters]]\nname = 'Q'\nvalue = 'A'\n", "T OF P"),
+        ("[[parameters]]\nname = 'P'\nrest = 'spaces'\n[[parameters]]\nname = 'q'\nvalue = '한'\n", "Q"),
+    ] {
+        let error = shift_jis(|| {
+            let main = given_program("01 P. 05 T PIC X(6).\n01 Q PIC X(4).", "P Q", "DISPLAY 'STARTED'.");
+            let (out, result, _) = ran(&[main], false, Some(&description(toml)));
+            assert_eq!(out, "", "{toml}");
+            result.unwrap_err()
+        });
+        assert!(error.contains(&words(what)), "{toml}: {error}");
+    }
+    let error = shift_jis(|| {
+        let main = given_program("01 P. 05 T PIC X(4).", "P", "DISPLAY 'STARTED'.");
+        ran(&[main], false, Some(&description("[[parameters]]\nname = 'P'\n[parameters.values]\nt = '日本語'\n"))).1.unwrap_err()
+    });
+    assert!(error.contains("in the description of the input, \"日本語\" is too long for t, which has 4 bytes, and it has 6 in Shift_JIS"), "{error}");
+}
+
+/// T0299 review: in ISO-8859-1 a character is its one byte, é X'E9', and one beyond U+00FF has no code, in Java as in
+/// the interpreter.
+#[test]
+fn description_texts_in_iso_8859_1_guid_12d27cd2() {
+    encoded("ISO-8859-1", || {
+        let parm = given_program("01 P. 05 L PIC S9(4) COMP. 05 T PIC X(4).", "P", "IF L = 2 AND T(1:2) = X'E9FC' DISPLAY 'PARM' END-IF.");
+        let (out, result, _) = ran(&[parm], false, Some(&description("parm = 'éü'\n")));
+        assert_eq!((out.as_str(), result), ("PARM\n", Ok(0)));
+        let parm = given_program("01 P. 05 L PIC S9(4) COMP. 05 T PIC X(4).", "P", "DISPLAY 'STARTED'.");
+        let (out, result, _) = ran(&[parm], false, Some(&description("parm = 'Ā'\n")));
+        let error = result.unwrap_err();
+        assert!(out.is_empty() && error.contains("not supported: \"Ā\" for `parm` has 'Ā', for which ISO-8859-1,"), "{error}");
+    });
+}
+
+/// T0299 review: for a source in another encoding than UTF-8, Shift_JIS, EUC-JP, ISO-8859-1 and US-ASCII, such as
+/// windows-1252, Java refuses a text of the description beyond ASCII, which the interpreter puts in the bytes of that
+/// encoding (é is X'E9'): `CobolSql.textBytes` has no encoder for it. ASCII goes in, as in the interpreter.
+#[test]
+fn description_texts_in_other_encodings_are_refused_in_java() {
+    encoded("windows-1252", || {
+        let main = || given_program("01 P. 05 L PIC S9(4) COMP. 05 T PIC X(4).", "P", "IF T(1:1) = X'E9' OR T(1:1) = 'a' DISPLAY 'PARM' END-IF.");
+        let toml = description("parm = 'é'\n");
+        let (out, result, _) = interpreted(&[main()], false, Some(&toml));
+        assert_eq!((out.as_str(), result), ("PARM\n", Ok(0)));
+        let (folder, _, out, result, _) = in_java(&[main()], false, Some(&toml), "description_texts_in_other_encodings_are_refused_in_java");
+        let refused = "not supported in Java: the text \"é\" for `parm` in the description of the input, as the source is read in windows-1252: \
+                       Java makes the bytes of texts of the description only in UTF-8, Shift_JIS, EUC-JP, ISO-8859-1 and US-ASCII";
+        assert_eq!((out.as_str(), result), ("", Err(refused.to_string())), "{}", folder.display());
+        let _ = std::fs::remove_dir_all(&folder);
+        let (out, result, _) = ran(&[main()], false, Some(&description("parm = 'a'\n")));
+        assert_eq!((out.as_str(), result), ("PARM\n", Ok(0)));
+    });
+}
+
+/// T0299 review, after T0311: the user-defined characters of Shift_JIS (X'F040' to X'F9FC', U+E000 to U+E757, as the
+/// WHATWG encoding standard decodes them) go back to their codes in `parm` and `parameters`, in Java as in the
+/// interpreter; EUC-JP has no code for them, and both refuse them with the same words, written as Rust writes them.
+#[test]
+fn description_texts_user_defined_characters_of_shift_jis_guid_12d27cd2() {
+    shift_jis(|| {
+        let parm = given_program("01 P. 05 L PIC S9(4) COMP. 05 T PIC X(6).", "P", "IF L = 4 AND T(1:4) = X'F040F9FC' DISPLAY 'PARM' END-IF.");
+        let (out, result, _) = ran(&[parm], false, Some(&description("parm = '\u{E000}\u{E757}'\n")));
+        assert_eq!((out.as_str(), result), ("PARM\n", Ok(0)));
+        let parameters = given_program("01 P. 05 T PIC X(6).", "P", "IF T = X'F9FCF0402020' DISPLAY 'T' END-IF.");
+        let (out, result, _) = ran(&[parameters], false, Some(&description("[[parameters]]\nname = 'P'\n[parameters.values]\nT = '\u{E757}\u{E000}'\n")));
+        assert_eq!((out.as_str(), result), ("T\n", Ok(0)));
+    });
+    let error = encoded("EUC-JP", || {
+        let parm = given_program("01 P. 05 L PIC S9(4) COMP. 05 T PIC X(6).", "P", "DISPLAY 'STARTED'.");
+        let (out, result, _) = ran(&[parm], false, Some(&description("parm = '\u{E000}'\n")));
+        assert!(out.is_empty());
+        result.unwrap_err()
+    });
+    // Rust's `{:?}` writes a user-defined character and the ideographic space escaped, and so does Java.
+    assert!(error.contains("not supported: \"\\u{e000}\" for `parm` has '\\u{e000}', for which EUC-JP,"), "{error}");
+    let error = shift_jis(|| {
+        let parameters = given_program("01 P. 05 T PIC X(6).", "P", "DISPLAY 'STARTED'.");
+        ran(&[parameters], false, Some(&description("[[parameters]]\nname = 'P'\n[parameters.values]\nT = '\u{3000}한'\n"))).1.unwrap_err()
+    });
+    assert!(error.contains("not supported: \"\\u{3000}한\" for T has '한'"), "{error}");
+}
+
+/// T0299 re-review: `CobolSql.debug` escapes exactly the code points which Rust's `{:?}` of a text escapes
+/// (`char::escape_debug` with grapheme extenders escaped), for all of U+0000 to U+10FFFF: its table `ESCAPED` is that
+/// of the Rust which builds this, so a new toolchain with another Unicode makes this fail until the table is made again.
+#[test]
+fn debug_escapes_what_rust_escapes() {
+    let source = cobaltite_java::SQL;
+    let from = source.find("static final String ESCAPED =").expect("ESCAPED in CobolSql.java");
+    let to = from + source[from..].find(';').unwrap();
+    let text: String = source[from..to].split('"').skip(1).step_by(2).collect();
+    let java: Vec<(u32, u32)> = text
+        .split_whitespace()
+        .map(|r| {
+            let (a, b) = r.split_once('-').unwrap();
+            (u32::from_str_radix(a, 16).unwrap(), u32::from_str_radix(b, 16).unwrap())
+        })
+        .collect();
+    let escaped_by_java = |u: u32| java.iter().any(|&(a, b)| a <= u && u <= b);
+    let special = ['\t', '\r', '\n', '\\', '"', '\0'];
+    for u in 0..=0x10FFFFu32 {
+        let Some(c) = char::from_u32(u) else { continue };
+        if special.contains(&c) {
+            continue;
+        }
+        let rust = format!("{:?}", c.to_string()).contains("\\u{");
+        assert_eq!(escaped_by_java(u), rust, "U+{u:04X}: Rust {}", if rust { "escapes it" } else { "writes it as it is" });
+    }
+}
+
+/// T0299 re-review: messages write a text as Rust's `{:?}` does, from the table of the toolchain, not from the Unicode
+/// of the JDK. With rustc 1.100.1 the half-width sound marks ﾞ (U+FF9E) and ﾟ (U+FF9F) are written as they are (they
+/// are no longer Grapheme_Extend), while the vowel sign ো's part U+09BE (Mc, Other_Grapheme_Extend) and the Hangul tone
+/// mark U+302E are escaped, which the categories of the JDK did not tell: in a text too long for its item, and in one
+/// with a character without a code.
+#[test]
+fn description_texts_messages_escape_as_rust_does() {
+    let refused = |toml: &str| {
+        shift_jis(|| {
+            let main = given_program("01 P. 05 T PIC X(4).", "P", "DISPLAY 'STARTED'.");
+            let (out, result, _) = ran(&[main], false, Some(&description(toml)));
+            assert_eq!(out, "", "{toml}");
+            result.unwrap_err()
+        })
+    };
+    let p = |text: &str| format!("[[parameters]]\nname = 'P'\n[parameters.values]\nT = '{text}'\n");
+    let error = refused(&p("ﾃﾞｰﾀﾍﾞｰｽ"));
+    assert!(error.contains("\"ﾃﾞｰﾀﾍﾞｰｽ\" is too long for T, which has 4 bytes, and it has 8 in Shift_JIS"), "{error}");
+    let error = refused(&p("ｶﾞﾟ한"));
+    assert!(error.contains("not supported: \"ｶﾞﾟ한\" for T has '한', for which Shift_JIS,"), "{error}");
+    let error = refused(&p("ｶ\u{9BE}"));
+    assert!(error.contains("not supported: \"ｶ\\u{9be}\" for T has '\\u{9be}', for which Shift_JIS,"), "{error}");
+    let error = refused(&p("\u{302E}"));
+    assert!(error.contains("not supported: \"\\u{302e}\" for T has '\\u{302e}', for which Shift_JIS,"), "{error}");
+}

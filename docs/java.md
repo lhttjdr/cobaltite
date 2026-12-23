@@ -88,6 +88,20 @@ interpreter decides what is right, and the tests compare with it.
 - Parameters of the first program (`parm` and `parameters` of the description, as `given.rs` fills them):
   - `main` hands the parameter areas to `CobolSql.parameters`, which fills each with the values of the
     description and the rest with spaces, low-values, the initial values or bytes not known (`rest`);
+  - the texts of `parm` and `parameters` go in as the bytes of their characters in the encoding of the source,
+    as in the interpreter and native code since T0295 (`given::text_bytes`, `give_in`; GUID-12D27CD2): a
+    character with no code there, or more than one (∪ is X'81BE' and X'879B' of Shift_JIS), is refused with
+    the same message (`CobolSql.textBytes`, which builds the codes of Shift_JIS and EUC-JP from `Cobol.nameOf`).
+    The length of `parm` counts those bytes when the program starts; the parse counts characters. A national item
+    gets UTF-16. Other encodings than UTF-8, Shift_JIS, EUC-JP, ISO-8859-1 and US-ASCII are refused for texts other
+    than ASCII with a "not supported in Java" message, although the interpreter writes them. The user-defined characters of Shift_JIS (U+E000 to U+E757)
+    go back to X'F040' to X'F9FC', as in cobaltite-core since T0311; ¥, ‾ and − have no code which decodes back
+    and are refused, as there since T0313. A message names the item as the description
+    writes it, and writes the text as Rust's `{:?}` does (`CobolSql.printable`: a table of the code points Rust
+    escapes, which the test `debug_escapes_what_rust_escapes` checks against the Rust that builds it). Tests: the
+    `description_texts_*` tests
+    of `crates/cobaltite-java/tests/sql.rs`, checked against the
+    interpreter, with ソ (X'835C') and 表 (X'955C');
   - a byte not known is a character of the private use area (`\uE000` on), one for each reason, so that
     MOVE, STRING, UNSTRING and INSPECT carry it as they carry any character;
   - where the interpreter checks (`unknown.rs` and `strings.rs` of the interpreter), the Java does too:

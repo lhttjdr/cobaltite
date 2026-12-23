@@ -530,7 +530,9 @@ pub fn is_utf8(encoding: Option<&str>) -> bool {
 /// than one sequence of bytes of the encoding stands for, such as the NEC-selected IBM extensions
 /// of Shift_JIS (X'ED40' and X'FA5C' are both U+7E8A); and one which the encoding does not have.
 /// Four bytes of GB18030 are for characters which two bytes do not have (the WHATWG encoding
-/// standard), so that only those of two bytes are looked at. A label which is not known
+/// standard), so that only those of two bytes are looked at. A character which the encoder writes as
+/// the code of another one, which decoding gives instead, is not encoded either
+/// ([`written_as_another`]): ¥ is no X'5C' of Shift_JIS. A label which is not known
 /// ([`check_encoding`]) has no characters: `Err` has the first one of the text, never its UTF-8.
 pub fn encode_with(text: &str, encoding: Option<&str>) -> Result<Vec<u8>, char> {
     if !is_known(encoding) {
@@ -572,7 +574,25 @@ pub fn encode_with(text: &str, encoding: Option<&str>) -> Result<Vec<u8>, char> 
         let c = text.chars().find(|c| e.encode(c.encode_utf8(&mut buffer)).2).unwrap_or('\u{FFFD}');
         return Err(c);
     }
+    if let Some(c) = text.chars().find(|&c| !c.is_ascii() && written_as_another(c, e)) {
+        return Err(c);
+    }
     Ok(bytes.into_owned())
+}
+
+/// Whether the encoder of the WHATWG Encoding Standard writes for a character the code of another one,
+/// which its decoder reads back as that other. In Shift_JIS and EUC-JP these are ¥ (U+00A5) as X'5C' and
+/// ‾ (U+203E) as X'7E', which decode to U+005C and U+007E, and − (U+2212) as the code of － (U+FF0D),
+/// X'817C' and X'A1DD' (12.1.2 "EUC-JP encoder" and 12.3.2 "Shift_JIS encoder" of the standard; the
+/// mapping of CP932, unicode.org MICSFT/WINDOWS/CP932.TXT, has none of the three either). In ISO-2022-JP
+/// these are − and the katakana of half width, U+FF61 to U+FF9F, which its encoder writes as those of full
+/// width of JIS X 0208 (12.2.2 "ISO-2022-JP encoder", index ISO-2022-JP katakana), read back as U+30xx.
+/// Such a code would not come back as the character, so it is not written for it (T0313).
+fn written_as_another(c: char, e: &'static encoding_rs::Encoding) -> bool {
+    let mut buffer = [0; 4];
+    let text = c.encode_utf8(&mut buffer);
+    let (bytes, _, unmappable) = e.encode(text);
+    !unmappable && e.output_encoding().decode_without_bom_handling_and_without_replacement(&bytes).is_none_or(|back| back != *text)
 }
 
 /// The code of a user-defined character (gaiji) of Shift_JIS: X'F040' to X'F9FC', which the decoder of
@@ -594,7 +614,8 @@ fn user_defined(c: char, e: &'static encoding_rs::Encoding) -> Option<[u8; 2]> {
 /// one sequence of bytes stands for and which [`encode_with`] refuses: the one which the WHATWG
 /// Encoding Standard gives, such as X'81E0' (JIS X 0208) for ≒ in Shift_JIS, not X'8790' (NEC row
 /// 13). So a code which the source has is told apart from the one which encoding the text back
-/// would give. `None` for U+FFFD, for a character which the encoding does not have, and for every
+/// would give. `None` for U+FFFD, for a character which the encoding does not have, for one which
+/// the encoder writes as the code of another ([`written_as_another`], ¥ in Shift_JIS), and for every
 /// character of a label which is not known ([`check_encoding`]), never its UTF-8.
 pub fn encoder_bytes(c: char, encoding: Option<&str>) -> Option<Vec<u8>> {
     if c == '\u{FFFD}' || !is_known(encoding) {
@@ -615,6 +636,9 @@ pub fn encoder_bytes(c: char, encoding: Option<&str>) -> Option<Vec<u8>> {
     }
     if let Some(code) = user_defined(c, e) {
         return Some(code.to_vec());
+    }
+    if written_as_another(c, e) {
+        return None;
     }
     let (bytes, _, unmappable) = e.encode(text);
     (!unmappable).then(|| bytes.into_owned())
@@ -661,10 +685,10 @@ fn ambiguous(e: &'static encoding_rs::Encoding) -> std::sync::Arc<HashSet<char>>
 /// How many bytes a character has in an encoding, where all the sequences of bytes of the encoding
 /// which stand for it have as many, such as the NEC and IBM duplicates of Shift_JIS (two bytes each).
 /// `None` for U+FFFD, which stands for bytes which were no character; for a character which the
-/// encoding does not have; and for one whose sequences differ in length, as in EUC-JP one of JIS X
-/// 0208 (two bytes) and of JIS X 0212 (three). `None` also for an encoding which is not known
-/// ([`check_encoding`]): no encoding and an empty one are UTF-8, a label which is no encoding is not
-/// counted as UTF-8.
+/// encoding does not have or whose code the encoder gives to another one ([`written_as_another`]);
+/// and for one whose sequences differ in length, as in EUC-JP one of JIS X 0208 (two bytes) and of
+/// JIS X 0212 (three). `None` also for an encoding which is not known ([`check_encoding`]): no
+/// encoding and an empty one are UTF-8, a label which is no encoding is not counted as UTF-8.
 pub fn encoded_length(c: char, encoding: Option<&str>) -> Option<usize> {
     if c == '\u{FFFD}' {
         return None;
@@ -687,6 +711,9 @@ pub fn encoded_length(c: char, encoding: Option<&str>) -> Option<usize> {
     }
     if let Some(code) = user_defined(c, e) {
         return Some(code.len());
+    }
+    if written_as_another(c, e) {
+        return None;
     }
     let mut buffer = [0; 4];
     let (bytes, _, unmappable) = e.encode(c.encode_utf8(&mut buffer));
@@ -943,6 +970,46 @@ mod tests {
         assert_eq!(encode_with("\u{E757}", Some("Shift_JIS")).unwrap(), [0xF9, 0xFC]);
         assert_eq!(encode_with("\u{E758}", Some("Shift_JIS")), Err('\u{E758}'));
         assert_eq!(encode_with("\u{E000}", Some("EUC-JP")), Err('\u{E000}'));
+    }
+
+    /// ¥ (U+00A5), ‾ (U+203E) and − (U+2212), which the encoders of Shift_JIS and EUC-JP of the WHATWG
+    /// Encoding Standard write as X'5C', X'7E' and the code of － (U+FF0D) (12.1.2 "EUC-JP encoder",
+    /// 12.3.2 "Shift_JIS encoder"), whose decoders read those codes as U+005C, U+007E and U+FF0D, as the
+    /// mapping of CP932 (unicode.org MICSFT/WINDOWS/CP932.TXT) has them: no code comes back as the
+    /// character, so none is written for it, by `encode_with`, `encoder_bytes` and `encoded_length`
+    /// alike, as the Java runtime's encoders (`Cobol.bytesIn`, `bytesForPeople`) refuse them (T0313).
+    #[test]
+    fn characters_written_as_another_are_not_encoded_whatwg_12_3_2_and_12_2_2() {
+        for encoding in ["Shift_JIS", "sjis", "windows-31j", "EUC-JP"] {
+            for c in ['\u{00A5}', '\u{203E}', '\u{2212}'] {
+                assert_eq!(encode_with(&c.to_string(), Some(encoding)), Err(c), "{encoding} {c}");
+                assert_eq!(encode_with(&format!("a\u{3042}{c}b"), Some(encoding)), Err(c), "{encoding} {c}");
+                assert_eq!(encoder_bytes(c, Some(encoding)), None, "{encoding} {c}");
+                assert_eq!(encoded_length(c, Some(encoding)), None, "{encoding} {c}");
+            }
+            // The characters which those codes are stay as they were.
+            let back = encode_with("\\~\u{FF0D}", Some(encoding)).unwrap();
+            assert_eq!(decode_strict_with(&back, Some(encoding)).unwrap(), "\\~\u{FF0D}", "{encoding}");
+        }
+        assert_eq!(encode_with("\\~\u{FF0D}", Some("Shift_JIS")).unwrap(), [0x5C, 0x7E, 0x81, 0x7C]);
+        assert_eq!(encode_with("\\~\u{FF0D}", Some("EUC-JP")).unwrap(), [0x5C, 0x7E, 0xA1, 0xDD]);
+        assert_eq!(decode_strict_with(&[0x5C, 0x7E, 0x81, 0x7C], Some("Shift_JIS")).unwrap(), "\\~\u{FF0D}");
+        assert_eq!(decode_strict_with(&[0x5C, 0x7E, 0xA1, 0xDD], Some("EUC-JP")).unwrap(), "\\~\u{FF0D}");
+        // In ISO-2022-JP ¥ and ‾ have codes of their own (JIS X 0201 Roman), which decode back to them; − not.
+        assert_eq!(encode_with("\u{00A5}", Some("ISO-2022-JP")).unwrap(), [0x1B, 0x28, 0x4A, 0x5C, 0x1B, 0x28, 0x42]);
+        assert_eq!(encode_with("\u{2212}", Some("ISO-2022-JP")), Err('\u{2212}'));
+        // Its encoder writes the katakana of half width as those of full width of JIS X 0208 (12.2.2, index
+        // ISO-2022-JP katakana), which decode to U+30xx: none of the 63 gets a code there; ｱ stays X'B1' of Shift_JIS.
+        for c in '\u{FF61}'..='\u{FF9F}' {
+            assert_eq!(encode_with(&format!("a{c}"), Some("ISO-2022-JP")), Err(c), "{c}");
+            assert_eq!(encoder_bytes(c, Some("ISO-2022-JP")), None, "{c}");
+            assert_eq!(encoded_length(c, Some("ISO-2022-JP")), None, "{c}");
+        }
+        assert_eq!(encode_with("\u{30A2}", Some("ISO-2022-JP")).unwrap(), [0x1B, 0x24, 0x42, 0x25, 0x22, 0x1B, 0x28, 0x42]);
+        assert_eq!(encode_with("\u{FF71}", Some("Shift_JIS")).unwrap(), [0xB1]);
+        // Elsewhere nothing changes: ¥ of ISO-8859-1 and of UTF-8.
+        assert_eq!(encode_with("\u{00A5}", Some("ISO-8859-1")).unwrap(), [0xA5]);
+        assert_eq!(encode_with("\u{00A5}", None).unwrap(), "\u{00A5}".as_bytes());
     }
 
     /// The number of bytes of a character, also of one which several sequences of bytes stand for:

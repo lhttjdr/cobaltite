@@ -165,6 +165,20 @@ A character which the encoding of the source has more than one code for keeps, i
 - Refused: text not read from a file (as the language server has it from the editor); a character which the node of the literal has in more places with different codes, so that which is the literal's is not known (a 78 constant whose name has 纊 of X'ED40' and whose literal has X'FA5C'); a national literal (`N"…"`) with such a character, as its value at run time comes from a conversion whose table no page names (HRLHLHCLANU014F003).
 - Tests: `crates/cobaltite-interp/tests/two_code_literals.rs`; compiled, `apps/cobaltite-cli/tests/compile/two-codes-mf.cbl` with its bytes in `two-codes-mf.bytes`; Java, `crates/cobaltite-java/tests/two_code_literals.rs`.
 
+<a id="characters-written-as-another"></a>
+
+Text which Cobaltite writes in the encoding of the source from characters gets only codes which decode back to the same character: a character whose code from the encoder decodes to another character gets no code and is refused, naming the encoding as it was given (`sjis` stays `sjis`).
+
+- Shift_JIS and EUC-JP: ¥ (U+00A5), ‾ (U+203E) and − (U+2212).
+- ISO-2022-JP: − and the 63 katakana of half width, U+FF61 to U+FF9F, which its encoder writes as the katakana of full width of JIS X 0208 (ｱ as ア, decoded as U+30A2; 12.2.2 "ISO-2022-JP encoder", index ISO-2022-JP katakana).
+
+- This holds for the texts of a description (CICS input, `cics.assign` and the like), the names which the class library gives, and everything else that `encode_with` of cobaltite-core encodes; `encoded_length` and `encoder_bytes` know no code for them either.
+- The encoders of the WHATWG Encoding Standard write X'5C' for ¥, X'7E' for ‾ and the code of － (U+FF0D) for −, X'817C' and X'A1DD' (12.1.2 "EUC-JP encoder", 12.3.2 "Shift_JIS encoder", version of 2026-12-21).
+- Its decoders read those codes as `\`, `~` and －, as the mapping of CP932 does (unicode.org MICSFT/WINDOWS/CP932.TXT, 0x5C, 0x7E, 0x817C), so the bytes would come back as other characters.
+- The Java runtime refuses them the same way (`Cobol.bytesIn`, the names of the class library), as its codes come from its decoder.
+- `\`, `~` and － themselves are written as before. ISO-2022-JP has codes of its own for ¥ and ‾ (JIS X 0201 Roman), which decode back to them; Shift_JIS and EUC-JP have the katakana of half width (X'B1' and X'8EB1' for ｱ).
+- Tests: `characters_written_as_another_are_not_encoded_whatwg_12_3_2_and_12_2_2` (crates/cobaltite-core), `cics_texts_with_characters_written_as_another_are_refused_whatwg_12_3_2` (crates/cobaltite-interp/tests/cics_names_in_source_encoding.rs), `class_names_in_the_encoding_of_the_source_clbase06` for the name of the encoding in Java (crates/cobaltite-java/tests/names_in_source_encoding.rs). Search record: [evidence.md](evidence.md#characters-written-as-another).
+
 `cobaltite java` refuses sources of one program with different encodings, as it lowers the literals of all in one.
 
 A name which a literal gives is the characters of the literal in the encoding of the source, the same as the program names written there. `ENTRY "日本語"` in a source read with `--encoding Shift_JIS` is the entry point 日本語.
@@ -251,7 +265,7 @@ These texts of a description go into the data of a program as the bytes of their
 - This holds for the values for `ACCEPT` (HRLHLHPDF801), `parm`, whose length counts these bytes (also when the description is read: 11000 kanji fit in Shift_JIS, though they have 33000 bytes in UTF-8), the values of `parameters`, what `calls` set and return (CALL, HRLHLHPDF902, and `LINK` of EXEC CICS), and `environment` (ENVIRONMENT-VALUE, HRLHLHPDF80D). The texts of `cics` are in [cics.md](cics.md#values-and-characters).
 - A character which the encoding has no code for (한), or more than one (∪ is X'81BE' and X'879B' of Shift_JIS), is refused, naming it, before the program gets anything of it: `not supported: "∪" for the value 1 for ACCEPT has '∪', for which Shift_JIS, the encoding in which the source of the program is read, has no code, or more than one`. `parm` and `parameters` are refused before the program starts.
 - `{ hex = "..." }` stays as it is. ASCII has the same bytes in every encoding of a source.
-- Compiled programs do the same. Java does not yet: it puts `parm` and the values of `parameters` in UTF-8, and refuses `accept` and `calls`.
+- Compiled programs do the same. So does Java with `parm` and the values of `parameters` (`CobolSql.textBytes`, the same refusals and messages, see [java.md](java.md)); it refuses `accept` and `calls`.
 - `arguments` (ACCEPT FROM ARGUMENT-VALUE and COMMAND-LINE) go in the same way; one which cannot is refused before the program starts. The arguments of the command line of `cobaltite run` itself stay as the system gives them.
 - So do the messages of `communication` (`text` and `segments`), when the message control system is made: `日本語ソ表` has 10 bytes in Shift_JIS.
 - So do the texts of `ims`: the segments of `records`, which DL/I gives the I/O area and whose keys it compares with those which the program gives byte by byte, and the `messages`. Their lengths are counted in these bytes: `"表01日本語"` is a segment of 10 bytes in Shift_JIS, of 14 in UTF-8. The basis is that of all these texts, GUID-12D27CD2 on the encoding of `PIC X` data, the I/O area being such data; it says nothing of DL/I itself, and `reference/` has no manual of IMS.

@@ -2783,3 +2783,15 @@ Pro\*COBOL は SQL テキストをソースのエンコードから変換しま�
   - NLS_LANG が UTF8 または AL32UTF8 で、別のエンコードのソースから来た文に ASCII を超える文字がある：GUID-E8EED541（と GUID-302CBDBC）を挙げて拒否。
   - そのほかの組み合わせ（たとえば EUC のソースと NLS_LANG JA16SJIS）：文は NLS_LANG の文字セットのバイトとして扱われる（GUID-50BE1BB8）ので、ソースのバイトをその文字セットとして送るのがページの述べることですが、その文字セットで無効なテキストはどこにも述べられていません。二つの文字セットが違うときに ASCII 以外の文のテキストを拒否するのが安全な読み方です。
   - ホスト変数：バイトをそのまま、NLS_LANG の文字セットとして渡す（GUID-1AEFC772）。T0251 と同じです。
+
+<a id="characters-written-as-another"></a>
+
+## コードが別の文字にデコードされる文字：¥、‾、− と ISO-2022-JP の半角カタカナ（T0313、2026-12-23）
+
+エンコーダーのコードをデコードすると別の文字になる文字には、Cobaltite はコードを書きません。Shift_JIS と EUC-JP の ¥（U+00A5）、‾（U+203E）、−（U+2212）、ISO-2022-JP の − と半角カタカナです（[input.md](input.md#characters-written-as-another)）。COBOL のマニュアルはこれらの文字に触れておらず、エンコーディングの標準が触れています。
+
+- WHATWG Encoding Standard、2026-12-21 版（`reference/whatwg/encoding-standard.html`）、12.3.2 "Shift_JIS encoder"："If codePoint is U+00A5 (¥), then return byte 0x5C. If codePoint is U+203E (‾), then return byte 0x7E. … If codePoint is U+2212 (−), then set it to U+FF0D (－)." 12.1.2 "EUC-JP encoder" にも同じ三つの手順があります。デコーダー（12.1.1、12.3.1）は ASCII のバイトを同じ値のコードポイントとして返すので、X'5C' は U+005C、X'7E' は U+007E、X'817C' と X'A1DD' は U+FF0D です（index jis0208）。
+- 同じ標準の 12.2.2 "ISO-2022-JP encoder"：¥ と ‾ は Roman 状態（JIS X 0201）の X'5C' と X'7E' で、デコーダーは ¥ と ‾ に読み戻します。− はそこでも U+FF0D に置き換えられ、半角カタカナ（U+FF61〜U+FF9F）は index ISO-2022-JP katakana のコードポイント、つまり JIS X 0208 の全角カタカナに置き換えられます（ｱ は ア、U+30A2）。JIS X 0201 カタカナの状態がないためです。
+- Microsoft CP932 to Unicode table 2.01、1998-04-15（unicode.org `Public/MAPPINGS/VENDORS/MICSFT/WINDOWS/CP932.TXT`、`reference/unicode/vendors/CP932.TXT`）：0x5C は U+005C、0x7E は U+007E、0x817C は U+FF0D です。U+00A5、U+203E、U+2212 はどの行にもありません。
+- Java ランタイムはもともとデコーダーのコードだけを持っており（`Cobol.codesOf`、`bytesIn` とクラスライブラリの名前で使用）、この三文字を拒否していましたが、cobaltite-core の `encode_with` は X'5C'、X'7E'、X'817C' を書いていました（T0311 で発見）。core を修正し、Rust と Java のバイトが一致しました。
+- 採らなかったもの：unicode.org の廃止された JIS X 0208 Shift_JIS 表（`OBSOLETE/EASTASIA/JIS/SHIFTJIS.TXT`）は X'5C' を ¥（JIS X 0201 ローマ字）と読みます。Cobaltite は Shift_JIS を WHATWG 標準（CP932 のマッピング）でデコードし、使うデコーダーが同じ文字に戻すときだけコードを書きます。

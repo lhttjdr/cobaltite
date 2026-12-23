@@ -175,6 +175,31 @@ fn cics_texts_without_one_code_are_refused_dfhp4_receive() {
     assert!(result.unwrap_err().contains("not supported: \"한\" for U has '한', for which Shift_JIS"));
 }
 
+/// ¥ (U+00A5), ‾ (U+203E) and − (U+2212) have no code of Shift_JIS or EUC-JP which comes back as them: the encoders
+/// of the WHATWG Encoding Standard write X'5C', X'7E' and the code of － (U+FF0D) (12.1.2 "EUC-JP encoder", 12.3.2
+/// "Shift_JIS encoder"), which its decoders, and the mapping of CP932 (unicode.org MICSFT/WINDOWS/CP932.TXT), read as
+/// \, ~ and －. A text of the description with one is refused, naming the encoding as it was given (`sjis`), not
+/// put into the program as the bytes of another character (T0313). \, ~ and － themselves go in.
+#[test]
+fn cics_texts_with_characters_written_as_another_are_refused_whatwg_12_3_2() {
+    let main = program("MAIN", "01 R PIC X(10).", "    DISPLAY \"STARTED\"\n    CICS{RECEIVE INTO(R)}.");
+    for encoding in ["Shift_JIS", "sjis", "EUC-JP"] {
+        for c in ['\u{00A5}', '\u{203E}', '\u{2212}'] {
+            let toml = format!("[[cics.input]]\naid = 'ENTER'\ntext = 'A{c}'\n");
+            let (out, result) = outcome(&toml, &main, encoding);
+            let error = result.unwrap_err();
+            assert!(error.contains(&format!("not supported: text has {c:?}, for which {encoding}, the encoding in which the source of the program is read, has no code, or more than one")), "{encoding}: {error}");
+            assert!(out.is_empty(), "{encoding}");
+        }
+    }
+    let shown = program("MAIN", "01 R PIC X(10).", "    CICS{RECEIVE INTO(R)}\n    DISPLAY R\n    CICS{RETURN}.");
+    for (encoding, code) in [("Shift_JIS", [0x81, 0x7C]), ("EUC-JP", [0xA1, 0xDD])] {
+        let (out, result) = outcome("[[cics.input]]\naid = 'ENTER'\ntext = '\\~\u{FF0D}'\n", &shown, encoding);
+        assert_eq!(result, Ok(0), "{encoding}");
+        assert_eq!(out[..4], [b'\\', b'~', code[0], code[1]], "{encoding}: {out:02X?}");
+    }
+}
+
 /// What `programs` do with the description `toml`, as [`outcome`].
 fn outcome_of(toml: &str, programs: &[cobaltite_ir::Program]) -> (Vec<u8>, Result<i32, String>) {
     let toml = format!("format = 1\n[cics]\n{toml}");

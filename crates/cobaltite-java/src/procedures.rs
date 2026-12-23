@@ -832,7 +832,17 @@ impl Translator<'_> {
             let items = if items.is_empty() { String::new() } else { format!(", {}", items.join(", ")) };
             args.push(format!("new CobolSql.Parameter({}, program.{field}{items})", crate::texts::quoted(name.as_bytes())));
         }
-        Some(format!("CobolSql.parameters({}, {})", crate::texts::quoted(self.ir.name.as_bytes()), args.join(", ")))
+        // The texts go in in the encoding of the source (`given::text_bytes`): the decoder of `Cobol.nameOf` for it, ""
+        // if it has none, and the name under which messages give it, as `given` does.
+        let encoding = self.ir.source_encoding.as_deref();
+        let decoder = crate::encoded::decoder(encoding).unwrap_or_default();
+        let label = encoding.unwrap_or("UTF-8");
+        Some(format!(
+            "CobolSql.parameters({}, new String[] {{\"{decoder}\", {}}}, {})",
+            crate::texts::quoted(self.ir.name.as_bytes()),
+            crate::texts::quoted(label.as_bytes()),
+            args.join(", ")
+        ))
     }
 
     /// The items of a parameter, with the groups they are in, from inside out, as the description
@@ -845,6 +855,9 @@ impl Translator<'_> {
         let name = i.name.clone().unwrap_or_else(|| "FILLER".to_string());
         let kind = if crate::data::number_of_item(self.program, item).is_some() {
             1
+        } else if crate::data::is_national(i) {
+            // `CobolSql.give` puts a text in it in UTF-16, as `given::give_in`.
+            3
         } else if i.is_group() || crate::data::is_text(i) {
             0
         } else {

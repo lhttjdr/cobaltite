@@ -131,7 +131,7 @@ final class CobolSql {
                 case '"' -> out.append("\\\"");
                 case 0 -> out.append("\\0");
                 default -> {
-                    if (c < 0x20 || c >= 0x7F && c < 0xA0) {
+                    if (!printable(c)) {
                         out.append("\\u{").append(Integer.toHexString(c)).append('}');
                     } else {
                         out.appendCodePoint(c);
@@ -140,6 +140,117 @@ final class CobolSql {
             }
         });
         return out.append('"').toString();
+    }
+
+    /**
+     * Whether Rust's `{:?}` writes the character as it is: `char::escape_debug` with grapheme extenders escaped, which
+     * `Debug` of `str` and `char` use (`core::unicode::printable` and the property Grapheme_Extend). The code points it
+     * escapes as a backslash, u and the code in braces are those of {@link #ESCAPED}, taken from rustc 1.100.1 (all of
+     * U+0000 to U+10FFFF) rather than from the Unicode of the JDK, so that the two agree for every character; the test
+     * `debug_escapes_what_rust_escapes` of cobaltite-java checks the table against the Rust which builds it. Such are
+     * ideographic space (U+3000), the user-defined characters (U+E000 on) and U+09BE and U+302E, which extend a
+     * grapheme; not the half-width sound marks (U+FF9E, U+FF9F), which this Rust writes as they are.
+     */
+    static boolean printable(int c) {
+        int[] ranges = Escaped.RANGES;
+        int lo = 0;
+        int hi = ranges.length / 2 - 1;
+        while (lo <= hi) {
+            int mid = (lo + hi) >>> 1;
+            if (c < ranges[2 * mid]) {
+                hi = mid - 1;
+            } else if (c > ranges[2 * mid + 1]) {
+                lo = mid + 1;
+            } else {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The code points which Rust's `{:?}` escapes, as ranges in hexadecimal (generated, see {@link #printable}). */
+    static final String ESCAPED =
+            "1-8 B-C E-1F 7F-A0 AD-AD 300-36F 378-379 380-383 38B-38B 38D-38D 3A2-3A2 483-489 530-530 557-557 "
+            + "590-5BD 5BF-5BF 5C1-5C2 5C4-5C5 5C7-5CF 5EB-5EE 5F5-605 610-61A 61C-61C 64B-65F 670-670 6D6-6DD 6DF-6E4 6E7-6E8 "
+            + "6EA-6ED 70E-70F 711-711 730-74C 7A6-7B0 7B2-7BF 7EB-7F3 7FB-7FD 816-819 81B-823 825-827 829-82F 83F-83F 859-85D "
+            + "85F-85F 86B-86F 890-89F 8CA-902 93A-93A 93C-93C 941-948 94D-94D 951-957 962-963 981-981 984-984 98D-98E 991-992 "
+            + "9A9-9A9 9B1-9B1 9B3-9B5 9BA-9BC 9BE-9BE 9C1-9C6 9C9-9CA 9CD-9CD 9CF-9DB 9DE-9DE 9E2-9E5 9FE-A02 A04-A04 A0B-A0E "
+            + "A11-A12 A29-A29 A31-A31 A34-A34 A37-A37 A3A-A3D A41-A58 A5D-A5D A5F-A65 A70-A71 A75-A75 A77-A82 A84-A84 A8E-A8E "
+            + "A92-A92 AA9-AA9 AB1-AB1 AB4-AB4 ABA-ABC AC1-AC8 ACA-ACA ACD-ACF AD1-ADF AE2-AE5 AF2-AF8 AFA-B01 B04-B04 B0D-B0E "
+            + "B11-B12 B29-B29 B31-B31 B34-B34 B3A-B3C B3E-B3F B41-B46 B49-B4A B4D-B5B B5E-B5E B62-B65 B78-B82 B84-B84 B8B-B8D "
+            + "B91-B91 B96-B98 B9B-B9B B9D-B9D BA0-BA2 BA5-BA7 BAB-BAD BBA-BBE BC0-BC0 BC3-BC5 BC9-BC9 BCD-BCF BD1-BE5 BFB-C00 "
+            + "C04-C04 C0D-C0D C11-C11 C29-C29 C3A-C3C C3E-C40 C45-C57 C5B-C5B C5E-C5F C62-C65 C70-C76 C81-C81 C8D-C8D C91-C91 "
+            + "CA9-CA9 CB4-CB4 CBA-CBC CBF-CC0 CC2-CC2 CC5-CDB CDF-CDF CE2-CE5 CF0-CF0 CF4-D01 D0D-D0D D11-D11 D3B-D3C D3E-D3E "
+            + "D41-D45 D49-D49 D4D-D4D D50-D53 D57-D57 D62-D65 D80-D81 D84-D84 D97-D99 DB2-DB2 DBC-DBC DBE-DBF DC7-DCF DD2-DD7 "
+            + "DDF-DE5 DF0-DF1 DF5-E00 E31-E31 E34-E3E E47-E4E E5C-E80 E83-E83 E85-E85 E8B-E8B EA4-EA4 EA6-EA6 EB1-EB1 EB4-EBC "
+            + "EBE-EBF EC5-EC5 EC7-ECF EDA-EDB EE0-EFF F18-F19 F35-F35 F37-F37 F39-F39 F48-F48 F6D-F7E F80-F84 F86-F87 F8D-FBD "
+            + "FC6-FC6 FCD-FCD FDB-FFF 102D-1030 1032-1037 1039-103A 103D-103E 1058-1059 105E-1060 1071-1074 1082-1082 1085-1086 108D-108D 109D-109D "
+            + "10C6-10C6 10C8-10CC 10CE-10CF 115F-1160 1249-1249 124E-124F 1257-1257 1259-1259 125E-125F 1289-1289 128E-128F 12B1-12B1 12B6-12B7 12BF-12BF "
+            + "12C1-12C1 12C6-12C7 12D7-12D7 1311-1311 1316-1317 135B-135F 137D-137F 139A-139F 13F6-13F7 13FE-13FF 1680-1680 169D-169F 16F9-16FF 1712-171E "
+            + "1732-1734 1737-173F 1752-175F 176D-176D 1771-177F 17B4-17B5 17B7-17BD 17C6-17C6 17C9-17D3 17DD-17DF 17EA-17EF 17FA-17FF 180B-180F 181A-181F "
+            + "1879-187F 1885-1886 18A9-18A9 18AB-18AF 18F6-18FF 191F-1922 1927-1928 192C-192F 1932-1932 1939-193F 1941-1943 196E-196F 1975-197F 19AC-19AF "
+            + "19CA-19CF 19DB-19DD 1A17-1A18 1A1B-1A1D 1A56-1A56 1A58-1A60 1A62-1A62 1A65-1A6C 1A73-1A7F 1A8A-1A8F 1A9A-1A9F 1AAE-1B03 1B34-1B3D 1B42-1B44 "
+            + "1B4D-1B4D 1B6B-1B73 1B80-1B81 1BA2-1BA5 1BA8-1BAD 1BE6-1BE6 1BE8-1BE9 1BED-1BED 1BEF-1BFB 1C2C-1C33 1C36-1C3A 1C4A-1C4C 1C8B-1C8F 1CBB-1CBC "
+            + "1CC8-1CD2 1CD4-1CE0 1CE2-1CE8 1CED-1CED 1CF4-1CF4 1CF8-1CF9 1CFB-1CFF 1DC0-1DFF 1F16-1F17 1F1E-1F1F 1F46-1F47 1F4E-1F4F 1F58-1F58 1F5A-1F5A "
+            + "1F5C-1F5C 1F5E-1F5E 1F7E-1F7F 1FB5-1FB5 1FC5-1FC5 1FD4-1FD5 1FDC-1FDC 1FF0-1FF1 1FF5-1FF5 1FFF-200F 2028-202F 205F-206F 2072-2073 20C5-20FF "
+            + "218C-218F 242A-243F 244B-245F 2B74-2B75 2CEF-2CF1 2CF4-2CF8 2D26-2D26 2D28-2D2C 2D2E-2D2F 2D68-2D6E 2D71-2D7F 2D97-2D9F 2DA7-2DA7 2DAF-2DAF "
+            + "2DB7-2DB7 2DBF-2DBF 2DC7-2DC7 2DCF-2DCF 2DD7-2DD7 2DDF-2DFF 2E5E-2E5F 2E64-2E7F 2E9A-2E9A 2EF4-2EFF 2FD6-2FEF 3000-3000 302A-302F 3040-3040 "
+            + "3097-309A 3100-3104 3130-3130 3164-3164 318F-318F 31E6-31EE 321F-321F A48D-A48F A4C7-A4CF A62C-A63F A66F-A672 A674-A67D A69E-A69F A6F0-A6F1 "
+            + "A6F8-A6FF A7DE-A7E1 A7E3-A7F0 A802-A802 A806-A806 A80B-A80B A825-A826 A82C-A82F A83A-A83F A878-A87F A8C4-A8CD A8DA-A8F1 A8FF-A8FF A926-A92D "
+            + "A947-A951 A953-A95E A97D-A982 A9B3-A9B3 A9B6-A9B9 A9BC-A9BD A9C0-A9C0 A9CE-A9CE A9DA-A9DD A9E5-A9E5 A9FF-A9FF AA29-AA2E AA31-AA32 AA35-AA3F "
+            + "AA43-AA43 AA4C-AA4C AA4E-AA4F AA5A-AA5B AA7C-AA7C AAB0-AAB0 AAB2-AAB4 AAB7-AAB8 AABE-AABF AAC1-AAC1 AAC3-AADA AAEC-AAED AAF6-AB00 AB07-AB08 "
+            + "AB0F-AB10 AB17-AB1F AB27-AB27 AB2F-AB2F AB6E-AB6F ABE5-ABE5 ABE8-ABE8 ABED-ABEF ABFA-ABFF D7A4-D7AF D7C7-D7CA D7FC-F8FF FA6E-FA6F FADA-FAFF "
+            + "FB07-FB12 FB18-FB1C FB1E-FB1E FB37-FB37 FB3D-FB3D FB3F-FB3F FB42-FB42 FB45-FB45 FDD0-FDEF FE00-FE0F FE1A-FE2F FE53-FE53 FE67-FE67 FE6C-FE6F "
+            + "FE75-FE75 FEFD-FF00 FFA0-FFA0 FFBF-FFC1 FFC8-FFC9 FFD0-FFD1 FFD8-FFD9 FFDD-FFDF FFE7-FFE7 FFEF-FFFB FFFE-FFFF 1000C-1000C 10027-10027 1003B-1003B "
+            + "1003E-1003E 1004E-1004F 1005E-1007F 100FB-100FF 10103-10106 10134-10136 1018F-1018F 1019D-1019F 101A1-101CF 101FD-1027F 1029D-1029F 102D1-102E0 102FC-102FF 10324-1032C "
+            + "1034B-1034F 10376-1037F 1039E-1039E 103C4-103C7 103D6-103FF 1049E-1049F 104AA-104AF 104D4-104D7 104FC-104FF 10528-1052F 10564-1056E 1057B-1057B 1058B-1058B 10593-10593 "
+            + "10596-10596 105A2-105A2 105B2-105B2 105BA-105BA 105BD-105BF 105F4-105FF 10737-1073F 10756-1075F 10768-1077F 10786-10786 107B1-107B1 107C0-107FF 10806-10807 10809-10809 "
+            + "10836-10836 10839-1083B 1083D-1083E 10856-10856 1089F-108A6 108B0-108DF 108F3-108F3 108F6-108FA 1091C-1091E 1093A-1093E 1095A-1097F 109B8-109BB 109D0-109D1 10A01-10A0F "
+            + "10A14-10A14 10A18-10A18 10A36-10A3F 10A49-10A4F 10A59-10A5F 10AA0-10ABF 10AE5-10AEA 10AF7-10AFF 10B36-10B38 10B56-10B57 10B73-10B77 10B92-10B98 10B9D-10BA8 10BB0-10BFF "
+            + "10C49-10C7F 10CB3-10CBF 10CF3-10CF9 10D24-10D2F 10D3A-10D3F 10D66-10D6D 10D86-10D8D 10D90-10E5F 10E7F-10E7F 10EAA-10EAC 10EAE-10EAF 10EB2-10EC1 10EC8-10EC8 10ECB-10ECF "
+            + "10EEF-10EFF 10F28-10F2F 10F46-10F50 10F5A-10F6F 10F82-10F85 10F8A-10FAF 10FCC-10FDF 10FF7-10FFF 11001-11001 11038-11046 1104E-11051 11070-11070 11073-11074 11076-11081 "
+            + "110B3-110B6 110B9-110BA 110BD-110BD 110C2-110CF 110E9-110EF 110FA-11102 11127-1112B 1112D-11135 11148-1114F 11173-11173 11177-11181 111B6-111BE 111C0-111C0 111C9-111CC "
+            + "111CF-111CF 111E0-111E0 111F5-111FF 11212-11212 1122F-11231 11234-11237 1123E-1123E 11241-1127F 11287-11287 11289-11289 1128E-1128E 1129E-1129E 112AA-112AF 112DF-112DF "
+            + "112E3-112EF 112FA-11301 11304-11304 1130D-1130E 11311-11312 11329-11329 11331-11331 11334-11334 1133A-1133C 1133E-1133E 11340-11340 11345-11346 11349-1134A 1134D-1134F "
+            + "11351-1135C 11364-1137F 1138A-1138A 1138C-1138D 1138F-1138F 113B6-113B6 113B8-113B8 113BB-113C9 113CB-113CB 113CE-113D0 113D2-113D2 113D6-113D6 113D9-113FF 11438-1143F "
+            + "11442-11444 11446-11446 1145C-1145C 1145E-1145E 11462-1147F 114B0-114B0 114B3-114B8 114BA-114BA 114BD-114BD 114BF-114C0 114C2-114C3 114C8-114CF 114DA-1157F 115AF-115AF "
+            + "115B2-115B7 115BC-115BD 115BF-115C0 115DC-115FF 11633-1163A 1163D-1163D 1163F-11640 11645-1164F 1165A-1165F 1166D-1167F 116AB-116AB 116AD-116AD 116B0-116B7 116BA-116BF "
+            + "116CA-116CF 116E4-116FF 1171B-1171D 1171F-1171F 11722-11725 11727-1172F 11747-117FF 1182F-11837 11839-1183A 1183C-1189F 118F3-118FE 11907-11908 1190A-1190B 11914-11914 "
+            + "11917-11917 11930-11930 11936-11936 11939-1193E 11943-11943 11947-1194F 1195A-1199F 119A8-119A9 119D4-119DB 119E0-119E0 119E5-119FF 11A01-11A0A 11A33-11A38 11A3B-11A3E "
+            + "11A47-11A4F 11A51-11A56 11A59-11A5B 11A8A-11A96 11A98-11A99 11AA3-11AAF 11AF9-11AFF 11B0B-11B60 11B62-11B64 11B66-11B66 11B68-11BBF 11BE2-11BEF 11BFA-11BFF 11C09-11C09 "
+            + "11C30-11C3D 11C3F-11C3F 11C46-11C4F 11C6D-11C6F 11C90-11CA8 11CAA-11CB0 11CB2-11CB3 11CB5-11CFF 11D07-11D07 11D0A-11D0A 11D31-11D45 11D47-11D4F 11D5A-11D5F 11D66-11D66 "
+            + "11D69-11D69 11D8F-11D92 11D95-11D95 11D97-11D97 11D99-11D9F 11DAA-11DAF 11DDC-11DDF 11DEA-11DF0 11DF2-11EDF 11EF3-11EF4 11EF9-11F01 11F11-11F11 11F36-11F3D 11F40-11F42 "
+            + "11F5A-11FAF 11FB1-11FBF 11FF2-11FFE 1239A-123FF 12544-1254F 12687-12F8F 12FF3-12FFF 13430-13440 13447-1345F 143FB-143FF 14647-160FF 1611E-16129 1612D-1612F 1613A-167FF "
+            + "16A39-16A3F 16A5F-16A5F 16A6A-16A6D 16ABF-16ABF 16ACA-16ACF 16AEE-16AF4 16AF6-16AFF 16B30-16B36 16B46-16B4F 16B5A-16B5A 16B62-16B62 16B78-16B7C 16B90-16D3F 16D7A-16E3F "
+            + "16E9B-16E9F 16EB9-16EBA 16ED4-16EFF 16F4B-16F4F 16F88-16F92 16FA0-16FDF 16FE4-16FF1 16FF7-16FFF 18CDB-18CFE 18D21-18D7F 18DF3-18DFF 19192-1919F 191D3-1AFEF 1AFF4-1AFF4 "
+            + "1AFFC-1AFFC 1AFFF-1AFFF 1B129-1B131 1B133-1B14F 1B153-1B154 1B156-1B163 1B169-1B16F 1B2FC-1BBFF 1BC6B-1BC6F 1BC7D-1BC7F 1BC89-1BC8F 1BC9A-1BC9B 1BC9D-1BC9E 1BCA0-1CBFF "
+            + "1CCFD-1CCFF 1CEB4-1CEB9 1CED1-1CED1 1CED5-1CEDC 1CEFE-1CF4F 1CFC4-1CFFF 1D0F6-1D0FF 1D127-1D128 1D165-1D169 1D16D-1D182 1D185-1D18B 1D1AA-1D1AD 1D242-1D244 1D246-1D252 "
+            + "1D25B-1D25C 1D25F-1D25F 1D280-1D2BF 1D2D4-1D2DF 1D2F4-1D2FF 1D357-1D35F 1D379-1D3FF 1D455-1D455 1D49D-1D49D 1D4A0-1D4A1 1D4A3-1D4A4 1D4A7-1D4A8 1D4AD-1D4AD 1D4BA-1D4BA "
+            + "1D4BC-1D4BC 1D4C4-1D4C4 1D506-1D506 1D50B-1D50C 1D515-1D515 1D51D-1D51D 1D53A-1D53A 1D53F-1D53F 1D545-1D545 1D547-1D549 1D551-1D551 1D6A7-1D6A7 1D7CC-1D7CD 1DA00-1DA36 "
+            + "1DA3B-1DA6C 1DA75-1DA75 1DA84-1DA84 1DA8C-1DAFF 1DB1D-1DEFF 1DF82-1DF8F 1DF97-1DFCC 1E000-1E02F 1E06E-1E0FF 1E12D-1E136 1E13E-1E13F 1E14A-1E14D 1E150-1E28F 1E2AE-1E2BF "
+            + "1E2EC-1E2EF 1E2FA-1E2FE 1E300-1E4CF 1E4EC-1E4EF 1E4FA-1E5CF 1E5EE-1E5EF 1E5FB-1E5FE 1E600-1E6BF 1E6DF-1E6DF 1E6E3-1E6E3 1E6E6-1E6E6 1E6EE-1E6EF 1E6F5-1E6FD 1E700-1E7DF "
+            + "1E7E7-1E7E7 1E7EC-1E7EC 1E7EF-1E7EF 1E7FF-1E7FF 1E8C5-1E8C6 1E8D0-1E8FF 1E944-1E94A 1E94C-1E94F 1E95A-1E95D 1E960-1EC70 1ECB5-1ED00 1ED3E-1EDFF 1EE04-1EE04 1EE20-1EE20 "
+            + "1EE23-1EE23 1EE25-1EE26 1EE28-1EE28 1EE33-1EE33 1EE38-1EE38 1EE3A-1EE3A 1EE3C-1EE41 1EE43-1EE46 1EE48-1EE48 1EE4A-1EE4A 1EE4C-1EE4C 1EE50-1EE50 1EE53-1EE53 1EE55-1EE56 "
+            + "1EE58-1EE58 1EE5A-1EE5A 1EE5C-1EE5C 1EE5E-1EE5E 1EE60-1EE60 1EE63-1EE63 1EE65-1EE66 1EE6B-1EE6B 1EE73-1EE73 1EE78-1EE78 1EE7D-1EE7D 1EE7F-1EE7F 1EE8A-1EE8A 1EE9C-1EEA0 "
+            + "1EEA4-1EEA4 1EEAA-1EEAA 1EEBC-1EEEF 1EEF2-1EFFF 1F02C-1F02F 1F094-1F09F 1F0AF-1F0B0 1F0C0-1F0C0 1F0D0-1F0D0 1F0F6-1F0FF 1F1AF-1F1E5 1F203-1F20F 1F23C-1F23F 1F249-1F24F "
+            + "1F252-1F25F 1F266-1F2FF 1F6DA-1F6DB 1F6ED-1F6EF 1F6FD-1F6FF 1F7DC-1F7DF 1F7EC-1F7EF 1F80C-1F80F 1F848-1F84F 1F85A-1F85F 1F888-1F88F 1F8AE-1F8AF 1F8BC-1F8BF 1F8C2-1F8CF "
+            + "1F8D9-1F8FF 1FA58-1FA5F 1FA6E-1FA6F 1FA7D-1FA7F 1FAC7-1FAC7 1FAC9-1FACB 1FADE-1FADE 1FAEC-1FAEE 1FAFB-1FAFF 1FB93-1FB93 1FBFB-1FFFF 2A6E0-2A6FF 2B81F-2B81F 2CEAE-2CEAF "
+            + "2EBE1-2EBEF 2EE5E-2F7FF 2FA1E-2FFFF 3134B-3134F 3347A-3CFFF 3FC40-10FFFF";
+
+    /** {@link #ESCAPED} read, made when first used. */
+    private static final class Escaped {
+        static final int[] RANGES = read();
+
+        private static int[] read() {
+            String[] parts = ESCAPED.trim().split(" ");
+            int[] out = new int[2 * parts.length];
+            for (int i = 0; i < parts.length; i++) {
+                int dash = parts[i].indexOf('-');
+                out[2 * i] = Integer.parseInt(parts[i].substring(0, dash), 16);
+                out[2 * i + 1] = Integer.parseInt(parts[i].substring(dash + 1), 16);
+            }
+            return out;
+        }
     }
 
     /** `{c:?}` of a character. */
@@ -1773,7 +1884,7 @@ final class CobolSql {
         }
     }
 
-    /** An item of a parameter: its name, its groups, its place in the parameter, and its kind: 0 text, 1 number, 2 bytes. */
+    /** An item of a parameter: its name, its groups, its place in the parameter, and its kind: 0 text, 1 number, 2 bytes, 3 national. */
     static final class Item {
         final String name;
         final String[] groups;
@@ -1793,9 +1904,11 @@ final class CobolSql {
      * (`given.rs`): `parm`, or `parameters` with `value`, `values` and `rest`. A parameter which
      * the description does not have is not known when the statements of SQL are recorded, and one
      * whose `rest` is `unknown` has the bytes which `values` does not tell not known, as the
-     * characters of `Cobol.unknownChar`.
+     * characters of `Cobol.unknownChar`. The texts go in as the bytes of their characters in the
+     * encoding of the source, `encoding`: the decoder of `Cobol.nameOf` ("" for one it has not)
+     * and the name under which it was given, see {@link #textBytes}.
      */
-    static void parameters(String program, Parameter... parameters) {
+    static void parameters(String program, String[] encoding, Parameter... parameters) {
         if (!CobolDescription.given()) {
             return;
         }
@@ -1804,9 +1917,10 @@ final class CobolSql {
             if (parameters.length != 1) {
                 throw wrong("there is a `parm` in the description of the input, but " + program + " has " + parameters.length + " parameters, not one");
             }
-            byte[] text = description.parm.getBytes(StandardCharsets.UTF_8);
+            byte[] text = textBytes("`parm`", description.parm, encoding);
+            // Its length has to fit into a halfword, in the bytes of the encoding (`given::given`).
             if (text.length > Short.MAX_VALUE) {
-                throw wrong("parm is too long");
+                throw wrong("parm is too long: it has " + text.length + " bytes in " + encoding[1] + ", and its length has to fit into a halfword");
             }
             char[] all = new char[2 + text.length];
             all[0] = (char) ((text.length >> 8) & 0xFF);
@@ -1832,7 +1946,7 @@ final class CobolSql {
         for (int i = 0; i < parameters.length; i++) {
             Parameter p = parameters[i];
             if (i < given.size()) {
-                fillParameter(p, given.get(i), program);
+                fillParameter(p, given.get(i), program, encoding);
             } else if (recording) {
                 String why = "the parameter " + p.name + ", which the description of the input does not have";
                 fillUnknown(p.area, 0, Cobol.sizeOf(p.area), why);
@@ -1854,7 +1968,7 @@ final class CobolSql {
         return out.toString();
     }
 
-    private static void fillParameter(Parameter p, CobolDescription.Parameter given, String program) {
+    private static void fillParameter(Parameter p, CobolDescription.Parameter given, String program, String[] encoding) {
         int size = Cobol.sizeOf(p.area);
         if (given.value != null) {
             Item item = null;
@@ -1866,7 +1980,7 @@ final class CobolSql {
             if (item == null) {
                 item = new Item(p.name, new String[0], 0, size, 0);
             }
-            give(p, item, given.value);
+            give(p, item, given.name, given.value, encoding);
             return;
         }
         if (given.rest == CobolDescription.Rest.SPACES) {
@@ -1885,7 +1999,7 @@ final class CobolSql {
         }
         for (CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value> v : given.values) {
             Item it = findItem(p, v.first, program);
-            give(p, it, v.second);
+            give(p, it, v.first.text, v.second, encoding);
             for (int j = Math.max(0, it.offset); j < it.offset + it.size && j < size; j++) {
                 told[j] = true;
             }
@@ -1948,10 +2062,10 @@ final class CobolSql {
         return found;
     }
 
-    private static void give(Parameter p, Item it, CobolDescription.Value value) {
+    private static void give(Parameter p, Item it, String name, CobolDescription.Value value, String[] encoding) {
         if (value.isBytes()) {
             if (value.bytes.length != it.size) {
-                throw wrong("in the description of the input, " + it.name + " has " + it.size + " bytes, not " + value.bytes.length);
+                throw wrong("in the description of the input, " + name + " has " + it.size + " bytes, not " + value.bytes.length);
             }
             char[] chars = new char[it.size];
             for (int i = 0; i < it.size; i++) {
@@ -1962,17 +2076,159 @@ final class CobolSql {
         }
         if (value.isNumber()) {
             if (it.kind != 1) {
-                throw wrong("in the description of the input, " + it.name + " needs a text, not a number");
+                throw wrong("in the description of the input, " + name + " needs a text, not a number");
             }
-            throw wrong("not supported in Java: the number " + value.number.toPlainString() + " for " + it.name + ", which needs a number item");
+            throw wrong("not supported in Java: the number " + value.number.toPlainString() + " for " + name + ", which needs a number item");
         }
         if (it.kind == 1) {
-            throw wrong("in the description of the input, " + it.name + " needs a number, not a text");
+            throw wrong("in the description of the input, " + name + " needs a number, not a text");
         }
-        if (value.text.length() > it.size) {
-            throw wrong("in the description of the input, \"" + value.text + "\" is too long for " + it.name + ", which has " + it.size + " bytes");
+        if (it.kind == 3) {
+            // National: UTF-16 with the first byte first, padded with national spaces (`national::national`, `move_to`).
+            byte[] wide = value.text.getBytes(StandardCharsets.UTF_16BE);
+            if (wide.length > it.size) {
+                throw wrong("in the description of the input, Text(" + debug(value.text) + ") is too long for " + name + ", which has " + it.size / 2 + " characters");
+            }
+            char[] chars = new char[it.size];
+            for (int i = 0; i < it.size; i++) {
+                chars[i] = i < wide.length ? (char) (wide[i] & 0xFF) : i % 2 == 0 ? '\0' : ' ';
+            }
+            p.area.put(it.offset + 1, it.size, new String(chars));
+            return;
         }
-        p.area.put(it.offset + 1, it.size, value.text);
+        // `given::give_in`: the bytes of the characters in the encoding of the source.
+        byte[] bytes = textBytes(name, value.text, encoding);
+        if (bytes.length > it.size) {
+            boolean encoded = !"UTF-8".equals(encoding[0]) && value.text.chars().anyMatch(c -> c >= 0x80);
+            throw wrong("in the description of the input, " + debug(value.text) + " is too long for " + name + ", which has " + it.size + " bytes"
+                    + (encoded ? ", and it has " + bytes.length + " in " + encoding[1] : ""));
+        }
+        char[] chars = new char[bytes.length];
+        for (int i = 0; i < bytes.length; i++) {
+            chars[i] = (char) (bytes[i] & 0xFF);
+        }
+        p.area.put(it.offset + 1, it.size, new String(chars));
+    }
+
+    /**
+     * `given::text_bytes`: the bytes of a text of the description which goes into the data of the program, those of
+     * its characters in the encoding of the source, as a literal of the program has them. `encoding` is the decoder of
+     * `Cobol.nameOf` ("" for one which it has not) and the name under which the encoding was given (`given` names it
+     * so). `what` names the text: a character which the encoding has no code for, or more than one (U+7E8A is X'ED40' and
+     * X'FA5C' of Shift_JIS), is refused naming it, as `cobaltite_core::util::encode_with` refuses it: first one of
+     * more than one code (or U+FFFD), then one of none. The codes are those which decode to the character: U+00A5,
+     * U+203E and U+2212, which the WHATWG encoder writes as X'5C', X'7E' and the code of U+FF0D, have none (T0313).
+     */
+    static byte[] textBytes(String what, String text, String[] encoding) {
+        String decoder = encoding[0];
+        if (text.chars().allMatch(c -> c < 0x80) || decoder.equals("UTF-8")) {
+            return text.getBytes(StandardCharsets.UTF_8);
+        }
+        int[] chars = text.codePoints().toArray();
+        byte[][] codes = new byte[chars.length][];
+        switch (decoder) {
+            case "ISO-8859-1", "US-ASCII" -> {
+                int top = decoder.equals("US-ASCII") ? 0x7F : 0xFF;
+                for (int i = 0; i < chars.length; i++) {
+                    if (chars[i] > top) {
+                        throw noCode(what, text, chars[i], encoding);
+                    }
+                    codes[i] = new byte[] {(byte) chars[i]};
+                }
+            }
+            case "Shift_JIS", "EUC-JP" -> {
+                Map<Integer, List<byte[]>> all = sourceCodes(decoder);
+                for (int c : chars) {
+                    List<byte[]> some = all.get(c);
+                    if (c == 0xFFFD || some != null && some.size() > 1) {
+                        throw noCode(what, text, c, encoding);
+                    }
+                }
+                boolean gaiji = false;
+                for (int i = 0; i < chars.length; i++) {
+                    List<byte[]> some = all.get(chars[i]);
+                    // One of three bytes (JIS X 0212) is none which the encoder writes.
+                    codes[i] = some != null && some.get(0).length < 3 ? some.get(0) : null;
+                    gaiji |= decoder.equals("Shift_JIS") && chars[i] >= 0xE000 && chars[i] <= 0xE757;
+                }
+                // Which character `encode_with` names: with a user-defined character the first without a code; else
+                // the first which the encoder cannot write, and only then the first which it writes as another one.
+                int named = -1;
+                for (int i = 0; i < chars.length && named < 0; i++) {
+                    boolean another = chars[i] == 0xA5 || chars[i] == 0x203E || chars[i] == 0x2212;
+                    if (codes[i] == null && (gaiji || !another)) {
+                        named = chars[i];
+                    }
+                }
+                for (int i = 0; i < chars.length && named < 0; i++) {
+                    if (codes[i] == null) {
+                        named = chars[i];
+                    }
+                }
+                if (named >= 0) {
+                    throw noCode(what, text, named, encoding);
+                }
+            }
+            default -> throw wrong("not supported in Java: the text " + debug(text) + " for " + what + " in the description of the input, as the source is read in "
+                    + encoding[1] + ": Java makes the bytes of texts of the description only in UTF-8, Shift_JIS, EUC-JP, ISO-8859-1 and US-ASCII");
+        }
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        for (byte[] code : codes) {
+            out.write(code, 0, code.length);
+        }
+        return out.toByteArray();
+    }
+
+    private static Wrong noCode(String what, String text, int c, String[] encoding) {
+        return wrong("in the description of the input, not supported: " + debug(text) + " for " + what + " has " + debugChar(c) + ", for which " + encoding[1]
+                + ", the encoding in which the source of the program is read, has no code, or more than one");
+    }
+
+    private static final Map<String, Map<Integer, List<byte[]>>> SOURCE_CODES = new HashMap<>();
+
+    /**
+     * Each character of Shift_JIS or EUC-JP with its codes, as `Cobol.nameOf` reads them, which `ambiguous` of
+     * cobaltite-core counts: one byte, two after a byte of X'80' or more, and in EUC-JP three after X'8F' (JIS X 0212,
+     * which encoding_rs decodes and never encodes: a character which has only such a code has none for {@link #textBytes}).
+     */
+    private static synchronized Map<Integer, List<byte[]>> sourceCodes(String decoder) {
+        Map<Integer, List<byte[]>> found = SOURCE_CODES.get(decoder);
+        if (found != null) {
+            return found;
+        }
+        Map<Integer, List<byte[]>> codes = new HashMap<>();
+        java.util.function.Consumer<char[]> count = chars -> {
+            String text;
+            try {
+                text = Cobol.nameOf(new String(chars), decoder, decoder, "");
+            } catch (IllegalStateException e) {
+                return;
+            }
+            if (!text.isEmpty() && text.codePointCount(0, text.length()) == 1) {
+                byte[] code = new byte[chars.length];
+                for (int i = 0; i < chars.length; i++) {
+                    code[i] = (byte) chars[i];
+                }
+                codes.computeIfAbsent(text.codePointAt(0), k -> new ArrayList<>()).add(code);
+            }
+        };
+        for (int a = 0; a < 256; a++) {
+            count.accept(new char[] {(char) a});
+        }
+        for (int a = 0x80; a < 256; a++) {
+            for (int b = 0; b < 256; b++) {
+                count.accept(new char[] {(char) a, (char) b});
+            }
+        }
+        if (decoder.equals("EUC-JP")) {
+            for (int b = 0xA1; b <= 0xFE; b++) {
+                for (int c = 0xA1; c <= 0xFE; c++) {
+                    count.accept(new char[] {(char) 0x8F, (char) b, (char) c});
+                }
+            }
+        }
+        SOURCE_CODES.put(decoder, codes);
+        return codes;
     }
 
     private static void fill(Cobol.Area area, int offset, int size, char c) {
