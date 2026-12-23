@@ -2999,3 +2999,41 @@ NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO 草案和 Enterp
 - **ARITH(EXTEND)，没有说明的。** 扩展精度的每次运算保留多少位十六进制数字、如何舍入；定点接收项得到多少位数字（"Conversions and precision" 只给出 COMP-1 的 9 位和 COMP-2 的 18 位）；扩展精度下浮点函数的结果。检索范围同上；Principles of Operation（SA22-7832-13）描述指令，不说明编译器使用哪些指令。
 - **GnuCOBOL 的 CALLFH，用 cobc 3.2 实测**（Windows MSYS2 版）：对 `$SET CALLFH`、`CALLFH"EXTFH"`、`CALLFH(EXTFH)`、`CALL-FH "EXTFH"` 和 `>>SET CALLFH"EXTFH"`，`cobc -C` 不生成任何 `cob_extfh_*` 调用，与没有时相同，`-fcallfh=EXTFH` 也一样；`CALLFH"MYFH"` 和 `CALLFH"extfh"` 会在每个 OPEN、WRITE、READ 和 CLOSE 时调用该程序（`cob_extfh_open (MYFH, …)`），没有它时链接失败。`NOCALLFH` 不会撤销之前的处理程序。GnuCOBOL 3.2 手册只有 "-fcallfh=name specifies name to be used for I/O as external provided EXTFH interface module"；测试套件（`run_file.at`）用 `-fcallfh=EXTFH` 编译，"back to our own EXTFH entry point"，也用 C 处理程序 `TSTFH`。
 - **GnuCOBOL 的 REMOVE，用 cobc 3.2 实测。** 任何 `$SET REMOVE`（"TITLE"、(TITLE)、非保留字；`-std=default`、`mf`、`ibm`）在 Windows 上使 cobc 以状态 127 结束且没有消息，在 Linux（EC2 版）上给出 "unknown (signal)" 和浮点异常。手册没有描述 REMOVE（只有 `-fno-reserved=word`）；`syn_misc.at` 称该形式有效，但所在测试因其他行而编译失败。
+
+<a id="jdbc-stored-bytes-ja16sjis"></a>
+
+## Java 中的 Pro\*COBOL：在 JA16SJIS 数据库上用 JDBC 取得 CHAR 数据的存储字节（T0334，2026-12-23）
+
+thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的存储字节。服务器可以给出：在查询的每个 CHAR、VARCHAR2 列外加 `UTL_RAW.CAST_TO_RAW`，就能得到全部存储字节，包括 X'4182'、X'82' 和 X'8790'。
+
+- 查过 Oracle Database JDBC Developer's Guide 19：
+  - 21.2.3 "About Defining Column Types" 的表 21-1（GUID-4E1011BD）：CHAR、VARCHAR2 列只能定义为 CHAR 或 VARCHAR，不能定义为二进制类型。`defineColumnType` 自 12.1 起已废弃。
+  - 19 "Globalization Support"（GUID-CE02B998）和 4.4.3 "Class oracle.sql.CHAR"（GUID-CFA6BCB6），已在 `reference/oracle/jdbc-19-developers-guide/`：没有设定客户端字符集的属性。
+  - `oracle.jdbc.OracleConnection` 的 Javadoc（19 和 23）：没有文档记载的客户端字符集属性。该类有属性 `JDBCDriverCharSetId`，但 Javadoc 里没有它。
+- 查过服务器端：PL/SQL Packages and Types Reference 19 的 UTL_RAW "CAST_TO_RAW Function"（GUID-E837A246）："The data itself is not modified in any way, but its datatype is recast to a RAW datatype"。另有 SQL Language Reference 19：
+  - DUMP（GUID-A05793C9）：`start_position` 和 `length` 选取内部表示的字节。
+  - SUBSTR（GUID-C8A20B57）：SUBSTRB 按字节计数。
+  - SELECT（GUID-CFA006CA）：带列别名列表的 `subquery_factoring_clause`。
+- 在 JA16SJIS 的 Oracle AI Database Free 23.26.4（1522 端口）上，用 ojdbc11 23.26.4，不带和带 orai18n.jar 各测一次：
+
+| 方式 | X'4182' | X'82' | X'8790' |
+| --- | --- | --- | --- |
+| getBytes、getBinaryStream、getAsciiStream | 41 | NULL | E28992（UTF-8） |
+| defineColumnType VARBINARY、BINARY、RAW | 41 | NULL | E28992 |
+| 属性 `JDBCDriverCharSetId=832` | 没有 orai18n.jar 时 ORA-17056；有时 41 | | |
+| `UTL_RAW.CAST_TO_RAW(col)` | 4182 | 82 | 8790 |
+| `UTL_I18N.STRING_TO_RAW(col)`、`DUMP(col, 16)` | 4182 | 82 | 8790 |
+
+- 服务器端方式的限制（实测）：
+  - SQL 中 RAW 最多 2000 字节：更长的值做 CAST_TO_RAW 得 ORA-06502，对它做 UTL_RAW.SUBSTR 也一样。
+  - SUBSTRB 把两端被切开的半个字符变成空格，所以不能用它分段：跨第 2000 字节的 X'8790' 取回时两半都变成 X'20'。
+  - `DUMP(col, 16, start, length)` 给出准确的字节。它的文本在 3996 个字符处被静默截断，所以每次最多约 1300 字节。起点超过末尾时为 NULL。
+  - CHAR 列带着尾部空格返回，NULL 仍是 NULL，NUMBER 变成它的文本。
+- 列未知的查询可以包装成 `WITH W (C1, …, Cn) AS (<query>) SELECT …, UTL_RAW.CAST_TO_RAW(Ci), … FROM W`。列在执行前由 `getMetaData` 得到，运行时对 DATE 和 RAW 已经这样做。实测：
+  - 同名的两列、`SELECT *`、查询自带的 WITH、UNION ALL、ORDER BY（行保持顺序）、FETCH FIRST 和绑定变量都可以。
+  - FOR UPDATE 放在 WITH 里面得 ORA-00907，放在外层查询之后可以。
+- 块、RETURNING 和发送（实测）：
+  - `RETURNING UTL_RAW.CAST_TO_RAW(col) INTO ?` 能得到字节；块内的 CAST_TO_RAW 也可以。
+  - 把 VARCHAR2 的 OUT 绑定注册为 VARBINARY 时按十六进制解读（ORA-06502）。
+  - 用 `setBytes` 发给 `UTL_RAW.CAST_TO_VARCHAR2(?)` 的字节原样保存：X'8790'、X'4182' 和 X'82'。
+- 测试：`jdbc_gets_the_stored_bytes_from_the_server_only_guid_e837a246`（apps/cobaltite-cli tests/oracle_sjis.rs，探针 tests/jdbc/SjisRaw.java）。Java 运行时尚未采用这一方式（T0334）。
