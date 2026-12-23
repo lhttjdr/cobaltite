@@ -965,6 +965,9 @@ fn catch_failure(out: &mut Vec<String>, start: usize) {
     out.insert(start, "        try {".into());
     out.push("        } catch (RuntimeException e) {".into());
     out.push("            Cobol.failed(e);".into());
+    // A program whose object is made when it is first called, and fails then (an EXTERNAL record longer than before).
+    out.push("        } catch (ExceptionInInitializerError e) {".into());
+    out.push("            Cobol.failed(e);".into());
     out.push("        }".into());
     out.push("    }".into());
 }

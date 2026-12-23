@@ -732,6 +732,8 @@ impl<'a> Translator<'a> {
             let class = &self.class;
             fields.push("    /** What others call. It keeps its data from one call to the next. */".into());
             fields.push(format!("    static {class} program = new {class}();"));
+            // Once it is made: CANCEL before that does nothing (Cobol.isLoaded).
+            fields.push(format!("    static {{\n        Cobol.loaded({});\n    }}", crate::encoded::quoted_text(class)));
             if self.world.is_called_statically(self.id) {
                 // As long as the program is there: see Cobol.calledAs.
                 fields.push("    /** How it was called, if at all: true if dynamically. */".into());
@@ -804,8 +806,10 @@ impl<'a> Translator<'a> {
             fields.push("    /** The system area of Micro Focus, if GIVING of GOBACK or EXIT PROGRAM put a number there. */".into());
             fields.push("    private long givenArea;\n    private boolean isGiven;".into());
             fields.push("    /** The type and usage of what GIVING put there, and of what systemArea() gave. */\n    private String givenKind;\n    String areaKind;".into());
+            fields.push("    /** The name of what GIVING put there, and of what systemArea() gave, for messages. */\n    private String givenName;\n    String areaName;".into());
+            let return_code = crate::encoded::quoted_text(&self.ir.return_code.name);
             let comp_5 = cobaltite_ir::system_area(self.ir).map(|a| crate::calls::area_kind(&Kind::Number(a.1), self.ir.rules.is_little_endian)).unwrap_or_default();
-            fields.push(format!("    /** What the program gave back, else its RETURN-CODE, once. */\n    long systemArea() {{\n        long area = isGiven ? givenArea : {code};\n        areaKind = isGiven ? givenKind : \"{comp_5}\";\n        isGiven = false;\n        return area;\n    }}"));
+            fields.push(format!("    /** What the program gave back, else its RETURN-CODE, once. */\n    long systemArea() {{\n        long area = isGiven ? givenArea : {code};\n        areaKind = isGiven ? givenKind : \"{comp_5}\";\n        areaName = isGiven ? givenName : {return_code};\n        isGiven = false;\n        return area;\n    }}"));
         }
         self.declare_files(&mut fields);
         let inner = (0..self.world.all.len()).filter(|&i| self.world.parents[i] == Some(self.id));

@@ -494,6 +494,14 @@ Names of programs, entry points, methods and files are read in the encoding of t
     interpreter: `bytesForPeople` encodes the characters as `text_in_encoding` of cobaltite-runtime does (no JIS
     X 0212 in EUC-JP) and refuses a character of no single code with its message (test
     `class_names_in_the_encoding_of_the_source_clbase06`).
+  - `tests/messages_in_source_encoding.rs` runs a program for each of the other sites in Shift_JIS, in Java and the
+    interpreter: EXTERNAL records, entry points, pointers, FREE, undefined bytes after READ, parameters which are
+    not known, and the system area of CALL. An item of a LINKAGE record without an address, passed to a program
+    which takes its address, is refused with the name of the record, as the interpreter names it. RETURNING of an
+    item without the type and usage of what a program gave back through the system area names RETURN-CODE or the
+    item after GIVING, as the interpreter does, not "the system area".
+  - The variable of the object of a program which is called is not named as its class when the name has no case
+    (`副`), as it hid the class.
 - On UNIX a file name beyond ASCII goes to the file system as the bytes of the program. Java gives a path
   only as characters, which the JVM makes bytes in its encoding of file names (`sun.jnu.encoding`).
   After the filename mapping, `CobolFile` checks each part of the name which goes to the file system as it
@@ -794,7 +802,12 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   largest of them; a smaller record is a part of it. Also those of a `SORT` file. The area is declared before the
   record which is described first, whatever the order of the `SELECT`s is.
 - **`EXTERNAL`** records are areas whose storage `Cobol.external(record, name, size, program, canBeShorter)` gives:
-  the first program makes it, with bytes 0, and the others get the same, as long as the size allows it. An
+  the first program makes it, with bytes 0, and the others get the same, as long as the size allows it. A program
+  which describes it longer, or shorter where the rules do not allow that, ends the run with the message of the
+  interpreter (`the EXTERNAL record 共有 has 6 bytes in 副, but 4 bytes in the program before`) when it is first
+  called, before anything of it is done: its object is made then, in the initializer of its class, and `main`
+  tells the failure inside the `ExceptionInInitializerError` (`Cobol.failed`). `CANCEL` of a program
+  which was not called yet does nothing, as in the interpreter, and does not touch its class (`Cobol.isLoaded`). An
   `EXTERNAL` file is one `CobolFile`, which `CobolFile.external(name, () -> ...)` makes for the first program;
   each program still sets its own `FILE STATUS` and has its own declaratives.
 - **`LINAGE`**: before each `OPEN` and `WRITE` the file gets the values the clause has then, `f.paged(lines, footing,
