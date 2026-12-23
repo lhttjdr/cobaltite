@@ -1078,10 +1078,10 @@ Globalization Support Guide 没有给出日文字符集的对应表，只说 JA1
 - 缺少第二个字节的 JA16SJIS 首字节按 Oracle 的转换来处理：在 NLS_LANG 为 JA16SJIS、数据库为 AL32UTF8 时经 OCI 对全部 55 个首字节实测，服务器为 JDBC 转换成 UTF-8 时也一样（GUID-B53EF51C）。PL/SQL 解释器和描述文件的应答得到的就是这样的文本，Java 按字符发送的也是这样（`CobolSql.sjisLeadWithoutTrail`，T0337），它在其他字符集的数据库上也拒绝单独的首字节，而 Oracle 会把它变成 NULL（tests/oracle `sjiscut`）；数据库与 NLS_LANG 字符集相同时字节保持原样，因此在那里使用 PL/SQL 解释器时这种文本会被拒绝（GUID-372A5104）。
   - 后面跟着不能跟随它的字节（X'00' 到 X'3F'、X'7F'、X'FD' 到 X'FF'）时，两个字节合成一个 U+FFFD：X'822041' 为 U+FFFD A。
   - 在文本末尾时被丢弃：X'4182' 为 A。
-  - 在 `PIC X`（以及 `EXEC SQL VAR` 的 VARCHAR2 和 STRING）末尾空格之前的首字节，去掉空格后就在末尾，因此被丢弃：Cobaltite 先从字节中去掉空格再读出字符，与 Pro\*COBOL 在发送前去掉空格一致（PICX=VARCHAR2，10.2，4-23，14-25）。`PIC X(4)` 的 X'82A08220' 为あ；`PIC X(2)` 的 X'8220' 成为单独的 X'82'（T0342）。
-  - 拒绝：单独一个首字节，Oracle 把它变成 NULL，而 NLS_LANG 字符集的数据库会保留它；以及与空格一起读出的空格之前的首字节，例如保留空格的 `EXEC SQL VAR` 的 CHARF（4-23），因为在那里不知道空格是否会被去掉。
+  - 在 PICX=VARCHAR2 的 `PIC X`（以及 `EXEC SQL VAR` 的 VARCHAR2 和 STRING）末尾空格之前的首字节，去掉空格后就在末尾，因此被丢弃：Cobaltite 先从字节中去掉空格再读出字符，与 Pro\*COBOL 在发送前去掉空格一致（PICX=VARCHAR2，10.2，4-23，14-25）。`PIC X(4)` 的 X'82A08220' 为あ；`PIC X(2)` 的 X'8220' 成为单独的 X'82'（T0342）。
+  - 拒绝：单独一个首字节，Oracle 把它变成 NULL，而 NLS_LANG 字符集的数据库会保留它；以及与空格一起读出的空格之前的首字节，例如 PICX=CHARF（默认）的 `PIC X` 和 `EXEC SQL VAR` 的 CHARF。它们会发送空格（4-23，T0352），在 AL32UTF8 的数据库中 Oracle 把首字节和第一个空格转换成 U+FFFD（tests/oracle `sjiscut`：`PIC X(2)` 的 X'8220' 存为 X'EFBFBD'），而 NLS_LANG 字符集的数据库保留这些字节，这里读出的字符无法表示它们。
   - 使用 PL/SQL 解释器时，不能后接字节之前的首字节也被拒绝：X'822041' 是 U+FFFD A，Oracle 在 AL32UTF8 的数据库中存为 X'EFBFBD41'（tests/oracle `sjiscut`），而 NLS_LANG 字符集的数据库保留 X'822041'，持有字符的解释器不知道这些字节。测试：tests/oracle-refused 的 `sjiscut-fffd-interpreter` 和 `sjiscut-fffd-block-interpreter`（T0342）。
-  - 测试：`a_first_byte_without_its_second_t0335`（sql/nls.rs），`blanks_go_before_the_characters_are_read_14_25`（解释器和 Java），tests/oracle 的 `sjisend` 和 `sjispad`（也用 PL/SQL 解释器）、`sjislead` 和 `sjiscut`（[证据](evidence.md#ja16sjis-first-byte)）。
+  - 测试：`a_first_byte_without_its_second_t0335`（sql/nls.rs），`blanks_go_before_the_characters_are_read_14_25`（解释器和 Java），tests/oracle 的 `sjisend` 和 `sjispad`（也用 PL/SQL 解释器）、`sjislead` 和 `sjiscut`（PICX=CHARF 时 `PIC X(2)` 的 X'8220' 为 U+FFFD）（[证据](evidence.md#ja16sjis-first-byte)）。
 - 数据库与 NLS_LANG 都是 JA16SJIS 时，Shift-JIS 各表不一致的编码（X'8160'、X'815F'、X'817C'、X'8191'、X'8192'、X'81CA'）、用户自定义字符 X'F040' 和 X'F9FC'，以及不是字符的字节，无论用 SQL 还是从宿主变量写入，取回时在 `run` 和编译后的程序中都保持原来的字节，与数据库保存的一致（GUID-372A5104）。Java 从查询的 CHAR 和 VARCHAR2 列按原样取得这些字节，由服务器给出（UTL_RAW.CAST_TO_RAW，GUID-E837A246，T0337），并在 SQL 语句中把宿主变量的字节作为 RAW 放进 UTL_RAW.CAST_TO_VARCHAR2 发送（T0350）；经由 RETURNING、块和 LONG 列仍取得字符，在那里文本末尾的首字节尚看不到，服务器为 JDBC 驱动转换成 UTF-8 时会丢掉它（GUID-B53EF51C）。测试：tests/oracle-sjis 的 `round-*`、`invalid-*` 和 `raw-*`，`jdbc_gets_what_the_server_converts_guid_b53ef51c`（[证据](evidence.md#ja16sjis-round-trip)）。
 
 #### 会话的语言和地区
@@ -1184,7 +1184,7 @@ Cobaltite 像 OCI 为 Pro\*COBOL 所做的那样，以 NLS_LANG 的字符集连�
 | `VARCHAR` | YES：层号 49 的两项组成的组是 VARCHAR；默认 NO，此时它是两个宿主变量（4-21、14-31）。 |
 | `ASSUME_SQLCODE` | YES：MODE=ANSI 或 ANSI14 时，`SQLCODE` 在 Declare Section 之外也是状态变量，并且必须声明（Table 8-6，8-29）。不能与 DECLARE_SECTION=NO 一起用（8-28）。 |
 | `DBMS` | V7 或 V8：没有指示变量时截断文本不算错误（7-4）。没有指示变量表的宿主表会被拒绝，因为 8.0.5 版指南说这时以 ORA-01406 停止（10-6）。 |
-| `PICX` | VARCHAR2：`EXEC SQL VAR ... IS CHAR` 是 VARCHAR2（1），会去掉末尾空格；ANSI 动态 SQL 中 PIC X 的类型码是 1（4-23、4-37、14-25）。无论哪种，回答都按去掉末尾空格的值匹配。 |
+| `PICX` | 默认的 CHARF 发送 `PIC X` 宿主变量时带着末尾空格（全是空格的也一样），经数据库时作为与数据项同样大小的 CHAR，Oracle 与 CHAR 比较时补空格比较，与 VARCHAR2 比较时不补（T0352）；宿主表的元素也一样，各自作为其大小的 CHAR 发送，PL/SQL 块以 CHAR 表收到（6-11，Table 6-1）；CONNECT 的用户名和密码不带末尾空格；PL/SQL 块以 VARCHAR2 收到带空格的标量（todo.md）。VARCHAR2 去掉末尾空格，作为 VARCHAR2 发送，因此全是空格的成为空文本，Oracle 把它当作 NULL。VARCHAR2 时，`EXEC SQL VAR ... IS CHAR` 是 VARCHAR2（1），会去掉末尾空格；ANSI 动态 SQL 中 PIC X 的类型码是 1（4-23、4-37、14-25）。ANSI 描述符的 TYPE 和 SQLDA 的 BNDDVTYP 不论 PICX 如何都决定其值的发送方式：VARCHAR2（1）去掉空格，LONG（8）和 CHARF（96）保留空格，CHARF 作为 CHAR 发送（10-3，Table 11-2 on 11-12；`descriptor_texts_1_8_96_and_their_blanks_4_23`，tests/oracle `ansicharf`）。Java 用 setFixedCHAR 绑定 CHAR；字节原样发送时（setCHAR，或在 JA16SJIS 的数据库中作为 RAW），在语句文本中把它转换为 `CHAR(n BYTE)`，使其同样补空格比较，超过 CHAR 的 2000 字节时，以及字节以单独的 JA16SJIS 首字节结尾时（Oracle Free 23.26.4 在该转换中丢弃它）拒绝（tests/oracle `samecharset-charf`，tests/oracle-sjis `charf-82a0`、`invalid-82`、`invalid-4182`）。无论哪种，回答都按去掉末尾空格的值匹配。 |
 | `SELECT_ERROR` | NO：`SELECT ... INTO` 找到的行多于它能容纳的行时不算错误；有 ORDER BY 时取前面的行，没有时取哪些行未知，所以回答必须给出它实际得到的行（14-27）。 |
 | `COMMON_PARSER` | YES：没有冒号的宿主变量会被拒绝（Programmer's Guide 11.2，14-33）。那里的其他限制属于连接数据库的预编译器，这里没有。 |
 | `DEFINE` | `EXEC ORACLE IFDEF` 的符号（2-18、14-14），与 `--define` 相同。 |

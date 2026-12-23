@@ -1262,7 +1262,8 @@ pub fn execute<M: Memory>(w: With<M>, program: &Program<M::Place>, s: &Sql<M::Pl
     let cuts_at_null = s.open_esql.is_some_and(|o| !o.allow_null_char);
     let detects_dates = s.open_esql.filter(|o| o.detect_date);
     let refuses_bytes = s.open_esql.is_some_and(|o| !o.picx_binary);
-    let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, context: None, truncated: false, parsed: None, cuts_at_null, detects_dates, refuses_bytes, encoding: s.encoding.clone(), oracle: s.oracle.is_some(), changed: Default::default() };
+    let keeps_blanks = s.oracle.is_some_and(|o| o.picx == Picx::Charf);
+    let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, context: None, truncated: false, parsed: None, cuts_at_null, detects_dates, refuses_bytes, keeps_blanks, encoding: s.encoding.clone(), oracle: s.oracle.is_some(), changed: Default::default() };
     let result = x.in_context(s).and_then(|()| x.oraca(s));
     x.session.executed = true;
     if let Some(out) = seen {
@@ -1294,6 +1295,10 @@ struct Executing<'a, 'b, M: Memory> {
     /// OpenESQL without PICXBINARY: a PIC X host variable which is not SQL TYPE IS BINARY gets no bytes of a
     /// binary column, as the page does not tell what it gets then (GUID-4C913416).
     refuses_bytes: bool,
+    /// Pro*COBOL with PICX=CHARF, the default: a `PIC X` host variable is sent as CHARF, with its
+    /// trailing blanks, and with PICX=VARCHAR2 as VARCHAR2, without them (Pro*COBOL Programmer's
+    /// Guide 10.2, 4-23, 14-25; `BindKind::Char`).
+    keeps_blanks: bool,
     /// The encoding of the source when it is not UTF-8, see [`Sql::encoding`].
     encoding: Option<String>,
     /// For Pro*COBOL: the text of host variables is in the character set of the client, see [`nls`].
@@ -3167,7 +3172,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     }
 
     /// What is in a host variable: its characters, and the bytes which go to a database (see
-    /// [`HostSent`]).
+    /// [`HostSent`]). The elements of a host table go as a host variable of their kind does: a
+    /// `PIC X` with its trailing blanks with PICX=CHARF (Pro*COBOL Programmer's Guide 10.2, 14-25; T0352).
     fn host_value(&self, h: &Host<M::Place>) -> Done<Option<HostSent>> {
         if let Some(value) = self.handle_value(h)? {
             return Ok(value.map(HostSent::of_text));
@@ -3366,7 +3372,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     fn host_sent(&self, value: &HostValue<M::Place>) -> Done<HostSent> {
         match value {
             HostValue::Item(p) if self.m.kind(p).is_national() => self.host_text(value).map(|text| HostSent { text, bytes: None, national: true }),
-            HostValue::Item(p) => self.sent_chars(self.m.bytes(p)?, self.m.name(p), true),
+            // CHARF keeps the trailing blanks, VARCHAR2 strips them (PICX, 4-23, 14-25).
+            HostValue::Item(p) => self.sent_chars(self.m.bytes(p)?, self.m.name(p), !self.keeps_blanks),
             HostValue::Varying { length, text } => {
                 let n = self.number(length)?;
                 let size = self.m.size(text)?;
@@ -3823,10 +3830,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     };
                     Some(match code {
                         // The external datatypes which are characters: VARCHAR2 (1), LONG (8) and
-                        // CHARF (96) (Table 11-2 on 11-12).
+                        // CHARF (96) (Table 11-2 on 11-12): VARCHAR2 strips the trailing blanks,
+                        // LONG and CHARF keep them (4-23), as with EXEC SQL VAR.
                         1 | 8 | 96 => {
                             let p = self.m.at_number_address(at, len as usize, Kind::Text, &what)?;
-                            self.host_sent(&HostValue::Item(p))?
+                            self.sent_chars(self.m.bytes(&p)?, self.m.name(&p), code == 1)?
                         }
                         3 => {
                             let size = len as usize;
@@ -5534,7 +5542,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                                 let typed = self.ansi_typed(o, entry.kind, host);
                                 let mut values = Vec::new();
                                 for at in 1..=count {
-                                    values.push(self.descriptor_value(&typed.occurrence(at))?);
+                                    values.push(self.descriptor_value(&self.ansi_sent(o, entry.kind, &typed).occurrence(at))?);
                                 }
                                 AnsiData::Value(typed, values)
                             })
@@ -5742,6 +5750,33 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         Host { external: Some(External { kind: external, length: None, precision: None, scale: None, conv_buffer: None, little_prefix: false }), ..host.clone() }
     }
 
+    /// The host variable of a descriptor as its value is sent: `host` of [`Self::ansi_typed`], and a
+    /// `PIC X` whose TYPE makes it VARCHAR2 (1), LONG (8) or CHARF (96), as [`Self::ansi_external`]
+    /// reads TYPE, as that external datatype, so that VARCHAR2 strips the trailing blanks and LONG
+    /// and CHARF keep them whatever PICX says (Pro*COBOL Programmer's Guide 10.2, 4-23, Table 10-1 on
+    /// 10-3, Table 11-2 on 11-12), as with EXEC SQL VAR and the SQLDA of Method 4 (T0352). Without
+    /// TYPE, PICX decides, as it decides the code too (96, or 1 with PICX=VARCHAR2).
+    fn ansi_sent(&self, o: OracleOptions, kind: Option<i32>, host: &Host<M::Place>) -> Host<M::Place> {
+        let HostValue::Item(p) = &host.value else { return host.clone() };
+        if host.external.is_some() || !matches!(self.m.kind(p), Kind::Text | Kind::RightText) {
+            return host.clone();
+        }
+        let code = match (o.type_code_ansi, kind) {
+            (_, None) => None,
+            // CHARACTER (1) of ANSI is VARCHAR2 (1) of Oracle (`ansi_external`).
+            (true, Some(c)) if c > 0 => (c == 1).then_some(1),
+            (true, Some(c)) => c.checked_neg(),
+            (false, Some(c)) => Some(c),
+        };
+        let external = match code {
+            Some(1) => ExternalType::Varchar2,
+            Some(8) => ExternalType::Long,
+            Some(96) => ExternalType::CharF,
+            _ => return host.clone(),
+        };
+        Host { external: Some(External { kind: external, length: None, precision: None, scale: None, conv_buffer: None, little_prefix: false }), ..host.clone() }
+    }
+
     fn ansi_external(&self, o: OracleOptions, what: &str, host: &Host<M::Place>, entry: &AnsiEntry<M::Place>) -> Done<(i32, usize)> {
         if let Some(e) = &host.external {
             return self.ansi_external_var(o, what, host, e, entry);
@@ -5913,7 +5948,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             for at in 1..=count as u64 {
                 let value = match data {
                     AnsiData::Value(_, v) => v.get(at as usize - 1).cloned().flatten(),
-                    AnsiData::Ref(_) => self.descriptor_value(&host.occurrence(at))?,
+                    AnsiData::Ref(_) => self.descriptor_value(&self.ansi_sent(o, entry.kind, host).occurrence(at))?,
                 };
                 let is_null = match &entry.indicator {
                     Some(AnsiNumber::Value(v)) => v.get(at as usize - 1).is_some_and(|n| *n < 0),

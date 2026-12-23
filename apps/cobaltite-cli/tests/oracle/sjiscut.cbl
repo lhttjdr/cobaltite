@@ -7,15 +7,17 @@
       * what the database stores, in hexadecimal (T0335).
       * - A first byte at the end, X'4182' and X'82A082', is dropped;
       *   X'82' alone becomes NULL.
-      * - X'8220' loses its blank first (PICX=VARCHAR2, Programmer's
-      *   Guide 10.2, 14-25), so that X'82' is dropped then.
+      * - X'8220' keeps its blank, as PICX=CHARF, the default, sends
+      *   it (Programmer's Guide 10.2, 4-23, 14-25; T0352), so that
+      *   both are one U+FFFD; sjispad has PICX=VARCHAR2.
       * - A first byte before a byte which cannot follow it, X'822041',
       *   and a code of no character, X'8241', are U+FFFD.
       * The blocks send the same from PL/SQL. Not with the interpreter
-      * of PL/SQL: Cobaltite refuses a first byte alone, and X'8220',
-      * which is alone without its blank (T0342; sql/nls.rs), and
-      * X'822041', which it reads as U+FFFD (oracle-refused
-      * sjiscut-fffd-interpreter, sjiscut-fffd-block-interpreter).
+      * of PL/SQL: Cobaltite refuses a first byte alone, and one
+      * before the blanks which CHARF sends (T0342, T0352;
+      * sql/nls.rs), and X'822041', which it reads as U+FFFD
+      * (oracle-refused sjiscut-fffd-interpreter,
+      * sjiscut-fffd-block-interpreter).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.

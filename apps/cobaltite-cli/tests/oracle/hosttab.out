@@ -8,16 +8,16 @@ FETCH         1 ONE
 FETCH         2 TWO       
 FETCH         3 THREE     
 SQLCODE        0
-COPY ONE        ONE        THREE              5
+COPY ONE        ONE        THREE             10
 SQLCODE        0
-CHAR ALPHA      ALPHA      CHARLIE            7
+CHAR ALPHA      ALPHA      CHARLIE           10
 SQLCODE        0
 NUM1        1
 NUM2       11
 NUM3        3
 NUM        33
 SQLCODE        0
-SEMI        5
+SEMI       10
 SQLCODE        0
 INTO       42
 NEXT       43

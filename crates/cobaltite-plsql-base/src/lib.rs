@@ -22,6 +22,13 @@ pub enum BindKind {
     /// A VARCHAR2, which the database converts where it wants another type.
     #[default]
     Text,
+    /// A CHAR of this many bytes, with its trailing blanks: a `PIC X` host variable with
+    /// PICX=CHARF, the default, and one of `EXEC SQL VAR ... IS CHARF` (or CHAR, which is CHARF
+    /// then), which Pro*COBOL sends as CHARF (96), a fixed-length text which keeps its trailing
+    /// blanks on input (Pro*COBOL Programmer's Guide 10.2, 4-23, 14-25; Table 4-2 on 4-3). The
+    /// database compares it blank-padded with a CHAR (SQL Language Reference 23, "Blank-Padded and
+    /// Nonpadded Comparison Semantics"), and a block of PL/SQL has it as a CHAR of that size.
+    Char(u32),
     /// A NUMBER, of a numeric host variable.
     Number,
     /// A DATE, of a host variable of `EXEC SQL VAR ... IS DATE` (Pro*COBOL Programmer's Guide

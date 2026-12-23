@@ -1,0 +1,9 @@
+SQLCODE        0
+DATABASE JA16SJIS
+SQLCODE        0
+STORED 1 4182    
+SQLCODE        0
+FETCHED 41822020
+--- refused
+the first byte of a JA16SJIS character without its
+Oracle Free 23.26 drops

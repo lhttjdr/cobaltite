@@ -708,7 +708,8 @@ fn tables_and_scalars_in_values_of_pro_cobol() {
     let (out, result, d) = outcome_for("other-sql = { sqlcode = 0 }", &source(&format!("{fill} SQL{{{insert}}}. DISPLAY SQLCODE.")), true);
     assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
     let pair = |a: &str, b: &str| (a.to_string(), Some(b.to_string()));
-    assert_eq!(d.statements()[0].values, [pair(":NAMES(1)", "AA"), pair(":N", "7")]);
+    // An element of a host table goes with its trailing blanks, as a scalar does (PICX=CHARF, 14-25; T0352).
+    assert_eq!(d.statements()[0].values, [pair(":NAMES(1)", "AA "), pair(":N", "7")]);
     // FOR cannot go beyond the one element.
     let more = format!("{fill} MOVE 2 TO I. SQL{{FOR :I {insert}}}.");
     assert_eq!(outcome_for("other-sql = { sqlcode = 0 }", &source(&more), true).1.unwrap_err(), format!("there are 2 rows, but a table only has 1: FOR :I {insert}"));
@@ -1223,7 +1224,8 @@ fn blocks_of_pl_sql() {
     let toml = answer("EXECUTE BEGIN SELECT NAME INTO :NAME FROM CUST ...", "with = { N = 7 }\nsqlcode = 0\n[sql.sets]\nNAME = 'ABC'\nN = 8");
     let (shown, d) = run(&toml, block);
     assert_eq!(shown, ("ABC  +0008+0000000000\n".to_string(), Ok(0)));
-    assert_eq!(d.statements()[0].values, [(":NAME".to_string(), Some("x".to_string())), (":N".to_string(), Some("7".to_string()))]);
+    // NAME PIC X(5) goes with its trailing blanks: PICX=CHARF, the default (4-23, 14-25).
+    assert_eq!(d.statements()[0].values, [(":NAME".to_string(), Some("x    ".to_string())), (":N".to_string(), Some("7".to_string()))]);
     let local = "SQL{EXECUTE DECLARE V NUMBER; BEGIN SELECT PRICE INTO V FROM CUST; END;}. DISPLAY SQLCODE.";
     assert_eq!(run("other-sql = { sqlcode = -6550 }", local).0, ("-0000006550\n".to_string(), Ok(0)));
     // A host table goes to the block whole, which is executed once (G 6-11); a table which a
@@ -1556,11 +1558,12 @@ fn host_tables_in_blocks_by_the_interpreter() {
         (out, result)
     };
     // CHARF (PIC X) is CHAR(2000) of the database, and a value which OCI bound keeps the length
-    // it has: LENGTH(:1(3)) of "c" is 1.
+    // it has: an element goes with its trailing blanks (PICX=CHARF, 14-25), so LENGTH(:1(3)) of
+    // "c  " is 3 (T0352).
     let block = "MOVE 'a' TO NAMES(1) MOVE 'b' TO NAMES(2) MOVE 'c' TO NAMES(3).
         SQL{EXECUTE BEGIN :NAMES(2) := :NAMES(1); :N := LENGTH(:NAMES(3)); END;}.
         DISPLAY NAMES(1) NAMES(2) NAMES(3) N.";
-    assert_eq!(run("", block), ("a  a  c  +0001\n".to_string(), Ok(0)));
+    assert_eq!(run("", block), ("a  a  c  +0003\n".to_string(), Ok(0)));
     // A number table is a table of NUMBER.
     let numbers = "MOVE 1 TO NUMS(1) MOVE 2 TO NUMS(2) MOVE 3 TO NUMS(3).
         SQL{EXECUTE BEGIN :NUMS(2) := :NUMS(1) + 5; :N := :NUMS(2) * 2; END;}.
@@ -2144,7 +2147,8 @@ fn returning_of_pro_cobol() {
     let insert = "MOVE 'x' TO NAME MOVE 1 TO PRICE. SQL{INSERT INTO CUST (NAME) VALUES (:NAME) RETURNING NAME, PRICE INTO :NAME, :PRICE:I}. DISPLAY NAME PRICE I SQLCODE SQLERRD(3).";
     let (shown, d) = run(&answer("INSERT INTO CUST ... RETURNING ...", "rows = [['ABC', -12.50]]"), insert);
     assert_eq!(shown, ("ABC  -00012.50+0000+0000000000+0000000001\n".to_string(), Ok(0)));
-    assert_eq!(d.statements()[0].values, [(":NAME".to_string(), Some("x".to_string()))]);
+    // NAME PIC X(5) goes with its trailing blanks: PICX=CHARF, the default (4-23, 14-25).
+    assert_eq!(d.statements()[0].values, [(":NAME".to_string(), Some("x    ".to_string()))]);
     let (shown, _) = run(&answer("INSERT INTO CUST ... RETURNING ...", "rows = [['ABC', { null = true }]]"), insert);
     assert_eq!(shown, ("ABC  +00001.00-0001+0000000000+0000000001\n".to_string(), Ok(0)));
 
@@ -2464,13 +2468,16 @@ fn open_with_scalars_of_pro_cobol() {
     };
     let of_two = answer("SELECT NAME FROM CUST WHERE A = :Q AND B = :NAME", "with = { 'Q(1)' = 'AA', 'NAME' = 'ZZ' }\nrows = [['B']]");
     let pair = |a: &str, b: &str| (a.to_string(), Some(b.to_string()));
+    // With PICX=CHARF, the default, a PIC X goes with its trailing blanks (4-23, 14-25): Q PIC X(80),
+    // and an element of a host table, NAMES PIC X(3) (T0352).
+    let zz = format!("{:<80}", "ZZ");
     // Tables and a scalar: the first element of the table.
     let (shown, values) = run(&of_two, 0, two, "OPEN C2 USING :NAMES, :Q");
     assert_eq!(shown, ("B    \n".to_string(), Ok(0)));
-    assert_eq!(values, [pair(":Q(1)", "AA"), pair(":NAME", "ZZ")]);
+    assert_eq!(values, [pair(":Q(1)", "AA "), pair(":NAME", &zz)]);
     let (shown, values) = run(&of_two, 1, two, "FOR :N OPEN C2 USING :NAMES, :Q");
     assert_eq!(shown, ("B    \n".to_string(), Ok(0)));
-    assert_eq!(values, [pair(":Q(1)", "AA"), pair(":NAME", "ZZ"), pair(":N", "1")]);
+    assert_eq!(values, [pair(":Q(1)", "AA "), pair(":NAME", &zz), pair(":N", "1")]);
     let ((_, result), _) = run(&of_two, 2, two, "FOR :N OPEN C2 USING :NAMES, :Q");
     assert_eq!(result.unwrap_err(), "there are 2 rows, but a table only has 1: FOR :N OPEN C2 USING :NAMES, :Q");
     // No table: FOR can only be 1.
@@ -2478,7 +2485,7 @@ fn open_with_scalars_of_pro_cobol() {
     for open in ["FOR :N OPEN C1 USING :Q", "FOR :N OPEN C1"] {
         let (shown, values) = run(&of_one, 1, one, open);
         assert_eq!(shown, ("C    \n".to_string(), Ok(0)), "{open}");
-        assert!(values.contains(&pair(":Q", "ZZ")) && values.contains(&pair(":N", "1")), "{open}: {values:?}");
+        assert!(values.contains(&pair(":Q", &zz)) && values.contains(&pair(":N", "1")), "{open}: {values:?}");
         let ((_, result), _) = run(&of_one, 3, one, open);
         assert_eq!(result.unwrap_err(), format!("there are 3 rows, but a table only has 1: {open}"));
     }
@@ -6344,13 +6351,145 @@ fn static_text_not_converted_to_nls_lang_guid_e8eed541_guid_302cbdbc_guid_50be1b
     assert_eq!(run(value, &format!("MOVE X'82A0' TO NAME. SQL{{{bound}}}. DISPLAY 'SENT'.")), sent());
 }
 
+/// PICX (Pro*COBOL Programmer's Guide 10.2, 4-23, 14-25): with CHARF, the default, a `PIC X` host
+/// variable is sent with its trailing blanks, one of only blanks too; with VARCHAR2 without them, so
+/// that one of only blanks is empty, which Oracle takes as NULL. Through a database a CHARF is a
+/// CHAR of the size of the item (`BindKind::Char`, T0352).
+#[test]
+fn picx_charf_keeps_trailing_blanks_14_25() {
+    let sent = |options: Option<OracleOptions>, procedure: &str| {
+        let (_, result, d) = outcome_with("other-sql = { sqlcode = 0 }", &source(procedure), options);
+        assert_eq!(result, Ok(0), "{procedure}");
+        d.statements()[0].values.clone()
+    };
+    let charf = Some(OracleOptions::default());
+    let varchar2 = Some(OracleOptions { picx: cobaltite_rules::oracle::Picx::Varchar2, ..Default::default() });
+    let one = |v: &str| vec![(":NAME".to_string(), Some(v.to_string()))];
+    let update = "MOVE 'AB' TO NAME. SQL{UPDATE T SET A = :NAME}.";
+    assert_eq!(sent(charf, update), one("AB   "));
+    assert_eq!(sent(varchar2, update), one("AB"));
+    let blank = "MOVE SPACES TO NAME. SQL{UPDATE T SET A = :NAME}.";
+    assert_eq!(sent(charf, blank), one("     "));
+    assert_eq!(sent(varchar2, blank), one(""));
+}
+
+/// PICX (Pro*COBOL Programmer's Guide 10.2, 14-25) is for every `PIC X`: the elements of a host
+/// table go with their trailing blanks with CHARF, the default, and without them with VARCHAR2,
+/// as a scalar does (T0352).
+#[test]
+fn picx_charf_keeps_the_blanks_of_table_elements_14_25() {
+    let sent = |options: Option<OracleOptions>| {
+        let insert = "MOVE 'a' TO NAMES(1) MOVE 'bb' TO NAMES(2) MOVE 'ccc' TO NAMES(3). SQL{INSERT INTO T VALUES (:NAMES)}.";
+        let (_, result, d) = outcome_with("other-sql = { sqlcode = 0, row-count = 3 }", &source(insert), options);
+        assert_eq!(result, Ok(0));
+        d.statements()[0].values.iter().map(|(_, v)| v.clone().unwrap_or_default()).collect::<Vec<_>>()
+    };
+    let varchar2 = Some(OracleOptions { picx: cobaltite_rules::oracle::Picx::Varchar2, ..Default::default() });
+    assert_eq!(sent(Some(OracleOptions::default())), ["a  ", "bb ", "ccc"]);
+    assert_eq!(sent(varchar2), ["a", "bb", "ccc"]);
+}
+
+/// The same in a block of PL/SQL with the interpreter of PL/SQL, which keeps the length which was
+/// bound in a table of CHAR, as OCI does (Pro*COBOL Programmer's Guide 10.2, 6-11, Table 6-1, 14-25;
+/// tests/oracle `hosttab`, T0352).
+#[test]
+fn picx_charf_keeps_the_blanks_of_table_elements_in_blocks_14_25() {
+    let varchar2 = Some(OracleOptions { picx: cobaltite_rules::oracle::Picx::Varchar2, ..Default::default() });
+    const INTERPRETER: &str = "[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n";
+    let block = "MOVE 'c' TO NAMES(3). SQL{EXECUTE BEGIN :N := LENGTH(:NAMES(3)); END;}. DISPLAY N.";
+    let (out, result, _) = outcome_with(INTERPRETER, &source(block), Some(OracleOptions::default()));
+    assert_eq!((out.as_str(), result), ("+0003\n", Ok(0)));
+    let (out, result, _) = outcome_with(INTERPRETER, &source(block), varchar2);
+    assert_eq!((out.as_str(), result), ("+0001\n", Ok(0)));
+}
+
+/// The texts of the external datatypes VARCHAR2 (1), LONG (8) and CHARF (96) in an ANSI descriptor
+/// (TYPE, Pro*COBOL Programmer's Guide 10.2, 10-3, 10-12) and in the SQLDA of Method 4 (BNDDVTYP,
+/// 11-6, Table 11-2 on 11-12): VARCHAR2 strips the trailing blanks, LONG and CHARF keep them
+/// (4-23), whatever PICX says; through a database CHARF is a CHAR (T0352).
+#[test]
+fn descriptor_texts_1_8_96_and_their_blanks_4_23() {
+    let ansi_data = "01 DYN-STATEMENT PIC X(40) VALUE \"DELETE FROM T WHERE A = :A\".
+        01 TYP PIC S9(9) COMP. 01 LEN PIC S9(9) COMP VALUE 5. 01 DAT PIC X(5).";
+    let program = |data: &str, procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let executed = |d: &Described| {
+        let s = d.statements().iter().find(|s| s.text.starts_with("EXECUTE")).expect("an EXECUTE");
+        s.values.iter().map(|(_, v)| v.clone().unwrap_or_default()).collect::<Vec<_>>()
+    };
+    let ansi = |picx: &str, code: i32| {
+        let given = vec!["DYNAMIC=ANSI".to_string(), format!("PICX={picx}")];
+        let options = OracleOptions::of(&[&given]).unwrap();
+        let procedure = format!(
+            "MOVE 'AB' TO DAT. MOVE {code} TO TYP. SQL{{ALLOCATE DESCRIPTOR 'in'}}. SQL{{PREPARE s FROM :DYN-STATEMENT}}.
+            SQL{{SET DESCRIPTOR 'in' COUNT = 1}}. SQL{{SET DESCRIPTOR 'in' VALUE 1 TYPE = :TYP, LENGTH = :LEN, DATA = :DAT}}.
+            SQL{{EXECUTE s USING DESCRIPTOR 'in'}}. SQL{{DEALLOCATE DESCRIPTOR 'in'}}."
+        );
+        let (out, result, d) = outcome_with("other-sql = { sqlcode = 0 }", &program(ansi_data, &procedure), Some(options));
+        assert_eq!(result, Ok(0), "{out}");
+        executed(&d)
+    };
+    for picx in ["CHARF", "VARCHAR2"] {
+        assert_eq!(ansi(picx, 1), ["AB"], "{picx}");
+        assert_eq!(ansi(picx, 8), ["AB   "], "{picx}");
+        assert_eq!(ansi(picx, 96), ["AB   "], "{picx}");
+    }
+    let sqlda_data = r#"
+01 BNDDSC.
+   05 SQLDNUM PIC S9(9) COMP.
+   05 SQLDFND PIC S9(9) COMP.
+   05 BNDDVAR OCCURS 1 TIMES.
+      10 BNDDV PIC S9(9) COMP.
+      10 BNDDFMT PIC S9(9) COMP.
+      10 BNDDVLN PIC S9(9) COMP.
+      10 BNDDFMTL PIC S9(4) COMP.
+      10 BNDDVTYP PIC S9(4) COMP.
+      10 BNDDI PIC S9(9) COMP.
+      10 BNDDH-VNAME PIC S9(9) COMP.
+      10 BNDDH-MAX-VNAMEL PIC S9(4) COMP.
+      10 BNDDH-CUR-VNAMEL PIC S9(4) COMP.
+      10 BNDDI-VNAME PIC S9(9) COMP.
+      10 BNDDI-MAX-VNAMEL PIC S9(4) COMP.
+      10 BNDDI-CUR-VNAMEL PIC S9(4) COMP.
+      10 BNDDFCLP PIC S9(9) COMP.
+      10 BNDDFCRCP PIC S9(9) COMP.
+01 BND-DV PIC X(5).
+01 BND-DH-VNAME PIC X(10).
+01 DYN-STATEMENT PIC X(80) VALUE "DELETE FROM T WHERE A = :A".
+"#;
+    let sqlda = |picx: &str, code: i32| {
+        let given = vec![format!("PICX={picx}")];
+        let options = OracleOptions::of(&[&given]).unwrap();
+        let procedure = format!(
+            "MOVE 1 TO SQLDNUM IN BNDDSC. MOVE 10 TO BNDDH-MAX-VNAMEL(1).
+            CALL \"SQLADR\" USING BND-DV BNDDV(1). CALL \"SQLADR\" USING BND-DH-VNAME BNDDH-VNAME(1).
+            SQL{{PREPARE S1 FROM :DYN-STATEMENT}}. SQL{{DESCRIBE BIND VARIABLES FOR S1 INTO BNDDSC}}.
+            MOVE {code} TO BNDDVTYP(1). MOVE 'AB' TO BND-DV. MOVE 5 TO BNDDVLN(1).
+            SQL{{EXECUTE S1 USING DESCRIPTOR BNDDSC}}."
+        );
+        let (out, result, d) = outcome_with("other-sql = { sqlcode = 0 }", &program(sqlda_data, &procedure), Some(options));
+        assert_eq!(result, Ok(0), "{out}");
+        executed(&d)
+    };
+    for picx in ["CHARF", "VARCHAR2"] {
+        assert_eq!(sqlda(picx, 1), ["AB"], "{picx}");
+        assert_eq!(sqlda(picx, 8), ["AB   "], "{picx}");
+        assert_eq!(sqlda(picx, 96), ["AB   "], "{picx}");
+    }
+}
+
 /// Pro*COBOL takes the blanks at the end away from what it sends as VARCHAR2, a `PIC X` with
 /// PICX=VARCHAR2 (Pro*COBOL Programmer's Guide 10.2, 4-23, 14-25), from its bytes, before the
 /// database converts them; CHARF keeps them (4-23). So a first byte of JA16SJIS before the blanks
 /// of a `PIC X` is at the end of what is sent, where Oracle drops it (measured through OCI, tests/oracle
 /// `sjiscut`, T0335): X'82A082' in PIC X(5) is あ (T0342). Alone it is refused, as a database in the
-/// character set of NLS_LANG keeps it (GUID-372A5104); before the blanks which CHARF keeps it is
-/// refused too, as it is not known here whether they go.
+/// character set of NLS_LANG keeps it (GUID-372A5104). Before the blanks which CHARF sends, of a
+/// `PIC X` with PICX=CHARF, the default, too (T0352), it is refused: Oracle makes it one U+FFFD with
+/// the first blank at a database in AL32UTF8 (tests/oracle `sjiscut`, X'8220' stored as X'EFBFBD'),
+/// but a database in the character set of NLS_LANG keeps the bytes, which the characters read here
+/// do not tell.
 #[test]
 fn blanks_go_before_the_characters_are_read_14_25() {
     let japanese = "environment = { NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }\n";
@@ -6360,13 +6499,18 @@ fn blanks_go_before_the_characters_are_read_14_25() {
         format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{declarations}\nPROCEDURE DIVISION.\n{procedure}\n")
     };
     let sent = |name: &str, bytes: &str| format!("MOVE X'{bytes}' TO {name}. SQL{{DELETE FROM T WHERE A = :{name}}}. DISPLAY 'SENT'.");
-    // PIC X: X'82A0822020' goes as X'82A082', whose X'82' at the end Oracle drops.
-    assert_eq!(shift_jis(|| outcome_for(&delete("NAME", "\u{3042}"), &source(&sent("NAME", "82A082")), true)).0, "SENT\n");
-    assert_eq!(shift_jis(|| outcome_for(&delete("NAME", "A"), &source(&sent("NAME", "4182")), true)).0, "SENT\n");
+    let varchar2 = Some(OracleOptions { picx: cobaltite_rules::oracle::Picx::Varchar2, ..Default::default() });
+    // PIC X with PICX=VARCHAR2: X'82A0822020' goes as X'82A082', whose X'82' at the end Oracle drops.
+    assert_eq!(shift_jis(|| outcome_with(&delete("NAME", "\u{3042}"), &source(&sent("NAME", "82A082")), varchar2)).0, "SENT\n");
+    assert_eq!(shift_jis(|| outcome_with(&delete("NAME", "A"), &source(&sent("NAME", "4182")), varchar2)).0, "SENT\n");
     // X'8220202020' goes as X'82' alone.
-    let (_, result, _) = shift_jis(|| outcome_for(&delete("NAME", ""), &source(&sent("NAME", "82")), true));
+    let (_, result, _) = shift_jis(|| outcome_with(&delete("NAME", ""), &source(&sent("NAME", "82")), varchar2));
     let error = result.unwrap_err();
     assert!(error.contains("NAME has a text which is not of JA16SJIS, the character set of NLS_LANG: the byte X'82' is a first byte of a character alone"), "{error}");
+    // With PICX=CHARF, the default, the blanks go (T0352).
+    let (_, result, _) = shift_jis(|| outcome_for(&delete("NAME", "\u{3042}"), &source(&sent("NAME", "82A082")), true));
+    let error = result.unwrap_err();
+    assert!(error.contains("NAME has a text which is not of JA16SJIS, the character set of NLS_LANG: the bytes X'822020' are a first byte of a character before blanks at the end"), "{error}");
     // VARCHAR2 of EXEC SQL VAR strips them as PICX=VARCHAR2 does; CHARF sends them.
     let decl = "01 VV PIC X(5). EXEC SQL VAR VV IS VARCHAR2 END-EXEC.
         01 VC PIC X(5). EXEC SQL VAR VC IS CHARF END-EXEC.";
