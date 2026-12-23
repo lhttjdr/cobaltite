@@ -510,6 +510,7 @@ Pro*COBOL は `VARCHAR=YES` のときだけ、レベル 49 の二つの項目か
   - SQLSTM には Pro\*COBOL がそのテキストに持つバイトが入り、インタープリタ、コンパイル済みプログラム、Java で同じです（T0300）。ソースまたは動的 SQL のホスト変数のバイトで、NLS_LANG の文字セットのもの（12.2, 4-33；GUID-50BE1BB8）を文字の前で切ります。STMLEN はバイト数です。
   - エンコーディングで二つのコードを持つ文字はソースのコードを保ちます（GUID-372A5104）：Shift_JIS の ≒ が X'8790' なら X'8790' のまま返り、JA16SJIS のコード X'81E0' にはなりません。
   - そのバイトが分からないとき（テキスト中に一つの文字の二つのコードがある場合、またはファイルから読んでいないテキスト）は拒否しますが、そのような文字が返すバイト（STMLEN）の中にある場合だけです。その前のバイトは返します。準備済みの文は EXECUTE と OPEN までコードを保ちます。
+  - 次も拒否します：記述に NLS_LANG がなく、テキストに ASCII 以外の文字がある場合と、NLS_LANG の文字セットにない文字（NLS_LANG を設定しないときは US7ASCII）。静的なテキストでこれに当たるのは、名前が ASCII でないホスト変数がある場合だけです：名前は Pro\*COBOL が持つテキストにはありますが、データベースへ送るテキストにはありません（T0301）。テスト：`statement_bytes_with_a_host_name_not_in_nls_lang_8_16_8_22`（Java でも実行）。
   - テスト：`sqlgls_gives_the_codes_of_the_source_8_16`（cobaltite-interp tests/sql/cases.rs、Java でも実行）、tests/compile/sql-oracle-sqlgls-sjis.cbl（cobaltite-cli、コンパイルしても `run` と同じ）。
 
 `CALL "SQLROWIDGET" USING context rowid` は、その実行時コンテキストで最後に挿入、更新、選択された行の ROWID を汎用 ROWID `rowid` に入れます（G 10.2, 4-27）。インタープリタ、コンパイル済みプログラム、Java のいずれでも動きます：
@@ -970,7 +971,10 @@ MODE=ORACLE と ANSI13 では、状態は SQLCA にあり、SQLCA は SQL 文の
 ORACA=YES では、各文の後に ORACA が埋められます（8-17 から 8-21）。このとき ORACA は文の有効範囲に `EXEC SQL INCLUDE ORACA` によってなければならず（14-24）、なければプログラムは拒否されます。ORACA=YES と NO は下のほかのオプションと同じように指定でき、ソースの `EXEC ORACLE OPTION` にも書けます。その場合はそこからファイルの終わりまで有効です（14-6）。
 
 - ORASTXTF は文のテキストをいつ保存するかを決めます：0 は保存しない、1 は SQLERROR のとき、2 は SQLERROR か SQLWARNING のとき、3 は常に（8-19）。マニュアルに説明のないほかの値ではプログラムは止まります。
-- テキストは `CALL "SQLGLS"` が返すものと同じで、ORASTXTL がその長さ、ORASTXTC が先頭 70 文字です。
+- ORASTXTC には `CALL "SQLGLS"` が返すバイトが最大 70 入り、ORASTXTL はテキスト全体のバイト数です（19, 8.4.5.8, 8-22：「At most, the first 70 characters of text are saved」、入る先は Figure 8-3 の PIC X(70)）。
+  - したがって、エンコーディングで二つのコードを持つ文字はソースのコードを保ち、テキストは文字の前で切られます。インタープリタ、コンパイル済みプログラム、Java で同じです（T0315）。
+  - そのバイトが分からないとき、または NLS_LANG の文字セットにない文字があるときは、SQLGLS のように拒否せず、フィールドが不明になります：文は実行され、それを読むプログラムが止まります。そのような文字が 70 バイトより後にあるときは ORASTXTL だけが不明です。
+  - テスト：`orastxtc_holds_the_bytes_which_sqlgls_gives_8_22` と `statement_bytes_with_a_host_name_not_in_nls_lang_8_16_8_22`（cobaltite-interp tests/sql/cases.rs、Java でも実行）、tests/compile/sql-oracle-orastxtc-sjis.cbl（cobaltite-cli、コンパイルしても `run` と同じ）。
 - CONNECT、FETCH、COMMIT、ROLLBACK は Pro\*COBOL が解析するので、テキストは保存されません（8-20）。EXECUTE IMMEDIATE、PREPARE、EXECUTE、OPEN と、そのほか Oracle に送られる文は保存します。方法 2 と 3 のサンプルは、EXECUTE や OPEN が失敗した後に準備した文のテキストを表示します（9-11 から 9-17）。CLOSE、DESCRIBE などについては Oracle が解析するかどうかをマニュアルが述べていないので、その後のテキストのフィールドは不明になります。
 - ORASFNMC はソースファイルの名前（フォルダーなし）、ORASFNML はその長さ、ORASLNR は `EXEC SQL` が始まる行です（マニュアルでは「at (or near)」、8-20）。
 - カーソル・キャッシュの統計（ORAHOC、ORAMOC、ORACOC、ORANOR、ORANPR、ORANEX）は SQLLIB がデータベースとしたことの結果で、ここにはデータベースがありません。それを設定する COMMIT や ROLLBACK の後（8-20）、これらは不明になります。
