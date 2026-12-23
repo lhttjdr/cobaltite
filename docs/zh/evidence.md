@@ -2794,3 +2794,24 @@ Pro\*COBOL 不会把 SQL 文本从源代码的编码转换过去：Oracle 的页
 - Microsoft CP932 to Unicode table 2.01，1998-04-15（unicode.org `Public/MAPPINGS/VENDORS/MICSFT/WINDOWS/CP932.TXT`，`reference/unicode/vendors/CP932.TXT`）：0x5C 是 U+005C，0x7E 是 U+007E，0x817C 是 U+FF0D；U+00A5、U+203E 和 U+2212 不在任何一行。
 - Java 运行时原本就只有其解码器的代码（`Cobol.codesOf`，供 `bytesIn` 和类库的名字使用），所以拒绝这三个字符，而 cobaltite-core 的 `encode_with` 写出 X'5C'、X'7E' 和 X'817C'（T0311 发现）。修改的是 core；现在 Rust 和 Java 的字节一致。
 - 未采用：unicode.org 已废弃的 JIS X 0208 Shift_JIS 表（`OBSOLETE/EASTASIA/JIS/SHIFTJIS.TXT`），它把 X'5C' 读成 ¥（JIS X 0201 罗马字）。Cobaltite 按 WHATWG 标准（即 CP932 的映射）解码 Shift_JIS，只在它所用的解码器能回到该字符时才写出代码。
+
+<a id="mf-backspace-replace-mode"></a>
+
+## Micro Focus：ACCEPT 字段替换模式下的 Backspace（T0309，2026-12-23）
+
+在 Micro Focus（Adis）中，替换（覆盖）模式下的 Backspace 把光标后退一个字符，并在那里放入从恢复缓冲区弹出的字符：被覆盖的字符回来，最后被覆盖的最先回来。它既不是 `ACCEPT` 开始时字段在该位置的值，也不是提示字符。缓冲区为空，或该字符在字段中无效时，放入空格，数字字段中放入零。这是默认行为；ADISCTRL 设置 "Auto-restore during backspace in replacement editing mode" 的选项 2 改为空格。
+
+- **Backspace Character。** "Moves the cursor to the unprotected character position logically preceding the current one, pushes the character there into the retype buffer and replaces it with one popped from the restore buffer. When in insert mode, removal is achieved by moving the remaining characters in the field along one position and popping a character from the overflow buffer to occupy the gap at the end." 以及 "In either case, if the relevant buffer is empty or the next character is not valid for the field, a space or zero (according to type of field) is used."（Server Express 4.0 SP2，"Configuring Your Keyboard"，Standard Adis Key Functions，`uikeyc.htm`；Visual COBOL 11.0 和 8.0 的日文版 BKCICIADISS043 的 機能 14：文字のバックスペース 相同：「その文字を再入力用のバッファーにプッシュし、復元用のバッファーから取得した文字に置き換えます」。）
+- **还有什么会填入恢复缓冲区。** Delete Character "Pushes the character currently under the cursor into the restore buffer"（数字字段除外）；Clear to End of Field 和 Clear Field 压入它们清除的字符；Clear Screen 清空恢复缓冲区和重新输入缓冲区（同一页）。插入把字符挤出末尾时，该字符进入溢出缓冲区（Insert Single Character，同一页）。
+- **设置。** "Auto-restore during backspace in replacement editing mode. Specify the action of the Backspace key in free-format fields, when in replacement editing mode"：1 "Auto-restore is enabled. Previously overtyped characters are restored, as characters are deleted. This is the default."；2 "Auto-restore is disabled. Deleted characters are replaced by spaces."（Server Express 4.0 SP2，"Configuring Enhanced ACCEPT and DISPLAY"，`uiadcf.htm`；Object COBOL 4.1 的 `uiadcf.htm` 相同；日文为 Visual COBOL 11.0 和 8.0 的 BKCICIADCFS023 中的 置換編集モードでのバックスペース中の自動復元。）
+- **数字。** PIC 9(5) 中为 00000：输入 1、2、4 得到 12400，再按 Backspace 得到 12000（Server Express 4.0 SP2，"Adis"，`uiadis.htm`）。
+- **没有说明的。** 只有该设置说明覆盖输入会把旧字符压入恢复缓冲区；缓冲区能容纳多少字符；移到另一个字段时是否清空（只提到 Clear Screen）。Retype Character "Pops a character from the restore buffer"，而 Backspace 压入的是重新输入缓冲区；Visual COBOL 11.0 的措辞相同（復元用のバッファー），因此仍不明确。
+- **其他厂商，仅作参考。**
+  - RM/COBOL 12 User's Guide，p. 213（字段编辑键）和 p. 382（TERM-INPUT，BACKSPACE）：破坏性退格，描述中不区分替换模式和插入模式；删除光标左边的字符，其余字符左移，在右端放入提示字符（没有 PROMPT 时为空格）。
+  - 日立 COBOL2002 使用の手引 手引編（3021-3-602-50），12.2.2 キーの機能，p. 256：BackSpace 「現在カーソルが位置づけられているカラムの入力を取り消し，カーソルが左に 1 カラム移動します」，没有说明该处留下什么；3021-3-602-30 和 -40 的列表相同。
+  - GnuCOBOL：在 [tools/screens](../../tools/screens/README.md) 中用 cobc 3.2 实测，见 [compatibility.md](compatibility.md#gnucobol-的屏幕)；这里没有重新实测。
+- **搜索无结果。**
+  - `reference/micro-focus/**`（所有版本，英文和日文）中搜索 "replacement mode"、"replace mode"、"overtype"、"insert mode"、"auto-restore"、"restore buffer"、"retype buffer"、置換編集、自動復元、復元バッファ、再入力バッファ：只有上述页面；这里的 Visual COBOL 10.0 和 11.0 英文页面不包括 Adis 各书；Net Express 3.0 和 3.1 的 `fhdfed.htm` 以及 Server Express 5.0 的 `rhsqst13.htm`、`rhsqus03.htm` 讲的是编辑器和 SQL 工具。
+  - Visual COBOL 11.0 日文版的 BKCICIADCFS023 原本不在 `reference/` 中；从 https://www.amc.rocketsoftware.co.jp/manuals/VC110/Eclipse/BKCICIADCFS023.html 获取（200，与 8.0 的副本字节相同）。
+  - `reference/` 中的 ACUCOBOL-GT 8.1.3 Reference Manual、九个富士通 PDF 和其他日立 PDF：没有 Backspace。
+- **对 Cobaltite 的意义。** `run` 在 `--dialect MF` 下放回 `ACCEPT` 开始时字段在该位置的字符。只要只输入字符又退回，这与恢复缓冲区相同；在 Delete、Clear to End of Field 或 Clear Field 之后（Adis 弹出它们清除的字符）、在用光标键移到的位置覆盖输入之后（Adis 按输入顺序弹出），以及插入模式下（Delete 和 Backspace 用溢出缓冲区填补末尾）则不同。

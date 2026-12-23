@@ -1221,6 +1221,12 @@ Micro Focus での、ポインタを含む `INITIALIZE`：
 - `AT` の位置が画面の外にあると、画面は 1 行上にスクロールします。グループのうち画面を超える行は失われます（BKCICIADISS021）。
 - 項目は画面上でバイト数と同じ桁数を占め（EUC などの DBCS エンコーディングで、記憶域と表示のサイズが異なる文字を除く）、2 進項目は格納されたバイトのまま表示されます（`9(4) COMP` は 2 桁）。数字を先に `USAGE DISPLAY` に変換するのは ANSI の `DISPLAY` だけです（BKCICIADISS008、009）。
 
+置換モードの Backspace が "Adis" の本と一致するのは、文字を入力して取り消すだけの間です。Adis は復元バッファーから取り出した文字を戻し、このバッファーには上書き入力、Delete、Clear to End of Field、Clear Field が文字を入れます。バッファーが空ならスペース、数値ならゼロです。`run` は `ACCEPT` の開始時にフィールドのその位置にあった文字を戻します。
+
+- 出典：Standard Adis Key Functions（Server Express 4.0 SP2 の `uikeyc`）と、ADISCTRL のオプション "Auto-restore during backspace in replacement editing mode"。デフォルトでは "previously overtyped characters" を復元し、オプション 2 ではスペースになります（Visual COBOL 11.0 の BKCICIADCFS023）。
+- `run` と違うところ：Delete やクリアの後、カーソルキーで移動した位置で上書きした後、挿入モード（Adis は挿入で押し出された文字のオーバーフロー バッファーから末尾を埋めます）。
+- 検索の記録：[evidence.md](evidence.md#mf-backspace-replace-mode)。
+
 次のものはまだ実装していません：`ACCEPT` の中の `SIZE`；`TIME-OUT`；`CONTROL` の項目の中の `PROTECT`、`GRID`、`LEFTLINE`、`OVERLINE`、`TAB`、`ECHO`；`SCREEN SECTION` の中の `OCCURS` と `GLOBAL`；`USING` または `FROM` を伴う `SECURE`；`SEPARATE` でない符号付きの数値；文の中で画面項目の後に置かれたオプション；入れ子プログラムを囲むプログラムの画面。
 
 ACUCOBOL-GT のウィンドウ構文（Micro Focus では指令 `PREPROCESS"window1"` があるときに使えます。Visual COBOL 11.0 の書籍 "ACUCOBOL-GT window syntax"、BKUIUIWNSY、および Server Express 4.0 SP2 の uiwnsy）は解析されます：`DISPLAY WINDOW`、`DISPLAY LINE`、`DISPLAY BOX` とその任意の順の指定、`CLOSE WINDOW`、`ACCEPT` の `BEFORE TIME`（BKUIUIWNSY01IMG から 03IMG、BKUIUIWNSYS003F001 から F003）。この指令は BOX、BOXED、CENTERED、POP-UP、SCROLL、SHADOW、WINDOW、WRAP を予約し、`ENDP` の前に COLOR をプリプロセッサに渡すと COLOR も予約します（BKUIUIWNSYS002、004）。プリプロセッサへの指令のうち COLOR と NOERRQ は受け付け、AUTOCLOSE は拒否します。この構文は Micro Focus だけのものなので、ほかの方言の `FLAG` は `DISPLAY WINDOW`、`LINE`、`BOX` を報告します。ページにはアイコンがありません。
