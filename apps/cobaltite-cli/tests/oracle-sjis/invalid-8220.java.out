@@ -1,8 +1,0 @@
-SQLCODE        0
-DATABASE JA16SJIS
-SQLCODE        0
-STORED 1 8220    
-SQLCODE        0
-FETCHED 82202020
---- refused
-TXT has a text which is not of JA16SJIS, the character set of NLS_LANG: the byte X'82' is a first byte of a character alone

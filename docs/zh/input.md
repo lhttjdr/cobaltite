@@ -1082,7 +1082,7 @@ Globalization Support Guide 没有给出日文字符集的对应表，只说 JA1
   - 拒绝：单独一个首字节，Oracle 把它变成 NULL，而 NLS_LANG 字符集的数据库会保留它；以及与空格一起读出的空格之前的首字节，例如保留空格的 `EXEC SQL VAR` 的 CHARF（4-23），因为在那里不知道空格是否会被去掉。
   - 使用 PL/SQL 解释器时，不能后接字节之前的首字节也被拒绝：X'822041' 是 U+FFFD A，Oracle 在 AL32UTF8 的数据库中存为 X'EFBFBD41'（tests/oracle `sjiscut`），而 NLS_LANG 字符集的数据库保留 X'822041'，持有字符的解释器不知道这些字节。测试：tests/oracle-refused 的 `sjiscut-fffd-interpreter` 和 `sjiscut-fffd-block-interpreter`（T0342）。
   - 测试：`a_first_byte_without_its_second_t0335`（sql/nls.rs），`blanks_go_before_the_characters_are_read_14_25`（解释器和 Java），tests/oracle 的 `sjisend` 和 `sjispad`（也用 PL/SQL 解释器）、`sjislead` 和 `sjiscut`（[证据](evidence.md#ja16sjis-first-byte)）。
-- 数据库与 NLS_LANG 都是 JA16SJIS 时，Shift-JIS 各表不一致的编码（X'8160'、X'815F'、X'817C'、X'8191'、X'8192'、X'81CA'）、用户自定义字符 X'F040' 和 X'F9FC'，以及不是字符的字节，无论用 SQL 还是从宿主变量写入，取回时在 `run` 和编译后的程序中都保持原来的字节，与数据库保存的一致（GUID-372A5104）。Java 从查询的 CHAR 和 VARCHAR2 列按原样取得这些字节，由服务器给出（UTL_RAW.CAST_TO_RAW，GUID-E837A246，T0337），但拒绝发送宿主变量中不是字符的字节；经由 RETURNING、块和 LONG 列仍取得字符，在那里文本末尾的首字节尚看不到，服务器为 JDBC 驱动转换成 UTF-8 时会丢掉它（GUID-B53EF51C）。测试：tests/oracle-sjis 的 `round-*`、`invalid-*` 和 `raw-*`，`jdbc_gets_what_the_server_converts_guid_b53ef51c`（[证据](evidence.md#ja16sjis-round-trip)）。
+- 数据库与 NLS_LANG 都是 JA16SJIS 时，Shift-JIS 各表不一致的编码（X'8160'、X'815F'、X'817C'、X'8191'、X'8192'、X'81CA'）、用户自定义字符 X'F040' 和 X'F9FC'，以及不是字符的字节，无论用 SQL 还是从宿主变量写入，取回时在 `run` 和编译后的程序中都保持原来的字节，与数据库保存的一致（GUID-372A5104）。Java 从查询的 CHAR 和 VARCHAR2 列按原样取得这些字节，由服务器给出（UTL_RAW.CAST_TO_RAW，GUID-E837A246，T0337），并在 SQL 语句中把宿主变量的字节作为 RAW 放进 UTL_RAW.CAST_TO_VARCHAR2 发送（T0350）；经由 RETURNING、块和 LONG 列仍取得字符，在那里文本末尾的首字节尚看不到，服务器为 JDBC 驱动转换成 UTF-8 时会丢掉它（GUID-B53EF51C）。测试：tests/oracle-sjis 的 `round-*`、`invalid-*` 和 `raw-*`，`jdbc_gets_what_the_server_converts_guid_b53ef51c`（[证据](evidence.md#ja16sjis-round-trip)）。
 
 #### 会话的语言和地区
 
@@ -1157,7 +1157,7 @@ Cobaltite 像 OCI 为 Pro\*COBOL 所做的那样，以 NLS_LANG 的字符集连�
   - PL/SQL 块得到其宿主变量的字节；使用 PL/SQL 解释器时被拒绝，并指出第一个会改变的宿主变量。
   - CLOB 列是例外：X'8790' 在解释执行和编译执行中以 X'81E0' 返回，因为数据库做了转换，Java 拒绝取回它（实测；Globalization Support Guide 19 “Programming with Unicode” 说 NCLOB 以与 UCS-2 兼容的形式保存）。
   - Java 无法保留这些字节：JDBC 驱动在 JA16SJIS 数据库上会转换它们，并以 UTF-8 给出列（[证据](evidence.md#jdbc-bytes)）。因此在那里 Java 按字符发送和取得文本（有无 orai18n.jar 都一样），并拒绝会与 `run` 不同的情况（T0323）：
-    - 宿主变量或宿主表中的 X'8790' 和 X'ED40'，它们会被存为 X'81E0' 和 X'FA5C'；
+    - PL/SQL 块或 CALL 的宿主变量或宿主表中的 X'8790' 和 X'ED40'，它们会被存为 X'81E0' 和 X'FA5C'；在 SQL 语句中它们作为 RAW 放进 UTL_RAW.CAST_TO_VARCHAR2 发送（最多 2000 字节），与 `run` 一样保存（T0350，bind-8790，table-8790）；
     - 来自 CHAR 数据的列、RETURNING、错误消息中 SQLERRMC 或 MSG-TEXT 存入的部分以及列名中的 ≒ 和 纊 这类有两个码位的字符。
   - 在 Java 中，宿主变量中的 X'81E0' 和 X'FA5C' 与 `run` 一样存入；保存 U+2252 的 CLOB 或 NVARCHAR2 以 Oracle 给出的唯一码位 X'81E0' 取回，与 `run` 相同（held-8790）。tests/oracle-sjis 的每个程序在 Java 中与 `run` 相同或被拒绝（`<name>.java.out`）。
 

@@ -1,4 +1,0 @@
-SQLCODE        0
-DATABASE JA16SJIS
---- refused
-not supported: the bytes X'8790' in TXT, which JA16SJIS reads as U+2252, which Cobaltite sends, and which the database stores as X'81E0'

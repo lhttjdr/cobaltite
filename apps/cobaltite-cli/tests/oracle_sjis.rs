@@ -9,7 +9,8 @@
 //! Each program `<name>.cbl` does with `run` and compiled what `<name>.out` has: the lines it
 //! displays, and after a line `--- refused` the texts which its message has, if it is refused;
 //! with the options of `<name>.args` if there is one. In Java it does `<name>.java.out` if there
-//! is one, else `<name>.out`, or it is in `JAVA_NOT_YET` with why.
+//! is one, else `<name>.out`, or it is in `JAVA_NOT_YET` with why; without orai18n.jar it does
+//! `<name>.without-orai18n.out` if there is one.
 //!
 //! - From host variables and host tables, by RETURNING, from SQL (`stored-*`), into a CLOB
 //!   column, in a message (SQLERRMC, SQLGLM) and in the name of a column (ANSI descriptor):
@@ -30,13 +31,19 @@
 //!   bytes which are no character (`invalid-*`), put in by SQL (UTL_RAW) and from a host
 //!   variable: `run` and compiled keep the bytes of each, as the database does. Java gets the
 //!   CHAR and VARCHAR2 columns of queries from the server as their bytes (UTL_RAW.CAST_TO_RAW,
-//!   `jdbc_gets_the_stored_bytes_from_the_server_only_guid_e837a246`, T0337), and refuses to
-//!   send bytes which are no character from a host variable (`invalid-*.java.out`).
+//!   `jdbc_gets_the_stored_bytes_from_the_server_only_guid_e837a246`, T0337), and sends the bytes
+//!   of a host variable as a RAW in UTL_RAW.CAST_TO_VARCHAR2 (T0350): the same as `run`, also for
+//!   rows of a host table beside a row of X'8790' (`table-82a0`). Refused in Java: a RAW has at
+//!   most 2000 bytes (`long-8790`, `table-long`), and CALL, whose parameters may give values
+//!   back, gets characters (`call-8790`); a character which converts to itself goes in CALL and in
+//!   blocks (`call-82a0`).
 //! - The wrap of the query for those bytes (T0337): DUMP pieces above 2000 bytes (`raw-long`),
 //!   FOR UPDATE OF with CURRENT OF, CHAR, two columns of one name and `SELECT *` (`raw-cursor`),
 //!   an ANSI descriptor (`raw-dynamic`), FOR UPDATE OF a column not selected and comments in the
 //!   text (`raw-forupdate`); refused in Java: FOR UPDATE of a join (`raw-forupdate.java.out`) and
 //!   functions of a WITH (`raw-withfunction`).
+//! - Two connections (`second-logon`): refused in Java without orai18n.jar, as the JDBC driver
+//!   then fails a second logon in the same JVM at a database in JA16SJIS (ORA-17056, T0350).
 //!
 //! The database is that of COBALTITE_ORACLE_JA16SJIS, such as `//localhost:1522/FREEPDB1`, with
 //! the user COBALTITE and the password COBALTITE, as `COBALTITE_ORACLE_CHARSET=JA16SJIS
@@ -59,7 +66,7 @@ const PROGRAMS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/oracle-sjis")
 const NLS_LANG: &str = "JAPANESE_JAPAN.JA16SJIS";
 
 /// How many programs `tests/oracle-sjis` has.
-const PROGRAM_COUNT: usize = 39;
+const PROGRAM_COUNT: usize = 45;
 
 /// The programs which Java does not do yet, with why. None: the conversion of the server to
 /// UTF-8, which the thin driver gets (Database Globalization Support Guide 19, Table 7-6,
@@ -113,7 +120,7 @@ fn args(name: &str) -> Vec<String> {
 /// character goes back to (X'8790', X'ED40'), and a character of more than one code in a column,
 /// a message (SQLERRMC, SQLGLM) or the name of a column (`CobolSql.charactersOfTheDatabase`). So
 /// each program does what `run` does or is refused (`<name>.java.out`), with orai18n.jar and
-/// without it alike, as no oracle.sql.CHAR of JA16SJIS is made (docs/java.md, "A database
+/// without it alike (but `second-logon`), as no oracle.sql.CHAR of JA16SJIS is made (docs/java.md, "A database
 /// through JDBC").
 
 /// The program `name` translated to Java and compiled by javac into `folder`: the class with main.
@@ -222,8 +229,11 @@ fn two_codes_of_one_character_in_ja16sjis() {
             let line = |t: &str| t.lines().nth(first).unwrap_or("(nothing)").to_string();
             wrong.push(format!("{name}: Java sends the database otherwise than ODPI-C, first in line {}:\n  ODPI-C {}\n  JDBC   {}", first + 1, line(&sent), line(&sent_by_java)));
         }
+        // Without orai18n.jar the driver fails a second logon in the JVM at a database in JA16SJIS (ORA-17056), which Java
+        // refuses: `<name>.without-orai18n.out` (`second-logon`, T0350).
+        let without_expected = if Path::new(PROGRAMS).join(format!("{name}.without-orai18n.out")).exists() { expected(name, "without-orai18n.out") } else { in_java };
         let without = java(&main, &folder, &[ojdbc.clone()], &database, &theirs, &work);
-        wrong.extend(differs(name, "in Java without orai18n.jar", &without, &in_java));
+        wrong.extend(differs(name, "in Java without orai18n.jar", &without, &without_expected));
     }
     assert!(wrong.is_empty(), "{} of {} runs differ from what they should do:\n{}", wrong.len(), 4 * names.len(), wrong.join("\n\n"));
     fs::remove_dir_all(&work).unwrap();

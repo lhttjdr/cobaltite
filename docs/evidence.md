@@ -3018,7 +3018,7 @@ At a database in JA16SJIS with NLS_LANG in JA16SJIS, Oracle keeps every byte, al
 | 82 | 82 | 82 | NULL | not yet |
 
 - The characters which JDBC gets are those of `sql/nls.rs`, which were taken by UTL_I18N: CP932 and JA16SJIS agree on all codes tested but X'8160'.
-- The defect: the server drops a first byte of JA16SJIS at the end of a text when it converts to UTF-8, and gives NULL for one alone. Java cannot see it in the value it gets, so `invalid-4182` and `invalid-82` are in `JAVA_NOT_YET` of tests/oracle_sjis.rs until a way is decided (T0328).
+- The defect: the server drops a first byte of JA16SJIS at the end of a text when it converts to UTF-8, and gives NULL for one alone, which Java cannot see in the value it gets; the column Java above is as T0328 found it. Queries now get the stored bytes from the server (T0337) and texts of host variables go as RAWs in `UTL_RAW.CAST_TO_VARCHAR2` (T0350), so `invalid-*` are the same in Java as in `run`, and `JAVA_NOT_YET` of tests/oracle_sjis.rs is empty. Still as characters: RETURNING, what a block gives back, LONG columns and cursor variables ([java.md](java.md)).
 - Tests: `two_codes_of_one_character_in_ja16sjis` and `jdbc_gets_what_the_server_converts_guid_b53ef51c` (apps/cobaltite-cli tests/oracle_sjis.rs).
 
 <a id="hitachi-call-constants"></a>

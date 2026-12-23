@@ -733,3 +733,148 @@ fn description_parameters_of_a_program_with_many_items() {
     let (out, result, _) = ran(&[model_with(&source, None)], false, Some(&toml));
     assert_eq!((out.as_str(), result), ("07000\n", Ok(0)));
 }
+
+/// The probe of [`raw_route_scanner_rows_and_refusals_t0350`]: it calls `CobolDatabase.bound`, `asBytes`, `bytesSent` and
+/// `withoutOrai18n` of the runtime, and writes what they give, characters other than ASCII as `\uXXXX`.
+const RAW_ROUTE_PROBE: &str = r#"import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+public class RawRoute {
+    static String esc(String s) {
+        StringBuilder out = new StringBuilder();
+        for (char c : s.toCharArray()) {
+            if (c == '\n') {
+                out.append("\\n");
+            } else if (c < 0x80) {
+                out.append(c);
+            } else {
+                out.append(String.format("\\u%04X", (int) c));
+            }
+        }
+        return out.toString();
+    }
+
+    static void marks(String text, int... raw) {
+        CobolDescription.Pair<String, List<String>> b = CobolDatabase.bound(text);
+        boolean[] bytes = new boolean[b.second.size()];
+        for (int r : raw) {
+            bytes[r - 1] = true;
+        }
+        System.out.println(esc(b.second + " " + CobolDatabase.asBytes(b.first, bytes)));
+    }
+
+    static CobolDatabase.Bind text(String value, byte... sent) {
+        CobolDatabase.Bind b = new CobolDatabase.Bind(value, "Text");
+        b.sent = sent.length == 0 ? null : sent;
+        return b;
+    }
+
+    static void rows(String what, String set, CobolDatabase.Bind... column) {
+        List<List<CobolDatabase.Bind>> rows = new ArrayList<>();
+        for (CobolDatabase.Bind b : column) {
+            rows.add(List.of(b));
+        }
+        try {
+            boolean[] out = CobolDatabase.bytesSent(rows, set);
+            StringBuilder s = new StringBuilder(what + ": " + Arrays.toString(out));
+            for (List<CobolDatabase.Bind> row : rows) {
+                if (out[0]) {
+                    byte[] raw = CobolDatabase.rawBytes(row.get(0), set, 1);
+                    s.append(' ');
+                    if (raw == null) {
+                        s.append("NULL");
+                    } else {
+                        for (byte x : raw) {
+                            s.append(String.format("%02X", x & 0xFF));
+                        }
+                    }
+                }
+            }
+            System.out.println(esc(s.toString()));
+        } catch (CobolDatabase.Failed f) {
+            System.out.println(esc(what + ": " + f.getMessage()));
+        }
+    }
+
+    public static void main(String[] a) {
+        marks("INSERT INTO T VALUES (:A, ':B', 'it''s', :C)", 1, 2);
+        marks("SELECT X FROM T WHERE K = :A -- :B\n AND L = :C", 2);
+        marks("DELETE FROM T WHERE K = :A /* :B */", 2);
+        marks("UPDATE T SET X = :A /* it's :B */ WHERE Y = :C", 1);
+        StringBuilder ten = new StringBuilder("INSERT INTO T VALUES (");
+        for (int i = 1; i <= 10; i++) {
+            ten.append(i == 1 ? "" : ", ").append(":A").append(i);
+        }
+        ten.append(')');
+        marks(ten.toString(), 1);
+        marks(ten.toString(), 10);
+        CobolDatabase.Bind b8790 = text("\u2252", (byte) 0x87, (byte) 0x90);
+        rows("no route", null, b8790);
+        rows("unknown bytes", "JA16SJIS", b8790, text("\u3042"), text("AB"), text(null));
+        rows("one long", "JA16SJIS", text("\u3042".repeat(1001), new byte[2002]));
+        rows("long beside", "JA16SJIS", b8790, text("\u3042".repeat(1001)));
+        rows("replaced", "JA16SJIS", b8790, text("\uD55C"));
+        rows("not in the set", "JA16SJIS", b8790, text("\u00EA"));
+        rows("no text", "JA16SJIS", b8790, new CobolDatabase.Bind("1", "Number"));
+        System.out.println(CobolDatabase.withoutOrai18n("ORA-17056", false));
+        System.out.println(CobolDatabase.withoutOrai18n("ORA-17056", true));
+    }
+}
+"#;
+
+/// T0350 review: the scanner by which `CobolDatabase.asBytes` wraps the marks `:n` of host variables which go as RAWs in
+/// UTL_RAW.CAST_TO_VARCHAR2 at a database in JA16SJIS reads quotes as `bound` does (`quoteEnd`), so both see the same marks:
+/// a doubled quote, a mark in a quote, `--` and `/* */` comments (in which `bound`, as `database::bound`, sees host variables
+/// too), a quote in a comment, `:10` beside `:1`. `bytesSent`: no RAWs where the driver keeps the bytes; a text without known
+/// bytes beside a row of X'8790' goes as its characters in JA16SJIS (X'82A0'; 한, which it has not, as X'8148', as
+/// Oracle Free 23.26.4 stores it, `encode_sjis` of nls.rs), ASCII as it is, NULL as NULL; refused beside
+/// it: more than the 2000 bytes of a RAW, a character which goes to no code (ê, `TO_GARBLED_SJIS`), no text. The refusal of
+/// ORA-17056 says a second logon only after one which worked.
+#[test]
+fn raw_route_scanner_rows_and_refusals_t0350() {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("raw-route-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("RawRoute.java"), RAW_ROUTE_PROBE).unwrap();
+    javac(&folder, &["RawRoute.java".to_string()], Some(runtime()));
+    let separator = if cfg!(windows) { ";" } else { ":" };
+    let out = Command::new("java").arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("RawRoute").output().unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
+    let raw = |n: usize| format!("UTL_RAW.CAST_TO_VARCHAR2(:{n})");
+    let names: Vec<String> = (1..=10).map(|i| format!("A{i}")).collect();
+    let ten = |wrapped: usize| {
+        let marks: Vec<String> = (1..=10).map(|i| if i == wrapped { raw(i) } else { format!(":{i}") }).collect();
+        format!("[{}] INSERT INTO T VALUES ({})", names.join(", "), marks.join(", "))
+    };
+    let refused = |what: &str, why: &str| {
+        format!(
+            "{what}: not supported in Java: the text of the bind variable 1, which goes as a RAW in UTL_RAW.CAST_TO_VARCHAR2 at a database in the \
+             character set of NLS_LANG whose bytes the JDBC driver converts, as the text of another row of it does, but {why} (T0350)"
+        )
+    };
+    let expected = [
+        format!("[A, C] INSERT INTO T VALUES ({}, ':B', 'it''s', {})", raw(1), raw(2)),
+        format!("[A, B, C] SELECT X FROM T WHERE K = :1 -- {}\\n AND L = :3", raw(2)),
+        format!("[A, B] DELETE FROM T WHERE K = :1 /* {} */", raw(2)),
+        format!("[A] UPDATE T SET X = {} /* it's :B */ WHERE Y = :C", raw(1)),
+        ten(1),
+        ten(10),
+        "no route: [false]".to_string(),
+        "unknown bytes: [true] 8790 82A0 4142 NULL".to_string(),
+        "one long: [false]".to_string(),
+        refused("long beside", "has 2002 bytes, more than the 2000 of a RAW"),
+        "replaced: [true] 8790 8148".to_string(),
+        refused("not in the set", "has a character which JA16SJIS does not have (\\u00EA)"),
+        refused("no text", "is no text but of the kind Number"),
+        "not supported in Java without orai18n.jar: a connection to a database whose character set the Oracle JDBC driver takes only with \
+         orai18n.jar (ORA-17056); it is the first logon of this JVM: put orai18n.jar of the version of ojdbc11 on the class path"
+            .to_string(),
+        "not supported in Java without orai18n.jar: a connection to a database whose character set the Oracle JDBC driver takes only with \
+         orai18n.jar (ORA-17056); a logon of this JVM worked before it, and ojdbc11 fails a second logon in the same JVM without orai18n.jar \
+         at a database in JA16SJIS, such as for AT a database: put orai18n.jar of the version of ojdbc11 on the class path"
+            .to_string(),
+    ];
+    assert_eq!(shown.lines().collect::<Vec<_>>(), expected.iter().map(String::as_str).collect::<Vec<_>>());
+    let _ = std::fs::remove_dir_all(&folder);
+}

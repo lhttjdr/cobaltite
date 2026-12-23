@@ -3000,7 +3000,7 @@ NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO の草案、Ente
 | 82 | 82 | 82 | NULL | 未対応 |
 
 - JDBC が受け取る文字は、`sql/nls.rs` が UTL_I18N で取ったものと同じです。試したコードのうち CP932 と JA16SJIS が違うのは X'8160' だけです。
-- 欠陥：サーバーは UTF-8 に変換するとき、テキスト末尾の JA16SJIS の第 1 バイトを落とし、それだけなら NULL にします。Java は受け取った値からそれが分からないので、方法が決まるまで `invalid-4182` と `invalid-82` は tests/oracle_sjis.rs の `JAVA_NOT_YET` にあります（T0328）。
+- 欠陥：サーバーは UTF-8 に変換するとき、テキスト末尾の JA16SJIS の第 1 バイトを落とし、それだけなら NULL にします。Java は受け取った値からそれが分かりません。上の表の Java の列は T0328 のときのものです。いまは問合せがサーバーから格納されたバイトを受け取り（T0337）、ホスト変数のテキストは `UTL_RAW.CAST_TO_VARCHAR2` の中の RAW として送ります（T0350）。そのため `invalid-*` は Java でも `run` と同じで、tests/oracle_sjis.rs の `JAVA_NOT_YET` は空です。まだ文字として受け取るもの：RETURNING、ブロックが返す値、LONG の列、カーソル変数（[java.md](java.md)）。
 - テスト：`two_codes_of_one_character_in_ja16sjis` と `jdbc_gets_what_the_server_converts_guid_b53ef51c`（apps/cobaltite-cli tests/oracle_sjis.rs）。
 
 <a id="hitachi-call-constants"></a>

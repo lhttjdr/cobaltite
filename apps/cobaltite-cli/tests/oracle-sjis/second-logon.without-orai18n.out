@@ -1,0 +1,3 @@
+SQLCODE        0
+--- refused
+not supported in Java without orai18n.jar: a connection to a database whose character set the Oracle JDBC driver takes only with orai18n.jar (ORA-17056
