@@ -112,11 +112,17 @@ devices = []
 call-conventions = []
 alphabets = ["NATIVE", "STANDARD-1", "STANDARD-2"]
 
+[calls]
+# NULL is no figurative constant of COBOL 85, which has ZERO, SPACE, HIGH-VALUE, LOW-VALUE,
+# QUOTE and ALL literal (IV-10).
+null-arguments = "refused"
+
 [evidence]
 storage = "open"
 names = "open"
 types = "open"
 calls = "open"
+"calls.null-arguments" = "manual"
 move = "open"
 compare = "open"
 run = "open"

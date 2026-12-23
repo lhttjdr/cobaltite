@@ -249,8 +249,13 @@ fn address_of_parameters() {
     check_groups_by("ptr-pass-along-ibm", &[group("I")], &[], Dialect::Ibm);
     let omitted = heading("T", "WORKING-STORAGE SECTION.\n01 R PIC X(4) VALUE 'ABCD'.", "", "CALL 'S' USING OMITTED CALL 'S' USING R STOP RUN.\nEND PROGRAM T.");
     let tells = heading("S", "LINKAGE SECTION.\n01 K PIC X(4).", " USING K", "IF ADDRESS OF K = NULL DISPLAY 'NONE' ELSE DISPLAY K END-IF GOBACK.\nEND PROGRAM S.");
-    let errors = translated_together(&[omitted, tells], Dialect::GnuCobol).map(|_| ()).unwrap_err();
+    let errors = translated_together(&[omitted, tells.clone()], Dialect::GnuCobol).map(|_| ()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("CALL with OMITTED")), "{errors:?}");
+    // NULL, which cobc passes as a null address as well (`null_as_an_argument_of_call` of the
+    // interpreter), the same.
+    let null = heading("T", "WORKING-STORAGE SECTION.\n01 R PIC X(4) VALUE 'ABCD'.", "", "CALL 'S' USING NULL STOP RUN.\nEND PROGRAM T.");
+    let errors = translated_together(&[null, tells], Dialect::GnuCobol).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("CALL with OMITTED or NULL, which pass a null address")), "{errors:?}");
 }
 
 /// A pointer to WORKING-STORAGE of another program, which CANCEL makes new, and to its

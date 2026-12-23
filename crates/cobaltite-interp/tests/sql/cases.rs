@@ -57,7 +57,13 @@ fn model_with(source: &str, oracle: Option<OracleOptions>) -> cobaltite_semantic
     let results = PARSER.with(|p| p.parse_string(source));
     assert!(results.valid, "{:?}\n{source}", results.errors);
     // DISPLAY shows numbers so that they can be read.
-    let dialect = if MICRO_FOCUS.with(|m| m.get()) { cobaltite_semantics::Dialect::MicroFocus } else { Default::default() };
+    let dialect = if MICRO_FOCUS.with(|m| m.get()) {
+        cobaltite_semantics::Dialect::MicroFocus
+    } else if GNUCOBOL.with(|g| g.get()) {
+        cobaltite_semantics::Dialect::GnuCobol
+    } else {
+        Default::default()
+    };
     let mut rules = (*cobaltite_semantics::Rules::of(dialect)).clone();
     rules.run.shown = Some(cobaltite_rules::Shown::Readable);
     if NO_BYTE_ORDER.with(|n| n.get()) {
@@ -89,6 +95,8 @@ thread_local! {
     static OPEN_ESQL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     /// The rules are those of Micro Focus, so that its directives are read.
     static MICRO_FOCUS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// The rules are those of GnuCOBOL.
+    static GNUCOBOL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     /// The rules do not tell the order of the bytes of the machine (run.byte-order).
     static NO_BYTE_ORDER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
@@ -4134,8 +4142,8 @@ fn sqlerrmc_and_sqlglm_in_bytes_of_nls_lang() {
 
 /// Pro*COBOL: CALL "SQLROWIDGET" USING context rowid puts into an allocated universal ROWID the
 /// ROWID of the last row inserted, updated or selected in the runtime context (G 10.2, 4-27), which
-/// `rowid` of the answer of that statement gives. NULL for the default context is not taken, as
-/// NULL as an argument of CALL is not.
+/// `rowid` of the answer of that statement gives. The default context is in
+/// `sqlrowidget_in_the_default_context_of_pro_cobol`.
 #[test]
 fn sqlrowidget_of_pro_cobol() {
     let program = |procedure: &str| {
@@ -4189,9 +4197,91 @@ fn sqlrowidget_of_pro_cobol() {
     assert!(not_allocated.contains("with a universal ROWID which is not allocated"), "{not_allocated}");
     let freed = run(plain, "SQL{ALLOCATE :MY-ROWID}. SQL{CONTEXT ALLOCATE :CTX}. SQL{CONTEXT FREE :CTX}. CALL \"SQLROWIDGET\" USING CTX MY-ROWID.").1.unwrap_err();
     assert!(freed.contains("with a runtime context which is not allocated"), "{freed}");
-    // NULL, for the default context, is not taken yet, nor a pointer.
+    // Not a pointer.
     let pointer = run(plain, "SQL{ALLOCATE :MY-ROWID}. CALL \"SQLROWIDGET\" USING PTR MY-ROWID.").1.unwrap_err();
     assert!(pointer.contains("with other than an item of SQL-CONTEXT for the runtime context"), "{pointer}");
+}
+
+/// Pro*COBOL: CALL "SQLROWIDGET" in the default runtime context. "To use the default context, pass
+/// the figurative constant NULL as the first parameter", and "If your compiler does not allow using
+/// the figurative constant NULL in a CALL statement" BY VALUE an item of S9(9) COMP VALUE 0 (G 10.2,
+/// 4-27; 26ai, 4.8.1). GnuCOBOL takes NULL as a null address (cobc 3.2, measured). Micro Focus and
+/// IBM allow no NULL there (HRLHLHPDF804; Enterprise COBOL 6.4 Language Reference, CALL statement),
+/// so their programs pass 0 BY VALUE, or OMITTED, which passes the null address that NULL stands
+/// for: "equivalent to passing a null address" (HRLHLHPDF804), and for IBM the program which is
+/// called finds the address of the parameter NULL ("Testing for OMITTED arguments", Enterprise COBOL
+/// 6.4 Programming Guide, p. 567). An item of SQL-CONTEXT which holds 0 BY REFERENCE is no context
+/// which is allocated (E-15), and the guide passes nothing but 0 BY VALUE.
+#[test]
+fn sqlrowidget_in_the_default_context_of_pro_cobol() {
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC.");
+        let decl = "01 MY-ROWID SQL-ROWID. 01 CTX SQL-CONTEXT. 01 K PIC 9(4) VALUE 1.
+            01 NULL-CONTEXT PIC S9(9) COMP VALUE ZERO. 01 ONE PIC S9(9) COMP VALUE 1.";
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{decl}\nPROCEDURE DIVISION.\n{procedure}")
+    };
+    let micro_focus = |f: &dyn Fn() -> (String, Result<i32, String>)| {
+        MICRO_FOCUS.with(|m| m.set(true));
+        let out = f();
+        MICRO_FOCUS.with(|m| m.set(false));
+        out
+    };
+    let run = |toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_for(toml, &program(procedure), true);
+        (out, result)
+    };
+    let toml = "other-sql = { sqlcode = 0 }
+        [[sql]]
+        statement = \"INSERT INTO T VALUES (:K)\"
+        sqlcode = 0
+        rowid = \"AAAR3sAAEAAAACXAAA\"
+        [[sql]]
+        statement = \"UPDATE T SET K = 2 WHERE ROWID = :MY-ROWID\"
+        with = { 'MY-ROWID' = \"AAAR3sAAEAAAACXAAA\" }
+        sqlcode = 0\n";
+    let toml = toml.lines().map(str::trim).collect::<Vec<_>>().join("\n");
+    // That of the default context, which those of another one do not change.
+    let procedure = |call: &str| {
+        format!(
+            "SQL{{ALLOCATE :MY-ROWID}}. SQL{{INSERT INTO T VALUES (:K)}}.
+            SQL{{CONTEXT ALLOCATE :CTX}}. SQL{{CONTEXT USE :CTX}}. SQL{{COMMIT}}. SQL{{CONTEXT USE DEFAULT}}.
+            {call}
+            SQL{{UPDATE T SET K = 2 WHERE ROWID = :MY-ROWID}}. DISPLAY 'UPDATED'."
+        )
+    };
+    let by_value = "CALL \"SQLROWIDGET\" USING BY VALUE NULL-CONTEXT BY REFERENCE MY-ROWID.";
+    let updated = ("UPDATED\n".to_string(), Ok(0));
+    assert_eq!(run(&toml, &procedure(by_value)), updated);
+    assert_eq!(micro_focus(&|| run(&toml, &procedure(by_value))), updated);
+    let omitted = "CALL \"SQLROWIDGET\" USING OMITTED MY-ROWID.";
+    assert_eq!(micro_focus(&|| run(&toml, &procedure(omitted))), updated);
+    assert_eq!(run(&toml, &procedure(omitted)), updated);
+    // The form of the guide, with GnuCOBOL, whose handles of Pro*COBOL start null as its pointers.
+    let gnucobol = |f: &dyn Fn() -> (String, Result<i32, String>)| {
+        GNUCOBOL.with(|g| g.set(true));
+        let out = f();
+        GNUCOBOL.with(|g| g.set(false));
+        out
+    };
+    assert_eq!(gnucobol(&|| run(&toml, &procedure("CALL \"SQLROWIDGET\" USING NULL MY-ROWID."))), updated);
+    assert_eq!(gnucobol(&|| run(&toml, &procedure(by_value))), updated);
+    // Only 0 BY VALUE; 0 in an item of SQL-CONTEXT BY REFERENCE is a context which was freed.
+    let one = micro_focus(&|| run(&toml, &procedure("CALL \"SQLROWIDGET\" USING BY VALUE ONE BY REFERENCE MY-ROWID."))).1.unwrap_err();
+    assert!(one.contains("with a runtime context BY VALUE which is not 0"), "{one}");
+    let freed = run(&toml, &procedure("SQL{CONTEXT FREE :CTX}. CALL \"SQLROWIDGET\" USING CTX MY-ROWID.")).1.unwrap_err();
+    assert!(freed.contains("with a runtime context which is not allocated"), "{freed}");
+    // The universal ROWID cannot be OMITTED.
+    let no_rowid = micro_focus(&|| run(&toml, &procedure("CALL \"SQLROWIDGET\" USING OMITTED OMITTED."))).1.unwrap_err();
+    assert!(no_rowid.contains("needs a universal ROWID, not a null address"), "{no_rowid}");
+    // NULL itself is refused where the compiler does not allow it.
+    let with_null = program(&procedure("CALL \"SQLROWIDGET\" USING NULL MY-ROWID."));
+    let ibm = lowered_for(&with_null, true).unwrap_err().join("\n");
+    assert!(ibm.contains("NULL cannot be an argument of CALL: the literal BY CONTENT cannot be NULL"), "{ibm}");
+    MICRO_FOCUS.with(|m| m.set(true));
+    let mf = lowered_for(&with_null, true);
+    MICRO_FOCUS.with(|m| m.set(false));
+    let mf = mf.unwrap_err().join("\n");
+    assert!(mf.contains("NULL cannot be an argument of CALL, as the literals of BY REFERENCE, BY CONTENT and BY VALUE cannot be figurative constants"), "{mf}");
 }
 
 /// Pro*COBOL: a host variable which EXEC SQL VAR makes a ROWID holds the text of the ROWID which

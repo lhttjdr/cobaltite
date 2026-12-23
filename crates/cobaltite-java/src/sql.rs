@@ -99,6 +99,12 @@ impl<'a> Translator<'a> {
     /// A CALL of a routine of SQLLIB: its arguments, as the places of a statement, and for SQLADR
     /// the address of the first one.
     pub(crate) fn sqllib(&mut self, routine: &str, arguments: &'a [cobaltite_ir::Argument]) -> Result<()> {
+        // 0 BY VALUE for the default runtime context (Pro*COBOL Programmer's Guide 10.2, 4-27),
+        // which the interpreter and compiled programs take: `CobolSql.sqllib` is not told how an
+        // argument is passed yet.
+        if routine == "SQLROWIDGET" && arguments.first().is_some_and(|a| matches!(a.passing, cobaltite_ir::Passing::Value(_))) {
+            return self.no("CALL \"SQLROWIDGET\" with the runtime context BY VALUE, 0 for the default one (Pro*COBOL Programmer's Guide 10.2, 4-27)");
+        }
         let given: Vec<&cobaltite_ir::Argument> = arguments.iter().filter(|a| !matches!(a.passing, cobaltite_ir::Passing::Omitted)).collect();
         let places = given.iter().map(|a| PlaceOf { name: &a.place.name, kind: &a.place.kind }).collect();
         let json = serde_json::to_string(&Routine { places }).expect("it is made of what serde writes");

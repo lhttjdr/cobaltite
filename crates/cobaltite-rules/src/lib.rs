@@ -67,6 +67,8 @@ pub struct Rules {
     pub compute_addresses: Option<bool>,
     /// How numeric literals are passed to programs.
     pub numeric_arguments: Option<NumericArguments>,
+    /// What CALL does with the figurative constant NULL as an argument.
+    pub null_arguments: Option<NullArguments>,
     /// What can be moved to what.
     pub moves: Pairs,
     /// What can be compared. The order of the two does not matter.
@@ -364,6 +366,24 @@ pub enum NumericArguments {
     /// Reference, syntax rule 8, of V11.0 to V12.2; the same rule in the COBOL文法書 of V10.2,
     /// p. 262, and V10.5, p. 264).
     Fujitsu,
+}
+
+/// What CALL does with the figurative constant NULL as an argument without BY VALUE
+/// (`calls.null-arguments`). The dialects which have no such rule refuse it by their pages.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NullArguments {
+    /// A null address, as for OMITTED: cobc 3.2 with -std=default, mf, ibm, mvs, gcos, cobol2002,
+    /// cobol2014, bs2000 and rm.
+    NullAddress,
+    /// NULL is no argument: cobc 3.2 -std=cobol85 ("'NULL' is not defined, but is a reserved word
+    /// in another dialect"), and COBOL 85 has no NULL among its figurative constants (ANSI
+    /// X3.23-1985, 4.2.2.2.3, IV-10).
+    Refused,
+    /// A pointer whose value is NULL, passed BY CONTENT as literals are: RM/COBOL allows NULL "in
+    /// the USING phrase of the CALL statement" (Language Reference Manual, second edition, p. 26),
+    /// a literal without a phrase is passed BY CONTENT (p. 282), and a pointer is a 24-byte
+    /// structure whose fields are implementation-dependent (p. 145).
+    PointerByContent,
 }
 
 /// Bytes by a number of digits or characters.

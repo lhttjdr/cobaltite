@@ -44,6 +44,10 @@ compute-addresses = true         # only COMPUTE sets and changes addresses
 # digits at most and no decimal point. 17.1.3 of the ユーザーズガイド: it is passed as 4 bytes in
 # binary.
 numeric-literals = "hitachi"
+# 16.3.2 of the 拡張仕様編, syntax rule 3: a constant BY VALUE is alphanumeric, numeric or ZERO.
+# The CALL statement of the 標準仕様編 (10.8.4) is not in reference/.
+null-arguments = "refused"
 
 [evidence]
 "calls.numeric-literals" = "manual"
+"calls.null-arguments" = "manual"

@@ -4486,10 +4486,10 @@ final class CobolSql {
             throw wrong("CALL \"SQLROWIDGET\": " + what + " is not a handle of SQL-CONTEXT or SQL-ROWID (Pro*COBOL Programmer's Guide 10.2, 4-27)");
         }
 
-        /** `context_in`: the runtime context of CALL "SQLROWIDGET", in an item of SQL-CONTEXT; NULL as an argument of CALL is not supported yet. */
+        /** `context_in`: the runtime context of CALL "SQLROWIDGET", in an item of SQL-CONTEXT passed BY REFERENCE or BY CONTENT (the default one, a null address or 0 BY VALUE, is refused before, in the translation). */
         long sqllibContext(Place p) {
             if (m.kind(p).is != CobolDescription.Kind.Is.NUMBER) {
-                throw wrong("not supported: CALL \"SQLROWIDGET\" with other than an item of SQL-CONTEXT for the runtime context, such as NULL for the default one (Pro*COBOL Programmer's Guide 10.2, 4-27), as NULL as an argument of CALL is not supported yet");
+                throw wrong("not supported: CALL \"SQLROWIDGET\" with other than an item of SQL-CONTEXT for the runtime context, or a null address or 0 BY VALUE for the default one (Pro*COBOL Programmer's Guide 10.2, 4-27)");
             }
             return sqllibHandle(p, "the runtime context");
         }

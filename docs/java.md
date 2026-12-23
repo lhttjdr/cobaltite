@@ -187,6 +187,8 @@ Keys", 3-4 to 3-6; 23, "DML Returning", 4.6):
   ORA-03049, as the driver appends `RETURNING ROWID` where Oracle does not take it); `RETURNING` (cannot be
   combined with auto-generated keys, 23, 4.6.4); a block of PL/SQL, `CALL` and queries (OCI gives none there
   too); host tables (`execute_many`).
+- Not translated yet: the default runtime context, 0 `BY VALUE` or a null address of `OMITTED` or `NULL`
+  ([input.md](input.md#sqlrowidget)), as `CobolSql.sqllib` is not told how an argument is passed.
 
 **LOBs with a database.** A locator of a LOB is a LOB of the database through OCI (`BindKind::Locator`) and
 an `oracle.sql.BLOB`, `CLOB`, `NCLOB` or `BFILE` of the JDBC driver through JDBC; a statement of LOBs calls

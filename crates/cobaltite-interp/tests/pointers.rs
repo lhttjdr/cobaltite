@@ -6,14 +6,18 @@ use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
 use cobaltite_semantics::{Dialect, Rules};
 
 fn lowered(source: &str, dialect: Dialect) -> Result<Vec<cobaltite_ir::Program>, String> {
+    lowered_in(source, dialect, Rules::of(dialect))
+}
+
+/// With these rules, which may be other than those of `dialect`.
+fn lowered_in(source: &str, dialect: Dialect, rules: std::sync::Arc<Rules>) -> Result<Vec<cobaltite_ir::Program>, String> {
     thread_local! {
         static PARSER: CobolParser =
             CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
     }
     let results = PARSER.with(|p| p.parse_string(source));
     assert!(results.valid, "{:?}\n{source}", results.errors);
-    let rules = Rules::of(dialect);
-    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.clone(), ..cobaltite_semantics::Options::of(dialect) });
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules, ..cobaltite_semantics::Options::of(dialect) });
     let lowered = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false });
     lowered.map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>().join("\n"))
 }
@@ -187,6 +191,63 @@ fn address_of_parameters() {
     let main = program("T", "WORKING-STORAGE SECTION.\n01 R PIC X(4) VALUE 'ABCD'.", "", "CALL 'S' USING OMITTED CALL 'S' USING R STOP RUN.\nEND PROGRAM T.");
     let sub = program("S", "LINKAGE SECTION.\n01 K PIC X(4).", " USING K", "IF ADDRESS OF K = NULL DISPLAY 'NONE' ELSE DISPLAY K END-IF GOBACK.\nEND PROGRAM S.");
     check_all(&BOTH, &format!("{main}{sub}"), "NONE\nABCD\n");
+}
+
+/// NULL as an argument of CALL, as in `CALL "SQLROWIDGET" USING NULL rowid` (Pro*COBOL
+/// Programmer's Guide 10.2, 4-27). cobc 3.2 passes a null address for it BY REFERENCE, BY CONTENT
+/// and without either, as for OMITTED (measured with -std=default, mf, ibm, mvs, gcos, cobol2002,
+/// cobol2014, bs2000 and rm), and makes C which does not compile of NULL BY VALUE; with
+/// -std=cobol85 it refuses NULL, which COBOL 85 does not have (ANSI X3.23-1985, 4.2.2.2.3, IV-10):
+/// the rules GC+COBOL85 and ISO1985. IBM allows no NULL there (Enterprise COBOL 6.4 Language
+/// Reference, CALL statement: literal-2 "except ALL literal or NULL/NULLS", literal-3); nor Micro
+/// Focus, whose literal-3, literal-4 and literal-5 "cannot be figurative constants" (HRLHLHPDF804),
+/// NULL being one (HRLHLHCLANU014F004); nor NetCOBOL, whose BY CONTENT takes only nonnumeric
+/// literals (NetCOBOL 12.2 Language Reference, 6.4.6); nor Hitachi, whose BY VALUE takes
+/// alphanumeric and numeric constants and ZERO (COBOL2002 言語 拡張仕様編, 16.3.2). RM/COBOL allows
+/// it (Language Reference Manual, second edition, p. 26), BY CONTENT as a pointer of 24 bytes
+/// whose fields are not told (pp. 145, 282), so it is not supported.
+#[test]
+fn null_as_an_argument_of_call() {
+    let sub = program("S", "LINKAGE SECTION.\n01 K PIC X(4).\n01 L PIC X(4).", " USING K L", "IF ADDRESS OF K = NULL DISPLAY 'NONE ' L ELSE DISPLAY K END-IF GOBACK.\nEND PROGRAM S.");
+    let main = |using: &str| program("T", "WORKING-STORAGE SECTION.\n01 R PIC X(4) VALUE 'ABCD'.", "", &format!("CALL 'S' USING {using} STOP RUN.\nEND PROGRAM T."));
+    for using in ["NULL R", "NULLS R", "BY REFERENCE NULL R", "BY CONTENT NULL BY REFERENCE R"] {
+        check_all(&G, &format!("{}{sub}", main(using)), "NONE ABCD\n");
+    }
+    let cobc = lowered(&format!("{}{sub}", main("BY VALUE NULL BY REFERENCE R")), Dialect::GnuCobol).unwrap_err();
+    assert!(cobc.contains("not supported: NULL BY VALUE as an argument of CALL, as cobc 3.2 makes C of it which does not compile"), "{cobc}");
+    // GC+COBOL85 does not tell all that executing needs (cobaltite-rules tests/files.rs,
+    // other_standards_of_cobc): its rule on NULL, with those of GC for the rest.
+    let of_cobol85 = Rules::load(&["GC".into(), "GC+COBOL85".into()], std::path::Path::new("")).unwrap().null_arguments;
+    assert_eq!(of_cobol85, Some(cobaltite_rules::NullArguments::Refused));
+    let cobol85 = std::sync::Arc::new(Rules { null_arguments: of_cobol85, ..(*Rules::of(Dialect::GnuCobol)).clone() });
+    for using in ["NULL R", "BY CONTENT NULL BY REFERENCE R", "BY VALUE NULL BY REFERENCE R"] {
+        let source = format!("{}{sub}", main(using));
+        let refused = |dialect: Dialect, rules: std::sync::Arc<Rules>, expected: &str| {
+            let text = lowered_in(&source, dialect, rules).unwrap_err();
+            assert!(text.contains(expected), "{dialect:?}: {text}");
+        };
+        let cobol_85 = "NULL cannot be an argument of CALL here: COBOL 85 has no figurative constant NULL (ANSI X3.23-1985, IV-10), and cobc 3.2 -std=cobol85 refuses it";
+        refused(Dialect::GnuCobol, cobol85.clone(), cobol_85);
+        refused(Dialect::Iso1985, Rules::of(Dialect::Iso1985), cobol_85);
+        refused(Dialect::Ibm, Rules::of(Dialect::Ibm), "NULL cannot be an argument of CALL: the literal BY CONTENT cannot be NULL, the one BY VALUE is numeric, ZERO or one character, and BY REFERENCE takes none (Enterprise COBOL 6.4 Language Reference, CALL statement)");
+        refused(Dialect::MicroFocus, Rules::of(Dialect::MicroFocus), "NULL cannot be an argument of CALL, as the literals of BY REFERENCE, BY CONTENT and BY VALUE cannot be figurative constants (HRLHLHPDF804, HRLHLHCLANU014F004)");
+        // These rules do not tell all that executing needs: their syntax and rule on NULL, with
+        // those of GC for the rest.
+        let like = |d: Dialect| {
+            let of = Rules::of(d);
+            std::sync::Arc::new(Rules { syntax: of.syntax.clone(), null_arguments: of.null_arguments, ..(*Rules::of(Dialect::GnuCobol)).clone() })
+        };
+        for fujitsu in [Dialect::Fujitsu, Dialect::Fujitsu64] {
+            refused(Dialect::GnuCobol, like(fujitsu), "NULL cannot be an argument of CALL: BY CONTENT takes only nonnumeric, hexadecimal and national literals, and BY REFERENCE and BY VALUE only identifiers (NetCOBOL 12.2 Language Reference, 6.4.6)");
+        }
+        for hitachi in [Dialect::Hitachi, Dialect::Hitachi64] {
+            refused(Dialect::GnuCobol, like(hitachi), "NULL cannot be an argument of CALL: a constant BY VALUE is alphanumeric, numeric or ZERO (COBOL2002 言語 拡張仕様編, 16.3.2)");
+        }
+        refused(Dialect::GnuCobol, like(Dialect::Rm), "not supported: NULL as an argument of CALL, which RM/COBOL passes BY CONTENT as a pointer (Language Reference Manual, second edition, pp. 26, 282)");
+        // Rules without calls.null-arguments, as those of a file of `--rules` can be.
+        let unknown = std::sync::Arc::new(Rules { null_arguments: None, ..(*Rules::of(Dialect::GnuCobol)).clone() });
+        refused(Dialect::GnuCobol, unknown, "not supported: NULL as an argument of CALL, as these rules have no calls.null-arguments");
+    }
 }
 
 /// What has no address is passed as nothing by cobc.

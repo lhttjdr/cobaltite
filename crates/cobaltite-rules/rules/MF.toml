@@ -98,9 +98,13 @@ constant-logic = "bits"
 # BY CONTENT is an integer of 32 bits, in COMP-X if it is not negative and in COMP if it is; the
 # decimal point is ignored.
 numeric-literals = "micro-focus"
+# HRLHLHPDF804: literal-3, literal-4 and literal-5 of CALL cannot be figurative constants, and NULL
+# is one (HRLHLHCLANU014F004).
+null-arguments = "refused"
 
 [evidence]
 "calls.numeric-literals" = "manual"
+"calls.null-arguments" = "manual"
 "storage.after-variable-table" = "manual"
 "types.constant-logic" = "manual"
 "types.micro-focus" = "manual"

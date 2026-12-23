@@ -659,7 +659,70 @@ impl Lowerer<'_> {
             let place = self.temporary("OMITTED", 0);
             return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Omitted, is_copy: false });
         }
-        self.argument_of(&only(a)?, by, size, s)
+        let node = only(a)?;
+        if crate::pointers::is_null(&node) {
+            return self.null_argument(&node, by);
+        }
+        self.argument_of(&node, by, size, s)
+    }
+
+    /// NULL as an argument of CALL, as in `CALL "SQLROWIDGET" USING NULL rowid` for the default
+    /// runtime context of Pro*COBOL ("pass the figurative constant NULL as the first parameter",
+    /// Programmer's Guide 10.2, 4-27, and 26ai, 4.8.1), which adds "If your compiler does not
+    /// allow using the figurative constant NULL in a CALL statement" BY VALUE an item of S9(9)
+    /// COMP VALUE 0: what is meant is a null address.
+    /// - GnuCOBOL: cobc 3.2, with -std=default, mf, ibm, mvs, gcos, cobol2002, cobol2014, bs2000 and
+    ///   rm (calls.null-arguments = "null-address"), passes a null address
+    ///   for NULL BY REFERENCE, BY CONTENT and without either, as for OMITTED: the program which is
+    ///   called finds ADDRESS OF its parameter NULL. BY VALUE NULL makes C which does not compile
+    ///   ("invalid use of void expression"), except with -std=rm, which these rules do not tell.
+    /// - Micro Focus: "literal-3, literal-4 and literal-5 cannot be figurative constants", the
+    ///   literals of BY REFERENCE, BY CONTENT and BY VALUE (HRLHLHPDF804 of Visual COBOL and
+    ///   Enterprise Developer 4.0 to 11.0; "literal-1, literal-2 and literal-3" in Enterprise
+    ///   Developer 2.1 and Server Express 6.0), and NULL is a figurative constant
+    ///   (HRLHLHCLANU014F004). OMITTED passes a null address there.
+    /// - IBM: the literal BY CONTENT can be "a figurative constant (except ALL literal or
+    ///   NULL/NULLS)", the one BY VALUE only numeric, ZERO or one character, and BY REFERENCE has
+    ///   none (Enterprise COBOL 6.4 Language Reference, CALL statement, pp. 321-322; COBOL for
+    ///   Linux on x86 1.2 the same).
+    /// - Fujitsu: BY REFERENCE and BY VALUE take identifiers, BY CONTENT also "a nonnumeric
+    ///   literal, hexadecimal nonnumeric literal, or national nonnumeric literal" (NetCOBOL 12.2
+    ///   Language Reference, 6.4.6).
+    /// - Hitachi: a constant BY VALUE is alphanumeric, numeric or ZERO (COBOL2002 言語 拡張仕様編
+    ///   of 04-70, 16.3.2, syntax rule 3); the CALL statement of the 標準仕様編 is not here.
+    /// - RM/COBOL: NULL may be used "in the USING phrase of the CALL statement" (Language Reference
+    ///   Manual, second edition, p. 26), BY CONTENT as a literal without a phrase (p. 282), which is
+    ///   a pointer: "a 24-byte structure that includes address, offset, and length fields" which are
+    ///   implementation-dependent (p. 145). What these bytes hold is not told.
+    /// - COBOL 85 has no NULL (ANSI X3.23-1985, 4.2.2.2.3, IV-10), and cobc 3.2 -std=cobol85
+    ///   refuses it: ISO1985 and GC+COBOL85. ISO NULL "may be used only ... as an argument in a
+    ///   program-prototype format CALL statement" (ISO/IEC 1989 CD 1.2 of 2009, 8.4.2.10.2).
+    fn null_argument(&mut self, node: &Rc<Tree>, by: By) -> Result<Argument> {
+        use cobaltite_rules::NullArguments;
+        let page = "for the default runtime context of SQLROWIDGET, the Pro*COBOL Programmer's Guide passes 0 BY VALUE in an item of S9(9) COMP VALUE 0 (10.2, 4-27)";
+        let rules = &self.program.settings.rules;
+        let syntax = rules.syntax.as_deref().unwrap_or_default().split(':').next().unwrap_or_default().to_string();
+        match rules.null_arguments {
+            Some(NullArguments::NullAddress) if by == By::Value => {
+                error(node, format!("not supported: NULL BY VALUE as an argument of CALL, as cobc 3.2 makes C of it which does not compile, except with -std=rm; {page}"))
+            }
+            Some(NullArguments::NullAddress) => {
+                let place = self.temporary("NULL", 0);
+                Ok(Argument { end: self.end_of(&place), place, passing: Passing::Omitted, is_copy: false })
+            }
+            Some(NullArguments::PointerByContent) => error(
+                node,
+                format!("not supported: NULL as an argument of CALL, which RM/COBOL passes BY CONTENT as a pointer (Language Reference Manual, second edition, pp. 26, 282), a 24-byte structure whose fields are implementation-dependent (p. 145), so what the program which is called finds is not told; {page}"),
+            ),
+            Some(NullArguments::Refused) => error(node, match syntax.as_str() {
+                "MF" => format!("NULL cannot be an argument of CALL, as the literals of BY REFERENCE, BY CONTENT and BY VALUE cannot be figurative constants (HRLHLHPDF804, HRLHLHCLANU014F004); OMITTED passes a null address, and {page}"),
+                "IBM" => format!("NULL cannot be an argument of CALL: the literal BY CONTENT cannot be NULL, the one BY VALUE is numeric, ZERO or one character, and BY REFERENCE takes none (Enterprise COBOL 6.4 Language Reference, CALL statement); {page}"),
+                "FUJITSU" => format!("NULL cannot be an argument of CALL: BY CONTENT takes only nonnumeric, hexadecimal and national literals, and BY REFERENCE and BY VALUE only identifiers (NetCOBOL 12.2 Language Reference, 6.4.6); {page}"),
+                "HITACHI" => format!("NULL cannot be an argument of CALL: a constant BY VALUE is alphanumeric, numeric or ZERO (COBOL2002 言語 拡張仕様編, 16.3.2); {page}"),
+                _ => format!("NULL cannot be an argument of CALL here: COBOL 85 has no figurative constant NULL (ANSI X3.23-1985, IV-10), and cobc 3.2 -std=cobol85 refuses it; {page}"),
+            }),
+            None => error(node, format!("not supported: NULL as an argument of CALL, as these rules have no calls.null-arguments; {page}")),
+        }
     }
 
     /// An argument which is not OMITTED: `node` is what is passed.

@@ -343,18 +343,44 @@ fn oracle_put_bytes(ctx: &mut Ctx, arg: (*mut u8, u64, u32), bytes: &[u8], what:
     }
 }
 
+/// The two bits of an argument of [`cbl_oracle_call`] in `passing`, the `i`th at `2 * i`: OMITTED
+/// or NULL, which pass a null address, and BY VALUE. Others are 0.
+pub const ORACLE_OMITTED: u64 = 1;
+pub const ORACLE_BY_VALUE: u64 = 2;
+
+/// How an argument of [`cbl_oracle_call`] is passed, after its two bits.
+#[derive(Clone, Copy, PartialEq)]
+enum OraclePassing {
+    Omitted,
+    Value,
+    Reference,
+}
+
 /// CALL of a routine of the SQLLIB of Pro*COBOL, after [`cbl_is_oracle_call`], as the
 /// interpreter's `call_oracle`:
 /// the arguments of the call are at `ptrs`, with `lens` bytes and the kinds `kinds`, `count` of
-/// them. The program goes on after the call.
+/// them, and how each is passed in two bits of `passing` ([`ORACLE_OMITTED`], [`ORACLE_BY_VALUE`];
+/// those after the 32nd are passed BY REFERENCE or BY CONTENT). The program goes on after the call.
 ///
 /// # Safety
 ///
-/// `ptrs`, `lens` and `kinds` have `count` places each, as the program gives them.
+/// `ptrs`, `lens` and `kinds` have `count` places each, as the program gives them; the place of
+/// an argument which is OMITTED or NULL is null.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_oracle_call(ctx: *mut Ctx, name: *const u8, len: u64, ptrs: *const *mut u8, lens: *const u64, kinds: *const u32, count: u64) {
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn cbl_oracle_call(ctx: *mut Ctx, name: *const u8, len: u64, ptrs: *const *mut u8, lens: *const u64, kinds: *const u32, count: u64, passing: u64) {
     let routine = crate::programs::name_in(&mut *ctx, name, len).to_uppercase();
-    let args: Vec<(*mut u8, u64, u32)> = (0..count as usize).map(|i| (*ptrs.add(i), *lens.add(i), *kinds.add(i))).collect();
+    let how = |i: usize| match passing.checked_shr(2 * i as u32).unwrap_or(0) & 3 {
+        ORACLE_OMITTED => OraclePassing::Omitted,
+        ORACLE_BY_VALUE => OraclePassing::Value,
+        _ => OraclePassing::Reference,
+    };
+    // The runtime context of SQLROWIDGET can be a null address (4-27), which NULL and OMITTED
+    // pass; the other routines take no argument which is OMITTED, as in the interpreter.
+    let all: Vec<(OraclePassing, (*mut u8, u64, u32))> = (0..count as usize).map(|i| (how(i), (*ptrs.add(i), *lens.add(i), *kinds.add(i)))).collect();
+    let kept: Vec<(OraclePassing, (*mut u8, u64, u32))> = all.into_iter().filter(|(how, _)| routine == "SQLROWIDGET" || *how != OraclePassing::Omitted).collect();
+    let passed: Vec<OraclePassing> = kept.iter().map(|(how, _)| *how).collect();
+    let args: Vec<(*mut u8, u64, u32)> = kept.into_iter().map(|(_, a)| a).collect();
     let ctx = &mut *ctx;
     let (message, last) = ctx.described.as_ref().map(|d| (d.sql.last_message.clone(), d.sql.last_statement.clone())).unwrap_or((None, None));
     if let Some(why) = ctx.described.as_ref().and_then(|d| d.sql.unknown.clone()).filter(|_| matches!(routine.as_str(), "SQLGLM" | "SQLGLS")) {
@@ -392,20 +418,32 @@ pub unsafe extern "C" fn cbl_oracle_call(ctx: *mut Ctx, name: *const u8, len: u6
         // for the default one (Pro*COBOL Programmer's Guide 10.2, 4-27).
         "SQLROWIDGET" => {
             oracle_need(ctx, &routine, args.len(), 2);
-            let handle = |ctx: &mut Ctx, (ptr, len, kind): (*mut u8, u64, u32), what: Option<&str>| {
-                let kind = ctx.kind(kind).clone();
-                let data = unsafe { bytes(ptr, len) };
-                let found = match what {
-                    Some(what) => sql::handle_in(&kind, data, what),
-                    None => sql::context_in(&kind, data),
-                };
-                match found {
-                    Ok(h) => h,
-                    Err(text) => ctx.fail(&text),
+            // A null address, or 0 BY VALUE, for the default context: `oracle_context` of the interpreter.
+            let context = match passed[0] {
+                OraclePassing::Omitted => None,
+                how => {
+                    let (ptr, len, kind) = args[0];
+                    let kind = ctx.kind(kind).clone();
+                    let data = unsafe { bytes(ptr, len) };
+                    let found = match how {
+                        OraclePassing::Value => sql::default_context_in(&kind, data).map(|()| None),
+                        _ => sql::context_in(&kind, data).map(Some),
+                    };
+                    match found {
+                        Ok(c) => c,
+                        Err(text) => ctx.fail(&text),
+                    }
                 }
             };
-            let context = handle(ctx, args[0], None);
-            let rowid = handle(ctx, args[1], Some("the universal ROWID"));
+            if passed[1] == OraclePassing::Omitted {
+                ctx.fail("CALL \"SQLROWIDGET\" needs a universal ROWID, not a null address (Pro*COBOL Programmer's Guide 10.2, 4-27)");
+            }
+            let (ptr, len, kind) = args[1];
+            let kind = ctx.kind(kind).clone();
+            let rowid = match sql::handle_in(&kind, unsafe { bytes(ptr, len) }, "the universal ROWID") {
+                Ok(h) => h,
+                Err(text) => ctx.fail(&text),
+            };
             let done = match ctx.described.as_mut() {
                 Some(d) => d.sql.rowid_get(context, rowid),
                 None => Err("CALL \"SQLROWIDGET\" needs a description of the input".to_string()),

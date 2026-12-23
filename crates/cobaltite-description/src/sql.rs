@@ -271,12 +271,27 @@ pub fn handle_in(kind: &Kind, bytes: &[u8], what: &str) -> Result<u64, String> {
     }
 }
 
-/// The runtime context of CALL "SQLROWIDGET", in an item of SQL-CONTEXT. NULL, for the default
-/// context (4-27), is not taken yet, as NULL as an argument of CALL is not.
+/// The runtime context of CALL "SQLROWIDGET", in an item of SQL-CONTEXT which is passed BY
+/// REFERENCE or BY CONTENT. The default context is no item: a null address, which NULL or
+/// OMITTED passes, or 0 BY VALUE (4-27), see [`default_context_in`].
 pub fn context_in(kind: &Kind, bytes: &[u8]) -> Result<u64, String> {
     match kind {
         Kind::Number(_) => handle_in(kind, bytes, "the runtime context"),
-        _ => Err("not supported: CALL \"SQLROWIDGET\" with other than an item of SQL-CONTEXT for the runtime context, such as NULL for the default one (Pro*COBOL Programmer's Guide 10.2, 4-27), as NULL as an argument of CALL is not supported yet".into()),
+        _ => Err("not supported: CALL \"SQLROWIDGET\" with other than an item of SQL-CONTEXT for the runtime context, or a null address or 0 BY VALUE for the default one (Pro*COBOL Programmer's Guide 10.2, 4-27)".into()),
+    }
+}
+
+/// The first argument of CALL "SQLROWIDGET" passed BY VALUE: "If your compiler does not allow
+/// using the figurative constant NULL in a CALL statement, you can declare a variable with
+/// picture S9(9) COMP VALUE 0 and use that with the BY VALUE clause" (Pro*COBOL Programmer's
+/// Guide 10.2, 4-27; the same in 26ai, 4.8.1). That is the default context; the guide gives no
+/// other value, which is refused.
+pub fn default_context_in(kind: &Kind, bytes: &[u8]) -> Result<(), String> {
+    let page = "Pro*COBOL Programmer's Guide 10.2, 4-27";
+    match kind {
+        Kind::Number(_) if statements::integer_of(kind, bytes, "the runtime context")? == 0 => Ok(()),
+        Kind::Number(_) => Err(format!("not supported: CALL \"SQLROWIDGET\" with a runtime context BY VALUE which is not 0: the guide passes only 0 so, for the default context ({page})")),
+        _ => Err(format!("not supported: CALL \"SQLROWIDGET\" with a runtime context BY VALUE which is not a number of value 0: the guide passes only S9(9) COMP VALUE 0 so, for the default context ({page})")),
     }
 }
 
@@ -288,14 +303,18 @@ impl<P> Session<P> {
     }
 
     /// CALL "SQLROWIDGET" USING context rowid: puts into the universal ROWID `rowid` that of the
-    /// last row inserted, updated or selected in the runtime context `context` (0, which is no
-    /// handle, stands for the default one in `last_rowids`). Both "must be declared and allocated
-    /// before the call" (Pro*COBOL Programmer's Guide 10.2, 4-27).
-    pub fn rowid_get(&mut self, context: u64, rowid: u64) -> Result<(), String> {
+    /// last row inserted, updated or selected in the runtime context `context`, or in the default
+    /// one for `None`: "To use the default context, pass the figurative constant NULL as the first
+    /// parameter" (0, which is no handle, stands for it in `last_rowids`). Both "must be declared
+    /// and allocated before the call" (Pro*COBOL Programmer's Guide 10.2, 4-27). An item of
+    /// SQL-CONTEXT which holds 0, as after CONTEXT FREE (E-15), is no context which is allocated,
+    /// not the default one.
+    pub fn rowid_get(&mut self, context: Option<u64>, rowid: u64) -> Result<(), String> {
         let page = "Pro*COBOL Programmer's Guide 10.2, 4-27";
-        if self.handles.get(&context) != Some(&HandleKind::Context) {
+        if context.is_some_and(|c| self.handles.get(&c) != Some(&HandleKind::Context)) {
             return Err(format!("not supported: CALL \"SQLROWIDGET\" with a runtime context which is not allocated: the manual says that it has to be, but not what happens then ({page})"));
         }
+        let context = context.unwrap_or(0);
         if self.handles.get(&rowid) != Some(&HandleKind::Rowid) {
             return Err(format!("not supported: CALL \"SQLROWIDGET\" with a universal ROWID which is not allocated: the manual says that it has to be, but not what happens then ({page})"));
         }

@@ -62,6 +62,9 @@ string-computational = false
 [calls]
 # From "CALL statement": a literal passed BY CONTENT cannot be numeric.
 numeric-literals = "only-by-value"
+# From "CALL statement" (6.4, p. 321): BY CONTENT takes a figurative constant "except ALL literal or
+# NULL/NULLS", BY REFERENCE no literal, BY VALUE a numeric one, ZERO or one character.
+null-arguments = "refused"
 
 # Language Reference 6.4, "Valid and invalid elementary moves" and the tables of
 # "General relation conditions".

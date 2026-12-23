@@ -159,15 +159,26 @@ impl Machine<'_> {
         value.to_integer().ok_or_else(|| Problem::Text(format!("{what} {} is not an integer", a.place.name)))
     }
 
-    /// The handle in an argument of CALL "SQLROWIDGET", see [`sql::handle_in`]; `None` for its
-    /// runtime context, see [`sql::context_in`].
-    fn oracle_handle(&self, a: &Argument, what: Option<&str>) -> Result1<u64> {
+    /// The handle in an argument of CALL "SQLROWIDGET", see [`sql::handle_in`].
+    fn oracle_handle(&self, a: &Argument, what: &str) -> Result1<u64> {
+        let range = self.range(&a.place)?;
+        self.unknown.check(range.clone(), &a.place.name).map_err(Problem::Text)?;
+        sql::handle_in(&a.place.kind, &self.memory[range], what).map_err(Problem::Text)
+    }
+
+    /// The runtime context of CALL "SQLROWIDGET", `None` for the default one: a null address, as
+    /// NULL and OMITTED pass, or 0 BY VALUE (Pro*COBOL Programmer's Guide 10.2, 4-27); else an
+    /// item of SQL-CONTEXT, see [`sql::context_in`].
+    fn oracle_context(&self, a: &Argument) -> Result1<Option<u64>> {
+        if matches!(a.passing, Passing::Omitted) {
+            return Ok(None);
+        }
         let range = self.range(&a.place)?;
         self.unknown.check(range.clone(), &a.place.name).map_err(Problem::Text)?;
         let bytes = &self.memory[range];
-        match what {
-            Some(what) => sql::handle_in(&a.place.kind, bytes, what),
-            None => sql::context_in(&a.place.kind, bytes),
+        match a.passing {
+            Passing::Value(_) => sql::default_context_in(&a.place.kind, bytes).map(|()| None),
+            _ => sql::context_in(&a.place.kind, bytes).map(Some),
         }
         .map_err(Problem::Text)
     }
@@ -204,7 +215,8 @@ impl Machine<'_> {
             _ => return Ok(false),
         };
         self.eib_outside(name, false, arguments)?;
-        let args: Vec<&Argument> = arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted)).collect();
+        // The runtime context of SQLROWIDGET can be a null address (4-27), which NULL and OMITTED pass.
+        let args: Vec<&Argument> = arguments.iter().filter(|a| routine == "SQLROWIDGET" || !matches!(a.passing, Passing::Omitted)).collect();
         if args.len() != count {
             return Err(Problem::Text(format!("CALL \"{routine}\" needs {count} arguments, not {}", args.len())));
         }
@@ -247,8 +259,11 @@ impl Machine<'_> {
             // selected. SQLROWIDGET requires a context or NULL and a ROWID as its arguments"
             // (Pro*COBOL Programmer's Guide 10.2, 4-27).
             "SQLROWIDGET" => {
-                let context = self.oracle_handle(args[0], None)?;
-                let rowid = self.oracle_handle(args[1], Some("the universal ROWID"))?;
+                let context = self.oracle_context(args[0])?;
+                if matches!(args[1].passing, Passing::Omitted) {
+                    return Err(Problem::Text("CALL \"SQLROWIDGET\" needs a universal ROWID, not a null address (Pro*COBOL Programmer's Guide 10.2, 4-27)".into()));
+                }
+                let rowid = self.oracle_handle(args[1], "the universal ROWID")?;
                 self.sql.rowid_get(context, rowid).map_err(Problem::Text)?;
             }
             // "MSG-TEXT ... The field in which to store the error message. (Oracle9i blank-pads
