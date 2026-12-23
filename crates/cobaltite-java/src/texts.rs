@@ -314,6 +314,78 @@ impl Translator<'_> {
         Ok(assigned(&target, &code))
     }
 
+    /// [GC] `run.zoned-moves = "by-characters"`: the statement which refuses a MOVE of a zoned number whose characters
+    /// are not all digits to `to`, before the statement of [`moved`](Self::moved), which moves its value. Only a number
+    /// in an area can have other characters. To a target to which the interpreter does not move it, with the same text
+    /// (`zoned_move_refused` of cobaltite-runtime); where the interpreter moves the characters or makes the sign of the
+    /// source valid, which Java does not, with a text of Java. Binary items get the value, and items of characters the
+    /// characters, as in the interpreter.
+    pub fn zoned_move_guard(&mut self, from: &Operand, to: &Place) -> Result<Option<String>> {
+        let Operand::Item(p) = from else { return Ok(None) };
+        let Some(n) = number_of(p).filter(|n| matches!(n.repr, Repr::Zoned(_))) else { return Ok(None) };
+        if self.ir.rules.zoned_moves != cobaltite_runtime::ZonedMoves::ByCharacters {
+            return Ok(None);
+        }
+        let java = |what: &str| {
+            format!(
+                "not supported in Java: a MOVE of {}, a numeric item of USAGE DISPLAY {what}, to {}: GnuCOBOL moves its characters \
+                 then (run.zoned-moves), which the interpreter and compiled programs do",
+                p.name, to.name
+            )
+        };
+        let throw = |text: &str| format!("throw new IllegalStateException({});", quoted(text.as_bytes()));
+        let takes_characters = matches!(&*to.kind, Kind::Text | Kind::RightText) || matches!(&*to.kind, Kind::Edited(e) if !e.is_numeric);
+        let by_value = match &*to.kind {
+            Kind::Number(t) => !(by_characters(&n) && by_characters(t)),
+            _ => !(by_characters(&n) && takes_characters),
+        };
+        // cobc 3.2 gives zeros or bytes of the source where the target shares bytes with it (ZONED_OVERLAP), also with
+        // digits: where both places are known, and where they can be the same storage, which Java does not tell apart.
+        let known = |q: &Place| q.subscripts.is_empty() && q.slides.is_none() && q.cut.is_none() && q.part.is_none();
+        if !by_value && p.kind != to.kind {
+            let text = if known(p) && known(to) && p.area == to.area {
+                (p.address < to.address + to.size && to.address < p.address + p.size).then(|| cobaltite_runtime::ZONED_OVERLAP.to_string())
+            } else {
+                self.can_overlap(p, to).then(|| java("which can share bytes with the target"))
+            };
+            if let Some(text) = text {
+                return Ok(Some(format!("if (true) {}", throw(&text))));
+            }
+        }
+        // Only a number whose characters Java has (`tested_text`) can have characters which are not digits.
+        let path = self.path(p)?;
+        let Some(field) = self.tested_text(p, &path).map(|t| t.full) else { return Ok(None) };
+        let Repr::Zoned(place) = n.repr else { unreachable!("is zoned") };
+        let first = matches!(place, SignPlace::First | SignPlace::Leading);
+        let separate = matches!(place, SignPlace::Leading | SignPlace::Trailing);
+        // To items of characters the interpreter moves the characters, keeps a space where the sign is, and makes a sign
+        // which is not valid valid in the source; Java's characters of a number have digits for them.
+        if takes_characters {
+            if by_value {
+                return Ok(None);
+            }
+            let valid = self.is_valid(&n, p)?;
+            return Ok(Some(format!("if (!{valid}) {}", throw(&java("whose characters are not all digits")))));
+        }
+        let text = match &*to.kind {
+            Kind::Number(t) if !by_value => {
+                let valid = self.is_valid(&n, p)?;
+                let mut code = format!("if (!{valid}) {}", throw(&java("whose characters are not all digits")));
+                // A negative zero stays negative, as with cobc 3.2 (-000 to S999 gives 00p); Java's value has no sign then.
+                if n.signed && t.signed {
+                    code += &format!(" if (Cobol.zonedNegativeZero({field}, {first}, {separate})) {}", throw(&java("which is a negative zero")));
+                }
+                return Ok(Some(code));
+            }
+            kind => match cobaltite_runtime::zoned_move_refused(kind) {
+                Some(what) => cobaltite_runtime::zoned_move_text(what),
+                None => return Ok(None),
+            },
+        };
+        let valid = self.is_valid(&n, p)?;
+        Ok(Some(format!("if (!{valid}) {}", throw(&text))))
+    }
+
     /// The statement for `MOVE from TO to`.
     pub fn moved(&mut self, from: &Operand, to: &Place) -> Result<String> {
         let is_edited = |p: &Place| matches!(&*p.kind, Kind::Edited(e) if e.is_numeric);
@@ -1028,4 +1100,10 @@ fn compare_texts(a: Text, r: Relation, b: Text, order: Option<(&str, bool)>) -> 
     }
     let code = if b.code == "\"\"" { format!("{}.isEmpty()", a.code) } else { format!("{}.equals({})", a.code, b.code) };
     Test::simple(code, r == Relation::NotEqual)
+}
+
+/// [GC] Whether the interpreter moves the characters of a zoned number to or from it (`Number::moves_characters` of
+/// cobaltite-runtime; the run units of GnuCOBOL are ASCII).
+fn by_characters(n: &Number) -> bool {
+    matches!(n.repr, Repr::Zoned(_)) && n.signs == cobaltite_runtime::Signs::Ascii && (0..=n.digits as i32).contains(&n.scale)
 }

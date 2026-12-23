@@ -88,6 +88,7 @@ fn run_rules_not_told() {
         "run.return-code",
         "run.comp-5",
         "run.invalid-zoned",
+        "run.zoned-moves",
         "run.length-digits",
         "run.floating-point",
         "run.display-numbers",

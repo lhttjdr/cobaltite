@@ -1957,8 +1957,72 @@ in `reference/`, see its README):
 
 The class condition `NUMERIC` does not depend on this rule. Java reads such numbers in the same way (`Cobol.fromZoned`),
 also with error 163 for Micro Focus, and so do compiled programs, also where the code reads the number itself.
-A `MOVE` from such an item to another one of `USAGE DISPLAY` is not covered: cobc copies the characters as they are
-there, see [todo](todo.md#execute-more-of-cobol).
+A `MOVE` from such an item to another numeric item of `USAGE DISPLAY` has a rule of its own, see the next section.
+
+### MOVE of DISPLAY numbers which are not digits
+
+For GnuCOBOL a `MOVE` from a numeric item of `USAGE DISPLAY` to another one moves the characters, aligned by the
+point, also where they are not digits (`run.zoned-moves = "by-characters"`). Micro Focus, IBM and the standard have
+`"by-value"`: the number is moved, so such characters end the program by `run.invalid-zoned`.
+
+Measured with cobc 3.2 on 2026-12-23, the same with every value of `-std` (`acu` and `acu-strict` with
+`-fno-console-is-crt`):
+
+| Source | Target | Result |
+| --- | --- | --- |
+| `'12A'` in `PIC 999` | `PIC 9999`, `PIC 99`, `PIC 99V99` | `012A`, `2A`, `2A00` |
+| `' 1 '` in `PIC 999` | `PIC 9999`; `PIC 999` | `0010`; ` 1 `, the bytes as they are |
+| `'-12'` in `PIC 999` | `PIC S9999 SIGN LEADING SEPARATE` | `+0-12` |
+| `'12y'` in `PIC S999` (-129) | `PIC S9999`, with `SIGN LEADING`, with `TRAILING SEPARATE` | `012y`, `p129`, `0129-` |
+| `'12:'` in `PIC S999` | `PIC 9999` | `0120`, and the source becomes `120` |
+| `'-1A2'` in `PIC S999 SIGN LEADING SEPARATE` | `PIC S9999` | `01Ar` |
+| `'-12A'`, `'-12 '`, `'-000'` in the same | `PIC S999` | `12A`, `12p`, `00p` |
+| `'1?2'` in `PIC 999`; `'12:'` in `PIC S999` | `PIC 9(4) BINARY` | 252; 130 |
+| `'12:'`, `'12 '`, `'1A2'`, `'12y'` in `PIC S999` | `PIC XBXXX` | `1 20 ` (the source becomes `120`), `1 2  `, `1 A2 `, `1 29 ` |
+| `'12:'`, `'1A}'` in `PIC S999` | `PIC X(5)`; `X5(2:3)` | `120  `, `1A0  `, and the source changes the same; ` 120 ` |
+| `'*1:'` in `PIC S999 SIGN LEADING SEPARATE` | `PIC XBXXX` | `1 :  `, and the source becomes `+1:` |
+| `'12:'` in `PIC S999` | a group | `12:  `, the bytes, and the source stays |
+| `'45:'` in `ZS(I)`, `PIC S999` | `PIC 9999` | `0450`, and `ZS(I)` becomes `450` |
+
+The rules found from these:
+
+- Of the same description (digits, decimals, sign and its place) the bytes are moved as they are.
+- Otherwise each digit of the target gets the character of the source at the same place from the point, and `0`
+  where the source has none. A space or X'00' becomes `0`.
+- The character of the source with the sign in it is the digit, `p` to `y` the digit and negative, and any other
+  `0`. A sign of its own is negative only if it is `-`.
+- A sign of its own in the target is `+` or `-`. A negative sign in a digit sets the bit X'40' of its character,
+  whatever that is (`A` stays `A`, `?` becomes X'7F'); a positive one leaves it as it is.
+- A sign of the source which is not valid is made valid there: `0` in a digit, unless it is a space, and `+` for a
+  sign of its own. The targets after it in the same `MOVE` get the changed source.
+- Alphanumeric and alphanumeric edited targets get the digits as read above, with a space where the sign is kept, and
+  the source is made valid as for a zoned target. A group target gets the bytes as they are.
+- Binary and floating-point targets get the number which `run.invalid-zoned` reads.
+
+Refused with the reason, as cobc 3.2 moves the characters by rules which are not followed yet:
+
+- To numeric edited items: spaces stay, and a floating symbol goes after them (`' 1 '` to `$$$9` gives `  1$`).
+- To packed items: the last digit depends on `-std` (`'12:'` gives 0120 with `default` and 012: with `ibm`).
+- To national and DBCS items: cobc 3.2 says that its `USAGE NATIONAL` is unfinished and moves the characters of one
+  byte.
+- To an item which shares bytes with the source (by `REDEFINES`), except of the same description: cobc gives zeros
+  or bytes of the source, also with digits (`123` in `PIC S999` to a `PIC 9999` over it gives `0000`, `-123` to a
+  `PIC 999` gives `00p`).
+- A sign which is not valid in a source with subscripts, reference modification or `OCCURS DEPENDING ON`, moved to
+  more than one item: an earlier target can change where the source is, and cobc then does not make the sign valid
+  where it was (`MOVE ZS(I) TO I A4`).
+- From or to an item with `P` in its picture, which was not measured.
+
+`cobaltite run` and compiled programs do this (tests `zoned_moves`, `zoned_moves_to_characters` and
+`zoned_moves_refused` of cobaltite-interp, `tests/compile/zoned-moves-gc.cbl`). Java does less (`zoned_moves` of
+cobaltite-java):
+
+- It moves the number where the characters are digits, also to items of characters.
+- It refuses with a text of its own characters which are not digits moved to a zoned item or an item of characters,
+  which `run` moves as cobc does (`'1A2'` in `PIC S999` to `PIC XBXXX` gives `1 A2 `).
+- It refuses with a text of its own a negative zero moved to a signed zoned item, which stays negative with cobc and
+  `run` (`-000` gives `00p`).
+- It refuses the moves above with the same text.
 
 ### Pointers
 

@@ -310,6 +310,9 @@ impl<'a> Translator<'a> {
                         return self.no(format!("MOVE to several items, if setting {} can change what is moved", t.name));
                     }
                     self.check_byte_move(from, t)?;
+                    if let Some(guard) = self.zoned_move_guard(from, t)? {
+                        self.method.line(guard);
+                    }
                     let code = self.moved(from, t)?;
                     self.method.line(code + ";");
                 }
@@ -471,6 +474,9 @@ impl<'a> Translator<'a> {
                 if let [t] = to.as_slice() {
                     if let Some(element) = self.element_of(t)? {
                         self.check_byte_move(from, t)?;
+                        if let Some(guard) = self.zoned_move_guard(from, &element)? {
+                            self.method.line(guard);
+                        }
                         let code = self.moved(from, &element)?;
                         self.method.line(code + ";");
                         continue;

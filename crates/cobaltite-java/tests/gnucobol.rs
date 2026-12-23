@@ -777,3 +777,59 @@ fn numbers_which_are_not_digits() {
         check_groups_by(&format!("zoned-{by}"), &groups, &[], dialect);
     }
 }
+
+/// run.zoned-moves = "by-characters" (cobc 3.2, measured 2026-12-23; `zoned_moves` and `zoned_moves_to_characters` of
+/// the interpreter's tests): Java moves the value of a zoned number whose characters are digits, as the interpreter, and
+/// to binary items also of one whose characters are not, and to items of characters the digits.
+/// Where the interpreter moves the characters of a zoned number which are not digits, keeps a space where the sign is,
+/// makes a sign which is not valid valid in the source, or keeps a negative zero, Java refuses with a text of its own; to numeric edited and
+/// packed items, and to a target over the source, both refuse with the same text.
+#[test]
+fn zoned_moves() {
+    let data = "01 X3 PIC X(3).\n01 U3 REDEFINES X3 PIC 999.\n01 XS PIC X(3).\n01 S3 REDEFINES XS PIC S999.\n\
+                01 A4 PIC 9999.\n01 S4 PIC S9999 SIGN LEADING SEPARATE.\n01 B4 PIC S9(4) BINARY.\n01 Z4 PIC ZZZ9.\n\
+                01 P4 PIC S9(4) COMP-3.\n01 X5 PIC X(5).\n01 XE PIC XBXXX.\n01 XL PIC X(4).\n\
+                01 LS REDEFINES XL PIC S999 SIGN LEADING SEPARATE.\n01 S9 PIC S999.\n\
+                01 OV PIC X(4).\n01 OS REDEFINES OV PIC S999.\n01 OW REDEFINES OV PIC 9999.";
+    let cases = [
+        "MOVE '123' TO X3. MOVE U3 TO A4 S4 Z4 P4 X5. DISPLAY A4 ' ' S4 ' ' Z4 ' ' P4 ' ' X5.",
+        "MOVE '12y' TO XS. MOVE S3 TO A4 S4 Z4 P4 X5 B4. DISPLAY A4 ' ' S4 ' ' Z4 ' ' P4 ' ' X5 ' ' B4.",
+        "MOVE '1?2' TO X3. MOVE U3 TO B4. DISPLAY B4. MOVE '12:' TO XS. MOVE S3 TO B4. DISPLAY B4 ' ' XS.",
+        // cobc 3.2 gives 1 29.
+        "MOVE '12y' TO XS. MOVE S3 TO XE. DISPLAY XE ' ' XS. MOVE '123' TO X3. MOVE U3 TO XE. DISPLAY XE.",
+        "MOVE '-012' TO XL. MOVE LS TO S9 XE. DISPLAY S9 ' ' XE.",
+    ];
+    let groups: Vec<_> = cases.iter().enumerate().map(|(n, c)| vec![source(&format!("ZMOVE{n}"), data, &format!("{c} STOP RUN."))]).collect();
+    check_groups_by("gc-zoned-moves", &groups, &[], Dialect::GnuCobol);
+    let refused = [
+        ("MOVE '12A' TO X3. MOVE U3 TO A4.", "whose characters are not all digits, to A4"),
+        ("MOVE '12:' TO XS. MOVE S3 TO S4.", "whose characters are not all digits, to S4"),
+        ("MOVE '12A' TO X3. MOVE U3 TO Z4.", "a numeric edited item"),
+        ("MOVE '1?2' TO X3. MOVE U3 TO P4.", "a packed item"),
+        // The interpreter moves 120 and makes the source 120, as cobc 3.2 does.
+        ("MOVE '12:' TO XS. MOVE S3 TO X5.", "whose characters are not all digits, to X5"),
+        // The interpreter moves 1 A2, as cobc 3.2 does; Java's characters of the number have 1 12.
+        ("MOVE '1A2' TO XS. MOVE S3 TO XE.", "whose characters are not all digits, to XE"),
+        // The interpreter moves 12 and the space, as cobc 3.2 does; Java's characters of the number have 120.
+        ("MOVE '12 ' TO X3. MOVE U3 TO X5.", "whose characters are not all digits, to X5"),
+        // The interpreter moves 00p, as cobc 3.2 does; Java's value has no sign.
+        ("MOVE '-000' TO XL. MOVE LS TO S9.", "which is a negative zero, to S9"),
+        ("MOVE '123 ' TO OV. MOVE OS TO OW.", "shares bytes with it"),
+    ];
+    let groups: Vec<_> = refused
+        .iter()
+        .enumerate()
+        .map(|(n, (c, _))| vec![source(&format!("ZREF{n}"), data, &format!("DISPLAY 'BEFORE'. {c} DISPLAY 'AFTER'. STOP RUN."))])
+        .collect();
+    let failures = common::java_failures("gc-zoned-moves-refused", &groups, Dialect::GnuCobol);
+    assert_eq!(failures.matches("not supported in Java: a MOVE of ").count(), 6, "{failures}");
+    assert_eq!(failures.matches(cobaltite_runtime::ZONED_OVERLAP).count(), 1, "{failures}");
+    for (n, (_, what)) in refused.iter().enumerate() {
+        let text = match *what {
+            "a numeric edited item" | "a packed item" => cobaltite_runtime::zoned_move_text(what),
+            other => other.to_string(),
+        };
+        let count = refused.iter().filter(|(_, w)| *w == *what).count();
+        assert_eq!(failures.matches(&text).count(), count, "{n} {what}: {failures}");
+    }
+}

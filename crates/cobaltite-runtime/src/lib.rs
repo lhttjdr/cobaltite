@@ -66,9 +66,9 @@ pub use forty::Forty;
 pub use float::Float;
 pub use formatted::{DateForm, DateTimeFormat, Moment, TimeForm, Zone};
 pub use floating::{compare_floating, nearest_to_zero, Floating};
-pub use moves::{class_test, comp_overflow_text, comp_overflows, comp_overflows_by_move, compare, compare_mixed, binary_digits, display_as, display_computed, figurative_bytes, forward_overlap, move_overlapping, moved_over, move_to, mixed_equal, nchar_converted, relation_holds, Class, Figurative, Mixed, Source, Style};
+pub use moves::{class_test, comp_overflow_text, comp_overflows, comp_overflows_by_move, compare, compare_mixed, binary_digits, display_as, display_computed, figurative_bytes, forward_overlap, move_overlapping, moved_over, move_to, mixed_equal, zoned_move_refused, zoned_moves_by_characters, zoned_overlap_refused, zoned_source_after_move, nchar_converted, relation_holds, Class, Figurative, Mixed, Source, Style};
 pub use national::{change_case, characters_of_national, national, national_figurative, reverse};
-pub use number::{is_little, set_invalid_zoned, set_spaces_zero, InvalidZoned, Number, Repr, SignPlace, Signs};
+pub use number::{is_little, set_invalid_zoned, set_spaces_zero, set_zoned_moves, InvalidZoned, ZonedMoves, Number, Repr, SignPlace, Signs};
 pub use pointer::Pointer;
 
 use std::fmt;
@@ -223,6 +223,30 @@ pub enum Fault {
     /// [MF] DBSPACE"MIXED": a comparison which its rules make equal and the general rule unequal, of a kind which
     /// its page does not name (HRCDRHCDIR2J), see [`compare_mixed`]; the text is [`MIXED_SPACES`].
     MixedSpaces,
+    /// [GC] `run.zoned-moves = "by-characters"`: a numeric item of USAGE DISPLAY whose characters are not all digits
+    /// is moved to an item of this kind, whose bytes cobc 3.2 makes by rules which are not followed; see
+    /// [`zoned_move_text`].
+    ZonedMove(&'static str),
+}
+
+/// [GC] run.zoned-moves: a MOVE by the characters (`zoned_moves_by_characters`) to an item which shares bytes with the
+/// source (`zoned_overlap_refused`), where cobc 3.2 gives zeros or bytes of the source, also with digits. The Java translation throws the same text.
+pub const ZONED_OVERLAP: &str = "not supported: a MOVE of a numeric item of USAGE DISPLAY by its characters to an item which \
+shares bytes with it: cobc 3.2 gives zeros or bytes of the source then (run.zoned-moves, docs/compatibility.md)";
+
+/// [GC] run.zoned-moves: a sign which is not valid made valid in the source of a MOVE with more than one target, from a
+/// place with subscripts, reference modification or OCCURS DEPENDING ON, which an earlier target can change: cobc 3.2
+/// then does not make it valid where the source was (measured 2026-12-23 with MOVE ZS(I) TO I A4).
+pub const ZONED_MOVED_SOURCE: &str = "not supported: a MOVE of a numeric item of USAGE DISPLAY whose sign is not valid, to \
+more than one item, from a place with subscripts, reference modification or OCCURS DEPENDING ON: cobc 3.2 does not make the \
+sign valid where the source was then (run.zoned-moves, docs/compatibility.md)";
+
+/// What [`Fault::ZonedMove`] says for a target of the kind `what`; the Java translation throws the same text.
+pub fn zoned_move_text(what: &str) -> String {
+    format!(
+        "not supported: a MOVE of a numeric item of USAGE DISPLAY whose characters are not all digits to {what}: cobc 3.2 \
+         moves the characters then, by rules which are not followed (run.zoned-moves, docs/compatibility.md)"
+    )
 }
 
 /// What [`Fault::MixedSpaces`] says; the Java translation throws the same text.
@@ -273,6 +297,7 @@ impl fmt::Display for Fault {
             Fault::Undefined(why) => write!(f, "not supported: a size error without ON SIZE ERROR, {}", why.text()),
             Fault::UndefinedDivision => write!(f, "{UNDEFINED_DIVISION}"),
             Fault::MixedSpaces => write!(f, "{MIXED_SPACES}"),
+            Fault::ZonedMove(what) => write!(f, "{}", zoned_move_text(what)),
             Fault::SpacesWithSpzero(how) => write!(
                 f,
                 "not supported: a numeric item of USAGE DISPLAY with spaces in it, {how}, with SPZERO of Micro Focus, as no \

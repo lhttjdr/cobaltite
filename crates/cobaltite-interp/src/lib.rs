@@ -214,6 +214,7 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     }
     cobaltite_runtime::charset::set(if programs.first().is_some_and(|p| p.ebcdic) { cobaltite_runtime::charset::Charset::Ebcdic } else { cobaltite_runtime::charset::Charset::Ascii });
     cobaltite_runtime::set_invalid_zoned(programs.first().map_or(cobaltite_rules::InvalidZoned::Error, |p| p.rules.invalid_zoned));
+    cobaltite_runtime::set_zoned_moves(programs.first().map_or(cobaltite_rules::ZonedMoves::ByValue, |p| p.rules.zoned_moves));
     cobaltite_runtime::set_spaces_zero(false);
     let loaded = programs.iter().map(|_| None).collect();
     if !matches!(programs.first().map(|p| &p.unit), None | Some(cobaltite_ir::Unit::Program)) {
@@ -1314,14 +1315,14 @@ impl<'a> Machine<'a> {
                 let settled = self.settled(from)?;
                 let from = settled.as_ref().unwrap_or(from);
                 // A copy, as a target can overlap it.
-                let copy = match from {
-                    Operand::Item(p) => self.memory[self.range(p)?].to_vec(),
-                    _ => Vec::new(),
+                // Where the source is, found once: [GC] run.zoned-moves makes its sign valid there.
+                let source_at = match from {
+                    Operand::Item(p) => Some(self.range(p)?),
+                    _ => None,
                 };
-                let source = match from {
-                    Operand::Item(p) => Source::Item(&p.kind, &copy),
-                    other => constant(other),
-                };
+                let mut copy = source_at.clone().map_or_else(Vec::new, |at| self.memory[at].to_vec());
+                // Whether no target can change where the source is.
+                let fixed = to.len() <= 1 || matches!(from, Operand::Item(p) if p.subscripts.is_empty() && p.slides.is_none() && p.cut.is_none() && p.part.is_none());
                 // What is not known of the characters it moves, which `check_known_in` let it move.
                 let taken = match from {
                     Operand::Item(p) if !self.unknown.is_empty() => self.unknown.taken(&self.range(p)?),
@@ -1336,7 +1337,17 @@ impl<'a> Machine<'a> {
                 };
                 let mut moved_over = false;
                 for t in to {
+                    let source = match from {
+                        Operand::Item(p) => Source::Item(&p.kind, &copy),
+                        other => constant(other),
+                    };
                     let range = self.range(t)?;
+                    // [GC] run.zoned-moves: cobc 3.2 gives zeros or bytes of the source where the target shares bytes with it.
+                    if let (Operand::Item(p), Some(at)) = (from, &source_at) {
+                        if at.start < range.end && range.start < at.end && cobaltite_runtime::zoned_overlap_refused(&p.kind, &t.kind) {
+                            return Err(Problem::Text(cobaltite_runtime::ZONED_OVERLAP.to_string()));
+                        }
+                    }
                     // [MF] COMP without a value: a MOVE of a number which does not fit a binary item (HRCDRHCDIR1Z).
                     if self.programs[self.current.program].comp_overflow_undefined
                         && cobaltite_runtime::comp_overflows_by_move(&t.kind, &self.memory[range.clone()], source).map_err(|f| not_valid(f, from, &copy))?
@@ -1362,6 +1373,16 @@ impl<'a> Machine<'a> {
                         moved_over = true;
                     } else {
                         move_to(&t.kind, &mut self.memory[range.clone()], source).map_err(|f| not_valid(f, from, &copy))?;
+                        // [GC] run.zoned-moves: cobc 3.2 makes a sign which is not valid valid in the source.
+                        if let (Operand::Item(p), Some(at)) = (from, &source_at) {
+                            if let Some(changed) = cobaltite_runtime::zoned_source_after_move(&p.kind, &copy, &t.kind) {
+                                if !fixed {
+                                    return Err(Problem::Text(cobaltite_runtime::ZONED_MOVED_SOURCE.to_string()));
+                                }
+                                self.memory[at.clone()].copy_from_slice(&changed);
+                                copy = changed;
+                            }
+                        }
                     }
                     if let Some(carried) = carried.as_ref().filter(|c| !c.is_empty()) {
                         self.undefined.carry(carried, range.clone(), undefined::is_justified(t));

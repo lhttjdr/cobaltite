@@ -9,11 +9,12 @@ use crate::charset;
 use crate::decimal::power;
 use crate::national::{narrow, widen};
 use crate::{Arithmetic, Decimal, Fault, Form};
-pub use cobaltite_rules::InvalidZoned;
+pub use cobaltite_rules::{InvalidZoned, ZonedMoves};
 
 thread_local! {
     static INVALID_ZONED: std::cell::Cell<InvalidZoned> = const { std::cell::Cell::new(InvalidZoned::Error) };
     static SPACES_ZERO: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static ZONED_MOVES: std::cell::Cell<ZonedMoves> = const { std::cell::Cell::new(ZonedMoves::ByValue) };
 }
 
 /// [MF] SPZERO: whether the statement being executed was compiled with it, so that a space in a numeric item of USAGE
@@ -39,6 +40,15 @@ pub(crate) fn without_spaces_zero<T>(f: impl FnOnce() -> T) -> T {
 /// the last four bits of each, or else as an error (`run.invalid-zoned`).
 pub fn set_invalid_zoned(rule: InvalidZoned) {
     INVALID_ZONED.with(|r| r.set(rule));
+}
+
+/// How the run unit moves numeric items of USAGE DISPLAY to others, before it starts (`run.zoned-moves`).
+pub fn set_zoned_moves(rule: ZonedMoves) {
+    ZONED_MOVES.with(|r| r.set(rule));
+}
+
+pub(crate) fn moves_by_characters() -> bool {
+    ZONED_MOVES.with(|r| r.get()) == ZonedMoves::ByCharacters
 }
 
 fn reads_low_bits() -> bool {
@@ -587,6 +597,94 @@ impl Number {
             Repr::National(_) => unreachable!("is narrow"),
             Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. } => true,
         }
+    }
+
+    /// [GC] Whether a MOVE from or to it goes by its characters with `run.zoned-moves = "by-characters"`: USAGE
+    /// DISPLAY with the signs of ASCII, without P in its picture. Others were not measured.
+    pub(crate) fn moves_characters(&self) -> bool {
+        matches!(self.repr, Repr::Zoned(_)) && self.signs == Signs::Ascii && !charset::ebcdic() && (0..=self.digits as i32).contains(&self.scale)
+    }
+
+    /// [GC] A MOVE from this zoned number to another, `to`, as cobc 3.2 does it with all values of `-std` (measured
+    /// 2026-12-23, docs/compatibility.md "MOVE of DISPLAY numbers which are not digits"), also where the characters
+    /// are not digits. Both are [`moves_characters`](Number::moves_characters).
+    /// - Of the same description: the bytes, as they are.
+    /// - Otherwise the characters of the digits, aligned by the point, with `0` where there are none, and a space or
+    ///   x"00" among them is `0`. The character of a digit with the sign in it is that digit, `p` to `y` the digit
+    ///   and negative, any other `0`; a sign of its own is negative only if it is `-`.
+    /// - A sign of its own gets `+` or `-`; a negative sign in a digit sets the bit x"40" of its character, whatever
+    ///   that is, and a positive one leaves it as it is.
+    pub(crate) fn moved_by_characters(&self, bytes: &[u8], to: &Number, target: &mut [u8]) {
+        if self == to && bytes.len() == target.len() {
+            target.copy_from_slice(bytes);
+            return;
+        }
+        let Repr::Zoned(to_place) = to.repr else { unreachable!("only for zoned numbers") };
+        let (digits, negative) = self.digits_by_characters(bytes);
+        let separate = to.signed && matches!(to_place, SignPlace::Leading | SignPlace::Trailing);
+        let first = (separate && to_place == SignPlace::Leading) as usize;
+        let count = target.len() - separate as usize;
+        // The place of the first digit of `to` in those of `self`: the digits before their points are counted.
+        let shift = (self.digits as i64 - self.scale as i64) - (to.digits as i64 - to.scale as i64);
+        for k in 0..count {
+            let c = usize::try_from(shift + k as i64).ok().and_then(|i| digits.get(i)).copied().unwrap_or(b'0');
+            target[first + k] = if c == b' ' || c == 0 { b'0' } else { c };
+        }
+        if !to.signed {
+            return;
+        }
+        match to_place {
+            SignPlace::Leading => target[0] = if negative { b'-' } else { b'+' },
+            SignPlace::Trailing => target[count] = if negative { b'-' } else { b'+' },
+            SignPlace::First if negative => target[0] |= MINUS,
+            SignPlace::Last if negative => target[count - 1] |= MINUS,
+            SignPlace::First | SignPlace::Last => {}
+        }
+    }
+
+    /// [GC] The characters of the digits of a zoned number, as cobc 3.2 moves them (measured 2026-12-23), and whether it
+    /// is negative. The character of a digit with the sign in it is the digit, `p` to `y` the digit and negative, a
+    /// space a space, and any other `0`; a sign of its own is negative only if it is `-`.
+    pub(crate) fn digits_by_characters<'a>(&self, bytes: &'a [u8]) -> (Cow<'a, [u8]>, bool) {
+        let Repr::Zoned(place) = self.repr else { unreachable!("only for zoned numbers") };
+        let n = bytes.len();
+        match place {
+            _ if !self.signed || n == 0 => (bytes.into(), false),
+            SignPlace::Leading => (bytes[1..].into(), bytes[0] == b'-'),
+            SignPlace::Trailing => (bytes[..n - 1].into(), bytes[n - 1] == b'-'),
+            SignPlace::First | SignPlace::Last => {
+                let at = if place == SignPlace::First { 0 } else { n - 1 };
+                let (digit, negative) = match bytes[at] {
+                    b @ (b'0'..=b'9' | b' ') => (b, false),
+                    b @ 0x70..=0x79 => (b & !MINUS, true),
+                    _ => (b'0', false),
+                };
+                let mut digits = Cow::from(bytes);
+                digits.to_mut()[at] = digit;
+                (digits, negative)
+            }
+        }
+    }
+
+    /// [GC] Where cobc 3.2 changes the source of such a MOVE, and what it puts there (measured 2026-12-23): a sign which
+    /// is not valid becomes `+` where it is a character of its own, and `0` in a digit, unless it is a space there.
+    pub(crate) fn rewritten_sign(&self, bytes: &[u8]) -> Option<(usize, u8)> {
+        let Repr::Zoned(place) = self.repr else { return None };
+        let n = bytes.len();
+        if !self.signed || n == 0 {
+            return None;
+        }
+        let (at, new) = match place {
+            SignPlace::Leading => (0, b'+'),
+            SignPlace::Trailing => (n - 1, b'+'),
+            SignPlace::First => (0, b'0'),
+            SignPlace::Last => (n - 1, b'0'),
+        };
+        let valid = match place {
+            SignPlace::Leading | SignPlace::Trailing => matches!(bytes[at], b'+' | b'-'),
+            SignPlace::First | SignPlace::Last => matches!(bytes[at], b'0'..=b'9' | 0x70..=0x79 | b' '),
+        };
+        (!valid).then_some((at, new))
     }
 
     /// Stores a number, aligned by the decimal point. If digits are lost at

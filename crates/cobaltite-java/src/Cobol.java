@@ -1188,6 +1188,24 @@ final class Cobol {
         return field.chars().allMatch(c -> c >= '0' && c <= '9');
     }
 
+    /** [GC] run.zoned-moves: whether a zoned number, of digits, is a negative zero. */
+    static boolean zonedNegativeZero(String field, boolean first, boolean separate) {
+        if (field.isEmpty()) {
+            return false;
+        }
+        int at = first ? 0 : field.length() - 1;
+        char sign = field.charAt(at);
+        if (separate ? sign != '-' : sign != 0x70) {
+            return false;
+        }
+        for (int i = 0; i < field.length(); i++) {
+            if (i != at && field.charAt(i) != '0') {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** Whether a number with a sign is one. */
     static boolean isZoned(String field, String picture) {
         boolean hasSign = !picture.contains("+")

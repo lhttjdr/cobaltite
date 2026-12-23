@@ -815,13 +815,11 @@ the end of the record, and those of `GLOBAL`, `EXTERNAL` or addressed records wh
 which are not followed. Open: following what a program called changes there, in the interpreter, Java and compiled
 programs alike.
 
-A `MOVE` from a numeric item of `USAGE DISPLAY` whose characters are not digits to another one of `USAGE DISPLAY`
-(also an edited one) moves the number which `run.invalid-zoned` reads. For GnuCOBOL that is not what cobc 3.2 does: it
-copies the characters by the point, as they are, but makes a space a zero. `'12A'` in `PIC 999` gives `012A` in
-`PIC 9999` and `2A` in `PIC 99`; `' 1 '` gives `0010`. Into an item with a sign in its last digit the character
-there is kept if it is a digit or one with the negative zone, and else becomes `0`: `'12:'` gives `+0120`, `'12y'` gives
-`-0129`. A sign of its own is `-` only for `-`. This was measured with all values of `-std`, and needs a rule of its own
-for the interpreter and Java.
+For GnuCOBOL a `MOVE` of a numeric item of `USAGE DISPLAY` whose characters are not digits is refused to numeric
+edited, packed, national and DBCS items, with `P` in a picture, to an item over the source, and with a sign which is
+not valid from a subscripted source to more than one item. Java refuses more: such characters to a zoned item or an item of
+characters, and a negative zero to a signed zoned item. cobc 3.2 moves the characters there by rules which
+are not followed yet, see "MOVE of DISPLAY numbers which are not digits" in [compatibility.md](compatibility.md).
 
 Rules which differ between compilers go into `crates/cobaltite-rules/src/run.rs`. What
 GnuCOBOL does is found out by running cobc, never by reading the source of
