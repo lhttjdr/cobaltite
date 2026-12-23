@@ -6,8 +6,8 @@ priority: high (Japanese; raised 2026-12-23 by the user)
 size: L
 estimate_h: 9.0
 actual_min: 7
-progress: 10
-state: planned
+progress: 100
+state: merged
 worktree: ../koopa-rs-t0271-sql-byte-values
 branch: t0271-sql-byte-values
 depends: [T0252]
@@ -119,3 +119,4 @@ Phase 1 (design and split). No product files changed, no commits, nothing run. R
 - 2026-12-23 06:50 pm: design-and-split phase dispatched (read-only).
 - 2026-12-23 06:57 procobol-engineer (for PM): T0279 should drop the escape plan and only fill `Sql::codes` in the IR after T0271-S3 (about 1.5 h, claims ir sql.rs). T0282 should start after T0271-S2a (same lines: Bind, binds, Java mirror); its National bind value becomes the PIC N bytes (UTF-16). S4b and S5 need T0253 in main.
 - 2026-12-23 06:58 pm: design accepted; steps T0287 (S1) T0288 (S2a) T0289 (S2b) T0290 (S3) T0291 (S4a) T0292 (S4b) T0293 (S5). T0279 narrowed to filling Sql::codes after S3. T0282 after S2a.
+- 2026-12-23 15:58 pm: umbrella closed: all its step tasks are merged (see tasks/done); it was left as planned by mistake and inflated the remaining high hours.

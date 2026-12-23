@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.5
 actual_min: 37
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0338-program-ids
 branch: t0338-program-ids
 depends: [T0002]
@@ -59,3 +59,4 @@ The AI indexer keys on vertex ids. graph-export.md#ids promises program:NAME@pat
 - 2026-12-23 15:41 pm: joint review findings 1-3 to be fixed now (path canonicalization, drill ids equal full ids, escape @), plus 2 tests; sent to T0338 author.
 - 2026-12-23 15:47 pm: ed800c5c4 verified (4 findings fixed, tests added); ready-to-merge together (batch 231). Drill timing follow-up -> T0348.
 - 2026-12-23 15:48 pm: in batch 231.
+- 2026-12-23 16:01 pm: merged in batch 231 (main 445a59191, pushed).

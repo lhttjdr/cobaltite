@@ -2,7 +2,7 @@
 id: T0002
 title: "analyze: try the programs that tests build with format!"
 owner: runtime-engineer
-state: ready-to-merge
+state: merged
 priority: low
 size: M
 estimate_h: 1.5
@@ -66,3 +66,4 @@ Commit 56869ddde in t0002-analyze-test-sources.
 - 2026-12-23 15:41 pm: joint review findings 1-3 to be fixed now (path canonicalization, drill ids equal full ids, escape @), plus 2 tests; sent to T0338 author.
 - 2026-12-23 15:47 pm: ed800c5c4 verified (4 findings fixed, tests added); ready-to-merge together (batch 231). Drill timing follow-up -> T0348.
 - 2026-12-23 15:48 pm: in batch 231.
+- 2026-12-23 16:01 pm: merged in batch 231 (main 445a59191, pushed).

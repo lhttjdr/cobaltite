@@ -14,7 +14,7 @@ branch: t0337-java-raw-fetch
 depends: [T0334, T0332]
 claims: [crates/cobaltite-java SQL runtime (CobolSql/CobolDatabase fetch path), apps/cobaltite-cli/tests/oracle_sjis.rs JAVA_NOT_YET]
 evidence: T0334 Result (plan, limits: RAW 2000 bytes, SUBSTRB unusable, DUMP exact ~1300 bytes/call, FOR UPDATE after the outer query); GUID-E837A246, GUID-4E1011BD
-updated: 2026-12-23 15:46
+updated: 2026-12-23 15:48
 ---
 
 ## Brief
@@ -37,6 +37,8 @@ Implement T0334's phase 2 plan in the Java runtime: at a database whose characte
 - 2026-12-23 15:33 procobol-engineer: docs en/zh/ja: input.md (JA16SJIS bullet), compatibility.md (bullet + EXEC SQL Java row), java.md (JA16SJIS paragraph, sub-bullets), evidence.md (T0337 probe results). Full run started: oracle_sjis + oracle (feature oracle, under flock), java --test sql. progress 80
 
 - 2026-12-23 15:46 procobol-engineer: tests green: check workspace --tests and cli --features oracle --tests 0 warnings; cli oracle 10/10 (1521), oracle_sjis 5/5 (1522; 37 programs x run/compiled/Java/Java w/o orai18n = 148 runs); java --test sql 148/148; rules manual_pages 3/3. ROWIDs of CURRENT OF normalized in oracle_sjis log compare (jdbc::without_rowids moved from oracle.rs). Commit 85331297c. Now porting T0335 decodeSjis rule to Java (PM note): merging t0335-nls-exact a7177d38c. progress 85
+
+- 2026-12-23 15:48 procobol-engineer: merged t0335-nls-exact → 0d16f1569 (docs conflicts en/zh/ja resolved: evidence both sections; compat T0335 sentence into newer bullet; input T0335 bullets + T0337 JA16SJIS bullet; fn union checked). Ported sjis_lead_without_trail/sjis_unit/first_changed/not_known to CobolSql.java; removed sjiscut/sjisend/sjislead from REFUSED_IN_JAVA; invalid-4182/82/8220.java.out take the new messages. Testing.
 
 ## Result
 

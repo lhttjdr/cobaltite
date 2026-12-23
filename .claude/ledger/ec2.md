@@ -7,6 +7,8 @@ stale: check with `pgrep` before trusting them.
 
 ## In use
 
+
+
 - T0151 runtime-engineer since 2026-12-23 15:49: review fixes: cli mq_mode, mq-test.sh, check
 
 
@@ -53,6 +55,8 @@ stale: check with `pgrep` before trusting them.
 
 
 ## Log
+- 2026-12-23 16:02 merge-231 (batch 231: T0340 T0339 T0338+T0002) used 10 (green: conflicts todo.md, evidence.md and json.md en/zh/ja resolved keeping both sides, no .rs conflicts; check 0 warnings incl. cli --features oracle and mq --tests, 240 binaries 3080/0, golden full 3/3, NIST Java 380/383/382, compiled 392/403/403, oracle 45+13+10+6, mq 10+8; main 445a59191 pushed; merge-231 dirs removed; box left up: others in use)
+- 2026-12-23 15:59 T0347 used 7 (box left up: others in use)
 - 2026-12-23 15:47 batch 230 used 20 (full merge test green, main pushed 56b187d37; merge-230 dirs removed; box left up: others in use)
 - 2026-12-23 15:02 T0047 used 15 (review fixes; box left up)
 - 2026-12-23 14:54 T0330 used 3 (box left up: the PM manages it)
@@ -491,3 +495,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 15:04 T0335 used 20 (box left up: the PM manages it; oracle containers kept)
 - 2026-12-23 15:05 T0034 used 5 (diagrams fix; box left up: others in use)
 - 2026-12-23 15:12 T0332 used 5 (review fixes: check 0 warnings x2, java sql 148/148, cli oracle 10/10 under flock; target/tmp removed; box left up)
+- 2026-12-23 15:59 pm: user rule from now: start the box only when 3+ tasks wait on tests or a batch is due; down right after. Today ~04:30-16:18 nearly continuous, ~$23.5.

@@ -6,8 +6,8 @@ priority: high (Japanese)
 size: L
 estimate_h: 13.5
 actual_min: 5
-progress: 10
-state: planned
+progress: 100
+state: merged
 worktree: ../koopa-rs-t0273-literal-bytes
 branch: t0273-literal-bytes
 depends: [T0274]
@@ -78,3 +78,4 @@ Total about 15 h (estimate was 6 h). Order: S1 → S2 → S3; S4 beside S2; S5 a
 - 2026-12-23 05:53 pm: dispatched (box up; worktree from main e9025b7b1).
 - 2026-12-23 05:58 pm: design accepted. Steps as tasks T0275 (S1) T0276 (S2) T0277 (S3) T0278 (S4) T0279 (S5) T0280 (S6, JSON bytes field: yes, for the indexer); S7 separate T0281 with research first. S1 after batch 212.
 - 2026-12-23 07:16 pm: S3 (T0277) ready-to-merge; only S5 (T0279) left, after T0290.
+- 2026-12-23 15:58 pm: umbrella closed: all its step tasks are merged (see tasks/done); it was left as planned by mistake and inflated the remaining high hours.

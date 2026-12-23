@@ -7,7 +7,7 @@ size: M
 estimate_h: 1.0
 actual_min: 13
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0340-cics-assign-channel
 branch: t0340-cics-assign-channel
 depends: [T0024]
@@ -49,3 +49,4 @@ Commits dbe9e7d55, c70d8c325 in t0340-cics-assign-channel. Review fix: an ADDRES
 - 2026-12-23 15:34 pm: review findings (pointer escape in only_set_by, 3 test cases) sent back to author.
 - 2026-12-23 15:39 pm: c70d8c325 verified (pointer escape fixed, 5 cases pinned); small targeted fix round accepted without second review; ready-to-merge.
 - 2026-12-23 15:48 pm: in batch 231.
+- 2026-12-23 16:01 pm: merged in batch 231 (main 445a59191, pushed).

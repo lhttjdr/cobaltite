@@ -7,7 +7,7 @@ size: M
 estimate_h: 1.5
 actual_min: 24
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0339-hitachi-call-constants
 branch: t0339-hitachi-call-constants
 depends: [T0024]
@@ -47,3 +47,4 @@ Commits e9292b85d, 2966f4531 (review fixes) (t0339-hitachi-call-constants). Hita
 - 2026-12-23 15:42 pm: review passed; 3 small fixes (refusal test, Hitachi message, check.calls.literal wording) sent back.
 - 2026-12-23 15:46 pm: 2966f4531 verified; ready-to-merge (batch 231; todo.md conflict with T0002 possible).
 - 2026-12-23 15:48 pm: in batch 231.
+- 2026-12-23 16:01 pm: merged in batch 231 (main 445a59191, pushed).
