@@ -1,4 +1,4 @@
-# Board (updated 2026-12-24 07:00)
+# Board (updated 2026-12-24 07:21)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,14 +8,15 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 198/202 merged, 1 active, 1 blocked | 99% of 305.4 h | 114.0 | 4.1 h | see 进度 | 0 without estimate |
-| Medium priority | 55/79 merged, 7 active, 3 blocked | 59% of 109.0 h | 27.6 | 44.7 h | see 进度 | 6 without estimate |
-| Low priority | 18/55 merged, 0 active, 8 blocked | 39% of 59.6 h | 7.7 | 36.2 h | see 进度 | 29 without estimate |
+| High priority | 198/203 merged, 2 active, 1 blocked | 98% of 306.9 h | 114.0 | 5.6 h | see 进度 | 0 without estimate |
+| Medium priority | 55/84 merged, 3 active, 7 blocked | 53% of 132.5 h | 28.9 | 62.2 h | see 进度 | 6 without estimate |
+| Low priority | 18/56 merged, 0 active, 8 blocked | 39% of 60.6 h | 7.7 | 37.2 h | see 进度 | 29 without estimate |
 
 ## Tasks
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
+| [T0373](tasks/T0373-ub-diagnostic-codes.md) | UB module: refusals carry their point code into check/run JSON (IR error code field, runtime failure.id) | runtime-engineer | high | running | 0% | T0359 |
 | [T0354](tasks/T0354-box-stop-not-terminate.md) | box.sh: stop the Spot box instead of terminating it, so tools, Oracle containers and target dirs survive | general-purpose | high | review | 90% | none |
 | [T0357](tasks/T0357-java-sjis-dbms-sql.md) | Java at JA16SJIS: LONG columns and cursor-variable CHAR columns as exact bytes via DBMS_SQL (TO_CURSOR_NUMBER, COLUMN_VALUE_LONG) returned as RAW | java-engineer | high | blocked | 85% | T0353 |
 | [T0343](tasks/T0343-docs-split-run.md) | Docs phase 2: run tools/docs-split in a quiet window, fix tests, add the table-of-contents test | docs-writer | high | planned | 0% | T0127 |
@@ -89,7 +90,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-24 07:00)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-24 07:21)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -224,16 +225,16 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0359](tasks/done/T0359-ub-registry.md) | UB module: module, registry, resolver, config, check/run JSON, generated Unspecified.java | runtime-engineer | high | merged | 100% | T0356 |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
-| [T0029](tasks/T0029-java-statements.md) | Java: statements still refused and missing pieces | java-engineer | medium | running | 70% |  |
-| [T0360](tasks/T0360-ub-run-rules.md) | UB module: run-time rules: drop SELDOM_NEEDED, accessors ask the resolver; the 14 open/assumed rules | runtime-engineer | medium | running | 0% | T0359, T0040 |
 | [T0362](tasks/T0362-ub-sql.md) | UB module: EXEC SQL (USQ), measured on Oracle Free where possible | procobol-engineer | medium | running | 0% | T0359 |
 | [T0363](tasks/T0363-ub-objects.md) | UB module: OO runtime (UOO) | runtime-engineer | medium | running | 0% | T0359 |
-| [T0364](tasks/T0364-ub-xml-json.md) | UB module: XML/JSON (UXJ) | runtime-engineer | medium | running | 0% | T0359 |
-| [T0365](tasks/T0365-ub-screens.md) | UB module: screens (USC); GC rows measured with cobc | runtime-engineer | medium | running | 0% | T0359 |
-| [T0368](tasks/T0368-ub-cics-dli.md) | UB module: CICS and DL/I (UCI, UDL) | runtime-engineer | medium | running | 0% | T0359 |
+| [T0368](tasks/T0368-ub-cics-dli.md) | UB module: CICS and DL/I (UCI, UDL) | runtime-engineer | medium | running | 15% | T0359 |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |
+| [T0029](tasks/T0029-java-statements.md) | Java: statements still refused and missing pieces | java-engineer | medium | blocked | 90% |  |
 | [T0038](tasks/T0038-mf-functions-13-15.md) | MF intrinsic functions of levels 13 to 15 | manual-researcher | medium | blocked | 0% |  |
 | [T0144](tasks/T0144-openesql-odbc-run.md) | OpenESQL: run EXEC SQL through ODBC (CONNECT forms, SQLSTATE to SQLCODE, binding, kind) | procobol-engineer | medium | blocked | 80% | T0131 |
+| [T0360](tasks/T0360-ub-run-rules.md) | UB module: run-time rules: drop SELDOM_NEEDED, accessors ask the resolver; the 14 open/assumed rules | runtime-engineer | medium | blocked | 90% | T0359, T0040 |
+| [T0364](tasks/T0364-ub-xml-json.md) | UB module: XML/JSON (UXJ) | runtime-engineer | medium | blocked | 75% | T0359 |
+| [T0365](tasks/T0365-ub-screens.md) | UB module: screens (USC); GC rows measured with cobc | runtime-engineer | medium | blocked | 70% | T0359 |
 | [T0007](tasks/T0007-java-plsql-blocks.md) | Java: run the PL/SQL interpreter blocks (last NOT_YET of item 39) | java-engineer | medium | planned | 0% |  |
 | [T0018](tasks/T0018-diagrams-other-dialects.md) | Syntax diagrams as specs: IBM, Fujitsu, Hitachi, RM | grammar-engineer | medium | planned | 0% |  |
 | [T0031](tasks/T0031-docs-translations.md) | Bring zh and ja docs up to the English | docs-writer | medium | planned | 0% | T0001 |
@@ -248,6 +249,11 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0367](tasks/T0367-ub-files-calls.md) | UB module: files, CALL, copybooks (UFI, UCA, UCB) | runtime-engineer | medium | planned | 0% | T0359 |
 | [T0369](tasks/T0369-ub-mq.md) | UB module: MQ (UMQ), measured on the MQ developer queue manager | runtime-engineer | medium | planned | 0% | T0359, T0355 |
 | [T0370](tasks/T0370-ub-plsql.md) | UB module: PL/SQL refusals review (UPL) | procobol-engineer | medium | planned | 0% | T0359 |
+| [T0371](tasks/T0371-java-debugging.md) | Java translation of programs run with --debugging (End::Debug inside statements) | java-engineer | medium | planned | 0% | T0029 |
+| [T0372](tasks/T0372-java-mixed-files.md) | Java: translate files with different dialects, rules or encodings together (per-class runtime settings) | java-engineer | medium | planned | 0% | T0029 |
+| [T0375](tasks/T0375-ub-run-accessors.md) | UB: RunRules fields behind accessors that ask the resolver; remove SELDOM_NEEDED | runtime-engineer | medium | planned | 0% | T0360 |
+| [T0376](tasks/T0376-ub-arith-limits.md) | UB: split is_limited/is_exact reads outside arithmetic from run.arithmetic | runtime-engineer | medium | planned | 0% | T0360, T0375 |
+| [T0377](tasks/T0377-ub-assumed-rules-refused.md) | UB: the 14 open/assumed run rules refused by default, tests and harnesses get explicit overrides | runtime-engineer | medium | planned | 0% | T0360, T0375 |
 | [T0013](tasks/done/T0013-ibm-6-5.md) | Enterprise COBOL 6.5 manuals | manual-researcher | medium | merged | 100% |  |
 | [T0017](tasks/done/T0017-fujitsu-literal-separator.md) | Separator required between a literal and the next word (.5E) | grammar-engineer | medium | merged | 100% |  |
 | [T0027](tasks/done/T0027-mfunit-extras.md) | MF Unit Testing Framework: reports of failed cases, metadata, data-driven, coverage | runtime-engineer | medium | merged | 100% |  |
@@ -345,6 +351,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0331](tasks/T0331-ibm-6-5-grammar.md) | IBM Enterprise COBOL 6.5: dialect IBM:6.5 and grammar marks (TYPEDEF, ::, OPTIONAL/OMITTED, JSON COUNT BYTES, ULENGTH args) | grammar-engineer | low | planned | 0% | T0013 |
 | [T0336](tasks/T0336-ibm-pic-u.md) | IBM PIC U (UTF-8, CCSID 1208): layout, the three forms, MOVE/compare, U functions in interpreter, native and Java | runtime-engineer | low | planned | 10% | T0333 |
 | [T0355](tasks/T0355-mq-mock-code.md) | MQ mock mode: the 12 calls by the IBM MQ 9.4 pages (code part of T0345) | runtime-engineer | low | planned | 0% | T0345 |
+| [T0374](tasks/T0374-mf-xml-version-rule.md) | MF XML/JSON behaviour that differs by version (GUID-EA039140): a rule, not a UB point (was UXJ026) | runtime-engineer | low | planned | 0% | T0364 |
 | [T0002](tasks/done/T0002-analyze-format-fragments.md) | analyze: try the programs that tests build with format! | runtime-engineer | low | merged | 100% |  |
 | [T0024](tasks/done/T0024-calls-hitachi-channel.md) | Calls: Hitachi CALL constants research (25.4.5); implementation in T0339, ASSIGN CHANNEL in T0340 | manual-researcher | low | merged | 100% |  |
 | [T0042](tasks/done/T0042-national-other-dialects.md) | National, DBCS and PIC U items for dialects other than IBM/GC/MF | manual-researcher | low | merged | 100% |  |

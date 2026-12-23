@@ -2,12 +2,12 @@
 id: T0029
 title: "Java: statements still refused and missing pieces"
 owner: java-engineer
-state: running
+state: blocked
 priority: medium
 size: M
 estimate_h: 2.0
-actual_min: 46
-progress: 70
+actual_min: 65
+progress: 90
 started: 2026-12-21
 finished:
 worktree: ../koopa-rs-t0029-java-refused-p
@@ -16,9 +16,10 @@ depends: []
 claims:
   - crates/cobaltite-java/**
   - crates/cobaltite-ir/src/syntax.rs (copies only)
-evidence: [HRLHLHPDF80D, HRLHLHPDF40G, HRLHLHPDF902, HRLHLHCOMP02]
+  - apps/cobaltite-cli/tests/nist.rs (operator line)
+evidence: [HRLHLHPDF80D, HRLHLHPDF40G, HRLHLHPDF902, HRLHLHCOMP02, HRCDRHCDIR5H, HRLHLHPDF40J]
 commits: [86958008e, bf6293188, d0bdc3976, 8cc6c350b, b7b6e9b73, 1b7b37624, 5475b23ba, 82687bd82]
-updated: 2026-12-24 05:28
+updated: 2026-12-24 07:19
 ---
 
 ## Brief
@@ -33,6 +34,8 @@ todo.md "Translating to Java": DISPLAY of a number with P; MOVE of an edited ite
 - 2026-12-24 04:57 → 05:01 java-engineer (4 min)
 - 2026-12-24 05:06 → 05:14 java-engineer (8 min)
 - 2026-12-24 05:25 → 05:28 java-engineer (3 min)
+- 2026-12-24 07:00 → 07:17 java-engineer (17 min)
+- 2026-12-24 07:17 → 07:19 java-engineer (2 min)
 
 ## Log
 
@@ -50,6 +53,16 @@ todo.md "Translating to Java": DISPLAY of a number with P; MOVE of an edited ite
 - 2026-12-24 05:00 java-engineer: PM decision: 1b7b37624: cobaltite-ir `copies`/`Copies` made pub (pub(crate) → pub in syntax.rs, `pub use syntax::{copies, Copies};` in lib.rs, needed to reach the private module); the copy in cobaltite-java/src/syntax.rs deleted, copied_at uses Copies::token. EC2: check 0 warnings; all cobaltite-java tests passed (22 binaries).
 - 2026-12-24 05:13 java-engineer: review fixes 5475b23ba: copies by Call::copy_of (address); check_known_places when tracks_unknown plus checkUnknown for is_viewed items when SQL; with a description (SQL or parameters) the run ends with Calls::next message before ON EXCEPTION (found by the new test: the interpreter does so); Cobol.edit Z/L pad '0'; java.md ON EXCEPTION wording (en/zh/ja). Tests: sql.rs call_of_a_program_not_given_checks_what_it_gives_hrlhlhpdf902 (new), copybook test + nested COPY and PERFORM VARYING. EC2: check 0 warnings, manual_pages ok, all cobaltite-java tests passed. Not done: exact MQ names (cobaltite-description is no dependency of cobaltite-java; starts_with("MQ") refuses more, never less).
 - 2026-12-24 05:27 java-engineer: batch 235 red fix 82687bd82: apps/cobaltite-cli/tests/unit_test.rs errored suite in Java now compared with the interpreted run (code, output, report equal; stderr = interpreted stderr + the translation note). EC2: check 0 warnings; cobaltite-cli --test unit_test 7/7. No other cli test expected the old refusal (grep).
+- 2026-12-24 07:00 java-engineer: session 3 (PM: remaining 3 items, no box). Worktree fast-forwarded to main b6eaf4964.
+- 2026-12-24 07:10 java-engineer: (6) RECORD CONTAINS larger than the records, UNCOMMITTED (no box): files.rs has_longer_area (longest record < clause, or all records fixed at the clause and one shorter) → find_areas makes the records an area of record.size; find_passing_records leaves such files out; WRITE/REWRITE of a record shorter than a fixed length (writes_whole_area, not Lines/Print, no length item) writes area_text whole, as connection::record_bytes without length; declare_area copies the bytes after the first record from ir.memory (interp storage is longest_by_clause long, starts as IR memory). lib.rs refusal kept only for SORT files. Tests: gnucobol.rs lengths_by_record_contains (new; GC+IBM; sequential, line sequential, relative, two records, 2 TO 3; WRITE/READ INTO/REWRITE), pages_and_lengths_of_files now checks the SD refusal only; micro_focus.rs record_contains_more_than_the_records_hrcdrhcdir5h_hrlhlhpdf40j (new). Docs: java.md en/zh/ja, compatibility.md Java table en/zh/ja (new ✔ row, ✘ row narrowed to SORT files), todo.md line removed.
+- 2026-12-24 07:13 java-engineer: (9) partly, UNCOMMITTED: STOP with a literal translated (was refused): statements.rs pause → Cobol.pause(text) (outPrintln + typedLine; with a description it goes on at once, as interp has_operator is false without accept = "standard-input", which Java's description never takes). Test programs.rs stop_with_a_literal (new, GC+IBM, as the interpreter's test), refusal line removed from what_is_refused. Docs java.md/compatibility.md en/zh/ja. Still open in (9): --debugging (IR puts End::Debug inside statements; statement-based translation has no place for it; estimate 6+ h), nist.rs still skips OBNC1M for Java (1-line change in apps/cobaltite-cli/tests/nist.rs, outside my claims), --input (only CM programs, communication module refused anyway, and DB205A). todo.md item refined.
+- 2026-12-24 07:15 java-engineer: (10) not started: needs apps/cobaltite-cli/src/java.rs (outside claims: per-source rules for analyze, which now all get the first's rules) and per-class runtime settings (Cobol.readsLowBits/stopsWith163 are set once by main; cobaltite_runtime::set_invalid_zoned is global during translation; one utf8 option). Estimate 3-5 h.
+- 2026-12-24 07:16 java-engineer: ready for box. EC2 commands (worktree t0029-java-refused-p; register in ec2.md first):
+  - `ec2.sh t0029-java-refused-p 'export CARGO_INCREMENTAL=0; cargo check --locked --workspace --tests 2>&1 | grep -E "^(warning|error)" | sort | uniq -c; cargo test --locked -p cobaltite-java --no-fail-fast 2>&1 | grep -E "test result|FAILED|panicked|error:|overflow|signal"; cargo test --locked -p cobaltite-rules --test manual_pages 2>&1 | grep -E "test result|FAILED"; rm -rf target/tmp'`
+  - Expect: 0 warnings; 22 test result lines, 0 failed (new: gnucobol lengths_by_record_contains, micro_focus record_contains_more_than_the_records_hrcdrhcdir5h_hrlhlhpdf40j, programs stop_with_a_literal).
+  - Progress 80% = 8 of 10 brief items done or done-pending-test ((6) whole, (9) counted as not done); remaining (9) and (10) about 9-11 h together, larger than the 2 h estimate.
+
+- 2026-12-24 07:19 java-engineer: PM: claims extended to apps/cobaltite-cli/tests/nist.rs; items (9 --debugging) and (10) moved to new tasks, T0029 closes after the box run. UNCOMMITTED: nist.rs no longer leaves OBNC1M out for Java (operator dropped from the not-tried list, module comment); todo.md operator line removed. Box run additionally: NIST Java of OBNC1M (`COBALTITE_NIST=OBNC1M COBALTITE_NIST_JAVA=1 cargo test --locked --release -p cobaltite-cli --test nist --no-fail-fast -- --nocapture`, grep OBNC1M in target/tmp/nist-java/*/java.tsv) or leave it to the batch.
 
 ## Result
 
@@ -61,8 +74,10 @@ todo.md "Translating to Java": DISPLAY of a number with P; MOVE of an edited ite
 - 5475b23ba: review fixes of 8cc6c350b (copy matching, check_known of all arguments, description present, edit padding, doc wording).
 - Notes for review: texts.rs edited_size counts digits from the codes only for an edited place without an item (report items); the COPIES cache in syntax.rs keeps the last tree root alive until another is asked about; MQ names matched by prefix.
 - Not tested in Java execution (superseded by 5475b23ba, which runs the SQL case): the EXEC SQL branch of the not-given CALL (Cobol.checkUnknown of the arguments), only its translation.
+- Session 3 (2026-12-24 07:00–07:17, no box): UNCOMMITTED in the worktree, waiting for the box: (6) RECORD CONTAINS larger than the records (all but SORT files) and STOP with a literal (part of 9). Open: (9) --debugging in Java and nist.rs trying OBNC1M; (10) different dialects/rules/encodings (needs apps/cobaltite-cli/src/java.rs).
 
 ## Notes for others
+- 2026-12-24 07:16 java-engineer: need (PM): to let NIST Java try OBNC1M, apps/cobaltite-cli/tests/nist.rs line ~506 must drop `(operator.is_some(), "an operator")` from the Java "not tried" list (and the module comment): outside my claims, not edited. Item (10) needs apps/cobaltite-cli/src/java.rs too.
 - 2026-12-24 05:00 java-engineer: resolved by 1b7b37624 (PM decision). Was: crates/cobaltite-java/src/syntax.rs now has a copy of `copies` of crates/cobaltite-ir/src/syntax.rs (outside my claims, so not shared). If cobaltite-ir made `copies` (or `Lowerer::source_place`) public, Java could call it and the copy could go; until then the two must stay equal.
 - 2026-12-24 04:25 pm: dispatched from main 84d7f25b8 (user asked for more parallel work; box up).
 - 2026-12-24 04:31 pm: bf6293188 verified (small, tests green, trailer, clean); accepted for the next batch without separate review. Continuing with the next brief items on the same branch while the box is up.
@@ -75,3 +90,4 @@ todo.md "Translating to Java": DISPLAY of a number with P; MOVE of an edited ite
 - 2026-12-24 05:28 pm: 82687bd82 verified (unit_test.rs only, trailer); batch 235 rerun with it + T0353.
 - 2026-12-24 05:41 pm: 5475b23ba+82687bd82 merged in batch 235; 3 brief items still open.
 - 2026-12-24 06:59 pm: remaining 3 items dispatched (code-only until next box); worktree merged main first.
+- 2026-12-24 07:15 pm: items 6 and part of 9 coded, untested (needs box). Claims + nist.rs. Items 9 (--debugging) and 10 (mixed files) split to T0371/T0372.
