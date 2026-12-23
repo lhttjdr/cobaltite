@@ -7,7 +7,7 @@ size: L
 estimate_h: 3.5
 actual_min: 62
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0341-dpc-separators
 branch: t0341-dpc-separators
 depends: [T0321]
@@ -57,3 +57,4 @@ Case 4 of T0321: separators of numeric literals when DECIMAL-POINT IS COMMA is i
 - 2026-12-24 04:18 pm: 76178c229 verified (trailer, clean); review dispatched.
 - 2026-12-24 04:22 pm: decision on review: fix before merge: (1) regression, `ADD 1,2` without DPC now runs as two literals in non-GC dialects: refuse outside GC (HRLHLHCLANU904), test; (2) with DPC, E(1,2) as two subscripts in IBM/ISO/FUJITSU: refuse like the MF DPC-IN-SUBSCRIPT check (operands.rs:65), test; (3) Note 23 wording: every unexpanded COPY before DATA/PROCEDURE, copybook not found, COPY before PROGRAM-ID; (4) Kept reuse: include which program each literal belongs to in the key, or test that it cannot reuse wrongly.
 - 2026-12-24 04:35 pm: d4b93582c verified (trailer, clean); all 4 review points fixed; values_of_conditions input changed from VALUE 1,2,3 to 1, 2, 3 because the former is now refused (HRLHLHCLANU904), test intent kept; ready-to-merge.
+- 2026-12-24 05:12 pm: merged in batch 234 (main b151c0c06, pushed).

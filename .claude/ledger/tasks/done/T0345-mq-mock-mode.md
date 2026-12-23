@@ -8,7 +8,7 @@ estimate_h: 1.0
 actual_min: 16
 progress: 100
 started: 2026-12-24 04:26
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0345-mq-mock
 branch: t0345-mq-mock
 depends: [T0151]
@@ -58,3 +58,4 @@ Tests that should pin it (each names its page ID): mq_mock_open_options_q103830_
 ## Notes for others
 - 2026-12-24 04:25 pm: dispatched from main 84d7f25b8 (user asked for more parallel work; box up).
 - 2026-12-24 04:43 pm: aa4d47d35 verified (docs + README/SHA256SUMS only, PDFs gitignored, trailer, clean). T0345 is now the research part only; code part split to T0355. PM decision: what no page settles is refused (design rule), not measured on a queue manager.
+- 2026-12-24 05:12 pm: merged in batch 234 (main b151c0c06, pushed).

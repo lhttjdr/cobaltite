@@ -7,7 +7,7 @@ size: M
 estimate_h: 3.5
 actual_min: 152
 progress: 100
-state: ready-to-merge
+state: merged
 commits: [55dbd8478, 308156ffe, 0d67a5f81, 06b6688d1, deeace040]
 worktree: ../koopa-rs-t0342-host-text-blanks
 branch: t0342-host-text-blanks
@@ -66,3 +66,4 @@ Committed 55dbd8478 (second commit on t0342-host-text-blanks after 5f81edd08). S
 - 2026-12-24 04:50 pm: 06b6688d1 verified (trailer, clean, 0 downstream); tests on EC2 green per report; re-review dispatched; T0353 told to merge t0342-host-text-blanks.
 - 2026-12-24 04:52 pm: re-review: items 1-5 fixed; one gap: Java >2000-byte CHARF refusal untested (CobolDatabase.java:2972). Sent back for a test (+ check BNDDVLN negative at to_database.rs:1036); deadline 05:15 for batch 234.
 - 2026-12-24 04:54 pm: deeace040 verified (trailer, clean); refusal test added, BNDDVLN negative refused earlier in oracle_values (comment). ready-to-merge; batch 234.
+- 2026-12-24 05:12 pm: merged in batch 234 (main b151c0c06, pushed).

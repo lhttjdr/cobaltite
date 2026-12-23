@@ -1,4 +1,4 @@
-# Board (updated 2026-12-24 05:11)
+# Board (updated 2026-12-24 05:12)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,9 +8,9 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 194/202 merged, 5 active, 0 blocked | 96% of 305.4 h | 112.6 | 11.3 h | see 进度 | 0 without estimate |
+| High priority | 195/202 merged, 4 active, 0 blocked | 96% of 305.4 h | 112.6 | 11.3 h | see 进度 | 0 without estimate |
 | Medium priority | 54/79 merged, 2 active, 3 blocked | 59% of 109.0 h | 27.3 | 45.0 h | see 进度 | 6 without estimate |
-| Low priority | 16/55 merged, 2 active, 8 blocked | 39% of 59.6 h | 7.7 | 36.2 h | see 进度 | 29 without estimate |
+| Low priority | 18/55 merged, 0 active, 8 blocked | 39% of 59.6 h | 7.7 | 36.2 h | see 进度 | 29 without estimate |
 
 ## Tasks
 
@@ -19,7 +19,6 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0359](tasks/T0359-ub-registry.md) | UB module: module, registry, resolver, config, check/run JSON, generated Unspecified.java | runtime-engineer | high | running | 0% | T0356 |
 | [T0353](tasks/T0353-java-sjis-returning-out-long.md) | Java at JA16SJIS: exact bytes for RETURNING INTO, OUT binds, block host tables, LONG and cursor variables; refuse where not exact | java-engineer | high | review | 95% | T0350, T0352 |
 | [T0354](tasks/T0354-box-stop-not-terminate.md) | box.sh: stop the Spot box instead of terminating it, so tools, Oracle containers and target dirs survive | general-purpose | high | review | 90% | none |
-| [T0352](tasks/T0352-picx-charf-binds.md) | Pro*COBOL: scalar PIC X binds follow PICX (default CHARF keeps trailing blanks), Rust and Java | procobol-engineer | high | ready-to-merge | 100% | T0350 T0342 |
 | [T0356](tasks/T0356-unspecified-behaviour-policy.md) | Policy for behaviour no manual settles: refuse (ERR) / accept as measured (WARN) / accept unguaranteed (WARN); design and inventory | runtime-engineer | high | ready-to-merge | 100% | none |
 | [T0343](tasks/T0343-docs-split-run.md) | Docs phase 2: run tools/docs-split in a quiet window, fix tests, add the table-of-contents test | docs-writer | high | planned | 0% | T0127 |
 | [T0357](tasks/T0357-java-sjis-dbms-sql.md) | Java at JA16SJIS: LONG columns and cursor-variable CHAR columns as exact bytes via DBMS_SQL (TO_CURSOR_NUMBER, COLUMN_VALUE_LONG) returned as RAW | java-engineer | high | planned | 0% | T0353 |
@@ -93,7 +92,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-24 05:11)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-24 05:12)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -222,6 +221,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0349](tasks/done/T0349-mf-pic-u-refusal.md) | Micro Focus PIC U (MF>=21): correct the IBM-only refusal and docs; refuse with the MF pages until executed (T0336 design) | runtime-engineer | high | merged | 100% | T0346 |
 | [T0350](tasks/done/T0350-java-sjis-other-paths.md) | Java at JA16SJIS: send texts as RAW via CAST_TO_VARCHAR2; ORA-17056 refusal; (rest split to T0353) | java-engineer | high | merged | 100% | T0337, T0344 |
 | [T0351](tasks/done/T0351-mf-u-functions-level.md) | Micro Focus U functions: available from level 18 (ED 2.2 Update 2) for alphanumeric arguments, not 5.0/level 20 | runtime-engineer | high | merged | 100% | T0349 |
+| [T0352](tasks/done/T0352-picx-charf-binds.md) | Pro*COBOL: scalar PIC X binds follow PICX (default CHARF keeps trailing blanks), Rust and Java | procobol-engineer | high | merged | 100% | T0350 T0342 |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
 | [T0040](tasks/T0040-rm-run-rules.md) | RM/COBOL group R: rules of execution | runtime-engineer | medium | running | 85% |  |
@@ -308,8 +308,6 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0115](tasks/done/T0115-mq-mock.md) | MQ step 2: [mq] mode \"mock\": MQI calls answered by the description | runtime-engineer | medium | dropped | 0% | T0114 |
 | [T0116](tasks/done/T0116-mq-real-queue-manager-plan.md) | MQ: licence of IBM MQ Advanced for Developers in a container on EC2, and the setup plan (mode \"ibm-mq\") | manual-researcher | medium | dropped | 100% | T0130 |
 | [T0135](tasks/done/T0135-procobol-include-format-check.md) | Pro*COBOL — check EXEC SQL INCLUDE file lines against FORMAT/IRECLEN | procobol-engineer | medium | dropped | 100% | T0123, T0163 |
-| [T0341](tasks/T0341-decimal-point-comma-separators.md) | Literal separators under DECIMAL-POINT IS COMMA: parser reads each program's clause before parsing (case 4 of T0321) | grammar-engineer | low | ready-to-merge | 100% | T0321 |
-| [T0345](tasks/T0345-mq-mock-mode.md) | MQ mode mock: execute MQ calls without a queue manager, from the IBM MQ pages | manual-researcher, then runtime-engineer | low | ready-to-merge | 100% | T0151 |
 | [T0003](tasks/T0003-sql-picture-in-window.md) | Desktop app: try the dynamic-SQL picture in the window | ec2-runner | low | blocked | 0% |  |
 | [T0009](tasks/T0009-netcobol-v13.md) | NetCOBOL V13: reserved words and grammar marks | manual-researcher | low | blocked | 0% |  |
 | [T0010](tasks/T0010-iso-2023-words.md) | ISO 2023: reserved words and marks | manual-researcher | low | blocked | 0% |  |
@@ -363,6 +361,8 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0333](tasks/done/T0333-national-other-dialects-impl.md) | National items of other dialects: needs_national() names the dialect's rule (NetCOBOL ENCODE, COBOL2002 -UniObjGen, ILE NTLCCSID, ACU/RM none); IBM PIC U as UTF-8 | runtime-engineer | low | merged | 100% | T0042 |
 | [T0339](tasks/done/T0339-hitachi-call-constants.md) | Hitachi COBOL2002: CALL constants by 拡張仕様編 25.4.5 (BY CONTENT/BY VALUE constants, NULL), replacing the 16.3.2 reading | runtime-engineer | low | merged | 100% | T0024 |
 | [T0340](tasks/done/T0340-cics-assign-channel-containers.md) | CICS: compare containers with the programs they are passed to when the channel name comes from ASSIGN CHANNEL | runtime-engineer | low | merged | 100% | T0024 |
+| [T0341](tasks/done/T0341-decimal-point-comma-separators.md) | Literal separators under DECIMAL-POINT IS COMMA: parser reads each program's clause before parsing (case 4 of T0321) | grammar-engineer | low | merged | 100% | T0321 |
+| [T0345](tasks/done/T0345-mq-mock-mode.md) | MQ mode mock: execute MQ calls without a queue manager, from the IBM MQ pages | manual-researcher, then runtime-engineer | low | merged | 100% | T0151 |
 
 ## Round 2026-12-21 22:55
 

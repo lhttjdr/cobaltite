@@ -63,3 +63,4 @@ todo.md "Translating to Java": DISPLAY of a number with P; MOVE of an edited ite
 - 2026-12-24 04:57 pm: d0bdc3976 8cc6c350b b7b6e9b73 reported (7/10 items). Decision: make cobaltite-ir syntax::copies public and drop the Java copy (claims extended to that fn); review after.
 - 2026-12-24 05:01 pm: 1b7b37624 verified (trailers on all 4, clean); review of bf6293188..1b7b37624 dispatched.
 - 2026-12-24 05:06 pm: review: 2 confirmed bugs in 8cc6c350b (BY CONTENT copy match calls.rs:484; unknown bytes unchecked without SQL calls.rs:481) + java.md:501 wording; sent back with optional nits.
+- 2026-12-24 05:12 pm: bf6293188 merged in batch 234; later commits still in review fixes.

@@ -7,7 +7,6 @@ stale: check with `pgrep` before trusting them.
 
 ## In use
 - T0040 runtime-engineer since 2026-12-24 05:25: worktree t0040-rm-group-r (check, rules, interp rm_cobol/gnucobol)
-- merge-234 merger since 2026-12-24 04:56: worktree merge-234 (full merge test, oracle, mq)
 
 
 
@@ -63,6 +62,7 @@ stale: check with `pgrep` before trusting them.
 
 
 ## Log
+- 2026-12-24 05:12 merge-234 (batch 234: T0341 d4b93582c, T0345 aa4d47d35, T0029 bf6293188, T0352 deeace040) used ~30 min (green: conflicts docs/{,zh/,ja/}{compatibility,input}.md took T0352 text; check 0 warnings incl. cli --features oracle and mq --tests, 241 binaries 3119/0, golden full 3/3, NIST Java 380/383/382, compiled 392/403/403, oracle 46+13+10+6 incl. oracle_sjis on 1522, mq 13+8; main b151c0c06 pushed; merge-234 dirs removed; box left up: T0353 cargo running)
 - 2026-12-24 04:35 T0341 used (review fixes; green: check 0 warnings, related 490/0, golden full 3/3 + nist 5/5, semantics+interp 1251/0 after the types.rs fix, manual_pages 3/3; target/tmp and target/release removed; box left up: others in use)
 - 2026-12-24 04:32 merge-233 (batch 233: T0344 T0342 T0350) used 40 (green: conflicts input.md en/zh/ja, invalid-8220.java.out deleted as T0350; check 0 warnings incl. cli --features oracle and mq --tests, 241 binaries 3102/0, golden full 3/3, NIST Java 380/383/382, compiled 392/403/403, oracle 45+13+10+6 incl. oracle_sjis against JA16SJIS 1522, mq 13+8; main 87e647021 pushed; merge-233 dirs removed; box left up: others in use)
 - 2026-12-24 04:18 T0341 used 22 min (green: check 0 warnings, related 488/0, golden full 3/3 + nist 5/5, semantics+interp 1250/0; target/tmp and target/release removed; box left up: others in use)
