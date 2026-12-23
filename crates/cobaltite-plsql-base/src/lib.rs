@@ -36,6 +36,12 @@ pub enum BindKind {
     Raw,
     /// A locator of a LOB, of its type (Pro*COBOL Programmer's Guide 10.2, 13-5, 13-8).
     Locator(LobType),
+    /// An NVARCHAR2, of a PIC N host variable: with CHARSET_PICN=NCHAR_CHARSET, the default, "the
+    /// PIC N bind or define buffer is converted according to server-side National Character Set"
+    /// (Pro*COBOL Developer's Guide 26, 14.8.5; Programmer's Guide 12.2, 4.9.6.2 on 4-34). Its
+    /// characters are in the client character set of NLS_NCHAR (12.2, 4.9 on 4-32), AL16UTF16 for
+    /// PIC N here; `Bind` has them as a text.
+    National,
 }
 
 /// The type of a LOB whose locator is a bind variable.

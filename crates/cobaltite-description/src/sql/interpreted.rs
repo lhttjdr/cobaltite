@@ -43,9 +43,11 @@ impl<'d> Inner<'d> {
     }
 }
 
-/// A bind of the interpreter for its database, which is connected to in UTF-8.
+/// A bind of the interpreter for its database, which is connected to in UTF-8; a national text
+/// as its AL16UTF16 (`database::national_chars`).
 fn to_inner(b: &Bind) -> database::Bind {
-    database::Bind { value: b.value.as_deref().map(Chars::utf8), kind: b.kind }
+    let chars = |t: &str| if b.kind == BindKind::National { database::national_chars(t) } else { Chars::utf8(t) };
+    database::Bind { value: b.value.as_deref().map(chars), kind: b.kind }
 }
 
 /// A text which the database in UTF-8 gave.
@@ -54,7 +56,11 @@ fn of_utf8(c: Chars) -> Answered<String> {
 }
 
 fn from_inner(b: database::Bind) -> Answered<Bind> {
-    Ok(Bind { value: b.value.map(of_utf8).transpose()?, kind: b.kind })
+    let value = match b.kind {
+        BindKind::National => b.value.map(|c| database::national_text(&c).map_err(Failed::Refused)).transpose()?,
+        _ => b.value.map(of_utf8).transpose()?,
+    };
+    Ok(Bind { value, kind: b.kind })
 }
 
 /// An error of the database in UTF-8 for the interpreter.
@@ -111,20 +117,22 @@ fn bind_of(c: &Cell) -> Answered<Bind> {
 
 /// Parses a statement with DBMS_SQL, which executes nothing but DDL, which a block has none of:
 /// its error and where it is (DBMS_SQL.LAST_ERROR_POSITION), or the type of each column of a
-/// query (DBMS_SQL.DESCRIBE_COLUMNS) (PL/SQL Packages and Types Reference 23, DBMS_SQL). The bind
-/// variables come in the order of their first places.
+/// query (DBMS_SQL.DESCRIBE_COLUMNS2) (PL/SQL Packages and Types Reference 23, DBMS_SQL). The bind
+/// variables come in the order of their first places. DESCRIBE_COLUMNS2, as the DESC_TAB of
+/// DESCRIBE_COLUMNS has a name of 32 bytes at most, longer ones being ORA-06502 (measured on Oracle
+/// Free 23.26.4 with a column REGEXP_SUBSTR(DUMP(:TXT, 1016), ...)), while DESC_TAB2 takes 32767.
 const PARSE: &str = "DECLARE
   t VARCHAR2(32767) := :1;
   q INTEGER := :2;
   c INTEGER := DBMS_SQL.OPEN_CURSOR;
   n INTEGER;
-  d DBMS_SQL.DESC_TAB;
+  d DBMS_SQL.DESC_TAB2;
   k VARCHAR2(4000);
 BEGIN
   BEGIN
     DBMS_SQL.PARSE(c, t, DBMS_SQL.NATIVE);
     IF q = 1 THEN
-      DBMS_SQL.DESCRIBE_COLUMNS(c, n, d);
+      DBMS_SQL.DESCRIBE_COLUMNS2(c, n, d);
       FOR i IN 1 .. n LOOP
         k := k || d(i).col_type || ',';
       END LOOP;
@@ -767,12 +775,22 @@ impl Program {
         }
     }
 
+    /// A bind of the program for the interpreter: a national text from its AL16UTF16, which is
+    /// not of the character set of NLS_LANG (`database::national_text`).
     fn bind_in(self, b: &database::Bind) -> database::Answered<Bind> {
-        Ok(Bind { value: b.value.as_ref().map(|c| self.text(c)).transpose()?, kind: b.kind })
+        let text = |c: &Chars| match b.kind {
+            BindKind::National => database::national_text(c).map_err(database::Failed::Refused),
+            _ => self.text(c),
+        };
+        Ok(Bind { value: b.value.as_ref().map(text).transpose()?, kind: b.kind })
     }
 
     fn bind_out(self, b: Bind) -> database::Answered<database::Bind> {
-        Ok(database::Bind { value: b.value.map(|t| self.chars(&t, "a value")).transpose()?, kind: b.kind })
+        let chars = |t: String| match b.kind {
+            BindKind::National => Ok(database::national_chars(&t)),
+            _ => self.chars(&t, "a value"),
+        };
+        Ok(database::Bind { value: b.value.map(chars).transpose()?, kind: b.kind })
     }
 
     /// An error of the interpreter, with its message in the character set of the program.
@@ -805,8 +823,10 @@ impl Program {
         }
     }
 
+    /// The binds of the program for the database in UTF-8; a national text stays AL16UTF16.
     fn binds_in(self, binds: &[database::Bind]) -> database::Answered<Vec<database::Bind>> {
-        binds.iter().map(|b| Ok(database::Bind { value: b.value.as_ref().map(|c| self.inward(c)).transpose()?, kind: b.kind })).collect()
+        let inward = |b: &database::Bind, c: &Chars| if b.kind == BindKind::National { Ok(c.clone()) } else { self.inward(c) };
+        binds.iter().map(|b| Ok(database::Bind { value: b.value.as_ref().map(|c| inward(b, c)).transpose()?, kind: b.kind })).collect()
     }
 
     /// An error of the database in UTF-8, with its message in the character set of the program.
