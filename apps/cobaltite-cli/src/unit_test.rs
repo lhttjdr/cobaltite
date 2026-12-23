@@ -314,7 +314,7 @@ fn run_one(all: &Lowered, case: TestCase, runner: &Runner, counting: &mut Option
     drop((out, errors));
     // Also when the test case failed or errored, as `run --coverage` writes whatever the end.
     if let Some(agent) = counting {
-        let counted = crate::coverage::counted(&all.programs, &all.sources, &all.texts, &counts, Some(&session_of(agent, &case)));
+        let counted = crate::coverage::counted(&all.programs, &all.sources, &all.texts, &all.ids, &counts, Some(&session_of(agent, &case)));
         let path = agent.path();
         crate::coverage::write(&path, counted, agent.append).map_err(|e| stop(CANNOT_CREATE, &format!("{}: {e}", path.display())))?;
         agent.append = true;

@@ -14,9 +14,10 @@
 # 3. A run which ends with another exit code than 0, or panics, is run again program by program.
 #
 # <folder> defaults to $CARGO_TARGET_DIR/test-sources (or target/test-sources). What it finds is in
-# <folder>/report.txt, one line each: FAILED for a program which made analyze fail or panic, ERROR for
-# an error in a manifest, STDERR for a run which wrote to standard error, DUPLICATE for a vertex id
-# which a unit has twice. The script exits with 1 if there is any.
+# <folder>/report.txt, one line each: FAILED for a run (a group, or a program alone) which failed or
+# panicked, ERROR for an error in a manifest, STDERR for a run which wrote to standard error,
+# DUPLICATE for a vertex id which a unit has twice, EMPTY-NAME for a program id with an empty name.
+# The script exits with 1 if there is any.
 set -u
 root=$(pwd)
 target=${CARGO_TARGET_DIR:-$root/target}
@@ -101,25 +102,37 @@ def read(p):
         return open(p, encoding="utf-8", errors="replace").read()
     except OSError:
         return ""
-for d in sorted(read(os.path.join(out, "single")).split()):
+def first_line(err):
+    return next((l for l in err.splitlines() if "panicked" in l or "error" in l.lower()), err.strip().splitlines()[0] if err.strip() else "")
+def failed(d):
     code = read(d + ".exit").strip()
-    err = read(d + ".err")
-    if code != "0" or "panicked" in err:
-        first = next((l for l in err.splitlines() if "panicked" in l or "error" in l.lower()), err.strip().splitlines()[0] if err.strip() else "")
-        lines.append(f"FAILED exit {code}: {d}/{os.path.basename(d)}.cbl: {first}")
-for d in sorted(read(os.path.join(out, "groups")).split()):
-    m = os.path.join(d + ".out", "manifest.json")
+    return code != "0" or "panicked" in read(d + ".err"), code
+groups = sorted(read(os.path.join(out, "groups")).split())
+singles = sorted(read(os.path.join(out, "single")).split())
+# A run which failed is reported, also when each of its programs passes alone.
+for d in groups:
+    bad, code = failed(d)
+    if bad:
+        lines.append(f"FAILED group exit {code}: {d}: {first_line(read(d + '.err'))}")
+for d in singles:
+    bad, code = failed(d)
+    if bad:
+        lines.append(f"FAILED exit {code}: {d}/{os.path.basename(d)}.cbl: {first_line(read(d + '.err'))}")
+# Whatever was written to standard error, whatever the exit code.
+for d in groups + singles:
+    err = read(d + ".err").strip()
+    if err:
+        lines.append(f"STDERR {d}: {err.splitlines()[0]}")
+for d in groups:
     try:
-        manifest = json.load(open(m, encoding="utf-8"))
+        manifest = json.load(open(os.path.join(d + ".out", "manifest.json"), encoding="utf-8"))
     except (OSError, ValueError):
-        continue
+        manifest = {}
     for name, u in (manifest.get("units") or {}).items():
         for e in u.get("errors", []) or []:
             lines.append(f"ERROR {d}/{name}: {e}")
-    err = read(d + ".err").strip()
-    if err and read(d + ".exit").strip() == "0":
-        lines.append(f"STDERR {d}: {err.splitlines()[0]}")
-    # A vertex id twice in one unit: two things of the program which the graph cannot tell apart.
+    # A vertex id twice in one unit: two things of the program which the graph cannot tell apart. A
+    # program id with an empty name: one ending with / or with // in it.
     seen = collections.Counter()
     try:
         with gzip.open(os.path.join(d + ".out", "graph.ndjson.gz"), "rt", encoding="utf-8") as f:
@@ -133,10 +146,11 @@ for d in sorted(read(os.path.join(out, "groups")).split()):
     for (unit, id), n in sorted(seen.items()):
         if n > 1:
             lines.append(f"DUPLICATE {d}/{unit}: {id} ({n} vertices)")
+        if id.startswith("program:") and (id.endswith("/") or "//" in id):
+            lines.append(f"EMPTY-NAME {d}/{unit}: {id}")
 open(os.path.join(out, "report.txt"), "w", encoding="utf-8").write("".join(l + "\n" for l in lines))
-groups = len(read(os.path.join(out, "groups")).split())
 count = lambda kind: sum(l.startswith(kind + " ") for l in lines)
-print(f"groups: {groups}; failed programs: {count('FAILED')}; errors: {count('ERROR')}; stderr: {count('STDERR')}; duplicate ids: {count('DUPLICATE')}")
+print(f"groups: {len(groups)}; failed: {count('FAILED')}; errors: {count('ERROR')}; stderr: {count('STDERR')}; duplicate ids: {count('DUPLICATE')}; empty names: {count('EMPTY-NAME')}")
 print("report: " + os.path.join(out, "report.txt"))
 sys.exit(1 if lines else 0)
 EOF

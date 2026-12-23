@@ -18,7 +18,9 @@ mod cics;
 mod control;
 mod data;
 pub mod mq;
+mod ids;
 mod sql;
+pub use ids::program_ids;
 pub use calls::{links, shared};
 use control::{control, Cfg};
 
@@ -154,7 +156,7 @@ pub fn build(tree: &Rc<Tree>, model: &Model, source: &Source) -> Graph {
 pub fn build_with(tree: &Rc<Tree>, model: &Model, source: &Source, with_reaches: bool) -> Graph {
     let mut g = Graph::default();
     let places = Places::new(tree, source, &model.source_bytes);
-    let ids = program_names(model);
+    let ids = program_ids(model);
     let mut nested: HashMap<usize, usize> = HashMap::new();
     let mut cfgs = Vec::new();
     let data_ids = data::item_ids_all(model, &ids);
@@ -172,58 +174,6 @@ pub fn build_with(tree: &Rc<Tree>, model: &Model, source: &Source, with_reaches:
     }
     data::build(&mut g, &places, model, &ids, &cfgs, &data_ids, source.parse_sql, with_reaches);
     g
-}
-
-/// The names of the programs in their ids, `OUTER/INNER`, in upper case. A program whose name an
-/// earlier program in the same one has (methods overloaded by their parameters, as Java and Enterprise
-/// COBOL allow) is `NAME~n`, the n-th of that name there, from 2: without it their vertices were one.
-fn program_names(model: &Model) -> Vec<String> {
-    let mut ids: Vec<String> = Vec::with_capacity(model.programs.len());
-    let mut seen: HashMap<(Option<usize>, String), usize> = HashMap::new();
-    for p in &model.programs {
-        let own = own_name(p);
-        let n = seen.entry((p.parent, own.clone())).or_insert(0);
-        *n += 1;
-        let own = if *n > 1 { format!("{own}~{n}") } else { own };
-        // A program comes after the one it is in.
-        let id = match p.parent.and_then(|parent| ids.get(parent)) {
-            Some(outer) => format!("{outer}/{own}"),
-            None => own,
-        };
-        ids.push(id);
-    }
-    ids
-}
-
-/// The name of a program in its id, after that of the program it is in: its PROGRAM-ID, CLASS-ID,
-/// METHOD-ID and so on. The parts of a class which have no name of their own are named by their
-/// header: `FACTORY`, `OBJECT` and `CLASS-OBJECT`. A method named by a literal (`METHOD-ID. "started".`
-/// of Micro Focus) has the literal. Without these every method named by a literal, and the factory
-/// and the object of a class, had the empty name, so that the ids of all of them were one.
-fn own_name(p: &Program) -> String {
-    if !p.name.trim().is_empty() {
-        return name(&p.name);
-    }
-    let node = &p.node;
-    if node.is_node_named("factoryDefinition") {
-        "FACTORY".into()
-    } else if node.is_node_named("instanceDefinition") {
-        "OBJECT".into()
-    } else if node.is_node_named("classObjectDefinition") {
-        "CLASS-OBJECT".into()
-    } else if node.is_node_named("methodDefinition") {
-        first_named(node, "methodIdParagraph")
-            .and_then(|m| m.children().iter().find(|c| c.is_node_named("alphanumericLiteral")).cloned())
-            .map(|l| name(&source_words(&l).concat()))
-            .unwrap_or_default()
-    } else {
-        String::new()
-    }
-}
-
-/// The first node with this name below `node`, not `node` itself, in the order of the text.
-fn first_named(node: &Rc<Tree>, wanted: &str) -> Option<Rc<Tree>> {
-    node.children().iter().find_map(|c| if c.is_node_named(wanted) { Some(c.clone()) } else { first_named(c, wanted) })
 }
 
 /// A name as an id has it: in upper case, a literal without its quotes.

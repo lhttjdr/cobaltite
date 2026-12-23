@@ -93,7 +93,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 
 | kind | 名前 | 例 |
 |---|---|---|
-| `program` | PROGRAM-ID。入れ子のプログラムは `OUTER/INNER`。クラスのファクトリ、オブジェクト、クラス オブジェクト（Micro Focus の `CLASS-OBJECT`）は `CLASS/FACTORY`、`CLASS/OBJECT`、`CLASS/CLASS-OBJECT` で、メソッドはその下にあり、リテラルで書いた名前（`METHOD-ID. "started".`）は引用符を除く。同じプログラムの中で前のものと同じ名前のプログラム（オーバーロードしたメソッド）は `NAME~n`（その名前の n 番目、2 から） | `program:PAYROLL`、`program:ACCOUNT/OBJECT/STARTED`、`program:SHOWS/OBJECT/SHOW~2` |
+| `program` | PROGRAM-ID。入れ子のプログラムは `OUTER/INNER`。クラス、メソッド、重なる名前は[プログラムの名前](#プログラムの名前)を参照 | `program:PAYROLL`、`program:SHOWS/OBJECT/show(V:S9(9):BINARY)` |
 | `section` | `PROG/SECTION` | `section:PAYROLL/MAIN-SECTION` |
 | `paragraph` | `PROG/SECTION/PARA`。どの節にも属さない段落は節名を空にして `PROG//PARA` | `paragraph:PAYROLL//MAIN` |
 | `statement` | `<段落名>#<n>`：段落の n 番目の文（1 から数え、入れ子の文も本文の順に数える） | `statement:PAYROLL//MAIN#3` |
@@ -114,9 +114,18 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 - 宣言部分（declaratives）の節の文も、ほかの文と同じく段落名にその節を含む。
 - ほかの段落が変わっても文の ID は変わらない。段落の中の変更で動くのは、その段落でそれより後の文の ID だけである。
 
-1 つのプロジェクトに同じ PROGRAM-ID のプログラムが 2 つあるときは、ソースのパスで区別する：`program:PAYROLL@src/old/payroll.cbl`。そのプログラムのすべての ID に同じ `@path` を付ける。このようなプログラムはマニフェストに載せる。
-
 辺の ID は `<from id> <LABEL> <to id>` と書く。同じラベルの辺が 2 本、同じ 2 つの頂点を結ぶときは、ラベルの後に辺の case を付ける：`block:P//A#1 FLOWS_TO[false] block:P//B#1`。
+
+### プログラムの名前
+
+ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを大文字にしたもので、前にそれを含むプログラムの名前が付く。そのような名前がないプログラムや同じ名前のプログラムは、次のように名付ける。`run` のカバレッジも同じ名前を使う（[coverage.md](coverage.md#ファイル)）。
+
+- クラスのファクトリ、オブジェクト、クラス オブジェクト（Micro Focus の `CLASS-OBJECT`、Object COBOL 4.1 の lrooxt 17.4）は `FACTORY`、`OBJECT`、`CLASS-OBJECT`。Micro Focus のインデクサーは `INDEXER`。何も名前を与えないプログラムは種類で名付ける（`PROGRAM`、`METHOD`、`PROPERTY`、`ITERATOR`）ので、`/` で終わる ID はない。
+- メソッドは名前とシグネチャ：USING のパラメーターの型をそれぞれ `[V:|O:]<picture>[:<usage>][[n]]`（BY VALUE、BY OUTPUT。集団項目は `G<バイト数>`）と書く。例：`show(V:S9(9):BINARY,V:X)`。RETURNING は含まない。Enterprise COBOL のシグネチャと同じである（6.4 Language Reference、"Method signature" p. 111、"Method overloading" p. 112）。そのため、オーバーロードを追加、削除、移動しても他の ID は変わらない。
+- リテラルで書いたメソッド名は大文字小文字をそのまま保つ。Enterprise COBOL は「大文字小文字を区別して」処理する（p. 111）。Micro Focus が呼び出すメソッド名を小文字にするのは OOCTRL(+F) のときだけで、Java のためである（HRLHLHOOXT01）。
+- 名前の中の `%`、`/`、`~`、`,` は `%25`、`%2F`、`%7E`、`%2C` と書く。
+- 1 つのソース ファイルの中で、同じプログラムの中または最上位で前と同じ名前のプログラムは `NAME~n`（その名前の n 番目、2 から）。これは PROGRAM-ID が同じ最上位のプログラム 2 本か、シグネチャが同じメソッド 2 つ（Enterprise COBOL は受け付けない、p. 112）のときだけ起きる。
+- 2 つのファイルにまたがって、1 つのプロジェクトで PROGRAM-ID が同じ 2 本のプログラムは、ソースのパスで区別することになっている：`program:PAYROLL@src/old/payroll.cbl`。そのプログラムのすべての ID に同じ `@path` を付け、マニフェストにそのようなプログラムを載せる。まだ書き出していない（[todo](../todo.md)）。
 
 ## 位置
 

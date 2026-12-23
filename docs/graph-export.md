@@ -137,7 +137,7 @@ nested program) from `section:A/B`. Names are written in upper case, as COBOL co
 
 | Kind | Name | Example |
 |---|---|---|
-| `program` | the PROGRAM-ID; a nested program is `OUTER/INNER`; in a class the factory, the object and the class object (`CLASS-OBJECT` of Micro Focus) are `CLASS/FACTORY`, `CLASS/OBJECT` and `CLASS/CLASS-OBJECT`, and a method is under them, with a name written as a literal (`METHOD-ID. "started".`) without its quotes; a second and later program of one name in the same program (overloaded methods) is `NAME~n`, the n-th of that name, from 2 | `program:PAYROLL`, `program:ACCOUNT/OBJECT/STARTED`, `program:SHOWS/OBJECT/SHOW~2` |
+| `program` | the PROGRAM-ID; a nested program is `OUTER/INNER`; classes, methods and repeated names in [Names of programs](#names-of-programs) | `program:PAYROLL`, `program:SHOWS/OBJECT/show(V:S9(9):BINARY)` |
 | `section` | `PROG/SECTION` | `section:PAYROLL/MAIN-SECTION` |
 | `paragraph` | `PROG/SECTION/PARA`; a paragraph in no section has an empty section, `PROG//PARA` | `paragraph:PAYROLL//MAIN` |
 | `statement` | `<paragraph name>#<n>`, the n-th statement of the paragraph, from 1, nested statements counted in the order of the text | `statement:PAYROLL//MAIN#3` |
@@ -161,12 +161,34 @@ Statements:
 - The statement id does not change when another paragraph changes. A change inside a paragraph moves
   the ids of the statements after it in that paragraph only.
 
-Two programs with one PROGRAM-ID in one project are told apart by the path of their source:
-`program:PAYROLL@src/old/payroll.cbl`. The same `@path` is then added to every id of that program.
-The manifest lists such programs.
-
 An edge id is `<from id> <LABEL> <to id>`. Where two edges of one label join the same vertices, the
 case of the edge is added after the label: `block:P//A#1 FLOWS_TO[false] block:P//B#1`.
+
+### Names of programs
+
+The name of a program in its ids is its PROGRAM-ID, CLASS-ID and so on, in upper case, after the
+names of the programs which contain it. Programs without such a name, or with the same one, are named
+as follows. Coverage of `run` uses the same names ([coverage.md](coverage.md#the-file)).
+
+- The factory, the object and the class object (`CLASS-OBJECT` of Micro Focus, 17.4 of lrooxt in
+  Object COBOL 4.1) of a class are `FACTORY`, `OBJECT` and `CLASS-OBJECT`; an indexer of Micro Focus
+  is `INDEXER`. A program which nothing names is named by its kind (`PROGRAM`, `METHOD`, `PROPERTY`,
+  `ITERATOR`), so no id ends with `/`.
+- A method is its name and its signature: the types of its USING parameters, each
+  `[V:|O:]<picture>[:<usage>][[n]]` (BY VALUE, BY OUTPUT; a group is `G<bytes>`), as
+  `show(V:S9(9):BINARY,V:X)`. RETURNING is no part of it, as in the signature of Enterprise COBOL
+  (6.4 Language Reference, "Method signature", p. 111, and "Method overloading", p. 112). So adding,
+  removing or moving an overload changes no other id.
+- A method name written as a literal keeps its case. Enterprise COBOL processes it "in a
+  case-sensitive manner" (p. 111); Micro Focus folds invoked names to lower case only with
+  OOCTRL(+F), for Java (HRLHLHOOXT01).
+- `%`, `/`, `~` and `,` in a name are written `%25`, `%2F`, `%7E` and `%2C`.
+- In one source file, a second program with the same name in the same program, or at the top, is
+  `NAME~n`, the n-th of that name, from 2. This happens only with two top-level programs with one
+  PROGRAM-ID, or two methods with one signature, which Enterprise COBOL does not accept (p. 112).
+- In two files, two programs with one PROGRAM-ID in one project are to be told apart by the path of
+  their source: `program:PAYROLL@src/old/payroll.cbl`, with the same `@path` on every id of that
+  program, and the manifest listing such programs. This is not written yet ([todo](todo.md)).
 
 ## Positions
 

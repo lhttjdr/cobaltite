@@ -4,7 +4,8 @@
 //! Positions and ids are those of the JSON output and the CFG/DFD export (docs/graph-export.md, "Ids",
 //! "Positions" and "Control flow"): a position is `{file, line, column, copy}`, the file relative to
 //! the current folder with `/`, `copy` the COPY statements which brought the text in, outermost
-//! first; ids are `program:PROG`, `section:PROG/SEC`, `paragraph:PROG/SEC/PARA` (`PROG//PARA` in no
+//! first; ids are `program:PROG` (the name of the export, `cobaltite_graph::program_ids`, so that the two
+//! join), `section:PROG/SEC`, `paragraph:PROG/SEC/PARA` (`PROG//PARA` in no
 //! section), `statement:<paragraph>#<n>` from 1 in each paragraph; the cases of branches are those of
 //! the edges of the export. The counts of a program are added only to those of the same source: the
 //! same id, file and hash of its text after COPY and REPLACE; others are kept beside them.
@@ -40,16 +41,6 @@ fn file_of(p: &Position, file: &Path) -> String {
     f.replace('\\', "/")
 }
 
-/// The id of a program: its name, after those of the programs which contain it.
-fn program_id(programs: &[Program], i: usize) -> String {
-    let p = &programs[i];
-    let name = p.written_name.to_uppercase();
-    match p.parent {
-        Some(outer) => format!("{}/{name}", program_id(programs, outer)),
-        None => name,
-    }
-}
-
 /// The id of a procedure without its kind: `PROG/SEC`, `PROG/SEC/PARA` or `PROG//PARA`.
 fn procedure_path(program: &str, p: &Program, i: usize) -> String {
     let name = p.procedures[i].to_uppercase();
@@ -63,11 +54,11 @@ fn procedure_path(program: &str, p: &Program, i: usize) -> String {
 /// What a run of these programs counted: one entry for each, with its procedures, statements,
 /// branches and decisions, and how often each was reached. `files` is the source of each program,
 /// `texts` its text after COPY and REPLACE, for its hash.
-pub fn counted(programs: &[Program], files: &[std::path::PathBuf], texts: &[String], coverage: &cobaltite_interp::Coverage, session: Option<&str>) -> Value {
+pub fn counted(programs: &[Program], files: &[std::path::PathBuf], texts: &[String], program_ids: &[String], coverage: &cobaltite_interp::Coverage, session: Option<&str>) -> Value {
     let mut out = Vec::new();
     for (i, p) in programs.iter().enumerate() {
         let file = &files[i];
-        let id = program_id(programs, i);
+        let id = program_ids[i].clone();
         let counts = coverage.counts.get(i).map(Vec::as_slice).unwrap_or_default();
         let count = |probe: &Probe| p.probes.iter().position(|q| q == probe).and_then(|k| counts.get(k).copied()).unwrap_or(0);
         let procedures: Vec<Value> = (0..p.procedures.len())
@@ -82,7 +73,7 @@ pub fn counted(programs: &[Program], files: &[std::path::PathBuf], texts: &[Stri
             .statements
             .iter()
             .map(|s| {
-                let owner = s.procedure.map_or(id.clone(), |k| procedure_path(&id, p, k));
+                let owner = s.procedure.map_or_else(|| format!("{id}//"), |k| procedure_path(&id, p, k));
                 let n = numbers.entry(owner.clone()).and_modify(|n| *n += 1).or_insert(1);
                 format!("statement:{owner}#{n}")
             })
@@ -335,11 +326,11 @@ pub fn cmd_merge(args: &[String]) -> std::process::ExitCode {
 
 /// For `cobaltite compile --coverage`: for each program, its JSON record, as [`counted`] writes it,
 /// with `"@COUNT:<probe>@"` in place of each count; see `cobaltite-native::coverage`.
-pub fn templates(programs: &[Program], files: &[std::path::PathBuf], texts: &[String]) -> Vec<String> {
+pub fn templates(programs: &[Program], files: &[std::path::PathBuf], texts: &[String], program_ids: &[String]) -> Vec<String> {
     let mut out = Vec::new();
     for (i, p) in programs.iter().enumerate() {
         let file = &files[i];
-        let id = program_id(programs, i);
+        let id = program_ids[i].clone();
         let marker = |probe: &Probe| -> String {
             let k = p.probes.iter().position(|q| q == probe).unwrap_or(0);
             format!("@COUNT:{k}@")
@@ -355,7 +346,7 @@ pub fn templates(programs: &[Program], files: &[std::path::PathBuf], texts: &[St
             .statements
             .iter()
             .map(|s| {
-                let owner = s.procedure.map_or(id.clone(), |k| procedure_path(&id, p, k));
+                let owner = s.procedure.map_or_else(|| format!("{id}//"), |k| procedure_path(&id, p, k));
                 let n = numbers.entry(owner.clone()).and_modify(|n| *n += 1).or_insert(1);
                 format!("statement:{owner}#{n}")
             })
@@ -506,18 +497,18 @@ pub struct ProgramDump {
 }
 
 /// The [`ProgramDump`]s of the programs, as [`templates`] and the decisions of [`counted`].
-pub fn dumpable(programs: &[Program], files: &[std::path::PathBuf], texts: &[String]) -> Vec<ProgramDump> {
-    let templates = templates(programs, files, texts);
+pub fn dumpable(programs: &[Program], files: &[std::path::PathBuf], texts: &[String], program_ids: &[String]) -> Vec<ProgramDump> {
+    let templates = templates(programs, files, texts, program_ids);
     let mut out = Vec::new();
     for (i, p) in programs.iter().enumerate() {
         let file = &files[i];
-        let id = program_id(programs, i);
+        let id = program_ids[i].clone();
         let mut numbers = std::collections::HashMap::new();
         let ids: Vec<String> = p
             .statements
             .iter()
             .map(|s| {
-                let owner = s.procedure.map_or(id.clone(), |k| procedure_path(&id, p, k));
+                let owner = s.procedure.map_or_else(|| format!("{id}//"), |k| procedure_path(&id, p, k));
                 let n = numbers.entry(owner.clone()).and_modify(|n| *n += 1).or_insert(1);
                 format!("statement:{owner}#{n}")
             })
