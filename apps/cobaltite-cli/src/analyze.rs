@@ -6,6 +6,7 @@ use std::fs::File;
 use std::io::{self, BufRead, BufReader, BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::time::SystemTime;
 
 use cobaltite_api::{IndexJob, ReadInputs};
 use cobaltite_backend::CobaltiteBackend;
@@ -765,8 +766,11 @@ fn analyze_unit(job: &IndexJob, backend: &CobaltiteBackend, ctx: &Context, unit:
     // The control and summary levels have no reaching definitions (Definitions, DEFINES_INTO,
     // REACHES): they are not computed.
     let shared: &[String] = ctx.shared.get(unit).map_or(&[], Vec::as_slice);
+    // The key is computed from the files after the parse: none when one of them changed since the
+    // parse began, so that a key never stands for files other than those parsed.
+    let since = SystemTime::now();
     let (lines, read) = backend.graph_shared(job, ctx.root, unit, ctx.level == Level::Full, shared);
-    let key = key_of(job, &read, ctx.tool, ctx.kept, shared);
+    let key = key_of(job, &read, ctx.tool, ctx.kept, shared).filter(|_| index_cache::unchanged_since(job, &read, since));
     let mut inputs = vec![json!({"path": unit, "sha256": sha256_of(Path::new(&job.file))})];
     let mut files: Vec<&String> = read.files.iter().collect();
     files.sort();
@@ -1100,13 +1104,15 @@ impl NameCache {
 
 /// The names of the programs of each unit of a run which parsed every unit (`analyzed` has them
 /// all), into the [`NameCache`]: a drill after it parses no file for them. A unit with errors is
-/// left out, as [`shared_names_of`] parses it for its names in its own way.
-fn keep_names(analyzed: &[Analyzed], entries: &[(String, IndexJob)], tool: &str, kept: &Path) {
+/// left out, as [`shared_names_of`] parses it for its names in its own way, and so is one of whose
+/// files one changed after `since`, the time before the units were parsed
+/// ([`index_cache::unchanged_since`]).
+fn keep_names(analyzed: &[Analyzed], entries: &[(String, IndexJob)], tool: &str, kept: &Path, since: SystemTime) {
     let index: HashMap<&str, usize> = entries.iter().enumerate().map(|(i, (u, _))| (u.as_str(), i)).collect();
     let mut now = BTreeMap::new();
     for a in analyzed.iter().filter(|a| a.errors.is_empty()) {
         let Some(&i) = index.get(a.unit.as_str()) else { continue };
-        if let Some(key) = index_cache::key_of(&entries[i].1, &a.read, tool, kept) {
+        if let Some(key) = index_cache::key_of(&entries[i].1, &a.read, tool, kept).filter(|_| index_cache::unchanged_since(&entries[i].1, &a.read, since)) {
             now.insert(a.unit.clone(), (key, a.read.clone(), top_programs(&a.unit, &a.programs).0));
         }
     }
@@ -1127,6 +1133,8 @@ fn keep_names(analyzed: &[Analyzed], entries: &[(String, IndexJob)], tool: &str,
 /// programs ([`cobaltite_graph::top_program_ids`]), not for its graph, unless the [`NameCache`] in
 /// `kept` has them for its key. A file which cannot be parsed has no programs, as in `analyze`.
 fn shared_names_of(entries: &[(String, IndexJob)], threads: Option<usize>, tool: &str, kept: &Path) -> Result<BTreeMap<String, Vec<String>>, String> {
+    // Before any file is parsed: a file changed after this is not kept ([`index_cache::unchanged_since`]).
+    let since = SystemTime::now();
     let cache = NameCache::load(kept);
     let n = entries.len();
     let mut tops: Vec<Vec<String>> = vec![Vec::new(); n];
@@ -1161,7 +1169,7 @@ fn shared_names_of(entries: &[(String, IndexJob)], threads: Option<usize>, tool:
                     if let Ok(names) = names {
                         tops[k] = names.into_iter().filter(|n| !n.contains('/')).collect();
                         let (unit, job) = &entries[k];
-                        if let Some(key) = index_cache::key_of(job, &read, tool, kept) {
+                        if let Some(key) = index_cache::key_of(job, &read, tool, kept).filter(|_| index_cache::unchanged_since(job, &read, since)) {
                             now.insert(unit.clone(), (key, read, tops[k].clone()));
                         }
                     }
@@ -1233,6 +1241,7 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
             if candidates.is_empty() { all } else { candidates }
         }
     };
+    let since = SystemTime::now();
     let analyzed = analyze_indices(&entries, &indices, &ctx, &shared, threads)?;
     // Programs of one id in more than one unit: those units again, with `@<unit>` in the ids. A
     // drill parsed only some units; the names of all the others decide too, so that its ids are
@@ -1241,7 +1250,7 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
     let names = if want.is_some() && indices.len() < entries.len() {
         shared_names_of(&entries, threads, &tool, &kept)?
     } else {
-        keep_names(&analyzed, &entries, &tool, &kept);
+        keep_names(&analyzed, &entries, &tool, &kept, since);
         shared_of(analyzed.iter().map(|a| (a.unit.as_str(), a.programs.as_slice())))
     };
     let analyzed = with_shared_names(analyzed, &names, &entries, &Context { shared: &names, ..ctx }, &shared, threads)?;
@@ -1976,5 +1985,54 @@ mod ordered_parts_test {
         assert!(read_block(&mut r, &mut block).unwrap());
         assert_eq!(String::from_utf8(block).unwrap(), "{\"a\":1}\n{\"b\":2}\n");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod name_cache_test {
+    use super::*;
+
+    /// A file edited after its parse began is not kept in the name cache: its key, computed from
+    /// the file as it is now, would stand for the new PROGRAM-ID with the old names, and later
+    /// drills would give ids other than those of the full graph (docs/graph-export.md, "Drill down
+    /// to one program"). The same file left alone is kept.
+    #[test]
+    fn a_file_edited_during_the_parse_is_not_kept() {
+        let root = std::env::temp_dir().join(format!("cobaltite-name-cache-edit-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let file = root.join("p.cbl");
+        std::fs::write(&file, "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\n").unwrap();
+        let entries = vec![("p.cbl".to_string(), IndexJob { file: file.to_string_lossy().into_owned(), settings: Default::default() })];
+        // What the parse of the old file found.
+        let analyzed = || Analyzed {
+            unit: "p.cbl".into(),
+            key: None,
+            inputs: Vec::new(),
+            read: ReadInputs::default(),
+            interface: Vec::new(),
+            interface_hash: String::new(),
+            errors: Vec::new(),
+            message: None,
+            bad_bytes: Vec::new(),
+            programs: vec![json!("program:P")],
+            file: String::new(),
+        };
+        let kept = kept_of(&root);
+        std::thread::sleep(index_cache::FILE_TIME_LAG * 3);
+        let since = SystemTime::now();
+        // The edit, during the parse: later than the lag of file times (index_cache::FILE_TIME_LAG).
+        std::thread::sleep(index_cache::FILE_TIME_LAG * 3);
+        std::fs::write(&file, "IDENTIFICATION DIVISION.\nPROGRAM-ID. Q.\n").unwrap();
+        keep_names(&[analyzed()], &entries, "tool", &kept, since);
+        assert!(NameCache::load(&kept).units.is_empty(), "an entry of a file edited during the parse was kept");
+        std::fs::write(&file, "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\n").unwrap();
+        std::thread::sleep(index_cache::FILE_TIME_LAG * 3);
+        let since = SystemTime::now();
+        keep_names(&[analyzed()], &entries, "tool", &kept, since);
+        let cache = NameCache::load(&kept);
+        assert_eq!(cache.units["p.cbl"].names, vec!["P".to_string()]);
+        assert!(cache.hit("p.cbl", &entries[0].1, "tool", &kept).is_some());
+        let _ = std::fs::remove_dir_all(&root);
     }
 }
