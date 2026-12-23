@@ -8876,10 +8876,27 @@ end
 hiding def expression = 
     term
     ( (%not signOfNext)
+      ( %at %not signedNumber
+      | %except(IBM ILE MF GC ACU RM FUJITSU HITACHI TANDEM ISO) %at signedNumber
+      )
       ( add:      %except(STDNUC2) '+' term
       | subtract: %except(STDNUC2) '-' term
       )
     )*
+end
+
+# A sign with digits right after it is no operator: a binary operator has a space after it, so +2 in
+# C +2 or 1 +2 is a literal, and two operands without an operator are no expression ([MF] Arithmetic
+# Operators HRLHLPDF603S001; ISO/IEC 1989:2002 8.7.1, p. 120; [IBM] Enterprise COBOL 6.4 Language
+# Reference, chapter 27, Arithmetic operators (p. 267); [ACU] p. 6-6; [RM] p. 205; [Fujitsu] p. 242;
+# [ILE] p. 228; [Tandem] p. 274; the separators at delimited of CobolPreprocessing.kg). [GnuCOBOL]
+# cobc 3.2 reads a sign and digits as a literal, with a space before it or not: it refuses COMPUTE
+# A = 1+2, 1 +2, C+2, C +2, (C)+2, C+.5 and C-.5, and takes 1+ 2, C+C and C + +2 (T0321, measured
+# 2026-12-23 with -std=default, mf, ibm, cobol85 and acu). [Hitachi] ISO/IEC 1989:2002, as at
+# delimited of CobolPreprocessing.kg. No dialect has it, so strict mode reports it in each; without a
+# dialect it is still taken, as Koopa took it (COMPUTE R = A -3 in signs_in_lists of cobaltite-interp).
+private def signedNumber =
+    ('+' | '-') ++ [. | ','] ++ (@NUMBER _)
 end
 
 hiding def term =
@@ -9653,7 +9670,18 @@ end
 def concatenatedLiteral = %except(IBM ILE TANDEM ACU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF ICONXOPEN)
     # A name with a subscript, a qualifier or a member is no constant, nor are the
     # starts of managed expressions.
-    '&'
+    # A space comes before and after the operator (T0321): [MF] "&", which must be immediately
+    # preceded and followed by the separator space (Language Reference of COBOL for UNIX, reprinted
+    # for MPE/iX 5.0, issue of April 1994, page 6), and the closing quote has a space, a comma, a
+    # semicolon, a period, a right parenthesis or a pseudo-text delimiter after it (HRLHLHCLANU904),
+    # where the page of Concatenation Expressions (HRLHLHCLANU014F006) says nothing of spaces;
+    # ISO/IEC 1989:2002 8.7.3 (p. 120); [Fujitsu] NetCOBOL V11.1 Language Reference 1.2.1 (p. 3);
+    # [RM] & is no separator (RM/COBOL 12 Language Reference Manual, Separators, p. 6, 7, and
+    # Concatenation Expressions, p. 27). [GnuCOBOL] cobc 3.2 takes 'A'&'B', 'A' &'B' and 'A'& 'B'
+    # (measured 2026-12-23). [Hitachi] ISO/IEC 1989:2002, as at delimited of CobolPreprocessing.kg.
+    ( spaced '&' spaced
+    | %only(GC) '&'
+    )
     ( literalValue
     | (%not ('TYPE' | 'NEW' | 'SIZE' | 'TABLE')) constant (%not ('(' | '[' | IN | OF | ':' ++ ':'))
     )

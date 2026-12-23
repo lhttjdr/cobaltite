@@ -3083,3 +3083,11 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
 - `sql/nls.rs` 拒绝以下情况，消息中写明这些实测：单独的首字节，NLS_LANG 字符集的数据库会保留它（GUID-372A5104），而它前面没有字符可以说明哪些字节会变；以及末尾空格之前的首字节，因为 Pro\*COBOL 发送前先去掉 `PIC X` 的空格，而 Cobaltite 先读出字符（sql.rs 的 `host_text`），两条规则合起来会在 Oracle 为 NULL 的地方得到 U+FFFD。
 - 未实测：JA16EUC，仍然拒绝（GUID-344E34CA）；PL/SQL 解释器拒绝任何含 U+FFFD 的文本（sql/interpreted.rs），所以 `sjislead` 只和数据库一起运行。
 - 测试：`a_first_byte_without_its_second_t0335`（sql/nls.rs）；tests/oracle 的 `sjisend`（带 `sjisend.interpreter`）、`sjislead`、`sjiscut`。
+
+## 常量的分隔符：`&` 前后的空格和其他厂商（T0321，2026-12-23）
+
+- **Micro Focus 当前页面。** Concatenation Expressions（HRLHLHCLANU014F006，Enterprise Developer 2.1 到 11.0）没有提到空格。Separators（HRLHLHCLANU904）列出了可以跟在闭定界符之后、位于开定界符之前的分隔符，其中没有 `&`。
+- **Micro Focus 旧页面。** 为 MPE/iX 5.0 再版的 COBOL for UNIX Language Reference（`reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/language-reference-6.htm`，1994 年 4 月版）的 "Definition of the Concatenation Operator"：“&”，前后必须紧接分隔符空格。Net Express 3.0 的 `lrclan` 和 Mainframe Express 3.0 的 `lhclan` 与当前页面相同，没有空格的规则。
+- **其他厂商。** ISO/IEC FCD 1989:2001 8.7.3（p. 120）；NetCOBOL V11.1 Language Reference 1.2.1（p. 3）；RM/COBOL 12 Language Reference Manual 的 Separators（p. 6、7），`&` 不是分隔符。
+- **其他方言的分隔符和运算符。** ACUCOBOL-GT 8.1.3 Reference Manual 2.1.4（p. 2-8、2-9）、p. 6-6；RM/COBOL 12 的 p. 6、7、205；NetCOBOL V11.1 的 p. 2、3、242；ILE COBOL 7.3（SC09-2539-09）的 p. 40、228；NonStop COBOL 862332-003 的 p. 58、274；IBM Enterprise COBOL 6.4 的 p. 50、267。
+- **Hitachi。** `reference/hitachi/` 中的 COBOL2002 手册（扩展规格编 3021-3-605、使用手引 3021-3-602、3000-3-D55、3000-3-D70、3020-3-D45）除 VOS3 兼容选项（`-V3RecEased,QuoteCheck`）外没有提到分隔符。扩展规格编把标准语法交给《COBOL2002 言語 標準仕様編》；其相关手册为 3021-3-600 到 3021-3-609（PDF 中取不出书名），600 到 605 中唯一不在网上的 3021-3-604 被认为就是这一卷。itpfdoc.hitachi.co.jp（2026-12-23）上 3021-3-600（`3021360010`）、3021-3-601（`3021360110`）、3021-3-603（`3021360310`）和 3021-3-605（`3021360560`）的 HTML 可以访问，但 NN 为 00 到 99 的 `manuals/3021/30213604NN/INDEX.HTM` 和 NN 为 00 到 60 的 `H03604NN.PDF` 都返回 404；Wayback Machine 的 CDX 没有响应。3021-3-605-60 的前言（はじめに，`GD450002.HTM`）说 COBOL2002“支持 COBOL2002 规格（ISO/IEC 1989:2002）的主要功能”，指定 COBOL85 兼容选项时符合 ISO 85 的高级水准。因此按 PM 的决定（不接受未知的规则），Hitachi 按 ISO 2002 8.3.2 和 8.7 报告。

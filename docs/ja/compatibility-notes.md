@@ -1350,26 +1350,51 @@ Cobaltite の扱い：数字項目への `STRING` と、比較条件のかっこ
 - 指数の直後の終止符と数字は定数の続きである：`1.5E+3.5` は拒否し、cobc 3.2 も同じ（「invalid floating-point literal」）。`1.5E3_X` も拒否する。指数がその後の英字、数字、ハイフン、下線をすでにすべて取っている。
 - テスト：同じ `a_numeric_literal_ends_at_a_separator`。
 
-GnuCOBOL には独自の例外がある。1 つ目：小数点のある定数の後では、負号と数字が別の定数を始める。cobc 3.2（2026-12-23 に実測）：
+GnuCOBOL には独自の例外がある。1 つ目：小数点のある定数の後では負号と数字が別の定数を始め、どの定数の後でも負号、小数点、数字が別の定数を始める（T0321）。cobc 3.2（2026-12-23 に実測）：
 
 | テキスト | cobc 3.2 |
 | --- | --- |
-| `78 A VALUE 1.5-2+3.` | 受け付ける |
-| `78 A VALUE 1.5+2.` | 受け付ける（cobc の `78 ... VALUE` は定数の並びを受け付ける：`78 A VALUE 1 2.` も受け付ける） |
-| `78 A VALUE 1-2.` | 拒否：`1-2` は語 |
-| `78 A VALUE 1.5-A.` | 拒否 |
-| `78 A VALUE 1.5E.` | 拒否 |
-| `78 A VALUE -1_2.` | 拒否 |
+| `ADD 1.5-2 TO A` | 受け付ける：1.5 と -2 を加え、A は -0.5 |
+| `ADD 1.5-.5 TO A`、`ADD 1-.5 TO A` | 受け付ける：A は 1.0 と 0.5 |
+| `MOVE 1.5-2 TO A` | 拒否：「unexpected Literal, expecting TO」、2 つの定数 |
+| `ADD 1-2 TO A` | 拒否：`1-2` は語 |
+| `78 A VALUE 1.5-A.`、`1.5E.`、`-1_2.` | 拒否 |
 
-したがって `GC` はこれを受け付け、ほかの方言の厳格モードはこれを報告する（同じテスト）。
+- したがって `GC` はこれらを受け付け、ほかの方言の厳格モードはこれらを報告する（同じテスト）。
+- 最初に測った `78 ... VALUE`（T0307）は何も示さない：cobc はそこで定数の並びを受け付ける（`78 A VALUE 1 2.`）。
 
-定数の直後の演算子、比較文字、引用符も拒否する（T0316）。GnuCOBOL 以外のすべての方言でそうする。対象は、数字定数の直後の `+`、`*`、`/`、`**`、`=`、`<`、`>` と開始引用符、および終了引用符の直後の語、数字、演算子、比較文字である。
+定数の直後の演算子、比較文字、引用符も拒否する（T0316）。GnuCOBOL 以外のすべての方言でそうする。対象は、数字定数の直後の `+`、`*`、`/`、`**`、`=`、`<`、`>` と開始引用符、および終了引用符の直後の語、数字、演算子、比較文字、開始引用符である。
 
 - どれも分離符ではない。開始引用符の直前は空白または左かっこ、終了引用符の直後は空白、カンマ、セミコロン、終止符、右かっこ、仮原文区切り記号である（Micro Focus 分離符、HRLHLHCLANU904）。
 - 算術演算子と比較演算子は前後を空白で区切る（Micro Focus HRLHLPDF603S001 と HRLHLHPDF60A）。
-- したがって `1*2`、`1=A`、`1'A'`、`1.5E3*2`、`'AB'TO` はそれぞれ 1 つの文字列であり、定数とその後のものではない（HRLHLHCLANU905、HRLHLHCLANU014F002）。
+- したがって `1*2`、`1=A`、`1'A'`、`1.5E3*2`、`'AB'TO`、`'A'"B"` はそれぞれ 1 つの文字列であり、定数とその後のものではない（HRLHLHCLANU905、HRLHLHCLANU014F002）。
+- ほかのベンダーも同じことを述べている（T0321）：ACUCOBOL-GT 8.1.3 Reference Manual 2.1.4（p. 2-8、2-9）と Arithmetic Expressions（p. 6-6）、RM/COBOL 12 Language Reference Manual の Separators（p. 6、7）と Arithmetic Operators（p. 205）、NetCOBOL V11.1 Language Reference 1.2.1（p. 2、3）と算術式の規則 4（p. 242）、ILE COBOL Language Reference 7.3 の p. 40 と p. 228、NonStop COBOL Manual 862332-003 の p. 58 と p. 274。
+- Hitachi も報告する：COBOL2002 は「COBOL2002 規格（ISO/IEC 1989:2002）の主な機能に対応」している（COBOL2002 言語 拡張仕様編 3021-3-605-60、はじめに）ので、ISO 2002 の 8.3.2 と 8.7 で決まる。より詳しく述べているはずの標準仕様編はオンラインで公開されていない（[証拠](evidence.md)）。
 - cobc 3.2 はすべて受け付ける（下表）ので、`GC` はこれらを受け付け、ほかの方言の厳格モードはこれらを報告する。
 - テスト：`crates/cobaltite-parser/tests/dialects.rs` の `an_operator_or_a_quote_is_no_separator`。
+
+終了引用符の直後の文字列は別の定数である（T0321）。構文解析は `'A'"B"` を、継続された定数の各部分と同じく 1 つの定数としていた。
+
+- 継続された定数の各部分は引き続き 1 つの定数になる：継続行の始めの引用符は読み飛ばすテキストであり、各部分の前にある。
+- `MOVE 'A'"B" TO B` はすべての方言で拒否する。cobc 3.2 も拒否する（「unexpected Literal, expecting TO」）。`DISPLAY 'A'"B"` は cobc と同じく `GC` では受け付け、ほかの方言では報告する。
+- 終了引用符の後には終了の仮原文区切り記号が来てよい（HRLHLHCLANU904）が、仮原文は定数として構文解析しないので、終了引用符の後の `=` は後に何が来ても拒否する。`REPLACE =='A'== BY =='B'==` はすべての方言で受け付ける。
+- 終了引用符の後の演算子は 1 つずつ用例がある：`H'0A'*2`、`H'0A'/2`、`H'0A'**2`、`H'0A'-C`、`IF H'0A'>C`、および接頭辞のある定数 `X'41'TO` と `N'A'TO`。Micro Focus の厳格モードはこれらを報告し、空白があれば受け付ける。
+- テスト：`a_closing_quote_ends_at_a_separator`。
+
+直後に数字が続く符号は 2 項演算子ではない（T0321）：2 項演算子の後には空白があるので `C +2` の `+2` は定数であり、2 つの演算対象は式にならない。
+
+- 出典：Micro Focus Arithmetic Operators（HRLHLPDF603S001）、ISO/IEC 1989:2002 8.7.1（p. 120）、IBM Enterprise COBOL 6.4 Language Reference 第 27 章 Arithmetic operators（p. 267）、ACUCOBOL-GT p. 6-6、RM/COBOL p. 205、NetCOBOL p. 242、ILE COBOL p. 228、NonStop COBOL p. 274。
+- cobc 3.2 はどこでも符号と数字を定数と読むので、`GC` は cobc と同じく `COMPUTE A = 1+2`、`1 +2`、`C+2`、`C +2`、`(C)+2`、`C+.5`、`MOVE B(C+1:2) TO B` を拒否する。
+- すべての方言は `C + 2`、`C + +2`、`C - -2`、`C * -2` を受け付ける。演算対象の並びでは `+2` は次の演算対象なので、`ADD 1 +2 TO A` は 1 と +2 を加える。
+- Hitachi は上と同じく ISO 2002 により報告する。どの方言にもない書き方なので、どの方言の厳格モードも報告する。方言を指定しなければ Koopa と同じく受け付ける（`cobaltite-interp` の `signs_in_lists`）。
+- テスト：`a_sign_with_digits_after_it_is_no_operator`。
+
+連結演算子 `&` は前後を空白で区切る（T0321）。連結式のページ（HRLHLHCLANU014F006）は空白について何も述べていないので、ほかのページで決める。
+
+- Micro Focus：「&」は直前と直後に分離符の空白が必要（MPE/iX 5.0 向けに再版された COBOL for UNIX の Language Reference、1994 年 4 月版、6 ページ）。Separators（HRLHLHCLANU904）では、終了区切り記号の後に来てよいもの、開始区切り記号の前に来てよいものに `&` はない。
+- ISO/IEC 1989:2002 8.7.3（p. 120）、NetCOBOL V11.1 Language Reference 1.2.1（p. 3）、RM/COBOL 12：`&` は分離符ではない（p. 6、7）、Concatenation Expressions（p. 27）。
+- cobc 3.2 は `'A'&'B'`、`'A' &'B'`、`'A'& 'B'` を受け付けるので、`GC` はこれらを受け付ける。Hitachi は ISO 2002 8.7.3 により報告する。
+- テスト：`a_concatenation_operator_has_spaces_around_it`、`MF`、`FUJITSU`、`RM`、`ISO`、`GC`、`HITACHI` について。
 
 DECIMAL-POINT IS COMMA のもとでは、指数の後のカンマと数字は浮動小数点数字定数の続きになる。`1.5E+3` の後の終止符と数字と同じである（T0307 のレビューから）。
 
@@ -1386,16 +1411,23 @@ cobc 3.2、2026-12-23 に `-std=default`、`mf`、`ibm`、`cobol85`、`acu` で�
 | `IF 1=C`、`1<C`、`1>C`、`1>=C`、`1<=C`、`1<>C`、`1.5=C` | 受け付ける |
 | `DISPLAY 1'A'`、`1"A"`、`1.5'A'`、`1.5E3'A'` | 受け付ける |
 | `MOVE 'AB'TO B`、`DISPLAY 'A'1`、`DISPLAY 'A'+1`、`IF 'A'=B`、`IF B>'A'AND B<'C'CONTINUE` | 受け付ける |
-| `COMPUTE A = 1+2`、`1.5+2`、`1 +2`、`C+2` | 拒否：cobc にとって符号と数字は、前に空白があってもなくても 1 つの定数 |
+| `COMPUTE A = H'0A'*2`、`H'0A'/2`、`H'0A'**2`、`H'0A'-C`、`IF H'0A'>C`、`MOVE X'41'TO B`、`DISPLAY N'A'1` | 受け付ける |
+| `DISPLAY 'A'"B"` | 受け付ける：`MOVE 'A'"B" TO B` を拒否するので 2 つの定数 |
+| `MOVE 'A'&'B' TO B`、`DISPLAY 'A' &'B'`、`DISPLAY 'A'& 'B'` | 受け付ける |
+| `COMPUTE A = 1+2`、`1.5+2`、`1 +2`、`C+2`、`C +2`、`(C)+2`、`C+.5`、`C-.5` | 拒否：cobc にとって符号と数字は、前に空白があってもなくても 1 つの定数 |
+| `COMPUTE A = 1+ 2`、`C+C`、`C + +2`、`C - -2`；`ADD 1+2 TO A`（3） | 受け付ける |
+| `DISPLAY 'A'-'B'`（AB）；`DISPLAY 'A'-1` | 受け付ける；拒否：「only literals with the same category can be concatenated」 |
 | `COMPUTE A = 1,5E+3,5`（DECIMAL-POINT IS COMMA） | 拒否：無効な浮動小数点数字定数 |
 | `COMPUTE A = 1,5E+3`、`1,5E+3.5`（DECIMAL-POINT IS COMMA） | 受け付ける |
+| `ADD 1,2 TO A`、DECIMAL-POINT IS COMMA なし | 受け付ける：1 と 2 を加える。カンマは分離符 |
+| `ADD 1,2 TO A`；`ADD 1.5 TO A`、DECIMAL-POINT IS COMMA あり | 受け付ける：1.2；拒否：「unexpected .」 |
 
 まだ検査していないもの：
 
-- `GC` の `COMPUTE A = 1+2` と `1 +2`：cobc がこれらを拒否するのは、どこでも `+2` を定数と読むからであり、分離符ではなく式の規則である。構文解析はこれらを受け付ける。
-- 終了引用符の直後の開始引用符（`'A'"B"`）：その字句は継続された定数の各部分と同じに見える。
-- 終了引用符の後の `&`：連結式のページ（HRLHLHCLANU014F006）は前後に空白が要るかどうかを述べていない。
-- 文法は DECIMAL-POINT IS COMMA を知らないので、`1,2` は常に小数であり、浮動小数点数字定数以外の定数の後のカンマと数字は検査しない。
+- 文法は DECIMAL-POINT IS COMMA を知らないので、`1,2` は常に小数である。cobc 3.2 はこの句がなければ 2 つの定数と読む。句があるとき `1.5` は拒否しない。構文解析は先に各プログラムのこの句を知る必要がある（[todo](../todo.md#separators-of-literals)）。
+- cobc 3.2 は終了引用符の直後の負号を連結演算子と読む（`'A'-'B'` は `AB`）が、文法にはこの演算子がない。`GC` は `DISPLAY 'A'-1` を 2 つの定数として受け付けるが、cobc は拒否する。
+- cobc 3.2 は `E(C+1)` を 2 つの添字と読む（「'E' requires one subscript」）が、文法は相対添字とする。
+- 名前の直後の 2 項演算子（`C+C`、`C+ 2`）は報告しない。Micro Focus もほかのベンダーも演算子の前にも空白を求めている。
 
 ## 注 24：GOBACK の GIVING と RETURNING の後に書けるもの
 

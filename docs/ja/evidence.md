@@ -3084,3 +3084,11 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
 - `sql/nls.rs` が拒否するもの（メッセージにこれらの測定を書きます）：単独の第 1 バイト。NLS_LANG の文字セットのデータベースはこれを保持し（GUID-372A5104）、前に文字がないため、どのバイトが変わるかを示せません。末尾の空白の前の第 1 バイト。Pro\*COBOL は送る前に `PIC X` の空白を取り除きますが、Cobaltite は先に文字を読むため（sql.rs の `host_text`）、2 つの規則を合わせると Oracle が NULL にするところで U+FFFD になってしまいます。
 - 測っていないもの：JA16EUC は拒否のままです（GUID-344E34CA）。PL/SQL インタプリタは U+FFFD を含むテキストをすべて拒否するため（sql/interpreted.rs）、`sjislead` はデータベースとだけ実行します。
 - テスト：`a_first_byte_without_its_second_t0335`（sql/nls.rs）、tests/oracle の `sjisend`（`sjisend.interpreter` 付き）、`sjislead`、`sjiscut`。
+
+## 定数の分離符：`&` の前後の空白とほかのベンダー（T0321、2026-12-23）
+
+- **Micro Focus の現在のページ。** Concatenation Expressions（HRLHLHCLANU014F006、Enterprise Developer 2.1 から 11.0）は空白について何も述べていない。Separators（HRLHLHCLANU904）は終了区切り記号の後に来てよいもの、開始区切り記号の前に来てよいものを挙げており、`&` はその中にない。
+- **Micro Focus の古いページ。** MPE/iX 5.0 向けに再版された COBOL for UNIX の Language Reference（`reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/language-reference-6.htm`、1994 年 4 月版）の "Definition of the Concatenation Operator"：「&」は直前と直後に分離符の空白が必要。Net Express 3.0 の `lrclan` と Mainframe Express 3.0 の `lhclan` は現在のページと同じで、空白の規則はない。
+- **ほかのベンダー。** ISO/IEC FCD 1989:2001 8.7.3（p. 120）、NetCOBOL V11.1 Language Reference 1.2.1（p. 3）、RM/COBOL 12 Language Reference Manual の Separators（p. 6、7）。`&` は分離符ではない。
+- **ほかの方言の分離符と演算子。** ACUCOBOL-GT 8.1.3 Reference Manual 2.1.4（p. 2-8、2-9）、p. 6-6、RM/COBOL 12 の p. 6、7、205、NetCOBOL V11.1 の p. 2、3、242、ILE COBOL 7.3（SC09-2539-09）の p. 40、228、NonStop COBOL 862332-003 の p. 58、274、IBM Enterprise COBOL 6.4 の p. 50、267。
+- **Hitachi。** `reference/hitachi/` の COBOL2002 マニュアル（拡張仕様編 3021-3-605、使用の手引 3021-3-602、3000-3-D55、3000-3-D70、3020-3-D45）は、VOS3 互換のオプション（`-V3RecEased,QuoteCheck`）を除いて分離符について述べていない。拡張仕様編は標準の文法を「COBOL2002 言語 標準仕様編」に譲る。関連マニュアルは 3021-3-600 から 3021-3-609（PDF から書名は取り出せない）で、600 から 605 のうちオンラインにない唯一の 3021-3-604 をその巻とみなす。itpfdoc.hitachi.co.jp（2026-12-23）では 3021-3-600（`3021360010`）、3021-3-601（`3021360110`）、3021-3-603（`3021360310`）、3021-3-605（`3021360560`）の HTML は応答するが、NN が 00 から 99 の `manuals/3021/30213604NN/INDEX.HTM` と NN が 00 から 60 の `H03604NN.PDF` は 404 であり、Wayback Machine の CDX は応答しなかった。3021-3-605-60 のはじめに（`GD450002.HTM`）は、COBOL2002 が「COBOL2002 規格（ISO/IEC 1989:2002）の主な機能に対応」し、COBOL85 互換のオプションでは ISO 85 の上位水準に準拠すると述べる。したがって PM の決定（未知の規則は受け入れない）どおり、Hitachi は ISO 2002 の 8.3.2 と 8.7 により報告する。

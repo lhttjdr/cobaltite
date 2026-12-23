@@ -200,6 +200,20 @@ pub fn define_cobol_preprocessing_base(b: &mut GrammarsBuilder, g: Gid, words: &
     );
     b.simple_rule(g, "cobolWord", not_a_keyword(r("word")));
     b.keyword_rule(g, "word");
+    // Whether there is a space, the end of a line or text which is no program text (as the
+    // skipped quote of a continued literal) before what comes next. Here, not in CobolBase, as
+    // the parts of a continued literal need it (`str`, T0321).
+    b.rule(
+        g,
+        "spaced",
+        "spaced",
+        Visibility::Private,
+        true,
+        native("spaced", |parse, g| {
+            let next = parse.peek();
+            next.is_some_and(|d| !parse.grammars.is_program_text(g, &d) || parse.grammars.behavior(g).can_be_skipped(&d, Some(parse)))
+        }),
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -255,7 +269,7 @@ pub fn define_sql_base(b: &mut GrammarsBuilder, g: Gid) {
 }
 
 /// Rules of `CobolBaseGrammar`: `pictureString`, `levelNumber` and
-/// `commentEntry`. `exponent`, `spaced` and `inList` are not from there.
+/// `commentEntry`. `exponent` and `inList` are not from there.
 pub fn define_cobol_base(b: &mut GrammarsBuilder, g: Gid) {
     b.simple_rule(
         g,
@@ -333,18 +347,6 @@ pub fn define_cobol_base(b: &mut GrammarsBuilder, g: Gid) {
             let Some(digits) = text.strip_prefix(['E', 'e']) else { return false };
             let digits = digits.strip_prefix(['+', '-']).unwrap_or(digits);
             !digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit())
-        }),
-    );
-    // Whether there is a space, or the end of a line, before what comes next.
-    b.rule(
-        g,
-        "spaced",
-        "spaced",
-        Visibility::Private,
-        true,
-        native("spaced", |parse, g| {
-            let next = parse.peek();
-            next.is_some_and(|d| !parse.grammars.is_program_text(g, &d) || parse.grammars.behavior(g).can_be_skipped(&d, Some(parse)))
         }),
     );
     // Whether a statement comes next which the program itself defines. See `invokedAs`

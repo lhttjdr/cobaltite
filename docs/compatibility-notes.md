@@ -1458,26 +1458,51 @@ The same rule holds for a level-number and after an exponent (T0307), in every d
 - A period and digits right after the exponent go on with the literal: `1.5E+3.5` is refused, as cobc 3.2 does ("invalid floating-point literal"). `1.5E3_X` is refused as well; the exponent already took every letter, digit, hyphen and underscore after it.
 - Test: the same `a_numeric_literal_ends_at_a_separator`.
 
-GnuCOBOL has its own exceptions. The first: after a literal with a decimal point, a minus sign and digits start another literal. cobc 3.2 (measured on 2026-12-23):
+GnuCOBOL has its own exceptions. The first: after a literal with a decimal point, a minus sign and digits start another literal, and so do a minus sign, a point and digits after any literal (T0321). cobc 3.2 (measured on 2026-12-23):
 
 | Text | cobc 3.2 |
 | --- | --- |
-| `78 A VALUE 1.5-2+3.` | taken |
-| `78 A VALUE 1.5+2.` | taken (`78 ... VALUE` of cobc takes a list of literals: `78 A VALUE 1 2.` too) |
-| `78 A VALUE 1-2.` | refused: `1-2` is a word |
-| `78 A VALUE 1.5-A.` | refused |
-| `78 A VALUE 1.5E.` | refused |
-| `78 A VALUE -1_2.` | refused |
+| `ADD 1.5-2 TO A` | taken: adds 1.5 and -2, A is -0.5 |
+| `ADD 1.5-.5 TO A`, `ADD 1-.5 TO A` | taken: A is 1.0 and 0.5 |
+| `MOVE 1.5-2 TO A` | refused: "unexpected Literal, expecting TO", two literals |
+| `ADD 1-2 TO A` | refused: `1-2` is a word |
+| `78 A VALUE 1.5-A.`, `1.5E.`, `-1_2.` | refused |
 
-So `GC` takes it, and strict mode of the other dialects reports it (same test).
+- So `GC` takes them, and strict mode of the other dialects reports them (same test).
+- `78 ... VALUE`, measured first (T0307), proves nothing: cobc takes a list of literals there (`78 A VALUE 1 2.`).
 
-An operator, a relation character or a quote right after a literal is refused too (T0316), in every dialect but GnuCOBOL. This covers `+`, `*`, `/`, `**`, `=`, `<`, `>` and an opening quote right after a numeric literal, and a word, a number, an operator or a relation character right after a closing quote.
+An operator, a relation character or a quote right after a literal is refused too (T0316), in every dialect but GnuCOBOL. This covers `+`, `*`, `/`, `**`, `=`, `<`, `>` and an opening quote right after a numeric literal, and a word, a number, an operator, a relation character or an opening quote right after a closing quote.
 
 - None of them is a separator. An opening quote has a space or a left parenthesis before it; a closing quote has a space, a comma, a semicolon, a period, a right parenthesis or a pseudo-text delimiter after it (Micro Focus Separators, HRLHLHCLANU904).
 - Arithmetic operators and relational operators have a space before and after them (Micro Focus HRLHLPDF603S001 and HRLHLHPDF60A).
-- So `1*2`, `1=A`, `1'A'`, `1.5E3*2` and `'AB'TO` are each one character-string, no literal and what follows (HRLHLHCLANU905, HRLHLHCLANU014F002).
+- So `1*2`, `1=A`, `1'A'`, `1.5E3*2`, `'AB'TO` and `'A'"B"` are each one character-string, no literal and what follows (HRLHLHCLANU905, HRLHLHCLANU014F002).
+- The other vendors say the same (T0321): ACUCOBOL-GT 8.1.3 Reference Manual 2.1.4 (p. 2-8, 2-9) and Arithmetic Expressions (p. 6-6); RM/COBOL 12 Language Reference Manual, Separators (p. 6, 7) and Arithmetic Operators (p. 205); NetCOBOL V11.1 Language Reference 1.2.1 (p. 2, 3) and rule 4 of arithmetic expressions (p. 242); ILE COBOL Language Reference 7.3, p. 40 and p. 228; NonStop COBOL Manual 862332-003, p. 58 and p. 274.
+- Hitachi is reported too: COBOL2002 "supports the main functions of ISO/IEC 1989:2002" (COBOL2002 言語 拡張仕様編, 3021-3-605-60, はじめに), so ISO 2002 8.3.2 and 8.7 decide. Its 標準仕様編, which would say more, is not published online ([evidence](evidence.md#separators-of-literals-spaces-around--the-other-vendors-t0321-2026-12-23)).
 - cobc 3.2 takes them all (table below), so `GC` takes them and strict mode of the other dialects reports them.
 - Test: `an_operator_or_a_quote_is_no_separator` in `crates/cobaltite-parser/tests/dialects.rs`.
+
+A string right after a closing quote is another literal (T0321). The parser took `'A'"B"` for one literal, as it takes the parts of a continued literal.
+
+- The parts of a continued literal still make one literal: the quote which starts the continuation line is skipped text, which comes before each part.
+- `MOVE 'A'"B" TO B` is refused in every dialect, as cobc 3.2 refuses it ("unexpected Literal, expecting TO"); `DISPLAY 'A'"B"` is taken by `GC`, as by cobc, and reported by the others.
+- A closing pseudo-text delimiter may follow a closing quote (HRLHLHCLANU904), but pseudo-text is never parsed as literals, so `=` is refused after a closing quote whatever follows it; `REPLACE =='A'== BY =='B'==` is taken in each dialect.
+- Each operator after a closing quote has a case of its own: `H'0A'*2`, `H'0A'/2`, `H'0A'**2`, `H'0A'-C`, `IF H'0A'>C`, and literals with a prefix, `X'41'TO` and `N'A'TO`. Strict mode of Micro Focus reports them and takes them with spaces.
+- Test: `a_closing_quote_ends_at_a_separator`.
+
+A sign with digits right after it is no binary operator (T0321): `+2` in `C +2` is a literal, as a binary operator has a space after it, and two operands are no expression.
+
+- Sources: Micro Focus Arithmetic Operators (HRLHLPDF603S001); ISO/IEC 1989:2002 8.7.1 (p. 120); IBM Enterprise COBOL 6.4 Language Reference, chapter 27, Arithmetic operators (p. 267); ACUCOBOL-GT p. 6-6; RM/COBOL p. 205; NetCOBOL p. 242; ILE COBOL p. 228; NonStop COBOL p. 274.
+- cobc 3.2 reads a sign and digits as a literal anywhere, so `GC` refuses `COMPUTE A = 1+2`, `1 +2`, `C+2`, `C +2`, `(C)+2`, `C+.5` and `MOVE B(C+1:2) TO B` as cobc does.
+- Every dialect takes `C + 2`, `C + +2`, `C - -2` and `C * -2`; in a list of operands `+2` is the next one, so `ADD 1 +2 TO A` adds 1 and +2.
+- Hitachi is reported, by ISO 2002, as above. No dialect has it, so strict mode reports it in each; without a dialect it is still taken, as Koopa took it (`signs_in_lists` of `cobaltite-interp`).
+- Test: `a_sign_with_digits_after_it_is_no_operator`.
+
+The concatenation operator `&` has a space before and after it (T0321). The page of Concatenation Expressions (HRLHLHCLANU014F006) says nothing of spaces, so other pages decide.
+
+- Micro Focus: "&", which must be immediately preceded and followed by the separator space (Language Reference of COBOL for UNIX as reprinted for MPE/iX 5.0, issue of April 1994, page 6); Separators (HRLHLHCLANU904) has no `&` among what may follow a closing delimiter or come before an opening one.
+- ISO/IEC 1989:2002 8.7.3 (p. 120); NetCOBOL V11.1 Language Reference 1.2.1 (p. 3); RM/COBOL 12: `&` is no separator (p. 6, 7), Concatenation Expressions (p. 27).
+- cobc 3.2 takes `'A'&'B'`, `'A' &'B'` and `'A'& 'B'`, so `GC` takes them; Hitachi is reported, by ISO 2002 8.7.3.
+- Test: `a_concatenation_operator_has_spaces_around_it`, for `MF`, `FUJITSU`, `RM`, `HITACHI`, `ISO` and `GC`.
 
 With DECIMAL-POINT IS COMMA, a comma and digits after the exponent go on with a floating-point literal, as a period and digits do after `1.5E+3` (from the review of T0307).
 
@@ -1494,16 +1519,23 @@ cobc 3.2, measured on 2026-12-23 with `-std=default`, `mf`, `ibm`, `cobol85` and
 | `IF 1=C`, `1<C`, `1>C`, `1>=C`, `1<=C`, `1<>C`, `1.5=C` | taken |
 | `DISPLAY 1'A'`, `1"A"`, `1.5'A'`, `1.5E3'A'` | taken |
 | `MOVE 'AB'TO B`, `DISPLAY 'A'1`, `DISPLAY 'A'+1`, `IF 'A'=B`, `IF B>'A'AND B<'C'CONTINUE` | taken |
-| `COMPUTE A = 1+2`, `1.5+2`, `1 +2`, `C+2` | refused: a sign and digits are one literal for cobc, with a space before them or not |
+| `COMPUTE A = H'0A'*2`, `H'0A'/2`, `H'0A'**2`, `H'0A'-C`, `IF H'0A'>C`, `MOVE X'41'TO B`, `DISPLAY N'A'1` | taken |
+| `DISPLAY 'A'"B"` | taken: two literals, as `MOVE 'A'"B" TO B` is refused |
+| `MOVE 'A'&'B' TO B`, `DISPLAY 'A' &'B'`, `DISPLAY 'A'& 'B'` | taken |
+| `COMPUTE A = 1+2`, `1.5+2`, `1 +2`, `C+2`, `C +2`, `(C)+2`, `C+.5`, `C-.5` | refused: a sign and digits are one literal for cobc, with a space before them or not |
+| `COMPUTE A = 1+ 2`, `C+C`, `C + +2`, `C - -2`; `ADD 1+2 TO A` (3) | taken |
+| `DISPLAY 'A'-'B'` (AB); `DISPLAY 'A'-1` | taken; refused: "only literals with the same category can be concatenated" |
 | `COMPUTE A = 1,5E+3,5` (DECIMAL-POINT IS COMMA) | refused: invalid floating-point literal |
 | `COMPUTE A = 1,5E+3`, `1,5E+3.5` (DECIMAL-POINT IS COMMA) | taken |
+| `ADD 1,2 TO A`, without DECIMAL-POINT IS COMMA | taken: adds 1 and 2, the comma is a separator |
+| `ADD 1,2 TO A`; `ADD 1.5 TO A`, with DECIMAL-POINT IS COMMA | taken: 1.2; refused: "unexpected ." |
 
 Not checked yet:
 
-- `COMPUTE A = 1+2` and `1 +2` for `GC`: cobc refuses them because it reads `+2` as a literal anywhere, which is a rule of its expressions, not of separators. The parser takes them.
-- An opening quote right after a closing quote (`'A'"B"`): its tokens look the same as the parts of a continued literal.
-- `&` after a closing quote: the page of concatenation (HRLHLHCLANU014F006) does not say whether spaces go around it.
-- The grammar does not know DECIMAL-POINT IS COMMA, so `1,2` is always a decimal, and a comma and digits after a literal other than a floating-point one are not checked.
+- The grammar does not know DECIMAL-POINT IS COMMA, so `1,2` is always a decimal, where cobc 3.2 reads it without the clause as two literals; with the clause, `1.5` is not refused. The parser needs to know the clause of each program first ([todo](todo.md#separators-of-literals)).
+- cobc 3.2 reads a minus sign right after a closing quote as a concatenation operator (`'A'-'B'` is `AB`), which the grammar does not have; `GC` takes `DISPLAY 'A'-1` as two literals, which cobc refuses.
+- cobc 3.2 reads `E(C+1)` as two subscripts (it reports "'E' requires one subscript"), where the grammar takes a relative subscript.
+- A binary operator right after a name, as `C+C` or `C+ 2`, is not reported, although Micro Focus and the others want a space before it too.
 
 ## Note 24: what follows GIVING and RETURNING of GOBACK
 
