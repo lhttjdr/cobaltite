@@ -481,7 +481,6 @@ fn what_is_refused() {
         let errors = translated(&source("T", data, procedure)).map(|c| c.source).unwrap_err();
         assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
     };
-    refused(N, "CALL 'X'.", "CALL of X, which is not among the given programs");
     refused("01 E PIC ZZPP.\n01 N PIC 9(3).", "COMPUTE E ROUNDED = N.", "ROUNDED for E, which has P in its picture");
     refused(N, "S SECTION. A. IF N = 0 EXIT SECTION. B. DISPLAY N.", "EXIT SECTION");
     let table = "01 N PIC 9 VALUE 2.\n01 G.\n 05 T PIC X OCCURS 1 TO 5 DEPENDING ON N VALUE 'A'.\n01 X PIC X(5).";
@@ -507,7 +506,8 @@ fn what_is_refused() {
     refused(edited, "STOP 'A'. DISPLAY N.", "not supported in Java: STOP with a literal");
 
     // Everything which is not supported is found at once.
-    refused(N, "CALL 'X'. STRING 'A' X INTO X.", "STRING into X");
+    refused(N, "COMPUTE B = FUNCTION ORD(X). STRING 'A' X INTO X.", "STRING into X");
+    refused(N, "COMPUTE B = FUNCTION ORD(X). STRING 'A' X INTO X.", "FUNCTION ORD of something");
 }
 
 /// COPY is still in the tree after preprocessing.

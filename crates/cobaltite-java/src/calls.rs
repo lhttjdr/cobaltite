@@ -449,7 +449,7 @@ impl<'a> Translator<'a> {
                 self.sqllib(&routine, arguments)?;
                 return Ok(self.phrase(body(s, "notOnException").as_ref()));
             }
-            return self.no(format!("CALL of {called}, which is not among the given programs"));
+            return self.not_given(called, s, &call);
         };
         let name = &self.world.names[id];
         if otherwise.is_some() {
@@ -465,6 +465,52 @@ impl<'a> Translator<'a> {
         self.called_as(id, !self.ir.calls_statically);
         self.call_one(id, &call)?;
         Ok(self.phrase(body(s, "notOnException").as_ref()))
+    }
+
+    /// A CALL of a program which is not among those translated together does what it does in the
+    /// interpreter when no description of the input tells of the program (`call` of cobaltite-interp):
+    /// the items which it gives are checked first, as one whose bytes EXEC SQL left unknown ends the
+    /// run; then the phrase ON EXCEPTION or ON OVERFLOW is done, or else the run ends with "there is no
+    /// program". The calls of IMS (CBLTDLI, AIBTDLI) and of IBM MQ (MQ...), which the interpreter makes
+    /// with a description of the input, are refused, as Java makes neither.
+    fn not_given(&mut self, called: &str, s: &Rc<Tree>, call: &Call<'a>) -> Result<Reach> {
+        let upper = called.trim().to_ascii_uppercase();
+        if matches!(upper.as_str(), "CBLTDLI" | "AIBTDLI") || upper.starts_with("MQ") {
+            return self.no(format!("CALL of {called}, which is not among the given programs"));
+        }
+        let has_sql = self.world.all.iter().any(|(_, l)| l.blocks.iter().flat_map(|b| &b.operations).any(|(o, _)| matches!(o, Operation::Sql(_))));
+        for a in call.arguments.iter().filter(|_| has_sql) {
+            // A copy BY CONTENT has the bytes of what it copies.
+            let copied = call.copies.iter().find(|(to, _)| a.is_copy && to.item == a.place.item).map(|(_, from)| *from);
+            let place = match copied {
+                Some(Operand::Item(p)) => p,
+                Some(_) => continue,
+                None => &a.place,
+            };
+            let Some(item) = place.item else { continue };
+            // Only the items of a `Cobol.Area` can have bytes which are not known, as EXEC SQL marks those.
+            if self.fields.areas.is_member(item) {
+                let area = self.area_of(item, place)?;
+                self.method.line(format!("Cobol.checkUnknown({area});"));
+            } else if self.has_member_inside(item) {
+                return self.no(format!("CALL of {called}, which is not among the given programs, with {}, which has items which EXEC SQL can leave unknown", place.name));
+            }
+        }
+        self.note(format!(
+            "CALL of {called}, which is not among the given programs, does what cobaltite run does without a description of the input which tells of it"
+        ));
+        let other = body(s, "onException").or_else(|| body(s, "onOverflow"));
+        if other.is_some() {
+            return Ok(self.phrase(other.as_ref()));
+        }
+        let text = crate::encoded::quoted_text(&cobaltite_runtime::statements::no_program(called));
+        self.method.line(format!("throw new IllegalStateException({text});"));
+        Ok(Reach::No)
+    }
+
+    /// Whether an item of a `Cobol.Area` is in this one, which is not in one itself.
+    fn has_member_inside(&self, item: ItemId) -> bool {
+        self.program.items[item].children.iter().any(|&c| self.fields.areas.is_member(c) || self.has_member_inside(c))
     }
 
     /// WHENEVER ... DO CALL of Pro*COBOL: the CALL which ends the block of the statement, with

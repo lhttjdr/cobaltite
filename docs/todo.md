@@ -489,7 +489,7 @@ refused with an error. Still missing, with what is probably needed most first:
   were followed each alone: 294, 292 and 210; before `DECLARATIVES` were translated: 230, 228 and 180). What is still
   missing, most first, with the programs of `GC`:
   - `RECORD CONTAINS` with more characters than the records, the same copybook several times in the
-    `PROCEDURE DIVISION`, a `CALL` of a program which is not given.
+    `PROCEDURE DIVISION`.
   - Programs which need `--input`, `--debugging` or an operator are not tried.
   - NC214M shows the time of day; `tests/nist.rs` compares its line with `HHMMSSFF FORMAT` without the digits.
   - Numbers without a `VALUE` whose bytes at the start are not a number are in a `Cobol.Area` where

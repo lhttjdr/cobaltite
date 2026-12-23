@@ -488,6 +488,11 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   another program by the name of its module, from `Cobol.calledName`. If the two are the same,
   `Cobol.calledApart` puts a `/` before the name of the module, and so do the labels of the
   `case`s of the `switch` for the programs which are not in another one.
+- **CALL of a literal name which is not among the given programs** does what `cobaltite run` does without
+  a description of the input which tells of the program (`not_given` in `calls.rs`): `ON EXCEPTION` or
+  `ON OVERFLOW` if it has one, or else the run ends with "there is no program". With EXEC SQL in the run unit it
+  first ends if an item which it gives has bytes which are not known. A note says so, as the description could tell
+  of the program. The calls of IMS (`CBLTDLI`, `AIBTDLI`) and IBM MQ (`MQ...`) are refused.
 - **CALL with a literal and NODYNAM** of IBM: the class of the program keeps in
   `calledDynamically` how it was called, as long as the program is there. A program called
   both so and dynamically would be there twice, and is refused when that happens.
