@@ -583,6 +583,104 @@ fn a_numeric_literal_ends_at_a_separator() {
     }
 }
 
+/// T0316: an arithmetic operator, a relation character and an opening quote are no separators, so
+/// they cannot end a numeric literal: `1*2`, `1=A` and `1'A'` are one character-string each, and
+/// a word, a number, an operator or a relation character right after a closing quote is no
+/// separator either (`'AB'TO`).
+/// - [MF] Separators HRLHLHCLANU904 (an opening quote has a space or a left parenthesis before it; a
+///   closing quote a space, a comma, a semicolon, a period, a right parenthesis or a pseudo-text
+///   delimiter after it), Character-strings HRLHLHCLANU905, Numeric Literals HRLHLHCLANU014F002;
+///   Arithmetic Operators HRLHLPDF603S001 and Relational Operators HRLHLHPDF60A (a space before and
+///   after them); ISO 1989:1985 4.2.1, p. IV-4.
+/// - [GnuCOBOL] cobc 3.2 takes every case below (measured 2026-12-23 with `-std=default`, `mf`,
+///   `ibm`, `cobol85` and `acu`), so `GC` takes them and strict mode of the others reports them.
+#[test]
+fn an_operator_or_a_quote_is_no_separator() {
+    let data = "01 A PIC S9(4)V9.\n01 B PIC X(4).\n01 C PIC 9.";
+    let cases = [
+        // Right after a numeric literal.
+        "COMPUTE A = 1*2.",
+        "COMPUTE A = 1/2.",
+        "COMPUTE A = 1**2.",
+        "COMPUTE A = 1+C.",
+        "COMPUTE A = 1.5*2.",
+        "COMPUTE A = 1.5+C.",
+        "COMPUTE A = -1*2.",
+        "IF 1=C CONTINUE END-IF.",
+        "IF 1<C CONTINUE END-IF.",
+        "IF 1>C CONTINUE END-IF.",
+        "IF 1>=C CONTINUE END-IF.",
+        "IF 1<=C CONTINUE END-IF.",
+        "IF 1.5=C CONTINUE END-IF.",
+        "DISPLAY 1'A'.",
+        "DISPLAY 1\"A\".",
+        "DISPLAY 1.5'A'.",
+        // Right after a closing quote.
+        "MOVE 'AB'TO B.",
+        "DISPLAY 'A'1.",
+        "DISPLAY 'A'+1.",
+        "IF 'A'=B CONTINUE END-IF.",
+        "IF 'A'<B CONTINUE END-IF.",
+        "IF B>'A'AND B<'C'CONTINUE END-IF.",
+    ];
+    for statements in cases {
+        let source = program(data, statements);
+        assert!(!complains(&source, "GC"), "GC: {statements} {:?}", parse(&source, "GC").warnings);
+        for dialect in DIALECTS.iter().map(|d| d.name).filter(|d| *d != "GC") {
+            assert!(complains(&source, dialect), "{dialect}: {statements}");
+        }
+    }
+    // With the separators, every dialect takes them.
+    for statements in [
+        "COMPUTE A = 1 * 2 + C / 2.",
+        "IF 1 = C OR 1.5 < A CONTINUE END-IF.",
+        "DISPLAY 1 'A'.",
+        "MOVE 'AB' TO B.",
+        "DISPLAY 'A', 'B'; 'C'.",
+        "IF B = ('A') CONTINUE END-IF.",
+        "MOVE 'AB' TO B (1:2).",
+    ] {
+        for dialect in DIALECTS.iter().map(|d| d.name) {
+            let source = program(data, statements);
+            assert!(!complains(&source, dialect), "{dialect}: {statements} {:?}", parse(&source, dialect).warnings);
+        }
+    }
+    // After the exponent of a floating-point literal ([MF] HRLHLHCLANU014F002); cobc 3.2 takes
+    // COMPUTE A = 1.5E3*2 and DISPLAY 1.5E3'A'.
+    for statements in ["COMPUTE A = 1.5E3*2.", "DISPLAY 1.5E3'A'."] {
+        let source = program(data, statements);
+        assert!(!complains(&source, "GC"), "GC: {statements}");
+        for dialect in ["MF", "IBM", "FUJITSU"] {
+            assert!(complains(&source, dialect), "{dialect}: {statements}");
+        }
+    }
+}
+
+/// T0316, from the review of T0307: with DECIMAL-POINT IS COMMA the decimal point of a
+/// floating-point literal is a comma, and a comma and digits after its exponent go on with it, as a
+/// period and digits do after `1.5E+3` (HRLHLHCLANU014F002, HRLHLHCLANU904/905). cobc 3.2 reports
+/// `1,5E+3,5` as an "invalid floating-point literal", and takes `1,5E+3` and `1,5E+3.5` (measured
+/// 2026-12-23); for the others the period of `1,5E+3.5` is no separator, as no space follows it.
+#[test]
+fn a_floating_point_literal_with_a_decimal_comma_ends_at_a_separator() {
+    let source = |statements: &str| {
+        format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. CONFIGURATION SECTION.\n\
+             SPECIAL-NAMES. DECIMAL-POINT IS COMMA.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             01 A COMP-2.\nPROCEDURE DIVISION.\nMAIN.\n{statements}\n"
+        )
+    };
+    for dialect in ["MF", "IBM", "FUJITSU", "GC"] {
+        assert!(!complains(&source("COMPUTE A = 1,5E+3."), dialect), "{dialect}: 1,5E+3");
+        assert!(complains(&source("COMPUTE A = 1,5E+3,5."), dialect), "{dialect}: 1,5E+3,5");
+        assert!(complains(&source("MOVE 1,5E+3,5 TO A."), dialect), "{dialect}: MOVE 1,5E+3,5");
+    }
+    assert!(!complains(&source("COMPUTE A = 1,5E+3.5."), "GC"));
+    for dialect in ["MF", "IBM", "FUJITSU"] {
+        assert!(complains(&source("COMPUTE A = 1,5E+3.5."), dialect), "{dialect}: 1,5E+3.5");
+    }
+}
+
 /// `COLUMNS 1` of ISO 2002 in a report: Micro Focus does not reserve COLUMNS (HRLHLHARES01U005)
 /// and has only COLUMN NUMBER (HRLHLHRWRI0S), but a word which an integer follows after a level
 /// number is no name, so the clause is parsed and strict mode reports it. As a name, which it is

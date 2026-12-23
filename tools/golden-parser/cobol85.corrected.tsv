@@ -24,7 +24,7 @@ K3IOA.CPY	true	7	7	0	0	0	0	3:36	5	2	2	3e147925b251efefd2abaab86e847d717d9097ede2
 K3IOB.CPY	true	8	8	0	0	0	0	2:60	4	1	2	6065e95036b6c206c8f6bffa7974f3b94d37312b586de4c17ba7c5d60138fb7f	
 K3SNA.CPY	true	4	4	0	0	0	0	2:34	4	1	2	a34fad49eb343f35290e91e43849aefdb2e785f75a7a4c584d80b4db0ebe25ee	
 K3SNB.CPY	true	14	14	0	0	0	0	5:35	7	4	2	73f11e8601cdddf881d0e1664a879c36c0c37ea5b8aba7eee3435651252c6fea	
-KP009.CPY	false	5	1	0	1	0	0	2:35	-1	-1	-1	28afa75876951d59e9d4c5f0303de9e0b75db446187eef683be813f357db0e5c	E@2:35 Incomplete parse. Last successful match: alphanumericLiteral < managedStart < identifier < relationOperand < relationObject < abbreviatedNegation < abbreviatedConjunction < abbreviatedDisjunction < relationCondition < simpleCondition < negation < conjunction < disjunction < condition < ifStatement < statement < sentence < copybookHoldingBehaviour < copybook. | 
+KP009.CPY	false	5	1	0	1	0	0	2:35	-1	-1	-1	28afa75876951d59e9d4c5f0303de9e0b75db446187eef683be813f357db0e5c	E@2:35 Incomplete parse. Last successful match: str < alphanumericLiteral < managedStart < identifier < relationOperand < relationObject < abbreviatedNegation < abbreviatedConjunction < abbreviatedDisjunction < relationCondition < simpleCondition < negation < conjunction < disjunction < condition < ifStatement < statement < sentence < copybookHoldingBehaviour < copybook. | 
 NC108M.CBL	true	3357	3357	0	0	0	0	778:29	780	604	175	d3d3b3c36ce58bd456050955f54f16c01d92799cf3de63ef2e536505360985c2	
 NC114M.CBL	true	2545	2545	0	0	0	0	500:29	503	433	69	917b89e11ade8f81b737bbfdd395f69bf2b74ddc24e17e9b026a43cd458b1042	
 NC134A.CBL	true	4118	4118	0	0	0	0	714:29	716	664	51	76e113c8738a9dc8dcb1fd15636f62155d6cfb084acbdca7a24c8db2eb6fabd3	

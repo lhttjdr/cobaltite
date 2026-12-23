@@ -9727,18 +9727,31 @@ def integer =
 end
 
 def floatingPoint =
-    ( ( ['+' | '-'] ++ uintgr
-      | uintgr
-      )
-      ++ (. | ',') ++ uintgr ++ exponent      # A comma for DECIMAL-POINT IS COMMA.
-    | ('+' | '-') ++ . ++ uintgr ++ exponent
-    | . ++ uintgr ++ exponent
-    )
     # A separator ends the literal after the digits of its exponent. The exponent takes every letter,
     # digit, hyphen and underscore which follows, so what is left to refuse is a period and digits, as
-    # in 1.5E+3.5, which go on with the literal. [MF] HRLHLHCLANU014F002, HRLHLHCLANU904/905; cobc 3.2
-    # reports 1.5E+3.5 as an invalid floating-point literal (measured 2026-12-23).
-    ++ delimited
+    # in 1.5E+3.5, which go on with the literal, and an operator, a relation character or a quote
+    # (separated). [MF] HRLHLHCLANU014F002, HRLHLHCLANU904/905; cobc 3.2 reports 1.5E+3.5 as an
+    # invalid floating-point literal (measured 2026-12-23).
+    ( ( ( ['+' | '-'] ++ uintgr
+        | uintgr
+        )
+        ++ . ++ uintgr ++ exponent
+      | ('+' | '-') ++ . ++ uintgr ++ exponent
+      | . ++ uintgr ++ exponent
+      )
+      ++ separated
+      # A comma for DECIMAL-POINT IS COMMA. A comma and digits then go on with the literal, as cobc
+      # 3.2 reports 1,5E+3,5 there ("invalid floating-point literal"); a period and digits do not for
+      # cobc, which takes 1,5E+3.5 (measured 2026-12-23), but the period is no separator for the
+      # others, as it has no space after it (HRLHLHCLANU904).
+    | ( ['+' | '-'] ++ uintgr
+      | uintgr
+      )
+      ++ ',' ++ uintgr ++ exponent
+      ++ ( %only(GC) %at ('.' ++ (@NUMBER _))
+         | %at %not (',' ++ (@NUMBER _)) ++ separated
+         )
+    )
 end
 
 def addressOf =
