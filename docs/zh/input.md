@@ -1134,8 +1134,8 @@ Cobaltite 像 OCI 为 Pro\*COBOL 所做的那样，以 NLS_LANG 的字符集连�
   - CLOB 列是例外：X'8790' 在解释执行和编译执行中以 X'81E0' 返回，因为数据库做了转换，Java 拒绝取回它（实测；Globalization Support Guide 19 “Programming with Unicode” 说 NCLOB 以与 UCS-2 兼容的形式保存）。
   - Java 无法保留这些字节：JDBC 驱动在 JA16SJIS 数据库上会转换它们，并以 UTF-8 给出列（[证据](evidence.md#jdbc-bytes)）。因此在那里 Java 按字符发送和取得文本（有无 orai18n.jar 都一样），并拒绝会与 `run` 不同的情况（T0323）：
     - 宿主变量或宿主表中的 X'8790' 和 X'ED40'，它们会被存为 X'81E0' 和 X'FA5C'；
-    - 来自列、RETURNING、错误消息和列名中的 ≒ 和 纊 这类有两个码位的字符。
-  - 在 Java 中，宿主变量中的 X'81E0' 和 X'FA5C' 与 `run` 一样存入。tests/oracle-sjis 的每个程序在 Java 中与 `run` 相同或被拒绝（`<name>.java.out`）。
+    - 来自 CHAR 数据的列、RETURNING、错误消息中 SQLERRMC 或 MSG-TEXT 存入的部分以及列名中的 ≒ 和 纊 这类有两个码位的字符。
+  - 在 Java 中，宿主变量中的 X'81E0' 和 X'FA5C' 与 `run` 一样存入；保存 U+2252 的 CLOB 或 NVARCHAR2 以 Oracle 给出的唯一码位 X'81E0' 取回，与 `run` 相同（held-8790）。tests/oracle-sjis 的每个程序在 Java 中与 `run` 相同或被拒绝（`<name>.java.out`）。
 
 ### Pro*COBOL 的选项
 

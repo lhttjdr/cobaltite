@@ -1439,8 +1439,8 @@ Cobaltite connects to Oracle Database in the character set of NLS_LANG, as OCI d
   - A CLOB column is the exception: X'8790' comes back as X'81E0' with `run` and compiled, as the database converts it, and Java refuses to fetch it (measured; the Globalization Support Guide 19, "Programming with Unicode", says of NCLOB that it is kept in a form compatible with UCS-2).
   - Java cannot keep these bytes: the JDBC driver converts them at a database in JA16SJIS and gives columns in UTF-8 ([evidence](evidence.md#jdbc-bytes)). So there Java sends and gets texts as characters, with orai18n.jar or without, and refuses what would differ from `run` (T0323):
     - X'8790' and X'ED40' from a host variable or host table, which would be stored as X'81E0' and X'FA5C';
-    - ≒ and 纊, characters of two codes, from a column, by RETURNING, in the message of an error and in the name of a column.
-  - In Java X'81E0' and X'FA5C' from host variables are stored as in `run`. Each program of tests/oracle-sjis does in Java what `run` does or is refused (`<name>.java.out`).
+    - ≒ and 纊, characters of two codes, from a column of CHAR data, by RETURNING, in the part of the message of an error which SQLERRMC or MSG-TEXT holds, and in the name of a column.
+  - In Java X'81E0' and X'FA5C' from host variables are stored as in `run`, and a CLOB or NVARCHAR2 which holds U+2252 comes back as X'81E0', Oracle's one code of it, as in `run` (held-8790). Each program of tests/oracle-sjis does in Java what `run` does or is refused (`<name>.java.out`).
 
 ### Options of Pro*COBOL
 

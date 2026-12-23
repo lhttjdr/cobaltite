@@ -4444,10 +4444,13 @@ final class CobolSql {
          * `Executing::fetched_text`: refuses a text which the database gives for a host variable, if it has the character set of the
          * client. Not where its texts of CHAR data come as bytes (`exact`), as in Rust: the texts then are those of national data, which
          * Pro*COBOL gets in the character set of NLS_NCHAR (4-33), and those which Oracle makes, such as a DATE in the format of the session. But a CLOB which
-         * the JDBC driver gave only as characters (`Value.charData`) is refused there where its bytes are not known.
+         * the JDBC driver gave only as characters (`Value.charData`) is refused there where its bytes are not known. Nor, where the
+         * connection does not keep bytes (a database in JA16SJIS), a text which the database holds as characters (`Value.held`: a
+         * CLOB, national data, a text which Oracle makes), of which Oracle gives the one code of each character, as `run` gets
+         * X'81E0' for a CLOB which has U+2252 (T0293).
          */
         void fetchedText(CobolDescription.Value value, String name) {
-            if (exact() && !value.charData) {
+            if (value.held || exact() && !value.charData) {
                 return;
             }
             charactersOfTheDatabase(value.text, name);
@@ -5380,10 +5383,6 @@ final class CobolSql {
          * SQLERRML its length (19, 8.3.4.4, 8-11), and MSG-TEXT of CALL "SQLGLM", with MSG-LENGTH (10.2, 8-9, 8-10).
          */
         byte[] messageStart(String message, int limit) {
-            // The message of a database of the character set of NLS_LANG has its bytes, which Pro*COBOL gives as they are
-            // (GUID-372A5104), while the JDBC driver gives it as characters (SQLException.getMessage): refused where they are not
-            // known from them.
-            charactersOfTheDatabase(message, "the message of the error");
             // Only a message which is not ASCII needs the character set.
             CobolDescription.Pair<String, Charset> c = CobolDescription.isAscii(message) ? null : clientCharset(false);
             java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
@@ -5406,6 +5405,12 @@ final class CobolSql {
                 }
                 if (out.size() + code.length > limit) {
                     break;
+                }
+                // The message of a database of the character set of NLS_LANG has its bytes, which Pro*COBOL gives as they are
+                // (GUID-372A5104), while the JDBC driver gives it as characters (SQLException.getMessage): a character which is
+                // stored is refused where its bytes are not known from it.
+                if (ch >= 0x80) {
+                    charactersOfTheDatabase(new String(Character.toChars(ch)), "the message of the error");
                 }
                 out.writeBytes(code);
             }
@@ -8007,7 +8012,7 @@ final class CobolSql {
                             // The external datatypes which are characters: VARCHAR2 (1), LONG (8) and CHARF (96) (Table 11-2 on 11-12).
                             case 1, 8, 96 -> {
                                 Place p = m.atNumberAddress(at, (int) len, textKind(), what);
-                                yield hostText(new HostValue(p, null, null));
+                                yield hostText(new HostValue(p, null, null), true);
                             }
                             case 3 -> {
                                 int size = (int) len;
@@ -10136,7 +10141,7 @@ final class CobolSql {
                 if (given) {
                     bytes = m.bytesPart(buffer.value.text, 0, room);
                 } else {
-                    hostText(buffer.value);
+                    hostText(buffer.value, true);
                     bytes = m.bytesPart(buffer.value.text, 0, CobolDescription.toInteger(number(buffer.value.length)).intValue());
                 }
             } else if (buffer.external != null) {
@@ -10153,7 +10158,19 @@ final class CobolSql {
                 }
                 return out;
             }
-            // In the character set of the client (Pro*COBOL Programmer's Guide 12.2, 4-33).
+            // In the character set of the client (Pro*COBOL Programmer's Guide 12.2, 4-33). Pro*COBOL sends the bytes of a CLOB as they
+            // are, also those which are no character of the set (as `buffer_data` of Rust does where they go as they are, `exact`), but the
+            // JDBC driver takes a CLOB only as characters.
+            if (kind.equals("Clob") && exact() && !isAscii(bytes)) {
+                CobolDescription.Pair<String, Charset> c = clientCharset(false);
+                try {
+                    c.second.decode(bytes);
+                } catch (CobolDescription.Why why) {
+                    throw wrong("not supported in Java: " + shortly(s.text) + ", as " + buffer.name + " has bytes which are no character of " + c.first
+                            + " (" + why.getMessage() + "), which Pro*COBOL sends to the CLOB as they are, which the JDBC driver takes only as characters "
+                            + "(Clob.setString; JDBC Developer's Guide 19, 4.4.3, GUID-CFA6BCB6)");
+                }
+            }
             chars(bytes, buffer.name).codePoints().forEach(out::add);
             return out;
         }

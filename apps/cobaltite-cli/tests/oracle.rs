@@ -241,6 +241,9 @@ const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
     // docs/evidence.md#jdbc-bytes).
     ("samecharset-clob", "with the database", "so that the bytes are not known"),
     ("samecharset-lobread", "with the database", "so that the bytes are not known"),
+    // LOB WRITE sends the bytes of the buffer (12.2, 4-33), X'FF' too, but the JDBC driver takes a CLOB only as characters
+    // (Clob.setString, GUID-CFA6BCB6): refused where the bytes are no characters (T0323).
+    ("samecharset-lobwrite", "with the database", "which the JDBC driver takes only as characters"),
 ];
 
 /// The log of the database with each ROWID, which is another one each time the tables are made
@@ -1162,7 +1165,7 @@ public class JdbcBytes {
             p.setBytes(2, sent[0]);
             p.execute();
         }
-        // A CHAR of another set needs orai18n.jar, which is not on the class path: ORA-17056, which Java refuses (`withoutOrai18n`).
+        // A CHAR of another set needs orai18n.jar, which is not on the class path: ORA-17056; Java makes a CHAR only in AL32UTF8 (`CobolDatabase.DRIVER_KEEPS`), so never one of these.
         try (PreparedStatement p = c.prepareStatement("INSERT INTO CBL_JDBCBYTES VALUES (?, ?)")) {
             p.setInt(1, 3);
             ((OraclePreparedStatement) p).setCHAR(2, new CHAR(sent[0], CharacterSet.make(CharacterSet.JA16SJIS_CHARSET)));

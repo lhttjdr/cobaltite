@@ -16,8 +16,9 @@
 //!   the bytes are kept, X'8790' as X'8790'. A CLOB column is the exception: it stores U+2252,
 //!   which comes back as X'81E0' in `run` and compiled (measured with Oracle Free 23.26.4; the
 //!   Globalization Support Guide 19, "Programming with Unicode", says of NCLOB that it is kept in
-//!   a form compatible with UCS-2 and converted); Java refuses to fetch it, as it gets only the
-//!   character from JDBC (T0314).
+//!   a form compatible with UCS-2 and converted); Java gets the character from JDBC and gives
+//!   X'81E0' too, as for an NVARCHAR2 (`held-8790`, T0323). A message whose X'8790' comes
+//!   after the 70 bytes of SQLERRMC is not refused in Java (`glm-long`).
 //! - Text of statements, static (from the source in Shift_JIS) and dynamic: X'8790' is sent and
 //!   kept; two codes of one character in one text are refused (docs/input.md, "The same
 //!   character set as the database"). Java refuses a text with such a code (`codesKept`).
@@ -46,7 +47,7 @@ const PROGRAMS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/oracle-sjis")
 const NLS_LANG: &str = "JAPANESE_JAPAN.JA16SJIS";
 
 /// How many programs `tests/oracle-sjis` has.
-const PROGRAM_COUNT: usize = 16;
+const PROGRAM_COUNT: usize = 18;
 
 fn shown(o: &Output) -> String {
     format!("exit {:?}\n--- out\n{}--- errors\n{}", o.status.code(), String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))
