@@ -6196,11 +6196,20 @@ end
 def gobackStatement = %except(TANDEM MF<5 ISO<2002 ICONOSVS ICONVSC2 ICONMF)
     GOBACK
         # [ACU] RETURNING and GIVING are not underlined (p. 6-229).
-        [ %except(IBM ILE ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (GIVING | RETURNING | %only(ACU) %at (identifier | integer))          # *MF
-          ( (addressOf | identifier | integer) (%not moreArithmeticOp)
-          | %except(MF) arithmeticExpression     # Micro Focus: HRLHLHPDF908
+        # [RM] GOBACK has no phrase (RM/COBOL 12 Language Reference, p. 328); [Fujitsu] NetCOBOL has
+        # no GOBACK statement (NetCOBOL V11.1 Language Reference, 6.4: EXIT PROGRAM 6.4.20, GO TO 6.4.22).
+        [ %except(IBM ILE ISO RM FUJITSU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (GIVING | RETURNING | %only(ACU) %at (identifier | numericLiteral))          # *MF
+          # One operand, no expression:
+          # - [MF] an integer or an identifier, or ADDRESS OF (HRLHLHPDF908);
+          # - [ACU] "a numeric literal or data item" (p. 6-229, syntax rule 2);
+          # - [GnuCOBOL] cobc 3.2 takes a literal of any class, a figurative constant and an identifier,
+          #   and refuses 1 + 2, A + 1, A * 2, -A and (1) (measured 2026-12-23).
+          ( (%except(ACU) addressOf | identifier | integer) (%not moreArithmeticOp)
+          | %except(MF) numericLiteral (%not moreArithmeticOp)
+          | %only(GC) literal (%not moreArithmeticOp)
+          | %except(MF GC ACU) arithmeticExpression
           )
-        | %except(IBM ILE MF ISO<2002) raisingPhrase
+        | %except(IBM ILE MF ACU RM FUJITSU ISO<2002) raisingPhrase
         ]
 end
 

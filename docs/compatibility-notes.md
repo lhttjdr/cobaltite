@@ -1479,3 +1479,27 @@ GnuCOBOL is the one exception: after a literal with a decimal point, a minus sig
 | `78 A VALUE -1_2.` | refused |
 
 So `GC` takes it, and strict mode of the other dialects reports it (same test).
+
+## Note 24: what follows GIVING and RETURNING of GOBACK
+
+`GIVING` and `RETURNING` of `GOBACK` take one operand, not an arithmetic expression, in every dialect whose manual or compiler says what they take. Strict mode reports `GOBACK GIVING 1 + 2` for `MF`, `GC` and `ACU`, and the phrase itself for `RM` and `FUJITSU`.
+
+| Dialect | What it takes | Source |
+| --- | --- | --- |
+| `MF` | an integer, an identifier, `ADDRESS OF` | GOBACK, HRLHLHPDF908 |
+| `ACU` | a numeric literal or a data item, with or without `RETURNING` or `GIVING`; no `RAISING` | ACUCOBOL-GT 8.1.3 Reference Manual, p. 6-229, syntax rule 2 |
+| `GC` | a literal of any class, a figurative constant, an identifier; `RAISING` | cobc 3.2, measured 2026-12-23 |
+| `RM` | no phrase, and no `RAISING` | RM/COBOL 12 Language Reference Manual, p. 328 |
+| `FUJITSU` | no `GOBACK` statement at all | NetCOBOL V11.1 Language Reference (B1WD-3304-05ENZ0), 6.4 |
+| `HITACHI` | not known: only the extensions volume of the language manual is here (3021-3-605), without `GOBACK` | – |
+
+What cobc 3.2 does with `GOBACK RETURNING` (the same with `GIVING`):
+
+| Operand | cobc 3.2 |
+| --- | --- |
+| `1`, `1.5`, `-1`, `+1`, `"1"`, `ZERO`, `A`, `A(1:1)`, `FUNCTION LENGTH(A)`, `LENGTH OF A` | taken |
+| `1 + 2`, `A + 1`, `A * 2`, `-A`, `(1)` | refused: "syntax error" |
+| `ADDRESS OF A`, a pointer | parsed, then refused as a `MOVE` to `RETURN-CODE` |
+| `GOBACK 1` (no keyword) | refused, under `-std=acu` too |
+
+Without a dialect the parser still takes an expression there, as Koopa did; Hitachi has no mark. That NetCOBOL has no `GOBACK` at all is not reported yet. Test: `goback_gives_one_operand` in `crates/cobaltite-parser/tests/dialects.rs`.

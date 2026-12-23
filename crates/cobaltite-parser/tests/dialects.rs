@@ -448,6 +448,61 @@ fn a_decimal_after_goback() {
     }
 }
 
+/// GIVING or RETURNING of GOBACK takes one operand, not an arithmetic expression, in each dialect
+/// whose manual or compiler says what it takes:
+/// - [MF] an integer, an identifier or ADDRESS OF (GOBACK, HRLHLHPDF908);
+/// - [ACU] "a numeric literal or data item", with or without RETURNING or GIVING, and no RAISING
+///   (ACUCOBOL-GT 8.1.3 Reference Manual, GOBACK Statement, p. 6-229);
+/// - [GnuCOBOL] cobc 3.2 takes a literal of any class, a figurative constant and an identifier, and
+///   refuses `1 + 2`, `A + 1`, `A * 2`, `-A` and `(1)` with "syntax error" (measured 2026-12-23);
+/// - [RM] GOBACK has no phrase (RM/COBOL 12 Language Reference Manual, GOBACK Statement, p. 328);
+/// - [Fujitsu] NetCOBOL has no GOBACK statement (NetCOBOL V11.1 Language Reference
+///   B1WD-3304-05ENZ0, 6.4: EXIT PROGRAM is 6.4.20, GO TO 6.4.22), so it has no phrase either.
+///
+/// Hitachi stays unmarked: only the extensions volume of its COBOL2002 language manual is at hand
+/// (3021-3-605), which has no GOBACK format.
+#[test]
+fn goback_gives_one_operand() {
+    let data = "01 A PIC 9.";
+    let goback = |rest: &str| program(data, &format!("GOBACK {rest}."));
+    for phrase in ["GIVING", "RETURNING"] {
+        for expression in ["1 + 2", "A + 1", "A * 2", "-A", "(1)"] {
+            let source = goback(&format!("{phrase} {expression}"));
+            for dialect in ["MF", "GC", "ACU", "RM", "FUJITSU"] {
+                assert!(complains(&source, dialect), "{dialect}: {phrase} {expression}");
+            }
+            assert!(!complains(&source, "HITACHI"), "HITACHI: {phrase} {expression}");
+        }
+        let takes = |dialect: &str, operand: &str| !complains(&goback(&format!("{phrase} {operand}")), dialect);
+        for operand in ["1", "1.5", "-1", "+1", "\"1\"", "ZERO", "A", "A(1:1)", "FUNCTION LENGTH(A)", "LENGTH OF A"] {
+            assert!(takes("GC", operand), "GC: {phrase} {operand}");
+        }
+        for operand in ["1", "1.5", "-1", "A"] {
+            assert!(takes("ACU", operand), "ACU: {phrase} {operand}");
+        }
+        for operand in ["\"1\"", "ZERO", "ADDRESS OF A"] {
+            assert!(!takes("ACU", operand), "ACU: {phrase} {operand}");
+        }
+        for operand in ["1", "A", "ADDRESS OF A"] {
+            assert!(takes("MF", operand), "MF: {phrase} {operand}");
+        }
+        for operand in ["\"1\"", "ZERO"] {
+            assert!(!takes("MF", operand), "MF: {phrase} {operand}");
+        }
+        for dialect in ["RM", "FUJITSU"] {
+            assert!(!takes(dialect, "1"), "{dialect}: {phrase} 1");
+        }
+    }
+    // [ACU] Without RETURNING or GIVING, a numeric literal too (p. 6-229); cobc 3.2 refuses GOBACK 1.
+    assert!(!complains(&goback("1.5"), "ACU"));
+    assert!(complains(&goback("1.5"), "GC"));
+    // RAISING: GnuCOBOL takes it (cobc 3.2, -Wpending only); ACU, RM and Fujitsu have none.
+    assert!(!complains(&goback("RAISING LAST"), "GC"));
+    for dialect in ["ACU", "RM", "FUJITSU"] {
+        assert!(complains(&goback("RAISING LAST"), dialect), "{dialect}: RAISING");
+    }
+}
+
 /// A numeric literal is a character-string, and a character-string is delimited by separators, so
 /// `.5E` is one character-string: not the literal `.5` and the alphabet-name `E` of a condition-name
 /// (`VALUE literal [IN] alphabet-name`), as the parser took it. No dialect has such a word, nor

@@ -1354,3 +1354,27 @@ Cobaltite 的处理：`STRING` 送入数字项，以及关系条件中括号里�
 | `78 A VALUE -1_2.` | 拒绝 |
 
 因此 `GC` 接受它，其他方言的严格模式报告它（同一测试）。
+
+## 注 24：GOBACK 的 GIVING 和 RETURNING 之后可写什么
+
+在手册或编译器说明了可写内容的每种方言中，`GOBACK` 的 `GIVING` 和 `RETURNING` 只接受一个操作数，不接受算术表达式。严格模式对 `MF`、`GC` 和 `ACU` 报告 `GOBACK GIVING 1 + 2`，对 `RM` 和 `FUJITSU` 报告该短语本身。
+
+| 方言 | 可写内容 | 依据 |
+| --- | --- | --- |
+| `MF` | 整数、标识符、`ADDRESS OF` | GOBACK，HRLHLHPDF908 |
+| `ACU` | 数字常量或数据项，可带或不带 `RETURNING`、`GIVING`；没有 `RAISING` | ACUCOBOL-GT 8.1.3 Reference Manual，p. 6-229，语法规则 2 |
+| `GC` | 任意类别的常量、表意常量、标识符；`RAISING` | cobc 3.2，2026-12-23 实测 |
+| `RM` | 没有该短语，也没有 `RAISING` | RM/COBOL 12 Language Reference Manual，p. 328 |
+| `FUJITSU` | 根本没有 `GOBACK` 语句 | NetCOBOL V11.1 Language Reference（B1WD-3304-05ENZ0），6.4 |
+| `HITACHI` | 不明：这里只有语言手册的扩展规格篇（3021-3-605），其中没有 `GOBACK` | – |
+
+cobc 3.2 对 `GOBACK RETURNING` 的处理（`GIVING` 相同）：
+
+| 操作数 | cobc 3.2 |
+| --- | --- |
+| `1`、`1.5`、`-1`、`+1`、`"1"`、`ZERO`、`A`、`A(1:1)`、`FUNCTION LENGTH(A)`、`LENGTH OF A` | 接受 |
+| `1 + 2`、`A + 1`、`A * 2`、`-A`、`(1)` | 拒绝：“syntax error” |
+| `ADDRESS OF A`、指针 | 能解析，随后作为送往 `RETURN-CODE` 的 `MOVE` 被拒绝 |
+| `GOBACK 1`（无关键字） | 拒绝，`-std=acu` 下也一样 |
+
+不指定方言时，解析器仍像 Koopa 一样在此接受表达式；Hitachi 没有标记。NetCOBOL 根本没有 `GOBACK` 这一点尚未报告。测试：`crates/cobaltite-parser/tests/dialects.rs` 中的 `goback_gives_one_operand`。

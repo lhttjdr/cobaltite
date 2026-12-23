@@ -1371,3 +1371,27 @@ Cobaltite の扱い：数字項目への `STRING` と、比較条件のかっこ
 | `78 A VALUE -1_2.` | 拒否 |
 
 したがって `GC` はこれを受け付け、ほかの方言の厳格モードはこれを報告する（同じテスト）。
+
+## 注 24：GOBACK の GIVING と RETURNING の後に書けるもの
+
+マニュアルまたはコンパイラが書けるものを示している方言ではどれも、`GOBACK` の `GIVING` と `RETURNING` はオペランドを 1 つだけ取り、算術式は取らない。厳格モードは `MF`、`GC`、`ACU` では `GOBACK GIVING 1 + 2` を、`RM` と `FUJITSU` では指定そのものを報告する。
+
+| 方言 | 書けるもの | 根拠 |
+| --- | --- | --- |
+| `MF` | 整数、一意名、`ADDRESS OF` | GOBACK、HRLHLHPDF908 |
+| `ACU` | 数字定数またはデータ項目。`RETURNING`、`GIVING` はあってもなくてもよい。`RAISING` はない | ACUCOBOL-GT 8.1.3 Reference Manual、p. 6-229、構文規則 2 |
+| `GC` | 任意の字類の定数、表意定数、一意名。`RAISING` | cobc 3.2、2026-12-23 実測 |
+| `RM` | 指定はなく、`RAISING` もない | RM/COBOL 12 Language Reference Manual、p. 328 |
+| `FUJITSU` | `GOBACK` 文そのものがない | NetCOBOL V11.1 Language Reference（B1WD-3304-05ENZ0）、6.4 |
+| `HITACHI` | 不明：手元にあるのは言語マニュアルの拡張仕様編（3021-3-605）だけで、`GOBACK` はない | – |
+
+cobc 3.2 の `GOBACK RETURNING` の扱い（`GIVING` も同じ）：
+
+| オペランド | cobc 3.2 |
+| --- | --- |
+| `1`、`1.5`、`-1`、`+1`、`"1"`、`ZERO`、`A`、`A(1:1)`、`FUNCTION LENGTH(A)`、`LENGTH OF A` | 受け付ける |
+| `1 + 2`、`A + 1`、`A * 2`、`-A`、`(1)` | 拒否：「syntax error」 |
+| `ADDRESS OF A`、ポインタ | 構文解析は通り、`RETURN-CODE` への `MOVE` として拒否される |
+| `GOBACK 1`（キーワードなし） | 拒否。`-std=acu` でも同じ |
+
+方言を指定しないと、構文解析器は Koopa と同じくここで式を受け付ける。Hitachi には印がない。NetCOBOL に `GOBACK` がまったくないことはまだ報告しない。テスト：`crates/cobaltite-parser/tests/dialects.rs` の `goback_gives_one_operand`。
