@@ -2848,3 +2848,41 @@ At a database in JA16SJIS with NLS_LANG in JA16SJIS, Oracle keeps every byte, al
 - The characters which JDBC gets are those of `sql/nls.rs`, which were taken by UTL_I18N: CP932 and JA16SJIS agree on all codes tested but X'8160'.
 - The defect: the server drops a first byte of JA16SJIS at the end of a text when it converts to UTF-8, and gives NULL for one alone. Java cannot see it in the value it gets, so `invalid-4182` and `invalid-82` are in `JAVA_NOT_YET` of tests/oracle_sjis.rs until a way is decided (T0328).
 - Tests: `two_codes_of_one_character_in_ja16sjis` and `jdbc_gets_what_the_server_converts_guid_b53ef51c` (apps/cobaltite-cli tests/oracle_sjis.rs).
+
+<a id="jdbc-stored-bytes-ja16sjis"></a>
+
+## Pro\*COBOL in Java: a JDBC way to the stored bytes of CHAR data at a JA16SJIS database (T0334, 2026-12-23)
+
+No setting of the thin driver gives the stored bytes of CHAR data at a JA16SJIS database. The server can give them: `UTL_RAW.CAST_TO_RAW` around each CHAR and VARCHAR2 column of the query returns every stored byte, X'4182', X'82' and X'8790' included.
+
+- Searched, Oracle Database JDBC Developer's Guide 19:
+  - 21.2.3 "About Defining Column Types", Table 21-1 (GUID-4E1011BD): a CHAR or VARCHAR2 column can be defined as CHAR or VARCHAR only, not as a binary type. `defineColumnType` is deprecated since 12.1.
+  - 19 "Globalization Support" (GUID-CE02B998) and 4.4.3 "Class oracle.sql.CHAR" (GUID-CFA6BCB6), already in `reference/oracle/jdbc-19-developers-guide/`: no property that sets the character set of the client.
+  - The Javadoc of `oracle.jdbc.OracleConnection`, 19 and 23: no documented property for the character set of the client. The class has the property `JDBCDriverCharSetId`, which is not in the Javadoc.
+- Searched for the server side: PL/SQL Packages and Types Reference 19, UTL_RAW, "CAST_TO_RAW Function" (GUID-E837A246): "The data itself is not modified in any way, but its datatype is recast to a RAW datatype". Also SQL Language Reference 19:
+  - DUMP (GUID-A05793C9): `start_position` and `length` select bytes of the internal representation.
+  - SUBSTR (GUID-C8A20B57): SUBSTRB counts bytes.
+  - SELECT (GUID-CFA006CA): `subquery_factoring_clause` with a list of column aliases.
+- Measured on Oracle AI Database Free 23.26.4 in JA16SJIS (port 1522), with ojdbc11 23.26.4, without and with orai18n.jar:
+
+| Way | X'4182' | X'82' | X'8790' |
+| --- | --- | --- | --- |
+| getBytes, getBinaryStream, getAsciiStream | 41 | NULL | E28992 (UTF-8) |
+| defineColumnType VARBINARY, BINARY, RAW | 41 | NULL | E28992 |
+| property `JDBCDriverCharSetId=832` | ORA-17056 without orai18n.jar; 41 with it | | |
+| `UTL_RAW.CAST_TO_RAW(col)` | 4182 | 82 | 8790 |
+| `UTL_I18N.STRING_TO_RAW(col)`, `DUMP(col, 16)` | 4182 | 82 | 8790 |
+
+- Limits of the server route, measured:
+  - A RAW has at most 2000 bytes in SQL: CAST_TO_RAW of a longer value is ORA-06502, and so is UTL_RAW.SUBSTR over it.
+  - SUBSTRB turns half a character at either end into a blank, so the value cannot be cut in pieces with it: X'8790' across byte 2000 comes back as X'20' twice.
+  - `DUMP(col, 16, start, length)` gives exact bytes. Its text is cut silently at 3996 characters, so at most about 1300 bytes per call. A start beyond the end gives NULL.
+  - A CHAR column comes with its blanks, NULL stays NULL, and a NUMBER becomes its text.
+- A query of unknown columns can be wrapped as `WITH W (C1, …, Cn) AS (<query>) SELECT …, UTL_RAW.CAST_TO_RAW(Ci), … FROM W`. Its columns come from `getMetaData` before execution, as the runtime already does for DATE and RAW. Measured:
+  - It works with two columns of one name, `SELECT *`, a WITH of the query's own, UNION ALL, ORDER BY (the rows keep the order), FETCH FIRST, and bind variables.
+  - FOR UPDATE inside the WITH is ORA-00907. After the outer query it works.
+- Blocks, RETURNING and sending, measured:
+  - `RETURNING UTL_RAW.CAST_TO_RAW(col) INTO ?` gives the bytes; so does CAST_TO_RAW inside a block.
+  - An OUT bind of a VARCHAR2 registered as VARBINARY is read as hexadecimal (ORA-06502).
+  - Bytes sent with `setBytes` to `UTL_RAW.CAST_TO_VARCHAR2(?)` are stored unchanged: X'8790', X'4182' and X'82'.
+- Test: `jdbc_gets_the_stored_bytes_from_the_server_only_guid_e837a246` (apps/cobaltite-cli tests/oracle_sjis.rs, probe tests/jdbc/SjisRaw.java). The Java runtime does not use this route yet (T0334).

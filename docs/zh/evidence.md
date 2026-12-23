@@ -2829,3 +2829,41 @@ Pro\*COBOL 不会把 SQL 文本从源代码的编码转换过去：Oracle 的页
 - JDBC 拿到的字符与 `sql/nls.rs` 用 UTL_I18N 取得的一致：测过的编码中，CP932 与 JA16SJIS 只有 X'8160' 不同。
 - 缺陷：服务器转换成 UTF-8 时丢掉文本末尾的 JA16SJIS 首字节，单独一个时给出 NULL。Java 从拿到的值里看不出来，所以在决定办法之前，`invalid-4182` 和 `invalid-82` 列在 tests/oracle_sjis.rs 的 `JAVA_NOT_YET` 里（T0328）。
 - 测试：`two_codes_of_one_character_in_ja16sjis` 和 `jdbc_gets_what_the_server_converts_guid_b53ef51c`（apps/cobaltite-cli tests/oracle_sjis.rs）。
+
+<a id="jdbc-stored-bytes-ja16sjis"></a>
+
+## Java 中的 Pro\*COBOL：在 JA16SJIS 数据库上用 JDBC 取得 CHAR 数据的存储字节（T0334，2026-12-23）
+
+thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的存储字节。服务器可以给出：在查询的每个 CHAR、VARCHAR2 列外加 `UTL_RAW.CAST_TO_RAW`，就能得到全部存储字节，包括 X'4182'、X'82' 和 X'8790'。
+
+- 查过 Oracle Database JDBC Developer's Guide 19：
+  - 21.2.3 "About Defining Column Types" 的表 21-1（GUID-4E1011BD）：CHAR、VARCHAR2 列只能定义为 CHAR 或 VARCHAR，不能定义为二进制类型。`defineColumnType` 自 12.1 起已废弃。
+  - 19 "Globalization Support"（GUID-CE02B998）和 4.4.3 "Class oracle.sql.CHAR"（GUID-CFA6BCB6），已在 `reference/oracle/jdbc-19-developers-guide/`：没有设定客户端字符集的属性。
+  - `oracle.jdbc.OracleConnection` 的 Javadoc（19 和 23）：没有文档记载的客户端字符集属性。该类有属性 `JDBCDriverCharSetId`，但 Javadoc 里没有它。
+- 查过服务器端：PL/SQL Packages and Types Reference 19 的 UTL_RAW "CAST_TO_RAW Function"（GUID-E837A246）："The data itself is not modified in any way, but its datatype is recast to a RAW datatype"。另有 SQL Language Reference 19：
+  - DUMP（GUID-A05793C9）：`start_position` 和 `length` 选取内部表示的字节。
+  - SUBSTR（GUID-C8A20B57）：SUBSTRB 按字节计数。
+  - SELECT（GUID-CFA006CA）：带列别名列表的 `subquery_factoring_clause`。
+- 在 JA16SJIS 的 Oracle AI Database Free 23.26.4（1522 端口）上，用 ojdbc11 23.26.4，不带和带 orai18n.jar 各测一次：
+
+| 方式 | X'4182' | X'82' | X'8790' |
+| --- | --- | --- | --- |
+| getBytes、getBinaryStream、getAsciiStream | 41 | NULL | E28992（UTF-8） |
+| defineColumnType VARBINARY、BINARY、RAW | 41 | NULL | E28992 |
+| 属性 `JDBCDriverCharSetId=832` | 没有 orai18n.jar 时 ORA-17056；有时 41 | | |
+| `UTL_RAW.CAST_TO_RAW(col)` | 4182 | 82 | 8790 |
+| `UTL_I18N.STRING_TO_RAW(col)`、`DUMP(col, 16)` | 4182 | 82 | 8790 |
+
+- 服务器端方式的限制（实测）：
+  - SQL 中 RAW 最多 2000 字节：更长的值做 CAST_TO_RAW 得 ORA-06502，对它做 UTL_RAW.SUBSTR 也一样。
+  - SUBSTRB 把两端被切开的半个字符变成空格，所以不能用它分段：跨第 2000 字节的 X'8790' 取回时两半都变成 X'20'。
+  - `DUMP(col, 16, start, length)` 给出准确的字节。它的文本在 3996 个字符处被静默截断，所以每次最多约 1300 字节。起点超过末尾时为 NULL。
+  - CHAR 列带着尾部空格返回，NULL 仍是 NULL，NUMBER 变成它的文本。
+- 列未知的查询可以包装成 `WITH W (C1, …, Cn) AS (<query>) SELECT …, UTL_RAW.CAST_TO_RAW(Ci), … FROM W`。列在执行前由 `getMetaData` 得到，运行时对 DATE 和 RAW 已经这样做。实测：
+  - 同名的两列、`SELECT *`、查询自带的 WITH、UNION ALL、ORDER BY（行保持顺序）、FETCH FIRST 和绑定变量都可以。
+  - FOR UPDATE 放在 WITH 里面得 ORA-00907，放在外层查询之后可以。
+- 块、RETURNING 和发送（实测）：
+  - `RETURNING UTL_RAW.CAST_TO_RAW(col) INTO ?` 能得到字节；块内的 CAST_TO_RAW 也可以。
+  - 把 VARCHAR2 的 OUT 绑定注册为 VARBINARY 时按十六进制解读（ORA-06502）。
+  - 用 `setBytes` 发给 `UTL_RAW.CAST_TO_VARCHAR2(?)` 的字节原样保存：X'8790'、X'4182' 和 X'82'。
+- 测试：`jdbc_gets_the_stored_bytes_from_the_server_only_guid_e837a246`（apps/cobaltite-cli tests/oracle_sjis.rs，探针 tests/jdbc/SjisRaw.java）。Java 运行时尚未采用这一方式（T0334）。

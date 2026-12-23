@@ -77236,3 +77236,7 @@ c2192d9360398d893bca8e1e5e01a050874e335ec418ac2ae16e5407f69f36ca *./oracle/jdbc-
 e3667517f775bc9a50ebb1db1bfed43c0e78538e63732bda2f9921bc0bbe45c8 *./oracle/jdbc-23-developers-guide/globalization-support.html
 de0bae897272311efb925238951c749b86b59ada80c87ce845589f79084df295 *./oracle/dl-nls/appendix-A-locale-data-19.html
 ce03b68fda95d155cab01d67177503c5d9d61954261fdcef6c4150e9cc6f78e2 *./oracle/dl-nls/customizing-locale-data-19.html
+5d4032129a156081abe812c09b3bd83c01d3eed4f19e5e6fc3c0e4195fc41d2f *./oracle/jdbc-19-developers-guide/performance-extensions.html
+344336d930c6aab229e6a485d220e7f0b801d35ac6e6aa4899190c0846e0ffe3 *./oracle/jdbc-19-developers-guide/javadoc-OracleConnection-19.html
+9e66118025899a7b6a228106b6d4cdbee6995a81fd1da45a662290089e380998 *./oracle/jdbc-23-developers-guide/javadoc-OracleConnection-23.html
+fe5f71420ad842bf120a204efbc8011857581ad5de293b6af033e27090e65576 *./oracle/plsql-packages-19/UTL_RAW.html

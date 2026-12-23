@@ -2830,3 +2830,41 @@ Pro\*COBOL は SQL テキストをソースのエンコードから変換しま�
 - JDBC が受け取る文字は、`sql/nls.rs` が UTL_I18N で取ったものと同じです。試したコードのうち CP932 と JA16SJIS が違うのは X'8160' だけです。
 - 欠陥：サーバーは UTF-8 に変換するとき、テキスト末尾の JA16SJIS の第 1 バイトを落とし、それだけなら NULL にします。Java は受け取った値からそれが分からないので、方法が決まるまで `invalid-4182` と `invalid-82` は tests/oracle_sjis.rs の `JAVA_NOT_YET` にあります（T0328）。
 - テスト：`two_codes_of_one_character_in_ja16sjis` と `jdbc_gets_what_the_server_converts_guid_b53ef51c`（apps/cobaltite-cli tests/oracle_sjis.rs）。
+
+<a id="jdbc-stored-bytes-ja16sjis"></a>
+
+## Java の Pro\*COBOL：JA16SJIS のデータベースで CHAR データの格納バイトを JDBC で得る方法（T0334、2026-12-23）
+
+thin ドライバーには、JA16SJIS のデータベースで CHAR データの格納バイトを得る設定がありません。サーバーなら得られます。問合せの CHAR、VARCHAR2 の各列を `UTL_RAW.CAST_TO_RAW` で囲むと、X'4182'、X'82'、X'8790' を含め、格納されたバイトがすべて返ります。
+
+- 調べたもの、Oracle Database JDBC Developer's Guide 19：
+  - 21.2.3 "About Defining Column Types" の表 21-1（GUID-4E1011BD）：CHAR、VARCHAR2 の列は CHAR か VARCHAR にしか定義できず、バイナリ型にはできません。`defineColumnType` は 12.1 から非推奨です。
+  - 19 "Globalization Support"（GUID-CE02B998）と 4.4.3 "Class oracle.sql.CHAR"（GUID-CFA6BCB6）、`reference/oracle/jdbc-19-developers-guide/` に保存済み：クライアントの文字セットを決めるプロパティはありません。
+  - `oracle.jdbc.OracleConnection` の Javadoc（19 と 23）：クライアントの文字セットについて文書化されたプロパティはありません。クラスにはプロパティ `JDBCDriverCharSetId` がありますが、Javadoc にはありません。
+- サーバー側で調べたもの：PL/SQL Packages and Types Reference 19、UTL_RAW の "CAST_TO_RAW Function"（GUID-E837A246）："The data itself is not modified in any way, but its datatype is recast to a RAW datatype"。また SQL Language Reference 19：
+  - DUMP（GUID-A05793C9）：`start_position` と `length` で内部表現のバイトを選びます。
+  - SUBSTR（GUID-C8A20B57）：SUBSTRB はバイトで数えます。
+  - SELECT（GUID-CFA006CA）：列別名のリスト付きの `subquery_factoring_clause`。
+- JA16SJIS の Oracle AI Database Free 23.26.4（ポート 1522）で、ojdbc11 23.26.4 を使い、orai18n.jar なしとありで測定：
+
+| 方法 | X'4182' | X'82' | X'8790' |
+| --- | --- | --- | --- |
+| getBytes、getBinaryStream、getAsciiStream | 41 | NULL | E28992（UTF-8） |
+| defineColumnType VARBINARY、BINARY、RAW | 41 | NULL | E28992 |
+| プロパティ `JDBCDriverCharSetId=832` | orai18n.jar なしで ORA-17056、ありで 41 | | |
+| `UTL_RAW.CAST_TO_RAW(col)` | 4182 | 82 | 8790 |
+| `UTL_I18N.STRING_TO_RAW(col)`、`DUMP(col, 16)` | 4182 | 82 | 8790 |
+
+- サーバー側の方法の制限（実測）：
+  - SQL の RAW は最大 2000 バイトです。それより長い値の CAST_TO_RAW は ORA-06502 になり、それに対する UTL_RAW.SUBSTR も同じです。
+  - SUBSTRB は両端で切れた半分の文字を空白にするので、値を分割するのには使えません。第 2000 バイトをまたぐ X'8790' は、両半分とも X'20' になって返ります。
+  - `DUMP(col, 16, start, length)` は正確なバイトを返します。その文字列は 3996 文字で黙って切れるので、1 回あたり約 1300 バイトまでです。開始位置が末尾を越えると NULL です。
+  - CHAR 列は末尾の空白付きで返り、NULL は NULL のまま、NUMBER はその文字列になります。
+- 列が分からない問合せは `WITH W (C1, …, Cn) AS (<query>) SELECT …, UTL_RAW.CAST_TO_RAW(Ci), … FROM W` で包めます。列は実行前に `getMetaData` で得ます。ランタイムは DATE と RAW のためにすでにそうしています。実測：
+  - 同じ名前の 2 列、`SELECT *`、問合せ自身の WITH、UNION ALL、ORDER BY（行は順序を保つ）、FETCH FIRST、バインド変数で動きます。
+  - WITH の中の FOR UPDATE は ORA-00907 です。外側の問合せの後なら動きます。
+- ブロック、RETURNING、送信（実測）：
+  - `RETURNING UTL_RAW.CAST_TO_RAW(col) INTO ?` でバイトが得られます。ブロック内の CAST_TO_RAW でも同じです。
+  - VARCHAR2 の OUT バインドを VARBINARY で登録すると、16 進として読まれます（ORA-06502）。
+  - `setBytes` で `UTL_RAW.CAST_TO_VARCHAR2(?)` に送ったバイトはそのまま格納されます：X'8790'、X'4182'、X'82'。
+- テスト：`jdbc_gets_the_stored_bytes_from_the_server_only_guid_e837a246`（apps/cobaltite-cli tests/oracle_sjis.rs、プローブ tests/jdbc/SjisRaw.java）。Java ランタイムはまだこの方法を使っていません（T0334）。
