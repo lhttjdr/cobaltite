@@ -171,12 +171,13 @@ fn texts_of(values: &[(String, Option<HostSent>)]) -> Vec<(String, Option<String
 /// What the statements of all programs have left behind.
 /// The places are those of the program which the statements of a descriptor are in.
 pub struct Session<P = ()> {
-    /// The text of each prepared statement, with the codes of its characters ([`Sql::codes`]),
-    /// by its source and name. All programs of a
+    /// The text of each prepared statement, with the codes of its characters ([`Sql::codes`]) and
+    /// why the bytes of some of them are not known ([`LastStatement::not_known`]), by its source
+    /// and name. All programs of a
     /// source can use it, as the documents of the precompilers tell: for Db2 "Scope of a
     /// statement name" at PREPARE, for Pro*COBOL DECLARE STATEMENT, for HiRDB the notes of
     /// PREPARE.
-    prepared: HashMap<(usize, String), (String, Codes)>,
+    prepared: HashMap<(usize, String), (String, Codes, Option<String>)>,
     /// The cursors which are open, in the same way.
     open: HashMap<(usize, String), Open>,
     /// The descriptors of ANSI dynamic SQL of Pro*COBOL, by their scope (`None` for GLOBAL)
@@ -214,9 +215,9 @@ pub struct Session<P = ()> {
     /// That message as the database gave it, in the bytes of the character set of the connection
     /// (`Ending::message_chars`), if it did.
     pub last_message_chars: Option<database::Chars>,
-    /// The text of the most recently parsed SQL statement and its function code, which
-    /// CALL "SQLGLS" gives (Pro*COBOL Programmer's Guide 10.2, 8-16).
-    pub last_statement: Option<(String, i32)>,
+    /// The most recently parsed SQL statement, which CALL "SQLGLS" gives (Pro*COBOL Programmer's
+    /// Guide 10.2, 8-16).
+    pub last_statement: Option<LastStatement>,
     executed: bool,
     /// The database of `[database]` of the description of the input, once a statement is for it.
     database: Option<Box<dyn database::Database>>,
@@ -235,7 +236,7 @@ pub struct Session<P = ()> {
 
 /// What a runtime context of Pro*COBOL has of a [`Session`].
 struct Contexted<P> {
-    prepared: HashMap<(usize, String), (String, Codes)>,
+    prepared: HashMap<(usize, String), (String, Codes, Option<String>)>,
     open: HashMap<(usize, String), Open>,
     descriptors: HashMap<(Option<usize>, String), AnsiArea<P>>,
 }
@@ -1354,6 +1355,60 @@ fn client_charset_of(description: &Description, national: bool) -> Result<Option
     }
 }
 
+/// The most recently parsed SQL statement, which CALL "SQLGLS" gives (Pro*COBOL Programmer's Guide
+/// 10.2, 8-16).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LastStatement {
+    pub text: String,
+    /// The codes of those of its characters which the bytes of the text have at another code than
+    /// the one which the character set of NLS_LANG gives them ([`Sql::codes`]), such as X'8790'
+    /// of Shift_JIS for U+2252: Pro*COBOL has the bytes of the source, or of the host variable of
+    /// dynamic SQL, not the characters.
+    pub codes: Codes,
+    /// Why the bytes of some of its characters are not known ([`Sql::bytes_not_known`], or two
+    /// codes of one character in the host variable of dynamic SQL).
+    pub not_known: Option<String>,
+    /// Its SQL function code (8-17).
+    pub code: i32,
+}
+
+/// The start of the text of the last statement with at most `limit` bytes, which CALL "SQLGLS"
+/// puts into SQLSTM, with STMLEN its length (Pro*COBOL Programmer's Guide 10.2, 8-16, 8-17): the
+/// bytes which Pro*COBOL has for it, those of the source or of the host variable, in the
+/// character set of NLS_LANG (12.2, 4-33; Database Globalization Support Guide 19,
+/// GUID-50BE1BB8), with the codes of [`LastStatement::codes`] (GUID-372A5104), cut before a
+/// character, as MSG-TEXT of SQLGLM ([`message_start_in`]).
+pub fn statement_start_in(description: &Description, last: &LastStatement, limit: usize) -> Result<Vec<u8>, String> {
+    let text = &last.text;
+    if text.is_ascii() {
+        return Ok(text.as_bytes()[..text.len().min(limit)].to_vec());
+    }
+    if let Some(why) = &last.not_known {
+        return Err(format!("CALL \"SQLGLS\" gives what is not known: the bytes of the text of {}, which Pro*COBOL has, as {why}", short(text)));
+    }
+    let Some((set, charset)) = client_charset_of(description, false)? else {
+        return Err(format!(
+            "the description of the input does not tell NLS_LANG, the character set of the bytes of the text of a statement ({CHARSET_PAGES}), \
+             and the text which CALL \"SQLGLS\" gives has characters other than ASCII: {}",
+            short(text)
+        ));
+    };
+    let mut out = Vec::new();
+    for c in text.chars() {
+        let code = match last.codes.of(c) {
+            Some(code) => code.to_vec(),
+            None => charset.encode_char(c).map_err(|ch| {
+                format!("not supported: the character {ch} (U+{:04X}) in the text which CALL \"SQLGLS\" gives, which {set}, the character set of NLS_LANG, does not have", u32::from(ch))
+            })?,
+        };
+        if out.len() + code.len() > limit {
+            break;
+        }
+        out.extend(code);
+    }
+    Ok(out)
+}
+
 /// The start of the message of an error of Pro*COBOL with at most `limit` bytes in the character
 /// set of the client, that of NLS_LANG (Pro*COBOL Programmer's Guide 12.2, 4-33), cut before a
 /// character: what SQLERRMC gets, with SQLERRML its length (19, 8.3.4.4, 8-11), and MSG-TEXT of
@@ -1907,10 +1962,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // The codes of the characters of the text which it sends ([`Sql::codes`]): a text of
         // dynamic SQL has its own.
         let mut codes = s.codes.clone();
+        // Why the bytes of some of its characters are not known ([`LastStatement::not_known`]).
+        let mut not_known = s.bytes_not_known.clone();
         let dynamic = match &s.action {
             SqlAction::Prepare { from, .. } | SqlAction::ExecuteImmediate { from } => {
-                let (text, its) = self.statement_text(s, from)?;
-                codes = its;
+                let (text, its, why) = self.statement_text(s, from)?;
+                (codes, not_known) = (its, why);
                 Some(text)
             }
             _ => None,
@@ -1927,7 +1984,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         match &s.action {
             SqlAction::ExecuteImmediate { .. } => other = dynamic.clone(),
             SqlAction::Prepare { .. } if s.describes.is_some() => other = dynamic.clone(),
-            SqlAction::ExecutePrepared { name } | SqlAction::Describe { name } => (other, codes) = self.prepared(name).map(|(t, c)| (Some(t), c))?,
+            SqlAction::ExecutePrepared { name } | SqlAction::Describe { name } => (other, codes, not_known) = self.prepared(name).map(|(t, c, n)| (Some(t), c, n))?,
             SqlAction::Open { .. } => {
                 // The host variable of FOR is not one of USING.
                 let own = match s.rows.as_ref().and_then(|r| r.wanted.as_ref()) {
@@ -1935,7 +1992,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     _ => &s.uses[..],
                 };
                 match &self.cursor().query {
-                    Query::Prepared(name) => (other, codes) = self.prepared(name).map(|(t, c)| (Some(t), c))?,
+                    Query::Prepared(name) => (other, codes, not_known) = self.prepared(name).map(|(t, c, n)| (Some(t), c, n))?,
                     Query::Text { text, uses } if own.is_empty() => {
                         values.extend(self.host_values(uses, None)?);
                         other = Some(text.clone());
@@ -2067,7 +2124,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             SqlAction::ExecutePrepared { .. } | SqlAction::Describe { .. } | SqlAction::Open { .. } => other.clone().unwrap_or_else(|| s.text.clone()),
             _ => s.text.clone(),
         };
-        self.session.last_statement = Some((parsed.clone(), sql_function_code(&parsed)));
+        let function = sql_function_code(&parsed);
+        self.session.last_statement = Some(LastStatement { text: parsed.clone(), codes: codes.clone(), not_known: not_known.clone(), code: function });
         self.parsed = Some(parsed);
         self.truncated = false;
         if !s.into.is_empty() {
@@ -2157,7 +2215,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if let SqlAction::Prepare { name, .. } = &s.action {
             let key = (self.program.source, name.clone());
             match dynamic {
-                Some(text) if code >= 0 => self.session.prepared.insert(key, (text, codes)),
+                Some(text) if code >= 0 => self.session.prepared.insert(key, (text, codes, not_known)),
                 _ => self.session.prepared.remove(&key),
             };
         }
@@ -2295,8 +2353,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         self.program.cursor.expect("the statement is for a cursor")
     }
 
-    /// The text of a prepared statement, with the codes of its characters.
-    fn prepared(&self, name: &str) -> Done<(String, Codes)> {
+    /// The text of a prepared statement, with the codes of its characters and why the bytes of
+    /// some of them are not known.
+    fn prepared(&self, name: &str) -> Done<(String, Codes, Option<String>)> {
         match self.session.prepared.get(&(self.program.source, name.to_string())) {
             Some(text) => Ok(text.clone()),
             None => wrong(format!("the statement {name} is not prepared")),
@@ -3243,16 +3302,21 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     /// The text of a statement of dynamic SQL, with [`PART`] for each part which is not known,
     /// and the codes of its characters ([`Sql::codes`]): those of the statement `s` for a literal,
-    /// and those of the bytes of a host variable ([`Executing::statement_chars`]).
-    fn statement_text(&self, s: &Sql<M::Place>, from: &SqlText<M::Place>) -> Done<(String, Codes)> {
+    /// and those of the bytes of a host variable ([`Executing::statement_chars`]); and why the
+    /// bytes of some of them are not known ([`LastStatement::not_known`]).
+    fn statement_text(&self, s: &Sql<M::Place>, from: &SqlText<M::Place>) -> Done<(String, Codes, Option<String>)> {
         match from {
-            SqlText::Literal(t) => Ok((t.clone(), s.codes.clone())),
+            SqlText::Literal(t) => Ok((t.clone(), s.codes.clone(), s.bytes_not_known.clone())),
             SqlText::Host(h) => {
                 let mut codes = Codes::default();
                 let text = self.partial_text(&h.value, Some(&mut codes))?.trim_end().to_string();
-                // A character with two codes goes as the character (see `statement_chars`).
+                // A character with two codes goes as the character (see `statement_chars`), so
+                // that which bytes the text has for it is not kept.
+                let why = codes.0.iter().find(|(_, code)| code.is_empty()).map(|(c, _)| {
+                    format!("{} has the character {c} (U+{:04X}) at more than one code", h.name, u32::from(*c))
+                });
                 codes.0.retain(|(_, code)| !code.is_empty());
-                Ok((text, codes))
+                Ok((text, codes, why))
             }
         }
     }

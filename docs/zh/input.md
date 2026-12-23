@@ -504,6 +504,10 @@ Pro*COBOL 只在 `VARCHAR=YES` 时把两个第 49 层数据项组成的组当作
 
 - `CALL "SQLGLM"` 给出最后一条带 `message` 的回答的消息全文（`SQLERRMC` 保存前 70 字节，`SQLERRML` 是它们的长度），按 MAX-SIZE 截断且最多 512 字节，在 MSG-TEXT 中补空格，长度放入 MSG-LENGTH。8.0.5 至 26 的 Programmer's Guide 没有给出超出 SQLERRMC 的消息格式；消息就是描述中的 `message`。
 - `CALL "SQLGLS"` 给出最近解析的 SQL 语句的文本——PREPARE 后的预备语句文本，或 EXECUTE IMMEDIATE 和 EXECUTE 的动态语句文本——在 SQLSTM 中补空格，长度放入 STMLEN（没有语句或参数无效时为 0），SQLFC 放入 Table 8-8 的 SQL 功能码（CONNECT、COMMIT、FETCH、ROLLBACK 和 RELEASE 为 0）。
+  - SQLSTM 得到 Pro\*COBOL 为该文本持有的字节，解释器、编译后的程序和 Java 相同（T0300）。即源程序或动态 SQL 宿主变量的字节，属于 NLS_LANG 的字符集（12.2, 4-33；GUID-50BE1BB8），在字符之前截断；STMLEN 按字节计数。
+  - 编码中有两种码位的字符保持源程序的码位（GUID-372A5104）：Shift_JIS 的 ≒ 为 X'8790' 时返回 X'8790'，而不是 JA16SJIS 的码位 X'81E0'。
+  - 这些字节未知时拒绝：文本中同一字符有两种码位，或文本不是从文件读入的。
+  - 测试：`sqlgls_gives_the_codes_of_the_source_8_16`（cobaltite-interp tests/sql/cases.rs，Java 也运行）；tests/compile/sql-oracle-sqlgls-sjis.cbl（cobaltite-cli，编译后与 `run` 相同）。
 
 `CALL "SQLROWIDGET" USING context rowid` 把该运行时上下文中最后插入、更新或选取的行的 ROWID 放入通用 ROWID `rowid`（G 10.2, 4-27）。解释器、编译后的程序和 Java 都支持：
 
@@ -1069,7 +1073,7 @@ Cobaltite 像 OCI 为 Pro\*COBOL 所做的那样，以 NLS_LANG 的字符集连�
   - Java 也保留码位（T0271 S4a），静态和动态都一样，拒绝的情况也相同，但交给 JDBC 的是文本的字符。数据库字符集不同时，数据库把每个码位转换为其字符，所以 Java 与 `run` 一样执行该文本。数据库字符集与 NLS_LANG 相同时会保留码位，而 JDBC 不发送码位，所以 Java 拒绝含这种码位的文本（"not supported in Java"；经 JDBC 传字节见 T0292）。
     - 测试：`dynamic_text_with_its_codes_guid_372a5104` 和 `static_text_with_the_codes_of_the_source_guid_372a5104`（cobaltite-interp tests/sql/cases.rs，Java 也用应答运行）；使用 Oracle Database Free 的 `dynamic_text_with_other_codes_in_java_guid_372a5104`（cobaltite-cli tests/oracle.rs，AL32UTF8 数据库）。
     - 尚未测试：JA16SJIS 数据库上的拒绝，需要该数据库（T0293）。
-  - `CALL "SQLGLS"` 给出的文本用的是字符集给各字符的码位。
+  - `CALL "SQLGLS"` 给出的文本也带这些码位（T0300，见上文的 SQLLIB 例程）。
   - 测试：`statement_texts_with_their_codes_guid_372a5104`（sql/nls.rs，也遍历 JA16SJIS、JA16EUC 及其 TILDE 字符集的每个码位）；`dynamic_text_with_its_codes_guid_372a5104` 和 `dynamic_text_with_its_codes_by_the_interpreter_guid_372a5104`（cobaltite-interp tests/sql/cases.rs）；使用 Oracle Database Free 的 `dynamic_text_with_its_codes_guid_372a5104`（cobaltite-cli tests/oracle.rs，直接连接数据库运行，也在数据库旁使用解释器运行）。
 - 拒绝：`PIC N` 宿主变量中有 NLS_LANG 字符集没有的字符，因为它以该字符集发送，而 Pro\*COBOL 以 NLS_NCHAR 的字符集发送（4-33）；数据库中不是 NLS_LANG 字符、或不是其字符唯一码位的字节放入 `PIC N` 宿主变量；不是 ASCII 的用户名或口令。
 - ODPI-C 的语句缓存关闭。同一文本一次带 LOB 定位符、一次不带地准备时，会拿到另一次的语句，服务器回答 ORA-03106（在 Oracle Database Free 23.26.4 上实测）。

@@ -5729,6 +5729,59 @@ fn static_text_with_the_codes_of_the_source_guid_372a5104() {
     assert_eq!((out.as_str(), result), ("SENT\n", Ok(0)));
 }
 
+/// CALL "SQLGLS" puts the text of the last statement into SQLSTM and its length in bytes into
+/// STMLEN (Pro*COBOL Programmer's Guide 10.2, 8-16, 8-17): the bytes which Pro*COBOL has for it,
+/// those of the source or of the host variable of dynamic SQL (T0300), in the character set of
+/// NLS_LANG (12.2, 4-33; Database Globalization Support Guide 19, GUID-50BE1BB8), with the codes
+/// of the source (`Sql::codes`, GUID-372A5104): X'8790' of a source in Shift_JIS for ≒ (U+2252)
+/// comes back as X'8790', not as X'81E0', the code which JA16SJIS gives the character. It is cut
+/// before a character, as MSG-TEXT of SQLGLM. Where those bytes are not known, two codes of one
+/// character or a text not read from a file, it is refused.
+#[test]
+fn sqlgls_gives_the_codes_of_the_source_8_16() {
+    let japanese = "environment = { NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }\n";
+    let text = |c: &str| format!("INSERT INTO T VALUES ('{c}')");
+    let insert = |code: &[u8]| [&b"SQL{INSERT INTO T VALUES ('"[..], code, b"')}."].concat();
+    // Q is SQLSTM, N STMLEN and I SQLFC; ≒ is at bytes 24 and 25 of the 27.
+    let glance = |limit: u32| {
+        format!(
+            " MOVE {limit} TO N. CALL \"SQLGLS\" USING Q N I. MOVE N TO C. DISPLAY 'LEN' C ' FC' I.
+            IF Q(24:2) = X'8790' DISPLAY 'X8790' END-IF. IF Q(24:2) = X'81E0' DISPLAY 'X81E0' END-IF.
+            IF Q(24:2) = SPACES DISPLAY 'CUT' END-IF."
+        )
+    };
+    let static_run = |code: &[u8], limit: u32, toml: &str| {
+        let program = [&insert(code)[..], glance(limit).as_bytes()].concat();
+        let model = shift_jis(|| model_of_file(&program, false));
+        let (out, result, _) = shift_jis(|| ran(&[model], false, Some(&description(toml))));
+        (out, result)
+    };
+    let toml = format!("{japanese}{}", answer(&text("\u{2252}"), "sqlcode = 0"));
+    let fc = 3;
+    assert_eq!(static_run(b"\x87\x90", 80, &toml), (format!("LEN   27 FC+{fc:04}\nX8790\n"), Ok(0)));
+    assert_eq!(static_run(b"\x81\xe0", 80, &toml), (format!("LEN   27 FC+{fc:04}\nX81E0\n"), Ok(0)));
+    // Cut before ≒: 23 bytes.
+    assert_eq!(static_run(b"\x87\x90", 24, &toml), (format!("LEN   23 FC+{fc:04}\nCUT\n"), Ok(0)));
+    // Two codes of one character in the text: which bytes Pro*COBOL has is not kept.
+    let toml2 = format!("{japanese}{}", answer(&text("\u{2252}\u{2252}"), "sqlcode = 0"));
+    let error = static_run(b"\x87\x90\x81\xe0", 80, &toml2).1.unwrap_err();
+    assert!(error.starts_with("CALL \"SQLGLS\" gives what is not known: the bytes of the text of INSERT INTO T VALUES ('\u{2252}\u{2252}'), which Pro*COBOL has, as its text has the character \u{2252} (U+2252) both as X'81E0' and as X'8790' of Shift_JIS"), "{error}");
+    // A text not read from a file has no codes.
+    let error = shift_jis(|| outcome_for(&toml, &source(&format!("SQL{{{}}}.{}", text("\u{2252}"), glance(80))), true)).1.unwrap_err();
+    assert!(error.starts_with("CALL \"SQLGLS\" gives what is not known") && error.contains("which of them the source has is not known"), "{error}");
+    // Dynamic SQL: the bytes of the host variable, X'8790' too.
+    let hex = |bytes: &[u8]| format!("X'{}'", bytes.iter().map(|b| format!("{b:02X}")).collect::<String>());
+    let dynamic = |code: &[u8]| [&b"INSERT INTO T VALUES ('"[..], code, b"')"].concat();
+    let immediate = |code: &[u8]| source(&format!("MOVE {} TO Q. SQL{{EXECUTE IMMEDIATE :Q}}. MOVE SPACES TO Q.{}", hex(&dynamic(code)), glance(80)));
+    for (code, shown) in [(&b"\x87\x90"[..], "X8790"), (b"\x81\xe0", "X81E0")] {
+        let (out, result, _) = outcome_for(&toml, &immediate(code), true);
+        assert_eq!((out, result), (format!("LEN   27 FC+{fc:04}\n{shown}\n"), Ok(0)));
+    }
+    let (_, result, _) = outcome_for(&toml2, &immediate(b"\x87\x90\x81\xe0"), true);
+    let error = result.unwrap_err();
+    assert!(error.starts_with("CALL \"SQLGLS\" gives what is not known") && error.ends_with("as :Q has the character \u{2252} (U+2252) at more than one code"), "{error}");
+}
+
 /// Pro*COBOL does not convert the text of a static statement from the encoding of the source: it
 /// sends the bytes of the source, which Oracle takes as those of the character set of NLS_LANG
 /// (Database Globalization Support Guide 19, GUID-50BE1BB8; for Pro*C/C++, GUID-302CBDBC), while

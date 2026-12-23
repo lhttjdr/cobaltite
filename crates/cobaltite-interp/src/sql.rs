@@ -190,16 +190,6 @@ impl Machine<'_> {
         self.give(&a.place.name, &kind, range, &cobaltite_description::Value::Number(Decimal::new(n, 0)))
     }
 
-    /// Puts a text into an argument of a routine of SQLLIB.
-    fn oracle_put_text(&mut self, a: &Argument, text: &str, what: &str) -> Result1<()> {
-        if !matches!(&*a.place.kind, Kind::Text | Kind::RightText) {
-            return Err(Problem::Text(format!("CALL \"{what}\": {} is not PIC X", a.place.name)));
-        }
-        let range = self.range(&a.place)?;
-        let kind = a.place.kind.clone();
-        self.give(&a.place.name, &kind, range, &cobaltite_description::Value::Text(text.to_string()))
-    }
-
     /// CALL of a routine of the SQLLIB of Pro*COBOL: SQLADR, SQLPRC, SQLPR2 and SQLNUL (Pro*COBOL
     /// Programmer's Guide 11-10, 11-14, 11-15), SQLGLM and SQLGLS (8-9, 8-16), and SQLROWIDGET
     /// (10.2, 4-27). Gives whether
@@ -302,12 +292,29 @@ impl Machine<'_> {
                 let stmlen_in = self.oracle_argument(args[1], "STMLEN")?;
                 let size = self.range(&args[0].place)?.len();
                 let valid = matches!(&*args[0].place.kind, Kind::Text | Kind::RightText) && stmlen_in >= 0 && (stmlen_in as usize) <= size;
-                let (text, code) = match (valid, self.sql.last_statement.clone()) {
-                    (true, Some((text, code))) => (prefix_text(&text, stmlen_in as usize).to_string(), code),
-                    _ => (String::new(), 0),
+                if !matches!(&*args[0].place.kind, Kind::Text | Kind::RightText) {
+                    return Err(Problem::Text(format!("CALL \"SQLGLS\": {} is not PIC X", args[0].place.name)));
+                }
+                // The bytes which Pro*COBOL has for the text, with the codes of the source
+                // (`sql::statement_start_in`).
+                let (bytes, text, code) = match (valid, self.sql.last_statement.clone()) {
+                    (true, Some(last)) => {
+                        let limit = stmlen_in as usize;
+                        let bytes = match self.described.as_ref().map(|d| d.description.clone()) {
+                            Some(d) => sql::statement_start_in(&d, &last, limit).map_err(Problem::Text)?,
+                            None => prefix_text(&last.text, limit).as_bytes().to_vec(),
+                        };
+                        (bytes, last.text, last.code)
+                    }
+                    _ => (Vec::new(), String::new(), 0),
                 };
-                self.oracle_put_text(args[0], &text, "SQLGLS")?;
-                self.oracle_put(args[1], text.len() as i128)?;
+                let range = self.range(&args[0].place)?;
+                let kind = args[0].place.kind.clone();
+                cobaltite_description::given::give_text_bytes(&args[0].place.name, &kind, &mut self.memory[range], &bytes, &text).map_err(|w| match w {
+                    Wrong::Text(t) => Problem::Text(t),
+                    Wrong::Fault(f) => Problem::Fault(f),
+                })?;
+                self.oracle_put(args[1], bytes.len() as i128)?;
                 self.oracle_put(args[2], code as i128)?;
             }
             _ => unreachable!("it is one of the routines"),
