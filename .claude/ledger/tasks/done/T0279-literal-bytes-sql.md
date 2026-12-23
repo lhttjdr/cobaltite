@@ -7,7 +7,7 @@ size: M
 estimate_h: 2.0
 actual_min: 46
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0279-literal-bytes-sql
 branch: t0279-literal-bytes-sql
 depends: [T0290]
@@ -72,3 +72,4 @@ Open (after review round b46e445e4: R2 -> T0301; D2 over-refusal from host names
 - 2026-12-23 08:57 pm: commits verified; rules-reviewer dispatched.
 - 2026-12-23 09:01 pm: review back; decided: R1 test + comments, R3 Java refuses non-canonical codes in dynamic text, D1 纊 consistency, D3 cursor resolution, D4 refuse non-character bytes everywhere; R2 → T0301.
 - 2026-12-23 09:15 pm: re-review passed; ready-to-merge, batch 217 (SQL chain).
+- 2026-12-23 09:31 pm: merged in batch 217 (main 8b5dbcda5, 2902/0, NIST unchanged).

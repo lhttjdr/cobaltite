@@ -7,9 +7,9 @@ size: S
 estimate_h: 1.5
 actual_min: 6
 progress: 40
-state: blocked
-worktree: ../koopa-rs-t0301-sql-source-not-nls
-branch: t0301-sql-source-not-nls
+state: running
+worktree: ../koopa-rs-t0301-sql-text
+branch: t0301-sql-text
 depends: T0279
 claims: description sql.rs (statement text), nls.rs, java CobolSql (statement text)
 evidence: T0274 note; T0279 review R2 (tasks/T0279-literal-bytes-sql.md, Log 09:01)
@@ -43,3 +43,4 @@ Research part (manual-researcher, 2026-12-23), commit da70b87f3 in branch t0301-
 ## Notes for others
 - 2026-12-23 09:10 pm: research part dispatched to manual-researcher now (code waits for T0279).
 - 2026-12-23 09:18 pm: research da70b87f3 verified. Decision (design.md "refuse what is unknown"): broader refusal - refuse non-ASCII static/dynamic statement text whenever the source encoding differs from the NLS_LANG set (UTF8/AL32UTF8 case cites GUID-E8EED541, GUID-302CBDBC; other pairs: no page says what happens, see evidence.md#procobol-sql-text-not-nls). Code part to procobol-engineer after batch 217 merges; branch from new main and merge t0301-research.
+- 2026-12-23 09:32 pm: T0279 merged; code part dispatched from main 8b5dbcda5 (merge t0301-research).

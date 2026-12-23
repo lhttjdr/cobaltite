@@ -6,8 +6,8 @@ priority: high
 size: M
 estimate_h: 1.5
 actual_min: 43
-progress: 95
-state: ready-to-merge
+progress: 100
+state: merged
 worktree: ../koopa-rs-t0295-description-texts
 branch: t0295-description-texts
 depends: T0286
@@ -80,3 +80,4 @@ Open:
 - 2026-12-23 09:03 pm: review back; M1 (web.rs case folding of SJIS trail bytes) and M3 (messages, DL/I, screen keys) to fix before merge, L1 L2 tests, NAMEL wording; M2 → T0299.
 - 2026-12-23 09:13 pm: 1acc19e29 verified; re-review sent; DL/I texts and screen keys → T0302 (branched from this).
 - 2026-12-23 09:15 pm: re-review passed; ready-to-merge, batch 217 (SQL chain).
+- 2026-12-23 09:31 pm: merged in batch 217 (main 8b5dbcda5, 2902/0, NIST unchanged).

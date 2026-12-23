@@ -2,12 +2,12 @@
 id: T0108
 title: "manual_pages test: also check Hitachi page IDs (PCBL…, TCPI…) and other non-GUID/HR/BK citations"
 owner: runtime-engineer
-state: review
+state: running
 priority: medium
 size: S
 estimate_h: 1
 actual_min: 11
-progress: 100
+progress: 80
 started: 2026-12-23 09:11
 finished: 2026-12-23 09:22
 worktree: ../koopa-rs-t0108-manual-pages-ids
@@ -21,7 +21,7 @@ claims:
   - crates/cobaltite-interp/tests/micro_focus.rs (two comments)
 evidence: []
 commits: [4d21fe87c]
-updated: 2026-12-23 09:22
+updated: 2026-12-23 09:31
 ---
 
 ## Brief
@@ -31,6 +31,7 @@ From the T0066 review (tasks/T0066-opentp1.md, finding 6): `cargo test -p cobalt
 ## Time
 
 - 2026-12-23 09:11 → 2026-12-23 09:22 runtime-engineer (11 min)
+- 2026-12-23 09:31 → (open) runtime-engineer
 
 ## Log
 
@@ -53,3 +54,4 @@ From the T0066 review (tasks/T0066-opentp1.md, finding 6): `cargo test -p cobalt
 ## Notes for others
 - 2026-12-23 09:10 pm: dispatched from main be2c74869 (more parallel work, user 09:10).
 - 2026-12-23 09:22 pm: 4d21fe87c verified; sent to rules-reviewer. Merge plan: after batch 217, merge main into this branch and name/exempt any new uncited IDs before batching (manual_pages now reads every doc).
+- 2026-12-23 09:31 pm: review handed back: (1) TARGETDB/BEHAVIOR/UPD_CURSOR combinations accepted against GUID-34A47026/GUID-BE5DA735 -> refuse with tests; (2) PGSQL/PGSQLAWS values untested; (3) GUID-530BEEE6, HRRHCAPIAS04 already built -> name in tests; (4) list unchecked forms in header; (5) nits. Sent back to author.

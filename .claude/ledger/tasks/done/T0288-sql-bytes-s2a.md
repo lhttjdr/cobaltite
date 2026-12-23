@@ -7,7 +7,7 @@ size: M
 estimate_h: 1.3
 actual_min: 29
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0288-sql-bytes-s2a
 branch: t0288-sql-bytes-s2a
 depends: [T0287]
@@ -74,3 +74,4 @@ Not done / open:
 - 2026-12-23 07:49 pm: 92e953f82 verified; rules-reviewer dispatched. Note: agent took the box down at 07:49 while others needed it; told never to.
 - 2026-12-23 07:55 pm: review passed with follow-ups (DB LOB WRITE test, U+FFFD check only for escaping sets, ROWID strict) moved to T0289; T0287+T0288 merge together with T0289.
 - 2026-12-23 09:11 pm: 6988295d8 verified (LOB READ regression fixed); T0287+T0288+T0289 ready; merge with T0290+T0279 when T0279 is done.
+- 2026-12-23 09:31 pm: merged in batch 217 (main 8b5dbcda5, 2902/0, NIST unchanged).

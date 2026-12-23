@@ -7,7 +7,7 @@ size: M
 estimate_h: 1.5
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree: ../koopa-rs-t0291-sql-bytes-s4a
 branch: t0291-sql-bytes-s4a
 depends: [T0289, T0290]
@@ -29,3 +29,4 @@ Step S4a of T0271; scope, claims and tests are in tasks/T0271-sql-byte-values.md
 ## Result
 
 ## Notes for others
+- 2026-12-23 09:32 pm: dispatched from main 8b5dbcda5.

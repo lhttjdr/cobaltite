@@ -7,7 +7,7 @@ size: M
 estimate_h: 1.5
 actual_min: 71
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0289-sql-bytes-s2b
 branch: t0289-sql-bytes-s2b
 depends: [T0288]
@@ -77,3 +77,4 @@ Open: dynamic SQL/CONNECT text with X'8790' at a byte-carrying DB refused until 
 - 2026-12-23 08:47 pm: review handed back (missing refusal without NLS_LANG; interpreter path reopens T0252; X'8148' unmeasured: decided to measure on Oracle Free; EBCDIC; tests; docs). Plan: T0287-T0290 + T0279 merge as one batch (T0289 refusal 5 is lifted by T0290).
 - 2026-12-23 09:03 pm: 6c1344c58 verified; re-review sent. Note for the chain merge: tests/oracle-refused/dynamic-two-codes.cbl must turn into a passing program or go when T0290 merges.
 - 2026-12-23 09:11 pm: 6988295d8 verified (LOB READ regression fixed); T0287+T0288+T0289 ready; merge with T0290+T0279 when T0279 is done.
+- 2026-12-23 09:31 pm: merged in batch 217 (main 8b5dbcda5, 2902/0, NIST unchanged).
