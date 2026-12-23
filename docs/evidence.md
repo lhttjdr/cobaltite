@@ -2801,3 +2801,13 @@ Pro\*COBOL does not convert the SQL text from the encoding of the source: Oracle
   - NLS_LANG UTF8 or AL32UTF8 and a statement with a character above ASCII from a source in another encoding: refuse, citing GUID-E8EED541 (and GUID-302CBDBC).
   - Other pairs (for example a source in EUC and NLS_LANG JA16SJIS): the statement is taken as bytes of the NLS_LANG set (GUID-50BE1BB8), so sending the source bytes labeled as that set is what the pages describe, but a text which is not valid in that set is not described anywhere; refusing non-ASCII statement text whenever the two sets differ is the safe reading.
   - Host variables: the bytes as they are, labeled as the NLS_LANG set (GUID-1AEFC772), as T0251 does.
+
+<a id="procobol-orasfnmc-bytes"></a>
+
+## Pro\*COBOL: the bytes of the file name in ORASFNMC (T0319, 2026-12-23)
+
+No Pro\*COBOL page says in which bytes ORASFNMC holds the file name. Cobaltite takes the bytes of the name in the encoding of the source, as a literal has them, cut before a character, and marks the field not known where a character has no code or more than one ([input.md](input.md#the-oraca)).
+
+- **What the Guide says.** "This string field holds the filename. At most, the first 70 characters are stored." and ORASFNML "holds the length of the filename stored in ORASFNMC" (Programmer's Guide 19, E96466-02, 8.4.5.9, 8-23); PIC X(70) in Figure 8-3 (8-20). Japanese 19 (F16159-02, `error-handling-and-diagnostics.html`): 「先頭から最長70文字分が保存されます」.
+- **Why not NLS_LANG.** The name is that of the precompiled file, which only the generated program has when SQLLIB fills the ORACA; no data of the database is involved, and no page converts the program's own data to NLS_LANG.
+- **Searched without a result.** Programmer's Guide 19 (English PDF and Japanese HTML): "ORASFNM", "filename", "file name", "INAME", "NLS_LANG"; no word on the generated code that holds the name, nor on its encoding.

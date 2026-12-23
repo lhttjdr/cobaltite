@@ -2783,3 +2783,13 @@ Pro\*COBOL は SQL テキストをソースのエンコードから変換しま�
   - NLS_LANG が UTF8 または AL32UTF8 で、別のエンコードのソースから来た文に ASCII を超える文字がある：GUID-E8EED541（と GUID-302CBDBC）を挙げて拒否。
   - そのほかの組み合わせ（たとえば EUC のソースと NLS_LANG JA16SJIS）：文は NLS_LANG の文字セットのバイトとして扱われる（GUID-50BE1BB8）ので、ソースのバイトをその文字セットとして送るのがページの述べることですが、その文字セットで無効なテキストはどこにも述べられていません。二つの文字セットが違うときに ASCII 以外の文のテキストを拒否するのが安全な読み方です。
   - ホスト変数：バイトをそのまま、NLS_LANG の文字セットとして渡す（GUID-1AEFC772）。T0251 と同じです。
+
+<a id="procobol-orasfnmc-bytes"></a>
+
+## Pro\*COBOL：ORASFNMC のファイル名のバイト（T0319、2026-12-23）
+
+ORASFNMC がファイル名をどのバイトで持つかを述べる Pro\*COBOL のページはありません。Cobaltite は名前のソースのエンコーディングでのバイト（リテラルと同じ）を取り、文字の前で切ります。コードがない文字や複数ある文字があれば、フィールドを不明とします（[input.md](input.md#oraca)）。
+
+- **ガイドの記述。**「This string field holds the filename. At most, the first 70 characters are stored.」、ORASFNML は「holds the length of the filename stored in ORASFNMC」（Programmer's Guide 19、E96466-02、8.4.5.9、8-23）。Figure 8-3（8-20）では PIC X(70)。日本語版 19（F16159-02、`error-handling-and-diagnostics.html`）：「先頭から最長70文字分が保存されます」。
+- **NLS_LANG でない理由。** プリコンパイルしたファイルの名前であり、SQLLIB が ORACA を埋めるときにそれを持つのは生成されたプログラムだけです。データベースのデータは関係せず、プログラム自身のデータを NLS_LANG に変換するページもありません。
+- **探したが見つからなかったもの。** Programmer's Guide 19（英語 PDF と日本語 HTML）：「ORASFNM」「filename」「file name」「INAME」「NLS_LANG」。名前を持つ生成コードにも、そのエンコーディングにも触れていません。

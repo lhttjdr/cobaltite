@@ -976,7 +976,10 @@ ORACA=YES では、各文の後に ORACA が埋められます（8-17 から 8-2
   - そのバイトが分からないとき、または NLS_LANG の文字セットにない文字があるときは、SQLGLS のように拒否せず、フィールドが不明になります：文は実行され、それを読むプログラムが止まります。そのような文字が 70 バイトより後にあるときは ORASTXTL だけが不明です。それらを含む ORASTXT と ORACA 全体も不明です（テスト `oraca_groups_with_orastxtc_not_known_8_22`）。Java もそこで止まりますが、グループではなくフィールドの名前を示します（Java は未対応）。
   - テスト：`orastxtc_holds_the_bytes_which_sqlgls_gives_8_22` と `statement_bytes_with_a_host_name_not_in_nls_lang_8_16_8_22`（cobaltite-interp tests/sql/cases.rs、Java でも実行）、tests/compile/sql-oracle-orastxtc-sjis.cbl（cobaltite-cli、コンパイルしても `run` と同じ）、`oraca_text_not_known_stops_a_compiled_program_8_22`（cobaltite-cli tests/compile.rs：コンパイル済みプログラムはその文で止まります）。
 - CONNECT、FETCH、COMMIT、ROLLBACK は Pro\*COBOL が解析するので、テキストは保存されません（8-20）。EXECUTE IMMEDIATE、PREPARE、EXECUTE、OPEN と、そのほか Oracle に送られる文は保存します。方法 2 と 3 のサンプルは、EXECUTE や OPEN が失敗した後に準備した文のテキストを表示します（9-11 から 9-17）。CLOSE、DESCRIBE などについては Oracle が解析するかどうかをマニュアルが述べていないので、その後のテキストのフィールドは不明になります。
-- ORASFNMC はソースファイルの名前（フォルダーなし）、ORASFNML はその長さ、ORASLNR は `EXEC SQL` が始まる行です（マニュアルでは「at (or near)」、8-20）。
+- ORASFNMC はソースファイルの名前（フォルダーなし）で最大 70 バイト、ORASFNML は格納したバイト数です（19, 8.4.5.9, 8-23：「At most, the first 70 characters are stored」）。ORASLNR は `EXEC SQL` が始まる行です（マニュアルでは「at (or near)」、8-20）。
+  - バイトは名前のソースのエンコーディングでのバイトで、リテラルと同じく、文字の前で切ります。SQLLIB が ORACA を埋めるときに名前を持つのは Pro\*COBOL が生成したプログラムだけなので、NLS_LANG は関係しません。どのバイトかはガイドに書かれていません。インタプリタ、コンパイルしたプログラム、Java は同じです（T0319）。
+  - 70 バイトに入る文字がそのエンコーディングにコードを持たないか、複数持つ（≒、Shift_JIS の X'81E0' と X'8790'）場合、両フィールドは不明です。文は実行され、それを読むプログラムは止まります。Java は、UTF-8、Shift_JIS、EUC-JP、ISO-8859-1、US-ASCII 以外のエンコーディングで ASCII 以外の名前を拒否します。
+  - テスト：`orasfnmc_holds_the_bytes_of_the_name_of_the_file_8_23`（cobaltite-interp tests/sql/cases.rs、Java でも実行）、`orasfnmc_in_the_encoding_of_the_source_compiled_8_23`（cobaltite-cli tests/compile.rs、Shift_JIS の 顧客更新.cbl、コンパイルしても `run` と同じ）。
 - カーソル・キャッシュの統計（ORAHOC、ORAMOC、ORACOC、ORANOR、ORANPR、ORANEX）は SQLLIB がデータベースとしたことの結果で、ここにはデータベースがありません。それを設定する COMMIT や ROLLBACK の後（8-20）、これらは不明になります。
 - ORACCHF、ORADBGF、ORAHCHF は SQLLIB に自己検査をさせるだけなので、ここでは何もしません。
 - ORACAID と ORACABC はプログラムの値のままです。SQLLIB がいつ設定するかをマニュアルが述べていないためです。
