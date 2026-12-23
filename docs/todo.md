@@ -877,3 +877,12 @@ Decided 2026-12-21: these are to be done; they are drawn in grey in [architectur
 - OpenTP1 of Hitachi, a transaction monitor as CICS is: its services called by `CALL` (RPC, transactions, MCF messages, DAM and TAM files, and XATMI and TX of X/Open), answered by a description. Today only its copybooks are known (`opentp1_copybooks` in crates/cobaltite-backend/tests/project.rs). High priority (user, 2026-12-21). Also its DML under `--dialect HITACHI` (`HITACHI-run.toml`):
   - `CD`, `SEND`, `RECEIVE`, `ENABLE` and `DISABLE`, the data communication function, which COBOL2002 only parses and whose meaning OpenTP1 defines (3021-3-605-60, chapter 8);
   - `COMMIT` and `ROLLBACK`, which OpenTP1 adds to them as its DML, only with TP1/Server Base (3000-3-D55-A0, chapter 3).
+
+## Behaviour no manual settles (2026-12-24)
+
+The policy refuse / measured / unguaranteed is designed in [unspecified-behaviour.md](unspecified-behaviour.md), not implemented. Open:
+
+- The module `cobaltite_rules::unspecified`: registry, resolver, `[unspecified]` of `cobaltite.toml`, diagnostics and JSON, `Unspecified.java`.
+- `SELDOM_NEEDED` replaced by the resolver, and the rules read for other subjects split.
+- The 490 places of [unspecified-inventory.tsv](unspecified-inventory.tsv) moved onto the resolver, area by area.
+- Decision: whether the 14 rules accepted today with evidence `open` or `assumed` join the registry.

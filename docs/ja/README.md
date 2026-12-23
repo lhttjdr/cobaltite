@@ -349,6 +349,7 @@ COBALTITE_GOLDEN=full cargo test --release     # the whole COBOL 85 test suite
 ### 7. 根拠と進み具合
 
 - [evidence](evidence.md)：マニュアルやページを探した記録。
+- [unspecified-behaviour](unspecified-behaviour.md)：マニュアルが定めていない動作を Cobaltite がどう扱うか：拒否、測定値、保証なしの受け入れ。
 - [todo](../todo.md)：未解決の項目（英語のみ）。
 
 ## ライセンス
