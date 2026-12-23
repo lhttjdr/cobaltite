@@ -142,3 +142,4 @@ Statements
   - (2) The grammar takes `BYTE-LENGTH`, `GROUP-USAGE UTF-8` and USAGE UTF-8 for MF>=21 (Cobol.kg:3047, 3428, 3887), and Micro Focus has the directive `DISPLAY-PICU` (GUID-D7ABC936, rules options.rs:3922). The T0333 refusal says PIC U is "only of IBM". MF PIC U needs research (MF is priority 2).
   - (3) The U functions are not executed for any class today (`functions.rs` has only the version lists), so S3 is useful to every IBM and MF>=20 program even without PIC U.
 - 2026-12-23 15:45 pm: design done (Result: S1-S7 core ~19 h raw, S8-S9 optional); steps become tasks when dispatched (low priority); MF PIC U -> T0346, DYNAMIC LENGTH -> T0347.
+- 2026-12-23 16:10 pm: note: MF U function level fix is T0351 (level 18); S3 should build on it.

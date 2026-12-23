@@ -51,3 +51,4 @@ Conclusion: Micro Focus HAS PIC U. Implement for MF>=21 (Visual COBOL / ED 6.0);
 - 2026-12-23 15:45 pm: dispatched from main 67d6bd88a.
 - 2026-12-23 16:00 manual-researcher → PM: docs/compatibility.md (en/zh/ja) is outside my claims and now wrong in two places: line ~1294 "PIC U is in Enterprise COBOL 6.4 alone among the manuals in reference/" and ~1295 "Other dialects refuse them as items of IBM alone"; ~4690 "DISPLAY-PICU ... as PIC U items are not supported". The task that implements MF PIC U (or rewords the refusal with MF pages for MF>=21) should fix these, the utf8_refused message in crates/cobaltite-ir/src/national.rs, and the version table row "PIC U" (MF 6.0+). Suggest a new task: MF PIC U execution, shared with T0336's IBM design (same 4-byte storage, padding, compare); MF differences: VALUE alphanumeric converted, DISPLAY-PICU.
 - 2026-12-23 16:00 pm: a43759492 verified (docs only); ready-to-merge. Follow-up T0349.
+- 2026-12-23 17:01 pm: in batch 232.
