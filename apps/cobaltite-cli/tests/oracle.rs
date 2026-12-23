@@ -14,6 +14,7 @@
 
 #![cfg(feature = "oracle")]
 
+mod jdbc;
 mod native;
 mod parallel;
 
@@ -22,6 +23,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::sync::Mutex;
+
+use jdbc::ojdbc;
 
 const PROGRAMS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/oracle");
 
@@ -197,34 +200,6 @@ fn with_the_database_and_with_the_answers() {
     fs::remove_dir_all(&work).unwrap();
 }
 
-/// The Oracle JDBC driver which the programs translated to Java run with: ojdbc11 from Maven Central,
-/// under the Oracle Free Use Terms and Conditions (FUTC), the release of Oracle Free 23.26.4, which
-/// the test downloads into the target folder and checks by its SHA-1 of Maven Central. Nothing of it
-/// goes into the repository.
-const OJDBC_VERSION: &str = "23.26.4.0.0";
-const OJDBC_URL: &str = "https://repo1.maven.org/maven2/com/oracle/database/jdbc/ojdbc11/23.26.4.0.0/ojdbc11-23.26.4.0.0.jar";
-const OJDBC_SHA1: &str = "109dbf464e05f2f1770ea05df582170f069c2d29";
-
-/// The jar of [`OJDBC_URL`], downloaded once.
-fn ojdbc() -> PathBuf {
-    // `in_java_with_the_database` and `refused_with_the_database` run at once.
-    static ONE: Mutex<()> = Mutex::new(());
-    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
-    let jar = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("ojdbc11-{OJDBC_VERSION}.jar"));
-    let sha1 = |p: &Path| {
-        let o = Command::new("sha1sum").arg(p).output().expect("sha1sum is needed");
-        String::from_utf8_lossy(&o.stdout).split_whitespace().next().unwrap_or_default().to_string()
-    };
-    if !jar.exists() || sha1(&jar) != OJDBC_SHA1 {
-        let part = jar.with_extension("part");
-        let got = Command::new("curl").args(["-fsSL", "-o"]).arg(&part).arg(OJDBC_URL).status().expect("curl is needed");
-        assert!(got.success(), "{OJDBC_URL} could not be downloaded");
-        assert_eq!(sha1(&part), OJDBC_SHA1, "{OJDBC_URL} is not the jar of Maven Central");
-        fs::rename(&part, &jar).unwrap();
-    }
-    jar
-}
-
 /// What Java refuses of the programs, with why: the program, `translated`, `with the answers` or
 /// `with the database`, and what the message has.
 const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
@@ -302,7 +277,7 @@ fn without_rowids(log: &str) -> String {
 }
 
 /// The same programs translated to Java, whose runtime executes their statements through JDBC
-/// (crates/cobaltite-java/src/CobolDatabase.java), with the Oracle JDBC driver of [`OJDBC_URL`]: each
+/// (crates/cobaltite-java/src/CobolDatabase.java), with the Oracle JDBC driver of [`jdbc::OJDBC_URL`]: each
 /// does `<name>.out` with the database, and with the answers of `<name>.toml`, or without it is
 /// refused with them. Where the JDBC driver does otherwise than ODPI-C, what Java does with the
 /// database is `<name>.jdbc.out` (docs/java.md, "A database through JDBC"): the message of an error,
@@ -911,7 +886,7 @@ fn dynamic_text_with_its_codes_guid_372a5104() {
 /// of tools/oracle-db.sh converts each code to U+2252 (Database Globalization Support Guide 19,
 /// GUID-372A5104), which comes back as X'81E0'. Two codes of one character in one statement are
 /// executed at this database of another set, as the characters. The interpreter of PL/SQL has the
-/// characters, which go in UTF-8.
+/// characters, which go in UTF-8. Java does what `run` does with the database.
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
 fn static_text_with_the_codes_of_the_source_guid_372a5104() {
@@ -1014,13 +989,28 @@ fn static_text_with_the_codes_of_the_source_guid_372a5104() {
         for bytes in [inserted, selected, opened, two] {
             assert!(log.contains(bytes), "{how}: {bytes} not in {log}");
         }
+        // Java at the same database: it keeps the codes of the text and gives JDBC the characters
+        // (`CobolSql.Codes`), which this database of another set has then as well, so it stores
+        // U+2252 too, and asks the database what run asks.
+        if how == "database" {
+            let mut db = cobaltite_description::sql::Oracle::new(at.clone(), None);
+            db.connect("COBALTITE", "COBALTITE", None).unwrap_or_else(|e| panic!("COBALTITE/COBALTITE, which tools/oracle-db.sh makes: {e:?}"));
+            let _ = db.execute(&"DROP TABLE CBL_STCODES".into(), &mut []);
+            db.disconnect().unwrap();
+            let theirs = work.join("java.log");
+            let java = java_one_logged("stcodes", &program, &["--encoding".into(), "Shift_JIS".into()], &input, &work, Some(&theirs)).unwrap_or_else(|why| panic!("{why}"));
+            assert_eq!(shown(&java), format!("exit Some(0)\n--- out\n{expected}--- errors\n"), "Java");
+            assert_eq!(fs::read_to_string(&theirs).unwrap(), log, "the log of Java and that of run");
+        }
     }
     let _ = fs::remove_dir_all(&work);
 }
 
 /// A text of dynamic SQL with a code other than the one the character set of NLS_LANG gives its
 /// character, here X'8790' of the NEC row 13 for U+2252, at a database of another character set
-/// (AL32UTF8), which converts the code to its character (GUID-372A5104). Pro*COBOL sends the bytes
+/// (AL32UTF8), which converts the code to its character (GUID-372A5104), as
+/// `static_text_with_the_codes_of_the_source_guid_372a5104` measures for static text: both store
+/// U+2252, which ASCIISTR shows as `\2252`. Pro*COBOL sends the bytes
 /// (Pro*COBOL Programmer's Guide 12.2, 4-33), as `run` does; Java keeps the code (`CobolSql.Codes`,
 /// T0271 S4a) and gives JDBC the character, which the database has then as well, so both run it.
 /// At a database of the set of NLS_LANG Java refuses it, as JDBC does not send the code
@@ -1052,18 +1042,25 @@ fn dynamic_text_with_other_codes_in_java_guid_372a5104() {
         "01 SHOWN PIC -(8)9.",
         "01 NM PIC X(4).",
         "01 K PIC 9(4).",
+        "01 BACK PIC X(10).",
     ];
     let procedure = [
         "EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+        "EXEC SQL CREATE TABLE CBL_JDYNCODES (T VARCHAR2(10))",
+        "  END-EXEC.",
         "MOVE SPACES TO STMT.",
-        "STRING \"DECLARE A VARCHAR2(8) := '\" X'8790'",
-        "  \"'; BEGIN NULL; END;\" DELIMITED BY SIZE INTO STMT.",
+        "STRING \"INSERT INTO CBL_JDYNCODES VALUES ('\" X'8790'",
+        "  \"')\" DELIMITED BY SIZE INTO STMT.",
         "EXEC SQL EXECUTE IMMEDIATE :STMT END-EXEC.",
         "MOVE SQLCODE TO SHOWN. DISPLAY \"DONE \" SHOWN.",
+        "EXEC SQL SELECT ASCIISTR(T) INTO :BACK FROM CBL_JDYNCODES",
+        "  END-EXEC.",
+        "DISPLAY \"STORED \" BACK.",
         "MOVE X'8790' TO NM.",
         "EXEC SQL SELECT 1 INTO :K FROM DUAL",
         "  WHERE :NM IS NOT NULL END-EXEC.",
         "DISPLAY \"BOUND \" K.",
+        "EXEC SQL DROP TABLE CBL_JDYNCODES END-EXEC.",
         "EXEC SQL COMMIT WORK RELEASE END-EXEC.",
         "STOP RUN.",
     ];
@@ -1076,10 +1073,21 @@ fn dynamic_text_with_other_codes_in_java_guid_372a5104() {
     fs::write(&program, source).unwrap();
     let input = work.join("database.toml");
     fs::write(&input, format!("format = 1\nenvironment = {{ NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }}\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    let drop = || {
+        use cobaltite_description::sql::database::Database;
+        let mut db = cobaltite_description::sql::Oracle::new(at.clone(), None);
+        db.connect("COBALTITE", "COBALTITE", None).unwrap_or_else(|e| panic!("COBALTITE/COBALTITE, which tools/oracle-db.sh makes: {e:?}"));
+        let _ = db.execute(&"DROP TABLE CBL_JDYNCODES".into(), &mut []);
+        db.disconnect().unwrap();
+    };
+    let _serially = COBALTITE_PROGRAM_TABLES.lock().unwrap_or_else(|e| e.into_inner());
     let (ours, theirs) = (work.join("run.log"), work.join("java.log"));
+    drop();
     let ran = cobaltite().args(["run", "--dialect", "ibm", "--sql", "oracle", "--input"]).arg(&input).arg(&program).current_dir(&work).env("COBALTITE_DATABASE_LOG", &ours).output().unwrap();
-    let expected = format!("exit Some(0)\n--- out\nDONE {:>9}\nBOUND 0001\n--- errors\n", 0);
+    // The database has the character U+2252 of the code X'8790', as ASCIISTR shows.
+    let expected = format!("exit Some(0)\n--- out\nDONE {:>9}\nSTORED \\2252     \nBOUND 0001\n--- errors\n", 0);
     assert_eq!(shown(&ran), expected);
+    drop();
     let java = java_one_logged("jdyncodes", &program, &[], &input, &work, Some(&theirs)).unwrap_or_else(|why| panic!("{why}"));
     assert_eq!(shown(&java), expected);
     let (ours, theirs) = (fs::read_to_string(&ours).unwrap(), fs::read_to_string(&theirs).unwrap());
@@ -1089,7 +1097,7 @@ fn dynamic_text_with_other_codes_in_java_guid_372a5104() {
 }
 
 /// What the Oracle JDBC driver does with the bytes of a CHAR or VARCHAR2 value (T0292, T0271 S4b),
-/// measured with the AL32UTF8 database of tools/oracle-db.sh and the ojdbc11 of [`OJDBC_URL`]. The
+/// measured with the AL32UTF8 database of tools/oracle-db.sh and the ojdbc11 of [`jdbc::OJDBC_URL`]. The
 /// JDBC Developer's Guide (19 and 23, 4.4.3 "Class oracle.sql.CHAR", GUID-CFA6BCB6, in `reference/oracle/`) says that
 /// all character data goes through UCS2 and that oracle.sql.CHAR "does not prevent conversions";
 /// but an oracle.sql.CHAR in the character set of the database is sent with its bytes as they are,

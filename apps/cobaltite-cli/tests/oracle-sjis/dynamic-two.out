@@ -1,0 +1,3 @@
+SQLCODE        0
+--- refused
+STMT has the character ≒ (U+2252) both as X'8790' and as X'81E0'
