@@ -130,7 +130,7 @@ final class CobolSql {
                 case '"' -> out.append("\\\"");
                 case 0 -> out.append("\\0");
                 default -> {
-                    if (c < 0x20 || c >= 0x7F && c < 0xA0) {
+                    if (c < 0x20 || c >= 0x7F && c < 0xA0 || !printable(c)) {
                         out.append("\\u{").append(Integer.toHexString(c)).append('}');
                     } else {
                         out.appendCodePoint(c);
@@ -139,6 +139,23 @@ final class CobolSql {
             }
         });
         return out.append('"').toString();
+    }
+
+    /**
+     * Whether Rust's `{:?}` writes the character as it is: not one of the categories which `core::unicode::printable`
+     * leaves out (Cc, Cf, Cs, Co, Cn, Zl, Zp, and Zs but the space), and not a mark which extends a grapheme (Mn, Me),
+     * which `escape_debug` escapes too. So ideographic space (U+3000) and the user-defined characters (U+E000 on) are
+     * written escaped, with their codes in braces after a backslash and u.
+     */
+    static boolean printable(int c) {
+        if (c == ' ') {
+            return true;
+        }
+        return switch (Character.getType(c)) {
+            case Character.CONTROL, Character.FORMAT, Character.SURROGATE, Character.PRIVATE_USE, Character.UNASSIGNED, Character.LINE_SEPARATOR,
+                    Character.PARAGRAPH_SEPARATOR, Character.SPACE_SEPARATOR, Character.NON_SPACING_MARK, Character.ENCLOSING_MARK -> false;
+            default -> true;
+        };
     }
 
     /** `{c:?}` of a character. */
@@ -1862,7 +1879,7 @@ final class CobolSql {
             if (item == null) {
                 item = new Item(p.name, new String[0], 0, size, 0);
             }
-            give(p, item, given.value, encoding);
+            give(p, item, given.name, given.value, encoding);
             return;
         }
         if (given.rest == CobolDescription.Rest.SPACES) {
@@ -1881,7 +1898,7 @@ final class CobolSql {
         }
         for (CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value> v : given.values) {
             Item it = findItem(p, v.first, program);
-            give(p, it, v.second, encoding);
+            give(p, it, v.first.text, v.second, encoding);
             for (int j = Math.max(0, it.offset); j < it.offset + it.size && j < size; j++) {
                 told[j] = true;
             }
@@ -1944,10 +1961,10 @@ final class CobolSql {
         return found;
     }
 
-    private static void give(Parameter p, Item it, CobolDescription.Value value, String[] encoding) {
+    private static void give(Parameter p, Item it, String name, CobolDescription.Value value, String[] encoding) {
         if (value.isBytes()) {
             if (value.bytes.length != it.size) {
-                throw wrong("in the description of the input, " + it.name + " has " + it.size + " bytes, not " + value.bytes.length);
+                throw wrong("in the description of the input, " + name + " has " + it.size + " bytes, not " + value.bytes.length);
             }
             char[] chars = new char[it.size];
             for (int i = 0; i < it.size; i++) {
@@ -1958,18 +1975,18 @@ final class CobolSql {
         }
         if (value.isNumber()) {
             if (it.kind != 1) {
-                throw wrong("in the description of the input, " + it.name + " needs a text, not a number");
+                throw wrong("in the description of the input, " + name + " needs a text, not a number");
             }
-            throw wrong("not supported in Java: the number " + value.number.toPlainString() + " for " + it.name + ", which needs a number item");
+            throw wrong("not supported in Java: the number " + value.number.toPlainString() + " for " + name + ", which needs a number item");
         }
         if (it.kind == 1) {
-            throw wrong("in the description of the input, " + it.name + " needs a number, not a text");
+            throw wrong("in the description of the input, " + name + " needs a number, not a text");
         }
         if (it.kind == 3) {
             // National: UTF-16 with the first byte first, padded with national spaces (`national::national`, `move_to`).
             byte[] wide = value.text.getBytes(StandardCharsets.UTF_16BE);
             if (wide.length > it.size) {
-                throw wrong("in the description of the input, Text(" + debug(value.text) + ") is too long for " + it.name + ", which has " + it.size / 2 + " characters");
+                throw wrong("in the description of the input, Text(" + debug(value.text) + ") is too long for " + name + ", which has " + it.size / 2 + " characters");
             }
             char[] chars = new char[it.size];
             for (int i = 0; i < it.size; i++) {
@@ -1979,10 +1996,10 @@ final class CobolSql {
             return;
         }
         // `given::give_in`: the bytes of the characters in the encoding of the source.
-        byte[] bytes = textBytes(it.name, value.text, encoding);
+        byte[] bytes = textBytes(name, value.text, encoding);
         if (bytes.length > it.size) {
             boolean encoded = !"UTF-8".equals(encoding[0]) && value.text.chars().anyMatch(c -> c >= 0x80);
-            throw wrong("in the description of the input, " + debug(value.text) + " is too long for " + it.name + ", which has " + it.size + " bytes"
+            throw wrong("in the description of the input, " + debug(value.text) + " is too long for " + name + ", which has " + it.size + " bytes"
                     + (encoded ? ", and it has " + bytes.length + " in " + encoding[1] : ""));
         }
         char[] chars = new char[bytes.length];
@@ -1998,8 +2015,8 @@ final class CobolSql {
      * `Cobol.nameOf` ("" for one which it has not) and the name under which the encoding was given (`given` names it
      * so). `what` names the text: a character which the encoding has no code for, or more than one (U+7E8A is X'ED40' and
      * X'FA5C' of Shift_JIS), is refused naming it, as `cobaltite_core::util::encode_with` refuses it: first one of
-     * more than one code (or U+FFFD), then one of none. Shift_JIS and EUC-JP encode as the WHATWG encoding standard
-     * (encoding_rs): U+00A5 as X'5C', U+203E as X'7E' and U+2212 as U+FF0D, which no code decodes to.
+     * more than one code (or U+FFFD), then one of none. The codes are those which decode to the character: U+00A5,
+     * U+203E and U+2212, which the WHATWG encoder writes as X'5C', X'7E' and the code of U+FF0D, have none (T0313).
      */
     static byte[] textBytes(String what, String text, String[] encoding) {
         String decoder = encoding[0];
@@ -2026,14 +2043,29 @@ final class CobolSql {
                         throw noCode(what, text, c, encoding);
                     }
                 }
+                boolean gaiji = false;
                 for (int i = 0; i < chars.length; i++) {
-                    int c = chars[i] == 0x2212 ? 0xFF0D : chars[i];
-                    List<byte[]> some = all.get(c);
+                    List<byte[]> some = all.get(chars[i]);
                     // One of three bytes (JIS X 0212) is none which the encoder writes.
-                    codes[i] = c == 0xA5 ? new byte[] {0x5C} : c == 0x203E ? new byte[] {0x7E} : some != null && some.get(0).length < 3 ? some.get(0) : null;
-                    if (codes[i] == null) {
-                        throw noCode(what, text, chars[i], encoding);
+                    codes[i] = some != null && some.get(0).length < 3 ? some.get(0) : null;
+                    gaiji |= decoder.equals("Shift_JIS") && chars[i] >= 0xE000 && chars[i] <= 0xE757;
+                }
+                // Which character `encode_with` names: with a user-defined character the first without a code; else
+                // the first which the encoder cannot write, and only then the first which it writes as another one.
+                int named = -1;
+                for (int i = 0; i < chars.length && named < 0; i++) {
+                    boolean another = chars[i] == 0xA5 || chars[i] == 0x203E || chars[i] == 0x2212;
+                    if (codes[i] == null && (gaiji || !another)) {
+                        named = chars[i];
                     }
+                }
+                for (int i = 0; i < chars.length && named < 0; i++) {
+                    if (codes[i] == null) {
+                        named = chars[i];
+                    }
+                }
+                if (named >= 0) {
+                    throw noCode(what, text, named, encoding);
                 }
             }
             default -> throw wrong("not supported in Java: the text " + debug(text) + " for " + what + " in the description of the input, as the source is read in "

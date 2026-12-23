@@ -1000,13 +1000,14 @@ pub fn dealloc_refused(name: &str) -> String {
 /// does not have, or has more than one code for (U+7E8A is X'ED40' and X'FA5C' of Shift_JIS), is
 /// refused, as which bytes the program gets is not known: a name in lower case can have one, as
 /// å for the file "Å". `encoded` is what `encode_with` of cobaltite-core makes of the text, and `method` the method
-/// of the class library which gives it.
+/// of the class library which gives it. The refusal names the encoding as it was given (`sjis`), trimmed, or UTF-8
+/// for none, as the Java runtime does (`label` of cobaltite-java's encoded.rs).
 pub fn text_in_encoding(method: &str, encoded: Result<Vec<u8>, char>, encoding: Option<&str>) -> Result<Vec<u8>, String> {
     encoded.map_err(|c| {
         format!(
             "not supported: {method:?} of the class library gives a name with the character {c} (U+{:04X}), for which {}, the encoding in which the source is read, has no single sequence of bytes",
             u32::from(c),
-            encoding.unwrap_or("UTF-8")
+            encoding.map(str::trim).filter(|e| !e.is_empty()).unwrap_or("UTF-8")
         )
     })
 }

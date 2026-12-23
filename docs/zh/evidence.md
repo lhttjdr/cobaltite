@@ -2765,3 +2765,15 @@ Pro\*COBOL 不会把 SQL 文本从源代码的编码转换过去：Oracle 的页
   - NLS_LANG 为 UTF8 或 AL32UTF8，而来自另一编码源代码的语句含 ASCII 以外的字符：拒绝，引用 GUID-E8EED541（及 GUID-302CBDBC）。
   - 其他组合（例如 EUC 源代码与 NLS_LANG JA16SJIS）：语句被当作 NLS_LANG 字符集的字节（GUID-50BE1BB8），所以把源代码字节标为该字符集发送是页面所描述的；但在该字符集中无效的文本，哪里都没有描述。两个字符集不同时拒绝非 ASCII 的语句文本，是稳妥的解读。
   - 宿主变量：字节原样传递，标为 NLS_LANG 字符集（GUID-1AEFC772），与 T0251 相同。
+
+<a id="characters-written-as-another"></a>
+
+## 代码解码成另一个字符的字符：¥、‾、− 和 ISO-2022-JP 的半角片假名（T0313，2026-12-23）
+
+编码器给出的代码解码后变成另一个字符的，Cobaltite 不为它写出代码：Shift_JIS 和 EUC-JP 中的 ¥（U+00A5）、‾（U+203E）和 −（U+2212），ISO-2022-JP 中的 − 和半角片假名（[input.md](input.md#characters-written-as-another)）。COBOL 手册都未提及这些字符，编码标准提到了。
+
+- WHATWG Encoding Standard，2026-12-21 版（`reference/whatwg/encoding-standard.html`），12.3.2 "Shift_JIS encoder"："If codePoint is U+00A5 (¥), then return byte 0x5C. If codePoint is U+203E (‾), then return byte 0x7E. … If codePoint is U+2212 (−), then set it to U+FF0D (－)." 12.1.2 "EUC-JP encoder" 有同样的三步。解码器（12.1.1、12.3.1）把 ASCII 字节返回为同值的码点，因此 X'5C' 是 U+005C，X'7E' 是 U+007E；X'817C' 和 X'A1DD' 是 U+FF0D（index jis0208）。
+- 同一标准的 12.2.2 "ISO-2022-JP encoder"：¥ 和 ‾ 是 Roman 状态（JIS X 0201）的 X'5C' 和 X'7E'，其解码器读回 ¥ 和 ‾；− 在那里也被换成 U+FF0D，半角片假名（U+FF61 至 U+FF9F）被换成 index ISO-2022-JP katakana 的码点，即 JIS X 0208 的全角片假名（ｱ 换成 ア，U+30A2），因为它没有 JIS X 0201 片假名的状态。
+- Microsoft CP932 to Unicode table 2.01，1998-04-15（unicode.org `Public/MAPPINGS/VENDORS/MICSFT/WINDOWS/CP932.TXT`，`reference/unicode/vendors/CP932.TXT`）：0x5C 是 U+005C，0x7E 是 U+007E，0x817C 是 U+FF0D；U+00A5、U+203E 和 U+2212 不在任何一行。
+- Java 运行时原本就只有其解码器的代码（`Cobol.codesOf`，供 `bytesIn` 和类库的名字使用），所以拒绝这三个字符，而 cobaltite-core 的 `encode_with` 写出 X'5C'、X'7E' 和 X'817C'（T0311 发现）。修改的是 core；现在 Rust 和 Java 的字节一致。
+- 未采用：unicode.org 已废弃的 JIS X 0208 Shift_JIS 表（`OBSOLETE/EASTASIA/JIS/SHIFTJIS.TXT`），它把 X'5C' 读成 ¥（JIS X 0201 罗马字）。Cobaltite 按 WHATWG 标准（即 CP932 的映射）解码 Shift_JIS，只在它所用的解码器能回到该字符时才写出代码。
