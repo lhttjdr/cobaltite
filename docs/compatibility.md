@@ -1081,6 +1081,11 @@ other dialects.
   programs, from its manuals ([RM-run.toml](../crates/cobaltite-rules/rules/RM-run.toml)); the others, such as how
   many digits intermediate results keep, are not told there, so its programs are still refused, with the names of
   these rules.
+- `--dialect HITACHI` and `--dialect FUJITSU` have one rule for executing programs each, `run.communication`, from
+  their manuals ([HITACHI-run.toml](../crates/cobaltite-rules/rules/HITACHI-run.toml),
+  [FUJITSU-run.toml](../crates/cobaltite-rules/rules/FUJITSU-run.toml)): neither has the communication module of the
+  standard. Hitachi's `CD`, `SEND` and `RECEIVE` belong to OpenTP1, which is not executed. The other rules are not
+  known yet, so their programs are still refused, with the names of these rules.
 
 Where IBM and GnuCOBOL differ is listed in
 [run.rs](../crates/cobaltite-rules/src/run.rs). Invalid numbers and subscripts out

@@ -260,6 +260,24 @@ mod micro_focus {
         check("01 S TYPEDEF VALUE 1. 05 A PIC 99. 05 B REDEFINES A PIC X(2). 05 T OCCURS 3. 10 F PIC X. 88 C VALUE 7.", "CONTINUE.", &[]);
     }
 
+    /// SAME AS is not supported by Micro Focus (GUID-68FB85DA of Visual COBOL 11.0, which shows how to do
+    /// without it), and the grammars do not have it for Micro Focus: strict mode reports it, as it does not for
+    /// GnuCOBOL, which has it.
+    #[test]
+    fn same_as_is_not_micro_focus_guid_68fb85da() {
+        let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+                      01 A PIC X(3).\n01 B SAME AS A.\nPROCEDURE DIVISION.\nSTOP RUN.\n";
+        let objections = |dialect: &str| {
+            let strict = Some(cobaltite_parser::Dialect::from_name(dialect).unwrap());
+            let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
+            let r = CobolParser::new(config).unwrap().parse_string(source);
+            assert!(r.valid, "{dialect}: {:?}", r.errors);
+            r.warnings.iter().filter_map(|w| w.token.as_ref().map(|t| t.text().to_ascii_uppercase())).collect::<Vec<_>>()
+        };
+        assert!(objections("MF").iter().any(|t| t == "SAME"), "{:?}", objections("MF"));
+        assert_eq!(objections("GC"), Vec::<String>::new());
+    }
+
     #[test]
     fn names_within_a_type() {
         // The type itself is not a data item.
