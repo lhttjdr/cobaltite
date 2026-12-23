@@ -2304,6 +2304,9 @@ pub struct OpenEsqlOptions {
     /// GEN-HV-FROM-GROUP: a group of groups after INTO of FETCH or a singleton SELECT is its elementary items
     /// (GUID-244188B3).
     pub gen_hv_from_group: bool,
+    /// GEN-SQLCA: the program has the SQLCA of EXEC SQL INCLUDE SQLCA without the statement (GUID-F3AFCCF2),
+    /// if it declares none of SQLCA, SQLCODE and SQLSTATE itself.
+    pub gen_sqlca: bool,
 }
 
 /// DATE of OpenESQL: ODBC, ISO and JIS are yyyy-mm-dd, USA mm/dd/yyyy, EUR dd.mm.yyyy (GUID-33CA5D04).
@@ -2349,7 +2352,7 @@ impl OpenEsqlOptions {
 
 impl Default for OpenEsqlOptions {
     fn default() -> Self {
-        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true, check_dup_cursor: false, allow_null_char: false, cursor_case: false, picx_binding_not_default: false, ansi_behavior: false, unoptimized: false, autocommit: false, transaction_auto: false, esql_version_2: false, behavior_given: false, target_given: false, target_allows_behavior: false, target_oracle: false, upd_cursor_dynamic: false, def_cursor_updates: None, ro_cursor_scrolls: None, upd_cursor_scrolls: None, date: DateFormat::Iso, date_delimiter: None, time: TimeFormat::Odbc, time_delimiter: None, timestamp_separator: ' ', detect_date: false, test_sqlstate: false, picx_binary: false, gen_hv_from_group: false }
+        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true, check_dup_cursor: false, allow_null_char: false, cursor_case: false, picx_binding_not_default: false, ansi_behavior: false, unoptimized: false, autocommit: false, transaction_auto: false, esql_version_2: false, behavior_given: false, target_given: false, target_allows_behavior: false, target_oracle: false, upd_cursor_dynamic: false, def_cursor_updates: None, ro_cursor_scrolls: None, upd_cursor_scrolls: None, date: DateFormat::Iso, date_delimiter: None, time: TimeFormat::Odbc, time_delimiter: None, timestamp_separator: ' ', detect_date: false, test_sqlstate: false, picx_binary: false, gen_hv_from_group: false, gen_sqlca: false }
     }
 }
 
@@ -2387,6 +2390,7 @@ pub enum SqlOption {
     TestSqlstate(bool),
     PicxBinary(bool),
     GenHvFromGroup(bool),
+    GenSqlca(bool),
     /// One which changes nothing here.
     None,
 }
@@ -2458,6 +2462,7 @@ impl OpenEsqlOptions {
             SqlOption::TestSqlstate(tests) => self.test_sqlstate = tests,
             SqlOption::PicxBinary(is) => self.picx_binary = is,
             SqlOption::GenHvFromGroup(is) => self.gen_hv_from_group = is,
+            SqlOption::GenSqlca(is) => self.gen_sqlca = is,
             SqlOption::Primitive(_) if !(self.behavior_given && self.target_given) => {
                 return Err("as a primitive directive of BEHAVIOR only works after BEHAVIOR and TARGETDB (RHDBRHSQLO09F008, BKDBDBESQL08F002)");
             }
@@ -2654,13 +2659,14 @@ fn open_esql(s: &Setting) -> Effect {
             // error COBES0103 (GUID-244188B3).
             ("GEN-HV-FROM-GROUP", None) => SqlOption::GenHvFromGroup(true),
             ("NOGEN-HV-FROM-GROUP", None) => SqlOption::GenHvFromGroup(false),
-            ("NOGEN-INIT-FLAG" | "NOGEN-SQLCA", None) => SqlOption::None,
+            ("NOGEN-INIT-FLAG", None) => SqlOption::None,
             ("GEN-INIT-FLAG", None) => {
                 return Refused("with GEN-INIT-FLAG, as its page (HRDBRHSQLO0N) tells neither the picture nor the values of SQL-INIT-FLAG, and no other page has it")
             }
-            ("GEN-SQLCA", None) => {
-                return Refused("with GEN-SQLCA, as its page (GUID-F3AFCCF2) has the SQLCA which it makes define SQLCODE and SQLSTATE also when the program does, while more than one of them is the error COBES0003 (HRDBRHSQLE01)")
-            }
+            // The SQLCA of EXEC SQL INCLUDE SQLCA without the statement (GUID-F3AFCCF2). Where the program declares
+            // SQLCA, SQLCODE or SQLSTATE itself, the lowering refuses it (see `cobaltite_semantics::open_esql`).
+            ("GEN-SQLCA", None) => SqlOption::GenSqlca(true),
+            ("NOGEN-SQLCA", None) => SqlOption::GenSqlca(false),
             // With CHECK, at compile time (GUID-5F8603A6).
             ("IGNORESCHEMAERRORS" | "NOIGNORESCHEMAERRORS", None) => SqlOption::None,
             // PROT only makes the code which protects the database when the program ends abnormally; the database

@@ -2547,7 +2547,56 @@ T0200 审查被拒绝的 IBM、GnuCOBOL 和 OpenESQL 指令时，下列各项没
 - Enterprise Developer 11.0（日文）：HRDBRHSQLO08（`BEHAVIOR`：UNOPTIMIZED "未確定カーソルの更新およびスクロールが可能"；其基本指令表只有 OPTIMIZED、MAINFRAME、JCL、ANSI 和 CICS 的列）、GUID-A6D23CA1 和 GUID-773F494B（在 UNOPTIMIZED 下 `CLOSE_ON_COMMIT` 和 `CLOSE_ON_ROLLBACK` 被忽略，游标保持打开）、HRDBRHSQLO05（`ANSI92ENTRY` 在事务结束时关闭非 HOLD 游标）、HRDBRHESQL0Y（`SET SCROLLOPTION` 需要 UNOPTIMIZED；默认 DYNAMIC，`ESQLVERSION=2.0` 时为 KEYSET，驱动程序没有 DYNAMIC 时为 FORWARD）。
 - Enterprise Developer 2.3（日文）：GUID-643BE97C（"読み取り専用として明示的に指定されたデータ アクセス以外のすべてに対してスクロール可能かつ更新可能"）和 GUID-F83D3B45（UNOPTIMIZED 用于含 SET CONCURRENCY、SET SCROLLOPTION、SET CURSORTYPE 或 COMMIT 之后的 FETCH 的程序）。
 - Enterprise Developer 11.0（日文）：HRDBRHSQLO06（`AUTOCOMMIT`：每条语句都提交；`SET AUTOCOMMIT` 覆盖它；`BEGIN TRANSACTION` 开始一个事务，直到下一个 COMMIT 或 ROLLBACK）、GUID-89019343（`TRANSACTION=AUTO` 相同）、HRDBRHSQLO0K（`ESQLVERSION=2.0` 设置 AUTOCOMMIT 和 CURSORCASE，以及 SET CONCURRENCY=OPTCC、SET SCROLLOPTION=KEYSET）。
-- 未找到：在 UNOPTIMIZED 下声明为 `FOR READ ONLY` 的游标能否滚动（滚动它的 `FETCH` 被拒绝）；UNOPTIMIZED 之后的基本指令起什么作用（被拒绝）；ANSI92ENTRY 和 UNOPTIMIZED 谁优先（被拒绝）；自动提交模式的提交是否关闭已打开的游标（那时的 `FETCH` 需要自己的应答）。GEN-SQLCA（GUID-F3AFCCF2，Enterprise Developer 7.0 英文版）仍被拒绝，留给单独的任务。
+- 未找到：在 UNOPTIMIZED 下声明为 `FOR READ ONLY` 的游标能否滚动（滚动它的 `FETCH` 被拒绝）；UNOPTIMIZED 之后的基本指令起什么作用（被拒绝）；ANSI92ENTRY 和 UNOPTIMIZED 谁优先（被拒绝）；自动提交模式的提交是否关闭已打开的游标（那时的 `FETCH` 需要自己的应答）。GEN-SQLCA：见下一节。
+
+<a id="openesql-gen-sqlca"></a>
+
+## OpenESQL：GEN-SQLCA（T0237，T0322，2026-12-23）
+
+程序自己没有 SQLCA、SQLCODE 和 SQLSTATE 时，GEN-SQLCA 给它 `EXEC SQL INCLUDE SQLCA` 的 SQLCA。它做什么见 [input.md](input.md#openesql)。程序自己声明 SQLCODE 或 SQLSTATE 时会发生什么，几本手册合起来已经说清楚（T0322）：生成的 SQLCA 把这两个字段放在程序用不到的名字下，每条 `EXEC SQL` 语句之后把它们的值复制到程序的数据项中。在实现之前，Cobaltite 仍拒绝这种情况。
+
+- GUID-F3AFCCF2（Enterprise Developer 7.0 和 8.0 英文版，3.0 至 11.0 日文版；英文同文的还有 9.0 的 tlz1743705309072、10.0 的 rdc1743377755734、11.0 和 12.0 的 yez1742952524397）："Generates an SQLCA equivalent to coding an EXEC SQL INCLUDE SQLCA statement"。其 Comments：程序定义了 SQLCODE（SQLSTATE）时，"the generated copybook defines SQLCODE and ensures that SQLCODE is updated"；没有定义时，"the generated copybook defines them"；"equivalent to STDSQL(YES) on mainframe DB2 z/OS"。
+- HRDBRHSQLE01（Enterprise Developer 11.0 日文版）：COBES0003，"More than one definition exists of one or more of the following fields: SQLCA, SQLCODE, or SQLSTATE"；COBES0004，不支持嵌套或多源程序。
+- HRDBRHESQL15（Visual COBOL 11.0 日文版）：SQLCA 的布局，136 字节，与 Cobaltite 自带的副本相同。
+- BKDBDBESQLS015（Visual COBOL 11.0 日文版）：没有 `INCLUDE SQLCA` 时编译器仍分配一个程序访问不到的 SQLCA，并把其中的 SQLCODE 和 SQLSTATE 复制到程序声明的同名数据项。
+- BKDBDBDATAS003 和 BKDBDBDATAS004（SQLCODE 和 SQLSTATE 变量）：除了指向 GEN-SQLCA 的链接外没有更多内容。
+- `EXEC SQL INCLUDE SQLCA` 与 GEN-SQLCA 同时使用，以及程序自己声明 SQLCA 的任何其他名字（SQLERRD、SQLWARN0 等）：页面说添加的 SQLCA "equivalent to coding an EXEC SQL INCLUDE SQLCA statement"，所以那时 SQLCA 或该名字被声明了两次（SQLCA 则是 COBES0003），也没有页面说明这些名字指哪一个。被拒绝（测试 `gen_sqlca_of_open_esql_guid_f3afccf2`）。
+
+GEN-SQLCA 与程序自己的 SQLCODE 和 SQLSTATE（T0322）。GUID-F3AFCCF2 说与之等价的 STDSQL(YES) 由 Db2 for z/OS 描述，现已放入 `reference/ibm/`：
+
+- Db2 12 for z/OS SQL Reference，SC27-8859-02（2017），"SQL standard language"（db2z_sqlstandardlanguage），第 334-335 页：
+  - "When STDSQL(YES) is specified, the Db2 precompiler or coprocessor automatically generates an SQLCA that includes the variable name SQLCADE instead of SQLCODE and SQLSTAT instead of SQLSTATE."
+  - "After each SQL statement executes, Db2 assigns status information to SQLCODE and SQLSTATE"："Db2 assigns the value in SQLCADE to SQLCODE"，"Db2 assigns the value in SQLSTAT to SQLSTATE"；两者都没有声明时，SQLCADE 赋给 SQLCODE。
+  - "SQLCODE should be defined as a fullword integer and SQLSTATE should be defined as a 5-byte character string. SQLCODE and SQLSTATE cannot be part of any structure."
+  - "An SQLCA must not be defined in your program, either by coding its definition manually or by using the INCLUDE SQLCA statement." INCLUDE SQLCA 被忽略并给出警告；手写的 SQLCA、SQLCADE 或 SQLSTAT 在编译时与生成的冲突。
+- Db2 12 for z/OS Application Programming and SQL Guide，SC27-8845-02（2017）：
+  - "Defining the SQL communications area, SQLSTATE, and SQLCODE in COBOL"（db2z_definesqlcommunicationcobol），第 323-324 页："For COBOL programs, when you specify STDSQL(YES), you must declare an SQLCODE variable. Db2 declares an SQLCA area for you in the WORKING-STORAGE SECTION." SQLCODE 声明为 "as PIC S9(9) BINARY, PIC S9(9) COMP-4, PIC S9(9) COMP-5, or PICTURE S9(9) COMP"，SQLSTATE 声明为 "as PICTURE X(5)"；"Do not declare an SQLSTATE variable as an element of a structure."
+  - 第 195 页："If you specify the STDSQL(YES) precompiler option, these host variables receive the return codes, and you should not include an SQLCA in your program."
+  - 表 141（db2z_descriptionprocessingoptions），第 928 页：STDSQL(YES) "indicates that the precompiled SQL statements in the source program conform to certain rules of the SQL standard"；它隐含 NOFOR。
+- ibm.com/docs 上的 Db2 13 for z/OS（SSEPEK_13.0.0，同样两个主题），只通过一个做摘要的抓取工具读到：规则相同。无法下载（403）。
+- 复制到程序数据项的做法与 OpenESQL 一样久。Net Express 3.0 `dbesql.htm`（OpenESQL）："if you declare either of the data items sqlcode or sqlstate separately, the COBOL Compiler generates code to copy the corresponding fields in the SQLCA to the user-defined fields after each EXEC SQL statement"。Server Express 4.0 SP2 `dbesql.htm` 有同一句，Visual COBOL 11.0 的 BKDBDBESQLS015 有同样的日文。
+- Net Express 3.0 `dbedb2.htm`（DB2 ECM）：同样的复制，"provided for ANSI compatibility"。
+- Net Express 3.0 `dbesql.htm` 和 BKDBDBESQLS015（注）：SQLCA、SQLCODE 和 SQLSTATE 不必声明为宿主变量。
+
+解读：
+
+- 名字 `SQLCODE`（`SQLSTATE`）指程序自己的数据项。生成的 SQLCA 把它的字段放在别的名字下（Db2 中是 SQLCADE、SQLSTAT），所以没有第二个定义（COBES0003）。
+- 每条 `EXEC SQL` 语句之后，该数据项得到 SQLCA 字段的值：GUID-F3AFCCF2 "updated appropriately on every SQL statement"，BKDBDBESQLS015 "各 EXEC SQL 文の実行後"，Db2 "After each SQL statement executes"。
+- 两者中程序没有声明的那个由生成的 SQLCA 定义（"If SQLCODE or SQLSTATE is not defined in the application, the generated copybook defines them"）。Db2 那时根本没有 SQLSTATE；对 OpenESQL 以 Micro Focus 的页面为准。
+- 其他字段（SQLERRD、SQLWARN0、SQLERRM 等）是 SQLCA 的字段，与 INCLUDE SQLCA 时相同：Db2 只改名 SQLCODE 和 SQLSTATE。
+- 图形和用法：没有 Micro Focus 页面说明。"等价"所指的是 Db2 的规则：SQLCODE 为 `PIC S9(9)`，用法 BINARY、COMP、COMP-4 或 COMP-5；SQLSTATE 为 `PIC X(5)`；两者都不在组项内。其他声明仍被拒绝。
+- Db2 在 STDSQL(YES) 下要求的 DECLARE SECTION 不需要：Micro Focus 说这些数据项不必是宿主变量。
+- 仍被拒绝：引用 SQLCADE 或 SQLSTAT（没有 Micro Focus 页面给出改名后的字段名）；GEN-SQLCA 与 `EXEC SQL INCLUDE SQLCA` 同时使用（Db2 忽略它并警告，但没有 Micro Focus 页面这样说，而 COBES0003 把第二个 SQLCA 定为错误）；程序声明的其他 SQLCA 名字（两本手册都没有提到）。
+- 因此实现该复制是有根据的，适用于 01 或 77 层、具有上述 Db2 图形的 SQLCODE 和 SQLSTATE。
+
+搜索无结果（2026-12-23）：
+
+- ibm.com/docs，Db2 13 和 12（`/docs/api/v1/content/SSEPEK_13.0.0/...`、`/docs/en/SSEPEK_13.0.0/pdf/db2z_13_apsgbook.pdf`、`db2z_13_sqlrefbook.pdf`、主题 URL）：对 curl 返回 403，加不加浏览器头都一样。
+- web.archive.org（`db2z_sqlstandardlanguage` 的 availability API 和 CDX）："Temporarily Offline"。
+- public.dhe.ibm.com `ps/products/db2/info/vr{11,12,13}/pdf/en_US/db2z_<v>_{apsgbook,sqlrefbook}.pdf`：404。
+- publib.boulder.ibm.com `epubs/pdf/`：`dsnsqo00`、`dsnapo00`、`dsnsqq00`、`dsnapq00`、`dsnsqp03`、`dsnapp03` 为 404。在那里除保留的两本外还找到：DB2 10（`dsnsqm00`、`dsnapm00`）、DB2 11（`dsnsqn00`、`dsnapn00`）以及 Db2 12 的 -00 和 -01 版；保留的是 Db2 12 的最新版（-02）。
+- `reference/micro-focus/` 中所有版本的 Micro Focus 页面里的 `STDSQL`、`SQLCADE` 和 `SQLSTAT`：只有 GUID-F3AFCCF2 及其英文副本；SQLCADE 无处出现。
+- BKDBDBDATAS003、BKDBDBDATAS004：没有关于 SQLCODE 或 SQLSTATE 图形的内容。
 
 <a id="mf-cobol-32j"></a>
 

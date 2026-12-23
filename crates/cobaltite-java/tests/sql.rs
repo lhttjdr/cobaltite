@@ -27,6 +27,10 @@ const NOT_YET: &[(&str, &str)] = &[
         "sqlrowidget_in_the_default_context_of_pro_cobol",
         "CALL \"SQLROWIDGET\" for the default runtime context, 0 BY VALUE or OMITTED (G 10.2, 4-27): the translation refuses CALL with OMITTED, and `CobolSql.sqllib` is not told how an argument is passed",
     ),
+    (
+        "gen_sqlca_of_open_esql_guid_f3afccf2",
+        "the SQLCA which GEN-SQLCA of OpenESQL adds (GUID-F3AFCCF2) is storage of the program without items, which the lowering gives as places of its own, while the translation declares fields only for items; it refuses the program (`gen_sqlca_is_refused_in_java_guid_f3afccf2`)",
+    ),
     ("texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
     ("dynamic_text_with_its_codes_by_the_interpreter_guid_372a5104", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
     (
@@ -193,6 +197,20 @@ fn ran(models: &[cobaltite_semantics::Model], utf8: bool, description: Option<&s
     assert!(different.is_empty(), "{name}, in {}:\n{}", folder.display(), different.join("\n"));
     let _ = std::fs::remove_dir_all(&folder);
     ours
+}
+
+/// T0237: the translation refuses a program with GEN-SQLCA of OpenESQL (GUID-F3AFCCF2), which the interpreter
+/// runs (`gen_sqlca_of_open_esql_guid_f3afccf2`, in [`NOT_YET`]): its SQLCA has no data items to declare as fields.
+#[test]
+fn gen_sqlca_is_refused_in_java_guid_f3afccf2() {
+    let source = format!("$SET SQL(GEN-SQLCA)\n{}", source("SQL{DELETE FROM T}. DISPLAY SQLCODE.").replace(SQLCA, ""));
+    MICRO_FOCUS.with(|m| m.set(true));
+    let model = model_with(&source, None);
+    MICRO_FOCUS.with(|m| m.set(false));
+    let options = cobaltite_java::Options { utf8: true, files: vec!["source0.cbl".into()], ..Default::default() };
+    let errors = cobaltite_java::translate(&[&model], options).map(|_| ()).unwrap_err();
+    let texts: Vec<&str> = errors.iter().map(|e| e.text.as_str()).collect();
+    assert!(texts.iter().any(|t| t.contains("not supported in Java: GEN-SQLCA of OpenESQL")), "{texts:?}");
 }
 
 /// Every test of [`NOT_YET`] is one of the interpreter.

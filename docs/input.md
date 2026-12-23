@@ -2596,6 +2596,13 @@ Taken, with what they do here:
 - `PICXBINARY` lets a `PIC X` host variable get the bytes of a binary column (`{ hex = "..." }`) as they are, as many as it has; without it, the default, that is refused, as the page does not tell what it gets then, but an item `SQL TYPE IS BINARY(n)` gets them (GUID-4C913416).
 - `TESTSQLSTATE` has `WHENEVER` go by the class of SQLSTATE, as its example has it: 01 is `SQLWARNING`, any other than 00, 01 and 02 `SQLERROR`. The answer of an error then needs `sqlstate`, and `WHENEVER NOT FOUND` other than `CONTINUE` is refused, as the example has no code for it (GUID-299C4668).
 - With `GEN-HV-FROM-GROUP` a group of groups after `INTO` of `FETCH` or a singleton `SELECT` is its elementary items, in their order; without it, and elsewhere, it is refused, as the precompiler gives COBES0103 (GUID-244188B3).
+- `GEN-SQLCA` gives the program the SQLCA that `EXEC SQL INCLUDE SQLCA` would, without the statement (GUID-F3AFCCF2; test `gen_sqlca_of_open_esql_guid_f3afccf2`):
+  - its layout and values are those of the SQLCA data structure (HRDBRHESQL15), and its names can be qualified by the groups around them;
+  - refused where the program declares `SQLCA` itself: more than one definition is the error COBES0003 (HRDBRHSQLE01), and STDSQL(YES), which the page calls equivalent, forbids it too (Db2 12 SQL Reference SC27-8859-02, "SQL standard language");
+  - refused, not yet implemented, where the program declares `SQLCODE` or `SQLSTATE` itself. The manuals tell what it does: those names are then the program's items, which receive the values of the SQLCA after each `EXEC SQL` statement, while the SQLCA keeps its own under other names (BKDBDBESQLS015; Db2 12 SQL Reference SC27-8859-02, "SQL standard language"; [evidence](evidence.md#openesql-gen-sqlca));
+  - refused where the program declares any other name of that SQLCA (`SQLERRD`, `SQLWARN0`, `SQLEXT` and so on), or brings it with `EXEC SQL INCLUDE SQLCA`: the name is then declared twice, and no page tells which one it means;
+  - refused in nested programs, which OpenESQL does not support (COBES0004);
+  - not yet in Java, which refuses such a program.
 
 These change nothing here:
 
@@ -2621,7 +2628,6 @@ Refused:
 
 - `CONCAT` and `NOT` with other codes, as their pages do not tell what the character then becomes in the statement, and that of `CONCAT` gives 33, which is `!`, for `|` (HRDBRHSQLO0C, HRDBRHSQLO0S);
 - `GEN-INIT-FLAG`, as no page tells the picture or the values of SQL-INIT-FLAG (HRDBRHSQLO0N);
-- `GEN-SQLCA`, as its page has the SQLCA which it makes define `SQLCODE` and `SQLSTATE` also when the program does, which is the error COBES0003 (GUID-F3AFCCF2, HRDBRHSQLE01);
 - `INIT`, which connects at the start, as its page does not tell what the program gets when that fails;
 - `JNDI` and `JNDIENC`, which are only for `DBMAN=JDBC` (GUID-32A34C25);
 - `ODBCVER=30` and `38`, as `ODBCV3` is;
