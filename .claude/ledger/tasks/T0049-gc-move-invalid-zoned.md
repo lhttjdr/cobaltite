@@ -8,7 +8,7 @@ size: S
 estimate_h: 1.5
 actual_min: 0
 progress: 0
-started:
+started: 2026-12-23 13:48
 finished:
 worktree: ../koopa-rs-t0049-gc-move-nondigit
 branch: t0049-gc-move-nondigit
@@ -19,7 +19,7 @@ claims:
   - crates/cobaltite-java/**
 evidence: []
 commits: []
-updated: 2026-12-21
+updated: 2026-12-23
 ---
 
 ## Brief
@@ -28,9 +28,13 @@ todo.md "Execute more of COBOL": cobc 3.2 copies the characters by the point, sp
 
 ## Time
 
+- 2026-12-23 13:48 → (open) runtime-engineer
+
 ## Log
 
 - 2026-12-21 pm: entered from docs/todo.md
+
+- 2026-12-23 13:48 runtime-engineer: started; measuring with cobc 3.2
 
 ## Result
 

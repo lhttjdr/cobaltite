@@ -7,15 +7,17 @@ stale: check with `pgrep` before trusting them.
 
 ## In use
 
-- T0324 procobol-engineer since 2026-12-23 13:23: cargo check/test description, cli oracle
+- T0160 runtime-engineer since 2026-12-23 14:00: cargo test -p cobaltite-lsp, lsp_latency.py
 
 
 
-- T0323 java-engineer since 2026-12-23 13:23: JA16SJIS container, oracle_sjis, oracle, java tests
+
+
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
 
 
 ## Log
+- 2026-12-23 13:51 T0324 used 28 min (box left up: the PM manages it; oracle containers kept)
 
 (append: `- 2026-12-21 23:02 T0007 up|down|used <minutes>`)
 - 2026-12-21 pcw-directives used 10
@@ -428,3 +430,5 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 13:16 pm: i-023002e567de6b718 ended itself idle (10:52 to about 13:15, ~$4.9); id cleared with box.sh down. Next box when T0323/T0324 need tests (JA16SJIS image to rebuild).
 - 2026-12-23 13:21 pm: box up under the user rule "blocked on tests" for T0323 (review fixes, JA16SJIS 1522 + AL32UTF8 1521) and T0324.
 - 2026-12-23 13:23 pm: new box i-063ad19e74da6462c ready (setup done).
+- 2026-12-23 13:50 T0323 used 45 (built AL32UTF8 container on 1521; JA16SJIS 1522 was built by a parallel oracle-db.sh run, mine failed with 'image already exists'; box left up for T0324)
+- 2026-12-23 13:52 T0326 used 2 (cargo check -p cobaltite-java --tests; box left up: T0323 T0324 in use)

@@ -8,7 +8,7 @@ size: S
 estimate_h: 1.5
 actual_min: 0
 progress: 0
-started:
+started: 2026-12-23 13:50
 finished:
 worktree: ../koopa-rs-t0035-mf-xml-limits
 branch: t0035-mf-xml-limits
@@ -18,7 +18,7 @@ claims:
   - crates/cobaltite-semantics/**
 evidence: []
 commits: []
-updated: 2026-12-21
+updated: 2026-12-23
 ---
 
 ## Brief
@@ -26,6 +26,8 @@ updated: 2026-12-21
 todo.md "Syntax of Micro Focus": enforce the other limits of HRLHLHXMLS16 (no level 78 in an XD, no AT END or INVALID KEY, names beginning PREXML--). XML Extensions (GUID-94C902E2) wait for lixmlall/lixmlrpl/lixmldef.cpy or another manual (manual-researcher).
 
 ## Time
+
+- 2026-12-23 13:50 → (open) grammar-engineer
 
 ## Log
 
