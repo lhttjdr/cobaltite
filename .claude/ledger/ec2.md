@@ -6,6 +6,9 @@ your line is gone and `box.sh run 'pgrep -x cargo'` prints nothing. Lines older 
 stale: check with `pgrep` before trusting them.
 
 ## In use
+- T0341 grammar-engineer since 2026-12-24 04:29: review fixes, golden full, semantics+interp
+- T0352 procobol-engineer since 2026-12-24 03:54: worktree t0342-host-text-blanks (check, interp/java sql, description, oracle tests)
+- T0353 java-engineer since 2026-12-24 04:21: worktree t0353-java-sjis-rest (check, java sql, oracle, oracle_sjis)
 
 
 
@@ -61,6 +64,11 @@ stale: check with `pgrep` before trusting them.
 
 
 ## Log
+- 2026-12-24 04:32 merge-233 (batch 233: T0344 T0342 T0350) used 40 (green: conflicts input.md en/zh/ja, invalid-8220.java.out deleted as T0350; check 0 warnings incl. cli --features oracle and mq --tests, 241 binaries 3102/0, golden full 3/3, NIST Java 380/383/382, compiled 392/403/403, oracle 45+13+10+6 incl. oracle_sjis against JA16SJIS 1522, mq 13+8; main 87e647021 pushed; merge-233 dirs removed; box left up: others in use)
+- 2026-12-24 04:18 T0341 used 22 min (green: check 0 warnings, related 488/0, golden full 3/3 + nist 5/5, semantics+interp 1250/0; target/tmp and target/release removed; box left up: others in use)
+- 2026-12-24 00:11 box-setup: i-08cb10bd2fa2f18ce shut itself down ~00:03 during the JA16SJIS image build (idle cron counts only cargo/rustc/java or an open SSH session; docker build not counted); JA16SJIS never ready; In use line removed
+- 2026-12-23 23:56 box-setup: AL32UTF8 container cobaltite-oracle ready on 1521 (COBALTITE login, NLS_CHARACTERSET AL32UTF8), ~/oracle/instantclient present; JA16SJIS image build started (~/ora-sjis.log)
+- 2026-12-23 23:54 box-setup: i-08cb10bd2fa2f18ce setup done (/var/lib/tools), host key recorded, main checkout synced
 - 2026-12-23 17:15 merge-232 (batch 232: T0049 T0151 T0347 T0351+T0349+T0346 T0348 T0337) used 14 (green: conflicts compatibility.md en/zh/ja, evidence.md en/zh/ja, oracle_sjis.rs PROGRAM_COUNT 39; check 0 warnings incl. cli --features oracle and mq --tests, 241 binaries 3099/0, golden full 3/3, NIST Java 380/383/382, compiled 392/403/403, oracle 45+13+10+6, mq 13+8; main 46873e273 pushed; merge-232 dirs removed; box left up: the PM manages it)
 - 2026-12-23 16:14 T0351 used 2 (programs + national + manual_pages, workspace check; box left up: T0348 in use)
 - 2026-12-23 16:09 T0349 used 2 (national + manual_pages, workspace check; box left up: T0348 in use)
@@ -512,3 +520,10 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 19:34 pm: i-061208c15a30941da terminated ~19:33 by the T0350 agent (box.sh down; rule: PM only) while batch 233 had just started. 17:42-19:33, ~$3.8. Batch 233 stopped; no new box without user approval.
 
 - 2026-12-23 19:35 batch 233 (merge agent): blocked, box terminated 19:33 before the test; merge-233 at a044e955a (T0344 ff 2a9c50ce5 + T0342 8eb4d5bd4, compatibility.md en/zh/ja one-line conflict resolved: T0342 line + T0344 line), worktree ../koopa-rs-merge-233 kept, not tested, main untouched.
+- 2026-12-23 23:52 pm: user approved; new box i-08cb10bd2fa2f18ce (Spot c7a.32xlarge, $2.08/h, 1d) for T0352 tests and batch 233 (T0344 T0342 T0350). Oracle containers to set up.
+- 2026-12-24 00:09 pm: i-08cb10bd2fa2f18ce terminated itself (InstanceInitiatedShutdown) before setup was used; 23:52-~00:05, ~$0.5. Cause being checked. New box needs user approval.
+- 2026-12-24 00:10 pm: cause: idle cron counted only cargo/rustc/java/open ssh, not the JA16SJIS docker build. setup.sh now also counts oracle-db.sh, oracle-test.sh and docker build as busy (takes effect on the next box).
+- 2026-12-24 03:52 pm: user approved again (03:50); stale id of i-08cb10bd2fa2f18ce archived; new box i-039ce285bac492085 (Spot c7a.32xlarge, $2.09/h, 1d) with the fixed idle check. For: Oracle setup, T0352, T0341, batch 233 (T0344 T0342 T0350). Ends itself by 06:52.
+- 2026-12-24 04:03 box-setup: i-039ce285bac492085 setup done (/var/lib/tools ~04:00); main 84d7f25b8 synced to ~/src
+- 2026-12-24 04:05 box-setup: cobaltite-oracle (AL32UTF8) up on 1521 04:05, login COBALTITE ok, NLS_CHARACTERSET=AL32UTF8; ~/oracle/instantclient present; JA16SJIS build on 1522 starting
+- 2026-12-24 04:18 box-setup: cobaltite-oracle-ja16sjis up on 1522 (image built 04:05-~04:14, healthy ~04:18), login COBALTITE ok, NLS_CHARACTERSET=JA16SJIS; both containers kept; box left up for T0352/T0341/batch 233 (box-setup used 25)

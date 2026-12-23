@@ -7,7 +7,7 @@ size: M
 estimate_h: 1.5
 actual_min: 64
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0350-java-sjis-paths
 branch: t0350-java-sjis-paths
 depends: [T0337, T0344]
@@ -57,3 +57,4 @@ Open (proposed T0350b, ~3 h): RETURNING INTO exact bytes (CAST_TO_RAW of items; 
 - 2026-12-23 18:55 pm: 30d1bd281 verified; split: rest -> T0353; review dispatched.
 - 2026-12-23 18:59 pm: review OK but rule gaps: untested refusals (CALL notAsBytes, >2000-byte text, mixed rows on batch path, asBytes scanner); bound() vs asBytes() disagree on comments -> IllegalStateException instead of refusal; needless refusal of valid SJIS row beside 8790 row; ORA-17056 message wording; dangling Javadoc at CobolSql.java:4693. Fix round dispatched.
 - 2026-12-23 19:34 pm: b6f239c98 verified (trailer, clean); all 5 findings fixed + block/CALL regression fixed; ready-to-merge. NOTE: the agent ran box.sh down at ~19:33 although only the PM may; this killed batch 233 just started.
+- 2026-12-24 04:32 pm: merged in batch 233 (main 87e647021, 3102/0, NIST 380/383/382 + 392/403/403, oracle 45+13+10+6, mq 13+8).

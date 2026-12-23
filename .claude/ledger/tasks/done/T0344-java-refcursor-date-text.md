@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.0
 actual_min: 63
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0344-java-refcursor-date
 branch: t0344-java-refcursor-date
 depends: [T0332, T0337]
@@ -53,3 +53,4 @@ Commit 91a8ee5b0 on t0344-java-refcursor-date. Java converts instead of refusing
 - 2026-12-23 18:19 pm: 91a8ee5b0 verified; review dispatched.
 - 2026-12-23 18:22 pm: review: stale input.md docs, 2 tests, statement cache; sent back (before continuing T0350).
 - 2026-12-23 18:44 pm: 2a9c50ce5 (review fixes) committed at 18:32, clean, trailer; ready-to-merge (author commits only green; report pending).
+- 2026-12-24 04:32 pm: merged in batch 233 (main 87e647021, 3102/0, NIST 380/383/382 + 392/403/403, oracle 45+13+10+6, mq 13+8).

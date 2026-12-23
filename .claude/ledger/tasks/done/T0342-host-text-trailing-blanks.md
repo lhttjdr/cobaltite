@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.0
 actual_min: 61
 progress: 100
-state: ready-to-merge
+state: merged
 commits: [5f81edd08, 8eb4d5bd4]
 worktree: ../koopa-rs-t0342-only
 branch: t0342-only
@@ -61,3 +61,4 @@ Committed 5f81edd08 on t0342-host-text-blanks: blanks stripped from the bytes be
 - 2026-12-23 19:25 procobol-engineer: fix round in t0342-only. invalid-8220 added to the T0335 interpreter loop: measured (1522) the interpreter refuses already at the row-1 fetch (X'8220' from the DB arrives as one U+FFFD, "so that the bytes are not known"), not -29275 as for 4182/82; loop takes a per-program expected end. X'822041' with the interpreter: kept as a refusal (exactness depends on the DB set: AL32UTF8 stores EFBFBD41, a DB in the set of NLS_LANG keeps 822041; the interpreter refuses U+FFFD by T0249) and pinned: tests/oracle-refused sjiscut-fffd-interpreter (plain INSERT) and sjiscut-fffd-block-interpreter (block), why "it has bytes which are no character of it, in X'822041'" (measured at 1521). Docs input.md en/zh/ja sub-bullet; sjiscut.cbl comment fixed. progress 80 (final EC2 run + commit left).
 - 2026-12-23 19:32 procobol-engineer: committed 8eb4d5bd4 on t0342-only. EC2 (1521 + 1522, flock): cli --features oracle --test oracle 10/10, --test oracle_sjis 6/6 (incl. invalid-8220 in the T0335 loop), interp --test sql 149/149, rules manual_pages 3/3, cargo check -p cobaltite-cli --features oracle --tests 0 warnings. target/tmp removed; EC2 line removed (T0350 still on the box, so not downed). progress 100.
 - 2026-12-23 19:32 pm: 8eb4d5bd4 verified (trailer, clean); interpreter refusals pinned (sjiscut-fffd-*); ready-to-merge as t0342-only tip. (A log line above is stamped 19:40; it was written about 19:19.)
+- 2026-12-24 04:32 pm: merged in batch 233 (main 87e647021, 3102/0, NIST 380/383/382 + 392/403/403, oracle 45+13+10+6, mq 13+8).

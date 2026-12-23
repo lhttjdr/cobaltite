@@ -7,7 +7,7 @@ size: L
 estimate_h: 6.0
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree: ../koopa-rs-t0345-mq-mock
 branch: t0345-mq-mock
 depends: [T0151]
@@ -29,3 +29,4 @@ Part F of T0151. First fetch the IBM MQ pages into reference/ibm-mq (MQMD fields
 ## Result
 
 ## Notes for others
+- 2026-12-24 04:25 pm: dispatched from main 84d7f25b8 (user asked for more parallel work; box up).
