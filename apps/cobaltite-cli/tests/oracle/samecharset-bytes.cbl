@@ -10,6 +10,9 @@
       * by SELECT, FETCH, RETURNING and a block. ODPI-C connects in
       * that set; Java gets the bytes by getBytes of the JDBC driver
       * (docs/evidence.md#jdbc-bytes), and they have to be the same.
+      * X'E38182FF' goes from a host variable to the database as
+      * it is too, as Java sends it as an oracle.sql.CHAR of AL32UTF8
+      * there (T0323).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.
@@ -37,6 +40,7 @@
        01 CUT3 PIC X(3).
        01 IND PIC S9(4) COMP.
        01 VTXT PIC X(6) VARYING.
+       01 HEX PIC X(8).
        01 SHOWN-N PIC -(8)9.
        PROCEDURE DIVISION.
            EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
@@ -124,6 +128,13 @@
            ELSE
              DISPLAY "BLOCK OTHER"
            END-IF.
+           MOVE X'E38182FF' TO TXT.
+           EXEC SQL INSERT INTO CBL_BYTES (K, V) VALUES (3, :TXT)
+             END-EXEC.
+           PERFORM SHOW-CODE.
+           EXEC SQL SELECT RAWTOHEX(UTL_RAW.CAST_TO_RAW(V)) INTO :HEX
+             FROM CBL_BYTES WHERE K = 3 END-EXEC.
+           DISPLAY "HOST " HEX.
            EXEC SQL DROP TABLE CBL_BYTES END-EXEC.
            EXEC SQL COMMIT WORK RELEASE END-EXEC.
            PERFORM SHOW-CODE.

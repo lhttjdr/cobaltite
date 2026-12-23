@@ -47,7 +47,7 @@ const NOT_YET: &[(&str, &str)] = &[
     ("dynamic_text_with_its_codes_by_the_interpreter_guid_372a5104", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
     (
         "oraca_groups_with_orastxtc_not_known_8_22",
-        "Java stops too, but `Cobol.checkUnknown` names the item which was marked not known (ORASTXTL), not the group which is used (ORASTXT), as the interpreter does (T0315)",
+        "Java stops too, but `Cobol.checkUnknown` names the item which was marked not known (ORASTXTL), not the group which is used (ORASTXT), and stops at MOVE ORASTXT TO Q, not at DISPLAY Q: its marks are ranges, which neither know the name nor move with the characters. Named checks as for parameters (`unknown_before`) take `text_of`, which refuses decimal numbers such as PRICE PIC S9(5)V99 COMP-3 of these tests, so every such SQL program would be refused (T0326, design in its task file)",
     ),
 ];
 

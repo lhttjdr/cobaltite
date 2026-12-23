@@ -2958,13 +2958,98 @@ fn an_xd_has_not_all_clauses() {
     assert!(!program("01 R PIC X.").iter().any(|e| e.contains("of an XD")));
 }
 
+/// The errors of a source with the XML syntax of Micro Focus: two XML files F and X, and a line sequential file G.
+fn xml_errors(xd: &str, storage: &str, procedure: &str) -> Vec<String> {
+    let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+    let source = "      $SET PREPROCESS(PREXML) ENDP\n".to_string()
+        + &lines(&format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN \"f.xml\" ORGANIZATION IS XML.\nSELECT X ASSIGN \"x.xml\" ORGANIZATION IS XML.\n\
+             SELECT G ASSIGN \"g.txt\" ORGANIZATION IS LINE SEQUENTIAL.\nDATA DIVISION.\nFILE SECTION.\n\
+             FD G.\n01 GR PIC X.\nXD F.\n{xd}\nXD X.\n01 XR PIC X.\nWORKING-STORAGE SECTION.\n{storage}\n\
+             PROCEDURE DIVISION.\n{procedure}\n    STOP RUN."
+        ));
+    lowered_as(&source, SourceFormat::FIXED, None).map(|p| p[0].to_string()).unwrap_err()
+}
+
+/// "XML Preprocessor Restrictions" (HRLHLHXMLS16 of Visual COBOL and Enterprise Developer 3.0 to 11.0, and of
+/// Enterprise Developer 2.1): a level 78 used in an XD is described in that XD, and one of an XD is used only in that
+/// XD and in the procedure division, not in another section of the data division.
+#[test]
+fn level_78_of_an_xd_stays_in_it() {
+    let has = |errors: &[String], text: &str| errors.iter().any(|e| e.contains(text));
+    const IN_XD: &str = "78 N VALUE 3.\n01 R.\n    03 E PIC X OCCURS N.";
+    let fine = xml_errors(IN_XD, "01 W PIC X.", "    DISPLAY N");
+    assert!(!has(&fine, "level 78"), "{fine:?}");
+    // N of the XD in the WORKING-STORAGE SECTION.
+    let outside = xml_errors(IN_XD, "01 W PIC X OCCURS N.", "    DISPLAY N");
+    assert!(has(&outside, "the level 78 N of an XD is only for that XD and the procedure division"), "{outside:?}");
+    // M of the WORKING-STORAGE SECTION in the XD.
+    let from_storage = xml_errors("01 R.\n    03 E PIC X OCCURS M.", "78 M VALUE 2.\n01 W PIC X.", "    DISPLAY M");
+    assert!(has(&from_storage, "the level 78 M is used in an XD, so it has to be described in that XD"), "{from_storage:?}");
+    // The same in the value of another level 78 (HRLHLHXMLS16): N of the XD in a level 78 of the WORKING-STORAGE
+    // SECTION, and M of the WORKING-STORAGE SECTION in a level 78 of the XD.
+    let in_value = xml_errors(IN_XD, "78 L VALUE N.\n01 W PIC X.", "    DISPLAY L");
+    assert!(has(&in_value, "the level 78 N of an XD is only for that XD and the procedure division"), "{in_value:?}");
+    let into_xd = xml_errors("78 K VALUE M.\n01 R PIC X.", "78 M VALUE 2.\n01 W PIC X.", "    DISPLAY K");
+    assert!(has(&into_xd, "the level 78 M is used in an XD, so it has to be described in that XD"), "{into_xd:?}");
+    // A level 78 of the XD in the value of another one of the same XD is in its scope.
+    let same = xml_errors("78 N VALUE 3.\n78 K VALUE N.\n01 R PIC X.", "01 W PIC X.", "    DISPLAY K");
+    assert!(!has(&same, "level 78"), "{same:?}");
+}
+
+/// HRLHLHXMLS16: READ and WRITE of an XML file have no AT END or INVALID KEY phrase; the status of the file is used
+/// instead. NOT AT END and NOT INVALID KEY, which the page does not name, are refused. A file of another organization
+/// keeps its phrases: a reading of "Use the XML FILE status variable instead", not words of the page.
+#[test]
+fn xml_files_have_no_at_end_or_invalid_key() {
+    let has = |errors: &[String], text: &str| errors.iter().any(|e| e.contains(text));
+    let read = xml_errors("01 R PIC X.", "01 W PIC X.", "    OPEN INPUT F\n    READ F AT END DISPLAY 'E' END-READ");
+    assert!(has(&read, "READ of an XML file has no AT END phrase"), "{read:?}");
+    let write = xml_errors("01 R PIC X.", "01 W PIC X.", "    OPEN OUTPUT F\n    WRITE R INVALID KEY DISPLAY 'E' END-WRITE");
+    assert!(has(&write, "WRITE of an XML file has no INVALID KEY phrase"), "{write:?}");
+    let not = xml_errors("01 R PIC X.", "01 W PIC X.", "    OPEN INPUT F\n    READ F NOT AT END DISPLAY 'R' END-READ");
+    assert!(has(&not, "NOT AT END in a READ of an XML file"), "{not:?}");
+    assert!(!has(&not, "has no AT END phrase"), "{not:?}");
+    let other = xml_errors("01 R PIC X.", "01 W PIC X.", "    OPEN INPUT G\n    READ G AT END DISPLAY 'E' END-READ");
+    assert!(!has(&other, "of an XML file"), "{other:?}");
+}
+
+/// HRLHLHXMLS16: all names with the prefix `PREXML--` are kept for the preprocessor.
+#[test]
+fn prexml_names_are_kept_for_the_preprocessor() {
+    let has = |errors: &[String], text: &str| errors.iter().any(|e| e.contains(text));
+    let kept = xml_errors("01 R PIC X.", "01 PREXML--W PIC X.\n78 PREXML--N VALUE 1.\n01 V PIC X.\n    88 PREXML--C VALUE 'A'.", "    DISPLAY V");
+    for name in ["PREXML--W", "PREXML--N", "PREXML--C"] {
+        assert!(has(&kept, &format!("{name}: names beginning PREXML-- are kept for the XML preprocessor")), "{kept:?}");
+    }
+    let other = xml_errors("01 R PIC X.", "01 PREXML-W PIC X.", "    DISPLAY PREXML-W");
+    assert!(!has(&other, "PREXML--"), "{other:?}");
+    // The page is of "applications using the XML Preprocessor": PREPROCESS(PREXML) without an XML file too, but not a
+    // program without it.
+    let program = |set: &str| {
+        let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+        let source = set.to_string()
+            + &lines("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 PREXML--W PIC X VALUE 'a'.\nPROCEDURE DIVISION.\n    DISPLAY PREXML--W\n    STOP RUN.");
+        match lowered_as(&source, SourceFormat::FIXED, None) {
+            Ok(_) => Vec::new(),
+            Err(errors) => errors,
+        }
+    };
+    let set = program("      $SET PREPROCESS(PREXML) ENDP\n");
+    assert!(has(&set, "PREXML--W: names beginning PREXML-- are kept for the XML preprocessor"), "{set:?}");
+    let plain = program("");
+    assert!(!has(&plain, "PREXML--"), "{plain:?}");
+}
+
 /// The XML syntax of Micro Focus (HRLHLHXMLS01 to HRLHLHXMLS17, and the guide, BKDIDIXMLES002 to
 /// 009) is parsed, but its programs are refused: the examples (BKDIDIXMLES006) do not tell signs,
 /// decimal points, escaped characters, declarations or the encoding, which the status of a WRITE
 /// would need exact. The XML Extensions (GUID-94C902E2) are no syntax of the compiler but a
 /// copybook which turns them into calls of the library xmlif by REPLACE (GUID-A1EA9089,
-/// GUID-5C5BE432); neither the copybooks nor the model files of XMLGEN are told (GUID-8813ACAB,
-/// GUID-F39B1215), so a program with them stops at the copybook, which is not found.
+/// GUID-5C5BE432); neither the copybooks (of lixmldef.cpy only its item XML-data-group, GUID-889B3758) nor the
+/// model files of XMLGEN are told (GUID-8813ACAB, GUID-F39B1215), so a program with them stops at the copybook,
+/// which is not found.
 #[test]
 fn xml_of_micro_focus_is_refused() {
     let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();

@@ -117,6 +117,27 @@ Where the memory went before the steps:
 | peak RSS | 841 → 846 MB | 896 → 698 MB | 5.1–5.2 → 1.8 GB | 10.2 → 1.5 GB |
 | lines of the graph | 648,275 → 493,233 | 502,857 → 134,122 | 4,730,874 → 457,207 | 9,738,084 → 394,945 |
 
+## Language server: the wait before an analysis (2026-12-23)
+
+**After a change the server now waits as long as the last analysis of the document took, between 50 and 250 ms, instead of always 250 ms.** An edit of a 1,000-line program now takes 0.19–0.20 s to its diagnostics, down from 0.35 s; one of 3,000 lines takes 0.42–0.44 s, down from 0.45–0.46 s. Where an analysis takes 250 ms or more (10,000 lines and up), nothing changes.
+
+- Why the last analysis: the server cannot stop an analysis once begun. One begun before the next change comes delays that change by at most what the analysis takes. A wait as long as the analysis bounds that loss by the wait (the break-even rule of ski rental): a short analysis is worth starting early, a long one is not.
+- The bounds: at most 250 ms, the old wait, so that large programs wait as before; at least 50 ms, so that changes which the editor sends together (an edit in several places, an undo) are analyzed once. A document not analyzed yet waits 250 ms, and so does the other work (the calls between programs, the projects read in the background).
+- The code: `pause_for` and `Server::pause` in apps/cobaltite-lsp/src/lib.rs. Each document keeps how long its last analysis took, from the parse to the check of its calls. The test `wait_after_a_change_follows_the_last_analysis` pins the rule.
+- Typing: eight edits 150 ms apart, about seven keys a second. At 1,000 lines 5 of the 7 edits before the last were analyzed anyway, and the last still had its diagnostics after 240–294 ms, against 348–350 ms before. At 3,000 lines and more none were, as before: the analysis takes longer than the gap.
+- Measured with `tools/ai-loop/lsp_latency.py`, which now also has 1,000-line programs and the typing. Release builds of the branch with and without the change, on the build machine while other tasks ran (load average up to 53 of 128 CPUs during the run with the change; 30,000 lines were measured again at 14–29). Reports: [before](../tools/ai-loop/report/lsp-pause-before.md), [after](../tools/ai-loop/report/lsp-pause-after.md).
+
+Latency of an edit until its diagnostics (ms, medians of three edits at the start, the middle and the end, lowest to highest place):
+
+| Program | Analysis (`lsp_phases`) | Wait now, about | Before | After |
+|---|---|---|---|---|
+| 1,000 lines | 87–91 | 87–91 | 345–348 | 189–203 |
+| 3,000 lines | 197–208 | 197–208 | 454–460 | 424–440 |
+| 10,000 lines | 661–902 | 250 | 941–995 | 987–1,052 |
+| 30,000 lines | 2,272–2,616 | 250 | 2,622–2,990 | 2,669–2,907 |
+
+- The 10,000-line edits after the change ran at the highest load; their wait is the same as before.
+
 ## Language server: the use analysis (2026-12-23)
 
 **The semantic model of a 30,000-line program now takes 0.83–1.08 s, down from 1.02–1.25 s; that of a 10,000-line program takes 267–308 ms, down from 289–332 ms.** For its remarks about values (used before set, never used, what a called program needs), the use analysis walked the flow once for each item, once for each step that passes an item to a call, and once for each use of a parameter. It now reduces the flow to its strongly connected components once per program and answers 64 such questions in each pass over them. The results are the same.
@@ -167,7 +188,7 @@ Semantic model (ms, `lsp_phases`, the first program of each repository, opened a
 
 What the server does after `didChange` (apps/cobaltite-lsp):
 
-- `Server::take` keeps the new text and drops the analysis. The server waits until nothing has come from the editor for 250 ms (`PAUSE`), then `catch_up` → `Server::analysis` → `Analysis::new`.
+- `Server::take` keeps the new text and drops the analysis. The server waits until nothing has come from the editor for 250 ms (`PAUSE`), then `catch_up` → `Server::analysis` → `Analysis::new`. Since 2026-12-23 the wait is as long as the last analysis took, 50–250 ms (see "Language server: the wait before an analysis" above).
 - The parse reuses what was kept: `CobaltiteBackend::parse_again` keeps a `KeptParse` for each file and parses only what the edit can reach (the path that [ai-loop.md](ai-loop.md#is-reparsing-the-bottleneck-2026-12-22) measured).
 - The semantic model is made again whole, once for each parse (`Worker::model`), in `index_parsed`. `index_parsed` then makes the index entry of the file (`find`: programs, calls, copies, tables, messages, summaries of the calls).
 - `Projects::add` checks the calls between the programs, `Analysis::check` takes the names from the cached model and turns all messages into diagnostics, and `publishDiagnostics` follows.
@@ -210,7 +231,7 @@ The rest (ms; memory in MB):
 What would cut the latency next, in this order:
 
 1. **The semantic model.** It is now the largest part: 19% at 3,000 lines, 41–45% at 10,000 and 61% at 30,000. A quadratic search in it was fixed on 2026-12-23 (see "Language server: the semantic model" above); a model made again only for what changed would not shorten these edits.
-2. **A shorter wait.** The 250 ms are the floor of every edit: 55% of the latency at 3,000 lines, 25% at 10,000 and 8% at 30,000. 100 ms would save 150 ms at every size.
+2. **A shorter wait.** The 250 ms are the floor of every edit: 55% of the latency at 3,000 lines, 25% at 10,000 and 8% at 30,000. 100 ms would save 150 ms at every size. Done on 2026-12-23 for analyses shorter than 250 ms: see "Language server: the wait before an analysis" above.
 3. **Parse reuse: nothing to do.** It is wired up already.
 4. **No red-green tree.** It could only shorten the part of the parse after lexing: 59, 150 and 490 ms ([ai-loop.md](ai-loop.md#is-reparsing-the-bottleneck-2026-12-22)), 13–15% of the latency, less than the model at every size.
 

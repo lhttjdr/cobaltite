@@ -42,13 +42,13 @@ project, and `gen.py` which writes the project. The conclusions are in docs/ai-l
     --phases $T/examples/loop_phases --work /tmp/ai-loop-measure --report tools/ai-loop/report
   ```
 - `lsp_latency.py`: the latency of the language server per edit on the same made-up repositories
-  (3,000, 10,000 and 30,000 lines). It drives `cobaltite-lsp` on standard input and output
+  (1,000, 3,000, 10,000 and 30,000 lines). It drives `cobaltite-lsp` on standard input and output
   (`didOpen`, then three edits each at the start, middle and end (`--rounds`, default 3) as
-  `didChange`, each timed until its `publishDiagnostics`; `documentSymbol`, `definition`, `hover`, `completion`; peak memory), and
+  `didChange`, each timed until its `publishDiagnostics`; typing: eight edits `--gap` ms apart (default 150), the latency of the last and how many before it were analyzed anyway; `documentSymbol`, `definition`, `hover`, `completion`; peak memory), and
   runs `lsp_phases` (an example of cobaltite-lsp) on the same versions of the text to split each
   edit into parse, semantic model, names, index entry and call check. It writes
   `lsp-latency.json` and `lsp-latency.md` to `--report`. The conclusions are in
-  docs/performance.md, "Language server: latency per edit". Linux only (it reads `/proc`).
+  docs/performance.md, "Language server: latency per edit" and "the wait before an analysis" (reports `report/lsp-pause-{before,after}.md`). Linux only (it reads `/proc`).
   `--work` is removed first: only a folder made by an earlier run (with `.lsp-latency-work`) or
   an empty one; any other folder is refused.
 

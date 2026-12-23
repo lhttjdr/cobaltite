@@ -1,12 +1,11 @@
        IDENTIFICATION DIVISION.
-       PROGRAM-ID. ORABYTEN.
-      * NLS_LANG AL32UTF8, the character set of the database, which
-      * keeps X'E38182FF' of UTL_RAW as it is (GUID-372A5104). A PIC N
-      * host variable takes characters, which Pro*COBOL gets in the set
-      * of NLS_NCHAR (Pro*COBOL Programmer's Guide 12.2, 4-33, 4-34),
-      * and X'FF' is no character of AL32UTF8: refused with `run`,
-      * compiled and in Java, which gets the bytes by getBytes of the
-      * JDBC driver (docs/evidence.md#jdbc-bytes).
+       PROGRAM-ID. ORAPICNL.
+      * A LONG RAW column into PIC N: Oracle gives it as hexadecimal
+      * CHAR data, which Pro*COBOL gets in the national character set
+      * (CHARSET_PICN=NCHAR_CHARSET, Pro*COBOL Developer's Guide 26,
+      * 14.8.5), but a LONG cannot be defined as NVARCHAR2: refused with
+      * the same text as for LONG and CLOB, with run, compiled and in
+      * Java.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.
@@ -30,19 +29,18 @@
           05 SQLEXT PIC X(8).
        01 USR PIC X(10) VALUE "COBALTITE".
        01 PWD PIC X(10) VALUE "COBALTITE".
-       01 NTXT PIC N(4).
+       01 TXT PIC N(4).
        PROCEDURE DIVISION.
            EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
            EXEC SQL EXECUTE
              BEGIN
-               EXECUTE IMMEDIATE 'DROP TABLE CBL_BYTESN';
+               EXECUTE IMMEDIATE 'DROP TABLE CBL_PICNL';
              EXCEPTION WHEN OTHERS THEN NULL;
              END;
            END-EXEC.
-           EXEC SQL CREATE TABLE CBL_BYTESN (V VARCHAR2(6)) END-EXEC.
-           EXEC SQL INSERT INTO CBL_BYTESN VALUES (
-             UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW('E38182FF')))
-             END-EXEC.
-           EXEC SQL SELECT V INTO :NTXT FROM CBL_BYTESN END-EXEC.
-           DISPLAY "FETCHED".
+           EXEC SQL CREATE TABLE CBL_PICNL (V LONG RAW) END-EXEC.
+           EXEC SQL INSERT INTO CBL_PICNL VALUES (HEXTORAW('41'))
+           END-EXEC.
+           EXEC SQL SELECT V INTO :TXT FROM CBL_PICNL END-EXEC.
+           DISPLAY "NOT REFUSED".
            STOP RUN.

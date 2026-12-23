@@ -206,7 +206,9 @@ end
 # (p. 2-8, 2-9) and Arithmetic Expressions (p. 6-6); [RM] RM/COBOL 12 Language Reference Manual,
 # Separators (p. 6, 7) and Arithmetic Operators (p. 205); [Fujitsu] NetCOBOL V11.1 Language Reference,
 # 1.2.1 (p. 2, 3) and arithmetic expressions, rule 4 (p. 242); [ILE] ILE COBOL Language Reference
-# 7.3, p. 40 and p. 228; [Tandem] NonStop COBOL Manual 862332-003, p. 58 and p. 274.
+# 7.3, p. 40 and p. 228; [Tandem] NonStop COBOL Manual 862332-003, p. 58 and p. 274. [Hitachi] COBOL2002
+# "supports the main functions of ISO/IEC 1989:2002" (言語 拡張仕様編 3021-3-605-60, はじめに), whose
+# 8.3.2 and 8.7 decide; its 標準仕様編 is not published online (T0321).
 private def delimited =
     ( %at %not ( '-' | '_' | (@WORD _) | ('.' ++ (@NUMBER _))
                | '+' | '*' | '/' | '=' | '<' | '>' | (@STRING _)
@@ -220,11 +222,8 @@ end
 # -std=default, mf, ibm, cobol85 and acu). A sign and digits start another literal there, so cobc
 # reports COMPUTE A = 1+2 or 1.5+2 as two literals, as it does 1 +2; a minus sign, a point and digits
 # do as well, as ADD 1-.5 TO A adds 1 and -.5 (T0321, measured 2026-12-23), where 1-2 is a word.
-# [Hitachi] No page of COBOL2002 at hand says what a separator is (only the extensions, 3021-3-605,
-# and the user's guide, 3021-3-602), so its strict mode does not report these either (T0321).
 private def separated =
-    ( %only(GC HITACHI) %at ('+' | '*' | '/' | '=' | '<' | '>' | (@STRING _))
-    | %only(GC) %at ('-' ++ '.' ++ (@NUMBER _))
+    ( %only(GC) %at ('+' | '*' | '/' | '=' | '<' | '>' | (@STRING _) | ('-' ++ '.' ++ (@NUMBER _)))
     | delimited
     )
 end
@@ -332,11 +331,11 @@ end
 # right after a closing quote: MOVE 'AB'TO B, DISPLAY 'A'1, DISPLAY 'A'+1, IF 'A'=B, IF B>'A'AND ...
 # (measured 2026-12-23 with -std=default, mf, ibm, cobol85 and acu); COMPUTE A = H'0A'*2, H'0A'/2,
 # H'0A'**2, H'0A'-C, IF H'0A'>C, and DISPLAY 'A'"B", where MOVE 'A'"B" TO B shows that these are two
-# literals (T0321). [Hitachi] as at separated.
+# literals (T0321).
 private def closed =
     ( %at %not goesOnAfterQuote
     | eof
-    | %only(GC HITACHI) %at goesOnAfterQuote
+    | %only(GC) %at goesOnAfterQuote
     )
 end
 

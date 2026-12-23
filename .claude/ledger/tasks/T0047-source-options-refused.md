@@ -2,18 +2,18 @@
 id: T0047
 title: "Options in the source still refused (NUMCHECK, ARITH(EXTEND), SSRANGE(ZLEN) in Java, CALLFH, REMOVE)"
 owner: runtime-engineer
-state: planned
+state: running
 priority: low
-size:
-estimate_h:
+size: M
+estimate_h: 2.0
 actual_min: 0
 progress: 0
 started:
 finished:
-worktree:
-branch:
+worktree: ../koopa-rs-t0047-source-options
+branch: t0047-source-options
 depends: []
-claims:
+claims: [crates/cobaltite-interp (numeric checks), crates/cobaltite-java (SSRANGE refmod), crates/cobaltite-rules options for NUMCHECK/ARITH/SSRANGE, docs]
   - crates/cobaltite-rules/**
 evidence: []
 commits: []
@@ -33,3 +33,4 @@ todo.md "Execute more of COBOL": IBM NUMCHECK with ABD (binary; zoned/packed), f
 ## Result
 
 ## Notes for others
+- 2026-12-23 14:19 pm: dispatched from main 10d348720 (free slot after T0013).

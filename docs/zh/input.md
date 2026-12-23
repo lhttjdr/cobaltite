@@ -1044,18 +1044,33 @@ Pro*COBOL 按 NLS_LANG 的字符集接收宿主变量的文本，`PIC N` 的文�
 - COBALTITE_DATABASE_LOG 的日志把它的值写成其 AL16UTF16 的字节 `["bytes","00E9"]`，类型为 `National`。
 - 拒绝：PL/SQL 块中的 `PIC N` 宿主表，因为还不绑定国家字符文本的 PL/SQL 表；`PIC N` 数据项作为描述符中项目的 DATA，无论其 TYPE 是什么，因为 Table 11-2（10.2，11-12）没有给 `PIC N` 任何 Oracle 类型：字符类型用于 `PIC X(n)`，NUMBER（2）用于存放其字节的 `PIC X(n)`。
 - 只有绑定变量接受 `PIC N` 数据项，因此它的字符不会被当作 NLS_LANG 字符集的字符使用：预编译器拒绝把 `PIC N` 用于 LOB FILE SET 的 DIRECTORY 和 FILENAME（13-7、13-15）、SET DESCRIPTOR 的 CHARACTER_SET_NAME（10-12、10-13）以及 VAR，因而也拒绝 VAR ... IS BOOLEAN（4-34）。
-- 尚未支持：数据库放入 `PIC N` 的值（FETCH、SELECT INTO、RETURNING）仍以 NLS_LANG 字符集的 CHAR 数据传来（见[与数据库相同的字符集](#与数据库相同的字符集)），没有按国家字符定义。
 - 测试：`national_texts_are_al16utf16_4_32` 和 `texts_are_bytes_of_the_connection_guid_372a5104`（sql/database.rs）、`texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104` 和 `pic_n_is_refused_where_no_bind_takes_it_14_8_5`（cobaltite-interp tests/sql/cases.rs），以及使用 Oracle Database Free 的 `pic_n_goes_as_nvarchar2_14_8_5`（sql/oracle.rs，以 JA16SJIS 连接）、tests/oracle/picn-nvarchar2.cbl（run、编译、PL/SQL 解释器与数据库并用、Java）和 tests/oracle-refused/picn-table-block.cbl、picn-descriptor-number.cbl。
+
+数据库放入 `PIC N` 宿主变量的值也以国家字符集传来，因为 CHARSET_PICN=NCHAR_CHARSET 按它定义 PIC N 缓冲区（26，14.8.5；12.2，4-34 的 4.9.6.2）。所以 VARCHAR2 中的 é 或 U+1F600 完整地传来，而 NLS_LANG 的字符集会换成别的字符（JA16SJIS 把 é 变成 `e`，把 U+1F600 变成 X'8148'）。
+
+- SELECT INTO 和 FETCH：放入 `PIC N` 的每一列都定义为 NVARCHAR2，由数据库转换为国家字符集；数据库变成字符的 DATE、RAW 或 BINARY_FLOAT 也一样。对游标，OPEN 定义程序中任何 FETCH 放入 `PIC N` 的列。
+- 这个 NVARCHAR2 的大小以字符计，与列的字节数相同（Java：文本绑定的大小），所以 VARCHAR2(2 CHAR) 中的 é 和 U+1F600（三个 UTF-16 代码）不会被截断。
+- RETURNING ... INTO `PIC N`：NVARCHAR2 的绑定变量。Java 注册为国家字符 form of use（`setFormOfUse`）的 VARCHAR，并用 `getNString` 读取，因为 JDBC 驱动在这里拒绝 NVARCHAR（ORA-17068，用 ojdbc11 23.26.4 实测）；所以在 JA16SJIS 数据库上 NVARCHAR2 列的 é 也保持不变，与 `run` 相同。
+- PL/SQL 解释器与数据库并用、编译后的程序和 Java（使用国家字符 form of use 的 `defineColumnType`、`getNString`）都相同。不是数据库字符的字节按 Oracle 的转换传来：AL32UTF8 的 X'FF' 成为 U+FFFD（在 Oracle Database Free 23.26.4 上实测）。COBALTITE_DATABASE_LOG 的日志在有这样的列时给 `open` 加上这些列的列表，`returning` 的这种列写作 `National`。
+- 在取出任何数据之前拒绝：
+  - LONG、LONG RAW 或 CLOB 放入 `PIC N`，它们不按国家字符定义，会以 NLS_LANG 的字符集传来（TO_NCHAR 使其成为国家字符），Rust 和 Java 的消息相同；
+  - 同一游标的另一个 FETCH 放入 `PIC N` 的列，FETCH 放入 `PIC X`，因为 OPEN 以国家字符而不是 NLS_LANG 的字节取得它；
+  - 另一个 FETCH 放入 `PIC N` 的游标，FETCH 到 ANSI 描述符或 SQLDA，理由相同；
+  - NLS_LANG 的字符集缺少数据库的字符（既不是 Unicode，也不是数据库的字符集）时，游标变量 FETCH 到 `PIC N`，因为列是由打开它的块定义的。
+- 到来时拒绝：NLS_LANG 的字符集缺少数据库的字符时，GET DESCRIPTOR 把 ANSI 描述符的 CHAR 数据放入 `PIC N`。描述符按其 TYPE 以该字符集取得它（10.2，10-4），所以 Oracle 已经替换了那些字符。Java 也相同，它标记驱动以 NLS_LANG 字符集给出的 CHAR 数据文本。
+- 不属于此情况：方法 4 把 SELDVTYP 指定的外部数据类型的字节写入 SELDV 的项目（11-12，表 11-2），该表中没有国家字符的代码，所以那里没有任何值作为 `PIC N` 宿主变量接收。
+- 测试：`pic_n_is_fetched_in_the_national_character_set_14_8_5`（sql/oracle.rs，以 JA16SJIS 连接）、tests/oracle/picn-receive.cbl（SELECT INTO、FETCH 和 RETURNING；run、编译、PL/SQL 解释器与数据库并用、Java），tests/oracle-refused/picn-clob.cbl、picn-longraw.cbl、picn-fetch-mixed.cbl、picn-descriptor-mixed.cbl、picn-descriptor-char.cbl 和 picn-variable.cbl（Java 也是），以及在 JA16SJIS 数据库上的 tests/oracle-sjis/picn-8790.cbl（VARCHAR2 中的 X'8790' 放入 `PIC N` 是 U+2252，用 NLS_LANG 的字节则无法与 X'81E0' 区分）和 picn-returning.cbl（RETURNING 带 é 的 NVARCHAR2），run、编译和 Java。
 - 为宿主变量截断的文本在客户端字符集的字符之前截断，指示变量得到以该字符集字节计的长度，与真实 Oracle 相同（tests/oracle/nls.cbl）。
 - SQLERRMC 存放错误消息的开头，SQLERRML 存放其长度，都以该字符集的字节计，并在字符之前截断；`CALL "SQLGLM"` 的 MSG-TEXT 和 MSG-LENGTH 也是如此（19，8.3.4.4，8-11；10.2，8-9、8-10）。消息不全是 ASCII 时，描述文件需要给出 NLS_LANG（测试 `sqlerrmc_and_sqlglm_in_bytes_of_nls_lang`）。
 - 对其他预编译器，编码不是 UTF-8 时不是 ASCII 的文本会被拒绝。
 
-Globalization Support Guide 没有给出日文字符集的对应表，只说 JA16SJISTILDE 和 JA16EUCTILDE 与 JA16SJIS 和 JA16EUC 的区别在于波浪线和波浪号（23，Table A-4）。因此采用 Oracle AI Database 26ai Free 23.26.4.0.0 的对应，对每个码位和 BMP 的每个字符都取得了（用 UTL_I18N，部分也用设置了 NLS_LANG 的 SQL*Plus）：
+Globalization Support Guide 没有给出日文字符集的对应表，只说 JA16SJISTILDE 和 JA16EUCTILDE 与 JA16SJIS 和 JA16EUC 的区别在于波浪线和波浪号（19 和 23，Table A-4，GUID-9529D1B5）；19 版指南说 Oracle "does not document individual code page layouts"（GUID-344E34CA）。因此采用 Oracle AI Database 26ai Free 23.26.4.0.0 的对应，对每个码位和 BMP 的每个字符都取得了（用 UTL_I18N，部分也用设置了 NLS_LANG 的 SQL*Plus）：
 
 - JA16SJISTILDE 是 Windows 的 Shift_JIS，含 NEC 和 IBM 扩展字符以及用户自定义字符（X'F040' 到 X'F9FC'，即 U+E000 到 U+E757），JA16SJIS 与之相同，只是 X'8160' 为 U+301C 而非 U+FF5E。
 - JA16EUC 含 JIS X 0208、半角片假名和 JIS X 0212，X'A1C1' 为 U+301C（JA16EUCTILDE 中为 U+FF5E），X'A1C2' 为 U+2016，X'A1DD' 为 U+2212，不含 NEC 和 IBM 的行。
 - 字符转换为它的码位，另有一些如 Oracle 那样转换为相近字符的码位（U+FF5E 和 U+301C 都到 X'8160'，U+2016 到 X'8161'，U+00A5 到 X'5C'，U+00C0 到 X'41'），其他字符转换为替代字符 X'8148' 或 X'A1A9'；不是字符的字节为 U+FFFD。
 - 以下会被拒绝：Shift_JIS 的 X'EAA5' 到 X'EAFC'，对其中一些 Oracle Free 给出的字符并不是对应关系，以及它转换成这些字节的字符（如 U+00EA）；还有文本末尾的首字节，或后面跟着不能跟随它的字节的首字节，对这些 Oracle 报错或未经试验。
+- 数据库与 NLS_LANG 都是 JA16SJIS 时，Shift-JIS 各表不一致的编码（X'8160'、X'815F'、X'817C'、X'8191'、X'8192'、X'81CA'）、用户自定义字符 X'F040' 和 X'F9FC'，以及不是字符的字节，无论用 SQL 还是从宿主变量写入，取回时在 `run` 和编译后的程序中都保持原来的字节，与数据库保存的一致（GUID-372A5104）。Java 在这里拒绝 X'81CA' 和不是字符的字节，文本末尾的首字节尚看不到，服务器为 JDBC 驱动转换成 UTF-8 时会丢掉它（GUID-B53EF51C）。测试：tests/oracle-sjis 的 `round-*` 和 `invalid-*`，`jdbc_gets_what_the_server_converts_guid_b53ef51c`（[证据](evidence.md#ja16sjis-round-trip)）。
 
 #### 会话的语言和地区
 
@@ -1077,7 +1092,7 @@ Cobaltite 像 OCI 为 Pro\*COBOL 所做的那样，以 NLS_LANG 的字符集连�
 - 从其字符转换回来后字节不同的码位，也原样到达数据库：NEC 第 13 区的 X'8790'（U+2252，X'81E0' 也是它）、X'ED40'（U+7E8A，X'FA5C' 也是它），以及不是字符的字节。宿主变量的值和 LOB WRITE 的片段以数据项的字节发送；LOB WRITE 发送 AMOUNT 个字符的字节（10.2，13-17）。测试：`lob_write_from_a_varchar_in_the_bytes_of_nls_lang_4_33`（cobaltite-interp tests/sql/cases.rs）、`the_bytes_of_the_first_characters_13_17`（sql/nls.rs），以及使用 Oracle Database Free 的 tests/oracle/lobvarchar.cbl（AL32UTF8：VARCHAR 的 AMOUNT 1 存入 あ 的三个字节，LENGTH 为 1，用 DUMP 显示）。
 - 数据库返回的内容也保持为字节：行和 FETCH 的 CHAR 数据、块和 RETURNING 返回的值、LOB READ 的片段、DESCRIBE 的列名，以及 SQLERRMC 和 CALL "SQLGLM" 中的错误消息（12.2，4-33；10.2，8-9）。
   - `PIC X` 或 VARCHAR 宿主变量，以及字符类的外部数据类型，原样得到这些字节，按字符集读取码位的方式在字符之前截断，不会截在字符中间（4-19）；指示变量和 SQLERRML 按字节计数。数据库为 JA16SJIS 时它保留字节，X'8790' 以 X'8790' 返回；AL32UTF8 的数据库存的是 U+2252，返回 X'81E0'（`texts_go_as_bytes_guid_372a5104`）。
-  - 数值、`PIC N` 宿主变量，以及 EXEC SQL VAR 的 NUMBER、VARNUM 和 DATE 得到字符，严格读取：不是字符的字节，或不是其字符唯一码位的码位，予以拒绝，因为字符无法确定。
+  - 数值以及 EXEC SQL VAR 的 NUMBER、VARNUM 和 DATE 得到字符，严格读取：不是字符的字节，或不是其字符唯一码位的码位，予以拒绝，因为字符无法确定。
   - Cobaltite 内部不再有代表字节的字符：私用平面 15 和 16 的字符是普通字符，字符集没有它时，按 Oracle 的转换放入替换字符（JA16SJIS 的 X'8148'）。在 Oracle Database Free 23.26.4 上对 U+100041、U+F0000、U+1F600 和 U+0E01 实测，UTL_I18N.STRING_TO_RAW 和以 JA16SJIS 连接都给出该值（[证据](evidence.md#plane16-ja16sjis)）；测试 `characters_which_ja16sjis_does_not_have_are_x8148_guid_372a5104`（sql/oracle.rs）。
   - CHARSET"EBCDIC" 时，数据库的文本是 ASCII 的转换为 EBCDIC，与描述文件的文本相同；其他的予以拒绝。测试：`texts_of_a_database_with_charset_ebcdic_hrcdrhcdir1t`（given.rs）。
   - 绑定到 PL/SQL 表的宿主表，块返回的元素同样是字节，与 OCI 给出的一致（10.2，6-10 至 6-13）。Oracle Database Free 测试：tests/oracle/samecharset-table.cbl（AL32UTF8，PICX=VARCHAR2：VARCHAR2 列的 X'E38182FF' 原样进入元素，作为 あい 发送的元素原样返回；`run` 和编译后相同）。此处拒绝：Java 中拒绝，因为 JDBC 驱动以字符给出元素（`tableTexts`）；在数据库旁使用 PL/SQL 解释器时拒绝，因为解释器按字符工作（tests/oracle-refused/samecharset-table-interpreter.cbl）。
@@ -1110,18 +1125,18 @@ Cobaltite 像 OCI 为 Pro\*COBOL 所做的那样，以 NLS_LANG 的字符集连�
     - 在 JA16SJIS 数据库上（T0293）：tests/oracle-sjis/static-8790.cbl 和 dynamic-8790.cbl 在解释执行和编译执行中存入 X'8790'，在 Java 中被拒绝；dynamic-two.cbl（一个文本中有 X'8790' 和 X'81E0'）在三者中都被拒绝。
   - `CALL "SQLGLS"` 给出的文本也带这些码位（T0300，见上文的 SQLLIB 例程）。
   - 测试：`statement_texts_with_their_codes_guid_372a5104`（sql/nls.rs，也遍历 JA16SJIS、JA16EUC 及其 TILDE 字符集的每个码位）；`dynamic_text_with_its_codes_guid_372a5104` 和 `dynamic_text_with_its_codes_by_the_interpreter_guid_372a5104`（cobaltite-interp tests/sql/cases.rs）；使用 Oracle Database Free 的 `dynamic_text_with_its_codes_guid_372a5104`（cobaltite-cli tests/oracle.rs，直接连接数据库运行，也在数据库旁使用解释器运行）。
-- 拒绝：数据库中不是 NLS_LANG 字符、或不是其字符唯一码位的字节放入 `PIC N` 宿主变量；不是 ASCII 的用户名或口令。
+- `PIC N` 宿主变量改为得到国家字符（[字符集](#字符集)）；拒绝：不是 ASCII 的用户名或口令。
 - ODPI-C 的语句缓存关闭。同一文本一次带 LOB 定位符、一次不带地准备时，会拿到另一次的语句，服务器回答 ORA-03106（在 Oracle Database Free 23.26.4 上实测）。
 - 使用 PL/SQL 解释器（`plsql = "interpreter"`）时，它处理的是字符而不是字节，Cobaltite 像以前一样以 UTF-8 连接，因此数据库的字符集与 NLS_LANG 的相同时，Cobaltite 拒绝不能保持原字节的值。发送时：从其字符转换回来后字节不同的值。取回时：该字符集中有多个码位对应的字符（U+7E8A，在 X'ED40' 和 X'FA5C'），以及 U+FFFD。这只针对数据库放入宿主变量的值，不针对程序自身的文本，如 ORACA 中的文本。使用 Oracle Database Free 的测试：tests/oracle-refused/samecharset-fffd-interpreter.cbl（使用解释器时 AL32UTF8 的 U+FFFD）。
 - PL/SQL 解释器像 Oracle 一样接收程序的文本：作为 NLS_LANG 字符集的字节，并严格读取。没有数据项以这种字节保存的字符，即语句文本中的字符，按 Oracle 的转换编码到该字符集（`PIC N` 的值是 NVARCHAR2，保留全部字符），该字符集不接受时拒绝。不是该字符集字符的字节被拒绝。AL32UTF8 中以自身字节（X'EFBFBD'）表示的 U+FFFD 是字符，予以通过。
   - JA16SJIS 时 é 变为 e，ā 变为 X'8148'（？），与 Oracle Database Free 23.26.4 的转换相同；US7ASCII（`NLS_LANG = false`）时拒绝 é。
   - 测试：`texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104`（cobaltite-interp tests/sql/cases.rs）、`the_interpreter_takes_the_bytes_of_nls_lang_guid_372a5104`（sql/interpreted.rs）。
 - 数据库错误消息末尾的空白按 NLS_LANG 字符集的字符去掉（U+3000 是 JA16SJIS 的 X'8140'；测试 sql/nls.rs 的 `messages_without_the_white_space_at_their_end`）。
-- 在这样的数据库上，Java 也按原样发送和取得字节。驱动指南说 JDBC 驱动以 UCS2 处理所有字符数据（JDBC Developer's Guide 19，4.4.3，GUID-CFA6BCB6），但驱动按原样发送数据库字符集的 `oracle.sql.CHAR` 的字节，并用 `getBytes` 给出列的字节（实测，见[证据](evidence.md#jdbc-bytes)）。
-  - 发送（T0292）：宿主变量的字节，与 `run` 一样；PL/SQL 块中会改变的仍被拒绝。
+- 在这样的 AL32UTF8 数据库上，Java 也按原样发送和取得字节（JA16SJIS 不行，见下）。驱动指南说 JDBC 驱动以 UCS2 处理所有字符数据（JDBC Developer's Guide 19，4.4.3，GUID-CFA6BCB6），但驱动按原样发送数据库字符集的 `oracle.sql.CHAR` 的字节，并用 `getBytes` 给出列的字节（实测，见[证据](evidence.md#jdbc-bytes)）。
+  - 发送（T0292）：宿主变量的字节，与 `run` 一样，也包括不是该字符集字符的字节，例如 AL32UTF8 中的 X'E38182FF'（T0323，tests/oracle/samecharset-bytes.cbl）；PL/SQL 块中会改变或不是字符的字节仍被拒绝。
   - 取回（T0314）：行和 FETCH 的 CHAR、VARCHAR2、LONG 列，RETURNING 的值，以及块或 CALL 在绑定变量中返回的值，放入与 `run` 相同的宿主变量，在相同的宿主变量（PIC N、数值）处被拒绝。
   - 字节未知时仍被拒绝：行中或 LOB READ 读取的 CLOB，以及块返回的宿主表元素（两者驱动都按字符给出），以及语句文本中的码位（见上）。
-  - 用 Oracle Database Free 的测试，`run`、编译后和 Java：tests/oracle/samecharset-bytes.cbl（在 AL32UTF8 下以 SELECT、FETCH、RETURNING、块、VARCHAR 和截断取回 X'E38182FF'）、samecharset-paths.cbl（WHERE CURRENT OF、EXEC SQL VAR 的 CHARF 和 STRING、Method 4、字符组成的 CLOB）、samecharset-ansi.cbl（ANSI 描述符）、samecharset-fffd.cbl，以及 tests/oracle-refused/samecharset-bytes-picn.cbl 和 samecharset-number.cbl；samecharset-clob.cbl 和 samecharset-lobread.cbl（含 U+FFFD 的 CLOB）只在 Java 中被拒绝。
+  - 用 Oracle Database Free 的测试，`run`、编译后和 Java：tests/oracle/samecharset-bytes.cbl（在 AL32UTF8 下以 SELECT、FETCH、RETURNING、块、VARCHAR 和截断取回 X'E38182FF'）、samecharset-paths.cbl（WHERE CURRENT OF、EXEC SQL VAR 的 CHARF 和 STRING、Method 4、字符组成的 CLOB）、samecharset-ansi.cbl（ANSI 描述符）、samecharset-fffd.cbl 和 samecharset-bytes-picn.cbl（按国家字符集放入 `PIC N`：X'FF' 按 Oracle 的转换成为 U+FFFD），以及 tests/oracle-refused/samecharset-number.cbl；samecharset-clob.cbl 和 samecharset-lobread.cbl（含 U+FFFD 的 CLOB）只在 Java 中被拒绝。
 - 数据库的字符集是 NLS_DATABASE_PARAMETERS 的 NLS_CHARACTERSET，每次 CONNECT 时在设置会话的块中查询。
 - 测试：`bytes_as_they_are_guid_372a5104` 和 `codes_which_do_not_come_back_as_they_are_guid_372a5104`（sql/nls.rs）、`pic_n_with_the_bytes_of_nls_lang_4_33`（sql.rs）、`the_connection_is_in_the_character_set_of_nls_lang_guid_372a5104`（sql/database.rs）、`a_user_name_or_password_which_is_not_ascii_dpi_common_create_params`（sql/oracle.rs），以及 `oracle_method_4` 中 JA16SJIS 的名字（cobaltite-interp tests/sql/cases.rs）。使用 AL32UTF8 的 Oracle Database Free：`texts_go_as_bytes_guid_372a5104` 和 `clobs_and_the_statement_cache`（sql/oracle.rs，以 JA16SJIS 连接，由数据库转换）、tests/oracle/nls.cbl、samecharset-fffd.cbl（两侧都是 AL32UTF8，U+FFFD 以其字节取回）、lobvarchar.cbl，以及 nchar-plane16-picx.cbl 和 nchar-plane16-picn.cbl（NVARCHAR2 的 U+100041）。
 - 用不做任何转换的 JA16SJIS 数据库（`COBALTITE_ORACLE_CHARSET=JA16SJIS bash tools/oracle-db.sh`）测试：tests/oracle-sjis（tests/oracle_sjis.rs），解释执行、编译执行和 Java（T0293）。解释执行和编译执行保持原来的字节，尽管 JA16SJIS 把 X'8790' 和 X'81E0' 读作同一个字符，X'ED40' 和 X'FA5C' 也是：
@@ -1129,7 +1144,10 @@ Cobaltite 像 OCI 为 Pro\*COBOL 所做的那样，以 NLS_LANG 的字符集连�
   - 数据库的消息（SQLERRMC、`CALL "SQLGLM"`）和 ANSI 描述符中的列名原样带有 X'8790'。
   - PL/SQL 块得到其宿主变量的字节；使用 PL/SQL 解释器时被拒绝，并指出第一个会改变的宿主变量。
   - CLOB 列是例外：X'8790' 在解释执行和编译执行中以 X'81E0' 返回，因为数据库做了转换，Java 拒绝取回它（实测；Globalization Support Guide 19 “Programming with Unicode” 说 NCLOB 以与 UCS-2 兼容的形式保存）。
-  - Java 尚未保留这些字节：JDBC 驱动在 JA16SJIS 数据库上会转换它们，并以 UTF-8 给出列（[证据](evidence.md#jdbc-bytes)），因此 Java 存入和取出的字节与 `run` 不同，却不拒绝。tests/oracle_sjis.rs 把这些程序列为 Java 尚未支持。没有 orai18n.jar 时，Java 拒绝含这类字节的宿主变量，并指出 orai18n.jar。
+  - Java 无法保留这些字节：JDBC 驱动在 JA16SJIS 数据库上会转换它们，并以 UTF-8 给出列（[证据](evidence.md#jdbc-bytes)）。因此在那里 Java 按字符发送和取得文本（有无 orai18n.jar 都一样），并拒绝会与 `run` 不同的情况（T0323）：
+    - 宿主变量或宿主表中的 X'8790' 和 X'ED40'，它们会被存为 X'81E0' 和 X'FA5C'；
+    - 来自 CHAR 数据的列、RETURNING、错误消息中 SQLERRMC 或 MSG-TEXT 存入的部分以及列名中的 ≒ 和 纊 这类有两个码位的字符。
+  - 在 Java 中，宿主变量中的 X'81E0' 和 X'FA5C' 与 `run` 一样存入；保存 U+2252 的 CLOB 或 NVARCHAR2 以 Oracle 给出的唯一码位 X'81E0' 取回，与 `run` 相同（held-8790）。tests/oracle-sjis 的每个程序在 Java 中与 `run` 相同或被拒绝（`<name>.java.out`）。
 
 ### Pro*COBOL 的选项
 

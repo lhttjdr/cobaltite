@@ -1346,13 +1346,13 @@ GnuCOBOL 有自己的例外。第一个：在带小数点的常量之后，减�
 - 因此 `GC` 接受它们，其他方言的严格模式报告它们（同一测试）。
 - 最初测量用的 `78 ... VALUE`（T0307）什么也证明不了：cobc 在那里接受常量列表（`78 A VALUE 1 2.`）。
 
-紧跟在常量之后的运算符、关系字符或引号也被拒绝（T0316），GnuCOBOL 和 Hitachi 以外的所有方言都是如此。这包括紧跟在数字常量之后的 `+`、`*`、`/`、`**`、`=`、`<`、`>` 和开引号，以及紧跟在闭引号之后的字、数字、运算符、关系字符或开引号。
+紧跟在常量之后的运算符、关系字符或引号也被拒绝（T0316），GnuCOBOL 以外的所有方言都是如此。这包括紧跟在数字常量之后的 `+`、`*`、`/`、`**`、`=`、`<`、`>` 和开引号，以及紧跟在闭引号之后的字、数字、运算符、关系字符或开引号。
 
 - 它们都不是分隔符。开引号之前是空格或左括号；闭引号之后是空格、逗号、分号、句点、右括号或伪文本定界符（Micro Focus 分隔符，HRLHLHCLANU904）。
 - 算术运算符和关系运算符前后都要有空格（Micro Focus HRLHLPDF603S001 和 HRLHLHPDF60A）。
 - 因此 `1*2`、`1=A`、`1'A'`、`1.5E3*2`、`'AB'TO` 和 `'A'"B"` 各是一个字符串，不是常量加后面的内容（HRLHLHCLANU905、HRLHLHCLANU014F002）。
 - 其他厂商也这样规定（T0321）：ACUCOBOL-GT 8.1.3 Reference Manual 2.1.4（p. 2-8、2-9）和 Arithmetic Expressions（p. 6-6）；RM/COBOL 12 Language Reference Manual 的 Separators（p. 6、7）和 Arithmetic Operators（p. 205）；NetCOBOL V11.1 Language Reference 1.2.1（p. 2、3）和算术表达式规则 4（p. 242）；ILE COBOL Language Reference 7.3 的 p. 40 和 p. 228；NonStop COBOL Manual 862332-003 的 p. 58 和 p. 274。
-- 不报告 Hitachi：手头没有说明分隔符的 COBOL2002 页面（只有扩展规格编 3021-3-605 和使用手引 3021-3-602）。
+- Hitachi 也报告：COBOL2002“支持 COBOL2002 规格（ISO/IEC 1989:2002）的主要功能”（COBOL2002 言語 拡張仕様編 3021-3-605-60 的前言），所以由 ISO 2002 8.3.2 和 8.7 决定。可能有更多说明的標準仕様編没有在网上公开（[证据](evidence.md)）。
 - cobc 3.2 全部接受（见下表），所以 `GC` 接受它们，其他方言的严格模式报告它们。
 - 测试：`crates/cobaltite-parser/tests/dialects.rs` 中的 `an_operator_or_a_quote_is_no_separator`。
 
@@ -1369,14 +1369,14 @@ GnuCOBOL 有自己的例外。第一个：在带小数点的常量之后，减�
 - 出处：Micro Focus Arithmetic Operators（HRLHLPDF603S001）；ISO/IEC 1989:2002 8.7.1（p. 120）；IBM Enterprise COBOL 6.4 Language Reference 第 27 章 Arithmetic operators（p. 267）；ACUCOBOL-GT p. 6-6；RM/COBOL p. 205；NetCOBOL p. 242；ILE COBOL p. 228；NonStop COBOL p. 274。
 - cobc 3.2 在任何位置都把符号加数字读成常量，所以 `GC` 与 cobc 一样拒绝 `COMPUTE A = 1+2`、`1 +2`、`C+2`、`C +2`、`(C)+2`、`C+.5` 和 `MOVE B(C+1:2) TO B`。
 - 所有方言都接受 `C + 2`、`C + +2`、`C - -2` 和 `C * -2`；在操作数列表中 `+2` 是下一个操作数，所以 `ADD 1 +2 TO A` 加上 1 和 +2。
-- 与上面一样，不报告 Hitachi。
+- 与上面一样，Hitachi 按 ISO 2002 报告。没有方言有这种写法，所以各方言的严格模式都报告它；不指定方言时仍像 Koopa 一样接受（`cobaltite-interp` 的 `signs_in_lists`）。
 - 测试：`a_sign_with_digits_after_it_is_no_operator`。
 
 连接运算符 `&` 前后都要有空格（T0321）。连接表达式的页面（HRLHLHCLANU014F006）没有提到空格，所以由其他页面决定。
 
 - Micro Focus：“&”，前后必须紧接分隔符空格（为 MPE/iX 5.0 再版的 COBOL for UNIX Language Reference，1994 年 4 月版，第 6 页）；Separators（HRLHLHCLANU904）中，可以跟在闭定界符之后、或位于开定界符之前的分隔符里没有 `&`。
 - ISO/IEC 1989:2002 8.7.3（p. 120）；NetCOBOL V11.1 Language Reference 1.2.1（p. 3）；RM/COBOL 12：`&` 不是分隔符（p. 6、7），Concatenation Expressions（p. 27）。
-- cobc 3.2 接受 `'A'&'B'`、`'A' &'B'` 和 `'A'& 'B'`，所以 `GC` 接受它们；与上面一样，不报告 Hitachi。
+- cobc 3.2 接受 `'A'&'B'`、`'A' &'B'` 和 `'A'& 'B'`，所以 `GC` 接受它们；Hitachi 按 ISO 2002 8.7.3 报告。
 - 测试：`a_concatenation_operator_has_spaces_around_it`，针对 `MF`、`FUJITSU`、`RM`、`ISO`、`GC` 和 `HITACHI`。
 
 在 DECIMAL-POINT IS COMMA 下，指数之后的逗号加数字属于浮点常量的延续，正如 `1.5E+3` 之后的句点加数字一样（来自 T0307 的评审）。

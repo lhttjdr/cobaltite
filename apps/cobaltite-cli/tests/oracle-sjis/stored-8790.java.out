@@ -1,0 +1,6 @@
+SQLCODE        0
+DATABASE JA16SJIS
+SQLCODE        0
+STORED 8790
+--- refused
+not supported: what the database has for :BACK: U+2252, which it has at X'81E0', X'8790', and Cobaltite gets only the character

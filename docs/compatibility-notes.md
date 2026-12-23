@@ -1471,13 +1471,13 @@ GnuCOBOL has its own exceptions. The first: after a literal with a decimal point
 - So `GC` takes them, and strict mode of the other dialects reports them (same test).
 - `78 ... VALUE`, measured first (T0307), proves nothing: cobc takes a list of literals there (`78 A VALUE 1 2.`).
 
-An operator, a relation character or a quote right after a literal is refused too (T0316), in every dialect but GnuCOBOL and Hitachi. This covers `+`, `*`, `/`, `**`, `=`, `<`, `>` and an opening quote right after a numeric literal, and a word, a number, an operator, a relation character or an opening quote right after a closing quote.
+An operator, a relation character or a quote right after a literal is refused too (T0316), in every dialect but GnuCOBOL. This covers `+`, `*`, `/`, `**`, `=`, `<`, `>` and an opening quote right after a numeric literal, and a word, a number, an operator, a relation character or an opening quote right after a closing quote.
 
 - None of them is a separator. An opening quote has a space or a left parenthesis before it; a closing quote has a space, a comma, a semicolon, a period, a right parenthesis or a pseudo-text delimiter after it (Micro Focus Separators, HRLHLHCLANU904).
 - Arithmetic operators and relational operators have a space before and after them (Micro Focus HRLHLPDF603S001 and HRLHLHPDF60A).
 - So `1*2`, `1=A`, `1'A'`, `1.5E3*2`, `'AB'TO` and `'A'"B"` are each one character-string, no literal and what follows (HRLHLHCLANU905, HRLHLHCLANU014F002).
 - The other vendors say the same (T0321): ACUCOBOL-GT 8.1.3 Reference Manual 2.1.4 (p. 2-8, 2-9) and Arithmetic Expressions (p. 6-6); RM/COBOL 12 Language Reference Manual, Separators (p. 6, 7) and Arithmetic Operators (p. 205); NetCOBOL V11.1 Language Reference 1.2.1 (p. 2, 3) and rule 4 of arithmetic expressions (p. 242); ILE COBOL Language Reference 7.3, p. 40 and p. 228; NonStop COBOL Manual 862332-003, p. 58 and p. 274.
-- Hitachi is not reported: no page of COBOL2002 at hand says what a separator is (only the extensions, 3021-3-605, and the user's guide, 3021-3-602).
+- Hitachi is reported too: COBOL2002 "supports the main functions of ISO/IEC 1989:2002" (COBOL2002 言語 拡張仕様編, 3021-3-605-60, はじめに), so ISO 2002 8.3.2 and 8.7 decide. Its 標準仕様編, which would say more, is not published online ([evidence](evidence.md#separators-of-literals-spaces-around--the-other-vendors-t0321-2026-12-23)).
 - cobc 3.2 takes them all (table below), so `GC` takes them and strict mode of the other dialects reports them.
 - Test: `an_operator_or_a_quote_is_no_separator` in `crates/cobaltite-parser/tests/dialects.rs`.
 
@@ -1494,15 +1494,15 @@ A sign with digits right after it is no binary operator (T0321): `+2` in `C +2` 
 - Sources: Micro Focus Arithmetic Operators (HRLHLPDF603S001); ISO/IEC 1989:2002 8.7.1 (p. 120); IBM Enterprise COBOL 6.4 Language Reference, chapter 27, Arithmetic operators (p. 267); ACUCOBOL-GT p. 6-6; RM/COBOL p. 205; NetCOBOL p. 242; ILE COBOL p. 228; NonStop COBOL p. 274.
 - cobc 3.2 reads a sign and digits as a literal anywhere, so `GC` refuses `COMPUTE A = 1+2`, `1 +2`, `C+2`, `C +2`, `(C)+2`, `C+.5` and `MOVE B(C+1:2) TO B` as cobc does.
 - Every dialect takes `C + 2`, `C + +2`, `C - -2` and `C * -2`; in a list of operands `+2` is the next one, so `ADD 1 +2 TO A` adds 1 and +2.
-- Hitachi is not reported, as above.
+- Hitachi is reported, by ISO 2002, as above. No dialect has it, so strict mode reports it in each; without a dialect it is still taken, as Koopa took it (`signs_in_lists` of `cobaltite-interp`).
 - Test: `a_sign_with_digits_after_it_is_no_operator`.
 
 The concatenation operator `&` has a space before and after it (T0321). The page of Concatenation Expressions (HRLHLHCLANU014F006) says nothing of spaces, so other pages decide.
 
 - Micro Focus: "&", which must be immediately preceded and followed by the separator space (Language Reference of COBOL for UNIX as reprinted for MPE/iX 5.0, issue of April 1994, page 6); Separators (HRLHLHCLANU904) has no `&` among what may follow a closing delimiter or come before an opening one.
 - ISO/IEC 1989:2002 8.7.3 (p. 120); NetCOBOL V11.1 Language Reference 1.2.1 (p. 3); RM/COBOL 12: `&` is no separator (p. 6, 7), Concatenation Expressions (p. 27).
-- cobc 3.2 takes `'A'&'B'`, `'A' &'B'` and `'A'& 'B'`, so `GC` takes them; Hitachi is not reported, as above.
-- Test: `a_concatenation_operator_has_spaces_around_it`, for `MF`, `FUJITSU`, `RM`, `ISO`, `GC` and `HITACHI`.
+- cobc 3.2 takes `'A'&'B'`, `'A' &'B'` and `'A'& 'B'`, so `GC` takes them; Hitachi is reported, by ISO 2002 8.7.3.
+- Test: `a_concatenation_operator_has_spaces_around_it`, for `MF`, `FUJITSU`, `RM`, `HITACHI`, `ISO` and `GC`.
 
 With DECIMAL-POINT IS COMMA, a comma and digits after the exponent go on with a floating-point literal, as a period and digits do after `1.5E+3` (from the review of T0307).
 

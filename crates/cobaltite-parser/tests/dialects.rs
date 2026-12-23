@@ -607,12 +607,11 @@ fn a_numeric_literal_ends_at_a_separator() {
 ///   and p. 228; [Tandem] NonStop COBOL Manual 862332-003, p. 58 and p. 274.
 /// - [GnuCOBOL] cobc 3.2 takes every case below (measured 2026-12-23 with `-std=default`, `mf`,
 ///   `ibm`, `cobol85` and `acu`), so `GC` takes them and strict mode of the others reports them.
-/// - [Hitachi] T0321: no page of COBOL2002 at hand says what a separator is (only the extensions,
-///   3021-3-605, and the user's guide, 3021-3-602), so its strict mode does not report them.
+/// - [Hitachi] COBOL2002 "supports the main functions of ISO/IEC 1989:2002" (言語 拡張仕様編 3021-3-605-60, はじめに), so ISO 2002 8.3.2 and 8.7 decide for it; its 標準仕様編 is not published online (T0321, docs/evidence.md).
 #[test]
 fn an_operator_or_a_quote_is_no_separator() {
     let data = "01 A PIC S9(4)V9.\n01 B PIC X(4).\n01 C PIC 9.";
-    let unmarked = ["GC", "HITACHI"];
+    let unmarked = ["GC"];
     let cases = [
         // Right after a numeric literal.
         "COMPUTE A = 1*2.",
@@ -711,17 +710,16 @@ fn a_floating_point_literal_with_a_decimal_comma_ends_at_a_separator() {
 ///   `1 +2`, `C+2`, `C +2`, `(C)+2`, `C+.5`, `1.5+2` and `MOVE B(C+1:2) TO B`, and takes `1+ 2`,
 ///   `C+C`, `C + +2`, `C - -2` and `ADD 1+2 TO A` (3) (measured 2026-12-23 with `-std=default`, `mf`,
 ///   `ibm`, `cobol85` and `acu`).
-/// - [Hitachi] not reported, as no page says what a separator is (see the test above).
+/// - [Hitachi] reported, by ISO/IEC 1989:2002 (see the test above).
 #[test]
 fn a_sign_with_digits_after_it_is_no_operator() {
     let data = "01 A PIC S9(4)V9.\n01 B PIC X(4).\n01 C PIC 9.";
     // A space before the sign, none after it.
     for statements in ["COMPUTE A = 1 +2.", "COMPUTE A = C +2.", "COMPUTE A = C -2.", "COMPUTE A = (C) +2.", "COMPUTE A = C +.5.", "MOVE B (C +1:2) TO B."] {
         let source = program(data, statements);
-        for dialect in DIALECTS.iter().map(|d| d.name).filter(|d| *d != "HITACHI") {
+        for dialect in DIALECTS.iter().map(|d| d.name) {
             assert!(complains(&source, dialect), "{dialect}: {statements}");
         }
-        assert!(!complains(&source, "HITACHI"), "HITACHI: {statements} {:?}", parse(&source, "HITACHI").warnings);
     }
     // No space before it either: GnuCOBOL, which takes an operator right after a literal, refuses these.
     for statements in ["COMPUTE A = 1+2.", "COMPUTE A = C+2.", "COMPUTE A = 1.5+2.", "COMPUTE A = (C)+2.", "COMPUTE A = C+.5.", "MOVE B (C+1:2) TO B."] {
@@ -761,7 +759,7 @@ fn a_sign_with_digits_after_it_is_no_operator() {
 #[test]
 fn a_closing_quote_ends_at_a_separator() {
     let data = "01 A PIC S9(4)V9.\n01 B PIC X(4).\n01 C PIC 9.";
-    let unmarked = ["GC", "HITACHI"];
+    let unmarked = ["GC"];
     let others = || DIALECTS.iter().map(|d| d.name).filter(|d| !unmarked.contains(d));
     for statements in ["DISPLAY 'A'\"B\".", "DISPLAY \"A\"'B'.", "IF 'A'>B CONTINUE END-IF."] {
         let source = program(data, statements);
@@ -791,17 +789,31 @@ fn a_closing_quote_ends_at_a_separator() {
             assert!(!complains(&source, dialect), "{dialect}: {statements} {:?}", parse(&source, dialect).warnings);
         }
     }
-    // A continued literal, in fixed format: its parts are one literal.
-    let continued = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n\
-                     \x20      WORKING-STORAGE SECTION.\n       01 B PIC X(80).\n       PROCEDURE DIVISION.\n       MAIN.\n\
-                     \x20          MOVE 'ABCDEFGHIJ\n\
-                     \x20     -    'EFGH' TO B.\n";
-    for dialect in DIALECTS.iter().map(|d| d.name) {
-        let strict = Some(Dialect::from_name(dialect).unwrap());
-        let config = ParserConfig { format: SourceFormat::FIXED, strict, ..Default::default() };
-        let r = CobolParser::new(config).unwrap().parse_string(continued);
-        assert!(r.valid && r.errors.is_empty() && r.warnings.is_empty(), "{dialect}: {:?} {:?}", r.errors, r.warnings);
-        assert!(!r.tree.as_ref().is_none_or(skipped_statement), "{dialect}: continued literal");
+    // Continued literals: their parts are one literal, as MOVE takes one sending item. The quote
+    // which starts the continuation line is skipped text, which `spaced` lets through.
+    // - Fixed format, a literal open at the end of its line (ISO 1989:1985 IV 7.2.2,
+    //   p. IV-42).
+    // - Fixed format, the closing quote in column 72: the continuation line starts with two
+    //   quotes ([IBM] Enterprise COBOL 6.4 Language Reference, Continuation lines, p. 58).
+    // - Free format, the floating continuation indicator 'ABC '- (ISO/IEC FCD 1989:2001 6.1.2 and 6.2.4, pp. 23 to 25).
+    let head = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n\
+                \x20      WORKING-STORAGE SECTION.\n       01 B PIC X(80).\n       PROCEDURE DIVISION.\n       MAIN.\n";
+    let column_72 = format!("           MOVE '{}'\n      -    ''EFGH' TO B.\n", "A".repeat(54));
+    assert_eq!(column_72.lines().next().unwrap().len(), 72);
+    let forms = [
+        (SourceFormat::FIXED, "           MOVE 'ABCDEFGHIJ\n      -    'EFGH' TO B.\n".to_string(), DIALECTS.iter().map(|d| d.name).collect::<Vec<_>>()),
+        (SourceFormat::FIXED, column_72, DIALECTS.iter().map(|d| d.name).collect()),
+        (SourceFormat::FREE, "MOVE 'ABC '-\n    'DEF' TO B.\n".to_string(), vec!["ISO", "GC"]),
+    ];
+    for (format, statements, dialects) in forms {
+        let source = format!("{head}{statements}");
+        for dialect in dialects {
+            let strict = Some(Dialect::from_name(dialect).unwrap());
+            let config = ParserConfig { format, strict, ..Default::default() };
+            let r = CobolParser::new(config).unwrap().parse_string(&source);
+            assert!(r.valid && r.errors.is_empty() && r.warnings.is_empty(), "{dialect}: {statements} {:?} {:?}", r.errors, r.warnings);
+            assert!(!r.tree.as_ref().is_none_or(skipped_statement), "{dialect}: {statements}");
+        }
     }
     // After a numeric literal with quotes: Micro Focus has H'...' (HRLHLHCLANU014F002).
     for (packed, spaced) in [
@@ -828,16 +840,16 @@ fn a_closing_quote_ends_at_a_separator() {
 ///   [RM] RM/COBOL 12 Language Reference Manual: & is no separator (p. 6, 7), Concatenation
 ///   Expressions (p. 27).
 /// - [GnuCOBOL] cobc 3.2 takes `MOVE 'A'&'B' TO B`, `DISPLAY 'A' &'B'` and `DISPLAY 'A'& 'B'`
-///   (measured 2026-12-23); [Hitachi] not reported (see `an_operator_or_a_quote_is_no_separator`).
+///   (measured 2026-12-23); [Hitachi] reported, by ISO/IEC 1989:2002 (see `an_operator_or_a_quote_is_no_separator`).
 #[test]
 fn a_concatenation_operator_has_spaces_around_it() {
     let data = "01 B PIC X(4).";
     for statements in ["MOVE 'A'&'B' TO B.", "MOVE 'A' &'B' TO B.", "MOVE 'A'& 'B' TO B."] {
         let source = program(data, statements);
-        for dialect in ["GC", "HITACHI"] {
+        for dialect in ["GC"] {
             assert!(!complains(&source, dialect), "{dialect}: {statements} {:?}", parse(&source, dialect).warnings);
         }
-        for dialect in ["MF", "FUJITSU", "RM", "ISO"] {
+        for dialect in ["MF", "FUJITSU", "RM", "HITACHI", "ISO"] {
             assert!(complains(&source, dialect), "{dialect}: {statements}");
         }
     }
@@ -2054,6 +2066,23 @@ fn micro_focus_window1_ans85_from_outside_bkuiuiwnsys004() {
     let ans85: Vec<_> = r.warnings.iter().filter(|w| w.text.contains("ANS85 must not be unset, explicitly or implicitly (BKUIUIWNSYS004)")).collect();
     assert_eq!(ans85.len(), 1, "{:?}", r.warnings.iter().map(|w| &w.text).collect::<Vec<_>>());
     assert_eq!(ans85[0].token.as_ref().map(|t| t.text().to_string()).as_deref(), Some("IDENTIFICATION"));
+}
+
+/// The checks of the syntax diagrams parse without the checks of the layout (free format, column 73, alone on a
+/// line, continued literals; BKUIUIWNSYS004): those of the directives and statements stay.
+#[test]
+fn micro_focus_window1_without_layout_checks_bkuiuiwnsys004() {
+    let strict = Dialect::from_name("MF").map(|d| d.without_layout_checks());
+    let config = ParserConfig { format: SourceFormat::FREE, strict, dialect: strict, ..Default::default() };
+    let source = "$SET PREPROCESS\"window1\" ENDP\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+                  01 S PIC X(10).\nPROCEDURE DIVISION.\nMAIN.\nDISPLAY S. CLOSE WINDOW S.\nREPLACE ==A== BY ==B==.\n";
+    let r = CobolParser::new(config).unwrap().parse_string(source);
+    assert!(r.valid, "{:?}", r.errors);
+    let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
+    assert_eq!(texts.len(), 1, "{texts:?}");
+    assert!(texts[0].contains("REPLACE must not be used (BKUIUIWNSYS004)"), "{texts:?}");
+    // With them, free format and CLOSE WINDOW after DISPLAY are reported too.
+    assert_eq!(window1_program("$SET PREPROCESS\"window1\" ENDP\n", "DISPLAY S. CLOSE WINDOW S.", SourceFormat::FREE).1.len(), 2);
 }
 
 /// "You should not use COPY REPLACING or REPLACE statements" and "the ANS85 Compiler directive is

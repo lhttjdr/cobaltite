@@ -105,6 +105,7 @@
 | `check.names.ambiguous` | 定義が複数ある名前 |
 | `check.names.all-of-item` | ALL のあとが記号文字でなくデータ項目 |
 | `check.names.type-as-item` | データ項目が要るところの型 |
+| `check.names.prexml` | PREXML-- で始まる名前。Micro Focus の XML プリプロセッサが自分用に予約している |
 | `check.qualification.method` | NetCOBOL の `::`。インライン メソッド呼び出し |
 | `check.qualification.level` | Micro Focus のそのレベルにまだない `::` の修飾 |
 | `check.qualification.flag` | FLAG と FLAGAS が拒否する `::` の修飾 |
@@ -130,6 +131,7 @@
 | `check.data.renames` | そのレコードにないものの RENAMES |
 | `check.data.varying` | 英数字でない PICTURE の Pro*COBOL の VARYING |
 | `check.data.xd` | XD の項目が持てない句 |
+| `check.data.xd-constant` | XD のレベル 78 をその XD の外で使う、または記述していない XD で使う |
 | `check.data.picture` | 誤った、または理解できない PICTURE 文字列 |
 | `check.data.currency-sign` | 通貨記号になれない CURRENCY SIGN |
 | `check.data.currency-symbol` | 通貨記号になれない記号 |
@@ -177,6 +179,7 @@
 | `check.calls.size` | パラメーターより短い引数 |
 | `check.calls.numbers` | 形式、小数部、バイト順がパラメーターと違う数の引数 |
 | `check.calls.literal` | コンパイラーがそのようには渡さない数字リテラルの引数 |
+| `check.files.xml-phrase` | Micro Focus の XML ファイルの READ や WRITE の AT END や INVALID KEY |
 | `check.cics.commarea-size` | DFHCOMMAREA と長さの違う COMMAREA |
 | `check.unsupported.feature` | Cobaltite が対応していない、または規則が示さないもの |
 | `run.program.not-executable` | ソースにある、実行できないもの |

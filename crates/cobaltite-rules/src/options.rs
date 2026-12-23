@@ -377,6 +377,9 @@ pub struct Settings {
     pub display_at: Option<(u8, u8)>,
     /// PREPROCESS(cobsql) of Micro Focus, which runs Pro*COBOL (qfm1742952511753); `None` without it.
     pub cobsql: Option<crate::cobsql::Cobsql>,
+    /// PREPROCESS(PREXML) of Micro Focus, the XML preprocessor (BKDIDIXMLOS002), until NOPREPROCESS: the restrictions
+    /// of HRLHLHXMLS16 hold for the program.
+    pub prexml: bool,
     /// INITIAL"1" of Micro Focus was given, its default (GUID-757FB533). The page makes it an error together
     /// with INIT-BY-TYPE, so each refuses the other.
     pub initial_given: bool,
@@ -993,6 +996,7 @@ impl Settings {
             declare_in_local_storage: false,
             display_at: None,
             cobsql: None,
+            prexml: false,
             initial_given: false,
             literal_value_size: None,
         }
@@ -1129,6 +1133,10 @@ impl Settings {
         let mut rest = all.iter();
         while let Some(s) = rest.next() {
             let at = all.len() - rest.len() - 1;
+            // NOPREPROCESS ends the preprocessors (HRCDRHCDIR56); its effect otherwise is that of the default.
+            if is_micro_focus && matches!(s.name.as_str(), "NOPREPROCESS" | "NOP") {
+                self.prexml = false;
+            }
             if is_micro_focus && s.apostrophe {
                 out.push(refused(&format!("the option {}", s.text), APOSTROPHES));
             } else if is_micro_focus && matches!(s.name.as_str(), "CONSTANT" | "DEFINE") && matches!(line, Line::Set(_)) {
@@ -1149,6 +1157,9 @@ impl Settings {
                 }
             } else if family == Family::MicroFocus && matches!(s.name.as_str(), "PREPROCESS" | "P") {
                 // The directives up to ENDP are for the preprocessor (HRCDRHCDIR56).
+                if s.argument().is_some_and(|a| a.eq_ignore_ascii_case("PREXML")) {
+                    self.prexml = true;
+                }
                 let mut given = Vec::new();
                 for p in rest.by_ref() {
                     if p.name == "ENDP" {

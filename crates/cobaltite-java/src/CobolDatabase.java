@@ -167,8 +167,9 @@ final class CobolDatabase {
     }
 
     /**
-     * `Returning`: what RETURNING ... INTO gets: "Number", "Text", or a locator of a LOB by its type ("Blob", "Clob", "Nclob" or
-     * "Bfile"), with the handle of the locator which gets the LOB of the row.
+     * `Returning`: what RETURNING ... INTO gets: "Number", "Text", "National" (a PIC N host variable, in the national character set:
+     * Pro*COBOL Developer's Guide 26, 14.8.5), or a locator of a LOB by its type ("Blob", "Clob", "Nclob" or "Bfile"), with the
+     * handle of the locator which gets the LOB of the row.
      */
     record Returning(String kind, long handle) {
         Returning(String kind) {
@@ -181,6 +182,10 @@ final class CobolDatabase {
 
         boolean isText() {
             return kind.equals("Text");
+        }
+
+        boolean isNational() {
+            return kind.equals("National");
         }
     }
 
@@ -295,8 +300,11 @@ final class CobolDatabase {
 
         Returned returning(String text, List<Bind> binds, List<Returning> into) throws Failed;
 
-        /** `Database::open`: `locators` for each column of the query, whether it goes into a locator of a LOB. */
-        void open(String cursor, String text, List<Bind> binds, boolean scrollable, List<Boolean> locators) throws Failed;
+        /**
+         * `Database::open`: `locators` for each column of the query, whether it goes into a locator of a LOB; `nationals`, whether it
+         * goes into a PIC N host variable, which gets it in the national character set (Pro*COBOL Developer's Guide 26, 14.8.5).
+         */
+        void open(String cursor, String text, List<Bind> binds, boolean scrollable, List<Boolean> locators, List<Boolean> nationals) throws Failed;
 
         List<Described> describe(String text) throws Failed;
 
@@ -770,8 +778,11 @@ final class CobolDatabase {
     /** The characters of a text bind variable, as `TEXT_BIND` of oracle.rs. */
     static final int TEXT_BIND = 8191;
 
-    /** An open cursor: its statement and rows, and the connection where it was opened. */
-    private record Open(String connection, Statement statement, ResultSet rows) {
+    /**
+     * An open cursor: its statement and rows, and the connection where it was opened; `nationals`, the columns which it gets in the
+     * national character set (`forRows`).
+     */
+    private record Open(String connection, Statement statement, ResultSet rows, List<Boolean> nationals) {
     }
 
     /** `Oracle` of oracle.rs, by JDBC. */
@@ -1017,8 +1028,10 @@ final class CobolDatabase {
             }
             charsets.put(current, charset);
             // A database of the character set of NLS_LANG keeps the bytes of the texts as they are (GUID-372A5104), and the driver
-            // sends those of an oracle.sql.CHAR in the set of the database as they are (measured, docs/evidence.md#jdbc-bytes).
-            if (clientSet != null && charset != null && clientSet.equalsIgnoreCase(charset)) {
+            // sends those of an oracle.sql.CHAR in the set of the database as they are, and gives those of a column by getBytes, but
+            // only where it is measured to do so (`DRIVER_KEEPS`, docs/evidence.md#jdbc-bytes). At another database of that set,
+            // such as one in JA16SJIS, the texts go and come as characters, and CobolSql refuses those whose bytes would change.
+            if (clientSet != null && charset != null && clientSet.equalsIgnoreCase(charset) && DRIVER_KEEPS.contains(CobolSql.asciiUpper(charset))) {
                 try (PreparedStatement s = c.prepareStatement("SELECT NLS_CHARSET_ID(?) FROM DUAL")) {
                     s.setString(1, charset);
                     try (ResultSet r = s.executeQuery()) {
@@ -1036,7 +1049,8 @@ final class CobolDatabase {
                     throw failed(e);
                 }
             } else {
-                // Another set: the texts go as characters, which the database converts.
+                // Another set: the texts go as characters, which the database converts; or the set of NLS_LANG, whose bytes the
+                // driver converts through their characters (`DRIVER_KEEPS`).
                 synchronized (BYTES_KEPT) {
                     BYTES_KEPT.put(c, -1);
                 }
@@ -1225,7 +1239,7 @@ final class CobolDatabase {
                 // None after a block of PL/SQL or a CALL, as OCI_ATTR_ROWID measured with Oracle Database Free 23.
                 rowid = null;
                 for (CobolDescription.Pair<String, ResultSet> o : opened) {
-                    Open was = cursors.put(o.first, new Open(current, statement, o.second));
+                    Open was = cursors.put(o.first, new Open(current, statement, o.second, List.of()));
                     if (was != null && was.statement != statement) {
                         quietly(was);
                     }
@@ -1299,6 +1313,12 @@ final class CobolDatabase {
                         oracle(statement, "registerReturnParameter", new Class<?>[] {int.class, int.class}, binds.size() + j + 1, Types.NUMERIC);
                     } else if (r.isText()) {
                         oracle(statement, "registerReturnParameter", new Class<?>[] {int.class, int.class, int.class}, binds.size() + j + 1, Types.VARCHAR, 32767);
+                    } else if (r.isNational()) {
+                        // In the national character set, as a PIC N host variable has it (14.8.5), as `oracle::returning` takes an
+                        // NVARCHAR2: a VARCHAR of the national form of use (the driver refuses NVARCHAR here with ORA-17068, measured
+                        // with ojdbc11 23.26.4).
+                        oracle(statement, "setFormOfUse", new Class<?>[] {int.class, short.class}, binds.size() + j + 1, (short) 2);
+                        oracle(statement, "registerReturnParameter", new Class<?>[] {int.class, int.class, int.class}, binds.size() + j + 1, Types.VARCHAR, 32767);
                     } else {
                         // A locator of a LOB: the LOB of each row, which the database keeps for its handle (Pro*COBOL
                         // Programmer's Guide 10.2, 13-5, 13-8).
@@ -1323,6 +1343,9 @@ final class CobolDatabase {
                             } else if (r.isText()) {
                                 row.add(returned.getString(j + 1));
                                 rowChars.add(kept ? returned.getBytes(j + 1) : null);
+                            } else if (r.isNational()) {
+                                row.add(returned.getNString(j + 1));
+                                rowChars.add(null);
                             } else {
                                 rowChars.add(null);
                                 Object lob = lobOf(returned, j + 1, r.kind());
@@ -1349,17 +1372,17 @@ final class CobolDatabase {
         }
 
         @Override
-        public void open(String cursor, String text, List<Bind> binds, boolean scrollable, List<Boolean> locators) throws Failed {
+        public void open(String cursor, String text, List<Bind> binds, boolean scrollable, List<Boolean> locators, List<Boolean> nationals) throws Failed {
             Connection c = connection();
             PreparedStatement statement = null;
             try {
                 statement = scrollable ? c.prepareStatement(text, ResultSet.TYPE_SCROLL_INSENSITIVE, ResultSet.CONCUR_READ_ONLY) : c.prepareStatement(text);
-                forRows(statement);
+                forRows(statement, nationals);
                 for (int i = 0; i < binds.size(); i++) {
                     bind(statement, i + 1, binds.get(i), heldLobs);
                 }
                 ResultSet rows = statement.executeQuery();
-                Open was = cursors.put(cursor, new Open(current, statement, rows));
+                Open was = cursors.put(cursor, new Open(current, statement, rows, List.copyOf(nationals)));
                 if (was != null) {
                     quietly(was);
                 }
@@ -1436,7 +1459,8 @@ final class CobolDatabase {
 
         @Override
         public Scrolled scroll(String cursor, Scroll to, List<LocatorSlot> into) throws Failed {
-            ResultSet rows = cursor(cursor).rows;
+            Open open = cursor(cursor);
+            ResultSet rows = open.rows;
             String at = current;
             try {
                 boolean on = switch (to.to()) {
@@ -1454,7 +1478,7 @@ final class CobolDatabase {
                     return null;
                 }
                 List<LobKeep> kept = new ArrayList<>();
-                Scrolled got = new Scrolled(row(rows, into, kept, 0), rows.getRow());
+                Scrolled got = new Scrolled(row(rows, into, open.nationals, kept, 0), rows.getRow());
                 keepLobs(at, kept);
                 return got;
             } catch (SQLException e) {
@@ -1471,13 +1495,14 @@ final class CobolDatabase {
 
         @Override
         public List<List<CobolDescription.Cell>> fetch(String cursor, int n, List<LocatorSlot> into) throws Failed {
-            ResultSet rows = cursor(cursor).rows;
+            Open open = cursor(cursor);
+            ResultSet rows = open.rows;
             String at = current;
             List<List<CobolDescription.Cell>> out = new ArrayList<>();
             List<LobKeep> kept = new ArrayList<>();
             try {
                 while (out.size() < n && rows.next()) {
-                    out.add(row(rows, into, kept, out.size()));
+                    out.add(row(rows, into, open.nationals, kept, out.size()));
                 }
             } catch (SQLException e) {
                 throw failed(e);
@@ -1491,7 +1516,7 @@ final class CobolDatabase {
             Connection c = connection();
             String at = current;
             try (PreparedStatement statement = c.prepareStatement(text)) {
-                forRows(statement);
+                forRows(statement, List.of());
                 for (int i = 0; i < binds.size(); i++) {
                     bind(statement, i + 1, binds.get(i), heldLobs);
                 }
@@ -1504,7 +1529,7 @@ final class CobolDatabase {
                         for (int i = 1; i <= into.size(); i++) {
                             LocatorSlot slot = into.get(i - 1);
                             if (slot == null) {
-                                cells.add(cell(rows, m, i));
+                                cells.add(cell(rows, m, i, false));
                             } else {
                                 Object lob = lobOf(rows, i, slot.kind());
                                 cells.add(lob == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.text("")));
@@ -2111,13 +2136,20 @@ final class CobolDatabase {
      * which getMetaData describes before it is executed. The driver does not take it for TIMESTAMP and INTERVAL, which it formats
      * itself, nor for BLOB: `row` refuses those.
      */
-    private static void forRows(PreparedStatement statement) throws SQLException, Failed {
+    private static void forRows(PreparedStatement statement, List<Boolean> nationals) throws SQLException, Failed {
         statement.setFetchSize(1);
         ResultSetMetaData m = statement.getMetaData();
         int n = m == null ? 0 : m.getColumnCount();
         for (int i = 1; i <= n; i++) {
             String type = m.getColumnTypeName(i);
-            if (type.equals("DATE") || type.equals("RAW")) {
+            boolean national = i - 1 < nationals.size() && Boolean.TRUE.equals(nationals.get(i - 1));
+            if (national && (CHAR_DATA_DEFINED.contains(type) || type.equals("DATE") || type.equals("RAW") || type.equals("BINARY_FLOAT") || type.equals("BINARY_DOUBLE"))) {
+                // Into PIC N: in the national character set, as `oracle::national_define` (Pro*COBOL Developer's Guide 26, 14.8.5). The
+                // size is in characters, those of a text bind (`TEXT_BIND`): getPrecision gives the characters of a column of CHAR
+                // semantics, which a character beyond U+FFFF takes two of in UTF-16, so it would cut it where oracle.rs, which takes
+                // the size in bytes, does not.
+                oracle(statement, "defineColumnType", new Class<?>[] {int.class, int.class, int.class, short.class}, i, Types.NVARCHAR, type.equals("VARCHAR2") || type.equals("CHAR") ? TEXT_BIND : 4000, (short) 2);
+            } else if (type.equals("DATE") || type.equals("RAW")) {
                 oracle(statement, "defineColumnType", new Class<?>[] {int.class, int.class, int.class}, i, Types.VARCHAR, 4000);
             } else if (type.equals("LONG RAW")) {
                 oracle(statement, "defineColumnType", new Class<?>[] {int.class, int.class}, i, Types.LONGVARCHAR);
@@ -2130,7 +2162,7 @@ final class CobolDatabase {
      * the row (an empty text, or NULL), which go to `kept` with the handle of the locator of that row, for the caller to keep;
      * a row beyond the handles keeps none (a locator has one handle, as Java refuses host tables of locators).
      */
-    private static List<CobolDescription.Cell> row(ResultSet rows, List<LocatorSlot> into, List<LobKeep> kept, int r) throws SQLException, Failed {
+    private static List<CobolDescription.Cell> row(ResultSet rows, List<LocatorSlot> into, List<Boolean> nationals, List<LobKeep> kept, int r) throws SQLException, Failed {
         ResultSetMetaData m = rows.getMetaData();
         List<CobolDescription.Cell> out = new ArrayList<>();
         for (int i = 1; i <= m.getColumnCount(); i++) {
@@ -2142,11 +2174,27 @@ final class CobolDatabase {
                 }
                 out.add(lob == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.text("")));
             } else {
-                out.add(cell(rows, m, i));
+                boolean national = i - 1 < nationals.size() && Boolean.TRUE.equals(nationals.get(i - 1));
+                String type = m.getColumnTypeName(i);
+                // A LONG RAW too, which oracle.rs defines as a LONG for characters.
+                if (national && (type.equals("CLOB") || type.equals("LONG") || type.equals("LONG RAW"))) {
+                    throw Failed.refused(nationalRefused(i));
+                }
+                out.add(cell(rows, m, i, national));
             }
         }
         return out;
     }
+
+    /** `national_refused` of database.rs: why a LONG, LONG RAW or CLOB column `n` is refused for a PIC N host variable (14.8.5). */
+    static String nationalRefused(int n) {
+        return "not supported with a database yet: the column " + n + ", a LONG, a LONG RAW or a CLOB, into a PIC N host variable, which Pro*COBOL gets in the"
+                + " national character set (CHARSET_PICN=NCHAR_CHARSET, Pro*COBOL Developer's Guide 26, 14.8.5), while it comes in the character"
+                + " set of NLS_LANG here; TO_NCHAR makes it national";
+    }
+
+    /** The types of CHAR data which a column into PIC N is defined as an NVARCHAR2 for, as `oracle::national_define`. */
+    private static final java.util.Set<String> CHAR_DATA_DEFINED = java.util.Set.of("CHAR", "VARCHAR2");
 
     /**
      * The types of columns whose texts the database keeps in its own character set: CHAR, VARCHAR2 and LONG (SQL Language Reference
@@ -2180,8 +2228,8 @@ final class CobolDatabase {
         return set >= 0 ? statement.getBytes(at) : null;
     }
 
-    /** `cell`: a value of a column of a row. */
-    private static CobolDescription.Cell cell(ResultSet rows, ResultSetMetaData m, int i) throws SQLException, Failed {
+    /** `cell`: a value of a column of a row; `national` for one which `forRows` defined in the national character set. */
+    private static CobolDescription.Cell cell(ResultSet rows, ResultSetMetaData m, int i, boolean national) throws SQLException, Failed {
         {
             String type = m.getColumnTypeName(i);
             CobolDescription.Cell cell;
@@ -2196,6 +2244,11 @@ final class CobolDatabase {
                 // Oracle has no conversion of a BLOB to characters (SQL Language Reference 23, Table 2-9) and refuses it with
                 // ORA-00932; the JDBC driver refuses it itself, with its own ORA-17004.
                 throw Failed.refused("not supported in Java: the column " + i + " of the type BLOB into characters, which Oracle refuses with ORA-00932 (SQL Language Reference 23, Table 2-9) and the JDBC driver with its own error");
+            }
+            if (national && (CHAR_DATA_DEFINED.contains(type) || type.equals("DATE") || type.equals("RAW") || type.equals("BINARY_FLOAT") || type.equals("BINARY_DOUBLE"))) {
+                // Characters in the national character set (`forRows`), as ODPI-C gives an NVARCHAR2.
+                String t = rows.getNString(i);
+                return t == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.text(t));
             }
             switch (type) {
                 case "NUMBER", "FLOAT", "BINARY_FLOAT", "BINARY_DOUBLE" -> {
@@ -2236,8 +2289,15 @@ final class CobolDatabase {
                         cell = t == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.charDataText(t));
                     } else {
                         // Texts, and what is defined as a text (`forRows`): the database converts it as for a character host variable.
+                        // Where the database holds characters, not bytes of NLS_LANG (a CLOB here, NCHAR, NVARCHAR2, NCLOB, and the
+                        // texts which Oracle makes of a DATE or RAW), Oracle gives the one code of each in the set of NLS_LANG, which
+                        // the runtime gives too (`Value.held`); CHAR, VARCHAR2 and LONG hold the bytes, which are not known here.
                         String t = rows.getString(i);
-                        cell = t == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.text(t));
+                        // CHAR data, also of a CLOB, comes through OCI in the set of NLS_LANG (`Value.inNlsLang`), which a PIC N
+                        // host variable takes only where that set lacks no character of the database (`national_received`).
+                        cell = t == null ? CobolDescription.Cell.NULL
+                                : CobolDescription.Cell.value(CHAR_DATA.contains(type) ? CobolDescription.Value.text(t).inNlsLang()
+                                        : type.equals("CLOB") ? CobolDescription.Value.heldText(t).inNlsLang() : CobolDescription.Value.heldText(t));
                     }
                 }
             }
@@ -2397,7 +2457,16 @@ final class CobolDatabase {
      */
     private static final Map<Connection, Integer> BYTES_KEPT = new java.util.WeakHashMap<>();
 
-    /** The Oracle ID of the character set of the database of `c`, if it is that of NLS_LANG; -1 for another set; null for a connection not made by `connect`. */
+    /**
+     * The character sets of a database at which the Oracle JDBC driver is measured to keep the bytes of CHAR data: AL32UTF8
+     * (`jdbc_keeps_the_bytes_of_the_set_of_the_database` of cobaltite-cli tests/oracle.rs). Not JA16SJIS, where `setCHAR` stores
+     * X'8790' as X'81E0' and getBytes gives UTF-8 (`jdbc_converts_the_bytes_in_ja16sjis_guid_cfa6bcb6` of tests/oracle_sjis.rs),
+     * as the JDBC Developer's Guide 19 says that oracle.sql.CHAR "does not prevent conversions" (4.4.3, GUID-CFA6BCB6); no other set is
+     * measured, so the driver is taken to convert there too.
+     */
+    static final java.util.Set<String> DRIVER_KEEPS = java.util.Set.of("AL32UTF8");
+
+    /** The Oracle ID of the character set of the database of `c`, if it is that of NLS_LANG and the driver keeps its bytes (`DRIVER_KEEPS`); -1 for another set or one whose bytes the driver converts; null for a connection not made by `connect`. */
     private static Integer bytesKept(Connection c) throws SQLException {
         synchronized (BYTES_KEPT) {
             Integer set = BYTES_KEPT.get(c);
@@ -2428,25 +2497,12 @@ final class CobolDatabase {
             cls.getMethod("setCHAR", int.class, chars).invoke(statement.unwrap(cls), i, value);
         } catch (InvocationTargetException e) {
             if (e.getCause() instanceof SQLException s) {
-                if (s.getErrorCode() == ORA_17056) {
-                    throw Failed.refused(withoutOrai18n(s));
-                }
                 throw s;
             }
             throw Failed.refused("the Oracle JDBC driver failed: " + e.getCause());
         } catch (ReflectiveOperationException e) {
             throw Failed.refused("not supported: this Oracle JDBC driver has no oracle.sql.CHAR with setCHAR (" + e.getMessage() + ")");
         }
-    }
-
-    /** ORA-17056 of the driver: "Non-supported character set (add orai18n.jar in the classpath)". */
-    static final int ORA_17056 = 17056;
-
-    /** Why a CHAR in the set of the database cannot be bound: the driver has that set only with orai18n.jar (ORA-17056). */
-    static String withoutOrai18n(SQLException e) {
-        return "not supported: the bytes of a host variable go to this database of the character set of NLS_LANG as an oracle.sql.CHAR of "
-                + "that set, which the Oracle JDBC driver has only with orai18n.jar on the class path (JDBC Developer's Guide 19, "
-                + "\"Globalization Support\", GUID-CE02B998): " + e.getMessage().lines().findFirst().orElse("");
     }
 
     /** The LOB of a column of a row, by the kind of its locator; null for NULL. */
@@ -2757,10 +2813,15 @@ final class CobolDatabase {
         }
 
         @Override
-        public void open(String cursor, String text, List<Bind> binds, boolean scrollable, List<Boolean> locators) throws Failed {
+        public void open(String cursor, String text, List<Bind> binds, boolean scrollable, List<Boolean> locators, List<Boolean> nationals) throws Failed {
             List<Object> which = new ArrayList<>(locators);
-            log("open", cursor, text(text), binds(binds), scrollable, which);
-            inner.open(cursor, text, binds, scrollable, locators);
+            // The columns into PIC N, only where there are some, as Rust's Logged.
+            if (nationals.contains(Boolean.TRUE)) {
+                log("open", cursor, text(text), binds(binds), scrollable, which, new ArrayList<Object>(nationals));
+            } else {
+                log("open", cursor, text(text), binds(binds), scrollable, which);
+            }
+            inner.open(cursor, text, binds, scrollable, locators, nationals);
         }
 
         @Override
