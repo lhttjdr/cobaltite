@@ -405,8 +405,8 @@ page tells whether the runner looks in other programs`。すべてのテスト�
 インタープリターと Java 実行時のテストが断片から `format!` で組み立てるプログラムに `analyze` を実行したところ、クラッシュもエラーも標準エラーへの出力もなかった。クラスの中の複数のプログラムが 1 つの id になることが分かり、修正した。
 
 - 実行したもの：`cobaltite-interp` と `cobaltite-java` の 44 のテスト プログラムにある異なるプログラム 8,920 本を、テスト、形式、方言（パーサーが使った方言、なければ `mf`、`gc`、`ibm` のそれぞれ）ごとに 170 のプロジェクトにまとめ、オーバーフローを検査するデバッグ ビルドで 26,424 単位を解析した。
-- 修正：クラスのファクトリ、オブジェクト、`CLASS-OBJECT` は名前が空で、リテラルで名付けたメソッド（`METHOD-ID. "started".`）も同じだったため、文やデータごと `program:ACCOUNT/` か `program:ACCOUNT//` になっていた。オーバーロードしたメソッドも 1 つの頂点だった。今は `ACCOUNT/CLASS-OBJECT/STARTED` と `SHOW~2` である（[ID](graph-export.md#id)、形式 13）。`apps/cobaltite-cli/tests/analyze_sources.rs` で固定している。
-- その後修正（T0338）：プロジェクトの 2 つのファイルにある PROGRAM-ID が同じ 2 本のプログラムは同じ id だった。今は名前の後に単位が付く（`T@src/t.cbl`、[ID](graph-export.md#id)）。
+- 修正：クラスのファクトリ、オブジェクト、`CLASS-OBJECT` は名前が空で、リテラルで名付けたメソッド（`METHOD-ID. "started".`）も同じだったため、文やデータごと `program:ACCOUNT/` か `program:ACCOUNT//` になっていた。オーバーロードしたメソッドも 1 つの頂点だった。今は `ACCOUNT/CLASS-OBJECT/started()` と `SHOWS/OBJECT/show(V:S9(9):BINARY)` で、メソッドの名前にはシグネチャが入る（[プログラムの名前](graph-export.md#プログラムの名前)、形式 13）。`run` のカバレッジ ファイルも今は同じ ID を使う。`apps/cobaltite-cli/tests/analyze_sources.rs` で固定している。
+- その後修正（T0338）：プロジェクトの 2 つのファイルにある PROGRAM-ID が同じ 2 本のプログラムは同じ id だった。今は名前の後に単位が付く（`T@src/t.cbl`、[プログラムの名前](graph-export.md#プログラムの名前)）。
 - `CLASS-OBJECT` を持つ Micro Focus のクラスは、`gc` と `ibm` のプロジェクトではプログラムがない。その構文にないためで、方言によるものであり欠陥ではない。
 
 リポジトリのルートから繰り返すには：
@@ -417,7 +417,7 @@ tools/analyze-test-sources.sh [<folder>]
 
 - 両 crate のテストを `COBALTITE_DUMP_SOURCES=<folder>/dump` で実行する。この変数があると、パーサーはファイルから来ないテキストをすべて `<test>/<format>[-<dialect>]/<hash>.cbl` に書く。
 - 次にフォルダーごと、方言ごとにプロジェクトを作って `analyze` を実行する。失敗した実行はプログラムごとにやり直す。
-- `<folder>/report.txt` には、失敗または panic した実行、manifest のエラー、標準エラーへの出力、1 つの単位に 2 回ある頂点 id が並ぶ。1 つでもあればスクリプトは 1 で終わる。
+- `<folder>/report.txt` には、失敗または panic した実行（プロジェクトが失敗したときは、各プログラムが単独では通っても載せる）、manifest のエラー、標準エラーへのあらゆる出力、1 つの単位に 2 回ある頂点 id、名前が空のプログラム id が並ぶ。1 つでもあればスクリプトは 1 で終わる。
 - `<folder>` の既定は `$CARGO_TARGET_DIR/test-sources`。プログラムはコミットしない。
 
 ## 再実行

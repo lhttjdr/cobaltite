@@ -137,7 +137,7 @@ nested program) from `section:A/B`. Names are written in upper case, as COBOL co
 
 | Kind | Name | Example |
 |---|---|---|
-| `program` | the PROGRAM-ID; a nested program is `OUTER/INNER`; in a class the factory, the object and the class object (`CLASS-OBJECT` of Micro Focus) are `CLASS/FACTORY`, `CLASS/OBJECT` and `CLASS/CLASS-OBJECT`, and a method is under them, with a name written as a literal (`METHOD-ID. "started".`) without its quotes; a second and later program of one name in the same program (overloaded methods) is `NAME~n`, the n-th of that name, from 2 | `program:PAYROLL`, `program:ACCOUNT/OBJECT/STARTED`, `program:SHOWS/OBJECT/SHOW~2` |
+| `program` | the PROGRAM-ID; a nested program is `OUTER/INNER`; classes, methods and repeated names in [Names of programs](#names-of-programs) | `program:PAYROLL`, `program:SHOWS/OBJECT/show(V:S9(9):BINARY)` |
 | `section` | `PROG/SECTION` | `section:PAYROLL/MAIN-SECTION` |
 | `paragraph` | `PROG/SECTION/PARA`; a paragraph in no section has an empty section, `PROG//PARA` | `paragraph:PAYROLL//MAIN` |
 | `statement` | `<paragraph name>#<n>`, the n-th statement of the paragraph, from 1, nested statements counted in the order of the text | `statement:PAYROLL//MAIN#3` |
@@ -161,15 +161,43 @@ Statements:
 - The statement id does not change when another paragraph changes. A change inside a paragraph moves
   the ids of the statements after it in that paragraph only.
 
+An edge id is `<from id> <LABEL> <to id>`. Where two edges of one label join the same vertices, the
+case of the edge is added after the label: `block:P//A#1 FLOWS_TO[false] block:P//B#1`.
+
+### Names of programs
+
+The name of a program in its ids is its PROGRAM-ID, CLASS-ID and so on, in upper case, after the
+names of the programs which contain it. Programs without such a name, or with the same one, are named
+as follows. Coverage of `run` uses the same names ([coverage.md](coverage.md#the-file)).
+
+- The factory, the object and the class object (`CLASS-OBJECT` of Micro Focus, 17.4 of lrooxt in
+  Object COBOL 4.1) of a class are `FACTORY`, `OBJECT` and `CLASS-OBJECT`; an indexer of Micro Focus
+  is `INDEXER`. A program which nothing names is named by its kind (`PROGRAM`, `METHOD`, `PROPERTY`,
+  `ITERATOR`), so no id ends with `/`.
+- A method is its name and its signature: the types of its USING parameters, each
+  `[V:|O:]<picture>[:<usage>][[n]]` (BY VALUE, BY OUTPUT; a group is `G<bytes>`), as
+  `show(V:S9(9):BINARY,V:X)`. RETURNING is no part of it, as in the signature of Enterprise COBOL
+  (6.4 Language Reference, "Method signature", p. 111, and "Method overloading", p. 112). So adding,
+  removing or moving an overload changes no other id.
+- A method name written as a literal keeps its case. Enterprise COBOL processes it "in a
+  case-sensitive manner" (p. 111); Micro Focus folds invoked names to lower case only with
+  OOCTRL(+F), for Java (HRLHLHOOXT01).
+- `%`, `/`, `~` and `,` in a name are written `%25`, `%2F`, `%7E` and `%2C`.
+- In one source file, a second program with the same name in the same program, or at the top, is
+  `NAME~n`, the n-th of that name, from 2. This happens only with two top-level programs with one
+  PROGRAM-ID, or two methods with one signature, which Enterprise COBOL does not accept (p. 112).
+- In two files of a project, two programs with one PROGRAM-ID get `@<unit>`, as follows.
+
 Two programs of one id in different files of a project are told apart by their unit, the path of
 the file: `program:PAYROLL@src/old/payroll.cbl`. A program that no other file has keeps its id.
 
 - Which: the programs in no other program whose id another file of the project has too. All of them
   get `@<unit>`; none keeps the plain id, so no id depends on which file was there first.
 - Where: after the name of the outermost program, in every id under it: `paragraph:PAYROLL@src/old/payroll.cbl//MAIN`,
-  `data:PAYROLL@src/old/payroll.cbl/EMP-REC`, `program:PAYROLL@src/old/payroll.cbl/INNER`. Each
+  `data:PAYROLL@src/old/payroll.cbl/EMP-REC`, `program:PAYROLL@src/old/payroll.cbl/INNER`, a method
+  with its signature `program:SHOWS@src/shows.cbl/OBJECT/show(V:X)`. Each
   vertex has the unit in `unit`, so taking out `@` and the unit gives the id without it.
-- With `~n`: two programs of one name in one file are `NAME` and `NAME~2` (see the table), and
+- With `~n`: two programs of one name in one file are `NAME` and `NAME~2` (above), and
   `@<unit>` is added for other files only. With two programs `T` in `src/t.cbl` and one in
   `src/t2.cbl` the ids are `T@src/t.cbl`, `T~2` and `T@src/t2.cbl`: `~n` counts within a file,
   `@<unit>` tells files apart.
@@ -182,9 +210,6 @@ the file: `program:PAYROLL@src/old/payroll.cbl`. A program that no other file ha
 - `analyze --program NAME` of such a name is refused, naming the units; `--program NAME@<unit>`
   takes one ([Drill down](#drill-down-to-one-program)).
 - `run --coverage --project <dir>` writes the same ids ([coverage.md](coverage.md#the-file)).
-
-An edge id is `<from id> <LABEL> <to id>`. Where two edges of one label join the same vertices, the
-case of the edge is added after the label: `block:P//A#1 FLOWS_TO[false] block:P//B#1`.
 
 ## Positions
 
@@ -411,7 +436,7 @@ program (see [Units](#units-keys-and-the-manifest)).
   - a program called that no unit has is a `Program` with `found: false`; the CALLS edge is left
     out and the statement has `unknown`: `not-found`;
   - a name which more than one program enters (two programs of one PROGRAM-ID in the files of the
-    project, [Ids](#ids), or an ENTRY name of more than one) gets a CALLS edge to each, with
+    project, [Names of programs](#names-of-programs), or an ENTRY name of more than one) gets a CALLS edge to each, with
     `ambiguous: true`, and PASSES to the USING of each: which one the run unit loads depends on how
     it is built and loaded, which the source does not tell.
 - **Files:**
@@ -542,7 +567,7 @@ The key of a unit is the SHA-256 of all of these:
 - the version of cobaltite and the hash of its executable;
 - the version of the format;
 - the names of its programs whose ids have `@<unit>` because another unit has a program of that id
-  ([Ids](#ids)); a unit without them has the key it had before.
+  ([Names of programs](#names-of-programs)); a unit without them has the key it had before.
 
 This is the key of the export index cache (`apps/cobaltite-cli/src/index_cache.rs`), with the format
 version. An upper layer first computes the key of each unit from the `read` inputs kept in the base
@@ -694,7 +719,7 @@ they replace those of the base.
 With `--whole-callers`, each unit with a link that changed is also written as changed, whole, so the
 tool can replace programs and nothing finer.
 
-The ids of a unit can change when another file is added or removed ([Ids](#ids)). Such a unit is
+The ids of a unit can change when another file is added or removed ([Names of programs](#names-of-programs)). Such a unit is
 parsed again and is `changed`, as an edited one is, so the lists of `changes.json` stay right:
 
 - adding `src/b2.cbl` with a second `PROGRAM-ID. B` makes `src/b2.cbl` added and `src/b.cbl` changed:
@@ -776,7 +801,7 @@ now opens one program. `<name>` is its PROGRAM-ID, in any case; a nested program
 Only files which hold `PROGRAM-ID` and the name are parsed, so a drill parses one unit; a name which
 no unit has, or which more than one unit has, is an error, as is `--program` with `--base` or with
 `--level control|summary`. The error for a name in more than one unit names the units; `--program
-NAME@<unit>` takes the program of that unit, with the ids of [Ids](#ids). The `@<unit>` of the other
+NAME@<unit>` takes the program of that unit, with the ids of [Names of programs](#names-of-programs). The `@<unit>` of the other
 programs of the unit is decided among the files parsed, those which hold `PROGRAM-ID` and the name.
 
 On `proj100` (100 programs, [Compression and speed](#compression-and-speed)):

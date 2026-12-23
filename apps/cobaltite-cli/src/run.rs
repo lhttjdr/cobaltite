@@ -31,11 +31,10 @@ pub struct Lowered {
     pub(crate) sources: Vec<PathBuf>,
     /// The text of the source of each, after COPY and REPLACE, for coverage.
     pub(crate) texts: Vec<String>,
+    /// The name of each in the ids of the graph export and of coverage ([`cobaltite_graph::program_ids`]).
+    pub(crate) ids: Vec<String>,
     /// Those of each file, with the same programs in the same order.
     pub models: Vec<(PathBuf, Model)>,
-    /// The programs of the project whose ids have `@<unit>`, for the ids of coverage; empty without
-    /// a project or coverage.
-    pub(crate) shared_ids: crate::coverage::SharedIds,
 }
 
 impl Lowered {
@@ -245,7 +244,16 @@ pub fn lowered_into(o: &Options, sink: &mut Sink) -> Result<Lowered, ExitCode> {
 pub fn lowered_with(o: &Options, coverage: bool, sink: &mut Sink) -> Result<Lowered, ExitCode> {
     let mut reader = Reader::new(o, CodeTarget::Native)?;
     let files = inputs(o, 0)?;
-    let (mut lowered, mut sources, mut models, mut trees, mut texts) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    // Coverage has the ids of `analyze`, `@<unit>` included (docs/graph-export.md, "Names of
+    // programs"), which only the whole project tells.
+    let shared_ids = match (&o.project, coverage) {
+        (Some(folder), true) => crate::coverage::SharedIds::of_project(folder).map_err(|e| {
+            complain(&format!("{}: {e}", folder.display()));
+            ExitCode::from(2)
+        })?,
+        _ => crate::coverage::SharedIds::default(),
+    };
+    let (mut lowered, mut sources, mut models, mut trees, mut texts, mut ids) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let mut code = 0;
     for file in &files {
         let Some(Source { tree, rules, utf8, encoding, hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, source_bytes, .. }) = reader.read(file, sink)? else {
@@ -265,6 +273,11 @@ pub fn lowered_with(o: &Options, coverage: bool, sink: &mut Sink) -> Result<Lowe
                 sources.extend(programs.iter().map(|_| file.clone()));
                 let text = tree.program_text();
                 texts.extend(programs.iter().map(|_| text.clone()));
+                // lower gives one program for each of the model, in its order.
+                let (unit, shared) = shared_ids.of_file(file);
+                let names = cobaltite_graph::program_ids_in(&model, &unit, shared);
+                assert_eq!(names.len(), programs.len(), "{}: one program of the model for each lowered one", file.display());
+                ids.extend(names);
                 lowered.push(programs);
                 models.push((file.clone(), model));
             }
@@ -279,16 +292,7 @@ pub fn lowered_with(o: &Options, coverage: bool, sink: &mut Sink) -> Result<Lowe
     if code != 0 {
         return Err(ExitCode::from(code));
     }
-    // Coverage has the ids of `analyze`, `@<unit>` included (docs/graph-export.md#ids), which only
-    // the whole project tells.
-    let shared_ids = match (&o.project, coverage) {
-        (Some(folder), true) => crate::coverage::SharedIds::of_project(folder).map_err(|e| {
-            complain(&format!("{}: {e}", folder.display()));
-            ExitCode::from(2)
-        })?,
-        _ => crate::coverage::SharedIds::default(),
-    };
-    Ok(Lowered { programs: cobaltite_ir::join(lowered), sources, texts, models, shared_ids })
+    Ok(Lowered { programs: cobaltite_ir::join(lowered), sources, texts, ids, models })
 }
 
 pub fn description(path: &Path) -> Result<Description, ExitCode> {
@@ -442,7 +446,7 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
             // The counts may be dumped over TCP while the program runs (`cobaltite coverage dump`).
             let shared = std::sync::Arc::new(std::sync::Mutex::new(counts));
             let stop = std::sync::atomic::AtomicBool::new(false);
-            let meta = crate::coverage::dumpable(&all.programs, &all.sources, &all.texts, &all.shared_ids);
+            let meta = crate::coverage::dumpable(&all.programs, &all.sources, &all.texts, &all.ids);
             let session = a.session.clone();
             let r = std::thread::scope(|scope| {
                 let serve = scope.spawn(|| {
@@ -472,7 +476,7 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
     drop(console);
     // Also after a failure, as JaCoCo writes at the end of the run, whatever its end.
     if let Some(agent) = &agent {
-        let counted = crate::coverage::counted(&all.programs, &all.sources, &all.texts, &all.shared_ids, &counts, agent.session.as_deref());
+        let counted = crate::coverage::counted(&all.programs, &all.sources, &all.texts, &all.ids, &counts, agent.session.as_deref());
         if let Err(e) = crate::coverage::write(&agent.path(), counted, agent.append) {
             complain(&format!("{}: {e}", agent.path().display()));
         }

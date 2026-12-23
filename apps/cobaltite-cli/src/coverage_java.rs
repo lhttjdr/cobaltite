@@ -276,10 +276,10 @@ pub fn probes(p: &Program, file: &str, covered: &Covered) -> Vec<Option<u64>> {
 
 /// The file of coverage for these programs, from what JaCoCo covered: as [`crate::coverage::counted`]
 /// writes it, without the probes of which nothing is known, and without decisions.
-pub fn mapped(programs: &[Program], files: &[std::path::PathBuf], texts: &[String], shared: &crate::coverage::SharedIds, covered: &Covered) -> Value {
+pub fn mapped(programs: &[Program], files: &[std::path::PathBuf], texts: &[String], program_ids: &[String], covered: &Covered) -> Value {
     let known: Vec<Vec<Option<u64>>> = programs.iter().enumerate().map(|(i, p)| probes(p, &files[i].display().to_string(), covered)).collect();
     let coverage = cobaltite_interp::Coverage { counts: known.iter().map(|k| k.iter().map(|c| c.unwrap_or(0)).collect()).collect(), vectors: Vec::new() };
-    let mut all = crate::coverage::counted(programs, files, texts, shared, &coverage, None);
+    let mut all = crate::coverage::counted(programs, files, texts, program_ids, &coverage, None);
     for (i, program) in all["programs"].as_array_mut().into_iter().flatten().enumerate() {
         let (p, known) = (&programs[i], &known[i]);
         let is_known = |probe: &Probe| p.probes.iter().position(|q| q == probe).is_some_and(|k| known[k].is_some());
@@ -334,7 +334,7 @@ pub fn cmd_jacoco(args: &[String]) -> ExitCode {
         Ok(all) => all,
         Err(code) => return code,
     };
-    let counted = mapped(&all.programs, &all.sources, &all.texts, &all.shared_ids, &covered);
+    let counted = mapped(&all.programs, &all.sources, &all.texts, &all.ids, &covered);
     match crate::coverage::write(&output, counted, true) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {

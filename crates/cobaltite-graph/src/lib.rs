@@ -18,7 +18,9 @@ mod cics;
 mod control;
 mod data;
 pub mod mq;
+mod ids;
 mod sql;
+pub use ids::program_ids;
 pub use calls::{links, shared};
 use control::{control, Cfg};
 
@@ -158,7 +160,9 @@ pub fn build(tree: &Rc<Tree>, model: &Model, source: &Source) -> Graph {
 pub fn build_with(tree: &Rc<Tree>, model: &Model, source: &Source, with_reaches: bool) -> Graph {
     let mut g = Graph::default();
     let places = Places::new(tree, source, &model.source_bytes);
-    let (ids, owns) = program_names(model, source);
+    let ids = program_ids_in(model, source.unit, source.shared_names);
+    // The own name of each, the last part of its id: names have no `/` ([`program_ids`]).
+    let owns: Vec<String> = program_ids(model).iter().map(|id| id.rsplit('/').next().unwrap_or(id).to_string()).collect();
     let mut nested: HashMap<usize, usize> = HashMap::new();
     let mut cfgs = Vec::new();
     let data_ids = data::item_ids_all(model, &ids);
@@ -178,54 +182,30 @@ pub fn build_with(tree: &Rc<Tree>, model: &Model, source: &Source, with_reaches:
     g
 }
 
-/// The names of the programs in their ids, `OUTER/INNER`, in upper case, and the own name of each
-/// (its last part, without `@<unit>`). The own names are those of [`plain_names`]. A program in no
-/// other one whose id another file of the project has too ([`Source::shared_names`]) is
-/// `NAME@<unit>`, and the programs in it are under that: `NAME@<unit>/INNER`.
-fn program_names(model: &Model, source: &Source) -> (Vec<String>, Vec<String>) {
-    let plain = plain_names(model);
+/// The names of the programs of a model in their ids ([`program_ids`]), where those of `shared_names`
+/// (programs in no other one whose id another file of the project has too) are `NAME@<unit>`, and the
+/// programs in them are under that: `NAME@<unit>/INNER`. `~n` counts within one file, `@<unit>` tells
+/// files apart: `T@src/t.cbl`, `T~2`, `T@src/t2.cbl` (docs/graph-export.md, "Names of programs").
+pub fn program_ids_in(model: &Model, unit: &str, shared_names: &[String]) -> Vec<String> {
+    let plain = program_ids(model);
     let mut ids: Vec<String> = Vec::with_capacity(plain.len());
-    let mut owns = Vec::with_capacity(plain.len());
-    for (p, own) in model.programs.iter().zip(plain) {
-        // A program comes after the one it is in.
-        let id = match p.parent.and_then(|parent| ids.get(parent)) {
-            Some(outer) => format!("{outer}/{own}"),
-            None if source.shared_names.contains(&own) => format!("{own}@{}", source.unit),
-            None => own.clone(),
+    for (p, id) in model.programs.iter().zip(&plain) {
+        let id = match p.parent {
+            // The plain id of a program in another begins with that of the other and `/`.
+            Some(parent) => format!("{}{}", ids[parent], &id[plain[parent].len()..]),
+            None if shared_names.contains(id) => format!("{id}@{unit}"),
+            None => id.clone(),
         };
         ids.push(id);
-        owns.push(own);
     }
-    (ids, owns)
-}
-
-/// The own name of each program in its id, in upper case. A program whose name an earlier program
-/// in the same one has (methods overloaded by their parameters, as Java and Enterprise COBOL allow;
-/// two programs of one name in one file, in none) is `NAME~n`, the n-th of that name there, from 2:
-/// without it their vertices were one.
-fn plain_names(model: &Model) -> Vec<String> {
-    let mut seen: HashMap<(Option<usize>, String), usize> = HashMap::new();
-    model
-        .programs
-        .iter()
-        .map(|p| {
-            let own = own_name(p);
-            let n = seen.entry((p.parent, own.clone())).or_insert(0);
-            *n += 1;
-            if *n > 1 {
-                format!("{own}~{n}")
-            } else {
-                own
-            }
-        })
-        .collect()
+    ids
 }
 
 /// The ids, without `program:`, of the programs of a file which are in no other program, as they
 /// are without `@<unit>`: `analyze` compares them between the files of a project to find the
 /// [`Source::shared_names`] of each, and `run --coverage` does the same.
 pub fn top_program_ids(model: &Model) -> Vec<String> {
-    model.programs.iter().zip(plain_names(model)).filter(|(p, _)| p.parent.is_none()).map(|(_, own)| own).collect()
+    model.programs.iter().zip(program_ids(model)).filter(|(p, _)| p.parent.is_none()).map(|(_, id)| id).collect()
 }
 
 /// The names which more than one unit has among its [`top_program_ids`], for each unit that has
@@ -258,37 +238,6 @@ fn plain_id(prog: &str, source: &Source) -> Option<String> {
     let at = prog.find(&suffix)?;
     let rest = &prog[at + suffix.len()..];
     (rest.is_empty() || rest.starts_with('/')).then(|| format!("{}{rest}", &prog[..at]))
-}
-
-/// The name of a program in its id, after that of the program it is in: its PROGRAM-ID, CLASS-ID,
-/// METHOD-ID and so on. The parts of a class which have no name of their own are named by their
-/// header: `FACTORY`, `OBJECT` and `CLASS-OBJECT`. A method named by a literal (`METHOD-ID. "started".`
-/// of Micro Focus) has the literal. Without these every method named by a literal, and the factory
-/// and the object of a class, had the empty name, so that the ids of all of them were one.
-fn own_name(p: &Program) -> String {
-    if !p.name.trim().is_empty() {
-        return name(&p.name);
-    }
-    let node = &p.node;
-    if node.is_node_named("factoryDefinition") {
-        "FACTORY".into()
-    } else if node.is_node_named("instanceDefinition") {
-        "OBJECT".into()
-    } else if node.is_node_named("classObjectDefinition") {
-        "CLASS-OBJECT".into()
-    } else if node.is_node_named("methodDefinition") {
-        first_named(node, "methodIdParagraph")
-            .and_then(|m| m.children().iter().find(|c| c.is_node_named("alphanumericLiteral")).cloned())
-            .map(|l| name(&source_words(&l).concat()))
-            .unwrap_or_default()
-    } else {
-        String::new()
-    }
-}
-
-/// The first node with this name below `node`, not `node` itself, in the order of the text.
-fn first_named(node: &Rc<Tree>, wanted: &str) -> Option<Rc<Tree>> {
-    node.children().iter().find_map(|c| if c.is_node_named(wanted) { Some(c.clone()) } else { first_named(c, wanted) })
 }
 
 /// A name as an id has it: in upper case, a literal without its quotes.

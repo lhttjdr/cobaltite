@@ -464,10 +464,12 @@ were one for several programs of a class; those are fixed.
 - Fixed: the factory, the object and the `CLASS-OBJECT` of a class had the empty name, and so had
   every method named by a literal (`METHOD-ID. "started".`), so all of them were `program:ACCOUNT/`
   or `program:ACCOUNT//`, with their statements and data; overloaded methods were one vertex too.
-  They are now `ACCOUNT/CLASS-OBJECT/STARTED` and `SHOW~2` ([Ids](graph-export.md#ids), format 13), pinned by
+  They are now `ACCOUNT/CLASS-OBJECT/started()` and `SHOWS/OBJECT/show(V:S9(9):BINARY)`, with the
+  signature in the name of each method ([Names of programs](graph-export.md#names-of-programs),
+  format 13); the coverage file of `run` has the same ids now. Pinned by
   `apps/cobaltite-cli/tests/analyze_sources.rs`.
 - Fixed later (T0338): two programs with one PROGRAM-ID in two files of a project had the same ids;
-  they now have the unit after the name, `T@src/t.cbl` ([Ids](graph-export.md#ids)).
+  they now have the unit after the name, `T@src/t.cbl` ([Names of programs](graph-export.md#names-of-programs)).
 - The classes of Micro Focus with `CLASS-OBJECT` have no programs in the projects of `gc` and
   `ibm`, whose syntax does not have it; that is the dialect, not a defect.
 
@@ -481,8 +483,9 @@ tools/analyze-test-sources.sh [<folder>]
   writes every text which it parses without a file to `<test>/<format>[-<dialect>]/<hash>.cbl`.
 - It then makes a project of each folder for each dialect and runs `analyze` on it; a run which
   fails is repeated program by program.
-- `<folder>/report.txt` lists runs that failed or panicked, manifest errors, output on standard
-  error, and vertex ids which one unit has twice. The script exits with 1 if there is any.
+- `<folder>/report.txt` lists runs that failed or panicked (a project even when each of its programs
+  passes alone), manifest errors, any output on standard error, vertex ids which one unit has twice,
+  and program ids with an empty name. The script exits with 1 if there is any.
 - `<folder>` defaults to `$CARGO_TARGET_DIR/test-sources`. The programs are not committed.
 
 ## To run it again

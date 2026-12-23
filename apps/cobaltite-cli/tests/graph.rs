@@ -1835,35 +1835,56 @@ fn program_drill_of_a_duplicate_id() {
     }
 }
 
-/// `run --coverage --project`: the ids of coverage are those of the graph, `@<unit>` included
-/// (docs/graph-export.md#ids); without the second file they are plain.
+/// `run --coverage --project`: the ids of coverage are those of the graph, `@<unit>` included, for
+/// the program, a nested one, its paragraphs and statements (docs/graph-export.md, "Names of
+/// programs"); without the second file they are plain. Every id of the coverage file is a vertex
+/// of the graph.
 #[test]
 fn coverage_ids_of_a_duplicate_id() {
     let root = std::env::temp_dir().join(format!("cobaltite-graph-cov-dup-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(root.join("src")).unwrap();
     std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"dup\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\n").unwrap();
-    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    DISPLAY \"P\".\n    STOP RUN.\n";
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    DISPLAY \"P\".\n    CALL \"Q\".\n    STOP RUN.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. Q.\nPROCEDURE DIVISION.\nMAIN-PARA.\n    DISPLAY \"Q\".\n    GOBACK.\nEND PROGRAM Q.\nEND PROGRAM P.\n";
     std::fs::write(root.join("src/p.cbl"), program).unwrap();
-    let coverage = |root: &Path| -> String {
+    let coverage = |root: &Path| -> serde_json::Value {
         let _ = std::fs::remove_file(root.join("cov.json"));
         let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(root).args(["run", "--project", ".", "--coverage=cov.json", "src/p.cbl"]).output().unwrap();
         assert_eq!(run.status.code(), Some(0), "{}", String::from_utf8_lossy(&run.stderr));
-        std::fs::read_to_string(root.join("cov.json")).unwrap()
+        let v = serde_json::from_str(&std::fs::read_to_string(root.join("cov.json")).unwrap()).unwrap();
+        std::fs::remove_file(root.join("cov.json")).unwrap();
+        v
     };
-    let alone = coverage(&root);
-    assert!(alone.contains("\"program:P\"") && alone.contains("\"statement:P//#1\""), "{alone}");
+    // The ids of programs, procedures and statements in a coverage file.
+    let ids_of = |v: &serde_json::Value| -> Vec<String> {
+        let mut out = Vec::new();
+        for p in v["programs"].as_array().unwrap() {
+            out.push(p["id"].as_str().unwrap().to_string());
+            for key in ["procedures", "statements"] {
+                out.extend(p[key].as_array().unwrap().iter().map(|x| x["id"].as_str().unwrap().to_string()));
+            }
+        }
+        out
+    };
+    let graph_ids = |root: &Path| -> std::collections::BTreeSet<String> {
+        let out = outside(root, "out");
+        analyze(root, &out);
+        let ids = json_lines(&out.join("graph.ndjson")).iter().filter(|v| v["type"] == "node").map(line_id).collect();
+        let _ = std::fs::remove_dir_all(&out);
+        ids
+    };
+    let alone = ids_of(&coverage(&root));
+    for id in ["program:P", "program:P/Q", "statement:P//#1", "paragraph:P/Q//MAIN-PARA", "statement:P/Q//MAIN-PARA#1"] {
+        assert!(alone.iter().any(|i| i == id), "{id} in {alone:?}");
+    }
+    let graph = graph_ids(&root);
+    assert!(alone.iter().all(|i| graph.contains(i)), "{alone:?} in {graph:?}");
     std::fs::write(root.join("src/p2.cbl"), program).unwrap();
-    let both = coverage(&root);
-    assert!(both.contains("\"program:P@src/p.cbl\"") && both.contains("\"statement:P@src/p.cbl//#1\""), "{both}");
-    std::fs::remove_file(root.join("cov.json")).unwrap();
-    let out = outside(&root, "out");
-    analyze(&root, &out);
-    let graph = json_lines(&out.join("graph.ndjson"));
-    for id in ["program:P@src/p.cbl", "statement:P@src/p.cbl//#1"] {
-        assert!(graph.iter().any(|v| v["id"] == id), "{id} is in the graph too");
+    let both = ids_of(&coverage(&root));
+    for id in ["program:P@src/p.cbl", "program:P@src/p.cbl/Q", "statement:P@src/p.cbl//#1", "statement:P@src/p.cbl/Q//MAIN-PARA#1"] {
+        assert!(both.iter().any(|i| i == id), "{id} in {both:?}");
     }
-    for dir in [&root, &out] {
-        let _ = std::fs::remove_dir_all(dir);
-    }
+    let graph = graph_ids(&root);
+    assert!(both.iter().all(|i| graph.contains(i)), "{both:?} in {graph:?}");
+    let _ = std::fs::remove_dir_all(&root);
 }
