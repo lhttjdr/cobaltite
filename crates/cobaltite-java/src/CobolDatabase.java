@@ -1008,6 +1008,11 @@ final class CobolDatabase {
                     }
                     throw failed(e);
                 }
+            } else {
+                // Another set: the texts go as characters, which the database converts.
+                synchronized (BYTES_KEPT) {
+                    BYTES_KEPT.put(c, -1);
+                }
             }
             // The one which it replaces ends, and its transaction is rolled back, as ODPI-C does when it closes one.
             Connection was = connections.put(current, c);
@@ -2278,7 +2283,13 @@ final class CobolDatabase {
                 }
                 default -> {
                     Integer set = b.sent == null ? null : bytesKept(statement.getConnection());
-                    if (set != null) {
+                    if (b.sent != null && set == null) {
+                        // Each connection of `connect` is in BYTES_KEPT; CobolSql took this text out of its refusal (asTheyAre) as
+                        // it goes as bytes, so it is never sent as characters instead.
+                        throw new IllegalStateException("internal error: the connection of the statement is not one of CONNECT, so it is not known "
+                                + "whether the bytes of the bind variable " + i + " go as they are (CobolDatabase.bytesKept)");
+                    }
+                    if (set != null && set >= 0) {
                         setChars(statement, i, b.sent, set);
                     } else {
                         statement.setString(i, b.value);
@@ -2294,7 +2305,7 @@ final class CobolDatabase {
      */
     private static final Map<Connection, Integer> BYTES_KEPT = new java.util.WeakHashMap<>();
 
-    /** The Oracle ID of the character set of the database of `c`, if it is that of NLS_LANG; else null. */
+    /** The Oracle ID of the character set of the database of `c`, if it is that of NLS_LANG; -1 for another set; null for a connection not made by `connect`. */
     private static Integer bytesKept(Connection c) throws SQLException {
         synchronized (BYTES_KEPT) {
             Integer set = BYTES_KEPT.get(c);
@@ -2325,12 +2336,25 @@ final class CobolDatabase {
             cls.getMethod("setCHAR", int.class, chars).invoke(statement.unwrap(cls), i, value);
         } catch (InvocationTargetException e) {
             if (e.getCause() instanceof SQLException s) {
+                if (s.getErrorCode() == ORA_17056) {
+                    throw Failed.refused(withoutOrai18n(s));
+                }
                 throw s;
             }
             throw Failed.refused("the Oracle JDBC driver failed: " + e.getCause());
         } catch (ReflectiveOperationException e) {
             throw Failed.refused("not supported: this Oracle JDBC driver has no oracle.sql.CHAR with setCHAR (" + e.getMessage() + ")");
         }
+    }
+
+    /** ORA-17056 of the driver: "Non-supported character set (add orai18n.jar in the classpath)". */
+    static final int ORA_17056 = 17056;
+
+    /** Why a CHAR in the set of the database cannot be bound: the driver has that set only with orai18n.jar (ORA-17056). */
+    static String withoutOrai18n(SQLException e) {
+        return "not supported: the bytes of a host variable go to this database of the character set of NLS_LANG as an oracle.sql.CHAR of "
+                + "that set, which the Oracle JDBC driver has only with orai18n.jar on the class path (JDBC Developer's Guide 19, "
+                + "\"Globalization Support\", GUID-CE02B998): " + e.getMessage().lines().findFirst().orElse("");
     }
 
     /** The LOB of a column of a row, by the kind of its locator; null for NULL. */

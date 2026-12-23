@@ -1143,6 +1143,15 @@ public class JdbcBytes {
             p.setBytes(2, sent[0]);
             p.execute();
         }
+        // A CHAR of another set needs orai18n.jar, which is not on the class path: ORA-17056, which Java refuses (`withoutOrai18n`).
+        try (PreparedStatement p = c.prepareStatement("INSERT INTO CBL_JDBCBYTES VALUES (?, ?)")) {
+            p.setInt(1, 3);
+            ((OraclePreparedStatement) p).setCHAR(2, new CHAR(sent[0], CharacterSet.make(CharacterSet.JA16SJIS_CHARSET)));
+            p.execute();
+            System.out.println("JA16SJIS CHAR bound");
+        } catch (SQLException e) {
+            System.out.println("JA16SJIS CHAR ORA-" + e.getErrorCode());
+        }
         try (Statement s = c.createStatement(); ResultSet r = s.executeQuery("SELECT K, DUMP(V, 16), V, V, V FROM CBL_JDBCBYTES ORDER BY K")) {
             while (r.next()) {
                 StringBuilder chars = new StringBuilder();
@@ -1166,6 +1175,7 @@ public class JdbcBytes {
     let ran = Command::new("java").arg("-cp").arg(&classpath).args(["JdbcBytes", &at, "COBALTITE", "COBALTITE"]).output().unwrap();
     let expected = [
         "set AL32UTF8",
+        "JA16SJIS CHAR ORA-17056",
         "0 Typ=1 Len=2: 87,90 getBytes 8790 getCHAR 8790 getString U+FFFD U+FFFD",
         "1 Typ=1 Len=3: e2,89,92 getBytes E28992 getCHAR E28992 getString U+2252",
         "2 Typ=1 Len=4: 38,37,39,30 getBytes 38373930 getCHAR 38373930 getString U+0038 U+0037 U+0039 U+0030",

@@ -2677,7 +2677,7 @@ Oracle JDBC 驱动能保留字节，尽管其指南说所有字符数据都经�
   - VARCHAR2 上的 `setBytes` 绑定 RAW，数据库存为十六进制字符 `8790`。
   - 其他字符集的 CHAR 经过 UCS2：`new CHAR(X'8790', JA16SJIS)` 和 X'81E0' 都存为 U+2252（e2,89,92）；X'ED40' 和 X'FA5C' 都存为 U+7E8A；X'85' 被拒绝（ORA-17154）。没有 orai18n.jar 时 JA16SJIS 的 CHAR 被拒绝（ORA-17056）。在客户端，`new CHAR("≒", JA16SJIS)` 是 X'81E0'。
 - 未实测：JA16SJIS 数据库（`tools/oracle-db.sh` 的 1522 端口）上的同样操作，构建机上没有其镜像。由 T0293 在那里检查。
-- 已使用（T0292）：在字符集与 NLS_LANG 相同的数据库上，Java 把字节不是 ASCII 的宿主变量文本作为这些字节的 oracle.sql.CHAR 绑定（`CobolDatabase.java` 的 `Bind.sent`、`setChars`）。其日志写出这些字节，语句文本带其码位写出，与 ODPI-C 的日志相同（`dynamic_text_with_other_codes_in_java_guid_372a5104`）。在那里仍拒绝：数据库给出的值（`getBytes` 能给出，但 `CobolSql.java` 的写入路径接收字符）、语句文本中的码位、PL/SQL 块中的宿主表。
+- 已使用（T0292）：在字符集与 NLS_LANG 相同的数据库上，Java 把字节不是 ASCII 的宿主变量文本作为这些字节的 oracle.sql.CHAR 绑定（`CobolDatabase.java` 的 `Bind.sent`、`setChars`）。其日志写出这些字节，语句文本带其码位写出，与 ODPI-C 的日志相同（`dynamic_text_with_other_codes_in_java_guid_372a5104`）。在那里仍拒绝：数据库给出的值（`getBytes` 能给出，但 `CobolSql.java` 的写入路径接收字符）、语句文本中的码位、PL/SQL 块中的宿主变量。
 
 <a id="plane16-ja16sjis"></a>
 

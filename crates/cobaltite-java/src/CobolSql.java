@@ -3813,8 +3813,11 @@ final class CobolSql {
         String changed;
         /** The texts of `chars` which are not ASCII, each with the bytes which it is of (`Bind.sent`), by identity. */
         final IdentityHashMap<String, byte[]> sentBytes = new IdentityHashMap<>();
-        /** The texts of `chars` whose bytes would not come back from their characters, each with why (`changed`), by identity. */
-        final IdentityHashMap<String, String> changedAt = new IdentityHashMap<>();
+        /**
+         * The texts of `chars` whose bytes would not come back from their characters, each with why (`changed`), in the order in
+         * which they were read, so that a refusal names the first, as `changed` of Rust does; matched by identity.
+         */
+        final List<CobolDescription.Pair<String, String>> changedAt = new ArrayList<>();
 
         Executing(Memory m, CobolDescription.Description description, Session session, int[] given, Statement program) {
             this.m = m;
@@ -3898,7 +3901,7 @@ final class CobolSql {
                         String why = "not supported: the bytes X'" + hex(ch.code()) + "' in " + name + ", which " + c.first + " reads as U+"
                                 + String.format(Locale.ROOT, "%04X", ch.ch()) + ", which Cobaltite sends, and which the database stores as " + back + ": "
                                 + SAME_CHARSET;
-                        changedAt.put(text, why);
+                        changedAt.add(new CobolDescription.Pair<>(text, why));
                         if (changed == null) {
                             changed = why;
                         }
@@ -3931,9 +3934,10 @@ final class CobolSql {
                 if (bytes != null) {
                     sentBytes.put(trimmed, Arrays.copyOf(bytes, bytes.length - (text.length() - trimmed.length())));
                 }
-                String why = changedAt.remove(text);
-                if (why != null) {
-                    changedAt.put(trimmed, why);
+                for (int i = 0; i < changedAt.size(); i++) {
+                    if (changedAt.get(i).first == text) {
+                        changedAt.set(i, new CobolDescription.Pair<>(trimmed, changedAt.get(i).second));
+                    }
                 }
             }
             return trimmed;
@@ -4074,7 +4078,7 @@ final class CobolSql {
         void asTheyAre(java.util.Set<String> asBytes) {
             String why = changed;
             changed = null;
-            IdentityHashMap<String, String> all = new IdentityHashMap<>(changedAt);
+            List<CobolDescription.Pair<String, String>> all = new ArrayList<>(changedAt);
             changedAt.clear();
             if (why == null) {
                 return;
@@ -4084,9 +4088,9 @@ final class CobolSql {
                 if (all.isEmpty()) {
                     throw wrong(why);
                 }
-                for (Map.Entry<String, String> e : all.entrySet()) {
-                    if (!asBytes.contains(e.getKey())) {
-                        throw wrong(e.getValue());
+                for (CobolDescription.Pair<String, String> e : all) {
+                    if (!asBytes.contains(e.first)) {
+                        throw wrong(e.second);
                     }
                 }
             }

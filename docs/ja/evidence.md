@@ -2678,7 +2678,7 @@ Oracle JDBC ドライバは、ガイドがすべての文字データは UCS2 �
   - VARCHAR2 への `setBytes` は RAW をバインドし、データベースは 16 進文字 `8790` として格納します。
   - 他の文字セットの CHAR は UCS2 を通ります：`new CHAR(X'8790', JA16SJIS)` も X'81E0' も U+2252（e2,89,92）、X'ED40' と X'FA5C' はどちらも U+7E8A、X'85' は拒否されます（ORA-17154）。orai18n.jar がなければ JA16SJIS の CHAR は拒否されます（ORA-17056）。クライアントでは `new CHAR("≒", JA16SJIS)` は X'81E0' です。
 - 未測定：JA16SJIS のデータベース（`tools/oracle-db.sh` のポート 1522）での同じ操作。ビルドマシンにそのイメージがありませんでした。T0293 がそこで確認します。
-- 使用（T0292）：NLS_LANG と同じ文字セットのデータベースでは、Java はバイトが ASCII でないホスト変数のテキストを、そのバイトの oracle.sql.CHAR としてバインドします（`CobolDatabase.java` の `Bind.sent`、`setChars`）。ログはそのバイトと、コード付きの文のテキストを ODPI-C のログと同じく書きます（`dynamic_text_with_other_codes_in_java_guid_372a5104`）。そこで引き続き拒否するもの：データベースが返す値（`getBytes` は返しますが、`CobolSql.java` の格納経路は文字を受け取ります）、文のテキストのコード、PL/SQL ブロックのホスト表。
+- 使用（T0292）：NLS_LANG と同じ文字セットのデータベースでは、Java はバイトが ASCII でないホスト変数のテキストを、そのバイトの oracle.sql.CHAR としてバインドします（`CobolDatabase.java` の `Bind.sent`、`setChars`）。ログはそのバイトと、コード付きの文のテキストを ODPI-C のログと同じく書きます（`dynamic_text_with_other_codes_in_java_guid_372a5104`）。そこで引き続き拒否するもの：データベースが返す値（`getBytes` は返しますが、`CobolSql.java` の格納経路は文字を受け取ります）、文のテキストのコード、PL/SQL ブロックのホスト変数。
 
 <a id="plane16-ja16sjis"></a>
 
