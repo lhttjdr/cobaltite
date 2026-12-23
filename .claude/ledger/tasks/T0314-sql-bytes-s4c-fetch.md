@@ -5,16 +5,16 @@ owner: java-engineer
 priority: high
 size: M
 estimate_h: 2.0
-actual_min: 34
-progress: 80
-state: running
+actual_min: 53
+progress: 100
+state: ready-to-merge
 worktree: ../koopa-rs-t0314-sql-bytes-fetch
 branch: t0314-sql-bytes-fetch
 depends: T0292 (review), T0299, T0300 (all edit CobolSql.java)
 claims: crates/cobaltite-java runtime CobolSql.java (fetch/write paths, fetchedText, codesKept), java sql tests, cli oracle tests (1521)
 evidence: tasks/T0292-sql-bytes-s4b.md (Result, Notes for others); docs/evidence.md#jdbc-bytes
-updated: 2026-12-23 12:09
-commits: [094b06bba, 5b09f870d]
+updated: 2026-12-23 12:28
+commits: [094b06bba, 5b09f870d, 3eb3923d8]
 finished: 2026-12-23 12:01
 started: 2026-12-23 11:27
 ---
@@ -25,7 +25,7 @@ Receive side of T0292. At a database whose charset equals NLS_LANG, Java must mo
 
 ## Time
 - 2026-12-23 11:27 → 12:01 java-engineer (34 min)
-- 2026-12-23 12:09 → (open) java-engineer
+- 2026-12-23 12:09 → 12:28 java-engineer (19 min)
 
 ## Log
 
@@ -42,6 +42,8 @@ Receive side of T0292. At a database whose charset equals NLS_LANG, Java must mo
 
 - 2026-12-23 12:01 java-engineer: committed 5b09f870d. EC2: cargo check --workspace --tests 0 warnings; cobaltite-java 21/21 binaries (466 passed); cli --features oracle --test oracle --include-ignored 10/10 (53 programs in Java, 17 refused incl. samecharset-bytes-picn); cobaltite-rules manual_pages 3/3. progress 100.
 
+
+- 2026-12-23 12:27 java-engineer: review round 1 fixed in 3eb3923d8. (1) currentRows keeps an ASCII Value.chars ROWID (as Rust to_database.rs:814); test tests/oracle/samecharset-paths.cbl (UPDATE/DELETE WHERE CURRENT OF at AL32UTF8, .database). (2) CLOB at exact: CobolDatabase.cell gives Value.charDataText (getString) and fetchedText still runs charactersOfTheDatabase for it; LOB READ of CLOB at exact the same (lobReadOnDatabase); tests samecharset-clob.cbl and samecharset-lobread.cbl (U+FFFD from TO_CLOB(X'E38182FF'), REFUSED_IN_JAVA "so that the bytes are not known"). (3) same-set tests: samecharset-paths (CHARF, STRING of VAR; Method 4 SQLDA; CLOB of あ by SELECT and LOB READ), samecharset-ansi (FETCH INTO descriptor, GET DATA), oracle-refused/samecharset-number (numeric host, refused in all three, REFUSED_ALSO_IN_JAVA); tableTexts test dropped: Rust gives PL/SQL table elements as characters too ("the block gives "あ�"" refused for length), so no common result; java.md narrowed (VAR NUMBER/VARNUM/DATE and RAW externals untested, tableTexts untested). Docs en/zh/ja java.md, input.md, compatibility.md. EC2: check --workspace --tests 0 warnings; cobaltite-java --release 21/21 binaries ok (sql 147); cli --features oracle --test oracle --include-ignored 10/10 (in Java 57 programs incl. the new ones); manual_pages 3/3.
 ## Result
 
 Commits (branch t0314-sql-bytes-fetch): 094b06bba (merge of main 75be52401 for T0292's send side; conflicts util.rs doc comments, SHA256SUMS, compatibility rows en/zh/ja resolved as union), 5b09f870d (T0314).
@@ -58,6 +60,14 @@ Open:
 - Not as bytes in Java (unchanged characters): DATE and RAW columns defined as texts, LOB READ of CLOB pieces; elements of PL/SQL host tables of blocks are refused where bytes are not known.
 - JA16SJIS checks: T0293 (see Notes for others).
 
+
+Review round 1 (3eb3923d8):
+- Defect 1 fixed: an ASCII Value.chars ROWID is kept for WHERE CURRENT OF; tests/oracle/samecharset-paths.cbl runs UPDATE and DELETE WHERE CURRENT OF at AL32UTF8 (run = compiled = Java).
+- Defect 2 fixed by refusal: getBytes on a CLOB was not used; a CLOB at exact is Value.charDataText and is refused where its bytes are not known (charactersOfTheDatabase), of a row (setHost, Method 4) and by LOB READ. Tests samecharset-clob.cbl, samecharset-lobread.cbl (refused in Java only); a CLOB of あ passes in samecharset-paths. java.md en/zh/ja mention CLOB.
+- Item 3: tested now: Method 4, ANSI descriptors, VAR CHARF and STRING, numeric refusal (oracle-refused/samecharset-number.cbl). Narrowed in java.md: VAR NUMBER/VARNUM/DATE and RAW externals not tested; the tableTexts refusal has no test.
+- Doubt (a): LOB READ of CLOB at exact is now refused where the bytes are not known (cheap: one call in lobReadOnDatabase), with samecharset-lobread.cbl.
+- Doubt (b): confirmed, no restore needed: T0299 c5d03dbce "Java: parm and parameters of the description in the source encoding" (CobolSql.java:1826 textBytes("`parm`", ..., encoding); docs/java.md "Parameters of the first program"), so the cell's "Java puts parm and parameters in that encoding too" is correct and main's "UTF-8" clause is obsolete.
+- Found (PM follow-up): Rust gives elements of PL/SQL host tables which a block sets as characters even at an exact database (X'FF' becomes U+FFFD; samecharset-table attempt: "not supported: the block gives "あ� " to :V-TAB(1), which has 6 bytes"), while OCI would give the bytes. Not fixed here (Rust side, outside T0314); Java refuses them (tableTexts).
 ## Notes for others
 - 2026-12-23 11:26 pm: dispatched from t0299-java-description-texts ade4b3587 (contains T0311, T0313; T0292/T0300 in main).
 - 2026-12-23 11:27 pm: base reset to t0299 tip f8b5cc666 (same tree as ade4b3587).
@@ -66,3 +76,4 @@ Open:
 - 2026-12-23 12:01 java-engineer (for PM): follow-up proposal: Java send side should pass host-variable bytes which are no character of NLS_LANG as they are at a database of that set (Rust does; Java refuses in Executing.chars). CobolSql.java chars/sentBytes/Bind construction.
 - 2026-12-23 12:03 pm: 5b09f870d (+ merge 094b06bba) verified: trailers on all, clean, no downstream wording, 24 files. Review dispatched. Send-side follow-up -> T0323.
 - 2026-12-23 12:09 pm: review a0bc55d2b (25 min): 2 confirmed defects (WHERE CURRENT OF at exact -> SQL-02118; CLOB silently differs from Rust) + untested doc claims; sent back to author with doubts (LOB READ silent, parm cell in merge). 
+- 2026-12-23 12:28 pm: 3eb3923d8 verified (trailer, clean, no downstream wording): both defects fixed with tests (WHERE CURRENT OF at exact; CLOB refused at exact), docs narrowed to tested claims; parm cell confirmed. No second review (targeted fixes). ready-to-merge. Rust host-table elements at exact -> T0327.

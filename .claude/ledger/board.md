@@ -1,4 +1,4 @@
-# Board (updated 2026-12-23 12:16)
+# Board (updated 2026-12-23 12:28)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,8 +8,8 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 171/180 merged, 4 active, 0 blocked | 90% of 263.4 h | 96.1 | 25.4 h | see 进度 | 1 without estimate |
-| Medium priority | 41/65 merged, 5 active, 3 blocked | 71% of 64.5 h | 20.6 | 18.6 h | see 进度 | 12 without estimate |
+| High priority | 171/181 merged, 4 active, 0 blocked | 90% of 264.4 h | 96.4 | 26.0 h | see 进度 | 1 without estimate |
+| Medium priority | 41/66 merged, 5 active, 3 blocked | 73% of 66.5 h | 21.4 | 18.3 h | see 进度 | 12 without estimate |
 | Low priority | 6/46 merged, 0 active, 8 blocked | 27% of 10.1 h | 1.2 | 7.4 h | see 进度 | 33 without estimate |
 
 ## Tasks
@@ -18,13 +18,14 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | --- | --- | --- | --- | --- | --- | --- |
 | [T0282](tasks/T0282-procobol-pic-n-nvarchar2.md) | Pro*COBOL: bind PIC N host variables as NVARCHAR2 in NLS_NCHAR (national BindKind) | procobol-engineer | high | running | 85% | T0288 |
 | [T0293](tasks/T0293-sql-bytes-s5.md) | T0271 S5: end-to-end JA16SJIS suite and docs | procobol-engineer | high | running | 15% | T0292, T0314 |
-| [T0314](tasks/T0314-sql-bytes-s4c-fetch.md) | T0271 S4c: Java fetches stored bytes (getBytes/getCHAR) at the set of the database; same-charset statement text codes | java-engineer | high | running | 80% | T0292 (review), T0299, T0300 (all edit CobolSql.java) |
+| [T0314](tasks/T0314-sql-bytes-s4c-fetch.md) | T0271 S4c: Java fetches stored bytes (getBytes/getCHAR) at the set of the database; same-charset statement text codes | java-engineer | high | ready-to-merge | 100% | T0292 (review), T0299, T0300 (all edit CobolSql.java) |
 | [T0319](tasks/T0319-orasfnmc-codes.md) | ORACA ORASFNMC (file name) in the source encoding bytes, cut before a character | procobol-engineer | high | ready-to-merge | 100% | T0315 |
 | [T0127](tasks/T0127-docs-phase2-plan.md) | Docs phase 2 — split big docs, chapter folders, path rewrite (to be split) | pm | high | planned | 0% | T0125, T0126, T0069, T0060, T0061, T0106, T0107 |
 | [T0271](tasks/T0271-sql-byte-values.md) | Pro*COBOL: carry CHAR text as bytes (byte-valued Bind/Cell) instead of private-use escapes | procobol-engineer | high | planned | 10% | T0252 |
 | [T0273](tasks/T0273-source-literals-keep-bytes.md) | Shift_JIS literals with two-code characters keep the source bytes (instead of refusing) | runtime-engineer | high | planned | 10% | T0274 |
 | [T0323](tasks/T0323-java-send-raw-bytes.md) | Java send side: host variable bytes that are not NLS_LANG characters go as they are (like Rust) | java-engineer | high | planned | 0% | T0314, T0282 |
 | [T0324](tasks/T0324-picn-receive-national.md) | PIC N receive side: INTO/FETCH/RETURNING in the national character set (no silent replacement character) | procobol-engineer | high | planned | 0% | T0282, T0314, T0323 |
+| [T0327](tasks/T0327-rust-table-elements-bytes.md) | Rust: PL/SQL host-table elements set by a block at an exact database come as characters (X'FF' -> U+FFFD silently) | procobol-engineer | high | planned | 0% | T0282, T0314 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0023](tasks/done/T0023-calls-null-argument.md) | CALL ... USING NULL without BY VALUE: which dialects, what is passed | procobol-engineer | high | merged | 100% |  |
@@ -93,7 +94,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-23 12:16)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-23 12:28)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -202,8 +203,8 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0315](tasks/done/T0315-orastxtc-codes.md) | ORACA ORASTXTC holds the statement bytes (as SQLGLS), not the first 70 characters | procobol-engineer | high | merged | 100% | T0300 (LastStatement codes) |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
-| [T0317](tasks/T0317-java-give-differences.md) | Java description give: JUSTIFIED RIGHT, pointer/float items refused, 'initialized' zeroes numeric-edited (as Rust) | java-engineer | medium | running | 0% | T0299, T0312 |
-| [T0325](tasks/T0325-gen-sqlca-own-sqlcode.md) | OpenESQL GEN-SQLCA: copy SQLCODE/SQLSTATE into the program's own items (STDSQL(YES) semantics) | procobol-engineer | medium | running | 0% | T0237, T0322 |
+| [T0317](tasks/T0317-java-give-differences.md) | Java description give: JUSTIFIED RIGHT, pointer/float items refused, 'initialized' zeroes numeric-edited (as Rust) | java-engineer | medium | running | 80% | T0299, T0312 |
+| [T0325](tasks/T0325-gen-sqlca-own-sqlcode.md) | OpenESQL GEN-SQLCA: copy SQLCODE/SQLSTATE into the program's own items (STDSQL(YES) semantics) | procobol-engineer | medium | review | 100% | T0237, T0322 |
 | [T0237](tasks/T0237-openesql-gen-sqlca.md) | OpenESQL GEN-SQLCA: a generated SQLCA in the data division | procobol-engineer | medium | ready-to-merge | 100% | T0234 |
 | [T0320](tasks/T0320-mf-adis-restore-buffer.md) | MF Adis: restore and overflow buffers for Backspace/Delete in replace and insert mode (screen.rs) | runtime-engineer | medium | ready-to-merge | 100% | T0309 |
 | [T0322](tasks/T0322-gen-sqlca-stdsql-research.md) | Research: GEN-SQLCA with the program's own SQLCODE/SQLSTATE (STDSQL(YES) semantics) | manual-researcher | medium | ready-to-merge | 100% |  |
@@ -226,6 +227,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0117](tasks/T0117-mq-interpreter.md) | MQ step 3: mode \"interpreter\": Cobaltite's own MQI after the IBM MQ manuals, checked against a real queue manager | runtime-engineer | medium | planned | 0% | T0115, T0116 |
 | [T0150](tasks/T0150-mq-interpreter-mode.md) | IBM MQ: Rust client (feature mq) and interpreter mode \"ibm-mq\" for CALL 'MQ...' | runtime-engineer | medium | planned | 0% | T0140, T0149 |
 | [T0296](tasks/T0296-java-sqlrowidget-default-context.md) | Java: SQLROWIDGET with the default runtime context | java-engineer | medium | planned | 0% | T0023 |
+| [T0326](tasks/T0326-java-checkunknown-names.md) | Java: unknown SQL marks name the data item (checkUnknown redesign), oraca_groups test out of NOT_YET | java-engineer | medium | planned | 0% | T0317 |
 | [T0017](tasks/done/T0017-fujitsu-literal-separator.md) | Separator required between a literal and the next word (.5E) | grammar-engineer | medium | merged | 100% |  |
 | [T0027](tasks/done/T0027-mfunit-extras.md) | MF Unit Testing Framework: reports of failed cases, metadata, data-driven, coverage | runtime-engineer | medium | merged | 100% |  |
 | [T0108](tasks/done/T0108-manual-pages-hitachi-ids.md) | manual_pages test: also check Hitachi page IDs (PCBL…, TCPI…) and other non-GUID/HR/BK citations | runtime-engineer | medium | merged | 100% | T0066 |

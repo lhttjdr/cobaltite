@@ -5,15 +5,16 @@ owner: java-engineer
 priority: medium
 size: S
 estimate_h: 1.0
-actual_min: 0
-progress: 0
+actual_min: 31
+progress: 80
 state: running
 worktree: ../koopa-rs-t0317-java-give
 branch: t0317-java-give
 depends: T0299, T0312
 claims: crates/cobaltite-java runtime (CobolSql/CobolDescription give paths), java sql tests
 evidence: tasks/T0299-java-description-texts.md (Result)
-updated: 2026-12-23
+updated: 2026-12-23 12:21
+commits: [226167654, dd05f111e]
 ---
 
 ## Brief
@@ -21,17 +22,38 @@ updated: 2026-12-23
 T0299 found three places where Java's description `give` differs from the Rust interpreter (given.rs give_in): JUSTIFIED RIGHT is ignored; pointer and floating items accept text that Rust refuses; `rest = 'initialized'` does not zero numeric-edited items. Make Java do what Rust does, with cross-check tests (run vs Java) for each, citing the description-file docs/manual pages Rust's behaviour rests on. Docs en/zh/ja if java.md lists differences.
 
 ## Time
-- 2026-12-23 11:49 → (open) java-engineer
+- 2026-12-23 11:49 → 12:20 java-engineer (31 min)
+- 2026-12-23 12:26 → (open) java-engineer
 
 ## Log
 
 - 2026-12-23 pm: created from T0299 Result.
 - 2026-12-23 11:49 java-engineer: started; scope = 3 brief items + 5 relayed notes (unknown-param msg/ExceptionInInitializerError, Å helper order, EXTERNAL unused, parm area 2+len, checkUnknown after T0315).
-- 2026-12-23 12:15 java-engineer: estimate: size S/1 h is too small for 8 items (parameters fill needs the interpreter's item set: kinds, tables, other areas); remaining about 4 h.
-- 2026-12-23 12:20 java-engineer: Å "order dependence" found: not the helpers. T0313's lone copy had U+00C5 (editor NFC of U+212B ANGSTROM SIGN, which Shift_JIS has as X'81F0'); names_client() keeps U+212B, so "Å is not defined". New test class_names_refused_in_a_thread_of_their_own_clbase06 (fresh thread, \u{212B} escapes); with U+00C5 reproduced the failure on EC2.
-- 2026-12-23 13:25 java-engineer: commit 226167654: parameters from IR data items (kinds/tables/BASED/ZERO bytes) → JUSTIFIED, pointer/float, initialized numeric-edited + tables, numbers, subscripts, other-area/later-parameter refusals, names as Java strings (unknown-param msg whole); data.rs makes unused EXTERNAL records (interp does at load); CobolUnit unwraps ExceptionInInitializerError. Also touched (outside narrow claim, needed): procedures.rs, data.rs, apps/cobaltite-cli/tests/unit_test.rs. EC2: cargo check workspace --tests 0 warnings; cobaltite-java all 24 result lines green (before data.rs); messages external 2/2; unit_test external 1/1; new tests fail without the fixes (verified). NIST Java not run (batch). progress 70.
+- 2026-12-23 11:56 java-engineer: estimate: size S/1 h is too small for 8 items (parameters fill needs the interpreter's item set: kinds, tables, other areas); remaining about 4 h.
+- 2026-12-23 11:59 java-engineer: Å "order dependence" found: not the helpers. T0313's lone copy had U+00C5 (editor NFC of U+212B ANGSTROM SIGN, which Shift_JIS has as X'81F0'); names_client() keeps U+212B, so "Å is not defined". New test class_names_refused_in_a_thread_of_their_own_clbase06 (fresh thread, \u{212B} escapes); with U+00C5 reproduced the failure on EC2.
+- 2026-12-23 12:12 java-engineer: commit 226167654: parameters from IR data items (kinds/tables/BASED/ZERO bytes) → JUSTIFIED, pointer/float, initialized numeric-edited + tables, numbers, subscripts, other-area/later-parameter refusals, names as Java strings (unknown-param msg whole); data.rs makes unused EXTERNAL records (interp does at load); CobolUnit unwraps ExceptionInInitializerError. Also touched (outside narrow claim, needed): procedures.rs, data.rs, apps/cobaltite-cli/tests/unit_test.rs. EC2: cargo check workspace --tests 0 warnings; cobaltite-java all 24 result lines green (before data.rs); messages external 2/2; unit_test external 1/1; new tests fail without the fixes (verified). NIST Java not run (batch). progress 70.
+- 2026-12-23 12:14 java-engineer: full cobaltite-java after data.rs: 22 result lines, 483 passed, 0 failed.
+- 2026-12-23 12:16 java-engineer: checkUnknown (T0315): merged d5b1e6ccc locally (3 compatibility.md conflicts resolved), then aborted: the fix is not local. SQL not-known marks (Executing.notKnown → Cobol.unknownMark) are range marks checked in Area.text(), which has no name; they do not travel with MOVE (the test's MOVE ORASTXT TO Q / DISPLAY Q fails in Java at the MOVE, in the interpreter at DISPLAY naming Q); named checks (Cobol.known) exist only where tracks_unknown (first program with parameters). Needs a design: notKnown as unknown characters + named checks in programs with EXEC SQL; text_of refuses some places (scaled numbers), so enabling checks there risks refusing SQL programs that translate now. Left Open.
+- 2026-12-23 12:19 java-engineer: commit dd05f111e: parm shorter than the parameter: the rest is made not known (reading stops, other words; writing not refused), test description_parm_shorter_than_the_parameter, java.md en/zh/ja. EC2: check workspace 0 warnings; sql 154/154, messages 10/10, descriptions 1/1. progress 90 (7 of 8 items; checkUnknown open).
 
 ## Result
+
+Commits 226167654, dd05f111e on t0317-java-give (from main 17fa24f09).
+
+Done:
+- Brief: JUSTIFIED RIGHT, pointer (bytes only) and floating point (numbers only), `rest = "initialized"` ZERO into numeric-edited and every table occurrence — by giving CobolSql.parameters the interpreter's items (IR `data`: kind JSON, tables, BASED, ZERO bytes computed with cobaltite_runtime::move_to) and porting given::fill_parameter/find/give_in onto CobolDescription.give. Side gains: numbers into number items (was "not supported in Java"), subscripts, `value` uses the record, ordered OF groups, other-area / later-parameter names refused with the interpreter's words, Japanese names match (names were UTF-8 bytes).
+- T0312 notes: unknown-parameter message now whole in Java (test asserts it); CobolUnit.run unwraps ExceptionInInitializerError; unused EXTERNAL records made at object creation as the interpreter does at load (data.rs).
+- T0313 note: no order dependence — the lone copy used U+00C5 for U+212B; regression test in a fresh thread.
+- T0299 note (parm 2+len): Java marks the rest not known; reads stop (different words), writes not refused; documented.
+- Tests: sql.rs description_parameters_as_the_interpreter_fills_them, _justified_right, _pointers_and_floating_point, _with_japanese_names, description_parm_shorter_than_the_parameter; messages_in_source_encoding external_record_described_longer_later_and_not_used_hrlhlhpdf409 + full unknown message; names_in_source_encoding class_names_refused_in_a_thread_of_their_own_clbase06; cli unit_test external_record_longer_in_a_called_program_in_java_hrlhlhpdf409.
+- Docs en/zh/ja: java.md (parameters items, parm), compatibility.md EXTERNAL row.
+- Outside the narrow claim (needed): crates/cobaltite-java/src/procedures.rs, data.rs, CobolUnit.java, apps/cobaltite-cli/tests/unit_test.rs.
+
+Not run: NIST Java (data.rs changes EXTERNAL areas of all translations; batch should run it), golden (no grammar change).
+
+Open:
+- checkUnknown / oraca_groups_with_orastxtc_not_known_8_22 stays NOT_YET (T0315 now in main 9bf5f0934): needs a design (see 12:16 log) — suggest a separate task.
+- parm: writes beyond the parm bytes and MOVE of them are not refused in Java (interpreter refuses); the message on read differs.
 
 ## Notes for others
 - 2026-12-23 10:41 pm: from T0312 (tasks/T0312-java-external-longer-record.md): after T0299+T0312 merge, make tests/messages_in_source_encoding.rs check the full unknown-parameter message on the Java side too; CobolUnit.java runner should handle ExceptionInInitializerError like the generated main.
@@ -40,3 +62,5 @@ T0299 found three places where Java's description `give` differs from the Rust i
 - 2026-12-23 11:26 pm: from T0299: Java parm area is the whole parameter, the interpreter gives only 2+length bytes (reading beyond fails there); make Java match.
 - 2026-12-23 11:48 pm: dispatched from main 17fa24f09.
 - 2026-12-23 11:48 pm: from T0315: Java Cobol.checkUnknown names the marked field (ORASTXTL) instead of the group being read (ORASTXT) and prefixes a file position; make it match the interpreter and take oraca_groups_with_orastxtc_not_known_8_22 off NOT_YET in java tests/sql.rs (after T0315 merges; branch from main then).
+- 2026-12-23 12:22 pm: 226167654 dd05f111e verified (trailers, clean, no downstream wording, 14 files); edits outside claims accepted (procedures.rs, data.rs, CobolUnit.java, unit_test.rs). Review dispatched. checkUnknown redesign -> T0326 (planned). NIST Java must run in the batch (data.rs).
+- 2026-12-23 12:26 pm: review ac2567689 (25 min): 2 confirmed defects (parm beyond 2+len not refused in Java; main may exceed 64 KB with all IR items) + doubts (REDEFINES size, ZERO null fallback, page cite, ja wording). Sent back to author.

@@ -15,7 +15,7 @@ claims: [crates/cobaltite-plsql-base (BindKind), crates/cobaltite-description sq
 evidence: [tasks/T0252-procobol-raw-bytes-runtime.md Result/Open]
 commits: [60c363d03]
 finished: 2026-12-23 12:07
-updated: 2026-12-23 12:07
+updated: 2026-12-23 12:22
 ---
 
 ## Brief
@@ -24,6 +24,7 @@ With NLS_LANG bytes (T0252), a PIC N host variable holding a character outside N
 
 ## Time
 - 2026-12-23 11:29 → 12:07 procobol-engineer (37 min)
+- 2026-12-23 12:15 → (open) procobol-engineer
 
 ## Log
 
