@@ -5280,9 +5280,11 @@ fn gen_hv_from_group_of_open_esql() {
 /// of Enterprise Developer 7.0 to 12.0), with the layout and the values of the SQLCA data structure (HRDBRHESQL15 of
 /// Visual COBOL 11.0): it displays what it displays with that SQLCA written out, also with other starting bytes
 /// (DEFAULTBYTE, INIT-BY-TYPE), and its names can be qualified by the groups around them. Refused where the program
-/// declares SQLCA, SQLCODE or SQLSTATE itself, as the page has the SQLCA define SQLCODE and SQLSTATE also then while
-/// more than one definition is the error COBES0003 (HRDBRHSQLE01), and in nested programs, which OpenESQL does not
-/// support (COBES0004). NOGEN-SQLCA takes it back.
+/// declares SQLCA itself, or SQLCODE or SQLSTATE in a group, as more than one definition is the error COBES0003
+/// (HRDBRHSQLE01) and STDSQL(YES), which the page calls equivalent, forbids both (Db2 12 SQL Reference SC27-8859-02,
+/// "SQL standard language", p. 334-335), and in nested programs, which OpenESQL does not support (COBES0004).
+/// NOGEN-SQLCA takes it back. SQLCODE and SQLSTATE of the program's own at level 01 or 77: see
+/// `gen_sqlca_own_sqlcode_copied_after_each_statement_bkdbdbesqls015`.
 #[test]
 fn gen_sqlca_of_open_esql_guid_f3afccf2() {
     const WRITTEN: &str = "01 SQLCA. 05 SQLCAID PIC X(8) VALUE 'SQLCA   '. 05 SQLCABC PIC S9(9) COMP-5 VALUE 136.
@@ -5320,10 +5322,14 @@ fn gen_sqlca_of_open_esql_guid_f3afccf2() {
         assert!(out.contains("\n-0000000001|42000|") && out.contains("|boom|"), "{generated}: {out:?}");
         assert!(out.ends_with("\n+0000000000|00000|+0000000003|+0000000003\nSQLCA   \n"), "{generated}: {out:?}");
     }
-    // The program declares them itself.
-    for (data, name) in [(OPEN_ESQL_SQLCA, "SQLCA"), ("01 SQLCODE PIC S9(9) COMP-5.", "SQLCODE"), ("01 SQLSTATE PIC X(5).", "SQLSTATE")] {
+    // The program declares the SQLCA itself, or SQLCODE or SQLSTATE in a group.
+    for (data, name) in [
+        (OPEN_ESQL_SQLCA, "SQLCA"),
+        ("01 MINE. 05 SQLCODE PIC S9(9) COMP-5.", "SQLCODE itself in a group"),
+        ("01 MINE. 05 SQLSTATE PIC X(5).", "SQLSTATE itself in a group"),
+    ] {
         let errors = refused("SQL(GEN-SQLCA)", data, "SQL{DELETE FROM T}.");
-        assert!(errors.iter().any(|e| e.contains(&format!("declares {name} itself")) && e.contains("COBES0003")), "{name}: {errors:?}");
+        assert!(errors.iter().any(|e| e.contains(&format!("declares {name}")) && e.contains("COBES0003") && e.contains("SC27-8859-02")), "{name}: {errors:?}");
     }
     // Or any other name of the SQLCA (HRDBRHESQL15), also in a group of its own: the added SQLCA declares it too, and no page
     // tells which of the two the name then stands for (COBES0003, HRDBRHSQLE01).
@@ -5367,6 +5373,135 @@ fn gen_sqlca_of_open_esql_guid_f3afccf2() {
     for (directive, procedure) in [("SQL(GEN-SQLCA NOGEN-SQLCA)", "DISPLAY SQLCODE."), ("SQL", "DISPLAY SQLCODE."), ("SQL(GEN-SQLCA)", "DISPLAY SQLCODE OF SQLWARN.")] {
         let errors = refused(directive, "", procedure);
         assert!(errors.iter().any(|e| e.contains("SQLCODE")), "{directive} {procedure}: {errors:?}");
+    }
+}
+
+/// With GEN-SQLCA, a program of OpenESQL in which `procedure` with `data` in place of the SQLCA is refused, or what it
+/// displays and how it ends.
+fn gen_sqlca_run(data: &str, toml: &str, procedure: &str) -> Result<(String, Result<i32, String>), Vec<String>> {
+    let source = format!("$SET SQL(GEN-SQLCA)\n{}", source(procedure).replace(SQLCA, data));
+    MICRO_FOCUS.with(|m| m.set(true));
+    let lowered = lowered_with(&source, None).map(|_| ());
+    let out = lowered.map(|_| outcome(toml, &source));
+    MICRO_FOCUS.with(|m| m.set(false));
+    out.map(|o| (o.0, o.1))
+}
+
+/// GEN-SQLCA with SQLCODE and SQLSTATE of the program's own at level 01 or 77: the names stand for its items, which get
+/// the values of the SQLCA's fields after each EXEC SQL statement, while the SQLCA keeps them under other names
+/// (BKDBDBESQLS015 of Visual COBOL 11.0: "各 EXEC SQL 文の実行後"; GUID-F3AFCCF2 "ensures that SQLCODE is updated",
+/// "equivalent to STDSQL(YES)"; Db2 12 SQL Reference SC27-8859-02, "SQL standard language" (db2z_sqlstandardlanguage),
+/// p. 334-335: "Db2 assigns the value in SQLCADE to SQLCODE"). SQLCODE is any of PIC S9(9) BINARY, COMP, COMP-4 and
+/// COMP-5 (Db2 12 Application Programming and SQL Guide SC27-8845-02, db2z_definesqlcommunicationcobol, p. 323-324);
+/// the SQLCA, at bytes 13 to 16 and 132 to 136 (HRDBRHESQL15), has the same values; the other fields are the SQLCA's.
+#[test]
+fn gen_sqlca_own_sqlcode_copied_after_each_statement_bkdbdbesqls015() {
+    let toml = answer("UPDATE T SET A = 1", "sqlcode = -1\nsqlstate = '42000'\nmessage = 'boom'") + &answer("DELETE FROM T", "sqlcode = 0\nrow-count = 3");
+    let procedure = "MOVE 99 TO SQLCODE. MOVE 'XXXXX' TO SQLSTATE. MOVE SQLCODE TO C. MOVE SQLCA(13:4) TO W. MOVE WN TO CD.
+        DISPLAY C '|' SQLSTATE '|' CD.
+        SQL{UPDATE T SET A = 1} MOVE SQLCODE TO C. MOVE SQLCA(13:4) TO W. MOVE WN TO CD.
+        DISPLAY C '|' SQLSTATE '|' CD '|' SQLCA(132:5) '|' SQLERRMC(1:4).
+        SQL{DELETE FROM T} MOVE SQLCODE TO C. MOVE SQLCA(13:4) TO W. MOVE WN TO CD. MOVE SQLERRD(3) TO CE.
+        DISPLAY C '|' SQLSTATE '|' CD '|' SQLCA(132:5) '|' CE.";
+    // SQLSTATE at level 77 or 01.
+    for code in [
+        "77 SQLSTATE PIC X(5). 01 SQLCODE PIC S9(9) COMP-5.",
+        "77 SQLSTATE PIC X(5). 77 SQLCODE PIC S9(9) BINARY.",
+        "01 SQLSTATE PIC X(5). 01 SQLCODE PIC S9(9) COMP.",
+        "77 SQLSTATE PIC X(5). 77 SQLCODE PICTURE S9(9) COMP-4.",
+    ] {
+        let data = format!("{code} 01 W PIC X(4). 01 WN REDEFINES W PIC S9(9) COMP-5. 01 CD PIC -(4)9. 01 CE PIC -(4)9.");
+        let out = gen_sqlca_run(&data, &toml, procedure);
+        let expected = "   99|XXXXX|    0\n   -1|42000|   -1|42000|boom\n    0|00000|    0|00000|    3\n";
+        assert_eq!(out, Ok((expected.to_string(), Ok(0))), "{code}");
+    }
+}
+
+/// GEN-SQLCA with only one of SQLCODE and SQLSTATE of the program's own: the SQLCA defines the other, which the name
+/// then stands for ("If SQLCODE or SQLSTATE is not defined in the application, the generated copybook defines them",
+/// GUID-F3AFCCF2; Db2 then has no SQLSTATE, but for OpenESQL the page of Micro Focus is the one).
+#[test]
+fn gen_sqlca_own_sqlcode_sqlstate_defined_by_sqlca_guid_f3afccf2() {
+    let toml = answer("UPDATE T SET A = 1", "sqlcode = -1\nsqlstate = '42000'") + &answer("DELETE FROM T", "sqlcode = 100");
+    let procedure = "SQL{UPDATE T SET A = 1} MOVE SQLCODE TO C. DISPLAY C '|' SQLSTATE '|' SQLCA(132:5).
+        SQL{DELETE FROM T} MOVE SQLCODE TO C. DISPLAY C '|' SQLSTATE '|' SQLCA(132:5).";
+    let expected = "   -1|42000|42000\n  100|02000|02000\n";
+    for data in ["01 SQLCODE PIC S9(9) COMP-5.", "77 SQLSTATE PIC X(5)."] {
+        assert_eq!(gen_sqlca_run(data, &toml, procedure), Ok((expected.to_string(), Ok(0))), "{data}");
+    }
+}
+
+/// GEN-SQLCA with SQLCODE or SQLSTATE of the program's own which is not as Db2 wants them with STDSQL(YES): SQLCODE PIC
+/// S9(9) BINARY, COMP, COMP-4 or COMP-5, SQLSTATE PIC X(5) (Db2 12 Application Programming and SQL Guide SC27-8845-02,
+/// "Defining the SQL communications area, SQLSTATE, and SQLCODE in COBOL" (db2z_definesqlcommunicationcobol), p.
+/// 323-324), as no page of Micro Focus tells: refused. So is one declared twice (COBES0003, HRDBRHSQLE01), and a field of
+/// the SQLCA whose name the program's own item has, as SQLCODE OF SQLCA, which then has a name that no page of Micro Focus
+/// names (SQLCADE with STDSQL(YES), Db2 12 SQL Reference SC27-8859-02, "SQL standard language", p. 334-335).
+#[test]
+fn gen_sqlca_own_sqlcode_picture_refused_db2z_definesqlcommunicationcobol() {
+    for data in [
+        "01 SQLCODE PIC S9(4) COMP-5.",
+        "01 SQLCODE PIC S9(9).",
+        "01 SQLCODE PIC 9(9) COMP.",
+        "01 SQLCODE PIC S9(7)V99 COMP.",
+        "01 SQLCODE PIC S9(9) COMP-3.",
+        "01 SQLCODE PIC S9(18) COMP-5.",
+        "01 SQLCODE. 05 S PIC S9(9) COMP-5.",
+        "01 SQLSTATE PIC X(6).",
+        "01 SQLSTATE PIC 9(5).",
+        "01 SQLSTATE. 05 S PIC X(5).",
+        "01 SQLSTATE PIC X(5) OCCURS 2.",
+        "01 SQLCODE PIC S9(9) COMP-5 OCCURS 2.",
+    ] {
+        let errors = gen_sqlca_run(data, "", "SQL{DELETE FROM T}.").unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("which is not PIC") && e.contains("SC27-8845-02")), "{data}: {errors:?}");
+    }
+    let errors = gen_sqlca_run("01 SQLCODE PIC S9(9) COMP-5. 77 SQLCODE PIC S9(9) COMP-5.", "", "SQL{DELETE FROM T}.").unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("SQLCODE more than once") && e.contains("COBES0003")), "{errors:?}");
+    for (data, procedure) in [
+        ("01 SQLCODE PIC S9(9) COMP-5.", "SQL{DELETE FROM T}. DISPLAY SQLCODE OF SQLCA."),
+        ("77 SQLSTATE PIC X(5).", "SQL{DELETE FROM T}. DISPLAY SQLSTATE OF SQLCA."),
+    ] {
+        let errors = gen_sqlca_run(data, "", procedure).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("of the SQLCA which GEN-SQLCA adds, in a program which declares") && e.contains("SQLCADE")), "{procedure}: {errors:?}");
+    }
+}
+
+/// GEN-SQLCA with SQLCODE and SQLSTATE of the program's own: after a statement of which only part of the text is known,
+/// what they have is not known either, as with those of the SQLCA (see `text_known_in_part`); an own one of the LINKAGE
+/// SECTION is refused, as Db2 has the SQLCA of STDSQL(YES) in the WORKING-STORAGE SECTION (Db2 12 Application
+/// Programming and SQL Guide SC27-8845-02, db2z_definesqlcommunicationcobol, p. 323-324) and no page of Micro Focus
+/// tells (BKDBDBESQLS015).
+#[test]
+fn gen_sqlca_own_sqlcode_not_known_and_linkage_bkdbdbesqls015() {
+    let program = |storage: &str, linkage: &str, procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!(
+            "$SET SQL(GEN-SQLCA)\nIDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{storage}\n01 Q PIC X(60).
+LINKAGE SECTION.\n01 W PIC X(10).\n{linkage}\nPROCEDURE DIVISION USING W.\n{procedure}\n"
+        )
+    };
+    let run = |storage: &str, linkage: &str, procedure: &str| {
+        MICRO_FOCUS.with(|m| m.set(true));
+        let source = program(storage, linkage, procedure);
+        let lowered = lowered_with(&source, None).map(|_| ());
+        let out = lowered.map(|_| outcome("other-sql = { sqlcode = 0 }", &source));
+        MICRO_FOCUS.with(|m| m.set(false));
+        out.map(|o| (o.0, o.1))
+    };
+    let own = "77 SQLSTATE PIC X(5). 01 SQLCODE PIC S9(9) COMP-5.";
+    let text = "MOVE 'DELETE FROM T WHERE ' TO Q. MOVE W TO Q(21:10).";
+    let executed = "an SQL statement of which only part of the text is known: EXECUTE IMMEDIATE :Q";
+    for name in ["SQLCODE", "SQLSTATE"] {
+        let (_, result) = run(own, "", &format!("{text} SQL{{EXECUTE IMMEDIATE :Q}}. DISPLAY {name}.")).unwrap();
+        assert_eq!(result, Err(format!("{name} is used, but what is in it is not known, as it comes from {executed}")), "{name}");
+        // After another statement they are known again.
+        let (out, result) = run(own, "", &format!("{text} SQL{{EXECUTE IMMEDIATE :Q}}. SQL{{COMMIT}}. DISPLAY {name}.")).unwrap();
+        assert_eq!(result, Ok(0), "{name}: {out}");
+    }
+    for (storage, linkage) in [("77 SQLSTATE PIC X(5).", "01 SQLCODE PIC S9(9) COMP-5."), ("01 SQLCODE PIC S9(9) COMP-5.", "01 SQLSTATE PIC X(5).")] {
+        let errors = run(storage, linkage, "SQL{DELETE FROM T}.").unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("outside the WORKING-STORAGE and LOCAL-STORAGE SECTION") && e.contains("SC27-8845-02")), "{linkage}: {errors:?}");
     }
 }
 

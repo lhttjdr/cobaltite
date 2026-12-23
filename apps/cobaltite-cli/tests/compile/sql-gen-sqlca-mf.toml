@@ -1,0 +1,11 @@
+format = 1
+
+[[sql]]
+statement = "UPDATE T SET A = 1"
+sqlcode = -1
+sqlstate = "42000"
+
+[[sql]]
+statement = "DELETE FROM T"
+sqlcode = 0
+row-count = 3

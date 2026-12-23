@@ -1815,7 +1815,9 @@ PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique 
 - `GEN-SQLCA` があると、プログラムは `EXEC SQL INCLUDE SQLCA` が与える SQLCA を、その文を書かずに持ちます（GUID-F3AFCCF2。テスト `gen_sqlca_of_open_esql_guid_f3afccf2`）。
   - レイアウトと値は SQLCA データ構造体のものです（HRDBRHESQL15）。名前は、それを含む集団項目で修飾できます。
   - プログラムが `SQLCA` を自分で宣言しているときは拒否します。定義が複数あるのはエラー COBES0003 で（HRDBRHSQLE01）、ページが同等とする STDSQL(YES) もそれを禁じています（Db2 12 SQL Reference SC27-8859-02、"SQL standard language"）。
-  - プログラムが `SQLCODE` か `SQLSTATE` を自分で宣言しているときは、まだ実装していないので拒否します。何をするかはマニュアルに書かれています。そのときこれらの名前はプログラム自身の項目を指し、`EXEC SQL` 文ごとにその後で SQLCA の値を受け取ります。SQLCA は自分のフィールドを別の名前で持ちます（BKDBDBESQLS015、Db2 12 SQL Reference SC27-8859-02、"SQL standard language"、[証拠](evidence.md#openesql-gen-sqlca)）。
+  - プログラムが `SQLCODE` か `SQLSTATE` をレベル 01 か 77 で自分で宣言しているときは、これらの名前はプログラム自身の項目を指し、`EXEC SQL` 文ごとにその後で SQLCA の対応するフィールドの値を受け取ります。SQLCA は自分のフィールドを別の名前で持ち、プログラムが宣言していない方を定義します（BKDBDBESQLS015、GUID-F3AFCCF2 "equivalent to STDSQL(YES)"、Db2 12 SQL Reference SC27-8859-02、"SQL standard language"、p. 334-335。テスト `gen_sqlca_own_sqlcode_copied_after_each_statement_bkdbdbesqls015`、`gen_sqlca_own_sqlcode_sqlstate_defined_by_sqlca_guid_f3afccf2`、[証拠](evidence.md#openesql-gen-sqlca)）。
+  - その `SQLCODE` が `PIC S9(9)` の `BINARY`、`COMP`、`COMP-4`、`COMP-5` のどれでもないとき、`SQLSTATE` が `PIC X(5)` でないとき、どちらかが `OCCURS` を持つとき、集団項目の中にあるとき、二度宣言されているとき、WORKING-STORAGE SECTION と LOCAL-STORAGE SECTION の外にあるときは拒否します。Micro Focus のページはそのピクチャを述べておらず、これは STDSQL(YES) での Db2 の規則です（Db2 12 Application Programming and SQL Guide SC27-8845-02、p. 323-324。テスト `gen_sqlca_own_sqlcode_picture_refused_db2z_definesqlcommunicationcobol`）。
+  - そのときプログラムが SQLCA 自身のフィールドを `SQLCODE OF SQLCA` のように参照すると拒否します。そこでは別の名前（Db2 では SQLCADE）で、どの Micro Focus のページもその名前を述べていません。
   - プログラムがその SQLCA のほかの名前（`SQLERRD`、`SQLWARN0`、`SQLEXT` など）を自分で宣言しているとき、または `EXEC SQL INCLUDE SQLCA` で取り込んでいるときも拒否します。そのとき名前は二度宣言され、どちらを指すかはどのページも述べていません。
   - 入れ子プログラムでは拒否します。OpenESQL は入れ子プログラムをサポートしません（COBES0004）。
   - Java はまだ対応しておらず、そのようなプログラムを拒否します。

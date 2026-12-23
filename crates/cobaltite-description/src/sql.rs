@@ -3481,7 +3481,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let why = format!("an SQL statement of which only part of the text is known: {}", short(&s.text));
         let area: &SqlArea<M::Place> = self.program.area;
         let message = area.message.iter().flat_map(|(a, b)| [a, b]);
-        for p in area.code.iter().chain(&area.state).chain(&area.count).chain(&area.total).chain(&area.warnings).chain(message) {
+        let own = area.own_code.iter().chain(&area.own_state);
+        for p in area.code.iter().chain(&area.state).chain(&area.count).chain(&area.total).chain(&area.warnings).chain(message).chain(own) {
             self.m.not_known(p, &why)?;
         }
         for h in &s.into {
@@ -4660,6 +4661,21 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 None => {}
             }
+        }
+        // [MF] With GEN-SQLCA the program's own SQLCODE and SQLSTATE get the values of those of the SQLCA after each
+        // statement (BKDBDBESQLS015 of Visual COBOL 11.0, GUID-F3AFCCF2; Db2 12 SQL Reference SC27-8859-02, "SQL
+        // standard language", p. 334-335): SQLCODE the number which the SQLCA got, SQLSTATE its five bytes, which
+        // the lowering checks are five in both.
+        if let Some(p) = &area.own_code {
+            self.set_place(p, &Value::Number(Decimal::new(ending.code as i128, 0)))?;
+        }
+        if let (Some(from), Some(to)) = (&area.state, &area.own_state) {
+            let bytes = self.m.bytes(from)?.to_vec();
+            let into = self.m.bytes_mut(to)?;
+            if into.len() != bytes.len() {
+                return wrong(format!("SQLSTATE of the program has {} bytes, not the {} of that of the SQLCA", into.len(), bytes.len()));
+            }
+            into.copy_from_slice(&bytes);
         }
         let changes_rows = what.first().is_some_and(|w| ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&w.as_str()));
         let oracle_count = self.oracle_count(result, s);

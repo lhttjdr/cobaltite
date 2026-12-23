@@ -2553,7 +2553,7 @@ T0200 审查被拒绝的 IBM、GnuCOBOL 和 OpenESQL 指令时，下列各项没
 
 ## OpenESQL：GEN-SQLCA（T0237，T0322，2026-12-23）
 
-程序自己没有 SQLCA、SQLCODE 和 SQLSTATE 时，GEN-SQLCA 给它 `EXEC SQL INCLUDE SQLCA` 的 SQLCA。它做什么见 [input.md](input.md#openesql)。程序自己声明 SQLCODE 或 SQLSTATE 时会发生什么，几本手册合起来已经说清楚（T0322）：生成的 SQLCA 把这两个字段放在程序用不到的名字下，每条 `EXEC SQL` 语句之后把它们的值复制到程序的数据项中。在实现之前，Cobaltite 仍拒绝这种情况。
+程序自己没有 SQLCA、SQLCODE 和 SQLSTATE 时，GEN-SQLCA 给它 `EXEC SQL INCLUDE SQLCA` 的 SQLCA。它做什么见 [input.md](input.md#openesql)。程序自己声明 SQLCODE 或 SQLSTATE 时会发生什么，几本手册合起来已经说清楚（T0322）：生成的 SQLCA 把这两个字段放在程序用不到的名字下，每条 `EXEC SQL` 语句之后把它们的值复制到程序的数据项中。自 T0325 起 Cobaltite 这样执行，PICTURE 采用 Db2 的规则（测试 `gen_sqlca_own_sqlcode_copied_after_each_statement_bkdbdbesqls015`、`gen_sqlca_own_sqlcode_picture_refused_db2z_definesqlcommunicationcobol`）。
 
 - GUID-F3AFCCF2（Enterprise Developer 7.0 和 8.0 英文版，3.0 至 11.0 日文版；英文同文的还有 9.0 的 tlz1743705309072、10.0 的 rdc1743377755734、11.0 和 12.0 的 yez1742952524397）："Generates an SQLCA equivalent to coding an EXEC SQL INCLUDE SQLCA statement"。其 Comments：程序定义了 SQLCODE（SQLSTATE）时，"the generated copybook defines SQLCODE and ensures that SQLCODE is updated"；没有定义时，"the generated copybook defines them"；"equivalent to STDSQL(YES) on mainframe DB2 z/OS"。
 - HRDBRHSQLE01（Enterprise Developer 11.0 日文版）：COBES0003，"More than one definition exists of one or more of the following fields: SQLCA, SQLCODE, or SQLSTATE"；COBES0004，不支持嵌套或多源程序。
