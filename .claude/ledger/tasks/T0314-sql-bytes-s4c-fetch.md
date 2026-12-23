@@ -6,14 +6,14 @@ priority: high
 size: M
 estimate_h: 2.0
 actual_min: 34
-progress: 100
-state: review
+progress: 80
+state: running
 worktree: ../koopa-rs-t0314-sql-bytes-fetch
 branch: t0314-sql-bytes-fetch
 depends: T0292 (review), T0299, T0300 (all edit CobolSql.java)
 claims: crates/cobaltite-java runtime CobolSql.java (fetch/write paths, fetchedText, codesKept), java sql tests, cli oracle tests (1521)
 evidence: tasks/T0292-sql-bytes-s4b.md (Result, Notes for others); docs/evidence.md#jdbc-bytes
-updated: 2026-12-23 12:01
+updated: 2026-12-23 12:09
 commits: [094b06bba, 5b09f870d]
 finished: 2026-12-23 12:01
 started: 2026-12-23 11:27
@@ -25,6 +25,7 @@ Receive side of T0292. At a database whose charset equals NLS_LANG, Java must mo
 
 ## Time
 - 2026-12-23 11:27 → 12:01 java-engineer (34 min)
+- 2026-12-23 12:09 → (open) java-engineer
 
 ## Log
 
@@ -60,6 +61,8 @@ Open:
 ## Notes for others
 - 2026-12-23 11:26 pm: dispatched from t0299-java-description-texts ade4b3587 (contains T0311, T0313; T0292/T0300 in main).
 - 2026-12-23 11:27 pm: base reset to t0299 tip f8b5cc666 (same tree as ade4b3587).
+- 2026-12-23 12:09 java-engineer: review round 1: fixing WHERE CURRENT OF rowid as chars, CLOB at exact, tests for Method 4/ANSI/VAR/numeric/tableTexts claims; doubts LOB READ, parm clause.
 - 2026-12-23 12:01 java-engineer (for T0293): at 1522 (JA16SJIS, NLS_LANG JA16SJIS) add a Java leg for the receive side: X'8790' and X'ED40' stored by SQL into VARCHAR2/CHAR, fetched into PIC X by SELECT, FETCH, RETURNING and a block must come back as X'8790'/X'ED40' in run, compiled and Java (as samecharset-bytes.cbl does with X'E38182FF' at 1521); into PIC N refused (code not the only one of its character). Also check that getBytes needs no orai18n.jar for a JA16SJIS column, and that a statement text with X'8790' is still refused in Java there (codesKept).
 - 2026-12-23 12:01 java-engineer (for PM): follow-up proposal: Java send side should pass host-variable bytes which are no character of NLS_LANG as they are at a database of that set (Rust does; Java refuses in Executing.chars). CobolSql.java chars/sentBytes/Bind construction.
 - 2026-12-23 12:03 pm: 5b09f870d (+ merge 094b06bba) verified: trailers on all, clean, no downstream wording, 24 files. Review dispatched. Send-side follow-up -> T0323.
+- 2026-12-23 12:09 pm: review a0bc55d2b (25 min): 2 confirmed defects (WHERE CURRENT OF at exact -> SQL-02118; CLOB silently differs from Rust) + untested doc claims; sent back to author with doubts (LOB READ silent, parm cell in merge). 
