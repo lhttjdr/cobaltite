@@ -201,6 +201,10 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - 错误文本与解释器相同：`not supported: the name of the program in N: bytes X'8EFF' at offset 0 are no character of EUC-JP, the encoding in which the source is read`。
 - `Cobol.Objects` 把方法名保存为其 UTF-8 的字节（每个字节一个字符），只按 ASCII 字母的大小写比较，与解释器相同。
 - 指名方法或入口点的消息显示其字符（从这些字节严格解码），与解释器的文本逐字节相同：`does not understand "出金"`，以及 Callback 和 entryCallback 的消息（`"invoke" of an entryCallback for "未定"`）。测试 `messages_show_japanese_method_names_clcalb06` 在 Shift_JIS 和 EUC-JP 中比较它们。
+- 指名数据名或类文件的消息同样显示其字符，与解释器的文本逐字节相同：INVOKE 的参数（`"becomes" with 依存`）、INVOKE 和 Callback 的 RETURNING 之后的数据项、Callback 所调用方法的 BY VALUE 参数及其 RETURNING 数据项，以及类 `口座`（`an object of 口座 does not understand "出金"`）。
+  - 翻译器把数据名作为其字符写入 Java 源码（`\uXXXX`）。
+  - 类文件名仍保存为其 UTF-8 的字节（每个字节一个字符），因为 CALL 类扩展时要比较它；消息中严格解码。
+  - 测试 `messages_show_japanese_data_and_class_names_hrlhlhdbcs01s007` 在 Shift_JIS 和 EUC-JP 中比较它们。
 - 在 UNIX 上，超出 ASCII 的文件名以程序的字节交给文件系统。Java 只能给出字符，由 JVM 按文件名编码（`sun.jnu.encoding`）变成字节。文件名映射之后，`CobolFile` 检查名字中原样交给文件系统的每一部分：JVM 必须由它生成程序的字节，否则拒绝，例如在 UTF-8 的 JVM 上运行的 Shift_JIS 程序：此时请用该编码的 locale 运行 Java。由环境变量映射的元素不受影响：`dd_フォルダ` 设为 ASCII 路径时，`フォルダ/a.txt` 在任何 JVM 上都能打开。
 - OPEN 以及 SORT 的 `USING` 和 `GIVING` 都这样给出文件名。给出文件位置的环境变量（`dd_`、`DD_`、`COBDATA`）的值在 UNIX 上若有不是该编码字符的字节则拒绝，因为 JVM 把它们读成 U+FFFD，会给出别的字节。
 - 类库从数据中取得的名字也这样读取，依据 `Cobol.Objects.encoding`：当一次运行中有程序的编码不是 UTF-8 时，程序在 `INVOKE` 之前设置它。包括 "respondsTo"（clbeha0m）和 "implements"（clbeha0b）的消息、Callback（clcalb06）和 SortedCollection 的消息，以及 entryCallback 的入口点（clentr09）。

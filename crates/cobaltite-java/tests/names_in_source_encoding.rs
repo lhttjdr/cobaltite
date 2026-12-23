@@ -408,6 +408,71 @@ fn messages_show_japanese_method_names_clcalb06() {
     }
 }
 
+/// The class 口座 (its file in CLASS-CONTROL, "OO Programming with Object COBOL" 11.2), whose objects have 入金, with
+/// a parameter BY VALUE, and 照会, which gives back a number; its items have Japanese data-names (HRLHLHDBCS01S007).
+fn japanese_account() -> String {
+    let method = |name: &str, data: &str, header: &str, statements: &str| {
+        format!("METHOD-ID. \"{name}\".\nDATA DIVISION.\nLINKAGE SECTION.\n{data}\nPROCEDURE DIVISION{header}.\n{statements}\n    EXIT METHOD.\nEND METHOD \"{name}\".\n")
+    };
+    format!(
+        "CLASS-ID. Account INHERITS FROM Base.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"口座\"\n    Base IS CLASS \"base\".\n\
+         OBJECT.\n{}{}END OBJECT.\nEND CLASS Account.\n",
+        method("入金", "01 金額 PIC S9(9) COMP-5.", " USING BY VALUE 金額", "    DISPLAY \"DEPOSIT\""),
+        method("照会", "01 残高 PIC S9(9) COMP-5.", " RETURNING 残高", "    MOVE 1 TO 残高"),
+    )
+}
+
+/// [MF] Messages which name data-names (HRLHLHDBCS01S007) and the file of a class show their characters, as the
+/// interpreter's do, not the bytes of their UTF-8 (T0304): an argument of INVOKE ("becomes" with null, clbase04),
+/// the item after RETURNING of INVOKE and of "invoke" of a Callback (clcalb06),
+/// the parameter BY VALUE of the method which a Callback calls, the item after RETURNING of that method, the
+/// class 口座, which does not understand a message (11.3.1), the class extension 追加 of 口座, which gets no messages
+/// (17.3), and the handler registered for the class object of 口座, which an object of its subclass 支店 does not get
+/// (20.2.2). In Shift_JIS and EUC-JP, compared byte for byte.
+#[test]
+fn messages_show_japanese_data_and_class_names_hrlhlhdbcs01s007() {
+    let data = "01 依存 OBJECT REFERENCE.\n01 結果 PIC 99 COMP-5.\n01 参照 OBJECT REFERENCE.\n01 預入額 PIC S9(9) COMP-5 VALUE 5.\n\
+                01 番号 PIC X(4) COMP-5 VALUE 7.\n01 Q OBJECT REFERENCE.\n01 M PIC X(80) VALUE \"入金\".";
+    let others = |head: &str, word: &str, file: &str| {
+        format!(
+            "CLASS-ID. {head}.\nOBJECT SECTION.\nCLASS-CONTROL.\n    {word} IS CLASS \"{file}\"\n    Account IS CLASS \"口座\"\n    Base IS CLASS \"base\".\n\
+             CLASS-OBJECT.\nEND CLASS-OBJECT.\nOBJECT.\nEND OBJECT.\nEND CLASS {word}.\n"
+        )
+    };
+    let classes = [japanese_account(), others("Extra EXTEND Account", "Extra", "追加"), others("Branch INHERITS FROM Account", "Branch", "支店")];
+    let made = "    INVOKE Account \"new\" RETURNING A\n";
+    let cases = [
+        (format!("{made}    INVOKE A \"becomes\" USING 依存"), "not supported: \"becomes\" with 依存, which is null"),
+        (format!("{made}    INVOKE A \"入金\" USING BY VALUE 預入額 RETURNING 結果"), "the method \"入金\" gives nothing back, but INVOKE has 結果 after RETURNING"),
+        (
+            format!("{made}    INVOKE Callback \"new\" USING A M RETURNING C\n    INVOKE C \"invoke\" USING 依存"),
+            "Callback passes the addresses of its parameters, but 入金 has the parameter 金額 BY VALUE",
+        ),
+        (
+            format!("{made}    MOVE \"照会\" TO M\n    INVOKE Callback \"new\" USING A M RETURNING C\n    INVOKE C \"invoke\" RETURNING 参照"),
+            "照会 gives back 残高, which is not described as 参照",
+        ),
+        (format!("{made}    INVOKE A \"出金\""), "an object of 口座 does not understand \"出金\", so Base stops the run"),
+        ("    INVOKE Extra \"new\" RETURNING B".to_string(), "\"new\" is sent to the class extension 追加, which gets no messages: its methods are those of 口座 (17.3)"),
+        (
+            "    SET Q TO Account\n    INVOKE Callback \"new\" USING Q M RETURNING C\n    INVOKE ExceptionManager \"register\" USING Q C\n\
+             \x20   INVOKE Branch \"new\" RETURNING B\n    INVOKE B \"raiseException\" USING 番号 RETURNING 参照"
+                .to_string(),
+            "not supported: an exception of an object of 支店 with an exception handler registered for the class object of 口座, which it inherits from",
+        ),
+    ];
+    let controls = "\"口座\"\n    Extra IS CLASS \"追加\"\n    Branch IS CLASS \"支店\"\n    ExceptionManager IS CLASS \"exptnmgr\"";
+    for encoding in ENCODINGS {
+        for (statements, expected) in &cases {
+            let source = library_client(data, statements).replace("\"account\"", controls);
+            let sources = [source.as_str(), classes[0].as_str(), classes[1].as_str(), classes[2].as_str()];
+            let shown = shown("names-data-messages", &sources, encoding);
+            assert!(shown.contains(expected), "{encoding}: {shown}");
+            check("names-data-messages", &sources, encoding);
+        }
+    }
+}
+
 /// `Cobol.nameOf` reads as `decode_strict_with` of cobaltite-core, which is the WHATWG encoding
 /// standard of encoding_rs: the same characters, or the same bytes refused at the same offset, for
 /// every byte, every two bytes after one of Shift_JIS or EUC-JP which can begin a character, every

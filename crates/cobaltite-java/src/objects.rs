@@ -21,6 +21,7 @@ use cobaltite_semantics::Section;
 
 use crate::areas::assigned;
 use crate::calls::{Call, World};
+use crate::encoded::quoted_text;
 use crate::numbers::{Num, Type, PRIMARY};
 use crate::statements::Reach;
 use crate::syntax::{error, position, unsupported, Result};
@@ -194,7 +195,7 @@ impl<'a> Translator<'a> {
                 }
                 continue;
             }
-            let text = crate::texts::Text::known(format!("arguments[{i}].textFor({}, {})", p.size, quoted(cobol.as_bytes())), p.size);
+            let text = crate::texts::Text::known(format!("arguments[{i}].textFor({}, {})", p.size, quoted_text(&cobol)), p.size);
             match self.give(self.id, p, &cobol, text, "this") {
                 Ok(code) => lines.push(format!("        {code};")),
                 Err(_) => refused = Some(cobol.clone()),
@@ -240,7 +241,7 @@ impl<'a> Translator<'a> {
         };
         if let Err(text) = &back {
             lines.truncate(3);
-            lines.push(format!("        throw new IllegalStateException({});", quoted(text.as_bytes())));
+            lines.push(format!("        throw new IllegalStateException({});", quoted_text(text)));
             lines.push("    }".into());
         } else {
             lines.push("        Cobol.Objects.running(this, receiver());".into());
@@ -259,11 +260,11 @@ impl<'a> Translator<'a> {
         };
         let by_value: Vec<String> = (0..interface.parameters.len())
             .map(|i| match self.ir.by_value.get(i) {
-                Some(Some(_)) => quoted(self.ir.parameters[i].as_bytes()),
+                Some(Some(_)) => quoted_text(&self.ir.parameters[i]),
                 _ => "null".into(),
             })
             .collect();
-        let given = self.ir.returning.as_ref().map_or("null".to_string(), |r| quoted(r.name.as_bytes()));
+        let given = self.ir.returning.as_ref().map_or("null".to_string(), |r| quoted_text(&r.name));
         let gives_object = self.ir.returning.as_ref().is_some_and(|r| matches!(&*r.kind, Kind::Object));
         let gives_byte = self.ir.returning.as_ref().is_some_and(|r| r.size == 1 && matches!(&*r.kind, Kind::Number(_)));
         let gives_number = self.ir.returning.as_ref().is_some_and(|r| matches!(&*r.kind, Kind::Number(_)));
@@ -295,7 +296,7 @@ impl<'a> Translator<'a> {
         };
         // All classes of the run inherit from Base.
         if let Some(c) = class.filter(|c| *c != ir::BASE) {
-            value = format!("Cobol.Objects.conforming({value}, {}, {})", self.kind_of(c)?, quoted(to.name.as_bytes()));
+            value = format!("Cobol.Objects.conforming({value}, {}, {})", self.kind_of(c)?, quoted_text(&to.name));
         }
         let code = assigned(&self.path(to)?, &value);
         self.method.line(code + ";");
@@ -356,8 +357,8 @@ impl<'a> Translator<'a> {
             }
         }
         let (gives, given, given_area) = match &invoke.returning {
-            Returning::Item(to) if matches!(&*to.kind, Kind::Object) => (shape(to), quoted(to.name.as_bytes()), "null".to_string()),
-            Returning::Item(to) => (shape(to), quoted(to.name.as_bytes()), self.library_area(to)?),
+            Returning::Item(to) if matches!(&*to.kind, Kind::Object) => (shape(to), quoted_text(&to.name), "null".to_string()),
+            Returning::Item(to) => (shape(to), quoted_text(&to.name), self.library_area(to)?),
             _ => ("Cobol.Objects.GIVES_NOTHING", "null".to_string(), "null".to_string()),
         };
         let mut sent = vec![name, gives.to_string(), given, given_area];
@@ -372,7 +373,7 @@ impl<'a> Translator<'a> {
             })
             .collect();
         for a in arguments {
-            let name = quoted(a.place.name.as_bytes());
+            let name = quoted_text(&a.place.name);
             // [MF] How it is passed, and where an object reference is, for a Callback, which
             // stores its address.
             let passing = match a.passing {
@@ -436,7 +437,7 @@ impl<'a> Translator<'a> {
                 },
             },
             Invoked::Class(c) => format!("Cobol.Objects.sendToClass({}, {sent})", self.kind_of(c)?),
-            Invoked::Object(p) => format!("Cobol.Objects.send({}, {}, {sent})", self.path(p)?, quoted(p.name.as_bytes())),
+            Invoked::Object(p) => format!("Cobol.Objects.send({}, {}, {sent})", self.path(p)?, quoted_text(&p.name)),
             // [MF] INVOKE ... AS, with the item and the class as the first arguments (opfwin).
             Invoked::Data => format!("Cobol.Objects.sendToData({sent})"),
             Invoked::Super => {
@@ -498,7 +499,7 @@ impl<'a> Translator<'a> {
                     false => None,
                 };
                 match failure {
-                    Some(text) => self.method.line(format!("throw new IllegalStateException({});", quoted(text.as_bytes()))),
+                    Some(text) => self.method.line(format!("throw new IllegalStateException({});", quoted_text(&text))),
                     None => {
                         self.invoked = Some(variable.clone());
                         // [MF] For "becomes", which is refused while a method of its objects is executing.
@@ -544,7 +545,7 @@ impl<'a> Translator<'a> {
                 }
                 // An address, which a pointer of four bytes has room for only if it is small.
                 "Cobol.Objects.GIVES_POINTER" => match to.size < 8 {
-                    true => ("Long", format!("Cobol.fitted({given}, {}, {})", to.size, quoted(to.name.as_bytes()))),
+                    true => ("Long", format!("Cobol.fitted({given}, {}, {})", to.size, quoted_text(&to.name))),
                     false => ("Long", given.clone()),
                 },
                 _ => ("", String::new()),
@@ -740,7 +741,7 @@ impl<'a> Translator<'a> {
         match cannot {
             Some(item) => {
                 let text = format!("not supported in Java: \"copy\" of an object of {}, whose data have the group or table {item}", self.world.all[p.parent.expect("in a class")].1.name);
-                out.push(format!("        throw new IllegalStateException({});", quoted(text.as_bytes())));
+                out.push(format!("        throw new IllegalStateException({});", quoted_text(&text)));
             }
             None => {
                 if parent.is_some() {
