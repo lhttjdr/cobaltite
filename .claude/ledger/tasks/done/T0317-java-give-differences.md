@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.0
 actual_min: 46
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0317-java-give
 branch: t0317-java-give
 depends: T0299, T0312
@@ -68,3 +68,4 @@ Open:
 - 2026-12-23 12:22 pm: 226167654 dd05f111e verified (trailers, clean, no downstream wording, 14 files); edits outside claims accepted (procedures.rs, data.rs, CobolUnit.java, unit_test.rs). Review dispatched. checkUnknown redesign -> T0326 (planned). NIST Java must run in the batch (data.rs).
 - 2026-12-23 12:26 pm: review ac2567689 (25 min): 2 confirmed defects (parm beyond 2+len not refused in Java; main may exceed 64 KB with all IR items) + doubts (REDEFINES size, ZERO null fallback, page cite, ja wording). Sent back to author.
 - 2026-12-23 12:42 pm: f5ab5e3a6 verified (trailer, clean, no downstream wording): parm/parameter bounds like the interpreter (Cobol.reach), items in itemsN() chunks with a 5000-item test, doubts a-d done. checkUnknown -> T0326. ready-to-merge, batch 226; NIST Java must run.
+- 2026-12-23 13:07 pm: merged in batch 226 (main a9d624e4b, 3011/0).

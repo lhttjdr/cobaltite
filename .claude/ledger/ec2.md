@@ -10,7 +10,6 @@ stale: check with `pgrep` before trusting them.
 
 
 
-- T0323 java-engineer since 2026-12-23 12:45: oracle_sjis, oracle, java sql tests
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
 
 
@@ -421,3 +420,6 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 12:41 T0317 used 15 (review fixes: cobaltite-java tests, check, cli unit_test; target/tmp removed; box left up: others in use)
 - 2026-12-23 12:50 T0327 used 13 (box left up: others in use)
 - 2026-12-23 12:57 merge-225 (batch 225: T0293+T0314 T0282) used 17 (green: check 0 warnings incl. cli --features oracle --tests, 237 result lines 2993/0 incl. grammars stages 10/0+2/0, cli compile 14 no Skipped, manual_pages 3/3, golden full 3/3, NIST Java 380/383/382 and compiled 392/403/403, no diagram specs touched, oracle-test with JA16SJIS 1522: 43+10+3; main 4a2d4fcd5 pushed; merge-225 dirs deleted; box left up for PM)
+- 2026-12-23 13:02 T0323 used 17 (box left up: others in use)
+- 2026-12-23 13:07 merge-226 (batch 226: T0317 T0325 T0327) used 9 (green: no conflicts, check 0 warnings incl. cli --features oracle --tests, 237 result lines 3011/0 incl. grammars stages 10/0+2/0, cli compile 14 no Skipped, manual_pages 3/3, golden full 3/3, NIST Java 380/383/382 and compiled 392/403/403, no diagram specs touched, oracle-test with JA16SJIS 1522: 43+10+3; main a9d624e4b pushed; merge-226 dirs deleted; box left up for PM)
+- 2026-12-23 13:08 pm: batch 226 done; merge-225 dir removed (disk 70%); no cargo running; box kept until it idles out (10 min) or 13:52 limit, for T0323/T0324 tests if they come first.

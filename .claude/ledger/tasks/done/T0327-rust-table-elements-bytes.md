@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.0
 actual_min: 13
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0327-table-elements-bytes
 branch: t0327-table-elements-bytes
 depends: [T0282, T0314]
@@ -45,3 +45,4 @@ From T0314 Open (tasks/T0314-sql-bytes-s4c-fetch.md, Result "Review round 1"): a
 ## Notes for others
 - 2026-12-23 12:37 pm: dispatched from t0293-sql-bytes-s5 1f934bdaa (+ merge of t0282 8cd112b19 as first step).
 - 2026-12-23 12:51 pm: 9992abb90 4cc3a7b1a verified (trailers, clean, no downstream wording). No product defect: Rust already keeps the bytes; T0314 saw the CHARF CHAR(2000) padding (todo 40). Common test added, java.md corrected. Tests and docs only: no separate review. ready-to-merge, batch 226.
+- 2026-12-23 13:07 pm: merged in batch 226 (main a9d624e4b, 3011/0).
