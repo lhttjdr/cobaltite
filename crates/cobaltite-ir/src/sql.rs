@@ -2546,18 +2546,28 @@ impl Lowerer<'_> {
             }
             let Some(&i) = all.first() else { continue };
             let item = &p.items[i];
-            let picture = item.picture.as_ref().filter(|_| item.children.is_empty());
+            let picture = item.picture.as_ref().filter(|_| item.children.is_empty() && item.occurs.is_none());
             let right = match name {
                 "SQLCODE" => picture.is_some_and(|c| c.category == cobaltite_semantics::Category::Numeric && c.digits == 9 && c.scale == 0 && c.signed)
                     && matches!(item.usage, Usage::Binary | Usage::NativeBinary),
                 _ => picture.is_some_and(|c| c.category == cobaltite_semantics::Category::Alphanumeric && c.positions == 5) && item.usage == Usage::Display,
             };
             if !right {
-                let wanted = if name == "SQLCODE" { "PIC S9(9) BINARY, COMP, COMP-4 or COMP-5" } else { "PIC X(5)" };
+                let wanted = if name == "SQLCODE" { "PIC S9(9) BINARY, COMP, COMP-4 or COMP-5 without OCCURS" } else { "PIC X(5) without OCCURS" };
                 let text = format!(
                     "not supported: GEN-SQLCA with an own {name} which is not {wanted}, as Db2 wants it with STDSQL(YES), which GUID-F3AFCCF2 \
                      calls equivalent (Db2 12 Application Programming and SQL Guide SC27-8845-02, \"Defining the SQL communications area, \
                      SQLSTATE, and SQLCODE in COBOL\", p. 323-324); no page of Micro Focus tells what is copied into another"
+                );
+                return self.fail(Error { position: position(&item.node), text });
+            }
+            // Db2 puts the SQLCA of STDSQL(YES) in the WORKING-STORAGE SECTION (SC27-8845-02, p. 323-324); no page tells what an
+            // item of another section gets, as one of the LINKAGE SECTION, which may not be there.
+            if !matches!(item.section, cobaltite_semantics::Section::WorkingStorage | cobaltite_semantics::Section::LocalStorage) {
+                let text = format!(
+                    "not supported: GEN-SQLCA with an own {name} outside the WORKING-STORAGE and LOCAL-STORAGE SECTION: no page of Micro \
+                     Focus tells what is copied into it, and Db2 declares the SQLCA of STDSQL(YES) in the WORKING-STORAGE SECTION (Db2 12 \
+                     Application Programming and SQL Guide SC27-8845-02, p. 323-324)"
                 );
                 return self.fail(Error { position: position(&item.node), text });
             }

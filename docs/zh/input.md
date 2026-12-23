@@ -1775,7 +1775,7 @@ PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique 
   - 其布局和值是 SQLCA 数据结构的（HRDBRHESQL15），其名字可以用包含它们的组项限定；
   - 程序自己声明 `SQLCA` 时被拒绝：多于一个定义是错误 COBES0003（HRDBRHSQLE01），页面说与之等价的 STDSQL(YES) 也禁止这样做（Db2 12 SQL Reference SC27-8859-02，"SQL standard language"）；
   - 程序在 01 或 77 层自己声明 `SQLCODE` 或 `SQLSTATE` 时，这些名字指程序自己的数据项，每条 `EXEC SQL` 语句之后它们得到 SQLCA 相应字段的值；SQLCA 把自己的字段放在别的名字下，并定义程序没有声明的那一个（BKDBDBESQLS015；GUID-F3AFCCF2，"equivalent to STDSQL(YES)"；Db2 12 SQL Reference SC27-8859-02，"SQL standard language"，p. 334-335；测试 `gen_sqlca_own_sqlcode_copied_after_each_statement_bkdbdbesqls015`、`gen_sqlca_own_sqlcode_sqlstate_defined_by_sqlca_guid_f3afccf2`；[证据](evidence.md#openesql-gen-sqlca)）；
-  - 该 `SQLCODE` 不是 `PIC S9(9)` 的 `BINARY`、`COMP`、`COMP-4` 或 `COMP-5`，该 `SQLSTATE` 不是 `PIC X(5)`，或其中之一在组项中、被声明两次时被拒绝：没有 Micro Focus 页面给出它们的图形，这里用的是 Db2 在 STDSQL(YES) 下的规则（Db2 12 Application Programming and SQL Guide SC27-8845-02，p. 323-324；测试 `gen_sqlca_own_sqlcode_picture_refused_db2z_definesqlcommunicationcobol`）；
+  - 该 `SQLCODE` 不是 `PIC S9(9)` 的 `BINARY`、`COMP`、`COMP-4` 或 `COMP-5`，该 `SQLSTATE` 不是 `PIC X(5)`，或其中之一有 `OCCURS`、在组项中、被声明两次、不在 WORKING-STORAGE 和 LOCAL-STORAGE SECTION 中时被拒绝：没有 Micro Focus 页面给出它们的 PICTURE，这里用的是 Db2 在 STDSQL(YES) 下的规则（Db2 12 Application Programming and SQL Guide SC27-8845-02，p. 323-324；测试 `gen_sqlca_own_sqlcode_picture_refused_db2z_definesqlcommunicationcobol`）；
   - 程序这时引用 SQLCA 自己的字段（如 `SQLCODE OF SQLCA`）时被拒绝：它在那里有别的名字（Db2 中为 SQLCADE），没有 Micro Focus 页面给出；
   - 程序自己声明该 SQLCA 的任何其他名字（`SQLERRD`、`SQLWARN0`、`SQLEXT` 等），或用 `EXEC SQL INCLUDE SQLCA` 引入它时被拒绝：那时名字被声明了两次，也没有页面说明它指哪一个；
   - 在嵌套程序中被拒绝，OpenESQL 不支持嵌套程序（COBES0004）；

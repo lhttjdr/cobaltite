@@ -5374,7 +5374,7 @@ fn gen_sqlca_of_open_esql_guid_f3afccf2() {
     }
 }
 
-/// With GEN-SQLCA, a program of OpenESQL in which `program` with `data` in place of the SQLCA is refused, or what it
+/// With GEN-SQLCA, a program of OpenESQL in which `procedure` with `data` in place of the SQLCA is refused, or what it
 /// displays and how it ends.
 fn gen_sqlca_run(data: &str, toml: &str, procedure: &str) -> Result<(String, Result<i32, String>), Vec<String>> {
     let source = format!("$SET SQL(GEN-SQLCA)\n{}", source(procedure).replace(SQLCA, data));
@@ -5401,8 +5401,14 @@ fn gen_sqlca_own_sqlcode_copied_after_each_statement_bkdbdbesqls015() {
         DISPLAY C '|' SQLSTATE '|' CD '|' SQLCA(132:5) '|' SQLERRMC(1:4).
         SQL{DELETE FROM T} MOVE SQLCODE TO C. MOVE SQLCA(13:4) TO W. MOVE WN TO CD. MOVE SQLERRD(3) TO CE.
         DISPLAY C '|' SQLSTATE '|' CD '|' SQLCA(132:5) '|' CE.";
-    for code in ["01 SQLCODE PIC S9(9) COMP-5.", "77 SQLCODE PIC S9(9) BINARY.", "01 SQLCODE PIC S9(9) COMP.", "77 SQLCODE PICTURE S9(9) COMP-4."] {
-        let data = format!("77 SQLSTATE PIC X(5). {code} 01 W PIC X(4). 01 WN REDEFINES W PIC S9(9) COMP-5. 01 CD PIC -(4)9. 01 CE PIC -(4)9.");
+    // SQLSTATE at level 77 or 01.
+    for code in [
+        "77 SQLSTATE PIC X(5). 01 SQLCODE PIC S9(9) COMP-5.",
+        "77 SQLSTATE PIC X(5). 77 SQLCODE PIC S9(9) BINARY.",
+        "01 SQLSTATE PIC X(5). 01 SQLCODE PIC S9(9) COMP.",
+        "77 SQLSTATE PIC X(5). 77 SQLCODE PICTURE S9(9) COMP-4.",
+    ] {
+        let data = format!("{code} 01 W PIC X(4). 01 WN REDEFINES W PIC S9(9) COMP-5. 01 CD PIC -(4)9. 01 CE PIC -(4)9.");
         let out = gen_sqlca_run(&data, &toml, procedure);
         let expected = "   99|XXXXX|    0\n   -1|42000|   -1|42000|boom\n    0|00000|    0|00000|    3\n";
         assert_eq!(out, Ok((expected.to_string(), Ok(0))), "{code}");
@@ -5442,6 +5448,8 @@ fn gen_sqlca_own_sqlcode_picture_refused_db2z_definesqlcommunicationcobol() {
         "01 SQLSTATE PIC X(6).",
         "01 SQLSTATE PIC 9(5).",
         "01 SQLSTATE. 05 S PIC X(5).",
+        "01 SQLSTATE PIC X(5) OCCURS 2.",
+        "01 SQLCODE PIC S9(9) COMP-5 OCCURS 2.",
     ] {
         let errors = gen_sqlca_run(data, "", "SQL{DELETE FROM T}.").unwrap_err();
         assert!(errors.iter().any(|e| e.contains("which is not PIC") && e.contains("SC27-8845-02")), "{data}: {errors:?}");
@@ -5454,6 +5462,44 @@ fn gen_sqlca_own_sqlcode_picture_refused_db2z_definesqlcommunicationcobol() {
     ] {
         let errors = gen_sqlca_run(data, "", procedure).unwrap_err();
         assert!(errors.iter().any(|e| e.contains("of the SQLCA which GEN-SQLCA adds, in a program which declares") && e.contains("SQLCADE")), "{procedure}: {errors:?}");
+    }
+}
+
+/// GEN-SQLCA with SQLCODE and SQLSTATE of the program's own: after a statement of which only part of the text is known,
+/// what they have is not known either, as with those of the SQLCA (see `text_known_in_part`); an own one of the LINKAGE
+/// SECTION is refused, as Db2 has the SQLCA of STDSQL(YES) in the WORKING-STORAGE SECTION (Db2 12 Application
+/// Programming and SQL Guide SC27-8845-02, db2z_definesqlcommunicationcobol, p. 323-324) and no page of Micro Focus
+/// tells (BKDBDBESQLS015).
+#[test]
+fn gen_sqlca_own_sqlcode_not_known_and_linkage_bkdbdbesqls015() {
+    let program = |storage: &str, linkage: &str, procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!(
+            "$SET SQL(GEN-SQLCA)\nIDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{storage}\n01 Q PIC X(60).
+LINKAGE SECTION.\n01 W PIC X(10).\n{linkage}\nPROCEDURE DIVISION USING W.\n{procedure}\n"
+        )
+    };
+    let run = |storage: &str, linkage: &str, procedure: &str| {
+        MICRO_FOCUS.with(|m| m.set(true));
+        let source = program(storage, linkage, procedure);
+        let lowered = lowered_with(&source, None).map(|_| ());
+        let out = lowered.map(|_| outcome("other-sql = { sqlcode = 0 }", &source));
+        MICRO_FOCUS.with(|m| m.set(false));
+        out.map(|o| (o.0, o.1))
+    };
+    let own = "77 SQLSTATE PIC X(5). 01 SQLCODE PIC S9(9) COMP-5.";
+    let text = "MOVE 'DELETE FROM T WHERE ' TO Q. MOVE W TO Q(21:10).";
+    let executed = "an SQL statement of which only part of the text is known: EXECUTE IMMEDIATE :Q";
+    for name in ["SQLCODE", "SQLSTATE"] {
+        let (_, result) = run(own, "", &format!("{text} SQL{{EXECUTE IMMEDIATE :Q}}. DISPLAY {name}.")).unwrap();
+        assert_eq!(result, Err(format!("{name} is used, but what is in it is not known, as it comes from {executed}")), "{name}");
+        // After another statement they are known again.
+        let (out, result) = run(own, "", &format!("{text} SQL{{EXECUTE IMMEDIATE :Q}}. SQL{{COMMIT}}. DISPLAY {name}.")).unwrap();
+        assert_eq!(result, Ok(0), "{name}: {out}");
+    }
+    for (storage, linkage) in [("77 SQLSTATE PIC X(5).", "01 SQLCODE PIC S9(9) COMP-5."), ("01 SQLCODE PIC S9(9) COMP-5.", "01 SQLSTATE PIC X(5).")] {
+        let errors = run(storage, linkage, "SQL{DELETE FROM T}.").unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("outside the WORKING-STORAGE and LOCAL-STORAGE SECTION") && e.contains("SC27-8845-02")), "{linkage}: {errors:?}");
     }
 }
 

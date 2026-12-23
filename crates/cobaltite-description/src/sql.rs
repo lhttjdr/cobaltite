@@ -4610,9 +4610,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         if let (Some(from), Some(to)) = (&area.state, &area.own_state) {
             let bytes = self.m.bytes(from)?.to_vec();
-            self.m.bytes_mut(to)?.copy_from_slice(&bytes);
+            let into = self.m.bytes_mut(to)?;
+            if into.len() != bytes.len() {
+                return wrong(format!("SQLSTATE of the program has {} bytes, not the {} of that of the SQLCA", into.len(), bytes.len()));
+            }
+            into.copy_from_slice(&bytes);
         }
-        let changes_rows =what.first().is_some_and(|w| ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&w.as_str()));
+        let changes_rows = what.first().is_some_and(|w| ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&w.as_str()));
         let oracle_count = self.oracle_count(result, s);
         if let Some(p) = area.count.as_ref().filter(|_| too_many_for_tables(s, ending)) {
             let why = format!("SQLERRD(3) after SQL-02112 of SELECT INTO host tables, which the manuals do not tell: after an error it is \"undefined\", but for one \"during a table operation\" it has the rows processed before the row of the error, and they do not tell whether SQL-02112 is such an error, nor at which row (Pro*COBOL Programmer's Guide 23, 7-6, 8-9; Programmer's Guide to the Oracle Precompilers 1.8, chapter 8, \"SQLERRD\"): {}", short(&s.text));

@@ -36,6 +36,10 @@ const NOT_YET: &[(&str, &str)] = &[
         "GEN-SQLCA of OpenESQL, with SQLCODE and SQLSTATE of the program's own (BKDBDBESQLS015): the translation refuses GEN-SQLCA (`gen_sqlca_is_refused_in_java_guid_f3afccf2`)",
     ),
     (
+        "gen_sqlca_own_sqlcode_not_known_and_linkage_bkdbdbesqls015",
+        "GEN-SQLCA of OpenESQL, with SQLCODE and SQLSTATE of the program's own (BKDBDBESQLS015): the translation refuses GEN-SQLCA (`gen_sqlca_is_refused_in_java_guid_f3afccf2`)",
+    ),
+    (
         "gen_sqlca_own_sqlcode_sqlstate_defined_by_sqlca_guid_f3afccf2",
         "GEN-SQLCA of OpenESQL, with one of SQLCODE and SQLSTATE of the program's own (GUID-F3AFCCF2): the translation refuses GEN-SQLCA (`gen_sqlca_is_refused_in_java_guid_f3afccf2`)",
     ),

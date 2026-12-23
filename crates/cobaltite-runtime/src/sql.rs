@@ -675,9 +675,7 @@ pub struct SqlArea<P> {
     /// [MF] The program's own SQLCODE and SQLSTATE with GEN-SQLCA of OpenESQL, which get the values of
     /// `code` and `state` after each statement (BKDBDBESQLS015 of Visual COBOL 11.0, GUID-F3AFCCF2; Db2 12
     /// SQL Reference SC27-8859-02, "SQL standard language", p. 334-335).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub own_code: Option<P>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub own_state: Option<P>,
     /// The program has these names in it, so they have to be right. It can be
     /// for the area of another one.
