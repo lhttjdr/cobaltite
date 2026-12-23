@@ -1050,16 +1050,21 @@ Pro*COBOL はホスト変数のテキストを NLS_LANG の文字セットで受
 
 - SELECT INTO と FETCH：`PIC N` に入る列はどれも NVARCHAR2 として定義し、データベースが各国語文字セットに変換します。データベースが文字にする DATE、RAW、BINARY_FLOAT も同じです。カーソルでは、プログラムのどれかの FETCH が `PIC N` に入れる列を OPEN が定義します。
 - その NVARCHAR2 の大きさは文字数で、列のバイト数と同じです（Java：テキストのバインドの大きさ）。そのため VARCHAR2(2 CHAR) の é と U+1F600（UTF-16 で 3 コード）は切れません。
+- PL/SQL のブロックまたはストアド・プロシージャが開くカーソル変数は「as you would from a static cursor」取り出します（10.2、6-25）。その列はブロックが定義したため、最初の FETCH が行を取り出す前に、`PIC N` に入れる列を定義し直します。開き直すと最初からやり直します。
+  - Rust：パッチを当てた `oracle` クレートの `ResultSet::define`（vendor/oracle/README.cobaltite.md）。
+  - Java：ドライバは CHAR データをデータベースが変換した Unicode の文字で与え、`getNString` がそれを読みます。`PIC N` への DATE、RAW、BINARY_FLOAT、BINARY_DOUBLE は Java では拒否します。ドライバはカーソル変数の列を定義し直さないためです（「ORA-17028: Cannot do new defines until the current ResultSet is closed」、ojdbc11 23.26.4 で実測）。
+  - COBALTITE_DATABASE_LOG のログは、カーソルとその列のリストを付けて `nationals` と書きます。
 - RETURNING ... INTO `PIC N`：NVARCHAR2 のバインド変数。Java は各国語の form of use（`setFormOfUse`）の VARCHAR として登録し、`getNString` で読みます。JDBC ドライバはここで NVARCHAR を拒否するためです（ORA-17068、ojdbc11 23.26.4 で実測）。そのため JA16SJIS のデータベースでも NVARCHAR2 列の é はそのままで、`run` と同じです。
 - データベースと並べた PL/SQL インタプリタ、コンパイルしたプログラム、Java（各国語の form of use 付きの `defineColumnType`、`getNString`）で同じです。データベースの文字でないバイトは Oracle の変換どおりに来ます：AL32UTF8 の X'FF' は U+FFFD です（Oracle Database Free 23.26.4 で実測）。COBALTITE_DATABASE_LOG のログは、そのような列があるとき `open` にその列のリストを加え、`returning` のそのような列を `National` と書きます。
 - 何も取り出す前に拒否するもの：
   - `PIC N` への LONG、LONG RAW または CLOB。各国語文字として定義されず、NLS_LANG の文字セットで来るためです（TO_NCHAR で各国語文字になります）。Rust と Java で同じメッセージです；
   - 同じカーソルの別の FETCH が `PIC N` に入れる列を `PIC X` に入れる FETCH。OPEN がそれを NLS_LANG のバイトではなく各国語文字で受け取ったためです；
   - 別の FETCH が `PIC N` に入れるカーソルから ANSI 記述子または SQLDA への FETCH。理由は同じです；
-  - NLS_LANG の文字セットがデータベースの文字を欠く（Unicode でもデータベースの文字セットでもない）ときの、カーソル変数から `PIC N` への FETCH。列を定義したのは、それを開いたブロックだからです。
+  - カーソル変数の後の FETCH で、最初の FETCH が `PIC N` に入れた列を `PIC X` に入れるもの。カーソルと同じです；
+  - NLS_LANG の文字セットがデータベースの文字を欠く（Unicode でもデータベースの文字セットでもない）ときに、カーソル変数の後の FETCH で、最初の FETCH が `PIC N` に入れなかった列を `PIC N` に入れるもの。その列は各国語文字として定義されず、NLS_LANG の文字セットで来るためです。
 - 来たときに拒否するもの：NLS_LANG の文字セットがデータベースの文字を欠くときに、GET DESCRIPTOR が ANSI 記述子の CHAR データを `PIC N` に入れること。記述子はその TYPE のとおりその文字セットで受け取っており（10.2、10-4）、Oracle がすでにその文字を置き換えています。Java も同じで、ドライバが NLS_LANG の文字セットで与える CHAR データのテキストに印を付けます。
 - 該当しないもの：方法 4 は SELDVTYP が示す外部データ型のバイトを SELDV の項目に書きます（11-12、表 11-2）。その表に各国語のコードはないため、そこで `PIC N` のホスト変数として受け取るものはありません。
-- テスト：`pic_n_is_fetched_in_the_national_character_set_14_8_5`（sql/oracle.rs、JA16SJIS で接続）、tests/oracle/picn-receive.cbl（SELECT INTO、FETCH、RETURNING。run、コンパイル、データベースと並べた PL/SQL インタプリタ、Java）、tests/oracle-refused/picn-clob.cbl、picn-longraw.cbl、picn-fetch-mixed.cbl、picn-descriptor-mixed.cbl、picn-descriptor-char.cbl、picn-variable.cbl（Java でも）、JA16SJIS のデータベースでの tests/oracle-sjis/picn-8790.cbl（VARCHAR2 の X'8790' を `PIC N` に入れると U+2252。NLS_LANG のバイトでは X'81E0' と区別できません）と picn-returning.cbl（é を持つ NVARCHAR2 の RETURNING）。run、コンパイル、Java。
+- テスト：`pic_n_is_fetched_in_the_national_character_set_14_8_5`（sql/oracle.rs、JA16SJIS で接続）、tests/oracle/picn-receive.cbl（SELECT INTO、FETCH、RETURNING。run、コンパイル、データベースと並べた PL/SQL インタプリタ、Java）、tests/oracle-refused/picn-clob.cbl、picn-longraw.cbl、picn-fetch-mixed.cbl、picn-descriptor-mixed.cbl、picn-descriptor-char.cbl、picn-variable.cbl、picn-variable-mixed.cbl、picn-variable-clob.cbl（Java でも）、tests/oracle/picn-curvar.cbl（ブロックとストアド・プロシージャのカーソル変数、2 回の FETCH、開き直し。run、コンパイル、Java）と picn-curvar-date.cbl、picn-curvar-raw.cbl、picn-curvar-bfloat.cbl、picn-curvar-bdouble.cbl（NLS 書式の DATE、16 進数字の RAW、1.5E+000 の BINARY_FLOAT と BINARY_DOUBLE。Java では拒否）、JA16SJIS のデータベースでの tests/oracle-sjis/picn-8790.cbl（VARCHAR2 の X'8790' を `PIC N` に入れると U+2252。NLS_LANG のバイトでは X'81E0' と区別できません）、picn-variable-8790.cbl（同じことをカーソル変数経由で）と picn-returning.cbl（é を持つ NVARCHAR2 の RETURNING）。run、コンパイル、Java。
 - ホスト変数のために切り詰めるテキストはクライアント文字セットの文字の前で切り、標識変数にはその文字セットのバイト数で長さが入ります。実際の Oracle と同じです（tests/oracle/nls.cbl）。
 - SQLERRMC にはエラーのメッセージの先頭、SQLERRML にはその長さが入り、どちらもその文字セットのバイトで数え、文字の前で切ります。`CALL "SQLGLM"` の MSG-TEXT と MSG-LENGTH も同じです（19、8.3.4.4、8-11。10.2、8-9、8-10）。ASCII でないメッセージには記述ファイルの NLS_LANG が要ります（テスト `sqlerrmc_and_sqlglm_in_bytes_of_nls_lang`）。
 - ほかのプリコンパイラでは、UTF-8 以外のエンコーディングで ASCII でないテキストは拒否します。

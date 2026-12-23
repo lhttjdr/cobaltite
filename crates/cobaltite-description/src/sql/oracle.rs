@@ -351,7 +351,13 @@ fn for_rows_into(builder: &mut StatementBuilder, locators: Vec<bool>, nationals:
     // as texts makes the database do that conversion; a BLOB has none to characters (SQL
     // Language Reference 23, Table 2-9), so the database refuses it. LONG RAW is defined as
     // LONG, whose buffer grows with it, as it can be longer than a VARCHAR2.
-    builder.define(move |i, t| match t {
+    builder.define(column_define(locators, nationals));
+}
+
+/// The function which chooses how each column is defined, for `for_rows_into` and for a cursor
+/// variable at its first FETCH (`Database::nationals`): see there.
+fn column_define(locators: Vec<bool>, nationals: Vec<bool>) -> impl Fn(u32, &OracleType) -> Option<OracleType> + Send + Sync + 'static {
+    move |i, t| match t {
         _ if locators.get(i as usize - 1) == Some(&true) => None,
         _ if nationals.get(i as usize - 1) == Some(&true) => national_define(t),
         OracleType::Date
@@ -369,7 +375,7 @@ fn for_rows_into(builder: &mut StatementBuilder, locators: Vec<bool>, nationals:
         OracleType::BinaryFloat | OracleType::BinaryDouble => Some(OracleType::Varchar2(4000)),
         OracleType::LongRaw => Some(OracleType::Long),
         _ => None,
-    });
+    }
 }
 
 /// How a column which goes into a PIC N host variable is fetched. Pro*COBOL defines the PIC N buffer
@@ -769,6 +775,15 @@ impl Database for Oracle {
         let params: Vec<&dyn ToSql> = values.iter().map(|s| s as &dyn ToSql).collect();
         let rows = statement.into_result_set(&params).map_err(fail)?;
         self.cursors.insert(cursor.to_string(), OpenCursor { at: self.current.clone(), rows, nationals: nationals.to_vec() });
+        Ok(())
+    }
+
+    fn nationals(&mut self, cursor: &str, nationals: &[bool]) -> Answered<()> {
+        let fail = self.codec.failer();
+        let Some(open) = self.cursors.get_mut(cursor) else { return Ok(()) };
+        // As the block defined them (`for_rows`), with those into PIC N in the national character set.
+        open.rows.define(column_define(Vec::new(), nationals.to_vec())).map_err(fail)?;
+        open.nationals = nationals.to_vec();
         Ok(())
     }
 

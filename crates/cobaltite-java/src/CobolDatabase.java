@@ -306,6 +306,12 @@ final class CobolDatabase {
          */
         void open(String cursor, String text, List<Bind> binds, boolean scrollable, List<Boolean> locators, List<Boolean> nationals) throws Failed;
 
+        /**
+         * `Database::nationals`: defines the columns of the cursor variable `cursor`, from which nothing has been fetched, which go into
+         * PIC N host variables in the national character set (14.8.5); nothing for one which is not open.
+         */
+        void nationals(String cursor, List<Boolean> nationals) throws Failed;
+
         List<Described> describe(String text) throws Failed;
 
         /** `Database::scroll`: `into` for each column which goes into a locator of a LOB, null for the others. */
@@ -1401,6 +1407,20 @@ final class CobolDatabase {
         }
 
         @Override
+        public void nationals(String cursor, List<Boolean> nationals) throws Failed {
+            Open open = cursors.get(cursor);
+            if (open == null) {
+                return;
+            }
+            try {
+                variableNationals(open.rows(), nationals);
+            } catch (SQLException e) {
+                throw failed(e);
+            }
+            cursors.put(cursor, new Open(open.connection(), open.statement(), open.rows(), List.copyOf(nationals)));
+        }
+
+        @Override
         public List<Described> describe(String text) throws Failed {
             Connection c = connection();
             try (PreparedStatement statement = c.prepareStatement(text)) {
@@ -2158,6 +2178,28 @@ final class CobolDatabase {
     }
 
     /**
+     * `Database::nationals` of a cursor variable, whose rows the block gave (`executeBlock`): the columns which go into PIC N are
+     * fetched in the national character set, as `forRows` defines them for a cursor (Pro*COBOL Developer's Guide 26, 14.8.5). CHAR
+     * data comes as characters which the database converted to Unicode, as the driver always has it, and `row` takes them with
+     * getNString as an NVARCHAR2. A DATE, RAW, BINARY_FLOAT or BINARY_DOUBLE, which oracle.rs defines as an NVARCHAR2 so that the
+     * database writes it with the NLS formats of the session, is refused: the driver does not define the columns of a cursor
+     * variable again ("ORA-17028: Cannot do new defines until the current ResultSet is closed", measured with ojdbc11 23.26.4).
+     */
+    private static void variableNationals(ResultSet rows, List<Boolean> nationals) throws SQLException, Failed {
+        ResultSetMetaData m = rows.getMetaData();
+        for (int i = 1; i <= m.getColumnCount(); i++) {
+            String type = m.getColumnTypeName(i);
+            boolean national = i - 1 < nationals.size() && Boolean.TRUE.equals(nationals.get(i - 1));
+            if (national && (type.equals("DATE") || type.equals("RAW") || type.equals("BINARY_FLOAT") || type.equals("BINARY_DOUBLE"))) {
+                throw Failed.refused("not supported in Java: the column " + i + " of the type " + type + " of a cursor variable into a PIC N host"
+                        + " variable, which the database writes as national characters with the NLS formats of the session (Pro*COBOL Developer's"
+                        + " Guide 26, 14.8.5; Programmer's Guide 10.2, 4-36), but whose columns the JDBC driver does not define again (ORA-17028);"
+                        + " TO_CHAR makes it a text");
+            }
+        }
+    }
+
+    /**
      * `row_cells`: the cells of the row `r` of a statement. The columns of `into` which are locators of LOBs get the LOBs of
      * the row (an empty text, or NULL), which go to `kept` with the handle of the locator of that row, for the caller to keep;
      * a row beyond the handles keeps none (a locator has one handle, as Java refuses host tables of locators).
@@ -2822,6 +2864,12 @@ final class CobolDatabase {
                 log("open", cursor, text(text), binds(binds), scrollable, which);
             }
             inner.open(cursor, text, binds, scrollable, locators, nationals);
+        }
+
+        @Override
+        public void nationals(String cursor, List<Boolean> nationals) throws Failed {
+            log("nationals", cursor, new ArrayList<Object>(nationals));
+            inner.nationals(cursor, nationals);
         }
 
         @Override

@@ -192,6 +192,19 @@ where
     pub fn row_count(&self) -> Result<u64> {
         self.stmt().row_count()
     }
+
+    /// Defines the columns again, as [`crate::StatementBuilder::define`] does, before any row
+    /// is fetched: those of a [`RefCursor`](crate::sql_type::RefCursor), which the statement
+    /// that gave it defined. An error after a row was fetched. Added for Cobaltite.
+    pub fn define<F>(&mut self, define: F) -> Result<()>
+    where
+        F: Fn(u32, &crate::sql_type::OracleType) -> Option<crate::sql_type::OracleType>
+            + Send
+            + Sync
+            + 'static,
+    {
+        self.stmt_mut().define_again(define)
+    }
 }
 
 unsafe impl<T> Send for ResultSet<'static, T> where T: RowValue {}

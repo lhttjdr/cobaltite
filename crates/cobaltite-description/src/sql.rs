@@ -456,6 +456,10 @@ struct Open {
     result_sets: std::collections::VecDeque<Rc<[Vec<Cell>]>>,
     /// The name of the database of Pro*COBOL which it is at, if it is not the default one.
     database: Option<String>,
+    /// Of a cursor variable with a database: the host variables of its first FETCH which are PIC N,
+    /// whose columns that FETCH defined in the national character set (`Database::nationals`);
+    /// `None` before it.
+    nationals: Option<Vec<bool>>,
 }
 
 /// The rows which a cursor is on, from 1 on. Both are 0 before the first row, and one
@@ -1778,7 +1782,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// Whether the character set of NLS_LANG has every character of the database: a set of Unicode,
     /// or that of the database, which Oracle does not convert to (GUID-372A5104). Where it has not,
     /// Oracle puts another character for one which it lacks (é is `e` in JA16SJIS, see `nls`).
-    /// `Err` with why not, for [`Executing::national_received`] and FETCH of a cursor variable.
+    /// `Err` with why not, for [`Executing::national_received`] and a later FETCH of a cursor
+    /// variable into PIC N of a column which its first did not define in the national character set.
     fn national_lossless(&self, name: &str) -> Done<Result<(), String>> {
         let client = self.client_charset(false)?;
         let lossless = match &client {
@@ -1803,9 +1808,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// PIC N host variable. Pro*COBOL gets it in the national character set (CHARSET_PICN=
     /// NCHAR_CHARSET, the default: Pro*COBOL Developer's Guide 26, 14.8.5; Programmer's Guide 12.2,
     /// 4-34), as Cobaltite does where it defines the column (`oracle::national_define`); what comes
-    /// otherwise, from a cursor variable (refused before by FETCH where it would not be exact) or
-    /// into a descriptor, is taken only where NLS_LANG lacks no character of the database
-    /// ([`Executing::national_lossless`]).
+    /// otherwise, from a cursor variable whose first FETCH did not define the column (refused
+    /// before by FETCH where it would not be exact) or into a descriptor, is taken only where
+    /// NLS_LANG lacks no character of the database ([`Executing::national_lossless`]).
     fn national_received(&self, chars: &Chars, name: &str) -> Done<String> {
         if self.oracle && self.exact() {
             self.national_lossless(name)?.map_err(Wrong::Text)?;
@@ -2637,7 +2642,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let for_update = s.oracle.is_some() && (c.current_of || other.is_some_and(is_for_update));
                 let database = self.at.as_ref().map(|(_, name)| name.clone());
                 let result_sets = a.result_sets.iter().cloned().collect();
-                let open = Open { text, rows: rows.clone(), at: vec![At::row(0)], size: 1, fetched: 0, holds: c.holds, for_update, ended_by: None, database, result_sets };
+                let open = Open { text, rows: rows.clone(), at: vec![At::row(0)], size: 1, fetched: 0, holds: c.holds, for_update, ended_by: None, database, result_sets, nationals: None };
                 self.session.open.insert(key, open);
                 only(&a.ending)
             }

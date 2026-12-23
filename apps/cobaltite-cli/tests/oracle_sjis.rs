@@ -54,7 +54,7 @@ const PROGRAMS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/oracle-sjis")
 const NLS_LANG: &str = "JAPANESE_JAPAN.JA16SJIS";
 
 /// How many programs `tests/oracle-sjis` has.
-const PROGRAM_COUNT: usize = 33;
+const PROGRAM_COUNT: usize = 34;
 
 /// The programs which Java does not do yet, with why: the conversion of the server to UTF-8,
 /// which the thin driver gets (Database Globalization Support Guide 19, Table 7-6,

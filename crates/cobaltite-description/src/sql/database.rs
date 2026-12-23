@@ -373,6 +373,12 @@ pub trait Database {
     /// gets in the national character set, as text (`Value::Text`), so that a character which the
     /// character set of NLS_LANG lacks is not replaced (Pro*COBOL Developer's Guide 26, 14.8.5).
     fn open(&mut self, cursor: &str, text: &Chars, binds: &[Bind], scrollable: bool, locators: &[bool], nationals: &[bool]) -> Answered<()>;
+    /// Defines the columns of the cursor variable `cursor`, from which nothing has been fetched,
+    /// which go into PIC N host variables, `true` from the first, in the national character set,
+    /// as [`Database::open`] does for those of a cursor: the block which opened it defined its
+    /// columns before the program fetched (Pro*COBOL Developer's Guide 26, 14.8.5). Nothing for a
+    /// cursor variable which is not open: its FETCH tells that.
+    fn nationals(&mut self, cursor: &str, nationals: &[bool]) -> Answered<()>;
     /// The columns of the select list of `text`, which is not executed and whose bind variables
     /// need no values: none if it is no query (Pro*COBOL Programmer's Guide 10.2, 11-25).
     fn describe(&mut self, text: &Chars) -> Answered<Vec<Described>>;
@@ -864,6 +870,11 @@ impl Database for Logged {
         }
         self.log(entry);
         self.inner.open(cursor, text, binds, scrollable, locators, nationals)
+    }
+
+    fn nationals(&mut self, cursor: &str, nationals: &[bool]) -> Answered<()> {
+        self.log(vec![Json::Text("nationals"), Json::Text(cursor), Json::List(nationals.iter().map(|&b| Json::Bool(b)).collect())]);
+        self.inner.nationals(cursor, nationals)
     }
 
     fn describe(&mut self, text: &Chars) -> Answered<Vec<Described>> {

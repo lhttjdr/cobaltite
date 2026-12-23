@@ -1,12 +1,13 @@
        IDENTIFICATION DIVISION.
        PROGRAM-ID. ORAPICNV.
-      * NLS_LANG JA16SJIS (.database file). A cursor variable which a
-      * block opens has its columns defined by the block, not in the
-      * national character set for PIC N (CHARSET_PICN=NCHAR_CHARSET,
-      * Pro*COBOL Developer's Guide 26, 14.8.5), so its CHAR data comes
-      * in JA16SJIS, which lacks characters of the AL32UTF8 database:
-      * FETCH into PIC N is refused before it fetches, with run,
-      * compiled and in Java.
+      * NLS_LANG JA16SJIS (.database file). The first FETCH of a
+      * cursor variable defines the columns which it puts into PIC N
+      * in the national character set (CHARSET_PICN=NCHAR_CHARSET,
+      * Pro*COBOL Developer's Guide 26, 14.8.5); this one puts its
+      * column into PIC X, so it stays in JA16SJIS, which lacks
+      * characters of the AL32UTF8 database. A later FETCH of it into
+      * PIC N is refused before it fetches, with run, compiled and in
+      * Java.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.
@@ -32,14 +33,18 @@
        01 PWD PIC X(10) VALUE "COBALTITE".
        01 CUR SQL-CURSOR.
        01 TXT PIC N(4).
+       01 OUT PIC X(8).
        PROCEDURE DIVISION.
            EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
            EXEC SQL ALLOCATE :CUR END-EXEC.
            EXEC SQL EXECUTE
              BEGIN
-               OPEN :CUR FOR SELECT TO_CHAR(UNISTR('\00E9')) FROM DUAL;
+               OPEN :CUR FOR SELECT 'AB' FROM DUAL
+                 UNION ALL SELECT TO_CHAR(UNISTR('\00E9')) FROM DUAL;
              END;
            END-EXEC.
+           EXEC SQL FETCH :CUR INTO :OUT END-EXEC.
+           DISPLAY "FETCHED INTO PIC X".
            EXEC SQL FETCH :CUR INTO :TXT END-EXEC.
            DISPLAY "NOT REFUSED".
            STOP RUN.
