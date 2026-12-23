@@ -1,4 +1,4 @@
-# Board (updated 2026-12-24 04:54)
+# Board (updated 2026-12-24 05:11)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,18 +8,22 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 194/198 merged, 3 active, 0 blocked | 99% of 293.4 h | 111.7 | 3.3 h | see 进度 | 0 without estimate |
-| Medium priority | 54/68 merged, 2 active, 3 blocked | 81% of 78.5 h | 26.8 | 15.1 h | see 进度 | 6 without estimate |
+| High priority | 194/202 merged, 5 active, 0 blocked | 96% of 305.4 h | 112.6 | 11.3 h | see 进度 | 0 without estimate |
+| Medium priority | 54/79 merged, 2 active, 3 blocked | 59% of 109.0 h | 27.3 | 45.0 h | see 进度 | 6 without estimate |
 | Low priority | 16/55 merged, 2 active, 8 blocked | 39% of 59.6 h | 7.7 | 36.2 h | see 进度 | 29 without estimate |
 
 ## Tasks
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T0353](tasks/T0353-java-sjis-returning-out-long.md) | Java at JA16SJIS: exact bytes for RETURNING INTO, OUT binds, block host tables, LONG and cursor variables; refuse where not exact | java-engineer | high | running | 60% | T0350, T0352 |
+| [T0359](tasks/T0359-ub-registry.md) | UB module: module, registry, resolver, config, check/run JSON, generated Unspecified.java | runtime-engineer | high | running | 0% | T0356 |
+| [T0353](tasks/T0353-java-sjis-returning-out-long.md) | Java at JA16SJIS: exact bytes for RETURNING INTO, OUT binds, block host tables, LONG and cursor variables; refuse where not exact | java-engineer | high | review | 95% | T0350, T0352 |
 | [T0354](tasks/T0354-box-stop-not-terminate.md) | box.sh: stop the Spot box instead of terminating it, so tools, Oracle containers and target dirs survive | general-purpose | high | review | 90% | none |
 | [T0352](tasks/T0352-picx-charf-binds.md) | Pro*COBOL: scalar PIC X binds follow PICX (default CHARF keeps trailing blanks), Rust and Java | procobol-engineer | high | ready-to-merge | 100% | T0350 T0342 |
+| [T0356](tasks/T0356-unspecified-behaviour-policy.md) | Policy for behaviour no manual settles: refuse (ERR) / accept as measured (WARN) / accept unguaranteed (WARN); design and inventory | runtime-engineer | high | ready-to-merge | 100% | none |
 | [T0343](tasks/T0343-docs-split-run.md) | Docs phase 2: run tools/docs-split in a quiet window, fix tests, add the table-of-contents test | docs-writer | high | planned | 0% | T0127 |
+| [T0357](tasks/T0357-java-sjis-dbms-sql.md) | Java at JA16SJIS: LONG columns and cursor-variable CHAR columns as exact bytes via DBMS_SQL (TO_CURSOR_NUMBER, COLUMN_VALUE_LONG) returned as RAW | java-engineer | high | planned | 0% | T0353 |
+| [T0358](tasks/T0358-java-sjis-block-tables.md) | Java at JA16SJIS: host tables of texts in PL/SQL blocks as exact bytes (hex texts through the block wrapper) | java-engineer | high | planned | 0% | T0353 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0023](tasks/done/T0023-calls-null-argument.md) | CALL ... USING NULL without BY VALUE: which dialects, what is passed | procobol-engineer | high | merged | 100% |  |
@@ -89,7 +93,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-24 04:54)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-24 05:11)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -220,8 +224,8 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0351](tasks/done/T0351-mf-u-functions-level.md) | Micro Focus U functions: available from level 18 (ED 2.2 Update 2) for alphanumeric arguments, not 5.0/level 20 | runtime-engineer | high | merged | 100% | T0349 |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
-| [T0029](tasks/T0029-java-statements.md) | Java: statements still refused and missing pieces | java-engineer | medium | review | 40% |  |
-| [T0040](tasks/T0040-rm-run-rules.md) | RM/COBOL group R: rules of execution | runtime-engineer | medium | review | 85% |  |
+| [T0040](tasks/T0040-rm-run-rules.md) | RM/COBOL group R: rules of execution | runtime-engineer | medium | running | 85% |  |
+| [T0029](tasks/T0029-java-statements.md) | Java: statements still refused and missing pieces | java-engineer | medium | review | 70% |  |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |
 | [T0038](tasks/T0038-mf-functions-13-15.md) | MF intrinsic functions of levels 13 to 15 | manual-researcher | medium | blocked | 0% |  |
 | [T0144](tasks/T0144-openesql-odbc-run.md) | OpenESQL: run EXEC SQL through ODBC (CONNECT forms, SQLSTATE to SQLCODE, binding, kind) | procobol-engineer | medium | blocked | 80% | T0131 |
@@ -234,6 +238,17 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0067](tasks/T0067-db2-sql-pl.md) | Db2 SQL PL: an interpreter of its own | manual-researcher | medium | planned | 0% | T0062 |
 | [T0117](tasks/T0117-mq-interpreter.md) | MQ step 3: mode \"interpreter\": Cobaltite's own MQI after the IBM MQ manuals, checked against a real queue manager | runtime-engineer | medium | planned | 0% | T0115, T0116 |
 | [T0296](tasks/T0296-java-sqlrowidget-default-context.md) | Java: SQLROWIDGET with the default runtime context | java-engineer | medium | planned | 0% | T0023 |
+| [T0360](tasks/T0360-ub-run-rules.md) | UB module: run-time rules: drop SELDOM_NEEDED, accessors ask the resolver; the 14 open/assumed rules | runtime-engineer | medium | planned | 0% | T0359, T0040 |
+| [T0361](tasks/T0361-ub-arith-display.md) | UB module: arithmetic and DISPLAY (UAR, UDI) | runtime-engineer | medium | planned | 0% | T0359 |
+| [T0362](tasks/T0362-ub-sql.md) | UB module: EXEC SQL (USQ), measured on Oracle Free where possible | procobol-engineer | medium | planned | 0% | T0359 |
+| [T0363](tasks/T0363-ub-objects.md) | UB module: OO runtime (UOO) | runtime-engineer | medium | planned | 0% | T0359 |
+| [T0364](tasks/T0364-ub-xml-json.md) | UB module: XML/JSON (UXJ) | runtime-engineer | medium | planned | 0% | T0359 |
+| [T0365](tasks/T0365-ub-screens.md) | UB module: screens (USC); GC rows measured with cobc | runtime-engineer | medium | planned | 0% | T0359 |
+| [T0366](tasks/T0366-ub-national-data.md) | UB module: national and data (UNC, UDT) | runtime-engineer | medium | planned | 0% | T0359 |
+| [T0367](tasks/T0367-ub-files-calls.md) | UB module: files, CALL, copybooks (UFI, UCA, UCB) | runtime-engineer | medium | planned | 0% | T0359 |
+| [T0368](tasks/T0368-ub-cics-dli.md) | UB module: CICS and DL/I (UCI, UDL) | runtime-engineer | medium | planned | 0% | T0359 |
+| [T0369](tasks/T0369-ub-mq.md) | UB module: MQ (UMQ), measured on the MQ developer queue manager | runtime-engineer | medium | planned | 0% | T0359, T0355 |
+| [T0370](tasks/T0370-ub-plsql.md) | UB module: PL/SQL refusals review (UPL) | procobol-engineer | medium | planned | 0% | T0359 |
 | [T0013](tasks/done/T0013-ibm-6-5.md) | Enterprise COBOL 6.5 manuals | manual-researcher | medium | merged | 100% |  |
 | [T0017](tasks/done/T0017-fujitsu-literal-separator.md) | Separator required between a literal and the next word (.5E) | grammar-engineer | medium | merged | 100% |  |
 | [T0027](tasks/done/T0027-mfunit-extras.md) | MF Unit Testing Framework: reports of failed cases, metadata, data-driven, coverage | runtime-engineer | medium | merged | 100% |  |

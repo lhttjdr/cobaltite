@@ -6,7 +6,8 @@ your line is gone and `box.sh run 'pgrep -x cargo'` prints nothing. Lines older 
 stale: check with `pgrep` before trusting them.
 
 ## In use
-- T0353 java-engineer since 2026-12-24 04:21: worktree t0353-java-sjis-rest (check, java sql, oracle, oracle_sjis)
+- T0040 runtime-engineer since 2026-12-24 05:25: worktree t0040-rm-group-r (check, rules, interp rm_cobol/gnucobol)
+- merge-234 merger since 2026-12-24 04:56: worktree merge-234 (full merge test, oracle, mq)
 
 
 

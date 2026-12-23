@@ -2,7 +2,7 @@
 id: T0040
 title: "RM/COBOL group R: rules of execution"
 owner: runtime-engineer
-state: review
+state: running
 priority: medium
 size: M
 estimate_h: 2.0
@@ -31,6 +31,7 @@ todo.md "Execute more of COBOL" 2, group R: while one rule that all programs nee
 
 ## Time
 - 2026-12-24 04:26 → 04:54 runtime-engineer (28 min)
+- 2026-12-24 05:05 → (open) runtime-engineer (review fixes)
 
 ## Log
 
@@ -62,3 +63,6 @@ Remaining (split list, also in docs/todo.md group R):
 
 ## Notes for others
 - 2026-12-24 04:25 pm: dispatched from main 84d7f25b8 (user asked for more parallel work; box up).
+- 2026-12-24 04:54 runtime-engineer: also touched (unclaimed by others) crates/cobaltite-rules/src/lib.rs (export FILE_RULES), crates/cobaltite-rules/tests/files.rs, docs/{,zh/,ja/}gnucobol-layout.md. Behaviour change for the batch: GC+ACU and GC+RM programs now run (ACCEPT console/SYSIN refused with run.accept); RM programs run. Status is review, not done: the split list under Result is what is left of T0040 (about 5 h or more; arithmetic is L).
+- 2026-12-24 04:55 pm: 312ccb84a verified (trailer, clean); review dispatched. Remaining split list in Result (5 items) to become tasks after review.
+- 2026-12-24 05:05 pm: review approve with fixes: GC+ACU DISPLAY without UPON must be refused (console-is-crt unmeasured); RM index-item bytes visible via group MOVE (refuse if small); run.rs:530 comment; nits. Sent back.
