@@ -2801,3 +2801,70 @@ Pro\*COBOL は SQL テキストをソースのエンコードから変換しま�
 - Microsoft CP932 to Unicode table 2.01、1998-04-15（unicode.org `Public/MAPPINGS/VENDORS/MICSFT/WINDOWS/CP932.TXT`、`reference/unicode/vendors/CP932.TXT`）：0x5C は U+005C、0x7E は U+007E、0x817C は U+FF0D です。U+00A5、U+203E、U+2212 はどの行にもありません。
 - Java ランタイムはもともとデコーダーのコードだけを持っており（`Cobol.codesOf`、`bytesIn` とクラスライブラリの名前で使用）、この三文字を拒否していましたが、cobaltite-core の `encode_with` は X'5C'、X'7E'、X'817C' を書いていました（T0311 で発見）。core を修正し、Rust と Java のバイトが一致しました。
 - 採らなかったもの：unicode.org の廃止された JIS X 0208 Shift_JIS 表（`OBSOLETE/EASTASIA/JIS/SHIFTJIS.TXT`）は X'5C' を ¥（JIS X 0201 ローマ字）と読みます。Cobaltite は Shift_JIS を WHATWG 標準（CP932 のマッピング）でデコードし、使うデコーダーが同じ文字に戻すときだけコードを書きます。
+
+<a id="ja16sjis-round-trip"></a>
+
+## Pro\*COBOL：Shift-JIS の表ごとに違う JA16SJIS のコードと、文字でないバイト（T0328、2026-12-23）
+
+データベースが JA16SJIS で NLS_LANG も JA16SJIS のとき、Oracle は文字でないバイトも含めてすべてのバイトをそのまま保存し、`run` とコンパイルしたプログラムも同じです。Java はサーバーが UTF-8 に変換したものを受け取るので、知りえない値は拒否しますが、テキスト末尾で落とされた第 1 バイトは見えません。
+
+- 最初に調べたのは Database Globalization Support Guide 19（E96349-17）で、`reference/oracle/dl-nls/` に保存しました：
+  - 表 A-4 "Recommended ASCII Database Character Sets"（GUID-9529D1B5）：JA16SJIS は "Shift-JIS 16-bit Japanese"、MB、ASCII、UDC。JA16SJISTILDE は "The same as JA16SJIS except for the way that the wave dash and the tilde are mapped to and from Unicode"。23 のガイドも同じです。
+  - 付録 A の "Character Sets"（GUID-344E34CA）："Oracle Database does not document individual code page layouts"。文字の集合とコードポイントは Oracle Locale Builder で見ることになっています。したがって X'815F'、X'817C'、X'8191'、X'8192'、X'81CA' のマッピングはどのガイドにもなく、実測したものです（`sql/nls.rs`、T0251）。
+  - "Character Sets with User-Defined Characters"（GUID-EB114CE0）：Shift-JIS はユーザー定義文字に 1880 のコードポイント X'F040' から X'F9FC' を確保し（表 12-1）、JA16SJIS は 1880（表 12-2）。"User-Defined Character Cross-References Between Character Sets"（GUID-F40ADCD2）："the Shift-JIS UDC value F040 and the IBM Host UDC value 6941 are mapped to the same Unicode PUA value E000"。
+  - "Data Conversion for Thin Drivers" の表 7-6（Programming with Unicode、GUID-B53EF51C）：データベースの文字セットが US7ASCII、WE8ISO8859P1、WE8DEC、WE8MSWIN1252 でないとき、CHAR データは "conversion between the UTF-16 encoding of a Java string and UTF-8 happens in the thin driver. Then, conversion between UTF-8 and the database character set happens in the database server."
+- JA16SJIS の Oracle AI Database Free 23.26.4（`tools/oracle-db.sh` のポート 1522）で実測。各コードを `UTL_RAW.CAST_TO_VARCHAR2` とホスト変数で入れ、取り出しました（tests/oracle-sjis の `round-*`、`invalid-*`）：
+
+| バイト | 保存 | `run`、コンパイル | JDBC getString | Java |
+| --- | --- | --- | --- | --- |
+| 8160 815F 817C 8191 8192 | 同じ | 同じ | U+301C U+FF3C U+FF0D U+FFE0 U+FFE1 | 同じバイト |
+| F040 F9FC | 同じ | 同じ | U+E000 U+E757 | 同じバイト |
+| 81CA | 81CA | 81CA | U+FFE2 | 拒否：X'EEF9'、X'FA54' もある |
+| 8540 | 8540 | 8540 | U+FFFD U+0040 | 拒否 |
+| 81AD | 81AD | 81AD | U+FFFD | 拒否 |
+| 8220 | 8220。ホスト変数からは空白が除かれて 82（PICX=VARCHAR2） | 同じ | U+FFFD | 拒否 |
+| EAA7 | EAA7 | EAA7 | U+4953 | 拒否 |
+| 4182 | 4182 | 4182 | U+0041 | X'4120'：未対応 |
+| 82 | 82 | 82 | NULL | 未対応 |
+
+- JDBC が受け取る文字は、`sql/nls.rs` が UTL_I18N で取ったものと同じです。試したコードのうち CP932 と JA16SJIS が違うのは X'8160' だけです。
+- 欠陥：サーバーは UTF-8 に変換するとき、テキスト末尾の JA16SJIS の第 1 バイトを落とし、それだけなら NULL にします。Java は受け取った値からそれが分からないので、方法が決まるまで `invalid-4182` と `invalid-82` は tests/oracle_sjis.rs の `JAVA_NOT_YET` にあります（T0328）。
+- テスト：`two_codes_of_one_character_in_ja16sjis` と `jdbc_gets_what_the_server_converts_guid_b53ef51c`（apps/cobaltite-cli tests/oracle_sjis.rs）。
+
+<a id="jdbc-stored-bytes-ja16sjis"></a>
+
+## Java の Pro\*COBOL：JA16SJIS のデータベースで CHAR データの格納バイトを JDBC で得る方法（T0334、2026-12-23）
+
+thin ドライバーには、JA16SJIS のデータベースで CHAR データの格納バイトを得る設定がありません。サーバーなら得られます。問合せの CHAR、VARCHAR2 の各列を `UTL_RAW.CAST_TO_RAW` で囲むと、X'4182'、X'82'、X'8790' を含め、格納されたバイトがすべて返ります。
+
+- 調べたもの、Oracle Database JDBC Developer's Guide 19：
+  - 21.2.3 "About Defining Column Types" の表 21-1（GUID-4E1011BD）：CHAR、VARCHAR2 の列は CHAR か VARCHAR にしか定義できず、バイナリ型にはできません。`defineColumnType` は 12.1 から非推奨です。
+  - 19 "Globalization Support"（GUID-CE02B998）と 4.4.3 "Class oracle.sql.CHAR"（GUID-CFA6BCB6）、`reference/oracle/jdbc-19-developers-guide/` に保存済み：クライアントの文字セットを決めるプロパティはありません。
+  - `oracle.jdbc.OracleConnection` の Javadoc（19 と 23）：クライアントの文字セットについて文書化されたプロパティはありません。クラスにはプロパティ `JDBCDriverCharSetId` がありますが、Javadoc にはありません。
+- サーバー側で調べたもの：PL/SQL Packages and Types Reference 19、UTL_RAW の "CAST_TO_RAW Function"（GUID-E837A246）："The data itself is not modified in any way, but its datatype is recast to a RAW datatype"。また SQL Language Reference 19：
+  - DUMP（GUID-A05793C9）：`start_position` と `length` で内部表現のバイトを選びます。
+  - SUBSTR（GUID-C8A20B57）：SUBSTRB はバイトで数えます。
+  - SELECT（GUID-CFA006CA）：列別名のリスト付きの `subquery_factoring_clause`。
+- JA16SJIS の Oracle AI Database Free 23.26.4（ポート 1522）で、ojdbc11 23.26.4 を使い、orai18n.jar なしとありで測定：
+
+| 方法 | X'4182' | X'82' | X'8790' |
+| --- | --- | --- | --- |
+| getBytes、getBinaryStream、getAsciiStream | 41 | NULL | E28992（UTF-8） |
+| defineColumnType VARBINARY、BINARY、RAW | 41 | NULL | E28992 |
+| プロパティ `JDBCDriverCharSetId=832` | orai18n.jar なしで ORA-17056、ありで 41 | | |
+| `UTL_RAW.CAST_TO_RAW(col)` | 4182 | 82 | 8790 |
+| `UTL_I18N.STRING_TO_RAW(col)`、`DUMP(col, 16)` | 4182 | 82 | 8790 |
+
+- サーバー側の方法の制限（実測）：
+  - SQL の RAW は最大 2000 バイトです。それより長い値の CAST_TO_RAW は ORA-06502 になり、それに対する UTL_RAW.SUBSTR も同じです。
+  - SUBSTRB は両端で切れた半分の文字を空白にするので、値を分割するのには使えません。第 2000 バイトをまたぐ X'8790' は、両半分とも X'20' になって返ります。
+  - `DUMP(col, 16, start, length)` は正確なバイトを返します。その文字列は 3996 文字で黙って切れるので、1 回あたり約 1300 バイトまでです。開始位置が末尾を越えると NULL です。
+  - CHAR 列は末尾の空白付きで返り、NULL は NULL のまま、NUMBER はその文字列になります。
+- 列が分からない問合せは `WITH W (C1, …, Cn) AS (<query>) SELECT …, UTL_RAW.CAST_TO_RAW(Ci), … FROM W` で包めます。列は実行前に `getMetaData` で得ます。ランタイムは DATE と RAW のためにすでにそうしています。実測：
+  - 同じ名前の 2 列、`SELECT *`、問合せ自身の WITH、UNION ALL、ORDER BY（行は順序を保つ）、FETCH FIRST、バインド変数で動きます。
+  - WITH の中の FOR UPDATE は ORA-00907 です。外側の問合せの後なら動きます。
+- ブロック、RETURNING、送信（実測）：
+  - `RETURNING UTL_RAW.CAST_TO_RAW(col) INTO ?` でバイトが得られます。ブロック内の CAST_TO_RAW でも同じです。
+  - VARCHAR2 の OUT バインドを VARBINARY で登録すると、16 進として読まれます（ORA-06502）。
+  - `setBytes` で `UTL_RAW.CAST_TO_VARCHAR2(?)` に送ったバイトはそのまま格納されます：X'8790'、X'4182'、X'82'。
+- テスト：`jdbc_gets_the_stored_bytes_from_the_server_only_guid_e837a246`（apps/cobaltite-cli tests/oracle_sjis.rs、プローブ tests/jdbc/SjisRaw.java）。Java ランタイムはまだこの方法を使っていません（T0334）。

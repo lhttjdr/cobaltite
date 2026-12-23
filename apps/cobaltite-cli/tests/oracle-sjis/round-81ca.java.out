@@ -1,0 +1,7 @@
+SQLCODE        0
+DATABASE JA16SJIS
+SQLCODE        0
+STORED 1 81CA    
+--- refused
+not supported: what the database has for :BACK: U+FFE2, which it has at X'81CA', X'EEF9', X'FA54', and Cobaltite gets only the character, so that the bytes are not known
+GUID-372A5104
