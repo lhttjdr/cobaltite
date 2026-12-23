@@ -5,15 +5,15 @@ owner: runtime-engineer
 priority: high
 size: S
 estimate_h: 1.5
-actual_min: 0
-progress: 60
-state: running
+actual_min: 21
+progress: 100
+state: review
 worktree: ../koopa-rs-t0302-dli-screen-texts
 branch: t0302-dli-screen-texts
 depends: T0295
 claims: crates/cobaltite-description (dli.rs, screens.rs), crates/cobaltite-runtime (screen-section field path), interp/native DL/I and screens
 evidence: see T0295 Result
-commits:
+commits: 62a9aede7 (t0302-dli-screen-texts)
 updated: 2026-12-23
 ---
 
@@ -27,16 +27,28 @@ Write both in the source encoding in the interpreter and native. Refuse characte
 
 ## Time
 
-- 2026-12-23 09:13 → (open) runtime-engineer
+- 2026-12-23 09:13 → 09:34 runtime-engineer (21 min)
 
 ## Log
 
 - 2026-12-23 pm: created from T0295 Open; worktree from t0295-description-texts 1acc19e29 (not in main).
 - 2026-12-23 09:26 runtime-engineer: DL/I: `dli::ims` takes `cics::Enc` (NotYet at parse, segment lengths and message lengths checked at re-read), `Description::with_ims_in` + `has_ims_texts_not_yet`; interp `prepare_dli` re-reads (refuses mixed source encodings), native `prepare_dli` too.
 - 2026-12-23 09:26 runtime-engineer: screens: hook `screen_encoding` in the screens trait (interp: current program, native: meta); runtime `screen::Encoding` (fn pointers, runtime does not depend on core) for `Field::in_encoding`, starts/typed bytes via core `character_starts_with`/`encode_with` given by description `source_characters`; `line_on_screen` encodes per char; described key chars refused by name in `typed()` via `given::text_bytes`; terminal-typed unencodable char rings the bell. cargo check of 4 crates: 0 warnings. Progress 60% (code + tests + docs written; tests running).
+- 2026-12-23 09:30 runtime-engineer: first test run: 2 interp failures (messages needed `now`; refused case "表02ソ表表" was still 10 bytes, test miscounted) and compile dli-texts-shift-jis-mf (needed `now`); fixed the tests.
+- 2026-12-23 09:34 runtime-engineer: EC2: runtime --lib screen 11/11; description 28/28; interp dli_and_screen_texts_in_source_encoding 5/5, dli 18/18, screens 15/15, screens_gnucobol 2/2, description_texts_in_source_encoding 13/13, cics_names_in_source_encoding 15/15; native (no unit tests) ok; cli --test compile 12/12 (280 programs, native equals run); rules manual_pages 2/2; `cargo check --locked --workspace --tests` 0 warnings. Committed 62a9aede7. Progress 100% (all Done items met).
 
 
 ## Result
+
+Done (commit 62a9aede7, branch t0302-dli-screen-texts, on t0295-description-texts 1acc19e29):
+- DL/I: `ims` texts (segments of `records`, `messages`) go into data in the source encoding. `dli::ims` takes `cics::Enc`; `Description::with_ims_in` re-reads like `with_cics_in` (segment and message lengths checked then); interp `prepare_dli` (refuses programs with different source encodings when the texts are not ASCII) and native `prepare_dli` call it. Unencodable character refused by name: `not supported: records has '∪', for which Shift_JIS, ...`.
+- Screens: `screen_encoding` in the screens trait (interp current program, native meta); `cobaltite_runtime::screen::Encoding` (fn pointers; runtime still does not depend on cobaltite-core) set on MF fields by `Field::in_encoding` from description `screens::source_characters` (core `character_starts_with`/`encode_with`): typing, Left/Right, Backspace, Delete over whole characters incl. 5C trail bytes; typing over the last character starts at its first byte. `line_on_screen` encodes per character. Described key with a character without one code refused in `typed()`: `not supported: "∪" for value 1 of `keys` has '∪', ...`; on a real terminal it rings the bell. GnuCOBOL fields already refuse non-ASCII.
+- Tests: interp ims_texts_* (3) and screen_keys_* (2), Shift_JIS + EUC-JP (GUID-12D27CD2, HRLHLHPDF801); runtime texts_in_the_encoding_of_the_source_guid_12d27cd2 (表 X'955C'); compile cases dli-texts-shift-jis-mf (ソ X'835C', 表 X'955C'), screens-keys-shift-jis-mf, screens-keys-refused-mf.
+- Docs en/zh/ja: input.md#texts-of-the-description (the "Not yet" line replaced), compatibility names row.
+
+Open:
+- The text dump of the screen (`Screen::text`, written with described keys) decodes UTF-8 lossily, so Shift_JIS on the screen shows as U+FFFD there; DL/I output messages with non-UTF-8 bytes are printed as X'..' (`quoted`). Display only, not data; not in this task.
+- Java: no DL/I or screens there.
 
 ## Notes for others
 - 2026-12-23 09:15 pm: from T0295 re-review (tasks/T0295-*.md Log): web.rs host_type doc comment now attached to same_name; no test for a refused communication message (no/two codes); description-messages-shift-jis.cbl names no page; fix these alongside your work if you touch those files.

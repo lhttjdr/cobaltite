@@ -14,7 +14,7 @@ depends: T0279
 claims: description sql.rs (statement text), nls.rs, java CobolSql (statement text)
 evidence: T0274 note; T0279 review R2 (tasks/T0279-literal-bytes-sql.md, Log 09:01)
 commits: [da70b87f3 (t0301-research, evidence only)]
-updated: 2026-12-23 09:17
+updated: 2026-12-23 09:33
 ---
 
 ## Brief
@@ -23,12 +23,15 @@ From the T0279 review, R2: a Shift_JIS source with ≒ as X'81E0', NLS_LANG AL32
 
 ## Time
 - 2026-12-23 09:11 → 09:17 manual-researcher (6 min)
+- 2026-12-23 09:33 → (open) procobol-engineer
 
 ## Log
 
 - 2026-12-23 pm: created from the T0279 review R2.
 - 2026-12-23 09:11 manual-researcher: research part started (Pro*COBOL guide NLS chapter, options, Globalization guide).
 - 2026-12-23 09:17 manual-researcher: evidence committed da70b87f3 (t0301-research); progress 40 = research done, code part (refusal + tests + docs) open; state blocked on T0279 for the code.
+
+- 2026-12-23 09:33 procobol-engineer: code part started in koopa-rs-t0301-sql-text from main 8b5dbcda5.
 
 ## Result
 

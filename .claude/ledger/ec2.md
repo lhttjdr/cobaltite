@@ -9,7 +9,7 @@ stale: check with `pgrep` before trusting them.
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
 - T0017 grammar-engineer since 2026-12-23 09:18: parser dialects, golden full, semantics, interp, NIST
-- T0302 runtime-engineer since 2026-12-23 09:23: check, interp/runtime/native tests
+- T0304 java-engineer since 2026-12-23 09:52: check, cobaltite-java names tests
 
 
 ## Log
@@ -359,3 +359,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 09:23 T0294 used 12
 - 2026-12-23 09:25 T0298 used 12 (box left up: others in use)
 - 2026-12-23 09:30 merge-217 (batch 217: T0287 T0288 T0289 T0290 T0279 T0295) used 25 (green: 2902/0 in 233 result lines, check 0 warnings, golden/NIST Java/NIST compile 0 (Java IBM 380 GC 383 ISO 382, compiled 392/403/403), cli compile 12 no Skipped, manual_pages 2, oracle-test 41+8, oracle_sjis skipped; main a7be17005 pushed; merge-217 dirs removed on the box; box left up)
+- 2026-12-23 09:34 T0302 used 15

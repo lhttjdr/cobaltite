@@ -13,7 +13,7 @@ branch: t0291-sql-bytes-s4a
 depends: [T0289, T0290]
 claims: [see T0271 Result step S4a]
 evidence: [tasks/T0271-sql-byte-values.md Result (design, step table)]
-updated: 2026-12-23
+updated: 2026-12-23 09:33
 ---
 
 ## Brief
@@ -21,10 +21,12 @@ updated: 2026-12-23
 Step S4a of T0271; scope, claims and tests are in tasks/T0271-sql-byte-values.md, Result, step S4a. Every commit stays green. Scratch files in your own scratchpad subfolder.
 
 ## Time
+- 2026-12-23 09:33 → (open) java-engineer
 
 ## Log
 
 - 2026-12-23 pm: created from the T0271 design.
+- 2026-12-23 09:33 java-engineer: started; reading T0271 design and S2a/S2b/S3/T0279 Results.
 
 ## Result
 
