@@ -6,11 +6,12 @@ your line is gone and `box.sh run 'pgrep -x cargo'` prints nothing. Lines older 
 stale: check with `pgrep` before trusting them.
 
 ## In use
+- T0237 procobol-engineer since 2026-12-23 11:44: cargo check + test interp/java sql, rules
 
 
 
 
-- T0299 java-engineer since 2026-12-23 11:20: cargo test -p cobaltite-java (review fixes)
+- T0314 java-engineer since 2026-12-23 11:32: cargo check, cargo test -p cobaltite-java, cli oracle (1521)
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
 
 
@@ -399,3 +400,9 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 11:08 T0313 used 12 (check 0 warnings; core/runtime/description/semantics/interp/graph 64 binaries 1403/0; java names 18/18; cli format+input; golden full 3/3; manual_pages 2/2; target/tmp and release removed; box left up for others)
 - 2026-12-23 11:14 T0313 used 2 (review fix: core tests, workspace check; target/tmp removed)
 - 2026-12-23 11:20 merge-221 (batch 221: T0292 T0300 T0303 T0310 T0311) used 10 (green: check 0 warnings, 236 result lines 2947/0 incl. grammars stages 10/0+2/0, cli compile 12 no Skipped, manual_pages 3/3, golden full, NIST Java 380/383/382 and compiled 392/403/403, overview pages unchanged, oracle-test 41+10+1; main 281986121 pushed; merge-221 dirs deleted; box left up: T0299 in use)
+- 2026-12-23 11:25 T0299 used 12 (target/tmp removed)
+- 2026-12-23 11:34 T0315 used 12
+- 2026-12-23 11:37 T0299 used 12 (rustc probe, java tests; target/tmp removed)
+- 2026-12-23 11:43 T0316 used 12 (target/tmp removed; box left up, not mine to stop)
+- 2026-12-23 11:47 merge-222 (batch 222) used 20 (green, main 17fa24f09 pushed; box left up: T0237/T0314/T0315 in use)
+- 2026-12-23 11:48 T0315 used 15 (review fixes)

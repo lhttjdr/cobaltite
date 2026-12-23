@@ -9,7 +9,7 @@ actual_min: 23
 progress: 100
 started: 2026-12-23 10:48
 finished: 2026-12-23 11:08
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0313-yen-sign-encode
 branch: t0313-yen-sign-encode
 depends: T0311 (shares the bytesForPeople/text_in_encoding helpers)
@@ -53,3 +53,4 @@ T0311 found that core `encode_with` in Shift_JIS encodes U+00A5 (¥) as X'5C' (W
 - 2026-12-23 11:09 pm: 053d252ab verified (reference files gitignored, README+SHA256SUMS rows in the commit). Java textBytes change relayed to T0299 (merge 053d252ab there); T0299+T0313 same batch. Java test-helper order dependence (Å case) noted for T0317. Review dispatched.
 - 2026-12-23 11:12 pm: review (~12 min): code correct, set complete for Shift_JIS/EUC-JP; ISO-2022-JP half-width katakana newly refused without docs/test; PM accepts the refusal, sent back for docs + core assert.
 - 2026-12-23 11:14 pm: 591a4ed0a verified (docs + core asserts as asked); ready-to-merge, only together with T0299.
+- 2026-12-23 11:48 pm: merged in batch 222 (main 17fa24f09, 2967/0).

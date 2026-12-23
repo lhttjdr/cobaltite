@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.2
 actual_min: 49
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0312-java-external-longer
 branch: t0312-java-external-longer
 depends: T0306
@@ -52,3 +52,4 @@ The interpreter refuses an EXTERNAL record that a later program declares longer,
 - 2026-12-23 10:41 pm: cea88ddfc verified; procedures.rs catch_failure edit accepted (no overlap with T0299). Review dispatched.
 - 2026-12-23 10:43 pm: review passed (~20 min); sent back two small items: FILLER name for unnamed record (calls.rs:1222), CANCEL of unloaded program must not run the initializer (calls.rs:809).
 - 2026-12-23 11:19 pm: 81f912b0f verified (FILLER name, CANCEL of unloaded program, 2 tests); accepted; ready-to-merge, batch 222.
+- 2026-12-23 11:48 pm: merged in batch 222 (main 17fa24f09, 2967/0).
