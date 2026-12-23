@@ -488,7 +488,7 @@ thread_local! {
 /// Characters: a text, `{ hex = "00FF" }`, or a list of these, one after the other. A text is the bytes of its
 /// characters in the encoding `e`, as a literal of the program has them; a character which the encoding has no code
 /// for, or more than one, is refused. The bytes of `hex` stay as they are.
-fn characters(key: &str, value: &Toml, e: Enc) -> Read<Vec<u8>> {
+pub(super) fn characters(key: &str, value: &Toml, e: Enc) -> Read<Vec<u8>> {
     if let Some(all) = value.as_array() {
         return Ok(all.iter().map(|v| characters(key, v, e)).collect::<Read<Vec<_>>>()?.concat());
     }
@@ -506,7 +506,7 @@ fn characters(key: &str, value: &Toml, e: Enc) -> Read<Vec<u8>> {
 }
 
 /// How many texts which are not ASCII were read so far without their encoding.
-fn not_yet() -> usize {
+pub(super) fn not_yet() -> usize {
     NOT_YET.with(std::cell::Cell::get)
 }
 

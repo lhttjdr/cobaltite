@@ -190,3 +190,35 @@ fn bad_bytes_in_comments_are_warnings_also_when_executing() {
     let r = parse_file(ParserConfig { executing: true, ..Default::default() }, &f.path("P.cbl"));
     assert!(!r.valid && bad_bytes(&r.errors).len() == 1 && !cobaltite_parser::bad_bytes::is_in_comment(&bad_bytes(&r.errors)[0].text), "{:?}", r.errors);
 }
+
+/// A copybook, an EXEC SQL INCLUDE member and a -INC member which begin with the byte order mark of UTF-16 would be
+/// UTF-16 for Micro Focus (SOURCE-ENCODING, GUID-8D8BB85B of Visual COBOL 11.0); read in Shift_JIS they are refused,
+/// and the problem gives the reason of the reader, naming the mark and the member, as a refusal ("not supported").
+#[test]
+fn members_with_a_utf16_mark_are_refused_with_the_reason_guid_8d8bb85b() {
+    cobaltite_core::util::set_thread_source_encoding(Some("Shift_JIS")).unwrap();
+    let member = |name: &str| [&b"\xFF\xFE"[..], format!("       01 {name} PIC X.\n").as_bytes()].concat();
+    let refused = |what: &str, file: &str, r: &ParseResults| {
+        let all: Vec<&str> = r.preprocessing_problems.iter().map(String::as_str).collect();
+        let told = all.iter().find(|t| t.starts_with(&format!("not supported: {what} ")) && t.contains(file));
+        let told = told.unwrap_or_else(|| panic!("{what} {file}: {all:?}"));
+        assert!(told.contains(": the file begins with X'FFFE', the byte order mark of UTF-16LE, which makes it UTF-16LE for Micro Focus (SOURCE-ENCODING, GUID-8D8BB85B)"), "{told}");
+        assert!(!all.iter().any(|t| t.starts_with("IOException")), "{all:?}");
+    };
+    let f = Folder::new("utf16-members", &[
+        ("P.cbl", program(b"ABCD", "           COPY BOOK.\n")),
+        ("Q.cbl", program(b"ABCD", "           EXEC SQL INCLUDE MEMB END-EXEC.\n")),
+        ("BOOK.cpy", member("B")),
+        ("MEMB.cpy", member("C")),
+        ("INC.cpy", member("D")),
+    ]);
+    let config = ParserConfig { preprocessing: true, copybook_paths: vec![f.0.clone()], ..Default::default() };
+    refused("copybook", "BOOK.cpy", &parse_file(config.clone(), &f.path("P.cbl")));
+    refused("SQL include file", "MEMB.cpy", &parse_file(config, &f.path("Q.cbl")));
+    let mut source = b"      $SET LIBRARIAN\n".to_vec();
+    source.extend_from_slice(&program(b"ABCD", "-INC INC\n"));
+    std::fs::write(f.path("L.cbl"), source).unwrap();
+    let mf = Some(Dialect::from_name("MF").unwrap());
+    refused("copybook", "INC.cpy", &parse_file(ParserConfig { preprocessing: true, copybook_paths: vec![f.0.clone()], dialect: mf, ..Default::default() }, &f.path("L.cbl")));
+    cobaltite_core::util::set_thread_source_encoding(None).unwrap();
+}

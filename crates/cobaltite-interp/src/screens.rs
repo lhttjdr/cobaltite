@@ -39,6 +39,10 @@ impl<'m> Executes for Machine<'m> {
         &mut *self.out
     }
 
+    fn screen_encoding(&self) -> Option<&str> {
+        self.programs[self.current.program].source_encoding.as_deref()
+    }
+
     fn has_described_keys(&self) -> bool {
         self.described.as_ref().is_some_and(|d| d.description().keys.is_some())
     }

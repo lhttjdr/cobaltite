@@ -471,6 +471,8 @@ const BUILT_IN: &[(&str, &str)] = &[
     ("GC-run", include_str!("../rules/GC-run.toml")),
     ("MF-run", include_str!("../rules/MF-run.toml")),
     ("RM-run", include_str!("../rules/RM-run.toml")),
+    ("HITACHI-run", include_str!("../rules/HITACHI-run.toml")),
+    ("FUJITSU-run", include_str!("../rules/FUJITSU-run.toml")),
     ("IBM", include_str!("../rules/IBM.toml")),
     ("MF", include_str!("../rules/MF.toml")),
     ("FUJITSU", include_str!("../rules/FUJITSU.toml")),

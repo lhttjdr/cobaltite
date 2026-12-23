@@ -16,7 +16,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_core::{Data, Tag};
 use cobaltite_grammars::dialects::{as_directive, Dialect};
 
-use super::copy_include::{is_being_expanded, replaced};
+use super::copy_include::{is_being_expanded, not_read, replaced};
 use super::statement::{self, Line};
 use crate::tokens::columns_for;
 
@@ -311,8 +311,8 @@ impl SqlInclude {
 
         let text = match self.bad_bytes.read(&include_file, self.cuts_ctrl_z, &self.project, self.dialect) {
             Ok(text) => text,
-            Err(_) => {
-                self.problems.push(format!("IOException while opening SQL include file {}", include_file.display()));
+            Err(why) => {
+                self.problems.push(not_read("SQL include file", &include_file, &why));
                 return false;
             }
         };

@@ -4626,7 +4626,10 @@ fn what_open_esql_still_refuses() {
     of("SQL{DESCRIBE CURSOR C1 INTO :SQLDA}.", "the SQLDA of OpenESQL is not executed");
     of("SQL{DECLARE C1 DATASET CURSOR FOR SELECT A FROM T}.", "DATASET is only for the OpenESQL Managed Runtime");
     of("SQL{DECLARE C1 KEYSET CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{FETCH PREVIOUS C1 INTO :NAME}.", "does not tell whether they are the same");
+    // SQLERRD(1) and SQLERRD(2) are "SQL server error number" and "SQL server severity" (iaf1742952518103 of
+    // Visual COBOL 12.0, rhesql15 of Server Express 5.1 WP2); no page says what of the diagnostics they get.
     of("SQL{DELETE FROM T} DISPLAY SQLERRD(1).", "SQLERRD(1) or SQLERRD(2)");
+    of("SQL{DELETE FROM T} DISPLAY SQLERRD(2).", "SQLERRD(1) or SQLERRD(2)");
 }
 
 /// The SQL directive of Micro Focus in the source chooses OpenESQL, as DBMAN=ODBC is its default
@@ -4715,7 +4718,9 @@ fn checkdupcursor_of_open_esql() {
 /// (HRDBRHSQLO08, GUID-F656FCDD, GUID-0B03FC41). The primitive directives change that after BEHAVIOR and
 /// TARGETDB (RHDBRHSQLO09F008, BKDBDBESQL08F001, BKDBDBESQL08F004, BKDBDBESQL08F006); those for prefetching,
 /// concurrency and isolation change nothing here (BKDBDBESQL08F002, BKDBDBESQL08F003, BKDBDBESQL08F005,
-/// GUID-C30B590B). UNOPTIMIZED: see `behavior_unoptimized_guid_643be97c_a6d23ca1_773f494b`.
+/// GUID-C30B590B). UNOPTIMIZED: see `behavior_unoptimized_guid_643be97c_a6d23ca1_773f494b`. Refused: BEHAVIOR without
+/// TARGETDB of DB2, ORACLE or MSSQLSERVER before it (COBES0201, GUID-34A47026), and UPD_CURSOR=DYNAMIC with
+/// TARGETDB=ORACLE (COBES0208, GUID-BE5DA735).
 #[test]
 fn behavior_of_open_esql() {
     let lowered = |directive: &str, procedure: &str| {
@@ -4740,29 +4745,39 @@ fn behavior_of_open_esql() {
         let errors = lowered(directive, &scrolling(query).1).unwrap_err();
         assert!(errors.iter().any(|e| e.contains("the cursor C1 only goes forward")), "{directive}: {query}: {errors:?}");
     };
-    for directive in ["SQL", "SQL(BEHAVIOR=OPTIMIZED)", "SQL(BEHAVIOR=MAINFRAME)"] {
+    for directive in ["SQL", "SQL(TARGETDB=DB2 BEHAVIOR=OPTIMIZED)", "SQL(TARGETDB=DB2 BEHAVIOR=MAINFRAME)"] {
         scrolls(directive, update);
         forward(directive, neither);
         forward(directive, read_only);
     }
-    scrolls("SQL(BEHAVIOR=ANSI)", update);
-    scrolls("SQL(BEHAVIOR=ANSI)", neither);
-    forward("SQL(BEHAVIOR=ANSI)", read_only);
+    scrolls("SQL(TARGETDB=DB2 BEHAVIOR=ANSI)", update);
+    scrolls("SQL(TARGETDB=DB2 BEHAVIOR=ANSI)", neither);
+    forward("SQL(TARGETDB=DB2 BEHAVIOR=ANSI)", read_only);
     // READ ONLY of OpenESQL in DECLARE makes it read only.
-    let errors = lowered("SQL(BEHAVIOR=ANSI)", "SQL{DECLARE C1 READ ONLY CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{FETCH LAST C1 INTO :NAME}.").unwrap_err();
+    let errors = lowered("SQL(TARGETDB=DB2 BEHAVIOR=ANSI)", "SQL{DECLARE C1 READ ONLY CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{FETCH LAST C1 INTO :NAME}.").unwrap_err();
     assert!(errors.iter().any(|e| e.contains("the cursor C1 only goes forward")), "{errors:?}");
     // The primitive directives.
     forward("SQL(TARGETDB=ORACLE BEHAVIOR=OPTIMIZED UPD_CURSOR=FORWARD)", update);
     scrolls("SQL(TARGETDB=ORACLE BEHAVIOR=OPTIMIZED DEF_CURSOR=UPD)", neither);
     scrolls("SQL(TARGETDB=DB2 BEHAVIOR=ANSI RO_CURSOR=STATIC)", read_only);
     forward("SQL(TARGETDB=DB2 BEHAVIOR=ANSI DEF_CURSOR=RO)", neither);
+    scrolls("SQL(TARGETDB=DB2 BEHAVIOR=OPTIMIZED UPD_CURSOR=DYNAMIC)", update);
     // BEHAVIOR sets them to its own again.
-    scrolls("SQL(TARGETDB=DB2 BEHAVIOR=ANSI DEF_CURSOR=RO)\n$SET SQL(BEHAVIOR=ANSI)", neither);
-    let others = "SQL(TARGETDB=INFORMIX BEHAVIOR=MAINFRAME PF_RO_CURSOR=16 PF_UPD_CURSOR=4K UPD_CONCURRENCY=OPTCC IC_FH_ISOLATION=RR ISOLATION=CR AUTOFETCH NOAUTOFETCH)";
+    scrolls("SQL(TARGETDB=DB2 BEHAVIOR=ANSI DEF_CURSOR=RO)\n$SET SQL(TARGETDB=DB2 BEHAVIOR=ANSI)", neither);
+    let others = "SQL(TARGETDB=ORACLE BEHAVIOR=MAINFRAME PF_RO_CURSOR=16 PF_UPD_CURSOR=4K UPD_CONCURRENCY=OPTCC IC_FH_ISOLATION=RR ISOLATION=CR AUTOFETCH NOAUTOFETCH)";
     scrolls(others, update);
     forward(others, neither);
     for (directive, why) in [
-        ("SQL(BEHAVIOR=OPTIMIZED DEF_CURSOR=UPD)", "only works after BEHAVIOR and TARGETDB"),
+        ("SQL(NOTARGETDB DEF_CURSOR=UPD)", "only works after BEHAVIOR and TARGETDB"),
+        // BEHAVIOR needs TARGETDB of DB2, ORACLE or MSSQLSERVER before it (COBES0201, GUID-34A47026).
+        ("SQL(BEHAVIOR=OPTIMIZED)", "COBES0201, GUID-34A47026"),
+        ("SQL(BEHAVIOR=UNOPTIMIZED)", "COBES0201, GUID-34A47026"),
+        ("SQL(BEHAVIOR=ANSI TARGETDB=DB2)", "COBES0201, GUID-34A47026"),
+        ("SQL(TARGETDB=INFORMIX BEHAVIOR=MAINFRAME)", "COBES0201, GUID-34A47026"),
+        ("SQL(TARGETDB=POSTGRESQL)\n$SET SQL(BEHAVIOR=ANSI)", "COBES0201, GUID-34A47026"),
+        // UPD_CURSOR=DYNAMIC cannot be given with TARGETDB=ORACLE (COBES0208, GUID-BE5DA735), in either order.
+        ("SQL(TARGETDB=ORACLE BEHAVIOR=ANSI UPD_CURSOR=DYNAMIC)", "COBES0208, GUID-BE5DA735"),
+        ("SQL(TARGETDB=DB2 BEHAVIOR=ANSI UPD_CURSOR=DYNAMIC)\n$SET SQL(TARGETDB=ORACLE)", "COBES0208, GUID-BE5DA735"),
         ("SQL(TARGETDB=DB2 DEF_CURSOR=UPD BEHAVIOR=ANSI)", "only works after BEHAVIOR and TARGETDB"),
     ] {
         let errors = lowered(directive, "SQL{COMMIT}.").unwrap_err();
@@ -4786,7 +4801,7 @@ fn behavior_unoptimized_guid_643be97c_a6d23ca1_773f494b() {
         MICRO_FOCUS.with(|m| m.set(false));
         out
     };
-    let unoptimized = "SQL(BEHAVIOR=UNOPTIMIZED)";
+    let unoptimized = "SQL(TARGETDB=DB2 BEHAVIOR=UNOPTIMIZED)";
     for query in ["SELECT A FROM T FOR UPDATE OF A", "SELECT A FROM T"] {
         let toml = answer(query, "rows = [[\"A1\"], [\"A2\"]]");
         let procedure = format!("SQL{{DECLARE C1 CURSOR FOR {query}}} SQL{{OPEN C1}} SQL{{FETCH LAST C1 INTO :NAME}} DISPLAY NAME.
@@ -4794,7 +4809,7 @@ fn behavior_unoptimized_guid_643be97c_a6d23ca1_773f494b() {
         assert_eq!(with_sql_directive(unoptimized, &toml, &procedure), ("A2   \nA1   \n".into(), Ok(0)), "{query}");
         // Another BEHAVIOR after it is that one.
         if query == "SELECT A FROM T" {
-            let errors = lowered("SQL(BEHAVIOR=UNOPTIMIZED)\n$SET SQL(BEHAVIOR=OPTIMIZED)", &procedure).unwrap_err();
+            let errors = lowered("SQL(TARGETDB=DB2 BEHAVIOR=UNOPTIMIZED)\n$SET SQL(TARGETDB=DB2 BEHAVIOR=OPTIMIZED)", &procedure).unwrap_err();
             assert!(errors.iter().any(|e| e.contains("the cursor C1 only goes forward")), "{errors:?}");
         }
     }
@@ -4810,19 +4825,19 @@ fn behavior_unoptimized_guid_643be97c_a6d23ca1_773f494b() {
     for end in ["COMMIT", "ROLLBACK"] {
         let procedure = format!("SQL{{DECLARE C1 CURSOR FOR SELECT A FROM T}} SQL{{OPEN C1}} SQL{{FETCH C1 INTO :NAME}} DISPLAY NAME.
             SQL{{{end}}} SQL{{FETCH C1 INTO :NAME}} DISPLAY NAME.");
-        for directive in [unoptimized, "SQL(BEHAVIOR=UNOPTIMIZED CLOSE_ON_COMMIT=YES CLOSE_ON_ROLLBACK=YES)"] {
+        for directive in [unoptimized, "SQL(TARGETDB=DB2 BEHAVIOR=UNOPTIMIZED CLOSE_ON_COMMIT=YES CLOSE_ON_ROLLBACK=YES)"] {
             assert_eq!(with_sql_directive(directive, &rows, &procedure), ("A1   \nA2   \n".into(), Ok(0)), "{directive}: {end}");
         }
-        let failed = with_sql_directive("SQL(BEHAVIOR=OPTIMIZED)", &rows, &procedure).1.unwrap_err();
+        let failed = with_sql_directive("SQL(TARGETDB=DB2 BEHAVIOR=OPTIMIZED)", &rows, &procedure).1.unwrap_err();
         assert!(failed.contains(&format!("is still open after {end}")), "{failed}");
     }
     for (directive, procedure, why) in [
         ("SQL(TARGETDB=DB2 BEHAVIOR=UNOPTIMIZED DEF_CURSOR=UPD)", "SQL{COMMIT}.", "no column for BEHAVIOR=UNOPTIMIZED"),
         ("SQL(TARGETDB=ORACLE BEHAVIOR=UNOPTIMIZED RO_CURSOR=STATIC)", "SQL{COMMIT}.", "no column for BEHAVIOR=UNOPTIMIZED"),
-        ("SQL(BEHAVIOR=UNOPTIMIZED ANSI92ENTRY)", "SQL{COMMIT}.", "no page tells which one wins"),
-        ("SQL(ANSI92ENTRY)\n$SET SQL(BEHAVIOR=UNOPTIMIZED)", "SQL{COMMIT}.", "no page tells which one wins"),
-        ("SQL(BEHAVIOR=UNOPTIMIZED)", "SQL{SET SCROLLOPTION FORWARD}.", "chooses at run time whether the cursors declared after it scroll"),
-        ("SQL(BEHAVIOR=UNOPTIMIZED)", "SQL{SET CONCURRENCY READONLY}.", "makes the cursors after it read only"),
+        ("SQL(TARGETDB=DB2 BEHAVIOR=UNOPTIMIZED ANSI92ENTRY)", "SQL{COMMIT}.", "no page tells which one wins"),
+        ("SQL(ANSI92ENTRY)\n$SET SQL(TARGETDB=DB2 BEHAVIOR=UNOPTIMIZED)", "SQL{COMMIT}.", "no page tells which one wins"),
+        ("SQL(TARGETDB=DB2 BEHAVIOR=UNOPTIMIZED)", "SQL{SET SCROLLOPTION FORWARD}.", "chooses at run time whether the cursors declared after it scroll"),
+        ("SQL(TARGETDB=DB2 BEHAVIOR=UNOPTIMIZED)", "SQL{SET CONCURRENCY READONLY}.", "makes the cursors after it read only"),
     ] {
         let errors = lowered(directive, procedure).unwrap_err();
         assert!(errors.iter().any(|e| e.contains(why)), "{directive}: {errors:?}");
@@ -5031,7 +5046,7 @@ fn dates_and_times_of_open_esql() {
 /// SQLCODE is not 0 or SQLSTATE not 00000, the first record for them and the message, of which 0 and 00000 are
 /// for any and the substring is looked for in the whole message in its case, replaces them, and the message
 /// unless it is left out; ~ makes it spaces with a length of 0 (SQL エラー マッピング GUID-7736738D, with its
-/// examples; GUID-E6B632EE).
+/// examples; GUID-E6B632EE; SQL Error Mapping of Visual COBOL 12.0, rzl1742952189757, which has the same rules).
 #[test]
 fn error_maps_of_open_esql() {
     let maps = "[error-maps]\nPgMap = [\"1, 21000, ,-811, 21000\", '0, 00000,\"duplicate\", -803, 22002, Unique constraint violation', \
@@ -5109,6 +5124,7 @@ fn cursorcase_of_open_esql() {
 ///   goes only with DEFAULT.
 /// - TARGETDB (HRDBRHSQLO12): only a FOR READ ONLY which OpenESQL itself adds; MSSQLSERVER is refused, as
 ///   AUTOFETCH is then on, whose page (HRDBRHSQLO07) is not clear on what it does to an error of OPEN.
+///   PGSQL and PGSQLAWS, which Visual COBOL 12.0 adds (qqt1742952490982), are refused, as the rules follow 11.0.
 /// - DECDEL (HRDBRHSQLO0I): the decimal point of the text of a number for ODBC.
 /// - USER-SQLDA (GUID-80529280): only whether the precompiler takes an SQLDA for a host variable.
 /// - ARRAYCHECK (GUID-3970CF2B): only whether the precompiler reports COBES0125 and COBES0112, which it may
@@ -5142,6 +5158,8 @@ fn options_of_open_esql_which_change_nothing_here() {
         ("SQL(NIST)", "NIST interpretation of ANSI 92 entry level"),
         ("SQL(ODBCV3)", "may then differ, but not which"),
         ("SQL(TARGETDB=MSSQLSERVER)", "once only on UNIX and once without that"),
+        ("SQL(TARGETDB=PGSQL)", "qqt1742952490982"),
+        ("SQL(TARGETDB=PGSQLAWS)", "qqt1742952490982"),
         ("SQL(ALLOWNULLCHAR PICXBINDING=PAD)", "ALLOWNULLCHAR goes only with PICXBINDING=DEFAULT"),
         ("SQL(PICXBINDING=VARIABLE ALLOWNULLCHAR)", "ALLOWNULLCHAR goes only with PICXBINDING=DEFAULT"),
     ] {
@@ -5175,7 +5193,8 @@ fn refused_with_directive(directive: &str, procedure: &str) -> Vec<String> {
 /// - GEN-CC2, GEN-CLASS-VAR, IGNORE-NESTED, JIT, PRE, OPTPER (GUID-0891C8D3, GUID-8D21CEC7, HRDBRHSQLO0O,
 ///   HRDBRHSQLO16, HRDBRHSQLO0X, GUID-5F42D98C): the code which the precompiler makes.
 /// - GEN-INIT-FLAG (HRDBRHSQLO0N) and GEN-SQLCA (GUID-F3AFCCF2, HRDBRHSQLE01): refused.
-/// - IGNORESCHEMAERRORS (GUID-5F8603A6), with CHECK at compile time; INIT=PROT (HRDBRHSQLO0P); INIT refused.
+/// - IGNORESCHEMAERRORS (GUID-5F8603A6), with CHECK at compile time; INIT=PROT (HRDBRHSQLO0P); INIT refused, and so are
+///   INIT=S and INIT=X, which are values of the INIT of the Db2 preprocessor (pev1742952501134), not of OpenESQL.
 /// - JNDI, JNDIENC: only for DBMAN=JDBC (GUID-32A34C25).
 /// - MARS, PARAMARRAY, RESULTARRAY (HRDBRHSQLO17, HRDBRHSQLO0V, HRDBRHSQLO10); ODBCVER=20 (GUID-0D50DB78);
 ///   OPTIMIZECURSORS=YES (GUID-9800783A); OPTION (GUID-B3314EA8); QUALFIX (GUID-A06C691A); SAVE-RETURN-CODE
@@ -5217,7 +5236,8 @@ fn other_options_of_open_esql() {
         ("SQL(GEN-INIT-FLAG)", "neither the picture nor the values of SQL-INIT-FLAG"),
         ("SQL(GEN-SQLCA)", "COBES0003"),
         ("SQL(INIT)", "connects at the start"),
-        ("SQL(INIT=S)", "connects at the start"),
+        ("SQL(INIT=S)", "values of the INIT of the Db2 preprocessor (pev1742952501134)"),
+        ("SQL(INIT=X)", "values of the INIT of the Db2 preprocessor (pev1742952501134)"),
         ("SQL(JNDI=ORG.OSJAVA.SJ.SIMPLECONTEXTFACTORY)", "only for DBMAN=JDBC"),
         ("SQL(JNDIENC=ENC)", "only for DBMAN=JDBC"),
         ("SQL(ODBCVER=30)", "as for ODBCV3"),
@@ -5727,6 +5747,92 @@ fn static_text_with_the_codes_of_the_source_guid_372a5104() {
     let model = shift_jis(|| model_of_file(&program, false));
     let (out, result, _) = shift_jis(|| ran(&[model], false, Some(&description(&toml))));
     assert_eq!((out.as_str(), result), ("SENT\n", Ok(0)));
+}
+
+/// CALL "SQLGLS" puts the text of the last statement into SQLSTM and its length in bytes into
+/// STMLEN (Pro*COBOL Programmer's Guide 10.2, 8-16, 8-17): the bytes which Pro*COBOL has for it,
+/// those of the source or of the host variable of dynamic SQL (T0300), in the character set of
+/// NLS_LANG (12.2, 4-33; Database Globalization Support Guide 19, GUID-50BE1BB8), with the codes
+/// of the source (`Sql::codes`, GUID-372A5104): X'8790' of a source in Shift_JIS for ≒ (U+2252)
+/// comes back as X'8790', not as X'81E0', the code which JA16SJIS gives the character. It is cut
+/// before a character, as MSG-TEXT of SQLGLM. Where those bytes are not known, two codes of one
+/// character or a text not read from a file, it is refused.
+#[test]
+fn sqlgls_gives_the_codes_of_the_source_8_16() {
+    let japanese = "environment = { NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }\n";
+    let text = |c: &str| format!("INSERT INTO T VALUES ('{c}')");
+    let insert = |code: &[u8]| [&b"SQL{INSERT INTO T VALUES ('"[..], code, b"')}."].concat();
+    // Q is SQLSTM, N STMLEN and I SQLFC; ≒ is at bytes 24 and 25 of the 27.
+    let glance = |limit: u32| {
+        format!(
+            " MOVE {limit} TO N. CALL \"SQLGLS\" USING Q N I. MOVE N TO C. DISPLAY 'LEN' C ' FC' I.
+            IF Q(24:2) = X'8790' DISPLAY 'X8790' END-IF. IF Q(24:2) = X'81E0' DISPLAY 'X81E0' END-IF.
+            IF Q(24:2) = SPACES DISPLAY 'CUT' END-IF."
+        )
+    };
+    let static_run = |code: &[u8], limit: u32, toml: &str| {
+        let program = [&insert(code)[..], glance(limit).as_bytes()].concat();
+        let model = shift_jis(|| model_of_file(&program, false));
+        let (out, result, _) = shift_jis(|| ran(&[model], false, Some(&description(toml))));
+        (out, result)
+    };
+    let toml = format!("{japanese}{}", answer(&text("\u{2252}"), "sqlcode = 0"));
+    let fc = 3;
+    assert_eq!(static_run(b"\x87\x90", 80, &toml), (format!("LEN   27 FC+{fc:04}\nX8790\n"), Ok(0)));
+    assert_eq!(static_run(b"\x81\xe0", 80, &toml), (format!("LEN   27 FC+{fc:04}\nX81E0\n"), Ok(0)));
+    // Cut before ≒: 23 bytes.
+    assert_eq!(static_run(b"\x87\x90", 24, &toml), (format!("LEN   23 FC+{fc:04}\nCUT\n"), Ok(0)));
+    // Two codes of one character in the text: which bytes Pro*COBOL has is not kept.
+    let toml2 = format!("{japanese}{}", answer(&text("\u{2252}\u{2252}"), "sqlcode = 0"));
+    let error = static_run(b"\x87\x90\x81\xe0", 80, &toml2).1.unwrap_err();
+    assert!(error.starts_with("CALL \"SQLGLS\" gives what is not known: the bytes of the text of INSERT INTO T VALUES ('\u{2252}\u{2252}'), which Pro*COBOL has, as its text has the character \u{2252} (U+2252) both as X'81E0' and as X'8790' of Shift_JIS"), "{error}");
+    // A text not read from a file has no codes.
+    let error = shift_jis(|| outcome_for(&toml, &source(&format!("SQL{{{}}}.{}", text("\u{2252}"), glance(80))), true)).1.unwrap_err();
+    assert!(error.starts_with("CALL \"SQLGLS\" gives what is not known") && error.contains("which of them the source has is not known"), "{error}");
+    // Dynamic SQL: the bytes of the host variable, X'8790' too.
+    let hex = |bytes: &[u8]| format!("X'{}'", bytes.iter().map(|b| format!("{b:02X}")).collect::<String>());
+    let dynamic = |code: &[u8]| [&b"INSERT INTO T VALUES ('"[..], code, b"')"].concat();
+    let immediate = |code: &[u8]| source(&format!("MOVE {} TO Q. SQL{{EXECUTE IMMEDIATE :Q}}. MOVE SPACES TO Q.{}", hex(&dynamic(code)), glance(80)));
+    for (code, shown) in [(&b"\x87\x90"[..], "X8790"), (b"\x81\xe0", "X81E0")] {
+        let (out, result, _) = outcome_for(&toml, &immediate(code), true);
+        assert_eq!((out, result), (format!("LEN   27 FC+{fc:04}\n{shown}\n"), Ok(0)));
+    }
+    let (_, result, _) = outcome_for(&toml2, &immediate(b"\x87\x90\x81\xe0"), true);
+    let error = result.unwrap_err();
+    assert!(error.starts_with("CALL \"SQLGLS\" gives what is not known") && error.ends_with("as :Q has the character \u{2252} (U+2252) at more than one code"), "{error}");
+    // Only a character inside the bytes which it gives has to be known: the 23 bytes before the
+    // first ≒ are, and are given; 25 would take it.
+    assert_eq!(static_run(b"\x87\x90\x81\xe0", 23, &toml2), (format!("LEN   23 FC+{fc:04}\nCUT\n"), Ok(0)));
+    assert_eq!(static_run(b"\x87\x90\x81\xe0", 24, &toml2), (format!("LEN   23 FC+{fc:04}\nCUT\n"), Ok(0)));
+    assert!(static_run(b"\x87\x90\x81\xe0", 25, &toml2).1.unwrap_err().starts_with("CALL \"SQLGLS\" gives what is not known"));
+    let (out, result, _) = outcome_for(&toml2, &immediate(b"\x87\x90\x81\xe0").replace("MOVE 80 TO N", "MOVE 23 TO N"), true);
+    assert_eq!((out, result), (format!("LEN   23 FC+{fc:04}\nCUT\n"), Ok(0)));
+    // A prepared statement keeps the codes of its host variable, and why they are not known, until
+    // EXECUTE, and OPEN of its cursor.
+    let other = "other-sql = { sqlcode = 0 }\n";
+    let prepared = |code: &[u8]| source(&format!("MOVE {} TO Q. SQL{{PREPARE S FROM :Q}}. MOVE SPACES TO Q. SQL{{EXECUTE S}}.{}", hex(&dynamic(code)), glance(80)));
+    for (code, shown) in [(&b"\x87\x90"[..], "X8790"), (b"\x81\xe0", "X81E0")] {
+        let (out, result, _) = outcome_for(&format!("{other}{toml}"), &prepared(code), true);
+        assert_eq!((out, result), (format!("LEN   27 FC+{fc:04}\n{shown}\n"), Ok(0)));
+    }
+    let (_, result, _) = outcome_for(&format!("{other}{toml2}"), &prepared(b"\x87\x90\x81\xe0"), true);
+    let error = result.unwrap_err();
+    assert!(error.starts_with("CALL \"SQLGLS\" gives what is not known") && error.ends_with("as :Q has the character \u{2252} (U+2252) at more than one code"), "{error}");
+    // OPEN: ≒ at bytes 28 and 29 of the 30 of SELECT A FROM T WHERE A = '≒'; SELECT is 4.
+    let select = |code: &[u8]| [&b"SELECT A FROM T WHERE A = '"[..], code, b"'"].concat();
+    let opened = source(&format!(
+        "MOVE {} TO Q. SQL{{PREPARE S FROM :Q}}. SQL{{DECLARE CU CURSOR FOR S}}. MOVE SPACES TO Q. SQL{{OPEN CU}}.
+        MOVE 80 TO N. CALL \"SQLGLS\" USING Q N I. MOVE N TO C. DISPLAY 'LEN' C ' FC' I. IF Q(28:2) = X'8790' DISPLAY 'X8790' END-IF.",
+        hex(&select(b"\x87\x90"))
+    ));
+    let toml3 = format!("{japanese}{other}{}", answer("SELECT A FROM T WHERE A = '\u{2252}'", "rows = []"));
+    let (out, result, _) = outcome_for(&toml3, &opened, true);
+    assert_eq!((out, result), ("LEN   30 FC+0004\nX8790\n".to_string(), Ok(0)));
+    // NLS_LANG not told: a host variable with a text which is not ASCII is refused before, at the
+    // statement (`statement_start_in` refuses such a text too, as for host names in the text).
+    let ascii = format!("{other}{}", answer(&text("\u{3042}"), "sqlcode = 0"));
+    let error = outcome_for(&ascii, &immediate(b"\x82\xa0"), true).1.unwrap_err();
+    assert!(error.starts_with("the description of the input does not tell NLS_LANG, the character set in which Pro*COBOL takes the text of host variables") && error.contains("and Q has characters other than ASCII"), "{error}");
 }
 
 /// Pro*COBOL does not convert the text of a static statement from the encoding of the source: it

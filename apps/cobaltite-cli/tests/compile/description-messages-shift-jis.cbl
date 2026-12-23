@@ -1,7 +1,8 @@
       * The messages of `communication` in the description go to the
       * program in the bytes of Shift_JIS, the encoding of its source,
-      * as its literals: 日本語ソ表 has 10 bytes, with ソ X'835C'
-      * and 表 X'955C'.
+      * as its literals have them in character data (GUID-12D27CD2;
+      * RECEIVE INTO, atcomm of Server Express 4.0 SP2): 日本語ソ表
+      * has 10 bytes, with ソ X'835C' and 表 X'955C'.
        IDENTIFICATION DIVISION.
        PROGRAM-ID. MCSTEXT.
        DATA DIVISION.

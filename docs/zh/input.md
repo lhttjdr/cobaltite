@@ -74,6 +74,8 @@ WS-RATE = 1.0825
 
 `--encoding Shift_JIS`（或项目的 `encoding`，或 `COBALTITE_ENCODING`）给出读取源程序和副本文件所用的编码，默认是 UTF-8。
 
+- 未知的编码被拒绝，绝不当作 UTF-8 读取：`--encoding` 报 "Unknown encoding"，`COBALTITE_ENCODING` 报 "Unknown encoding in COBALTITE_ENCODING"，都在读取任何文件之前（退出码 2）。
+- 在语言服务器中，不属于任何项目的文件和没有 `cobaltite.toml` 的项目因这样的 `COBALTITE_ENCODING` 拒绝其文件，只报告一次；有 `cobaltite.toml` 的项目则报告它，代替编码不同的警告（[自有编码的副本文件](#copybook-encodings)）。
 - 字母数字字面量的字节就是它在源程序中的字节，在 VALUE、MOVE 和比较中也是如此；`DISPLAY` 和文件按原样输出数据项的字节，不做转换。
 - N 和 G 字面量以及 Micro Focus 的 `PIC N` 不受此影响。
 - Pro*COBOL 宿主变量的文本则使用 NLS_LANG 的字符集，见 [Pro*COBOL 的 SQLCA 与回答](#procobol-的-sqlca-与回答)。
@@ -254,8 +256,9 @@ keys = ["4711{Tab}Smith{Enter}", "{F3}"]
 - 编译后的程序也一样。Java 对 `parm` 和 `parameters` 的值也一样（`CobolSql.textBytes`，相同的拒绝和消息，见 [java.md](java.md)）；它拒绝 `accept` 和 `calls`。
 - `arguments`（ACCEPT FROM ARGUMENT-VALUE 和 COMMAND-LINE）也一样放入；不能放入的在程序开始前被拒绝。`cobaltite run` 自身命令行的参数保持系统给出的样子。
 - `communication` 的消息（`text` 和 `segments`）在建立消息控制系统时也一样放入：`日本語ソ表` 在 Shift_JIS 中是 10 字节。
-- 尚未支持：`ims` 的文本（DL/I 的段）和在屏幕上为 `ACCEPT` 输入的按键（`keys`）以 UTF-8 放入。
-- 测试 `description_texts_*`（crates/cobaltite-interp/tests/description_texts_in_source_encoding.rs），编译用例 `description-texts-shift-jis-mf`、`description-parameters-euc-jp-mf`、`description-texts-refused-mf`、`description-arguments-refused-mf`、`description-parm-long-shift-jis-mf`、`description-messages-shift-jis` 和 `cics-web-texts-shift-jis-mf`（apps/cobaltite-cli/tests/compile）。
+- `ims` 的文本也一样：`records` 的段（DL/I 把它们交给 I/O 区域，并把其键与程序给出的键按字节比较）以及 `messages`。它们的长度按这些字节计数：`"表01日本語"` 在 Shift_JIS 中是 10 字节的段，在 UTF-8 中是 14 字节。依据与这些文本相同，是关于 `PIC X` 数据编码的 GUID-12D27CD2，I/O 区域就是这样的数据；它没有谈及 DL/I 本身，`reference/` 中也没有 IMS 的手册。
+- 在屏幕上为 `ACCEPT` 输入的按键也一样（`keys`，以及在终端上输入的内容）：`'日本{Enter}'` 填满 `PIC X(4)`。Left、Right、Backspace 和 Delete 按该编码的完整字符移动，也包括 Shift_JIS 中第二个字节是 ASCII 反斜杠的 表（X'955C'）。不留下字符的一部分：改写时的 Backspace 恢复被改写的全部内容，插入时被挤出末尾的字符整个丢弃。描述中的按键若含该编码没有代码或有多个代码的字符，则被拒绝并指出该字符（`` not supported: "∪" for value 1 of `keys` has '∪', ... ``）；在终端上输入的这种字符会响铃且不被接受。
+- 测试 `description_texts_*`（crates/cobaltite-interp/tests/description_texts_in_source_encoding.rs），编译用例 `description-texts-shift-jis-mf`、`description-parameters-euc-jp-mf`、`description-texts-refused-mf`、`description-arguments-refused-mf`、`description-parm-long-shift-jis-mf`、`description-messages-shift-jis` 和 `cics-web-texts-shift-jis-mf`（apps/cobaltite-cli/tests/compile）；`ims` 和 `keys` 的测试为 `ims_texts_*` 和 `screen_keys_*`（crates/cobaltite-interp/tests/dli_and_screen_texts_in_source_encoding.rs）、`texts_in_the_encoding_of_the_source_guid_12d27cd2`（crates/cobaltite-runtime/src/screen.rs），以及编译用例 `dli-texts-shift-jis-mf`、`screens-keys-shift-jis-mf`、`screens-keys-cut-shift-jis-mf` 和 `screens-keys-refused-mf`；`communication` 另有 `description-messages-refused-shift-jis`。
 
 ## 参数
 
@@ -518,6 +521,10 @@ Pro*COBOL 只在 `VARCHAR=YES` 时把两个第 49 层数据项组成的组当作
 
 - `CALL "SQLGLM"` 给出最后一条带 `message` 的回答的消息全文（`SQLERRMC` 保存前 70 字节，`SQLERRML` 是它们的长度），按 MAX-SIZE 截断且最多 512 字节，在 MSG-TEXT 中补空格，长度放入 MSG-LENGTH。8.0.5 至 26 的 Programmer's Guide 没有给出超出 SQLERRMC 的消息格式；消息就是描述中的 `message`。
 - `CALL "SQLGLS"` 给出最近解析的 SQL 语句的文本——PREPARE 后的预备语句文本，或 EXECUTE IMMEDIATE 和 EXECUTE 的动态语句文本——在 SQLSTM 中补空格，长度放入 STMLEN（没有语句或参数无效时为 0），SQLFC 放入 Table 8-8 的 SQL 功能码（CONNECT、COMMIT、FETCH、ROLLBACK 和 RELEASE 为 0）。
+  - SQLSTM 得到 Pro\*COBOL 为该文本持有的字节，解释器、编译后的程序和 Java 相同（T0300）。即源程序或动态 SQL 宿主变量的字节，属于 NLS_LANG 的字符集（12.2, 4-33；GUID-50BE1BB8），在字符之前截断；STMLEN 按字节计数。
+  - 编码中有两种码位的字符保持源程序的码位（GUID-372A5104）：Shift_JIS 的 ≒ 为 X'8790' 时返回 X'8790'，而不是 JA16SJIS 的码位 X'81E0'。
+  - 这些字节未知时拒绝（文本中同一字符有两种码位，或文本不是从文件读入的），但只在这样的字符落在给出的字节（STMLEN）之内时；它之前的字节照常给出。预备语句的码位保持到 EXECUTE 和 OPEN。
+  - 测试：`sqlgls_gives_the_codes_of_the_source_8_16`（cobaltite-interp tests/sql/cases.rs，Java 也运行）；tests/compile/sql-oracle-sqlgls-sjis.cbl（cobaltite-cli，编译后与 `run` 相同）。
 
 `CALL "SQLROWIDGET" USING context rowid` 把该运行时上下文中最后插入、更新或选取的行的 ROWID 放入通用 ROWID `rowid`（G 10.2, 4-27）。解释器、编译后的程序和 Java 都支持：
 
@@ -1080,10 +1087,10 @@ Cobaltite 像 OCI 为 Pro\*COBOL 所做的那样，以 NLS_LANG 的字符集连�
   - 拒绝：不是该字符集字符的字节（单独的 X'85'），以及在 NLS_LANG 的字符集中不是该字符码位的码位。
   - 同一文本中一个字符的两个码位（X'8790' 和 X'81E0'）只在数据库字符集与 NLS_LANG 相同时拒绝，因为那样的数据库会把它们区分开。其他情况下数据库把两者都转换成同一个字符，描述文件的应答也针对字符，所以发送字符。
   - 描述文件的应答针对字符。PL/SQL 解释器拿到的是字符：含有这种码位的文本，在数据库字符集不同时执行，在数据库字符集与 NLS_LANG 相同时拒绝，因为那样的数据库会原样保存字节。
-  - Java 也保留码位（T0271 S4a），静态和动态都一样，拒绝的情况也相同，但交给 JDBC 的是文本的字符。数据库字符集不同时，数据库把每个码位转换为其字符，所以 Java 与 `run` 一样执行该文本。数据库字符集与 NLS_LANG 相同时会保留码位，而 JDBC 不发送码位，所以 Java 拒绝含这种码位的文本（"not supported in Java"；经 JDBC 传字节见 T0292）。
+  - Java 也保留码位（T0271 S4a），静态和动态都一样，拒绝的情况也相同，但交给 JDBC 的是文本的字符。数据库字符集不同时，数据库把每个码位转换为其字符，所以 Java 与 `run` 一样执行该文本。数据库字符集与 NLS_LANG 相同时会保留码位，而 JDBC 不发送码位，所以 Java 拒绝含这种码位的文本（"not supported in Java"；驱动本可以发送字节，见[证据](evidence.md#jdbc-bytes)）。
     - 测试：`dynamic_text_with_its_codes_guid_372a5104` 和 `static_text_with_the_codes_of_the_source_guid_372a5104`（cobaltite-interp tests/sql/cases.rs，Java 也用应答运行）；使用 Oracle Database Free 的 `dynamic_text_with_other_codes_in_java_guid_372a5104`（cobaltite-cli tests/oracle.rs，AL32UTF8 数据库）。
     - 尚未测试：JA16SJIS 数据库上的拒绝，需要该数据库（T0293）。
-  - `CALL "SQLGLS"` 给出的文本用的是字符集给各字符的码位。
+  - `CALL "SQLGLS"` 给出的文本也带这些码位（T0300，见上文的 SQLLIB 例程）。
   - 测试：`statement_texts_with_their_codes_guid_372a5104`（sql/nls.rs，也遍历 JA16SJIS、JA16EUC 及其 TILDE 字符集的每个码位）；`dynamic_text_with_its_codes_guid_372a5104` 和 `dynamic_text_with_its_codes_by_the_interpreter_guid_372a5104`（cobaltite-interp tests/sql/cases.rs）；使用 Oracle Database Free 的 `dynamic_text_with_its_codes_guid_372a5104`（cobaltite-cli tests/oracle.rs，直接连接数据库运行，也在数据库旁使用解释器运行）。
 - 拒绝：`PIC N` 宿主变量中有 NLS_LANG 字符集没有的字符，因为它以该字符集发送，而 Pro\*COBOL 以 NLS_NCHAR 的字符集发送（4-33）；数据库中不是 NLS_LANG 字符、或不是其字符唯一码位的字节放入 `PIC N` 宿主变量；不是 ASCII 的用户名或口令。
 - ODPI-C 的语句缓存关闭。同一文本一次带 LOB 定位符、一次不带地准备时，会拿到另一次的语句，服务器回答 ORA-03106（在 Oracle Database Free 23.26.4 上实测）。
@@ -1092,7 +1099,7 @@ Cobaltite 像 OCI 为 Pro\*COBOL 所做的那样，以 NLS_LANG 的字符集连�
   - JA16SJIS 时 é 变为 e，ā 变为 X'8148'（？），与 Oracle Database Free 23.26.4 的转换相同；US7ASCII（`NLS_LANG = false`）时拒绝 é。
   - 测试：`texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104`（cobaltite-interp tests/sql/cases.rs）、`the_interpreter_takes_the_bytes_of_nls_lang_guid_372a5104`（sql/interpreted.rs）。
 - 数据库错误消息末尾的空白按 NLS_LANG 字符集的字符去掉（U+3000 是 JA16SJIS 的 X'8140'；测试 sql/nls.rs 的 `messages_without_the_white_space_at_their_end`）。
-- Java 在有数据库时也保留这一拒绝：JDBC 驱动以 UCS2 处理所有字符数据（JDBC Developer's Guide 19，4.4.3，GUID-CFA6BCB6），拿不到数据库的字节。交叉检查把 tests/oracle/samecharset-fffd.cbl 列为 Java 拒绝的程序。
+- Java 在有数据库时也保留这一拒绝：其运行时从 JDBC 驱动取字符，驱动指南说它以 UCS2 处理所有字符数据（JDBC Developer's Guide 19，4.4.3，GUID-CFA6BCB6）。驱动其实能给出列的字节（`getBytes`），运行时尚未使用。发送时，驱动按原样发送数据库字符集的 `oracle.sql.CHAR` 的字节（实测，见[证据](evidence.md#jdbc-bytes)），所以 Java 在那里与 `run` 一样发送宿主变量的字节（T0292）；PL/SQL 块中的宿主变量除外，仍被拒绝。
 - 数据库的字符集是 NLS_DATABASE_PARAMETERS 的 NLS_CHARACTERSET，每次 CONNECT 时在设置会话的块中查询。
 - 测试：`bytes_as_they_are_guid_372a5104` 和 `codes_which_do_not_come_back_as_they_are_guid_372a5104`（sql/nls.rs）、`pic_n_with_the_bytes_of_nls_lang_4_33`（sql.rs）、`the_connection_is_in_the_character_set_of_nls_lang_guid_372a5104`（sql/database.rs）、`a_user_name_or_password_which_is_not_ascii_dpi_common_create_params`（sql/oracle.rs），以及 `oracle_method_4` 中 JA16SJIS 的名字（cobaltite-interp tests/sql/cases.rs）。使用 AL32UTF8 的 Oracle Database Free：`texts_go_as_bytes_guid_372a5104` 和 `clobs_and_the_statement_cache`（sql/oracle.rs，以 JA16SJIS 连接，由数据库转换）、tests/oracle/nls.cbl、samecharset-fffd.cbl（两侧都是 AL32UTF8，U+FFFD 以其字节取回）、lobvarchar.cbl，以及 nchar-plane16-picx.cbl 和 nchar-plane16-picn.cbl（NVARCHAR2 的 U+100041）。
 - 用不做任何转换的 JA16SJIS 数据库（`COBALTITE_ORACLE_CHARSET=JA16SJIS bash tools/oracle-db.sh`）测试：tests/oracle-sjis（tests/oracle_sjis.rs），解释执行和编译执行。来自宿主变量的 X'8790'、X'81E0'、X'ED40'、X'FA5C'，以及由 SQL 存入的 X'8790' 和 X'ED40'，存入和取回时都保持原来的字节，尽管 JA16SJIS 把 X'8790' 和 X'81E0' 读作同一个字符，X'ED40' 和 X'FA5C' 也是。
@@ -1697,7 +1704,7 @@ PROXY_USER = false        # false 表示 NULL
 - `DBMAN=ODBC`、`NOAUTOCOMMIT`、`STMTCACHE`、`PREFETCH`、`CONNECTIONPOOL`、`THREAD`（只有一个线程），以及跟踪（`CTRACE`、`HSFTRACE`、`ODBCTRACE`、`TRACELEVEL`）。
 - 只用于编译的：`CHECK`、`FIPSFLAG`、`DB`、`PASS`，还有只让预编译器不把 SQLDA 当作宿主变量的 `USER-SQLDA`（GUID-80529280）。
 - `PICXBINDING`，因为它只改变 `PIC X` 宿主变量所发送内容末尾的空格，或对全是空格的变量发送空文本，答案不区分这些（Oracle 把它保存为 NULL 是数据库的行为）；但带 `ALLOWNULLCHAR` 时只接受 `PICXBINDING=DEFAULT`（GUID-B62C5427）。
-- `TARGETDB`，它只保留或删除 OpenESQL 自己加上的 `FOR READ ONLY`（HRDBRHSQLO12）。
+- `TARGETDB`，在程序得到的结果中它只保留或删除 OpenESQL 自己加上的 `FOR READ ONLY`（HRDBRHSQLO12）。它还决定接受哪些其他选项：`BEHAVIOR` 之前需要 `DB2` 或 `ORACLE`，`ORACLE` 不能与 `UPD_CURSOR=DYNAMIC` 一起用（见下面的拒绝）；`MSSQLSERVER`、`PGSQL` 和 `PGSQLAWS` 被拒绝。
 - `DECDEL`，即数值传给 ODBC 的文本中的小数点，因为答案按值比较数值（HRDBRHSQLO0I）。
 - `ARRAYCHECK` 和 `NOARRAYCHECK`，它们只决定预编译器是否报告 COBES0125 和 COBES0112，而对于带非表宿主变量的指示变量表，预编译器可能错误地给出这些消息（GUID-3970CF2B、GUID-5C18BD3D、HRDBRHSQLE0L）；此时组项按顺序得到各指示变量，与 BKDBDBEDB2S011 所说的相同。
 
@@ -1706,6 +1713,9 @@ PROXY_USER = false        # false 表示 NULL
 - `DBMAN=JDBC`，因为它用于 JVM COBOL。
 - `NIST`，因为其页面只说它遵循 NIST 对 ANSI 92 入门级的解释（HRDBRHSQLO0R；Server Express 4.0 SP2 也一样，2026-12-17 的搜索在 Visual COBOL 2.3 到 5.0 的页面中也没有找到更多内容）。
 - `TARGETDB=MSSQLSERVER`，因为那时在默认的 `BEHAVIOR=OPTIMIZED` 下 `AUTOFETCH` 开启，而其页面一处说 `OPEN` 的错误推迟到下一个 `FETCH` 只适用于 UNIX，另一处却没有这个限定（HRDBRHSQLO07）。
+- 之前没有 `DB2`、`ORACLE` 或 `MSSQLSERVER` 的 `TARGETDB` 的 `BEHAVIOR`，这是错误（COBES0201，GUID-34A47026）。
+- `UPD_CURSOR=DYNAMIC` 与 `TARGETDB=ORACLE` 一起，不论先后顺序，这是错误（COBES0208，GUID-BE5DA735）。
+- `TARGETDB=PGSQL` 和 `TARGETDB=PGSQLAWS`，Visual COBOL 12.0 增加了它们（qqt1742952490982），因为这里的规则依据没有它们的 11.0。
 - `ODBCV3`，因为其页面说 SQLCODE 和 SQLSTATE 可能不同，却没说哪些不同，而 OpenESQL 自己给出 `02000`、`21000` 和 `24000`，`ANSI92ENTRY` 的页面中 `ODBCV3` 把其中一个 `24000` 改为 `07005`（HRDBRHSQLO0U、HRDBRHSQLO05）。
 
 其他选项见下文 `ERRORMAP` 之后。
@@ -1839,8 +1849,8 @@ OpenESQL 怎样找到数据库：
   - `INIT=S` 和 `INIT=X` 被拒绝。ibk1742952485065 的 Comments 提到它们（“instead of using INIT, INIT=S or INIT=X”），但它们是 Db2 预处理器的 `INIT` 的值，`INIT[={[PROT|P] | S | X}]`：`INIT=S` 与 `INIT` 一样以共享模式连接，`INIT=X` “Generates a CONNECT statement in exclusive mode”（12.0 的 pev1742952501134）。
   - OpenESQL 的 `INIT` 的语法在任何版本中都没有这两个值：ibk1742952485065，3.0 至 11.0 的 HRDBRHSQLO0P，Server Express 4.0 SP2 dbesql.htm 和 5.1 WP2 rhsqlo0p 的 `[NO]INIT`。
   - 概述页 Database Connections 写着“INIT - to identify the data source name”和“DB - to identify the database”（8.0 和 11.0 的 GUID-CFEF4211，12.0 的 nbj1742952474252）。只有这一页这样说，而 `INIT` 没有可以用来指定名称的值，所以以选项本身的页面为准。
-- 没有哪个指令选择数据库。`TARGETDB` 只是为某个数据库调优："Set this directive if you want to optimize performance for a specific data source"，默认 `NOTARGETDB`（HRDBRHSQLO12；12.0 的 qqt1742952490982 增加了 `PGSQL` 和 `PGSQLAWS`）。
-- `TARGETDB` 改变的东西：只有 `DB2` 保留 `FOR READ ONLY`；`AUTOFETCH` 只在 `MSSQLSERVER` 下起作用（HRDBRHSQLO07）；`BEHAVIOR` 之前需要 `DB2`、`ORACLE` 或 `MSSQLSERVER` 的 `TARGETDB`（COBES0201，GUID-34A47026）；`UPD_CURSOR=DYNAMIC` 与 `ORACLE` 一起是错误（COBES0208，GUID-BE5DA735）。
+- 没有哪个指令选择数据库。`TARGETDB` 只是为某个数据库调优："Set this directive if you want to optimize performance for a specific data source"，默认 `NOTARGETDB`（HRDBRHSQLO12；12.0 的 qqt1742952490982 增加了 `PGSQL` 和 `PGSQLAWS`）。这两个值被拒绝，因为这里的规则依据 11.0。
+- `TARGETDB` 改变的东西：只有 `DB2` 保留 `FOR READ ONLY`；`AUTOFETCH` 只在 `MSSQLSERVER` 下起作用（HRDBRHSQLO07）；`BEHAVIOR` 之前需要 `DB2`、`ORACLE` 或 `MSSQLSERVER` 的 `TARGETDB`（COBES0201，GUID-34A47026）；`UPD_CURSOR=DYNAMIC` 与 `ORACLE` 一起是错误（COBES0208，GUID-BE5DA735）。这两种错误在这里都被拒绝，后者不论先后顺序（测试 `behavior_of_open_esql`）。
 - Enterprise Developer 的 `DIALECT`（HCOSS、HCOPG）把 Db2 的 SQL 改写为 T-SQL 或 PostgreSQL（Enterprise Developer 12.0 的 tko1742951800123、ogr1742952786371）。默认值 `DIALECT=NONE` “Equivalent to not specifying DIALECT”，予以接受。`MAINFRAME` 和 `MIXED` 被拒绝。
 - `DIALECT` 只是 Enterprise Developer 的选项，不是 Visual COBOL 的。
   - Enterprise Developer 12.0 把它列在“SQL Compiler Directive Options - HCOSS”（rtw1742951807493）和“- HCOPG”（aod1742952786018）下，不在两个产品共用的总列表（iog1742952486558）中。

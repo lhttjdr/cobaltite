@@ -1,0 +1,4 @@
+format = 1
+
+# No part of a character of Shift_JIS stays in the items.
+keys = ["日本{Delete}{Enter}", "x{Backspace}{Enter}", "{Insert}x{Enter}"]

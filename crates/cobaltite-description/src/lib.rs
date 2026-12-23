@@ -686,6 +686,34 @@ impl Description {
         Ok(())
     }
 
+    /// Reads `ims` again with its texts in `encoding`, that in which the source of the program is read (`None`:
+    /// UTF-8), before the program starts, as [`Description::with_cics_in`] does for `cics`. The texts of the segments
+    /// of `records` and of `messages` are what DL/I gives the program in its I/O area, and what it compares with the
+    /// keys of the qualifications a program gives: the bytes of their characters in that encoding, as the literals of
+    /// the program have them in character data (GUID-12D27CD2, which is about the encoding of `PIC X` data, the I/O
+    /// area being such data; it says nothing of DL/I, and `reference/` has no manual of IMS), so that the lengths of
+    /// segments are counted in them. A
+    /// character which the encoding has no code for, or more than one, is refused naming it. Only a description with
+    /// such texts which are not ASCII is read again.
+    pub fn with_ims_in(&mut self, encoding: Option<&str>) -> Result<(), DescriptionError> {
+        if !self.has_ims_texts_not_yet() {
+            return Ok(());
+        }
+        let text = self.source.clone();
+        let failed = |(message, span): Problem| DescriptionError { file: self.name.clone(), line: span.map(|s| line_at(&text, &s)), message };
+        let document = Document::parse(&*text).map_err(|e| failed((e.message().trim().to_string(), e.span())))?;
+        let Some(item) = document.get("ims") else { return Ok(()) };
+        let read = dli::ims(table("ims", item).map_err(failed)?, item, &text, cics::Enc::In(encoding)).map_err(failed)?;
+        self.ims = Some(Rc::new(read));
+        Ok(())
+    }
+
+    /// Whether `ims` has texts which are not ASCII, whose bytes depend on the encoding of the source: see
+    /// [`Description::with_ims_in`].
+    pub fn has_ims_texts_not_yet(&self) -> bool {
+        self.ims.as_ref().is_some_and(|i| i.texts_not_yet)
+    }
+
     /// Whether the standard input is for the program. With a description which has the lines
     /// itself nobody is there to answer.
     pub fn has_operator(&self) -> bool {
@@ -818,7 +846,7 @@ impl Description {
             }
             "communication" => self.communication = Some(messages(table(key, item)?, item.span(), folder)?),
             "cics" => self.cics = Some(cics::cics(table(key, item)?, source, folder, cics::Enc::NotYet)?),
-            "ims" => self.ims = Some(Rc::new(dli::ims(table(key, item)?, item, source)?)),
+            "ims" => self.ims = Some(Rc::new(dli::ims(table(key, item)?, item, source, cics::Enc::NotYet)?)),
             "switches" => {
                 let switches = switches(&text(key, item)?).map_err(|e| (format!("switches: {e}"), item.span()))?;
                 self.switches = Some(switches);

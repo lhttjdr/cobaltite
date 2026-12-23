@@ -1,4 +1,4 @@
-# Pages which docs/compatibility.md cites, but no test or code names, each with why (see manual_pages.rs).
+# Pages which the docs cite (see manual_pages.rs for which), but no test or code names, each with why.
 # "source:" only tells where something is or is not told, with nothing which a test can show.
 # "pending:" still to be pinned by a test; this part is to become empty.
 GUID-4ADDAE29	source: the page of FASTINIT is in the tables of contents but not among the pages, so it tells nothing
@@ -7,3 +7,79 @@ GUID-FC9A4AF5	source: cited as a page about the XML Extensions, not about the XM
 GUID-30E5A736	source: RM/Panels is a program, runpan2.cob, used under DIALECT"RM", with no syntax of its own to mark by level (note 4)
 GUID-3623E30C	source: converting RM/Panels applications takes DIALECT"RM" and an ADISCTRL configuration, no syntax to mark by level (note 4)
 HRLHLHDPF608	source: the ID of the page of relation conditions in ED 2.1 to 2.3 ja (Note 22); it tells where the rule is, which HRLHLHPDF60A names
+HCOMCMFLPT	source: in the list of pages checked for MAINFRAME_FLOATING_POINT (compatibility.md, Checked on 2026-12-19); what the tuner and the variable do is pinned with HCOMCMFLTPS002, HCOMCMFLTPS006, HCOMCMFLTPS007 and HCOMCMFLTPS010
+HCOMCMFLTPUSING	source: in the list of pages checked for MAINFRAME_FLOATING_POINT (compatibility.md, Checked on 2026-12-19); what the tuner and the variable do is pinned with HCOMCMFLTPS002, HCOMCMFLTPS006, HCOMCMFLTPS007 and HCOMCMFLTPS010
+HCOMCMFLTPS005	source: in the list of pages checked for MAINFRAME_FLOATING_POINT (compatibility.md, Checked on 2026-12-19); what the tuner and the variable do is pinned with HCOMCMFLTPS002, HCOMCMFLTPS006, HCOMCMFLTPS007 and HCOMCMFLTPS010
+HCOMCMFLTPS008	source: in the list of pages checked for MAINFRAME_FLOATING_POINT (compatibility.md, Checked on 2026-12-19); what the tuner and the variable do is pinned with HCOMCMFLTPS002, HCOMCMFLTPS006, HCOMCMFLTPS007 and HCOMCMFLTPS010
+HHNLCHUNIC01	source: tells how national items are coded; they are refused (compatibility.md, National and DBCS items of Micro Focus), so no test can show it
+HHNLCHUNIC02	source: tells how national items are coded; they are refused (compatibility.md, National and DBCS items of Micro Focus), so no test can show it
+HHNLCHUNIC05	source: tells how national items are coded; they are refused (compatibility.md, National and DBCS items of Micro Focus), so no test can show it
+HHPFCHPERF0E	source: searched and not found (no copy in the Wayback Machine, 404 on amc.rocketsoftware.co.jp), compatibility.md on invalid zoned data
+mwm1742952510851	source: Micro Focus recommends COBSQL only for programs which already use it; a recommendation, nothing to execute
+zir1742952510930	source: how COBSQL applications are linked (csqlsupp.lib) and shipped, which is not done here
+HCOMCMDEVEUSET	source: describes the page list and page buffer of BMS, cited for SET, which is refused as no page tells the orders written (cics.md, What BMS refuses)
+HCOMCMDEVES019	source: the first of HCOMCMDEVES019 to ES024 on the page buffer of BMS, cited for SET, which is refused (cics.md, What BMS refuses)
+HRRHCAPIAS09	source: SEND TEXT MAPPED, named as what could be done for SET, which is refused (cics.md)
+BKMDMDINTRS007	source: Enterprise Developer calls its CICS API a subset of IBM's, the reason the CICS TS manuals are the specification (precompilers.md)
+GUID-EA6054B9	pending: the restrictions of MFUnit test cases, which are not checked yet (mfunit.md); the page is what a check is to follow
+GUID-10D3F8CE	source: among the MFUnit pages searched for MFU-FAIL-RETURN-CODE and the failure report, which no page gives (mfunit.md, What was looked for)
+GUID-56868D50	source: among the MFUnit pages searched for MFU-FAIL-RETURN-CODE and the failure report, which no page gives (mfunit.md, What was looked for)
+GUID-5C286FF5	source: an example which uses MFU-FAIL-RETURN-CODE without its value (mfunit.md, What was looked for)
+GUID-82574520	source: an example which uses MFU-FAIL-RETURN-CODE without its value (mfunit.md, What was looked for)
+GUID-59EAB9A1	source: that OpenESQL uses ODBC drivers and data sources (input.md, OpenESQL); an overview, nothing a test can show
+ivi1742952477591	source: that OpenESQL uses ODBC drivers and data sources (input.md, OpenESQL); an overview, nothing a test can show
+lnp1742952472170	source: that OpenESQL uses ODBC drivers and data sources (input.md, OpenESQL); an overview, nothing a test can show
+bcj1764777205979	source: the page of Visual COBOL 12.0 on CONNECT, as HRDBRHESQL07 of 11.0 which the code names
+njx1742952484881	source: the page of Visual COBOL 12.0 for HRDBRHSQLO0G of 11.0, which the code names
+ibk1742952485065	source: the page of Visual COBOL 12.0 for HRDBRHSQLO0P of 8.0, which the code names
+wyi1742952484157	source: the page of Visual COBOL 12.0 for FETCH, HRDBRHESQL0I which the code names
+GUID-CFEF4211	pending: a rule of OpenESQL through ODBC (input.md, A database through ODBC), researched but not built yet (T0144); the page is what that is to follow
+nbj1742952474252	pending: a rule of OpenESQL through ODBC (input.md, A database through ODBC), researched but not built yet (T0144); the page is what that is to follow
+HRDBRHESQL13	pending: a rule of OpenESQL through ODBC (input.md, A database through ODBC), researched but not built yet (T0144); the page is what that is to follow
+uie1742952528511	pending: a rule of OpenESQL through ODBC (input.md, A database through ODBC), researched but not built yet (T0144); the page is what that is to follow
+HRDBRHESQL16	pending: a rule of OpenESQL through ODBC (input.md, A database through ODBC), researched but not built yet (T0144); the page is what that is to follow
+fne1742952527671	pending: a rule of OpenESQL through ODBC (input.md, A database through ODBC), researched but not built yet (T0144); the page is what that is to follow
+HRDBRHESQL17	pending: a rule of OpenESQL through ODBC (input.md, A database through ODBC), researched but not built yet (T0144); the page is what that is to follow
+hqm1742952528237	pending: a rule of OpenESQL through ODBC (input.md, A database through ODBC), researched but not built yet (T0144); the page is what that is to follow
+djy1742952468182	pending: a rule of OpenESQL through ODBC (input.md, A database through ODBC), researched but not built yet (T0144); the page is what that is to follow
+vup1742952488715	pending: a rule of OpenESQL through ODBC (input.md, A database through ODBC), researched but not built yet (T0144); the page is what that is to follow
+gmc1742952483983	pending: for an interpreter of T-SQL for the stored procedures of SQL Server, which does not exist yet (input.md)
+iaq1742951816041	pending: for an interpreter of T-SQL for the stored procedures of SQL Server, which does not exist yet (input.md)
+txg1742951277566	pending: for an interpreter of T-SQL for the stored procedures of SQL Server, which does not exist yet (input.md)
+yiw1742952217328	source: that stored procedure calls are less portable than other OpenESQL statements; nothing to execute
+hff1742952527287	source: where the page is (the Linux/UNIX book of Visual COBOL 12.0), cited for that (input.md)
+rme1742952214503	source: that Enterprise Developer has tooling to migrate Db2 to SQL Server (input.md); nothing to execute
+rtw1742951807493	source: a list of SQL compiler directive options, cited for which lists have DIALECT (input.md)
+aod1742952786018	source: a list of SQL compiler directive options, cited for which lists have DIALECT (input.md)
+iog1742952486558	source: a list of SQL compiler directive options, cited for which lists have DIALECT (input.md)
+tko1742951800123	pending: DIALECT and the statement prefixes of Enterprise Developer, part of OpenESQL through ODBC (input.md), researched but not built yet (T0144); the page is what that is to follow
+ogr1742952786371	pending: DIALECT and the statement prefixes of Enterprise Developer, part of OpenESQL through ODBC (input.md), researched but not built yet (T0144); the page is what that is to follow
+omn1742951800388	pending: DIALECT and the statement prefixes of Enterprise Developer, part of OpenESQL through ODBC (input.md), researched but not built yet (T0144); the page is what that is to follow
+pul1742952785439	pending: DIALECT and the statement prefixes of Enterprise Developer, part of OpenESQL through ODBC (input.md), researched but not built yet (T0144); the page is what that is to follow
+yke1742951800539	pending: DIALECT and the statement prefixes of Enterprise Developer, part of OpenESQL through ODBC (input.md), researched but not built yet (T0144); the page is what that is to follow
+PCBL0011	pending: the services of OpenTP1 are not executed yet (input.md, OpenTP1); the page is what their implementation is to follow
+PCBL0027	pending: the services of OpenTP1 are not executed yet (input.md, OpenTP1); the page is what their implementation is to follow
+PCBL0029	pending: the services of OpenTP1 are not executed yet (input.md, OpenTP1); the page is what their implementation is to follow
+PCBL0030	pending: the services of OpenTP1 are not executed yet (input.md, OpenTP1); the page is what their implementation is to follow
+PCBL0032	pending: the services of OpenTP1 are not executed yet (input.md, OpenTP1); the page is what their implementation is to follow
+PCBL0043	pending: the services of OpenTP1 are not executed yet (input.md, OpenTP1); the page is what their implementation is to follow
+PCBL0049	pending: the services of OpenTP1 are not executed yet (input.md, OpenTP1); the page is what their implementation is to follow
+PCBL0055	pending: the services of OpenTP1 are not executed yet (input.md, OpenTP1); the page is what their implementation is to follow
+PCBL0069	pending: the services of OpenTP1 are not executed yet (input.md, OpenTP1); the page is what their implementation is to follow
+PCBL0073	pending: the services of OpenTP1 are not executed yet (input.md, OpenTP1); the page is what their implementation is to follow
+PCBL0083	pending: the services of OpenTP1 are not executed yet (input.md, OpenTP1); the page is what their implementation is to follow
+PCBL0088	pending: the services of OpenTP1 are not executed yet (input.md, OpenTP1); the page is what their implementation is to follow
+PCBL0114	pending: the services of OpenTP1 are not executed yet (input.md, OpenTP1); the page is what their implementation is to follow
+PCBL0124	pending: the services of OpenTP1 are not executed yet (input.md, OpenTP1); the page is what their implementation is to follow
+PCBL0134	pending: the services of OpenTP1 are not executed yet (input.md, OpenTP1); the page is what their implementation is to follow
+PCBL0139	pending: the services of OpenTP1 are not executed yet (input.md, OpenTP1); the page is what their implementation is to follow
+PCBL0140	pending: the services of OpenTP1 are not executed yet (input.md, OpenTP1); the page is what their implementation is to follow
+PCBL0147	pending: the services of OpenTP1 are not executed yet (input.md, OpenTP1); the page is what their implementation is to follow
+PCBL0149	pending: the services of OpenTP1 are not executed yet (input.md, OpenTP1); the page is what their implementation is to follow
+PCBL0163	pending: the services of OpenTP1 are not executed yet (input.md, OpenTP1); the page is what their implementation is to follow
+PCBL0168	pending: the services of OpenTP1 are not executed yet (input.md, OpenTP1); the page is what their implementation is to follow
+PCBL0179	pending: the services of OpenTP1 are not executed yet (input.md, OpenTP1); the page is what their implementation is to follow
+PCBL0190	pending: the services of OpenTP1 are not executed yet (input.md, OpenTP1); the page is what their implementation is to follow
+TCPI0068	pending: the services of OpenTP1 are not executed yet (input.md, OpenTP1); the page is what their implementation is to follow
+TCPI0073	pending: the services of OpenTP1 are not executed yet (input.md, OpenTP1); the page is what their implementation is to follow
+TCPI0086	pending: the services of OpenTP1 are not executed yet (input.md, OpenTP1); the page is what their implementation is to follow

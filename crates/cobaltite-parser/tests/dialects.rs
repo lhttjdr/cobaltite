@@ -419,6 +419,170 @@ fn names_like_the_start_of_a_literal() {
     }
 }
 
+/// Whether the parse says anything about the program: an error, a warning, a statement which no
+/// rule took, or tokens which a rule skipped as water.
+fn complains(source: &str, dialect: &str) -> bool {
+    use cobaltite_core::data::Tag;
+    let r = parse(source, dialect);
+    let tree = r.tree.as_ref();
+    !r.valid
+        || !r.errors.is_empty()
+        || !r.warnings.is_empty()
+        || tree.is_none_or(skipped_statement)
+        || tree.is_some_and(|t| t.tokens().iter().any(|t| t.has_tag(Tag::WATER)))
+}
+
+/// A decimal after GIVING or RETURNING of GOBACK: Micro Focus takes only an integer or an identifier
+/// there (GOBACK, HRLHLHPDF908), so its strict mode reports `1.5`; GnuCOBOL takes it, as cobc 3.2
+/// compiles `GOBACK RETURNING 1.5` and `GOBACK GIVING 1.5` (measured 2026-12-23). The stage
+/// GobackStatement.stage of Koopa, which has no dialect, takes it since the `1` of `1.5` is no integer.
+#[test]
+fn a_decimal_after_goback() {
+    let data = "01 A PIC 9.";
+    for phrase in ["GIVING", "RETURNING"] {
+        let integer = program(data, &format!("GOBACK {phrase} 1."));
+        let decimal = program(data, &format!("GOBACK {phrase} 1.5."));
+        assert!(!complains(&integer, "MF"), "MF: {phrase} 1");
+        assert!(complains(&decimal, "MF"), "MF: {phrase} 1.5");
+        assert!(!complains(&decimal, "GC"), "GC: {phrase} 1.5");
+    }
+}
+
+/// GIVING or RETURNING of GOBACK takes one operand, not an arithmetic expression, in each dialect
+/// whose manual or compiler says what it takes:
+/// - [MF] an integer, an identifier or ADDRESS OF (GOBACK, HRLHLHPDF908);
+/// - [ACU] "a numeric literal or data item", with or without RETURNING or GIVING, and no RAISING
+///   (ACUCOBOL-GT 8.1.3 Reference Manual, GOBACK Statement, p. 6-229);
+/// - [GnuCOBOL] cobc 3.2 takes a literal of any class, a figurative constant and an identifier, and
+///   refuses `1 + 2`, `A + 1`, `A * 2`, `-A` and `(1)` with "syntax error" (measured 2026-12-23);
+/// - [RM] GOBACK has no phrase (RM/COBOL 12 Language Reference Manual, GOBACK Statement, p. 328);
+/// - [Fujitsu] NetCOBOL has no GOBACK statement (NetCOBOL V11.1 Language Reference
+///   B1WD-3304-05ENZ0, 6.4: EXIT PROGRAM is 6.4.20, GO TO 6.4.22), so it has no phrase either.
+///
+/// Hitachi stays unmarked: only the extensions volume of its COBOL2002 language manual is at hand
+/// (3021-3-605), which has no GOBACK format.
+#[test]
+fn goback_gives_one_operand() {
+    let data = "01 A PIC 9.";
+    let goback = |rest: &str| program(data, &format!("GOBACK {rest}."));
+    for phrase in ["GIVING", "RETURNING"] {
+        for expression in ["1 + 2", "A + 1", "A * 2", "-A", "(1)"] {
+            let source = goback(&format!("{phrase} {expression}"));
+            for dialect in ["MF", "GC", "ACU", "RM", "FUJITSU"] {
+                assert!(complains(&source, dialect), "{dialect}: {phrase} {expression}");
+            }
+            assert!(!complains(&source, "HITACHI"), "HITACHI: {phrase} {expression}");
+        }
+        let takes = |dialect: &str, operand: &str| !complains(&goback(&format!("{phrase} {operand}")), dialect);
+        for operand in ["1", "1.5", "-1", "+1", "\"1\"", "X\"01\"", "ZERO", "A", "A(1:1)", "FUNCTION LENGTH(A)", "LENGTH OF A"] {
+            assert!(takes("GC", operand), "GC: {phrase} {operand}");
+        }
+        for operand in ["1", "1.5", "-1", "A"] {
+            assert!(takes("ACU", operand), "ACU: {phrase} {operand}");
+        }
+        for operand in ["\"1\"", "ZERO", "ADDRESS OF A"] {
+            assert!(!takes("ACU", operand), "ACU: {phrase} {operand}");
+        }
+        for operand in ["1", "A", "ADDRESS OF A"] {
+            assert!(takes("MF", operand), "MF: {phrase} {operand}");
+        }
+        for operand in ["\"1\"", "ZERO"] {
+            assert!(!takes("MF", operand), "MF: {phrase} {operand}");
+        }
+        for dialect in ["RM", "FUJITSU"] {
+            assert!(!takes(dialect, "1"), "{dialect}: {phrase} 1");
+        }
+        // Unmarked: no literal of any class is reported for Hitachi.
+        for operand in ["1", "1.5", "\"1\"", "ZERO", "X\"01\""] {
+            assert!(takes("HITACHI", operand), "HITACHI: {phrase} {operand}");
+        }
+    }
+    // [ACU] Without RETURNING or GIVING, a numeric literal too (p. 6-229); cobc 3.2 refuses GOBACK 1.
+    assert!(!complains(&goback("1.5"), "ACU"));
+    assert!(complains(&goback("1.5"), "GC"));
+    // RAISING: GnuCOBOL takes it (cobc 3.2, -Wpending only); ACU, RM and Fujitsu have none.
+    assert!(!complains(&goback("RAISING LAST"), "GC"));
+    for dialect in ["ACU", "RM", "FUJITSU"] {
+        assert!(complains(&goback("RAISING LAST"), dialect), "{dialect}: RAISING");
+    }
+}
+
+/// A numeric literal is a character-string, and a character-string is delimited by separators, so
+/// `.5E` is one character-string: not the literal `.5` and the alphabet-name `E` of a condition-name
+/// (`VALUE literal [IN] alphabet-name`), as the parser took it. No dialect has such a word, nor
+/// such a literal: `.` is no character of a COBOL word, and the exponent of a floating-point literal
+/// has digits ([Fujitsu] COBOL文法書 1.2.3.1, p. 12; [MF] Numeric Literals HRLHLHCLANU014F002).
+/// - ISO 1989:1985 4.2.1 Separators and 4.2.2 Character-Strings, p. IV-4;
+/// - ISO/IEC 1989:2002 8.3.1 Character-strings, p. 68, and 8.3.2 Separators, p. 83;
+/// - [MF] Character-strings HRLHLHCLANU905 and Separators HRLHLHCLANU904;
+/// - [IBM] Enterprise COBOL for z/OS 6.4 Language Reference, chapter 3, Character-strings (p. 11),
+///   and chapter 4, Separators (p. 49).
+#[test]
+fn a_numeric_literal_ends_at_a_separator() {
+    let data = "01 A PIC S9V9.\n01 B PIC X(4).\n01 12E PIC 9.";
+    for dialect in DIALECTS.iter().map(|d| d.name) {
+        // What ends a numeric literal: a space, the period at the end of a sentence, a comma or a
+        // semicolon, a parenthesis, a colon.
+        for (data, statements) in [
+            ("01 C PIC 9V9 VALUE .5.", "CONTINUE."),
+            ("01 C PIC 9V9. 88 H VALUE .5 THRU .9.", "CONTINUE."),
+            (data, "MOVE .5 TO A."),
+            (data, "ADD .5, 1, -.5; +1.5 TO A."),
+            (data, "MOVE B (1:2) TO B (3:2)."),
+            (data, "COMPUTE A = (1.5 + -1) * +2."),
+            // 12E is a COBOL word: a user-defined word has a letter.
+            (data, "MOVE 1 TO 12E."),
+            ("01 C. 05 D PIC X. 88 E VALUE 'A'.", "CONTINUE."),
+        ] {
+            let source = program(data, statements);
+            assert!(!complains(&source, dialect), "{dialect}: {statements} {:?}", parse(&source, dialect).errors);
+        }
+        // A letter, a hyphen or an underscore right after the digits goes on with the literal.
+        for (data, statements) in [
+            ("01 C PIC 9V9. 88 H VALUE .5E.", "CONTINUE."),
+            ("01 C PIC 9V9 VALUE .5E.", "CONTINUE."),
+            ("01 C PIC 9V9 VALUE 1.5E.", "CONTINUE."),
+            (data, "MOVE .5E TO A."),
+            (data, "MOVE 1.5E TO A."),
+            (data, "MOVE -.5X TO A."),
+            (data, "MOVE +1A TO A."),
+            (data, "MOVE 1.5-A TO A."),
+            (data, "MOVE -1_2 TO A."),
+            // T0307: a level-number is a character-string as well, so 05E, 05-E and 05_E are one
+            // character-string and no level-number ([MF] HRLHLHCLANU905; cobc 3.2 takes 05E for a word).
+            ("01 C. 05E PIC X.", "CONTINUE."),
+            ("01 C. 05-E PIC X.", "CONTINUE."),
+            ("01 C. 05_E PIC X.", "CONTINUE."),
+            // The level-numbers which the grammar writes as literals (01, 1, 66, 78, 88) end at a
+            // separator too; cobc 3.2 takes 88E, 66E, 78E, 01E and 1E for words (measured 2026-12-23).
+            ("01 C. 05 D PIC X. 88E VALUE 'A'.", "CONTINUE."),
+            ("01 C. 05 D PIC X.\n66E RENAMES D.", "CONTINUE."),
+            ("78E VALUE 1.", "CONTINUE."),
+            ("01E PIC X.", "CONTINUE."),
+            ("1E PIC X.", "CONTINUE."),
+        ] {
+            assert!(complains(&program(data, statements), dialect), "{dialect}: {data} {statements}");
+        }
+    }
+    // [GnuCOBOL] A sign after the decimal point and its digits starts another literal: cobc 3.2 takes
+    // `78 A VALUE 1.5-2+3` (measured 2026-12-23), and strict mode of Micro Focus reports it.
+    let constant = program("78 A VALUE 1.5-2+3.", "CONTINUE.");
+    assert!(!complains(&constant, "GC"));
+    assert!(complains(&constant, "MF"));
+    // A floating-point literal, of the dialects which have one, ends after the digits of its exponent
+    // ([MF] HRLHLHCLANU014F002; [Fujitsu] p. 12; [IBM] chapter 3, Rules for floating-point literal values, p. 45).
+    for dialect in ["MF", "IBM", "FUJITSU"] {
+        for statements in ["COMPUTE A = 1.5E+3.", "COMPUTE A = -.5E-3 + 1.5E3."] {
+            assert!(!complains(&program(data, statements), dialect), "{dialect}: {statements}");
+        }
+        // T0307: a period and digits after the exponent go on with it too (cobc 3.2: "invalid
+        // floating-point literal: '1.5E+3.5'"), as does an underscore.
+        for statements in ["COMPUTE A = 1.5E+3A.", "COMPUTE A = 1.5E3-A.", "COMPUTE A = 1.5E+3.5.", "COMPUTE A = 1.5E3_X."] {
+            assert!(complains(&program(data, statements), dialect), "{dialect}: {statements}");
+        }
+    }
+}
+
 /// `COLUMNS 1` of ISO 2002 in a report: Micro Focus does not reserve COLUMNS (HRLHLHARES01U005)
 /// and has only COLUMN NUMBER (HRLHLHRWRI0S), but a word which an integer follows after a level
 /// number is no name, so the clause is parsed and strict mode reports it. As a name, which it is

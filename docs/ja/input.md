@@ -74,6 +74,8 @@ WS-RATE = 1.0825
 
 `--encoding Shift_JIS`（またはプロジェクトの `encoding`、または `COBALTITE_ENCODING`）は、ソースと登録集を読むエンコーディングを指定します。既定は UTF-8 です。
 
+- 知られていないエンコーディングは拒否し、UTF-8 として読むことはありません。`--encoding` は "Unknown encoding"、`COBALTITE_ENCODING` は "Unknown encoding in COBALTITE_ENCODING" で、どちらもファイルを読む前に拒否します（終了コード 2）。
+- 言語サーバーでは、どのプロジェクトにも属さないファイルと `cobaltite.toml` のないプロジェクトはそのような `COBALTITE_ENCODING` でファイルを拒否して一度だけ報告し、`cobaltite.toml` のあるプロジェクトは異なるエンコーディングの警告の代わりにそれを報告します（[独自のエンコーディングの登録集](#copybook-encodings)）。
 - 英数字リテラルはソースにあるとおりのバイトを持ち、VALUE、MOVE、比較でも同じです。`DISPLAY` とファイルは項目のバイトを変換せずにそのまま出します。
 - N リテラル、G リテラル、Micro Focus の `PIC N` はこれによって変わりません。
 - Pro*COBOL のホスト変数のテキストは代わりに NLS_LANG の文字セットになります。[Pro*COBOL の SQLCA と回答](#procobol-の-sqlca-と回答)を参照してください。
@@ -254,8 +256,9 @@ Micro Focus の `CHARSET"EBCDIC"` では、テキストと数値はすべての�
 - コンパイルしたプログラムも同じです。Java も `parm` と `parameters` の値では同じです（`CobolSql.textBytes`、同じ拒否と同じメッセージ。[java.md](java.md) を参照）。`accept` と `calls` は拒否します。
 - `arguments`（ACCEPT FROM ARGUMENT-VALUE と COMMAND-LINE）も同じく入ります。入れられないものはプログラムの開始前に拒否します。`cobaltite run` 自身のコマンド行の引数は、システムが与えるままです。
 - `communication` のメッセージ（`text` と `segments`）も、メッセージ制御システムを作るときに同じく入ります：`日本語ソ表` は Shift_JIS で 10 バイトです。
-- まだのもの：`ims` のテキスト（DL/I のセグメント）と、画面の `ACCEPT` に入力するキー（`keys`）は UTF-8 で入ります。
-- テスト `description_texts_*`（crates/cobaltite-interp/tests/description_texts_in_source_encoding.rs）、コンパイルのケース `description-texts-shift-jis-mf`、`description-parameters-euc-jp-mf`、`description-texts-refused-mf`、`description-arguments-refused-mf`、`description-parm-long-shift-jis-mf`、`description-messages-shift-jis`、`cics-web-texts-shift-jis-mf`（apps/cobaltite-cli/tests/compile）。
+- `ims` のテキストも同じです：`records` のセグメント（DL/I が入出力領域に渡し、そのキーをプログラムが与えるキーとバイトごとに比べるもの）と `messages` です。長さはこのバイトで数えます：`"表01日本語"` は Shift_JIS では 10 バイト、UTF-8 では 14 バイトのセグメントです。根拠はこれらのテキストと同じく `PIC X` データのエンコーディングについての GUID-12D27CD2 で、入出力領域はそのようなデータです。DL/I そのものについては何も述べておらず、`reference/` に IMS のマニュアルはありません。
+- 画面の `ACCEPT` に入力するキー（`keys`、および端末で打ち込むもの）も同じです：`'日本{Enter}'` は `PIC X(4)` を満たします。Left、Right、Backspace、Delete はそのエンコーディングの文字単位で動き、2 バイト目が ASCII のバックスラッシュである Shift_JIS の 表（X'955C'）も同様です。文字の一部は残しません：上書き中の Backspace は上書きされたものをすべて戻し、挿入で末尾から押し出される文字は丸ごと捨てます。記述のキーにそのエンコーディングでコードがない、または複数ある文字があれば、その文字を示して拒否します（`` not supported: "∪" for value 1 of `keys` has '∪', ... ``）。端末で打ち込まれたそのような文字はベルを鳴らし、受け付けません。
+- テスト `description_texts_*`（crates/cobaltite-interp/tests/description_texts_in_source_encoding.rs）、コンパイルのケース `description-texts-shift-jis-mf`、`description-parameters-euc-jp-mf`、`description-texts-refused-mf`、`description-arguments-refused-mf`、`description-parm-long-shift-jis-mf`、`description-messages-shift-jis`、`cics-web-texts-shift-jis-mf`（apps/cobaltite-cli/tests/compile）。`ims` と `keys` についてはテスト `ims_texts_*` と `screen_keys_*`（crates/cobaltite-interp/tests/dli_and_screen_texts_in_source_encoding.rs）、`texts_in_the_encoding_of_the_source_guid_12d27cd2`（crates/cobaltite-runtime/src/screen.rs）、コンパイルのケース `dli-texts-shift-jis-mf`、`screens-keys-shift-jis-mf`、`screens-keys-cut-shift-jis-mf`、`screens-keys-refused-mf`。`communication` には `description-messages-refused-shift-jis` もあります。
 
 ## パラメータ
 
@@ -518,6 +521,10 @@ Pro*COBOL は `VARCHAR=YES` のときだけ、レベル 49 の二つの項目か
 
 - `CALL "SQLGLM"` は最後の `message` を持つ回答のメッセージ全文を返します（`SQLERRMC` は先頭 70 バイト、`SQLERRML` はその長さ）。MAX-SIZE で切り詰め、最大 512 バイトで、MSG-TEXT に空白詰めし、長さを MSG-LENGTH に入れます。8.0.5 から 26 の Programmer's Guide は SQLERRMC 以外のメッセージの形式を述べていません。メッセージは記述の `message` です。
 - `CALL "SQLGLS"` は最近解析した SQL 文のテキスト（PREPARE の後の準備済みの文、または EXECUTE IMMEDIATE と EXECUTE の動的文）を SQLSTM に空白詰めし、長さを STMLEN（文がないか引数が無効なら 0）、SQL 機能コードを SQLFC（Table 8-8。CONNECT、COMMIT、FETCH、ROLLBACK、RELEASE は 0）に入れます。
+  - SQLSTM には Pro\*COBOL がそのテキストに持つバイトが入り、インタープリタ、コンパイル済みプログラム、Java で同じです（T0300）。ソースまたは動的 SQL のホスト変数のバイトで、NLS_LANG の文字セットのもの（12.2, 4-33；GUID-50BE1BB8）を文字の前で切ります。STMLEN はバイト数です。
+  - エンコーディングで二つのコードを持つ文字はソースのコードを保ちます（GUID-372A5104）：Shift_JIS の ≒ が X'8790' なら X'8790' のまま返り、JA16SJIS のコード X'81E0' にはなりません。
+  - そのバイトが分からないとき（テキスト中に一つの文字の二つのコードがある場合、またはファイルから読んでいないテキスト）は拒否しますが、そのような文字が返すバイト（STMLEN）の中にある場合だけです。その前のバイトは返します。準備済みの文は EXECUTE と OPEN までコードを保ちます。
+  - テスト：`sqlgls_gives_the_codes_of_the_source_8_16`（cobaltite-interp tests/sql/cases.rs、Java でも実行）、tests/compile/sql-oracle-sqlgls-sjis.cbl（cobaltite-cli、コンパイルしても `run` と同じ）。
 
 `CALL "SQLROWIDGET" USING context rowid` は、その実行時コンテキストで最後に挿入、更新、選択された行の ROWID を汎用 ROWID `rowid` に入れます（G 10.2, 4-27）。インタープリタ、コンパイル済みプログラム、Java のいずれでも動きます：
 
@@ -1080,10 +1087,10 @@ Cobaltite は、OCI が Pro\*COBOL のためにするのと同じく NLS_LANG �
   - 拒否：文字セットの文字でないバイト（単独の X'85'）、NLS_LANG の文字セットでその文字のコードでないコード。
   - 1 つのテキストで 1 つの文字が 2 つのコードを持つもの（X'8790' と X'81E0'）は、データベースの文字セットが NLS_LANG と同じときだけ拒否します。そのデータベースは 2 つを区別するからです。それ以外ではデータベースが両方を同じ文字に変換し、記述ファイルの応答も文字に対するものなので、文字を送ります。
   - 記述ファイルの応答は文字に対するものです。PL/SQL インタプリタは文字を受け取ります。そのようなコードを含むテキストは、データベースの文字セットが異なれば実行し、NLS_LANG と同じなら拒否します。そのデータベースはバイトをそのまま保存するためです。
-  - Java もコードを保持し（T0271 S4a）、静的・動的とも同じものを拒否しますが、JDBC にはテキストの文字を渡します。データベースが別の文字セットなら各コードをその文字に変換するので、Java は `run` と同じようにテキストを実行します。NLS_LANG と同じ文字セットのデータベースはコードをそのまま保持しますが、JDBC はコードを送らないので、Java はそのようなコードを持つテキストを拒否します（"not supported in Java"。JDBC でのバイトは T0292）。
+  - Java もコードを保持し（T0271 S4a）、静的・動的とも同じものを拒否しますが、JDBC にはテキストの文字を渡します。データベースが別の文字セットなら各コードをその文字に変換するので、Java は `run` と同じようにテキストを実行します。NLS_LANG と同じ文字セットのデータベースはコードをそのまま保持しますが、JDBC はコードを送らないので、Java はそのようなコードを持つテキストを拒否します（"not supported in Java"。ドライバはバイトを送れます。[根拠](evidence.md#jdbc-bytes)）。
     - テスト：`dynamic_text_with_its_codes_guid_372a5104` と `static_text_with_the_codes_of_the_source_guid_372a5104`（cobaltite-interp tests/sql/cases.rs、Java でも応答で実行）、Oracle Database Free で `dynamic_text_with_other_codes_in_java_guid_372a5104`（cobaltite-cli tests/oracle.rs、AL32UTF8 のデータベース）。
     - 未テスト：JA16SJIS のデータベースでの拒否。そのデータベースが必要です（T0293）。
-  - `CALL "SQLGLS"` が返すテキストは、文字セットが各文字に与えるコードになります。
+  - `CALL "SQLGLS"` が返すテキストもこれらのコードを持ちます（T0300、上の SQLLIB ルーチンを参照）。
   - テスト：`statement_texts_with_their_codes_guid_372a5104`（sql/nls.rs。JA16SJIS、JA16EUC とその TILDE の文字セットの全コードも）、`dynamic_text_with_its_codes_guid_372a5104` と `dynamic_text_with_its_codes_by_the_interpreter_guid_372a5104`（cobaltite-interp tests/sql/cases.rs）、Oracle Database Free では `dynamic_text_with_its_codes_guid_372a5104`（cobaltite-cli tests/oracle.rs、データベースで直接実行し、データベースの横のインタプリタでも実行）。
 - 拒否するもの：NLS_LANG の文字セットにない文字を持つ `PIC N` のホスト変数。その文字セットで送るためで、Pro\*COBOL は NLS_NCHAR の文字セットで送ります（4-33）。データベースのバイトで NLS_LANG の文字でないもの、またはその文字の唯一のコードでないものを `PIC N` のホスト変数に入れること。ASCII でないユーザー名とパスワード。
 - ODPI-C の文キャッシュは使いません。同じテキストを LOB ロケータありとなしで一度ずつ準備すると、もう一方の文が使われ、サーバーは ORA-03106 を返しました（Oracle Database Free 23.26.4 で実測）。
@@ -1092,7 +1099,7 @@ Cobaltite は、OCI が Pro\*COBOL のためにするのと同じく NLS_LANG �
   - JA16SJIS では é は e に、ā は X'8148'（？）になります。Oracle Database Free 23.26.4 の変換と同じです。US7ASCII（`NLS_LANG = false`）では é を拒否します。
   - テスト：`texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104`（cobaltite-interp tests/sql/cases.rs）、`the_interpreter_takes_the_bytes_of_nls_lang_guid_372a5104`（sql/interpreted.rs）。
 - データベースのエラーのメッセージは、NLS_LANG の文字セットの文字として末尾の空白を除きます（U+3000 は JA16SJIS の X'8140'。テストは sql/nls.rs の `messages_without_the_white_space_at_their_end`）。
-- Java はデータベースがあってもこの拒否を続けます。JDBC ドライバはすべての文字データを UCS2 で扱い（JDBC Developer's Guide 19、4.4.3、GUID-CFA6BCB6）、データベースのバイトを持たないためです。クロスチェックは tests/oracle/samecharset-fffd.cbl を Java で拒否されるものとして挙げています。
+- Java はデータベースがあってもこの拒否を続けます。ランタイムは JDBC ドライバから文字を受け取り、ドライバはガイドによればすべての文字データを UCS2 で扱います（JDBC Developer's Guide 19、4.4.3、GUID-CFA6BCB6）。実際にはドライバは列のバイトを返します（`getBytes`）が、ランタイムはまだ使っていません。送る側では、データベースの文字セットの `oracle.sql.CHAR` のバイトはそのまま送られる（実測、[根拠](evidence.md#jdbc-bytes)）ので、Java はそこで `run` と同じくホスト変数のバイトを送ります（T0292）。PL/SQL ブロックのホスト変数は除き、引き続き拒否します。
 - データベースの文字セットは NLS_DATABASE_PARAMETERS の NLS_CHARACTERSET で、CONNECT のたびに、セッションを設定するブロックの中で問い合わせます。
 - テスト：`bytes_as_they_are_guid_372a5104` と `codes_which_do_not_come_back_as_they_are_guid_372a5104`（sql/nls.rs）、`pic_n_with_the_bytes_of_nls_lang_4_33`（sql.rs）、`the_connection_is_in_the_character_set_of_nls_lang_guid_372a5104`（sql/database.rs）、`a_user_name_or_password_which_is_not_ascii_dpi_common_create_params`（sql/oracle.rs）、`oracle_method_4` の JA16SJIS の名前（cobaltite-interp tests/sql/cases.rs）。AL32UTF8 の Oracle Database Free で：`texts_go_as_bytes_guid_372a5104` と `clobs_and_the_statement_cache`（sql/oracle.rs、JA16SJIS で接続するのでデータベースが変換）、tests/oracle/nls.cbl、samecharset-fffd.cbl（両側が AL32UTF8 で、U+FFFD はそのバイトで返る）、lobvarchar.cbl、nchar-plane16-picx.cbl と nchar-plane16-picn.cbl（NVARCHAR2 の U+100041）。
 - 何も変換しない JA16SJIS のデータベース（`COBALTITE_ORACLE_CHARSET=JA16SJIS bash tools/oracle-db.sh`）でのテスト：tests/oracle-sjis（tests/oracle_sjis.rs）、インタプリタとコンパイル後の両方。ホスト変数からの X'8790'、X'81E0'、X'ED40'、X'FA5C' と、SQL で格納した X'8790' と X'ED40' は、格納しても取り出してもそのバイトのままです。JA16SJIS は X'8790' と X'81E0' を同じ文字と読み、X'ED40' と X'FA5C' も同様です。
@@ -1698,7 +1705,7 @@ PROXY_USER = false        # false は NULL
 - `DBMAN=ODBC`、`NOAUTOCOMMIT`、`STMTCACHE`、`PREFETCH`、`CONNECTIONPOOL`、`THREAD`（スレッドは 1 つ）、トレース（`CTRACE`、`HSFTRACE`、`ODBCTRACE`、`TRACELEVEL`）。
 - コンパイルのためだけのもの：`CHECK`、`FIPSFLAG`、`DB`、`PASS`、それにプリコンパイラが SQLDA をホスト変数とみなさないようにするだけの `USER-SQLDA`（GUID-80529280）。
 - `PICXBINDING`。`PIC X` のホスト変数が送るものの末尾の空白か、空白だけのものに空の文字列を送るかを変えるだけで、答えはこれらを区別しないからです（Oracle がそれを NULL として保存するのはデータベースの動作です）。ただし `ALLOWNULLCHAR` があるときは `PICXBINDING=DEFAULT` だけを受け付けます（GUID-B62C5427）。
-- OpenESQL 自身が付ける `FOR READ ONLY` を残すか除くかだけの `TARGETDB`（HRDBRHSQLO12）。
+- `TARGETDB`。プログラムが得るものについては、OpenESQL 自身が付ける `FOR READ ONLY` を残すか除くかだけです（HRDBRHSQLO12）。ほかのどのオプションを受け付けるかも決めます。`BEHAVIOR` の前には `DB2` か `ORACLE` が要り、`ORACLE` は `UPD_CURSOR=DYNAMIC` と併用できません（下の拒否を参照）。`MSSQLSERVER`、`PGSQL`、`PGSQLAWS` は拒否します。
 - ODBC に渡す数値の文字列の小数点である `DECDEL`（答えは数値を値で比べるため。HRDBRHSQLO0I）。
 - プリコンパイラが COBES0125 と COBES0112 を報告するかを決めるだけの `ARRAYCHECK` と `NOARRAYCHECK`。表でないホスト変数にインジケーターの表を使うと、プリコンパイラはこれらを誤って出すことがあります（GUID-3970CF2B、GUID-5C18BD3D、HRDBRHSQLE0L）。そのとき集団項目は、BKDBDBEDB2S011 のとおり順にインジケーターを得ます。
 
@@ -1707,6 +1714,9 @@ PROXY_USER = false        # false は NULL
 - `DBMAN=JDBC`。JVM COBOL 用だからです。
 - `NIST`。ページが ANSI 92 エントリ レベルの NIST 解釈に従うことしか述べていないからです（HRDBRHSQLO0R。Server Express 4.0 SP2 も同じで、2026-12-17 の検索でも Visual COBOL 2.3 から 5.0 のページにそれ以上の記述はありませんでした）。
 - `TARGETDB=MSSQLSERVER`。そのとき既定の `BEHAVIOR=OPTIMIZED` で `AUTOFETCH` が有効になり、そのページは `OPEN` のエラーが次の `FETCH` まで延期されることを、一か所では UNIX だけとし、もう一か所ではそう限っていないからです（HRDBRHSQLO07）。
+- 前に `DB2`、`ORACLE` または `MSSQLSERVER` の `TARGETDB` がない `BEHAVIOR`。エラーです（COBES0201、GUID-34A47026）。
+- `TARGETDB=ORACLE` と `UPD_CURSOR=DYNAMIC` の組み合わせ（順序は問いません）。エラーです（COBES0208、GUID-BE5DA735）。
+- Visual COBOL 12.0 が加えた `TARGETDB=PGSQL` と `TARGETDB=PGSQLAWS`（qqt1742952490982）。ここの規則はそれらのない 11.0 に従うためです。
 - `ODBCV3`。SQLCODE と SQLSTATE が変わることがあるとページが述べながらどれが変わるかを述べておらず、OpenESQL 自身は `02000`、`21000`、`24000` を返し、`ANSI92ENTRY` のページでは `ODBCV3` がその `24000` の 1 つを `07005` に変えるからです（HRDBRHSQLO0U、HRDBRHSQLO05）。
 
 ほかのオプションは後述の `ERRORMAP` の後にあります。
@@ -1840,8 +1850,8 @@ OpenESQL がデータベースを決める方法：
   - `INIT=S` と `INIT=X` は拒否します。ibk1742952485065 の Comments はこの 2 つを挙げますが（「instead of using INIT, INIT=S or INIT=X」）、これは Db2 プリプロセッサーの `INIT` の値です。`INIT[={[PROT|P] | S | X}]` で、`INIT=S` は `INIT` と同じく共有モードで接続し、`INIT=X` は「Generates a CONNECT statement in exclusive mode」（12.0 の pev1742952501134）。
   - OpenESQL の `INIT` の構文には、どのバージョンにもこの 2 つはありません：ibk1742952485065、3.0 から 11.0 の HRDBRHSQLO0P、Server Express 4.0 SP2 の dbesql.htm と 5.1 WP2 の rhsqlo0p の `[NO]INIT`。
   - 概要のページ Database Connections には「INIT - to identify the data source name」「DB - to identify the database」とあります（8.0 と 11.0 の GUID-CFEF4211、12.0 の nbj1742952474252）。そう書くのはこのページだけで、`INIT` には名前を指定できる値がないので、オプション自身のページに従います。
-- データベースを選ぶ指令はありません。`TARGETDB` はあるデータベース向けに調整するだけです。「特定のデータ ソースのパフォーマンスを最適化する場合にこの指令を設定します」、既定値は `NOTARGETDB` です（HRDBRHSQLO12。12.0 の qqt1742952490982 は `PGSQL` と `PGSQLAWS` を加えます）。
-- `TARGETDB` が変えるもの：`FOR READ ONLY` を残すのは `DB2` だけです。`AUTOFETCH` は `MSSQLSERVER` でだけ働きます（HRDBRHSQLO07）。`BEHAVIOR` の前には `DB2`、`ORACLE` または `MSSQLSERVER` の `TARGETDB` が要ります（COBES0201、GUID-34A47026）。`UPD_CURSOR=DYNAMIC` は `ORACLE` ではエラーです（COBES0208、GUID-BE5DA735）。
+- データベースを選ぶ指令はありません。`TARGETDB` はあるデータベース向けに調整するだけです。「特定のデータ ソースのパフォーマンスを最適化する場合にこの指令を設定します」、既定値は `NOTARGETDB` です（HRDBRHSQLO12。12.0 の qqt1742952490982 は `PGSQL` と `PGSQLAWS` を加えます）。この 2 つは拒否します。ここの規則は 11.0 に従うためです。
+- `TARGETDB` が変えるもの：`FOR READ ONLY` を残すのは `DB2` だけです。`AUTOFETCH` は `MSSQLSERVER` でだけ働きます（HRDBRHSQLO07）。`BEHAVIOR` の前には `DB2`、`ORACLE` または `MSSQLSERVER` の `TARGETDB` が要ります（COBES0201、GUID-34A47026）。`UPD_CURSOR=DYNAMIC` は `ORACLE` ではエラーです（COBES0208、GUID-BE5DA735）。どちらのエラーもここでは拒否し、後者は順序を問いません（テスト `behavior_of_open_esql`）。
 - Enterprise Developer の `DIALECT`（HCOSS、HCOPG）は Db2 の SQL を T-SQL または PostgreSQL に書き換えます（Enterprise Developer 12.0 の tko1742951800123、ogr1742952786371）。既定値の `DIALECT=NONE` は "Equivalent to not specifying DIALECT" なので受け付けます。`MAINFRAME` と `MIXED` は拒否します。
 - `DIALECT` は Enterprise Developer だけのオプションで、Visual COBOL にはありません。
   - Enterprise Developer 12.0 では「SQL Compiler Directive Options - HCOSS」（rtw1742951807493）と「- HCOPG」（aod1742952786018）の下にあり、両製品に共通の一覧（iog1742952486558）にはありません。

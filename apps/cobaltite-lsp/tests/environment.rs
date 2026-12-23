@@ -14,6 +14,7 @@ use serde_json::{json, Value};
 /// The same encoding by another label, `sjis`, is not told.
 #[test]
 fn cobaltite_encoding_against_the_project() {
+    a_lone_file_with_an_unknown_cobaltite_encoding();
     let root = std::env::temp_dir().join(format!("cobaltite-lsp-environment-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(&root).unwrap();
@@ -31,8 +32,39 @@ fn cobaltite_encoding_against_the_project() {
     assert!(found[0].0.contains("is read in Shift_JIS, the encoding which") && found[0].0.contains("not in EUC-JP of COBALTITE_ENCODING"), "{found:?}");
     assert_eq!(found[0].1["start"]["line"], 0, "{found:?}");
     assert!(told("sjis").is_empty());
+    // One which is no encoding is told once (T0308): with the cobaltite.toml in place of the disagreement, without
+    // one by the settings of the file, which refuse it.
+    let unknown = "Unknown encoding in COBALTITE_ENCODING: bogus";
+    let found = told("bogus");
+    assert_eq!(found.iter().filter(|(m, _)| m.contains(unknown)).count(), 1, "{found:?}");
+    std::fs::remove_file(root.join("cobaltite.toml")).unwrap();
+    let found = told("bogus");
+    assert_eq!(found.iter().filter(|(m, _)| m.contains(unknown)).count(), 1, "{found:?}");
     std::env::remove_var("COBALTITE_ENCODING");
     let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A file outside any folder of the server, with COBALTITE_ENCODING set to a label which is no encoding: its
+/// settings refuse it, told once, never read as UTF-8 (T0308). In the same binary as the test above, which sets the
+/// variable too, so both are one test.
+fn a_lone_file_with_an_unknown_cobaltite_encoding() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-lsp-environment-folder-{}", std::process::id()));
+    let alone = std::env::temp_dir().join(format!("cobaltite-lsp-environment-alone-{}", std::process::id()));
+    for f in [&folder, &alone] {
+        let _ = std::fs::remove_dir_all(f);
+        std::fs::create_dir_all(f).unwrap();
+    }
+    let program = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n           STOP RUN.\n";
+    std::fs::write(alone.join("P.cbl"), program).unwrap();
+    let uri = Url::from_file_path(alone.join("P.cbl")).unwrap().to_string();
+    std::env::set_var("COBALTITE_ENCODING", "bogus");
+    let found = diagnostics(&folder, &uri, program);
+    std::env::remove_var("COBALTITE_ENCODING");
+    let told = found.iter().filter(|d| d["message"].as_str().unwrap().contains("Unknown encoding in COBALTITE_ENCODING: bogus")).count();
+    assert_eq!(told, 1, "{found:?}");
+    for f in [&folder, &alone] {
+        let _ = std::fs::remove_dir_all(f);
+    }
 }
 
 /// The diagnostics which a server for the folder `root` publishes for the document `uri` with `text`.

@@ -7,9 +7,11 @@ stale: check with `pgrep` before trusting them.
 
 ## In use
 
+
+
+
+- T0299 java-engineer since 2026-12-23 11:20: cargo test -p cobaltite-java (review fixes)
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
-- T0017 grammar-engineer since 2026-12-23 09:18: parser dialects, golden full, semantics, interp, NIST
-- T0302 runtime-engineer since 2026-12-23 09:23: check, interp/runtime/native tests
 
 
 ## Log
@@ -359,3 +361,41 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 09:23 T0294 used 12
 - 2026-12-23 09:25 T0298 used 12 (box left up: others in use)
 - 2026-12-23 09:30 merge-217 (batch 217: T0287 T0288 T0289 T0290 T0279 T0295) used 25 (green: 2902/0 in 233 result lines, check 0 warnings, golden/NIST Java/NIST compile 0 (Java IBM 380 GC 383 ISO 382, compiled 392/403/403), cli compile 12 no Skipped, manual_pages 2, oracle-test 41+8, oracle_sjis skipped; main a7be17005 pushed; merge-217 dirs removed on the box; box left up)
+- 2026-12-23 09:34 T0302 used 15
+- 2026-12-23 09:40 T0017 used 22
+- 2026-12-23 09:42 T0304 used 10
+- 2026-12-23 09:44 T0108 used 20
+- 2026-12-23 09:45 T0305 used 15
+- 2026-12-23 09:47 T0017 used 2
+- 2026-12-23 09:49 T0302 used 10
+- 2026-12-23 09:50 T0108 used 2
+- 2026-12-23 09:50 T0291 used 15 (java sql 138/138, interp sql 136/136, cli oracle 5 related tests with the AL32UTF8 container, workspace check 0 warnings, manual_pages 2/2; target/tmp and release removed; box left up)
+- 2026-12-23 09:53 T0304 used 5
+- 2026-12-23 09:53 T0305 used 5
+- 2026-12-23 09:58 merge-218 (batch 218) used 11 (red: cobaltite-grammars stages cobol_stages from T0017; main untouched; box left up: others in use)
+- 2026-12-23 10:01 T0306 used 20 (box left up for others)
+- 2026-12-23 10:02 T0017 used 2
+- 2026-12-23 10:05 T0301 used 20
+- 2026-12-23 10:07 merge-218b (batch 218b: T0118 T0294 T0298 T0305 T0304 T0302 T0108; T0017 dropped, red cobol_stages) used 12 (green: check 0 warnings, 235 result lines 2927/0, golden full, NIST Java 380/383/382 and compiled 392/403/403, cli compile 12 no Skipped, BOM Java test ran, manual_pages 3/3, oracle-test 41+8+1; main 789470cce pushed; merge-218 target dirs deleted; box left up: others in use)
+- 2026-12-23 10:08 T0308 used 7 (workspace check 0 warnings; core/project/cobol/rules/description/semantics 41 binaries 486/0; parser all + lsp environment/server + cli project_encoding/format/input/format_encoding 130/0 and 569/0 with interp encoding tests; target/tmp and release removed; box left up)
+- 2026-12-23 10:10 T0292 used 12
+- 2026-12-23 10:15 T0301 used 4
+- 2026-12-23 10:18 merge-219 (batch 219: T0017 T0306) used 5 (green: check 0 warnings, 235 result lines 2931/0 incl. grammars stages 10/0, golden full, NIST Java 380/383/382 and compiled 392/403/403, cli compile 12, manual_pages 3/3, overview pages unchanged, oracle-test 41+8+1 first run; main 2e8dcc4ae pushed; merge-219 target dirs deleted; box left up: others in use)
+- 2026-12-23 10:18 T0308 used 5 (review fixes: workspace check 0 warnings; project+parser+backend+lsp 38 binaries 440/1 then lsp 5 binaries green after fix; target/tmp and release removed; box left up)
+- 2026-12-23 10:27 T0311 used 14
+- 2026-12-23 10:30 T0303 used 5
+- 2026-12-23 10:31 T0292 used 20
+- 2026-12-23 10:32 T0300 used 12
+- 2026-12-23 10:33 T0307 used 10
+- 2026-12-23 10:34 T0303 used 3
+- 2026-12-23 10:38 T0299 used 12
+- 2026-12-23 10:39 merge-220 (batch 220: T0291 T0301 T0308) used 15 (green: check 0 warnings, 236 result lines 2938/0 incl. grammars stages 10/0+2/0, cli compile 12 no Skipped, manual_pages 3/3, golden full, NIST Java 380/383/382 and compiled 392/403/403, overview pages unchanged, oracle-test 41+8+1 (oracle_sjis without JA16SJIS db: image not built on this box); main 6026578b3 pushed; merge-220 target deleted; box left up)
+- 2026-12-23 10:39 T0307 used 3
+- 2026-12-23 10:42 T0292 used 6
+- 2026-12-23 10:43 T0300 used 8
+- 2026-12-23 10:45 T0311 used 10 (review fixes; target/tmp removed)
+- 2026-12-23 10:45 T0299 used 4 (box went down during the run)
+- 2026-12-23 10:52 pm: i-06c772ea46b186691 ended at its 3 h limit (07:51-10:51, ~$6.1); stale id cleared with box.sh down; new box i-023002e567de6b718 (Spot c7a.32xlarge, $2.03/h, 1d) up under the user rule "blocked on tests" for batch 221, T0299 T0310 T0312 T0313.
+- 2026-12-23 11:08 T0313 used 12 (check 0 warnings; core/runtime/description/semantics/interp/graph 64 binaries 1403/0; java names 18/18; cli format+input; golden full 3/3; manual_pages 2/2; target/tmp and release removed; box left up for others)
+- 2026-12-23 11:14 T0313 used 2 (review fix: core tests, workspace check; target/tmp removed)
+- 2026-12-23 11:20 merge-221 (batch 221: T0292 T0300 T0303 T0310 T0311) used 10 (green: check 0 warnings, 236 result lines 2947/0 incl. grammars stages 10/0+2/0, cli compile 12 no Skipped, manual_pages 3/3, golden full, NIST Java 380/383/382 and compiled 392/403/403, overview pages unchanged, oracle-test 41+10+1; main 281986121 pushed; merge-221 dirs deleted; box left up: T0299 in use)

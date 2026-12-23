@@ -8,8 +8,8 @@ description = "Semantic model of COBOL programs: data items with their storage l
 [dependencies]
 cobaltite-core = { path = "../cobaltite-core" }
 cobaltite-rules = { path = "../cobaltite-rules" }
-cobaltite-cobol = { path = "../cobaltite-cobol" }
 
 [dev-dependencies]
 cobaltite-parser = { path = "../cobaltite-parser" }
 cobaltite-grammars = { path = "../cobaltite-grammars" }
+cobaltite-cobol = { path = "../cobaltite-cobol" }

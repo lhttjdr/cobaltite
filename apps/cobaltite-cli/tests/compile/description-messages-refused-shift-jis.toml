@@ -1,0 +1,7 @@
+format = 1
+now = 2024-12-31T23:59:58Z
+
+# ∪ has two codes in Shift_JIS, the encoding of the source: refused.
+[communication]
+configuration = "mcs-queues.toml"
+messages = [{ queue = ["ORDERS"], text = "∪" }]

@@ -286,10 +286,6 @@ Open:
    Micro Focus" and `crates/cobaltite-parser/tests/diagrams/`), after Pro*COBOL and Micro Focus: IBM (begun; the
    count is in compatibility.md), Fujitsu (COBOL文法書), Hitachi, RM/COBOL. The
    coverage of their specifications gives the ✔ of their Syntax and Strict mode cells.
-   Found with the floating-point literal of Fujitsu (`tests/diagrams/fujitsu/lr12a.ebnf`, p. 12): the parser asks
-   for no separator between a literal and the word after it, so `VALUE .5E` is taken as `.5` and the
-   alphabet-name `E` of a condition-name (`VALUE literal [IN] alphabet-name`); a character-string such as `.5E` is
-   one word and should be refused.
 8. What the grammar lacks for `ACU` by the diagrams of ACUCOBOL-GT (`tests/diagrams/acucobol/`,
    [compatibility-notes.md](compatibility-notes.md#acucobol-diagrams)): 1473 sentences of 65 specs are `known:`
    lines, each with its page. Most are the graphical statements and phrases: `MODIFY` (pp. 6-267, 6-270),
@@ -874,5 +870,6 @@ Decided 2026-12-21: these are to be done; they are drawn in grey in [architectur
 - IBM MQ in steps: first in CFG/DFD export (done for 18 calls with the parameters and directions of their IBM MQ 9.4.x pages, [graph-export.md](graph-export.md#ibm-mq); open: MQCTL, MQDLTMH, MQDLTMP, MQINQMP, MQSETMP, MQSTAT and MQSUBRQ, whose pages are read but not used yet, the page of MQCB_FUNCTION, not yet read, and the fields of MQOD in the data flow, [evidence.md](evidence.md#ibm-mq-calls)), then answered by a description (`[mq]` in mode "mock"), then Cobaltite's own MQI after the IBM MQ manuals, checked against a real IBM MQ (IBM MQ Advanced for Developers in a container on the EC2 box; licence accepted and setup built 2026-12-22, see [communication.md](communication.md#ibm-mq-against-a-real-queue-manager)); a modern broker only as a transport under it later. MQENC_NATIVE is refused where no manual gives it (Micro Focus on Linux and AIX). See [precompilers.md](precompilers.md#subsystems-the-product-decides-not-the-dialect).
 - `CBL XOPTS(...)` without the option `CICS` says that the program has no CICS commands (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 86); a program with `EXEC CICS` and such a card is executed all the same, as nothing checks which commands the translator was told to take ([translator options](cics.md#translator-options)).
 - `EXEC CICS` and `EXEC DLI` under `CHARSET"EBCDIC"`, which `DIALECT"ENTCOBOL"` sets: refused today; first find out whether the IBM dialect of Cobaltite runs in EBCDIC.
-- Hitachi and Fujitsu have no communication module of ISO (Hitachi's `CD`, `SEND` and `RECEIVE` belong to OpenTP1): a run rule with tests.
-- OpenTP1 of Hitachi, a transaction monitor as CICS is: its services called by `CALL` (RPC, transactions, MCF messages, DAM and TAM files, and XATMI and TX of X/Open), answered by a description. Today only its copybooks are known (`opentp1_copybooks` in crates/cobaltite-backend/tests/project.rs). High priority (user, 2026-12-21).
+- OpenTP1 of Hitachi, a transaction monitor as CICS is: its services called by `CALL` (RPC, transactions, MCF messages, DAM and TAM files, and XATMI and TX of X/Open), answered by a description. Today only its copybooks are known (`opentp1_copybooks` in crates/cobaltite-backend/tests/project.rs). High priority (user, 2026-12-21). Also its DML under `--dialect HITACHI` (`HITACHI-run.toml`):
+  - `CD`, `SEND`, `RECEIVE`, `ENABLE` and `DISABLE`, the data communication function, which COBOL2002 only parses and whose meaning OpenTP1 defines (3021-3-605-60, chapter 8);
+  - `COMMIT` and `ROLLBACK`, which OpenTP1 adds to them as its DML, only with TP1/Server Base (3000-3-D55-A0, chapter 3).

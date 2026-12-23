@@ -440,7 +440,8 @@ fn interpreted(source: &str, dialect: cobaltite_semantics::Dialect) -> Result<Ve
     let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
     let results = CobolParser::new(config).map_err(|e| e.to_string())?.parse_string(source);
     let tree = results.tree.filter(|_| results.valid).ok_or_else(|| format!("{:?}", results.errors))?;
-    let model = cobaltite_semantics::analyze(&tree, cobaltite_semantics::Options::of(dialect));
+    // The program is Rust text, written for cobc in UTF-8: the model is given that encoding.
+    let model = cobaltite_semantics::analyze(&tree, cobaltite_semantics::Options { encoding: Some("UTF-8".into()), ..cobaltite_semantics::Options::of(dialect) });
     let options = cobaltite_ir::Options { utf8: true, coverage: false };
     let programs = cobaltite_ir::lower(&model, options)
         .map_err(|e| e.iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n"))?;

@@ -293,8 +293,15 @@ pub fn define_cobol_base(b: &mut GrammarsBuilder, g: Gid) {
         "levelNumber",
         native("levelNumber", |parse, g| {
             parse.skip_all(g);
+            // A level-number is a character-string too, so a separator ends it: in 05E, 05-A or
+            // 05_A a word goes on right after the digits, and the whole is one character-string,
+            // which is no level-number. ISO 1989:1985 4.2.1 (p. IV-4); [MF] Character-strings
+            // HRLHLHCLANU905, Separators HRLHLHCLANU904; cobc 3.2 takes 05E for a word.
             match parse.forward() {
-                Some(Data::Token(t)) => t.has_tag(Tag::NUMBER) && is_level_number(t.text()),
+                Some(Data::Token(t)) if t.has_tag(Tag::NUMBER) && is_level_number(t.text()) => !matches!(
+                    parse.peek(),
+                    Some(Data::Token(next)) if next.has_tag(Tag::PROGRAM_TEXT_AREA) && is_cobol_word_part(&next)
+                ),
                 _ => false,
             }
         }),
