@@ -808,15 +808,6 @@ codes of IBM are missing, which are in the manual of z/OS XML System Services.
 Never give cobc 3.2 a `SUPPRESS … WHEN` together with `TYPE … ATTRIBUTE` without a limit for the
 size of files: it can write to its temporary file without end.
 
-These [options in the source](compatibility.md#options-in-the-source) change what a program does and are refused:
-
-- IBM: `NUMCHECK` with `ABD` for binary items, and floating point with `ARITH(EXTEND)`, as the manuals do not tell
-  enough, see [compatibility.md](compatibility.md#options-in-the-source); `NUMCHECK` with `ABD` for zoned or packed items,
-  as such a number ends a program here where its value is read, not where `NUMCHECK` checks it (pp. 388-390 of the
-  Programming Guide of 6.4). Reference modification with
-  `SSRANGE(ZLEN)` in Java.
-- GnuCOBOL: `CALLFH`, `REMOVE`.
-
 For IBM, using the rest of the record area after a shorter record is told only up to a statement of the same program which
 is not followed and does not tell what it changes, such as `STRING` or `INSPECT`, not through items which point into the area, and not for a file whose records
 all have the length of the area by their descriptions, though one which is read can be shorter. After a `READ` which fails

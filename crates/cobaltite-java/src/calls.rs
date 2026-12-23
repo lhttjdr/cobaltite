@@ -899,6 +899,18 @@ impl<'a> Translator<'a> {
         let copy_of = |p: &Place| call.copy_of(p);
         // The program gets the storage, and so also what is after the last
         // occurrence of an OCCURS DEPENDING ON.
+        // A part which can have no characters (SSRANGE(ZLEN) of IBM, SSRANGE"3" of Micro Focus) is not passed here yet,
+        // BY REFERENCE nor BY CONTENT.
+        let may_be_empty = |p: &Place| p.part.as_ref().is_some_and(|part| part.may_be_empty);
+        for x in call.arguments {
+            let copied = match call.copy_of(&x.place) {
+                Some(Operand::Item(from)) => may_be_empty(from),
+                _ => false,
+            };
+            if may_be_empty(&x.place) || copied {
+                return self.no(format!("CALL with a part of {} whose length can be 0 at run time (SSRANGE(ZLEN) of IBM, SSRANGE\"3\" of Micro Focus)", x.place.name));
+            }
+        }
         let passed = call.arguments.iter().zip(&to.parameters).filter(|(_, p)| p.name.is_some());
         let passed: Vec<(Place, &Passing, &Parameter)> =
             passed.map(|(a, p)| (Place { cut: None, ..a.place.clone() }, &a.passing, p)).collect();

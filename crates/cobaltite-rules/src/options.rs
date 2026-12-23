@@ -2011,7 +2011,7 @@ fn ibm(s: &Setting, _: &Rules) -> Effect {
         // check fails, and that is an error here in any case.
         ("SSRANGE" | "SSR", _) => Effect::EmptyParts(s.arguments.iter().rev().find_map(|a| zero_lengths(a)).unwrap_or(false)),
         ("NOSSRANGE" | "NOSSR", None) => Effect::EmptyParts(false),
-        ("NUMCHECK" | "NC", _) if numcheck_ends(&s.arguments).1 => Refused("as the manual does not tell which uses of binary items it checks"),
+        ("NUMCHECK" | "NC", _) if numcheck_ends(&s.arguments).1 => Refused(NUMCHECK_BINARY),
         ("NUMCHECK" | "NC", _) if numcheck_ends(&s.arguments).0 => Refused(NUMCHECK_ZONED),
         ("ADV", None) => Effect::ControlByte(false),
         ("NOADV", None) => Effect::ControlByte(true),
@@ -2074,14 +2074,28 @@ fn numcheck_ends(arguments: &[String]) -> (bool, bool) {
     (ends && (checks("ZON") || checks("PAC")), ends && checks("BIN"))
 }
 
+/// Why NUMCHECK with ABD for binary items is refused: it checks binary items "that are used as sending data items"
+/// with code "similar to ON SIZE ERROR", not COMP-5 ones ("NUMCHECK" in the Programming Guide of 6.4, SC27-8714-03,
+/// pp. 388-392), but no page tells whether a subscript, an operand of DISPLAY or of a comparison is such an item,
+/// and checks which the compiler finds at compile time are removed, "regardless of whether NUMCHECK(MSG) or
+/// NUMCHECK(ABD) is in effect" (Migration Guide of 6.4, GC27-8715-03, pp. xl, 172), which ones the manuals do
+/// not tell. The search is in docs/evidence.md.
+const NUMCHECK_BINARY: &str = "as the manual does not tell which uses of binary items it checks: \"sending data items\", but not \
+                               whether a subscript or an operand of DISPLAY or of a comparison is one, nor which checks the compiler \
+                               removes as it finds them at compile time, with MSG or ABD (Enterprise COBOL 6.4 Programming Guide, \
+                               SC27-8714-03, pp. 388-392; Migration Guide, GC27-8715-03, pp. xl, 172; see docs/evidence.md)";
+
 /// Why NUMCHECK with ABD for zoned or packed numbers is refused. Such a number which is not valid ends the
 /// program here too (`run.invalid-zoned = "error"` of IBM), but where its value is read, which is not where
 /// NUMCHECK checks it: before each statement, for each sending item, alphanumeric ones moved to numbers with
 /// ALPHNUM, and with LAX some values count as valid ("NUMCHECK" in the Programming Guide of 6.4, SC27-8714-03,
-/// pp. 388-390).
+/// pp. 388-390). Nor do the manuals tell which checks the compiler removes as it finds them at compile time (see
+/// NUMCHECK_BINARY).
 const NUMCHECK_ZONED: &str = "as a zoned or packed number which is not valid ends the program here where its value is read, \
                               not where NUMCHECK checks it: before each statement for each sending item, with ALPHNUM and \
-                              LAX as the Enterprise COBOL 6.4 Programming Guide tells (SC27-8714-03, pp. 388-390)";
+                              LAX as the Enterprise COBOL 6.4 Programming Guide tells (SC27-8714-03, pp. 388-390), and the \
+                              manuals do not tell which checks the compiler removes as it finds them at compile time, with MSG \
+                              or ABD (Migration Guide, GC27-8715-03, pp. xl, 172; see docs/evidence.md)";
 
 /// [IBM] CURRENCY(literal) ("CURRENCY" in the Programming Guide of 6.4, SC27-8714-03, p. 358): "a valid COBOL
 /// alphanumeric literal (optionally a hexadecimal literal) that represents a single character", delimited "with
@@ -2796,11 +2810,29 @@ fn gnucobol(s: &Setting, rules: &Rules) -> Effect {
         ("COMP1", _) => Refused("which cobc 3.2 does not take"),
         // The parser does these, see Dialect::set_words in cobaltite-grammars.
         ("ADDRSV" | "ADDSYN" | "MAKESYN" | "OVERRIDE", _) => Effect::None,
-        ("REMOVE", _) => Refused("with which cobc 3.2 does not compile anything"),
-        ("CALLFH", _) => Refused(""),
+        ("REMOVE", _) => Refused(GNUCOBOL_REMOVE),
+        // Measured with cobc 3.2 (-C): CALLFH alone and CALLFH"EXTFH", in upper case, give the same code as
+        // no CALLFH, so its own file handling; any other name, "extfh" too, is a program which each file
+        // statement calls with an opcode and an FCD3 (cob_extfh_open and the like). The manual has only
+        // "-fcallfh=name specifies name to be used for I/O as external provided EXTFH interface module".
+        ("CALLFH", _) if s.arguments.is_empty() => Effect::None,
+        ("CALLFH", Some("EXTFH")) if s.text.contains("EXTFH") => Effect::None,
+        ("CALLFH", _) => Refused(GNUCOBOL_CALLFH),
         _ => Effect::None,
     }
 }
+
+/// Why REMOVE is refused for GnuCOBOL: cobc 3.2 aborts for any `$SET REMOVE`, with status 127 and no message on
+/// Windows (MSYS2) and with a floating point exception on Linux,
+/// also with -std=mf or ibm and a word which is not reserved, so there is no program to compare with, and
+/// the GnuCOBOL 3.2 manual does not describe it (only -fno-reserved=word).
+const GNUCOBOL_REMOVE: &str = "with which cobc 3.2 does not compile anything: it aborts (status 127 on Windows, a floating point exception on Linux), \
+                               also for a word which is not reserved, and the GnuCOBOL 3.2 manual does not describe it \
+                               (it has -fno-reserved=word); see docs/evidence.md";
+/// Why CALLFH with the name of a handler is refused for GnuCOBOL (see `gnucobol`).
+const GNUCOBOL_CALLFH: &str = "with a handler other than EXTFH, as files are handled here, not by a program which each file \
+                               statement calls with an FCD3 (measured with cobc 3.2; the GnuCOBOL 3.2 manual tells only \
+                               \"-fcallfh=name specifies name to be used for I/O as external provided EXTFH interface module\")";
 
 const ASSIGN_DYNAMIC: [(&str, &str); 2] = [("names.assign-to-items", "true"), ("run.files.assigned-name", "\"item-or-name\"")];
 const ASSIGN_EXTERNAL: [(&str, &str); 2] = [("names.assign-to-items", "false"), ("run.files.assigned-name", "\"after-last-hyphen\"")];
@@ -4228,7 +4260,8 @@ mod tests {
         cbl("NUMCHECK NC(BIN) NC(ZON) NC(ABD,NOBIN) NC(BIN,ABD,MSG) NC(ZON,PAC,NOBIN,ABD,MSG) NONUMCHECK");
         for wrong in ["NUMCHECK(ABD)", "NC(BIN(NOTRUNCBIN),ABD)", "NUMCHECK(ZON,PAC,ABD)", "NC(MSG,ABD)"] {
             let all = refusals(Dialect::Ibm, Line::Process(wrong.into()), Place::BeforeAll);
-            assert_eq!(all, [format!("not supported: the option {wrong}, as the manual does not tell which uses of binary items it checks")]);
+            assert_eq!(all, [format!("not supported: the option {wrong}, {NUMCHECK_BINARY}")]);
+            assert!(all[0].contains("SC27-8714-03, pp. 388-392") && all[0].contains("GC27-8715-03, pp. xl, 172"), "{all:?}");
         }
         for wrong in ["NUMCHECK(ZON,ABD)", "NC(PAC,ABD)", "NC(ZON(LAX),PAC,NOBIN,ABD)", "NC(NOZON,BIN,ABD,NOBIN)"] {
             let all = refusals(Dialect::Ibm, Line::Process(wrong.into()), Place::BeforeAll);
@@ -5431,6 +5464,25 @@ mod tests {
         assert_eq!(words, [""; 0]);
         // There is nothing to tell for the others.
         assert_eq!(refusals(Dialect::Fujitsu, Line::Set("FOO".into()), Place::InProgram), [""; 0]);
+    }
+
+    /// Measured with cobc 3.2: CALLFH alone and CALLFH"EXTFH" give the code of no CALLFH; another name, also
+    /// "extfh", is a handler which each file statement calls ("-fcallfh=name" in the GnuCOBOL 3.2 manual tells
+    /// no more). Any REMOVE aborts cobc.
+    #[test]
+    fn gnucobol_callfh_and_remove() {
+        let set = |text: &str| refusals(Dialect::GnuCobol, Line::Set(text.into()), Place::BeforeAll);
+        for same in ["CALLFH", "CALLFH\"EXTFH\"", "CALLFH(EXTFH)", "CALL-FH \"EXTFH\"", "NOCALLFH"] {
+            assert_eq!(set(same), [""; 0], "{same}");
+        }
+        for handler in ["CALLFH\"MYFH\"", "CALLFH\"extfh\"", "CALLFH(ExtFH)"] {
+            let all = set(handler);
+            assert!(all.len() == 1 && all[0].ends_with(GNUCOBOL_CALLFH), "{handler}: {all:?}");
+        }
+        for remove in ["REMOVE\"TITLE\"", "REMOVE (ZZZQ)"] {
+            let all = set(remove);
+            assert!(all.len() == 1 && all[0].ends_with(GNUCOBOL_REMOVE), "{remove}: {all:?}");
+        }
     }
 
     /// ODOOSVS is refused, and so are the dialects which set it; NOODOOSVS changes nothing.

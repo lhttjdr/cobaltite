@@ -3633,7 +3633,7 @@ Changed by this test:
 
 - Accepted:
   - `INITIAL"1"` (GUID-757FB533), the default: an `IS INITIAL` program gets `DEFAULTBYTE` and then its `VALUE`s at each entry, which is done here. With `INIT-BY-TYPE` it is refused, in either order, as the page makes the pair an error. `INITIAL"2"` stays refused.
-  - `SSRANGE"3"` (HRCDRHCDIR6Q): a reference modification can have the length 0 when the program runs, as with `SSRANGE(ZLEN)` of IBM; a literal length of 0 is still an error. Java refuses such parts, as for IBM.
+  - `SSRANGE"3"` (HRCDRHCDIR6Q): a reference modification can have the length 0 when the program runs, as with `SSRANGE(ZLEN)` of IBM; a literal length of 0 is still an error. Java executes them as for IBM, see `SSRANGE(ZLEN)` below.
   - `COMP"DISPLAY"` (HRCDRHCDIR1Z): a `COMP` item is `DISPLAY`; `COMP"BINARY"` gives the binary item back.
   - `LITVAL-SIZE"1"` to `"4"` (HRCDRHCDIR47): a numeric literal `BY VALUE` without `SIZE` is passed in so many bytes. With addresses of 8 bytes it is refused, as the literal then fills the system area of 8 bytes (HRLHLHPDF804) and neither page tells which counts.
   - `ANALYZE`, `EANIM`, `EDITOR`, `GANIM`, `LOGICOPT`, `RNIM`, `STRUCT` and `XNIM`, up to level 12 (cyadir of Object COBOL 4.1): from the command line and files of directives, as `COBOLDIR`, as they are for tools and their entries forbid only `$SET`. `CICS-CPY`, `CICSOPT` and `CICSOPTIMIZE` stay refused, as they change how the BLL cells of CICS are handled.
@@ -4817,9 +4817,10 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   - A hexadecimal literal is taken, as the page allows one: `CURRENCY(X'24')` is `$`. Its bytes are a character in the
     encoding of the source, as for the `CURRENCY SIGN` clause. Bytes which are not one character there are refused.
 - `TRUNC(OPT)` is as `TRUNC(STD)`, but marked as `open`: the result is only certain if numbers fit their pictures.
-- `ARITH(EXTEND)` computes with 31 digits. Floating point, and powers which are not exact, are refused with it. So is
+- `ARITH(EXTEND)` computes with 31 digits. Floating point is refused with it, but where it is computed as with `ARITH(COMPAT)` (see below), and so are powers which are not exact. So is
   `COMBINED-DATETIME` with `INTDATE(LILIAN)`.
-- `cobaltite java` refuses `ARITH(EXTEND)` and `DISPSIGN(SEP)`, and reference modification with `SSRANGE(ZLEN)`.
+- `cobaltite java` refuses `ARITH(EXTEND)` and `DISPSIGN(SEP)`.
+- `cobaltite java` executes reference modification with `SSRANGE(ZLEN)` as the interpreter does where the part is read or moved to (test `ibm_parts_of_length_0` of cobaltite-java, which compares both). It refuses such a part in a group whose size varies with `OCCURS DEPENDING ON` and as an argument of `CALL`, by reference or by content. The same holds for `SSRANGE"3"` of Micro Focus, which the test checks too.
 - With `SSRANGE(ZLEN)` reference modification can have the length 0 when the program is executed ("SSRANGE" in
   the Programming Guide of 6.4). Its start still has to be within the item. Such a part is an item of no characters,
   which statements treat by their rules for items of any size: `MOVE` from it fills the target with spaces, or with
@@ -4869,7 +4870,14 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   above), but where its value is read, which is not where `NUMCHECK` checks it: before each statement for each sending
   item, alphanumeric senders moved to numbers with `ALPHNUM`, and with `LAX` some values count as valid ("NUMCHECK" in the
   Programming Guide of 6.4, SC27-8714-03, pp. 388-390). `NUMCHECK` with `MSG` has no effect, as it only adds a message.
-- Refused is floating point with `ARITH(EXTEND)`, which is computed in hexadecimal floating point of 128 bits
+- Nor do the manuals tell which checks of `NUMCHECK` the compiler removes. So whether a program with such data ends at run time depends on an analysis which no page describes, for binary items and for zoned or packed ones alike.
+  - From 6.3 on, invalid data found at compile time gives an error-level message "and the check is removed", with `MSG` or `ABD` (Migration Guide of 6.4, GC27-8715-03, pp. xl, 172).
+  - "There may be fewer messages at higher OPT levels" (Programming Guide of 6.4, p. 389).
+  - The search is recorded in [evidence.md](evidence.md#ibm-numcheck-arith-extend-gnucobol-callfh-remove).
+- With `ARITH(EXTEND)` an arithmetic statement is executed whose receivers and operands are all `COMP-1` or `COMP-2` items, without multiplication or exponentiation. It is computed in single or long precision, as with `ARITH(COMPAT)` ("Floating-point data and intermediate results" in the Programming Guide of 6.4, SC27-8714-03, p. 800).
+  - A floating-point literal or an external floating-point item among them makes it extended precision, which is refused.
+  - The test `ibm_extended_floats_sc27_8714_03_p800` of cobaltite-interp compares such statements with both options. Compiled programs use the same lowering; Java refuses `ARITH(EXTEND)` as a whole.
+- Refused is any other floating point with `ARITH(EXTEND)`, also a comparison with a floating-point literal, which is computed in hexadecimal floating point of 128 bits
   ("Intermediate results and arithmetic precision" and "Floating-point data and intermediate results" in the
   Programming Guide of 6.4). For that the manuals do not tell: how many hexadecimal digits the result of each operation has,
   and how it is rounded to them; how many digits a fixed-point item gets from such a number ("Conversions and precision" has 9
@@ -4885,8 +4893,11 @@ The reader skips that `DEFINE`, and `NODEFINE`, by the dialect it is given. A li
 dialect, or with another one than its rules are for, gets the program refused, not run with them read otherwise: with
 the rules of GnuCOBOL when they counted, with those of IBM when they were ignored (Programming Guide of 6.4,
 SC27-8714-03, pp. 360-361; test `define_in_cbl_read_otherwise_refused_cobc_3_2_measured_sc27_8714_03_pp_360_361`).
-What we do not support and it does is refused: other values of `ASSIGN`, `CALLFH`, and `REMOVE`, with which cobc 3.2
-does not compile anything. `ADDRSV`, `ADDSYN`, `MAKESYN` and `OVERRIDE` change the reserved words from where they
+What we do not support and it does is refused: other values of `ASSIGN`, and `CALLFH` with a handler other than `EXTFH`, which each
+file statement then calls with an FCD3 (the GnuCOBOL 3.2 manual has only "-fcallfh=name specifies name to be used for I/O as external
+provided EXTFH interface module"). `CALLFH` alone and `CALLFH"EXTFH"` are accepted, as cobc 3.2 generates the same code as without
+them (measured with `-C`). `REMOVE` is refused, as cobc 3.2 aborts with any `REMOVE` (status 127 on Windows, a floating point
+exception on Linux); see [evidence.md](evidence.md#ibm-numcheck-arith-extend-gnucobol-callfh-remove). `ADDRSV`, `ADDSYN`, `MAKESYN` and `OVERRIDE` change the reserved words from where they
 stand, also in copybooks and for the programs which follow. `COMP1"BINARY"` makes `COMP-1` an item as
 `BINARY-SHORT SIGNED`, whose picture does not count; the last `COMP1` in a file counts for all of it, wherever it is
 (the rule `storage.comp-1`, `"float"` or `"binary-short"`). `ASSIGN"EXTERNAL"` and `ASSIGN"DYNAMIC"` count for the
@@ -5406,7 +5417,7 @@ For Micro Focus these are also:
 | `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `STOP RUN`, `DISPLAY`, `SEARCH` | ✔ |
 | `PROGRAM COLLATING SEQUENCE`, `COLLATING SEQUENCE` of `SORT` and `MERGE` | ✔ for comparisons of characters, keys, `MAX`, `MIN`, `ORD-MAX`, `ORD-MIN`, and `ORD` and `CHAR` where the rules of the dialect say so |
 | `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items, tables, pictures with `P`; `COMP-6` (two digits in each byte, no sign) and items with a digit in each byte (`COMP-2` with `COMP2"DECIMAL"`) | ✔ not `ROUNDED` into an edited item with `P` |
-| `COMP-1`, `COMP-2` | ◐ for IBM, also with floating-point literals, no division in fixed point together with a function in floating point and `ON SIZE ERROR` |
+| `COMP-1`, `COMP-2` | ◐ for IBM, also with floating-point literals, no division in fixed point together with a function in floating point and `ON SIZE ERROR`; with `ARITH(EXTEND)` only where it computes as `ARITH(COMPAT)` (SC27-8714-03, p. 800) |
 | `REDEFINES`, `RENAMES`, `IS NUMERIC` | ✔ |
 | Data without a `VALUE` | ✔ starts with the bytes it has with `cobaltite run`, such as `LOW-VALUES` for IBM. A `DISPLAY` or `COMP-3` number whose bytes are not a number is in a `Cobol.Area` only where it may be used before it is set |
 | Groups used as a whole | ✔ numbers keep the characters which are put into their group, as with `cobaltite run`. Not yet for a record which a nested program reads, and for groups which `CALL` sets: there spaces in a number become zeros, and anything else which is not a number ends the program |

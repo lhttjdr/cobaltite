@@ -548,12 +548,52 @@ fn options() {
     refused("CBL NUMCHECK(ABD)", "not supported: the option NUMCHECK(ABD)");
     refused("CBL DISPSIGN(SEP)", "display-numbers = \"sign-in-front\"");
     refused("CBL ARITH(EXTEND)", "arithmetic = \"limited-31\"");
-    // Reference modification which can have the length 0 is not in Java yet; without it the
-    // option does not matter.
-    let empty = |procedure: &str| translated(&format!("       CBL SSRANGE(ZLEN)\n{}", source("T", "01 X PIC X(3) VALUE 'ABC'.\n01 L PIC 9 VALUE 1.", procedure)));
-    let errors = empty("DISPLAY X(2:L).").map(|c| c.source).unwrap_err();
+    // Reference modification which can have the length 0 is in Java where it is read or moved to
+    // (see `ibm_parts_of_length_0`), not yet in a group whose size varies.
+    let empty = |data: &str, procedure: &str| translated(&format!("       CBL SSRANGE(ZLEN)\n{}", source("T", data, procedure)));
+    let counted = "01 L PIC 9 VALUE 1.\n01 G.\n 05 C PIC 9 VALUE 1.\n 05 E PIC X OCCURS 1 TO 3 DEPENDING ON C.";
+    let errors = empty(counted, "DISPLAY G(2:L).").map(|c| c.source).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("not supported in Java: reference modification whose length can be 0 at run time (SSRANGE(ZLEN) of IBM, SSRANGE\"3\" of Micro Focus)")), "{errors:?}");
-    assert!(empty("DISPLAY X.").is_ok());
+    assert!(empty("01 X PIC X(3) VALUE 'ABC'.\n01 L PIC 9 VALUE 1.", "DISPLAY X(2:L).").is_ok());
+}
+
+/// "SSRANGE" in the Programming Guide of 6.4 (SC27-8714-03): with ZLEN reference modification can have
+/// the length 0 when the program is executed, and then is an item of no characters; its start still has
+/// to be within the item. Java does what the interpreter does (`ibm_parts_of_length_0` of cobaltite-interp),
+/// and fails where it fails.
+#[test]
+fn ibm_parts_of_length_0() {
+    let data = "01 X PIC X(5) VALUE 'ABCDE'.\n01 L PIC 9 VALUE 0.\n01 Y PIC X(3) VALUE 'xyz'.\n01 N PIC 9(3) VALUE 7.\n\
+                01 S PIC X(6) VALUE ALL '*'.\n01 P PIC 9 VALUE 1.\n01 C PIC 9 VALUE 0.";
+    let procedure = "DISPLAY '[' X(2:L) ']'\nMOVE X(2:L) TO Y DISPLAY '[' Y ']'\nMOVE 'Q' TO X(3:L) DISPLAY X\n\
+                     IF X(1:L) = SPACES DISPLAY 'SPACES' END-IF\nIF X(1:L) < 'A' DISPLAY 'LESS' END-IF\n\
+                     MOVE X(1:L) TO N DISPLAY N\nSTRING 'AB' X(4:L) 'C' DELIMITED BY SIZE\nINTO S WITH POINTER P DISPLAY S ' ' P\n\
+                     INSPECT X(5:L) TALLYING C FOR ALL 'E' DISPLAY C\nDISPLAY '[' FUNCTION UPPER-CASE('abc')(2:L) ']'\n\
+                     MOVE 2 TO L DISPLAY '[' X(2:L) ']' MOVE 'QR' TO X(4:L) DISPLAY X.";
+    let zlen = |name: &str, procedure: &str| vec![format!("       CBL SSRANGE(ZLEN)\n{}", source(name, data, procedure))];
+    let groups = [
+        zlen("ZLEN1", procedure),
+        zlen("ZLEN2", "MOVE 6 TO P DISPLAY 'BEFORE' DISPLAY X(P:L)."),
+        zlen("ZLEN3", "MOVE 9 TO L DISPLAY 'BEFORE' MOVE 'Q' TO X(2:L)."),
+        vec![source("ZLEN4", data, "DISPLAY 'BEFORE' DISPLAY X(2:L).")],
+    ];
+    check_groups_by("zero-length", &groups, &[], Dialect::Ibm);
+    // SSRANGE"3" of Micro Focus (HRCDRHCDIR6Q) gives parts the same rule.
+    let mf = [format!("$SET SSRANGE\"3\"\n{}", source("ZLENMF1", data, procedure)), format!("$SET SSRANGE\"3\"\n{}", source("ZLENMF2", data, "MOVE 6 TO P DISPLAY 'BEFORE' DISPLAY X(P:L)."))];
+    check_groups_by("zero-length-mf", &[vec![mf[0].clone()], vec![mf[1].clone()]], &[], Dialect::MicroFocus);
+    assert_eq!(interpreted_by(&[mf[0].clone()], Dialect::MicroFocus), interpreted_by(&groups[0], Dialect::Ibm));
+    // Not yet passed to CALL, BY REFERENCE or BY CONTENT.
+    let sub = source("ZSUB", "LINKAGE SECTION.\n01 A PIC X(5).", "DISPLAY 'IN'.").replace("PROCEDURE DIVISION.", "PROCEDURE DIVISION USING A.");
+    let sub = sub.replace("WORKING-STORAGE SECTION.\nLINKAGE SECTION.", "LINKAGE SECTION.");
+    for how in ["", "BY CONTENT "] {
+        let main = format!("       CBL SSRANGE(ZLEN)\n{}", source("ZMAIN", data, &format!("CALL 'ZSUB' USING {how}X(2:L).")));
+        let errors = common::translated_together(&[main, sub.clone()], Dialect::Ibm).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("CALL with a part of X") && e.contains("whose length can be 0 at run time")), "{how}: {errors:?}");
+    }
+    assert_eq!(interpreted_by(&groups[0], Dialect::Ibm), "[]\n[   ]\nABCDE\nSPACES\nLESS\n000\nABC*** 4\n0\n[]\n[BC]\nABCQR\n");
+    for g in &groups[1..] {
+        assert_eq!(interpreted_by(g, Dialect::Ibm), "BEFORE\nFAILED");
+    }
 }
 
 /// The subscript ALL by the rules of IBM, where each step of a sum has no more digits before the

@@ -253,8 +253,11 @@ impl Translator<'_> {
 
     /// A part of a text with this size.
     pub fn part_of(&mut self, part: &Part, source: &str, whole: usize) -> Result<Text> {
-        let (start, length, size) = self.part(part, whole)?;
-        let code = format!("Cobol.part({source}, {whole}, {start}, {length})");
+        let (start, length, size) = self.bounds(part, whole)?;
+        // With SSRANGE(ZLEN) of IBM ("SSRANGE" in the Programming Guide of 6.4, SC27-8714-03) the part can
+        // have no characters, as `statements::reference_part` of cobaltite-runtime allows with `may_be_empty`.
+        let method = if part.may_be_empty { "partOrNone" } else { "part" };
+        let code = format!("Cobol.{method}({source}, {whole}, {start}, {length})");
         let varies = literal(part.length.as_ref().unwrap_or(&part.start)).is_none();
         Ok(Text { full: format!("Cobol.pad({code}, {length})"), code, size, is_constant: false, varies })
     }
@@ -264,6 +267,12 @@ impl Translator<'_> {
         if part.may_be_empty {
             return self.no("reference modification whose length can be 0 at run time (SSRANGE(ZLEN) of IBM, SSRANGE\"3\" of Micro Focus)");
         }
+        self.bounds(part, whole)
+    }
+
+    /// The same where the length can be 0 at run time, for the uses which then take no
+    /// characters: `part_of` and `replaced`.
+    fn bounds(&mut self, part: &Part, whole: usize) -> Result<(String, String, usize)> {
         let start = self.integer(&part.start)?.code;
         let known = |e: &Expression| literal(e).and_then(|n| usize::try_from(n).ok());
         Ok(match (&part.length, known(&part.start)) {
@@ -386,7 +395,8 @@ impl Translator<'_> {
                 return self.no(format!("setting some of the digits of {}", to.name));
             }
             let whole = self.whole_size(to);
-            let (_, length, size) = self.part(part, whole)?;
+            // `replaced` puts nothing into a part of no characters.
+            let (_, length, size) = self.bounds(part, whole)?;
             let text = match from {
                 Operand::Figurative(f) if *f != Figurative::Space && size == whole => self.repeated(f, &length, whole)?,
                 _ => self.text(from, size)?,
@@ -461,10 +471,11 @@ impl Translator<'_> {
         let target = self.path(to)?;
         let part = to.part.as_ref().expect("a part");
         let whole = self.whole_size(to);
-        let (start, length, _) = self.part(part, whole)?;
+        let (start, length, _) = self.bounds(part, whole)?;
         let old = self.text_of(&Place { part: None, size: whole, ..to.clone() })?;
         let source = if self.is_group(to) { old.full } else { old.code };
-        let new = format!("Cobol.replace({source}, {whole}, {start}, {length}, {})", text.code);
+        let method = if part.may_be_empty { "replaceOrNone" } else { "replace" };
+        let new = format!("Cobol.{method}({source}, {whole}, {start}, {length}, {})", text.code);
         Ok(self.set_text(to, &target, &new))
     }
 
