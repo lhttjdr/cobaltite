@@ -491,7 +491,7 @@ fn values_and_returning() {
     refused("CALL 'SUB' USING N.", sub(), not);
     refused("CALL 'SUB' USING BY VALUE N RETURNING R.", sub(), not);
     refused("CALL 'SUB' USING BY VALUE H.", sub(), "CALL with H BY VALUE, which is not described as the parameter");
-    refused("CALL 'SUB' USING OMITTED.", subprogram("SUB", "", "01 X PIC 9.", "X", "CONTINUE."), "CALL with OMITTED");
+    refused("CALL 'SUB' USING OMITTED.", subprogram("SUB", "", "01 X PIC 9.", "X", "CONTINUE."), "CALL with OMITTED or NULL, which pass a null address");
 }
 
 /// NOADV and VLR of IBM, as in `crates/cobaltite-interp/tests/options.rs`.
