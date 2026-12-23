@@ -286,3 +286,21 @@ Batch 208 first run red (2 failures, one per task tip). T0239's author filtered 
 - T0246 est 1.5 h, actual ~0.85 h incl. a red-batch fix (redundant javac cast; filtered Java tests missed it).
 - T0247 est 0.8 h, actual ~0.4 h. T0251 est 1.4 h, actual ~0.45 h. T0258 est 0.7 h, actual ~0.1 h.
 - Retro: estimates still high by ~2x for well-briefed S/M tasks; next factor recompute should lower it. Red batch cost one rerun (~12 min box).
+
+## Retrospective 2026-12-24 (round 03:52–06:13, batches 233–236)
+
+| Task | Kind | Estimate h | Actual min | Factor | Why |
+| --- | --- | --- | --- | --- | --- |
+| T0352 | procobol rework | 3.5 | 152 | 0.72 | two review rounds, real-DB measurement changed expectations |
+| T0341 | grammar | 3.5 | 62 | 0.30 | one review round |
+| T0353 | java | 3.0 | 54 | 0.30 | one review round |
+| T0357 | java | 3.5 | 50 (open) | ≥0.24 | blocked on box after review |
+| T0040 | runtime/rules | 2.0 | 36 | 0.30 | |
+| T0359 | runtime (UB core) | 4.0 | 23 | 0.10 | design already done in T0356 |
+| T0356 | design/inventory | 3.0 | 13 | 0.07 | grep-driven inventory |
+| T0354 | ops script | 1.0 | 30 (live test open) | 0.50 | |
+
+- Median factor of these 8: ≈0.30; median |factor − 1| ≈ 0.70 (12-23: ≈0.65). Estimates are still far too high.
+- Change: implementation tasks get raw guess × 0.35; design/inventory/research × 0.15; reworks after a red review keep × 0.7.
+- Time lost: ~4 h wall clock 20:00–23:50 (12-23) and 00:03–03:52 waiting for box approval; reviews found real defects in 6 of 8 tasks (all fixed before merge), so the review step stays.
+- Cost: 12-24 so far ~$5.4 (one 2.35 h box + $0.5 aborted box). Batching three merges on one box worked; the box stopped itself on idle as intended.

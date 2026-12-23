@@ -2,7 +2,7 @@
 id: T0029
 title: "Java: statements still refused and missing pieces"
 owner: java-engineer
-state: review
+state: running
 priority: medium
 size: M
 estimate_h: 2.0
@@ -74,3 +74,4 @@ todo.md "Translating to Java": DISPLAY of a number with P; MOVE of an edited ite
 - 2026-12-24 05:25 pm: batch 235 red: cli unit_test.rs:247 still expects the old Java CALL refusal (8cc6c350b). Sent back; batch reruns with the fix (+ T0353).
 - 2026-12-24 05:28 pm: 82687bd82 verified (unit_test.rs only, trailer); batch 235 rerun with it + T0353.
 - 2026-12-24 05:41 pm: 5475b23ba+82687bd82 merged in batch 235; 3 brief items still open.
+- 2026-12-24 06:59 pm: remaining 3 items dispatched (code-only until next box); worktree merged main first.

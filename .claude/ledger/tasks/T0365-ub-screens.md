@@ -7,7 +7,7 @@ size: M
 estimate_h: 3.0
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree: ../koopa-rs-t0365-ub-screens
 branch: t0365-ub-screens
 depends: T0359
@@ -31,3 +31,4 @@ Every entry: test naming the manual pages searched; Rust/Java/native equal; docs
 ## Result
 
 ## Notes for others
+- 2026-12-24 06:59 pm: dispatched from main 525ce317d, code-only until the next box (user: start the box only when every task is blocked).

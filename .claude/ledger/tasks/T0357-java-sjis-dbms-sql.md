@@ -5,15 +5,15 @@ owner: java-engineer
 priority: high
 size: L
 estimate_h: 3.5
-actual_min: 44
-progress: 95
-state: review
+actual_min: 50
+progress: 85
+state: blocked
 worktree: ../koopa-rs-t0357-java-sjis-dbms-sql
 branch: t0357-java-sjis-dbms-sql
 depends: T0353
 claims: crates/cobaltite-java/src/CobolDatabase.java, CobolSql.java, crates/cobaltite-java/tests/sql.rs, tests/oracle-sjis
 commits: [852d8aaf4]
-updated: 2026-12-24 06:10
+updated: 2026-12-24 06:20
 ---
 
 ## Brief
@@ -22,6 +22,7 @@ Follow-up of T0353 (see tasks/T0353-java-sjis-returning-out-long.md Result, "Ope
 
 ## Time
 - 2026-12-24 05:26 → 06:10 java-engineer (44 min)
+- 2026-12-24 06:14 → 06:20 java-engineer (review fixes, 6 min)
 - 2026-12-24 06:10 → 06:14 reviewer (4 min)
 
 ## Log
@@ -32,6 +33,7 @@ Follow-up of T0353 (see tasks/T0353-java-sjis-returning-out-long.md Result, "Ope
 - 2026-12-24 05:50 java-engineer: first run: java sql 175/175, oracle 10/10, oracle_sjis 2/220 runs differ (dbms-4182 Java with/without orai18n: LONG of row 1 NULL); longcolumn-4182 and curvar-4182 now equal in all 4 runs. Cause measured with sqlplus: COLUMN_VALUE_LONG gives no bytes of row 1 when row 2's LONG is NULL and FETCH_ROWS runs in another call than DEFINE_COLUMN_LONG (Oracle Free 23.26.4). Fix: LONG defined as VARCHAR2(32767) by DEFINE_COLUMN, COLUMN_VALUE with column_error; ORA-01406 (>32767 bytes) refused. Docs/tests updated. Rerun pending. progress 80%.
 - 2026-12-24 06:08 java-engineer: green: check --workspace --tests 0 warnings; cobaltite-java all 23 binaries ok (sql 175); manual_pages 3/3; oracle 10/10; oracle_sjis 6/6 (55 programs x 4 runs). Committed 852d8aaf4. target/tmp and probe files on the box removed; ec2.md line removed (box left up: T0359 and merge-236 in use). progress 100%.
 - 2026-12-24 06:14 reviewer: review of 852d8aaf4: no silent loss found in the tested paths; findings (untested refusals ORA-01406 and narrowed LONG refusal, actual_length unused, SQLERRMC with ORA-06512, PIC N refusal before FETCH_ROWS, DBMS cursor leak on error path) in the reviewer handoff.
+- 2026-12-24 06:20 java-engineer: review fixes coded, UNCOMMITTED in the worktree (box terminated at 06:14, nothing built or run): (1) new programs longbig-4182 (40000-byte LONG made from a CLOB in PL/SQL; implicit CLOB->LONG insert unmeasured), longscroll-4182, longdate-4182, picn-long-4182, dbms-error-4182 (.cbl only; .out/.java.out must be measured with run first), PROGRAM_COUNT 60; (2) dbmsFetched returns :a<j> actual_length, dbmsRow refuses LONG when actual_length > 32767 or column_error = 1406, before taking bytes (whether COLUMN_VALUE raises ORA-01406 instead is unmeasured); (3) LONG into PIC N refused only after FETCH_ROWS found a row; LONG registered VARBINARY also for PIC N; (4) withoutBlockLines strips ORA-06512 lines for openedByDbms and dbmsRow errors (probe line in sql test); (5) executeBlock: converted cursors closed in finally unless registered; openedByDbms closes the cursor if reading its types fails; dbmsConverted got EXCEPTION WHEN OTHERS -> CLOSE_CURSOR; RAISE; replaced cursors go through new Jdbc.forget (closes a statement only if no kept cursor shares it). The pre-existing `was.statement != statement -> quietly(was)` in the opened loop of executeBlock (not mine, from before T0357) can close a statement that another kept cursor variable still uses; left as is, noted. Docs java.md en/zh/ja amended. Next with a box (Oracle runs under `flock /tmp/cobaltite-oracle.lock`): run the 5 programs with `cobaltite run` to write .out, write .java.out where Java refuses, then sql, check, oracle, oracle_sjis; commit.
 
 ## Result
 
@@ -50,3 +52,4 @@ Open: a LONG of more than 32767 bytes (would need COLUMN_VALUE_LONG, which lost 
 - 2026-12-24 06:08 java-engineer: while my oracle_sjis ran, merge-236 also ran the Oracle suites against the same databases (same table names); my run passed, but parallel Oracle runs can collide.
 - 2026-12-24 06:10 pm: 852d8aaf4 verified (trailer, clean); review dispatched.
 - 2026-12-24 06:14 pm: review: fix before merge: tests for new refusals; actual_length check not only column_error; PIC N refusal only with a row; SQLERRMC strip ORA-06512; cursor leak. Sent back (box stopping; may need next box).
+- 2026-12-24 06:19 pm: review fixes coded, uncommitted (5 new .cbl programs need .out from a box run). blocked: needs box (user approval pending).
