@@ -56,6 +56,12 @@ else changes. The last part, the text in the encoding of the connection, uses on
   passes the chosen type to `SqlValue::for_column` instead of the column's own.
 - `Bfile` (`src/sql_type/mod.rs`): exported (`pub use` instead of `pub(crate) use`), so that a BFILE
   locator which a SELECT gives can be held and bound back for Pro*COBOL's LOB FILE statements.
+- `ResultSet::define` (`src/row.rs`, with `Stmt::define_again` in `src/statement.rs`): defines
+  the columns again with such a function, before any row is fetched, by building the row of the
+  crate again (`dpiStmt_define` for each column); an error after a row was fetched. A
+  `RefCursor` gets its columns defined by the statement which gave it, before the program knows
+  how it fetches them: Cobaltite defines the columns which a cursor variable fetches into PIC N
+  host variables in the national character set at its first FETCH.
 
 ### Text in the encoding of the connection
 

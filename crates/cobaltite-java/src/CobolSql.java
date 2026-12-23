@@ -2480,6 +2480,8 @@ final class CobolSql {
         String endedBy;
         ArrayDeque<List<List<CobolDescription.Cell>>> resultSets = new ArrayDeque<>();
         String database;
+        /** `Open::nationals`: of a cursor variable with a database, the host variables of its first FETCH which are PIC N; null before it. */
+        List<Boolean> nationals;
     }
 
     /** `At`: the rows which a cursor is on, from 1 on. */
@@ -6176,13 +6178,36 @@ final class CobolSql {
                 }
             }
             String variable = s.action.is("FetchVariable") || s.action.is("CloseVariable") ? CobolDatabase.variableCursor(cursorHandle(s, s.action.host)) : null;
-            // A cursor variable into PIC N where NLS_LANG lacks characters of the database, as `to_database.rs`: through OCI its CHAR
-            // data comes in the set of NLS_LANG, which the JDBC driver has not, but the Java runtime refuses the same.
-            if (s.action.is("FetchVariable") && clientCharset(false) != null) {
+            // `defines` of to_database.rs: the first FETCH of a cursor variable defines the columns which it puts into PIC N in the
+            // national character set (`Database.nationals`, 14.8.5); a later one which puts a column otherwise is refused before it
+            // fetches: into a host variable which takes the bytes of NLS_LANG one which is national now, and into PIC N one which is
+            // not, whose CHAR data comes through OCI in the set of NLS_LANG, where that lacks characters of the database (the JDBC
+            // driver has not that set, but the Java runtime refuses the same).
+            Long definesHandle = null;
+            List<Boolean> definesNationals = null;
+            if (s.action.is("FetchVariable")) {
+                long handle = cursorHandle(s, s.action.host);
+                List<Boolean> nationals = new ArrayList<>();
                 for (Host h : s.into) {
-                    String why = isNational(h) ? nationalLossless(h.name) : null;
-                    if (why != null) {
-                        throw wrong(why + ": " + text);
+                    nationals.add(isNational(h));
+                }
+                Open o = session.variables.get(handle);
+                if (o != null && o.nationals == null) {
+                    definesHandle = handle;
+                    definesNationals = nationals;
+                } else if (o != null) {
+                    for (int i = 0; i < s.into.size(); i++) {
+                        Host h = s.into.get(i);
+                        boolean national = i < o.nationals.size() && o.nationals.get(i);
+                        if (national && !nationals.get(i) && takesBytes(h)) {
+                            throw refuseWithDatabase(h.name + ", which takes the bytes of the character set of NLS_LANG, gets the column " + (i + 1)
+                                    + " of a cursor variable which its first FETCH puts into a PIC N host variable, so that it is defined in the national"
+                                    + " character set (CHARSET_PICN=NCHAR_CHARSET, Pro*COBOL Developer's Guide 26, 14.8.5)", text);
+                        }
+                        String why = !national && nationals.get(i) && clientCharset(false) != null ? nationalLossless(h.name) : null;
+                        if (why != null) {
+                            throw wrong(why + ": " + text);
+                        }
                     }
                 }
             }
@@ -6861,6 +6886,13 @@ final class CobolSql {
                     }
                     // FETCH of a cursor variable gets its rows "as you would from a static cursor" (G 6-25).
                     case "FetchVariable" -> {
+                        // The first FETCH defines the columns into PIC N (`definesNationals`).
+                        if (definesNationals != null) {
+                            if (definesNationals.contains(Boolean.TRUE)) {
+                                db.nationals(variable, definesNationals);
+                            }
+                            session.variables.get(definesHandle).nationals = definesNationals;
+                        }
                         List<List<CobolDescription.Cell>> rows = db.fetch(variable, rowsWanted, new ArrayList<>());
                         int code = fetchesTables && rows.size() < rowsWanted ? nothingFound : 0;
                         return ofDatabase(rows, new ArrayList<>(), ending(code, null, null, null));

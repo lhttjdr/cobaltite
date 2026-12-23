@@ -47,7 +47,7 @@ const PROGRAMS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/oracle-sjis")
 const NLS_LANG: &str = "JAPANESE_JAPAN.JA16SJIS";
 
 /// How many programs `tests/oracle-sjis` has.
-const PROGRAM_COUNT: usize = 19;
+const PROGRAM_COUNT: usize = 20;
 
 fn shown(o: &Output) -> String {
     format!("exit {:?}\n--- out\n{}--- errors\n{}", o.status.code(), String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))

@@ -982,6 +982,11 @@ impl Database for Interpreted {
         self.inner()?.open(cursor, &text, &binds, scrollable, locators, nationals).map_err(|f| p.out_failed(f))
     }
 
+    fn nationals(&mut self, cursor: &str, nationals: &[bool]) -> database::Answered<()> {
+        let p = self.client;
+        self.inner()?.nationals(cursor, nationals).map_err(|f| p.out_failed(f))
+    }
+
     fn scroll(&mut self, cursor: &str, to: Scroll, into: &[Option<LobInto>]) -> database::Answered<Option<(Vec<crate::Cell>, u64)>> {
         let p = self.client;
         self.inner()?.scroll(cursor, to, into).map_err(|f| p.out_failed(f))

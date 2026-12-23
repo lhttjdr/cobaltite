@@ -463,6 +463,24 @@ impl Stmt {
         Ok(())
     }
 
+    /// Defines the columns again with `define`, as [`StatementBuilder::define`] does, before
+    /// any row is fetched: for a [`RefCursor`](crate::sql_type::RefCursor), whose columns the
+    /// statement which gave it defined. Added for Cobaltite.
+    pub(crate) fn define_again<F>(&mut self, define: F) -> Result<()>
+    where
+        F: Fn(u32, &OracleType) -> Option<OracleType> + Send + Sync + 'static,
+    {
+        if self.last_buffer_row_index != 0 || !self.more_rows {
+            return Err(Error::invalid_operation(
+                "the columns of a statement are defined again after rows were fetched",
+            ));
+        }
+        let num_cols = self.row.as_ref().map_or(0, |row| row.column_info.len());
+        self.query_params.define = Some(ColumnDefine(Arc::new(define)));
+        self.row = None;
+        self.init_row(num_cols)
+    }
+
     fn try_next(&mut self) -> Result<Option<&Row>> {
         let index = self.shared_buffer_row_index.load(Ordering::Relaxed);
         let last_index = self.last_buffer_row_index;

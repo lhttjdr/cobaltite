@@ -1043,16 +1043,21 @@ Pro*COBOL 按 NLS_LANG 的字符集接收宿主变量的文本，`PIC N` 的文�
 
 - SELECT INTO 和 FETCH：放入 `PIC N` 的每一列都定义为 NVARCHAR2，由数据库转换为国家字符集；数据库变成字符的 DATE、RAW 或 BINARY_FLOAT 也一样。对游标，OPEN 定义程序中任何 FETCH 放入 `PIC N` 的列。
 - 这个 NVARCHAR2 的大小以字符计，与列的字节数相同（Java：文本绑定的大小），所以 VARCHAR2(2 CHAR) 中的 é 和 U+1F600（三个 UTF-16 代码）不会被截断。
+- PL/SQL 块或存储过程打开的游标变量“as you would from a static cursor”地取出（10.2，6-25）。它的列由块定义，所以它的第一个 FETCH 在取出任何行之前重新定义它放入 `PIC N` 的列；再次打开后重新开始。
+  - Rust：打过补丁的 `oracle` crate 的 `ResultSet::define`（vendor/oracle/README.cobaltite.md）。
+  - Java：驱动以数据库转换好的 Unicode 字符给出 CHAR 数据，由 `getNString` 读取。DATE、RAW、BINARY_FLOAT 或 BINARY_DOUBLE 放入 `PIC N` 在 Java 中拒绝，因为驱动不能重新定义游标变量的列（“ORA-17028: Cannot do new defines until the current ResultSet is closed”，用 ojdbc11 23.26.4 实测）。
+  - COBALTITE_DATABASE_LOG 的日志写 `nationals`，带游标和这些列的列表。
 - RETURNING ... INTO `PIC N`：NVARCHAR2 的绑定变量。Java 注册为国家字符 form of use（`setFormOfUse`）的 VARCHAR，并用 `getNString` 读取，因为 JDBC 驱动在这里拒绝 NVARCHAR（ORA-17068，用 ojdbc11 23.26.4 实测）；所以在 JA16SJIS 数据库上 NVARCHAR2 列的 é 也保持不变，与 `run` 相同。
 - PL/SQL 解释器与数据库并用、编译后的程序和 Java（使用国家字符 form of use 的 `defineColumnType`、`getNString`）都相同。不是数据库字符的字节按 Oracle 的转换传来：AL32UTF8 的 X'FF' 成为 U+FFFD（在 Oracle Database Free 23.26.4 上实测）。COBALTITE_DATABASE_LOG 的日志在有这样的列时给 `open` 加上这些列的列表，`returning` 的这种列写作 `National`。
 - 在取出任何数据之前拒绝：
   - LONG、LONG RAW 或 CLOB 放入 `PIC N`，它们不按国家字符定义，会以 NLS_LANG 的字符集传来（TO_NCHAR 使其成为国家字符），Rust 和 Java 的消息相同；
   - 同一游标的另一个 FETCH 放入 `PIC N` 的列，FETCH 放入 `PIC X`，因为 OPEN 以国家字符而不是 NLS_LANG 的字节取得它；
   - 另一个 FETCH 放入 `PIC N` 的游标，FETCH 到 ANSI 描述符或 SQLDA，理由相同；
-  - NLS_LANG 的字符集缺少数据库的字符（既不是 Unicode，也不是数据库的字符集）时，游标变量 FETCH 到 `PIC N`，因为列是由打开它的块定义的。
+  - 游标变量的后续 FETCH 把其第一个 FETCH 放入 `PIC N` 的列放入 `PIC X`，与游标相同；
+  - NLS_LANG 的字符集缺少数据库的字符（既不是 Unicode，也不是数据库的字符集）时，游标变量的后续 FETCH 把其第一个 FETCH 没有放入 `PIC N` 的列放入 `PIC N`，因为该列没有按国家字符定义，以 NLS_LANG 的字符集传来。
 - 到来时拒绝：NLS_LANG 的字符集缺少数据库的字符时，GET DESCRIPTOR 把 ANSI 描述符的 CHAR 数据放入 `PIC N`。描述符按其 TYPE 以该字符集取得它（10.2，10-4），所以 Oracle 已经替换了那些字符。Java 也相同，它标记驱动以 NLS_LANG 字符集给出的 CHAR 数据文本。
 - 不属于此情况：方法 4 把 SELDVTYP 指定的外部数据类型的字节写入 SELDV 的项目（11-12，表 11-2），该表中没有国家字符的代码，所以那里没有任何值作为 `PIC N` 宿主变量接收。
-- 测试：`pic_n_is_fetched_in_the_national_character_set_14_8_5`（sql/oracle.rs，以 JA16SJIS 连接）、tests/oracle/picn-receive.cbl（SELECT INTO、FETCH 和 RETURNING；run、编译、PL/SQL 解释器与数据库并用、Java），tests/oracle-refused/picn-clob.cbl、picn-longraw.cbl、picn-fetch-mixed.cbl、picn-descriptor-mixed.cbl、picn-descriptor-char.cbl 和 picn-variable.cbl（Java 也是），以及在 JA16SJIS 数据库上的 tests/oracle-sjis/picn-8790.cbl（VARCHAR2 中的 X'8790' 放入 `PIC N` 是 U+2252，用 NLS_LANG 的字节则无法与 X'81E0' 区分）和 picn-returning.cbl（RETURNING 带 é 的 NVARCHAR2），run、编译和 Java。
+- 测试：`pic_n_is_fetched_in_the_national_character_set_14_8_5`（sql/oracle.rs，以 JA16SJIS 连接）、tests/oracle/picn-receive.cbl（SELECT INTO、FETCH 和 RETURNING；run、编译、PL/SQL 解释器与数据库并用、Java），tests/oracle-refused/picn-clob.cbl、picn-longraw.cbl、picn-fetch-mixed.cbl、picn-descriptor-mixed.cbl、picn-descriptor-char.cbl、picn-variable.cbl、picn-variable-mixed.cbl 和 picn-variable-clob.cbl（Java 也是），tests/oracle/picn-curvar.cbl（块和存储过程的游标变量、两次 FETCH、再次打开；run、编译和 Java）和 picn-curvar-date.cbl（NLS 格式的 DATE；Java 中拒绝），以及在 JA16SJIS 数据库上的 tests/oracle-sjis/picn-8790.cbl（VARCHAR2 中的 X'8790' 放入 `PIC N` 是 U+2252，用 NLS_LANG 的字节则无法与 X'81E0' 区分）、picn-variable-8790.cbl（经由游标变量的同一情况）和 picn-returning.cbl（RETURNING 带 é 的 NVARCHAR2），run、编译和 Java。
 - 为宿主变量截断的文本在客户端字符集的字符之前截断，指示变量得到以该字符集字节计的长度，与真实 Oracle 相同（tests/oracle/nls.cbl）。
 - SQLERRMC 存放错误消息的开头，SQLERRML 存放其长度，都以该字符集的字节计，并在字符之前截断；`CALL "SQLGLM"` 的 MSG-TEXT 和 MSG-LENGTH 也是如此（19，8.3.4.4，8-11；10.2，8-9、8-10）。消息不全是 ASCII 时，描述文件需要给出 NLS_LANG（测试 `sqlerrmc_and_sqlglm_in_bytes_of_nls_lang`）。
 - 对其他预编译器，编码不是 UTF-8 时不是 ASCII 的文本会被拒绝。

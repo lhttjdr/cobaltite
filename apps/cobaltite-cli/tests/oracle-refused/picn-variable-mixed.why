@@ -1,0 +1,1 @@
+which takes the bytes of the character set of NLS_LANG, gets the column 1 of a cursor variable which its first FETCH puts into a PIC N host variable

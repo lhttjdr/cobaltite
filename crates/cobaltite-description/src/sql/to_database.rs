@@ -116,13 +116,38 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             SqlAction::FetchVariable { host } | SqlAction::CloseVariable { host } => Some(variable_cursor(self.cursor_handle(s, host)?)),
             _ => None,
         };
-        // The block which opened a cursor variable defined its columns, not in the national
-        // character set for PIC N (14.8.5), so its CHAR data comes in that of NLS_LANG: refused
-        // where that lacks characters of the database, before anything is fetched.
-        if matches!(s.action, SqlAction::FetchVariable { .. }) && self.exact() {
-            for h in s.into.iter().filter(|h| self.is_national(h)) {
-                if let Err(why) = self.national_lossless(&h.name)? {
-                    return wrong(format!("{why}: {text}"));
+        // The block which opened a cursor variable defined its columns before the program fetched.
+        // Its first FETCH defines those which it puts into PIC N in the national character set
+        // (`Database::nationals`), as OPEN does for a cursor (CHARSET_PICN=NCHAR_CHARSET, Pro*COBOL
+        // Developer's Guide 26, 14.8.5): `defines` with the handle. A later FETCH which puts a column
+        // otherwise is refused as for a cursor, before anything is fetched: into a host variable which
+        // takes the bytes of NLS_LANG one which is national now, and into PIC N one which is not,
+        // whose CHAR data comes in the set of NLS_LANG, where that lacks characters of the database.
+        let mut defines = None;
+        if let SqlAction::FetchVariable { host } = &s.action {
+            let handle = self.cursor_handle(s, host)?;
+            let nationals: Vec<bool> = s.into.iter().map(|h| self.is_national(h)).collect();
+            // One which is not open has no columns: its FETCH tells that.
+            match self.session.variables.get(&handle).map(|o| o.nationals.clone()) {
+                None => {}
+                Some(None) => defines = Some((handle, nationals)),
+                Some(Some(defined)) => {
+                    for (i, h) in s.into.iter().enumerate() {
+                        let national = defined.get(i) == Some(&true);
+                        if national && !nationals[i] && self.takes_bytes(h) {
+                            return refuse(&format!(
+                                "{}, which takes the bytes of the character set of NLS_LANG, gets the column {} of a cursor variable which its first FETCH puts into a PIC N host variable, \
+                                 so that it is defined in the national character set (CHARSET_PICN=NCHAR_CHARSET, Pro*COBOL Developer's Guide 26, 14.8.5)",
+                                h.name,
+                                i + 1
+                            ));
+                        }
+                        if !national && nationals[i] && self.exact() {
+                            if let Err(why) = self.national_lossless(&h.name)? {
+                                return wrong(format!("{why}: {text}"));
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -958,7 +983,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             // block opened is no cursor of the database, which tells that it is not open.
             SqlAction::FetchVariable { .. } => {
                 let cursor = variable.expect("it is of a cursor variable");
-                db.fetch(&cursor, rows_wanted, &[]).map(|rows| {
+                // The first FETCH defines the columns into PIC N (see `defines`).
+                let defined = match &defines {
+                    Some((_, nationals)) if nationals.contains(&true) => db.nationals(&cursor, nationals),
+                    _ => Ok(()),
+                };
+                if let (Some((handle, nationals)), Ok(())) = (defines, &defined) {
+                    if let Some(open) = self.session.variables.get_mut(&handle) {
+                        open.nationals = Some(nationals);
+                    }
+                }
+                defined.and_then(|()| db.fetch(&cursor, rows_wanted, &[])).map(|rows| {
                     let code = if fetches_tables && rows.len() < rows_wanted { nothing_found } else { 0 };
                     Answer::of_database(Some(rows), Vec::new(), Ending { code, ..Ending::default() })
                 })
@@ -1104,6 +1139,10 @@ impl InText<'_> {
     fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool, locators: &[bool], nationals: &[bool]) -> Answered<()> {
         let text = self.chars(text)?;
         self.db.open(cursor, &text, binds, scrollable, locators, nationals).map_err(|f| self.failed(f))
+    }
+
+    fn nationals(&mut self, cursor: &str, nationals: &[bool]) -> Answered<()> {
+        self.db.nationals(cursor, nationals).map_err(|f| self.failed(f))
     }
 
     /// The columns, each with its name as it is shown (its bytes stay in [`Described::name`]).
