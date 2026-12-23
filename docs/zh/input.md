@@ -74,6 +74,8 @@ WS-RATE = 1.0825
 
 `--encoding Shift_JIS`（或项目的 `encoding`，或 `COBALTITE_ENCODING`）给出读取源程序和副本文件所用的编码，默认是 UTF-8。
 
+- 未知的编码被拒绝，绝不当作 UTF-8 读取：`--encoding` 报 "Unknown encoding"，`COBALTITE_ENCODING` 报 "Unknown encoding in COBALTITE_ENCODING"，都在读取任何文件之前（退出码 2）。
+- 在语言服务器中，没有 `cobaltite.toml` 的项目因这样的 `COBALTITE_ENCODING` 拒绝其文件；有 `cobaltite.toml` 的项目则报告它，代替编码不同的警告（[自有编码的副本文件](#copybook-encodings)）。
 - 字母数字字面量的字节就是它在源程序中的字节，在 VALUE、MOVE 和比较中也是如此；`DISPLAY` 和文件按原样输出数据项的字节，不做转换。
 - N 和 G 字面量以及 Micro Focus 的 `PIC N` 不受此影响。
 - Pro*COBOL 宿主变量的文本则使用 NLS_LANG 的字符集，见 [Pro*COBOL 的 SQLCA 与回答](#procobol-的-sqlca-与回答)。

@@ -41,13 +41,52 @@ pub fn extension(file_name: &str) -> &str {
 /// port uses UTF-8 as the default instead (as Java 18+ does).
 ///
 /// [`set_source_encoding`] takes precedence, and over that
-/// [`set_thread_source_encoding`].
+/// [`set_thread_source_encoding`]. Those two are known encodings; that of `COBALTITE_ENCODING` is
+/// given as it is set, which [`checked_source_encoding`] (what the reader of source files reads
+/// in) and [`environment_encoding`] refuse where it is not known.
 pub fn source_encoding() -> Option<String> {
     if let Some(e) = THREAD_ENCODING.with_borrow(|e| e.clone()) {
         return Some(e);
     }
     let set = ENCODING.read().unwrap_or_else(|e| e.into_inner()).clone();
     set.or_else(|| std::env::var("COBALTITE_ENCODING").ok())
+}
+
+/// The encoding which `COBALTITE_ENCODING` names: `None` where it is not set or empty, `Err` naming
+/// the variable where it is no encoding which is known, as `--encoding` is refused. Never UTF-8 in
+/// the place of a label which is not known.
+pub fn environment_encoding() -> Result<Option<String>, String> {
+    named_by_environment(std::env::var_os("COBALTITE_ENCODING").as_deref())
+}
+
+/// The encoding which `COBALTITE_ENCODING` names when it is set to `set` ([`environment_encoding`]).
+fn named_by_environment(set: Option<&std::ffi::OsStr>) -> Result<Option<String>, String> {
+    let Some(set) = set else { return Ok(None) };
+    let Some(set) = set.to_str() else { return Err("COBALTITE_ENCODING is not text, and so names no encoding which is known".to_string()) };
+    let e = set.trim();
+    if e.is_empty() {
+        return Ok(None);
+    }
+    check_encoding(e).map_err(|_| format!("Unknown encoding in COBALTITE_ENCODING: {e}"))?;
+    Ok(Some(e.to_string()))
+}
+
+/// The [`source_encoding`], refused where it is that of `COBALTITE_ENCODING` and not known
+/// ([`environment_encoding`]): what the reader of source files reads in.
+pub fn checked_source_encoding() -> Result<Option<String>, String> {
+    if let Some(e) = THREAD_ENCODING.with_borrow(|e| e.clone()) {
+        return Ok(Some(e));
+    }
+    if let Some(e) = ENCODING.read().unwrap_or_else(|e| e.into_inner()).clone() {
+        return Ok(Some(e));
+    }
+    environment_encoding()
+}
+
+/// Whether an encoding is known: no encoding and an empty one are UTF-8, as for [`check_encoding`].
+/// The helpers which encode and decode know no character of one which is not known.
+fn is_known(encoding: Option<&str>) -> bool {
+    encoding.is_none_or(|e| check_encoding(e).is_ok())
 }
 
 static ENCODING: std::sync::RwLock<Option<String>> = std::sync::RwLock::new(None);
@@ -165,13 +204,17 @@ impl DoubleByteCode {
     }
 }
 
-/// Decodes bytes with the given encoding: UTF-8 (default, also for unknown
-/// names, mirroring Java's fallback for unsupported charsets), or anything
+/// Decodes bytes with the given encoding: UTF-8 (for none), or anything
 /// in the WHATWG encoding standard, such as Shift_JIS, GBK, GB18030, Big5,
 /// EUC-JP, EUC-KR and windows-125x. Malformed input is replaced with
 /// U+FFFD, as Java's `InputStreamReader` does. A UTF-8 byte order mark is
-/// kept (Java does not strip it either).
+/// kept (Java does not strip it either). A label which is not known
+/// ([`check_encoding`]) has no characters: each byte is one U+FFFD, never
+/// read as UTF-8 (Java fell back to its default charset there).
 pub fn decode_bytes_with(bytes: &[u8], encoding: Option<&str>) -> String {
+    if !is_known(encoding) {
+        return bytes.iter().map(|_| '\u{FFFD}').collect();
+    }
     let name = encoding.map(normalized).unwrap_or_default();
     if is_latin_1(&name) {
         return bytes.iter().map(|&b| b as char).collect();
@@ -233,7 +276,13 @@ pub fn decode_checked_kept(bytes: &[u8], encoding: Option<&str>) -> (String, Vec
 fn decode_placed(bytes: &[u8], encoding: Option<&str>) -> (String, Vec<(BadBytes, usize)>) {
     let name = encoding.map(normalized).unwrap_or_default();
     let (mut text, mut bad) = (String::with_capacity(bytes.len()), Vec::new());
-    if is_latin_1(&name) {
+    if !is_known(encoding) {
+        // No byte is a character of a label which is not known.
+        for (offset, &b) in bytes.iter().enumerate() {
+            bad.push((BadBytes { offset, bytes: vec![b] }, text.len()));
+            text.push('\u{FFFD}');
+        }
+    } else if is_latin_1(&name) {
         text.extend(bytes.iter().map(|&b| b as char));
     } else if is_ascii(&name) {
         for (offset, &b) in bytes.iter().enumerate() {
@@ -468,10 +517,11 @@ fn place_bad_bytes(text: &str, bad: Vec<(BadBytes, usize)>, mark: usize) -> Vec<
     placed
 }
 
-/// Whether an encoding is UTF-8, which is also what no encoding means.
+/// Whether an encoding is UTF-8, which is also what no encoding and an empty one mean; a label which
+/// is not known is not UTF-8.
 pub fn is_utf8(encoding: Option<&str>) -> bool {
     let name = encoding.map(normalized).unwrap_or_default();
-    name.is_empty() || (!is_latin_1(&name) && !is_ascii(&name) && encoding.and_then(for_label).is_none_or(|e| e == encoding_rs::UTF_8))
+    name.is_empty() || (!is_latin_1(&name) && !is_ascii(&name) && encoding.and_then(for_label) == Some(encoding_rs::UTF_8))
 }
 
 /// Encodes a text which [`decode_bytes_with`] gave with the same encoding back into the bytes it
@@ -480,8 +530,12 @@ pub fn is_utf8(encoding: Option<&str>) -> bool {
 /// than one sequence of bytes of the encoding stands for, such as the NEC-selected IBM extensions
 /// of Shift_JIS (X'ED40' and X'FA5C' are both U+7E8A); and one which the encoding does not have.
 /// Four bytes of GB18030 are for characters which two bytes do not have (the WHATWG encoding
-/// standard), so that only those of two bytes are looked at.
+/// standard), so that only those of two bytes are looked at. A label which is not known
+/// ([`check_encoding`]) has no characters: `Err` has the first one of the text, never its UTF-8.
 pub fn encode_with(text: &str, encoding: Option<&str>) -> Result<Vec<u8>, char> {
+    if !is_known(encoding) {
+        return text.chars().next().map_or(Ok(Vec::new()), Err);
+    }
     let name = encoding.map(normalized).unwrap_or_default();
     if is_latin_1(&name) {
         return text.chars().map(|c| u8::try_from(u32::from(c)).map_err(|_| c)).collect();
@@ -512,9 +566,10 @@ pub fn encode_with(text: &str, encoding: Option<&str>) -> Result<Vec<u8>, char> 
 /// one sequence of bytes stands for and which [`encode_with`] refuses: the one which the WHATWG
 /// Encoding Standard gives, such as X'81E0' (JIS X 0208) for ≒ in Shift_JIS, not X'8790' (NEC row
 /// 13). So a code which the source has is told apart from the one which encoding the text back
-/// would give. `None` for U+FFFD and for a character which the encoding does not have.
+/// would give. `None` for U+FFFD, for a character which the encoding does not have, and for every
+/// character of a label which is not known ([`check_encoding`]), never its UTF-8.
 pub fn encoder_bytes(c: char, encoding: Option<&str>) -> Option<Vec<u8>> {
-    if c == '\u{FFFD}' {
+    if c == '\u{FFFD}' || !is_known(encoding) {
         return None;
     }
     let mut buffer = [0; 4];
@@ -682,7 +737,7 @@ fn marked(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<(usize, Optio
     if utf8 {
         return Ok((3, encoding_with_mark(true)));
     }
-    let source = source_encoding();
+    let source = checked_source_encoding().map_err(std::io::Error::other)?;
     match utf16_mark(bytes, source.as_deref()) {
         Some(Ok(())) => Ok((2, source)),
         Some(Err(why)) => Err(std::io::Error::other(why)),
@@ -874,6 +929,58 @@ mod tests {
             assert_eq!(encoded_length('\u{30C6}', label), Some(3), "{label:?}");
         }
         assert_eq!(encoded_length('a', Some("cp932")), Some(1));
+    }
+
+    /// A label which is no encoding has no characters for `encode_with` and `encoder_bytes`: never the bytes of
+    /// UTF-8 (T0308), not even for ASCII. No encoding and an empty one are UTF-8, as for `check_encoding`.
+    #[test]
+    fn encoding_with_an_unknown_label_is_refused_not_utf8() {
+        for label in ["no-such-code-set", "Shift-JIZ", "UTF-9", "bogus"] {
+            assert_eq!(encode_with("ABC", Some(label)), Err('A'), "{label}");
+            assert_eq!(encode_with("\u{30C6}x", Some(label)), Err('\u{30C6}'), "{label}");
+            assert_eq!(encode_with("", Some(label)), Ok(Vec::new()), "{label}");
+            for c in ['a', '\u{30C6}', '\u{00E9}'] {
+                assert_eq!(encoder_bytes(c, Some(label)), None, "{label} {c}");
+            }
+            assert!(!is_utf8(Some(label)), "{label}");
+        }
+        for label in [None, Some(""), Some("  "), Some("UTF-8"), Some("utf8")] {
+            assert_eq!(encode_with("\u{30C6}", label), Ok("\u{30C6}".as_bytes().to_vec()), "{label:?}");
+            assert_eq!(encoder_bytes('\u{30C6}', label), Some("\u{30C6}".as_bytes().to_vec()), "{label:?}");
+            assert!(is_utf8(label), "{label:?}");
+        }
+    }
+
+    /// A label which is no encoding reads no byte as a character: each is one U+FFFD and bad, so that the strict
+    /// decoder refuses and names the label, never decoded as UTF-8 (T0308).
+    #[test]
+    fn decoding_with_an_unknown_label_is_refused_not_utf8() {
+        for label in ["no-such-code-set", "Shift-JIZ", "bogus"] {
+            assert_eq!(decode_bytes_with(b"AB", Some(label)), "\u{FFFD}\u{FFFD}", "{label}");
+            assert_eq!(decode_bytes_with("\u{30C6}".as_bytes(), Some(label)), "\u{FFFD}".repeat(3), "{label}");
+            assert_eq!(decode_bytes_with(b"", Some(label)), "", "{label}");
+            let (text, bad) = decode_checked_with(b"AB", Some(label));
+            assert_eq!(text, "\u{FFFD}\u{FFFD}", "{label}");
+            assert_eq!(bad, vec![BadBytes { offset: 0, bytes: vec![b'A'] }, BadBytes { offset: 1, bytes: vec![b'B'] }], "{label}");
+            assert_eq!(decode_strict_with(b"AB", Some(label)), Err(format!("bytes X'41' at offset 0 are no character of {label}")));
+            assert!(characters_with(b"AB", Some(label)).iter().all(|(_, c)| c.is_none()), "{label}");
+        }
+        for label in [None, Some(""), Some("UTF-8")] {
+            assert_eq!(decode_bytes_with("\u{30C6}".as_bytes(), label), "\u{30C6}", "{label:?}");
+            assert_eq!(decode_strict_with(b"AB", label), Ok("AB".to_string()), "{label:?}");
+        }
+    }
+
+    /// COBALTITE_ENCODING with a label which is no encoding is refused, naming the variable, as `--encoding` is;
+    /// unset or empty, it names none (T0308).
+    #[test]
+    fn an_unknown_encoding_of_the_environment_is_refused() {
+        use std::ffi::OsStr;
+        assert_eq!(named_by_environment(None), Ok(None));
+        assert_eq!(named_by_environment(Some(OsStr::new(""))), Ok(None));
+        assert_eq!(named_by_environment(Some(OsStr::new("  "))), Ok(None));
+        assert_eq!(named_by_environment(Some(OsStr::new(" Shift_JIS "))), Ok(Some("Shift_JIS".to_string())));
+        assert_eq!(named_by_environment(Some(OsStr::new("bogus"))), Err("Unknown encoding in COBALTITE_ENCODING: bogus".to_string()));
     }
 
     #[test]

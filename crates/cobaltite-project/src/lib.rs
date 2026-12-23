@@ -89,7 +89,11 @@ impl Project {
     /// ([`Project::gives_encoding`]), which the file is read in: what to tell. `--encoding` is refused with a
     /// project; COBALTITE_ENCODING is taken where the project has no `cobaltite.toml`, or one which gives none.
     pub fn environment_disagrees(&self, path: &Path) -> Option<String> {
-        let wanted = environment_encoding()?;
+        // One which is no encoding is told, not compared (cobaltite_core::util::environment_encoding).
+        let wanted = match cobaltite_core::util::environment_encoding() {
+            Ok(wanted) => wanted?,
+            Err(why) => return Some(why),
+        };
         let own = self.gives_encoding(path)?;
         (!same_encoding(&own, &wanted)).then(|| {
             let toml = self.root.join(FILE_NAME);
@@ -324,8 +328,11 @@ impl Project {
             }
         }
         // detect only guessed the encoding, which COBALTITE_ENCODING tells.
-        if let Some(e) = environment_encoding().filter(|_| self.detected) {
-            s.encoding = e;
+        // One which is no encoding is refused, never read as UTF-8.
+        match cobaltite_core::util::environment_encoding() {
+            Ok(Some(e)) if self.detected => s.encoding = e,
+            Err(why) if self.detected => s.refused.push(why),
+            _ => {}
         }
         if let Err(why) = micro_focus_tabs(&mut s, tab_length) {
             s.refused.push(why);
@@ -505,10 +512,6 @@ pub fn file_encodings(settings: &ParserSettings) -> Result<Option<std::rc::Rc<dy
     })))
 }
 
-/// The encoding of the sources which COBALTITE_ENCODING names, if it is set and not empty.
-fn environment_encoding() -> Option<String> {
-    std::env::var("COBALTITE_ENCODING").ok().map(|e| e.trim().to_string()).filter(|e| !e.is_empty())
-}
 
 /// The path of a file in a folder, with forward slashes, as [`Project::relative`] gives it; also by the one
 /// name of the file (canonical) where its path is written otherwise.

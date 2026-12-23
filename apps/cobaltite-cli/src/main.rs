@@ -1090,6 +1090,11 @@ fn start() -> ExitCode {
         print!("{}", USAGE);
         return ExitCode::SUCCESS;
     }
+    // COBALTITE_ENCODING with a label which is no encoding is refused as --encoding is, never read as UTF-8.
+    if let Err(e) = cobaltite_core::util::environment_encoding() {
+        eprintln!("{e}");
+        return ExitCode::from(2);
+    }
     if command == "mcs" {
         return mcs::cmd_mcs(&args[1..]);
     }
