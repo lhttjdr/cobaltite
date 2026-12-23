@@ -2,7 +2,7 @@
 id: T0017
 title: "Separator required between a literal and the next word (.5E)"
 owner: grammar-engineer
-state: ready-to-merge
+state: merged
 priority: medium
 size: S
 estimate_h: 1.0
@@ -68,3 +68,4 @@ todo.md "Versions of dialects" 7: the parser needs no separator between a litera
 - 2026-12-23 09:59 pm: batch 218 red: grammars stages cobol_stages GobackStatement should reject GOBACK GIVING/RETURNING 1.5 (stage lines 14-15); cause CobolPreprocessing.kg change (confirmed by merge-tester). Sent back.
 - 2026-12-23 10:01 pm: decision: change GobackStatement.stage 14-15 to accept (cobc 3.2 accepts GOBACK GIVING/RETURNING 1.5; precedent ec4f2ad93, 22254b7d4), plus dialect test MF refuses / GC accepts. arithmeticExpression width -> T0310.
 - 2026-12-23 10:03 pm: 50be2d535 verified (stage 14-15 accept + a_decimal_after_goback MF strict/GC); ready-to-merge, next batch.
+- 2026-12-23 10:19 pm: merged in batch 219 (main 2e8dcc4ae, 2931/0).

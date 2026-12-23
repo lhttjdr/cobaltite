@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.5
 actual_min: 17
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0306-java-names-rest
 branch: t0306-java-names-rest
 depends: T0304
@@ -47,3 +47,4 @@ Commit 8ff1a554f on t0306-java-names-rest (on T0304 tip c6b1093fb, merged ff).
 - 2026-12-23 09:47 pm: from T0304 review: merge T0304 new tip before commit; also fix nameForPeople ~12989 toLowerCase on bytes.
 - 2026-12-23 10:02 pm: 8ff1a554f verified; sent to rules-reviewer. Class names in source encoding -> T0311; Java EXTERNAL longer record ExceptionInInitializerError -> T0312.
 - 2026-12-23 10:05 pm: review passed (10:02-10:04); ready-to-merge. Test gap (27 of 30 sites without program tests) -> T0312.
+- 2026-12-23 10:19 pm: merged in batch 219 (main 2e8dcc4ae, 2931/0).

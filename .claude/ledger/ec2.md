@@ -8,8 +8,9 @@ stale: check with `pgrep` before trusting them.
 ## In use
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
-- T0292 java-engineer since 2026-12-23 10:00: oracle JDBC byte measurement (port 1522), java sql tests
+- T0292 java-engineer since 2026-12-23 10:11: cobaltite-java sql, cli oracle (1521)
 - T0312 java-engineer since 2026-12-23 10:06: cargo test -p cobaltite-java
+- T0311 runtime-engineer since 2026-12-23 10:17: check, interp/java/cli compile tests
 
 
 ## Log
@@ -376,3 +377,7 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 10:05 T0301 used 20
 - 2026-12-23 10:07 merge-218b (batch 218b: T0118 T0294 T0298 T0305 T0304 T0302 T0108; T0017 dropped, red cobol_stages) used 12 (green: check 0 warnings, 235 result lines 2927/0, golden full, NIST Java 380/383/382 and compiled 392/403/403, cli compile 12 no Skipped, BOM Java test ran, manual_pages 3/3, oracle-test 41+8+1; main 789470cce pushed; merge-218 target dirs deleted; box left up: others in use)
 - 2026-12-23 10:08 T0308 used 7 (workspace check 0 warnings; core/project/cobol/rules/description/semantics 41 binaries 486/0; parser all + lsp environment/server + cli project_encoding/format/input/format_encoding 130/0 and 569/0 with interp encoding tests; target/tmp and release removed; box left up)
+- 2026-12-23 10:10 T0292 used 12
+- 2026-12-23 10:15 T0301 used 4
+- 2026-12-23 10:18 merge-219 (batch 219: T0017 T0306) used 5 (green: check 0 warnings, 235 result lines 2931/0 incl. grammars stages 10/0, golden full, NIST Java 380/383/382 and compiled 392/403/403, cli compile 12, manual_pages 3/3, overview pages unchanged, oracle-test 41+8+1 first run; main 2e8dcc4ae pushed; merge-219 target dirs deleted; box left up: others in use)
+- 2026-12-23 10:18 T0308 used 5 (review fixes: workspace check 0 warnings; project+parser+backend+lsp 38 binaries 440/1 then lsp 5 binaries green after fix; target/tmp and release removed; box left up)
