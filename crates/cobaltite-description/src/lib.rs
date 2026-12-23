@@ -681,7 +681,9 @@ impl Description {
     /// UTF-8), before the program starts, as [`Description::with_cics_in`] does for `cics`. The texts of the segments
     /// of `records` and of `messages` are what DL/I gives the program in its I/O area, and what it compares with the
     /// keys of the qualifications a program gives: the bytes of their characters in that encoding, as the literals of
-    /// the program (RUNTIME-ENCODING, GUID-12D27CD2), so that the lengths of segments are counted in them. A
+    /// the program have them in character data (GUID-12D27CD2, which is about the encoding of `PIC X` data, the I/O
+    /// area being such data; it says nothing of DL/I, and `reference/` has no manual of IMS), so that the lengths of
+    /// segments are counted in them. A
     /// character which the encoding has no code for, or more than one, is refused naming it. Only a description with
     /// such texts which are not ASCII is read again.
     pub fn with_ims_in(&mut self, encoding: Option<&str>) -> Result<(), DescriptionError> {

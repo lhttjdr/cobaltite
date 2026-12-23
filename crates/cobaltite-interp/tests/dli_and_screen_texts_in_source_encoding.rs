@@ -4,6 +4,8 @@
 //! literal while RUNTIME-ENCODING is the encoding of the source (GUID-12D27CD2, SOURCE-ENCODING GUID-8D8BB85B), and
 //! what the program gets from outside, such as what ACCEPT gets (HRLHLHPDF801), is in that encoding too. DL/I compares
 //! the keys of segments with what the program gives byte by byte, and counts the lengths of segments in these bytes.
+//! GUID-12D27CD2 is the basis for the encoding of texts in `PIC X` data, such as the I/O area of DL/I; it says nothing
+//! of DL/I itself, and `reference/` has no manual of IMS.
 //! A character which the encoding has no code for (한), or more than one (∪ is X'81BE' and X'879B' of Shift_JIS), is
 //! refused naming it.
 //!
@@ -155,5 +157,53 @@ fn screen_keys_refused_guid_12d27cd2() {
         );
         let error = result.unwrap_err();
         assert!(error.contains(&expected) && !out.contains("ACCEPTED"), "{encoding}: {error}\n{out}");
+    }
+}
+
+/// No part of a character of Shift_JIS stays in an item typed on the screen (GUID-12D27CD2): '日本{Delete}' leaves
+/// '日', not X'93FA9620'; x typed over 表 of '表CD' and then Backspace bring back '表CD'; an insert into 'ABCD表' drops
+/// all of 表 which it pushes beyond the end.
+#[test]
+fn screen_keys_no_part_of_a_character_stays_guid_12d27cd2() {
+    let toml = "keys = ['日本{Delete}{Enter}', 'x{Backspace}{Enter}', '{Insert}x{Enter}']\n";
+    let data = "01 A PIC X(4). 01 B PIC X(4) VALUE '表CD'. 01 C PIC X(6) VALUE 'ABCD表'.";
+    let procedure = "    ACCEPT A AT 0101\n    ACCEPT B AT 0201\n    ACCEPT C AT 0301\n    IF A = '日' DISPLAY 'DELETE' AT 0401 END-IF\n    IF B = '表CD' DISPLAY 'BACKSPACE' AT 0501 END-IF\n    IF C = 'xABCD' DISPLAY 'INSERT' AT 0601 END-IF\n    STOP RUN.";
+    let source = program(data, "", "", procedure);
+    let (out, result) = outcome(toml, &source, "Shift_JIS");
+    assert!(out.contains("DELETE") && out.contains("BACKSPACE") && out.contains("INSERT") && result == Ok(0), "{result:?}\n{out}");
+}
+
+/// The texts of `ims` are read again once, in the encoding of the sources: with texts which are not ASCII, programs
+/// whose sources are read in different encodings would need them in each, so they are refused (GUID-12D27CD2).
+#[test]
+fn ims_texts_with_sources_in_different_encodings_refused_guid_12d27cd2() {
+    let mut programs = lowered(&batch("", "DISPLAY 'STARTED'"), "Shift_JIS");
+    let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nPROCEDURE DIVISION.\n    GOBACK.\nEND PROGRAM SUB.\n";
+    programs.extend(lowered(sub, "EUC-JP"));
+    let toml = format!("format = 1\n{SHOP}");
+    let mut d = Described::new(Description::parse(&toml, "in.toml", Path::new("")).unwrap());
+    let mut out = Vec::new();
+    let now = || panic!("the time of the computer is not asked for");
+    let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: Some(&mut d), terminal: None };
+    let error = match run_in(&programs, world) {
+        Err(Failure::Input(text)) => text,
+        other => panic!("{other:?}"),
+    };
+    let expected = "not supported: texts of `ims` which are not ASCII with programs whose sources are read in different encodings: MAIN in Shift_JIS, SUB in EUC-JP";
+    assert!(error.contains(expected) && out.is_empty(), "{error}");
+}
+
+/// A message has 32763 bytes at most, counted in the encoding of the source when `ims` is read again: 16381 kanji
+/// have 32762 bytes in Shift_JIS and EUC-JP (49143 in UTF-8) and are taken; 16382 have 32764 and are refused.
+#[test]
+fn ims_texts_message_length_counted_in_the_encoding_of_the_source_guid_12d27cd2() {
+    let linkage = "01 IOPCB PIC X(64).";
+    let source = program("", linkage, " USING IOPCB", "DISPLAY 'STARTED'\nGOBACK.");
+    let toml = |n: usize| format!("[ims]\n[[ims.pcbs]]\ntype = 'io'\n[[ims.messages]]\nterminal = 'LTERM1'\ntext = '{}'\n", "表".repeat(n));
+    for encoding in ENCODINGS {
+        assert_eq!(outcome(&toml(16381), &source, encoding), ("STARTED\n".to_string(), Ok(0)), "{encoding}");
+        let (out, result) = outcome(&toml(16382), &source, encoding);
+        let error = result.unwrap_err();
+        assert!(error.contains("a message must have a text or segments, of 32763 bytes at most") && out.is_empty(), "{encoding}: {error}");
     }
 }

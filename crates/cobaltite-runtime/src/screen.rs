@@ -491,10 +491,60 @@ impl Field {
 
     /// Whether each byte of the content starts a character.
     fn starts(&self) -> Vec<bool> {
+        self.starts_of(&self.content)
+    }
+
+    /// Whether each of these bytes starts a character of the encoding of the field.
+    fn starts_of(&self, bytes: &[u8]) -> Vec<bool> {
         match &self.encoding {
-            None => self.content.iter().map(|b| b & 0xC0 != 0x80).collect(),
-            Some(e) => (e.starts)(&self.content, &e.name),
+            None => bytes.iter().map(|b| b & 0xC0 != 0x80).collect(),
+            Some(e) => (e.starts)(bytes, &e.name),
         }
+    }
+
+    /// The start of the character which the byte at `at` is in.
+    fn character_start(&self, at: usize) -> usize {
+        let starts = self.starts();
+        let mut at = at.min(starts.len().saturating_sub(1));
+        while at > 0 && !starts[at] {
+            at -= 1;
+        }
+        at
+    }
+
+    /// Brings back what the character from `at` to `end` was typed over, for Backspace while characters are typed
+    /// over: the whole characters which were there at first from `at` on, also a part of one beyond `end`, which
+    /// typing over filled with spaces (表 typed over by x, X'955C' by X'7820'). Where a character which was there
+    /// at first starts before `at`, another one was typed over it before, and its rest stays spaces; so does one
+    /// which reaches beyond `end` where something was typed since.
+    fn restore(&mut self, at: usize, end: usize) {
+        let original = &self.original.1;
+        let starts = self.starts_of(original);
+        let mut to = end.min(original.len());
+        while to < original.len() && !starts[to] {
+            to += 1;
+        }
+        let is_typed_over_since = self.content[end.min(to)..to].iter().any(|b| *b != b' ');
+        let restored: Vec<u8> = match starts.get(at) {
+            Some(true) if !is_typed_over_since => original[at..to].to_vec(),
+            _ => vec![b' '; end - at],
+        };
+        self.content.splice(at..at + restored.len(), restored);
+    }
+
+    /// Keeps `size` bytes of `bytes`, without a part of a character: one which the end cuts in two is
+    /// left out, and spaces are put in its place.
+    fn cut_to(&self, mut bytes: Vec<u8>, size: usize) -> Vec<u8> {
+        if bytes.len() > size {
+            let starts = self.starts_of(&bytes);
+            let mut end = size;
+            while end > 0 && !starts[end] {
+                end -= 1;
+            }
+            bytes.truncate(end);
+        }
+        bytes.resize(size, b' ');
+        bytes
     }
 
     /// The end of the character at `at`, or of those over which `at + length` reaches.
@@ -532,7 +582,8 @@ impl Field {
     /// Where the cursor is in the field.
     pub fn cursor(&self) -> usize {
         let last = self.content.len().saturating_sub(1);
-        let Shape::Number { before, after, .. } = &self.shape else { return self.position.min(last) };
+        // On the first byte of a character, also when the field is full.
+        let Shape::Number { before, after, .. } = &self.shape else { return self.character_start(self.position.min(last)) };
         let digits: Vec<usize> = (0..self.content.len()).filter(|&i| shown(&self.kind, &self.content)[i].is_ascii_digit()).collect();
         // Counted from the last digit, as those before may not be shown.
         let behind = match self.is_after_point {
@@ -587,11 +638,7 @@ impl Field {
         let Some(new) = Encoding::typed(self.encoding.as_ref(), c) else { return false };
         let size = self.content.len();
         // The last one is typed over again and again, from where it starts.
-        let mut at = self.position.min(size.saturating_sub(1));
-        let starts = self.starts();
-        while at > 0 && !starts[at] {
-            at -= 1;
-        }
+        let at = self.character_start(self.position.min(size.saturating_sub(1)));
         if at + new.len() > size {
             return false;
         }
@@ -601,8 +648,10 @@ impl Field {
             false => self.character_end(at, new.len()) - at,
         };
         let spaces = old.saturating_sub(new.len());
-        self.content.splice(at..at + old, new.iter().copied().chain(std::iter::repeat_n(b' ', spaces)));
-        self.content.resize(size, b' ');
+        let mut content = std::mem::take(&mut self.content);
+        content.splice(at..at + old, new.iter().copied().chain(std::iter::repeat_n(b' ', spaces)));
+        // What an insert pushes beyond the end is lost, also all of a character which the end cuts in two.
+        self.content = self.cut_to(content, size);
         self.position = at + new.len();
         self.is_changed = true;
         true
@@ -684,17 +733,18 @@ impl Field {
                     return false;
                 }
                 let at = self.position;
-                match inserts || end - at > 1 {
+                match inserts {
                     true => _ = self.content.splice(at..end, std::iter::empty()),
                     // It brings back what was typed over.
-                    false => self.content[at] = self.original.1[at],
+                    false => self.restore(at, end),
                 }
                 self.content.resize(self.original.1.len(), b' ');
             }
             (Shape::Text, Key::Delete) => {
-                let at = self.position.min(self.content.len() - 1);
+                let at = self.character_start(self.position.min(self.content.len() - 1));
                 let end = self.character_end(at, 1);
                 self.content.drain(at..end);
+                self.position = at;
                 self.content.resize(self.original.1.len(), b' ');
             }
             (Shape::Text, Key::ClearToEnd) => self.content[self.position.min(self.original.1.len())..].fill(b' '),
@@ -1100,13 +1150,52 @@ mod tests {
             assert_eq!(go(&[Key::Left]), (bytes("表CDEF"), 0, done(1)), "{encoding}");
             assert_eq!(go(&[Key::Right, Key::Left, Key::Delete]), (bytes("CDEF  "), 0, done(3)), "{encoding}");
             assert_eq!(go(&[Key::Character('日'), Key::Left, Key::Character('z')]), (bytes("z EF  "), 1, done(3)), "{encoding}");
-            assert_eq!(go(&[Key::End, Key::Left, Key::Character('表')]), (bytes("z EF表"), 5, done(3)), "{encoding}");
-            assert_eq!(go(&[Key::Backspace]), (bytes("z EF  "), 4, done(1)), "{encoding}");
+            assert_eq!(go(&[Key::End, Key::Left, Key::Character('表')]), (bytes("z EF表"), 4, done(3)), "{encoding}");
+            // Backspace while typing over brings back EF of ABCDEF, which 表 was typed over.
+            assert_eq!(go(&[Key::Backspace]), (bytes("z EFEF"), 4, done(1)), "{encoding}");
         }
         let sjis = of("Shift_JIS");
         assert_eq!(Encoding::typed(Some(&sjis), '表'), Some(vec![0x95, 0x5C]));
         assert_eq!(Encoding::typed(Some(&sjis), '∪'), None);
         assert_eq!(Encoding::typed(None, '表'), Some("表".as_bytes().to_vec()));
+    }
+
+    /// No part of a character of Shift_JIS stays in an item (GUID-12D27CD2): Delete at the end of a full field takes
+    /// all of its last character, where the cursor is, on its first byte; Backspace while typing over brings back all
+    /// of 表 which x was typed over; an insert drops all of a character which it pushes beyond the end.
+    #[test]
+    fn no_part_of_a_character_stays_in_shift_jis_guid_12d27cd2() {
+        let sjis = |text: &str| cobaltite_core::util::encode_with(text, Some("Shift_JIS")).unwrap();
+        let encoding = || Encoding {
+            name: "Shift_JIS".into(),
+            starts: |b, e| cobaltite_core::util::character_starts_with(b, Some(e)),
+            bytes_of: |c, e| cobaltite_core::util::encode_with(&c.to_string(), Some(e)).ok(),
+        };
+        let form = |content: &str| {
+            let field = Field::new(0, &Kind::Text, &sjis(content), FieldOptions::default(), Paint::default(), false).in_encoding(Some(encoding()));
+            Form::new(vec![field], Vec::new(), 80)
+        };
+        let typed = |f: &mut Form, keys: &[Key]| {
+            keys.iter().for_each(|k| _ = f.key(*k));
+            (f.fields[0].content.clone(), f.cursor())
+        };
+        // '日本{Delete}' into PIC X(4): X'93FA2020', not X'93FA9620'.
+        let mut f = form("    ");
+        assert_eq!(typed(&mut f, &[Key::Character('日'), Key::Character('本')]), (sjis("日本"), 2));
+        assert_eq!(typed(&mut f, &[Key::Delete]), (sjis("日  "), 2));
+        // {End} on a field which ends in 表: the cursor is on X'95', and Delete takes X'955C'.
+        let mut f = form("AB表");
+        assert_eq!(typed(&mut f, &[Key::End]), (sjis("AB表"), 2));
+        assert_eq!(typed(&mut f, &[Key::Delete]), (sjis("AB  "), 2));
+        // UPDATE of '表CD', x typed over 表, then Backspace: '表CD' again.
+        let mut f = form("表CD");
+        assert_eq!(typed(&mut f, &[Key::Character('x')]), (sjis("x CD"), 1));
+        assert_eq!(typed(&mut f, &[Key::Backspace]), (sjis("表CD"), 0));
+        // x and then y typed over 表: Backspace leaves the space which typing x left.
+        assert_eq!(typed(&mut f, &[Key::Character('x'), Key::Character('y'), Key::Backspace]), (sjis("x CD"), 1));
+        // 'ABCD表' in PIC X(6), Insert, x: 'xABCD ', not 'xABCD' X'95'.
+        let mut f = form("ABCD表");
+        assert_eq!(typed(&mut f, &[Key::Insert, Key::Character('x')]), (sjis("xABCD "), 1));
     }
 
     #[test]
