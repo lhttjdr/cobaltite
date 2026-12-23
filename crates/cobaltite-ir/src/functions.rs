@@ -138,7 +138,7 @@ const OF_MF: &[(u8, &[&str])] = &[
     // so have Net Express 5.0, 5.0 WS3 and 5.1 WS1 and Server Express 5.1 (12; the entries "... Function"
     // of their contents, lhtocc.htm and lrtocc.htm), Visual COBOL and Enterprise Developer 2.1 and 2.2
     // (16), 2.2 Update 1 (17), 2.2 Update 2 and 2.3 (18) (HRLHLHPDF795 of ED21, ED22, ED22U1, ED22U2 and
-    // ED23 on amc.rocketsoftware.co.jp), 3.0 and 4.0 (19). No list of the functions of levels 13 to 15
+    // ED23 on amc.rocketsoftware.co.jp; level 18 adds the U functions, below), 3.0 and 4.0 (19). No list of the functions of levels 13 to 15
     // (Net Express 5.1 WS2 to 6.0 SP1, Visual COBOL R1) was found: of Net Express 6.0 only the first
     // page of the chapter (lhpdf790.htm) is here, and the help of Studio Enterprise Edition 6.0 SP1
     // for UNIX (SEUX60SP1.chm) is cut in the Wayback Machine before its table (HRLHLHPDF795); its
@@ -148,8 +148,12 @@ const OF_MF: &[(u8, &[&str])] = &[
     // are taken to have these too; one which came after level 12 is refused there as not known
     // (`mf_without_book`), not as one which they do not have.
     (11, &["DATE-TO-YYYYMMDD", "DAY-TO-YYYYDDD", "YEAR-TO-YYYY"]),
-    // Visual COBOL and Enterprise Developer 5.0.
-    (20, &["ULENGTH", "UPOS", "USUBSTR", "USUPPLEMENTARY", "UVALID", "UWIDTH"]),
+    // Visual COBOL and Enterprise Developer 2.2 Update 2 and 2.3 (level 18): the U functions on alphabetic and
+    // alphanumeric arguments of UTF-8 text, "argument-1 must be alphabetic or alphanumeric, and must contain valid
+    // UTF-8 encoded characters" (ULENGTH, GUID-B1074B5A, and its siblings of ED22U2; the page of ED21, ED22 and
+    // ED22U1 answers 404). The table HRLHLHPDF795 of those books does not list them, but their pages are there; 6.0
+    // (21) adds national and UTF-8 arguments (GUID-60E2DD1E). Search record: docs/evidence.md, mf-pic-u.
+    (18, &["ULENGTH", "UPOS", "USUBSTR", "USUPPLEMENTARY", "UVALID", "UWIDTH"]),
     // 6.0 and 7.0; BOOLEAN-OF-INTEGER and INTEGER-OF-BOOLEAN have pages (HRLHLHPDF910, 911) but
     // no line in the table. TEST-DATE-YYYYMMDD and TEST-DAY-YYYYDDD came with 7.0.
     (
@@ -475,6 +479,12 @@ impl Lowerer<'_> {
             }
             Some((None, of)) => return error(node, format!("not supported: FUNCTION {name}, which is not among the functions known of {of}")),
             _ => {}
+        }
+        // The U functions count characters of UTF-8 text, which the runtime does not do yet (T0336); the version has
+        // them: Micro Focus from level 18 (GUID-B1074B5A), IBM from 5.1.
+        if matches!(name.as_str(), "ULENGTH" | "UPOS" | "USUBSTR" | "USUPPLEMENTARY" | "UVALID" | "UWIDTH") {
+            let page = if dialect == "MF" { " (Micro Focus from level 18, GUID-B1074B5A)" } else { "" };
+            return error(node, format!("not supported: FUNCTION {name}, a function of UTF-8 text{page}, which is not executed yet"));
         }
         let count = |n: usize| {
             if arguments.len() == n { Ok(()) } else { error(node, format!("{name} needs {n} arguments")) }

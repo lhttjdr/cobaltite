@@ -3124,3 +3124,41 @@ Oracle converts a first byte of JA16SJIS which has no second byte by one rule fo
 - **Other vendors.** ISO/IEC FCD 1989:2001 8.7.3 (p. 120); NetCOBOL V11.1 Language Reference 1.2.1 (p. 3); RM/COBOL 12 Language Reference Manual, Separators (p. 6, 7), where `&` is no separator.
 - **Separators and operators of the other dialects.** ACUCOBOL-GT 8.1.3 Reference Manual 2.1.4 (p. 2-8, 2-9), p. 6-6; RM/COBOL 12, p. 6, 7, 205; NetCOBOL V11.1, p. 2, 3, 242; ILE COBOL 7.3 (SC09-2539-09), p. 40, 228; NonStop COBOL 862332-003, p. 58, 274; IBM Enterprise COBOL 6.4, p. 50, 267.
 - **Hitachi.** The COBOL2002 manuals in `reference/hitachi/` (3021-3-605 extensions, 3021-3-602 user's guide, 3000-3-D55, 3000-3-D70, 3020-3-D45) say nothing of separators but for options of VOS3 compatibility (`-V3RecEased,QuoteCheck`). The extensions volume refers the standard syntax to "COBOL2002 言語 標準仕様編"; its related manuals are 3021-3-600 to 3021-3-609 (the titles do not come out of the PDF), and 3021-3-604, the one of 600 to 605 not online, is taken to be that volume. On itpfdoc.hitachi.co.jp (2026-12-23) the HTML of 3021-3-600 (`3021360010`), 3021-3-601 (`3021360110`), 3021-3-603 (`3021360310`) and 3021-3-605 (`3021360560`) answer, but `manuals/3021/30213604NN/INDEX.HTM` for NN = 00 to 99 and `H03604NN.PDF` for NN = 00 to 60 give 404; the Wayback Machine CDX did not answer. The preface of 3021-3-605-60 (はじめに, `GD450002.HTM`) says that COBOL2002 "supports the main functions of the COBOL2002 standard (ISO/IEC 1989:2002)", and the higher level of ISO 85 with the COBOL85 options. So Hitachi is reported by ISO 2002 8.3.2 and 8.7, as the PM decided: an unknown rule is not accepted.
+
+<a id="mf-pic-u"></a>
+
+## Micro Focus: PIC U, UTF-8 items and the U functions (T0346, 2026-12-23)
+
+Micro Focus has `PIC U` items of class UTF-8 in native COBOL from Visual COBOL and Enterprise Developer 6.0 on, which is level `MF"21"`; the U functions on alphanumeric UTF-8 text are older, from 2.2 Update 2 (level 18). So the grammar's `MF>=21` for `PIC U` is right, and the refusal of T0333 ("IBM only") is wrong for Micro Focus 6.0 and later: there it is a feature still to implement, with these pages. COBOL Server 2.3J (level 18) has no `PIC U`, but has the U functions.
+
+- **When, by version** (Japanese manuals on amc, `VC<v>/Eclipse/`, and `reference/micro-focus/visual-cobol-<v>-ja/`):
+
+| Feature | First version | Page |
+| --- | --- | --- |
+| `ULENGTH`, `UPOS`, `USUBSTR`, `USUPPLEMENTARY`, `UVALID`, `UWIDTH` on alphabetic or alphanumeric arguments of UTF-8 text | ED 2.2 Update 2 (2.1, 2.2, 2.2 Update 1: 404); in 2.3 | GUID-B1074B5A (ULENGTH) and siblings: "argument-1 must be alphabetic or alphanumeric, and must contain valid UTF-8 encoded characters" |
+| `PIC U`, `BYTE-LENGTH`, `U"…"`, `UX"…"`, `GROUP-USAGE UTF-8`, MOVE, comparison, VALUE | 6.0 (5.0 has none of them) | What's New of 6.0 (GUID-60E2DD1E): "IBM の Enterprise COBOL バージョン 6.3 で導入された PIC U データ型がネイティブ COBOL でサポートされるようになりました" |
+| U functions also on national (UTF-16) and UTF-8 arguments | 6.0 | GUID-60E2DD1E; ULENGTH of 11.0 |
+| `DYNAMIC LENGTH` (PIC X or PIC U), `PIC U` in JVM COBOL | 7.0 | What's New of 7.0 (GUID-08188A1C); GUID-281996F7 |
+| Directive `DISPLAY-PICU"ANSI"`/`"UTF8"` | 8.0 (no page and not in the list HRCDRHCDIR0W of 6.0 and 7.0) | What's New of 8.0 (GUID-44E3F22D); GUID-D7ABC936 |
+| Level 21 = 6.0, 22 = 8.0, 23 = 10.0 | | directive MF, HRCDRHCDIR4E of 11.0 |
+
+- **Rules** (11.0 unless named; the same pages of 6.0 to 10.0 have these sections too):
+  - Storage: "各文字に必要な記憶域のバイト数は 4 バイトです", so `PIC U(4)` takes 16 bytes; unused bytes are padded with x'20', truncation happens on a character boundary (UTF-8 データ, GUID-ED574236 of 6.0 and 11.0). LENGTH of `PIC U(n)` is always n, though the storage is 4*n bytes (LENGTH, HRLHLHPDF70O).
+  - `PIC U BYTE-LENGTH n`: exactly n bytes, padded with UTF-8 blanks or truncated; only one U; not with DYNAMIC LENGTH; the number of characters lies in [ceil(n/4), n] (PICTURE, HRLHLHPDF40G; GUID-ED574236). In a `GROUP-USAGE UTF-8` group only BYTE-LENGTH items; the group is treated as `PIC U BYTE-LENGTH` of its byte length (GROUP-USAGE, HRLHLHPDF40V).
+  - USAGE: only UTF-8, implied when omitted; the allowed figurative constants and other clauses are listed (HRLHLHPDF40G, symbol U).
+  - VALUE: a UTF-8 literal, an alphanumeric literal (converted to UTF-8) or a figurative constant; for fixed character length the characters, for BYTE-LENGTH the bytes must fit (VALUE, HRLHLHPDF40R).
+  - Literals `U"…"`/`U'…'` with `\uhhhh` and `\U00hhhhhh` escapes (not D800–DFFF), `UX"…"` checked as valid UTF-8; class UTF-8 literals are native COBOL only (UTF-8 定数, GUID-03D75585). Figurative constants: SPACE UX'20', HIGH-VALUE UX'F48FBFBF', LOW-VALUE UX'00' (表意定数値, HRLHLHCLANU014F004).
+  - MOVE: a non-UTF-8 sender is converted to UTF-8 first; UTF-8 to UTF-8 is not converted; not splitting a character on truncation is "プログラマーの責任" (MOVE, HRLHLHPDFA02). The overview says a UTF-8 item moves only to national or UTF-8 items and receives alphabetic, alphanumeric, national or UTF-8 (GUID-ED574236).
+  - Comparison: the other operand is converted to UTF-8, the shorter is padded with UTF-8 blanks, characters compare by their hexadecimal value, PROGRAM COLLATING SEQUENCE has no effect (比較条件, HRLHLHPDF60C).
+  - Functions taking UTF-8: BIT-OF, BYTE-LENGTH, DISPLAY-OF, HEX-OF, LENGTH, LOWER-CASE, NATIONAL-OF (default CCSID 1208), TRIM, UPPER-CASE and the six U functions (GUID-ED574236; HRLHLHPDF70E, HRLHLHPDF70S, HRLHLHPDF70Z, HRLHLHPDF71H). UNSTRING takes USAGE UTF-8 (HRLHLHPDFC0B).
+  - `DISPLAY-PICU`: `ANSI` (default) converts `PIC U` items to code page 1252 before they are shown, `UTF8` shows them directly; set `UTF8` for a UTF-8 code page or a UTF-8 LANG on UNIX; 9.0 on adds "Enterprise Server 環境では DISPLAY-PICU"UTF8" を設定しないでください" (GUID-D7ABC936 of 8.0 and 9.0).
+- **Unclear, for the implementing task.**
+  - The reserved word table gives `BYTE-LENGTH` level 22 (8.0), but the PICTURE page of 6.0 already has the BYTE-LENGTH phrase ([dialect-versions.md](dialect-versions.md)).
+  - What `DISPLAY-PICU"ANSI"` shows on UNIX in a locale other than UTF-8 (Shift_JIS, as in production): the page names only code page 1252.
+  - The MOVE table of HRLHLHPDFA02 and the overview GUID-ED574236 must be read side by side for UTF-8 to alphanumeric.
+- **Downloaded** to `reference/micro-focus/t0346/`: UTF-8 データ of 6.0 and 11.0, DISPLAY-PICU of 8.0 and 9.0, What's New of 6.0, 7.0 and 8.0, the directive lists of 7.0 and 8.0, ULENGTH of ED 2.2 Update 2.
+- **Searched without a result.**
+  - DISPLAY-PICU (GUID-D7ABC936) on amc: `VC60`, `VC70`, `ED60` and `VC120` answer 404; UTF-8 データ (GUID-ED574236) of `VC120` 404 (amc has no 12.0).
+  - ULENGTH (GUID-B1074B5A) of `ED21`, `ED22` and `ED22U1` (`html/`) 404; the What's New of Visual COBOL 2.2 Update 2 (GUID-AD5D0C55) does not name the U functions.
+  - No PIC U, USAGE UTF-8 or BYTE-LENGTH in the Language References of Visual COBOL 3.0 to 5.0 and Enterprise Developer 2.1 to 5.0 in `reference/`.
+- **Tests that should pin this** (by the implementing or refusing task): each test names its page, at least HRLHLHPDF40G, GUID-ED574236, GUID-03D75585, HRLHLHPDF40R, HRLHLHPDFA02, HRLHLHPDF60C, HRLHLHPDF40V, HRLHLHPDF70O, GUID-D7ABC936 and HRCDRHCDIR4E (PIC U rejected below `MF"21"`, accepted from it); GUID-B1074B5A for the U functions from level 18.

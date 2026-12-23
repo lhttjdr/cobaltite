@@ -74,18 +74,38 @@ impl Lowerer<'_> {
         error(node, format!("not supported: {what}, as they are only for IBM: {why}"))
     }
 
-    /// Why items with USAGE UTF-8 (`PIC U`) and UTF-8 literals (`U"..."`) are refused. Their encoding is known, UTF-8 of
-    /// CCSID 1208 whatever CODEPAGE says (Enterprise COBOL 6.4 Language Reference, pp. 7-8; Programming Guide, p. 353),
-    /// but the runtime has none of their three forms, nor their moves, comparisons and functions.
-    pub(crate) fn utf8_refused(&self) -> &'static str {
-        if self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("IBM") {
-            "they are in UTF-8, CCSID 1208 (Enterprise COBOL 6.4 Language Reference, pp. 7-8), but are not executed yet: PIC U(n) \
-             reserves 4 bytes a character, padded with UTF-8 blanks (p. 176), PIC U BYTE-LENGTH n holds n bytes of characters \
-             (p. 207) and DYNAMIC LENGTH as many as it is given (p. 195), and the runtime has none of these items, nor their \
-             moves, comparisons and functions"
-        } else {
-            "they are only of IBM: among the manuals in reference/ only that of Enterprise COBOL 6.4 has them (Language \
-             Reference, pp. 7-8)"
+    /// Why items with USAGE UTF-8 (`PIC U`) and UTF-8 literals (`U"..."`) are refused. IBM: their encoding is known, UTF-8
+    /// of CCSID 1208 whatever CODEPAGE says (Enterprise COBOL 6.4 Language Reference, pp. 7-8; Programming Guide, p. 353),
+    /// but the runtime has none of their three forms, nor their moves, comparisons and functions. Micro Focus: they come
+    /// with Visual COBOL and Enterprise Developer 6.0, level MF"21" (PICTURE, HRLHLHPDF40G; directive MF, HRCDRHCDIR4E),
+    /// and are refused below it as not in that version; from it the rules of their pages (UTF-8 data, GUID-ED574236) are
+    /// not executed yet (docs/compatibility.md, "National and DBCS items of Micro Focus"; evidence.md#mf-pic-u).
+    pub(crate) fn utf8_refused(&self) -> String {
+        match self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() {
+            Some("IBM") => "they are in UTF-8, CCSID 1208 (Enterprise COBOL 6.4 Language Reference, pp. 7-8), but are not \
+                 executed yet: PIC U(n) reserves 4 bytes a character, padded with UTF-8 blanks (p. 176), PIC U BYTE-LENGTH n \
+                 holds n bytes of characters (p. 207) and DYNAMIC LENGTH as many as it is given (p. 195), and the runtime has \
+                 none of these items, nor their moves, comparisons and functions"
+                .into(),
+            Some("MF") => match self.program.settings.rules.mf_level() {
+                Some(level) if level < 21 => format!(
+                    "Micro Focus has them from Visual COBOL and Enterprise Developer 6.0, level MF\"21\" (PICTURE, \
+                     HRLHLHPDF40G; the levels of the directive MF, HRCDRHCDIR4E), not at level {level}"
+                ),
+                _ => "Micro Focus has them from Visual COBOL and Enterprise Developer 6.0, level MF\"21\" (HRCDRHCDIR4E), \
+                     but they are not executed yet: PIC U(n) reserves 4 bytes a character, padded with x'20' and cut on a \
+                     character boundary (GUID-ED574236), PIC U BYTE-LENGTH n exactly n bytes (HRLHLHPDF40G), VALUE converts \
+                     alphanumeric literals to UTF-8 (HRLHLHPDF40R), U and UX literals are checked as UTF-8 \
+                     (GUID-03D75585), MOVE converts other senders to UTF-8 (HRLHLHPDFA02), a comparison pads with UTF-8 \
+                     blanks and ignores the collating sequence (HRLHLHPDF60C), GROUP-USAGE UTF-8 holds only BYTE-LENGTH \
+                     items (HRLHLHPDF40V), LENGTH counts characters (HRLHLHPDF70O) and DISPLAY-PICU of 8.0 converts them \
+                     for display (GUID-D7ABC936), and the runtime has none of these items, nor their moves, comparisons \
+                     and functions"
+                    .into(),
+            },
+            _ => "among the manuals in reference/ only those of IBM Enterprise COBOL 6.4 (Language Reference, pp. 7-8) and \
+                 of Micro Focus from Visual COBOL and Enterprise Developer 6.0 (HRLHLHPDF40G) have them"
+                .into(),
         }
     }
 

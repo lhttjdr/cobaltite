@@ -3105,3 +3105,41 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
 - **其他厂商。** ISO/IEC FCD 1989:2001 8.7.3（p. 120）；NetCOBOL V11.1 Language Reference 1.2.1（p. 3）；RM/COBOL 12 Language Reference Manual 的 Separators（p. 6、7），`&` 不是分隔符。
 - **其他方言的分隔符和运算符。** ACUCOBOL-GT 8.1.3 Reference Manual 2.1.4（p. 2-8、2-9）、p. 6-6；RM/COBOL 12 的 p. 6、7、205；NetCOBOL V11.1 的 p. 2、3、242；ILE COBOL 7.3（SC09-2539-09）的 p. 40、228；NonStop COBOL 862332-003 的 p. 58、274；IBM Enterprise COBOL 6.4 的 p. 50、267。
 - **Hitachi。** `reference/hitachi/` 中的 COBOL2002 手册（扩展规格编 3021-3-605、使用手引 3021-3-602、3000-3-D55、3000-3-D70、3020-3-D45）除 VOS3 兼容选项（`-V3RecEased,QuoteCheck`）外没有提到分隔符。扩展规格编把标准语法交给《COBOL2002 言語 標準仕様編》；其相关手册为 3021-3-600 到 3021-3-609（PDF 中取不出书名），600 到 605 中唯一不在网上的 3021-3-604 被认为就是这一卷。itpfdoc.hitachi.co.jp（2026-12-23）上 3021-3-600（`3021360010`）、3021-3-601（`3021360110`）、3021-3-603（`3021360310`）和 3021-3-605（`3021360560`）的 HTML 可以访问，但 NN 为 00 到 99 的 `manuals/3021/30213604NN/INDEX.HTM` 和 NN 为 00 到 60 的 `H03604NN.PDF` 都返回 404；Wayback Machine 的 CDX 没有响应。3021-3-605-60 的前言（はじめに，`GD450002.HTM`）说 COBOL2002“支持 COBOL2002 规格（ISO/IEC 1989:2002）的主要功能”，指定 COBOL85 兼容选项时符合 ISO 85 的高级水准。因此按 PM 的决定（不接受未知的规则），Hitachi 按 ISO 2002 8.3.2 和 8.7 报告。
+
+<a id="mf-pic-u"></a>
+
+## Micro Focus：PIC U、UTF-8 数据项和 U 函数（T0346，2026-12-23）
+
+Micro Focus 从 Visual COBOL 和 Enterprise Developer 6.0（级别 `MF"21"`）起在原生 COBOL 中有字类 UTF-8 的 `PIC U` 数据项；作用于英数字 UTF-8 文本的 U 函数更早，从 2.2 Update 2（级别 18）起。所以语法对 `PIC U` 的 `MF>=21` 是对的，而 T0333 的拒绝（“只有 IBM”）对 Micro Focus 6.0 及以后是错的：那里它是一个尚待实现的功能，依据下列页面。COBOL Server 2.3J（级别 18）没有 `PIC U`，但有 U 函数。
+
+- **各版本的起点**（amc 上的日文手册 `VC<v>/Eclipse/`，以及 `reference/micro-focus/visual-cobol-<v>-ja/`）：
+
+| 功能 | 最早版本 | 页面 |
+| --- | --- | --- |
+| `ULENGTH`、`UPOS`、`USUBSTR`、`USUPPLEMENTARY`、`UVALID`、`UWIDTH`，参数为字母或英数字的 UTF-8 文本 | ED 2.2 Update 2（2.1、2.2、2.2 Update 1：404）；2.3 中有 | GUID-B1074B5A（ULENGTH）及同类页面：“argument-1 must be alphabetic or alphanumeric, and must contain valid UTF-8 encoded characters” |
+| `PIC U`、`BYTE-LENGTH`、`U"…"`、`UX"…"`、`GROUP-USAGE UTF-8`、MOVE、比较、VALUE | 6.0（5.0 都没有） | 6.0 的新功能（GUID-60E2DD1E）：“IBM の Enterprise COBOL バージョン 6.3 で導入された PIC U データ型がネイティブ COBOL でサポートされるようになりました” |
+| U 函数也接受国家字符（UTF-16）和 UTF-8 参数 | 6.0 | GUID-60E2DD1E；11.0 的 ULENGTH |
+| `DYNAMIC LENGTH`（PIC X 或 PIC U）、JVM COBOL 中的 `PIC U` | 7.0 | 7.0 的新功能（GUID-08188A1C）；GUID-281996F7 |
+| 指令 `DISPLAY-PICU"ANSI"`/`"UTF8"` | 8.0（6.0 和 7.0 没有该页，也不在指令列表 HRCDRHCDIR0W 中） | 8.0 的新功能（GUID-44E3F22D）；GUID-D7ABC936 |
+| 级别 21 = 6.0，22 = 8.0，23 = 10.0 | | 指令 MF，11.0 的 HRCDRHCDIR4E |
+
+- **规则**（未注明时为 11.0；6.0 到 10.0 的同一页面也有这些段落）：
+  - 存储：“各文字に必要な記憶域のバイト数は 4 バイトです”，所以 `PIC U(4)` 占 16 字节；未用的字节填 x'20'，截断发生在字符边界（UTF-8 データ，6.0 和 11.0 的 GUID-ED574236）。`PIC U(n)` 的 LENGTH 总是 n，尽管存储是 4*n 字节（LENGTH，HRLHLHPDF70O）。
+  - `PIC U BYTE-LENGTH n`：恰好 n 字节，用 UTF-8 空格填充或截断；只能有一个 U；不能和 DYNAMIC LENGTH 一起用；字符数在 [ceil(n/4), n] 之间（PICTURE，HRLHLHPDF40G；GUID-ED574236）。`GROUP-USAGE UTF-8` 组中只能有 BYTE-LENGTH 数据项；该组按其字节长度当作 `PIC U BYTE-LENGTH` 处理（GROUP-USAGE，HRLHLHPDF40V）。
+  - USAGE：只能是 UTF-8，省略时隐含；允许的表意常量和其他子句有列表（HRLHLHPDF40G，符号 U）。
+  - VALUE：UTF-8 常量、英数字常量（转换为 UTF-8）或表意常量；固定字符长度时字符数、BYTE-LENGTH 时字节数不得超出（VALUE，HRLHLHPDF40R）。
+  - 常量 `U"…"`/`U'…'`，可用 `\uhhhh` 和 `\U00hhhhhh` 转义（不含 D800–DFFF），`UX"…"` 检查是否为有效 UTF-8；字类 UTF-8 的常量只用于原生 COBOL（UTF-8 定数，GUID-03D75585）。表意常量：SPACE 为 UX'20'，HIGH-VALUE 为 UX'F48FBFBF'，LOW-VALUE 为 UX'00'（表意定数値，HRLHLHCLANU014F004）。
+  - MOVE：非 UTF-8 的发送项先转换为 UTF-8；UTF-8 到 UTF-8 不转换；截断时不拆开字符是“プログラマーの責任”（MOVE，HRLHLHPDFA02）。概述页说 UTF-8 数据项只能移到国家字符或 UTF-8 数据项，只接收字母、英数字、国家字符或 UTF-8（GUID-ED574236）。
+  - 比较：另一操作数先转换为 UTF-8，短的用 UTF-8 空格补齐，按字符的十六进制值比较，PROGRAM COLLATING SEQUENCE 不起作用（比較条件，HRLHLHPDF60C）。
+  - 接受 UTF-8 的函数：BIT-OF、BYTE-LENGTH、DISPLAY-OF、HEX-OF、LENGTH、LOWER-CASE、NATIONAL-OF（默认 CCSID 1208）、TRIM、UPPER-CASE 和 6 个 U 函数（GUID-ED574236；HRLHLHPDF70E、HRLHLHPDF70S、HRLHLHPDF70Z、HRLHLHPDF71H）。UNSTRING 接受 USAGE UTF-8（HRLHLHPDFC0B）。
+  - `DISPLAY-PICU`：`ANSI`（默认）在显示前把 `PIC U` 数据项转换为代码页 1252，`UTF8` 直接显示；UTF-8 代码页或 UNIX 上 UTF-8 的 LANG 应设 `UTF8`；9.0 起加了“Enterprise Server 環境では DISPLAY-PICU"UTF8" を設定しないでください”（8.0 和 9.0 的 GUID-D7ABC936）。
+- **不明确之处，留给实现的任务。**
+  - 保留字表给 `BYTE-LENGTH` 的级别是 22（8.0），但 6.0 的 PICTURE 页已有 BYTE-LENGTH 短语（[dialect-versions.md](dialect-versions.md)）。
+  - UNIX 上非 UTF-8 区域设置（如生产环境的 Shift_JIS）下 `DISPLAY-PICU"ANSI"` 显示什么：页面只提到代码页 1252。
+  - UTF-8 到英数字的 MOVE，需要把 HRLHLHPDFA02 的 MOVE 表和概述 GUID-ED574236 对照阅读。
+- **已下载**到 `reference/micro-focus/t0346/`：6.0 和 11.0 的 UTF-8 データ，8.0 和 9.0 的 DISPLAY-PICU，6.0、7.0、8.0 的新功能，7.0 和 8.0 的指令列表，ED 2.2 Update 2 的 ULENGTH。
+- **搜索无结果。**
+  - amc 上的 DISPLAY-PICU（GUID-D7ABC936）：`VC60`、`VC70`、`ED60` 和 `VC120` 返回 404；`VC120` 的 UTF-8 データ（GUID-ED574236）404（amc 没有 12.0）。
+  - `ED21`、`ED22`、`ED22U1`（`html/`）的 ULENGTH（GUID-B1074B5A）404；Visual COBOL 2.2 Update 2 的新功能（GUID-AD5D0C55）没有提到 U 函数。
+  - `reference/` 中 Visual COBOL 3.0 到 5.0 和 Enterprise Developer 2.1 到 5.0 的语言参考没有 PIC U、USAGE UTF-8 或 BYTE-LENGTH。
+- **应当固定这些结论的测试**（由实现或拒绝的任务添加）：每个测试写明其页面，至少 HRLHLHPDF40G、GUID-ED574236、GUID-03D75585、HRLHLHPDF40R、HRLHLHPDFA02、HRLHLHPDF60C、HRLHLHPDF40V、HRLHLHPDF70O、GUID-D7ABC936 和 HRCDRHCDIR4E（`MF"21"` 以下拒绝 PIC U，从它起接受）；U 函数从级别 18 起用 GUID-B1074B5A。

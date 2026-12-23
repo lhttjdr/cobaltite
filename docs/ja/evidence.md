@@ -3106,3 +3106,41 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
 - **ほかのベンダー。** ISO/IEC FCD 1989:2001 8.7.3（p. 120）、NetCOBOL V11.1 Language Reference 1.2.1（p. 3）、RM/COBOL 12 Language Reference Manual の Separators（p. 6、7）。`&` は分離符ではない。
 - **ほかの方言の分離符と演算子。** ACUCOBOL-GT 8.1.3 Reference Manual 2.1.4（p. 2-8、2-9）、p. 6-6、RM/COBOL 12 の p. 6、7、205、NetCOBOL V11.1 の p. 2、3、242、ILE COBOL 7.3（SC09-2539-09）の p. 40、228、NonStop COBOL 862332-003 の p. 58、274、IBM Enterprise COBOL 6.4 の p. 50、267。
 - **Hitachi。** `reference/hitachi/` の COBOL2002 マニュアル（拡張仕様編 3021-3-605、使用の手引 3021-3-602、3000-3-D55、3000-3-D70、3020-3-D45）は、VOS3 互換のオプション（`-V3RecEased,QuoteCheck`）を除いて分離符について述べていない。拡張仕様編は標準の文法を「COBOL2002 言語 標準仕様編」に譲る。関連マニュアルは 3021-3-600 から 3021-3-609（PDF から書名は取り出せない）で、600 から 605 のうちオンラインにない唯一の 3021-3-604 をその巻とみなす。itpfdoc.hitachi.co.jp（2026-12-23）では 3021-3-600（`3021360010`）、3021-3-601（`3021360110`）、3021-3-603（`3021360310`）、3021-3-605（`3021360560`）の HTML は応答するが、NN が 00 から 99 の `manuals/3021/30213604NN/INDEX.HTM` と NN が 00 から 60 の `H03604NN.PDF` は 404 であり、Wayback Machine の CDX は応答しなかった。3021-3-605-60 のはじめに（`GD450002.HTM`）は、COBOL2002 が「COBOL2002 規格（ISO/IEC 1989:2002）の主な機能に対応」し、COBOL85 互換のオプションでは ISO 85 の上位水準に準拠すると述べる。したがって PM の決定（未知の規則は受け入れない）どおり、Hitachi は ISO 2002 の 8.3.2 と 8.7 により報告する。
+
+<a id="mf-pic-u"></a>
+
+## Micro Focus：PIC U、UTF-8 項目、U 関数（T0346、2026-12-23）
+
+Micro Focus はネイティブ COBOL で、Visual COBOL と Enterprise Developer 6.0（レベル `MF"21"`）から字類 UTF-8 の `PIC U` 項目を持ちます。英数字の UTF-8 テキストに対する U 関数はそれより古く、2.2 Update 2（レベル 18）からです。したがって文法の `PIC U` に対する `MF>=21` は正しく、T0333 の拒否（「IBM のみ」）は Micro Focus 6.0 以降については誤りです。そこでは以下のページに基づいて実装すべき機能です。COBOL Server 2.3J（レベル 18）には `PIC U` はありませんが、U 関数はあります。
+
+- **バージョンごとの開始**（amc の日本語マニュアル `VC<v>/Eclipse/` と `reference/micro-focus/visual-cobol-<v>-ja/`）：
+
+| 機能 | 最初のバージョン | ページ |
+| --- | --- | --- |
+| `ULENGTH`、`UPOS`、`USUBSTR`、`USUPPLEMENTARY`、`UVALID`、`UWIDTH`（英字または英数字の UTF-8 テキストの引数） | ED 2.2 Update 2（2.1、2.2、2.2 Update 1 は 404）、2.3 にもあり | GUID-B1074B5A（ULENGTH）とその兄弟ページ：「argument-1 must be alphabetic or alphanumeric, and must contain valid UTF-8 encoded characters」 |
+| `PIC U`、`BYTE-LENGTH`、`U"…"`、`UX"…"`、`GROUP-USAGE UTF-8`、MOVE、比較、VALUE | 6.0（5.0 にはどれもない） | 6.0 の新機能（GUID-60E2DD1E）：「IBM の Enterprise COBOL バージョン 6.3 で導入された PIC U データ型がネイティブ COBOL でサポートされるようになりました」 |
+| 各国文字（UTF-16）と UTF-8 の引数に対する U 関数 | 6.0 | GUID-60E2DD1E、11.0 の ULENGTH |
+| `DYNAMIC LENGTH`（PIC X または PIC U）、JVM COBOL の `PIC U` | 7.0 | 7.0 の新機能（GUID-08188A1C）、GUID-281996F7 |
+| 指令 `DISPLAY-PICU"ANSI"`/`"UTF8"` | 8.0（6.0 と 7.0 にはページがなく、指令一覧 HRCDRHCDIR0W にもない） | 8.0 の新機能（GUID-44E3F22D）、GUID-D7ABC936 |
+| レベル 21 = 6.0、22 = 8.0、23 = 10.0 | | 指令 MF、11.0 の HRCDRHCDIR4E |
+
+- **規則**（記載がなければ 11.0。6.0 から 10.0 の同じページにも同じ節があります）：
+  - 記憶域：「各文字に必要な記憶域のバイト数は 4 バイトです」。したがって `PIC U(4)` は 16 バイトです。使われないバイトは x'20' で埋められ、切り捨ては文字境界で行われます（UTF-8 データ、6.0 と 11.0 の GUID-ED574236）。`PIC U(n)` の LENGTH は記憶域が 4*n バイトでも常に n です（LENGTH、HRLHLHPDF70O）。
+  - `PIC U BYTE-LENGTH n`：ちょうど n バイトで、UTF-8 の空白で埋めるか切り捨てます。U は 1 つだけ、DYNAMIC LENGTH とは併用不可、文字数は [ceil(n/4), n] の範囲です（PICTURE、HRLHLHPDF40G、GUID-ED574236）。`GROUP-USAGE UTF-8` の集団には BYTE-LENGTH の項目だけを置け、集団はそのバイト長の `PIC U BYTE-LENGTH` として扱われます（GROUP-USAGE、HRLHLHPDF40V）。
+  - USAGE：UTF-8 のみで、省略すると暗黙に指定されます。使える表意定数とほかの句は一覧があります（HRLHLHPDF40G、記号 U）。
+  - VALUE：UTF-8 定数、英数字定数（UTF-8 に変換）、または表意定数。固定文字長なら文字数が、BYTE-LENGTH ならバイト数が収まる必要があります（VALUE、HRLHLHPDF40R）。
+  - 定数 `U"…"`/`U'…'` は `\uhhhh` と `\U00hhhhhh` のエスケープを持ち（D800–DFFF は不可）、`UX"…"` は有効な UTF-8 か検査されます。字類 UTF-8 の定数はネイティブ COBOL のみです（UTF-8 定数、GUID-03D75585）。表意定数：SPACE は UX'20'、HIGH-VALUE は UX'F48FBFBF'、LOW-VALUE は UX'00'（表意定数値、HRLHLHCLANU014F004）。
+  - MOVE：UTF-8 以外の送り出し側はまず UTF-8 に変換され、UTF-8 から UTF-8 へは変換されません。切り捨てで文字を分けないことは「プログラマーの責任」です（MOVE、HRLHLHPDFA02）。概説ページは、UTF-8 項目は各国文字か UTF-8 の項目にだけ移せ、英字、英数字、各国文字、UTF-8 だけを受け取ると言います（GUID-ED574236）。
+  - 比較：もう一方の作用対象は UTF-8 に変換され、短い方は UTF-8 の空白で埋められ、文字は 16 進値で比較され、PROGRAM COLLATING SEQUENCE は影響しません（比較条件、HRLHLHPDF60C）。
+  - UTF-8 を受ける関数：BIT-OF、BYTE-LENGTH、DISPLAY-OF、HEX-OF、LENGTH、LOWER-CASE、NATIONAL-OF（デフォルト CCSID 1208）、TRIM、UPPER-CASE と 6 つの U 関数（GUID-ED574236、HRLHLHPDF70E、HRLHLHPDF70S、HRLHLHPDF70Z、HRLHLHPDF71H）。UNSTRING は USAGE UTF-8 を受けます（HRLHLHPDFC0B）。
+  - `DISPLAY-PICU`：`ANSI`（デフォルト）は `PIC U` 項目を表示前にコード ページ 1252 に変換し、`UTF8` はそのまま表示します。UTF-8 のコード ページや UNIX の UTF-8 の LANG では `UTF8` にします。9.0 からは「Enterprise Server 環境では DISPLAY-PICU"UTF8" を設定しないでください」が加わります（8.0 と 9.0 の GUID-D7ABC936）。
+- **不明な点（実装するタスク向け）。**
+  - 予約語表は `BYTE-LENGTH` をレベル 22（8.0）としますが、6.0 の PICTURE ページにはすでに BYTE-LENGTH 指定があります（[dialect-versions.md](dialect-versions.md)）。
+  - UNIX で UTF-8 以外のロケール（本番の Shift_JIS など）のとき `DISPLAY-PICU"ANSI"` が何を表示するか：ページはコード ページ 1252 しか挙げません。
+  - UTF-8 から英数字への MOVE は、HRLHLHPDFA02 の MOVE 表と概説 GUID-ED574236 を突き合わせて読む必要があります。
+- **ダウンロード**（`reference/micro-focus/t0346/`）：6.0 と 11.0 の UTF-8 データ、8.0 と 9.0 の DISPLAY-PICU、6.0、7.0、8.0 の新機能、7.0 と 8.0 の指令一覧、ED 2.2 Update 2 の ULENGTH。
+- **探したが見つからなかったもの。**
+  - amc の DISPLAY-PICU（GUID-D7ABC936）：`VC60`、`VC70`、`ED60`、`VC120` は 404。`VC120` の UTF-8 データ（GUID-ED574236）も 404（amc に 12.0 はない）。
+  - `ED21`、`ED22`、`ED22U1`（`html/`）の ULENGTH（GUID-B1074B5A）は 404。Visual COBOL 2.2 Update 2 の新機能（GUID-AD5D0C55）は U 関数に触れていません。
+  - `reference/` の Visual COBOL 3.0 から 5.0、Enterprise Developer 2.1 から 5.0 の言語リファレンスに PIC U、USAGE UTF-8、BYTE-LENGTH はありません。
+- **これを固定すべきテスト**（実装または拒否するタスクが追加）：各テストがページを名指しします。少なくとも HRLHLHPDF40G、GUID-ED574236、GUID-03D75585、HRLHLHPDF40R、HRLHLHPDFA02、HRLHLHPDF60C、HRLHLHPDF40V、HRLHLHPDF70O、GUID-D7ABC936、HRCDRHCDIR4E（`MF"21"` 未満では PIC U を拒否し、それ以降は受け付ける）。U 関数はレベル 18 から、GUID-B1074B5A。

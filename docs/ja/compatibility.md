@@ -886,8 +886,8 @@ COBOL2002（Hitachi）：
 
 `PIC U` と IBM の DBCS 項目のコードページ：
 
-- `reference/` のマニュアルの中で `PIC U` があるのは Enterprise COBOL 6.4 だけです。CODEPAGE にかかわらず常に UTF-8、CCSID 1208 です（Language Reference 6.4、pp. 7–8；Programming Guide 6.4、p. 353）。上の方言にはどれもありません。
-- `PIC U` 項目と `U"…"` 定数は、これらのページを挙げて拒否します：実行時には三つの形、つまり 1 文字 4 バイトで UTF-8 の空白で埋める `PIC U(n)`（p. 176）、`BYTE-LENGTH`（p. 207）、`DYNAMIC LENGTH`（p. 195）のどれもなく、それらの転記、比較、関数もありません。他の方言では IBM だけの項目として拒否します。
+- `reference/` のマニュアルの中で `PIC U` があるのは Enterprise COBOL 6.4 と、Visual COBOL と Enterprise Developer 6.0 からの Micro Focus です（[Micro Focus](#utf-8-items-of-micro-focus) を参照）。IBM の `PIC U` は CODEPAGE にかかわらず常に UTF-8、CCSID 1208 です（Language Reference 6.4、pp. 7–8；Programming Guide 6.4、p. 353）。上の方言にはどれもありません。
+- IBM の `PIC U` 項目と `U"…"` 定数は、これらのページを挙げて拒否します：実行時には三つの形、つまり 1 文字 4 バイトで UTF-8 の空白で埋める `PIC U(n)`（p. 176）、`BYTE-LENGTH`（p. 207）、`DYNAMIC LENGTH`（p. 195）のどれもなく、それらの転記、比較、関数もありません。IBM と Micro Focus 以外の方言では、この二つにだけある項目として拒否します。
 - IBM の DBCS 項目（`USAGE DISPLAY-1`）は CODEPAGE の CCSID の DBCS 部分にあり、その CCSID は表 47 の混合 EBCDIC コードページ 930、939、1390、1399、5026、5035、933、1364、935、1388、937 のどれかでなければなりません。既定の 1140 には DBCS 部分がありません（Programming Guide 6.4、pp. 353–354）。Cobaltite は IBM のプログラムを ASCII で実行するので、上の DBCS 項目の拒否はそのままです。
 
 #### Micro Focus の国別項目と DBCS 項目
@@ -909,6 +909,19 @@ Micro Focus でも国別項目は次の理由で拒否されます。指令 `DBC
 国別項目どうしの転記だけなら実行できますが、プログラムはそれを表示も比較もできません。
 
 調べたのは Visual COBOL と Enterprise Developer 3.0 から 11.0 の日本語マニュアル（Programmer's Guide の Unicode のページ HHNLCHUNIC01 から 05、5.0、8.0、11.0 の指令 `NATIONAL`、`NSYMBOL`、`UNICODE`、`NCHAR`、`DBCS` を含む）、Net Express 3.0 から 4.0、Server Express 1.0 から 5.0、Object COBOL 4.1 です。国別リテラルと `USAGE NATIONAL` を持つのは Net Express 4.0 が最初で、それより前の版には `NATIONAL-OF`、`DISPLAY-OF`、`CHAR-NATIONAL` しかありません。
+
+<a id="utf-8-items-of-micro-focus"></a>
+
+Micro Focus の UTF-8 項目（`PIC U`、`U"…"`、`UX"…"`）は、どのレベルでも拒否します：レベル 21 未満ではその版にないため、レベル 21 からは実行時にその規則がまだないためです。IBM だけの項目ではありません（[evidence.md](evidence.md#mf-pic-u)）。
+
+| レベル | マニュアルの記述 | Cobaltite の扱い |
+| --- | --- | --- |
+| 20 以下（5.0 以前。COBOL Server 2.3J は 18） | 3.0 から 5.0 の Language Reference に `PIC U`、`BYTE-LENGTH`、UTF-8 定数はない | その版にないものとして拒否：Micro Focus にあるのは 6.0（レベル `MF"21"`）から（HRLHLHPDF40G、HRCDRHCDIR4E） |
+| 21（6.0、7.0）以上、および `MF` だけのとき | `PIC U`、`BYTE-LENGTH`、`U"…"`、`UX"…"`、`GROUP-USAGE UTF-8`（6.0 の新機能 GUID-60E2DD1E；PICTURE、HRLHLHPDF40G；レベル、HRCDRHCDIR4E） | 下の規則を挙げ、「not executed yet」として拒否 |
+| 22（8.0）以上 | 指令 `DISPLAY-PICU`（GUID-44E3F22D、GUID-D7ABC936） | 効果なしとして受け付ける。[指令](#プログラムの動作を変えるオプション)を参照 |
+
+- 実行時に必要な規則で、拒否のメッセージにそれぞれ挙げるもの：1 文字 4 バイトで x'20' で埋め、文字の境界で切る（UTF-8 データ、GUID-ED574236）；`BYTE-LENGTH n` はちょうど n バイト（HRLHLHPDF40G）；`VALUE` は英数字定数を変換する（HRLHLHPDF40R）；`U` と `UX` の定数は UTF-8 として検査する（GUID-03D75585）；`MOVE` は他の送り出し側を UTF-8 に変換する（HRLHLHPDFA02）；比較は UTF-8 の空白で埋め、照合順序を無視する（HRLHLHPDF60C）；`GROUP-USAGE UTF-8` は `BYTE-LENGTH` の項目だけを持つ（HRLHLHPDF40V）；`LENGTH` は文字数を数える（HRLHLHPDF70O）；`DISPLAY-PICU` は表示のために変換する（GUID-D7ABC936）。
+- テスト：`micro_focus_utf8_items_from_level_21_are_refused_with_their_pages` と `micro_focus_utf8_items_below_level_21_are_refused_as_not_in_the_version`（`crates/cobaltite-interp/tests/national.rs`）。
 
 指令 `DBCS` のもとでは Language Reference の章「DBCS サポート」が適用され（HRLHLHDBCS01）、その項目をサポートします：`USAGE` のない `PIC N`（既定の `NSYMBOL"DBCS"` では DBCS、HRCDRHCDIR8A）または `USAGE DISPLAY-1` の `PIC N`、`PIC G`、そして `N"…"` と `G"…"` の定数です（HRLHLHDBCS0T、HRLHLHDBCS0W）。
 
@@ -1042,7 +1055,7 @@ Micro Focus でも同じく、`syntax` にある `MFLEVEL` のレベル（`synta
 各レベルが持つもの：
 
 - Net Express 3.0、3.1、4.0、Server Express 2.0、Visual COBOL と Enterprise Developer の 3.0 と 4.0（レベル 11 から 19）は同じ 56 の関数を持ちます（`lrpdf7.htm`、`HRLHLHPDF795`）。
-- 5.0（レベル 20）は `ULENGTH`、`UPOS`、`USUBSTR`、`USUPPLEMENTARY`、`UVALID`、`UWIDTH` を加えます。
+- 2.2 Update 2 と 2.3（レベル 18）は、UTF-8 テキストの英字または英数字の引数に対する `ULENGTH`、`UPOS`、`USUBSTR`、`USUPPLEMENTARY`、`UVALID`、`UWIDTH` を加えます（ED22U2 の ULENGTH、GUID-B1074B5A。ED21、ED22、ED22U1 では 404）。その表 HRLHLHPDF795 には載っていませんが、ページはあるので、3.0 から 5.0（19、20）にもあります。6.0 は国別と UTF-8 の引数を加えます（GUID-60E2DD1E）。まだ実行しないものとして、このページを挙げて拒否します（[evidence.md](evidence.md#mf-pic-u)）。レベル 18 未満では、そのレベルにない関数として拒否します。
 - 6.0（21）は `BIT-OF`、`BIT-TO-CHAR`、`BYTE-LENGTH`、`HEX-OF`、`HEX-TO-CHAR`、`NUMVAL-F`、`TEST-NUMVAL`、`TEST-NUMVAL-C`、`TEST-NUMVAL-F`、`TRIM`、およびページはあるが表に行のない `BOOLEAN-OF-INTEGER` と `INTEGER-OF-BOOLEAN` を加えます。
 - 同じレベルの 7.0 は `TEST-DATE-YYYYMMDD` と `TEST-DAY-YYYYDDD` を加えます。
 - 8.0（22）は `COMBINED-DATETIME`、五つの `FORMATTED-` 関数、`INTEGER-OF-FORMATTED-DATE`、`SECONDS-FROM-FORMATTED-TIME`、`SECONDS-PAST-MIDNIGHT`、`TEST-FORMATTED-DATETIME`、`UUID4` を加えます。
@@ -3318,7 +3331,7 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
   - `FCDALIGN`（`SYSIN`、`SYSOUT`、`SYSPUNCH` の FCD の境界合わせ、GUID-333747C2）。
   - デフォルトの `EBC-COL-SEQ"1"` と `SORTTYPE"DFSORT"`（GUID-AFB39961、GUID-F509BF2B）。
   - `RELAXED` と `OPTIONAL` の `PROTOTYPE`（重大度は問わない、HRCDRHCDIR7K）。
-  - `DISPLAY-PICU`（GUID-D7ABC936。`PIC U` 項目は扱わないため）。
+  - `DISPLAY-PICU`（GUID-D7ABC936、8.0 から）。Micro Focus に 6.0 からある `PIC U` 項目は拒否するため（[そこ](#utf-8-items-of-micro-focus)を参照）。
   - デフォルトの `METHODDEFAULT"reference"`、`NOCHECKREFMOD`、`NOMAINFRAME-FLOATING-POINT`、`NOFCDCAT`。
   - `AUTOLOCK`、`WRITELOCK`、およびその 2 つを合わせた `FILESHARE`（HRCDRHCDIR1F、HRCDRHCDIR7C、HRCDRHCDIR36）が変えるのは他のプログラムから見えるロックで、`cobaltite run` はそれを見ません（上のロックの項を参照）。
   - `WRITETHROUGH`（HRCDRHCDIR7D）はシステムのバッファーを通さずに書き込み、それはクラッシュのときにしか分かりません。
@@ -3711,7 +3724,7 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 | `COMP-1`、`COMP-2` | ✔ ただし関数が整数を必要とする場所、`REMAINDER`、GnuCOBOL での `ROUNDED` は不可 |
 | 国別項目、`PIC N` | ◐ IBM についてのみ。[上述](#プログラムの実行)を参照。Micro Focus では理由とともに拒否。[そこ](#micro-focus-の国別項目と-dbcs-項目)を参照。他の方言では必要なオプションを挙げるか、その項目がないことを述べて拒否。[そこ](#他の方言の国別項目と-dbcs-項目)を参照 |
 | DBCS 項目、`PIC G` | ◐ IBM ではコードページに依存しないものだけ。Micro Focus では指令 `DBCS` のもと、ソースのコードページ（Shift_JIS または EUC-JP）で実行。拒否するものは[そこ](#micro-focus-の国別項目と-dbcs-項目)を参照 |
-| `PIC U` | ✘ 三つの形のページを挙げて拒否（IBM：常に UTF-8。[そこ](#他の方言の国別項目と-dbcs-項目)を参照） |
+| `PIC U` | ✘ 三つの形のページを挙げて拒否（IBM：常に UTF-8。[そこ](#他の方言の国別項目と-dbcs-項目)を参照）。Micro Focus は 6.0（レベル 21）からそのページを挙げて拒否し、それより前はその版にないものとして拒否。[そこ](#utf-8-items-of-micro-focus)を参照 |
 | `PIC X` と `PIC U` の `DYNAMIC LENGTH` | ✘ すべての方言でページを挙げて拒否：この項目の長さは実行時にゼロから `LIMIT` まで変わり、それを含む集団項目も同じです（IBM：Enterprise COBOL 6.4 Language Reference、pp. 177、195–196；Micro Focus：Visual COBOL 7.0 から 12.0 の GUID-281996F7；Hitachi：COBOL2002 言語 拡張仕様編 3021-3-605-60、22.5.1、p. 435；その他：ISO/IEC 1989:2014、13.18.19）。レイアウトはなく、`check` は `check.layout.length` を報告します。T0347 までは PICTURE どおりの固定長項目として配置し、実行していました。cobc 3.2 にはこの句がありません（どの `-std` でも構文エラー）。テスト：`crates/cobaltite-interp/tests/dynamic_length.rs` |
 | ポインタ、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED` | ◐ [上述](#ポインタ)を参照 |
 | 集団項目の終わりにある `OCCURS DEPENDING ON` | ✔ |
