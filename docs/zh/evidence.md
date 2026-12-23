@@ -2880,3 +2880,17 @@ Pro\*COBOL 不会把 SQL 文本从源代码的编码转换过去：Oracle 的页
 - **手册的说法。**「This string field holds the filename. At most, the first 70 characters are stored.」，ORASFNML「holds the length of the filename stored in ORASFNMC」（Programmer's Guide 19，E96466-02，8.4.5.9，8-23）；Figure 8-3（8-20）中为 PIC X(70)。日文版 19（F16159-02，`error-handling-and-diagnostics.html`）：「先頭から最長70文字分が保存されます」。
 - **为什么不是 NLS_LANG。** 这是预编译的文件的名字，SQLLIB 填写 ORACA 时只有生成的程序含有它；不涉及数据库的数据，也没有页面把程序自己的数据转换为 NLS_LANG。
 - **查过但没有结果。** Programmer's Guide 19（英文 PDF 和日文 HTML）：「ORASFNM」「filename」「file name」「INAME」「NLS_LANG」；没有提到保存这个名字的生成代码及其编码。
+
+<a id="ibm-numcheck-arith-extend-gnucobol-callfh-remove"></a>
+
+## IBM 带 ABD 的 NUMCHECK 与 ARITH(EXTEND) 下的浮点，GnuCOBOL 的 CALLFH 与 REMOVE（T0047，2026-12-23）
+
+带 `ABD` 的 `NUMCHECK` 仍被拒绝，二进制数据项和区位、压缩十进制数据项都是如此；`ARITH(EXTEND)` 下的浮点只在手册使其与 `ARITH(COMPAT)` 相同之处执行。GnuCOBOL 中单独的 `CALLFH` 和 `CALLFH"EXTFH"` 被接受，其他处理程序和 `REMOVE` 仍被拒绝（[compatibility.md](compatibility.md#options-in-the-source)）。
+
+- **NUMCHECK，手册所说。** 6.4 版 Programming Guide（SC27-8714-03）的 "NUMCHECK"，第 388-392 页：检查 "sending data items"，在每条语句使用数据之前；ZON、PAC、BIN（"similar to ON SIZE ERROR" 的代码，不含 COMP-5）、ALPHNUM、LAX、MSG 和 ABD；编译时发现无效的检查给出 "a compile-time error-level message"，且 "the check is removed regardless of whether MSG or ABD is in effect"；"There may be fewer messages at higher OPT levels"（第 389 页）。"Checking for incompatible data"，第 53-54 页：类别测试也按 NUMPROC 检查符号。
+- **NUMCHECK，6.4 版 Migration Guide（GC27-8715-03）。** 第 lviii 页（6.3 的变更）："invalid data found at compile time will produce a compile-time error message and the check will be removed"；第 172 页相同；PH08642（去掉多余检查，部分在编译时进行）、PH11667（TRUNC(BIN) 下的 BIN）。没有给出异常终止的 IGZ 消息。
+- **NUMCHECK，没有说明的。** 下标、引用修饰符、DISPLAY 或比较的操作数、OCCURS DEPENDING ON 的对象、PERFORM TIMES 或 VARYING、SET 或 GO TO DEPENDING ON 是否是 "sending data item"；编译器在编译时发现并去掉哪些检查。检索过：6.4 版和 6.2 版 Programming Guide（SC27-8714-01）、6.4 版 Language Reference（没有 NUMCHECK）、6.4 版和 6.5 版 Migration Guide（GC27-8715-04）、6.4 版 Performance Tuning Guide（SC27-9202-02，第 22 页："IS NUMERIC class tests ... whenever a numeric data item is used as a sender"）。
+- **ARITH(EXTEND)，手册所说。** 6.4 版 Programming Guide 第 794-800 页的 "Intermediate results and arithmetic precision" 和 "Floating-point data and intermediate results"：扩展模式下，"if all receivers and operands are COMP-1 data items and the expression contains no multiplication or exponentiation operations" 时用单精度，都是 COMP-1 或 COMP-2、至少一个 COMP-2 且没有这些运算时用长精度，"in all other cases, extended precision"；兼容模式下同一条件用单精度，否则用长精度。因此这两种情况在两个选项下计算相同，Cobaltite 执行它们。
+- **ARITH(EXTEND)，没有说明的。** 扩展精度的每次运算保留多少位十六进制数字、如何舍入；定点接收项得到多少位数字（"Conversions and precision" 只给出 COMP-1 的 9 位和 COMP-2 的 18 位）；扩展精度下浮点函数的结果。检索范围同上；Principles of Operation（SA22-7832-13）描述指令，不说明编译器使用哪些指令。
+- **GnuCOBOL 的 CALLFH，用 cobc 3.2 实测**（Windows MSYS2 版）：对 `$SET CALLFH`、`CALLFH"EXTFH"`、`CALLFH(EXTFH)`、`CALL-FH "EXTFH"` 和 `>>SET CALLFH"EXTFH"`，`cobc -C` 不生成任何 `cob_extfh_*` 调用，与没有时相同，`-fcallfh=EXTFH` 也一样；`CALLFH"MYFH"` 和 `CALLFH"extfh"` 会在每个 OPEN、WRITE、READ 和 CLOSE 时调用该程序（`cob_extfh_open (MYFH, …)`），没有它时链接失败。`NOCALLFH` 不会撤销之前的处理程序。GnuCOBOL 3.2 手册只有 "-fcallfh=name specifies name to be used for I/O as external provided EXTFH interface module"；测试套件（`run_file.at`）用 `-fcallfh=EXTFH` 编译，"back to our own EXTFH entry point"，也用 C 处理程序 `TSTFH`。
+- **GnuCOBOL 的 REMOVE，用 cobc 3.2 实测。** 任何 `$SET REMOVE`（"TITLE"、(TITLE)、非保留字；`-std=default`、`mf`、`ibm`）在 Windows 上使 cobc 以状态 127 结束且没有消息，在 Linux（EC2 版）上给出 "unknown (signal)" 和浮点异常。手册没有描述 REMOVE（只有 `-fno-reserved=word`）；`syn_misc.at` 称该形式有效，但所在测试因其他行而编译失败。

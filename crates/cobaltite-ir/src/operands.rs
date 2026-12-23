@@ -775,6 +775,10 @@ impl Lowerer<'_> {
 
     /// See [`number_of`].
     pub fn number_of(&self, value: Value, node: &Tree) -> Result<Expression> {
+        // In an arithmetic statement with ARITH(EXTEND), `extended_floats` of statements.rs decides.
+        if self.floats_by_statement.get() && matches!(&value, Value::Operand(Operand::Item(p)) if is_floating(p)) {
+            return as_number(value, node);
+        }
         number_of(&self.rules, value, node)
     }
 
@@ -936,7 +940,7 @@ pub(crate) fn number_of(rules: &Rules, value: Value, node: &Tree) -> Result<Expr
         can_compute_with(rules, p, node)?;
     }
     if rules.precision == Precision::Limited31 && matches!(&value, Value::Expression(Expression::Function(f)) if f.computes_float()) {
-        return error(node, format!("not supported: {} with ARITH(EXTEND), as it is computed in floating point of 128 bits", upper(node)));
+        return error(node, format!("not supported: {} with ARITH(EXTEND), {}", upper(node), crate::statements::EXTENDED_FLOATS));
     }
     as_number(value, node)
 }
@@ -946,7 +950,7 @@ pub(crate) fn can_compute_with(rules: &Rules, place: &Place, node: &Tree) -> Res
         return error(node, format!("not supported: computing with {}, as it is not known how Micro Focus converts COMP-1 and COMP-2", place.name));
     }
     if is_floating(place) && rules.precision == Precision::Limited31 {
-        return error(node, format!("not supported: computing with {} with ARITH(EXTEND), which is in floating point of 128 bits", place.name));
+        return error(node, format!("not supported: computing with {} with ARITH(EXTEND), {}", place.name, crate::statements::EXTENDED_FLOATS));
     }
     Ok(())
 }

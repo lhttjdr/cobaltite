@@ -125,7 +125,8 @@ fn rejected_directive_of_cobol_dir_hhbuchcomp09() {
 fn what_is_not_supported() {
     let m = model(Dialect::Ibm, &format!("       CBL NUMCHECK(ABD)\n{}", program("A", "01 X PIC X.", "DISPLAY X")));
     let text = "not supported: the option NUMCHECK(ABD), as the manual does not tell which uses of binary items it checks";
-    assert_eq!(told(&m.programs[0]), [(Certainty::Unsure, text)]);
+    let all = told(&m.programs[0]);
+    assert!(all.len() == 1 && all[0].0 == Certainty::Unsure && all[0].1.starts_with(text), "{all:?}");
     // Nothing is known of their options.
     assert_eq!(told(&model(Dialect::Hitachi, &format!("       CBL NOZWB\n{}", program("A", "01 X PIC X.", "DISPLAY X"))).programs[0]), []);
 }

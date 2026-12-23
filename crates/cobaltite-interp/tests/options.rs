@@ -103,6 +103,50 @@ fn ibm_digits() {
     }
 }
 
+/// "Floating-point data and intermediate results" in the Programming Guide of 6.4 (SC27-8714-03, p. 800): with
+/// ARITH(EXTEND) an expression in floating point is computed in single precision where all receivers and operands
+/// are COMP-1 items and there is no multiplication or exponentiation, in long precision where they are COMP-1 or
+/// COMP-2 items, so, and otherwise in extended precision, which is refused (EXTENDED_FLOATS in cobaltite-ir). The
+/// first two are what ARITH(COMPAT) does with them, so such statements do the same with either option.
+#[test]
+fn ibm_extended_floats_sc27_8714_03_p800() {
+    let data = "01 F COMP-2 VALUE 1.25E0.\n01 G COMP-2 VALUE 1.05E1.\n01 H COMP-2 VALUE 0.0E0.\n01 S COMP-1 VALUE 2.5E0.\n\
+                01 T COMP-1 VALUE 7.5E-1.\n01 N PIC S9(5)V99 VALUE 3.";
+    let procedure = "ADD F TO G DISPLAY G\nSUBTRACT F FROM G GIVING H DISPLAY H\nCOMPUTE H = F + G - H DISPLAY H\n\
+                     DIVIDE F INTO G DISPLAY G\nDIVIDE G BY F GIVING H ROUNDED DISPLAY H\nCOMPUTE H = - F / G DISPLAY H\n\
+                     ADD S TO T DISPLAY T\nCOMPUTE S = S - T / S DISPLAY S\nADD S T TO H DISPLAY H\n\
+                     ADD F TO G ON SIZE ERROR DISPLAY 'SIZE'\nNOT ON SIZE ERROR DISPLAY G END-ADD";
+    let output = |option: &str| {
+        let source = format!("{option}\n{}", program("T", data, procedure));
+        let programs = lowered(IBM, &source).unwrap_or_else(|e| panic!("{e:?}\n{source}"));
+        let mut out = Vec::new();
+        run(&programs, &mut out, &mut Vec::new()).unwrap();
+        String::from_utf8(out).unwrap()
+    };
+    let compat = output("       CBL ARITH(COMPAT)");
+    assert_eq!(compat.lines().count(), 10, "{compat}");
+    assert_eq!(output("       CBL ARITH(EXTEND)"), compat);
+    // Extended precision: a product, a power, a literal, an item which is not COMP-1 or COMP-2 among the operands
+    // or receivers, also in ON SIZE ERROR, and a comparison with a floating-point literal.
+    let extend = "000100 CBL ARITH(EXTEND)";
+    let wrong = |procedure: &str| lowered(IBM, &format!("{extend}\n{}", program("T", data, procedure))).map(|_| ()).unwrap_err();
+    for (procedure, what) in [
+        ("MULTIPLY F BY G", "computing with F with ARITH(EXTEND)"),
+        ("COMPUTE H = F * G", "computing with F with ARITH(EXTEND)"),
+        ("COMPUTE H = F ** 2", "computing with F with ARITH(EXTEND)"),
+        ("ADD 1 TO F", "computing with F with ARITH(EXTEND)"),
+        ("COMPUTE N = F + G", "computing with F with ARITH(EXTEND)"),
+        ("ADD F TO N", "computing with F with ARITH(EXTEND)"),
+        ("COMPUTE N = N + 1.5E0", "computing with a floating-point literal with ARITH(EXTEND)"),
+        ("ADD F TO G ON SIZE ERROR ADD N TO F END-ADD", "computing with F with ARITH(EXTEND)"),
+        ("IF N > 1.5E0 DISPLAY N END-IF", "comparing in floating point with ARITH(EXTEND)"),
+        ("IF F > G DISPLAY N END-IF", "computing with F with ARITH(EXTEND)"),
+    ] {
+        let errors = wrong(procedure);
+        assert!(errors.len() == 1 && errors[0].contains(what) && errors[0].contains("SC27-8714-03, pp. 794-800"), "{procedure}: {errors:?}");
+    }
+}
+
 /// CURRENCY keeps the case of its literal (Programming Guide of 6.4, SC27-8714-03, p. 358), which goes through the
 /// parser as it is written, and editing puts in the sign in that case. A currency symbol is case sensitive (the
 /// CURRENCY SIGN clause, Language Reference of Enterprise COBOL 6.4, p. 129), so that with `f` an `F` in a picture
@@ -248,10 +292,12 @@ fn ibm_parts_of_length_0() {
 #[test]
 fn refused_options() {
     let t = program("T", "01 N PIC 9.", "DISPLAY N");
-    refused(IBM, &format!("       CBL LIST,NUMCHECK(BIN,ABD),FOO(1)\n{t}"), &[
-        "1:not supported: the option NUMCHECK(BIN,ABD), as the manual does not tell which uses of binary items it checks",
-        "1:there is no option FOO(1)",
-    ]);
+    // Enterprise COBOL 6.4 Programming Guide, SC27-8714-03, pp. 388-392; Migration Guide, GC27-8715-03, pp. lviii, 172.
+    let errors = lowered(IBM, &format!("       CBL LIST,NUMCHECK(BIN,ABD),FOO(1)\n{t}")).map(|_| ()).unwrap_err();
+    assert_eq!(errors.len(), 2, "{errors:?}");
+    let binary = "1:not supported: the option NUMCHECK(BIN,ABD), as the manual does not tell which uses of binary items it checks";
+    assert!(errors[0].starts_with(binary) && errors[0].contains("GC27-8715-03, pp. lviii, 172"), "{errors:?}");
+    assert_eq!(errors[1], "1:there is no option FOO(1)");
     // It is for nothing, but would be if a program was added.
     refused(IBM, &format!("{t}       CBL EXIT(INEXIT(X))\n"), &["10:not supported: the option EXIT(INEXIT(X)), which cannot be in the source"]);
     refused(MF, &format!("{t}      $SET NOTRUNC\n{}", program("B", "01 N PIC 9.", "DISPLAY N")), &[

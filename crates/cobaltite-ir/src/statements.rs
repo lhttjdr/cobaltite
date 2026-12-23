@@ -110,6 +110,52 @@ enum Update {
     With(Operator),
 }
 
+/// What text the refusal of floating point with ARITH(EXTEND) gives as its reason.
+pub(crate) const EXTENDED_FLOATS: &str = "which is computed in extended-precision (128-bit) floating point: the Programming Guide of \
+    Enterprise COBOL 6.4 (SC27-8714-03, pp. 794-800) does not tell how many hexadecimal digits each operation keeps and how it \
+    rounds to them, nor how many digits a fixed-point receiver gets from such a number (\"Conversions and precision\" has 9 for \
+    COMP-1 and 18 for COMP-2 only); see docs/evidence.md";
+
+/// ARITH(EXTEND): an arithmetic statement with something in floating point is computed in extended precision, which
+/// is refused, but in single or long precision, as with ARITH(COMPAT), where all receivers and operands are COMP-1
+/// or COMP-2 items and there is no multiplication or exponentiation ("Floating-point data and intermediate results"
+/// in the Programming Guide of 6.4, SC27-8714-03, p. 800). A floating-point literal is an operand which is not such
+/// an item, and so is an external floating-point item.
+fn extended_floats(s: &Tree, value: &Expression, targets: &[Target], update: Update) -> Result<()> {
+    fn leaves<'e>(e: &'e Expression, out: &mut Vec<&'e Expression>, multiplies: &mut bool) {
+        match e {
+            Expression::Binary { operator, left, right, .. } => {
+                *multiplies |= matches!(operator, Operator::Multiply | Operator::Power);
+                leaves(left, out, multiplies);
+                leaves(right, out, multiplies);
+            }
+            // A minus sign is no multiplication.
+            Expression::Negate(e) => leaves(e, out, multiplies),
+            e => out.push(e),
+        }
+    }
+    let (mut all, mut multiplies) = (Vec::new(), matches!(update, Update::With(Operator::Multiply)));
+    leaves(value, &mut all, &mut multiplies);
+    let in_float = value.is_float() || targets.iter().any(|t| t.place.is_float());
+    if !in_float {
+        return Ok(());
+    }
+    let is_item = |e: &&Expression| matches!(e, Expression::Item(p) if is_floating(p));
+    if !multiplies && all.iter().all(is_item) && targets.iter().all(|t| is_floating(&t.place)) {
+        return Ok(());
+    }
+    let named = all.iter().find_map(|e| match e {
+        Expression::Item(p) if p.is_float() => Some(p.name.clone()),
+        _ => None,
+    });
+    let named = named.or_else(|| targets.iter().find(|t| t.place.is_float()).map(|t| t.place.name.clone()));
+    let what = match named {
+        Some(name) => format!("computing with {name} with ARITH(EXTEND)"),
+        None => "computing with a floating-point literal with ARITH(EXTEND)".to_string(),
+    };
+    error(s, format!("not supported: {what}, {EXTENDED_FLOATS}"))
+}
+
 /// One of the items of a PERFORM VARYING.
 struct Varying {
     item: Place,
@@ -438,6 +484,7 @@ impl Lowerer<'_> {
             "acceptStatement" => self.accept(&s, context),
             "addStatement" | "subtractStatement" | "multiplyStatement" | "divideStatement" | "computeStatement" => {
                 self.rounds_all.set(self.program.settings.rounds_after_floating && has_floating_literal(&s));
+                self.floats_by_statement.set(self.rules.precision == cobaltite_rules::Precision::Limited31);
                 let lowered = match s.name().unwrap_or_default() {
                     "addStatement" => self.add_statement(&s, context),
                     "subtractStatement" => self.subtract(&s, context),
@@ -446,6 +493,7 @@ impl Lowerer<'_> {
                     _ => self.compute(&s, context),
                 };
                 self.rounds_all.set(false);
+                self.floats_by_statement.set(false);
                 lowered
             }
             "ifStatement" => self.if_statement(&s, context),
@@ -1233,7 +1281,9 @@ impl Lowerer<'_> {
                     if !matches!(&*place.kind, Kind::Number(_) | Kind::Floating(_)) && place.kind.numeric_editing().is_none() {
                         return error(&n, format!("{} is not a number", place.name));
                     }
-                    crate::operands::can_compute_with(&self.rules, &place, &n)?;
+                    if !(self.floats_by_statement.get() && is_floating(&place)) {
+                        crate::operands::can_compute_with(&self.rules, &place, &n)?;
+                    }
                     out.push(Target { place, rounded: false });
                     if self.rounds_all.get() {
                         self.round(out.last_mut().expect("it was pushed"), node)?;
@@ -1499,6 +1549,9 @@ impl Lowerer<'_> {
 
     /// `continues`: see [`Operation::Compute`].
     fn compute_for(&mut self, s: &Rc<Tree>, mut value: Expression, targets: Vec<Target>, update: Update, continues: bool) -> Result<()> {
+        if self.rules.precision == cobaltite_rules::Precision::Limited31 {
+            extended_floats(s, &value, &targets, update)?;
+        }
         let receivers: Vec<_> = targets.iter().map(Target::receiver).collect();
         let products = self.computed_products.take().unwrap_or(0);
         // ARITHMETIC"OSVS": the last operation stores into the receiver if there is one, with GIVING or COMPUTE
@@ -1557,6 +1610,8 @@ impl Lowerer<'_> {
     }
 
     fn on_size_error(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
+        // The statements of the phrases are not those which `extended_floats` checked.
+        self.floats_by_statement.set(false);
         self.phrases(s, "onSizeError", "notOnSizeError", context);
         Ok(())
     }
