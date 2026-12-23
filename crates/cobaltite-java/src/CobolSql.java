@@ -3083,6 +3083,26 @@ final class CobolSql {
         }
     }
 
+    /**
+     * `cobaltite_core::util::DoubleByteCode::of`: "ShiftJis" or "Euc" for a label of Shift_JIS or EUC-JP of the Encoding Standard (and
+     * cp932, ms932, windows-932), null for any other or none.
+     */
+    static String doubleByteCode(String encoding) {
+        if (encoding == null) {
+            return null;
+        }
+        String n = encoding.trim().toLowerCase(java.util.Locale.ROOT);
+        String windows = n.replace('_', '-');
+        if (windows.equals("cp932") || windows.equals("ms932") || windows.equals("windows-932")) {
+            return "ShiftJis";
+        }
+        return switch (n) {
+            case "csshiftjis", "ms932", "ms_kanji", "shift-jis", "shift_jis", "sjis", "windows-31j", "x-sjis" -> "ShiftJis";
+            case "cseucpkdfmtjapanese", "euc-jp", "x-euc-jp" -> "Euc";
+            default -> null;
+        };
+    }
+
     /** `short`: the start of a text, for messages. */
     static String shortly(String text) {
         if (codePoints(text) <= 100) {
@@ -3926,6 +3946,64 @@ final class CobolSql {
         }
 
         /**
+         * `Executing::text_in_nls_lang`: refuses a statement of Pro*COBOL whose text from the source, which goes to the database, has a
+         * character other than ASCII, where NLS_LANG is UTF8 or AL32UTF8 (Pro*COBOL Programmer's Guide 19, 4.9, GUID-E8EED541) or a set
+         * whose bytes are not those of the source (docs/evidence.md, procobol-sql-text-not-nls), or is not told: Pro*COBOL sends the bytes
+         * of the source, which Oracle takes as those of NLS_LANG (Database Globalization Support Guide 19, GUID-50BE1BB8, GUID-302CBDBC).
+         */
+        void textInNlsLang(Sql s) {
+            if (s.oracle == null) {
+                return;
+            }
+            String text;
+            String what = "its text";
+            switch (s.action.kind) {
+                case "Execute", "Call" -> text = CobolDatabase.bound(s.text).first;
+                case "Open" -> {
+                    Query q = cursor().query;
+                    if (q.text == null) {
+                        return;
+                    }
+                    text = CobolDatabase.bound(q.text).first;
+                    what = "the query of the cursor " + cursor().name;
+                }
+                case "Prepare", "ExecuteImmediate" -> {
+                    if (s.action.from == null || s.action.from.literal == null) {
+                        return;
+                    }
+                    text = s.action.from.literal;
+                }
+                default -> {
+                    return;
+                }
+            }
+            int c = text.codePoints().filter(x -> x >= 0x80).findFirst().orElse(-1);
+            if (c < 0) {
+                return;
+            }
+            CobolDescription.Pair<String, Charset> set = clientCharset(false);
+            if (set == null) {
+                throw notTold(false, what);
+            }
+            String source = s.encoding != null ? s.encoding : "UTF-8";
+            String has = what + " has the character " + new String(Character.toChars(c)) + " (U+" + String.format("%04X", c) + ") from the source, which is in "
+                    + source + ", and NLS_LANG has " + set.first;
+            if (set.second == Charset.AL32UTF8 || set.second == Charset.UTF8) {
+                throw wrong("not supported: " + shortly(s.text) + ", as " + has + ": Pro*COBOL does not support source code written with Unicode, and with "
+                        + "UTF8 the source has to have only ASCII (Pro*COBOL Programmer's Guide 19, 4.9, GUID-E8EED541); it sends the text in the bytes of the "
+                        + "source, which Oracle takes as those of NLS_LANG (Database Globalization Support Guide 19, GUID-302CBDBC, GUID-50BE1BB8)");
+            }
+            String family = doubleByteCode(s.encoding);
+            boolean same = "ShiftJis".equals(family) && (set.second == Charset.SHIFT_JIS || set.second == Charset.SHIFT_JIS_TILDE)
+                    || "Euc".equals(family) && (set.second == Charset.EUC || set.second == Charset.EUC_TILDE);
+            if (!same) {
+                throw wrong("not supported: " + shortly(s.text) + ", as " + has + ": Pro*COBOL does not convert the text, but sends the bytes of the source, "
+                        + "which Oracle takes as those of NLS_LANG (Database Globalization Support Guide 19, GUID-50BE1BB8), and no page tells what becomes of "
+                        + "characters other than ASCII then (docs/evidence.md, procobol-sql-text-not-nls)");
+            }
+        }
+
+        /**
          * The codes of the text of a statement at a database (`codes`, see `textCodes`). Each has to be one of its character in the
          * set of NLS_LANG, in which the text is sent (`nls::encode_coded`), as the Rust runtime refuses it otherwise. Pro*COBOL sends
          * them (Pro*COBOL Programmer's Guide 12.2, 4-33), and JDBC takes the text as characters: a database of another character set
@@ -4478,6 +4556,7 @@ final class CobolSql {
             }
             session.unknown = null;
             sourceBytesKept(s);
+            textInNlsLang(s);
             if (s.oracle != null) {
                 List<String> w = CobolDescription.words(s.text);
                 boolean commits = !w.isEmpty() && (w.get(0).equals("COMMIT") && !w.contains("FORCE") || DEFINITIONS.contains(w.get(0)));

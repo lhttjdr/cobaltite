@@ -5729,6 +5729,93 @@ fn static_text_with_the_codes_of_the_source_guid_372a5104() {
     assert_eq!((out.as_str(), result), ("SENT\n", Ok(0)));
 }
 
+/// Pro*COBOL does not convert the text of a static statement from the encoding of the source: it
+/// sends the bytes of the source, which Oracle takes as those of the character set of NLS_LANG
+/// (Database Globalization Support Guide 19, GUID-50BE1BB8; for Pro*C/C++, GUID-302CBDBC), while
+/// Cobaltite has the characters. So a text which goes to the database with characters other than
+/// ASCII is refused (T0301):
+/// - with NLS_LANG UTF8 or AL32UTF8, for any source, also one in UTF-8: "Pro*COBOL does not
+///   support source code written with Unicode" (Pro*COBOL Programmer's Guide 19, 4.9,
+///   GUID-E8EED541);
+/// - with another set which is not that of the source, of which no page tells what happens
+///   (docs/evidence.md#procobol-sql-text-not-nls), US7ASCII too;
+/// - without NLS_LANG in the description, as the set is not known.
+///
+/// It runs with JA16SJIS(TILDE) for Shift_JIS and JA16EUC(TILDE) for EUC-JP, and ASCII text runs
+/// with any set. The texts are those which go: the static text without its host variables, the
+/// query of OPEN, the literal of PREPARE and EXECUTE IMMEDIATE. The text of a host variable of
+/// dynamic SQL and the values of host variables are their bytes, read in the set of NLS_LANG
+/// (GUID-50BE1BB8, GUID-1AEFC772), not refused for the source.
+#[test]
+fn static_text_not_converted_to_nls_lang_guid_e8eed541_guid_302cbdbc_guid_50be1bb8() {
+    let nls = |set: &str| format!("environment = {{ NLS_LANG = \"{set}\" }}\n");
+    let insert = "INSERT INTO T VALUES ('\u{3042}')";
+    let program = format!("SQL{{{insert}}}. DISPLAY 'SENT'.");
+    let run = |toml: String, procedure: &str| {
+        let (out, result, _) = outcome_for(&toml, &source(procedure), true);
+        (out, result)
+    };
+    let sent = || ("SENT\n".to_string(), Ok(0));
+    let with_answer = |set: &str| format!("{}{}", nls(set), answer(insert, "sqlcode = 0"));
+    let unicode = "Pro*COBOL does not support source code written with Unicode, and with UTF8 the source has to have only ASCII (Pro*COBOL Programmer's Guide 19, 4.9, GUID-E8EED541)";
+    let other = "Pro*COBOL does not convert the text, but sends the bytes of the source, which Oracle takes as those of NLS_LANG (Database Globalization Support Guide 19, GUID-50BE1BB8), and no page tells what becomes of characters other than ASCII then (docs/evidence.md, procobol-sql-text-not-nls)";
+    let refused_as = |(_, result): (String, Result<i32, String>), why: &str, has: &str| {
+        let error = result.unwrap_err();
+        assert!(error.starts_with(&format!("not supported: {insert}, as its text has the character \u{3042} (U+3042) from the source, which is in {has}: ")), "{error}");
+        assert!(error.contains(why), "{error}");
+    };
+    // UTF8 and AL32UTF8: refused for a source in UTF-8 and one in Shift_JIS alike (GUID-E8EED541).
+    for set in ["AMERICAN_AMERICA.AL32UTF8", "AMERICAN_AMERICA.UTF8"] {
+        let short = set.rsplit('.').next().unwrap();
+        refused_as(run(with_answer(set), &program), unicode, &format!("UTF-8, and NLS_LANG has {short}"));
+        refused_as(shift_jis(|| run(with_answer(set), &program)), unicode, &format!("Shift_JIS, and NLS_LANG has {short}"));
+    }
+    // Another set than that of the source.
+    refused_as(shift_jis(|| run(with_answer("JAPANESE_JAPAN.JA16EUC"), &program)), other, "Shift_JIS, and NLS_LANG has JA16EUC");
+    refused_as(encoded("EUC-JP", || run(with_answer("JAPANESE_JAPAN.JA16SJIS"), &program)), other, "EUC-JP, and NLS_LANG has JA16SJIS");
+    refused_as(run(with_answer("JAPANESE_JAPAN.JA16SJIS"), &program), other, "UTF-8, and NLS_LANG has JA16SJIS");
+    // NLS_LANG not set is US7ASCII.
+    let ascii = format!("environment = {{ NLS_LANG = false }}\n{}", answer(insert, "sqlcode = 0"));
+    refused_as(shift_jis(|| run(ascii, &program)), other, "Shift_JIS, and NLS_LANG has US7ASCII");
+    // Not told: the set is not known, also without a database.
+    let error = shift_jis(|| run(answer(insert, "sqlcode = 0"), &program)).1.unwrap_err();
+    assert!(error.starts_with("the description of the input does not tell NLS_LANG") && error.contains("and its text has characters other than ASCII"), "{error}");
+    // The sets whose bytes are those of the source: it runs.
+    for set in ["JAPANESE_JAPAN.JA16SJIS", "JAPANESE_JAPAN.JA16SJISTILDE"] {
+        assert_eq!(shift_jis(|| run(with_answer(set), &program)), sent(), "{set}");
+    }
+    for set in ["JAPANESE_JAPAN.JA16EUC", "JAPANESE_JAPAN.JA16EUCTILDE"] {
+        assert_eq!(encoded("EUC-JP", || run(with_answer(set), &program)), sent(), "{set}");
+    }
+    // ASCII text runs whatever the sets are (GUID-50BE1BB8).
+    let plain = "SQL{INSERT INTO T VALUES ('A')}. DISPLAY 'SENT'.";
+    for set in ["AMERICAN_AMERICA.AL32UTF8", "JAPANESE_JAPAN.JA16EUC", "AMERICAN_AMERICA.US7ASCII"] {
+        let toml = format!("{}{}", nls(set), answer("INSERT INTO T VALUES ('A')", "sqlcode = 0"));
+        assert_eq!(shift_jis(|| run(toml, plain)), sent(), "{set}");
+    }
+    // The query of OPEN, and the literal of PREPARE and EXECUTE IMMEDIATE, go to the database too.
+    let utf8 = nls("AMERICAN_AMERICA.AL32UTF8");
+    let open = "SQL{DECLARE C CURSOR FOR SELECT A FROM T WHERE A = '\u{3042}'}. SQL{OPEN C}.";
+    let error = run(utf8.clone(), open).1.unwrap_err();
+    assert!(error.starts_with("not supported: OPEN C, as the query of the cursor C has the character \u{3042} (U+3042)") && error.contains("GUID-E8EED541"), "{error}");
+    for dynamic in ["SQL{PREPARE S FROM 'SELECT A FROM T WHERE A = ''\u{3042}'''}.", "SQL{EXECUTE IMMEDIATE 'DELETE FROM T WHERE A = ''\u{3042}'''}."] {
+        let error = run(utf8.clone(), dynamic).1.unwrap_err();
+        assert!(error.contains("as its text has the character \u{3042} (U+3042) from the source") && error.contains("GUID-E8EED541"), "{dynamic}: {error}");
+    }
+    // The text of a host variable of dynamic SQL is its bytes, read in the set of NLS_LANG, which
+    // Pro*COBOL sends as they are (GUID-50BE1BB8): X'82A0' is あ of JA16SJIS, whatever the source.
+    let delete = "DELETE FROM T WHERE A = '\u{3042}'";
+    let host = "MOVE SPACES TO Q. STRING 'DELETE FROM T WHERE A = ''' X'82A0' '''' DELIMITED BY SIZE INTO Q. SQL{EXECUTE IMMEDIATE :Q}. DISPLAY 'SENT'.";
+    let toml = format!("{}{}", nls("JAPANESE_JAPAN.JA16SJIS"), answer(delete, "sqlcode = 0"));
+    assert_eq!(run(toml.clone(), host), sent());
+    assert_eq!(encoded("EUC-JP", || run(toml, host)), sent());
+    // The values of host variables go as their bytes, labeled as NLS_LANG (GUID-1AEFC772), and the
+    // names of host variables do not go: the static text is then ASCII.
+    let bound = "DELETE FROM T WHERE A = :NAME";
+    let value = format!("{}{}", nls("JAPANESE_JAPAN.JA16SJIS"), answer(bound, "with = { NAME = '\u{3042}' }\nsqlcode = 0"));
+    assert_eq!(run(value, &format!("MOVE X'82A0' TO NAME. SQL{{{bound}}}. DISPLAY 'SENT'.")), sent());
+}
+
 /// WHENEVER ... DO CALL passes the name with the bytes of the source, as CALL does with a literal
 /// (Pro*COBOL Programmer's Guide 10.2, 8-13, E-68): ｱ is X'B1' in Shift_JIS, not EF BD B1 of UTF-8;
 /// ≒, which X'81E0' and X'8790' both are, is refused.
@@ -5811,8 +5898,9 @@ fn host_text_in_the_character_set_of_the_client() {
 /// Database Globalization Support Guide 19, GUID-372A5104). A character which the set does not
 /// have is put as Oracle Free 23.26.4 puts it in JA16SJIS, é as e and ā as X'8148' (？) (see
 /// nls.rs, "ONE_WAY_SJIS"), or refused where the set refuses
-/// it, as US7ASCII does; both in the text of a statement and in a value, here of PIC N, which
-/// goes in that set too (input.md, "The same character set as the database").
+/// it, as US7ASCII does, in a value, here of PIC N, which
+/// goes in that set (input.md, "The same character set as the database"). A static text from the
+/// source with such a character is refused before (T0301).
 #[test]
 fn texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104() {
     const INTERPRETER: &str = "[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n";
@@ -5824,14 +5912,17 @@ fn texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104() {
     let ascii = format!("environment = {{ NLS_LANG = false, NLS_NCHAR = \"AL16UTF16\" }}\n{INTERPRETER}");
     let text = "SQL{EXECUTE BEGIN :NAME := '\u{E9}\u{101}'; END;}. IF NAME = X'6581482020' DISPLAY 'TEXT X658148' END-IF.";
     let value = "SQL{EXECUTE BEGIN :NAME := :K; END;}. IF NAME = X'6581482020' DISPLAY 'VALUE X658148' END-IF.";
-    let (out, result, _) = outcome_for(&japanese, &program(text), true);
-    assert_eq!((out.as_str(), result), ("TEXT X658148\n", Ok(0)));
+    // The text of the statement, from a source in UTF-8, is refused before it is sent, as
+    // Pro*COBOL sends the bytes of the source, which neither set has (T0301, GUID-50BE1BB8; see
+    // `static_text_not_converted_to_nls_lang_guid_e8eed541_guid_302cbdbc_guid_50be1bb8`).
+    for (toml, set) in [(&japanese, "JA16SJIS"), (&ascii, "US7ASCII")] {
+        let (_, result, _) = outcome_for(toml, &program(text), true);
+        assert!(result.as_ref().is_err_and(|e| e.contains(&format!("as its text has the character \u{E9} (U+00E9) from the source, which is in UTF-8, and NLS_LANG has {set}"))), "{result:?}");
+    }
     let (out, result, _) = outcome_for(&japanese, &program(value), true);
     assert_eq!((out.as_str(), result), ("VALUE X658148\n", Ok(0)));
-    for procedure in [text, value] {
-        let (_, result, _) = outcome_for(&ascii, &program(procedure), true);
-        assert!(result.as_ref().is_err_and(|e| e.contains("the character \u{E9} (U+00E9) in a text for the database, which the character set of NLS_LANG, in which it is sent, does not have")), "{procedure}: {result:?}");
-    }
+    let (_, result, _) = outcome_for(&ascii, &program(value), true);
+    assert!(result.as_ref().is_err_and(|e| e.contains("the character \u{E9} (U+00E9) in a text for the database, which the character set of NLS_LANG, in which it is sent, does not have")), "{result:?}");
 }
 
 /// Pro*COBOL embeds CREATE PACKAGE and CREATE PACKAGE BODY (Pro*COBOL Programmer's Guide 23,

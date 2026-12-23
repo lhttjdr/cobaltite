@@ -1494,6 +1494,58 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
     }
 
+    /// Refuses a statement of Pro*COBOL whose text from the source, which it sends, has a
+    /// character other than ASCII, where NLS_LANG is not a character set whose bytes are those of
+    /// the source. Pro*COBOL does not convert the text: it sends the bytes of the source, which
+    /// Oracle takes as bytes of the character set of NLS_LANG (Database Globalization Support Guide
+    /// 19, GUID-50BE1BB8; for Pro*C/C++ GUID-302CBDBC), while Cobaltite has the characters.
+    /// - UTF8 or AL32UTF8: Pro*COBOL does not support a source which is not ASCII then (Pro*COBOL
+    ///   Programmer's Guide 19, 4.9, GUID-E8EED541), even one in UTF-8.
+    /// - Another set which is not that of the source ([`nls::Charset::is_that_of`]): no page tells
+    ///   what becomes of such a text (docs/evidence.md, procobol-sql-text-not-nls).
+    /// - NLS_LANG not told: the set is not known ([`Executing::not_told`]).
+    ///
+    /// The texts are those which go to the database: that of a static statement without its host
+    /// variables and INTO ([`database::bound`]), the query of the cursor of OPEN and the literal
+    /// of PREPARE and EXECUTE IMMEDIATE. The text of a host variable of dynamic SQL is its bytes,
+    /// read in the set of NLS_LANG as Pro*COBOL sends them ([`Executing::statement_chars`]).
+    fn text_in_nls_lang(&self, s: &Sql<M::Place>) -> Done<()> {
+        if s.oracle.is_none() {
+            return Ok(());
+        }
+        let sent = |text: &str| database::bound(text).map_or_else(|_| text.to_string(), |(t, _)| t);
+        let (text, what) = match &s.action {
+            SqlAction::Execute | SqlAction::Call => (sent(&s.text), "its text".to_string()),
+            SqlAction::Open { .. } => match &self.cursor().query {
+                Query::Text { text, .. } => (sent(text), format!("the query of the cursor {}", self.cursor().name)),
+                Query::Prepared(_) => return Ok(()),
+            },
+            SqlAction::Prepare { from: SqlText::Literal(t), .. } | SqlAction::ExecuteImmediate { from: SqlText::Literal(t) } => (t.clone(), "its text".to_string()),
+            _ => return Ok(()),
+        };
+        let Some(c) = text.chars().find(|c| !c.is_ascii()) else { return Ok(()) };
+        let Some((set, charset)) = self.client_charset(false)? else { return Err(self.not_told(false, &what)) };
+        let source = s.encoding.as_deref().unwrap_or("UTF-8");
+        let has = format!("{what} has the character {c} (U+{:04X}) from the source, which is in {source}, and NLS_LANG has {set}", u32::from(c));
+        if charset.is_unicode() {
+            return wrong(format!(
+                "not supported: {}, as {has}: Pro*COBOL does not support source code written with Unicode, and with UTF8 the source has to have \
+                 only ASCII (Pro*COBOL Programmer's Guide 19, 4.9, GUID-E8EED541); it sends the text in the bytes of the source, which Oracle takes \
+                 as those of NLS_LANG (Database Globalization Support Guide 19, GUID-302CBDBC, GUID-50BE1BB8)",
+                short(&s.text)
+            ));
+        }
+        if !charset.is_that_of(s.encoding.as_deref()) {
+            return wrong(format!(
+                "not supported: {}, as {has}: Pro*COBOL does not convert the text, but sends the bytes of the source, which Oracle takes as \
+                 those of NLS_LANG (Database Globalization Support Guide 19, GUID-50BE1BB8), and no page tells what becomes of characters \
+                 other than ASCII then (docs/evidence.md, procobol-sql-text-not-nls)",
+                short(&s.text)
+            ));
+        }
+        Ok(())
+    }
+
     /// Refuses a statement whose text has codes ([`Sql::codes`]) at a database which takes
     /// characters, the interpreter of PL/SQL, if the database has the character set of the
     /// client: Pro*COBOL sends the bytes of the text, which it keeps as they are (GUID-372A5104),
@@ -1973,6 +2025,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         self.session.unknown = None;
         self.source_bytes_kept(s)?;
+        self.text_in_nls_lang(s)?;
         // Pro*COBOL: what must be done before a transaction is committed (13-7, 13-9).
         if s.oracle.is_some() {
             let w = words(&s.text);
