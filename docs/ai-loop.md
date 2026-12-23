@@ -464,7 +464,7 @@ were one for several programs of a class; those are fixed.
 - Fixed: the factory, the object and the `CLASS-OBJECT` of a class had the empty name, and so had
   every method named by a literal (`METHOD-ID. "started".`), so all of them were `program:ACCOUNT/`
   or `program:ACCOUNT//`, with their statements and data; overloaded methods were one vertex too.
-  They are now `ACCOUNT/CLASS-OBJECT/STARTED` and `SHOW~2` ([Ids](graph-export.md#ids)), pinned by
+  They are now `ACCOUNT/CLASS-OBJECT/STARTED` and `SHOW~2` ([Ids](graph-export.md#ids), format 13), pinned by
   `apps/cobaltite-cli/tests/analyze_sources.rs`.
 - Not done: two programs with one PROGRAM-ID in one project get the same ids, though the doc
   gives them the path of their source ([todo](todo.md)).
