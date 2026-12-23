@@ -73,3 +73,4 @@ todo.md "Translating to Java": DISPLAY of a number with P; MOVE of an edited ite
 - 2026-12-24 05:13 pm: 5475b23ba verified (trailer, clean); both review bugs fixed; branch tip ready for batch 235 (task stays open for 3 items).
 - 2026-12-24 05:25 pm: batch 235 red: cli unit_test.rs:247 still expects the old Java CALL refusal (8cc6c350b). Sent back; batch reruns with the fix (+ T0353).
 - 2026-12-24 05:28 pm: 82687bd82 verified (unit_test.rs only, trailer); batch 235 rerun with it + T0353.
+- 2026-12-24 05:41 pm: 5475b23ba+82687bd82 merged in batch 235; 3 brief items still open.

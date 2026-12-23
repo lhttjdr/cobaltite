@@ -7,7 +7,7 @@ size: M
 estimate_h: 3.0
 actual_min: 54
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0353-java-sjis-rest
 branch: t0353-java-sjis-rest
 depends: [T0350, T0352]
@@ -53,3 +53,4 @@ Open: an exact route for LONG and cursor variables exists but is not built: run 
 - 2026-12-24 05:05 pm: 9e7f4ac6d + merge 774cf32df verified (trailers, clean); review dispatched. Follow-ups split: T0357 (DBMS_SQL route for LONG/cursor variables), T0358 (host tables in blocks as hex).
 - 2026-12-24 05:14 pm: review approve with fixes: java.md program count; call-82a0 block part split; tests for executeBlock CALL refusal, dynamic CALL, RETURNING>4000; RETURNING>4000 refused after DML ran -> refuse before executing. Sent back; goes to batch 236.
 - 2026-12-24 05:25 pm: 6d4a6680f verified (trailer, clean); all 4 review points fixed (RETURNING now 33 DUMP pieces, no refusal after DML). ready-to-merge (batch 236).
+- 2026-12-24 05:41 pm: merged in batch 235 (main 9df04e9c9, pushed).

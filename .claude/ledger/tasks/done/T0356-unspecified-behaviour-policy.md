@@ -10,7 +10,7 @@ progress: 100
 started: 2026-12-24 04:57
 finished: 2026-12-24 05:11
 updated: 2026-12-24 05:11
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0356-unspecified-policy
 branch: t0356-unspecified-policy
 depends: none
@@ -78,3 +78,4 @@ Open: (a) whether the 14 accepted open/assumed rules (URR026-039) join the regis
 ## Notes for others
 - 2026-12-24 05:10 pm: 9c1e491c9 verified (5 files, 490-row inventory, trailer). User decisions: the 14 open/assumed rules join, refused by default; item 1 high, rest medium. Tasks T0359-T0370 created. README link requested.
 - 2026-12-24 05:10 pm: 2f65b93b1 verified; docs only, ready-to-merge (batch 235).
+- 2026-12-24 05:41 pm: merged in batch 235 (main 9df04e9c9, pushed).

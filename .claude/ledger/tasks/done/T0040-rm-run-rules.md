@@ -2,7 +2,7 @@
 id: T0040
 title: "RM/COBOL group R: rules of execution"
 owner: runtime-engineer
-state: ready-to-merge
+state: merged
 priority: medium
 size: M
 estimate_h: 2.0
@@ -69,3 +69,4 @@ Remaining (split list, also in docs/todo.md group R):
 - 2026-12-24 04:55 pm: 312ccb84a verified (trailer, clean); review dispatched. Remaining split list in Result (5 items) to become tasks after review.
 - 2026-12-24 05:05 pm: review approve with fixes: GC+ACU DISPLAY without UPON must be refused (console-is-crt unmeasured); RM index-item bytes visible via group MOVE (refuse if small); run.rs:530 comment; nits. Sent back.
 - 2026-12-24 05:13 pm: 2630474fb verified (trailer, clean); review fixes done; ready-to-merge (batch 235). Remaining group R items stay in todo.md.
+- 2026-12-24 05:41 pm: merged in batch 235 (main 9df04e9c9, pushed).
