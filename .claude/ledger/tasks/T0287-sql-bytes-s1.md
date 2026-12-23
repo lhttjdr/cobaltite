@@ -8,7 +8,7 @@ estimate_h: 1.5
 actual_min: 31
 progress: 100
 started: 2026-12-23 06:58
-state: blocked
+state: ready-to-merge
 worktree: ../koopa-rs-t0287-sql-bytes-s1
 branch: t0287-sql-bytes-s1
 depends: []
@@ -67,3 +67,4 @@ Not done here (later steps): host values and puts in bytes (S2a/S2b), escapes de
 - 2026-12-23 06:58 pm: dispatched from main 4bef3684a.
 - 2026-12-23 07:24 pm: a69d3f602 verified; rules-reviewer dispatched; T0288 branched from it.
 - 2026-12-23 07:30 pm: review back. M1 decided: the interpreter mode converts at the NLS_LANG edge like OCI (same as direct). M1, L2-L5 and L7 are fixed in T0288 branch; merge T0287 only together with T0288.
+- 2026-12-23 09:11 pm: 6988295d8 verified (LOB READ regression fixed); T0287+T0288+T0289 ready; merge with T0290+T0279 when T0279 is done.

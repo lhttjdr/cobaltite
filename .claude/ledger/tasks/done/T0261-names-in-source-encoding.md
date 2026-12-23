@@ -67,7 +67,7 @@ Confirmed:
 
 Doubts: MAPNAME 8 characters vs 8 bytes for DBCS names (HRCDRHCDIR8X not checked for this); under CHARSET"EBCDIC" name_of decodes the to_ascii (cp437) high bytes in the source encoding, so a non-ASCII EBCDIC ENTRY name is now refused (UTF-8) or misread (Shift_JIS) where it was lossy; changed_by_mapname still skips MAPNAME silently on invalid bytes (unchanged, not new).
 
-OK: EBCDIC ENTRY now ASCII matches CALL (test runs it, HRCDRHCDIR1T); CALL X"91" raw names untouched (Text path unchanged); EXTERNAL both sides from IR, consistent; 127-byte check on source bytes correct; docs en/zh/ja consistent, CJK spacing fine, compatibility row in all three; no stolen #[test]; no "downstream"; tests cite pages.
+OK: EBCDIC ENTRY now ASCII matches CALL (test runs it, HRCDRHCDIR1T); CALL X"91" raw names untouched (Text path unchanged); EXTERNAL both sides from IR, consistent; 127-byte check on source bytes correct; docs en/zh/ja consistent, CJK spacing fine, compatibility row in all three; no stolen #[test]; no "user"; tests cite pages.
 
 ## Notes for others
 - 2026-12-23 05:10 pm: fix 8f8f41ee6 verified (MAPNAME refusal only under MAPNAME); ready-to-merge only together with T0264-T0266; sha relayed to them.

@@ -1,8 +1,8 @@
 ---
 id: T0207
-title: Research - MF NCHAR"2" (downstream production cobol.dir), which operations need the SBCS->DBCS table, and the table itself
+title: Research - MF NCHAR"2", which operations need the SBCS->DBCS table, and the table itself
 owner: manual-researcher
-priority: high (downstream production, 2026-12-22)
+priority: high (2026-12-22)
 size: S
 estimate_h: 0.75
 actual_min: 21
@@ -12,12 +12,12 @@ worktree: none
 branch: none
 depends: []
 claims: []
-evidence: downstream production $COBDIR/etc/cobol.dir (user screenshot 2026-12-22 14:13) = CURRENCY-SIGN"92" and NCHAR"2". Cobaltite refuses: 'not supported: the option NCHAR"2", as with it MOVE turns characters of one byte into those of two bytes which match them, and no manual has that table (HRLHLHEDBC01, HRLHLHEDBC0Y; HRCDRHCDIR8V, 4J)'. So every program is refused. NCHAR and DBCS are exclusive (HRCDRHCDIR4J): T0190's DBCS default conflict does not apply to this user. T0190 noted the NCHAR MOVE conversion table was not found.
+evidence: user-reported cobol.dir settings 2026-12-22 (kept in local notes, not in the repo); Cobaltite refused NCHAR"2".
 commits: []
 updated: 2026-12-22
 ---
 ## Brief
-(1) What NCHAR"2" (vs "1") means: PIC N / N"..." / NC"..." semantics, VALUE, MOVE, comparison, STRING/INSPECT, padding (full-width space), Japanese chapter rules (the relaxed rules downstream relies on). (2) Exactly which operations need the one-byte -> two-byte conversion (MOVE alphanumeric -> national? comparisons? VALUE with alphanumeric literal?) and which do not, so the refusal can move from the whole option to only those statements. (3) Search hard for the conversion table: Japanese VC/ED/SE/NE manuals at amc.rocketsoftware.co.jp (日本語機能, NCHAR, 半角/全角変換), older MF Japanese editions, KB, Wayback, third-party (Qiita, blogs); also whether it is "the code page's standard mapping" (e.g. JIS X 0208 full-width forms for ASCII 0x20-0x7E, half-width katakana) stated anywhere. (4) CURRENCY-SIGN"92" (0x5C, yen in Shift-JIS) — confirm it is valid and what it does. Propose exact behaviour and tests with page IDs. Record searches. No code, no EC2.
+(1) What NCHAR"2" (vs "1") means: PIC N / N"..." / NC"..." semantics, VALUE, MOVE, comparison, STRING/INSPECT, padding (full-width space), Japanese chapter rules (the relaxed rules relies on). (2) Exactly which operations need the one-byte -> two-byte conversion (MOVE alphanumeric -> national? comparisons? VALUE with alphanumeric literal?) and which do not, so the refusal can move from the whole option to only those statements. (3) Search hard for the conversion table: Japanese VC/ED/SE/NE manuals at amc.rocketsoftware.co.jp (日本語機能, NCHAR, 半角/全角変換), older MF Japanese editions, KB, Wayback, third-party (Qiita, blogs); also whether it is "the code page's standard mapping" (e.g. JIS X 0208 full-width forms for ASCII 0x20-0x7E, half-width katakana) stated anywhere. (4) CURRENCY-SIGN"92" (0x5C, yen in Shift-JIS) — confirm it is valid and what it does. Propose exact behaviour and tests with page IDs. Record searches. No code, no EC2.
 ## Time
 - 2026-12-22 14:21 → 14:42 manual-researcher (21 min)
 ## Log
@@ -59,7 +59,7 @@ Proposed behaviour (Cobaltite)
 - Accept NCHAR"2" (and NCHAR, JAPANESE"2") as an option: DBSPACE on; code set from the declared encoding (Shift JIS or EUC); refuse NCHAR together with DBCS (HRCDRHCDIR4J); refuse with a UTF-8 run-time encoding (white paper MFWPV3-2402-00MFB p. 4).
 - Execute: NCHAR items (2 bytes per position, initial SBCS spaces), NCHAR literals, figurative constants (except QUOTE under APOST), NCHAR→alphanumeric and NCHAR→NCHAR MOVE, JUSTIFIED, comparisons of equal length or both NCHAR, INSPECT/STRING/UNSTRING/SEARCH/INITIALIZE with NCHAR operands counting DBCS characters, NCHAR-EDITED with B and 0, ACCEPT format 1, IS JAPANESE.
 - MOVE alphanumeric/alphabetic → NCHAR or NCHAR-EDITED: walk the sender by the code set (DBCS pairs copied unchanged, SBCS x"20" → one DBCS space under NCHAR"2"); any other SBCS byte (letters, digits, symbols, half-width katakana) → refuse at run time with the pages (HRLHLHEDBC0Y "equivalent double-byte characters", no table in any edition; HRCDRHCDIR4J for spaces). A literal sender can be refused at compile time. A group sender: the note of the MOVE table says class alphanumeric illustrates "single-byte or group data items", so group → NCHAR follows G1 as well (same refusal rule). An odd trailing lead byte in the sender: no page → refuse.
-- NCHAR"1": x"2020" → one DBCS space, NODBSPACE unless given (DBCS space = x"2020"); a lone x"20" or odd count: no page → refuse. Lower priority (downstream uses "2").
+- NCHAR"1": x"2020" → one DBCS space, NODBSPACE unless given (DBCS space = x"2020"); a lone x"20" or odd count: no page → refuse. Lower priority.
 - Refuse statically: VALUE with a non-NCHAR literal on NCHAR (HRLHLHEDBC0P), NCHAR-EDITED sender, JUSTIFIED receiver with a non-NCHAR sender, mixed INSPECT/STRING/UNSTRING operands (or OLDSTRMIX), "/" editing under Shift-JIS, QUOTE under APOST, ACCEPT formats 4/5 into NCHAR (until the table is found).
 
 Tests to pin (each names its page)

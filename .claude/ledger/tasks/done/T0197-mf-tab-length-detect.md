@@ -2,7 +2,7 @@
 id: T0197
 title: MF: format detection never picks tab length 4
 owner: grammar-engineer
-priority: high (downstream production directives, 2026-12-22)
+priority: high (user production directives, 2026-12-22)
 size: S
 estimate_h: 0.25
 started: 2026-12-22 13:57

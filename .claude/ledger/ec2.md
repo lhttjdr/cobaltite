@@ -8,8 +8,11 @@ stale: check with `pgrep` before trusting them.
 ## In use
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
-- T0289 procobol-engineer since 2026-12-23 09:06: LOB READ fix, oracle-test.sh
-- T0279 procobol-engineer since 2026-12-23 09:02: interp sql, java sql, cli oracle
+- T0298 runtime-engineer since 2026-12-23 09:19: parser bad_bytes, semantics, cli format/project_encoding/compile, check
+- T0294 java-engineer since 2026-12-23 09:16: check, java names_in_source_encoding, objects
+- merge-217 merge-tester since 2026-12-23 09:16: batch 217 full merge test
+- T0108 runtime-engineer since 2026-12-23 09:18: rules manual_pages, check workspace
+- T0017 grammar-engineer since 2026-12-23 09:18: parser dialects, golden full, semantics, interp, NIST
 
 
 ## Log
@@ -352,3 +355,6 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 09:03 T0289 used 13 (review fixes: check x2, description, interp sql, manual_pages, oracle-test.sh, Oracle measurement; target/tmp removed; box left up for the PM)
 - 2026-12-23 09:06 merge-216 (batch 216 rerun: T0023 T0283 + 4efc911c0) used 10 (green: 2870/0 in 232 result lines, check 0 warnings, golden/NIST Java/NIST compile 0, cli compile 12 no Skipped, manual_pages 2, oracle-test 33+5; main be2c74869 pushed; target dirs of t0023, t0283, merge-216 removed; box left up: T0289 in use)
 - 2026-12-23 09:07 batch 216 green, pushed be2c74869.
+- 2026-12-23 09:12 T0289 used 6 (LOB READ fix: check, oracle-test.sh x3; target/tmp removed; box left up for the PM)
+- 2026-12-23 09:12 T0295 used 8 (box left up: others in use)
+- 2026-12-23 09:13 T0279 used 10 (review round; box left up: others in use)
