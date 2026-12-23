@@ -293,6 +293,39 @@ fn storage_which_a_link_level_still_uses_is_not_supported() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// Pro*COBOL with ORACA=YES: where the bytes of the text which ORASTXTC holds are not known
+/// (Pro*COBOL Programmer's Guide 19, 8.4.5.8, 8-22), here two codes of one character in the text
+/// of the statement (T0315), `run` marks the field not known and stops where the program reads
+/// it; a compiled program cannot mark bytes, so it stops at the statement, as it reads the text of
+/// the ORACA, with the reason. Neither goes on with bytes which are not those of Pro*COBOL.
+#[test]
+fn oraca_text_not_known_stops_a_compiled_program_8_22() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("refused-oraca-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let refused = Path::new(PROGRAMS).join("refused");
+    let (source, input) = (refused.join("oraca-text-not-known.cbl"), refused.join("oraca-text-not-known.toml"));
+    let language = ["--dialect", "ibm", "--sql", "oracle", "--encoding", "Shift_JIS"];
+    let why = "ORASTXTC of the ORACA holds what is not known: the bytes of the text of INSERT INTO T VALUES ('\u{2252}\u{2252}'), which Pro*COBOL has, \
+        as its text has the character \u{2252} (U+2252) both as X'81E0' and as X'8790' of Shift_JIS";
+    let ran = cobaltite().arg("run").arg("--input").arg(&input).args(language).arg(&source).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+    assert!(!ran.status.success(), "{}", shown(&ran));
+    assert_eq!(String::from_utf8_lossy(&ran.stdout), "STARTED\n", "{}", shown(&ran));
+    assert!(String::from_utf8_lossy(&ran.stderr).contains(why), "{}", shown(&ran));
+    let program = work.join("oraca-text-not-known");
+    let compiled = cobaltite().arg("compile").args(options).args(language).arg(&source).arg("-o").arg(&program).output().unwrap();
+    assert!(compiled.status.success(), "{}", shown(&compiled));
+    let executed = Command::new(&program).env("COBALTITE_INPUT", &input).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+    assert_eq!(executed.status.code(), Some(3), "{}", shown(&executed));
+    assert_eq!(String::from_utf8_lossy(&executed.stdout), "STARTED\n", "{}", shown(&executed));
+    let refusal = format!("not supported in a compiled program which looks at them: {why}");
+    assert!(String::from_utf8_lossy(&executed.stderr).contains(&refusal), "{}", shown(&executed));
+    fs::remove_dir_all(&work).unwrap();
+}
+
 #[test]
 fn what_is_not_supported_is_reported() {
     let options = match native::options() {

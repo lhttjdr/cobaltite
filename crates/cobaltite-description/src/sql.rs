@@ -1379,6 +1379,12 @@ pub struct LastStatement {
 /// GUID-50BE1BB8), with the codes of [`LastStatement::codes`] (GUID-372A5104), cut before a
 /// character, as MSG-TEXT of SQLGLM ([`message_start_in`]).
 pub fn statement_start_in(description: &Description, last: &LastStatement, limit: usize) -> Result<Vec<u8>, String> {
+    statement_bytes_in(description, last, limit, "CALL \"SQLGLS\" gives")
+}
+
+/// The bytes of [`statement_start_in`], which ORASTXTC of the ORACA holds too (Pro*COBOL
+/// Programmer's Guide 19, 8.4.5.8, 8-22). `gives` names in the messages what has them.
+fn statement_bytes_in(description: &Description, last: &LastStatement, limit: usize, gives: &str) -> Result<Vec<u8>, String> {
     let text = &last.text;
     if text.is_ascii() {
         return Ok(text.as_bytes()[..text.len().min(limit)].to_vec());
@@ -1386,7 +1392,7 @@ pub fn statement_start_in(description: &Description, last: &LastStatement, limit
     let Some((set, charset)) = client_charset_of(description, false)? else {
         return Err(format!(
             "the description of the input does not tell NLS_LANG, the character set of the bytes of the text of a statement ({CHARSET_PAGES}), \
-             and the text which CALL \"SQLGLS\" gives has characters other than ASCII: {}",
+             and the text which {gives} has characters other than ASCII: {}",
             short(text)
         ));
     };
@@ -1395,7 +1401,7 @@ pub fn statement_start_in(description: &Description, last: &LastStatement, limit
         let code = match last.codes.of(c) {
             Some(code) => code.to_vec(),
             None => charset.encode_char(c).map_err(|ch| {
-                format!("not supported: the character {ch} (U+{:04X}) in the text which CALL \"SQLGLS\" gives, which {set}, the character set of NLS_LANG, does not have", u32::from(ch))
+                format!("not supported: the character {ch} (U+{:04X}) in the text which {gives}, which {set}, the character set of NLS_LANG, does not have", u32::from(ch))
             })?,
         };
         if out.len() + code.len() > limit {
@@ -1404,7 +1410,7 @@ pub fn statement_start_in(description: &Description, last: &LastStatement, limit
         // Where the bytes of some characters are not known, those of a character which the set
         // has at more than one code and which has no code here; the bytes before it are known.
         if let Some(why) = last.not_known.as_ref().filter(|_| last.codes.of(c).is_none() && !charset.several_codes(c).is_empty()) {
-            return Err(format!("CALL \"SQLGLS\" gives what is not known: the bytes of the text of {}, which Pro*COBOL has, as {why}", short(text)));
+            return Err(format!("{gives} what is not known: the bytes of the text of {}, which Pro*COBOL has, as {why}", short(text)));
         }
         out.extend(code);
     }
@@ -2318,18 +2324,36 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // REQUEST BEGIN and REQUEST END mark a request for SQLLIB (Pro*COBOL Programmer's Guide 26, 5.10).
         let parses = matches!(s.action, SqlAction::Execute | SqlAction::Call | SqlAction::Prepare { .. } | SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. } | SqlAction::Open { .. })
             && first != "REQUEST";
-        let (Some(text), true) = (self.parsed.clone(), parses) else {
+        let (Some(_), true) = (self.parsed.as_ref(), parses) else {
             let why = format!("the ORACA after {}, as the Pro*COBOL Programmer's Guide 10.2 does not say whether Oracle parses it, and so whether its text is saved (8-20)", short(&s.text));
             return self.oraca_not_known(&places, reads, &why);
         };
+        let Some(last) = self.session.last_statement.clone() else { unreachable!("a statement which Oracle parsed is the last one") };
         let Some((file, line)) = s.source.clone() else { unreachable!("a statement with ORACA=YES has its source") };
-        // "At most, the first 70 characters of text are saved", ORASTXTL "the length of the
-        // current SQL statement"; ORASFNML "the length of the filename stored in ORASFNMC", of
-        // which "At most, the first 70 characters are stored"; ORASLNR "the line at (or near)
-        // which the current SQL statement can be found" (8-19, 8-20).
+        // ORASTXTC "holds the text of the current SQL statement. At most, the first 70 characters
+        // of text are saved", ORASTXTL "the length of the current SQL statement" (Pro*COBOL
+        // Programmer's Guide 19, 8.4.5.8, 8-22; 10.2, 8-20): the bytes which CALL "SQLGLS" gives,
+        // those of the source or of the host variable in the character set of NLS_LANG, cut
+        // before a character (T0315), and the number of bytes of the whole text. Where they are
+        // not known, or a character is not in the set, the fields are not known.
+        let gives = "ORASTXTC of the ORACA holds";
+        let size = self.m.size(&area.text.1)?.min(70);
+        match statement_bytes_in(self.description, &last, size, gives) {
+            Ok(bytes) => {
+                let name = self.m.name(&area.text.1).to_string();
+                let kind = self.m.kind(&area.text.1).clone();
+                give_text_bytes(&name, &kind, self.m.bytes_mut(&area.text.1)?, &bytes, &last.text)?;
+                match statement_bytes_in(self.description, &last, usize::MAX, "ORASTXTL of the ORACA counts") {
+                    Ok(all) => self.set_place(&area.text.0, &Value::Number(Decimal::new(all.len() as i128, 0)))?,
+                    Err(why) => self.oraca_not_known(&[&area.text.0], reads, &why)?,
+                }
+            }
+            Err(why) => self.oraca_not_known(&[&area.text.0, &area.text.1], reads, &why)?,
+        }
+        // ORASFNML "the length of the filename stored in ORASFNMC", of which "At most, the first
+        // 70 characters are stored"; ORASLNR "the line at (or near) which the current SQL
+        // statement can be found" (10.2, 8-19, 8-20).
         let file = prefix_bytes(&file, 70).to_string();
-        self.set_place(&area.text.0, &Value::Number(Decimal::new(text.len() as i128, 0)))?;
-        self.set_place(&area.text.1, &Value::Text(prefix_bytes(&text, 70).to_string()))?;
         self.set_place(&area.file.0, &Value::Number(Decimal::new(file.len() as i128, 0)))?;
         self.set_place(&area.file.1, &Value::Text(file))?;
         self.set_place(&area.line, &Value::Number(Decimal::new(line as i128, 0)))

@@ -5121,9 +5121,29 @@ final class CobolSql {
             if (!s.hasSource) {
                 throw new IllegalStateException("a statement with ORACA=YES has its source");
             }
+            // ORASTXTC: the bytes which CALL "SQLGLS" gives, at most 70, cut before a character; ORASTXTL: the bytes of the whole text
+            // (Pro*COBOL Programmer's Guide 19, 8.4.5.8, 8-22; `Executing::oraca` of sql.rs).
+            String gives = "ORASTXTC of the ORACA holds";
+            int size = Math.min(m.rawBytes(area.text).length, 70);
+            byte[] bytes = null;
+            try {
+                bytes = statementBytes(text, session.lastStatementCodes, session.lastStatementNotKnown, size, gives);
+            } catch (Wrong why) {
+                oracaNotKnown(List.of(area.textLength, area.text), reads, why.getMessage());
+            }
+            if (bytes != null) {
+                giveBytes(area.text, bytes, text);
+                byte[] all = null;
+                try {
+                    all = statementBytes(text, session.lastStatementCodes, session.lastStatementNotKnown, Integer.MAX_VALUE, "ORASTXTL of the ORACA counts");
+                } catch (Wrong why) {
+                    oracaNotKnown(List.of(area.textLength), reads, why.getMessage());
+                }
+                if (all != null) {
+                    setPlace(area.textLength, whole(all.length));
+                }
+            }
             String file = prefixBytes(s.sourceFile, 70);
-            setPlace(area.textLength, whole(utf8Length(text)));
-            setPlace(area.text, CobolDescription.Value.text(prefixBytes(text, 70)));
             setPlace(area.fileLength, whole(utf8Length(file)));
             setPlace(area.file, CobolDescription.Value.text(file));
             setPlace(area.line, whole(s.sourceLine));
@@ -5221,6 +5241,14 @@ final class CobolSql {
          * character.
          */
         byte[] statementStart(String text, Codes codes, String notKnown, int limit) {
+            return statementBytes(text, codes, notKnown, limit, "CALL \"SQLGLS\" gives");
+        }
+
+        /**
+         * `statement_bytes_in` of sql.rs: the bytes of `statementStart`, which ORASTXTC of the ORACA holds too (Pro*COBOL Programmer's
+         * Guide 19, 8.4.5.8, 8-22). `gives` names in the messages what has them.
+         */
+        byte[] statementBytes(String text, Codes codes, String notKnown, int limit, String gives) {
             if (CobolDescription.isAscii(text)) {
                 byte[] all = text.getBytes(StandardCharsets.US_ASCII);
                 return Arrays.copyOf(all, Math.min(all.length, limit));
@@ -5228,7 +5256,7 @@ final class CobolSql {
             CobolDescription.Pair<String, Charset> c = clientCharset(false);
             if (c == null) {
                 throw wrong("the description of the input does not tell NLS_LANG, the character set of the bytes of the text of a statement ("
-                        + CHARSET_PAGES + "), and the text which CALL \"SQLGLS\" gives has characters other than ASCII: " + shortly(text));
+                        + CHARSET_PAGES + "), and the text which " + gives + " has characters other than ASCII: " + shortly(text));
             }
             java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
             for (int i = 0; i < text.length(); ) {
@@ -5240,7 +5268,7 @@ final class CobolSql {
                         code = c.second.encodeChar(ch);
                     } catch (CobolDescription.Why why) {
                         throw wrong("not supported: the character " + new String(Character.toChars(ch)) + " (U+" + String.format(Locale.ROOT, "%04X", ch)
-                                + ") in the text which CALL \"SQLGLS\" gives, which " + c.first + ", the character set of NLS_LANG, does not have");
+                                + ") in the text which " + gives + ", which " + c.first + ", the character set of NLS_LANG, does not have");
                     }
                 }
                 if (out.size() + code.length > limit) {
@@ -5249,7 +5277,7 @@ final class CobolSql {
                 // Where the bytes of some characters are not known, those of a character which the set has at more than one code and
                 // which has no code here; the bytes before it are known.
                 if (notKnown != null && codes.of(ch) == null && !c.second.severalCodes(ch).isEmpty()) {
-                    throw wrong("CALL \"SQLGLS\" gives what is not known: the bytes of the text of " + shortly(text) + ", which Pro*COBOL has, as " + notKnown);
+                    throw wrong(gives + " what is not known: the bytes of the text of " + shortly(text) + ", which Pro*COBOL has, as " + notKnown);
                 }
                 out.writeBytes(code);
             }
