@@ -494,7 +494,8 @@ fn pro_cobol_format_and_ireclen() {
     // Shift_JIS: the columns count bytes, so a sequence number in columns 73 to 80 after Japanese text
     // in EXEC SQL is ignored, where Pro*COBOL has it (GUID-776F3ADD; bug 265143 of the README of 8.0.5):
     // the DELETE is the one without 00000010.
-    p.write("sjis.toml", "format = 1\n[[sql]]\nstatement = 'SELECT NAME ...'\nrows = [['ABC']]\n[[sql]]\nstatement = \"DELETE FROM T WHERE NAME = 'テスト'\"\nsqlcode = 0\n");
+    // NLS_LANG is JA16SJIS, the set of the source, as Pro*COBOL sends the bytes of the text (T0301, GUID-50BE1BB8).
+    p.write("sjis.toml", "format = 1\nenvironment = { NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }\n[[sql]]\nstatement = 'SELECT NAME ...'\nrows = [['ABC']]\n[[sql]]\nstatement = \"DELETE FROM T WHERE NAME = 'テスト'\"\nsqlcode = 0\n");
     let source = format!("{}{:<60}'@@@@@@'    00000010\n           END-EXEC.\n", program(&[]), "           EXEC SQL DELETE FROM T WHERE NAME =");
     let at = source.find("@@@@@@").unwrap();
     // テスト in Shift_JIS: six bytes, as many as columns.
@@ -959,11 +960,13 @@ fn tab_stops_count_bytes_of_the_encoding() {
 #[test]
 fn pro_cobol_columns_of_euc_and_shift_jis() {
     let p = Place::new("pro-cobol-euc");
-    let describe = |statement: &str| {
-        format!("format = 1\n[[sql]]\nstatement = \"{statement}\"\nsqlcode = 0\n")
+    // NLS_LANG is the set of the source, as Pro*COBOL sends the bytes of the text (T0301, GUID-50BE1BB8).
+    let describe = |set: &str, statement: &str| {
+        format!("format = 1\nenvironment = {{ NLS_LANG = \"JAPANESE_JAPAN.{set}\" }}\n[[sql]]\nstatement = \"{statement}\"\nsqlcode = 0\n")
     };
-    p.write("sjis.toml", &describe("DELETE FROM T WHERE NAME = 'ｱｱｱｱｱｱ' OR X=2"));
-    p.write("euc.toml", &describe("DELETE FROM T WHERE NAME = 'ｱｱｱｱｱｱ'"));
+    p.write("sjis.toml", &describe("JA16SJIS", "DELETE FROM T WHERE NAME = 'ｱｱｱｱｱｱ' OR X=2"));
+    p.write("euc-or.toml", &describe("JA16EUC", "DELETE FROM T WHERE NAME = 'ｱｱｱｱｱｱ' OR X=2"));
+    p.write("euc.toml", &describe("JA16EUC", "DELETE FROM T WHERE NAME = 'ｱｱｱｱｱｱ'"));
     let source = |kana: &[u8]| {
         let line = format!("{:<50}'@@@@@@'        OR X=2\n", "           EXEC SQL DELETE FROM T WHERE NAME =");
         let at = line.find("@@@@@@").unwrap();
@@ -984,8 +987,8 @@ fn pro_cobol_columns_of_euc_and_shift_jis() {
     let (code, out, messages) = run(&euc, "EUC-JP", "euc.toml");
     assert!(code == 0 && out == "D\n", "{code} {out} {messages}");
     // In EUC the statement is the one without OR X=2.
-    let (code, _, messages) = run(&euc, "EUC-JP", "sjis.toml");
-    assert!(code != 0, "{messages}");
+    let (code, _, messages) = run(&euc, "EUC-JP", "euc-or.toml");
+    assert!(code != 0 && messages.contains("no answer"), "{messages}");
 }
 
 /// The columns count bytes of `--encoding` in a copybook of COPY and in a member of EXEC SQL INCLUDE as

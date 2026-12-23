@@ -771,6 +771,57 @@ final class CobolSql {
         }
     }
 
+    /**
+     * `Codes` of cobaltite-runtime: the codes of some characters of the text of a statement (`Sql::codes`), for each of them one
+     * code, the bytes which the text has for it, which Pro*COBOL sends (Pro*COBOL Programmer's Guide 12.2, 4-33; GUID-372A5104).
+     */
+    static final class Codes {
+        final List<Integer> chars = new ArrayList<>();
+        final List<byte[]> codes = new ArrayList<>();
+
+        boolean isEmpty() {
+            return chars.isEmpty();
+        }
+
+        /** `Codes::of`: the code of `c`, if it has one here. */
+        byte[] of(int c) {
+            int i = chars.indexOf(c);
+            return i < 0 ? null : codes.get(i);
+        }
+
+        /** `Codes::add`: null if it is added, or `c` has this code already; else the code which it has, as a text has one code for each character. */
+        byte[] add(int c, byte[] code) {
+            byte[] had = of(c);
+            if (had == null) {
+                chars.add(c);
+                codes.add(code.clone());
+                return null;
+            }
+            return Arrays.equals(had, code) ? null : had;
+        }
+
+        /** An empty code for `c`, which a text has at two codes (`decode_coded`, `statement_chars`). */
+        void clear(int c) {
+            int i = chars.indexOf(c);
+            if (i < 0) {
+                chars.add(c);
+                codes.add(new byte[0]);
+            } else {
+                codes.set(i, new byte[0]);
+            }
+        }
+
+        /** Without the empty codes (`statement_text`). */
+        void dropEmpty() {
+            for (int i = chars.size() - 1; i >= 0; i--) {
+                if (codes.get(i).length == 0) {
+                    chars.remove(i);
+                    codes.remove(i);
+                }
+            }
+        }
+    }
+
     /** `Sql`: an EXEC SQL statement. */
     static final class Sql {
         String text;
@@ -803,8 +854,8 @@ final class CobolSql {
         String encoding;
         /** `bytes_not_known`: why the bytes which the source has for its text are not known. */
         String bytesNotKnown;
-        /** `codes`: the first character of its text which the source has at a code other than the one of the character set, and that code (`Sql::codes`). */
-        String coded;
+        /** `codes`: the characters of its text which the source has at a code other than the one of the character set, with that code (`Sql::codes`). */
+        Codes codes = new Codes();
 
         Sql copy() {
             Sql s = new Sql();
@@ -836,7 +887,7 @@ final class CobolSql {
             s.forTheDatabase = forTheDatabase;
             s.encoding = encoding;
             s.bytesNotKnown = bytesNotKnown;
-            s.coded = coded;
+            s.codes = codes;
             return s;
         }
     }
@@ -1315,16 +1366,14 @@ final class CobolSql {
             s.forTheDatabase = (String) m.get("for_the_database");
             s.encoding = (String) m.get("encoding");
             s.bytesNotKnown = (String) m.get("bytes_not_known");
-            List<Object> codes = m.get("codes") == null ? List.of() : list(m.get("codes"));
-            if (!codes.isEmpty()) {
-                List<Object> first = list(codes.get(0));
-                String c = (String) first.get(0);
-                List<Object> code = list(first.get(1));
+            for (Object one : m.get("codes") == null ? List.of() : list(m.get("codes"))) {
+                List<Object> pair = list(one);
+                List<Object> code = list(pair.get(1));
                 byte[] bytes = new byte[code.size()];
                 for (int i = 0; i < bytes.length; i++) {
                     bytes[i] = (byte) integer(code.get(i));
                 }
-                s.coded = "the code X'" + hex(bytes) + "' of the character " + c + " (U+" + String.format("%04X", c.codePointAt(0)) + ")";
+                s.codes.add(((String) pair.get(0)).codePointAt(0), bytes);
             }
             return s;
         }
@@ -1999,6 +2048,10 @@ final class CobolSql {
     record Key(int source, String name) {
     }
 
+    /** What `Session::prepared` keeps of a prepared statement: its text and the codes of its characters (`Sql::codes`). */
+    record Prepared(String text, Codes codes) {
+    }
+
     /** The key of a descriptor of ANSI dynamic SQL: its scope (null for GLOBAL) and its name. */
     record AnsiKey(Integer source, String name) {
     }
@@ -2125,7 +2178,7 @@ final class CobolSql {
 
     /** `Session`: what the statements of all programs have left behind. */
     static final class Session {
-        HashMap<Key, String> prepared = new HashMap<>();
+        HashMap<Key, Prepared> prepared = new HashMap<>();
         HashMap<Key, Open> open = new HashMap<>();
         /** The descriptors of ANSI dynamic SQL of Pro*COBOL, by their scope (null for GLOBAL) and name. */
         HashMap<AnsiKey, AnsiArea> descriptors = new HashMap<>();
@@ -2184,7 +2237,7 @@ final class CobolSql {
 
         /** `Session::swap_context` */
         void swapContext(Contexted other) {
-            HashMap<Key, String> p = prepared;
+            HashMap<Key, Prepared> p = prepared;
             prepared = other.prepared;
             other.prepared = p;
             HashMap<Key, Open> o = open;
@@ -2231,7 +2284,7 @@ final class CobolSql {
 
     /** `Contexted`: what a runtime context of Pro*COBOL has of a session. */
     static final class Contexted {
-        HashMap<Key, String> prepared = new HashMap<>();
+        HashMap<Key, Prepared> prepared = new HashMap<>();
         HashMap<Key, Open> open = new HashMap<>();
         HashMap<AnsiKey, AnsiArea> descriptors = new HashMap<>();
     }
@@ -3030,6 +3083,26 @@ final class CobolSql {
         }
     }
 
+    /**
+     * `cobaltite_core::util::DoubleByteCode::of`: "ShiftJis" or "Euc" for a label of Shift_JIS or EUC-JP of the Encoding Standard (and
+     * cp932, ms932, windows-932), null for any other or none.
+     */
+    static String doubleByteCode(String encoding) {
+        if (encoding == null) {
+            return null;
+        }
+        String n = encoding.trim().toLowerCase(java.util.Locale.ROOT);
+        String windows = n.replace('_', '-');
+        if (windows.equals("cp932") || windows.equals("ms932") || windows.equals("windows-932")) {
+            return "ShiftJis";
+        }
+        return switch (n) {
+            case "csshiftjis", "ms932", "ms_kanji", "shift-jis", "shift_jis", "sjis", "windows-31j", "x-sjis" -> "ShiftJis";
+            case "cseucpkdfmtjapanese", "euc-jp", "x-euc-jp" -> "Euc";
+            default -> null;
+        };
+    }
+
     /** `short`: the start of a text, for messages. */
     static String shortly(String text) {
         if (codePoints(text) <= 100) {
@@ -3439,6 +3512,114 @@ final class CobolSql {
             return one != null ? one : REPLACEMENT_EUC.clone();
         }
 
+        /** `Charset::code_length`: how many bytes the code at the start of `bytes` has, at least 1. */
+        int codeLength(byte[] bytes, int at) {
+            int b = bytes[at] & 0xFF;
+            int t1 = at + 1 < bytes.length ? bytes[at + 1] & 0xFF : -1;
+            int t2 = at + 2 < bytes.length ? bytes[at + 2] & 0xFF : -1;
+            if (b <= 0x7F) {
+                return 1;
+            }
+            if (this == SHIFT_JIS || this == SHIFT_JIS_TILDE) {
+                if (b >= 0xA1 && b <= 0xDF || b == 0x80 || b == 0xA0 || b >= 0xFD || b == 0x85 || b == 0x86 || b == 0xEB || b == 0xEC || b == 0xEF) {
+                    return 1;
+                }
+                return t1 >= 0x40 && t1 <= 0x7E || t1 >= 0x80 && t1 <= 0xFC ? 2 : 1;
+            }
+            if (this == EUC || this == EUC_TILDE) {
+                if (b == 0x8E) {
+                    return t1 >= 0xA1 && t1 <= 0xDF ? 2 : 1;
+                }
+                if (b == 0x8F) {
+                    return t1 >= 0xA1 && t1 <= 0xFE && t2 >= 0xA1 && t2 <= 0xFE ? 3 : 1;
+                }
+                if (b >= 0xA1 && b <= 0xFE) {
+                    return t1 >= 0xA1 && t1 <= 0xFE ? 2 : 1;
+                }
+            }
+            return 1;
+        }
+
+        /** What `Charset::decode_coded` gives: the characters, the codes, and why the text has a character at two codes (null if not). */
+        record Coded(String text, Codes codes, String two) {
+        }
+
+        /**
+         * `Charset::decode_coded`: the characters of the bytes of the text of a statement in `what`, and the code of each character
+         * which does not come back from it as it is; bytes which are no character are refused. A character at two codes has an
+         * empty code, and `two` tells it (GUID-372A5104). `name` is that of the set, as NLS_LANG has it.
+         */
+        Coded decodeCoded(byte[] bytes, String what, String name) throws CobolDescription.Why {
+            String notOf = what + " has a text which is not of " + name + ", the character set of NLS_LANG: ";
+            Codes codes = new Codes();
+            if (!isJapanese()) {
+                // Each character of UTF-8, ASCII and UTF-16 has one code.
+                try {
+                    return new Coded(decode(bytes), codes, null);
+                } catch (CobolDescription.Why why) {
+                    throw new CobolDescription.Why(notOf + why.getMessage());
+                }
+            }
+            Codes seen = new Codes();
+            String two = null;
+            StringBuilder out = new StringBuilder();
+            int at = 0;
+            while (at < bytes.length) {
+                byte[] code = Arrays.copyOfRange(bytes, at, at + codeLength(bytes, at));
+                String text;
+                try {
+                    text = decode(code);
+                } catch (CobolDescription.Why why) {
+                    throw new CobolDescription.Why(notOf + why.getMessage());
+                }
+                if (text.isEmpty() || text.codePointCount(0, text.length()) != 1 || text.codePointAt(0) == 0xFFFD) {
+                    throw new CobolDescription.Why(notOf + no(code));
+                }
+                int c = text.codePointAt(0);
+                // The code of each character beyond ASCII, so that one at two codes is seen, whichever comes first; only those
+                // which do not come back from the character are kept.
+                byte[] had = c < 0x80 ? null : seen.add(c, code);
+                if (had == null) {
+                    byte[] back;
+                    try {
+                        back = encodeChar(c);
+                    } catch (CobolDescription.Why why) {
+                        back = null;
+                    }
+                    if (!Arrays.equals(back, code)) {
+                        codes.add(c, code);
+                    }
+                } else {
+                    if (two == null) {
+                        two = twoCodes(c, had, code, what);
+                    }
+                    codes.clear(c);
+                }
+                out.appendCodePoint(c);
+                at += code.length;
+            }
+            return new Coded(out.toString(), codes, two);
+        }
+
+        /** `Charset::is_code_of`: whether `code` is a code of `c` in this set. */
+        boolean isCodeOf(byte[] code, int c) {
+            if (c == 0xFFFD) {
+                return false;
+            }
+            try {
+                String text = decode(code);
+                return !text.isEmpty() && text.codePointCount(0, text.length()) == 1 && text.codePointAt(0) == c;
+            } catch (CobolDescription.Why why) {
+                return false;
+            }
+        }
+
+        /** `nls::two_codes`: why a text with the codes `had` and `code` for `c` is refused. */
+        static String twoCodes(int c, byte[] had, byte[] code, String what) {
+            return "not supported: " + what + " has the character " + new String(Character.toChars(c)) + " (U+" + String.format(Locale.ROOT, "%04X", c)
+                    + ") both as X'" + hex(had) + "' and as X'" + hex(code) + "', and a text goes to the database with one code for each character";
+        }
+
         /** What `Charset::first_changed` gives: the code, the character, and what that becomes (null if it is refused). */
         record Changed(byte[] code, int ch, byte[] back) {
         }
@@ -3705,12 +3886,10 @@ final class CobolSql {
         }
 
         /**
-         * While the text of a statement of dynamic SQL is read: the Rust runtime keeps the code of each character which the set of
-         * NLS_LANG has at another code (`Executing::statement_chars`, `Sql::codes`) and sends it, as Pro*COBOL sends the bytes
-         * (Pro*COBOL Programmer's Guide 12.2, 4-33; GUID-372A5104). This one does not keep them yet, so at a database it refuses such a
-         * text rather than send the code which the set gives (T0279 R3, until T0271 S4a).
+         * The codes of the characters of the text of the statement which is executed (`Sql::codes`, those of a text of dynamic SQL
+         * or of the prepared statement), which go with it to a database (`codes` of `Executing::execute`).
          */
-        boolean statementCodes;
+        Codes textCodes = new Codes();
 
         /** `Executing::chars`: the characters of a host variable of PIC X. */
         String chars(byte[] bytes, String name) {
@@ -3725,15 +3904,6 @@ final class CobolSql {
                     text = c.second.decode(bytes);
                 } catch (CobolDescription.Why why) {
                     throw wrong(name + " has a text which is not of " + c.first + ", the character set of NLS_LANG: " + why.getMessage());
-                }
-                if (statementCodes && session.database != null && !isAscii(bytes)) {
-                    Charset.Changed ch = c.second.firstChanged(bytes);
-                    if (ch != null) {
-                        throw wrong("not supported in Java: " + name + " has the code X'" + hex(ch.code()) + "' of the character "
-                                + new String(Character.toChars(ch.ch())) + " (U+" + String.format(Locale.ROOT, "%04X", ch.ch())
-                                + ") in the text of a statement, which Pro*COBOL sends (GUID-372A5104), while the Java runtime sends the code which "
-                                + c.first + " gives the character");
-                    }
                 }
                 if (!isAscii(bytes) && changed == null) {
                     Charset.Changed ch = c.second.firstChanged(bytes);
@@ -3763,12 +3933,6 @@ final class CobolSql {
          * at a database which has the character set of the client, which keeps the bytes of the source that Pro*COBOL sends (GUID-372A5104).
          */
         void sourceBytesKept(Sql s) {
-            // The Rust runtime sends these codes (`Sql::codes`, `nls::encode_coded`); this one does not keep them yet, and
-            // would send the code which the character set gives the character instead, so it says so at a database.
-            if (s.coded != null && s.oracle != null && session.database != null) {
-                throw wrong("not supported in Java: " + shortly(s.text) + ", as the source has " + s.coded
-                        + " in its text, which Pro*COBOL sends (GUID-372A5104), while the Java runtime sends the code which the character set of NLS_LANG gives the character");
-            }
             if (s.bytesNotKnown == null || s.oracle == null || session.database == null || session.database.charset() == null) {
                 return;
             }
@@ -3779,6 +3943,164 @@ final class CobolSql {
             if (sameCharset(c.first)) {
                 throw wrong("not supported: " + shortly(s.text) + ", as " + s.bytesNotKnown + ", and Pro*COBOL sends the bytes of the source: " + SAME_CHARSET);
             }
+        }
+
+        /**
+         * `Executing::text_in_nls_lang`: refuses a statement of Pro*COBOL whose text from the source, which goes to the database, has a
+         * character other than ASCII, where NLS_LANG is UTF8 or AL32UTF8 (Pro*COBOL Programmer's Guide 19, 4.9, GUID-E8EED541) or a set
+         * whose bytes are not those of the source (docs/evidence.md, procobol-sql-text-not-nls), or is not told: Pro*COBOL sends the bytes
+         * of the source, which Oracle takes as those of NLS_LANG (Database Globalization Support Guide 19, GUID-50BE1BB8, GUID-302CBDBC).
+         */
+        void textInNlsLang(Sql s) {
+            if (s.oracle == null) {
+                return;
+            }
+            String text;
+            String what = "its text";
+            switch (s.action.kind) {
+                case "Execute", "Call" -> text = CobolDatabase.bound(s.text).first;
+                case "Open" -> {
+                    Query q = cursor().query;
+                    if (q.text == null) {
+                        return;
+                    }
+                    text = CobolDatabase.bound(q.text).first;
+                    what = "the query of the cursor " + cursor().name;
+                }
+                case "Prepare", "ExecuteImmediate" -> {
+                    if (s.action.from == null || s.action.from.literal == null) {
+                        return;
+                    }
+                    text = s.action.from.literal;
+                }
+                default -> {
+                    return;
+                }
+            }
+            int c = text.codePoints().filter(x -> x >= 0x80).findFirst().orElse(-1);
+            if (c < 0) {
+                return;
+            }
+            CobolDescription.Pair<String, Charset> set = clientCharset(false);
+            if (set == null) {
+                throw notTold(false, what);
+            }
+            String source = s.encoding != null ? s.encoding : "UTF-8";
+            String has = what + " has the character " + new String(Character.toChars(c)) + " (U+" + String.format("%04X", c) + ") from the source, which is in "
+                    + source + ", and NLS_LANG has " + set.first;
+            if (set.second == Charset.AL32UTF8 || set.second == Charset.UTF8) {
+                throw wrong("not supported: " + shortly(s.text) + ", as " + has + ": Pro*COBOL does not support source code written with Unicode, and with "
+                        + "UTF8 the source has to have only ASCII (Pro*COBOL Programmer's Guide 19, 4.9, GUID-E8EED541); it sends the text in the bytes of the "
+                        + "source, which Oracle takes as those of NLS_LANG (Database Globalization Support Guide 19, GUID-302CBDBC, GUID-50BE1BB8)");
+            }
+            String family = doubleByteCode(s.encoding);
+            boolean same = "ShiftJis".equals(family) && (set.second == Charset.SHIFT_JIS || set.second == Charset.SHIFT_JIS_TILDE)
+                    || "Euc".equals(family) && (set.second == Charset.EUC || set.second == Charset.EUC_TILDE);
+            if (!same) {
+                throw wrong("not supported: " + shortly(s.text) + ", as " + has + ": Pro*COBOL does not convert the text, but sends the bytes of the source, "
+                        + "which Oracle takes as those of NLS_LANG (Database Globalization Support Guide 19, GUID-50BE1BB8), and no page tells what becomes of "
+                        + "characters other than ASCII then (docs/evidence.md, procobol-sql-text-not-nls)");
+            }
+        }
+
+        /**
+         * The codes of the text of a statement at a database (`codes`, see `textCodes`). Each has to be one of its character in the
+         * set of NLS_LANG, in which the text is sent (`nls::encode_coded`), as the Rust runtime refuses it otherwise. Pro*COBOL sends
+         * them (Pro*COBOL Programmer's Guide 12.2, 4-33), and JDBC takes the text as characters: a database of another character set
+         * converts each code to its character, as from the characters, but one of the set of NLS_LANG keeps the code as it is
+         * (GUID-372A5104), which JDBC does not send, so it is refused there (as `Executing::codes_kept` refuses it for the
+         * interpreter of PL/SQL; the bytes through JDBC are T0271 S4b).
+         */
+        void codesKept(Sql s, Codes codes) {
+            if (codes.isEmpty()) {
+                return;
+            }
+            CobolDescription.Pair<String, Charset> c = clientCharset(false);
+            for (int i = 0; i < codes.chars.size(); i++) {
+                int ch = codes.chars.get(i);
+                byte[] code = codes.codes.get(i);
+                boolean fits;
+                String name;
+                if (c != null) {
+                    fits = c.second.isCodeOf(code, ch);
+                    name = c.first;
+                } else {
+                    String one = strictUtf8(code);
+                    fits = one != null && one.codePointCount(0, one.length()) == 1 && one.codePointAt(0) == ch;
+                    name = "AL32UTF8";
+                }
+                if (!fits) {
+                    throw wrong("not supported: the code X'" + hex(code) + "' of the character " + new String(Character.toChars(ch)) + " (U+"
+                            + String.format(Locale.ROOT, "%04X", ch) + ") in the text of the statement, which is not one of it in " + name
+                            + ", the character set of NLS_LANG, in which the text is sent");
+                }
+            }
+            if (c != null && sameCharset(c.first)) {
+                int ch = codes.chars.get(0);
+                throw wrong("not supported in Java: " + shortly(s.text) + ", whose text has the character " + new String(Character.toChars(ch)) + " (U+"
+                        + String.format(Locale.ROOT, "%04X", ch) + ") as X'" + hex(codes.codes.get(0)) + "', which Pro*COBOL sends, while JDBC takes "
+                        + "the characters of the text: " + SAME_CHARSET);
+            }
+        }
+
+        /** `Executing::keeps_bytes`: whether the database keeps the bytes of the text of a statement as they are, as it has the character set of NLS_LANG. */
+        boolean keepsBytes() {
+            if (session.database == null || session.database.charset() == null) {
+                return false;
+            }
+            CobolDescription.Pair<String, Charset> c = clientCharset(false);
+            if (c == null) {
+                throw notTold(false, "the text of the statement");
+            }
+            return sameCharset(c.first);
+        }
+
+        /** `Executing::statement_text`: the text of a statement of dynamic SQL, with the codes of its characters put into `codes`. */
+        String statementText(Sql s, SqlText from, Codes codes) {
+            if (from.literal != null) {
+                codes.chars.addAll(s.codes.chars);
+                codes.codes.addAll(s.codes.codes);
+                return from.literal;
+            }
+            String text = trimEnd(partialText(from.host.value, codes));
+            // A character with two codes goes as the character (see `statementChars`).
+            codes.dropEmpty();
+            return text;
+        }
+
+        /**
+         * `Executing::statement_chars`: the characters of bytes of the text of a statement of dynamic SQL, in the character set of
+         * NLS_LANG for Pro*COBOL (Pro*COBOL Programmer's Guide 12.2, 4-33), with the code of each character which does not come back
+         * from it as it is put into `codes` (`Charset::decode_coded`). Bytes which are no character are refused; two codes of one
+         * character only at a database which keeps them apart, one of the set of NLS_LANG (GUID-372A5104).
+         */
+        String statementChars(byte[] bytes, String name, Codes codes) {
+            CobolDescription.Pair<String, Charset> c = oracle ? clientCharset(false) : null;
+            if (c == null) {
+                return chars(bytes, name);
+            }
+            Charset.Coded got;
+            try {
+                got = c.second.decodeCoded(bytes, name, c.first);
+            } catch (CobolDescription.Why why) {
+                throw wrong(why.getMessage());
+            }
+            String two = got.two();
+            for (int i = 0; i < got.codes().chars.size(); i++) {
+                int ch = got.codes().chars.get(i);
+                byte[] code = got.codes().codes.get(i);
+                byte[] had = codes.add(ch, code);
+                if (had != null) {
+                    if (had.length > 0 && code.length > 0 && two == null) {
+                        two = Charset.twoCodes(ch, had, code, name);
+                    }
+                    codes.clear(ch);
+                }
+            }
+            if (two != null && keepsBytes()) {
+                throw wrong(two + ": " + SAME_CHARSET);
+            }
+            return got.text();
         }
 
         /** `Executing::as_they_are` */
@@ -4104,14 +4426,12 @@ final class CobolSql {
                 s.through = null;
             }
             CobolDescription.Description description = this.description;
+            // The codes of the characters of the text which it sends (`Sql::codes`): a text of dynamic SQL has its own.
+            textCodes = s.codes;
             String dynamic = null;
             if (s.action.is("Prepare") || s.action.is("ExecuteImmediate")) {
-                statementCodes = true;
-                try {
-                    dynamic = dynamicText(s.action.from);
-                } finally {
-                    statementCodes = false;
-                }
+                textCodes = new Codes();
+                dynamic = statementText(s, s.action.from, textCodes);
             }
             Long used;
             if (s.rows == null || s.action.is("Fetch")) {
@@ -4130,7 +4450,11 @@ final class CobolSql {
                         other = dynamic;
                     }
                 }
-                case "ExecutePrepared", "Describe" -> other = prepared(s.action.name);
+                case "ExecutePrepared", "Describe" -> {
+                    Prepared p = prepared(s.action.name);
+                    other = p.text();
+                    textCodes = p.codes();
+                }
                 case "Open" -> {
                     List<Host> own = s.uses;
                     if (s.rows != null && s.rows.wanted != null && s.rows.wanted.host != null && !s.uses.isEmpty()) {
@@ -4138,7 +4462,9 @@ final class CobolSql {
                     }
                     Query q = cursor().query;
                     if (q.prepared != null) {
-                        other = prepared(q.prepared);
+                        Prepared p = prepared(q.prepared);
+                        other = p.text();
+                        textCodes = p.codes();
                     } else if (own.isEmpty()) {
                         values.addAll(hostValues(q.uses, null));
                         other = q.text;
@@ -4230,6 +4556,7 @@ final class CobolSql {
             }
             session.unknown = null;
             sourceBytesKept(s);
+            textInNlsLang(s);
             if (s.oracle != null) {
                 List<String> w = CobolDescription.words(s.text);
                 boolean commits = !w.isEmpty() && (w.get(0).equals("COMMIT") && !w.contains("FORCE") || DEFINITIONS.contains(w.get(0)));
@@ -4356,7 +4683,7 @@ final class CobolSql {
             if (s.action.is("Prepare")) {
                 Key key = new Key(program.source, s.action.name);
                 if (dynamic != null && code >= 0) {
-                    session.prepared.put(key, dynamic);
+                    session.prepared.put(key, new Prepared(dynamic, textCodes));
                 } else {
                     session.prepared.remove(key);
                 }
@@ -4480,13 +4807,13 @@ final class CobolSql {
             return program.cursor;
         }
 
-        /** `Executing::prepared`: the text of a prepared statement. */
-        String prepared(String name) {
-            String text = session.prepared.get(new Key(program.source, name));
-            if (text == null) {
+        /** `Executing::prepared`: the text of a prepared statement, with its codes. */
+        Prepared prepared(String name) {
+            Prepared p = session.prepared.get(new Key(program.source, name));
+            if (p == null) {
                 throw wrong("the statement " + name + " is not prepared");
             }
-            return text;
+            return p;
         }
 
         /** `Executing::cursor_key` */
@@ -5557,6 +5884,7 @@ final class CobolSql {
             // Bytes which would not reach a database of the character set of the client as they are (GUID-372A5104), now that it is
             // known which database that is.
             asTheyAre();
+            codesKept(s, textCodes);
             try {
                 switch (s.action.kind) {
                     case "Execute" -> {
@@ -6560,6 +6888,11 @@ final class CobolSql {
 
         /** `Executing::partial_text`: as host_text, with PART for each part which is not known. */
         String partialText(HostValue value) {
+            return partialText(value, null);
+        }
+
+        /** As `partialText`; with `codes` as the text of a statement (`statementChars`). */
+        String partialText(HostValue value, Codes codes) {
             byte[] bytes;
             List<int[]> unknown;
             Integer n = null;
@@ -6587,13 +6920,13 @@ final class CobolSql {
                     continue;
                 }
                 if (r[0] > at) {
-                    out.append(chars(Arrays.copyOfRange(used, at, r[0]), name));
+                    out.append(codes == null ? chars(Arrays.copyOfRange(used, at, r[0]), name) : statementChars(Arrays.copyOfRange(used, at, r[0]), name, codes));
                 }
                 out.append('\uFFFC');
                 at = Math.min(r[1], used.length);
             }
             if (at < used.length) {
-                out.append(chars(Arrays.copyOfRange(used, at, used.length), name));
+                out.append(codes == null ? chars(Arrays.copyOfRange(used, at, used.length), name) : statementChars(Arrays.copyOfRange(used, at, used.length), name, codes));
             }
             String text = out.toString();
             return n != null ? text : trimSpaces(text);
@@ -9121,7 +9454,14 @@ final class CobolSql {
             int room = bufferRoom(s, l, buffer);
             byte[] bytes;
             if (!buffer.value.isItem()) {
-                bytes = given ? m.bytesPart(buffer.value.text, 0, room) : hostText(buffer.value).getBytes(StandardCharsets.UTF_8);
+                // `buffer_bytes`: the bytes of the VARCHAR as far as its length, as they are (12.2, 4-33), after
+                // `hostText` has checked them; not its characters encoded again.
+                if (given) {
+                    bytes = m.bytesPart(buffer.value.text, 0, room);
+                } else {
+                    hostText(buffer.value);
+                    bytes = m.bytesPart(buffer.value.text, 0, CobolDescription.toInteger(number(buffer.value.length)).intValue());
+                }
             } else if (buffer.external != null) {
                 Integer v = buffer.external.kind.varying();
                 int k = v == null ? 0 : v;

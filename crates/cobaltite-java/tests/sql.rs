@@ -28,8 +28,6 @@ const NOT_YET: &[(&str, &str)] = &[
         "CALL \"SQLROWIDGET\" for the default runtime context, 0 BY VALUE or OMITTED (G 10.2, 4-27): the translation refuses CALL with OMITTED, and `CobolSql.sqllib` is not told how an argument is passed",
     ),
     ("texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
-    ("lob_write_from_a_varchar_in_the_bytes_of_nls_lang_4_33", "Java cuts the VARCHAR buffer of LOB WRITE of a CLOB inside a character of JA16SJIS (X'82' of X'82A0'): with the byte values of Java (T0271 S4a, T0291)"),
-    ("dynamic_text_with_its_codes_guid_372a5104", "Java keeps no codes of the characters of a text of dynamic SQL, and reads its bytes in its own way: with the byte values of Java (T0271 S4a, T0291)"),
     ("dynamic_text_with_its_codes_by_the_interpreter_guid_372a5104", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
 ];
 

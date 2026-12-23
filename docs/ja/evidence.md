@@ -2741,3 +2741,28 @@ Shift_JIS で 2 つのコードを持つ文字、たとえば ≒ の X'8790'（
 - SC34-7402-00 と SC34-7401-00 で DBCS、double-byte、SOSI、PS、「length subfield」：DBCS のフィールドでの L サブフィールドの単位についての記述はない。
 - CICS/MVS 2.1.2 Application Programmer's Reference（SC33-0512-1、1991）で DBCS、SOSI、「length field」：SOSI オペランドだけ。
 - `reference/micro-focus/**` で DBCS、SOSI、PS=8 を含む DFHMDF のページ（DFHMDF を含む 31 ページ）：ペインターの DBCS プロパティのページ（GUID-74BC8833、GUID-76F77551）、端末タイプの SOSI（HRMTRHCSDS08）、CASXB メッセージだけ。
+
+<a id="procobol-sql-text-not-nls"></a>
+
+## Pro\*COBOL：ソースのエンコードが NLS_LANG の文字セットでないときの SQL テキスト（T0301、2026-12-23）
+
+Pro\*COBOL は SQL テキストをソースのエンコードから変換しません。Oracle のページは文が NLS_LANG のクライアント文字セットにあるとしており、Pro\*COBOL にはソースのエンコードを指定するオプションがありません。NLS_LANG が UTF8 または AL32UTF8 のとき、ASCII を超える文字を含むソースは Pro\*COBOL のサポート範囲外です。そのほかの文字セットの組み合わせでどうなるかを述べる Pro\*COBOL のページはありません。ホスト変数は NLS_LANG の文字セットのバイトとして扱われ、Oracle が変換します。
+
+- **Pro\*COBOL と Unicode。** "Pro*COBOL does not support source code written with Unicode. If you want to set UTF8 to locale, source code should be written with only ASCII code."（Programmer's Guide 11.1、B28428-03、4-30。11.2 から 23 も同じ。19、4.9、GUID-E8EED541。26、4.10）。日本語 19：「ロケールにUTF8を設定する場合は、ASCIIコードのみを使用してソース・コードを記述する必要があります」。8.0.5 から 10.2 にはありません。ページの言葉は "locale" で、NLS_LANG ではありません。UTF8 という名前は Oracle の文字セット名です。
+- **文はクライアント文字セットにある。** "On the client side, the statement is in the client character set, which is determined by the client character set defined in NLS_LANG, or specified in the OCIEnvNlsCreate() call, or predefined as UTF-16 in JDBC. On the server side, the statement is in the database character set."、および "When the SQL or PL/SQL statement is transferred from client to the database server, its character set is converted accordingly."（Database Globalization Support Guide 19、E96349-17、"NCHAR String Literal Replacement"、GUID-50BE1BB8。10.2 の B14225-02 と 23 のページ G43222-10 も同じ）。定数は接頭辞 N の有無にかかわらず文のほかの部分と同じ文字セットです。
+- **別製品の Pro\*C/C++。** "Pro*C/C++ does not use the Unicode OCI API for SQL text. As a result, embedded SQL text must be encoded in the character set specified in the NLS_LANG environment variable."（Globalization Support Guide 19、"Pro*C/C++ Programming with Unicode"、GUID-302CBDBC。9.2 の A96529-01、10.2 の B14225-02、23 のページにも同じ文）。9.2、10.2、19、23 の Globalization Support Guide はどこにも COBOL を挙げていません。Pro\*COBOL の SQLLIB も同じだというのは推論です。
+- **NLS_LANG はラベルであり、変換しない。** "The character set defined with the NLS_LANG parameter does NOT CHANGE your client's character set. It is used to let Oracle know what character set you are USING on the client side, so Oracle can do the proper conversion."（Oracle、NLS_LANG FAQ）。データベースの文字セットと同じときは "character set validation or conversion may not be performed. This can lead to corrupt data"（Globalization Support Guide 19、GUID-372A5104）。
+- **ホスト変数。** 4.9.7 "Working With New Options" の表では、PIC X の "character set of host variables" は NLS_LANG、NLS_NCHAR が設定され CHARSET_PICX=NCHAR_CHARSET のときは NLS_NCHAR です（Programmer's Guide 19、GUID-1AEFC772）。CHARSET_PICX："the PIC X bind or define buffer is converted according to server-side Database Character Set"（19、14.7.4、GUID-580951D4。CHARSET_PICN は 14.7.5、GUID-974C52A4）。ホスト変数をソースのエンコードから変換するページはありません。VALUE の定数は COBOL コンパイラがソースのバイトから作ったものです。
+- **オプション。** 第 14 章のオプション（19：ASACC から XREF、CHARSET_PICX、CHARSET_PICN、NLS_LOCAL、PICX、PICN_ENDIAN を含む）にソースのエンコードを指定するものはありません。NLS_LOCAL はマルチバイトのホスト変数の空白埋めの話です（14.7.35）。Pro\*COBOL に NLS_CHAR はありません（Pro\*C のもの）。
+- **調べたが見つからなかったもの。**
+  - Programmer's Guide 8.0.5、9.2、10.2、11.1、11.2、12.1、12.2、19、26（`reference/oracle/` の PDF）と日本語 19 の HTML で NLS_LANG、Globalization、character set、Unicode、code page、source、convert を検索：上記のページのみ。4.8 "Globalization Support"（GUID-77DA3012）は NLS_LANG の文字セットが "specifies the encoding scheme used for the terminal" とし、4.9.2（GUID-B1D97B84）は N'...' の書き方だけです。
+  - Globalization Support Guide 19 "Supporting Multilingual Databases with Unicode"（https://docs.oracle.com/en/database/oracle/oracle-database/19/nlspg/supporting-multilingual-databases-with-unicode.html）：プリコンパイラについての記述なし。
+  - OCI Programmer's Guide 19 "OCI Programming Basics" と "Statement Functions"（`lnoci/OCI-programming-basics.html`、`lnoci/statement-functions.html`）：OCIStmtPrepare2 は文のテキストと長さだけで、文字セットはありません。
+  - "Programming with Unicode" の 26 の URL（`.../26/nlspg/programming-with-unicode.html`）は 23 の URL と同じバイトを返します。
+  - 2026-12-23 の Web 検索："Pro*COBOL NLS_LANG source code character set embedded SQL text Shift-JIS" と「Pro*COBOL ソースコード 文字コード NLS_LANG 埋込みSQL 変換 SJIS UTF8」：Programmer's Guide、COBLANG についての Micro Focus のページ、NLS_LANG FAQ のみ。My Oracle Support はログインが必要なため試していません。
+- **ページの場所。** `reference/oracle/dl-nls/` に保存：`programming-with-unicode-19.html`、`-23.html`、`-10.2.htm`、`-9.2.htm`、`faq-nls-lang.html`（https://docs.oracle.com/en/database/oracle/oracle-database/19/nlspg/programming-with-unicode.html、23 の同じアドレス、https://docs.oracle.com/cd/B19306_01/server.102/b14225/ch7progrunicode.htm、https://docs.oracle.com/cd/B10501_01/server.920/a96529/ch6.htm、https://www.oracle.com/database/technologies/faq-nls-lang.html から）。
+- **Cobaltite にとっての意味。**
+  - SQL テキストをソースのエンコードから NLS_LANG の文字セットへ変換しない：そうするページはありません。
+  - NLS_LANG が UTF8 または AL32UTF8 で、別のエンコードのソースから来た文に ASCII を超える文字がある：GUID-E8EED541（と GUID-302CBDBC）を挙げて拒否。
+  - そのほかの組み合わせ（たとえば EUC のソースと NLS_LANG JA16SJIS）：文は NLS_LANG の文字セットのバイトとして扱われる（GUID-50BE1BB8）ので、ソースのバイトをその文字セットとして送るのがページの述べることですが、その文字セットで無効なテキストはどこにも述べられていません。二つの文字セットが違うときに ASCII 以外の文のテキストを拒否するのが安全な読み方です。
+  - ホスト変数：バイトをそのまま、NLS_LANG の文字セットとして渡す（GUID-1AEFC772）。T0251 と同じです。

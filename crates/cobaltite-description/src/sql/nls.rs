@@ -447,6 +447,25 @@ impl Charset {
     pub(crate) fn has(self, c: char) -> bool {
         self.encode_char(c).is_ok_and(|b| self.decode(&b).is_ok_and(|t| t.chars().eq(std::iter::once(c))))
     }
+
+    /// Whether the set is UTF8 or AL32UTF8, with which Pro*COBOL supports only a source in ASCII
+    /// (Pro*COBOL Programmer's Guide 19, 4.9, GUID-E8EED541).
+    pub(crate) fn is_unicode(self) -> bool {
+        matches!(self, Charset::Al32Utf8 | Charset::Utf8)
+    }
+
+    /// Whether the bytes of a source in `encoding` (UTF-8 for `None`) are those of this set for
+    /// the same characters: JA16SJIS and JA16SJISTILDE for Shift_JIS, JA16EUC and JA16EUCTILDE for
+    /// EUC-JP. Where a code of the source is not the one which the set gives its character, the
+    /// text has it (`Sql::codes`). Pro*COBOL sends the bytes of the source, which Oracle takes as
+    /// bytes of this set (Database Globalization Support Guide 19, GUID-50BE1BB8).
+    pub(crate) fn is_that_of(self, encoding: Option<&str>) -> bool {
+        use cobaltite_core::util::DoubleByteCode;
+        match (self, encoding.and_then(DoubleByteCode::of)) {
+            (Charset::ShiftJis { .. }, Some(DoubleByteCode::ShiftJis)) | (Charset::Euc { .. }, Some(DoubleByteCode::Euc)) => true,
+            _ => false,
+        }
+    }
 }
 
 /// The length of the code at the start of `bytes`, which is not empty, in the set `set` (UTF-8

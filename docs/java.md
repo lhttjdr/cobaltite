@@ -124,6 +124,13 @@ with why; nothing is made up in its place.
     property `cobaltite.database.log` for Java. The two logs have to be the same, with each ROWID as
     `ROWID`, as it is another one each time the tables are made.
   - What Java refuses is in `REFUSED_IN_JAVA`, with why.
+- **The codes of the text of a statement** (`CobolSql.Codes`, `Sql::codes`): Java keeps, as `run` does, the code
+  which the source or the host variable of dynamic SQL has for a character which the set of NLS_LANG has at more
+  than one code, such as X'8790' for ≒ (Pro\*COBOL Programmer's Guide 12.2, 4-33). JDBC takes the text as
+  characters. A database of another character set converts the code to its character, so Java executes the
+  text as `run` does. One of the set of NLS_LANG would keep the code (GUID-372A5104), so Java refuses such a
+  text there (`codesKept`); the bytes through JDBC are T0292. Tests: `dynamic_text_with_its_codes_guid_372a5104`
+  of `cases.rs` and `dynamic_text_with_other_codes_in_java_guid_372a5104` of `tests/oracle.rs`.
 
 **A block of PL/SQL is sent inside one of the runtime's own.** JDBC cannot bind a placeholder which is in the
 block more than once (ORA-17041 by index, ORA-01006 when each one is bound), and gives back NULL for a bind

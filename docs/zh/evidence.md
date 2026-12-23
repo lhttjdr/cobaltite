@@ -2740,3 +2740,28 @@ NAMEL，即输入字段的长度子字段，在这里按字节计数，DBCS 字�
 - 在 SC34-7402-00 和 SC34-7401-00 中搜索 DBCS、double-byte、SOSI、PS 和 “length subfield”：没有关于 DBCS 字段中 L 子字段单位的内容。
 - CICS/MVS 2.1.2 Application Programmer's Reference（SC33-0512-1，1991）中搜索 DBCS、SOSI 和 “length field”：只有 SOSI 操作数。
 - 在 `reference/micro-focus/**` 中搜索含 DBCS、SOSI 或 PS=8 的 DFHMDF 页面（含 DFHMDF 的 31 页）：只有画面设计器的 DBCS 属性页（GUID-74BC8833、GUID-76F77551）、终端类型的 SOSI（HRMTRHCSDS08）和 CASXB 消息。
+
+<a id="procobol-sql-text-not-nls"></a>
+
+## Pro\*COBOL：源代码编码不是 NLS_LANG 字符集时的 SQL 文本（T0301，2026-12-23）
+
+Pro\*COBOL 不会把 SQL 文本从源代码的编码转换过去：Oracle 的页面认为语句使用 NLS_LANG 的客户端字符集，而 Pro\*COBOL 没有任何指定源代码编码的选项。NLS_LANG 为 UTF8 或 AL32UTF8 时，含 ASCII 以外字符的源代码不在 Pro\*COBOL 支持的范围内。其他字符集组合会怎样，没有 Pro\*COBOL 的页面说明。宿主变量按 NLS_LANG 字符集的字节对待，由 Oracle 转换。
+
+- **Pro\*COBOL 与 Unicode。** "Pro*COBOL does not support source code written with Unicode. If you want to set UTF8 to locale, source code should be written with only ASCII code."（Programmer's Guide 11.1，B28428-03，4-30；11.2 至 23 相同；19，4.9，GUID-E8EED541；26，4.10）。日文 19：「ロケールにUTF8を設定する場合は、ASCIIコードのみを使用してソース・コードを記述する必要があります」。8.0.5 至 10.2 没有。页面说的是 "locale"，不是 NLS_LANG；UTF8 这个名字是 Oracle 的字符集名。
+- **语句使用客户端字符集。** "On the client side, the statement is in the client character set, which is determined by the client character set defined in NLS_LANG, or specified in the OCIEnvNlsCreate() call, or predefined as UTF-16 in JDBC. On the server side, the statement is in the database character set."，以及 "When the SQL or PL/SQL statement is transferred from client to the database server, its character set is converted accordingly."（Database Globalization Support Guide 19，E96349-17，"NCHAR String Literal Replacement"，GUID-50BE1BB8；10.2 的 B14225-02 和 23 的页面 G43222-10 相同）。字面量（带不带前缀 N）与语句其余部分是同一字符集。
+- **其他产品 Pro\*C/C++。** "Pro*C/C++ does not use the Unicode OCI API for SQL text. As a result, embedded SQL text must be encoded in the character set specified in the NLS_LANG environment variable."（Globalization Support Guide 19，"Pro*C/C++ Programming with Unicode"，GUID-302CBDBC；9.2 的 A96529-01、10.2 的 B14225-02 和 23 的页面有同一句）。9.2、10.2、19、23 的 Globalization Support Guide 都没有提到 COBOL；Pro\*COBOL 的 SQLLIB 也一样，这是推断。
+- **NLS_LANG 只是标明，不做转换。** "The character set defined with the NLS_LANG parameter does NOT CHANGE your client's character set. It is used to let Oracle know what character set you are USING on the client side, so Oracle can do the proper conversion."（Oracle，NLS_LANG FAQ）。与数据库字符集相同时 "character set validation or conversion may not be performed. This can lead to corrupt data"（Globalization Support Guide 19，GUID-372A5104）。
+- **宿主变量。** 4.9.7 "Working With New Options" 的表中，PIC X 的 "character set of host variables" 是 NLS_LANG；NLS_NCHAR 已设置且 CHARSET_PICX=NCHAR_CHARSET 时为 NLS_NCHAR（Programmer's Guide 19，GUID-1AEFC772）。CHARSET_PICX："the PIC X bind or define buffer is converted according to server-side Database Character Set"（19，14.7.4，GUID-580951D4；CHARSET_PICN 14.7.5，GUID-974C52A4）。没有页面把宿主变量从源代码编码转换；VALUE 字面量就是 COBOL 编译器从源代码字节得到的内容。
+- **选项。** 第 14 章的选项（19：ASACC 至 XREF，含 CHARSET_PICX、CHARSET_PICN、NLS_LOCAL、PICX、PICN_ENDIAN）没有指定源代码编码的；NLS_LOCAL 讲的是多字节宿主变量的空格填充（14.7.35）。Pro\*COBOL 没有 NLS_CHAR（那是 Pro\*C 的）。
+- **查过但没有结果。**
+  - Programmer's Guide 8.0.5、9.2、10.2、11.1、11.2、12.1、12.2、19、26（`reference/oracle/` 中的 PDF）和日文 19 的 HTML，搜 NLS_LANG、Globalization、character set、Unicode、code page、source、convert：只有上述页面。4.8 "Globalization Support"（GUID-77DA3012）说 NLS_LANG 的字符集 "specifies the encoding scheme used for the terminal"；4.9.2（GUID-B1D97B84）只给出 N'...' 的写法。
+  - Globalization Support Guide 19 "Supporting Multilingual Databases with Unicode"（https://docs.oracle.com/en/database/oracle/oracle-database/19/nlspg/supporting-multilingual-databases-with-unicode.html）：没有关于预编译器的内容。
+  - OCI Programmer's Guide 19 "OCI Programming Basics" 和 "Statement Functions"（`lnoci/OCI-programming-basics.html`、`lnoci/statement-functions.html`）：OCIStmtPrepare2 只给语句文本和长度，没有字符集。
+  - "Programming with Unicode" 的 26 版 URL（`.../26/nlspg/programming-with-unicode.html`）返回与 23 版 URL 相同的字节。
+  - 2026-12-23 的网络搜索："Pro*COBOL NLS_LANG source code character set embedded SQL text Shift-JIS" 和「Pro*COBOL ソースコード 文字コード NLS_LANG 埋込みSQL 変換 SJIS UTF8」：只有 Programmer's Guide、Micro Focus 关于 COBLANG 的页面和 NLS_LANG FAQ。My Oracle Support 需要登录，没有尝试。
+- **页面位置。** 保存在 `reference/oracle/dl-nls/`：`programming-with-unicode-19.html`、`-23.html`、`-10.2.htm`、`-9.2.htm` 和 `faq-nls-lang.html`（来自 https://docs.oracle.com/en/database/oracle/oracle-database/19/nlspg/programming-with-unicode.html、23 的同一地址、https://docs.oracle.com/cd/B19306_01/server.102/b14225/ch7progrunicode.htm、https://docs.oracle.com/cd/B10501_01/server.920/a96529/ch6.htm 和 https://www.oracle.com/database/technologies/faq-nls-lang.html）。
+- **对 Cobaltite 的意义。**
+  - 不要把 SQL 文本从源代码编码转换成 NLS_LANG 字符集：没有页面这样做。
+  - NLS_LANG 为 UTF8 或 AL32UTF8，而来自另一编码源代码的语句含 ASCII 以外的字符：拒绝，引用 GUID-E8EED541（及 GUID-302CBDBC）。
+  - 其他组合（例如 EUC 源代码与 NLS_LANG JA16SJIS）：语句被当作 NLS_LANG 字符集的字节（GUID-50BE1BB8），所以把源代码字节标为该字符集发送是页面所描述的；但在该字符集中无效的文本，哪里都没有描述。两个字符集不同时拒绝非 ASCII 的语句文本，是稳妥的解读。
+  - 宿主变量：字节原样传递，标为 NLS_LANG 字符集（GUID-1AEFC772），与 T0251 相同。

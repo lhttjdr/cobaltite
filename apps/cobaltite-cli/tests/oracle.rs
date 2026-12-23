@@ -455,7 +455,7 @@ fn refused_one(name: &str, work: &Path, options: &[String]) -> Vec<String> {
 
 /// The programs of `tests/oracle-refused` which are refused in Java as well, through JDBC, as the
 /// Java runtime has the same rule (`CobolSql.java`).
-const REFUSED_ALSO_IN_JAVA: &[&str] = &["twocodes", "twocodes2"];
+const REFUSED_ALSO_IN_JAVA: &[&str] = &["sqltext-other-set", "twocodes", "twocodes2"];
 
 /// The program translated to Java and run with the database: what it did, or why it did not run.
 fn refused_in_java_one(name: &str, source: &Path, args: &[String], database: &Path, work: &Path) -> Result<Output, String> {
@@ -1007,14 +1007,16 @@ fn static_text_with_the_codes_of_the_source_guid_372a5104() {
     let _ = fs::remove_dir_all(&work);
 }
 
-/// Java keeps no codes of the characters of a text of dynamic SQL yet (T0271 S4a), so with a
-/// database it refuses one which has a code other than the one the character set of NLS_LANG gives
-/// its character, here X'8790' of the NEC row 13 for U+2252, rather than send X'81E0' (T0279 R3):
-/// Pro*COBOL sends the bytes (Pro*COBOL Programmer's Guide 12.2, 4-33; GUID-372A5104), as `run`
-/// does.
+/// A text of dynamic SQL with a code other than the one the character set of NLS_LANG gives its
+/// character, here X'8790' of the NEC row 13 for U+2252, at a database of another character set
+/// (AL32UTF8), which converts the code to its character (GUID-372A5104). Pro*COBOL sends the bytes
+/// (Pro*COBOL Programmer's Guide 12.2, 4-33), as `run` does; Java keeps the code (`CobolSql.Codes`,
+/// T0271 S4a) and gives JDBC the character, which the database has then as well, so both run it.
+/// At a database of the set of NLS_LANG Java refuses it, as JDBC does not send the code
+/// (`codesKept`; the bytes through JDBC are T0271 S4b).
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
-fn dynamic_text_with_other_codes_refused_in_java_guid_372a5104() {
+fn dynamic_text_with_other_codes_in_java_guid_372a5104() {
     let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-jdyncodes-{}", std::process::id()));
     fs::create_dir_all(&work).unwrap();
@@ -1058,7 +1060,6 @@ fn dynamic_text_with_other_codes_refused_in_java_guid_372a5104() {
     let ran = cobaltite().args(["run", "--dialect", "ibm", "--sql", "oracle", "--input"]).arg(&input).arg(&program).current_dir(&work).output().unwrap();
     assert_eq!(shown(&ran), format!("exit Some(0)\n--- out\nDONE {:>9}\n--- errors\n", 0));
     let java = refused_in_java_one("jdyncodes", &program, &[], &input, &work).unwrap_or_else(|why| panic!("{why}"));
-    let why = "not supported in Java: STMT has the code X'8790' of the character";
-    assert!(!java.status.success() && String::from_utf8_lossy(&java.stderr).contains(why), "{}", shown(&java));
+    assert_eq!(shown(&java), format!("exit Some(0)\n--- out\nDONE {:>9}\n--- errors\n", 0));
     let _ = fs::remove_dir_all(&work);
 }

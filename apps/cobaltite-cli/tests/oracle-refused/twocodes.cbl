@@ -1,12 +1,12 @@
        IDENTIFICATION DIVISION.
        PROGRAM-ID. ORATWOS.
       * Shift_JIS (twocodes.args), with X'8790' of NEC row 13 in the
-      * text of a statement, which X'81E0' of JIS X 0208 is as well
-      * (U+2252). Pro*COBOL sends the bytes of the source, here as
-      * AL32UTF8, the character set of NLS_LANG, of which X'8790' is
-      * no code of U+2252 (Database Globalization Support Guide 19,
-      * GUID-372A5104), so it is refused; Java does not keep the
-      * codes yet and says so.
+      * text of a statement (U+2252), and NLS_LANG AL32UTF8. Pro*COBOL
+      * sends the bytes of the source, which Oracle takes as AL32UTF8
+      * (Database Globalization Support Guide 19, GUID-50BE1BB8,
+      * GUID-302CBDBC), and does not support a source other than ASCII
+      * with UTF8 (Pro*COBOL Programmer's Guide 19, 4.9,
+      * GUID-E8EED541), so it is refused, also in Java (T0301).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.

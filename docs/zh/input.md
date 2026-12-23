@@ -1046,21 +1046,31 @@ Cobaltite 像 OCI 为 Pro\*COBOL 所做的那样，以 NLS_LANG 的字符集连�
   - 测试：`bytes_as_they_are_guid_372a5104`（sql/nls.rs）、`pic_n_with_the_bytes_of_nls_lang_4_33` 和 `messages_in_the_bytes_of_nls_lang_8_9`（sql.rs）、`texts_go_as_bytes_guid_372a5104`（sql/oracle.rs），以及使用 Oracle Database Free 的 tests/oracle/nchar-plane16-picx.cbl 和 nchar-plane16-picn.cbl（NVARCHAR2 的 U+100041 放入 `PIC X` 是 X'8148'，放入 `PIC N` 是其 UTF-16）。
 - 没有 NLS_LANG 或其字符集不受支持时，连接为 UTF-8：CHAR 数据和错误消息以字符返回，不是 ASCII 的予以拒绝，因为 Pro\*COBOL 给出哪些字节无从得知。使用 Oracle Database Free 的测试：tests/oracle-refused/nls-not-told-char.cbl（SELECT UNISTR('\3042') INTO `PIC X`）和 nls-not-told-message.cbl（SQLERRMC）。
 - EXEC SQL VAR ... IS ROWID 的宿主变量保存 ROWID 的文本，它是 ASCII（SQL Language Reference 23，"ROWID Pseudocolumn"）：其中有其他字节时予以拒绝，并指出该字节。测试：`var_rowid_of_pro_cobol_is_ascii_4_7`（cobaltite-interp tests/sql/cases.rs）。
+- 静态语句的文本不从源程序编码转换。Pro\*COBOL 发送源程序的字节，Oracle 把它们当作 NLS_LANG 字符集的字节（Database Globalization Support Guide 19，GUID-50BE1BB8；Pro\*C/C++ 见 GUID-302CBDBC），而 Cobaltite 持有的是字符。因此，发往数据库的文本含有 ASCII 以外的字符时，只有 NLS_LANG 的字节就是源程序的字节时才执行（T0301）。
+  - 执行：Shift_JIS 源程序配 JA16SJIS 或 JA16SJISTILDE，EUC-JP 源程序配 JA16EUC 或 JA16EUCTILDE；只有 ASCII 的文本配任何字符集。
+  - UTF8 或 AL32UTF8 时拒绝，不论源程序是什么编码，UTF-8 也一样："Pro*COBOL does not support source code written with Unicode"（Programmer's Guide 19，4.9，GUID-E8EED541）。
+  - 其他字符集（包括 US7ASCII）时拒绝，因为没有页面说明这时字节会变成什么（[证据](evidence.md#procobol-sql-text-not-nls)）。
+  - 描述文件中没有 NLS_LANG 时拒绝，没有数据库时也一样，因为字符集未知。
+  - 检查的是发往数据库的文本：去掉宿主变量和 INTO 的静态文本（包括 CALL）、OPEN 所打开游标的查询、PREPARE 和 EXECUTE IMMEDIATE 的字面量。宿主变量中的动态 SQL 文本和宿主变量的值是 NLS_LANG 字符集的字节（GUID-50BE1BB8，GUID-1AEFC772），不因源程序编码而拒绝。
+  - 测试：`static_text_not_converted_to_nls_lang_guid_e8eed541_guid_302cbdbc_guid_50be1bb8`（cobaltite-interp tests/sql/cases.rs，Java 也运行），以及使用 Oracle Database Free 的 tests/oracle-refused/twocodes.cbl（Shift_JIS，AL32UTF8）和 sqltext-other-set.cbl（Shift_JIS，JA16EUC），`run`、编译后和 Java。
 - 静态语句的文本，以及 OPEN 所打开游标的查询，对于源程序编码中有多个码位的字符，按源程序所用的码位发送（`Sql::codes`）。读取器记录每个这种字符的码位（T0276），降级时保留与字符集给出的码位不同的那些：NEC 第 13 区的 X'8790' 以 X'8790' 到达数据库，X'81E0' 照原样。
   - 测试：`static_text_with_the_codes_of_the_source_guid_372a5104`（cobaltite-interp tests/sql/cases.rs，Java 也用应答运行），以及使用 Oracle Database Free 的 `static_text_with_the_codes_of_the_source_guid_372a5104`（cobaltite-cli tests/oracle.rs：INSERT、SELECT 和 OPEN 的查询，日志中为 X'8790'；直接连接数据库运行，也在数据库旁使用解释器运行）。
 - 数据库的字符集与 NLS_LANG 相同时拒绝：源程序中码位未知的语句。即不是从源程序编码的文件读入的文本（如编辑器给出的），以及同一语句中一个字符的两个码位（X'8790' 和 X'81E0'，或 X'ED40' 和 X'FA5C'），只有这样的数据库才会把它们区分开；其他情况下这样的字符按字符发送，与动态 SQL 的文本相同。消息中写出该字符及其码位。
   - Pro\*COBOL 以源程序的字节发送文本，这样的数据库会原样保存。Cobaltite 只有字符：在 Shift_JIS 中 ≒（U+2252）是 JIS X 0208 的 X'81E0' 或 NEC 第 13 区的 X'8790'，纊（U+7E8A）是 X'ED40' 或 X'FA5C'。
-  - 字符集不同时照常执行，因为数据库把两个码位都转换成同一个字符；使用描述文件的应答时也照常执行，应答针对的是字符。
+  - 数据库的字符集与 NLS_LANG 不同、而 NLS_LANG 的字节就是源程序的字节时照常执行（Shift_JIS 配 JA16SJIS 或 JA16SJISTILDE，EUC-JP 配 JA16EUC 或 JA16EUCTILDE），因为数据库把两个码位都转换成同一个字符；使用描述文件的应答时也照常执行，应答针对的是字符。NLS_LANG 的字节不是源程序的字节时，上面的规则先拒绝该文本：含 ≒ 的 Shift_JIS 源程序、NLS_LANG 为 AL32UTF8、数据库为 JA16SJIS 时拒绝。
   - 测试：`statement_text_with_two_codes_guid_372a5104`（cobaltite-interp tests/sql/cases.rs，Java 也运行），以及使用 Oracle Database Free 的 tests/oracle-refused/twocodes2.cbl（同一语句中有 X'8790' 和 X'81E0'，两端都是 AL32UTF8；`run`、编译后和 Java）。
 - 无论在哪里执行都拒绝：静态语句的文本或 OPEN 发送的查询中不是源程序编码字符的字节，与动态 SQL 的文本相同。测试：`statement_text_with_two_codes_guid_372a5104`。
-- 有数据库时拒绝：源程序的码位在 NLS_LANG 的字符集中不是该字符的码位，例如 Shift_JIS 源程序的 X'8790' 而 NLS_LANG 为 AL32UTF8，Pro\*COBOL 会以该字符集发送这些字节。测试：使用 Oracle Database Free 的 tests/oracle-refused/twocodes.cbl（`run` 和编译后；Java 见下）。
+- 有数据库时拒绝：源程序的码位在 NLS_LANG 的字符集中不是该字符的码位，Pro\*COBOL 会以该字符集发送这些字节（`nls::encode_coded`）。静态文本先由上面的规则拒绝：Shift_JIS 源程序而 NLS_LANG 为 AL32UTF8 时，因含 ASCII 以外的字符而拒绝（tests/oracle-refused/twocodes.cbl）。
 - 宿主变量中的动态 SQL 文本（PREPARE、EXECUTE IMMEDIATE）以宿主变量的字节发往数据库。Cobaltite 把它读作字符，并对字符集中有多个码位的字符记下文本所用的码位；文本按这些码位发送。
   - NEC 第 13 区的 X'8790' 以 X'8790' 到达数据库，而不是 X'81E0'。测试用的 AL32UTF8 数据库把它转换为 U+2252，取回时是 X'81E0'。
   - 静态语句的文本同样按源程序的码位发送（见上）。准备好的语句保留其码位，直到 EXECUTE 或 OPEN 发送它。
   - 拒绝：不是该字符集字符的字节（单独的 X'85'），以及在 NLS_LANG 的字符集中不是该字符码位的码位。
   - 同一文本中一个字符的两个码位（X'8790' 和 X'81E0'）只在数据库字符集与 NLS_LANG 相同时拒绝，因为那样的数据库会把它们区分开。其他情况下数据库把两者都转换成同一个字符，描述文件的应答也针对字符，所以发送字符。
   - 描述文件的应答针对字符。PL/SQL 解释器拿到的是字符：含有这种码位的文本，在数据库字符集不同时执行，在数据库字符集与 NLS_LANG 相同时拒绝，因为那样的数据库会原样保存字节。
-  - 尚未支持：Java 不保留码位。连接数据库时，它拒绝源程序含有这种码位的静态语句，以及含有与字符集给该字符的码位不同的码位的动态 SQL 文本（"not supported in Java"），而不是发送字符集给出的码位。测试：`dynamic_text_with_other_codes_refused_in_java_guid_372a5104`（cobaltite-cli tests/oracle.rs）。`CALL "SQLGLS"` 给出的文本用的是字符集给各字符的码位。
+  - Java 也保留码位（T0271 S4a），静态和动态都一样，拒绝的情况也相同，但交给 JDBC 的是文本的字符。数据库字符集不同时，数据库把每个码位转换为其字符，所以 Java 与 `run` 一样执行该文本。数据库字符集与 NLS_LANG 相同时会保留码位，而 JDBC 不发送码位，所以 Java 拒绝含这种码位的文本（"not supported in Java"；经 JDBC 传字节见 T0292）。
+    - 测试：`dynamic_text_with_its_codes_guid_372a5104` 和 `static_text_with_the_codes_of_the_source_guid_372a5104`（cobaltite-interp tests/sql/cases.rs，Java 也用应答运行）；使用 Oracle Database Free 的 `dynamic_text_with_other_codes_in_java_guid_372a5104`（cobaltite-cli tests/oracle.rs，AL32UTF8 数据库）。
+    - 尚未测试：JA16SJIS 数据库上的拒绝，需要该数据库（T0293）。
+  - `CALL "SQLGLS"` 给出的文本用的是字符集给各字符的码位。
   - 测试：`statement_texts_with_their_codes_guid_372a5104`（sql/nls.rs，也遍历 JA16SJIS、JA16EUC 及其 TILDE 字符集的每个码位）；`dynamic_text_with_its_codes_guid_372a5104` 和 `dynamic_text_with_its_codes_by_the_interpreter_guid_372a5104`（cobaltite-interp tests/sql/cases.rs）；使用 Oracle Database Free 的 `dynamic_text_with_its_codes_guid_372a5104`（cobaltite-cli tests/oracle.rs，直接连接数据库运行，也在数据库旁使用解释器运行）。
 - 拒绝：`PIC N` 宿主变量中有 NLS_LANG 字符集没有的字符，因为它以该字符集发送，而 Pro\*COBOL 以 NLS_NCHAR 的字符集发送（4-33）；数据库中不是 NLS_LANG 字符、或不是其字符唯一码位的字节放入 `PIC N` 宿主变量；不是 ASCII 的用户名或口令。
 - ODPI-C 的语句缓存关闭。同一文本一次带 LOB 定位符、一次不带地准备时，会拿到另一次的语句，服务器回答 ORA-03106（在 Oracle Database Free 23.26.4 上实测）。
@@ -1232,7 +1242,7 @@ IRECLEN，即输入行的长度，按各版指南所写的接受。ORECLEN，即
   - 编码区“can be overridden by your compiler's rules”（26，GUID-776F3ADD）。
 - 因此 Shift_JIS 或 EUC 的行在字节数放得下时可以执行：文本按字节不超过第 IRECLEN 列。Cobaltite 读取这样的源程序时也按字节计数（[源程序的编码](#源程序的编码)），所以 EUC 的半角片假名占两列，块中其后的文本可能移到第 73 到 80 列而被忽略；同一行在 Shift_JIS 中仍在 B 区（测试 `pro_cobol_columns_of_euc_and_shift_jis`；[evidence.md](evidence.md#euc-halfwidth-kana-columns)）。
 - 块中一行里跨过 6/7、7/8 或 72/73 列的字符，如占第 72 和 73 列的全角字符或 Shift_JIS 的 §，被拒绝，因为没有哪本指南说明 Pro\*COBOL 把它算入哪个区（不拒绝的情形见[注释行与区边界](#procobol-block-area-ends)）。字节数不明的字符（U+FFFD，代表不成字符的字节，或编码中没有的字符，如 Shift_JIS 中的 U+FFE8 到 U+FFEE）在任何行都被拒绝，因为其后文本的列不明。
-- 按 UTF-8 读取的源程序从 11.1 起只能有 ASCII，注释也一样：“Pro*COBOL does not support source code written with Unicode. If you want to set UTF8 to locale, source code should be written with only ASCII code”（11.1，B28428-03，4-30；26，GUID-E8EED541）。没有版本的 kind 也按此规则。11.1 之前（`oracle:10.2` 及更早），UTF-8 的行和其他编码一样按字节计数。Cobaltite 读取 Pro\*COBOL 的源程序时也按 UTF-8 的字节计列，所以只拒绝 IRECLEN 之后的文本和块中跨过某区末尾的字符。
+- 按 UTF-8 读取的源程序从 11.1 起只能有 ASCII，注释也一样：“Pro*COBOL does not support source code written with Unicode. If you want to set UTF8 to locale, source code should be written with only ASCII code”（11.1，B28428-03，4-30；26，GUID-E8EED541）。没有版本的 kind 也按此规则。11.1 之前（`oracle:10.2` 及更早），UTF-8 的行和其他编码一样按字节计数。但发往数据库的 SQL 语句文本含 ASCII 以外的字符、且 NLS_LANG 为 UTF8 或 AL32UTF8 时，这些版本也拒绝：10.2 及更早的手册没有这一页，Pro\*COBOL 这时发送什么未知，而 Cobaltite 拒绝未知的行为（design.md；[与数据库相同的字符集](#与数据库相同的字符集)，测试 `static_text_not_converted_to_nls_lang_guid_e8eed541_guid_302cbdbc_guid_50be1bb8`）。Cobaltite 读取 Pro\*COBOL 的源程序时也按 UTF-8 的字节计列，所以只拒绝 IRECLEN 之后的文本和块中跨过某区末尾的字符。
 - 项目没有给出 `format` 时，FORMAT=VARIABLE 按每个文件自己的 `sql` 和选项（包括 `--precompiler-option`）决定其格式；其他预编译器，或不含 FORMAT=VARIABLE 的选项，保持 `[source]` 的格式。
 - VARIABLE 的 253 列只在“with the FORMAT=VARIABLE IRECLEN=300 options”时成立。Cobaltite 自己的 VARIABLE 格式到第 250 列为止（见 [compatibility.md](compatibility.md)），这一界限不以 Oracle 的任何页为依据：IRECLEN 更大时，第 250 列之后的文本按这一界限被拒绝。
 - FORMAT 一页把其余的交给平台：“The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler.”
