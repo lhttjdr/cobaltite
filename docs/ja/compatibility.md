@@ -742,6 +742,7 @@ Micro Focus の根拠：
 
 - IBM と Micro Focus の規則はそれぞれのマニュアルによるもので、GnuCOBOL の規則は cobc 3.2 が既定の構成で行うものです。規格については[前述](#方言とバージョン)の ¹¹ を参照してください。
 - `--dialect RM` には RM/COBOL の記憶の規則と、実行の規則 63 のうちマニュアルによる 36 があります（[RM-run.toml](../../crates/cobaltite-rules/rules/RM-run.toml)）。中間結果が何桁を保つかなど、残りはマニュアルにないため、そのプログラムはこれらの規則の名前とともに拒否されます。
+- `--dialect HITACHI` と `--dialect FUJITSU` には、それぞれマニュアルによる実行の規則 `run.communication` が 1 つあります（[HITACHI-run.toml](../../crates/cobaltite-rules/rules/HITACHI-run.toml)、[FUJITSU-run.toml](../../crates/cobaltite-rules/rules/FUJITSU-run.toml)）。どちらにも標準の通信モジュールはありません。Hitachi の `CD`、`SEND`、`RECEIVE` は OpenTP1 のもので、まだ実行されません。ほかの規則はまだ分からないため、そのプログラムはこれらの規則の名前とともに拒否されます。
 
 IBM と GnuCOBOL が異なる点は [run.rs](../../crates/cobaltite-rules/src/run.rs) に一覧があります。無効な数値と範囲外の添字は、どちらでもエラーでプログラムを終了させます。`USING` または `GIVING` のファイルが読み書きできない場合も同様です。開けない場合に限り、GnuCOBOL はそのファイルを除外し、`SORT-RETURN` に 16 を入れます。
 

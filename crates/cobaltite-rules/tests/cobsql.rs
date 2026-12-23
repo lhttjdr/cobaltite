@@ -353,3 +353,24 @@ fn cobsql_pre_scan_in_shift_jis_and_euc_jp_hhbuchcomp08() {
         assert_eq!(leading_sets(&text, Layout::Free, Some(encoding)).unwrap(), [format!("CONSTANT A \"{}\"", "日".repeat(40))]);
     }
 }
+
+/// COBSQL does not expand copybooks itself: the preprocessor CP does, if it is named after COBSQL (Visual COBOL 12.0
+/// for Visual Studio, cpe1742952510998). CP is not one of the preprocessors known here, so a program which names it
+/// is refused, and the copybooks of COPY are never opened by Pro*COBOL (what that leaves to them: cobaltite-cli
+/// tests/input.rs `cobsql_items_in_copybooks`).
+#[test]
+fn cobsql_copybooks_left_to_cp_cpe1742952510998() {
+    let (out, s) = set("P(cobsql) END-C ENDP P(cp)");
+    assert!(out.len() == 1 && out[0].to_ascii_uppercase().contains("P(CP)") && out[0].contains("only the preprocessors"), "{out:?}");
+    assert!(s.cobsql.is_some_and(|c| c.precompiler_options.is_empty()));
+}
+
+/// COBSQL does not take programs compiled to .NET or JVM code (CSQL-F-048, npw1742952538665). Cobaltite does not
+/// compile to them: the directives which choose them are refused, with COBSQL as without it.
+#[test]
+fn cobsql_without_dotnet_and_jvm_npw1742952538665() {
+    for directive in ["ILGEN", "JVMGEN"] {
+        let (out, _) = set(&format!("P(cobsql) END-C ENDP {directive}"));
+        assert!(out.len() == 1 && out[0].contains(directive) && out[0].contains(".NET or JVM code"), "{directive}: {out:?}");
+    }
+}

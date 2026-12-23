@@ -4626,7 +4626,10 @@ fn what_open_esql_still_refuses() {
     of("SQL{DESCRIBE CURSOR C1 INTO :SQLDA}.", "the SQLDA of OpenESQL is not executed");
     of("SQL{DECLARE C1 DATASET CURSOR FOR SELECT A FROM T}.", "DATASET is only for the OpenESQL Managed Runtime");
     of("SQL{DECLARE C1 KEYSET CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{FETCH PREVIOUS C1 INTO :NAME}.", "does not tell whether they are the same");
+    // SQLERRD(1) and SQLERRD(2) are "SQL server error number" and "SQL server severity" (iaf1742952518103 of
+    // Visual COBOL 12.0, rhesql15 of Server Express 5.1 WP2); no page says what of the diagnostics they get.
     of("SQL{DELETE FROM T} DISPLAY SQLERRD(1).", "SQLERRD(1) or SQLERRD(2)");
+    of("SQL{DELETE FROM T} DISPLAY SQLERRD(2).", "SQLERRD(1) or SQLERRD(2)");
 }
 
 /// The SQL directive of Micro Focus in the source chooses OpenESQL, as DBMAN=ODBC is its default
@@ -5043,7 +5046,7 @@ fn dates_and_times_of_open_esql() {
 /// SQLCODE is not 0 or SQLSTATE not 00000, the first record for them and the message, of which 0 and 00000 are
 /// for any and the substring is looked for in the whole message in its case, replaces them, and the message
 /// unless it is left out; ~ makes it spaces with a length of 0 (SQL エラー マッピング GUID-7736738D, with its
-/// examples; GUID-E6B632EE).
+/// examples; GUID-E6B632EE; SQL Error Mapping of Visual COBOL 12.0, rzl1742952189757, which has the same rules).
 #[test]
 fn error_maps_of_open_esql() {
     let maps = "[error-maps]\nPgMap = [\"1, 21000, ,-811, 21000\", '0, 00000,\"duplicate\", -803, 22002, Unique constraint violation', \
@@ -5190,7 +5193,8 @@ fn refused_with_directive(directive: &str, procedure: &str) -> Vec<String> {
 /// - GEN-CC2, GEN-CLASS-VAR, IGNORE-NESTED, JIT, PRE, OPTPER (GUID-0891C8D3, GUID-8D21CEC7, HRDBRHSQLO0O,
 ///   HRDBRHSQLO16, HRDBRHSQLO0X, GUID-5F42D98C): the code which the precompiler makes.
 /// - GEN-INIT-FLAG (HRDBRHSQLO0N) and GEN-SQLCA (GUID-F3AFCCF2, HRDBRHSQLE01): refused.
-/// - IGNORESCHEMAERRORS (GUID-5F8603A6), with CHECK at compile time; INIT=PROT (HRDBRHSQLO0P); INIT refused.
+/// - IGNORESCHEMAERRORS (GUID-5F8603A6), with CHECK at compile time; INIT=PROT (HRDBRHSQLO0P); INIT refused, and so are
+///   INIT=S and INIT=X, which are values of the INIT of the Db2 preprocessor (pev1742952501134), not of OpenESQL.
 /// - JNDI, JNDIENC: only for DBMAN=JDBC (GUID-32A34C25).
 /// - MARS, PARAMARRAY, RESULTARRAY (HRDBRHSQLO17, HRDBRHSQLO0V, HRDBRHSQLO10); ODBCVER=20 (GUID-0D50DB78);
 ///   OPTIMIZECURSORS=YES (GUID-9800783A); OPTION (GUID-B3314EA8); QUALFIX (GUID-A06C691A); SAVE-RETURN-CODE
@@ -5233,6 +5237,7 @@ fn other_options_of_open_esql() {
         ("SQL(GEN-SQLCA)", "COBES0003"),
         ("SQL(INIT)", "connects at the start"),
         ("SQL(INIT=S)", "connects at the start"),
+        ("SQL(INIT=X)", "connects at the start"),
         ("SQL(JNDI=ORG.OSJAVA.SJ.SIMPLECONTEXTFACTORY)", "only for DBMAN=JDBC"),
         ("SQL(JNDIENC=ENC)", "only for DBMAN=JDBC"),
         ("SQL(ODBCVER=30)", "as for ODBCV3"),
