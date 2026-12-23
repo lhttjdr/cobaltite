@@ -1812,6 +1812,85 @@ fn incremental_duplicate_program_id_added_and_removed() {
     }
 }
 
+/// The names of the programs of the other files, which decide the `@<unit>` of a drill's ids, come
+/// from `.cobaltite-analyze/names.json` while the key of a file is unchanged (docs/graph-export.md,
+/// "Drill down to one program"): an unchanged project writes nothing and takes the kept names (a
+/// name put into the cache by hand is used); a changed file is parsed again and gets the new run;
+/// a file which takes the PROGRAM-ID of another gives both `@<unit>`, as the full graph does; a
+/// removed file leaves the cache and the ids are plain again.
+#[test]
+fn drill_names_from_the_cache() {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-drill-names-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"names\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\n").unwrap();
+    let program = |name: &str, text: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nPROCEDURE DIVISION.\n    DISPLAY \"{text}\".\n    GOBACK.\n");
+    std::fs::write(root.join("src/one.cbl"), program("PROGA", "one")).unwrap();
+    std::fs::write(root.join("src/two.cbl"), program("PROGB", "two")).unwrap();
+    std::fs::write(root.join("src/three.cbl"), program("PROGC", "three")).unwrap();
+    let cache = root.join(".cobaltite-analyze/names.json");
+    let cached = || -> serde_json::Value { serde_json::from_str(&std::fs::read_to_string(&cache).unwrap()).unwrap() };
+    let found_in = |v: &serde_json::Value| -> Vec<(String, u64)> { v["units"].as_object().unwrap().iter().map(|(u, e)| (u.clone(), e["found_in"].as_u64().unwrap())).collect() };
+    let drill = outside(&root, "drill");
+    let drill_of = |want: &str| -> serde_json::Value {
+        analyze_with(&root, &drill, &["--program", want]);
+        manifest_of(&drill)
+    };
+
+    // The first drill parses every file for its names and keeps them.
+    let m = drill_of("proga");
+    assert_eq!(m["units"]["src/one.cbl"]["programs"], serde_json::json!(["program:PROGA"]));
+    let first = cached();
+    assert_eq!(first["runs"], 1);
+    assert_eq!(found_in(&first), vec![("src/one.cbl".into(), 1), ("src/three.cbl".into(), 1), ("src/two.cbl".into(), 1)]);
+    assert_eq!(first["units"]["src/two.cbl"]["names"], serde_json::json!(["PROGB"]));
+
+    // Nothing changed: the cache is not written again, and what it has is taken without parsing.
+    let bytes = std::fs::read(&cache).unwrap();
+    drill_of("proga");
+    assert_eq!(std::fs::read(&cache).unwrap(), bytes);
+    let mut by_hand = first.clone();
+    by_hand["units"]["src/two.cbl"]["names"] = serde_json::json!(["PROGA"]);
+    std::fs::write(&cache, by_hand.to_string()).unwrap();
+    let m = drill_of("proga");
+    assert_eq!(m["units"]["src/one.cbl"]["programs"], serde_json::json!(["program:PROGA@src/one.cbl"]), "the kept name was not taken");
+
+    // A changed file is parsed again: its names are right again, and it has the new run.
+    std::fs::write(root.join("src/two.cbl"), program("PROGB", "two again")).unwrap();
+    let m = drill_of("proga");
+    assert_eq!(m["units"]["src/one.cbl"]["programs"], serde_json::json!(["program:PROGA"]));
+    let second = cached();
+    assert_eq!(second["runs"], 2);
+    assert_eq!(found_in(&second), vec![("src/one.cbl".into(), 1), ("src/three.cbl".into(), 1), ("src/two.cbl".into(), 2)]);
+    assert_eq!(second["units"]["src/two.cbl"]["names"], serde_json::json!(["PROGB"]));
+
+    // A file which takes the PROGRAM-ID of another: both have `@<unit>`, in the drill as in the full graph.
+    std::fs::write(root.join("src/two.cbl"), program("PROGA", "two")).unwrap();
+    let m = drill_of("proga@src/one.cbl");
+    assert_eq!(m["analyzed"], serde_json::json!(["src/one.cbl"]));
+    assert_eq!(m["units"]["src/one.cbl"]["programs"], serde_json::json!(["program:PROGA@src/one.cbl"]));
+    let third = cached();
+    assert_eq!(found_in(&third), vec![("src/one.cbl".into(), 1), ("src/three.cbl".into(), 1), ("src/two.cbl".into(), 3)]);
+    let full = outside(&root, "full");
+    analyze(&root, &full);
+    assert_eq!(std::fs::read(drill.join("units/src/one.cbl.cgu.gz")).unwrap(), std::fs::read(full.join("units/src/one.cbl.cgu.gz")).unwrap());
+    // After a full run (which keeps the names of every file), a drill still has the ids of the full graph.
+    drill_of("proga@src/one.cbl");
+    assert_eq!(std::fs::read(drill.join("units/src/one.cbl.cgu.gz")).unwrap(), std::fs::read(full.join("units/src/one.cbl.cgu.gz")).unwrap());
+
+    // A removed file leaves the cache; the id is plain again, as in the full graph.
+    std::fs::remove_file(root.join("src/two.cbl")).unwrap();
+    let m = drill_of("proga");
+    assert_eq!(m["units"]["src/one.cbl"]["programs"], serde_json::json!(["program:PROGA"]));
+    let fourth = cached();
+    assert!(fourth["units"].get("src/two.cbl").is_none(), "{fourth}");
+    analyze(&root, &full);
+    assert_eq!(std::fs::read(drill.join("units/src/one.cbl.cgu.gz")).unwrap(), std::fs::read(full.join("units/src/one.cbl.cgu.gz")).unwrap());
+    for dir in [&root, &drill, &full] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
 /// --program of a name which two units have is refused, naming the units; `NAME@<unit>` takes
 /// one, with the ids of the whole project.
 #[test]

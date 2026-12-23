@@ -577,6 +577,17 @@ manifest: a unit whose key is that of the base is not parsed and not written aga
 taken from the base manifest for the links. A changed copybook changes the key of every unit that
 copies it.
 
+A key is computed from the files as they are after the parse, so it is kept only if none of them
+changed while the unit was parsed; otherwise the unit has no key and is parsed again next time:
+
+- the source, the files read or looked for, the folders listed and the grammar folder must all be
+  no newer than the start of the parse;
+- not handled: file times lag the clock (Linux: up to one tick, 4 ms at 250 Hz), so an edit in the
+  first milliseconds of a parse can carry an earlier time and go unseen;
+- this holds for the key in the manifest, for the name cache of drills ([Drill down to one
+  program](#drill-down-to-one-program)) and for the export index cache (`.cobaltite/index.json`);
+- `index_cache.rs` `unchanged_since_the_parse` and `analyze.rs` `a_file_edited_during_the_parse_is_not_kept`.
+
 Within one run, and in the language server and the desktop application, the rules, the directives
 from outside the source and the syntax they give are found once per set of settings, not once per
 file. A kept value is used only while the files and variables above are unchanged:
@@ -803,12 +814,55 @@ now opens one program. `<name>` is its PROGRAM-ID, in any case; a nested program
 Only files which hold `PROGRAM-ID` and the name are analyzed, so a drill makes the graph of one unit; a name which
 no unit has, or which more than one unit has, is an error, as is `--program` with `--base` or with
 `--level control|summary`. The error for a name in more than one unit names the units; `--program
-NAME@<unit>` takes the program of that unit, with the ids of [Names of programs](#names-of-programs). The ids of a drill are
-those of the full graph: to decide the `@<unit>` of every program of the unit, the other program
-files are parsed for the names of their programs too (not for their graph), which a drill of a large
-project pays for; the table below was measured before this.
+NAME@<unit>` takes the program of that unit, with the ids of [Names of programs](#names-of-programs).
 
-On `proj100` (100 programs, [Compression and speed](#compression-and-speed)):
+The ids of a drill are those of the full graph. To decide the `@<unit>` of every program of the unit,
+a drill needs the names of the programs of every other program file, and takes them from a cache so
+that unchanged files are not parsed again:
+
+- the cache is `<root>/.cobaltite-analyze/names.json`, `<root>` being the project folder: for each program file, the names of
+  its programs in no other program, the key of the file ([Units, keys and the
+  manifest](#units-keys-and-the-manifest), without the shared names) and what was read for it;
+- a file whose key is unchanged is not parsed; a changed or new file is parsed for the names of its
+  programs (not for its graph); a file no longer in the project leaves the cache;
+- a base run which parses every unit (`analyze -o` at any level, without `--program`) writes the
+  names of all of them, so drills after a `summary` or `control` scan parse no other file; an upper
+  layer does not write the cache;
+- `run --coverage --project` takes its names from the same cache;
+- the file is written only when something changed, through a temporary file; the keys leave
+  `.cobaltite-analyze` out of the listing of a folder, so the cache changes no key;
+- an entry whose key matches is taken as it is, without checking its names: a hand-edited entry
+  that is still valid JSON is trusted; an unreadable file or one of another form is rebuilt;
+- to reset it, delete the folder `.cobaltite-analyze`; the next run finds every name again;
+- it belongs in `.gitignore` (`/.cobaltite-analyze/`), as it depends on the machine (the hash of the
+  executable, the current folder);
+- on a read-only tree the cache cannot be written: each run warns `<path>: <error>; the names of the
+  programs are found again in the next run.` on standard error and parses every other file, with
+  the same ids;
+- `apps/cobaltite-cli/tests/graph.rs` `drill_names_from_the_cache`: an unchanged project writes
+  nothing and uses the kept names, a changed file is parsed again, a file which takes the PROGRAM-ID
+  of another gives both `@<unit>` as in the full graph, a removed file leaves the cache.
+
+With the cache a drill parses only the files of the name and those that changed; without it, on
+1,000 programs, it takes seven times as long (23.70 s against 3.24 s). Measured on 2026-12-23:
+
+- projects made by `parse_speed write-corpus <dir> 100|1000 3000`, without a `cobaltite.toml`
+  (default settings);
+- the build machine of [Compression and speed](#compression-and-speed), `-j 32`, load average 8 to
+  20; one run of `/usr/bin/time` each (wall time, maximum resident set size);
+- "one other file changed": a comment line added at the end of `PGM0001.pco`.
+
+| | `proj100` | 1,000 programs |
+|---|---:|---:|
+| `analyze -o` (full) | 5.90 s, 3,520 MB | |
+| `--program PGM0000`, no cache (every file parsed for its names) | 5.54 s, 3,414 MB | 23.70 s, 3,790 MB |
+| `--program PGM0000`, cache current | 2.31 s, 1,436 MB | 3.24 s, 1,549 MB |
+| `--program PGM0000`, one other file changed | 3.28 s, 1,528 MB | 4.10 s, 1,636 MB |
+| `--program PGM0000` after a full run | 2.33 s, 1,436 MB | |
+| Output of the drill, all | 0.51 MB | 0.50 MB |
+
+Before drills read the names of the other files, on `proj100` with the settings of [Compression and
+speed](#compression-and-speed):
 
 | | `analyze -o` (full) | `--program PGM0000` |
 |---|---:|---:|

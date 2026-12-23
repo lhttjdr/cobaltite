@@ -6,6 +6,7 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime};
 
 use cobaltite_api::{FileIndex, IndexJob, ReadInputs};
 use serde_json::{json, Value};
@@ -19,6 +20,8 @@ const FORM: u64 = 1;
 pub struct Kept {
     pub path: PathBuf,
     pub runs: u64,
+    /// When it was loaded, before any file of this run was read: see [`unchanged_since`].
+    started: SystemTime,
     files: BTreeMap<String, (String, FileIndex, u64)>,
 }
 
@@ -26,7 +29,7 @@ impl Kept {
     /// What is kept at `path`. If it cannot be read, or is not what this program writes, the
     /// warning says so, and all files are indexed again.
     pub fn load(path: &Path) -> Kept {
-        let mut kept = Kept { path: path.to_path_buf(), runs: 0, files: BTreeMap::new() };
+        let mut kept = Kept { path: path.to_path_buf(), runs: 0, started: SystemTime::now(), files: BTreeMap::new() };
         let text = match std::fs::read_to_string(path) {
             Ok(t) => t,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return kept,
@@ -49,11 +52,17 @@ impl Kept {
     }
 
     /// Keeps the entries, those indexed in this run and those taken from before; writes them
-    /// to a file next to the one they go to first, so that none is ever half written.
+    /// to a file next to the one they go to first, so that none is ever half written. The keys
+    /// are computed now, after the files were read: an entry one of whose inputs changed since the
+    /// run began is not kept ([`unchanged_since`]), as its key would be that of the new files with
+    /// what was found in the old ones.
     pub fn save(&self, entries: &[(IndexJob, FileIndex, u64)], tool: &str) -> std::io::Result<()> {
         let mut files = serde_json::Map::new();
         for (job, entry, run) in entries {
             let Some(key) = key_of(job, &entry.read, tool, &self.path) else { continue };
+            if !unchanged_since(job, &entry.read, self.started) {
+                continue;
+            }
             files.insert(job.file.clone(), json!({ "key": key, "indexed_in": run, "entry": entry }));
         }
         let text = json!({ "form": FORM, "runs": self.runs + 1, "files": files }).to_string();
@@ -133,6 +142,26 @@ pub fn key_of(job: &IndexJob, read: &ReadInputs, tool: &str, kept: &Path) -> Opt
     Some(hex(&h.finalize()))
 }
 
+/// How far the time of a file may lag the clock: file systems take it from a coarser clock (Linux:
+/// the time of the last tick, up to a jiffy, 4 ms at 250 Hz, behind `SystemTime::now`). An edit in
+/// that time after `since` may carry an earlier time, which [`unchanged_since`] cannot see; the
+/// tests wait longer than this before they edit.
+pub const FILE_TIME_LAG: Duration = Duration::from_millis(20);
+
+/// Whether none of the files a key reads ([`key_of`]) was changed since `since`, a time before the
+/// file was read for what is kept under the key: the source, the files read or looked for (one
+/// made since has a new time), the folders listed (one in which a name was added or removed has a
+/// new time) and the grammar folder. A key is computed from the files as they are when it is
+/// computed, after the parse; with this check, what is kept under it was found in those same
+/// files. A file whose time is after `since` counts as changed; one written just before `since` (a
+/// test which writes a file and runs at once) does not. What is left is the [`FILE_TIME_LAG`] after
+/// `since`, in which an edit may carry an earlier time.
+pub fn unchanged_since(job: &IndexJob, read: &ReadInputs, since: SystemTime) -> bool {
+    let changed = |p: &Path| std::fs::metadata(p).and_then(|m| m.modified()).is_ok_and(|t| t > since);
+    let grammars = (!job.settings.grammar_dir.is_empty()).then_some(job.settings.grammar_dir.as_str());
+    !(changed(Path::new(&job.file)) || read.files.iter().chain(&read.folders).map(String::as_str).chain(grammars).any(|f| changed(Path::new(f))))
+}
+
 /// The names in a folder, in order, but not that of the file or folder in it which has
 /// `kept`; another text if it is not there. Not those of programs either (an extension of
 /// sources which is not one of copybooks), unless the folder is one of the copybook paths, where a
@@ -178,5 +207,45 @@ fn listing(folder: &Path, kept: &Path, settings: &cobaltite_api::ParserSettings)
             names.join("\0")
         }
         Err(_) => "\0absent".to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A file changed after the time before its parse is not kept: the key computed after the
+    /// parse would pair its new bytes with what was found in the old ones (docs/graph-export.md,
+    /// "Drill down to one program"). A file not changed since is kept; a copybook read, and one
+    /// looked for which was made since, count too.
+    #[test]
+    fn unchanged_since_the_parse() {
+        let dir = std::env::temp_dir().join(format!("cobaltite-unchanged-since-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let (source, book, absent) = (dir.join("p.cbl"), dir.join("BOOK.cpy"), dir.join("NEW.cpy"));
+        std::fs::write(&source, "old").unwrap();
+        std::fs::write(&book, "old").unwrap();
+        let job = IndexJob { file: source.to_string_lossy().into_owned(), settings: Default::default() };
+        let read = ReadInputs { folders: Vec::new(), files: vec![book.to_string_lossy().into_owned(), absent.to_string_lossy().into_owned()], variables: Vec::new() };
+        let settle = || std::thread::sleep(FILE_TIME_LAG * 3);
+        settle();
+        let before_parse = SystemTime::now();
+        assert!(unchanged_since(&job, &read, before_parse));
+        settle();
+        std::fs::write(&source, "new").unwrap();
+        assert!(!unchanged_since(&job, &read, before_parse), "the source changed during the parse");
+        settle();
+        let before_parse = SystemTime::now();
+        assert!(unchanged_since(&job, &read, before_parse));
+        settle();
+        std::fs::write(&book, "new").unwrap();
+        assert!(!unchanged_since(&job, &read, before_parse), "a copybook changed during the parse");
+        settle();
+        let before_parse = SystemTime::now();
+        settle();
+        std::fs::write(&absent, "made").unwrap();
+        assert!(!unchanged_since(&job, &read, before_parse), "a copybook looked for was made during the parse");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
