@@ -96,6 +96,9 @@ pub struct Dialect {
     /// Where it runs, which some defaults of Micro Focus depend on (`platform` of the rules); `None` if it is not
     /// known. See [`Dialect::with_rules`].
     pub platform: Option<Platform>,
+    /// Whether strict mode checks the layout of the source too, not only its syntax; see
+    /// [`Dialect::without_layout_checks`].
+    pub layout_checks: bool,
 }
 
 /// The directives of Micro Focus which change its reserved words, by the table of Visual
@@ -641,11 +644,11 @@ impl WordDirectives {
 }
 
 const fn dialect(name: &'static str, title: &'static str) -> Dialect {
-    Dialect { name, title, versions: &[], version: None, words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, pro_cobol_options: crate::pro_cobol::Options::DEFAULT, open_esql: false, platform: None }
+    Dialect { name, title, versions: &[], version: None, words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, pro_cobol_options: crate::pro_cobol::Options::DEFAULT, open_esql: false, platform: None, layout_checks: true }
 }
 
 const fn versioned(name: &'static str, title: &'static str, versions: &'static [&'static str]) -> Dialect {
-    Dialect { name, title, versions, version: Some(versions[versions.len() - 1]), words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, pro_cobol_options: crate::pro_cobol::Options::DEFAULT, open_esql: false, platform: None }
+    Dialect { name, title, versions, version: Some(versions[versions.len() - 1]), words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, pro_cobol_options: crate::pro_cobol::Options::DEFAULT, open_esql: false, platform: None, layout_checks: true }
 }
 
 pub const DIALECTS: &[Dialect] = &[
@@ -1336,6 +1339,14 @@ impl Dialect {
         Dialect { open_esql, ..self }
     }
 
+    /// Without the checks of the layout of the source which strict mode makes besides those of syntax: for
+    /// the window syntax of ACUCOBOL-GT, fixed format, column 73, each window statement alone on its lines
+    /// and no literal continued over their ends (BKUIUIWNSYS004, see [`crate::window1`]). For the checks of
+    /// the syntax diagrams, whose sentences are written in free format, one to a line.
+    pub fn without_layout_checks(self) -> Dialect {
+        Dialect { layout_checks: false, ..self }
+    }
+
     /// In which order COPY tries the extensions for the name of a copybook without one. Micro Focus
     /// tries those of COPYEXT in turn, by default "cbl,CPY" on Windows and ",cbl,cpy" on UNIX
     /// (HRCDRHCDIR27), so by the platform of the rules; if that is not known, both have to give
@@ -1858,8 +1869,16 @@ impl Dialect {
         if let Some(t) = tree {
             directives_in(t, &mut directives);
         }
+        let (window1, window1_set) = self.window1_directives(tree, &directives);
         let this = self.with_directives(directives);
         let all_words = Words::of(tree.into_iter().chain(apart));
+        // The limits of the window syntax of ACUCOBOL-GT (BKUIUIWNSYS004, see crate::window1).
+        let window1 = window1.into_iter().chain(tree.filter(|_| self.name == "MF" && window1_set).map(|t| crate::window1::objections(t, apart, self.layout_checks)).unwrap_or_default());
+        let window1 = window1.map(|(token, needs)| {
+            let word = all_words.starting_with(&token);
+            let say = format!("{}: {} with PREPROCESS\"window1\": {needs} ({}).", word.text(), self.full_title(), crate::window1::PAGE);
+            (word, say)
+        });
         let syntax = this.objections(uses).into_iter().map(|u| {
             let word = all_words.starting_with(&u.first);
             let text = this.explain(&u.mark, word.text());
@@ -2065,7 +2084,35 @@ impl Dialect {
         // OpenESQL: its keywords as names in SQL (see crate::open_esql).
         let open_esql = tree.filter(|_| self.open_esql).map(crate::open_esql::objections).unwrap_or_default();
         let open_esql = open_esql.into_iter().map(|(token, say)| (all_words.starting_with(&token), say));
-        syntax.chain(names).chain(freed).chain(dropped).chain(relative).chain(formats).chain(subscripts).chain(contextual).chain(right_names).chain(writes).chain(bare).chain(occurs).chain(iconed).chain(std_iconed).chain(pro_cobol).chain(open_esql).collect()
+        syntax.chain(names).chain(freed).chain(dropped).chain(relative).chain(formats).chain(subscripts).chain(contextual).chain(right_names).chain(writes).chain(bare).chain(occurs).chain(iconed).chain(std_iconed).chain(pro_cobol).chain(open_esql).chain(window1).collect()
+    }
+
+    /// What the directives, from outside the source and in it in their order, do to the window syntax of
+    /// Micro Focus: whether `PREPROCESS"window1"` holds at any point, so that its limits are checked
+    /// (BKUIUIWNSYS004, see crate::window1), and where both it and NOANS85 first hold, which a directive
+    /// sets explicitly or implicitly, as `DIALECT"OSVS"` does: the window syntax needs ANS85, which
+    /// "must not" be unset. That is put on the directive which makes it so, or on the first word if the
+    /// directives from outside the source do.
+    fn window1_directives(&self, tree: Option<&Rc<Tree>>, directives: &[Rc<Tree>]) -> (Option<(TokenRef, String)>, bool) {
+        if self.name != "MF" {
+            return (None, false);
+        }
+        let both = |w: &WordDirectives| w.window1 && w.no_ans85;
+        let needs = || "ANS85 must not be unset, explicitly or implicitly".to_string();
+        let mut w = self.word_directives;
+        let mut set = w.window1;
+        let first_word = || tree.and_then(|t| t.tokens().into_iter().find(|t| t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.text().trim().is_empty()));
+        let mut found = both(&w).then(|| first_word().map(|t| (t, needs()))).flatten();
+        for d in directives {
+            let Some(text) = set_text(d) else { continue };
+            let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
+            w = w.set(&text);
+            set |= w.window1;
+            if found.is_none() && both(&w) {
+                found = d.start_token().map(|t| (t, needs()));
+            }
+        }
+        (found, set)
     }
 
     /// What this dialect does not have of the syntax without text in a source without any token

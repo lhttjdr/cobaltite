@@ -1664,7 +1664,9 @@ const PLACES: &[&str] =
 fn parse(source: &str, dialect: &str) -> ParseResults {
     // `MF+OpenESQL`: the level, with the embedded SQL of OpenESQL.
     let (dialect, open_esql) = dialect.strip_suffix("+OpenESQL").map_or((dialect, false), |d| (d, true));
-    let d = Some(Dialect::from_name(dialect).unwrap().with_open_esql(open_esql));
+    // Syntax only: the sentences are in free format, which the window syntax of ACUCOBOL-GT does not allow
+    // (BKUIUIWNSYS004); the checks of the layout are tested in tests/dialects.rs.
+    let d = Some(Dialect::from_name(dialect).unwrap().with_open_esql(open_esql).without_layout_checks());
     let config = ParserConfig { format: SourceFormat::FREE, strict: d, dialect: d, ..Default::default() };
     CobolParser::new(config).unwrap().parse_string(source)
 }

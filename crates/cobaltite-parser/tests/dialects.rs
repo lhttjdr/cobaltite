@@ -1710,23 +1710,21 @@ fn micro_focus_has_these_with_the_words_of_ibm() {
 
 /// The window syntax of ACUCOBOL-GT, which Micro Focus has with PREPROCESS"window1"
 /// (the book BKUIUIWNSY: BKUIUIWNSYS002, BKUIUIWNSY01IMG to 03IMG, BKUIUIWNSYS003F001 to F003 of
-/// Visual COBOL 11.0).
+/// Visual COBOL 11.0). In fixed format, which the syntax needs (BKUIUIWNSYS004).
 #[test]
 fn micro_focus_has_the_window_syntax_with_window1() {
     let with = |set: &str, statements: &str| {
-        let source = format!(
-            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
-             01 A PIC X(8). 01 S PIC X(10). 01 N PIC 99.\nPROCEDURE DIVISION.\nMAIN.\n{statements}\n"
-        );
-        objections(&source, "MF")
+        let (valid, warnings) = window1_program(set, statements, SourceFormat::FIXED);
+        assert!(valid, "{set}{statements}");
+        warnings.into_iter().map(|(t, _)| t).collect::<Vec<_>>()
     };
     let window1 = "$SET PREPROCESS\"window1\" ENDP\n";
     for statements in [
-        "DISPLAY WINDOW AT LINE NUMBER 3 AT COLUMN NUMBER 5 SIZE 20 LINES 4 ERASE POP-UP AREA IS S.",
-        "DISPLAY WINDOW LINE 3 COL 5 BOXED SHADOW REVERSED BOTTOM LEFT TITLE IS 'T' WITH NO SCROLL WITH NO WRAP.",
-        "DISPLAY WINDOW FOREGROUND-COLOR IS 7 BACKGROUND-COLOUR 1 HIGHLIGHT.",
+        "DISPLAY WINDOW AT LINE NUMBER 3 AT COLUMN NUMBER 5 SIZE 20\n    LINES 4 ERASE POP-UP AREA IS S.",
+        "DISPLAY WINDOW LINE 3 COL 5 BOXED SHADOW REVERSED\n    BOTTOM LEFT TITLE IS 'T' WITH NO SCROLL WITH NO WRAP.",
+        "DISPLAY WINDOW FOREGROUND-COLOR IS 7\n    BACKGROUND-COLOUR 1 HIGHLIGHT.",
         "DISPLAY LINE AT LINE 2 AT COL 1 SIZE 10 CENTERED TITLE IS A.",
-        "DISPLAY BOX AT LINE N AT COLUMN N SIZE 10 LINES 5 TOP RIGHT TITLE IS 'B'.",
+        "DISPLAY BOX AT LINE N AT COLUMN N SIZE 10 LINES 5\n    TOP RIGHT TITLE IS 'B'.",
         "CLOSE WINDOW S.",
         "ACCEPT A AT 0101 BEFORE TIME 500.",
     ] {
@@ -1735,6 +1733,225 @@ fn micro_focus_has_the_window_syntax_with_window1() {
     }
     // WITH COLOR needs COLOR given to the preprocessor (BKUIUIWNSYS003F003).
     assert_eq!(with("$SET PREPROCESS(window1) COLOR ENDP\n", "DISPLAY WINDOW WITH COLOR 1031."), [""; 0]);
+}
+
+/// Lines in fixed format: those which start with `$` or `-` have it in column 7, the others start in
+/// column 8.
+fn fixed_format(text: &str) -> String {
+    text.lines().map(|l| if l.starts_with(['$', '-']) { format!("      {l}\n") } else { format!("       {l}\n") }).collect()
+}
+
+/// A program with these directives and statements, parsed in strict mode for Micro Focus: whether it
+/// is valid, and the word and text of each warning.
+fn window1_program(set: &str, statements: &str, format: SourceFormat) -> (bool, Vec<(String, String)>) {
+    let text = format!(
+        "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+         01 A PIC X(8). 01 S PIC X(10). 01 N PIC 99.\nPROCEDURE DIVISION.\nMAIN.\n{statements}\n"
+    );
+    let source = if format == SourceFormat::FIXED { fixed_format(&text) } else { text };
+    let strict = Dialect::from_name("MF");
+    let config = ParserConfig { format, strict, dialect: strict, ..Default::default() };
+    let r = CobolParser::new(config).unwrap().parse_string(&source);
+    let warnings = r.warnings.iter().map(|w| (w.token.as_ref().map(|t| t.text().to_string()).unwrap_or_default(), w.text.clone())).collect();
+    (r.valid, warnings)
+}
+
+/// "Each of the following statements must appear on a line by itself: DISPLAY WINDOW DISPLAY BOX
+/// DISPLAY LINE CLOSE WINDOW EXIT PROGRAM" (BKUIUIWNSYS004 of Visual COBOL 11.0, uiwnsy of Server
+/// Express 4.0 SP2). One may take more lines, as the page has literals continued in "any line which
+/// includes a windowing statement"; the period ends the sentence and is no other text.
+#[test]
+fn micro_focus_window1_statements_alone_bkuiuiwnsys004() {
+    let window1 = "$SET PREPROCESS\"window1\" ENDP\n";
+    let objected = |statements: &str| {
+        let (valid, warnings) = window1_program(window1, statements, SourceFormat::FIXED);
+        assert!(valid, "{statements}");
+        warnings
+    };
+    for statements in [
+        "EXIT PROGRAM.",
+        "CLOSE WINDOW S.\nEXIT PROGRAM.",
+        "DISPLAY WINDOW LINE 3\n    SIZE 20.\nDISPLAY A AT 0101.",
+        "IF N = 1\n    EXIT PROGRAM\nEND-IF.",
+        "EXIT PROGRAM. *> the end",
+    ] {
+        assert_eq!(objected(statements), [], "{statements}");
+    }
+    for (statements, word, what) in [
+        ("DISPLAY A. CLOSE WINDOW S.", "CLOSE", "CLOSE WINDOW"),
+        ("CLOSE WINDOW S. DISPLAY A.", "CLOSE", "CLOSE WINDOW"),
+        ("IF N = 1 EXIT PROGRAM END-IF.", "EXIT", "EXIT PROGRAM"),
+        ("DISPLAY BOX AT LINE 1 SIZE 10\n    LINES 5. DISPLAY A.", "DISPLAY", "DISPLAY BOX"),
+        ("DISPLAY LINE SIZE 10 DISPLAY A AT 0101.", "DISPLAY", "DISPLAY LINE"),
+        ("DISPLAY A AT 0101 DISPLAY WINDOW SIZE 10.", "DISPLAY", "DISPLAY WINDOW"),
+    ] {
+        let warnings = objected(statements);
+        assert_eq!(warnings.len(), 1, "{statements}: {warnings:?}");
+        assert_eq!(warnings[0].0, word, "{statements}");
+        assert!(warnings[0].1.contains(&format!("PREPROCESS\"window1\": {what} must be on a line by itself (BKUIUIWNSYS004)")), "{statements}: {warnings:?}");
+    }
+    // Without the window syntax EXIT PROGRAM can share its line.
+    assert_eq!(window1_program("", "DISPLAY A. EXIT PROGRAM.", SourceFormat::FIXED).1, []);
+}
+
+/// "Alphanumeric literals must not be continued over the end of any line which includes a windowing
+/// statement" (BKUIUIWNSYS004, uiwnsy of Server Express 4.0 SP2).
+#[test]
+fn micro_focus_window1_no_continued_literals_bkuiuiwnsys004() {
+    let window1 = "$SET PREPROCESS\"window1\" ENDP\n";
+    let title = format!("DISPLAY WINDOW BOXED TITLE IS 'A TITLE WHICH GOES ON{}\n-    'TO THE NEXT LINE'.", " ".repeat(20));
+    let (valid, warnings) = window1_program(window1, &title, SourceFormat::FIXED);
+    assert!(valid);
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert!(warnings[0].1.contains("an alphanumeric literal must not be continued over the end of a line with DISPLAY WINDOW (BKUIUIWNSYS004)"), "{warnings:?}");
+    // In another statement it can be.
+    let display = format!("DISPLAY 'A TEXT WHICH GOES ON{}\n-    'TO THE NEXT LINE'.", " ".repeat(36));
+    assert_eq!(window1_program(window1, &display, SourceFormat::FIXED).1, []);
+}
+
+/// "The windowing syntax is supported only for fixed format COBOL source" (BKUIUIWNSYS004, uiwnsy of
+/// Server Express 4.0 SP2): free and variable format are reported, once, on their first word.
+#[test]
+fn micro_focus_window1_fixed_format_only_bkuiuiwnsys004() {
+    let (valid, warnings) = window1_program("$SET PREPROCESS\"window1\" ENDP\n", "CLOSE WINDOW S.", SourceFormat::FREE);
+    assert!(valid);
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert_eq!(warnings[0].0, "IDENTIFICATION");
+    assert!(warnings[0].1.contains("the window syntax is supported only in fixed format, not in free format (BKUIUIWNSYS004)"), "{warnings:?}");
+    let (valid, warnings) = window1_program("$SET PREPROCESS\"window1\" ENDP SOURCEFORMAT\"VARIABLE\"\n", "CLOSE WINDOW S.", SourceFormat::FIXED);
+    assert!(valid);
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert!(warnings[0].1.contains("not in variable format"), "{warnings:?}");
+    // Free format without the window syntax is not reported.
+    assert_eq!(window1_program("", "DISPLAY A.", SourceFormat::FREE).1, []);
+}
+
+/// "Column 73 must not be used within source programs which use windowing syntax, as this column is
+/// always treated as being set to a space character" (BKUIUIWNSYS004, uiwnsy of Server Express 4.0
+/// SP2), taken as written: any character but a space from column 73 on, sequence numbers too.
+#[test]
+fn micro_focus_window1_column_73_bkuiuiwnsys004() {
+    let window1 = "$SET PREPROCESS\"window1\" ENDP\n";
+    // The statement from column 8, so that what follows 65 characters is in column 73.
+    let used = format!("{:<65}SEQ001", "CLOSE WINDOW S.");
+    let (valid, warnings) = window1_program(window1, &used, SourceFormat::FIXED);
+    assert!(valid);
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert!(warnings[0].1.contains("column 73 and what follows must not be used, as column 73 is always taken as a space (BKUIUIWNSYS004)"), "{warnings:?}");
+    let after = format!("{:<66}9", "CLOSE WINDOW S.");
+    assert_eq!(window1_program(window1, &after, SourceFormat::FIXED).1.len(), 1);
+    // Blank from column 73 on, and without the window syntax, nothing is said.
+    let blank = format!("{:<65}{:8}", "CLOSE WINDOW S.", "");
+    assert_eq!(window1_program(window1, &blank, SourceFormat::FIXED), (true, vec![]));
+    assert_eq!(window1_program("", &format!("{:<65}SEQ001", "DISPLAY A."), SourceFormat::FIXED), (true, vec![]));
+}
+
+/// The limits are checked when PREPROCESS"window1" held at any point of the directives, also when a
+/// later NOPREPROCESS ends it (BKUIUIWNSYS004); EXIT PROGRAM is no window syntax, so it is the only
+/// objection here.
+#[test]
+fn micro_focus_window1_set_at_any_point_bkuiuiwnsys004() {
+    let set = "$SET PREPROCESS\"window1\" ENDP\n$SET NOPREPROCESS\n";
+    let (valid, warnings) = window1_program(set, "DISPLAY A. EXIT PROGRAM.", SourceFormat::FIXED);
+    assert!(valid);
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert!(warnings[0].1.contains("EXIT PROGRAM must be on a line by itself (BKUIUIWNSYS004)"), "{warnings:?}");
+    assert_eq!(window1_program("$SET NOPREPROCESS\n", "DISPLAY A. EXIT PROGRAM.", SourceFormat::FIXED), (true, vec![]));
+}
+
+/// Without preprocessing COPY and REPLACE stay in the program, and are reported there, once each
+/// (BKUIUIWNSYS004).
+#[test]
+fn micro_focus_window1_replacing_without_preprocessing_bkuiuiwnsys004() {
+    let window1 = "$SET PREPROCESS\"window1\" ENDP\n";
+    let statements = "CLOSE WINDOW S.\nCOPY SOME REPLACING ==X== BY ==Y==.\nREPLACE ==A== BY ==B==.";
+    let (valid, warnings) = window1_program(window1, statements, SourceFormat::FIXED);
+    assert!(valid);
+    assert_eq!(warnings.len(), 2, "{warnings:?}");
+    assert!(warnings.iter().any(|(word, text)| word == "REPLACING" && text.contains("COPY REPLACING must not be used (BKUIUIWNSYS004)")), "{warnings:?}");
+    assert!(warnings.iter().any(|(word, text)| word == "REPLACE" && text.contains("REPLACE must not be used (BKUIUIWNSYS004)")), "{warnings:?}");
+    let without = "COPY SOME REPLACING ==X== BY ==Y==.\nREPLACE ==A== BY ==B==.";
+    assert_eq!(window1_program("", without, SourceFormat::FIXED), (true, vec![]));
+}
+
+/// PREPROCESS"window1" and NOANS85 both from outside the source: reported once, on the first word,
+/// as no directive of the source makes it so (BKUIUIWNSYS004).
+#[test]
+fn micro_focus_window1_ans85_from_outside_bkuiuiwnsys004() {
+    let directives = Directives { outside: vec!["PREPROCESS\"window1\" ENDP NOANS85".to_string()], ..Default::default() };
+    let strict = Some(Dialect::from_name("MF").unwrap().with_outside(&directives).unwrap());
+    let config = ParserConfig { format: SourceFormat::FIXED, strict, dialect: strict, ..Default::default() };
+    let text = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 S PIC X(10).\n\
+                PROCEDURE DIVISION.\nMAIN.\nCLOSE WINDOW S.\n";
+    let r = CobolParser::new(config).unwrap().parse_string(&fixed_format(text));
+    assert!(r.valid, "{:?}", r.errors);
+    let ans85: Vec<_> = r.warnings.iter().filter(|w| w.text.contains("ANS85 must not be unset, explicitly or implicitly (BKUIUIWNSYS004)")).collect();
+    assert_eq!(ans85.len(), 1, "{:?}", r.warnings.iter().map(|w| &w.text).collect::<Vec<_>>());
+    assert_eq!(ans85[0].token.as_ref().map(|t| t.text().to_string()).as_deref(), Some("IDENTIFICATION"));
+}
+
+/// The checks of the syntax diagrams parse without the checks of the layout (free format, column 73, alone on a
+/// line, continued literals; BKUIUIWNSYS004): those of the directives and statements stay.
+#[test]
+fn micro_focus_window1_without_layout_checks_bkuiuiwnsys004() {
+    let strict = Dialect::from_name("MF").map(|d| d.without_layout_checks());
+    let config = ParserConfig { format: SourceFormat::FREE, strict, dialect: strict, ..Default::default() };
+    let source = "$SET PREPROCESS\"window1\" ENDP\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+                  01 S PIC X(10).\nPROCEDURE DIVISION.\nMAIN.\nDISPLAY S. CLOSE WINDOW S.\nREPLACE ==A== BY ==B==.\n";
+    let r = CobolParser::new(config).unwrap().parse_string(source);
+    assert!(r.valid, "{:?}", r.errors);
+    let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
+    assert_eq!(texts.len(), 1, "{texts:?}");
+    assert!(texts[0].contains("REPLACE must not be used (BKUIUIWNSYS004)"), "{texts:?}");
+    // With them, free format and CLOSE WINDOW after DISPLAY are reported too.
+    assert_eq!(window1_program("$SET PREPROCESS\"window1\" ENDP\n", "DISPLAY S. CLOSE WINDOW S.", SourceFormat::FREE).1.len(), 2);
+}
+
+/// "You should not use COPY REPLACING or REPLACE statements" and "the ANS85 Compiler directive is
+/// implied. You must not unset this directive either explicitly or implicitly" (BKUIUIWNSYS004,
+/// uiwnsy of Server Express 4.0 SP2). DIALECT"OSVS" sets NOANS85 (HRCDRHCDIRB0 to BC).
+#[test]
+fn micro_focus_window1_no_replacing_and_ans85_bkuiuiwnsys004() {
+    use cobaltite_grammars::dialects::Platform;
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/copybooks");
+    let warnings = |set: &str, data: &str, statements: &str| {
+        let text = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             {data}\nPROCEDURE DIVISION.\nMAIN.\n{statements}\n"
+        );
+        // SOME.CPY is in upper case: on Windows the default COPYEXT takes it (HRCDRHCDIR27).
+        let strict = Dialect::from_name("MF").map(|d| Dialect { platform: Some(Platform::Windows), ..d });
+        let config = ParserConfig { preprocessing: true, copybook_paths: vec![folder.clone()], strict, dialect: strict, ..Default::default() };
+        let r = CobolParser::new(config).unwrap().parse_string(&fixed_format(&text));
+        assert!(r.valid, "{:?}", r.errors);
+        assert_eq!(r.preprocessing_problems, Vec::<String>::new());
+        r.warnings.iter().map(|w| (w.token.as_ref().map(|t| t.text().to_string()).unwrap_or_default(), w.text.clone())).collect::<Vec<_>>()
+    };
+    let window1 = "$SET PREPROCESS\"window1\" ENDP\n";
+    let copy = "01 G. COPY SOME.";
+    let replacing = "01 G. COPY SOME REPLACING ==SOME-ITEM== BY ==X-ITEM==.";
+    assert_eq!(warnings(window1, copy, "CLOSE WINDOW S."), []);
+    assert_eq!(warnings("", replacing, "DISPLAY A."), []);
+    let found = warnings(window1, replacing, "CLOSE WINDOW S.");
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].0, "REPLACING");
+    assert!(found[0].1.contains("COPY REPLACING must not be used (BKUIUIWNSYS004)"), "{found:?}");
+    let found = warnings(window1, "01 B PIC X.\nREPLACE ==B== BY ==A==.", "CLOSE WINDOW S.\nREPLACE OFF.");
+    assert_eq!(found.len(), 2, "{found:?}");
+    assert!(found.iter().all(|(word, text)| word == "REPLACE" && text.contains("REPLACE must not be used (BKUIUIWNSYS004)")), "{found:?}");
+    // NOANS85, explicitly or by DIALECT"OSVS", before or after the preprocessor: on the directive which
+    // makes both hold.
+    for set in [
+        "$SET PREPROCESS\"window1\" ENDP NOANS85\n",
+        "$SET NOANS85\n$SET PREPROCESS\"window1\" ENDP\n",
+        "$SET DIALECT\"OSVS\"\n$SET PREPROCESS\"window1\" ENDP\n",
+    ] {
+        let found = warnings(set, copy, "CLOSE WINDOW S.");
+        let ans85: Vec<_> = found.iter().filter(|(_, text)| text.contains("ANS85 must not be unset, explicitly or implicitly (BKUIUIWNSYS004)")).collect();
+        assert_eq!(ans85.len(), 1, "{set}: {found:?}");
+    }
+    assert_eq!(warnings("$SET NOANS85\n$SET ANS85\n$SET PREPROCESS\"window1\" ENDP\n", copy, "CLOSE WINDOW S."), []);
+    assert_eq!(warnings("$SET NOANS85\n", copy, "DISPLAY A."), []);
 }
 
 fn count(tree: &Rc<Tree>, name: &str) -> usize {

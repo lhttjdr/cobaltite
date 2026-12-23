@@ -1304,8 +1304,8 @@ ACUCOBOL-GT のウィンドウ構文（Micro Focus では指令 `PREPROCESS"wind
 
 次のものは拒否します。ページが何が起こるかを述べていないためです：
 
-- `DISPLAY LINE`、`DISPLAY BOX`、`BOXED`、`SHADOW`：どの文字で描くか（"the line-drawing set of the terminal"、または "equivalent ASCII characters"）。
-- `DISPLAY WINDOW` の `HIGHLIGHT`、`LOWLIGHT`、色、`WITH COLOR`：ウィンドウの中の文に効くかどうか。`REVERSED` のあるウィンドウの中の色と `REVERSE-VIDEO`：それらも入れ替わるかどうか。
+- `DISPLAY LINE`、`DISPLAY BOX`、`BOXED`、`SHADOW`：どの文字で描くか（"the line-drawing set of the terminal"、または "equivalent ASCII characters"）。ACUCOBOL-GT 8.1.3 のマニュアルも、これを端末と自身のランタイムの設定 DOS_BOX_CHARS と SHADOW-STYLE に任せています。検索記録は [evidence.md](evidence.md#acu-window-characters)。
+- `DISPLAY WINDOW` の `HIGHLIGHT`、`LOWLIGHT`、色、`WITH COLOR`：ウィンドウの中の文に効くかどうか。`REVERSED` のあるウィンドウの中の色と `REVERSE-VIDEO`：それらも入れ替わるかどうか。ACUCOBOL-GT 8.1.3 の Reference Manual は、ウィンドウの色と輝度をその中の後の文の既定値とし、`REVERSED` は "affect every ACCEPT and DISPLAY statement" としています（6-148、6-149 ページ）。それに従った実行はまだです（todo.md）。
 - 画面の端を越えるウィンドウ：ページは "extends off the screen" としか述べていません。
 - ウィンドウの中で：位置なしの `ACCEPT` または `DISPLAY`（その項目は "do not appear in the windows"）、`CURSOR`（ウィンドウの隅から数えるかどうか）、ウィンドウの最後の行より下の位置（ウィンドウが上がるのか画面が上がるのか）。
 - ウィンドウを作った後の、`DISPLAY SPACES UPON CRT` 以外の消去：`BLANK`、`ERASE`、`ALL X"01"`、`ALL X"02"`、位置を指定した `SPACE`。
@@ -1313,7 +1313,14 @@ ACUCOBOL-GT のウィンドウ構文（Micro Focus では指令 `PREPROCESS"wind
 - `ON EXCEPTION` または `CRT STATUS` のある `BEFORE TIME`（時間切れでの終了が例外かどうか、どの状態になるか）、入力の記述にキーがあるときの `BEFORE TIME`、時間内に打たれた文字でないキー。
 - ウィンドウ構文の開始時と終了時に何が再表示されるか。これは `AUTOCLOSE` のためのものです。
 
-まだ検査していないもの：これらの文と `EXIT PROGRAM` がそれぞれ単独の行にあること、固定形式であること、`COPY REPLACING` や `REPLACE` がないこと（BKUIUIWNSYS004）。
+指令のどこかで `PREPROCESS"window1"` が成り立っていれば、厳密モードはソースを読むときにウィンドウ構文の制限を検査します（BKUIUIWNSYS004、uiwnsy。テストは `crates/cobaltite-parser/tests/dialects.rs` の `micro_focus_window1_*_bkuiuiwnsys004`）：
+
+- `DISPLAY WINDOW`、`DISPLAY BOX`、`DISPLAY LINE`、`CLOSE WINDOW`、`EXIT PROGRAM` はそれぞれ単独の行に置く：その文のどの行にも、ほかの文、段落名、その他のテキストを置けません。ページが "any line which includes a windowing statement" で継続されるリテラルに触れているので、複数行にわたってもかまいません。後ろの終止符はその他のテキストに数えません。
+- これらの文の行末を越えて英数字リテラルを継続しない。
+- 固定形式のみ：自由形式と可変形式は、最初の語で 1 回だけ報告します。
+- カラム 73 は "must not be used"。書かれたとおりに扱い、カラム 73 以降の空白以外の文字はすべて報告します。識別領域の一連番号も同じです。
+- 前処理の有無にかかわらず、`COPY REPLACING` も `REPLACE` も使わない。
+- ANS85 は "is implied" で、設定解除してはいけません：`NOANS85`、または `DIALECT"OSVS"` のようにそれを設定する指令は、それとウィンドウ構文がともに成り立つようになった指令で報告します。ソースの外の指令が両方を設定するときは、最初の語で報告します。
 
 ### GnuCOBOL の画面
 

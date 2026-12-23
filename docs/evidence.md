@@ -2905,6 +2905,29 @@ No Pro\*COBOL page says in which bytes ORASFNMC holds the file name. Cobaltite t
 - **Why not NLS_LANG.** The name is that of the precompiled file, which only the generated program has when SQLLIB fills the ORACA; no data of the database is involved, and no page converts the program's own data to NLS_LANG.
 - **Searched without a result.** Programmer's Guide 19 (English PDF and Japanese HTML): "ORASFNM", "filename", "file name", "INAME", "NLS_LANG"; no word on the generated code that holds the name, nor on its encoding.
 
+<a id="acu-window-characters"></a>
+
+## Micro Focus: the characters and colours of the window syntax of ACUCOBOL-GT (T0034, 2026-12-23)
+
+The manuals of ACUCOBOL-GT tell how the colours of `DISPLAY WINDOW` count for the statements in the window, but not which characters draw `BOXED`, `DISPLAY LINE`, `DISPLAY BOX` and `SHADOW`: those are left to the terminal and to settings of the ACUCOBOL-GT run-time system, which Micro Focus does not have. The characters stay refused ([compatibility.md](compatibility.md#the-screen-of-micro-focus)).
+
+- **Micro Focus.** "the line-drawing set of the terminal" or "equivalent ASCII characters" (BKUIUIWNSYS003F001 to F003 of Visual COBOL 11.0; uiwnsy of Server Express 4.0 SP2). Nothing on the look of a shadow, nor on what the colours of a window do to later statements.
+- **Characters, ACUCOBOL-GT 8.1.3 Reference Manual.**
+  - BOXED: "The terminal's line drawing set is used to draw the box. If the terminal does not have a line drawing set, hyphens and vertical bar characters are used." (DISPLAY WINDOW, BOXED Phrase 2, p. 6-148). Corners are not named.
+  - DISPLAY LINE and DISPLAY BOX: "drawn using the best mode available on the display device", with "the appropriate intersection character" (General Rules 1 and 2, pp. 6-155, 6-158).
+  - ACCEPT FROM SCREEN returns the segments as the codes X"01" to X"11"; its technical note converts them with INSPECT to " -|+++++++++|-|- " (pp. 6-95, 6-96). That is an example for the program, not what the run-time system draws.
+- **Characters, ACUCOBOL-GT 8.1.3 Appendices.** DOS_BOX_CHARS gives the 13 segments of the Windows console run-time system, by default 196 179 218 191 192 217 193 195 194 180 197 223 220 when CODE_SYSTEM is not set (H-58, H-59); V23_GRAPHICS_CHARACTERS the codes of old UNIX run-time systems (H-184). No list for the terminals of UNIX.
+- **Shadow.** "The way the shadow is displayed is determined by the SHADOW-STYLE setting of the SCREEN option in your runtime configuration file" (SHADOW Phrase, p. 6-151). The SCREEN option is in section 4.4.2 of the User's Guide (Appendices, H-137), which is not among the 8.1.3 books in the Wayback Machine. W$PALETTE says only that colours 1, 8, 9 and 16 "affect the rendering of window shadows" (Appendices, I-336).
+- **Colours.**
+  - COLOR of DISPLAY WINDOW: "These colors are used whenever the window is erased and as default colors for future ACCEPT and DISPLAY statements"; a colour not given is inherited from the current window (COLOR Phrase 1 and 2, pp. 6-148, 6-149).
+  - HIGH, LOW and STANDARD "set the default intensity for any future ACCEPT/DISPLAY statements made to this window" (p. 6-149).
+  - REVERSED "exchanges the window's foreground and background colors. This will affect every ACCEPT and DISPLAY statement in the new window" (p. 6-148). What happens to a colour or REVERSE-VIDEO given in such a statement is not said.
+- **Searched without a result.**
+  - ACUCOBOL-GT 8.1.3 User Interface Programming (Book 2): graphical controls only (BAR, FRAME, border styles), no characters of windows in text mode.
+  - The extend release notes 9.0 to 10.2 in `reference/acucobol/`: BOXED only for entry fields (ECN-4274 of 9.2.3; 9.2.1).
+  - The Wayback Machine list of `supportline.microfocus.com/documentation/books/acu/813/`: as PDFs only the Reference Manual, the Appendices and User Interface Programming.
+- **Downloaded.** `reference/acucobol/acucobol-gt-8.1.3-appendices.pdf`.
+
 <a id="ibm-6-5-manuals"></a>
 ## IBM Enterprise COBOL 6.5: the manuals and what changed from 6.4 (T0013, 2026-12-23)
 

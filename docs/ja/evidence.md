@@ -2887,6 +2887,29 @@ ORASFNMC がファイル名をどのバイトで持つかを述べる Pro\*COBOL
 - **NLS_LANG でない理由。** プリコンパイルしたファイルの名前であり、SQLLIB が ORACA を埋めるときにそれを持つのは生成されたプログラムだけです。データベースのデータは関係せず、プログラム自身のデータを NLS_LANG に変換するページもありません。
 - **探したが見つからなかったもの。** Programmer's Guide 19（英語 PDF と日本語 HTML）：「ORASFNM」「filename」「file name」「INAME」「NLS_LANG」。名前を持つ生成コードにも、そのエンコーディングにも触れていません。
 
+<a id="acu-window-characters"></a>
+
+## Micro Focus：ACUCOBOL-GT のウィンドウ構文の文字と色（T0034、2026-12-23）
+
+ACUCOBOL-GT のマニュアルは、`DISPLAY WINDOW` の色がウィンドウの中の文にどう効くかは述べていますが、`BOXED`、`DISPLAY LINE`、`DISPLAY BOX`、`SHADOW` をどの文字で描くかは述べていません：それは端末と ACUCOBOL-GT のランタイムの設定に任されており、Micro Focus にはその設定がありません。文字は引き続き拒否します（[compatibility.md](compatibility.md#micro-focus-の画面)）。
+
+- **Micro Focus。** "the line-drawing set of the terminal" または "equivalent ASCII characters"（Visual COBOL 11.0 の BKUIUIWNSYS003F001 から F003、Server Express 4.0 SP2 の uiwnsy）。影の見た目も、ウィンドウの色が後の文にどう効くかも書かれていません。
+- **文字、ACUCOBOL-GT 8.1.3 Reference Manual。**
+  - BOXED："The terminal's line drawing set is used to draw the box. If the terminal does not have a line drawing set, hyphens and vertical bar characters are used."（DISPLAY WINDOW、BOXED Phrase 2、6-148 ページ）。角には触れていません。
+  - DISPLAY LINE と DISPLAY BOX："drawn using the best mode available on the display device"、"the appropriate intersection character" を使う（General Rules 1 と 2、6-155、6-158 ページ）。
+  - ACCEPT FROM SCREEN は線分をコード X"01" から X"11" として返し、その技術的な注は INSPECT でそれを " -|+++++++++|-|- " に変換しています（6-95、6-96 ページ）。これはプログラム向けの例で、ランタイムが描く文字ではありません。
+- **文字、ACUCOBOL-GT 8.1.3 Appendices。** DOS_BOX_CHARS は Windows コンソールのランタイムの 13 の線分を与え、CODE_SYSTEM が設定されていなければ既定値は 196 179 218 191 192 217 193 195 194 180 197 223 220 です（H-58、H-59）。V23_GRAPHICS_CHARACTERS は古い UNIX のランタイムのコードです（H-184）。UNIX の端末の一覧はありません。
+- **影。** "The way the shadow is displayed is determined by the SHADOW-STYLE setting of the SCREEN option in your runtime configuration file"（SHADOW Phrase、6-151 ページ）。SCREEN オプションは User's Guide の 4.4.2 節にあり（Appendices、H-137）、Wayback Machine にある 8.1.3 の書籍には含まれていません。W$PALETTE は色 1、8、9、16 が "affect the rendering of window shadows" と述べるだけです（Appendices、I-336）。
+- **色。**
+  - DISPLAY WINDOW の COLOR："These colors are used whenever the window is erased and as default colors for future ACCEPT and DISPLAY statements"。指定のない色は現在のウィンドウから受け継ぎます（COLOR Phrase 1 と 2、6-148、6-149 ページ）。
+  - HIGH、LOW、STANDARD は "set the default intensity for any future ACCEPT/DISPLAY statements made to this window"（6-149 ページ）。
+  - REVERSED は "exchanges the window's foreground and background colors. This will affect every ACCEPT and DISPLAY statement in the new window"（6-148 ページ）。そうした文で指定した色や REVERSE-VIDEO がどうなるかは書かれていません。
+- **検索したが見つからなかったもの。**
+  - ACUCOBOL-GT 8.1.3 User Interface Programming（Book 2）：グラフィカルなコントロール（BAR、FRAME、枠のスタイル）だけで、テキストモードのウィンドウの文字はありません。
+  - `reference/acucobol/` の extend 9.0 から 10.2 のリリースノート：BOXED は入力フィールドについてだけです（9.2.3 の ECN-4274、9.2.1）。
+  - Wayback Machine の `supportline.microfocus.com/documentation/books/acu/813/` の一覧：PDF は Reference Manual、Appendices、User Interface Programming だけです。
+- **ダウンロードしたもの。** `reference/acucobol/acucobol-gt-8.1.3-appendices.pdf`。
+
 <a id="ibm-6-5-manuals"></a>
 ## IBM Enterprise COBOL 6.5：マニュアルと 6.4 からの変更（T0013、2026-12-23）
 

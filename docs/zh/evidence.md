@@ -2886,6 +2886,29 @@ Pro\*COBOL 不会把 SQL 文本从源代码的编码转换过去：Oracle 的页
 - **为什么不是 NLS_LANG。** 这是预编译的文件的名字，SQLLIB 填写 ORACA 时只有生成的程序含有它；不涉及数据库的数据，也没有页面把程序自己的数据转换为 NLS_LANG。
 - **查过但没有结果。** Programmer's Guide 19（英文 PDF 和日文 HTML）：「ORASFNM」「filename」「file name」「INAME」「NLS_LANG」；没有提到保存这个名字的生成代码及其编码。
 
+<a id="acu-window-characters"></a>
+
+## Micro Focus：ACUCOBOL-GT 窗口语法的字符与颜色（T0034，2026-12-23）
+
+ACUCOBOL-GT 的手册说明了 `DISPLAY WINDOW` 的颜色如何作用于窗口中的语句，但没有说明 `BOXED`、`DISPLAY LINE`、`DISPLAY BOX` 和 `SHADOW` 用哪些字符画：这些交给终端和 ACUCOBOL-GT 运行时的设置，而 Micro Focus 没有这些设置。这些字符仍然拒绝（[compatibility.md](compatibility.md#micro-focus-的屏幕)）。
+
+- **Micro Focus。** "the line-drawing set of the terminal" 或 "equivalent ASCII characters"（Visual COBOL 11.0 的 BKUIUIWNSYS003F001 到 F003；Server Express 4.0 SP2 的 uiwnsy）。没有说明阴影的样子，也没有说明窗口的颜色对之后语句的作用。
+- **字符，ACUCOBOL-GT 8.1.3 Reference Manual。**
+  - BOXED："The terminal's line drawing set is used to draw the box. If the terminal does not have a line drawing set, hyphens and vertical bar characters are used."（DISPLAY WINDOW，BOXED Phrase 2，第 6-148 页）。没有提到角。
+  - DISPLAY LINE 和 DISPLAY BOX："drawn using the best mode available on the display device"，并使用 "the appropriate intersection character"（General Rules 1 和 2，第 6-155、6-158 页）。
+  - ACCEPT FROM SCREEN 把线段作为代码 X"01" 到 X"11" 返回；其技术说明用 INSPECT 把它们转换为 " -|+++++++++|-|- "（第 6-95、6-96 页）。这是给程序的示例，不是运行时画出的字符。
+- **字符，ACUCOBOL-GT 8.1.3 Appendices。** DOS_BOX_CHARS 给出 Windows 控制台运行时的 13 种线段，未设置 CODE_SYSTEM 时默认是 196 179 218 191 192 217 193 195 194 180 197 223 220（H-58、H-59）；V23_GRAPHICS_CHARACTERS 是旧 UNIX 运行时的代码（H-184）。没有 UNIX 终端的列表。
+- **阴影。** "The way the shadow is displayed is determined by the SHADOW-STYLE setting of the SCREEN option in your runtime configuration file"（SHADOW Phrase，第 6-151 页）。SCREEN 选项在 User's Guide 的 4.4.2 节（Appendices，H-137），而 Wayback Machine 中的 8.1.3 书籍里没有它。W$PALETTE 只说颜色 1、8、9 和 16 "affect the rendering of window shadows"（Appendices，I-336）。
+- **颜色。**
+  - DISPLAY WINDOW 的 COLOR："These colors are used whenever the window is erased and as default colors for future ACCEPT and DISPLAY statements"；未给出的颜色继承当前窗口的颜色（COLOR Phrase 1 和 2，第 6-148、6-149 页）。
+  - HIGH、LOW 和 STANDARD "set the default intensity for any future ACCEPT/DISPLAY statements made to this window"（第 6-149 页）。
+  - REVERSED "exchanges the window's foreground and background colors. This will affect every ACCEPT and DISPLAY statement in the new window"（第 6-148 页）。这种语句中给出的颜色或 REVERSE-VIDEO 会怎样，没有说明。
+- **搜索但没有结果。**
+  - ACUCOBOL-GT 8.1.3 User Interface Programming（Book 2）：只有图形控件（BAR、FRAME、边框样式），没有文本模式窗口的字符。
+  - `reference/acucobol/` 中 extend 9.0 到 10.2 的发行说明：BOXED 只涉及输入字段（9.2.3 的 ECN-4274；9.2.1）。
+  - Wayback Machine 中 `supportline.microfocus.com/documentation/books/acu/813/` 的列表：PDF 只有 Reference Manual、Appendices 和 User Interface Programming。
+- **已下载。** `reference/acucobol/acucobol-gt-8.1.3-appendices.pdf`。
+
 <a id="ibm-6-5-manuals"></a>
 ## IBM Enterprise COBOL 6.5：手册，以及相对 6.4 的变化（T0013，2026-12-23）
 

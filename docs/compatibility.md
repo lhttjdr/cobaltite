@@ -2115,9 +2115,14 @@ These are executed (BKUIUIWNSYS003F001 to F003, uiwnsy):
 These are refused, as the pages do not tell what happens:
 
 - `DISPLAY LINE`, `DISPLAY BOX`, `BOXED` and `SHADOW`: which characters draw them ("the line-drawing set of the
-  terminal", or "equivalent ASCII characters").
+  terminal", or "equivalent ASCII characters"). The manuals of ACUCOBOL-GT 8.1.3 leave them to the terminal and to
+  settings of their own run-time system, DOS_BOX_CHARS and SHADOW-STYLE; search record:
+  [evidence.md](evidence.md#acu-window-characters).
 - `HIGHLIGHT`, `LOWLIGHT`, colours and `WITH COLOR` in `DISPLAY WINDOW`: whether they count for the statements in the
-  window. Colours and `REVERSE-VIDEO` in a window with `REVERSED`: whether they are exchanged too.
+  window. Colours and `REVERSE-VIDEO` in a window with `REVERSED`: whether they are exchanged too. The Reference
+  Manual of ACUCOBOL-GT 8.1.3 makes the colours and the intensity of the window the defaults of the later statements in
+  it, and lets `REVERSED` "affect every ACCEPT and DISPLAY statement" there (pp. 6-148, 6-149); executing that is still
+  to do (todo.md).
 - A window which goes past the edge of the screen: the page tells only that it "extends off the screen".
 - In a window: `ACCEPT` or `DISPLAY` without a position (its items "do not appear in the windows"), `CURSOR` (whether
   it counts from the corner of the window), and a place below its last line (whether the window goes up, or the
@@ -2130,8 +2135,21 @@ These are refused, as the pages do not tell what happens:
   gives), with keys in a description of the input, and a key which is no character before the time is over.
 - What is shown again when the window syntax starts and ends, which `AUTOCLOSE` is for.
 
-Not checked yet: that the statements and `EXIT PROGRAM` are each alone on a line, the fixed format, and that there is
-no `COPY REPLACING` or `REPLACE` (BKUIUIWNSYS004).
+Strict mode checks the limits of the window syntax when the source is read, if `PREPROCESS"window1"` holds at any
+point of the directives (BKUIUIWNSYS004, uiwnsy; tests `micro_focus_window1_*_bkuiuiwnsys004` in
+`crates/cobaltite-parser/tests/dialects.rs`):
+
+- `DISPLAY WINDOW`, `DISPLAY BOX`, `DISPLAY LINE`, `CLOSE WINDOW` and `EXIT PROGRAM` each on a line by itself: no other
+  statement, paragraph name or other text on any of its lines. It may go on over more lines, as the page speaks of
+  literals continued in "any line which includes a windowing statement"; the period after it is no other text.
+- No alphanumeric literal continued over the end of a line of these statements.
+- Fixed format only: free and variable format are reported once, on their first word.
+- Column 73 "must not be used", taken as written: any character but a space from column 73 on is reported, sequence
+  numbers in the identification area too.
+- No `COPY REPLACING` and no `REPLACE`, with preprocessing or without it.
+- ANS85 "is implied" and must not be unset: `NOANS85`, or a directive which sets it such as `DIALECT"OSVS"`, is
+  reported on the directive after which both it and the window syntax hold, or on the first word when the directives
+  from outside the source set both.
 
 ### The screen of GnuCOBOL
 
