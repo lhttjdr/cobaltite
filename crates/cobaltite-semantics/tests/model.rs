@@ -723,3 +723,19 @@ fn whenever_labels_of_pro_cobol() {
     assert_eq!(of(true), (vec!["MAIN-PARA".to_string()], false));
     assert_eq!(of(false), (vec!["MAIN-PARA".to_string()], true));
 }
+
+/// An item with DYNAMIC LENGTH has a length which varies at run time (Enterprise COBOL 6.4 Language Reference,
+/// pp. 195-196), and the group which holds it is a dynamic-length group (p. 177). Which offsets stay: the items
+/// before it keep theirs; it, what redefines it, the items after it and the group have none, as where they are
+/// depends on its current length. Other records are not touched.
+#[test]
+fn dynamic_length_items_leave_only_the_offsets_before_them() {
+    let data = "01 G.
+                  05 A PIC X(2).
+                  05 D PIC X DYNAMIC LENGTH LIMIT 10.
+                  05 R REDEFINES D PIC X(3).
+                  05 B PIC X(2).
+                01 K PIC X(3).";
+    assert_eq!(layouts(data), ["G ?", "A 0+2", "D ?", "R ?", "B ?", "K 0+3"]);
+    assert!(issues(&program(data, "")).contains(&"? the length of D is not known: it has DYNAMIC LENGTH, so its length varies at run time".to_string()));
+}

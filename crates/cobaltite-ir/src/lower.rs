@@ -1084,7 +1084,10 @@ impl<'a> Lowerer<'a> {
                 let string = item.node.descendant(&["pictureClause", "pictureString"]);
                 // Why its picture is not understood.
                 let why = string.as_ref().and_then(|s| self.program.issues.iter().find(|i| Rc::ptr_eq(&i.node, s)));
+                let dynamic = self.dynamic_length_refused(i);
                 let text = match (string.map(|p| upper(&p)), why) {
+                    // PIC U DYNAMIC LENGTH as well: its length is that of DYNAMIC LENGTH, whatever its class.
+                    _ if dynamic.is_some() => dynamic.expect("it is some"),
                     (Some(p), _) if p.starts_with('U') => format!("not supported: {name}, which has USAGE UTF-8: {}", self.utf8_refused()),
                     (_, Some(why)) => format!("the length of {name} is not known: {}", why.text),
                     _ => format!("the length of {name} is not known"),
@@ -1547,6 +1550,43 @@ impl<'a> Lowerer<'a> {
         }
         out.reverse();
         Ok(out)
+    }
+
+    /// Why the record `record` is refused if it is, or holds, an item with DYNAMIC LENGTH: its length varies at run
+    /// time, from zero to its LIMIT, and a group which holds one is a dynamic-length group (Enterprise COBOL 6.4
+    /// Language Reference, pp. 177, 195-196; the DYNAMIC LENGTH clause of Micro Focus from Visual COBOL 7.0,
+    /// GUID-281996F7; the dynamic-length items of Hitachi COBOL2002, 言語 拡張仕様編 3021-3-605-60, chapter 22, DYNAMIC
+    /// LENGTH clause 22.5.1, p. 435; ISO/IEC 1989:2014, 13.18.19). The semantics give such items no layout, and no back end has them.
+    pub(crate) fn dynamic_length_refused(&self, record: ItemId) -> Option<String> {
+        let items = &self.program.items;
+        let mut todo = vec![record];
+        let mut found = None;
+        while let Some(i) = todo.pop() {
+            if items[i].node.has_child("dynamicLengthClause") {
+                found = Some(i);
+                break;
+            }
+            todo.extend(items[i].children.iter().rev());
+        }
+        let found = found?;
+        let name = |i: ItemId| items[i].name.clone().unwrap_or_else(|| "FILLER".into());
+        let source = match self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() {
+            Some("IBM") => "Enterprise COBOL 6.4 Language Reference, pp. 195-196",
+            Some("MF") => "the DYNAMIC LENGTH clause of Visual COBOL 7.0 and later, GUID-281996F7",
+            Some("HITACHI") => "COBOL2002 言語 拡張仕様編 3021-3-605-60, 22.5.1, p. 435",
+            _ => "ISO/IEC 1989:2014, 13.18.19",
+        };
+        let what = format!(
+            "{} has DYNAMIC LENGTH, so its length varies at run time from zero to its LIMIT, in storage which is \
+             allocated as it grows ({source}), and Cobaltite does not execute such items yet",
+            name(found)
+        );
+        Some(if found == record {
+            format!("not supported: {what}")
+        } else {
+            let group = if source.starts_with("Enterprise") { ", a dynamic-length group (p. 177)" } else { "" };
+            format!("not supported: {}{group}, as {what}", name(record))
+        })
     }
 
     pub fn layout(&self, id: ItemId, node: &Tree) -> Result<sem::Layout> {

@@ -48,6 +48,16 @@ impl Layouter<'_> {
     /// Lays out an item at `offset`. The sizes of its parts are worked out
     /// (and problems reported) even if the offset is not known.
     fn place(&mut self, id: ItemId, offset: Option<u64>, moves: bool) -> Option<u64> {
+        // A dynamic-length item has a length which varies at run time, from zero to its LIMIT (Enterprise COBOL 6.4
+        // Language Reference, pp. 195-196; ISO/IEC 1989:2014, 13.18.19), and so has a group which holds one (p. 177).
+        // Its picture is not its length, so it has none here, and the groups above it neither.
+        if self.p.items[id].node.has_child("dynamicLengthClause") {
+            let node = self.p.items[id].node.clone();
+            let name = self.p.items[id].name.clone().unwrap_or_else(|| "FILLER".into());
+            let text = format!("the length of {name} is not known: it has DYNAMIC LENGTH, so its length varies at run time");
+            self.p.issue(Certainty::Unsure, ids::LAYOUT_LENGTH, &node, text);
+            return None;
+        }
         let size = if self.p.items[id].is_group() { self.group(id, offset, moves) } else { self.elementary(id) };
         let occurrences = match self.p.items[id].occurs {
             None => Some(1),
