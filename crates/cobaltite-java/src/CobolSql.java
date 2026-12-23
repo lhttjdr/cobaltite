@@ -11,6 +11,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -3830,6 +3831,13 @@ final class CobolSql {
         boolean oracle;
         /** `Executing::changed`: why the bytes of a host variable would not reach the database as they are, if they would not. */
         String changed;
+        /** The texts of `chars` which are not ASCII, each with the bytes which it is of (`Bind.sent`), by identity. */
+        final IdentityHashMap<String, byte[]> sentBytes = new IdentityHashMap<>();
+        /**
+         * The texts of `chars` whose bytes would not come back from their characters, each with why (`changed`), in the order in
+         * which they were read, so that a refusal names the first, as `changed` of Rust does; matched by identity.
+         */
+        final List<CobolDescription.Pair<String, String>> changedAt = new ArrayList<>();
 
         Executing(Memory m, CobolDescription.Description description, Session session, int[] given, Statement program) {
             this.m = m;
@@ -3905,13 +3913,18 @@ final class CobolSql {
                 } catch (CobolDescription.Why why) {
                     throw wrong(name + " has a text which is not of " + c.first + ", the character set of NLS_LANG: " + why.getMessage());
                 }
-                if (!isAscii(bytes) && changed == null) {
+                if (!isAscii(bytes)) {
+                    sentBytes.put(text, bytes.clone());
                     Charset.Changed ch = c.second.firstChanged(bytes);
                     if (ch != null) {
                         String back = ch.back() == null ? "nothing, as it is refused" : "X'" + hex(ch.back()) + "'";
-                        changed = "not supported: the bytes X'" + hex(ch.code()) + "' in " + name + ", which " + c.first + " reads as U+"
+                        String why = "not supported: the bytes X'" + hex(ch.code()) + "' in " + name + ", which " + c.first + " reads as U+"
                                 + String.format(Locale.ROOT, "%04X", ch.ch()) + ", which Cobaltite sends, and which the database stores as " + back + ": "
                                 + SAME_CHARSET;
+                        changedAt.add(new CobolDescription.Pair<>(text, why));
+                        if (changed == null) {
+                            changed = why;
+                        }
                     }
                 }
                 return text;
@@ -3920,6 +3933,34 @@ final class CobolSql {
                 return lossy(bytes);
             }
             throw notTold(false, name);
+        }
+
+        /** `b` with the bytes of its text (`Bind.sent`), where `chars` read it from bytes which are not ASCII. */
+        CobolDatabase.Bind sent(CobolDatabase.Bind b) {
+            if (b.value != null && b.kind.equals("Text")) {
+                b.sent = sentBytes.get(b.value);
+            }
+            return b;
+        }
+
+        /**
+         * `trimSpaces` of a text of `chars`, which keeps its bytes (`sentBytes`, `changedAt`) for what it gives: the bytes without as
+         * many spaces at their end, as X'20' is no byte of a character of more than one byte in the sets of NLS_LANG.
+         */
+        String keptTrim(String text) {
+            String trimmed = trimSpaces(text);
+            if (trimmed != text) {
+                byte[] bytes = sentBytes.get(text);
+                if (bytes != null) {
+                    sentBytes.put(trimmed, Arrays.copyOf(bytes, bytes.length - (text.length() - trimmed.length())));
+                }
+                for (int i = 0; i < changedAt.size(); i++) {
+                    if (changedAt.get(i).first == text) {
+                        changedAt.set(i, new CobolDescription.Pair<>(trimmed, changedAt.get(i).second));
+                    }
+                }
+            }
+            return trimmed;
         }
 
         /** `Executing::same_charset`: whether the database of the connection now has `set`, the character set of the client. */
@@ -4105,14 +4146,31 @@ final class CobolSql {
 
         /** `Executing::as_they_are` */
         void asTheyAre() {
+            asTheyAre(java.util.Collections.emptySet());
+        }
+
+        /**
+         * `Executing::as_they_are`; `asBytes` are the texts which go to the database as the bytes of their host variables
+         * (`Bind.sent`), which a database of the character set of NLS_LANG keeps as they are, so that they are not refused.
+         */
+        void asTheyAre(java.util.Set<String> asBytes) {
             String why = changed;
             changed = null;
+            List<CobolDescription.Pair<String, String>> all = new ArrayList<>(changedAt);
+            changedAt.clear();
             if (why == null) {
                 return;
             }
             CobolDescription.Pair<String, Charset> c = clientCharset(false);
             if (c != null && sameCharset(c.first)) {
-                throw wrong(why);
+                if (all.isEmpty()) {
+                    throw wrong(why);
+                }
+                for (CobolDescription.Pair<String, String> e : all) {
+                    if (!asBytes.contains(e.first)) {
+                        throw wrong(e.second);
+                    }
+                }
             }
         }
 
@@ -5751,7 +5809,7 @@ final class CobolSql {
                 for (int i = 0; i < kindsGiven.size(); i++) {
                     List<CobolDatabase.Bind> column = new ArrayList<>();
                     for (int j = 0; j < n; j++) {
-                        column.add(new CobolDatabase.Bind(values.get(i * n + j).second, kindsGiven.get(i)));
+                        column.add(sent(new CobolDatabase.Bind(values.get(i * n + j).second, kindsGiven.get(i))));
                     }
                     columns.add(column);
                 }
@@ -5799,7 +5857,7 @@ final class CobolSql {
                             }
                             value = hex.toString();
                         }
-                        column.add(new CobolDatabase.Bind(value, kind));
+                        column.add(sent(new CobolDatabase.Bind(value, kind)));
                     }
                     columns.add(column);
                     at += k;
@@ -5883,8 +5941,21 @@ final class CobolSql {
             db.at(connection);
             // Bytes which would not reach a database of the character set of the client as they are (GUID-372A5104), now that it is
             // known which database that is.
-            asTheyAre();
+            // The texts which go as the bytes of their host variables: those of each bind variable, which JDBC binds one at a time,
+            // except in a block of PL/SQL, whose host tables go as characters.
+            java.util.Set<String> asBytes = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+            if (!block) {
+                for (List<CobolDatabase.Bind> c : columns) {
+                    for (CobolDatabase.Bind b : c) {
+                        if (b.sent != null) {
+                            asBytes.add(b.value);
+                        }
+                    }
+                }
+            }
+            asTheyAre(asBytes);
             codesKept(s, textCodes);
+            db.codes(textCodes);
             try {
                 switch (s.action.kind) {
                     case "Execute" -> {
@@ -6718,7 +6789,7 @@ final class CobolSql {
                 }
                 return switch (e.kind) {
                     case CHAR, CHAR_F, LONG -> chars(data, name);
-                    case VARCHAR2, VARCHAR, LONG_VARCHAR -> trimSpaces(chars(data, name));
+                    case VARCHAR2, VARCHAR, LONG_VARCHAR -> keptTrim(chars(data, name));
                     case STRING, CHAR_Z -> {
                         int end = data.length;
                         for (int i = 0; i < data.length; i++) {
@@ -6728,7 +6799,7 @@ final class CobolSql {
                             }
                         }
                         String text = chars(Arrays.copyOfRange(data, 0, end), name);
-                        yield e.kind == ExternalType.STRING ? trimSpaces(text) : text;
+                        yield e.kind == ExternalType.STRING ? keptTrim(text) : text;
                     }
                     // `host_value`: the bytes, which the answers of the description compare as bytes (`rawText`); with a
                     // database it gets their hexadecimal digits.
@@ -6750,7 +6821,7 @@ final class CobolSql {
                         }
                         yield trimSpaces(new String(data, StandardCharsets.US_ASCII));
                     }
-                    default -> trimSpaces(chars(data, name));
+                    default -> keptTrim(chars(data, name));
                 };
             }
             if (!h.value.isItem()) {
@@ -6778,7 +6849,7 @@ final class CobolSql {
                         }
                     }
                 }
-                String text = trimSpaces(chars(Arrays.copyOfRange(bytes, 0, end), m.name(p)));
+                String text = keptTrim(chars(Arrays.copyOfRange(bytes, 0, end), m.name(p)));
                 if (detectsDates != null) {
                     String d = detected(text, detectsDates);
                     if (d != null) {
@@ -6866,7 +6937,7 @@ final class CobolSql {
                 return trimSpaces(lossy(text));
             }
             if (value.isItem()) {
-                return trimSpaces(chars(m.bytes(value.item), m.name(value.item)));
+                return keptTrim(chars(m.bytes(value.item), m.name(value.item)));
             }
             BigDecimal n = number(value.length);
             int size = m.size(value.text);

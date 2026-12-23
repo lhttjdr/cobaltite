@@ -65,6 +65,12 @@ final class CobolDatabase {
     static final class Bind {
         String value;
         final String kind;
+        /**
+         * The bytes of a text in the character set of NLS_LANG, as the host variable has them, where they are not ASCII (Rust's
+         * `Chars` of the `Bind`); null for the others. A database of that character set gets them as they are (`setChars`); the
+         * log writes them.
+         */
+        byte[] sent;
 
         Bind(String value, String kind) {
             this.value = value;
@@ -81,7 +87,9 @@ final class CobolDatabase {
         }
 
         Bind copy() {
-            return new Bind(value, kind);
+            Bind b = new Bind(value, kind);
+            b.sent = sent;
+            return b;
         }
     }
 
@@ -310,6 +318,10 @@ final class CobolDatabase {
         default String charset() {
             return null;
         }
+
+        /** The codes of the text of the statement which comes next (`Sql::codes`), for the log, which writes the text with them. */
+        default void codes(CobolSql.Codes codes) {
+        }
     }
 
     /** What `execute_many` gives. */
@@ -334,7 +346,7 @@ final class CobolDatabase {
         } catch (ClassNotFoundException e) {
             throw new CobolSql.Wrong(WITHOUT_DRIVER);
         }
-        Database database = new Jdbc(d.connect(), d.version(), CobolSql.rowidUsed, nls);
+        Database database = new Jdbc(d.connect(), d.version(), CobolSql.rowidUsed, nls, textsCharsetName(description));
         String log = System.getProperty("cobaltite.database.log");
         return log == null ? database : new Logged(database, log, textsCharset(description));
     }
@@ -351,6 +363,23 @@ final class CobolDatabase {
                 }
                 try {
                     return CobolSql.Charset.ofNlsLang(e.getValue()).second;
+                } catch (CobolDescription.Why why) {
+                    return null;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** The name of the character set of NLS_LANG of the description, as `textsCharset`; null where that is null. */
+    static String textsCharsetName(CobolDescription.Description description) {
+        for (Map.Entry<String, String> e : description.environment.entrySet()) {
+            if (CobolSql.isSameVariable(e.getKey(), "NLS_LANG")) {
+                if (e.getValue() == null) {
+                    return "US7ASCII";
+                }
+                try {
+                    return CobolSql.Charset.ofNlsLang(e.getValue()).first;
                 } catch (CobolDescription.Why why) {
                     return null;
                 }
@@ -751,7 +780,11 @@ final class CobolDatabase {
         /** The character set of the database of each connection, by its name. */
         private final Map<String, String> charsets = new HashMap<>();
 
-        Jdbc(String connect, Integer version, boolean rowidUsed, SessionNls nls) {
+        /** The character set of NLS_LANG, in which the texts of the program are (`textsCharsetName`); null for none. */
+        private final String clientSet;
+
+        Jdbc(String connect, Integer version, boolean rowidUsed, SessionNls nls, String clientSet) {
+            this.clientSet = clientSet;
             this.nls = nls;
             this.connect = connect;
             this.version = version;
@@ -956,6 +989,31 @@ final class CobolDatabase {
                 throw failed(e);
             }
             charsets.put(current, charset);
+            // A database of the character set of NLS_LANG keeps the bytes of the texts as they are (GUID-372A5104), and the driver
+            // sends those of an oracle.sql.CHAR in the set of the database as they are (measured, docs/evidence.md#jdbc-bytes).
+            if (clientSet != null && charset != null && clientSet.equalsIgnoreCase(charset)) {
+                try (PreparedStatement s = c.prepareStatement("SELECT NLS_CHARSET_ID(?) FROM DUAL")) {
+                    s.setString(1, charset);
+                    try (ResultSet r = s.executeQuery()) {
+                        r.next();
+                        synchronized (BYTES_KEPT) {
+                            BYTES_KEPT.put(c, r.getInt(1));
+                        }
+                    }
+                } catch (SQLException e) {
+                    try {
+                        c.close();
+                    } catch (SQLException ignored) {
+                        // It is gone already.
+                    }
+                    throw failed(e);
+                }
+            } else {
+                // Another set: the texts go as characters, which the database converts.
+                synchronized (BYTES_KEPT) {
+                    BYTES_KEPT.put(c, -1);
+                }
+            }
             // The one which it replaces ends, and its transaction is rolled back, as ODPI-C does when it closes one.
             Connection was = connections.put(current, c);
             if (was != null) {
@@ -2223,9 +2281,80 @@ final class CobolDatabase {
                         throw Failed.refused(b.value + " is no BOOLEAN for the database");
                     }
                 }
-                default -> statement.setString(i, b.value);
+                default -> {
+                    Integer set = b.sent == null ? null : bytesKept(statement.getConnection());
+                    if (b.sent != null && set == null) {
+                        // Each connection of `connect` is in BYTES_KEPT; CobolSql took this text out of its refusal (asTheyAre) as
+                        // it goes as bytes, so it is never sent as characters instead.
+                        throw new IllegalStateException("internal error: the connection of the statement is not one of CONNECT, so it is not known "
+                                + "whether the bytes of the bind variable " + i + " go as they are (CobolDatabase.bytesKept)");
+                    }
+                    if (set != null && set >= 0) {
+                        setChars(statement, i, b.sent, set);
+                    } else {
+                        statement.setString(i, b.value);
+                    }
+                }
             }
         }
+    }
+
+    /**
+     * The connections to a database of the character set of NLS_LANG, with the Oracle ID of that set (NLS_CHARSET_ID): their
+     * texts are sent as the bytes of the host variables (`Bind.sent`).
+     */
+    private static final Map<Connection, Integer> BYTES_KEPT = new java.util.WeakHashMap<>();
+
+    /** The Oracle ID of the character set of the database of `c`, if it is that of NLS_LANG; -1 for another set; null for a connection not made by `connect`. */
+    private static Integer bytesKept(Connection c) throws SQLException {
+        synchronized (BYTES_KEPT) {
+            Integer set = BYTES_KEPT.get(c);
+            if (set == null && c != null) {
+                // A statement may give a wrapper of the connection.
+                for (Map.Entry<Connection, Integer> e : BYTES_KEPT.entrySet()) {
+                    if (c.isWrapperFor(e.getKey().getClass()) && c.unwrap(e.getKey().getClass()) == e.getKey()) {
+                        return e.getValue();
+                    }
+                }
+            }
+            return set;
+        }
+    }
+
+    /**
+     * Binds `bytes` as an oracle.sql.CHAR in the character set `set` of the database, which the driver sends as they are
+     * (JDBC Developer's Guide 19, 4.4.3, GUID-CFA6BCB6, says that CHAR does not prevent conversions; with the set of the database
+     * there is none, as measured by `jdbc_keeps_the_bytes_of_the_set_of_the_database` of cobaltite-cli tests/oracle.rs).
+     */
+    private static void setChars(PreparedStatement statement, int i, byte[] bytes, int set) throws SQLException, Failed {
+        try {
+            Class<?> sets = Class.forName("oracle.sql.CharacterSet");
+            Object charset = sets.getMethod("make", int.class).invoke(null, set);
+            Class<?> chars = Class.forName("oracle.sql.CHAR");
+            Object value = chars.getConstructor(byte[].class, sets).newInstance(bytes, charset);
+            Class<?> cls = Class.forName("oracle.jdbc.OraclePreparedStatement");
+            cls.getMethod("setCHAR", int.class, chars).invoke(statement.unwrap(cls), i, value);
+        } catch (InvocationTargetException e) {
+            if (e.getCause() instanceof SQLException s) {
+                if (s.getErrorCode() == ORA_17056) {
+                    throw Failed.refused(withoutOrai18n(s));
+                }
+                throw s;
+            }
+            throw Failed.refused("the Oracle JDBC driver failed: " + e.getCause());
+        } catch (ReflectiveOperationException e) {
+            throw Failed.refused("not supported: this Oracle JDBC driver has no oracle.sql.CHAR with setCHAR (" + e.getMessage() + ")");
+        }
+    }
+
+    /** ORA-17056 of the driver: "Non-supported character set (add orai18n.jar in the classpath)". */
+    static final int ORA_17056 = 17056;
+
+    /** Why a CHAR in the set of the database cannot be bound: the driver has that set only with orai18n.jar (ORA-17056). */
+    static String withoutOrai18n(SQLException e) {
+        return "not supported: the bytes of a host variable go to this database of the character set of NLS_LANG as an oracle.sql.CHAR of "
+                + "that set, which the Oracle JDBC driver has only with orai18n.jar on the class path (JDBC Developer's Guide 19, "
+                + "\"Globalization Support\", GUID-CE02B998): " + e.getMessage().lines().findFirst().orElse("");
     }
 
     /** The LOB of a column of a row, by the kind of its locator; null for NULL. */
@@ -2396,7 +2525,43 @@ final class CobolDatabase {
         private List<Object> binds(List<Bind> binds) {
             List<Object> out = new ArrayList<>();
             for (Bind b : binds) {
-                out.add(List.of(chars(b.value), b.kind));
+                out.add(List.of(b.sent != null && b.value != null ? List.of("bytes", hex(b.sent)) : chars(b.value), b.kind));
+            }
+            return out;
+        }
+
+        /** The codes of the text of the statement now (`codes`), null for none. */
+        private CobolSql.Codes codes;
+
+        @Override
+        public void codes(CobolSql.Codes codes) {
+            this.codes = codes;
+            inner.codes(codes);
+        }
+
+        /** The text of a statement as Rust logs its `Chars`: encoded in the set of the connection with the codes of the text (`codes`). */
+        private Object text(String text) {
+            if (text == null || codes == null || codes.isEmpty() || CobolDescription.isAscii(text)) {
+                return chars(text);
+            }
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            for (int i = 0; i < text.length(); ) {
+                int c = text.codePointAt(i);
+                i += Character.charCount(c);
+                byte[] code = codes.of(c);
+                if (code == null || code.length == 0) {
+                    Object one = chars(new String(Character.toChars(c)));
+                    code = one instanceof String s ? s.getBytes(StandardCharsets.US_ASCII) : unhex((String) ((List<?>) one).get(1));
+                }
+                out.writeBytes(code);
+            }
+            return List.of("bytes", hex(out.toByteArray()));
+        }
+
+        private static byte[] unhex(String hex) {
+            byte[] out = new byte[hex.length() / 2];
+            for (int i = 0; i < out.length; i++) {
+                out[i] = (byte) Integer.parseInt(hex.substring(2 * i, 2 * i + 2), 16);
             }
             return out;
         }
@@ -2442,7 +2607,7 @@ final class CobolDatabase {
 
         @Override
         public long execute(String text, List<Bind> binds) throws Failed {
-            log("execute", chars(text), binds(binds));
+            log("execute", text(text), binds(binds));
             return inner.execute(text, binds);
         }
 
@@ -2451,7 +2616,7 @@ final class CobolDatabase {
             List<Object> all = new ArrayList<>();
             for (Bound b : binds) {
                 switch (b.is) {
-                    case "One" -> all.add(List.of(chars(b.one.value), b.one.kind));
+                    case "One" -> all.add(binds(List.of(b.one)).get(0));
                     case "Cursor" -> all.add(List.of("cursor", b.cursor));
                     default -> {
                         List<Object> elements = new ArrayList<>();
@@ -2462,7 +2627,7 @@ final class CobolDatabase {
                     }
                 }
             }
-            log("execute_block", chars(text), all);
+            log("execute_block", text(text), all);
             return inner.executeBlock(text, binds);
         }
 
@@ -2472,7 +2637,7 @@ final class CobolDatabase {
             for (List<Bind> row : rows) {
                 all.add(binds(row));
             }
-            log("execute_many", chars(text), all);
+            log("execute_many", text(text), all);
             return inner.executeMany(text, rows);
         }
 
@@ -2483,7 +2648,7 @@ final class CobolDatabase {
             for (Returning r : into) {
                 kinds.add(r.isNumber() ? Boolean.TRUE : r.isText() ? Boolean.FALSE : r.kind());
             }
-            log("returning", chars(text), binds(binds), kinds);
+            log("returning", text(text), binds(binds), kinds);
             return inner.returning(text, binds, into);
         }
 
@@ -2499,13 +2664,13 @@ final class CobolDatabase {
         @Override
         public void open(String cursor, String text, List<Bind> binds, boolean scrollable, List<Boolean> locators) throws Failed {
             List<Object> which = new ArrayList<>(locators);
-            log("open", cursor, chars(text), binds(binds), scrollable, which);
+            log("open", cursor, text(text), binds(binds), scrollable, which);
             inner.open(cursor, text, binds, scrollable, locators);
         }
 
         @Override
         public List<Described> describe(String text) throws Failed {
-            log("describe", chars(text));
+            log("describe", text(text));
             return inner.describe(text);
         }
 
@@ -2524,7 +2689,7 @@ final class CobolDatabase {
 
         @Override
         public List<List<CobolDescription.Cell>> selectLobs(String text, List<Bind> binds, List<LocatorSlot> into, int most) throws Failed {
-            log("select_lobs", chars(text), binds(binds), slots(into), (long) most);
+            log("select_lobs", text(text), binds(binds), slots(into), (long) most);
             return inner.selectLobs(text, binds, into, most);
         }
 

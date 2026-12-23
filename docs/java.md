@@ -129,8 +129,19 @@ with why; nothing is made up in its place.
   than one code, such as X'8790' for ≒ (Pro\*COBOL Programmer's Guide 12.2, 4-33). JDBC takes the text as
   characters. A database of another character set converts the code to its character, so Java executes the
   text as `run` does. One of the set of NLS_LANG would keep the code (GUID-372A5104), so Java refuses such a
-  text there (`codesKept`); the bytes through JDBC are T0292. Tests: `dynamic_text_with_its_codes_guid_372a5104`
-  of `cases.rs` and `dynamic_text_with_other_codes_in_java_guid_372a5104` of `tests/oracle.rs`.
+  text there (`codesKept`). The driver could send the code: an `oracle.sql.CHAR` in the set of the database goes with
+  its bytes as they are, and `getBytes` gives those of a column (`jdbc_keeps_the_bytes_of_the_set_of_the_database`
+  of `tests/oracle.rs`, [evidence](evidence.md#jdbc-bytes)); the runtime does not use this for texts yet. Tests:
+  `dynamic_text_with_its_codes_guid_372a5104` of `cases.rs` and `dynamic_text_with_other_codes_in_java_guid_372a5104`
+  of `tests/oracle.rs`.
+- **Bytes of host variables** (`Bind.sent`, T0292): the text of a bind variable whose bytes are not ASCII keeps the bytes
+  of its host variable. A database of the set of NLS_LANG gets them as an `oracle.sql.CHAR` in its set, which the driver
+  sends as they are, so bytes which do not come back from their characters (X'8790' of JA16SJIS) are no longer refused
+  there, except in blocks of PL/SQL, where they stay refused. The log writes these bytes and the text of a statement with its codes,
+  as `run` does; `dynamic_text_with_other_codes_in_java_guid_372a5104` compares the two logs. Values from the database
+  are still read as characters and refused where they would change (`fetchedText`). Without the Oracle ID of the set
+  of the connection, and for a JA16SJIS CHAR without orai18n.jar (ORA-17056), the statement is refused, never sent
+  as characters.
 
 **A block of PL/SQL is sent inside one of the runtime's own.** JDBC cannot bind a placeholder which is in the
 block more than once (ORA-17041 by index, ORA-01006 when each one is bound), and gives back NULL for a bind

@@ -459,6 +459,11 @@ const REFUSED_ALSO_IN_JAVA: &[&str] = &["sqltext-other-set", "twocodes", "twocod
 
 /// The program translated to Java and run with the database: what it did, or why it did not run.
 fn refused_in_java_one(name: &str, source: &Path, args: &[String], database: &Path, work: &Path) -> Result<Output, String> {
+    java_one_logged(name, source, args, database, work, None)
+}
+
+/// [`refused_in_java_one`], with the log of the database (`cobaltite.database.log`) into `log`.
+fn java_one_logged(name: &str, source: &Path, args: &[String], database: &Path, work: &Path, log: Option<&Path>) -> Result<Output, String> {
     let folder = work.join(format!("{name}-java"));
     let translated = cobaltite().arg("java").args(["--dialect", "ibm", "--sql", "oracle"]).args(args).arg(source).arg("-o").arg(&folder).output().unwrap();
     if !translated.status.success() {
@@ -473,7 +478,12 @@ fn refused_in_java_one(name: &str, source: &Path, args: &[String], database: &Pa
     }
     let separator = if cfg!(windows) { ";" } else { ":" };
     let classpath = format!("{}{separator}{}", folder.display(), ojdbc().display());
-    Ok(Command::new("java").arg("-cp").arg(&classpath).arg(format!("-Dcobaltite.input={}", database.display())).arg(&main).current_dir(work).env_remove("COBALTITE_INPUT").output().unwrap())
+    let mut java = Command::new("java");
+    java.arg("-cp").arg(&classpath).arg(format!("-Dcobaltite.input={}", database.display()));
+    if let Some(log) = log {
+        java.arg(format!("-Dcobaltite.database.log={}", log.display()));
+    }
+    Ok(java.arg(&main).current_dir(work).env_remove("COBALTITE_INPUT").output().unwrap())
 }
 
 #[test]
@@ -1013,7 +1023,9 @@ fn static_text_with_the_codes_of_the_source_guid_372a5104() {
 /// (Pro*COBOL Programmer's Guide 12.2, 4-33), as `run` does; Java keeps the code (`CobolSql.Codes`,
 /// T0271 S4a) and gives JDBC the character, which the database has then as well, so both run it.
 /// At a database of the set of NLS_LANG Java refuses it, as JDBC does not send the code
-/// (`codesKept`; the bytes through JDBC are T0271 S4b).
+/// (`codesKept`). Both write the same log of the database: the text with X'8790' (Java with the
+/// codes of the text), and the bind variable NM with the bytes X'8790' of the host variable, as
+/// Rust's `Chars` (Java's `Bind.sent`, T0292).
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
 fn dynamic_text_with_other_codes_in_java_guid_372a5104() {
@@ -1037,6 +1049,8 @@ fn dynamic_text_with_other_codes_in_java_guid_372a5104() {
         "01 PWD PIC X(10) VALUE \"COBALTITE\".",
         "01 STMT PIC X(80).",
         "01 SHOWN PIC -(8)9.",
+        "01 NM PIC X(4).",
+        "01 K PIC 9(4).",
     ];
     let procedure = [
         "EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
@@ -1045,6 +1059,10 @@ fn dynamic_text_with_other_codes_in_java_guid_372a5104() {
         "  \"'; BEGIN NULL; END;\" DELIMITED BY SIZE INTO STMT.",
         "EXEC SQL EXECUTE IMMEDIATE :STMT END-EXEC.",
         "MOVE SQLCODE TO SHOWN. DISPLAY \"DONE \" SHOWN.",
+        "MOVE X'8790' TO NM.",
+        "EXEC SQL SELECT 1 INTO :K FROM DUAL",
+        "  WHERE :NM IS NOT NULL END-EXEC.",
+        "DISPLAY \"BOUND \" K.",
         "EXEC SQL COMMIT WORK RELEASE END-EXEC.",
         "STOP RUN.",
     ];
@@ -1057,9 +1075,189 @@ fn dynamic_text_with_other_codes_in_java_guid_372a5104() {
     fs::write(&program, source).unwrap();
     let input = work.join("database.toml");
     fs::write(&input, format!("format = 1\nenvironment = {{ NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }}\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
-    let ran = cobaltite().args(["run", "--dialect", "ibm", "--sql", "oracle", "--input"]).arg(&input).arg(&program).current_dir(&work).output().unwrap();
-    assert_eq!(shown(&ran), format!("exit Some(0)\n--- out\nDONE {:>9}\n--- errors\n", 0));
-    let java = refused_in_java_one("jdyncodes", &program, &[], &input, &work).unwrap_or_else(|why| panic!("{why}"));
-    assert_eq!(shown(&java), format!("exit Some(0)\n--- out\nDONE {:>9}\n--- errors\n", 0));
+    let (ours, theirs) = (work.join("run.log"), work.join("java.log"));
+    let ran = cobaltite().args(["run", "--dialect", "ibm", "--sql", "oracle", "--input"]).arg(&input).arg(&program).current_dir(&work).env("COBALTITE_DATABASE_LOG", &ours).output().unwrap();
+    let expected = format!("exit Some(0)\n--- out\nDONE {:>9}\nBOUND 0001\n--- errors\n", 0);
+    assert_eq!(shown(&ran), expected);
+    let java = java_one_logged("jdyncodes", &program, &[], &input, &work, Some(&theirs)).unwrap_or_else(|why| panic!("{why}"));
+    assert_eq!(shown(&java), expected);
+    let (ours, theirs) = (fs::read_to_string(&ours).unwrap(), fs::read_to_string(&theirs).unwrap());
+    assert!(ours.contains("8790"), "{ours}");
+    assert_eq!(theirs, ours, "the log of Java and that of run");
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// What the Oracle JDBC driver does with the bytes of a CHAR or VARCHAR2 value (T0292, T0271 S4b),
+/// measured with the AL32UTF8 database of tools/oracle-db.sh and the ojdbc11 of [`OJDBC_URL`]. The
+/// JDBC Developer's Guide (19 and 23, 4.4.3 "Class oracle.sql.CHAR", GUID-CFA6BCB6, in `reference/oracle/`) says that
+/// all character data goes through UCS2 and that oracle.sql.CHAR "does not prevent conversions";
+/// but an oracle.sql.CHAR in the character set of the database is sent with its bytes as they are,
+/// even bytes which are no character of it (X'8790' in AL32UTF8), and getBytes and getCHAR give
+/// the bytes which the column has, while getString gives U+FFFD for them. setBytes binds a RAW,
+/// which the database converts to hexadecimal characters. These are the ways by which Java could
+/// keep the bytes at a database of the character set of NLS_LANG (GUID-372A5104), where Java now
+/// refuses what would change (`CobolSql.java`, `codesKept`, `fetchedText`).
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn jdbc_keeps_the_bytes_of_the_set_of_the_database() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-jdbcbytes-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let probe = r#"import java.sql.*;
+import oracle.jdbc.*;
+import oracle.sql.*;
+
+public class JdbcBytes {
+    static String hex(byte[] b) {
+        if (b == null) return "null";
+        StringBuilder s = new StringBuilder();
+        for (byte x : b) s.append(String.format("%02X", x));
+        return s.toString();
+    }
+
+    static String one(Connection c, String sql) throws SQLException {
+        try (Statement s = c.createStatement(); ResultSet r = s.executeQuery(sql)) {
+            r.next();
+            return r.getString(1);
+        }
+    }
+
+    public static void main(String[] a) throws Exception {
+        Connection c = DriverManager.getConnection("jdbc:oracle:thin:@" + a[0], a[1], a[2]);
+        System.out.println("set " + one(c, "SELECT value FROM nls_database_parameters WHERE parameter = 'NLS_CHARACTERSET'"));
+        try (Statement s = c.createStatement()) {
+            try { s.execute("DROP TABLE CBL_JDBCBYTES"); } catch (SQLException e) { }
+            s.execute("CREATE TABLE CBL_JDBCBYTES (K NUMBER, V VARCHAR2(20))");
+        }
+        CharacterSet set = CharacterSet.make(CharacterSet.AL32UTF8_CHARSET);
+        byte[][] sent = {{(byte) 0x87, (byte) 0x90}, {(byte) 0xE2, (byte) 0x89, (byte) 0x92}};
+        for (int k = 0; k < sent.length; k++) {
+            try (PreparedStatement p = c.prepareStatement("INSERT INTO CBL_JDBCBYTES VALUES (?, ?)")) {
+                p.setInt(1, k);
+                ((OraclePreparedStatement) p).setCHAR(2, new CHAR(sent[k], set));
+                p.execute();
+            }
+        }
+        try (PreparedStatement p = c.prepareStatement("INSERT INTO CBL_JDBCBYTES VALUES (?, ?)")) {
+            p.setInt(1, 2);
+            p.setBytes(2, sent[0]);
+            p.execute();
+        }
+        // A CHAR of another set needs orai18n.jar, which is not on the class path: ORA-17056, which Java refuses (`withoutOrai18n`).
+        try (PreparedStatement p = c.prepareStatement("INSERT INTO CBL_JDBCBYTES VALUES (?, ?)")) {
+            p.setInt(1, 3);
+            ((OraclePreparedStatement) p).setCHAR(2, new CHAR(sent[0], CharacterSet.make(CharacterSet.JA16SJIS_CHARSET)));
+            p.execute();
+            System.out.println("JA16SJIS CHAR bound");
+        } catch (SQLException e) {
+            System.out.println("JA16SJIS CHAR ORA-" + e.getErrorCode());
+        }
+        try (Statement s = c.createStatement(); ResultSet r = s.executeQuery("SELECT K, DUMP(V, 16), V, V, V FROM CBL_JDBCBYTES ORDER BY K")) {
+            while (r.next()) {
+                StringBuilder chars = new StringBuilder();
+                r.getString(5).codePoints().forEach(cp -> chars.append(String.format(" U+%04X", cp)));
+                System.out.println(r.getInt(1) + " " + r.getString(2) + " getBytes " + hex(r.getBytes(3)) + " getCHAR "
+                        + hex(((OracleResultSet) r).getCHAR(4).getBytes()) + " getString" + chars);
+            }
+        }
+        try (Statement s = c.createStatement()) {
+            s.execute("DROP TABLE CBL_JDBCBYTES");
+        }
+        c.close();
+    }
+}
+"#;
+    fs::write(work.join("JdbcBytes.java"), probe).unwrap();
+    let made = Command::new("javac").args(["-encoding", "UTF-8", "-nowarn", "-cp"]).arg(ojdbc()).arg("-d").arg(&work).arg(work.join("JdbcBytes.java")).output().expect("javac has to be on the PATH");
+    assert!(made.status.success(), "{}", shown(&made));
+    let separator = if cfg!(windows) { ";" } else { ":" };
+    let classpath = format!("{}{separator}{}", work.display(), ojdbc().display());
+    let ran = Command::new("java").arg("-cp").arg(&classpath).args(["JdbcBytes", &at, "COBALTITE", "COBALTITE"]).output().unwrap();
+    let expected = [
+        "set AL32UTF8",
+        "JA16SJIS CHAR ORA-17056",
+        "0 Typ=1 Len=2: 87,90 getBytes 8790 getCHAR 8790 getString U+FFFD U+FFFD",
+        "1 Typ=1 Len=3: e2,89,92 getBytes E28992 getCHAR E28992 getString U+2252",
+        "2 Typ=1 Len=4: 38,37,39,30 getBytes 38373930 getCHAR 38373930 getString U+0038 U+0037 U+0039 U+0030",
+    ];
+    assert_eq!(shown(&ran), format!("exit Some(0)\n--- out\n{}\n--- errors\n", expected.join("\n")));
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// A host variable whose bytes are not ASCII, at a database of the character set of NLS_LANG
+/// (AL32UTF8 on both sides): Java binds the bytes of the host variable as an oracle.sql.CHAR in the
+/// set of the database (`Bind.sent`, `setChars`, T0292), which the driver sends as they are
+/// (JDBC Developer's Guide 19, 4.4.3, GUID-CFA6BCB6, and `jdbc_keeps_the_bytes_of_the_set_of_the_database`),
+/// as ODPI-C sends them (GUID-372A5104). Both store X'E28992' and write the same log. The bytes
+/// which JA16SJIS reads as another code of their character (X'8790') are T0293's, with a database
+/// in JA16SJIS.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn host_bytes_in_java_at_the_set_of_the_database_guid_372a5104() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-jhostbytes-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let program = work.join("jhostbytes.cbl");
+    let data = [
+        "01 SQLCA.",
+        "   05 SQLCAID PIC X(8).",
+        "   05 SQLCABC PIC S9(9) COMP-5.",
+        "   05 SQLCODE PIC S9(9) COMP-5.",
+        "   05 SQLERRM.",
+        "      49 SQLERRML PIC S9(4) COMP-5.",
+        "      49 SQLERRMC PIC X(70).",
+        "   05 SQLERRP PIC X(8).",
+        "   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.",
+        "   05 SQLWARN PIC X(8).",
+        "   05 SQLEXT PIC X(8).",
+        "01 USR PIC X(10) VALUE \"COBALTITE\".",
+        "01 PWD PIC X(10) VALUE \"COBALTITE\".",
+        "01 SHOWN PIC -(8)9.",
+        "01 NM PIC X(6).",
+        "01 STORED PIC X(12).",
+    ];
+    // The table is dropped before, by the test.
+    let procedure = [
+        "EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+        "EXEC SQL CREATE TABLE CBL_JHOSTBYTES (T VARCHAR2(10))",
+        "  END-EXEC.",
+        "MOVE X'E28992' TO NM.",
+        "EXEC SQL INSERT INTO CBL_JHOSTBYTES VALUES (:NM) END-EXEC.",
+        "MOVE SQLCODE TO SHOWN. DISPLAY \"INSERT \" SHOWN.",
+        "EXEC SQL SELECT RAWTOHEX(UTL_RAW.CAST_TO_RAW(T))",
+        "  INTO :STORED FROM CBL_JHOSTBYTES END-EXEC.",
+        "DISPLAY \"STORED \" STORED.",
+        "EXEC SQL DROP TABLE CBL_JHOSTBYTES END-EXEC.",
+        "EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+        "STOP RUN.",
+    ];
+    let source = format!(
+        "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. JHOSTBYT.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n{}\n       PROCEDURE DIVISION.\n{}\n",
+        data.map(|l| format!("       {l}")).join("\n"),
+        procedure.map(|l| format!("           {l}")).join("\n")
+    );
+    assert!(source.lines().all(|l| l.len() <= 72), "{source}");
+    fs::write(&program, source).unwrap();
+    let input = work.join("database.toml");
+    fs::write(&input, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }}\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    let drop = || {
+        use cobaltite_description::sql::database::Database;
+        let mut db = cobaltite_description::sql::Oracle::new(at.clone(), None);
+        db.connect("COBALTITE", "COBALTITE", None).unwrap_or_else(|e| panic!("COBALTITE/COBALTITE, which tools/oracle-db.sh makes: {e:?}"));
+        let _ = db.execute(&"DROP TABLE CBL_JHOSTBYTES".into(), &mut []);
+        db.disconnect().unwrap();
+    };
+    let _serially = COBALTITE_PROGRAM_TABLES.lock().unwrap_or_else(|e| e.into_inner());
+    let expected = format!("exit Some(0)\n--- out\nINSERT {:>9}\nSTORED E28992      \n--- errors\n", 0);
+    let (ours, theirs) = (work.join("run.log"), work.join("java.log"));
+    drop();
+    let ran = cobaltite().args(["run", "--dialect", "ibm", "--sql", "oracle", "--input"]).arg(&input).arg(&program).current_dir(&work).env("COBALTITE_DATABASE_LOG", &ours).output().unwrap();
+    assert_eq!(shown(&ran), expected);
+    drop();
+    let java = java_one_logged("jhostbytes", &program, &[], &input, &work, Some(&theirs)).unwrap_or_else(|why| panic!("{why}"));
+    assert_eq!(shown(&java), expected);
+    let (ours, theirs) = (fs::read_to_string(&ours).unwrap(), fs::read_to_string(&theirs).unwrap());
+    assert!(ours.contains("[\"bytes\",\"E28992"), "{ours}");
+    assert_eq!(theirs, ours, "the log of Java and that of run");
     let _ = fs::remove_dir_all(&work);
 }
