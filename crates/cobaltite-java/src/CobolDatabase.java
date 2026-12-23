@@ -520,18 +520,7 @@ final class CobolDatabase {
         while (i < chars.length) {
             int c = chars[i];
             if (c == '\'' || c == '"') {
-                int j = i + 1;
-                while (j < chars.length) {
-                    if (chars[j] == c) {
-                        if (j + 1 < chars.length && chars[j + 1] == c) {
-                            j += 2;
-                            continue;
-                        }
-                        break;
-                    }
-                    j += 1;
-                }
-                j = Math.min(j + 1, chars.length);
+                int j = quoteEnd(chars, i);
                 append(out, chars, i, j);
                 i = j;
             } else if (c == '(') {
@@ -888,33 +877,14 @@ final class CobolDatabase {
             return carriesBytes() || rawRoute() && b.kind.equals("Text") && b.sent.length <= RAW_MOST;
         }
 
-        /**
-         * The bind variables, by place, which go as RAWs in `UTL_RAW.CAST_TO_VARCHAR2` (`sendsBytes`) at a database whose bytes the
-         * driver converts: a place where a text of any row does. A text of more than 2000 bytes there, which no RAW takes, is
-         * refused, as is one which the bind variables of other rows do not tell the kind of.
-         */
+        /** `bytesSent` of the rows at this connection: with the set of NLS_LANG where it is one whose bytes the driver converts. */
         private boolean[] bytesSent(List<List<Bind>> rows) throws Failed {
-            int n = rows.isEmpty() ? 0 : rows.get(0).size();
-            boolean[] out = new boolean[n];
-            if (carriesBytes() || !rawRoute()) {
-                return out;
-            }
-            for (List<Bind> row : rows) {
-                for (int i = 0; i < row.size() && i < n; i++) {
-                    out[i] |= sendsBytes(row.get(i));
-                }
-            }
-            for (List<Bind> row : rows) {
-                for (int i = 0; i < row.size() && i < n; i++) {
-                    Bind b = row.get(i);
-                    if (out[i] && (!b.kind.equals("Text") || b.value != null && (b.sent == null ? !CobolDescription.isAscii(b.value) : b.sent.length > RAW_MOST))) {
-                        throw Failed.refused("not supported in Java: the text of the bind variable " + (i + 1) + " of a row, which goes as the bytes of its host"
-                                + " variable in UTL_RAW.CAST_TO_VARCHAR2 at a database in the character set of NLS_LANG whose bytes the JDBC driver"
-                                + " converts, but is no text of up to the 2000 bytes of a RAW (T0350)");
-                    }
-                }
-            }
-            return out;
+            return CobolDatabase.bytesSent(rows, carriesBytes() || !rawRoute() ? null : clientSet);
+        }
+
+        /** The set of NLS_LANG for `bind` of a bind variable which goes as a RAW (`bytesSent`), or null for one which does not. */
+        private String rawIn(boolean[] bytes, int i) {
+            return bytes[i] ? clientSet : null;
         }
 
         /**
@@ -1085,15 +1055,11 @@ final class CobolDatabase {
                 c.setAutoCommit(false);
             } catch (SQLException e) {
                 if (e.getErrorCode() == 17056) {
-                    // Measured with ojdbc11 23.26.4 at Oracle Database Free in JA16SJIS: without orai18n.jar the first logon of the JVM
-                    // works, a second fails in its logon (T4CTTIoauthenticate.setSessionFields), also with no SQL between them; with it
-                    // both work (T0337, T0350, tests/oracle-sjis/second-logon).
-                    throw Failed.refused("not supported in Java without orai18n.jar: a connection to a database whose character set the Oracle JDBC driver"
-                            + " takes only with orai18n.jar (" + e.getMessage().strip() + "); without it ojdbc11 fails a second logon in the same JVM at"
-                            + " a database in JA16SJIS, such as AT a database: put orai18n.jar of the version of ojdbc11 on the class path");
+                    throw Failed.refused(withoutOrai18n(e.getMessage().strip(), LOGGED_ON.get()));
                 }
                 throw failed(e);
             }
+            LOGGED_ON.set(true);
             if (version != null) {
                 checkVersion(c, at);
             }
@@ -1179,15 +1145,14 @@ final class CobolDatabase {
             Connection c = connection();
             boolean plsql = isPlsql(text);
             boolean keys = rowidUsed && !plsql && wantsGeneratedKeys(text);
-            boolean[] bytes = bytesSent(List.of(binds));
-            if (plsql) {
-                notAsBytes(bytes, "CALL, whose parameters may give values back");
-            }
+            // In a block or CALL, whose parameters may give values back, the texts go as characters: CobolSql sends none there as a
+            // RAW (`calls` of `fromDatabase`), and has refused those whose bytes characters would not keep (`asTheyAre`, T0350).
+            boolean[] bytes = plsql ? new boolean[binds.size()] : bytesSent(List.of(binds));
             String sent = asBytes(text, bytes);
             try (PreparedStatement statement = plsql ? c.prepareCall(sent)
                     : keys ? c.prepareStatement(sent, Statement.RETURN_GENERATED_KEYS) : c.prepareStatement(sent)) {
                 for (int i = 0; i < binds.size(); i++) {
-                    bind(statement, i + 1, binds.get(i), heldLobs, bytes[i]);
+                    bind(statement, i + 1, binds.get(i), heldLobs, rawIn(bytes, i));
                     // A locator of a LOB is IN only and keeps its handle, as `oracle::given_back` has it.
                     if (plsql && !isLocator(binds.get(i).kind)) {
                         ((CallableStatement) statement).registerOutParameter(i + 1, sqlType(binds.get(i).kind));
@@ -1377,7 +1342,7 @@ final class CobolDatabase {
             try (PreparedStatement statement = c.prepareStatement(sent)) {
                 for (List<Bind> row : rows) {
                     for (int i = 0; i < row.size(); i++) {
-                        bind(statement, i + 1, row.get(i), heldLobs, bytes[i]);
+                        bind(statement, i + 1, row.get(i), heldLobs, rawIn(bytes, i));
                     }
                     statement.addBatch();
                 }
@@ -1413,7 +1378,7 @@ final class CobolDatabase {
             boolean[] bytes = bytesSent(List.of(binds));
             try (PreparedStatement statement = c.prepareStatement(asBytes(text, bytes))) {
                 for (int i = 0; i < binds.size(); i++) {
-                    bind(statement, i + 1, binds.get(i), heldLobs, bytes[i]);
+                    bind(statement, i + 1, binds.get(i), heldLobs, rawIn(bytes, i));
                 }
                 for (int j = 0; j < into.size(); j++) {
                     Returning r = into.get(j);
@@ -1492,7 +1457,7 @@ final class CobolDatabase {
                 statement = scrollable ? c.prepareStatement(sent, ResultSet.TYPE_SCROLL_INSENSITIVE, ResultSet.CONCUR_READ_ONLY) : c.prepareStatement(sent);
                 forRows(statement, nationals, raw);
                 for (int i = 0; i < binds.size(); i++) {
-                    bind(statement, i + 1, binds.get(i), heldLobs, bytes[i]);
+                    bind(statement, i + 1, binds.get(i), heldLobs, rawIn(bytes, i));
                 }
                 ResultSet rows = statement.executeQuery();
                 Open was = cursors.put(cursor, new Open(current, statement, rows, List.copyOf(nationals), raw, false));
@@ -1643,7 +1608,7 @@ final class CobolDatabase {
             try (PreparedStatement statement = c.prepareStatement(asBytes(text, bytes))) {
                 forRows(statement, List.of(), null);
                 for (int i = 0; i < binds.size(); i++) {
-                    bind(statement, i + 1, binds.get(i), heldLobs, bytes[i]);
+                    bind(statement, i + 1, binds.get(i), heldLobs, rawIn(bytes, i));
                 }
                 List<List<CobolDescription.Cell>> out = new ArrayList<>();
                 List<LobKeep> kept = new ArrayList<>();
@@ -2249,7 +2214,7 @@ final class CobolDatabase {
     }
 
     /** Whether the database takes a text as PL/SQL, whose bind variables give values back: a block, or CALL. */
-    private static boolean isPlsql(String text) {
+    static boolean isPlsql(String text) {
         List<String> w = CobolDescription.words(text);
         return !w.isEmpty() && (w.get(0).equals("BEGIN") || w.get(0).equals("DECLARE") || w.get(0).equals("CALL"));
     }
@@ -2868,20 +2833,33 @@ final class CobolDatabase {
         return out;
     }
 
-    /** Refuses where a bind variable would go as the bytes of its host variable (`bytesSent`) in `what`, which takes none so. */
-    private static void notAsBytes(boolean[] bytes, String what) throws Failed {
-        for (int i = 0; i < bytes.length; i++) {
-            if (bytes[i]) {
-                throw Failed.refused("not supported in Java: the text of the bind variable " + (i + 1) + " in " + what + ", which goes to a database in"
-                        + " the character set of NLS_LANG whose bytes the JDBC driver converts only as a RAW in UTL_RAW.CAST_TO_VARCHAR2 (T0350)");
+    /**
+     * Where the quoted text of `bound` which starts at `i` with ' or " ends: after its closing quote, a doubled quote being one of
+     * its characters, or at the end of the text. `bound` and `asBytes` both read quotes by it, so that `asBytes` sees the marks
+     * `:n` which `bound` wrote, and only those. Neither skips comments, as `database::bound` does not: a host variable in a comment
+     * is a bind variable there too.
+     */
+    private static int quoteEnd(int[] chars, int i) {
+        int c = chars[i];
+        int j = i + 1;
+        while (j < chars.length) {
+            if (chars[j] == c) {
+                if (j + 1 < chars.length && chars[j + 1] == c) {
+                    j += 2;
+                    continue;
+                }
+                break;
             }
+            j += 1;
         }
+        return Math.min(j + 1, chars.length);
     }
 
     /**
-     * The text of a statement whose bind variables `:n` of `bytes` are each `UTL_RAW.CAST_TO_VARCHAR2(:n)`, wherever they are
-     * outside quotes and comments, as the marks of `CobolSql.toBind` are; the text itself where none is. Each such bind variable has
-     * to be in the text, or the RAW would be taken as a VARCHAR2 of its hexadecimal digits.
+     * The text of a statement of `bound` whose bind variables `:n` of `bytes` are each `UTL_RAW.CAST_TO_VARCHAR2(:n)`; the text
+     * itself where none is. Outside quotes (`quoteEnd`) each colon before a digit there is a mark of `bound`, which turns every
+     * colon before a character of a name into one, or a mark which the runtime added after it (`CHARTOROWID(:n)`, `INTO :n`).
+     * Each such bind variable is in the text, or the RAW would be taken as a VARCHAR2 of its hexadecimal digits.
      */
     static String asBytes(String text, boolean[] bytes) {
         boolean any = false;
@@ -2892,47 +2870,31 @@ final class CobolDatabase {
             return text;
         }
         boolean[] seen = new boolean[bytes.length];
+        int[] chars = text.codePoints().toArray();
         StringBuilder out = new StringBuilder();
-        char quote = 0;
         int i = 0;
-        while (i < text.length()) {
-            char c = text.charAt(i);
-            if (quote != 0) {
-                out.append(c);
-                if (c == quote) {
-                    quote = 0;
-                }
-                i++;
-            } else if (c == '\'' || c == '"') {
-                quote = c;
-                out.append(c);
-                i++;
-            } else if (c == '-' && text.startsWith("--", i)) {
-                int end = text.indexOf('\n', i);
-                end = end < 0 ? text.length() : end;
-                out.append(text, i, end);
-                i = end;
-            } else if (c == '/' && text.startsWith("/*", i)) {
-                int end = text.indexOf("*/", i + 2);
-                end = end < 0 ? text.length() : end + 2;
-                out.append(text, i, end);
-                i = end;
-            } else if (c == ':' && i + 1 < text.length() && Character.isDigit(text.charAt(i + 1))
-                    && (i == 0 || !(Character.isLetterOrDigit(text.charAt(i - 1)) || text.charAt(i - 1) == '_'))) {
+        while (i < chars.length) {
+            int c = chars[i];
+            if (c == '\'' || c == '"') {
+                int j = quoteEnd(chars, i);
+                append(out, chars, i, j);
+                i = j;
+            } else if (c == ':' && i + 1 < chars.length && chars[i + 1] >= '0' && chars[i + 1] <= '9') {
                 int end = i + 1;
-                while (end < text.length() && Character.isDigit(text.charAt(end))) {
+                while (end < chars.length && chars[end] >= '0' && chars[end] <= '9') {
                     end++;
                 }
-                int n = Integer.parseInt(text.substring(i + 1, end));
+                String mark = new String(chars, i, end - i);
+                int n = Integer.parseInt(mark.substring(1));
                 if (n >= 1 && n <= bytes.length && bytes[n - 1]) {
                     seen[n - 1] = true;
-                    out.append("UTL_RAW.CAST_TO_VARCHAR2(").append(text, i, end).append(')');
+                    out.append("UTL_RAW.CAST_TO_VARCHAR2(").append(mark).append(')');
                 } else {
-                    out.append(text, i, end);
+                    out.append(mark);
                 }
                 i = end;
             } else {
-                out.append(c);
+                out.appendCodePoint(c);
                 i++;
             }
         }
@@ -2944,14 +2906,93 @@ final class CobolDatabase {
         return out.toString();
     }
 
-    /** `bind`, or with `asBytes` the bytes of a text as a RAW (`bytesSent`): those of its host variable, or of its ASCII characters. */
-    private static void bind(PreparedStatement statement, int i, Bind b, Map<Long, LobRef> heldLobs, boolean asBytes) throws SQLException, Failed {
-        if (!asBytes) {
+    /**
+     * The bind variables, by place, which go as RAWs in `UTL_RAW.CAST_TO_VARCHAR2` at a database in `set`, the character set of
+     * NLS_LANG whose bytes the driver converts (`Jdbc.rawRoute`), or none where `set` is null: a place where a text of any row has
+     * bytes of its host variable which a RAW takes (`Jdbc.sendsBytes`). Each text of such a place, of every row, goes so too, as the
+     * statement has the function for all of them (`rawBytes`, which refuses what no RAW takes).
+     */
+    static boolean[] bytesSent(List<List<Bind>> rows, String set) throws Failed {
+        int n = rows.isEmpty() ? 0 : rows.get(0).size();
+        boolean[] out = new boolean[n];
+        if (set == null) {
+            return out;
+        }
+        for (List<Bind> row : rows) {
+            for (int i = 0; i < row.size() && i < n; i++) {
+                Bind b = row.get(i);
+                out[i] |= b.sent != null && b.kind.equals("Text") && b.sent.length <= RAW_MOST;
+            }
+        }
+        for (List<Bind> row : rows) {
+            for (int i = 0; i < row.size() && i < n; i++) {
+                if (out[i]) {
+                    rawBytes(row.get(i), set, i + 1);
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * The bytes of the RAW of the text of the bind variable `place` (`bytesSent`), null for NULL: those of its host variable
+     * (`Bind.sent`), or for a text without them, as one of ASCII, its characters in `set`, the bytes which OCI sends for them where
+     * NLS_LANG has that set (GUID-372A5104). Refused: no text, a character which `set` does not have, more than the 2000 bytes of
+     * a RAW (`RAW_MOST`).
+     */
+    static byte[] rawBytes(Bind b, String set, int place) throws Failed {
+        if (b.value == null) {
+            return null;
+        }
+        String why = null;
+        byte[] bytes = b.sent;
+        if (!b.kind.equals("Text")) {
+            why = "is no text but of the kind " + b.kind;
+        } else if (bytes == null) {
+            try {
+                bytes = CobolSql.Charset.of(set).encode(b.value);
+            } catch (CobolDescription.Why w) {
+                why = "has a character which " + set + " does not have (" + w.getMessage() + ")";
+            }
+        }
+        if (why == null && bytes.length > RAW_MOST) {
+            why = "has " + bytes.length + " bytes, more than the 2000 of a RAW";
+        }
+        if (why != null) {
+            throw Failed.refused("not supported in Java: the text of the bind variable " + place + ", which goes as a RAW in UTL_RAW.CAST_TO_VARCHAR2 at"
+                    + " a database in the character set of NLS_LANG whose bytes the JDBC driver converts, as the text of another row of it does,"
+                    + " but " + why + " (T0350)");
+        }
+        return bytes;
+    }
+
+    /**
+     * Why Java refuses a connection which the driver failed with ORA-17056, a character set which it takes only with orai18n.jar:
+     * after a logon of this JVM which worked (`second`), the second logon which ojdbc11 23.26.4 fails without orai18n.jar at a
+     * database in JA16SJIS, as measured at Oracle Database Free (T4CTTIoauthenticate.setSessionFields, also with no SQL between
+     * them; with orai18n.jar both work; T0337, T0350, tests/oracle-sjis/second-logon); otherwise a first logon, to a database whose
+     * set needs orai18n.jar (JDBC Developer's Guide 19, "Globalization Support", GUID-CE02B998).
+     */
+    static String withoutOrai18n(String driver, boolean second) {
+        String why = second
+                ? "; a logon of this JVM worked before it, and ojdbc11 fails a second logon in the same JVM without orai18n.jar at a database in"
+                        + " JA16SJIS, such as for AT a database"
+                : "; it is the first logon of this JVM";
+        return "not supported in Java without orai18n.jar: a connection to a database whose character set the Oracle JDBC driver takes only with"
+                + " orai18n.jar (" + driver + ")" + why + ": put orai18n.jar of the version of ojdbc11 on the class path";
+    }
+
+    /** Whether a logon of this JVM worked (`withoutOrai18n`). */
+    private static final java.util.concurrent.atomic.AtomicBoolean LOGGED_ON = new java.util.concurrent.atomic.AtomicBoolean();
+
+    /** `bind`, or with `rawIn` the set of NLS_LANG, the bytes of a text as a RAW (`rawBytes`). */
+    private static void bind(PreparedStatement statement, int i, Bind b, Map<Long, LobRef> heldLobs, String rawIn) throws SQLException, Failed {
+        if (rawIn == null) {
             bind(statement, i, b, heldLobs);
         } else if (b.value == null) {
             statement.setNull(i, Types.VARBINARY);
         } else {
-            statement.setBytes(i, b.sent != null ? b.sent : b.value.getBytes(StandardCharsets.US_ASCII));
+            statement.setBytes(i, rawBytes(b, rawIn, i));
         }
     }
 

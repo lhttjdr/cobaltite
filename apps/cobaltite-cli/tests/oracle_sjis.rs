@@ -32,7 +32,11 @@
 //!   variable: `run` and compiled keep the bytes of each, as the database does. Java gets the
 //!   CHAR and VARCHAR2 columns of queries from the server as their bytes (UTL_RAW.CAST_TO_RAW,
 //!   `jdbc_gets_the_stored_bytes_from_the_server_only_guid_e837a246`, T0337), and sends the bytes
-//!   of a host variable as a RAW in UTL_RAW.CAST_TO_VARCHAR2 (T0350): the same as `run`.
+//!   of a host variable as a RAW in UTL_RAW.CAST_TO_VARCHAR2 (T0350): the same as `run`, also for
+//!   rows of a host table beside a row of X'8790' (`table-82a0`). Refused in Java: a RAW has at
+//!   most 2000 bytes (`long-8790`, `table-long`), and CALL, whose parameters may give values
+//!   back, gets characters (`call-8790`); a character which converts to itself goes in CALL and in
+//!   blocks (`call-82a0`).
 //! - The wrap of the query for those bytes (T0337): DUMP pieces above 2000 bytes (`raw-long`),
 //!   FOR UPDATE OF with CURRENT OF, CHAR, two columns of one name and `SELECT *` (`raw-cursor`),
 //!   an ANSI descriptor (`raw-dynamic`), FOR UPDATE OF a column not selected and comments in the
@@ -62,7 +66,7 @@ const PROGRAMS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/oracle-sjis")
 const NLS_LANG: &str = "JAPANESE_JAPAN.JA16SJIS";
 
 /// How many programs `tests/oracle-sjis` has.
-const PROGRAM_COUNT: usize = 40;
+const PROGRAM_COUNT: usize = 45;
 
 /// The programs which Java does not do yet, with why. None: the conversion of the server to
 /// UTF-8, which the thin driver gets (Database Globalization Support Guide 19, Table 7-6,

@@ -183,12 +183,18 @@ with why; nothing is made up in its place.
     character (X'82' alone, X'4182', T0328) goes as a RAW of its bytes in `UTL_RAW.CAST_TO_VARCHAR2(:n)` (PL/SQL
     Packages and Types Reference, UTL_RAW), which gives the database those bytes as they are, as OCI does where NLS_LANG
     has the set of the database (GUID-372A5104). `CobolDatabase.asBytes` puts the function round each such bind variable
-    of the text, outside quotes and comments; the log has the text as `run` sends it (T0350, `invalid-*`).
-  - Refused: such a text of more than the 2000 bytes of a RAW, and one in a block of PL/SQL or a CALL, whose bind
-    variables may give values back (as before).
-  - Without orai18n.jar a second connection, such as AT a database, is refused with why: ojdbc11 23.26.4 then fails a
-    second logon in the same JVM at a database in JA16SJIS ("ORA-17056: Non supported character set", measured in
-    T0337). With orai18n.jar both connect; the tests run each program with and without it
+    of the text, reading quotes as `bound` does (`quoteEnd`), so that both see the same marks, also in comments; the log
+    has the text as `run` sends it (T0350, `invalid-*`).
+  - Rows of a host table: where the text of one row goes so, those of all rows of its column do (`bytesSent`); a text
+    without known bytes there goes as its characters in the set of NLS_LANG (`rawBytes`), and X'82A0' beside X'8790' as
+    its bytes (`table-82a0`).
+  - Refused: such a text of more than the 2000 bytes of a RAW (`long-8790`, `table-long`), a character which the set
+    does not have, and a text in a block of PL/SQL or a CALL whose bytes characters would not keep, as their bind
+    variables may give values back (`call-8790`); texts which characters keep go there as characters (`call-82a0`).
+  - Without orai18n.jar a connection which fails with ORA-17056 is refused with why: after a logon of the JVM which
+    worked, ojdbc11 23.26.4 fails a second logon in the same JVM at a database in JA16SJIS, such as AT a database
+    ("ORA-17056: Non supported character set", measured in T0337); at a first logon the message says it is the first.
+    With orai18n.jar both connect; the tests run each program with and without it
     (`second-logon.without-orai18n.out`, T0350).
   - It gets the CHAR and VARCHAR2 columns of queries (cursors, SELECT INTO, dynamic SQL) as the bytes which the
     database has, from the server, as no way of the driver gives them (T0334, T0337,
@@ -207,7 +213,7 @@ with why; nothing is made up in its place.
     Oracle does not take inside another WITH (`raw-withfunction`).
   - Where the database holds characters, a CLOB, NCHAR, NVARCHAR2 or a text which Oracle makes, Oracle gives the one
     code of each, X'81E0' for U+2252, as Java does (`Value.held`; `held-8790.cbl`).
-  - Tests: the 40 programs of `tests/oracle-sjis` (`two_codes_of_one_character_in_ja16sjis` of
+  - Tests: the 45 programs of `tests/oracle-sjis` (`two_codes_of_one_character_in_ja16sjis` of
     `tests/oracle_sjis.rs`), each equal to `run` or refused in Java (`<name>.java.out`).
 - **Messages and names of columns** (T0323): the driver gives the message of an error (SQLERRMC, `CALL "SQLGLM"`) and
   the names of columns of DESCRIBE as characters at any database, while Pro*COBOL gets the bytes which a database of

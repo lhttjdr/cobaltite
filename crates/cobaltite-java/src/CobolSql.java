@@ -4695,16 +4695,16 @@ final class CobolSql {
          * bytes of host variables go as they are: in Java a connection to a database of the character set of NLS_LANG
          * (`CobolDatabase.Database.carriesBytes`), which keeps them (GUID-372A5104). Not so for the answers of the description.
          */
+        boolean exact() {
+            return oracle && session.database != null && session.database.carriesBytes();
+        }
+
         /**
          * Whether bytes of host variables can go to the database as they are (`Database.sendsSomeBytes`): where `exact`, and in Java
          * also at a database in JA16SJIS, as RAWs in UTL_RAW.CAST_TO_VARCHAR2 (T0350), where Rust's `exact` holds too.
          */
         boolean sendsSomeBytes() {
             return oracle && session.database != null && session.database.sendsSomeBytes();
-        }
-
-        boolean exact() {
-            return oracle && session.database != null && session.database.carriesBytes();
         }
 
         /**
@@ -6832,9 +6832,11 @@ final class CobolSql {
             // The texts which go as the bytes of their host variables: those of each bind variable, which JDBC binds one at a time,
             // except in a block of PL/SQL, whose host tables go as characters; and only where they go so (`Database.sendsBytes`): where
             // the driver keeps them (`exact`), and at a database in JA16SJIS, whose bytes it converts through their characters
-            // (CobolDatabase.DRIVER_KEEPS), as RAWs in UTL_RAW.CAST_TO_VARCHAR2, of up to 2000 bytes (T0350).
+            // (CobolDatabase.DRIVER_KEEPS), as RAWs in UTL_RAW.CAST_TO_VARCHAR2, of up to 2000 bytes (T0350), but not in CALL, whose
+            // parameters may give values back, which a RAW in a function does not take: there `asTheyAre` refuses them.
             java.util.Set<String> asBytes = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
-            if (!block && sendsSomeBytes()) {
+            boolean calls = callText != null || dynamicBlock && other != null && CobolDatabase.isPlsql(other);
+            if (!block && (exact() || sendsSomeBytes() && !calls)) {
                 for (List<CobolDatabase.Bind> c : columns) {
                     for (CobolDatabase.Bind b : c) {
                         if (b.sent != null && db.sendsBytes(b)) {
