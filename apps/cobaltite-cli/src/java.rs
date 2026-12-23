@@ -75,7 +75,7 @@ pub fn translated(o: &Options, unit_test: bool) -> Result<Vec<cobaltite_java::Cl
         ));
         return Err((ExitCode::from(1), false));
     }
-    let model = |s: &crate::run::Source| cobaltite_semantics::analyze(&s.tree, cobaltite_semantics::Options { rules: rules.clone(), hirdb: s.hirdb, pro_cobol: s.pro_cobol, open_esql: s.open_esql, oracle: s.oracle, directives: s.directives.clone(), source_bytes: s.source_bytes.clone(), ..Default::default() });
+    let model = |s: &crate::run::Source| cobaltite_semantics::analyze(&s.tree, cobaltite_semantics::Options { rules: rules.clone(), hirdb: s.hirdb, pro_cobol: s.pro_cobol, open_esql: s.open_esql, oracle: s.oracle, directives: s.directives.clone(), source_bytes: s.source_bytes.clone(), encoding: Some(s.encoding.clone()).filter(|e| !e.is_empty()), ..Default::default() });
     let models: Vec<cobaltite_semantics::Model> = sources.iter().map(|(_, s)| model(s)).collect();
     // All together, as they can call each other.
     let all: Vec<&cobaltite_semantics::Model> = models.iter().collect();

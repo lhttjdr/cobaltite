@@ -137,6 +137,7 @@ impl Reading {
                     directives: o.directives.clone(),
                     byte_order_mark: cobaltite_core::util::has_byte_order_mark(file),
                     source_bytes: Arc::new(results.source_bytes.clone()),
+                    encoding: program_encoding(file, &cobaltite_core::util::source_encoding().unwrap_or_default()),
                 };
                 let lint = crate::lint::settings(&[], &[], &[], &o.lint_rules).map_err(|e| Failed(e, 2))?;
                 Ok(Read { results, syntax: o.syntax, strict: o.strict, semantics, lint })
@@ -170,6 +171,7 @@ impl Reading {
                     directives: session::directives(&settings).map_err(wrong)?,
                     byte_order_mark: cobaltite_core::util::has_byte_order_mark(file),
                     source_bytes: Arc::new(results.source_bytes.clone()),
+                    encoding: program_encoding(file, &settings.encoding),
                 };
                 let lint = crate::lint::settings(&project.lint_sources_for(Path::new(&*full)), &project.lint_for(Path::new(&*full)), &project.lint_options_for(Path::new(&*full)), &o.lint_rules).map_err(|e| Failed(e, 2))?;
                 Ok(Read { results, syntax: checking.syntax, strict: settings.strict, semantics, lint })
@@ -249,4 +251,11 @@ mod tests {
             let _ = std::fs::remove_dir_all(&dir);
         }
     }
+}
+
+/// The encoding of a program file read in the encoding of the sources `encoding`, for the model
+/// (`cobaltite_semantics::Options::encoding`): UTF-8 where it begins with the byte order mark of UTF-8
+/// (GUID-8D8BB85B); `None` for the default, UTF-8.
+pub fn program_encoding(file: &Path, encoding: &str) -> Option<String> {
+    Some(cobaltite_core::util::program_encoding(file, encoding)).map(|e| e.trim().to_string()).filter(|e| !e.is_empty())
 }

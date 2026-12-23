@@ -435,8 +435,8 @@ impl CopyInclude {
         }
         let text = match self.bad_bytes.read(&found, !dialect.keeps_ctrl_z(), &self.project, self.dialect) {
             Ok(text) => text,
-            Err(_) => {
-                self.problems.push(format!("IOException while opening copybook {}", found.display()));
+            Err(why) => {
+                self.problems.push(not_read("copybook", &found, &why));
                 return false;
             }
         };
@@ -609,8 +609,8 @@ impl CopyInclude {
         let cuts_ctrl_z = !self.dialect.is_some_and(|d| d.keeps_ctrl_z());
         let text = match self.bad_bytes.read(&copybook, cuts_ctrl_z, &self.project, self.dialect) {
             Ok(text) => text,
-            Err(_) => {
-                self.problems.push(format!("IOException while opening copybook {}", copybook.display()));
+            Err(why) => {
+                self.problems.push(not_read("copybook", &copybook, &why));
                 return false;
             }
         };
@@ -711,6 +711,18 @@ fn has_word(text: &str, word: &str) -> bool {
         }
         false
     })
+}
+
+/// The problem of a member (`what`: "copybook", "SQL include file") which was found but not read, with the
+/// reader's own reason. A refusal of the reader stays one ("not supported: ..."), so that the program is known
+/// to be refused and why, as a member which begins with the byte order mark of UTF-16 under another encoding
+/// (GUID-8D8BB85B); any other error is told with its message.
+pub(crate) fn not_read(what: &str, file: &Path, why: &std::io::Error) -> String {
+    let why = why.to_string();
+    match why.strip_prefix("not supported: ") {
+        Some(reason) => format!("not supported: {what} {}: {reason}", file.display()),
+        None => format!("IOException while opening {what} {}: {why}", file.display()),
+    }
 }
 
 /// Whether the statement is in this file, or in something which the file
