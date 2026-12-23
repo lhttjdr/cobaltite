@@ -1317,7 +1317,7 @@ Cobaltite 的处理：`STRING` 送入数字项，以及关系条件中括号里�
 
 ## 注 23：数字常量之后不能紧跟的字符
 
-整数或小数的数字常量之后不能直接跟字母、数字、连字符、下划线，或后面带数字的句点；除 GnuCOBOL 的一种情况（见下）外，所有方言都拒绝。因此 `.5E`、`1.5E`、`+1A`、`-1_2` 和 `1.5-A` 都被拒绝。此前解析器把 `VALUE .5E` 当作常量 `.5` 加条件名的字母表名 `E`（`VALUE literal [IN] alphabet-name`），这是在 Fujitsu 的浮点常量中发现的（`tests/diagrams/fujitsu/lr12a.ebnf`，p. 12）。
+整数或小数的数字常量之后不能直接跟字母、数字、连字符、下划线，或后面带数字的句点；除 GnuCOBOL 的几种情况（见下）外，所有方言都拒绝。因此 `.5E`、`1.5E`、`+1A`、`-1_2` 和 `1.5-A` 都被拒绝。此前解析器把 `VALUE .5E` 当作常量 `.5` 加条件名的字母表名 `E`（`VALUE literal [IN] alphabet-name`），这是在 Fujitsu 的浮点常量中发现的（`tests/diagrams/fujitsu/lr12a.ebnf`，p. 12）。
 
 规则：
 
@@ -1333,27 +1333,52 @@ Cobaltite 的处理：`STRING` 送入数字项，以及关系条件中括号里�
 - 紧跟在指数之后的句点加数字属于同一个常量：`1.5E+3.5` 被拒绝，与 cobc 3.2 相同（“invalid floating-point literal”）。`1.5E3_X` 也被拒绝；指数已经取走其后的所有字母、数字、连字符和下划线。
 - 测试：同一个 `a_numeric_literal_ends_at_a_separator`。
 
-以下情况同一规则也禁止，但尚未检查；cobc 3.2 接受其中一部分，所以需要先为 GnuCOBOL 定出例外（2026-12-23 实测）：
-
-| 文本 | cobc 3.2 |
-| --- | --- |
-| `COMPUTE A = 1*2`（紧跟在常量之后的 `*`、`/`、`=`、`<`、`>`） | 接受 |
-| `COMPUTE A = 1.5+2` | 拒绝：`+2` 开始另一个常量 |
-| `DISPLAY 1'A'`（紧跟在常量之后的开引号） | 接受 |
-| `MOVE 'AB'TO B`（闭引号之后没有分隔符） | 接受 |
-
-唯一的例外是 GnuCOBOL：在带小数点的常量之后，减号加数字开始另一个常量。cobc 3.2（2026-12-23 实测）：
+GnuCOBOL 有自己的例外。第一个：在带小数点的常量之后，减号加数字开始另一个常量。cobc 3.2（2026-12-23 实测）：
 
 | 文本 | cobc 3.2 |
 | --- | --- |
 | `78 A VALUE 1.5-2+3.` | 接受 |
-| `78 A VALUE 1.5+2.` | 接受（`+` 尚未对任何方言检查） |
+| `78 A VALUE 1.5+2.` | 接受（cobc 的 `78 ... VALUE` 接受常量列表：`78 A VALUE 1 2.` 也接受） |
 | `78 A VALUE 1-2.` | 拒绝：`1-2` 是一个字 |
 | `78 A VALUE 1.5-A.` | 拒绝 |
 | `78 A VALUE 1.5E.` | 拒绝 |
 | `78 A VALUE -1_2.` | 拒绝 |
 
 因此 `GC` 接受它，其他方言的严格模式报告它（同一测试）。
+
+紧跟在常量之后的运算符、关系字符或引号也被拒绝（T0316），GnuCOBOL 以外的所有方言都是如此。这包括紧跟在数字常量之后的 `+`、`*`、`/`、`**`、`=`、`<`、`>` 和开引号，以及紧跟在闭引号之后的字、数字、运算符或关系字符。
+
+- 它们都不是分隔符。开引号之前是空格或左括号；闭引号之后是空格、逗号、分号、句点、右括号或伪文本定界符（Micro Focus 分隔符，HRLHLHCLANU904）。
+- 算术运算符和关系运算符前后都要有空格（Micro Focus HRLHLPDF603S001 和 HRLHLHPDF60A）。
+- 因此 `1*2`、`1=A`、`1'A'`、`1.5E3*2` 和 `'AB'TO` 各是一个字符串，不是常量加后面的内容（HRLHLHCLANU905、HRLHLHCLANU014F002）。
+- cobc 3.2 全部接受（见下表），所以 `GC` 接受它们，其他方言的严格模式报告它们。
+- 测试：`crates/cobaltite-parser/tests/dialects.rs` 中的 `an_operator_or_a_quote_is_no_separator`。
+
+在 DECIMAL-POINT IS COMMA 下，指数之后的逗号加数字属于浮点常量的延续，正如 `1.5E+3` 之后的句点加数字一样（来自 T0307 的评审）。
+
+- `1,5E+3,5` 在所有方言中都被拒绝：cobc 3.2 报告它是无效的浮点常量。
+- `1,5E+3.5` 在 `GC` 中被接受，因为 cobc 3.2 接受它；其他方言拒绝：句点之后没有空格（HRLHLHCLANU904）。
+- 测试：`a_floating_point_literal_with_a_decimal_comma_ends_at_a_separator`，针对 `MF`、`IBM`、`FUJITSU` 和 `GC`。
+
+cobc 3.2，2026-12-23 用 `-std=default`、`mf`、`ibm`、`cobol85` 和 `acu` 实测（结果全部相同）：
+
+| 文本 | cobc 3.2 |
+| --- | --- |
+| `COMPUTE A = 1*2`、`1/2`、`1**2`、`1.5*2`、`1.5E3*2` | 接受 |
+| `COMPUTE A = 1+C`、`1.5+C` | 接受 |
+| `IF 1=C`、`1<C`、`1>C`、`1>=C`、`1<=C`、`1<>C`、`1.5=C` | 接受 |
+| `DISPLAY 1'A'`、`1"A"`、`1.5'A'`、`1.5E3'A'` | 接受 |
+| `MOVE 'AB'TO B`、`DISPLAY 'A'1`、`DISPLAY 'A'+1`、`IF 'A'=B`、`IF B>'A'AND B<'C'CONTINUE` | 接受 |
+| `COMPUTE A = 1+2`、`1.5+2`、`1 +2`、`C+2` | 拒绝：对 cobc 来说，符号加数字是一个常量，前面有没有空格都一样 |
+| `COMPUTE A = 1,5E+3,5`（DECIMAL-POINT IS COMMA） | 拒绝：无效的浮点常量 |
+| `COMPUTE A = 1,5E+3`、`1,5E+3.5`（DECIMAL-POINT IS COMMA） | 接受 |
+
+尚未检查：
+
+- `GC` 的 `COMPUTE A = 1+2` 和 `1 +2`：cobc 拒绝它们，是因为它在任何位置都把 `+2` 读成常量，这是其表达式的规则，不是分隔符的规则。解析器接受它们。
+- 紧跟在闭引号之后的开引号（`'A'"B"`）：其记号与续行常量的各部分看起来相同。
+- 闭引号之后的 `&`：连接表达式的页面（HRLHLHCLANU014F006）没有说明其前后是否要有空格。
+- 语法不知道 DECIMAL-POINT IS COMMA，所以 `1,2` 总是小数；浮点常量以外的常量之后的逗号加数字未检查。
 
 ## 注 24：GOBACK 的 GIVING 和 RETURNING 之后可写什么
 

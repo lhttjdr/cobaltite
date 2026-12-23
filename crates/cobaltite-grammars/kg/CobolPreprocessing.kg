@@ -189,19 +189,34 @@ def integerLiteral =
     | uintgr
     )
     # Not the start of a COBOL word, such as 404-NOT-FOUND, and no part of a longer one.
-    (++ delimited)
+    (++ separated)
 end
 
 # A numeric literal is a character-string, and a character-string is delimited by separators: a
 # letter, a digit, a hyphen or an underscore right after its last digit would go on with it, so
 # .5E and +1A are each one character-string, which is neither a literal nor a COBOL word. A period
-# is a separator only when a space follows it, so the 1 of 1.5E is no literal either.
+# is a separator only when a space follows it, so the 1 of 1.5E is no literal either. An arithmetic
+# operator or a relation character is no separator, and has a space before and after it, so 1*2 and
+# 1=A are no literal and operator ([MF] Arithmetic Operators HRLHLPDF603S001, Relational Operators
+# HRLHLHPDF60A); nor is an opening quote, which a space or a left parenthesis comes before (1'A').
 # ISO 1989:1985 4.2.1 and 4.2.2 (p. IV-4); ISO/IEC 1989:2002 8.3.1 (p. 68) and 8.3.2 (p. 83);
 # [MF] Character-strings HRLHLHCLANU905, Separators HRLHLHCLANU904; [IBM] Enterprise COBOL 6.4
 # Language Reference, chapter 3 (p. 11) and chapter 4, Separators (p. 49).
 private def delimited =
-    ( %at %not ('-' | '_' | (@WORD _) | ('.' ++ (@NUMBER _)))
+    ( %at %not ( '-' | '_' | (@WORD _) | ('.' ++ (@NUMBER _))
+               | '+' | '*' | '/' | '=' | '<' | '>' | (@STRING _)
+               )
     | eof
+    )
+end
+
+# [GnuCOBOL] cobc 3.2 takes an operator, a relation character and an opening quote right after a
+# numeric literal: 1*2, 1/2, 1**2, 1+A, 1=A, 1<A, 1>=A, 1'A' and 1"A" (measured 2026-12-23 with
+# -std=default, mf, ibm, cobol85 and acu). A sign and digits start another literal there, so cobc
+# reports COMPUTE A = 1+2 or 1.5+2 as two literals, as it does 1 +2.
+private def separated =
+    ( %only(GC) %at ('+' | '*' | '/' | '=' | '<' | '>' | (@STRING _))
+    | delimited
     )
 end
 
@@ -295,6 +310,27 @@ private def str =
     # to check if there are any more parts (STRINGs) following the initial one,
     # albeit without skipping whitespace.
     [++ ((@STRING _)+)]
+
+    # A separator follows the closing quote: a space, a comma, a semicolon, a period, a right
+    # parenthesis or a pseudo-text delimiter ([MF] Separators HRLHLHCLANU904; ISO 1989:1985 4.2.1,
+    # p. IV-4). So 'AB'TO, 'A'1 and 'A'=B are refused.
+    (++ closed)
+end
+
+# [GnuCOBOL] cobc 3.2 takes a word, a number, an operator and a relation character right after a
+# closing quote: MOVE 'AB'TO B, DISPLAY 'A'1, DISPLAY 'A'+1, IF 'A'=B, IF B>'A'AND ... (measured
+# 2026-12-23 with -std=default, mf, ibm, cobol85 and acu).
+private def closed =
+    ( %at %not goesOnAfterQuote
+    | eof
+    | %only(GC) %at goesOnAfterQuote
+    )
+end
+
+private def goesOnAfterQuote =
+    ( (@WORD _) | (@NUMBER _)
+    | '+' | '-' | '*' | '/' | ('=' %not '=') | '<' | '>'
+    )
 end
 
 def pseudoLiteral =
@@ -318,7 +354,7 @@ def decimal =
     # [GnuCOBOL] A sign after the decimal point and its digits starts another literal: cobc 3.2
     # takes 78 A VALUE 1.5-2+3 (measured 2026-12-23), but not 1-2, which is a word, nor 1.5-A.
     (++ ( %only(GC) %at ('-' ++ (@NUMBER _))
-        | delimited
+        | separated
         )
     )
 end

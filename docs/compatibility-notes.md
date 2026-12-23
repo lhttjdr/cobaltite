@@ -1442,7 +1442,7 @@ parentheses, as `X = ('A' OR 'B')`, are an abbreviated combined condition, which
 
 ## Note 23: what may not follow a numeric literal
 
-A numeric literal, integer or decimal, may not be followed directly by a letter, a digit, a hyphen, an underscore, or a period with digits after it; that is refused in every dialect, but for one case of GnuCOBOL (below). So `.5E`, `1.5E`, `+1A`, `-1_2` and `1.5-A` are refused. Before, the parser took `VALUE .5E` as the literal `.5` and the alphabet-name `E` of a condition-name (`VALUE literal [IN] alphabet-name`), found with the floating-point literal of Fujitsu (`tests/diagrams/fujitsu/lr12a.ebnf`, p. 12).
+A numeric literal, integer or decimal, may not be followed directly by a letter, a digit, a hyphen, an underscore, or a period with digits after it; that is refused in every dialect, but for some cases of GnuCOBOL (below). So `.5E`, `1.5E`, `+1A`, `-1_2` and `1.5-A` are refused. Before, the parser took `VALUE .5E` as the literal `.5` and the alphabet-name `E` of a condition-name (`VALUE literal [IN] alphabet-name`), found with the floating-point literal of Fujitsu (`tests/diagrams/fujitsu/lr12a.ebnf`, p. 12).
 
 The rule:
 
@@ -1458,27 +1458,52 @@ The same rule holds for a level-number and after an exponent (T0307), in every d
 - A period and digits right after the exponent go on with the literal: `1.5E+3.5` is refused, as cobc 3.2 does ("invalid floating-point literal"). `1.5E3_X` is refused as well; the exponent already took every letter, digit, hyphen and underscore after it.
 - Test: the same `a_numeric_literal_ends_at_a_separator`.
 
-Not checked yet, though the same rule forbids them; cobc 3.2 takes some of them, so GnuCOBOL needs its own exceptions first (measured 2026-12-23):
-
-| Text | cobc 3.2 |
-| --- | --- |
-| `COMPUTE A = 1*2` (`*`, `/`, `=`, `<`, `>` right after a literal) | taken |
-| `COMPUTE A = 1.5+2` | refused: `+2` starts another literal |
-| `DISPLAY 1'A'` (an opening quote right after a literal) | taken |
-| `MOVE 'AB'TO B` (no separator after a closing quote) | taken |
-
-GnuCOBOL is the one exception: after a literal with a decimal point, a minus sign and digits start another literal. cobc 3.2 (measured on 2026-12-23):
+GnuCOBOL has its own exceptions. The first: after a literal with a decimal point, a minus sign and digits start another literal. cobc 3.2 (measured on 2026-12-23):
 
 | Text | cobc 3.2 |
 | --- | --- |
 | `78 A VALUE 1.5-2+3.` | taken |
-| `78 A VALUE 1.5+2.` | taken (a `+` is not checked by any dialect yet) |
+| `78 A VALUE 1.5+2.` | taken (`78 ... VALUE` of cobc takes a list of literals: `78 A VALUE 1 2.` too) |
 | `78 A VALUE 1-2.` | refused: `1-2` is a word |
 | `78 A VALUE 1.5-A.` | refused |
 | `78 A VALUE 1.5E.` | refused |
 | `78 A VALUE -1_2.` | refused |
 
 So `GC` takes it, and strict mode of the other dialects reports it (same test).
+
+An operator, a relation character or a quote right after a literal is refused too (T0316), in every dialect but GnuCOBOL. This covers `+`, `*`, `/`, `**`, `=`, `<`, `>` and an opening quote right after a numeric literal, and a word, a number, an operator or a relation character right after a closing quote.
+
+- None of them is a separator. An opening quote has a space or a left parenthesis before it; a closing quote has a space, a comma, a semicolon, a period, a right parenthesis or a pseudo-text delimiter after it (Micro Focus Separators, HRLHLHCLANU904).
+- Arithmetic operators and relational operators have a space before and after them (Micro Focus HRLHLPDF603S001 and HRLHLHPDF60A).
+- So `1*2`, `1=A`, `1'A'`, `1.5E3*2` and `'AB'TO` are each one character-string, no literal and what follows (HRLHLHCLANU905, HRLHLHCLANU014F002).
+- cobc 3.2 takes them all (table below), so `GC` takes them and strict mode of the other dialects reports them.
+- Test: `an_operator_or_a_quote_is_no_separator` in `crates/cobaltite-parser/tests/dialects.rs`.
+
+With DECIMAL-POINT IS COMMA, a comma and digits after the exponent go on with a floating-point literal, as a period and digits do after `1.5E+3` (from the review of T0307).
+
+- `1,5E+3,5` is refused in every dialect: cobc 3.2 reports it as an invalid floating-point literal.
+- `1,5E+3.5` is taken by `GC`, as cobc 3.2 takes it, and refused by the others: the period has no space after it (HRLHLHCLANU904).
+- Test: `a_floating_point_literal_with_a_decimal_comma_ends_at_a_separator`, for `MF`, `IBM`, `FUJITSU` and `GC`.
+
+cobc 3.2, measured on 2026-12-23 with `-std=default`, `mf`, `ibm`, `cobol85` and `acu` (all alike):
+
+| Text | cobc 3.2 |
+| --- | --- |
+| `COMPUTE A = 1*2`, `1/2`, `1**2`, `1.5*2`, `1.5E3*2` | taken |
+| `COMPUTE A = 1+C`, `1.5+C` | taken |
+| `IF 1=C`, `1<C`, `1>C`, `1>=C`, `1<=C`, `1<>C`, `1.5=C` | taken |
+| `DISPLAY 1'A'`, `1"A"`, `1.5'A'`, `1.5E3'A'` | taken |
+| `MOVE 'AB'TO B`, `DISPLAY 'A'1`, `DISPLAY 'A'+1`, `IF 'A'=B`, `IF B>'A'AND B<'C'CONTINUE` | taken |
+| `COMPUTE A = 1+2`, `1.5+2`, `1 +2`, `C+2` | refused: a sign and digits are one literal for cobc, with a space before them or not |
+| `COMPUTE A = 1,5E+3,5` (DECIMAL-POINT IS COMMA) | refused: invalid floating-point literal |
+| `COMPUTE A = 1,5E+3`, `1,5E+3.5` (DECIMAL-POINT IS COMMA) | taken |
+
+Not checked yet:
+
+- `COMPUTE A = 1+2` and `1 +2` for `GC`: cobc refuses them because it reads `+2` as a literal anywhere, which is a rule of its expressions, not of separators. The parser takes them.
+- An opening quote right after a closing quote (`'A'"B"`): its tokens look the same as the parts of a continued literal.
+- `&` after a closing quote: the page of concatenation (HRLHLHCLANU014F006) does not say whether spaces go around it.
+- The grammar does not know DECIMAL-POINT IS COMMA, so `1,2` is always a decimal, and a comma and digits after a literal other than a floating-point one are not checked.
 
 ## Note 24: what follows GIVING and RETURNING of GOBACK
 
