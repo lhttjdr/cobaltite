@@ -10,7 +10,7 @@ progress: 100
 started: 2026-12-23 11:29
 finished: 2026-12-23 11:42
 commits: [00568a121]
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0309-backspace-research (docs/evidence.md only)
 branch: t0309-backspace-research
 depends: T0302
@@ -46,3 +46,4 @@ Find what MF (screen section ACCEPT, ADIS) documents for Backspace in overtype m
 - 2026-12-23 11:29 pm: dispatched from main 281986121 (research; evidence/docs edits in this worktree).
 - 2026-12-23 11:42 manual-researcher → pm: please open an implementation task (runtime screen.rs, --dialect MF): restore buffer (LIFO; fed by overtyping, Delete, Clear to End of Field, Clear Field; emptied by Clear Screen), overflow buffer for insert mode (Backspace/Delete fill the end), space/zero when empty; refuse what the manual leaves open (buffer across fields) or state the chosen reading. Tests must name BKCICIADISS043 and BKCICIADCFS023; then compatibility.md may cite BKCICIADISS043 too. Also the edits went beyond claims docs/evidence.md to docs/compatibility.md (en/zh/ja) and reference/README.md + SHA256SUMS, as the dispatch note allowed; no running task claims them.
 - 2026-12-23 11:43 pm: 00568a121 verified (docs/evidence/reference rows only); ready-to-merge; implementation split into T0320.
+- 2026-12-23 12:16 pm: merged in batch 223 (main 9bf5f0934, 2976/0).

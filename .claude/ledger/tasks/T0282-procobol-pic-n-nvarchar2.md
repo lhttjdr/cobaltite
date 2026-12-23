@@ -6,8 +6,8 @@ priority: high (Japanese; raised 2026-12-23 by the user)
 size: M
 estimate_h: 2.5
 actual_min: 37
-progress: 100
-state: review
+progress: 85
+state: running
 worktree: ../koopa-rs-t0282-pic-n-nvarchar2
 branch: t0282-pic-n-nvarchar2
 depends: [T0288]
@@ -60,3 +60,4 @@ Open:
 - 2026-12-23 12:07 T0282 procobol-engineer: for T0293: PIC N now binds as NVARCHAR2 (National, AL16UTF16 bytes); please add a JA16SJIS-database case (tests/oracle-sjis) that a PIC N with é/U+1F600 reaches the DB (ASCIISTR) and comes back from a block; not run here.
 - 2026-12-23 12:07 T0282 procobol-engineer: for PM: new files in apps/cobaltite-cli/tests/oracle (picn-nvarchar2.*) and oracle-refused (picn-table-block.*, picn-descriptor-number.*) — T0314 claims "cli oracle tests"; no existing file there was edited (tests/oracle.rs untouched, so picn-table-block is not in REFUSED_ALSO_IN_JAVA; Java has the same refusal, could be listed later). Follow-up task suggested: define PIC N INTO/FETCH/RETURNING as national (silent replacement today).
 - 2026-12-23 12:07 pm: 60c363d03 verified (trailer, clean, no downstream wording, 29 files). Review dispatched. Receive direction (silent replacement character for PIC N INTO/FETCH/RETURNING) -> T0324 high, after T0323. picn-table-block into REFUSED_ALSO_IN_JAVA -> T0324.
+- 2026-12-23 12:15 pm: review a9687423b (25 min): no blocking defect. Back to author: docs sentence + dead bind_of arms; PL/SQL interpreter NVARCHAR2 -> National bind (silent loss); restore refusal for non-bind PIC N uses (FILE SET, CHARACTER_SET_NAME, BOOLEAN). picn-table-block Java list stays in T0324.
