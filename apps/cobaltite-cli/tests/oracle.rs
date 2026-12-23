@@ -241,6 +241,9 @@ const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
     // docs/evidence.md#jdbc-bytes).
     ("samecharset-clob", "with the database", "so that the bytes are not known"),
     ("samecharset-lobread", "with the database", "so that the bytes are not known"),
+    // The same for the elements of a PL/SQL table which a block gives back: OCI gives their bytes, the JDBC
+    // driver their characters (getPlsqlIndexTable), and U+FFFD of X'FF' is refused (`tableTexts`).
+    ("samecharset-table", "with the database", "so that the bytes are not known"),
 ];
 
 /// The log of the database with each ROWID, which is another one each time the tables are made

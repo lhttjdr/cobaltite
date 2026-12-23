@@ -166,9 +166,8 @@ with why; nothing is made up in its place.
   - Not as bytes: NCHAR and NVARCHAR2, national data in both runtimes; DATE and RAW, which the database makes into
     texts; a CLOB, which the driver gives only as characters (`getString`, and LOB READ) and which is refused where
     its bytes are not known (`Value.charData`); the elements of host tables which a block gives back, which the driver
-    gives as characters (`getPlsqlIndexTable`) and which `tableTexts` refuses where their bytes are not known. That
-    refusal has no test: `run` gets these elements as characters too, X'FF' as U+FFFD, so there is no common result to
-    compare with yet.
+    gives as characters (`getPlsqlIndexTable`) and which `tableTexts` refuses where their bytes are not known. Test:
+    `tests/oracle/samecharset-table.cbl`, whose X'FF' `run` and compiled programs get as the byte and Java refuses (T0327).
   - Tests, at AL32UTF8 with X'E38182FF', which is no UTF-8:
     - `tests/oracle/samecharset-bytes.cbl`: SELECT, FETCH, RETURNING, a block, a VARCHAR and a cut, the same in `run`,
       compiled and in Java;
