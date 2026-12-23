@@ -373,7 +373,12 @@ fn windows_refused() {
 /// The screen at the end of a program of the window syntax with these directives, run on a terminal of 25 lines and
 /// 80 columns, or the error of the run.
 fn window_screen(set: &str, data: &str, procedure: &str) -> Result<Screen, String> {
-    struct Shown(Option<Screen>);
+    window_screen_typed(set, data, procedure, Vec::new())
+}
+
+/// The same, with these keys typed.
+fn window_screen_typed(set: &str, data: &str, procedure: &str, keys: Vec<Key>) -> Result<Screen, String> {
+    struct Shown(Option<Screen>, std::collections::VecDeque<Key>);
     impl Terminal for Shown {
         fn size(&self) -> std::io::Result<(usize, usize)> {
             Ok((25, 80))
@@ -386,11 +391,11 @@ fn window_screen(set: &str, data: &str, procedure: &str) -> Result<Screen, Strin
             Ok(())
         }
         fn key(&mut self) -> std::io::Result<Option<Key>> {
-            Ok(None)
+            Ok(self.1.pop_front())
         }
     }
     let programs = windowed_with(set, data, &format!("{procedure}\nSTOP RUN.")).unwrap_or_else(|e| panic!("{e:?}\n{procedure}"));
-    let mut shown = Shown(None);
+    let mut shown = Shown(None, keys.into());
     let mut out = Vec::new();
     let world = World {
         input: &mut std::io::empty(),
@@ -462,10 +467,28 @@ fn reversed_window_exchanges_the_colours_of_every_statement_bkuiuiwnsys003f003()
     refused("DISPLAY WINDOW SIZE 10 HIGHLIGHT\nDISPLAY WINDOW SIZE 5 REVERSED", "not supported: HIGHLIGHT or LOWLIGHT for a window with REVERSED");
 }
 
+/// ACCEPT in a window takes its colours as DISPLAY does: the colours of the window where it gives none (ACUCOBOL-GT
+/// 8.1.3, pp. 6-148, 6-149), exchanged with REVERSED, those it gives too (BKUIUIWNSYS003F003).
+#[test]
+fn accept_in_a_coloured_or_reversed_window_bkuiuiwnsys003f003() {
+    let data = "01 X PIC X(2) VALUE 'ab'.\n01 Y PIC X(2) VALUE 'cd'.";
+    let screen = |window: &str| {
+        let procedure = format!("{window}\nACCEPT X AT 0101\nACCEPT Y AT 0104 WITH FOREGROUND-COLOR 2");
+        window_screen_typed("PREPROCESS\"window1\" ENDP", data, &procedure, vec![Key::Enter, Key::Enter]).unwrap()
+    };
+    let s = screen("DISPLAY WINDOW SIZE 10 LINES 1 FOREGROUND-COLOR 4\n    BACKGROUND-COLOR 1");
+    assert_eq!(s.text().lines().next(), Some("ab cd"));
+    assert_eq!([colours_at(&s, 1, 1), colours_at(&s, 1, 2), colours_at(&s, 1, 4), colours_at(&s, 1, 5)], [(4, 1), (4, 1), (2, 1), (2, 1)]);
+    let s = screen("DISPLAY WINDOW SIZE 10 LINES 1 REVERSED\n    FOREGROUND-COLOR 4 BACKGROUND-COLOR 1");
+    assert_eq!([colours_at(&s, 1, 1), colours_at(&s, 1, 4), colours_at(&s, 1, 3)], [(1, 4), (1, 2), (1, 4)]);
+}
+
 /// WITH COLOR, with COLOR given to the preprocessor: the foreground black 1 to white 8, the background black 32 to
 /// brown 224, and the video attributes 1024 to 16384 added to them; 0 for "the default system attribute"; with
 /// FOREGROUND-COLOR or BACKGROUND-COLOR its colours are ignored and the rest is taken (BKUIUIWNSYS003F003 of Visual
-/// COBOL 11.0, uiwnsy of Server Express 4.0 SP2).
+/// COBOL 11.0, uiwnsy of Server Express 4.0 SP2). "The default run-time system attribute is white foreground on black
+/// background, unless defined otherwise in the terminfo database" (uidatt of Server Express 4.0 SP2); this page of Micro
+/// Focus wins over p. 6-26 of ACUCOBOL-GT 8.1.3 (rule 3), where a missing colour is that of the current window.
 #[test]
 fn window_with_color_bkuiuiwnsys003f003() {
     let set = "PREPROCESS\"window1\" COLOR ENDP";
@@ -475,7 +498,7 @@ fn window_with_color_bkuiuiwnsys003f003() {
     // Red on blue, and with high intensity.
     assert_eq!(at("DISPLAY WINDOW SIZE 5 LINES 1 WITH COLOR 69"), (4, 1));
     assert_eq!(at("DISPLAY WINDOW SIZE 5 LINES 1 WITH COLOR 4165"), (12, 1));
-    // 0 is white for the foreground and black for the background, as the screen starts.
+    // 0 is white for the foreground and black for the background, the default run-time system attribute (uidatt).
     assert_eq!(at("DISPLAY WINDOW SIZE 5 LINES 1 WITH COLOR 64"), (7, 1));
     assert_eq!(at("DISPLAY WINDOW SIZE 5 LINES 1 WITH COLOR 3"), (2, 0));
     // FOREGROUND-COLOR: the colours of COLOR are ignored, its intensity is not.
@@ -490,6 +513,8 @@ fn window_with_color_bkuiuiwnsys003f003() {
     // White, 25 on the page.
     lowering("DISPLAY WINDOW WITH COLOR 264", "not supported: 264 of WITH COLOR in DISPLAY WINDOW, as a white background is 25");
     lowering("DISPLAY WINDOW WITH COLOR 25", "not supported: 25 of WITH COLOR in DISPLAY WINDOW, as a white background is 25");
+    lowering("DISPLAY WINDOW WITH COLOR 30", "not supported: 30 of WITH COLOR in DISPLAY WINDOW, as a white background is 25");
+    lowering("DISPLAY WINDOW WITH COLOR 26", "not supported: 26 of WITH COLOR in DISPLAY WINDOW, as a white background is 25");
     lowering("DISPLAY WINDOW WITH COLOR 6213", "6213 of WITH COLOR, as it has both low intensity (2048) and high intensity (4096)");
     lowering("DISPLAY WINDOW WITH COLOR 9", "9 of WITH COLOR, as the foreground is 1 to 8");
     lowering("DISPLAY WINDOW WITH COLOR 40000", "40000 of WITH COLOR, as the values of its table add up to at most 32767");

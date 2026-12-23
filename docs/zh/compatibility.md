@@ -1246,7 +1246,7 @@ ACUCOBOL-GT 的窗口语法（Micro Focus 在设置指令 `PREPROCESS"window1"` 
 - `REVERSED` 交换窗口中每条 `ACCEPT` 和 `DISPLAY` 的颜色，语句自己给出的颜色也交换，因为它 "affects every ACCEPT and DISPLAY statement in the new window"（BKUIUIWNSYS003F003，uiwnsy；第 6-148 页；测试 `reversed_window_exchanges_the_colours_of_every_statement_bkuiuiwnsys003f003`）。
 - 把 COLOR 交给预处理器时的 `WITH COLOR`，按 BKUIUIWNSYS003F003 的表（测试 `window_with_color_bkuiuiwnsys003f003`）：
   - 前景黑 1 到白 8，背景黑 32 到棕 224，低亮度 2048，高亮度 4096；
-  - 0 表示 "the default system attribute"：前景为白，背景为黑，即这里屏幕开始时的颜色（假定：没有页面说明这一属性）；
+  - 0 表示 "the default system attribute"：前景为白，背景为黑，因为 "The default run-time system attribute is white foreground on black background, unless defined otherwise in the terminfo database"（Server Express 4.0 SP2 的 uidatt；这里没有 terminfo 数据库）。Micro Focus 的这一页面优先于 ACUCOBOL-GT 的手册，后者让未给出的颜色取当前窗口的颜色（第 6-26 页，规则 3）；
   - 同时有 `FOREGROUND-COLOR` 或 `BACKGROUND-COLOR` 时，按页面所说忽略其颜色，采用其亮度。
 - `CLOSE WINDOW`：重新显示窗口下面原有的内容，创建该窗口时的当前窗口再次成为当前窗口。数据项中不是某个打开的窗口放入的内容时报错，因为页面说这时 "undefined results"。
 - 当前窗口中带位置的 `ACCEPT` 和 `DISPLAY` 从窗口的角开始计算，并限于窗口之内，因为窗口是 "a virtual terminal screen"：文本在窗口的下一行继续，窗口中放不下的部分被舍去。`DISPLAY SPACES UPON CRT` 把窗口设为空格，外观不变。针对控制台的不带位置的 `ACCEPT` 和 `DISPLAY` 不在窗口中。

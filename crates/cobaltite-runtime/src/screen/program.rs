@@ -218,8 +218,8 @@ pub fn window_colour(value: u64) -> Result<WindowColour, ControlProblem> {
         return unsupported("as underline (8192) or blink (16384) is there, and the pages tell what COLOR does to the colours of a window and to its intensity, but not to these");
     }
     // The page gives 25 for a white background, where the others go up by 32 to 224; the Reference Manual of
-    // ACUCOBOL-GT 8.1.3 gives 256 (p. 6-25).
-    if foreground == 25 || background == 8 {
+    // ACUCOBOL-GT 8.1.3 gives 256 (p. 6-25). 26 to 31 are 25 with a foreground of 1 to 6.
+    if (25..=31).contains(&foreground) || background == 8 {
         return unsupported("as a white background is 25 on the page (BKUIUIWNSYS003F003), which is also no value of the foreground, and 256 in the manual of ACUCOBOL-GT");
     }
     if foreground > 8 || background > 8 {

@@ -2059,8 +2059,10 @@ These are executed (BKUIUIWNSYS003F001 to F003, uiwnsy):
 - `WITH COLOR`, with COLOR given to the preprocessor, by the table of BKUIUIWNSYS003F003 (test
   `window_with_color_bkuiuiwnsys003f003`):
   - the foreground black 1 to white 8, the background black 32 to brown 224, low intensity 2048, high intensity 4096;
-  - 0 for "the default system attribute": white for the foreground, black for the background, the colours the screen
-    starts with here (assumed: no page names that attribute);
+  - 0 for "the default system attribute": white for the foreground, black for the background, as "The default
+    run-time system attribute is white foreground on black background, unless defined otherwise in the terminfo
+    database" (uidatt of Server Express 4.0 SP2; there is no terminfo database here). This page of Micro Focus wins
+    over the ACUCOBOL-GT manual, where a colour not given is that of the current window (p. 6-26, rule 3);
   - with `FOREGROUND-COLOR` or `BACKGROUND-COLOR` its colours are ignored and its intensity is taken, as the page
     says.
 - `CLOSE WINDOW`: what was under the window is shown again, and the window which was current when it was made is

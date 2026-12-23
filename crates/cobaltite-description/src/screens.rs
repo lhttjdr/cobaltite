@@ -548,7 +548,10 @@ trait Shared: Executes {
         };
         let given = match with_colour {
             // "If the color value for either foreground or background is set to 0 in the COLOR field, then the
-            // corresponding color of the default system attribute is used": white on black, as the screen starts.
+            // corresponding color of the default system attribute is used". "The default run-time system attribute is white
+            // foreground on black background, unless defined otherwise in the terminfo database" (uidatt of Server Express
+            // 4.0 SP2); there is no terminfo database here. This page of Micro Focus wins over p. 6-26 of ACUCOBOL-GT 8.1.3
+            // (rule 3), where a missing colour is that of the current window.
             Some(c) if foreground.is_none() && background.is_none() => (Some(c.foreground.unwrap_or(7)), Some(c.background.unwrap_or(0))),
             _ => (foreground, background),
         };

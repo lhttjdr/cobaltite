@@ -1246,7 +1246,7 @@ ACUCOBOL-GT のウィンドウ構文（Micro Focus では指令 `PREPROCESS"wind
 - `REVERSED` は、ウィンドウの中のすべての `ACCEPT` と `DISPLAY` の色を入れ替えます。文が指定した色も入れ替えます。"affects every ACCEPT and DISPLAY statement in the new window" だからです（BKUIUIWNSYS003F003、uiwnsy；6-148 ページ；テスト `reversed_window_exchanges_the_colours_of_every_statement_bkuiuiwnsys003f003`）。
 - COLOR をプリプロセッサに渡したときの `WITH COLOR` は、BKUIUIWNSYS003F003 の表のとおりです（テスト `window_with_color_bkuiuiwnsys003f003`）：
   - 前景は黒 1 から白 8、背景は黒 32 から茶 224、低輝度 2048、高輝度 4096；
-  - 0 は "the default system attribute"：前景は白、背景は黒で、ここで画面が始まるときの色です（仮定：この属性を示すページはありません）；
+  - 0 は "the default system attribute"：前景は白、背景は黒です。"The default run-time system attribute is white foreground on black background, unless defined otherwise in the terminfo database" だからです（Server Express 4.0 SP2 の uidatt。ここには terminfo データベースはありません）。Micro Focus のこのページは、指定のない色を現行のウィンドウの色とする ACUCOBOL-GT のマニュアル（6-26 ページ、規則 3）より優先します；
   - `FOREGROUND-COLOR` または `BACKGROUND-COLOR` があれば、ページのとおりその色は無視し、輝度は使います。
 - `CLOSE WINDOW`：ウィンドウの下にあったものをもう一度表示し、そのウィンドウを作ったときに現行だったウィンドウが再び現行になります。開いているどのウィンドウも入れていない内容の項目はエラーです。ページはそのとき "undefined results" としているためです。
 - 現行のウィンドウの中の位置付きの `ACCEPT` と `DISPLAY` は、ウィンドウの隅から数え、ウィンドウの中に収まります。ウィンドウは "a virtual terminal screen" だからです：テキストはウィンドウの次の行に続き、ウィンドウに入らない部分は捨てられます。`DISPLAY SPACES UPON CRT` はウィンドウを空白にし、見た目は変えません。コンソールに対する位置なしの `ACCEPT` と `DISPLAY` はウィンドウの中には入りません。
