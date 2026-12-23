@@ -115,3 +115,29 @@ fn an_encoding_which_is_not_known_is_refused_hrlhlhpdf205() {
     let why = "as no-such-code-set, the encoding of the source, is no encoding which is known, so that it is not known how many bytes 'E' has, and it can only have 32 bytes, by HRLHLHPDF205";
     assert!(found.iter().any(|t| t.contains(why)), "{found:?}");
 }
+
+/// A hexadecimal currency sign is read in the encoding of its own file, as the reader recorded it, not in that of the
+/// thread which analyses nor in `Options::encoding` (T0305): X"8160" is 〜 in Shift_JIS, two bytes, within the 32 of a
+/// currency string of Micro Focus (HRLHLHPDF205), and no character in UTF-8, so that read in UTF-8 it is refused.
+#[test]
+fn hexadecimal_currency_sign_in_the_encoding_of_its_file_hrlhlhpdf205() {
+    let f = Folder(std::env::temp_dir().join(format!("cobaltite-semantics-hexadecimal-sign-{}", std::process::id())));
+    std::fs::create_dir_all(&f.0).unwrap();
+    let names = "       SPECIAL-NAMES.\n           CURRENCY SIGN IS X\"8160\"\n               WITH PICTURE SYMBOL '#'.\n";
+    std::fs::write(f.0.join("P.cbl"), program(names)).unwrap();
+    let read_in = |encoding: Option<&str>| {
+        cobaltite_core::util::set_thread_source_encoding(encoding).unwrap();
+        let config = ParserConfig { format: SourceFormat::FIXED, ..Default::default() };
+        let results = CobolParser::new(config).unwrap().parse_file(&f.0.join("P.cbl")).unwrap();
+        // The thread which analyses has the sources in UTF-8, as has the text of the options.
+        cobaltite_core::util::set_thread_source_encoding(None).unwrap();
+        assert!(results.valid, "{:?}", results.errors);
+        let options = Options { source_bytes: std::sync::Arc::new(results.source_bytes.clone()), encoding: Some("UTF-8".into()), ..Options::of(Dialect::MicroFocus) };
+        issues(&analyze(&results.tree.unwrap(), options))
+    };
+    let sjis = read_in(Some("Shift_JIS"));
+    assert!(sjis.is_empty(), "{sjis:?}");
+    let utf8 = read_in(None);
+    let why = "X\"8160\" cannot be the currency sign, as its bytes are not characters in the encoding of the source";
+    assert!(utf8.iter().any(|t| t.contains(why)), "{utf8:?}");
+}
