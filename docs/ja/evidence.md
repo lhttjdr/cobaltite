@@ -2801,3 +2801,32 @@ Pro\*COBOL は SQL テキストをソースのエンコードから変換しま�
 - Microsoft CP932 to Unicode table 2.01、1998-04-15（unicode.org `Public/MAPPINGS/VENDORS/MICSFT/WINDOWS/CP932.TXT`、`reference/unicode/vendors/CP932.TXT`）：0x5C は U+005C、0x7E は U+007E、0x817C は U+FF0D です。U+00A5、U+203E、U+2212 はどの行にもありません。
 - Java ランタイムはもともとデコーダーのコードだけを持っており（`Cobol.codesOf`、`bytesIn` とクラスライブラリの名前で使用）、この三文字を拒否していましたが、cobaltite-core の `encode_with` は X'5C'、X'7E'、X'817C' を書いていました（T0311 で発見）。core を修正し、Rust と Java のバイトが一致しました。
 - 採らなかったもの：unicode.org の廃止された JIS X 0208 Shift_JIS 表（`OBSOLETE/EASTASIA/JIS/SHIFTJIS.TXT`）は X'5C' を ¥（JIS X 0201 ローマ字）と読みます。Cobaltite は Shift_JIS を WHATWG 標準（CP932 のマッピング）でデコードし、使うデコーダーが同じ文字に戻すときだけコードを書きます。
+
+<a id="ja16sjis-round-trip"></a>
+
+## Pro\*COBOL：Shift-JIS の表ごとに違う JA16SJIS のコードと、文字でないバイト（T0328、2026-12-23）
+
+データベースが JA16SJIS で NLS_LANG も JA16SJIS のとき、Oracle は文字でないバイトも含めてすべてのバイトをそのまま保存し、`run` とコンパイルしたプログラムも同じです。Java はサーバーが UTF-8 に変換したものを受け取るので、知りえない値は拒否しますが、テキスト末尾で落とされた第 1 バイトは見えません。
+
+- 最初に調べたのは Database Globalization Support Guide 19（E96349-17）で、`reference/oracle/dl-nls/` に保存しました：
+  - 表 A-4 "Recommended ASCII Database Character Sets"（GUID-9529D1B5）：JA16SJIS は "Shift-JIS 16-bit Japanese"、MB、ASCII、UDC。JA16SJISTILDE は "The same as JA16SJIS except for the way that the wave dash and the tilde are mapped to and from Unicode"。23 のガイドも同じです。
+  - 付録 A の "Character Sets"（GUID-344E34CA）："Oracle Database does not document individual code page layouts"。文字の集合とコードポイントは Oracle Locale Builder で見ることになっています。したがって X'815F'、X'817C'、X'8191'、X'8192'、X'81CA' のマッピングはどのガイドにもなく、実測したものです（`sql/nls.rs`、T0251）。
+  - "Character Sets with User-Defined Characters"（GUID-EB114CE0）：Shift-JIS はユーザー定義文字に 1880 のコードポイント X'F040' から X'F9FC' を確保し（表 12-1）、JA16SJIS は 1880（表 12-2）。"User-Defined Character Cross-References Between Character Sets"（GUID-F40ADCD2）："the Shift-JIS UDC value F040 and the IBM Host UDC value 6941 are mapped to the same Unicode PUA value E000"。
+  - "Data Conversion for Thin Drivers" の表 7-6（Programming with Unicode、GUID-B53EF51C）：データベースの文字セットが US7ASCII、WE8ISO8859P1、WE8DEC、WE8MSWIN1252 でないとき、CHAR データは "conversion between the UTF-16 encoding of a Java string and UTF-8 happens in the thin driver. Then, conversion between UTF-8 and the database character set happens in the database server."
+- JA16SJIS の Oracle AI Database Free 23.26.4（`tools/oracle-db.sh` のポート 1522）で実測。各コードを `UTL_RAW.CAST_TO_VARCHAR2` とホスト変数で入れ、取り出しました（tests/oracle-sjis の `round-*`、`invalid-*`）：
+
+| バイト | 保存 | `run`、コンパイル | JDBC getString | Java |
+| --- | --- | --- | --- | --- |
+| 8160 815F 817C 8191 8192 | 同じ | 同じ | U+301C U+FF3C U+FF0D U+FFE0 U+FFE1 | 同じバイト |
+| F040 F9FC | 同じ | 同じ | U+E000 U+E757 | 同じバイト |
+| 81CA | 81CA | 81CA | U+FFE2 | 拒否：X'EEF9'、X'FA54' もある |
+| 8540 | 8540 | 8540 | U+FFFD U+0040 | 拒否 |
+| 81AD | 81AD | 81AD | U+FFFD | 拒否 |
+| 8220 | 8220。ホスト変数からは空白が除かれて 82（PICX=VARCHAR2） | 同じ | U+FFFD | 拒否 |
+| EAA7 | EAA7 | EAA7 | U+4953 | 拒否 |
+| 4182 | 4182 | 4182 | U+0041 | X'4120'：未対応 |
+| 82 | 82 | 82 | NULL | 未対応 |
+
+- JDBC が受け取る文字は、`sql/nls.rs` が UTL_I18N で取ったものと同じです。試したコードのうち CP932 と JA16SJIS が違うのは X'8160' だけです。
+- 欠陥：サーバーは UTF-8 に変換するとき、テキスト末尾の JA16SJIS の第 1 バイトを落とし、それだけなら NULL にします。Java は受け取った値からそれが分からないので、方法が決まるまで `invalid-4182` と `invalid-82` は tests/oracle_sjis.rs の `JAVA_NOT_YET` にあります（T0328）。
+- テスト：`two_codes_of_one_character_in_ja16sjis` と `jdbc_gets_what_the_server_converts_guid_b53ef51c`（apps/cobaltite-cli tests/oracle_sjis.rs）。

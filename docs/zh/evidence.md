@@ -2800,3 +2800,32 @@ Pro\*COBOL 不会把 SQL 文本从源代码的编码转换过去：Oracle 的页
 - Microsoft CP932 to Unicode table 2.01，1998-04-15（unicode.org `Public/MAPPINGS/VENDORS/MICSFT/WINDOWS/CP932.TXT`，`reference/unicode/vendors/CP932.TXT`）：0x5C 是 U+005C，0x7E 是 U+007E，0x817C 是 U+FF0D；U+00A5、U+203E 和 U+2212 不在任何一行。
 - Java 运行时原本就只有其解码器的代码（`Cobol.codesOf`，供 `bytesIn` 和类库的名字使用），所以拒绝这三个字符，而 cobaltite-core 的 `encode_with` 写出 X'5C'、X'7E' 和 X'817C'（T0311 发现）。修改的是 core；现在 Rust 和 Java 的字节一致。
 - 未采用：unicode.org 已废弃的 JIS X 0208 Shift_JIS 表（`OBSOLETE/EASTASIA/JIS/SHIFTJIS.TXT`），它把 X'5C' 读成 ¥（JIS X 0201 罗马字）。Cobaltite 按 WHATWG 标准（即 CP932 的映射）解码 Shift_JIS，只在它所用的解码器能回到该字符时才写出代码。
+
+<a id="ja16sjis-round-trip"></a>
+
+## Pro\*COBOL：Shift-JIS 各表不一致的 JA16SJIS 编码，以及不是字符的字节（T0328，2026-12-23）
+
+数据库为 JA16SJIS、NLS_LANG 也为 JA16SJIS 时，Oracle 原样保存每个字节，连不是字符的字节也一样，`run` 和编译后的程序也如此；Java 拿到的是服务器转换成 UTF-8 的结果，所以拒绝无法知道的值，但看不到文本末尾被丢掉的首字节。
+
+- 先查的是 Database Globalization Support Guide 19（E96349-17），已保存到 `reference/oracle/dl-nls/`：
+  - 表 A-4 "Recommended ASCII Database Character Sets"（GUID-9529D1B5）：JA16SJIS 是 "Shift-JIS 16-bit Japanese"，MB、ASCII、UDC；JA16SJISTILDE 是 "The same as JA16SJIS except for the way that the wave dash and the tilde are mapped to and from Unicode"。23 版的指南相同。
+  - 附录 A 的 "Character Sets"（GUID-344E34CA）："Oracle Database does not document individual code page layouts"，字符集合与码位要看 Oracle Locale Builder。所以 X'815F'、X'817C'、X'8191'、X'8192'、X'81CA' 的映射不在任何指南里，是实测的（`sql/nls.rs`，T0251）。
+  - "Character Sets with User-Defined Characters"（GUID-EB114CE0）：Shift-JIS 为用户定义字符保留 1880 个码位，X'F040' 到 X'F9FC'（表 12-1），JA16SJIS 有 1880 个（表 12-2）；"User-Defined Character Cross-References Between Character Sets"（GUID-F40ADCD2）："the Shift-JIS UDC value F040 and the IBM Host UDC value 6941 are mapped to the same Unicode PUA value E000"。
+  - "Data Conversion for Thin Drivers" 的表 7-6（Programming with Unicode，GUID-B53EF51C）：数据库字符集不是 US7ASCII、WE8ISO8859P1、WE8DEC、WE8MSWIN1252 时，CHAR 数据 "conversion between the UTF-16 encoding of a Java string and UTF-8 happens in the thin driver. Then, conversion between UTF-8 and the database character set happens in the database server."
+- 在 JA16SJIS 的 Oracle AI Database Free 23.26.4（`tools/oracle-db.sh` 的 1522 端口）上实测，每个编码分别用 `UTL_RAW.CAST_TO_VARCHAR2` 和宿主变量写入，再取回（tests/oracle-sjis 的 `round-*`、`invalid-*`）：
+
+| 字节 | 保存 | `run`、编译 | JDBC getString | Java |
+| --- | --- | --- | --- | --- |
+| 8160 815F 817C 8191 8192 | 相同 | 相同 | U+301C U+FF3C U+FF0D U+FFE0 U+FFE1 | 相同字节 |
+| F040 F9FC | 相同 | 相同 | U+E000 U+E757 | 相同字节 |
+| 81CA | 81CA | 81CA | U+FFE2 | 拒绝：还有 X'EEF9'、X'FA54' |
+| 8540 | 8540 | 8540 | U+FFFD U+0040 | 拒绝 |
+| 81AD | 81AD | 81AD | U+FFFD | 拒绝 |
+| 8220 | 8220；从宿主变量写入为 82，空格被去掉（PICX=VARCHAR2） | 相同 | U+FFFD | 拒绝 |
+| EAA7 | EAA7 | EAA7 | U+4953 | 拒绝 |
+| 4182 | 4182 | 4182 | U+0041 | X'4120'：尚未支持 |
+| 82 | 82 | 82 | NULL | 尚未支持 |
+
+- JDBC 拿到的字符与 `sql/nls.rs` 用 UTL_I18N 取得的一致：测过的编码中，CP932 与 JA16SJIS 只有 X'8160' 不同。
+- 缺陷：服务器转换成 UTF-8 时丢掉文本末尾的 JA16SJIS 首字节，单独一个时给出 NULL。Java 从拿到的值里看不出来，所以在决定办法之前，`invalid-4182` 和 `invalid-82` 列在 tests/oracle_sjis.rs 的 `JAVA_NOT_YET` 里（T0328）。
+- 测试：`two_codes_of_one_character_in_ja16sjis` 和 `jdbc_gets_what_the_server_converts_guid_b53ef51c`（apps/cobaltite-cli tests/oracle_sjis.rs）。
