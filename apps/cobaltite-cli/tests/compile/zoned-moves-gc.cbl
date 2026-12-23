@@ -1,5 +1,6 @@
       * run.zoned-moves of GnuCOBOL: the characters of DISPLAY numbers which are not
       * digits, as cobc 3.2 moves them (measured 2026-12-23), compiled as run does it.
+      * The lines of zoned-moves-gc.shows are those of cobc 3.2.
        IDENTIFICATION DIVISION.
        PROGRAM-ID. ZMOVES.
        DATA DIVISION.
@@ -33,6 +34,12 @@
        01 S9 REDEFINES T9 PIC S999.
        01 T0 PIC X(3).
        01 O3 REDEFINES T0 PIC S999 SIGN LEADING.
+       01 XE PIC XBXXX.
+       01 TB.
+         02 ZT PIC X(3) OCCURS 3.
+       01 TR REDEFINES TB.
+         02 ZS PIC S999 OCCURS 3.
+       01 I PIC 9.
        PROCEDURE DIVISION.
            MOVE '12A' TO X3.
            MOVE U3 TO A4 A2 S4 L4 R4 O4 V4 A3 B4.
@@ -179,4 +186,11 @@
            MOVE ' 1 ' TO X3.
            MOVE U3 TO A3.
            DISPLAY '[' T8 ']'.
+           MOVE '12:' TO XS.
+           MOVE S3 TO XE.
+           DISPLAY XE ' ' XS.
+           MOVE '12:45:78:' TO TB.
+           MOVE 2 TO I.
+           MOVE ZS(I) TO A4.
+           DISPLAY TB ' ' T1.
            STOP RUN.

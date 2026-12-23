@@ -59,6 +59,7 @@ declare i32 @cbl_compare(ptr, i32, i32, i32, ptr, i64, i32, i32, ptr, i64)
 declare i32 @cbl_compare_mixed(ptr, i32, i32, i32, ptr, i64, i32, i32, ptr, i64, i32, i32, i32)
 declare zeroext i1 @cbl_class(ptr, i32, ptr, i64, i32)
 declare void @cbl_move_from(ptr, i32, i32, ptr, i64, i32)
+declare void @cbl_move_rewrites(ptr, i1)
 declare void @cbl_move_to(ptr, i32, ptr, i64)
 declare void @cbl_move_to_mf(ptr, i32, ptr, i64, i1)
 declare void @cbl_display_item(ptr, i32, i32, ptr, i64, i32)
@@ -1755,6 +1756,9 @@ impl<'a> Gen<'a> {
             Operation::Move { from, to } => {
                 let (tag, id, ptr, len, name) = self.source(from);
                 self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {tag}, i32 {id}, ptr {ptr}, i64 {len}, i32 {name})"));
+                // [GC] run.zoned-moves, as the interpreter: the source may be rewritten where it is if no target can move it.
+                let fixed = to.len() <= 1 || matches!(from, Operand::Item(p) if p.subscripts.is_empty() && p.slides.is_none() && p.cut.is_none() && p.part.is_none());
+                self.line(format!("call void @cbl_move_rewrites(ptr %ctx, i1 {fixed})"));
                 let carries = self.carry_take(from, to, &ptr, &len);
                 for t in to {
                     let a = self.place(t);

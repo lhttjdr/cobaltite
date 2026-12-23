@@ -308,8 +308,9 @@ impl Translator<'_> {
     /// [GC] `run.zoned-moves = "by-characters"`: the statement which refuses a MOVE of a zoned number whose characters
     /// are not all digits to `to`, before the statement of [`moved`](Self::moved), which moves its value. Only a number
     /// in an area can have other characters. To a target to which the interpreter does not move it, with the same text
-    /// (`zoned_move_refused` of cobaltite-runtime); to a zoned number, whose characters the interpreter moves, with a
-    /// text of Java. Binary items get the value, and items of characters the characters, as in the interpreter.
+    /// (`zoned_move_refused` of cobaltite-runtime); where the interpreter moves the characters or makes the sign of the
+    /// source valid, which Java does not, with a text of Java. Binary items get the value, and items of characters the
+    /// characters, as in the interpreter.
     pub fn zoned_move_guard(&mut self, from: &Operand, to: &Place) -> Result<Option<String>> {
         let Operand::Item(p) = from else { return Ok(None) };
         let Some(n) = number_of(p).filter(|n| matches!(n.repr, Repr::Zoned(_))) else { return Ok(None) };
@@ -317,40 +318,55 @@ impl Translator<'_> {
             return Ok(None);
         }
         let Some(field) = text_of_number(&self.path(p)?) else { return Ok(None) };
-        // To items of characters the interpreter refuses a sign which cobc 3.2 makes valid in the source.
-        if matches!(&*to.kind, Kind::Text | Kind::RightText) {
-            let Repr::Zoned(place) = n.repr else { unreachable!("is zoned") };
-            if !n.signed || !by_characters(&n) {
+        let Repr::Zoned(place) = n.repr else { unreachable!("is zoned") };
+        let first = matches!(place, SignPlace::First | SignPlace::Leading);
+        let separate = matches!(place, SignPlace::Leading | SignPlace::Trailing);
+        let java = |what: &str| {
+            format!(
+                "not supported in Java: a MOVE of {}, a numeric item of USAGE DISPLAY {what}, to {}: GnuCOBOL moves its characters \
+                 then (run.zoned-moves), which the interpreter and compiled programs do",
+                p.name, to.name
+            )
+        };
+        let throw = |text: &str| format!("throw new IllegalStateException({});", quoted(text.as_bytes()));
+        let takes_characters = matches!(&*to.kind, Kind::Text | Kind::RightText) || matches!(&*to.kind, Kind::Edited(e) if !e.is_numeric);
+        let by_value = match &*to.kind {
+            Kind::Number(t) => !(by_characters(&n) && by_characters(t)),
+            _ => !(by_characters(&n) && takes_characters),
+        };
+        // cobc 3.2 gives zeros or bytes of the source where the target shares bytes with it (ZONED_OVERLAP); the same
+        // place, or places which the subscripts can make the same, which Java does not tell apart.
+        if !by_value && p.kind != to.kind && crate::statements::overlaps(p, to) {
+            let known = [p, to].iter().all(|q| q.subscripts.is_empty() && q.slides.is_none() && q.cut.is_none() && q.part.is_none());
+            let text = if known { cobaltite_runtime::ZONED_OVERLAP.to_string() } else { java("which can share bytes with the target") };
+            return Ok(Some(format!("if (true) {}", throw(&text))));
+        }
+        // To items of characters the interpreter moves the characters, keeps a space where the sign is, and makes a sign
+        // which is not valid valid in the source; Java's characters of a number have digits for them.
+        if takes_characters {
+            if by_value {
                 return Ok(None);
             }
-            let first = matches!(place, SignPlace::First | SignPlace::Leading);
-            let separate = matches!(place, SignPlace::Leading | SignPlace::Trailing);
-            let text = cobaltite_runtime::zoned_move_text("an alphanumeric item, where the sign of the source is not valid");
-            let mut code = format!("if (!Cobol.zonedSignValid({field}, {first}, {separate})) throw new IllegalStateException({});", quoted(text.as_bytes()));
-            // A space there stays a space in the interpreter, as with cobc 3.2, but Java's characters of a number have 0.
-            if !separate {
-                let space = format!(
-                    "not supported in Java: a MOVE of {}, a numeric item of USAGE DISPLAY with a space where its sign is, to {}: GnuCOBOL \
-                     moves the space (run.zoned-moves), which the interpreter and compiled programs do",
-                    p.name, to.name
-                );
-                code += &format!(" if (Cobol.zonedSignSpace({field}, {first})) throw new IllegalStateException({});", quoted(space.as_bytes()));
-            }
-            return Ok(Some(code));
+            let valid = self.is_valid(&n, p)?;
+            return Ok(Some(format!("if (!{valid}) {}", throw(&java("whose characters are not all digits")))));
         }
         let text = match &*to.kind {
-            Kind::Number(t) if by_characters(&n) && by_characters(t) => format!(
-                "not supported in Java: a MOVE of {}, a numeric item of USAGE DISPLAY whose characters are not all digits, to {}: \
-                 GnuCOBOL moves the characters then (run.zoned-moves), which the interpreter and compiled programs do",
-                p.name, to.name
-            ),
+            Kind::Number(t) if !by_value => {
+                let valid = self.is_valid(&n, p)?;
+                let mut code = format!("if (!{valid}) {}", throw(&java("whose characters are not all digits")));
+                // A negative zero stays negative, as with cobc 3.2 (-000 to S999 gives 00p); Java's value has no sign then.
+                if n.signed && t.signed {
+                    code += &format!(" if (Cobol.zonedNegativeZero({field}, {first}, {separate})) {}", throw(&java("which is a negative zero")));
+                }
+                return Ok(Some(code));
+            }
             kind => match cobaltite_runtime::zoned_move_refused(kind) {
                 Some(what) => cobaltite_runtime::zoned_move_text(what),
                 None => return Ok(None),
             },
         };
         let valid = self.is_valid(&n, p)?;
-        Ok(Some(format!("if (!{valid}) throw new IllegalStateException({});", quoted(text.as_bytes()))))
+        Ok(Some(format!("if (!{valid}) {}", throw(&text))))
     }
 
     /// The statement for `MOVE from TO to`.

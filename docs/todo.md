@@ -825,9 +825,10 @@ which are not followed. Open: following what a program called changes there, in 
 programs alike.
 
 For GnuCOBOL a `MOVE` of a numeric item of `USAGE DISPLAY` whose characters are not digits is refused to numeric
-edited and packed items, to alphanumeric ones where its sign is not valid, and with `P` in a picture; Java also
-refuses it to another zoned item, and a space where the sign is to an alphanumeric item. cobc 3.2 moves the characters there by rules which are not followed yet, see
-"MOVE of DISPLAY numbers which are not digits" in [compatibility.md](compatibility.md).
+edited, packed, national and DBCS items, with `P` in a picture, to an item over the source, and with a sign which is
+not valid from a subscripted source to more than one item. Java refuses more: such characters to a zoned item or an item of
+characters, and a negative zero to a signed zoned item. cobc 3.2 moves the characters there by rules which
+are not followed yet, see "MOVE of DISPLAY numbers which are not digits" in [compatibility.md](compatibility.md).
 
 Rules which differ between compilers go into `crates/cobaltite-rules/src/run.rs`. What
 GnuCOBOL does is found out by running cobc, never by reading the source of

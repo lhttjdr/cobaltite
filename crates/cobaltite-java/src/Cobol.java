@@ -1167,22 +1167,22 @@ final class Cobol {
         return field.chars().allMatch(c -> c >= '0' && c <= '9');
     }
 
-    /**
-     * [GC] run.zoned-moves: whether cobc 3.2 leaves the sign of a zoned number as it is when it moves the number
-     * ({@code Number::rewritten_sign} of cobaltite-runtime): a sign of its own is + or -, and a digit with the sign
-     * in it is a digit, p to y, or a space.
-     */
-    static boolean zonedSignValid(String field, boolean first, boolean separate) {
+    /** [GC] run.zoned-moves: whether a zoned number, of digits, is a negative zero. */
+    static boolean zonedNegativeZero(String field, boolean first, boolean separate) {
         if (field.isEmpty()) {
-            return true;
+            return false;
         }
-        char c = field.charAt(first ? 0 : field.length() - 1);
-        return separate ? c == '+' || c == '-' : c >= '0' && c <= '9' || c >= 0x70 && c <= 0x79 || c == ' ';
-    }
-
-    /** [GC] run.zoned-moves: whether the digit of a zoned number with the sign in it is a space. */
-    static boolean zonedSignSpace(String field, boolean first) {
-        return !field.isEmpty() && field.charAt(first ? 0 : field.length() - 1) == ' ';
+        int at = first ? 0 : field.length() - 1;
+        char sign = field.charAt(at);
+        if (separate ? sign != '-' : sign != 0x70) {
+            return false;
+        }
+        for (int i = 0; i < field.length(); i++) {
+            if (i != at && field.charAt(i) != '0') {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Whether a number with a sign is one. */

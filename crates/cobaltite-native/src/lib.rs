@@ -40,7 +40,7 @@ use cobaltite_runtime::sorting::{self, Lengths, Work};
 use cobaltite_runtime::output::Characters;
 use cobaltite_runtime::statements::{self, NotAccepted};
 use cobaltite_runtime::{
-    class_test, compare, compare_floating, figurative_bytes, forward_overlap, move_overlapping, move_to, nearest_to_zero, zoned_source_after_move, Arithmetic, Class, Decimal, Exact, Fault, Float, Form,
+    class_test, compare, compare_floating, figurative_bytes, forward_overlap, move_overlapping, move_to, nearest_to_zero, zoned_overlap_refused, zoned_source_after_move, Arithmetic, Class, Decimal, Exact, Fault, Float, Form,
     Forty, Kind, Source,
 };
 
@@ -108,6 +108,8 @@ pub struct Ctx {
     moved_at: usize,
     /// Whether a target of the MOVE started within its source, see `cobaltite_runtime::moved_over`.
     moved_over: bool,
+    /// Set by `cbl_move_rewrites`: whether the source of a MOVE statement may be rewritten where it is.
+    moved_rewrites: Option<bool>,
     /// What a DISPLAY has so far.
     shown: Vec<u8>,
     files: Vec<Connector>,
@@ -274,6 +276,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         moved_from: (0, 0, 0),
         moved_at: 0,
         moved_over: false,
+        moved_rewrites: None,
         shown: Vec::new(),
         files,
         declared: None,
@@ -1067,6 +1070,15 @@ pub unsafe extern "C" fn cbl_move_from(ctx: *mut Ctx, tag: u32, id: u32, ptr: *c
     ctx.moved_from = (tag, id, name);
     ctx.moved_at = ptr as usize;
     ctx.moved_over = false;
+    ctx.moved_rewrites = None;
+}
+
+/// [GC] run.zoned-moves: after [`cbl_move_from`] of a MOVE statement, as the interpreter does it there: the sign of the
+/// source is made valid where it was, if no target can change that place (`fixed`), and a target which shares bytes
+/// with the source is refused.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_move_rewrites(ctx: *mut Ctx, fixed: bool) {
+    (*ctx).moved_rewrites = Some(fixed);
 }
 
 /// [`cbl_move_to`] for Micro Focus, which moves to an item which starts within the source as
@@ -1097,12 +1109,22 @@ pub unsafe extern "C" fn cbl_move_to(ctx: *mut Ctx, kind: u32, ptr: *mut u8, len
     let ctx = &mut *ctx;
     ctx.undefined.defines(ptr, len);
     let (tag, id, name) = ctx.moved_from;
+    let rewrites = ctx.moved_rewrites.filter(|_| tag == ITEM);
+    if rewrites.is_some() {
+        let (at, size, to) = (ctx.moved_at, ctx.moved.len(), ptr as usize);
+        if at < to + len as usize && to < at + size && zoned_overlap_refused(ctx.kind(id), ctx.kind(kind)) {
+            ctx.fail(cobaltite_runtime::ZONED_OVERLAP)
+        }
+    }
     let target = bytes_mut(ptr, len);
     let result = move_to(ctx.kind(kind), target, ctx.source(tag, id, &ctx.moved));
     match result {
         // [GC] run.zoned-moves: cobc 3.2 makes a sign which is not valid valid in the source.
-        Ok(()) if tag == ITEM => {
+        Ok(()) if rewrites.is_some() => {
             if let Some(changed) = zoned_source_after_move(ctx.kind(id), &ctx.moved, ctx.kind(kind)) {
+                if rewrites == Some(false) {
+                    ctx.fail(cobaltite_runtime::ZONED_MOVED_SOURCE)
+                }
                 bytes_mut(ctx.moved_at as *mut u8, changed.len() as u64).copy_from_slice(&changed);
                 ctx.moved = changed;
             }

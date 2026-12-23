@@ -167,15 +167,13 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
                     return Ok(());
                 }
             }
-            // To items of characters cobc 3.2 moves the digit with the sign in it as `digits_by_characters` reads it, and
-            // makes a sign which is not valid valid in the source; not followed yet.
-            let refused = match kind {
-                Kind::Text | Kind::RightText => {
-                    Some("an alphanumeric item, where the sign of the source is not valid").filter(|_| from.moves_characters() && from.rewritten_sign(bytes).is_some())
-                }
-                _ => zoned_move_refused(kind).filter(|_| !from.is_valid(bytes)),
-            };
-            if let Some(what) = refused {
+            // To alphanumeric and alphanumeric edited items the digits as `digits_by_characters` reads them (measured
+            // 2026-12-23: '12:' in S999 gives 120 to PIC X(5) and 1 20 to PIC XBXXX, and a space where the sign is stays).
+            if from.moves_characters() && takes_characters(kind) {
+                let digits = from.digits_by_characters(bytes).0;
+                return move_to(kind, target, Source::Text(&digits));
+            }
+            if let Some(what) = zoned_move_refused(kind).filter(|_| !from.is_valid(bytes)) {
                 return Err(Fault::ZonedMove(what));
             }
         }
@@ -294,14 +292,42 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
     Ok(())
 }
 
+/// [GC] Alphanumeric and alphanumeric edited items, not groups, to which `run.zoned-moves = "by-characters"` moves the
+/// digits of a zoned number as `Number::digits_by_characters` reads them. To a group cobc 3.2 moves the bytes as they are
+/// (`move_to` of cobaltite-ir makes the source characters then).
+fn takes_characters(kind: &Kind) -> bool {
+    matches!(kind, Kind::Text | Kind::RightText) || matches!(kind, Kind::Edited(e) if !e.is_numeric)
+}
+
+/// [GC] Whether a MOVE from `from` to `to` goes by the characters with `run.zoned-moves = "by-characters"`: from a zoned
+/// number to another one, or to an alphanumeric or alphanumeric edited item.
+pub fn zoned_moves_by_characters(from: &Kind, to: &Kind) -> bool {
+    let Kind::Number(from) = from else { return false };
+    crate::number::moves_by_characters()
+        && from.moves_characters()
+        && match to {
+            Kind::Number(to) => to.moves_characters(),
+            other => takes_characters(other),
+        }
+}
+
+/// [GC] Whether a MOVE from `from` to `to` which share bytes is refused with `run.zoned-moves = "by-characters"`
+/// (`crate::ZONED_OVERLAP`): cobc 3.2 gives zeros or bytes of the source then, also with digits (measured 2026-12-23:
+/// -123 in S999 to a PIC 999 over it gives 00p, 123 to PIC 9999 0000, to PIC XBXX "1   "). Of the same description the
+/// bytes are copied as they are.
+pub fn zoned_overlap_refused(from: &Kind, to: &Kind) -> bool {
+    from != to && zoned_moves_by_characters(from, to)
+}
+
 /// [GC] With `run.zoned-moves = "by-characters"`, the bytes of the source after a MOVE of them to `to`, where they
 /// change: cobc 3.2 makes a sign which is not valid valid in the source of a MOVE to another zoned number, not to one
-/// of the same description (`Number::rewritten_sign`). The run puts them back before the next target is moved to.
+/// of the same description, and to an alphanumeric or alphanumeric edited item, not to a group (`Number::rewritten_sign`;
+/// measured 2026-12-23). The run puts them back, where the source was when the MOVE started, before the next target.
 pub fn zoned_source_after_move(from: &Kind, bytes: &[u8], to: &Kind) -> Option<Vec<u8>> {
-    let (Kind::Number(from), Kind::Number(to)) = (from, to) else { return None };
-    if !crate::number::moves_by_characters() || !from.moves_characters() || !to.moves_characters() || from == to {
+    if !zoned_moves_by_characters(from, to) || from == to {
         return None;
     }
+    let Kind::Number(from) = from else { return None };
     let (at, new) = from.rewritten_sign(bytes)?;
     let mut changed = bytes.to_vec();
     changed[at] = new;
@@ -311,7 +337,8 @@ pub fn zoned_source_after_move(from: &Kind, bytes: &[u8], to: &Kind) -> Option<V
 /// [GC] With `run.zoned-moves = "by-characters"`, the kind of a target to which a zoned number whose characters are not
 /// all digits is not moved: cobc 3.2 moves the characters to these as well, but by rules which were not found out (to
 /// numeric edited items spaces stay and floating insertion goes after them, to packed ones the last digit depends on
-/// -std). Binary and floating-point items get the number which run.invalid-zoned reads, as with cobc.
+/// -std, and USAGE NATIONAL is unfinished in cobc 3.2). Binary and floating-point items get the number which
+/// run.invalid-zoned reads, as with cobc.
 pub fn zoned_move_refused(kind: &Kind) -> Option<&'static str> {
     match kind {
         Kind::Number(n) => match n.repr {
@@ -322,6 +349,8 @@ pub fn zoned_move_refused(kind: &Kind) -> Option<&'static str> {
             Repr::Zoned(_) => Some("a numeric item of USAGE DISPLAY, where one of the two has P in its PICTURE or other signs"),
         },
         Kind::Edited(e) | Kind::NationalEdited(e) if e.is_numeric => Some("a numeric edited item"),
+        // cobc 3.2 says that its USAGE NATIONAL is unfinished, and moves the characters of one byte there.
+        Kind::National | Kind::RightNational | Kind::NationalEdited(_) | Kind::Dbcs(..) => Some("a national or DBCS item"),
         _ => None,
     }
 }

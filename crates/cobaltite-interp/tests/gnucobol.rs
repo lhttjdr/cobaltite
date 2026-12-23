@@ -2329,7 +2329,8 @@ const ZONED_MOVES: &str = "01 X3 PIC X(3).\n01 U3 REDEFINES X3 PIC 999.\n01 XS P
 
 /// run.zoned-moves = "by-characters": a MOVE from a numeric item of USAGE DISPLAY to another one moves the
 /// characters, aligned by the point, also where they are not digits, as cobc 3.2 does with every value of -std
-/// (measured 2026-12-23; -std=acu and acu-strict need a terminal). A space or x"00" becomes 0; the digit with the sign
+/// (measured 2026-12-23; -std=acu and acu-strict with
+/// -fno-console-is-crt too). A space or x"00" becomes 0; the digit with the sign
 /// is a digit, p to y (negative), or else 0; a negative sign sets x"40" of the character where the target has it. Of
 /// the same description the bytes stay as they are. A sign which is not valid becomes 0 or + in the source, which
 /// the targets after it then get. Binary items get the number of run.invalid-zoned. Micro Focus and IBM do not
@@ -2375,27 +2376,59 @@ fn zoned_moves() {
     );
 }
 
+/// run.zoned-moves = "by-characters": to alphanumeric and alphanumeric edited items cobc 3.2 moves the digits as it
+/// reads them, keeps a space where the sign is, and makes a sign which is not valid valid in the source; to a group it
+/// moves the bytes as they are. A source with subscripts is made valid where it was when the MOVE started. The expected
+/// lines are those of cobc 3.2 (measured 2026-12-23, the same with -std=default, mf, ibm, cobol85 and acu).
+#[test]
+fn zoned_moves_to_characters() {
+    let data = format!(
+        "{ZONED_MOVES}\n01 X5 PIC X(5).\n01 XE PIC XBXXX.\n01 XF PIC X/XX.\n01 G.\n02 G1 PIC X(5).\n\
+         01 TB.\n02 ZT PIC X(3) OCCURS 3.\n01 TR REDEFINES TB.\n02 ZS PIC S999 OCCURS 3.\n01 I PIC 9."
+    );
+    let procedure = "MOVE '12:' TO XS. MOVE S3 TO X5. DISPLAY X5 ' ' XS.\n\
+                     MOVE '12:' TO XS. MOVE S3 TO XE. DISPLAY XE ' ' XS.\n\
+                     MOVE '12 ' TO XS. MOVE S3 TO XE. DISPLAY XE ' ' XS.\n\
+                     MOVE '1A2' TO XS. MOVE S3 TO XE. DISPLAY XE ' ' XS.\n\
+                     MOVE '12y' TO XS. MOVE S3 TO XE. DISPLAY XE ' ' XS.\n\
+                     MOVE '1A2' TO X3. MOVE U3 TO XF. DISPLAY XF.\n\
+                     MOVE ' 1 ' TO X3. MOVE U3 TO XF. DISPLAY XF.\n\
+                     MOVE '*1:' TO XL. MOVE LS TO XE. DISPLAY XE ' ' XL.\n\
+                     MOVE '1A}' TO XS. MOVE S3 TO X5. DISPLAY X5 ' ' XS.\n\
+                     MOVE '12:' TO XS. MOVE S3 TO G. DISPLAY G ' ' XS.\n\
+                     MOVE '12:' TO XS. MOVE SPACES TO X5. MOVE S3 TO X5(2:3). DISPLAY '[' X5 '] ' XS.\n\
+                     MOVE '12:45:78:' TO TB. MOVE 2 TO I. MOVE ZS(I) TO A4. DISPLAY TB ' ' T1.";
+    let gnucobol = "120   120\n1 20  120\n1 2   12 \n1 A2  1A2\n1 29  12y\n1/A2\n /1 \n1 :   +1: \n1A0   1A0\n12:   12:\n[ 120 ] 120\n\
+                    12:45078: 0450\n";
+    assert_eq!(outcome(&source(&data, procedure), Dialect::GnuCobol, b""), gnucobol);
+}
+
 /// run.zoned-moves = "by-characters": to numeric edited and packed items cobc 3.2 moves characters which are not
 /// digits by rules which are not followed (measured 2026-12-23: to ZZZ9 ' 1 ' gives '  1 ', to $$$9 '  1$'; to
-/// COMP-3 '12:' gives 0120 with -std=default and 012: with -std=ibm), and to items of characters it makes a sign which
-/// is not valid valid in the source as well. These are refused; with digits, and to binary items, the number is moved.
+/// COMP-3 '12:' gives 0120 with -std=default and 012: with -std=ibm). These are refused (USAGE NATIONAL, unfinished in
+/// cobc 3.2, is refused where it is declared); with digits, and to binary items, the number is moved. Also refused: a target which shares bytes with the
+/// source, where cobc 3.2 gives zeros or bytes of the source (S999 to a 9999 over it gives 0000, also with digits), and
+/// a source whose sign is not valid with subscripts and more than one target, which cobc 3.2 then does not make
+/// valid where it was (MOVE ZS(I) TO I A4).
 #[test]
 fn zoned_moves_refused() {
-    let data = format!("{ZONED_MOVES}\n01 Z4 PIC ZZZ9.\n01 P4 PIC S9(4) COMP-3.\n01 X5 PIC X(5).");
+    let data = format!(
+        "{ZONED_MOVES}\n01 Z4 PIC ZZZ9.\n01 P4 PIC S9(4) COMP-3.\n01 X5 PIC X(5).\n\
+         01 OV PIC X(4).\n01 OS REDEFINES OV PIC S999.\n01 OW REDEFINES OV PIC 9999.\n\
+         01 TB.\n02 ZT PIC X(3) OCCURS 3.\n01 TR REDEFINES TB.\n02 ZS PIC S999 OCCURS 3.\n01 I PIC 9."
+    );
     let refused = [
-        ("MOVE '12A' TO X3. MOVE U3 TO Z4.", "a numeric edited item"),
-        ("MOVE '1?2' TO X3. MOVE U3 TO P4.", "a packed item"),
-        ("MOVE '12:' TO XS. MOVE S3 TO X5.", "an alphanumeric item, where the sign of the source is not valid"),
-        ("MOVE '*012' TO XL. MOVE LS TO X5.", "an alphanumeric item, where the sign of the source is not valid"),
-        // cobc 3.2 gives 1A0 and changes the source to it.
-        ("MOVE '1A}' TO XS. MOVE S3 TO X5.", "an alphanumeric item, where the sign of the source is not valid"),
+        ("MOVE '12A' TO X3. MOVE U3 TO Z4.", cobaltite_runtime::zoned_move_text("a numeric edited item")),
+        ("MOVE '1?2' TO X3. MOVE U3 TO P4.", cobaltite_runtime::zoned_move_text("a packed item")),
+        ("MOVE '123 ' TO OV. MOVE OS TO OW.", cobaltite_runtime::ZONED_OVERLAP.to_string()),
+        ("MOVE '12:45:78:' TO TB. MOVE 2 TO I. MOVE ZS(I) TO I A4.", cobaltite_runtime::ZONED_MOVED_SOURCE.to_string()),
     ];
-    for (statements, what) in refused {
+    for (statements, refusal) in refused {
         let text = outcome(&source(&data, &format!("DISPLAY 'BEFORE'. {statements} DISPLAY 'AFTER'.")), Dialect::GnuCobol, b"");
-        let refusal = cobaltite_runtime::zoned_move_text(what);
         assert!(text.starts_with("BEFORE\n") && text.contains(&refusal) && !text.contains("AFTER"), "{statements}: {text}");
     }
     let moved = "MOVE '123' TO X3. MOVE U3 TO Z4 P4. DISPLAY Z4 ' ' P4. MOVE '12 ' TO XS. MOVE S3 TO X5. DISPLAY X5. \
-                 MOVE '12:' TO XS. MOVE S3 TO B4. DISPLAY B4 ' ' XS.";
-    assert_eq!(outcome(&source(&data, moved), Dialect::GnuCobol, b""), " 123 +0123\n12   \n0130 12:\n");
+                 MOVE '12:' TO XS. MOVE S3 TO B4. DISPLAY B4 ' ' XS. MOVE '123' TO OV. MOVE OS TO OS. DISPLAY OV. \
+                 MOVE '12345678p' TO TB. MOVE 2 TO I. MOVE ZS(I) TO I A4. DISPLAY I ' ' T1.";
+    assert_eq!(outcome(&source(&data, moved), Dialect::GnuCobol, b""), " 123 +0123\n12   \n0130 12:\n123 \n6 0456\n");
 }
