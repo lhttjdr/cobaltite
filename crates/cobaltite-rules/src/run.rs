@@ -369,6 +369,9 @@ pub enum Screens {
     MicroFocus,
     /// As cobc 3.2 has them, as measured with `tools/screens`.
     GnuCobol,
+    /// Refused as with `None`, and so are DISPLAY without UPON and DISPLAY UPON CONSOLE, which are on
+    /// the screen too: cobc 3.2 with -std=acu (`console-is-crt: yes` in its acu-strict.conf).
+    ConsoleIsCrt,
 }
 
 /// How CALL and CANCEL find programs by their names.
@@ -527,7 +530,10 @@ const SELDOM_NEEDED: Run = Run {
     // Those which RM/COBOL leaves unknown, each refused where cobaltite-ir asks for it (`needs`):
     // arithmetic where an expression divides, raises to a power or has more than 30 digits in a result
     // (see `exact_without_rule` there); with fewer digits and only +, - and * every value of the rule
-    // computes the same. The other values of `is_limited` are never asked where it is not known.
+    // computes the same. `limited` is also read outside arithmetic, where it refuses or does not matter for
+    // RM/COBOL: the class of a zoned item with a sign which is not separate is refused (`is_exact`), and the
+    // rest is for what RM/COBOL does not have or is refused without its own rule: intrinsic functions
+    // (LRM p. 445), floating-point literals, national and DBCS items (LRM pp. 124, 140), CALL (run.program-names).
     precision: Some(Precision::Limited),
     // COMP-5 items.
     wraps_binaries: Some(false),
@@ -736,6 +742,7 @@ run_rules! {
             ("not-supported", Screens::None),
             ("micro-focus", Screens::MicroFocus),
             ("gnucobol", Screens::GnuCobol),
+            ("console-is-crt", Screens::ConsoleIsCrt),
         ])
     };
     surroundings: Surroundings = "environment", |v| {

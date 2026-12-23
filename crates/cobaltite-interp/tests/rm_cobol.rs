@@ -302,6 +302,26 @@ fn incompatible_data_lrm_p203() {
     assert!(shown.starts_with("error: "), "{shown}");
 }
 
+/// An index data item "can be part of a group that is referred to in a MOVE statement ..., in which case, no
+/// conversion will take place" (LRM p. 145), but its bytes are not told: a group which holds one, and an item
+/// which redefines it, are refused where they are used; the index data item itself runs.
+#[test]
+fn bytes_of_index_data_items_lrm_p145() {
+    let data = "01 G.\n 05 I INDEX.\n 05 A PIC X.\n01 H REDEFINES G PIC X(5).\n01 J INDEX.\n01 T.\n 05 E PIC X OCCURS 3 INDEXED BY K.\n01 N PIC 9.";
+    let expected = "here, as its bytes are those of the index data item I";
+    refused_by_rm(data, "MOVE G TO T.", expected);
+    refused_by_rm(data, "DISPLAY G.", expected);
+    refused_by_rm(data, "DISPLAY H.", expected);
+    let shown = ran_by_rm(data, "SET K TO 2.\nSET J TO K.\nSET I TO J.\nSET K TO I.\nSET N TO K.\nMOVE \"Z\" TO A.\nDISPLAY N A.");
+    assert_eq!(shown.unwrap(), "2Z\n");
+}
+
+/// RETURN-CODE is PICTURE S9999 COMP-4 (LRM p. 21), and COMP-4 holds the digits of its picture.
+#[test]
+fn return_code_lrm_p21() {
+    assert_eq!(ran_by_rm("01 N PIC 9(5).", "MOVE 12345 TO RETURN-CODE.\nMOVE RETURN-CODE TO N.\nDISPLAY N.").unwrap(), "02345\n");
+}
+
 /// What depends on a rule which the manuals do not tell is refused with its name (rules/RM-run.toml).
 #[test]
 fn refused_where_a_rule_is_not_told() {

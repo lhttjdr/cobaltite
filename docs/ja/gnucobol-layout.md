@@ -62,7 +62,12 @@ cobc 3.2 のほかの `-std` も、同じ方法で、64 ビット、シード 77
 | `rm` | `GC,GC+RM` | 直前の二つの両方 |
 | `gcos` | `GC,GC+GCOS` | 2、4、8 バイト、および用途を表すその語：`COMP` は `COMP-3`、`COMP-1` は `BINARY-SHORT`、`COMP-2` は `BINARY-LONG`、`COMP-5` と `COMP-8` は `PACKED-DECIMAL`、`COMP-9` は `FLOAT`、`COMP-10` は `FLOAT-LONG`、`COMP-15` は `FLOAT-EXTENDED` です |
 
-プログラムは `GC,GC+MVS` で実行され、2026-12-24 からは `GC,GC+ACU` と `GC,GC+RM` でも実行されます。これらで測れなかった唯一の規則 `run.accept`（そこでは `ACCEPT` が画面に対して行われるため）を必要とするのはコンソールと `SYSIN` からの `ACCEPT` だけで、それは規則の名前とともに拒否されます。その他にはまだ、すべてのプログラムが必要とする規則が欠けています。
+プログラムは `GC,GC+MVS` で実行され、2026-12-24 からは `GC,GC+ACU` と `GC,GC+RM` でも実行されます。測っていないものは、プログラムが使うところで拒否されます：
+
+- `run.accept`：どちらでも `ACCEPT` は画面に対して行われるため、コンソールと `SYSIN` からの `ACCEPT` は規則の名前とともに拒否されます。
+- `GC,GC+ACU` では、`UPON` のない `DISPLAY` と `DISPLAY UPON CONSOLE` も拒否されます。これらも画面に出るからです（`acu-strict.conf` の `console-is-crt: yes`。探査プログラムは `-fno-console-is-crt` で実行しました）。`DISPLAY UPON SYSOUT` は実行されます。`-std=rm` は `console-is-crt: no` です。
+
+その他にはまだ、すべてのプログラムが必要とする規則が欠けています。
 
 レイアウトを測るために、このツールは `--std` を受け付け、それを独自の構成に入れて cobc に渡します：その構成はその `-std` の構成を取り込み、コンソールに書き出します。`acu` と `realia` は、そうしなければ `DISPLAY` を画面に表示するからです。データ項目の場所は `BINARY-DOUBLE UNSIGNED` と `ADDRESS OF` で求め、一部の構成が予約しない語には `-freserved` を使い、cobc がその `-std` でコンパイルしない用途は省きます。`cobol85` と `xopen` には `ADDRESS OF` がないので、これらでは `--words default` が cobc に `default` の予約語を与えます。それら自身の予約語は規格の別名しか持たないからです。`gcos` ではこれはできません。その語が用途の意味を変えるからです。パーサーは規則の語を受け取ります。
 

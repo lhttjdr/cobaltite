@@ -63,7 +63,8 @@ division-by-zero = "undefined"
 # item does not agree with its PICTURE (LRM p. 203, Incompatible Data): the program ends.
 invalid-zoned = "error"
 # Characters which are not digits end the program by invalid-zoned, so the number is moved; with digits
-# the two values of zoned-moves move the same.
+# the two values of zoned-moves move the same: by the MOVE rules the number is aligned by its decimal
+# point, with its sign or its absolute value (LRM pp. 351-352, rule 2).
 zoned-moves = "by-value"
 # RETURN-CODE is PICTURE S9999 COMP-4 (LRM p. 21), and binary = "picture". An index-name holds the
 # displacement of its element (UG p. 177), but no statement shows it: RM/COBOL "treats index data

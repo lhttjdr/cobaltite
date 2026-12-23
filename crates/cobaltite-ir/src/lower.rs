@@ -1869,12 +1869,54 @@ impl<'a> Lowerer<'a> {
         }
     }
 
+    /// [RM] An index data item whose bytes `id` has, as a group which holds it or an item which redefines
+    /// it or what holds it: RM/COBOL tells only that it "treats index data items as if they contained
+    /// occurrence numbers" (LRM p. 407), in four bytes (UG p. 168), and a group is moved without
+    /// conversion (LRM p. 145), so what these bytes are is not known.
+    fn index_bytes_shown(&self, id: ItemId) -> Option<ItemId> {
+        if self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() != Some("RM") {
+            return None;
+        }
+        let items = &self.program.items;
+        let within = |top: ItemId| {
+            let mut stack = vec![top];
+            while let Some(i) = stack.pop() {
+                if items[i].usage == Usage::Index {
+                    return Some(i);
+                }
+                stack.extend(items[i].children.iter().copied().filter(|&c| items[c].renames.is_none()));
+            }
+            None
+        };
+        if items[id].is_group() {
+            if let Some(i) = within(id) {
+                return Some(i);
+            }
+        }
+        // What this or one around it redefines.
+        let mut around = Some(id);
+        while let Some(a) = around {
+            if let Some(i) = items[a].redefines.and_then(within) {
+                return Some(i);
+            }
+            around = items[a].parent;
+        }
+        None
+    }
+
     fn kind_with_any_characters(&self, id: ItemId) -> Result<Kind> {
         let item = &self.program.items[id];
         let name = item.name.as_deref().unwrap_or("FILLER");
         let no = |what: String| error(&item.node, format!("not supported: {name} {what}"));
         if let Some((first, last)) = item.renames {
             return if first == last { self.kind_of(first) } else { Ok(Kind::Text) };
+        }
+        if let Some(index) = self.index_bytes_shown(id) {
+            let index = self.program.items[index].name.as_deref().unwrap_or("FILLER");
+            return no(format!(
+                "here, as its bytes are those of the index data item {index}, which RM/COBOL moves without conversion (Language \
+                 Reference Manual, second edition, p. 145) but whose bytes it does not tell"
+            ));
         }
         if item.is_group() && item.national_group {
             self.needs_national(&format!("{name}, and other national groups"), &item.node)?;

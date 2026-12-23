@@ -92,7 +92,12 @@ The other `-std` of cobc 3.2 were measured the same way, 64-bit, with seeds 77 a
 | `rm` | `GC,GC+RM` | both of the last two |
 | `gcos` | `GC,GC+GCOS` | 2, 4 or 8 bytes, and its words for usages: `COMP` is `COMP-3`, `COMP-1` `BINARY-SHORT`, `COMP-2` `BINARY-LONG`, `COMP-5` and `COMP-8` `PACKED-DECIMAL`, `COMP-9` `FLOAT`, `COMP-10` `FLOAT-LONG` and `COMP-15` `FLOAT-EXTENDED` |
 
-Programs run with `GC,GC+MVS`, and since 2026-12-24 with `GC,GC+ACU` and `GC,GC+RM` as well: their only rule which could not be measured, `run.accept`, as `ACCEPT` is on the screen there, is asked for only by `ACCEPT` from the console and `SYSIN`, which is refused with its name. The others still lack a rule which every program needs.
+Programs run with `GC,GC+MVS`, and since 2026-12-24 with `GC,GC+ACU` and `GC,GC+RM` as well, with what was not measured refused where a program uses it:
+
+- `run.accept`, as `ACCEPT` is on the screen with both: `ACCEPT` from the console and `SYSIN` is refused with its name.
+- With `GC,GC+ACU` also `DISPLAY` without `UPON` and `DISPLAY UPON CONSOLE`, which are on the screen too (`console-is-crt: yes` in `acu-strict.conf`; the probes ran with `-fno-console-is-crt`). `DISPLAY UPON SYSOUT` runs. `-std=rm` has `console-is-crt: no`.
+
+The others still lack a rule which every program needs.
 
 To measure the layouts, the tool takes `--std`, which it passes to cobc in a configuration of its own: it
 includes the one of that `-std`, and writes to the console, as `acu` and `realia` otherwise

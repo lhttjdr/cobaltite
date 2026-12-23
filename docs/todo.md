@@ -315,8 +315,10 @@ Still open:
   these in `cobaltite-ir` only where a program needs them would let the others execute more:
   - `GC+COBOL85`: `return-code`, `comp-5`, `floating-point`, `byte-order`, `sort.missing-files` and
     `sort.return-after-end`, whose programs use what `-std=cobol85` does not have.
-  - `GC+ACU`: with `-std=acu` plain `DISPLAY` is on the screen (`console-is-crt`), which is not a
-    rule here: its programs were measured with `-fno-console-is-crt`, and execute as with it.
+  - `GC+ACU` and `GC+RM`: `ACCEPT` from the console and, with `GC+ACU` (`console-is-crt: yes`),
+    `DISPLAY` without `UPON` or `UPON CONSOLE` are on the screen, which was not measured, so they are refused.
+  - `-std=realia` has `console-is-crt: yes` as well, but goes with `GC+MVS`, whose `DISPLAY` is on the
+    console: realia needs rules of its own which say so.
   - `GC+GCOS`: `floating-point`, `byte-order` and `files.length-of-record`, as `COMP-1`, `COMP-2`
     and `COMP-5` stand for other usages there.
 - Screens with these values of `-std` are not as with `-std=default` (`tools/screens/gnucobol-*.out`),

@@ -1154,8 +1154,9 @@ impl Lowerer<'_> {
         if operand.is_dbcs() && operand.dbcs_space().is_none() {
             return error(node, format!("not supported: DISPLAY of {}, as the code page of DBCS characters is not known", place.name));
         }
-        // Without the rule only the digits of a number without a sign are known, which all of its values
-        // show as the characters which they are.
+        // Without the rule only a zoned number without a sign and without P is shown. Its bytes are its digits,
+        // which DISPLAY of RM/COBOL shows as they are (LRM pp. 301, 306), and so does the value which the run
+        // has without the rule, `micro-focus` (`SELDOM_NEEDED`); `readable` would put in a decimal point.
         if let Kind::Number(n) = &*place.kind {
             if !self.knows("run.display-numbers") && !(matches!(n.repr, Repr::Zoned(_)) && !n.signed && n.scale >= 0) {
                 let why = format!("{} is a number which has a sign, is not of USAGE DISPLAY or has P in its picture", place.name);
@@ -1253,6 +1254,10 @@ impl Lowerer<'_> {
                 "notOnException" => {}
                 _ => return unsupported(s),
             }
+        }
+        // cobc -std=acu shows these on the screen (console-is-crt, rules GC+ACU), which was not measured.
+        if self.rules.screens == crate::Screens::ConsoleIsCrt && (to_console || s.child_named("uponClause").is_none()) {
+            return error(s, "not supported: DISPLAY without UPON or UPON CONSOLE, which is on the screen with console-is-crt (rules GC+ACU), and that was not measured".to_string());
         }
         // Elsewhere national characters are written as they are stored.
         if to_console {

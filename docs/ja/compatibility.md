@@ -778,6 +778,7 @@ Micro Focus の根拠：
   - 除算、べき乗、30 桁を超える結果を含む算術（`run.arithmetic`：36 桁は保証される（User's Guide p. 448）が、商をどう保つかは書かれていない）
   - `COMP-5` 項目、`CALL` と `CANCEL`、コンソールと `SYSIN` からの `ACCEPT`、`USAGE DISPLAY` の符号なしの数以外の数の `DISPLAY`、ファイル、`USE FOR DEBUGGING`
   - `EXTERNAL` レコード。RM/COBOL はこれを埋め文字で埋めます（User's Guide pp. 205, 367）。
+  - 指標データ項目を含む集団項目と、それを再定義する項目（使うところで）：変換なしで転記されます（Language Reference Manual p. 145）が、指標データ項目のバイトは書かれていません。
 - `--dialect HITACHI` と `--dialect FUJITSU` には、それぞれマニュアルによる実行の規則 `run.communication` が 1 つあります（[HITACHI-run.toml](../../crates/cobaltite-rules/rules/HITACHI-run.toml)、[FUJITSU-run.toml](../../crates/cobaltite-rules/rules/FUJITSU-run.toml)）。どちらにも標準の通信モジュールはありません。Hitachi の `CD`、`SEND`、`RECEIVE` は OpenTP1 のもので、まだ実行されません。ほかの規則はまだ分からないため、そのプログラムはこれらの規則の名前とともに拒否されます。
 
 IBM と GnuCOBOL が異なる点は [run.rs](../../crates/cobaltite-rules/src/run.rs) に一覧があります。無効な数値と範囲外の添字は、どちらでもエラーでプログラムを終了させます。`USING` または `GIVING` のファイルが読み書きできない場合も同様です。開けない場合に限り、GnuCOBOL はそのファイルを除外し、`SORT-RETURN` に 16 を入れます。

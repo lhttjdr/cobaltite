@@ -827,7 +827,7 @@ impl<'a> Lowerer<'a> {
 
     /// Reads the entries, and gives what their work areas have at first.
     pub fn describe_screens(&mut self) -> Vec<(usize, Vec<u8>)> {
-        let Some(section) = below(&self.program.node, "screenSection").filter(|_| self.rules.screens != Screens::None) else { return Vec::new() };
+        let Some(section) = below(&self.program.node, "screenSection").filter(|_| !matches!(self.rules.screens, Screens::None | Screens::ConsoleIsCrt)) else { return Vec::new() };
         let mut values = Vec::new();
         // The groups around an entry, with their clauses.
         let mut groups: Vec<(u32, Rc<Vec<Rc<Tree>>>)> = Vec::new();

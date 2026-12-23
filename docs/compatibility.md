@@ -1116,6 +1116,8 @@ other dialects.
   - `COMP-5` items, `CALL` and `CANCEL`, `ACCEPT` from the console and `SYSIN`, `DISPLAY` of numbers other than
     unsigned ones of `USAGE DISPLAY`, files, `USE FOR DEBUGGING`;
   - `EXTERNAL` records, which RM/COBOL fills with its fill character (User's Guide pp. 205, 367).
+  - groups which hold an index data item, and items which redefine one, where they are used: they are moved
+    without conversion (Language Reference Manual p. 145), but the bytes of an index data item are not told.
 - `--dialect HITACHI` and `--dialect FUJITSU` have one rule for executing programs each, `run.communication`, from
   their manuals ([HITACHI-run.toml](../crates/cobaltite-rules/rules/HITACHI-run.toml),
   [FUJITSU-run.toml](../crates/cobaltite-rules/rules/FUJITSU-run.toml)): neither has the communication module of the
