@@ -43,10 +43,10 @@ pub struct Retained {
     /// The codes of the characters of the source and its copybooks which their encoding has more than
     /// one code for ([`ParseOutcome::source_bytes`]), for the model and the graph.
     pub source_bytes: Arc<cobaltite_core::sources::SourceBytes>,
-    /// The encoding of the file, for its text where it was not read (from an editor): UTF-8 where it begins with
-    /// the byte order mark of UTF-8 (GUID-8D8BB85B), else that of the sources; `None` for UTF-8. See
-    /// `cobaltite_semantics::Options::encoding`.
-    pub encoding: Option<String>,
+    /// The encoding of the file, for its text where it was not read (from an editor), as [`program_encoding`] gives
+    /// it: that of an `[[override]]` of the project for the file, else that of the sources, UTF-8 where it begins with
+    /// the byte order mark of UTF-8 (GUID-8D8BB85B). Always given: see `cobaltite_semantics::Options::encoding`.
+    pub encoding: String,
     pub file: MainFile,
     node_ids: FastMap<*const Tree, u32>,
     spans: Vec<Span>,
@@ -481,10 +481,25 @@ fn message(severity: Severity, token: Option<&TokenRef>, text: &str, b: &Builder
     }
 }
 
+/// The encoding of the program file `path` which is read with `settings`, for its text where it was not read from
+/// the file (as from an editor, [`Retained::encoding`]) and for `cobaltite check` and `lint` with a project: that of
+/// the last `[[override]]` of the project which gives the path one (`file_encodings`, as the parser has it for the
+/// file, cobaltite_project::file_encodings), else `encoding` of the settings, an empty one by its name UTF-8; UTF-8
+/// where the file begins with the byte order mark of UTF-8 (GUID-8D8BB85B, cobaltite_core::util::program_encoding).
+/// An encoding which is not known is refused.
+pub fn program_encoding(path: &Path, settings: &ParserSettings) -> Result<String, cobaltite_api::ApiError> {
+    let own = cobaltite_project::file_encodings(settings).map_err(cobaltite_api::ApiError::new)?.and_then(|own| own(path));
+    let given = own.unwrap_or_else(|| settings.encoding.clone());
+    let given = Some(given.trim()).filter(|e| !e.is_empty()).unwrap_or("UTF-8");
+    cobaltite_core::util::check_encoding(given).map_err(cobaltite_api::ApiError::new)?;
+    Ok(cobaltite_core::util::program_encoding(path, given))
+}
+
 /// Converts a parse outcome. `resource` is the file's path, as given to the
-/// parser. Without `is_shown`, the tree and the categories and tags of the
-/// tokens are left out.
-pub fn convert(outcome: ParseOutcome, resource: &str, mode: Mode, settings: &ParserSettings, directives: Arc<cobaltite_grammars::dialects::Directives>, oracle: cobaltite_rules::oracle::OracleOptions, is_shown: bool) -> Converted {
+/// parser, and `encoding` that of its text ([`program_encoding`]). Without
+/// `is_shown`, the tree and the categories and tags of the tokens are left out.
+#[allow(clippy::too_many_arguments)]
+pub fn convert(outcome: ParseOutcome, resource: &str, mode: Mode, settings: &ParserSettings, encoding: String, directives: Arc<cobaltite_grammars::dialects::Directives>, oracle: cobaltite_rules::oracle::OracleOptions, is_shown: bool) -> Converted {
     let upper = |(id, program): (&String, &String)| (id.trim().to_uppercase(), program.trim().to_uppercase());
     let transactions = Arc::new(settings.transactions.iter().map(upper).collect());
     let mut b = Builder {
@@ -535,7 +550,6 @@ pub fn convert(outcome: ParseOutcome, resource: &str, mode: Mode, settings: &Par
     };
 
     let Builder { file, tokens, node_ids, spans, .. } = b;
-    let encoding = Some(cobaltite_core::util::program_encoding(std::path::Path::new(resource), &settings.encoding)).map(|e| e.trim().to_string()).filter(|e| !e.is_empty());
     Converted {
         tokens,
         expansions,

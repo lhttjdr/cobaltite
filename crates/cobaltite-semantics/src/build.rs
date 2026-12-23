@@ -447,20 +447,20 @@ impl Program {
         let Some(sign) = first_below(node, "sign").and_then(|c| first_below(&c, "literal")) else { return };
         let symbol = first_below(node, "symbol").and_then(|c| first_below(&c, "literal"));
         let family = self.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next().unwrap_or_default().to_string();
-        let value = match currency_literal(&text_of(&sign)) {
+        let value = match currency_literal(&text_of(&sign), &encodings.of(&sign)) {
             Ok(v) => v,
             Err(why) => return self.issue(Certainty::Sure, ids::DATA_CURRENCY_SIGN, &sign, format!("{} cannot be the currency sign, {why}", text_of(&sign))),
         };
         let checked = match &symbol {
             None => currency_symbol(&value, &family, false),
-            Some(_) => currency_string(&value, &family, encodings.of(&sign).as_deref()),
+            Some(_) => currency_string(&value, &family, &encodings.of(&sign)),
         };
         if let Err(why) = checked {
             return self.issue(Certainty::Sure, ids::DATA_CURRENCY_SIGN, &sign, format!("{} cannot be the currency sign, {why}", text_of(&sign)));
         }
         let c = match &symbol {
             None => value.chars().next().expect("one character"),
-            Some(l) => match currency_literal(&text_of(l)).and_then(|s| currency_symbol(&s, &family, true).map(|_| s)) {
+            Some(l) => match currency_literal(&text_of(l), &encodings.of(l)).and_then(|s| currency_symbol(&s, &family, true).map(|_| s)) {
                 Ok(s) => s.chars().next().expect("one character"),
                 Err(why) => return self.issue(Certainty::Sure, ids::DATA_CURRENCY_SYMBOL, l, format!("{} cannot be a currency symbol, {why}", text_of(l))),
             },
@@ -1957,8 +1957,8 @@ fn oracle_condition(directive: &Rc<Tree>, id: ProgramId, model: &mut Model, unde
 
 /// The characters of an alphanumeric literal of the CURRENCY SIGN clause: what is between the
 /// quotes, with double ones for single ones, or for a hexadecimal literal its bytes in the encoding
-/// of the source.
-fn currency_literal(text: &str) -> Result<String, String> {
+/// of the source (of its file, [`FileEncodings::of`]), which must be given and known.
+fn currency_literal(text: &str, encoding: &FileEncoding) -> Result<String, String> {
     let upper = text.to_ascii_uppercase();
     // [MF] A DBCS literal cannot be the currency sign (HRLHLHDBCS0P), nor a national one.
     if ["G\"", "G'", "N\"", "N'"].iter().any(|p| upper.starts_with(p)) {
@@ -1978,7 +1978,15 @@ fn currency_literal(text: &str) -> Result<String, String> {
             return Err("as it is not a right hexadecimal literal".into());
         }
         let bytes: Vec<u8> = (0..digits.len() / 2).map(|i| u8::from_str_radix(&digits[2 * i..2 * i + 2], 16).expect("hexadecimal digits")).collect();
-        let text = cobaltite_core::util::decode_bytes(&bytes);
+        let encoding = match encoding {
+            FileEncoding::NotGiven => return Err(format!("as it is not known which characters its bytes are, as {ENCODING_NOT_GIVEN}")),
+            FileEncoding::Known(e) => e.as_deref(),
+        };
+        if let Some(Err(_)) = encoding.map(cobaltite_core::util::check_encoding) {
+            let named = encoding.unwrap_or_default().trim();
+            return Err(format!("as {named}, the encoding of the source, is no encoding which is known, so that it is not known which characters its bytes are"));
+        }
+        let text = cobaltite_core::util::decode_bytes_with(&bytes, encoding);
         if text.contains('\u{FFFD}') {
             return Err("as its bytes are not characters in the encoding of the source".into());
         }
@@ -2017,26 +2025,42 @@ fn currency_symbol(value: &str, family: &str, by_picture_symbol: bool) -> Result
 pub(crate) struct FileEncodings<'a> {
     /// The encoding of each file which was read, as the reader recorded it ([`cobaltite_core::sources::CharCodes`]).
     read: &'a cobaltite_core::sources::SourceBytes,
-    /// That of text which was not read from a file ([`crate::Options::encoding`]).
+    /// That of text which was not read from a file ([`crate::Options::encoding`]); `None` where it was not given.
     text: Option<&'a str>,
+}
+
+/// The encoding of the file of a node, as [`FileEncodings::of`] gives it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum FileEncoding {
+    /// The encoding is known: its label, `None` for UTF-8.
+    Known(Option<String>),
+    /// The text was not read from a file and [`crate::Options::encoding`] gives no encoding, so that its bytes are
+    /// not known: what needs them is refused, the text is not taken to be UTF-8.
+    NotGiven,
 }
 
 impl FileEncodings<'_> {
     /// The encoding of the file of a node, in which it was read: UTF-8 for a file which began with the byte order
     /// mark of UTF-8, which overrides SOURCE-ENCODING (GUID-8D8BB85B); that of an `[[override]]` of the project for a
     /// copybook; else that of the sources, as the reader recorded it. For text which was not read, that of
-    /// [`crate::Options::encoding`]. `None` is UTF-8.
-    fn of(&self, node: &Rc<Tree>) -> Option<String> {
+    /// [`crate::Options::encoding`], or [`FileEncoding::NotGiven`] where it gives none.
+    fn of(&self, node: &Rc<Tree>) -> FileEncoding {
         let token = node.start_token();
         match token.as_ref().and_then(|t| self.read.of(t.start().resource_name())) {
-            Some(codes) => codes.encoding().map(str::to_string),
-            None => self.text.map(str::to_string),
+            Some(codes) => FileEncoding::Known(codes.encoding().map(str::to_string)),
+            None => match self.text {
+                Some(label) => FileEncoding::Known(Some(label.trim().to_string()).filter(|e| !e.is_empty())),
+                None => FileEncoding::NotGiven,
+            },
         }
     }
 }
 
+/// Why the bytes of a text are not known where its encoding is not given ([`FileEncoding::NotGiven`]).
+const ENCODING_NOT_GIVEN: &str = "the encoding of the text, which was not read from a file, is not given";
+
 /// Why `value` cannot be a currency string with PICTURE SYMBOL (literal-6).
-fn currency_string(value: &str, family: &str, encoding: Option<&str>) -> Result<(), String> {
+fn currency_string(value: &str, family: &str, encoding: &FileEncoding) -> Result<(), String> {
     let (excluded, page) = match family {
         "IBM" => ("+-.,", "the CURRENCY SIGN clause, p. 129-130 of the Language Reference of Enterprise COBOL 6.4"),
         "MF" => ("+-,.*", "HRLHLHPDF205"),
@@ -2058,11 +2082,23 @@ fn currency_string(value: &str, family: &str, encoding: Option<&str>) -> Result<
     }
     // The bytes in the encoding of the source, as many however the source had the character: the NEC and IBM
     // duplicates of Shift_JIS, such as ≒ (X'81E0' and X'8790'), have two either way, not the three of UTF-8.
+    let encoding = match encoding {
+        FileEncoding::Known(e) => e.as_deref(),
+        // A character of ASCII has one byte in each encoding which is read (encoded_length); one which is not has
+        // as many as its encoding gives it, which is not known.
+        FileEncoding::NotGiven => match value.chars().find(|c| !c.is_ascii()) {
+            Some(c) => return Err(by(format!("as it is not known how many bytes {c:?} has, as {ENCODING_NOT_GIVEN}, and it can only have 32 bytes"))),
+            None if value.len() > 32 => return Err(by("as it can only have 32 bytes".into())),
+            None => return Ok(()),
+        },
+    };
     let mut bytes = 0;
     for c in value.chars() {
         let Some(n) = cobaltite_core::util::encoded_length(c, encoding) else {
-            let named = encoding.as_deref().map(str::trim).filter(|e| !e.is_empty()).unwrap_or("UTF-8");
-            let why = if c == '\u{FFFD}' {
+            let named = encoding.map(str::trim).filter(|e| !e.is_empty()).unwrap_or("UTF-8");
+            let why = if cobaltite_core::util::check_encoding(named).is_err() {
+                format!("as {named}, the encoding of the source, is no encoding which is known, so that it is not known how many bytes {c:?} has")
+            } else if c == '\u{FFFD}' {
                 format!("as it has bytes which are no character of {named}, the encoding of the source, so that it is not known how many bytes it has")
             } else {
                 format!("as it is not known how many bytes {c:?} has in {named}, the encoding of the source")

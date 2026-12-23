@@ -212,7 +212,7 @@ fn cycle(session: &mut Session, set: &GrammarSet, root: &Path, open: &mut Open, 
         directives: retained.directives.clone(),
         byte_order_mark: None,
         source_bytes: Default::default(),
-        encoding: retained.encoding.clone(),
+        encoding: Some(retained.encoding.clone()),
     };
     let model = retained.tree.as_ref().map(|t| cobaltite_semantics::analyze(t, options)).unwrap_or_default();
     let model_ms = ms(start);
