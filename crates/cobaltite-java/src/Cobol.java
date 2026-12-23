@@ -11480,7 +11480,7 @@ final class Cobol {
                 for (long[] h : handlers) {
                     if (h[0] == o) {
                         throw fail("not supported: an exception of " + objectForPeople(object) + " with an exception handler registered for the class object of "
-                                + classes.get(k).name + ", which it inherits from, as the manual tells only of the class of the object");
+                                + classes.get(k).shown() + ", which it inherits from, as the manual tells only of the class of the object");
                     }
                 }
             }
@@ -12060,7 +12060,7 @@ final class Cobol {
         static Object sendToClass(Kind kind, String method, int gives, String given, Area givenArea, Arg... arguments) {
             if (kind.extended() != null) {
                 throw fail("\"" + trimmed(method) + "\" is sent to the class extension " + kind.shown()
-                        + ", which gets no messages: its methods are those of " + kind.extended().name + " (17.3)");
+                        + ", which gets no messages: its methods are those of " + kind.extended().shown() + " (17.3)");
             }
             long target = classObject(kind);
             return find(target, kind.shown(), all.get((int) target - 1), hierarchy(kind), trimmed(method), gives, given, givenArea, arguments, false, List.of());
