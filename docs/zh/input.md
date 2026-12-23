@@ -237,7 +237,7 @@ keys = ["4711{Tab}Smith{Enter}", "{F3}"]
 - 这适用于 `ACCEPT` 的值（HRLHLHPDF801）、`parm`（其长度按这些字节计算，读取描述时也一样：11000 个汉字在 Shift_JIS 中放得下，虽然在 UTF-8 中是 33000 字节）、`parameters` 的值、`calls` 设置和返回的内容（CALL，HRLHLHPDF902，以及 EXEC CICS 的 `LINK`）和 `environment`（ENVIRONMENT-VALUE，HRLHLHPDF80D）。`cics` 的文本见 [cics.md](cics.md#values-and-characters)。
 - 编码中没有代码（한）或有多个代码（∪ 在 Shift_JIS 中是 X'81BE' 和 X'879B'）的字符，在程序得到它之前被拒绝并指出该字符：`not supported: "∪" for the value 1 for ACCEPT has '∪', for which Shift_JIS, the encoding in which the source of the program is read, has no code, or more than one`。`parm` 和 `parameters` 在程序开始前被拒绝。
 - `{ hex = "..." }` 保持原样。ASCII 在任何源码编码中字节都相同。
-- 编译后的程序也一样。Java 尚未支持：它以 UTF-8 放入 `parm` 和 `parameters` 的值，并拒绝 `accept` 和 `calls`。
+- 编译后的程序也一样。Java 对 `parm` 和 `parameters` 的值也一样（`CobolSql.textBytes`，相同的拒绝和消息，见 [java.md](java.md)）；它拒绝 `accept` 和 `calls`。
 - `arguments`（ACCEPT FROM ARGUMENT-VALUE 和 COMMAND-LINE）也一样放入；不能放入的在程序开始前被拒绝。`cobaltite run` 自身命令行的参数保持系统给出的样子。
 - `communication` 的消息（`text` 和 `segments`）在建立消息控制系统时也一样放入：`日本語ソ表` 在 Shift_JIS 中是 10 字节。
 - 尚未支持：`ims` 的文本（DL/I 的段）和在屏幕上为 `ACCEPT` 输入的按键（`keys`）以 UTF-8 放入。

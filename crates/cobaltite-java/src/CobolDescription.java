@@ -914,7 +914,9 @@ final class CobolDescription {
             }
             case "parm" -> {
                 String parm = text(key, item);
-                if (parm.getBytes(StandardCharsets.UTF_8).length > Short.MAX_VALUE) {
+                // Its length has to fit into a halfword, in the bytes of the encoding of the source, which is not known here (see
+                // `CobolSql.parameters`): a character has one byte at least in every encoding of a source, as `Description::parse`.
+                if (parm.codePointCount(0, parm.length()) > Short.MAX_VALUE) {
                     throw problem("parm is too long", item);
                 }
                 self.parm = parm;

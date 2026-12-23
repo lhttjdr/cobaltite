@@ -237,7 +237,7 @@ Micro Focus の `CHARSET"EBCDIC"` では、テキストと数値はすべての�
 - これは `ACCEPT` の値（HRLHLHPDF801）、`parm`（長さはこのバイトで数えます。記述を読むときも同じで、漢字 11000 字は UTF-8 では 33000 バイトですが Shift_JIS では入ります）、`parameters` の値、`calls` が設定し返すもの（CALL、HRLHLHPDF902、EXEC CICS の `LINK`）、`environment`（ENVIRONMENT-VALUE、HRLHLHPDF80D）に当てはまります。`cics` のテキストは [cics.md](cics.md#values-and-characters) にあります。
 - エンコーディングにコードがない文字（한）や、コードが複数ある文字（∪ は Shift_JIS の X'81BE' と X'879B'）は、プログラムがそれを受け取る前に、その文字を示して拒否します：`not supported: "∪" for the value 1 for ACCEPT has '∪', for which Shift_JIS, the encoding in which the source of the program is read, has no code, or more than one`。`parm` と `parameters` はプログラムの開始前に拒否します。
 - `{ hex = "..." }` はそのままです。ASCII はどのソースのエンコーディングでも同じバイトです。
-- コンパイルしたプログラムも同じです。Java はまだです：`parm` と `parameters` の値を UTF-8 で入れ、`accept` と `calls` は拒否します。
+- コンパイルしたプログラムも同じです。Java も `parm` と `parameters` の値では同じです（`CobolSql.textBytes`、同じ拒否と同じメッセージ。[java.md](java.md) を参照）。`accept` と `calls` は拒否します。
 - `arguments`（ACCEPT FROM ARGUMENT-VALUE と COMMAND-LINE）も同じく入ります。入れられないものはプログラムの開始前に拒否します。`cobaltite run` 自身のコマンド行の引数は、システムが与えるままです。
 - `communication` のメッセージ（`text` と `segments`）も、メッセージ制御システムを作るときに同じく入ります：`日本語ソ表` は Shift_JIS で 10 バイトです。
 - まだのもの：`ims` のテキスト（DL/I のセグメント）と、画面の `ACCEPT` に入力するキー（`keys`）は UTF-8 で入ります。

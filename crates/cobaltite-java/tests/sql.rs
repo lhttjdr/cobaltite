@@ -230,3 +230,90 @@ fn a_stray_line_fails_one_request() {
 }
 
 include!("../../cobaltite-interp/tests/sql/cases.rs");
+
+// -- texts of the description in the encoding of the source (T0299) ----------------------------------
+
+/// A first program with the parameters `linkage` (`USING` names them), which the description fills.
+fn given_program(linkage: &str, using: &str, procedure: &str) -> cobaltite_semantics::Model {
+    let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nLINKAGE SECTION.\n{linkage}\nPROCEDURE DIVISION USING {using}.\n{procedure}\n");
+    model_with(&source, None)
+}
+
+/// T0299, as the interpreter since T0295 (GUID-12D27CD2: a literal is not converted while RUNTIME-ENCODING is the
+/// encoding of the source, and so are the texts which the program gets): `parm` and the values of `parameters` go into
+/// the program as the bytes of their characters in the encoding of the source, in Java as in the interpreter. ソ
+/// (X'835C') and 表 (X'955C') have X'5C' as their second byte; ¥ is X'5C' and − (U+2212) is X'817C', as the encoder of
+/// the WHATWG encoding standard writes them; a national item gets UTF-16. The length of `parm` counts the bytes of
+/// Shift_JIS: 11000 kanji fit (22000 bytes, 33000 in UTF-8), 16384 do not.
+#[test]
+fn description_texts_parm_and_parameters_in_shift_jis_guid_12d27cd2() {
+    shift_jis(|| {
+        let parm = given_program("01 P. 05 L PIC S9(4) COMP. 05 T PIC X(10).", "P", "IF L = 8 AND T(1:8) = X'835C955C93FA967B' DISPLAY 'PARM' END-IF.");
+        let (out, result, _) = ran(&[parm], false, Some(&description("parm = 'ソ表日本'\n")));
+        assert_eq!((out.as_str(), result), ("PARM\n", Ok(0)));
+
+        let long = given_program("01 P. 05 L PIC S9(4) COMP. 05 T PIC X(22000).", "P", "IF L = 22000 AND T(21999:2) = X'93FA' DISPLAY 'PARM 22000' END-IF.");
+        let (out, result, _) = ran(&[long], false, Some(&description(&format!("parm = '{}'\n", "日".repeat(11000)))));
+        assert_eq!((out.as_str(), result), ("PARM 22000\n", Ok(0)));
+        let long = given_program("01 P. 05 L PIC S9(4) COMP. 05 T PIC X(22000).", "P", "DISPLAY 'STARTED'.");
+        let (out, result, _) = ran(&[long], false, Some(&description(&format!("parm = '{}'\n", "日".repeat(16384)))));
+        let error = result.unwrap_err();
+        assert!(out.is_empty() && error.contains("parm is too long: it has 32768 bytes in Shift_JIS, and its length has to fit into a halfword"), "{error}");
+
+        let parameters = given_program(
+            "01 P. 05 T PIC X(6). 05 U PIC X(4).\n01 Q PIC X(4).\n01 W. 05 N PIC N(3) USAGE NATIONAL.\n01 WX REDEFINES W PIC X(6).",
+            "P Q W",
+            "IF T = X'955C835C2020' AND U = SPACES DISPLAY 'T' END-IF.\nIF Q = X'5C817C20' DISPLAY 'Q' END-IF.\nIF WX = X'65E5672C0020' DISPLAY 'N' END-IF.",
+        );
+        let toml = "[[parameters]]\nname = 'P'\nrest = 'spaces'\n[parameters.values]\nT = '表ソ'\n[[parameters]]\nname = 'Q'\nvalue = '¥−'\n\
+                    [[parameters]]\nname = 'W'\nrest = 'unknown'\n[parameters.values]\nN = '日本'\n";
+        let (out, result, _) = ran(&[parameters], false, Some(&description(toml)));
+        assert_eq!((out.as_str(), result), ("T\nQ\nN\n", Ok(0)));
+    });
+}
+
+/// T0299: the same in EUC-JP, where 日本 is X'C6FCCBDC' and ｶ X'8EB6'.
+#[test]
+fn description_texts_parm_and_parameters_in_euc_jp_guid_12d27cd2() {
+    encoded("EUC-JP", || {
+        let parm = given_program("01 P. 05 L PIC S9(4) COMP. 05 T PIC X(10).", "P", "IF L = 6 AND T(1:6) = X'C6FCCBDC8EB6' DISPLAY 'PARM' END-IF.");
+        let (out, result, _) = ran(&[parm], false, Some(&description("parm = '日本ｶ'\n")));
+        assert_eq!((out.as_str(), result), ("PARM\n", Ok(0)));
+        let parameters = given_program("01 P. 05 T PIC X(6).", "P", "IF T = X'C6FCCBDC2020' DISPLAY 'T' END-IF.");
+        let (out, result, _) = ran(&[parameters], false, Some(&description("[[parameters]]\nname = 'P'\n[parameters.values]\nT = '日本'\n")));
+        assert_eq!((out.as_str(), result), ("T\n", Ok(0)));
+    });
+}
+
+/// T0299: a character which the encoding of the source has no code for (한), or more than one (∪ is X'81BE' and
+/// X'879B' of Shift_JIS), is refused before the program starts, with the words of the
+/// interpreter (GUID-12D27CD2). Of a text with both, the one of more than one code is named, as `encode_with` does.
+/// A text too long for its item in Shift_JIS is refused with the bytes it has there; one too long for a national item
+/// with its characters.
+#[test]
+fn description_texts_without_one_code_are_refused_in_java_guid_12d27cd2() {
+    let refused = |encoding: &str, toml: &str, linkage: &str, using: &str| {
+        encoded(encoding, || {
+            let main = given_program(linkage, using, "DISPLAY 'STARTED'.");
+            let (out, result, _) = ran(&[main], false, Some(&description(toml)));
+            assert_eq!(out, "", "{encoding} {toml}");
+            result.unwrap_err()
+        })
+    };
+    let parm = "01 P. 05 L PIC S9(4) COMP. 05 T PIC X(10).";
+    let parameters = "01 P. 05 T PIC X(6).";
+    let p = |text: &str| format!("[[parameters]]\nname = 'P'\n[parameters.values]\nT = '{text}'\n");
+    let words = |text: &str, c: char, what: &str, encoding: &str| {
+        format!("in the description of the input, not supported: {text:?} for {what} has {c:?}, for which {encoding}, the encoding in which the source of the program is read, has no code, or more than one")
+    };
+    for (encoding, text, c) in [("Shift_JIS", "한", '한'), ("EUC-JP", "한", '한'), ("Shift_JIS", "∪", '∪'), ("Shift_JIS", "a한∪", '∪')] {
+        let error = refused(encoding, &format!("parm = '{text}'\n"), parm, "P");
+        assert!(error.contains(&words(text, c, "`parm`", encoding)), "{error}");
+        let error = refused(encoding, &p(text), parameters, "P");
+        assert!(error.contains(&words(text, c, "T", encoding)), "{error}");
+    }
+    let error = refused("Shift_JIS", &p("日本語ソ"), parameters, "P");
+    assert!(error.contains("in the description of the input, \"日本語ソ\" is too long for T, which has 6 bytes, and it has 8 in Shift_JIS"), "{error}");
+    let error = refused("Shift_JIS", "[[parameters]]\nname = 'W'\nvalue = '日本語'\n", "01 W PIC N(2) USAGE NATIONAL.", "W");
+    assert!(error.contains("in the description of the input, Text(\"日本語\") is too long for W, which has 2 characters"), "{error}");
+}

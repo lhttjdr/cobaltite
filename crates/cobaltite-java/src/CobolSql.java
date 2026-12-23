@@ -1766,7 +1766,7 @@ final class CobolSql {
         }
     }
 
-    /** An item of a parameter: its name, its groups, its place in the parameter, and its kind: 0 text, 1 number, 2 bytes. */
+    /** An item of a parameter: its name, its groups, its place in the parameter, and its kind: 0 text, 1 number, 2 bytes, 3 national. */
     static final class Item {
         final String name;
         final String[] groups;
@@ -1786,9 +1786,11 @@ final class CobolSql {
      * (`given.rs`): `parm`, or `parameters` with `value`, `values` and `rest`. A parameter which
      * the description does not have is not known when the statements of SQL are recorded, and one
      * whose `rest` is `unknown` has the bytes which `values` does not tell not known, as the
-     * characters of `Cobol.unknownChar`.
+     * characters of `Cobol.unknownChar`. The texts go in as the bytes of their characters in the
+     * encoding of the source, `encoding`: the decoder of `Cobol.nameOf` ("" for one it has not)
+     * and the name under which it was given, see {@link #textBytes}.
      */
-    static void parameters(String program, Parameter... parameters) {
+    static void parameters(String program, String[] encoding, Parameter... parameters) {
         if (!CobolDescription.given()) {
             return;
         }
@@ -1797,9 +1799,10 @@ final class CobolSql {
             if (parameters.length != 1) {
                 throw wrong("there is a `parm` in the description of the input, but " + program + " has " + parameters.length + " parameters, not one");
             }
-            byte[] text = description.parm.getBytes(StandardCharsets.UTF_8);
+            byte[] text = textBytes("`parm`", description.parm, encoding);
+            // Its length has to fit into a halfword, in the bytes of the encoding (`given::given`).
             if (text.length > Short.MAX_VALUE) {
-                throw wrong("parm is too long");
+                throw wrong("parm is too long: it has " + text.length + " bytes in " + encoding[1] + ", and its length has to fit into a halfword");
             }
             char[] all = new char[2 + text.length];
             all[0] = (char) ((text.length >> 8) & 0xFF);
@@ -1825,7 +1828,7 @@ final class CobolSql {
         for (int i = 0; i < parameters.length; i++) {
             Parameter p = parameters[i];
             if (i < given.size()) {
-                fillParameter(p, given.get(i), program);
+                fillParameter(p, given.get(i), program, encoding);
             } else if (recording) {
                 String why = "the parameter " + p.name + ", which the description of the input does not have";
                 fillUnknown(p.area, 0, Cobol.sizeOf(p.area), why);
@@ -1847,7 +1850,7 @@ final class CobolSql {
         return out.toString();
     }
 
-    private static void fillParameter(Parameter p, CobolDescription.Parameter given, String program) {
+    private static void fillParameter(Parameter p, CobolDescription.Parameter given, String program, String[] encoding) {
         int size = Cobol.sizeOf(p.area);
         if (given.value != null) {
             Item item = null;
@@ -1859,7 +1862,7 @@ final class CobolSql {
             if (item == null) {
                 item = new Item(p.name, new String[0], 0, size, 0);
             }
-            give(p, item, given.value);
+            give(p, item, given.value, encoding);
             return;
         }
         if (given.rest == CobolDescription.Rest.SPACES) {
@@ -1878,7 +1881,7 @@ final class CobolSql {
         }
         for (CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value> v : given.values) {
             Item it = findItem(p, v.first, program);
-            give(p, it, v.second);
+            give(p, it, v.second, encoding);
             for (int j = Math.max(0, it.offset); j < it.offset + it.size && j < size; j++) {
                 told[j] = true;
             }
@@ -1941,7 +1944,7 @@ final class CobolSql {
         return found;
     }
 
-    private static void give(Parameter p, Item it, CobolDescription.Value value) {
+    private static void give(Parameter p, Item it, CobolDescription.Value value, String[] encoding) {
         if (value.isBytes()) {
             if (value.bytes.length != it.size) {
                 throw wrong("in the description of the input, " + it.name + " has " + it.size + " bytes, not " + value.bytes.length);
@@ -1962,10 +1965,137 @@ final class CobolSql {
         if (it.kind == 1) {
             throw wrong("in the description of the input, " + it.name + " needs a number, not a text");
         }
-        if (value.text.length() > it.size) {
-            throw wrong("in the description of the input, \"" + value.text + "\" is too long for " + it.name + ", which has " + it.size + " bytes");
+        if (it.kind == 3) {
+            // National: UTF-16 with the first byte first, padded with national spaces (`national::national`, `move_to`).
+            byte[] wide = value.text.getBytes(StandardCharsets.UTF_16BE);
+            if (wide.length > it.size) {
+                throw wrong("in the description of the input, Text(" + debug(value.text) + ") is too long for " + it.name + ", which has " + it.size / 2 + " characters");
+            }
+            char[] chars = new char[it.size];
+            for (int i = 0; i < it.size; i++) {
+                chars[i] = i < wide.length ? (char) (wide[i] & 0xFF) : i % 2 == 0 ? '\0' : ' ';
+            }
+            p.area.put(it.offset + 1, it.size, new String(chars));
+            return;
         }
-        p.area.put(it.offset + 1, it.size, value.text);
+        // `given::give_in`: the bytes of the characters in the encoding of the source.
+        byte[] bytes = textBytes(it.name, value.text, encoding);
+        if (bytes.length > it.size) {
+            boolean encoded = !"UTF-8".equals(encoding[0]) && value.text.chars().anyMatch(c -> c >= 0x80);
+            throw wrong("in the description of the input, " + debug(value.text) + " is too long for " + it.name + ", which has " + it.size + " bytes"
+                    + (encoded ? ", and it has " + bytes.length + " in " + encoding[1] : ""));
+        }
+        char[] chars = new char[bytes.length];
+        for (int i = 0; i < bytes.length; i++) {
+            chars[i] = (char) (bytes[i] & 0xFF);
+        }
+        p.area.put(it.offset + 1, it.size, new String(chars));
+    }
+
+    /**
+     * `given::text_bytes`: the bytes of a text of the description which goes into the data of the program, those of
+     * its characters in the encoding of the source, as a literal of the program has them. `encoding` is the decoder of
+     * `Cobol.nameOf` ("" for one which it has not) and the name under which the encoding was given (`given` names it
+     * so). `what` names the text: a character which the encoding has no code for, or more than one (U+7E8A is X'ED40' and
+     * X'FA5C' of Shift_JIS), is refused naming it, as `cobaltite_core::util::encode_with` refuses it: first one of
+     * more than one code (or U+FFFD), then one of none. Shift_JIS and EUC-JP encode as the WHATWG encoding standard
+     * (encoding_rs): U+00A5 as X'5C', U+203E as X'7E' and U+2212 as U+FF0D, which no code decodes to.
+     */
+    static byte[] textBytes(String what, String text, String[] encoding) {
+        String decoder = encoding[0];
+        if (text.chars().allMatch(c -> c < 0x80) || decoder.equals("UTF-8")) {
+            return text.getBytes(StandardCharsets.UTF_8);
+        }
+        int[] chars = text.codePoints().toArray();
+        byte[][] codes = new byte[chars.length][];
+        switch (decoder) {
+            case "ISO-8859-1", "US-ASCII" -> {
+                int top = decoder.equals("US-ASCII") ? 0x7F : 0xFF;
+                for (int i = 0; i < chars.length; i++) {
+                    if (chars[i] > top) {
+                        throw noCode(what, text, chars[i], encoding);
+                    }
+                    codes[i] = new byte[] {(byte) chars[i]};
+                }
+            }
+            case "Shift_JIS", "EUC-JP" -> {
+                Map<Integer, List<byte[]>> all = sourceCodes(decoder);
+                for (int c : chars) {
+                    List<byte[]> some = all.get(c);
+                    if (c == 0xFFFD || some != null && some.size() > 1) {
+                        throw noCode(what, text, c, encoding);
+                    }
+                }
+                for (int i = 0; i < chars.length; i++) {
+                    int c = chars[i] == 0x2212 ? 0xFF0D : chars[i];
+                    List<byte[]> some = all.get(c);
+                    // One of three bytes (JIS X 0212) is none which the encoder writes.
+                    codes[i] = c == 0xA5 ? new byte[] {0x5C} : c == 0x203E ? new byte[] {0x7E} : some != null && some.get(0).length < 3 ? some.get(0) : null;
+                    if (codes[i] == null) {
+                        throw noCode(what, text, chars[i], encoding);
+                    }
+                }
+            }
+            default -> throw wrong("not supported in Java: the text " + debug(text) + " for " + what + " in the description of the input, as the source is read in "
+                    + encoding[1] + ": Java makes the bytes of texts of the description only in UTF-8, Shift_JIS, EUC-JP, ISO-8859-1 and US-ASCII");
+        }
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        for (byte[] code : codes) {
+            out.write(code, 0, code.length);
+        }
+        return out.toByteArray();
+    }
+
+    private static Wrong noCode(String what, String text, int c, String[] encoding) {
+        return wrong("in the description of the input, not supported: " + debug(text) + " for " + what + " has " + debugChar(c) + ", for which " + encoding[1]
+                + ", the encoding in which the source of the program is read, has no code, or more than one");
+    }
+
+    private static final Map<String, Map<Integer, List<byte[]>>> SOURCE_CODES = new HashMap<>();
+
+    /**
+     * Each character of Shift_JIS or EUC-JP with its codes, as `Cobol.nameOf` reads them, which `ambiguous` of
+     * cobaltite-core counts: one byte, two after a byte of X'80' or more, and in EUC-JP three after X'8F' (JIS X 0212,
+     * which encoding_rs decodes and never encodes: a character which has only such a code has none for {@link #textBytes}).
+     */
+    private static synchronized Map<Integer, List<byte[]>> sourceCodes(String decoder) {
+        Map<Integer, List<byte[]>> found = SOURCE_CODES.get(decoder);
+        if (found != null) {
+            return found;
+        }
+        Map<Integer, List<byte[]>> codes = new HashMap<>();
+        java.util.function.Consumer<char[]> count = chars -> {
+            String text;
+            try {
+                text = Cobol.nameOf(new String(chars), decoder, decoder, "");
+            } catch (IllegalStateException e) {
+                return;
+            }
+            if (!text.isEmpty() && text.codePointCount(0, text.length()) == 1) {
+                byte[] code = new byte[chars.length];
+                for (int i = 0; i < chars.length; i++) {
+                    code[i] = (byte) chars[i];
+                }
+                codes.computeIfAbsent(text.codePointAt(0), k -> new ArrayList<>()).add(code);
+            }
+        };
+        for (int a = 0; a < 256; a++) {
+            count.accept(new char[] {(char) a});
+        }
+        for (int a = 0x80; a < 256; a++) {
+            for (int b = 0; b < 256; b++) {
+                count.accept(new char[] {(char) a, (char) b});
+            }
+        }
+        if (decoder.equals("EUC-JP")) {
+            for (int b = 0xA1; b <= 0xFE; b++) {
+                for (int c = 0xA1; c <= 0xFE; c++) {
+                    count.accept(new char[] {(char) 0x8F, (char) b, (char) c});
+                }
+            }
+        }
+        SOURCE_CODES.put(decoder, codes);
+        return codes;
     }
 
     private static void fill(Cobol.Area area, int offset, int size, char c) {
