@@ -419,6 +419,80 @@ fn names_like_the_start_of_a_literal() {
     }
 }
 
+/// Whether the parse says anything about the program: an error, a warning, a statement which no
+/// rule took, or tokens which a rule skipped as water.
+fn complains(source: &str, dialect: &str) -> bool {
+    use cobaltite_core::data::Tag;
+    let r = parse(source, dialect);
+    let tree = r.tree.as_ref();
+    !r.valid
+        || !r.errors.is_empty()
+        || !r.warnings.is_empty()
+        || tree.is_none_or(skipped_statement)
+        || tree.is_some_and(|t| t.tokens().iter().any(|t| t.has_tag(Tag::WATER)))
+}
+
+/// A numeric literal is a character-string, and a character-string is delimited by separators, so
+/// `.5E` is one character-string: not the literal `.5` and the alphabet-name `E` of a condition-name
+/// (`VALUE literal [IN] alphabet-name`), as the parser took it. No dialect has such a word, nor
+/// such a literal: `.` is no character of a COBOL word, and the exponent of a floating-point literal
+/// has digits ([Fujitsu] COBOL文法書 1.2.3.1, p. 12; [MF] Numeric Literals HRLHLHCLANU014F002).
+/// - ISO 1989:1985 4.2.1 Separators and 4.2.2 Character-Strings, p. IV-4;
+/// - ISO/IEC 1989:2002 8.3.1 Character-strings, p. 68, and 8.3.2 Separators, p. 83;
+/// - [MF] Character-strings HRLHLHCLANU905 and Separators HRLHLHCLANU904;
+/// - [IBM] Enterprise COBOL for z/OS 6.4 Language Reference, chapter 3, Character-strings (p. 11),
+///   and chapter 4, Separators (p. 49).
+#[test]
+fn a_numeric_literal_ends_at_a_separator() {
+    let data = "01 A PIC S9V9.\n01 B PIC X(4).\n01 12E PIC 9.";
+    for dialect in DIALECTS.iter().map(|d| d.name) {
+        // What ends a numeric literal: a space, the period at the end of a sentence, a comma or a
+        // semicolon, a parenthesis, a colon.
+        for (data, statements) in [
+            ("01 C PIC 9V9 VALUE .5.", "CONTINUE."),
+            ("01 C PIC 9V9. 88 H VALUE .5 THRU .9.", "CONTINUE."),
+            (data, "MOVE .5 TO A."),
+            (data, "ADD .5, 1, -.5; +1.5 TO A."),
+            (data, "MOVE B (1:2) TO B (3:2)."),
+            (data, "COMPUTE A = (1.5 + -1) * +2."),
+            // 12E is a COBOL word: a user-defined word has a letter.
+            (data, "MOVE 1 TO 12E."),
+        ] {
+            let source = program(data, statements);
+            assert!(!complains(&source, dialect), "{dialect}: {statements} {:?}", parse(&source, dialect).errors);
+        }
+        // A letter, a hyphen or an underscore right after the digits goes on with the literal.
+        for (data, statements) in [
+            ("01 C PIC 9V9. 88 H VALUE .5E.", "CONTINUE."),
+            ("01 C PIC 9V9 VALUE .5E.", "CONTINUE."),
+            ("01 C PIC 9V9 VALUE 1.5E.", "CONTINUE."),
+            (data, "MOVE .5E TO A."),
+            (data, "MOVE 1.5E TO A."),
+            (data, "MOVE -.5X TO A."),
+            (data, "MOVE +1A TO A."),
+            (data, "MOVE 1.5-A TO A."),
+            (data, "MOVE -1_2 TO A."),
+        ] {
+            assert!(complains(&program(data, statements), dialect), "{dialect}: {data} {statements}");
+        }
+    }
+    // [GnuCOBOL] A sign after the decimal point and its digits starts another literal: cobc 3.2 takes
+    // `78 A VALUE 1.5-2+3` (measured 2026-12-23), and strict mode of Micro Focus reports it.
+    let constant = program("78 A VALUE 1.5-2+3.", "CONTINUE.");
+    assert!(!complains(&constant, "GC"));
+    assert!(complains(&constant, "MF"));
+    // A floating-point literal, of the dialects which have one, ends after the digits of its exponent
+    // ([MF] HRLHLHCLANU014F002; [Fujitsu] p. 12; [IBM] chapter 3, Rules for floating-point literal values, p. 45).
+    for dialect in ["MF", "IBM", "FUJITSU"] {
+        for statements in ["COMPUTE A = 1.5E+3.", "COMPUTE A = -.5E-3 + 1.5E3."] {
+            assert!(!complains(&program(data, statements), dialect), "{dialect}: {statements}");
+        }
+        for statements in ["COMPUTE A = 1.5E+3A.", "COMPUTE A = 1.5E3-A."] {
+            assert!(complains(&program(data, statements), dialect), "{dialect}: {statements}");
+        }
+    }
+}
+
 /// `COLUMNS 1` of ISO 2002 in a report: Micro Focus does not reserve COLUMNS (HRLHLHARES01U005)
 /// and has only COLUMN NUMBER (HRLHLHRWRI0S), but a word which an integer follows after a level
 /// number is no name, so the clause is parsed and strict mode reports it. As a name, which it is
