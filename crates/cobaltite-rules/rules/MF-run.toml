@@ -114,6 +114,9 @@ independent-segments = "initial"
 # 2343), so run does what intermediate code does. With NOSPZERO, the default, spaces are not
 # zeros either (HRCDRHCDIR64).
 invalid-zoned = "error-163"
+# Characters which are not digits end the program by invalid-zoned, so the number is moved; with digits
+# the two values of zoned-moves move the same.
+zoned-moves = "by-value"
 # (HRLHLHCLANU020)
 length-digits = 9
 # Unless the environment variable MAINFRAME_FLOATING_POINT, or the tuner mainframe_floating_point, asks for the
@@ -358,6 +361,7 @@ tables = "by-sequence"
 "run.not-on-size-error-alone" = "manual"
 "run.independent-segments" = "manual"
 "run.invalid-zoned" = "manual"
+"run.zoned-moves" = "manual"
 "run.length-digits" = "manual"
 "run.floating-point" = "manual"
 "run.whole-groups" = "manual"

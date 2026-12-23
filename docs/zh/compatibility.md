@@ -1141,7 +1141,42 @@ cobc 3.2 的某些行为被视为错误，不予遵循。它不遵循 `UPON` 和
 - 未找到：microfocus.com/documentation 上 Visual COBOL 的页面返回 403 或 444；Wayback Machine 没有 HRRTRHRTSW0E 和 HHPFCHPERF0E 的副本，amc.rocketsoftware.co.jp 上也没有 HHPFCHPERF0E（404）。
 - 所用的检索词：查找记录见 [evidence.md](evidence.md#invalid-zoned-search-terms)。
 
-类条件 `NUMERIC` 不受此规则影响。Java 以同样的方式读这样的数（`Cobol.fromZoned`），对 Micro Focus 也给出错误 163；编译后的程序也一样，包括代码自己读这个数的地方。从这样的数据项 `MOVE` 到另一个 `USAGE DISPLAY` 的数据项不在此列：cobc 原样复制字符，见 [todo](../todo.md#execute-more-of-cobol)。
+类条件 `NUMERIC` 不受此规则影响。Java 以同样的方式读这样的数（`Cobol.fromZoned`），对 Micro Focus 也给出错误 163；编译后的程序也一样，包括代码自己读这个数的地方。从这样的数据项 `MOVE` 到另一个 `USAGE DISPLAY` 的数值项有自己的规则，见下一节。
+
+### 字符不是数字的 DISPLAY 数的 MOVE
+
+对 GnuCOBOL，从 `USAGE DISPLAY` 的数值项 `MOVE` 到另一个这样的数据项时，按小数点对齐移动字符，字符不是数字时也一样（`run.zoned-moves = "by-characters"`）。Micro Focus、IBM 和标准是 `"by-value"`：移动的是数值，所以这样的字符按 `run.invalid-zoned` 使程序结束。
+
+用 cobc 3.2 于 2026-12-23 实测，`-std` 的每个值结果相同（`acu` 和 `acu-strict` 需要终端，未运行）：
+
+| 源 | 目标 | 结果 |
+| --- | --- | --- |
+| `'12A'`，`PIC 999` | `PIC 9999`、`PIC 99`、`PIC 99V99` | `012A`、`2A`、`2A00` |
+| `' 1 '`，`PIC 999` | `PIC 9999`；`PIC 999` | `0010`；` 1 `，字节原样 |
+| `'-12'`，`PIC 999` | `PIC S9999 SIGN LEADING SEPARATE` | `+0-12` |
+| `'12y'`，`PIC S999`（-129） | `PIC S9999`、`SIGN LEADING`、`TRAILING SEPARATE` | `012y`、`p129`、`0129-` |
+| `'12:'`，`PIC S999` | `PIC 9999` | `0120`，源变为 `120` |
+| `'-1A2'`，`PIC S999 SIGN LEADING SEPARATE` | `PIC S9999` | `01Ar` |
+| `'-12A'`、`'-12 '`、`'-000'`，同上 | `PIC S999` | `12A`、`12p`、`00p` |
+| `'1?2'`，`PIC 999`；`'12:'`，`PIC S999` | `PIC 9(4) BINARY` | 252；130 |
+
+由此得出的规则：
+
+- 描述相同（位数、小数位、符号及其位置）时，字节原样移动。
+- 否则目标的每一位取源中距小数点同一位置的字符，源没有该位时为 `0`。空格或 X'00' 变为 `0`。
+- 源中带符号的那个字符：数字即该数字，`p` 到 `y` 为该数字且为负，其他为 `0`。单独的符号只有 `-` 为负。
+- 目标中单独的符号为 `+` 或 `-`。数字中的负号把该字符的位 X'40' 置上，不论它是什么字符（`A` 仍为 `A`，`?` 变为 X'7F'）；正号不改变它。
+- 源中无效的符号在源中被改为有效：数字中为 `0`（空格除外），单独的符号为 `+`。同一 `MOVE` 中其后的目标得到改过的源。
+- 二进制和浮点目标得到 `run.invalid-zoned` 读出的数值。
+
+以下情况拒绝并说明原因，因为 cobc 3.2 移动字符所按的规则尚未实现：
+
+- 到数值编辑项：空格保留，浮动符号放在空格之后（`' 1 '` 到 `$$$9` 得 `  1$`）。
+- 到压缩十进制项：最后一位取决于 `-std`（`'12:'` 在 `default` 下得 0120，在 `ibm` 下得 012:）。
+- 到字母数字项且源的符号无效时：cobc 对它移动 `0` 并改动源（`'1A}'` 得 `1A0`）。
+- 来自或去往 picture 中带 `P` 的数据项，未实测。
+
+`cobaltite run` 和编译后的程序都这样做（cobaltite-interp 的测试 `zoned_moves` 和 `zoned_moves_refused`，`tests/compile/zoned-moves-gc.cbl`）。Java 在字符是数字时移动数值；不是数字时，移动到 zoned 数据项以 Java 自己的文本拒绝，上述情况以相同的文本拒绝。符号位置是空格的数移动到字母数字项时，Java 也拒绝：cobc 和 `run` 都保留这个空格（cobaltite-java 的 `zoned_moves`）。
 
 ### 指针
 

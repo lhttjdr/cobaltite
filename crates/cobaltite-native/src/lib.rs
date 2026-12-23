@@ -40,7 +40,7 @@ use cobaltite_runtime::sorting::{self, Lengths, Work};
 use cobaltite_runtime::output::Characters;
 use cobaltite_runtime::statements::{self, NotAccepted};
 use cobaltite_runtime::{
-    class_test, compare, compare_floating, figurative_bytes, forward_overlap, move_overlapping, move_to, nearest_to_zero, Arithmetic, Class, Decimal, Exact, Fault, Float, Form,
+    class_test, compare, compare_floating, figurative_bytes, forward_overlap, move_overlapping, move_to, nearest_to_zero, zoned_source_after_move, Arithmetic, Class, Decimal, Exact, Fault, Float, Form,
     Forty, Kind, Source,
 };
 
@@ -228,6 +228,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     }
     cobaltite_runtime::charset::set(if meta.programs.first().is_some_and(|p| p.ebcdic) { cobaltite_runtime::charset::Charset::Ebcdic } else { cobaltite_runtime::charset::Charset::Ascii });
     cobaltite_runtime::set_invalid_zoned(meta.programs.first().map_or(cobaltite_rules::InvalidZoned::Error, |p| p.rules.invalid_zoned));
+    cobaltite_runtime::set_zoned_moves(meta.programs.first().map_or(cobaltite_rules::ZonedMoves::ByValue, |p| p.rules.zoned_moves));
     // [MF] The run-time configuration file, before anything else (HRRTRHRTCF01).
     if let Some(first) = meta.programs.first().filter(|p| p.rules.reads_configuration) {
         // NATIVE-FLOATING-POINT of each program decides whether MAINFRAME_FLOATING_POINT counts for it (HRCDRHCDIRBD).
@@ -1099,6 +1100,13 @@ pub unsafe extern "C" fn cbl_move_to(ctx: *mut Ctx, kind: u32, ptr: *mut u8, len
     let target = bytes_mut(ptr, len);
     let result = move_to(ctx.kind(kind), target, ctx.source(tag, id, &ctx.moved));
     match result {
+        // [GC] run.zoned-moves: cobc 3.2 makes a sign which is not valid valid in the source.
+        Ok(()) if tag == ITEM => {
+            if let Some(changed) = zoned_source_after_move(ctx.kind(id), &ctx.moved, ctx.kind(kind)) {
+                bytes_mut(ctx.moved_at as *mut u8, changed.len() as u64).copy_from_slice(&changed);
+                ctx.moved = changed;
+            }
+        }
         Ok(()) => {}
         Err(Fault::NotNumeric) if tag == ITEM => {
             let text = statements::not_a_number(ctx.text(name), &ctx.moved);

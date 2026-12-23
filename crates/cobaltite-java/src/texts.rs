@@ -3,7 +3,7 @@
 use cobaltite_ir::{style, Condition, Cut, Expression, Operand, Part, Place, Relation};
 use cobaltite_runtime::{figurative_bytes, Class, Decimal, Figurative, Floating, Kind, Number, Repr, SignPlace, Style};
 
-use crate::areas::assigned;
+use crate::areas::{assigned, text_of_number};
 use crate::data::description_of;
 use crate::numbers::{field_type, floating_constant, is_scaled, power, shown, storage, Num, Type, PRIMARY, UNARY};
 use crate::places::{floating_of, literal, number_of};
@@ -303,6 +303,54 @@ impl Translator<'_> {
         }
         let code = self.stored(value, to, false)?;
         Ok(assigned(&target, &code))
+    }
+
+    /// [GC] `run.zoned-moves = "by-characters"`: the statement which refuses a MOVE of a zoned number whose characters
+    /// are not all digits to `to`, before the statement of [`moved`](Self::moved), which moves its value. Only a number
+    /// in an area can have other characters. To a target to which the interpreter does not move it, with the same text
+    /// (`zoned_move_refused` of cobaltite-runtime); to a zoned number, whose characters the interpreter moves, with a
+    /// text of Java. Binary items get the value, and items of characters the characters, as in the interpreter.
+    pub fn zoned_move_guard(&mut self, from: &Operand, to: &Place) -> Result<Option<String>> {
+        let Operand::Item(p) = from else { return Ok(None) };
+        let Some(n) = number_of(p).filter(|n| matches!(n.repr, Repr::Zoned(_))) else { return Ok(None) };
+        if self.ir.rules.zoned_moves != cobaltite_runtime::ZonedMoves::ByCharacters {
+            return Ok(None);
+        }
+        let Some(field) = text_of_number(&self.path(p)?) else { return Ok(None) };
+        // To items of characters the interpreter refuses a sign which cobc 3.2 makes valid in the source.
+        if matches!(&*to.kind, Kind::Text | Kind::RightText) {
+            let Repr::Zoned(place) = n.repr else { unreachable!("is zoned") };
+            if !n.signed || !by_characters(&n) {
+                return Ok(None);
+            }
+            let first = matches!(place, SignPlace::First | SignPlace::Leading);
+            let separate = matches!(place, SignPlace::Leading | SignPlace::Trailing);
+            let text = cobaltite_runtime::zoned_move_text("an alphanumeric item, where the sign of the source is not valid");
+            let mut code = format!("if (!Cobol.zonedSignValid({field}, {first}, {separate})) throw new IllegalStateException({});", quoted(text.as_bytes()));
+            // A space there stays a space in the interpreter, as with cobc 3.2, but Java's characters of a number have 0.
+            if !separate {
+                let space = format!(
+                    "not supported in Java: a MOVE of {}, a numeric item of USAGE DISPLAY with a space where its sign is, to {}: GnuCOBOL \
+                     moves the space (run.zoned-moves), which the interpreter and compiled programs do",
+                    p.name, to.name
+                );
+                code += &format!(" if (Cobol.zonedSignSpace({field}, {first})) throw new IllegalStateException({});", quoted(space.as_bytes()));
+            }
+            return Ok(Some(code));
+        }
+        let text = match &*to.kind {
+            Kind::Number(t) if by_characters(&n) && by_characters(t) => format!(
+                "not supported in Java: a MOVE of {}, a numeric item of USAGE DISPLAY whose characters are not all digits, to {}: \
+                 GnuCOBOL moves the characters then (run.zoned-moves), which the interpreter and compiled programs do",
+                p.name, to.name
+            ),
+            kind => match cobaltite_runtime::zoned_move_refused(kind) {
+                Some(what) => cobaltite_runtime::zoned_move_text(what),
+                None => return Ok(None),
+            },
+        };
+        let valid = self.is_valid(&n, p)?;
+        Ok(Some(format!("if (!{valid}) throw new IllegalStateException({});", quoted(text.as_bytes()))))
     }
 
     /// The statement for `MOVE from TO to`.
@@ -1017,4 +1065,10 @@ fn compare_texts(a: Text, r: Relation, b: Text, order: Option<(&str, bool)>) -> 
     }
     let code = if b.code == "\"\"" { format!("{}.isEmpty()", a.code) } else { format!("{}.equals({})", a.code, b.code) };
     Test::simple(code, r == Relation::NotEqual)
+}
+
+/// [GC] Whether the interpreter moves the characters of a zoned number to or from it (`Number::moves_characters` of
+/// cobaltite-runtime; the run units of GnuCOBOL are ASCII).
+fn by_characters(n: &Number) -> bool {
+    matches!(n.repr, Repr::Zoned(_)) && n.signs == cobaltite_runtime::Signs::Ascii && (0..=n.digits as i32).contains(&n.scale)
 }

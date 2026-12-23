@@ -213,6 +213,7 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     }
     cobaltite_runtime::charset::set(if programs.first().is_some_and(|p| p.ebcdic) { cobaltite_runtime::charset::Charset::Ebcdic } else { cobaltite_runtime::charset::Charset::Ascii });
     cobaltite_runtime::set_invalid_zoned(programs.first().map_or(cobaltite_rules::InvalidZoned::Error, |p| p.rules.invalid_zoned));
+    cobaltite_runtime::set_zoned_moves(programs.first().map_or(cobaltite_rules::ZonedMoves::ByValue, |p| p.rules.zoned_moves));
     cobaltite_runtime::set_spaces_zero(false);
     let loaded = programs.iter().map(|_| None).collect();
     if !matches!(programs.first().map(|p| &p.unit), None | Some(cobaltite_ir::Unit::Program)) {
@@ -1297,13 +1298,9 @@ impl<'a> Machine<'a> {
                 let settled = self.settled(from)?;
                 let from = settled.as_ref().unwrap_or(from);
                 // A copy, as a target can overlap it.
-                let copy = match from {
+                let mut copy = match from {
                     Operand::Item(p) => self.memory[self.range(p)?].to_vec(),
                     _ => Vec::new(),
-                };
-                let source = match from {
-                    Operand::Item(p) => Source::Item(&p.kind, &copy),
-                    other => constant(other),
                 };
                 // What is not known of the characters it moves, which `check_known_in` let it move.
                 let taken = match from {
@@ -1319,6 +1316,10 @@ impl<'a> Machine<'a> {
                 };
                 let mut moved_over = false;
                 for t in to {
+                    let source = match from {
+                        Operand::Item(p) => Source::Item(&p.kind, &copy),
+                        other => constant(other),
+                    };
                     let range = self.range(t)?;
                     // [MF] COMP without a value: a MOVE of a number which does not fit a binary item (HRCDRHCDIR1Z).
                     if self.programs[self.current.program].comp_overflow_undefined
@@ -1345,6 +1346,14 @@ impl<'a> Machine<'a> {
                         moved_over = true;
                     } else {
                         move_to(&t.kind, &mut self.memory[range.clone()], source).map_err(|f| not_valid(f, from, &copy))?;
+                        // [GC] run.zoned-moves: cobc 3.2 makes a sign which is not valid valid in the source.
+                        if let Operand::Item(p) = from {
+                            if let Some(changed) = cobaltite_runtime::zoned_source_after_move(&p.kind, &copy, &t.kind) {
+                                let at = self.range(p)?;
+                                self.memory[at].copy_from_slice(&changed);
+                                copy = changed;
+                            }
+                        }
                     }
                     if let Some(carried) = carried.as_ref().filter(|c| !c.is_empty()) {
                         self.undefined.carry(carried, range.clone(), undefined::is_justified(t));

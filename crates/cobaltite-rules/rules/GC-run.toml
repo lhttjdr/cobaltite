@@ -27,6 +27,10 @@ independent-segments = "as-left"
 # Measured with cobc 3.2 (PROBE62), the same with all values of -std: '1:2' is 202, and the
 # negative zone with 13 in the last byte, '12}' in S9(3), is -133.
 invalid-zoned = "low-four-bits"
+# A MOVE from a numeric item of USAGE DISPLAY to another one moves the characters, aligned by the point,
+# also where they are not digits: measured with cobc 3.2 and all values of -std (2026-12-23); the rules are in
+# docs/compatibility.md, "MOVE of DISPLAY numbers which are not digits".
+zoned-moves = "by-characters"
 length-digits = "as-needed"
 floating-point = "binary"
 display-numbers = "readable"

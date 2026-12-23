@@ -777,3 +777,43 @@ fn numbers_which_are_not_digits() {
         check_groups_by(&format!("zoned-{by}"), &groups, &[], dialect);
     }
 }
+
+/// run.zoned-moves = "by-characters" (cobc 3.2, measured 2026-12-23; `zoned_moves` of the interpreter's tests): Java
+/// moves the value of a zoned number whose characters are digits, as the interpreter, and to binary items also of one
+/// whose characters are not. Where they are not, a zoned number gets its characters in the interpreter, which Java
+/// refuses with a text of its own, as it does a space where the sign is moved to an item of characters, and to numeric
+/// edited and packed items, or to items of characters where the sign is not valid, both refuse with the same text.
+#[test]
+fn zoned_moves() {
+    let data = "01 X3 PIC X(3).\n01 U3 REDEFINES X3 PIC 999.\n01 XS PIC X(3).\n01 S3 REDEFINES XS PIC S999.\n\
+                01 A4 PIC 9999.\n01 S4 PIC S9999 SIGN LEADING SEPARATE.\n01 B4 PIC S9(4) BINARY.\n01 Z4 PIC ZZZ9.\n\
+                01 P4 PIC S9(4) COMP-3.\n01 X5 PIC X(5).";
+    let cases = [
+        "MOVE '123' TO X3. MOVE U3 TO A4 S4 Z4 P4 X5. DISPLAY A4 ' ' S4 ' ' Z4 ' ' P4 ' ' X5.",
+        "MOVE '12y' TO XS. MOVE S3 TO A4 S4 Z4 P4 X5 B4. DISPLAY A4 ' ' S4 ' ' Z4 ' ' P4 ' ' X5 ' ' B4.",
+        "MOVE '1?2' TO X3. MOVE U3 TO B4. DISPLAY B4. MOVE '12:' TO XS. MOVE S3 TO B4. DISPLAY B4 ' ' XS.",
+    ];
+    let groups: Vec<_> = cases.iter().enumerate().map(|(n, c)| vec![source(&format!("ZMOVE{n}"), data, &format!("{c} STOP RUN."))]).collect();
+    check_groups_by("gc-zoned-moves", &groups, &[], Dialect::GnuCobol);
+    let refused = [
+        ("MOVE '12A' TO X3. MOVE U3 TO A4.", None),
+        ("MOVE '12:' TO XS. MOVE S3 TO S4.", None),
+        ("MOVE '12A' TO X3. MOVE U3 TO Z4.", Some("a numeric edited item")),
+        ("MOVE '1?2' TO X3. MOVE U3 TO P4.", Some("a packed item")),
+        ("MOVE '12:' TO XS. MOVE S3 TO X5.", Some("an alphanumeric item, where the sign of the source is not valid")),
+        // The interpreter moves 12 and the space, as cobc 3.2 does; Java's characters of the number have 120.
+        ("MOVE '12 ' TO XS. MOVE S3 TO X5.", None),
+    ];
+    let groups: Vec<_> = refused
+        .iter()
+        .enumerate()
+        .map(|(n, (c, _))| vec![source(&format!("ZREF{n}"), data, &format!("DISPLAY 'BEFORE'. {c} DISPLAY 'AFTER'. STOP RUN."))])
+        .collect();
+    let failures = common::java_failures("gc-zoned-moves-refused", &groups, Dialect::GnuCobol);
+    let java = "GnuCOBOL moves the characters then (run.zoned-moves), which the interpreter and compiled programs do";
+    assert_eq!(failures.matches(java).count(), 2, "{failures}");
+    assert_eq!(failures.matches("with a space where its sign is, to X5: GnuCOBOL moves the space (run.zoned-moves)").count(), 1, "{failures}");
+    for what in refused.iter().filter_map(|(_, what)| *what) {
+        assert_eq!(failures.matches(&cobaltite_runtime::zoned_move_text(what)).count(), 1, "{what}: {failures}");
+    }
+}

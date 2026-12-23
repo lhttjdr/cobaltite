@@ -261,6 +261,18 @@ pub enum InvalidZoned {
     LowFourBits,
 }
 
+/// How a MOVE from a numeric item of USAGE DISPLAY to another one goes (`run.zoned-moves`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum ZonedMoves {
+    /// The number which `run.invalid-zoned` reads is moved.
+    ByValue,
+    /// The characters are moved, aligned by the point, as cobc 3.2 does with all values of `-std`: see
+    /// `Number::moved_by_characters` of cobaltite-runtime. To other targets the number is moved where the
+    /// characters are digits; where they are not, binary targets get the number of `run.invalid-zoned`, and
+    /// the others, whose bytes cobc makes by rules which were not found out, are refused.
+    ByCharacters,
+}
+
 /// How DISPLAY shows numbers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Shown {
@@ -650,6 +662,9 @@ run_rules! {
     invalid_zoned: InvalidZoned = "invalid-zoned", |v| {
         choice(v, &[("error", InvalidZoned::Error), ("error-163", InvalidZoned::Error163), ("low-four-bits", InvalidZoned::LowFourBits)])
     };
+    /// A MOVE from a numeric item of USAGE DISPLAY to another one: the number, which `invalid-zoned` reads,
+    /// or the characters, aligned by the point, as GnuCOBOL moves them.
+    zoned_moves: ZonedMoves = "zoned-moves", |v| choice(v, &[("by-value", ZonedMoves::ByValue), ("by-characters", ZonedMoves::ByCharacters)]);
     /// LENGTH OF is like a literal with this many digits, or else with those
     /// it needs. So is FUNCTION LENGTH in the latter case.
     length_digits: Option<u32> = "length-digits", |v| match v.as_str() {

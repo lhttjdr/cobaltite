@@ -36,6 +36,9 @@ independent-segments = "initial"
 # Data which is not of the class of its picture gives undefined results (VI-70, XVII-96). Not as
 # with GnuCOBOL: the program ends.
 invalid-zoned = "error"
+# Characters which are not digits end the program by invalid-zoned, so the number is moved; with digits
+# the two values of zoned-moves move the same.
+zoned-moves = "by-value"
 # (VI-28)
 whole-groups = "if-changed"
 # DISPLAY cannot have it (VI-78).
@@ -137,6 +140,7 @@ run = "open"
 "run.not-on-size-error-alone" = "manual"
 "run.independent-segments" = "manual"
 "run.invalid-zoned" = "open"
+"run.zoned-moves" = "open"
 "run.accept" = "manual"
 "run.screens" = "manual"
 "run.objects" = "manual"

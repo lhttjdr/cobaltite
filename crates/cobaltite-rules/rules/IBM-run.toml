@@ -34,6 +34,9 @@ independent-segments = "initial"
 # NOINVDATA, the default, they depend on OPTIMIZE (page 377). INVDATA(FORCENUMCMP) leaves out the
 # zones only for comparisons. So no value is known, and the program ends.
 invalid-zoned = "error"
+# Characters which are not digits end the program by invalid-zoned, so the number is moved; with digits
+# the two values of zoned-moves move the same.
+zoned-moves = "by-value"
 length-digits = 9
 floating-point = "hexadecimal"
 # With DISPSIGN(COMPAT), the default.
@@ -124,6 +127,7 @@ tables = "native"
 "run.not-on-size-error-alone" = "manual"
 "run.independent-segments" = "manual"
 "run.invalid-zoned" = "open"
+"run.zoned-moves" = "open"
 "run.files.advancing-names" = "manual"
 "run.files.lines-of-page" = "manual"
 "run.files.record-contains" = "manual"

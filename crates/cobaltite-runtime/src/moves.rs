@@ -158,6 +158,28 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
         }
         return Ok(());
     }
+    // [GC] run.zoned-moves = "by-characters": from a zoned number to another the characters, as cobc 3.2 moves them.
+    if let Source::Item(Kind::Number(from), bytes) = source {
+        if crate::number::moves_by_characters() && matches!(from.repr, Repr::Zoned(_)) {
+            if let Kind::Number(to) = kind {
+                if from.moves_characters() && to.moves_characters() {
+                    from.moved_by_characters(bytes, to, target);
+                    return Ok(());
+                }
+            }
+            // To items of characters cobc 3.2 moves the digit with the sign in it as `digits_by_characters` reads it, and
+            // makes a sign which is not valid valid in the source; not followed yet.
+            let refused = match kind {
+                Kind::Text | Kind::RightText => {
+                    Some("an alphanumeric item, where the sign of the source is not valid").filter(|_| from.moves_characters() && from.rewritten_sign(bytes).is_some())
+                }
+                _ => zoned_move_refused(kind).filter(|_| !from.is_valid(bytes)),
+            };
+            if let Some(what) = refused {
+                return Err(Fault::ZonedMove(what));
+            }
+        }
+    }
     // [MF] SPZERO: a MOVE to a numeric item takes spaces as zeros (old KB 3871), one to any other no page tells.
     let is_numeric = match kind {
         Kind::Number(_) | Kind::Floating(_) => true,
@@ -270,6 +292,38 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
         },
     }
     Ok(())
+}
+
+/// [GC] With `run.zoned-moves = "by-characters"`, the bytes of the source after a MOVE of them to `to`, where they
+/// change: cobc 3.2 makes a sign which is not valid valid in the source of a MOVE to another zoned number, not to one
+/// of the same description (`Number::rewritten_sign`). The run puts them back before the next target is moved to.
+pub fn zoned_source_after_move(from: &Kind, bytes: &[u8], to: &Kind) -> Option<Vec<u8>> {
+    let (Kind::Number(from), Kind::Number(to)) = (from, to) else { return None };
+    if !crate::number::moves_by_characters() || !from.moves_characters() || !to.moves_characters() || from == to {
+        return None;
+    }
+    let (at, new) = from.rewritten_sign(bytes)?;
+    let mut changed = bytes.to_vec();
+    changed[at] = new;
+    Some(changed)
+}
+
+/// [GC] With `run.zoned-moves = "by-characters"`, the kind of a target to which a zoned number whose characters are not
+/// all digits is not moved: cobc 3.2 moves the characters to these as well, but by rules which were not found out (to
+/// numeric edited items spaces stay and floating insertion goes after them, to packed ones the last digit depends on
+/// -std). Binary and floating-point items get the number which run.invalid-zoned reads, as with cobc.
+pub fn zoned_move_refused(kind: &Kind) -> Option<&'static str> {
+    match kind {
+        Kind::Number(n) => match n.repr {
+            Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. } => None,
+            Repr::Packed | Repr::UnsignedPacked => Some("a packed item"),
+            Repr::Decimal => Some("an item of COMP-2 with COMP2\"DECIMAL\""),
+            Repr::National(_) => Some("a numeric item of USAGE NATIONAL"),
+            Repr::Zoned(_) => Some("a numeric item of USAGE DISPLAY, where one of the two has P in its PICTURE or other signs"),
+        },
+        Kind::Edited(e) | Kind::NationalEdited(e) if e.is_numeric => Some("a numeric edited item"),
+        _ => None,
+    }
 }
 
 /// DBCS spaces in all of it.

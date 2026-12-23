@@ -1888,8 +1888,54 @@ in `reference/`, see its README):
 
 The class condition `NUMERIC` does not depend on this rule. Java reads such numbers in the same way (`Cobol.fromZoned`),
 also with error 163 for Micro Focus, and so do compiled programs, also where the code reads the number itself.
-A `MOVE` from such an item to another one of `USAGE DISPLAY` is not covered: cobc copies the characters as they are
-there, see [todo](todo.md#execute-more-of-cobol).
+A `MOVE` from such an item to another numeric item of `USAGE DISPLAY` has a rule of its own, see the next section.
+
+### MOVE of DISPLAY numbers which are not digits
+
+For GnuCOBOL a `MOVE` from a numeric item of `USAGE DISPLAY` to another one moves the characters, aligned by the
+point, also where they are not digits (`run.zoned-moves = "by-characters"`). Micro Focus, IBM and the standard have
+`"by-value"`: the number is moved, so such characters end the program by `run.invalid-zoned`.
+
+Measured with cobc 3.2 on 2026-12-23, the same with every value of `-std` (`acu` and `acu-strict` need a terminal
+and were not run):
+
+| Source | Target | Result |
+| --- | --- | --- |
+| `'12A'` in `PIC 999` | `PIC 9999`, `PIC 99`, `PIC 99V99` | `012A`, `2A`, `2A00` |
+| `' 1 '` in `PIC 999` | `PIC 9999`; `PIC 999` | `0010`; ` 1 `, the bytes as they are |
+| `'-12'` in `PIC 999` | `PIC S9999 SIGN LEADING SEPARATE` | `+0-12` |
+| `'12y'` in `PIC S999` (-129) | `PIC S9999`, with `SIGN LEADING`, with `TRAILING SEPARATE` | `012y`, `p129`, `0129-` |
+| `'12:'` in `PIC S999` | `PIC 9999` | `0120`, and the source becomes `120` |
+| `'-1A2'` in `PIC S999 SIGN LEADING SEPARATE` | `PIC S9999` | `01Ar` |
+| `'-12A'`, `'-12 '`, `'-000'` in the same | `PIC S999` | `12A`, `12p`, `00p` |
+| `'1?2'` in `PIC 999`; `'12:'` in `PIC S999` | `PIC 9(4) BINARY` | 252; 130 |
+
+The rules found from these:
+
+- Of the same description (digits, decimals, sign and its place) the bytes are moved as they are.
+- Otherwise each digit of the target gets the character of the source at the same place from the point, and `0`
+  where the source has none. A space or X'00' becomes `0`.
+- The character of the source with the sign in it is the digit, `p` to `y` the digit and negative, and any other
+  `0`. A sign of its own is negative only if it is `-`.
+- A sign of its own in the target is `+` or `-`. A negative sign in a digit sets the bit X'40' of its character,
+  whatever that is (`A` stays `A`, `?` becomes X'7F'); a positive one leaves it as it is.
+- A sign of the source which is not valid is made valid there: `0` in a digit, unless it is a space, and `+` for a
+  sign of its own. The targets after it in the same `MOVE` get the changed source.
+- Binary and floating-point targets get the number which `run.invalid-zoned` reads.
+
+Refused with the reason, as cobc 3.2 moves the characters by rules which are not followed yet:
+
+- To numeric edited items: spaces stay, and a floating symbol goes after them (`' 1 '` to `$$$9` gives `  1$`).
+- To packed items: the last digit depends on `-std` (`'12:'` gives 0120 with `default` and 012: with `ibm`).
+- To alphanumeric items where the sign of the source is not valid: cobc moves `0` for it and changes the source
+  (`'1A}'` gives `1A0`).
+- From or to an item with `P` in its picture, which was not measured.
+
+`cobaltite run` and compiled programs do this (tests `zoned_moves` and `zoned_moves_refused` of cobaltite-interp,
+`tests/compile/zoned-moves-gc.cbl`). Java moves the number where the characters are digits; where they are not, it
+refuses a move to a zoned item with a text of its own, and the moves above with the same text. It also refuses a
+space where the sign is moved to an item of characters, which stays a space with cobc and `run` (`zoned_moves` of
+cobaltite-java).
 
 ### Pointers
 
