@@ -473,6 +473,7 @@ fn a_numeric_literal_ends_at_a_separator() {
             (data, "COMPUTE A = (1.5 + -1) * +2."),
             // 12E is a COBOL word: a user-defined word has a letter.
             (data, "MOVE 1 TO 12E."),
+            ("01 C. 05 D PIC X. 88 E VALUE 'A'.", "CONTINUE."),
         ] {
             let source = program(data, statements);
             assert!(!complains(&source, dialect), "{dialect}: {statements} {:?}", parse(&source, dialect).errors);
@@ -493,6 +494,13 @@ fn a_numeric_literal_ends_at_a_separator() {
             ("01 C. 05E PIC X.", "CONTINUE."),
             ("01 C. 05-E PIC X.", "CONTINUE."),
             ("01 C. 05_E PIC X.", "CONTINUE."),
+            // The level-numbers which the grammar writes as literals (01, 1, 66, 78, 88) end at a
+            // separator too; cobc 3.2 takes 88E, 66E, 78E, 01E and 1E for words (measured 2026-12-23).
+            ("01 C. 05 D PIC X. 88E VALUE 'A'.", "CONTINUE."),
+            ("01 C. 05 D PIC X.\n66E RENAMES D.", "CONTINUE."),
+            ("78E VALUE 1.", "CONTINUE."),
+            ("01E PIC X.", "CONTINUE."),
+            ("1E PIC X.", "CONTINUE."),
         ] {
             assert!(complains(&program(data, statements), dialect), "{dialect}: {data} {statements}");
         }

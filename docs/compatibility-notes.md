@@ -1454,7 +1454,7 @@ Still taken after a literal: a space, the period at the end of a sentence or ent
 
 The same rule holds for a level-number and after an exponent (T0307), in every dialect:
 
-- `05E`, `05-E` and `05_E` are one character-string, so no level-number; cobc 3.2 takes `05E` for a word too (measured 2026-12-23).
+- `05E`, `05-E` and `05_E` are one character-string, so no level-number; so are `01E`, `1E`, `66E`, `78E` and `88E`, where the grammar writes the level-number as a literal. cobc 3.2 takes each of them for a word and reports the entry (measured 2026-12-23: `05-E`, `05_E`, `01E`, `1E`, `66E`, `78E`, `88E` give "syntax error, unexpected Identifier"; `05 E`, `66 E`, `78 E`, `88 E` are taken).
 - A period and digits right after the exponent go on with the literal: `1.5E+3.5` is refused, as cobc 3.2 does ("invalid floating-point literal"). `1.5E3_X` is refused as well; the exponent already took every letter, digit, hyphen and underscore after it.
 - Test: the same `a_numeric_literal_ends_at_a_separator`.
 
