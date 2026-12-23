@@ -6,7 +6,7 @@ state: review
 priority: medium
 size: M
 estimate_h: 2.0
-actual_min: 43
+actual_min: 46
 progress: 70
 started: 2026-12-21
 finished:
@@ -17,8 +17,8 @@ claims:
   - crates/cobaltite-java/**
   - crates/cobaltite-ir/src/syntax.rs (copies only)
 evidence: [HRLHLHPDF80D, HRLHLHPDF40G, HRLHLHPDF902, HRLHLHCOMP02]
-commits: [86958008e, bf6293188, d0bdc3976, 8cc6c350b, b7b6e9b73, 1b7b37624, 5475b23ba]
-updated: 2026-12-24 05:14
+commits: [86958008e, bf6293188, d0bdc3976, 8cc6c350b, b7b6e9b73, 1b7b37624, 5475b23ba, 82687bd82]
+updated: 2026-12-24 05:28
 ---
 
 ## Brief
@@ -32,6 +32,7 @@ todo.md "Translating to Java": DISPLAY of a number with P; MOVE of an edited ite
 - 2026-12-24 04:31 → 04:57 java-engineer (26 min)
 - 2026-12-24 04:57 → 05:01 java-engineer (4 min)
 - 2026-12-24 05:06 → 05:14 java-engineer (8 min)
+- 2026-12-24 05:25 → 05:28 java-engineer (3 min)
 
 ## Log
 
@@ -48,6 +49,7 @@ todo.md "Translating to Java": DISPLAY of a number with P; MOVE of an edited ite
 - 2026-12-24 04:56 java-engineer: b7b6e9b73: the same copybook several times in the PROCEDURE DIVISION: syntax.rs position() carries copied_at (a port of cobaltite-ir syntax::copies, cached per tree root), lib.rs At key includes the COPY chain; comments keep a file-place key; is_set_in_loop compares by file place (conservative). Test programs.rs same_copybook_several_times_hrlhlhcomp02 (with REPLACING). EC2: check 0 warnings; all cobaltite-java tests passed (programs 33/33 after the last message change). Progress 70% (7 of 10). Note: in session 2 I did not re-add my ec2.md line (oversight); nothing left running; worktree target/tmp and release removed.
 - 2026-12-24 05:00 java-engineer: PM decision: 1b7b37624: cobaltite-ir `copies`/`Copies` made pub (pub(crate) → pub in syntax.rs, `pub use syntax::{copies, Copies};` in lib.rs, needed to reach the private module); the copy in cobaltite-java/src/syntax.rs deleted, copied_at uses Copies::token. EC2: check 0 warnings; all cobaltite-java tests passed (22 binaries).
 - 2026-12-24 05:13 java-engineer: review fixes 5475b23ba: copies by Call::copy_of (address); check_known_places when tracks_unknown plus checkUnknown for is_viewed items when SQL; with a description (SQL or parameters) the run ends with Calls::next message before ON EXCEPTION (found by the new test: the interpreter does so); Cobol.edit Z/L pad '0'; java.md ON EXCEPTION wording (en/zh/ja). Tests: sql.rs call_of_a_program_not_given_checks_what_it_gives_hrlhlhpdf902 (new), copybook test + nested COPY and PERFORM VARYING. EC2: check 0 warnings, manual_pages ok, all cobaltite-java tests passed. Not done: exact MQ names (cobaltite-description is no dependency of cobaltite-java; starts_with("MQ") refuses more, never less).
+- 2026-12-24 05:27 java-engineer: batch 235 red fix 82687bd82: apps/cobaltite-cli/tests/unit_test.rs errored suite in Java now compared with the interpreted run (code, output, report equal; stderr = interpreted stderr + the translation note). EC2: check 0 warnings; cobaltite-cli --test unit_test 7/7. No other cli test expected the old refusal (grep).
 
 ## Result
 
@@ -69,3 +71,5 @@ todo.md "Translating to Java": DISPLAY of a number with P; MOVE of an edited ite
 - 2026-12-24 05:06 pm: review: 2 confirmed bugs in 8cc6c350b (BY CONTENT copy match calls.rs:484; unknown bytes unchecked without SQL calls.rs:481) + java.md:501 wording; sent back with optional nits.
 - 2026-12-24 05:12 pm: bf6293188 merged in batch 234; later commits still in review fixes.
 - 2026-12-24 05:13 pm: 5475b23ba verified (trailer, clean); both review bugs fixed; branch tip ready for batch 235 (task stays open for 3 items).
+- 2026-12-24 05:25 pm: batch 235 red: cli unit_test.rs:247 still expects the old Java CALL refusal (8cc6c350b). Sent back; batch reruns with the fix (+ T0353).
+- 2026-12-24 05:28 pm: 82687bd82 verified (unit_test.rs only, trailer); batch 235 rerun with it + T0353.

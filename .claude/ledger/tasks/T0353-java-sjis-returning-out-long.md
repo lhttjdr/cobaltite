@@ -5,14 +5,14 @@ owner: java-engineer
 priority: high
 size: M
 estimate_h: 3.0
-actual_min: 44
-progress: 95
-state: review
+actual_min: 54
+progress: 100
+state: ready-to-merge
 worktree: ../koopa-rs-t0353-java-sjis-rest
 branch: t0353-java-sjis-rest
 depends: [T0350, T0352]
 claims: [crates/cobaltite-java runtime CobolDatabase.java, apps/cobaltite-cli/tests/oracle_sjis.rs]
-commits: [9e7f4ac6d, 774cf32df]
+commits: [9e7f4ac6d, 774cf32df, 6d4a6680f]
 evidence: tasks/T0350-java-sjis-other-paths.md (Result, Open)
 updated: 2026-12-24
 ---
@@ -22,6 +22,7 @@ updated: 2026-12-24
 Rest of T0350. RETURNING INTO via CAST_TO_RAW (DUMP pieces over 2000 bytes); OUT binds and host tables of blocks returning RAW through the block wrapper; LONG columns and cursor variables: first look for an exact route (e.g. a PL/SQL helper fetching RAW); if none, refuse CHAR data on those paths at charsets that do not keep bytes, with a clear message and tests — a silently dropped lone first byte is not acceptable. sjiscut on the PICX-aware send path after T0352. Test the CALL and over-2000-byte refusals of the T0350 send route. Docs en/zh/ja.
 
 ## Time
+- 2026-12-24 05:15 → 05:25 java-engineer (review fixes, 10 min)
 - 2026-12-24 04:21 → 05:05 java-engineer (44 min)
 
 ## Log
@@ -32,6 +33,8 @@ Rest of T0350. RETURNING INTO via CAST_TO_RAW (DUMP pieces over 2000 bytes); OUT
 - 2026-12-24 04:52 java-engineer: green: oracle_sjis 6/6 (50 programs x run/compiled/Java/Java without orai18n), check --workspace --tests 0 warnings, cobaltite-java all binaries green (sql 170), manual_pages ok, oracle 10/10. Committed 9e7f4ac6d.
 - 2026-12-24 04:55 java-engineer: PM: merged t0342-host-text-blanks (T0352, 06b6688d1); conflicts: oracle_sjis.rs (doc comment union, PROGRAM_COUNT 51), CobolDatabase.java (In/InOut bind(..., true) of T0352 + Out VARBINARY of T0353; returning uses sentText then returnedRaw), docs compatibility/input en/zh/ja (took T0352 side in the hunks — line-ending only on my side — and reapplied my 2 compatibility replacements). returning-4182.args PICX=VARCHAR2 added, as T0352 refuses a CHARF ending with a lone first byte. Retest running. progress 85%.
 - 2026-12-24 05:04 java-engineer: after merge green: check --workspace --tests 0 warnings; cobaltite-java all binaries (sql 174); manual_pages; oracle 10/10; oracle_sjis 6/6 (51 programs x 4 runs). Merge committed 774cf32df. Removed my ec2.md line; box left up (others; only the PM downs it). target/tmp deleted.
+
+- 2026-12-24 05:25 java-engineer: review fixes 6d4a6680f: RETURNING in 33 DUMP pieces (32767 bytes, MAX_STRING_SIZE=EXTENDED max of TO_CHAR), so no refusal after the DML ran (mismatch now internal error); block-82a0 split out (block part of call-82a0 runs in Java again); call-dynamic-82a0 (execute path) and call-curvar-82a0 (executeBlock path) refused in Java; call-82a0 comment, oracle_sjis.rs notes, java.md counts (54) en/zh/ja. Tests: check --workspace --tests 0 warnings; java sql 174/174; manual_pages ok; oracle_sjis 6/6 (54 programs x 4 runs). RETURNING >4000 at EXTENDED not testable on the STANDARD test db: pinned by the probe (33 pieces).
 
 ## Result
 
@@ -48,3 +51,5 @@ Open: an exact route for LONG and cursor variables exists but is not built: run 
 ## Notes for others
 - 2026-12-24 04:21 pm: dispatched early (user asked to push high priority) from merge-233 0886b6f0c (main + T0344 T0342 T0350); T0352 (also edits CobolDatabase.java bind) is merged in once it commits.
 - 2026-12-24 05:05 pm: 9e7f4ac6d + merge 774cf32df verified (trailers, clean); review dispatched. Follow-ups split: T0357 (DBMS_SQL route for LONG/cursor variables), T0358 (host tables in blocks as hex).
+- 2026-12-24 05:14 pm: review approve with fixes: java.md program count; call-82a0 block part split; tests for executeBlock CALL refusal, dynamic CALL, RETURNING>4000; RETURNING>4000 refused after DML ran -> refuse before executing. Sent back; goes to batch 236.
+- 2026-12-24 05:25 pm: 6d4a6680f verified (trailer, clean); all 4 review points fixed (RETURNING now 33 DUMP pieces, no refusal after DML). ready-to-merge (batch 236).
