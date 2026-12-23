@@ -764,10 +764,9 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    the manual, as for some of them it gives only the syntax.
 
 
-National items are executed only for IBM. What the other dialects do with them, and which code page DBCS items and `PIC U` of IBM take, is found ([compatibility.md](compatibility.md#national-and-dbcs-items-of-other-dialects), T0042). Still open:
+National items are executed only for IBM. What the other dialects do with them, and which code page DBCS items and `PIC U` of IBM take, is found ([compatibility.md](compatibility.md#national-and-dbcs-items-of-other-dialects), T0042), and the refusals name each dialect's option or say that it has none (T0333). Still open:
 
-- The refusal of national items outside IBM, GnuCOBOL and Micro Focus says "it is not known what others do" (`crates/cobaltite-ir/src/national.rs`); it should name the encoding option of the dialect (NetCOBOL `ENCODE`, COBOL2002 `-UniObjGen`) or say that the dialect has no national items (ACUCOBOL-GT, RM/COBOL).
-- `PIC U` of IBM, always UTF-8 (CCSID 1208), is not executed yet.
+- `PIC U` of IBM, always UTF-8 (CCSID 1208), is refused with its pages: the runtime has none of its three forms (`PIC U(n)`, `BYTE-LENGTH`, `DYNAMIC LENGTH`; Language Reference 6.4, pp. 176, 195, 207), nor their moves, comparisons and functions. Executing them is a task of its own, for the interpreter, native code and Java together.
 - The national space of COBOL2002 without `-UniObjGen` is told only by an example (拡張仕様編 04-70, 24.3.5), and the encoding of `PIC N` in its EUC environment by no page.
 
 Of `EXEC SQL`, these are refused: descriptors in `OPEN`, `FETCH` and `EXECUTE` whose `SQLDATA` is not a pointer, or

@@ -51,21 +51,42 @@ impl Lowerer<'_> {
         self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("MF")
     }
 
-    /// Refuses `what` for all but IBM.
+    /// Refuses `what` for all but IBM. The dialects whose manuals tell what national items are, but by
+    /// an option or a platform which the rules of Cobaltite do not have, are refused with that option and
+    /// its page; those which have no national items say so (docs/compatibility.md, "National and DBCS
+    /// items of other dialects"). They come first, as their rules for executing programs may be borrowed.
     pub fn needs_national(&self, what: &str, node: &Tree) -> Result<()> {
+        let syntax = self.program.settings.rules.syntax.as_deref().unwrap_or_default();
+        if let Some(why) = other_dialect_national(syntax) {
+            return error(node, format!("not supported: {what}, {why}"));
+        }
         if self.rules.is_limited() {
             return Ok(());
         }
         let why = match () {
-            _ if self.rules.is_exact() => "cobc 3.2 has not finished them",
+            _ if self.rules.is_exact() => "cobc 3.2 has not finished them".to_string(),
             // See "National and DBCS items of Micro Focus" in docs/compatibility.md.
-            _ if self.is_micro_focus() => {
-                "the manuals of Micro Focus do not tell how they are displayed, compared or converted from other \
+            _ if self.is_micro_focus() => "the manuals of Micro Focus do not tell how they are displayed, compared or converted from other \
                  classes, and their bytes depend on the code page of the locale and the byte order of the machine"
-            }
-            _ => "it is not known what others do",
+                .to_string(),
+            _ => format!("no manual in reference/ tells which encoding {} gives them", if syntax.is_empty() { "this dialect" } else { syntax }),
         };
         error(node, format!("not supported: {what}, as they are only for IBM: {why}"))
+    }
+
+    /// Why items with USAGE UTF-8 (`PIC U`) and UTF-8 literals (`U"..."`) are refused. Their encoding is known, UTF-8 of
+    /// CCSID 1208 whatever CODEPAGE says (Enterprise COBOL 6.4 Language Reference, pp. 7-8; Programming Guide, p. 353),
+    /// but the runtime has none of their three forms, nor their moves, comparisons and functions.
+    pub(crate) fn utf8_refused(&self) -> &'static str {
+        if self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("IBM") {
+            "they are in UTF-8, CCSID 1208 (Enterprise COBOL 6.4 Language Reference, pp. 7-8), but are not executed yet: PIC U(n) \
+             reserves 4 bytes a character, padded with UTF-8 blanks (p. 176), PIC U BYTE-LENGTH n holds n bytes of characters \
+             (p. 207) and DYNAMIC LENGTH as many as it is given (p. 195), and the runtime has none of these items, nor their \
+             moves, comparisons and functions"
+        } else {
+            "they are only of IBM: among the manuals in reference/ only that of Enterprise COBOL 6.4 has them (Language \
+             Reference, pp. 7-8)"
+        }
     }
 
     /// [MF] The DBCS space of items and literals of class DBCS, or why they are refused. They are those of
@@ -351,7 +372,7 @@ impl Lowerer<'_> {
             }
             "N" | "NX" => {}
             "G" | "GX" => return Some(error(node, format!("not supported: the DBCS literal {text}, as its code page is not known"))),
-            "U" | "UX" => return Some(error(node, format!("not supported: the literal {text}, which is for items with USAGE UTF-8"))),
+            "U" | "UX" => return Some(error(node, format!("not supported: the literal {text}, which is for items with USAGE UTF-8: {}", self.utf8_refused()))),
             _ => return None,
         }
         if let Err(e) = self.needs_national(&format!("{text}, and other national literals"), node) {
@@ -613,6 +634,48 @@ fn own_order<T>(node: &Tree) -> Result<T> {
         node,
         "not supported: HIGH-VALUE and LOW-VALUE with national characters, in a program with a PROGRAM COLLATING SEQUENCE",
     )
+}
+
+/// Why national and DBCS items and literals of the dialect whose syntax is `syntax` (`FUJITSU`, `ISO:1985`, ...) are
+/// refused, if its manuals tell what they are: by an option or a platform which the rules of Cobaltite do not have, or
+/// because it has none (docs/compatibility.md, "National and DBCS items of other dialects"). `None` for IBM, Micro Focus,
+/// GnuCOBOL and the dialects whose manuals were not read for them.
+pub(crate) fn other_dialect_national(syntax: &str) -> Option<String> {
+    let mut parts = syntax.split(':');
+    let (name, version) = (parts.next().unwrap_or_default(), parts.next());
+    Some(match name {
+        "FUJITSU" => "as NetCOBOL keeps them in the encoding which the clause ENCODING gives (Language Reference 12.2, 5.4.4, \
+             pp. 159-160), or else the compiler option ENCODE, whose default is Shift_JIS on Windows (User's Guide V13.0 \
+             Windows, 6.2.3, p. 67) and UTF-16LE on Linux(64) (User's Guide V12.2 Linux(64), 6.2.3, p. 60): the rules of \
+             Cobaltite have neither ENCODE nor the platform"
+            .into(),
+        "HITACHI" => "as COBOL2002 keeps them in Shift_JIS, or in UTF-16 with the compiler option -UniObjGen, big-endian on AIX \
+             and little-endian on Linux unless -UniEndian says otherwise (言語 拡張仕様編 04-70, 1.2, p. 30; 使用の手引 \
+             手引編 3021-3-602-50, 27.1.1, pp. 621-627): the rules of Cobaltite have neither option, and without \
+             -UniObjGen only an example tells the national space (24.3.5, pp. 467-468)"
+            .into(),
+        "ILE" => "as ILE COBOL keeps USAGE NATIONAL in UCS-2 of CCSID 13488 unless the option NTLCCSID names another, makes \
+             PIC N DBCS unless the PROCESS option NATIONAL is given, and pads comparisons with NX\"3000\" unless NTLPADCHAR \
+             says otherwise (ILE COBOL Language Reference 7.3, SC09-2539-09, pp. 7-8, 10-11, 34 and 240): Cobaltite has no \
+             rules of ILE COBOL, nor these options"
+            .into(),
+        "ACU" => "as ACUCOBOL-GT has no national or DBCS items: a PICTURE gives one of five categories, none national \
+             (Reference Manual 8.1.3, p. 5-52), NATIONAL and NATIONAL-EDITED are only reserved words (Appendices, pp. \
+             B-10-B-11), and double-byte characters are in alphanumeric items (p. H-44)"
+            .into(),
+        "RM" => "as RM/COBOL 12 has no national or DBCS items: a PICTURE gives one of five categories (Language Reference, \
+             p. 124), there is no USAGE NATIONAL (p. 140), and DBCS characters are only on the terminal (User's Guide, p. 374)"
+            .into(),
+        "ISO" if version == Some("1985") => {
+            "as the standard of 1985 has no national or DBCS items: a PICTURE gives one of five categories, alphabetic, numeric, \
+             alphanumeric, alphanumeric edited and numeric edited (ANSI X3.23-1985, 5.9.4, p. VI-29)"
+                .into()
+        }
+        "ISO" => "as the standard leaves the national character set and its encoding to the implementor (ISO/IEC FCD \
+             1989:2001 and CD 1.2 of 2009, 8.1.1), so that a program of the standard alone has none"
+            .into(),
+        _ => return None,
+    })
 }
 
 /// [MF] USAGE NCHAR or JAPANESE (HRLHLHEDBC0O).

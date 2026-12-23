@@ -2927,7 +2927,8 @@ NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO 草案和 Enterp
   - ACUCOBOL-GT 8.1.3 Reference Manual（p. 5-52）和 Appendices（B-10、B-11、H-44、H-107）；extend 9.0 至 10.2 的发行说明（10.1 的 ECN-4363）。
   - RM/COBOL 12 Language Reference（pp. 124、140）和 User's Guide（p. 374）。
   - ISO/IEC FCD 1989:2001 和 2009 年的 CD 1.2，8.1.1。
-  - Enterprise COBOL 6.4 Language Reference，p. 8，以及 Programming Guide，CODEPAGE，pp. 353–354。
+  - Enterprise COBOL 6.4 Language Reference，pp. 7–8，以及 Programming Guide，CODEPAGE，pp. 353–354；拒绝 `PIC U` 时（T0333）引用 Language Reference 的 p. 176（每字符 4 字节）、p. 195（`DYNAMIC LENGTH`）和 p. 207（`BYTE-LENGTH`）。
+  - ANSI X3.23-1985（FIPS PUB 21-2），5.9.4，p. VI-29：数据有五种类别，其中没有国家字符（T0333）。
 - **下载的。** NetCOBOL V12.2 User's Guide Linux(64)，J2UL-2305-03Z0，来自 resources.global.fujitsu（200，PDF），用于 Linux 上 `ENCODE` 的默认值；保存为 `reference/fujitsu/j2ul-2305-03z0.pdf`。同一文件在 software.fujitsu.com 和 www.fujitsu.com/jp 返回的是 Vercel 安全检查页面而不是 PDF，Wayback Machine 没有快照（`2024id_`）。
 - **查过但没有结果。**
   - ACUCOBOL-GT：在 8.1.3 的 Reference Manual 和 Appendices 中查「national」「PIC N」「DBCS」「double-byte」「UTF-16」：没有国家字符数据项。www.microfocus.com 上 extend-acucobol 9.2.5 的页面（BKRFRFDATAS043、BKUSUSCOMPUS2.2.10）重定向后返回「Access Denied」；网络搜索没有找到 docs.rocketsoftware.com 上关于 ACUCOBOL-GT 国家字符数据项的页面。

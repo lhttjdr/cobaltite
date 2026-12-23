@@ -2928,7 +2928,8 @@ NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO の草案、Ente
   - ACUCOBOL-GT 8.1.3 Reference Manual（p. 5-52）と Appendices（B-10、B-11、H-44、H-107）；extend 9.0 から 10.2 のリリースノート（10.1 の ECN-4363）。
   - RM/COBOL 12 Language Reference（pp. 124、140）と User's Guide（p. 374）。
   - ISO/IEC FCD 1989:2001 と 2009 年の CD 1.2、8.1.1。
-  - Enterprise COBOL 6.4 Language Reference、p. 8、Programming Guide、CODEPAGE、pp. 353–354。
+  - Enterprise COBOL 6.4 Language Reference、pp. 7–8、Programming Guide、CODEPAGE、pp. 353–354。`PIC U` の拒否（T0333）には Language Reference の p. 176（1 文字 4 バイト）、p. 195（`DYNAMIC LENGTH`）、p. 207（`BYTE-LENGTH`）。
+  - ANSI X3.23-1985（FIPS PUB 21-2）、5.9.4、p. VI-29：データの項類は五つで、国別はありません（T0333）。
 - **ダウンロードしたもの。** NetCOBOL V12.2 ユーザーズガイド Linux(64)、J2UL-2305-03Z0 を resources.global.fujitsu から（200、PDF）、Linux での `ENCODE` の省略値のために取得し、`reference/fujitsu/j2ul-2305-03z0.pdf` に保存。同じファイルは software.fujitsu.com と www.fujitsu.com/jp では PDF ではなく Vercel のセキュリティチェックのページを返し、Wayback Machine には保存がありませんでした（`2024id_`）。
 - **探したが見つからなかったもの。**
   - ACUCOBOL-GT：8.1.3 の Reference Manual と Appendices で「national」「PIC N」「DBCS」「double-byte」「UTF-16」：国別項目はありません。www.microfocus.com の extend-acucobol 9.2.5 のページ（BKRFRFDATAS043、BKUSUSCOMPUS2.2.10）はリダイレクトの後「Access Denied」を返し、Web 検索でも ACUCOBOL-GT の国別項目についての docs.rocketsoftware.com のページは見つかりませんでした。
