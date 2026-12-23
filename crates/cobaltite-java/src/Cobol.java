@@ -11419,7 +11419,8 @@ final class Cobol {
                 throw fail("not supported: the exception " + id + " for the system exception handler of the class library, which displays the message which \"errorMessage\" gives for it, which is not executed for it (clexpt03)");
             }
             text.append(" \nHit enter to terminate program.\n");
-            System.out.print(text);
+            byte[] shown = bytesForPeople("description", textOfUtf8(text.toString()));
+            System.out.write(shown, 0, shown.length);
             if (typedLine() == null) {
                 throw fail("there is nothing more to ACCEPT, which the system exception handler of the class library does after \"Hit enter to terminate program.\"");
             }
@@ -12755,7 +12756,7 @@ final class Cobol {
                 // CharacterArray, as "className" of Base.
                 case "Name":
                     noArguments(method, arguments);
-                    return giveObject(method, gives, given, newCharacters(bytesOf(nameForPeople(method, kind)), false));
+                    return giveObject(method, gives, given, newCharacters(bytesForPeople(method, textOfUtf8(nameForPeople(method, kind))), false));
                 // The message for which Base sent "doesNotUnderstand" to a method which still runs, as `not_understood`
                 // of the class library in cobaltite-runtime (clbase25).
                 case "whatdidntIUnderstand": {
@@ -12764,10 +12765,11 @@ final class Cobol {
                     if (running == null || running.object != object) {
                         throw fail("\"whatdidntIUnderstand\" of Base is for the method \"doesNotUnderstand\" which Base sent a message to, while it runs, as otherwise \"you may get unpredictable results\" (clbase25)");
                     }
-                    if (running.message.codePoints().anyMatch(Character::isUpperCase)) {
-                        throw fail("not supported: \"whatdidntIUnderstand\" for \"" + running.message + "\", which has upper case letters: OOCTRL(+F) folds the name of a method in a literal to lower case, but no page tells whether it folds that in an item");
+                    String message = textOfUtf8(running.message);
+                    if (message.codePoints().anyMatch(Character::isUpperCase)) {
+                        throw fail("not supported: \"whatdidntIUnderstand\" for \"" + message + "\", which has upper case letters: OOCTRL(+F) folds the name of a method in a literal to lower case, but no page tells whether it folds that in an item");
                     }
-                    return giveObject(method, gives, given, newCharacters(bytesOf(running.message), false));
+                    return giveObject(method, gives, given, newCharacters(bytesForPeople(method, message), false));
                 }
                 // "Return the classname of this instance" (clbase06), as a CharacterArray.
                 case "className":
@@ -12775,19 +12777,20 @@ final class Cobol {
                         break;
                     }
                     noArguments(method, arguments);
-                    return giveObject(method, gives, given, newCharacters(bytesOf(nameForPeople(method, kind)), false));
+                    return giveObject(method, gives, given, newCharacters(bytesForPeople(method, textOfUtf8(nameForPeople(method, kind))), false));
                 // "Return a string which contains the description of this object" (clbase0j), as `description_of` of
                 // the class library in cobaltite-runtime; "display" displays it, and "displayRecursion" so, as
                 // `recursion_of`.
                 case "description":
                     noArguments(method, arguments);
-                    return giveObject(method, gives, given, newCharacters(bytesOf(descriptionOf(nameForPeople(method, kind), isClass)), false));
+                    return giveObject(method, gives, given, newCharacters(bytesForPeople(method, textOfUtf8(descriptionOf(nameForPeople(method, kind), isClass))), false));
                 case "display":
                 case "displayRecursion": {
                     noArguments(method, arguments);
                     givesNothing(method, gives, given);
                     String description = descriptionOf(nameForPeople(method, kind), isClass);
-                    System.out.print(method.equals("display") ? description : "...recursive reference to " + description + "...");
+                    byte[] shown = bytesForPeople(method, textOfUtf8(method.equals("display") ? description : "...recursive reference to " + description + "..."));
+                    System.out.write(shown, 0, shown.length);
                     return null;
                 }
                 // As `OBJECT_HANDLE_SIZE` of the class library in cobaltite-runtime.
@@ -12982,6 +12985,54 @@ final class Cobol {
         private static String implementsRefused(String name) {
             return "not supported: \"implements\" of " + name
                     + ", which a class extension extends, as the source of Behavior in Personal COBOL for Windows 1.1 looks in the method dictionary of the class and no page tells whether that has the methods of its class extensions";
+        }
+
+        /**
+         * The bytes of a text with a name which the class library gives the program (`text` has its characters), in the
+         * encoding of the source of the program which sends the message, as `text_in_encoding` of the class library in
+         * cobaltite-runtime: a character which the encoding has not, or has more than one code for, is refused.
+         */
+        private static byte[] bytesForPeople(String method, String text) {
+            String decoder = encoding.length > 0 ? encoding[0] : "UTF-8";
+            String label = encoding.length > 1 ? encoding[1] : decoder;
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            for (int i = 0; i < text.length(); i = text.offsetByCodePoints(i, 1)) {
+                int c = text.codePointAt(i);
+                String code;
+                switch (decoder) {
+                    case "UTF-8":
+                        code = charsOfUtf8(new String(Character.toChars(c)));
+                        break;
+                    case "ISO-8859-1":
+                        code = c <= 0xFF ? String.valueOf((char) c) : null;
+                        break;
+                    case "US-ASCII":
+                        code = c < 0x80 ? String.valueOf((char) c) : null;
+                        break;
+                    case "Shift_JIS":
+                    case "EUC-JP": {
+                        // The encoder of EUC-JP writes no character of JIS X 0212, three bytes after X'8F' (the WHATWG
+                        // encoding standard), as `encode_with` of cobaltite-core.
+                        List<String> all = codesOf(decoder).get(c);
+                        code = all != null && all.size() == 1 && all.get(0).length() < 3 ? all.get(0) : null;
+                        break;
+                    }
+                    default:
+                        if (c >= 0x80) {
+                            throw new IllegalStateException("not supported in Java: " + q(method) + " of the class library, which gives a name in " + label
+                                    + " when the program runs: Cobol.nameOf reads only UTF-8, Shift_JIS, EUC-JP, ISO-8859-1 and US-ASCII");
+                        }
+                        code = String.valueOf((char) c);
+                }
+                if (code == null) {
+                    throw fail("not supported: " + q(method) + " of the class library gives a name with the character " + new String(Character.toChars(c)) + " (U+"
+                            + String.format("%04X", c) + "), for which " + label + ", the encoding in which the source is read, has no single sequence of bytes");
+                }
+                for (int k = 0; k < code.length(); k++) {
+                    out.write(code.charAt(k));
+                }
+            }
+            return out.toByteArray();
         }
 
         /** The name of a class which the class library gives people, as `name_for_people` of the interpreter. */

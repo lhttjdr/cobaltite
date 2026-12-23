@@ -316,3 +316,80 @@ fn run_time_names_variables_are_bytes_on_unix_hrlhlhpdf80d() {
     assert_ne!(shown(&[&source("FA5C")], "Shift_JIS"), "00\n");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// What the programs write, as bytes, and how they fail.
+fn written(sources: &[&str], encoding: &str) -> Vec<u8> {
+    let mut out = Vec::new();
+    match run(&lowered(sources, encoding), &mut out, &mut Vec::new()) {
+        Err(Failure::Program { text, .. }) => out.extend(text.bytes()),
+        other => other.map(|_| ()).unwrap(),
+    }
+    out
+}
+
+/// [MF] A class `word` whose file in CLASS-CONTROL is `file` (11.2), whose objects display what they do not
+/// understand, which "whatdidntIUnderstand" gives (clbase25).
+fn class_named(word: &str, file: &str) -> String {
+    format!(
+        "CLASS-ID. {word} INHERITS FROM Base.\nOBJECT SECTION.\nCLASS-CONTROL.\n    {word} IS CLASS \"{file}\"\n    Base IS CLASS \"base\".\n\
+         OBJECT.\nMETHOD-ID. \"doesNotUnderstand\".\nLOCAL-STORAGE SECTION.\n01 S OBJECT REFERENCE.\nPROCEDURE DIVISION.\n\
+         \x20   INVOKE SELF \"whatdidntIUnderstand\" RETURNING S\n    INVOKE S \"display\"\n    DISPLAY \" not understood\"\n    EXIT METHOD.\n\
+         END METHOD \"doesNotUnderstand\".\nEND OBJECT.\nEND CLASS {word}.\n"
+    )
+}
+
+/// [MF] A client of the classes 口座Α (the file "口座Α") and Å (the file "Å"), which asks the class library for
+/// the names of the class and of a message which an object does not understand.
+fn names_client(statements: &str) -> String {
+    format!(
+        "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    口座Α IS CLASS \"口座Α\"\n    Å IS CLASS \"Å\".\n\
+         DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\nPROCEDURE DIVISION.\n{statements}\n\
+         \x20   STOP RUN.\nEND PROGRAM Bank.\n"
+    )
+}
+
+/// What [`names_client`] asks for 口座Α.
+const NAMES_ASKED: &str = "    INVOKE 口座Α \"new\" RETURNING A\n    INVOKE A \"display\"\n    DISPLAY \" \"\n    INVOKE A \"displayRecursion\"\n    DISPLAY \" \"\n\
+                           \x20   INVOKE A \"className\" RETURNING T\n    INVOKE T \"display\"\n    DISPLAY \" \"\n\
+                           \x20   INVOKE A \"description\" RETURNING T\n    INVOKE T \"display\"\n    DISPLAY \" \"\n\
+                           \x20   INVOKE 口座Α \"Name\" RETURNING T\n    INVOKE T \"display\"\n    DISPLAY \" \"\n\
+                           \x20   INVOKE 口座Α \"display\"\n    DISPLAY \" \"\n    INVOKE A \"飛ぶα\"";
+
+/// What [`NAMES_ASKED`] shows, as characters.
+const NAMES_SHOWN: &str = "an instance of the class 口座α \n...recursive reference to an instance of the class 口座α... \n口座α \n\
+                           an instance of the class 口座α \n口座α \nthe class 口座α \n飛ぶα not understood\n";
+
+/// [MF] The class library gives the program the name of a class, "Name" of Behavior (clbeha0i of Server Express 4.0
+/// SP2), "className" of Base (clbase06), "description" (clbase0j) and "display" (clbase0m, 17.4.1), and the name of a message,
+/// "whatdidntIUnderstand" (clbase25), in the encoding of the source, as all the names of the program (T0261): the
+/// file of the class in CLASS-CONTROL "names the class at run time" (11.2), in lower case, 口座α for "口座Α", which
+/// is X'8CFB8DC083BF' in Shift_JIS and X'B8FDBAC2A6C1' in EUC-JP, not its UTF-8. A name in lower case with a
+/// character which the encoding does not have is refused: å (U+00E5) for the file "Å" (the angstrom sign U+212B, X'81F0' in Shift_JIS and X'A2F2'
+/// in EUC-JP), which Shift_JIS does not have, and EUC-JP only in JIS X 0212, whose characters its encoder does not
+/// write (the WHATWG encoding standard). The message 飛ぶα has a lower case Greek letter, which "whatdidntIUnderstand"
+/// gives back, as its check for upper case letters looks at the characters (clbase25); Java looked at the bytes of
+/// their UTF-8, of which X'CE' of α is Î. A user-defined character (gaiji) of Shift_JIS, X'F040', which is read as
+/// U+E000, goes back to X'F040'.
+#[test]
+fn run_time_names_class_names_in_the_encoding_of_the_source_clbase06() {
+    for encoding in ENCODINGS {
+        let sources = [names_client(NAMES_ASKED), class_named("口座Α", "口座Α"), class_named("Å", "Å")];
+        let expected = cobaltite_core::util::encode_with(NAMES_SHOWN, Some(encoding)).unwrap();
+        assert_eq!(written(&[&sources[0], &sources[1], &sources[2]], encoding), expected, "{encoding}");
+        let statements = "    INVOKE Å \"new\" RETURNING A\n    DISPLAY \"MADE\"\n    INVOKE A \"className\" RETURNING T\n    DISPLAY \"NOT HERE\"";
+        let shown = shown(&[&names_client(statements), &class_named("口座Α", "口座Α"), &class_named("Å", "Å")], encoding);
+        let refused = format!(
+            "MADE\nnot supported: \"className\" of the class library gives a name with the character å (U+00E5), for which {encoding}, the encoding in which the source is read, has no single sequence of bytes"
+        );
+        assert!(shown.starts_with(&refused), "{encoding}: {shown}");
+    }
+    let gaiji = [names_client("    INVOKE 口座Α \"new\" RETURNING A\n    INVOKE A \"外\u{E000}\""), class_named("口座Α", "口座Α"), class_named("Å", "Å")];
+    let expected = [&[0x8A, 0x4F, 0xF0, 0x40][..], b" not understood\n"].concat();
+    assert_eq!(written(&[&gaiji[0], &gaiji[1], &gaiji[2]], "Shift_JIS"), expected);
+    let bytes = |text: &str, encoding: &str| cobaltite_core::util::encode_with(text, Some(encoding)).unwrap();
+    assert_eq!(bytes("口座α", "Shift_JIS"), [0x8C, 0xFB, 0x8D, 0xC0, 0x83, 0xBF]);
+    assert_eq!(bytes("口座α", "EUC-JP"), [0xB8, 0xFD, 0xBA, 0xC2, 0xA6, 0xC1]);
+    assert_eq!(bytes("Å", "Shift_JIS"), [0x81, 0xF0]);
+    assert_eq!(bytes("Å", "EUC-JP"), [0xA2, 0xF2]);
+    assert!(cobaltite_core::util::encode_with("å", Some("EUC-JP")).is_err());
+}

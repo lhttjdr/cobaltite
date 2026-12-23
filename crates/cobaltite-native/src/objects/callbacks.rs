@@ -6,7 +6,7 @@
 
 use std::ops::Range;
 
-use cobaltite_runtime::objects::{callback_refused, default_handler, default_handler_text, is_default_handler, raised, set_own_system_handler, wrong, Host as _, Library, Text, SHAPE_LITTLE, SHAPE_OBJECT, SHAPE_SIGNED, SHAPE_TEXT, SHAPE_WHOLE};
+use cobaltite_runtime::objects::{callback_refused, default_handler, default_handler_text, is_default_handler, raised, set_own_system_handler, text_in_encoding, wrong, Host as _, Library, Text, SHAPE_LITTLE, SHAPE_OBJECT, SHAPE_SIGNED, SHAPE_TEXT, SHAPE_WHOLE};
 
 use super::{Arg, Call, Given, BY_CONTENT, BY_VALUE, TO_CLASS};
 use crate::meta::UnitMeta;
@@ -402,10 +402,12 @@ impl Ctx {
     fn default_handler(&mut self, program: usize, object: Option<usize>, id: i128) -> Done {
         let description = self.handler_description(object, id)?;
         let text = default_handler_text(id, description)?;
+        let encoding = self.meta.source_encoding.as_deref();
+        let bytes = text_in_encoding("description", cobaltite_core::util::encode_with(&text, encoding), encoding)?;
         let Some((of, at, size, kind)) = self.meta.programs[program].return_code else {
             return wrong(format!("not supported: the system exception handler of the class library in {}, whose RETURN-CODE is not at a fixed place, which it ends the run with", self.meta.programs[program].name));
         };
-        self.write_out(program, text.as_bytes());
+        self.write_out(program, &bytes);
         if let Err(e) = self.out.flush() {
             return wrong(e.to_string());
         }

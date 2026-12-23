@@ -553,6 +553,19 @@ pub fn encode_with(text: &str, encoding: Option<&str>) -> Result<Vec<u8>, char> 
     if let Some(c) = text.chars().find(unknown) {
         return Err(c);
     }
+    // The user-defined characters (gaiji) of Shift_JIS, which its decoder reads as the private use area
+    // but its encoder does not write: each goes back to its one code.
+    if text.chars().any(|c| user_defined(c, e).is_some()) {
+        let mut out = Vec::with_capacity(text.len() * 2);
+        let mut buffer = [0; 4];
+        for c in text.chars() {
+            match user_defined(c, e) {
+                Some(code) => out.extend(code),
+                None => out.extend(encode_with(c.encode_utf8(&mut buffer), encoding)?),
+            }
+        }
+        return Ok(out);
+    }
     let (bytes, _, unmappable) = e.encode(text);
     if unmappable {
         let mut buffer = [0; 4];
@@ -560,6 +573,21 @@ pub fn encode_with(text: &str, encoding: Option<&str>) -> Result<Vec<u8>, char> 
         return Err(c);
     }
     Ok(bytes.into_owned())
+}
+
+/// The code of a user-defined character (gaiji) of Shift_JIS: X'F040' to X'F9FC', which the decoder of
+/// the WHATWG encoding standard reads as U+E000 to U+E757 (the pointers 8836 to 10715 of index
+/// Shift_JIS) and its encoder does not write, the mapping of CP932. `None` for another character
+/// or encoding.
+fn user_defined(c: char, e: &'static encoding_rs::Encoding) -> Option<[u8; 2]> {
+    if e != encoding_rs::SHIFT_JIS || !('\u{E000}'..='\u{E757}').contains(&c) {
+        return None;
+    }
+    let pointer = u32::from(c) - 0xE000 + 8836;
+    let (lead, trail) = (pointer / 188, pointer % 188);
+    let lead = lead + if lead < 0x1F { 0x81 } else { 0xC1 };
+    let trail = trail + if trail < 0x3F { 0x40 } else { 0x41 };
+    Some([lead as u8, trail as u8])
 }
 
 /// The bytes which the encoder of an encoding writes for a character, also for one which more than
@@ -584,6 +612,9 @@ pub fn encoder_bytes(c: char, encoding: Option<&str>) -> Option<Vec<u8>> {
     };
     if e.output_encoding() != e {
         return c.is_ascii().then(|| vec![c as u8]);
+    }
+    if let Some(code) = user_defined(c, e) {
+        return Some(code.to_vec());
     }
     let (bytes, _, unmappable) = e.encode(text);
     (!unmappable).then(|| bytes.into_owned())
@@ -653,6 +684,9 @@ pub fn encoded_length(c: char, encoding: Option<&str>) -> Option<usize> {
     }
     if ambiguous(e).contains(&c) {
         return lengths_of_duplicates(e).get(&c).and_then(|&(least, most)| (least == most).then_some(least));
+    }
+    if let Some(code) = user_defined(c, e) {
+        return Some(code.len());
     }
     let mut buffer = [0; 4];
     let (bytes, _, unmappable) = e.encode(c.encode_utf8(&mut buffer));
@@ -890,6 +924,25 @@ mod tests {
         assert_eq!(encoder_bytes('\u{2252}', None), Some("\u{2252}".as_bytes().to_vec()));
         assert_eq!(encoder_bytes('\u{FFFD}', Some("Shift_JIS")), None);
         assert_eq!(encoder_bytes('\u{0100}', Some("ISO-8859-1")), None);
+    }
+
+    /// The user-defined characters (gaiji) of Shift_JIS, X'F040' to X'F9FC', which the decoder reads as
+    /// U+E000 to U+E757, go back to their one code (CP932), which the encoder of encoding_rs does not
+    /// write; in EUC-JP, which does not read them so, they stay refused.
+    #[test]
+    fn user_defined_characters_of_shift_jis_go_back_to_their_code() {
+        for code in [[0xF0, 0x40], [0xF0, 0x7E], [0xF0, 0x80], [0xF0, 0xFC], [0xF5, 0x9F], [0xF9, 0xFC]] {
+            let text = decode_strict_with(&code, Some("Shift_JIS")).unwrap();
+            assert!(('\u{E000}'..='\u{E757}').contains(&text.chars().next().unwrap()), "{code:02X?}");
+            assert_eq!(encode_with(&text, Some("Shift_JIS")).unwrap(), code);
+            assert_eq!(encode_with(&format!("a{text}口"), Some("Shift_JIS")).unwrap(), [&[b'a'][..], &code, &[0x8C, 0xFB]].concat());
+            assert_eq!(encoder_bytes(text.chars().next().unwrap(), Some("Shift_JIS")), Some(code.to_vec()));
+            assert_eq!(encoded_length(text.chars().next().unwrap(), Some("Shift_JIS")), Some(2));
+        }
+        assert_eq!(encode_with("\u{E000}", Some("Shift_JIS")).unwrap(), [0xF0, 0x40]);
+        assert_eq!(encode_with("\u{E757}", Some("Shift_JIS")).unwrap(), [0xF9, 0xFC]);
+        assert_eq!(encode_with("\u{E758}", Some("Shift_JIS")), Err('\u{E758}'));
+        assert_eq!(encode_with("\u{E000}", Some("EUC-JP")), Err('\u{E000}'));
     }
 
     /// The number of bytes of a character, also of one which several sequences of bytes stand for:
