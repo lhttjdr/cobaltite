@@ -474,7 +474,7 @@ fn goback_gives_one_operand() {
             assert!(!complains(&source, "HITACHI"), "HITACHI: {phrase} {expression}");
         }
         let takes = |dialect: &str, operand: &str| !complains(&goback(&format!("{phrase} {operand}")), dialect);
-        for operand in ["1", "1.5", "-1", "+1", "\"1\"", "ZERO", "A", "A(1:1)", "FUNCTION LENGTH(A)", "LENGTH OF A"] {
+        for operand in ["1", "1.5", "-1", "+1", "\"1\"", "X\"01\"", "ZERO", "A", "A(1:1)", "FUNCTION LENGTH(A)", "LENGTH OF A"] {
             assert!(takes("GC", operand), "GC: {phrase} {operand}");
         }
         for operand in ["1", "1.5", "-1", "A"] {
@@ -491,6 +491,10 @@ fn goback_gives_one_operand() {
         }
         for dialect in ["RM", "FUJITSU"] {
             assert!(!takes(dialect, "1"), "{dialect}: {phrase} 1");
+        }
+        // Unmarked: no literal of any class is reported for Hitachi.
+        for operand in ["1", "1.5", "\"1\"", "ZERO", "X\"01\""] {
+            assert!(takes("HITACHI", operand), "HITACHI: {phrase} {operand}");
         }
     }
     // [ACU] Without RETURNING or GIVING, a numeric literal too (p. 6-229); cobc 3.2 refuses GOBACK 1.

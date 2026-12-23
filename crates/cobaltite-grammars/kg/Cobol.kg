@@ -6206,7 +6206,7 @@ def gobackStatement = %except(TANDEM MF<5 ISO<2002 ICONOSVS ICONVSC2 ICONMF)
           #   and refuses 1 + 2, A + 1, A * 2, -A and (1) (measured 2026-12-23).
           ( (%except(ACU) addressOf | identifier | integer) (%not moreArithmeticOp)
           | %except(MF) numericLiteral (%not moreArithmeticOp)
-          | %only(GC) literal (%not moreArithmeticOp)
+          | %except(MF ACU) literal (%not moreArithmeticOp)
           | %except(MF GC ACU) arithmeticExpression
           )
         | %except(IBM ILE MF ACU RM FUJITSU ISO<2002) raisingPhrase

@@ -1497,9 +1497,9 @@ What cobc 3.2 does with `GOBACK RETURNING` (the same with `GIVING`):
 
 | Operand | cobc 3.2 |
 | --- | --- |
-| `1`, `1.5`, `-1`, `+1`, `"1"`, `ZERO`, `A`, `A(1:1)`, `FUNCTION LENGTH(A)`, `LENGTH OF A` | taken |
+| `1`, `1.5`, `-1`, `+1`, `"1"`, `X"01"`, `ZERO`, `A`, `A(1:1)`, `FUNCTION LENGTH(A)`, `LENGTH OF A` | taken |
 | `1 + 2`, `A + 1`, `A * 2`, `-A`, `(1)` | refused: "syntax error" |
 | `ADDRESS OF A`, a pointer | parsed, then refused as a `MOVE` to `RETURN-CODE` |
 | `GOBACK 1` (no keyword) | refused, under `-std=acu` too |
 
-Without a dialect the parser still takes an expression there, as Koopa did; Hitachi has no mark. That NetCOBOL has no `GOBACK` at all is not reported yet. Test: `goback_gives_one_operand` in `crates/cobaltite-parser/tests/dialects.rs`.
+Without a dialect the parser still takes an expression there, as Koopa did, and now also an alphanumeric literal or a figurative constant (`GOBACK GIVING "foo"`), as GnuCOBOL does; Hitachi has no mark, so no literal is reported for it. That NetCOBOL has no `GOBACK` at all is not reported yet. Test: `goback_gives_one_operand` in `crates/cobaltite-parser/tests/dialects.rs`.

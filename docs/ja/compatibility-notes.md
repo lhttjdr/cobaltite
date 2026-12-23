@@ -1389,9 +1389,9 @@ cobc 3.2 の `GOBACK RETURNING` の扱い（`GIVING` も同じ）：
 
 | オペランド | cobc 3.2 |
 | --- | --- |
-| `1`、`1.5`、`-1`、`+1`、`"1"`、`ZERO`、`A`、`A(1:1)`、`FUNCTION LENGTH(A)`、`LENGTH OF A` | 受け付ける |
+| `1`、`1.5`、`-1`、`+1`、`"1"`、`X"01"`、`ZERO`、`A`、`A(1:1)`、`FUNCTION LENGTH(A)`、`LENGTH OF A` | 受け付ける |
 | `1 + 2`、`A + 1`、`A * 2`、`-A`、`(1)` | 拒否：「syntax error」 |
 | `ADDRESS OF A`、ポインタ | 構文解析は通り、`RETURN-CODE` への `MOVE` として拒否される |
 | `GOBACK 1`（キーワードなし） | 拒否。`-std=acu` でも同じ |
 
-方言を指定しないと、構文解析器は Koopa と同じくここで式を受け付ける。Hitachi には印がない。NetCOBOL に `GOBACK` がまったくないことはまだ報告しない。テスト：`crates/cobaltite-parser/tests/dialects.rs` の `goback_gives_one_operand`。
+方言を指定しないと、構文解析器は Koopa と同じくここで式を受け付け、さらに GnuCOBOL と同じく英数字定数や表意定数（`GOBACK GIVING "foo"`）も受け付けるようになった。Hitachi には印がないので、どの定数も報告しない。NetCOBOL に `GOBACK` がまったくないことはまだ報告しない。テスト：`crates/cobaltite-parser/tests/dialects.rs` の `goback_gives_one_operand`。
