@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The latency of the language server per edit, on programs of 3,000, 10,000 and 30,000 lines
+"""The latency of the language server per edit, on programs of 1,000, 3,000, 10,000 and 30,000 lines
 (docs/performance.md, "Language server: latency per edit").
 
 For each size it writes a made-up Pro*COBOL repository for Micro Focus with
@@ -13,8 +13,12 @@ on standard input and output as an editor does:
   statement after the sentence nearest the middle of the file) and the end (a statement after
   the last sentence), each sent as `didChange` with the whole text, as the server asks for;
   the time until `publishDiagnostics` of that version. The server waits until nothing has come
-  from the editor for 250 ms (`PAUSE` in apps/cobaltite-lsp/src/lib.rs) before it analyzes,
-  so that much of each latency is the wait;
+  from the editor for as long as the last analysis of the document took, between 50 and 250 ms
+  (`pause_for` in apps/cobaltite-lsp/src/lib.rs), before it analyzes, so that much of each
+  latency is the wait;
+- typing: edits in the middle, `--gap` ms apart (eight at a time, `--rounds` times), and the
+  time from the last of them to its `publishDiagnostics`; also how many of the edits before it
+  were analyzed (and published) although another edit followed;
 - an edit followed at once by `definition`, which makes the server analyze without waiting;
 - the peak memory (VmHWM) of the server.
 
@@ -59,8 +63,8 @@ expand = true
 
 # (name, programs, lines a program): fewer programs than measure.py, as only one is edited; the
 # others are only read in the background.
-CORPORA = [("3k", 8, 3000), ("10k", 4, 10000), ("30k", 2, 30000)]
-PAUSE_MS = 250
+CORPORA = [("1k", 8, 1000), ("3k", 8, 3000), ("10k", 4, 10000), ("30k", 2, 30000)]
+TYPED = 8  # edits in one burst of typing
 
 
 class Server:
@@ -236,7 +240,7 @@ def measure(a, name, programs, lines):
         f.write_text(t)
         sent.append(str(f))
 
-    out = {"name": name, "file": path.name, "lines": len(text.splitlines()), "programs": len(files), "edits": [], "requests": [], "forced": []}
+    out = {"name": name, "file": path.name, "lines": len(text.splitlines()), "programs": len(files), "edits": [], "requests": [], "forced": [], "typing": []}
     server = Server(a.lsp, root / "server.log")
     try:
         id = server.ask("initialize", {"processId": os.getpid(), "rootUri": root.as_uri(), "capabilities": {},
@@ -293,6 +297,28 @@ def measure(a, name, programs, lines):
             server.idle(quiet=0.3)
             out["forced"].append({"where": where, "version": version, "line": at_line, "definition_ms": ms(t0, t1),
                                   "answer": "error" if "error" in r else f"{len(r.get('result') or [])} location(s)"})
+        # Typing: edits `--gap` ms apart; the analyses begun before the last edit are wasted.
+        for n in range(1, a.rounds + 1):
+            first = version + 1
+            for k in range(TYPED):
+                text, at_line = edit(text, "middle", 5000 + 100 * n + k)
+                version += 1
+                keep(text)
+                t0 = time.monotonic()
+                server.tell("textDocument/didChange", {"textDocument": {"uri": uri, "version": version}, "contentChanges": [{"text": text}]})
+                if k + 1 < TYPED:
+                    time.sleep(a.gap / 1000)
+            published = set()
+
+            def last(m):
+                if m.get("method") != "textDocument/publishDiagnostics" or m["params"]["uri"] != uri:
+                    return False
+                published.add(m["params"].get("version"))
+                return m["params"].get("version") == version
+            t1, m = server.wait(last)
+            server.idle(quiet=0.3)
+            out["typing"].append({"round": n, "versions": [first, version], "gap_ms": a.gap, "latency_ms": ms(t0, t1),
+                                  "wasted": len([v for v in published if v is not None and first <= v < version])})
         out["rss_kb"], out["hwm_kb"] = server.memory()
     finally:
         server.stop()
@@ -312,13 +338,15 @@ def measure(a, name, programs, lines):
     return out
 
 
-def split(e, pause):
-    """The latency of an edit taken apart: wait, parse, model, names, index entry, call check, other."""
+def split(e):
+    """The latency of an edit taken apart: parse, model, names, index entry, call check, and the
+    wait with the rest. The wait depends on the analysis before (`pause_for`), which the server
+    does not report, so it is not taken apart from the rest."""
     ph = e["phases"] or {}
     parts = {k: ph.get(f"{k}_ms", 0) for k in ("drop", "parse", "model", "names", "index", "link")}
     total = e.get("latency_ms", e.get("definition_ms"))
     work = sum(v for k, v in parts.items() if k != "drop")
-    return {"total": total, "wait": pause, **parts, "other": round(total - pause - work, 3)}
+    return {"total": total, **parts, "wait": round(total - work, 3)}
 
 
 def med(values):
@@ -330,18 +358,26 @@ def markdown(report):
     out = [f"# Language server: latency per edit. Measurements\n",
            f"Made {report['when']} with `{report['lsp']}` (`tools/ai-loop/lsp_latency.py`).\n",
            "## Latency of an edit until publishDiagnostics, medians in ms\n",
-           "The server waits 250 ms after the last message before it analyzes (`wait`). `drop` (the version before released) happens during that wait. "
-           "`parse`, `model`, `names`, `index` (the index entry: programs, calls, copies, tables, messages, call summaries) and `calls` (the call check) are of `lsp_phases` on the same versions; `other` is what the server's latency has beyond them.\n",
-           "| Size | Where | Line | Latency | Wait | Parse (kept) | Model | Names | Index | Calls | Other | Drop | Diagnostics |",
-           "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+           "The server waits after the last message, as long as the last analysis of the document took (50 to 250 ms), before it analyzes. `drop` (the version before released) happens during that wait. "
+           "`parse`, `model`, `names`, `index` (the index entry: programs, calls, copies, tables, messages, call summaries) and `calls` (the call check) are of `lsp_phases` on the same versions; `wait and other` is what the server's latency has beyond them.\n",
+           "| Size | Where | Line | Latency | Parse (kept) | Model | Names | Index | Calls | Wait and other | Drop | Diagnostics |",
+           "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for c in report["corpora"]:
         for where in ("start", "middle", "end"):
             es = [e for e in c["edits"] if e["where"] == where]
-            parts = [split(e, PAUSE_MS) for e in es]
+            parts = [split(e) for e in es]
             row = [c["name"], where, str(es[0]["line"] + 1) if es else ""]
-            row += [str(med([p[k] for p in parts])) for k in ("total", "wait", "parse", "model", "names", "index", "link", "other", "drop")]
+            row += [str(med([p[k] for p in parts])) for k in ("total", "parse", "model", "names", "index", "link", "wait", "drop")]
             row.append(str(es[-1]["diagnostics"]) if es else "")
             out.append("| " + " | ".join(row) + " |")
+    out += ["", f"## Typing: {TYPED} edits in the middle, a gap apart\n",
+            "Latency: from the last edit to its publishDiagnostics (lowest to highest of the rounds). Wasted: the edits before the last which were analyzed and published anyway (of " + str(TYPED - 1) + ").\n",
+            "| Size | Gap (ms) | Latency (ms) | Wasted |", "|---|---|---|---|"]
+    for c in report["corpora"]:
+        ts = c.get("typing") or []
+        if ts:
+            lat = sorted(t["latency_ms"] for t in ts)
+            out.append(f"| {c['name']} | {ts[0]['gap_ms']} | {round(lat[0])}–{round(lat[-1])} | {', '.join(str(t['wasted']) for t in ts)} |")
     out += ["", "## Open, requests, memory\n",
             "| Size | Lines | Programs | Open (ms) | Background read (s) | documentSymbol | definition | hover | completion | Edit + definition at once (median ms) | RSS after open | Peak RSS (server) | Peak RSS (lsp_phases) |",
             "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
@@ -363,7 +399,8 @@ def main():
     ap.add_argument("--work", required=True)
     ap.add_argument("--report", required=True)
     ap.add_argument("--rounds", type=int, default=3, help="edits at each place")
-    ap.add_argument("--only", help="one size: 3k, 10k or 30k")
+    ap.add_argument("--only", help="one size: 1k, 3k, 10k or 30k")
+    ap.add_argument("--gap", type=int, default=150, help="ms between the edits of typing")
     a = ap.parse_args()
     a.lsp, a.phases, a.parse_speed = (str(Path(x).resolve()) for x in (a.lsp, a.phases, a.parse_speed))
     # Only a folder which this script made (it has MARK), or an empty one, is removed.
@@ -374,7 +411,7 @@ def main():
     work.mkdir(parents=True)
     (work / MARK).write_text("made by tools/ai-loop/lsp_latency.py; removed by its next run\n")
     # Relative, so that the report does not carry the folders of the machine it was made on.
-    report = {"when": time.strftime("%Y-%m-%d %H:%M"), "lsp": os.path.relpath(a.lsp), "pause_ms": PAUSE_MS, "corpora": []}
+    report = {"when": time.strftime("%Y-%m-%d %H:%M"), "lsp": os.path.relpath(a.lsp), "pause_ms": "50-250 (pause_for)", "gap_ms": a.gap, "corpora": []}
     for name, programs, lines in CORPORA:
         if a.only and name != a.only:
             continue
