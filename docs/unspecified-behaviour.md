@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: design (2026-12-24, ledger T0356). Nothing here changes behaviour yet; the [implementation tasks](#implementation) do.
+- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. Three points are registered to prove the path; no place of the back ends asks for one yet, so behaviour has not changed. The [area tasks](#implementation) move the places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence.md) are done and recorded there.
 
@@ -107,20 +107,23 @@ One resolver turns the policy and the registry into a decision:
 pub enum Class { Undefined, Unspecified, Unknown }
 pub enum Level { Refuse, Measured, Unguaranteed }
 
-pub struct Point { pub code: &'static str, pub name: &'static str, pub class: Class, /* ... */ }
-pub struct Policy { /* default, classes, rules by code, name or prefix, overrides */ }
+pub struct Point { pub code: String, pub name: String, pub class: Class, /* ... */ }
+pub struct Layer { pub default: Option<Level>, pub classes: BTreeMap<Class, Level>, pub rules: BTreeMap<String, Level> }
+pub struct Policy { pub project: Layer, pub command: Layer }   // the command line wins
 
 pub enum Decision<'r> {
     Refuse(Refusal),                                   // text with code, and what the user can set
-    Accept { value: &'r str, level: Level, source: Option<Source>, notice: Notice },
+    Accept { value: &'r str, notice: Notice },         // the notice has the level and the source
 }
 
 pub fn registry() -> &'static Registry;
 impl Registry {
-    pub fn decide(&self, code: &str, rules: &Rules, policy: &Policy) -> Decision<'_>;
+    pub fn decide(&self, code: &str, policy: &Policy) -> Decision<'_>;
 }
 ```
 
+- The policy travels in `Rules::unspecified`, so every place which has the rules can ask: `registry().decide("UCI031", &rules.unspecified)`. `cobaltite_project::rules_of` puts there the policy of the project for the file, and the command line adds `--unspecified`.
+- A measurement counts when its source is allowed for the scope of the point. When several are recorded, they must agree; the notice names the last one. Otherwise `measured` refuses.
 - Every back end asks `decide` and nothing else. No crate keeps its own switch for these points.
 - `Refusal` keeps today's text and adds the code, and the levels the user could set, if the point has any.
 - `Notice` goes to one sink per run unit. The command line turns it into the diagnostics below.
@@ -140,8 +143,10 @@ files = "legacy/**"
 unspecified = { rules = { UOO = "unguaranteed" } }
 ```
 
-- The order: `default`, then `classes`, then `rules` by prefix (a longer prefix wins), then by code or name, then `[[override]]` for the file, then `--unspecified CODE=LEVEL` on the command line.
-- `--unspecified LEVEL` alone sets the default.
+- The project: `[unspecified]`, then each `[[override]]` for the file; a later one replaces what an earlier one set for the same key. A point takes the level of its code or name, else of the longest prefix of its code, else of its class, else the default.
+- The command line wins over the project. `--unspecified LEVEL` gives every point that level, whatever the project set, as for a strict run in CI with `--unspecified refuse`. `--unspecified KEY=LEVEL` sets a code, prefix, name or class, and wins over the level of the command line. It is for `check`, `run`, `test`, `ir`, `java` and `compile`.
+- The policy of the project travels in `ParserSettings::unspecified`, and `cobaltite_project::rules_of` puts it into the rules, so the command line, the language server and the desktop application read it alike.
+- `Config::parse` and `Project::new` refuse a policy with a mistake; the message of an `[[override]]` names its place and its files.
 - A code, prefix, name, class or level that is not one is a mistake of `cobaltite.toml`: exit code 2, as for `[lint]`.
 - A point found while running takes the policy of the source file of the statement that reaches it.
 - `compile` and `java` resolve the policy when they translate, and record it in the result. Another policy needs another compilation.
@@ -171,6 +176,20 @@ Codes are 3 letters and 3 digits, like the lint codes, and all start with `U`. N
 
 Names are `unspecified.<area>.<name>`, as lint rules have `lint.<group>.<name>`.
 
+## Registered points
+
+The points in the registry now, with the levels that can accept them. A test keeps the rows equal to the registry.
+
+| Code | Name | Class | Scope | Levels |
+|---|---|---|---|---|
+| `UDI006` | `unspecified.directives.dbspace-mixed-ebcdic` | undefined | MF | refuse |
+| `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
+| `URR035` | `unspecified.run.byte-order-mf` | unknown | MF | refuse, unguaranteed |
+
+- `UDI006`: HRCDRHCDIR2J of Visual COBOL calls the behaviour undefined. No level accepts it.
+- `UMQ001`: the IBM MQ developer queue manager is an allowed source, but nothing is measured yet, so `measured` still refuses.
+- `URR035`: the byte order of Micro Focus, the order of the machine (HRLHLHCLANU944). `unguaranteed` takes little-endian, which `MF-run.toml` assumes.
+
 ## JSON
 
 Points reach the JSON of `check`, `run` and `test` by one path.
@@ -187,12 +206,13 @@ Points reach the JSON of `check`, `run` and `test` by one path.
 - A point found while running is listed in the document of `run` as `"unspecified": [{"id", "name", "class", "level", "source", "count", "position"}]`, with the first position and how often it was reached.
 - A refusal while running ends with `end: "error"`, and `failure` gets `"id"`.
 - In text output a notice is one line on standard error at the end, after what the program wrote.
-- `run.rules.assumed` stays as it is (see [Open questions](#open-questions)).
-- [json.md](json.md) and the table of `cobaltite_semantics::ids` get these fields in the same commit as the code.
+- `run.rules.assumed` stays until the run-time rules move onto the registry.
+- `cobaltite_cli::unspecified` writes the diagnostic and the list, and [json.md](json.md) describes them. The ID of the diagnostic is the code of the point, as for lint, so `cobaltite_semantics::ids` does not list them.
+- No place asks during a run yet, so the document of `run` does not have the list `unspecified` yet. It comes with the first such place.
 
 ## Tests
 
-- The registry: codes unique and well formed, none reused, every entry with a class, a search record and its values; every code asked for in the code is in the registry, and every entry is asked for somewhere.
+- The registry: codes unique and well formed, none reused, every entry with a class, a search record and its values; every code asked for in the code is in the registry, and every entry is asked for somewhere. The three points registered with the module are listed as not asked yet (`NOT_YET_ASKED` in `crates/cobaltite-rules/tests/unspecified.rs`); the list only shrinks.
 - Every point: a test of `refuse`, and one of each level it offers, naming the code and the manual page.
 - Measured values: a test that names the code, the source and its version. It runs against the source when it is there (`COBALTITE_COBC`, `COBALTITE_ORACLE`, the MQ queue manager of `tools/mq-qm.sh`) and checks the recorded value; without the source it checks that the recorded value is used.
 - The table of codes in the docs is generated from the registry, and a test keeps them equal.
@@ -220,7 +240,8 @@ The three must do the same at every level.
 
 - Points found before the run are decided in `cobaltite-ir` and the semantics, which all three share.
 - Points found while running are decided in `cobaltite-runtime` and `cobaltite-description`, which the interpreter and compiled programs share.
-- Java stays pure Java. A generated `Unspecified.java` holds the registry; a test regenerates it and compares. The translated program carries the resolved policy as a table, and the Java runtime asks it as the Rust code asks `decide`.
+- Java stays pure Java. `Unspecified.java` holds the decision of Rust at every point and level, with its text; `crates/cobaltite-java/tests/unspecified.rs` generates it (`COBALTITE_WRITE_UNSPECIFIED=1`), compares it with the file, and runs it with `java` to compare each decision with Rust.
+- The translated program carries the resolved policy as a table (`Policy::resolved`), and asks `Unspecified.decide(code, level)` as the Rust code asks `decide`.
 - The warnings and refusals have the same texts everywhere: one function in the module writes them, and `Unspecified.java` has them.
 - Cross-check tests run each case at the three levels through the interpreter, Java and a compiled program, and compare output, end, failure and the `unspecified` list byte for byte.
 - A back end that cannot do a chosen value refuses, with the code and the name of the back end.
@@ -261,14 +282,14 @@ What the inventory shows:
 
 ## Open questions
 
-- 14 run-time rules are executed today with evidence `open` or `assumed`, and only reported as `info` (`run.rules.assumed`). If they join the registry with the default `refuse`, programs that run today are refused. Either they join with a default of their own, `unguaranteed`, or they stay out. This needs a decision.
+- Decided (2026-12-24): the 14 run-time rules executed today with evidence `open` or `assumed` join the registry, and are refused by default like every point. Tests and examples which need them set the level explicitly.
 - Entries with a GnuCOBOL source: measuring them makes them rules, which is the existing rule of evidence. The registry keeps them only until they are measured.
 
 ## Implementation
 
 Tasks, in this order. The first comes before all others; the area tasks can then run in parallel.
 
-1. The module: registry format, loader, resolver, `Policy` from `cobaltite.toml` and `--unspecified`, the notice sink, diagnostics and the JSON fields, `Unspecified.java` with its generator, the registry tests, docs (json.md, this page). No point moves yet.
+1. The module: registry format, loader, resolver, `Policy` from `cobaltite.toml` and `--unspecified`, the notice sink, diagnostics and the JSON fields, `Unspecified.java` with its generator, the registry tests, docs (json.md, this page). No point moves yet. Done (T0359).
 2. The run-time rules: `SELDOM_NEEDED` goes, `RunRules` gets accessors that ask the resolver, and the rules read for other subjects are split.
 3. One task per area moves its places onto the resolver: a registry entry, its search record, tests of each level, and the Java side.
    - Micro Focus and Pro*COBOL first: `UAR`, `UDI`, `USQ`, then `UOO`, `UXJ`, `USC`, `UNC`, `UDT`, `UFI`, `UCA`, `UCB`.

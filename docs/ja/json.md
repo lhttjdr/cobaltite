@@ -52,7 +52,7 @@
 | フィールド | 内容 |
 |---|---|
 | `severity` | `error`、`warning`、`info` のいずれか |
-| `kind` | テキスト出力の語：`syntax`、`dialect`、`preprocessing`、`problem`、`uncertain`、`remark`、`lint` |
+| `kind` | テキスト出力の語：`syntax`、`dialect`、`preprocessing`、`problem`、`uncertain`、`remark`、`lint`、`unspecified` |
 | `id` | 診断の内容。版の間で変わりません（「ID」を参照）：そこの表の `check.*` か `run.*`、注意（remark）と `lint` の結果はそのルールのコードで、`FLW001` など（`lint --json`、[lint.md](lint.md) を参照） |
 | `name` | 注意と `lint` の結果だけ：ルールの名前、`lint.flow.never-executed` など |
 | `group` | 注意と `lint` の結果だけ：ルールのグループ、`flow` など |
@@ -72,6 +72,7 @@
 | `uncertain` | `warning` | いいえ | copybook の欠落や未対応の構文によるかもしれない問題 |
 | `remark` | `info` | いいえ | 注記 |
 | `lint` | ルールの重大度 | `error` と `warning` がはい | linter のルールの結果（`lint --json`、[lint.md](lint.md) を参照） |
+| `unspecified` | 拒否なら `error`、受け入れなら `warning` | `error` がはい | 実行前に決まる、マニュアルが定めていない動作（下記） |
 
 関連する位置と修正は linter のために予約済みです：
 
@@ -186,6 +187,21 @@
 | `run.program.inherited-data` | 継承できないクラスのデータ |
 | `run.rules.assumed` | プログラムの動作が依存する、仮定にすぎない規則 |
 | `run.input.unused` | 入力の記述にあって、プログラムが使わなかったもの |
+
+## マニュアルが定めていない動作
+
+プログラムが何をするかをマニュアルが定めていない点は、種類 `unspecified` の診断です（[unspecified-behaviour.md](unspecified-behaviour.md)）。その `id` は点のコードで、`UCI031` などです。上の表の ID ではありません。
+
+```json
+{"severity": "warning", "kind": "unspecified", "id": "URR035", "name": "unspecified.run.byte-order-mf",
+ "class": "unknown", "level": "unguaranteed", "source": null, "text": "...", "position": {...}}
+```
+
+- `name`：点の名前、`unspecified.<area>.<name>`。
+- `class`：`undefined`、`unspecified`、`unknown` のいずれか。
+- `level`：方針が求めたレベル：`refuse`、`measured`、`unguaranteed`。`measured` や `unguaranteed` でもそのレベルの値がなくて拒否された点は、そのレベルを持ち、重大度は `error` です。
+- `source`：測定値の測定元 `{"name", "version"}`、たとえば `{"name": "ibm-mq", "version": "9.4"}`。それ以外は `null`。
+- 実行中に点を問い合わせる箇所はまだありません。できると、run の文書に `unspecified` の一覧 `[{"id", "name", "class", "level", "source", "count", "position"}]` が加わり、各点の最初の位置と到達した回数を持ちます。
 
 ## 位置
 

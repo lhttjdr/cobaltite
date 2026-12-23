@@ -1,0 +1,10 @@
+# Behaviour no manual settles: the points of the area directives (codes UDI000-UDI999).
+# Format and rules: docs/unspecified-behaviour.md, "The registry". A code is never reused: a point
+# which goes away moves to [retired] with the reason.
+
+[UDI006]
+name = "unspecified.directives.dbspace-mixed-ebcdic"
+class = "undefined"
+scope = "MF"
+what = "a program compiled with DBSPACE\"MIXED\" and CHARSET\"EBCDIC\""
+searched = "HRCDRHCDIR2J of Visual COBOL, which calls its behaviour undefined"

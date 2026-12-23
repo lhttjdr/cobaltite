@@ -559,6 +559,41 @@ fn lint_for_some_files() {
     assert_eq!(Project::new(Path::new("x"), Config::default()).unwrap().lint_for(Path::new("x/A.cbl")), []);
 }
 
+/// `[unspecified]` and an exception make the policy of a file (docs/unspecified-behaviour.md,
+/// "Configuration"); what is not a level, class, code, prefix or name is a mistake of the file.
+#[test]
+fn unspecified_for_some_files() {
+    use cobaltite_rules::unspecified::Level;
+    let text = "[unspecified]\ndefault = \"unguaranteed\"\nclasses = { undefined = \"refuse\" }\nrules = { URR = \"measured\" }\n\
+                [[override]]\nfiles = \"old/**\"\nunspecified = { default = \"refuse\", rules = { \"unspecified.run.byte-order-mf\" = \"unguaranteed\" } }\n";
+    let p = Project::new(Path::new("x"), Config::parse(text).unwrap()).unwrap();
+    let pairs = |v: &[(&str, &str)]| v.iter().map(|(k, l)| (k.to_string(), l.to_string())).collect::<Vec<_>>();
+    let here = [("default", "unguaranteed"), ("undefined", "refuse"), ("URR", "measured")];
+    assert_eq!(p.unspecified_for(Path::new("x/A.cbl")), pairs(&here));
+    let old = p.settings_for(Path::new("x/old/A.cbl"));
+    assert_eq!(old.unspecified, pairs(&[&here[..], &[("default", "refuse"), ("unspecified.run.byte-order-mf", "unguaranteed")]].concat()));
+    // The rules of the settings carry the policy, for every caller of rules_of.
+    let policy = &rules_of(&old).unwrap().unspecified;
+    assert_eq!((policy.project.default, policy.project.rules.get("URR"), policy.project.rules.get("URR035")), (Some(Level::Refuse), Some(&Level::Measured), Some(&Level::Unguaranteed)));
+    assert_eq!(rules_of(&p.settings_for(Path::new("x/A.cbl"))).unwrap().unspecified.project.default, Some(Level::Unguaranteed));
+    let wrong = ParserSettings { unspecified: pairs(&[("URR035", "sometimes")]), ..Default::default() };
+    assert!(rules_of(&wrong).unwrap_err().contains("[unspecified]"));
+    for wrong in ["default = \"maybe\"", "classes = { odd = \"refuse\" }", "rules = { UZZ = \"refuse\" }", "rules = { unknown = \"refuse\" }", "level = \"refuse\""] {
+        assert!(Config::parse(&format!("[unspecified]\n{wrong}\n")).is_err(), "{wrong}");
+    }
+    // An exception which is wrong is named, by its place and its files.
+    let e = Config::parse("[[override]]\nfiles = \"a\"\n[[override]]\nfiles = \"old/**\"\nunspecified = { rules = { URR999 = \"refuse\" } }\n").unwrap_err();
+    assert!(e.message.starts_with("[[override]] 2 (files = \"old/**\"): unspecified: "), "{}", e.message);
+    // A configuration which did not come through Config::parse is checked as well.
+    let mut c = Config::default();
+    c.unspecified.default = Some("maybe".into());
+    assert!(Project::new(Path::new("x"), c).is_err());
+    let mut c = Config::parse("[source]\nstrict = true\n").unwrap();
+    c.unspecified.rules.insert("UMQ".into(), "measured".into());
+    let changed = update("[source]\nstrict = true\n", &c).unwrap();
+    assert_eq!(Config::parse(&changed).unwrap(), c, "{changed}");
+}
+
 /// What is changed in `[lint]` is written, and taken away when nothing is left.
 #[test]
 fn updates_of_lint() {

@@ -138,6 +138,11 @@ pub const DESCRIPTION: &str = include_str!("CobolDescription.java");
 /// with the Oracle JDBC driver, which only has to be on the class path when the program runs.
 pub const DATABASE: &str = include_str!("CobolDatabase.java");
 
+/// The source of the class `Unspecified`: the decisions of the registry of behaviour no manual settles
+/// (docs/unspecified-behaviour.md), generated from `cobaltite_rules::unspecified` by
+/// `tests/unspecified.rs`, which keeps them equal to those of Rust.
+pub const UNSPECIFIED: &str = include_str!("Unspecified.java");
+
 /// The names and sources of the classes which these ones need.
 pub fn runtime(classes: &[Class]) -> Vec<(&'static str, &'static str)> {
     let uses = |f: fn(&Class) -> bool| classes.iter().any(f);

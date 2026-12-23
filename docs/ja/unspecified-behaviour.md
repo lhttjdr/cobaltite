@@ -2,7 +2,7 @@
 
 マニュアルをすべて探してもプログラムが何をするかが定まらないとき、Cobaltite がどうするかは一つのモジュールが決めます：拒否するか、警告付きで受け入れるかです。既定は拒否で、今と同じです。
 
-- 状態：設計（2026-12-24、台帳 T0356）。ここに書いたことはまだ動作を変えていません。変えるのは[実装タスク](#実装)です。
+- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。経路全体を確かめるために三つの点を登録しました。バックエンドのどの箇所もまだ問い合わせないので、動作は変わっていません。箇所を移すのは[領域ごとのタスク](#実装)です。
 - すべての箇所は、提案するコードとともに [unspecified-inventory.tsv](../unspecified-inventory.tsv) にあります。
 - 調査が先です。[evidence.md](evidence.md) の手順を終えて記録してから、はじめて項目が登録簿に入ります。
 
@@ -107,20 +107,23 @@ test = "crates/cobaltite-interp/tests/sql/cases.rs::..."
 pub enum Class { Undefined, Unspecified, Unknown }
 pub enum Level { Refuse, Measured, Unguaranteed }
 
-pub struct Point { pub code: &'static str, pub name: &'static str, pub class: Class, /* ... */ }
-pub struct Policy { /* default, classes, rules by code, name or prefix, overrides */ }
+pub struct Point { pub code: String, pub name: String, pub class: Class, /* ... */ }
+pub struct Layer { pub default: Option<Level>, pub classes: BTreeMap<Class, Level>, pub rules: BTreeMap<String, Level> }
+pub struct Policy { pub project: Layer, pub command: Layer }   // the command line wins
 
 pub enum Decision<'r> {
     Refuse(Refusal),                                   // text with code, and what the user can set
-    Accept { value: &'r str, level: Level, source: Option<Source>, notice: Notice },
+    Accept { value: &'r str, notice: Notice },         // the notice has the level and the source
 }
 
 pub fn registry() -> &'static Registry;
 impl Registry {
-    pub fn decide(&self, code: &str, rules: &Rules, policy: &Policy) -> Decision<'_>;
+    pub fn decide(&self, code: &str, policy: &Policy) -> Decision<'_>;
 }
 ```
 
+- 方針は `Rules::unspecified` に乗って運ばれるので、規則を持つ箇所はどこでも問い合わせられます：`registry().decide("UCI031", &rules.unspecified)`。そこには `cobaltite_project::rules_of` がファイルに対するプロジェクトの方針を入れ、コマンドラインが `--unspecified` を加えます。
+- 測定値は、その測定元が点の範囲に認められているときだけ数えます。複数記録されているときは一致していなければならず、通知は最後のものを挙げます。そうでなければ `measured` は拒否します。
 - どのバックエンドも `decide` に問い合わせるだけです。これらの点のために独自の切り替えを持つ crate はありません。
 - `Refusal` は今の文言を保ち、コードと、その点にあれば利用者が設定できるレベルを加えます。
 - `Notice` は実行単位ごとに一つの受け口に集まります。コマンドラインがそれを下の診断にします。
@@ -140,8 +143,10 @@ files = "legacy/**"
 unspecified = { rules = { UOO = "unguaranteed" } }
 ```
 
-- 順序：`default`、次に `classes`、次に接頭辞による `rules`（長い接頭辞が優先）、次にコードまたは名前、次にそのファイルの `[[override]]`、最後にコマンドラインの `--unspecified CODE=LEVEL`。
-- `--unspecified LEVEL` だけなら既定を設定します。
+- プロジェクト：`[unspecified]`、次にそのファイルに当たる各 `[[override]]`。後のものは、前のものが同じキーに設定したものを置き換えます。点は、そのコードか名前のレベル、なければコードの最も長い接頭辞のレベル、なければ分類のレベル、なければ既定を取ります。
+- コマンドラインがプロジェクトに優先します。`--unspecified LEVEL` は、プロジェクトの設定にかかわらずすべての点をそのレベルにします。CI で `--unspecified refuse` による厳格な実行をするときなどです。`--unspecified KEY=LEVEL` はコード、接頭辞、名前、分類を設定し、コマンドラインのレベルに優先します。`check`、`run`、`test`、`ir`、`java`、`compile` で使えます。
+- プロジェクトの方針は `ParserSettings::unspecified` に乗り、`cobaltite_project::rules_of` が規則に入れます。したがってコマンドライン、言語サーバー、デスクトップ・アプリケーションは同じように読みます。
+- 誤りのある方針は `Config::parse` と `Project::new` が拒否します。`[[override]]` の誤りのメッセージは、その位置とファイルを挙げます。
 - 存在しないコード、接頭辞、名前、分類、レベルは `cobaltite.toml` の誤りです：`[lint]` と同じく終了コード 2。
 - 実行中に出会う点には、そこへ至った文のソースファイルの方針が使われます。
 - `compile` と `java` は変換時に方針を解決し、結果に記録します。別の方針にするには変換し直します。
@@ -171,6 +176,20 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 名前は `unspecified.<area>.<name>` で、lint の規則の `lint.<group>.<name>` に対応します。
 
+## 登録済みの点
+
+今登録簿にある点と、それを受け入れられるレベルです。行はテストが登録簿と一致させます。
+
+| コード | 名前 | 分類 | 範囲 | レベル |
+|---|---|---|---|---|
+| `UDI006` | `unspecified.directives.dbspace-mixed-ebcdic` | undefined | MF | refuse |
+| `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
+| `URR035` | `unspecified.run.byte-order-mf` | unknown | MF | refuse, unguaranteed |
+
+- `UDI006`：Visual COBOL の HRCDRHCDIR2J がその動作を未定義としています。受け入れるレベルはありません。
+- `UMQ001`：IBM MQ の開発者向けキュー・マネージャーは認められた測定元ですが、まだ何も測っていないので、`measured` でも拒否します。
+- `URR035`：Micro Focus のバイト順、つまり機械のバイト順（HRLHLHCLANU944）。`unguaranteed` は `MF-run.toml` が仮定するリトル・エンディアンを取ります。
+
 ## JSON
 
 これらの点は、一つの経路で `check`、`run`、`test` の JSON に届きます。
@@ -187,12 +206,13 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - 実行中に見つかる点は、`run` の文書に `"unspecified": [{"id", "name", "class", "level", "source", "count", "position"}]` として、最初の位置と到達した回数とともに並びます。
 - 実行中の拒否は `end: "error"` で終わり、`failure` に `"id"` が加わります。
 - テキスト出力では、各通知は最後に、プログラムが書いたものの後で、標準エラーに 1 行で出ます。
-- `run.rules.assumed` はそのままです（[未解決の問題](#未解決の問題)を参照）。
-- [json.md](json.md) と `cobaltite_semantics::ids` の表には、コードと同じコミットでこれらの項目を加えます。
+- `run.rules.assumed` は、実行時規則が登録簿に移るまで残ります。
+- 診断と一覧は `cobaltite_cli::unspecified` が書き、[json.md](json.md) が説明します。診断の ID は lint と同じく点のコードなので、`cobaltite_semantics::ids` には載せません。
+- 実行中に問い合わせる箇所はまだないので、`run` の文書にはまだ `unspecified` の一覧がありません。最初のそうした箇所とともに加わります。
 
 ## テスト
 
-- 登録簿：コードは一意で形式が正しく、再利用されず、各項目に分類、調査記録、値があること。コードで問い合わせるコードはすべて登録簿にあり、登録簿の項目はすべてどこかで問い合わされること。
+- 登録簿：コードは一意で形式が正しく、再利用されず、各項目に分類、調査記録、値があること。コードで問い合わせるコードはすべて登録簿にあり、登録簿の項目はすべてどこかで問い合わされること。モジュールとともに登録した三つの点は、まだ問い合わされないものとして挙げてあります（`crates/cobaltite-rules/tests/unspecified.rs` の `NOT_YET_ASKED`）。この一覧は減るだけです。
 - 各点：`refuse` のテストと、その点が持つ各レベルのテストを一つずつ。コードとマニュアルのページを示します。
 - 測った値：コード、測定元、そのバージョンを示すテスト。測定元があるとき（`COBALTITE_COBC`、`COBALTITE_ORACLE`、`tools/mq-qm.sh` の MQ キューマネージャー）は測定元と照らして記録した値を確かめ、ないときは記録した値が使われることを確かめます。
 - 文書のコードの表は登録簿から生成し、テストで両者を等しく保ちます。
@@ -220,7 +240,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 - 実行前に見つかる点は、三つが共有する `cobaltite-ir` と意味解析で決めます。
 - 実行中に見つかる点は、インタープリターとコンパイルしたプログラムが共有する `cobaltite-runtime` と `cobaltite-description` で決めます。
-- Java は純粋な Java のままです。生成した `Unspecified.java` が登録簿を持ち、テストが生成し直して比べます。変換したプログラムは解決済みの方針を表として持ち、Java の実行時は Rust のコードが `decide` に問い合わせるのと同じように、それに問い合わせます。
+- Java は純粋な Java のままです。`Unspecified.java` は、各点・各レベルでの Rust の決定をその文言とともに持ちます。`crates/cobaltite-java/tests/unspecified.rs` がそれを生成し（`COBALTITE_WRITE_UNSPECIFIED=1`）、ファイルと比べ、`java` で実行して決定を一つずつ Rust と比べます。
+- 変換したプログラムは解決済みの方針を表として持ち（`Policy::resolved`）、Rust のコードが `decide` に問い合わせるのと同じように `Unspecified.decide(code, level)` に問い合わせます。
 - 警告と拒否の文言はどこでも同じです：モジュールの一つの関数が書き、`Unspecified.java` も同じ文言を持ちます。
 - 相互検証のテストは、各ケースを三つのレベルでインタープリター、Java、コンパイルしたプログラムに通し、出力、終わり方、失敗、`unspecified` の一覧をバイト単位で比べます。
 - 選んだ値を実現できないバックエンドは、コードとバックエンドの名前を示して拒否します。
@@ -261,14 +282,14 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## 未解決の問題
 
-- 14 の実行時規則は、今は証拠 `open` または `assumed` で実行され、`info`（`run.rules.assumed`）として報告されるだけです。既定の `refuse` で登録簿に入れると、今動いているプログラムが拒否されます。独自の既定 `unguaranteed` で入れるか、外に置くかです。決定が必要です。
+- 決定済み（2026-12-24）：今は証拠 `open` または `assumed` で実行している 14 の実行時規則は登録簿に入り、他の点と同じく既定で拒否します。それを必要とするテストや例はレベルを明示します。
 - GnuCOBOL を測定元とする項目：測れば規則になり、これは既存の証拠の規則どおりです。登録簿はそれらを測るまでのあいだだけ持ちます。
 
 ## 実装
 
 タスクは次の順です。最初のタスクが他のすべてに先立ち、その後の領域ごとのタスクは並行できます。
 
-1. モジュール：登録簿の形式、読み込み、リゾルバー、`cobaltite.toml` と `--unspecified` からの `Policy`、通知の受け口、診断と JSON の項目、`Unspecified.java` とその生成、登録簿のテスト、文書（json.md、このページ）。この時点ではどの点も移しません。
+1. モジュール：登録簿の形式、読み込み、リゾルバー、`cobaltite.toml` と `--unspecified` からの `Policy`、通知の受け口、診断と JSON の項目、`Unspecified.java` とその生成、登録簿のテスト、文書（json.md、このページ）。この時点ではどの点も移しません。完了（T0359）。
 2. 実行時規則：`SELDOM_NEEDED` をなくし、`RunRules` にリゾルバーに問い合わせるアクセサーを持たせ、本来の対象以外に読まれている規則を分けます。
 3. 領域ごとに一つのタスクが、その箇所をリゾルバーに移します：登録簿の項目、調査記録、各レベルのテスト、Java の側。
    - Micro Focus と Pro*COBOL が先：`UAR`、`UDI`、`USQ`、次に `UOO`、`UXJ`、`USC`、`UNC`、`UDT`、`UFI`、`UCA`、`UCB`。

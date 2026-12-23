@@ -82,8 +82,8 @@ pub fn from_here(file: &str) -> String {
 /// The sources are read as the options say, or as a project does.
 pub enum Reader<'a> {
     Options(&'a Options, CobolParser),
-    /// With the options of Pro*COBOL from the command line, and what the programs are compiled to.
-    Project(Project, Session, &'a [String], CodeTarget),
+    /// With the options of the command line (those of Pro*COBOL, --unspecified), and what the programs are compiled to.
+    Project(Project, Session, &'a Options, CodeTarget),
 }
 
 /// A source without mistakes.
@@ -128,7 +128,7 @@ impl Reader<'_> {
         }
         let project = Project::open(folder);
         let project = project.map_err(|e| wrong(format!("{}: {e}", folder.join(cobaltite_project::FILE_NAME).display())))?;
-        Ok(Reader::Project(project, Session::default(), &o.precompiler_options, target))
+        Ok(Reader::Project(project, Session::default(), o, target))
     }
 
     /// Reports the mistakes, to `sink`.
@@ -157,10 +157,10 @@ impl Reader<'_> {
                 let encoding = cobaltite_core::util::program_encoding(file, &cobaltite_core::util::source_encoding().unwrap_or_default());
                 Ok(Some(Source { tree: tree.clone(), rules: o.rules.clone(), utf8: is_utf8(&encoding), encoding: encoding.trim().to_lowercase(), hirdb: o.sql == Some(Precompiler::HiRdb), pro_cobol: o.sql == Some(Precompiler::Oracle), open_esql: o.sql == Some(Precompiler::OpenEsql), oracle: o.oracle, directives: o.directives.clone(), byte_order_mark: cobaltite_core::util::has_byte_order_mark(file), source_bytes: Arc::new(results.source_bytes.clone()) }))
             }
-            Reader::Project(project, session, options, target) => {
+            Reader::Project(project, session, o, target) => {
                 let full = full_name(file);
                 // Those of the command line come after those of the project; PREPROCESS(cobsql) may choose Pro*COBOL.
-                let mut settings = project.settings_with(Path::new(&*full), &options[..]);
+                let mut settings = project.settings_with(Path::new(&*full), &o.precompiler_options);
                 crate::reading::tell_encoding(project, Path::new(&*full));
                 if let Some(why) = settings.refused.first() {
                     complain(&format!("{}: {why}", file.display()));
@@ -172,7 +172,7 @@ impl Reader<'_> {
                     complain(&e.message);
                     ExitCode::from(3)
                 };
-                let rules = session::rules(&settings).map_err(failed)?;
+                let rules = crate::with_unspecified(session::rules(&settings).map_err(failed)?, o);
                 let directives = session::directives(&settings).map_err(failed)?;
                 let oracle = session::oracle(&settings).map_err(failed)?;
                 let outcome = session.outcome(&full, &settings, *target).map_err(failed)?;

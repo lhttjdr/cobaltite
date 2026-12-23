@@ -880,9 +880,7 @@ Decided 2026-12-21: these are to be done; they are drawn in grey in [architectur
 
 ## Behaviour no manual settles (2026-12-24)
 
-The policy refuse / measured / unguaranteed is designed in [unspecified-behaviour.md](unspecified-behaviour.md), not implemented. Open:
+The policy refuse / measured / unguaranteed is in [unspecified-behaviour.md](unspecified-behaviour.md); its module is implemented, and no place asks it yet. Open:
 
-- The module `cobaltite_rules::unspecified`: registry, resolver, `[unspecified]` of `cobaltite.toml`, diagnostics and JSON, `Unspecified.java`.
 - `SELDOM_NEEDED` replaced by the resolver, and the rules read for other subjects split.
 - The 490 places of [unspecified-inventory.tsv](unspecified-inventory.tsv) moved onto the resolver, area by area.
-- Decision: whether the 14 rules accepted today with evidence `open` or `assumed` join the registry.
