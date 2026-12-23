@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use oracle::sql_type::{Bfile, Blob, CharBytes, Clob, Lob, Nclob, OracleType, RefCursor, Timestamp, ToSql};
 use oracle::{Connection, Connector, ErrorKind, FetchMode, ResultSet, Row, SqlValue, Statement, StatementBuilder};
 
-use super::database::{Answered, Bind, BindKind, Bound, Chars, LobData, LobDone, LobInto, LobKind, LobOp, LobType, Database, Described, Failed, Returning, Scroll, SessionNls, TableKind};
+use super::database::{national_chars, national_text, Answered, Bind, BindKind, Bound, Chars, LobData, LobDone, LobInto, LobKind, LobOp, LobType, Database, Described, Failed, Returning, Scroll, SessionNls, TableKind};
 use super::nls::Charset;
 use crate::{Cell, Value};
 
@@ -101,6 +101,14 @@ impl Oracle {
         Ok(match b.kind {
             // A text as its bytes, in the character set of the connection (see [`Codec`]).
             BindKind::Text => Sent { value: SentValue::Chars(b.value.as_ref().map(|c| c.0.clone())), oratype: OracleType::Varchar2(TEXT_BIND) },
+            // A national text, of a PIC N host variable, as an NVARCHAR2, which the database
+            // converts to its national character set (Pro*COBOL Developer's Guide 26, 14.8.5). Its
+            // characters go in the national encoding of the connection, UTF-8, which has each of
+            // them, from the AL16UTF16 of the host variable.
+            BindKind::National => {
+                let value = b.value.as_ref().map(national_text).transpose().map_err(Failed::Refused)?;
+                Sent { value: SentValue::Text(value), oratype: OracleType::NVarchar2(TEXT_BIND) }
+            }
             BindKind::Number => Sent { value: SentValue::Text(ascii("NUMBER")?.map(str::to_string)), oratype: OracleType::Number(0, 0) },
             BindKind::Date => {
                 let value = match ascii("DATE")? {
@@ -313,6 +321,8 @@ fn given_back(codec: Codec, statement: &Statement, i: usize, b: &Bind) -> Answer
         }
         // A text in the character set of the connection, as it is.
         BindKind::Text => Ok(statement.bind_value::<_, Option<CharBytes>>(i).map_err(fail)?.map(|b| Chars(b.into_vec()))),
+        // A national text in the UTF-8 of the connection, as the AL16UTF16 of a PIC N host variable.
+        BindKind::National => Ok(statement.bind_value::<_, Option<String>>(i).map_err(fail)?.map(|t| national_chars(&t))),
         _ => Ok(statement.bind_value::<_, Option<String>>(i).map_err(fail)?.map(Chars::utf8)),
     }
 }
@@ -1397,6 +1407,32 @@ mod in_the_character_set_of_nls_lang {
         // The cells of CHAR data are the bytes of JA16SJIS too (T0271 S2b).
         assert!(matches!(&rows[0][0], Cell::Value(Value::Chars(c)) if *c == sjis_of("\u{3042}")), "{:?}", rows[0]);
         assert!(matches!(&rows[0][1], Cell::Value(Value::Chars(c)) if *c == sjis_of("\u{2252}")), "{:?}", rows[0]);
+        db.disconnect().unwrap();
+    }
+
+    /// A national text, of a PIC N host variable, goes as an NVARCHAR2, which the database
+    /// converts to its national character set, with CHARSET_PICN=NCHAR_CHARSET, the default (Pro*COBOL
+    /// Developer's Guide 26, 14.8.5; Programmer's Guide 12.2, 4.9.6.2 on 4-34): with the connection
+    /// in JA16SJIS, é, which JA16SJIS does not have, and U+1F600 reach the database as they are, and
+    /// what a block gives back to it comes back as its AL16UTF16. Half of a surrogate pair alone is
+    /// refused.
+    #[test]
+    #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+    fn pic_n_goes_as_nvarchar2_14_8_5() {
+        let mut db = sjis();
+        let national = |t: &str| Bind { value: Some(national_chars(t)), kind: BindKind::National };
+        let mut binds = [Bind { value: None, kind: BindKind::Text }, national("\u{3042}\u{E9}\u{1F600}")];
+        db.execute(&Chars::from("BEGIN :1 := ASCIISTR(:2); :2 := UNISTR('\\00E9\\D83D\\DE00x'); END;"), &mut binds).unwrap();
+        assert_eq!(binds[0].value, Some(Chars::from("\\3042\\00E9\\D83D\\DE00")));
+        assert_eq!(binds[1], national("\u{E9}\u{1F600}x"));
+        db.open("C2", &Chars::from("SELECT ASCIISTR(:1), DUMP(:2, 1016) FROM DUAL"), &[national("\u{E9}"), national("\u{E9}")], false, &[]).unwrap();
+        let rows = db.fetch("C2", 1, &[]).unwrap();
+        db.close("C2").unwrap();
+        assert!(matches!(&rows[0][0], Cell::Value(Value::Chars(c)) if c.ascii() == Some("\\00E9")), "{:?}", rows[0]);
+        // Typ=1 is NVARCHAR2 too; the national character set of the database of the tests is AL16UTF16.
+        assert!(matches!(&rows[0][1], Cell::Value(Value::Chars(c)) if c.ascii().is_some_and(|t| t.starts_with("Typ=1 Len=2 CharacterSet=AL16UTF16: 0,e9"))), "{:?}", rows[0]);
+        let e = db.execute(&Chars::from("BEGIN NULL; END;"), &mut [Bind { value: Some(Chars(vec![0xD8, 0x3D])), kind: BindKind::National }]).unwrap_err();
+        assert!(matches!(&e, Failed::Refused(why) if why.contains("half of a surrogate pair alone")), "{e:?}");
         db.disconnect().unwrap();
     }
 

@@ -443,11 +443,6 @@ impl Charset {
         out
     }
 
-    /// Whether the set has `c`: its code is read back as it.
-    pub(crate) fn has(self, c: char) -> bool {
-        self.encode_char(c).is_ok_and(|b| self.decode(&b).is_ok_and(|t| t.chars().eq(std::iter::once(c))))
-    }
-
     /// Whether the set is UTF8 or AL32UTF8, with which Pro*COBOL supports only a source in ASCII
     /// (Pro*COBOL Programmer's Guide 19, 4.9, GUID-E8EED541).
     pub(crate) fn is_unicode(self) -> bool {
@@ -1037,9 +1032,6 @@ mod tests {
         // A character of the private use planes is no longer anything but a character, which the
         // set does not have, and for which Oracle puts its replacement character.
         let s = sjis(false);
-        assert!(s.has('\u{3042}'));
-        assert!(!s.has('\u{00E9}'));
-        assert!(!s.has('\u{108790}'));
         assert_eq!(s.encode("\u{108790}"), Ok(REPLACEMENT_SJIS.to_vec()));
         assert!(s.replaces_no_character() && !Charset::Al32Utf8.replaces_no_character());
     }
