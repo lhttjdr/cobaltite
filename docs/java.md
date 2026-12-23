@@ -172,9 +172,10 @@ with why; nothing is made up in its place.
   - as they are into PIC X, VARCHAR and the external datatypes of characters (tested: CHARF and STRING), cut before a
     character, with the indicator counting the bytes (Pro*COBOL Programmer's Guide 10.2, 4-19), also in Method 4 and
     ANSI descriptors, and the ROWID of WHERE CURRENT OF, which is ASCII;
-  - read strictly as characters into PIC N, numbers, and NUMBER, VARNUM and DATE of EXEC SQL VAR: bytes which are no
+  - read strictly as characters into numbers, and NUMBER, VARNUM and DATE of EXEC SQL VAR: bytes which are no
     character of the set, or a code which is not the only one of its character, are refused (12.2, 4-33, 4-34;
-    tested for PIC N and numbers).
+    tested for numbers). A column into PIC N is defined in the national character set instead (`defineColumnType`
+    with the national form of use, `getNString`), as in `run` (14.8.5; [character sets](input.md#character-sets)).
   - Not as bytes: NCHAR and NVARCHAR2, national data in both runtimes; DATE and RAW, which the database makes into
     texts; a CLOB, which the driver gives only as characters (`getString`, and LOB READ) and which is refused where
     its bytes are not known (`Value.charData`); the elements of host tables which a block gives back, which the driver
@@ -188,8 +189,9 @@ with why; nothing is made up in its place.
       Method 4, a CLOB of characters by SELECT and LOB READ;
     - `tests/oracle/samecharset-ansi.cbl`: FETCH INTO an ANSI descriptor and GET DESCRIPTOR DATA;
     - `tests/oracle/samecharset-clob.cbl` and `samecharset-lobread.cbl`: a CLOB with U+FFFD, refused in Java only;
-    - `tests/oracle-refused/samecharset-bytes-picn.cbl` and `samecharset-number.cbl`: into PIC N and a number, refused
-      in all three.
+    - `tests/oracle/samecharset-bytes-picn.cbl`: into PIC N, in the national character set, X'FF' as U+FFFD, as Oracle
+      converts it, the same in all three;
+    - `tests/oracle-refused/samecharset-number.cbl`: into a number, refused in all three.
 
 **A block of PL/SQL is sent inside one of the runtime's own.** JDBC cannot bind a placeholder which is in the
 block more than once (ORA-17041 by index, ORA-01006 when each one is bound), and gives back NULL for a bind

@@ -100,6 +100,19 @@ impl Bind {
     }
 }
 
+/// Why the column `n` (from 1) of the type `kind`, a LONG or a CLOB, is refused for a PIC N host
+/// variable: Pro*COBOL gets it in the national character set (CHARSET_PICN=NCHAR_CHARSET, the
+/// default: Pro*COBOL Developer's Guide 26, 14.8.5), but it is not defined in it, as an NVARCHAR2 is
+/// (`oracle::national_define`), and comes in the character set of NLS_LANG, which lacks characters
+/// that the database may have. The same in Java (`CobolDatabase.nationalRefused`).
+pub fn national_refused(n: usize, kind: &str) -> String {
+    format!(
+        "not supported with a database yet: the column {n} of the type {kind} into a PIC N host variable, which Pro*COBOL gets in the \
+         national character set (CHARSET_PICN=NCHAR_CHARSET, Pro*COBOL Developer's Guide 26, 14.8.5), while it comes in the character \
+         set of NLS_LANG here; TO_NCHAR makes it national"
+    )
+}
+
 /// The bytes of a national text (`BindKind::National`): AL16UTF16, which is UTF-16 with the high
 /// byte first, as a PIC N host variable holds it here (`cobaltite_runtime::characters_of_national`;
 /// Pro*COBOL Programmer's Guide 12.2, 4.9 on 4-32: "AL16UTF16 can be used with PIC N").
@@ -241,10 +254,14 @@ pub enum LobOp {
 
 /// What a host variable of INTO of RETURNING ... INTO gets (Pro*COBOL Programmer's Guide 10.2,
 /// 5-7): a NUMBER, a text, or the LOB of a locator, by the handle of the locator (13-5, 13-8).
+/// `National` for a PIC N host variable, which gets the text in the national character set, as
+/// its AL16UTF16 ([`BindKind::National`]; CHARSET_PICN=NCHAR_CHARSET, Pro*COBOL Developer's Guide
+/// 26, 14.8.5).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Returning {
     Number,
     Text,
+    National,
     Boolean,
     Lob(u64, LobKind),
 }
@@ -351,8 +368,11 @@ pub trait Database {
     }
     /// Opens a cursor for a query, and fetches nothing yet; `scrollable` for one whose rows
     /// [`Database::scroll`] fetches in any order; `locators` for the columns which are locators
-    /// of LOBs, `true` from the first (see `Cursor::locators`), which it must get as locators.
-    fn open(&mut self, cursor: &str, text: &Chars, binds: &[Bind], scrollable: bool, locators: &[bool]) -> Answered<()>;
+    /// of LOBs, `true` from the first (see `Cursor::locators`), which it must get as locators;
+    /// `nationals` for those which go into PIC N host variables (see `Cursor::nationals`), which it
+    /// gets in the national character set, as text (`Value::Text`), so that a character which the
+    /// character set of NLS_LANG lacks is not replaced (Pro*COBOL Developer's Guide 26, 14.8.5).
+    fn open(&mut self, cursor: &str, text: &Chars, binds: &[Bind], scrollable: bool, locators: &[bool], nationals: &[bool]) -> Answered<()>;
     /// The columns of the select list of `text`, which is not executed and whose bind variables
     /// need no values: none if it is no query (Pro*COBOL Programmer's Guide 10.2, 11-25).
     fn describe(&mut self, text: &Chars) -> Answered<Vec<Described>>;
@@ -818,6 +838,7 @@ impl Database for Logged {
             .map(|r| match r {
                 Returning::Number => Json::Bool(true),
                 Returning::Text => Json::Bool(false),
+                Returning::National => Json::Text("National"),
                 Returning::Boolean => Json::Text("boolean"),
                 Returning::Lob(_, kind) => Json::Text(lob_kind_name(*kind)),
             })
@@ -834,10 +855,15 @@ impl Database for Logged {
         self.inner.returning_plsql_bulk(text, binds, into, held)
     }
 
-    fn open(&mut self, cursor: &str, text: &Chars, binds: &[Bind], scrollable: bool, locators: &[bool]) -> Answered<()> {
+    fn open(&mut self, cursor: &str, text: &Chars, binds: &[Bind], scrollable: bool, locators: &[bool], nationals: &[bool]) -> Answered<()> {
         let which = Json::List(locators.iter().map(|&b| Json::Bool(b)).collect());
-        self.log(vec![Json::Text("open"), Json::Text(cursor), Json::Chars(text), binds_json(binds), Json::Bool(scrollable), which]);
-        self.inner.open(cursor, text, binds, scrollable, locators)
+        let mut entry = vec![Json::Text("open"), Json::Text(cursor), Json::Chars(text), binds_json(binds), Json::Bool(scrollable), which];
+        // The columns into PIC N, only where there are some, so that the log of others stays as it was.
+        if nationals.contains(&true) {
+            entry.push(Json::List(nationals.iter().map(|&b| Json::Bool(b)).collect()));
+        }
+        self.log(entry);
+        self.inner.open(cursor, text, binds, scrollable, locators, nationals)
     }
 
     fn describe(&mut self, text: &Chars) -> Answered<Vec<Described>> {

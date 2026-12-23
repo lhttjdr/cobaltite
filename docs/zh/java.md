@@ -74,14 +74,15 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
 - **消息和列名**（T0323）：驱动在任何数据库上都以字符给出错误消息（SQLERRMC、`CALL "SQLGLM"`）和 DESCRIBE 的列名，而 Pro*COBOL 取得字符集与 NLS_LANG 相同的数据库所存的字节（GUID-372A5104）。在那里 Java 拒绝含有多个码位的字符或 U+FFFD 的消息和列名（`charactersOfTheDatabase`）；由 `tests/oracle-sjis` 的 `glm-8790.cbl` 和 `name-8790.cbl` 测试。
 - **来自数据库的文本的字节**（`Value.chars`，即 Rust 的 `Value::Chars`，T0314）：在字符集与 NLS_LANG 相同的 AL32UTF8 数据库上（`Database.carriesBytes`），运行时用 `getBytes` 取得数据库所存的字节（见[证据](evidence.md#jdbc-bytes)）：CHAR、VARCHAR2 和 LONG 列，RETURNING 的文本，以及块或 CALL 在绑定变量中返回的值。它们走与 `run` 相同的路径：
   - 按原样放入 PIC X、VARCHAR 以及字符的外部数据类型（已测试 CHARF 和 STRING），在字符之前截断，指示符计字节数（Pro\*COBOL Programmer's Guide 10.2，4-19）；Method 4 和 ANSI 描述符也一样，WHERE CURRENT OF 的 ROWID 是 ASCII，也照样可用。
-  - 放入 PIC N、数值以及 EXEC SQL VAR 的 NUMBER、VARNUM 和 DATE 时严格按字符读取：不是该字符集字符的字节，或不是其字符唯一码位的码位，被拒绝（12.2，4-33，4-34；已测试 PIC N 和数值）。
+  - 放入数值以及 EXEC SQL VAR 的 NUMBER、VARNUM 和 DATE 时严格按字符读取：不是该字符集字符的字节，或不是其字符唯一码位的码位，被拒绝（12.2，4-33，4-34；已测试数值）。放入 PIC N 的列则按国家字符集定义（使用国家字符 form of use 的 `defineColumnType`、`getNString`），与 `run` 相同（14.8.5；[字符集](input.md#字符集)）。
   - 不按字节：NCHAR 和 NVARCHAR2（两个运行时中都是国家字符数据）；DATE 和 RAW（由数据库做成文本）；CLOB，驱动只按字符给出（`getString` 以及 LOB READ），字节未知时被拒绝（`Value.charData`）；块返回的宿主表元素，驱动按字符给出（`getPlsqlIndexTable`），字节未知时由 `tableTexts` 拒绝。这一拒绝没有测试：`run` 也按字符取得这些元素（X'FF' 成为 U+FFFD），目前没有可比较的共同结果。
   - 测试（在 AL32UTF8 下使用不是 UTF-8 的 X'E38182FF'）：
     - `tests/oracle/samecharset-bytes.cbl`：SELECT、FETCH、RETURNING、块、VARCHAR 和截断，`run`、编译后和 Java 结果相同；
     - `tests/oracle/samecharset-paths.cbl`：UPDATE 和 DELETE WHERE CURRENT OF，EXEC SQL VAR 的 CHARF 和 STRING，Method 4，以 SELECT 和 LOB READ 取得字符组成的 CLOB；
     - `tests/oracle/samecharset-ansi.cbl`：FETCH INTO ANSI 描述符和 GET DESCRIPTOR DATA；
     - `tests/oracle/samecharset-clob.cbl` 和 `samecharset-lobread.cbl`：含 U+FFFD 的 CLOB，只有 Java 拒绝；
-    - `tests/oracle-refused/samecharset-bytes-picn.cbl` 和 `samecharset-number.cbl`：放入 PIC N 和数值，三者都拒绝。
+    - `tests/oracle/samecharset-bytes-picn.cbl`：按国家字符集放入 PIC N，X'FF' 按 Oracle 的转换成为 U+FFFD，三者相同；
+    - `tests/oracle-refused/samecharset-number.cbl`：放入数值，三者都拒绝。
 
 **PL/SQL 块被放在运行时自己的块里发送。** JDBC 无法绑定在块中出现多次的占位符（按序号绑定为 ORA-17041，每处都绑定为 ORA-01006），而且对块只读取的绑定变量返回 NULL，OCI 则保持原值。所以每个占位符 `:k` 变成同样长度的局部变量 `Qk`，按其类型声明，通过运行时自己的绑定变量设值和取回：
 

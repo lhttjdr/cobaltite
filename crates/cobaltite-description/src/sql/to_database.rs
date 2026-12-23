@@ -116,6 +116,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             SqlAction::FetchVariable { host } | SqlAction::CloseVariable { host } => Some(variable_cursor(self.cursor_handle(s, host)?)),
             _ => None,
         };
+        // The block which opened a cursor variable defined its columns, not in the national
+        // character set for PIC N (14.8.5), so its CHAR data comes in that of NLS_LANG: refused
+        // where that lacks characters of the database, before anything is fetched.
+        if matches!(s.action, SqlAction::FetchVariable { .. }) && self.exact() {
+            for h in s.into.iter().filter(|h| self.is_national(h)) {
+                if let Err(why) = self.national_lossless(&h.name)? {
+                    return wrong(format!("{why}: {text}"));
+                }
+            }
+        }
         // Host tables: those of FETCH, which gets as many rows as they have, are done (G 7-5, 7-6).
         let fetches_tables = matches!(s.action, SqlAction::Fetch { is_rowset: false, .. } | SqlAction::FetchVariable { .. })
             && s.uses.iter().all(|h| h.occurs.is_none())
@@ -436,6 +446,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let nothing_found = not_found(self.description, s);
         let mode = s.oracle.map(|o| o.mode);
         let into_numbers: Vec<bool> = s.into.iter().map(|h| self.is_number(h)).collect();
+        // The host variables of INTO of PIC N, which get the texts of the database in the national
+        // character set, as Pro*COBOL defines their buffers with CHARSET_PICN=NCHAR_CHARSET, the
+        // default (Pro*COBOL Developer's Guide 26, 14.8.5; Programmer's Guide 12.2, 4-34).
+        let into_nationals: Vec<bool> = s.into.iter().map(|h| self.is_national(h)).collect();
+        let into_bytes: Vec<bool> = s.into.iter().map(|h| self.takes_bytes(h)).collect();
         // A FETCH into tables gets as many rows as the smallest of them has, or ARRAYLEN says.
         // FOR n FETCH into a descriptor or an SQLDA gets n rows (10-7, 11-33).
         let fetches_n = matches!(s.action, SqlAction::Fetch { .. }).then_some(descriptor_n).flatten();
@@ -504,6 +519,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         .map(|(j, &number)| match lob_into.get(j).and_then(|l| l.as_ref()) {
                             Some(LobInto { handles, kind }) => Returning::Lob(handles[0], *kind),
                             None if number => Returning::Number,
+                            None if into_nationals[j] => Returning::National,
                             None => Returning::Text,
                         })
                         .collect();
@@ -525,6 +541,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                                     (None, _) => Cell::Null,
                                     (Some(v), Returning::Number) => Cell::Value(back.value(v, BindKind::Number).or_else(wrong)?),
                                     (Some(v), Returning::Text) => Cell::Value(back.value(v, BindKind::Text).or_else(wrong)?),
+                                    (Some(v), Returning::National) => Cell::Value(back.value(v, BindKind::National).or_else(wrong)?),
                                     (Some(v), Returning::Boolean) => Cell::Boolean(v.ascii().is_some_and(|t| t.eq_ignore_ascii_case("TRUE"))),
                                     (Some(_), Returning::Lob(..)) => Cell::Value(Value::Text(String::new())),
                                 });
@@ -542,7 +559,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // fetched as locators, and each row which a locator takes keeps its LOB for it.
                 let most = select_rows.unwrap_or(1);
                 let locators: Vec<bool> = lob_into.iter().map(Option::is_some).collect();
-                let rows = db.open(SELECTED, &t, &chosen(&at), false, &locators).and_then(|()| db.fetch(SELECTED, most + 1, &lob_into));
+                let rows = db.open(SELECTED, &t, &chosen(&at), false, &locators, &into_nationals).and_then(|()| db.fetch(SELECTED, most + 1, &lob_into));
                 let _ = db.close(SELECTED);
                 let rows = match rows {
                     Ok(rows) => rows,
@@ -782,7 +799,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if let Some(k) = &key {
                     self.session.current_rows.remove(k);
                 }
-                db.open(&cursor, &t, &chosen(&at), c.scrolls, &c.locators).map(|()| Answer::of_database(Some(Vec::new()), Vec::new(), Ending::default()))
+                db.open(&cursor, &t, &chosen(&at), c.scrolls, &c.locators, &c.nationals).map(|()| Answer::of_database(Some(Vec::new()), Vec::new(), Ending::default()))
             }
             SqlAction::Fetch { from, .. } => {
                 // A scrollable cursor is moved by the database, which tells where it is (OCI
@@ -803,6 +820,22 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if lost && matches!(to, Some(Scroll::Next | Scroll::Prior | Scroll::Current | Scroll::Relative(_))) {
                     let name = key.as_ref().map_or("", |k| k.1.as_str());
                     return wrong(format!("{}: {text}", beyond_rows(name)));
+                }
+                // OPEN got each column which a FETCH of the cursor puts into PIC N in the national
+                // character set (`Cursor::nationals`), as characters, which a host variable that
+                // takes the bytes of NLS_LANG would get converted by Cobaltite, not by Oracle as
+                // Pro*COBOL has them: refused, before anything is fetched.
+                if let Some(c) = declared {
+                    for (i, h) in s.into.iter().enumerate() {
+                        if c.nationals.get(i) == Some(&true) && !into_nationals[i] && into_bytes[i] {
+                            return refuse(&format!(
+                                "{}, which takes the bytes of the character set of NLS_LANG, gets the column {} of a cursor which another FETCH puts into a PIC N host variable, \
+                                 so that OPEN gets it in the national character set (CHARSET_PICN=NCHAR_CHARSET, Pro*COBOL Developer's Guide 26, 14.8.5)",
+                                h.name,
+                                i + 1
+                            ));
+                        }
+                    }
                 }
                 let cursor = cursor.expect("it is a cursor");
                 let mut position = None;
@@ -962,6 +995,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         Ok(out)
     }
 
+    /// A PIC N host variable, without VAR (4-34), which is no handle.
+    fn is_national(&self, h: &Host<M::Place>) -> bool {
+        h.handle.is_none() && h.external.is_none() && matches!(&h.value, HostValue::Item(p) if self.m.kind(p).is_national())
+    }
+
     fn is_number(&self, h: &Host<M::Place>) -> bool {
         // The item of a handle has a number or a pointer, which is not what is sent (see
         // `handle_value`).
@@ -1058,9 +1096,9 @@ impl InText<'_> {
         self.db.returning(&text, binds, into).map_err(|f| self.failed(f))
     }
 
-    fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool, locators: &[bool]) -> Answered<()> {
+    fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool, locators: &[bool], nationals: &[bool]) -> Answered<()> {
         let text = self.chars(text)?;
-        self.db.open(cursor, &text, binds, scrollable, locators).map_err(|f| self.failed(f))
+        self.db.open(cursor, &text, binds, scrollable, locators, nationals).map_err(|f| self.failed(f))
     }
 
     /// The columns, each with its name as it is shown (its bytes stay in [`Described::name`]).

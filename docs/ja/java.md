@@ -74,14 +74,15 @@ COBOL を Java にどう変換するかを、`crates/cobaltite-java` を変更�
 - **メッセージと列名**（T0323）：ドライバはエラーのメッセージ（SQLERRMC、`CALL "SQLGLM"`）と DESCRIBE の列名をどのデータベースでも文字として返しますが、Pro*COBOL は NLS_LANG と同じ文字セットのデータベースが持つバイトを受け取ります（GUID-372A5104）。そこでは Java は複数のコードを持つ文字や U+FFFD を含むものを拒否します（`charactersOfTheDatabase`）。テストは `tests/oracle-sjis` の `glm-8790.cbl` と `name-8790.cbl` です。
 - **データベースからのテキストのバイト**（`Value.chars`、Rust の `Value::Chars`、T0314）：NLS_LANG と同じ文字セットで AL32UTF8 のデータベース（`Database.carriesBytes`）では、ランタイムは `getBytes` でデータベースが持つバイトを受け取ります（[根拠](evidence.md#jdbc-bytes)）。対象は CHAR、VARCHAR2、LONG の列、RETURNING のテキスト、ブロックや CALL がバインド変数に返す値です。`run` と同じ経路を通ります。
   - PIC X、VARCHAR、文字の外部データ型（テスト済みは CHARF と STRING）にはそのまま入り、文字の前で切られ、標識変数はバイト数を持ちます（Pro\*COBOL Programmer's Guide 10.2、4-19）。Method 4 と ANSI 記述子でも同じで、WHERE CURRENT OF の ROWID は ASCII なのでそのまま使えます。
-  - PIC N、数値、EXEC SQL VAR の NUMBER、VARNUM、DATE には文字として厳密に読みます。その文字セットの文字でないバイトや、文字の唯一のコードでないコードは拒否します（12.2、4-33、4-34。テスト済みは PIC N と数値）。
+  - 数値、EXEC SQL VAR の NUMBER、VARNUM、DATE には文字として厳密に読みます。その文字セットの文字でないバイトや、文字の唯一のコードでないコードは拒否します（12.2、4-33、4-34。テスト済みは数値）。PIC N に入る列は代わりに各国語文字セットで定義します（各国語の form of use 付きの `defineColumnType`、`getNString`）。`run` と同じです（14.8.5、[文字セット](input.md#文字セット)）。
   - バイトとしないもの：NCHAR と NVARCHAR2（どちらのランタイムでも各国語データ）、DATE と RAW（データベースがテキストにする）、CLOB（ドライバは文字でしか返さない（`getString` と LOB READ）ので、バイトが分からなければ拒否、`Value.charData`）、ブロックが返すホスト表の要素（ドライバは文字で返す（`getPlsqlIndexTable`）ので、バイトが分からなければ `tableTexts` が拒否）。この拒否にはテストがありません。`run` もこれらの要素を文字で受け取り（X'FF' は U+FFFD）、比べる共通の結果がまだないためです。
   - テスト（AL32UTF8 で UTF-8 でない X'E38182FF'）：
     - `tests/oracle/samecharset-bytes.cbl`：SELECT、FETCH、RETURNING、ブロック、VARCHAR、切り捨て。`run`、コンパイル、Java で同じ。
     - `tests/oracle/samecharset-paths.cbl`：UPDATE と DELETE の WHERE CURRENT OF、EXEC SQL VAR の CHARF と STRING、Method 4、文字の CLOB を SELECT と LOB READ で。
     - `tests/oracle/samecharset-ansi.cbl`：ANSI 記述子への FETCH INTO と GET DESCRIPTOR DATA。
     - `tests/oracle/samecharset-clob.cbl` と `samecharset-lobread.cbl`：U+FFFD を持つ CLOB。Java だけが拒否。
-    - `tests/oracle-refused/samecharset-bytes-picn.cbl` と `samecharset-number.cbl`：PIC N と数値へ。三つとも拒否。
+    - `tests/oracle/samecharset-bytes-picn.cbl`：各国語文字セットで PIC N へ。X'FF' は Oracle の変換どおり U+FFFD。三つとも同じ。
+    - `tests/oracle-refused/samecharset-number.cbl`：数値へ。三つとも拒否。
 
 **PL/SQL のブロックは、ランタイム自身のブロックの中に入れて送ります。** JDBC はブロックに複数回現れるプレースホルダをバインドできず（番号では ORA-17041、各箇所をバインドすると ORA-01006）、ブロックが読むだけのバインド変数には NULL を返します。OCI ではそのままです。そこで各プレースホルダ `:k` を同じ長さのローカル変数 `Qk` にし、その型で宣言して、ランタイム自身のバインド変数で設定し、取り戻します。
 

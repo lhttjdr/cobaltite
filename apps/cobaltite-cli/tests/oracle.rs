@@ -431,7 +431,16 @@ fn refused_one(name: &str, work: &Path, options: &[String]) -> Vec<String> {
 
 /// The programs of `tests/oracle-refused` which are refused in Java as well, through JDBC, as the
 /// Java runtime has the same rule (`CobolSql.java`).
-const REFUSED_ALSO_IN_JAVA: &[&str] = &["samecharset-bytes-picn", "samecharset-number", "sqltext-other-set", "twocodes", "twocodes2"];
+const REFUSED_ALSO_IN_JAVA: &[&str] = &[
+    "picn-clob",
+    "picn-fetch-mixed",
+    "picn-table-block",
+    "picn-variable",
+    "samecharset-number",
+    "sqltext-other-set",
+    "twocodes",
+    "twocodes2",
+];
 
 /// The program translated to Java and run with the database: what it did, or why it did not run.
 fn refused_in_java_one(name: &str, source: &Path, args: &[String], database: &Path, work: &Path) -> Result<Output, String> {

@@ -1853,19 +1853,28 @@ impl Lowerer<'_> {
 
     /// The columns of each cursor which a FETCH of the program puts into a locator of a LOB, for
     /// OPEN, which gets them from the database as locators (Pro*COBOL Programmer's Guide 10.2,
-    /// 13-5). After the statements are lowered.
+    /// 13-5). After the statements are lowered. And those which a FETCH puts into a PIC N host
+    /// variable, which OPEN gets in the national character set, as Pro*COBOL defines the PIC N
+    /// buffer with CHARSET_PICN=NCHAR_CHARSET, the default (Pro*COBOL Developer's Guide 26, 14.8.5;
+    /// Programmer's Guide 12.2, 4-34).
     pub fn cursor_locators(&mut self) {
+        fn mark(flags: &mut Vec<bool>, i: usize) {
+            if flags.len() <= i {
+                flags.resize(i + 1, false);
+            }
+            flags[i] = true;
+        }
         for b in &self.blocks {
             for (o, _) in &b.operations {
                 let Operation::Sql(s) = o else { continue };
                 let SqlAction::Fetch { cursor, .. } = &s.action else { continue };
-                let locators = &mut self.cursors[*cursor].locators;
+                let c = &mut self.cursors[*cursor];
                 for (i, h) in s.into.iter().enumerate() {
                     if h.handle.is_some_and(|k| k.is_lob()) {
-                        if locators.len() <= i {
-                            locators.resize(i + 1, false);
-                        }
-                        locators[i] = true;
+                        mark(&mut c.locators, i);
+                    }
+                    if h.external.is_none() && matches!(&h.value, HostValue::Item(p) if p.kind.is_national()) {
+                        mark(&mut c.nationals, i);
                     }
                 }
             }
@@ -2797,6 +2806,7 @@ fn cursor_of(d: &Rc<Tree>, query: Query, cased: bool, open_esql: Option<OpenEsql
         at: None,
         current_of: false,
         locators: Vec::new(),
+        nationals: Vec::new(),
     })
 }
 

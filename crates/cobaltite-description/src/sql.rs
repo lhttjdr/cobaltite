@@ -1728,6 +1728,44 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         text_received(self.client_charset(false)?, chars, name).map_err(Wrong::Text)
     }
 
+    /// Whether the character set of NLS_LANG has every character of the database: a set of Unicode,
+    /// or that of the database, which Oracle does not convert to (GUID-372A5104). Where it has not,
+    /// Oracle puts another character for one which it lacks (é is `e` in JA16SJIS, see `nls`).
+    /// `Err` with why not, for [`Executing::national_received`] and FETCH of a cursor variable.
+    fn national_lossless(&self, name: &str) -> Done<Result<(), String>> {
+        let client = self.client_charset(false)?;
+        let lossless = match &client {
+            Some((_, nls::Charset::Al32Utf8 | nls::Charset::Utf8)) => true,
+            Some((set, _)) => self.same_charset(set),
+            None => false,
+        };
+        if lossless {
+            return Ok(Ok(()));
+        }
+        let set = client.map_or_else(|| "US7ASCII".to_string(), |(set, _)| set);
+        let database = self.session.database.as_ref().and_then(|d| d.charset()).unwrap_or_else(|| "not known".to_string());
+        Ok(Err(format!(
+            "not supported with a database yet: CHAR data for {name}, a PIC N host variable, which Pro*COBOL gets in the national \
+             character set (CHARSET_PICN=NCHAR_CHARSET, Pro*COBOL Developer's Guide 26, 14.8.5), but which comes here from a cursor \
+             variable or into a descriptor in {set}, the character set of NLS_LANG, to which Oracle converts it from {database}, the \
+             character set of the database, with another character for one which {set} lacks; TO_NCHAR makes it national"
+        )))
+    }
+
+    /// CHAR data which the database gave in the character set of NLS_LANG (`Value::Chars`), for a
+    /// PIC N host variable. Pro*COBOL gets it in the national character set (CHARSET_PICN=
+    /// NCHAR_CHARSET, the default: Pro*COBOL Developer's Guide 26, 14.8.5; Programmer's Guide 12.2,
+    /// 4-34), as Cobaltite does where it defines the column (`oracle::national_define`); what comes
+    /// otherwise, from a cursor variable (refused before by FETCH where it would not be exact) or
+    /// into a descriptor, is taken only where NLS_LANG lacks no character of the database
+    /// ([`Executing::national_lossless`]).
+    fn national_received(&self, chars: &Chars, name: &str) -> Done<String> {
+        if self.oracle && self.exact() {
+            self.national_lossless(name)?.map_err(Wrong::Text)?;
+        }
+        self.chars_got(chars, name)
+    }
+
     /// A value which the database gave, for a host variable which does not take the bytes of a
     /// text as they are (see [`Executing::chars_got`]): `Value::Chars` becomes a text; any other
     /// value stays.
@@ -1735,6 +1773,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let Value::Chars(chars) = value else { return Ok(value.clone()) };
         if self.takes_bytes(h) {
             return Ok(value.clone());
+        }
+        let place = match &h.value {
+            HostValue::Item(p) => p,
+            HostValue::Varying { text, .. } => text,
+        };
+        if h.external.is_none() && self.m.kind(place).is_national() {
+            return Ok(Value::Text(self.national_received(chars, &h.name)?));
         }
         Ok(Value::Text(self.chars_got(chars, &h.name)?))
     }
@@ -4160,7 +4205,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let shown = self.shown(c);
                 return give_text_bytes(&name, &kind, self.m.bytes_mut(p)?, &c.0, &shown);
             }
-            let text = self.chars_got(c, &name)?;
+            let text = if kind.is_national() { self.national_received(c, &name)? } else { self.chars_got(c, &name)? };
             return self.give(name, p, &Value::Text(text));
         }
         if let Value::Text(t) = value {
@@ -4211,13 +4256,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     fn set_host(&mut self, h: &Host<M::Place>, value: &Value) -> Done<()> {
         if let Value::Text(t) = value {
-            self.fetched_text(t, &h.name)?;
             let place = match &h.value {
                 HostValue::Item(p) => p,
                 HostValue::Varying { text, .. } => text,
             };
-            if self.m.kind(place).is_national() {
+            // A PIC N host variable holds the characters, which the database gives it in the
+            // national character set (14.8.5): no bytes of NLS_LANG have to be known for it.
+            if self.m.kind(place).is_national() && h.external.is_none() {
                 self.national_charset(t.is_ascii(), &h.name)?;
+            } else {
+                self.fetched_text(t, &h.name)?;
+                if self.m.kind(place).is_national() {
+                    self.national_charset(t.is_ascii(), &h.name)?;
+                }
             }
         }
         match &h.value {

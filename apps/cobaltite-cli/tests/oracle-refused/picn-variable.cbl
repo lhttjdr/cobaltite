@@ -1,12 +1,12 @@
        IDENTIFICATION DIVISION.
-       PROGRAM-ID. ORABYTEN.
-      * NLS_LANG AL32UTF8, the character set of the database, which
-      * keeps X'E38182FF' of UTL_RAW as it is (GUID-372A5104). A PIC N
-      * host variable takes characters, which Pro*COBOL gets in the set
-      * of NLS_NCHAR (Pro*COBOL Programmer's Guide 12.2, 4-33, 4-34),
-      * and X'FF' is no character of AL32UTF8: refused with `run`,
-      * compiled and in Java, which gets the bytes by getBytes of the
-      * JDBC driver (docs/evidence.md#jdbc-bytes).
+       PROGRAM-ID. ORAPICNV.
+      * NLS_LANG JA16SJIS (.database file). A cursor variable which a
+      * block opens has its columns defined by the block, not in the
+      * national character set for PIC N (CHARSET_PICN=NCHAR_CHARSET,
+      * Pro*COBOL Developer's Guide 26, 14.8.5), so its CHAR data comes
+      * in JA16SJIS, which lacks characters of the AL32UTF8 database:
+      * FETCH into PIC N is refused before it fetches, with run,
+      * compiled and in Java.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.
@@ -30,19 +30,16 @@
           05 SQLEXT PIC X(8).
        01 USR PIC X(10) VALUE "COBALTITE".
        01 PWD PIC X(10) VALUE "COBALTITE".
-       01 NTXT PIC N(4).
+       01 CUR SQL-CURSOR.
+       01 TXT PIC N(4).
        PROCEDURE DIVISION.
            EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL ALLOCATE :CUR END-EXEC.
            EXEC SQL EXECUTE
              BEGIN
-               EXECUTE IMMEDIATE 'DROP TABLE CBL_BYTESN';
-             EXCEPTION WHEN OTHERS THEN NULL;
+               OPEN :CUR FOR SELECT TO_CHAR(UNISTR('\00E9')) FROM DUAL;
              END;
            END-EXEC.
-           EXEC SQL CREATE TABLE CBL_BYTESN (V VARCHAR2(6)) END-EXEC.
-           EXEC SQL INSERT INTO CBL_BYTESN VALUES (
-             UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW('E38182FF')))
-             END-EXEC.
-           EXEC SQL SELECT V INTO :NTXT FROM CBL_BYTESN END-EXEC.
-           DISPLAY "FETCHED".
+           EXEC SQL FETCH :CUR INTO :TXT END-EXEC.
+           DISPLAY "NOT REFUSED".
            STOP RUN.
