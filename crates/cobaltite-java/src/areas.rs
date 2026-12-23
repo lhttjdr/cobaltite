@@ -569,8 +569,8 @@ impl Translator<'_> {
             let has_case = e.of_file && self.ir.rules.external_files_have_case;
             let key = if has_case { e.name.clone() } else { e.name.to_ascii_uppercase() };
             let key = if e.of_file { format!("FD {key}") } else { key };
-            let (shorter, program) = (self.ir.rules.externals_can_be_shorter, quoted(self.ir.name.as_bytes()));
-            let (record, key) = (quoted(e.name.as_bytes()), quoted(key.as_bytes()));
+            let (shorter, program) = (self.ir.rules.externals_can_be_shorter, crate::encoded::quoted_text(&self.ir.name));
+            let (record, key) = (crate::encoded::quoted_text(&e.name), quoted(key.as_bytes()));
             return Ok(format!("{indent}{access}final Cobol.Area {name} = Cobol.external({record}, {key}, {}, {program}, {shorter});", e.size));
         }
         let record = self.fields.chain(self.program, area.members[0])[0];
@@ -727,7 +727,7 @@ impl Translator<'_> {
         // the way `get` strips the character X'20', which is half of one of them.
         let get = if crate::data::is_national(i) { format!("{area}part({at}, {size}).text()") } else { format!("{area}get({at}, {size})") };
         let little = self.ir.rules.has_little_pointers();
-        let quoted_name = crate::texts::quoted(i.name.as_deref().unwrap_or_default().as_bytes());
+        let quoted_name = crate::encoded::quoted_text(i.name.as_deref().unwrap_or_default());
         let (java, value, code) = match number {
             _ if i.usage.is_pointer() => (
                 "long",

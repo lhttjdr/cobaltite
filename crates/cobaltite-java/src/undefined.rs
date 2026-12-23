@@ -63,7 +63,7 @@ impl Translator<'_> {
         let mut out = Vec::new();
         for p in places {
             if let Some(area) = self.watched_area(p)? {
-                let line = format!("Cobol.used({area}, {});", quoted(p.name.as_bytes()));
+                let line = format!("Cobol.used({area}, {});", crate::encoded::quoted_text(&p.name));
                 if !out.contains(&line) {
                     out.push(line);
                 }
@@ -267,14 +267,14 @@ impl Translator<'_> {
     /// After READ has put a record into the area `area`.
     pub fn read_to(&self, file: FileId, area: &str) -> Option<String> {
         let name = &self.fields.files[file];
-        let file_name = quoted(self.ir.files[file].name.as_bytes());
+        let file_name = crate::encoded::quoted_text(&self.ir.files[file].name);
         self.tracks_file(file).then(|| format!("Cobol.readTo({area}, {name}.length(), {file_name}, {});", self.owner()))
     }
 
     /// Before WRITE or REWRITE: what checks the part of the record which is written.
     pub fn writing(&mut self, record: &Place) -> Result<String> {
         Ok(match self.watched_area(record)? {
-            Some(area) => format!("checking({area}, {}).", quoted(record.name.as_bytes())),
+            Some(area) => format!("checking({area}, {}).", crate::encoded::quoted_text(&record.name)),
             None => String::new(),
         })
     }

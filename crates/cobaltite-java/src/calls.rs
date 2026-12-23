@@ -523,7 +523,7 @@ impl<'a> Translator<'a> {
             return self.no(format!("CALL of the entry point {entry} with RETURNING where the header of {name} has something else"));
         }
         let object = self.object_of(id);
-        let text = crate::texts::quoted(cobaltite_runtime::programs::entry_before_program(&entry, &name).as_bytes());
+        let text = crate::encoded::quoted_text(&cobaltite_runtime::programs::entry_before_program(&entry, &name));
         self.method.line(format!("if (!{object}.isCalled) {{\n    throw new IllegalStateException({text});\n}}"));
         self.entering = Some(k);
         self.call_one(id, &call)
@@ -556,7 +556,7 @@ impl<'a> Translator<'a> {
             None if address.is_some() => {
                 let value = self.pointer_value(address.as_ref().expect("it is there"))?;
                 match given.size < 8 {
-                    true => format!("(int) Cobol.fitted({value}, {}, {})", given.size, crate::texts::quoted(given.name.as_bytes())),
+                    true => format!("(int) Cobol.fitted({value}, {}, {})", given.size, crate::encoded::quoted_text(&given.name)),
                     false => value,
                 }
             }
@@ -664,7 +664,7 @@ impl<'a> Translator<'a> {
         // Through a pointer: the program which has that address.
         let is_pointer = matches!(&*name.kind, Kind::Pointer(_));
         let text = match is_pointer {
-            true => crate::texts::quoted(name.name.as_bytes()),
+            true => crate::encoded::quoted_text(&name.name),
             false => self.text_of(name)?.code,
         };
         // The name which the item has, as messages tell it.
@@ -876,7 +876,7 @@ impl<'a> Translator<'a> {
         // As in the interpreter: RETURN-CODE of other sizes through the system area (HRCDRHCDIR5S) ends the run when the
         // CALL is made, and nothing of it is done. `if (true)` keeps the statements after it reachable for javac.
         if let Err(text) = cobaltite_ir::check_return_codes(self.ir, to.ir, call.returning) {
-            let text = crate::texts::quoted(text.as_bytes());
+            let text = crate::encoded::quoted_text(&text);
             self.method.line(format!("if (true) {{\n    throw new IllegalStateException({text});\n}}"));
             return Ok(());
         }
@@ -1023,7 +1023,7 @@ impl<'a> Translator<'a> {
             if let Some(Returning::Item(a)) = call.returning {
                 let wanted = area_kind(&a.kind, little);
                 if kinds.len() > 1 || kinds[0].0 != wanted {
-                    let text = crate::texts::quoted(format!("{name} gives back the system area, but {} after RETURNING does not have its type and usage", a.name).as_bytes());
+                    let text = crate::encoded::quoted_text(&format!("{name} gives back the system area, but {} after RETURNING does not have its type and usage", a.name));
                     self.method.line(format!("if (!\"{wanted}\".equals({kind_of_area})) {{\n    throw new IllegalStateException({text});\n}}"));
                 }
             }
@@ -1202,7 +1202,7 @@ impl<'a> Translator<'a> {
                     // Without the rules of GnuCOBOL what has no address cannot be passed.
                     let is_based = a.place.item.is_some_and(|i| self.based_records().contains(&self.record_of(i)));
                     match is_based && !self.ir.rules.has_gnucobol_pointers() {
-                        true => format!("Cobol.argumentAt({address}, {})", crate::texts::quoted(a.place.name.as_bytes())),
+                        true => format!("Cobol.argumentAt({address}, {})", crate::encoded::quoted_text(&a.place.name)),
                         false => address,
                     }
                 }

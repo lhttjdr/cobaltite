@@ -473,6 +473,69 @@ fn messages_show_japanese_data_and_class_names_hrlhlhdbcs01s007() {
     }
 }
 
+/// [MF] Messages of statements which name a data-name (HRLHLHDBCS01S007) show its characters, as the interpreter's
+/// do, not the bytes of its UTF-8 (T0306): SET UP BY which would leave the record (HRLHLHPDFC03), CALL through a
+/// PROCEDURE-POINTER which is NULL (with the program SUB there to be called), and INSPECT REPLACING which would put a
+/// letter into a signed number. In Shift_JIS and EUC-JP, compared byte for byte.
+#[test]
+fn messages_of_statements_show_japanese_data_names_hrlhlhdbcs01s007() {
+    let main = |statements: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 記録.\n 05 前 PIC X(4) VALUE \"abcd\".\n 05 後 PIC X(4) VALUE \"efgh\".\n01 指標 USAGE POINTER.\n\
+             01 手続 USAGE PROCEDURE-POINTER.\n01 数値 PIC S9(3) VALUE 123.\n\
+             PROCEDURE DIVISION.\n{statements}\n    STOP RUN.\nEND PROGRAM MAIN.\n"
+        )
+    };
+    let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\n\
+               PROCEDURE DIVISION.\n    DISPLAY \"SUB\"\n    GOBACK.\nEND PROGRAM SUB.\n";
+    let cases = [
+        ("    SET 指標 TO ADDRESS OF 記録\n    SET 指標 UP BY 9", "指標 would point outside the record which it points into"),
+        ("    SET 手続 TO NULL\n    CALL 手続", "the program in 手続 is called, but it is NULL"),
+        ("    INSPECT 数値 REPLACING ALL \"1\" BY \"A\"", "数値 has a sign, and can only get digits from INSPECT"),
+    ];
+    for encoding in ENCODINGS {
+        for (statements, expected) in cases {
+            let source = main(statements);
+            let shown = shown("names-statement-messages", &[&source, sub], encoding);
+            assert!(shown.contains(expected), "{encoding}: {shown}");
+            check("names-statement-messages", &[&source, sub], encoding);
+        }
+    }
+}
+
+/// [MF] "className" (clbase06) and "display" (17.4.1) of an object of the class 口座Α, whose file in CLASS-CONTROL is
+/// "口座α" (11.2): the two names are the same in lower case, as characters, so the class library gives the name, in
+/// Java as in the interpreter, whose `to_lowercase` lowers characters; Java lowered the bytes of their UTF-8, which
+/// made X'CE91' of Α X'EE91' (T0306). A class whose CLASS-ID is not its file is refused with the same message.
+#[test]
+fn class_names_for_people_are_compared_as_characters_clbase06() {
+    let class_of = |word: &str| {
+        format!(
+            "CLASS-ID. {word} INHERITS FROM Base.\nOBJECT SECTION.\nCLASS-CONTROL.\n    {word} IS CLASS \"口座α\"\n    Base IS CLASS \"base\".\n\
+             OBJECT.\nMETHOD-ID. \"入金\".\nPROCEDURE DIVISION.\n    EXIT METHOD.\nEND METHOD \"入金\".\nEND OBJECT.\nEND CLASS {word}.\n"
+        )
+    };
+    let client_of = |word: &str| {
+        format!(
+            "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    {word} IS CLASS \"口座α\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\nPROCEDURE DIVISION.\n\
+             \x20   INVOKE {word} \"new\" RETURNING A\n    INVOKE A \"display\"\n    DISPLAY \" \"\n\
+             \x20   INVOKE A \"className\" RETURNING T\n    INVOKE T \"display\"\n    DISPLAY \" \"\n    STOP RUN.\nEND PROGRAM Bank.\n"
+        )
+    };
+    for encoding in ENCODINGS {
+        let (source, class) = (client_of("口座Α"), class_of("口座Α"));
+        let text = shown("names-class-name", &[&source, &class], encoding);
+        assert!(text.starts_with("an instance of the class ") && !text.contains("not supported"), "{encoding}: {text}");
+        check("names-class-name", &[&source, &class], encoding);
+        let (source, class) = (client_of("口座"), class_of("口座"));
+        let text = shown("names-class-name-other", &[&source, &class], encoding);
+        assert!(text.contains("not supported: \"display\" of an object of ") && text.contains("whose file is \"口座α\""), "{encoding}: {text}");
+        check("names-class-name-other", &[&source, &class], encoding);
+    }
+}
+
 /// `Cobol.nameOf` reads as `decode_strict_with` of cobaltite-core, which is the WHATWG encoding
 /// standard of encoding_rs: the same characters, or the same bytes refused at the same offset, for
 /// every byte, every two bytes after one of Shift_JIS or EUC-JP which can begin a character, every
