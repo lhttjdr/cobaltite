@@ -2913,7 +2913,8 @@ The manuals of NetCOBOL, COBOL2002, ILE COBOL, ACUCOBOL-GT, RM/COBOL, the ISO dr
   - ACUCOBOL-GT 8.1.3 Reference Manual (p. 5-52) and Appendices (B-10, B-11, H-44, H-107); release notes of extend 9.0 to 10.2 (ECN-4363 of 10.1).
   - RM/COBOL 12 Language Reference (pp. 124, 140) and User's Guide (p. 374).
   - ISO/IEC FCD 1989:2001 and CD 1.2 of 2009, 8.1.1.
-  - Enterprise COBOL 6.4 Language Reference, p. 8, and Programming Guide, CODEPAGE, pp. 353–354.
+  - Enterprise COBOL 6.4 Language Reference, pp. 7–8, and Programming Guide, CODEPAGE, pp. 353–354; for the refusal of `PIC U` (T0333) the Language Reference, pp. 176 (4 bytes a character), 195 (`DYNAMIC LENGTH`) and 207 (`BYTE-LENGTH`).
+  - ANSI X3.23-1985 (FIPS PUB 21-2), 5.9.4, p. VI-29: five categories of data, none national (T0333).
 - **Downloaded.** NetCOBOL V12.2 User's Guide Linux(64), J2UL-2305-03Z0, from resources.global.fujitsu (200, a PDF), for the default of `ENCODE` on Linux; saved as `reference/fujitsu/j2ul-2305-03z0.pdf`. The same file at software.fujitsu.com and www.fujitsu.com/jp answered with a Vercel security checkpoint page instead of the PDF, and the Wayback Machine had no capture (`2024id_`).
 - **Searched without a result.**
   - ACUCOBOL-GT: the 8.1.3 Reference Manual and Appendices for "national", "PIC N", "DBCS", "double-byte", "UTF-16": no national item. extend-acucobol 9.2.5 pages at www.microfocus.com (BKRFRFDATAS043, BKUSUSCOMPUS2.2.10) redirected and then answered "Access Denied"; a web search found no page of docs.rocketsoftware.com on national items of ACUCOBOL-GT.

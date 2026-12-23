@@ -1081,7 +1081,7 @@ impl<'a> Lowerer<'a> {
                 // Why its picture is not understood.
                 let why = string.as_ref().and_then(|s| self.program.issues.iter().find(|i| Rc::ptr_eq(&i.node, s)));
                 let text = match (string.map(|p| upper(&p)), why) {
-                    (Some(p), _) if p.starts_with('U') => format!("not supported: {name}, which has USAGE UTF-8"),
+                    (Some(p), _) if p.starts_with('U') => format!("not supported: {name}, which has USAGE UTF-8: {}", self.utf8_refused()),
                     (_, Some(why)) => format!("the length of {name} is not known: {}", why.text),
                     _ => format!("the length of {name} is not known"),
                 };
