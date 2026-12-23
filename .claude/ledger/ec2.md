@@ -58,6 +58,7 @@ stale: check with `pgrep` before trusting them.
 
 
 ## Log
+- 2026-12-23 17:15 merge-232 (batch 232: T0049 T0151 T0347 T0351+T0349+T0346 T0348 T0337) used 14 (green: conflicts compatibility.md en/zh/ja, evidence.md en/zh/ja, oracle_sjis.rs PROGRAM_COUNT 39; check 0 warnings incl. cli --features oracle and mq --tests, 241 binaries 3099/0, golden full 3/3, NIST Java 380/383/382, compiled 392/403/403, oracle 45+13+10+6, mq 13+8; main 46873e273 pushed; merge-232 dirs removed; box left up: the PM manages it)
 - 2026-12-23 16:14 T0351 used 2 (programs + national + manual_pages, workspace check; box left up: T0348 in use)
 - 2026-12-23 16:09 T0349 used 2 (national + manual_pages, workspace check; box left up: T0348 in use)
 - 2026-12-23 16:08 T0347 used 2 (review follow-ups; box left up: others in use)
@@ -503,3 +504,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 15:12 T0332 used 5 (review fixes: check 0 warnings x2, java sql 148/148, cli oracle 10/10 under flock; target/tmp removed; box left up)
 - 2026-12-23 15:59 pm: user rule from now: start the box only when 3+ tasks wait on tests or a batch is due; down right after. Today ~04:30-16:18 nearly continuous, ~$23.5.
 - 2026-12-23 16:25 pm: i-063ad19e74da6462c ended at its 3 h limit (13:20-16:20, ~$6.1). New box i-0a8a92acdd62c27b7 (Spot c7a.32xlarge, $2.08/h) up for batch 232 (5 ready + T0337, T0348) under the batching rule.
+- 2026-12-23 17:16 pm: batch 232 green (3099/0); box i-0a8a92acdd62c27b7 down (16:25-17:16, ~$1.8). Day total ~$25.9.

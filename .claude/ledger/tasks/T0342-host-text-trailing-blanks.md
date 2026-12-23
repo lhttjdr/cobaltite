@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.0
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree:
 branch:
 depends: [T0335, T0337]
@@ -29,3 +29,4 @@ Pro*COBOL removes trailing blanks of PIC X host variables before sending (PICX=V
 ## Result
 
 ## Notes for others
+- 2026-12-23 17:17 pm: dispatched from main 46873e273; box down: code+tests now, test at next batched box.

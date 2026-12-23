@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.0
 actual_min: 8
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0349-mf-pic-u
 branch: t0349-mf-pic-u
 depends: [T0346]
@@ -47,3 +47,4 @@ Commits ca1b09b0a (merge of T0346 a43759492, docs only) and 6c5331a54 in t0349-m
 - 2026-12-23 16:01 pm: dispatched from main 445a59191; test at the next batched box start.
 - 2026-12-23 16:10 pm: 6c5331a54 verified (contains T0346 a43759492); small targeted change accepted without second review; ready-to-merge. U function level -> T0351.
 - 2026-12-23 17:01 pm: in batch 232.
+- 2026-12-23 17:16 pm: merged in batch 232 (main 46873e273, pushed).

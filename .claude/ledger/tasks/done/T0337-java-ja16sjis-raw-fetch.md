@@ -9,7 +9,7 @@ actual_min: 108
 progress: 100
 started: 2026-12-23 15:02
 finished: 2026-12-23 16:04
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0337-java-raw-fetch
 branch: t0337-java-raw-fetch
 depends: [T0334, T0332]
@@ -89,3 +89,4 @@ Open (follow-ups, Java at JA16SJIS):
 - 2026-12-23 17:00 procobol-engineer: oracle_sjis first run 1/156 differ: raw-forupdate without orai18n.jar, ORA-17056 at AT DB2 CONNECT. Probe (plain JDBC, two getConnection): the driver fails any second logon at JA16SJIS without orai18n.jar. Moved the DB2 connect after the refused join step; rerun oracle_sjis 6/6. Committed 08b9a2c06. target/tmp cleaned, ec2.md line removed, containers and box left up. state review.
 - 2026-12-23 17:00 pm: 08b9a2c06 verified; ready-to-merge (batch 232). Driver fact (no orai18n: second logon at JA16SJIS fails ORA-17056) -> T0350.
 - 2026-12-23 17:01 pm: in batch 232.
+- 2026-12-23 17:16 pm: merged in batch 232 (main 46873e273, pushed).

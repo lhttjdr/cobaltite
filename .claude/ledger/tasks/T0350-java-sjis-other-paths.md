@@ -10,7 +10,7 @@ progress: 0
 state: planned
 worktree: ../koopa-rs-t0350-java-sjis-paths
 branch: t0350-java-sjis-paths
-depends: [T0337]
+depends: [T0337, T0344]
 claims: [crates/cobaltite-java/runtime (CobolDatabase, CobolSql), apps/cobaltite-cli/tests/oracle_sjis.rs]
 evidence: tasks/T0337-java-ja16sjis-raw-fetch.md (Result, Open)
 updated: 2026-12-23
@@ -30,3 +30,4 @@ T0337 made CHAR/VARCHAR2 fetches exact at JA16SJIS. Still characters: RETURNING 
 
 ## Notes for others
 - 2026-12-23 17:00 pm: add from T0337: without orai18n.jar, ojdbc11 23.26.4 fails a second logon in the same JVM at JA16SJIS (ORA-17056). raw-forupdate works around it by connecting DB2 later; document it and refuse or explain it clearly in Java (test pinning it), do not leave it hidden by test order.
+- 2026-12-23 17:16 pm: also fix docs/evidence.md ~3021 (ja16sjis-round-trip, en/zh/ja): invalid-4182/invalid-82 are no longer in JAVA_NOT_YET since T0337.

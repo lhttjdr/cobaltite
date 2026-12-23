@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.5
 actual_min: 31
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0348-drill-name-scan
 branch: t0348-drill-name-scan
 depends: [T0338]
@@ -61,3 +61,4 @@ Since T0338 (ed800c5c4), drill (`analyze --program X`) parses every other progra
 - 2026-12-23 16:28 pm: box i-0a8a92acdd62c27b7 ready; testing the uncommitted fixes.
 - 2026-12-23 16:35 pm: 6e3626d5b verified (graph/project 3x green, 0 warnings); ready-to-merge. Remaining few-ms mtime window is documented as not handled.
 - 2026-12-23 17:01 pm: in batch 232.
+- 2026-12-23 17:16 pm: merged in batch 232 (main 46873e273, pushed).

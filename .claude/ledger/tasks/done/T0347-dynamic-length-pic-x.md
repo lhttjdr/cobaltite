@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.0
 actual_min: 17
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0347-dynamic-length
 branch: t0347-dynamic-length
 depends: []
@@ -47,3 +47,4 @@ Done: DYNAMIC LENGTH items (PIC X and PIC U) and the groups holding them are ref
 - 2026-12-23 16:00 pm: 27ebd1b5a verified; review dispatched.
 - 2026-12-23 16:03 pm: review approved; findings 1-4 (zh wording, PIC U message, Hitachi page, offsets test) sent back.
 - 2026-12-23 16:07 pm: 2cc7abe0e verified; ready-to-merge.
+- 2026-12-23 17:16 pm: merged in batch 232 (main 46873e273, pushed).

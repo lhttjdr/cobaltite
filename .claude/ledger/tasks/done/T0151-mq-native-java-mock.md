@@ -7,7 +7,7 @@ size: L
 estimate_h: 2
 actual_min: 41
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0151-mq-native-java-mock
 branch: t0151-mq-native-java-mock
 depends: [T0150]
@@ -51,3 +51,4 @@ Commit acac43c39 in t0151-mq-native-java-mock (on bbaa24e49 of t0150-mq-client).
 - 2026-12-23 15:47 pm: review passed; doubts 1-3 (trim, native message, DataArea::Other) to be fixed now; sent back.
 - 2026-12-23 16:04 pm: 2de8c2704 verified (3 points fixed, helper per-feature target dirs); ready-to-merge. F is T0345.
 - 2026-12-23 17:01 pm: in batch 232.
+- 2026-12-23 17:16 pm: merged in batch 232 (main 46873e273, pushed).

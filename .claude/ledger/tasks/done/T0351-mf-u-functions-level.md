@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.5
 actual_min: 5
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0351-mf-u-functions
 branch: t0351-mf-u-functions
 depends: [T0349]
@@ -46,3 +46,4 @@ Commit 1c4c21412 in t0351-mf-u-functions (on 6c5331a54 of T0349).
 - 2026-12-23 16:10 pm: dispatched from t0349-mf-pic-u 6c5331a54 to the T0349 author.
 - 2026-12-23 16:15 pm: 1c4c21412 verified (contains T0349); ready-to-merge; supersedes the T0349 tip in the batch.
 - 2026-12-23 17:01 pm: in batch 232.
+- 2026-12-23 17:16 pm: merged in batch 232 (main 46873e273, pushed).

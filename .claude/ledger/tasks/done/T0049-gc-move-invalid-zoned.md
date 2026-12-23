@@ -2,7 +2,7 @@
 id: T0049
 title: "GnuCOBOL: MOVE of non-digit DISPLAY numbers as cobc does"
 owner: runtime-engineer
-state: ready-to-merge
+state: merged
 priority: medium
 size: S
 estimate_h: 1.5
@@ -74,3 +74,4 @@ New run rule `zoned-moves` (by-value | by-characters), GC = by-characters (measu
 - 2026-12-23 15:29 pm: dropped from batch 229 red: java random nested javac (zoned_move_guard uses untested xText accessors) and NIST Java GC (SM205A ST101A ST119A javac; SQ1xx refusals). Sent back.
 - 2026-12-23 16:29 pm: 15122e15f verified (clean, trailer; red fix: java random 10/10, NIST Java GC 383 same, 0 javac); ready-to-merge (batch 232).
 - 2026-12-23 17:01 pm: in batch 232.
+- 2026-12-23 17:16 pm: merged in batch 232 (main 46873e273, pushed).
