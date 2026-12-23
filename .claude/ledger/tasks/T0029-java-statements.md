@@ -6,8 +6,8 @@ state: review
 priority: medium
 size: M
 estimate_h: 2.0
-actual_min: 5
-progress: 40
+actual_min: 35
+progress: 70
 started: 2026-12-21
 finished:
 worktree: ../koopa-rs-t0029-java-refused-p
@@ -15,9 +15,10 @@ branch: t0029-java-refused-p
 depends: []
 claims:
   - crates/cobaltite-java/**
-evidence: [HRLHLHPDF80D, HRLHLHPDF40G]
-commits: [86958008e, bf6293188]
-updated: 2026-12-24 04:31
+  - crates/cobaltite-ir/src/syntax.rs (copies only)
+evidence: [HRLHLHPDF80D, HRLHLHPDF40G, HRLHLHPDF902, HRLHLHCOMP02]
+commits: [86958008e, bf6293188, d0bdc3976, 8cc6c350b, b7b6e9b73, 1b7b37624]
+updated: 2026-12-24 05:01
 ---
 
 ## Brief
@@ -28,6 +29,8 @@ todo.md "Translating to Java": DISPLAY of a number with P; MOVE of an edited ite
 
 - not recorded: done outside the ledger by earlier sessions (before the ledger was in use); excluded from calibration
 - 2026-12-24 04:26 → 04:31 java-engineer (5 min)
+- 2026-12-24 04:31 → 04:57 java-engineer (26 min)
+- 2026-12-24 04:57 → 05:01 java-engineer (4 min)
 
 ## Log
 
@@ -41,13 +44,22 @@ todo.md "Translating to Java": DISPLAY of a number with P; MOVE of an edited ite
 - 2026-12-24 04:31 → session 2 (PM: continue with Cobol.edit, CALL of a program not given, copybook several times).
 - 2026-12-24 04:38 java-engineer: d0bdc3976: Cobol.edit is a port of Editing::edit_by_symbols and takes the symbol_codes + digits + scale (texts.rs edited/edited_size; Cobol.java). New test programs.rs editing_by_symbol_codes_hrlhlhpdf40g (also DECIMAL-POINT IS COMMA). EC2: check 0 warnings; all cobaltite-java tests passed (22 binaries, 0 failed). Docs java.md en/zh/ja, todo.md. Progress 50% (5 of 10).
 - 2026-12-24 04:49 java-engineer: 8cc6c350b: CALL of a literal program not given: ON EXCEPTION/ON OVERFLOW or run ends with statements::no_program, as interp `call` without description; with EXEC SQL in the run unit Cobol.checkUnknown of area-member args first (check_known); non-area group holding members refused; note emitted; CBLTDLI/AIBTDLI/MQ* still refused. Tests: files_and_calls call_of_a_program_not_given_hrlhlhpdf902 (new), programs what_is_refused and gnucobol programs adjusted. EC2: check 0 warnings; manual_pages 3/3; all cobaltite-java tests passed (before the last narrowing to area members; files_and_calls rerun after it: ok). Not run in Java: the SQL branch (translation asserted only; generated code inspected). Progress 60% (6 of 10).
+- 2026-12-24 04:56 java-engineer: b7b6e9b73: the same copybook several times in the PROCEDURE DIVISION: syntax.rs position() carries copied_at (a port of cobaltite-ir syntax::copies, cached per tree root), lib.rs At key includes the COPY chain; comments keep a file-place key; is_set_in_loop compares by file place (conservative). Test programs.rs same_copybook_several_times_hrlhlhcomp02 (with REPLACING). EC2: check 0 warnings; all cobaltite-java tests passed (programs 33/33 after the last message change). Progress 70% (7 of 10). Note: in session 2 I did not re-add my ec2.md line (oversight); nothing left running; worktree target/tmp and release removed.
+- 2026-12-24 05:00 java-engineer: PM decision: 1b7b37624: cobaltite-ir `copies`/`Copies` made pub (pub(crate) → pub in syntax.rs, `pub use syntax::{copies, Copies};` in lib.rs, needed to reach the private module); the copy in cobaltite-java/src/syntax.rs deleted, copied_at uses Copies::token. EC2: check 0 warnings; all cobaltite-java tests passed (22 binaries).
 
 ## Result
 
 - Session 2026-12-24: bf6293188 on t0029-java-refused-p: Micro Focus DISPLAY of a number with P translated (was refused). Tests: check 0 warnings, manual_pages 3/3, java micro_focus 60/60. NIST Java to be run in the batch.
 - Brief items 1–4 (P DISPLAY, MOVE edited with P, INSPECT in a signed number, INITIALIZE REPLACING) are done (86958008e, bf6293188).
-- Open, each a separate item: (5) Cobol.edit with Editing::symbol_codes; (6) RECORD CONTAINS larger than the records; (7) the same copybook several times in the PROCEDURE DIVISION; (8) CALL of a program not given; (9) programs needing --input, --debugging or an operator; (10) files translated together with different dialects, rules or encodings.
+- Session 2 (2026-12-24 04:31–04:57): d0bdc3976 Cobol.edit by Editing::symbol_codes; 8cc6c350b CALL of a program not given; b7b6e9b73 the same copybook several times in the PROCEDURE DIVISION. Each: check 0 warnings, all cobaltite-java tests green (22 binaries), manual_pages 3/3. NIST Java not run (batch); b7b6e9b73 changes how every statement finds its IR operations, so the batch NIST Java run matters for it.
+- Done: items 1-5, 7, 8 (7 of 10). Open, each separate: (6) RECORD CONTAINS larger than the records; (9) programs needing --input, --debugging or an operator; (10) files translated together with different dialects, rules or encodings.
+- 1b7b37624: the duplicate of `copies` is gone (cobaltite-ir exports it).
+- Not tested in Java execution: the EXEC SQL branch of the not-given CALL (Cobol.checkUnknown of the arguments), only its translation.
 
 ## Notes for others
+- 2026-12-24 05:00 java-engineer: resolved by 1b7b37624 (PM decision). Was: crates/cobaltite-java/src/syntax.rs now has a copy of `copies` of crates/cobaltite-ir/src/syntax.rs (outside my claims, so not shared). If cobaltite-ir made `copies` (or `Lowerer::source_place`) public, Java could call it and the copy could go; until then the two must stay equal.
 - 2026-12-24 04:25 pm: dispatched from main 84d7f25b8 (user asked for more parallel work; box up).
 - 2026-12-24 04:31 pm: bf6293188 verified (small, tests green, trailer, clean); accepted for the next batch without separate review. Continuing with the next brief items on the same branch while the box is up.
+- 2026-12-24 04:57 pm: d0bdc3976 8cc6c350b b7b6e9b73 reported (7/10 items). Decision: make cobaltite-ir syntax::copies public and drop the Java copy (claims extended to that fn); review after.
+- 2026-12-24 05:01 pm: 1b7b37624 verified (trailers on all 4, clean); review of bf6293188..1b7b37624 dispatched.
+- 2026-12-24 05:06 pm: review: 2 confirmed bugs in 8cc6c350b (BY CONTENT copy match calls.rs:484; unknown bytes unchecked without SQL calls.rs:481) + java.md:501 wording; sent back with optional nits.
