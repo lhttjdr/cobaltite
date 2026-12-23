@@ -304,6 +304,14 @@ Options for all commands:
                                    problems.
   --json                           For check, lint, run and test: the outcome as one JSON
                                    document on standard output (docs/json.md).
+  --unspecified <level>|<key>=<level>
+                                   What to do where no manual settles what a
+                                   program does: refuse (the default), measured
+                                   or unguaranteed; for all points, or for a
+                                   code, prefix, name or class. After the
+                                   [unspecified] of a project. Can be given
+                                   more than once
+                                   (docs/unspecified-behaviour.md).
   --directives <text>              Directives of Micro Focus, as after $SET,
                                    which come before the $SET of the source and
                                    after cobol.dir of the current folder or of
@@ -476,6 +484,8 @@ struct Options {
     /// For lint: those of --rule, as <id>=<severity>, and whether --list-rules was given.
     lint_rules: Vec<String>,
     list_rules: bool,
+    /// Those of --unspecified, after those of the project (docs/unspecified-behaviour.md).
+    unspecified: cobaltite_rules::unspecified::Policy,
     /// For export and find: where the index is kept between runs, and whether it is.
     index: Option<PathBuf>,
     no_cache: bool,
@@ -562,6 +572,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         project: None,
         lint_rules: Vec::new(),
         list_rules: false,
+        unspecified: Default::default(),
         index: None,
         no_cache: false,
         jobs: None,
@@ -751,6 +762,10 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--all" => o.all = true,
             "--rule" => o.lint_rules.push(value(&mut i, a)?),
             "--list-rules" => o.list_rules = true,
+            "--unspecified" => {
+                let v = value(&mut i, a)?;
+                o.unspecified.take(&v).map_err(|e| format!("--unspecified {v}: {e}"))?;
+            }
             "--json" => o.json = true,
             "--clang" => o.clang = Some(PathBuf::from(value(&mut i, a)?)),
             "--native-lib" => o.native_lib = Some(PathBuf::from(value(&mut i, a)?)),
@@ -886,7 +901,19 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         o.config.format = SourceFormat::VARIABLE;
         o.has_format = true;
     }
+    // The policy for behaviour no manual settles goes with the rules to every place which asks
+    // (cobaltite_rules::unspecified); with --project that of each file is made when it is read.
+    Arc::make_mut(&mut o.rules).unspecified = o.unspecified.clone();
     Ok(o)
+}
+
+/// The rules of a file of a project with its policy for behaviour no manual settles: that of the
+/// project for the file, then that of --unspecified.
+pub(crate) fn with_unspecified(mut rules: Arc<Rules>, project: &cobaltite_project::Project, file: &Path, o: &Options) -> Arc<Rules> {
+    let mut policy = project.unspecified_for(file);
+    policy.merge(&o.unspecified);
+    Arc::make_mut(&mut rules).unspecified = policy;
+    rules
 }
 
 fn make_parser(o: &Options, keep_tokens: bool) -> Result<CobolParser, String> {
@@ -1117,6 +1144,10 @@ fn start() -> ExitCode {
     }
     if (!o.lint_rules.is_empty() || o.list_rules) && command != "lint" {
         eprintln!("--rule and --list-rules are only for lint.");
+        return ExitCode::from(2);
+    }
+    if o.unspecified != Default::default() && !matches!(command.as_str(), "check" | "run" | "test" | "ir" | "java" | "compile") {
+        eprintln!("--unspecified is only for check, run, test, ir, java and compile.");
         return ExitCode::from(2);
     }
     if o.json && !matches!(command.as_str(), "check" | "lint" | "run") {

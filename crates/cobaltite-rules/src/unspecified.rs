@@ -1,0 +1,583 @@
+//! Behaviour no manual settles: the registry of such points, the policy of the user for them, and
+//! the one resolver which turns the two into a decision (docs/unspecified-behaviour.md).
+//!
+//! A point is a place where the manuals, after a full search, do not settle what a program does:
+//! they call the result undefined, leave it to the implementor without telling the choice, or are
+//! silent. For each the user chooses a level:
+//!
+//! - `refuse`, the default: nothing is executed, as with any refusal.
+//! - `measured`: the value measured on an allowed source ([`Source`]), with a warning. Without
+//!   such a source for the point, or without a recorded value, it still refuses.
+//! - `unguaranteed`: the choice recorded in the registry, with a warning that no manual guarantees
+//!   it. Without a recorded choice it still refuses.
+//!
+//! Every back end asks [`Registry::decide`] and nothing else; no crate keeps its own switch for
+//! these points. The texts of refusals and warnings are written here only, and `Unspecified.java`
+//! of `cobaltite-java` is generated from this registry with the same texts.
+
+use std::collections::BTreeMap;
+use std::fmt;
+use std::sync::OnceLock;
+
+use toml_edit::{DocumentMut, Item, Table};
+
+/// The class of a point, after the terms of the ISO COBOL standard.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Class {
+    /// The manual or the standard says that the result is undefined, or that a program must not do it.
+    Undefined,
+    /// The standard leaves the choice to the implementor, and the manual of the vendor does not state it.
+    Unspecified,
+    /// The manual neither forbids it nor leaves it open: it is silent, or its pages disagree.
+    Unknown,
+}
+
+impl Class {
+    pub const ALL: [Class; 3] = [Class::Undefined, Class::Unspecified, Class::Unknown];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Class::Undefined => "undefined",
+            Class::Unspecified => "unspecified",
+            Class::Unknown => "unknown",
+        }
+    }
+
+    pub fn of(name: &str) -> Option<Class> {
+        Class::ALL.into_iter().find(|c| c.name() == name)
+    }
+}
+
+impl fmt::Display for Class {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.name())
+    }
+}
+
+/// What the user chooses for a point.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Level {
+    /// Nothing is executed.
+    #[default]
+    Refuse,
+    /// The value measured on an allowed source.
+    Measured,
+    /// The choice recorded in the registry, which no manual guarantees.
+    Unguaranteed,
+}
+
+impl Level {
+    pub const ALL: [Level; 3] = [Level::Refuse, Level::Measured, Level::Unguaranteed];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Level::Refuse => "refuse",
+            Level::Measured => "measured",
+            Level::Unguaranteed => "unguaranteed",
+        }
+    }
+
+    pub fn of(name: &str) -> Option<Level> {
+        Level::ALL.into_iter().find(|l| l.name() == name)
+    }
+}
+
+impl fmt::Display for Level {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.name())
+    }
+}
+
+/// The sources on which values may be measured, each for its own scopes only. The compilers and
+/// run-time systems of IBM, Micro Focus, Fujitsu and Hitachi are never one (docs/evidence.md).
+pub const SOURCES: &[(&str, &str, &[&str])] = &[
+    ("cobc", "GnuCOBOL cobc", &["GC"]),
+    ("oracle-free", "Oracle Database Free", &["ORACLE", "PLSQL"]),
+    ("ibm-mq", "the IBM MQ developer queue manager with its C client", &["MQ"]),
+];
+
+/// The scopes a point can have: a dialect, as rule files name them, or a subsystem. `ORACLE` is
+/// what the database answers to Pro*COBOL; what the precompiler or SQLLIB decide is `SQL`.
+pub const SCOPES: &[&str] =
+    &["MF", "IBM", "GC", "RM", "ACU", "FJ", "HI", "ISO", "CICS", "DLI", "SQL", "ORACLE", "PLSQL", "MQ"];
+
+/// The areas of the registry: the prefix of their codes, the file, and what they are about.
+pub const AREAS: &[(&str, &str, &str)] = &[
+    ("URR", "run", "run-time rules of the rule files, undefined run-time results"),
+    ("UAR", "arithmetic", "arithmetic"),
+    ("UDT", "data", "data, statements, intrinsic functions"),
+    ("UNC", "national", "DBCS and national characters"),
+    ("UFI", "files", "files and SORT"),
+    ("UCA", "calls", "CALL, ENTRY, program names"),
+    ("UCB", "copybooks", "COPY and copybook search"),
+    ("UDI", "directives", "directives, options, run-time configuration"),
+    ("USC", "screens", "screens, ACCEPT and DISPLAY"),
+    ("UXJ", "markup", "XML and JSON"),
+    ("UOO", "objects", "the Micro Focus class library"),
+    ("USQ", "sql", "EXEC SQL"),
+    ("UPL", "plsql", "the PL/SQL interpreter"),
+    ("UMQ", "mq", "IBM MQ"),
+    ("UCI", "cics", "CICS"),
+    ("UDL", "dli", "DL/I"),
+];
+
+const FILES: &[(&str, &str)] = &[
+    ("run", include_str!("../unspecified/run.toml")),
+    ("arithmetic", include_str!("../unspecified/arithmetic.toml")),
+    ("data", include_str!("../unspecified/data.toml")),
+    ("national", include_str!("../unspecified/national.toml")),
+    ("files", include_str!("../unspecified/files.toml")),
+    ("calls", include_str!("../unspecified/calls.toml")),
+    ("copybooks", include_str!("../unspecified/copybooks.toml")),
+    ("directives", include_str!("../unspecified/directives.toml")),
+    ("screens", include_str!("../unspecified/screens.toml")),
+    ("markup", include_str!("../unspecified/markup.toml")),
+    ("objects", include_str!("../unspecified/objects.toml")),
+    ("sql", include_str!("../unspecified/sql.toml")),
+    ("plsql", include_str!("../unspecified/plsql.toml")),
+    ("mq", include_str!("../unspecified/mq.toml")),
+    ("cics", include_str!("../unspecified/cics.toml")),
+    ("dli", include_str!("../unspecified/dli.toml")),
+];
+
+/// A value measured on an allowed source.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Measured {
+    /// One of [`SOURCES`].
+    pub source: String,
+    pub version: String,
+    pub value: String,
+    /// The test which pins it: `<file>::<name>`.
+    pub test: String,
+}
+
+/// The choice of Cobaltite for `unguaranteed`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Choice {
+    pub value: String,
+    pub why: String,
+}
+
+/// A point of the registry.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Point {
+    /// `U` + 2 letters + 3 digits, as `UCI031`.
+    pub code: String,
+    /// `unspecified.<area>.<name>`.
+    pub name: String,
+    pub class: Class,
+    /// One of [`SCOPES`].
+    pub scope: String,
+    /// What a program does there, as a phrase: "READ UPDATE of a record which ...".
+    pub what: String,
+    /// Where the search is recorded, or the page which calls the result undefined.
+    pub searched: String,
+    /// What the place which asks can take; empty when it offers none.
+    pub values: Vec<String>,
+    pub measured: Vec<Measured>,
+    pub unguaranteed: Option<Choice>,
+}
+
+impl Point {
+    /// The sources allowed for its scope.
+    pub fn allowed_sources(&self) -> Vec<&'static str> {
+        SOURCES.iter().filter(|(_, _, scopes)| scopes.contains(&self.scope.as_str())).map(|(s, _, _)| *s).collect()
+    }
+
+    /// The levels other than `refuse` which can accept it: `measured` where a value is recorded
+    /// from an allowed source, `unguaranteed` where a choice is recorded.
+    pub fn levels(&self) -> Vec<Level> {
+        let mut levels = Vec::new();
+        if self.measurement().is_ok() {
+            levels.push(Level::Measured);
+        }
+        if self.unguaranteed.is_some() {
+            levels.push(Level::Unguaranteed);
+        }
+        levels
+    }
+
+    /// The value measured on an allowed source: the last one recorded, when all agree.
+    fn measurement(&self) -> Result<&Measured, Why> {
+        let allowed = self.allowed_sources();
+        if allowed.is_empty() {
+            return Err(Why::NoSource);
+        }
+        let measured: Vec<&Measured> = self.measured.iter().filter(|m| allowed.contains(&m.source.as_str())).collect();
+        match measured.last() {
+            None => Err(Why::NotMeasured),
+            Some(last) if measured.iter().any(|m| m.value != last.value) => Err(Why::Disagree),
+            Some(last) => Ok(last),
+        }
+    }
+}
+
+/// Why a point is refused.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Why {
+    /// The level is `refuse`.
+    Refused,
+    /// `measured`, and no source is allowed for the scope of the point.
+    NoSource,
+    /// `measured`, and nothing is recorded from an allowed source.
+    NotMeasured,
+    /// `measured`, and the recorded values differ.
+    Disagree,
+    /// `unguaranteed`, and no choice is recorded.
+    NoChoice,
+    /// The code is not in the registry: a defect of Cobaltite, which the tests of the registry find.
+    NotRegistered,
+}
+
+/// A measured value, as a notice names it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Source {
+    pub name: String,
+    pub version: String,
+}
+
+/// A point which is refused. [`Refusal::text`] says what was asked and how it could be accepted;
+/// [`Refusal::with`] adds that to the text the place had before it moved onto the registry.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Refusal {
+    pub code: String,
+    pub name: String,
+    pub class: Option<Class>,
+    /// What the policy asked for.
+    pub level: Level,
+    pub why: Why,
+    /// The levels the user could set instead.
+    pub levels: Vec<Level>,
+    pub text: String,
+}
+
+impl Refusal {
+    /// The text of the place, with what the registry adds.
+    pub fn with(&self, place: &str) -> String {
+        format!("{place} ({})", self.text)
+    }
+}
+
+/// A point which is accepted with a warning.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Notice {
+    pub code: String,
+    pub name: String,
+    pub class: Class,
+    pub level: Level,
+    /// With `measured`.
+    pub source: Option<Source>,
+    pub value: String,
+    pub text: String,
+}
+
+/// What the resolver decided.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Decision<'r> {
+    Refuse(Refusal),
+    Accept { value: &'r str, notice: Notice },
+}
+
+/// The points, by code, and the codes which went away.
+#[derive(Debug, Default)]
+pub struct Registry {
+    points: BTreeMap<String, Point>,
+    /// Codes never used again, with why they went away.
+    pub retired: BTreeMap<String, String>,
+}
+
+/// A mistake in a file of the registry, or in a policy.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Mistake(pub String);
+
+impl fmt::Display for Mistake {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for Mistake {}
+
+/// The registry which Cobaltite has, read once.
+pub fn registry() -> &'static Registry {
+    static REGISTRY: OnceLock<Registry> = OnceLock::new();
+    REGISTRY.get_or_init(|| {
+        let mut all = Registry::default();
+        for (area, text) in FILES {
+            // A file of the registry which cannot be read is a defect of Cobaltite: the tests read them.
+            all.add(area, text).unwrap_or_else(|e| panic!("unspecified/{area}.toml: {e}"));
+        }
+        all
+    })
+}
+
+/// Whether `code` is `U` + 2 upper-case letters + 3 digits.
+pub fn is_code(code: &str) -> bool {
+    let b = code.as_bytes();
+    b.len() == 6 && b[0] == b'U' && b[1..3].iter().all(u8::is_ascii_uppercase) && b[3..].iter().all(u8::is_ascii_digit)
+}
+
+impl Registry {
+    /// Adds the points of the file of `area` (one of [`AREAS`]).
+    pub fn add(&mut self, area: &str, text: &str) -> Result<(), Mistake> {
+        let wrong = |m: String| Mistake(m);
+        let prefix = AREAS.iter().find(|a| a.1 == area).map(|a| a.0).ok_or_else(|| wrong(format!("no area {area}")))?;
+        let doc: DocumentMut = text.parse().map_err(|e: toml_edit::TomlError| wrong(e.to_string()))?;
+        for (key, item) in doc.iter() {
+            if key == "retired" {
+                let table = item.as_table_like().ok_or_else(|| wrong("retired is not a table".into()))?;
+                for (code, why) in table.iter() {
+                    let why = why.as_str().ok_or_else(|| wrong(format!("retired {code}: not a text")))?;
+                    self.retired.insert(code.to_string(), why.to_string());
+                }
+                continue;
+            }
+            if !is_code(key) || !key.starts_with(prefix) {
+                return Err(wrong(format!("{key}: not a code of the area {prefix}")));
+            }
+            let table = item.as_table().ok_or_else(|| wrong(format!("{key}: not a table")))?;
+            let point = point(key, area, table).map_err(|m| wrong(format!("{key}: {m}")))?;
+            if self.points.insert(key.to_string(), point).is_some() {
+                return Err(wrong(format!("{key} twice")));
+            }
+        }
+        Ok(())
+    }
+
+    pub fn points(&self) -> impl Iterator<Item = &Point> {
+        self.points.values()
+    }
+
+    /// The point of a code or a name.
+    pub fn point(&self, code_or_name: &str) -> Option<&Point> {
+        self.points.get(code_or_name).or_else(|| self.points.values().find(|p| p.name == code_or_name))
+    }
+
+    /// What to do at the point `code`, under `policy`.
+    pub fn decide(&self, code: &str, policy: &Policy) -> Decision<'_> {
+        let Some(point) = self.points.get(code) else {
+            debug_assert!(false, "{code} is not in the registry");
+            let level = policy.level_of(code, None);
+            let text = format!("{code} is not in the registry of behaviour no manual settles, which is a defect of Cobaltite");
+            return Decision::Refuse(Refusal { code: code.into(), name: String::new(), class: None, level, why: Why::NotRegistered, levels: Vec::new(), text });
+        };
+        let level = policy.level_of(code, Some(point));
+        let accepted = match level {
+            Level::Refuse => Err(Why::Refused),
+            Level::Measured => point.measurement().map(|m| (m.value.as_str(), Some(Source { name: m.source.clone(), version: m.version.clone() }))),
+            Level::Unguaranteed => point.unguaranteed.as_ref().map(|c| (c.value.as_str(), None)).ok_or(Why::NoChoice),
+        };
+        match accepted {
+            Ok((value, source)) => {
+                let text = notice_text(point, level, value, source.as_ref());
+                Decision::Accept { value, notice: Notice { code: point.code.clone(), name: point.name.clone(), class: point.class, level, source, value: value.to_string(), text } }
+            }
+            Err(why) => {
+                let levels = point.levels();
+                let text = refusal_text(point, level, why, &levels);
+                Decision::Refuse(Refusal { code: point.code.clone(), name: point.name.clone(), class: Some(point.class), level, why, levels, text })
+            }
+        }
+    }
+}
+
+fn point(code: &str, area: &str, table: &Table) -> Result<Point, String> {
+    let text = |key: &str| -> Result<String, String> {
+        table.get(key).and_then(Item::as_str).map(str::to_string).ok_or_else(|| format!("no text {key}"))
+    };
+    let texts = |item: Option<&Item>| -> Result<Vec<String>, String> {
+        match item {
+            None => Ok(Vec::new()),
+            Some(i) => i.as_array().ok_or("values is not a list")?.iter().map(|v| v.as_str().map(str::to_string).ok_or_else(|| "values: not a text".to_string())).collect(),
+        }
+    };
+    for (key, _) in table.iter() {
+        if !["name", "class", "scope", "what", "searched", "values", "measured", "unguaranteed"].contains(&key) {
+            return Err(format!("unknown key {key}"));
+        }
+    }
+    let name = text("name")?;
+    if !name.starts_with(&format!("unspecified.{area}.")) {
+        return Err(format!("the name {name} is not unspecified.{area}.<name>"));
+    }
+    let class = text("class")?;
+    let class = Class::of(&class).ok_or_else(|| format!("no class {class}"))?;
+    let scope = text("scope")?;
+    if !SCOPES.contains(&scope.as_str()) {
+        return Err(format!("no scope {scope}"));
+    }
+    let values = texts(table.get("values"))?;
+    let value_of = |t: &dyn toml_edit::TableLike, what: &str| -> Result<String, String> {
+        let v = t.get("value").and_then(Item::as_str).ok_or_else(|| format!("{what}: no value"))?;
+        if !values.iter().any(|x| x == v) {
+            return Err(format!("{what}: the value {v} is not one of values"));
+        }
+        Ok(v.to_string())
+    };
+    let get = |t: &dyn toml_edit::TableLike, key: &str, what: &str| -> Result<String, String> {
+        t.get(key).and_then(Item::as_str).map(str::to_string).ok_or_else(|| format!("{what}: no {key}"))
+    };
+    let mut measured = Vec::new();
+    if let Some(item) = table.get("measured") {
+        let list = item.as_array_of_tables().ok_or("measured is not [[measured]]")?;
+        for m in list.iter() {
+            let source = get(m, "source", "measured")?;
+            if !SOURCES.iter().any(|s| s.0 == source) {
+                return Err(format!("measured: no source {source}"));
+            }
+            measured.push(Measured { source, version: get(m, "version", "measured")?, value: value_of(m, "measured")?, test: get(m, "test", "measured")? });
+        }
+    }
+    let unguaranteed = match table.get("unguaranteed") {
+        None => None,
+        Some(item) => {
+            let t = item.as_table_like().ok_or("unguaranteed is not a table")?;
+            Some(Choice { value: value_of(t, "unguaranteed")?, why: get(t, "why", "unguaranteed")? })
+        }
+    };
+    Ok(Point { code: code.to_string(), name, class, scope, what: text("what")?, searched: text("searched")?, values, measured, unguaranteed })
+}
+
+/// The name of a source, as a notice gives it.
+fn source_name(source: &str) -> &str {
+    SOURCES.iter().find(|s| s.0 == source).map_or(source, |s| s.1)
+}
+
+/// The text of a refusal. `Unspecified.java` has the same.
+pub fn refusal_text(point: &Point, level: Level, why: Why, levels: &[Level]) -> String {
+    let head = format!("{} {}, {}: {} is not settled by the manuals (searched: {})", point.code, point.name, point.class, point.what, point.searched);
+    let reason = match why {
+        Why::Refused | Why::NotRegistered => String::new(),
+        Why::NoSource => format!("; {level} was asked, but no source may be measured for {}", point.scope),
+        Why::NotMeasured => format!("; {level} was asked, but no value measured on {} is recorded", point.allowed_sources().join(" or ")),
+        Why::Disagree => format!("; {level} was asked, but the recorded measurements differ"),
+        Why::NoChoice => format!("; {level} was asked, but no choice is recorded"),
+    };
+    let way = match levels {
+        [] => "; no level accepts it".to_string(),
+        some => format!("; [unspecified] in cobaltite.toml or --unspecified {}=<level> accepts it with {}", point.code, some.iter().map(|l| l.name()).collect::<Vec<_>>().join(" or ")),
+    };
+    format!("{head}{reason}{way}")
+}
+
+/// The text of a warning. `Unspecified.java` has the same.
+pub fn notice_text(point: &Point, level: Level, value: &str, source: Option<&Source>) -> String {
+    let head = format!("{} {}, {}: {}", point.code, point.name, point.class, point.what);
+    match (level, source, &point.unguaranteed) {
+        (Level::Measured, Some(s), _) => format!("{head}: the value {value} measured on {} {} is used", source_name(&s.name), s.version),
+        (_, _, Some(c)) => format!("{head}: {value} is used, which no manual guarantees ({})", c.why),
+        _ => format!("{head}: {value} is used, which no manual guarantees"),
+    }
+}
+
+/// The policy of the user: `[unspecified]` of `cobaltite.toml`, the `[[override]]` of the file and
+/// `--unspecified`, merged in that order: a later one replaces what an earlier one set for the same
+/// key. A point then takes, from the most specific to the least, the level of its code or name,
+/// of the longest prefix of its code, of its class, or the default.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Policy {
+    pub default: Option<Level>,
+    pub classes: BTreeMap<Class, Level>,
+    /// By code or prefix; names are kept as their codes.
+    pub rules: BTreeMap<String, Level>,
+}
+
+impl Policy {
+    /// Sets the level of `key`: `default`, a class, a prefix of codes, a code or a name.
+    pub fn set(&mut self, key: &str, level: &str) -> Result<(), Mistake> {
+        let level = Level::of(level).ok_or_else(|| Mistake(format!("{level} is no level: refuse, measured or unguaranteed")))?;
+        if key == "default" {
+            self.default = Some(level);
+        } else if let Some(class) = Class::of(key) {
+            self.classes.insert(class, level);
+        } else {
+            let code = code_of(key)?;
+            self.rules.insert(code, level);
+        }
+        Ok(())
+    }
+
+    /// Takes `--unspecified LEVEL` (the default) or `--unspecified KEY=LEVEL`.
+    pub fn take(&mut self, argument: &str) -> Result<(), Mistake> {
+        match argument.split_once('=') {
+            Some((key, level)) => self.set(key.trim(), level.trim()),
+            None => self.set("default", argument.trim()),
+        }
+    }
+
+    /// What `later` sets replaces what this sets.
+    pub fn merge(&mut self, later: &Policy) {
+        if later.default.is_some() {
+            self.default = later.default;
+        }
+        self.classes.extend(later.classes.iter().map(|(c, l)| (*c, *l)));
+        self.rules.extend(later.rules.iter().map(|(k, l)| (k.clone(), *l)));
+    }
+
+    /// The level of a point.
+    pub fn level_of(&self, code: &str, point: Option<&Point>) -> Level {
+        if let Some(level) = self.rules.get(code) {
+            return *level;
+        }
+        let prefix = self.rules.iter().filter(|(k, _)| code.starts_with(k.as_str())).max_by_key(|(k, _)| k.len());
+        if let Some((_, level)) = prefix {
+            return *level;
+        }
+        if let Some(level) = point.and_then(|p| self.classes.get(&p.class)) {
+            return *level;
+        }
+        self.default.unwrap_or_default()
+    }
+
+    /// The level of every point of the registry, as a translation records it: `compile` and `java`
+    /// resolve the policy when they translate.
+    pub fn resolved(&self) -> Vec<(&'static str, Level)> {
+        registry().points().map(|p| (p.code.as_str(), self.level_of(&p.code, Some(p)))).collect()
+    }
+}
+
+/// The code of a key of the policy: a code or a name of the registry, or a prefix of codes, which
+/// is the prefix of an area or a longer start of a code of the registry.
+fn code_of(key: &str) -> Result<String, Mistake> {
+    let all = registry();
+    if let Some(point) = all.point(key) {
+        return Ok(point.code.clone());
+    }
+    let is_prefix = (3..6).contains(&key.len()) && AREAS.iter().any(|a| key.starts_with(a.0)) && key.bytes().skip(3).all(|b| b.is_ascii_digit());
+    if is_prefix {
+        return Ok(key.to_string());
+    }
+    if is_code(key) {
+        return Err(Mistake(format!("{key} is not in the registry of behaviour no manual settles")));
+    }
+    Err(Mistake(format!("{key} is no code, prefix, name or class of behaviour no manual settles")))
+}
+
+/// The points reached in a run unit: what the command line lists as `unspecified` of `run`, each
+/// with its first position and how often it was reached.
+#[derive(Clone, Debug)]
+pub struct Notices<P> {
+    pub reached: Vec<Reached<P>>,
+}
+
+impl<P> Default for Notices<P> {
+    fn default() -> Self {
+        Notices { reached: Vec::new() }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct Reached<P> {
+    pub notice: Notice,
+    pub position: P,
+    pub count: u64,
+}
+
+impl<P> Notices<P> {
+    pub fn record(&mut self, notice: &Notice, position: impl FnOnce() -> P) {
+        match self.reached.iter_mut().find(|r| r.notice.code == notice.code) {
+            Some(r) => r.count += 1,
+            None => self.reached.push(Reached { notice: notice.clone(), position: position(), count: 1 }),
+        }
+    }
+}

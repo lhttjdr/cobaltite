@@ -54,7 +54,7 @@ The tests are `apps/cobaltite-cli/tests/json.rs`.
 | Field | What it is |
 |---|---|
 | `severity` | `error`, `warning` or `info` |
-| `kind` | the word of the text output: `syntax`, `dialect`, `preprocessing`, `problem`, `uncertain`, `remark`, `lint` |
+| `kind` | the word of the text output: `syntax`, `dialect`, `preprocessing`, `problem`, `uncertain`, `remark`, `lint`, `unspecified` |
 | `id` | what the diagnostic is about, which stays the same between versions (see "IDs"): `check.*` or `run.*` from the table there; for a remark and for a finding of `lint` the code of its rule, such as `FLW001` (`lint --json`, see [lint.md](lint.md)) |
 | `name` | only for a remark and a finding of `lint`: the name of the rule, such as `lint.flow.never-executed` |
 | `group` | only for a remark and a finding of `lint`: the group of the rule, such as `flow` |
@@ -74,6 +74,7 @@ How the kinds map to severities:
 | `uncertain` | `warning` | no | a problem which may be due to missing copybooks or unsupported syntax |
 | `remark` | `info` | no | a remark |
 | `lint` | the severity of the rule | yes for `error` and `warning` | a finding of a rule of the linter (`lint --json`, see [lint.md](lint.md)) |
+| `unspecified` | `error` when refused, `warning` when accepted | yes for `error` | behaviour no manual settles, decided before the run (see below) |
 
 Related places and fixes are reserved, for the linter:
 
@@ -190,6 +191,21 @@ not by the text.
 | `run.program.inherited-data` | data of a class which cannot be inherited |
 | `run.rules.assumed` | rules which what the program does depends on, and which are only assumed |
 | `run.input.unused` | what the description of the input has, and the program did not need |
+
+## Behaviour no manual settles
+
+A point where no manual settles what a program does is a diagnostic of kind `unspecified` ([unspecified-behaviour.md](unspecified-behaviour.md)). Its `id` is the code of the point, such as `UCI031`, not an ID of the table above.
+
+```json
+{"severity": "warning", "kind": "unspecified", "id": "URR035", "name": "unspecified.run.byte-order-mf",
+ "class": "unknown", "level": "unguaranteed", "source": null, "text": "...", "position": {...}}
+```
+
+- `name`: the name of the point, `unspecified.<area>.<name>`.
+- `class`: `undefined`, `unspecified` or `unknown`.
+- `level`: the level which the policy asked for: `refuse`, `measured` or `unguaranteed`. A point refused at `measured` or `unguaranteed`, as it has no value for that level, has that level and severity `error`.
+- `source`: `{"name", "version"}` of the source of a measured value, such as `{"name": "ibm-mq", "version": "9.4"}`; else `null`.
+- No place asks for a point while running yet. When one does, the document of run gets the list `unspecified`, `[{"id", "name", "class", "level", "source", "count", "position"}]`, with the first position of each point and how often it was reached.
 
 ## Positions
 

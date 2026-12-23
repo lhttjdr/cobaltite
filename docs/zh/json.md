@@ -52,7 +52,7 @@
 | 字段 | 含义 |
 |---|---|
 | `severity` | `error`、`warning` 或 `info` |
-| `kind` | 文本输出里的那个词：`syntax`、`dialect`、`preprocessing`、`problem`、`uncertain`、`remark`、`lint` |
+| `kind` | 文本输出里的那个词：`syntax`、`dialect`、`preprocessing`、`problem`、`uncertain`、`remark`、`lint`、`unspecified` |
 | `id` | 诊断的内容，各版本之间不变（见“IDs”）：那里的表中的 `check.*` 或 `run.*`，提示（remark）和 `lint` 的结果为其规则的代码，如 `FLW001`（`lint --json`，见 [lint.md](lint.md)） |
 | `name` | 只用于提示和 `lint` 的结果：规则的名称，如 `lint.flow.never-executed` |
 | `group` | 只用于提示和 `lint` 的结果：规则的组，如 `flow` |
@@ -72,6 +72,7 @@
 | `uncertain` | `warning` | 否 | 可能是缺少 copybook 或语法不受支持造成的问题 |
 | `remark` | `info` | 否 | 备注 |
 | `lint` | 规则的严重度 | `error` 和 `warning` 为是 | linter 规则的结果（`lint --json`，见 [lint.md](lint.md)） |
+| `unspecified` | 拒绝时为 `error`，接受时为 `warning` | `error` 为是 | 运行前判定的、手册没有确定的行为（见下） |
 
 相关位置和修正已为 linter 预留：
 
@@ -186,6 +187,21 @@
 | `run.program.inherited-data` | 无法继承的类的数据 |
 | `run.rules.assumed` | 程序的行为所依赖的、只是假定的规则 |
 | `run.input.unused` | 输入描述里有、但程序没用到的内容 |
+
+## 手册没有确定的行为
+
+手册没有确定程序会做什么的点是类别为 `unspecified` 的诊断（[unspecified-behaviour.md](unspecified-behaviour.md)）。它的 `id` 是该点的代码，如 `UCI031`，不是上表中的 ID。
+
+```json
+{"severity": "warning", "kind": "unspecified", "id": "URR035", "name": "unspecified.run.byte-order-mf",
+ "class": "unknown", "level": "unguaranteed", "source": null, "text": "...", "position": {...}}
+```
+
+- `name`：该点的名称，`unspecified.<area>.<name>`。
+- `class`：`undefined`、`unspecified` 或 `unknown`。
+- `level`：策略要求的级别：`refuse`、`measured` 或 `unguaranteed`。在 `measured` 或 `unguaranteed` 下因该级别没有值而被拒绝的点，带有该级别，严重度为 `error`。
+- `source`：实测值的来源 `{"name", "version"}`，如 `{"name": "ibm-mq", "version": "9.4"}`；否则为 `null`。
+- 运行中还没有任何位置询问这些点。有了之后，run 的文档会有 `unspecified` 列表 `[{"id", "name", "class", "level", "source", "count", "position"}]`，带每个点第一次的位置和到达的次数。
 
 ## 位置
 

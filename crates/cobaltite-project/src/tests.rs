@@ -559,6 +559,28 @@ fn lint_for_some_files() {
     assert_eq!(Project::new(Path::new("x"), Config::default()).unwrap().lint_for(Path::new("x/A.cbl")), []);
 }
 
+/// `[unspecified]` and an exception make the policy of a file (docs/unspecified-behaviour.md,
+/// "Configuration"); what is not a level, class, code, prefix or name is a mistake of the file.
+#[test]
+fn unspecified_for_some_files() {
+    use cobaltite_rules::unspecified::Level;
+    let text = "[unspecified]\ndefault = \"unguaranteed\"\nclasses = { undefined = \"refuse\" }\nrules = { URR = \"measured\" }\n\
+                [[override]]\nfiles = \"old/**\"\nunspecified = { default = \"refuse\", rules = { \"unspecified.run.byte-order-mf\" = \"unguaranteed\" } }\n";
+    let p = Project::new(Path::new("x"), Config::parse(text).unwrap()).unwrap();
+    let here = p.unspecified_for(Path::new("x/A.cbl"));
+    assert_eq!((here.default, here.rules.get("URR"), here.rules.get("URR035")), (Some(Level::Unguaranteed), Some(&Level::Measured), None));
+    let old = p.unspecified_for(Path::new("x/old/A.cbl"));
+    assert_eq!((old.default, old.rules.get("URR"), old.rules.get("URR035")), (Some(Level::Refuse), Some(&Level::Measured), Some(&Level::Unguaranteed)));
+    for wrong in ["default = \"maybe\"", "classes = { odd = \"refuse\" }", "rules = { UZZ = \"refuse\" }", "rules = { unknown = \"refuse\" }", "level = \"refuse\""] {
+        assert!(Config::parse(&format!("[unspecified]\n{wrong}\n")).is_err(), "{wrong}");
+    }
+    assert!(Config::parse("[[override]]\nfiles = \"a\"\nunspecified = { rules = { URR999 = \"refuse\" } }\n").unwrap_err().message.contains("[unspecified]"));
+    let mut c = Config::parse("[source]\nstrict = true\n").unwrap();
+    c.unspecified.rules.insert("UMQ".into(), "measured".into());
+    let changed = update("[source]\nstrict = true\n", &c).unwrap();
+    assert_eq!(Config::parse(&changed).unwrap(), c, "{changed}");
+}
+
 /// What is changed in `[lint]` is written, and taken away when nothing is left.
 #[test]
 fn updates_of_lint() {

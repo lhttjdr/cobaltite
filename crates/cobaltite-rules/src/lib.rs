@@ -14,6 +14,7 @@ pub mod options;
 pub mod oracle;
 pub mod probe;
 mod run;
+pub mod unspecified;
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -90,6 +91,10 @@ pub struct Rules {
     pub run: Run,
     /// What was read for each rule which has a value, by its key.
     pub known: BTreeMap<String, Known>,
+    /// The policy of the user for behaviour no manual settles (docs/unspecified-behaviour.md): not
+    /// a rule of a rule file, but carried here so that every place which has the rules can ask
+    /// [`unspecified::Registry::decide`] with it.
+    pub unspecified: unspecified::Policy,
 }
 
 /// The lists of reserved words which `-freserved-words` of cobc 3.2 takes. `default` is the

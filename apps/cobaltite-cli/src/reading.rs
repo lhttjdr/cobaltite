@@ -163,7 +163,7 @@ impl Reading {
                     transactions.entry(id.clone()).or_insert_with(|| program.clone());
                 }
                 let semantics = cobaltite_semantics::Options {
-                    rules: session::rules(&settings).map_err(wrong)?,
+                    rules: crate::with_unspecified(session::rules(&settings).map_err(wrong)?, project, Path::new(&*full), o),
                     initialized: checking.syntax.name == "GC",
                     hirdb: settings.sql == SqlPrecompiler::HiRdb,
                     pro_cobol: settings.sql == SqlPrecompiler::Oracle,

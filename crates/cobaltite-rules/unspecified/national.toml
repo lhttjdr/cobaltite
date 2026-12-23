@@ -1,0 +1,3 @@
+# Behaviour no manual settles: the points of the area national (codes UNC000-UNC999).
+# Format and rules: docs/unspecified-behaviour.md, "The registry". A code is never reused: a point
+# which goes away moves to [retired] with the reason.

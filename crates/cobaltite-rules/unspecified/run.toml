@@ -1,0 +1,15 @@
+# Behaviour no manual settles: the points of the area run (codes URR000-URR999).
+# Format and rules: docs/unspecified-behaviour.md, "The registry". A code is never reused: a point
+# which goes away moves to [retired] with the reason.
+
+[URR035]
+name = "unspecified.run.byte-order-mf"
+class = "unknown"
+scope = "MF"
+what = "the byte order of COMP-5 and of the other items in the order of the machine, for Micro Focus"
+searched = "MF-run.toml, byte-order: the order of the machine (HRLHLHCLANU944; pracmp and prwrit of Server Express 4.0 SP2), which no setting of a project names"
+values = ["little-endian", "big-endian"]
+
+[URR035.unguaranteed]
+value = "little-endian"
+why = "Windows on Intel, which MF-run.toml assumes"

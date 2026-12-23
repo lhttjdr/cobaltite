@@ -53,6 +53,7 @@ pub struct Config {
     #[serde(rename = "column")]
     pub columns: Vec<CustomColumn>,
     pub lint: Lint,
+    pub unspecified: Unspecified,
     /// Whether `[source]` gives `format`, for [`crate::Project::imply_format`]. One which [`crate::detect`]
     /// finds gives the format which it found.
     #[serde(skip)]
@@ -71,6 +72,45 @@ pub struct Lint {
     pub rules: BTreeMap<String, String>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub options: BTreeMap<String, BTreeMap<String, LintValue>>,
+}
+
+/// `[unspecified]`: the policy for behaviour no manual settles (docs/unspecified-behaviour.md): the
+/// level of every point, of a class, and of codes, prefixes and names. [`Config::parse`] refuses a key
+/// or a level which is not one.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Unspecified {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub default: Option<String>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub classes: BTreeMap<String, String>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub rules: BTreeMap<String, String>,
+}
+
+impl Unspecified {
+    /// Merges it into `policy`, after what `policy` has.
+    pub fn apply(&self, policy: &mut cobaltite_rules::unspecified::Policy) -> Result<(), String> {
+        use cobaltite_rules::unspecified::{Class, Policy};
+        let mut here = Policy::default();
+        if let Some(level) = &self.default {
+            here.set("default", level).map_err(|e| e.to_string())?;
+        }
+        for (class, level) in &self.classes {
+            if Class::of(class).is_none() {
+                return Err(format!("{class} is no class: undefined, unspecified or unknown"));
+            }
+            here.set(class, level).map_err(|e| e.to_string())?;
+        }
+        for (key, level) in &self.rules {
+            if key == "default" || Class::of(key).is_some() {
+                return Err(format!("{key} is no code, prefix or name: give it as default or in classes"));
+            }
+            here.set(key, level).map_err(|e| e.to_string())?;
+        }
+        policy.merge(&here);
+        Ok(())
+    }
 }
 
 /// A value of an option of a rule of the linter.
@@ -264,6 +304,9 @@ pub struct Override {
     /// Severities of rules of the linter for these files, after those of `[lint]`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub lint: Option<Lint>,
+    /// The policy for behaviour no manual settles for these files, after `[unspecified]`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unspecified: Option<Unspecified>,
 }
 
 fn one_or_more<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
@@ -433,6 +476,9 @@ impl Config {
             let known = cobaltite_grammars::pro_cobol::VERSIONS.join(", ");
             return Err(ConfigError::new(format!("unknown version of Pro*COBOL `{v}`, expected one of {known}")));
         }
+        for u in std::iter::once(&self.unspecified).chain(self.overrides.iter().filter_map(|o| o.unspecified.as_ref())) {
+            u.apply(&mut Default::default()).map_err(|e| ConfigError::new(format!("[unspecified]: {e}")))?;
+        }
         if self.parser.word_length < 0 {
             return Err(ConfigError::new("word-length must not be negative"));
         }
@@ -509,6 +555,16 @@ pub fn update(text: &str, config: &Config) -> Result<String, ConfigError> {
     }
     if old.columns != config.columns {
         replace_list(&mut doc, &after, "column");
+    }
+    if old.unspecified != config.unspecified {
+        match after.get("unspecified").filter(|_| config.unspecified != Unspecified::default()) {
+            Some(u) => {
+                doc.insert("unspecified", u.clone());
+            }
+            None => {
+                doc.remove("unspecified");
+            }
+        }
     }
     if old.lint != config.lint {
         match after.get("lint").filter(|_| config.lint != Lint::default()) {

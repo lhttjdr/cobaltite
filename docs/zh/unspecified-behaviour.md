@@ -2,7 +2,7 @@
 
 彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
 
-- 状态：设计（2026-12-24，台账 T0356）。这里的内容尚未改变任何行为；改变由[实现任务](#实现)完成。
+- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。为了验证整条路径登记了三个点；后端还没有任何位置询问它们，所以行为没有改变。各位置由[各领域的任务](#实现)迁移。
 - 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
 - 先查找。只有按 [evidence.md](evidence.md) 的步骤查完并记录之后，一个条目才能进入登记表。
 
@@ -107,20 +107,22 @@ test = "crates/cobaltite-interp/tests/sql/cases.rs::..."
 pub enum Class { Undefined, Unspecified, Unknown }
 pub enum Level { Refuse, Measured, Unguaranteed }
 
-pub struct Point { pub code: &'static str, pub name: &'static str, pub class: Class, /* ... */ }
-pub struct Policy { /* default, classes, rules by code, name or prefix, overrides */ }
+pub struct Point { pub code: String, pub name: String, pub class: Class, /* ... */ }
+pub struct Policy { pub default: Option<Level>, pub classes: BTreeMap<Class, Level>, pub rules: BTreeMap<String, Level> }
 
 pub enum Decision<'r> {
     Refuse(Refusal),                                   // text with code, and what the user can set
-    Accept { value: &'r str, level: Level, source: Option<Source>, notice: Notice },
+    Accept { value: &'r str, notice: Notice },         // the notice has the level and the source
 }
 
 pub fn registry() -> &'static Registry;
 impl Registry {
-    pub fn decide(&self, code: &str, rules: &Rules, policy: &Policy) -> Decision<'_>;
+    pub fn decide(&self, code: &str, policy: &Policy) -> Decision<'_>;
 }
 ```
 
+- 策略随 `Rules::unspecified` 传递，所以每个拿到规则的位置都能询问：`registry().decide("UCI031", &rules.unspecified)`。命令行把该文件的策略放在那里。
+- 实测值只有在其来源允许用于该点的范围时才算数。记录了多个时它们必须一致，通知写出最后一个；否则 `measured` 拒绝。
 - 每个后端只询问 `decide`。没有任何 crate 为这些点保留自己的开关。
 - `Refusal` 保留现在的文字，并加上代码，以及用户可以设置的级别（如果该点有的话）。
 - `Notice` 进入每个运行单元唯一的收集处。命令行把它变成下文的诊断。
@@ -140,8 +142,9 @@ files = "legacy/**"
 unspecified = { rules = { UOO = "unguaranteed" } }
 ```
 
-- 顺序：`default`，然后 `classes`，然后按前缀的 `rules`（较长的前缀优先），然后按代码或名称，然后适用于该文件的 `[[override]]`，最后是命令行的 `--unspecified CODE=LEVEL`。
-- 单独的 `--unspecified LEVEL` 设置默认值。
+- 各层按以下顺序合并：`[unspecified]`，适用于该文件的每个 `[[override]]`，命令行的 `--unspecified`。后面的层替换前面的层对同一个键的设置。
+- 然后一个点取其代码或名称的级别，否则取其代码最长前缀的级别，否则取其分类的级别，否则取默认值。所以 `--unspecified unguaranteed` 改变默认值，项目设置过的代码保持其级别。
+- 单独的 `--unspecified LEVEL` 设置默认值；`--unspecified KEY=LEVEL` 设置代码、前缀、名称或分类。它用于 `check`、`run`、`test`、`ir`、`java` 和 `compile`。
 - 不存在的代码、前缀、名称、分类或级别是 `cobaltite.toml` 的错误：退出码 2，与 `[lint]` 相同。
 - 运行中遇到的点采用到达它的语句所在源文件的策略。
 - `compile` 和 `java` 在翻译时解析策略，并把它记录在结果中。换一种策略需要重新编译。
@@ -171,6 +174,20 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 名称是 `unspecified.<area>.<name>`，与 lint 规则的 `lint.<group>.<name>` 对应。
 
+## 已登记的点
+
+现在登记表中的点，以及能接受它们的级别。由测试保持各行与登记表一致。
+
+| 代码 | 名称 | 分类 | 范围 | 级别 |
+|---|---|---|---|---|
+| `UDI006` | `unspecified.directives.dbspace-mixed-ebcdic` | undefined | MF | refuse |
+| `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
+| `URR035` | `unspecified.run.byte-order-mf` | unknown | MF | refuse, unguaranteed |
+
+- `UDI006`：Visual COBOL 的 HRCDRHCDIR2J 说其行为未定义。没有级别能接受它。
+- `UMQ001`：IBM MQ 开发版队列管理器是允许的来源，但还没有实测，所以 `measured` 仍然拒绝。
+- `URR035`：Micro Focus 的字节序，即机器的字节序（HRLHLHCLANU944）。`unguaranteed` 取 `MF-run.toml` 假定的小端。
+
 ## JSON
 
 这些点经由同一条路径进入 `check`、`run` 和 `test` 的 JSON。
@@ -187,12 +204,13 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - 运行中发现的点列在 `run` 文档的 `"unspecified": [{"id", "name", "class", "level", "source", "count", "position"}]` 中，带第一次的位置和到达的次数。
 - 运行中的拒绝以 `end: "error"` 结束，`failure` 中加上 `"id"`。
 - 文本输出中，每个通知在最后、程序输出之后，作为标准错误上的一行。
-- `run.rules.assumed` 保持不变（见[未决问题](#未决问题)）。
-- [json.md](json.md) 和 `cobaltite_semantics::ids` 的表与代码在同一个提交中加上这些字段。
+- `run.rules.assumed` 保留到运行时规则迁移到登记表为止。
+- `cobaltite_cli::unspecified` 写出诊断和列表，[json.md](json.md) 说明它们。诊断的 ID 是点的代码，与 lint 相同，所以 `cobaltite_semantics::ids` 不列出它们。
+- 运行中还没有任何位置询问，所以 `run` 文档还没有 `unspecified` 列表。第一个这样的位置出现时一起加上。
 
 ## 测试
 
-- 登记表：代码唯一且格式正确，不复用，每个条目都有分类、查找记录和取值；代码中询问的每个代码都在登记表中，登记表中的每个条目都在某处被询问。
+- 登记表：代码唯一且格式正确，不复用，每个条目都有分类、查找记录和取值；代码中询问的每个代码都在登记表中，登记表中的每个条目都在某处被询问。随模块登记的三个点列为尚未询问（`crates/cobaltite-rules/tests/unspecified.rs` 中的 `NOT_YET_ASKED`）；该列表只减不增。
 - 每个点：一个 `refuse` 的测试，以及它提供的每个级别各一个测试，写明代码和手册页。
 - 实测值：一个写明代码、来源及其版本的测试。来源可用时（`COBALTITE_COBC`、`COBALTITE_ORACLE`、`tools/mq-qm.sh` 的 MQ 队列管理器），它对照来源检查记录的值；来源不可用时，它检查使用的是记录的值。
 - 文档中的代码表由登记表生成，由测试保持两者一致。
@@ -220,7 +238,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 - 运行前发现的点在 `cobaltite-ir` 和语义分析中决定，三者共用。
 - 运行中发现的点在 `cobaltite-runtime` 和 `cobaltite-description` 中决定，解释器和编译后的程序共用。
-- Java 保持纯 Java。生成的 `Unspecified.java` 持有登记表；测试重新生成并比较。翻译后的程序以表的形式带有解析好的策略，Java 运行时像 Rust 代码询问 `decide` 那样询问它。
+- Java 保持纯 Java。`Unspecified.java` 持有 Rust 在每个点、每个级别上的决定及其文字；`crates/cobaltite-java/tests/unspecified.rs` 生成它（`COBALTITE_WRITE_UNSPECIFIED=1`），与文件比较，并用 `java` 运行它，逐个决定与 Rust 比较。
+- 翻译后的程序以表的形式带有解析好的策略（`Policy::resolved`），像 Rust 代码询问 `decide` 那样询问 `Unspecified.decide(code, level)`。
 - 警告和拒绝在各处文字相同：由模块中的一个函数写出，`Unspecified.java` 中也有同样的文字。
 - 交叉检查测试让每个用例在三个级别下分别经过解释器、Java 和编译后的程序，逐字节比较输出、结束方式、失败和 `unspecified` 列表。
 - 无法实现所选值的后端会拒绝，并带上代码和后端的名称。
@@ -261,14 +280,14 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## 未决问题
 
-- 有 14 条运行时规则现在以证据 `open` 或 `assumed` 执行，只作为 `info` 报告（`run.rules.assumed`）。如果它们以默认的 `refuse` 加入登记表，现在能运行的程序就会被拒绝。要么它们以自己的默认值 `unguaranteed` 加入，要么留在外面。这需要决定。
+- 已决定（2026-12-24）：现在以证据 `open` 或 `assumed` 执行的 14 条运行时规则加入登记表，与所有点一样默认拒绝。需要它们的测试和示例明确设置级别。
 - 有 GnuCOBOL 来源的条目：实测会使它们成为规则，这是现有的证据规则。登记表只在实测之前保留它们。
 
 ## 实现
 
 任务按以下顺序。第一个任务先于其他所有任务；之后各领域的任务可以并行。
 
-1. 模块：登记表格式、加载、解析器、来自 `cobaltite.toml` 和 `--unspecified` 的 `Policy`、通知收集处、诊断和 JSON 字段、`Unspecified.java` 及其生成器、登记表的测试、文档（json.md、本页）。此时还不迁移任何点。
+1. 模块：登记表格式、加载、解析器、来自 `cobaltite.toml` 和 `--unspecified` 的 `Policy`、通知收集处、诊断和 JSON 字段、`Unspecified.java` 及其生成器、登记表的测试、文档（json.md、本页）。此时还不迁移任何点。已完成（T0359）。
 2. 运行时规则：去掉 `SELDOM_NEEDED`，`RunRules` 改用询问解析器的访问函数，并拆分被用于其他事情的规则。
 3. 每个领域一个任务，把它的位置迁移到解析器上：登记表条目、查找记录、各级别的测试，以及 Java 一侧。
    - 先做 Micro Focus 和 Pro*COBOL：`UAR`、`UDI`、`USQ`，然后 `UOO`、`UXJ`、`USC`、`UNC`、`UDT`、`UFI`、`UCA`、`UCB`。

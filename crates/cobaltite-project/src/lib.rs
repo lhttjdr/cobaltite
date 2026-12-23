@@ -17,7 +17,7 @@ use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
 use cobaltite_api::{ParserSettings, ProjectFile, ProjectFileKind};
 use cobaltite_core::sources::canonical_name;
 
-pub use config::{update, Config, ConfigError, Copybooks, Lint, LintValue, Override, ParserSection, ProjectSection, Source};
+pub use config::{update, Config, ConfigError, Copybooks, Lint, LintValue, Override, ParserSection, ProjectSection, Source, Unspecified};
 pub use detect::{detect, looks_fixed, Detected};
 pub use workspace::{ProjectInfo, Refresh, Workspace};
 #[doc(hidden)]
@@ -394,6 +394,21 @@ impl Project {
             .flat_map(|(id, options)| options.iter().map(move |(key, value)| (id.as_str(), key.as_str(), value)))
             .collect()
     }
+    /// The policy for behaviour no manual settles for a file: that of `[unspecified]`, then that of
+    /// each exception which has something to say about it, so that the last one wins.
+    /// [`Config::parse`] checked them.
+    pub fn unspecified_for(&self, path: &Path) -> cobaltite_rules::unspecified::Policy {
+        let relative = self.relative(path);
+        let exceptions = self.config.overrides.iter().zip(&self.overrides);
+        let matching = exceptions.filter(|(_, globs)| relative.as_ref().is_some_and(|r| globs.is_match(r)));
+        let mut policy = cobaltite_rules::unspecified::Policy::default();
+        for u in std::iter::once(&self.config.unspecified).chain(matching.filter_map(|(o, _)| o.unspecified.as_ref())) {
+            // Config::parse refused a policy which is not one.
+            let _ = u.apply(&mut policy);
+        }
+        policy
+    }
+
     /// The programs below the source folders, and the copybooks there and in
     /// the copybook folders; sorted by path. Folders whose name starts with
     /// a dot are left out, as is what cannot be read.
