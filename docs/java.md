@@ -448,6 +448,10 @@ Names of programs, entry points, methods and files are read in the encoding of t
   offset 0 are no character of EUC-JP, the encoding in which the source is read`.
 - `Cobol.Objects` keeps the names of methods as the characters of their UTF-8, a byte each, and compares
   them in the case of ASCII letters only, as the interpreter does.
+- Messages which name a method or entry point show its characters, read strictly from those bytes, so that they are
+  the interpreter's text byte for byte: `does not understand "出金"`, and the messages of a Callback or entryCallback
+  (`"invoke" of an entryCallback for "未定"`). The test `messages_show_japanese_method_names_clcalb06` compares them
+  in Shift_JIS and EUC-JP.
 - On UNIX a file name beyond ASCII goes to the file system as the bytes of the program. Java gives a path
   only as characters, which the JVM makes bytes in its encoding of file names (`sun.jnu.encoding`).
   After the filename mapping, `CobolFile` checks each part of the name which goes to the file system as it
