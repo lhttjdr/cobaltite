@@ -6,11 +6,11 @@ priority: high
 size: S
 estimate_h: 1.0
 actual_min: 23
-progress: 100
-state: review
+progress: 80
+state: running
 worktree: ../koopa-rs-t0299-java-description-texts
 branch: t0299-java-description-texts
-depends: T0295, T0291
+depends: T0311, T0313 (merge t0313 tip 053d252ab)
 claims: crates/cobaltite-java/src/procedures.rs, crates/cobaltite-java/src/CobolSql.java (parm/parameters), java tests
 evidence: see T0295 Result
 commits: c5d03dbce
@@ -24,6 +24,8 @@ From T0295 Open: Java still puts parm and parameters of the description in UTF-8
 ## Time
 
 - 2026-12-23 10:16 → 10:39 java-engineer (23 min)
+- 2026-12-23 10:41 → 10:49 java-engineer (8 min, review fixes; then waiting for the box)
+- 2026-12-23 11:08 → (open) java-engineer (T0313 changes, tests)
 
 ## Log
 
@@ -34,6 +36,8 @@ From T0295 Open: Java still puts parm and parameters of the description in UTF-8
 - 2026-12-23 10:33 java-engineer: EC2 cargo test --locked -p cobaltite-java --no-fail-fast → 456 passed, 0 failed (20 test binaries, incl. sql 142); -p cobaltite-rules --test manual_pages 2/2.
 - 2026-12-23 10:37 java-engineer: EC2 cargo check --locked --workspace --tests → 0 warnings. Committed c5d03dbce. Progress 100% (all done-criteria met).
 - 2026-12-23 10:39 java-engineer: note: M2 needed a 3-line edit in CobolDescription.java (parm parse, outside the literal claims; no running task claims it). Cobol.java untouched (codes built through its package-private nameOf).
+- 2026-12-23 10:44 java-engineer: review fixes 2-3 (uncommitted): give names the item as the description writes it (v.first.text, given.name; Rust reads parameter names in capitals, so `value` of q is named Q); in_java split out of ran in tests/sql.rs; tests description_texts_refusals_name_the_item_as_written_*, description_texts_in_iso_8859_1_*, description_texts_in_other_encodings_are_refused_in_java (windows-1252, Java-only). First EC2 run: 3 failed on test expectations (interp parm area is 2+len bytes, so T beyond it is an error; Q capitals), fixed; rerun cut off: box went down 10:45. Waiting for the new box (~11:15). Item 1 (gaiji) waits for T0311.
+- 2026-12-23 10:48 java-engineer: merged T0311 tip 4fc12a453 (merge f8a6e46cd, no conflicts); added description_texts_user_defined_characters_of_shift_jis_* (F040/F9FC in parm and parameters, EUC-JP refusal). Found: Rust {:?} escapes PUA, U+3000 and other non-printables, Java debug() did not; added CobolSql.printable (Cc Cf Cs Co Cn Zl Zp Zs-but-space Mn Me), tested with U+E000 and U+3000. Docs java.md en/zh/ja updated. Box shutting down again at 10:47; waiting for the new one (time stopped).
 
 ## Result
 
@@ -51,3 +55,5 @@ Open (pre-existing, not in this task): Java `give` ignores JUSTIFIED RIGHT (Rust
 - 2026-12-23 09:03 pm: from the T0295 review M2: Java CobolDescription.java:917 counts the parm in UTF-8 bytes at parse time; Rust now counts characters at parse time and bytes of the source encoding at start. Make Java equal.
 - 2026-12-23 10:15 pm: dispatched from t0301-sql-text 88fa4f5cd (contains T0291). CobolSql.java is shared with T0292 (binds/fetch/log) and T0301 (textInNlsLang): edit only your own region.
 - 2026-12-23 10:38 pm: c5d03dbce verified; CobolDescription.java 3-line edit accepted (no running claim). Review dispatched. Give differences split into T0317.
+- 2026-12-23 10:41 pm: review not passed (~15 min): gaiji Rust/Java split (resolved by T0311 core fix; add test after merging T0311 tip), names in messages use declared name not description spelling, untested Java-only encoding refusal. Sent back.
+- 2026-12-23 11:09 pm: from T0313: merge 053d252ab; textBytes must refuse U+00A5/U+203E/U+2212 in Shift_JIS/EUC-JP; update the "¥−" test.

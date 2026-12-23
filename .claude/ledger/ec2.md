@@ -7,13 +7,11 @@ stale: check with `pgrep` before trusting them.
 
 ## In use
 
-- T0292 java-engineer since 2026-12-23 10:36: review fixes, cli oracle 1521, java sql
 
-- T0311 runtime-engineer since 2026-12-23 10:35: review fixes: core, interp, java, cli compile/format
 
-- T0300 procobol-engineer since 2026-12-23 10:36: review round, interp/java sql, cli compile
+
+- T0299 java-engineer since 2026-12-23 11:20: cargo test -p cobaltite-java (review fixes)
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
-- T0312 java-engineer since 2026-12-23 10:06: cargo test -p cobaltite-java
 
 
 ## Log
@@ -393,3 +391,11 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 10:38 T0299 used 12
 - 2026-12-23 10:39 merge-220 (batch 220: T0291 T0301 T0308) used 15 (green: check 0 warnings, 236 result lines 2938/0 incl. grammars stages 10/0+2/0, cli compile 12 no Skipped, manual_pages 3/3, golden full, NIST Java 380/383/382 and compiled 392/403/403, overview pages unchanged, oracle-test 41+8+1 (oracle_sjis without JA16SJIS db: image not built on this box); main 6026578b3 pushed; merge-220 target deleted; box left up)
 - 2026-12-23 10:39 T0307 used 3
+- 2026-12-23 10:42 T0292 used 6
+- 2026-12-23 10:43 T0300 used 8
+- 2026-12-23 10:45 T0311 used 10 (review fixes; target/tmp removed)
+- 2026-12-23 10:45 T0299 used 4 (box went down during the run)
+- 2026-12-23 10:52 pm: i-06c772ea46b186691 ended at its 3 h limit (07:51-10:51, ~$6.1); stale id cleared with box.sh down; new box i-023002e567de6b718 (Spot c7a.32xlarge, $2.03/h, 1d) up under the user rule "blocked on tests" for batch 221, T0299 T0310 T0312 T0313.
+- 2026-12-23 11:08 T0313 used 12 (check 0 warnings; core/runtime/description/semantics/interp/graph 64 binaries 1403/0; java names 18/18; cli format+input; golden full 3/3; manual_pages 2/2; target/tmp and release removed; box left up for others)
+- 2026-12-23 11:14 T0313 used 2 (review fix: core tests, workspace check; target/tmp removed)
+- 2026-12-23 11:20 merge-221 (batch 221: T0292 T0300 T0303 T0310 T0311) used 10 (green: check 0 warnings, 236 result lines 2947/0 incl. grammars stages 10/0+2/0, cli compile 12 no Skipped, manual_pages 3/3, golden full, NIST Java 380/383/382 and compiled 392/403/403, overview pages unchanged, oracle-test 41+10+1; main 281986121 pushed; merge-221 dirs deleted; box left up: T0299 in use)

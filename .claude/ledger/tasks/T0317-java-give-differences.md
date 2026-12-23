@@ -10,7 +10,7 @@ progress: 0
 state: planned
 worktree: ../koopa-rs-t0317-java-give
 branch: t0317-java-give
-depends: T0299
+depends: T0299, T0312
 claims: crates/cobaltite-java runtime (CobolSql/CobolDescription give paths), java sql tests
 evidence: tasks/T0299-java-description-texts.md (Result)
 updated: 2026-12-23
@@ -29,3 +29,6 @@ T0299 found three places where Java's description `give` differs from the Rust i
 ## Result
 
 ## Notes for others
+- 2026-12-23 10:41 pm: from T0312 (tasks/T0312-java-external-longer-record.md): after T0299+T0312 merge, make tests/messages_in_source_encoding.rs check the full unknown-parameter message on the Java side too; CobolUnit.java runner should handle ExceptionInInitializerError like the generated main.
+- 2026-12-23 11:09 pm: from T0313: cobaltite-java test helpers depend on order (the Å refusal case fails alone in a new thread: "Å is not defined"); find and fix.
+- 2026-12-23 11:19 pm: from T0312: Java creates an EXTERNAL record only in programs that use it; check whether the interpreter creates it for unused declarations too (a later longer description would then fail there); make Java match, cross-check test.

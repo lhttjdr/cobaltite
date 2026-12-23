@@ -5,16 +5,16 @@ owner: procobol-engineer
 priority: high
 size: S
 estimate_h: 1.5
-actual_min: 17
-progress: 85
-state: running
+actual_min: 25
+progress: 100
+state: merged
 worktree: ../koopa-rs-t0300-sqlgls-codes
 branch: t0300-sqlgls-codes
 depends: T0279, T0291
 claims: runtime last_statement type, interp/native SQLGLS, java CobolSql (SQLGLS)
 evidence: Pro*COBOL Programmer's Guide (SQLGLS); see T0279 Result
-commits: [d4aa38b64]
-updated: 2026-12-23 10:33
+commits: [d4aa38b64, 93135b284]
+updated: 2026-12-23 10:44
 ---
 
 ## Brief
@@ -23,7 +23,7 @@ From T0279 Open: `CALL "SQLGLS"` gives the last statement text with the NLS_LANG
 
 ## Time
 - 2026-12-23 10:16 → 10:33 procobol-engineer (17 min)
-- 2026-12-23 10:36 → (open) procobol-engineer (review round)
+- 2026-12-23 10:36 → 10:44 procobol-engineer (8 min, review round)
 
 ## Log
 
@@ -32,6 +32,8 @@ From T0279 Open: `CALL "SQLGLS"` gives the last statement text with the NLS_LANG
 - 2026-12-23 10:28 procobol-engineer: code done (description `LastStatement {text, codes, not_known, code}` + `statement_start_in`; prepared keeps not_known; statement_text gives why for two codes in a host variable; interp/native/Java SQLGLS write bytes, STMLEN in bytes; Java `statementStart`, `textNotKnown`, Prepared.notKnown); test `sqlgls_gives_the_codes_of_the_source_8_16` (cases.rs, also Java), compile test sql-oracle-sqlgls-sjis; docs input/compat en/zh/ja. First check found a missed field type (fixed); EC2 check+tests running. progress 70 (code+docs done, tests pending).
 
 - 2026-12-23 10:32 procobol-engineer: EC2: cargo check --workspace --tests 0 warnings; interp --test sql 138/138, java --test sql 140/140 (new test ok in both); cli compile compiled_programs_do_what_run_does 1/1 (not skipped); rules manual_pages 2/2. Committed d4aa38b64. progress 100.
+
+- 2026-12-23 10:44 procobol-engineer: review round (PM): (1) prepared path tested: PREPARE S FROM :Q + EXECUTE S (X8790/X81E0, two codes refused), OPEN of cursor for S (LEN 30, X8790); (2) refusal only when an unknown char (several codes in the set, no code here, not_known set) lies within the bytes given: limits 23/24 give 23 bytes, 25 refused, static and dynamic, Rust and Java; (3) no-description fallbacks -> unreachable!/ctx.fail internal error (a statement needs a description); NLS_LANG unset: a non-ASCII host text is refused at the statement already (tested); the SQLGLS NLS check stays as a refusal (reachable at most via non-ASCII host names in static text, not tested). EC2: interp sql 138/138, java sql 140/140, check 0 warnings, cli compile 1/1. Commit 93135b284.
 
 ## Result
 
@@ -53,3 +55,5 @@ Open:
 - 2026-12-23 10:15 pm: dispatched from t0301-sql-text 88fa4f5cd (contains T0291). CobolSql.java is shared with T0292 (binds/fetch/log) and T0301 (textInNlsLang): edit only your own region.
 - 2026-12-23 10:33 pm: d4aa38b64 verified; review dispatched. ORASTXTC follow-up noted (to a later task).
 - 2026-12-23 10:36 pm: review (reviewer 10:31-10:38, ~20 min): no bug; Prepared-path SQLGLS untested. Sent back: Prepared tests; PM decision: refuse only if an unknown character lies within the returned bytes; unreachable fallbacks (sql.rs:1389, interp sql.rs:305, native sql.rs:489) become explicit internal errors.
+- 2026-12-23 10:43 pm: 93135b284 verified; ready-to-merge, batch 221. Untested reachable refusals (statement_start_in NLS_LANG unset with non-ASCII host name in static text; charset lacks the character) moved to T0315.
+- 2026-12-23 11:21 pm: merged in batch 221 (main 281986121, 2947/0).

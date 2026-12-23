@@ -6,8 +6,8 @@ priority: medium
 size: M
 estimate_h: 1.0
 actual_min: 17
-progress: 80
-state: running
+progress: 100
+state: merged
 worktree: ../koopa-rs-t0307-separator-rest
 branch: t0307-separator-rest
 depends: T0017
@@ -42,3 +42,5 @@ Finish the separator rule of T0017 per HRLHLHCLANU904/905 (and ISO 1985 4.2.1/4.
 - 2026-12-23 10:20 pm: dispatched from main 2e8dcc4ae.
 - 2026-12-23 10:34 pm: ded82ad26 verified. Task closed at the 2 cases done (level numbers, floatingPoint); estimate cut to 0.8. Rest (operators/opening quote after a literal, closing quote without separator; GC exceptions) split into T0316. Review dispatched.
 - 2026-12-23 10:36 pm: review (~15 min): literal level numbers 66/78/88/01/1 (Cobol.kg :2964 :2974 :2790 :2778 :831/834) skip the check; sent back to cover them + cobc measurements of 05-E/05_E/88E. Estimate 0.8 -> 1.0.
+- 2026-12-23 10:39 pm: 10d79a448 verified (review gap fixed as the reviewer proposed; accepted without re-review); ready-to-merge, batch 221.
+- 2026-12-23 11:21 pm: merged in batch 221 (main 281986121, 2947/0).

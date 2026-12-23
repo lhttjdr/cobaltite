@@ -7,7 +7,7 @@ size: M
 estimate_h: 1.5
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree: ../koopa-rs-t0316-separator-operators
 branch: t0316-separator-operators
 depends: T0307, T0310 (all edit Cobol.kg)
@@ -30,3 +30,4 @@ The last two cases of the separator rule after T0017/T0307: a literal directly f
 
 ## Notes for others
 - 2026-12-23 10:36 pm: from T0307 review: under DECIMAL-POINT IS COMMA, 1,5E+3,5 is not refused (CobolPreprocessing.kg:202 delimited only treats '.' ++ NUMBER as continuation). Include it.
+- 2026-12-23 11:21 pm: dispatched from main 281986121.

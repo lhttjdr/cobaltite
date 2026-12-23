@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.8
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree: ../koopa-rs-t0315-orastxtc-codes
 branch: t0315-orastxtc-codes
 depends: T0300 (LastStatement codes)
@@ -29,3 +29,5 @@ input.md says ORASTXTC holds the statement text SQLGLS gives. After T0300, SQLGL
 ## Result
 
 ## Notes for others
+- 2026-12-23 10:43 pm: from T0300: also add tests for the two untested refusals in statement_start_in (NLS_LANG unset + non-ASCII host variable name in a static text; character not in the NLS_LANG set), Rust and Java.
+- 2026-12-23 11:21 pm: dispatched from main 281986121.

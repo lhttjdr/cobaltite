@@ -7,7 +7,7 @@ size: M
 estimate_h: 1.5
 actual_min: 13
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0303-manual-pages-pending
 branch: t0303-manual-pages-pending
 depends: T0108, T0118
@@ -49,3 +49,4 @@ Done: manual_pages green, docs en/zh/ja, committed, no new warnings.
 - 2026-12-23 10:30 pm: 5e8c9a556 verified; review dispatched.
 - 2026-12-23 10:32 pm: review passed (pass, 5 doubts); 4 small items sent back (cobsql.rs:368 assertion, P(cp) and INIT=S/X reasons, todo.md:873 wording).
 - 2026-12-23 10:35 pm: c8adc9140 verified (4 items); ready-to-merge, batch 221.
+- 2026-12-23 11:21 pm: merged in batch 221 (main 281986121, 2947/0).
