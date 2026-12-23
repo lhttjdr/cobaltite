@@ -1078,9 +1078,9 @@ Globalization Support Guide は日本語の文字セットの対応表を示し�
 - 第 2 バイトのない JA16SJIS の第 1 バイトは、Oracle が変換するとおりに扱います。NLS_LANG が JA16SJIS、データベースが AL32UTF8 のときに OCI 経由で 55 個すべての第 1 バイトについて測ったもので、サーバーが JDBC 向けに UTF-8 へ変換するときも同じです（GUID-B53EF51C）。PL/SQL インタプリタと記述ファイルの応答が受け取るのはこのテキストで、Java が文字として送るのも同じです（`CobolSql.sjisLeadWithoutTrail`、T0337）。Java はほかの文字セットのデータベースでも、Oracle が NULL にする単独のものを拒否します（tests/oracle `sjiscut`）。NLS_LANG と同じ文字セットのデータベースではバイトがそのまま残るため、そこで PL/SQL インタプリタを使うとこのテキストは拒否します（GUID-372A5104）。
   - 後に続けられないバイト（X'00' から X'3F'、X'7F'、X'FD' から X'FF'）の前では、2 バイトで 1 つの U+FFFD になります：X'822041' は U+FFFD A です。
   - テキストの末尾では落とされます：X'4182' は A です。
-  - `PIC X`（と `EXEC SQL VAR` の VARCHAR2、STRING）の末尾の空白の前の第 1 バイトは、空白を取り除くと末尾になるので落とされます。Cobaltite はバイトから空白を取り除いてから文字を読みます。Pro\*COBOL が送る前に空白を取り除くのと同じです（PICX=VARCHAR2、10.2、4-23、14-25）。`PIC X(4)` の X'82A08220' はあ、`PIC X(2)` の X'8220' は単独の X'82' になります（T0342）。
-  - 拒否：単独の第 1 バイト（Oracle は NULL にしますが、NLS_LANG の文字セットのデータベースは保持します）と、空白と一緒に読まれる空白の前の第 1 バイトです。空白を残す `EXEC SQL VAR` の CHARF（4-23）などで、そこでは空白が取り除かれるかどうかが分からないためです。
-  - テスト：`a_first_byte_without_its_second_t0335`（sql/nls.rs）、`blanks_go_before_the_characters_are_read_14_25`（インタプリタと Java）、tests/oracle の `sjisend` と `sjispad`（PL/SQL インタプリタでも）、`sjislead`、`sjiscut`（[根拠](evidence.md#ja16sjis-first-byte)）。
+  - PICX=VARCHAR2 の `PIC X`（と `EXEC SQL VAR` の VARCHAR2、STRING）の末尾の空白の前の第 1 バイトは、空白を取り除くと末尾になるので落とされます。Cobaltite はバイトから空白を取り除いてから文字を読みます。Pro\*COBOL が送る前に空白を取り除くのと同じです（PICX=VARCHAR2、10.2、4-23、14-25）。`PIC X(4)` の X'82A08220' はあ、`PIC X(2)` の X'8220' は単独の X'82' になります（T0342）。
+  - 拒否：単独の第 1 バイト（Oracle は NULL にしますが、NLS_LANG の文字セットのデータベースは保持します）と、空白と一緒に読まれる空白の前の第 1 バイトです。空白を残す PICX=CHARF（既定）の `PIC X` と `EXEC SQL VAR` の CHARF（4-23、T0352）などで、そこでは空白が取り除かれるかどうかが分からないためです。
+  - テスト：`a_first_byte_without_its_second_t0335`（sql/nls.rs）、`blanks_go_before_the_characters_are_read_14_25`（インタプリタと Java）、tests/oracle の `sjisend` と `sjispad`（PL/SQL インタプリタでも）、`sjislead`、`sjiscut`（PICX=CHARF では `PIC X(2)` の X'8220' は U+FFFD）（[根拠](evidence.md#ja16sjis-first-byte)）。
 - データベースと NLS_LANG がどちらも JA16SJIS のとき、Shift-JIS の表ごとに違うコード（X'8160'、X'815F'、X'817C'、X'8191'、X'8192'、X'81CA'）、利用者定義文字 X'F040' と X'F9FC'、文字でないバイトは、SQL で入れてもホスト変数から入れても、取り出すと `run` とコンパイルしたプログラムでは元のバイトのままで、データベースが保存するとおりです（GUID-372A5104）。Java は問い合わせの CHAR と VARCHAR2 の列からはそれらをそのまま受け取り、サーバーから得ます（UTL_RAW.CAST_TO_RAW、GUID-E837A246、T0337）が、送るホスト変数の文字でないバイトは拒否します。RETURNING、ブロック、LONG の列からはまだ文字として受け取り、そこではテキスト末尾の第 1 バイトはまだ見えません。サーバーが JDBC ドライバ向けに UTF-8 へ変換するときに落とすためです（GUID-B53EF51C）。テスト：tests/oracle-sjis の `round-*`、`invalid-*` と `raw-*`、`jdbc_gets_what_the_server_converts_guid_b53ef51c`（[根拠](evidence.md#ja16sjis-round-trip)）。
 
 #### セッションの言語と地域
@@ -1182,7 +1182,7 @@ Cobaltite は、OCI が Pro\*COBOL のためにするのと同じく NLS_LANG �
 | `VARCHAR` | YES：レベル 49 の 2 項目からなる集団項目は VARCHAR です。既定の NO では 2 つのホスト変数です（4-21、14-31）。 |
 | `ASSUME_SQLCODE` | YES：MODE=ANSI または ANSI14 では、`SQLCODE` は Declare Section の外でも状態変数で、宣言が必要です（Table 8-6、8-29）。DECLARE_SECTION=NO とは併用できません（8-28）。 |
 | `DBMS` | V7 または V8：標識変数なしでテキストが切り詰められてもエラーになりません（7-4）。標識変数の表がないホスト表は拒否されます。8.0.5 版のガイドがそのとき ORA-01406 で止まると述べているからです（10-6）。 |
-| `PICX` | VARCHAR2：`EXEC SQL VAR ... IS CHAR` は VARCHAR2（1）になり、末尾の空白を取り除きます。ANSI 動的 SQL での PIC X の型コードは 1 です（4-23、4-37、14-25）。どちらでも、回答は末尾の空白を除いた値で照合されます。 |
+| `PICX` | 既定の CHARF は `PIC X` のホスト変数を末尾の空白ごと送り（空白だけのものも同じ）、データベースへはデータ項目と同じ大きさの CHAR として送ります。Oracle は CHAR とは空白を補って比較し、VARCHAR2 とは補わずに比較します（T0352）。CONNECT のユーザー名とパスワードは末尾の空白なしです。PL/SQL ブロックは空白ごとの値を VARCHAR2 として受け取り、ホスト表の要素は従来どおり空白なしです（todo.md）。VARCHAR2 は末尾の空白を取り除いて VARCHAR2 として送るので、空白だけのものは空のテキストになり、Oracle は NULL とします。VARCHAR2 では、`EXEC SQL VAR ... IS CHAR` は VARCHAR2（1）になり、末尾の空白を取り除きます。ANSI 動的 SQL での PIC X の型コードは 1 です（4-23、4-37、14-25）。どちらでも、回答は末尾の空白を除いた値で照合されます。 |
 | `SELECT_ERROR` | NO：`SELECT ... INTO` が受け取れるより多くの行を見つけてもエラーになりません。ORDER BY があれば先頭の行を取り、なければどの行かは分からないので、回答には実際に得る行を書きます（14-27）。 |
 | `COMMON_PARSER` | YES：コロンのないホスト変数は拒否されます（Programmer's Guide 11.2、14-33）。そこにあるほかの制限は、データベースにつながるプリコンパイラのもので、ここにはありません。 |
 | `DEFINE` | `EXEC ORACLE IFDEF` の記号（2-18、14-14）で、`--define` と同じです。 |

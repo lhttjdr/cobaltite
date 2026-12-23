@@ -4,9 +4,9 @@
       * inside a character and padded has it, at a database in JA16SJIS:
       * the conversion of the server to UTF-8 makes both bytes one U+FFFD
       * (Database Globalization Support Guide 19, Table 7-6,
-      * GUID-B53EF51C). From the host variable the blank is stripped, as
-      * PICX=VARCHAR2, the default, strips trailing blanks (Pro*COBOL
-      * Programmer's Guide 10.2, 14-25).
+      * GUID-B53EF51C). From the host variable the blank goes too, as
+      * PICX=CHARF, the default, keeps trailing blanks (Pro*COBOL
+      * Programmer's Guide 10.2, 4-23, 14-25; T0352).
       * Row 1 gets the bytes from SQL (UTL_RAW), row 2 from a host
       * variable; each is fetched into a host variable, shown in
       * hexadecimal. With NLS_LANG in the character set of the database

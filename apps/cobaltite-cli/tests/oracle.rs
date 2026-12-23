@@ -253,8 +253,7 @@ const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
     // LOB WRITE sends the bytes of the buffer (12.2, 4-33), X'FF' too, but the JDBC driver takes a CLOB only as characters
     // (Clob.setString, GUID-CFA6BCB6): refused where the bytes are no characters (T0323).
     ("samecharset-lobwrite", "with the database", "which the JDBC driver takes only as characters"),
-    // A first byte of JA16SJIS alone (X'82' in PIC X(1), and X'8220' in PIC X(2), which loses its blank first, T0342), which Oracle makes NULL as
-    // Pro*COBOL takes the blanks away first (PICX=VARCHAR2, 10.2, 14-25; measured through OCI, T0335): Java sends characters,
+    // A first byte of JA16SJIS alone (X'82' in PIC X(1)), which Oracle makes NULL (measured through OCI, T0335): Java sends characters,
     // and refuses these as the interpreter of PL/SQL does (`CobolSql.sjisLeadWithoutTrail`, T0337). sjisend, sjislead and sjispad pass.
     ("sjiscut", "with the database", "is a first byte of a character alone, which Oracle converts to no character"),
 ];
@@ -1195,7 +1194,8 @@ public class JdbcBytes {
 /// (AL32UTF8 on both sides): Java binds the bytes of the host variable as an oracle.sql.CHAR in the
 /// set of the database (`Bind.sent`, `setChars`, T0292), which the driver sends as they are
 /// (JDBC Developer's Guide 19, 4.4.3, GUID-CFA6BCB6, and `jdbc_keeps_the_bytes_of_the_set_of_the_database`),
-/// as ODPI-C sends them (GUID-372A5104). Both store X'E28992' and write the same log. The bytes
+/// as ODPI-C sends them (GUID-372A5104). Both store X'E28992' with the three blanks of PIC X(6), which
+/// PICX=CHARF, the default, keeps (Pro*COBOL Programmer's Guide 10.2, 4-23, 14-25; T0352), and write the same log. The bytes
 /// which JA16SJIS reads as another code of their character (X'8790') are T0293's, with a database
 /// in JA16SJIS.
 #[test]
@@ -1255,7 +1255,7 @@ fn host_bytes_in_java_at_the_set_of_the_database_guid_372a5104() {
         db.disconnect().unwrap();
     };
     let _serially = COBALTITE_PROGRAM_TABLES.lock().unwrap_or_else(|e| e.into_inner());
-    let expected = format!("exit Some(0)\n--- out\nINSERT {:>9}\nSTORED E28992      \n--- errors\n", 0);
+    let expected = format!("exit Some(0)\n--- out\nINSERT {:>9}\nSTORED E28992202020\n--- errors\n", 0);
     let (ours, theirs) = (work.join("run.log"), work.join("java.log"));
     drop();
     let ran = cobaltite().args(["run", "--dialect", "ibm", "--sql", "oracle", "--input"]).arg(&input).arg(&program).current_dir(&work).env("COBALTITE_DATABASE_LOG", &ours).output().unwrap();

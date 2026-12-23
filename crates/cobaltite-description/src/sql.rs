@@ -1262,7 +1262,8 @@ pub fn execute<M: Memory>(w: With<M>, program: &Program<M::Place>, s: &Sql<M::Pl
     let cuts_at_null = s.open_esql.is_some_and(|o| !o.allow_null_char);
     let detects_dates = s.open_esql.filter(|o| o.detect_date);
     let refuses_bytes = s.open_esql.is_some_and(|o| !o.picx_binary);
-    let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, context: None, truncated: false, parsed: None, cuts_at_null, detects_dates, refuses_bytes, encoding: s.encoding.clone(), oracle: s.oracle.is_some(), changed: Default::default() };
+    let keeps_blanks = s.oracle.is_some_and(|o| o.picx == Picx::Charf);
+    let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, context: None, truncated: false, parsed: None, cuts_at_null, detects_dates, refuses_bytes, keeps_blanks, encoding: s.encoding.clone(), oracle: s.oracle.is_some(), changed: Default::default() };
     let result = x.in_context(s).and_then(|()| x.oraca(s));
     x.session.executed = true;
     if let Some(out) = seen {
@@ -1294,6 +1295,10 @@ struct Executing<'a, 'b, M: Memory> {
     /// OpenESQL without PICXBINARY: a PIC X host variable which is not SQL TYPE IS BINARY gets no bytes of a
     /// binary column, as the page does not tell what it gets then (GUID-4C913416).
     refuses_bytes: bool,
+    /// Pro*COBOL with PICX=CHARF, the default: a `PIC X` host variable is sent as CHARF, with its
+    /// trailing blanks, and with PICX=VARCHAR2 as VARCHAR2, without them (Pro*COBOL Programmer's
+    /// Guide 10.2, 4-23, 14-25; `BindKind::Char`).
+    keeps_blanks: bool,
     /// The encoding of the source when it is not UTF-8, see [`Sql::encoding`].
     encoding: Option<String>,
     /// For Pro*COBOL: the text of host variables is in the character set of the client, see [`nls`].
@@ -2123,7 +2128,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             None => None,
             Some(SqlText::Literal(name)) => Some((format!("AT {name}"), name.clone())),
             Some(SqlText::Host(h)) => {
-                let Some(name) = self.host_value(h)? else {
+                let Some(name) = self.host_value(h, false)? else {
                     return wrong(format!("the database of AT {} is NULL: {}", h.name, short(&s.text)));
                 };
                 let named = name.text.trim().to_uppercase();
@@ -3163,12 +3168,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 return Ok(Some(HostSent::of_text(data.iter().map(|b| format!("{b:02X}")).collect())));
             }
         }
-        self.host_value(h)
+        self.host_value(h, false)
     }
 
     /// What is in a host variable: its characters, and the bytes which go to a database (see
-    /// [`HostSent`]).
-    fn host_value(&self, h: &Host<M::Place>) -> Done<Option<HostSent>> {
+    /// [`HostSent`]). `element`: of a host table, whose `PIC X` elements are sent without their
+    /// trailing blanks with PICX=CHARF too, as before T0352 (`TableKind`; tables are not changed
+    /// by T0352, todo.md).
+    fn host_value(&self, h: &Host<M::Place>, element: bool) -> Done<Option<HostSent>> {
         if let Some(value) = self.handle_value(h)? {
             return Ok(value.map(HostSent::of_text));
         }
@@ -3283,6 +3290,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         None => sent,
                     }))
                 }
+                Kind::Text | Kind::RightText if element => self.sent_chars(self.m.bytes(p)?, self.m.name(p), true).map(Some),
                 _ => self.host_sent(&h.value).map(Some),
             },
         }
@@ -3326,10 +3334,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let mut out = Vec::new();
         for h in all {
             match rows.filter(|_| h.occurs.is_some()) {
-                None => out.push((h.name.clone(), self.host_value(h)?)),
+                None => out.push((h.name.clone(), self.host_value(h, h.occurs.is_some())?)),
                 Some(n) => {
                     for h in (1..=n).map(|i| h.occurrence(i)) {
-                        out.push((h.name.clone(), self.host_value(&h)?));
+                        out.push((h.name.clone(), self.host_value(&h, true)?));
                     }
                 }
             }
@@ -3366,7 +3374,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     fn host_sent(&self, value: &HostValue<M::Place>) -> Done<HostSent> {
         match value {
             HostValue::Item(p) if self.m.kind(p).is_national() => self.host_text(value).map(|text| HostSent { text, bytes: None, national: true }),
-            HostValue::Item(p) => self.sent_chars(self.m.bytes(p)?, self.m.name(p), true),
+            // CHARF keeps the trailing blanks, VARCHAR2 strips them (PICX, 4-23, 14-25).
+            HostValue::Item(p) => self.sent_chars(self.m.bytes(p)?, self.m.name(p), !self.keeps_blanks),
             HostValue::Varying { length, text } => {
                 let n = self.number(length)?;
                 let size = self.m.size(text)?;
@@ -3823,10 +3832,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     };
                     Some(match code {
                         // The external datatypes which are characters: VARCHAR2 (1), LONG (8) and
-                        // CHARF (96) (Table 11-2 on 11-12).
+                        // CHARF (96) (Table 11-2 on 11-12): VARCHAR2 strips the trailing blanks,
+                        // LONG and CHARF keep them (4-23), as with EXEC SQL VAR.
                         1 | 8 | 96 => {
                             let p = self.m.at_number_address(at, len as usize, Kind::Text, &what)?;
-                            self.host_sent(&HostValue::Item(p))?
+                            self.sent_chars(self.m.bytes(&p)?, self.m.name(&p), code == 1)?
                         }
                         3 => {
                             let size = len as usize;

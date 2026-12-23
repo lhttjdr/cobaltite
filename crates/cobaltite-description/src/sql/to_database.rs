@@ -340,12 +340,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // EXEC SQL VAR DATE and BOOLEAN are sent as such: the text of `host_value`. A PIC N
                 // item, which has no VAR (4-34), is a national text, NULL too.
                 let national = h.external.is_none() && matches!(&h.value, HostValue::Item(p) if self.m.kind(p).is_national());
-                let kind = match h.external.as_ref().map(|e| e.kind) {
+                // A PIC X item with PICX=CHARF, and EXEC SQL VAR CHARF, are a CHAR (`char_kind`).
+                let kind = match (self.char_kind(h)?, h.external.as_ref().map(|e| e.kind)) {
                     _ if national => BindKind::National,
-                    Some(ExternalType::Date) => BindKind::Date,
-                    Some(ExternalType::Boolean) => BindKind::Boolean,
-                    Some(ExternalType::Number | ExternalType::Varnum) => BindKind::Number,
-                    _ => BindKind::of_number(self.is_number(h)),
+                    (Some(c), _) => c,
+                    (None, Some(ExternalType::Date)) => BindKind::Date,
+                    (None, Some(ExternalType::Boolean)) => BindKind::Boolean,
+                    (None, Some(ExternalType::Number | ExternalType::Varnum)) => BindKind::Number,
+                    (None, _) => BindKind::of_number(self.is_number(h)),
                 };
                 let mut column = Vec::new();
                 for (j, (_, v)) in values[at..at + k].iter().enumerate() {
@@ -497,8 +499,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     return refuse("ALTER AUTHORIZATION");
                 }
                 // The user, the password and the database are given to the connection as the
-                // characters of their host variables (`Database::connect`).
-                let value = |i: usize| values.get(i).and_then(|(_, v)| v.as_ref()).map(|v| v.text.clone()).unwrap_or_default();
+                // characters of their host variables (`Database::connect`), without the trailing
+                // blanks, which a PIC X of the guide's examples has with PICX=CHARF, the default (3-2).
+                let value = |i: usize| values.get(i).and_then(|(_, v)| v.as_ref()).map(|v| v.text.trim_end_matches(' ').to_string()).unwrap_or_default();
                 let (user, password) = if has("IDENTIFIED") {
                     (value(0), value(1))
                 } else {
@@ -1050,6 +1053,28 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             HostValue::Item(p) => matches!(self.m.kind(p), Kind::Number(_) | Kind::Floating(_)),
             HostValue::Varying { .. } => false,
         }
+    }
+
+    /// The CHAR which Pro*COBOL sends a host variable as, if it does (`BindKind::Char`): a `PIC X`
+    /// item with PICX=CHARF, the default, and one of EXEC SQL VAR ... IS CHARF or CHAR (which is
+    /// CHARF then), of the size of the item (Pro*COBOL Programmer's Guide 10.2, 4-23, 14-25,
+    /// 4-34 to 4-37). With PICX=VARCHAR2 a `PIC X` is a VARCHAR2 (`BindKind::Text`).
+    /// A host table is not: its elements go as before T0352 (todo.md).
+    fn char_kind(&self, h: &Host<M::Place>) -> Done<Option<BindKind>> {
+        let HostValue::Item(p) = &h.value else { return Ok(None) };
+        if h.handle.is_some() || h.occurs.is_some() || !matches!(self.m.kind(p), Kind::Text | Kind::RightText) {
+            return Ok(None);
+        }
+        let charf = match h.external.as_ref().map(|e| e.kind) {
+            None => self.keeps_blanks,
+            Some(ExternalType::Char | ExternalType::CharF) => true,
+            Some(_) => false,
+        };
+        if !charf {
+            return Ok(None);
+        }
+        let size = self.m.size(p)?;
+        Ok(Some(BindKind::Char(u32::try_from(size.max(1)).unwrap_or(u32::MAX))))
     }
 }
 

@@ -88,7 +88,7 @@ impl Oracle {
     /// The value of a bind variable. A locator of a LOB is the LOB of the database which it
     /// holds, or NULL of its type when it holds none (Pro*COBOL Programmer's Guide 10.2, 13-5,
     /// 13-8).
-    fn bound(&self, b: &Bind) -> Answered<Sent> {
+    fn bound(&self, b: &Bind, plsql: bool) -> Answered<Sent> {
         let refused = |what: &str| {
             let shown = b.value.as_ref().map_or(String::new(), |c| c.ascii().map_or_else(|| format!("{c:?}"), str::to_string));
             Failed::Refused(format!("{shown} is no {what} for the database"))
@@ -103,6 +103,14 @@ impl Oracle {
         Ok(match b.kind {
             // A text as its bytes, in the character set of the connection (see [`Codec`]).
             BindKind::Text => Sent { value: SentValue::Chars(b.value.as_ref().map(|c| c.0.clone())), oratype: OracleType::Varchar2(TEXT_BIND) },
+            // CHARF, as a CHAR of the size of its host variable, with its trailing blanks, which the
+            // database compares blank-padded with a CHAR (Pro*COBOL Programmer's Guide 10.2, 4-23).
+            // In a block of PL/SQL (`plsql`) it goes with its blanks as a VARCHAR2, as a text does: a
+            // CHAR of its size would raise ORA-06502 where the block gives it a longer text, which
+            // the guide says is cut (26, 6.1.3.2 and 6.5.2), and whether a larger CHAR comes back padded to
+            // its size? (not measured, todo.md).
+            BindKind::Char(_) if plsql => Sent { value: SentValue::Chars(b.value.as_ref().map(|c| c.0.clone())), oratype: OracleType::Varchar2(TEXT_BIND) },
+            BindKind::Char(n) => Sent { value: SentValue::Chars(b.value.as_ref().map(|c| c.0.clone())), oratype: OracleType::Char(n) },
             // A national text, of a PIC N host variable, as an NVARCHAR2, which the database
             // converts to its national character set (Pro*COBOL Developer's Guide 26, 14.8.5). Its
             // characters go in the national encoding of the connection, UTF-8, which has each of
@@ -322,7 +330,7 @@ fn given_back(codec: Codec, statement: &Statement, i: usize, b: &Bind) -> Answer
             Ok(v.map(|bytes| Chars::utf8(bytes.iter().map(|b| format!("{b:02X}")).collect::<String>())))
         }
         // A text in the character set of the connection, as it is.
-        BindKind::Text => Ok(statement.bind_value::<_, Option<CharBytes>>(i).map_err(fail)?.map(|b| Chars(b.into_vec()))),
+        BindKind::Text | BindKind::Char(_) => Ok(statement.bind_value::<_, Option<CharBytes>>(i).map_err(fail)?.map(|b| Chars(b.into_vec()))),
         // A national text in the UTF-8 of the connection, as the AL16UTF16 of a PIC N host variable.
         BindKind::National => Ok(statement.bind_value::<_, Option<String>>(i).map_err(fail)?.map(|t| national_chars(&t))),
         _ => Ok(statement.bind_value::<_, Option<String>>(i).map_err(fail)?.map(Chars::utf8)),
@@ -545,12 +553,13 @@ impl Database for Oracle {
         let sql = text.0.clone();
         let c = self.connection()?;
         let mut statement = c.statement_bytes(&sql).build().map_err(fail)?;
+        let plsql = statement.is_plsql();
         for (i, b) in binds.iter().enumerate() {
-            let sent = self.bound(b)?;
+            let sent = self.bound(b, plsql)?;
             statement.bind(i + 1, &sent).map_err(fail)?;
         }
         statement.execute(&[]).map_err(fail)?;
-        if statement.is_plsql() {
+        if plsql {
             for (i, b) in binds.iter_mut().enumerate() {
                 b.value = given_back(self.codec, &statement, i + 1, b)?;
             }
@@ -573,7 +582,7 @@ impl Database for Oracle {
         for (i, b) in binds.iter().enumerate() {
             match b {
                 Bound::One(b) => {
-                    let sent = self.bound(b)?;
+                    let sent = self.bound(b, true)?;
                     statement.bind(i + 1, &sent).map_err(fail)?;
                 }
                 Bound::Cursor(_) => statement.bind(i + 1, &OracleType::RefCursor).map_err(fail)?,
@@ -632,7 +641,7 @@ impl Database for Oracle {
             Err(e) => return (0, Err(fail(e))),
         };
         for row in rows {
-            let values = match row.iter().map(|b| self.bound(b)).collect::<Answered<Vec<Sent>>>() {
+            let values = match row.iter().map(|b| self.bound(b, false)).collect::<Answered<Vec<Sent>>>() {
                 Ok(v) => v,
                 Err(e) => return (0, Err(e)),
             };
@@ -654,7 +663,7 @@ impl Database for Oracle {
         let c = self.connection()?;
         let mut statement = c.statement_bytes(&sql).build().map_err(fail)?;
         for (i, b) in binds.iter().enumerate() {
-            let sent = self.bound(b)?;
+            let sent = self.bound(b, false)?;
             statement.bind(i + 1, &sent).map_err(fail)?;
         }
         for (j, r) in into.iter().enumerate() {
@@ -771,7 +780,7 @@ impl Database for Oracle {
             builder.scrollable();
         }
         let statement = builder.build().map_err(fail)?;
-        let values = binds.iter().map(|b| self.bound(b)).collect::<Answered<Vec<Sent>>>()?;
+        let values = binds.iter().map(|b| self.bound(b, false)).collect::<Answered<Vec<Sent>>>()?;
         let params: Vec<&dyn ToSql> = values.iter().map(|s| s as &dyn ToSql).collect();
         let rows = statement.into_result_set(&params).map_err(fail)?;
         self.cursors.insert(cursor.to_string(), OpenCursor { at: self.current.clone(), rows, nationals: nationals.to_vec() });

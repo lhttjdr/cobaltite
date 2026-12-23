@@ -57,7 +57,8 @@ final class CobolDatabase {
     }
 
     /**
-     * `Bind`: the value of a bind variable, null for NULL; `kind` what the database takes it as: "Text" (a VARCHAR2), "National"
+     * `Bind`: the value of a bind variable, null for NULL; `kind` what the database takes it as: "Text" (a VARCHAR2), "Char" (a fixed CHAR
+     * with its trailing blanks, CHARF of a PIC X with PICX=CHARF, Pro*COBOL Programmer's Guide 10.2, 4-23, 14-25), "National"
      * (an NVARCHAR2, of a PIC N host variable, with CHARSET_PICN=NCHAR_CHARSET, Pro*COBOL Developer's Guide 26, 14.8.5), "Number"
      * (a NUMBER), "Date" (a DATE, as `YYYY-MM-DD HH:MI:SS` with `-` before a year BC), "Boolean" (a BOOLEAN, as TRUE or FALSE)
      * or "Raw" (a RAW, as the hexadecimal characters of its bytes), as `BindKind` of cobaltite-plsql-base; or a locator of a LOB,
@@ -1102,7 +1103,7 @@ final class CobolDatabase {
             try (PreparedStatement statement = plsql ? c.prepareCall(text)
                     : keys ? c.prepareStatement(text, Statement.RETURN_GENERATED_KEYS) : c.prepareStatement(text)) {
                 for (int i = 0; i < binds.size(); i++) {
-                    bind(statement, i + 1, binds.get(i), heldLobs);
+                    bind(statement, i + 1, binds.get(i), heldLobs, plsql);
                     // A locator of a LOB is IN only and keeps its handle, as `oracle::given_back` has it.
                     if (plsql && !isLocator(binds.get(i).kind)) {
                         ((CallableStatement) statement).registerOutParameter(i + 1, sqlType(binds.get(i).kind));
@@ -1136,7 +1137,8 @@ final class CobolDatabase {
             if (isBlock(text)) {
                 List<String> kinds = new ArrayList<>();
                 for (Bound b : binds) {
-                    kinds.add(!b.is.equals("One") ? "Kept" : b.one.kind);
+                    // CHARF ("Char") goes into a block as a text, with its blanks, as ODPI-C binds it there (`oracle::bound`).
+                    kinds.add(!b.is.equals("One") ? "Kept" : b.one.kind.equals("Char") ? "Text" : b.one.kind);
                 }
                 Wrapped w = wrapped(text, kinds);
                 sent = w.text();
@@ -1160,10 +1162,10 @@ final class CobolDatabase {
                     Slot slot = plan.get(p);
                     Bound b = binds.get(slot.k() - 1);
                     switch (slot.how()) {
-                        case "In" -> bind(statement, at, b.one, heldLobs);
+                        case "In" -> bind(statement, at, b.one, heldLobs, true);
                         case "Out" -> statement.registerOutParameter(at, sqlType(b.one.kind));
                         case "InOut" -> {
-                            bind(statement, at, b.one, heldLobs);
+                            bind(statement, at, b.one, heldLobs, true);
                             if (!isLocator(b.one.kind)) {
                                 statement.registerOutParameter(at, sqlType(b.one.kind));
                             }
@@ -1284,7 +1286,7 @@ final class CobolDatabase {
             try (PreparedStatement statement = c.prepareStatement(text)) {
                 for (List<Bind> row : rows) {
                     for (int i = 0; i < row.size(); i++) {
-                        bind(statement, i + 1, row.get(i), heldLobs);
+                        bind(statement, i + 1, row.get(i), heldLobs, false);
                     }
                     statement.addBatch();
                 }
@@ -1319,7 +1321,7 @@ final class CobolDatabase {
             Connection c = connection();
             try (PreparedStatement statement = c.prepareStatement(text)) {
                 for (int i = 0; i < binds.size(); i++) {
-                    bind(statement, i + 1, binds.get(i), heldLobs);
+                    bind(statement, i + 1, binds.get(i), heldLobs, false);
                 }
                 for (int j = 0; j < into.size(); j++) {
                     Returning r = into.get(j);
@@ -1396,7 +1398,7 @@ final class CobolDatabase {
                 statement = scrollable ? c.prepareStatement(sent, ResultSet.TYPE_SCROLL_INSENSITIVE, ResultSet.CONCUR_READ_ONLY) : c.prepareStatement(sent);
                 forRows(statement, nationals, raw);
                 for (int i = 0; i < binds.size(); i++) {
-                    bind(statement, i + 1, binds.get(i), heldLobs);
+                    bind(statement, i + 1, binds.get(i), heldLobs, false);
                 }
                 ResultSet rows = statement.executeQuery();
                 Open was = cursors.put(cursor, new Open(current, statement, rows, List.copyOf(nationals), raw));
@@ -1549,7 +1551,7 @@ final class CobolDatabase {
             try (PreparedStatement statement = c.prepareStatement(text)) {
                 forRows(statement, List.of(), null);
                 for (int i = 0; i < binds.size(); i++) {
-                    bind(statement, i + 1, binds.get(i), heldLobs);
+                    bind(statement, i + 1, binds.get(i), heldLobs, false);
                 }
                 List<List<CobolDescription.Cell>> out = new ArrayList<>();
                 List<LobKeep> kept = new ArrayList<>();
@@ -2524,7 +2526,7 @@ final class CobolDatabase {
 
     /** The bytes of a text which a block gives back in the bind variable `at`, where the connection keeps them (`Bind.got`); null otherwise. */
     private static byte[] gotBytes(CallableStatement statement, int at, Bind b) throws SQLException {
-        if (b.value == null || isLocator(b.kind) || !b.kind.equals("Text")) {
+        if (b.value == null || isLocator(b.kind) || !b.kind.equals("Text") && !b.kind.equals("Char")) {
             return null;
         }
         Integer set = bytesKept(statement.getConnection());
@@ -2716,7 +2718,7 @@ final class CobolDatabase {
         return out;
     }
 
-    private static void bind(PreparedStatement statement, int i, Bind b, Map<Long, LobRef> heldLobs) throws SQLException, Failed {
+    private static void bind(PreparedStatement statement, int i, Bind b, Map<Long, LobRef> heldLobs, boolean plsql) throws SQLException, Failed {
         if (isLocator(b.kind)) {
             bindLocator(statement, i, b, heldLobs);
             return;
@@ -2747,8 +2749,15 @@ final class CobolDatabase {
                         throw new IllegalStateException("internal error: the connection of the statement is not one of CONNECT, so it is not known "
                                 + "whether the bytes of the bind variable " + i + " go as they are (CobolDatabase.bytesKept)");
                     }
+                    // "Char", CHARF: a fixed CHAR with its trailing blanks, which the database compares blank-padded, as ODPI-C binds
+                    // it (`oracle::bound`, OracleType::Char; Pro*COBOL Programmer's Guide 10.2, 4-23): setFixedCHAR, but not for
+                    // its bytes, where they go as they are, by setCHAR, which the driver takes as no fixed CHAR (OracleTypes.FIXED_CHAR
+                    // with an oracle.sql.CHAR is ORA-17004; todo.md). In PL/SQL (`plsql`) as a text, as ODPI-C binds it there.
+                    boolean fixed = b.kind.equals("Char") && !plsql;
                     if (set != null && set >= 0) {
                         setChars(statement, i, b.sent, set);
+                    } else if (fixed) {
+                        oracle(statement, "setFixedCHAR", new Class<?>[] {int.class, String.class}, i, b.value);
                     } else {
                         statement.setString(i, b.value);
                     }
