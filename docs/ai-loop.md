@@ -466,8 +466,8 @@ were one for several programs of a class; those are fixed.
   or `program:ACCOUNT//`, with their statements and data; overloaded methods were one vertex too.
   They are now `ACCOUNT/CLASS-OBJECT/STARTED` and `SHOW~2` ([Ids](graph-export.md#ids), format 13), pinned by
   `apps/cobaltite-cli/tests/analyze_sources.rs`.
-- Not done: two programs with one PROGRAM-ID in one project get the same ids, though the doc
-  gives them the path of their source ([todo](todo.md)).
+- Fixed later (T0338): two programs with one PROGRAM-ID in two files of a project had the same ids;
+  they now have the unit after the name, `T@src/t.cbl` ([Ids](graph-export.md#ids)).
 - The classes of Micro Focus with `CLASS-OBJECT` have no programs in the projects of `gc` and
   `ibm`, whose syntax does not have it; that is the dialect, not a defect.
 

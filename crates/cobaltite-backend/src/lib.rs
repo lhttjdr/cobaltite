@@ -276,14 +276,20 @@ impl CobaltiteBackend {
     /// [`Self::graph`]; `with_reaches` false neither computes nor writes the reaching definitions
     /// (`Definitions`, `DEFINES_INTO`, `REACHES`; [`cobaltite_graph::unit_with`]).
     pub fn graph_with(&self, job: &IndexJob, root: &Path, unit: &str, with_reaches: bool) -> (Result<cobaltite_graph::Unit, ApiError>, ReadInputs) {
-        let (job, root, unit) = (job.clone(), root.to_path_buf(), unit.to_string());
+        self.graph_shared(job, root, unit, with_reaches, &[])
+    }
+
+    /// [`Self::graph_with`], where the programs of `shared_names` are also in other files of the
+    /// project, so that their ids get `@<unit>` ([`cobaltite_graph::Source::shared_names`]).
+    pub fn graph_shared(&self, job: &IndexJob, root: &Path, unit: &str, with_reaches: bool, shared_names: &[String]) -> (Result<cobaltite_graph::Unit, ApiError>, ReadInputs) {
+        let (job, root, unit, shared_names) = (job.clone(), root.to_path_buf(), unit.to_string(), shared_names.to_vec());
         let answer = self.batch.call(move |w| {
             let (lines, read) = cobaltite_core::inputs::recorded(|| -> Result<cobaltite_graph::Unit, ApiError> {
                 let session::Parsed { result, retained } = w.session.parse_file(&job.file, &job.settings)?;
                 let tree = retained.tree.clone().ok_or_else(|| ApiError::new(format!("{}: could not be parsed", job.file)))?;
                 let model = semantics::model(&retained, session::rules(&job.settings)?);
                 let parse_sql = |sql: &str| w.session.parse_sql(sql);
-                let source = cobaltite_graph::Source { unit: &unit, root: &root, file: Path::new(&job.file), parse_sql: &parse_sql };
+                let source = cobaltite_graph::Source { unit: &unit, root: &root, file: Path::new(&job.file), parse_sql: &parse_sql, shared_names: &shared_names };
                 let mut graph = cobaltite_graph::unit_with(&tree, &model, &source, with_reaches);
                 // Bytes which are no character of the encoding, which the graph has as U+FFFD (cobaltite_parser::bad_bytes).
                 graph.bad_bytes = result
@@ -304,6 +310,17 @@ impl CobaltiteBackend {
             Ok((lines, ReadInputs { folders: shown(read.folders), files: shown(read.files), variables: read.variables.into_iter().collect() }))
         });
         answer.unwrap_or_else(|e| (Err(e), ReadInputs::default()))
+    }
+
+    /// The ids of the programs of a file which are in no other program, without `@<unit>`
+    /// ([`cobaltite_graph::top_program_ids`]).
+    pub fn top_program_ids(&self, job: &IndexJob) -> Result<Vec<String>, ApiError> {
+        let job = job.clone();
+        self.batch.call(move |w| {
+            let session::Parsed { retained, .. } = w.session.parse_file(&job.file, &job.settings)?;
+            let model = semantics::model(&retained, session::rules(&job.settings)?);
+            Ok(cobaltite_graph::top_program_ids(&model))
+        })
     }
 
     /// Number of parses currently kept (for tests).

@@ -103,7 +103,7 @@ fn routine_kind(name: &str) -> Option<&'static str> {
 }
 
 /// A path relative to the project, with `/`.
-fn relative(root: &Path, path: &Path) -> String {
+pub(crate) fn relative(root: &Path, path: &Path) -> String {
     let absolute = |p: &Path| std::path::absolute(p).unwrap_or_else(|_| p.to_path_buf());
     let (p, root) = (absolute(path), absolute(root));
     p.strip_prefix(&root).unwrap_or(&p).to_string_lossy().replace('\\', "/")
@@ -221,14 +221,24 @@ fn summary_vertex(line: &str) -> bool {
 /// Whether the file may hold the program: PROGRAM-ID and its name, in any case (bytes, ASCII).
 /// A nested program is looked for by its own name, after the last `/`.
 fn file_has_program_id(file: &str, want: &str) -> bool {
+    let want = want.split_once('@').map_or(want, |(name, _)| name);
     let name = want.rsplit('/').next().unwrap_or(want);
     let has = |b: &[u8], needle: &str| b.windows(needle.len()).any(|w| w.iter().zip(needle.bytes()).all(|(x, y)| x.to_ascii_uppercase() == y));
     std::fs::read(file).is_ok_and(|b| has(&b, "PROGRAM-ID") && has(&b, name))
 }
 
-/// Whether the id of a program vertex is `want`, or a nested program of that name.
-fn program_matches(program: &Value, want: &str) -> bool {
-    program.as_str().and_then(|s| s.strip_prefix("program:")).is_some_and(|body| body == want || body.ends_with(&format!("/{want}")))
+/// Whether the id of a program vertex of `unit` is `want`, or a nested program of that name. A `want`
+/// without `@<unit>` is compared with the id without it, so that `--program T` finds `T@src/a.cbl`
+/// too (and is refused when another unit has a `T` as well).
+fn program_matches(program: &Value, unit: &str, want: &str) -> bool {
+    let Some(body) = program.as_str().and_then(|s| s.strip_prefix("program:")) else { return false };
+    let plain = body.replacen(&format!("@{unit}"), "", 1);
+    let matches = |body: &str| body == want || body.ends_with(&format!("/{want}"));
+    if want.contains('@') {
+        matches(body)
+    } else {
+        matches(&plain)
+    }
 }
 
 /// The links lines of a drill graph (--program): the Routine vertices and the edges with both
@@ -335,13 +345,53 @@ fn node_id<'a>(line: & 'a str, prefix: &str) -> Option<&'a str> {
     rest.find('"').map(|end| &rest[..end])
 }
 
-fn key_of(job: &IndexJob, read: &ReadInputs, tool: &str, kept: &Path) -> Option<String> {
+/// The key of a unit; `shared` are its programs whose ids have `@<unit>` because another unit has
+/// a program of that id too (docs/graph-export.md#ids). Without them the key is what it was before
+/// ids could have `@<unit>`.
+fn key_of(job: &IndexJob, read: &ReadInputs, tool: &str, kept: &Path, shared: &[String]) -> Option<String> {
     index_cache::key_of(job, read, tool, kept).map(|k| {
         let mut h = Sha256::new();
         h.update(k.as_bytes());
         h.update(cobaltite_graph::FORMAT.to_le_bytes());
+        for name in shared {
+            h.update(b"@");
+            h.update((name.len() as u64).to_le_bytes());
+            h.update(name.as_bytes());
+        }
         index_cache::hex(&h.finalize())
     })
+}
+
+/// The ids of the programs of a unit which are in no other program, without `program:` and without
+/// `@<unit>`, from the program ids of the unit (`programs` of its manifest entry), and those of
+/// them which have `@<unit>`. The same for a unit analyzed in this run and one reused from a base.
+fn top_programs(unit: &str, programs: &[Value]) -> (Vec<String>, Vec<String>) {
+    let suffix = format!("@{unit}");
+    let (mut top, mut shared) = (Vec::new(), Vec::new());
+    for id in programs.iter().filter_map(Value::as_str).filter_map(|p| p.strip_prefix("program:")) {
+        let (plain, has) = match id.strip_suffix(&suffix) {
+            Some(plain) => (plain, true),
+            None => (id, false),
+        };
+        // Those in another program are `OUTER/INNER`, or `OUTER@<unit>/INNER`.
+        if plain.contains('/') || id.contains(&format!("{suffix}/")) {
+            continue;
+        }
+        top.push(plain.to_string());
+        if has {
+            shared.push(plain.to_string());
+        }
+    }
+    shared.sort();
+    shared.dedup();
+    (top, shared)
+}
+
+/// For each unit, the ids of its programs in no other one which another unit has too
+/// ([`cobaltite_graph::shared_names`]), from the program ids of the units.
+fn shared_of<'a>(units: impl IntoIterator<Item = (&'a str, &'a [Value])>) -> BTreeMap<String, Vec<String>> {
+    let tops: Vec<(String, Vec<String>)> = units.into_iter().map(|(u, p)| (u.to_string(), top_programs(u, p).0)).collect();
+    cobaltite_graph::shared_names(tops.iter().map(|(u, t)| (u.as_str(), t.as_slice())))
 }
 
 /// How the unit files are written.
@@ -707,13 +757,16 @@ struct Context<'a> {
     out: &'a Path,
     units: Units,
     level: Level,
+    /// The ids of programs which more than one unit has, for each unit with one ([`shared_of`]).
+    shared: &'a BTreeMap<String, Vec<String>>,
 }
 
 fn analyze_unit(job: &IndexJob, backend: &CobaltiteBackend, ctx: &Context, unit: &str) -> Analyzed {
     // The control and summary levels have no reaching definitions (Definitions, DEFINES_INTO,
     // REACHES): they are not computed.
-    let (lines, read) = backend.graph_with(job, ctx.root, unit, ctx.level == Level::Full);
-    let key = key_of(job, &read, ctx.tool, ctx.kept);
+    let shared: &[String] = ctx.shared.get(unit).map_or(&[], Vec::as_slice);
+    let (lines, read) = backend.graph_shared(job, ctx.root, unit, ctx.level == Level::Full, shared);
+    let key = key_of(job, &read, ctx.tool, ctx.kept, shared);
     let mut inputs = vec![json!({"path": unit, "sha256": sha256_of(Path::new(&job.file))})];
     let mut files: Vec<&String> = read.files.iter().collect();
     files.sort();
@@ -820,6 +873,29 @@ fn analyze_indices(
     Ok(out)
 }
 
+/// The units of `analyzed` whose program ids have `@<unit>` other than `names` says, analyzed again
+/// with `ctx.shared` (which is `names`); the others as they are, in the same order.
+fn with_shared_names(
+    analyzed: Vec<Analyzed>,
+    names: &BTreeMap<String, Vec<String>>,
+    entries: &[(String, IndexJob)],
+    ctx: &Context,
+    grammars: &Option<(std::sync::Arc<cobaltite_backend::grammars::GrammarSet>, cobaltite_api::ParserSettings)>,
+    threads: Option<usize>,
+) -> Result<Vec<Analyzed>, String> {
+    let index: HashMap<&str, usize> = entries.iter().enumerate().map(|(i, (u, _))| (u.as_str(), i)).collect();
+    let again: Vec<usize> = analyzed
+        .iter()
+        .filter(|a| top_programs(&a.unit, &a.programs).1 != names.get(&a.unit).cloned().unwrap_or_default())
+        .filter_map(|a| index.get(a.unit.as_str()).copied())
+        .collect();
+    if again.is_empty() {
+        return Ok(analyzed);
+    }
+    let mut redone: HashMap<String, Analyzed> = analyze_indices(entries, &again, ctx, grammars, threads)?.into_iter().map(|a| (a.unit.clone(), a)).collect();
+    Ok(analyzed.into_iter().map(|a| redone.remove(&a.unit).unwrap_or(a)).collect())
+}
+
 /// A unit of the run: analyzed now or reused from the base.
 struct UnitState {
     unit: String,
@@ -917,6 +993,47 @@ fn schema_sql() -> String {
     s
 }
 
+/// The root of the project in `folder`, and for each of its units the ids of its programs in no
+/// other one which another unit has too ([`shared_of`]), as `analyze` finds them: each program file
+/// is parsed for the names of its programs ([`cobaltite_graph::top_program_ids`]). A file which
+/// cannot be parsed has no programs, as in `analyze`. For the ids of `run --coverage`.
+pub(crate) fn project_shared_names(folder: &Path) -> Result<(PathBuf, BTreeMap<String, Vec<String>>), String> {
+    let workspace = Workspace::open(folder).map_err(|e| e.to_string())?;
+    let root = workspace.project().root().to_path_buf();
+    let entries = job_entries(&workspace, &root);
+    let grammars = shared_grammars(&entries)?;
+    let n = entries.len();
+    let mut tops: Vec<Vec<String>> = vec![Vec::new(); n];
+    let workers = std::thread::available_parallelism().map_or(1, |n| n.get()).min(n).max(1);
+    let stopped = on_threads(
+        workers,
+        n,
+        || match &grammars {
+            Some((set, settings)) => CobaltiteBackend::with_grammars(set.clone(), settings).map_err(|e| (e.to_string(), 2)),
+            None => Ok(CobaltiteBackend::new()),
+        },
+        |backend, k| backend.top_program_ids(&entries[k].1).unwrap_or_default(),
+        |k, found| match found {
+            Ok(names) if k < n => {
+                // As [`top_programs`] reads them from the ids: a name with `/` is not told from a
+                // nested program there.
+                tops[k] = names.into_iter().filter(|n| !n.contains('/')).collect();
+                None
+            }
+            Ok(_) => None,
+            Err((e, code)) => {
+                eprintln!("{e}");
+                Some(ExitCode::from(code))
+            }
+        },
+    );
+    if stopped.is_some() {
+        return Err("the threads could not start".into());
+    }
+    let names = cobaltite_graph::shared_names(entries.iter().zip(&tops).map(|((u, _), t)| (u.as_str(), t.as_slice())));
+    Ok((root, names))
+}
+
 fn job_entries(workspace: &Workspace, root: &Path) -> Vec<(String, IndexJob)> {
     let mut jobs = workspace.jobs(&workspace.programs());
     let mut entries: Vec<(String, IndexJob)> = jobs.drain(..).map(|j| (relative(root, Path::new(&j.file)), j)).collect();
@@ -932,9 +1049,17 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
     std::fs::create_dir_all(out.join("units")).map_err(|e| e.to_string())?;
     let tool = index_cache::tool();
     let kept = root.join(".cobaltite-analyze");
-    let ctx = Context { root, kept: &kept, tool: &tool, out, units, level };
+    let none = BTreeMap::new();
+    let ctx = Context { root, kept: &kept, tool: &tool, out, units, level, shared: &none };
     let shared = shared_grammars(&entries)?;
-    let want = program.map(|p| p.trim().trim_matches(|c| c == '"' || c == '\'').to_uppercase());
+    let want = program.map(|p| {
+        // `NAME@<unit>`: the unit keeps its case.
+        let p = p.trim();
+        match p.split_once('@') {
+            Some((name, unit)) => format!("{}@{unit}", name.trim_matches(|c| c == '"' || c == '\'').to_uppercase()),
+            None => p.trim_matches(|c| c == '"' || c == '\'').to_uppercase(),
+        }
+    });
     let all: Vec<usize> = (0..entries.len()).collect();
     let indices: Vec<usize> = match &want {
         None => all,
@@ -944,15 +1069,18 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
         }
     };
     let analyzed = analyze_indices(&entries, &indices, &ctx, &shared, threads)?;
+    // Programs of one id in more than one unit: those units again, with `@<unit>` in the ids.
+    let names = shared_of(analyzed.iter().map(|a| (a.unit.as_str(), a.programs.as_slice())));
+    let analyzed = with_shared_names(analyzed, &names, &entries, &Context { shared: &names, ..ctx }, &shared, threads)?;
     let analyzed = match &want {
         None => analyzed,
         Some(w) => {
-            let units: BTreeSet<String> = analyzed.iter().filter(|a| a.programs.iter().any(|p| program_matches(p, w))).map(|a| a.unit.clone()).collect();
+            let units: BTreeSet<String> = analyzed.iter().filter(|a| a.programs.iter().any(|p| program_matches(p, &a.unit, w))).map(|a| a.unit.clone()).collect();
             if units.is_empty() {
                 return Err(format!("program {program:?} is not in the project"));
             }
             if units.len() > 1 {
-                return Err(format!("program {program:?} is in more than one unit: {}", units.iter().cloned().collect::<Vec<_>>().join(", ")));
+                return Err(format!("program {program:?} is in more than one unit: {}; name one as NAME@<unit>", units.iter().cloned().collect::<Vec<_>>().join(", ")));
             }
             let keep = units.iter().next().unwrap().clone();
             let mut kept = Vec::new();
@@ -1281,10 +1409,12 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
     let n = entries.len();
     let tool = index_cache::tool();
     let kept = root.join(".cobaltite-analyze");
-    let ctx = Context { root, kept: &kept, tool: &tool, out, units, level };
+    let none = BTreeMap::new();
+    let ctx = Context { root, kept: &kept, tool: &tool, out, units, level, shared: &none };
     let shared_grammars = shared_grammars(&entries)?;
 
-    // Units whose key is that of the base are reused: not parsed again.
+    // Units whose key is that of the base are reused: not parsed again. The key of a unit with
+    // `@<unit>` in its ids has those names (from the ids in the base).
     let mut reused: BTreeMap<usize, (String, ReadInputs, Vec<Value>)> = BTreeMap::new();
     for (i, (unit, job)) in entries.iter().enumerate() {
         let Some(old) = base_units.get(unit) else { continue };
@@ -1293,7 +1423,8 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
             continue;
         }
         let Ok(read): Result<ReadInputs, _> = serde_json::from_value(read_val.clone()) else { continue };
-        if key_of(job, &read, &tool, &kept).as_deref() == Some(base_key) {
+        let base_shared = top_programs(unit, old["programs"].as_array().map_or(&[][..], Vec::as_slice)).1;
+        if key_of(job, &read, &tool, &kept, &base_shared).as_deref() == Some(base_key) {
             reused.insert(i, (base_key.to_string(), read, summary.as_array().cloned().unwrap_or_default()));
         }
     }
@@ -1353,6 +1484,30 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
     }
     if !missing.is_empty() {
         return Err("internal error: units not analyzed".into());
+    }
+    // Programs of one id in more than one unit (docs/graph-export.md#ids). A unit whose ids do not
+    // have `@<unit>` as the project now asks is analyzed again: one analyzed above without it, and
+    // one reused from the base where a second program of its id was added or the other removed,
+    // which so becomes changed.
+    let names = shared_of(states.iter().map(|s| (s.unit.as_str(), s.programs.as_slice())));
+    let again: Vec<usize> = (0..n).filter(|&i| top_programs(&states[i].unit, &states[i].programs).1 != names.get(&states[i].unit).cloned().unwrap_or_default()).collect();
+    for a in analyze_indices(&entries, &again, &Context { shared: &names, ..ctx }, &shared_grammars, threads)? {
+        let Some(i) = again.iter().copied().find(|&i| entries[i].0 == a.unit) else { continue };
+        states[i] = UnitState {
+            unit: a.unit,
+            key: a.key,
+            inputs: a.inputs,
+            read: Some(a.read),
+            interface: a.interface,
+            interface_hash: a.interface_hash,
+            programs: a.programs,
+            errors: a.errors,
+            bad_bytes: a.bad_bytes,
+            file: a.file,
+            not_found: Vec::new(),
+            analyzed: true,
+            in_out: true,
+        };
     }
     let mut summaries = Vec::new();
     for s in &states {

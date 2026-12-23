@@ -40,13 +40,44 @@ fn file_of(p: &Position, file: &Path) -> String {
     f.replace('\\', "/")
 }
 
-/// The id of a program: its name, after those of the programs which contain it.
-fn program_id(programs: &[Program], i: usize) -> String {
+/// The programs of a project whose ids have `@<unit>`, as `analyze` gives them (docs/graph-export.md#ids):
+/// for each file of the project, the ids of its programs in no other one which another file of the
+/// project has too. Empty without a project.
+#[derive(Default, Debug)]
+pub struct SharedIds {
+    root: std::path::PathBuf,
+    by_unit: std::collections::BTreeMap<String, Vec<String>>,
+}
+
+impl SharedIds {
+    /// Those of the project in `folder`: every program file of it is parsed for the names of its
+    /// programs, as `analyze` does.
+    pub fn of_project(folder: &Path) -> Result<SharedIds, String> {
+        let (root, by_unit) = crate::analyze::project_shared_names(folder)?;
+        Ok(SharedIds { root, by_unit })
+    }
+
+    /// `@<unit>` where the program of `name` (in no other program) in `file` has it.
+    fn suffix(&self, file: &Path, name: &str) -> String {
+        if self.by_unit.is_empty() {
+            return String::new();
+        }
+        let unit = crate::analyze::relative(&self.root, file);
+        match self.by_unit.get(&unit) {
+            Some(names) if names.iter().any(|n| n == name) => format!("@{unit}"),
+            _ => String::new(),
+        }
+    }
+}
+
+/// The id of a program: its name, after those of the programs which contain it; a program in no
+/// other one whose id another file of the project has too is `NAME@<unit>` ([`SharedIds`]).
+fn program_id(programs: &[Program], files: &[std::path::PathBuf], shared: &SharedIds, i: usize) -> String {
     let p = &programs[i];
     let name = p.written_name.to_uppercase();
     match p.parent {
-        Some(outer) => format!("{}/{name}", program_id(programs, outer)),
-        None => name,
+        Some(outer) => format!("{}/{name}", program_id(programs, files, shared, outer)),
+        None => format!("{name}{}", shared.suffix(&files[i], &name)),
     }
 }
 
@@ -63,11 +94,11 @@ fn procedure_path(program: &str, p: &Program, i: usize) -> String {
 /// What a run of these programs counted: one entry for each, with its procedures, statements,
 /// branches and decisions, and how often each was reached. `files` is the source of each program,
 /// `texts` its text after COPY and REPLACE, for its hash.
-pub fn counted(programs: &[Program], files: &[std::path::PathBuf], texts: &[String], coverage: &cobaltite_interp::Coverage, session: Option<&str>) -> Value {
+pub fn counted(programs: &[Program], files: &[std::path::PathBuf], texts: &[String], shared: &SharedIds, coverage: &cobaltite_interp::Coverage, session: Option<&str>) -> Value {
     let mut out = Vec::new();
     for (i, p) in programs.iter().enumerate() {
         let file = &files[i];
-        let id = program_id(programs, i);
+        let id = program_id(programs, files, shared, i);
         let counts = coverage.counts.get(i).map(Vec::as_slice).unwrap_or_default();
         let count = |probe: &Probe| p.probes.iter().position(|q| q == probe).and_then(|k| counts.get(k).copied()).unwrap_or(0);
         let procedures: Vec<Value> = (0..p.procedures.len())
@@ -82,7 +113,8 @@ pub fn counted(programs: &[Program], files: &[std::path::PathBuf], texts: &[Stri
             .statements
             .iter()
             .map(|s| {
-                let owner = s.procedure.map_or(id.clone(), |k| procedure_path(&id, p, k));
+                // Before the first paragraph: the paragraph with the empty name, `PROG//#n`, as in the graph.
+                let owner = s.procedure.map_or_else(|| format!("{id}//"), |k| procedure_path(&id, p, k));
                 let n = numbers.entry(owner.clone()).and_modify(|n| *n += 1).or_insert(1);
                 format!("statement:{owner}#{n}")
             })
@@ -335,11 +367,11 @@ pub fn cmd_merge(args: &[String]) -> std::process::ExitCode {
 
 /// For `cobaltite compile --coverage`: for each program, its JSON record, as [`counted`] writes it,
 /// with `"@COUNT:<probe>@"` in place of each count; see `cobaltite-native::coverage`.
-pub fn templates(programs: &[Program], files: &[std::path::PathBuf], texts: &[String]) -> Vec<String> {
+pub fn templates(programs: &[Program], files: &[std::path::PathBuf], texts: &[String], shared: &SharedIds) -> Vec<String> {
     let mut out = Vec::new();
     for (i, p) in programs.iter().enumerate() {
         let file = &files[i];
-        let id = program_id(programs, i);
+        let id = program_id(programs, files, shared, i);
         let marker = |probe: &Probe| -> String {
             let k = p.probes.iter().position(|q| q == probe).unwrap_or(0);
             format!("@COUNT:{k}@")
@@ -355,7 +387,8 @@ pub fn templates(programs: &[Program], files: &[std::path::PathBuf], texts: &[St
             .statements
             .iter()
             .map(|s| {
-                let owner = s.procedure.map_or(id.clone(), |k| procedure_path(&id, p, k));
+                // Before the first paragraph: the paragraph with the empty name, `PROG//#n`, as in the graph.
+                let owner = s.procedure.map_or_else(|| format!("{id}//"), |k| procedure_path(&id, p, k));
                 let n = numbers.entry(owner.clone()).and_modify(|n| *n += 1).or_insert(1);
                 format!("statement:{owner}#{n}")
             })
@@ -506,18 +539,19 @@ pub struct ProgramDump {
 }
 
 /// The [`ProgramDump`]s of the programs, as [`templates`] and the decisions of [`counted`].
-pub fn dumpable(programs: &[Program], files: &[std::path::PathBuf], texts: &[String]) -> Vec<ProgramDump> {
-    let templates = templates(programs, files, texts);
+pub fn dumpable(programs: &[Program], files: &[std::path::PathBuf], texts: &[String], shared: &SharedIds) -> Vec<ProgramDump> {
+    let templates = templates(programs, files, texts, shared);
     let mut out = Vec::new();
     for (i, p) in programs.iter().enumerate() {
         let file = &files[i];
-        let id = program_id(programs, i);
+        let id = program_id(programs, files, shared, i);
         let mut numbers = std::collections::HashMap::new();
         let ids: Vec<String> = p
             .statements
             .iter()
             .map(|s| {
-                let owner = s.procedure.map_or(id.clone(), |k| procedure_path(&id, p, k));
+                // Before the first paragraph: the paragraph with the empty name, `PROG//#n`, as in the graph.
+                let owner = s.procedure.map_or_else(|| format!("{id}//"), |k| procedure_path(&id, p, k));
                 let n = numbers.entry(owner.clone()).and_modify(|n| *n += 1).or_insert(1);
                 format!("statement:{owner}#{n}")
             })

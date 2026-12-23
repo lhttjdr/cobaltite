@@ -106,7 +106,7 @@ JaCoCo は翻訳した Java を数えます。`cobaltite coverage jacoco` はそ
 
 JSON で、JSON 出力と CFG/DFD エクスポートが共有する ID と位置の書き方を使います（docs/graph-export.md、「Ids」と「Positions」）：
 
-- `programs`：各プログラムの `id`（`program:SHOP`、`program:OUTER/INNER`）、`file`、`hash`（`COPY` と `REPLACE` の後のテキストの SHA-256）。
+- `programs`：各プログラムの `id`（`program:SHOP`、`program:OUTER/INNER`）、`file`、`hash`（`COPY` と `REPLACE` の後のテキストの SHA-256）。`--project` を付けると、プロジェクトの別のファイルにも同じ id のプログラムがあるプログラムは、グラフと同じく `program:SHOP@src/shop.cbl` になる（[graph-export.md](graph-export.md#ids)）。そのためにプロジェクトのすべてのプログラムファイルを解析して名前を得る。
 - `procedures`：`id`（`section:SHOP/MAIN`、`paragraph:SHOP/MAIN/FIRST-PARA`、どの節にも属さない段落は `paragraph:SHOP//PARA`）、`position`、`count`。
 - `statements`：`id`（`statement:SHOP/MAIN/FIRST-PARA#1`、段落ごとに 1 から、入れ子の文はテキストの順）、`kind`、`position`、`count`。
 - `branches`：`statement`、`case`、`position`、`count`。

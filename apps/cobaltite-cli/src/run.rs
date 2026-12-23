@@ -33,6 +33,9 @@ pub struct Lowered {
     pub(crate) texts: Vec<String>,
     /// Those of each file, with the same programs in the same order.
     pub models: Vec<(PathBuf, Model)>,
+    /// The programs of the project whose ids have `@<unit>`, for the ids of coverage; empty without
+    /// a project or coverage.
+    pub(crate) shared_ids: crate::coverage::SharedIds,
 }
 
 impl Lowered {
@@ -276,7 +279,16 @@ pub fn lowered_with(o: &Options, coverage: bool, sink: &mut Sink) -> Result<Lowe
     if code != 0 {
         return Err(ExitCode::from(code));
     }
-    Ok(Lowered { programs: cobaltite_ir::join(lowered), sources, texts, models })
+    // Coverage has the ids of `analyze`, `@<unit>` included (docs/graph-export.md#ids), which only
+    // the whole project tells.
+    let shared_ids = match (&o.project, coverage) {
+        (Some(folder), true) => crate::coverage::SharedIds::of_project(folder).map_err(|e| {
+            complain(&format!("{}: {e}", folder.display()));
+            ExitCode::from(2)
+        })?,
+        _ => crate::coverage::SharedIds::default(),
+    };
+    Ok(Lowered { programs: cobaltite_ir::join(lowered), sources, texts, models, shared_ids })
 }
 
 pub fn description(path: &Path) -> Result<Description, ExitCode> {
@@ -430,7 +442,7 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
             // The counts may be dumped over TCP while the program runs (`cobaltite coverage dump`).
             let shared = std::sync::Arc::new(std::sync::Mutex::new(counts));
             let stop = std::sync::atomic::AtomicBool::new(false);
-            let meta = crate::coverage::dumpable(&all.programs, &all.sources, &all.texts);
+            let meta = crate::coverage::dumpable(&all.programs, &all.sources, &all.texts, &all.shared_ids);
             let session = a.session.clone();
             let r = std::thread::scope(|scope| {
                 let serve = scope.spawn(|| {
@@ -460,7 +472,7 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
     drop(console);
     // Also after a failure, as JaCoCo writes at the end of the run, whatever its end.
     if let Some(agent) = &agent {
-        let counted = crate::coverage::counted(&all.programs, &all.sources, &all.texts, &counts, agent.session.as_deref());
+        let counted = crate::coverage::counted(&all.programs, &all.sources, &all.texts, &all.shared_ids, &counts, agent.session.as_deref());
         if let Err(e) = crate::coverage::write(&agent.path(), counted, agent.append) {
             complain(&format!("{}: {e}", agent.path().display()));
         }

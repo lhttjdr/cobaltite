@@ -406,7 +406,7 @@ page tells whether the runner looks in other programs`。すべてのテスト�
 
 - 実行したもの：`cobaltite-interp` と `cobaltite-java` の 44 のテスト プログラムにある異なるプログラム 8,920 本を、テスト、形式、方言（パーサーが使った方言、なければ `mf`、`gc`、`ibm` のそれぞれ）ごとに 170 のプロジェクトにまとめ、オーバーフローを検査するデバッグ ビルドで 26,424 単位を解析した。
 - 修正：クラスのファクトリ、オブジェクト、`CLASS-OBJECT` は名前が空で、リテラルで名付けたメソッド（`METHOD-ID. "started".`）も同じだったため、文やデータごと `program:ACCOUNT/` か `program:ACCOUNT//` になっていた。オーバーロードしたメソッドも 1 つの頂点だった。今は `ACCOUNT/CLASS-OBJECT/STARTED` と `SHOW~2` である（[ID](graph-export.md#id)、形式 13）。`apps/cobaltite-cli/tests/analyze_sources.rs` で固定している。
-- 未対応：1 つのプロジェクトで PROGRAM-ID が同じ 2 本のプログラムは同じ id になる。文書ではソースのパスを付けることになっている（[todo](../todo.md)）。
+- その後修正（T0338）：プロジェクトの 2 つのファイルにある PROGRAM-ID が同じ 2 本のプログラムは同じ id だった。今は名前の後に単位が付く（`T@src/t.cbl`、[ID](graph-export.md#id)）。
 - `CLASS-OBJECT` を持つ Micro Focus のクラスは、`gc` と `ibm` のプロジェクトではプログラムがない。その構文にないためで、方言によるものであり欠陥ではない。
 
 リポジトリのルートから繰り返すには：

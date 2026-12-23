@@ -161,9 +161,27 @@ Statements:
 - The statement id does not change when another paragraph changes. A change inside a paragraph moves
   the ids of the statements after it in that paragraph only.
 
-Two programs with one PROGRAM-ID in one project are told apart by the path of their source:
-`program:PAYROLL@src/old/payroll.cbl`. The same `@path` is then added to every id of that program.
-The manifest lists such programs.
+Two programs of one id in different files of a project are told apart by their unit, the path of
+the file: `program:PAYROLL@src/old/payroll.cbl`. A program that no other file has keeps its id.
+
+- Which: the programs in no other program whose id another file of the project has too. All of them
+  get `@<unit>`; none keeps the plain id, so no id depends on which file was there first.
+- Where: after the name of the outermost program, in every id under it: `paragraph:PAYROLL@src/old/payroll.cbl//MAIN`,
+  `data:PAYROLL@src/old/payroll.cbl/EMP-REC`, `program:PAYROLL@src/old/payroll.cbl/INNER`. Each
+  vertex has the unit in `unit`, so taking out `@` and the unit gives the id without it.
+- With `~n`: two programs of one name in one file are `NAME` and `NAME~2` (see the table), and
+  `@<unit>` is added for other files only. With two programs `T` in `src/t.cbl` and one in
+  `src/t2.cbl` the ids are `T@src/t.cbl`, `T~2` and `T@src/t2.cbl`: `~n` counts within a file,
+  `@<unit>` tells files apart.
+- The manifest lists them by these ids in `programs`; the summary of such a program has `plain`, its
+  id without `@<unit>`.
+- A CALL of the name, and a CICS transaction which names it, go to each of them, `ambiguous`
+  ([Between programs](#between-programs)).
+- Adding a second program of an id changes the unit of the first: its ids get `@<unit>`
+  ([The upper layer](#the-upper-layer)). Removing it changes the remaining one back.
+- `analyze --program NAME` of such a name is refused, naming the units; `--program NAME@<unit>`
+  takes one ([Drill down](#drill-down-to-one-program)).
+- `run --coverage --project <dir>` writes the same ids ([coverage.md](coverage.md#the-file)).
 
 An edge id is `<from id> <LABEL> <to id>`. Where two edges of one label join the same vertices, the
 case of the edge is added after the label: `block:P//A#1 FLOWS_TO[false] block:P//B#1`.
@@ -391,7 +409,11 @@ program (see [Units](#units-keys-and-the-manifest)).
   - where a statement is in several CALLS edges, or a pair of items in several PASSES edges, the id
     has it in brackets: `PASSES[<statement id>#<order>]`;
   - a program called that no unit has is a `Program` with `found: false`; the CALLS edge is left
-    out and the statement has `unknown`: `not-found`.
+    out and the statement has `unknown`: `not-found`;
+  - a name which more than one program enters (two programs of one PROGRAM-ID in the files of the
+    project, [Ids](#ids), or an ENTRY name of more than one) gets a CALLS edge to each, with
+    `ambiguous: true`, and PASSES to the USING of each: which one the run unit loads depends on how
+    it is built and loaded, which the source does not tell.
 - **Files:**
   - each `FileDescription` is `ASSIGNED_TO` a `File` by its external name;
   - two programs that assign the same name share the `File` vertex;
@@ -416,7 +438,8 @@ program (see [Units](#units-keys-and-the-manifest)).
   - RETURN TRANSID and START are `STARTS` of the `Transaction`;
   - `RUNS` joins a transaction to its program, where the project's `[cics.transactions]` table names
     it (in the links unit; a program it names that is in no unit is a `Program` with
-    `found: false`).
+    `found: false`; a PROGRAM-ID of programs in more than one file gets a `RUNS` to each, with
+    `ambiguous: true`).
 
 ### IBM MQ
 
@@ -517,7 +540,9 @@ The key of a unit is the SHA-256 of all of these:
   files of directives named by USE or DIRECTIVES;
 - the environment variables COBDIR and COBOPT, and those that USE or DIRECTIVES name with `$`;
 - the version of cobaltite and the hash of its executable;
-- the version of the format.
+- the version of the format;
+- the names of its programs whose ids have `@<unit>` because another unit has a program of that id
+  ([Ids](#ids)); a unit without them has the key it had before.
 
 This is the key of the export index cache (`apps/cobaltite-cli/src/index_cache.rs`), with the format
 version. An upper layer first computes the key of each unit from the `read` inputs kept in the base
@@ -669,6 +694,19 @@ they replace those of the base.
 With `--whole-callers`, each unit with a link that changed is also written as changed, whole, so the
 tool can replace programs and nothing finer.
 
+The ids of a unit can change when another file is added or removed ([Ids](#ids)). Such a unit is
+parsed again and is `changed`, as an edited one is, so the lists of `changes.json` stay right:
+
+- adding `src/b2.cbl` with a second `PROGRAM-ID. B` makes `src/b2.cbl` added and `src/b.cbl` changed:
+  its vertices are deleted with the unit and written again as `program:B@src/b.cbl`, and its entry
+  in `changes.json` lists those ids; the links to `program:B` are deleted and those to both are
+  written, `ambiguous`;
+- removing `src/b2.cbl` again makes it removed and `src/b.cbl` changed, back to `program:B`, with
+  the key it had before;
+- a unit which keeps its `@<unit>` is reused as any other;
+- the keys and the program ids of an upper layer are those of a base written anew from the same
+  files.
+
 ## Control level
 
 `analyze --level control` writes the whole graph except the reaching definitions of data, the
@@ -737,7 +775,11 @@ now opens one program. `<name>` is its PROGRAM-ID, in any case; a nested program
 
 Only files which hold `PROGRAM-ID` and the name are parsed, so a drill parses one unit; a name which
 no unit has, or which more than one unit has, is an error, as is `--program` with `--base` or with
-`--level control|summary`. On `proj100` (100 programs, [Compression and speed](#compression-and-speed)):
+`--level control|summary`. The error for a name in more than one unit names the units; `--program
+NAME@<unit>` takes the program of that unit, with the ids of [Ids](#ids). The `@<unit>` of the other
+programs of the unit is decided among the files parsed, those which hold `PROGRAM-ID` and the name.
+
+On `proj100` (100 programs, [Compression and speed](#compression-and-speed)):
 
 | | `analyze -o` (full) | `--program PGM0000` |
 |---|---:|---:|
@@ -1287,7 +1329,11 @@ the JSON lines, sorted, compared with a file next to the program. The cases:
 - positions and ids:
   - a statement from a copybook copied by a copybook;
   - nested programs;
-  - two programs with one PROGRAM-ID;
+  - two programs with one PROGRAM-ID in one file (`~n`), and in two files (`@<unit>`, with nested
+    programs, data, CALLS and RUNS `ambiguous`, the manifest, `--jobs 4`, `--program` refused and
+    `NAME@<unit>`, and the ids of `run --coverage --project`);
+  - adding and removing a second program of an id in an upper layer (the first unit changed, its
+    key, its links, and equal to a base written anew);
   - a change in one paragraph which leaves the ids of the others;
   - a character with two codes of Shift_JIS (≒ X'8790' and X'81E0'): `bytes` only for the code which encoding does not give, also from a copybook and with both codes in one literal, and an upper layer after changing only a code;
 - the upper layer:

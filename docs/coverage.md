@@ -178,7 +178,9 @@ JSON, with the ids and positions of the JSON output and the CFG/DFD export (docs
 and "Positions"):
 
 - `programs`: for each program, `id` (`program:SHOP`, `program:OUTER/INNER`), `file` and `hash`, the
-  SHA-256 of its text after `COPY` and `REPLACE`;
+  SHA-256 of its text after `COPY` and `REPLACE`; with `--project`, a program whose id another file
+  of the project has too is `program:SHOP@src/shop.cbl`, as in the graph ([graph-export.md](graph-export.md#ids)),
+  for which every program file of the project is parsed for its names;
 - `procedures`: `id` (`section:SHOP/MAIN`, `paragraph:SHOP/MAIN/FIRST-PARA`, `paragraph:SHOP//PARA` in no
   section), `position` and `count`;
 - `statements`: `id` (`statement:SHOP/MAIN/FIRST-PARA#1`, from 1 in each paragraph, nested statements in

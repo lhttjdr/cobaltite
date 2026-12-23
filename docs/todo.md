@@ -4,17 +4,6 @@ The open items, by area.
 
 Related: [evidence](evidence.md) · [compatibility](compatibility.md) · [all docs](README.md)
 
-## Analyze: two programs with one PROGRAM-ID in a project
-
-[graph-export.md](graph-export.md#ids) says that such programs are told apart by the path of their
-source (`program:PAYROLL@src/old/payroll.cbl`) and that the manifest lists them. Neither is done:
-both get `program:PAYROLL`, and so do the ids of their paragraphs, statements and data.
-
-- Found by `tools/analyze-test-sources.sh` ([ai-loop.md](ai-loop.md#the-programs-of-the-tests-2026-12-23)),
-  whose projects have hundreds of programs named `T`.
-- The suffix depends on the other units of the project, so the key of a unit and `analyze --base`
-  have to take it into account.
-
 ## Find dynamic SQL by executing the program
 
 `cobaltite sql` does this, with inputs which are [described in files](input.md#finding-dynamic-sql).

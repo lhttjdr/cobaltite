@@ -369,7 +369,7 @@ AI 跑全部测试时，要给每个套各自调用的程序。
 
 - 运行范围：`cobaltite-interp` 和 `cobaltite-java` 的 44 个测试程序里的 8,920 个不同程序，按测试、格式和方言（解析器所用的方言，否则 `mf`、`gc`、`ibm` 各一次）分成 170 个项目，由检查溢出的调试版分析了 26,424 个单元。
 - 已修正：类的工厂、对象和 `CLASS-OBJECT` 名字为空，用字面量命名的方法（`METHOD-ID. "started".`）也是，所以它们连同语句和数据都是 `program:ACCOUNT/` 或 `program:ACCOUNT//`；重载的方法也合成一个顶点。现在是 `ACCOUNT/CLASS-OBJECT/STARTED` 和 `SHOW~2`（[ID](graph-export.md#id)，格式 13），由 `apps/cobaltite-cli/tests/analyze_sources.rs` 固定。
-- 未做：一个项目里 PROGRAM-ID 相同的两个程序得到相同的 id，而文档说要加上源文件的路径（[待办](../todo.md)）。
+- 后来已修（T0338）：项目里两个文件中 PROGRAM-ID 相同的两个程序原来 id 相同；现在名字后带单元，如 `T@src/t.cbl`（[ID](graph-export.md#id)）。
 - 带 `CLASS-OBJECT` 的 Micro Focus 类在 `gc` 和 `ibm` 的项目里没有程序，因为那些语法里没有它；这是方言所致，不是缺陷。
 
 在仓库根目录重做：

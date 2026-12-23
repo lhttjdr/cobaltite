@@ -142,6 +142,10 @@ pub struct Source<'a> {
     /// Parses an SQL statement as it would be in a program, for the literal text of PREPARE and
     /// EXECUTE IMMEDIATE.
     pub parse_sql: &'a dyn Fn(&str) -> Option<Rc<Tree>>,
+    /// The ids of the programs of this file which are in no other program ([`top_program_ids`]) and
+    /// which another file of the project has too: their ids get `@<unit>` after that name, and so do
+    /// all ids under them (docs/graph-export.md#ids). Empty where no other file has one of them.
+    pub shared_names: &'a [String],
 }
 
 /// The graph of the programs of one source file.
@@ -154,14 +158,14 @@ pub fn build(tree: &Rc<Tree>, model: &Model, source: &Source) -> Graph {
 pub fn build_with(tree: &Rc<Tree>, model: &Model, source: &Source, with_reaches: bool) -> Graph {
     let mut g = Graph::default();
     let places = Places::new(tree, source, &model.source_bytes);
-    let ids = program_names(model);
+    let (ids, owns) = program_names(model, source);
     let mut nested: HashMap<usize, usize> = HashMap::new();
     let mut cfgs = Vec::new();
     let data_ids = data::item_ids_all(model, &ids);
     for (i, p) in model.programs.iter().enumerate() {
         // The COPY statements of a program are not those of the programs in it.
         let inner: HashSet<*const Tree> = model.programs.iter().filter(|q| q.parent == Some(i)).map(|q| Rc::as_ptr(&q.node)).collect();
-        cfgs.push(program(&mut g, &places, p, i, &ids[i], source, &data_ids, &inner));
+        cfgs.push(program(&mut g, &places, p, i, (&ids[i], &owns[i]), source, &data_ids, &inner));
         if let Some(parent) = p.parent {
             let mut props = places.unit();
             let n = nested.entry(parent).or_insert(0);
@@ -174,25 +178,86 @@ pub fn build_with(tree: &Rc<Tree>, model: &Model, source: &Source, with_reaches:
     g
 }
 
-/// The names of the programs in their ids, `OUTER/INNER`, in upper case. A program whose name an
-/// earlier program in the same one has (methods overloaded by their parameters, as Java and Enterprise
-/// COBOL allow) is `NAME~n`, the n-th of that name there, from 2: without it their vertices were one.
-fn program_names(model: &Model) -> Vec<String> {
-    let mut ids: Vec<String> = Vec::with_capacity(model.programs.len());
-    let mut seen: HashMap<(Option<usize>, String), usize> = HashMap::new();
-    for p in &model.programs {
-        let own = own_name(p);
-        let n = seen.entry((p.parent, own.clone())).or_insert(0);
-        *n += 1;
-        let own = if *n > 1 { format!("{own}~{n}") } else { own };
+/// The names of the programs in their ids, `OUTER/INNER`, in upper case, and the own name of each
+/// (its last part, without `@<unit>`). The own names are those of [`plain_names`]. A program in no
+/// other one whose id another file of the project has too ([`Source::shared_names`]) is
+/// `NAME@<unit>`, and the programs in it are under that: `NAME@<unit>/INNER`.
+fn program_names(model: &Model, source: &Source) -> (Vec<String>, Vec<String>) {
+    let plain = plain_names(model);
+    let mut ids: Vec<String> = Vec::with_capacity(plain.len());
+    let mut owns = Vec::with_capacity(plain.len());
+    for (p, own) in model.programs.iter().zip(plain) {
         // A program comes after the one it is in.
         let id = match p.parent.and_then(|parent| ids.get(parent)) {
             Some(outer) => format!("{outer}/{own}"),
-            None => own,
+            None if source.shared_names.contains(&own) => format!("{own}@{}", source.unit),
+            None => own.clone(),
         };
         ids.push(id);
+        owns.push(own);
     }
-    ids
+    (ids, owns)
+}
+
+/// The own name of each program in its id, in upper case. A program whose name an earlier program
+/// in the same one has (methods overloaded by their parameters, as Java and Enterprise COBOL allow;
+/// two programs of one name in one file, in none) is `NAME~n`, the n-th of that name there, from 2:
+/// without it their vertices were one.
+fn plain_names(model: &Model) -> Vec<String> {
+    let mut seen: HashMap<(Option<usize>, String), usize> = HashMap::new();
+    model
+        .programs
+        .iter()
+        .map(|p| {
+            let own = own_name(p);
+            let n = seen.entry((p.parent, own.clone())).or_insert(0);
+            *n += 1;
+            if *n > 1 {
+                format!("{own}~{n}")
+            } else {
+                own
+            }
+        })
+        .collect()
+}
+
+/// The ids, without `program:`, of the programs of a file which are in no other program, as they
+/// are without `@<unit>`: `analyze` compares them between the files of a project to find the
+/// [`Source::shared_names`] of each, and `run --coverage` does the same.
+pub fn top_program_ids(model: &Model) -> Vec<String> {
+    model.programs.iter().zip(plain_names(model)).filter(|(p, _)| p.parent.is_none()).map(|(_, own)| own).collect()
+}
+
+/// The names which more than one unit has among its [`top_program_ids`], for each unit that has
+/// one of them: the [`Source::shared_names`] of that unit. A name twice in one unit is `NAME~2`
+/// there already, so only other units count.
+pub fn shared_names<'a>(units: impl IntoIterator<Item = (&'a str, &'a [String])>) -> BTreeMap<String, Vec<String>> {
+    let units: Vec<(&str, &[String])> = units.into_iter().collect();
+    let mut by_name: BTreeMap<&str, std::collections::BTreeSet<&str>> = BTreeMap::new();
+    for (unit, names) in &units {
+        for n in names.iter() {
+            by_name.entry(n.as_str()).or_default().insert(*unit);
+        }
+    }
+    let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for (unit, names) in &units {
+        let mut shared: Vec<String> = names.iter().filter(|n| by_name.get(n.as_str()).is_some_and(|u| u.len() > 1)).cloned().collect();
+        shared.sort();
+        shared.dedup();
+        if !shared.is_empty() {
+            out.insert(unit.to_string(), shared);
+        }
+    }
+    out
+}
+
+/// The id of a program without `program:` and without the `@<unit>` of its outermost program;
+/// `None` where it has none.
+fn plain_id(prog: &str, source: &Source) -> Option<String> {
+    let suffix = format!("@{}", source.unit);
+    let at = prog.find(&suffix)?;
+    let rest = &prog[at + suffix.len()..];
+    (rest.is_empty() || rest.starts_with('/')).then(|| format!("{}{rest}", &prog[..at]))
 }
 
 /// The name of a program in its id, after that of the program it is in: its PROGRAM-ID, CLASS-ID,
@@ -273,9 +338,8 @@ fn copybook_of(places: &Places, copy: &Rc<Tree>) -> (String, Map<String, Value>)
 }
 
 #[allow(clippy::too_many_arguments)]
-fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, prog: &str, source: &Source, data_ids: &[Vec<String>], inner: &HashSet<*const Tree>) -> Cfg {
+fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, (prog, own): (&str, &str), source: &Source, data_ids: &[Vec<String>], inner: &HashSet<*const Tree>) -> Cfg {
     let id = format!("program:{prog}");
-    let own = prog.rsplit('/').next().unwrap_or(prog);
     let mut program_props = places.of(&p.node);
     program_props.insert("name".into(), json!(own));
     program_props.insert("source".into(), json!(source.unit));
@@ -422,6 +486,10 @@ fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, prog: &str
         by_book.entry(book).or_insert_with(|| (props, Vec::new())).1.push(places.of(copy));
     }
     let mut summary = summary;
+    // The id without `@<unit>`, by which a CICS transaction names the program (`RUNS`).
+    if let Some(plain) = plain_id(prog, source) {
+        summary["plain"] = json!(format!("program:{plain}"));
+    }
     summary["copybooks"] = Value::Array(by_book.iter().map(|(book, (props, _))| {
         let mut v = props.clone();
         v.insert("id".into(), json!(book));
