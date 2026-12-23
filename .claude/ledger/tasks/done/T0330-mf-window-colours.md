@@ -9,7 +9,7 @@ actual_min: 33
 progress: 100
 started: 2026-12-23 14:21
 finished: 2026-12-23 14:55
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0330-mf-window-colours
 branch: t0330-mf-window-colours
 depends: [T0034]
@@ -58,3 +58,4 @@ Execute window colours as T0034 found them in the ACU 8.1.3 Reference Manual pp.
 - 2026-12-23 14:55 pm: b47e44549 verified; review fixed (targeted); ready-to-merge (contains t0034).
 - 2026-12-23 15:00 pm: base T0034 is red (diagrams test); merge the T0034 fix before batching.
 - 2026-12-23 15:05 pm: T0034 fix is 91f31065e (contains main 1f379949a); merge it before batching.
+- 2026-12-23 15:47 pm: merged in batch 230 (main 56b187d37, pushed).

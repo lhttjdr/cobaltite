@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.0
 actual_min: 43
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0332-picn-cursor-vars
 branch: t0332-picn-cursor-vars
 depends: [T0324]
@@ -66,3 +66,4 @@ Open:
 - 2026-12-23 15:01 pm: e3a15ae7a verified; vendor/oracle edits accepted for review; to rules-reviewer. T0337 dispatched from this branch + t0334.
 - 2026-12-23 15:07 pm: review passed; findings 2,3 sent back (small); finding 1 -> T0344.
 - 2026-12-23 15:13 pm: de5107782 verified; ready-to-merge (batch 230).
+- 2026-12-23 15:47 pm: merged in batch 230 (main 56b187d37, pushed).

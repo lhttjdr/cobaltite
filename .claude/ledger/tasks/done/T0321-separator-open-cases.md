@@ -7,7 +7,7 @@ size: M
 estimate_h: 2.0
 actual_min: 54
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0321-literal-separators-rest
 branch: t0321-literal-separators-rest
 depends: T0316
@@ -61,3 +61,4 @@ Open cases left by T0316: (1) GC: cobc 3.2 rejects `COMPUTE A = 1+2` and `1 +2` 
 - 2026-12-23 15:05 pm: T0034 fix is 91f31065e (contains main 1f379949a); merge it before batching.
 - 2026-12-23 15:09 pm: review passed; decision: Hitachi stays reported in every case until a page says otherwise (web search itpfdoc), continuation tests added; merge T0034 91f31065e first. Sent back.
 - 2026-12-23 15:27 pm: 8c9fb6bee verified (all parser binaries, golden full, semantics+interp green); Hitachi via ISO 2002 per 3021-3-605-60 preface; ready-to-merge (contains T0034 91f31065e). Case 4 is T0341; base.rs accepted.
+- 2026-12-23 15:47 pm: merged in batch 230 (main 56b187d37, pushed).

@@ -2,7 +2,7 @@
 id: T0034
 title: "MF PREPROCESS\"window1\": source checks; ACU window characters"
 owner: grammar-engineer
-state: ready-to-merge
+state: merged
 priority: medium
 size: S
 estimate_h: 1.5
@@ -65,3 +65,4 @@ todo.md "Syntax of Micro Focus": check when the source is read that statements a
 - 2026-12-23 15:00 grammar-engineer: PM: diagrams_of_micro_focus red (473, free-format window specs); fixing
 - 2026-12-23 15:05 grammar-engineer: merged main 1f379949a (conflicts SHA256SUMS, evidence.md en/zh/ja: both kept); diagram harness parses with new Dialect::without_layout_checks (layout limits only; REPLACING/REPLACE/ANS85 still checked); test _without_layout_checks_; EC2: check 0 warnings, -p cobaltite-parser 19/19 binaries 335 passed 0 failed, golden full 510/510 + 459/459 0 differ. Commit 91f31065e. State review.
 - 2026-12-23 15:05 pm: 91f31065e verified (all parser binaries green, golden full); ready-to-merge for batch 230 with T0330.
+- 2026-12-23 15:47 pm: merged in batch 230 (main 56b187d37, pushed).

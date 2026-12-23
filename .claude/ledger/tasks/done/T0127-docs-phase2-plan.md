@@ -7,7 +7,7 @@ size: M
 estimate_h: 1.5
 actual_min: 27
 progress: 40
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0127-docs-split
 branch: t0127-docs-split
 depends: [T0125, T0126, T0069, T0060, T0061, T0106, T0107]
@@ -77,3 +77,4 @@ Step 1 (commit 76f712da7, branch t0127-docs-split): re-runnable split tool, not 
 - From T0145 (tasks/T0145-graph-reaches-cubic.md Notes): docs/ai-loop.md still names REACHES as the first thing to fix; after T0145 merges, update it (graph unit 30k: 509 s -> 21 s; remaining cost is REACHES edge count, quadratic).
 - 2026-12-23 14:38 pm: deps all merged; step 1 dispatched: design + re-runnable split script (no moves committed), because nearly every running task edits compatibility.md/input.md/evidence.md; the split itself runs in a quiet window after a batch.
 - 2026-12-23 15:05 pm: 76f712da7 verified (tool only); tool goes into the next batch; the split run -> T0343 in a quiet window (no open branch editing docs), then EC2 tests listed in the Result.
+- 2026-12-23 15:47 pm: merged in batch 230 (main 56b187d37, pushed).

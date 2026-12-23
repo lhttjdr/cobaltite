@@ -7,7 +7,7 @@ size: L
 estimate_h: 2.5
 actual_min: 52
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0150-mq-client
 branch: t0150-mq-client
 depends: [T0140, T0149]
@@ -62,3 +62,4 @@ Commit 0b228a243 (branch t0150-mq-client, on main 10d348720). No dependency chan
 - 2026-12-23 14:57 pm: 1bd1efc56 verified; to rules-reviewer.
 - 2026-12-23 15:02 pm: review passed with bugs (array byte order, pre-run refusal vs [[calls]]/programs, MQCB test, CCSID labelling, evidence line); sent back.
 - 2026-12-23 15:18 pm: bbaa24e49 verified; review fixed (CCSID refused with search recorded); ready-to-merge.
+- 2026-12-23 15:47 pm: merged in batch 230 (main 56b187d37, pushed).

@@ -2,14 +2,14 @@
 id: T0049
 title: "GnuCOBOL: MOVE of non-digit DISPLAY numbers as cobc does"
 owner: runtime-engineer
-state: running
+state: review
 priority: medium
 size: S
 estimate_h: 1.5
-actual_min: 64
+actual_min: 80
 progress: 90
 started: 2026-12-23 13:48
-finished: 2026-12-23 15:00
+finished: 2026-12-23 15:38
 worktree: ../koopa-rs-t0049-gc-move-nondigit
 branch: t0049-gc-move-nondigit
 depends: []
@@ -18,8 +18,8 @@ claims:
   - crates/cobaltite-runtime/**
   - crates/cobaltite-java/**
 evidence: []
-commits: [d1a8d25c0, 325cca8a1]
-updated: 2026-12-23 15:00
+commits: [d1a8d25c0, 325cca8a1, 15122e15f]
+updated: 2026-12-23 15:38
 ---
 
 ## Brief
@@ -31,6 +31,7 @@ todo.md "Execute more of COBOL": cobc 3.2 copies the characters by the point, sp
 - 2026-12-23 14:30 → 14:36 rules-reviewer (review, 6 min)
 - 2026-12-23 13:48 → 14:29 runtime-engineer, 41 min
 - 2026-12-23 14:37 → 15:00 runtime-engineer (review fixes), 23 min
+- 2026-12-23 15:22 → 15:38 runtime-engineer (red fix after batch 229), 16 min
 
 ## Log
 
@@ -50,6 +51,7 @@ todo.md "Execute more of COBOL": cobc 3.2 copies the characters by the point, sp
 - 2026-12-23 14:52 runtime-engineer: EC2 cargo check --workspace --tests: 0 warnings.
 - 2026-12-23 14:56 runtime-engineer: EC2 run 1: runtime, rules, interp all binaries ok except interp gnucobol zoned_moves_refused (PIC N refused at declaration for GC: case dropped, runtime refusal kept); java gnucobol zoned_moves (Java gives 1 12 for signed 1A2 to XBXXX: Java now refuses any non-digit to items of characters); cli compile 14/14 (native incl. zoned-moves-gc). Run 2 after fix: check 0 warnings, interp gnucobol 77/77, java gnucobol 36/36. target/tmp removed; ec2 line removed (box left up).
 - 2026-12-23 15:00 runtime-engineer: committed 325cca8a1; progress 100 (all 5 findings + doubt handled).
+- 2026-12-23 15:38 runtime-engineer: batch 229 found 325cca8a1 red (java random nested javac mNText()/mG.tText(1); NIST Java GC javac SM205A ST101A ST119A; can-share-bytes refusals SQ108A SQ122A SQ136A-138A). Cause: zoned_move_guard used text_of_number without areas.tested (as tested_text checks) and refused overlap on any subscript in the same area. Fix: guard uses tested_text (untested items hold a value, cannot have non-digits), overlap by known addresses or can_overlap extents. Merged main f1aab82c1 (no conflicts) with the fix in the merge commit 15122e15f. EC2: check 0 warnings; java random 10/10; java gnucobol 36/36; interp gnucobol 77/77; cli compile 14/14; NIST Java GC full: 403 programs, 383 translated, 383 same, 0 different, 0 javac failures. target/tmp and target/release removed.
 
 ## Result
 

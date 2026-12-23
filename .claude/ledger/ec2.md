@@ -7,10 +7,16 @@ stale: check with `pgrep` before trusting them.
 
 ## In use
 
-- T0338 runtime-engineer since 2026-12-23 15:29: merge t0002: check workspace; cli graph, analyze_sources, coverage, json, unit_test, graph --lib; tools/analyze-test-sources.sh
+- T0151 runtime-engineer since 2026-12-23 15:49: review fixes: cli mq_mode, mq-test.sh, check
 
 
-- T0151 runtime-engineer since 2026-12-23 15:22: native/llvm/cli mq_mode + compile, check with and without --features mq
+
+
+
+
+
+
+
 
 
 
@@ -47,6 +53,7 @@ stale: check with `pgrep` before trusting them.
 
 
 ## Log
+- 2026-12-23 15:47 batch 230 used 20 (full merge test green, main pushed 56b187d37; merge-230 dirs removed; box left up: others in use)
 - 2026-12-23 15:02 T0047 used 15 (review fixes; box left up)
 - 2026-12-23 14:54 T0330 used 3 (box left up: the PM manages it)
 - 2026-12-23 14:46 T0047 used 30 (box left up: others in use)
@@ -478,6 +485,7 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 14:22 T0328 used 50 (oracle_sjis runs x5, check workspace; box left up)
 - 2026-12-23 14:29 T0049 used 15 (box left up for others)
 - 2026-12-23 14:58 T0049 used 8 (review fixes; box left up for others)
+- 2026-12-23 15:36 T0049 used 6 (red fix + main merge; NIST Java GC full; box left up)
 - 2026-12-23 14:30 merge-227 (batch 227: T0323 T0326) used 15 (green: conflicts oracle.rs REFUSED_IN_JAVA both kept, compatibility.md en/zh/ja combined; check 0 warnings incl. cli --features oracle --tests, 237 result lines 3011/0 incl. stages 10/0+2/0, manual_pages 3/3, cli compile 14/14 no Skipped, golden full 3/3, NIST Java 380/383/382 and compiled 392/403/403, no diagram specs touched, oracle-test JA16SJIS 1522: 43+10+3; main 5472747af pushed; merge-227 dirs deleted; box left up for PM)
 - 2026-12-23 15:00 T0332 used 26 (check workspace + cli oracle 0 warnings; cli oracle 10/10, oracle_sjis 3/3, java sql 148/148, manual_pages 3/3; target/tmp removed; box left up for the PM)
 - 2026-12-23 15:04 T0335 used 20 (box left up: the PM manages it; oracle containers kept)
