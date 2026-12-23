@@ -2744,3 +2744,18 @@ GnuCOBOL takes `NULL` as an argument of `CALL`, except with `-std=cobol85` and `
 - ANSI X3.23-1985, 4.2.2.2.3 (IV-10): the figurative constants are ZERO, SPACE, HIGH-VALUE, LOW-VALUE, QUOTE and ALL literal (and symbolic characters); there is no NULL.
 - GnuCOBOL 3.2, more runs of the same program with cobc on 2026-12-23: `-std=mvs`, `gcos`, `cobol2002`, `bs2000`, `acu`, `realia` and `mf-strict`: the null address (`NONE ABCD`, for `acu` and `realia` with `DISPLAY ... UPON SYSOUT`, as their `DISPLAY` opens the terminal). `-std=cobol85` and `xopen`: "'NULL' is not defined, but is a reserved word in another dialect". `-std=ibm-strict`: `USING NULL R` passes the null address, `BY CONTENT NULL` is "syntax error, unexpected Identifier, expecting CONTENT or REFERENCE or VALUE", as IBM's page has it; Cobaltite has no rules for `ibm-strict`.
 - `compile --dialect gc` refused `01 MY-ROWID SQL-ROWID.` ("not supported: 01 MY-ROWID SQL-ROWID."): with GnuCOBOL each item without a VALUE gets a first value, and the handles of Pro\*COBOL, which are pointer items, went to the clearing with SPACE or ZERO, which a pointer cannot take, instead of starting null as pointers do. A defect of Cobaltite, fixed in crates/cobaltite-ir/src/lower.rs (`is_sql_handle`); the guide gives these items no VALUE (G 10.2, 4-12, E-7).
+
+<a id="bms-namel-dbcs"></a>
+## CICS BMS: NAMEL of a field with DBCS characters (T0295, 2026-12-23)
+
+NAMEL, the length subfield of an input field, counts bytes here, also in a field of DBCS characters. This is inferred from LENGTH and GINIT: no page gives the unit of the length subfield in a DBCS field (the Guide speaks of "characters" without one), and every page that gives a unit for the field counts bytes.
+
+- CICS TS 5.3 Application Programming Reference (SC34-7402-00), DFHMDF `LENGTH`: "specifies the length (1-256 bytes) of the field" (p. 940); `GINIT`: "the length must be even and is the number of bytes in the string (that is, not the number of DBCS characters)" (p. 939); `SOSI`: SO and SI "both occupy a single screen position" (p. 944).
+- CICS TS 5.3 Application Programming Guide (SC34-7401-00), "Formatted screen input": "The length subfield tells how many characters were sent. A 3270 terminal sends only non-null characters" (p. 817). It does not speak of DBCS fields; the input subfield is the field of `LENGTH` bytes.
+- Enterprise Developer 11.0 (Japanese), BMS painter messages, CASXB0012E: "When PS=8, LENGTH= must be even" (`reference/micro-focus/enterprise-developer-11.0-ja/CASXB0000-CASXB0019-JUMP-OFF.html`): a field of pure DBCS characters has its length in bytes.
+
+Searched without result:
+
+- SC34-7402-00 and SC34-7401-00 for DBCS, double-byte, SOSI, PS and "length subfield": nothing on the unit of the L subfield in a DBCS field.
+- CICS/MVS 2.1.2 Application Programmer's Reference (SC33-0512-1, 1991) for DBCS, SOSI and "length field": the SOSI operand only.
+- `reference/micro-focus/**` for DFHMDF pages with DBCS, SOSI or PS=8 (31 pages with DFHMDF): only the painter's DBCS property page (GUID-74BC8833, GUID-76F77551), SOSI of the terminal type (HRMTRHCSDS08) and the CASXB messages.

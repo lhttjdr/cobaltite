@@ -2725,3 +2725,18 @@ GnuCOBOL 接受 `NULL` 作为 `CALL` 的实参（`-std=cobol85` 和 `xopen` 除�
 - ANSI X3.23-1985，4.2.2.2.3（IV-10）：表意常量是 ZERO、SPACE、HIGH-VALUE、LOW-VALUE、QUOTE 和 ALL literal（以及符号字符），没有 NULL。
 - GnuCOBOL 3.2，2026-12-23 用 cobc 对同一程序的更多实测：`-std=mvs`、`gcos`、`cobol2002`、`bs2000`、`acu`、`realia` 和 `mf-strict`：空地址（`NONE ABCD`；`acu` 和 `realia` 用 `DISPLAY ... UPON SYSOUT`，因为它们的 `DISPLAY` 会打开终端）。`-std=cobol85` 和 `xopen`："'NULL' is not defined, but is a reserved word in another dialect"。`-std=ibm-strict`：`USING NULL R` 传递空地址，`BY CONTENT NULL` 报 "syntax error, unexpected Identifier, expecting CONTENT or REFERENCE or VALUE"，与 IBM 的页面一致；Cobaltite 没有 `ibm-strict` 的规则。
 - `compile --dialect gc` 曾拒绝 `01 MY-ROWID SQL-ROWID.`（"not supported: 01 MY-ROWID SQL-ROWID."）：在 GnuCOBOL 中每个没有 VALUE 的数据项都有初始值，而 Pro\*COBOL 的句柄是指针数据项，却被送去用 SPACE 或 ZERO 清空，指针不能接受这些值，而不是像指针那样初始为空。这是 Cobaltite 的缺陷，已在 crates/cobaltite-ir/src/lower.rs 中修复（`is_sql_handle`）；手册没有给这些数据项 VALUE（G 10.2，4-12，E-7）。
+
+<a id="bms-namel-dbcs"></a>
+## CICS BMS：含 DBCS 字符的字段的 NAMEL（T0295，2026-12-23）
+
+NAMEL，即输入字段的长度子字段，在这里按字节计数，DBCS 字符的字段也一样。这是从 LENGTH 和 GINIT 推断的：没有页面给出 DBCS 字段中长度子字段的单位（Guide 说 “characters”，但没有区分），而给出字段单位的页面都按字节计数。
+
+- CICS TS 5.3 Application Programming Reference（SC34-7402-00），DFHMDF 的 `LENGTH`：“specifies the length (1-256 bytes) of the field”（第 940 页）；`GINIT`：“the length must be even and is the number of bytes in the string (that is, not the number of DBCS characters)”（第 939 页）；`SOSI`：SO 和 SI “both occupy a single screen position”（第 944 页）。
+- CICS TS 5.3 Application Programming Guide（SC34-7401-00），“Formatted screen input”：“The length subfield tells how many characters were sent. A 3270 terminal sends only non-null characters”（第 817 页）。它没有谈到 DBCS 字段；输入子字段是 `LENGTH` 字节的字段。
+- Enterprise Developer 11.0（日文），BMS 画面设计器的消息 CASXB0012E：“When PS=8, LENGTH= must be even”（`reference/micro-focus/enterprise-developer-11.0-ja/CASXB0000-CASXB0019-JUMP-OFF.html`）：纯 DBCS 字符的字段，其长度按字节计。
+
+搜索而无结果：
+
+- 在 SC34-7402-00 和 SC34-7401-00 中搜索 DBCS、double-byte、SOSI、PS 和 “length subfield”：没有关于 DBCS 字段中 L 子字段单位的内容。
+- CICS/MVS 2.1.2 Application Programmer's Reference（SC33-0512-1，1991）中搜索 DBCS、SOSI 和 “length field”：只有 SOSI 操作数。
+- 在 `reference/micro-focus/**` 中搜索含 DBCS、SOSI 或 PS=8 的 DFHMDF 页面（含 DFHMDF 的 31 页）：只有画面设计器的 DBCS 属性页（GUID-74BC8833、GUID-76F77551）、终端类型的 SOSI（HRMTRHCSDS08）和 CASXB 消息。

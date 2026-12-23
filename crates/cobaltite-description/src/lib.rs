@@ -693,15 +693,17 @@ impl Description {
     }
 
     /// What ACCEPT gets, when `accepted` lines were taken before; `None` if it reads the
-    /// standard input.
-    pub fn accepted_line(&self, accepted: &mut usize) -> Result<Option<Vec<u8>>, String> {
+    /// standard input. The line is in `encoding`, that in which the source of the program is read,
+    /// see [`given::text_bytes`].
+    pub fn accepted_line_in(&self, accepted: &mut usize, encoding: Option<&str>) -> Result<Option<Vec<u8>>, String> {
         match &self.accept {
             Some(Accept::Standard) => Ok(None),
             None => Err("there is no `accept` in the description of the input".into()),
             Some(Accept::Lines(all)) => match all.get(*accepted) {
                 Some(line) => {
+                    let bytes = given::text_bytes(&format!("the value {} for ACCEPT", *accepted + 1), line, encoding)?;
                     *accepted += 1;
-                    Ok(Some(line.clone().into_bytes()))
+                    Ok(Some(bytes))
                 }
                 None => Err(format!("the description of the input has {} values for ACCEPT, but this is another one", all.len())),
             },
@@ -716,6 +718,25 @@ impl Description {
         }
     }
 
+    /// The value of the environment variable `shown` (its name as characters), as the program gets it: `None` if
+    /// it is not set. It is in `encoding`, that in which the source of the program is read, see
+    /// [`given::text_bytes`]. A variable which the description does not have is refused.
+    pub fn variable_in(&self, shown: &str, encoding: Option<&str>) -> Result<Option<Vec<u8>>, String> {
+        use cobaltite_runtime::outside::{is_same_variable, not_described};
+        match self.environment.iter().find(|(n, _)| is_same_variable(n, shown)) {
+            Some((name, Some(value))) => given::text_bytes(&format!("environment.{name}"), value, encoding).map(Some),
+            Some((_, None)) => Ok(None),
+            None => Err(not_described(shown)),
+        }
+    }
+
+    /// The `arguments`, as the program gets them, `None` without: each in `encoding`, that in which the source of
+    /// the program is read, see [`given::text_bytes`].
+    pub fn arguments_in(&self, encoding: Option<&str>) -> Result<Option<Vec<Vec<u8>>>, String> {
+        let Some(all) = &self.arguments else { return Ok(None) };
+        all.iter().enumerate().map(|(i, a)| given::text_bytes(&format!("the argument {}", i + 1), a, encoding)).collect::<Result<_, _>>().map(Some)
+    }
+
     /// Where a file is. `None` if the environment tells that.
     pub fn file(&self, assigned: &str) -> Result<Option<PathBuf>, String> {
         let files = &self.files;
@@ -728,8 +749,9 @@ impl Description {
 
     /// The message control system for a program with a CD, with the messages which
     /// it gets. `None` if the description has none. `now`: the time of the
-    /// computer.
-    pub fn communication(&self, now: &dyn Fn() -> Now) -> Result<Option<Local>, String> {
+    /// computer. The texts of the messages are in `encoding`, that in which the source of the
+    /// programs is read, see [`given::text_bytes`].
+    pub fn communication(&self, now: &dyn Fn() -> Now, encoding: Option<&str>) -> Result<Option<Local>, String> {
         let Some(c) = &self.communication else { return Ok(None) };
         let now = match self.now {
             Some(Clock::Stopped(now)) => now,
@@ -739,8 +761,11 @@ impl Description {
         let configuration = Configuration::read(&c.configuration).map_err(|e| e.to_string())?;
         let mut local = Local::new(&configuration, moment(&now), c.started.clone())?;
         for m in &c.messages {
+            // They were read as texts, so they are UTF-8.
+            let text = |s: &Vec<u8>| String::from_utf8(s.clone()).expect("a text of the description");
+            let segments = m.segments.iter().map(|s| given::text_bytes("a message of `communication`", &text(s), encoding)).collect::<Result<Vec<_>, _>>()?;
             for _ in 0..m.times {
-                let put = local.put(m.to.clone(), &m.source, m.segments.clone(), m.ends_group);
+                let put = local.put(m.to.clone(), &m.source, segments.clone(), m.ends_group);
                 put.map_err(|e| format!("{}: the message {:?} cannot be put in: {e}", self.name, String::from_utf8_lossy(&m.segments[0])))?;
             }
         }
@@ -807,8 +832,9 @@ impl Description {
             "other-files" => self.has_other_files = choice(key, item, &[("environment", true)], "")?,
             "parm" => {
                 let parm = text(key, item)?;
-                // Its length has to fit into a halfword.
-                if parm.len() > i16::MAX as usize {
+                // Its length has to fit into a halfword, in the bytes of the encoding of the source, which is not known
+                // here (see `given::given`): a character has one byte at least in every encoding of a source.
+                if parm.chars().count() > i16::MAX as usize {
                     return Err(("parm is too long".into(), item.span()));
                 }
                 self.parm = Some(parm);

@@ -253,7 +253,7 @@ impl Machine<'_> {
                 if !matches!(&*to.kind, cobaltite_runtime::Kind::Text | cobaltite_runtime::Kind::RightText) {
                     return Err(Problem::Text(cobaltite_runtime::configuration::not_alphanumeric(&to.name)));
                 }
-                let line = self.changed.line(self.all_arguments()?);
+                let line = self.changed.line(&self.all_arguments()?);
                 return self.put_converted(to, range, &line);
             }
         }

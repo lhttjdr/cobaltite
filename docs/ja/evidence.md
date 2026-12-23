@@ -2726,3 +2726,18 @@ Shift_JIS で 2 つのコードを持つ文字、たとえば ≒ の X'8790'（
 - ANSI X3.23-1985、4.2.2.2.3（IV-10）：表意定数は ZERO、SPACE、HIGH-VALUE、LOW-VALUE、QUOTE、ALL literal（と記号文字）で、NULL はありません。
 - GnuCOBOL 3.2、2026-12-23 に同じプログラムを cobc でさらに測定：`-std=mvs`、`gcos`、`cobol2002`、`bs2000`、`acu`、`realia`、`mf-strict`：null アドレス（`NONE ABCD`。`acu` と `realia` は `DISPLAY` が端末を開くので `DISPLAY ... UPON SYSOUT` で）。`-std=cobol85` と `xopen`："'NULL' is not defined, but is a reserved word in another dialect"。`-std=ibm-strict`：`USING NULL R` は null アドレスを渡し、`BY CONTENT NULL` は "syntax error, unexpected Identifier, expecting CONTENT or REFERENCE or VALUE" で、IBM のページのとおりです。Cobaltite には `ibm-strict` の規則はありません。
 - `compile --dialect gc` は `01 MY-ROWID SQL-ROWID.` を拒否していました（"not supported: 01 MY-ROWID SQL-ROWID."）。GnuCOBOL では VALUE のない項目すべてに初期値があり、Pro\*COBOL のハンドルはポインタ項目なのに、ポインタのように null で始まらず、SPACE や ZERO でのクリアに回されていました。ポインタはこれらを受け取れません。Cobaltite の欠陥で、crates/cobaltite-ir/src/lower.rs で直しました（`is_sql_handle`）。ガイドはこれらの項目に VALUE を与えていません（G 10.2、4-12、E-7）。
+
+<a id="bms-namel-dbcs"></a>
+## CICS BMS：DBCS 文字のフィールドの NAMEL（T0295、2026-12-23）
+
+入力フィールドの長さサブフィールドである NAMEL は、ここでは DBCS 文字のフィールドでもバイトを数えます。これは LENGTH と GINIT からの推論です：DBCS のフィールドでの長さサブフィールドの単位を述べるページはなく（Guide は区別せず「characters」と言います）、フィールドの単位を述べるページはどれもバイトで数えます。
+
+- CICS TS 5.3 Application Programming Reference（SC34-7402-00）、DFHMDF の `LENGTH`：「specifies the length (1-256 bytes) of the field」（p. 940）。`GINIT`：「the length must be even and is the number of bytes in the string (that is, not the number of DBCS characters)」（p. 939）。`SOSI`：SO と SI は「both occupy a single screen position」（p. 944）。
+- CICS TS 5.3 Application Programming Guide（SC34-7401-00）、「Formatted screen input」：「The length subfield tells how many characters were sent. A 3270 terminal sends only non-null characters」（p. 817）。DBCS のフィールドには触れていません。入力サブフィールドは `LENGTH` バイトのフィールドです。
+- Enterprise Developer 11.0（日本語）、BMS ペインターのメッセージ CASXB0012E：「When PS=8, LENGTH= must be even」（`reference/micro-focus/enterprise-developer-11.0-ja/CASXB0000-CASXB0019-JUMP-OFF.html`）：純粋な DBCS 文字のフィールドの長さはバイトです。
+
+検索して見つからなかったもの：
+
+- SC34-7402-00 と SC34-7401-00 で DBCS、double-byte、SOSI、PS、「length subfield」：DBCS のフィールドでの L サブフィールドの単位についての記述はない。
+- CICS/MVS 2.1.2 Application Programmer's Reference（SC33-0512-1、1991）で DBCS、SOSI、「length field」：SOSI オペランドだけ。
+- `reference/micro-focus/**` で DBCS、SOSI、PS=8 を含む DFHMDF のページ（DFHMDF を含む 31 ページ）：ペインターの DBCS プロパティのページ（GUID-74BC8833、GUID-76F77551）、端末タイプの SOSI（HRMTRHCSDS08）、CASXB メッセージだけ。

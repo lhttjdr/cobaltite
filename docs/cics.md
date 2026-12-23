@@ -366,9 +366,18 @@ With `NOLENGTH` a command that leaves out `LENGTH` but has a data area is refuse
     ENTER, which sends a request, and shown in hexadecimal after another key (`PF3 X'81FD'`).
   - Programs whose sources are read in different encodings are refused before the task starts, as the texts of
     `cics` are read once: `not supported: EXEC CICS with programs whose sources are read in different encodings`.
+  - The request of `cics.web` is in these bytes too, as CICS gives it "in the EBCDIC code page specified by the
+    LOCALCCSID": `WEB EXTRACT` gives `HOST`, `HTTPMETHOD`, `HTTPVERSION`, `PATH` and `QUERYSTRING` (dfhp4_webextract,
+    HRRHCAPISE0I), `WEB READ` and `WEB READNEXT` the headers and the query string, with their lengths in those
+    bytes: `path = '/日本'` has 5 in Shift_JIS. A character without one code is refused, naming it. Names are
+    matched without regard to case only in single-byte characters: `QUERYPARM('ヂ')` (X'8361') does not find `ア` (X'8341').
   - `web.body` stays UTF-8: it is what a client sends.
-  - Not yet in the encoding of the source: the texts of the rest of a description (`accept`, `parm`, `parameters`,
-    `calls`); they are UTF-8.
+  - What a program which is not there sets by `LINK` (`calls` of the description, dfhp4_link) goes into the COMMAREA
+    in these bytes, as for CALL ([input.md](input.md#texts-of-the-description)).
+  - NAMEL counts bytes, also in a field of DBCS characters. This is inferred from LENGTH and GINIT: no page gives the unit of NAMEL there, and the field and its
+    initial values are counted in bytes (`LENGTH`, "1-256 bytes", SC34-7402-00 p. 940; `GINIT`, "the number of
+    bytes in the string (that is, not the number of DBCS characters)", p. 939; CASXB0012E of Enterprise Developer,
+    "When PS=8, LENGTH= must be even"). Searched: [evidence.md](evidence.md#bms-namel-dbcs).
   - Tests `cics_texts_*` (crates/cobaltite-interp/tests/cics_names_in_source_encoding.rs), compiled
     `cics-texts-shift-jis-mf` (apps/cobaltite-cli/tests/compile).
 - `--dialect ibm` runs in ASCII too: only `CHARSET"EBCDIC"` of Micro Focus makes the data EBCDIC (see below).

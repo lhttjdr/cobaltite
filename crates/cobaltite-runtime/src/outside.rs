@@ -119,11 +119,11 @@ impl Changed {
     }
 
     /// The next of the arguments `all`, if there is one.
-    pub fn next_argument<'a>(&mut self, all: &'a [String]) -> Result<Option<&'a str>, String> {
+    pub fn next_argument<'a, T: AsRef<[u8]>>(&mut self, all: &'a [T]) -> Result<Option<&'a [u8]>, String> {
         let Some(i) = self.next.checked_sub(1) else {
             return Err("not supported: the argument 0, which is the name by which the program was called".into());
         };
-        let found = all.get(i).map(String::as_str);
+        let found = all.get(i).map(AsRef::as_ref);
         if found.is_some() {
             self.next += 1;
         }
@@ -132,10 +132,10 @@ impl Changed {
 
     /// The command line: the arguments `all` with a space between them, or what a program has
     /// put there.
-    pub fn line(&self, all: &[String]) -> Vec<u8> {
+    pub fn line<T: AsRef<[u8]>>(&self, all: &[T]) -> Vec<u8> {
         match &self.line {
             Some(line) => line.clone(),
-            None => all.join(" ").into_bytes(),
+            None => all.iter().map(AsRef::as_ref).collect::<Vec<_>>().join(&b' '),
         }
     }
 

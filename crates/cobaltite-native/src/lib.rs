@@ -153,7 +153,7 @@ pub struct Ctx {
     sticky: Vec<Vec<Performed>>,
     /// The arguments of the run, without the name of the program, what programs have done to
     /// them and to the environment, and the operands of the next `cbl_outside`.
-    arguments: Vec<String>,
+    arguments: Vec<Vec<u8>>,
     changed: cobaltite_runtime::outside::Changed,
     /// [MF] What took the command line with `command_line_accept` (HRRTRHRTCF0R).
     first_input: cobaltite_runtime::configuration::FirstInput,
@@ -246,9 +246,16 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     let external_files = meta.external_files.len();
     let records = meta.programs.iter().flat_map(|p| &p.externals).map(|e| e.0 as usize + 1).max().unwrap_or(0);
     let arguments = arguments();
-    let (described, mcs) = described::read(!arguments.is_empty());
+    let (described, mcs) = described::read(!arguments.is_empty(), meta.source_encoding.as_deref());
     let debugging = if described.is_some() { false } else { debugging() };
-    let arguments = described.as_ref().and_then(|d| d.description.arguments.clone()).unwrap_or(arguments);
+    // Those of a description in the encoding of the source, as its literals; one which cannot be is refused when the
+    // first program starts (`make_parameters`).
+    let encoding = meta.source_encoding.clone();
+    let arguments = match described.as_ref().map(|d| d.description.arguments_in(encoding.as_deref())) {
+        Some(Ok(Some(all))) => all,
+        Some(_) => Vec::new(),
+        None => arguments.into_iter().map(String::into_bytes).collect(),
+    };
     let ctx = Ctx {
         meta,
         called_name: Vec::new(),
