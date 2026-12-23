@@ -452,6 +452,14 @@ Names of programs, entry points, methods and files are read in the encoding of t
   the interpreter's text byte for byte: `does not understand "出金"`, and the messages of a Callback or entryCallback
   (`"invoke" of an entryCallback for "未定"`). The test `messages_show_japanese_method_names_clcalb06` compares them
   in Shift_JIS and EUC-JP.
+- Messages which name a data-name or the file of a class show its characters too, byte for byte as the
+  interpreter's: an argument of INVOKE (`"becomes" with 依存`), the item after RETURNING of INVOKE and of a
+  Callback, the parameter BY VALUE and the item after RETURNING of the method a Callback calls, and the class
+  `口座` (`an object of 口座 does not understand "出金"`).
+  - The translator writes data-names into the Java source as their characters (`\uXXXX`).
+  - The file of a class stays the characters of its UTF-8, a byte each, as CALL of a class extension compares it;
+    messages read it strictly.
+  - The test `messages_show_japanese_data_and_class_names_hrlhlhdbcs01s007` compares them in Shift_JIS and EUC-JP.
 - On UNIX a file name beyond ASCII goes to the file system as the bytes of the program. Java gives a path
   only as characters, which the JVM makes bytes in its encoding of file names (`sun.jnu.encoding`).
   After the filename mapping, `CobolFile` checks each part of the name which goes to the file system as it

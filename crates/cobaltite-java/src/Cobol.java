@@ -4022,6 +4022,14 @@ final class Cobol {
                 this.parent = parent;
             }
 
+            /**
+             * The file, as its characters, for messages: {@link #name} is the characters of its UTF-8, a byte each, as the
+             * names of methods are, which CALL of a class extension compares (`register`).
+             */
+            String shown() {
+                return textOfUtf8(name);
+            }
+
             /** The data of the CLASS-OBJECT paragraph, as at first: null without one. */
             abstract Part newFactory();
 
@@ -4121,7 +4129,7 @@ final class Cobol {
 
             /** The class it is of, as messages tell it: the file of one of the class library. */
             String className() {
-                return library != null ? fileOf(library) : kind.name;
+                return library != null ? fileOf(library) : kind.shown();
             }
         }
 
@@ -4389,7 +4397,7 @@ final class Cobol {
                         Object m = methodOf(receiver, r, classes, called);
                         if (m == null) {
                             String what = r.isClass ? "the class object of" : "an object of";
-                            throw fail("not supported: the signal to " + q(called) + ", which " + what + " " + r.kind.name
+                            throw fail("not supported: the signal to " + q(called) + ", which " + what + " " + r.kind.shown()
                                     + " has no method of its own for, as no page tells whether it is then sent \"doesNotUnderstand\"");
                         }
                         Entered entered = (Entered) entered(r, m);
@@ -5150,7 +5158,7 @@ final class Cobol {
             if (i.kind == null) {
                 return null;
             }
-            return methodOf(object, i, hierarchy(i.kind), name) != null ? i.kind.name : null;
+            return methodOf(object, i, hierarchy(i.kind), name) != null ? i.kind.shown() : null;
         }
 
         /** INVOKE of a class of the class library, by its file. */
@@ -10655,7 +10663,7 @@ final class Cobol {
         /** Before a method or program which the class library calls gets its arguments: there must be as many as it has parameters. */
         static void count(Arg[] arguments, int parameters, String name) {
             if (arguments.length != parameters) {
-                throw fail("not supported in Java: " + name + " with " + arguments.length + " parameters from the class library, which has "
+                throw fail("not supported in Java: " + textOfUtf8(name) + " with " + arguments.length + " parameters from the class library, which has "
                         + parameters);
             }
         }
@@ -11113,7 +11121,7 @@ final class Cobol {
                 Object m = methodOf(receiver, r, classes, message);
                 if (m == null) {
                     String what = r.isClass ? "the class object of" : "an object of";
-                    throw fail("not supported: \"invoke\" of a Callback with " + q(message) + ", which " + what + " " + r.kind.name
+                    throw fail("not supported: \"invoke\" of a Callback with " + q(message) + ", which " + what + " " + r.kind.shown()
                             + " has no method of its own for: only methods written in COBOL are executed from a Callback");
                 }
                 entered = (Entered) entered(r, m);
@@ -11129,7 +11137,7 @@ final class Cobol {
                 throw fail("not supported in Java: " + given + " after RETURNING of \"invoke\" of " + which + ", which is not an object reference");
             }
             if (gives == GIVES_OBJECT && !entered.givesObject()) {
-                throw fail(entered.name() + " gives back " + entered.given() + ", which is not described as " + given);
+                throw fail(textOfUtf8(entered.name()) + " gives back " + entered.given() + ", which is not described as " + given);
             }
             Object back = entered.enter(parameters.toArray(new Arg[0]));
             return gives == GIVES_OBJECT ? back : null;
@@ -12019,7 +12027,7 @@ final class Cobol {
             if (object != 0) {
                 Instance o = all.get((int) object - 1);
                 if (o.kind == null || !hierarchy(o.kind).contains(kind)) {
-                    throw fail(to + " cannot refer to an object of " + o.className() + ", which is not " + kind.name
+                    throw fail(to + " cannot refer to an object of " + o.className() + ", which is not " + kind.shown()
                             + " and does not inherit from it");
                 }
             }
@@ -12051,11 +12059,11 @@ final class Cobol {
         /** INVOKE of a factory method of a class. */
         static Object sendToClass(Kind kind, String method, int gives, String given, Area givenArea, Arg... arguments) {
             if (kind.extended() != null) {
-                throw fail("\"" + trimmed(method) + "\" is sent to the class extension " + kind.name
+                throw fail("\"" + trimmed(method) + "\" is sent to the class extension " + kind.shown()
                         + ", which gets no messages: its methods are those of " + kind.extended().name + " (17.3)");
             }
             long target = classObject(kind);
-            return find(target, kind.name, all.get((int) target - 1), hierarchy(kind), trimmed(method), gives, given, givenArea, arguments, false, List.of());
+            return find(target, kind.shown(), all.get((int) target - 1), hierarchy(kind), trimmed(method), gives, given, givenArea, arguments, false, List.of());
         }
 
         /** INVOKE SUPER in a method of a class. */
@@ -12243,7 +12251,7 @@ final class Cobol {
                     // Of the class library, the collections, CharacterArray, ByteArray, Callback and entryCallback inherit "addAssociate" from Dependent.
                     boolean understands = o.library != null ? isDependent(o.library) : !o.isClass && rootOf(o.kind).dependent();
                     if (!understands) {
-                        throw fail((o.isClass ? "the class object of" : "an object of") + " " + (o.library != null ? fileOf(o.library) : o.kind.name) + " does not understand \"addAssociate\","
+                        throw fail((o.isClass ? "the class object of" : "an object of") + " " + (o.library != null ? fileOf(o.library) : o.kind.shown()) + " does not understand \"addAssociate\","
                                 + " which \"addDependent\" sends to the dependent (dependnt.cbl of Personal COBOL 1.1), so Base stops the run");
                     }
                     List<Long> of = dependentsOf.computeIfAbsent(target, k -> new ArrayList<>());
@@ -12318,7 +12326,7 @@ final class Cobol {
             for (Kind e : extensions) {
                 if (e.name.equalsIgnoreCase(trimmed)) {
                     if (withItems) {
-                        throw fail("not supported: CALL of the class extension " + e.name
+                        throw fail("not supported: CALL of the class extension " + e.shown()
                                 + " with USING or RETURNING, as the manual tells only that the CALL registers its methods");
                     }
                     register(e);
@@ -12350,7 +12358,7 @@ final class Cobol {
                     }
                 }
                 if (found.size() > 1) {
-                    throw fail("not supported: " + q(name) + " to " + kind.name
+                    throw fail("not supported: " + q(name) + " to " + kind.shown()
                             + ", which it has more than once with its class extensions, as the manual does not tell which is executed");
                 }
                 if (found.size() == 1) {
@@ -12397,7 +12405,7 @@ final class Cobol {
             for (Kind k : classes) {
                 for (Kind e : k.extensions()) {
                     if (!registered.contains(e) && extensionMethod(target, object, e, null, lower) != null) {
-                        throw fail(q(name) + " is a method of the class extension " + e.name
+                        throw fail(q(name) + " is a method of the class extension " + e.shown()
                                 + ", which no CALL registered before it was invoked (17.3)");
                     }
                 }
@@ -12438,7 +12446,7 @@ final class Cobol {
             if (delegate != null) {
                 // "Specify an object (aDelegate) that acts as the delegate for this object if the message is not understood"
                 // (clbase1x), as `delegated` of cobaltite-runtime.
-                String of = what + " " + object.kind.name;
+                String of = what + " " + object.kind.shown();
                 if (own != null) {
                     throw fail("not supported: " + q(name) + " to " + of
                             + ", which has a delegate and a method \"doesNotUnderstand\" of its own, as no page tells which of them gets the message");
@@ -12462,10 +12470,10 @@ final class Cobol {
                 return find(delegate, null, to, hierarchy(to.kind), name, gives, given, givenArea, arguments, false, next);
             }
             if (own == null) {
-                throw fail(what + " " + object.kind.name + " does not understand " + q(name) + ", so Base stops the run");
+                throw fail(what + " " + object.kind.shown() + " does not understand " + q(name) + ", so Base stops the run");
             }
             if (gives != GIVES_NOTHING) {
-                throw fail("not supported: " + q(name) + ", which " + what + " " + object.kind.name
+                throw fail("not supported: " + q(name) + ", which " + what + " " + object.kind.shown()
                         + " does not understand, with " + given
                         + " after RETURNING, as the manual does not tell what it gets after \"doesNotUnderstand\"");
             }
@@ -12797,7 +12805,7 @@ final class Cobol {
                     }
                     String asked = strip(nameFromData(stringOf(method, false, arguments[0]), "the name which " + arguments[0].name + " gives to \"implements\""));
                     if (kind.extensions().stream().anyMatch(registered::contains)) {
-                        throw fail(implementsRefused(kind.name));
+                        throw fail(implementsRefused(kind.shown()));
                     }
                     Part part = kind.newInstance();
                     boolean has = part != null && kind.method(part, Cobol.lowerCase(asked)) != null;
@@ -12858,7 +12866,7 @@ final class Cobol {
                     }
                     noArguments(method, arguments);
                     if (kind.parent == null) {
-                        throw fail("not supported: \"superclass\" of " + kind.name + ", which inherits from Base, which is not a class written in COBOL");
+                        throw fail("not supported: \"superclass\" of " + kind.shown() + ", which inherits from Base, which is not a class written in COBOL");
                     }
                     return giveObject(method, gives, given, classObject(kind.parent));
                 case "isTypeOf":
@@ -12979,7 +12987,7 @@ final class Cobol {
         /** The name of a class which the class library gives people, as `name_for_people` of the interpreter. */
         private static String nameForPeople(String method, Kind kind) {
             if (!kind.word.toLowerCase(java.util.Locale.ROOT).equals(kind.name)) {
-                throw fail("not supported: " + q(method) + " of an object of " + kind.word + ", whose file is \"" + kind.name
+                throw fail("not supported: " + q(method) + " of an object of " + textOfUtf8(kind.word) + ", whose file is \"" + kind.shown()
                         + "\": whether the class library takes the name of CLASS-ID or that of the file, the manual does not tell");
             }
             return kind.name;
