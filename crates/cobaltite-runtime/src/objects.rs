@@ -993,7 +993,7 @@ pub fn dealloc_refused(name: &str) -> String {
 
 /// [MF] The bytes of a text which the class library gives the program with a name in it: the name
 /// of a class ("Name" of Behavior, clbeha0i; "className" of Base, clbase06), a description with it
-/// ("description", clbase0j; "display", 17.4.1; the system exception handler) or the name of a
+/// ("description", clbase0j; "display", clbase0m, 17.4.1; the system exception handler) or the name of a
 /// message ("whatdidntIUnderstand", clbase25). The name is that of the literal in CLASS-CONTROL
 /// (11.2) or of INVOKE, which the program has in the encoding of its source, as all its names
 /// (T0261), so the text is given in that encoding, not as UTF-8. A character which the encoding

@@ -1529,6 +1529,8 @@ NilObject 的以下方法被拒绝（clnill02）：
 
 - Behavior 的 `Name`（clbeha0i）、`displayRecursion`、类对象的描述、系统异常处理程序显示的内容，以及 `whatdidntIUnderstand` 给出的消息（clbase25）也是如此。
 - 小写后的名字中有该编码没有的字符，或有多个编码的字符时拒绝，因为程序得到哪些字节无从知道：如文件 "Å"（埃符号 U+212B）的小写 `å`，在 Shift_JIS 和 EUC-JP 中都拒绝。
+- Shift_JIS 的用户自定义字符（外字）X'F040' 到 X'F9FC' 读作 U+E000 到 U+E757，在这里以及所有把源代码字符重新变成字节的地方（cobaltite-core 的 `encode_with`），都还原为它唯一的编码（CP932 的映射）。
+- `whatdidntIUnderstand` 按字符检查消息中的大写字母，所以 `飛ぶα` 照样返回（clbase25）。
 - 测试：`run_time_names_class_names_in_the_encoding_of_the_source_clbase06`，编译的 `class-names-shift-jis-mf` 和 `class-names-euc-jp-mf`，以及 Java 的 `class_names_in_the_encoding_of_the_source_clbase06`。
 
 Behavior 的 `respondsTo`（clbeha0m）：类对象是否有 CharacterArray 中那个名字的方法，包括它的类、它继承的类、Behavior 和 Base 的方法；不区分大小写，去掉末尾空格，与 `INVOKE` 相同；返回 1 或 0。页面写的是 "Return true if this class responds to the message lnkMessage"（Server Express 2.0 和 4.0 SP2 的 clbeha0m），而 Personal COBOL for Windows 1.1 的 Behavior 源代码对该类及其继承的每个类发送 `implements`，问的是其实例的方法；两者不一致，按页面实现，所以只有实例才有的方法返回 0（测试 `micro_focus_character_array`）。

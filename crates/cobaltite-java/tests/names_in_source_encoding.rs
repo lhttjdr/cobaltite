@@ -504,7 +504,7 @@ fn messages_of_statements_show_japanese_data_names_hrlhlhdbcs01s007() {
     }
 }
 
-/// [MF] "className" (clbase06) and "display" (17.4.1) of an object of the class 口座Α, whose file in CLASS-CONTROL is
+/// [MF] "className" (clbase06) and "display" (clbase0m, 17.4.1) of an object of the class 口座Α, whose file in CLASS-CONTROL is
 /// "口座α" (11.2): the two names are the same in lower case, as characters, so the class library gives the name, in
 /// Java as in the interpreter, whose `to_lowercase` lowers characters; Java lowered the bytes of their UTF-8, which
 /// made X'CE91' of Α X'EE91' (T0306). A class whose CLASS-ID is not its file is refused with the same message.
@@ -557,19 +557,21 @@ fn names_client(statements: &str) -> String {
 }
 
 /// [MF] "Name" of Behavior (clbeha0i of Server Express 4.0 SP2), "className" of Base (clbase06), "description"
-/// (clbase0j), "display" (17.4.1) and "whatdidntIUnderstand" (clbase25) give the name in the encoding of the source,
+/// (clbase0j), "display" (clbase0m, 17.4.1) and "whatdidntIUnderstand" (clbase25) give the name in the encoding of the source,
 /// in Java as in the interpreter (`run_time_names_class_names_in_the_encoding_of_the_source_clbase06`): 口座α, the
 /// file "口座Α" (11.2) in lower case, is X'8CFB8DC083BF' in Shift_JIS, not its UTF-8, which both gave before (T0311).
-/// å, the file "Å" in lower case, which neither encoding has, is refused with the interpreter's message.
+/// å, the file "Å" in lower case, which neither encoding has, is refused with the interpreter's message. The message
+/// 飛ぶα, with a lower case Greek letter, is no longer refused for upper case letters (clbase25): Java looked at the
+/// bytes of its UTF-8, of which X'CE' is Î. The gaiji X'F040' of Shift_JIS comes back as X'F040'.
 #[test]
 fn class_names_in_the_encoding_of_the_source_clbase06() {
     let asked = "    INVOKE 口座Α \"new\" RETURNING A\n    INVOKE A \"display\"\n    DISPLAY \" \"\n    INVOKE A \"displayRecursion\"\n    DISPLAY \" \"\n\
                  \x20   INVOKE A \"className\" RETURNING T\n    INVOKE T \"display\"\n    DISPLAY \" \"\n\
                  \x20   INVOKE A \"description\" RETURNING T\n    INVOKE T \"display\"\n    DISPLAY \" \"\n\
                  \x20   INVOKE 口座Α \"Name\" RETURNING T\n    INVOKE T \"display\"\n    DISPLAY \" \"\n\
-                 \x20   INVOKE 口座Α \"display\"\n    DISPLAY \" \"\n    INVOKE A \"飛ぶ\"";
+                 \x20   INVOKE 口座Α \"display\"\n    DISPLAY \" \"\n    INVOKE A \"飛ぶα\"";
     let expected = "an instance of the class 口座α \n...recursive reference to an instance of the class 口座α... \n口座α \n\
-                    an instance of the class 口座α \n口座α \nthe class 口座α \n飛ぶ not understood\n";
+                    an instance of the class 口座α \n口座α \nthe class 口座α \n飛ぶα not understood\n";
     let refusing = "    INVOKE Å \"new\" RETURNING A\n    DISPLAY \"MADE\"\n    INVOKE A \"className\" RETURNING T\n    DISPLAY \"NOT HERE\"";
     for encoding in ENCODINGS {
         let (client, account, eleven) = (names_client(asked), class_named("口座Α", "口座Α"), class_named("Å", "Å"));
@@ -585,6 +587,11 @@ fn class_names_in_the_encoding_of_the_source_clbase06() {
         assert!(text.contains(&refused) && !text.contains("NOT HERE"), "{encoding}: {text}");
         check("names-class-refused", &[&client, &account, &eleven], encoding);
     }
+    // The user-defined character X'F040' of Shift_JIS (U+E000) goes back to X'F040', as in core's `encode_with`.
+    let (client, account, eleven) = (names_client("    INVOKE 口座Α \"new\" RETURNING A\n    INVOKE A \"外\u{E000}\""), class_named("口座Α", "口座Α"), class_named("Å", "Å"));
+    let expected: String = [&[0x8A, 0x4F, 0xF0, 0x40][..], b" not understood\n"].concat().into_iter().map(char::from).collect();
+    assert_eq!(shown("names-class-gaiji", &[&client, &account, &eleven], "Shift_JIS"), expected);
+    check("names-class-gaiji", &[&client, &account, &eleven], "Shift_JIS");
 }
 
 /// `Cobol.nameOf` reads as `decode_strict_with` of cobaltite-core, which is the WHATWG encoding

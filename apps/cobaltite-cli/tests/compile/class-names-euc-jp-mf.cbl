@@ -34,7 +34,7 @@
            DISPLAY " "
            INVOKE ¸ýºÂ¦¡ "display"
            DISPLAY " "
-           INVOKE A "Èô¤Ö"
+           INVOKE A "Èô¤Ö¦Á"
            INVOKE ¢ò "new" RETURNING A
            INVOKE A "className" RETURNING T
            DISPLAY "NOT HERE"

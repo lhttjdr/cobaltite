@@ -1529,6 +1529,8 @@ Shift_JIS、EUC-JP などのエンコーディングで読むソースでは、�
 
 - Behavior の `Name`（clbeha0i）、`displayRecursion`、クラスオブジェクトの記述、システム例外ハンドラーが表示するもの、`whatdidntIUnderstand` が返すメッセージ（clbase25）も同じです。
 - 小文字にした名前に、そのエンコーディングにない文字や複数のコードを持つ文字があれば拒否します。プログラムがどのバイトを受け取るか分からないためです。ファイル "Å"（オングストローム記号 U+212B）を小文字にした `å` は Shift_JIS でも EUC-JP でも拒否します。
+- Shift_JIS の外字（ユーザー定義文字）X'F040' から X'F9FC' は U+E000 から U+E757 として読み、ここでもソースの文字をバイトに戻すすべての場所でも（cobaltite-core の `encode_with`）、その唯一のコードに戻します（CP932 の対応）。
+- `whatdidntIUnderstand` はメッセージの大文字を文字で調べるため、`飛ぶα` もそのまま返します（clbase25）。
 - テスト：`run_time_names_class_names_in_the_encoding_of_the_source_clbase06`、コンパイルした `class-names-shift-jis-mf` と `class-names-euc-jp-mf`、Java の `class_names_in_the_encoding_of_the_source_clbase06`。
 
 Behavior の `respondsTo`（clbeha0m）：CharacterArray にある名前のメソッドをクラスオブジェクトが持つかどうか。そのクラス、継承元のクラス、Behavior、Base のメソッドを含み、大文字小文字を区別せず末尾の空白を除くのは `INVOKE` と同じです。1 か 0 を返します。ページは "Return true if this class responds to the message lnkMessage" と述べていますが（Server Express 2.0 と 4.0 SP2 の clbeha0m）、Personal COBOL for Windows 1.1 の Behavior のソースはそのクラスと継承元の各クラスに `implements` を送り、そのインスタンスのメソッドを問います。両者が食い違うため、ページに従います。したがってインスタンスだけにあるメソッドは 0 を返します（テスト `micro_focus_character_array`）。
