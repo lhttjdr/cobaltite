@@ -7,8 +7,8 @@ priority: medium
 size: S
 estimate_h: 1.0
 actual_min: 0
-progress: 5
-started: 2026-12-23 09:05
+progress: 60
+started: 2026-12-23 09:12
 finished:
 worktree: ../koopa-rs-t0017-literal-separator
 branch: t0017-literal-separator
@@ -16,9 +16,14 @@ depends: []
 claims:
   - crates/cobaltite-cobol/**
   - crates/cobaltite-core/**
-evidence: []
+  - crates/cobaltite-grammars/kg/CobolPreprocessing.kg
+  - crates/cobaltite-parser/tests/dialects.rs
+  - crates/cobaltite-parser/tests/diagrams/fujitsu/lr12a.ebnf
+  - docs/{,zh/,ja/}compatibility-notes.md (Note 23)
+  - docs/todo.md
+evidence: [ISO 1989:1985 4.2.1-4.2.2 p. IV-4, ISO/IEC 1989:2002 8.3.1 p. 68 and 8.3.2 p. 83, MF HRLHLHCLANU904 HRLHLHCLANU905 HRLHLHCLANU014F002, IBM Enterprise COBOL 6.4 LRM pp. 11, 45, 49, Fujitsu COBOL文法書 p. 12]
 commits: []
-updated: 2026-12-23 09:05
+updated: 2026-12-23 09:27
 ---
 
 ## Brief
@@ -26,12 +31,16 @@ updated: 2026-12-23 09:05
 todo.md "Versions of dialects" 7: the parser needs no separator between a literal and the word after it, so `VALUE .5E` is `.5` plus alphabet-name `E`. A character-string such as `.5E` is one word and should be refused (found with tests/diagrams/fujitsu/lr12a.ebnf p. 12). Golden full required.
 
 ## Time
-- 2026-12-23 09:05 → (open) grammar-engineer
+- 2026-12-23 09:12 → (open) grammar-engineer
 
 ## Log
 
 - 2026-12-21 pm: entered from docs/todo.md
-- 2026-12-23 09:05 grammar-engineer: started; worktree at 2bffa4228
+- 2026-12-23 09:12 grammar-engineer: started; worktree at 2bffa4228
+- 09:15 claims widened (no running task holds them): crates/cobaltite-grammars/kg/CobolPreprocessing.kg, crates/cobaltite-parser/tests/{dialects.rs,diagrams/fujitsu/lr12a.ebnf}, docs/{,zh/,ja/}compatibility-notes.md, docs/todo.md. The defect is in the grammar, not cobaltite-cobol/core: decimal and signed integerLiteral had no lookahead after their digits (only unsigned integerLiteral had, for 404-NOT-FOUND)
+- 09:17 fix: private rule `delimited` (no hyphen, underscore, word, or period+digits next) after integerLiteral and decimal; evidence ISO 1985 4.2.1/4.2.2 p. IV-4, ISO 2002 8.3.1 p. 68 / 8.3.2 p. 83, MF HRLHLHCLANU904/905, IBM 6.4 LRM ch. 3 p. 11, ch. 4 p. 49, floating p. 45
+- 09:24 EC2: new test a_numeric_literal_ends_at_a_separator failed for IBM `VALUE 1.5E.`: parsed as VALUE 1 + period + entry `5 E.`; a period is a separator only before a space (ISO 4.2.1 rule 3), so period+digits added to `delimited`; rerun 1/1 passed
+- 09:27 docs: Note 23 in compatibility-notes en/zh/ja; todo.md item 7 sentence removed (todo.md is English only). Progress 60% (code+test+docs done; golden full, semantics, interp, NIST, check, overview remain). Golden+NIST full running
 
 ## Result
 

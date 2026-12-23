@@ -6,7 +6,7 @@ priority: high
 size: S
 estimate_h: 1.5
 actual_min: 0
-progress: 0
+progress: 60
 state: running
 worktree: ../koopa-rs-t0302-dli-screen-texts
 branch: t0302-dli-screen-texts
@@ -32,6 +32,9 @@ Write both in the source encoding in the interpreter and native. Refuse characte
 ## Log
 
 - 2026-12-23 pm: created from T0295 Open; worktree from t0295-description-texts 1acc19e29 (not in main).
+- 2026-12-23 09:26 runtime-engineer: DL/I: `dli::ims` takes `cics::Enc` (NotYet at parse, segment lengths and message lengths checked at re-read), `Description::with_ims_in` + `has_ims_texts_not_yet`; interp `prepare_dli` re-reads (refuses mixed source encodings), native `prepare_dli` too.
+- 2026-12-23 09:26 runtime-engineer: screens: hook `screen_encoding` in the screens trait (interp: current program, native: meta); runtime `screen::Encoding` (fn pointers, runtime does not depend on core) for `Field::in_encoding`, starts/typed bytes via core `character_starts_with`/`encode_with` given by description `source_characters`; `line_on_screen` encodes per char; described key chars refused by name in `typed()` via `given::text_bytes`; terminal-typed unencodable char rings the bell. cargo check of 4 crates: 0 warnings. Progress 60% (code + tests + docs written; tests running).
+
 
 ## Result
 
