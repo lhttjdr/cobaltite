@@ -313,14 +313,20 @@ impl CobaltiteBackend {
     }
 
     /// The ids of the programs of a file which are in no other program, without `@<unit>`
-    /// ([`cobaltite_graph::top_program_ids`]).
-    pub fn top_program_ids(&self, job: &IndexJob) -> Result<Vec<String>, ApiError> {
+    /// ([`cobaltite_graph::top_program_ids`]), with what was read for them besides the file, as
+    /// [`Self::graph_shared`] gives it, so that a cache of the names can tell whether they are still right.
+    pub fn top_program_ids(&self, job: &IndexJob) -> (Result<Vec<String>, ApiError>, ReadInputs) {
         let job = job.clone();
-        self.batch.call(move |w| {
-            let session::Parsed { retained, .. } = w.session.parse_file(&job.file, &job.settings)?;
-            let model = semantics::model(&retained, session::rules(&job.settings)?);
-            Ok(cobaltite_graph::top_program_ids(&model))
-        })
+        let answer = self.batch.call(move |w| {
+            let (names, read) = cobaltite_core::inputs::recorded(|| -> Result<Vec<String>, ApiError> {
+                let session::Parsed { retained, .. } = w.session.parse_file(&job.file, &job.settings)?;
+                let model = semantics::model(&retained, session::rules(&job.settings)?);
+                Ok(cobaltite_graph::top_program_ids(&model))
+            });
+            let shown = |paths: std::collections::BTreeSet<std::path::PathBuf>| paths.into_iter().map(|p| p.to_string_lossy().into_owned()).collect();
+            Ok((names, ReadInputs { folders: shown(read.folders), files: shown(read.files), variables: read.variables.into_iter().collect() }))
+        });
+        answer.unwrap_or_else(|e| (Err(e), ReadInputs::default()))
     }
 
     /// Number of parses currently kept (for tests).

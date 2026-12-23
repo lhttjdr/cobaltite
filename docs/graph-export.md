@@ -803,12 +803,47 @@ now opens one program. `<name>` is its PROGRAM-ID, in any case; a nested program
 Only files which hold `PROGRAM-ID` and the name are analyzed, so a drill makes the graph of one unit; a name which
 no unit has, or which more than one unit has, is an error, as is `--program` with `--base` or with
 `--level control|summary`. The error for a name in more than one unit names the units; `--program
-NAME@<unit>` takes the program of that unit, with the ids of [Names of programs](#names-of-programs). The ids of a drill are
-those of the full graph: to decide the `@<unit>` of every program of the unit, the other program
-files are parsed for the names of their programs too (not for their graph), which a drill of a large
-project pays for; the table below was measured before this.
+NAME@<unit>` takes the program of that unit, with the ids of [Names of programs](#names-of-programs).
 
-On `proj100` (100 programs, [Compression and speed](#compression-and-speed)):
+The ids of a drill are those of the full graph. To decide the `@<unit>` of every program of the unit,
+a drill needs the names of the programs of every other program file, and takes them from a cache so
+that unchanged files are not parsed again:
+
+- the cache is `.cobaltite-analyze/names.json` in the project: for each program file, the names of
+  its programs in no other program, the key of the file ([Units, keys and the
+  manifest](#units-keys-and-the-manifest), without the shared names) and what was read for it;
+- a file whose key is unchanged is not parsed; a changed or new file is parsed for the names of its
+  programs (not for its graph); a file no longer in the project leaves the cache;
+- a base run which parses every unit (`analyze -o` at any level, without `--program`) writes the
+  names of all of them, so drills after a `summary` or `control` scan parse no other file; an upper
+  layer does not write the cache;
+- `run --coverage --project` takes its names from the same cache;
+- the file is written only when something changed, through a temporary file; the keys leave
+  `.cobaltite-analyze` out of the listing of a folder, so the cache changes no key;
+- `apps/cobaltite-cli/tests/graph.rs` `drill_names_from_the_cache`: an unchanged project writes
+  nothing and uses the kept names, a changed file is parsed again, a file which takes the PROGRAM-ID
+  of another gives both `@<unit>` as in the full graph, a removed file leaves the cache.
+
+With the cache a drill parses only the files of the name and those that changed; without it, on
+1,000 programs, it takes seven times as long (23.70 s against 3.24 s). Measured on 2026-12-23:
+
+- projects made by `parse_speed write-corpus <dir> 100|1000 3000`, without a `cobaltite.toml`
+  (default settings);
+- the build machine of [Compression and speed](#compression-and-speed), `-j 32`, load average 8 to
+  20; one run of `/usr/bin/time` each (wall time, maximum resident set size);
+- "one other file changed": a comment line added to `PGM0001.pco`.
+
+| | `proj100` | 1,000 programs |
+|---|---:|---:|
+| `analyze -o` (full) | 5.90 s, 3,520 MB | |
+| `--program PGM0000`, no cache (every file parsed for its names) | 5.54 s, 3,414 MB | 23.70 s, 3,790 MB |
+| `--program PGM0000`, cache current | 2.31 s, 1,436 MB | 3.24 s, 1,549 MB |
+| `--program PGM0000`, one other file changed | 3.28 s, 1,528 MB | 4.10 s, 1,636 MB |
+| `--program PGM0000` after a full run | 2.33 s, 1,436 MB | |
+| Output of the drill, all | 0.51 MB | 0.50 MB |
+
+Before drills read the names of the other files, on `proj100` with the settings of [Compression and
+speed](#compression-and-speed):
 
 | | `analyze -o` (full) | `--program PGM0000` |
 |---|---:|---:|

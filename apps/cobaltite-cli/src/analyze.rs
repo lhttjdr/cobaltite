@@ -993,41 +993,194 @@ fn schema_sql() -> String {
     s
 }
 
+/// Where `analyze` keeps what it keeps in the project between runs: the names of the programs of
+/// each file ([`NameCache`]). The keys leave it out of the listing of a folder which has it
+/// ([`index_cache::key_of`]), so writing there changes no key.
+fn kept_of(root: &Path) -> PathBuf {
+    root.join(".cobaltite-analyze")
+}
+
+/// Changes when the form of `names.json` changes.
+const NAMES_FORM: u64 = 1;
+
+/// The names of the programs of a file found before ([`cobaltite_graph::top_program_ids`],
+/// without those with `/`), with the key of the file then and what was read for it besides the
+/// file ([`index_cache::key_of`]), and the run of the cache in which they were found.
+struct Names {
+    key: String,
+    read: ReadInputs,
+    names: Vec<String>,
+    found_in: u64,
+}
+
+/// The names of the programs of each program file, kept in `<kept>/names.json` between runs, so
+/// that a drill (`--program`) and `run --coverage --project` parse only the files whose key changed
+/// for the `@<unit>` of the ids (docs/graph-export.md, "Drill down to one program"). A file is
+/// known by its unit; a unit no longer in the project is dropped when the cache is written.
+struct NameCache {
+    path: PathBuf,
+    runs: u64,
+    units: BTreeMap<String, Names>,
+}
+
+impl NameCache {
+    /// What is kept in `kept`; nothing if it cannot be read or is of another form, so that every
+    /// file is parsed again.
+    fn load(kept: &Path) -> NameCache {
+        let path = kept.join("names.json");
+        let mut cache = NameCache { path, runs: 0, units: BTreeMap::new() };
+        let Some(value) = std::fs::read_to_string(&cache.path).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()) else {
+            return cache;
+        };
+        if value["form"].as_u64() != Some(NAMES_FORM) {
+            return cache;
+        }
+        cache.runs = value["runs"].as_u64().unwrap_or(0);
+        for (unit, v) in value["units"].as_object().into_iter().flatten() {
+            let (Some(key), Some(found_in), Ok(read), Ok(names)) = (
+                v["key"].as_str(),
+                v["found_in"].as_u64(),
+                serde_json::from_value::<ReadInputs>(v["read"].clone()),
+                serde_json::from_value::<Vec<String>>(v["names"].clone()),
+            ) else {
+                continue;
+            };
+            cache.units.insert(unit.clone(), Names { key: key.to_string(), read, names, found_in });
+        }
+        cache
+    }
+
+    /// The names kept for `unit`, if its key is still the one they were found with.
+    fn hit(&self, unit: &str, job: &IndexJob, tool: &str, kept: &Path) -> Option<&Names> {
+        let names = self.units.get(unit)?;
+        (index_cache::key_of(job, &names.read, tool, kept).as_deref() == Some(names.key.as_str())).then_some(names)
+    }
+
+    /// Keeps `now` (key, read, names by unit) for the units of the project: an entry whose key and
+    /// names are those kept keeps its run, the others get this run. Writes the file only if
+    /// something changed, through a temporary file, so that it is never half written. A cache which
+    /// cannot be written is said and left: the names are then found again in the next run.
+    fn update(self, now: BTreeMap<String, (String, ReadInputs, Vec<String>)>) {
+        let run = self.runs + 1;
+        let mut fresh = false;
+        let mut units = BTreeMap::new();
+        for (unit, (key, read, names)) in now {
+            let found_in = match self.units.get(&unit) {
+                Some(old) if old.key == key && old.names == names => old.found_in,
+                _ => {
+                    fresh = true;
+                    run
+                }
+            };
+            units.insert(unit, Names { key, read, names, found_in });
+        }
+        let dropped = self.units.keys().any(|u| !units.contains_key(u));
+        if !fresh && !dropped {
+            return;
+        }
+        let runs = if fresh { run } else { self.runs };
+        let entries: Map<String, Value> = units
+            .iter()
+            .map(|(u, n)| (u.clone(), json!({"key": n.key, "found_in": n.found_in, "names": n.names, "read": n.read})))
+            .collect();
+        let text = json!({"form": NAMES_FORM, "runs": runs, "units": entries}).to_string();
+        let write = || -> io::Result<()> {
+            if let Some(folder) = self.path.parent() {
+                std::fs::create_dir_all(folder)?;
+            }
+            let temporary = self.path.with_file_name(format!("names.json.{}.tmp", std::process::id()));
+            std::fs::write(&temporary, text)?;
+            std::fs::rename(&temporary, &self.path).inspect_err(|_| _ = std::fs::remove_file(&temporary))
+        };
+        if let Err(e) = write() {
+            eprintln!("{}: {e}; the names of the programs are found again in the next run.", self.path.display());
+        }
+    }
+}
+
+/// The names of the programs of each unit of a run which parsed every unit (`analyzed` has them
+/// all), into the [`NameCache`]: a drill after it parses no file for them. A unit with errors is
+/// left out, as [`shared_names_of`] parses it for its names in its own way.
+fn keep_names(analyzed: &[Analyzed], entries: &[(String, IndexJob)], tool: &str, kept: &Path) {
+    let index: HashMap<&str, usize> = entries.iter().enumerate().map(|(i, (u, _))| (u.as_str(), i)).collect();
+    let mut now = BTreeMap::new();
+    for a in analyzed.iter().filter(|a| a.errors.is_empty()) {
+        let Some(&i) = index.get(a.unit.as_str()) else { continue };
+        if let Some(key) = index_cache::key_of(&entries[i].1, &a.read, tool, kept) {
+            now.insert(a.unit.clone(), (key, a.read.clone(), top_programs(&a.unit, &a.programs).0));
+        }
+    }
+    let cache = NameCache::load(kept);
+    // Units with errors keep what was kept for them, if still right.
+    for (unit, job) in entries {
+        if !now.contains_key(unit) {
+            if let Some(n) = cache.hit(unit, job, tool, kept) {
+                now.insert(unit.clone(), (n.key.clone(), n.read.clone(), n.names.clone()));
+            }
+        }
+    }
+    cache.update(now);
+}
+
 /// For each unit of `entries`, the ids of its programs in no other one which another unit has too
 /// ([`shared_of`]), as `analyze` finds them: each program file is parsed for the names of its
-/// programs ([`cobaltite_graph::top_program_ids`]), not for its graph. A file which cannot be parsed
-/// has no programs, as in `analyze`.
-fn shared_names_of(entries: &[(String, IndexJob)], threads: Option<usize>) -> Result<BTreeMap<String, Vec<String>>, String> {
-    let grammars = shared_grammars(entries)?;
+/// programs ([`cobaltite_graph::top_program_ids`]), not for its graph, unless the [`NameCache`] in
+/// `kept` has them for its key. A file which cannot be parsed has no programs, as in `analyze`.
+fn shared_names_of(entries: &[(String, IndexJob)], threads: Option<usize>, tool: &str, kept: &Path) -> Result<BTreeMap<String, Vec<String>>, String> {
+    let cache = NameCache::load(kept);
     let n = entries.len();
     let mut tops: Vec<Vec<String>> = vec![Vec::new(); n];
-    let workers = threads.unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get())).min(n).max(1);
-    let stopped = on_threads(
-        workers,
-        n,
-        || match &grammars {
-            Some((set, settings)) => CobaltiteBackend::with_grammars(set.clone(), settings).map_err(|e| (e.to_string(), 2)),
-            None => Ok(CobaltiteBackend::new()),
-        },
-        |backend, k| backend.top_program_ids(&entries[k].1).unwrap_or_default(),
-        |k, found| match found {
-            Ok(names) if k < n => {
-                // As [`top_programs`] reads them from the ids: a name with `/` is not told from a
-                // nested program there.
-                tops[k] = names.into_iter().filter(|n| !n.contains('/')).collect();
-                None
+    let mut now = BTreeMap::new();
+    let mut misses = Vec::new();
+    for (k, (unit, job)) in entries.iter().enumerate() {
+        match cache.hit(unit, job, tool, kept) {
+            Some(found) => {
+                tops[k] = found.names.clone();
+                now.insert(unit.clone(), (found.key.clone(), found.read.clone(), found.names.clone()));
             }
-            Ok(_) => None,
-            Err((e, code)) => {
-                eprintln!("{e}");
-                Some(ExitCode::from(code))
-            }
-        },
-    );
-    if stopped.is_some() {
-        return Err("the threads could not start".into());
+            None => misses.push(k),
+        }
     }
-    Ok(cobaltite_graph::shared_names(entries.iter().zip(&tops).map(|((u, _), t)| (u.as_str(), t.as_slice()))))
+    if !misses.is_empty() {
+        let grammars = shared_grammars(entries)?;
+        let m = misses.len();
+        let workers = threads.unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get())).min(m).max(1);
+        let stopped = on_threads(
+            workers,
+            m,
+            || match &grammars {
+                Some((set, settings)) => CobaltiteBackend::with_grammars(set.clone(), settings).map_err(|e| (e.to_string(), 2)),
+                None => Ok(CobaltiteBackend::new()),
+            },
+            |backend, j| backend.top_program_ids(&entries[misses[j]].1),
+            |j, found| match found {
+                Ok((names, read)) if j < m => {
+                    let k = misses[j];
+                    // As [`top_programs`] reads them from the ids: a name with `/` is not told from a
+                    // nested program there.
+                    if let Ok(names) = names {
+                        tops[k] = names.into_iter().filter(|n| !n.contains('/')).collect();
+                        let (unit, job) = &entries[k];
+                        if let Some(key) = index_cache::key_of(job, &read, tool, kept) {
+                            now.insert(unit.clone(), (key, read, tops[k].clone()));
+                        }
+                    }
+                    None
+                }
+                Ok(_) => None,
+                Err((e, code)) => {
+                    eprintln!("{e}");
+                    Some(ExitCode::from(code))
+                }
+            },
+        );
+        if stopped.is_some() {
+            return Err("the threads could not start".into());
+        }
+    }
+    let names = cobaltite_graph::shared_names(entries.iter().zip(&tops).map(|((u, _), t)| (u.as_str(), t.as_slice())));
+    cache.update(now);
+    Ok(names)
 }
 
 /// The program files of the project in `folder`, each by its canonical path (symbolic links,
@@ -1037,7 +1190,7 @@ pub(crate) fn project_shared_names(folder: &Path) -> Result<(BTreeMap<PathBuf, S
     let workspace = Workspace::open(folder).map_err(|e| e.to_string())?;
     let root = workspace.project().root().to_path_buf();
     let entries = job_entries(&workspace, &root);
-    let names = shared_names_of(&entries, None)?;
+    let names = shared_names_of(&entries, None, &index_cache::tool(), &kept_of(&root))?;
     let mut files = BTreeMap::new();
     for (unit, job) in &entries {
         let path = std::fs::canonicalize(&job.file).map_err(|e| format!("{}: {e}", job.file))?;
@@ -1060,7 +1213,7 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
     }
     std::fs::create_dir_all(out.join("units")).map_err(|e| e.to_string())?;
     let tool = index_cache::tool();
-    let kept = root.join(".cobaltite-analyze");
+    let kept = kept_of(root);
     let none = BTreeMap::new();
     let ctx = Context { root, kept: &kept, tool: &tool, out, units, level, shared: &none };
     let shared = shared_grammars(&entries)?;
@@ -1083,10 +1236,12 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
     let analyzed = analyze_indices(&entries, &indices, &ctx, &shared, threads)?;
     // Programs of one id in more than one unit: those units again, with `@<unit>` in the ids. A
     // drill parsed only some units; the names of all the others decide too, so that its ids are
-    // those of the full graph.
+    // those of the full graph. Their names come from the name cache where the key of the file is
+    // unchanged; a run which parsed every unit keeps their names there for the next drill.
     let names = if want.is_some() && indices.len() < entries.len() {
-        shared_names_of(&entries, threads)?
+        shared_names_of(&entries, threads, &tool, &kept)?
     } else {
+        keep_names(&analyzed, &entries, &tool, &kept);
         shared_of(analyzed.iter().map(|a| (a.unit.as_str(), a.programs.as_slice())))
     };
     let analyzed = with_shared_names(analyzed, &names, &entries, &Context { shared: &names, ..ctx }, &shared, threads)?;
@@ -1426,7 +1581,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
     let entries = job_entries(workspace, root);
     let n = entries.len();
     let tool = index_cache::tool();
-    let kept = root.join(".cobaltite-analyze");
+    let kept = kept_of(root);
     let none = BTreeMap::new();
     let ctx = Context { root, kept: &kept, tool: &tool, out, units, level, shared: &none };
     let shared_grammars = shared_grammars(&entries)?;
