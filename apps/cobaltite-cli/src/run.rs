@@ -256,7 +256,7 @@ pub fn lowered_with(o: &Options, coverage: bool, sink: &mut Sink) -> Result<Lowe
             continue;
         }
         trees.push(tree.clone());
-        let model = cobaltite_semantics::analyze(&tree, cobaltite_semantics::Options { rules: rules.clone(), hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, source_bytes, encoding: Some(encoding).filter(|e| !e.is_empty()), ..Default::default() });
+        let model = cobaltite_semantics::analyze(&tree, cobaltite_semantics::Options { rules: rules.clone(), hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, source_bytes, encoding: Some(encoding), ..Default::default() });
         match cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8, coverage }) {
             Ok(programs) => {
                 sources.extend(programs.iter().map(|_| file.clone()));

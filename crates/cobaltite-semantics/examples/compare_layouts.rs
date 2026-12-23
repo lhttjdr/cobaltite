@@ -222,7 +222,8 @@ fn main() -> ExitCode {
         }
     }
     let names: Vec<String> = rules.split(',').map(String::from).collect();
-    let options = Options { rules: Arc::new(Rules::load(&names, Path::new("")).unwrap()), ..Default::default() };
+    // The programs are Rust text, written for cobc in UTF-8: the model is given that encoding.
+    let options = Options { rules: Arc::new(Rules::load(&names, Path::new("")).unwrap()), encoding: Some("UTF-8".into()), ..Default::default() };
     let folder = std::env::temp_dir().join(format!("cobaltite-layouts-{}", std::process::id()));
     std::fs::create_dir_all(&folder).expect("a folder for the programs");
     let conf = configuration(&folder, &std, default_words);

@@ -23,13 +23,19 @@ fn source(names: &str, picture: &str) -> String {
 }
 
 fn lowered(source: &str, dialect: Dialect) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    lowered_in(source, dialect, "UTF-8")
+}
+
+/// As [`lowered`], for a source in `encoding`, which the model is given (`Options::encoding`): the text is not read from a
+/// file, and the model takes no encoding from the thread.
+fn lowered_in(source: &str, dialect: Dialect, encoding: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
     let results = parser.parse_string(source);
     assert!(results.valid, "{:?}\n{source}", results.errors);
     let mut rules = (*Rules::of(dialect)).clone();
     rules.platform = Some(Platform::Windows);
     let rules = std::sync::Arc::new(rules);
-    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules, ..Options::of(dialect) });
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules, encoding: Some(encoding.to_string()), ..Options::of(dialect) });
     cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
@@ -226,7 +232,7 @@ fn currency_string_bytes_in_the_encoding_of_the_source() {
     let string = |s: &str| format!("CURRENCY SIGN IS\n    \"{s}\"\n    PICTURE SYMBOL \"@\"");
     let errors = |s: &str| {
         cobaltite_core::util::set_thread_source_encoding(Some("Shift_JIS")).unwrap();
-        let found = lowered(&source(&string(s), "9"), Dialect::MicroFocus).err().unwrap_or_default();
+        let found = lowered_in(&source(&string(s), "9"), Dialect::MicroFocus, "Shift_JIS").err().unwrap_or_default();
         cobaltite_core::util::set_thread_source_encoding(None).unwrap();
         found
     };
@@ -246,7 +252,7 @@ fn currency_string_bytes_in_the_encoding_of_the_source() {
 fn currency_string_beyond_ascii_is_refused_in_a_picture_hrlhlhpdf205() {
     let names = "CURRENCY SIGN IS\n    \"\u{2252}\"\n    PICTURE SYMBOL \"@\"";
     cobaltite_core::util::set_thread_source_encoding(Some("Shift_JIS")).unwrap();
-    let e = lowered(&source(names, "@9"), Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    let e = lowered_in(&source(names, "@9"), Dialect::MicroFocus, "Shift_JIS").map(|_| ()).unwrap_err();
     cobaltite_core::util::set_thread_source_encoding(None).unwrap();
     assert!(e.iter().any(|e| e.contains("whose currency string \"\u{2252}\" has characters not in ASCII, in which numbers are edited here")), "{e:?}");
 }

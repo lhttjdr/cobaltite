@@ -576,7 +576,9 @@ fn ambiguous(e: &'static encoding_rs::Encoding) -> std::sync::Arc<HashSet<char>>
 /// which stand for it have as many, such as the NEC and IBM duplicates of Shift_JIS (two bytes each).
 /// `None` for U+FFFD, which stands for bytes which were no character; for a character which the
 /// encoding does not have; and for one whose sequences differ in length, as in EUC-JP one of JIS X
-/// 0208 (two bytes) and of JIS X 0212 (three).
+/// 0208 (two bytes) and of JIS X 0212 (three). `None` also for an encoding which is not known
+/// ([`check_encoding`]): no encoding and an empty one are UTF-8, a label which is no encoding is not
+/// counted as UTF-8.
 pub fn encoded_length(c: char, encoding: Option<&str>) -> Option<usize> {
     if c == '\u{FFFD}' {
         return None;
@@ -587,7 +589,9 @@ pub fn encoded_length(c: char, encoding: Option<&str>) -> Option<usize> {
     }
     let e = match encoding.and_then(for_label) {
         Some(e) if e != encoding_rs::UTF_8 => e,
-        _ => return Some(c.len_utf8()),
+        Some(_) => return Some(c.len_utf8()),
+        None if name.is_empty() => return Some(c.len_utf8()),
+        None => return None,
     };
     if e.output_encoding() != e {
         return c.is_ascii().then_some(1);
@@ -854,6 +858,22 @@ mod tests {
         for (c, (least, most)) in lengths_of_duplicates(encoding_rs::EUC_JP).iter() {
             assert_eq!(encoded_length(*c, Some("EUC-JP")), (least == most).then_some(*least), "{c}");
         }
+    }
+
+    /// A label which is no encoding has no lengths: they are not counted in UTF-8 (T0305), not even those of
+    /// ASCII. No encoding and an empty one are UTF-8, as for `check_encoding`.
+    #[test]
+    fn encoded_length_of_an_unknown_encoding_is_not_known() {
+        for label in ["no-such-code-set", "Shift-JIZ", "UTF-9"] {
+            assert!(check_encoding(label).is_err(), "{label}");
+            for c in ['a', '\u{30C6}', '\u{00E9}'] {
+                assert_eq!(encoded_length(c, Some(label)), None, "{label} {c}");
+            }
+        }
+        for label in [None, Some(""), Some("  "), Some("UTF-8"), Some("utf8")] {
+            assert_eq!(encoded_length('\u{30C6}', label), Some(3), "{label:?}");
+        }
+        assert_eq!(encoded_length('a', Some("cp932")), Some(1));
     }
 
     #[test]

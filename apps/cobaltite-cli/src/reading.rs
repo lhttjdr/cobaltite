@@ -6,6 +6,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use cobaltite_api::{ParserSettings, SqlPrecompiler};
+use cobaltite_backend::convert;
 use cobaltite_backend::grammars::{GrammarCache, GrammarSet};
 use cobaltite_backend::session::{self, Session};
 use cobaltite_copybooks::Precompiler;
@@ -137,7 +138,8 @@ impl Reading {
                     directives: o.directives.clone(),
                     byte_order_mark: cobaltite_core::util::has_byte_order_mark(file),
                     source_bytes: Arc::new(results.source_bytes.clone()),
-                    encoding: program_encoding(file, &cobaltite_core::util::source_encoding().unwrap_or_default()),
+                    // That of the command line (--encoding, COBALTITE_ENCODING), as the parser read the file in it.
+                    encoding: Some(convert::program_encoding(file, &ParserSettings { encoding: cobaltite_core::util::source_encoding().unwrap_or_default(), ..Default::default() }).map_err(|e| io(e.message))?),
                 };
                 let lint = crate::lint::settings(&[], &[], &[], &o.lint_rules).map_err(|e| Failed(e, 2))?;
                 Ok(Read { results, syntax: o.syntax, strict: o.strict, semantics, lint })
@@ -171,7 +173,7 @@ impl Reading {
                     directives: session::directives(&settings).map_err(wrong)?,
                     byte_order_mark: cobaltite_core::util::has_byte_order_mark(file),
                     source_bytes: Arc::new(results.source_bytes.clone()),
-                    encoding: program_encoding(file, &settings.encoding),
+                    encoding: Some(convert::program_encoding(Path::new(&*full), &settings).map_err(wrong)?),
                 };
                 let lint = crate::lint::settings(&project.lint_sources_for(Path::new(&*full)), &project.lint_for(Path::new(&*full)), &project.lint_options_for(Path::new(&*full)), &o.lint_rules).map_err(|e| Failed(e, 2))?;
                 Ok(Read { results, syntax: checking.syntax, strict: settings.strict, semantics, lint })
@@ -251,11 +253,4 @@ mod tests {
             let _ = std::fs::remove_dir_all(&dir);
         }
     }
-}
-
-/// The encoding of a program file read in the encoding of the sources `encoding`, for the model
-/// (`cobaltite_semantics::Options::encoding`): UTF-8 where it begins with the byte order mark of UTF-8
-/// (GUID-8D8BB85B); `None` for the default, UTF-8.
-pub fn program_encoding(file: &Path, encoding: &str) -> Option<String> {
-    Some(cobaltite_core::util::program_encoding(file, encoding)).map(|e| e.trim().to_string()).filter(|e| !e.is_empty())
 }

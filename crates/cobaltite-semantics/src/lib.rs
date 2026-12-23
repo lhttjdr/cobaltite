@@ -93,8 +93,11 @@ pub struct Options {
     /// The encoding of the program file, for its text where it was not read from a file (as from an editor):
     /// [`Options::source_bytes`] has the encoding in which each file which was read was read, and that is taken for
     /// its text, so that nothing depends on the thread which analyses (GUID-8D8BB85B: a byte order mark of UTF-8
-    /// makes its file UTF-8, as [`cobaltite_core::util::program_encoding`] gives it). `None` is UTF-8.
-    /// [`Options::of`] takes that of the sources of the thread which makes the options.
+    /// makes its file UTF-8, as [`cobaltite_core::util::program_encoding`] gives it). Its label, UTF-8 by its name too;
+    /// an empty one is UTF-8, as for [`cobaltite_core::util::check_encoding`]. `None` where it is not given, as
+    /// [`Options::of`] has it: the bytes of such text are then not known, and what needs them is refused (a currency
+    /// string with characters other than ASCII, a hexadecimal currency sign), not taken as UTF-8. Those which analyse
+    /// what they read give it: `cobaltite` check, lint, run and java, and the backend (`Retained::encoding`).
     pub encoding: Option<String>,
 }
 
@@ -105,8 +108,10 @@ impl Default for Options {
 }
 
 impl Options {
+    /// The options of a dialect, with nothing taken from the thread which makes them: no encoding is given
+    /// ([`Options::encoding`] is `None`), so that a caller which analyses text it read gives it.
     pub fn of(dialect: Dialect) -> Options {
-        Options { rules: Rules::of(dialect), hirdb: false, pro_cobol: false, open_esql: false, oracle: Default::default(), initialized: false, transactions: Arc::default(), directives: Arc::default(), byte_order_mark: None, source_bytes: Arc::default(), encoding: cobaltite_core::util::source_encoding() }
+        Options { rules: Rules::of(dialect), hirdb: false, pro_cobol: false, open_esql: false, oracle: Default::default(), initialized: false, transactions: Arc::default(), directives: Arc::default(), byte_order_mark: None, source_bytes: Arc::default(), encoding: None }
     }
 }
 
