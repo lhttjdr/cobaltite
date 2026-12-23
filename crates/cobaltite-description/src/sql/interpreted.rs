@@ -38,7 +38,6 @@ impl<'d> Inner<'d> {
         let _ = self.db.close(SELECTED);
         match rows?.into_iter().next().and_then(|r| r.into_iter().next()) {
             Some(Cell::Value(Value::Text(t))) => Ok(t),
-            Some(Cell::Value(Value::Chars(c))) => of_utf8(c.clone()),
             _ => Err(Failed::Refused("not supported yet in PL/SQL: the time zone of the session is no text".into())),
         }
     }
@@ -104,8 +103,6 @@ fn bind_of(c: &Cell) -> Answered<Bind> {
     match c {
         Cell::Null => Ok(Bind { value: None, kind: BindKind::Text }),
         Cell::Value(Value::Text(t)) => Ok(Bind { value: Some(t.clone()), kind: BindKind::Text }),
-        // CHAR data of the inner connection, which is in UTF-8.
-        Cell::Value(Value::Chars(c)) => Ok(Bind { value: Some(of_utf8(c.clone())?), kind: BindKind::Text }),
         Cell::Value(Value::Number(n)) => Ok(Bind { value: Some(decimal_text(n.value, n.scale)), kind: BindKind::Number }),
         Cell::Boolean(b) => Ok(Bind { value: Some(if *b { "TRUE".into() } else { "FALSE".into() }), kind: BindKind::Boolean }),
         _ => Err(Failed::Refused("not supported yet in PL/SQL: a value of a column which is no text and no number".into())),
@@ -808,17 +805,6 @@ impl Program {
         }
     }
 
-    /// The cells of a row of the database in UTF-8, for the program: CHAR data in the bytes of
-    /// its character set (see [`Program::outward`]).
-    fn cells_out(self, row: Vec<Cell>) -> database::Answered<Vec<Cell>> {
-        row.into_iter()
-            .map(|c| match c {
-                Cell::Value(Value::Chars(chars)) => Ok(Cell::Value(Value::Chars(self.outward(chars)?))),
-                other => Ok(other),
-            })
-            .collect()
-    }
-
     fn binds_in(self, binds: &[database::Bind]) -> database::Answered<Vec<database::Bind>> {
         binds.iter().map(|b| Ok(database::Bind { value: b.value.as_ref().map(|c| self.inward(c)).transpose()?, kind: b.kind })).collect()
     }
@@ -976,14 +962,12 @@ impl Database for Interpreted {
 
     fn scroll(&mut self, cursor: &str, to: Scroll, into: &[Option<LobInto>]) -> database::Answered<Option<(Vec<crate::Cell>, u64)>> {
         let p = self.client;
-        let got = self.inner()?.scroll(cursor, to, into).map_err(|f| p.out_failed(f))?;
-        got.map(|(row, at)| Ok((p.cells_out(row)?, at))).transpose()
+        self.inner()?.scroll(cursor, to, into).map_err(|f| p.out_failed(f))
     }
 
     fn fetch(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> database::Answered<Vec<Vec<crate::Cell>>> {
         let p = self.client;
-        let rows = self.inner()?.fetch(cursor, n, into).map_err(|f| p.out_failed(f))?;
-        rows.into_iter().map(|row| p.cells_out(row)).collect()
+        self.inner()?.fetch(cursor, n, into).map_err(|f| p.out_failed(f))
     }
 
     fn close(&mut self, cursor: &str) -> database::Answered<()> {

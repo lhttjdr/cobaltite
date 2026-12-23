@@ -2681,6 +2681,27 @@ ODPI-C can pass the bytes of host variables as they are: a connection takes the 
 - JDBC Developer's Guide 19, 4.4.3 "Class oracle.sql.CHAR" (GUID-CFA6BCB6): "All Oracle JDBC drivers handle all character data in the Java UCS2 character set. Using the oracle.sql.CHAR does not prevent conversions between the database character set and UCS2 character set"; GUID-98B72A83: "oracle.sql.CHAR is not an exact representation of the data in Oracle format. oracle.sql.CHAR is constructed from java.lang.String". Chapter 19 "Globalization Support": NLS_LANG "has no effect". So JDBC gives no bytes of the database for CHAR data; only SQL which casts to RAW (UTL_RAW) would, and that changes the statement.
 - A JA16SJIS database for the tests: gvenzl/oracle-free (the image of `tools/oracle-db.sh`) has a database made in advance and no setting of its character set (its README has none). oracle/docker-images, `OracleDatabase/SingleInstance/dockerfiles/23.26.0/Containerfile.free`, builds Oracle Free from the RPM of download.oracle.com, and its `createDB.sh` puts `ORACLE_CHARACTERSET` (default AL32UTF8) into `CHARSET` of `oracle-free-26ai.conf` before `oracle-free-26ai configure` makes the database. So `-e ORACLE_CHARACTERSET=JA16SJIS` on the first start of that image gives one; not tried yet.
 
+<a id="plane16-ja16sjis"></a>
+
+## Pro\*COBOL: characters which JA16SJIS does not have (T0289, 2026-12-23)
+
+Oracle converts a character which JA16SJIS does not have, also one of the private use planes 15 and 16, to the replacement character X'8148'. Cobaltite's table does the same, so no refusal is kept for these planes.
+
+- Searched first: the Database Globalization Support Guide 19 and 23 give no mapping of JA16SJIS (Table A-4 only names the set), and no conversion of supplementary characters to it.
+- Measured on Oracle AI Database 26ai Free 23.26.4 (gvenzl/oracle-free:23-slim, AL32UTF8, NCHAR AL16UTF16), 2026-12-23:
+
+| Character | `UTL_I18N.STRING_TO_RAW(UNISTR(..), 'JA16SJIS')` | `CONVERT(TO_CHAR(..), 'JA16SJIS', 'AL32UTF8')` |
+| --- | --- | --- |
+| U+100041 (plane 16) | 8148 | 81,48 |
+| U+F0000 (plane 15) | 8148 | |
+| U+1F600 (emoji) | 8148 | |
+| U+0E01 (Thai, BMP) | 8148 | |
+| U+3042 (control) | 82A0 | |
+| U+E000 (BMP private use) | F040 | |
+
+- `TO_CHAR` of the plane-16 character gives X'8148' too, so the conversion from AL16UTF16 through the database set gives the same.
+- Test: `characters_which_ja16sjis_does_not_have_are_x8148_guid_372a5104` (sql/oracle.rs) repeats this through the connection in JA16SJIS and checks Cobaltite's table against it.
+
 <a id="two-code-characters"></a>
 
 ## Micro Focus and IBM: one character with two codes in names, REPLACING and literals (T0281, 2026-12-23)

@@ -472,10 +472,12 @@ pub fn open(description: &crate::Description) -> Result<Box<dyn Database>, Strin
 /// The character set of NLS_LANG, in which Oracle Database is connected to, as OCI is for
 /// Pro*COBOL (Pro*COBOL Programmer's Guide 12.2, 4-33; Globalization Support Guide 19,
 /// GUID-372A5104); `None` where the description does not tell it, or tells one which is not
-/// supported, which the text of host variables then refuses where it is not ASCII: the
-/// connection is then in UTF-8. Also `None` with `plsql = "interpreter"`: the interpreter of
-/// PL/SQL has characters, not bytes, so its database is connected to in UTF-8, and what would
-/// not stay the same bytes is refused (`Executing::as_they_are`).
+/// supported: the connection is then in UTF-8, and CHAR data and the messages of errors come as
+/// characters (`Value::Text`), which the program takes as its own texts, and refuses where they
+/// are not ASCII and the set is not told (`Executing::host_bytes`, `message_start_in`). Also
+/// `None` with `plsql = "interpreter"`: the interpreter of PL/SQL has characters, not bytes, so
+/// its database is connected to in UTF-8, and what would not stay the same bytes is refused
+/// (`Executing::as_they_are`, `Executing::fetched_text`).
 fn client(description: &crate::Description, plsql: crate::Plsql) -> Option<(String, super::nls::Charset)> {
     if plsql == crate::Plsql::Interpreter {
         return None;
@@ -507,6 +509,17 @@ impl Texts {
                     u32::from(ch)
                 )
             }),
+        }
+    }
+
+    /// The characters of a text which a database gave that is not connected to in the bytes of
+    /// NLS_LANG (see `Back` of to_database.rs): those of UTF-8, or of the texts of the interpreter
+    /// of PL/SQL, which it encodes strictly in the set of NLS_LANG. Bytes which are no character
+    /// of it are refused.
+    pub fn received(self, chars: &Chars) -> Result<String, String> {
+        match self.0 {
+            None => String::from_utf8(chars.0.clone()).map_err(|e| format!("the Oracle client gave a text which is not UTF-8: {e}")),
+            Some(c) => c.decode(&chars.0).map_err(|why| format!("not supported: a text which the database gave, which is not of the character set of NLS_LANG: {why}")),
         }
     }
 

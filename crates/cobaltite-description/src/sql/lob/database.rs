@@ -44,7 +44,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 code: -code,
                 state: Some(state_of_ora(code).into()),
                 message: Some(texts.message(&message)),
-                message_chars: Some(message),
+                // As bytes only from a connection in the set of NLS_LANG (see `Back` of to_database.rs).
+                message_chars: self.exact().then_some(message),
                 ..Ending::default()
             })),
             Err(Failed::Refused(why)) => wrong(format!("not supported with a database yet: {why}: {}", short(&s.text))),
@@ -202,11 +203,18 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 (b[..n].to_vec(), n as u64)
             }
             // A CLOB as the bytes of the client, as they are, each code a character (12.2, 4-33).
-            LobData::Chars(c) => {
+            LobData::Chars(c) if self.exact() => {
                 let (n, codes) = crate::sql::nls::fitting(Texts::of(self.description).0, &c.0, room);
                 (c.0[..n].to_vec(), codes as u64)
             }
-            LobData::National(t) => {
+            // That of a connection in UTF-8 (no NLS_LANG, or one which is not supported) as its
+            // characters, as an NCLOB: one which is not ASCII is refused then (`host_bytes`).
+            LobData::Chars(_) | LobData::National(_) => {
+                let t = match data {
+                    LobData::Chars(c) => String::from_utf8(c.0).or_else(|e| wrong(format!("the Oracle client gave a text which is not UTF-8: {e}: {}", short(&s.text))))?,
+                    LobData::National(t) => t,
+                    LobData::Bytes(_) => unreachable!("a text"),
+                };
                 let mut bytes = Vec::new();
                 let mut taken = 0;
                 for c in t.chars() {

@@ -778,6 +778,15 @@ mod tests {
         // JA16EUC of three bytes, and UTF-8.
         assert_eq!(fitting(Some(euc(false)), b"\x8f\xa2\xaf\xa4\xa2", 4), (3, 1));
         assert_eq!(fitting(None, "a\u{3042}".as_bytes(), 3), (1, 1));
+        // A trail byte X'5C' (表, X'955C') is inside its code, not a backslash of its own.
+        assert_eq!(fitting(s, b"\x95\x5cA", 1), (0, 0));
+        assert_eq!(fitting(s, b"\x95\x5cA", 2), (2, 1));
+        assert_eq!(fitting(s, b"A\x95\x5c\x95\x5c", 4), (3, 2));
+        // A field shorter than the first character gets none of it.
+        assert_eq!(fitting(s, b"\x82\xa0", 1), (0, 0));
+        assert_eq!(fitting(Some(euc(false)), b"\x8f\xa2\xaf", 2), (0, 0));
+        assert_eq!(fitting(None, "\u{3042}".as_bytes(), 2), (0, 0));
+        assert_eq!(fitting(s, b"", 0), (0, 0));
         // What is only shown: U+FFFD for a code which is no character.
         assert_eq!(sjis(false).decode_shown(bytes), "A\u{3042}\u{2252}\u{FFFD}B");
         assert_eq!(sjis(false).decode_shown(b"A\x82"), "A\u{FFFD}");

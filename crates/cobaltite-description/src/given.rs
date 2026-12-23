@@ -77,6 +77,17 @@ pub fn give(name: &str, kind: &Kind, target: &mut [u8], value: &Value) -> Result
         (Value::Bytes(b), _) if b.len() == size => target.copy_from_slice(b),
         (Value::Bytes(b), _) => return wrong(format_args!("{name} has {size} bytes, not {}", b.len())),
         (_, Kind::Pointer(_)) => return wrong(format_args!("{name} is a pointer, and cannot get a value")),
+        // With CHARSET"EBCDIC" the data is EBCDIC: a text of a database which is ASCII is converted
+        // to it, as one of the description is (below); any other is refused, as is such a text.
+        (Value::Chars(c), _) if charset::ebcdic() => match c.ascii() {
+            Some(t) => return give(name, kind, target, &Value::Text(t.to_string())),
+            None => {
+                return wrong(format_args!(
+                    "not supported: the text X'{}' of the database for {name} with CHARSET\"EBCDIC\", as a text is converted to EBCDIC here only when it is ASCII",
+                    c.0.iter().map(|b| format!("{b:02X}")).collect::<String>()
+                ))
+            }
+        },
         // The bytes of a text of a database go into a character item as they are (see
         // `Value::Chars`); the SQL of Pro*COBOL makes characters of them for the others.
         (Value::Chars(c), k) if !k.is_national() && !matches!(k, Kind::Number(_) | Kind::Floating(_)) => {
@@ -355,4 +366,30 @@ pub fn check_returning(name: &str, does: &Does, returning: Returning) -> Result<
 /// Why program `name` cannot set an item which the description names.
 pub fn cannot_set(name: &str, item: &ItemName) -> String {
     format!("{name} cannot set {}, as it is not called with that BY REFERENCE", item.text)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::sql::database::Chars;
+
+    /// With CHARSET"EBCDIC" (HRCDRHCDIR1T) a text which a database gave as its bytes is converted
+    /// to EBCDIC where it is ASCII, as a text of the description is (prnals 8.11 of Server Express
+    /// 2.0), and refused where it is not, as such a text is.
+    #[test]
+    fn texts_of_a_database_with_charset_ebcdic_hrcdrhcdir1t() {
+        charset::set(charset::Charset::Ebcdic);
+        let mut target = [0u8; 4];
+        let given = give("X", &Kind::Text, &mut target, &Value::Chars(Chars(b"AB".to_vec())));
+        let refused = give("X", &Kind::Text, &mut [0u8; 4], &Value::Chars(Chars(vec![0xE3, 0x81, 0x82])));
+        charset::set(charset::Charset::Ascii);
+        given.unwrap();
+        assert_eq!(target, [0xC1, 0xC2, 0x40, 0x40]);
+        let why = format!("{refused:?}");
+        assert!(why.contains("not supported: the text X'E38182' of the database for X with CHARSET\\\"EBCDIC\\\""), "{why}");
+        // Without it the bytes go as they are.
+        let mut target = [0u8; 4];
+        give("X", &Kind::Text, &mut target, &Value::Chars(Chars(vec![0xE3, 0x81, 0x82]))).unwrap();
+        assert_eq!(target, [0xE3, 0x81, 0x82, 0x20]);
+    }
 }

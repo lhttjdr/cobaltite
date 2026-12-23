@@ -417,14 +417,15 @@ const REFUSED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/oracle-refused
 
 /// What is refused with the database, as the manual does not tell what it does: each program in
 /// `tests/oracle-refused` ends with a message which has the text of `<name>.why` in it, with
-/// `run` and compiled, with the options of `<name>.args` if there is one.
+/// `run` and compiled, with the options of `<name>.args` if there is one, and with
+/// `plsql = "interpreter"` if there is `<name>.interpreter`.
 /// What `refused_with_the_database` says of the program `name`, if anything.
 fn refused_one(name: &str, work: &Path, options: &[String]) -> Vec<String> {
     let mut wrong = Vec::new();
     let source = Path::new(REFUSED).join(format!("{name}.cbl"));
     let why = fs::read_to_string(Path::new(REFUSED).join(format!("{name}.why"))).unwrap();
     let why = why.trim();
-    let database = with_database(work, name, false);
+    let database = with_database(work, name, Path::new(REFUSED).join(format!("{name}.interpreter")).exists());
     // `<name>.args` for the options which cannot be in the program, such as TYPE_CODE (G 10-9).
     let more: Vec<String> = fs::read_to_string(Path::new(REFUSED).join(format!("{name}.args"))).unwrap_or_default().split_whitespace().map(String::from).collect();
     let ran = cobaltite().arg("run").arg("--input").arg(&database).args(["--dialect", "ibm", "--sql", "oracle"]).args(&more).arg(&source).current_dir(work).output().unwrap();

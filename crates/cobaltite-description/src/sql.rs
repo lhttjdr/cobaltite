@@ -3916,6 +3916,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // A text of the database goes into a character item as its bytes, which have to fit
         // (see [`Executing::fitted`]); into others as its characters.
         if let Value::Chars(c) = value {
+            // With CHARSET"EBCDIC" converted where it is ASCII, or refused (see `give`).
+            if cobaltite_runtime::charset::ebcdic() && !kind.is_national() && !matches!(kind, Kind::Number(_) | Kind::Floating(_) | Kind::Pointer(_)) {
+                return give(&name, &kind, self.m.bytes_mut(p)?, value);
+            }
             if !kind.is_national() && !matches!(kind, Kind::Number(_) | Kind::Floating(_) | Kind::Pointer(_)) {
                 let shown = self.shown(c);
                 return give_text_bytes(&name, &kind, self.m.bytes_mut(p)?, &c.0, &shown);

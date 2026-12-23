@@ -159,7 +159,7 @@ impl Oracle {
 /// Setting Match the Database Character Set?", GUID-372A5104). With `None` the connection is in
 /// UTF-8, the default of ODPI-C. The texts of [`Database`] are those bytes ([`Chars`]), which go
 /// and come as they are, and so are the cells of CHAR data (`Value::Chars`); NCHAR data comes in
-/// UTF-8, as characters.
+/// UTF-8, as characters, and so does CHAR data of a connection in UTF-8 (`Value::Text`).
 #[derive(Clone, Copy)]
 struct Codec(Option<Charset>);
 
@@ -396,10 +396,16 @@ fn cell(codec: Codec, row: &Row, i: usize) -> Answered<Cell> {
         OracleType::BinaryFloat | OracleType::BinaryDouble => Ok(Cell::Value(Value::Text(v.get().map_err(fail)?))),
         // A CLOB and an NCLOB come whole, as the crate fetches them as LONG: their text, which is cut
         // to its host variable as any text is (4-19). Those of CHAR data are the bytes of the
-        // character set of the connection, as they are (`Codec`), those of NCHAR data characters,
-        // which come in UTF-8.
+        // character set of NLS_LANG, as they are (`Codec`), those of NCHAR data characters, which
+        // come in UTF-8. A connection in UTF-8, without NLS_LANG or with one which is not
+        // supported, gives CHAR data as characters too, which the program then takes as texts of
+        // its own: one which is not ASCII is refused without NLS_LANG (`Executing::host_bytes`).
         OracleType::Varchar2(_) | OracleType::Char(_) | OracleType::Long | OracleType::CLOB => {
-            Ok(Cell::Value(Value::Chars(Chars(v.get::<CharBytes>().map_err(fail)?.into_vec()))))
+            let bytes = v.get::<CharBytes>().map_err(fail)?.into_vec();
+            match codec.0 {
+                Some(_) => Ok(Cell::Value(Value::Chars(Chars(bytes)))),
+                None => String::from_utf8(bytes).map(|t| Cell::Value(Value::Text(t))).map_err(|e| Failed::Refused(format!("the Oracle client gave a text which is not UTF-8: {e}"))),
+            }
         }
         // A ROWID is the text of base 64 of its bytes (SQL Language Reference 23, "ROWID
         // Pseudocolumn"), or of `*` and base 64 for a universal ROWID: ASCII.
@@ -1391,6 +1397,30 @@ mod in_the_character_set_of_nls_lang {
         // The cells of CHAR data are the bytes of JA16SJIS too (T0271 S2b).
         assert!(matches!(&rows[0][0], Cell::Value(Value::Chars(c)) if *c == sjis_of("\u{3042}")), "{:?}", rows[0]);
         assert!(matches!(&rows[0][1], Cell::Value(Value::Chars(c)) if *c == sjis_of("\u{2252}")), "{:?}", rows[0]);
+        db.disconnect().unwrap();
+    }
+
+    /// A character which JA16SJIS does not have, of the private use planes 15 and 16, an emoji,
+    /// or Thai of the BMP, goes to its replacement character X'8148' (Globalization Support Guide
+    /// 19, GUID-372A5104: the database converts to the set of the client), measured on Oracle AI
+    /// Database 26ai Free 23.26.4 both by UTL_I18N.STRING_TO_RAW and by the connection in
+    /// JA16SJIS, and that is what Cobaltite's table gives (docs/evidence.md, T0289).
+    #[test]
+    #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+    fn characters_which_ja16sjis_does_not_have_are_x8148_guid_372a5104() {
+        let mut db = sjis();
+        let cases = [("\\DBC0\\DC41", "\u{100041}"), ("\\DB80\\DC00", "\u{F0000}"), ("\\D83D\\DE00", "\u{1F600}"), ("\\0E01", "\u{0E01}"), ("\\3042", "\u{3042}")];
+        for (unistr, ch) in cases {
+            let text = format!("SELECT RAWTOHEX(UTL_I18N.STRING_TO_RAW(UNISTR('{unistr}'), 'JA16SJIS')), TO_CHAR(UNISTR('{unistr}')) FROM DUAL");
+            db.open("C3", &Chars::utf8(&text), &[], false, &[]).unwrap();
+            let rows = db.fetch("C3", 1, &[]).unwrap();
+            db.close("C3").unwrap();
+            let ours = Charset::ShiftJis { tilde: false }.encode(ch).unwrap();
+            let hex: String = ours.iter().map(|b| format!("{b:02X}")).collect();
+            assert!(matches!(&rows[0][0], Cell::Value(Value::Chars(c)) if c.0 == hex.as_bytes()), "{unistr}: {:?}", rows[0]);
+            assert!(matches!(&rows[0][1], Cell::Value(Value::Chars(c)) if c.0 == ours), "{unistr}: {:?}", rows[0]);
+            assert_eq!(ours == b"\x81\x48", ch != "\u{3042}", "{unistr}");
+        }
         db.disconnect().unwrap();
     }
 
