@@ -1055,7 +1055,7 @@ IBM 某版本没有的函数：
 各级别有的函数：
 
 - Net Express 3.0、3.1 和 4.0、Server Express 2.0，以及 Visual COBOL 和 Enterprise Developer 3.0 和 4.0（级别 11 到 19）有相同的 56 个函数（`lrpdf7.htm`、`HRLHLHPDF795`）。
-- 5.0（级别 20）增加了 `ULENGTH`、`UPOS`、`USUBSTR`、`USUPPLEMENTARY`、`UVALID` 和 `UWIDTH`。
+- 2.2 Update 2 和 2.3（级别 18）增加了 `ULENGTH`、`UPOS`、`USUBSTR`、`USUPPLEMENTARY`、`UVALID` 和 `UWIDTH`，参数为 UTF-8 文本的字母或字母数字数据（ED22U2 的 ULENGTH，GUID-B1074B5A；ED21、ED22 和 ED22U1 的该页为 404）。它们的表 HRLHLHPDF795 没有列出这些函数，但页面存在，所以 3.0 到 5.0（19、20）也有；6.0 增加了国家字符和 UTF-8 参数（GUID-60E2DD1E）。它们作为尚未执行的函数被拒绝，并给出该页码（[evidence.md](evidence.md#mf-pic-u)）；级别 18 以下则作为该级别没有的函数被拒绝。
 - 6.0（21）增加了 `BIT-OF`、`BIT-TO-CHAR`、`BYTE-LENGTH`、`HEX-OF`、`HEX-TO-CHAR`、`NUMVAL-F`、`TEST-NUMVAL`、`TEST-NUMVAL-C`、`TEST-NUMVAL-F`、`TRIM`，以及有单独页面但不在表中的 `BOOLEAN-OF-INTEGER` 和 `INTEGER-OF-BOOLEAN`。
 - 同一级别的 7.0 增加了 `TEST-DATE-YYYYMMDD` 和 `TEST-DAY-YYYYDDD`。
 - 8.0（22）增加了 `COMBINED-DATETIME`、五个 `FORMATTED-` 函数、`INTEGER-OF-FORMATTED-DATE`、`SECONDS-FROM-FORMATTED-TIME`、`SECONDS-PAST-MIDNIGHT`、`TEST-FORMATTED-DATETIME` 和 `UUID4`。

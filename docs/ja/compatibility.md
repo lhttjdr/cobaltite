@@ -1055,7 +1055,7 @@ Micro Focus でも同じく、`syntax` にある `MFLEVEL` のレベル（`synta
 各レベルが持つもの：
 
 - Net Express 3.0、3.1、4.0、Server Express 2.0、Visual COBOL と Enterprise Developer の 3.0 と 4.0（レベル 11 から 19）は同じ 56 の関数を持ちます（`lrpdf7.htm`、`HRLHLHPDF795`）。
-- 5.0（レベル 20）は `ULENGTH`、`UPOS`、`USUBSTR`、`USUPPLEMENTARY`、`UVALID`、`UWIDTH` を加えます。
+- 2.2 Update 2 と 2.3（レベル 18）は、UTF-8 テキストの英字または英数字の引数に対する `ULENGTH`、`UPOS`、`USUBSTR`、`USUPPLEMENTARY`、`UVALID`、`UWIDTH` を加えます（ED22U2 の ULENGTH、GUID-B1074B5A。ED21、ED22、ED22U1 では 404）。その表 HRLHLHPDF795 には載っていませんが、ページはあるので、3.0 から 5.0（19、20）にもあります。6.0 は国別と UTF-8 の引数を加えます（GUID-60E2DD1E）。まだ実行しないものとして、このページを挙げて拒否します（[evidence.md](evidence.md#mf-pic-u)）。レベル 18 未満では、そのレベルにない関数として拒否します。
 - 6.0（21）は `BIT-OF`、`BIT-TO-CHAR`、`BYTE-LENGTH`、`HEX-OF`、`HEX-TO-CHAR`、`NUMVAL-F`、`TEST-NUMVAL`、`TEST-NUMVAL-C`、`TEST-NUMVAL-F`、`TRIM`、およびページはあるが表に行のない `BOOLEAN-OF-INTEGER` と `INTEGER-OF-BOOLEAN` を加えます。
 - 同じレベルの 7.0 は `TEST-DATE-YYYYMMDD` と `TEST-DAY-YYYYDDD` を加えます。
 - 8.0（22）は `COMBINED-DATETIME`、五つの `FORMATTED-` 関数、`INTEGER-OF-FORMATTED-DATE`、`SECONDS-FROM-FORMATTED-TIME`、`SECONDS-PAST-MIDNIGHT`、`TEST-FORMATTED-DATETIME`、`UUID4` を加えます。

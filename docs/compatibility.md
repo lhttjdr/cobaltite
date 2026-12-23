@@ -1585,7 +1585,7 @@ What each level has:
 - Net Express 3.0,
   3.1 and 4.0, Server Express 2.0 and Visual COBOL and Enterprise Developer 3.0 and 4.0 (levels 11 to 19)
   have the same 56 functions (`lrpdf7.htm`, `HRLHLHPDF795`).
-- 5.0 (level 20) adds `ULENGTH`, `UPOS`, `USUBSTR`, `USUPPLEMENTARY`, `UVALID` and `UWIDTH`.
+- 2.2 Update 2 and 2.3 (level 18) add `ULENGTH`, `UPOS`, `USUBSTR`, `USUPPLEMENTARY`, `UVALID` and `UWIDTH` for alphabetic and alphanumeric arguments of UTF-8 text (ULENGTH, GUID-B1074B5A, of ED22U2; it answers 404 for ED21, ED22 and ED22U1). Their table HRLHLHPDF795 does not list them, but the pages are there, so 3.0 to 5.0 (19, 20) have them too; 6.0 adds national and UTF-8 arguments (GUID-60E2DD1E). They are refused as not executed yet, with this page ([evidence.md](evidence.md#mf-pic-u)); below level 18 as functions which the level does not have.
 - 6.0 (21) adds `BIT-OF`, `BIT-TO-CHAR`, `BYTE-LENGTH`, `HEX-OF`,
   `HEX-TO-CHAR`, `NUMVAL-F`, `TEST-NUMVAL`, `TEST-NUMVAL-C`, `TEST-NUMVAL-F`, `TRIM`, and `BOOLEAN-OF-INTEGER` and
   `INTEGER-OF-BOOLEAN`, which have pages but no line in the table.

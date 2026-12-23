@@ -1019,7 +1019,8 @@ fn functions_of_versions_of_ibm() {
 }
 
 /// The functions of Micro Focus by the level of MFLEVEL, from its Language References: TRIM came
-/// with Visual COBOL 6.0 (level 21), COMBINED-DATETIME with 8.0 (22), ULENGTH with 5.0 (20); Net
+/// with Visual COBOL 6.0 (level 21), COMBINED-DATETIME with 8.0 (22), ULENGTH and the other U functions with 2.2
+/// Update 2 (18; ULENGTH, GUID-B1074B5A, on alphanumeric UTF-8 text), which are known but not executed yet; Net
 /// Express 3.0 (11) and Visual COBOL 2.1 (16) to 2.3 (18) (HRLHLHPDF795 of ED21 to ED23) have the
 /// functions of Visual COBOL 3.0, and so has Net Express 5.1 (12; the entries "... Function" of
 /// lhtocc.htm); Visual COBOL 12.0 (24, "11.0 or later" by its LANGLEVEL) has those of 8.0 (the topics
@@ -1065,7 +1066,15 @@ fn functions_of_levels_of_micro_focus() {
     runs("MF:24", combined, "+00100001\n");
     runs("MF:24", trim, "[ab]\n");
     refused("MF:24", "DISPLAY FUNCTION CONCATENATE('a' 'b').", "FUNCTION CONCATENATE, which Micro Focus level 24 does not have");
-    refused("MF:19", "DISPLAY FUNCTION ULENGTH('ab').", "FUNCTION ULENGTH, which Micro Focus level 19 does not have");
+    refused("MF:17", "DISPLAY FUNCTION ULENGTH('ab').", "FUNCTION ULENGTH, which Micro Focus level 17 does not have");
+    refused("MF:2.2U1", "DISPLAY FUNCTION UVALID('ab').", "FUNCTION UVALID, which Micro Focus level 2.2U1 does not have");
+    for level in ["MF:18", "MF:2.2U2", "MF:19", "MF:20", "MF"] {
+        for name in ["ULENGTH", "UPOS", "USUBSTR", "USUPPLEMENTARY", "UVALID", "UWIDTH"] {
+            let errors = at(level, &format!("DISPLAY FUNCTION {name}('ab').")).map(|_| ()).unwrap_err();
+            assert!(errors.iter().any(|e| e.contains("GUID-B1074B5A") && e.contains("not executed yet")), "{level}: {errors:?}");
+            assert!(!errors.iter().any(|e| e.contains("does not have")), "{level}: {errors:?}");
+        }
+    }
     runs("MF:11", "COMPUTE N = FUNCTION FRACTION-PART(2.5) * 10 DISPLAY N.", "+00000005\n");
     refused("MF:10", trim, "not supported: FUNCTION TRIM, which Micro Focus level 10 does not have, as a function of the user");
     runs("MF:10", "COMPUTE N = FUNCTION FRACTION-PART(2.5) * 10 DISPLAY N.", "+00000005\n");
