@@ -1674,7 +1674,7 @@ PROXY_USER = false        # false 表示 NULL
 - `DBMAN=ODBC`、`NOAUTOCOMMIT`、`STMTCACHE`、`PREFETCH`、`CONNECTIONPOOL`、`THREAD`（只有一个线程），以及跟踪（`CTRACE`、`HSFTRACE`、`ODBCTRACE`、`TRACELEVEL`）。
 - 只用于编译的：`CHECK`、`FIPSFLAG`、`DB`、`PASS`，还有只让预编译器不把 SQLDA 当作宿主变量的 `USER-SQLDA`（GUID-80529280）。
 - `PICXBINDING`，因为它只改变 `PIC X` 宿主变量所发送内容末尾的空格，或对全是空格的变量发送空文本，答案不区分这些（Oracle 把它保存为 NULL 是数据库的行为）；但带 `ALLOWNULLCHAR` 时只接受 `PICXBINDING=DEFAULT`（GUID-B62C5427）。
-- `TARGETDB`，它只保留或删除 OpenESQL 自己加上的 `FOR READ ONLY`（HRDBRHSQLO12）。
+- `TARGETDB`，在程序得到的结果中它只保留或删除 OpenESQL 自己加上的 `FOR READ ONLY`（HRDBRHSQLO12）。它还决定接受哪些其他选项：`BEHAVIOR` 之前需要 `DB2` 或 `ORACLE`，`ORACLE` 不能与 `UPD_CURSOR=DYNAMIC` 一起用（见下面的拒绝）；`MSSQLSERVER`、`PGSQL` 和 `PGSQLAWS` 被拒绝。
 - `DECDEL`，即数值传给 ODBC 的文本中的小数点，因为答案按值比较数值（HRDBRHSQLO0I）。
 - `ARRAYCHECK` 和 `NOARRAYCHECK`，它们只决定预编译器是否报告 COBES0125 和 COBES0112，而对于带非表宿主变量的指示变量表，预编译器可能错误地给出这些消息（GUID-3970CF2B、GUID-5C18BD3D、HRDBRHSQLE0L）；此时组项按顺序得到各指示变量，与 BKDBDBEDB2S011 所说的相同。
 
@@ -1683,6 +1683,9 @@ PROXY_USER = false        # false 表示 NULL
 - `DBMAN=JDBC`，因为它用于 JVM COBOL。
 - `NIST`，因为其页面只说它遵循 NIST 对 ANSI 92 入门级的解释（HRDBRHSQLO0R；Server Express 4.0 SP2 也一样，2026-12-17 的搜索在 Visual COBOL 2.3 到 5.0 的页面中也没有找到更多内容）。
 - `TARGETDB=MSSQLSERVER`，因为那时在默认的 `BEHAVIOR=OPTIMIZED` 下 `AUTOFETCH` 开启，而其页面一处说 `OPEN` 的错误推迟到下一个 `FETCH` 只适用于 UNIX，另一处却没有这个限定（HRDBRHSQLO07）。
+- 之前没有 `DB2`、`ORACLE` 或 `MSSQLSERVER` 的 `TARGETDB` 的 `BEHAVIOR`，这是错误（COBES0201，GUID-34A47026）。
+- `UPD_CURSOR=DYNAMIC` 与 `TARGETDB=ORACLE` 一起，不论先后顺序，这是错误（COBES0208，GUID-BE5DA735）。
+- `TARGETDB=PGSQL` 和 `TARGETDB=PGSQLAWS`，Visual COBOL 12.0 增加了它们（qqt1742952490982），因为这里的规则依据没有它们的 11.0。
 - `ODBCV3`，因为其页面说 SQLCODE 和 SQLSTATE 可能不同，却没说哪些不同，而 OpenESQL 自己给出 `02000`、`21000` 和 `24000`，`ANSI92ENTRY` 的页面中 `ODBCV3` 把其中一个 `24000` 改为 `07005`（HRDBRHSQLO0U、HRDBRHSQLO05）。
 
 其他选项见下文 `ERRORMAP` 之后。
@@ -1816,8 +1819,8 @@ OpenESQL 怎样找到数据库：
   - `INIT=S` 和 `INIT=X` 被拒绝。ibk1742952485065 的 Comments 提到它们（“instead of using INIT, INIT=S or INIT=X”），但它们是 Db2 预处理器的 `INIT` 的值，`INIT[={[PROT|P] | S | X}]`：`INIT=S` 与 `INIT` 一样以共享模式连接，`INIT=X` “Generates a CONNECT statement in exclusive mode”（12.0 的 pev1742952501134）。
   - OpenESQL 的 `INIT` 的语法在任何版本中都没有这两个值：ibk1742952485065，3.0 至 11.0 的 HRDBRHSQLO0P，Server Express 4.0 SP2 dbesql.htm 和 5.1 WP2 rhsqlo0p 的 `[NO]INIT`。
   - 概述页 Database Connections 写着“INIT - to identify the data source name”和“DB - to identify the database”（8.0 和 11.0 的 GUID-CFEF4211，12.0 的 nbj1742952474252）。只有这一页这样说，而 `INIT` 没有可以用来指定名称的值，所以以选项本身的页面为准。
-- 没有哪个指令选择数据库。`TARGETDB` 只是为某个数据库调优："Set this directive if you want to optimize performance for a specific data source"，默认 `NOTARGETDB`（HRDBRHSQLO12；12.0 的 qqt1742952490982 增加了 `PGSQL` 和 `PGSQLAWS`）。
-- `TARGETDB` 改变的东西：只有 `DB2` 保留 `FOR READ ONLY`；`AUTOFETCH` 只在 `MSSQLSERVER` 下起作用（HRDBRHSQLO07）；`BEHAVIOR` 之前需要 `DB2`、`ORACLE` 或 `MSSQLSERVER` 的 `TARGETDB`（COBES0201，GUID-34A47026）；`UPD_CURSOR=DYNAMIC` 与 `ORACLE` 一起是错误（COBES0208，GUID-BE5DA735）。
+- 没有哪个指令选择数据库。`TARGETDB` 只是为某个数据库调优："Set this directive if you want to optimize performance for a specific data source"，默认 `NOTARGETDB`（HRDBRHSQLO12；12.0 的 qqt1742952490982 增加了 `PGSQL` 和 `PGSQLAWS`）。这两个值被拒绝，因为这里的规则依据 11.0。
+- `TARGETDB` 改变的东西：只有 `DB2` 保留 `FOR READ ONLY`；`AUTOFETCH` 只在 `MSSQLSERVER` 下起作用（HRDBRHSQLO07）；`BEHAVIOR` 之前需要 `DB2`、`ORACLE` 或 `MSSQLSERVER` 的 `TARGETDB`（COBES0201，GUID-34A47026）；`UPD_CURSOR=DYNAMIC` 与 `ORACLE` 一起是错误（COBES0208，GUID-BE5DA735）。这两种错误在这里都被拒绝，后者不论先后顺序（测试 `behavior_of_open_esql`）。
 - Enterprise Developer 的 `DIALECT`（HCOSS、HCOPG）把 Db2 的 SQL 改写为 T-SQL 或 PostgreSQL（Enterprise Developer 12.0 的 tko1742951800123、ogr1742952786371）。默认值 `DIALECT=NONE` “Equivalent to not specifying DIALECT”，予以接受。`MAINFRAME` 和 `MIXED` 被拒绝。
 - `DIALECT` 只是 Enterprise Developer 的选项，不是 Visual COBOL 的。
   - Enterprise Developer 12.0 把它列在“SQL Compiler Directive Options - HCOSS”（rtw1742951807493）和“- HCOPG”（aod1742952786018）下，不在两个产品共用的总列表（iog1742952486558）中。

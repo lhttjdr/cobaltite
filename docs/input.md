@@ -2476,7 +2476,7 @@ With `sql = "openesql"` (`--sql openesql`) the statements of OpenESQL, the preco
 - `DBMAN=ODBC`, `NOAUTOCOMMIT`, `STMTCACHE`, `PREFETCH`, `CONNECTIONPOOL`, `THREAD` (there is one thread), and the traces (`CTRACE`, `HSFTRACE`, `ODBCTRACE`, `TRACELEVEL`).
 - What is only for compiling: `CHECK`, `FIPSFLAG`, `DB`, `PASS`, and `USER-SQLDA`, which only keeps the precompiler from taking an SQLDA for a host variable (GUID-80529280).
 - `PICXBINDING`, as it only changes the spaces at the end of what a `PIC X` host variable sends, or sends an empty text for one of only spaces, which the answers do not tell apart (that Oracle keeps that as NULL is what the database does); but with `ALLOWNULLCHAR` only `PICXBINDING=DEFAULT` is taken (GUID-B62C5427).
-- `TARGETDB`, which only keeps or removes a `FOR READ ONLY` which OpenESQL adds itself (HRDBRHSQLO12).
+- `TARGETDB`, which in what a program gets only keeps or removes a `FOR READ ONLY` which OpenESQL adds itself (HRDBRHSQLO12). It also decides which other options are taken: `BEHAVIOR` needs `DB2` or `ORACLE` before it, and `ORACLE` excludes `UPD_CURSOR=DYNAMIC` (refused below); `MSSQLSERVER`, `PGSQL` and `PGSQLAWS` are refused.
 - `DECDEL`, the decimal point of the text of a number for ODBC, as the answers compare numbers by value (HRDBRHSQLO0I).
 - `ARRAYCHECK` and `NOARRAYCHECK`, which only decide whether the precompiler reports COBES0125 and COBES0112, which it may give wrongly for an indicator table with a host variable which is not a table (GUID-3970CF2B, GUID-5C18BD3D, HRDBRHSQLE0L); a group then gets the indicators in order, as BKDBDBEDB2S011 has it.
 
@@ -2485,6 +2485,9 @@ With `sql = "openesql"` (`--sql openesql`) the statements of OpenESQL, the preco
 - `DBMAN=JDBC`, as it is for JVM COBOL.
 - `NIST`, as its page tells only that it keeps to the NIST interpretation of ANSI 92 entry level (HRDBRHSQLO0R; so does Server Express 4.0 SP2, and a search on 2026-12-17 found no more in the pages of Visual COBOL 2.3 to 5.0).
 - `TARGETDB=MSSQLSERVER`, as `AUTOFETCH` is on then with `BEHAVIOR=OPTIMIZED`, the default, and its page tells that an error of `OPEN` is put off to the next `FETCH`, once only on UNIX and once without that (HRDBRHSQLO07).
+- `BEHAVIOR` without `TARGETDB` of `DB2`, `ORACLE` or `MSSQLSERVER` before it, which is an error (COBES0201, GUID-34A47026).
+- `UPD_CURSOR=DYNAMIC` with `TARGETDB=ORACLE`, in either order, which is an error (COBES0208, GUID-BE5DA735).
+- `TARGETDB=PGSQL` and `TARGETDB=PGSQLAWS`, which Visual COBOL 12.0 adds (qqt1742952490982), as the rules here follow 11.0, which does not have them.
 - `ODBCV3`, as its page tells that SQLCODE and SQLSTATE may differ but not which, while OpenESQL itself gives `02000`, `21000` and `24000`, and the page of `ANSI92ENTRY` has `ODBCV3` change one `24000` to `07005` (HRDBRHSQLO0U, HRDBRHSQLO05).
 
 The other options are after `ERRORMAP` below.
@@ -2626,8 +2629,8 @@ How OpenESQL finds the database:
   - `INIT=S` and `INIT=X` are refused. The Comments of ibk1742952485065 name them ("instead of using INIT, INIT=S or INIT=X"), but they are values of the `INIT` of the Db2 preprocessor, `INIT[={[PROT|P] | S | X}]`: `INIT=S` connects in shared mode as `INIT` does, and `INIT=X` "Generates a CONNECT statement in exclusive mode" (pev1742952501134 of 12.0).
   - The syntax of the OpenESQL `INIT` has neither, in any version: ibk1742952485065, HRDBRHSQLO0P of 3.0 to 11.0, `[NO]INIT` in Server Express 4.0 SP2 dbesql.htm and 5.1 WP2 rhsqlo0p.
   - The overview page Database Connections has "INIT - to identify the data source name" and "DB - to identify the database" (GUID-CFEF4211 of 8.0 and 11.0, nbj1742952474252 of 12.0). It is the only page that says so, and `INIT` has no value with which it could name one, so the pages of the options win.
-- No directive chooses the database. `TARGETDB` only tunes for one: "Set this directive if you want to optimize performance for a specific data source", default `NOTARGETDB` (HRDBRHSQLO12; qqt1742952490982 of 12.0, which adds `PGSQL` and `PGSQLAWS`).
-- What `TARGETDB` changes: `FOR READ ONLY` is kept only with `DB2`; `AUTOFETCH` works only with `MSSQLSERVER` (HRDBRHSQLO07); `BEHAVIOR` needs `TARGETDB` of `DB2`, `ORACLE` or `MSSQLSERVER` before it (COBES0201, GUID-34A47026); `UPD_CURSOR=DYNAMIC` is an error with `ORACLE` (COBES0208, GUID-BE5DA735).
+- No directive chooses the database. `TARGETDB` only tunes for one: "Set this directive if you want to optimize performance for a specific data source", default `NOTARGETDB` (HRDBRHSQLO12; qqt1742952490982 of 12.0, which adds `PGSQL` and `PGSQLAWS`). These two are refused, as the rules here follow 11.0.
+- What `TARGETDB` changes: `FOR READ ONLY` is kept only with `DB2`; `AUTOFETCH` works only with `MSSQLSERVER` (HRDBRHSQLO07); `BEHAVIOR` needs `TARGETDB` of `DB2`, `ORACLE` or `MSSQLSERVER` before it (COBES0201, GUID-34A47026); `UPD_CURSOR=DYNAMIC` is an error with `ORACLE` (COBES0208, GUID-BE5DA735). Both errors are refused here, the second in either order (test `behavior_of_open_esql`).
 - `DIALECT` of Enterprise Developer (HCOSS, HCOPG) rewrites Db2 SQL into T-SQL or PostgreSQL (tko1742951800123, ogr1742952786371 of Enterprise Developer 12.0). `DIALECT=NONE`, the default, is "Equivalent to not specifying DIALECT" and is taken. `MAINFRAME` and `MIXED` are refused.
 - `DIALECT` is an option of Enterprise Developer only, not of Visual COBOL.
   - Enterprise Developer 12.0 lists it under "SQL Compiler Directive Options - HCOSS" (rtw1742951807493) and "- HCOPG" (aod1742952786018), not in the general list (iog1742952486558), which both products share.

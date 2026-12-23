@@ -1185,7 +1185,8 @@ mod tests {
     }
 
     /// COMP5=YES and COMP5=NO are refused: only the Getting Started for Windows describes COMP-5 of
-    /// pcbcfg.cfg (10.2, A96113-04, 2-2), and the guides only point there (26, GUID-AFBB4EE2).
+    /// pcbcfg.cfg (10.2, A96113-04, 2-2), and the guides only point there (26, GUID-AFBB4EE2, GUID-1DC74BAF); from 26
+    /// on it is not available on SPARC Solaris 64 bit (GUID-AFBB4EE2, GUID-2A80FF01).
     #[test]
     fn comp5_is_refused() {
         for value in ["YES", "NO", "yes"] {

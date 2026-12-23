@@ -1675,7 +1675,7 @@ PROXY_USER = false        # false は NULL
 - `DBMAN=ODBC`、`NOAUTOCOMMIT`、`STMTCACHE`、`PREFETCH`、`CONNECTIONPOOL`、`THREAD`（スレッドは 1 つ）、トレース（`CTRACE`、`HSFTRACE`、`ODBCTRACE`、`TRACELEVEL`）。
 - コンパイルのためだけのもの：`CHECK`、`FIPSFLAG`、`DB`、`PASS`、それにプリコンパイラが SQLDA をホスト変数とみなさないようにするだけの `USER-SQLDA`（GUID-80529280）。
 - `PICXBINDING`。`PIC X` のホスト変数が送るものの末尾の空白か、空白だけのものに空の文字列を送るかを変えるだけで、答えはこれらを区別しないからです（Oracle がそれを NULL として保存するのはデータベースの動作です）。ただし `ALLOWNULLCHAR` があるときは `PICXBINDING=DEFAULT` だけを受け付けます（GUID-B62C5427）。
-- OpenESQL 自身が付ける `FOR READ ONLY` を残すか除くかだけの `TARGETDB`（HRDBRHSQLO12）。
+- `TARGETDB`。プログラムが得るものについては、OpenESQL 自身が付ける `FOR READ ONLY` を残すか除くかだけです（HRDBRHSQLO12）。ほかのどのオプションを受け付けるかも決めます。`BEHAVIOR` の前には `DB2` か `ORACLE` が要り、`ORACLE` は `UPD_CURSOR=DYNAMIC` と併用できません（下の拒否を参照）。`MSSQLSERVER`、`PGSQL`、`PGSQLAWS` は拒否します。
 - ODBC に渡す数値の文字列の小数点である `DECDEL`（答えは数値を値で比べるため。HRDBRHSQLO0I）。
 - プリコンパイラが COBES0125 と COBES0112 を報告するかを決めるだけの `ARRAYCHECK` と `NOARRAYCHECK`。表でないホスト変数にインジケーターの表を使うと、プリコンパイラはこれらを誤って出すことがあります（GUID-3970CF2B、GUID-5C18BD3D、HRDBRHSQLE0L）。そのとき集団項目は、BKDBDBEDB2S011 のとおり順にインジケーターを得ます。
 
@@ -1684,6 +1684,9 @@ PROXY_USER = false        # false は NULL
 - `DBMAN=JDBC`。JVM COBOL 用だからです。
 - `NIST`。ページが ANSI 92 エントリ レベルの NIST 解釈に従うことしか述べていないからです（HRDBRHSQLO0R。Server Express 4.0 SP2 も同じで、2026-12-17 の検索でも Visual COBOL 2.3 から 5.0 のページにそれ以上の記述はありませんでした）。
 - `TARGETDB=MSSQLSERVER`。そのとき既定の `BEHAVIOR=OPTIMIZED` で `AUTOFETCH` が有効になり、そのページは `OPEN` のエラーが次の `FETCH` まで延期されることを、一か所では UNIX だけとし、もう一か所ではそう限っていないからです（HRDBRHSQLO07）。
+- 前に `DB2`、`ORACLE` または `MSSQLSERVER` の `TARGETDB` がない `BEHAVIOR`。エラーです（COBES0201、GUID-34A47026）。
+- `TARGETDB=ORACLE` と `UPD_CURSOR=DYNAMIC` の組み合わせ（順序は問いません）。エラーです（COBES0208、GUID-BE5DA735）。
+- Visual COBOL 12.0 が加えた `TARGETDB=PGSQL` と `TARGETDB=PGSQLAWS`（qqt1742952490982）。ここの規則はそれらのない 11.0 に従うためです。
 - `ODBCV3`。SQLCODE と SQLSTATE が変わることがあるとページが述べながらどれが変わるかを述べておらず、OpenESQL 自身は `02000`、`21000`、`24000` を返し、`ANSI92ENTRY` のページでは `ODBCV3` がその `24000` の 1 つを `07005` に変えるからです（HRDBRHSQLO0U、HRDBRHSQLO05）。
 
 ほかのオプションは後述の `ERRORMAP` の後にあります。
@@ -1817,8 +1820,8 @@ OpenESQL がデータベースを決める方法：
   - `INIT=S` と `INIT=X` は拒否します。ibk1742952485065 の Comments はこの 2 つを挙げますが（「instead of using INIT, INIT=S or INIT=X」）、これは Db2 プリプロセッサーの `INIT` の値です。`INIT[={[PROT|P] | S | X}]` で、`INIT=S` は `INIT` と同じく共有モードで接続し、`INIT=X` は「Generates a CONNECT statement in exclusive mode」（12.0 の pev1742952501134）。
   - OpenESQL の `INIT` の構文には、どのバージョンにもこの 2 つはありません：ibk1742952485065、3.0 から 11.0 の HRDBRHSQLO0P、Server Express 4.0 SP2 の dbesql.htm と 5.1 WP2 の rhsqlo0p の `[NO]INIT`。
   - 概要のページ Database Connections には「INIT - to identify the data source name」「DB - to identify the database」とあります（8.0 と 11.0 の GUID-CFEF4211、12.0 の nbj1742952474252）。そう書くのはこのページだけで、`INIT` には名前を指定できる値がないので、オプション自身のページに従います。
-- データベースを選ぶ指令はありません。`TARGETDB` はあるデータベース向けに調整するだけです。「特定のデータ ソースのパフォーマンスを最適化する場合にこの指令を設定します」、既定値は `NOTARGETDB` です（HRDBRHSQLO12。12.0 の qqt1742952490982 は `PGSQL` と `PGSQLAWS` を加えます）。
-- `TARGETDB` が変えるもの：`FOR READ ONLY` を残すのは `DB2` だけです。`AUTOFETCH` は `MSSQLSERVER` でだけ働きます（HRDBRHSQLO07）。`BEHAVIOR` の前には `DB2`、`ORACLE` または `MSSQLSERVER` の `TARGETDB` が要ります（COBES0201、GUID-34A47026）。`UPD_CURSOR=DYNAMIC` は `ORACLE` ではエラーです（COBES0208、GUID-BE5DA735）。
+- データベースを選ぶ指令はありません。`TARGETDB` はあるデータベース向けに調整するだけです。「特定のデータ ソースのパフォーマンスを最適化する場合にこの指令を設定します」、既定値は `NOTARGETDB` です（HRDBRHSQLO12。12.0 の qqt1742952490982 は `PGSQL` と `PGSQLAWS` を加えます）。この 2 つは拒否します。ここの規則は 11.0 に従うためです。
+- `TARGETDB` が変えるもの：`FOR READ ONLY` を残すのは `DB2` だけです。`AUTOFETCH` は `MSSQLSERVER` でだけ働きます（HRDBRHSQLO07）。`BEHAVIOR` の前には `DB2`、`ORACLE` または `MSSQLSERVER` の `TARGETDB` が要ります（COBES0201、GUID-34A47026）。`UPD_CURSOR=DYNAMIC` は `ORACLE` ではエラーです（COBES0208、GUID-BE5DA735）。どちらのエラーもここでは拒否し、後者は順序を問いません（テスト `behavior_of_open_esql`）。
 - Enterprise Developer の `DIALECT`（HCOSS、HCOPG）は Db2 の SQL を T-SQL または PostgreSQL に書き換えます（Enterprise Developer 12.0 の tko1742951800123、ogr1742952786371）。既定値の `DIALECT=NONE` は "Equivalent to not specifying DIALECT" なので受け付けます。`MAINFRAME` と `MIXED` は拒否します。
 - `DIALECT` は Enterprise Developer だけのオプションで、Visual COBOL にはありません。
   - Enterprise Developer 12.0 では「SQL Compiler Directive Options - HCOSS」（rtw1742951807493）と「- HCOPG」（aod1742952786018）の下にあり、両製品に共通の一覧（iog1742952486558）にはありません。

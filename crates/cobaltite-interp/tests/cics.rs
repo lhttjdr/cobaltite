@@ -1559,6 +1559,8 @@ fn refusals() {
     // function BMS", p.189). Enterprise Developer 11.0 fully supports it (HRRHCAPIAS03).
     refused("CICS{SEND MAP('M1') MAPONLY ACCUM SET(R)}.", "not supported: the option SET of EXEC CICS SEND");
     refused("CICS{SEND MAP('M1') MAPSET('S') SET(R)}.", "not supported: the option SET of EXEC CICS SEND");
+    // With MAPPINGDEV, Enterprise Developer takes SET only as syntax ("構文許容", HRRHCAPIAS04).
+    refused("CICS{SEND MAP('M1') MAPPINGDEV(D) SET(R)}.", "MAPPINGDEV");
     // ROUTE: "ROUTE コマンドはサポートされていません" (HRRHCAPIAR0Q of Enterprise Developer 11.0);
     // CICS TS delivers its messages to other terminals, and one for the terminal alone raises
     // RTEFAIL (dfhp4_route), after which no page says what becomes of the message.

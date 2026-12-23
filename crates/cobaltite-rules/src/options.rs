@@ -2264,6 +2264,15 @@ pub struct OpenEsqlOptions {
     /// BEHAVIOR and TARGETDB are given, after which the primitive directives may come (RHDBRHSQLO09F008).
     pub behavior_given: bool,
     pub target_given: bool,
+    /// TARGETDB is DB2 or ORACLE (MSSQLSERVER is refused), which BEHAVIOR needs before it (COBES0201, GUID-34A47026).
+    #[serde(default)]
+    pub target_allows_behavior: bool,
+    /// TARGETDB=ORACLE, with which UPD_CURSOR=DYNAMIC is an error (COBES0208, GUID-BE5DA735).
+    #[serde(default)]
+    pub target_oracle: bool,
+    /// UPD_CURSOR=DYNAMIC, as long as BEHAVIOR has not set the primitive directives again.
+    #[serde(default)]
+    pub upd_cursor_dynamic: bool,
     /// DEF_CURSOR=UPD (`Some(true)`) or RO, instead of what BEHAVIOR has (BKDBDBESQL08F001).
     pub def_cursor_updates: Option<bool>,
     /// Whether the database cursor of RO_CURSOR and UPD_CURSOR scrolls, instead of what BEHAVIOR has:
@@ -2335,7 +2344,7 @@ impl OpenEsqlOptions {
 
 impl Default for OpenEsqlOptions {
     fn default() -> Self {
-        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true, check_dup_cursor: false, allow_null_char: false, cursor_case: false, picx_binding_not_default: false, ansi_behavior: false, unoptimized: false, autocommit: false, transaction_auto: false, esql_version_2: false, behavior_given: false, target_given: false, def_cursor_updates: None, ro_cursor_scrolls: None, upd_cursor_scrolls: None, date: DateFormat::Iso, date_delimiter: None, time: TimeFormat::Odbc, time_delimiter: None, timestamp_separator: ' ', detect_date: false, test_sqlstate: false, picx_binary: false, gen_hv_from_group: false }
+        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true, check_dup_cursor: false, allow_null_char: false, cursor_case: false, picx_binding_not_default: false, ansi_behavior: false, unoptimized: false, autocommit: false, transaction_auto: false, esql_version_2: false, behavior_given: false, target_given: false, target_allows_behavior: false, target_oracle: false, upd_cursor_dynamic: false, def_cursor_updates: None, ro_cursor_scrolls: None, upd_cursor_scrolls: None, date: DateFormat::Iso, date_delimiter: None, time: TimeFormat::Odbc, time_delimiter: None, timestamp_separator: ' ', detect_date: false, test_sqlstate: false, picx_binary: false, gen_hv_from_group: false }
     }
 }
 
@@ -2360,7 +2369,8 @@ pub enum SqlOption {
     TransactionAuto(bool),
     /// ESQLVERSION, 2.0 or another.
     EsqlVersion2(bool),
-    TargetDb(bool),
+    /// TARGETDB with its value, or NOTARGETDB (`None`).
+    TargetDb(Option<&'static str>),
     /// A primitive directive of BEHAVIOR, which comes after it and TARGETDB.
     Primitive(Primitive),
     Date(DateFormat),
@@ -2382,6 +2392,8 @@ pub enum Primitive {
     DefCursorUpdates(bool),
     RoCursorScrolls(bool),
     UpdCursorScrolls(bool),
+    /// UPD_CURSOR=DYNAMIC, which scrolls.
+    UpdCursorDynamic,
     /// Prefetching, concurrency and isolation, which the answers do not tell apart.
     Other,
 }
@@ -2389,15 +2401,21 @@ pub enum Primitive {
 impl OpenEsqlOptions {
     fn take(&mut self, option: SqlOption) -> Result<(), &'static str> {
         match option {
+            // "DB2、ORACLE、または MSSQLSERVER の TARGETDB 指令が先にないと BEHAVIOR 指令は無効です" (COBES0201).
+            SqlOption::Behavior(_) | SqlOption::Unoptimized if !self.target_allows_behavior => {
+                return Err("as BEHAVIOR needs TARGETDB of DB2, ORACLE or MSSQLSERVER before it (COBES0201, GUID-34A47026)");
+            }
             SqlOption::Behavior(ansi) => {
                 self.ansi_behavior = ansi;
                 self.unoptimized = false;
                 self.behavior_given = true;
                 (self.def_cursor_updates, self.ro_cursor_scrolls, self.upd_cursor_scrolls) = (None, None, None);
+                self.upd_cursor_dynamic = false;
             }
             SqlOption::Unoptimized => {
                 (self.ansi_behavior, self.unoptimized, self.behavior_given) = (false, true, true);
                 (self.def_cursor_updates, self.ro_cursor_scrolls, self.upd_cursor_scrolls) = (None, None, None);
+                self.upd_cursor_dynamic = false;
             }
             SqlOption::Autocommit(commits) => self.autocommit = commits,
             SqlOption::TransactionAuto(commits) => self.transaction_auto = commits,
@@ -2414,7 +2432,18 @@ impl OpenEsqlOptions {
             SqlOption::Primitive(_) if self.unoptimized => {
                 return Err("as the tables of the primitive directives of BEHAVIOR (HRDBRHSQLO08) have no column for BEHAVIOR=UNOPTIMIZED");
             }
-            SqlOption::TargetDb(given) => self.target_given = given,
+            // "TARGETDB 指令を ORACLE に指定した場合、UPD_CURSOR 指令は DYNAMIC に指定できません" (COBES0208).
+            SqlOption::TargetDb(Some("ORACLE")) if self.upd_cursor_dynamic => {
+                return Err("as UPD_CURSOR=DYNAMIC cannot be given with TARGETDB=ORACLE (COBES0208, GUID-BE5DA735)");
+            }
+            SqlOption::TargetDb(target) => {
+                self.target_given = target.is_some();
+                self.target_allows_behavior = matches!(target, Some("DB2" | "ORACLE"));
+                self.target_oracle = target == Some("ORACLE");
+            }
+            SqlOption::Primitive(Primitive::UpdCursorDynamic) if self.target_oracle && self.behavior_given => {
+                return Err("as UPD_CURSOR=DYNAMIC cannot be given with TARGETDB=ORACLE (COBES0208, GUID-BE5DA735)");
+            }
             SqlOption::Date(format) => self.date = format,
             SqlOption::DateDelimiter(c) => self.date_delimiter = Some(c),
             SqlOption::Time(format) => self.time = format,
@@ -2430,7 +2459,8 @@ impl OpenEsqlOptions {
             SqlOption::Primitive(p) => match p {
                 Primitive::DefCursorUpdates(updates) => self.def_cursor_updates = Some(updates),
                 Primitive::RoCursorScrolls(scrolls) => self.ro_cursor_scrolls = Some(scrolls),
-                Primitive::UpdCursorScrolls(scrolls) => self.upd_cursor_scrolls = Some(scrolls),
+                Primitive::UpdCursorScrolls(scrolls) => (self.upd_cursor_scrolls, self.upd_cursor_dynamic) = (Some(scrolls), false),
+                Primitive::UpdCursorDynamic => (self.upd_cursor_scrolls, self.upd_cursor_dynamic) = (Some(true), true),
                 Primitive::Other => {}
             },
             SqlOption::CheckSingleton(checks) => self.check_singleton = checks,
@@ -2511,8 +2541,13 @@ fn open_esql(s: &Setting) -> Effect {
             ("TARGETDB", Some("MSSQLSERVER")) => {
                 return Refused("with TARGETDB=MSSQLSERVER, as then AUTOFETCH is on with BEHAVIOR=OPTIMIZED, the default, and its page (HRDBRHSQLO07) tells that an error of OPEN is put off to the next FETCH once only on UNIX and once without that")
             }
-            ("TARGETDB", Some("ORACLE" | "INFORMIX" | "SYBASE" | "DB2" | "ORACLE7" | "POSTGRESQL")) => SqlOption::TargetDb(true),
-            ("NOTARGETDB", None) => SqlOption::TargetDb(false),
+            ("TARGETDB", Some("PGSQL" | "PGSQLAWS")) => {
+                return Refused("with TARGETDB=PGSQL or PGSQLAWS, which Visual COBOL 12.0 adds (qqt1742952490982), as the rules of OpenESQL here follow Visual COBOL 11.0 (HRDBRHSQLO12), which does not have them")
+            }
+            ("TARGETDB", Some(target @ ("ORACLE" | "INFORMIX" | "SYBASE" | "DB2" | "ORACLE7" | "POSTGRESQL"))) => {
+                SqlOption::TargetDb(["ORACLE", "INFORMIX", "SYBASE", "DB2", "ORACLE7", "POSTGRESQL"].into_iter().find(|t| *t == target))
+            }
+            ("NOTARGETDB", None) => SqlOption::TargetDb(None),
             // MAINFRAME is OPTIMIZED (HRDBRHSQLO08). UNOPTIMIZED brings back what earlier products did: a cursor
             // which is not declared read only scrolls and is updatable (HRDBRHSQLO08, GUID-643BE97C), and the
             // cursors stay open after COMMIT and ROLLBACK, whatever CLOSE_ON_COMMIT and CLOSE_ON_ROLLBACK say
@@ -2525,7 +2560,8 @@ fn open_esql(s: &Setting) -> Effect {
             // FF and IC_FH of SQL Server and FORWARD only go forward (BKDBDBESQL08F004, BKDBDBESQL08F006).
             ("RO_CURSOR", Some("SCROLL" | "DYNAMIC" | "KEYSET" | "STATIC")) => SqlOption::Primitive(Primitive::RoCursorScrolls(true)),
             ("RO_CURSOR", Some("FORWARD" | "FF" | "IC_FH")) => SqlOption::Primitive(Primitive::RoCursorScrolls(false)),
-            ("UPD_CURSOR", Some("SCROLL" | "DYNAMIC" | "KEYSET" | "STATIC")) => SqlOption::Primitive(Primitive::UpdCursorScrolls(true)),
+            ("UPD_CURSOR", Some("DYNAMIC")) => SqlOption::Primitive(Primitive::UpdCursorDynamic),
+            ("UPD_CURSOR", Some("SCROLL" | "KEYSET" | "STATIC")) => SqlOption::Primitive(Primitive::UpdCursorScrolls(true)),
             ("UPD_CURSOR", Some("FORWARD")) => SqlOption::Primitive(Primitive::UpdCursorScrolls(false)),
             // How many rows are fetched at once, the concurrency and the isolation: the answers have the rows
             // (BKDBDBESQL08F002, BKDBDBESQL08F003, BKDBDBESQL08F005, GUID-C30B590B; ISOLATION is in the tables of
@@ -5144,6 +5180,7 @@ mod tests {
             ("MANAGED-FNC-PARAM-BY\"REFERENCE\"", managed),
             ("WB", "as its page does not let it be set in the source"),
             ("LNKALIGN", "as its page does not let it be set in the source"),
+            // USE, DIRECTIVES and DIR read a file of directives (HRCDRHCDIR74, HRCDRHCDIR2R), and no folder is known here.
             ("USE\"my.dir\"", "as no folder is known here in which to look for its file of directives (HRCDRHCDIR74, 2R)"),
             ("DIRECTIVES\"my.dir\"", "as no folder is known here in which to look for its file of directives (HRCDRHCDIR74, 2R)"),
             ("DIR\"my.dir\"", "as no folder is known here in which to look for its file of directives (HRCDRHCDIR74, 2R)"),
