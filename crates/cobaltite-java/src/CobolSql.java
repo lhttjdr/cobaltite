@@ -1871,31 +1871,61 @@ final class CobolSql {
         }
     }
 
-    /** A parameter of the first program, which {@link #parameters} fills: its name, its area, and its items. */
+    /** A parameter of the first program, which {@link #parameters} fills: its name and its area. */
     static final class Parameter {
         final String name;
         final Cobol.Area area;
-        final Item[] items;
 
-        Parameter(String name, Cobol.Area area, Item... items) {
+        Parameter(String name, Cobol.Area area) {
             this.name = name;
             this.area = area;
-            this.items = items;
         }
     }
 
-    /** An item of a parameter: its name, its groups, its place in the parameter, and its kind: 0 text, 1 number, 2 bytes, 3 national. */
+    /**
+     * An item of the first program, as `given::Item` has it: the parameter it is in (-1 for none), its name and the
+     * groups it is in (the innermost first, in capitals), where it is in its area and its size (of the first
+     * occurrence), its kind, the tables it is in (the bytes of an occurrence and how many there are, from the
+     * outermost), whether it is a group or redefines something, the record whose pointer gives its address if it is
+     * BASED, and what ZERO puts into it for `rest = "initialized"` (null if it is no number, floating point or
+     * numeric-edited item).
+     */
     static final class Item {
+        final int parameter;
         final String name;
         final String[] groups;
-        final int offset, size, kind;
+        final int offset, size;
+        private final String kindJson;
+        private CobolDescription.Kind kind;
+        final int[] tables;
+        final boolean isGroup, redefines;
+        final String based, zero;
 
-        Item(String name, String[] groups, int offset, int size, int kind) {
+        Item(int parameter, String name, String[] groups, int offset, int size, String kind, int[] tables, boolean isGroup, boolean redefines, String based,
+                String zero) {
+            this.parameter = parameter;
             this.name = name;
             this.groups = groups;
             this.offset = offset;
             this.size = size;
-            this.kind = kind;
+            this.kindJson = kind;
+            this.tables = tables;
+            this.isGroup = isGroup;
+            this.redefines = redefines;
+            this.based = based;
+            this.zero = zero;
+        }
+
+        /** One which is not in a parameter: the description can name it, which is refused. */
+        Item(String name, String[] groups, int[] tables, String based) {
+            this(-1, name, groups, 0, 0, null, tables, false, false, based, null);
+        }
+
+        CobolDescription.Kind kind() {
+            if (kind == null) {
+                kind = kindOf(Json.read(kindJson));
+            }
+            return kind;
         }
     }
 
@@ -1906,9 +1936,10 @@ final class CobolSql {
      * whose `rest` is `unknown` has the bytes which `values` does not tell not known, as the
      * characters of `Cobol.unknownChar`. The texts go in as the bytes of their characters in the
      * encoding of the source, `encoding`: the decoder of `Cobol.nameOf` ("" for one it has not)
-     * and the name under which it was given, see {@link #textBytes}.
+     * and the name under which it was given, see {@link #textBytes}. `items` are those of the
+     * program, which the description names.
      */
-    static void parameters(String program, String[] encoding, Parameter... parameters) {
+    static void parameters(String program, String[] encoding, Parameter[] parameters, Item... items) {
         if (!CobolDescription.given()) {
             return;
         }
@@ -1931,6 +1962,9 @@ final class CobolSql {
             Cobol.Area area = parameters[0].area;
             int room = Math.min(all.length, Cobol.sizeOf(area));
             area.put(1, room, new String(all, 0, room));
+            // The interpreter calls the program with these bytes only, and a place which goes beyond them ends the run
+            // where it is used, read or written (`beyond_parameter`): `Cobol.reach` checks it before each statement.
+            Cobol.calledWith(area, all.length);
             return;
         }
         List<CobolDescription.Parameter> given = description.parameters;
@@ -1942,16 +1976,45 @@ final class CobolSql {
                 throw wrong("the parameters in the description of the input are not those of " + program + " in their order: " + parameterNames(parameters));
             }
         }
+        for (int i = 0; i < given.size(); i++) {
+            fillParameter(i, parameters, given.get(i), items, program, encoding);
+        }
+        // To find the statements of SQL, a parameter which the description does not have is there, as long as its
+        // record, but what is in it is not known. Else the program is called without it, and using it ends the run
+        // (`missing_parameter`, which `Cobol.reach` tells).
         boolean recording = System.getProperty("cobaltite.sql.record") != null;
-        for (int i = 0; i < parameters.length; i++) {
+        for (int i = given.size(); i < parameters.length; i++) {
             Parameter p = parameters[i];
-            if (i < given.size()) {
-                fillParameter(p, given.get(i), program, encoding);
-            } else if (recording) {
-                String why = "the parameter " + p.name + ", which the description of the input does not have";
-                fillUnknown(p.area, 0, Cobol.sizeOf(p.area), why);
+            Item record = record(items, i);
+            // The interpreter stops at the first one without a record: those after it are not there either.
+            recording &= record != null;
+            if (!recording) {
+                Cobol.calledWithout(p.area, p.name);
+                continue;
+            }
+            String why = "the parameter " + p.name + ", which the description of the input does not have";
+            fillUnknown(p.area, 0, Math.min(record.size, Cobol.sizeOf(p.area)), why);
+            Cobol.calledWith(p.area, record.size);
+        }
+    }
+
+    /** `given::parameter_record`: the record of parameter `number`, or null. */
+    private static Item record(Item[] items, int number) {
+        for (Item d : items) {
+            if (d.parameter == number && d.groups.length == 0 && !d.redefines) {
+                return d;
             }
         }
+        return null;
+    }
+
+    /** The items which the methods of a program give, together. */
+    static Item[] items(Item[]... parts) {
+        List<Item> all = new ArrayList<>();
+        for (Item[] part : parts) {
+            all.addAll(java.util.Arrays.asList(part));
+        }
+        return all.toArray(new Item[0]);
     }
 
     private static String parameterNames(Parameter[] parameters) {
@@ -1968,52 +2031,69 @@ final class CobolSql {
         return out.toString();
     }
 
-    private static void fillParameter(Parameter p, CobolDescription.Parameter given, String program, String[] encoding) {
-        int size = Cobol.sizeOf(p.area);
+    /**
+     * `given::fill_parameter`: fills parameter `number`, which was low values, as `given` tells. Its bytes are
+     * changed as in the Rust, and put into its area at the end.
+     */
+    private static void fillParameter(int number, Parameter[] parameters, CobolDescription.Parameter given, Item[] items, String program, String[] encoding) {
+        Parameter p = parameters[number];
+        Item record = record(items, number);
+        if (record == null) {
+            throw wrong("not supported: a value for the parameter " + given.name);
+        }
+        // The interpreter calls the program with the bytes of the record, which a REDEFINES after it can pass:
+        // what goes beyond them is not there (`Cobol.reach`).
+        byte[] bytes = new byte[Math.min(record.size, Cobol.sizeOf(p.area))];
+        Cobol.calledWith(p.area, record.size);
         if (given.value != null) {
-            Item item = null;
-            for (Item it : p.items) {
-                if (it.offset == 0 && it.size == size) {
-                    item = it;
-                }
-            }
-            if (item == null) {
-                item = new Item(p.name, new String[0], 0, size, 0);
-            }
-            give(p, item, given.name, given.value, encoding);
+            give(given.name, record.kind(), bytes, given.value, encoding);
+            put(p.area, 0, bytes);
             return;
         }
-        if (given.rest == CobolDescription.Rest.SPACES) {
-            fill(p.area, 0, size, ' ');
-        } else if (given.rest == CobolDescription.Rest.INITIALIZED) {
-            fill(p.area, 0, size, ' ');
-            for (Item it : p.items) {
-                if (it.kind == 1) {
-                    fill(p.area, it.offset, it.size, '0');
+        if (given.rest == CobolDescription.Rest.SPACES || given.rest == CobolDescription.Rest.INITIALIZED) {
+            java.util.Arrays.fill(bytes, (byte) ' ');
+        }
+        if (given.rest == CobolDescription.Rest.INITIALIZED) {
+            for (Item d : items) {
+                if (d.parameter == number && d.zero != null) {
+                    for (int at : places(d)) {
+                        for (int i = 0; i < d.size; i++) {
+                            bytes[at + i] = (byte) d.zero.charAt(i);
+                        }
+                    }
                 }
             }
         }
-        boolean[] told = new boolean[size];
-        if (given.rest == CobolDescription.Rest.SPACES || given.rest == CobolDescription.Rest.INITIALIZED || given.rest == CobolDescription.Rest.LOW_VALUES) {
+        boolean[] told = new boolean[bytes.length];
+        if (given.rest != null && given.rest != CobolDescription.Rest.UNKNOWN) {
             java.util.Arrays.fill(told, true);
         }
         for (CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value> v : given.values) {
-            Item it = findItem(p, v.first, program);
-            give(p, it, v.first.text, v.second, encoding);
-            for (int j = Math.max(0, it.offset); j < it.offset + it.size && j < size; j++) {
-                told[j] = true;
+            CobolDescription.ItemName name = v.first;
+            Item d = find(items, name, program, parameters, number);
+            int start = d.offset;
+            for (int t = 0; t < d.tables.length; t += 2) {
+                start += (int) (name.subscripts.get(t / 2) - 1) * d.tables[t];
             }
+            if (d.parameter != number || start + d.size > bytes.length) {
+                throw wrong("in the description of the input, " + name.text + " is not in the parameter " + given.name);
+            }
+            java.util.Arrays.fill(told, start, start + d.size, true);
+            byte[] target = java.util.Arrays.copyOfRange(bytes, start, start + d.size);
+            give(name.text, d.kind(), target, v.second, encoding);
+            System.arraycopy(target, 0, bytes, start, d.size);
         }
+        put(p.area, 0, bytes);
         if (given.rest == CobolDescription.Rest.UNKNOWN) {
             String why = "the parameter " + p.name + ", of which the description of the input does not tell all";
             int i = 0;
-            while (i < size) {
+            while (i < told.length) {
                 if (told[i]) {
                     i++;
                     continue;
                 }
                 int j = i + 1;
-                while (j < size && !told[j]) {
+                while (j < told.length && !told[j]) {
                     j++;
                 }
                 fillUnknown(p.area, i, j - i, why);
@@ -2021,29 +2101,61 @@ final class CobolSql {
             }
             return;
         }
-        for (int i = 0; i < size; i++) {
+        for (int i = 0; i < told.length; i++) {
             if (!told[i]) {
-                throw wrong("the description of the input does not tell what is in " + p.name + " from byte " + (i + 1) + " on: it needs more values, or `rest`");
+                throw wrong("the description of the input does not tell what is in " + given.name + " from byte " + (i + 1) + " on: it needs more values, or `rest`");
             }
         }
     }
 
-    private static Item findItem(Parameter p, CobolDescription.ItemName name, String program) {
+    /** Where each occurrence of an item is in its area. */
+    private static int[] places(Item d) {
+        int[] places = {d.offset};
+        for (int t = 0; t < d.tables.length; t += 2) {
+            int stride = d.tables[t];
+            int max = d.tables[t + 1];
+            int[] more = new int[places.length * max];
+            for (int i = 0; i < places.length; i++) {
+                for (int n = 0; n < max; n++) {
+                    more[i * max + n] = places[i] + n * stride;
+                }
+            }
+            places = more;
+        }
+        return places;
+    }
+
+    private static void put(Cobol.Area area, int offset, byte[] bytes) {
+        char[] chars = new char[bytes.length];
+        for (int i = 0; i < bytes.length; i++) {
+            chars[i] = (char) (bytes[i] & 0xFF);
+        }
+        area.put(offset + 1, bytes.length, new String(chars));
+    }
+
+    /**
+     * `given::find`: the item which `name` stands for, of all items of the program: its name, and its groups in their
+     * order, the innermost first, with the subscripts which its tables need. Its area has to be there, as the
+     * interpreter's `area_of` finds it while parameter `number` is filled: a parameter after it, or a record which a
+     * pointer gives an address, has none yet (`missing_parameter`, `storage_at`).
+     */
+    private static Item find(Item[] items, CobolDescription.ItemName name, String program, Parameter[] parameters, int number) {
         Item found = null;
-        for (Item it : p.items) {
-            if (!it.name.equalsIgnoreCase(name.name)) {
+        for (Item d : items) {
+            if (!d.name.equals(name.name)) {
                 continue;
             }
+            int at = 0;
             boolean all = true;
             for (String g : name.groups) {
-                boolean there = false;
-                for (String h : it.groups) {
-                    there |= h.equalsIgnoreCase(g);
+                while (at < d.groups.length && !d.groups[at].equals(g)) {
+                    at++;
                 }
-                if (!there) {
+                if (at == d.groups.length) {
                     all = false;
                     break;
                 }
+                at++;
             }
             if (!all) {
                 continue;
@@ -2051,63 +2163,46 @@ final class CobolSql {
             if (found != null) {
                 throw wrong("in the description of the input, " + name.text + " can be several items: name a group with OF");
             }
-            found = it;
+            found = d;
         }
         if (found == null) {
             throw wrong("in the description of the input, " + name.text + " is not an item of " + program + ", or one which is not supported");
         }
-        if (!name.subscripts.isEmpty()) {
-            throw wrong("not supported in Java: the subscript of " + name.text + " in a parameter");
+        int tables = found.tables.length / 2;
+        if (tables != name.subscripts.size()) {
+            throw wrong("in the description of the input, " + name.text + " needs " + tables + " subscripts, not " + name.subscripts.size());
+        }
+        if (found.parameter > number || found.parameter < 0 && found.based != null) {
+            throw wrong(found.based != null ? found.based + " is used, but it has no address" : parameters[found.parameter].name + " is used, but the program was called without it");
+        }
+        for (int t = 0; t < tables; t++) {
+            long n = name.subscripts.get(t);
+            int max = found.tables[2 * t + 1];
+            if (n < 1 || n > max) {
+                throw wrong("in the description of the input, a subscript of " + name.text + " has to be from 1 to " + max);
+            }
         }
         return found;
     }
 
-    private static void give(Parameter p, Item it, String name, CobolDescription.Value value, String[] encoding) {
-        if (value.isBytes()) {
-            if (value.bytes.length != it.size) {
-                throw wrong("in the description of the input, " + name + " has " + it.size + " bytes, not " + value.bytes.length);
+    /**
+     * `given::give_in`: puts a value into an item, `target`, which has its bytes. A text which is not national goes in
+     * as the bytes of its characters in the encoding of the source; the rest is `given::give`, which
+     * {@link CobolDescription#give} is.
+     */
+    private static void give(String name, CobolDescription.Kind kind, byte[] target, CobolDescription.Value value, String[] encoding) {
+        CobolDescription.Kind.Is is = kind.is;
+        boolean numeric = is == CobolDescription.Kind.Is.NUMBER || is == CobolDescription.Kind.Is.FLOATING || is == CobolDescription.Kind.Is.POINTER;
+        if (value.isText() && !kind.isNational() && !numeric && !"UTF-8".equals(encoding[0]) && !CobolDescription.isAscii(value.text)) {
+            byte[] bytes = textBytes(name, value.text, encoding);
+            if (bytes.length > target.length) {
+                throw wrong("in the description of the input, " + debug(value.text) + " is too long for " + name + ", which has " + target.length + " bytes, and it has "
+                        + bytes.length + " in " + encoding[1]);
             }
-            char[] chars = new char[it.size];
-            for (int i = 0; i < it.size; i++) {
-                chars[i] = (char) (value.bytes[i] & 0xFF);
-            }
-            p.area.put(it.offset + 1, it.size, new String(chars));
+            CobolDescription.giveTextBytes(name, kind, target, bytes, value.text);
             return;
         }
-        if (value.isNumber()) {
-            if (it.kind != 1) {
-                throw wrong("in the description of the input, " + name + " needs a text, not a number");
-            }
-            throw wrong("not supported in Java: the number " + value.number.toPlainString() + " for " + name + ", which needs a number item");
-        }
-        if (it.kind == 1) {
-            throw wrong("in the description of the input, " + name + " needs a number, not a text");
-        }
-        if (it.kind == 3) {
-            // National: UTF-16 with the first byte first, padded with national spaces (`national::national`, `move_to`).
-            byte[] wide = value.text.getBytes(StandardCharsets.UTF_16BE);
-            if (wide.length > it.size) {
-                throw wrong("in the description of the input, Text(" + debug(value.text) + ") is too long for " + name + ", which has " + it.size / 2 + " characters");
-            }
-            char[] chars = new char[it.size];
-            for (int i = 0; i < it.size; i++) {
-                chars[i] = i < wide.length ? (char) (wide[i] & 0xFF) : i % 2 == 0 ? '\0' : ' ';
-            }
-            p.area.put(it.offset + 1, it.size, new String(chars));
-            return;
-        }
-        // `given::give_in`: the bytes of the characters in the encoding of the source.
-        byte[] bytes = textBytes(name, value.text, encoding);
-        if (bytes.length > it.size) {
-            boolean encoded = !"UTF-8".equals(encoding[0]) && value.text.chars().anyMatch(c -> c >= 0x80);
-            throw wrong("in the description of the input, " + debug(value.text) + " is too long for " + name + ", which has " + it.size + " bytes"
-                    + (encoded ? ", and it has " + bytes.length + " in " + encoding[1] : ""));
-        }
-        char[] chars = new char[bytes.length];
-        for (int i = 0; i < bytes.length; i++) {
-            chars[i] = (char) (bytes[i] & 0xFF);
-        }
-        p.area.put(it.offset + 1, it.size, new String(chars));
+        CobolDescription.give(name, kind, target, value);
     }
 
     /**

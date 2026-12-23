@@ -350,3 +350,31 @@ fn test_cases_count_coverage() {
     let compiled: serde_json::Value = serde_json::from_str(&p.read("compiled.json")).unwrap();
     assert_eq!(compiled, serde_json::from_str::<serde_json::Value>(&interpreted).unwrap());
 }
+
+/// [MF] A program which a test case calls first, and which describes an EXTERNAL record longer than the suite
+/// (HRLHLHPDF409: the same length), ends the test case with the message of the interpreter (`external_record` of
+/// cobaltite-runtime). In Java its object is made in the initializer of its class, and the runner of `--java`
+/// (`CobolUnit.run`) tells the failure inside the ExceptionInInitializerError as the generated main does (T0312,
+/// T0317): the same outcome, messages and report as interpreted.
+#[test]
+fn external_record_longer_in_a_called_program_in_java_hrlhlhpdf409() {
+    let procedure = "entry MFU-TC-PREFIX & \"One\".\nmove \"abcd\" to shared\ndisplay \"before\"\ncall \"Sub\"\ndisplay \"after\"\ngoback returning MFU-PASS-RETURN-CODE.";
+    let called = "program-id. Sub.\ndata division.\nworking-storage section.\n01 shared pic x(6) external.\nprocedure division.\ndisplay \"in sub \" shared\ngoback.\nend program Sub.\n";
+    let text = suite(procedure).replace("01 n pic 9 value 0.", "01 n pic 9 value 0.\n       01 shared pic x(4) external.");
+    let text = text + &called.lines().map(|l| format!("       {l}\n")).collect::<String>();
+    let mut ran = Vec::new();
+    for how in ["interpreted", "in Java"] {
+        let place = Place::new(&format!("external-{}", how.replace(' ', "_")));
+        place.write("suite.cbl", &text);
+        let mut arguments = vec!["-report:noprintfile"];
+        if how == "in Java" {
+            arguments.push("--java");
+        }
+        arguments.push("suite.cbl");
+        ran.push(place.test(&arguments));
+    }
+    let (code, out, _) = &ran[0];
+    assert_eq!(*code, 1, "{out}");
+    assert!(out.starts_with("before\n") && out.contains("the EXTERNAL record SHARED has 6 bytes in Sub, but 4 bytes in the program before") && !out.contains("after"), "{out}");
+    assert_eq!(ran[1], ran[0], "in Java");
+}

@@ -505,3 +505,215 @@ fn description_texts_messages_escape_as_rust_does() {
     let error = refused(&p("\u{302E}"));
     assert!(error.contains("not supported: \"\\u{302e}\" for T has '\\u{302e}', for which Shift_JIS,"), "{error}");
 }
+
+// -- what the description gives the parameters, as `given::fill_parameter` (T0317) ---------------------------------
+
+/// The description and the run of a program whose parameters it fills: the program with `linkage` and `using`, which
+/// displays with `procedure`, run with `toml` in the interpreter and in Java (`ran`): what it displays, or why it fails.
+/// D1 and D2 of its WORKING-STORAGE show numbers.
+fn filled(linkage: &str, using: &str, procedure: &str, toml: &str) -> Result<String, String> {
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 D1 PIC -99999.\n01 D2 PIC -99999.\n\
+         LINKAGE SECTION.\n{linkage}\nPROCEDURE DIVISION USING {using}.\n{procedure}\n"
+    );
+    let main = model_with(&source, None);
+    let (out, result, _) = ran(&[main], false, Some(&description(toml)));
+    match result {
+        Ok(0) => Ok(out),
+        Ok(code) => Err(format!("ended with {code}: {out}")),
+        Err(e) => {
+            assert_eq!(out, "", "{toml}: nothing runs when the parameters cannot be filled");
+            Err(e)
+        }
+    }
+}
+
+/// T0317: Java fills the parameters with the items of the interpreter (`given::Item` of the data of the IR), and does
+/// what `given::fill_parameter` does (docs/input.md, "Parameters"), as the test `parameters` of the interpreter
+/// (crates/cobaltite-interp/tests/described.rs) pins: `rest = "initialized"` puts ZERO into every occurrence of a
+/// number in a table, COMP-3 included, and into the numeric-edited E (Z9: " 0"), a number goes into a number item
+/// (it was "not supported in Java"), subscripts name an occurrence, and the refusals have the interpreter's words.
+#[test]
+fn description_parameters_as_the_interpreter_fills_them() {
+    let area = "01 K PIC X(3).\n01 CA.\n 05 NAME PIC X(4).\n 05 R OCCURS 2.\n  10 NAME PIC X.\n  10 V PIC S9(5) COMP-3.\n 05 E PIC Z9.";
+    let show = "MOVE V(1) TO D1. MOVE V(2) TO D2. DISPLAY K '|' CA(1:4) '|' D1 D2 E '|' NAME OF R(1) '|'.";
+    let text = |rest: &str, values: &str| format!("[[parameters]]\nname = 'K'\nvalue = 'k'\n[[parameters]]\nname = 'ca'\n{rest}\n[parameters.values]\n{values}");
+    let run = |rest: &str, values: &str| filled(area, "K CA", show, &text(rest, values));
+    assert_eq!(run("rest = 'initialized'", "'V(2)' = -1250"), Ok("k  |    | 00000-01250 0| |\n".to_string()));
+    assert_eq!(run("rest = 'initialized'", "'NAME OF R (1)' = 'x'\n'V (2)' = { hex = '00123F' }"), Ok("k  |    | 00000 00123 0|x|\n".to_string()));
+    let of = |text: &str| Err(format!("in the description of the input, {text}"));
+    assert_eq!(run("", "'V(1)' = 1"), Err("the description of the input does not tell what is in CA from byte 1 on: it needs more values, or `rest`".to_string()));
+    assert_eq!(run("rest = 'spaces'", "'V(2)' = 1.234"), of("1.234 does not fit into V(2)"));
+    assert_eq!(run("rest = 'spaces'", "'V(2)' = 123456"), of("123456 does not fit into V(2)"));
+    assert_eq!(run("rest = 'spaces'", "'V(2)' = 'A'"), of("V(2) needs a number, not a text"));
+    assert_eq!(run("rest = 'spaces'", "V = 1"), of("V needs 1 subscripts, not 0"));
+    assert_eq!(run("rest = 'spaces'", "'V(3)' = 1"), of("a subscript of V(3) has to be from 1 to 2"));
+    assert_eq!(run("rest = 'spaces'", "E = 1"), of("E needs a text, not a number"));
+    assert_eq!(run("rest = 'spaces'", "E = '123'"), of("\"123\" is too long for E, which has 2 bytes"));
+    assert_eq!(run("rest = 'spaces'", "K = 'x'"), of("K is not in the parameter CA"));
+    assert_eq!(run("rest = 'spaces'", "Q = 'x'"), of("Q is not an item of MAIN, or one which is not supported"));
+    assert_eq!(run("rest = 'spaces'", "NAME = 'x'"), of("NAME can be several items: name a group with OF"));
+    // The groups in their order, the innermost first: R OF CA, not CA OF R.
+    assert_eq!(run("rest = 'spaces'", "'NAME OF CA OF R (1)' = 'x'"), of("NAME OF CA OF R (1) is not an item of MAIN, or one which is not supported"));
+    // An item of WORKING-STORAGE is one of the program, but not in the parameter; one of a parameter after it has no
+    // storage yet, as the program is called without it until then.
+    let others = "01 K PIC X(3).\n01 L. 05 M PIC X(2).";
+    let main = |toml: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W PIC X.\nLINKAGE SECTION.\n{others}\nPROCEDURE DIVISION USING K L.\nDISPLAY K L.\n"
+        );
+        let (out, result, _) = ran(&[model_with(&source, None)], false, Some(&description(toml)));
+        assert_eq!(out, "", "{toml}");
+        result
+    };
+    assert_eq!(main("[[parameters]]\nname = 'K'\n[parameters.values]\nW = 'x'\n"), Err("in the description of the input, W is not in the parameter K".to_string()));
+    assert_eq!(main("[[parameters]]\nname = 'K'\n[parameters.values]\nM = 'x'\n"), Err("L is used, but the program was called without it".to_string()));
+    // `value` is for the record, a group here: a text, though N, as long as it, is a number.
+    assert_eq!(filled("01 G. 05 N PIC 9(4).", "G", "DISPLAY G '|'.", "[[parameters]]\nname = 'G'\nvalue = 'ab'\n"), Ok("ab  |\n".to_string()));
+}
+
+/// T0317: a JUSTIFIED RIGHT item (JUSTIFIED clause, ISO/IEC 1989:2002 13.16.30; `Kind::RightText`) gets a text of the
+/// description at its right end, by `value` and by `values`, also as the bytes of Shift_JIS (`give_text_bytes`), in
+/// Java as in the interpreter; Java put it at the left.
+#[test]
+fn description_parameters_justified_right() {
+    let linkage = "01 J PIC X(6) JUSTIFIED RIGHT.\n01 G. 05 H PIC X(4) JUST RIGHT. 05 I PIC X(2).";
+    let toml = "[[parameters]]\nname = 'J'\nvalue = 'ab'\n[[parameters]]\nname = 'G'\nrest = 'spaces'\n[parameters.values]\nH = 'c'\n";
+    assert_eq!(filled(linkage, "J G", "DISPLAY '[' J '][' G ']'.", toml), Ok("[    ab][   c  ]\n".to_string()));
+    let shown = shift_jis(|| {
+        filled(linkage, "J G", "IF J = X'2020955C835C' AND H = X'2020955C' DISPLAY 'RIGHT' END-IF.", "[[parameters]]\nname = 'J'\nvalue = '表ソ'\n[[parameters]]\nname = 'G'\nrest = 'spaces'\n[parameters.values]\nH = '表'\n")
+    });
+    assert_eq!(shown, Ok("RIGHT\n".to_string()));
+}
+
+/// T0317: a pointer gets no value but its bytes ("PT is a pointer, and cannot get a value"), and a floating-point item
+/// (COMP-1, COMP-2 of Micro Focus) a number, not a text, as `given::give_in` has it; Java took a text for both. USAGE
+/// POINTER holds an address and COMP-1 and COMP-2 floating-point numbers, not characters (USAGE clause, HRLHLHPDF40Q of
+/// Visual COBOL 11.0; POINTER, HRLHLHCLANU944); docs/input.md, "Parameters", for the description. A
+/// number goes into COMP-2 as `move_to` puts it, and ZERO with `rest = "initialized"`.
+#[test]
+fn description_parameters_pointers_and_floating_point() {
+    MICRO_FOCUS.with(|m| m.set(true));
+    let linkage = "01 G.\n 05 PT USAGE POINTER.\n 05 F USAGE COMP-2.\n 05 FX REDEFINES F PIC X(8).\n 05 S USAGE COMP-1.\n 05 SX REDEFINES S PIC X(4).\n 05 T PIC X(2).";
+    let show = "IF FX = LOW-VALUES AND SX = LOW-VALUES DISPLAY 'ZERO' END-IF. IF FX NOT = LOW-VALUES DISPLAY 'F' END-IF. DISPLAY T '|'.";
+    let run = |values: &str| filled(linkage, "G", show, &format!("[[parameters]]\nname = 'G'\nrest = 'initialized'\n[parameters.values]\n{values}\n"));
+    let of = |text: &str| Err(format!("in the description of the input, {text}"));
+    let results = [
+        run("PT = 'x'"),
+        run("PT = 1"),
+        run("F = 'x'"),
+        run("S = 'x'"),
+        run("F = 1.5"),
+        run("PT = { hex = '00000000' }"),
+        run("T = 'ab'"),
+    ];
+    MICRO_FOCUS.with(|m| m.set(false));
+    assert_eq!(results[0], of("PT is a pointer, and cannot get a value"));
+    assert_eq!(results[1], of("PT is a pointer, and cannot get a value"));
+    assert_eq!(results[2], of("F needs a number, not a text"));
+    assert_eq!(results[3], of("S needs a number, not a text"));
+    assert_eq!(results[4], Ok("F\n  |\n".to_string()));
+    assert_eq!(results[5], Ok("ZERO\n  |\n".to_string()));
+    assert_eq!(results[6], Ok("ZERO\nab|\n".to_string()));
+}
+
+/// T0317: names of the program in Japanese (HRLHLHDBCS01S007) are found by the names of the description: Java had
+/// the bytes of their UTF-8 as the names of the parameters and items, which a name of the description never is, and
+/// in the messages.
+#[test]
+fn description_parameters_with_japanese_names() {
+    shift_jis(|| {
+        let linkage = "01 入力.\n 05 名前 PIC X(4).\n 05 数 PIC 9(3).";
+        let toml = "[[parameters]]\nname = '入力'\nrest = 'initialized'\n[parameters.values]\n'名前' = 'ab'\n";
+        assert_eq!(filled(linkage, "入力", "DISPLAY 名前 '|' 数 '|'.", toml), Ok("ab  |000|\n".to_string()));
+        let toml = "[[parameters]]\nname = '入力'\n[parameters.values]\n'名前' = 'ab'\n";
+        assert_eq!(filled(linkage, "入力", "DISPLAY 名前.", toml), Err("the description of the input does not tell what is in 入力 from byte 5 on: it needs more values, or `rest`".to_string()));
+    });
+}
+
+/// T0317: with `parm` the interpreter calls the program with the 2 bytes of the length and the bytes of the text only:
+/// a place which goes beyond them ends the run where it is used, read or written (`range_at`, `beyond_parameter`; the
+/// test `parameters` of crates/cobaltite-interp/tests/described.rs), and so does Java (`Cobol.reach` before each
+/// statement), with the same words; what is within, `C(1:L)`, is used as in the interpreter.
+#[test]
+fn description_parm_shorter_than_the_parameter() {
+    let main = |procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W PIC X(100).\nLINKAGE SECTION.\n\
+             01 P.\n 05 L PIC S9(4) COMP.\n 05 C PIC X(100).\nPROCEDURE DIVISION USING P.\nDISPLAY 'BEFORE'.\n{procedure}\nDISPLAY 'AFTER'.\nGOBACK.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 Q PIC X(102).\nPROCEDURE DIVISION USING Q.\nDISPLAY 'IN SUB'.\nGOBACK.\n\
+             END PROGRAM SUB.\nEND PROGRAM MAIN.\n"
+        );
+        model_with(&source, None)
+    };
+    let toml = description("parm = 'A,42'\n");
+    let (out, result, _) = ran(&[main("DISPLAY L '[' C(1:L) ']'. MOVE 'xy' TO C(1:2). DISPLAY C(1:L).")], false, Some(&toml));
+    assert_eq!((out.as_str(), result), ("BEFORE\n+0004[A,42]\nxy42\nAFTER\n", Ok(0)));
+    let beyond = |what: &str| Err(format!("{what} goes up to byte 102, but the program was called with something of 6 bytes"));
+    for (procedure, what) in [
+        ("DISPLAY C.", "C"),
+        ("MOVE SPACES TO C.", "C"),
+        ("MOVE C TO W.", "C"),
+        ("MOVE C(1:4) TO W.", "C"),
+        ("MOVE C(1:5) TO W.", "C"),
+        ("INITIALIZE P.", "P"),
+        ("CALL 'SUB' USING P.", "P"),
+        ("IF C = SPACES DISPLAY 'SPACES' END-IF.", "C"),
+    ] {
+        let (out, result, _) = ran(&[main(procedure)], false, Some(&toml));
+        let expected = match procedure {
+            "MOVE C(1:4) TO W." => Ok(0),
+            "MOVE C(1:5) TO W." => Err("C goes up to byte 7, but the program was called with something of 6 bytes".to_string()),
+            _ => beyond(what),
+        };
+        let shown = if expected.is_ok() { "BEFORE\nAFTER\n" } else { "BEFORE\n" };
+        assert_eq!((out.as_str(), result), (shown, expected), "{procedure}");
+    }
+}
+
+/// T0317 review: the program is called with the bytes of the record of a parameter (`described.rs`: `record.size`),
+/// which a longer REDEFINES after it passes: the interpreter ends the run where PX is used (`beyond_parameter`), and so
+/// does Java. A parameter left out is not known here, as these tests record the statements of SQL; without that it is
+/// missing (`messages_of_unknown_parameters_show_japanese_data_names`).
+#[test]
+fn description_parameters_shorter_than_their_area() {
+    let main = |procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P PIC X(4).\n01 PX REDEFINES P PIC X(10).\n01 Q PIC X(2).\n\
+             PROCEDURE DIVISION USING P Q.\nDISPLAY 'BEFORE'.\n{procedure}\nDISPLAY 'AFTER'.\n"
+        );
+        model_with(&source, None)
+    };
+    let toml = description("[[parameters]]\nname = 'P'\nvalue = 'abcd'\n");
+    let cases: [(&str, Result<i32, String>); 4] = [
+        ("DISPLAY P PX(1:4).", Ok(0)),
+        ("DISPLAY PX.", Err("PX goes up to byte 10, but the program was called with something of 4 bytes".to_string())),
+        ("MOVE SPACES TO PX.", Err("PX goes up to byte 10, but the program was called with something of 4 bytes".to_string())),
+        // The tests record the statements of SQL, for which a parameter left out is there, but not known.
+        ("DISPLAY Q.", Err("Q is used, but what is in it is not known, as it comes from the parameter Q, which the description of the input does not have".to_string())),
+    ];
+    for (procedure, expected) in cases {
+        let (out, result, _) = ran(&[main(procedure)], false, Some(&toml));
+        let shown = match (&expected, procedure) {
+            (Ok(_), _) => "BEFORE\nabcdabcd\nAFTER\n",
+            _ => "BEFORE\n",
+        };
+        assert_eq!((out.as_str(), result), (shown, expected), "{procedure}");
+    }
+}
+
+/// T0317 review: the items which the description can name are made in methods of 100 each, not in `main`, whose code
+/// a method of Java has at most 64 KB of: a program with 5000 items of WORKING-STORAGE and a parameter of 500 compiles
+/// and gets its parameter.
+#[test]
+fn description_parameters_of_a_program_with_many_items() {
+    let working: String = (0..5000).map(|i| format!("01 W{i} PIC X.\n")).collect();
+    let linkage: String = (0..500).map(|i| format!(" 05 F{i} PIC 9.\n")).collect();
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{working}LINKAGE SECTION.\n01 P.\n{linkage}\
+         PROCEDURE DIVISION USING P.\nDISPLAY F0 F499 P(250:3).\n"
+    );
+    let toml = description("[[parameters]]\nname = 'P'\nrest = 'initialized'\n[parameters.values]\nF499 = 7\n");
+    let (out, result, _) = ran(&[model_with(&source, None)], false, Some(&toml));
+    assert_eq!((out.as_str(), result), ("07000\n", Ok(0)));
+}

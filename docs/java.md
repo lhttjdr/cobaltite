@@ -102,6 +102,24 @@ interpreter decides what is right, and the tests compare with it.
     `description_texts_*` tests
     of `crates/cobaltite-java/tests/sql.rs`, checked against the
     interpreter, with ソ (X'835C') and 表 (X'955C');
+  - the items are those of the interpreter, `given::Item` of the data of the IR, with their kinds, tables and BASED
+    records, so a value goes in as `given::give_in` puts it (T0317):
+    - a number goes into a number item, and floating point takes only a number;
+    - a JUSTIFIED RIGHT item gets a text at its right end;
+    - a pointer takes only its bytes;
+    - subscripts name an occurrence, and `rest = "initialized"` puts ZERO into each occurrence of every number,
+      floating-point and numeric-edited item (`Z9` gets ` 0`);
+    - the names are those of the program in its characters, also in messages;
+    - a name of another area, or of a parameter after the one being filled, is refused with the interpreter's words.
+    Tests: the `description_parameters_*` tests of `crates/cobaltite-java/tests/sql.rs`, checked against the
+    interpreter;
+  - the program is called with what the description gives, and only with that (T0317): with `parm` the 2 bytes of
+    the length and the bytes of the text, with `parameters` the bytes of each record (a longer REDEFINES after it
+    goes beyond them), and without the parameters left out at the end. Before each statement `Cobol.reach` checks
+    each place of a parameter which it uses, read or written, as `range_at` of the interpreter does, with its
+    words: `C goes up to byte 102, but the program was called with something of 6 bytes`, `Q is used, but the
+    program was called without it`. Tests: `description_parm_shorter_than_the_parameter` and
+    `description_parameters_shorter_than_their_area` of `crates/cobaltite-java/tests/sql.rs`;
   - a byte not known is a character of the private use area (`\uE000` on), one for each reason, so that
     MOVE, STRING, UNSTRING and INSPECT carry it as they carry any character;
   - where the interpreter checks (`unknown.rs` and `strings.rs` of the interpreter), the Java does too:

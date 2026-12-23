@@ -520,6 +520,21 @@ impl<'a> Translator<'a> {
                 used.extend(chain);
             }
         }
+        // The interpreter makes each EXTERNAL record of the program when it loads it, also one which the program does
+        // not use, and so finds then one which is described longer than in a program before (`Machine::external`,
+        // `external_record` of cobaltite-runtime): so does Java, when it makes the object of the program.
+        for d in self.ir.data.iter().filter(|d| d.groups.is_empty()) {
+            let Area::External(n) = d.area else { continue };
+            let is_it = |i: &ItemId| {
+                let x = &p.items[*i];
+                x.external && x.parent.is_none() && x.file.is_none() && x.name.as_deref().is_some_and(|m| m.to_uppercase() == d.name)
+            };
+            if let Some(record) = p.own_items.clone().find(is_it) {
+                self.fields.externals.entry(record).or_insert(n);
+                bases.entry(record).or_insert(None);
+                used.insert(record);
+            }
+        }
         let in_use = self.find_redefinitions(&used);
         self.find_areas(&used, &in_use, &bases);
         self.find_loop_variables();
