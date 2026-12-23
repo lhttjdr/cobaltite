@@ -13,9 +13,11 @@
       * - A first byte before a byte which cannot follow it, X'822041',
       *   and a code of no character, X'8241', are U+FFFD.
       * The blocks send the same from PL/SQL. Not with the interpreter
-      * of PL/SQL (sjislead.interpreter): Cobaltite refuses a first
-      * byte alone, and one before the blanks which CHARF sends
-      * (T0342; sql/nls.rs).
+      * of PL/SQL: Cobaltite refuses a first byte alone, and one
+      * before the blanks which CHARF sends (T0342, T0352;
+      * sql/nls.rs), and X'822041', which it reads as U+FFFD
+      * (oracle-refused sjiscut-fffd-interpreter,
+      * sjiscut-fffd-block-interpreter).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.

@@ -564,12 +564,17 @@ fn block_with_the_interpreter_names_the_first_host_variable() {
     let _ = fs::remove_dir_all(&work);
 }
 
-/// `invalid-4182` and `invalid-82` with the interpreter of PL/SQL beside the database, which has
-/// the characters of host variables: Cobaltite reads X'4182' as A, as Oracle converts a first byte
-/// of JA16SJIS at the end of a text (tests/oracle `sjisend`, T0335), and refuses it, as the
-/// database in the character set of NLS_LANG keeps X'4182' while A would be stored as X'41'
-/// (GUID-372A5104); X'82' alone, which Oracle makes NULL, is refused as well. Before, the fetch of
-/// the row which SQL put in gives ORA-29275, as the database gives the interpreter characters.
+/// `invalid-4182`, `invalid-82` and `invalid-8220` with the interpreter of PL/SQL beside the
+/// database, which has the characters of host variables: Cobaltite reads X'4182' as A, as Oracle
+/// converts a first byte of JA16SJIS at the end of a text (tests/oracle `sjisend`, T0335), and
+/// refuses it, as the database in the character set of NLS_LANG keeps X'4182' while A would be
+/// stored as X'41' (GUID-372A5104); X'82' alone, which Oracle makes NULL, is refused as well.
+/// Before, the fetch of the row which SQL put in gives ORA-29275, as the database gives the
+/// interpreter characters. In `invalid-8220` that row has X'8220', which the database gives the
+/// interpreter as one U+FFFD, so that its bytes are not known and that fetch is refused
+/// (GUID-372A5104), before the send of X'8220' from PIC X(2), which loses its blank first
+/// (PICX=VARCHAR2, 14-25, T0342); that send is in `blanks_go_before_the_characters_are_read_14_25`
+/// (cobaltite-interp).
 #[test]
 #[ignore = "needs an Oracle database in JA16SJIS: set COBALTITE_ORACLE_JA16SJIS, see tools/oracle-db.sh"]
 fn a_first_byte_at_the_end_with_the_interpreter_t0335() {
@@ -581,15 +586,17 @@ fn a_first_byte_at_the_end_with_the_interpreter_t0335() {
     fs::create_dir_all(&work).unwrap();
     let database = work.join("database.toml");
     fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"{NLS_LANG}\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"interpreter\"\n")).unwrap();
-    for (name, why) in [
-        ("invalid-4182", "not supported: the bytes X'4182' in TXT, which JA16SJIS reads as U+0041, which Cobaltite sends, and which the database stores as X'41'"),
-        ("invalid-82", "TXT has a text which is not of JA16SJIS, the character set of NLS_LANG: the byte X'82' is a first byte of a character alone, which Oracle converts to no character, so that the text is NULL"),
+    let fetched = "SQLCODE   -29275\nFETCHED 20202020\n";
+    for (name, why, out_ends) in [
+        ("invalid-4182", "not supported: the bytes X'4182' in TXT, which JA16SJIS reads as U+0041, which Cobaltite sends, and which the database stores as X'41'", fetched),
+        ("invalid-82", "TXT has a text which is not of JA16SJIS, the character set of NLS_LANG: the byte X'82' is a first byte of a character alone, which Oracle converts to no character, so that the text is NULL", fetched),
+        ("invalid-8220", "not supported: what the database has for :BACK: bytes which are no character of it, which Cobaltite gets as U+FFFD, so that the bytes are not known", "STORED 1 8220    \n"),
     ] {
         let source = Path::new(PROGRAMS).join(format!("{name}.cbl"));
         let ran = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("run").arg("--input").arg(&database).args(args(name)).arg(&source).current_dir(&work).output().unwrap();
         let out = String::from_utf8_lossy(&ran.stdout);
         assert!(!ran.status.success() && String::from_utf8_lossy(&ran.stderr).contains(why), "{name}: {}", shown(&ran));
-        assert!(out.contains("SQLCODE   -29275\nFETCHED 20202020\n"), "{name}: {}", shown(&ran));
+        assert!(out.ends_with(out_ends), "{name}: {}", shown(&ran));
     }
     let _ = fs::remove_dir_all(&work);
 }
