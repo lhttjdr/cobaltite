@@ -117,20 +117,22 @@ fn bind_of(c: &Cell) -> Answered<Bind> {
 
 /// Parses a statement with DBMS_SQL, which executes nothing but DDL, which a block has none of:
 /// its error and where it is (DBMS_SQL.LAST_ERROR_POSITION), or the type of each column of a
-/// query (DBMS_SQL.DESCRIBE_COLUMNS) (PL/SQL Packages and Types Reference 23, DBMS_SQL). The bind
-/// variables come in the order of their first places.
+/// query (DBMS_SQL.DESCRIBE_COLUMNS2) (PL/SQL Packages and Types Reference 23, DBMS_SQL). The bind
+/// variables come in the order of their first places. DESCRIBE_COLUMNS2, as the DESC_TAB of
+/// DESCRIBE_COLUMNS has a name of 32 bytes at most, longer ones being ORA-06502 (measured on Oracle
+/// Free 23.26.4 with a column REGEXP_SUBSTR(DUMP(:TXT, 1016), ...)), while DESC_TAB2 takes 32767.
 const PARSE: &str = "DECLARE
   t VARCHAR2(32767) := :1;
   q INTEGER := :2;
   c INTEGER := DBMS_SQL.OPEN_CURSOR;
   n INTEGER;
-  d DBMS_SQL.DESC_TAB;
+  d DBMS_SQL.DESC_TAB2;
   k VARCHAR2(4000);
 BEGIN
   BEGIN
     DBMS_SQL.PARSE(c, t, DBMS_SQL.NATIVE);
     IF q = 1 THEN
-      DBMS_SQL.DESCRIBE_COLUMNS(c, n, d);
+      DBMS_SQL.DESCRIBE_COLUMNS2(c, n, d);
       FOR i IN 1 .. n LOOP
         k := k || d(i).col_type || ',';
       END LOOP;

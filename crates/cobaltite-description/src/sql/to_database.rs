@@ -254,20 +254,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let texts = Texts::of(self.description);
         // What comes back: bytes, with a connection in the character set of NLS_LANG (see `Back`).
         let back = Back { texts, bytes: self.exact() };
-        // The value of a bind of `kind`: a PIC N item for one of characters as a national text.
+        // The value of a bind of `kind`. A PIC N item is a national text: it is a host variable of
+        // its own (its kind is `National`), as a descriptor refuses it as DATA for every TYPE
+        // (`ansi_external`) and the SQLDA of Method 4 has no PIC N buffers.
         let bind_of = |v: Option<&HostSent>, kind: BindKind| -> Done<Bind> {
             let Some(v) = v else { return Ok(Bind { value: None, kind }) };
-            match (&v.bytes, v.national) {
-                (_, true) if kind == BindKind::Text || kind == BindKind::National => Ok(Bind { value: Some(national_chars(&v.text)), kind: BindKind::National }),
-                (Some(b), _) => Ok(Bind { value: Some(b.clone()), kind }),
-                (None, _) if v.text.is_ascii() => Ok(Bind { value: Some(Chars::from(v.text.as_str())), kind }),
-                // The characters of a PIC N item for a bind of a number, a DATE or another type
-                // which is not characters, which no page tells (Programmer's Guide 10.2, Table
-                // 11-2 on 11-12). A descriptor refuses such DATA before (`ansi_external`); this
-                // keeps them from going as another kind.
-                (None, true) => wrong(format!("not supported with a database: characters other than ASCII of a PIC N item for a bind variable which is not a text: {text}")),
+            match &v.bytes {
+                _ if v.national => Ok(Bind { value: Some(national_chars(&v.text)), kind: BindKind::National }),
+                Some(b) => Ok(Bind { value: Some(b.clone()), kind }),
+                None if v.text.is_ascii() => Ok(Bind { value: Some(Chars::from(v.text.as_str())), kind }),
                 // Only the text of a LOB of the answers is no bytes of an item, which no database gets.
-                (None, false) => wrong(format!("not supported with a database: a text which is not the bytes of a host variable: {text}")),
+                None => wrong(format!("not supported with a database: a text which is not the bytes of a host variable: {text}")),
             }
         };
         let columns: Vec<Vec<Bind>> = if let Some(kinds) = &kinds_given {

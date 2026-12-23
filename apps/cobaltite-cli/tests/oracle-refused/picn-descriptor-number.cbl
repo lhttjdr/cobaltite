@@ -1,8 +1,8 @@
        IDENTIFICATION DIVISION.
        PROGRAM-ID. ORAPICND.
-      * A PIC N item for a bind variable of type NUMBER (2) of an ANSI
-      * descriptor is refused, as NUMBER is for PIC X(n) (Table 11-2
-      * on 11-12), before its characters would go (T0282).
+      * A PIC N item as the DATA of an ANSI descriptor is refused for
+      * every TYPE, as Table 11-2 on 11-12 has no type for PIC N; here
+      * NUMBER (2), which is for PIC X(n) (T0282).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.

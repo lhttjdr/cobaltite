@@ -497,6 +497,9 @@ fn bind_kind_for(t: &Type) -> BindKind {
         Type::Date => BindKind::Date,
         Type::Boolean => BindKind::Boolean,
         Type::Raw { .. } => BindKind::Raw,
+        // A national text goes as one, an NVARCHAR2, so that a character which the set of NLS_LANG
+        // lacks keeps (Pro*COBOL Developer's Guide 26, 14.8.5; 12.2, 4.9 on 4-32).
+        Type::Nvarchar2 { .. } | Type::Nchar { .. } => BindKind::National,
         _ => BindKind::Text,
     }
 }
@@ -601,6 +604,9 @@ fn bind_for_value(value: &Value, family: Option<Family>, table: bool) -> Done<Bi
         Some(Family::Composite(_) | Family::Record { .. }) => {
             return Err(not_yet(if table { "a host table itself in a statement of SQL, which takes an element :T(i) of it" } else { "a value of this type in a statement of SQL" }));
         }
+        // A national text (an NVARCHAR2 or NCHAR, a PIC N host variable) as an NVARCHAR2
+        // (`bind_kind_for`).
+        _ if matches!(value, Value::NText(_) | Value::NChar(_)) => BindKind::National,
         _ => BindKind::Text,
     };
     let value = match value {

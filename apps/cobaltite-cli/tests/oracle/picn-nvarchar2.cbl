@@ -44,6 +44,14 @@
       * Two bytes for each of the four of AL16UTF16.
            EXEC SQL SELECT LENGTHB(:TXT) INTO :LEN FROM DUAL END-EXEC.
            DISPLAY LEN.
+      * In SQL of a block it is an NVARCHAR2 too, AL16UTF16 (4-32).
+           EXEC SQL EXECUTE
+               BEGIN
+                 SELECT REGEXP_SUBSTR(DUMP(:TXT, 1016),
+                     'AL16UTF16|AL32UTF8|JA16SJIS') INTO :OUT FROM DUAL;
+               END;
+           END-EXEC.
+           DISPLAY OUT(1:9).
       * What a block gives back to it, U+0101 and e-acute.
            EXEC SQL EXECUTE
                BEGIN :TXT := UNISTR('\0101\00E9'); END;

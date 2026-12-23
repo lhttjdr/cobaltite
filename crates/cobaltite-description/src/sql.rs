@@ -3243,6 +3243,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     fn host_text(&self, value: &HostValue<M::Place>) -> Done<String> {
         match value {
             // PIC N holds national characters, which are UTF-16 (see `cobaltite_runtime::national`).
+            // Only a bind variable takes it (`host_sent`), a national text: the precompiler refuses PIC N
+            // for the DIRECTORY and FILENAME of LOB FILE SET (Pro*COBOL Programmer's Guide 10.2, 13-7,
+            // 13-15), for CHARACTER_SET_NAME of SET DESCRIPTOR, and for VAR, so for BOOLEAN (4-34).
             HostValue::Item(p) if self.m.kind(p).is_national() => {
                 let bytes = self.m.bytes(p)?;
                 match cobaltite_runtime::characters_of_national(bytes) {

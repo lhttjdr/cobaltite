@@ -6048,6 +6048,32 @@ fn texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104() {
     }
 }
 
+/// A PIC N item goes to the database only as a bind variable, a national text (Pro*COBOL
+/// Developer's Guide 26, 14.8.5): where no bind takes its text, the precompiler refuses it, so
+/// that no character of it is used as one of the set of NLS_LANG. The DIRECTORY and FILENAME of
+/// LOB FILE SET are PIC X or VARCHAR (Programmer's Guide 10.2, 13-7, 13-15), CHARACTER_SET_NAME
+/// of SET DESCRIPTOR a character string (10-12, 10-13), and VAR, so VAR ... IS BOOLEAN, is not
+/// for NCHAR (4-34).
+#[test]
+fn pic_n_is_refused_where_no_bind_takes_it_14_8_5() {
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC.");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n01 FNAME PIC X(10).\n01 K PIC N(10).\n01 A-BFILE SQL-BFILE.\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let why = |given: &[&str], procedure: &str| {
+        let options = Some(OracleOptions::of(&[&given.iter().map(|s| s.to_string()).collect::<Vec<_>>()]).unwrap());
+        lowered_with(&program(procedure), options).unwrap_err().join("\n")
+    };
+    let e = why(&[], "SQL{ALLOCATE :A-BFILE}. SQL{LOB FILE SET :A-BFILE DIRECTORY = :K, FILENAME = :FNAME}.");
+    assert!(e.contains("as :K is not a text, PIC X or VARCHAR"), "{e}");
+    let e = why(&[], "SQL{ALLOCATE :A-BFILE}. SQL{LOB FILE SET :A-BFILE DIRECTORY = :FNAME, FILENAME = :K}.");
+    assert!(e.contains("as :K is not a text, PIC X or VARCHAR"), "{e}");
+    let e = why(&["DYNAMIC=ANSI"], "SQL{ALLOCATE DESCRIPTOR 'D'}. SQL{SET DESCRIPTOR 'D' VALUE 1 CHARACTER_SET_NAME = :K}.");
+    assert!(e.contains("not supported: CHARACTER_SET_NAME in :K, as it must be a character string"), "{e}");
+    let e = why(&[], "SQL{VAR K IS BOOLEAN}.");
+    assert!(e.contains("not supported: VAR of K, which is NCHAR (Pro*COBOL Programmer's Guide 10.2, 4-34)"), "{e}");
+}
+
 /// Pro*COBOL embeds CREATE PACKAGE and CREATE PACKAGE BODY (Pro*COBOL Programmer's Guide 23,
 /// "Creating Stored Subprograms", 6-16, and the CALL Example, 6-18; SQLWARN5, 8-10): the text is
 /// PL/SQL, where `:=` is an assignment and not a host variable.

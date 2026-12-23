@@ -12,6 +12,12 @@ statement = "SELECT LENGTHB(:TXT) INTO :LEN FROM DUAL"
 rows = [[8]]
 
 [[sql]]
+statement = "EXECUTE BEGIN SELECT ..."
+sqlcode = 0
+[sql.sets]
+OUT = "AL16UTF16"
+
+[[sql]]
 statement = "EXECUTE BEGIN :TXT ..."
 sqlcode = 0
 [sql.sets]

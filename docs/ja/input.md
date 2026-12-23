@@ -1019,11 +1019,12 @@ Pro*COBOL はホスト変数のテキストを NLS_LANG の文字セットで受
 `PIC N` のホスト変数は NVARCHAR2（各国語文字のテキスト）としてデータベースに送り、データベースがその各国語文字セットに変換します。デフォルトで、受け付ける唯一の値である CHARSET_PICN=NCHAR_CHARSET は、「the PIC N bind or define buffer」をサーバー側の各国語文字セットに従って変換します（Developer's Guide 26、14.8.5、12.2、4.9.6.2、4-34）。
 
 - そのため、その文字はどれもデータベースに届きます。NLS_LANG の文字セットにない文字、たとえば JA16SJIS での é や U+1F600 も届きます。PL/SQL ブロックが返す値もそのまま戻ります。
-- PL/SQL インタプリタ（そこではバインド変数は NVARCHAR2）、コンパイルしたプログラム、Java（`setNString`）でも同じです。
+- PL/SQL インタプリタ（そこではバインド変数は NVARCHAR2 で、`INSERT ... VALUES (:K)` のようなブロック内の SQL でも同じ）、コンパイルしたプログラム、Java（`setNString`）でも同じです。
 - COBALTITE_DATABASE_LOG のログは、その値を AL16UTF16 のバイト `["bytes","00E9"]` として、種類 `National` とともに書きます。
-- 拒否するもの：PL/SQL ブロックの中の `PIC N` のホスト表。各国語文字のテキストの PL/SQL 表はまだバインドしないためです。型が文字でない記述子の項目の DATA に `PIC N` の項目を使うこと。たとえば NUMBER（2）は `PIC X(n)` のためのものです（10.2、Table 11-2、11-12）。
+- 拒否するもの：PL/SQL ブロックの中の `PIC N` のホスト表。各国語文字のテキストの PL/SQL 表はまだバインドしないためです。記述子の項目の DATA に `PIC N` の項目を使うこと。TYPE が何であっても拒否します。Table 11-2（10.2、11-12）は `PIC N` に Oracle の型を割り当てていないためです。文字の型は `PIC X(n)` のため、NUMBER（2）はそのバイトを持つ `PIC X(n)` のためのものです。
+- `PIC N` の項目を受け取るのはバインド変数だけなので、その文字が NLS_LANG の文字セットの文字として使われることはありません。プリコンパイラは、LOB FILE SET の DIRECTORY と FILENAME（13-7、13-15）、SET DESCRIPTOR の CHARACTER_SET_NAME（10-12、10-13）、VAR、したがって VAR ... IS BOOLEAN（4-34）に `PIC N` を使うことを拒否します。
 - まだのもの：データベースが `PIC N` に入れる値（FETCH、SELECT INTO、RETURNING）は、まだ NLS_LANG の文字セットの CHAR データとして来ます（[データベースと同じ文字セット](#データベースと同じ文字セット)を参照）。各国語文字としては定義しません。
-- テスト：`national_texts_are_al16utf16_4_32` と `texts_are_bytes_of_the_connection_guid_372a5104`（sql/database.rs）、`texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104`（cobaltite-interp tests/sql/cases.rs）、Oracle Database Free を使う `pic_n_goes_as_nvarchar2_14_8_5`（sql/oracle.rs、JA16SJIS で接続）、tests/oracle/picn-nvarchar2.cbl（run、コンパイル、データベースと並べた PL/SQL インタプリタ、Java）と tests/oracle-refused/picn-table-block.cbl、picn-descriptor-number.cbl。
+- テスト：`national_texts_are_al16utf16_4_32` と `texts_are_bytes_of_the_connection_guid_372a5104`（sql/database.rs）、`texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104` と `pic_n_is_refused_where_no_bind_takes_it_14_8_5`（cobaltite-interp tests/sql/cases.rs）、Oracle Database Free を使う `pic_n_goes_as_nvarchar2_14_8_5`（sql/oracle.rs、JA16SJIS で接続）、tests/oracle/picn-nvarchar2.cbl（run、コンパイル、データベースと並べた PL/SQL インタプリタ、Java）と tests/oracle-refused/picn-table-block.cbl、picn-descriptor-number.cbl。
 - ホスト変数のために切り詰めるテキストはクライアント文字セットの文字の前で切り、標識変数にはその文字セットのバイト数で長さが入ります。実際の Oracle と同じです（tests/oracle/nls.cbl）。
 - SQLERRMC にはエラーのメッセージの先頭、SQLERRML にはその長さが入り、どちらもその文字セットのバイトで数え、文字の前で切ります。`CALL "SQLGLM"` の MSG-TEXT と MSG-LENGTH も同じです（19、8.3.4.4、8-11。10.2、8-9、8-10）。ASCII でないメッセージには記述ファイルの NLS_LANG が要ります（テスト `sqlerrmc_and_sqlglm_in_bytes_of_nls_lang`）。
 - ほかのプリコンパイラでは、UTF-8 以外のエンコーディングで ASCII でないテキストは拒否します。

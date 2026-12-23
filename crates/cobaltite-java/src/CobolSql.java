@@ -3842,8 +3842,6 @@ final class CobolSql {
         String changed;
         /** The texts of `chars` which are not ASCII, each with the bytes which it is of (`Bind.sent`), by identity. */
         final IdentityHashMap<String, byte[]> sentBytes = new IdentityHashMap<>();
-        /** The texts of PIC N items (`hostText`), which go to a database as national texts (`HostSent::national`), by identity. */
-        final java.util.Set<String> nationalTexts = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
         /**
          * The texts of `chars` whose bytes would not come back from their characters, each with why (`changed`), in the order in
          * which they were read, so that a refusal names the first, as `changed` of Rust does; matched by identity.
@@ -3954,22 +3952,6 @@ final class CobolSql {
                 b.sent = sentBytes.get(b.value);
             }
             return b;
-        }
-
-        /**
-         * `bind_of` of to_database.rs: the value of a bind of `kind`. That of a PIC N item (`nationalTexts`) for a bind of characters
-         * is a national text, an NVARCHAR2 (Pro*COBOL Developer's Guide 26, 14.8.5); for one of another type only ASCII.
-         */
-        CobolDatabase.Bind bindOf(String value, String kind, String text) {
-            if (value != null && nationalTexts.contains(value)) {
-                if (kind.equals("Text") || kind.equals("National")) {
-                    return new CobolDatabase.Bind(value, "National");
-                }
-                if (!CobolDescription.isAscii(value)) {
-                    throw wrong("not supported with a database: characters other than ASCII of a PIC N item for a bind variable which is not a text: " + text);
-                }
-            }
-            return sent(new CobolDatabase.Bind(value, kind));
         }
 
         /**
@@ -5889,7 +5871,7 @@ final class CobolSql {
                 for (int i = 0; i < kindsGiven.size(); i++) {
                     List<CobolDatabase.Bind> column = new ArrayList<>();
                     for (int j = 0; j < n; j++) {
-                        column.add(bindOf(values.get(i * n + j).second, kindsGiven.get(i), text));
+                        column.add(sent(new CobolDatabase.Bind(values.get(i * n + j).second, kindsGiven.get(i))));
                     }
                     columns.add(column);
                 }
@@ -5943,7 +5925,7 @@ final class CobolSql {
                             column.add(new CobolDatabase.Bind(value, kind));
                             continue;
                         }
-                        column.add(bindOf(value, kind, text));
+                        column.add(sent(new CobolDatabase.Bind(value, kind)));
                     }
                     columns.add(column);
                     at += k;
@@ -7021,6 +7003,7 @@ final class CobolSql {
 
         /** `Executing::host_text`: the characters; spaces at the end of an item of fixed length do not count. */
         String hostText(HostValue value) {
+            // PIC N: a bind variable, a national text, as the precompiler refuses it where no bind takes it (`host_text`).
             if (value.isItem() && m.kind(value.item).isNational()) {
                 Place p = value.item;
                 byte[] text = CobolDescription.charactersOfNational(m.bytes(p));
@@ -7028,10 +7011,7 @@ final class CobolSql {
                     throw wrong(m.name(p) + " has no national characters");
                 }
                 nationalCharset(isAscii(text), m.name(p));
-                // A string of its own, so that no other text is taken for it by identity.
-                String characters = new String(trimSpaces(lossy(text)));
-                nationalTexts.add(characters);
-                return characters;
+                return trimSpaces(lossy(text));
             }
             if (value.isItem()) {
                 return keptTrim(chars(m.bytes(value.item), m.name(value.item)));
