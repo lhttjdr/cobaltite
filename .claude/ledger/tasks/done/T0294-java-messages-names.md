@@ -7,7 +7,7 @@ size: XS
 estimate_h: 0.5
 actual_min: 12
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0294-java-messages
 branch: t0294-java-messages
 depends: [T0285]
@@ -50,3 +50,4 @@ Commit 7a0ac6a32 on t0294-java-messages (from main 2bffa4228).
 - 2026-12-23 09:10 pm: dispatched from main be2c74869 (more parallel work, user 09:10).
 - 2026-12-23 09:24 pm: 7a0ac6a32 verified; sent to rules-reviewer. Follow-up for data/class names: T0304.
 - 2026-12-23 09:27 pm: review passed (merge), batch 218.
+- 2026-12-23 10:07 pm: merged in batch 218b (main 789470cce, 2927/0, NIST unchanged).

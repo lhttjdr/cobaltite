@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.0
 actual_min: 17
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0298-bom-followups
 branch: t0298-bom-followups
 depends: T0283
@@ -47,3 +47,4 @@ Done (4159d81f4, branch t0298-bom-followups). 1) copy_include::not_read: COPY, -
 - 2026-12-23 09:07 pm: dispatched from main be2c74869.
 - 2026-12-23 09:26 pm: 4159d81f4 verified; files outside claims OK (no running task claims them); sent to rules-reviewer. input.md test list: add after batch 217 (T0279 claims input.md).
 - 2026-12-23 09:30 pm: review passed (merge), batch 218; batch must grep program_with_a_byte_order_mark_in_java for Skipped. Doubts 1,3 + encoded_length fallback -> T0305.
+- 2026-12-23 10:07 pm: merged in batch 218b (main 789470cce, 2927/0, NIST unchanged).

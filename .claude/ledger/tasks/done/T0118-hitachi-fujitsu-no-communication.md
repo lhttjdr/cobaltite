@@ -2,7 +2,7 @@
 id: T0118
 title: "Hitachi and Fujitsu run rules: no ISO communication module (Hitachi CD/SEND/RECEIVE belong to OpenTP1)"
 owner: runtime-engineer
-state: ready-to-merge
+state: merged
 priority: medium
 size: S
 estimate_h: 0.8
@@ -54,3 +54,4 @@ User-approved follow-up of T0072 (tasks/T0072-…, Result, page IDs there): set 
 - 2026-12-23 09:10 pm: dispatched from main be2c74869 (more parallel work, user 09:10).
 - 2026-12-23 09:20 pm: 57187aa46 verified (trailer, clean tree); sent to rules-reviewer.
 - 2026-12-23 09:22 pm: review passed (merge); minors 1-2 go to T0303.
+- 2026-12-23 10:07 pm: merged in batch 218b (main 789470cce, 2927/0, NIST unchanged).

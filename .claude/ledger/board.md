@@ -1,4 +1,4 @@
-# Board (updated 2026-12-23 09:34)
+# Board (updated 2026-12-23 10:08)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,25 +8,25 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 156/170 merged, 6 active, 0 blocked | 88% of 250.6 h | 88.1 | 31.1 h | see 进度 | 1 without estimate |
-| Medium priority | 33/58 merged, 4 active, 3 blocked | 64% of 55.9 h | 17.3 | 20.0 h | see 进度 | 12 without estimate |
-| Low priority | 5/43 merged, 0 active, 8 blocked | 32% of 6.8 h | 1.0 | 4.6 h | see 进度 | 33 without estimate |
+| High priority | 160/174 merged, 7 active, 0 blocked | 88% of 255.3 h | 90.2 | 29.5 h | see 进度 | 1 without estimate |
+| Medium priority | 36/60 merged, 1 active, 3 blocked | 62% of 58.2 h | 18.2 | 21.9 h | see 进度 | 12 without estimate |
+| Low priority | 5/44 merged, 0 active, 8 blocked | 30% of 7.3 h | 1.0 | 5.1 h | see 进度 | 33 without estimate |
 
 ## Tasks
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T0291](tasks/T0291-sql-bytes-s4a.md) | T0271 S4a: Java mirror and cross-checks | java-engineer | high | running | 0% | T0289, T0290 |
-| [T0301](tasks/T0301-sql-source-encoding-not-nls.md) | EXEC SQL text when the source encoding is not the NLS_LANG set | procobol-engineer | high | running | 40% | T0279 |
-| [T0304](tasks/T0304-java-messages-data-names.md) | Java: non-ASCII data and class names in messages (argument, RETURNING, BY VALUE names; class names) | java-engineer | high | running | 60% | T0294 |
-| [T0305](tasks/T0305-encoding-explicit-everywhere.md) | Encoding passed explicitly: no thread-based Options default, editor text honours [[override]], encoded_length refuses unknown labels | runtime-engineer | high | running | 0% | T0298 |
-| [T0302](tasks/T0302-dli-screen-texts-encoding.md) | DL/I segment texts and typed screen keys of the description in the source encoding | runtime-engineer | high | review | 100% | T0295 |
-| [T0298](tasks/T0298-bom-followups.md) | Byte order mark follow-ups: copybook read errors, compile/java tests, thread state | runtime-engineer | high | ready-to-merge | 100% | T0283 |
+| [T0292](tasks/T0292-sql-bytes-s4b.md) | T0271 S4b: JDBC byte access measured (getCHAR/setCHAR), implement or refuse | java-engineer | high | running | 0% | T0291, T0253 |
+| [T0311](tasks/T0311-class-names-source-encoding.md) | className / description / display give the class file name in the source encoding (interp, native, then Java) | runtime-engineer | high | running | 0% | T0306 |
+| [T0312](tasks/T0312-java-external-longer-record.md) | Java: EXTERNAL record declared longer -> refusal not ExceptionInInitializerError; tests for the untested T0306 message sites | java-engineer | high | running | 0% | T0306 |
+| [T0301](tasks/T0301-sql-source-encoding-not-nls.md) | EXEC SQL text when the source encoding is not the NLS_LANG set | procobol-engineer | high | review | 100% | T0279, T0291 |
+| [T0308](tasks/T0308-core-unknown-label.md) | core: encode_with, encoder_bytes, decode_bytes_with refuse an unknown encoding label instead of UTF-8 | runtime-engineer | high | review | 100% | T0305 |
+| [T0291](tasks/T0291-sql-bytes-s4a.md) | T0271 S4a: Java mirror and cross-checks | java-engineer | high | ready-to-merge | 100% | T0289, T0290 |
+| [T0306](tasks/T0306-java-names-other-generators.md) | Java: non-ASCII data-names in messages of the other generator files (pointers, calls, strings, unknown, undefined, unit, functions, areas, stored, files) | java-engineer | high | ready-to-merge | 100% | T0304 |
 | [T0127](tasks/T0127-docs-phase2-plan.md) | Docs phase 2 — split big docs, chapter folders, path rewrite (to be split) | pm | high | planned | 0% | T0125, T0126, T0069, T0060, T0061, T0106, T0107 |
 | [T0271](tasks/T0271-sql-byte-values.md) | Pro*COBOL: carry CHAR text as bytes (byte-valued Bind/Cell) instead of private-use escapes | procobol-engineer | high | planned | 10% | T0252 |
 | [T0273](tasks/T0273-source-literals-keep-bytes.md) | Shift_JIS literals with two-code characters keep the source bytes (instead of refusing) | runtime-engineer | high | planned | 10% | T0274 |
 | [T0282](tasks/T0282-procobol-pic-n-nvarchar2.md) | Pro*COBOL: bind PIC N host variables as NVARCHAR2 in NLS_NCHAR (national BindKind) | procobol-engineer | high | planned | 0% | T0288 |
-| [T0292](tasks/T0292-sql-bytes-s4b.md) | T0271 S4b: JDBC byte access measured (getCHAR/setCHAR), implement or refuse | java-engineer | high | planned | 0% | T0291, T0253 |
 | [T0293](tasks/T0293-sql-bytes-s5.md) | T0271 S5: end-to-end JA16SJIS suite and docs | procobol-engineer | high | planned | 0% | T0289, T0290, T0253 |
 | [T0299](tasks/T0299-java-description-texts.md) | Java: parm and parameters of the description in the source encoding | java-engineer | high | planned | 0% | T0295, T0291 |
 | [T0300](tasks/T0300-sqlgls-codes.md) | SQLGLS returns the statement text with its own codes | procobol-engineer | high | planned | 0% | T0279, T0291 |
@@ -98,7 +98,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-23 09:34)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-23 10:08)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -190,12 +190,13 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0289](tasks/done/T0289-sql-bytes-s2b.md) | T0271 S2b: receive side in bytes, escapes removed, docs | procobol-engineer | high | merged | 100% | T0288 |
 | [T0290](tasks/done/T0290-sql-bytes-s3.md) | T0271 S3: SQL text as Chars with Codes | procobol-engineer | high | merged | 100% | T0288 |
 | [T0295](tasks/done/T0295-description-texts-source-encoding.md) | Rest of the description texts in the source encoding (accept, parm, calls, environment, WEB EXTRACT) | runtime-engineer | high | merged | 100% | T0286 |
+| [T0298](tasks/done/T0298-bom-followups.md) | Byte order mark follow-ups: copybook read errors, compile/java tests, thread state | runtime-engineer | high | merged | 100% | T0283 |
+| [T0302](tasks/done/T0302-dli-screen-texts-encoding.md) | DL/I segment texts and typed screen keys of the description in the source encoding | runtime-engineer | high | merged | 100% | T0295 |
+| [T0304](tasks/done/T0304-java-messages-data-names.md) | Java: non-ASCII data and class names in messages (argument, RETURNING, BY VALUE names; class names) | java-engineer | high | merged | 100% | T0294 |
+| [T0305](tasks/done/T0305-encoding-explicit-everywhere.md) | Encoding passed explicitly: no thread-based Options default, editor text honours [[override]], encoded_length refuses unknown labels | runtime-engineer | high | merged | 100% | T0298 |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
-| [T0017](tasks/T0017-fujitsu-literal-separator.md) | Separator required between a literal and the next word (.5E) | grammar-engineer | medium | running | 75% |  |
-| [T0108](tasks/T0108-manual-pages-hitachi-ids.md) | manual_pages test: also check Hitachi page IDs (PCBL…, TCPI…) and other non-GUID/HR/BK citations | runtime-engineer | medium | running | 80% | T0066 |
-| [T0118](tasks/T0118-hitachi-fujitsu-no-communication.md) | Hitachi and Fujitsu run rules: no ISO communication module (Hitachi CD/SEND/RECEIVE belong to OpenTP1) | runtime-engineer | medium | ready-to-merge | 100% |  |
-| [T0294](tasks/T0294-java-messages-names.md) | Java class-library messages show non-ASCII method names garbled (does not understand, Callback q(c.message)); Windows env keys by characters | java-engineer | medium | ready-to-merge | 100% | T0285 |
+| [T0017](tasks/T0017-fujitsu-literal-separator.md) | Separator required between a literal and the next word (.5E) | grammar-engineer | medium | ready-to-merge | 100% |  |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |
 | [T0038](tasks/T0038-mf-functions-13-15.md) | MF intrinsic functions of levels 13 to 15 | manual-researcher | medium | blocked | 0% |  |
 | [T0144](tasks/T0144-openesql-odbc-run.md) | OpenESQL: run EXEC SQL through ODBC (CONNECT forms, SQLSTATE to SQLCODE, binding, kind) | procobol-engineer | medium | blocked | 80% | T0131 |
@@ -217,8 +218,12 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0237](tasks/T0237-openesql-gen-sqlca.md) | OpenESQL GEN-SQLCA: a generated SQLCA in the data division | procobol-engineer | medium | planned | 0% | T0234 |
 | [T0296](tasks/T0296-java-sqlrowidget-default-context.md) | Java: SQLROWIDGET with the default runtime context | java-engineer | medium | planned | 0% | T0023 |
 | [T0303](tasks/T0303-manual-pages-pending.md) | manual_pages: pin the 52 pending pages in tests; T0118 doc minors | runtime-engineer | medium | planned | 0% | T0108, T0118 |
+| [T0307](tasks/T0307-literal-separator-rest.md) | Separator rule, the rest: level-number 05E, closing quote, + * / = < > and quote after a literal, what follows an exponent | grammar-engineer | medium | planned | 0% | T0017 |
+| [T0310](tasks/T0310-goback-expression-width.md) | GOBACK GIVING/RETURNING: arithmeticExpression too wide (cobc 3.2 refuses 1 + 2); per-dialect rule | grammar-engineer | medium | planned | 0% | T0017 |
 | [T0027](tasks/done/T0027-mfunit-extras.md) | MF Unit Testing Framework: reports of failed cases, metadata, data-driven, coverage | runtime-engineer | medium | merged | 100% |  |
+| [T0108](tasks/done/T0108-manual-pages-hitachi-ids.md) | manual_pages test: also check Hitachi page IDs (PCBL…, TCPI…) and other non-GUID/HR/BK citations | runtime-engineer | medium | merged | 100% | T0066 |
 | [T0110](tasks/done/T0110-ibm-rest-of-area-followups.md) | IBM rest of record area: refusal names the search; RL207A use-check false positive; examine the other NIST stops | runtime-engineer | medium | merged | 100% | T0107 |
+| [T0118](tasks/done/T0118-hitachi-fujitsu-no-communication.md) | Hitachi and Fujitsu run rules: no ISO communication module (Hitachi CD/SEND/RECEIVE belong to OpenTP1) | runtime-engineer | medium | merged | 100% |  |
 | [T0124](tasks/done/T0124-sqlda-float-ibm-hex.md) | Method 4 FLOAT (4) buffers under IBM rules (COMP-1 hexadecimal?) | manual-researcher, then procobol-engineer | medium | merged | 100% | T0109 |
 | [T0128](tasks/done/T0128-mf-arithmetic-osvs.md) | MF directive ARITHMETIC"OSVS" — implement from GC26-3857-3 Appendix D, or correct the refusal | runtime-engineer | medium | merged | 100% | T0106 |
 | [T0134](tasks/done/T0134-undefined-marks-follow-move.md) | Undefined-byte marks follow a MOVE; only a later read is an error (all three back ends) | runtime-engineer | medium | merged | 100% | T0110 |
@@ -250,6 +255,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0236](tasks/done/T0236-uses-analyze-superlinear.md) | uses::analyze grows faster than the file (16/78/378 ms at 3k/10k/30k): walk the flow once, not per step | runtime-engineer | medium | merged | 100% | T0159 |
 | [T0272](tasks/done/T0272-tag-replacing-evaluate-tests.md) | Tests: IBM (TAG) partial-word COPY REPLACING; interpreter EVALUATE WHEN data-name (HRLHLHPDF903) | grammar-engineer | medium | merged | 100% |  |
 | [T0284](tasks/done/T0284-mcs-started-by-and-java-cd.md) | MCS names follow-up: --started-by / COBALTITE_STARTED_BY counted in the source encoding; Java CD names | runtime-engineer | medium | merged | 100% | T0267, T0268 |
+| [T0294](tasks/done/T0294-java-messages-names.md) | Java class-library messages show non-ASCII method names garbled (does not understand, Callback q(c.message)); Windows env keys by characters | java-engineer | medium | merged | 100% | T0285 |
 | [T0005](tasks/done/T0005-c6-memory-real-size.md) | C6: measure parser memory on a program of real size | grammar-engineer | medium | dropped | 0% |  |
 | [T0065](tasks/done/T0065-ibm-mq.md) | IBM MQ: execute MQI calls | manual-researcher | medium | dropped | 0% |  |
 | [T0115](tasks/done/T0115-mq-mock.md) | MQ step 2: [mq] mode \"mock\": MQI calls answered by the description | runtime-engineer | medium | dropped | 0% | T0114 |
@@ -293,6 +299,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0151](tasks/T0151-mq-native-java-mock.md) | IBM MQ: native same-or-refuse, Java refusal, mock mode with two-way tests | runtime-engineer | low | planned | 0% | T0150 |
 | [T0160](tasks/T0160-lsp-adaptive-pause.md) | LSP: shorter or adaptive wait before analysis (PAUSE 250 ms) | runtime-engineer | low | planned | 0% | T0148 |
 | [T0297](tasks/T0297-omitted-fujitsu-hitachi.md) | CALL ... OMITTED accepted for Fujitsu and Hitachi without manual support | grammar-engineer | low | planned | 0% | T0023 |
+| [T0309](tasks/T0309-accept-backspace-overtype.md) | Research: what Backspace restores in overtype mode of an ACCEPT field (original value or the content before typing) | manual-researcher | low | planned | 0% | T0302 |
 | [T0133](tasks/done/T0133-nist-java-gc-javac-flake.md) | NIST Java GC flake under load — "1 not compiled by javac", then "Could not find or load main class | java-engineer | low | merged | 100% |  |
 | [T0142](tasks/done/T0142-java-comp1-comp2-sql-host.md) | Java runtime: COMP-1/COMP-2 SQL host variables (method 4 FLOAT included) | java-engineer | low | merged | 100% | T0124 |
 | [T0153](tasks/done/T0153-reference-registration-3.md) | reference/: register files saved after batch 191 (Unicode ch. 3, MQ structure pages, ...) | manual-researcher | low | merged | 100% |  |

@@ -29,3 +29,4 @@ Step S5 of T0271; scope, claims and tests are in tasks/T0271-sql-byte-values.md,
 ## Result
 
 ## Notes for others
+- 2026-12-23 09:57 pm: scope added from T0291 review: test at a JA16SJIS (same-charset) database (a) Java codesKept "not supported in Java" refusal, (b) Java dynamic text with two codes of one character refused; also run Java in the oracle.rs:981 "database" case comparing STORED \2252, and change dynamic_text_with_other_codes_in_java_guid_372a5104 (oracle.rs:1019) to insert and read back with ASCIISTR. Cite static_text_with_the_codes_of_the_source_guid_372a5104 as the measurement for "a database of another charset converts the code".

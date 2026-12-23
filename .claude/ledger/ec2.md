@@ -8,8 +8,8 @@ stale: check with `pgrep` before trusting them.
 ## In use
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
-- T0017 grammar-engineer since 2026-12-23 09:18: parser dialects, golden full, semantics, interp, NIST
-- T0304 java-engineer since 2026-12-23 09:52: check, cobaltite-java names tests
+- T0292 java-engineer since 2026-12-23 10:00: oracle JDBC byte measurement (port 1522), java sql tests
+- T0312 java-engineer since 2026-12-23 10:06: cargo test -p cobaltite-java
 
 
 ## Log
@@ -360,3 +360,19 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 09:25 T0298 used 12 (box left up: others in use)
 - 2026-12-23 09:30 merge-217 (batch 217: T0287 T0288 T0289 T0290 T0279 T0295) used 25 (green: 2902/0 in 233 result lines, check 0 warnings, golden/NIST Java/NIST compile 0 (Java IBM 380 GC 383 ISO 382, compiled 392/403/403), cli compile 12 no Skipped, manual_pages 2, oracle-test 41+8, oracle_sjis skipped; main a7be17005 pushed; merge-217 dirs removed on the box; box left up)
 - 2026-12-23 09:34 T0302 used 15
+- 2026-12-23 09:40 T0017 used 22
+- 2026-12-23 09:42 T0304 used 10
+- 2026-12-23 09:44 T0108 used 20
+- 2026-12-23 09:45 T0305 used 15
+- 2026-12-23 09:47 T0017 used 2
+- 2026-12-23 09:49 T0302 used 10
+- 2026-12-23 09:50 T0108 used 2
+- 2026-12-23 09:50 T0291 used 15 (java sql 138/138, interp sql 136/136, cli oracle 5 related tests with the AL32UTF8 container, workspace check 0 warnings, manual_pages 2/2; target/tmp and release removed; box left up)
+- 2026-12-23 09:53 T0304 used 5
+- 2026-12-23 09:53 T0305 used 5
+- 2026-12-23 09:58 merge-218 (batch 218) used 11 (red: cobaltite-grammars stages cobol_stages from T0017; main untouched; box left up: others in use)
+- 2026-12-23 10:01 T0306 used 20 (box left up for others)
+- 2026-12-23 10:02 T0017 used 2
+- 2026-12-23 10:05 T0301 used 20
+- 2026-12-23 10:07 merge-218b (batch 218b: T0118 T0294 T0298 T0305 T0304 T0302 T0108; T0017 dropped, red cobol_stages) used 12 (green: check 0 warnings, 235 result lines 2927/0, golden full, NIST Java 380/383/382 and compiled 392/403/403, cli compile 12 no Skipped, BOM Java test ran, manual_pages 3/3, oracle-test 41+8+1; main 789470cce pushed; merge-218 target dirs deleted; box left up: others in use)
+- 2026-12-23 10:08 T0308 used 7 (workspace check 0 warnings; core/project/cobol/rules/description/semantics 41 binaries 486/0; parser all + lsp environment/server + cli project_encoding/format/input/format_encoding 130/0 and 569/0 with interp encoding tests; target/tmp and release removed; box left up)
