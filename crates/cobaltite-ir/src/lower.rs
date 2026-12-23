@@ -1086,8 +1086,9 @@ impl<'a> Lowerer<'a> {
                 let why = string.as_ref().and_then(|s| self.program.issues.iter().find(|i| Rc::ptr_eq(&i.node, s)));
                 let dynamic = self.dynamic_length_refused(i);
                 let text = match (string.map(|p| upper(&p)), why) {
-                    (Some(p), _) if p.starts_with('U') => format!("not supported: {name}, which has USAGE UTF-8: {}", self.utf8_refused()),
+                    // PIC U DYNAMIC LENGTH as well: its length is that of DYNAMIC LENGTH, whatever its class.
                     _ if dynamic.is_some() => dynamic.expect("it is some"),
+                    (Some(p), _) if p.starts_with('U') => format!("not supported: {name}, which has USAGE UTF-8: {}", self.utf8_refused()),
                     (_, Some(why)) => format!("the length of {name} is not known: {}", why.text),
                     _ => format!("the length of {name} is not known"),
                 };
@@ -1554,7 +1555,8 @@ impl<'a> Lowerer<'a> {
     /// Why the record `record` is refused if it is, or holds, an item with DYNAMIC LENGTH: its length varies at run
     /// time, from zero to its LIMIT, and a group which holds one is a dynamic-length group (Enterprise COBOL 6.4
     /// Language Reference, pp. 177, 195-196; the DYNAMIC LENGTH clause of Micro Focus from Visual COBOL 7.0,
-    /// GUID-281996F7; ISO/IEC 1989:2014, 13.18.19). The semantics give such items no layout, and no back end has them.
+    /// GUID-281996F7; the dynamic-length items of Hitachi COBOL2002, 言語 拡張仕様編 3021-3-605-60, chapter 22, DYNAMIC
+    /// LENGTH clause 22.5.1, p. 435; ISO/IEC 1989:2014, 13.18.19). The semantics give such items no layout, and no back end has them.
     pub(crate) fn dynamic_length_refused(&self, record: ItemId) -> Option<String> {
         let items = &self.program.items;
         let mut todo = vec![record];
@@ -1571,6 +1573,7 @@ impl<'a> Lowerer<'a> {
         let source = match self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() {
             Some("IBM") => "Enterprise COBOL 6.4 Language Reference, pp. 195-196",
             Some("MF") => "the DYNAMIC LENGTH clause of Visual COBOL 7.0 and later, GUID-281996F7",
+            Some("HITACHI") => "COBOL2002 言語 拡張仕様編 3021-3-605-60, 22.5.1, p. 435",
             _ => "ISO/IEC 1989:2014, 13.18.19",
         };
         let what = format!(

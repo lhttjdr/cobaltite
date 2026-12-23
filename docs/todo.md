@@ -772,7 +772,7 @@ National items are executed only for IBM. What the other dialects do with them, 
 - `PIC U` of IBM, always UTF-8 (CCSID 1208), is refused with its pages: the runtime has none of its three forms (`PIC U(n)`, `BYTE-LENGTH`, `DYNAMIC LENGTH`; Language Reference 6.4, pp. 176, 195, 207), nor their moves, comparisons and functions. Executing them is a task of its own, for the interpreter, native code and Java together.
 - The national space of COBOL2002 without `-UniObjGen` is told only by an example (拡張仕様編 04-70, 24.3.5), and the encoding of `PIC N` in its EUC environment by no page.
 
-`DYNAMIC LENGTH` items, of `PIC X` and `PIC U` alike, and the groups which hold them are refused in every dialect with their pages (Enterprise COBOL 6.4 Language Reference, pp. 177, 195–196; GUID-281996F7 of Visual COBOL 7.0 to 12.0; ISO/IEC 1989:2014, 13.18.19; T0347). Executing them is still open, for the interpreter, native code and Java together:
+`DYNAMIC LENGTH` items, of `PIC X` and `PIC U` alike, and the groups which hold them are refused in every dialect with their pages (Enterprise COBOL 6.4 Language Reference, pp. 177, 195–196; GUID-281996F7 of Visual COBOL 7.0 to 12.0; Hitachi COBOL2002 3021-3-605-60, 22.5.1, p. 435; ISO/IEC 1989:2014, 13.18.19; T0347). Executing them is still open, for the interpreter, native code and Java together:
 
 - storage which grows as the item is given more, up to `LIMIT`, with truncation at a character boundary (pp. 195–196);
 - moves and comparisons, which dynamic-length groups do not allow with other groups (p. 177);

@@ -8,7 +8,7 @@
 
 use cobaltite_interp::{run, Failure};
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
-use cobaltite_semantics::Dialect;
+use cobaltite_semantics::{Dialect, Rules};
 
 fn source(data: &str, procedure: &str) -> String {
     format!(
@@ -22,7 +22,12 @@ fn lowered(dialect: Dialect, data: &str, procedure: &str) -> Result<Vec<cobaltit
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
     let results = parser.parse_string(&source);
     assert!(results.valid, "{:?}\n{source}", results.errors);
-    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options::of(dialect));
+    // The rules of GnuCOBOL for executing programs where the dialect has none, so that the program comes to its data:
+    // otherwise COBOL2002 is refused as a whole (HITACHI-run.toml).
+    let mut rules = (*Rules::of(dialect)).clone();
+    rules.run = rules.run.or(&Rules::of(Dialect::GnuCobol).run);
+    let options = cobaltite_semantics::Options { rules: rules.into(), ..cobaltite_semantics::Options::of(dialect) };
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), options);
     let options = cobaltite_ir::Options { utf8: true, coverage: false };
     cobaltite_ir::lower(&model, options).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
@@ -87,5 +92,25 @@ fn fixed_items_are_still_executed() {
         Ok(_) => assert_eq!(String::from_utf8_lossy(&out), "abc\n"),
         Err(Failure::Program { text, .. }) => panic!("{text}"),
         Err(e) => panic!("{e}"),
+    }
+}
+
+/// PIC U with DYNAMIC LENGTH, whose LIMIT counts bytes (Enterprise COBOL 6.4 Language Reference, pp. 195-196), is
+/// refused for its DYNAMIC LENGTH, with that page, not only as an item of USAGE UTF-8.
+#[test]
+fn ibm_pic_u_dynamic_length_items_are_refused_pp_195_196() {
+    for data in ["01 D PIC U DYNAMIC LENGTH.", "01 D PIC U DYNAMIC LENGTH LIMIT 8."] {
+        refused(Dialect::Ibm, data, "DISPLAY 'a'.", &["not supported: D has DYNAMIC LENGTH", "Enterprise COBOL 6.4 Language Reference, pp. 195-196"]);
+    }
+}
+
+/// Hitachi COBOL2002 has dynamic-length elementary items, with the DYNAMIC LENGTH clause (言語 拡張仕様編
+/// 3021-3-605-60, chapter 22; 22.5.1, p. 435).
+#[test]
+fn hitachi_dynamic_length_items_are_refused_3021_3_605_60_22_5_1() {
+    for dialect in [Dialect::Hitachi, Dialect::Hitachi64] {
+        for data in ["01 D PIC X DYNAMIC LENGTH.", "01 D PIC X DYNAMIC LENGTH LIMIT 20."] {
+            refused(dialect, data, SHOWN, &["not supported: D has DYNAMIC LENGTH", "3021-3-605-60, 22.5.1, p. 435"]);
+        }
     }
 }
