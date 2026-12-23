@@ -67,6 +67,7 @@ COBOL を Java にどう変換するかを、`crates/cobaltite-java` を変更�
   - 出力は `<name>.out`、ドライバのメッセージの書き方が違うところでは `<name>.jdbc.out`（下記）でなければなりません。
   - 両ランタイムは送ったものをログに書きます。`run` は `COBALTITE_DATABASE_LOG`、Java はシステム・プロパティ `cobaltite.database.log` です。二つのログは同じでなければならず、各 ROWID は表を作り直すたびに変わるので `ROWID` とします。
   - Java が拒否するものは理由とともに `REFUSED_IN_JAVA` にあります。
+- **文のテキストのコード**（`CobolSql.Codes`、`Sql::codes`）：Java は `run` と同じく、NLS_LANG の文字セットで複数のコードを持つ文字について、ソースまたは動的 SQL のホスト変数が持つコードを保持します。たとえば ≒ の X'8790' です（Pro\*COBOL Programmer's Guide 12.2、4-33）。JDBC はテキストを文字として受け取ります。別の文字セットのデータベースはそのコードをその文字に変換するので、Java は `run` と同じようにテキストを実行します。NLS_LANG と同じ文字セットのデータベースはコードをそのまま保持するので（GUID-372A5104）、Java はそこでそのようなテキストを拒否します（`codesKept`）。JDBC でのバイトは T0292 です。テスト：`cases.rs` の `dynamic_text_with_its_codes_guid_372a5104` と `tests/oracle.rs` の `dynamic_text_with_other_codes_in_java_guid_372a5104`。
 
 **PL/SQL のブロックは、ランタイム自身のブロックの中に入れて送ります。** JDBC はブロックに複数回現れるプレースホルダをバインドできず（番号では ORA-17041、各箇所をバインドすると ORA-01006）、ブロックが読むだけのバインド変数には NULL を返します。OCI ではそのままです。そこで各プレースホルダ `:k` を同じ長さのローカル変数 `Qk` にし、その型で宣言して、ランタイム自身のバインド変数で設定し、取り戻します。
 

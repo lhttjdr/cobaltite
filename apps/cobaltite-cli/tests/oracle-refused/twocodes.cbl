@@ -5,8 +5,8 @@
       * (U+2252). Pro*COBOL sends the bytes of the source, here as
       * AL32UTF8, the character set of NLS_LANG, of which X'8790' is
       * no code of U+2252 (Database Globalization Support Guide 19,
-      * GUID-372A5104), so it is refused; Java does not keep the
-      * codes yet and says so.
+      * GUID-372A5104), so it is refused, in Java with the same
+      * message (CobolSql.codesKept).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.
