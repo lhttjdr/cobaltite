@@ -506,7 +506,7 @@ Pro*COBOL 只在 `VARCHAR=YES` 时把两个第 49 层数据项组成的组当作
 - `CALL "SQLGLS"` 给出最近解析的 SQL 语句的文本——PREPARE 后的预备语句文本，或 EXECUTE IMMEDIATE 和 EXECUTE 的动态语句文本——在 SQLSTM 中补空格，长度放入 STMLEN（没有语句或参数无效时为 0），SQLFC 放入 Table 8-8 的 SQL 功能码（CONNECT、COMMIT、FETCH、ROLLBACK 和 RELEASE 为 0）。
   - SQLSTM 得到 Pro\*COBOL 为该文本持有的字节，解释器、编译后的程序和 Java 相同（T0300）。即源程序或动态 SQL 宿主变量的字节，属于 NLS_LANG 的字符集（12.2, 4-33；GUID-50BE1BB8），在字符之前截断；STMLEN 按字节计数。
   - 编码中有两种码位的字符保持源程序的码位（GUID-372A5104）：Shift_JIS 的 ≒ 为 X'8790' 时返回 X'8790'，而不是 JA16SJIS 的码位 X'81E0'。
-  - 这些字节未知时拒绝：文本中同一字符有两种码位，或文本不是从文件读入的。
+  - 这些字节未知时拒绝（文本中同一字符有两种码位，或文本不是从文件读入的），但只在这样的字符落在给出的字节（STMLEN）之内时；它之前的字节照常给出。预备语句的码位保持到 EXECUTE 和 OPEN。
   - 测试：`sqlgls_gives_the_codes_of_the_source_8_16`（cobaltite-interp tests/sql/cases.rs，Java 也运行）；tests/compile/sql-oracle-sqlgls-sjis.cbl（cobaltite-cli，编译后与 `run` 相同）。
 
 `CALL "SQLROWIDGET" USING context rowid` 把该运行时上下文中最后插入、更新或选取的行的 ROWID 放入通用 ROWID `rowid`（G 10.2, 4-27）。解释器、编译后的程序和 Java 都支持：

@@ -5780,6 +5780,39 @@ fn sqlgls_gives_the_codes_of_the_source_8_16() {
     let (_, result, _) = outcome_for(&toml2, &immediate(b"\x87\x90\x81\xe0"), true);
     let error = result.unwrap_err();
     assert!(error.starts_with("CALL \"SQLGLS\" gives what is not known") && error.ends_with("as :Q has the character \u{2252} (U+2252) at more than one code"), "{error}");
+    // Only a character inside the bytes which it gives has to be known: the 23 bytes before the
+    // first ≒ are, and are given; 25 would take it.
+    assert_eq!(static_run(b"\x87\x90\x81\xe0", 23, &toml2), (format!("LEN   23 FC+{fc:04}\nCUT\n"), Ok(0)));
+    assert_eq!(static_run(b"\x87\x90\x81\xe0", 24, &toml2), (format!("LEN   23 FC+{fc:04}\nCUT\n"), Ok(0)));
+    assert!(static_run(b"\x87\x90\x81\xe0", 25, &toml2).1.unwrap_err().starts_with("CALL \"SQLGLS\" gives what is not known"));
+    let (out, result, _) = outcome_for(&toml2, &immediate(b"\x87\x90\x81\xe0").replace("MOVE 80 TO N", "MOVE 23 TO N"), true);
+    assert_eq!((out, result), (format!("LEN   23 FC+{fc:04}\nCUT\n"), Ok(0)));
+    // A prepared statement keeps the codes of its host variable, and why they are not known, until
+    // EXECUTE, and OPEN of its cursor.
+    let other = "other-sql = { sqlcode = 0 }\n";
+    let prepared = |code: &[u8]| source(&format!("MOVE {} TO Q. SQL{{PREPARE S FROM :Q}}. MOVE SPACES TO Q. SQL{{EXECUTE S}}.{}", hex(&dynamic(code)), glance(80)));
+    for (code, shown) in [(&b"\x87\x90"[..], "X8790"), (b"\x81\xe0", "X81E0")] {
+        let (out, result, _) = outcome_for(&format!("{other}{toml}"), &prepared(code), true);
+        assert_eq!((out, result), (format!("LEN   27 FC+{fc:04}\n{shown}\n"), Ok(0)));
+    }
+    let (_, result, _) = outcome_for(&format!("{other}{toml2}"), &prepared(b"\x87\x90\x81\xe0"), true);
+    let error = result.unwrap_err();
+    assert!(error.starts_with("CALL \"SQLGLS\" gives what is not known") && error.ends_with("as :Q has the character \u{2252} (U+2252) at more than one code"), "{error}");
+    // OPEN: ≒ at bytes 28 and 29 of the 30 of SELECT A FROM T WHERE A = '≒'; SELECT is 4.
+    let select = |code: &[u8]| [&b"SELECT A FROM T WHERE A = '"[..], code, b"'"].concat();
+    let opened = source(&format!(
+        "MOVE {} TO Q. SQL{{PREPARE S FROM :Q}}. SQL{{DECLARE CU CURSOR FOR S}}. MOVE SPACES TO Q. SQL{{OPEN CU}}.
+        MOVE 80 TO N. CALL \"SQLGLS\" USING Q N I. MOVE N TO C. DISPLAY 'LEN' C ' FC' I. IF Q(28:2) = X'8790' DISPLAY 'X8790' END-IF.",
+        hex(&select(b"\x87\x90"))
+    ));
+    let toml3 = format!("{japanese}{other}{}", answer("SELECT A FROM T WHERE A = '\u{2252}'", "rows = []"));
+    let (out, result, _) = outcome_for(&toml3, &opened, true);
+    assert_eq!((out, result), ("LEN   30 FC+0004\nX8790\n".to_string(), Ok(0)));
+    // NLS_LANG not told: a host variable with a text which is not ASCII is refused before, at the
+    // statement (`statement_start_in` refuses such a text too, as for host names in the text).
+    let ascii = format!("{other}{}", answer(&text("\u{3042}"), "sqlcode = 0"));
+    let error = outcome_for(&ascii, &immediate(b"\x82\xa0"), true).1.unwrap_err();
+    assert!(error.starts_with("the description of the input does not tell NLS_LANG, the character set in which Pro*COBOL takes the text of host variables") && error.contains("and Q has characters other than ASCII"), "{error}");
 }
 
 /// Pro*COBOL does not convert the text of a static statement from the encoding of the source: it

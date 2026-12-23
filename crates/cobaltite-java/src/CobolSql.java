@@ -4911,9 +4911,6 @@ final class CobolSql {
                 byte[] all = text.getBytes(StandardCharsets.US_ASCII);
                 return Arrays.copyOf(all, Math.min(all.length, limit));
             }
-            if (notKnown != null) {
-                throw wrong("CALL \"SQLGLS\" gives what is not known: the bytes of the text of " + shortly(text) + ", which Pro*COBOL has, as " + notKnown);
-            }
             CobolDescription.Pair<String, Charset> c = clientCharset(false);
             if (c == null) {
                 throw wrong("the description of the input does not tell NLS_LANG, the character set of the bytes of the text of a statement ("
@@ -4934,6 +4931,11 @@ final class CobolSql {
                 }
                 if (out.size() + code.length > limit) {
                     break;
+                }
+                // Where the bytes of some characters are not known, those of a character which the set has at more than one code and
+                // which has no code here; the bytes before it are known.
+                if (notKnown != null && codes.of(ch) == null && !c.second.severalCodes(ch).isEmpty()) {
+                    throw wrong("CALL \"SQLGLS\" gives what is not known: the bytes of the text of " + shortly(text) + ", which Pro*COBOL has, as " + notKnown);
                 }
                 out.writeBytes(code);
             }

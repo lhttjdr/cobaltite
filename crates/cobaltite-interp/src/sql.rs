@@ -302,7 +302,7 @@ impl Machine<'_> {
                         let limit = stmlen_in as usize;
                         let bytes = match self.described.as_ref().map(|d| d.description.clone()) {
                             Some(d) => sql::statement_start_in(&d, &last, limit).map_err(Problem::Text)?,
-                            None => prefix_text(&last.text, limit).as_bytes().to_vec(),
+                            None => unreachable!("CALL \"SQLGLS\" after a statement, which needs a description of the input"),
                         };
                         (bytes, last.text, last.code)
                     }

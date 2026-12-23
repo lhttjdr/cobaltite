@@ -486,7 +486,7 @@ pub unsafe extern "C" fn cbl_oracle_call(ctx: *mut Ctx, name: *const u8, len: u6
                     let bytes = match made {
                         Some(Ok(bytes)) => bytes,
                         Some(Err(text)) => ctx.fail(&text),
-                        None => oracle_prefix(&last.text, limit).as_bytes().to_vec(),
+                        None => ctx.fail("internal error: CALL \"SQLGLS\" after a statement, which needs a description of the input"),
                     };
                     (bytes, last.code)
                 }

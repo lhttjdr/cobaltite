@@ -1383,9 +1383,6 @@ pub fn statement_start_in(description: &Description, last: &LastStatement, limit
     if text.is_ascii() {
         return Ok(text.as_bytes()[..text.len().min(limit)].to_vec());
     }
-    if let Some(why) = &last.not_known {
-        return Err(format!("CALL \"SQLGLS\" gives what is not known: the bytes of the text of {}, which Pro*COBOL has, as {why}", short(text)));
-    }
     let Some((set, charset)) = client_charset_of(description, false)? else {
         return Err(format!(
             "the description of the input does not tell NLS_LANG, the character set of the bytes of the text of a statement ({CHARSET_PAGES}), \
@@ -1403,6 +1400,11 @@ pub fn statement_start_in(description: &Description, last: &LastStatement, limit
         };
         if out.len() + code.len() > limit {
             break;
+        }
+        // Where the bytes of some characters are not known, those of a character which the set
+        // has at more than one code and which has no code here; the bytes before it are known.
+        if let Some(why) = last.not_known.as_ref().filter(|_| last.codes.of(c).is_none() && !charset.several_codes(c).is_empty()) {
+            return Err(format!("CALL \"SQLGLS\" gives what is not known: the bytes of the text of {}, which Pro*COBOL has, as {why}", short(text)));
         }
         out.extend(code);
     }

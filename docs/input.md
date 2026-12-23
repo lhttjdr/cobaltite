@@ -586,7 +586,7 @@ The indicator of a host group can be a group (of which there can be fewer than t
 - `CALL "SQLGLS"` gives the text of the most recently parsed SQL statement — of a prepared statement after PREPARE, or the dynamic statement of EXECUTE IMMEDIATE and EXECUTE — blank-padded in SQLSTM, its length in STMLEN (0 if there is none or the buffer is invalid), and its SQL function code of Table 8-8 in SQLFC (0 for CONNECT, COMMIT, FETCH, ROLLBACK and RELEASE).
   - SQLSTM gets the bytes which Pro\*COBOL has for the text, in the interpreter, compiled programs and Java alike (T0300). These are the bytes of the source or of the host variable of dynamic SQL, in the character set of NLS_LANG (12.2, 4-33; GUID-50BE1BB8), cut before a character; STMLEN counts bytes.
   - A character which the encoding has at two codes keeps the code of the source (GUID-372A5104): X'8790' of Shift_JIS for ≒ comes back as X'8790', not as X'81E0', the code of JA16SJIS.
-  - Refused where those bytes are not known: two codes of one character in the text, or a text not read from a file.
+  - Refused where those bytes are not known, two codes of one character in the text or a text not read from a file, but only when such a character lies within the bytes given (STMLEN); the bytes before it are given. A prepared statement keeps its codes until EXECUTE and OPEN.
   - Tests: `sqlgls_gives_the_codes_of_the_source_8_16` (cobaltite-interp tests/sql/cases.rs, also in Java); tests/compile/sql-oracle-sqlgls-sjis.cbl (cobaltite-cli, compiled as with `run`).
 
 `CALL "SQLROWIDGET" USING context rowid` puts the ROWID of the last row inserted, updated or selected in that runtime context into the universal ROWID `rowid` (G 10.2, 4-27). It works in the interpreter, in compiled programs and in Java:
