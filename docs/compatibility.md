@@ -5528,7 +5528,8 @@ is refused with the name of the rule, such as `run.arithmetic = "limited-31"`: s
 
 For Micro Focus these are also:
 
-- Data without a `VALUE`, which has spaces, arithmetic with 40 digits, its `DISPLAY` of numbers, and
+- Data without a `VALUE`, which has spaces, arithmetic with 40 digits, its `DISPLAY` of numbers (of those with `P` in
+  their picture only the digits which are stored, HRLHLHPDF80D, HRLHLHPDF40G), and
   `COMP-5` and `COMP-X`, also `BINARY(n)` and `COMP-5(n)`, which keep the last bytes of a number with its sign.
 - Its files: records of different lengths with their headers, and `LINE SEQUENTIAL`.
 - Constants of level 78, `TYPEDEF`, `FDCLEAR`, `DECLARE`, parameterized sections and pointers are translated too; a parameter `BY REFERENCE` of a section

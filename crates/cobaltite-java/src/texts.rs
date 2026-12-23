@@ -700,8 +700,12 @@ impl Translator<'_> {
     fn shown_as_stored(&mut self, n: &Number, p: &Place) -> Result<String> {
         let unsupported = match style(&self.ir.rules) {
             Style::DigitsAndSign => Some("digits-and-sign"),
-            Style::MicroFocus if n.scale < 0 || matches!(n.repr, Repr::National(_)) => Some("micro-focus"),
-            Style::MicroFocus => return self.shown_by_micro_focus(n, p),
+            Style::MicroFocus if matches!(n.repr, Repr::National(_)) => Some("micro-focus"),
+            // [MF] It is converted to USAGE DISPLAY, of the size after the conversion (HRLHLHPDF80D),
+            // and P is no character of it (HRLHLHPDF40G): of a number with P only the digits which its
+            // field holds, without the zeros which P stands for and without a point, as `display_as`
+            // in moves.rs of cobaltite-runtime shows them.
+            Style::MicroFocus => return self.shown_by_micro_focus(&storage(*n), p),
             Style::SignInFront if n.signed => Some("sign-in-front"),
             _ => None,
         };
