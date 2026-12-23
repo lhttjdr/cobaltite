@@ -2881,3 +2881,31 @@ ORASFNMC がファイル名をどのバイトで持つかを述べる Pro\*COBOL
 - **ガイドの記述。**「This string field holds the filename. At most, the first 70 characters are stored.」、ORASFNML は「holds the length of the filename stored in ORASFNMC」（Programmer's Guide 19、E96466-02、8.4.5.9、8-23）。Figure 8-3（8-20）では PIC X(70)。日本語版 19（F16159-02、`error-handling-and-diagnostics.html`）：「先頭から最長70文字分が保存されます」。
 - **NLS_LANG でない理由。** プリコンパイルしたファイルの名前であり、SQLLIB が ORACA を埋めるときにそれを持つのは生成されたプログラムだけです。データベースのデータは関係せず、プログラム自身のデータを NLS_LANG に変換するページもありません。
 - **探したが見つからなかったもの。** Programmer's Guide 19（英語 PDF と日本語 HTML）：「ORASFNM」「filename」「file name」「INAME」「NLS_LANG」。名前を持つ生成コードにも、そのエンコーディングにも触れていません。
+
+<a id="ibm-6-5-manuals"></a>
+## IBM Enterprise COBOL 6.5：マニュアルと 6.4 からの変更（T0013、2026-12-23）
+
+Enterprise COBOL for z/OS 6.5（2025）の英語の移行ガイド（GC27-8715-04、2026 年 5 月 31 日更新版）と日本語の言語解説書（© 1991, 2025）が `reference/ibm/` に入りました。どちらも Wayback Machine から取得しました。英語の言語解説書（SC27-8713-04）はプログラムでは取得できませんでした。予約語は 6.4 と同じで、文脈依存語が三つ増えています。
+
+- **ファイルの出所。** `publibfp.dhe.ibm.com/epubs/pdf/igy6lr50.pdf`、`igy6mg50.pdf`、`igy6pg50.pdf` は 404（6.4 のファイル名は `igy6lr40` など）。`www.ibm.com/docs/en/SS6SG3_6.5/pdf/lrmvs.pdf`、`mg.pdf`、`pgmvs.pdf`、`download/cobolv6r5_en.zip`、`Local_build_files/pdfversion.html` は curl に「IBM notice」ページ（HTTP 403）を返します。IBM Support のページ「Enterprise COBOL for z/OS documentation library」（`ibm.com/support/pages/node/611415`）がこれらのアドレスを載せ、言語解説書を SC27-8713-04 としています。
+- **Wayback Machine、2026-12-23。** `docs/en/SS6SG3_6.5/pdf/mg.pdf`（2026-06-07）、`pgmvs.pdf`、`msg.pdf`、`Ent_COBOL_zos_6_5_LPS.pdf` と、`docs/ja/SS6SG3_6.5/pdf/` の `lrmvs.pdf`（2026-06-08）、`mg.pdf`、`pgmvs.pdf`、`cg.pdf`、`perfguide.pdf`、`msg.pdf` があります。英語の `lrmvs.pdf` は `SS6SG3_6.5` にも `SS6SG3_6.5.0` にもなく、文書一式の zip もありません。6.5 の下の日本語 `mg.pdf` は 6.4 の移行ガイド（GC27-8715-03、2022）なので保存していません。プログラミング・ガイドは取得していません。
+- **変更の要約は 6.4 までです。** 6.5 の移行ガイドの「Summary of changes」（pp. xvi-xvii）とオンラインの 6.5 言語解説書の同じページ（`SS6SG3_6.5/lr/rlsummvs.html`、web fetch で読んだもの）は 6.4 とその PTF だけを挙げています。6.5 で加わったものはページ「What's new in Enterprise COBOL for z/OS 6.5 and COBOL 6.5 with PTFs installed」（`SS6SG3_6.5/new/sum.html`、web fetch で読んだもの）にあります。
+
+6.5 で言語に加わったもの。ページは日本語の言語解説書（2025）のものです：
+
+- `TYPEDEF` 句と `TYPE` 句、ユーザー定義型（p. 65、`TYPEDEF` p. 242、`TYPE` pp. 243-244）。`TYPEDEF ... STRONG` と型を限定したポインターは PTF PH73209（2026 年 9 月）で加わり、オンラインにしかありません。
+- `::` による最上位からの修飾。例 `Move space to A::B::C`（pp. 49-50、69-76）。指標名にも使え、例 `Set mytab2::idx1 to 7`（p. 79）。
+- `PROCEDURE DIVISION USING` の `BY REFERENCE` の後の `OPTIONAL`（pp. 267、269）と、省略引数条件 `data-name-1 IS [NOT] OMITTED`（p. 291）。
+- `JSON GENERATE` の `COUNT BYTES identifier-11`（pp. 379、383）。
+- `FUNCTION ULENGTH` の二つの省略可能な引数（pp. 669-670）。
+- VSAMDB ファイル、VSAM の JSON 文書（pp. 142-146 とファイルの各ステートメント）。
+- オンラインだけにある、日本語版より後の PTF：指令 `PUSH` と `POP`（PH73031）、UTF-8 と数字項目の `MOVE` と比較（PH69556）。
+- 構文ではなくコンパイラー・オプション：`ARCH(15)`、`ARCH(10)` の廃止、既定は `ARCH(11)`。`TUNE` も同じ（移行ガイド p. 187）。`SMARTBIN(NAMES|NONAMES)`、`ADATA(EMBEDDED|SEPARATE)`（PH70635）、`TERM(SOURCELINE)`（PH72005）。`cjbuild` はデータ・セットに出力する DLL に「LIB」を付けなくなりました（移行ガイド p. 189）。
+
+予約語、6.4 と 6.5 の比較：
+
+- **予約語の表は変わっていません。** 6.4 の言語解説書（SC27-8713-03、Table 83、pp. 761-778）の潜在的予約語 61 語と規格のみの予約語 52 語は、オンラインの 6.5 のページ「Reserved words」（web fetch で読んだもの）と同じです。日本語の 6.5 言語解説書（pp. 773-787）で読めた行は列も同じです。pdftotext が CMap なしでは読めないフォントで印刷された 49 行は、日本語版に欠けている 6.4 の語の数と一致します。
+- **`TYPEDEF` は 6.5 でも潜在的予約語のままです**。6.5 にはこの句があるのにです：日本語の言語解説書 p. 786、オンラインのページ、そして移行ガイドでは `TYPEDEF` と `::` が RFD、「reserved for future development」です（付録 B、pp. 295、298）。`TYPE`、`OPTIONAL`、`OMITTED` は 6.4 ですでに予約語です。`STRONG` は表にありません。
+- **文脈依存語。** 6.4（Table 84、p. 779）は 18 語。日本語の 6.5 版（p. 788）は `IGNORING`（`JSON PARSE`）を加え、オンラインのページはさらに `CODEPAGE`（`ENCODING` 句）と `STRONG`（`TYPEDEF` 句）を加えています。`CODEPAGE` と `IGNORING` は 6.4 版の構文にすでにあり、表に載っていなかっただけです。
+
+探したが見つからなかったもの：上のアドレス、および Wayback Machine のロケール en、de、zh、es、it、ko、pt-br、zh-tw の下の英語の 6.5 言語解説書（fr はアーカイブがオフラインでした）。

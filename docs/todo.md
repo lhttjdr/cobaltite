@@ -272,8 +272,10 @@ Open:
    for instance, after `AT` in `ACCEPT`. And `EXEC`, `EXECUTE` and `END-EXEC` are names
    everywhere for cobc, which has no `EXEC` itself, but are kept as keywords for `EXEC SQL`
    of precompilers.
-4. Enterprise COBOL 6.5 (2025) is newer than the versions we know. Its Language Reference and
-   migration guide are not in `reference/` (listed there as not found).
+4. Enterprise COBOL 6.5 (2025): its syntax is not marked in the grammar and there is no `IBM:6.5` yet.
+   What it added (`TYPEDEF` and `TYPE`, `::`, `OPTIONAL` and `IS OMITTED`, `COUNT BYTES`, VSAMDB),
+   with the pages, is in [evidence.md](evidence.md#ibm-6-5-manuals); its reserved words are those of 6.4.
+   `reference/` has its Language Reference only in Japanese.
 5. Versions of ILE, ACUCOBOL-GT, RM/COBOL, COBOL2002, NonStop and GnuCOBOL (after Micro Focus); what `reference/`
    has is in dialect-versions.md. Missing: a second ILE release; for ACUCOBOL-GT the release notes of extend
    10.1.1 and 10.2.1; for RM/COBOL, marking the diagrams by version with the manuals of 7.5 to 11, which

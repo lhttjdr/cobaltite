@@ -2880,3 +2880,31 @@ Pro\*COBOL 不会把 SQL 文本从源代码的编码转换过去：Oracle 的页
 - **手册的说法。**「This string field holds the filename. At most, the first 70 characters are stored.」，ORASFNML「holds the length of the filename stored in ORASFNMC」（Programmer's Guide 19，E96466-02，8.4.5.9，8-23）；Figure 8-3（8-20）中为 PIC X(70)。日文版 19（F16159-02，`error-handling-and-diagnostics.html`）：「先頭から最長70文字分が保存されます」。
 - **为什么不是 NLS_LANG。** 这是预编译的文件的名字，SQLLIB 填写 ORACA 时只有生成的程序含有它；不涉及数据库的数据，也没有页面把程序自己的数据转换为 NLS_LANG。
 - **查过但没有结果。** Programmer's Guide 19（英文 PDF 和日文 HTML）：「ORASFNM」「filename」「file name」「INAME」「NLS_LANG」；没有提到保存这个名字的生成代码及其编码。
+
+<a id="ibm-6-5-manuals"></a>
+## IBM Enterprise COBOL 6.5：手册，以及相对 6.4 的变化（T0013，2026-12-23）
+
+Enterprise COBOL for z/OS 6.5（2025）的英文迁移指南（GC27-8715-04，2026 年 5 月 31 日更新版）和日文语言参考（© 1991, 2025）现在都在 `reference/ibm/` 中，均取自 Wayback Machine。英文语言参考（SC27-8713-04）无法用程序取得。保留字与 6.4 相同；上下文相关字增加了三个。
+
+- **文件的来源。** `publibfp.dhe.ibm.com/epubs/pdf/igy6lr50.pdf`、`igy6mg50.pdf` 和 `igy6pg50.pdf` 返回 404（6.4 的文件名是 `igy6lr40` 等）。`www.ibm.com/docs/en/SS6SG3_6.5/pdf/lrmvs.pdf`、`mg.pdf`、`pgmvs.pdf`、`download/cobolv6r5_en.zip` 和 `Local_build_files/pdfversion.html` 对 curl 返回 “IBM notice” 页面（HTTP 403）。IBM Support 页面 “Enterprise COBOL for z/OS documentation library”（`ibm.com/support/pages/node/611415`）列出了这些地址，并写明语言参考为 SC27-8713-04。
+- **Wayback Machine，2026-12-23。** 有 `docs/en/SS6SG3_6.5/pdf/mg.pdf`（2026-06-07）、`pgmvs.pdf`、`msg.pdf` 和 `Ent_COBOL_zos_6_5_LPS.pdf`，以及 `docs/ja/SS6SG3_6.5/pdf/` 下的 `lrmvs.pdf`（2026-06-08）、`mg.pdf`、`pgmvs.pdf`、`cg.pdf`、`perfguide.pdf` 和 `msg.pdf`。没有英文的 `lrmvs.pdf`（`SS6SG3_6.5` 和 `SS6SG3_6.5.0` 下都没有），也没有文档的 zip。6.5 下的日文 `mg.pdf` 是 6.4 的迁移指南（GC27-8715-03，2022），没有保留。编程指南没有下载。
+- **变更摘要只写到 6.4。** 6.5 迁移指南的 “Summary of changes”（pp. xvi-xvii）和在线 6.5 语言参考的同名页面（`SS6SG3_6.5/lr/rlsummvs.html`，用 web fetch 读取）只列出 6.4 及其 PTF。6.5 新增的内容在页面 “What's new in Enterprise COBOL for z/OS 6.5 and COBOL 6.5 with PTFs installed”（`SS6SG3_6.5/new/sum.html`，用 web fetch 读取）。
+
+6.5 在语言上新增的内容，页码为日文语言参考（2025）的页码：
+
+- `TYPEDEF` 和 `TYPE` 子句，即用户定义类型（p. 65；`TYPEDEF` p. 242，`TYPE` pp. 243-244）。`TYPEDEF ... STRONG` 和限定类型的指针随 PTF PH73209（2026 年 9 月）加入，只在在线文档中。
+- 用 `::` 从最高层向下限定，如 `Move space to A::B::C`（pp. 49-50、69-76），索引名也可以，如 `Set mytab2::idx1 to 7`（p. 79）。
+- `PROCEDURE DIVISION USING` 中 `BY REFERENCE` 之后的 `OPTIONAL`（pp. 267、269），以及省略实参条件 `data-name-1 IS [NOT] OMITTED`（p. 291）。
+- `JSON GENERATE` 的 `COUNT BYTES identifier-11`（pp. 379、383）。
+- `FUNCTION ULENGTH` 的两个可选实参（pp. 669-670）。
+- VSAMDB 文件，即 VSAM 中的 JSON 文档（pp. 142-146 以及各文件语句）。
+- 只在在线文档中、晚于日文版的 PTF：指令 `PUSH` 和 `POP`（PH73031），UTF-8 与数值项的 `MOVE` 和比较（PH69556）。
+- 编译选项，不是语法：`ARCH(15)`，去掉 `ARCH(10)`，默认 `ARCH(11)`；`TUNE` 相同（迁移指南 p. 187）；`SMARTBIN(NAMES|NONAMES)`；`ADATA(EMBEDDED|SEPARATE)`（PH70635）；`TERM(SOURCELINE)`（PH72005）。`cjbuild` 向数据集输出 DLL 时不再加 “LIB” 前缀（迁移指南 p. 189）。
+
+保留字，6.4 与 6.5 的比较：
+
+- **保留字表没有变化。** 6.4 语言参考（SC27-8713-03，Table 83，pp. 761-778）的 61 个潜在保留字和 52 个仅标准保留字，与在线 6.5 页面 “Reserved words”（用 web fetch 读取）相同。日文 6.5 语言参考（pp. 773-787）中能读出的行列相同；有 49 行的单词用了 pdftotext 没有 CMap 就读不出的字体，其数目与日文版缺少的 6.4 单词数相同。
+- **`TYPEDEF` 在 6.5 中仍是潜在保留字**，尽管 6.5 已有该子句：日文语言参考 p. 786、在线页面，以及迁移指南，其中 `TYPEDEF` 和 `::` 为 RFD，即 “reserved for future development”（附录 B，pp. 295 和 298）。`TYPE`、`OPTIONAL` 和 `OMITTED` 在 6.4 中已是保留字。`STRONG` 不在表中。
+- **上下文相关字。** 6.4（Table 84，p. 779）有 18 个。日文 6.5 版（p. 788）增加了 `IGNORING`（`JSON PARSE`）；在线页面还增加了 `CODEPAGE`（`ENCODING` 短语）和 `STRONG`（`TYPEDEF` 子句）。`CODEPAGE` 和 `IGNORING` 在 6.4 版的语法中已有，只是没有列入表中。
+
+查过但没有结果：在上述地址，以及 Wayback Machine 中 en、de、zh、es、it、ko、pt-br 和 zh-tw 各语言版本下查找英文 6.5 语言参考（fr 时存档服务离线）。
