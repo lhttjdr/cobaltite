@@ -28,6 +28,8 @@ T0237 implemented OpenESQL GEN-SQLCA but refuses it when the program declares it
 
 ## Time
 
+- 2026-12-23 11:53 → (open) manual-researcher
+
 ## Log
 
 - 2026-12-23 pm: created from the T0237 review (point 1).
@@ -35,3 +37,4 @@ T0237 implemented OpenESQL GEN-SQLCA but refuses it when the program declares it
 ## Result
 
 ## Notes for others
+- 2026-12-23 12:01 pm: note: T0237 tip is now a10170413 (adds an INCLUDE SQLCA line to evidence.md/input.md); merge it into your branch before committing to avoid a conflict.

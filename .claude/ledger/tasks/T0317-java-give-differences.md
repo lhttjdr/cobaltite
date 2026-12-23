@@ -27,6 +27,8 @@ T0299 found three places where Java's description `give` differs from the Rust i
 
 - 2026-12-23 pm: created from T0299 Result.
 - 2026-12-23 11:49 java-engineer: started; scope = 3 brief items + 5 relayed notes (unknown-param msg/ExceptionInInitializerError, Å helper order, EXTERNAL unused, parm area 2+len, checkUnknown after T0315).
+- 2026-12-23 12:15 java-engineer: estimate: size S/1 h is too small for 8 items (parameters fill needs the interpreter's item set: kinds, tables, other areas); remaining about 4 h.
+- 2026-12-23 12:20 java-engineer: Å "order dependence" found: not the helpers. T0313's lone copy had U+00C5 (editor NFC of U+212B ANGSTROM SIGN, which Shift_JIS has as X'81F0'); names_client() keeps U+212B, so "Å is not defined". New test class_names_refused_in_a_thread_of_their_own_clbase06 (fresh thread, \u{212B} escapes); with U+00C5 reproduced the failure on EC2.
 
 ## Result
 
