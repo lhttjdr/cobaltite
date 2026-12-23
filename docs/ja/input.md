@@ -1109,8 +1109,8 @@ Cobaltite は、OCI が Pro\*COBOL のためにするのと同じく NLS_LANG �
   - JA16SJIS では é は e に、ā は X'8148'（？）になります。Oracle Database Free 23.26.4 の変換と同じです。US7ASCII（`NLS_LANG = false`）では é を拒否します。
   - テスト：`texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104`（cobaltite-interp tests/sql/cases.rs）、`the_interpreter_takes_the_bytes_of_nls_lang_guid_372a5104`（sql/interpreted.rs）。
 - データベースのエラーのメッセージは、NLS_LANG の文字セットの文字として末尾の空白を除きます（U+3000 は JA16SJIS の X'8140'。テストは sql/nls.rs の `messages_without_the_white_space_at_their_end`）。
-- Java もこのようなデータベースではバイトをそのまま送り、受け取ります。ガイドによれば JDBC ドライバはすべての文字データを UCS2 で扱います（JDBC Developer's Guide 19、4.4.3、GUID-CFA6BCB6）が、実際にはデータベースの文字セットの `oracle.sql.CHAR` のバイトをそのまま送り、`getBytes` で列のバイトを返します（実測、[根拠](evidence.md#jdbc-bytes)）。
-  - 送る側（T0292）：ホスト変数のバイトを `run` と同じく送ります。PL/SQL ブロックの中では、変わってしまうものは引き続き拒否します。
+- Java も AL32UTF8 のこのようなデータベースではバイトをそのまま送り、受け取ります（JA16SJIS では不可、後述）。ガイドによれば JDBC ドライバはすべての文字データを UCS2 で扱います（JDBC Developer's Guide 19、4.4.3、GUID-CFA6BCB6）が、実際にはデータベースの文字セットの `oracle.sql.CHAR` のバイトをそのまま送り、`getBytes` で列のバイトを返します（実測、[根拠](evidence.md#jdbc-bytes)）。
+  - 送る側（T0292）：ホスト変数のバイトを `run` と同じく送ります。AL32UTF8 の X'E38182FF' のように、その文字セットの文字でないバイトも送ります（T0323、tests/oracle/samecharset-bytes.cbl）。PL/SQL ブロックの中では、変わってしまうものと文字でないものは引き続き拒否します。
   - 受け取る側（T0314）：行と FETCH の CHAR、VARCHAR2、LONG の列、RETURNING の値、ブロックや CALL がバインド変数に返す値を、`run` と同じホスト変数に入れ、同じホスト変数（PIC N、数値）では拒否します。
   - バイトが分からないため引き続き拒否：行の CLOB や LOB READ で読む CLOB と、ブロックが返すホスト表の要素（どちらもドライバは文字で返す）と、文のテキストのコード（上記）。
   - Oracle Database Free でのテスト（`run`、コンパイル、Java）：tests/oracle/samecharset-bytes.cbl（AL32UTF8 で X'E38182FF' を SELECT、FETCH、RETURNING、ブロック、VARCHAR、切り捨てで受け取る）、samecharset-paths.cbl（WHERE CURRENT OF、EXEC SQL VAR の CHARF と STRING、Method 4、文字の CLOB）、samecharset-ansi.cbl（ANSI 記述子）、samecharset-fffd.cbl、tests/oracle-refused/samecharset-bytes-picn.cbl と samecharset-number.cbl。samecharset-clob.cbl と samecharset-lobread.cbl（U+FFFD を持つ CLOB）は Java だけが拒否します。
@@ -1121,7 +1121,10 @@ Cobaltite は、OCI が Pro\*COBOL のためにするのと同じく NLS_LANG �
   - データベースのメッセージ（SQLERRMC、`CALL "SQLGLM"`）と ANSI 記述子の列名は X'8790' をそのまま持ちます。
   - PL/SQL ブロックはホスト変数のバイトを受け取ります。PL/SQL インタプリタでは拒否し、最初に変わるホスト変数を示します。
   - CLOB の列は例外です：データベースが変換するので、X'8790' はインタプリタとコンパイル後で X'81E0' として戻り、Java は取り出しを拒否します（実測。Globalization Support Guide 19「Programming with Unicode」は NCLOB について UCS-2 互換の形で保持すると書いています）。
-  - Java はまだこれらのバイトを保持しません：JDBC ドライバは JA16SJIS のデータベースでそれらを変換し、列を UTF-8 で返すので（[証拠](evidence.md#jdbc-bytes)）、Java は `run` と異なるバイトを格納・取得し、しかも拒否しません。tests/oracle_sjis.rs はそれらのプログラムを Java では未対応として挙げています。orai18n.jar がなければ、Java はそのようなバイトを持つホスト変数を、orai18n.jar を示して拒否します。
+  - Java はこれらのバイトを保てません：JDBC ドライバは JA16SJIS のデータベースでそれらを変換し、列を UTF-8 で返します（[根拠](evidence.md#jdbc-bytes)）。そのためそこでは Java はテキストを文字として送受信し（orai18n.jar の有無によらず）、`run` と異なる結果になるものを拒否します（T0323）。
+    - ホスト変数やホスト表の X'8790' と X'ED40'。それぞれ X'81E0' と X'FA5C' として格納されてしまうためです。
+    - 列、RETURNING、エラーのメッセージ、列名から来る ≒ や 纊 のような二つのコードを持つ文字。
+  - Java でも、ホスト変数の X'81E0' と X'FA5C' は `run` と同じく格納します。tests/oracle-sjis の各プログラムは Java で `run` と同じ動作をするか拒否されます（`<name>.java.out`）。
 
 ### Pro*COBOL のオプション
 

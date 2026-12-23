@@ -1017,8 +1017,10 @@ final class CobolDatabase {
             }
             charsets.put(current, charset);
             // A database of the character set of NLS_LANG keeps the bytes of the texts as they are (GUID-372A5104), and the driver
-            // sends those of an oracle.sql.CHAR in the set of the database as they are (measured, docs/evidence.md#jdbc-bytes).
-            if (clientSet != null && charset != null && clientSet.equalsIgnoreCase(charset)) {
+            // sends those of an oracle.sql.CHAR in the set of the database as they are, and gives those of a column by getBytes, but
+            // only where it is measured to do so (`DRIVER_KEEPS`, docs/evidence.md#jdbc-bytes). At another database of that set,
+            // such as one in JA16SJIS, the texts go and come as characters, and CobolSql refuses those whose bytes would change.
+            if (clientSet != null && charset != null && clientSet.equalsIgnoreCase(charset) && DRIVER_KEEPS.contains(CobolSql.asciiUpper(charset))) {
                 try (PreparedStatement s = c.prepareStatement("SELECT NLS_CHARSET_ID(?) FROM DUAL")) {
                     s.setString(1, charset);
                     try (ResultSet r = s.executeQuery()) {
@@ -1036,7 +1038,8 @@ final class CobolDatabase {
                     throw failed(e);
                 }
             } else {
-                // Another set: the texts go as characters, which the database converts.
+                // Another set: the texts go as characters, which the database converts; or the set of NLS_LANG, whose bytes the
+                // driver converts through their characters (`DRIVER_KEEPS`).
                 synchronized (BYTES_KEPT) {
                     BYTES_KEPT.put(c, -1);
                 }
@@ -2397,7 +2400,16 @@ final class CobolDatabase {
      */
     private static final Map<Connection, Integer> BYTES_KEPT = new java.util.WeakHashMap<>();
 
-    /** The Oracle ID of the character set of the database of `c`, if it is that of NLS_LANG; -1 for another set; null for a connection not made by `connect`. */
+    /**
+     * The character sets of a database at which the Oracle JDBC driver is measured to keep the bytes of CHAR data: AL32UTF8
+     * (`jdbc_keeps_the_bytes_of_the_set_of_the_database` of cobaltite-cli tests/oracle.rs). Not JA16SJIS, where `setCHAR` stores
+     * X'8790' as X'81E0' and getBytes gives UTF-8 (`jdbc_converts_the_bytes_in_ja16sjis_guid_cfa6bcb6` of tests/oracle_sjis.rs),
+     * as the JDBC Developer's Guide 19 says that oracle.sql.CHAR "does not prevent conversions" (4.4.3, GUID-CFA6BCB6); no other set is
+     * measured, so the driver is taken to convert there too.
+     */
+    static final java.util.Set<String> DRIVER_KEEPS = java.util.Set.of("AL32UTF8");
+
+    /** The Oracle ID of the character set of the database of `c`, if it is that of NLS_LANG and the driver keeps its bytes (`DRIVER_KEEPS`); -1 for another set or one whose bytes the driver converts; null for a connection not made by `connect`. */
     private static Integer bytesKept(Connection c) throws SQLException {
         synchronized (BYTES_KEPT) {
             Integer set = BYTES_KEPT.get(c);
