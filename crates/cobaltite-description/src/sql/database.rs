@@ -682,11 +682,12 @@ fn chars_json(v: Option<&Chars>) -> Json<'_> {
     v.map_or(Json::Null, Json::Chars)
 }
 
-/// The name of a `BindKind` in the log: Text, National, Number, Date, Boolean, Raw, or the kind of
+/// The name of a `BindKind` in the log: Text, Char, National, Number, Date, Boolean, Raw, or the kind of
 /// a LOB.
 fn kind_name(kind: BindKind) -> &'static str {
     match kind {
         BindKind::Text => "Text",
+        BindKind::Char(_) => "Char",
         BindKind::National => "National",
         BindKind::Number => "Number",
         BindKind::Date => "Date",

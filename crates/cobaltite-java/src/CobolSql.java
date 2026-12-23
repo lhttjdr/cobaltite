@@ -2365,6 +2365,7 @@ final class CobolSql {
         x.cutsAtNull = s.openEsql != null && !s.openEsql.allowNullChar;
         x.detectsDates = s.openEsql != null && s.openEsql.detectDate ? s.openEsql : null;
         x.refusesBytes = s.openEsql != null && !s.openEsql.picxBinary;
+        x.keepsBlanks = s.oracle != null && s.oracle.picx.equals("Charf");
         x.encoding = s.encoding;
         x.oracle = s.oracle != null;
         try {
@@ -4284,6 +4285,8 @@ final class CobolSql {
         boolean cutsAtNull;
         OpenEsqlOptions detectsDates;
         boolean refusesBytes;
+        /** `Executing::keeps_blanks`: Pro*COBOL with PICX=CHARF, the default, sends a PIC X with its trailing blanks (4-23, 14-25). */
+        boolean keepsBlanks;
         String encoding;
         boolean oracle;
         /** `Executing::changed`: why the bytes of a host variable would not reach the database as they are, if they would not. */
@@ -4428,7 +4431,7 @@ final class CobolSql {
 
         /** `b` with the bytes of its text (`Bind.sent`), where `chars` read it from bytes which are not ASCII. */
         CobolDatabase.Bind sent(CobolDatabase.Bind b) {
-            if (b.value != null && b.kind.equals("Text")) {
+            if (b.value != null && (b.kind.equals("Text") || b.kind.equals("Char"))) {
                 b.sent = sentBytes.get(b.value);
             }
             return b;
@@ -6696,8 +6699,12 @@ final class CobolSql {
                     // has no VAR (4-34), is a national text, NULL too.
                     boolean national = h.external == null && h.value.isItem() && m.kind(h.value.item).isNational();
                     String kind;
+                    // A PIC X item with PICX=CHARF, and EXEC SQL VAR CHARF, are a CHAR (`charSize`).
+                    int charSize = national ? 0 : charSize(h);
                     if (national) {
                         kind = "National";
+                    } else if (charSize > 0) {
+                        kind = "Char";
                     } else if (h.external != null && h.external.kind == ExternalType.DATE) {
                         kind = "Date";
                     } else if (h.external != null && h.external.kind == ExternalType.BOOLEAN) {
@@ -6849,16 +6856,16 @@ final class CobolSql {
                             String user;
                             String password;
                             if (w.contains("IDENTIFIED")) {
-                                user = bindText(binds, 0);
-                                password = bindText(binds, 1);
+                                user = connectText(binds, 0);
+                                password = connectText(binds, 1);
                             } else {
                                 // USERNAME/PASSWORD in one host variable (Pro*COBOL Programmer's Guide 10.2, 3-2).
-                                String both2 = bindText(binds, 0);
+                                String both2 = connectText(binds, 0);
                                 int slash = both2.indexOf('/');
                                 user = slash < 0 ? both2 : both2.substring(0, slash);
                                 password = slash < 0 ? "" : both2.substring(slash + 1);
                             }
-                            String using = w.contains("USING") ? bindText(binds, Math.max(binds.size() - 1, 0)) : null;
+                            String using = w.contains("USING") ? connectText(binds, Math.max(binds.size() - 1, 0)) : null;
                             db.connect(user, password, using);
                             return done(null);
                         }
@@ -7351,8 +7358,12 @@ final class CobolSql {
             return a;
         }
 
-        private static String bindText(List<CobolDatabase.Bind> binds, int i) {
-            return i < binds.size() && binds.get(i).value != null ? binds.get(i).value : "";
+        /**
+         * The user, the password or the database of CONNECT: the characters of the host variable without the trailing blanks, which a
+         * PIC X has with PICX=CHARF, the default (3-2; `value` of CONNECT in `to_database.rs`).
+         */
+        private static String connectText(List<CobolDatabase.Bind> binds, int i) {
+            return i < binds.size() && binds.get(i).value != null ? trimSpaces(binds.get(i).value) : "";
         }
 
         private static List<CobolDatabase.Bind> chosen(List<CobolDatabase.Bind> binds, List<Integer> at) {
@@ -7570,7 +7581,9 @@ final class CobolSql {
         private static String sentKind(int code, String what) {
             return switch (code) {
                 case 2, 3, 4, 6, 7, 91 -> "Number";
-                case 1, 5, 8, 9, 94, 96, 97, 11 -> "Text";
+                case 1, 5, 8, 9, 94, 97, 11 -> "Text";
+                // CHARF (96) with its trailing blanks, as a CHAR, as a PIC X with PICX=CHARF goes (4-23, T0352).
+                case 96 -> "Char";
                 case 12 -> "Date";
                 case 15, 23, 24, 95 -> "Raw";
                 default -> throw wrong("not supported with a database yet: " + what + ", of the external datatype " + code + ", which is sent as its bytes");
@@ -7618,6 +7631,18 @@ final class CobolSql {
             }
             CobolDescription.Kind k = m.kind(h.value.item);
             return k.is == CobolDescription.Kind.Is.NUMBER || k.is == CobolDescription.Kind.Is.FLOATING;
+        }
+
+        /**
+         * `Executing::char_kind`: the size of the CHAR which Pro*COBOL sends a host variable as ("Char"), or 0: a PIC X item with
+         * PICX=CHARF, the default, and one of EXEC SQL VAR ... IS CHARF or CHAR (CHARF then) (4-23, 14-25, 4-34 to 4-37), the elements of a host table too.
+         */
+        int charSize(Host h) {
+            if (h.handle != null || !h.value.isItem() || !m.kind(h.value.item).isText()) {
+                return 0;
+            }
+            boolean charf = h.external == null ? keepsBlanks : h.external.kind == ExternalType.CHAR || h.external.kind == ExternalType.CHAR_F;
+            return charf ? Math.max(m.size(h.value.item), 1) : 0;
         }
 
         /** `Executing::answer`: the next answer for a statement. */
@@ -7709,7 +7734,10 @@ final class CobolSql {
             return hostValue(h);
         }
 
-        /** `Executing::host_value`: what is in a host variable, as a text; null for NULL. */
+        /**
+         * `Executing::host_value`: what is in a host variable, as a text; null for NULL. The elements of a host table go as a host
+         * variable of their kind does: a PIC X with its trailing blanks with PICX=CHARF (14-25; T0352).
+         */
         String hostValue(Host h) {
             String[] handle = handleValue(h);
             if (handle != null) {
@@ -7925,7 +7953,8 @@ final class CobolSql {
                 return trimSpaces(lossy(text));
             }
             if (value.isItem()) {
-                byte[] bytes = withoutBlanks(m.bytes(value.item));
+                // A bind of PICX=CHARF keeps the trailing blanks, VARCHAR2 strips them (PICX, 4-23, 14-25; `host_sent`).
+                byte[] bytes = sent && keepsBlanks ? m.bytes(value.item) : withoutBlanks(m.bytes(value.item));
                 return sent ? sentChars(bytes, m.name(value.item)) : chars(bytes, m.name(value.item));
             }
             BigDecimal n = number(value.length);
@@ -8438,10 +8467,12 @@ final class CobolSql {
                             throw wrong(what + " has no address in BNDDV(" + j + "): CALL \"SQLADR\" has to set it (Pro*COBOL Programmer's Guide 11-6)");
                         }
                         value = switch (code) {
-                            // The external datatypes which are characters: VARCHAR2 (1), LONG (8) and CHARF (96) (Table 11-2 on 11-12).
+                            // The external datatypes which are characters: VARCHAR2 (1), LONG (8) and CHARF (96) (Table 11-2 on 11-12):
+                            // VARCHAR2 strips the trailing blanks, LONG and CHARF keep them (4-23), as with EXEC SQL VAR (`oracle_values`).
                             case 1, 8, 96 -> {
                                 Place p = m.atNumberAddress(at, (int) len, textKind(), what);
-                                yield hostText(new HostValue(p, null, null), true);
+                                byte[] data = m.bytes(p);
+                                yield sentChars(code == 1 ? withoutBlanks(data) : data, m.name(p));
                             }
                             case 3 -> {
                                 int size = (int) len;
@@ -9590,7 +9621,7 @@ final class CobolSql {
                             Host typed = ansiTyped(o, entry.kind, host);
                             List<String> values = new ArrayList<>();
                             for (long at = 1; at <= count; at++) {
-                                values.add(descriptorValue(typed.occurrence(at)));
+                                values.add(descriptorValue(ansiSent(o, entry.kind, typed).occurrence(at)));
                             }
                             entry.data = new AnsiData(m.kept(typed), values);
                         }
@@ -9769,6 +9800,37 @@ final class CobolSql {
                 case 24 -> ExternalType.LONG_RAW;
                 case 94 -> ExternalType.LONG_VARCHAR;
                 case 95 -> ExternalType.LONG_VARRAW;
+                default -> null;
+            };
+            if (external == null) {
+                return host;
+            }
+            Host h = host.copy();
+            h.external = new External();
+            h.external.kind = external;
+            return h;
+        }
+
+        /**
+         * `Executing::ansi_sent`: the host variable of a descriptor as its value is sent: `ansiTyped`, and a PIC X whose TYPE makes it
+         * VARCHAR2 (1), LONG (8) or CHARF (96), as `ansiExternal` reads TYPE, as that external datatype, so that VARCHAR2 strips the
+         * trailing blanks and LONG and CHARF keep them whatever PICX says (4-23, Table 10-1 on 10-3, Table 11-2 on 11-12; T0352).
+         */
+        Host ansiSent(OracleOptions o, Integer kind, Host host) {
+            if (!host.value.isItem() || host.external != null || !m.kind(host.value.item).isText() || kind == null) {
+                return host;
+            }
+            Integer code;
+            if (o.typeCodeAnsi && kind > 0) {
+                // CHARACTER (1) of ANSI is VARCHAR2 (1) of Oracle (`ansiExternal`).
+                code = kind == 1 ? 1 : null;
+            } else {
+                code = o.typeCodeAnsi ? -kind : kind;
+            }
+            ExternalType external = code == null ? null : switch (code) {
+                case 1 -> ExternalType.VARCHAR2;
+                case 8 -> ExternalType.LONG;
+                case 96 -> ExternalType.CHAR_F;
                 default -> null;
             };
             if (external == null) {
@@ -9981,7 +10043,7 @@ final class CobolSql {
                     if (entry.data.values() != null) {
                         value = at - 1 < entry.data.values().size() ? entry.data.values().get((int) (at - 1)) : null;
                     } else {
-                        value = descriptorValue(host.occurrence(at));
+                        value = descriptorValue(ansiSent(o, entry.kind, host).occurrence(at));
                     }
                     boolean isNull;
                     if (entry.indicator == null) {

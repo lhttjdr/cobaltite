@@ -340,12 +340,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // EXEC SQL VAR DATE and BOOLEAN are sent as such: the text of `host_value`. A PIC N
                 // item, which has no VAR (4-34), is a national text, NULL too.
                 let national = h.external.is_none() && matches!(&h.value, HostValue::Item(p) if self.m.kind(p).is_national());
-                let kind = match h.external.as_ref().map(|e| e.kind) {
+                // A PIC X item with PICX=CHARF, and EXEC SQL VAR CHARF, are a CHAR (`char_kind`).
+                let kind = match (self.char_kind(h)?, h.external.as_ref().map(|e| e.kind)) {
                     _ if national => BindKind::National,
-                    Some(ExternalType::Date) => BindKind::Date,
-                    Some(ExternalType::Boolean) => BindKind::Boolean,
-                    Some(ExternalType::Number | ExternalType::Varnum) => BindKind::Number,
-                    _ => BindKind::of_number(self.is_number(h)),
+                    (Some(c), _) => c,
+                    (None, Some(ExternalType::Date)) => BindKind::Date,
+                    (None, Some(ExternalType::Boolean)) => BindKind::Boolean,
+                    (None, Some(ExternalType::Number | ExternalType::Varnum)) => BindKind::Number,
+                    (None, _) => BindKind::of_number(self.is_number(h)),
                 };
                 let mut column = Vec::new();
                 for (j, (_, v)) in values[at..at + k].iter().enumerate() {
@@ -497,8 +499,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     return refuse("ALTER AUTHORIZATION");
                 }
                 // The user, the password and the database are given to the connection as the
-                // characters of their host variables (`Database::connect`).
-                let value = |i: usize| values.get(i).and_then(|(_, v)| v.as_ref()).map(|v| v.text.clone()).unwrap_or_default();
+                // characters of their host variables (`Database::connect`), without the trailing
+                // blanks, which a PIC X of the guide's examples has with PICX=CHARF, the default (3-2).
+                let value = |i: usize| values.get(i).and_then(|(_, v)| v.as_ref()).map(|v| v.text.trim_end_matches(' ').to_string()).unwrap_or_default();
                 let (user, password) = if has("IDENTIFIED") {
                     (value(0), value(1))
                 } else {
@@ -1019,8 +1022,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let what = format!("the DATA of VALUE {} of the descriptor {}", i + 1, key.1);
             let Some(AnsiData::Value(host, _) | AnsiData::Ref(host)) = &entry.data else { return Err(ansi_not_set(&what)) };
             let host = self.ansi_typed(o, entry.kind, host);
-            let (code, _) = self.ansi_external(o, &what, &host.occurrence(1), entry)?;
-            out.push(sent_kind(code, &what)?);
+            let (code, length) = self.ansi_external(o, &what, &host.occurrence(1), entry)?;
+            out.push(sent_kind(code, length, &what)?);
         }
         Ok(out)
     }
@@ -1030,7 +1033,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let mut out = Vec::new();
         for j in 1..=self.sqlda_room(d)? {
             let code = (self.sqlda_value(&d.kind.occurrence(j))? & 0x7FFF) as i32;
-            out.push(sent_kind(code, &format!("the bind variable {j} of the SQLDA, of BNDDVTYP({j})"))?);
+            // BNDDVLN: the length of the buffer of the value (11-6). A negative one never comes
+            // here: `oracle_values` (sql.rs), which reads the values of the SQLDA before any
+            // statement goes to the database, refuses it ("BNDDVLN(j) is n").
+            let length = usize::try_from(self.sqlda_number(&d.vlen.occurrence(j))?).unwrap_or(0);
+            out.push(sent_kind(code, length, &format!("the bind variable {j} of the SQLDA, of BNDDVTYP({j})"))?);
         }
         Ok(out)
     }
@@ -1051,24 +1058,51 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             HostValue::Varying { .. } => false,
         }
     }
+
+    /// The CHAR which Pro*COBOL sends a host variable as, if it does (`BindKind::Char`): a `PIC X`
+    /// item with PICX=CHARF, the default, and one of EXEC SQL VAR ... IS CHARF or CHAR (which is
+    /// CHARF then), of the size of the item (Pro*COBOL Programmer's Guide 10.2, 4-23, 14-25,
+    /// 4-34 to 4-37). With PICX=VARCHAR2 a `PIC X` is a VARCHAR2 (`BindKind::Text`).
+    /// The elements of a host table too, each a CHAR of the size of one (14-25 gives PICX for every
+    /// `PIC X`; T0352).
+    fn char_kind(&self, h: &Host<M::Place>) -> Done<Option<BindKind>> {
+        let HostValue::Item(p) = &h.value else { return Ok(None) };
+        if h.handle.is_some() || !matches!(self.m.kind(p), Kind::Text | Kind::RightText) {
+            return Ok(None);
+        }
+        let charf = match h.external.as_ref().map(|e| e.kind) {
+            None => self.keeps_blanks,
+            Some(ExternalType::Char | ExternalType::CharF) => true,
+            Some(_) => false,
+        };
+        if !charf {
+            return Ok(None);
+        }
+        let size = self.m.size(p)?;
+        Ok(Some(BindKind::Char(u32::try_from(size.max(1)).unwrap_or(u32::MAX))))
+    }
 }
 
 /// What a value of the external datatype `code` (Pro*COBOL Programmer's Guide 10.2, Table 11-2 on
-/// 11-12) is sent to the database as, by the type of its BNDDVTYP or TYPE of a descriptor:
+/// 11-12) is sent to the database as, by the type of its BNDDVTYP or TYPE of a descriptor, whose
+/// buffer has `length` bytes:
 /// - a NUMBER (`BindKind::Number`) for the numbers NUMBER (2), INTEGER (3), FLOAT (4), VARNUM
 ///   (6), DECIMAL (7) and DISPLAY (91), which are made a number;
 /// - a VARCHAR2 (`BindKind::Text`) for the characters VARCHAR2 (1), STRING (5), LONG (8),
-///   VARCHAR (9), LONG VARCHAR (94), CHARF (96), CHARZ (97) and CHAR (1), and for ROWID (11): the
-///   database makes a ROWID of the text which the host variable holds, as it does for EXEC SQL
-///   VAR ... IS ROWID (4-6, 4-7, 4-25);
+///   VARCHAR (9), LONG VARCHAR (94) and CHARZ (97), and for ROWID (11): the database makes a ROWID
+///   of the text which the host variable holds, as it does for EXEC SQL VAR ... IS ROWID (4-6,
+///   4-7, 4-25);
+/// - a CHAR of `length` bytes (`BindKind::Char`) for CHARF (96), with its trailing blanks, as a
+///   `PIC X` with PICX=CHARF and EXEC SQL VAR ... IS CHARF go (4-23, `char_kind`, T0352);
 /// - a DATE (`BindKind::Date`) for DATE (12), from its 7 bytes (4-4, Table 4-3);
 /// - a RAW (`BindKind::Raw`) for RAW (23), LONG RAW (24), VARRAW (15) and LONG VARRAW (95), as the
 ///   hexadecimal characters of their bytes, which `descriptor_value` gives (4-6 to 4-8).
 /// The others are not sent yet.
-fn sent_kind(code: i32, what: &str) -> Done<BindKind> {
+fn sent_kind(code: i32, length: usize, what: &str) -> Done<BindKind> {
     match code {
         2 | 3 | 4 | 6 | 7 | 91 => Ok(BindKind::Number),
-        1 | 5 | 8 | 9 | 94 | 96 | 97 | 11 => Ok(BindKind::Text),
+        1 | 5 | 8 | 9 | 94 | 97 | 11 => Ok(BindKind::Text),
+        96 => Ok(BindKind::Char(u32::try_from(length.max(1)).unwrap_or(u32::MAX))),
         12 => Ok(BindKind::Date),
         15 | 23 | 24 | 95 => Ok(BindKind::Raw),
         _ => wrong(format!("not supported with a database yet: {what}, of the external datatype {code}, which is sent as its bytes")),

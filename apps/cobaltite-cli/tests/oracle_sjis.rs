@@ -36,7 +36,9 @@
 //!   rows of a host table beside a row of X'8790' (`table-82a0`). Refused in Java: a RAW has at
 //!   most 2000 bytes (`long-8790`, `table-long`), and CALL, whose parameters may give values
 //!   back, gets characters (`call-8790`); a character which converts to itself goes in CALL and in
-//!   blocks (`call-82a0`).
+//!   blocks (`call-82a0`). A CHARF goes as that RAW cast to CHAR, to be compared blank-padded
+//!   (`charf-82a0`, T0352); refused in Java where its bytes end with a first byte alone, which
+//!   Oracle drops in that cast (`invalid-82`, `invalid-4182`).
 //! - The wrap of the query for those bytes (T0337): DUMP pieces above 2000 bytes (`raw-long`),
 //!   FOR UPDATE OF with CURRENT OF, CHAR, two columns of one name and `SELECT *` (`raw-cursor`),
 //!   an ANSI descriptor (`raw-dynamic`), FOR UPDATE OF a column not selected and comments in the
@@ -66,7 +68,7 @@ const PROGRAMS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/oracle-sjis")
 const NLS_LANG: &str = "JAPANESE_JAPAN.JA16SJIS";
 
 /// How many programs `tests/oracle-sjis` has.
-const PROGRAM_COUNT: usize = 45;
+const PROGRAM_COUNT: usize = 46;
 
 /// The programs which Java does not do yet, with why. None: the conversion of the server to
 /// UTF-8, which the thin driver gets (Database Globalization Support Guide 19, Table 7-6,

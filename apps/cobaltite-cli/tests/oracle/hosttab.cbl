@@ -86,8 +86,10 @@
            DISPLAY "COPY " V-TAB(1) " " V-TAB(2) " " V-TAB(3) " "
              SHOWN-N.
       * A table of PIC X (CHARF) is a table of CHAR(2000): a value
-      * which OCI bound keeps its length, and LENGTH(:T-NAME(3)) of
-      * "CHARLIE" is 7; a copy from one element to another keeps it.
+      * which OCI bound keeps its length: the elements go with their
+      * trailing blanks (PICX=CHARF, Programmer's Guide 10.2, 14-25;
+      * T0352), so LENGTH(:T-NAME(3)) of "CHARLIE" is 10; a copy from
+      * one element to another keeps it.
            MOVE "ALPHA" TO T-NAME(1).
            MOVE "BRAVO" TO T-NAME(2).
            MOVE "CHARLIE" TO T-NAME(3).

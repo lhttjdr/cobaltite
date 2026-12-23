@@ -20,6 +20,7 @@ mod compiler;
 const NOT_YET: &[(&str, &str)] = &[
     ("blocks_of_pl_sql_by_the_interpreter", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
     ("host_tables_in_blocks_by_the_interpreter", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
+    ("picx_charf_keeps_the_blanks_of_table_elements_in_blocks_14_25", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
     ("cursors_and_dynamic_sql_by_the_interpreter", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
     ("rowtype_by_the_interpreter_with_answers", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
     ("session_functions_by_the_interpreter", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
@@ -874,6 +875,94 @@ fn raw_route_scanner_rows_and_refusals_t0350() {
          orai18n.jar (ORA-17056); a logon of this JVM worked before it, and ojdbc11 fails a second logon in the same JVM without orai18n.jar \
          at a database in JA16SJIS, such as for AT a database: put orai18n.jar of the version of ojdbc11 on the class path"
             .to_string(),
+    ];
+    assert_eq!(shown.lines().collect::<Vec<_>>(), expected.iter().map(String::as_str).collect::<Vec<_>>());
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+/// The probe of [`charf_cast_to_char_and_its_refusals_t0352`]: it calls `CobolDatabase.fixedChars` and `asBytes` of the
+/// runtime for one column of CHARF binds ("Char") and writes the sizes of the casts, the text, or the refusal.
+const FIXED_CHARS_PROBE: &str = r#"import java.util.ArrayList;
+import java.util.List;
+
+public class FixedChars {
+    static CobolDatabase.Bind charf(String value, byte[] sent) {
+        CobolDatabase.Bind b = new CobolDatabase.Bind(value, "Char");
+        b.sent = sent;
+        return b;
+    }
+
+    static void column(String what, boolean raw, boolean kept, CobolDatabase.Bind... binds) {
+        List<List<CobolDatabase.Bind>> rows = new ArrayList<>();
+        for (CobolDatabase.Bind b : binds) {
+            rows.add(List.of(b));
+        }
+        boolean[] bytes = {raw};
+        try {
+            int[] fixed = CobolDatabase.fixedChars(rows, bytes, kept);
+            System.out.println(what + ": " + fixed[0] + " " + CobolDatabase.asBytes("SELECT 1 FROM T WHERE C = :1", bytes, fixed));
+        } catch (CobolDatabase.Failed f) {
+            System.out.println(what + ": " + f.getMessage());
+        }
+    }
+
+    static byte[] filled(int n, int last) {
+        byte[] out = new byte[n];
+        java.util.Arrays.fill(out, (byte) 0x20);
+        out[0] = (byte) 0x82;
+        out[1] = (byte) 0xA0;
+        out[n - 1] = (byte) last;
+        return out;
+    }
+
+    public static void main(String[] a) {
+        column("ascii", false, true, charf("AB   ", null));
+        column("bytes kept", false, true, charf("x", filled(5, 0x20)));
+        column("raw", true, false, charf("x", filled(5, 0x20)));
+        column("2000", false, true, charf("x", filled(2000, 0x20)), charf("y", filled(3, 0x20)));
+        column("2500", false, true, charf("x", filled(2500, 0x20)));
+        column("raw 2001", true, false, charf("x", filled(2001, 0x20)));
+        column("half", true, false, charf("x", filled(5, 0x82)));
+        column("half kept", false, true, charf("x", filled(5, 0x82)));
+        column("text", true, false, new CobolDatabase.Bind("x", "Text"));
+    }
+}
+"#;
+
+/// T0352: a CHARF whose bytes go as they are (setCHAR where the charsets are equal, or the RAW of T0350 at JA16SJIS) is cast
+/// to `CHAR(n BYTE)`, n the most bytes of its rows, so that it compares blank-padded (SQL Language Reference 23, "Blank-Padded
+/// and Nonpadded Comparison Semantics"); ASCII goes by setFixedCHAR without a cast. Refused: more than the 2000 bytes of a CHAR
+/// (SQL Language Reference 23, "CHAR Data Type"), and on the RAW route bytes which end with a JA16SJIS first byte alone, which
+/// Oracle Free 23.26.4 drops in that cast (tests/oracle-sjis `invalid-82`). A VARCHAR2 ("Text") is not cast.
+#[test]
+fn charf_cast_to_char_and_its_refusals_t0352() {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("fixed-chars-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("FixedChars.java"), FIXED_CHARS_PROBE).unwrap();
+    javac(&folder, &["FixedChars.java".to_string()], Some(runtime()));
+    let separator = if cfg!(windows) { ";" } else { ":" };
+    let out = Command::new("java").arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("FixedChars").output().unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
+    let over = |n: usize| {
+        format!(
+            "not supported in Java: the CHARF of the bind variable 1, which goes as the bytes of its host variable and so is cast to a CHAR \
+             to be compared blank-padded, has {n} bytes, more than the 2000 of a CHAR (SQL Language Reference 23, \"CHAR Data Type\"; T0352)"
+        )
+    };
+    let expected = [
+        "ascii: 0 SELECT 1 FROM T WHERE C = :1".to_string(),
+        "bytes kept: 5 SELECT 1 FROM T WHERE C = CAST(:1 AS CHAR(5 BYTE))".to_string(),
+        "raw: 5 SELECT 1 FROM T WHERE C = CAST(UTL_RAW.CAST_TO_VARCHAR2(:1) AS CHAR(5 BYTE))".to_string(),
+        "2000: 2000 SELECT 1 FROM T WHERE C = CAST(:1 AS CHAR(2000 BYTE))".to_string(),
+        format!("2500: {}", over(2500)),
+        format!("raw 2001: {}", over(2001)),
+        "half: not supported in Java: the CHARF of the bind variable 1 ends with X'82', the first byte of a JA16SJIS character without \
+         its second; its bytes go as RAW and are cast to a CHAR to be compared blank-padded, and Oracle Free 23.26 drops such a byte in \
+         that cast, so the value stored would not be the bytes of the host variable (T0352)"
+            .to_string(),
+        "half kept: 5 SELECT 1 FROM T WHERE C = CAST(:1 AS CHAR(5 BYTE))".to_string(),
+        "text: 0 SELECT 1 FROM T WHERE C = UTL_RAW.CAST_TO_VARCHAR2(:1)".to_string(),
     ];
     assert_eq!(shown.lines().collect::<Vec<_>>(), expected.iter().map(String::as_str).collect::<Vec<_>>());
     let _ = std::fs::remove_dir_all(&folder);

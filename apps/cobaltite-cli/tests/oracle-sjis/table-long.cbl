@@ -1,11 +1,13 @@
        IDENTIFICATION DIVISION.
        PROGRAM-ID. SJISTABL2.
-      * Two rows of a host table into a database in JA16SJIS: X'8790',
-      * and 1001 times X'82A0', 2002 bytes. `run` and compiled programs
-      * keep both (Database Globalization Support Guide 19,
-      * GUID-372A5104). Java would send the texts of the column as RAWs
-      * in UTL_RAW.CAST_TO_VARCHAR2, for X'8790', but a RAW has at most
-      * 2000 bytes: it refuses the second (table-long.java.out, T0350).
+      * Two rows of a host table into a database in JA16SJIS: X'8790'
+      * and 1001 times X'82A0', each 2002 bytes with the blanks that
+      * PICX=CHARF keeps (Programmer's Guide 10.2, 14-25). `run` and
+      * compiled programs keep both (Database Globalization Support
+      * Guide 19, GUID-372A5104). Java would send the bytes as RAWs in
+      * UTL_RAW.CAST_TO_VARCHAR2 for X'8790', but a RAW has at most
+      * 2000 bytes, so it refuses the first (table-long.java.out, T0350,
+      * T0352).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.
@@ -61,7 +63,8 @@
            END-EXEC.
            MOVE N TO SHOWN-N.
            DISPLAY "BYTES" SHOWN-N.
-           EXEC SQL SELECT RAWTOHEX(UTL_RAW.CAST_TO_RAW(T))
+           EXEC SQL SELECT
+             RAWTOHEX(UTL_RAW.CAST_TO_RAW(SUBSTRB(T, 1, 2)))
              INTO :STORED FROM CBL_SJIS_TLNG WHERE K = 1 END-EXEC.
            DISPLAY "STORED " STORED.
            EXEC SQL DROP TABLE CBL_SJIS_TLNG END-EXEC.

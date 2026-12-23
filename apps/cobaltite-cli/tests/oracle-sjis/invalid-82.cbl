@@ -9,7 +9,8 @@
       * hexadecimal. With NLS_LANG in the character set of the database
       * Oracle converts nothing (Database Globalization Support Guide
       * 19, GUID-372A5104; Pro*COBOL Programmer's Guide 12.2, 4.9,
-      * 4-31).
+      * 4-31). Java refuses row 2 (T0352): it casts the RAW of a CHARF
+      * to CHAR, and Oracle Free 23.26.4 drops a last first byte there.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.

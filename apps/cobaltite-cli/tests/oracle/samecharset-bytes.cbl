@@ -12,7 +12,9 @@
       * (docs/evidence.md#jdbc-bytes), and they have to be the same.
       * X'E38182FF' goes from a host variable to the database as
       * it is too, as Java sends it as an oracle.sql.CHAR of AL32UTF8
-      * there (T0323).
+      * there (T0323), with the two blanks of PIC X(6), which
+      * PICX=CHARF, the default, keeps (Programmer's Guide 10.2,
+      * 4-23; T0352).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.
@@ -40,7 +42,7 @@
        01 CUT3 PIC X(3).
        01 IND PIC S9(4) COMP.
        01 VTXT PIC X(6) VARYING.
-       01 HEX PIC X(8).
+       01 HEX PIC X(12).
        01 SHOWN-N PIC -(8)9.
        PROCEDURE DIVISION.
            EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
