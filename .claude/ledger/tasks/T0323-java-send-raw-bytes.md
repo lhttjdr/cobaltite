@@ -5,16 +5,16 @@ owner: java-engineer
 priority: high
 size: M
 estimate_h: 2.5
-actual_min: 26
-progress: 100
-state: review
+actual_min: 37
+progress: 85
+state: running
 worktree: ../koopa-rs-t0323-java-send-raw
 branch: t0323-java-send-raw
 depends: [T0282, T0293]
 claims: [crates/cobaltite-java runtime CobolSql.java (chars, sentBytes, Bind), java tests/sql.rs, tests/oracle samples, docs java.md input.md compatibility.md en/zh/ja]
 evidence: [see T0314 Result and evidence.md#jdbc-bytes]
 commits: [b3657c878, f7511024e]
-updated: 2026-12-23 13:03
+updated: 2026-12-23 13:20
 ---
 
 ## Brief
@@ -23,6 +23,8 @@ From T0314 Open: the Java send side (T0292) still refuses host-variable bytes th
 
 ## Time
 - 2026-12-23 12:37 → 13:03 java-engineer (26 min)
+- 2026-12-23 13:09 → 13:20 java-engineer (11 min)
+- 2026-12-23 13:23 → (open) java-engineer
 
 ## Log
 
@@ -32,6 +34,8 @@ From T0314 Open: the Java send side (T0292) still refuses host-variable bytes th
 - 2026-12-23 12:51 java-engineer: AL32UTF8 raw send: sentChars (Rust sent_text) in hostValue/hostText(sent), notCharsAt checked in asTheyAre; samecharset-bytes.cbl inserts X'E38182FF' from a host variable (HOST E38182FF). Docs en/zh/ja java.md input.md compatibility.md evidence.md. PM note on T0327: my java.md edits avoid the tableTexts line; oracle.rs untouched. progress 60.
 
 - 2026-12-23 13:02 java-engineer: EC2 run 2 (JA16SJIS change): oracle 10/10, oracle_sjis 3/3, cobaltite-java 21/21 binaries ok, check --workspace --tests and cli --features oracle --tests 0 warnings. Run 3 (with sentChars): oracle 10/10 (samecharset-bytes equal in Java incl. HOST E38182FF and the log), oracle_sjis 3/3, cobaltite-java --test sql 148/148, both checks 0 warnings. Commit f7511024e. progress 100.
+- 2026-12-23 13:30 java-engineer: review round 1: (1) compatibility.md :353 rewritten (AL32UTF8 sentence, JA16SJIS sentence), :729 points to tests/oracle-sjis, en/zh/ja. (2) messageStart checks each stored character only (after the limit break); test oracle-sjis/glm-long.cbl (80 X then X'8790', SQLERRML 70). (3) Value.held: CLOB, NCHAR/NVARCHAR2, Oracle-made texts at a non-exact connection are not refused (fetchedText); test oracle-sjis/held-8790.cbl (CLOB and NVARCHAR2 give X'81E0'). (4) BNDDV 1/8/96 via hostText(sent); test oracle/samecharset-bnddv.cbl. LOB WRITE: Rust sends CLOB bytes (lob/database.rs LobData::Chars), JDBC takes a CLOB only as characters (Clob.setString) so Java cannot send them: explicit refusal in bufferData at exact for non-character bytes, VARCHAR buffer via hostText(sent); test oracle/samecharset-lobwrite.cbl in REFUSED_IN_JAVA. withoutOrai18n/ORA_17056 removed (setChars only at AL32UTF8), java.md lines removed. PROGRAM_COUNT 17.
+- 2026-12-23 13:20 java-engineer: box gone (ssh timeout, box.sh status: none) before the review-fix tests ran. Review fixes are written but UNCOMMITTED in the worktree (not tested, so not committed: never red). Waiting for a new box with the JA16SJIS container rebuilt (T0293 script, port 1522) and AL32UTF8 on 1521. To run: oracle_sjis + oracle (--features oracle, --include-ignored, LD_LIBRARY_PATH=~/oracle/instantclient, COBALTITE_ORACLE=//localhost:1521/FREEPDB1, COBALTITE_ORACLE_JA16SJIS=//localhost:1522/FREEPDB1), -p cobaltite-java, check --workspace --tests and cli --features oracle --tests. Unmeasured expectations to confirm: held-8790.out (NVARCHAR2 X'81E0' assumed), samecharset-lobwrite.out (run: SQLCODE 0, AMOUNT 2 assumed), glm-long.out. progress 85 (code+docs done, tests pending).
 ## Result
 Done. Java at a same-set database: the driver keeps bytes only where measured (CobolDatabase.DRIVER_KEEPS = AL32UTF8). At JA16SJIS texts go as characters (setString/getString, no orai18n needed); refused: host variables whose code changes (X'8790', X'ED40', also into a CLOB: clob-8790 now refused at the bind, over-refusal as Java cannot tell the column type), two-code characters from columns/RETURNING, messages (SQLERRMC/SQLGLM via messageStart) and DESCRIBE column names (at any same-set DB, also U+FFFD at AL32UTF8). JAVA_NOT_YET and NEED_ORAI18N removed from oracle_sjis.rs; all 15 programs equal or refused in Java (.java.out). AL32UTF8: sentChars sends bytes that are no NLS_LANG characters as they are (Rust sent_text); refused in blocks and wherever they would not go as bytes (notCharsAt in asTheyAre). Docs en/zh/ja java.md, input.md, compatibility.md, evidence.md. Open: none in scope; non-AL32UTF8 sets other than JA16SJIS are unmeasured and treated as converting.
 
@@ -41,3 +45,6 @@ Done. Java at a same-set database: the driver keeps bytes only where measured (C
 - 2026-12-23 12:51 pm: note from T0327 (tasks/T0327-*.md): it edited docs/{,zh/,ja/}java.md (tableTexts line; run takes host-table elements as bytes) and added tests/oracle/samecharset-table to REFUSED_IN_JAVA; expect a small merge in java.md.
 - 2026-12-23 12:58 pm: note from batch 225: compatibility.md (en/zh/ja) row for characters with two codes still says "a database of JA16SJIS is not tested yet"; T0293 added the suite: reword that row in your commit.
 - 2026-12-23 13:03 pm: b3657c878 f7511024e verified (trailers, clean, no downstream wording, 28 files). compatibility.md:729 still says JA16SJIS "not tested yet": to fix with review findings. Review dispatched.
+- 2026-12-23 13:09 pm: review a77c4f512 (25 min): no silent difference; 4 confirmed (stale compat row; SQLERRMC check over whole message; fetch refuses CLOB/NCHAR at non-exact; sentChars missing in Method 4 and LOB WRITE) + dead withoutOrai18n. All sent back. JA16SJIS table round trip for other CP932 differences -> T0328.
+- 2026-12-23 13:21 pm: blocked on the box (fixes written, uncommitted); new box i-063ad19e74da6462c starting, author told when ready.
+- 2026-12-23 13:23 pm: box i-063ad19e74da6462c ready; author told to rebuild JA16SJIS on 1522 and test.

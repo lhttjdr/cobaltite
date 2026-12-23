@@ -2,16 +2,16 @@
 id: T0035
 title: "MF XML syntax: limits of HRLHLHXMLS16; XML Extensions"
 owner: grammar-engineer
-state: planned
+state: running
 priority: medium
-size:
-estimate_h:
+size: S
+estimate_h: 1.5
 actual_min: 0
 progress: 0
 started:
 finished:
-worktree:
-branch:
+worktree: ../koopa-rs-t0035-mf-xml-limits
+branch: t0035-mf-xml-limits
 depends: []
 claims:
   - crates/cobaltite-grammars/**
@@ -34,3 +34,4 @@ todo.md "Syntax of Micro Focus": enforce the other limits of HRLHLHXMLS16 (no le
 ## Result
 
 ## Notes for others
+- 2026-12-23 13:48 pm: dispatched from main 589a9d66b (parallelism raised; box has 128 vCPU, load ~10).

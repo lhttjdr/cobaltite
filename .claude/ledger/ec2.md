@@ -7,9 +7,11 @@ stale: check with `pgrep` before trusting them.
 
 ## In use
 
+- T0324 procobol-engineer since 2026-12-23 13:23: cargo check/test description, cli oracle
 
 
 
+- T0323 java-engineer since 2026-12-23 13:23: JA16SJIS container, oracle_sjis, oracle, java tests
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
 
 
@@ -423,3 +425,6 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 13:02 T0323 used 17 (box left up: others in use)
 - 2026-12-23 13:07 merge-226 (batch 226: T0317 T0325 T0327) used 9 (green: no conflicts, check 0 warnings incl. cli --features oracle --tests, 237 result lines 3011/0 incl. grammars stages 10/0+2/0, cli compile 14 no Skipped, manual_pages 3/3, golden full 3/3, NIST Java 380/383/382 and compiled 392/403/403, no diagram specs touched, oracle-test with JA16SJIS 1522: 43+10+3; main a9d624e4b pushed; merge-226 dirs deleted; box left up for PM)
 - 2026-12-23 13:08 pm: batch 226 done; merge-225 dir removed (disk 70%); no cargo running; box kept until it idles out (10 min) or 13:52 limit, for T0323/T0324 tests if they come first.
+- 2026-12-23 13:16 pm: i-023002e567de6b718 ended itself idle (10:52 to about 13:15, ~$4.9); id cleared with box.sh down. Next box when T0323/T0324 need tests (JA16SJIS image to rebuild).
+- 2026-12-23 13:21 pm: box up under the user rule "blocked on tests" for T0323 (review fixes, JA16SJIS 1522 + AL32UTF8 1521) and T0324.
+- 2026-12-23 13:23 pm: new box i-063ad19e74da6462c ready (setup done).

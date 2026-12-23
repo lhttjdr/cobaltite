@@ -7,7 +7,7 @@ size: M
 estimate_h: 2.0
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree: ../koopa-rs-t0326-java-checkunknown
 branch: t0326-java-checkunknown
 depends: [T0317]
@@ -29,3 +29,4 @@ From T0317 Open (tasks/T0317-java-give-differences.md, log 12:16 has the analysi
 ## Result
 
 ## Notes for others
+- 2026-12-23 13:48 pm: dispatched from main 589a9d66b (parallelism raised; box has 128 vCPU, load ~10).

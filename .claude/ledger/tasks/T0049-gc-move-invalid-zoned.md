@@ -2,16 +2,16 @@
 id: T0049
 title: "GnuCOBOL: MOVE of non-digit DISPLAY numbers as cobc does"
 owner: runtime-engineer
-state: planned
+state: running
 priority: medium
-size:
-estimate_h:
+size: S
+estimate_h: 1.5
 actual_min: 0
 progress: 0
 started:
 finished:
-worktree:
-branch:
+worktree: ../koopa-rs-t0049-gc-move-nondigit
+branch: t0049-gc-move-nondigit
 depends: []
 claims:
   - crates/cobaltite-rules/src/run.rs
@@ -35,3 +35,4 @@ todo.md "Execute more of COBOL": cobc 3.2 copies the characters by the point, sp
 ## Result
 
 ## Notes for others
+- 2026-12-23 13:48 pm: dispatched from main 589a9d66b (parallelism raised; box has 128 vCPU, load ~10).

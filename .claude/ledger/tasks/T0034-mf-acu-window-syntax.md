@@ -2,16 +2,16 @@
 id: T0034
 title: "MF PREPROCESS\"window1\": source checks; ACU window characters"
 owner: grammar-engineer
-state: planned
+state: running
 priority: medium
-size:
-estimate_h:
+size: S
+estimate_h: 1.5
 actual_min: 0
 progress: 0
 started:
 finished:
-worktree:
-branch:
+worktree: ../koopa-rs-t0034-mf-window1-checks
+branch: t0034-mf-window1-checks
 depends: []
 claims:
   - crates/cobaltite-cobol/**
@@ -34,3 +34,4 @@ todo.md "Syntax of Micro Focus": check when the source is read that statements a
 ## Result
 
 ## Notes for others
+- 2026-12-23 13:47 pm: dispatched from main 589a9d66b (parallelism raised; box has 128 vCPU, load ~10).
