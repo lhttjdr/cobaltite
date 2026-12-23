@@ -62,6 +62,13 @@ cobc 3.2 的其他 `-std` 也以同样方式测量过：64 位，种子 77 和 4
 | `rm` | `GC,GC+RM` | 上面两项都有 |
 | `gcos` | `GC,GC+GCOS` | 2、4 或 8 个字节，以及它自己的用法词：`COMP` 是 `COMP-3`，`COMP-1` 是 `BINARY-SHORT`，`COMP-2` 是 `BINARY-LONG`，`COMP-5` 和 `COMP-8` 是 `PACKED-DECIMAL`，`COMP-9` 是 `FLOAT`，`COMP-10` 是 `FLOAT-LONG`，`COMP-15` 是 `FLOAT-EXTENDED` |
 
+程序可以用 `GC,GC+MVS` 执行；自 2026-12-24 起也可以用 `GC,GC+ACU` 和 `GC,GC+RM` 执行，未测量的部分在程序用到时被拒绝：
+
+- `run.accept`，因为两者的 `ACCEPT` 都在屏幕上：从控制台和 `SYSIN` 的 `ACCEPT` 会被拒绝并给出规则名称。
+- `GC,GC+ACU` 还拒绝不带 `UPON` 的 `DISPLAY` 和 `DISPLAY UPON CONSOLE`，它们也在屏幕上（`acu-strict.conf` 中 `console-is-crt: yes`；探测程序是用 `-fno-console-is-crt` 运行的）。`DISPLAY UPON SYSOUT` 可以执行。`-std=rm` 是 `console-is-crt: no`。
+
+其余的仍缺少所有程序都需要的规则。
+
 为了测量布局，该工具接受 `--std`，并在它自己的一个配置中把它传给 cobc：该配置包含那个 `-std` 的配置，并写到控制台，因为 `acu` 和 `realia` 否则会在屏幕上显示 `DISPLAY`。它用 `BINARY-DOUBLE UNSIGNED` 和 `ADDRESS OF` 找出数据项的位置，对某些配置不保留的词使用 `-freserved`，并略去 cobc 在该 `-std` 下不能编译的用法。`cobol85` 和 `xopen` 没有 `ADDRESS OF`，所以对它们用 `--words default` 把 `default` 的保留字交给 cobc；它们自己的保留字只有标准的别名。对 `gcos` 这做不到，因为它的词改变了用法的含义。解析器得到的是规则的词。
 
 没有测量 32 位，因为没有 32 位的 cobc。

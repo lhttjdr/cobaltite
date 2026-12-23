@@ -11,8 +11,10 @@ data-without-value = "spaces"
 # ACCEPT from the console is on the screen, which was not measured.
 accept = "unknown"
 # What cobc shows on the screen with -std=acu is not as with -std=default
-# (tools/screens/gnucobol-acu.out), and it was not looked into.
-screens = "not-supported"
+# (tools/screens/gnucobol-acu.out), and it was not looked into. DISPLAY without UPON and
+# DISPLAY UPON CONSOLE are on the screen too (console-is-crt: yes in acu-strict.conf), so they are
+# refused as well.
+screens = "console-is-crt"
 
 [storage]
 comp-1 = "binary-short"

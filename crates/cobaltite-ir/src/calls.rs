@@ -541,6 +541,8 @@ impl Lowerer<'_> {
     }
 
     pub fn call(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
+        // Which program a name finds.
+        self.needs("run.program-names", s)?;
         let (mut program, mut arguments) = (None, Vec::new());
         let (mut failed, mut called, mut returning) = (None, None, None);
         for n in nodes(s) {
@@ -1032,6 +1034,7 @@ impl Lowerer<'_> {
         if nodes(s).is_empty() {
             return unsupported(s);
         }
+        self.needs("run.program-names", s)?;
         // NODYNAM of Micro Focus.
         if self.program.settings.ignores_cancel {
             // The names must still be those of programs.

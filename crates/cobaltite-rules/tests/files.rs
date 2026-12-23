@@ -319,14 +319,19 @@ fn other_standards_of_cobc() {
             ],
         ),
         ("GC+MVS", &[]),
-        ("GC+ACU", &["run.accept"]),
-        ("GC+RM", &["run.accept"]),
+        ("GC+ACU", &[]),
+        ("GC+RM", &[]),
         ("GC+GCOS", &["run.floating-point", "run.byte-order", "run.files.length-of-record"]),
     ];
     for (name, expected) in not_measured {
         let rules = Rules::load(&["GC".into(), name.into()], Path::new("")).unwrap();
         let missing = rules.run.for_programs().err().unwrap_or_default();
         assert_eq!(missing, expected, "{name}");
+    }
+    // run.accept is needed only by ACCEPT from the console and SYSIN, which cobaltite-ir refuses with it.
+    for name in ["GC+ACU", "GC+RM"] {
+        let rules = Rules::load(&["GC".into(), name.into()], Path::new("")).unwrap();
+        assert_eq!(rules.run.for_programs().unwrap().1, ["run.accept"], "{name}");
     }
 }
 

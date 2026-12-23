@@ -189,7 +189,7 @@ impl<'a> Lowerer<'a> {
         let id = self.id;
         let is_in = |i: usize| std::iter::successors(Some(i), |&i| model.programs[i].parent).any(|i| i == id);
         let is_micro_focus = self.is_micro_focus();
-        if self.program.parent.is_some() || !(self.rules.is_exact() || self.rules.is_limited() || is_micro_focus) {
+        if self.program.parent.is_some() || !self.knows("run.arithmetic") || !(self.rules.is_exact() || self.rules.is_limited() || is_micro_focus) {
             return Vec::new();
         }
         let inside: Vec<&sem::Program> = model.programs.iter().enumerate().filter(|(i, p)| is_in(*i) && uses(p)).map(|x| x.1).collect();
@@ -252,6 +252,8 @@ impl<'a> Lowerer<'a> {
     // -- statements ----------------------------------------------------------
 
     fn knows_markup(&self, s: &Tree, is_parse: bool) -> Result<()> {
+        // Whose XML and JSON these are is told by run.arithmetic, below.
+        self.needs("run.arithmetic", s)?;
         let verb = if upper(s).starts_with("JSON") { "JSON" } else { "XML" };
         let verb = format!("{verb} {}", if is_parse { "PARSE" } else { "GENERATE" });
         match () {

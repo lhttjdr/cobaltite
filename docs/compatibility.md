@@ -1103,15 +1103,22 @@ For the other dialects the library is a folder of its name under each folder whi
 ## Executing programs
 
 `cobaltite run` refuses a program with anything which is not supported. It follows the
-rules of `--dialect IBM`, the default, `--dialect MF`, `--dialect GC` or `--dialect ISO:1985`, and refuses the
+rules of `--dialect IBM`, the default, `--dialect MF`, `--dialect GC`, `--dialect ISO:1985` or `--dialect RM`, and refuses the
 other dialects.
 
 - Those of IBM and Micro Focus are from their manuals; those of GnuCOBOL are what cobc 3.2
   does with its default configuration. For the standard see ¹¹ [above](#dialects-and-versions).
-- `--dialect RM` has the rules for storage of RM/COBOL, and 36 of the 63 rules for executing
-  programs, from its manuals ([RM-run.toml](../crates/cobaltite-rules/rules/RM-run.toml)); the others, such as how
-  many digits intermediate results keep, are not told there, so its programs are still refused, with the names of
-  these rules.
+- `--dialect RM` has the rules for storage of RM/COBOL, and 47 of the 69 rules for executing programs, from its
+  manuals ([RM-run.toml](../crates/cobaltite-rules/rules/RM-run.toml)). Since 2026-12-24 none of the other 22 is
+  needed by every program, so RM/COBOL programs run; what depends on one of them is refused with its name
+  ([evidence.md](evidence.md#rm-run-rules)):
+  - arithmetic which divides, raises to a power, or has a result of more than 30 digits (`run.arithmetic`: 36 digits
+    are guaranteed, User's Guide p. 448, but not how a quotient is kept);
+  - `COMP-5` items, `CALL` and `CANCEL`, `ACCEPT` from the console and `SYSIN`, `DISPLAY` of numbers other than
+    unsigned ones of `USAGE DISPLAY`, files, `USE FOR DEBUGGING`;
+  - `EXTERNAL` records, which RM/COBOL fills with its fill character (User's Guide pp. 205, 367).
+  - groups which hold an index data item, and items which redefine one, where they are used: they are moved
+    without conversion (Language Reference Manual p. 145), but the bytes of an index data item are not told.
 - `--dialect HITACHI` and `--dialect FUJITSU` have one rule for executing programs each, `run.communication`, from
   their manuals ([HITACHI-run.toml](../crates/cobaltite-rules/rules/HITACHI-run.toml),
   [FUJITSU-run.toml](../crates/cobaltite-rules/rules/FUJITSU-run.toml)): neither has the communication module of the

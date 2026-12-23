@@ -417,6 +417,12 @@ impl Lowerer<'_> {
                 _ => return unsupported(node),
             }
         }
+        // The rules which these functions depend on, which may not be known (RM/COBOL has no functions).
+        match name.as_str() {
+            "ORD" | "CHAR" => self.needs("run.ord-and-char", node)?,
+            "NUMVAL-F" | "TEST-NUMVAL-F" => self.needs("run.numval-f-sign", node)?,
+            _ => {}
+        }
         // Another name, such as FRACTION-PART, is that of a function of the user for IBM:
         // "function-name-1 must be one of the intrinsic function names or a user-defined
         // function name" (Language Reference of Enterprise COBOL 6.4, "Function definitions").
@@ -1166,6 +1172,9 @@ impl Lowerer<'_> {
             }
             _ => return unsupported(s),
         };
+        if matches!(from, Input::Line | Input::Records) {
+            self.needs("run.accept", s)?;
+        }
         let to = self.changed(target)?;
         // Of Micro Focus: "DBCS data can be entered only if identifier is of class DBCS" (HRLHLHDBCS11), but no
         // page tells what a shorter line is padded with.

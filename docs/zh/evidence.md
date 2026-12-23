@@ -3168,3 +3168,20 @@ Micro Focus 从 Visual COBOL 和 Enterprise Developer 6.0（级别 `MF"21"`）�
   - `ED21`、`ED22`、`ED22U1`（`html/`）的 ULENGTH（GUID-B1074B5A）404；Visual COBOL 2.2 Update 2 的新功能（GUID-AD5D0C55）没有提到 U 函数。
   - `reference/` 中 Visual COBOL 3.0 到 5.0 和 Enterprise Developer 2.1 到 5.0 的语言参考没有 PIC U、USAGE UTF-8 或 BYTE-LENGTH。
 - **应当固定这些结论的测试**（由实现或拒绝的任务添加）：每个测试写明其页面，至少 HRLHLHPDF40G、GUID-ED574236、GUID-03D75585、HRLHLHPDF40R、HRLHLHPDFA02、HRLHLHPDF60C、HRLHLHPDF40V、HRLHLHPDF70O、GUID-D7ABC936 和 HRCDRHCDIR4E（`MF"21"` 以下拒绝 PIC U，从它起接受）；U 函数从级别 18 起用 GUID-B1074B5A。
+
+<a id="rm-run-rules"></a>
+## RM/COBOL：执行程序的规则（T0040，2026-12-24）
+
+所有程序都需要的 6 条规则已按 RM/COBOL 12 的手册确定；其余 22 条手册未说明，只拒绝依赖它们的部分（[RM-run.toml](../../crates/cobaltite-rules/rules/RM-run.toml)）。
+
+- **已确定**（Language Reference Manual 第二版，“LRM”；User's Guide 第二版，“UG”）：
+  - `run.division-by-zero = "undefined"`：除以零“always causes a size error condition”，没有 SIZE ERROR 时目标“are undefined”（LRM p. 202）。
+  - `run.invalid-zoned = "error"`，因此 `run.zoned-moves = "by-value"`：“No checking is done ... results are undefined”（LRM p. 203，Incompatible Data）。
+  - `run.return-code = "s9(4)-binary"`：RETURN-CODE 是 `PICTURE S9999 COMP-4`（LRM p. 21）；索引数据项存放出现序号，因为 RM/COBOL“treats index data items as if they contained occurrence numbers”（LRM p. 407），占 4 个字节（UG p. 168）。
+  - `run.data-without-value = "spaces"`：填充字符（默认为空格）在 WORKING-STORAGE 中没有 VALUE 的数据项里（F 选项，UG p. 205；FILL-CHARACTER，UG p. 367）。EXTERNAL 记录也是这样的数据项，而该规则把它们当作 LOW-VALUES，所以拒绝它们。
+  - `run.length-digits = "as-needed"`：LENGTH OF“may be used wherever an integer literal may be used”（LRM p. 17；p. 149）。
+- **未说明**，因此在需要处拒绝：
+  - `run.arithmetic`：除 COMPUTE 外操作数合成长度最多 30 位（LRM pp. 201, 292），且“The maximum guaranteed precision for mathematical calculations is 36 decimal digits”，乘方为 18 位（UG p. 448）。商保留多少位小数、更长的中间结果如何截断，均未说明。只做加、减、乘且每个结果不超过 30 位的表达式，在该规则的任何取值下都精确计算，因此可以执行；除法、乘方和更长的结果被拒绝。
+  - `run.comp-5`：COMP-5 是按机器字节顺序的 BINARY（LRM pp. 143-144），没有合适的取值。`run.program-names`：CALL 找名字“matches”的程序（UG p. 240），大小写是否有区别未说明，而作为单词的程序名其值为大写（LRM p. 21）。`run.accept`、`run.display-numbers`、`run.pointers`、每个文件都依赖的 5 条 `run.files.*` 规则，以及 RM/COBOL 没有对应功能的规则（函数、Debug、Report Writer、表的 SORT）：见 RM-run.toml。
+- **关于算术，查找过但没有答案**：`reference/rm-cobol/` 中 7.5、8.0、9 的语言参考手册和 7.5、8.0、9 的用户指南（7.5 和 8.0 的 UG 同样是 36 位；“Arithmetic Statements”没有中间结果的说明），11 和 12.07 至 12.14 的补充文档以及 10.01 的 readme（关于算术只有 Table 20（p. 204）的更正，以及字节少于图片所需的二进制数据项的 SIZE ERROR 修复 1066808）。DIVIDE 处的说明，即商和被除数超过 19 位时“the accuracy of the REMAINDER data item may be greater than that obtainable by the use of a COMPUTE statement”（LRM p. 316；7.5 和 8.0 也有），暗示 COMPUTE 有限制，但没有说明。
+- **测试**：`run_rules_from_the_manuals` 和 `run_rules_not_told`（cobaltite-rules，`tests/rm_cobol.rs`）；`programs_run_with_the_rules_of_rm_ug448`、`arithmetic_not_told_lrm_p201`、`incompatible_data_lrm_p203`、`bytes_of_index_data_items_lrm_p145`、`return_code_lrm_p21`、`refused_where_a_rule_is_not_told`、`files_not_told`（cobaltite-interp，`tests/rm_cobol.rs`）。

@@ -1,28 +1,27 @@
 # How RM/COBOL 12 executes programs, with its default configuration: only from its Language
 # Reference Manual, second edition ("LRM"), and its User's Guide, second edition ("UG"). Not
-# compared with the compiler. The rules which are not here are unknown, and programs which
-# depend on one of them are refused with its name.
+# compared with the compiler. The rules which are not here are unknown, and what depends on one of
+# them is refused with its name, where cobaltite-ir asks for it (SELDOM_NEEDED of run.rs); the
+# manuals of 7.5, 8.0 and 9 in reference/rm-cobol were searched as well (docs/evidence.md#rm-run-rules).
 #
-# Not here, so unknown, as the manuals do not tell or no value of the rule fits (todo.md has them):
+# Not here, so unknown, as the manuals do not tell or no value of the rule fits:
 # - arithmetic: other statements than COMPUTE have at most 30 digits (LRM p. 201), COMPUTE has no
-#   such limit (pp. 205, 292), and 36 digits are guaranteed (UG p. 448); how many an intermediate
-#   result keeps is not told.
-# - division-by-zero: a size error, and without ON SIZE ERROR the results are undefined (LRM p. 202).
-# - invalid-zoned: "results are undefined" (LRM p. 203).
-# - data-without-value: the fill character, a space unless the F Option or FILL-CHARACTER sets
-#   another, is in all the memory of the run unit (UG pp. 205, 367), so also in EXTERNAL records,
-#   which the rule has as LOW-VALUES.
-# - return-code: RETURN-CODE is PIC S9999 COMP-4 (LRM p. 21), but the rule also has indexes as
-#   COMP-5 with the number of the occurrence, and an index-name holds the displacement (UG p. 177).
-# - comp-5: a size error by the picture, and a negative number in an item without a sign is stored
-#   without it (LRM pp. 143-144): neither "wraps" nor "by-bytes".
-# - length-digits: LENGTH is an integer (LRM pp. 17, 149), of no number of digits.
+#   such limit (pp. 205, 292), and 36 digits are guaranteed, 18 for exponentiation (UG p. 448); how
+#   many decimals a quotient keeps, and how an intermediate result beyond them is cut, is not told.
+#   Refused: an expression which divides or raises to a power, or one of whose results can have more
+#   than 30 digits; with fewer and only +, - and *, all values of the rule compute exactly.
+# - comp-5: COMP-5 is BINARY with the bytes of the machine: a size error by the picture, and a
+#   negative number in an item without a sign is stored without it (LRM pp. 143-144), neither
+#   "wraps" nor "by-bytes". Refused: COMP-5 items.
 # - floating-point: RM/COBOL has no floating point: COMP-1 is a binary integer (LRM p. 142).
 # - display-numbers: DISPLAY without CONVERT shows the bytes of any number as they are (LRM pp. 301,
-#   306), also of binary and packed ones.
-# - program-names: no page tells whether the case of the letters of a literal counts in CALL.
+#   306), also of binary and packed ones. Refused: DISPLAY of such numbers (statements.rs).
+# - program-names: no page tells whether the case of the letters counts when CALL "matches" a
+#   name (UG p. 240), while a program-name which is a word has its value in upper case (LRM p. 21).
+#   Refused: CALL and CANCEL.
 # - accept: a numeric item gets a number (LRM p. 251, UG p. 164), but the end of the input is an
-#   exception which ends the run without ON EXCEPTION (UG p. 44).
+#   exception which ends the run without ON EXCEPTION (UG p. 44). Refused: ACCEPT from the console
+#   and from SYSIN.
 # - integer-dates, ord-and-char, numval-f-sign: there are no intrinsic functions; FUNCTION is only
 #   reserved (LRM p. 445).
 # - debug-item, debug-subjects, reports: the modules Debug and Report Writer "are not implemented"
@@ -36,7 +35,8 @@
 # - files.rest-of-area, files.line-sequential: tabs become spaces, SUB ends the file, and lines are
 #   padded with spaces only from some devices (UG p. 248).
 # - files.record-contains: RECORD CONTAINS n makes a file fixed, and n TO m variable, whatever the
-#   records (LRM p. 106, rules 1 and 2).
+#   records (LRM p. 106, rules 1 and 2); without it the records decide (p. 105).
+#   Refused, as every file depends on these five: all files.
 # - sort.sort-return and sort.tables: there is no SORT-RETURN, and SORT is only of files (LRM p. 410).
 format = 1
 name = "RM-run"
@@ -55,6 +55,30 @@ configuration = "none"
 # The remainder is the dividend less the product of the quotient in identifier-3 and the divisor
 # (LRM p. 316).
 remainder = "stored-quotient"
+# "Division by zero always terminates the arithmetic operation and always causes a size error
+# condition", and without the SIZE ERROR phrase the values of its targets "are undefined" (LRM p. 202):
+# such a division is refused when it happens.
+division-by-zero = "undefined"
+# "No checking is done by the runtime system ... and results are undefined" where the content of an
+# item does not agree with its PICTURE (LRM p. 203, Incompatible Data): the program ends.
+invalid-zoned = "error"
+# Characters which are not digits end the program by invalid-zoned, so the number is moved; with digits
+# the two values of zoned-moves move the same: by the MOVE rules the number is aligned by its decimal
+# point, with its sign or its absolute value (LRM pp. 351-352, rule 2).
+zoned-moves = "by-value"
+# RETURN-CODE is PICTURE S9999 COMP-4 (LRM p. 21), and binary = "picture". An index-name holds the
+# displacement of its element (UG p. 177), but no statement shows it: RM/COBOL "treats index data
+# items as if they contained occurrence numbers and converts to or from index values as necessary in
+# SET statements" (LRM p. 407), and they have four bytes (UG p. 168), which are those of
+# COMP-5 by run.byte-order.
+return-code = "s9(4)-binary"
+# The fill character, a space unless the F Option or FILL-CHARACTER sets another, is in the items of
+# WORKING-STORAGE without a VALUE (UG pp. 205, 367). EXTERNAL records too, which the rule has as
+# LOW-VALUES, so they are refused (cobaltite-ir, lower.rs).
+data-without-value = "spaces"
+# LENGTH OF "may be used wherever an integer literal may be used in the Procedure Division" (LRM
+# p. 17; p. 149): a literal with the digits it needs.
+length-digits = "as-needed"
 # The fill character is in all items without a VALUE, also those with a sign of their own (UG p. 367).
 separate-signs-without-value = "as-others"
 # MOVE cuts PIC 9 COMP-5 (1) to the digits of its picture (LRM pp. 143-144).
@@ -152,6 +176,12 @@ return-after-end = "error"
 "run.communication" = "manual"
 "run.configuration" = "manual"
 "run.remainder" = "manual"
+"run.division-by-zero" = "manual"
+"run.invalid-zoned" = "manual"
+"run.zoned-moves" = "manual"
+"run.return-code" = "manual"
+"run.data-without-value" = "manual"
+"run.length-digits" = "manual"
 "run.separate-signs-without-value" = "manual"
 "run.comp-5-moves" = "manual"
 "run.size-error-decimal" = "manual"

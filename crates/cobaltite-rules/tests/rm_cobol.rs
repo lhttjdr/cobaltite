@@ -3,8 +3,8 @@
 //! stays unknown, and the comments of rules/RM-run.toml and rules/RM.toml say why.
 
 use cobaltite_rules::{
-    AdvancingNames, ByValue, Comp, Comp1, Dialect, EmbeddedSign, MissingForUpdate, Objects, Recursion, Rules, SameArea, Screens, Surroundings,
-    UsageSize,
+    AdvancingNames, ByValue, Comp, Comp1, Dialect, DivisionByZero, EmbeddedSign, Evidence, FirstValue, InvalidZoned, MissingForUpdate, Objects,
+    Recursion, ReturnCode, Rules, SameArea, Screens, Surroundings, UsageSize, ZonedMoves,
 };
 
 fn rm() -> std::sync::Arc<Rules> {
@@ -37,6 +37,12 @@ fn storage() {
 fn run_rules_from_the_manuals() {
     let r = &rm().run;
     assert_eq!(r.max_digits, Some(30)); // UG p. 455
+    assert_eq!(r.division_by_zero, Some(DivisionByZero::Undefined)); // LRM p. 202
+    assert_eq!(r.invalid_zoned, Some(InvalidZoned::Error)); // LRM p. 203, Incompatible Data
+    assert_eq!(r.zoned_moves, Some(ZonedMoves::ByValue)); // LRM p. 203, by invalid-zoned
+    assert_eq!(r.return_code, Some(ReturnCode::Binary4)); // LRM p. 21; index data items, LRM p. 407 and UG p. 168
+    assert_eq!(r.first_value, Some(FirstValue::Spaces)); // UG pp. 205, 367
+    assert_eq!(r.length_digits, Some(None)); // LRM pp. 17, 149
     assert_eq!(r.cuts_binaries, Some(true)); // LRM p. 143
     assert_eq!(r.has_communication, Some(true)); // LRM pp. 151-152
     assert_eq!(r.remainder_of_stored_quotient, Some(true)); // LRM p. 316
@@ -77,19 +83,14 @@ fn run_rules_from_the_manuals() {
 }
 
 /// Those which the manuals do not tell, or which no value of the rule fits: the comments of
-/// rules/RM-run.toml have the pages. Programs are refused while one which all need is missing.
+/// rules/RM-run.toml have the pages, and docs/evidence.md#rm-run-rules what was searched. None of them
+/// is needed by every program, so programs run, and what depends on one is refused where it is.
 #[test]
 fn run_rules_not_told() {
     let missing = rm().run.complete().unwrap_err();
     let expected = [
         "run.arithmetic",
-        "run.division-by-zero",
-        "run.data-without-value",
-        "run.return-code",
         "run.comp-5",
-        "run.invalid-zoned",
-        "run.zoned-moves",
-        "run.length-digits",
         "run.floating-point",
         "run.display-numbers",
         "run.integer-dates",
@@ -116,4 +117,10 @@ fn run_rules_not_told() {
     let mut wanted = expected.to_vec();
     wanted.sort_unstable();
     assert_eq!(sorted, wanted);
+    let (_, unknown) = rm().run.for_programs().expect("no rule which all programs need is missing");
+    assert_eq!(unknown, missing);
+    // Each value which a manual tells is marked so.
+    for key in ["run.division-by-zero", "run.invalid-zoned", "run.zoned-moves", "run.return-code", "run.data-without-value", "run.length-digits"] {
+        assert_eq!(rm().known.get(key).and_then(|k| k.evidence), Some(Evidence::Manual), "{key}");
+    }
 }

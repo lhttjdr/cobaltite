@@ -146,6 +146,7 @@ impl Lowerer<'_> {
             }
         }
         let Some((_, first)) = sections.first().cloned() else { return Ok(None) };
+        self.needs_all(&["run.debug-item", "run.debug-subjects"], "USE FOR DEBUGGING", &first)?;
         self.debug_sections = sections.iter().map(|s| s.0).collect();
         if !self.debugs {
             return Ok(None);

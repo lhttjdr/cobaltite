@@ -269,6 +269,33 @@ fn data_without_values_as_spaces() {
     assert_eq!(String::from_utf8(out).unwrap(), expected);
 }
 
+/// With -std=acu cobc has `console-is-crt: yes` (its acu-strict.conf; rules/GC+ACU.toml), so DISPLAY
+/// without UPON or UPON CONSOLE is on the screen, and ACCEPT from the console as well (run.accept): this
+/// was not measured, so they are refused. DISPLAY UPON SYSOUT runs; with -std=rm (`console-is-crt: no`)
+/// DISPLAY runs and ACCEPT, on the screen by accept-auto, is refused.
+#[test]
+fn console_is_crt_of_gc_acu() {
+    let lowered_by = |std: &str, procedure: &str| {
+        let names = ["GC".to_string(), std.to_string()];
+        let rules = std::sync::Arc::new(cobaltite_semantics::Rules::load(&names, std::path::Path::new("")).unwrap());
+        lowered_with(&source("01 A PIC X(3) VALUE 'ABC'.", procedure), rules)
+    };
+    for procedure in ["DISPLAY A.", "DISPLAY A UPON CONSOLE."] {
+        let errors = lowered_by("GC+ACU", procedure).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("which is on the screen with console-is-crt")), "{procedure}: {errors:?}");
+    }
+    let mut out = Vec::new();
+    run(&lowered_by("GC+ACU", "DISPLAY A UPON SYSOUT.").unwrap(), &mut out, &mut Vec::new()).unwrap();
+    assert_eq!(out, b"ABC\n");
+    let mut out = Vec::new();
+    run(&lowered_by("GC+RM", "DISPLAY A.").unwrap(), &mut out, &mut Vec::new()).unwrap();
+    assert_eq!(out, b"ABC\n");
+    for std in ["GC+ACU", "GC+RM"] {
+        let errors = lowered_by(std, "ACCEPT A.").unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("there is no rule for run.accept")), "{std}: {errors:?}");
+    }
+}
+
 #[test]
 fn integers() {
     let data = "01 X PIC X(12).\n01 N PIC 9(2).\n01 A PIC S9(2)V9 COMP-5 VALUE -1.5.\n01 I INDEX.\n01 L PIC 9(38) VALUE 1.";
