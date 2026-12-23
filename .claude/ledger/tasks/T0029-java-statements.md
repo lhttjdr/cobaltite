@@ -40,6 +40,7 @@ todo.md "Translating to Java": DISPLAY of a number with P; MOVE of an edited ite
 
 - 2026-12-24 04:31 → session 2 (PM: continue with Cobol.edit, CALL of a program not given, copybook several times).
 - 2026-12-24 04:38 java-engineer: d0bdc3976: Cobol.edit is a port of Editing::edit_by_symbols and takes the symbol_codes + digits + scale (texts.rs edited/edited_size; Cobol.java). New test programs.rs editing_by_symbol_codes_hrlhlhpdf40g (also DECIMAL-POINT IS COMMA). EC2: check 0 warnings; all cobaltite-java tests passed (22 binaries, 0 failed). Docs java.md en/zh/ja, todo.md. Progress 50% (5 of 10).
+- 2026-12-24 04:49 java-engineer: 8cc6c350b: CALL of a literal program not given: ON EXCEPTION/ON OVERFLOW or run ends with statements::no_program, as interp `call` without description; with EXEC SQL in the run unit Cobol.checkUnknown of area-member args first (check_known); non-area group holding members refused; note emitted; CBLTDLI/AIBTDLI/MQ* still refused. Tests: files_and_calls call_of_a_program_not_given_hrlhlhpdf902 (new), programs what_is_refused and gnucobol programs adjusted. EC2: check 0 warnings; manual_pages 3/3; all cobaltite-java tests passed (before the last narrowing to area members; files_and_calls rerun after it: ok). Not run in Java: the SQL branch (translation asserted only; generated code inspected). Progress 60% (6 of 10).
 
 ## Result
 

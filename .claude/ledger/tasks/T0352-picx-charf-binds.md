@@ -5,16 +5,16 @@ owner: procobol-engineer
 priority: high
 size: M
 estimate_h: 3.5
-actual_min: 91
-progress: 70
-state: running
-commits: [55dbd8478, 308156ffe, 0d67a5f81]
+actual_min: 152
+progress: 100
+state: ready-to-merge
+commits: [55dbd8478, 308156ffe, 0d67a5f81, 06b6688d1, deeace040]
 worktree: ../koopa-rs-t0342-host-text-blanks
 branch: t0342-host-text-blanks
 depends: T0350 T0342
 claims: [crates/cobaltite-description/src/sql.rs, crates/cobaltite-description/src/nls.rs, crates/cobaltite-java runtime CobolSql.java, apps/cobaltite-cli/tests/oracle*]
 evidence: tasks/T0342-host-text-trailing-blanks.md (Notes for others 1-3); Pro*COBOL Programmer's Guide 10.2, pp. 4-23, 14-25
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 ## Brief
@@ -26,7 +26,8 @@ A scalar PIC X input bind is trimmed whatever PICX says (`host_value` -> `sent_c
 - 2026-12-23 17:29 → 17:46 (17 min) procobol-engineer
 - 2026-12-23 18:10 → 18:59 (49 min) procobol-engineer
 - 2026-12-23 19:34 → 19:59 (25 min) procobol-engineer
-- 2026-12-24 03:53 → (open) procobol-engineer
+- 2026-12-24 03:53 → 04:50 (57 min) procobol-engineer
+- 2026-12-24 04:51 → 04:55 (4 min) procobol-engineer
 
 ## Log
 
@@ -46,8 +47,12 @@ A scalar PIC X input bind is trimmed whatever PICX says (`host_value` -> `sent_c
 - 2026-12-23 19:59 state blocked: needs box. Remaining estimate 1.5-2.5 h (EC2: check, interp sql, java sql, description lib + oracle probe, cli oracle/oracle_sjis with Java; then act on the todo 45 probe).
 - 2026-12-24 04:15 EC2 (box i-039ce285bac492085): check --workspace --tests 0 warnings; check cli+description --features oracle --tests 0 warnings; interp sql 153/153; java sql 173/173 (fixes: asBytes(text, bytes) overload kept for RawRoute test; interpreter half of the table test split into picx_charf_keeps_the_blanks_of_table_elements_in_blocks_14_25, listed NOT_YET in java tests/sql.rs); description lib 37/37; oracle_sjis PROGRAM_COUNT 45->46. Oracle containers not up yet.
 - 2026-12-24 04:40 oracle (AL32UTF8) 10/10 incl. samecharset-charf, ansicharf, picxcharf-long, hosttab (rows [[10]]); todo-45 probe on Oracle Free 23.26.4 (description oracle.rs a_char_bind_in_a_block_and_in_sql_t0352): a CHAR bind in a block compares padded but pads what is assigned to the bind size (Char(8191) gives LENGTH 32767), so blocks keep VARCHAR2; todo 45 stays open with the facts. oracle_sjis first run 5/6: charf-82a0 expectation wrong (NAME is 6 bytes: hex 879042202020), table-long now BYTES 4004 (elements keep blanks) and RAWTOHEX too long (SUBSTRB), Java refuses element 1 by the generic message; Java invalid-82/-4182 stored NULL/41: CAST(.. AS CHAR) drops a trailing JA16SJIS first byte -> Java now refuses that (CobolDatabase.endsInHalf), .java.out added; docs en/zh/ja updated.
+- 2026-12-24 04:49 oracle_sjis 6/6 (184 runs; fixes: charf-82a0 hex 879042202020 for PIC X(6), table-long SUBSTRB + BYTES 4004 + Java generic refusal, invalid-82/-4182 .java.out with the new refusal); java sql 173/173; check --workspace --tests 0 warnings. Committed 06b6688d1. progress 100 (all 5 review items done; todo 45 stays open by measurement).
+- 2026-12-24 04:55 re-review fix: java tests/sql.rs charf_cast_to_char_and_its_refusals_t0352 (probe of fixedChars/asBytes: casts, refusal over 2000 bytes citing SQL Language Reference 23 "CHAR Data Type", lone JA16SJIS first byte on the RAW route); BNDDVLN: a negative value is refused earlier in sql.rs oracle_values ("BNDDVLN(j) is n") before oracle_kinds runs, comment added at to_database.rs:1036 (no test pins that refusal yet). java sql 174/174, check --workspace --tests 0 warnings. Commit deeace040.
 
 ## Result
+Rework 2026-12-24 (06b6688d1, on merges 308156ffe t0342-only and 0d67a5f81 t0350-java-sjis-paths): (1) Java CHARF blank-padded: where bytes go as they are (setCHAR, JA16SJIS RAW) the bind is cast to CHAR(n BYTE) in the text; refused above 2000 bytes and where the bytes end with a lone JA16SJIS first byte (Oracle drops it in the cast; invalid-82/-4182.java.out). Tests: tests/oracle samecharset-charf, tests/oracle-sjis charf-82a0 (Rust=Java). (2) CHARF host-table elements keep blanks, Rust and Java (cases picx_charf_keeps_the_blanks_of_table_elements_14_25, hosttab, table-long). (3) SQLDA/ANSI 96 binds CHAR(len); 1 strips, 8/96 keep (descriptor_texts_1_8_96_and_their_blanks_4_23, ansicharf). (4) input.md + test comment fixed. (5) todo 45 measured: a CHAR bind in a block pads assigned values to the bind size, so blocks keep VARCHAR2; todo 45 open with the facts; CHAR(2500) in SQL ok (picxcharf-long). todo 44/46 removed. Tests: interp sql 153/153, java sql 173/173, description 46/46 (oracle, ignored incl.), oracle 10/10, oracle_sjis 6/6, manual_pages 3/3, check 0 warnings.
+
 
 Committed 55dbd8478 (second commit on t0342-host-text-blanks after 5f81edd08). Scalar PIC X binds follow PICX: CHARF (default) keeps trailing blanks and binds a CHAR of the item size (BindKind::Char; Java setFixedCHAR), VARCHAR2 trims; VAR CHARF/CHAR same; SQLDA 1 trims, 8/96 keep; CONNECT user/password trimmed. Tests: picx_charf_keeps_trailing_blanks_14_25, tests/oracle picxcharf + picxvarchar2 (with interpreter), updated sjiscut/invalid-8220/samecharset-bytes/jhostbytes per real-DB runs. Docs input.md, compatibility.md en/zh/ja; todo.md 42-46 (before-blanks refusal, shown text, host tables, blocks bind VARCHAR2, Java bytes path). Note 2 (exact before-blanks refusal) not done: todo 42.
 
@@ -58,3 +63,6 @@ Committed 55dbd8478 (second commit on t0342-host-text-blanks after 5f81edd08). S
 - 2026-12-23 19:59 procobol-engineer: needs box. Planned run in ../koopa-rs-t0342-host-text-blanks: `cargo check --locked --workspace --tests`; `-p cobaltite-interp --test sql`; `-p cobaltite-java --test sql`; `-p cobaltite-description --lib` (+ `--features oracle -- --ignored a_char_bind_in_a_block_and_in_sql_t0352` with COBALTITE_ORACLE); `-p cobaltite-cli --features oracle --test oracle --test oracle_sjis` under flock. Merge commits 308156ffe and 0d67a5f81 are on the branch tip but not yet built: do not batch the branch before this run.
 - 2026-12-23 19:58 pm: report: all review items coded (uncommitted), merges 308156ffe/0d67a5f81 unbuilt; blocked on a box (user approval asked). Remaining 1.5-2.5 h after box.
 - 2026-12-24 03:52 pm: box i-039ce285bac492085 up; resumed for testing.
+- 2026-12-24 04:50 pm: 06b6688d1 verified (trailer, clean, 0 downstream); tests on EC2 green per report; re-review dispatched; T0353 told to merge t0342-host-text-blanks.
+- 2026-12-24 04:52 pm: re-review: items 1-5 fixed; one gap: Java >2000-byte CHARF refusal untested (CobolDatabase.java:2972). Sent back for a test (+ check BNDDVLN negative at to_database.rs:1036); deadline 05:15 for batch 234.
+- 2026-12-24 04:54 pm: deeace040 verified (trailer, clean); refusal test added, BNDDVLN negative refused earlier in oracle_values (comment). ready-to-merge; batch 234.
