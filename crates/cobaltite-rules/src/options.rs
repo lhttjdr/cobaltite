@@ -5144,6 +5144,7 @@ mod tests {
             ("MANAGED-FNC-PARAM-BY\"REFERENCE\"", managed),
             ("WB", "as its page does not let it be set in the source"),
             ("LNKALIGN", "as its page does not let it be set in the source"),
+            // USE, DIRECTIVES and DIR read a file of directives (HRCDRHCDIR74, HRCDRHCDIR2R), and no folder is known here.
             ("USE\"my.dir\"", "as no folder is known here in which to look for its file of directives (HRCDRHCDIR74, 2R)"),
             ("DIRECTIVES\"my.dir\"", "as no folder is known here in which to look for its file of directives (HRCDRHCDIR74, 2R)"),
             ("DIR\"my.dir\"", "as no folder is known here in which to look for its file of directives (HRCDRHCDIR74, 2R)"),
