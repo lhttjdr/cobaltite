@@ -1223,12 +1223,13 @@ Micro Focus 的 `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER` 和 
 
 Backspace 和 Delete 按页面所述使用 Adis 的恢复缓冲区和溢出缓冲区，后进先出（Server Express 4.0 SP2 的 `uikeyc` 中 Standard Adis Key Functions 的 Backspace Character、Delete Character、Insert Single Character 和各清除功能；Visual COBOL 11.0 BKCICIADISS043 的功能 14）。每条规则都有测试固定（`crates/cobaltite-runtime/src/screen.rs`、`crates/cobaltite-interp/tests/screens.rs`）。
 
-- 恢复缓冲区：覆盖输入、Delete（数字中除外）、Clear to End of Field 和 Clear Field 向其中压入字符。替换模式下的 Backspace 放回最后压入的字符；缓冲区为空时放入空格，数字的小数点之后放入零。
+- 恢复缓冲区：覆盖输入、Delete（数字中除外）、Clear to End of Field 和 Clear Field 向其中压入字符。替换模式下的 Backspace 放回最后压入的字符；缓冲区为空时放入空格，数字中放入零。
 - 覆盖输入会压入字符，是因为 ADISCTRL 选项 "Auto-restore during backspace in replacement editing mode" 的默认值恢复 "previously overtyped characters"（BKCICIADCFS023）。放入空格的选项 2 不可用：`run` 不读取 ADISCTRL 文件。
-- 溢出缓冲区：插入挤出字段末尾的字符进入其中。两种模式下的 Delete 以及插入模式下的 Backspace 把字段其余部分左移，并用它填补末尾。
-- 页面未说明之处采用的解读：缓冲区没有大小限制；一个字符覆盖多个字符时（两字节字符覆盖两个单字节字符），被覆盖的字符作为一项压入，Backspace 把它们一起放回；Undo 不改变缓冲区；不保留重新输入缓冲区，因为没有键具有 Retype Character 功能。
+- 溢出缓冲区：Insert Single Character 挤出字段末尾的字符进入其中。两种模式下的 Delete 以及插入模式下的 Backspace 把字段其余部分左移，并用它填补末尾。
+- 不带零抑制的数字按文本编辑，因为 "Data entry of simple numeric and numeric-edited fields with no zero suppression is similar to that for alphanumeric fields"（Server Express 4.0 SP2 的 `uiadis`）：Backspace 在小数点左侧也放回恢复缓冲区中最后的数字，只清除数字的清除功能会把这些数字压入缓冲区。
+- 页面未说明之处采用的解读：缓冲区没有大小限制；插入模式下键入时挤出的字符也进入溢出缓冲区，与 Insert Single Character 键相同；一个字符覆盖多个字符时（两字节字符覆盖两个单字节字符），被覆盖的字符作为一项压入，Backspace 把它们一起放回；字节数多于目标位置的内容会占用其后的空格（在字段末尾时占用其前的空格），没有空格时放不下，按 "not valid for the field" 的字符处理，放入空格；Undo 不改变缓冲区；不保留重新输入缓冲区，因为没有键具有 Retype Character 功能。
 - 不支持（页面没有说明移到另一字段或 `ACCEPT` 结束时是否清空缓冲区，只说 Clear Screen 会清空）：Backspace 或 Delete 取出光标进入该字段之前压入缓冲区的字符，或者在之前的 `ACCEPT` 留下字符后遇到空缓冲区。两种解读都得到空格时照常执行。
-- 数字中不支持：小数点左侧的 Backspace，除非紧接在该处键入数字之后（页面只说那里的动作 "slightly different"）；取回清除功能从数字中取走的内容；溢出缓冲区中有字符时的 Delete。
+- 带零抑制的数字中不支持：小数点左侧的 Backspace，除非紧接在该处键入数字之后（页面只说那里的动作 "slightly different"）；在别处取回使数字变长一位的数字。所有数字中都不支持：取回清除功能取走的内容，如果取走的不只是数字，或者取自带零抑制的数字。
 - 搜索记录：[evidence.md](evidence.md#mf-backspace-replace-mode)。
 
 以下内容尚未实现：`ACCEPT` 中的 `SIZE`；`TIME-OUT`；`CONTROL` 的数据项中的 `PROTECT`、`GRID`、`LEFTLINE`、`OVERLINE`、`TAB` 和 `ECHO`；`SCREEN SECTION` 中的 `OCCURS` 和 `GLOBAL`；带 `USING` 或 `FROM` 的 `SECURE`；带符号的数字，除非是 `SEPARATE`；语句中屏幕项之后的选项；嵌套程序外层程序的屏幕。

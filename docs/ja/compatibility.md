@@ -1223,12 +1223,13 @@ Micro Focus での、ポインタを含む `INITIALIZE`：
 
 Backspace と Delete は、ページの記述どおり Adis の復元バッファーとオーバーフロー バッファーを後入れ先出しで使います（Server Express 4.0 SP2 の `uikeyc` の Standard Adis Key Functions にある Backspace Character、Delete Character、Insert Single Character と各クリア機能、Visual COBOL 11.0 BKCICIADISS043 の機能 14）。各規則はテストで固定しています（`crates/cobaltite-runtime/src/screen.rs`、`crates/cobaltite-interp/tests/screens.rs`）。
 
-- 復元バッファー：上書き入力、Delete（数値では除く）、Clear to End of Field、Clear Field が文字を入れます。置換モードの Backspace は最後に入った文字を戻します。バッファーが空ならスペース、数値の小数点の後ならゼロです。
+- 復元バッファー：上書き入力、Delete（数値では除く）、Clear to End of Field、Clear Field が文字を入れます。置換モードの Backspace は最後に入った文字を戻します。バッファーが空ならスペース、数値ならゼロです。
 - 上書き入力が文字を入れるのは、ADISCTRL のオプション "Auto-restore during backspace in replacement editing mode" のデフォルトが "previously overtyped characters" を復元するからです（BKCICIADCFS023）。スペースを入れるオプション 2 は使えません：`run` は ADISCTRL ファイルを読みません。
-- オーバーフロー バッファー：挿入でフィールドの末尾から押し出された文字が入ります。両モードの Delete と挿入モードの Backspace は、フィールドの残りを左へ詰め、末尾をここから埋めます。
-- ページが述べていないところの読み方：バッファーに大きさの上限はありません。1 文字が複数の文字を上書きしたとき（2 バイトの文字が 1 バイトの文字 2 つを上書き）は、それらを 1 つとして入れ、Backspace はまとめて戻します。Undo はバッファーを変えません。再入力用のバッファーは持ちません。Retype Character の機能を持つキーがないからです。
+- オーバーフロー バッファー：Insert Single Character でフィールドの末尾から押し出された文字が入ります。両モードの Delete と挿入モードの Backspace は、フィールドの残りを左へ詰め、末尾をここから埋めます。
+- ゼロ抑制のない数値は文字と同じように編集します。"Data entry of simple numeric and numeric-edited fields with no zero suppression is similar to that for alphanumeric fields"（Server Express 4.0 SP2 の `uiadis`）だからです。Backspace は小数点の左でも復元バッファーの最後の数字を戻し、数字だけを消すクリアはその数字を入れます。
+- ページが述べていないところの読み方：バッファーに大きさの上限はありません。挿入モードで打ち込んで押し出された文字も、Insert Single Character キーと同じくオーバーフロー バッファーに入れます。1 文字が複数の文字を上書きしたとき（2 バイトの文字が 1 バイトの文字 2 つを上書き）は、それらを 1 つとして入れ、Backspace はまとめて戻します。戻す先よりバイト数の多いものは後ろのスペース（フィールドの末尾では前のスペース）を使い、スペースがなければ収まらないので、"not valid for the field" の文字と同じくスペースを入れます。Undo はバッファーを変えません。再入力用のバッファーは持ちません。Retype Character の機能を持つキーがないからです。
 - サポートしないもの（別のフィールドへの移動や `ACCEPT` の終了でバッファーが空になるかをページは述べておらず、空にすると書かれているのは Clear Screen だけ）：カーソルがそのフィールドに入る前にバッファーに入った文字を Backspace や Delete が取り出すとき、また前の `ACCEPT` が文字を残した後に空のバッファーに当たるとき。どちらの読み方でもスペースになるなら実行します。
-- 数値でサポートしないもの：小数点の左での Backspace（そこで数字を打った直後を除く。ページは "slightly different" とだけ述べる）；クリアが数値から取った内容を取り戻すこと；オーバーフロー バッファーに文字があるときの Delete。
+- ゼロ抑制のある数値でサポートしないもの：小数点の左での Backspace（そこで数字を打った直後を除く。ページは "slightly different" とだけ述べる）；数値を 1 桁長くした数字を別の位置で取り戻すこと。すべての数値でサポートしないもの：クリアが数字以外も取ったとき、またはゼロ抑制のある数値から取ったときに、それを取り戻すこと。
 - 検索の記録：[evidence.md](evidence.md#mf-backspace-replace-mode)。
 
 次のものはまだ実装していません：`ACCEPT` の中の `SIZE`；`TIME-OUT`；`CONTROL` の項目の中の `PROTECT`、`GRID`、`LEFTLINE`、`OVERLINE`、`TAB`、`ECHO`；`SCREEN SECTION` の中の `OCCURS` と `GLOBAL`；`USING` または `FROM` を伴う `SECURE`；`SEPARATE` でない符号付きの数値；文の中で画面項目の後に置かれたオプション；入れ子プログラムを囲むプログラムの画面。

@@ -683,8 +683,9 @@ impl Field {
         }
         let mut content = std::mem::take(&mut self.content);
         content.splice(at..at + old, new.iter().copied().chain(std::iter::repeat_n(b' ', spaces)));
-        // What an insert pushes beyond the end goes into the overflow buffer (Insert Single Character, uikeyc of
-        // Server Express 4.0 SP2), also all of a character which the end cuts in two.
+        // What an insert pushes beyond the end goes into the overflow buffer, also all of a character which the end
+        // cuts in two. The page says so of the key Insert Single Character (uikeyc of Server Express 4.0 SP2); that
+        // typing in insert mode does the same is the reading taken.
         let (content, out) = self.cut_to(content, size);
         self.content = content;
         if !out.is_empty() {
@@ -768,6 +769,15 @@ impl Field {
     /// The keys which take characters away, with the restore and overflow buffers of Adis (BKCICIADISS043, Standard
     /// Adis Key Functions in uikeyc of Server Express 4.0 SP2). `Err` says why what they do cannot be known.
     fn erase(&mut self, key: Key, inserts: bool, kept: &mut Buffers) -> Result<bool, &'static str> {
+        // "Data entry of simple numeric and numeric-edited fields with no zero suppression is similar to that for
+        // alphanumeric fields" (uiadis of Server Express 4.0 SP2).
+        let is_simple = matches!(&self.shape, Shape::Number { shown, most, .. } if shown == most);
+        // What a clear takes from a number, from the cursor or from the start, as it is shown.
+        let cleared = {
+            let all = shown(&self.kind, &self.content);
+            let from = if key == Key::ClearField { 0 } else { self.cursor().min(all.len()) };
+            all[from..].to_vec()
+        };
         let (shape, content) = &self.original;
         let size = content.len();
         match (&mut self.shape, key) {
@@ -830,29 +840,27 @@ impl Field {
                 let i = self.position;
                 let taken = kept.pop(false)?;
                 match self.is_after_point {
-                    // An empty buffer, or what is not a digit, gives a zero.
-                    true => {
-                        after[i] = match taken {
-                            Some(Piece::Digit { old: Some(digit), .. }) => digit,
-                            Some(Piece::Text(t)) if t.len() == 1 && t[0].is_ascii_digit() => t[0],
-                            None | Some(Piece::Text(_)) => b'0',
-                            Some(Piece::Digit { old: None, .. }) | Some(Piece::Number) => return Err(NUMBER),
-                        }
-                    }
-                    // "Slightly different" to the left of the decimal point: only taking back what was typed there.
+                    // After the decimal point, and in a number without zero suppression, as in a text.
+                    true => after[i] = digit_of(&taken)?,
+                    false if is_simple => before[i] = digit_of(&taken)?,
+                    // "Slightly different" to the left of the decimal point of a number with zero suppression: only
+                    // taking back the digit which was typed there last.
                     false => match taken {
                         Some(Piece::Digit { old: Some(digit), place: Some((false, at)) }) if at == i => before[i] = digit,
                         Some(Piece::Digit { old: None, place: Some((false, at)) }) if at == i && i + 1 == before.len() => _ = before.pop(),
+                        Some(Piece::Number) => return Err(NUMBER),
                         _ => return Err(LEFT_OF_POINT),
                     },
                 }
                 self.render();
             }
             (Shape::Number { before, after, shown, .. }, Key::Delete) => {
-                // The digit is not put into the restore buffer; numbers put nothing into the overflow buffer.
+                // The digit is not put into the restore buffer. Numbers put nothing into the overflow buffer, so what
+                // is there came from another field, which `pop` refuses, or gives as a space when it is spaces.
                 let is_in = self.is_after_point || self.position < before.len();
-                if is_in && kept.pop(true)?.is_some() {
-                    return Err(OVERFLOW_IN_NUMBER);
+                if is_in {
+                    let taken = kept.pop(true)?;
+                    debug_assert!(taken.is_none(), "a number has nothing of its own in the overflow buffer");
                 }
                 if self.is_after_point {
                     let at = self.position.min(after.len() - 1);
@@ -869,7 +877,12 @@ impl Field {
                 self.render();
             }
             (Shape::Number { before, after, shown, is_negative, .. }, key) => {
-                kept.push(false, Piece::Number);
+                // From left to right, the digits of a number without zero suppression as in a text; what else is
+                // cleared cannot be taken back, see NUMBER.
+                match is_simple && cleared.iter().all(u8::is_ascii_digit) {
+                    true => cleared.iter().for_each(|d| kept.push(false, Piece::Text(vec![*d]))),
+                    false => kept.push(false, Piece::Number),
+                }
                 let from = if key == Key::ClearField { (false, 0) } else { (self.is_after_point, self.position) };
                 if !from.0 {
                     before.truncate(from.1);
@@ -938,7 +951,8 @@ fn padded(digits: Vec<u8>, least: usize) -> Vec<u8> {
 /// - Typing over a character puts it into the restore buffer, as the default of the ADISCTRL option "Auto-restore
 ///   during backspace in replacement editing mode" restores "previously overtyped characters" (BKCICIADCFS023); so do
 ///   Delete (not in a number), Clear to End of Field and Clear Field. Backspace in replace mode takes from it.
-/// - What an insert pushes beyond the end of a field goes into the overflow buffer; Delete, and Backspace in insert
+/// - What Insert Single Character pushes beyond the end of a field goes into the overflow buffer, and so, as the reading
+///   taken, does what typing in insert mode pushes out; Delete, and Backspace in insert
 ///   mode, fill the end of the field from it.
 /// - The pages name no size, so none is taken. The retype buffer is not kept: only Retype Character reads it, and no
 ///   key here has that function.
@@ -971,7 +985,8 @@ enum Piece {
     /// longer, and its place: after the decimal point, and which digit there. The place is `None` once the decimal
     /// point moved the digits, or Undo brought the field back.
     Digit { old: Option<u8>, place: Option<(bool, usize)> },
-    /// What Clear to End of Field or Clear Field took from a number.
+    /// What Clear to End of Field or Clear Field took from a number with zero suppression, or from one where it took
+    /// characters other than digits.
     Number,
 }
 
@@ -983,9 +998,9 @@ impl Piece {
 
 const ANOTHER_FIELD: &str = "Backspace or Delete taking back a character which went into the restore or overflow buffer of Adis before the cursor came into this field, as the pages (BKCICIADISS043 of Visual COBOL 11.0, uikeyc of Server Express 4.0 SP2) do not tell whether moving to another field empties these buffers; only Clear Screen is said to";
 const EARLIER: &str = "Backspace or Delete with an empty restore or overflow buffer of Adis after an earlier ACCEPT left characters in it, as the pages (BKCICIADISS043 of Visual COBOL 11.0, uikeyc of Server Express 4.0 SP2) do not tell whether the end of an ACCEPT empties these buffers; only Clear Screen is said to";
-const LEFT_OF_POINT: &str = "Backspace to the left of the decimal point of a numeric field other than right after a digit was typed there, as the pages (BKCICIADISS043 of Visual COBOL 11.0, uikeyc of Server Express 4.0 SP2) say only that it acts \"slightly different\" there, with the effect of \"reversing the effect of typing a character\"";
-const NUMBER: &str = "Backspace taking back from the restore buffer of Adis what Clear to End of Field or Clear Field took from a numeric field, as the pages (BKCICIADISS043 of Visual COBOL 11.0, uikeyc of Server Express 4.0 SP2) do not tell which of its characters (digits, decimal point, editing symbols) these put there";
-const OVERFLOW_IN_NUMBER: &str = "Delete in a numeric field while the overflow buffer of Adis has characters, as the pages (BKCICIADISS043 of Visual COBOL 11.0, uikeyc of Server Express 4.0 SP2) do not tell what fills the gap in a number then";
+const LEFT_OF_POINT: &str = "Backspace to the left of the decimal point of a numeric field with zero suppression other than right after a digit was typed there, as the pages (BKCICIADISS043 of Visual COBOL 11.0, uikeyc of Server Express 4.0 SP2) say only that it acts \"slightly different\" there, with the effect of \"reversing the effect of typing a character\"; only fields \"with no zero suppression\" are \"similar to that for alphanumeric fields\" (uiadis of Server Express 4.0 SP2)";
+const NUMBER: &str = "Backspace taking back from the restore buffer of Adis what Clear to End of Field or Clear Field took from a numeric field with zero suppression, or from one where it took characters other than digits, as the pages (BKCICIADISS043 of Visual COBOL 11.0, uikeyc of Server Express 4.0 SP2) do not tell which of its characters (digits, suppressed positions, decimal point, editing symbols, sign) these put there";
+const LENGTHENED: &str = "Backspace taking back from the restore buffer of Adis, at another place, a digit which made a numeric field with zero suppression one digit longer and so typed over no character, as the pages (BKCICIADISS043 of Visual COBOL 11.0, uikeyc of Server Express 4.0 SP2) do not tell what is put back for it";
 
 impl Buffers {
     fn push(&mut self, overflow: bool, piece: Piece) {
@@ -1026,6 +1041,18 @@ impl Buffers {
     }
 }
 
+/// The digit which Backspace in a number puts back from what it took from the restore buffer: a zero for an empty
+/// buffer or what is not a digit (BKCICIADISS043).
+fn digit_of(taken: &Option<Piece>) -> Result<u8, &'static str> {
+    match taken {
+        Some(Piece::Digit { old: Some(digit), .. }) => Ok(*digit),
+        Some(Piece::Text(t)) if t.len() == 1 && t[0].is_ascii_digit() => Ok(t[0]),
+        None | Some(Piece::Text(_)) => Ok(b'0'),
+        Some(Piece::Digit { old: None, .. }) => Err(LENGTHENED),
+        Some(Piece::Number) => Err(NUMBER),
+    }
+}
+
 /// The characters which Backspace or Delete in a text took from a buffer.
 fn text_of(taken: Option<Piece>) -> Result<Option<Vec<u8>>, &'static str> {
     match taken {
@@ -1033,7 +1060,8 @@ fn text_of(taken: Option<Piece>) -> Result<Option<Vec<u8>>, &'static str> {
         Some(Piece::Text(t)) => Ok(Some(t)),
         Some(Piece::Digit { old: Some(digit), .. }) => Ok(Some(vec![digit])),
         // Only from another field, which `pop` does not give.
-        Some(Piece::Digit { old: None, .. } | Piece::Number) => Err(NUMBER),
+        Some(Piece::Digit { old: None, .. }) => Err(LENGTHENED),
+        Some(Piece::Number) => Err(NUMBER),
     }
 }
 
@@ -1488,8 +1516,11 @@ mod tests {
     }
 
     /// In a number Backspace takes back what was typed: after the decimal point a digit from the restore buffer, or a
-    /// zero when it is empty; to the left of it, where the pages say only that it acts "slightly different", only the
-    /// digit typed there last. Delete does not put the digit into the restore buffer (BKCICIADISS043, uikeyc).
+    /// zero when it is empty, and so to the left of it in a number without zero suppression, as "Data entry of simple
+    /// numeric and numeric-edited fields with no zero suppression is similar to that for alphanumeric fields" (uiadis
+    /// of Server Express 4.0 SP2). With zero suppression, where the pages say only that it acts "slightly different"
+    /// to the left of the point, only the digit typed there last. Delete does not put the digit into the restore
+    /// buffer (BKCICIADISS043, uikeyc).
     #[test]
     fn backspace_in_numbers_bkciciadiss043() {
         use Key::*;
@@ -1501,15 +1532,81 @@ mod tests {
         let mut f = form(&zoned(3, 2, false), "345");
         assert_eq!(after_keys(&mut f, &[Character('1'), Character('9'), Backspace]), ("145".into(), 1, Reaction::Done));
         assert_eq!(after_keys(&mut f, &[Backspace]), ("345".into(), 0, Reaction::Done));
-        // To the left of the point, other than right after typing there.
+        // Without zero suppression, to the left of the point as in a text.
         let mut f = form(&zoned(5, 0, false), "34567");
-        assert_eq!(after_keys(&mut f, &[Right, Backspace]).2, Reaction::Unsupported(LEFT_OF_POINT));
+        assert_eq!(after_keys(&mut f, &[Right, Backspace]), ("04567".into(), 0, Reaction::Done));
         let mut f = form(&zoned(5, 0, false), "34567");
-        assert_eq!(after_keys(&mut f, &[Character('1'), Right, Backspace]).2, Reaction::Unsupported(LEFT_OF_POINT));
-        // What a clear took from a number.
+        assert_eq!(after_keys(&mut f, &[Character('1'), Right, Backspace]), ("13567".into(), 1, Reaction::Done));
+        // A clear which takes only digits puts them there, from left to right.
         let mut f = form(&zoned(2, 2, false), "45");
         assert_eq!(after_keys(&mut f, &[Right, ClearToEnd]), ("40".into(), 1, Reaction::Done));
-        assert_eq!(after_keys(&mut f, &[Backspace]).2, Reaction::Unsupported(NUMBER));
+        assert_eq!(after_keys(&mut f, &[Backspace]), ("50".into(), 0, Reaction::Done));
+        let mut f = form(&zoned(4, 0, false), "1234");
+        assert_eq!(after_keys(&mut f, &[Right, Right, ClearToEnd, Backspace]), ("1400".into(), 1, Reaction::Done));
+        assert_eq!(after_keys(&mut f, &[Backspace]), ("3400".into(), 0, Reaction::Done));
+        // One which takes the decimal point too cannot be taken back.
+        let plain = Kind::Edited(Editing::numeric("999.99", 5, 2, false, false).unwrap());
+        let mut f = form(&plain, "123.45");
+        assert_eq!(after_keys(&mut f, &[ClearField, Right, Backspace]).2, Reaction::Unsupported(NUMBER));
+        // With zero suppression, to the left of the point, other than right after typing there.
+        let suppressed = Kind::Edited(Editing::numeric("ZZZ99.99", 7, 2, false, false).unwrap());
+        let mut f = form(&suppressed, "   12.34");
+        assert_eq!(after_keys(&mut f, &[Right, Backspace]).2, Reaction::Unsupported(LEFT_OF_POINT));
+        let mut f = form(&suppressed, "   12.34");
+        assert_eq!(after_keys(&mut f, &[Character('9'), Right, Backspace]).2, Reaction::Unsupported(LEFT_OF_POINT));
+        let mut f = form(&suppressed, "   12.34");
+        assert_eq!(after_keys(&mut f, &[Right, Right, ClearToEnd, Backspace]).2, Reaction::Unsupported(NUMBER));
+        // A digit which made the number longer typed over nothing: elsewhere it has nothing to put back.
+        let mut f = form(&suppressed, "   00.00");
+        assert_eq!(after_keys(&mut f, &[Character('1'), Character('2'), Character('3')]).0, "  123.00");
+        assert_eq!(after_keys(&mut f, &[Character('.'), Right, Backspace]).2, Reaction::Unsupported(LENGTHENED));
+    }
+
+    /// Undo brings the field back but leaves the buffers as they are: its page names none (uikeyc of Server Express
+    /// 4.0 SP2; BKCICIADISS043). The places of digits typed into a number are forgotten.
+    #[test]
+    fn undo_and_then_backspace_bkciciadiss043() {
+        use Key::*;
+        let mut f = form(&Kind::Text, "ABCD");
+        assert_eq!(after_keys(&mut f, &[Right, Right, Character('x'), Undo]), ("ABCD".into(), 0, Reaction::Done));
+        assert_eq!(after_keys(&mut f, &[Right, Backspace]), ("CBCD".into(), 0, Reaction::Done));
+        let suppressed = Kind::Edited(Editing::numeric("ZZZ99.99", 7, 2, false, false).unwrap());
+        let mut f = form(&suppressed, "   12.34");
+        assert_eq!(after_keys(&mut f, &[Character('9'), Undo, Right, Backspace]).2, Reaction::Unsupported(LEFT_OF_POINT));
+    }
+
+    /// What a buffer gives does not always fit (BKCICIADISS043 speaks of a character "not valid for the field", which
+    /// gives a space): one of more bytes than the character it takes the place of takes the spaces after it, or at the
+    /// end of the field before it, and else spaces are put there.
+    #[test]
+    fn what_does_not_fit_gives_spaces_bkciciadiss043() {
+        use Key::*;
+        // 表 is three bytes in UTF-8: Backspace onto C, with D after it, has no room for it.
+        let mut f = form(&Kind::Text, "表CD");
+        assert_eq!(after_keys(&mut f, &[Delete]), ("CD   ".into(), 0, Reaction::Done));
+        assert_eq!(after_keys(&mut f, &[Right, Backspace]), (" D   ".into(), 0, Reaction::Done));
+        // In Shift_JIS an insert into 'ABCD表' pushes out all of 表 and leaves a space; Delete puts it back there.
+        let sjis = |text: &str| cobaltite_core::util::encode_with(text, Some("Shift_JIS")).unwrap();
+        let form = |content: &str| {
+            let encoding = Encoding {
+                name: "Shift_JIS".into(),
+                starts: |b, e| cobaltite_core::util::character_starts_with(b, Some(e)),
+                bytes_of: |c, e| cobaltite_core::util::encode_with(&c.to_string(), Some(e)).ok(),
+            };
+            let field = Field::new(0, &Kind::Text, &sjis(content), FieldOptions::default(), Paint::default(), false).in_encoding(Some(encoding));
+            Form::new(vec![field], Vec::new(), 80)
+        };
+        let typed = |f: &mut Form, keys: &[Key]| {
+            let last = keys.iter().map(|k| f.key(*k)).last();
+            (f.fields[0].content.clone(), f.cursor(), last)
+        };
+        let mut f = form("ABCD表");
+        assert_eq!(typed(&mut f, &[Insert, Character('x')]), (sjis("xABCD "), 1, Some(Reaction::Done)));
+        assert_eq!(typed(&mut f, &[Left, Delete]), (sjis("ABCD表"), 0, Some(Reaction::Done)));
+        // Where z was typed into that space, 表 does not fit, and the space stays.
+        let mut f = form("ABCD表");
+        assert_eq!(typed(&mut f, &[Insert, Character('x'), Insert, End, Character('z')]), (sjis("xABCDz"), 5, Some(Reaction::Done)));
+        assert_eq!(typed(&mut f, &[Home, Delete]), (sjis("ABCDz "), 0, Some(Reaction::Done)));
     }
 
     /// The pages do not tell whether moving to another field, or the end of an ACCEPT, empties the buffers (only Clear
@@ -1530,6 +1627,11 @@ mod tests {
         // Within the field which the cursor came back to.
         let mut f = two("AB", "CD");
         assert_eq!(after_keys(&mut f, &[Character('x'), Tab, BackTab, Character('y'), Backspace]), ("xB".into(), 0, Reaction::Done));
+        // Delete in a number meets D, which an insert in the text before it pushed out.
+        let mut second = field(&zoned(2, 2, false), "45", FieldOptions::default());
+        second.at = 80;
+        let mut f = Form::new(vec![field(&Kind::Text, "ABCD", FieldOptions::default()), second], Vec::new(), 80);
+        assert_eq!(after_keys(&mut f, &[Insert, Character('x'), Tab, Delete]).2, Reaction::Unsupported(ANOTHER_FIELD));
         // An empty buffer after an earlier ACCEPT which left characters in it.
         let mut f = form(&Kind::Text, "AB").after([true, false]);
         assert_eq!(after_keys(&mut f, &[Right, Backspace]).2, Reaction::Unsupported(EARLIER));
