@@ -1,0 +1,276 @@
+# 手册没有确定的行为
+
+彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
+
+- 状态：设计（2026-12-24，台账 T0356）。这里的内容尚未改变任何行为；改变由[实现任务](#实现)完成。
+- 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
+- 先查找。只有按 [evidence.md](evidence.md) 的步骤查完并记录之后，一个条目才能进入登记表。
+
+相关：[evidence](evidence.md) · [json](json.md) · [lint](lint.md) · [semantic rules](semantic-rules.md)
+
+## 三个级别
+
+每个点有三个级别之一，在 `cobaltite.toml` 中设置；默认是 `refuse`。
+
+| 级别 | 做什么 | 诊断 |
+|---|---|---|
+| `refuse` | 什么都不执行，与现在相同 | 错误，带该点的代码 |
+| `measured` | 使用在允许的来源上实测的值 | 警告，写明来源及其版本 |
+| `unguaranteed` | 使用登记表中记录的 Cobaltite 自己的选择 | 警告，说明该行为不受保证 |
+
+- 选择 `measured`，但该方言没有允许的来源，或者没有记录的值时，仍然拒绝。消息说明是这两种情况中的哪一种。
+- 选择 `unguaranteed`，但该点没有记录的选择时，仍然拒绝。
+- 程序运行时不做任何实测。值事先测好，记录在登记表中，并由测试固定。
+
+## 允许的实测来源
+
+只有以下来源算数；每个只适用于自己的领域。
+
+| 来源 | 用于 | 说明 |
+|---|---|---|
+| GnuCOBOL，`cobc` 3.2 | GC 方言 | 对 GC 来说，实测值本身就是证据。GC 的点一经实测就不再是未确定的：它成为证据为 `measured` 的规则，并离开登记表。 |
+| Oracle Database Free | Pro*COBOL 和 PL/SQL：数据库回答的内容 | 不包括预编译器和 SQLLIB：Oracle Free 没有 Pro*COBOL。 |
+| IBM MQ 开发版队列管理器及其 C 客户端 | MQI 调用 | 只限队列管理器和客户端所做的事。 |
+
+- IBM、Micro Focus、富士通和日立的编译器及运行时系统永远不是来源。
+- 因此对 Micro Focus、IBM COBOL、CICS、DL/I、RM、富士通和日立的点，`measured` 会拒绝。
+
+## 分类
+
+每个条目带有一个分类，沿用 ISO COBOL 标准的术语。
+
+- `undefined`：手册或标准说结果未定义，或者程序不得这样做。
+  - 在 Micro Focus 默认指令下，没有 ON SIZE ERROR 的除以零。
+  - 读到较短记录之后记录区的其余部分（IBM）。
+- `unspecified`：标准把选择留给实现者（ISO 的“unspecified”和“implementor-defined”），而厂商手册没有写明它的选择。
+  - `ISO1985` 中证据为 `open` 的规则，以及 IBM 的 `run.remainder`。
+- `unknown`：手册既没有禁止，也没有留给实现者；它只是没有写，或者各页之间互相矛盾。
+  - 大多数点：CICS 的“API reference 没有说接下来怎样”，Micro Focus 类库的方法。
+
+分类出现在每条诊断中，也可以在配置中指定。它不改变默认值。
+
+## 不在登记表中的内容
+
+以下内容保持原样，策略不涉及它们：
+
+- 尚未实现的功能，例如 MQ 的消息句柄。修复办法是实现它。
+- 手册称为错误的内容。它仍然是错误。
+- 用户可以提供的内容：平台、源代码的编码、输入描述、`cics.tctua`。
+- 尚未调研的方言规则，例如富士通和日立的运行时规则。先查找。
+- 岛式解析器没有识别的语句。
+
+## 模块
+
+模块是 `cobaltite_rules::unspecified`，即现有 crate 中的一个模块，而不是单独的 crate。
+
+- 已有 13 个 crate 依赖 `cobaltite-rules`，其中包括所有后端：`cobaltite-ir`、`-interp`、`-runtime`、`-description`、`-java`、`-llvm`、`-native`、`-semantics`、`-project` 和命令行。`cobaltite-cobol` 和 `cobaltite-parser` 经由 `cobaltite-grammars` 依赖它。
+- `cobaltite-plsql` 新增这个依赖。`cobaltite-rules` 只依赖 `cobaltite-core`，所以不会形成循环。
+- 实测值取决于方言及其版本，规则文件也是如此。解析器（resolver）需要 `Rules`，而只有这个 crate 有它。单独的 crate 无论如何都需要 `cobaltite-rules`，否则就要复制它。
+
+### 登记表
+
+登记表是一组 TOML 文件 `crates/cobaltite-rules/unspecified/<area>.toml`，与规则文件一样用 `include_str!` 读入。
+
+```toml
+[UCI031]
+name = "unspecified.cics.read-update-twice"
+class = "unknown"
+scope = "CICS"              # a dialect (MF, IBM, GC, ...) or a subsystem (CICS, SQL, MQ, ...)
+what = "READ UPDATE of a record which the task has read for update already"
+searched = "evidence.md#cics-read-update-twice"
+values = ["invreq", "same-record"]
+
+[UCI031.unguaranteed]
+value = "invreq"
+why = "the condition the page gives for a second READ UPDATE of another record"
+```
+
+有允许来源的点还记录实测结果，每个来源和版本一张表（这里是一个 SQL 的点；CICS 没有允许的来源）：
+
+```toml
+[[USQ001.measured]]
+source = "oracle-free"      # or "cobc", "ibm-mq"
+version = "23.5"
+value = "..."
+test = "crates/cobaltite-interp/tests/sql/cases.rs::..."
+```
+
+- `values`：提出询问的位置可以接受的值。该位置用自己的解析函数读取值，与运行时规则使用 `choice` 相同。
+- `searched` 指向 [evidence.md](evidence.md) 中的查找记录。
+- 代码永不复用。不再需要的点（例如找到了手册）移到 `retired` 列表并写明原因。
+
+### 解析器
+
+一个解析器把策略和登记表变成一个决定：
+
+```rust
+pub enum Class { Undefined, Unspecified, Unknown }
+pub enum Level { Refuse, Measured, Unguaranteed }
+
+pub struct Point { pub code: &'static str, pub name: &'static str, pub class: Class, /* ... */ }
+pub struct Policy { /* default, classes, rules by code, name or prefix, overrides */ }
+
+pub enum Decision<'r> {
+    Refuse(Refusal),                                   // text with code, and what the user can set
+    Accept { value: &'r str, level: Level, source: Option<Source>, notice: Notice },
+}
+
+pub fn registry() -> &'static Registry;
+impl Registry {
+    pub fn decide(&self, code: &str, rules: &Rules, policy: &Policy) -> Decision<'_>;
+}
+```
+
+- 每个后端只询问 `decide`。没有任何 crate 为这些点保留自己的开关。
+- `Refusal` 保留现在的文字，并加上代码，以及用户可以设置的级别（如果该点有的话）。
+- `Notice` 进入每个运行单元唯一的收集处。命令行把它变成下文的诊断。
+
+## 配置
+
+策略写在 `cobaltite.toml` 的 `[unspecified]` 节中，顺序与 `[lint]` 相同。
+
+```toml
+[unspecified]
+default = "refuse"                     # refuse | measured | unguaranteed
+classes = { undefined = "refuse" }
+rules = { UCI = "unguaranteed", UCI031 = "refuse", "unspecified.sql.lob-write-without-last" = "measured" }
+
+[[override]]
+files = "legacy/**"
+unspecified = { rules = { UOO = "unguaranteed" } }
+```
+
+- 顺序：`default`，然后 `classes`，然后按前缀的 `rules`（较长的前缀优先），然后按代码或名称，然后适用于该文件的 `[[override]]`，最后是命令行的 `--unspecified CODE=LEVEL`。
+- 单独的 `--unspecified LEVEL` 设置默认值。
+- 不存在的代码、前缀、名称、分类或级别是 `cobaltite.toml` 的错误：退出码 2，与 `[lint]` 相同。
+- 运行中遇到的点采用到达它的语句所在源文件的策略。
+- `compile` 和 `java` 在翻译时解析策略，并把它记录在结果中。换一种策略需要重新编译。
+
+## 代码
+
+代码由 3 个字母和 3 个数字组成，与 lint 代码相同，并且都以 `U` 开头。没有任何 lint 组以 `U` 开头，所以两者不会冲突；由测试保证。
+
+| 前缀 | 领域 |
+|---|---|
+| `URR` | 规则文件中的运行时规则，运行时未定义的结果 |
+| `UAR` | 算术 |
+| `UDT` | 数据、语句、内部函数 |
+| `UNC` | DBCS 和国家字符 |
+| `UFI` | 文件和 SORT |
+| `UCA` | CALL、ENTRY、程序名 |
+| `UCB` | COPY 和拷贝簿查找 |
+| `UDI` | 指令、选项、运行时配置 |
+| `USC` | 屏幕、ACCEPT 和 DISPLAY |
+| `UXJ` | XML 和 JSON |
+| `UOO` | Micro Focus 类库 |
+| `USQ` | EXEC SQL |
+| `UPL` | PL/SQL 解释器 |
+| `UMQ` | IBM MQ |
+| `UCI` | CICS |
+| `UDL` | DL/I |
+
+名称是 `unspecified.<area>.<name>`，与 lint 规则的 `lint.<group>.<name>` 对应。
+
+## JSON
+
+这些点经由同一条路径进入 `check`、`run` 和 `test` 的 JSON。
+
+- 运行前发现的点（降级、选项、拷贝簿）是一条类别为 `unspecified` 的诊断：
+
+  ```json
+  {"severity": "warning", "kind": "unspecified", "id": "UCI031", "name": "unspecified.cics.read-update-twice",
+   "class": "unknown", "level": "unguaranteed", "source": null, "text": "...", "position": {...}}
+  ```
+
+  - 级别为 `refuse` 时它是 `error`，计入退出码 1，与现在的 `run.program.not-executable` 相同。
+  - 级别为 `measured` 时 `source` 是 `{"name": "oracle-free", "version": "23.5"}`。
+- 运行中发现的点列在 `run` 文档的 `"unspecified": [{"id", "name", "class", "level", "source", "count", "position"}]` 中，带第一次的位置和到达的次数。
+- 运行中的拒绝以 `end: "error"` 结束，`failure` 中加上 `"id"`。
+- 文本输出中，每个通知在最后、程序输出之后，作为标准错误上的一行。
+- `run.rules.assumed` 保持不变（见[未决问题](#未决问题)）。
+- [json.md](json.md) 和 `cobaltite_semantics::ids` 的表与代码在同一个提交中加上这些字段。
+
+## 测试
+
+- 登记表：代码唯一且格式正确，不复用，每个条目都有分类、查找记录和取值；代码中询问的每个代码都在登记表中，登记表中的每个条目都在某处被询问。
+- 每个点：一个 `refuse` 的测试，以及它提供的每个级别各一个测试，写明代码和手册页。
+- 实测值：一个写明代码、来源及其版本的测试。来源可用时（`COBALTITE_COBC`、`COBALTITE_ORACLE`、`tools/mq-qm.sh` 的 MQ 队列管理器），它对照来源检查记录的值；来源不可用时，它检查使用的是记录的值。
+- 文档中的代码表由登记表生成，由测试保持两者一致。
+
+## 没有值的运行时规则
+
+解析器取代 `cobaltite-rules` 的 `run.rs` 中 `SELDOM_NEEDED` 的替代值。
+
+现在：
+
+- `Run::for_programs` 用替代值填上方言没有值的 20 条规则，并保留它们的键。程序需要其中之一时，`cobaltite-ir` 拒绝它（`needs`，“there is no rule for ...”）。
+- 不在这 20 条之中的规则（例如 `run.arithmetic`）没有值时，该方言的所有程序都被拒绝（“it is not known how ... executes programs”）。
+- 有些规则被用于其本身以外的事。`run.arithmetic` 的 `is_limited` 和 `is_exact` 还决定参数的符号、Micro Focus 的国家字符项和函数：`cobaltite-ir` 的 `environment.rs`、`lower.rs`、`operands.rs`、`national.rs`，`cobaltite-runtime` 的 `calls.rs`，`cobaltite-interp` 的 `lib.rs`。
+
+有了解析器之后：
+
+- 每条运行时规则有一个代码（`URR`），与方言无关。某个方言没有它的值，就是该方言在登记表中的一个点。
+- `RunRules` 把没有值的规则保存为未知，而不是替代值。它的访问函数采用解析器的决定：规则文件中的值、实测值、记录的选择（即现在的替代值，附上理由），或者带代码的拒绝。
+- `RunRules` 的字段只能通过这些访问函数读取，因此不经决定就无法读到替代值。由编译器检查：字段是私有的。
+- 把一条规则用于其本身以外的事是缺陷：那件事要有自己的规则或自己的点。这样 `run.arithmetic` 没有值时，只拒绝需要算术的部分，而不是所有程序。
+
+## 解释器、Java 和编译后的程序
+
+三者在每个级别上必须做同样的事。
+
+- 运行前发现的点在 `cobaltite-ir` 和语义分析中决定，三者共用。
+- 运行中发现的点在 `cobaltite-runtime` 和 `cobaltite-description` 中决定，解释器和编译后的程序共用。
+- Java 保持纯 Java。生成的 `Unspecified.java` 持有登记表；测试重新生成并比较。翻译后的程序以表的形式带有解析好的策略，Java 运行时像 Rust 代码询问 `decide` 那样询问它。
+- 警告和拒绝在各处文字相同：由模块中的一个函数写出，`Unspecified.java` 中也有同样的文字。
+- 交叉检查测试让每个用例在三个级别下分别经过解释器、Java 和编译后的程序，逐字节比较输出、结束方式、失败和 `unspecified` 列表。
+- 无法实现所选值的后端会拒绝，并带上代码和后端的名称。
+
+## 清单
+
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 490 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
+
+- 448 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ。
+- 分类是初步判断：43 个 `undefined`，7 个 `unspecified`，440 个 `unknown`。
+- 代码是建议。登记表任务会合并属于同一个点的位置，例如解释器和编译后程序中的同一项检查。
+
+| 前缀 | 行数 | 分类 | 实测来源 |
+|---|---|---|---|
+| `URR` | 39 | 4 undefined、6 unspecified、29 unknown | 只有 `ISO1985` 采用 GC 的值 |
+| `UAR` | 11 | 4 undefined、7 unknown | 无 |
+| `UDT` | 41 | 4 undefined、37 unknown | 1 个 GnuCOBOL |
+| `UNC` | 18 | 1 undefined、17 unknown | 无 |
+| `UFI` | 14 | 6 undefined、8 unknown | 无 |
+| `UCA` | 16 | 1 undefined、1 unspecified、14 unknown | 无 |
+| `UCB` | 5 | 5 unknown | 无 |
+| `UDI` | 58 | 5 undefined、53 unknown | 无 |
+| `USC` | 34 | 34 unknown | 14 个 GnuCOBOL |
+| `UXJ` | 16 | 16 unknown | 无 |
+| `UOO` | 130 | 14 undefined、116 unknown | 无 |
+| `USQ` | 50 | 4 undefined、46 unknown | 47 个可能是 Oracle Free，限于数据库回答的部分 |
+| `UMQ` | 3 | 3 unknown | IBM MQ 开发版队列管理器 |
+| `UCI` | 52 | 52 unknown | 无 |
+| `UDL` | 3 | 3 unknown | 无 |
+
+清单显示：
+
+- 目前没有任何点有实测值。
+- 15 个 GnuCOBOL 的点可以直接实测。实测之后它们成为规则，离开登记表。
+- 50 个 SQL 的点中，Micro Focus OpenESQL 的点没有来源。每个 Pro*COBOL 的点都要先确认是由数据库还是由 SQLLIB 决定；只有前者可以实测。
+- MQ：程序没有声明二进制项时 MQLONG 字段的字节序，以及与 C 声明不同的 MQSD 的 COBOL 声明。
+- PL/SQL：按这些措辞没有找到任何点。它的 136 个拒绝是尚未实现的内容。由它的任务检查；它的来源是 Oracle Free。
+
+## 未决问题
+
+- 有 14 条运行时规则现在以证据 `open` 或 `assumed` 执行，只作为 `info` 报告（`run.rules.assumed`）。如果它们以默认的 `refuse` 加入登记表，现在能运行的程序就会被拒绝。要么它们以自己的默认值 `unguaranteed` 加入，要么留在外面。这需要决定。
+- 有 GnuCOBOL 来源的条目：实测会使它们成为规则，这是现有的证据规则。登记表只在实测之前保留它们。
+
+## 实现
+
+任务按以下顺序。第一个任务先于其他所有任务；之后各领域的任务可以并行。
+
+1. 模块：登记表格式、加载、解析器、来自 `cobaltite.toml` 和 `--unspecified` 的 `Policy`、通知收集处、诊断和 JSON 字段、`Unspecified.java` 及其生成器、登记表的测试、文档（json.md、本页）。此时还不迁移任何点。
+2. 运行时规则：去掉 `SELDOM_NEEDED`，`RunRules` 改用询问解析器的访问函数，并拆分被用于其他事情的规则。
+3. 每个领域一个任务，把它的位置迁移到解析器上：登记表条目、查找记录、各级别的测试，以及 Java 一侧。
+   - 先做 Micro Focus 和 Pro*COBOL：`UAR`、`UDI`、`USQ`，然后 `UOO`、`UXJ`、`USC`、`UNC`、`UDT`、`UFI`、`UCA`、`UCB`。
+   - 然后 `UCI`、`UDL`、`UMQ`。
+   - GnuCOBOL 的点用 `cobc` 实测，改为规则。
