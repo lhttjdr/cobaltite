@@ -267,23 +267,23 @@ mode = "ibm-mq"
 - 有 `[mq]` 但没有 `mode`、是别的模式或有别的键的描述，在读取时就被拒绝。
 - 编译为本机代码的程序拒绝带 `[mq]` 的描述。
 
-由 `crates/cobaltite-description/tests/mq.rs`（用代替 C 客户端的客户端）和 `apps/cobaltite-cli/tests/mq_mode.rs`（针对 `tools/mq-qm.sh` 的队列管理器）测试；`tools/mq-test.sh` 以 feature `mq` 运行两者。2026-12-23 在 EC2 上用 C 客户端 9.4.5.1 实测：一条消息放入并取回，空队列给出 MQRC_NO_MSG_AVAILABLE（2033）。
+由 `crates/cobaltite-description/tests/mq.rs`（用代替 C 客户端的客户端）和 `apps/cobaltite-cli/tests/mq_mode.rs`（针对 `tools/mq-qm.sh` 的队列管理器）测试；`tools/mq-test.sh` 以 feature `mq` 运行两者。2026-12-23 在 EC2 上用 C 客户端 9.4.5.1 实测：一条消息放入并取回，空队列给出 MQRC_NO_MSG_AVAILABLE（2033）；队列深度表明 MQPUT1 的消息被 MQBACK 撤回、被 MQCMIT 保留；对 InhibitPut 执行 MQSET 后得到 MQRC_PUT_INHIBITED（2051）。
 
 ### 调用
 
 | 调用 | 页面（IBM MQ 9.4） | 在模式 "ibm-mq" 中 |
 | --- | --- | --- |
 | MQCONN | q101760_ | 执行，针对队列管理器测试 |
-| MQCONNX | q101770_ | 以版本 1 的 MQCNO 执行；只在没有队列管理器的情况下检验 |
+| MQCONNX | q101770_ | 以版本 1 的 MQCNO 执行，针对队列管理器测试 |
 | MQDISC | q101800_ | 执行，针对队列管理器测试 |
 | MQOPEN | q101870_ | 以版本 1 的 MQOD 执行，针对队列管理器测试 |
 | MQCLOSE | q101740_ | 执行，针对队列管理器测试 |
 | MQPUT | q101880_ | 执行，针对队列管理器测试 |
-| MQPUT1 | q101890_ | 执行；只在没有队列管理器的情况下检验 |
+| MQPUT1 | q101890_ | 执行，针对队列管理器测试 |
 | MQGET | q101830_ | 执行，针对队列管理器测试 |
 | MQINQ | q101840_ | 执行，针对队列管理器测试 |
-| MQSET | q101900_ | 执行；只在没有队列管理器的情况下检验 |
-| MQCMIT、MQBACK | q101750_、q101690_ | 执行；只在没有队列管理器的情况下检验 |
+| MQSET | q101900_ | 执行，针对队列管理器测试 |
+| MQCMIT、MQBACK | q101750_、q101690_ | 执行，针对队列管理器测试 |
 | MQBEGIN | q101700_ | 拒绝：尚未实现 |
 | MQBUFMH、MQCRTMH、MQMHBUF、MQDLTMH、MQDLTMP、MQINQMP、MQSETMP | q101710_、q101780_、q101860_、q101810_、q101820_、q101850_、q101910_ | 拒绝：不创建消息句柄 |
 | MQCB | q101720_ | 拒绝：回调会由 C 客户端调用运行中的程序；MQCB_FUNCTION（q101730_）未读 |

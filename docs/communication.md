@@ -265,23 +265,23 @@ mode = "ibm-mq"
 - A description with `[mq]` but no `mode`, another mode or another key is refused when it is read.
 - A program compiled to native code refuses a description with `[mq]`.
 
-Tested by `crates/cobaltite-description/tests/mq.rs`, with a client which stands for the C client, and by `apps/cobaltite-cli/tests/mq_mode.rs` against the queue manager of `tools/mq-qm.sh` (`tools/mq-test.sh` runs both with the feature `mq`). Measured on EC2 on 2026-12-23 with the C client 9.4.5.1: a message put and got back, and MQRC_NO_MSG_AVAILABLE (2033) from the empty queue.
+Tested by `crates/cobaltite-description/tests/mq.rs`, with a client which stands for the C client, and by `apps/cobaltite-cli/tests/mq_mode.rs` against the queue manager of `tools/mq-qm.sh` (`tools/mq-test.sh` runs both with the feature `mq`). Measured on EC2 on 2026-12-23 with the C client 9.4.5.1: a message put and got back, and MQRC_NO_MSG_AVAILABLE (2033) from the empty queue; a message of MQPUT1 taken back by MQBACK and one kept by MQCMIT, as the depth of the queue shows; MQRC_PUT_INHIBITED (2051) after MQSET of InhibitPut.
 
 ### The calls
 
 | Call | Page (IBM MQ 9.4) | In the mode "ibm-mq" |
 | --- | --- | --- |
 | MQCONN | q101760_ | made, against the queue manager |
-| MQCONNX | q101770_ | made with an MQCNO of version 1; checked without a queue manager |
+| MQCONNX | q101770_ | made with an MQCNO of version 1, against the queue manager |
 | MQDISC | q101800_ | made, against the queue manager |
 | MQOPEN | q101870_ | made with an MQOD of version 1, against the queue manager |
 | MQCLOSE | q101740_ | made, against the queue manager |
 | MQPUT | q101880_ | made, against the queue manager |
-| MQPUT1 | q101890_ | made; checked without a queue manager |
+| MQPUT1 | q101890_ | made, against the queue manager |
 | MQGET | q101830_ | made, against the queue manager |
 | MQINQ | q101840_ | made, against the queue manager |
-| MQSET | q101900_ | made; checked without a queue manager |
-| MQCMIT, MQBACK | q101750_, q101690_ | made; checked without a queue manager |
+| MQSET | q101900_ | made, against the queue manager |
+| MQCMIT, MQBACK | q101750_, q101690_ | made, against the queue manager |
 | MQBEGIN | q101700_ | refused: not made yet |
 | MQBUFMH, MQCRTMH, MQMHBUF, MQDLTMH, MQDLTMP, MQINQMP, MQSETMP | q101710_, q101780_, q101860_, q101810_, q101820_, q101850_, q101910_ | refused: message handles are not made |
 | MQCB | q101720_ | refused: a callback would call a program of the run from the C client; MQCB_FUNCTION (q101730_) is not read |

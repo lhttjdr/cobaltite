@@ -290,3 +290,146 @@ fn handle_of_another_usage_is_refused_q101760_() {
     assert!(code != 0 && out.is_empty(), "{out}\n{messages}");
     assert!(messages.contains("CALL 'MQCONN': HCONN is no binary item of 4 bytes, as an MQLONG is PIC S9(9) BINARY (IBM MQ 9.4 q101760_)"), "{messages}");
 }
+
+/// The program for the other calls the mode makes: MQCONNX with an MQCNO of version 1 (IBM MQ 9.4
+/// q101770_, q095410_), MQPUT1 (q101890_) under syncpoint, MQBACK (q101690_) and MQCMIT
+/// (q101750_), shown by the depth of the queue (MQINQ, q101840_), and MQSET (q101900_) of
+/// InhibitPut, after which MQPUT1 gets MQRC_PUT_INHIBITED (2051).
+#[cfg(all(feature = "mq", target_os = "linux"))]
+const UNITS: &str = "IDENTIFICATION DIVISION.
+PROGRAM-ID. MQX2.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01  QM-NAME    PIC X(48) VALUE 'QMGR'.
+01  CNO.
+    05 CNO-STRUCID PIC X(4) VALUE 'CNO '.
+    05 CNO-VERSION PIC S9(9) BINARY VALUE 1.
+    05 CNO-OPTIONS PIC S9(9) BINARY VALUE 0.
+01  HCONN      PIC S9(9) BINARY.
+01  HOBJ       PIC S9(9) BINARY.
+01  OPTS       PIC S9(9) BINARY.
+01  CC         PIC S9(9) BINARY.
+01  RC         PIC S9(9) BINARY.
+01  BUFLEN     PIC S9(9) BINARY.
+01  DATALEN    PIC S9(9) BINARY.
+01  SELCOUNT   PIC S9(9) BINARY VALUE 1.
+01  SELS       PIC S9(9) BINARY.
+01  INTCOUNT   PIC S9(9) BINARY VALUE 1.
+01  INTS       PIC S9(9) BINARY.
+01  CHARLEN    PIC S9(9) BINARY VALUE 0.
+01  CHRS       PIC X(1).
+01  BUF        PIC X(40).
+01  SHOWN.
+    05 LBL     PIC X(6).
+    05 CC-E    PIC -9.
+    05 FILLER  PIC X VALUE SPACE.
+    05 RC-E    PIC 9(4).
+01  N-E        PIC -9(4).
+01  OD.
+    COPY CMQODV.
+01  MD.
+    COPY CMQMDV.
+01  PMO.
+    COPY CMQPMOV.
+01  GMO.
+    COPY CMQGMOV.
+01  MQC.
+    COPY CMQV.
+PROCEDURE DIVISION.
+    CALL 'MQCONNX' USING QM-NAME CNO HCONN CC RC
+    MOVE 'CONNX' TO LBL PERFORM SHOW-CODES
+    MOVE 'CBL.MQX2.QUEUE' TO MQOD-OBJECTNAME
+    MOVE 546 TO MQMD-ENCODING
+    MOVE MQFMT-STRING TO MQMD-FORMAT
+    MOVE MQPMO-SYNCPOINT TO MQPMO-OPTIONS
+    MOVE 'BACKED OUT' TO BUF
+    MOVE 10 TO BUFLEN
+    PERFORM PUT1
+    CALL 'MQBACK' USING HCONN CC RC
+    MOVE 'BACK' TO LBL PERFORM SHOW-CODES
+    COMPUTE OPTS = MQOO-INPUT-AS-Q-DEF + MQOO-INQUIRE + MQOO-SET
+                 + MQOO-FAIL-IF-QUIESCING
+    CALL 'MQOPEN' USING HCONN OD OPTS HOBJ CC RC
+    MOVE 'OPEN' TO LBL PERFORM SHOW-CODES
+    MOVE MQIA-CURRENT-Q-DEPTH TO SELS PERFORM INQ
+    MOVE 'COMMITTED' TO BUF
+    MOVE 9 TO BUFLEN
+    PERFORM PUT1
+    CALL 'MQCMIT' USING HCONN CC RC
+    MOVE 'CMIT' TO LBL PERFORM SHOW-CODES
+    PERFORM INQ
+    MOVE MQIA-INHIBIT-PUT TO SELS
+    MOVE MQQA-PUT-INHIBITED TO INTS
+    PERFORM SET-ATTRIBUTE
+    PERFORM INQ
+    MOVE MQPMO-NO-SYNCPOINT TO MQPMO-OPTIONS
+    PERFORM PUT1
+    MOVE MQQA-PUT-ALLOWED TO INTS
+    PERFORM SET-ATTRIBUTE
+    PERFORM INQ
+    MOVE SPACES TO BUF
+    MOVE 40 TO BUFLEN
+    MOVE MQMI-NONE TO MQMD-MSGID
+    MOVE MQGMO-NO-SYNCPOINT TO MQGMO-OPTIONS
+    CALL 'MQGET' USING HCONN HOBJ MD GMO BUFLEN BUF DATALEN CC RC
+    MOVE 'GET' TO LBL PERFORM SHOW-CODES
+    DISPLAY 'DATA ' BUF(1:DATALEN)
+    CALL 'MQCLOSE' USING HCONN HOBJ MQCO-NONE CC RC
+    MOVE 'CLOSE' TO LBL PERFORM SHOW-CODES
+    CALL 'MQDISC' USING HCONN CC RC
+    MOVE 'DISC' TO LBL PERFORM SHOW-CODES
+    STOP RUN.
+PUT1.
+    CALL 'MQPUT1' USING HCONN OD MD PMO BUFLEN BUF CC RC
+    MOVE 'PUT1' TO LBL PERFORM SHOW-CODES.
+INQ.
+    CALL 'MQINQ' USING HCONN HOBJ SELCOUNT SELS INTCOUNT INTS
+                       CHARLEN CHRS CC RC
+    MOVE 'INQ' TO LBL PERFORM SHOW-CODES
+    MOVE INTS TO N-E DISPLAY 'VALUE ' N-E.
+SET-ATTRIBUTE.
+    CALL 'MQSET' USING HCONN HOBJ SELCOUNT SELS INTCOUNT INTS
+                       CHARLEN CHRS CC RC
+    MOVE 'SET' TO LBL PERFORM SHOW-CODES.
+SHOW-CODES.
+    MOVE CC TO CC-E MOVE RC TO RC-E DISPLAY SHOWN.
+";
+
+/// The program above against the queue manager: what MQBACK took back is not on the queue, what
+/// MQCMIT committed is, and InhibitPut set by MQSET stops MQPUT1 until it is set back.
+#[cfg(all(feature = "mq", target_os = "linux"))]
+#[test]
+#[ignore = "needs an IBM MQ queue manager: set COBALTITE_MQ, see tools/mq-test.sh"]
+fn connx_put1_units_and_set_q101770_q101890_q101690_q101750_q101900_() {
+    let (server, name, lib) = queue_manager();
+    let p = Place::new("units");
+    p.write("in.toml", MQ);
+    p.write("mqx2.cbl", &fixed(&UNITS.replace("'QMGR'", &format!("'{name}'"))));
+    let run = p.command(&[&RUN[..], &["in.toml", "mqx2.cbl"]].concat()).env("MQSERVER", &server).env("LD_LIBRARY_PATH", &lib).output().unwrap();
+    let (code, out, messages) = shown(run);
+    assert_eq!(code, 0, "{out}\n{messages}");
+    let expected = [
+        "CONNX  0 0000",
+        "PUT1   0 0000",
+        "BACK   0 0000",
+        "OPEN   0 0000",
+        "INQ    0 0000",
+        "VALUE  0000",
+        "PUT1   0 0000",
+        "CMIT   0 0000",
+        "INQ    0 0000",
+        "VALUE  0001",
+        "SET    0 0000",
+        "INQ    0 0000",
+        "VALUE  0001",
+        "PUT1   2 2051",
+        "SET    0 0000",
+        "INQ    0 0000",
+        "VALUE  0000",
+        "GET    0 0000",
+        "DATA COMMITTED",
+        "CLOSE  0 0000",
+        "DISC   0 0000",
+    ];
+    assert_eq!(out.lines().collect::<Vec<_>>(), expected, "{messages}");
+}
