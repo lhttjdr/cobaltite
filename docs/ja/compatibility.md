@@ -1240,6 +1240,14 @@ ACUCOBOL-GT のウィンドウ構文（Micro Focus では指令 `PREPROCESS"wind
 次のものを実行します（BKUIUIWNSYS003F001 から F003、uiwnsy）：
 
 - `LINE`、`COLUMN`、`SIZE`、`LINES`、`ERASE`、`REVERSED`、`POP-UP AREA` のある `DISPLAY WINDOW`。指定がない、ゼロ、または画面の外にある位置は、一番上の行または最初の桁になります。指定がないかゼロの大きさは画面の端までです。`REVERSED` はウィンドウの前景色と背景色を入れ替え、`ERASE` を含みます。`POP-UP AREA` の項目には "system information" が入ります。ここではウィンドウの番号を 10 桁で入れます。`TITLE` は `BOXED` がなければ何もせず、`NO SCROLL` と `NO WRAP` は注記にすぎません。
+- `DISPLAY WINDOW` の色はウィンドウの色です：`ERASE` はその色でウィンドウを消去し、ウィンドウの中の `ACCEPT` と `DISPLAY` は色を指定しないときその色を使います。`HIGHLIGHT` または `LOWLIGHT` の輝度も同じです。ウィンドウが指定しないものは現行のウィンドウから受け継ぎます。Micro Focus のページにはこれらの指定がありますが、その働きは書かれていないので、ACUCOBOL-GT 8.1.3 の Reference Manual に従います（6-148、6-149 ページ；テスト `window_colours_are_the_defaults_in_the_window_acu_6_148_6_149`）。
+  - `FOREGROUND-COLOR` と `BACKGROUND-COLOR` は 0 から 7 です（BKUIUIWNSYS003F003）。
+  - 色を指定せず、色を指定したウィンドウの中にもないウィンドウは、画面と同じく、そこにある色をそのままにします。
+- `REVERSED` は、ウィンドウの中のすべての `ACCEPT` と `DISPLAY` の色を入れ替えます。文が指定した色も入れ替えます。"affects every ACCEPT and DISPLAY statement in the new window" だからです（BKUIUIWNSYS003F003、uiwnsy；6-148 ページ；テスト `reversed_window_exchanges_the_colours_of_every_statement_bkuiuiwnsys003f003`）。
+- COLOR をプリプロセッサに渡したときの `WITH COLOR` は、BKUIUIWNSYS003F003 の表のとおりです（テスト `window_with_color_bkuiuiwnsys003f003`）：
+  - 前景は黒 1 から白 8、背景は黒 32 から茶 224、低輝度 2048、高輝度 4096；
+  - 0 は "the default system attribute"：前景は白、背景は黒で、ここで画面が始まるときの色です（仮定：この属性を示すページはありません）；
+  - `FOREGROUND-COLOR` または `BACKGROUND-COLOR` があれば、ページのとおりその色は無視し、輝度は使います。
 - `CLOSE WINDOW`：ウィンドウの下にあったものをもう一度表示し、そのウィンドウを作ったときに現行だったウィンドウが再び現行になります。開いているどのウィンドウも入れていない内容の項目はエラーです。ページはそのとき "undefined results" としているためです。
 - 現行のウィンドウの中の位置付きの `ACCEPT` と `DISPLAY` は、ウィンドウの隅から数え、ウィンドウの中に収まります。ウィンドウは "a virtual terminal screen" だからです：テキストはウィンドウの次の行に続き、ウィンドウに入らない部分は捨てられます。`DISPLAY SPACES UPON CRT` はウィンドウを空白にし、見た目は変えません。コンソールに対する位置なしの `ACCEPT` と `DISPLAY` はウィンドウの中には入りません。
 - 100 分の 1 秒単位の `BEFORE TIME`：時間内に何も打たれなければ `ACCEPT` は終わり、最初の文字で時間の計測は止まります。端末があるときだけです。
@@ -1247,7 +1255,8 @@ ACUCOBOL-GT のウィンドウ構文（Micro Focus では指令 `PREPROCESS"wind
 次のものは拒否します。ページが何が起こるかを述べていないためです：
 
 - `DISPLAY LINE`、`DISPLAY BOX`、`BOXED`、`SHADOW`：どの文字で描くか（"the line-drawing set of the terminal"、または "equivalent ASCII characters"）。ACUCOBOL-GT 8.1.3 のマニュアルも、これを端末と自身のランタイムの設定 DOS_BOX_CHARS と SHADOW-STYLE に任せています。検索記録は [evidence.md](evidence.md#acu-window-characters)。
-- `DISPLAY WINDOW` の `HIGHLIGHT`、`LOWLIGHT`、色、`WITH COLOR`：ウィンドウの中の文に効くかどうか。`REVERSED` のあるウィンドウの中の色と `REVERSE-VIDEO`：それらも入れ替わるかどうか。ACUCOBOL-GT 8.1.3 の Reference Manual は、ウィンドウの色と輝度をその中の後の文の既定値とし、`REVERSED` は "affect every ACCEPT and DISPLAY statement" としています（6-148、6-149 ページ）。それに従った実行はまだです（todo.md）。
+- `REVERSED` のあるウィンドウの中：`REVERSE-VIDEO`。色を入れ替え直すかどうかを示すページがないためです。文またはウィンドウの `HIGHLIGHT`、`LOWLIGHT`、8 以上の色。色を入れ替えるとき輝度が前景についていくかどうかを示すページがないためです（BKUIUIWNSYS003F003；ACUCOBOL-GT 8.1.3、6-148 ページ）。
+- `WITH COLOR` の中（BKUIUIWNSYS003F003、uiwnsy）：反転表示 1024（ウィンドウを消去もする `REVERSED` と同じかどうか）、下線 8192 と点滅 16384（ウィンドウに何をするか）、そして白の背景です。ページはほかの背景が 32 ずつ増えるのに 25 とし、ACUCOBOL-GT 8.1.3 のマニュアルは 256 としています（6-25 ページ）。表の値の和でない値はエラーです。
 - 画面の端を越えるウィンドウ：ページは "extends off the screen" としか述べていません。
 - ウィンドウの中で：位置なしの `ACCEPT` または `DISPLAY`（その項目は "do not appear in the windows"）、`CURSOR`（ウィンドウの隅から数えるかどうか）、ウィンドウの最後の行より下の位置（ウィンドウが上がるのか画面が上がるのか）。
 - ウィンドウを作った後の、`DISPLAY SPACES UPON CRT` 以外の消去：`BLANK`、`ERASE`、`ALL X"01"`、`ALL X"02"`、位置を指定した `SPACE`。

@@ -5,7 +5,7 @@
 
 use std::io::Write;
 
-use cobaltite_runtime::screen::program::{control_words, Blank, Colours, Control, ControlProblem, Corner, Erase, Form as ScreenForm, Input, Parts, Piece, ScreenCall, Showing, Spot, Step, What, Window};
+use cobaltite_runtime::screen::program::{control_words, Blank, Colours, Control, ControlProblem, Corner, Erase, Form as ScreenForm, Input, Parts, Piece, ScreenCall, Showing, Spot, Step, What, Window, window_colour};
 use cobaltite_runtime::screen::{shown, Area, Encoding, Ended, Field, FieldOptions, Form, Key, Marks, Paint, Reaction, Screen, Terminal, Verb, Waited};
 use cobaltite_runtime::{Decimal, Kind};
 
@@ -113,6 +113,11 @@ enum Colour<'a, N> {
 }
 
 impl<'a, N> Tint<'a, N> {
+    /// It tells nothing of the look.
+    fn is_plain(&self) -> bool {
+        self.foreground.is_none() && self.background.is_none() && self.is_bright.is_none() && !self.blinks && !self.is_reverse && !self.is_underlined
+    }
+
     fn of<P: Parts<Number = N>>(c: &'a Colours<P>) -> Self {
         Tint {
             foreground: c.foreground.as_ref().map(Colour::Given),
@@ -161,6 +166,12 @@ struct WindowState {
     area: Area,
     marks: Marks,
     is_reversed: bool,
+    /// Whether the colours of `marks`, exchanged if it `is_reversed`, are those which its ACCEPT and DISPLAY take
+    /// where they give none: it or a window around it gave colours or REVERSED (ACUCOBOL-GT 8.1.3, pp. 6-148,
+    /// 6-149). Else they keep the colours which are there, as on the screen.
+    has_colours: bool,
+    /// HIGHLIGHT or LOWLIGHT, of it or of a window around it, for ACCEPT and DISPLAY which give no intensity.
+    is_bright: Option<bool>,
     /// The window which was current when it was made.
     parent: Option<usize>,
     /// With POP-UP AREA: what was put into the item, and what was under the window.
@@ -517,6 +528,47 @@ trait Shared: Executes {
         };
         let (line, column) = (number(&w.line, "the line")?, number(&w.column, "the column")?);
         let (columns, lines) = (number(&w.columns, "SIZE")?, number(&w.lines, "LINES")?);
+        // FOREGROUND-COLOR and BACKGROUND-COLOR: 0 to 7. "If a COLOR phrase is present at the same time as
+        // FOREGROUND-COLOR and/or BACKGROUND-COLOR, then the colors defined in the COLOR phrase are ignored, but any
+        // non-color attributes are actioned" (BKUIUIWNSYS003F003).
+        let colour = |n: &Option<Number<Self>>, what: &str| -> Done<Option<u8>> {
+            let Some(e) = n else { return Ok(None) };
+            match self.not_negative(self.number(e)?, what)? {
+                n @ 0..=7 => Ok(Some(n as u8)),
+                n => Err(Problem::Text(format!("{what} of DISPLAY WINDOW is {n}, but it has to be from 0 to 7"))),
+            }
+        };
+        let (foreground, background) = (colour(&w.foreground, "FOREGROUND-COLOR")?, colour(&w.background, "BACKGROUND-COLOR")?);
+        let with_colour = match &w.colour {
+            Some(e) => Some(window_colour(self.not_negative(self.number(e)?, "the value of WITH COLOR")? as u64).map_err(|p| match p {
+                ControlProblem::Wrong(why) => Problem::Text(why),
+                ControlProblem::Unsupported(why) => Problem::Text(format!("not supported: {why}")),
+            })?),
+            None => None,
+        };
+        let given = match with_colour {
+            // "If the color value for either foreground or background is set to 0 in the COLOR field, then the
+            // corresponding color of the default system attribute is used": white on black, as the screen starts.
+            Some(c) if foreground.is_none() && background.is_none() => (Some(c.foreground.unwrap_or(7)), Some(c.background.unwrap_or(0))),
+            _ => (foreground, background),
+        };
+        let is_bright = match (w.is_bright, with_colour.and_then(|c| c.is_bright)) {
+            (Some(a), Some(b)) if a != b => {
+                return Err(Problem::Text("HIGHLIGHT or LOWLIGHT of DISPLAY WINDOW is not the intensity which its WITH COLOR gives".into()));
+            }
+            (a, b) => a.or(b),
+        };
+        let parent = self.on_screen().current;
+        // "If the foreground color is not specified, the new window inherits the current window's foreground color",
+        // and so the background and the intensity (ACUCOBOL-GT 8.1.3, p. 6-149).
+        let (had_colours, is_bright) = match parent {
+            Some(p) => (self.on_screen().windows[p].has_colours, is_bright.or(self.on_screen().windows[p].is_bright)),
+            None => (false, is_bright),
+        };
+        if w.is_reversed && is_bright.is_some() {
+            let why = "as the pages tell only that REVERSED exchanges the foreground and the background of the window, and not whether the intensity goes with the foreground";
+            return Err(Problem::Text(format!("not supported: HIGHLIGHT or LOWLIGHT for a window with REVERSED, {why}")));
+        }
         let mut screen = self.take_screen()?;
         // Not given, zero or off the screen: the top line, the first column. SIZE and LINES not
         // given or zero: up to the edge of the screen.
@@ -530,13 +582,18 @@ trait Shared: Executes {
             return Err(Problem::Text(format!("not supported: a window which goes past the edge of the screen, {why}")));
         }
         let area = Area { top, left, lines, columns };
-        let parent = self.on_screen().current;
-        let colours = match parent {
+        let inherited = match parent {
             Some(p) => self.on_screen().windows[p].marks.colours,
             None => screen.colours(),
         };
-        // "The REVERSED phrase exchanges the window's foreground and background colors."
+        // "The COLOR phrase sets the window's foreground and background colors. These colors are used whenever the
+        // window is erased and as default colors for future ACCEPT and DISPLAY statements" (ACUCOBOL-GT 8.1.3,
+        // p. 6-148), where the pages of Micro Focus say nothing of it.
+        let colours = (given.0.unwrap_or(inherited.0), given.1.unwrap_or(inherited.1));
+        // "The REVERSED phrase exchanges the window's foreground and background colors. This affects every ACCEPT
+        // and DISPLAY statement in the new window" (BKUIUIWNSYS003F003; p. 6-148).
         let colours = if w.is_reversed { (colours.1, colours.0) } else { colours };
+        let has_colours = had_colours || w.is_reversed || given.0.is_some() || given.1.is_some();
         let marks = Marks { after_accept: 0, after_display: 0, cursor: 0, colours };
         let number = self.on_screen().windows.len() + 1;
         let pop_up = match &w.area {
@@ -556,7 +613,7 @@ trait Shared: Executes {
             screen.put_part(area, &part);
             screen.cursor = cursor;
         }
-        let window = WindowState { area, marks, is_reversed: w.is_reversed, parent, pop_up, is_closed: false };
+        let window = WindowState { area, marks, is_reversed: w.is_reversed, has_colours, is_bright, parent, pop_up, is_closed: false };
         let on = self.on_screen_mut();
         on.windows.push(window);
         on.current = Some(on.windows.len() - 1);
@@ -718,11 +775,16 @@ trait Shared: Executes {
     }
 
     /// `is_item`: one of the SCREEN SECTION, which does not take the colours which are there.
+    /// In a window which gave colours, those of the window are taken where the statement gives none, and its
+    /// intensity where it gives none (ACUCOBOL-GT 8.1.3, pp. 6-148, 6-149); in one with REVERSED the colours of
+    /// the statement are exchanged too, as REVERSED "affects every ACCEPT and DISPLAY statement in the new window"
+    /// (BKUIUIWNSYS003F003).
     fn paint(&self, c: &Tint<'_, Number<Self>>, screen: &Screen, is_item: bool) -> Done<Paint> {
-        let is_reversed = self.on_screen().current.is_some_and(|w| self.on_screen().windows[w].is_reversed);
-        if is_reversed && (c.foreground.is_some() || c.background.is_some() || c.is_reverse) {
-            let why = "as the page tells only that REVERSED exchanges the colours of the window, and not what becomes of those which are given";
-            return Err(Problem::Text(format!("not supported: colours or REVERSE-VIDEO in a window with REVERSED, {why}")));
+        let window = self.on_screen().current.map(|w| &self.on_screen().windows[w]);
+        let is_reversed = window.is_some_and(|w| w.is_reversed);
+        if is_reversed && c.is_reverse {
+            let why = "as the pages tell only that REVERSED of the window exchanges the colours of every ACCEPT and DISPLAY in it, and not whether REVERSE-VIDEO exchanges them back";
+            return Err(Problem::Text(format!("not supported: REVERSE-VIDEO in a window with REVERSED, {why}")));
         }
         let colour = |c: &Colour<'_, Number<Self>>| -> Done<(u8, bool)> {
             let (n, is_literal) = match c {
@@ -732,12 +794,28 @@ trait Shared: Executes {
             Ok(((n % 8) as u8, is_literal && n > 7))
         };
         let (foreground, background) = (c.foreground.as_ref().map(colour).transpose()?, c.background.as_ref().map(colour).transpose()?);
+        // A background from 8 on blinks.
+        let blinks = background.is_some_and(|b| b.1);
+        let is_brighter = foreground.is_some_and(|f| f.1) || blinks;
+        if is_reversed && (c.is_bright.is_some() || is_brighter) {
+            let why = "as the pages tell only that REVERSED exchanges the foreground and the background, and not whether the intensity goes with the foreground";
+            return Err(Problem::Text(format!("not supported: HIGHLIGHT, LOWLIGHT or a colour from 8 on in a window with REVERSED, {why}")));
+        }
+        // The colours of the window, exchanged if it is reversed, or else those of the screen.
         let (usual_foreground, usual_background) = screen.colours();
+        let given = (foreground.map(|(n, more)| if more { n | 8 } else { n }), background.map(|b| b.0));
+        let (foreground, background) = match window {
+            Some(w) if w.is_reversed => (given.1.or(Some(usual_foreground)), given.0.or(Some(usual_background))),
+            Some(w) if w.has_colours => (given.0.or(Some(usual_foreground)), given.1.or(Some(usual_background))),
+            _ => (given.0.or(is_item.then_some(usual_foreground)), given.1.or(is_item.then_some(usual_background))),
+        };
+        // A colour from 8 on gives its own intensity.
+        let window_bright = window.and_then(|w| w.is_bright).filter(|_| !foreground.is_some_and(|f| f > 7));
         Ok(Paint {
-            foreground: foreground.map(|(n, more)| if more { n | 8 } else { n }).or(is_item.then_some(usual_foreground)),
-            background: background.map(|b| b.0).or(is_item.then_some(usual_background)),
-            is_bright: c.is_bright,
-            blinks: c.blinks || background.is_some_and(|b| b.1),
+            foreground,
+            background,
+            is_bright: c.is_bright.or(window_bright),
+            blinks: c.blinks || blinks,
             is_reverse: c.is_reverse,
             is_underlined: c.is_underlined,
         })
@@ -794,7 +872,7 @@ trait Shared: Executes {
         // UPON CRT statement clears the window to spaces but leaves attributes unchanged" (uiwnsy).
         if self.on_screen().had_windows {
             let clears = look.blank.is_some() || look.erase.is_some() || matches!(p.what, What::ClearToEnd | What::ClearToEndOfLine | What::ClearAll);
-            let is_spaces = matches!(p.what, What::ClearToEnd) && at == 0 && look.blank.is_none() && look.erase.is_none() && paint == Paint::default();
+            let is_spaces = matches!(p.what, What::ClearToEnd) && at == 0 && look.blank.is_none() && look.erase.is_none() && look.colours.is_plain() && !matches!(p.spot, Spot::Grid { .. });
             if is_spaces {
                 screen.spaces(0);
                 screen.ends_at(Verb::Display, 0);

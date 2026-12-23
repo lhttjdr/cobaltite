@@ -2898,6 +2898,9 @@ ACUCOBOL-GT 的手册说明了 `DISPLAY WINDOW` 的颜色如何作用于窗口�
   - DISPLAY WINDOW 的 COLOR："These colors are used whenever the window is erased and as default colors for future ACCEPT and DISPLAY statements"；未给出的颜色继承当前窗口的颜色（COLOR Phrase 1 和 2，第 6-148、6-149 页）。
   - HIGH、LOW 和 STANDARD "set the default intensity for any future ACCEPT/DISPLAY statements made to this window"（第 6-149 页）。
   - REVERSED "exchanges the window's foreground and background colors. This will affect every ACCEPT and DISPLAY statement in the new window"（第 6-148 页）。这种语句中给出的颜色或 REVERSE-VIDEO 会怎样，没有说明。
+  - 通用屏幕选项的 COLOR Phrase：未给出的颜色取 "the corresponding default for the current subwindow"（规则 3，第 6-26 页）；其表中背景白色为 256（第 6-25 页），而 Micro Focus 的页面为 25（BKUIUIWNSYS003F003，Server Express 4.0 SP2 的 uiwnsy 也是）。
+  - WINDOW_INTENSITY 默认为 1，使运行时采用 DISPLAY WINDOW 中 COLOR 的亮度（Appendices，H-198）；Micro Focus 没有这样的设置，其页面说 COLOR 的属性 "actioned"。
+- **结论（T0330，2026-12-23）。** 按这些页面执行：窗口的颜色和亮度用于清除窗口，并作为其中语句的默认值，窗口中的窗口继承它们；REVERSED 交换窗口中每条语句的颜色，语句自己给出的也交换（"every ... statement"）。拒绝：带 REVERSED 的窗口中的 REVERSE-VIDEO 和任何亮度，以及 WITH COLOR 中的反显、下划线、闪烁和白色背景（25 或 256）。见 [compatibility.md](compatibility.md#the-screen-of-micro-focus)。
 - **搜索但没有结果。**
   - ACUCOBOL-GT 8.1.3 User Interface Programming（Book 2）：只有图形控件（BAR、FRAME、边框样式），没有文本模式窗口的字符。
   - `reference/acucobol/` 中 extend 9.0 到 10.2 的发行说明：BOXED 只涉及输入字段（9.2.3 的 ECN-4274；9.2.1）。

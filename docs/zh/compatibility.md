@@ -1240,6 +1240,14 @@ ACUCOBOL-GT 的窗口语法（Micro Focus 在设置指令 `PREPROCESS"window1"` 
 以下内容会执行（BKUIUIWNSYS003F001 到 F003，uiwnsy）：
 
 - 带 `LINE`、`COLUMN`、`SIZE`、`LINES`、`ERASE`、`REVERSED` 和 `POP-UP AREA` 的 `DISPLAY WINDOW`。未给出、为零或在屏幕之外的位置取最上面一行或第一列；未给出或为零的大小一直到屏幕边缘。`REVERSED` 交换窗口的前景色和背景色，并隐含 `ERASE`。`POP-UP AREA` 的数据项得到 "system information"：这里是 10 位数字的窗口编号。没有 `BOXED` 时 `TITLE` 不起作用，`NO SCROLL` 和 `NO WRAP` 只是说明性的。
+- `DISPLAY WINDOW` 的颜色是窗口的颜色：`ERASE` 用它们清除窗口，窗口中的 `ACCEPT` 和 `DISPLAY` 未给出颜色时取用它们，`HIGHLIGHT` 或 `LOWLIGHT` 的亮度也是如此。窗口未给出的部分取自当前窗口。Micro Focus 的页面有这些短语，但没有说明其作用，所以按 ACUCOBOL-GT 8.1.3 的 Reference Manual 执行（第 6-148、6-149 页；测试 `window_colours_are_the_defaults_in_the_window_acu_6_148_6_149`）。
+  - `FOREGROUND-COLOR` 和 `BACKGROUND-COLOR` 为 0 到 7（BKUIUIWNSYS003F003）。
+  - 没有给出颜色、也不在给出颜色的窗口之中的窗口，保留原有的颜色，与屏幕上相同。
+- `REVERSED` 交换窗口中每条 `ACCEPT` 和 `DISPLAY` 的颜色，语句自己给出的颜色也交换，因为它 "affects every ACCEPT and DISPLAY statement in the new window"（BKUIUIWNSYS003F003，uiwnsy；第 6-148 页；测试 `reversed_window_exchanges_the_colours_of_every_statement_bkuiuiwnsys003f003`）。
+- 把 COLOR 交给预处理器时的 `WITH COLOR`，按 BKUIUIWNSYS003F003 的表（测试 `window_with_color_bkuiuiwnsys003f003`）：
+  - 前景黑 1 到白 8，背景黑 32 到棕 224，低亮度 2048，高亮度 4096；
+  - 0 表示 "the default system attribute"：前景为白，背景为黑，即这里屏幕开始时的颜色（假定：没有页面说明这一属性）；
+  - 同时有 `FOREGROUND-COLOR` 或 `BACKGROUND-COLOR` 时，按页面所说忽略其颜色，采用其亮度。
 - `CLOSE WINDOW`：重新显示窗口下面原有的内容，创建该窗口时的当前窗口再次成为当前窗口。数据项中不是某个打开的窗口放入的内容时报错，因为页面说这时 "undefined results"。
 - 当前窗口中带位置的 `ACCEPT` 和 `DISPLAY` 从窗口的角开始计算，并限于窗口之内，因为窗口是 "a virtual terminal screen"：文本在窗口的下一行继续，窗口中放不下的部分被舍去。`DISPLAY SPACES UPON CRT` 把窗口设为空格，外观不变。针对控制台的不带位置的 `ACCEPT` 和 `DISPLAY` 不在窗口中。
 - 以百分之一秒为单位的 `BEFORE TIME`：如果在时限内没有输入，`ACCEPT` 结束；输入第一个字符时停止计时。仅在有终端时。
@@ -1247,7 +1255,8 @@ ACUCOBOL-GT 的窗口语法（Micro Focus 在设置指令 `PREPROCESS"window1"` 
 以下内容会被拒绝，因为页面没有说明其结果：
 
 - `DISPLAY LINE`、`DISPLAY BOX`、`BOXED` 和 `SHADOW`：用哪些字符画（"the line-drawing set of the terminal"，或 "equivalent ASCII characters"）。ACUCOBOL-GT 8.1.3 的手册也把它们交给终端和它自己的运行时设置 DOS_BOX_CHARS 与 SHADOW-STYLE；搜索记录见 [evidence.md](evidence.md#acu-window-characters)。
-- `DISPLAY WINDOW` 中的 `HIGHLIGHT`、`LOWLIGHT`、颜色和 `WITH COLOR`：它们是否适用于窗口中的语句。带 `REVERSED` 的窗口中的颜色和 `REVERSE-VIDEO`：它们是否也被交换。ACUCOBOL-GT 8.1.3 的 Reference Manual 把窗口的颜色和亮度作为窗口中之后语句的默认值，并说 `REVERSED` "affect every ACCEPT and DISPLAY statement"（第 6-148、6-149 页）；按此执行仍待完成（todo.md）。
+- 带 `REVERSED` 的窗口中：`REVERSE-VIDEO`，因为没有页面说明它是否把颜色换回来；语句或窗口的 `HIGHLIGHT`、`LOWLIGHT` 或 8 以上的颜色，因为没有页面说明交换颜色时亮度是否跟随前景（BKUIUIWNSYS003F003；ACUCOBOL-GT 8.1.3，第 6-148 页）。
+- `WITH COLOR` 中（BKUIUIWNSYS003F003，uiwnsy）：反显 1024（它是否就是 `REVERSED`，后者还会清除窗口）、下划线 8192 和闪烁 16384（它们对窗口有什么作用），以及白色背景：页面给出 25，而其他背景以 32 递增，ACUCOBOL-GT 8.1.3 的手册给出 256（第 6-25 页）。不是表中数值之和的值是错误。
 - 超出屏幕边缘的窗口：页面只说它 "extends off the screen"。
 - 在窗口中：不带位置的 `ACCEPT` 或 `DISPLAY`（其数据项 "do not appear in the windows"）、`CURSOR`（是否从窗口的角开始计算），以及窗口最后一行以下的位置（是窗口上移还是屏幕上移）。
 - 创建窗口之后，`DISPLAY SPACES UPON CRT` 以外的清除：`BLANK`、`ERASE`、`ALL X"01"`、`ALL X"02"` 以及在某个位置的 `SPACE`。

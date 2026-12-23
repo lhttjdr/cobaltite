@@ -2899,6 +2899,9 @@ ACUCOBOL-GT のマニュアルは、`DISPLAY WINDOW` の色がウィンドウの
   - DISPLAY WINDOW の COLOR："These colors are used whenever the window is erased and as default colors for future ACCEPT and DISPLAY statements"。指定のない色は現在のウィンドウから受け継ぎます（COLOR Phrase 1 と 2、6-148、6-149 ページ）。
   - HIGH、LOW、STANDARD は "set the default intensity for any future ACCEPT/DISPLAY statements made to this window"（6-149 ページ）。
   - REVERSED は "exchanges the window's foreground and background colors. This will affect every ACCEPT and DISPLAY statement in the new window"（6-148 ページ）。そうした文で指定した色や REVERSE-VIDEO がどうなるかは書かれていません。
+  - 共通の画面オプションの COLOR Phrase：指定のない色は "the corresponding default for the current subwindow" です（規則 3、6-26 ページ）。その表では背景の白は 256 です（6-25 ページ）が、Micro Focus のページでは 25 です（BKUIUIWNSYS003F003、Server Express 4.0 SP2 の uiwnsy も同じ）。
+  - WINDOW_INTENSITY は既定で 1 で、ランタイムは DISPLAY WINDOW の COLOR の輝度を使います（Appendices、H-198）。Micro Focus にはこの設定がなく、そのページは COLOR の属性を "actioned" としています。
+- **結論（T0330、2026-12-23）。** これらのページのとおりに実行します：ウィンドウの色と輝度はその消去に使い、その中の文の既定値とし、その中のウィンドウが受け継ぎます。REVERSED はウィンドウの中のすべての文の色を入れ替え、文が指定した色も入れ替えます（"every ... statement"）。拒否するもの：REVERSED のあるウィンドウの中の REVERSE-VIDEO とあらゆる輝度、WITH COLOR の中の反転表示、下線、点滅、白の背景（25 または 256）。[compatibility.md](compatibility.md#the-screen-of-micro-focus) を参照。
 - **検索したが見つからなかったもの。**
   - ACUCOBOL-GT 8.1.3 User Interface Programming（Book 2）：グラフィカルなコントロール（BAR、FRAME、枠のスタイル）だけで、テキストモードのウィンドウの文字はありません。
   - `reference/acucobol/` の extend 9.0 から 10.2 のリリースノート：BOXED は入力フィールドについてだけです（9.2.3 の ECN-4274、9.2.1）。
