@@ -875,12 +875,20 @@ final class CobolDatabase {
             if (b.sent == null) {
                 return false;
             }
-            return carriesBytes() || rawRoute() && b.kind.equals("Text") && b.sent.length <= RAW_MOST;
+            return carriesBytes() || rawRoute() && isText(b) && b.sent.length <= RAW_MOST;
         }
 
         /** `bytesSent` of the rows at this connection: with the set of NLS_LANG where it is one whose bytes the driver converts. */
         private boolean[] bytesSent(List<List<Bind>> rows) throws Failed {
             return CobolDatabase.bytesSent(rows, carriesBytes() || !rawRoute() ? null : clientSet);
+        }
+
+        /**
+         * The text of a statement as it goes at this connection: `asBytes` with the RAWs of `bytes` and the CHARs of `fixedChars`,
+         * where the bytes of a CHARF go as they are (`carriesBytes`).
+         */
+        private String sentText(String text, List<List<Bind>> rows, boolean[] bytes) throws Failed {
+            return asBytes(text, bytes, fixedChars(rows, bytes, carriesBytes()));
         }
 
         /** The set of NLS_LANG for `bind` of a bind variable which goes as a RAW (`bytesSent`), or null for one which does not. */
@@ -1149,7 +1157,7 @@ final class CobolDatabase {
             // In a block or CALL, whose parameters may give values back, the texts go as characters: CobolSql sends none there as a
             // RAW (`calls` of `fromDatabase`), and has refused those whose bytes characters would not keep (`asTheyAre`, T0350).
             boolean[] bytes = plsql ? new boolean[binds.size()] : bytesSent(List.of(binds));
-            String sent = asBytes(text, bytes);
+            String sent = plsql ? text : sentText(text, List.of(binds), bytes);
             try (PreparedStatement statement = plsql ? c.prepareCall(sent)
                     : keys ? c.prepareStatement(sent, Statement.RETURN_GENERATED_KEYS) : c.prepareStatement(sent)) {
                 for (int i = 0; i < binds.size(); i++) {
@@ -1341,7 +1349,7 @@ final class CobolDatabase {
             String sent;
             try {
                 bytes = bytesSent(rows);
-                sent = asBytes(text, bytes);
+                sent = sentText(text, rows, bytes);
             } catch (Failed f) {
                 return new Many(0, f);
             }
@@ -1382,7 +1390,7 @@ final class CobolDatabase {
         public Returned returning(String text, List<Bind> binds, List<Returning> into) throws Failed {
             Connection c = connection();
             boolean[] bytes = bytesSent(List.of(binds));
-            try (PreparedStatement statement = c.prepareStatement(asBytes(text, bytes))) {
+            try (PreparedStatement statement = c.prepareStatement(sentText(text, List.of(binds), bytes))) {
                 for (int i = 0; i < binds.size(); i++) {
                     bind(statement, i + 1, binds.get(i), heldLobs, rawIn(bytes, i));
                 }
@@ -1457,7 +1465,7 @@ final class CobolDatabase {
             try {
                 // The text of the query itself goes to the log (`Logged`), as ODPI-C sends it; here it may be wrapped (`raw`).
                 boolean[] bytes = bytesSent(List.of(binds));
-                String asBytes = asBytes(text, bytes);
+                String asBytes = sentText(text, List.of(binds), bytes);
                 Raw raw = raw(c, asBytes, nationals, locators);
                 String sent = raw == null ? asBytes : raw.text();
                 statement = scrollable ? c.prepareStatement(sent, ResultSet.TYPE_SCROLL_INSENSITIVE, ResultSet.CONCUR_READ_ONLY) : c.prepareStatement(sent);
@@ -1611,7 +1619,7 @@ final class CobolDatabase {
             Connection c = connection();
             String at = current;
             boolean[] bytes = bytesSent(List.of(binds));
-            try (PreparedStatement statement = c.prepareStatement(asBytes(text, bytes))) {
+            try (PreparedStatement statement = c.prepareStatement(sentText(text, List.of(binds), bytes))) {
                 forRows(statement, List.of(), null);
                 for (int i = 0; i < binds.size(); i++) {
                     bind(statement, i + 1, binds.get(i), heldLobs, rawIn(bytes, i));
@@ -2862,15 +2870,20 @@ final class CobolDatabase {
     }
 
     /**
-     * The text of a statement of `bound` whose bind variables `:n` of `bytes` are each `UTL_RAW.CAST_TO_VARCHAR2(:n)`; the text
-     * itself where none is. Outside quotes (`quoteEnd`) each colon before a digit there is a mark of `bound`, which turns every
-     * colon before a character of a name into one, or a mark which the runtime added after it (`CHARTOROWID(:n)`, `INTO :n`).
-     * Each such bind variable is in the text, or the RAW would be taken as a VARCHAR2 of its hexadecimal digits.
+     * The text of a statement of `bound` whose bind variables `:n` of `bytes` are each `UTL_RAW.CAST_TO_VARCHAR2(:n)`, and those
+     * with a size in `fixed` each `CAST(.. AS CHAR(k BYTE))` too (`fixedChars`); the text itself where none is. Outside quotes
+     * (`quoteEnd`) each colon before a digit there is a mark of `bound`, which turns every colon before a character of a name into
+     * one, or a mark which the runtime added after it (`CHARTOROWID(:n)`, `INTO :n`). Each such bind variable is in the text, or the
+     * RAW would be taken as a VARCHAR2 of its hexadecimal digits.
      */
     static String asBytes(String text, boolean[] bytes) {
+        return asBytes(text, bytes, new int[bytes.length]);
+    }
+
+    static String asBytes(String text, boolean[] bytes, int[] fixed) {
         boolean any = false;
-        for (boolean b : bytes) {
-            any |= b;
+        for (int k = 0; k < bytes.length; k++) {
+            any |= bytes[k] || fixed[k] > 0;
         }
         if (!any) {
             return text;
@@ -2892,9 +2905,10 @@ final class CobolDatabase {
                 }
                 String mark = new String(chars, i, end - i);
                 int n = Integer.parseInt(mark.substring(1));
-                if (n >= 1 && n <= bytes.length && bytes[n - 1]) {
+                if (n >= 1 && n <= bytes.length && (bytes[n - 1] || fixed[n - 1] > 0)) {
                     seen[n - 1] = true;
-                    out.append("UTL_RAW.CAST_TO_VARCHAR2(").append(mark).append(')');
+                    String value = bytes[n - 1] ? "UTL_RAW.CAST_TO_VARCHAR2(" + mark + ")" : mark;
+                    out.append(fixed[n - 1] > 0 ? "CAST(" + value + " AS CHAR(" + fixed[n - 1] + " BYTE))" : value);
                 } else {
                     out.append(mark);
                 }
@@ -2905,12 +2919,82 @@ final class CobolDatabase {
             }
         }
         for (int k = 0; k < bytes.length; k++) {
-            if (bytes[k] && !seen[k]) {
+            if ((bytes[k] || fixed[k] > 0) && !seen[k]) {
                 throw new IllegalStateException("internal error: the bind variable :" + (k + 1) + " is not in the text of the statement (CobolDatabase.asBytes)");
             }
         }
         return out.toString();
     }
+
+    /** Whether `b` is a text of characters: a VARCHAR2 ("Text") or a CHAR of CHARF ("Char"). */
+    static boolean isText(Bind b) {
+        return b.kind.equals("Text") || b.kind.equals("Char");
+    }
+
+    /**
+     * The size in bytes of the CHAR which each CHARF bind variable ("Char"), by place, is cast to in the text of the statement, or 0:
+     * one which goes as a RAW (`bytes`), and one whose bytes go as they are by setCHAR (`kept`, `setChars`), which the JDBC driver
+     * binds as no fixed CHAR (setObject with OracleTypes.FIXED_CHAR and an oracle.sql.CHAR is ORA-17004, measured with
+     * `samecharset-bytes`, T0352). So the database compares it blank-padded with a CHAR, as the CHAR which ODPI-C binds
+     * (`oracle::bound`, OracleType::Char; Pro*COBOL Programmer's Guide 10.2, 4-23; SQL Language Reference 23, "Blank-Padded and
+     * Nonpadded Comparison Semantics"). The size is that of the largest text of the place, which is the size of its host variable:
+     * CHAR(k BYTE) keeps its bytes. Refused: more than the 2000 bytes of a CHAR of SQL (SQL Language Reference 23, "CHAR Data Type").
+     */
+    static int[] fixedChars(List<List<Bind>> rows, boolean[] bytes, boolean kept) throws Failed {
+        int n = rows.isEmpty() ? 0 : rows.get(0).size();
+        int[] out = new int[n];
+        for (int i = 0; i < n; i++) {
+            boolean cast = false;
+            int most = 1;
+            for (List<Bind> row : rows) {
+                if (i >= row.size()) {
+                    continue;
+                }
+                Bind b = row.get(i);
+                if (!b.kind.equals("Char")) {
+                    continue;
+                }
+                cast |= bytes[i] || kept && b.sent != null;
+                if (bytes[i] && b.sent != null && endsInHalf(b.sent)) {
+                    throw Failed.refused("not supported in Java: the CHARF of the bind variable " + (i + 1) + " ends with X'"
+                            + String.format("%02X", b.sent[b.sent.length - 1] & 0xFF) + "', the first byte of a JA16SJIS character without its"
+                            + " second; its bytes go as RAW and are cast to a CHAR to be compared blank-padded, and Oracle Free 23.26 drops"
+                            + " such a byte in that cast, so the value stored would not be the bytes of the host variable (T0352)");
+                }
+                if (b.value != null) {
+                    // A text without `sent` is ASCII, one byte for each character.
+                    most = Math.max(most, b.sent != null ? b.sent.length : b.value.length());
+                }
+            }
+            if (!cast) {
+                continue;
+            }
+            if (most > CHAR_MOST) {
+                throw Failed.refused("not supported in Java: the CHARF of the bind variable " + (i + 1) + ", which goes as the bytes of its host"
+                        + " variable and so is cast to a CHAR to be compared blank-padded, has " + most + " bytes, more than the 2000 of a CHAR"
+                        + " (SQL Language Reference 23, \"CHAR Data Type\"; T0352)");
+            }
+            out[i] = most;
+        }
+        return out;
+    }
+
+    /** Whether `bytes` end with the first byte of a two-byte JA16SJIS character and no second byte. */
+    static boolean endsInHalf(byte[] bytes) {
+        int at = 0;
+        while (at < bytes.length) {
+            int b = bytes[at] & 0xFF;
+            boolean single = b <= 0x80 || b >= 0xA0 && b <= 0xDF || b >= 0xFD || b == 0x85 || b == 0x86 || b == 0xEB || b == 0xEC || b == 0xEF;
+            if (!single && at + 1 == bytes.length) {
+                return true;
+            }
+            at += single ? 1 : 2;
+        }
+        return false;
+    }
+
+    /** The most bytes of a CHAR of SQL (SQL Language Reference 23, "CHAR Data Type"). */
+    private static final int CHAR_MOST = 2000;
 
     /**
      * The bind variables, by place, which go as RAWs in `UTL_RAW.CAST_TO_VARCHAR2` at a database in `set`, the character set of
@@ -2927,7 +3011,7 @@ final class CobolDatabase {
         for (List<Bind> row : rows) {
             for (int i = 0; i < row.size() && i < n; i++) {
                 Bind b = row.get(i);
-                out[i] |= b.sent != null && b.kind.equals("Text") && b.sent.length <= RAW_MOST;
+                out[i] |= b.sent != null && isText(b) && b.sent.length <= RAW_MOST;
             }
         }
         for (List<Bind> row : rows) {
@@ -2952,7 +3036,7 @@ final class CobolDatabase {
         }
         String why = null;
         byte[] bytes = b.sent;
-        if (!b.kind.equals("Text")) {
+        if (!isText(b)) {
             why = "is no text but of the kind " + b.kind;
         } else if (bytes == null) {
             try {
@@ -3035,8 +3119,8 @@ final class CobolDatabase {
                     }
                     // "Char", CHARF: a fixed CHAR with its trailing blanks, which the database compares blank-padded, as ODPI-C binds
                     // it (`oracle::bound`, OracleType::Char; Pro*COBOL Programmer's Guide 10.2, 4-23): setFixedCHAR, but not for
-                    // its bytes, where they go as they are, by setCHAR, which the driver takes as no fixed CHAR (OracleTypes.FIXED_CHAR
-                    // with an oracle.sql.CHAR is ORA-17004; todo.md). In PL/SQL (`plsql`) as a text, as ODPI-C binds it there.
+                    // its bytes, where they go as they are, by setCHAR, which the driver takes as no fixed CHAR, so that the text of the
+                    // statement casts it to one (`fixedChars`). In PL/SQL (`plsql`) as a text, as ODPI-C binds it there.
                     boolean fixed = b.kind.equals("Char") && !plsql;
                     if (set != null && set >= 0) {
                         setChars(statement, i, b.sent, set);

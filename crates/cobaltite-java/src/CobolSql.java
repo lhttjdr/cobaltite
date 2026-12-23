@@ -7581,7 +7581,9 @@ final class CobolSql {
         private static String sentKind(int code, String what) {
             return switch (code) {
                 case 2, 3, 4, 6, 7, 91 -> "Number";
-                case 1, 5, 8, 9, 94, 96, 97, 11 -> "Text";
+                case 1, 5, 8, 9, 94, 97, 11 -> "Text";
+                // CHARF (96) with its trailing blanks, as a CHAR, as a PIC X with PICX=CHARF goes (4-23, T0352).
+                case 96 -> "Char";
                 case 12 -> "Date";
                 case 15, 23, 24, 95 -> "Raw";
                 default -> throw wrong("not supported with a database yet: " + what + ", of the external datatype " + code + ", which is sent as its bytes");
@@ -7633,10 +7635,10 @@ final class CobolSql {
 
         /**
          * `Executing::char_kind`: the size of the CHAR which Pro*COBOL sends a host variable as ("Char"), or 0: a PIC X item with
-         * PICX=CHARF, the default, and one of EXEC SQL VAR ... IS CHARF or CHAR (CHARF then) (4-23, 14-25, 4-34 to 4-37). A host table is not (todo.md).
+         * PICX=CHARF, the default, and one of EXEC SQL VAR ... IS CHARF or CHAR (CHARF then) (4-23, 14-25, 4-34 to 4-37), the elements of a host table too.
          */
         int charSize(Host h) {
-            if (h.handle != null || h.occurs != null || !h.value.isItem() || !m.kind(h.value.item).isText()) {
+            if (h.handle != null || !h.value.isItem() || !m.kind(h.value.item).isText()) {
                 return 0;
             }
             boolean charf = h.external == null ? keepsBlanks : h.external.kind == ExternalType.CHAR || h.external.kind == ExternalType.CHAR_F;
@@ -7732,16 +7734,11 @@ final class CobolSql {
             return hostValue(h);
         }
 
-        /** `Executing::host_value`: what is in a host variable, as a text; null for NULL. */
-        String hostValue(Host h) {
-            return hostValue(h, false);
-        }
-
         /**
-         * `element`: of a host table, whose PIC X elements are sent without their trailing blanks with PICX=CHARF too, as before
-         * T0352 (tables are not changed by T0352, todo.md).
+         * `Executing::host_value`: what is in a host variable, as a text; null for NULL. The elements of a host table go as a host
+         * variable of their kind does: a PIC X with its trailing blanks with PICX=CHARF (14-25; T0352).
          */
-        String hostValue(Host h, boolean element) {
+        String hostValue(Host h) {
             String[] handle = handleValue(h);
             if (handle != null) {
                 return handle[0];
@@ -7868,9 +7865,6 @@ final class CobolSql {
                 }
                 return text;
             }
-            if (element && k.isText()) {
-                return sentChars(withoutBlanks(m.bytes(p)), m.name(p));
-            }
             return hostText(h.value, true);
         }
 
@@ -7927,11 +7921,11 @@ final class CobolSql {
             List<CobolDescription.Pair<String, String>> out = new ArrayList<>();
             for (Host h : all) {
                 if (rows == null || h.occurs == null) {
-                    out.add(new CobolDescription.Pair<>(h.name, hostValue(h, h.occurs != null)));
+                    out.add(new CobolDescription.Pair<>(h.name, hostValue(h)));
                 } else {
                     for (long i = 1; i <= rows; i++) {
                         Host one = h.occurrence(i);
-                        out.add(new CobolDescription.Pair<>(one.name, hostValue(one, true)));
+                        out.add(new CobolDescription.Pair<>(one.name, hostValue(one)));
                     }
                 }
             }
@@ -9627,7 +9621,7 @@ final class CobolSql {
                             Host typed = ansiTyped(o, entry.kind, host);
                             List<String> values = new ArrayList<>();
                             for (long at = 1; at <= count; at++) {
-                                values.add(descriptorValue(typed.occurrence(at)));
+                                values.add(descriptorValue(ansiSent(o, entry.kind, typed).occurrence(at)));
                             }
                             entry.data = new AnsiData(m.kept(typed), values);
                         }
@@ -9806,6 +9800,37 @@ final class CobolSql {
                 case 24 -> ExternalType.LONG_RAW;
                 case 94 -> ExternalType.LONG_VARCHAR;
                 case 95 -> ExternalType.LONG_VARRAW;
+                default -> null;
+            };
+            if (external == null) {
+                return host;
+            }
+            Host h = host.copy();
+            h.external = new External();
+            h.external.kind = external;
+            return h;
+        }
+
+        /**
+         * `Executing::ansi_sent`: the host variable of a descriptor as its value is sent: `ansiTyped`, and a PIC X whose TYPE makes it
+         * VARCHAR2 (1), LONG (8) or CHARF (96), as `ansiExternal` reads TYPE, as that external datatype, so that VARCHAR2 strips the
+         * trailing blanks and LONG and CHARF keep them whatever PICX says (4-23, Table 10-1 on 10-3, Table 11-2 on 11-12; T0352).
+         */
+        Host ansiSent(OracleOptions o, Integer kind, Host host) {
+            if (!host.value.isItem() || host.external != null || !m.kind(host.value.item).isText() || kind == null) {
+                return host;
+            }
+            Integer code;
+            if (o.typeCodeAnsi && kind > 0) {
+                // CHARACTER (1) of ANSI is VARCHAR2 (1) of Oracle (`ansiExternal`).
+                code = kind == 1 ? 1 : null;
+            } else {
+                code = o.typeCodeAnsi ? -kind : kind;
+            }
+            ExternalType external = code == null ? null : switch (code) {
+                case 1 -> ExternalType.VARCHAR2;
+                case 8 -> ExternalType.LONG;
+                case 96 -> ExternalType.CHAR_F;
                 default -> null;
             };
             if (external == null) {
@@ -10018,7 +10043,7 @@ final class CobolSql {
                     if (entry.data.values() != null) {
                         value = at - 1 < entry.data.values().size() ? entry.data.values().get((int) (at - 1)) : null;
                     } else {
-                        value = descriptorValue(host.occurrence(at));
+                        value = descriptorValue(ansiSent(o, entry.kind, host).occurrence(at));
                     }
                     boolean isNull;
                     if (entry.indicator == null) {

@@ -106,9 +106,9 @@ impl Oracle {
             // CHARF, as a CHAR of the size of its host variable, with its trailing blanks, which the
             // database compares blank-padded with a CHAR (Pro*COBOL Programmer's Guide 10.2, 4-23).
             // In a block of PL/SQL (`plsql`) it goes with its blanks as a VARCHAR2, as a text does: a
-            // CHAR of its size would raise ORA-06502 where the block gives it a longer text, which
-            // the guide says is cut (26, 6.1.3.2 and 6.5.2), and whether a larger CHAR comes back padded to
-            // its size? (not measured, todo.md).
+            // CHAR pads a text which the block gives it to the size of the bind, so the length of a
+            // cut value, which the guide gives the indicator (26, 6.1.3.2), would be lost (measured,
+            // `a_char_bind_in_a_block_and_in_sql_t0352`; todo.md).
             BindKind::Char(_) if plsql => Sent { value: SentValue::Chars(b.value.as_ref().map(|c| c.0.clone())), oratype: OracleType::Varchar2(TEXT_BIND) },
             BindKind::Char(n) => Sent { value: SentValue::Chars(b.value.as_ref().map(|c| c.0.clone())), oratype: OracleType::Char(n) },
             // A national text, of a PIC N host variable, as an NVARCHAR2, which the database
@@ -1452,6 +1452,49 @@ mod in_the_character_set_of_nls_lang {
             let e = sjis().connect(user, password, None).unwrap_err();
             assert!(matches!(&e, Failed::Refused(m) if m == "not supported: a user name or a password which is not ASCII, with NLS_LANG of JA16SJIS"), "{e:?}");
         }
+    }
+
+    /// How OCI binds a CHAR, as a CHARF `PIC X` goes (`BindKind::Char`; Pro*COBOL Programmer's
+    /// Guide 10.2, 4-23, 14-25), into a block of PL/SQL and into SQL, measured on Oracle Database
+    /// Free 23.26.4 (T0352, todo 45): in a block it compares blank-padded and keeps the length it is
+    /// bound with, as the CHAR(2000) of a host table does (tests/oracle `hosttab`); a text which the
+    /// block gives it is padded to the size of the bind, so neither a CHAR of the size of the host
+    /// variable nor a larger one gives back the length of the text, which the guide gives the
+    /// indicator of a cut value (6.1.3.2): blocks keep binding CHARF as a VARCHAR2 (todo.md). In SQL
+    /// a CHAR of more than 2000 bytes, the most of a CHAR column (SQL Language Reference 23, "CHAR
+    /// Data Type"), is taken.
+    #[test]
+    #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+    fn a_char_bind_in_a_block_and_in_sql_t0352() {
+        let db = sjis();
+        let c = db.connection().unwrap();
+        let char_of = |bytes: &[u8], n: u32| Sent { value: SentValue::Chars(Some(bytes.to_vec())), oratype: OracleType::Char(n) };
+        // :C the CHAR, :R a number which the block gives back; the text which comes back in :C.
+        let block = |n: u32, body: &str| -> Result<(Option<i64>, Option<Vec<u8>>), String> {
+            let text = format!("BEGIN {body} END;").into_bytes();
+            let mut s = c.statement_bytes(&text).build().map_err(|e| e.to_string())?;
+            s.bind("C", &char_of(b"AB   ", n)).map_err(|e| e.to_string())?;
+            s.bind("R", &OracleType::Int64).map_err(|e| e.to_string())?;
+            s.execute(&[]).map_err(|e| e.to_string())?;
+            let r = s.bind_value::<_, Option<i64>>("R").map_err(|e| e.to_string())?;
+            let back = s.bind_value::<_, Option<CharBytes>>("C").map_err(|e| e.to_string())?;
+            Ok((r, back.map(CharBytes::into_vec)))
+        };
+        let same = Some(b"AB   ".to_vec());
+        assert_eq!(block(5, ":R := CASE WHEN :C = 'AB' THEN 1 ELSE 0 END;"), Ok((Some(1), same.clone())));
+        assert_eq!(block(TEXT_BIND, ":R := CASE WHEN :C = 'AB' THEN 1 ELSE 0 END;"), Ok((Some(1), same.clone())));
+        assert_eq!(block(TEXT_BIND, ":R := LENGTH(:C);"), Ok((Some(5), same.clone())));
+        // Given a longer text, a CHAR of 5 characters raises no ORA-06502 but gives it back padded
+        // to its buffer, 10 bytes of the client in JA16SJIS; one of 8191 characters pads it to the
+        // 32767 bytes of PL/SQL, so LENGTH is no longer that of the text.
+        assert_eq!(block(5, ":C := 'ABCDEFGH'; :R := 8;"), Ok((Some(8), Some(b"ABCDEFGH  ".to_vec()))));
+        let padded = block(TEXT_BIND, ":C := 'ABCDEFGH'; :R := LENGTH(:C);").map(|(r, b)| (r, b.map(|b| b.len())));
+        assert_eq!(padded, Ok((Some(32767), Some(16382))));
+        // In SQL: 2500 bytes.
+        let big = char_of(&[b'A'; 2500], 2500);
+        let mut s = c.statement_bytes(b"SELECT LENGTH(:C) FROM DUAL").build().unwrap();
+        let length = s.query_row_as::<i64>(&[&big as &dyn ToSql]).map_err(|e| e.to_string());
+        assert_eq!(length, Ok(2500));
     }
 
     /// Bind variables, the text of statements, the names of columns and the messages of errors

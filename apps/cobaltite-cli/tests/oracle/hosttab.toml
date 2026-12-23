@@ -24,7 +24,7 @@ rows = [[1, "ONE"], [2, "TWO"], [3, "THREE"]]
 [[sql]]
 statement = "SELECT LENGTH(:T-NAME(2)) INTO :N FROM DUAL"
 with = { 'T-NAME(2)' = 'ALPHA' }
-rows = [[5]]
+rows = [[10]]
 
 [[sql]]
 statement = "SELECT 42 INTO :N-NUM(1) FROM DUAL"

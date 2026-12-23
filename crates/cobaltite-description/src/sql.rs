@@ -2128,7 +2128,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             None => None,
             Some(SqlText::Literal(name)) => Some((format!("AT {name}"), name.clone())),
             Some(SqlText::Host(h)) => {
-                let Some(name) = self.host_value(h, false)? else {
+                let Some(name) = self.host_value(h)? else {
                     return wrong(format!("the database of AT {} is NULL: {}", h.name, short(&s.text)));
                 };
                 let named = name.text.trim().to_uppercase();
@@ -3168,14 +3168,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 return Ok(Some(HostSent::of_text(data.iter().map(|b| format!("{b:02X}")).collect())));
             }
         }
-        self.host_value(h, false)
+        self.host_value(h)
     }
 
     /// What is in a host variable: its characters, and the bytes which go to a database (see
-    /// [`HostSent`]). `element`: of a host table, whose `PIC X` elements are sent without their
-    /// trailing blanks with PICX=CHARF too, as before T0352 (`TableKind`; tables are not changed
-    /// by T0352, todo.md).
-    fn host_value(&self, h: &Host<M::Place>, element: bool) -> Done<Option<HostSent>> {
+    /// [`HostSent`]). The elements of a host table go as a host variable of their kind does: a
+    /// `PIC X` with its trailing blanks with PICX=CHARF (Pro*COBOL Programmer's Guide 10.2, 14-25; T0352).
+    fn host_value(&self, h: &Host<M::Place>) -> Done<Option<HostSent>> {
         if let Some(value) = self.handle_value(h)? {
             return Ok(value.map(HostSent::of_text));
         }
@@ -3290,7 +3289,6 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         None => sent,
                     }))
                 }
-                Kind::Text | Kind::RightText if element => self.sent_chars(self.m.bytes(p)?, self.m.name(p), true).map(Some),
                 _ => self.host_sent(&h.value).map(Some),
             },
         }
@@ -3334,10 +3332,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let mut out = Vec::new();
         for h in all {
             match rows.filter(|_| h.occurs.is_some()) {
-                None => out.push((h.name.clone(), self.host_value(h, h.occurs.is_some())?)),
+                None => out.push((h.name.clone(), self.host_value(h)?)),
                 Some(n) => {
                     for h in (1..=n).map(|i| h.occurrence(i)) {
-                        out.push((h.name.clone(), self.host_value(&h, true)?));
+                        out.push((h.name.clone(), self.host_value(&h)?));
                     }
                 }
             }
@@ -5544,7 +5542,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                                 let typed = self.ansi_typed(o, entry.kind, host);
                                 let mut values = Vec::new();
                                 for at in 1..=count {
-                                    values.push(self.descriptor_value(&typed.occurrence(at))?);
+                                    values.push(self.descriptor_value(&self.ansi_sent(o, entry.kind, &typed).occurrence(at))?);
                                 }
                                 AnsiData::Value(typed, values)
                             })
@@ -5752,6 +5750,33 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         Host { external: Some(External { kind: external, length: None, precision: None, scale: None, conv_buffer: None, little_prefix: false }), ..host.clone() }
     }
 
+    /// The host variable of a descriptor as its value is sent: `host` of [`Self::ansi_typed`], and a
+    /// `PIC X` whose TYPE makes it VARCHAR2 (1), LONG (8) or CHARF (96), as [`Self::ansi_external`]
+    /// reads TYPE, as that external datatype, so that VARCHAR2 strips the trailing blanks and LONG
+    /// and CHARF keep them whatever PICX says (Pro*COBOL Programmer's Guide 10.2, 4-23, Table 10-1 on
+    /// 10-3, Table 11-2 on 11-12), as with EXEC SQL VAR and the SQLDA of Method 4 (T0352). Without
+    /// TYPE, PICX decides, as it decides the code too (96, or 1 with PICX=VARCHAR2).
+    fn ansi_sent(&self, o: OracleOptions, kind: Option<i32>, host: &Host<M::Place>) -> Host<M::Place> {
+        let HostValue::Item(p) = &host.value else { return host.clone() };
+        if host.external.is_some() || !matches!(self.m.kind(p), Kind::Text | Kind::RightText) {
+            return host.clone();
+        }
+        let code = match (o.type_code_ansi, kind) {
+            (_, None) => None,
+            // CHARACTER (1) of ANSI is VARCHAR2 (1) of Oracle (`ansi_external`).
+            (true, Some(c)) if c > 0 => (c == 1).then_some(1),
+            (true, Some(c)) => c.checked_neg(),
+            (false, Some(c)) => Some(c),
+        };
+        let external = match code {
+            Some(1) => ExternalType::Varchar2,
+            Some(8) => ExternalType::Long,
+            Some(96) => ExternalType::CharF,
+            _ => return host.clone(),
+        };
+        Host { external: Some(External { kind: external, length: None, precision: None, scale: None, conv_buffer: None, little_prefix: false }), ..host.clone() }
+    }
+
     fn ansi_external(&self, o: OracleOptions, what: &str, host: &Host<M::Place>, entry: &AnsiEntry<M::Place>) -> Done<(i32, usize)> {
         if let Some(e) = &host.external {
             return self.ansi_external_var(o, what, host, e, entry);
@@ -5923,7 +5948,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             for at in 1..=count as u64 {
                 let value = match data {
                     AnsiData::Value(_, v) => v.get(at as usize - 1).cloned().flatten(),
-                    AnsiData::Ref(_) => self.descriptor_value(&host.occurrence(at))?,
+                    AnsiData::Ref(_) => self.descriptor_value(&self.ansi_sent(o, entry.kind, host).occurrence(at))?,
                 };
                 let is_null = match &entry.indicator {
                     Some(AnsiNumber::Value(v)) => v.get(at as usize - 1).is_some_and(|n| *n < 0),

@@ -236,21 +236,14 @@ table of compatibility.md which are not ✔ (◐, note ¹⁷):
 43. The text which is only shown of the bytes of a host variable that go to a database as they are differs:
     Rust shows X'4182' as `A\u{FFFD}` (`decode_shown`), Java as `A` (`decode`). What is sent is the same; only the
     log or the description shows it differently. Make the two show the same (T0342 notes, T0352).
-44. A host table of `PIC X` still sends its elements without their trailing blanks with PICX=CHARF (T0352 changed
-    only scalars; `element` of `host_value`, `char_kind`). The Programmer's Guide gives PICX for every `PIC X`
-    (10.2, 14-25), and `tests/oracle/hosttab` measured `LENGTH(:T-NAME(3))` of `CHARLIE` as 7 only with the
-    elements bound trimmed. Bind the elements of a CHARF table as CHAR of their size, measure it against Oracle
-    Free, and change `hosttab` and the interpreter's table of CHAR with it.
 45. In a block of PL/SQL a CHARF `PIC X` goes with its trailing blanks but as a VARCHAR2 (`plsql` of `bound` in
     sql/oracle.rs, `plsql` of `bind` in CobolDatabase.java, the interpreter's VARCHAR2 bind), so the block
-    compares it nonpadded. A CHAR of the size of the host variable would raise ORA-06502 where the block gives
-    it a longer text, which the guide says is cut (26, 6.1.3.2 and 6.5.2). Measure how Pro\*COBOL binds a CHARF
-    in a block (its type and maximum size there), then bind it so.
-46. Java binds a CHARF `PIC X` by setFixedCHAR, except where its bytes go as they are (a database of the set of
-    NLS_LANG, `setChars` of CobolDatabase.java): there it is an oracle.sql.CHAR by setCHAR, which the driver does
-    not bind as a fixed CHAR, so it compares nonpadded, while ODPI-C binds a CHAR (setObject with
-    OracleTypes.FIXED_CHAR and an oracle.sql.CHAR is ORA-17004, measured with `samecharset-bytes`, T0352). Find
-    a binding of the driver which keeps the bytes and is a fixed CHAR, or refuse a comparison there.
+    compares it nonpadded. A CHAR bind would compare blank-padded, but measured through OCI on Oracle Free
+    23.26.4 (`a_char_bind_in_a_block_and_in_sql_t0352`, T0352) it pads a text which the block gives it to the
+    size of the bind (a CHAR of 8191 characters makes `'ABCDEFGH'` 32767 long), so the length of a cut value,
+    which the guide gives the indicator (26, 6.1.3.2), would be lost. The guides do not say how SQLLIB binds a
+    CHARF in a block. Find that (OCI Programmer's Guide on SQLT_AFC in PL/SQL, Pro*C/C++ guides), then bind so
+    or refuse a comparison of a CHARF in a block.
 
 Programs with `PREPROCESS(cobsql)` of Micro Focus run as Pro\*COBOL, except what is refused. The directive is read and its options are
 checked ([compatibility.md](compatibility.md#cobsql-of-micro-focus)); to be done, each with a test that names its
