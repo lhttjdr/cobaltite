@@ -1,0 +1,10 @@
+format = 1
+# What Oracle Database Free gave to picn-curvar-bfloat.cbl, as answers: it does the same with them.
+environment = { NLS_LANG = "JAPANESE_JAPAN.JA16SJIS", NLS_NCHAR = "AL16UTF16" }
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "EXECUTE BEGIN OPEN :CUR FOR ..."
+sqlcode = 0
+[sql.opens]
+CUR = [["1.5E+000"]]
