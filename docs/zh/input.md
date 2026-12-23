@@ -1036,6 +1036,16 @@ Pro*COBOL 按 NLS_LANG 的字符集接收宿主变量的文本，`PIC N` 的文�
 - 宿主变量的字节按该字符集读写，与源程序的编码无关；只有 ASCII 的文本两者都不需要。
 - 支持的字符集为 US7ASCII、AL32UTF8、UTF8（拒绝 U+FFFF 以上的字符）、JA16SJIS、JA16SJISTILDE、JA16EUC、JA16EUCTILDE，以及用于 NLS_NCHAR 的 AL16UTF16。NLS_LANG 必须写明字符集，因为不使用各语言的默认字符集。
 - 这里 `PIC N` 存放 UTF-16，所以其字符集必须是 AL16UTF16，其他的会被拒绝。
+
+`PIC N` 宿主变量作为 NVARCHAR2（国家字符文本）发送给数据库，由数据库转换为其国家字符集。CHARSET_PICN=NCHAR_CHARSET 是默认值，也是唯一接受的值，它把“the PIC N bind or define buffer”按服务器端的国家字符集转换（Developer's Guide 26，14.8.5；12.2，4.9.6.2，4-34）。
+
+- 因此它的每个字符都能到达数据库，包括 NLS_LANG 字符集没有的字符，如 JA16SJIS 下的 é 或 U+1F600。PL/SQL 块返回给它的值也完整返回。
+- PL/SQL 解释器（绑定变量在那里是 NVARCHAR2，块中的 SQL 里也是，例如 `INSERT ... VALUES (:K)`）、编译后的程序和 Java（`setNString`）都相同。
+- COBALTITE_DATABASE_LOG 的日志把它的值写成其 AL16UTF16 的字节 `["bytes","00E9"]`，类型为 `National`。
+- 拒绝：PL/SQL 块中的 `PIC N` 宿主表，因为还不绑定国家字符文本的 PL/SQL 表；`PIC N` 数据项作为描述符中项目的 DATA，无论其 TYPE 是什么，因为 Table 11-2（10.2，11-12）没有给 `PIC N` 任何 Oracle 类型：字符类型用于 `PIC X(n)`，NUMBER（2）用于存放其字节的 `PIC X(n)`。
+- 只有绑定变量接受 `PIC N` 数据项，因此它的字符不会被当作 NLS_LANG 字符集的字符使用：预编译器拒绝把 `PIC N` 用于 LOB FILE SET 的 DIRECTORY 和 FILENAME（13-7、13-15）、SET DESCRIPTOR 的 CHARACTER_SET_NAME（10-12、10-13）以及 VAR，因而也拒绝 VAR ... IS BOOLEAN（4-34）。
+- 尚未支持：数据库放入 `PIC N` 的值（FETCH、SELECT INTO、RETURNING）仍以 NLS_LANG 字符集的 CHAR 数据传来（见[与数据库相同的字符集](#与数据库相同的字符集)），没有按国家字符定义。
+- 测试：`national_texts_are_al16utf16_4_32` 和 `texts_are_bytes_of_the_connection_guid_372a5104`（sql/database.rs）、`texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104` 和 `pic_n_is_refused_where_no_bind_takes_it_14_8_5`（cobaltite-interp tests/sql/cases.rs），以及使用 Oracle Database Free 的 `pic_n_goes_as_nvarchar2_14_8_5`（sql/oracle.rs，以 JA16SJIS 连接）、tests/oracle/picn-nvarchar2.cbl（run、编译、PL/SQL 解释器与数据库并用、Java）和 tests/oracle-refused/picn-table-block.cbl、picn-descriptor-number.cbl。
 - 为宿主变量截断的文本在客户端字符集的字符之前截断，指示变量得到以该字符集字节计的长度，与真实 Oracle 相同（tests/oracle/nls.cbl）。
 - SQLERRMC 存放错误消息的开头，SQLERRML 存放其长度，都以该字符集的字节计，并在字符之前截断；`CALL "SQLGLM"` 的 MSG-TEXT 和 MSG-LENGTH 也是如此（19，8.3.4.4，8-11；10.2，8-9、8-10）。消息不全是 ASCII 时，描述文件需要给出 NLS_LANG（测试 `sqlerrmc_and_sqlglm_in_bytes_of_nls_lang`）。
 - 对其他预编译器，编码不是 UTF-8 时不是 ASCII 的文本会被拒绝。
@@ -1063,7 +1073,7 @@ Globalization Support Guide 没有给出日文字符集的对应表，只说 JA1
 
 Cobaltite 像 OCI 为 Pro\*COBOL 所做的那样，以 NLS_LANG 的字符集连接 Oracle Database，宿主变量的字节原样发送、原样接收。该字符集与数据库的相同时，Oracle 不做任何转换：字节原样存储，取回的也是数据库中的字节（Database Globalization Support Guide 19，“Should the NLS_LANG Setting Match the Database Character Set?”，GUID-372A5104）。字符集不同时由数据库转换。
 
-- 以该字符集传送的有：语句文本；CHAR、VARCHAR2、LONG 和 CLOB 数据的值（绑定变量、绑定到 PL/SQL 表的宿主表元素、行、块和 RETURNING 返回的值、LOB READ 和 WRITE 的分段）；DESCRIBE 的列名（也以该字符集写入 Method 4 的 SQLDA，11-9）；错误消息（ODPI-C `dpiCommonCreateParams.encoding`；[vendor/oracle/README.cobaltite.md](../../vendor/oracle/README.cobaltite.md)）。NCHAR、NVARCHAR2 和 NCLOB 数据仍为 UTF-8。
+- 以该字符集传送的有：语句文本；CHAR、VARCHAR2、LONG 和 CLOB 数据的值（绑定变量、绑定到 PL/SQL 表的宿主表元素、行、块和 RETURNING 返回的值、LOB READ 和 WRITE 的分段）；DESCRIBE 的列名（也以该字符集写入 Method 4 的 SQLDA，11-9）；错误消息（ODPI-C `dpiCommonCreateParams.encoding`；[vendor/oracle/README.cobaltite.md](../../vendor/oracle/README.cobaltite.md)）。NCHAR、NVARCHAR2 和 NCLOB 数据，以及作为 NVARCHAR2 发送的 `PIC N` 宿主变量（见[字符集](#字符集)），仍为 UTF-8。
 - 从其字符转换回来后字节不同的码位，也原样到达数据库：NEC 第 13 区的 X'8790'（U+2252，X'81E0' 也是它）、X'ED40'（U+7E8A，X'FA5C' 也是它），以及不是字符的字节。宿主变量的值和 LOB WRITE 的片段以数据项的字节发送；LOB WRITE 发送 AMOUNT 个字符的字节（10.2，13-17）。测试：`lob_write_from_a_varchar_in_the_bytes_of_nls_lang_4_33`（cobaltite-interp tests/sql/cases.rs）、`the_bytes_of_the_first_characters_13_17`（sql/nls.rs），以及使用 Oracle Database Free 的 tests/oracle/lobvarchar.cbl（AL32UTF8：VARCHAR 的 AMOUNT 1 存入 あ 的三个字节，LENGTH 为 1，用 DUMP 显示）。
 - 数据库返回的内容也保持为字节：行和 FETCH 的 CHAR 数据、块和 RETURNING 返回的值、LOB READ 的片段、DESCRIBE 的列名，以及 SQLERRMC 和 CALL "SQLGLM" 中的错误消息（12.2，4-33；10.2，8-9）。
   - `PIC X` 或 VARCHAR 宿主变量，以及字符类的外部数据类型，原样得到这些字节，按字符集读取码位的方式在字符之前截断，不会截在字符中间（4-19）；指示变量和 SQLERRML 按字节计数。数据库为 JA16SJIS 时它保留字节，X'8790' 以 X'8790' 返回；AL32UTF8 的数据库存的是 U+2252，返回 X'81E0'（`texts_go_as_bytes_guid_372a5104`）。
@@ -1099,10 +1109,10 @@ Cobaltite 像 OCI 为 Pro\*COBOL 所做的那样，以 NLS_LANG 的字符集连�
     - 在 JA16SJIS 数据库上（T0293）：tests/oracle-sjis/static-8790.cbl 和 dynamic-8790.cbl 在解释执行和编译执行中存入 X'8790'，在 Java 中被拒绝；dynamic-two.cbl（一个文本中有 X'8790' 和 X'81E0'）在三者中都被拒绝。
   - `CALL "SQLGLS"` 给出的文本也带这些码位（T0300，见上文的 SQLLIB 例程）。
   - 测试：`statement_texts_with_their_codes_guid_372a5104`（sql/nls.rs，也遍历 JA16SJIS、JA16EUC 及其 TILDE 字符集的每个码位）；`dynamic_text_with_its_codes_guid_372a5104` 和 `dynamic_text_with_its_codes_by_the_interpreter_guid_372a5104`（cobaltite-interp tests/sql/cases.rs）；使用 Oracle Database Free 的 `dynamic_text_with_its_codes_guid_372a5104`（cobaltite-cli tests/oracle.rs，直接连接数据库运行，也在数据库旁使用解释器运行）。
-- 拒绝：`PIC N` 宿主变量中有 NLS_LANG 字符集没有的字符，因为它以该字符集发送，而 Pro\*COBOL 以 NLS_NCHAR 的字符集发送（4-33）；数据库中不是 NLS_LANG 字符、或不是其字符唯一码位的字节放入 `PIC N` 宿主变量；不是 ASCII 的用户名或口令。
+- 拒绝：数据库中不是 NLS_LANG 字符、或不是其字符唯一码位的字节放入 `PIC N` 宿主变量；不是 ASCII 的用户名或口令。
 - ODPI-C 的语句缓存关闭。同一文本一次带 LOB 定位符、一次不带地准备时，会拿到另一次的语句，服务器回答 ORA-03106（在 Oracle Database Free 23.26.4 上实测）。
 - 使用 PL/SQL 解释器（`plsql = "interpreter"`）时，它处理的是字符而不是字节，Cobaltite 像以前一样以 UTF-8 连接，因此数据库的字符集与 NLS_LANG 的相同时，Cobaltite 拒绝不能保持原字节的值。发送时：从其字符转换回来后字节不同的值。取回时：该字符集中有多个码位对应的字符（U+7E8A，在 X'ED40' 和 X'FA5C'），以及 U+FFFD。这只针对数据库放入宿主变量的值，不针对程序自身的文本，如 ORACA 中的文本。使用 Oracle Database Free 的测试：tests/oracle-refused/samecharset-fffd-interpreter.cbl（使用解释器时 AL32UTF8 的 U+FFFD）。
-- PL/SQL 解释器像 Oracle 一样接收程序的文本：作为 NLS_LANG 字符集的字节，并严格读取。没有数据项以这种字节保存的字符，即语句文本和 `PIC N` 值中的字符，按 Oracle 的转换编码到该字符集，该字符集不接受时拒绝。不是该字符集字符的字节被拒绝。AL32UTF8 中以自身字节（X'EFBFBD'）表示的 U+FFFD 是字符，予以通过。
+- PL/SQL 解释器像 Oracle 一样接收程序的文本：作为 NLS_LANG 字符集的字节，并严格读取。没有数据项以这种字节保存的字符，即语句文本中的字符，按 Oracle 的转换编码到该字符集（`PIC N` 的值是 NVARCHAR2，保留全部字符），该字符集不接受时拒绝。不是该字符集字符的字节被拒绝。AL32UTF8 中以自身字节（X'EFBFBD'）表示的 U+FFFD 是字符，予以通过。
   - JA16SJIS 时 é 变为 e，ā 变为 X'8148'（？），与 Oracle Database Free 23.26.4 的转换相同；US7ASCII（`NLS_LANG = false`）时拒绝 é。
   - 测试：`texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104`（cobaltite-interp tests/sql/cases.rs）、`the_interpreter_takes_the_bytes_of_nls_lang_guid_372a5104`（sql/interpreted.rs）。
 - 数据库错误消息末尾的空白按 NLS_LANG 字符集的字符去掉（U+3000 是 JA16SJIS 的 X'8140'；测试 sql/nls.rs 的 `messages_without_the_white_space_at_their_end`）。

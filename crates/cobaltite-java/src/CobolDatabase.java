@@ -57,7 +57,8 @@ final class CobolDatabase {
     }
 
     /**
-     * `Bind`: the value of a bind variable, null for NULL; `kind` what the database takes it as: "Text" (a VARCHAR2), "Number"
+     * `Bind`: the value of a bind variable, null for NULL; `kind` what the database takes it as: "Text" (a VARCHAR2), "National"
+     * (an NVARCHAR2, of a PIC N host variable, with CHARSET_PICN=NCHAR_CHARSET, Pro*COBOL Developer's Guide 26, 14.8.5), "Number"
      * (a NUMBER), "Date" (a DATE, as `YYYY-MM-DD HH:MI:SS` with `-` before a year BC), "Boolean" (a BOOLEAN, as TRUE or FALSE)
      * or "Raw" (a RAW, as the hexadecimal characters of its bytes), as `BindKind` of cobaltite-plsql-base; or a locator of a LOB,
      * "Blob", "Clob", "Nclob" or "Bfile", with the handle of its LOB as `value`.
@@ -2053,6 +2054,7 @@ final class CobolDatabase {
                 case "Number" -> " NUMBER";
                 case "Date" -> " DATE";
                 case "Boolean" -> " BOOLEAN";
+                case "National" -> " NVARCHAR2(" + TEXT_BIND + ")";
                 default -> " VARCHAR2(" + TEXT_BIND + " CHAR)";
             };
             out.append(letter).append(k).append(type).append(" := :i").append(k).append("; ");
@@ -2264,6 +2266,7 @@ final class CobolDatabase {
             case "Date" -> Types.DATE;
             case "Boolean" -> Types.BOOLEAN;
             case "Raw" -> Types.VARBINARY;
+            case "National" -> Types.NVARCHAR;
             case "Blob" -> Types.BLOB;
             case "Clob" -> Types.CLOB;
             case "Nclob" -> Types.NCLOB;
@@ -2325,6 +2328,9 @@ final class CobolDatabase {
             }
             return hex.toString();
         }
+        if (b.kind.equals("National")) {
+            return statement.getNString(at);
+        }
         return statement.getString(at);
     }
 
@@ -2356,6 +2362,8 @@ final class CobolDatabase {
                 case "Number" -> statement.setBigDecimal(i, number(b.value));
                 case "Date" -> statement.setTimestamp(i, timestamp(b.value));
                 case "Raw" -> statement.setBytes(i, rawBytes(b.value));
+                // An NVARCHAR2, which the database converts to its national character set (14.8.5), as `oracle::bound`.
+                case "National" -> statement.setNString(i, b.value);
                 case "Boolean" -> {
                     if (b.value.equals("TRUE")) {
                         statement.setBoolean(i, true);
@@ -2609,7 +2617,10 @@ final class CobolDatabase {
         private List<Object> binds(List<Bind> binds) {
             List<Object> out = new ArrayList<>();
             for (Bind b : binds) {
-                out.add(List.of(b.sent != null && b.value != null ? List.of("bytes", hex(b.sent)) : chars(b.value), b.kind));
+                // A national text as the bytes of its AL16UTF16, always, as Rust's `bind_json`.
+                Object value = b.kind.equals("National") && b.value != null ? List.of("bytes", hex(b.value.getBytes(StandardCharsets.UTF_16BE)))
+                        : b.sent != null && b.value != null ? List.of("bytes", hex(b.sent)) : chars(b.value);
+                out.add(List.of(value, b.kind));
             }
             return out;
         }

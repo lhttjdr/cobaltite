@@ -6431,9 +6431,13 @@ final class CobolSql {
                         at += k;
                         continue;
                     }
-                    // EXEC SQL VAR DATE and BOOLEAN are sent as such: the text of `hostValue` (`to_database.rs`).
+                    // EXEC SQL VAR DATE and BOOLEAN are sent as such: the text of `hostValue` (`to_database.rs`). A PIC N item, which
+                    // has no VAR (4-34), is a national text, NULL too.
+                    boolean national = h.external == null && h.value.isItem() && m.kind(h.value.item).isNational();
                     String kind;
-                    if (h.external != null && h.external.kind == ExternalType.DATE) {
+                    if (national) {
+                        kind = "National";
+                    } else if (h.external != null && h.external.kind == ExternalType.DATE) {
                         kind = "Date";
                     } else if (h.external != null && h.external.kind == ExternalType.BOOLEAN) {
                         kind = "Boolean";
@@ -6454,6 +6458,8 @@ final class CobolSql {
                                 hex.append(String.format(Locale.ROOT, "%02X", b & 0xFF));
                             }
                             value = hex.toString();
+                            column.add(new CobolDatabase.Bind(value, kind));
+                            continue;
                         }
                         column.add(sent(new CobolDatabase.Bind(value, kind)));
                     }
@@ -6469,6 +6475,14 @@ final class CobolSql {
             List<String> kinds = new ArrayList<>();
             for (Host h : hosts) {
                 kinds.add(isNumber(h) ? "Number" : varchar2 || h.external != null && h.external.kind == ExternalType.VARCHAR2 ? "Varchar2" : "Char");
+            }
+            // A host table of PIC N, whose elements are national texts (26, 14.8.5): a PL/SQL table of them is not bound yet (`to_database.rs`).
+            if (blockRows != null) {
+                for (int i = 0; i < hosts.size() && i < columns.size(); i++) {
+                    if (hosts.get(i).occurs != null && columns.get(i).stream().anyMatch(b -> b.kind.equals("National"))) {
+                        throw refuseWithDatabase("a host table of PIC N in a block of PL/SQL, whose elements go as national texts (Pro*COBOL Developer's Guide 26, 14.8.5), as a PL/SQL table of them is not bound yet", text);
+                    }
+                }
             }
             List<List<CobolDatabase.Bind>> rowsOfBinds = new ArrayList<>();
             Integer manyRows = tableRows != null ? tableRows : repeatedRows;
@@ -7560,6 +7574,7 @@ final class CobolSql {
 
         /** `Executing::host_text`: the characters; spaces at the end of an item of fixed length do not count. */
         String hostText(HostValue value) {
+            // PIC N: a bind variable, a national text, as the precompiler refuses it where no bind takes it (`host_text`).
             if (value.isItem() && m.kind(value.item).isNational()) {
                 Place p = value.item;
                 byte[] text = CobolDescription.charactersOfNational(m.bytes(p));
