@@ -1327,11 +1327,20 @@ Cobaltite 的处理：`STRING` 送入数字项，以及关系条件中括号里�
 
 常量之后仍然接受的：空格、句子或条目末尾的句点、逗号或分号、括号、冒号（`(1:2)`）。浮点常量（`1.5E+3`、`-.5E-3`；Micro Focus HRLHLHCLANU014F002、Fujitsu p. 12、IBM 第 3 章 p. 45）在指数有数字时接受；以数字开头的字，如 `12E` 或 `404-NOT-FOUND`，仍然是字。测试：`crates/cobaltite-parser/tests/dialects.rs` 中的 `a_numeric_literal_ends_at_a_separator`，对每个方言都检查。
 
-以下情况同一规则也禁止，但尚未检查（后续任务 T0307）：
+同一规则也适用于层号和指数之后（T0307），所有方言都检查：
 
-- 紧跟在常量之后的 `+`、`*`、`/`、`=`、`<` 和 `>`，如 `1.5+2`；
-- 紧跟在常量之后的开引号，如 `1"A"`；
-- 浮点常量指数之后的内容：`1.5E+3.5` 和 `1.5E3_X` 不被拒绝。
+- `05E`、`05-E` 和 `05_E` 是一个字符串，因此不是层号；语法把层号写成常量的 `01E`、`1E`、`66E`、`78E` 和 `88E` 也一样。cobc 3.2 把它们都当作字并报告该条目（2026-12-23 实测：`05-E`、`05_E`、`01E`、`1E`、`66E`、`78E`、`88E` 报“syntax error, unexpected Identifier”；`05 E`、`66 E`、`78 E`、`88 E` 接受）。
+- 紧跟在指数之后的句点加数字属于同一个常量：`1.5E+3.5` 被拒绝，与 cobc 3.2 相同（“invalid floating-point literal”）。`1.5E3_X` 也被拒绝；指数已经取走其后的所有字母、数字、连字符和下划线。
+- 测试：同一个 `a_numeric_literal_ends_at_a_separator`。
+
+以下情况同一规则也禁止，但尚未检查；cobc 3.2 接受其中一部分，所以需要先为 GnuCOBOL 定出例外（2026-12-23 实测）：
+
+| 文本 | cobc 3.2 |
+| --- | --- |
+| `COMPUTE A = 1*2`（紧跟在常量之后的 `*`、`/`、`=`、`<`、`>`） | 接受 |
+| `COMPUTE A = 1.5+2` | 拒绝：`+2` 开始另一个常量 |
+| `DISPLAY 1'A'`（紧跟在常量之后的开引号） | 接受 |
+| `MOVE 'AB'TO B`（闭引号之后没有分隔符） | 接受 |
 
 唯一的例外是 GnuCOBOL：在带小数点的常量之后，减号加数字开始另一个常量。cobc 3.2（2026-12-23 实测）：
 
@@ -1345,3 +1354,27 @@ Cobaltite 的处理：`STRING` 送入数字项，以及关系条件中括号里�
 | `78 A VALUE -1_2.` | 拒绝 |
 
 因此 `GC` 接受它，其他方言的严格模式报告它（同一测试）。
+
+## 注 24：GOBACK 的 GIVING 和 RETURNING 之后可写什么
+
+在手册或编译器说明了可写内容的每种方言中，`GOBACK` 的 `GIVING` 和 `RETURNING` 只接受一个操作数，不接受算术表达式。严格模式对 `MF`、`GC` 和 `ACU` 报告 `GOBACK GIVING 1 + 2`，对 `RM` 和 `FUJITSU` 报告该短语本身。
+
+| 方言 | 可写内容 | 依据 |
+| --- | --- | --- |
+| `MF` | 整数、标识符、`ADDRESS OF` | GOBACK，HRLHLHPDF908 |
+| `ACU` | 数字常量或数据项，可带或不带 `RETURNING`、`GIVING`；没有 `RAISING` | ACUCOBOL-GT 8.1.3 Reference Manual，p. 6-229，语法规则 2 |
+| `GC` | 任意类别的常量、表意常量、标识符；`RAISING` | cobc 3.2，2026-12-23 实测 |
+| `RM` | 没有该短语，也没有 `RAISING` | RM/COBOL 12 Language Reference Manual，p. 328 |
+| `FUJITSU` | 根本没有 `GOBACK` 语句 | NetCOBOL V11.1 Language Reference（B1WD-3304-05ENZ0），6.4 |
+| `HITACHI` | 不明：这里只有语言手册的扩展规格篇（3021-3-605），其中没有 `GOBACK` | – |
+
+cobc 3.2 对 `GOBACK RETURNING` 的处理（`GIVING` 相同）：
+
+| 操作数 | cobc 3.2 |
+| --- | --- |
+| `1`、`1.5`、`-1`、`+1`、`"1"`、`X"01"`、`ZERO`、`A`、`A(1:1)`、`FUNCTION LENGTH(A)`、`LENGTH OF A` | 接受 |
+| `1 + 2`、`A + 1`、`A * 2`、`-A`、`(1)` | 拒绝：“syntax error” |
+| `ADDRESS OF A`、指针 | 能解析，随后作为送往 `RETURN-CODE` 的 `MOVE` 被拒绝 |
+| `GOBACK 1`（无关键字） | 拒绝，`-std=acu` 下也一样 |
+
+不指定方言时，解析器仍像 Koopa 一样在此接受表达式，现在也像 GnuCOBOL 一样接受字母数字常量或表意常量（`GOBACK GIVING "foo"`）；Hitachi 没有标记，因此对它不报告任何常量。NetCOBOL 根本没有 `GOBACK` 这一点尚未报告。测试：`crates/cobaltite-parser/tests/dialects.rs` 中的 `goback_gives_one_operand`。

@@ -1452,11 +1452,20 @@ The rule:
 
 Still taken after a literal: a space, the period at the end of a sentence or entry, a comma or a semicolon, a parenthesis, a colon (`(1:2)`). A floating-point literal (`1.5E+3`, `-.5E-3`; Micro Focus HRLHLHCLANU014F002, Fujitsu p. 12, IBM chapter 3, p. 45) is taken when its exponent has digits, and a word which starts with digits, as `12E` or `404-NOT-FOUND`, is still a word. Test: `a_numeric_literal_ends_at_a_separator` in `crates/cobaltite-parser/tests/dialects.rs`, for each dialect.
 
-Not checked yet (follow-up T0307), though the same rule forbids them:
+The same rule holds for a level-number and after an exponent (T0307), in every dialect:
 
-- `+`, `*`, `/`, `=`, `<` and `>` right after a literal, as in `1.5+2`;
-- an opening quote right after a literal, as in `1"A"`;
-- what follows the exponent of a floating-point literal: `1.5E+3.5` and `1.5E3_X` are not refused.
+- `05E`, `05-E` and `05_E` are one character-string, so no level-number; so are `01E`, `1E`, `66E`, `78E` and `88E`, where the grammar writes the level-number as a literal. cobc 3.2 takes each of them for a word and reports the entry (measured 2026-12-23: `05-E`, `05_E`, `01E`, `1E`, `66E`, `78E`, `88E` give "syntax error, unexpected Identifier"; `05 E`, `66 E`, `78 E`, `88 E` are taken).
+- A period and digits right after the exponent go on with the literal: `1.5E+3.5` is refused, as cobc 3.2 does ("invalid floating-point literal"). `1.5E3_X` is refused as well; the exponent already took every letter, digit, hyphen and underscore after it.
+- Test: the same `a_numeric_literal_ends_at_a_separator`.
+
+Not checked yet, though the same rule forbids them; cobc 3.2 takes some of them, so GnuCOBOL needs its own exceptions first (measured 2026-12-23):
+
+| Text | cobc 3.2 |
+| --- | --- |
+| `COMPUTE A = 1*2` (`*`, `/`, `=`, `<`, `>` right after a literal) | taken |
+| `COMPUTE A = 1.5+2` | refused: `+2` starts another literal |
+| `DISPLAY 1'A'` (an opening quote right after a literal) | taken |
+| `MOVE 'AB'TO B` (no separator after a closing quote) | taken |
 
 GnuCOBOL is the one exception: after a literal with a decimal point, a minus sign and digits start another literal. cobc 3.2 (measured on 2026-12-23):
 
@@ -1470,3 +1479,27 @@ GnuCOBOL is the one exception: after a literal with a decimal point, a minus sig
 | `78 A VALUE -1_2.` | refused |
 
 So `GC` takes it, and strict mode of the other dialects reports it (same test).
+
+## Note 24: what follows GIVING and RETURNING of GOBACK
+
+`GIVING` and `RETURNING` of `GOBACK` take one operand, not an arithmetic expression, in every dialect whose manual or compiler says what they take. Strict mode reports `GOBACK GIVING 1 + 2` for `MF`, `GC` and `ACU`, and the phrase itself for `RM` and `FUJITSU`.
+
+| Dialect | What it takes | Source |
+| --- | --- | --- |
+| `MF` | an integer, an identifier, `ADDRESS OF` | GOBACK, HRLHLHPDF908 |
+| `ACU` | a numeric literal or a data item, with or without `RETURNING` or `GIVING`; no `RAISING` | ACUCOBOL-GT 8.1.3 Reference Manual, p. 6-229, syntax rule 2 |
+| `GC` | a literal of any class, a figurative constant, an identifier; `RAISING` | cobc 3.2, measured 2026-12-23 |
+| `RM` | no phrase, and no `RAISING` | RM/COBOL 12 Language Reference Manual, p. 328 |
+| `FUJITSU` | no `GOBACK` statement at all | NetCOBOL V11.1 Language Reference (B1WD-3304-05ENZ0), 6.4 |
+| `HITACHI` | not known: only the extensions volume of the language manual is here (3021-3-605), without `GOBACK` | – |
+
+What cobc 3.2 does with `GOBACK RETURNING` (the same with `GIVING`):
+
+| Operand | cobc 3.2 |
+| --- | --- |
+| `1`, `1.5`, `-1`, `+1`, `"1"`, `X"01"`, `ZERO`, `A`, `A(1:1)`, `FUNCTION LENGTH(A)`, `LENGTH OF A` | taken |
+| `1 + 2`, `A + 1`, `A * 2`, `-A`, `(1)` | refused: "syntax error" |
+| `ADDRESS OF A`, a pointer | parsed, then refused as a `MOVE` to `RETURN-CODE` |
+| `GOBACK 1` (no keyword) | refused, under `-std=acu` too |
+
+Without a dialect the parser still takes an expression there, as Koopa did, and now also an alphanumeric literal or a figurative constant (`GOBACK GIVING "foo"`), as GnuCOBOL does; Hitachi has no mark, so no literal is reported for it. That NetCOBOL has no `GOBACK` at all is not reported yet. Test: `goback_gives_one_operand` in `crates/cobaltite-parser/tests/dialects.rs`.

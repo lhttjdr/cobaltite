@@ -1344,11 +1344,20 @@ Cobaltite の扱い：数字項目への `STRING` と、比較条件のかっこ
 
 定数の後で引き続き受け付けるもの：空白、文または記述項の終わりの終止符、コンマまたはセミコロン、かっこ、コロン（`(1:2)`）。浮動小数点数字定数（`1.5E+3`、`-.5E-3`；Micro Focus HRLHLHCLANU014F002、Fujitsu p. 12、IBM 第 3 章 p. 45）は指数に数字があれば受け付け、`12E` や `404-NOT-FOUND` のように数字で始まる語は引き続き語である。テスト：`crates/cobaltite-parser/tests/dialects.rs` の `a_numeric_literal_ends_at_a_separator`、方言ごとに確認する。
 
-同じ規則が禁じているが、まだ検査していないもの（後続タスク T0307）：
+同じ規則はレベル番号と指数の後にも当てはまり（T0307）、すべての方言で検査する：
 
-- 定数の直後の `+`、`*`、`/`、`=`、`<`、`>`（`1.5+2` など）；
-- 定数の直後の開始引用符（`1"A"` など）；
-- 浮動小数点数字定数の指数の後に続くもの：`1.5E+3.5` と `1.5E3_X` は拒否しない。
+- `05E`、`05-E`、`05_E` は 1 つの文字列なので、レベル番号ではない。文法がレベル番号を定数として書く `01E`、`1E`、`66E`、`78E`、`88E` も同じである。cobc 3.2 はどれも語とみなし、その記述項を報告する（2026-12-23 に実測：`05-E`、`05_E`、`01E`、`1E`、`66E`、`78E`、`88E` は「syntax error, unexpected Identifier」、`05 E`、`66 E`、`78 E`、`88 E` は受け付ける）。
+- 指数の直後の終止符と数字は定数の続きである：`1.5E+3.5` は拒否し、cobc 3.2 も同じ（「invalid floating-point literal」）。`1.5E3_X` も拒否する。指数がその後の英字、数字、ハイフン、下線をすでにすべて取っている。
+- テスト：同じ `a_numeric_literal_ends_at_a_separator`。
+
+同じ規則が禁じているが、まだ検査していないもの。cobc 3.2 はその一部を受け付けるので、先に GnuCOBOL の例外を決める必要がある（2026-12-23 に実測）：
+
+| テキスト | cobc 3.2 |
+| --- | --- |
+| `COMPUTE A = 1*2`（定数の直後の `*`、`/`、`=`、`<`、`>`） | 受け付ける |
+| `COMPUTE A = 1.5+2` | 拒否：`+2` が別の定数を始める |
+| `DISPLAY 1'A'`（定数の直後の開始引用符） | 受け付ける |
+| `MOVE 'AB'TO B`（終了引用符の後に分離符がない） | 受け付ける |
 
 唯一の例外は GnuCOBOL である：小数点のある定数の後では、負号と数字が別の定数を始める。cobc 3.2（2026-12-23 に実測）：
 
@@ -1362,3 +1371,27 @@ Cobaltite の扱い：数字項目への `STRING` と、比較条件のかっこ
 | `78 A VALUE -1_2.` | 拒否 |
 
 したがって `GC` はこれを受け付け、ほかの方言の厳格モードはこれを報告する（同じテスト）。
+
+## 注 24：GOBACK の GIVING と RETURNING の後に書けるもの
+
+マニュアルまたはコンパイラが書けるものを示している方言ではどれも、`GOBACK` の `GIVING` と `RETURNING` はオペランドを 1 つだけ取り、算術式は取らない。厳格モードは `MF`、`GC`、`ACU` では `GOBACK GIVING 1 + 2` を、`RM` と `FUJITSU` では指定そのものを報告する。
+
+| 方言 | 書けるもの | 根拠 |
+| --- | --- | --- |
+| `MF` | 整数、一意名、`ADDRESS OF` | GOBACK、HRLHLHPDF908 |
+| `ACU` | 数字定数またはデータ項目。`RETURNING`、`GIVING` はあってもなくてもよい。`RAISING` はない | ACUCOBOL-GT 8.1.3 Reference Manual、p. 6-229、構文規則 2 |
+| `GC` | 任意の字類の定数、表意定数、一意名。`RAISING` | cobc 3.2、2026-12-23 実測 |
+| `RM` | 指定はなく、`RAISING` もない | RM/COBOL 12 Language Reference Manual、p. 328 |
+| `FUJITSU` | `GOBACK` 文そのものがない | NetCOBOL V11.1 Language Reference（B1WD-3304-05ENZ0）、6.4 |
+| `HITACHI` | 不明：手元にあるのは言語マニュアルの拡張仕様編（3021-3-605）だけで、`GOBACK` はない | – |
+
+cobc 3.2 の `GOBACK RETURNING` の扱い（`GIVING` も同じ）：
+
+| オペランド | cobc 3.2 |
+| --- | --- |
+| `1`、`1.5`、`-1`、`+1`、`"1"`、`X"01"`、`ZERO`、`A`、`A(1:1)`、`FUNCTION LENGTH(A)`、`LENGTH OF A` | 受け付ける |
+| `1 + 2`、`A + 1`、`A * 2`、`-A`、`(1)` | 拒否：「syntax error」 |
+| `ADDRESS OF A`、ポインタ | 構文解析は通り、`RETURN-CODE` への `MOVE` として拒否される |
+| `GOBACK 1`（キーワードなし） | 拒否。`-std=acu` でも同じ |
+
+方言を指定しないと、構文解析器は Koopa と同じくここで式を受け付け、さらに GnuCOBOL と同じく英数字定数や表意定数（`GOBACK GIVING "foo"`）も受け付けるようになった。Hitachi には印がないので、どの定数も報告しない。NetCOBOL に `GOBACK` がまったくないことはまだ報告しない。テスト：`crates/cobaltite-parser/tests/dialects.rs` の `goback_gives_one_operand`。

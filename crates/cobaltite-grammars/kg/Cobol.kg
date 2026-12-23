@@ -828,11 +828,11 @@ def enumDefinition = %only(MF>=12 FUJITSU)
   where def enumEntry =
       # [Fujitsu] The elements are level 01 with a value, which AUTO numbers (VALUE, format 1, and its
       # syntax rule 2, p. 610 of V12.2): before the type, which would take the name.
-      ( %only(FUJITSU) ( levelNumber : (1 | 01) ) ( entryName : anyWord ) (%at VALUE)
+      ( %only(FUJITSU) ( levelNumber : (1 | 01) ) (++ delimited) ( entryName : anyWord ) (%at VALUE)
         VALUE [IS] (literal | 'AUTO') [ attributeClause ]
       | # The type of the values.
-        ( levelNumber : (1 | 01) ) usageClause
-      | (%not (END ENUM)) [ levelNumber : 78 ] ( entryName : anyWord )
+        ( levelNumber : (1 | 01) ) (++ delimited) usageClause
+      | (%not (END ENUM)) [ ( levelNumber : 78 ) (++ delimited) ] ( entryName : anyWord )
         [ %only(MF) (%not (VALUE | '.')) managedTypeName ]   # [MF] GUID-F371F594
         [ VALUE [IS] literal ]
         [ attributeClause ]
@@ -2610,7 +2610,7 @@ def windowSection = %only(HITACHI)
 end
 
 def windowDescriptionEntry =
-    ( ( levelNumber : 88 ) conditionName valueClause
+    ( ( levelNumber : 88 ) (++ delimited) conditionName valueClause
     | levelNumber [FILLER | (%not windowClause) screenName]
       ( pictureClause
       | blankWhenZeroClause
@@ -2775,7 +2775,7 @@ def constantEntry =
 end
 
 private def constantEntry_level01 =
-    ( levelNumber : (1 | 01)             )
+    ( levelNumber : (1 | 01) ) (++ delimited)
     ( entryName   : (FILLER | justAName) )
     CONSTANT [globalClause]
     ( [AS] (LENGTH | 'BYTE-LENGTH') [OF] (identifier (%at .) | literal (%at .) | %only(GC) usageOperand (%at .))
@@ -2787,7 +2787,7 @@ end
 
 # Seen in MF and GNU COBOL
 private def constantEntry_level78 =
-    ( levelNumber : 78        )
+    ( levelNumber : 78 ) (++ delimited)
     
     ( ( entryName   : justAName ) 
       # [MF managed COBOL] A constant field: a type, the value left out, STATIC, an access modifier
@@ -2960,8 +2960,10 @@ end
 # Developer 11.0).
 private def omittedDataName = %except(FLAGOSVS FLAGDOSVS ICONANS85) %at [eof] end
 
+# A level-number written here as a literal ends at a separator, as levelNumber does: 66E, 88E, 78E
+# and 01E are each one character-string (ISO 1989:1985 4.2.1; [MF] HRLHLHCLANU904/905). T0307.
 private def dataDescriptionEntry_format2 =
-    %except(STDNUC2) ( levelNumber : 66       )
+    %except(STDNUC2) ( levelNumber : 66 ) (++ delimited)
     
     ( ( entryName   : dataName )
       renamesClause
@@ -2971,7 +2973,7 @@ private def dataDescriptionEntry_format2 =
 end
 
 private def dataDescriptionEntry_format3_and_4 =
-    %except(STDNUC2) ( levelNumber : 88 )
+    %except(STDNUC2) ( levelNumber : 88 ) (++ delimited)
     
     ( [ entryName : (%not (VALUE|VALUES)) conditionName ]
       valueClause
@@ -6194,11 +6196,20 @@ end
 def gobackStatement = %except(TANDEM MF<5 ISO<2002 ICONOSVS ICONVSC2 ICONMF)
     GOBACK
         # [ACU] RETURNING and GIVING are not underlined (p. 6-229).
-        [ %except(IBM ILE ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (GIVING | RETURNING | %only(ACU) %at (identifier | integer))          # *MF
-          ( (addressOf | identifier | integer) (%not moreArithmeticOp)
-          | %except(MF) arithmeticExpression     # Micro Focus: HRLHLHPDF908
+        # [RM] GOBACK has no phrase (RM/COBOL 12 Language Reference, p. 328); [Fujitsu] NetCOBOL has
+        # no GOBACK statement (NetCOBOL V11.1 Language Reference, 6.4: EXIT PROGRAM 6.4.20, GO TO 6.4.22).
+        [ %except(IBM ILE ISO RM FUJITSU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (GIVING | RETURNING | %only(ACU) %at (identifier | numericLiteral))          # *MF
+          # One operand, no expression:
+          # - [MF] an integer or an identifier, or ADDRESS OF (HRLHLHPDF908);
+          # - [ACU] "a numeric literal or data item" (p. 6-229, syntax rule 2);
+          # - [GnuCOBOL] cobc 3.2 takes a literal of any class, a figurative constant and an identifier,
+          #   and refuses 1 + 2, A + 1, A * 2, -A and (1) (measured 2026-12-23).
+          ( (%except(ACU) addressOf | identifier | integer) (%not moreArithmeticOp)
+          | %except(MF) numericLiteral (%not moreArithmeticOp)
+          | %except(MF ACU) literal (%not moreArithmeticOp)
+          | %except(MF GC ACU) arithmeticExpression
           )
-        | %except(IBM ILE MF ISO<2002) raisingPhrase
+        | %except(IBM ILE MF ACU RM FUJITSU ISO<2002) raisingPhrase
         ]
 end
 
@@ -9723,6 +9734,11 @@ def floatingPoint =
     | ('+' | '-') ++ . ++ uintgr ++ exponent
     | . ++ uintgr ++ exponent
     )
+    # A separator ends the literal after the digits of its exponent. The exponent takes every letter,
+    # digit, hyphen and underscore which follows, so what is left to refuse is a period and digits, as
+    # in 1.5E+3.5, which go on with the literal. [MF] HRLHLHCLANU014F002, HRLHLHCLANU904/905; cobc 3.2
+    # reports 1.5E+3.5 as an invalid floating-point literal (measured 2026-12-23).
+    ++ delimited
 end
 
 def addressOf =
