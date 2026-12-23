@@ -248,6 +248,14 @@ impl Display for Operation {
                 if w.is_reversed {
                     write!(f, " reversed")?;
                 }
+                optional(f, "foreground", &w.foreground)?;
+                optional(f, "background", &w.background)?;
+                optional(f, "color", &w.colour)?;
+                match w.is_bright {
+                    Some(true) => write!(f, " highlight")?,
+                    Some(false) => write!(f, " lowlight")?,
+                    None => {}
+                }
                 optional(f, "pop-up", &w.area)
             }
             Operation::CallForScreen(ScreenCall::CloseWindow { area }) => write!(f, "close window {area}"),

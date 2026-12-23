@@ -268,9 +268,14 @@ fn microsoft() {
 /// A program of the window syntax of ACUCOBOL-GT, which is only for the fixed format (uiwnsy of
 /// Server Express 4.0 SP2): with PREPROCESS"window1", and each line from column 8 on.
 fn windowed(data: &str, procedure: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    windowed_with("PREPROCESS\"window1\" ENDP", data, procedure)
+}
+
+/// The same with these directives in place of `PREPROCESS"window1" ENDP`.
+fn windowed_with(set: &str, data: &str, procedure: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
     let source = format!(
-        "      $SET PREPROCESS\"window1\" ENDP\n{}{}{}{}",
+        "      $SET {set}\n{}{}{}{}",
         lines("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION."),
         lines(data),
         lines("PROCEDURE DIVISION."),
@@ -349,7 +354,6 @@ fn windows_refused() {
     lowering("DISPLAY LINE AT LINE 1 AT COL 1 SIZE 5", "not supported: DISPLAY LINE");
     lowering("DISPLAY WINDOW BOXED", "not supported: BOXED");
     lowering("DISPLAY WINDOW SHADOW", "not supported: SHADOW");
-    lowering("DISPLAY WINDOW HIGHLIGHT", "not supported: HIGHLIGHT in DISPLAY WINDOW");
     lowering("DISPLAY WINDOW ERASE ERASE", "is there twice");
     lowering("DISPLAY WINDOW POP-UP AREA A", "has to be an item of PIC X(10)");
     lowering("ACCEPT A AT 0101 BEFORE TIME 5 ON EXCEPTION STOP RUN END-ACCEPT", "BEFORE TIME with ON EXCEPTION");
@@ -360,11 +364,168 @@ fn windows_refused() {
     running("DISPLAY WINDOW LINE 2 LINES 25", "[]", "not supported: a window which goes past the edge of the screen");
     running("DISPLAY WINDOW SIZE 5\nDISPLAY 'A' UPON CRT", "[]", "not supported: ACCEPT or DISPLAY without a position in a window");
     running("DISPLAY WINDOW LINES 2\nDISPLAY 'A' AT 0301", "[]", "not supported: a place below the last line of a window");
-    running("DISPLAY WINDOW REVERSED\nDISPLAY 'A' AT 0101 WITH FOREGROUND-COLOR 2", "[]", "not supported: colours or REVERSE-VIDEO in a window with REVERSED");
     running("DISPLAY 'A' AT 0101 WITH BLANK SCREEN\nDISPLAY WINDOW\nDISPLAY 'A' AT 0101 WITH BLANK LINE", "[]", "not supported: clearing a part of the screen");
     running("DISPLAY WINDOW POP-UP AREA S\nDISPLAY WINDOW POP-UP AREA T\nCLOSE WINDOW S", "[]", "not supported: CLOSE WINDOW of a window which is not the last one");
     running("DISPLAY WINDOW POP-UP AREA S\nMOVE 'x' TO S\nCLOSE WINDOW S", "[]", "S of CLOSE WINDOW has not what DISPLAY WINDOW with POP-UP AREA put into it");
     running("ACCEPT A AT 0101 BEFORE TIME 5", "['a{Enter}']", "not supported: BEFORE TIME with keys in a description of the input");
+}
+
+/// The screen at the end of a program of the window syntax with these directives, run on a terminal of 25 lines and
+/// 80 columns, or the error of the run.
+fn window_screen(set: &str, data: &str, procedure: &str) -> Result<Screen, String> {
+    window_screen_typed(set, data, procedure, Vec::new())
+}
+
+/// The same, with these keys typed.
+fn window_screen_typed(set: &str, data: &str, procedure: &str, keys: Vec<Key>) -> Result<Screen, String> {
+    struct Shown(Option<Screen>, std::collections::VecDeque<Key>);
+    impl Terminal for Shown {
+        fn size(&self) -> std::io::Result<(usize, usize)> {
+            Ok((25, 80))
+        }
+        fn show(&mut self, screen: &Screen) -> std::io::Result<()> {
+            self.0 = Some(screen.clone());
+            Ok(())
+        }
+        fn bell(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+        fn key(&mut self) -> std::io::Result<Option<Key>> {
+            Ok(self.1.pop_front())
+        }
+    }
+    let programs = windowed_with(set, data, &format!("{procedure}\nSTOP RUN.")).unwrap_or_else(|e| panic!("{e:?}\n{procedure}"));
+    let mut shown = Shown(None, keys.into());
+    let mut out = Vec::new();
+    let world = World {
+        input: &mut std::io::empty(),
+        out: &mut out,
+        errors: &mut Vec::new(),
+        now: &cobaltite_interp::now,
+        switches: Vec::new(), arguments: Vec::new(),
+        debugging: false,
+        mcs: None,
+        described: None,
+        terminal: Some(&mut shown),
+    };
+    run_in(&programs, world).map_err(|e| e.to_string())?;
+    Ok(shown.0.expect("it was shown"))
+}
+
+/// The foreground and the background of a place on the screen, line and column from 1.
+fn colours_at(screen: &Screen, line: usize, column: usize) -> (u8, u8) {
+    let look = screen.rows().nth(line - 1).unwrap()[column - 1].look;
+    (look.foreground, look.background)
+}
+
+/// The colours which DISPLAY WINDOW gives are those of the window: they are used whenever the window is erased and
+/// as the default colours of later ACCEPT and DISPLAY statements in it, a window which gives none takes those of
+/// the current one, and so does the intensity of HIGHLIGHT and LOWLIGHT (ACUCOBOL-GT 8.1.3 Reference Manual,
+/// pp. 6-148, 6-149; the pages of Micro Focus, BKUIUIWNSYS003F003 of Visual COBOL 11.0 and uiwnsy of Server
+/// Express 4.0 SP2, have the phrases but are silent on it).
+#[test]
+fn window_colours_are_the_defaults_in_the_window_acu_6_148_6_149() {
+    let screen = |procedure: &str| window_screen("PREPROCESS\"window1\" ENDP", "01 C PIC 9 VALUE 6.", procedure).unwrap();
+    let green = "DISPLAY ALL '*' AT 0101 WITH SIZE 80 FOREGROUND-COLOR 2\n";
+    // Without ERASE the window keeps what is in it, and its DISPLAY takes its colours where it gives none.
+    let s = screen(&format!("{green}DISPLAY WINDOW SIZE 10 LINES 1 FOREGROUND-COLOR 4\n    BACKGROUND-COLOR 1\nDISPLAY 'AB' AT 0101\nDISPLAY 'C' AT 0103 WITH FOREGROUND-COLOR C"));
+    assert_eq!(s.text().lines().next(), Some(format!("ABC{}", "*".repeat(77)).as_str()));
+    assert_eq!([colours_at(&s, 1, 1), colours_at(&s, 1, 2), colours_at(&s, 1, 3), colours_at(&s, 1, 4)], [(4, 1), (4, 1), (6, 1), (2, 0)]);
+    // ERASE clears it with its colours, and the background not given is that of the screen.
+    let s = screen("DISPLAY WINDOW LINE 2 SIZE 5 LINES 1 ERASE BACKGROUND-COLOR 3");
+    assert_eq!([colours_at(&s, 2, 1), colours_at(&s, 2, 5), colours_at(&s, 2, 6)], [(7, 3), (7, 3), (7, 0)]);
+    // A window in it takes the colours it does not give from the current window.
+    let s = screen("DISPLAY WINDOW SIZE 20 LINES 3 FOREGROUND-COLOR 4\n    BACKGROUND-COLOR 1\nDISPLAY WINDOW LINE 2 SIZE 5 LINES 1 BACKGROUND-COLOR 2\nDISPLAY 'X' AT 0101");
+    assert_eq!(colours_at(&s, 2, 1), (4, 2));
+    // HIGHLIGHT and LOWLIGHT: the intensity of the statements which give none, also in a window in it.
+    let s = screen("DISPLAY WINDOW SIZE 20 LINES 3 HIGHLIGHT\nDISPLAY 'A' AT 0101\nDISPLAY 'B' AT 0102 WITH LOWLIGHT\nDISPLAY WINDOW LINE 2 SIZE 5 LINES 1\nDISPLAY 'C' AT 0101");
+    assert_eq!([colours_at(&s, 1, 1), colours_at(&s, 1, 2), colours_at(&s, 2, 1)], [(15, 0), (7, 0), (15, 0)]);
+    // A window which gives no colours leaves those which are there, as the screen of Micro Focus does.
+    let s = screen(&format!("{green}DISPLAY WINDOW SIZE 10 LINES 1\nDISPLAY 'A' AT 0101"));
+    assert_eq!(colours_at(&s, 1, 1), (2, 0));
+}
+
+/// REVERSED "exchanges the window's foreground and background colors. This affects every ACCEPT and DISPLAY statement
+/// in the new window" (BKUIUIWNSYS003F003 of Visual COBOL 11.0, uiwnsy of Server Express 4.0 SP2; ACUCOBOL-GT 8.1.3
+/// Reference Manual, p. 6-148): the colours which a statement gives are exchanged as well.
+#[test]
+fn reversed_window_exchanges_the_colours_of_every_statement_bkuiuiwnsys003f003() {
+    let screen = |procedure: &str| window_screen("PREPROCESS\"window1\" ENDP", "", procedure);
+    let s = screen("DISPLAY WINDOW SIZE 10 LINES 1 REVERSED\n    FOREGROUND-COLOR 4 BACKGROUND-COLOR 1\nDISPLAY 'A' AT 0101\nDISPLAY 'B' AT 0102 WITH FOREGROUND-COLOR 2\nDISPLAY 'C' AT 0103 WITH BACKGROUND-COLOR 6").unwrap();
+    assert_eq!([colours_at(&s, 1, 1), colours_at(&s, 1, 2), colours_at(&s, 1, 3), colours_at(&s, 1, 10), colours_at(&s, 1, 11)], [(1, 4), (1, 2), (6, 4), (1, 4), (7, 0)]);
+    // A window in a reversed one takes its colours as they are then.
+    let s = screen("DISPLAY WINDOW SIZE 10 LINES 2 REVERSED\nDISPLAY WINDOW SIZE 5 LINES 1\nDISPLAY 'A' AT 0101").unwrap();
+    assert_eq!(colours_at(&s, 1, 1), (0, 7));
+    let refused = |procedure: &str, expected: &str| {
+        let e = screen(procedure).map(|_| ()).unwrap_err();
+        assert!(e.contains(expected), "{e}");
+    };
+    refused("DISPLAY WINDOW REVERSED\nDISPLAY 'A' AT 0101 WITH REVERSE-VIDEO", "not supported: REVERSE-VIDEO in a window with REVERSED");
+    refused("DISPLAY WINDOW REVERSED\nDISPLAY 'A' AT 0101 WITH HIGHLIGHT", "not supported: HIGHLIGHT, LOWLIGHT or a colour from 8 on in a window with REVERSED");
+    refused("DISPLAY WINDOW REVERSED\nDISPLAY 'A' AT 0101 WITH FOREGROUND-COLOR 12", "not supported: HIGHLIGHT, LOWLIGHT or a colour from 8 on in a window with REVERSED");
+    refused("DISPLAY WINDOW REVERSED LOWLIGHT", "not supported: HIGHLIGHT or LOWLIGHT for a window with REVERSED");
+    refused("DISPLAY WINDOW SIZE 10 HIGHLIGHT\nDISPLAY WINDOW SIZE 5 REVERSED", "not supported: HIGHLIGHT or LOWLIGHT for a window with REVERSED");
+}
+
+/// ACCEPT in a window takes its colours as DISPLAY does: the colours of the window where it gives none (ACUCOBOL-GT
+/// 8.1.3, pp. 6-148, 6-149), exchanged with REVERSED, those it gives too (BKUIUIWNSYS003F003).
+#[test]
+fn accept_in_a_coloured_or_reversed_window_bkuiuiwnsys003f003() {
+    let data = "01 X PIC X(2) VALUE 'ab'.\n01 Y PIC X(2) VALUE 'cd'.";
+    let screen = |window: &str| {
+        let procedure = format!("{window}\nACCEPT X AT 0101\nACCEPT Y AT 0104 WITH FOREGROUND-COLOR 2");
+        window_screen_typed("PREPROCESS\"window1\" ENDP", data, &procedure, vec![Key::Enter, Key::Enter]).unwrap()
+    };
+    let s = screen("DISPLAY WINDOW SIZE 10 LINES 1 FOREGROUND-COLOR 4\n    BACKGROUND-COLOR 1");
+    assert_eq!(s.text().lines().next(), Some("ab cd"));
+    assert_eq!([colours_at(&s, 1, 1), colours_at(&s, 1, 2), colours_at(&s, 1, 4), colours_at(&s, 1, 5)], [(4, 1), (4, 1), (2, 1), (2, 1)]);
+    let s = screen("DISPLAY WINDOW SIZE 10 LINES 1 REVERSED\n    FOREGROUND-COLOR 4 BACKGROUND-COLOR 1");
+    assert_eq!([colours_at(&s, 1, 1), colours_at(&s, 1, 4), colours_at(&s, 1, 3)], [(1, 4), (1, 2), (1, 4)]);
+}
+
+/// WITH COLOR, with COLOR given to the preprocessor: the foreground black 1 to white 8, the background black 32 to
+/// brown 224, and the video attributes 1024 to 16384 added to them; 0 for "the default system attribute"; with
+/// FOREGROUND-COLOR or BACKGROUND-COLOR its colours are ignored and the rest is taken (BKUIUIWNSYS003F003 of Visual
+/// COBOL 11.0, uiwnsy of Server Express 4.0 SP2). "The default run-time system attribute is white foreground on black
+/// background, unless defined otherwise in the terminfo database" (uidatt of Server Express 4.0 SP2); this page of Micro
+/// Focus wins over p. 6-26 of ACUCOBOL-GT 8.1.3 (rule 3), where a missing colour is that of the current window.
+#[test]
+fn window_with_color_bkuiuiwnsys003f003() {
+    let set = "PREPROCESS\"window1\" COLOR ENDP";
+    let data = "01 V PIC 9(5) VALUE 9.\n01 F PIC 99 VALUE 8.";
+    let screen = |procedure: &str| window_screen(set, data, procedure);
+    let at = |procedure: &str| colours_at(&screen(&format!("{procedure}\nDISPLAY 'A' AT 0101")).unwrap(), 1, 1);
+    // Red on blue, and with high intensity.
+    assert_eq!(at("DISPLAY WINDOW SIZE 5 LINES 1 WITH COLOR 69"), (4, 1));
+    assert_eq!(at("DISPLAY WINDOW SIZE 5 LINES 1 WITH COLOR 4165"), (12, 1));
+    // 0 is white for the foreground and black for the background, the default run-time system attribute (uidatt).
+    assert_eq!(at("DISPLAY WINDOW SIZE 5 LINES 1 WITH COLOR 64"), (7, 1));
+    assert_eq!(at("DISPLAY WINDOW SIZE 5 LINES 1 WITH COLOR 3"), (2, 0));
+    // FOREGROUND-COLOR: the colours of COLOR are ignored, its intensity is not.
+    assert_eq!(at("DISPLAY WINDOW SIZE 5 LINES 1 WITH COLOR 4165 FOREGROUND-COLOR 2"), (10, 0));
+    let lowering = |procedure: &str, expected: &str| {
+        let errors = windowed_with(set, data, &format!("{procedure}.")).map(|p| p[0].to_string()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    };
+    lowering("DISPLAY WINDOW WITH COLOR 1093", "not supported: 1093 of WITH COLOR in DISPLAY WINDOW, as reverse video (1024)");
+    lowering("DISPLAY WINDOW WITH COLOR 8261", "not supported: 8261 of WITH COLOR in DISPLAY WINDOW, as underline (8192) or blink (16384)");
+    lowering("DISPLAY WINDOW WITH COLOR 16453", "not supported: 16453 of WITH COLOR in DISPLAY WINDOW, as underline (8192) or blink (16384)");
+    // White, 25 on the page.
+    lowering("DISPLAY WINDOW WITH COLOR 264", "not supported: 264 of WITH COLOR in DISPLAY WINDOW, as a white background is 25");
+    lowering("DISPLAY WINDOW WITH COLOR 25", "not supported: 25 of WITH COLOR in DISPLAY WINDOW, as a white background is 25");
+    lowering("DISPLAY WINDOW WITH COLOR 30", "not supported: 30 of WITH COLOR in DISPLAY WINDOW, as a white background is 25");
+    lowering("DISPLAY WINDOW WITH COLOR 26", "not supported: 26 of WITH COLOR in DISPLAY WINDOW, as a white background is 25");
+    lowering("DISPLAY WINDOW WITH COLOR 6213", "6213 of WITH COLOR, as it has both low intensity (2048) and high intensity (4096)");
+    lowering("DISPLAY WINDOW WITH COLOR 9", "9 of WITH COLOR, as the foreground is 1 to 8");
+    lowering("DISPLAY WINDOW WITH COLOR 40000", "40000 of WITH COLOR, as the values of its table add up to at most 32767");
+    lowering("DISPLAY WINDOW FOREGROUND-COLOR 8", "a colour of DISPLAY WINDOW has to be from 0 to 7");
+    lowering("DISPLAY WINDOW HIGHLIGHT LOWLIGHT", "is there twice");
+    let e = screen("DISPLAY WINDOW WITH COLOR V").map(|_| ()).unwrap_err();
+    assert!(e.contains("9 of WITH COLOR, as the foreground is 1 to 8"), "{e}");
+    let e = screen("DISPLAY WINDOW BACKGROUND-COLOR F").map(|_| ()).unwrap_err();
+    assert!(e.contains("BACKGROUND-COLOR of DISPLAY WINDOW is 8, but it has to be from 0 to 7"), "{e}");
+    let e = screen("DISPLAY WINDOW WITH COLOR 2117 HIGHLIGHT").map(|_| ()).unwrap_err();
+    assert!(e.contains("HIGHLIGHT or LOWLIGHT of DISPLAY WINDOW is not the intensity which its WITH COLOR gives"), "{e}");
 }
 
 /// BEFORE TIME, in hundredths of a second: the ACCEPT ends when nothing is typed in time, and

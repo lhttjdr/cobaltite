@@ -1,0 +1,23 @@
+      $SET PREPROCESS"window1" COLOR ENDP
+      * The colours of a window are the defaults of its statements, and
+      * REVERSED exchanges them (ACUCOBOL-GT 8.1.3 pp. 6-148, 6-149).
+      * The last window is refused: REVERSED with HIGHLIGHT.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. WINCOLOURS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 S PIC X(10).
+       01 C PIC 9(5) VALUE 4165.
+       01 F PIC 9 VALUE 2.
+       PROCEDURE DIVISION.
+           DISPLAY ALL '*' AT 0101 WITH SIZE 80 FOREGROUND-COLOR 2.
+           DISPLAY WINDOW LINE 3 SIZE 8 LINES 1 REVERSED POP-UP S.
+           DISPLAY 'EF' AT 0101 WITH BACKGROUND-COLOR 6.
+           CLOSE WINDOW S.
+           DISPLAY WINDOW SIZE 10 LINES 1 FOREGROUND-COLOR F
+               BACKGROUND-COLOR 1 HIGHLIGHT.
+           DISPLAY 'AB' AT 0101.
+           DISPLAY WINDOW LINE 2 SIZE 8 LINES 1 WITH COLOR C.
+           DISPLAY 'CD' AT 0101.
+           DISPLAY WINDOW LINE 4 SIZE 8 LINES 1 REVERSED.
+           STOP RUN.

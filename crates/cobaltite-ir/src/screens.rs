@@ -724,7 +724,19 @@ impl<'a> Lowerer<'a> {
         if kind != "WINDOW" {
             return error(s, format!("not supported: DISPLAY {kind}, as the pages do not tell which characters draw its lines, but \"the best mode available\""));
         }
-        let mut window = generic::Window { line: None, column: None, columns: None, lines: None, erases: false, is_reversed: false, area: None };
+        let mut window = generic::Window {
+            line: None,
+            column: None,
+            columns: None,
+            lines: None,
+            erases: false,
+            is_reversed: false,
+            foreground: None,
+            background: None,
+            colour: None,
+            is_bright: None,
+            area: None,
+        };
         let mut seen: Vec<String> = Vec::new();
         let mut phrases = nodes(&n);
         while let Some(p) = phrases.pop() {
@@ -747,6 +759,25 @@ impl<'a> Lowerer<'a> {
                 "windowHeight" => window.lines = Some(value()?),
                 "windowErase" => window.erases = true,
                 "windowReverse" => window.is_reversed = true,
+                // The colours become those of the window, which its ACCEPT and DISPLAY take where they give none, and
+                // so does the intensity (ACUCOBOL-GT 8.1.3, pp. 6-148, 6-149).
+                "windowLight" => window.is_bright = Some(upper(&p).starts_with("HIGH")),
+                "windowForeground" => window.foreground = Some(self.window_colour(&p)?),
+                "windowBackground" => window.background = Some(self.window_colour(&p)?),
+                "windowColorNumber" => {
+                    let what = only(&p)?;
+                    let e = self.raw(&what)?;
+                    if let Expression::Number(n) = &e {
+                        let value = u64::try_from(n.value).ok().filter(|_| n.scale == 0);
+                        match value.map(generic::window_colour) {
+                            None => return error(&what, "the value of WITH COLOR has to be a whole number, not negative"),
+                            Some(Err(generic::ControlProblem::Wrong(why))) => return error(&what, why),
+                            Some(Err(generic::ControlProblem::Unsupported(why))) => return error(&what, format!("not supported: {why}")),
+                            Some(Ok(_)) => {}
+                        }
+                    }
+                    window.colour = Some(e);
+                }
                 // It only shows the title in the box of BOXED; NO SCROLL and NO WRAP are documentary.
                 "windowTitle" | "windowScroll" | "windowWrap" => {}
                 "windowPopUp" => {
@@ -765,6 +796,17 @@ impl<'a> Lowerer<'a> {
         }
         self.add(Operation::CallForScreen(ScreenCall::Window(Box::new(window))), s);
         Ok(true)
+    }
+
+    /// FOREGROUND-COLOR or BACKGROUND-COLOR of DISPLAY WINDOW: "a value in the range 0 through 7"
+    /// (BKUIUIWNSYS003F003).
+    fn window_colour(&self, p: &Rc<Tree>) -> Result<Expression> {
+        let what = only(p)?;
+        match self.raw(&what)? {
+            Expression::Number(n) if n.scale != 0 || !(0..=7).contains(&n.value) => error(&what, "a colour of DISPLAY WINDOW has to be from 0 to 7"),
+            e @ (Expression::Number(_) | Expression::Item(_)) => Ok(e),
+            _ => unsupported(p),
+        }
     }
 
     /// CLOSE WINDOW of the window syntax (BKUIUIWNSYS003F002). If the statement is one, it is done.

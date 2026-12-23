@@ -175,8 +175,63 @@ pub struct Window<P: Parts> {
     pub lines: Option<P::Number>,
     pub erases: bool,
     pub is_reversed: bool,
+    /// FOREGROUND-COLOR and BACKGROUND-COLOR, 0 to 7 (BKUIUIWNSYS003F003).
+    pub foreground: Option<P::Number>,
+    pub background: Option<P::Number>,
+    /// WITH COLOR, the sum of the values of its table (BKUIUIWNSYS003F003).
+    pub colour: Option<P::Number>,
+    /// HIGHLIGHT or LOWLIGHT.
+    pub is_bright: Option<bool>,
     /// POP-UP AREA
     pub area: Option<P::Item>,
+}
+
+/// What the value of WITH COLOR in DISPLAY WINDOW gives.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WindowColour {
+    /// 0 to 7, black to white as in FOREGROUND-COLOR. `None` for 0 in the table: "the corresponding color of the
+    /// default system attribute is used" (BKUIUIWNSYS003F003).
+    pub foreground: Option<u8>,
+    pub background: Option<u8>,
+    /// High intensity (4096) or low intensity (2048).
+    pub is_bright: Option<bool>,
+}
+
+/// Reads the value of WITH COLOR in DISPLAY WINDOW, "obtained by adding together the appropriate values" of the table
+/// of BKUIUIWNSYS003F003 of Visual COBOL 11.0 (uiwnsy of Server Express 4.0 SP2): the foreground black 1 to white 8,
+/// the background black 32 to brown 224 in steps of 32, and reverse video 1024, low intensity 2048, high intensity
+/// 4096, underline 8192 and blink 16384.
+pub fn window_colour(value: u64) -> Result<WindowColour, ControlProblem> {
+    let wrong = |why: &str| Err(ControlProblem::Wrong(format!("{value} of WITH COLOR, as {why}")));
+    let unsupported = |why: &str| Err(ControlProblem::Unsupported(format!("{value} of WITH COLOR in DISPLAY WINDOW, {why}")));
+    if value >= 32768 {
+        return wrong("the values of its table add up to at most 32767");
+    }
+    let (foreground, background, attributes) = (value % 32, value % 1024 / 32, value / 1024);
+    if attributes & 1 != 0 {
+        return unsupported("as reverse video (1024) is there, and the pages do not tell whether it is REVERSED, which also erases the window, or what else it does to a window");
+    }
+    if attributes & 2 != 0 && attributes & 4 != 0 {
+        return wrong("it has both low intensity (2048) and high intensity (4096)");
+    }
+    if attributes & 24 != 0 {
+        return unsupported("as underline (8192) or blink (16384) is there, and the pages tell what COLOR does to the colours of a window and to its intensity, but not to these");
+    }
+    // The page gives 25 for a white background, where the others go up by 32 to 224; the Reference Manual of
+    // ACUCOBOL-GT 8.1.3 gives 256 (p. 6-25). 26 to 31 are 25 with a foreground of 1 to 6.
+    if (25..=31).contains(&foreground) || background == 8 {
+        return unsupported("as a white background is 25 on the page (BKUIUIWNSYS003F003), which is also no value of the foreground, and 256 in the manual of ACUCOBOL-GT");
+    }
+    if foreground > 8 || background > 8 {
+        return wrong("the foreground is 1 to 8 and the background 32 to 224 in steps of 32");
+    }
+    let colour = |n: u64| (n > 0).then(|| (n - 1) as u8);
+    let is_bright = match attributes & 6 {
+        2 => Some(false),
+        4 => Some(true),
+        _ => None,
+    };
+    Ok(WindowColour { foreground: colour(foreground), background: colour(background), is_bright })
 }
 
 /// A word of the item of a CONTROL clause (HRLHLHPDF509), as [`control_words`] reads it.

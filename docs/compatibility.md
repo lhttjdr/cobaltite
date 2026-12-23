@@ -2103,6 +2103,25 @@ These are executed (BKUIUIWNSYS003F001 to F003, uiwnsy):
   edge of the screen. `REVERSED` exchanges the colours of the window and implies `ERASE`. The item of `POP-UP AREA`
   gets "system information": here the number of the window in 10 digits. `TITLE` does nothing without `BOXED`, and
   `NO SCROLL` and `NO WRAP` are documentary.
+- The colours of `DISPLAY WINDOW` are those of the window: `ERASE` clears it with them, and its `ACCEPT` and
+  `DISPLAY` take them where they give none, and so the intensity of `HIGHLIGHT` or `LOWLIGHT`. A window takes what
+  it does not give from the current window. The pages of Micro Focus have the phrases but are silent on what they do,
+  so this follows the Reference Manual of ACUCOBOL-GT 8.1.3 (pp. 6-148, 6-149; test
+  `window_colours_are_the_defaults_in_the_window_acu_6_148_6_149`).
+  - `FOREGROUND-COLOR` and `BACKGROUND-COLOR` are 0 to 7 (BKUIUIWNSYS003F003).
+  - A window which gives no colours, in none which does, leaves the colours which are there, as the screen does.
+- `REVERSED` exchanges the colours of every `ACCEPT` and `DISPLAY` in the window, those which the statement gives
+  too, as it "affects every ACCEPT and DISPLAY statement in the new window" (BKUIUIWNSYS003F003, uiwnsy; p. 6-148;
+  test `reversed_window_exchanges_the_colours_of_every_statement_bkuiuiwnsys003f003`).
+- `WITH COLOR`, with COLOR given to the preprocessor, by the table of BKUIUIWNSYS003F003 (test
+  `window_with_color_bkuiuiwnsys003f003`):
+  - the foreground black 1 to white 8, the background black 32 to brown 224, low intensity 2048, high intensity 4096;
+  - 0 for "the default system attribute": white for the foreground, black for the background, as "The default
+    run-time system attribute is white foreground on black background, unless defined otherwise in the terminfo
+    database" (uidatt of Server Express 4.0 SP2; there is no terminfo database here). This page of Micro Focus wins
+    over the ACUCOBOL-GT manual, where a colour not given is that of the current window (p. 6-26, rule 3);
+  - with `FOREGROUND-COLOR` or `BACKGROUND-COLOR` its colours are ignored and its intensity is taken, as the page
+    says.
 - `CLOSE WINDOW`: what was under the window is shown again, and the window which was current when it was made is
   current again. An item which no open window put there is an error, as the page gives "undefined results" then.
 - `ACCEPT` and `DISPLAY` with a position in the current window count from its corner and keep to it, as it is "a
@@ -2118,11 +2137,13 @@ These are refused, as the pages do not tell what happens:
   terminal", or "equivalent ASCII characters"). The manuals of ACUCOBOL-GT 8.1.3 leave them to the terminal and to
   settings of their own run-time system, DOS_BOX_CHARS and SHADOW-STYLE; search record:
   [evidence.md](evidence.md#acu-window-characters).
-- `HIGHLIGHT`, `LOWLIGHT`, colours and `WITH COLOR` in `DISPLAY WINDOW`: whether they count for the statements in the
-  window. Colours and `REVERSE-VIDEO` in a window with `REVERSED`: whether they are exchanged too. The Reference
-  Manual of ACUCOBOL-GT 8.1.3 makes the colours and the intensity of the window the defaults of the later statements in
-  it, and lets `REVERSED` "affect every ACCEPT and DISPLAY statement" there (pp. 6-148, 6-149); executing that is still
-  to do (todo.md).
+- In a window with `REVERSED`: `REVERSE-VIDEO`, as no page tells whether it exchanges the colours back; `HIGHLIGHT`,
+  `LOWLIGHT` or a colour from 8 on, of the statement or of the window, as no page tells whether the intensity goes
+  with the foreground when the colours are exchanged (BKUIUIWNSYS003F003; ACUCOBOL-GT 8.1.3, p. 6-148).
+- In `WITH COLOR` (BKUIUIWNSYS003F003, uiwnsy): reverse video 1024 (whether it is `REVERSED`, which also erases the
+  window), underline 8192 and blink 16384 (what they do to a window), and a white background, which the page gives
+  as 25 where the other backgrounds go up by 32, and the manual of ACUCOBOL-GT 8.1.3 as 256 (p. 6-25). Values which
+  are no sum of the table are errors.
 - A window which goes past the edge of the screen: the page tells only that it "extends off the screen".
 - In a window: `ACCEPT` or `DISPLAY` without a position (its items "do not appear in the windows"), `CURSOR` (whether
   it counts from the corner of the window), and a place below its last line (whether the window goes up, or the
