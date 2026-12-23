@@ -89,8 +89,18 @@ pub struct Unspecified {
 }
 
 impl Unspecified {
-    /// Merges it into `policy`, after what `policy` has.
-    pub fn apply(&self, policy: &mut cobaltite_rules::unspecified::Policy) -> Result<(), String> {
+    /// Its keys with their levels, in the order in which they are taken: `default`, the classes, the
+    /// codes, prefixes and names. `cobaltite_project::rules_of` takes them from
+    /// `ParserSettings::unspecified`.
+    pub fn pairs(&self) -> Vec<(String, String)> {
+        let default = self.default.iter().map(|l| ("default".to_string(), l.clone()));
+        let classes = self.classes.iter().map(|(k, l)| (k.clone(), l.clone()));
+        let rules = self.rules.iter().map(|(k, l)| (k.clone(), l.clone()));
+        default.chain(classes).chain(rules).collect()
+    }
+
+    /// What is not a level, a class, a code, a prefix or a name of the registry.
+    pub fn check(&self) -> Result<(), String> {
         use cobaltite_rules::unspecified::{Class, Policy};
         let mut here = Policy::default();
         if let Some(level) = &self.default {
@@ -108,7 +118,6 @@ impl Unspecified {
             }
             here.set(key, level).map_err(|e| e.to_string())?;
         }
-        policy.merge(&here);
         Ok(())
     }
 }
@@ -442,6 +451,18 @@ impl Config {
         Ok(config)
     }
 
+    /// `[unspecified]` and that of each `[[override]]`, which [`crate::Project::new`] checks as well, as a
+    /// configuration may come from elsewhere than [`Config::parse`].
+    pub(crate) fn check_unspecified(&self) -> Result<(), ConfigError> {
+        self.unspecified.check().map_err(|e| ConfigError::new(format!("[unspecified]: {e}")))?;
+        for (i, o) in self.overrides.iter().enumerate() {
+            if let Some(u) = &o.unspecified {
+                u.check().map_err(|e| ConfigError::new(format!("[[override]] {} (files = {:?}): unspecified: {e}", i + 1, o.files.join(", "))))?;
+            }
+        }
+        Ok(())
+    }
+
     fn check(&self) -> Result<(), ConfigError> {
         for e in self.overrides.iter().filter_map(|o| o.encoding.as_ref()).chain([&self.source.encoding]) {
             cobaltite_core::util::check_encoding(e).map_err(ConfigError::new)?;
@@ -476,9 +497,7 @@ impl Config {
             let known = cobaltite_grammars::pro_cobol::VERSIONS.join(", ");
             return Err(ConfigError::new(format!("unknown version of Pro*COBOL `{v}`, expected one of {known}")));
         }
-        for u in std::iter::once(&self.unspecified).chain(self.overrides.iter().filter_map(|o| o.unspecified.as_ref())) {
-            u.apply(&mut Default::default()).map_err(|e| ConfigError::new(format!("[unspecified]: {e}")))?;
-        }
+        self.check_unspecified()?;
         if self.parser.word_length < 0 {
             return Err(ConfigError::new("word-length must not be negative"));
         }

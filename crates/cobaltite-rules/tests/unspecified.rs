@@ -4,6 +4,18 @@ use std::path::Path;
 
 use cobaltite_rules::unspecified::{is_code, registry, Class, Decision, Level, Notices, Policy, Registry, Why, AREAS, SCOPES, SOURCES};
 
+/// The folder of the workspace.
+fn root() -> std::path::PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+/// Whether `test`, `<file>::<name>` from the folder of the workspace, is a test which is there.
+fn test_exists(test: &str) -> bool {
+    let Some((file, name)) = test.rsplit_once("::") else { return false };
+    let text = std::fs::read_to_string(root().join(file)).unwrap_or_default();
+    text.contains(&format!("fn {name}("))
+}
+
 fn policy(arguments: &[&str]) -> Policy {
     let mut p = Policy::default();
     for a in arguments {
@@ -23,9 +35,12 @@ fn refused(d: Decision) -> cobaltite_rules::unspecified::Refusal {
 /// to prove the path, which the tasks of their areas connect. The list only shrinks.
 const NOT_YET_ASKED: &[&str] = &["UDI006", "UMQ001", "URR035"];
 
+/// The files which ask for points as examples, not as places of a back end.
+const ASKING_EVERY_POINT: &[&str] = &["crates/cobaltite-rules/src/unspecified.rs", "crates/cobaltite-rules/tests/unspecified.rs", "apps/cobaltite-cli/src/unspecified.rs"];
+
 /// Codes unique and well formed, of the area of their file, none retired and used; names unique
 /// and of their area; every point with a class, a scope, a search record, and values which hold
-/// its choice and its measurements.
+/// its choice and its measurements, each pinned by a test which is there.
 #[test]
 fn registry_is_well_formed() {
     let all = registry();
@@ -40,6 +55,9 @@ fn registry_is_well_formed() {
         assert!(!p.what.is_empty() && !p.searched.is_empty(), "{}", p.code);
         if p.unguaranteed.is_some() || !p.measured.is_empty() {
             assert!(!p.values.is_empty(), "{}", p.code);
+        }
+        for m in &p.measured {
+            assert!(test_exists(&m.test), "{}: the test {} of the measurement on {} {} is not there", p.code, m.test, m.source, m.version);
         }
     }
     for code in all.retired.keys() {
@@ -67,11 +85,12 @@ fn sources_are_only_the_allowed_ones() {
 }
 
 /// Every code which the sources of Cobaltite ask `decide` for is in the registry, and every point
-/// is asked for, except those of [`NOT_YET_ASKED`]. Files named `unspecified.rs` are the module, its
-/// JSON and their tests, which ask for every point.
+/// is asked for, except those of [`NOT_YET_ASKED`]. [`ASKING_EVERY_POINT`] are left out: the module,
+/// its JSON and their tests, which ask for points as examples.
 #[test]
 fn every_point_is_asked_for_and_every_code_asked_is_registered() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let root = root();
+    let left_out: Vec<std::path::PathBuf> = ASKING_EVERY_POINT.iter().map(|p| root.join(p)).collect();
     let mut asked = std::collections::BTreeSet::new();
     let mut folders = vec![root.join("crates"), root.join("apps")];
     while let Some(folder) = folders.pop() {
@@ -82,7 +101,7 @@ fn every_point_is_asked_for_and_every_code_asked_is_registered() {
                 if !matches!(name.as_str(), "target" | "node_modules" | ".git") {
                     folders.push(path);
                 }
-            } else if (name.ends_with(".rs") || name.ends_with(".java")) && name != "unspecified.rs" {
+            } else if (name.ends_with(".rs") || name.ends_with(".java")) && !left_out.contains(&path) {
                 let text = std::fs::read_to_string(&path).unwrap_or_default();
                 for (i, _) in text.match_indices("decide(\"") {
                     let code = &text[i + 8..(i + 14).min(text.len())];
@@ -180,29 +199,18 @@ source = "ibm-mq"
 version = "9.4"
 value = "b"
 test = "here"
-
-[UMQ902]
-name = "unspecified.mq.test-other-source"
-class = "unknown"
-scope = "MQ"
-what = "a test"
-searched = "nowhere"
-values = ["a"]
-
-[[UMQ902.measured]]
-source = "cobc"
-version = "3.2"
-value = "a"
-test = "here"
 "#;
     r.add("mq", text).unwrap();
-    let measured = Policy { default: Some(Level::Measured), ..Default::default() };
+    let measured = Policy::all(Level::Measured);
     let Decision::Accept { value, notice } = r.decide("UMQ900", &measured) else { panic!() };
     assert_eq!(value, "a");
     assert_eq!(notice.source.as_ref().map(|s| (s.name.as_str(), s.version.as_str())), Some(("ibm-mq", "9.4")));
     assert!(notice.text.ends_with(": the value a measured on the IBM MQ developer queue manager with its C client 9.4 is used"), "{}", notice.text);
     assert_eq!(refused(r.decide("UMQ901", &measured)).why, Why::Disagree);
-    assert_eq!(refused(r.decide("UMQ902", &measured)).why, Why::NotMeasured);
+    // A measurement on a source which is not allowed for the scope of the point is a mistake of the file:
+    // GnuCOBOL is no evidence for MQ.
+    let other = "[UMQ902]\nname = \"unspecified.mq.test-other-source\"\nclass = \"unknown\"\nscope = \"MQ\"\nwhat = \"a test\"\nsearched = \"nowhere\"\nvalues = [\"a\"]\n\n[[UMQ902.measured]]\nsource = \"cobc\"\nversion = \"3.2\"\nvalue = \"a\"\ntest = \"here\"\n";
+    assert_eq!(Registry::default().add("mq", other).unwrap_err().0, "UMQ902: measured: cobc is no source for MQ");
     assert_eq!(refused(r.decide("UMQ900", &Policy::default())).levels, vec![Level::Measured]);
 }
 
@@ -235,7 +243,7 @@ fn policy_takes_the_most_specific_level() {
     assert_eq!(p.level_of("UMQ001", registry().point("UMQ001")), Level::Measured);
     assert_eq!(p.level_of("UDI006", registry().point("UDI006")), Level::Unguaranteed);
     p.take("unspecified.run.byte-order-mf=refuse").unwrap();
-    assert_eq!(p.rules.get("URR035"), Some(&Level::Refuse));
+    assert_eq!(p.command.rules.get("URR035"), Some(&Level::Refuse));
     assert_eq!(p.level_of("URR035", urr035), Level::Refuse);
     let mut later = Policy::default();
     later.take("URR035=measured").unwrap();
@@ -244,6 +252,24 @@ fn policy_takes_the_most_specific_level() {
     assert_eq!(Policy::default().level_of("URR035", urr035), Level::Refuse);
     let resolved = policy(&["UDI=unguaranteed"]).resolved();
     assert!(resolved.contains(&("UDI006", Level::Unguaranteed)) && resolved.contains(&("UMQ001", Level::Refuse)), "{resolved:?}");
+}
+
+/// The command line wins over the project (docs/unspecified-behaviour.md, "Configuration"): `--unspecified
+/// LEVEL` gives every point that level, whatever the project set for its code, prefix or class, and
+/// `--unspecified KEY=LEVEL` that key.
+#[test]
+fn command_line_wins_over_the_project() {
+    let mut p = Policy::default();
+    p.set("default", "unguaranteed").unwrap();
+    p.set("URR035", "refuse").unwrap();
+    p.set("undefined", "measured").unwrap();
+    let (urr035, udi006) = (registry().point("URR035"), registry().point("UDI006"));
+    assert_eq!((p.level_of("URR035", urr035), p.level_of("UDI006", udi006), p.level_of("UMQ001", registry().point("UMQ001"))), (Level::Refuse, Level::Measured, Level::Unguaranteed));
+    p.take("unguaranteed").unwrap();
+    assert_eq!((p.level_of("URR035", urr035), p.level_of("UDI006", udi006)), (Level::Unguaranteed, Level::Unguaranteed));
+    p.take("URR=refuse").unwrap();
+    assert_eq!((p.level_of("URR035", urr035), p.level_of("UDI006", udi006)), (Level::Refuse, Level::Unguaranteed));
+    assert_eq!(Policy::all(Level::Measured).level_of("URR035", urr035), Level::Measured);
 }
 
 /// A key or a level which is not one is a mistake (exit code 2 for cobaltite.toml and --unspecified).

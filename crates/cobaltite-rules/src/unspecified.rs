@@ -203,7 +203,8 @@ impl Point {
         if allowed.is_empty() {
             return Err(Why::NoSource);
         }
-        let measured: Vec<&Measured> = self.measured.iter().filter(|m| allowed.contains(&m.source.as_str())).collect();
+        // The registry holds only measurements on sources allowed for the scope (`point`).
+        let measured: Vec<&Measured> = self.measured.iter().collect();
         match measured.last() {
             None => Err(Why::NotMeasured),
             Some(last) if measured.iter().any(|m| m.value != last.value) => Err(Why::Disagree),
@@ -422,8 +423,11 @@ fn point(code: &str, area: &str, table: &Table) -> Result<Point, String> {
         let list = item.as_array_of_tables().ok_or("measured is not [[measured]]")?;
         for m in list.iter() {
             let source = get(m, "source", "measured")?;
-            if !SOURCES.iter().any(|s| s.0 == source) {
-                return Err(format!("measured: no source {source}"));
+            match SOURCES.iter().find(|s| s.0 == source) {
+                None => return Err(format!("measured: no source {source}")),
+                // Never a source outside its scopes: GnuCOBOL is no evidence for Micro Focus (docs/evidence.md).
+                Some((_, _, scopes)) if !scopes.contains(&scope.as_str()) => return Err(format!("measured: {source} is no source for {scope}")),
+                Some(_) => {}
             }
             measured.push(Measured { source, version: get(m, "version", "measured")?, value: value_of(m, "measured")?, test: get(m, "test", "measured")? });
         }
@@ -470,19 +474,17 @@ pub fn notice_text(point: &Point, level: Level, value: &str, source: Option<&Sou
     }
 }
 
-/// The policy of the user: `[unspecified]` of `cobaltite.toml`, the `[[override]]` of the file and
-/// `--unspecified`, merged in that order: a later one replaces what an earlier one set for the same
-/// key. A point then takes, from the most specific to the least, the level of its code or name,
-/// of the longest prefix of its code, of its class, or the default.
+/// Levels by key: a default, classes, and codes or prefixes of codes (names are kept as their codes).
+/// Within a layer a point takes, from the most specific to the least, the level of its code, of the
+/// longest prefix of its code, of its class, or the default.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Policy {
+pub struct Layer {
     pub default: Option<Level>,
     pub classes: BTreeMap<Class, Level>,
-    /// By code or prefix; names are kept as their codes.
     pub rules: BTreeMap<String, Level>,
 }
 
-impl Policy {
+impl Layer {
     /// Sets the level of `key`: `default`, a class, a prefix of codes, a code or a name.
     pub fn set(&mut self, key: &str, level: &str) -> Result<(), Mistake> {
         let level = Level::of(level).ok_or_else(|| Mistake(format!("{level} is no level: refuse, measured or unguaranteed")))?;
@@ -497,16 +499,8 @@ impl Policy {
         Ok(())
     }
 
-    /// Takes `--unspecified LEVEL` (the default) or `--unspecified KEY=LEVEL`.
-    pub fn take(&mut self, argument: &str) -> Result<(), Mistake> {
-        match argument.split_once('=') {
-            Some((key, level)) => self.set(key.trim(), level.trim()),
-            None => self.set("default", argument.trim()),
-        }
-    }
-
     /// What `later` sets replaces what this sets.
-    pub fn merge(&mut self, later: &Policy) {
+    pub fn merge(&mut self, later: &Layer) {
         if later.default.is_some() {
             self.default = later.default;
         }
@@ -514,19 +508,65 @@ impl Policy {
         self.rules.extend(later.rules.iter().map(|(k, l)| (k.clone(), *l)));
     }
 
-    /// The level of a point.
-    pub fn level_of(&self, code: &str, point: Option<&Point>) -> Level {
+    /// The level of its code, of the longest prefix of its code, or of its class.
+    fn specific(&self, code: &str, point: Option<&Point>) -> Option<Level> {
         if let Some(level) = self.rules.get(code) {
-            return *level;
+            return Some(*level);
         }
         let prefix = self.rules.iter().filter(|(k, _)| code.starts_with(k.as_str())).max_by_key(|(k, _)| k.len());
-        if let Some((_, level)) = prefix {
-            return *level;
+        prefix.map(|(_, l)| *l).or_else(|| point.and_then(|p| self.classes.get(&p.class).copied()))
+    }
+}
+
+/// The policy of the user, in two layers (docs/unspecified-behaviour.md, "Configuration"):
+///
+/// - `project`: `[unspecified]` of `cobaltite.toml`, then each `[[override]]` of the file, merged in
+///   that order, so that a later one replaces what an earlier one set for the same key;
+/// - `command`: `--unspecified`, which wins over the project: `--unspecified LEVEL` gives every point
+///   that level, whatever the project says, and `--unspecified KEY=LEVEL` that key.
+///
+/// A point takes the level of the command line for it (code, prefix or class), else its default,
+/// else that of the project for it, else the default of the project, else `refuse`.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Policy {
+    pub project: Layer,
+    pub command: Layer,
+}
+
+impl Policy {
+    /// Every point at `level`, as `--unspecified LEVEL` gives it.
+    pub fn all(level: Level) -> Policy {
+        Policy { command: Layer { default: Some(level), ..Default::default() }, ..Default::default() }
+    }
+
+    /// Sets `key` in the layer of the project: `default`, a class, a prefix of codes, a code or a name.
+    pub fn set(&mut self, key: &str, level: &str) -> Result<(), Mistake> {
+        self.project.set(key, level)
+    }
+
+    /// Takes `--unspecified LEVEL` (every point) or `--unspecified KEY=LEVEL`, in the layer of the
+    /// command line.
+    pub fn take(&mut self, argument: &str) -> Result<(), Mistake> {
+        match argument.split_once('=') {
+            Some((key, level)) => self.command.set(key.trim(), level.trim()),
+            None => self.command.set("default", argument.trim()),
         }
-        if let Some(level) = point.and_then(|p| self.classes.get(&p.class)) {
-            return *level;
-        }
-        self.default.unwrap_or_default()
+    }
+
+    /// What `later` sets replaces what this sets, in each layer.
+    pub fn merge(&mut self, later: &Policy) {
+        self.project.merge(&later.project);
+        self.command.merge(&later.command);
+    }
+
+    /// The level of a point.
+    pub fn level_of(&self, code: &str, point: Option<&Point>) -> Level {
+        self.command
+            .specific(code, point)
+            .or(self.command.default)
+            .or_else(|| self.project.specific(code, point))
+            .or(self.project.default)
+            .unwrap_or_default()
     }
 
     /// The level of every point of the registry, as a translation records it: `compile` and `java`

@@ -170,6 +170,11 @@ pub struct ParserSettings {
     /// a file with settings which have one fails with it.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub refused: Vec<String>,
+    /// The policy for behaviour no manual settles (docs/unspecified-behaviour.md) as keys with levels, in the
+    /// order in which they are taken: those of `[unspecified]` of a project, then those of each `[[override]]`
+    /// for the file (`cobaltite_project::Project::unspecified_for`). The rules of the settings carry it.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub unspecified: Vec<(String, String)>,
 }
 
 /// The encoding of the files which `files` has: patterns as in an `[[override]]` of a `cobaltite.toml`,
@@ -230,6 +235,7 @@ impl Default for ParserSettings {
             encoding: String::new(),
             file_encodings: Vec::new(),
             refused: Vec::new(),
+            unspecified: Vec::new(),
         }
     }
 }

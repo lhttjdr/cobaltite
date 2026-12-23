@@ -108,7 +108,8 @@ pub enum Class { Undefined, Unspecified, Unknown }
 pub enum Level { Refuse, Measured, Unguaranteed }
 
 pub struct Point { pub code: String, pub name: String, pub class: Class, /* ... */ }
-pub struct Policy { pub default: Option<Level>, pub classes: BTreeMap<Class, Level>, pub rules: BTreeMap<String, Level> }
+pub struct Layer { pub default: Option<Level>, pub classes: BTreeMap<Class, Level>, pub rules: BTreeMap<String, Level> }
+pub struct Policy { pub project: Layer, pub command: Layer }   // the command line wins
 
 pub enum Decision<'r> {
     Refuse(Refusal),                                   // text with code, and what the user can set
@@ -121,7 +122,7 @@ impl Registry {
 }
 ```
 
-- The policy travels in `Rules::unspecified`, so every place which has the rules can ask: `registry().decide("UCI031", &rules.unspecified)`. The command line puts there the policy of the file.
+- The policy travels in `Rules::unspecified`, so every place which has the rules can ask: `registry().decide("UCI031", &rules.unspecified)`. `cobaltite_project::rules_of` puts there the policy of the project for the file, and the command line adds `--unspecified`.
 - A measurement counts when its source is allowed for the scope of the point. When several are recorded, they must agree; the notice names the last one. Otherwise `measured` refuses.
 - Every back end asks `decide` and nothing else. No crate keeps its own switch for these points.
 - `Refusal` keeps today's text and adds the code, and the levels the user could set, if the point has any.
@@ -142,9 +143,10 @@ files = "legacy/**"
 unspecified = { rules = { UOO = "unguaranteed" } }
 ```
 
-- The layers are merged in this order: `[unspecified]`, each `[[override]]` for the file, `--unspecified` on the command line. A later layer replaces what an earlier one set for the same key.
-- A point then takes the level of its code or name, else of the longest prefix of its code, else of its class, else the default. So `--unspecified unguaranteed` changes the default, and a code which the project sets keeps its level.
-- `--unspecified LEVEL` alone sets the default; `--unspecified KEY=LEVEL` sets a code, prefix, name or class. It is for `check`, `run`, `test`, `ir`, `java` and `compile`.
+- The project: `[unspecified]`, then each `[[override]]` for the file; a later one replaces what an earlier one set for the same key. A point takes the level of its code or name, else of the longest prefix of its code, else of its class, else the default.
+- The command line wins over the project. `--unspecified LEVEL` gives every point that level, whatever the project set, as for a strict run in CI with `--unspecified refuse`. `--unspecified KEY=LEVEL` sets a code, prefix, name or class, and wins over the level of the command line. It is for `check`, `run`, `test`, `ir`, `java` and `compile`.
+- The policy of the project travels in `ParserSettings::unspecified`, and `cobaltite_project::rules_of` puts it into the rules, so the command line, the language server and the desktop application read it alike.
+- `Config::parse` and `Project::new` refuse a policy with a mistake; the message of an `[[override]]` names its place and its files.
 - A code, prefix, name, class or level that is not one is a mistake of `cobaltite.toml`: exit code 2, as for `[lint]`.
 - A point found while running takes the policy of the source file of the statement that reaches it.
 - `compile` and `java` resolve the policy when they translate, and record it in the result. Another policy needs another compilation.

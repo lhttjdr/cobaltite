@@ -29,7 +29,7 @@ fn decisions() -> Vec<[Option<String>; 9]> {
     let mut all = Vec::new();
     for p in registry().points() {
         for level in Level::ALL {
-            let policy = Policy { default: Some(level), ..Default::default() };
+            let policy = Policy::all(level);
             all.push(match registry().decide(&p.code, &policy) {
                 Decision::Refuse(r) => [Some(r.code), Some(r.name), r.class.map(|c| c.name().into()), Some(level.name().into()), Some("refuse".into()), None, None, None, Some(r.text)],
                 Decision::Accept { value, notice } => {

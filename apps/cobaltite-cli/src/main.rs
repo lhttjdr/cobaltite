@@ -308,7 +308,7 @@ Options for all commands:
                                    What to do where no manual settles what a
                                    program does: refuse (the default), measured
                                    or unguaranteed; for all points, or for a
-                                   code, prefix, name or class. After the
+                                   code, prefix, name or class. Wins over the
                                    [unspecified] of a project. Can be given
                                    more than once
                                    (docs/unspecified-behaviour.md).
@@ -902,17 +902,17 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         o.has_format = true;
     }
     // The policy for behaviour no manual settles goes with the rules to every place which asks
-    // (cobaltite_rules::unspecified); with --project that of each file is made when it is read.
-    Arc::make_mut(&mut o.rules).unspecified = o.unspecified.clone();
+    // (cobaltite_rules::unspecified); with --project the rules of each file have that of the project.
+    o.rules = with_unspecified(o.rules.clone(), &o);
     Ok(o)
 }
 
-/// The rules of a file of a project with its policy for behaviour no manual settles: that of the
-/// project for the file, then that of --unspecified.
-pub(crate) fn with_unspecified(mut rules: Arc<Rules>, project: &cobaltite_project::Project, file: &Path, o: &Options) -> Arc<Rules> {
-    let mut policy = project.unspecified_for(file);
-    policy.merge(&o.unspecified);
-    Arc::make_mut(&mut rules).unspecified = policy;
+/// The rules with --unspecified, which wins over the policy of the project which they carry
+/// (cobaltite_project::rules_of).
+pub(crate) fn with_unspecified(mut rules: Arc<Rules>, o: &Options) -> Arc<Rules> {
+    if o.unspecified != Default::default() {
+        Arc::make_mut(&mut rules).unspecified.merge(&o.unspecified);
+    }
     rules
 }
 

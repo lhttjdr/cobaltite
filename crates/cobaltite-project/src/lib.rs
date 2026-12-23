@@ -54,6 +54,8 @@ impl Project {
     }
 
     pub fn new(root: &Path, config: Config) -> Result<Project, ConfigError> {
+        // A configuration from the desktop application or from code has not been through Config::parse.
+        config.check_unspecified()?;
         let exclude = globs(&config.project.exclude)?;
         let overrides = config.overrides.iter().map(|o| globs(&o.files)).collect::<Result<_, _>>()?;
         Ok(Project { root: canonical(root), config, exclude, overrides, detected: false })
@@ -270,6 +272,7 @@ impl Project {
             },
             custom_columns: c.columns.clone(),
             refused: Vec::new(),
+            unspecified: self.unspecified_for(path),
         };
         // The tab length which is set, told apart from the default.
         let mut tab_length = c.source.tab_length;
@@ -394,19 +397,14 @@ impl Project {
             .flat_map(|(id, options)| options.iter().map(move |(key, value)| (id.as_str(), key.as_str(), value)))
             .collect()
     }
-    /// The policy for behaviour no manual settles for a file: that of `[unspecified]`, then that of
-    /// each exception which has something to say about it, so that the last one wins.
-    /// [`Config::parse`] checked them.
-    pub fn unspecified_for(&self, path: &Path) -> cobaltite_rules::unspecified::Policy {
+    /// The policy for behaviour no manual settles for a file, as keys with levels: those of
+    /// `[unspecified]`, then those of each exception which has something to say about it, so that the
+    /// last one wins. They go to [`ParserSettings::unspecified`], which [`rules_of`] takes.
+    pub fn unspecified_for(&self, path: &Path) -> Vec<(String, String)> {
         let relative = self.relative(path);
         let exceptions = self.config.overrides.iter().zip(&self.overrides);
         let matching = exceptions.filter(|(_, globs)| relative.as_ref().is_some_and(|r| globs.is_match(r)));
-        let mut policy = cobaltite_rules::unspecified::Policy::default();
-        for u in std::iter::once(&self.config.unspecified).chain(matching.filter_map(|(o, _)| o.unspecified.as_ref())) {
-            // Config::parse refused a policy which is not one.
-            let _ = u.apply(&mut policy);
-        }
-        policy
+        std::iter::once(&self.config.unspecified).chain(matching.filter_map(|(o, _)| o.unspecified.as_ref())).flat_map(|u| u.pairs()).collect()
     }
 
     /// The programs below the source folders, and the copybooks there and in
@@ -468,6 +466,20 @@ impl Project {
 /// The backend reads with these (cobaltite_backend::session::rules), and the project decides tabs with them.
 /// Rule files are loaded once while they do not change.
 pub fn rules_of(settings: &ParserSettings) -> Result<std::sync::Arc<cobaltite_rules::Rules>, String> {
+    let mut rules = rules_cached(settings)?;
+    // The policy for behaviour no manual settles goes with the rules (docs/unspecified-behaviour.md), for every
+    // caller alike: the command line, the language server and the desktop application.
+    if !settings.unspecified.is_empty() {
+        let mut policy = cobaltite_rules::unspecified::Policy::default();
+        for (key, level) in &settings.unspecified {
+            policy.set(key, level).map_err(|e| format!("[unspecified]: {key} = {level}: {e}"))?;
+        }
+        std::sync::Arc::make_mut(&mut rules).unspecified = policy;
+    }
+    Ok(rules)
+}
+
+fn rules_cached(settings: &ParserSettings) -> Result<std::sync::Arc<cobaltite_rules::Rules>, String> {
     static KEPT: cache::Cache<Result<std::sync::Arc<cobaltite_rules::Rules>, String>> = cache::Cache::new();
     if settings.rules.is_empty() {
         // The built-in ones are loaded once anyway (Rules::of).

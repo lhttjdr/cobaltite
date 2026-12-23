@@ -172,7 +172,7 @@ impl Reader<'_> {
                     complain(&e.message);
                     ExitCode::from(3)
                 };
-                let rules = crate::with_unspecified(session::rules(&settings).map_err(failed)?, project, Path::new(&*full), o);
+                let rules = crate::with_unspecified(session::rules(&settings).map_err(failed)?, o);
                 let directives = session::directives(&settings).map_err(failed)?;
                 let oracle = session::oracle(&settings).map_err(failed)?;
                 let outcome = session.outcome(&full, &settings, *target).map_err(failed)?;

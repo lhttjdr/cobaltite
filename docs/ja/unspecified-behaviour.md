@@ -108,7 +108,8 @@ pub enum Class { Undefined, Unspecified, Unknown }
 pub enum Level { Refuse, Measured, Unguaranteed }
 
 pub struct Point { pub code: String, pub name: String, pub class: Class, /* ... */ }
-pub struct Policy { pub default: Option<Level>, pub classes: BTreeMap<Class, Level>, pub rules: BTreeMap<String, Level> }
+pub struct Layer { pub default: Option<Level>, pub classes: BTreeMap<Class, Level>, pub rules: BTreeMap<String, Level> }
+pub struct Policy { pub project: Layer, pub command: Layer }   // the command line wins
 
 pub enum Decision<'r> {
     Refuse(Refusal),                                   // text with code, and what the user can set
@@ -121,7 +122,7 @@ impl Registry {
 }
 ```
 
-- 方針は `Rules::unspecified` に乗って運ばれるので、規則を持つ箇所はどこでも問い合わせられます：`registry().decide("UCI031", &rules.unspecified)`。コマンドラインがそこにファイルの方針を入れます。
+- 方針は `Rules::unspecified` に乗って運ばれるので、規則を持つ箇所はどこでも問い合わせられます：`registry().decide("UCI031", &rules.unspecified)`。そこには `cobaltite_project::rules_of` がファイルに対するプロジェクトの方針を入れ、コマンドラインが `--unspecified` を加えます。
 - 測定値は、その測定元が点の範囲に認められているときだけ数えます。複数記録されているときは一致していなければならず、通知は最後のものを挙げます。そうでなければ `measured` は拒否します。
 - どのバックエンドも `decide` に問い合わせるだけです。これらの点のために独自の切り替えを持つ crate はありません。
 - `Refusal` は今の文言を保ち、コードと、その点にあれば利用者が設定できるレベルを加えます。
@@ -142,9 +143,10 @@ files = "legacy/**"
 unspecified = { rules = { UOO = "unguaranteed" } }
 ```
 
-- 層は次の順に合わせます：`[unspecified]`、そのファイルに当たる各 `[[override]]`、コマンドラインの `--unspecified`。後の層は、前の層が同じキーに設定したものを置き換えます。
-- そのうえで点は、そのコードか名前のレベル、なければコードの最も長い接頭辞のレベル、なければ分類のレベル、なければ既定を取ります。したがって `--unspecified unguaranteed` は既定を変え、プロジェクトが設定したコードはそのレベルを保ちます。
-- `--unspecified LEVEL` だけなら既定を、`--unspecified KEY=LEVEL` はコード、接頭辞、名前、分類を設定します。`check`、`run`、`test`、`ir`、`java`、`compile` で使えます。
+- プロジェクト：`[unspecified]`、次にそのファイルに当たる各 `[[override]]`。後のものは、前のものが同じキーに設定したものを置き換えます。点は、そのコードか名前のレベル、なければコードの最も長い接頭辞のレベル、なければ分類のレベル、なければ既定を取ります。
+- コマンドラインがプロジェクトに優先します。`--unspecified LEVEL` は、プロジェクトの設定にかかわらずすべての点をそのレベルにします。CI で `--unspecified refuse` による厳格な実行をするときなどです。`--unspecified KEY=LEVEL` はコード、接頭辞、名前、分類を設定し、コマンドラインのレベルに優先します。`check`、`run`、`test`、`ir`、`java`、`compile` で使えます。
+- プロジェクトの方針は `ParserSettings::unspecified` に乗り、`cobaltite_project::rules_of` が規則に入れます。したがってコマンドライン、言語サーバー、デスクトップ・アプリケーションは同じように読みます。
+- 誤りのある方針は `Config::parse` と `Project::new` が拒否します。`[[override]]` の誤りのメッセージは、その位置とファイルを挙げます。
 - 存在しないコード、接頭辞、名前、分類、レベルは `cobaltite.toml` の誤りです：`[lint]` と同じく終了コード 2。
 - 実行中に出会う点には、そこへ至った文のソースファイルの方針が使われます。
 - `compile` と `java` は変換時に方針を解決し、結果に記録します。別の方針にするには変換し直します。
@@ -287,7 +289,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 タスクは次の順です。最初のタスクが他のすべてに先立ち、その後の領域ごとのタスクは並行できます。
 
-1. モジュール：登録簿の形式、読み込み、リゾルバー、`cobaltite.toml` と `--unspecified` からの `Policy`、通知の受け口、診断と JSON の項目、`Unspecified.java` とその生成、登録簿のテスト、文書（json.md、このページ）。この時点ではどの点も移しません。 完了（T0359）。
+1. モジュール：登録簿の形式、読み込み、リゾルバー、`cobaltite.toml` と `--unspecified` からの `Policy`、通知の受け口、診断と JSON の項目、`Unspecified.java` とその生成、登録簿のテスト、文書（json.md、このページ）。この時点ではどの点も移しません。完了（T0359）。
 2. 実行時規則：`SELDOM_NEEDED` をなくし、`RunRules` にリゾルバーに問い合わせるアクセサーを持たせ、本来の対象以外に読まれている規則を分けます。
 3. 領域ごとに一つのタスクが、その箇所をリゾルバーに移します：登録簿の項目、調査記録、各レベルのテスト、Java の側。
    - Micro Focus と Pro*COBOL が先：`UAR`、`UDI`、`USQ`、次に `UOO`、`UXJ`、`USC`、`UNC`、`UDT`、`UFI`、`UCA`、`UCB`。

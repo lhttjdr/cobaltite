@@ -108,7 +108,8 @@ pub enum Class { Undefined, Unspecified, Unknown }
 pub enum Level { Refuse, Measured, Unguaranteed }
 
 pub struct Point { pub code: String, pub name: String, pub class: Class, /* ... */ }
-pub struct Policy { pub default: Option<Level>, pub classes: BTreeMap<Class, Level>, pub rules: BTreeMap<String, Level> }
+pub struct Layer { pub default: Option<Level>, pub classes: BTreeMap<Class, Level>, pub rules: BTreeMap<String, Level> }
+pub struct Policy { pub project: Layer, pub command: Layer }   // the command line wins
 
 pub enum Decision<'r> {
     Refuse(Refusal),                                   // text with code, and what the user can set
@@ -121,7 +122,7 @@ impl Registry {
 }
 ```
 
-- 策略随 `Rules::unspecified` 传递，所以每个拿到规则的位置都能询问：`registry().decide("UCI031", &rules.unspecified)`。命令行把该文件的策略放在那里。
+- 策略随 `Rules::unspecified` 传递，所以每个拿到规则的位置都能询问：`registry().decide("UCI031", &rules.unspecified)`。`cobaltite_project::rules_of` 把项目对该文件的策略放在那里，命令行再加上 `--unspecified`。
 - 实测值只有在其来源允许用于该点的范围时才算数。记录了多个时它们必须一致，通知写出最后一个；否则 `measured` 拒绝。
 - 每个后端只询问 `decide`。没有任何 crate 为这些点保留自己的开关。
 - `Refusal` 保留现在的文字，并加上代码，以及用户可以设置的级别（如果该点有的话）。
@@ -142,9 +143,10 @@ files = "legacy/**"
 unspecified = { rules = { UOO = "unguaranteed" } }
 ```
 
-- 各层按以下顺序合并：`[unspecified]`，适用于该文件的每个 `[[override]]`，命令行的 `--unspecified`。后面的层替换前面的层对同一个键的设置。
-- 然后一个点取其代码或名称的级别，否则取其代码最长前缀的级别，否则取其分类的级别，否则取默认值。所以 `--unspecified unguaranteed` 改变默认值，项目设置过的代码保持其级别。
-- 单独的 `--unspecified LEVEL` 设置默认值；`--unspecified KEY=LEVEL` 设置代码、前缀、名称或分类。它用于 `check`、`run`、`test`、`ir`、`java` 和 `compile`。
+- 项目：`[unspecified]`，然后适用于该文件的每个 `[[override]]`；后面的替换前面对同一个键的设置。一个点取其代码或名称的级别，否则取其代码最长前缀的级别，否则取其分类的级别，否则取默认值。
+- 命令行优先于项目。`--unspecified LEVEL` 让每个点都取这个级别，不管项目怎么设置，例如 CI 中用 `--unspecified refuse` 做严格的运行。`--unspecified KEY=LEVEL` 设置代码、前缀、名称或分类，并优先于命令行的级别。它用于 `check`、`run`、`test`、`ir`、`java` 和 `compile`。
+- 项目的策略随 `ParserSettings::unspecified` 传递，由 `cobaltite_project::rules_of` 放进规则，所以命令行、语言服务器和桌面应用读到的都一样。
+- `Config::parse` 和 `Project::new` 拒绝有错误的策略；`[[override]]` 的错误信息写出它的位置和文件。
 - 不存在的代码、前缀、名称、分类或级别是 `cobaltite.toml` 的错误：退出码 2，与 `[lint]` 相同。
 - 运行中遇到的点采用到达它的语句所在源文件的策略。
 - `compile` 和 `java` 在翻译时解析策略，并把它记录在结果中。换一种策略需要重新编译。
