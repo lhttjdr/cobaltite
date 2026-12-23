@@ -207,11 +207,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let (n, codes) = crate::sql::nls::fitting(Texts::of(self.description).0, &c.0, room);
                 (c.0[..n].to_vec(), codes as u64)
             }
-            // That of a connection in UTF-8 (no NLS_LANG, or one which is not supported) as its
-            // characters, as an NCLOB: one which is not ASCII is refused then (`host_bytes`).
+            // That of a connection which does not carry the bytes of NLS_LANG as its characters, as
+            // an NCLOB: UTF-8 without NLS_LANG or with one which is not supported, where one which
+            // is not ASCII is refused (`host_bytes`), or the set of NLS_LANG, in which the
+            // interpreter of PL/SQL gives its texts (see `Texts::received`).
             LobData::Chars(_) | LobData::National(_) => {
                 let t = match data {
-                    LobData::Chars(c) => String::from_utf8(c.0).or_else(|e| wrong(format!("the Oracle client gave a text which is not UTF-8: {e}: {}", short(&s.text))))?,
+                    LobData::Chars(c) => Texts::of(self.description).received(&c).or_else(|why| wrong(format!("{why}: {}", short(&s.text))))?,
                     LobData::National(t) => t,
                     LobData::Bytes(_) => unreachable!("a text"),
                 };
