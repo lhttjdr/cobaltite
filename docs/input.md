@@ -79,7 +79,7 @@ Files which the program writes are written. `DISPLAY` is not changed by the desc
 `--encoding Shift_JIS` (or `encoding` of a project, or `COBALTITE_ENCODING`) tells the encoding in which the sources and copybooks are read; UTF-8 is the default.
 
 - An encoding which is not known is refused, never read as UTF-8: `--encoding` with "Unknown encoding", and `COBALTITE_ENCODING` with "Unknown encoding in COBALTITE_ENCODING", before any file is read (exit code 2).
-- In the language server, a project without a `cobaltite.toml` refuses its files for such a `COBALTITE_ENCODING`; a project with one tells it in place of the warning of a different encoding ([copybooks in an encoding of their own](#copybook-encodings)).
+- In the language server, a file outside any project and a project without a `cobaltite.toml` refuse their files for such a `COBALTITE_ENCODING`, told once; a project with one tells it in place of the warning of a different encoding ([copybooks in an encoding of their own](#copybook-encodings)).
 - An alphanumeric literal has the bytes which it has in the source, also in VALUE, MOVE and comparisons, and `DISPLAY` and the files give the bytes of the items as they are, without converting them.
 - N and G literals and `PIC N` of Micro Focus are not changed by this.
 - The text of host variables of Pro*COBOL is in the character set of NLS_LANG instead, see [the answers of Pro*COBOL](#the-sqlca-and-the-answers-of-procobol).

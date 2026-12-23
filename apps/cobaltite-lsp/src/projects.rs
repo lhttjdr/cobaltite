@@ -174,6 +174,8 @@ impl Projects {
                 format: SourceFormat::Auto,
                 preprocessing: true,
                 directives_folder: file.parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default(),
+                // COBALTITE_ENCODING which is no encoding is refused, never read as UTF-8 (T0308).
+                refused: cobaltite_core::util::environment_encoding().err().into_iter().collect(),
                 ..Default::default()
             },
         }

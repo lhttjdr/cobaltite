@@ -17,6 +17,8 @@ fn an_unknown_cobaltite_encoding_is_refused_not_utf8() {
     std::env::set_var("COBALTITE_ENCODING", "bogus");
     let refused = |root: &Path| Project::open(root).unwrap().settings_with(&program, &[]).refused;
     assert_eq!(refused(&root), vec!["Unknown encoding in COBALTITE_ENCODING: bogus".to_string()]);
+    // Told once, by the settings: not again as a disagreement.
+    assert_eq!(Project::open(&root).unwrap().environment_disagrees(&program), None);
     std::fs::write(root.join("cobaltite.toml"), "[source]\nencoding = \"Shift_JIS\"\n").unwrap();
     let project = Project::open(&root).unwrap();
     assert_eq!(project.settings_with(&program, &[]).encoding, "Shift_JIS");

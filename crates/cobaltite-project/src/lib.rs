@@ -89,10 +89,11 @@ impl Project {
     /// ([`Project::gives_encoding`]), which the file is read in: what to tell. `--encoding` is refused with a
     /// project; COBALTITE_ENCODING is taken where the project has no `cobaltite.toml`, or one which gives none.
     pub fn environment_disagrees(&self, path: &Path) -> Option<String> {
-        // One which is no encoding is told, not compared (cobaltite_core::util::environment_encoding).
+        // One which is no encoding is told, not compared (cobaltite_core::util::environment_encoding); without a
+        // cobaltite.toml the settings of the file refuse it (settings_with), which tells it once.
         let wanted = match cobaltite_core::util::environment_encoding() {
             Ok(wanted) => wanted?,
-            Err(why) => return Some(why),
+            Err(why) => return (!self.detected).then_some(why),
         };
         let own = self.gives_encoding(path)?;
         (!same_encoding(&own, &wanted)).then(|| {

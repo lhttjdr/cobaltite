@@ -86,8 +86,11 @@ impl Analysis {
             Analysis { diagnostics: Vec::new(), symbols: Vec::new(), backend, text, resource, settings, found: None, encoding: Vec::new() };
         a.encoding = crate::encoding::diagnostics(&source, &a.text, &a.resource, &a.settings);
         if let Err(e) = a.parse(source) {
-            a.diagnostics.push(failure(e));
-            a.diagnostics.extend(a.encoding.iter().cloned());
+            let failed = failure(e);
+            // Settings which are refused fail reading as they fail parsing: told once (T0308).
+            let others: Vec<Diagnostic> = a.encoding.iter().filter(|d| d.message != failed.message).cloned().collect();
+            a.diagnostics.push(failed);
+            a.diagnostics.extend(others);
         }
         a
     }
