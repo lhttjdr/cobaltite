@@ -79,12 +79,17 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
   - Java 拒绝的内容在 `REFUSED_IN_JAVA` 中，附原因。
 - **语句文本的码位**（`CobolSql.Codes`，`Sql::codes`）：Java 与 `run` 一样，保留源程序或动态 SQL 宿主变量给某个字符的码位，该字符在 NLS_LANG 的字符集中有多个码位，例如 ≒ 的 X'8790'（Pro\*COBOL Programmer's Guide 12.2，4-33）。JDBC 以字符接收文本。字符集不同的数据库把该码位转换为其字符，所以 Java 与 `run` 一样执行该文本。字符集与 NLS_LANG 相同的数据库会保留码位（GUID-372A5104），所以 Java 在那里拒绝这样的文本（`codesKept`）。驱动只以 `java.lang.String` 接收语句文本（`prepareStatement`、`prepareCall`），并从 UCS2 转换（JDBC Developer's Guide 19 和 23，4.4.3，GUID-CFA6BCB6）；`oracle.sql.CHAR` 只在作为绑定值时保留字节（见[证据](evidence.md#jdbc-bytes)）。
 - **宿主变量的字节**（`Bind.sent`，T0292）：字节不是 ASCII 的绑定变量文本保留其宿主变量的字节。字符集与 NLS_LANG 相同、且为 AL32UTF8（实测驱动保留字节，`CobolDatabase.DRIVER_KEEPS`）的数据库以其字符集的 `oracle.sql.CHAR` 接收这些字节，驱动按原样发送，所以不是该字符集字符的字节（AL32UTF8 的 X'FF'；`sentChars`，T0323，`tests/oracle/samecharset-bytes.cbl`，以及 Method 4 的绑定变量，`samecharset-bnddv.cbl`）在那里不被拒绝；PL/SQL 块中的除外，仍被拒绝；写入 CLOB 的 LOB WRITE 缓冲区也被拒绝，因为驱动只按字符接收 CLOB（`Clob.setString`；`samecharset-lobwrite.cbl`）。日志与 `run` 一样写出这些字节和带码位的语句文本；`dynamic_text_with_other_codes_in_java_guid_372a5104` 比较两份日志。得不到连接字符集的 Oracle ID 时，语句被拒绝，绝不改为按字符发送。测试：`cases.rs` 的 `dynamic_text_with_its_codes_guid_372a5104` 和 `tests/oracle.rs` 的 `dynamic_text_with_other_codes_in_java_guid_372a5104`。
-- **驱动会转换字节的、字符集与 NLS_LANG 相同的数据库**（T0323）：在 JA16SJIS 数据库上，驱动经由字符保存 `oracle.sql.CHAR` 的字节，X'8790' 存为 X'81E0'，并以 UTF-8 给出列（T0293，见[证据](evidence.md#jdbc-bytes)）；其他字符集未实测，所以只有 AL32UTF8 算作保留字节。在那里运行时按字符发送文本（`setString`，不需要 orai18n.jar），并拒绝码位不能从其字符还原的宿主变量（X'8790'、X'ED40'，与块中一样）。
+- **驱动会转换字节的、字符集与 NLS_LANG 相同的数据库**（T0323）：在 JA16SJIS 数据库上，驱动经由字符保存 `oracle.sql.CHAR` 的字节，X'8790' 存为 X'81E0'，并以 UTF-8 给出列（T0293，见[证据](evidence.md#jdbc-bytes)）；其他字符集未实测，所以只有 AL32UTF8 算作保留字节。在那里运行时按字符发送文本（`setString`，不需要 orai18n.jar），但字符保不住其字节的文本按原样发送：
+  - 码位不能从其字符还原（X'8790'、X'ED40'）或不是字符（单独的 X'82'、X'4182'，T0328）的宿主变量文本，作为其字节的 RAW 放进 `UTL_RAW.CAST_TO_VARCHAR2(:n)` 发送（PL/SQL Packages and Types Reference，UTL_RAW），数据库按原样得到这些字节，与 NLS_LANG 为数据库字符集时的 OCI 相同（GUID-372A5104）。`CobolDatabase.asBytes` 在文本中每个这样的绑定变量外面加上这个函数，它与 `bound` 用同一方式读引号（`quoteEnd`），所以两者看到相同的标记，注释中的也一样；日志中写的是 `run` 发送的文本（T0350，`invalid-*`）。
+  - 宿主表的各行：某一行的文本这样发送时，该列所有行的文本都这样发送（`bytesSent`）；其中字节未知的文本按 NLS_LANG 字符集中的字符的字节发送（`rawBytes`），X'8790' 旁边的 X'82A0' 按其字节发送（`table-82a0`）。
+  - 拒绝：超过 RAW 的 2000 字节的这种文本（`long-8790`、`table-long`），该字符集没有的字符，以及 PL/SQL 块或 CALL 中字符保不住其字节的文本，因为其绑定变量可能返回值（`call-8790`）；字符能保住字节的文本在那里按字符发送（`call-82a0`）。
+  - 没有 orai18n.jar 时，以 ORA-17056 失败的连接被拒绝并说明原因：在 JVM 中已有一次成功登录之后，ojdbc11 23.26.4 在同一 JVM 中对 JA16SJIS 数据库的第二次登录失败，例如 AT 数据库（“ORA-17056: Non supported character set”，T0337 实测）；第一次登录时，消息说明这是第一次。有 orai18n.jar 时两个都能连接；测试对每个程序都分别在有和没有它的情况下运行（`second-logon.without-orai18n.out`，T0350）。
+
   - 查询（游标、SELECT INTO、动态 SQL）的 CHAR 和 VARCHAR2 列按数据库所存的字节取得，由服务器给出，因为驱动没有任何办法给出它们（T0334，T0337，[证据](evidence.md#jdbc-stored-bytes-ja16sjis)）。查询被包装成 `WITH COBALTITE_RAW (C1, ..., Cn) AS (query) SELECT ... FROM COBALTITE_RAW`，每个这样的列为 `UTL_RAW.CAST_TO_RAW(Ci)`（GUID-E837A246），可能超过 RAW 的 2000 字节时为每 1000 字节一个 `DUMP(Ci, 16, start, 1000)`（GUID-A05793C9）。for_update_clause 放在外层查询之后，在那里 OF 只能指定 WITH 的列（ORA-00904）。OF 只决定哪些表的行被锁定（GUID-CFA006CA）：所以单表查询时省去 OF（`CobolDatabase.forUpdate`）。注释留在文本中，读取单词时不看注释。日志中写的是查询本身的文本（`CobolDatabase.raw`）。
   - 仍按字符取得（`getString`），出现有多个码位的字符时拒绝（`fetchedText`）：LONG 列、RETURNING、块返回的值和游标变量。在那里文本末尾的 JA16SJIS 首字节尚看不到，服务器为驱动转换成 UTF-8 时会丢掉它（GUID-B53EF51C）。
   - 拒绝：多表查询的 FOR UPDATE，因为不知道连接的 WITH 的 FOR UPDATE 锁定的行是否就是查询本身锁定的行（`raw-forupdate.java.out`）；以及 WITH 中带有函数的查询，Oracle 不在另一个 WITH 内接受它（`raw-withfunction`）。
   - 数据库按字符保存的值（CLOB、NCHAR、NVARCHAR2 或 Oracle 生成的文本），Oracle 给出每个字符唯一的码位，U+2252 为 X'81E0'，Java 也一样（`Value.held`；`held-8790.cbl`）。
-  - 测试：`tests/oracle-sjis` 的 37 个程序（`tests/oracle_sjis.rs` 的 `two_codes_of_one_character_in_ja16sjis`），每个在 Java 中与 `run` 相同或被拒绝（`<name>.java.out`）。
+  - 测试：`tests/oracle-sjis` 的 45 个程序（`tests/oracle_sjis.rs` 的 `two_codes_of_one_character_in_ja16sjis`），每个在 Java 中与 `run` 相同或被拒绝（`<name>.java.out`）。
 - **消息和列名**（T0323）：驱动在任何数据库上都以字符给出错误消息（SQLERRMC、`CALL "SQLGLM"`）和 DESCRIBE 的列名，而 Pro*COBOL 取得字符集与 NLS_LANG 相同的数据库所存的字节（GUID-372A5104）。在那里 Java 拒绝含有多个码位的字符或 U+FFFD 的消息和列名（`charactersOfTheDatabase`），只看 SQLERRMC 或 MSG-TEXT 存入的部分；由 `tests/oracle-sjis` 的 `glm-8790.cbl`、`glm-long.cbl`（在 SQLERRMC 的 70 字节之后，不拒绝）和 `name-8790.cbl` 测试。
 - **来自数据库的文本的字节**（`Value.chars`，即 Rust 的 `Value::Chars`，T0314）：在字符集与 NLS_LANG 相同的 AL32UTF8 数据库上（`Database.carriesBytes`），运行时用 `getBytes` 取得数据库所存的字节（见[证据](evidence.md#jdbc-bytes)）：CHAR、VARCHAR2 和 LONG 列，RETURNING 的文本，以及块或 CALL 在绑定变量中返回的值。它们走与 `run` 相同的路径：
   - 按原样放入 PIC X、VARCHAR 以及字符的外部数据类型（已测试 CHARF 和 STRING），在字符之前截断，指示符计字节数（Pro\*COBOL Programmer's Guide 10.2，4-19）；Method 4 和 ANSI 描述符也一样，WHERE CURRENT OF 的 ROWID 是 ASCII，也照样可用。
@@ -115,7 +120,12 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - 所以文本短于约 70 个字符时，`SQLERRMC` 的前 70 个字符不同：JDBC 为 `ORA-00922: missing or invalid option\n\nhttps://docs.oracle.com/error-he`，ODPI-C 为 `ORA-00922: missing or invalid option\nHelp: https://docs.oracle.com/err`。`SQLCODE` 相同。体现这一点的程序是 commit、forupdate、loop、plsql 和 subquery（它们的 `.jdbc.out`）。
 - ORA-17000 到 ORA-17999 是驱动自身的错误（JDBC Developer's Guide 23，"JDBC Error Messages"），不是数据库的。它们被拒绝，与 ODPI-C 的 DPI- 错误相同。
 
-**取行。** 每次取一行。DATE 和 RAW 通过驱动的 `defineColumnType`，作为数据库按会话的 NLS 格式生成的文本取得，与字符宿主变量相同（Pro\*COBOL Programmer's Guide 23，4.12）；LONG RAW 作为 LONG。`n` 为 0 或负数的 `FETCH ABSOLUTE n` 为 NOT FOUND，与 OCI 相同；JDBC 会把负的 `n` 从末尾数起。
+**取行。** 每次取一行。DATE、RAW、BINARY_FLOAT 和 BINARY_DOUBLE 作为数据库生成的文本取得，与字符宿主变量相同，也与 `cobaltite run` 相同：
+
+- DATE 按会话的 NLS 格式（Pro\*COBOL Programmer's Guide 23，4.12），RAW 和 LONG RAW 为十六进制字符（4.13.5），BINARY_FLOAT 1.5 为 `1.5E+000`，而不是 `Float.toString` 的结果。
+- 游标：由驱动的 `defineColumnType` 把 DATE 和 RAW 定义为文本，LONG RAW 作为 LONG。驱动会忽略 BINARY_FLOAT 和 BINARY_DOUBLE 的定义（`getString` 给出 `1.5`，用 ojdbc11 23.26.4 实测），所以它们与下面的游标变量一样转换。
+- 块打开的游标变量：驱动不会再次定义其列（ORA-17028，用 ojdbc11 23.26.4 实测），因此 `CobolDatabase.convertedCell` 把 DATE、BINARY_FLOAT 或 BINARY_DOUBLE 原样（`getOracleObject`）送回 `SELECT CAST(:1 AS VARCHAR2(4000)) FROM DUAL`，放入 `PIC N` 时用 `NVARCHAR2`；RAW 和 LONG RAW 由 Java 自己写成十六进制字符。这个查询不写入数据库日志，因为 `run` 不发出这样的请求（T0344；`tests/oracle/curvar-text.cbl`、`picn-curvar-*.cbl`）。
+- `n` 为 0 或负数的 `FETCH ABSOLUTE n` 为 NOT FOUND，与 OCI 相同；JDBC 会把负的 `n` 从末尾数起。
 
 **绑定变量的类型。** 绑定变量按数据库接收的类型发送，与通过 OCI 相同（`BindKind`）：`Text` 作为 VARCHAR2，`Number` 作为 NUMBER，`EXEC SQL VAR ... IS DATE` 或 `... IS BOOLEAN` 的宿主变量（Pro\*COBOL Programmer's Guide 10.2，4-4，4-34；23，4.1.2.24）作为 DATE（`java.sql.Timestamp`）或 BOOLEAN。公元 1 年之前的 DATE 被拒绝，因为 `java.sql.Timestamp` 没有公元前年份。在块的包装（`CobolDatabase.wrapped`）中，绑定变量的局部变量按其类型的类型声明：`NUMBER`、`DATE`、`BOOLEAN` 或 `VARCHAR2(8191 CHAR)`。数据库日志按名字写类型：`["5","Number"]`。块中的 DATE 或 BOOLEAN 宿主表被拒绝，与 Rust 相同。
 
