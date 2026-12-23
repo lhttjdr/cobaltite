@@ -7,7 +7,7 @@ size: M
 estimate_h: 4.0
 actual_min: 23
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0359-ub-registry
 branch: t0359-ub-registry
 started: 2026-12-24 05:11
@@ -58,3 +58,4 @@ Commit 3eb7ca0c3 on t0359-ub-registry.
 - 2026-12-24 05:29 pm: 3eb7ca0c3 verified (trailer, clean); review dispatched.
 - 2026-12-24 05:32 pm: review approve with fixes (registry rejects disallowed measurement source, measured.test must exist, override error location, Project::new checks, ja spacing). PM decision: CLI wins (--unspecified LEVEL forces all; KEY=LEVEL per key). Policy into backend session::rules for LSP/GUI. Sent back.
 - 2026-12-24 05:39 pm: defd5ed47 verified (trailer, clean); all 9 review items done; ParserSettings gained serde-default unspecified field (cobaltite-api). ready-to-merge (batch 236).
+- 2026-12-24 05:52 pm: merged in batch 236 (main 30832b6c6, pushed).
