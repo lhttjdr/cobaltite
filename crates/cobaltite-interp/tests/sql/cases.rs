@@ -4359,7 +4359,7 @@ fn dynamic_plsql_of_pro_cobol() {
     assert_eq!(run(toml, decl, procedure), ("HELLO+000000005\n".to_string(), Ok(0)));
 }
 
-/// The ORACA of Pro*COBOL (Pro*COBOL Programmer's Guide 19, 8.4.1, Figure 8-3 on 8-19).
+/// The ORACA of Pro*COBOL (Pro*COBOL Programmer's Guide 19, 8.4.1, Figure 8-3 on 8-20).
 const ORACA: &str = "01 ORACA. 05 ORACAID PIC X(8). 05 ORACABC PIC S9(9) COMP. 05 ORACCHF PIC S9(9) COMP.
     05 ORADBGF PIC S9(9) COMP. 05 ORAHCHF PIC S9(9) COMP. 05 ORASTXTF PIC S9(9) COMP.
     05 ORASTXT. 49 ORASTXTL PIC S9(4) COMP. 49 ORASTXTC PIC X(70).
@@ -5842,7 +5842,7 @@ fn sqlgls_gives_the_codes_of_the_source_8_16() {
 /// (Pro*COBOL Programmer's Guide 19, 8.4.5.8, 8-22; 10.2, 8-20): the bytes which CALL "SQLGLS"
 /// gives (T0300), those of the source in the character set of NLS_LANG, so that X'8790' of a
 /// source in Shift_JIS for ≒ (U+2252) stays X'8790'; at most 70 of them, cut before a character,
-/// as the field has 70 bytes (Figure 8-3 on 8-19); and the number of bytes of the whole text
+/// as the field has 70 bytes (Figure 8-3 on 8-20); and the number of bytes of the whole text
 /// (T0315). Where those bytes are not known the fields are not known, and reading them stops the
 /// program.
 #[test]
@@ -5889,6 +5889,33 @@ fn orastxtc_holds_the_bytes_which_sqlgls_gives_8_22() {
     let error = result.unwrap_err();
     assert_eq!(out, format!("{}\n", "A".repeat(24)));
     assert!(error.contains("ORASTXTL of the ORACA counts what is not known: the bytes of the text of INSERT INTO T VALUES ('AAAA"), "{error}");
+}
+
+/// Where the bytes of ORASTXTC are not known (Pro*COBOL Programmer's Guide 19, 8.4.5.8, 8-22;
+/// T0315), the groups which have it, ORASTXT and the whole ORACA, are not known either: DISPLAY of
+/// them stops the program as that of ORASTXTC does, and MOVE of characters takes what is not
+/// known on to the target, which then stops the program where it is used.
+#[test]
+fn oraca_groups_with_orastxtc_not_known_8_22() {
+    let head = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{DATA}\n{ORACA}\n\
+         EXEC ORACLE OPTION (ORACA=YES) END-EXEC.\nPROCEDURE DIVISION.\nMOVE 3 TO ORASTXTF.\n\
+         SQL{{INSERT INTO T VALUES ('"
+    );
+    let toml = format!("environment = {{ NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }}\n{}", answer("INSERT INTO T VALUES ('\u{2252}\u{2252}')", "sqlcode = 0"));
+    let why = "ORASTXTC of the ORACA holds what is not known: the bytes of the text of INSERT INTO T VALUES ('\u{2252}\u{2252}'), which Pro*COBOL has, \
+        as its text has the character \u{2252} (U+2252) both as X'81E0' and as X'8790' of Shift_JIS";
+    for reads in [" DISPLAY ORASTXT.", " DISPLAY ORACA.", " MOVE ORASTXT TO Q. DISPLAY Q.", " MOVE ORACA TO Q. DISPLAY Q."] {
+        let procedure = [head.as_bytes(), b"\x87\x90\x81\xe0')}. DISPLAY 'SENT'.", reads.as_bytes()].concat();
+        let model = shift_jis(|| model_of_source(&procedure, false));
+        let (out, result, _) = shift_jis(|| ran(&[model], false, Some(&description(&toml))));
+        let error = match result {
+            Err(error) => error,
+            Ok(code) => panic!("{reads}: it ends with {code} and shows {out:?}"),
+        };
+        assert_eq!(out, "SENT\n", "{reads}: {error}");
+        assert!(error.contains(why), "{reads}: {error}");
+    }
 }
 
 /// The two refusals of the bytes of the text of the last statement which CALL "SQLGLS" gives and

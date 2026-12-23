@@ -29,6 +29,10 @@ const NOT_YET: &[(&str, &str)] = &[
     ),
     ("texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
     ("dynamic_text_with_its_codes_by_the_interpreter_guid_372a5104", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
+    (
+        "oraca_groups_with_orastxtc_not_known_8_22",
+        "Java stops too, but `Cobol.checkUnknown` names the item which was marked not known (ORASTXTL), not the group which is used (ORASTXT), as the interpreter does (T0315)",
+    ),
 ];
 
 /// Where Java says the same as the interpreter in its own words, with why: the test, the text of
