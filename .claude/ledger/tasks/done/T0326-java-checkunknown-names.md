@@ -7,7 +7,7 @@ size: M
 estimate_h: 2.0
 actual_min: 6
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0326-java-checkunknown
 branch: t0326-java-checkunknown
 depends: [T0317]
@@ -53,3 +53,4 @@ Possible follow-up (not done, a new task if wanted; estimate 6-8 h, size L):
 ## Notes for others
 - 2026-12-23 13:48 pm: dispatched from main 589a9d66b (parallelism raised; box has 128 vCPU, load ~10).
 - 2026-12-23 13:52 pm: 65a9a52ba verified (test reason only). Design accepted; implementation not now (Java priority 4, gap is only the name/stop point, still refuses). Follow-up kept as T0329 low, planned. ready-to-merge.
+- 2026-12-23 14:30 pm: merged in batch 227 (main 5472747af, 3011/0, oracle 43+10+3).

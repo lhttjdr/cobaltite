@@ -7,7 +7,7 @@ size: M
 estimate_h: 2.5
 actual_min: 52
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0323-java-send-raw
 branch: t0323-java-send-raw
 depends: [T0282, T0293]
@@ -52,3 +52,4 @@ Done. Java at a same-set database: the driver keeps bytes only where measured (C
 - 2026-12-23 13:21 pm: blocked on the box (fixes written, uncommitted); new box i-063ad19e74da6462c starting, author told when ready.
 - 2026-12-23 13:23 pm: box i-063ad19e74da6462c ready; author told to rebuild JA16SJIS on 1522 and test.
 - 2026-12-23 13:51 pm: 0bc143f69 verified (trailer, clean, no downstream wording); review points fixed, oracle 10/10, oracle_sjis 3/3, java 21/21 binaries, 0 warnings; hand-written outputs matched measurement. ready-to-merge, batch 227.
+- 2026-12-23 14:30 pm: merged in batch 227 (main 5472747af, 3011/0, oracle 43+10+3).

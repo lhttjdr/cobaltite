@@ -7,7 +7,20 @@ stale: check with `pgrep` before trusting them.
 
 ## In use
 
-- T0160 runtime-engineer since 2026-12-23 14:00: cargo test -p cobaltite-lsp, lsp_latency.py
+- T0335 procobol-engineer since 2026-12-23 14:45: cargo check workspace; test description nls, cli oracle (sjiscut) and oracle_sjis (feature oracle)
+
+- T0334 procobol-engineer since 2026-12-23 14:25: cargo test -p cobaltite-cli --test oracle_sjis (feature oracle, JA16SJIS 1522) JDBC probe
+
+
+- T0002 runtime-engineer since 2026-12-23 14:16: analyze on test-built programs
+
+- T0150 runtime-engineer since 2026-12-23 14:24: cargo check/test description, interp, cli mq_mode (feature mq), tools/mq-test.sh
+
+
+
+
+
+
 
 
 
@@ -19,6 +32,7 @@ stale: check with `pgrep` before trusting them.
 ## Log
 - 2026-12-23 13:51 T0324 used 28 min (box left up: the PM manages it; oracle containers kept)
 
+- 2026-12-23 14:21 T0324 used 17 (box left up: others in use; oracle containers kept)
 (append: `- 2026-12-21 23:02 T0007 up|down|used <minutes>`)
 - 2026-12-21 pcw-directives used 10
 - 2026-12-21 pcw-guibase used 40
@@ -432,3 +446,9 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-23 13:23 pm: new box i-063ad19e74da6462c ready (setup done).
 - 2026-12-23 13:50 T0323 used 45 (built AL32UTF8 container on 1521; JA16SJIS 1522 was built by a parallel oracle-db.sh run, mine failed with 'image already exists'; box left up for T0324)
 - 2026-12-23 13:52 T0326 used 2 (cargo check -p cobaltite-java --tests; box left up: T0323 T0324 in use)
+- 2026-12-23 14:08 T0034 used 15 (box left up: others in use)
+- 2026-12-23 14:15 T0160 used 25
+- 2026-12-23 14:20 T0034 used 6 (review fixes; box left up: others in use)
+- 2026-12-23 14:22 T0328 used 50 (oracle_sjis runs x5, check workspace; box left up)
+- 2026-12-23 14:29 T0049 used 15 (box left up for others)
+- 2026-12-23 14:30 merge-227 (batch 227: T0323 T0326) used 15 (green: conflicts oracle.rs REFUSED_IN_JAVA both kept, compatibility.md en/zh/ja combined; check 0 warnings incl. cli --features oracle --tests, 237 result lines 3011/0 incl. stages 10/0+2/0, manual_pages 3/3, cli compile 14/14 no Skipped, golden full 3/3, NIST Java 380/383/382 and compiled 392/403/403, no diagram specs touched, oracle-test JA16SJIS 1522: 43+10+3; main 5472747af pushed; merge-227 dirs deleted; box left up for PM)
