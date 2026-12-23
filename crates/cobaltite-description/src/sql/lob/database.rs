@@ -4,7 +4,7 @@
 //! the SQLCODE; what the program does wrong by the manual is refused as with the answers.
 
 use super::*;
-use crate::sql::database::{state_of_ora, Failed, LobData, LobDone, LobOp};
+use crate::sql::database::{state_of_ora, Failed, LobData, LobDone, LobOp, Texts};
 use crate::sql::to_database::lob_kind;
 
 impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
@@ -29,8 +29,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
     }
 
-    /// Does `op` on the database: an error of the database is the ending of the statement.
+    /// Does `op` on the database: an error of the database is the ending of the statement, with
+    /// its message as characters ([`Texts`]).
     pub(in crate::sql) fn on_database(&mut self, s: &Sql<M::Place>, op: LobOp) -> Done<Result<LobDone, Ending>> {
+        let texts = Texts::of(self.description);
         // A text for a LOB, as for a statement (GUID-372A5104).
         self.as_they_are()?;
         let Some(db) = self.session.database.as_mut() else {
@@ -38,7 +40,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         };
         match db.lob(op) {
             Ok(done) => Ok(Ok(done)),
-            Err(Failed::Database { code, message }) => Ok(Err(Ending { code: -code, state: Some(state_of_ora(code).into()), message: Some(message), ..Ending::default() })),
+            Err(Failed::Database { code, message }) => Ok(Err(Ending { code: -code, state: Some(state_of_ora(code).into()), message: Some(texts.message(&message)), ..Ending::default() })),
             Err(Failed::Refused(why)) => wrong(format!("not supported with a database yet: {why}: {}", short(&s.text))),
         }
     }
@@ -193,7 +195,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let n = b.len().min(room);
                 (b[..n].to_vec(), n as u64)
             }
-            LobData::Text(t) => {
+            LobData::Chars(_) | LobData::National(_) => {
+                // A CLOB as characters still (T0271), as an NCLOB.
+                let t = match data {
+                    LobData::Chars(c) => Texts::of(self.description).got(&c).or_else(|why| wrong(format!("not supported with a database yet: {why}: {}", short(&s.text))))?,
+                    LobData::National(t) => t,
+                    LobData::Bytes(_) => unreachable!("a text"),
+                };
                 let mut bytes = Vec::new();
                 let mut taken = 0;
                 for c in t.chars() {
@@ -263,9 +271,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             LobPiece::One => &data[..amount as usize],
             _ => &data,
         };
+        let text = || -> String { units.iter().map(|&u| char::from_u32(u).unwrap_or(char::REPLACEMENT_CHARACTER)).collect() };
         let sent = match kind {
             HandleKind::Blob => LobData::Bytes(units.iter().map(|&u| u as u8).collect()),
-            _ => LobData::Text(units.iter().map(|&u| char::from_u32(u).unwrap_or(char::REPLACEMENT_CHARACTER)).collect()),
+            // An NCLOB in UTF-8; a CLOB in the character set of the connection (`Texts`).
+            HandleKind::Nclob => LobData::National(text()),
+            _ => LobData::Chars(Texts::of(self.description).put(&text()).or_else(|why| wrong(format!("not supported with a database yet: {why}: {}", short(&s.text))))?),
         };
         if let Err(ending) = self.on_database(s, LobOp::Write { handle, at: Some(at), data: sent })? {
             return Ok(Result2 { ending, ..Result2::default() });
