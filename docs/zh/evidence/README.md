@@ -760,3 +760,31 @@ Yahoo! JAPAN 上的查询及结果：
 - www.informatik.uni-leipzig.de `…/Cobol/LangRefzOS.pdf`：Enterprise COBOL 4.1 Language Reference SC23-8528-00，与已有的是同一版次（字节不同），未保存。
 
 排除的做法：Google、DuckDuckGo 的验证码和 www.ibm.com 的 403 都没有绕过。archive.today 要求验证码，未尝试。
+
+<a id="number-in-parentheses-vs-characters-t0422"></a>
+## 括号中的数字与字符比较（T0422，2026-12-25）
+
+N 为数字项、Z 为字母数字项时，`IF (N) = Z` 和 `EVALUATE (N) WHEN Z` 在 Micro Focus、ISO 方言和 IBM 中被拒绝，拒绝信息现在注明了页面。括号中的数字是算术表达式，而与字符比较的数字操作数必须是整数数据项或整数字面量。
+
+- **Micro Focus**：
+  - Comparison of Nonnumeric Operands，HRLHLHPDF60C（ED 2.1 en；ED 2.1 至 2.3 U2 ja；VC 2.3 U2 ja；VC 3.0 至 11.0 ja；VC 11.0 en Vxh3lsxQsU4dRYdy8bgVSA；VC 12.0 en ijW50SIhwvZIpfrdytckiQ）："If one of the operands is specified as numeric, it must be an integer data item or an integer literal"；"A non-integer numeric operand cannot be compared to a nonnumeric operand."
+  - 日文正文，ED 2.3 ja 与 VC 2.3 U2 ja 的 HRLHLHDPF608：「一方の作用対象が数字である場合、整数データ項目または整数定数にする。」
+  - `(N)` 是算术表达式：HRLHLHPDF60A 和 HRLHLPDF603（见上面 T0406 一节）。
+- **其他方言**：
+  - ANSI X3.23-1985 6.3.1.1.2，第 VI-55 页：同一句。
+  - ISO/IEC FCD 1989:2001 8.8.4.1.1.4："The numeric integer operand shall be an integer literal or an integer numeric data item of usage display or national."
+  - IBM Enterprise COBOL 4.2 Language Reference，Table 24，p. 282：包含 "Arithmetic expression" 的 "Native numeric items" 行在字母数字各列没有条目（"Blank: Comparison is not allowed"）。
+  - OpenCOBOL 1.1 Programmers Guide 6.1.4.2.5（p. 6-8）：未提及。
+- **GnuCOBOL 3.2**，以 -std=default、mf、ibm、cobol85、cobol2002 实测（只作 GC 方言的证据），N PIC 9(3) VALUE 12，无诊断：
+
+  | 条件 | 结果 |
+  | --- | --- |
+  | `(N) = Z`，Z = "012" | 相等 |
+  | `(N) = Z`，Z = "12 " | 不等 |
+  | `(N) = Z`，Z PIC X(2) "12" | 不等 |
+  | `(N + 1) = "013"` | 相等 |
+  | `EVALUATE (N) WHEN (Z)`，Z = "012" | 相等 |
+
+  即 cobc 把值当作移入与其位数相同的数字串后比较。GC 方言目前仍拒绝；按 cobc 执行是另一项运行时改动。
+- **检索范围**：本地 reference/micro-focus（ED 2.1 en/ja、2.2 至 2.3 U2 ja、VC 2.3 U2 至 12.0）、reference/iso（X3.23-1985、FCD 1989:2001）、reference/ibm（Enterprise COBOL 4.2、6.4）、reference/gnucobol（GnuCOBOL Manual 3.2-dev、OpenCOBOL 1.1 Programmers Guide），2026-12-25。本地 Micro Focus 手册已能定论，因此不需要网络检索。
+- **测试**：`arithmetic_expression_compared_with_characters_refused_hrlhlhpdf60c`（cobaltite-interp，`tests/micro_focus.rs`）；`arithmetic_expression_compared_with_characters_by_dialect_vi_55`（IBM、ISO 1985 与 GC，`tests/gnucobol.rs`）。
