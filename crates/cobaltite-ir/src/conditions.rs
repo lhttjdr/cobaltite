@@ -27,8 +27,8 @@ enum Item {
     Open,
     Close,
     Condition(Condition),
-    /// With whether it is a DBCS literal of Micro Focus.
-    Subject(Value, bool),
+    /// With whether it is a DBCS literal of Micro Focus, and where it is written.
+    Subject(Value, bool, Rc<Tree>),
     Relation(Relation),
     Object(Value, bool, Rc<Tree>),
 }
@@ -99,7 +99,7 @@ impl Lowerer<'_> {
             "false" => out.push(Item::Condition(Condition::Always(false))),
             "relationSubject" => {
                 let (value, is_dbcs) = self.value_or_dbcs_literal(&only(node)?)?;
-                out.push(Item::Subject(value, is_dbcs));
+                out.push(Item::Subject(value, is_dbcs, node.clone()));
             }
             "relop" => out.push(Item::Relation(relation(node)?)),
             "operand" => {
@@ -431,9 +431,14 @@ impl Reader<'_, '_> {
 
     /// `negated`: a NOT was read which belongs to the operator.
     fn simple(&mut self, mut negated: bool) -> Result<Condition> {
-        if let Some(Item::Subject(s, is_dbcs)) = self.items.next_if(|i| matches!(i, Item::Subject(..))) {
+        // Where the relation is written: from its subject, or, where an abbreviation leaves that out,
+        // at its object. An error of the comparison is told there, not at the start of the whole
+        // condition, which may be lines before it (T0407).
+        let mut written = None;
+        if let Some(Item::Subject(s, is_dbcs, at)) = self.items.next_if(|i| matches!(i, Item::Subject(..))) {
             self.subject = Some((s, is_dbcs));
             self.relation = None;
+            written = Some(at);
             negated = self.items.next_if(|i| matches!(i, Item::Not)).is_some();
         }
         if let Some(Item::Relation(r)) = self.items.next_if(|i| matches!(i, Item::Relation(_))) {
@@ -449,7 +454,16 @@ impl Reader<'_, '_> {
                 }
             }
             Some(Item::Object(object, b_dbcs, at)) => match (&self.subject, self.relation) {
-                (Some((s, a_dbcs)), Some(r)) => Ok(self.lowerer.observed(compared_with_literals(self.lowerer, (s.clone(), *a_dbcs), r, (object, b_dbcs), self.node)?, &at)),
+                (Some((s, a_dbcs)), Some(r)) => {
+                    let whole = crate::syntax::position(self.node);
+                    let compared = compared_with_literals(self.lowerer, (s.clone(), *a_dbcs), r, (object, b_dbcs), self.node).map_err(|mut e| {
+                        if e.position == whole {
+                            e.position = crate::syntax::position(written.as_ref().unwrap_or(&at));
+                        }
+                        e
+                    })?;
+                    Ok(self.lowerer.observed(compared, &at))
+                }
                 _ => unsupported(self.node),
             },
             _ => unsupported(self.node),
