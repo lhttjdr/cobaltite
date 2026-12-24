@@ -2,6 +2,7 @@ id: GUID-BC58F069-A6EB-4CE5-9CCE-78228FE26CD8
 page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, await-expression-invoke
 versions: 5.0-12.0
 # 12.0: the English image (invoke-await_guid-bc58f069-a6eb-4ce5-9cce-7822_pud1742957227, page HUcnAvhCszBiGmhjd64oMg) has the size of the Japanese image of 11.0, with the same syntax
+# 2.3 Update 1 and 2 (ED23U1, ED23U2, VC23U2): GUID-CF8F85BD shows the same seven pictures as 2.3, none of them this one, so the before: holds for them (read 2026-12-25, T0433)
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 note: the box is marked NET: .NET COBOL only; an await expression of type void is written with INVOKE (the text).

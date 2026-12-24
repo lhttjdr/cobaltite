@@ -80,7 +80,10 @@ Enterprise Developer 2.1, 2.2, 2.2U1, 2.2U2 and 2.3, and Visual COBOL and Enterp
 - A `known:` line of level 19 covers the same check at their levels.
 - `PARTIAL_OPEN` lists the diagrams whose later syntax their levels are not yet checked to report
   (empty since T0103).
-- The test prints, for each, how many families name it.
+- The test prints, for each, how many families name it and how many begin with a later version, and fails
+  if a family names a version before it but not it. Every picture of 2.3, 2.3U1 and 2.3U2 was read against
+  the specs (T0433): where a page draws a picture of other bytes with the same syntax, a `#` line of the
+  spec says so.
 
 ## Diagram
 

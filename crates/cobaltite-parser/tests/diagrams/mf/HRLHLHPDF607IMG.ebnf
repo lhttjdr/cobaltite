@@ -1,6 +1,7 @@
 id: HRLHLHPDF607IMG
 page: HRLHLHPDF60F USAGE PROCEDURE-POINTER を用いたデータ項目を含む比較 (比較条件)
 versions: 5.0-11.0
+# 2.1 to 2.3 Update 2: no page HRLHLHPDF60F in ED21 to ED23U2 nor VC23U2; the conditions on one page, HRLHLHDPF608, draw lrpdf607.gif, the picture of 3.0 (identifier-1, EQUALS without NOT) drawn again in Japanese, so these versions draw what 3.0 draws and the before: holds for them (read 2026-12-25, T0433)
 place: procedure
 template: IF {} DISPLAY "A".
 icons: MF COB370 | the line of icons of HRLHLHPDF60F

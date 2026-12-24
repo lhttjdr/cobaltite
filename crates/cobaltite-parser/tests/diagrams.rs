@@ -174,7 +174,9 @@ const MICRO_FOCUS: Book = Book {
     // VC23U2 in reference/micro-focus) are read the same way against the specs of 2.3 and 3.0:
     // most of their pages show the pictures of 2.3, some those of 3.0 (the SERVICE and JVM
     // pictures of 2.3 Update 2, the relation conditions of both); tests/diagrams/
-    // mf-ja-editions-differs.tsv lists what is left.
+    // mf-ja-editions-differs.tsv lists what is left. Every picture of the Language References
+    // of 2.3, 2.3U1 and 2.3U2 was read against the specs (T0433): each family names the version
+    // or begins later, which `check` asserts for every partial version.
     partial: &["2.1", "2.2", "2.2U1", "2.2U2", "2.3", "2.3U1", "2.3U2"],
     coverage: MF_COVERAGE,
     strict: MF_STRICT,
@@ -2170,10 +2172,27 @@ fn check(book: &'static Book) {
         families.keys().filter(|f| !newest.contains(*f)).count(),
         specs.len()
     );
-    // How much of each partial version is transcribed: the families which a spec names it in.
+    // Each partial version is settled family by family: a family whose picture the version
+    // draws names it (by `versions` or `image`); every other family begins with a later
+    // version, and its `before:` (required by `by_level`, below) gives what the level of the
+    // version does with its syntax. A family which names versions before and after a partial
+    // version but not that version would leave it unsettled (T0433: the pictures of 2.3,
+    // 2.3U1 and 2.3U2 read page by page, docs/dialects/compatibility-notes/diagrams.md).
+    let position = |v: &str| book.versions.iter().position(|x| x.0 == v).unwrap();
     for v in book.partial {
-        let has = families.values().filter(|f| f.iter().any(|s| s.versions.iter().any(|x| x == v))).count();
-        println!("{} {v}, transcribed in part: {has} of {} families", book.title, families.len());
+        let at = position(v);
+        let (mut drawn, mut later) = (0, 0);
+        for (id, family) in &families {
+            let named: Vec<usize> = family.iter().flat_map(|s| s.versions.iter().chain(s.images.iter().map(|i| &i.0))).map(|x| position(x)).collect();
+            if named.contains(&at) {
+                drawn += 1;
+            } else if named.iter().all(|&x| x > at) {
+                later += 1;
+            } else {
+                failures.push(format!("{id}: names a version before {v} but not {v}: name {v} where its page draws the picture, or give the version a spec of its own"));
+            }
+        }
+        println!("{} {v}: {drawn} of {} families drawn, the other {later} later (`before:`)", book.title, families.len());
     }
     if !book.partial.is_empty() {
         println!("checks of the partial versions which a `known:` line of the first full version covers: {carried_known}");
