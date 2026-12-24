@@ -488,7 +488,7 @@ These are refused, as it is not known what the compiler does:
     and the documents they read and write follow model files which the directive XMLGEN makes in a form which is
     not told (GUID-8813ACAB, GUID-F39B1215).
   - Only the two smaller copybooks are given in full, and they hold XML statements, not calls, so they do not
-    help: `lixmltrm.cpy` displays `XML-Status`, performs `Display-Status`, runs `XML TERMINATE` and performs it
+    help: `lixmltrm.cpy` displays `XML-Status`, performs `Display-Status`, runs `XML TERMINATE` and performs `Display-Status`
     again (GUID-4119B965); `lixmldsp.cpy` is the paragraph `Display-Status`, which repeats `XML GET STATUS-TEXT`
     and `Display XML-StatusText` until `XML-NoMore` when `XML-IsSuccess` is false (GUID-AAA1CAEE).
   - Search record: [evidence.md](../../evidence/micro-focus.md#mf-xml-extensions), and the section of T0449 in
