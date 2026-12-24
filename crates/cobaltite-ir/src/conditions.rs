@@ -996,7 +996,8 @@ fn compared_as_is(lowerer: &Lowerer, (a, a_dbcs): (Value, bool), relation: Relat
         Value::Expression(_) => error(
             node,
             "an arithmetic expression cannot be compared with characters: a numeric operand compared with characters must be \
-             an integer data item or an integer literal (Micro Focus HRLHLHPDF60C; ANSI X3.23-1985 6.3.1.1.2; ISO/IEC 1989:2002 8.8.4.1.1.4)",
+             an integer data item or an integer literal (Micro Focus HRLHLHPDF60C; ANSI X3.23-1985 6.3.1.1.2; ISO/IEC FCD 1989:2001 8.8.4.1.1.4; \
+             IBM Enterprise COBOL 4.2 Language Reference, Table 24, p. 282)",
         ),
     };
     let (mut a, mut b) = (characters(a)?, characters(b)?);

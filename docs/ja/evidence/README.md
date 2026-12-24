@@ -787,4 +787,4 @@ N が数字項目、Z が英数字項目のとき、`IF (N) = Z` と `EVALUATE (
 
   つまり cobc は値をその桁数の数字列に転記したものとして比較します。GC 方言はまだ拒否します。cobc に合わせるのは別の実行時の変更です。
 - **検索した範囲**：ローカルの reference/micro-focus（ED 2.1 en/ja、2.2 から 2.3 U2 ja、VC 2.3 U2 から 12.0）、reference/iso（X3.23-1985、FCD 1989:2001）、reference/ibm（Enterprise COBOL 4.2、6.4）、reference/gnucobol（GnuCOBOL Manual 3.2-dev、OpenCOBOL 1.1 Programmers Guide）、2026-12-25。ローカルの Micro Focus のマニュアルで決まるので、Web 検索は不要でした。
-- **テスト**：`arithmetic_expression_compared_with_characters_refused_hrlhlhpdf60c`（cobaltite-interp、`tests/micro_focus.rs`）。
+- **テスト**：`arithmetic_expression_compared_with_characters_refused_hrlhlhpdf60c`（cobaltite-interp、`tests/micro_focus.rs`）、`arithmetic_expression_compared_with_characters_by_dialect_vi_55`（IBM、ISO 1985、GC、`tests/gnucobol.rs`）。

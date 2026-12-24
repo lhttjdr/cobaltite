@@ -2459,3 +2459,23 @@ fn zoned_moves_refused() {
                  MOVE '12345678p' TO TB. MOVE 2 TO I. MOVE ZS(I) TO I A4. DISPLAY I ' ' T1.";
     assert_eq!(outcome(&source(&data, moved), Dialect::GnuCobol, b""), " 123 +0123\n12   \n0130 12:\n123 \n6 0456\n");
 }
+
+/// `(N) = Z` in the other dialects: a numeric operand compared with characters must be an integer data item or an
+/// integer literal, and `(N)` is an arithmetic expression (ANSI X3.23-1985 6.3.1.1.2, VI-55; ISO/IEC FCD 1989:2001
+/// 8.8.4.1.1.4; Enterprise COBOL 4.2 Language Reference, Table 24, p. 282; MF HRLHLHPDF60C). No GnuCOBOL manual tells;
+/// cobc 3.2 accepts it, which is the measured point of T0442, so GC is refused with the same pages for now.
+#[test]
+fn arithmetic_expression_compared_with_characters_by_dialect_vi_55() {
+    let data = "01 N PIC 9(3) VALUE 12.\n01 Z PIC X(3) VALUE '012'.";
+    let refusal = "an arithmetic expression cannot be compared with characters: a numeric operand compared with characters must be \
+                   an integer data item or an integer literal (Micro Focus HRLHLHPDF60C; ANSI X3.23-1985 6.3.1.1.2; \
+                   ISO/IEC FCD 1989:2001 8.8.4.1.1.4; IBM Enterprise COBOL 4.2 Language Reference, Table 24, p. 282)";
+    for dialect in [Dialect::Ibm, Dialect::Iso1985, Dialect::GnuCobol] {
+        for procedure in ["IF (N) = Z DISPLAY 'EQ' END-IF.", "IF Z = (N + 1) DISPLAY 'EQ' END-IF.", "EVALUATE (N) WHEN Z DISPLAY 'EQ' END-EVALUATE."] {
+            let errors = lowered(&source(data, procedure), dialect).map(|_| ()).unwrap_err();
+            assert!(errors.iter().any(|e| e.contains(refusal)), "{dialect:?} {procedure}: {errors:?}");
+            assert!(errors.iter().all(|e| !e.contains("GnuCOBOL")), "{dialect:?} {procedure}: {errors:?}");
+        }
+        assert_eq!(outcome(&source(data, "IF N = Z DISPLAY 'EQ' END-IF."), dialect, b""), "EQ\n", "{dialect:?}");
+    }
+}

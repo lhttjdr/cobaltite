@@ -787,4 +787,4 @@ Ruled out: Google and DuckDuckGo captchas and the 403 of www.ibm.com were not by
 
   So cobc compares the value as if moved to digits of its own size. The GC dialect still refuses it; following cobc there is a separate runtime change.
 - **Searched**: local reference/micro-focus (ED 2.1 en/ja, 2.2 to 2.3 U2 ja, VC 2.3 U2 to 12.0), reference/iso (X3.23-1985, FCD 1989:2001), reference/ibm (Enterprise COBOL 4.2, 6.4), reference/gnucobol (GnuCOBOL Manual 3.2-dev, OpenCOBOL 1.1 Programmers Guide), 2026-12-25. The local Micro Focus manuals settle the question, so no web search was needed.
-- **Tests**: `arithmetic_expression_compared_with_characters_refused_hrlhlhpdf60c` (cobaltite-interp, `tests/micro_focus.rs`).
+- **Tests**: `arithmetic_expression_compared_with_characters_refused_hrlhlhpdf60c` (cobaltite-interp, `tests/micro_focus.rs`); `arithmetic_expression_compared_with_characters_by_dialect_vi_55` (IBM, ISO 1985 and GC, `tests/gnucobol.rs`).

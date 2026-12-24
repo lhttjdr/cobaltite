@@ -787,4 +787,4 @@ N 为数字项、Z 为字母数字项时，`IF (N) = Z` 和 `EVALUATE (N) WHEN Z
 
   即 cobc 把值当作移入与其位数相同的数字串后比较。GC 方言目前仍拒绝；按 cobc 执行是另一项运行时改动。
 - **检索范围**：本地 reference/micro-focus（ED 2.1 en/ja、2.2 至 2.3 U2 ja、VC 2.3 U2 至 12.0）、reference/iso（X3.23-1985、FCD 1989:2001）、reference/ibm（Enterprise COBOL 4.2、6.4）、reference/gnucobol（GnuCOBOL Manual 3.2-dev、OpenCOBOL 1.1 Programmers Guide），2026-12-25。本地 Micro Focus 手册已能定论，因此不需要网络检索。
-- **测试**：`arithmetic_expression_compared_with_characters_refused_hrlhlhpdf60c`（cobaltite-interp，`tests/micro_focus.rs`）。
+- **测试**：`arithmetic_expression_compared_with_characters_refused_hrlhlhpdf60c`（cobaltite-interp，`tests/micro_focus.rs`）；`arithmetic_expression_compared_with_characters_by_dialect_vi_55`（IBM、ISO 1985 与 GC，`tests/gnucobol.rs`）。
