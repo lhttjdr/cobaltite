@@ -1204,3 +1204,35 @@ impl fmt::Display for Error {
         write!(f, "{}:{}: {}", self.position.line, self.position.column, self.text)
     }
 }
+
+impl Error {
+    /// A point of behaviour no manual settles which the policy refuses (docs/unspecified-behaviour.md):
+    /// the text of the place, `place`, with what the registry adds, which names the point.
+    pub fn refused(position: Position, place: &str, refusal: &cobaltite_rules::unspecified::Refusal) -> Error {
+        Error { position, text: refusal.with(place) }
+    }
+
+    /// The code of the point of behaviour no manual settles which this refuses, if it is such a refusal
+    /// ([`Error::refused`]): `run --json` gives it the kind `unspecified` and the code as its ID.
+    pub fn code(&self) -> Option<&'static str> {
+        cobaltite_rules::unspecified::registry().named_in(&self.text).map(|p| p.code.as_str())
+    }
+}
+
+#[cfg(test)]
+mod error_tests {
+    use super::*;
+    use cobaltite_rules::unspecified::{registry, Decision, Policy};
+
+    /// UDI006 (HRCDRHCDIR2J of Visual COBOL): a refusal of the resolver keeps its code on the error of
+    /// the IR; an error of anything else has none.
+    #[test]
+    fn refused_point_keeps_its_code_hrcdrhcdir2j() {
+        let code = "UDI006";
+        let Decision::Refuse(r) = registry().decide(code, &Policy::default()) else { panic!("refused") };
+        let e = Error::refused(Position::default(), "DBSPACE\"MIXED\" with CHARSET\"EBCDIC\"", &r);
+        assert_eq!(e.code(), Some(code));
+        assert!(e.text.starts_with("DBSPACE\"MIXED\" with CHARSET\"EBCDIC\" (UDI006 "), "{}", e.text);
+        assert_eq!(Error { position: Position::default(), text: "there is no rule for run.arithmetic".into() }.code(), None);
+    }
+}

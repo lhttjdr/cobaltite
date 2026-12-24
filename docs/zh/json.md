@@ -72,7 +72,7 @@
 | `uncertain` | `warning` | 否 | 可能是缺少 copybook 或语法不受支持造成的问题 |
 | `remark` | `info` | 否 | 备注 |
 | `lint` | 规则的严重度 | `error` 和 `warning` 为是 | linter 规则的结果（`lint --json`，见 [lint.md](lint.md)） |
-| `unspecified` | 拒绝时为 `error`，接受时为 `warning` | `error` 为是 | 运行前判定的、手册没有确定的行为（见下） |
+| `unspecified` | 拒绝时为 `error`，接受时为 `warning` | `error` 为是 | 运行前判定的、手册没有确定的行为（见下）；降级（lowering）时的拒绝是这一类别，而不是 `not-executable` |
 
 相关位置和修正已为 linter 预留：
 
@@ -201,7 +201,13 @@
 - `class`：`undefined`、`unspecified` 或 `unknown`。
 - `level`：策略要求的级别：`refuse`、`measured` 或 `unguaranteed`。在 `measured` 或 `unguaranteed` 下因该级别没有值而被拒绝的点，带有该级别，严重度为 `error`。
 - `source`：实测值的来源 `{"name", "version"}`，如 `{"name": "ibm-mq", "version": "9.4"}`；否则为 `null`。
-- 运行中还没有任何位置询问这些点。有了之后，run 的文档会有 `unspecified` 列表 `[{"id", "name", "class", "level", "source", "count", "position"}]`，带每个点第一次的位置和到达的次数。
+- `position`：判定该点的位置。读取或降级源程序时接受的点只有文件，没有行号。
+
+代码随错误的文本传递，该文本由判定器写出。目前由解释器给出；Java 和编译后的程序从同样的文本读取它，但那里还没有任何位置拒绝某个点。
+
+- 拒绝某个点的降级错误（`cobaltite_ir::Error::refused`）是这种诊断，为 `error`，而不是 `not-executable`；`text` 是该位置的文本加上拒绝说明。
+- 因拒绝某个点而结束的运行，把该点的代码放在 `failure.id`（见 run 的文档）；`test` 把它放在 `error.id`。使用 `--java` 和 `--compiled` 时，`error.id` 同样从失败文本读取；那里还没有拒绝任何点，所以目前为 `null`。
+- 运行中接受的点是 run 文档的 `unspecified` 列表：`[{"id", "name", "class", "level", "source", "count", "position"}]`，每个点一次，带第一次到达时所在语句的位置和到达的次数。不带 `--json` 时，每个点是标准错误上的一行 `warning: ... (reached N times)`，在程序输出之后。
 
 ## 位置
 
@@ -245,8 +251,10 @@ COPY 链需要 `--preprocess`。没有它就不读 copybook，其中的文本也
   "return_code": null,
   "failure": {
     "text": "there is no program \"NOT-THERE\"",
+    "id": null,
     "position": { "file": "FAILING.cpy", "line": 1, "column": 12, "copy": [{ "file": "FAIL.cbl", "line": 5, "column": 12 }] }
   },
+  "unspecified": [],
   "sql": null,
   "output": "BEFORE\n",
   "errors": "",
@@ -270,9 +278,11 @@ COPY 链需要 `--preprocess`。没有它就不读 copybook，其中的文本也
 | `not-run` | 源程序有错误，或有无法执行的内容；什么也没执行 | 1 |
 
 - `return_code`：运行单元结束时的返回码（RETURN-CODE），否则为 `null`。
-- `failure`：`error`、`input`、`output` 时为 `{"text", "position"}`，否则为 `null`。
+- `failure`：`error`、`input`、`output` 时为 `{"text", "id", "position"}`，否则为 `null`。
+  - `id`：运行所拒绝的、手册没有确定的行为的点的代码，如 `UMQ001`；否则为 `null`。
   - 运行时错误的位置是该语句的位置：`copy` 与 check 相同，没有 `end_line` 和 `end_column`。
   - 其余两种的 position 为 `null`。
+- `unspecified`：运行中到达并接受的、手册没有确定的行为的点，见[手册没有确定的行为](#手册没有确定的行为)；没有时为 `[]`。
 - `sql`：执行过的 EXEC SQL 语句的结果，见下文；没有执行任何 EXEC SQL 语句时为 `null`。
 - `output`：程序显示到标准输出的内容。`errors`：UPON SYSERR（标准错误）显示的内容。
   - 字节不是 UTF-8 时该字段为 `null`，字节以十六进制写在 `output_hex` 或 `errors_hex` 里。
@@ -342,7 +352,7 @@ run 的退出码就是返回码，所以 1、2、3 也可能是返回码，要�
 | `outcome` | `passed`、`failed` 或 `errored` |
 | `return_code` | 测试用例的 RETURN-CODE；errored 时为 `null` |
 | `messages` | 单元测试例程（如 MFU-ASSERT-FAIL-Z）给出的消息，按顺序 |
-| `error` | errored 时为 `{"text", "position"}`，否则为 `null` |
+| `error` | errored 时为 `{"text", "id", "position"}`，`id` 与 run 的 `failure.id` 相同；否则为 `null` |
 | `millis` | 运行时间，毫秒 |
 | `output`、`errors` | 显示的内容和 UPON SYSERR 显示的内容，与 run 的文档相同 |
 

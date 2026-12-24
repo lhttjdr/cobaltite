@@ -268,7 +268,14 @@ pub fn lowered_with(o: &Options, coverage: bool, sink: &mut Sink) -> Result<Lowe
         }
         trees.push(tree.clone());
         let model = cobaltite_semantics::analyze(&tree, cobaltite_semantics::Options { rules: rules.clone(), hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, source_bytes, encoding: Some(encoding), ..Default::default() });
-        match cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8, coverage }) {
+        let lowering = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8, coverage });
+        // The points of behaviour no manual settles which lowering accepted, as warnings of the file
+        // (docs/json.md, "Behaviour no manual settles").
+        for (notice, _) in cobaltite_rules::unspecified::take_reached() {
+            let line = format!("{}: warning: {}", file.display(), notice.text);
+            sink.made(&line, false, |p| cobaltite_cli::unspecified::noticed(&notice, p.file(file)));
+        }
+        match lowering {
             Ok(programs) => {
                 sources.extend(programs.iter().map(|_| file.clone()));
                 let text = tree.program_text();
@@ -283,7 +290,12 @@ pub fn lowered_with(o: &Options, coverage: bool, sink: &mut Sink) -> Result<Lowe
             }
             Err(errors) => {
                 for e in errors {
-                    sink.error(&format!("{}:{}", place(file, &e.position), e), "not-executable", ids::RUN_NOT_EXECUTABLE, &e.text, |p| json::ir_position(p, file, &e.position));
+                    let line = format!("{}:{}", place(file, &e.position), e);
+                    // A point which the policy refuses: kind `unspecified`, with its code as the ID.
+                    match e.code().and_then(|code| cobaltite_cli::unspecified::refusal_of(code, &rules.unspecified)) {
+                        Some((point, level)) => sink.made(&line, true, |p| cobaltite_cli::unspecified::refused(point, level, &e.text, json::ir_position(p, file, &e.position))),
+                        None => sink.error(&line, "not-executable", ids::RUN_NOT_EXECUTABLE, &e.text, |p| json::ir_position(p, file, &e.position)),
+                    }
                 }
                 code = 1;
             }
@@ -474,6 +486,8 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
         None => cobaltite_interp::run_in(&all.programs, world),
     };
     drop(console);
+    // The points of behaviour no manual settles which the run reached and accepted.
+    let reached = cobaltite_interp::reached();
     // Also after a failure, as JaCoCo writes at the end of the run, whatever its end.
     if let Some(agent) = &agent {
         let counted = crate::coverage::counted(&all.programs, &all.sources, &all.texts, &all.ids, &counts, agent.session.as_deref());
@@ -487,23 +501,30 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
     if let (Err(e), false) = (&result, o.json) {
         complain(&all.explained(e));
     }
+    if !o.json {
+        // After what the program wrote (docs/unspecified-behaviour.md, "JSON").
+        cobaltite_cli::unspecified::lines(&reached).iter().for_each(|l| eprintln!("{l}"));
+    }
     described.iter().for_each(|d| report_unused(d, &mut sink));
     report_left(local.as_ref(), &mut sink);
     if o.json {
-        return run_document(o, sink, Some((&all, &result)), described.as_ref(), &written, &written_errors);
+        return run_document(o, sink, Some((&all, &result, &reached)), described.as_ref(), &written, &written_errors);
     }
     Ok(result.map_or(ExitCode::from(3), |code| ExitCode::from(code as u8)))
 }
 
+/// The points of behaviour no manual settles which a run reached, with the program and the position.
+type Reached = cobaltite_rules::unspecified::Notices<(usize, Position)>;
+
 /// The document of `run --json` (docs/json.md). Without `ran` nothing was executed, as a source
 /// has mistakes.
-fn run_document(o: &Options, sink: Sink, ran: Option<(&Lowered, &Result<i32, Failure>)>, described: Option<&Described>, written: &[u8], written_errors: &[u8]) -> Result<ExitCode, ExitCode> {
+fn run_document(o: &Options, sink: Sink, ran: Option<(&Lowered, &Result<i32, Failure>, &Reached)>, described: Option<&Described>, written: &[u8], written_errors: &[u8]) -> Result<ExitCode, ExitCode> {
     let Sink::Json(paths, diagnostics) = sink else { unreachable!("run_document is only for --json") };
     let files = inputs(o, 0)?;
     let (end, return_code, failure, exit) = match ran {
         None => ("not-run", None, None, json::exit::FOUND),
-        Some((_, Ok(code))) => ("returned", Some(*code), None, *code as u8),
-        Some((all, Err(f))) => {
+        Some((_, Ok(code), _)) => ("returned", Some(*code), None, *code as u8),
+        Some((all, Err(f), _)) => {
             let (end, position) = match f {
                 Failure::Program { program, position, .. } => ("error", all.json_position(&paths, *program, position)),
                 Failure::Input(_) => ("input", serde_json::Value::Null),
@@ -513,7 +534,7 @@ fn run_document(o: &Options, sink: Sink, ran: Option<(&Lowered, &Result<i32, Fai
                 Failure::Program { text, .. } => text.clone(),
                 other => other.to_string(),
             };
-            (end, None, Some(serde_json::json!({ "text": text, "position": position })), json::exit::IO)
+            (end, None, Some(serde_json::json!({ "text": text, "id": f.id(), "position": position })), json::exit::IO)
         }
     };
     let mut document = serde_json::Map::new();
@@ -524,8 +545,13 @@ fn run_document(o: &Options, sink: Sink, ran: Option<(&Lowered, &Result<i32, Fai
     document.insert("end".into(), end.into());
     document.insert("return_code".into(), return_code.into());
     document.insert("failure".into(), failure.into());
+    let unspecified = match ran {
+        Some((all, _, reached)) => cobaltite_cli::unspecified::reached(reached, |(program, position)| all.json_position(&paths, *program, position)),
+        None => serde_json::Value::Array(Vec::new()),
+    };
+    document.insert("unspecified".into(), unspecified);
     let sql = match (ran, described) {
-        (Some((all, _)), Some(d)) => sql_summary(all, &paths, d),
+        (Some((all, _, _)), Some(d)) => sql_summary(all, &paths, d),
         _ => serde_json::Value::Null,
     };
     document.insert("sql".into(), sql);

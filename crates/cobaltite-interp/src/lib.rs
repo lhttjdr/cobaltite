@@ -25,6 +25,8 @@ mod screens;
 mod sql;
 mod strings;
 mod unknown;
+mod unspecified;
+pub use unspecified::reached;
 
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
@@ -74,6 +76,20 @@ impl fmt::Display for Failure {
             Failure::Input(text) => write!(f, "{text}"),
             Failure::Output(e) => write!(f, "{e}"),
         }
+    }
+}
+
+impl Failure {
+    /// The code of the point of behaviour no manual settles which the run refused, if it ended so:
+    /// the text has the refusal of the resolver (docs/unspecified-behaviour.md), as
+    /// [`Refusal::with`](cobaltite_rules::unspecified::Refusal::with) made it. `run --json` gives it as
+    /// `failure.id`.
+    pub fn id(&self) -> Option<&'static str> {
+        let text = match self {
+            Failure::Program { text, .. } | Failure::Input(text) => text,
+            Failure::Output(_) => return None,
+        };
+        cobaltite_rules::unspecified::registry().named_in(text).map(|p| p.code.as_str())
     }
 }
 
@@ -170,6 +186,7 @@ pub fn run_counted_shared<'a>(programs: &'a [Program], world: World<'a>, coverag
 /// DIVISION, before it is executed.
 fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, Failure> {
     let World { input, out, errors, now, switches, arguments, debugging, mcs, described, terminal } = world;
+    unspecified::begin();
     let terminal = terminal.map(|t| -> &mut dyn Terminal { t });
     // It does not have to live as long as the world lets it.
     let mcs = mcs.map(|m| -> &mut dyn cobaltite_mcs::Control { m });
@@ -527,10 +544,15 @@ impl<'a> Machine<'a> {
             // after anything which can run other statements.
             for (operation, position) in &block.operations {
                 cobaltite_runtime::set_spaces_zero(block.spaces_zero);
-                self.operation(operation, position).map_err(|p| p.at(id, position))?;
+                let done = self.operation(operation, position);
+                // The points it reached and accepted, before a failure too.
+                unspecified::place(id, position);
+                done.map_err(|p| p.at(id, position))?;
             }
             cobaltite_runtime::set_spaces_zero(block.spaces_zero);
-            match self.next(at, &block.end).map_err(|p| p.at(id, &block.end_position))? {
+            let next = self.next(at, &block.end);
+            unspecified::place(id, &block.end_position);
+            match next.map_err(|p| p.at(id, &block.end_position))? {
                 Some(next) => {
                     if self.current.program == id && !std::mem::take(&mut self.is_back) {
                         self.renew_segment(block.segment, next);

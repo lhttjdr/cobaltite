@@ -1554,6 +1554,18 @@ fn semantic_of(o: &Options, paths: &json::Paths, reading: &mut reading::Reading,
         }
     };
     let model = cobaltite_semantics::analyze(tree, read.semantics);
+    // The points of behaviour no manual settles which the analysis accepted: warnings of the file
+    // (docs/json.md, "Behaviour no manual settles").
+    let noticed = cobaltite_rules::unspecified::take_reached();
+    if matches!(show, Show::Problems) {
+        for (notice, _) in &noticed {
+            if o.json {
+                found.diagnostics.push(cobaltite_cli::unspecified::noticed(notice, paths.file(file)));
+            } else {
+                found.errors.push_str(&format!("{}: warning: {}\n", file.display(), notice.text));
+            }
+        }
+    }
     let each = |f: fn(&cobaltite_semantics::Program) -> String| model.programs.iter().map(f).collect::<Vec<_>>().join("\n");
     found.text = match show {
         Show::Layout => each(semantic::layout),

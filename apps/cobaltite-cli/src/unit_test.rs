@@ -345,7 +345,9 @@ fn judge(all: &Lowered, case: TestCase, called: Calls, millis: u128, started: co
         }
         // Its place is in the text when the test case ran as a process of its own.
         let (plain, at) = called.failure_at.unwrap_or_else(|| (text.clone(), serde_json::Value::Null));
-        let error = Some(serde_json::json!({ "text": plain, "position": at }));
+        // The code of a point of behaviour no manual settles which the run refused, also of Java (docs/json.md).
+        let id = cobaltite_rules::unspecified::registry().named_in(&text).map(|p| p.code.as_str());
+        let error = Some(serde_json::json!({ "text": plain, "id": id, "position": at }));
         return Ok(Ran { case, outcome: Outcome::Errored(text), millis, started, error, output: Vec::new(), errors: Vec::new() });
     }
     for (i, came) in called.came.iter().enumerate() {

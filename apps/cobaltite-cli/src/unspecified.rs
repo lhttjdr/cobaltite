@@ -3,7 +3,7 @@
 //! diagnostic of kind `unspecified`, whose ID is the code of the point; the points reached while
 //! running are the list `unspecified` of the document of run.
 
-use cobaltite_rules::unspecified::{Decision, Notice, Notices, Source};
+use cobaltite_rules::unspecified::{registry, Decision, Level, Notice, Notices, Point, Policy, Source};
 use serde_json::{json, Value};
 
 /// The kind of the diagnostics of points.
@@ -21,11 +21,31 @@ pub fn diagnostic(decision: &Decision, position: Value) -> Value {
             "severity": "error", "kind": KIND, "id": r.code, "name": r.name, "class": r.class.map(|c| c.name()),
             "level": r.level.name(), "source": null, "text": r.text, "position": position,
         }),
-        Decision::Accept { notice, .. } => json!({
-            "severity": "warning", "kind": KIND, "id": notice.code, "name": notice.name, "class": notice.class.name(),
-            "level": notice.level.name(), "source": source(notice.source.as_ref()), "text": notice.text, "position": position,
-        }),
+        Decision::Accept { notice, .. } => noticed(notice, position),
     }
+}
+
+/// An accepted point, as a warning which names the level, and the source with `measured`.
+pub fn noticed(notice: &Notice, position: Value) -> Value {
+    json!({
+        "severity": "warning", "kind": KIND, "id": notice.code, "name": notice.name, "class": notice.class.name(),
+        "level": notice.level.name(), "source": source(notice.source.as_ref()), "text": notice.text, "position": position,
+    })
+}
+
+/// The point of a code which an error of a back end has (`cobaltite_ir::Error::code`), with the level
+/// which `policy` asked for.
+pub fn refusal_of(code: &str, policy: &Policy) -> Option<(&'static Point, Level)> {
+    registry().point(code).map(|p| (p, policy.level_of(&p.code, Some(p))))
+}
+
+/// A refusal which came as an error of a back end (`cobaltite_ir::Error`): an error of kind
+/// `unspecified` with the code as its ID; `text` is that of the error, with the place.
+pub fn refused(point: &Point, level: Level, text: &str, position: Value) -> Value {
+    json!({
+        "severity": "error", "kind": KIND, "id": point.code, "name": point.name, "class": point.class.name(),
+        "level": level.name(), "source": null, "text": text, "position": position,
+    })
 }
 
 /// The list `unspecified` of the document of run: each point reached, with its first position and how
@@ -94,6 +114,32 @@ mod tests {
         let list = reached(&notices, |line| json!({ "line": line }));
         assert_eq!(list, json!([{ "id": "URR035", "name": "unspecified.run.byte-order-mf", "class": "unknown", "level": "unguaranteed", "source": null, "count": 2, "position": { "line": 7 } }]));
         assert_eq!(lines(&notices).len(), 1);
+    }
+
+    /// UMQ001 refused at `measured`, as an error of the IR (`cobaltite_ir::Error::refused`), is the
+    /// same diagnostic as one decided here, with the text of the place: kind `unspecified`, the code
+    /// as the ID, the level which was asked.
+    /// No manual page: this tests the mechanism. UMQ001 is behaviour no manual settles, and its levels
+    /// come from the policy (docs/unspecified-behaviour.md, user decision 2026-12-24).
+    #[test]
+    fn refusal_of_a_back_end_is_of_kind_unspecified() {
+        let policy = policy("measured");
+        let Decision::Refuse(r) = registry().decide("UMQ001", &policy) else { panic!("refused") };
+        let e = cobaltite_ir::Error::refused(cobaltite_ir::Position::default(), "MQPUT of an MQLONG field", &r);
+        let (point, level) = e.code().and_then(|code| refusal_of(code, &policy)).expect("a point");
+        let d = refused(point, level, &e.text, json!({ "line": 3 }));
+        let mut decided = diagnostic(&Decision::Refuse(r), json!({ "line": 3 }));
+        decided["text"] = json!(e.text);
+        assert_eq!(d, decided);
+        assert!(refusal_of("UZZ001", &policy).is_none());
+    }
+
+    /// URR035 accepted with `unguaranteed`: the warning of a notice taken from the sink is that of the decision.
+    #[test]
+    fn noticed_point_is_the_warning_of_its_decision() {
+        let decision = registry().decide("URR035", &policy("unguaranteed"));
+        let Decision::Accept { notice, .. } = &decision else { panic!("accepted") };
+        assert_eq!(noticed(notice, Value::Null), diagnostic(&decision, Value::Null));
     }
 
     /// No group of the linter starts with U, so that the codes of the two never meet (docs/unspecified-behaviour.md, "Codes").

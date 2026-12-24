@@ -203,6 +203,19 @@ impl Sink {
         }
     }
 
+    /// A diagnostic made in full by `made`, for those whose ID is not one of [`ids::ALL`], as the codes
+    /// of behaviour no manual settles (`crate::unspecified`). `line` is printed without `--json`.
+    pub fn made(&mut self, line: &str, is_error: bool, made: impl FnOnce(&Paths) -> Value) {
+        match self {
+            Sink::Text if is_error => crate::terminal::complain(line),
+            Sink::Text => eprintln!("{line}"),
+            Sink::Json(paths, found) => {
+                let d = made(paths);
+                found.push(d);
+            }
+        }
+    }
+
     /// Something to know, without a place.
     pub fn note(&mut self, line: &str, kind: &str, id: &str, text: &str) {
         match self {
