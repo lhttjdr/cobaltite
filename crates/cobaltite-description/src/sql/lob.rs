@@ -383,7 +383,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         match &lob.origin {
             Origin::Allocated => {
                 let text = format!("not supported: {}, as the LOB of {} is the empty one which ALLOCATE gave, which is of no table: the manual does not say whether it can be changed (Pro*COBOL Programmer's Guide 10.2, 13-5)", short(&s.text), h.name);
-                return wrong(text);
+                return wrong(refused_at(self.decide("USQ004"), text));
             }
             Origin::Table { locked: false, .. } => {
                 let text = format!("not supported: {}, as the row of the LOB of {} is not locked, which the statement which got it does by FOR UPDATE: the manual says that it must be, but not what happens else (Pro*COBOL Programmer's Guide 10.2, 13-5)", short(&s.text), h.name);
@@ -602,7 +602,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let locator = self.session.locators.get_mut(&handle).expect("it is allocated");
                 if !enable && locator.unflushed {
                     let text = format!("not supported: {}, as what was written through the buffers of {} is not flushed, which DISABLE BUFFERING does not do: the manual does not say what becomes of it (Pro*COBOL Programmer's Guide 10.2, 13-11)", short(&s.text), src.name);
-                    return wrong(text);
+                    return wrong(refused_at(self.decide("USQ005"), text));
                 }
                 locator.buffering = enable;
             }
@@ -695,7 +695,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         return wrong(format!("not supported: {}, as the file {f} of the DIRECTORY {d} is not in `bfiles` of the description of the input: the manual says that the database tells it, but not how (Pro*COBOL Programmer's Guide 10.2, 13-6, 13-15)", short(&s.text)));
                     }
                     if self.session.locators[&handle].is_open {
-                        return wrong(format!("not supported: {}, as {} opened its BFILE already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)", short(&s.text), src.name));
+                        let place = format!("not supported: {}, as {} opened its BFILE already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)", short(&s.text), src.name);
+                        return wrong(refused_at(self.decide("USQ006"), place));
                     }
                     if self.session.locators.values().filter(|l| l.is_open).count() >= OPEN_FILES {
                         return wrong(format!("not supported: {}, as {OPEN_FILES} BFILEs are open, which is as many as the database allows by default with SESSION_MAX_OPEN_FILES", short(&s.text)));
@@ -704,7 +705,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 } else {
                     let (_, i) = self.internal(s, src, "OPEN")?;
                     if self.session.lobs[i].open.is_some() {
-                        return wrong(format!("not supported: {}, as the LOB of {} is open already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)", short(&s.text), src.name));
+                        let place = format!("not supported: {}, as the LOB of {} is open already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)", short(&s.text), src.name);
+                        return wrong(refused_at(self.decide("USQ007"), place));
                     }
                     if self.session.lobs.iter().filter(|l| l.open.is_some()).count() >= OPEN_LOBS {
                         return self.lob_error(s, "32 LOBs are open, and that is the most", "13-14");
@@ -743,7 +745,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let (d, f, found) = self.file(s, h, handle)?;
         if !self.session.locators[&handle].is_open {
             let text = format!("not supported: {}, as {} did not open its BFILE: the manual says that a BFILE which READ reads must be, and does not say it of {what} (Pro*COBOL Programmer's Guide 10.2, 13-14, 13-16)", short(&s.text), h.name);
-            return wrong(text);
+            return wrong(refused_at(self.decide("USQ008"), text));
         }
         match found {
             Some(b) => Ok(&b.content),
@@ -829,13 +831,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let writing = self.session.locators[&handle].writing.as_ref().map(|w| (w.at, w.written, w.wanted));
         let at = match (piece, writing) {
             (LobPiece::One | LobPiece::First, Some(_)) => {
-                return wrong(format!("not supported: {}, as a WRITE by polling is not ended by LAST: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)", short(&s.text)));
+                let place = format!("not supported: {}, as a WRITE by polling is not ended by LAST: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)", short(&s.text));
+                return wrong(refused_at(self.decide("USQ001"), place));
             }
             (LobPiece::Next | LobPiece::Last, None) => {
-                return wrong(format!("not supported: {}, as there is no WRITE FIRST before it: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)", short(&s.text)));
+                let place = format!("not supported: {}, as there is no WRITE FIRST before it: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)", short(&s.text));
+                return wrong(refused_at(self.decide("USQ002"), place));
             }
             (LobPiece::Next | LobPiece::Last, Some(_)) if given_at.is_some() => {
-                return wrong(format!("not supported: {}, as it has an offset, which the manual does not have for NEXT and LAST, whose data follow those of the WRITE before (Pro*COBOL Programmer's Guide 10.2, 13-20)", short(&s.text)));
+                let place = format!("not supported: {}, as it has an offset, which the manual does not have for NEXT and LAST, whose data follow those of the WRITE before (Pro*COBOL Programmer's Guide 10.2, 13-20)", short(&s.text));
+                return wrong(refused_at(self.decide("USQ003"), place));
             }
             (_, Some((at, ..))) => at,
             _ if append => length + 1,

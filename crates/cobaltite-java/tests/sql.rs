@@ -67,7 +67,7 @@ fn runtime() -> &'static Path {
         let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("sql-runtime-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let mut files = Vec::new();
-        for (name, source) in [("Cobol", cobaltite_java::RUNTIME), ("CobolSql", cobaltite_java::SQL), ("CobolDescription", cobaltite_java::DESCRIPTION), ("CobolDatabase", cobaltite_java::DATABASE), ("HexFloat", cobaltite_java::FLOATS), ("Functions", cobaltite_java::FUNCTIONS), (compiler::CLASS, compiler::SOURCE)] {
+        for (name, source) in [("Cobol", cobaltite_java::RUNTIME), ("CobolSql", cobaltite_java::SQL), ("CobolDescription", cobaltite_java::DESCRIPTION), ("CobolDatabase", cobaltite_java::DATABASE), ("Unspecified", cobaltite_java::UNSPECIFIED), ("HexFloat", cobaltite_java::FLOATS), ("Functions", cobaltite_java::FUNCTIONS), (compiler::CLASS, compiler::SOURCE)] {
             files.push(format!("{name}.java"));
             std::fs::write(folder.join(files.last().unwrap()), source).unwrap();
         }
@@ -148,7 +148,7 @@ fn in_java(models: &[cobaltite_semantics::Model], utf8: bool, description: Optio
         std::fs::write(folder.join(file), &c.source).unwrap();
     }
     for (runtime_class, source) in cobaltite_java::runtime(&classes) {
-        if !["Cobol", "CobolSql", "CobolDescription", "CobolDatabase", "HexFloat", "Functions"].contains(&runtime_class) {
+        if !["Cobol", "CobolSql", "CobolDescription", "CobolDatabase", "Unspecified", "HexFloat", "Functions"].contains(&runtime_class) {
             std::fs::write(folder.join(format!("{runtime_class}.java")), source).unwrap();
         }
     }

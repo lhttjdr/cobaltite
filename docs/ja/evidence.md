@@ -3186,3 +3186,15 @@ Micro Focus はネイティブ COBOL で、Visual COBOL と Enterprise Developer
   - `run.comp-5`：COMP-5 は機械のバイト順の BINARY で（LRM pp. 143-144）、合う値がありません。`run.program-names`：CALL は名前が「matches」するプログラムを探しますが（UG p. 240）、大文字小文字を区別するかは書かれておらず、語であるプログラム名の値は大文字です（LRM p. 21）。`run.accept`、`run.display-numbers`、`run.pointers`、すべてのファイルが依存する 5 つの `run.files.*`、RM/COBOL に該当機能がない規則（関数、Debug、Report Writer、表の SORT）：RM-run.toml を参照。
 - **算術について探したが答えがなかったもの**：`reference/rm-cobol/` の 7.5、8.0、9 の言語リファレンスと 7.5、8.0、9 のユーザーズ ガイド（7.5 と 8.0 の UG も 36 桁、「Arithmetic Statements」に中間結果の説明なし）、11 と 12.07 から 12.14 の補足、10.01 の readme（算術については Table 20（p. 204）の訂正と、PICTURE より少ないバイトの 2 進項目の SIZE ERROR の修正 1066808 のみ）。DIVIDE の、商と被除数が 19 桁を超えると「the accuracy of the REMAINDER data item may be greater than that obtainable by the use of a COMPUTE statement」という記述（LRM p. 316、7.5 と 8.0 も同じ）は COMPUTE の制限をうかがわせますが、その内容は書かれていません。
 - **テスト**：`run_rules_from_the_manuals` と `run_rules_not_told`（cobaltite-rules、`tests/rm_cobol.rs`）、`programs_run_with_the_rules_of_rm_ug448`、`arithmetic_not_told_lrm_p201`、`incompatible_data_lrm_p203`、`bytes_of_index_data_items_lrm_p145`、`return_code_lrm_p21`、`refused_where_a_rule_is_not_told`、`files_not_told`（cobaltite-interp、`tests/rm_cobol.rs`）。
+
+## Pro\*COBOL：マニュアルが決めていない EXEC SQL の点（T0362、2026-12-24）
+
+`crates/cobaltite-rules/unspecified/sql.toml` の `USQ001` から `USQ047` の 27 点は、T0362 より前からページを引いて拒否していたものです。T0362 はそれを登録簿に移しました。T0362 が自分で確かめたことと、確かめ直さずに引き継いだことを分けて記します。
+
+- **T0362 が読んで確かめた** Pro\*COBOL Programmer's Guide 26（G44201-03）：
+  - 13.4.14 OPEN：同時に開ける LOB は 32 まで。BFILE を READ WRITE で開くこと、READ ONLY のあと書くことはエラー。開いている LOB や BFILE をもう一度 OPEN することは書かれていない（`USQ006`、`USQ007`）。
+  - 13.4.17 WRITE と 13.4.19 ポーリング：ポーリングは FIRST で始め、NEXT で続きを書き、LAST で最後の部分を書く。LOB WRITE NEXT にオフセットは要らない。ポーリング中の ONE や FIRST、FIRST のない NEXT、オフセット付きの NEXT と LAST は書かれていない（`USQ001` から `USQ003`）。
+  - 5.3.3 DML Returning Clause：句とホスト変数だけ。行が返らないときは書かれていない（`USQ013`）。
+- **T0362 が語句で検索した** `reference/oracle/` の 8.0.5 から 26 のガイドのテキスト："already open" はカーソルと PL/SQL の例にしか出ない。"without flushing" はバッファー INSERT（26、7.15）にしか出ない。ほかの語句（"SQLDNUM"、"RETURNED_LENGTH"、"02112"、"ORA-01405"、"SQLROWIDGET"）はヒット数を数えただけで、読んではいない。
+- **引き継いだもので、T0362 は確かめ直していない**：各拒否のテキストが書かれたときに引いたページ。Pro\*COBOL Programmer's Guide 10.2（13-5、13-11、13-16、8-9、8-20、10-11 から 10-19、11-5 から 11-9、14-30）、23（7-6、8-9）、Programmer's Guide to the Oracle Precompilers 1.8、Error Messages のマニュアル（`USQ017`）、Db2 for z/OS SQL Reference（`USQ029`）、Visual COBOL 11.0 の OpenESQL の各ページ（`USQ033`、`USQ044`、`USQ046`、`USQ047`）。
+- **残り**：それらのページをほかのリリースで読むこと、docs.oracle.com で LOB の点を検索すること。

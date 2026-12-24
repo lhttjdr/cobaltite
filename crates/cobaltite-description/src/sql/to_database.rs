@@ -576,7 +576,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             }
                             Ok(Answer::of_database(Some(vec![row]), Vec::new(), ending))
                         }
-                        [] => refuse("RETURNING which returned no row, of which the Guide does not tell what happens (5-7, 8-7)"),
+                        [] => {
+                            let place = format!("not supported with a database yet: RETURNING which returned no row, of which the Guide does not tell what happens (5-7, 8-7): {text}");
+                            wrong(refused_at(decide("USQ013", s), place))
+                        }
                         // The server returns them all, ODPI-C with no error: see `RETURNING_ROWS`.
                         _ => wrong(format!("{RETURNING_ROWS}: {text}")),
                     };

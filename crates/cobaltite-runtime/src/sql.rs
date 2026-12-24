@@ -99,6 +99,13 @@ pub struct Sql<P> {
     /// the text goes to it with these codes. Empty for a source in UTF-8 (cobaltite-ir fills it).
     #[serde(default)]
     pub codes: Codes,
+    /// The levels of the points of EXEC SQL (`USQ`) of behaviour no manual settles
+    /// (docs/unspecified-behaviour.md) which are not `refuse`, as the policy of its source file
+    /// gives them when it is lowered: code and level (`measured` or `unguaranteed`). A point which
+    /// is not here is refused. Interpreted, compiled and Java programs read it alike: `decide` of
+    /// cobaltite-description and `Statement.unspecified` of `CobolSql.java`.
+    #[serde(default)]
+    pub unspecified: Vec<(String, String)>,
 }
 
 /// The codes of some characters of the text of a statement ([`Sql::codes`]): for each of them
@@ -813,6 +820,7 @@ impl<P> Sql<P> {
             encoding: self.encoding.clone(),
             bytes_not_known: self.bytes_not_known.clone(),
             codes: self.codes.clone(),
+            unspecified: self.unspecified.clone(),
         }
     }
 }

@@ -12,6 +12,7 @@ use cobaltite_runtime::statements::{self, Wrong};
 use cobaltite_runtime::unknown::PART;
 use cobaltite_rules::oracle::{Dbms, Mode, OracleOptions, Picx};
 use cobaltite_rules::options::OpenEsqlOptions;
+use cobaltite_rules::unspecified::{registry, Decision, Policy};
 use cobaltite_runtime::{display_as, Decimal, Floating, Kind, Number, Signs, Repr, SignPlace, Style};
 
 use crate::given::{give, give_text_bytes};
@@ -1205,6 +1206,43 @@ fn short(text: &str) -> String {
     if start.len() < text.len() { format!("{start}...") } else { start }
 }
 
+/// The decision at the point `code` of behaviour no manual settles (docs/unspecified-behaviour.md,
+/// `unspecified/sql.toml` of cobaltite-rules), at the level which `levels` give it: those of
+/// [`Sql::unspecified`], which cobaltite-ir resolved from the policy of the source file of the
+/// statement. `refusedAt` of `CobolSql.java` decides alike.
+fn decide_at(code: &str, levels: &[(String, String)]) -> Decision<'static> {
+    let mut policy = Policy::default();
+    if let Some((_, level)) = levels.iter().find(|(c, _)| c == code) {
+        // cobaltite-ir wrote the level from a policy which `cobaltite.toml` or the command line
+        // gave and which was checked then.
+        policy.take(&format!("{code}={level}")).expect("a level which cobaltite-ir resolved");
+    }
+    registry().decide(code, &policy)
+}
+
+/// [`decide_at`] with the levels of `s`.
+fn decide<P>(code: &str, s: &Sql<P>) -> Decision<'static> {
+    decide_at(code, &s.unspecified)
+}
+
+impl<M: Memory> Executing<'_, '_, M> {
+    /// [`decide_at`] with the levels of the statement which is executed.
+    fn decide(&self, code: &str) -> Decision<'static> {
+        decide_at(code, &self.unspecified)
+    }
+}
+
+/// The text of a place which refuses at a point of behaviour no manual settles, with what the
+/// registry adds: its code, class, the search and how the user could accept it. The points of
+/// EXEC SQL have no values yet (`values` in `unspecified/sql.toml`), so no level accepts them;
+/// a point which got one before its place can take it is refused with a defect of Cobaltite.
+fn refused_at(decision: Decision, place: String) -> String {
+    match decision {
+        Decision::Refuse(r) => r.with(&place),
+        Decision::Accept { notice, .. } => format!("{place} ({}: the value {} cannot be taken here yet, which is a defect of Cobaltite)", notice.code, notice.value),
+    }
+}
+
 /// The text of ORA-01405 in the Oracle Database Error Messages of a release of Pro*COBOL (see
 /// `OracleOptions::release`), or why it is not known. The same text is in those of 8.0.5 (15-112),
 /// 8.1.5 (3-60), 8.1.6, 8.1.7, 9.0, 9.2 (3-73), 12.1 (59-44), 12.2 (68-47), 18 (72-47) and 19 (72-58);
@@ -1263,7 +1301,7 @@ pub fn execute<M: Memory>(w: With<M>, program: &Program<M::Place>, s: &Sql<M::Pl
     let detects_dates = s.open_esql.filter(|o| o.detect_date);
     let refuses_bytes = s.open_esql.is_some_and(|o| !o.picx_binary);
     let keeps_blanks = s.oracle.is_some_and(|o| o.picx == Picx::Charf);
-    let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, context: None, truncated: false, parsed: None, cuts_at_null, detects_dates, refuses_bytes, keeps_blanks, encoding: s.encoding.clone(), oracle: s.oracle.is_some(), changed: Default::default() };
+    let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, context: None, truncated: false, parsed: None, cuts_at_null, detects_dates, refuses_bytes, keeps_blanks, encoding: s.encoding.clone(), oracle: s.oracle.is_some(), changed: Default::default(), unspecified: s.unspecified.clone() };
     let result = x.in_context(s).and_then(|()| x.oraca(s));
     x.session.executed = true;
     if let Some(out) = seen {
@@ -1307,6 +1345,8 @@ struct Executing<'a, 'b, M: Memory> {
     /// database as they are, if they would not, which is refused where the database has the
     /// character set of the client ([`Executing::as_they_are`]).
     changed: std::cell::RefCell<Option<String>>,
+    /// The levels other than refuse of the points of behaviour no manual settles, see [`Sql::unspecified`].
+    unspecified: Vec<(String, String)>,
 }
 
 /// Where the guides tell which character set the text of host variables is in.
@@ -2160,7 +2200,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         // The manual does not say which descriptor the host variables of RETURNING belong to.
         if let (Some(_), true) = (&s.into_ansi, is_dynamic) {
-            return wrong(format!("not supported: {}, as the manual does not say which descriptor the host variables of RETURNING belong to, which INTO DESCRIPTOR is for (Pro*COBOL Programmer's Guide 10.2, 10-17, 10-18)", short(&s.text)));
+            let place = format!("not supported: {}, as the manual does not say which descriptor the host variables of RETURNING belong to, which INTO DESCRIPTOR is for (Pro*COBOL Programmer's Guide 10.2, 10-17, 10-18)", short(&s.text));
+            return wrong(refused_at(decide("USQ027", s), place));
         }
         let executes = match &s.action {
             SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. } => other.clone(),
@@ -2411,6 +2452,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             && first != "REQUEST";
         let (Some(_), true) = (self.parsed.as_ref(), parses) else {
             let why = format!("the ORACA after {}, as the Pro*COBOL Programmer's Guide 10.2 does not say whether Oracle parses it, and so whether its text is saved (8-20)", short(&s.text));
+            let why = refused_at(decide("USQ028", s), why);
             return self.oraca_not_known(&places, reads, &why);
         };
         let Some(last) = self.session.last_statement.clone() else { unreachable!("a statement which Oracle parsed is the last one") };
@@ -2825,7 +2867,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         let total = match counts_rows {
                             Some(true) if after || is_last => Some(Ok(total)),
                             Some(true) if on_last => Some(Err(format!("whether Db2 tells the rows of the cursor {name} in SQLERRD(1) and SQLERRD(2) when a FETCH other than LAST ends on the last row is not clear: {}", short(&s.text)))),
-                            None if after || is_last || on_last => Some(Err(format!("whether Db2 tells the rows of the cursor {name} in SQLERRD(1) and SQLERRD(2) is not known, as it is neither INSENSITIVE nor SENSITIVE STATIC: {}", short(&s.text)))),
+                            None if after || is_last || on_last => {
+                                let why = format!("whether Db2 tells the rows of the cursor {name} in SQLERRD(1) and SQLERRD(2) is not known, as it is neither INSENSITIVE nor SENSITIVE STATIC: {}", short(&s.text));
+                                Some(Err(refused_at(decide("USQ029", s), why)))
+                            }
                             _ => None,
                         };
                         Ok(Result2 { rows, ending, count, total, ..Result2::default() })
@@ -3658,10 +3703,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return wrong(format!("{what}: the length of its buffer is {most}"));
         }
         if name.len() > most as usize {
-            return wrong(format!(
+            let place = format!(
                 "not supported: {what} is {} bytes, but its buffer has {most}: the manual does not tell what DESCRIBE puts there when the name is longer (Pro*COBOL Programmer's Guide 11-9)",
                 name.len()
-            ));
+            );
+            return wrong(refused_at(self.decide("USQ030"), place));
         }
         if addr == 0 {
             return wrong(format!("{what}: the address of its buffer is 0, and CALL \"SQLADR\" has not set it (Pro*COBOL Programmer's Guide 11-10)"));
@@ -3792,11 +3838,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             ));
         }
         if names.len() as u64 != room {
-            return wrong(format!(
+            let place = format!(
                 "not supported: {} has {} bind variables, but SQLDNUM is {room}: the manual does not tell what happens then (Pro*COBOL Programmer's Guide 11-5, 11-6)",
                 short(text),
                 names.len()
-            ));
+            );
+            return wrong(refused_at(self.decide("USQ031"), place));
         }
         let elements = rows.unwrap_or(1);
         // INTEGER (3) and the indicators: in the order of the bytes of the machine, see `OracleSqlda::is_little`.
@@ -4281,11 +4328,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let (start, end) = ("not supported: a NULL for a host variable without an indicator ends with ORA-01405, and the program uses", short(&s.text));
         if uses.count {
             let why = "SQLERRD, whose third element is undefined after a statement which failed, and for host tables the number of rows processed successfully, which the manual does not tell of the row with the NULL (Pro*COBOL Programmer's Guide 10.2, 8-9)";
-            return wrong(format!("{start} {why}: {end}"));
+            return wrong(refused_at(self.decide("USQ032"), format!("{start} {why}: {end}")));
         }
         let message = match fetched_null(s.oracle.unwrap_or_default().release) {
             Ok(text) => Some(text.to_string()),
-            Err(why) if uses.message => return wrong(format!("{start} SQLERRM, whose text {why}: {end}")),
+            Err(why) if uses.message => return wrong(refused_at(self.decide("USQ017"), format!("{start} SQLERRM, whose text {why}: {end}"))),
             Err(_) => None,
         };
         Ok(Result2 { ending: Ending { code: -1405, state: Some("22002".into()), message, ..Ending::default() }, ..Result2::default() })
@@ -4384,7 +4431,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let is_text = matches!(self.m.kind(p), Kind::Text | Kind::RightText);
                     if matches!(value, Value::Bytes(_)) && self.refuses_bytes && is_text && !h.binary {
                         let why = "as without PICXBINARY its page (GUID-4C913416) does not tell what a PIC X host variable gets from a binary column";
-                        return wrong(format!("not supported: bytes of the description of the input for {}, which is not SQL TYPE IS BINARY, {why}", h.name));
+                        let place = format!("not supported: bytes of the description of the input for {}, which is not SQL TYPE IS BINARY, {why}", h.name);
+                        return wrong(refused_at(self.decide("USQ033"), place));
                     }
                     self.give(h.name.clone(), p, value)
                 }
@@ -4614,6 +4662,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         if given.iter().any(|(h, v)| v.is_none() && h.indicator.is_none()) {
             let why = "what the other host variables of a block get when a NULL for one without an indicator ends it with ORA-01405, which the manual does not tell (Pro*COBOL Programmer's Guide 10.2, 14-30)";
+            let why = &refused_at(self.decide("USQ034"), why.to_string());
             for (h, _) in given.iter().filter(|(_, v)| v.is_some()) {
                 match &h.value {
                     HostValue::Item(p) => self.m.not_known(p, why)?,
@@ -4754,6 +4803,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let oracle_count = self.oracle_count(result, s);
         if let Some(p) = area.count.as_ref().filter(|_| too_many_for_tables(s, ending)) {
             let why = format!("SQLERRD(3) after SQL-02112 of SELECT INTO host tables, which the manuals do not tell: after an error it is \"undefined\", but for one \"during a table operation\" it has the rows processed before the row of the error, and they do not tell whether SQL-02112 is such an error, nor at which row (Pro*COBOL Programmer's Guide 23, 7-6, 8-9; Programmer's Guide to the Oracle Precompilers 1.8, chapter 8, \"SQLERRD\"): {}", short(&s.text));
+            let why = refused_at(decide("USQ035", s), why);
             self.oraca_not_known(&[p], uses.count, &why)?;
         } else if let (Some(p), Some(n)) = (&area.count, result.count) {
             let n = ending.rows.map_or(n as i128, |n| n as i128);
@@ -5515,7 +5565,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             AnsiSet::Value { number, array, items } => {
                 let n = self.sql_number(number)?;
                 if n < 1 || n > area.count {
-                    return wrong(format!("not supported: SET DESCRIPTOR {} VALUE {n}, as the manual does not tell what happens when it is not from 1 to COUNT {} (Pro*COBOL Programmer's Guide 10.2, 10-11)", key.1, area.count));
+                    let place = format!("not supported: SET DESCRIPTOR {} VALUE {n}, as the manual does not tell what happens when it is not from 1 to COUNT {} (Pro*COBOL Programmer's Guide 10.2, 10-11)", key.1, area.count);
+                    return wrong(refused_at(self.decide("USQ037"), place));
                 }
                 let array = array.as_ref().map(|a| self.sql_number(a)).transpose()?;
                 let what = format!("SET DESCRIPTOR {} VALUE {n}", key.1);
@@ -5706,7 +5757,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             AnsiItem::ReturnedLength | AnsiItem::ReturnedOctetLength => {
                 let v = match fetched {
                     Some(Fetched::Value { returned_length, .. }) => returned_length.ok_or_else(|| {
-                        Wrong::Text(format!("not supported: {what}, as it is undefined for fixed-length character types, and not told for others (Pro*COBOL Programmer's Guide 10.2, 10-12, 10-19)"))
+                        Wrong::Text(refused_at(self.decide("USQ038"), format!("not supported: {what}, as it is undefined for fixed-length character types, and not told for others (Pro*COBOL Programmer's Guide 10.2, 10-12, 10-19)")))
                     })?,
                     _ => return wrong(format!("not supported: {what} before a FETCH")),
                 };
@@ -5823,7 +5874,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 4 => return no("INTEGER (4) is for a binary integer of 2, 4 or 8 bytes".into()),
                 3 => return no("DECIMAL (3) is for COMP-3".into()),
                 6 => return no("FLOAT (6) is for COMP-1 or COMP-2".into()),
-                2 | 5 | 7 | 8 | 9 | 12 => return no(format!("the manual does not say which COBOL datatype the ANSI type {c} of Table 10-1 on page 10-3 is for")),
+                2 | 5 | 7 | 8 | 9 | 12 => {
+                    let place = format!("not supported: {what}, as the manual does not say which COBOL datatype the ANSI type {c} of Table 10-1 on page 10-3 is for");
+                    return wrong(refused_at(self.decide("USQ039"), place));
+                }
                 _ => return no(format!("{c} is not a type code of Table 10-1 on page 10-3")),
             },
             (_, Some(c)) => {
@@ -5895,7 +5949,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 3 => return no(format!("DECIMAL (3) is for COMP-3, not for VAR {}", e.kind.name())),
                 6 => return no(format!("FLOAT (6) is for COMP-1 or COMP-2, not for VAR {}", e.kind.name())),
                 2 | 5 | 7 | 8 | 9 | 12 => {
-                    return no(format!("the manual does not say which COBOL datatype the ANSI type {c} of Table 10-1 on page 10-3 is for"))
+                    let place = format!("not supported: {what}, as the manual does not say which COBOL datatype the ANSI type {c} of Table 10-1 on page 10-3 is for");
+                    return wrong(refused_at(self.decide("USQ039"), place));
                 }
                 _ => return no(format!("{c} is not a type code of Table 10-1 on page 10-3")),
             },
@@ -5923,7 +5978,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let key = self.ansi_key(d)?;
         let area = self.session.descriptors.get(&key).map_or_else(|| wrong(format!("the descriptor {} is not allocated", key.1)), Ok)?;
         if names.len() as i64 != area.count {
-            return wrong(format!("not supported: {} has {} bind variables, but the descriptor {} has COUNT {}: the manual does not tell what happens then (Pro*COBOL Programmer's Guide 10.2, 10-18)", short(text), names.len(), key.1, area.count));
+            let place = format!("not supported: {} has {} bind variables, but the descriptor {} has COUNT {}: the manual does not tell what happens then (Pro*COBOL Programmer's Guide 10.2, 10-18)", short(text), names.len(), key.1, area.count);
+            return wrong(refused_at(self.decide("USQ041"), place));
         }
         let mut out = Vec::new();
         for (i, (entry, name)) in area.items.iter().zip(names).enumerate() {
@@ -6063,7 +6119,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             let returned_length = matches!(code, 1 | 8).then(|| text_length.map(|n| n as i64)).flatten().filter(|_| !is_cut);
                             if let Some(h) = &entry.returned_length {
                                 let Some(n) = returned_length else {
-                                    return wrong(format!("not supported: RETURNED_LENGTH of VALUE {} of the descriptor {}, as it is undefined for fixed-length character types, and not told for others (Pro*COBOL Programmer's Guide 10.2, 10-12, 10-19)", j + 1, key.1));
+                                    let place = format!("not supported: RETURNED_LENGTH of VALUE {} of the descriptor {}, as it is undefined for fixed-length character types, and not told for others (Pro*COBOL Programmer's Guide 10.2, 10-12, 10-19)", j + 1, key.1);
+                                    return wrong(refused_at(decide("USQ038", s), place));
                                 };
                                 let p = ansi_place(h, at);
                                 self.set_place(&p, &ansi_number(n))?;
@@ -6137,7 +6194,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // "Only COUNT and NAME are implemented for bind variables in this version" (10-16).
                 let (names, outputs, strange) = binds(text);
                 if !outputs.is_empty() || strange {
-                    return wrong(format!("not supported: DESCRIBE INPUT of {}, which has RETURNING ... INTO: the manual does not say whether its bind variables are those of the input descriptor (Pro*COBOL Programmer's Guide 10.2, 10-15)", short(text)));
+                    let place = format!("not supported: DESCRIBE INPUT of {}, which has RETURNING ... INTO: the manual does not say whether its bind variables are those of the input descriptor (Pro*COBOL Programmer's Guide 10.2, 10-15)", short(text));
+                    return wrong(refused_at(decide("USQ043", s), place));
                 }
                 names.into_iter().map(|name| AnsiEntry { name, ..AnsiEntry::default() }).collect()
             } else {

@@ -69,6 +69,7 @@ fn model_with(source: &str, oracle: Option<OracleOptions>) -> cobaltite_semantic
     if NO_BYTE_ORDER.with(|n| n.get()) {
         rules.run.is_little_endian = None;
     }
+    rules.unspecified = UNSPECIFIED.with(|u| u.borrow().clone());
     let rules: std::sync::Arc<cobaltite_semantics::Rules> = rules.into();
     cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.clone(), pro_cobol: oracle.is_some(), open_esql: OPEN_ESQL.with(|o| o.get()), oracle: oracle.unwrap_or_default(), ..Default::default() })
 }
@@ -99,6 +100,30 @@ thread_local! {
     static GNUCOBOL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     /// The rules do not tell the order of the bytes of the machine (run.byte-order).
     static NO_BYTE_ORDER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// The policy for behaviour no manual settles, see [`with_unspecified`].
+    static UNSPECIFIED: std::cell::RefCell<cobaltite_rules::unspecified::Policy> = std::cell::RefCell::new(Default::default());
+}
+
+/// `f` with `--unspecified argument`, which the rules of the programs then carry, and the
+/// statements of EXEC SQL to run time (`Sql::unspecified`).
+fn with_unspecified<T>(argument: &str, f: impl FnOnce() -> T) -> T {
+    UNSPECIFIED.with(|u| u.borrow_mut().take(argument).unwrap());
+    let out = f();
+    UNSPECIFIED.with(|u| *u.borrow_mut() = Default::default());
+    out
+}
+
+/// What the registry of behaviour no manual settles adds to the text of a place which refuses the
+/// point `code` (docs/unspecified-behaviour.md), at the level of `--unspecified argument`, if any.
+fn unspecified_text(code: &str, argument: Option<&str>) -> String {
+    let mut policy = cobaltite_rules::unspecified::Policy::default();
+    if let Some(a) = argument {
+        policy.take(a).unwrap();
+    }
+    match cobaltite_rules::unspecified::registry().decide(code, &policy) {
+        cobaltite_rules::unspecified::Decision::Refuse(r) => format!(" ({})", r.text),
+        d => panic!("{code} is accepted: {d:?}"),
+    }
 }
 
 /// `f` with the SQL for OpenESQL of Micro Focus.
@@ -578,7 +603,7 @@ C    +0000000003
     let unclear = "the program looks at SQLERRD(1) or SQLERRD(2), and whether Db2 tells the rows of the cursor C1 in SQLERRD(1) and SQLERRD(2)";
     fails(&toml, &with("INSENSITIVE", "SQL{FETCH ABSOLUTE 2 C1 INTO :NAME}. SQL{FETCH NEXT C1 INTO :NAME}. DISPLAY SQLERRD(2)."),
         &format!("{unclear} when a FETCH other than LAST ends on the last row is not clear: FETCH NEXT C1 INTO :NAME"));
-    fails(&toml, &with("", "SQL{FETCH AFTER C1}. DISPLAY SQLERRD(2)."), &format!("{unclear} is not known, as it is neither INSENSITIVE nor SENSITIVE STATIC: FETCH AFTER C1"));
+    fails(&toml, &with("", "SQL{FETCH AFTER C1}. DISPLAY SQLERRD(2)."), &format!("{unclear} is not known, as it is neither INSENSITIVE nor SENSITIVE STATIC: FETCH AFTER C1{}", unspecified_text("USQ029", None)));
     let first = "the program looks at SQLERRD(1), and whether it has the rows of the result table or the high-order part of their number is not clear: FETCH AFTER C1";
     fails(&toml, &with("INSENSITIVE", "SQL{FETCH AFTER C1}. DISPLAY SQLERRD(1)."), first);
     // Not for SENSITIVE DYNAMIC, and it does not matter if the program only looks at SQLERRD(3).
@@ -2057,6 +2082,7 @@ fn null_without_indicator() {
     assert_eq!(at(OracleOptions::default().release, message), at(2600, message));
     let why = |release: u16| at(release, message).1.unwrap_err();
     assert!(why(2100).contains("SQLERRM, whose text is not known: the Error Messages manual of 21 (72-59) has"), "{}", why(2100));
+    assert!(why(2100).ends_with(&unspecified_text("USQ017", None)), "{}", why(2100));
     assert!(why(2000).contains("there is no Error Messages manual of 20"), "{}", why(2000));
     assert!(why(2300).contains("there is no Error Messages manual of 23"), "{}", why(2300));
     assert!(why(108).contains("the oldest Error Messages manual here is that of 8.0.5"), "{}", why(108));
@@ -2065,6 +2091,7 @@ fn null_without_indicator() {
     assert_eq!(at(2100, plain), ("-0000001405\n".to_string(), Ok(0)));
     let count = at(1202, "SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLERRD(3).").1.unwrap_err();
     assert!(count.contains("whose third element is undefined after a statement which failed") && count.contains("8-9"), "{count}");
+    assert!(count.contains(&unspecified_text("USQ032", None)), "{count}");
     let release = cobaltite_rules::oracle::release_of;
     assert_eq!([release("8.0.5"), release("12.2"), release("26"), release("1.8"), release("x")], [Some(800), Some(1202), Some(2600), Some(108), None]);
 }
@@ -2608,6 +2635,7 @@ fn ansi_arrays() {
         SQL{{FOR :N OPEN d1 USING DESCRIPTOR 'in' INTO DESCRIPTOR 'out'}}.");
     let text = run(dml, &insert).1.unwrap_err();
     assert!(text.contains("does not say which descriptor the host variables of RETURNING belong to"), "{text}");
+    assert!(text.contains(&unspecified_text("USQ027", None)), "{text}");
 
 }
 /// Pro*COBOL: COMMIT with COMMENT ends the current transaction as COMMIT does; COMMIT FORCE commits
@@ -3646,6 +3674,7 @@ fn more_precompiler_options() {
     assert_eq!(run(&[], &too_many, "SQL{SELECT A INTO :TAB FROM T}."), ok(""));
     let text = run(&[], &too_many, "SQL{SELECT A INTO :TAB FROM T}. DISPLAY SQLERRD(3).").1.unwrap_err();
     assert!(text.contains("SQLERRD(3) after SQL-02112 of SELECT INTO host tables"), "{text}");
+    assert!(text.contains(&unspecified_text("USQ035", None)), "{text}");
     // Without tables it is the SQLERRD(3) of the statement before, as after other errors.
     let one = answer("SELECT NAME ...", "sqlcode = -2112\nsqlstate = \"21000\"");
     assert_eq!(run(&[], &one, "SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLERRD(3)."), ok("+0000000000\n"));
@@ -4083,6 +4112,40 @@ fn lobs_of_pro_cobol() {
     // What the precompiler finds.
     assert!(why("SQL{LOB READ :AMT FROM :A-CLOB INTO :LEN}.").contains(":LEN is not a text"));
     assert!(why("SQL{LOB WRITE APPEND :AMT FROM :BUF INTO :A-CLOB AT :OFF}.").contains("has an offset with APPEND"));
+    lob_points_no_manual_settles(&run, &clob, files, closed, select);
+}
+
+/// The points of LOB statements which no manual settles (docs/unspecified-behaviour.md,
+/// `unspecified/sql.toml`): refused with the code of the point by default, and the level which
+/// `--unspecified` asks travels with the statement to run time (`Sql::unspecified`), in the
+/// interpreter and in Java alike. `measured` has no source for what SQLLIB decides (scope SQL),
+/// and no value measured on Oracle Database Free yet for what the database answers (ORACLE);
+/// `unguaranteed` has no recorded choice. Pro*COBOL Programmer's Guide 10.2: 13-5 (USQ004),
+/// 13-14 (USQ006, USQ007), 13-14 and 13-16 (USQ008), 13-17 (USQ001, USQ002), 13-20 (USQ003).
+fn lob_points_no_manual_settles(run: &dyn Fn(&str, &str) -> (String, Result<i32, String>), clob: &str, files: &str, closed: &str, select: &str) {
+    let refused = |toml: &str, procedure: &str, code: &str, argument: Option<&str>| {
+        let failed = match argument {
+            Some(a) => with_unspecified(a, || run(toml, procedure)).1.unwrap_err(),
+            None => run(toml, procedure).1.unwrap_err(),
+        };
+        assert!(failed.ends_with(&unspecified_text(code, argument)), "{code} {argument:?}: {failed}");
+    };
+    let allocated = "SQL{ALLOCATE :A-CLOB}. MOVE 0 TO LEN. SQL{LOB TRIM :A-CLOB TO :LEN}.";
+    refused("", allocated, "USQ004", None);
+    refused("", allocated, "USQ004", Some("USQ=measured"));
+    refused("", allocated, "USQ004", Some("unguaranteed"));
+    let both = format!("{select} SQL{{LOB OPEN :A-CLOB READ WRITE}}. SQL{{LOB OPEN :A-CLOB READ WRITE}}.");
+    refused(clob, &both, "USQ007", None);
+    refused(clob, &both, "USQ007", Some("USQ007=measured"));
+    let set = "MOVE 'LOB_DIR' TO DIR-ARR. MOVE 7 TO DIR-LEN. MOVE 'a.txt' TO FNAME-ARR. MOVE 5 TO FNAME-LEN.
+        SQL{ALLOCATE :A-BFILE}. SQL{LOB FILE SET :A-BFILE DIRECTORY = :DIR, FILENAME = :FNAME}.";
+    refused(files, &format!("{set} SQL{{LOB OPEN :A-BFILE READ ONLY}}. SQL{{LOB OPEN :A-BFILE READ ONLY}}."), "USQ006", None);
+    refused(files, closed, "USQ008", None);
+    let piece = "MOVE 7 TO AMT. MOVE 3 TO LEN. MOVE 'ABC' TO BUF. MOVE 1 TO OFF.";
+    let first = format!("{select} {piece} SQL{{LOB WRITE FIRST :AMT FROM :BUF WITH LENGTH :LEN INTO :A-CLOB}}.");
+    refused(clob, &format!("{first} SQL{{LOB WRITE FIRST :AMT FROM :BUF WITH LENGTH :LEN INTO :A-CLOB}}."), "USQ001", None);
+    refused(clob, &format!("{select} {piece} SQL{{LOB WRITE NEXT :AMT FROM :BUF WITH LENGTH :LEN INTO :A-CLOB}}."), "USQ002", None);
+    refused(clob, &format!("{first} SQL{{LOB WRITE NEXT :AMT FROM :BUF WITH LENGTH :LEN INTO :A-CLOB AT :OFF}}."), "USQ003", None);
 }
 
 /// Pro*COBOL: CALL "SQLGLM" gives the full message of the last error (G 8-9, 8-10), and
@@ -4440,6 +4503,7 @@ fn oraca_of_pro_cobol() {
     let procedure = "MOVE 3 TO ORASTXTF.\nSQL{DECLARE K CURSOR FOR SELECT A FROM T}\nSQL{OPEN K}\nSQL{CLOSE K}\nDISPLAY ORASTXTC.";
     let why = run(&rows, &program(ORACA, inline, procedure), default).1.unwrap_err();
     assert!(why.contains("the ORACA after CLOSE K, as the Pro*COBOL Programmer's Guide 10.2 does not say whether Oracle parses it"), "{why}");
+    assert!(why.contains(&unspecified_text("USQ028", None)), "{why}");
     // OPEN of a declared cursor saves the text of the query, and CLOSE leaves the length.
     let procedure = "MOVE 3 TO ORASTXTF.\nSQL{DECLARE K CURSOR FOR SELECT A FROM T}\nSQL{OPEN K}\nDISPLAY ORASTXTC(1:15).";
     assert_eq!(run(&rows, &program(ORACA, inline, procedure), default), ("SELECT A FROM T\n".to_string(), Ok(0)));
@@ -4631,10 +4695,12 @@ fn what_open_esql_still_refuses() {
     of("SQL{CALL P(:NUMS, :N)}.", "one argument which is a table makes all others tables of as many elements");
     of("SQL{:N = CALL P(:NUMS)}.", "it has tables");
     of("SQL{FOR :N EXECUTE IMMEDIATE :Q}.", "the pages do not tell what FOR does there");
+    of("SQL{FOR :N EXECUTE IMMEDIATE :Q}.", &unspecified_text("USQ044", None));
     of("SQL{CONNECT WITH PROMPT}.", "WITH PROMPT asks for what the connection needs in a dialog");
     of("SQL{DESCRIBE CURSOR C1 INTO :SQLDA}.", "the SQLDA of OpenESQL is not executed");
     of("SQL{DECLARE C1 DATASET CURSOR FOR SELECT A FROM T}.", "DATASET is only for the OpenESQL Managed Runtime");
     of("SQL{DECLARE C1 KEYSET CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{FETCH PREVIOUS C1 INTO :NAME}.", "does not tell whether they are the same");
+    of("SQL{DECLARE C1 KEYSET CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{FETCH PREVIOUS C1 INTO :NAME}.", &unspecified_text("USQ046", None));
     // SQLERRD(1) and SQLERRD(2) are "SQL server error number" and "SQL server severity" (iaf1742952518103 of
     // Visual COBOL 12.0, rhesql15 of Server Express 5.1 WP2); no page says what of the diagnostics they get.
     of("SQL{DELETE FROM T} DISPLAY SQLERRD(1).", "SQLERRD(1) or SQLERRD(2)");
@@ -5281,6 +5347,13 @@ fn gen_hv_from_group_of_open_esql() {
     // Only after INTO of those.
     let errors = refused_with_directive("SQL(GEN-HV-FROM-GROUP)", "SQL{INSERT INTO T VALUES (:DEEP)}.");
     assert!(errors.iter().any(|e| e.contains("as it has groups in it")), "{errors:?}");
+    // A table in a group in it, which the page does not tell (USQ047).
+    let table_in_group = "01 DEEPT. 05 DEEPT-G. 10 DEEPT-X PIC X OCCURS 2.\n01 DEEP. ";
+    let source = format!("$SET SQL(GEN-HV-FROM-GROUP)\n{}", source("SQL{SELECT A INTO :DEEPT FROM T}.").replace(SQLCA, OPEN_ESQL_SQLCA).replace("01 DEEP. ", table_in_group));
+    MICRO_FOCUS.with(|m| m.set(true));
+    let errors = lowered_with(&source, None).map(|_| ()).unwrap_err();
+    MICRO_FOCUS.with(|m| m.set(false));
+    assert!(errors.iter().any(|e| e.contains("which the page of GEN-HV-FROM-GROUP does not tell") && e.contains(&unspecified_text("USQ047", None))), "{errors:?}");
 }
 
 /// GEN-SQLCA: the program has "an SQLCA equivalent to coding an EXEC SQL INCLUDE SQLCA statement" (GUID-F3AFCCF2
@@ -5559,6 +5632,7 @@ fn picxbinary_of_open_esql() {
     for directive in ["SQL", "SQL(NOPICXBINARY)"] {
         let failed = run(directive, name).1.unwrap_err();
         assert!(failed.contains("without PICXBINARY its page (GUID-4C913416)"), "{directive}: {failed}");
+        assert!(failed.ends_with(&unspecified_text("USQ033", None)), "{directive}: {failed}");
         assert_eq!(run(directive, "SQL{SELECT A INTO :BIN FROM T} DISPLAY BIN."), ("AB\n".into(), Ok(0)), "{directive}");
     }
 }

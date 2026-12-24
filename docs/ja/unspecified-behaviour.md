@@ -185,10 +185,61 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDI006` | `unspecified.directives.dbspace-mixed-ebcdic` | undefined | MF | refuse |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `URR035` | `unspecified.run.byte-order-mf` | unknown | MF | refuse, unguaranteed |
+| `USQ001` | `unspecified.sql.lob-write-polling-not-ended` | unknown | SQL | refuse |
+| `USQ002` | `unspecified.sql.lob-write-next-without-first` | unknown | SQL | refuse |
+| `USQ003` | `unspecified.sql.lob-write-next-with-offset` | unknown | SQL | refuse |
+| `USQ004` | `unspecified.sql.lob-allocated-changed` | unknown | SQL | refuse |
+| `USQ005` | `unspecified.sql.lob-disable-buffering-unflushed` | unknown | SQL | refuse |
+| `USQ006` | `unspecified.sql.bfile-opened-twice` | unknown | ORACLE | refuse |
+| `USQ007` | `unspecified.sql.lob-opened-twice` | unknown | ORACLE | refuse |
+| `USQ008` | `unspecified.sql.bfile-not-opened` | unknown | ORACLE | refuse |
+| `USQ013` | `unspecified.sql.returning-no-row` | unknown | SQL | refuse |
+| `USQ017` | `unspecified.sql.ora-01405-text` | unknown | SQL | refuse |
+| `USQ027` | `unspecified.sql.returning-into-descriptor` | unknown | SQL | refuse |
+| `USQ028` | `unspecified.sql.oraca-text-not-parsed` | unknown | SQL | refuse |
+| `USQ029` | `unspecified.sql.db2-cursor-rows` | unknown | IBM | refuse |
+| `USQ030` | `unspecified.sql.describe-name-too-long` | unknown | SQL | refuse |
+| `USQ031` | `unspecified.sql.bind-variables-over-sqldnum` | unknown | SQL | refuse |
+| `USQ032` | `unspecified.sql.sqlerrd-after-null-without-indicator` | undefined | SQL | refuse |
+| `USQ033` | `unspecified.sql.openesql-picx-from-binary` | unknown | MF | refuse |
+| `USQ034` | `unspecified.sql.block-after-ora-01405` | unknown | SQL | refuse |
+| `USQ035` | `unspecified.sql.sqlerrd3-after-sql-02112` | undefined | SQL | refuse |
+| `USQ037` | `unspecified.sql.set-descriptor-value-out-of-range` | unknown | SQL | refuse |
+| `USQ038` | `unspecified.sql.returned-length-fixed-character` | undefined | SQL | refuse |
+| `USQ039` | `unspecified.sql.ansi-type-cobol-datatype` | unknown | SQL | refuse |
+| `USQ041` | `unspecified.sql.bind-variables-over-count` | unknown | SQL | refuse |
+| `USQ043` | `unspecified.sql.describe-input-returning` | unknown | SQL | refuse |
+| `USQ044` | `unspecified.sql.openesql-execute-immediate-for` | unknown | MF | refuse |
+| `USQ046` | `unspecified.sql.openesql-fetch-previous` | unknown | MF | refuse |
+| `USQ047` | `unspecified.sql.openesql-gen-hv-table-in-group` | unknown | MF | refuse |
 
 - `UDI006`：Visual COBOL の HRCDRHCDIR2J がその動作を未定義としています。受け入れるレベルはありません。
 - `UMQ001`：IBM MQ の開発者向けキュー・マネージャーは認められた測定元ですが、まだ何も測っていないので、`measured` でも拒否します。
 - `URR035`：Micro Focus のバイト順、つまり機械のバイト順（HRLHLHCLANU944）。`unguaranteed` は `MF-run.toml` が仮定するリトル・エンディアンを取ります。
+
+## EXEC SQL の点
+
+EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 27 か所を `USQ001` から `USQ047` として登録しました（台帳 T0362）。既定では拒否します。どれもまだ `values` を持たないので、受け入れるレベルはありません。
+
+- テキストはその場所のテキストのままで、登録簿のテキストを括弧に入れて足します。
+- Rust と Java は同じように判定します。`cobaltite-ir` がソースファイルのポリシーが `USQ` の各点に与えるレベルを各文に入れ（`Sql::unspecified`）、`cobaltite-description`（インタープリターとコンパイルしたプログラム）と `CobolSql.java` がそれで登録簿に問い合わせます。
+- 範囲：`SQL` が 19（プリコンパイラーまたは SQLLIB が決めるもので、測定元なし）、`ORACLE` が 3（データベースが答えるもので、Oracle Database Free で測定できる）、`MF` が 4（OpenESQL）、`IBM` が 1（Db2）。
+- 検索の記録は [evidence.md](evidence.md) の「Pro\*COBOL：マニュアルが決めていない EXEC SQL の点」にあります。
+
+Oracle Database Free でまだ測定すべきもの。どの点も先に `values` を、その場所はそれを受け取るコードを必要とします。
+
+| 点 | 測定する内容 |
+|---|---|
+| `USQ006` | ロケーターが開いた BFILE をもう一度 OPEN する：エラーになるか、どのエラーか |
+| `USQ007` | 開いている内部 LOB をもう一度 OPEN する：エラーになるか、どのエラーか |
+| `USQ008` | 開いていない BFILE の READ、LOAD FROM FILE または DESCRIBE：どのエラーか、どの値か |
+
+一覧のうちコードのない行：
+
+- 別の点と同じもの：`USQ009` から `USQ011`（データベース上の `USQ001` から `USQ003`）、`USQ040`（`USQ039`）、`USQ042`（`USQ038`）。
+- 点ではないもの。足りないもの（ソースのエンコーディングや入力の記述）を利用者が与えられるか、前の値が分からないため：`USQ016`、`USQ021` から `USQ023`、`USQ036`、`USQ045`。
+- 点ではないもの。Cobaltite の制限のため：`USQ024`（Cobaltite は文字で送受信する）、`USQ026`（クライアントのコードページの設定がまだない）。`USQ025` は拒否ではなくラベル、`USQ049` は 2026-12-22 の利用者の決定です。
+- まだ移していないもの：`USQ014` と `USQ015`（CALL "SQLROWIDGET" は CALL で、ポリシーを運ばない）、`USQ012`（文を知らないデコーダー）、`USQ048`（オプション COMP5。オプションを読むときに拒否する）、`USQ050`（COBSQL。`cobaltite-semantics` にある）。
 
 ## JSON
 

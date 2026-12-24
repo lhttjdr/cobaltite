@@ -3185,3 +3185,15 @@ Micro Focus 从 Visual COBOL 和 Enterprise Developer 6.0（级别 `MF"21"`）�
   - `run.comp-5`：COMP-5 是按机器字节顺序的 BINARY（LRM pp. 143-144），没有合适的取值。`run.program-names`：CALL 找名字“matches”的程序（UG p. 240），大小写是否有区别未说明，而作为单词的程序名其值为大写（LRM p. 21）。`run.accept`、`run.display-numbers`、`run.pointers`、每个文件都依赖的 5 条 `run.files.*` 规则，以及 RM/COBOL 没有对应功能的规则（函数、Debug、Report Writer、表的 SORT）：见 RM-run.toml。
 - **关于算术，查找过但没有答案**：`reference/rm-cobol/` 中 7.5、8.0、9 的语言参考手册和 7.5、8.0、9 的用户指南（7.5 和 8.0 的 UG 同样是 36 位；“Arithmetic Statements”没有中间结果的说明），11 和 12.07 至 12.14 的补充文档以及 10.01 的 readme（关于算术只有 Table 20（p. 204）的更正，以及字节少于图片所需的二进制数据项的 SIZE ERROR 修复 1066808）。DIVIDE 处的说明，即商和被除数超过 19 位时“the accuracy of the REMAINDER data item may be greater than that obtainable by the use of a COMPUTE statement”（LRM p. 316；7.5 和 8.0 也有），暗示 COMPUTE 有限制，但没有说明。
 - **测试**：`run_rules_from_the_manuals` 和 `run_rules_not_told`（cobaltite-rules，`tests/rm_cobol.rs`）；`programs_run_with_the_rules_of_rm_ug448`、`arithmetic_not_told_lrm_p201`、`incompatible_data_lrm_p203`、`bytes_of_index_data_items_lrm_p145`、`return_code_lrm_p21`、`refused_where_a_rule_is_not_told`、`files_not_told`（cobaltite-interp，`tests/rm_cobol.rs`）。
+
+## Pro\*COBOL：手册未规定的 EXEC SQL 各点（T0362，2026-12-24）
+
+`crates/cobaltite-rules/unspecified/sql.toml` 中 `USQ001` 到 `USQ047` 的 27 个点，都是 T0362 之前就有的拒绝，各自引用了页码。T0362 把它们移到登记表。下面把 T0362 自己核对的内容和沿用而未重新核对的内容分开记录。
+
+- **T0362 阅读核对**的 Pro\*COBOL Programmer's Guide 26（G44201-03）：
+  - 13.4.14 OPEN：最多同时打开 32 个 LOB；以 READ WRITE 打开 BFILE、READ ONLY 后写入都是错误；没有说再次 OPEN 已打开的 LOB 或 BFILE 会怎样（`USQ006`、`USQ007`）。
+  - 13.4.17 WRITE 和 13.4.19 轮询：轮询以 FIRST 开始，以 NEXT 写后续片段，以 LAST 写最后一片；LOB WRITE NEXT 不需要偏移。没有说轮询写入中执行 ONE 或 FIRST、没有 FIRST 的 NEXT、带偏移的 NEXT 和 LAST 会怎样（`USQ001` 到 `USQ003`）。
+  - 5.3.3 DML Returning Clause：只有子句和宿主变量；没有说未返回行时会怎样（`USQ013`）。
+- **T0362 按短语检索**了 `reference/oracle/` 中 8.0.5 到 26 的指南文本："already open" 只出现在游标和一个 PL/SQL 示例中；"without flushing" 只出现在缓冲 INSERT（26，7.15）。其他短语（"SQLDNUM"、"RETURNED_LENGTH"、"02112"、"ORA-01405"、"SQLROWIDGET"）只统计了命中数，没有逐条阅读。
+- **沿用，T0362 未重新核对**：各拒绝文本在当初写成时引用的页：Pro\*COBOL Programmer's Guide 10.2（13-5、13-11、13-16、8-9、8-20、10-11 到 10-19、11-5 到 11-9、14-30）、23（7-6、8-9）、Programmer's Guide to the Oracle Precompilers 1.8、Error Messages 手册（`USQ017`）、Db2 for z/OS SQL Reference（`USQ029`）、Visual COBOL 11.0 的 OpenESQL 各页（`USQ033`、`USQ044`、`USQ046`、`USQ047`）。
+- **未完成**：在其他版本中阅读这些页，以及在 docs.oracle.com 上检索 LOB 各点。

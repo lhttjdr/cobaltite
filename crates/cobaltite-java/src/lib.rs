@@ -150,6 +150,8 @@ pub fn runtime(classes: &[Class]) -> Vec<(&'static str, &'static str)> {
         (uses(|c| c.uses_sql), "CobolSql", SQL),
         (uses(|c| c.uses_sql), "CobolDescription", DESCRIPTION),
         (uses(|c| c.uses_sql), "CobolDatabase", DATABASE),
+        // The decisions at the points of behaviour no manual settles which CobolSql asks for.
+        (uses(|c| c.uses_sql), "Unspecified", UNSPECIFIED),
         (!classes.is_empty(), "Cobol", RUNTIME),
         (uses(|c| c.uses_files), "CobolFile", FILES),
         (uses(|c| c.uses_keys), "KeyedFile", KEYED_FILES),

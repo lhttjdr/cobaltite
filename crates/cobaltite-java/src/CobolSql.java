@@ -968,6 +968,8 @@ final class CobolSql {
         String bytesNotKnown;
         /** `codes`: the characters of its text which the source has at a code other than the one of the character set, with that code (`Sql::codes`). */
         Codes codes = new Codes();
+        /** `unspecified`: the levels other than refuse of the points of EXEC SQL of behaviour no manual settles (`Sql::unspecified`), code and level. */
+        Map<String, String> unspecified = new HashMap<>();
 
         Sql copy() {
             Sql s = new Sql();
@@ -1000,6 +1002,7 @@ final class CobolSql {
             s.encoding = encoding;
             s.bytesNotKnown = bytesNotKnown;
             s.codes = codes;
+            s.unspecified = unspecified;
             return s;
         }
     }
@@ -1488,6 +1491,10 @@ final class CobolSql {
                     bytes[i] = (byte) integer(code.get(i));
                 }
                 s.codes.add(((String) pair.get(0)).codePointAt(0), bytes);
+            }
+            for (Object one : m.get("unspecified") == null ? List.of() : list(m.get("unspecified"))) {
+                List<Object> pair = list(one);
+                s.unspecified.put((String) pair.get(0), (String) pair.get(1));
             }
             return s;
         }
@@ -4299,6 +4306,20 @@ final class CobolSql {
          */
         final List<CobolDescription.Pair<String, String>> changedAt = new ArrayList<>();
 
+        /**
+         * `Executing::decide` and `refused_at`: the text of a place which refuses at the point {@code code} of behaviour no manual
+         * settles (docs/unspecified-behaviour.md), with what the registry adds, at the level which the policy of the source file
+         * of the statement gives it (`Sql::unspecified`; refuse if it is not there). The points of EXEC SQL have no values yet, so
+         * no level accepts them; one which got a value before its place can take it is refused with a defect of Cobaltite.
+         */
+        String refusedAt(String code, String place) {
+            Unspecified.Decision d = Unspecified.decide(code, program.statement.unspecified.getOrDefault(code, "refuse"));
+            if (d.accepted) {
+                return place + " (" + code + ": the value " + d.value + " cannot be taken here yet, which is a defect of Cobaltite)";
+            }
+            return place + " (" + d.text + ")";
+        }
+
         Executing(Memory m, CobolDescription.Description description, Session session, int[] given, Statement program) {
             this.m = m;
             this.description = description;
@@ -5260,7 +5281,7 @@ final class CobolSql {
                 throw wrong("not supported: " + shortly(s.text) + ", as the statement has bind variables but no USING: the manual says that this is an error at runtime, but not which (Pro*COBOL Programmer's Guide 10.2, 10-18)");
             }
             if (s.intoAnsi != null && isDynamic) {
-                throw wrong("not supported: " + shortly(s.text) + ", as the manual does not say which descriptor the host variables of RETURNING belong to, which INTO DESCRIPTOR is for (Pro*COBOL Programmer's Guide 10.2, 10-17, 10-18)");
+                throw wrong(refusedAt("USQ027", "not supported: " + shortly(s.text) + ", as the manual does not say which descriptor the host variables of RETURNING belong to, which INTO DESCRIPTOR is for (Pro*COBOL Programmer's Guide 10.2, 10-17, 10-18)"));
             }
             String executes = switch (s.action.kind) {
                 case "ExecuteImmediate", "ExecutePrepared" -> other;
@@ -5499,7 +5520,7 @@ final class CobolSql {
                     || s.action.is("Open")) && !first.equals("REQUEST");
             String text = this.parsed;
             if (text == null || !parses) {
-                String why = "the ORACA after " + shortly(s.text) + ", as the Pro*COBOL Programmer's Guide 10.2 does not say whether Oracle parses it, and so whether its text is saved (8-20)";
+                String why = refusedAt("USQ028", "the ORACA after " + shortly(s.text) + ", as the Pro*COBOL Programmer's Guide 10.2 does not say whether Oracle parses it, and so whether its text is saved (8-20)");
                 oracaNotKnown(places, reads, why);
                 return;
             }
@@ -6203,7 +6224,7 @@ final class CobolSql {
                         r.totalWhy = "whether Db2 tells the rows of the cursor " + name + " in SQLERRD(1) and SQLERRD(2) when a FETCH other than LAST ends on the last row is not clear: " + shortly(s.text);
                     } else if (countsRows == null && (after || isLast || onLast)) {
                         r.hasTotal = true;
-                        r.totalWhy = "whether Db2 tells the rows of the cursor " + name + " in SQLERRD(1) and SQLERRD(2) is not known, as it is neither INSENSITIVE nor SENSITIVE STATIC: " + shortly(s.text);
+                        r.totalWhy = refusedAt("USQ029", "whether Db2 tells the rows of the cursor " + name + " in SQLERRD(1) and SQLERRD(2) is not known, as it is neither INSENSITIVE nor SENSITIVE STATIC: " + shortly(s.text));
                     }
                     return r;
                 }
@@ -6926,7 +6947,7 @@ final class CobolSql {
                                     return ofDatabase(rows, new ArrayList<>(), ending);
                                 }
                                 if (r.rows().isEmpty()) {
-                                    throw refuseWithDatabase("RETURNING which returned no row, of which the Guide does not tell what happens (5-7, 8-7)", text);
+                                    throw wrong(refusedAt("USQ013", "not supported with a database yet: RETURNING which returned no row, of which the Guide does not tell what happens (5-7, 8-7): " + text));
                                 }
                                 throw wrong(RETURNING_ROWS + ": " + text);
                             }
@@ -8129,7 +8150,7 @@ final class CobolSql {
             // In the character set of NLS_LANG, as the text of host variables (4-33).
             byte[] bytes0 = hostBytes(name, what);
             if (bytes0.length > most) {
-                throw wrong("not supported: " + what + " is " + bytes0.length + " bytes, but its buffer has " + most + ": the manual does not tell what DESCRIBE puts there when the name is longer (Pro*COBOL Programmer's Guide 11-9)");
+                throw wrong(refusedAt("USQ030", "not supported: " + what + " is " + bytes0.length + " bytes, but its buffer has " + most + ": the manual does not tell what DESCRIBE puts there when the name is longer (Pro*COBOL Programmer's Guide 11-9)"));
             }
             if (addr == 0) {
                 throw wrong(what + ": the address of its buffer is 0, and CALL \"SQLADR\" has not set it (Pro*COBOL Programmer's Guide 11-10)");
@@ -8435,8 +8456,8 @@ final class CobolSql {
                 throw wrong("not supported: " + shortly(text) + " has RETURNING ... INTO: Oracle dynamic SQL Method 4 does not support DML RETURNING (Pro*COBOL Programmer's Guide 11-1)");
             }
             if (names.size() != room) {
-                throw wrong("not supported: " + shortly(text) + " has " + names.size() + " bind variables, but SQLDNUM is " + room
-                        + ": the manual does not tell what happens then (Pro*COBOL Programmer's Guide 11-5, 11-6)");
+                throw wrong(refusedAt("USQ031", "not supported: " + shortly(text) + " has " + names.size() + " bind variables, but SQLDNUM is " + room
+                        + ": the manual does not tell what happens then (Pro*COBOL Programmer's Guide 11-5, 11-6)"));
             }
             long elements = rows == null ? 1 : rows;
             List<CobolDescription.Pair<String, String>> out = new ArrayList<>();
@@ -8914,14 +8935,14 @@ final class CobolSql {
             String end = shortly(s.text);
             if (uses.count) {
                 String why = "SQLERRD, whose third element is undefined after a statement which failed, and for host tables the number of rows processed successfully, which the manual does not tell of the row with the NULL (Pro*COBOL Programmer's Guide 10.2, 8-9)";
-                throw wrong(start + " " + why + ": " + end);
+                throw wrong(refusedAt("USQ032", start + " " + why + ": " + end));
             }
             String message;
             try {
                 message = fetchedNull(s.oracle == null ? new OracleOptions().release : s.oracle.release);
             } catch (CobolDescription.Why why) {
                 if (uses.message) {
-                    throw wrong(start + " SQLERRM, whose text " + why.getMessage() + ": " + end);
+                    throw wrong(refusedAt("USQ017", start + " SQLERRM, whose text " + why.getMessage() + ": " + end));
                 }
                 message = null;
             }
@@ -9038,7 +9059,7 @@ final class CobolSql {
                 boolean isText = m.kind(p).isText();
                 if (value.isBytes() && refusesBytes && isText && !h.binary) {
                     String why = "as without PICXBINARY its page (GUID-4C913416) does not tell what a PIC X host variable gets from a binary column";
-                    throw wrong("not supported: bytes of the description of the input for " + h.name + ", which is not SQL TYPE IS BINARY, " + why);
+                    throw wrong(refusedAt("USQ033", "not supported: bytes of the description of the input for " + h.name + ", which is not SQL TYPE IS BINARY, " + why));
                 }
                 give(h.name, p, value);
                 return;
@@ -9295,7 +9316,7 @@ final class CobolSql {
                 throw wrong("not supported: { null = true } in `sets`, which is for Pro*COBOL (Pro*COBOL Programmer's Guide 10.2, 6-2): " + shortly(s.text));
             }
             if (bareNull) {
-                String why = "what the other host variables of a block get when a NULL for one without an indicator ends it with ORA-01405, which the manual does not tell (Pro*COBOL Programmer's Guide 10.2, 14-30)";
+                String why = refusedAt("USQ034", "what the other host variables of a block get when a NULL for one without an indicator ends it with ORA-01405, which the manual does not tell (Pro*COBOL Programmer's Guide 10.2, 14-30)");
                 for (CobolDescription.Pair<Host, CobolDescription.Value> g : given) {
                     if (g.second == null) {
                         continue;
@@ -9433,7 +9454,7 @@ final class CobolSql {
             Long oracleCount = oracleCount(result, s);
             if (area.count != null && tooManyForTables(s, ending)) {
                 String why = "SQLERRD(3) after SQL-02112 of SELECT INTO host tables, which the manuals do not tell: after an error it is \"undefined\", but for one \"during a table operation\" it has the rows processed before the row of the error, and they do not tell whether SQL-02112 is such an error, nor at which row (Pro*COBOL Programmer's Guide 23, 7-6, 8-9; Programmer's Guide to the Oracle Precompilers 1.8, chapter 8, \"SQLERRD\"): " + shortly(s.text);
-                oracaNotKnown(List.of(area.count), uses.count, why);
+                oracaNotKnown(List.of(area.count), uses.count, refusedAt("USQ035", why));
             } else if (area.count != null && result.count != null) {
                 long n = ending.rows != null ? ending.rows : result.count;
                 setPlace(area.count, whole(n));
@@ -9595,7 +9616,7 @@ final class CobolSql {
             }
             long n = sqlNumber(set.number);
             if (n < 1 || n > area.count) {
-                throw wrong("not supported: SET DESCRIPTOR " + key.name() + " VALUE " + n + ", as the manual does not tell what happens when it is not from 1 to COUNT " + area.count + " (Pro*COBOL Programmer's Guide 10.2, 10-11)");
+                throw wrong(refusedAt("USQ037", "not supported: SET DESCRIPTOR " + key.name() + " VALUE " + n + ", as the manual does not tell what happens when it is not from 1 to COUNT " + area.count + " (Pro*COBOL Programmer's Guide 10.2, 10-11)"));
             }
             Long array = set.array == null ? null : sqlNumber(set.array);
             String what = "SET DESCRIPTOR " + key.name() + " VALUE " + n;
@@ -9766,7 +9787,7 @@ final class CobolSql {
                         throw wrong("not supported: " + what + " before a FETCH");
                     }
                     if (fetched.returnedLength() == null) {
-                        throw wrong("not supported: " + what + ", as it is undefined for fixed-length character types, and not told for others (Pro*COBOL Programmer's Guide 10.2, 10-12, 10-19)");
+                        throw wrong(refusedAt("USQ038", "not supported: " + what + ", as it is undefined for fixed-length character types, and not told for others (Pro*COBOL Programmer's Guide 10.2, 10-12, 10-19)"));
                     }
                     setHost(host, ansiNumber(fetched.returnedLength()));
                 }
@@ -9897,13 +9918,14 @@ final class CobolSql {
                     code = 7;
                 } else if (c == 6 && isFloating) {
                     code = 4;
+                } else if (c == 2 || c == 5 || c == 7 || c == 8 || c == 9 || c == 12) {
+                    throw wrong(refusedAt("USQ039", no + "the manual does not say which COBOL datatype the ANSI type " + c + " of Table 10-1 on page 10-3 is for"));
                 } else {
                     throw wrong(no + switch (c) {
                         case 1 -> "CHARACTER (1) is for a character string";
                         case 4 -> "INTEGER (4) is for a binary integer of 2, 4 or 8 bytes";
                         case 3 -> "DECIMAL (3) is for COMP-3";
                         case 6 -> "FLOAT (6) is for COMP-1 or COMP-2";
-                        case 2, 5, 7, 8, 9, 12 -> "the manual does not say which COBOL datatype the ANSI type " + c + " of Table 10-1 on page 10-3 is for";
                         default -> c + " is not a type code of Table 10-1 on page 10-3";
                     });
                 }
@@ -9978,13 +10000,14 @@ final class CobolSql {
                     code = 7;
                 } else if (c == 6 && e.kind == ExternalType.FLOAT) {
                     code = 4;
+                } else if (c == 2 || c == 5 || c == 7 || c == 8 || c == 9 || c == 12) {
+                    throw wrong(refusedAt("USQ039", no + "the manual does not say which COBOL datatype the ANSI type " + c + " of Table 10-1 on page 10-3 is for"));
                 } else {
                     throw wrong(no + switch (c) {
                         case 1 -> "CHARACTER (1) is for a character string, not for VAR " + e.kind.written;
                         case 4 -> "INTEGER (4) is for a binary integer, not for VAR " + e.kind.written;
                         case 3 -> "DECIMAL (3) is for COMP-3, not for VAR " + e.kind.written;
                         case 6 -> "FLOAT (6) is for COMP-1 or COMP-2, not for VAR " + e.kind.written;
-                        case 2, 5, 7, 8, 9, 12 -> "the manual does not say which COBOL datatype the ANSI type " + c + " of Table 10-1 on page 10-3 is for";
                         default -> c + " is not a type code of Table 10-1 on page 10-3";
                     });
                 }
@@ -10017,7 +10040,7 @@ final class CobolSql {
             AnsiKey key = ansiKey(s.usingAnsi);
             AnsiArea area = ansiArea(key);
             if (names.size() != area.count) {
-                throw wrong("not supported: " + shortly(text) + " has " + names.size() + " bind variables, but the descriptor " + key.name() + " has COUNT " + area.count + ": the manual does not tell what happens then (Pro*COBOL Programmer's Guide 10.2, 10-18)");
+                throw wrong(refusedAt("USQ041", "not supported: " + shortly(text) + " has " + names.size() + " bind variables, but the descriptor " + key.name() + " has COUNT " + area.count + ": the manual does not tell what happens then (Pro*COBOL Programmer's Guide 10.2, 10-18)"));
             }
             List<CobolDescription.Pair<String, String>> out = new ArrayList<>();
             for (int i = 0; i < names.size(); i++) {
@@ -10143,7 +10166,7 @@ final class CobolSql {
                             Long returnedLength = (code == 1 || code == 8) && isTextual && !isCut ? Long.valueOf(textLength) : null;
                             if (entry.returnedLength != null) {
                                 if (returnedLength == null) {
-                                    throw wrong("not supported: RETURNED_LENGTH of VALUE " + (j + 1) + " of the descriptor " + key.name() + ", as it is undefined for fixed-length character types, and not told for others (Pro*COBOL Programmer's Guide 10.2, 10-12, 10-19)");
+                                    throw wrong(refusedAt("USQ038", "not supported: RETURNED_LENGTH of VALUE " + (j + 1) + " of the descriptor " + key.name() + ", as it is undefined for fixed-length character types, and not told for others (Pro*COBOL Programmer's Guide 10.2, 10-12, 10-19)"));
                                 }
                                 setPlace(ansiPlace(entry.returnedLength, at), ansiNumber(returnedLength));
                             }
@@ -10209,7 +10232,7 @@ final class CobolSql {
                 // "Only COUNT and NAME are implemented for bind variables in this version" (10-16).
                 Binds b = bindsOf(text);
                 if (!b.outputs().isEmpty() || b.strange()) {
-                    throw wrong("not supported: DESCRIBE INPUT of " + shortly(text) + ", which has RETURNING ... INTO: the manual does not say whether its bind variables are those of the input descriptor (Pro*COBOL Programmer's Guide 10.2, 10-15)");
+                    throw wrong(refusedAt("USQ043", "not supported: DESCRIBE INPUT of " + shortly(text) + ", which has RETURNING ... INTO: the manual does not say whether its bind variables are those of the input descriptor (Pro*COBOL Programmer's Guide 10.2, 10-15)"));
                 }
                 for (String name : b.inputs()) {
                     AnsiEntry e = new AnsiEntry();
@@ -10571,7 +10594,7 @@ final class CobolSql {
             int i = internal(s, h, what);
             Lob lob = session.lobs.get(i);
             if (lob.origin.equals("Allocated")) {
-                throw wrong("not supported: " + shortly(s.text) + ", as the LOB of " + h.name + " is the empty one which ALLOCATE gave, which is of no table: the manual does not say whether it can be changed (Pro*COBOL Programmer's Guide 10.2, 13-5)");
+                throw wrong(refusedAt("USQ004", "not supported: " + shortly(s.text) + ", as the LOB of " + h.name + " is the empty one which ALLOCATE gave, which is of no table: the manual does not say whether it can be changed (Pro*COBOL Programmer's Guide 10.2, 13-5)"));
             }
             if (lob.origin.equals("Table") && !lob.locked) {
                 throw wrong("not supported: " + shortly(s.text) + ", as the row of the LOB of " + h.name + " is not locked, which the statement which got it does by FOR UPDATE: the manual says that it must be, but not what happens else (Pro*COBOL Programmer's Guide 10.2, 13-5)");
@@ -10820,7 +10843,7 @@ final class CobolSql {
                     internal(s, source, enable ? "ENABLE BUFFERING" : "DISABLE BUFFERING");
                     Locator x = session.locators.get(locator(s, source));
                     if (!enable && x.unflushed) {
-                        throw wrong("not supported: " + shortly(s.text) + ", as what was written through the buffers of " + source.name + " is not flushed, which DISABLE BUFFERING does not do: the manual does not say what becomes of it (Pro*COBOL Programmer's Guide 10.2, 13-11)");
+                        throw wrong(refusedAt("USQ005", "not supported: " + shortly(s.text) + ", as what was written through the buffers of " + source.name + " is not flushed, which DISABLE BUFFERING does not do: the manual does not say what becomes of it (Pro*COBOL Programmer's Guide 10.2, 13-11)"));
                     }
                     x.buffering = enable;
                 }
@@ -10916,7 +10939,7 @@ final class CobolSql {
                             throw wrong("not supported: " + shortly(s.text) + ", as the file " + names[1] + " of the DIRECTORY " + names[0] + " is not in `bfiles` of the description of the input: the manual says that the database tells it, but not how (Pro*COBOL Programmer's Guide 10.2, 13-6, 13-15)");
                         }
                         if (session.locators.get(handle).isOpen) {
-                            throw wrong("not supported: " + shortly(s.text) + ", as " + source.name + " opened its BFILE already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)");
+                            throw wrong(refusedAt("USQ006", "not supported: " + shortly(s.text) + ", as " + source.name + " opened its BFILE already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)"));
                         }
                         if (session.locators.values().stream().filter(x -> x.isOpen).count() >= OPEN_FILES) {
                             throw wrong("not supported: " + shortly(s.text) + ", as " + OPEN_FILES + " BFILEs are open, which is as many as the database allows by default with SESSION_MAX_OPEN_FILES");
@@ -10925,7 +10948,7 @@ final class CobolSql {
                     } else {
                         int i = internal(s, source, "OPEN");
                         if (session.lobs.get(i).open != null) {
-                            throw wrong("not supported: " + shortly(s.text) + ", as the LOB of " + source.name + " is open already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)");
+                            throw wrong(refusedAt("USQ007", "not supported: " + shortly(s.text) + ", as the LOB of " + source.name + " is open already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)"));
                         }
                         if (session.lobs.stream().filter(x -> x.open != null).count() >= OPEN_LOBS) {
                             throw lobError(s, "32 LOBs are open, and that is the most", "13-14");
@@ -10962,7 +10985,7 @@ final class CobolSql {
             String[] names = new String[2];
             CobolDescription.Bfile found = file(s, h, handle, names);
             if (!session.locators.get(handle).isOpen) {
-                throw wrong("not supported: " + shortly(s.text) + ", as " + h.name + " did not open its BFILE: the manual says that a BFILE which READ reads must be, and does not say it of " + what + " (Pro*COBOL Programmer's Guide 10.2, 13-14, 13-16)");
+                throw wrong(refusedAt("USQ008", "not supported: " + shortly(s.text) + ", as " + h.name + " did not open its BFILE: the manual says that a BFILE which READ reads must be, and does not say it of " + what + " (Pro*COBOL Programmer's Guide 10.2, 13-14, 13-16)"));
             }
             if (found == null) {
                 throw wrong("the file " + names[1] + " of the DIRECTORY " + names[0] + " is not in `bfiles` of the description of the input");
@@ -11054,11 +11077,11 @@ final class CobolSql {
             boolean oneOrFirst = piece.equals("One") || piece.equals("First");
             long at;
             if (oneOrFirst && writing != null) {
-                throw wrong("not supported: " + shortly(s.text) + ", as a WRITE by polling is not ended by LAST: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)");
+                throw wrong(refusedAt("USQ001", "not supported: " + shortly(s.text) + ", as a WRITE by polling is not ended by LAST: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)"));
             } else if (!oneOrFirst && writing == null) {
-                throw wrong("not supported: " + shortly(s.text) + ", as there is no WRITE FIRST before it: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)");
+                throw wrong(refusedAt("USQ002", "not supported: " + shortly(s.text) + ", as there is no WRITE FIRST before it: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)"));
             } else if (!oneOrFirst && givenAt != null) {
-                throw wrong("not supported: " + shortly(s.text) + ", as it has an offset, which the manual does not have for NEXT and LAST, whose data follow those of the WRITE before (Pro*COBOL Programmer's Guide 10.2, 13-20)");
+                throw wrong(refusedAt("USQ003", "not supported: " + shortly(s.text) + ", as it has an offset, which the manual does not have for NEXT and LAST, whose data follow those of the WRITE before (Pro*COBOL Programmer's Guide 10.2, 13-20)"));
             } else if (writing != null) {
                 at = writing[0];
             } else if (l.append) {
@@ -11494,11 +11517,11 @@ final class CobolSql {
             boolean oneOrFirst = piece.equals("One") || piece.equals("First");
             long at;
             if (oneOrFirst && writing != null) {
-                throw wrong("not supported: " + shortly(s.text) + ", as a WRITE by polling is not ended by LAST: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)");
+                throw wrong(refusedAt("USQ001", "not supported: " + shortly(s.text) + ", as a WRITE by polling is not ended by LAST: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)"));
             } else if (!oneOrFirst && writing == null) {
-                throw wrong("not supported: " + shortly(s.text) + ", as there is no WRITE FIRST before it: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)");
+                throw wrong(refusedAt("USQ002", "not supported: " + shortly(s.text) + ", as there is no WRITE FIRST before it: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)"));
             } else if (!oneOrFirst && givenAt != null) {
-                throw wrong("not supported: " + shortly(s.text) + ", as it has an offset, which the manual does not have for NEXT and LAST, whose data follow those of the WRITE before (Pro*COBOL Programmer's Guide 10.2, 13-20)");
+                throw wrong(refusedAt("USQ003", "not supported: " + shortly(s.text) + ", as it has an offset, which the manual does not have for NEXT and LAST, whose data follow those of the WRITE before (Pro*COBOL Programmer's Guide 10.2, 13-20)"));
             } else if (writing != null) {
                 at = writing[0];
             } else if (append) {

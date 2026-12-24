@@ -63,6 +63,7 @@ fn classes() -> &'static Path {
             ("CobolSql", cobaltite_java::SQL),
             ("CobolDescription", cobaltite_java::DESCRIPTION),
             ("CobolDatabase", cobaltite_java::DATABASE),
+            ("Unspecified", cobaltite_java::UNSPECIFIED),
             ("HexFloat", cobaltite_java::FLOATS),
             ("Functions", cobaltite_java::FUNCTIONS),
             ("ParseDescription", MAIN),
