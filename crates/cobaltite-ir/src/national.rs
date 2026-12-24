@@ -186,38 +186,94 @@ impl Lowerer<'_> {
         Ok(Operand::Text(bytes))
     }
 
-    /// [MF] Why a VALUE other than an N literal or SPACE is refused for an item of class NCHAR, which needs an NCHAR
-    /// literal (HRLHLHEDBC0P). A quoted literal of DBCS characters only, and ZERO, HIGH-VALUE, LOW-VALUE and QUOTE, are
-    /// NCHAR literals by Net Express 5.1 WP1 (lhedbc01.htm "NCHAR Literals", "Figurative Constants"), but not by the
-    /// pages of the DBCS chapter to which Visual COBOL sends the literals of the NCHAR chapter (HRLHLHEDBC01S010):
-    /// there a quoted literal is alphanumeric (HRLHLHDBCS01S015) and only SPACE is a DBCS literal (HRLHLHDBCS01U777).
-    pub(crate) fn nchar_value_refused<T>(&self, literal: &Operand, item: &sem::DataItem, code: NcharCode, clause: &Tree) -> Result<T> {
+    /// [MF] The VALUE of an item of class NCHAR, which has to be an NCHAR literal (HRLHLHEDBC0P), when it is not an N
+    /// literal or SPACE: what is stored, or why it is refused.
+    ///
+    /// Up to level 18, that of Enterprise Developer and Visual COBOL 2.3 Update 2, a quoted literal of DBCS characters
+    /// only is an NCHAR literal, and so are ZERO, HIGH-VALUE, LOW-VALUE and QUOTE where only one can be, with the values of
+    /// their table: the Japanese HRLHLHEDBC01 of Enterprise Developer 2.1 to 2.3 Update 2 and Visual COBOL 2.3 Update 2,
+    /// sections "NCHAR 定数" (s012), "NCHAR 定数の項類" (s013), "表意定数" (s015) and "表意定数の値" (s016), as the English
+    /// manuals before have it (MF COBOL 3.2 "NCHAR Literals", Server Express 4.0 SP2, Net Express 5.0 and 5.1 WP1
+    /// lhedbc01.htm). The English 2.1 has moved the literals into the DBCS chapter (HRLHLHEDBC01S010, whose parent is
+    /// HRLHLHDBCS01) and defines no NCHAR literal; the explicit text wins. With a PROGRAM COLLATING SEQUENCE the table gives
+    /// no value for HIGH-VALUE and LOW-VALUE, and with APOST none for QUOTE (its footnote 2 says only that APOST changes it).
+    ///
+    /// From 3.0, and for `MF` without a version, the Japanese pages too send the literals of the NCHAR chapter to the DBCS
+    /// chapter (HRLHLHEDBC01S010): there a quoted literal is alphanumeric (HRLHLHDBCS01S015) and only SPACE is a DBCS literal
+    /// (HRLHLHDBCS01U777), so these are refused.
+    pub(crate) fn nchar_value(&self, literal: &Operand, item: &sem::DataItem, code: NcharCode, clause: &Tree) -> Result<Operand> {
         let name = item.name.as_deref().unwrap_or("FILLER");
         let is_dbcs_only = |t: &[u8]| !t.is_empty() && t.len() % 2 == 0 && t.chunks_exact(2).all(|c| code.is_lead(c[0]) && code.is_trail(c[1]));
+        let up_to_2_3 = self.program.settings.rules.mf_level().is_some_and(|level| level <= 18);
+        let old_pages = "the Japanese HRLHLHEDBC01 of Enterprise Developer 2.1 to 2.3 Update 2, \"表意定数\" and \"表意定数の値\" (s015, s016)";
         let figurative = |f: &Figurative| match f {
             Figurative::Zero => "ZERO",
             Figurative::HighValue => "HIGH-VALUE",
+            Figurative::Character(_) if self.order.is_none() => "QUOTE",
             Figurative::Character(_) => "HIGH-VALUE or LOW-VALUE",
             Figurative::LowValue => "LOW-VALUE",
             Figurative::Quote => "QUOTE",
             _ => "ALL with a literal",
         };
+        let shift_jis = matches!(code, NcharCode::ShiftJis);
         match literal {
+            Operand::Text(t) if is_dbcs_only(t) && up_to_2_3 => Ok(literal.clone()),
+            Operand::Figurative(f) if up_to_2_3 => {
+                let value: [u8; 2] = match f {
+                    Figurative::Zero if shift_jis => [0x82, 0x4F],
+                    Figurative::Zero => [0xA3, 0xB0],
+                    Figurative::HighValue => [0xFF, 0xFF],
+                    Figurative::LowValue => [0x00, 0x00],
+                    Figurative::Quote if shift_jis => [0x81, 0x8D],
+                    Figurative::Quote => [0xA1, 0xED],
+                    Figurative::Character(_) if self.order.is_none() => {
+                        return error(
+                            clause,
+                            format!(
+                                "not supported: QUOTE with APOST as the VALUE of {name}, which is of class NCHAR: QUOTE is then an NCHAR literal, \
+                                 but its table gives the DBCS quotation mark and says only that APOST changes it, not to what ({old_pages})"
+                            ),
+                        )
+                    }
+                    Figurative::Character(_) => {
+                        return error(
+                            clause,
+                            format!(
+                                "not supported: HIGH-VALUE, LOW-VALUE or QUOTE as the VALUE of {name}, which is of class NCHAR, in a program with a PROGRAM \
+                                 COLLATING SEQUENCE: HIGH-VALUE and LOW-VALUE are then the highest and lowest character of that sequence, for \
+                                 which their table gives no DBCS value, nor does it for QUOTE with APOST ({old_pages})"
+                            ),
+                        )
+                    }
+                    _ => {
+                        return error(
+                            clause,
+                            format!(
+                                "not supported: ALL with a literal as the VALUE of {name}, which is of class NCHAR and needs an NCHAR literal \
+                                 (HRLHLHEDBC0P): only ZERO, SPACE, HIGH-VALUE, LOW-VALUE and QUOTE have an NCHAR value ({old_pages})"
+                            ),
+                        )
+                    }
+                };
+                Ok(Operand::Figurative(Figurative::All(value.to_vec())))
+            }
             Operand::Text(t) if is_dbcs_only(t) => error(
                 clause,
                 format!(
                     "not supported: a quoted literal as the VALUE of {name}, which is of class NCHAR and needs an NCHAR literal (HRLHLHEDBC0P): \
-                     Net Express 5.1 WP1 counts a quoted literal of DBCS characters only as one (lhedbc01.htm \"NCHAR Literals\"), but Visual \
-                     COBOL takes the literals of the NCHAR chapter from the DBCS chapter (HRLHLHEDBC01S010), where a quoted literal is \
-                     alphanumeric even with DBCS characters only (HRLHLHDBCS01S015); N\"...\" is an NCHAR literal by both"
+                     up to Enterprise Developer and Visual COBOL 2.3 Update 2 a quoted literal of DBCS characters only is one (the Japanese \
+                     HRLHLHEDBC01, \"NCHAR 定数\", s012; Net Express 5.1 WP1 lhedbc01.htm \"NCHAR Literals\"), but from 3.0 the literals of \
+                     the NCHAR chapter are those of the DBCS chapter (HRLHLHEDBC01S010), where a quoted literal is alphanumeric even with \
+                     DBCS characters only (HRLHLHDBCS01S015); N\"...\" is an NCHAR literal by both"
                 ),
             ),
             Operand::Figurative(f) => error(
                 clause,
                 format!(
-                    "not supported: {} as the VALUE of {name}, which is of class NCHAR and needs an NCHAR literal (HRLHLHEDBC0P): Net Express \
-                     5.1 WP1 makes ZERO, HIGH-VALUE, LOW-VALUE and QUOTE NCHAR literals there (lhedbc01.htm \"Figurative Constants\"), but \
-                     Visual COBOL takes them from the DBCS chapter (HRLHLHEDBC01S010), where only SPACE is one (HRLHLHDBCS01U777)",
+                    "not supported: {} as the VALUE of {name}, which is of class NCHAR and needs an NCHAR literal (HRLHLHEDBC0P): up to \
+                     Enterprise Developer and Visual COBOL 2.3 Update 2 ZERO, HIGH-VALUE, LOW-VALUE and QUOTE are NCHAR literals there \
+                     ({old_pages}; Net Express 5.1 WP1 lhedbc01.htm \"Figurative Constants\"), but from 3.0 they are taken from the DBCS \
+                     chapter (HRLHLHEDBC01S010), where only SPACE is one (HRLHLHDBCS01U777)",
                     figurative(f)
                 ),
             ),

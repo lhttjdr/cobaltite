@@ -1494,7 +1494,14 @@ impl<'a> Lowerer<'a> {
             _ => self.literal(one)?,
         }) })();
         let is_dbcs_literal = self.dbcs_literals.replace(before) == Some(true);
-        let literal = lowered?;
+        // [MF] NCHAR: the VALUE of an item of class NCHAR is an NCHAR literal (HRLHLHEDBC0P); which others are one,
+        // by the version, `nchar_value` tells.
+        let literal = match (&*kind, lowered?) {
+            (Kind::Dbcs(Some(_), _, Some(code)), literal) if !is_dbcs_literal && !matches!(literal, Operand::Figurative(Figurative::Space)) => {
+                self.nchar_value(&literal, item, *code, &clause)?
+            }
+            (_, literal) => literal,
+        };
         let mut bytes = vec![0; layout.size as usize];
         // It is not edited, nor put to the right.
         let kind = match &*kind {
@@ -1507,8 +1514,8 @@ impl<'a> Lowerer<'a> {
             Kind::Dbcs(Some(space), _, code) => match &literal {
                 Operand::Text(_) if is_dbcs_literal => Some(Kind::Dbcs(Some(*space), DbcsForm::Left, *code)),
                 Operand::Figurative(Figurative::Space) => Some(Kind::Dbcs(Some(*space), DbcsForm::Left, *code)),
-                // [MF] NCHAR: the VALUE of an item of class NCHAR is an NCHAR literal (HRLHLHEDBC0P).
-                _ if code.is_some() => return self.nchar_value_refused(&literal, item, code.expect("is some"), &clause),
+                // [MF] NCHAR: an NCHAR literal which `nchar_value` has taken.
+                _ if code.is_some() => Some(Kind::Dbcs(Some(*space), DbcsForm::Left, *code)),
                 // [MF] A quoted literal is alphanumeric, also with DBCS characters (HRLHLHDBCS01S015);
                 // quoted NCHAR literals need NCHAR, which excludes DBCS (HRCDRHCDIR4J).
                 _ => return error(
