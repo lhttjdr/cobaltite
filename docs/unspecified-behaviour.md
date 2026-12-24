@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 220 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 26, `UCI` 43, `UDI` 3, `UMQ` 1; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
+- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 223 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 27, `UCI` 43, `UDI` 3, `UDT` 2, `UMQ` 1; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -228,6 +228,8 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDI006` | `unspecified.directives.dbspace-mixed-ebcdic` | undefined | MF | refuse |
 | `UDI007` | `unspecified.directives.dbcs-default-2x` | unknown | MF | refuse, unguaranteed |
 | `UDI008` | `unspecified.directives.checkrefmod-failure-2x` | unknown | MF | refuse |
+| `UDT042` | `unspecified.data.parenthesized-nonnumeric-operand-mf` | undefined | MF | refuse, unguaranteed |
+| `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UOO001` | `unspecified.objects.sorted-before-resort` | undefined | MF | refuse |
 | `UOO002` | `unspecified.objects.does-not-understand-parameters` | unknown | MF | refuse |
@@ -412,6 +414,9 @@ The points in the registry now, with the levels that can accept them. A test kee
 - `UDI006`: HRCDRHCDIR2J of Visual COBOL calls the behaviour undefined. No level accepts it.
 - `UDI007`: with 2.1 to 4.0 the page of `DBCS` gives `NODBCS` as the default on every platform, while `DIALECT"MF"`, the default dialect, sets `DBCS"3"` (HRCDRHCDIR2I, HRCDRHCDIR2P, HRCDRHCDIRB7). A program which gives neither `DBCS` nor `NODBCS` and uses a DBCS item is refused by default. `unguaranteed` takes `DBCS"3"` with a warning; `measured` refuses, as no source may be measured for MF.
 - `UDI008`: with 2.2 to 2.3 the page of `CHECKREFMOD` (GUID-874F9C72 of Enterprise Developer 2.3) turns on the check of the bounds of reference modification, with no restriction, but does not tell what a failed check does, and HRCDRHCDIR0D of the same book says managed COBOL. `$SET CHECKREFMOD` at those levels is refused at every level of the policy, as there is no value to take; from 2.3 Update 1 on the pages restrict it to managed or JVM COBOL, which is not made here.
+- `UDT042`, `UDT043` (ledger T0410): two programs that break a syntax rule of Micro Focus but are built by its compiler in real 2.3 programs. No page tells what the compiler then does: the books of compiler messages give no severity, as it depends on directives (HRERRHSERR01), and no message names either case. Both are refused by default, before anything runs; `measured` refuses, as no source may be measured for MF. The search is in [evidence](evidence/README.md#mf-syntax-rule-violations-t0412).
+  - `UDT042`: an identifier that is not numeric enclosed in parentheses as an operand of a relation condition, as `(A OF T1)`. Such an operand is an arithmetic expression, whose identifiers must be numeric (HRLHLPDF603), and only a nonnumeric literal may be enclosed in parentheses (HRLHLHPDF60A). `unguaranteed` compares the item as without the parentheses, as cobc 3.2 does.
+  - `UDT043`: `STRING ... INTO` a number of USAGE DISPLAY, where identifier-3 must be an elementary alphanumeric item (HRLHLHPDFC07). `unguaranteed` moves the characters as ISO 1985, ISO 2002 and IBM do (as alphanumeric to alphanumeric, no space filling). Edited and `JUSTIFIED` receivers stay refused at every level.
 - `UMQ001`: the IBM MQ developer queue manager is an allowed source, but nothing is measured yet, so `measured` still refuses.
 - `UOO001` to `UOO133` (84 points; `UOO061`, `UOO121` and `UOO122` are retired, with their reasons in `objects.toml`): the native OO class library of Micro Focus, where its reference (Server Express 2.0 and 4.0 SP2) and the class-library source of Personal COBOL for Windows 1.1 are silent or call the result undefined. None records a value, so every level refuses; the text of the place comes first, and what the registry adds follows in brackets. The interpreter and compiled programs ask with the policy of the first program of the run unit, as the characters of the run are chosen. `UOO012` is the exception: it is refused when the class extension is lowered to the intermediate representation, before a run unit exists, so with the policy of its own source; every source of one run or compile takes the same rules, so the policy is the same.
 - `URR035`: the byte order of Micro Focus, the order of the machine (HRLHLHCLANU944). `unguaranteed` takes little-endian, which `MF-run.toml` assumes.

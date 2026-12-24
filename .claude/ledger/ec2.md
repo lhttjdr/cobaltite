@@ -6,7 +6,8 @@ your line is gone and `box.sh run 'pgrep -x cargo'` prints nothing. Lines older 
 stale: check with `pgrep` before trusting them.
 
 ## In use
-- T0399 runtime-engineer since 2026-12-25 01:43: rules, interp micro_focus_defaults, java unspecified/micro_focus
+- T0408 grammar-engineer since 2026-12-25 02:40: rules oracle+unspecified, cli input, java unspecified, golden full; own target w/t0408-sql-tab-point
+- T0411 runtime-engineer since 2026-12-25 02:04: core line endings, golden full, semantics/interp
 
 
 
@@ -67,8 +68,13 @@ stale: check with `pgrep` before trusting them.
 
 
 ## Log
+- 2026-12-25 02:15 T0409 runtime-engineer used ~10 min (audit probes: cobaltite debug build of main 6fc7a3406 in own w/t0409-audit, probe runs only, no cargo test; w/t0409-audit removed; box left up for the PM)
+- 2026-12-25 02:15 T0400 runtime-engineer used ~4 min (review fix: rules, interp micro_focus_values+micro_focus, manual_pages, check 0 warnings; target/tmp removed; box left up)
+- 2026-12-25 02:08 T0400 runtime-engineer used ~10 min (rules, interp micro_focus*, java micro_focus, backend, manual_pages, workspace check 0 warnings; target/tmp removed; box left up for the PM)
+- 2026-12-25 01:49 T0404 grammar-engineer used ~20 min (parser all, manual_pages, semantics+interp 58 binaries, golden full 3/3, check 0 warnings, overview regenerated; target/tmp and release removed; box left up for the PM)
 - 2026-12-25 01:31 T0404 grammar-engineer used ~5 min (kg smoke, grammars, parser dialects 150/151 then fixed, diagrams 10/10; the full run was cut at cobaltite-parser when the box went to stopping; target/tmp not removed, box down)
 - 2026-12-25 01:26 T0387 procobol-engineer used ~6 min (re-review fixes 79347538a: workspace check 0 warnings, java sql 181/181, cli oracle with_the_database 4/4 under flock /tmp/cobaltite-oracle.lock; target/tmp removed; box left up for the PM). Registration under "In use" missed (script error), no line to remove.
+- 2026-12-25 02:02 merge-1225c (batch 242: T0387 79347538a, T0399 c21f16f83, T0404 87e75d120) used ~8 min (green: conflict compatibility README en/zh/ja MF 2.1-2.3U2 rows, kept T0399 "directive defaults" on 2.1-2.3 and T0404 "and syntax diagrams" on 2.3U1/U2; Unspecified.java auto-merged, COBALTITE_WRITE_UNSPECIFIED=1 output identical; full-merge4 with WRITE_OVERVIEW 272 s: check 0 warnings incl. oracle and mq features, 251 binaries 3234/0, golden full 3/3, NIST Java IBM 384 GC 387 ISO 386, compiled 392/403/403, oracle merge slot (wait 0) 50+13+0+15+6, mq 13+8; overview unchanged apart from CR, no commit; main 6fc7a3406 pushed; worktree, branch and w/merge-1225c removed; merge-warm kept; box left up for the PM)
 - 2026-12-25 01:12 merge-1225b (batch 241: T0402 cf37f598c, T0398 99b9b4def, T0388 df034ac99, T0392 0c5cab3e8) used ~7 min (green, no conflicts (dialect-versions and evidence/micro-focus auto-merged, T0398 DBSPACE/CHECKREFMOD lines kept once); split.mjs --check 0 broken; docs en/zh/ja in step; full-merge4 with WRITE_OVERVIEW 259 s: check 0 warnings incl. oracle and mq features, 250 binaries 3221/0, golden full 3/3, NIST Java IBM 384 GC 387 ISO 386, compiled 392/403/403, oracle on the merge slot (/tmp/cobaltite-oracle-merge.lock, wait 0) 47+13+10+6, mq 13+8; overview unchanged apart from CR, no commit; main 4d3bfd827 pushed; worktrees, branches and w/merge-1225b, w/t0388-*, w/t0392-*, w/t0398-*, w/t0402-* removed; merge-warm kept; box left up for the PM)
 - 2026-12-25 00:32 merge-1225 (batch 240: T0389 a9898beee, T0390 c856d2468, T0395 ec79fd178) used ~7 min (green: conflict crates/cobaltite-interp/tests/micro_focus_dbcs.rs helper signatures, kept T0389 lowered_with(..., syntax: Option) + lowered_with_policy, 3 T0390 calls adapted, fn union 52/52; national-dbcs en/zh/ja and SHA256SUMS/README auto-merged; split.mjs --check 0 broken; full-merge4 with WRITE_OVERVIEW 254 s: check 0 warnings incl. oracle and mq features, 250 binaries 3219/0, golden full 3/3, NIST Java IBM 384 GC 387 ISO 386, compiled 392/403/403, oracle 47+13+10+6 (lock wait 0), mq 13+8; overview unchanged apart from CR, no commit; main 42477dc69 pushed; worktrees, branches and w/merge-1225, w/t0389-*, w/t0390-* removed (t0395 had none); merge-warm kept; box left up for the PM)
 - 2026-12-25 00:25 T0389 runtime-engineer used ~4 min (review fixes: rules 15 binaries green incl. manual_pages, lint 8/8; a9898beee; target/tmp removed; box left up)

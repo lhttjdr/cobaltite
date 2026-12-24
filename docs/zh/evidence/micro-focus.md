@@ -884,11 +884,11 @@ Visual Studio 手册与 Eclipse 手册内容相同，只是面向托管代码；
 - 两个 Update 都是级别 18（`ED23U1` 和 `VC23U2` 的 HRCDRHCDIR4E）；它们的保留字是 `ED23U1` 和 `VC23U2` 的 HRLHLHARES01U005（同一页面）。
 - 其余差异由 T0395 细读（下一段）。
 
-2.3 的指令文字在少数默认值和取值上与 11.0 不同（T0395，2026-12-24 和 25 日）。自 T0399 起 Cobaltite 按产品遵循这些默认值和 ARITHMETIC 的 `$SET`；取值和 DIALECT 的设定组尚未区分。各行见 `tools/mf-manuals/ja-23-directive-changes.tsv`（30 行：页面、字段、2.1 到 2.3、2.3 Update 1、2.3 Update 2、之后、Cobaltite 的做法、是否符合 2.3）。
+2.3 的指令文字在少数默认值和取值上与 11.0 不同（T0395，2026-12-24 和 25 日）。自 T0399 起 Cobaltite 按产品遵循这些默认值和 ARITHMETIC 的 `$SET`；自 T0400 起后来才有的取值按产品拒绝；DIALECT 的设定组尚未区分。各行见 `tools/mf-manuals/ja-23-directive-changes.tsv`（30 行：页面、字段、2.1 到 2.3、2.3 Update 1、2.3 Update 2、之后、Cobaltite 的做法、是否符合 2.3）。
 
 - 默认值，按产品遵循（T0399）：NOPRESERVECASE（2.1 到 2.3 的 HRCDRHCDIRC9，包括 2.1 的英文页面；DIALECT"ENTCOBOL" 时以及 2.3 Update 1 起为 PRESERVECASE）、NOFASTINIT（2.1 到 2.3 Update 2 的 GUID-4ADDAE29；3.0 起为 FASTINIT）、SOURCE-ENCODING"OEM"（2.1 到 2.3 Update 1 的 GUID-8D8BB85B；2.3 Update 2 起为 "ANSI"）。命令行上的 SOURCETABSTOP"8" 和 SIGN"ASCII" 此前已符合。
 - ARITHMETIC：只有 2.2 和 2.2 Update 1 为 "$SET: 不可"（HRCDRHCDIR1A），2.1 和 2.2 Update 2 起为 "初期"；按产品遵循（T0399）。
-- `MF:2.3` 接受但其页面没有的取值：NO-SOURCETABSTOP（HRCDRHCDIRCE，2.3 Update 1 起）、SIGN 的方言值和模式值（HRCDRHCDIR61，2.3 Update 1 起）、COMP"opt"（HRCDRHCDIR1Z，2.3 Update 2 起）、RECMODE"RMCOBOL"（HRCDRHCDIR5H，2.3 Update 1 起）、CHECKDIV"ACOS" 和 "ISO2002"（HRCDRHCDIR1U，4.0 起）、DIALECT"ACU"（HRCDRHCDIR2P，2.3 Update 1 起）、NOPRINT-EXT（HRCDRHCDIR58，2.3 Update 1 起）。
+- 2.3 的页面没有的取值，自 T0400 起按产品拒绝：NO-SOURCETABSTOP（HRCDRHCDIRCE，2.3 Update 1 起）、SIGN 的方言值和模式值（HRCDRHCDIR61，2.3 Update 1 起）、COMP"opt"（HRCDRHCDIR1Z，2.3 Update 2 起）、RECMODE"RMCOBOL"（HRCDRHCDIR5H，2.3 Update 1 起）、CHECKDIV"ACOS" 和 "ISO2002"（HRCDRHCDIR1U，4.0 起）、DIALECT"ACU"（HRCDRHCDIR2P，2.3 Update 1 起）、NOPRINT-EXT（HRCDRHCDIR58，2.3 Update 1 起）。
 - INDD（HRCDRHCDIR3O）和 USE（HRCDRHCDIR74）在 2.3 Update 2 增加了写法；Cobaltite 对两者的所有写法都拒绝。
 - DIALECT 的设定组（HRCDRHCDIRB0 到 HRCDRHCDIRBC）取自 11.0；2.1 到 2.3 Update 2 的不同（ALIGN 不带 OPT、DIALECT"MF" 中没有 FASTINIT、3.0 之前 ANS85 中没有 TRUNCCALLNAME"8"、RECMODE 和 PERFORM-TYPE 用 COB370 这个名字、COMS85 到 4.0 为止）。
 - 不清楚：2.1 到 2.3 Update 2 的 DIALECT 页面写 COBOL370，而 HRCDRHCDIRB3 写 DIALECT"COB370"、"COB371" 和 "COB372"（3.0 起为 COBOL370 到 372）。查过但没有结果：`reference/micro-focus/enterprise-developer-2.1-en`（没有指令页面）；microfocus.com 上的英文版 Visual COBOL 和 Enterprise Developer 2.3（重定向到 404，此前已记录）。
@@ -910,3 +910,15 @@ DBSPACE 可以出现在哪些 `$SET` 中、CHECKREFMOD 为什么被拒绝，都�
 - 2.1 到 4.0 的 HRCDRHCDIR2I（包括 `VC23U2/Eclipse/`）：默认 NODBCS，不分平台。5.0 起：Windows 上 DBCS"3"，UNIX 上 NODBCS。
 - HRCDRHCDIR2P 和 HRCDRHCDIRB7：默认方言 DIALECT"MF" 设定 DBCS"3"。
 - 所以没有 DBCS 或 NODBCS 时，`MF:2.1` 到 `MF:4.0`（以及 `MF:16` 到 `MF:19`）中使用 DBCS 数据项或文字的程序默认被拒绝（`UDI007`）；`unguaranteed` 取 DBCS"3" 并给出警告。测试 `micro_focus_dbcs_levels`（`options.rs`）和 `dbcs_default_of_2_3_hrcdrhcdir2i`（`micro_focus_dbcs.rs`）。
+
+<a id="mf-bwzstar-currency-2026-12-25"></a>
+
+## Micro Focus：NOBWZSTAR 与默认货币符号（2026-12-25）
+
+NOBWZSTAR 拒绝图像中有 `*` 的项的 `BLANK WHEN ZERO`；没有 CURRENCY-SIGN 时货币符号只有 `$`（T0414，来自审查 T0409）。此前 NOBWZSTAR 下该子句被静默忽略，且所有方言都把 `\` 和 `¥` 当作货币符号。
+
+- BWZSTAR 英文："If NOBWZSTAR is specified, a BLANK WHEN ZERO clause associated with a PIC * field is rejected"，阶段为语法检查（Object COBOL 4.1，Server Express 1.0、2.0、2.0.11 SP1 和 2.2 SP1 的 cyadir）。
+- BWZSTAR 日文："NOBWZSTARを指定すると、PIC*フィールドに関連するBLANK WHEN ZERO句は使用できない"，默认 BWZSTAR，阶段 構文チェック（Enterprise Developer 2.1 至 11.0，含 2.3 Update 1 和 2，以及 Visual COBOL 2.3 Update 2 至 11.0 的 HRCDRHCDIR1L）。
+- Server Express 4.0 SP2、5.0 和 5.1 日文版 cyadir 写作"無効になります"；按英文 "rejected" 理解，因为这个词分不清是错误还是不起作用。
+- CURRENCY-SIGN：默认 `CURRENCY-SIGN"36"`（すなわち "$"），$SET 初期（Enterprise Developer 2.1 至 2.3 Update 2 和 Visual COBOL 2.3 Update 2 的 HRCDRHCDIR2B）。
+- 其他方言仍取 `$`、`\` 和 `¥`（来自 2026-12-12 对 Fujitsu 和 Hitachi 的支持）：本任务没有查它们的页面。

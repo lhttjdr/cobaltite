@@ -62,6 +62,9 @@ pub struct PictureSettings {
     /// case is the same as in upper case: Micro Focus (HRLHLHPDF205), GnuCOBOL (an open item of docs/todo.md) and the
     /// others, whose pictures are read in upper case.
     pub currency_case_sensitive: bool,
+    /// Why `$`, `\` or `¥` is no currency symbol here, where a rule of the dialect tells it: for Micro Focus that of the
+    /// directive CURRENCY-SIGN (HRCDRHCDIR2B), until a CURRENCY SIGN clause takes its place.
+    pub currency_rule: Option<String>,
 }
 
 impl PictureSettings {
@@ -82,6 +85,7 @@ impl Default for PictureSettings {
             floating_form: false,
             currency_strings: Vec::new(),
             currency_case_sensitive: false,
+            currency_rule: None,
         }
     }
 }
@@ -111,7 +115,10 @@ impl Picture {
             Some(rest) if rest.starts_with(['X', 'A']) => (true, rest),
             _ => (false, text.as_str()),
         };
-        let runs = runs(symbols, &currency)?;
+        let runs = runs(symbols, &currency).map_err(|e| match (&settings.currency_rule, symbols.chars().find(|&c| matches!(c, '$' | '\\' | '¥') && !currency(c))) {
+            (Some(rule), Some(c)) if e.starts_with(&format!("unsupported symbol {c} ")) => format!("{e}, {rule}"),
+            _ => e,
+        })?;
         if variable && runs.len() > 1 {
             return Err(format!("picture {text} must only have X or A after the L"));
         }

@@ -187,6 +187,9 @@ pub struct Program {
     /// Whether the names of intrinsic functions do not need the word FUNCTION.
     pub(crate) all_intrinsic: bool,
     pub pictures: PictureSettings,
+    /// Whether a CURRENCY SIGN clause of this program has been seen: the first one takes the place of the default
+    /// currency symbols, the next ones add theirs (the clause can be repeated).
+    pub(crate) currency_by_clause: bool,
     /// Names from ALPHABET clauses which stand for UTF-32.
     utf32_alphabets: Vec<String>,
     pub items: Vec<DataItem>,
