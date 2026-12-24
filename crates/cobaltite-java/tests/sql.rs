@@ -171,8 +171,9 @@ fn in_java(models: &[cobaltite_semantics::Model], utf8: bool, description: Optio
     let errors = String::from_utf8_lossy(&out.stderr).replace("\r\n", "\n");
     let theirs: Result<i32, String> = match out.status.code() {
         Some(3) => {
-            // As `Cobol.failed` tells it: where, then the text.
-            let line = errors.lines().last().unwrap_or_default();
+            // As `Cobol.failed` tells it: where, then the text; the notices of the points no manual settles
+            // which the run accepted come after it (`CobolSql.tellReached`).
+            let line = errors.lines().filter(|l| !l.starts_with("warning: ")).last().unwrap_or_default();
             let text = line.split_once(": ").filter(|(at, _)| at.starts_with("source")).map_or(line, |(_, text)| text);
             Err(text.to_string())
         }
@@ -296,6 +297,40 @@ fn a_stray_line_fails_one_request() {
 }
 
 include!("../../cobaltite-interp/tests/sql/cases.rs");
+
+/// T0380: a point no manual settles which Java accepts at run time is told on standard error when the run ends, as
+/// `cobaltite run` tells it, "warning: <notice> (reached n times)", once for each point: USQ006 to USQ008 with `measured`
+/// (Pro*COBOL Programmer's Guide 10.2, 13-14, 13-16; the values of Oracle Database Free 23.26.4). What the program does is
+/// compared with the interpreter by `lob_points_no_manual_settles`.
+#[test]
+fn accepted_lob_points_warn_as_run_does_13_14_13_16() {
+    let decl = "01 A-BFILE SQL-BFILE. 01 BUF PIC X(5). 01 DIR PIC X(10) VARYING. 01 FNAME PIC X(20) VARYING. 01 AMT PIC S9(9) COMP.";
+    let procedure = "MOVE 'LOB_DIR' TO DIR-ARR. MOVE 7 TO DIR-LEN. MOVE 'a.txt' TO FNAME-ARR. MOVE 5 TO FNAME-LEN. MOVE 4 TO AMT.
+        EXEC SQL ALLOCATE :A-BFILE END-EXEC. EXEC SQL LOB FILE SET :A-BFILE DIRECTORY = :DIR, FILENAME = :FNAME END-EXEC.
+        EXEC SQL LOB READ :AMT FROM :A-BFILE INTO :BUF END-EXEC. DISPLAY SQLCODE.
+        EXEC SQL LOB OPEN :A-BFILE READ ONLY END-EXEC. EXEC SQL LOB OPEN :A-BFILE READ ONLY END-EXEC. EXEC SQL LOB OPEN :A-BFILE READ ONLY END-EXEC.
+        DISPLAY SQLCODE.";
+    let program = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{decl}\nPROCEDURE DIVISION.\n{procedure}\n");
+    let toml = description("[[bfiles]]\ndirectory = 'LOB_DIR'\nfilename = 'a.txt'\ncontent = 'FILE DATA'\n");
+    with_unspecified("USQ=measured", || {
+        let model = model_with(&program, Some(OracleOptions::of(&[&Vec::<String>::new()]).unwrap()));
+        let (_, _, out, end, errors) = in_java(&[model], true, Some(&toml), "accepted_lob_points");
+        assert_eq!((out.as_str(), end), ("-0000022289\n+0000000000\n", Ok(0)), "{errors}");
+        let notice = |code: &str| match registry_decision(code) {
+            cobaltite_rules::unspecified::Decision::Accept { notice, .. } => notice.text,
+            d => panic!("{code}: {d:?}"),
+        };
+        let expected = format!("warning: {} (reached 1 times)\nwarning: {} (reached 2 times)\n", notice("USQ008"), notice("USQ006"));
+        assert_eq!(errors, expected);
+    });
+}
+
+/// The decision of the registry at `code` with `measured`.
+fn registry_decision(code: &str) -> cobaltite_rules::unspecified::Decision<'static> {
+    let mut policy = cobaltite_rules::unspecified::Policy::default();
+    policy.take(&format!("{code}=measured")).unwrap();
+    cobaltite_rules::unspecified::registry().decide(code, &policy)
+}
 
 // -- texts of the description in the encoding of the source (T0299) ----------------------------------
 

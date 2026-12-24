@@ -464,6 +464,164 @@ fn java_one_logged(name: &str, source: &Path, args: &[String], database: &Path, 
     Ok(java.arg(&main).current_dir(work).env_remove("COBALTITE_INPUT").output().unwrap())
 }
 
+/// USQ006 to USQ008 (T0380): LOB OPEN of a BFILE or a LOB which is open already, and READ or LOAD FROM
+/// FILE of a BFILE which its locator did not open, which the Pro*COBOL Programmer's Guide 10.2 does
+/// not settle (13-14, 13-16). With the database each is what Oracle Database Free does, which is the
+/// measurement of `unspecified/sql.toml`: ORA-22289 for READ (FILEREAD) and LOAD (LOADFROMFILE), no
+/// error for the second OPEN of a BFILE, which stays open until one CLOSE, and ORA-22293 for the
+/// second OPEN of a CLOB, which stays open. With the answers each is refused by default, and
+/// `measured` does the same as the database, `run` and Java alike, with a warning for each point.
+/// The first line of SQLERRMC is shown: a block of DBMS_LOB adds the lines of ORA-06512 after it.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn lob_points_measured_usq006_usq007_usq008() {
+    let _tables = COBALTITE_PROGRAM_TABLES.lock().unwrap_or_else(|e| e.into_inner());
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-lob-points-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let data = [
+        "01 SQLCA.",
+        "   05 SQLCAID PIC X(8).",
+        "   05 SQLCABC PIC S9(9) COMP-5.",
+        "   05 SQLCODE PIC S9(9) COMP-5.",
+        "   05 SQLERRM.",
+        "      49 SQLERRML PIC S9(4) COMP-5.",
+        "      49 SQLERRMC PIC X(70).",
+        "   05 SQLERRP PIC X(8).",
+        "   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.",
+        "   05 SQLWARN PIC X(8).",
+        "   05 SQLEXT PIC X(8).",
+        "01 USR PIC X(10) VALUE \"COBALTITE\".",
+        "01 PWD PIC X(10) VALUE \"COBALTITE\".",
+        "01 DIR PIC X(20) VALUE \"CBL_LOB_DIR\".",
+        "01 FNAME PIC X(20) VALUE \"image.gif\".",
+        "01 BF SQL-BFILE.",
+        "01 CL SQL-CLOB.",
+        "01 BL SQL-BLOB.",
+        "01 AMT PIC S9(9) COMP.",
+        "01 N PIC S9(9) COMP.",
+        "01 SHOWN PIC -(8)9.",
+        "01 BUF PIC X(10).",
+        "01 MSG PIC X(70).",
+    ];
+    let procedure = [
+        "EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+        "EXEC SQL DROP TABLE CBL_LP END-EXEC.",
+        "EXEC SQL CREATE TABLE CBL_LP (K NUMBER(4), C CLOB, B BLOB)",
+        "END-EXEC.",
+        "EXEC SQL INSERT INTO CBL_LP VALUES (1, 'HELLO', EMPTY_BLOB())",
+        "END-EXEC.",
+        "EXEC SQL ALLOCATE :BF END-EXEC.",
+        "EXEC SQL ALLOCATE :CL END-EXEC.",
+        "EXEC SQL ALLOCATE :BL END-EXEC.",
+        "EXEC SQL LOB FILE SET :BF DIRECTORY = :DIR, FILENAME = :FNAME",
+        "END-EXEC.",
+        "EXEC SQL SELECT C, B INTO :CL, :BL FROM CBL_LP WHERE K = 1",
+        "  FOR UPDATE END-EXEC.",
+        "MOVE 3 TO AMT. MOVE \"XXXXX\" TO BUF.",
+        "EXEC SQL LOB READ :AMT FROM :BF INTO :BUF END-EXEC.",
+        "PERFORM SHOW-CODE. MOVE AMT TO SHOWN. DISPLAY BUF SHOWN.",
+        "EXEC SQL LOB LOAD :AMT FROM FILE :BF INTO :BL END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL LOB OPEN :BF READ ONLY END-EXEC.",
+        "EXEC SQL LOB OPEN :BF READ ONLY END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL LOB DESCRIBE :BF GET ISOPEN INTO :N END-EXEC.",
+        "MOVE N TO SHOWN. DISPLAY \"ISOPEN\" SHOWN.",
+        "MOVE SPACES TO BUF.",
+        "EXEC SQL LOB READ :AMT FROM :BF INTO :BUF END-EXEC.",
+        "PERFORM SHOW-CODE. DISPLAY BUF.",
+        "EXEC SQL LOB CLOSE :BF END-EXEC.",
+        "EXEC SQL LOB DESCRIBE :BF GET ISOPEN INTO :N END-EXEC.",
+        "MOVE N TO SHOWN. DISPLAY \"ISOPEN\" SHOWN.",
+        "EXEC SQL LOB OPEN :CL READ WRITE END-EXEC.",
+        "EXEC SQL LOB OPEN :CL READ ONLY END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL LOB DESCRIBE :CL GET ISOPEN INTO :N END-EXEC.",
+        "MOVE N TO SHOWN. DISPLAY \"ISOPEN\" SHOWN.",
+        "EXEC SQL LOB CLOSE :CL END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL ROLLBACK WORK END-EXEC.",
+        "EXEC SQL DROP TABLE CBL_LP END-EXEC.",
+        "EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+        "STOP RUN.",
+        "SHOW-CODE.",
+        "    MOVE SQLCODE TO SHOWN. MOVE SPACES TO MSG.",
+        "    IF SQLCODE NOT = 0",
+        "        UNSTRING SQLERRMC(1:SQLERRML) DELIMITED BY X\"0A\"",
+        "            INTO MSG",
+        "        END-UNSTRING",
+        "    END-IF.",
+        "    DISPLAY \"SQLCODE\" SHOWN \" \" MSG.",
+    ];
+    let source = format!(
+        "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. LOBPOINTS.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n{}\n       PROCEDURE DIVISION.\n{}\n",
+        data.map(|l| format!("       {l}")).join("\n"),
+        procedure.map(|l| format!("           {l}")).join("\n")
+    );
+    assert!(source.lines().all(|l| l.len() <= 72), "{source}");
+    let program = work.join("lobpoints.cbl");
+    fs::write(&program, source).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }}\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    // What Oracle Database Free gave, as answers: the BFILE which tools/oracle-db.sh makes, HELLO.
+    let answers = work.join("answers.toml");
+    let toml = "format = 1\nenvironment = { NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }\nother-sql = { sqlcode = 0 }\n\
+        [[bfiles]]\ndirectory = \"CBL_LOB_DIR\"\nfilename = \"image.gif\"\ncontent = \"HELLO\"\n\
+        [[sql]]\nstatement = \"SELECT C, B INTO :CL, :BL FROM CBL_LP WHERE K = 1 FOR UPDATE\"\nrows = [[\"HELLO\", \"\"]]\n";
+    fs::write(&answers, toml).unwrap();
+    let options = ["--dialect", "ibm", "--sql", "oracle"];
+    let run = |input: &Path, level: Option<&str>| {
+        let mut c = cobaltite();
+        c.arg("run").args(options);
+        if let Some(level) = level {
+            c.args(["--unspecified", level]);
+        }
+        c.arg("--input").arg(input).arg(&program).current_dir(&work).output().unwrap()
+    };
+    let line = |code: i32, message: &str| format!("SQLCODE{code:>9} {message:<70}\n");
+    let expected = [
+        line(-22289, "ORA-22289: cannot perform FILEREAD operation on an unopened file or LO"),
+        format!("XXXXX     {:>9}\n", 3),
+        line(-22289, "ORA-22289: cannot perform LOADFROMFILE operation on an unopened file o"),
+        line(0, ""),
+        format!("ISOPEN{:>9}\n", 1),
+        line(0, ""),
+        "HEL       \n".to_string(),
+        format!("ISOPEN{:>9}\n", 0),
+        line(-22293, "ORA-22293: LOB already opened in the same transaction"),
+        format!("ISOPEN{:>9}\n", 1),
+        line(0, ""),
+    ]
+    .concat();
+    let with_database = run(&database, None);
+    assert_eq!(shown(&with_database), format!("exit Some(0)\n--- out\n{expected}--- errors\n"), "with the database");
+    // The answers: refused by default at the first point, before the READ.
+    let refused = run(&answers, None);
+    let errors = String::from_utf8_lossy(&refused.stderr).into_owned();
+    assert!(refused.stdout.is_empty() && errors.contains("USQ008 unspecified.sql.bfile-not-opened, unknown: ") && errors.contains("accepts it with measured"), "{}", shown(&refused));
+    assert_ne!(refused.status.code(), Some(0), "{}", shown(&refused));
+    // With `measured` as the database, and a warning for each point, after what the program wrote.
+    let notice = |code: &str| {
+        let mut policy = cobaltite_rules::unspecified::Policy::default();
+        policy.take(&format!("{code}=measured")).unwrap();
+        match cobaltite_rules::unspecified::registry().decide(code, &policy) {
+            cobaltite_rules::unspecified::Decision::Accept { notice, .. } => notice.text,
+            d => panic!("{code}: {d:?}"),
+        }
+    };
+    let warnings = format!("warning: {} (reached 2 times)\nwarning: {} (reached 1 times)\nwarning: {} (reached 1 times)\n", notice("USQ008"), notice("USQ006"), notice("USQ007"));
+    let measured = run(&answers, Some("USQ=measured"));
+    assert_eq!(shown(&measured), format!("exit Some(0)\n--- out\n{expected}--- errors\n{warnings}"), "with the answers at measured");
+    // Java: the same with the answers and with the database (JDBC).
+    let args = ["--unspecified".to_string(), "USQ=measured".to_string()];
+    let java = java_one_logged("lobpoints", &program, &args, &answers, &work, None).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(shown(&java), format!("exit Some(0)\n--- out\n{expected}--- errors\n{warnings}"), "in Java with the answers at measured");
+    let java = java_one_logged("lobpoints", &program, &args, &database, &work, None).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(shown(&java), format!("exit Some(0)\n--- out\n{expected}--- errors\n"), "in Java with the database");
+    let _ = fs::remove_dir_all(&work);
+}
+
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
 fn refused_with_the_database() {

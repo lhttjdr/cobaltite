@@ -361,9 +361,9 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ003` | `unspecified.sql.lob-write-next-with-offset` | unknown | SQL | refuse |
 | `USQ004` | `unspecified.sql.lob-allocated-changed` | unknown | SQL | refuse |
 | `USQ005` | `unspecified.sql.lob-disable-buffering-unflushed` | unknown | SQL | refuse |
-| `USQ006` | `unspecified.sql.bfile-opened-twice` | unknown | ORACLE | refuse |
-| `USQ007` | `unspecified.sql.lob-opened-twice` | unknown | ORACLE | refuse |
-| `USQ008` | `unspecified.sql.bfile-not-opened` | unknown | ORACLE | refuse |
+| `USQ006` | `unspecified.sql.bfile-opened-twice` | unknown | ORACLE | refuse, measured |
+| `USQ007` | `unspecified.sql.lob-opened-twice` | unknown | ORACLE | refuse, measured |
+| `USQ008` | `unspecified.sql.bfile-not-opened` | unknown | ORACLE | refuse, measured |
 | `USQ017` | `unspecified.sql.ora-01405-text` | unknown | SQL | refuse |
 | `USQ027` | `unspecified.sql.returning-into-descriptor` | unknown | SQL | refuse |
 | `USQ028` | `unspecified.sql.oraca-text-not-parsed` | unknown | SQL | refuse |
@@ -452,20 +452,29 @@ The points in the registry now, with the levels that can accept them. A test kee
 
 ## Points of EXEC SQL
 
-26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default, and no level accepts one yet: none has values. `USQ051` (ledger T0387) and `USQ052` (ledger T0408) came later and have values (below).
+26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default. Of them only `USQ006` to `USQ008` have values, measured on Oracle Database Free (ledger T0380, below). `USQ051` (ledger T0387) and `USQ052` (ledger T0408) came later and have values too (below).
 
 - The texts stay those of the place; the registry adds its text in brackets.
 - Rust and Java decide alike. `cobaltite-ir` puts the levels which the policy of the source file gives the `USQ` points into each statement (`Sql::unspecified`). `cobaltite-description` (interpreter and compiled programs) and `CobolSql.java` ask the registry with them.
 - Scopes: 18 `SQL` (the precompiler or SQLLIB decides, no source), 4 `ORACLE` (the database answers, measurable on Oracle Database Free), 4 `MF` (OpenESQL), 1 `IBM` (Db2).
 - The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
 
-Measurements still to make on Oracle Database Free. Each point first needs its `values`, and its place the code which takes them.
+`USQ006` to `USQ008`: three LOB statements whose answer the database gives and no guide does (Pro\*COBOL Programmer's Guide 10.2, 13-14, 13-16; 26, 13.4.14). They are refused by default; `measured` does what Oracle Database Free 23.26.4 does, with a warning; `unguaranteed` refuses, as no choice is recorded.
 
-| Point | What to measure |
-|---|---|
-| `USQ006` | OPEN of a BFILE which its locator opened already: an error, and which, or none |
-| `USQ007` | OPEN of an internal LOB which is open already: an error, and which, or none |
-| `USQ008` | READ, LOAD FROM FILE or DESCRIBE of a BFILE which was not opened: an error, and which, or a value |
+| Point | Statement | Oracle Database Free 23.26.4 |
+|---|---|---|
+| `USQ006` | OPEN of a BFILE which its locator opened already | no error; the BFILE stays open, as one file of SESSION_MAX_OPEN_FILES, and one CLOSE closes it |
+| `USQ007` | OPEN of an internal LOB which is open already, in either mode | ORA-22293 "LOB already opened in the same transaction"; the LOB stays open as it was |
+| `USQ008` | READ or LOAD FROM FILE of a BFILE which its locator did not open | ORA-22289 "cannot perform FILEREAD operation on an unopened file or LOB", LOADFROMFILE for LOAD; the amount and the buffer stay as they were |
+
+- Measured on 2026-12-25 with DBMS_LOB.OPEN, READ and LOADFROMFILE, which `run` with a database sends, in SQL\*Plus and in a program.
+- READ or LOAD which asks for no data (nothing after the offset) gives no error, as the database is then not asked.
+- DESCRIBE is no place of `USQ008`: the attributes of a BFILE need no OPEN (DBMS_LOB.GETLENGTH gave the length of an unopened BFILE).
+- The texts of ORA-22293 and ORA-22289 were measured with NLS_LANG in AMERICAN. With another language in NLS_LANG their text is not known, and `measured` refuses `USQ007` and `USQ008` too; `USQ006` has no text.
+- With `[database]` and `connect` these statements go to the database, and no point is decided: the points are those of the answers of a description.
+- Java does the same, and tells the warning when the run ends, as `run` does ("warning: ... (reached n times)").
+- Not yet: a compiled program takes the measured value but writes no warning, as for `USQ051`.
+- Tests: `lob_points_no_manual_settles` (crates/cobaltite-interp/tests/sql/cases.rs, interpreter and Java: default, `unguaranteed`, `measured`, NLS_LANG in JAPANESE), `accepted_lob_points_warn_as_run_does_13_14_13_16` (crates/cobaltite-java/tests/sql.rs), `lob_points_measured_on_oracle_free_13_14_13_16` (crates/cobaltite-rules/tests/unspecified_sql.rs), `lob_points_measured_usq006_usq007_usq008` (apps/cobaltite-cli/tests/oracle.rs: the database, the answers at both levels, Java with both).
 
 `USQ051`: a block of PL/SQL gives a CHARF host variable, or an element of a CHARF host table, a value longer than its bytes. It is refused by default; `measured` does what Oracle Database Free 23.26.4 does, with a warning.
 

@@ -49,6 +49,29 @@ final class CobolSql {
         return new Wrong(text);
     }
 
+    /**
+     * The notices of the points of behaviour no manual settles which the run reached and accepted (`note` of
+     * cobaltite_rules::unspecified), by their text in the order of the first, each with how often: told on standard error when the
+     * run ends, after what the program wrote, as `cobaltite run` tells them ("warning: ... (reached n times)").
+     */
+    private static final Map<String, long[]> REACHED = new LinkedHashMap<>();
+
+    /** `Decision::noted`: the notice of an accepted point is recorded. */
+    static synchronized void noted(Unspecified.Decision d) {
+        if (REACHED.isEmpty()) {
+            Runtime.getRuntime().addShutdownHook(new Thread(CobolSql::tellReached));
+        }
+        REACHED.computeIfAbsent(d.text, k -> new long[1])[0]++;
+    }
+
+    private static synchronized void tellReached() {
+        System.out.flush();
+        for (Map.Entry<String, long[]> e : REACHED.entrySet()) {
+            System.err.println("warning: " + e.getKey() + " (reached " + e.getValue()[0] + " times)");
+        }
+        System.err.flush();
+    }
+
     // -- text as the Rust has it -------------------------------------------------------------------------------
 
     /** `char::is_whitespace`: the White_Space property. */
@@ -4309,8 +4332,8 @@ final class CobolSql {
         /**
          * `Executing::decide` and `refused_at`: the text of a place which refuses at the point {@code code} of behaviour no manual
          * settles (docs/unspecified-behaviour.md), with what the registry adds, at the level which the policy of the source file
-         * of the statement gives it (`Sql::unspecified`; refuse if it is not there). The points of EXEC SQL have no values yet, so
-         * no level accepts them; one which got a value before its place can take it is refused with a defect of Cobaltite.
+         * of the statement gives it (`Sql::unspecified`; refuse if it is not there), for the points whose place takes no value: one which got a value before its place
+         * can take it is refused with a defect of Cobaltite. USQ006 to USQ008 take theirs (`measuredLob`).
          */
         String refusedAt(String code, String place) {
             String level = program.statement.unspecified.getOrDefault(code, "refuse");
@@ -4322,6 +4345,51 @@ final class CobolSql {
                 return place + " (" + code + ": the value " + d.value + " cannot be taken here yet, which is a defect of Cobaltite)";
             }
             return place + " (" + d.text + ")";
+        }
+
+        /**
+         * `Executing::measured_lob`: the decision at the point {@code code} of a LOB statement which the database answers (USQ006 to
+         * USQ008): nothing after the notice of the value measured on Oracle Database Free, which has to be {@code value}, or the
+         * refusal at {@code place}. {@code message} is the text of the error which the database gave, if any, measured with NLS_LANG
+         * in AMERICAN: with another language of NLS_LANG its text is not known, and the place refuses at every level.
+         */
+        void measuredLob(String code, String place, String value, String message) {
+            String level = program.statement.unspecified.getOrDefault(code, "refuse");
+            if (!level.equals("refuse") && !level.equals("measured") && !level.equals("unguaranteed")) {
+                throw wrong(refusedAt(code, place));
+            }
+            Unspecified.Decision d = Unspecified.decide(code, level);
+            if (!d.accepted) {
+                throw wrong(place + " (" + d.text + ")");
+            }
+            if (!d.value.equals(value)) {
+                throw wrong(place + " (" + code + ": the value " + d.value + " cannot be taken here, which is a defect of Cobaltite)");
+            }
+            if (message != null) {
+                CobolDatabase.SessionNls nls = CobolDatabase.sessionNls(description);
+                if (nls != null && !nls.language().equals("AMERICAN")) {
+                    String version = d.version == null ? "" : " " + d.version;
+                    throw wrong(place + " (" + code + ": Oracle Database Free" + version + " gave \"" + message + "\" with NLS_LANG in AMERICAN; its text in "
+                            + nls.language() + ", which NLS_LANG asks for, was not measured)");
+                }
+            }
+            noted(d);
+        }
+
+        /** `oracle_ending` of lob.rs: the ending of the error ORA-{@code code} of the database, with its SQLSTATE as with a database. */
+        private static Result2 oracleEnding(int code, String message) {
+            Result2 r = new Result2();
+            r.ending.code = -code;
+            r.ending.state = CobolDatabase.stateOfOra(code);
+            r.ending.message = message;
+            return r;
+        }
+
+        /** `LOB_OPENED` of lob.rs: the text of ORA-22293 (USQ007, measured with NLS_LANG in AMERICAN, T0380). */
+        private static final String LOB_OPENED = "ORA-22293: LOB already opened in the same transaction";
+
+        /** What `Executing::open_file` gives: the content of the file, and the ending of ORA-22289 if the locator did not open it (USQ008). */
+        record OpenedFile(byte[] content, Result2 unopened) {
         }
 
         Executing(Memory m, CobolDescription.Description description, Session session, int[] given, Statement program) {
@@ -10919,13 +10987,19 @@ final class CobolSql {
                     if (!source.handle.equals("Bfile")) {
                         throw lobError(s, source.name + " is not a BFILE", "13-7, 13-14");
                     }
-                    byte[] content = openFile(s, source, handle, "LOAD");
+                    OpenedFile opened = openFile(s, source, handle, "LOAD", "LOADFROMFILE");
+                    byte[] content = opened.content();
                     long toHandle = locator(s, target);
                     int to = changed(s, target, "LOAD");
                     // No conversion of characters (13-14); it stops at the end of the file.
                     int start = (int) Math.min(fromAt - 1, content.length);
                     int end = (int) Math.min(start + amount, content.length);
                     byte[] bytes = Arrays.copyOfRange(content, start, end);
+                    // A BFILE which its locator did not open (USQ008, measured): ORA-22289, and nothing when there is nothing to load,
+                    // as the database is then not asked.
+                    if (opened.unopened() != null) {
+                        return bytes.length == 0 ? result : opened.unopened();
+                    }
                     String toKind = session.locators.get(toHandle).kind;
                     List<Integer> units = new ArrayList<>();
                     if (toKind.equals("Blob")) {
@@ -10952,7 +11026,9 @@ final class CobolSql {
                             throw wrong("not supported: " + shortly(s.text) + ", as the file " + names[1] + " of the DIRECTORY " + names[0] + " is not in `bfiles` of the description of the input: the manual says that the database tells it, but not how (Pro*COBOL Programmer's Guide 10.2, 13-6, 13-15)");
                         }
                         if (session.locators.get(handle).isOpen) {
-                            throw wrong(refusedAt("USQ006", "not supported: " + shortly(s.text) + ", as " + source.name + " opened its BFILE already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)"));
+                            // USQ006, measured: no error; the BFILE stays open by its locator, as one of SESSION_MAX_OPEN_FILES, and one CLOSE closes it.
+                            measuredLob("USQ006", "not supported: " + shortly(s.text) + ", as " + source.name + " opened its BFILE already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)", "no-error", null);
+                            return result;
                         }
                         if (session.locators.values().stream().filter(x -> x.isOpen).count() >= OPEN_FILES) {
                             throw wrong("not supported: " + shortly(s.text) + ", as " + OPEN_FILES + " BFILEs are open, which is as many as the database allows by default with SESSION_MAX_OPEN_FILES");
@@ -10961,7 +11037,9 @@ final class CobolSql {
                     } else {
                         int i = internal(s, source, "OPEN");
                         if (session.lobs.get(i).open != null) {
-                            throw wrong(refusedAt("USQ007", "not supported: " + shortly(s.text) + ", as the LOB of " + source.name + " is open already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)"));
+                            // USQ007, measured: ORA-22293, whatever the two modes; the LOB stays open as it was.
+                            measuredLob("USQ007", "not supported: " + shortly(s.text) + ", as the LOB of " + source.name + " is open already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)", "ora-22293", LOB_OPENED);
+                            return oracleEnding(22293, LOB_OPENED);
                         }
                         if (session.lobs.stream().filter(x -> x.open != null).count() >= OPEN_LOBS) {
                             throw lobError(s, "32 LOBs are open, and that is the most", "13-14");
@@ -10993,17 +11071,25 @@ final class CobolSql {
             }
         }
 
-        /** `Executing::open_file`: the content of the file of a BFILE, which must be open by the locator, and in the description (13-15). */
-        byte[] openFile(Sql s, Host h, long handle, String what) {
+        /**
+         * `Executing::open_file`: the content of the file of a BFILE, which must be in the description, and which READ reads only when
+         * the locator opened it (13-15, 13-16). One which it did not open is the point USQ008: refused by default; with the value
+         * measured on Oracle Database Free, the ending of ORA-22289 for the {@code operation} of DBMS_LOB which the database names.
+         */
+        OpenedFile openFile(Sql s, Host h, long handle, String what, String operation) {
             String[] names = new String[2];
             CobolDescription.Bfile found = file(s, h, handle, names);
+            Result2 unopened = null;
             if (!session.locators.get(handle).isOpen) {
-                throw wrong(refusedAt("USQ008", "not supported: " + shortly(s.text) + ", as " + h.name + " did not open its BFILE: the manual says that a BFILE which READ reads must be, and does not say it of " + what + " (Pro*COBOL Programmer's Guide 10.2, 13-14, 13-16)"));
+                String text = "not supported: " + shortly(s.text) + ", as " + h.name + " did not open its BFILE: the manual says that a BFILE which READ reads must be, and does not say it of " + what + " (Pro*COBOL Programmer's Guide 10.2, 13-14, 13-16)";
+                String message = "ORA-22289: cannot perform " + operation + " operation on an unopened file or LOB";
+                measuredLob("USQ008", text, "ora-22289", message);
+                unopened = oracleEnding(22289, message);
             }
             if (found == null) {
                 throw wrong("the file " + names[1] + " of the DIRECTORY " + names[0] + " is not in `bfiles` of the description of the input");
             }
-            return found.content();
+            return new OpenedFile(found.content(), unopened);
         }
 
         /** `Executing::lob_read`: READ, in one piece, or by polling (13-15). */
@@ -11017,9 +11103,12 @@ final class CobolSql {
             long handle = locator(s, src);
             String kind = src.handle;
             List<Integer> units;
+            Result2 unopened = null;
             if (kind.equals("Bfile")) {
                 units = new ArrayList<>();
-                for (byte b : openFile(s, src, handle, "READ")) {
+                OpenedFile opened = openFile(s, src, handle, "READ", "FILEREAD");
+                unopened = opened.unopened();
+                for (byte b : opened.content()) {
                     units.add(b & 0xFF);
                 }
             } else {
@@ -11031,6 +11120,11 @@ final class CobolSql {
             long left = Math.max(units.size() - (start - 1), 0);
             // As many as fit into the buffer, a character of a CLOB in its bytes of UTF-8.
             long wanted = polling ? left : Math.min(left, amount);
+            // A BFILE which its locator did not open (USQ008, measured): ORA-22289 when the database would be asked for data; the
+            // amount and the buffer stay as they are.
+            if (unopened != null && wanted > 0) {
+                return unopened;
+            }
             int taken = 0;
             java.io.ByteArrayOutputStream data = new java.io.ByteArrayOutputStream();
             for (long k = start - 1; k < units.size() && k < start - 1 + wanted; k++) {

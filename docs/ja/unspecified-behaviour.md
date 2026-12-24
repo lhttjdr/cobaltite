@@ -361,9 +361,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ003` | `unspecified.sql.lob-write-next-with-offset` | unknown | SQL | refuse |
 | `USQ004` | `unspecified.sql.lob-allocated-changed` | unknown | SQL | refuse |
 | `USQ005` | `unspecified.sql.lob-disable-buffering-unflushed` | unknown | SQL | refuse |
-| `USQ006` | `unspecified.sql.bfile-opened-twice` | unknown | ORACLE | refuse |
-| `USQ007` | `unspecified.sql.lob-opened-twice` | unknown | ORACLE | refuse |
-| `USQ008` | `unspecified.sql.bfile-not-opened` | unknown | ORACLE | refuse |
+| `USQ006` | `unspecified.sql.bfile-opened-twice` | unknown | ORACLE | refuse, measured |
+| `USQ007` | `unspecified.sql.lob-opened-twice` | unknown | ORACLE | refuse, measured |
+| `USQ008` | `unspecified.sql.bfile-not-opened` | unknown | ORACLE | refuse, measured |
 | `USQ017` | `unspecified.sql.ora-01405-text` | unknown | SQL | refuse |
 | `USQ027` | `unspecified.sql.returning-into-descriptor` | unknown | SQL | refuse |
 | `USQ028` | `unspecified.sql.oraca-text-not-parsed` | unknown | SQL | refuse |
@@ -452,20 +452,29 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL の点
 
-EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 26 か所を `USQ001` から `USQ047` までの点として登録しました（台帳 T0362）。`USQ013` は廃止しました。既定では拒否します。どれもまだ `values` を持たないので、受け入れるレベルはありません。後から加わった `USQ051`（台帳 T0387）と `USQ052`（台帳 T0408）は `values` を持ちます（下記）。
+EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 26 か所を `USQ001` から `USQ047` までの点として登録しました（台帳 T0362）。`USQ013` は廃止しました。既定では拒否します。このうち `values` を持つのは `USQ006` から `USQ008` だけで、Oracle Database Free で測定したものです（台帳 T0380、下記）。後から加わった `USQ051`（台帳 T0387）と `USQ052`（台帳 T0408）も `values` を持ちます（下記）。
 
 - テキストはその場所のテキストのままで、登録簿のテキストを括弧に入れて足します。
 - Rust と Java は同じように判定します。`cobaltite-ir` がソースファイルのポリシーが `USQ` の各点に与えるレベルを各文に入れ（`Sql::unspecified`）、`cobaltite-description`（インタープリターとコンパイルしたプログラム）と `CobolSql.java` がそれで登録簿に問い合わせます。
 - 範囲：`SQL` が 18（プリコンパイラーまたは SQLLIB が決めるもので、測定元なし）、`ORACLE` が 4（データベースが答えるもので、Oracle Database Free で測定できる）、`MF` が 4（OpenESQL）、`IBM` が 1（Db2）。
 - 検索の記録は [evidence.md](evidence/README.md) の「Pro\*COBOL：マニュアルが決めていない EXEC SQL の点」にあります。
 
-Oracle Database Free でまだ測定すべきもの。どの点も先に `values` を、その場所はそれを受け取るコードを必要とします。
+`USQ006` から `USQ008`：結果をデータベースが返し、ガイドには書かれていない三つの LOB 文（Pro\*COBOL Programmer's Guide 10.2、13-14、13-16；26、13.4.14）。既定では拒否します。`measured` では Oracle Database Free 23.26.4 と同じに動き、警告を出します。`unguaranteed` は選択が記録されていないので拒否します。
 
-| 点 | 測定する内容 |
-|---|---|
-| `USQ006` | ロケーターが開いた BFILE をもう一度 OPEN する：エラーになるか、どのエラーか |
-| `USQ007` | 開いている内部 LOB をもう一度 OPEN する：エラーになるか、どのエラーか |
-| `USQ008` | 開いていない BFILE の READ、LOAD FROM FILE または DESCRIBE：どのエラーか、どの値か |
+| 点 | 文 | Oracle Database Free 23.26.4 |
+|---|---|---|
+| `USQ006` | ロケーターが開いた BFILE をもう一度 OPEN する | エラーなし。BFILE は開いたままで、SESSION_MAX_OPEN_FILES では一つのファイルと数え、一度の CLOSE で閉じる |
+| `USQ007` | 開いている内部 LOB をもう一度 OPEN する（どちらのモードでも） | ORA-22293 "LOB already opened in the same transaction"。LOB は元のまま開いている |
+| `USQ008` | ロケーターが開いていない BFILE の READ または LOAD FROM FILE | ORA-22289 "cannot perform FILEREAD operation on an unopened file or LOB"、LOAD では LOADFROMFILE。量とバッファーは元のまま |
+
+- 2026-12-25 に、`run` がデータベースに送る DBMS_LOB.OPEN、READ、LOADFROMFILE で、SQL\*Plus とプログラムの両方で測定しました。
+- データを求めない READ や LOAD（オフセットの後にデータがない）はエラーになりません。そのときデータベースに問い合わせないからです。
+- DESCRIBE は `USQ008` の場所ではありません。BFILE の属性に OPEN は要りません（開いていない BFILE でも DBMS_LOB.GETLENGTH は長さを返しました）。
+- ORA-22293 と ORA-22289 のテキストは NLS_LANG が AMERICAN のときに測定しました。NLS_LANG がほかの言語ならテキストは分からないので、`measured` でも `USQ007` と `USQ008` を拒否します。`USQ006` にはテキストがありません。
+- `[database]` と `connect` があれば、これらの文はデータベースに送られ、点は判定しません。これらの点は記述ファイルの応答のものです。
+- Java も同じに動き、実行の終わりに `run` と同じ警告を出します（"warning: ... (reached n times)"）。
+- 未対応：コンパイルしたプログラムは測定値を使いますが、警告を出しません。`USQ051` と同じです。
+- テスト：`lob_points_no_manual_settles`（crates/cobaltite-interp/tests/sql/cases.rs、インタープリターと Java：既定、`unguaranteed`、`measured`、NLS_LANG が JAPANESE）、`accepted_lob_points_warn_as_run_does_13_14_13_16`（crates/cobaltite-java/tests/sql.rs）、`lob_points_measured_on_oracle_free_13_14_13_16`（crates/cobaltite-rules/tests/unspecified_sql.rs）、`lob_points_measured_usq006_usq007_usq008`（apps/cobaltite-cli/tests/oracle.rs：データベース、両レベルでの応答、両方での Java）。
 
 `USQ051`：PL/SQL ブロックが CHARF のホスト変数、または CHARF のホスト表の要素に、そのバイト数より長い値を与えるもの。既定では拒否し、`measured` では Oracle Database Free 23.26.4 と同じに動き、警告を出します。
 
