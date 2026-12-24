@@ -291,8 +291,9 @@ guides; for GnuCOBOL that is the baseline, as for executing programs.
 
 - Its folders are parted by semicolons on every platform; a folder with spaces is in quotes, `COPYPATH"cpy;'/u/my copy'"`. A relative one is of the current folder of the compiler.
 - It is given outside the source only (`--directives`, `directives` in `[source]`, `cobol.dir`): its page says "$SET: なし", so `$SET COPYPATH` is refused.
-- Up to 2.3 Update 1 its page says it is for .NET programs in Visual Studio and "無効" (of no effect) for UNIX and unmanaged Windows code: there it changes nothing, and COBCPY counts.
-- Refused, with its page named: a folder with an environment variable, as the page says that an environment variable cannot be its parameter, though the page writes the default as `COPYPATH($COBCPY)`; an empty folder in the list, which the page does not explain; and `COPYPATH` without a list, which its syntax does not allow.
+- Up to 2.3 Update 1 its page says it is for .NET programs in Visual Studio and "無効" (of no effect) for UNIX and unmanaged Windows code: there it changes nothing, COBCPY counts, and neither an environment variable nor an empty folder in its list is refused.
+- `COPYPATH($COBCPY)`, the default as every edition writes it, is taken as the folders of COBCPY, the same as no COPYPATH.
+- Refused from 2.3 Update 2 on, with its page named: a folder with any other environment variable, as the page says that an environment variable cannot be its parameter; an empty folder in the list, which the page does not explain; and `COPYPATH` without a list, which its syntax does not allow.
 - NOCOPYPATH: the page does not tell whether the compiler then looks in COBCPY again or in no folder. A copybook which the two readings find in other files is refused.
 
 **GnuCOBOL: the current folder, `-I` in its order, then COBCPY in its order**, each folder with all its extensions before the next. With a library, it is a folder under those of COBCPY too.

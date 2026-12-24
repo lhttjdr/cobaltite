@@ -932,6 +932,7 @@ DBSPACE をどの `$SET` に書けるか、CHECKREFMOD をなぜ拒否するか�
 - T0417 の「2.3 の 404」はパスの問題でした：`ED23/Eclipse/` と `ED23U1/Eclipse/` は 404、`ED23/html/` と `ED23U1/html/` にはページがあります。`VC23/html/`、`VC23/Eclipse/`、`VC23U2/html/`、`ED23U2/html/` と `html2/` は 404。
 - 2.1 より前：Server Express 4.0 SP2 のコンパイラの章（`cycomp.htm`、日本語）の 6.6.1 と 6.6.2：ライブラリのフォルダー、ライブラリがなければメイン ソース プログラムのフォルダー、次に COBCPY。表 6-1 から、ライブラリは COBCPY の下のフォルダーではありません。プロジェクトのコピーブック パスはそこにありません。
 - COBCPY：Server Express 4.0 SP2 の `cyaenv.htm`：UNIX では `:` 区切り、空のフォルダーはカレント フォルダー。Visual COBOL 11.0 の環境変数の一覧は名前を挙げるだけです。
+- AMC の Server Express 向け公開 FAQ SX03005（`reference/micro-focus/other-books/t0424/amc-faq/SX03005.html`、T0424 が見つけたもの）も同じです：コピーブックが指定のライブラリにもデフォルトのライブラリにもないとき、COBCPY がフォルダーを加えます。修飾されたコピーファイル名には作用しません。フォルダーは順に探し、その中の `.` はカレント フォルダーです。コピーブック パスと COPYPATH には触れていません。COPYPATH についての KB KM000037005 はログインが必要で、読めていません。
 - COPYPATH（HRCDRHCDIRCQ、`reference/` のすべての版）：2.1 から 2.3 Update 1 は Visual Studio の .NET 用で、UNIX と Windows のアンマネージ コードでは「無効」。2.3 Update 2 から：コマンド ライン用で、指定すると COBCPY を検索しません。セミコロン区切り、「$SET: なし」、パラメーターに環境変数は不可（ただし既定値は COPYPATH($COBCPY) と書かれています）。NOCOPYPATH と空のフォルダーが何をするかを書いたページはありません。
 - COPYSEARCH（2.3 と 11.0 の GUID-FBE3DF53）："MF" はソースのフォルダーと COBCPY、"RM" はカレント フォルダー、"RM-EXPANDED" は RM と同じで、次に COBCPY。
 - 探したが、それ以上はなし：`reference/` の Visual COBOL 10.0 から 12.0 の英語のページ（COBCPY に触れるのは CP と OpenESQL のページだけ）。

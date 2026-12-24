@@ -166,7 +166,8 @@ pub fn unchanged_since(job: &IndexJob, read: &ReadInputs, since: SystemTime) -> 
 /// The names in a folder, in order, but not that of the file or folder in it which has
 /// `kept`; another text if it is not there. Not those of programs either (an extension of
 /// sources which is not one of copybooks), unless the folder is one of the copybook paths, where a
-/// copybook can have the extension of programs, or directives may set the extensions (COPYEXT):
+/// copybook can have the extension of programs, or directives may set the extensions (COPYEXT)
+/// or the folders (COPYPATH, which is not in $SET, HRCDRHCDIRCQ; COBCPY too):
 /// so a program which is added or removed beside the source does not change the key.
 fn listing(folder: &Path, kept: &Path, settings: &cobaltite_api::ParserSettings) -> String {
     let canonical = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| std::path::absolute(p).unwrap_or_else(|_| p.to_path_buf()));
@@ -188,7 +189,7 @@ fn listing(folder: &Path, kept: &Path, settings: &cobaltite_api::ParserSettings)
     let keeps_programs = settings.copybook_paths.iter().any(|p| canonical(Path::new(p)) == here)
         || settings.cobcpy.iter().any(|p| canonical(&working.join(p)) == here)
         || include.iter().any(|p| canonical(&working.join(p)) == here)
-        || settings.directives.iter().any(|d| d.to_uppercase().contains("COPYEXT"));
+        || settings.directives.iter().any(|d| ["COPYEXT", "COPYPATH"].iter().any(|n| d.to_uppercase().contains(n)));
     let is_program = |name: &str| {
         let Some((_, ext)) = name.rsplit_once('.') else { return false };
         let ext = ext.to_lowercase();
@@ -248,6 +249,25 @@ mod tests {
         settle();
         std::fs::write(&absent, "made").unwrap();
         assert!(!unchanged_since(&job, &read, before_parse), "a copybook looked for was made during the parse");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A program added to or removed from a folder of COPYPATH (HRCDRHCDIRCQ) or COBCPY changes the key, as a
+    /// copybook there can have the extension of programs; beside the source it does not.
+    #[test]
+    fn programs_count_in_the_folders_of_copypath_hrcdrhcdircq() {
+        let dir = std::env::temp_dir().join(format!("cobaltite-listing-copypath-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("X.cbl"), "").unwrap();
+        let kept = dir.join("kept");
+        let plain = cobaltite_api::ParserSettings { source_extensions: vec!["cbl".into()], ..Default::default() };
+        assert!(!listing(&dir, &kept, &plain).contains("X.cbl"));
+        let folder = dir.to_string_lossy().into_owned();
+        let copypath = cobaltite_api::ParserSettings { directives: vec![format!("COPYPATH\"{folder}\"")], ..plain.clone() };
+        assert!(listing(&dir, &kept, &copypath).contains("X.cbl"));
+        let cobcpy = cobaltite_api::ParserSettings { cobcpy: vec![folder], ..plain.clone() };
+        assert!(listing(&dir, &kept, &cobcpy).contains("X.cbl"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

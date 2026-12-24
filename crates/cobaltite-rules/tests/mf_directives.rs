@@ -291,7 +291,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIRCN", "ILNATIVERESOURCE", Whole, &["ILNATIVERESOURCE", r#"ILNATIVERESOURCE"X""#], &["NOILNATIVERESOURCE"]),
     ("HRCDRHCDIRCO", "ILMANIFEST", Whole, &["ILMANIFEST", r#"ILMANIFEST"1""#], &["NOILMANIFEST"]),
     ("HRCDRHCDIRCP", "ILDOC", Whole, &["ILDOC", r#"ILDOC"1""#], &["NOILDOC"]),
-    ("HRCDRHCDIRCQ", "COPYPATH", Partly, &["COPYPATH($COBCPY)", r#"COPYPATH"$COPYDIR""#, r#"COPYPATH"cpy;;/u/copy""#, r#"COPYPATH";cpy""#], &["NOCOPYPATH", r#"COPYPATH"cpy;/u/copy""#, r#"COPYPATH"cpy;'/u/my copy'""#]),
+    ("HRCDRHCDIRCQ", "COPYPATH", Partly, &["COPYPATH($CPY)", r#"COPYPATH"$COPYDIR""#, r#"COPYPATH"cpy;;/u/copy""#, r#"COPYPATH";cpy""#], &["NOCOPYPATH", "COPYPATH($COBCPY)", r#"COPYPATH"cpy;/u/copy""#, r#"COPYPATH"cpy;'/u/my copy'""#]),
     ("HRCDRHCDIRCR", "DOTNET", Whole, &["DOTNET"], &["NODOTNET"]),
     ("HRCDRHCDIRCT", "HOSTCONTZERO", Accepted, &[], &["HOSTCONTZERO", "NOHOSTCONTZERO"]),
     ("HRCDRHCDIRCU", "PPLITLINK", Accepted, &[], &["PPLITLINK", "NOPPLITLINK"]),

@@ -572,6 +572,8 @@ impl WordDirectives {
                 ("NOTRUNCCOPY", _) => self.copy_names = None,
                 ("COPYEXT", Some(extensions)) => self.copy_extensions = Some(interned(extensions)),
                 ("COPYSEARCH", Some(search)) => self.copy_search = Some(interned(&search.to_ascii_uppercase())),
+                // COPYPATH($COBCPY), its default as each edition writes it (HRCDRHCDIRCQ): the folders of COBCPY.
+                ("COPYPATH", Some("$COBCPY")) => self.copy_path = None,
                 ("COPYPATH", Some(folders)) => self.copy_path = Some(CopyPath::Listed(interned(folders))),
                 ("NOCOPYPATH", _) => self.copy_path = Some(CopyPath::No),
                 // FOLD-COPY-NAME"UPPER" or "LOWER"; "FOLDCOPYNAME without the hyphens is recognized

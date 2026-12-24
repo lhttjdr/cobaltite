@@ -580,6 +580,12 @@ fn product_before(rules: &Rules, first: &str) -> bool {
     rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")).is_some_and(|version| crate::micro_focus_product_before(version, first))
 }
 
+/// [MF] Whether COPYPATH has no effect for native code: before 2.3 Update 2 its page says that it is for .NET in Visual
+/// Studio and "無効" otherwise (HRCDRHCDIRCQ of 2.1 to 2.3 Update 1). `MF` alone is the latest.
+fn copy_path_without_effect(rules: &Rules) -> bool {
+    rules.mf_level().is_some_and(|level| level < 18) || product_before(rules, "2.3U2")
+}
+
 /// [MF] Whether DBSPACE and NODBSPACE may be in any $SET: "$SET: Any" in cyadir of Object COBOL 4.1 (level 10) and
 /// Server Express 2.2 SP1 (level 11), "$SET 任意の行" in that of Server Express 4.0 SP2 (level 12), "$SET: 任意" on the
 /// page of DBSPACE of 2.1, 2.2, 2.2 Update 1, 2.2 Update 2 and 2.3, "初期" from 2.3 Update 1 (HRCDRHCDIR2J of each).
@@ -4256,10 +4262,15 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // HRCDRHCDIRCQ: the folders which the compiler looks in for copybooks in place of those of COBCPY, parted by
         // semicolons, which the parser does (`Dialect::copy_later` in cobaltite-grammars); "$SET: なし". An
         // environment variable cannot be its parameter, the page says, though it writes its default as
-        // COPYPATH($COBCPY): what the compiler does with one, the page does not tell. Nor what an empty folder in
-        // the list is.
+        // COPYPATH($COBCPY): what the compiler does with another, the page does not tell. Nor what an empty folder
+        // in the list is. COPYPATH($COBCPY) itself, the default each edition writes, is the folders of COBCPY. Before
+        // 2.3 Update 2 the directive is for .NET and "無効" for native code (HRCDRHCDIRCQ of 2.1 to 2.3 Update 1), so
+        // neither is refused there.
+        ("COPYPATH", Some(list)) if list == "$COBCPY" || copy_path_without_effect(given) => {
+            Effect::OnlyOutside("in the source, as its page does not let it be in $SET (HRCDRHCDIRCQ: \"$SET: なし\")")
+        }
         ("COPYPATH", Some(list)) if list.contains('$') => {
-            Refused("with an environment variable, as its page says that one cannot be its parameter, though it writes its default as COPYPATH($COBCPY), and does not tell what the compiler does with one (HRCDRHCDIRCQ)")
+            Refused("with an environment variable other than its default COPYPATH($COBCPY), as its page says that one cannot be its parameter, and does not tell what the compiler does with one (HRCDRHCDIRCQ)")
         }
         ("COPYPATH", Some(list)) if list.split(';').any(|f| f.trim().trim_matches(['"', '\'']).is_empty()) => {
             Refused("with an empty folder in its list, as its page does not tell what one is (HRCDRHCDIRCQ)")

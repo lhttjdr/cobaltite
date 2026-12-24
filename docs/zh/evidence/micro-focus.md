@@ -931,6 +931,7 @@ DBSPACE 可以出现在哪些 `$SET` 中、CHECKREFMOD 为什么被拒绝，都�
 - T0417 的 "2.3 的 404" 是路径问题：`ED23/Eclipse/` 和 `ED23U1/Eclipse/` 返回 404，`ED23/html/` 和 `ED23U1/html/` 有该页；`VC23/html/`、`VC23/Eclipse/`、`VC23U2/html/`、`ED23U2/html/` 和 `html2/` 返回 404。
 - 2.1 之前：Server Express 4.0 SP2 编译器一章（`cycomp.htm`，日文）的 6.6.1 和 6.6.2：库的文件夹，未指定库时为主源程序的文件夹，然后是 COBCPY；表 6-1 表明库不是 COBCPY 下的子文件夹。那里没有项目的副本路径。
 - COBCPY：Server Express 4.0 SP2 的 `cyaenv.htm`：UNIX 上用 `:` 分隔文件夹，空文件夹是当前文件夹。Visual COBOL 11.0 的环境变量一览只列出其名。
+- AMC 面向 Server Express 的公开 FAQ SX03005（`reference/micro-focus/other-books/t0424/amc-faq/SX03005.html`，由 T0424 找到）与此一致：副本不在指定的库或默认库中时，COBCPY 追加文件夹；对限定的副本名不起作用；其文件夹按顺序查找，其中的 `.` 是当前文件夹。它没有提到副本路径和 COPYPATH。关于 COPYPATH 的 KB KM000037005 需要登录，没有读到。
 - COPYPATH（HRCDRHCDIRCQ，`reference/` 中的所有版本）：2.1 至 2.3 Update 1 说它用于 Visual Studio 中的 .NET，对 UNIX 和 Windows 非托管代码 "無効"；2.3 Update 2 起：用于命令行，有它时不查 COBCPY；分号分隔；"$SET: なし"；参数中不能用环境变量，尽管默认值写作 COPYPATH($COBCPY)。没有任何一页说明 NOCOPYPATH 或空文件夹的作用。
 - COPYSEARCH（2.3 和 11.0 的 GUID-FBE3DF53）："MF" 为源程序文件夹和 COBCPY；"RM" 为当前文件夹；"RM-EXPANDED" 同 RM，然后是 COBCPY。
 - 查找后没有更多结果：`reference/` 中 Visual COBOL 10.0 至 12.0 的英文页（只有 CP 和 OpenESQL 的页提到 COBCPY）。

@@ -315,8 +315,9 @@ fn next_to_a_program_named_without_its_folder() {
 ///   paths, then the folders of COBCPY in their order (指定順) (HHBUCHCOMP0D of Visual COBOL 4.0 to
 ///   11.0); 2.1 to 3.0 the copybook paths first (HHBUCHCOMP0D of Enterprise Developer 2.1 to 3.0,
 ///   Visual COBOL 2.3 Update 2 and 3.0); before 2.1 only the folder and COBCPY (6.6.1 of the Compiler
-///   chapter of Server Express 4.0 SP2), so the copybook paths against COBCPY are not known. The
-///   library is not a folder under those of COBCPY (table 6-1 there).
+///   chapter of Server Express 4.0 SP2; the same in the AMC FAQ SX03005 of Server Express: COBCPY when the
+///   library or the default one does not have it, its folders in order), so the copybook paths against
+///   COBCPY are not known. The library is not a folder under those of COBCPY (table 6-1 there).
 /// - COPYPATH in place of COBCPY from 2.3 Update 2 on, "無効" before; not in $SET; no environment
 ///   variable and no empty folder; NOCOPYPATH does not tell whether COBCPY counts again (HRCDRHCDIRCQ).
 /// - COPYSEARCH"RM" not in COBCPY, "RM-EXPANDED" in it (GUID-FBE3DF53).
@@ -396,8 +397,19 @@ fn cobcpy_copypath_and_the_order_hhbuchcomp0d() {
     let why = ran(&no, "O1").unwrap_err();
     assert!(why.contains("COPY O1: not supported:") && why.contains("NOCOPYPATH") && why.contains("HRCDRHCDIRCQ"), "{why}");
     assert!(ran(&["--dialect", "MF", "--directives", "NOCOPYPATH"], "O1").unwrap_err().contains("Missing copybook O1"));
+    // COPYPATH($COBCPY), the default each edition writes: the folders of COBCPY, as without it.
+    for version in ["MF", "MF:2.3U2"] {
+        let given = ["--dialect", version, "--rules", "MF", "--cobcpy", &c1, "--directives", "COPYPATH($COBCPY)"];
+        assert_eq!(ran(&given, "CC"), ok("c1"), "{version}");
+        assert_eq!(ran(&given, "O1"), ok("c1"), "{version}");
+    }
+    // Up to 2.3 Update 1, where it does nothing for native code, nothing of it is refused either.
+    let empty = format!("COPYPATH\"{c2};;{c2}\"");
+    for directives in ["COPYPATH\"$X\"", empty.as_str()] {
+        assert_eq!(ran(&["--dialect", "MF:2.3U1", "--rules", "MF", "--cobcpy", &c1, "--directives", directives], "CC"), ok("c1"), "{directives}");
+    }
     // What COPYPATH does not take: refused before anything runs.
-    for (directives, reason) in [("COPYPATH\"$CPY\"", "environment variable"), ("COPYPATH($COBCPY)", "environment variable"), (&*format!("COPYPATH\"{c1};;{c2}\""), "empty folder")] {
+    for (directives, reason) in [("COPYPATH\"$CPY\"", "environment variable"), ("COPYPATH($CPY)", "environment variable"), (&*format!("COPYPATH\"{c1};;{c2}\""), "empty folder")] {
         let (out, messages, code) = run_in(&f.0, &["run", "--preprocess", "--dialect", "MF", "--directives", directives], &f.0.join("d/PSI.cbl"));
         assert!(code != Some(0) && out.is_empty() && messages.contains(reason) && messages.contains("HRCDRHCDIRCQ"), "{directives}: {code:?} {out} {messages}");
     }
