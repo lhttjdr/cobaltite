@@ -12,7 +12,7 @@ For Micro Focus, the grammar follows the Language References which are here (see
 
 For 3.0 to 11.0 no book is missing: the whole Language Reference in Japanese is here. 12.0 has its Language Reference in English (`visual-cobol-12.0-en`, 935 topics).
 
-The Language References before 3.0, checked on 2026-12-19. In all of them the syntax diagrams are GIF images or scans, not text as in 3.0 on; none is transcribed into specifications yet:
+The Language References before 3.0, checked on 2026-12-19. In all of them the syntax diagrams are GIF images or scans, not text as in 3.0 on; those of 2.1 to 2.3 Update 2 are partial versions of the specifications (each family names them, has a spec of its own for them, or says `before:`), and the pictures of 2.3, 2.3 Update 1 and 2.3 Update 2 were read one by one (below); the others are not transcribed:
 
 - `MF:1`: LEVEL II COBOL, the Language Reference in two scans (`level-ii-cobol/`: February 1984, May 1985). The OCR text of the diagrams is garbled.
 - `MF:2` to `MF:9`: no Language Reference here, nor found in the archives searched (see the README of `reference/`). Only the reserved words of levels 1 to 10, from the HP MPE/iX 5.0 reprint of COBOL for UNIX (`cobol-for-unix-hp-mpeix-5.0/`, a few pages).
