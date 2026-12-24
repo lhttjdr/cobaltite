@@ -182,6 +182,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 | コード | 名前 | 分類 | 範囲 | レベル |
 |---|---|---|---|---|
+| `UAR001` | `unspecified.arithmetic.floating-items-mf` | unknown | MF | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |

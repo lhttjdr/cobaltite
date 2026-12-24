@@ -182,6 +182,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 
 | Code | Name | Class | Scope | Levels |
 |---|---|---|---|---|
+| `UAR001` | `unspecified.arithmetic.floating-items-mf` | unknown | MF | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |

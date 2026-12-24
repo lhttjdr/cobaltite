@@ -799,7 +799,12 @@ impl Lowerer<'_> {
         if self.floats_by_statement.get() && matches!(&value, Value::Operand(Operand::Item(p)) if is_floating(p)) {
             return as_number(value, node);
         }
-        number_of(&self.rules, value, node)
+        number_of(&self.rules, self.floats(), value, node)
+    }
+
+    /// What [`can_compute_with`] needs for UAR001.
+    pub(crate) fn floats(&self) -> Floats<'_> {
+        (&self.program.settings.rules.unspecified, &self.floats_notice)
     }
 
     /// An expression which does not have its precision yet, see [`shape`].
@@ -963,10 +968,10 @@ pub(crate) fn unquoted(text: &str) -> Option<Option<String>> {
     }))
 }
 
-/// Something to compute with.
-pub(crate) fn number_of(rules: &Rules, value: Value, node: &Tree) -> Result<Expression> {
+/// Something to compute with. `floats`: the policy for UAR001, and where its warning goes if the policy accepts it (see [`can_compute_with`]).
+pub(crate) fn number_of(rules: &Rules, floats: Floats, value: Value, node: &Tree) -> Result<Expression> {
     if let Value::Operand(Operand::Item(p)) = &value {
-        can_compute_with(rules, p, node)?;
+        can_compute_with(rules, floats, p, node)?;
     }
     if rules.precision == Precision::Limited31 && matches!(&value, Value::Expression(Expression::Function(f)) if f.computes_float()) {
         return error(node, format!("not supported: {} with ARITH(EXTEND), {}", upper(node), crate::statements::EXTENDED_FLOATS));
@@ -974,9 +979,27 @@ pub(crate) fn number_of(rules: &Rules, value: Value, node: &Tree) -> Result<Expr
     as_number(value, node)
 }
 
-pub(crate) fn can_compute_with(rules: &Rules, place: &Place, node: &Tree) -> Result<()> {
+/// Where the warning of UAR001 is kept for the program ([`Lowerer::floats_notice`]).
+pub(crate) type FloatsNotice = std::cell::RefCell<Option<cobaltite_rules::unspecified::Notice>>;
+
+/// The policy of the program for UAR001, and [`FloatsNotice`].
+pub(crate) type Floats<'a> = (&'a cobaltite_rules::unspecified::Policy, &'a FloatsNotice);
+
+/// [MF] COMP-1 and COMP-2 in the arithmetic of 40 digits of ARITHMETIC"MF" are the point UAR001 of the registry
+/// (docs/unspecified-behaviour.md): every intermediate result is in a register of 40 decimal digits (HRLHLPDF603S005),
+/// but no page tells which digits such an item gives it or how a result is stored into one, and "floating-point
+/// results are, by their nature, inexact" (HRLHLPDF603S005; HRLHLPDF603 of ED 2.3). Refused by default; `unguaranteed`
+/// takes the register as it is, with the exact value of the item, cut to 40 digits as every intermediate result is
+/// ([`cobaltite_runtime::Forty`]), and a warning for the program.
+pub(crate) fn can_compute_with(rules: &Rules, (policy, notice): Floats, place: &Place, node: &Tree) -> Result<()> {
+    use cobaltite_rules::unspecified::{registry, Decision};
     if is_floating(place) && rules.precision == Precision::Forty {
-        return error(node, format!("not supported: computing with {}, as it is not known how Micro Focus converts COMP-1 and COMP-2", place.name));
+        match registry().decide("UAR001", policy) {
+            Decision::Refuse(r) => {
+                return error(node, r.with(&format!("not supported: computing with {}, as it is not known how Micro Focus converts COMP-1 and COMP-2", place.name)));
+            }
+            Decision::Accept { notice: accepted, .. } => *notice.borrow_mut() = Some(accepted),
+        }
     }
     if is_floating(place) && rules.precision == Precision::Limited31 {
         return error(node, format!("not supported: computing with {} with ARITH(EXTEND), {}", place.name, crate::statements::EXTENDED_FLOATS));
@@ -1023,6 +1046,16 @@ pub(crate) fn has_floating(e: &Expression) -> bool {
         Expression::Number(_) | Expression::Value(_) | Expression::Function(_) => false,
         Expression::Negate(e) => has_floating(e),
         Expression::Binary { left, right, .. } => has_floating(left) || has_floating(right),
+    }
+}
+
+/// Whether a COMP-1 or COMP-2 item is computed with, not counting floating-point literals.
+pub(crate) fn has_floating_item(e: &Expression) -> bool {
+    match e {
+        Expression::Item(p) => is_floating(p),
+        Expression::Float(_) | Expression::Number(_) | Expression::Value(_) | Expression::Function(_) => false,
+        Expression::Negate(e) => has_floating_item(e),
+        Expression::Binary { left, right, .. } => has_floating_item(left) || has_floating_item(right),
     }
 }
 

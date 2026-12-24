@@ -55,6 +55,12 @@ fn expected_bytes(name: &str) -> Vec<(String, Vec<u8>)> {
     text.lines().filter_map(|l| l.trim().split_once(' ')).map(|(what, h)| (what.to_string(), hex(h))).collect()
 }
 
+/// Whether a line of messages is the warning of a point of behaviour no manual settles which the policy accepted,
+/// `<file>: warning: <code> ...` (docs/unspecified-behaviour.md).
+fn is_accepted_point(line: &str) -> bool {
+    line.split_once(": warning: ").is_some_and(|(_, rest)| rest.get(..6).is_some_and(cobaltite_rules::unspecified::is_code))
+}
+
 fn shown(o: &Output) -> String {
     format!("exit {:?}\n--- out\n{}--- errors\n{}", o.status.code(), String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))
 }
@@ -130,7 +136,7 @@ fn compiled_differs(name: &str, work: &Path, options: &[String]) -> Option<Strin
         return Some(format!("{name}: not compiled\n{}", shown(&compiled)));
     }
     // Nothing else, such as a warning of the linker.
-    let told = String::from_utf8_lossy(&compiled.stderr).lines().filter(|l| !l.contains("only assumed")).count();
+    let told = String::from_utf8_lossy(&compiled.stderr).lines().filter(|l| !l.contains("only assumed") && !is_accepted_point(l)).count();
     if !compiled.stdout.is_empty() || told > 0 {
         return Some(format!("{name}: compile told more than the rules which are only assumed\n{}", shown(&compiled)));
     }
@@ -152,6 +158,16 @@ fn compiled_differs(name: &str, work: &Path, options: &[String]) -> Option<Strin
     let ran = match assumed(&ran) {
         Some(line) => Output { stderr: String::from_utf8_lossy(&ran.stderr).replacen(&format!("{line}\n"), "", 1).into_bytes(), ..ran },
         None => ran,
+    };
+    // So are the points of behaviour no manual settles which the policy accepted when the program was lowered
+    // (docs/unspecified-behaviour.md): the same warnings, which the compiled program does not tell again.
+    let accepted = |o: &Output| String::from_utf8_lossy(&o.stderr).lines().filter(|l| is_accepted_point(l)).map(String::from).collect::<Vec<_>>();
+    if accepted(&ran) != accepted(&compiled) {
+        return Some(format!("{name}: run and compile do not tell the same accepted points\n{}\n{}", shown(&ran), shown(&compiled)));
+    }
+    let ran = match accepted(&ran).is_empty() {
+        true => ran,
+        false => Output { stderr: String::from_utf8_lossy(&ran.stderr).lines().filter(|l| !is_accepted_point(l)).map(|l| format!("{l}\n")).collect::<String>().into_bytes(), ..ran },
     };
     // The bytes of the output, which the text below shows only as far as they are UTF-8.
     if ran.stdout != executed.stdout {

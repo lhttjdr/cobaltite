@@ -108,6 +108,9 @@ pub(crate) struct Lowerer<'a> {
     /// [MF] The warning of the point UDI007 (the default of DBCS of 2.1 to 4.0, `Settings::dbcs_level`) where the
     /// policy accepted it and a DBCS item or literal needed the level.
     pub(crate) dbcs_notice: std::cell::RefCell<Option<cobaltite_rules::unspecified::Notice>>,
+    /// [MF] The warning of the point UAR001 (COMP-1 and COMP-2 in the arithmetic of 40 digits, `operands::can_compute_with`)
+    /// where the policy accepted it and the program computes with or compares such an item.
+    pub(crate) floats_notice: std::cell::RefCell<Option<cobaltite_rules::unspecified::Notice>>,
     pub parameters: Vec<ItemId>,
     /// Those which are BY VALUE.
     pub by_value: Vec<ItemId>,
@@ -403,6 +406,7 @@ fn program<'a>(
         codes_of: Default::default(),
         mixed_defined: Cell::new(false),
         dbcs_notice: std::cell::RefCell::new(None),
+        floats_notice: std::cell::RefCell::new(None),
         parameters: Vec::new(),
         by_value: Vec::new(),
         returning: None,
@@ -850,6 +854,7 @@ impl<'a> Lowerer<'a> {
     pub(crate) fn unspecified_notices(&self) -> Vec<cobaltite_rules::unspecified::Notice> {
         let mut notices = self.unknown.notices.clone();
         notices.extend(self.dbcs_notice.borrow().clone());
+        notices.extend(self.floats_notice.borrow().clone());
         notices
     }
 

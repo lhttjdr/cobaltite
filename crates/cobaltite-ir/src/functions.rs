@@ -749,6 +749,11 @@ impl Lowerer<'_> {
             };
             let e = self.number_of(value, a)?;
             self.computed_argument(&e, a)?;
+            // [MF] Reached only where the policy accepts UAR001: a function with a COMP-2 argument is itself COMP-2
+            // (HRLHLHCLANU038), a format which the register of 40 digits of UAR001 does not give it.
+            if self.rules.precision == Precision::Forty && crate::operands::has_floating_item(&e) {
+                return error(a, format!("not supported: a function of {} with a COMP-1 or COMP-2 item, as such a function is COMP-2 (HRLHLHCLANU038), which point UAR001 does not choose", name));
+            }
             if computes(&e, &[Operator::Power]) {
                 return error(a, "not supported: an exponent which is not an integer literal from 1 to 100, in an argument of a function");
             }

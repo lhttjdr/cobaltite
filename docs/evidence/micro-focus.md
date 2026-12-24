@@ -911,3 +911,25 @@ The default of `DBCS` in 2.1 to 4.0 is unclear, and is the registered point `UDI
 - HRCDRHCDIR2I of 2.1 to 4.0 (`VC23U2/Eclipse/` among them): default NODBCS, with no platform. From 5.0 on: DBCS"3" on Windows, NODBCS on UNIX.
 - HRCDRHCDIR2P and HRCDRHCDIRB7: DIALECT"MF", the default dialect, sets DBCS"3".
 - So without DBCS or NODBCS a program of `MF:2.1` to `MF:4.0` (and `MF:16` to `MF:19`) that uses a DBCS item or literal is refused by default (`UDI007`); `unguaranteed` takes DBCS"3" with a warning. Tests `micro_focus_dbcs_levels` (`options.rs`) and `dbcs_default_of_2_3_hrcdrhcdir2i` (`micro_focus_dbcs.rs`).
+
+<a id="mf-floating-items"></a>
+
+## Micro Focus: COMP-1 and COMP-2 in arithmetic and comparisons (T0413, 2026-12-25)
+
+No page tells which digits a COMP-1 or COMP-2 item gives the register of 40 digits of `ARITHMETIC"MF"`, nor how a result is stored back into one. This is the registered point `UAR001` ([unspecified-behaviour.md](../unspecified-behaviour.md)): refused by default; `unguaranteed` takes the register the page gives, with the exact binary value of the item, and rounds a floating-point receiver to the nearest number.
+
+- **What the pages tell:**
+  - HRLHLPDF603S005 (Intermediate Results, ED 2.1; the same text in HRLHLPDF603 of ED 2.3 Update 2): with `ARITHMETIC"MF"` each intermediate result is in "an internal floating-point register of 40 decimal digits"; "Floating-point results are, by their nature, inexact and may vary across platforms by a small degree". Only for the OSVS and VSC2 options is an expression with a floating-point operand "evaluated in floating point".
+  - HRLHLHCLANU941 (ED 2.1): COMP-1 and COMP-2 are the Single and Double Format of IEEE 754 where the system has them, "accurate to 7 decimal digits" and "to 16".
+  - HRLHLHPDF60S (ED 2.1) and HRLHLHDPF60R (ED 2.3 Update 2): "In a floating-point arithmetic operation, the ROUNDED phrase is treated as documentary; the result of a floating-point operation is always rounded".
+  - HRCDRHCDIR8R (FP-ROUNDING): with a dialect other than ISO2002, the receivers are rounded when a sending item is in floating point; with NOFP-ROUNDING, the default, a fixed-point receiver is cut without ROUNDED.
+  - HRCDRHCDIRBD (NATIVE-FLOATING-POINT): IEEE for all floating-point items.
+  - HRLHLHCLANU038 (ED 2.1): a function is COMP-2 "if one or more function arguments are COMP-2".
+- **Not told:** how many digits of the binary value enter the register (a COMP-2 can have hundreds of decimals), and when a COMP-1 is rounded to single precision.
+- **Searched without an answer:**
+  - the 76 pages of ED 2.1 (English) and the 76 of ED 2.3 Update 2 (Japanese) that name floating point: the statements, the intrinsic functions, USAGE, VALUE, the directives COMP1, COMP2 and ILEXPONENTIATION (managed COBOL);
+  - lrpdf6 of Net Express 3.0 to 5.1, Mainframe Express 2.5 and 3.0, and Server Express 4.0 SP2, which have the same text as HRLHLPDF603S005;
+  - the older books listed in [semantic-rules.md](../execution/semantic-rules.md#micro-focus).
+- **The choice of `unguaranteed`:** the register of 40 digits, not IEEE arithmetic, as the page ties evaluation in floating point to OSVS and VSC2 only. So 0.1 in a COMP-2 times 3 gives 0.299999999999999989 in 18 digits, where IEEE multiplication gives 0.30000000000000004.
+- **Still refused with `unguaranteed`:** a function with a COMP-1 or COMP-2 argument, which is COMP-2 (HRLHLHCLANU038), a format the register does not give it.
+- **Tests:** `floating_items_refused_by_default_uar001_hrlhlpdf603s005`, `floating_items_unguaranteed_uar001_hrlhlpdf603s005` and `floating_items_unguaranteed_limits_uar001_hrcdrhcdir8r_hrlhlhdpf60r_hrlhlhclanu038_hrcdrhcdir8c` (cobaltite-interp, `tests/micro_focus.rs`); `run_refuses_floating_items_of_micro_focus_by_default_uar001_hrlhlpdf603s005` (cobaltite-cli, `tests/unspecified.rs`); `tests/compile/floats-uar001-mf.cbl` (compiled as run); `floating_items_unguaranteed_uar001_hrlhlpdf603s005` (cobaltite-java, `tests/micro_focus.rs`); `nearest_for_micro_focus_hrlhlhdpf60r` (cobaltite-runtime).

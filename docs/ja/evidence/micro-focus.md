@@ -911,3 +911,25 @@ DBSPACE をどの `$SET` に書けるか、CHECKREFMOD をなぜ拒否するか�
 - 2.1 ～ 4.0 の HRCDRHCDIR2I（`VC23U2/Eclipse/` を含む）：既定値は NODBCS で、プラットフォームの区別はありません。5.0 から：Windows では DBCS"3"、UNIX では NODBCS。
 - HRCDRHCDIR2P と HRCDRHCDIRB7：既定の方言 DIALECT"MF" は DBCS"3" を設定します。
 - したがって DBCS も NODBCS もない `MF:2.1` ～ `MF:4.0`（と `MF:16` ～ `MF:19`）で DBCS の項目や定数を使うプログラムは既定では拒否します（`UDI007`）。`unguaranteed` では警告付きで DBCS"3" を採ります。テスト `micro_focus_dbcs_levels`（`options.rs`）と `dbcs_default_of_2_3_hrcdrhcdir2i`（`micro_focus_dbcs.rs`）。
+
+<a id="mf-floating-items"></a>
+
+## Micro Focus：算術と比較での COMP-1 と COMP-2（T0413、2026-12-25）
+
+COMP-1 や COMP-2 の項目がどの桁で `ARITHMETIC"MF"` の 40 桁のレジスタに入るのか、結果がどのように項目へ格納し直されるのかを書いたページはない。これは登録済みの点 `UAR001`（[unspecified-behaviour.md](../unspecified-behaviour.md)）であり、既定では拒否する。`unguaranteed` ではページが示すレジスタを使い、項目は正確な 2 進の値で入り、浮動小数点の受取り側は最も近い数に丸める。
+
+- **ページに書かれていること：**
+  - HRLHLPDF603S005（Intermediate Results、ED 2.1。ED 2.3 Update 2 の HRLHLPDF603 も同じ文）：`ARITHMETIC"MF"` では各中間結果を「十進40桁の浮動小数点レジスタ」に評価する。「浮動小数点の結果は、その性質上不定であり、プラットフォームにより多少異なる」。浮動小数点の作用対象を含む式が「浮動小数点で評価される」のは OSVS と VSC2 の場合だけである。
+  - HRLHLHCLANU941（ED 2.1）：システムにあれば、COMP-1 と COMP-2 は IEEE 754 の Single と Double Format で、精度は十進 7 桁と 16 桁。
+  - HRLHLHPDF60S（ED 2.1）と HRLHLHDPF60R（ED 2.3 Update 2）：浮動小数点の算術演算では ROUNDED 指定は注記にすぎず、浮動小数点数の演算結果はつねに四捨五入される。
+  - HRCDRHCDIR8R（FP-ROUNDING）：ISO2002 以外の方言では、送出し側項目が浮動小数点数なら受取り側が四捨五入される。既定の NOFP-ROUNDING では、ROUNDED のない固定小数点の受取り側は切り捨てられる。
+  - HRCDRHCDIRBD（NATIVE-FLOATING-POINT）：すべての浮動小数点データ項目で IEEE。
+  - HRLHLHCLANU038（ED 2.1）：引数の一つ以上が COMP-2 なら関数は COMP-2。
+- **書かれていないこと：** 2 進の値の何桁がレジスタに入るのか（COMP-2 は数百桁の小数を持ちうる）、COMP-1 がいつ単精度に丸められるのか。
+- **探したが答えがなかったもの：**
+  - 浮動小数点に触れる ED 2.1（英語）の 76 ページと ED 2.3 Update 2（日本語）の 76 ページ：各文、組み込み関数、USAGE、VALUE、指令 COMP1、COMP2、ILEXPONENTIATION（マネージ COBOL）；
+  - Net Express 3.0 から 5.1、Mainframe Express 2.5 と 3.0、Server Express 4.0 SP2 の lrpdf6。HRLHLPDF603S005 と同じ文である；
+  - [semantic-rules.md](../execution/semantic-rules.md#micro-focus) に挙げた古いマニュアル。
+- **`unguaranteed` の選択：** IEEE の算術ではなく 40 桁のレジスタ。ページは浮動小数点での評価を OSVS と VSC2 にしか結び付けていないため。したがって COMP-2 の 0.1 に 3 を掛けると 18 桁で 0.299999999999999989 になり、IEEE の乗算なら 0.30000000000000004 になる。
+- **`unguaranteed` でも拒否するもの：** COMP-1 や COMP-2 を引数に持つ関数。これは COMP-2 であり（HRLHLHCLANU038）、レジスタはその形式を与えない。
+- **テスト：** `floating_items_refused_by_default_uar001_hrlhlpdf603s005`、`floating_items_unguaranteed_uar001_hrlhlpdf603s005`、`floating_items_unguaranteed_limits_uar001_hrcdrhcdir8r_hrlhlhdpf60r_hrlhlhclanu038_hrcdrhcdir8c`（cobaltite-interp、`tests/micro_focus.rs`）、`run_refuses_floating_items_of_micro_focus_by_default_uar001_hrlhlpdf603s005`（cobaltite-cli、`tests/unspecified.rs`）、`tests/compile/floats-uar001-mf.cbl`（コンパイルしても run と同じ）、`floating_items_unguaranteed_uar001_hrlhlpdf603s005`（cobaltite-java、`tests/micro_focus.rs`）、`nearest_for_micro_focus_hrlhlhdpf60r`（cobaltite-runtime）。

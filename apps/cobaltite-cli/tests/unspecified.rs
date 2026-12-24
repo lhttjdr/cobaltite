@@ -92,3 +92,28 @@ fn java_warns_of_accepted_run_time_points_hrlhlhclanu020() {
     assert_eq!((out.status.code(), errors.contains("warning: URR")), (Some(0), false), "{errors}");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// UAR001: no page of Micro Focus tells which digits a COMP-1 or COMP-2 item gives the register of 40 digits of
+/// ARITHMETIC"MF", nor how a result is stored into one (HRLHLPDF603S005). `run` refuses the program by default before it
+/// shows anything, with the code, as an error of kind `unspecified`; with `UAR001=unguaranteed` it runs with one warning
+/// (the values: `tests/compile/floats-uar001-mf.cbl`, which the compiled program shares).
+#[test]
+fn run_refuses_floating_items_of_micro_focus_by_default_uar001_hrlhlpdf603s005() {
+    let dir = folder("floats", None);
+    let source = std::fs::read_to_string(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/compile/floats-uar001-mf.cbl")).unwrap();
+    std::fs::write(dir.join("F.cbl"), source).unwrap();
+    let out = cobaltite(&dir, &["run", "--dialect", "mf", "F.cbl"]);
+    let errors = String::from_utf8_lossy(&out.stderr);
+    assert_eq!((out.status.code(), out.stdout.is_empty()), (Some(1), true), "{errors}");
+    assert!(errors.contains("computing with G, as it is not known how Micro Focus converts COMP-1 and COMP-2 (UAR001 ") && errors.contains("--unspecified UAR001=<level> accepts it with unguaranteed"), "{errors}");
+    let out = cobaltite(&dir, &["run", "--json", "--dialect", "mf", "F.cbl"]);
+    let document: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let refused: Vec<&serde_json::Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "UAR001").collect();
+    assert!(!refused.is_empty() && refused.iter().all(|d| d["kind"] == "unspecified" && d["severity"] == "error"), "{document}");
+    let out = cobaltite(&dir, &["run", "--dialect", "mf", "--unspecified", "UAR001=unguaranteed", "F.cbl"]);
+    let errors = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(0), "{errors}");
+    assert!(String::from_utf8_lossy(&out.stdout).starts_with("0047500\nGT\n"), "{}", String::from_utf8_lossy(&out.stdout));
+    assert_eq!(errors.matches("F.cbl: warning: UAR001 unspecified.arithmetic.floating-items-mf, unknown: ").count(), 1, "{errors}");
+    let _ = std::fs::remove_dir_all(&dir);
+}

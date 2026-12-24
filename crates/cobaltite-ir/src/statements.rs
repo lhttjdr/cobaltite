@@ -1277,6 +1277,12 @@ impl Lowerer<'_> {
         if target.place.is_float() && self.rules.is_limited() {
             return Ok(());
         }
+        // [MF] "In a floating-point arithmetic operation, the ROUNDED phrase is treated as documentary; the result of a
+        // floating-point operation is always rounded" (HRLHLHDPF60R): as every such receiver, which only point UAR001 reaches.
+        if is_floating(&target.place) && self.rules.precision == cobaltite_rules::Precision::Forty {
+            target.rounded = true;
+            return Ok(());
+        }
         if is_floating(&target.place) {
             return error(node, format!("not supported: ROUNDED for {}, which is in floating point", target.place.name));
         }
@@ -1295,7 +1301,7 @@ impl Lowerer<'_> {
                         return error(&n, format!("{} is not a number", place.name));
                     }
                     if !(self.floats_by_statement.get() && is_floating(&place)) {
-                        crate::operands::can_compute_with(&self.rules, &place, &n)?;
+                        crate::operands::can_compute_with(&self.rules, self.floats(), &place, &n)?;
                     }
                     out.push(Target { place, rounded: false });
                     if self.rounds_all.get() {
@@ -1563,7 +1569,18 @@ impl Lowerer<'_> {
     }
 
     /// `continues`: see [`Operation::Compute`].
-    fn compute_for(&mut self, s: &Rc<Tree>, mut value: Expression, targets: Vec<Target>, update: Update, continues: bool) -> Result<()> {
+    fn compute_for(&mut self, s: &Rc<Tree>, mut value: Expression, mut targets: Vec<Target>, update: Update, continues: bool) -> Result<()> {
+        // [MF] FP-ROUNDING but "ISO2002" rounds the receivers if a sending item is in floating point (HRCDRHCDIR8R), which
+        // for a COMP-1 or COMP-2 item is only reached where the policy accepts UAR001 (`operands::can_compute_with`).
+        if self.program.settings.rounds_after_floating && has_floating(&value) {
+            for t in &mut targets {
+                self.round(t, s)?;
+            }
+        }
+        // [MF] And a floating-point receiver is always rounded (HRLHLHDPF60R, `round`).
+        if self.rules.precision == cobaltite_rules::Precision::Forty {
+            targets.iter_mut().filter(|t| is_floating(&t.place)).for_each(|t| t.rounded = true);
+        }
         if self.ibm_arith_extend() {
             extended_floats(s, &value, &targets, update)?;
         }
@@ -2279,6 +2296,8 @@ fn is_host_arithmetic(s: &Tree, values: &[&Expression]) -> bool {
             Expression::Number(n) => split(n.value.unsigned_abs().checked_ilog10().map_or(1, |d| d + 1), n.scale),
             Expression::Item(p) => match &*p.kind {
                 Kind::Number(n) => split(n.digits, n.scale),
+                // "送り側項目が浮動小数点項目ではない" (HRCDRHCDIR8C), which only point UAR001 reaches.
+                Kind::Floating(_) => return None,
                 _ => (0, 0),
             },
             Expression::Value(form) => (form.integer, form.decimals),

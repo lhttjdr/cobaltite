@@ -910,3 +910,25 @@ DBSPACE 可以出现在哪些 `$SET` 中、CHECKREFMOD 为什么被拒绝，都�
 - 2.1 到 4.0 的 HRCDRHCDIR2I（包括 `VC23U2/Eclipse/`）：默认 NODBCS，不分平台。5.0 起：Windows 上 DBCS"3"，UNIX 上 NODBCS。
 - HRCDRHCDIR2P 和 HRCDRHCDIRB7：默认方言 DIALECT"MF" 设定 DBCS"3"。
 - 所以没有 DBCS 或 NODBCS 时，`MF:2.1` 到 `MF:4.0`（以及 `MF:16` 到 `MF:19`）中使用 DBCS 数据项或文字的程序默认被拒绝（`UDI007`）；`unguaranteed` 取 DBCS"3" 并给出警告。测试 `micro_focus_dbcs_levels`（`options.rs`）和 `dbcs_default_of_2_3_hrcdrhcdir2i`（`micro_focus_dbcs.rs`）。
+
+<a id="mf-floating-items"></a>
+
+## Micro Focus：算术和比较中的 COMP-1 与 COMP-2（T0413，2026-12-25）
+
+没有任何页面说明 COMP-1 或 COMP-2 项目以哪些位进入 `ARITHMETIC"MF"` 的 40 位寄存器，也没有说明结果如何存回这样的项目。这是登记的点 `UAR001`（[unspecified-behaviour.md](../unspecified-behaviour.md)）：默认拒绝；`unguaranteed` 采用页面给出的寄存器，项目以其精确的二进制值进入，浮点接收项舍入到最近的数。
+
+- **页面所说：**
+  - HRLHLPDF603S005（Intermediate Results，ED 2.1；ED 2.3 Update 2 的 HRLHLPDF603 文字相同）：`ARITHMETIC"MF"` 下每个中间结果都在"40 位十进制的内部浮点寄存器"中；"浮点结果本质上不精确，各平台之间可能略有不同"。只有 OSVS 和 VSC2 选项下，含浮点操作数的表达式才"以浮点求值"。
+  - HRLHLHCLANU941（ED 2.1）：系统具备时，COMP-1 和 COMP-2 是 IEEE 754 的 Single 和 Double Format，精确到 7 位和 16 位十进制数字。
+  - HRLHLHPDF60S（ED 2.1）和 HRLHLHDPF60R（ED 2.3 Update 2）：浮点算术运算中 ROUNDED 短语只是说明性的；浮点运算的结果总是舍入。
+  - HRCDRHCDIR8R（FP-ROUNDING）：ISO2002 以外的方言下，发送项为浮点时接收项被舍入；默认的 NOFP-ROUNDING 下，没有 ROUNDED 的定点接收项被截断。
+  - HRCDRHCDIRBD（NATIVE-FLOATING-POINT）：所有浮点项目都用 IEEE。
+  - HRLHLHCLANU038（ED 2.1）：一个或多个参数为 COMP-2 时，函数为 COMP-2。
+- **未说明：** 二进制值有多少位进入寄存器（一个 COMP-2 可有数百位小数），以及 COMP-1 何时舍入到单精度。
+- **查过但无答案：**
+  - ED 2.1（英文）提到浮点的 76 个页面和 ED 2.3 Update 2（日文）的 76 个页面：各语句、内部函数、USAGE、VALUE，以及指令 COMP1、COMP2 和 ILEXPONENTIATION（托管 COBOL）；
+  - Net Express 3.0 至 5.1、Mainframe Express 2.5 和 3.0、Server Express 4.0 SP2 的 lrpdf6，文字与 HRLHLPDF603S005 相同；
+  - [semantic-rules.md](../execution/semantic-rules.md#micro-focus) 列出的旧手册。
+- **`unguaranteed` 的选择：** 40 位寄存器而不是 IEEE 算术，因为页面只把浮点求值与 OSVS 和 VSC2 联系在一起。因此 COMP-2 中的 0.1 乘以 3，18 位显示为 0.299999999999999989，而 IEEE 乘法给出 0.30000000000000004。
+- **`unguaranteed` 下仍拒绝：** 参数为 COMP-1 或 COMP-2 的函数，它是 COMP-2（HRLHLHCLANU038），寄存器给不出这种格式。
+- **测试：** `floating_items_refused_by_default_uar001_hrlhlpdf603s005`、`floating_items_unguaranteed_uar001_hrlhlpdf603s005` 和 `floating_items_unguaranteed_limits_uar001_hrcdrhcdir8r_hrlhlhdpf60r_hrlhlhclanu038_hrcdrhcdir8c`（cobaltite-interp，`tests/micro_focus.rs`）；`run_refuses_floating_items_of_micro_focus_by_default_uar001_hrlhlpdf603s005`（cobaltite-cli，`tests/unspecified.rs`）；`tests/compile/floats-uar001-mf.cbl`（编译后与 run 相同）；`floating_items_unguaranteed_uar001_hrlhlpdf603s005`（cobaltite-java，`tests/micro_focus.rs`）；`nearest_for_micro_focus_hrlhlhdpf60r`（cobaltite-runtime）。
