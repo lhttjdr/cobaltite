@@ -243,7 +243,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
     - `MF:2.1` から `MF:2.3` と 17 以下のレベルでは、プログラムの間でもプログラムの中でも受け付けます（T0403 から）。
     - プログラムの中では、その `$SET` 以降のコンパイルで有効になります（Enterprise Developer 2.3 の HHBUCHCOMP08）。後のデータ記述の `VALUE` と後の文は、その設定の DBCS 空白を `SPACE` と埋め字に使います。`$SET` より前のものは前の設定のままです。
       - 外側のプログラムの GLOBAL 項目を入れ子のプログラムで使うと、それを使う文の設定になります。
-      - DBCS 項目のレベル 88 は、その記述項と使う文とで DBSPACE が違えば、条件でも `SET ... TO TRUE` でも拒否します。その値の DBCS 空白が記述項のものか文のものかを述べたページはありません。
+      - DBCS 項目のレベル 88 は、その記述項と使う文とで DBSPACE が違えば、条件でも `SET ... TO TRUE` でも拒否します。その値の DBCS 空白が記述項のものか文のものかを述べたページはありません。これは点 `UNC019` です（[unspecified-behaviour.md](../../unspecified-behaviour.md)）。`unguaranteed` は文の DBCS 空白を使い、警告を出します。
       - `B` のある `NCHAR` 編集項目は、後の `$SET` の後でも、`NODBSPACE` の文ごとに拒否したままです。
       - テスト：cobaltite-interp の micro_focus_dbcs.rs の `dbspace_later_set_hhbuchcomp08`、`dbspace_later_set_move_to_alphanumeric_hhbuchcomp08`、`dbspace_later_set_convspace_hhbuchcomp08`、`dbspace_later_set_nchar_edited_b_refused_hhbuchcomp08`、`dbspace_later_set_nested_global_hhbuchcomp08`、`dbspace_later_set_level_88_hhbuchcomp08`。コンパイル：`dbspace-later-set-mf.cbl` と `dbspace-later-set-nested-mf.cbl`。
       - Java には DBCS 項目がなく、どの場合も拒否します。

@@ -1,3 +1,15 @@
 # Behaviour no manual settles: the points of the area national (codes UNC000-UNC999).
 # Format and rules: docs/unspecified-behaviour.md, "The registry". A code is never reused: a point
 # which goes away moves to [retired] with the reason.
+
+[UNC019]
+name = "unspecified.national.dbspace-later-set-level-88"
+class = "unknown"
+scope = "MF"
+what = "the DBCS space of the values of a level 88 of a DBCS item (SPACE, and the padding of the others) where a later $SET DBSPACE or NODBSPACE is between the level 88 entry and the statement which uses it, with 2.1 to 2.3 and the levels up to 17"
+searched = "HHBUCHCOMP08 of Enterprise Developer 2.3 and Visual COBOL 8.0 and 11.0 (a directive in a later $SET counts for what is compiled after that $SET), HRCDRHCDIR2J of 2.1 to 2.3 and 5.0 and cyadir of Object COBOL 4.1 and Server Express 2.2 SP1 and 4.0 SP2 (DBSPACE in any $SET), the condition-name condition (HRLHLHPDF60I: compared by the rules of relation conditions) and the VALUE clause of level 88 (HRLHLHPDF40R) of Enterprise Developer 2.3 and 11.0 in Japanese, VALUE (DBCS) (HRLHLHDBCS0X of 10.0 and 11.0 in Japanese, 2.1 in English), HRLHLHEDBC01 of Visual COBOL 2.3 (SPACE of NCHAR follows DBSPACE), and DuckDuckGo in English and Japanese: none tells whether the values of a level 88 are compiled with its entry or with the statement, see docs/evidence/micro-focus.md#dbspace-level-88"
+values = ["statement", "entry"]
+
+[UNC019.unguaranteed]
+value = "statement"
+why = "the DBCS space of the statement, with which SPACE and the padding of a MOVE are compiled (HRCDRHCDIR2J, HHBUCHCOMP08)"

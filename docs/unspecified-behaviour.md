@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 229 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 28, `UCI` 43, `UDI` 3, `UDT` 4, `UMQ` 1, `UAR` 1, `USR` 2; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
+- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 230 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 28, `UCI` 43, `UDI` 3, `UDT` 4, `UMQ` 1, `UNC` 1, `UAR` 1, `USR` 2; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -235,6 +235,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDT044` | `unspecified.data.operator-before-condition-name-gc` | unknown | GC | refuse, measured |
 | `UDT045` | `unspecified.data.abbreviation-past-condition-name-gc` | unknown | GC | refuse, measured |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
+| `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UOO001` | `unspecified.objects.sorted-before-resort` | undefined | MF | refuse |
 | `UOO002` | `unspecified.objects.does-not-understand-parameters` | unknown | MF | refuse |
 | `UOO003` | `unspecified.objects.does-not-understand-returning` | unknown | MF | refuse |
@@ -430,6 +431,10 @@ The points in the registry now, with the levels that can accept them. A test kee
   - Refused by default. `measured` does what cobc 3.2 does, with a warning: it inserts the subject and operator stated before the condition-name. `unguaranteed` refuses, as no choice is recorded.
   - The other dialects refuse it with their pages. The search and the measurements are in [evidence](evidence/README.md#abbreviation-past-condition-name-t0427).
 - `UMQ001`: the IBM MQ developer queue manager is an allowed source, but nothing is measured yet, so `measured` still refuses.
+- `UNC019` (ledger T0403, MF 2.1 to 2.3 and levels up to 17): a level 88 of a DBCS item used in a statement where a later `$SET DBSPACE` or `NODBSPACE` makes the setting differ from that at its entry. A directive in a later `$SET` counts for what is compiled after it (HHBUCHCOMP08), and no page tells whether the DBCS space of the values of the level 88 is that of the entry or of the statement.
+  - Refused by default, in conditions and in `SET ... TO TRUE`, before anything runs. `unguaranteed` takes the DBCS space of the statement, with a warning; `measured` refuses, as no source may be measured for MF.
+  - `USE FOR DEBUGGING` on the conditional variable, which such a condition-name mentions, only shows the item, and does not reach the point.
+  - The search is in [evidence](evidence/micro-focus.md#dbspace-level-88).
 - `UOO001` to `UOO133` (84 points; `UOO061`, `UOO121` and `UOO122` are retired, with their reasons in `objects.toml`): the native OO class library of Micro Focus, where its reference (Server Express 2.0 and 4.0 SP2) and the class-library source of Personal COBOL for Windows 1.1 are silent or call the result undefined. None records a value, so every level refuses; the text of the place comes first, and what the registry adds follows in brackets. The interpreter and compiled programs ask with the policy of the first program of the run unit, as the characters of the run are chosen. `UOO012` is the exception: it is refused when the class extension is lowered to the intermediate representation, before a run unit exists, so with the policy of its own source; every source of one run or compile takes the same rules, so the policy is the same.
 - `URR035`: the byte order of Micro Focus, the order of the machine (HRLHLHCLANU944). `unguaranteed` takes little-endian, which `MF-run.toml` assumes.
 - `URR014`, `URR015`, `URR020`: the three run-time rules which `MF-run.toml` leaves without a value, as no manual checked tells them (HRLHLHPDFC0C, HRLHLHRWRI1C, HRLHLHCLANU020). `unguaranteed` takes the value of `IBM-run.toml` or `GC-run.toml` named in the registry.
@@ -561,10 +566,10 @@ The three must do the same at every level.
 
 ## Inventory
 
-[unspecified-inventory.tsv](unspecified-inventory.tsv) has 526 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
+[unspecified-inventory.tsv](unspecified-inventory.tsv) has 527 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
 
-- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 36 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408).
-- Classes are first guesses: 43 `undefined`, 7 `unspecified`, 476 `unknown`.
+- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 37 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403).
+- Classes are first guesses: 43 `undefined`, 7 `unspecified`, 477 `unknown`.
 - Codes are proposals. The registry task merges places that are one point, such as the same check in the interpreter and in compiled programs.
 
 | Prefix | Rows | Classes | Measured source |
@@ -572,7 +577,7 @@ The three must do the same at every level.
 | `URR` | 42 | 4 undefined, 6 unspecified, 32 unknown | GC values for `ISO1985` only |
 | `UAR` | 11 | 4 undefined, 7 unknown | none |
 | `UDT` | 41 | 4 undefined, 37 unknown | 1 GnuCOBOL |
-| `UNC` | 18 | 1 undefined, 17 unknown | none |
+| `UNC` | 19 | 1 undefined, 18 unknown | none |
 | `UFI` | 14 | 6 undefined, 8 unknown | none |
 | `UCA` | 16 | 1 undefined, 1 unspecified, 14 unknown | none |
 | `UCB` | 10 | 10 unknown | none |

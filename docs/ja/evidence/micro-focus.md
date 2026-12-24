@@ -1078,3 +1078,15 @@ NOBWZSTAR は PICTURE に `*` がある項目の `BLANK WHEN ZERO` を拒否し�
 - 目で読んだもの：`HRLHLHPDF603IMG` と `HRLHLHPDF625IMG`（HRLHLHDPF602）、`atarmf01.gif` から `atarmf08.gif`、`HRLHLHDRMF03IMG`、ED22U2 の GUID-C3B69CFA と GUID-D82F2E72。各仕様の `#` 行に見たことを記しました。
 - 構文でないもの：`a_left.gif` と `a_right.gif`（ナビゲーション、2.1 と 2.2）、ほかの本のページの図（DB2、OpenESQL Assistant、2.1 で追加された機能、SQL のオプション）、T0433 が挙げたもの。
 
+<a id="dbspace-level-88"></a>
+
+## Micro Focus：後の $SET DBSPACE をまたぐレベル 88（T0403、2026-12-25）
+
+DBCS 項目のレベル 88 の値が、その記述項の DBSPACE でコンパイルされるのか、それを使う文の DBSPACE でコンパイルされるのかを述べたページはありません。これは点 `UNC019` です：既定では拒否し、`unguaranteed` は文の DBCS 空白を使い、警告を出します。
+
+- HHBUCHCOMP08（Enterprise Developer 2.3、Visual COBOL 8.0 と 11.0、同じ文）：最初以外の $SET の指令は、その $SET 以降のコンパイルで有効になります。レベル 88 の値がどこでコンパイルされるかは述べていません。
+- DBSPACE：2.1 から 2.3 の HRCDRHCDIR2J（「$SET: 任意」）と Visual COBOL 5.0 のもの（amc、VC50/VS2019）、Object COBOL 4.1、Server Express 2.2 SP1 と 4.0 SP2 の cyadir（「$SET: Any」）：DBCS 表意定数としての SPACE は、DBSPACE ではシステムの DBCS 空白、NODBSPACE では x"2020" です。条件名については何もありません。
+- 条件名：Enterprise Developer 2.3 と 11.0 日本語版の HRLHLHPDF60I（条件名条件）は比較条件の規則で比較します。HRLHLHPDF40R（VALUE 句、書き方 2）は条件名の性質を条件変数のものとします。どちらも値がいつコンパイルされるかは述べていません。
+- DBCS：HRLHLHDBCS0X（VALUE 句 (DBCS)、10.0 と 11.0 の日本語版、2.1 の英語版）は定数の項類だけを定めます。Visual COBOL 2.3 日本語版の HRLHLHEDBC01 は、NCHAR の SPACE が DBSPACE の影響を受けるとしています。
+- Web：DuckDuckGo の英語（`DBSPACE "level 88" "$SET" Micro Focus`、結果なし）と日本語（`DBSPACE 条件名 $SET Micro Focus COBOL`）：Server Express 4.0 と Visual COBOL 5.0 の HRCDRHCDIR2J、$SET の解説（intronational.com）で、この場合に触れたものはありません。Playwright による Google と Bing の検索はまだです。
+- テスト：cobaltite-interp の micro_focus_dbcs.rs の `dbspace_later_set_level_88_hhbuchcomp08`。

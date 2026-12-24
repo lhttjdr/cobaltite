@@ -243,7 +243,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
     - `MF:2.1` 到 `MF:2.3` 以及 17 及以下的级别，写在程序之间和程序之中都接受（自 T0403 起）。
     - 写在程序之中时，对该 `$SET` 之后编译的部分有效（Enterprise Developer 2.3 的 HHBUCHCOMP08）。其后每个数据描述的 `VALUE` 和其后每个语句按该设置取 DBCS 空格，用于 `SPACE` 和填充；`$SET` 之前的部分保持之前的设置。
       - 外层程序的 GLOBAL 数据项在嵌套程序中使用时，取使用它的语句处的设置。
-      - DBCS 数据项的 88 级条件名，若其条目处与使用它的语句处的 DBSPACE 不同，则在条件和 `SET ... TO TRUE` 中拒绝。没有页面说明其值的 DBCS 空格取条目处的还是语句处的。
+      - DBCS 数据项的 88 级条件名，若其条目处与使用它的语句处的 DBSPACE 不同，则在条件和 `SET ... TO TRUE` 中拒绝。没有页面说明其值的 DBCS 空格取条目处的还是语句处的。这是 `UNC019` 点（[unspecified-behaviour.md](../../unspecified-behaviour.md)）：`unguaranteed` 取语句处的 DBCS 空格，并给出警告。
       - 带 `B` 的 `NCHAR` 编辑数据项在每个 `NODBSPACE` 下的语句处仍被拒绝，写在后面的 `$SET` 之后也是如此。
       - 测试：cobaltite-interp 的 micro_focus_dbcs.rs 中的 `dbspace_later_set_hhbuchcomp08`、`dbspace_later_set_move_to_alphanumeric_hhbuchcomp08`、`dbspace_later_set_convspace_hhbuchcomp08`、`dbspace_later_set_nchar_edited_b_refused_hhbuchcomp08`、`dbspace_later_set_nested_global_hhbuchcomp08` 和 `dbspace_later_set_level_88_hhbuchcomp08`；编译：`dbspace-later-set-mf.cbl` 和 `dbspace-later-set-nested-mf.cbl`。
       - Java 没有 DBCS 数据项，总是拒绝它们。

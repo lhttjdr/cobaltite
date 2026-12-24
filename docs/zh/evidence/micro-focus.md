@@ -1077,3 +1077,15 @@ NOBWZSTAR 拒绝图像中有 `*` 的项的 `BLANK WHEN ZERO`；没有 CURRENCY-S
 - 目视阅读：`HRLHLHPDF603IMG` 和 `HRLHLHPDF625IMG`（HRLHLHDPF602）、`atarmf01.gif` 至 `atarmf08.gif`、`HRLHLHDRMF03IMG`、ED22U2 的 GUID-C3B69CFA 和 GUID-D82F2E72。各规格都有一行 `#` 写明所见。
 - 不是语法：`a_left.gif` 和 `a_right.gif`（导航，2.1 和 2.2）、其他书籍页面的图（DB2、OpenESQL Assistant、2.1 新增的功能、SQL 选项），以及 T0433 列出的图。
 
+<a id="dbspace-level-88"></a>
+
+## Micro Focus：跨越后面的 $SET DBSPACE 的 88 级（T0403，2026-12-25）
+
+没有页面说明 DBCS 数据项的 88 级的值，是按其条目处的 DBSPACE 编译，还是按使用它的语句处的 DBSPACE 编译。这是 `UNC019` 点：默认拒绝；`unguaranteed` 取语句处的 DBCS 空格，并给出警告。
+
+- HHBUCHCOMP08（Enterprise Developer 2.3；Visual COBOL 8.0 和 11.0，文字相同）：第一个以外的 $SET 中的指令，对该 $SET 之后编译的部分有效。没有说明 88 级的值在哪里编译。
+- DBSPACE：2.1 到 2.3 的 HRCDRHCDIR2J（“$SET: 任意”）和 Visual COBOL 5.0 的（amc，VC50/VS2019），Object COBOL 4.1、Server Express 2.2 SP1 和 4.0 SP2 的 cyadir（“$SET: Any”）：作为 DBCS 表意常量的 SPACE 在 DBSPACE 下是系统的 DBCS 空格，在 NODBSPACE 下是 x"2020"。没有关于条件名的内容。
+- 条件名：Enterprise Developer 2.3 和 11.0 日文版的 HRLHLHPDF60I（条件名条件）按关系条件的规则比较；HRLHLHPDF40R（VALUE 子句，格式 2）使条件名的性质与条件变量相同。都没有说明值在何时编译。
+- DBCS：HRLHLHDBCS0X（VALUE (DBCS)，10.0 和 11.0 日文版，2.1 英文版）只规定字面量的类；Visual COBOL 2.3 日文版的 HRLHLHEDBC01 说 NCHAR 的 SPACE 受 DBSPACE 影响。
+- 网络：DuckDuckGo 英文（`DBSPACE "level 88" "$SET" Micro Focus`，无结果）和日文（`DBSPACE 条件名 $SET Micro Focus COBOL`）：Server Express 4.0 和 Visual COBOL 5.0 的 HRCDRHCDIR2J，以及一篇 $SET 教程（intronational.com），都没有涉及这种情况。尚未通过 Playwright 搜索 Google 和 Bing。
+- 测试：cobaltite-interp 的 micro_focus_dbcs.rs 中的 `dbspace_later_set_level_88_hhbuchcomp08`。

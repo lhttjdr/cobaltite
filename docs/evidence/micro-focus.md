@@ -1078,3 +1078,15 @@ Every picture of the Japanese Language References of 2.1 to 2.2 Update 2 was com
 - Read by eye: `HRLHLHPDF603IMG` and `HRLHLHPDF625IMG` (HRLHLHDPF602), `atarmf01.gif` to `atarmf08.gif`, `HRLHLHDRMF03IMG`, GUID-C3B69CFA and GUID-D82F2E72 of ED22U2. Each spec has a `#` line on what it saw.
 - Not syntax: `a_left.gif` and `a_right.gif` (navigation, 2.1 and 2.2), the pictures of pages of other books (DB2, the OpenESQL Assistant, the features added in 2.1, the SQL options), and those which T0433 lists.
 
+<a id="dbspace-level-88"></a>
+
+## Micro Focus: a level 88 across a later $SET DBSPACE (T0403, 2026-12-25)
+
+No page tells whether the values of a level 88 of a DBCS item are compiled with the DBSPACE of its entry or with that of the statement which uses it. It is the point `UNC019`: refused by default; `unguaranteed` takes the statement's DBCS space, with a warning.
+
+- HHBUCHCOMP08 (Enterprise Developer 2.3; Visual COBOL 8.0 and 11.0, the same text): a directive in a $SET other than the first counts for what is compiled after that $SET. It does not tell where the values of a level 88 are compiled.
+- DBSPACE: HRCDRHCDIR2J of 2.1 to 2.3 ("$SET: 任意") and of Visual COBOL 5.0 (amc, VC50/VS2019), cyadir of Object COBOL 4.1, Server Express 2.2 SP1 and 4.0 SP2 ("$SET: Any"): SPACE as a DBCS figurative constant is the system's DBCS space with DBSPACE, x"2020" with NODBSPACE. Nothing on condition-names.
+- Condition-names: HRLHLHPDF60I (condition-name condition) of Enterprise Developer 2.3 and 11.0 in Japanese compares by the rules of relation conditions; HRLHLHPDF40R (VALUE clause, format 2) makes the nature of a condition-name that of its conditional variable. Neither says when the values are compiled.
+- DBCS: HRLHLHDBCS0X (VALUE (DBCS), 10.0 and 11.0 in Japanese, 2.1 in English) has only the class of the literals; HRLHLHEDBC01 of Visual COBOL 2.3 in Japanese says that SPACE of NCHAR follows DBSPACE.
+- Web: DuckDuckGo in English (`DBSPACE "level 88" "$SET" Micro Focus`, no hits) and in Japanese (`DBSPACE 条件名 $SET Micro Focus COBOL`): HRCDRHCDIR2J of Server Express 4.0 and Visual COBOL 5.0, and a tutorial on $SET (intronational.com), none on this case. Google and Bing through Playwright were not searched.
+- Tests: `dbspace_later_set_level_88_hhbuchcomp08` in micro_focus_dbcs.rs of cobaltite-interp.

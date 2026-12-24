@@ -1169,23 +1169,33 @@ fn nchar2_refusals() {
 /// Parsed, read and lowered at the level or product `syntax` of Micro Focus (`MF:2.3`), on Windows, with the source in
 /// Shift JIS; then what it shows, or why it is refused.
 fn at_level(source: &str, syntax: &str) -> Result<Vec<u8>, Vec<String>> {
+    at_level_policy(source, syntax, &[]).map(|(out, _)| out)
+}
+
+/// As [`at_level`], with these levels of `--unspecified` (docs/unspecified-behaviour.md), and the codes of the points whose
+/// warnings the programs have (of the area UNC, as `unguaranteed` alone accepts the run-time rules too).
+fn at_level_policy(source: &str, syntax: &str, levels: &[&str]) -> Result<(Vec<u8>, Vec<String>), Vec<String>> {
     cobaltite_core::util::set_thread_source_encoding(Some(SJIS)).unwrap();
     let config = ParserConfig { format: SourceFormat::FIXED, dialect: cobaltite_parser::Dialect::from_name(syntax), executing: true, ..Default::default() };
     let results = CobolParser::new(config).unwrap().parse_string(source);
     assert!(results.valid, "{:?}\n{source}", results.errors);
     let mut rules = (*Rules::of(Dialect::MicroFocus).with_syntax(syntax)).clone();
     rules.platform = Some(Platform::Windows);
+    for level in levels {
+        rules.unspecified.take(level).unwrap();
+    }
     let rules = std::sync::Arc::new(rules);
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.clone(), ..Options::of(Dialect::MicroFocus) });
     let lowered = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>());
     cobaltite_core::util::set_thread_source_encoding(None).unwrap();
     let programs = lowered?;
+    let noticed = programs.iter().flat_map(|p| &p.unspecified_notices).map(|n| n.code.clone()).filter(|c| c.starts_with("UNC")).collect();
     let mut out = Vec::new();
     match run(&programs, &mut out, &mut Vec::new()) {
         Err(Failure::Program { text, .. }) => out.extend(text.bytes()),
         other => other.map(|_| ()).unwrap(),
     }
-    Ok(out)
+    Ok((out, noticed))
 }
 
 /// The levels and products whose page of DBSPACE has "$SET: 任意" (HRCDRHCDIR2J of Enterprise Developer 2.1 to 2.3; cyadir
@@ -1302,8 +1312,9 @@ fn dbspace_later_set_nested_global_hhbuchcomp08() {
 /// A level 88 of a DBCS item and a statement which uses it with another setting of DBSPACE between them: a later $SET
 /// counts for what is compiled after it (HHBUCHCOMP08), and no page tells whether the DBCS space of the values of the
 /// level 88 (SPACE here, and the padding of the others) is that of the entry or that of the statement (HRCDRHCDIR2J). So
-/// the condition-name is refused there, in a condition and in SET TO TRUE, and nothing runs. With the same setting at both
-/// it runs, by that setting. T0403.
+/// the condition-name is refused there by default, in a condition and in SET TO TRUE, and nothing runs: the point UNC019 of
+/// the registry, which `unguaranteed` accepts with the DBCS space of the statement. With the same setting at both it runs,
+/// by that setting. USE FOR DEBUGGING on the item, which a condition-name of it mentions, only shows the item. T0403.
 #[test]
 fn dbspace_later_set_level_88_hhbuchcomp08() {
     let program = |before_data: &str, before_statement: &str, statement: &str| {
@@ -1317,15 +1328,37 @@ fn dbspace_later_set_level_88_hhbuchcomp08() {
     let is_empty = "           IF EMPTY DISPLAY \"E\" END-IF";
     let to_true = "           MOVE N\"日\" TO C\n           SET EMPTY TO TRUE";
     let why = "not supported: the condition-name EMPTY, whose conditional variable C has DBCS characters, as DBSPACE is not the same at its level 88 entry and at this statement";
+    let point = "(UNC019 unspecified.national.dbspace-later-set-level-88, unknown: ";
+    let debugged = "      $SET DBCS\"3\"\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       ENVIRONMENT DIVISION.\n       CONFIGURATION SECTION.\n\
+                    \x20      SOURCE-COMPUTER. PC WITH DEBUGGING MODE.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 C PIC N(2).\n\
+                    \x20         88 EMPTY VALUE SPACE.\n       PROCEDURE DIVISION.\n       DECLARATIVES.\n       D SECTION.\n           USE FOR DEBUGGING ON C.\n\
+                    \x20      D1.\n           DISPLAY \"DEBUG\".\n       END DECLARATIVES.\n       M SECTION.\n       M1.\n      $SET NODBSPACE\n\
+                    \x20          MOVE SPACE TO C\n           IF EMPTY DISPLAY \"E\" END-IF\n           STOP RUN.\n";
     for syntax in DBSPACE_ANYWHERE {
         // The same setting at both: DBSPACE, or NODBSPACE from before the data.
         assert_eq!(at_level(&program("", "", is_empty), syntax), Ok(bytes(&[b"BEFORE\nE\n", &SPACE, &SPACE, b"|\n"])), "{syntax}");
         assert_eq!(at_level(&program(set, "", is_empty), syntax), Ok(b"BEFORE\nE\n    |\n".to_vec()), "{syntax}");
         assert_eq!(at_level(&program(set, "", to_true), syntax), Ok(b"BEFORE\n    |\n".to_vec()), "{syntax}");
-        // Another one at the statement.
+        // Another one at the statement: the point UNC019, refused at the default level and with measured (no source may be
+        // measured for MF), before anything runs; unguaranteed takes the DBCS space of the statement, with its warning.
         for statement in [is_empty, to_true] {
             let e = at_level(&program("", set, statement), syntax).expect_err(syntax);
-            assert!(e.iter().any(|e| e.contains(why) && e.contains("HHBUCHCOMP08") && e.contains("HRCDRHCDIR2J")), "{syntax}: {e:?}");
+            assert!(e.iter().any(|e| e.contains(why) && e.contains(point) && e.contains("HHBUCHCOMP08") && e.contains("HRCDRHCDIR2J")), "{syntax}: {e:?}");
+            let e = at_level_policy(&program("", set, statement), syntax, &["measured"]).expect_err(syntax);
+            assert!(e.iter().any(|e| e.contains(point) && e.contains("measured was asked, but no source may be measured for MF")), "{syntax}: {e:?}");
         }
+        for levels in [&["UNC019=unguaranteed"][..], &["UNC=unguaranteed"], &["unguaranteed"]] {
+            // C has the DBCS spaces of the MOVE before the $SET, and SPACE of the IF those of NODBSPACE: not equal.
+            let shown = at_level_policy(&program("", set, is_empty), syntax, levels);
+            assert_eq!(shown, Ok((bytes(&[b"BEFORE\n", &SPACE, &SPACE, b"|\n"]), vec!["UNC019".to_string()])), "{syntax} {levels:?}");
+            let shown = at_level_policy(&program("", set, to_true), syntax, levels);
+            assert_eq!(shown, Ok((b"BEFORE\n    |\n".to_vec(), vec!["UNC019".to_string()])), "{syntax} {levels:?}");
+        }
+        // USE FOR DEBUGGING on C, which the condition-name mentions, only shows the item and does not reach the point: the IF reaches it once,
+        // refused by default with one error, and with unguaranteed the program runs with the one warning.
+        let e = at_level(debugged, syntax).expect_err(syntax);
+        assert_eq!(e.iter().filter(|e| e.contains(point)).count(), 1, "{syntax}: {e:?}");
+        let (out, noticed) = at_level_policy(debugged, syntax, &["unguaranteed"]).unwrap();
+        assert!(out.ends_with(b"E\n") && noticed == ["UNC019"], "{syntax}: {out:?} {noticed:?}");
     }
 }
