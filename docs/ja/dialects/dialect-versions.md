@@ -239,7 +239,7 @@ Micro Focus の各バージョンは自分の製品の予約語の表を使い�
 - 2.3 Update 1 と 2 は指令も 2.3 と違います（amc の `ED23`、`ED23U1`、`VC23U2` のページ。`ED23U2` はありません）：
   - `DBSPACE"MIXED"` は 2.3 Update 1 からです（HRCDRHCDIR2J）。`MF:2.3` 以前では拒否します。
   - `$SET DBSPACE` と `NODBSPACE` は 2.3 まではどこにでも書けます（「$SET: 任意」）。2.3 Update 1 からは Initial です（「初期」、HRCDRHCDIR2J）。compatibility/options.md の「レポートのページと Initial の指令」を参照。
-  - `CHECKREFMOD` は 2.3 では制約がなく、2.3 Update 1 と 2 ではマネージ COBOL 専用、11.0 では JVM COBOL 専用です（GUID-874F9C72）。どのレベルでも拒否し、理由はその製品のページによります。
+  - `CHECKREFMOD` は 2.3 では制約がなく、2.3 Update 1 から 5.0 まではマネージ COBOL 専用、6.0 からは JVM COBOL 専用です（GUID-874F9C72、HRCDRHCDIR0D）。どのレベルでも拒否し、理由はその製品のページによります。
   - `NATIONAL`、`COMMAND-LINE-LINKAGE`、`EBC-COL-SEQ` は 2.3 Update 2 からです（その指令一覧 HRCDRHCDIR0W）。
   - 2.3 Update 1 以降、`cobol.dir` の指令をコンパイラが拒否するとコンパイルが止まります。3.0 以降と同じです（HHBUCHCOMP09）。2.3 以前はそれを除いて続けます。
   - 2.1 から 4.0 の `DBCS` のページはすべてのプラットフォームで `NODBCS` とし、5.0 からは Windows で `DBCS"3"`、UNIX で `NODBCS` です（HRCDRHCDIR2I）。unspecified-behaviour.md の `UDI007` を参照。

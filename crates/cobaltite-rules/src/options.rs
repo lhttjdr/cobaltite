@@ -541,7 +541,11 @@ const MF_CAME_WITH: &[(&str, u32, &str, &str)] = &[
     ("NATIONAL", 18, "2.3U2", CAME_WITH_2_3_UPDATE_2),
     ("COMMANDLINELINKAGE", 18, "2.3U2", CAME_WITH_2_3_UPDATE_2),
     ("EBCCOLSEQ", 18, "2.3U2", CAME_WITH_2_3_UPDATE_2),
+    ("CHECKREFMOD", 16, "2.2", CHECKREFMOD_CAME_WITH_2_2),
 ];
+
+/// [MF] CHECKREFMOD is in the list of the directives (HRCDRHCDIR0W) of Enterprise Developer 2.2, not in that of 2.1.
+const CHECKREFMOD_CAME_WITH_2_2: &str = "which came with Visual COBOL and Enterprise Developer 2.2: the list of the directives of Enterprise Developer 2.1 (HRCDRHCDIR0W) does not have it, nor do the books of the levels before 16";
 
 const CAME_WITH_2_3_UPDATE_2: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 2, of level 18 (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 72; the lists of the directives, HRCDRHCDIR0W, of 2.3 and 2.3 Update 1 do not have it)";
 
@@ -559,25 +563,32 @@ fn product_before(rules: &Rules, first: &str) -> bool {
     rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")).is_some_and(|version| crate::micro_focus_product_before(version, first))
 }
 
-/// [MF] Whether DBSPACE and NODBSPACE may be in any $SET: "$SET: 任意" on the page of DBSPACE of 2.1, 2.2, 2.2 Update 1,
-/// 2.2 Update 2 and 2.3, "初期" from 2.3 Update 1 (HRCDRHCDIR2J of each). The levels 16 and 17 are 2.2 and 2.2 Update 1;
-/// level 18 alone stands for 2.3 Update 2. The levels before 16, whose manuals were not read for it, stay Initial.
+/// [MF] Whether DBSPACE and NODBSPACE may be in any $SET: "$SET: Any" in cyadir of Object COBOL 4.1 (level 10) and
+/// Server Express 2.2 SP1 (level 11), "$SET 任意の行" in that of Server Express 4.0 SP2 (level 12), "$SET: 任意" on the
+/// page of DBSPACE of 2.1, 2.2, 2.2 Update 1, 2.2 Update 2 and 2.3, "初期" from 2.3 Update 1 (HRCDRHCDIR2J of each).
+/// The levels 13 to 15, of which no book is here, have what 12 and 16 both have; the levels before 10 have what the
+/// books up to 12 have (see MF_LEVELS). The levels 16 and 17 are 2.2 and 2.2 Update 1; level 18 alone stands for 2.3
+/// Update 2.
 fn dbspace_is_anywhere(rules: &Rules) -> bool {
-    level_of_micro_focus(rules).is_some_and(|l| (16..=17).contains(&l)) || product_before(rules, "2.3U1")
+    level_of_micro_focus(rules).is_some_and(|l| l <= 17) || product_before(rules, "2.3U1")
 }
 
-/// [MF] Why DBSPACE or NODBSPACE in a program is refused where its page allows it ([`dbspace_is_anywhere`]).
-const DBSPACE_IN_PROGRAM: &str = "which is in a program: the page of DBSPACE of 2.3 lets it be in any $SET (HRCDRHCDIR2J of Enterprise Developer 2.3: \"$SET: 任意\"), but no page tells what it does to the statements around it, and the settings of a program are those before it here";
+/// [MF] Why DBSPACE or NODBSPACE in a program is refused where its page allows it ([`dbspace_is_anywhere`]): a
+/// directive in a later $SET counts for what is compiled after that $SET (HHBUCHCOMP08 of Enterprise Developer 2.3),
+/// so the manual settles it; settings by position in a program are what Cobaltite does not do (as LITVAL-SIZE).
+const DBSPACE_IN_PROGRAM: &str = "which is in a program: its page lets it be in any $SET (HRCDRHCDIR2J of Enterprise Developer 2.1 to 2.3, cyadir of Object COBOL 4.1 and Server Express 2.2 SP1 and 4.0 SP2), and there it counts for what is compiled after that $SET (HHBUCHCOMP08), but settings by position in a program are not done here: the settings of a program are those before it";
 
-/// [MF] Why CHECKREFMOD is refused, by the page of each product (GUID-874F9C72): that of 2.3 has no restriction but
-/// does not tell what a failed check does; those of 2.3 Update 1 and Update 2 support it only for managed COBOL, and
-/// that of 11.0 only for JVM COBOL, neither of which is made here.
+/// [MF] Why CHECKREFMOD is refused, by the page of each product (GUID-874F9C72): that of 2.3 (and the levels 16 and
+/// 17, 2.2 and 2.2 Update 1, whose list names it, HRCDRHCDIR0W) has no restriction but does not tell what a failed
+/// check does; those of 2.3 Update 1 to 5.0 support it only for managed COBOL (GUID-874F9C72 of 2.3 Update 1 and 2,
+/// HRCDRHCDIR0D and 0W of 3.0, 4.0 and 5.0), and those from 6.0 on only for JVM COBOL (HRCDRHCDIR0D of 6.0 to 10.0,
+/// GUID-874F9C72 of 11.0), neither of which is made here. Before 2.2 it is not there (MF_CAME_WITH).
 fn checkrefmod_refused(rules: &Rules) -> &'static str {
     match level_of_micro_focus(rules) {
         Some(l) if l < 18 => CHECKREFMOD_UNTOLD,
         Some(18) if product_before(rules, "2.3U1") => CHECKREFMOD_UNTOLD,
-        Some(18) => "which its page tells is supported only for managed COBOL (GUID-874F9C72 of Enterprise Developer 2.3 Update 1 and 2.3 Update 2), which is not made here",
-        _ => "which its page tells is supported only for JVM COBOL (GUID-874F9C72)",
+        Some(18..=20) => "which its page tells is supported only for managed COBOL (GUID-874F9C72 of Enterprise Developer 2.3 Update 1 and 2.3 Update 2; HRCDRHCDIR0D of 3.0, 4.0 and 5.0), which is not made here",
+        _ => "which its page tells is supported only for JVM COBOL (HRCDRHCDIR0D of 6.0 to 10.0, GUID-874F9C72 of 11.0)",
     }
 }
 
@@ -5138,7 +5149,9 @@ mod tests {
     /// 2.2 Update 1, 2.2 Update 2 and 2.3, so taken between programs and refused in a program where they change a
     /// setting (no page tells what they do to the statements around them); "初期" in 2.3 Update 1, 2.3 Update 2, 3.0 and
     /// 4.0 and "最初の行" from 5.0, Initial (HRCDRHCDIR0X), so refused after the first line of COBOL code. Level 18
-    /// alone stands for 2.3 Update 2; the levels before 16 stay Initial. T0398.
+    /// alone stands for 2.3 Update 2. The levels up to 15 are as 2.1 to 2.3: "$SET: Any" in cyadir of Object COBOL 4.1
+    /// and Server Express 2.2 SP1, "$SET 任意の行" in that of Server Express 4.0 SP2. In a program a later $SET counts
+    /// from there on (HHBUCHCOMP08), which is not done here, so it is refused as a limit. T0398.
     #[test]
     fn micro_focus_dbspace_set_anywhere_until_2_3_hrcdrhcdir2j() {
         let at = |syntax: &str, line: &str, place: Place| {
@@ -5146,8 +5159,8 @@ mod tests {
             let refused = settings.apply(&Line::Set(line.into()), place);
             (refused, settings.dbcs_space)
         };
-        let in_program = "which is in a program: the page of DBSPACE of 2.3 lets it be in any $SET (HRCDRHCDIR2J of Enterprise Developer 2.3: \"$SET: 任意\"), but no page tells what it does to the statements around it, and the settings of a program are those before it here";
-        for syntax in ["MF:2.1", "MF:2.2", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:16", "MF:17"] {
+        let in_program = "which is in a program: its page lets it be in any $SET (HRCDRHCDIR2J of Enterprise Developer 2.1 to 2.3, cyadir of Object COBOL 4.1 and Server Express 2.2 SP1 and 4.0 SP2), and there it counts for what is compiled after that $SET (HHBUCHCOMP08), but settings by position in a program are not done here: the settings of a program are those before it";
+        for syntax in ["MF:2.1", "MF:2.2", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:16", "MF:17", "MF:OC4.1", "MF:SX2.2", "MF:SX4.0SP2", "MF:10", "MF:12", "MF:14"] {
             // Between programs it is taken for the programs after it.
             assert_eq!(at(syntax, "NODBSPACE", Place::BetweenPrograms), (vec![], false), "{syntax}");
             assert_eq!(at(syntax, "NODBSPACE DBSPACE", Place::BetweenPrograms), (vec![], true), "{syntax}");
@@ -5168,7 +5181,6 @@ mod tests {
             ("MF:4.0", "初期"),
             ("MF:5.0", "最初の行"),
             ("MF", "最初の行"),
-            ("MF:12", "最初の行"),
         ] {
             for place in [Place::BetweenPrograms, Place::InProgram] {
                 for text in ["DBSPACE", "NODBSPACE"] {
@@ -5181,9 +5193,10 @@ mod tests {
 
     /// CHECKREFMOD stays refused, with the reason of the page of each product (GUID-874F9C72): that of Enterprise
     /// Developer 2.3 has no restriction but does not tell what a failed check does (so also the levels 16 and 17, and
-    /// 2.1 to 2.2 Update 2); those of 2.3 Update 1 and Update 2 (and Visual COBOL 2.3 Update 2) support it only for
-    /// managed COBOL, level 18 alone being 2.3 Update 2; that of 11.0 only for JVM COBOL. NOCHECKREFMOD, the default,
-    /// is taken at every level. T0398.
+    /// 2.2 to 2.2 Update 2); those of 2.3 Update 1 and Update 2 (and Visual COBOL 2.3 Update 2) and HRCDRHCDIR0D of 3.0,
+    /// 4.0 and 5.0 support it only for managed COBOL, level 18 alone being 2.3 Update 2; HRCDRHCDIR0D of 6.0 to 10.0
+    /// and the page of 11.0 only for JVM COBOL. NOCHECKREFMOD, the default, is taken there. HRCDRHCDIR0W of 2.1 does not
+    /// list it, so before 2.2 both are refused as not there. T0398.
     #[test]
     fn micro_focus_checkrefmod_reason_by_product_guid_874f9c72() {
         let at = |syntax: &str, text: &str| {
@@ -5191,16 +5204,23 @@ mod tests {
             settings.apply(&Line::Set(text.into()), Place::BeforeAll)
         };
         let untold = "as the page of CHECKREFMOD of 2.3 (GUID-874F9C72 of Enterprise Developer 2.3) turns on the check of the bounds of reference modification but does not tell what a failed check does";
-        let managed = "which its page tells is supported only for managed COBOL (GUID-874F9C72 of Enterprise Developer 2.3 Update 1 and 2.3 Update 2), which is not made here";
-        let jvm = "which its page tells is supported only for JVM COBOL (GUID-874F9C72)";
+        let managed = "which its page tells is supported only for managed COBOL (GUID-874F9C72 of Enterprise Developer 2.3 Update 1 and 2.3 Update 2; HRCDRHCDIR0D of 3.0, 4.0 and 5.0), which is not made here";
+        let jvm = "which its page tells is supported only for JVM COBOL (HRCDRHCDIR0D of 6.0 to 10.0, GUID-874F9C72 of 11.0)";
         for (syntaxes, why) in [
-            (&["MF:2.1", "MF:2.2", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:16", "MF:17"][..], untold),
-            (&["MF:2.3U1", "MF:2.3U2", "MF:18"][..], managed),
-            (&["MF:3.0", "MF:11.0", "MF"][..], jvm),
+            (&["MF:2.2", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:16", "MF:17"][..], untold),
+            (&["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:3.0", "MF:4.0", "MF:19", "MF:5.0", "MF:20"][..], managed),
+            (&["MF:6.0", "MF:21", "MF:10.0", "MF:11.0", "MF"][..], jvm),
         ] {
             for syntax in syntaxes {
                 assert_eq!(at(syntax, "CHECKREFMOD"), [format!("not supported: the option CHECKREFMOD, {why}")], "{syntax}");
                 assert_eq!(at(syntax, "NOCHECKREFMOD"), [""; 0], "{syntax}");
+            }
+        }
+        // HRCDRHCDIR0W of Enterprise Developer 2.1 does not list it; that of 2.2 does.
+        let came = "which came with Visual COBOL and Enterprise Developer 2.2: the list of the directives of Enterprise Developer 2.1 (HRCDRHCDIR0W) does not have it, nor do the books of the levels before 16";
+        for syntax in ["MF:2.1", "MF:12", "MF:15"] {
+            for text in ["CHECKREFMOD", "NOCHECKREFMOD"] {
+                assert_eq!(at(syntax, text), [format!("not supported: the option {text}, {came}")], "{syntax} {text}");
             }
         }
     }

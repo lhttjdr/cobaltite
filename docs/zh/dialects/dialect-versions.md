@@ -239,7 +239,7 @@ Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`，2026
 - 2.3 Update 1 和 2 的指令也与 2.3 不同（amc 上 `ED23`、`ED23U1` 和 `VC23U2` 的页面；没有 `ED23U2`）：
   - `DBSPACE"MIXED"` 从 2.3 Update 1 起才有（HRCDRHCDIR2J）；`MF:2.3` 及以前拒绝。
   - `$SET DBSPACE` 和 `NODBSPACE` 到 2.3 为止可写在任何位置（“$SET: 任意”），从 2.3 Update 1 起是 Initial（“初期”，HRCDRHCDIR2J）；见 compatibility/options.md 的“报表页和 Initial 指令”。
-  - `CHECKREFMOD` 在 2.3 中没有限制，在 2.3 Update 1 和 2 中只用于托管 COBOL，在 11.0 中只用于 JVM COBOL（GUID-874F9C72）；各级别都拒绝，理由按其产品给出。
+  - `CHECKREFMOD` 在 2.3 中没有限制，从 2.3 Update 1 到 5.0 只用于托管 COBOL，从 6.0 起只用于 JVM COBOL（GUID-874F9C72、HRCDRHCDIR0D）；各级别都拒绝，理由按其产品给出。
   - `NATIONAL`、`COMMAND-LINE-LINKAGE` 和 `EBC-COL-SEQ` 从 2.3 Update 2 起才有（其指令列表 HRCDRHCDIR0W）。
   - 从 2.3 Update 1 起，`cobol.dir` 中被编译器拒绝的指令会终止编译，与 3.0 以后相同（HHBUCHCOMP09）；2.3 及以前忽略它继续。
   - 2.1 至 4.0 的 `DBCS` 页面在所有平台上给出 `NODBCS`；5.0 起 Windows 为 `DBCS"3"`、UNIX 为 `NODBCS`（HRCDRHCDIR2I）。参见 unspecified-behaviour.md 的 `UDI007`。
