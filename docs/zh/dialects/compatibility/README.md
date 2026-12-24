@@ -55,8 +55,8 @@
 | | Enterprise Developer 2.1、Visual COBOL 和 Enterprise Developer 2.2（`MF:2.1`、`MF:2.2`、`MF:16`） | 保留字、指令默认值、手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 2.1（英文，426 页；以及日文）和 2.2（日文）的语言参考：参见 [reference](../../../../reference/README.md) |
 | | 2.2 Update 1（`MF:2.2U1`、`MF:17`） | 保留字、指令默认值 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考、保留字和 `MFLEVEL`（日文）：参见 [reference](../../../../reference/README.md) |
 | | 2.2 Update 2 和 2.3（`MF:2.2U2`、`MF:2.3`） | 保留字、指令默认值 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考、保留字和 `MFLEVEL`（日文）：参见 [reference](../../../../reference/README.md) |
-| | 2.3 Update 1（`MF:2.3U1`） | 保留字、有差异的指令 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考和编译器指令（日文，amc `ED23U1`，通过索引 `manuals.asp` 找到），以及其 Visual Studio 手册中不同的页面：参见 [reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) |
-| | 2.3 Update 2（`MF:2.3U2`、`MF:18`） | 保留字、有差异的指令 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 和 Visual COBOL 的语言参考和编译器指令（日文，amc `ED23U2` 和 `VC23U2`，Eclipse 版），以及 Visual Studio 2015 手册中不同的页面：参见 [reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) |
+| | 2.3 Update 1（`MF:2.3U1`） | 保留字、有差异的指令和语法图 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考和编译器指令（日文，amc `ED23U1`，通过索引 `manuals.asp` 找到），以及其 Visual Studio 手册中不同的页面：参见 [reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) |
+| | 2.3 Update 2（`MF:2.3U2`、`MF:18`） | 保留字、有差异的指令和语法图 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 和 Visual COBOL 的语言参考和编译器指令（日文，amc `ED23U2` 和 `VC23U2`，Eclipse 版），以及 Visual Studio 2015 手册中不同的页面：参见 [reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) |
 | | 3.0 和 4.0（`MF:3.0`、`MF:4.0`、`MF:19`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../../../reference/README.md) |
 | | 5.0（`MF:5.0`、`MF:20`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../../../reference/README.md) |
 | | 6.0 和 7.0（`MF:6.0`、`MF:7.0`、`MF:21`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../../../reference/README.md) |

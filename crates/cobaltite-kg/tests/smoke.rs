@@ -74,4 +74,10 @@ fn marks_of_dialects() {
     let tree = cobaltite_kg::parse_tokens(&g, Box::new(ListSource::new(tokens(src)))).expect("parses");
     let code = cobaltite_kg::generator::Generator { source_name: "Demo.kg".into() }.generate(&tree).unwrap();
     assert!(code.contains("only(&[\"ISO<2002\", \"GC\", \"MF>=9\", \"IBM<6.1\"]"), "{code}");
+    // A product of Micro Focus, as 2.3 Update 1 of level 18 (Cobol.kg, OPERATOR-ID); what follows
+    // after a space is the next dialect.
+    let src = "grammar Demo extends DemoBase.\n def top = %except(MF<2.3U1 TANDEM MF<19 ICONMF) ALPHA end\n";
+    let tree = cobaltite_kg::parse_tokens(&g, Box::new(ListSource::new(tokens(src)))).expect("parses");
+    let code = cobaltite_kg::generator::Generator { source_name: "Demo.kg".into() }.generate(&tree).unwrap();
+    assert!(code.contains("except(&[\"MF<2.3U1\", \"TANDEM\", \"MF<19\", \"ICONMF\"]"), "{code}");
 }
