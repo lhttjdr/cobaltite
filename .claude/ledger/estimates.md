@@ -337,3 +337,13 @@ Retrospective 2026-12-25 00:40 (batches 239, 240):
 - Merge test: 254–757 s; 254 s when the Oracle lane did not wait for the lock.
 - Box idle-stopped once at 23:27 between rounds; restart needed approval (about 14 min lost, downtime).
 - Median |factor − 1| of the last 10 finished: about 0.7 (estimates far too high). Next: halve the research and docs sizes.
+
+### 2026-12-25 batch 242 (main 6fc7a3406)
+| task | kind | est h | actual min | factor | note |
+| --- | --- | --- | --- | --- | --- |
+| T0387 | procobol | 3.0 | 107 | 0.59 | scope grew (scalars), Oracle lock waits, 3 review rounds, author stuck once |
+| T0399 | runtime | 2.0 | 26 | 0.22 | defaults clear from pages; PM box stop cost ~10 min wait (not counted) |
+| T0404 | grammar | 1.5 | 28 | 0.31 | product marks needed kg change; box stop interrupted tests |
+| T0405 | research | 1.0 | 13 | 0.22 | already researched in T0189; only new pointers |
+| T0406 | research | 1.0 | 17 | 0.28 | clear MF pages |
+Retro: research and small rules tasks keep landing at 0.2-0.3; halve S research to 0.5 h. Mistake: PM stopped the box between an agent's EC2 steps (rule fixed in pm.md). Median |factor-1| of last 10 ~0.7 (no improvement: estimates still too high).

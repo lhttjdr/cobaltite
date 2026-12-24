@@ -28,3 +28,4 @@ Source: T0395 Result (tasks/T0395-mf-directives-23-text.md, test names per area)
 ## Result
 
 ## Notes for others
+- 2026-12-25 pm: from T0399 (tasks/T0399-mf-23-defaults.md Notes): $SET DIALECT"MF" at 2.x still turns FASTINIT on (dialect sets from 11.0); handle here.
