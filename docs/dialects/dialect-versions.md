@@ -80,7 +80,7 @@ What we have of these is in the table of [compatibility.md](compatibility/README
 | --- | --- | --- |
 | ISO | draft of the standard of 2014 with its list of changes; GnuCOBOL 3.2 with `-std=cobol85`, `2002`, `2014` | 2023: only published lists of new features, no reserved words |
 | IBM | Enterprise COBOL language references 4.2, 5.2, 6.1 to 6.4, and the migration guide of 6.4 | 5.1 only by lists of changes. What a PTF added counts as there from the start of its version |
-| Micro Focus | tables of reserved and of context-sensitive words, with the level of `MFLEVEL` for each, of Object COBOL 4.1, Net Express 3.0, 3.1, 4.0, 5.0 and 5.1 WrapPack 1, Server Express 2.0 and 4.0 SP2, Enterprise Developer 2.1 to 2.3 and Visual COBOL and Enterprise Developer 3.0 to 11.0; release notes | the tables of the products of levels 1 to 9 (but that of COBOL 3.2 for HP MPE/iX 5.0) and 13 to 15 (but the words they added) |
+| Micro Focus | tables of reserved and of context-sensitive words, with the level of `MFLEVEL` for each, of Object COBOL 4.1, Net Express 3.0, 3.1, 4.0, 5.0 and 5.1 WrapPack 1, Server Express 2.0 and 4.0 SP2, Enterprise Developer 2.1 to 2.3, Enterprise Developer 2.3 Update 1, Visual COBOL and Enterprise Developer 2.3 Update 2 and 3.0 to 11.0 (the Japanese ones through the index `manuals.asp`, [below](#japanese-manuals-of-micro-focus)); release notes | the tables of the products of levels 1 to 9 (but that of COBOL 3.2 for HP MPE/iX 5.0) and 13 to 15 (but the words they added) |
 | ACUCOBOL-GT | Reference Manual 8.1.3 | functions and reserved words, which are in another book; GnuCOBOL 3.2 with `-std=acu` knows some of the words, but that is no evidence |
 | RM/COBOL | Language Reference Manual 12 and its supplement 12.14 | nothing; its words are also reserved if only the option for version 2.0 makes them names |
 | Fujitsu | COBOL文法書 of NetCOBOL V10.2 and V10.5 (B1WD-1361-03Z0, -06Z0), Language Reference of V11.0 to V12.2 (B1WD-3304-01ENZ0 to -05ENZ0, B1WD-3477-01ENZ0 to -04ENZ0), release notes of V12 for Linux and V13 for Windows | reserved words of V10.4 as a list, and those V13 added, if any |
@@ -234,13 +234,17 @@ How the tables differ:
   - Server Express 4.0 without a service pack and 5.1 have no table here: the Wayback Machine has none of `sx40`, `sx40sp1`, `sx51` and `sx51ws02` (2026-12-17).
 - Levels 16 to 18: 2.1, 2.2 and 2.2 Update 1 have the same tables; 2.2 Update 2 and 2.3 have the same main table, and their table of context-sensitive words has `ELEMENT`, `NAME` and `NONNUMERIC` in place of `ATTRIBUTE`, so that `NAME` is no longer reserved. Their levels stop at `MF15`, which adds `OBJECT-REFERENCE`.
 - 2.3 Update 1 and 2: their main table (HRLHLHARES01U005 of `ED23U1` and `VC23U2`, the same) is that of 3.0 without `ALLOCATE`, `FREE`, `JSON` and `END-JSON`, which 3.0 reserves at 19, and their table of context-sensitive words is that of 2.3; so up to 18 they take the table of 3.0. Unlike 2.3 they reserve `JOINING` at 13, `BIT`, `BOOLEAN` and `GROUP-USAGE` at 14, `DATE-AND-TIME` at 17 and `ATTRIBUTE` at 18, and not `TRANSACTION`.
-- 2.3 Update 1 and 2 differ from 2.3 in their directives too (pages of `ED23`, `ED23U1` and `VC23U2` on amc; `ED23U2` is not there):
+- 2.3 Update 1 and 2 differ from 2.3 in their directives too (pages of `ED23`, `ED23U1` and `VC23U2` on amc; `ED23U2/html/` answers 404, as that edition has a folder per IDE):
   - `DBSPACE"MIXED"` first in 2.3 Update 1 (HRCDRHCDIR2J); refused with `MF:2.3` and before.
   - `$SET DBSPACE` and `NODBSPACE` may be anywhere up to 2.3 ("$SET: 任意"), and are Initial from 2.3 Update 1 on ("初期", HRCDRHCDIR2J); see "Report pages and Initial directives" in compatibility/options.md.
   - `CHECKREFMOD` has no restriction in 2.3, is for managed COBOL only from 2.3 Update 1 to 5.0, and for JVM COBOL only from 6.0 (GUID-874F9C72, HRCDRHCDIR0D); refused at every level, with the reason of its product.
   - `NATIONAL`, `COMMAND-LINE-LINKAGE` and `EBC-COL-SEQ` first in 2.3 Update 2 (its list of the directives, HRCDRHCDIR0W).
   - From 2.3 Update 1 on, a directive of `cobol.dir` which the compiler rejects stops compilation, as from 3.0 on (HHBUCHCOMP09); 2.3 and before go on without it.
   - The page of `DBCS` of 2.1 to 4.0 gives `NODBCS` on every platform; from 5.0 on `DBCS"3"` on Windows and `NODBCS` on UNIX (HRCDRHCDIR2I). See `UDI007` in unspecified-behaviour.md.
+- Some directives of 2.1 to 2.3 Update 2 still go by the pages of 11.0, though the pages of 2.3 differ (all in `tools/mf-manuals/ja-23-directive-changes.tsv`; search record in [evidence](../evidence/micro-focus.md#mf-amc-ja-editions)):
+  - defaults: `NOPRESERVECASE` from 2.2 to 2.3, `NOFASTINIT` up to 2.3 Update 2, `SOURCE-ENCODING"OEM"` up to 2.3 Update 1;
+  - values which came later but are taken at `MF:2.3`: `NO-SOURCETABSTOP`, the dialect and mode values of `SIGN`, `RECMODE"RMCOBOL"`, `DIALECT"ACU"` and `NOPRINT-EXT` (2.3 Update 1), `COMP"opt"` (2.3 Update 2), `CHECKDIV"ACOS"` and `"ISO2002"` (4.0);
+  - the sets of `DIALECT` are those of 11.0; whether 2.1 to 2.3 Update 2 call the dialect `COB370` or `COBOL370` is unclear, as their pages disagree.
 - Levels 19 to 22:
   - 3.0, 4.0 and 5.0 have the same table, but for that of Enterprise Developer 3.0, which has no `JSON`, `END-JSON`, `ALLOCATE` and `FREE`, though its pages have the statements (`JSON GENERATE`, `ALLOCATE`): it is taken as incomplete.
   - 6.0 and 7.0 have the same table; 8.0 adds `POINTER-32`.
@@ -250,6 +254,18 @@ How the tables differ:
   - 11.0 `CONDITION-VALUE` and `IGNORING` (24);
   - 12.0 has the table of 11.0.
 - The tables of 3.0 on date words back to levels whose own products did not reserve them: 3.0 gives `JOINING`, `DISJOINING`, `PREFIXING` and `SUFFIXING` the level 13, `BIT`, `BOOLEAN` and `GROUP-USAGE` 14, the words of XML 16, `DATE-AND-TIME` and `DAY-AND-TIME` 17 and `ATTRIBUTE` 18; so `MF"13"` reserves `JOINING` with 11.0, and `MF:2.3` never does.
+
+<a id="japanese-manuals-of-micro-focus"></a>
+
+#### The Japanese manuals of Micro Focus
+
+The Japanese books of Visual COBOL and Enterprise Developer 2.1 to 11.0 come from one index, `https://www.amc.rocketsoftware.co.jp/support/manuals.asp` (used since 2026-12-24). It is the only place that has 2.3 Update 1 and 2. Search record and coverage of each edition: [evidence](../evidence/micro-focus.md#mf-amc-ja-editions).
+
+- A page has the same ID in every edition, so a page of 11.0 can be looked up in 2.3 or its Updates by the same name.
+- Three layouts: one `html/` folder a book for 2.1 to 2.3 Update 1 (2.3 and 2.3 Update 1 add `html2/`, the Visual Studio book); a folder per IDE from 2.3 Update 2 on (`Eclipse/`, `VS2012/` …, `VS2022/`).
+- Cobaltite cites the Eclipse books. The Visual Studio books list the same pages; where their text differs, it is mostly about .NET (ILGEN) where Eclipse says JVM; those pages were not read page by page.
+- The directive pages change in 346 of 351 pages between 2.1 and 11.0, most at 2.3 Update 1 (a new translation), 5.0 and 6.0. Only those of 2.3 and its Updates were read; their rules are above.
+- No edition has the table of the double-byte characters which `MOVE` to an NCHAR item uses, nor a rule of `NCHAR"1"` other than the expansion of X"2020" ([national-dbcs.md](compatibility/national-dbcs.md)).
 
 #### Context-sensitive words
 
@@ -322,7 +338,7 @@ No other table was found of Net Express 5.1 WrapPack 2 to 6.0 SP1, Server Expres
 
 - Wayback Machine, `supportline.microfocus.com/documentation/books/` with `nx51ws02` to `nx51ws06`, `nx60`, `nx60sp1`, `nx60sp2`, `sx51ws02`, `sx51ws05`, `sx60`, `sx60sp1`, `se60`, `see60`, `studio60`, `vcr1` to `vcr3`, `vc20` to `vc22`, `ed20`, `ed21`, `mx31` to `mx40` and the pages `lhares01.htm` and `HRLHLHARES01.html`;
 - the infocenter `com.microfocus.eclipse.infocenter.studee60ux`, which has other pages of Studio Enterprise Edition 6.0;
-- amc: `ED21`, `ED22`, `ED22U1`, `ED22U2` and `ED23` only, `ED24`, `VC20` to `VC22`, `VCR3`, `NX60` and `SX60` are not there.
+- amc: `ED21`, `ED22`, `ED22U1`, `ED22U2` and `ED23` only, `ED24`, `VC20` to `VC22`, `VCR3`, `NX60` and `SX60` are not there. The index `manuals.asp` (2026-12-24) adds only the Updates of 2.3 (`ED23U1`, `ED23U2`, `VC23U2`), which are level 18.
 
 Tests: `micro_focus_versions_of_reserved_words`, `micro_focus_levels_within_a_version`, `micro_focus_object_orientation_directive`, `micro_focus_3_2_changes_1_and_mpe_appendix_d` and `levels_of_micro_focus` in `crates/cobaltite-parser/tests/dialects.rs`.
 

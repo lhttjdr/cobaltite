@@ -528,6 +528,12 @@
   - The class library of Server Express 4.0 SP2: "asDoubleByte" of CharacterArray and of DBCSCharacterArray (`clchar1p.htm`, `cldbar3b.htm`), "asSingleByte", "asDBKatakana" (`clchar1s.htm`, `clchar1o.htm`): each page has an empty "Purpose". The 1996 sources of Personal COBOL 1.1 (`reference/micro-focus/personal-cobol-1.1`) have no `dbcsarry.cbl`.
   - Local `reference/micro-focus` (all editions, en and ja): "equivalent double-byte", "double-byte equivalent", "DBCS equivalent", full-width, zenkaku and hankaku: only HRLHLHEDBC0Y, HRLHLHEDBC0V and their older copies; in VC 11.0 ja the pages with 全角 or 半角 (HRCDRHCDIRCH, HRLHLHDBCS0ZU902/903, HRLHLHEDBC0I/0N/0T/0U/0Y) give no table. Object COBOL 4.1 `uiadis.htm`, `uiadcf.htm` (ADIS), `prcblr.htm`: none.
   - amc.rocketsoftware.co.jp/manuals/ roots of Net Express: `NE40`, `NE50`, `NE51` answer 403 (no file name found), `NE30`, `NE31` 404. Wayback CDX: "Temporarily Offline" again. Web search engines did not answer an automated client.
+- 2026-12-24 再次查找（台账 T0385），通过索引 `manuals.asp` 查了所有日文版（[amc 上的日文版](#mf-amc-ja-editions)）。仍然没有对照表，`NCHAR"1"` 仍然只有关于 X"2020" 的那一句：
+  - Enterprise Developer 2.1、2.2、2.2 Update 1 和 2、2.3、2.3 Update 1、2.3 Update 2 以及 Visual COBOL 2.3 Update 2：HRLHLHEDBC01 一章是一个页面，其中 `MOVE` 一节没有对照表。2.1 到 2.3 的本地副本和 3.0 到 11.0 的本地副本（每版 21 个 HRLHLHEDBC* 页面）只给出表意常量和编辑字符的十六进制值（x"8140"、x"824F"、x"851E"、x"A1A1"、x"A1BF"、x"A3B0"；2.x 还有 x"0000"、x"818D"、x"A1ED"、x"FFFF"）。“対応する2バイト” 出现三次（`MOVE` G1、向 NCHAR-EDITED 的 `MOVE`、`ACCEPT` 4 和 5）；没有 “変換表”“対応表” 或 “変換テーブル”。
+  - 3.0 到 11.0 每个 IDE 手册的 HRCDRHCDIR4J、HRLHLHEDBC0Y、HRLHLHEDBC0V 和 HRCDRHCDIR2J（51 个根目录：Eclipse 和各个 Visual Studio 目录，每个 4 页，共 204 页）：同一版本的 Eclipse 页面和 Visual Studio 页面文字相同。版本之间只改了措辞、换行和标题（HRCDRHCDIR4J：3.0 到 4.0、5.0 到 11.0；HRLHLHEDBC0Y：3.0、4.0、5.0、6.0 到 11.0；HRLHLHEDBC0V：3.0 到 4.0、5.0、6.0 到 11.0；HRCDRHCDIR2J：3.0 到 4.0、5.0 到 6.0、7.0 到 11.0）。
+  - 日文版 Net Express 5.1 的帮助（`NX51Help.zip`，反编译了 142 个 CHM 文件）、日文版 Server Express 2.0 手册（`manuals/SE/books`）、日文版 Net Express 的 PDF（`NE/books` 的 Additional Topics；`NE40` 的 `bklr`）、Server Express 5.0J 的 PDF：没有对照表，也没有 `NCHAR"1"` 的其他规则。
+  - 顺带发现：2.1 到 2.3 Update 2 的日文版 HRLHLHEDBC01 说，没有 `VALUE` 的 NCHAR 数据项初值为半角空格（「字類がNCHARのデータ項目の初期値は半角の空白」）；3.0 起这句话没有了，后来的页面也没有相反的说法。Cobaltite 在所有版本都已如此（测试 `nchar2_initial_value_sbcs_spaces`）。
+  - 已保存：`reference/micro-focus/visual-cobol-2.3-ja/` 中的 14 个页面（T0385 的 README 行）。
 - Found on the way (for the other NCHAR rules, decided in T0212):
   - Literals: Net Express 5.1 WP1 (`lhedbc01.htm` "NCHAR Literals", "Figurative Constants") makes a quoted literal of DBCS characters only, and ZERO, HIGH-VALUE, LOW-VALUE and QUOTE (with Shift JIS and EUC values; SE 5.0 ja footnotes: SPACE affected by DBSPACE, QUOTE by APOST), NCHAR literals. Visual COBOL 11.0 ja `HRLHLHEDBC01S010` sends the literals of the NCHAR chapter to the DBCS chapter: `HRLHLHDBCS01S015` (a literal with DBCS characters is alphanumeric) and `HRLHLHDBCS01U777` (only SPACE is a DBCS literal). Refused where the two differ, but up to level 18 accepted (below).
     - 2026-12-24 再次查找（T0390）：Enterprise Developer 2.1、2.2、2.2 Update 1、2.2 Update 2、2.3、2.3 Update 1、2.3 Update 2 与 Visual COBOL 2.3 Update 2 的日文版 HRLHLHEDBC01 仍有 “NCHAR 定数”（s012）到 “表意定数の値”（s016）；日文版 ED 与 VC 3.0 已没有。有 “NCHAR Literals” 的英文手册：MF COBOL 3.2 HP MPE/iX 版（additional-topics-46）、Server Express 4.0 SP2 与 Net Express 5.0 的 `lhedbc01.htm`。英文版 ED 2.1 已把 `HRLHLHEDBC01S010` “Literals” 移到 `HRLHLHDBCS01` 之下，没有定义 NCHAR 字面量。结论：到级别 18 为止依照日文明文；从 3.0 起拒绝。
@@ -652,7 +658,7 @@
 
 - 英文和日文的网页搜索："Micro Focus COBOL" "3.2J" Solaris；マイクロフォーカス COBOL 3.2J；"COBOL V3.2J" OR "COBOL 3.2J"；"MF COBOL" 3.2 日本語 Solaris；"Sun日本語COBOL"；Micro Focus "COBOL System Reference" 1993/1994。都没有给出 3.2J 的手册或产品页。找到的有“MF COBOL for AIX V4.1J”（IBM 日本的公告，其页面现在跳转到 IBM 日本首页）和 support.nec-lavie.jp 上的“Micro Focus COBOL V3.1J（Windows 95/NT）”，后者返回 403，Wayback Machine 中也没有。
 - `microfocus.co.jp` 到 2003 年的 Wayback CDX：产品页只有 2002 年的（`parev41j.asp`、`parev50j.asp`、`parev61j.asp`、`servex.asp`），手册只有 Net Express 的（`/manuals/NE`、`/manuals/NE40`）。
-- `www.microfocus.co.jp/support/manuals.asp`：该域名现已停放。`www.amc.rocketsoftware.co.jp/manuals/` 作为目录列表返回 403。
+- `www.microfocus.co.jp/support/manuals.asp`：该域名现已停放。`www.amc.rocketsoftware.co.jp/manuals/` 作为目录列表返回 403。索引已移到 `www.amc.rocketsoftware.co.jp/support/manuals.asp`（2026-12-24 发现）；它列出 Visual COBOL 和 Enterprise Developer 2.1 到 11.0 以及 Net Express 和 Server Express，但没有 3.2J 的任何东西（[amc 上的日文版](#mf-amc-ja-editions)）。
 - typewritten.org，`Manual/Sun/`：`thirdparty/MicroFocus/` 下只有 `COBOL_3.2`。DG/UX 的 `MicroFocus_COBOL_3.1.39` 和 `4.0.5` 目录此前已知。
 - `reference/micro-focus/object-cobol-4.1/cyadir.htm`：NCHAR 和 JAPANESE，默认 NONCHAR。这是级别 10 最接近的指令参考，但属于国际版产品。
 
@@ -680,9 +686,10 @@
 - Object COBOL 4.1、Server Express 2.0 和 2.2 SP1 的 cyadir：“Parameters for directives are shown in quotation marks (" "), although you can use parentheses instead”；在 UNIX 上还可用 `=`。这里没有页面说指令的“quotation marks”可以是单引号。
 - 编译器是否把单引号当作其他指令参数的引号（如 `OOCTRL'-W'`），后来已调查（T0254）：没有任何页面这样说，这样的指令被拒绝；见 [Micro Focus：指令参数的引号](#mf-directive-quotes)。
 
-所选级别的编译器拒绝的 `cobol.dir` 指令，在 Enterprise Developer 2.1 到 2.3（16 到 18 级）和 Server Express 4.0 SP2 被跳过，并给出提示 `PRT002`；在其他所有级别都被拒绝。这里的“拒绝”指该级别的手册中没有的指令。测试：`crates/cobaltite-rules/tests/mf_directives.rs` 和 `crates/cobaltite-semantics/tests/options.rs` 中的 `rejected_directive_of_cobol_dir_hhbuchcomp09`，`directives.rs` 中的 `directives_of_cobol_dir_itself_hhbuchcomp09`。
+所选级别的编译器拒绝的 `cobol.dir` 指令，在 2.3 Update 1 之前的 Enterprise Developer 2.1 到 2.3（`MF:2.1` 到 `MF:2.3`、`MF:16` 和 `MF:17`）和 Server Express 4.0 SP2 被跳过，并给出提示 `PRT002`；在 2.3 Update 1 和 2（`MF:2.3U1`、`MF:2.3U2`、`MF:18`）以及其他所有级别都被拒绝。这里的“拒绝”指该级别的手册中没有的指令。测试：`crates/cobaltite-rules/tests/mf_directives.rs` 和 `crates/cobaltite-semantics/tests/options.rs` 中的 `rejected_directive_of_cobol_dir_hhbuchcomp09`，`directives.rs` 中的 `directives_of_cobol_dir_itself_hhbuchcomp09`。
 
 - Server Express 4.0 SP2（日文版 cycobc 10.2.6.2.1）和 Enterprise Developer 2.1、2.2、2.2 Update 1 和 2 以及 2.3（日文版 HHBUCHCOMP09，在 amc.rocketsoftware.co.jp 的 `/manuals/ED21/html/` 等路径下；2.3 原已在 `reference/` 中，其余于 2026-12-23 下载）：编译器拒绝的 `cobol.dir` 指令被跳过，编译继续；命令行上的指令或命令行指定的指令文件中的指令被拒绝时，编译终止。
+- Enterprise Developer 2.3 Update 1（`ED23U1/html/`）和 Visual COBOL 2.3 Update 2（`VC23U2/Eclipse/`）（日文版 HHBUCHCOMP09，2026-12-24 由 T0389 下载到 `reference/micro-focus/visual-cobol-2.3-ja/`）：与 3.0 的文字相同，`cobol.dir` 没有例外。所以这个例外到 2.3 为止；单写 `MF:18` 代表 2.3 Update 2，同样终止编译。
 - Visual COBOL 3.0 至 11.0，以及 Enterprise Developer 3.0、4.0、6.0、8.0、10.0 和 11.0（日文版 HHBUCHCOMP09，2026-12-23 从 amc.rocketsoftware.co.jp 下载到 `reference/`）：命令行或指令文件中的指令被编译器拒绝时，编译终止；`cobol.dir` 没有例外。
 - 未找到：Net Express 5.1 至 6.0 的该页面（`NX51` 返回 404，这里的 Net Express 5.1 WS1 和 6.0 手册中没有这句话）。这里的 Enterprise Developer 10.0 至 12.0 英文页面只在 COBSQL 中提到被拒绝的指令（CSQL-I-006）。所以 12 级的其他产品（Net Express 4.0 到 5.1、Server Express 4.0 SP1 和 5.0，以及写作 `MF:12` 时）、11 级及以下和 13 到 15 级仍然拒绝。
 - 什么算“拒绝”：所选级别的手册中没有的指令（`options.rs` 的 `missing_at_level`：12 级按 cyadir，16 到 18 级按 Enterprise Developer 2.1 到 2.3 的列表 HRCDRHCDIR0W，NATIONAL、COMMANDLINELINKAGE 和 EBCCOLSEQ 按变更列表）。该级别的编译器不认识它，所以拒绝它。
@@ -813,3 +820,81 @@ Micro Focus 从 Visual COBOL 和 Enterprise Developer 6.0（级别 `MF"21"`）�
   - `ED21`、`ED22`、`ED22U1`（`html/`）的 ULENGTH（GUID-B1074B5A）404；Visual COBOL 2.2 Update 2 的新功能（GUID-AD5D0C55）没有提到 U 函数。
   - `reference/` 中 Visual COBOL 3.0 到 5.0 和 Enterprise Developer 2.1 到 5.0 的语言参考没有 PIC U、USAGE UTF-8 或 BYTE-LENGTH。
 - **应当固定这些结论的测试**（由实现或拒绝的任务添加）：每个测试写明其页面，至少 HRLHLHPDF40G、GUID-ED574236、GUID-03D75585、HRLHLHPDF40R、HRLHLHPDFA02、HRLHLHPDF60C、HRLHLHPDF40V、HRLHLHPDF70O、GUID-D7ABC936 和 HRCDRHCDIR4E（`MF"21"` 以下拒绝 PIC U，从它起接受）；U 函数从级别 18 起用 GUID-B1074B5A。
+
+<a id="mf-amc-ja-editions"></a>
+
+## Micro Focus：amc 上的日文版、2.3 及其 Update（T0385、T0386、T0389、T0395，2026-12-24 和 25 日）
+
+Visual COBOL 和 Enterprise Developer 各版本的日文 HTML 手册由一个索引列出：`https://www.amc.rocketsoftware.co.jp/support/manuals.asp`。2026-12-24 之前没有任何查找用过它；通过它找到了 `reference/` 中原先没有的 2.3 Update 1 和 2。抓取时的索引保存在 `reference/micro-focus/other-books/t0386/manuals.asp.html`。
+
+- 它链接 Enterprise Developer `ED21` 到 `ED110`（2.1、2.2、2.2 Update 1 和 2、2.3、2.3 Update 1 和 2、3.0 到 11.0），Visual COBOL `VC23U2` 和 `VC30` 到 `VC110`，以及 Net Express 4.0 到 5.1 和 Server Express 2.0 到 5.1 的日文手册。没有 3.2J。
+- 同一页面在各版本中 ID 相同：2.3 及其 Update 的页面与 11.0 同名（HRCDRHCDIR2J、HHBUCHCOMP09 等），所以引用某一版本的页面，可以在其他版本中按同名查到。
+- 语言参考从 GUID-D84DDFBC（2.3 Update 1 起）或 HRLHLHPREF 开始；编译器指令是目录中的 `HRCDRH…` 页面。
+
+`https://www.amc.rocketsoftware.co.jp/manuals/` 下的目录有三种布局：
+
+| 版本 | 手册的目录 | Visual Studio 手册 |
+| --- | --- | --- |
+| 2.1、2.2、2.2 Update 1 和 2 | `ED21/html/` 等 | 无 |
+| 2.3、2.3 Update 1 | `ED23/html/`、`ED23U1/html/` | `html2/` |
+| 2.3 Update 2 | `ED23U2/Eclipse/`、`VC23U2/Eclipse/`（`ED23U2/html/` 返回 404） | `VS2012/`、`VS2013/`、`VS2015/` |
+| 3.0 | `ED30/Eclipse/`、`VC30/Eclipse/` | `VS2012/`、`VS2013/`、`VS2015/`、`VS2017/` |
+| 4.0 | `…/Eclipse/` | `VS2013/`、`VS2015/`、`VS2017/` |
+| 5.0 到 7.0 | `…/Eclipse/` | `VS2017/`、`VS2019/` |
+| 8.0 | `…/Eclipse/` | `VS2017/`、`VS2019/`、`VS2022/` |
+| 9.0 到 11.0 | `…/Eclipse/` | `VS2022/` |
+
+各版本有什么（T0386，2026-12-24；Enterprise Developer，以及 Visual COBOL 单独成书时的情况）。这些页面现在在 `reference/micro-focus/*-ja/`（T0386 的 README 行）；指令页面的比较见 `tools/mf-manuals/ja-editions-directives.tsv`，规格图片的比较见 `crates/cobaltite-parser/tests/diagrams/mf-ja-editions-differs.tsv`。
+
+| 版本 | 语言参考页数 | 指令页数 | 与上一版相比改动的指令页（语法 / 仅措辞） |
+| --- | --- | --- | --- |
+| 2.1 | 418 | 341 | – |
+| 2.2 | 418 | 344 | 6 / 8 |
+| 2.2 Update 1 | 410 | 344 | 21 / 2 |
+| 2.2 Update 2 | 433 | 342 | 39 / 4 |
+| 2.3 | 433 | 344 | 33 / 1 |
+| 2.3 Update 1 | 456 | 344 | 81 / 250 |
+| 2.3 Update 2（ED；VC） | 457；464 | 344；342 | 62 / 42；VC 与 ED 相比：15 页不同 |
+| 3.0 | 888 | 343（VC 341） | 25 / 44 |
+| 4.0 | 890 | 343（VC 339） | 27 / 4 |
+| 5.0 | 908 | 341（VC 337） | 201 / 133 |
+| 6.0 | 920 | 341（VC 337） | 55 / 71 |
+| 7.0 | 924 | 341（VC 337） | 6 / 6 |
+| 8.0 | 936 | 341（VC 337） | 7 / 1 |
+| 9.0 | 951 | 341（VC 337） | 7 / 8 |
+| 10.0 | 936 | 341（VC 337） | 10 / 8 |
+| 11.0 | 936 | 341（VC 337） | 2 / 0 |
+
+- 351 个指令页面中有 346 个在 2.1 到 11.0 之间改动过；大的变化在 2.3 到 2.3 Update 1（重新翻译）、4.0 到 5.0 以及 5.0 到 6.0。这些改动是按哈希和词集找出的；只细读了 2.3 及其 Update 的改动（见下）。
+- 未比较：语言参考和指令以外的手册（规格引用的页面除外），以及索引中 Net Express 和 Server Express 的条目（T0385 已为 NCHAR 查过）。
+
+Visual Studio 手册与 Eclipse 手册内容相同，只是面向托管代码；Cobaltite 引用 Eclipse 手册。
+
+- 从 2.3 Update 2 起，它们的目录与 Eclipse 列出相同的页面（2.3 Update 2 多一页）。
+- 每版有 4（2.3 `html2/`）到 122（9.0）个页面文字不同，大多是 Eclipse 写 JVMGEN 或 JVM 的地方写成 ILGEN 或 .NET（例如 HRLHLHARES01U005、HRCDRHCDIR0H）。各版本最新 IDE 的这些页面在 `reference/micro-focus/*-<ide>-ja/`。
+- 它们的图片与 Eclipse 的字节相同，只有 3.0 的九张和 4.0 的五张例外（`HRLHLHPDF306IMG`、`901`、`902`、`C19`、`C20` 等），这些在同版本的 Eclipse 页面中画的是 `lrpdf…`。
+- 未按字节比较：较旧的 Visual Studio 目录（2.3 Update 2 到 4.0 的 VS2012、VS2013、VS2015，5.0 到 8.0 的 VS2017，8.0 的 VS2019）；它们的页面列表与 Eclipse 相同。
+
+2.3、2.3 Update 1 和 2.3 Update 2 的指令页面在少数规则上不同，`MF:2.3`、`MF:2.3U1` 和 `MF:2.3U2` 都按各自的页面处理（T0389，2026-12-24）。方法：`ED23/html/`、`ED23U1/html/` 和 `VC23U2/Eclipse/` 中由 HRCDRHCDIR0W 链接的 349 个页面，比较其语法、默认值和 `$SET` 字段；措辞和只涉及 IL 的改动不计。决定规则的页面在 `reference/micro-focus/visual-cobol-2.3-ja/`。
+
+- `DBSPACE"MIXED"` 首见于 2.3 Update 1（`ED23` 与 `ED23U1` 的 HRCDRHCDIR2J）；测试 `micro_focus_dbspace_mixed_from_2_3_update_1_hrcdrhcdir2j`（`options.rs`）和 `dbspace_mixed_from_2_3_update_1_hrcdrhcdir2j`（`micro_focus_dbcs.rs`）。
+- `NATIONAL`、`COMMAND-LINE-LINKAGE` 和 `EBC-COL-SEQ` 首见于 2.3 Update 2（`VC23U2` 的 HRCDRHCDIR0W；`ED23` 和 `ED23U1` 中没有）。
+- 从 2.3 Update 1 起，`cobol.dir` 中被拒绝的指令会终止编译（HHBUCHCOMP09，[见上](#mf-directive-files)）。
+- 两个 Update 都是级别 18（`ED23U1` 和 `VC23U2` 的 HRCDRHCDIR4E）；它们的保留字是 `ED23U1` 和 `VC23U2` 的 HRLHLHARES01U005（同一页面）。
+- 其余差异由 T0395 细读（下一段）。
+
+2.3 的指令文字在少数默认值和取值上与 11.0 不同，Cobaltite 还没有按版本区分（T0395，2026-12-24 和 25 日）。各行见 `tools/mf-manuals/ja-23-directive-changes.tsv`（30 行：页面、字段、2.1 到 2.3、2.3 Update 1、2.3 Update 2、之后、Cobaltite 的做法、是否符合 2.3）。
+
+- Cobaltite 没有采用的 2.3 默认值：NOPRESERVECASE（HRCDRHCDIRC9，2.2 到 2.3；DIALECT"ENTCOBOL" 时为 PRESERVECASE）、NOFASTINIT（GUID-4ADDAE29，2.3 到 2.3 Update 2；3.0 起为 FASTINIT）、SOURCE-ENCODING"OEM"（GUID-8D8BB85B，2.1 到 2.3 Update 1；2.3 Update 2 起为 "ANSI"）。命令行上的 SOURCETABSTOP"8" 和 SIGN"ASCII" 已符合。
+- `MF:2.3` 接受但其页面没有的取值：NO-SOURCETABSTOP（HRCDRHCDIRCE，2.3 Update 1 起）、SIGN 的方言值和模式值（HRCDRHCDIR61，2.3 Update 1 起）、COMP"opt"（HRCDRHCDIR1Z，2.3 Update 2 起）、RECMODE"RMCOBOL"（HRCDRHCDIR5H，2.3 Update 1 起）、CHECKDIV"ACOS" 和 "ISO2002"（HRCDRHCDIR1U，4.0 起）、DIALECT"ACU"（HRCDRHCDIR2P，2.3 Update 1 起）、NOPRINT-EXT（HRCDRHCDIR58，2.3 Update 1 起）。
+- INDD（HRCDRHCDIR3O）和 USE（HRCDRHCDIR74）在 2.3 Update 2 增加了写法；Cobaltite 对两者的所有写法都拒绝。
+- DIALECT 的设定组（HRCDRHCDIRB0 到 HRCDRHCDIRBC）取自 11.0；2.1 到 2.3 Update 2 的不同（ALIGN 不带 OPT、DIALECT"MF" 中没有 FASTINIT、3.0 之前 ANS85 中没有 TRUNCCALLNAME"8"、RECMODE 和 PERFORM-TYPE 用 COB370 这个名字、COMS85 到 4.0 为止）。
+- 不清楚：2.1 到 2.3 Update 2 的 DIALECT 页面写 COBOL370，而 HRCDRHCDIRB3 写 DIALECT"COB370"、"COB371" 和 "COB372"（3.0 起为 COBOL370 到 372）。查过但没有结果：`reference/micro-focus/enterprise-developer-2.1-en`（没有指令页面）；microfocus.com 上的英文版 Visual COBOL 和 Enterprise Developer 2.3（重定向到 404，此前已记录）。
+- 2026-12-24 和 25 日下载（全部 200）：`ED21`、`ED22`、`ED22U1`、`ED22U2` 和 `ED23`（`html/`；2.1 和 2.2 返回英文文字）的 GUID-8D8BB85B；`ED23/html/` 的 45 个 GUID 指令页面；`ED110/Eclipse/` 的 78 个；`ED30`、`ED40` 和 `ED50`（`Eclipse/`）的 GUID-4ADDAE29。README 行和脚本（`reference/micro-focus/other-books/t0395/`）属于 T0395。
+- 未查：3.0 到 10.0 中除 FASTINIT 外的 GUID 指令页面；Visual Studio 手册；指令手册以外的页面。
+
+2.1 到 4.0 中 `DBCS` 的默认值不明确，登记为未定义行为点 `UDI007`（T0389；[unspecified-behaviour.md](../unspecified-behaviour.md)）。
+
+- 2.1 到 4.0 的 HRCDRHCDIR2I（包括 `VC23U2/Eclipse/`）：默认 NODBCS，不分平台。5.0 起：Windows 上 DBCS"3"，UNIX 上 NODBCS。
+- HRCDRHCDIR2P 和 HRCDRHCDIRB7：默认方言 DIALECT"MF" 设定 DBCS"3"。
+- 所以没有 DBCS 或 NODBCS 时，`MF:2.1` 到 `MF:4.0`（以及 `MF:16` 到 `MF:19`）中使用 DBCS 数据项或文字的程序默认被拒绝（`UDI007`）；`unguaranteed` 取 DBCS"3" 并给出警告。测试 `micro_focus_dbcs_levels`（`options.rs`）和 `dbcs_default_of_2_3_hrcdrhcdir2i`（`micro_focus_dbcs.rs`）。
