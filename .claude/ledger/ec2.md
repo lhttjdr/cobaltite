@@ -6,6 +6,7 @@ your line is gone and `box.sh run 'pgrep -x cargo'` prints nothing. Lines older 
 stale: check with `pgrep` before trusting them.
 
 ## In use
+- 2026-12-25 00:39 T0398 runtime-engineer: cobaltite-rules tests + check (worktree t0398-mf-23-set-reasons)
 
 
 

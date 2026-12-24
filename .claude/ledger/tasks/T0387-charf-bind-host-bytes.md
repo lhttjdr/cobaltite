@@ -7,13 +7,13 @@ size: M
 estimate_h: 3.0
 actual_min: 77
 progress: 95
-state: review
+state: running
 commits: [171214fbf]
 updated: 2026-12-25 00:31
 worktree: ../koopa-rs-t0387-charf-bind-bytes
 branch: t0387-charf-bind-bytes
 depends: [T0384 research (merged with this batch or cited from its branch a9ab80704)]
-claims: crates/cobaltite-java/src/Unspecified.java (generated; PM 2026-12-24), crates/cobaltite-description/src/sql/oracle.rs, crates/cobaltite-description/src/sql.rs (give_back/fitted), vendor/oracle (byte-sized CHAR bind, no OCI_ATTR_MAXDATA_SIZE for PL/SQL), the unspecified registry entry, oracle and oracle_sjis test programs (not apps/cobaltite-cli/tests/oracle_sjis.rs PROGRAM_COUNT until T0383 merges — coordinate via PM)
+claims: crates/cobaltite-java/src/Unspecified.java (generated; PM 2026-12-24), crates/cobaltite-description/src/sql/oracle.rs, crates/cobaltite-description/src/sql.rs (give_back/fitted), vendor/oracle (byte-sized CHAR bind, no OCI_ATTR_MAXDATA_SIZE for PL/SQL), the unspecified registry entry, oracle and oracle_sjis test programs (not apps/cobaltite-cli/tests/oracle_sjis.rs PROGRAM_COUNT until T0383 merges — coordinate via PM), crates/cobaltite-java runtime CobolDatabase.java and CobolSql.java (PM 00:42)
 ---
 
 ## Brief
@@ -43,6 +43,8 @@ The box is started by the PM. Write the code first, then report "waiting for box
 
 - 2026-12-24 23:12 → 23:29 procobol-engineer (17 min)
 - 2026-12-24 23:30 → 2026-12-25 00:30 procobol-engineer (60 min)
+- 2026-12-25 00:40 → (open) procobol-engineer (review fixes)
+- 2026-12-25 00:34 → 00:39 rules-reviewer (5 min, review)
 
 ## Log
 
@@ -59,6 +61,7 @@ The box is started by the PM. Write the code first, then report "waiting for box
 - 2026-12-25 00:23 procobol-engineer: merged main (15cd4931f). Code renumbered USQ048 -> USQ051 (inventory already uses USQ048-050). r4 on merged tree: check clean, java unspecified 2/2, description lib 39/39, cli a_charf + a_longer_value pass. oracle_sjis 4/272 differ: block-4182 (CHAR drops lone X'82' -> .out 65 32 32 32, Java keeps X'4182' -> block-4182.java.out, not yet) and blocktable-charf (stale shared cursor: child of the old CHAR(2000) bind, V$SQL_BIND_METADATA MAX_LENGTH 4000, reused by bind graduation -> ORA-06502; a fresh text passes; text made distinct with NULL;). Item 5 explained by that. Docs en done (unspecified-behaviour, compatibility, procobol-options, interpreters, java, evidence sql/plsql, todo 45 removed); zh/ja in progress (~10 min). Next box run starting now (check + rules + oracle subset).
 - 2026-12-25 00:30 procobol-engineer: r5 green (check, rules, java, description lib, Oracle subsets incl. oracle_sjis 272 runs); manual_pages 3/3. Docs zh/ja done, split --check 0 broken. Committed 171214fbf. Full oracle-test.sh (r6) green: 49/49, 13/13, 11/11, 6/6.
 - 2026-12-24 23:47 procobol-engineer: box (PM 23:41). `cargo check --locked --workspace --tests`: 0 warnings, 0 errors. Unspecified.java regenerated (3 lines USQ048), copied back. cobaltite-java --test unspecified 2/2; rules unspecified_sql 3/3; rules unspecified 18/19, the failure is `docs_list_the_points_of_the_registry` (USQ048 row missing in docs, expected until T0343 merges).
+- 2026-12-25 00:39 rules-reviewer: review of 171214fbf: MUST-FIX. (1) Java diverges from run without refusing: block-4182.java.out pins a different successful result (65 130 vs 65 32), and a CHARF scalar given an over-long value in a block runs in Java (VARCHAR2, cut + indicator) where run refuses USQ051; breaks design.md (Java does the same or refuses) and oracle_sjis.rs:170 ("each program does what run does or is refused"). Java must refuse such a scalar before execute as not yet (or bind CHAR(n BYTE) + USQ051); needs a claim on CobolDatabase.java/CobolSql.java. (2) USQ051 places not driven: executed_call (to_database.rs:748, static block without tables) only at measured (the default runs stop at the table block first); dynamic block/CALL (:825), dynamic block with tables (:812), repeated-rows loop (:779/:783, own charf computation) not at all; testing.md wants a program at each place at default and a non-default level, or removal if unreachable. (3) picn-nvarchar2.cbl:10 comment still says USQ048. OK: nothing runs before the differing-charset refusal; vendor patch minimal and correct; sql.toml, Unspecified.java rows, docs row and counts (27, ORACLE 4) consistent; en/zh/ja done; todo 45 removed. Doubts: usq051_after refuses every ORA-06502 of a block with a given CHARF bind (also VALUE_ERROR of TO_NUMBER etc.), could narrow by message; vendor init_char_bytes_handle records oratype Char(size), so a later bind(Char(n)) at that position would reuse the byte-sized var; the interpreter's 6502 is also labelled as the Oracle Free measurement.
 ## Result
 
 Committed 171214fbf on t0387-charf-bind-bytes (after merging main 15cd4931f).
@@ -81,3 +84,4 @@ Committed 171214fbf on t0387-charf-bind-bytes (after merging main 15cd4931f).
 - 2026-12-24 23:31 pm: blocked on box (idle-stopped 23:27). Decisions: regenerate Unspecified.java OK (generated); USQ048 docs row after T0343 merges (then add in the new layout and commit green); scalars as CHAR(n) not in scope (asked the user); PL/SQL interpreter CHAR(2000) model -> follow-up task.
 - 2026-12-24 23:35 pm: user decided: scalar PIC X (CHARF) in blocks also bound as CHAR(n) (item bytes), over-long under USQ048 like tables. Box restart after T0389/T0390 code is ready.
 - 2026-12-25 00:34 pm: 171214fbf verified; to rules-reviewer. USQ051 (not 048).
+- 2026-12-25 00:39 pm: review must-fix sent back; PM decision: Java refuses CHARF scalar in a block as not yet (claims added); narrow ORA-06502 handling.
