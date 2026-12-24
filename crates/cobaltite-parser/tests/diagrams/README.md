@@ -70,10 +70,16 @@ Enterprise Developer 2.1, 2.2, 2.2U1, 2.2U2 and 2.3, and Visual COBOL and Enterp
 - 2.3U1 and 2.3U2 show, on most pages, the pictures of 2.3. Where they show a picture of 3.0
   instead, the spec of 3.0 names them and a `#` line says which page draws it; the `@2.1-2.3`
   file of the same diagram then stops at 2.3 or 2.3U1. The file names keep the versions they had.
-- Only those specs check them. `by_level` and `before:` start at 3.0, the first version which is not
-  partial, so a diagram which a partial version lacks needs no `before:` yet.
+- Their sentences are checked at their levels: `MF:18` for 2.2U2 to 2.3U2, which stands for 2.3U2,
+  the latest product of level 18. What 2.3U1 or 2.3U2 draws and 2.3 does not has a mark of the
+  grammar that names the product (`MF<2.3U1`, `MF<2.3U2`); the test
+  `micro_focus_2_3_updates_by_product` of `tests/dialects.rs` checks that `MF:2.3` and `MF:2.2U2`
+  report it.
+- `by_level` and `before:` start at 2.1 (T0102): a diagram which a partial version lacks says
+  `before:`, and its value is checked at the levels of 2.1 to 2.3U2 too.
 - A `known:` line of level 19 covers the same check at their levels.
-- `PARTIAL_OPEN` lists the diagrams whose later syntax their levels are not yet checked to report.
+- `PARTIAL_OPEN` lists the diagrams whose later syntax their levels are not yet checked to report
+  (empty since T0103).
 - The test prints, for each, how many families name it.
 
 ## Diagram
