@@ -185,10 +185,40 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDI006` | `unspecified.directives.dbspace-mixed-ebcdic` | undefined | MF | refuse |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `URR035` | `unspecified.run.byte-order-mf` | unknown | MF | refuse, unguaranteed |
+| `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
+| `UXJ002` | `unspecified.markup.table-without-occurrences-mf` | unknown | MF | refuse |
+| `UXJ003` | `unspecified.markup.xml-illegal-characters-mf` | unknown | MF | refuse |
+| `UXJ004` | `unspecified.markup.xml-empty-element-mf` | unknown | MF | refuse |
+| `UXJ005` | `unspecified.markup.xml-not-well-formed-ibm` | unknown | IBM | refuse |
+| `UXJ006` | `unspecified.markup.json-parse-ibm` | unknown | IBM | refuse |
+| `UXJ008` | `unspecified.markup.xml-declaration-mf` | unknown | MF | refuse |
+| `UXJ009` | `unspecified.markup.namespace-and-attributes-ibm` | unknown | IBM | refuse |
+| `UXJ010` | `unspecified.markup.xml-decimal-comma-ibm` | unknown | IBM | refuse |
+| `UXJ011` | `unspecified.markup.suppress-and-json-status-ibm` | unknown | IBM | refuse |
+| `UXJ012` | `unspecified.markup.group-without-name-ibm` | unknown | IBM | refuse |
+| `UXJ013` | `unspecified.markup.names-starting-with-xml-mf` | unknown | MF | refuse |
+| `UXJ014` | `unspecified.markup.suppress-numeric-index-ibm` | unknown | IBM | refuse |
+| `UXJ015` | `unspecified.markup.json-suppress-twice-ibm` | unknown | IBM | refuse |
+| `UXJ016` | `unspecified.markup.floating-point-mf` | unknown | MF | refuse |
+| `UXJ017` | `unspecified.markup.namespace-and-attributes-mf` | unknown | MF | refuse |
+| `UXJ018` | `unspecified.markup.group-without-name-mf` | unknown | MF | refuse |
+| `UXJ019` | `unspecified.markup.suppress-numeric-index-mf` | unknown | MF | refuse |
+| `UXJ020` | `unspecified.markup.json-suppress-twice-mf` | unknown | MF | refuse |
+| `UXJ021` | `unspecified.markup.json-nopreservecase-mf` | unknown | MF | refuse |
+| `UXJ022` | `unspecified.markup.names-other-than-ascii-mf` | unknown | MF | refuse |
+| `UXJ023` | `unspecified.markup.xml-not-well-formed-mf` | unknown | MF | refuse |
+| `UXJ024` | `unspecified.markup.json-parse-mf` | unknown | MF | refuse |
+| `UXJ025` | `unspecified.markup.characters-other-than-ascii-mf` | unknown | MF | refuse |
+| `UXJ027` | `unspecified.markup.json-text-after-value-mf` | unknown | MF | refuse |
+| `UXJ028` | `unspecified.markup.xml-undeclared-prefix-mf` | unknown | MF | refuse |
 
 - `UDI006`：Visual COBOL の HRCDRHCDIR2J がその動作を未定義としています。受け入れるレベルはありません。
 - `UMQ001`：IBM MQ の開発者向けキュー・マネージャーは認められた測定元ですが、まだ何も測っていないので、`measured` でも拒否します。
 - `URR035`：Micro Focus のバイト順、つまり機械のバイト順（HRLHLHCLANU944）。`unguaranteed` は `MF-run.toml` が仮定するリトル・エンディアンを取ります。
+- `UXJ001` から `UXJ028`：XML と JSON で、IBM と Micro Focus のページが何も書いていないところ（検索の記録は [compatibility.md](compatibility.md#xml-と-json) と [evidence.md](evidence.md#mf-xml-four-points)）。文に取れる値がないので、どのレベルも受け入れません。
+  - 同じ箇所が IBM でも Micro Focus でも通るときは、調べたページが違うので方言ごとに点があります。
+  - 実行中に出会う点は lowering のときに決まり、文と一緒に保持されるので、コンパイルしたプログラムはインタープリターと同じ文で拒否します。Java は XML と JSON の文をすべて拒否します。
+  - `UXJ007` と `UXJ026` は廃止です：ほかの方言はまだ調べていません。Micro Focus の `JSON GENERATE` で `SUPPRESS` が何も残さないときに書かれるものは版によって違い（GUID-EA039140）、規則ファイルの扱いです。
 
 ## JSON
 

@@ -96,12 +96,34 @@ UDL001	unknown	none	refused	crates/cobaltite-description/src/dli/exec/command.rs
 UDL002	unknown	none	refused	crates/cobaltite-description/src/dli/exec/store.rs:455	not supported: going on to the next root, whose order the description does not tell, as the roots are not in the order of their keys
 UDL003	unknown	none	refused	crates/cobaltite-description/src/dli/exec.rs:320	not supported: going on to the next root, whose order the description does not tell, as roots were inserted
 UDI001	unknown	none	refused	crates/cobaltite-description/src/given.rs:261	not supported: {program} gets the command line with COMMAND-LINE-LINKAGE and CHARSET'EBCDIC', as no manual tells whether it is converted to EBCDIC (searched: COMMAND-L...
-UXJ001	unknown	none	refused	crates/cobaltite-description/src/markup.rs:88	a document with &, as the manuals of Micro Focus do not tell which events its references give
-UXJ002	unknown	none	refused	crates/cobaltite-description/src/markup.rs:190	{} without occurrences, as the manuals of Micro Focus do not agree on or do not tell what is written then
-UXJ003	unknown	none	refused	crates/cobaltite-description/src/markup.rs:363	characters in {} which XML cannot have, as the manuals of Micro Focus do not tell how they are written then
-UXJ004	unknown	none	refused	crates/cobaltite-description/src/markup.rs:406	the element {} with nothing in it, as the manuals of Micro Focus do not tell how XML GENERATE writes it
-UXJ005	unknown	none	refused	crates/cobaltite-description/src/markup.rs:634	this document, in which {text}, as it is not known which code XML-CODE has then
-UXJ006	unknown	none	refused	crates/cobaltite-description/src/markup.rs:726	not supported: {text}, as it is not known what JSON PARSE does then
+UXJ001	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-description/src/markup.rs:88	XML PARSE of a document with a reference (&), with XMLPARSE"XMLSS" in native code
+UXJ002	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-description/src/markup.rs:192	JSON GENERATE or XML GENERATE of Micro Focus of a table which has no occurrences
+UXJ003	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-description/src/markup.rs:367	XML GENERATE of Micro Focus of characters which XML cannot have, in an attribute or content, or as bytes with hexadecimal digits A to F
+UXJ004	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-description/src/markup.rs:410	XML GENERATE of Micro Focus of an element with nothing in it
+UXJ005	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-description/src/markup.rs:638	XML PARSE of IBM of a document which is not well formed, other than by an end tag which does not match or a prefix which is not declared
+UXJ006	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-description/src/markup.rs:735	JSON PARSE of IBM of a text for which no JSON-CODE is told: not an object or array, or not of the form of the item; two numbers for one name, written differently; no value for an item with INDICATING; a value for a table which is not an array
+UXJ007	unknown	none	retired: dialects other than IBM, Micro Focus and GnuCOBOL not researched (T0364)	crates/cobaltite-ir/src/markup.rs:265	not supported: {verb}, as it is not known how it is executed
+UXJ008	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-ir/src/markup.rs:308	WITH XML-DECLARATION in XML GENERATE of Micro Focus, for a receiver which is not national
+UXJ009	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-ir/src/markup.rs:336	XML GENERATE of IBM with NAMESPACE, where the first element has attributes: whether the namespace declaration or the attributes come first
+UXJ010	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-ir/src/markup.rs:369	XML GENERATE of IBM of numbers with decimals, with DECIMAL-POINT IS COMMA
+UXJ011	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-ir/src/markup.rs:390	JSON PARSE of IBM with SUPPRESS in a program which uses JSON-STATUS: whether a name which is suppressed counts for JSON-STATUS
+UXJ012	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-ir/src/markup.rs:943	a group without a name, with named items in it, in XML or JSON of IBM
+UXJ013	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-ir/src/markup.rs:959	XML GENERATE of Micro Focus of a data name which starts with xml, without NAME OF
+UXJ014	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-ir/src/markup.rs:1049	SUPPRESS NUMERIC or NONNUMERIC in XML or JSON GENERATE of IBM, where an index item is generated: whether it counts as numeric
+UXJ015	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-ir/src/markup.rs:1053	JSON GENERATE of IBM where an item is named in SUPPRESS and also falls under a generic SUPPRESS with WHEN: which one counts
+UXJ016	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-ir/src/markup.rs:343	JSON GENERATE or XML GENERATE of Micro Focus of a COMP-1 or COMP-2 item
+UXJ017	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-ir/src/markup.rs:336	XML GENERATE of Micro Focus with NAMESPACE, where the first element has attributes: whether the namespace declaration or the attributes come first
+UXJ018	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-ir/src/markup.rs:942	a group without a name, with named items in it, in XML or JSON of Micro Focus
+UXJ019	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-ir/src/markup.rs:1049	SUPPRESS NUMERIC or NONNUMERIC in XML or JSON GENERATE of Micro Focus, where an index item is generated: whether it counts as numeric
+UXJ020	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-ir/src/markup.rs:1053	JSON GENERATE of Micro Focus where an item is named in SUPPRESS and also falls under a generic SUPPRESS with WHEN: which one counts
+UXJ021	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-ir/src/markup.rs:276	JSON GENERATE of Micro Focus with the directive NOPRESERVECASE
+UXJ022	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-ir/src/markup.rs:709	a name with characters other than ASCII in NAME OF of XML or JSON of Micro Focus
+UXJ023	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-description/src/markup.rs:638	XML PARSE of Micro Focus of a document which is not well formed, other than by an end tag which does not match
+UXJ024	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-description/src/markup.rs:735	JSON PARSE of Micro Focus of a text for which no JSON-CODE is told: those of UXJ006, a name twice in an object, an array where IBM has 108, a number for an item which is not numeric, or no name for an item which SUPPRESS has
+UXJ025	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-description/src/markup.rs:283	JSON GENERATE or XML GENERATE of Micro Focus of characters other than ASCII in an alphanumeric item: from which code page they become UTF-8
+UXJ026	unknown	none	retired: differs by version of Micro Focus, for the rule files (T0364)	crates/cobaltite-description/src/markup.rs:510	SUPPRESS which leaves nothing of {}, as the manuals of Micro Focus do not agree on what JSON GENERATE writes then
+UXJ027	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-description/src/markup.rs:584	JSON PARSE of Micro Focus of a text with more after the JSON value, for which IBM has the code 102
+UXJ028	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-description/src/markup.rs:650	XML PARSE of Micro Focus of a namespace prefix which is not declared, for which IBM gives a warning
 USC001	unknown	cobc-3.2 (GC dialects; measure, then it is a rule)	refused	crates/cobaltite-description/src/screens/gnucobol.rs:361	what was typed for {name}, as it is not known what cobc stores then
 USC002	unknown	cobc-3.2 (GC dialects; measure, then it is a rule)	refused	crates/cobaltite-description/src/screens/gnucobol.rs:467	what was typed for {}, as it is not known what cobc stores then
 USC003	unknown	none	refused	crates/cobaltite-description/src/screens.rs:297	as the pages do not tell whether its line and column count from the corner of the window
@@ -197,16 +219,6 @@ UNC004	unknown	none	refused	crates/cobaltite-ir/src/lower.rs:2207	not supported:
 UNC005	unknown	none	refused	crates/cobaltite-ir/src/lower.rs:2224	not supported: characters other than ASCII in literals with CHARSET'EBCDIC', as the manual takes the source in the code page 437, and which of its characters these are...
 UNC006	unknown	none	refused	crates/cobaltite-ir/src/lower.rs:2280	not supported: the character {c} (U+{:04X}) in a literal, which the source has here as {}, different characters of {encoding} (HRLHLHDBCS0ZU902), so that which of them...
 UNC007	unknown	none	refused	crates/cobaltite-ir/src/lower.rs:2283	not supported: the character {c} (U+{:04X}) in a literal, as more than one sequence of bytes of {encoding} is that character, or none, and which the source has is not ...
-UXJ007	unknown	none	refused	crates/cobaltite-ir/src/markup.rs:263	not supported: {verb}, as it is not known how it is executed
-UXJ008	unknown	none	refused	crates/cobaltite-ir/src/markup.rs:306	not supported: XML-DECLARATION of Micro Focus for a receiver which is not national, as its manuals do not tell which encoding it declares
-UXJ009	unknown	none	refused	crates/cobaltite-ir/src/markup.rs:334	not supported: NAMESPACE and attributes of the first element, as it is not known which of them is first
-UXJ010	unknown	none	refused	crates/cobaltite-ir/src/markup.rs:366	not supported: numbers with decimals in XML with DECIMAL-POINT IS COMMA, as it is not known how they are written
-UXJ011	unknown	none	refused	crates/cobaltite-ir/src/markup.rs:387	not supported: SUPPRESS and JSON-STATUS, as it is not known whether what is suppressed counts for that
-UXJ012	unknown	none	refused	crates/cobaltite-ir/src/markup.rs:935	not supported: a group without a name, as it is not known what it is here
-UXJ013	unknown	none	refused	crates/cobaltite-ir/src/markup.rs:950	not supported: the name {written} in XML of Micro Focus, as its manuals do not tell what is done with names which start with xml
-UXJ014	unknown	none	refused	crates/cobaltite-ir/src/markup.rs:1040	not supported: this for {}, as it is not known whether an index counts as numeric
-UXJ015	unknown	none	refused	crates/cobaltite-ir/src/markup.rs:1043	not supported: {} in SUPPRESS more than once, as it is not known which one counts
-UXJ016	unknown	none	refused	crates/cobaltite-ir/src/markup.rs:1123	is floating point, for which the manuals of Micro Focus do not tell how it is rounded
 UDT012	unknown	none	refused	crates/cobaltite-ir/src/national.rs:69	the manuals of Micro Focus do not tell how they are displayed, compared or converted from other \
 UDT013	unknown	none	refused	crates/cobaltite-ir/src/national.rs:72	no manual in reference/ tells which encoding {} gives them", if syntax.is_empty() { "this dialect
 UNC008	unknown	none	refused	crates/cobaltite-ir/src/national.rs:421	not supported: the national literal {text} with the character {c} (U+{:04X}), which more than one code of {name} stands for: the conversion of national literals to the...

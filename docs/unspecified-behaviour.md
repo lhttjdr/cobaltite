@@ -185,10 +185,40 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDI006` | `unspecified.directives.dbspace-mixed-ebcdic` | undefined | MF | refuse |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `URR035` | `unspecified.run.byte-order-mf` | unknown | MF | refuse, unguaranteed |
+| `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
+| `UXJ002` | `unspecified.markup.table-without-occurrences-mf` | unknown | MF | refuse |
+| `UXJ003` | `unspecified.markup.xml-illegal-characters-mf` | unknown | MF | refuse |
+| `UXJ004` | `unspecified.markup.xml-empty-element-mf` | unknown | MF | refuse |
+| `UXJ005` | `unspecified.markup.xml-not-well-formed-ibm` | unknown | IBM | refuse |
+| `UXJ006` | `unspecified.markup.json-parse-ibm` | unknown | IBM | refuse |
+| `UXJ008` | `unspecified.markup.xml-declaration-mf` | unknown | MF | refuse |
+| `UXJ009` | `unspecified.markup.namespace-and-attributes-ibm` | unknown | IBM | refuse |
+| `UXJ010` | `unspecified.markup.xml-decimal-comma-ibm` | unknown | IBM | refuse |
+| `UXJ011` | `unspecified.markup.suppress-and-json-status-ibm` | unknown | IBM | refuse |
+| `UXJ012` | `unspecified.markup.group-without-name-ibm` | unknown | IBM | refuse |
+| `UXJ013` | `unspecified.markup.names-starting-with-xml-mf` | unknown | MF | refuse |
+| `UXJ014` | `unspecified.markup.suppress-numeric-index-ibm` | unknown | IBM | refuse |
+| `UXJ015` | `unspecified.markup.json-suppress-twice-ibm` | unknown | IBM | refuse |
+| `UXJ016` | `unspecified.markup.floating-point-mf` | unknown | MF | refuse |
+| `UXJ017` | `unspecified.markup.namespace-and-attributes-mf` | unknown | MF | refuse |
+| `UXJ018` | `unspecified.markup.group-without-name-mf` | unknown | MF | refuse |
+| `UXJ019` | `unspecified.markup.suppress-numeric-index-mf` | unknown | MF | refuse |
+| `UXJ020` | `unspecified.markup.json-suppress-twice-mf` | unknown | MF | refuse |
+| `UXJ021` | `unspecified.markup.json-nopreservecase-mf` | unknown | MF | refuse |
+| `UXJ022` | `unspecified.markup.names-other-than-ascii-mf` | unknown | MF | refuse |
+| `UXJ023` | `unspecified.markup.xml-not-well-formed-mf` | unknown | MF | refuse |
+| `UXJ024` | `unspecified.markup.json-parse-mf` | unknown | MF | refuse |
+| `UXJ025` | `unspecified.markup.characters-other-than-ascii-mf` | unknown | MF | refuse |
+| `UXJ027` | `unspecified.markup.json-text-after-value-mf` | unknown | MF | refuse |
+| `UXJ028` | `unspecified.markup.xml-undeclared-prefix-mf` | unknown | MF | refuse |
 
 - `UDI006`: HRCDRHCDIR2J of Visual COBOL calls the behaviour undefined. No level accepts it.
 - `UMQ001`: the IBM MQ developer queue manager is an allowed source, but nothing is measured yet, so `measured` still refuses.
 - `URR035`: the byte order of Micro Focus, the order of the machine (HRLHLHCLANU944). `unguaranteed` takes little-endian, which `MF-run.toml` assumes.
+- `UXJ001` to `UXJ028`: XML and JSON, where the pages of IBM and Micro Focus are silent (searches in [compatibility.md](compatibility.md#xml-and-json) and [evidence.md](evidence.md#mf-xml-four-points)). No level accepts them, as none has a value the statements could take.
+  - Where a place is reached for IBM and for Micro Focus, each dialect has a point of its own, as the pages searched differ.
+  - The points met while a program runs are decided when it is lowered and go with the statement, so a compiled program refuses them with the text of the interpreter. Java refuses the statements for XML and JSON altogether.
+  - `UXJ007` and `UXJ026` are retired: other dialects are not researched yet, and `SUPPRESS` which leaves nothing in `JSON GENERATE` of Micro Focus differs by version (GUID-EA039140), which is for the rule files.
 
 ## JSON
 

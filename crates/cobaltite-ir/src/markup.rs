@@ -273,7 +273,7 @@ impl<'a> Lowerer<'a> {
         let is_gnucobol = self.rules.is_exact();
         // [MF] NOPRESERVECASE upper-cases the data names of XML GENERATE (HRCDRHCDIRC9), which does not name JSON GENERATE.
         if !is_xml && !self.program.settings.preserves_case {
-            return error(s, "not supported: JSON GENERATE with NOPRESERVECASE, as its page tells only that the names of XML GENERATE are then upper case (HRCDRHCDIRC9)");
+            return unsettled(s, decide("UXJ021", self), "JSON GENERATE with NOPRESERVECASE, as its page tells only that the names of XML GENERATE are then upper case (HRCDRHCDIRC9)");
         }
         let (mut into, mut from, mut count) = (None, None, None);
         let (mut namespace, mut prefix) = (None, None);
@@ -305,7 +305,7 @@ impl<'a> Lowerer<'a> {
         if self.is_micro_focus() && is_xml {
             encoding = None;
             if has_declaration {
-                return error(s, "not supported: XML-DECLARATION of Micro Focus for a receiver which is not national, as its manuals do not tell which encoding it declares");
+                return unsettled(s, decide("UXJ008", self), "XML-DECLARATION of Micro Focus for a receiver which is not national, as its manuals do not tell which encoding it declares");
             }
         }
         if let Some(n) = encoding.as_ref().filter(|_| self.is_micro_focus()) {
@@ -333,13 +333,14 @@ impl<'a> Lowerer<'a> {
         }
         let has_attributes = shape.element.items.iter().flatten().any(|e| e.role == Role::Attribute);
         if namespace.is_some() && has_attributes && !is_gnucobol {
-            return error(s, "not supported: NAMESPACE and attributes of the first element, as it is not known which of them is first");
+            let point = if self.is_micro_focus() { decide("UXJ017", self) } else { decide("UXJ009", self) };
+            return unsettled(s, point, "NAMESPACE and attributes of the first element, as it is not known which of them is first");
         }
         if is_xml && !is_unicode && has_national(&shape.element) {
             return error(s, "this needs a national receiver or ENCODING 1208, as there are national items");
         }
         if let Some(why) = refused_by_micro_focus(&shape.element).filter(|_| self.is_micro_focus()) {
-            return error(s, why);
+            return unsettled(s, decide("UXJ016", self), why);
         }
         let count = match count {
             Some(n) => {
@@ -365,14 +366,14 @@ impl<'a> Lowerer<'a> {
         let xml = match is_xml {
             true => {
                 if point == ',' && !is_gnucobol && !self.is_micro_focus() && has_decimals(&shape.element) {
-                    return error(s, "not supported: numbers with decimals in XML with DECIMAL-POINT IS COMMA, as it is not known how they are written");
+                    return unsettled(s, decide("UXJ010", self), "numbers with decimals in XML with DECIMAL-POINT IS COMMA, as it is not known how they are written");
                 }
                 Some(XmlForm { has_declaration, namespace: text(self, namespace, false)?, prefix: text(self, prefix, true)?, suppresses })
             }
             false => None,
         };
         let code = self.needed_register(if is_xml { "XML-CODE" } else { "JSON-CODE" }, s)?;
-        self.add(Operation::Markup(Box::new(Markup::Generate(Generate { xml, into: target, count, code, from: shape, point, micro_focus: self.is_micro_focus() }))), s);
+        self.add(Operation::Markup(Box::new(Markup::Generate(Generate { xml, into: target, count, code, from: shape, point, micro_focus: self.is_micro_focus(), unsettled: run_time_points(self) }))), s);
         self.markup_phrases(s, context)
     }
 
@@ -386,7 +387,7 @@ impl<'a> Lowerer<'a> {
                 Part::Word(w) if w == "DETAIL" => return error(s, "not supported: WITH DETAIL, which issues messages of the runtime of IBM"),
                 // Micro Focus counts it (Appendix E of JSON PARSE).
                 Part::Word(w) if w == "SUPPRESS" && self.uses("JSON-STATUS") && !self.is_micro_focus() => {
-                    return error(s, "not supported: SUPPRESS and JSON-STATUS, as it is not known whether what is suppressed counts for that");
+                    return unsettled(s, decide("UXJ011", self), "SUPPRESS and JSON-STATUS, as it is not known whether what is suppressed counts for that");
                 }
                 Part::Word(w) if !matches!(w.as_str(), "WITH" | "OF" | "ALSO") => word = w,
                 Part::Word(_) => {}
@@ -413,7 +414,7 @@ impl<'a> Lowerer<'a> {
             return error(&into, "OMITTED is only for groups and tables here");
         }
         let (code, status) = (self.needed_register("JSON-CODE", s)?, self.needed_register("JSON-STATUS", s)?);
-        self.add(Operation::Markup(Box::new(Markup::ParseJson(ParseJson { text, into: shape, code, status, micro_focus: self.is_micro_focus() }))), s);
+        self.add(Operation::Markup(Box::new(Markup::ParseJson(ParseJson { text, into: shape, code, status, micro_focus: self.is_micro_focus(), unsettled: run_time_points(self) }))), s);
         self.markup_phrases(s, context)
     }
 
@@ -465,7 +466,7 @@ impl<'a> Lowerer<'a> {
         let empty = others.map(|o| o.1);
         let (code, event, information) = (register("XML-CODE")?, register("XML-EVENT")?, register("XML-INFORMATION")?);
         let (ask, done) = (self.block(), self.block());
-        let parse = Rc::new(ParseXml { items: XmlItems { from, is_unicode, code, event, information, texts, empty, micro_focus: self.is_micro_focus() }, first: self.starts[first], last, ask, done });
+        let parse = Rc::new(ParseXml { items: XmlItems { from, is_unicode, code, event, information, texts, empty, micro_focus: self.is_micro_focus(), unsettled: run_time_points(self) }, first: self.starts[first], last, ask, done });
         self.add(Operation::Markup(Box::new(Markup::StartXml(parse.clone()))), s);
         self.end(End::Jump(ask), s, ask);
         self.end(End::XmlEvent(parse), s, done);
@@ -705,7 +706,7 @@ impl<'a> Lowerer<'a> {
         };
         let Ok(name) = String::from_utf8(text) else { return unsupported(node) };
         if self.is_micro_focus() && !name.is_ascii() {
-            return error(node, "not supported: a name with characters other than ASCII, as the code page of programs of Micro Focus is not known");
+            return unsettled(node, decide("UXJ022", self), "a name with characters other than ASCII, as the code page of programs of Micro Focus is not known");
         }
         if verb == Verb::XmlGenerate || self.rules.is_exact() {
             match cobaltite_runtime::xml::is_local_name(name.as_bytes()) {
@@ -934,7 +935,13 @@ impl<'a> Lowerer<'a> {
                     return Ok(None);
                 }
                 if item.name.is_none() {
-                    return error(node, "not supported: a group without a name, as it is not known what it is here");
+                    let place = "a group without a name, as it is not known what it is here";
+                    // GnuCOBOL passes over such groups (`is_ignored`).
+                    return match (is_gnucobol, self.is_micro_focus()) {
+                        (true, _) => error(node, format!("not supported: {place}")),
+                        (false, true) => unsettled(node, decide("UXJ018", self), place),
+                        (false, false) => unsettled(node, decide("UXJ012", self), place),
+                    };
                 }
                 Some(items)
             }
@@ -949,7 +956,7 @@ impl<'a> Lowerer<'a> {
         let starts_badly = written.starts_with(|c: char| c.is_ascii_digit()) || !is_gnucobol && is_xml_like(&written);
         if root.verb == Verb::XmlGenerate && named.is_none() && is_xml_like(&written) && self.is_micro_focus() {
             // It only tells that a name which starts with a digit gets an underscore (HRLHLHPDFC0G).
-            return error(node, format!("not supported: the name {written} in XML of Micro Focus, as its manuals do not tell what is done with names which start with xml"));
+            return unsettled(node, decide("UXJ013", self), format!("the name {written} in XML of Micro Focus, as its manuals do not tell what is done with names which start with xml"));
         }
         // [MF] NOPRESERVECASE: the data names are upper case, "as COBOL normally does" (HRCDRHCDIRC9); a name which
         // NAME OF gives is as it is written.
@@ -1039,10 +1046,12 @@ impl<'a> Lowerer<'a> {
         }
         let is_index = root.owner.program.items[id].usage == Usage::Index;
         if let Some(s) = all.iter().find(|s| s.item.is_none() && s.is_numeric.is_some() && is_index) {
-            return error(&s.node, format!("not supported: this for {}, as it is not known whether an index counts as numeric", root.name(id)));
+            let point = if self.is_micro_focus() { decide("UXJ019", self) } else { decide("UXJ014", self) };
+            return unsettled(&s.node, point, format!("this for {}, as it is not known whether an index counts as numeric", root.name(id)));
         }
         if root.verb == Verb::JsonGenerate && !explicit.is_empty() && all.len() > 1 && all.iter().any(|s| !s.when.is_empty()) {
-            return error(&explicit[0].node, format!("not supported: {} in SUPPRESS more than once, as it is not known which one counts", root.name(id)));
+            let point = if self.is_micro_focus() { decide("UXJ020", self) } else { decide("UXJ015", self) };
+            return unsettled(&explicit[0].node, point, format!("{} in SUPPRESS more than once, as it is not known which one counts", root.name(id)));
         }
         if let Some(last) = explicit.last() {
             return Ok((last.when.is_empty(), last.when.clone()));
@@ -1099,6 +1108,46 @@ impl Root<'_, '_> {
     }
 }
 
+// -- behaviour no manual settles ---------------------------------------------
+
+/// The decision at the point `code` of the area `UXJ` (docs/unspecified-behaviour.md), under the policy
+/// of the program, as the text of a refusal. No point of XML and JSON has a value which the statements
+/// could take, so every level refuses it; a value which a policy could choose is refused with its code
+/// ("The interpreter, Java and compiled programs" there).
+fn decide(code: &str, l: &Lowerer) -> (String, String) {
+    use cobaltite_rules::unspecified::{registry, Decision};
+    let text = match registry().decide(code, &l.program.settings.rules.unspecified) {
+        Decision::Refuse(r) => r.text,
+        Decision::Accept { value, notice } => format!("{}; the statements for XML and JSON cannot do {value}", notice.text),
+    };
+    (code.to_string(), text)
+}
+
+/// Refuses a point decided by [`decide`] at `node`, with what the program does there.
+fn unsettled<T>(node: &Tree, point: (String, String), place: impl fmt::Display) -> Result<T> {
+    let code = point.0.clone();
+    error(node, generic::Unsettled(vec![point]).refusal(&code, place))
+}
+
+/// The points which the statements can reach while they run (`cobaltite_description::markup`): they
+/// are decided here, with the policy of the program, and go with the statement, so that the
+/// interpreter and compiled programs refuse them with the same text.
+fn run_time_points(l: &Lowerer) -> generic::Unsettled {
+    generic::Unsettled(vec![
+        decide("UXJ001", l),
+        decide("UXJ002", l),
+        decide("UXJ003", l),
+        decide("UXJ004", l),
+        decide("UXJ005", l),
+        decide("UXJ006", l),
+        decide("UXJ023", l),
+        decide("UXJ024", l),
+        decide("UXJ025", l),
+        decide("UXJ027", l),
+        decide("UXJ028", l),
+    ])
+}
+
 fn has_decimals(e: &Element) -> bool {
     let has_point = |k: &Kind| match k {
         Kind::Number(n) => n.scale > 0,
@@ -1126,7 +1175,7 @@ fn refused_by_micro_focus(e: &Element) -> Option<String> {
         _ => None,
     };
     match why {
-        Some(why) if !e.is_suppressed => Some(format!("not supported: {} here, as it {why}", e.name)),
+        Some(why) if !e.is_suppressed => Some(format!("{} here, as it {why}", e.name)),
         _ => e.items.iter().flatten().find_map(refused_by_micro_focus),
     }
 }

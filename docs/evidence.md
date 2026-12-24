@@ -329,6 +329,19 @@ Searched again on 2026-12-17, also without an answer:
 - On the web `"XML GENERATE" Micro Focus "hex." element output example community` and `Micro Focus COBOL "XML PARSE" XMLSS "&amp;" entity reference CONTENT-CHARACTERS native knowledge base`, which found the pages above, IBM (APAR PM71757 on `hex.` in end tags, of IBM only) and guides which are not of Micro Focus.
 - The page of Enterprise Developer 7.0 at microfocus.com refuses clients like this one (444); its Japanese copy here was read.
 
+<a id="xml-json-registry"></a>
+
+## XML and JSON: points of the registry
+
+The XML pages of IBM do not tell which decimal point `XML GENERATE` writes with `DECIMAL-POINT IS COMMA`, so numbers with decimals stay refused (`UXJ010`). Conclusion: [unspecified-behaviour.md](unspecified-behaviour.md#registered-points).
+
+Searched (2026-12-24):
+
+- Language Reference of Enterprise COBOL 6.4 (`reference/ibm/enterprise-cobol-6.4-language-reference.pdf`): `XML GENERATE`, with "Operation of XML GENERATE" (pp. 479-488), does not name the clause. `JSON GENERATE` says that the decimal point is a period "regardless of whether the DECIMAL-POINT IS COMMA clause is specified".
+- Programming Guide of Enterprise COBOL 6.4: chapter 38, "Producing XML output" (pp. 663-676), names neither the clause nor a decimal comma.
+
+The other points of the area rest on the searches already recorded: [the four open points of XML](#mf-xml-four-points) and the sections "XML and JSON", "JSON of Micro Focus" and "XML of Micro Focus" of [compatibility.md](compatibility.md#xml-and-json).
+
 <a id="mf-copy-formats-icons"></a>
 
 ## Micro Focus: dialect icons of formats 2 to 4 of COPY

@@ -325,6 +325,19 @@ APAR 和其他 IBM 页面（都是缺陷或其他主题）：
 - 网上的 `"XML GENERATE" Micro Focus "hex." element output example community` 和 `Micro Focus COBOL "XML PARSE" XMLSS "&amp;" entity reference CONTENT-CHARACTERS native knowledge base` 只找到上述页面、IBM 的页面（APAR PM71757，关于结束标记中的 `hex.`，只涉及 IBM）以及不是 Micro Focus 的指南。
 - microfocus.com 上 Enterprise Developer 7.0 的页面拒绝这样的客户端（444）；这里读的是它的日文版。
 
+<a id="xml-json-registry"></a>
+
+## XML 和 JSON：登记表中的点
+
+IBM 关于 XML 的页面没有说明在 `DECIMAL-POINT IS COMMA` 时 `XML GENERATE` 写出哪种小数点，所以带小数的数字仍被拒绝（`UXJ010`）。结论：[unspecified-behaviour.md](unspecified-behaviour.md#已登记的点)。
+
+查过的地方（2026-12-24）：
+
+- Enterprise COBOL 6.4 的 Language Reference（`reference/ibm/enterprise-cobol-6.4-language-reference.pdf`）：`XML GENERATE` 及其“Operation of XML GENERATE”（第 479–488 页）没有提到该子句。`JSON GENERATE` 则说小数点“regardless of whether the DECIMAL-POINT IS COMMA clause is specified”都是句点。
+- Enterprise COBOL 6.4 的 Programming Guide：第 38 章“Producing XML output”（第 663–676 页）既没有提到该子句，也没有提到小数逗号。
+
+该领域的其他点依据已有的检索记录：[XML 的四个未决点](#mf-xml-four-points)，以及 [compatibility.md](compatibility.md#xml-和-json) 中“XML 和 JSON”“Micro Focus 的 JSON”“Micro Focus 的 XML”各节。
+
 <a id="mf-copy-formats-icons"></a>
 
 ## Micro Focus：COPY 格式 2 至 4 的方言图标
