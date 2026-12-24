@@ -565,7 +565,7 @@ fn filled(linkage: &str, using: &str, procedure: &str, toml: &str) -> Result<Str
 }
 
 /// T0317: Java fills the parameters with the items of the interpreter (`given::Item` of the data of the IR), and does
-/// what `given::fill_parameter` does (docs/input.md, "Parameters"), as the test `parameters` of the interpreter
+/// what `given::fill_parameter` does (docs/using/input/README.md, "Parameters"), as the test `parameters` of the interpreter
 /// (crates/cobaltite-interp/tests/described.rs) pins: `rest = "initialized"` puts ZERO into every occurrence of a
 /// number in a table, COMP-3 included, and into the numeric-edited E (Z9: " 0"), a number goes into a number item
 /// (it was "not supported in Java"), subscripts name an occurrence, and the refusals have the interpreter's words.
@@ -625,7 +625,7 @@ fn description_parameters_justified_right() {
 /// T0317: a pointer gets no value but its bytes ("PT is a pointer, and cannot get a value"), and a floating-point item
 /// (COMP-1, COMP-2 of Micro Focus) a number, not a text, as `given::give_in` has it; Java took a text for both. USAGE
 /// POINTER holds an address and COMP-1 and COMP-2 floating-point numbers, not characters (USAGE clause, HRLHLHPDF40Q of
-/// Visual COBOL 11.0; POINTER, HRLHLHCLANU944); docs/input.md, "Parameters", for the description. A
+/// Visual COBOL 11.0; POINTER, HRLHLHCLANU944); docs/using/input/README.md, "Parameters", for the description. A
 /// number goes into COMP-2 as `move_to` puts it, and ZERO with `rest = "initialized"`.
 #[test]
 fn description_parameters_pointers_and_floating_point() {

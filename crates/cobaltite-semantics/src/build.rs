@@ -928,7 +928,7 @@ impl DataBuilder<'_> {
     }
 
     /// Whether TYPEDEF and USAGE with the name of a type are as the manual of Micro Focus has
-    /// them, which is not as GnuCOBOL has them: see docs/typedef.md.
+    /// them, which is not as GnuCOBOL has them: see docs/dialects/typedef.md.
     fn micro_focus_types(&self) -> bool {
         self.rules.micro_focus_types == Some(true)
     }

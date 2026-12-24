@@ -1,4 +1,4 @@
-//! Where the time of one edit goes in the language server, phase by phase (`docs/performance.md`,
+//! Where the time of one edit goes in the language server, phase by phase (`docs/execution/performance.md`,
 //! "Language server: latency per edit"; `tools/ai-loop/lsp_latency.py` runs it):
 //!
 //! `lsp_phases FILE TEXT..`
@@ -20,7 +20,7 @@
 //!
 //! The server makes the model inside `index_parsed`; here `names` is asked first, twice, so that
 //! the model and the names come apart. Each line of output is one JSON object, with `owners` and
-//! `model`, hashes of what was found, to compare two builds (docs/performance.md, "Language server:
+//! `model`, hashes of what was found, to compare two builds (docs/execution/performance.md, "Language server:
 //! the semantic model"); the last one gives
 //! the memory (VmRSS and VmHWM of Linux). Nothing of the server itself is changed or called.
 

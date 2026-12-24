@@ -1,7 +1,7 @@
 //! Programs with `PREPROCESS(cobsql)` of Micro Focus (qfm1742952511753). The directive is read and its options
 //! are checked (cobaltite-rules/tests/cobsql.rs), and it chooses Pro*COBOL before the source is parsed
 //! (cobaltite-cli tests/input.rs, cobaltite-project). What COBSQL does not take, or does in a way that its pages do not
-//! tell alike (COMP items), is refused; every other such program runs as one of Pro*COBOL (docs/compatibility.md).
+//! tell alike (COMP items), is refused; every other such program runs as one of Pro*COBOL (docs/dialects/compatibility/README.md).
 
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
 use cobaltite_semantics::{Dialect, Options};
@@ -80,7 +80,7 @@ fn unreadable_set_is_refused() {
 }
 
 /// GnuCOBOL: cobc 3.2 rejects `$SET X=1` and `$SET CSQLT=ORA NOSEG` with "syntax error, unexpected =", with
-/// -std=default and -std=mf alike (measured 2026-12-22, docs/evidence.md), so such a program is refused.
+/// -std=default and -std=mf alike (measured 2026-12-22, docs/evidence/README.md), so such a program is refused.
 #[test]
 fn name_equals_value_in_set_of_gnucobol() {
     for set in ["X=1", "CSQLT=ORA NOSEG"] {
@@ -401,7 +401,7 @@ fn cobsql_constant_in_value_refused() {
     let data = ["       78 LIMIT VALUE 10.", "       01 N PIC 9(4) VALUE LIMIT."];
     let found = errors(&cobsql_program(true, &data, &[]), SourceFormat::FIXED, true);
     assert!(found.iter().any(|e| e.contains("a constant in a VALUE clause outside a copybook")), "{found:?}");
-    // The definition alone too, for the other reading (docs/evidence.md, mf-cobsql).
+    // The definition alone too, for the other reading (docs/evidence/sql.md, mf-cobsql).
     let found = errors(&cobsql_program(true, &["       78 LIMIT VALUE 10."], &[]), SourceFormat::FIXED, true);
     assert!(found.iter().any(|e| e.contains("a constant of level 78 outside a copybook")), "{found:?}");
     assert_eq!(errors(&cobsql_program(false, &data, &[]), SourceFormat::FIXED, true), [""; 0]);

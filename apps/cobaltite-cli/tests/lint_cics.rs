@@ -1,4 +1,4 @@
-//! `cobaltite lint` with EXEC CICS (docs/lint.md, the group of `lint.cics`).
+//! `cobaltite lint` with EXEC CICS (docs/using/lint.md, the group of `lint.cics`).
 
 use std::path::{Path, PathBuf};
 use std::process::Command;

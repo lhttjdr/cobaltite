@@ -3,7 +3,7 @@
 `cobaltite` is built for an AI to develop COBOL: the loop is edit, then `check --json`,
 `lint --json`, `format`, `run --json` or `test --json`, coverage, and `analyze` for the
 CFG/DFD of the graph database. This folder holds the rehearsal of that loop on a made-up
-project, and `gen.py` which writes the project. The conclusions are in docs/ai-loop.md.
+project, and `gen.py` which writes the project. The conclusions are in docs/ai/ai-loop.md.
 
 - `gen.py`: writes the Harbor Books order batch (Micro Focus COBOL, fixed format, Pro*COBOL
   with answered SQL, MFUnit tests) into `--out`, or checks with `--check` that `sample/` is
@@ -21,7 +21,7 @@ project, and `gen.py` which writes the project. The conclusions are in docs/ai-l
   the full graph, and that the literal SQL of `EXECUTE IMMEDIATE` in SQL005 has its WRITES and
   READS edges to a table and a column (format 9). It writes `report.json` and `report.md` to
   `--report`.
-- `report/`: the report of the last rehearsal (docs/ai-loop.md reads it), and `measure.json` and
+- `report/`: the report of the last rehearsal (docs/ai/ai-loop.md reads it), and `measure.json` and
   `measure.md` of the last measurement.
 - `measure.py`: where the time of the loop goes on programs of real size (made-up Pro*COBOL
   repositories for Micro Focus from `parse_speed write-corpus`, 3,000 to 30,000 lines a program,
@@ -29,7 +29,7 @@ project, and `gen.py` which writes the project. The conclusions are in docs/ai-l
   RSS, and runs `loop_phases` (an example of cobaltite-backend), which splits one cycle of a
   process that stays up into lexing with the copybooks, parsing with what was kept, the semantic
   model, its diagnostics and the graph unit, after a statement, a paragraph, a data item or a
-  copybook is changed. The conclusions are in docs/ai-loop.md, "Is reparsing the bottleneck?".
+  copybook is changed. The conclusions are in docs/ai/ai-loop.md, "Is reparsing the bottleneck?".
   `--redo-copybook` runs only the sample, the copybook step (one round, `--no-graph`) and a perf
   profile of the 10,000-line program again, into the `measure.json` of `--report`.
 
@@ -48,7 +48,7 @@ project, and `gen.py` which writes the project. The conclusions are in docs/ai-l
   runs `lsp_phases` (an example of cobaltite-lsp) on the same versions of the text to split each
   edit into parse, semantic model, names, index entry and call check. It writes
   `lsp-latency.json` and `lsp-latency.md` to `--report`. The conclusions are in
-  docs/performance.md, "Language server: latency per edit" and "the wait before an analysis" (reports `report/lsp-pause-{before,after}.md`). Linux only (it reads `/proc`).
+  docs/execution/performance.md, "Language server: latency per edit" and "the wait before an analysis" (reports `report/lsp-pause-{before,after}.md`). Linux only (it reads `/proc`).
   `--work` is removed first: only a folder made by an earlier run (with `.lsp-latency-work`) or
   an empty one; any other folder is refused.
 

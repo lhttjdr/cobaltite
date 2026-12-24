@@ -1,7 +1,7 @@
 # PL/SQL Records (LR 23, ch. 6; the pages of ch. 14: Record Variable Declaration, Qualified
 # Expression, %TYPE Attribute). What no page tells was measured on Oracle AI Database 26ai Free
 # 23.26.4 (2026-12-20): where the compiler tells its errors. %ROWTYPE of tables and cursors is in
-# rowtype.toml; without a database it needs an answer with its columns (input.md).
+# rowtype.toml; without a database it needs an answer with its columns (docs/using/input/interpreters.md).
 
 [[case]]
 name = "the fields of a record have their initial values, and NULL without one"
@@ -210,7 +210,7 @@ message = ["ORA-06550: line 1, column 43:", "PLS-00305: previous use of 'R' (at 
 
 [[case]]
 name = "a type which is neither predefined nor of the block is refused"
-manual = "LR 23, ch. 14, Scalar Variable Declaration; Appendix E, PL/SQL Predefined Data Types: a name which is neither is a type of the database, which the interpreter has not (Oracle: PLS-00201 where none is, docs/evidence.md)"
+manual = "LR 23, ch. 14, Scalar Variable Declaration; Appendix E, PL/SQL Predefined Data Types: a name which is neither is a type of the database, which the interpreter has not (Oracle: PLS-00201 where none is, docs/evidence/plsql.md)"
 block = "DECLARE x undefined_t; BEGIN NULL; END;"
 refused = "the data type UNDEFINED_T"
 
@@ -261,7 +261,7 @@ message = ["ORA-06502: PL/SQL: value or conversion error: number precision too l
 
 [[case]]
 name = "%ROWTYPE without a database or an answer with its columns is refused with the reason"
-manual = "LR 23, ch. 14, %ROWTYPE Attribute; input.md, The interpreter of PL/SQL"
+manual = "LR 23, ch. 14, %ROWTYPE Attribute; docs/using/input/interpreters.md, The interpreter of PL/SQL"
 block = "DECLARE dept_rec departments%ROWTYPE; BEGIN NULL; END;"
 refused = "%ROWTYPE of DEPARTMENTS without a database"
 

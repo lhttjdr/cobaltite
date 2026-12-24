@@ -1,0 +1,196 @@
+# Options of Pro*COBOL
+
+English · [简体中文](../../zh/using/input/procobol-options.md) · [日本語](../../ja/using/input/procobol-options.md)
+
+Part of [Describing the input of a program](README.md). Related: [all docs](../../README.md)
+
+The options of Pro*COBOL which change what a program does are given as on its command line:
+`--precompiler-option MODE=ANSI`, which can be repeated, or `precompiler-options = ["MODE=ANSI"]` in
+`[source]` or in an `[[override]]` of a `cobaltite.toml`. They are only for `sql = "oracle"`, as is
+`pro-cobol = "8.0.5"` there, the version whose SQL `--strict` checks (`--sql oracle:8.0.5`, see
+[compatibility.md](../../dialects/compatibility/README.md#precompilers)). Those
+of the command line come after those of the project. MODE sets the options of its Table 14-1, unless
+they are given at the same level or a later one (Pro\*COBOL Programmer's Guide 10.2, 14-3). Without
+any, they are those of MODE=ORACLE.
+
+A `cobaltite.toml` can also give the version in `sql`, as the command line does: `sql = "oracle:19"` is `sql = "oracle"` with `pro-cobol = "19"`, in `[source]` and in an `[[override]]`.
+
+- The versions are those of `--sql oracle:V`; another one is refused with the list of them.
+- A `pro-cobol` beside it with another version is refused, as the two disagree.
+- `kind = "oracle:23"` in the `[database]` of a description is something else: the major version of the server, which CONNECT checks (see [A database for Pro\*COBOL](databases.md#a-database-for-procobol)).
+
+| Option | What it changes |
+|---|---|
+| `MODE` | ORACLE, ANSI, ANSI14 or ANSI13 (also ISO, ISO14, ISO13) sets the others (Table 14-1). With ANSI and ANSI14 the status variables are `SQLCODE`, `SQLSTATE` or the SQLCA, by which of them are declared, and where, as Table 8-5 says (8-28); what it does not support is refused. With ANSI an open cursor is not opened again (5-11), and a text cut without an indicator is no error (5-5). |
+| `CLOSE_ON_COMMIT` | YES: COMMIT and ROLLBACK close all cursors without WITH HOLD (5-11, 14-11). |
+| `CWH_SQL99` | From 11.2 on. YES, the default: ROLLBACK closes cursors WITH HOLD too; NO keeps them open, as all releases before 11.2 do (Programmer's Guide 11.2, What's New xxvii, E-18; 26, Table 14-2, E.14). COMMIT is not changed. Refused for an older release, and in `EXEC ORACLE OPTION`, as it is a "command-line option" (11.2, E-18). Tests `cwh_sql99_values`, `cwh_sql99_rollback_closes_held_cursor`. |
+| `DECLARE_SECTION` | YES: only items in a Declare Section are host variables (2-15, 14-13). So a name in an SQL statement is looked for only among those: an item of the same name outside one neither makes it ambiguous nor, in a nested program, hides a GLOBAL one of the program around it (2-17, 2-18). A name which several host variables have is refused, as Pro\*COBOL refuses it with PCB-00224 "Ambiguously referenced variable": it has to be qualified as `GROUP.ITEM` (4-17, 4-18; the same in every Guide from 8.0.5 to 26). With NO, the default, all items count. |
+| `END_OF_FETCH` | 100 or 1403: the `SQLCODE` when there is no row (14-14). `not-found` of the description wins. |
+| `DYNAMIC`, `TYPE_CODE` | ANSI: for the descriptors of ANSI dynamic SQL (10-9). |
+| `UNSAFE_NULL` | YES: a NULL without an indicator leaves the host variable as it was, which is then not known (5-4, 14-30). Only with MODE=ORACLE. |
+| `VARCHAR` | YES: a group of two items at level 49 is a VARCHAR; NO is the default, and it is then two host variables (4-21, 14-31). |
+| `ASSUME_SQLCODE` | YES: with MODE=ANSI or ANSI14, `SQLCODE` is a status variable also outside the Declare Section, and has to be declared (Table 8-6 on 8-29). Not with DECLARE_SECTION=NO (8-28). |
+| `DBMS` | V7 or V8: a text cut without an indicator is no error (7-4). For a host table without an indicator table it is refused, as the Guide of 8.0.5 says that this stops with ORA-01406 (10-6). |
+| `PICX` | CHARF, the default, sends a `PIC X` host variable with its trailing blanks, also one of only blanks, and through a database as a CHAR of the size of the item, which Oracle compares blank-padded with a CHAR and nonpadded with a VARCHAR2 (T0352); the elements of a host table go so too, each a CHAR of its size, which a block gets in a table of CHAR (6-11, Table 6-1); the user and the password of CONNECT go without them; a block of PL/SQL gets a scalar with them as a VARCHAR2 (todo.md). VARCHAR2 sends it without them, as a VARCHAR2, so one of only blanks is empty, which Oracle takes as NULL. With VARCHAR2 `EXEC SQL VAR ... IS CHAR` is VARCHAR2 (1), which strips trailing blanks, and the type code of a PIC X in ANSI dynamic SQL is 1 (4-23, 4-37, 14-25). TYPE of an ANSI descriptor and BNDDVTYP of the SQLDA decide it for their values whatever PICX says: VARCHAR2 (1) strips the blanks, LONG (8) and CHARF (96) keep them, and CHARF goes as a CHAR (10-3, Table 11-2 on 11-12; `descriptor_texts_1_8_96_and_their_blanks_4_23`, tests/oracle `ansicharf`). Java binds the CHAR by setFixedCHAR; where the bytes go as they are (setCHAR, or a RAW at a database in JA16SJIS) it casts them to `CHAR(n BYTE)` in the text of the statement, so that they compare blank-padded too, and refuses there more than the 2000 bytes of a CHAR, and bytes which end with the first byte of a JA16SJIS character alone, which Oracle Free 23.26.4 drops in that cast (tests/oracle `samecharset-charf`, tests/oracle-sjis `charf-82a0`, `invalid-82`, `invalid-4182`). The answers are matched without trailing blanks either way. |
+| `SELECT_ERROR` | NO: a `SELECT ... INTO` which finds more rows than it can hold gives no error; with ORDER BY it takes the first ones, without it the rows are not known, so the answer has to give those which it gets (14-27). |
+| `COMMON_PARSER` | YES: a host variable without its colon is refused (Programmer's Guide 11.2, 14-33). Its other restrictions there are of the precompiler with a database, which is not here. |
+| `DEFINE` | A symbol of `EXEC ORACLE IFDEF` (2-18, 14-14), as `--define` is. |
+| `NESTED` | NO: the SQLCA, ORACA and SQLDA of `EXEC SQL INCLUDE` are not GLOBAL (2-17, 14-23); see above. |
+| `ORACA` | YES: the ORACA is filled (8-17); see above. Also in `EXEC ORACLE OPTION`. |
+| `THREADS` | YES: `ENABLE THREADS` is allowed, and each executable statement must be after a `CONTEXT USE` of a runtime context (12-5, 14-29). Not a micro option of MODE; the default is NO. |
+| `MEMFORPREFETCH` | Nothing, as `PREFETCH`: the memory for the rows which OPEN fetches ahead, for the speed of single row fetches, no default (Programmer's Guide 12.2, 14-35, 14-36). Also in `EXEC ORACLE OPTION`. From 12.1 on, so refused for an older release (`--sql oracle:11.2`); 0 to 4294967294 (the tables of options of 12.1 to 26). Only the last one counts (26, 14.3.1). |
+| `PREFETCH` | Nothing: it only saves round trips to the server, as OPEN fetches rows ahead (10.2, 5-13; 26, 14.8.50). Also in `EXEC ORACLE OPTION`. No guide from 8.1.5 to 26 says that an error of a later row then comes at the OPEN. It came with 8.1.3 (Programmer's Guide 9.2, xli; 8.1.5, A-2), so it is refused for 8.0.5 and 1.8. 0 to 9999 (8.1.5, 5-20; 10.2, 5-13). From 11.1 on a second section, under Scrollable Cursors, gives 0 to 65535 (11.1, 5-16; 26, 5.6.3) against the 9999 of the first (11.1, 5-13; 26, 5.5.9), and the page of the option gives no range in any guide, so 10000 to 65535 are refused (test `prefetch_ranges_by_release`), also in `PREPROCESS(cobsql)`, where the release is not known yet, as every release refuses them. Only the last one counts (26, 14.3.1). |
+| `FORMAT`, `IRECLEN`, `ORECLEN` | How Pro\*COBOL reads the lines of the source, which has to agree with the format in which Cobaltite reads them: see [COMP5 and FORMAT](#comp5-and-format). Not in `EXEC ORACLE OPTION`. FORMAT=TERMINAL and COMP5 are refused. |
+
+With UNSAFE_NULL=NO, the default, a NULL without an indicator ends the statement with SQLCODE -1405 and
+SQLSTATE 22002 (14-30, 7-4, 7-7). SQLERRMC then has the text of ORA-01405 in the Oracle Database Error Messages
+of the release of `pro-cobol`: `ORA-01405: fetched column value is NULL` for 8.0.5 to 19 (8.0.5, 15-112; 19,
+72-58; the manuals of 10.1 to 11.2 do not have it, and those before and after them agree), `ORA-01405: The
+fetched column returned a NULL value.` for 26 (its page of error help). With 1.8, 20, 21 and 23 a program which
+uses SQLERRM is refused then: there is no such manual of 1.8, 20 and 23 here, and that of 21 (72-59) does not
+agree with its page of error help for 21c. A program which uses SQLERRD is refused as well, as SQLERRD(3) is
+undefined after a statement which failed, and for host tables the manual does not tell whether the row with the
+NULL counts (8-9).
+
+Options which only change the listing, the messages, the generated code or how fast the program runs do nothing. The other options of chapter 14 are decided one by one in the table below, each refusal with its reason and page, as are values which the manual does not allow together.
+
+- A name in none of the tables of options of the guides 8.0.5 to 26 is refused (26, 14.7, Table 14-2).
+- An abbreviation of a name is the option it stands for; an ambiguous one is refused with the names it could stand for: "You can abbreviate the names of options unless the abbreviation is ambiguous" (26, 14.3; 10.2, 14-3).
+  - This holds on the command line, in a configuration, in `PREPROCESS(cobsql)` and in `EXEC ORACLE OPTION`.
+  - Abbreviations are resolved among the names of all the guides 8.0.5 to 26, so one which only an older release makes unique (PIC for PICX before 11.1) is refused as ambiguous.
+  - Tests `option_abbreviations_by_14_3`, `cobsql_prefetch_range_and_abbreviations`, `inline_options_by_table_14_2`.
+- An option of YES or NO also takes TRUE and 1 for YES, FALSE and 0 for NO: "Some options take Boolean values, which you can represent with the strings YES or NO, TRUE or FALSE, or with the integer literals 1 or 0, respectively" (26, 14.3; 10.2, 14-2).
+  - Every guide says so, from Precompilers 1.8 (chapter 6, "Precompiler Options") and 8.0.5 to 26, so it holds for every release.
+  - It holds on the command line, in a configuration, in `PREPROCESS(cobsql)` and in `EXEC ORACLE OPTION`; messages show YES or NO.
+  - The options are those of `{YES | NO}` (Table 14-2). OUTLINE and PLAN_BASELINE, which also take a name, and the options of numbers keep the value as given. Test `boolean_values_by_14_3`.
+- Of an option given more than once only the last one counts, and only its value is checked (26, 14.3.1), PREFETCH and MEMFORPREFETCH included (test `prefetch_checked_at_the_last_one_by_14_3_1`). DEFINE and INCLUDE are the exceptions: each occurrence adds a symbol or a folder ([INCLUDE](#procobol-include-option)).
+- An option of a later release than `pro-cobol` is refused for it.
+- `EXEC ORACLE OPTION` in the source can have the options whose page does not say "Cannot be entered inline" (26, 14.8), when they do nothing. ORACA is followed where it stands; SELECT_ERROR, DEFINE and INCLUDE other than empty are refused there, as an inline option holds for the statements after it in the source (26, 14.6; 10.2, 14-7).
+- Messages show USERID without its password.
+
+| Option | Taken | Refused, and why | 26, 14.8 |
+|---|---|---|---|
+| `ERRORS`, `HOLD_CURSOR`, `LTYPE`, `MAXLITERAL`, `MAXOPENCURSORS`, `RELEASE_CURSOR`, `SQLCHECK`, `XREF` | the values of their pages: YES or NO; LTYPE LONG, SHORT or NONE; MAXLITERAL and MAXOPENCURSORS a whole number, without a range, as none is given; SQLCHECK SEMANTICS, FULL, SYNTAX or LIMITED, NONE in 1.8 and 8.0.5 | other values (19c, 14.7; test `values_of_the_options_which_do_nothing`); MAXLITERAL inline after the first EXEC SQL statement or a second time is reported by strict mode ([SQLCHECK](sql.md#sqlcheck-of-procobol)) | .16, .20, .29, .31, .32, .51, .54, .60 |
+| `ASACC`, `LNAME`, `ONAME`, `PAGELEN`, `USERID` | any value it allows | inline | .1, .27, .36, .41, .58 |
+| `LRECLEN` | up to 132; below 80 counts as 80 | above 132, as "an error occurs"; inline | .28 |
+| `FIPS`, `LITDELIM` | YES, NO; APOST, QUOTE: the flagger only warns, the delimiters are those of the generated code | | .18, .26 |
+| `FILE_ID`, `STMT_CACHE` | 0 to 65535 | before 11.1 (11.1, 14-18, 14-34) | .17, .55 |
+| `IMPLICIT_SVPT` | YES, NO: it only acts on a buffered insert | before 11.1 | .22 |
+| `OUTLINE`, `OUTLNPREFIX` | NO, NONE; others with SQLCHECK=SEMANTICS or FULL, as they only write a file of SQL | others without it, as Pro\*COBOL gives an error; before 11.1; inline other than NO and NONE, as where an inline SQLCHECK holds is not followed | .39, .40 |
+| `RUNOUTLINE` | NO | YES, as the precompiler executes CREATE OUTLINE in the database | .52 |
+| `PLAN_BASELINE`, `PLAN_PREFIX`, `PLAN_FIXED`, `PLAN_ENABLED`, `PLAN_RUN` | any value; without SQLCHECK=FULL they "are ignored" | PLAN_RUN=YES with PLAN_BASELINE and SQLCHECK=FULL, which executes the plan in the database; before 12.1 (12.1, 14-31); inline PLAN_RUN=YES, as where an inline SQLCHECK holds is not followed | .44 to .48 |
+| `AUTO_CONNECT` | NO | YES, which logs on as OPS$ and the user's name at the first statement; inline | .3 |
+| `CHARSET_PICX` | DB_CHARSET | NCHAR_CHARSET, a conversion by the national character set; before 10.2; inline | .4 |
+| `CHARSET_PICN` | NCHAR_CHARSET | DB_CHARSET, a conversion by the database character set; before 10.2; inline | .5 |
+| `DATE_FORMAT` | LOCAL | ISO, USA, EUR, JIS and format models (Table 14-3); inline | .9 |
+| `DB2_ARRAY` | NO | YES, the array syntax of DB2; before 11.1 | .10 |
+| `HOST` | COBOL | COB74, as no page tells what it changes; values of a platform; inline | .21 |
+| `MAX_ROW_INSERT` | 0 | 1 to 1000, a buffered insert, which moves where an error of a row is told; before 11.1 | .30 |
+| `NLS_LOCAL` | NO | YES, with which SQLLIB pads and strips blanks itself; inline | .35 |
+| `PICN_ENDIAN` | BIG | OS, UCS2 in the byte order of the machine, where PIC N is AL16UTF16 here; before 11.1 | .42 |
+| `INAME` | | always: the source is the one given to Cobaltite | .23 |
+| `INCLUDE` | any folder, each occurrence one, empty adds none: the folders of `EXEC SQL INCLUDE` ([below](#procobol-include-option)) | a list in parentheses, the syntax of Pro\*C/C++; inline other than empty | .24 |
+| `CONFIG` | | always: the file is not read; give its options as `precompiler-options` | .8 |
+
+Tests: `listing_and_output_options_do_nothing`, `options_which_only_check_or_speed`, `default_values_accepted_others_refused`, `outline_and_plan_options`, `options_by_release`, `unknown_option_reason_names_its_page` (crates/cobaltite-rules/src/oracle.rs) and `inline_options_by_table_14_2` (sql/cases.rs, so Java runs it too).
+
+With MODE=ANSI14 the
+manual says on 3-11 and 3-12 that COMMIT and ROLLBACK close all cursors, but its Table 14-1 that
+CLOSE_ON_COMMIT is NO: such a cursor may be closed, and a FETCH of it needs an answer in the
+description.
+
+<a id="procobol-include-option"></a>
+
+## INCLUDE: the folders of EXEC SQL INCLUDE
+
+INCLUDE= gives the folders in which `EXEC SQL INCLUDE` looks for its members, after the current folder and before the standard files; `COPY` does not look there, as COPY is the compiler's (Programmer's Guide 19c, 14.7.24, GUID-FEDE115B; 2.3.3.2, GUID-29FE45D4; 26, 14.8.24).
+
+- The order: the current folder (in a project its folder, otherwise the one Cobaltite runs in), the folders of INCLUDE= in the order given, the folders of copybooks (`-I`, those of the project), and last the built-in SQLCA, ORACA and SQLDA. "Pro\*COBOL searches first in the current directory, then in the directory named by path1, then in the directory named by path2, and finally in the directory for standard INCLUDE files" (GUID-FEDE115B).
+- The folders of copybooks in this search are a rule of Cobaltite, not of Pro\*COBOL, whose pages name only the current directory, INCLUDE and the standard files: they were searched before INCLUDE= was taken and still are (test `pro_cobol_include_option_guid_fede115b_29fe45d4`).
+- Taken on the command line (`--precompiler-option`), in `precompiler-options` of a `cobaltite.toml` and of its `[[override]]`, and between END-C and ENDP of `PREPROCESS(cobsql)`; also as an abbreviation (`INC=`). Each occurrence adds a folder, unlike other options, of which the last counts.
+- An empty value (`include=`) adds no folder. A relative folder is of the current folder, as "the syntax for specifying a directory path is system-specific" (GUID-FEDE115B).
+- Refused, each with its reason:
+  - with INCLUDE= at more than one level (a configuration and the command line), a member which the readings find as different files, or which one of them does not find: the folders added, the lower level first; added, the higher level first; and replaced by those of the highest level. The guides order the folders of the command line only, and 14.3.1 says that the command line overrides a configuration, but not whether INCLUDE= adds to it or replaces it. Where all three give the same file it is taken.
+  - `INCLUDE=(path1,path2)`, the list of Pro\*C/C++ (its Programmer's Guide 9.2, INCLUDE), as Pro\*COBOL shows only `INCLUDE=path`.
+  - `EXEC ORACLE OPTION (INCLUDE=...)` other than empty: Table 14-2 allows it inline, where it holds for the `EXEC SQL INCLUDE` after it, but the members are copied in before the options are read.
+- What was searched about the levels: [evidence.md](../../evidence/sql.md#procobol-include-levels).
+- Tests: `include_option_guid_fede115b_29fe45d4` (crates/cobaltite-rules/src/oracle.rs), `pro_cobol_include_option_guid_fede115b_29fe45d4` (apps/cobaltite-cli/tests/input.rs), `inline_options_by_table_14_2` (sql/cases.rs).
+
+## COMP5 and FORMAT
+
+COMP5 is refused, with either value, as an option of the command line or a project and in `EXEC ORACLE OPTION`: it changes the USAGE of items which the manuals do not name, and what NO does is not told. Search record in [evidence.md](../../evidence/sql.md#procobol-comp5-format).
+
+- No Programmer's Guide from 1.8 to 26 has COMP5 in its table of options; each only says that "on byte-swapped platforms the option COMP5 governs the use of certain COMPUTATIONAL items" and points to the manuals of the platform (10.2, the note before Table 14-2 on 14-7, and A-2; 26, GUID-AFBB4EE2 and GUID-1DC74BAF).
+- Only the Getting Started for Windows describes it, as `COMP-5= yes | no` (`comp5` in 8.1.6) in the file `pcbcfg.cfg` (8.1.6 A73024-01, 2-3; 9.0.1 A90168-01, 2-3; 9.2 A96113-01, 2-3; 10.2 A96113-04, 2-2; Japanese E05651-01, `build.htm#sthref64`).
+- YES: "All COMP data items (if they are potential host variables) are converted to COMP-5", and the items which the precompiler generates are COMP-5. That changes the byte order and how far such an item holds values, which REDEFINES, group moves and files show. No manual says which items are "potential host variables".
+- NO: "The precompiler ignores COMP-5 host variables" and "Precompiled files generally do not run on Intel platforms". This does not say what such a program does.
+- From 26 on, COMP5 "is not supported on SPARC Solaris 64 bit Computers" (GUID-AFBB4EE2), and "The COMP5 precompiler option is not available on SPARC Solaris 64 bit computers" (GUID-2A80FF01).
+- Still to be tested: whether the SQLDA needs the option here. Its fields are found by their names and read by their own USAGE, so `sqlda5.cob` (COMP-5) and `sqlda.cob` (COMP) should give the same values; no test pins this yet.
+
+FORMAT, the format in which Pro\*COBOL reads the source, has to agree with the format in which Cobaltite reads it, `--format` or `format` of `[source]`, as Cobaltite reads the source only once. A program whose lines Pro\*COBOL would read otherwise is not executed.
+
+- `run`, `compile`, `java`, `sql` and `ir` refuse it, naming the first such line and how many more there are.
+- `check`, `lint` and the other commands execute nothing and read the source as they are told.
+- The lines of the source and of the members of `EXEC SQL INCLUDE` are checked, also of a member of a member: "each EXEC SQL INCLUDE statement is replaced by a copy of the file named in the statement" (26, 2.3.3, GUID-807D6563; 10.2, 2-15), and FORMAT and IRECLEN cannot be entered inline, so they hold for the whole input. A refusal names the member and its line (test `pro_cobol_line_rules_in_include_members`).
+- The lines of copybooks of COPY, also in a member, are not checked for FORMAT and IRECLEN, as "Copy statements are not parsed by Pro\*COBOL" (26, 2.2.8, GUID-0499C071; 10.2, 2-10). What Pro\*COBOL would need from them, a block of EXEC SQL or a host variable, is refused instead (below).
+
+<a id="procobol-exec-sql-in-copy"></a>
+
+A block of `EXEC SQL` (or ORACLE, TOOLS, IAF) in a copybook of COPY is refused, also in a copybook of a member of `EXEC SQL INCLUDE`: Pro\*COBOL never reads it, so it is neither precompiled nor expanded and would reach the COBOL compiler as it is. `run`, `compile`, `java`, `sql` and `ir` name the copybook and the line where the block starts (test `pro_cobol_exec_sql_in_a_copybook_of_copy`).
+
+- 9.0 to 26: "Copy statements are not parsed by Pro\*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables or contain embedded SQL statements. Instead, use the INCLUDE precompiler statement" (26, 2.2.8, GUID-0499C071; 9.0 and 9.2, 2-14; 10.2 and 11.1, 2-10; 12.2 to 23, 2-11).
+- 8.1.5 and 8.1.6: "Copy statements are not supported by Pro\*COBOL. Instead, use the INCLUDE precompiler statement" (8.1.6, 2-14).
+- 8.0.5: "If a file contains embedded SQL, you must INCLUDE it because only INCLUDEd files are precompiled" (8.0.5, INCLUDE Statements, 2-12).
+- `EXEC SQL` in a member of `EXEC SQL INCLUDE` runs, and so does a copybook which names EXEC SQL only in a comment or a literal. Without `--sql oracle` nothing changes. A block in a branch of `$IF` which is not compiled is not refused in a copybook, as the compiler drops it there.
+- Programs with `PREPROCESS(cobsql)` of Micro Focus run as programs of Pro\*COBOL, with what [COBSQL](../../dialects/compatibility/README.md#cobsql-of-micro-focus) refuses.
+- A host variable whose entry is in a copybook of COPY is refused where an SQL statement uses it, as the same sentence forbids "definitions of Host variables" there. This holds also for an indicator, for a group with an item from a copybook, for a copybook of a member, and with DECLARE_SECTION=YES and NO alike, as the precompiler does not read the entry either way. The message names the copybook and the line of the entry. An item of a copybook which no SQL statement uses stays the compiler's (test `pro_cobol_host_variables_in_a_copybook_of_copy`).
+- For the same reason, an item in a copybook of COPY does not make a host name ambiguous for Pro\*COBOL, within the program where the name is found (the innermost one with any). The entry it takes must then also be unique for the COBOL compiler in the code Pro\*COBOL generates, which passes a host variable as `CALL "SQLADR" USING item IN group ...`, qualified by the groups it parsed (README bugs 634854, 693570 and 631374; [evidence.md](../../evidence/sql.md#procobol-areas-tabs-host-whenever)). The compiler needs a set of qualifiers no other entry of the name has (Object COBOL 4.1, 2.6.5.1; Enterprise Developer 2.1, HRLHLHCLANU045F001). Tests `host_name_in_source_group_with_copy_twins_passes`, `host_name_level01_with_copy_twins_is_refused`, `host_name_group_outside_declare_section_is_not_a_qualifier`, `pro_cobol_host_variables_in_a_copybook_of_copy`:
+  - one entry in the program or in a member of `EXEC SQL INCLUDE`, below groups Pro\*COBOL reads whose names make it unique against all entries, COPY ones included (`G-PROG.H` beside `G-COPY.H`): it runs;
+  - an item of level 01 with twins in copybooks, an item whose groups Pro\*COBOL does not see (in a copybook, or outside a Declare Section with DECLARE_SECTION=YES or MODE=ANSI), or groups that do not make it unique: refused, naming the qualification rule;
+  - two entries Pro\*COBOL reads: ambiguous, PCB-00224 (Error Messages 9.2, A96525-01, p. 43-9);
+  - only entries in copybooks: refused as above. In a nested program a GLOBAL item of the program around it does not stand in for them, and DECLARE_SECTION=YES with only the copybook's entry in a Declare Section is refused too.
+  - Two inferences, which no page states: an item of level 01 is generated without qualifiers (the examples show groups only), and groups in copybooks of COPY are left out of the chain (from GUID-0499C071, as bug 634854 shows for groups outside the Declare Section).
+
+| Value | Manual | What Cobaltite does |
+|---|---|---|
+| `ANSI`, the default | Columns 1 to 6 for a sequence number, 7 the indicator, area A 8 to 11, area B 12 to 72 (26, Coding Areas, GUID-776F3ADD; 10.2, 2-8). 8.0.5 adds: "You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)" (Programmer's Guide 8.0.5, 3-2); the later guides drop the parenthesis and do not speak of columns 73 to 80 | Only the format FIXED, whose program text ends at column 72 too. Columns 73 to 80 are ignored, as 8.0.5 says, the older guide counting where the later ones are silent; FIXED leaves them out as well, so nothing is told about them (a lint rule which shows text there is open in todo.md). Also when FORMAT is not given (decided by the user, 2026-12-22). A line read in the format FREE, VARIABLE or TANDEM is refused, also after a `$SET SOURCEFORMAT` of Micro Focus |
+| `TERMINAL` | 1.8 and 8.0.5: columns 1 to 6 "are dropped" ("are omitted" in 8.0.5), "making column 7 the leftmost column" (Pro\*COBOL Supplement 1.8, A42524-1, chapter 1, Coding Area; Programmer's Guide 8.0.5, 3-2). 8.1.5 to 26: "COBOL statements can begin in column 1 (the left-most column), or column 1 can be the indicator area" (8.1.5, 2-12; 26, GUID-776F3ADD) | Refused: the releases describe it in two ways, and Cobaltite does not read the format TERMINAL (see [compatibility.md](../../dialects/compatibility/README.md)) |
+| `VARIABLE` | From 11.1 on (11.1, 14-17; 26, GUID-B054DAC4). "Pro\*Cobol now supports B area length up to 253 when a Pro\*Cobol application is precompiled with the FORMAT=VARIABLE IRECLEN=300 options" (26, 5.7 Flexible B Area Length, GUID-B871F7A4; 11.1, 5-16). The manual gives no length for VARIABLE alone, so the length of a line is that of IRECLEN | The format VARIABLE: set where no format is given; a line read in another format is refused. Refused before 11.1 (`--sql oracle:10.2`). A line has IRECLEN columns, 80 by default |
+
+Without FORMAT, ANSI applies, as the manual gives it as the default (26, GUID-B054DAC4; 10.2, 14-16). The user decided so on 2026-12-22.
+
+<a id="procobol-ireclen"></a>
+
+IRECLEN, the length of the input lines, is taken as the guides give it. ORECLEN, the length of the output lines, is taken only for the check below, as it changes nothing else here.
+
+| | Manual | What Cobaltite does |
+|---|---|---|
+| Syntax and default | `IRECLEN=integer`, default 80, "Specifies the record length of the input file" (8.0.5, 7-25; 9.2, 14-25; 10.2, 14-19; 11.1, 14-20; 26, 14.8.25, GUID-251BA944; Programmer's Guide to the Oracle Precompilers 1.8, A42525-1, chapter 6) | 80 when not given |
+| Inline | "Cannot be entered inline" (the same pages; for ORECLEN 10.2, 14-24 and 26, GUID-0CB1B401) | IRECLEN, ORECLEN and FORMAT are refused in `EXEC ORACLE OPTION` |
+| Values | "The maximum value allowed is system-dependent": no page gives a maximum | Any positive whole number |
+| With ORECLEN | "The value you specify for IRECLEN should not exceed the value of ORECLEN" (the same pages); ORECLEN has a default of 80 (26, GUID-0CB1B401) | IRECLEN above ORECLEN is refused (decided by the user, 2026-12-22). The example of FORMAT=VARIABLE gives IRECLEN=300 without ORECLEN (26, GUID-B871F7A4), which contradicts this; here it needs ORECLEN=300 or more |
+
+- Text after column IRECLEN is refused, as no page tells what Pro\*COBOL does with it. With FORMAT=ANSI and the default of 80 a line has its identification area in columns 73 to 80 and nothing after it.
+- No page tells in which column the text after a tab is, so a tab in a line of a block of EXEC SQL is refused, also where Micro Focus has made it spaces, even a single one. A tab after column 7 of a comment line of a block is taken, as all that text is comment ([below](#procobol-block-area-ends)).
+- Columns, IRECLEN and ORECLEN count bytes of the encoding in which the source is read (`--encoding`), as the user decided on 2026-12-22. The evidence is indirect, as no page says it of input lines ([evidence.md](../../evidence/sql.md#procobol-multibyte-columns)):
+  - bugs 265143 and 606918 (READMEs of 8.0.5 and of 10.1) cut the generated lines by bytes, "72 *bytes* not columns";
+  - Pro\*C reads its source as bytes of the character set of NLS_LANG (COMP_CHARSET, Pro\*C/C++ 9.2);
+  - the coding areas "can be overridden by your compiler's rules" (26, GUID-776F3ADD).
+- So a line in Shift_JIS or EUC runs when its bytes fit: text up to column IRECLEN in bytes. Cobaltite reads such a source in bytes as well ([the encoding of the source](README.md#the-encoding-of-the-source)), so a katakana of half width in EUC takes two columns and the text after it can move into columns 73 to 80 of a block, which are ignored; the same line in Shift_JIS keeps it in area B (test `pro_cobol_columns_of_euc_and_shift_jis`; [evidence.md](../../evidence/micro-focus.md#euc-halfwidth-kana-columns)).
+- A character across 6/7, 7/8 or 72/73 of a line of a block, such as one of full width or § of Shift_JIS in columns 72 and 73, is refused, as no guide tells in which area Pro\*COBOL takes it ([comment lines and area ends](#procobol-block-area-ends) tells what is not refused). A character whose bytes are not known (U+FFFD for bytes which were no character, or one which the encoding does not have, such as U+FFE8 to U+FFEE in Shift_JIS) is refused in any line, as the column of the text after it is not known.
+- A source read as UTF-8 has only ASCII from 11.1 on, comments included: "Pro*COBOL does not support source code written with Unicode. If you want to set UTF8 to locale, source code should be written with only ASCII code" (11.1, B28428-03, 4-30; 26, GUID-E8EED541). A kind without a version takes this rule too. Before 11.1 (`oracle:10.2` and lower) a line in UTF-8 counts its bytes, as in any other encoding. The text of an SQL statement which goes to the database is still refused there with a character other than ASCII and NLS_LANG UTF8 or AL32UTF8: the manuals of 10.2 and lower have no such page, so what Pro\*COBOL sends is not known, and Cobaltite refuses what is not known (design.md; [the same character set as the database](sqlca.md#the-same-character-set-as-the-database), test `static_text_not_converted_to_nls_lang_guid_e8eed541_guid_302cbdbc_guid_50be1bb8`). Cobaltite reads a source of Pro\*COBOL in bytes of UTF-8 as well, so only text after IRECLEN and a character across the end of an area of a block are refused.
+- In a project without `format`, FORMAT=VARIABLE gives the format of each file by its own `sql` and options, those of `--precompiler-option` included; another precompiler, or options without FORMAT=VARIABLE, keep the format of `[source]`.
+- The 253 columns of VARIABLE only hold "with the FORMAT=VARIABLE IRECLEN=300 options". Cobaltite's own VARIABLE format ends at column 250 (see [compatibility.md](../../dialects/compatibility/README.md)), a limit which rests on no Oracle page: with a larger IRECLEN, text after column 250 is refused by that limit.
+- The FORMAT page leaves the rest to the platform: "The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler."
+- Tests: `comp5_is_refused`, `format_values`, `ireclen_values` and `input_line_problems_by_format_and_ireclen`, `input_line_problems_by_counting` (crates/cobaltite-rules), `oracle_options` (crates/cobaltite-interp/tests/sql), `pro_cobol_format_and_ireclen` and `pro_cobol_line_rules_in_include_members` (apps/cobaltite-cli/tests/input.rs), `pro_cobol_format_variable` (crates/cobaltite-project).
+
+<a id="procobol-block-area-ends"></a>
+
+In a block of EXEC SQL only three area ends change what Pro\*COBOL reads: 6/7, 7/8 and 72/73. Comment lines are not checked after column 7, and a character across 72/73 inside an SQL comment is read ([evidence.md](../../evidence/sql.md#procobol-areas-tabs-host-whenever)).
+
+- **11/12, the end of area A.** Not checked. EXEC SQL belongs in area B, "columns 12 through 72" (26, Coding Areas, GUID-776F3ADD; 19c, 2.2.4, 2-10), but the only message about area A is where the keyword begins: "PCB-00403 EXEC statement cannot begin in Area A" (Error Messages 9.2, A96525-01, p. 43-19; 11.2, E17766-03, p. 108-15). A character of more than one byte is never the E of EXEC, so it reads the same in either area.
+- **Comment lines.** A line of a block with `*` in column 7, counted in bytes, is not checked for area ends or for a tab after column 7: "COBOL comment lines start with an asterisk (*) in the indicator area" (26, Comments, GUID-EA15DD4C; 19c, 2.2.6, 2-10), so all its text is comment. A tab before column 7 still moves the indicator and is refused. A line with `/` in column 7 is checked as SQL text, as the page names only the asterisk.
+- **SQL comments.** A character across 72/73 inside an SQL comment is read: after `--` or `*>` which the line opens outside a literal, or inside `/* ... */`, also one opened on an earlier line of the block. The comment means nothing whichever bytes Pro\*COBOL keeps, as "columns 73 through 80 are ignored" (8.0.5, 3-2). Only columns 8 to 72 open or close a comment. A literal goes on to the next line only on a continuation line, from its quotation mark (26, Continuation Lines, GUID-11119814; 19c, 2.2.7, 2-10), and Cobaltite reads it so. After END-EXEC the text is COBOL ("END-EXEC.    -- illegal Comment", GUID-EA15DD4C), so no comment is taken there.
+- **Still refused:** a character across 6/7 or 7/8 in any line; one across 72/73 in a literal, in a word (`--` inside a word such as `:A--B` starts no comment) or after END-EXEC.
+- **The COBOL side.** Pro\*COBOL comments the lines of a block out before the compiler reads the source, so the check of the columns for the compiler ([the encoding of the source](README.md#the-encoding-of-the-source)) leaves a character across an area end on a block line in fixed format to the rule above. There is one rule for such lines, so the two checks cannot differ.
+- Tests: `pro_cobol_comment_lines_of_a_block_have_no_area_check`, `pro_cobol_multibyte_across_72_in_an_sql_comment_is_read` and `pro_cobol_sql_comments_over_lines_of_a_block` (crates/cobaltite-rules), `pro_cobol_comment_lines_of_a_block_are_read` (apps/cobaltite-cli/tests/input.rs, through `run`).

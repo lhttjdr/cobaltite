@@ -369,7 +369,7 @@ fn fill_dbcs(target: &mut [u8], space: [u8; 2]) -> Result<(), Fault> {
 /// single-byte characters in the source are converted into the equivalent double-byte characters"
 /// (HRLHLHEDBC0Y G1, G4). The only such character with a rule is the space, x"20", which becomes one DBCS
 /// space with NCHAR"2" (HRCDRHCDIR4J), the space of the item (HRCDRHCDIR2J). Any other is a fault, as no
-/// manual of any edition has the table (docs/evidence.md), and so is the first byte of a DBCS character
+/// manual of any edition has the table (docs/evidence/README.md), and so is the first byte of a DBCS character
 /// without a byte which ends it. What is cut off is not converted.
 pub fn nchar_converted(bytes: &[u8], space: [u8; 2], code: NcharCode, length: usize) -> Result<Vec<u8>, Fault> {
     let mut out = Vec::with_capacity(length);

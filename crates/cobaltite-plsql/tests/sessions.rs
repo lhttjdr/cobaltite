@@ -1,7 +1,7 @@
 //! What a session keeps from block to block: the buffer of DBMS_OUTPUT (PL/SQL Packages and Types
 //! Reference 23, DBMS_OUTPUT). The cases of tests/cases run each block in a session of its own
 //! here, and all in one on Oracle, so these are not cases; each was measured on Oracle Database
-//! Free 23.26 in one session of SQL*Plus without SET SERVEROUTPUT (docs/evidence.md, "PL/SQL:
+//! Free 23.26 in one session of SQL*Plus without SET SERVEROUTPUT (docs/evidence/plsql.md, "PL/SQL:
 //! DBMS_OUTPUT on Oracle Database Free 23.26").
 
 use cobaltite_plsql::{run, Bind, BindKind, Failed, LobType, NoSql, Options, Session};
@@ -517,7 +517,7 @@ impl cobaltite_plsql::Sql for ZoneSql {
 }
 
 /// A session at +02:00 and a database at +00:00, measured after ALTER SESSION SET TIME_ZONE =
-/// '+02:00' on Oracle Database Free 23.26.4 (docs/evidence.md#plsql-time-zones): TZR of a TIMESTAMP
+/// '+02:00' on Oracle Database Free 23.26.4 (docs/evidence/plsql.md#plsql-time-zones): TZR of a TIMESTAMP
 /// is +00:00 whatever the session's zone, and a text compared with a TIMESTAMP WITH LOCAL TIME ZONE
 /// is the session's wall clock.
 #[test]
@@ -577,7 +577,7 @@ END;";
 }
 
 /// A session at -03:30, measured after ALTER SESSION SET TIME_ZONE = '-03:30' on Oracle Database
-/// Free 23.26.4 (docs/evidence.md#plsql-time-zones): a text without a zone takes the session's,
+/// Free 23.26.4 (docs/evidence/plsql.md#plsql-time-zones): a text without a zone takes the session's,
 /// the difference of a TIMESTAMP WITH LOCAL TIME ZONE and a TIMESTAMP is of their instants, and
 /// AT TIME ZONE keeps the instant.
 #[test]

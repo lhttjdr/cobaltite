@@ -284,7 +284,7 @@ fn counted(file: &str) -> Vec<String> {
     shown
 }
 
-/// `cobaltite test --coverage[=<file>]` and `COBALTITE_COVERAGE`, Cobaltite's own (docs/coverage.md,
+/// `cobaltite test --coverage[=<file>]` and `COBALTITE_COVERAGE`, Cobaltite's own (docs/execution/coverage.md,
 /// "Unit tests"): each test case is counted alone, in the session of its name, as each runs as if
 /// in a process of its own (-process:separate and -isolate:true, GUID-E3D17BF8); the program and
 /// the set-up, test case and teardown entry points of GUID-E6B7EBE0 are counted, also when the test

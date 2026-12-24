@@ -1,0 +1,559 @@
+# Graph export: control flow and data flow as JSON lines (format 13)
+
+The JSON lines that `cobaltite analyze` writes: control flow and data flow of each program, for a graph database.
+
+Related: [ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [all docs](../../README.md)
+
+Status: format 13 (2026-12-23: format 12 with ids of their own for the factory, the object, the `CLASS-OBJECT` and the methods of a class, [Ids](#ids); format 12, 2026-12-22: format 11, which added the calls of IBM MQ, with `REACHES` going through shared `Definitions` vertices, [Data flow](#data-flow)), implemented 2026-12-21 (size and speed: [Compression and speed](speed.md#compression-and-speed)). Each part is fixed by a test which pins its output (see
+[Tests](speed.md#tests)).
+
+`cobaltite analyze` writes, for each program of a project, its statement-level control-flow graph
+and its data flow, and, across programs, the calls, files, tables and CICS data that join them. The
+output is a graph of typed vertices and typed edges, one JSON object per line, for a graph database.
+It is built for ArcadeDB, and its base layer is in the format that ArcadeDB's Neo4j importer reads.
+
+- [The command](#the-command)
+- [Layers](#layers)
+- [The line format](#the-line-format)
+- [Ids](#ids)
+- [Positions](#positions)
+- [Vertices](#vertices)
+- [Edges](#edges)
+- [Control flow](#control-flow)
+- [Data flow](#data-flow)
+- [Between programs](#between-programs)
+- [Unknown](#unknown)
+- [Units, keys and the manifest](units.md#units-keys-and-the-manifest)
+- [The upper layer](units.md#the-upper-layer)
+- [Control level](units.md#control-level)
+- [Summary level](units.md#summary-level)
+- [Drill down to one program](units.md#drill-down-to-one-program)
+- [Importing into ArcadeDB](arcadedb.md#importing-into-arcadedb)
+- [Compression and speed](speed.md#compression-and-speed)
+- [Tests](speed.md#tests)
+- [What it is built from](speed.md#what-it-is-built-from)
+
+## The command
+
+```
+cobaltite analyze --project <dir> -o <base> [--level full|summary] [--compress gzip|none]
+cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whole-callers] [--apply-sql]
+```
+
+- `--project <dir>`: the project and its settings, `cobaltite.toml`, as for `export` and `find`:
+  sources, dialect, format, encoding, copybook paths, SQL precompiler, CICS.
+- `-o <dir>`: the output folder. It is written anew; what was there is removed.
+- `--base <manifest>`: write the upper layer: what differs from that base. Without it, the base layer
+  is written: the whole project.
+- `--whole-callers`: in the upper layer, write each program whose edges to other programs changed
+  as a whole unit. Use it when the indexing tool can only replace whole programs.
+- `-j, --jobs <n>`: the files analysed together, each on a thread of its own (default: one for each
+  CPU, at most 12, as each holds about 128 MB of the parse: within half of the memory available and
+  1.5 GB). The output is the same with any number, as for `check`.
+- `--compress gzip|none`: `gzip` is the default: `graph.ndjson.gz` and `upsert.jsonl.gz` are gzip
+  (members of 8 MB compressed on threads, so the bytes are the same with any `-j`). ArcadeDB
+  26.12.1 imports `.gz` by `IMPORT DATABASE`; it does not read `.zst`. `none` writes plain
+  `graph.ndjson` and `upsert.jsonl`.
+- `--level full|control|summary`: `full` is the default, the whole graph. `control` is the whole
+graph except the reaching definitions of data: the `Definitions` vertices and the `DEFINES_INTO`
+and `REACHES` edges ([Control level](units.md#control-level)).
+`summary` writes only the
+  programs, routines, copybooks, files, file descriptions, tables, columns, containers,
+  transactions, sections, paragraphs and CALL and EXEC CICS statements, with CONTAINS between the
+  programs and their sections and paragraphs, COPIES, ASSIGNED_TO, DEFINES to file descriptions,
+  STARTS, CALLS and RUNS: no other statements, basic blocks, data items, `Definitions`,
+  DEFINES_INTO, REACHES, USES or PASSES
+  ([Summary level](units.md#summary-level)). The manifest records the level, and a base is used only at its
+  own level.
+- `--apply-sql` (with `--base`): also write `apply.sql`, the ArcadeDB script for `delete.jsonl` and
+  `upsert.jsonl`. It is not written without the option.
+- `--program <name>`: write a base layer of one program only, the unit of its source file at the
+  full level ([Drill down to one program](units.md#drill-down-to-one-program)).
+- `--stats`: print the lines and bytes of the graph by vertex and edge type, largest first.
+- `--units-plain`: write the unit files as plain `.jsonl`, not as binary `.cgu.gz` (debugging).
+
+The exit status is 0 when the output was written, even if some programs could not be analysed. Those
+are listed in the manifest with their reasons; see [Unknown](#unknown).
+
+## Layers
+
+The indexing tool keeps the graph in layers:
+
+- **The base layer** is the whole project, from `analyze -o <base>`. It is loaded once.
+- **An upper layer** holds only what differs from one base, from `analyze --base`. It is not a
+  difference from the previous run: each upper layer is measured from the base it names. It can be
+  dropped, and a new one made from the same base.
+
+Ids are the same in both layers, so that an upper layer replaces vertices and edges of the base by
+id.
+
+## The line format
+
+Each line is one JSON object, in the format of the APOC export of Neo4j (`apoc.export.json.all`),
+which the Neo4j importer of ArcadeDB reads (ArcadeDB manual 26.11.1, §7.5 "Neo4j Importer" and §7.5.12
+"Importing a Neo4j database").
+
+A vertex:
+
+```json
+{"type":"node","id":"paragraph:PAYROLL//MAIN","labels":["Paragraph"],"properties":{"unit":"src/payroll.cbl","name":"MAIN","file":"src/payroll.cbl","line":12,"column":8,"end_line":20,"end_column":30}}
+```
+
+An edge:
+
+```json
+{"type":"relationship","id":"e0a1b2c3d4e5f6a7","label":"PERFORMS","start":{"id":"statement:PAYROLL//MAIN#3","labels":["Statement"]},"end":{"id":"paragraph:PAYROLL//CALC","labels":["Paragraph"]},"properties":{"id":"statement:PAYROLL//MAIN#3 PERFORMS paragraph:PAYROLL//CALC","unit":"src/payroll.cbl","thru":"paragraph:PAYROLL//CALC-END"}}
+```
+
+The rules for these lines:
+
+- Each vertex has one label, its type.
+- The keys come in the order of APOC: `type`, then `id`, then the rest. ArcadeDB's
+  `IMPORT DATABASE` takes a file for a Neo4j export only when it holds the text
+  `"type":"node","id":"` (tried on ArcadeDB 26.12.1), so sorted keys would not import.
+- The APOC id of a vertex is our id. The importer joins edges to vertices by it and keeps it in the
+  vertex property `id`; a vertex therefore has no `id` in `properties` (the importer would rename that
+  one `_id`).
+- The APOC id of an edge is only a short local key: `e` and the number of the edge in the file
+  (`e1`, `e2`, ...), vertices and edges counted as they are written. Our edge id is the property
+  `id`; the importer keeps properties on edges as they are. (A unit file keeps 16 hex digits of
+  FNV-1a of the edge id instead, [Unit files](units.md#unit-files).) The importer's record ids (RIDs) are
+  its own and are not used.
+- A property whose value is empty (an empty list, an empty string, or false; `found` and `analysed`
+  keep false) is left out.
+- Properties are flat: strings, numbers, booleans and lists of strings. APOC exports hold no maps, so
+  a position is written as separate properties ([Positions](#positions)).
+- A property whose value is empty is left out: an empty list, an empty string, `null`, and `false`
+  except for `found` and `analysed` (so a position without COPY statements has no `copy`).
+- In a file, all vertices come before all edges, as in an APOC export.
+- Every vertex and edge of a program has the property `unit`, the unit it belongs to
+  ([Units](units.md#units-keys-and-the-manifest)). Vertices shared by programs (files, tables, columns,
+  copybooks, containers) have `"unit":"shared"`.
+
+## Ids
+
+An id is `<kind>:<name>`. The kind keeps the ids of different types apart, as `program:A/B` (a
+nested program) from `section:A/B`. Names are written in upper case, as COBOL compares them.
+
+| Kind | Name | Example |
+|---|---|---|
+| `program` | the PROGRAM-ID; a nested program is `OUTER/INNER`; classes, methods and repeated names in [Names of programs](#names-of-programs) | `program:PAYROLL`, `program:SHOWS/OBJECT/show(V:S9(9):BINARY)` |
+| `section` | `PROG/SECTION` | `section:PAYROLL/MAIN-SECTION` |
+| `paragraph` | `PROG/SECTION/PARA`; a paragraph in no section has an empty section, `PROG//PARA` | `paragraph:PAYROLL//MAIN` |
+| `statement` | `<paragraph name>#<n>`, the n-th statement of the paragraph, from 1, nested statements counted in the order of the text | `statement:PAYROLL//MAIN#3` |
+| `block` | the id of its first statement, after `block:`; the entry of a paragraph with no statement is `#0` | `block:PAYROLL//MAIN#3` |
+| `data` | `PROG/` and the qualified name, outermost first, with `.`; a FILLER is `FILLER~n`, the n-th of its group, from 1 | `data:PAYROLL/EMP-REC.EMP-NAME` |
+| `fd` | `PROG/` and the file name of the SELECT | `fd:PAYROLL/EMP-FILE` |
+| `file` | the external name of ASSIGN, as written in the program | `file:EMPFILE` |
+| `table` | the table as the SQL names it, with its schema if written | `table:HR.EMPLOYEE` |
+| `column` | the table and the column | `column:HR.EMPLOYEE.SALARY` |
+| `copybook` | the path of the copybook, relative to the project | `copybook:copy/emprec.cpy` |
+| `container` | the channel and the container, from CICS literals | `container:PAYCHAN/RATES` |
+| `transaction` | the CICS transaction id | `transaction:PAY1` |
+| `definitions` | the name of the data item as in its `data` id, `#`, and 16 hex digits of a hash of the writes of the set ([Data flow](#data-flow)) | `definitions:PAYROLL/EMP-REC.EMP-NAME#3ea514e648d761b4` |
+
+Statements:
+
+- A statement before the first paragraph of the procedure division is in the paragraph with an empty
+  name: `PROG//#1`.
+- A statement of a declarative section has that section in its paragraph name, as other statements
+  do.
+- The statement id does not change when another paragraph changes. A change inside a paragraph moves
+  the ids of the statements after it in that paragraph only.
+
+An edge id is `<from id> <LABEL> <to id>`. Where two edges of one label join the same vertices, the
+case of the edge is added after the label: `block:P//A#1 FLOWS_TO[false] block:P//B#1`.
+
+### Names of programs
+
+The name of a program in its ids is its PROGRAM-ID, CLASS-ID and so on, in upper case, after the
+names of the programs which contain it. Programs without such a name, or with the same one, are named
+as follows. Coverage of `run` uses the same names ([coverage.md](../../execution/coverage.md#the-file)).
+
+- The factory, the object and the class object (`CLASS-OBJECT` of Micro Focus, 17.4 of lrooxt in
+  Object COBOL 4.1) of a class are `FACTORY`, `OBJECT` and `CLASS-OBJECT`; an indexer of Micro Focus
+  is `INDEXER`. A program which nothing names is named by its kind (`PROGRAM`, `METHOD`, `PROPERTY`,
+  `ITERATOR`), so no id ends with `/`.
+- A method is its name and its signature: the types of its USING parameters, each
+  `[V:|O:]<picture>[:<usage>][[n]]` (BY VALUE, BY OUTPUT; a group is `G<bytes>`), as
+  `show(V:S9(9):BINARY,V:X)`. RETURNING is no part of it, as in the signature of Enterprise COBOL
+  (6.4 Language Reference, "Method signature", p. 111, and "Method overloading", p. 112). So adding,
+  removing or moving an overload changes no other id.
+- A method name written as a literal keeps its case. Enterprise COBOL processes it "in a
+  case-sensitive manner" (p. 111); Micro Focus folds invoked names to lower case only with
+  OOCTRL(+F), for Java (HRLHLHOOXT01).
+- `%`, `/`, `~`, `,` and `@` in a name are written `%25`, `%2F`, `%7E`, `%2C` and `%40`, so that
+  the `@` of `@<unit>` is never part of a name: a literal `PROGRAM-ID. "P@X.CBL".` is `P%40X.CBL`,
+  not `P` of the unit `X.CBL`.
+- In one source file, a second program with the same name in the same program, or at the top, is
+  `NAME~n`, the n-th of that name, from 2. This happens only with two top-level programs with one
+  PROGRAM-ID, or two methods with one signature, which Enterprise COBOL does not accept (p. 112).
+- In two files of a project, two programs with one PROGRAM-ID get `@<unit>`, as follows.
+
+Two programs of one id in different files of a project are told apart by their unit, the path of
+the file: `program:PAYROLL@src/old/payroll.cbl`. A program that no other file has keeps its id.
+
+- Which: the programs in no other program whose id another file of the project has too. All of them
+  get `@<unit>`; none keeps the plain id, so no id depends on which file was there first.
+- Where: after the name of the outermost program, in every id under it: `paragraph:PAYROLL@src/old/payroll.cbl//MAIN`,
+  `data:PAYROLL@src/old/payroll.cbl/EMP-REC`, `program:PAYROLL@src/old/payroll.cbl/INNER`, a method
+  with its signature `program:SHOWS@src/shows.cbl/OBJECT/show(V:X)`. Each
+  vertex has the unit in `unit`, so taking out `@` and the unit gives the id without it.
+- With `~n`: two programs of one name in one file are `NAME` and `NAME~2` (above), and
+  `@<unit>` is added for other files only. With two programs `T` in `src/t.cbl` and one in
+  `src/t2.cbl` the ids are `T@src/t.cbl`, `T~2` and `T@src/t2.cbl`: `~n` counts within a file,
+  `@<unit>` tells files apart.
+- The manifest lists them by these ids in `programs`; the summary of such a program has `plain`, its
+  id without `@<unit>`.
+- A CALL of the name, and a CICS transaction which names it, go to each of them, `ambiguous`
+  ([Between programs](#between-programs)).
+- Adding a second program of an id changes the unit of the first: its ids get `@<unit>`
+  ([The upper layer](units.md#the-upper-layer)). Removing it changes the remaining one back.
+- `analyze --program NAME` of such a name is refused, naming the units; `--program NAME@<unit>`
+  takes one ([Drill down](units.md#drill-down-to-one-program)).
+- `run --coverage --project <dir>` writes the same ids ([coverage.md](../../execution/coverage.md#the-file)).
+
+## Positions
+
+The vertices that come from source text have these properties:
+
+| Property | Meaning |
+|---|---|
+| `file` | the file of the text, relative to the project root, with `/`; for text from a copybook, the copybook |
+| `line`, `column` | the first character; both counted from 1; the column is the character in the physical line (in fixed format, column 8 is 8), counted in characters, not bytes |
+| `end_line`, `end_column` | the last character, included; left out where there is none |
+| `copy` | the chain of COPY statements which brought the text in, outermost first, each as `file:line:column` of the COPY statement; `[]` for text which is not from a copybook |
+
+The same notation is used by the JSON of `check`, `run` and `test` and by the coverage output,
+written there as an object (`{"file":..., "line":..., ..., "copy":[{"file":...,"line":...,"column":...}]}`).
+Only here are the properties flat.
+
+## Vertices
+
+| Type | What | Properties besides `id`, `unit` and the position |
+|---|---|---|
+| `Program` | a program, a nested one included | `name`, `source` (its file), `dialect`, `entries` (the ENTRY names), `using` (the ids of the formal parameters, in order), `analysed` (false if the analysis failed) |
+| `Section` | a section of the procedure division | `name`, `declarative` |
+| `Paragraph` | a paragraph | `name` |
+| `Statement` | a statement | `verb` (`MOVE`, `EXEC SQL`, `EXEC CICS`, ...), `text` (the source as written, at most 200 characters, from the tokens in order: each run of spaces, line ends and comments between them is one space, tokens with nothing between them stay together, as in `G-1` or `A-1B (3:2)`, a continued word or literal is one piece, and the text of COPY REPLACING or REPLACE stands where it replaces, as `PAYROLL-WEEK` for `(TAG)-WEEK`), `ends` for STOP RUN, GOBACK and EXIT PROGRAM (`stop-run`, `goback`, `exit-program`), `mqi` for a CALL of IBM MQ (`MQOPEN`, ...; [IBM MQ](#ibm-mq)), `bytes` where a character of `text` has a code of the encoding which the text does not tell ([Characters with two codes](#characters-with-two-codes)) |
+| `BasicBlock` | statements run one after the other | `statements` (their ids, in order) |
+| `DataItem` | a data description entry | `name`, `level`, `section` (`file`, `working-storage`, `local-storage`, `linkage`, ...), `picture`, `usage` (`display`, `binary`, `packed`, `national`, ...), `occurs` (the most), `occurs_depending`, `redefines` (an id), `offset`, `length`, `offset_varies` ([Data flow](#data-flow)) |
+| `Definitions` | a set of the writes of a data item that reach a read of it ([Data flow](#data-flow)) | `item` (the id of the data item); no position |
+| `FileDescription` | a file of a program, SELECT and FD | `name`, `organization` (`sequential` if none), `access` (`sequential` if none), `assign` (as written), `sort` |
+| `File` | an external file, shared by programs | `name` |
+| `Table` | an SQL table or view | `name`, `schema` |
+| `Column` | a column of a table | `name` |
+| `Copybook` | a copybook which a COPY statement names | `path` (relative to the project; `<builtin>/...` for one which comes with cobaltite), `found`, `builtin`; for one which was not found, `name` and `library` as written |
+| `Routine` | a routine of the run-time system which a CALL names: of the Micro Focus Unit Testing Framework, of DL/I, of Pro*COBOL; a call of IBM MQ | `name`, `kind` (`unit-test`, `dli`, `oracle`, `mq`), `page` for `mq` (the page of the IBM MQ reference) |
+| `Container` | a CICS container | `channel`, `name` |
+| `Transaction` | a CICS transaction | `name` |
+
+### Characters with two codes
+
+A `Statement` whose `text` has a character with another code in the source than the one which encoding the text gives has `bytes`: the text in the encodings of its files, as hex (two upper-case digits a byte), with the code of the source. Without such a character there is no `bytes`, so the lines of other programs are what they were.
+
+- In Shift_JIS ≒ is X'8790' (NEC row 13) and X'81E0' (JIS X 0208), 纊 X'ED40' (NEC-selected IBM extension) and X'FA5C' (IBM extension); decoding makes one character of each pair. For Micro Focus the two codes are two characters (HRLHLHDBCS0ZU902; [input.md](../../using/input/README.md#the-encoding-of-the-source)).
+- The code which encoding gives is that of the WHATWG Encoding Standard: X'81E0' for ≒, X'FA5C' for 纊. `MOVE '≒' TO A` of X'81E0' has no `bytes`; of X'8790' it has `bytes` `4D4F5645202787902720544F2041`.
+- `bytes` covers the same characters as `text` (at most 200), the gaps one space (X'20'). One literal may have both codes; a statement from a copybook has the codes of the copybook.
+- No `bytes` either where the code of such a character is not known: a character of a file in another encoding than the rest of its token, or one whose own bytes the reader did not see. Ids and names stay text.
+- The key of a unit hashes the bytes of its files ([Units, keys and the manifest](units.md#units-keys-and-the-manifest)), so changing only a code changes the unit; the units not changed keep their keys and lines.
+
+## Edges
+
+| Label | From | To | Properties | Unit |
+|---|---|---|---|---|
+| `CONTAINS` | Program, Section, Paragraph | Section, Paragraph, Statement, nested Program | `order` | the program |
+| `HAS_BLOCK` | Paragraph; Section or Program for statements in no paragraph | BasicBlock | | the program |
+| `FLOWS_TO` | BasicBlock | BasicBlock | `case` ([Control flow](#control-flow)) | the program |
+| `PERFORMS` | Statement (PERFORM, SORT, MERGE, XML PARSE, EXEC SQL with WHENEVER ... DO PERFORM) | Paragraph or Section | `thru` (an id), `loop` (`once`, `times`, `until`, `varying`), `test` (`before`, `after`; not for `once`) | the program |
+| `DEFINES` | Program | DataItem (level 01, 77, 66), FileDescription | | the program |
+| `HAS_RECORD` | FileDescription | DataItem | | the program |
+| `HAS_PART` | DataItem | DataItem | `order` | the program |
+| `REDEFINES` | DataItem | DataItem | | the program |
+| `OVERLAPS` | DataItem | DataItem | | the program |
+| `USES` | Statement | DataItem | `access` (`read`, `write`, `update`, `length`, `any`), `implicit`, `mq_parameters` ([IBM MQ](#ibm-mq)) | the program |
+| `DEFINES_INTO` | Statement (a write) | Definitions | | the program |
+| `REACHES` | Definitions | Statement (a read) | | the program |
+| `READS`, `WRITES` | Statement | FileDescription, Table, Column, Container | `host` (the ids of the host variables), `into`, `from` | the program |
+| `ASSIGNED_TO` | FileDescription | File | | the program |
+| `COPIES` | Program | Copybook | the position of the COPY statement (`file`, `line`, `column`, `copy` for one in a copybook) | the program |
+| `CALLS` | Statement | Program, Routine | `static` (true for a literal target), `via` (`call`, `link`, `xctl`, `start`) | links |
+| `PASSES` | DataItem | DataItem | `order`, `passing` (`reference`, `content`, `value`, `commarea`), `statement` (the id of the CALL) | links |
+| `STARTS` | Statement | Transaction | | the program |
+| `RUNS` | Transaction | Program | | links |
+
+## Control flow
+
+Each `FLOWS_TO` edge has a `case`:
+
+| Case | Where |
+|---|---|
+| `next` | the next block in the text, or the block after a statement with branches |
+| `true`, `false` | IF |
+| `when:<n>`, `when:other` | EVALUATE, the n-th WHEN from 1; SEARCH WHEN |
+| `at-end`, `not-at-end` | READ, RETURN, SEARCH |
+| `invalid-key`, `not-invalid-key` | READ, WRITE, REWRITE, DELETE, START |
+| `size-error`, `not-size-error` | the arithmetic statements |
+| `overflow`, `not-overflow` | STRING, UNSTRING, CALL ON OVERFLOW |
+| `exception`, `not-exception` | CALL, ACCEPT, DISPLAY, XML, JSON, INVOKE |
+| `eop`, `not-eop` | WRITE AT END-OF-PAGE |
+| `escape`, `not-escape` | ACCEPT ON ESCAPE |
+| `no-data`, `with-data` | RECEIVE |
+| `catch`, `finally` | TRY |
+| `go-to` | GO TO |
+| `go-to:<n>`, `go-to:other` | GO TO DEPENDING ON, the n-th procedure from 1; `other` when the value is out of range |
+| `altered` | a GO TO which ALTER may change: one edge for each target that some ALTER sets |
+| `perform` | from a PERFORM to the first block of the procedure performed |
+| `return` | from the last block of the procedure performed back to the block after the PERFORM |
+| `loop`, `loop-exit` | the test of PERFORM TIMES, UNTIL and VARYING: back into the loop, and out |
+| `sqlerror`, `sqlwarning`, `notfound` | EXEC SQL, through the WHENEVER in force |
+| `cics:<condition>` | EXEC CICS, through HANDLE CONDITION or RESP |
+| `declarative` | from a statement to a USE procedure which can run for it |
+
+A block with no `FLOWS_TO` edge out ends the run unit or the program. Its last statement has `ends`.
+
+How the edges are made:
+
+- The cases are those that the flow analysis gives each link when it makes it
+  (`cobaltite_semantics::flow::Case`); the export does not guess them from the text.
+- A block starts at a statement that more than one edge leads to, at the target of an edge that is
+  not `next`, after a statement with more than one edge out, and at each paragraph.
+- A paragraph with no statement is a block of its own, `block:P/S/PARA#0`, with no statements; a
+  section with none, `block:P/S/#0`.
+- WHENs with no statements share those of the next WHEN: one edge for each, `when:1` and `when:2`.
+  WHENs at the end with no statements, and a WHEN OTHER without statements or none at all, go on
+  after the EVALUATE.
+- A statement with a phrase and its NOT phrase, such as ON SIZE ERROR and NOT ON SIZE ERROR, has no
+  `next` edge: one of the two is executed.
+- PERFORM: `perform` from the PERFORM into the procedure; `return` from each block that reaches the
+  end of the last procedure (THRU) to what follows the PERFORM. With TIMES, UNTIL or VARYING, the
+  return goes to the test: `loop` back into the procedure, `loop-exit` out. The PERFORM itself
+  also goes out with `loop-exit` when the test comes first.
+- An inline PERFORM with a loop goes into its statements with `loop` and out with `loop-exit`; its
+  last statement goes back to it with `next`.
+- The end of a procedure also goes on to the next procedure (`next`), as when it is not performed.
+- EXEC SQL keeps the case of its WHENEVER also when it performs (DO PERFORM).
+- EXEC CICS goes to the labels of HANDLE CONDITION, AID and ABEND from the command that sets them,
+  `cics:<condition>` as written (`cics:NOTFND`; `cics:ABEND` for HANDLE ABEND LABEL). CICS goes there
+  at some later command; the edge stands for that.
+- `declarative`: from an OPEN, CLOSE, READ, WRITE, REWRITE, DELETE, START or UNLOCK to a USE AFTER
+  ERROR section of the program, when the section names one of the files of the statement, or names
+  a mode (INPUT, OUTPUT, I-O, EXTEND) that an OPEN of the program opens one of them in. The end of
+  the section goes back to what follows the statement, `return`. Declaratives of an outer program
+  (GLOBAL), USE FOR DEBUGGING and USE BEFORE REPORTING have no edges yet.
+
+## Data flow
+
+- `USES` joins each statement to each data item it reads or writes, as the analysis of uses finds
+  them (`Program::uses`):
+  - the items written are those of MOVE (CORRESPONDING too, one edge for each item), COMPUTE and the
+    other arithmetic statements, INITIALIZE (the item it names), READ INTO, RETURN INTO, ACCEPT, the
+    receiving items of STRING and UNSTRING, SET, and the arguments of CALL BY REFERENCE (`update`:
+    the called program may read and write them), except where a call of IBM MQ gives the direction
+    of the parameter ([IBM MQ](#ibm-mq));
+  - WRITE FROM and REWRITE FROM read the FROM item and write the record;
+  - `length`: only the length of the item matters; `any`: its address is used, or it is the key of
+    a file;
+  - implicit uses (FILE STATUS, SQLCODE and the SQLCA, CRT STATUS, the keys of a file) have
+    `implicit: true`;
+  - a statement that uses an item in two ways has an edge for each, `USES[read]` and `USES[write]`.
+- A write reaches a read when the statement which writes an item may be the last write of it before
+  the statement which reads it, on some path through the control flow. It counts storage, not names:
+  a write of a group reaches a read of an item in it, and a write of an item reaches a read of the
+  item that REDEFINES it or overlaps it (level 66 RENAMES too). It says "may": it holds for at least
+  one path.
+  - The paths are those of `FLOWS_TO`, with PERFORM, its return, and the declaratives.
+  - A write ends the earlier ones only where it surely gives all of their storage a value: MOVE,
+    INITIALIZE, SET, and the arithmetic statements without ON SIZE ERROR, of an item that is or holds
+    the earlier one, not an element of a table nor a part by reference modification. An `EXEC SQL`
+    statement ends the earlier writes of the items it writes implicitly (SQLCODE and the SQLCA). READ
+    INTO and ACCEPT may fail and leave the item; STRING and UNSTRING may not reach all of it; a CALL
+    may not write it.
+- Since format 12 the writes that reach a read go through a `Definitions` vertex, the set of them:
+  `write -DEFINES_INTO-> Definitions -REACHES-> read`. Reads of one item that the same writes reach
+  share the vertex, so the graph holds each set once instead of an edge for every write and read.
+  - A write reaches a read for an item exactly when it has `DEFINES_INTO` to a `Definitions` vertex
+    whose `item` is that item and which has `REACHES` to the read. Nothing is lost: joining the two
+    edges gives the `REACHES` edges of format 11, triple for triple (tested on every fixture, on the
+    NIST programs NC and on the generated programs of [Compression and speed](speed.md#compression-and-speed)).
+  - `item` is on the vertex: the item read. A read has one `REACHES` for each item it reads that a
+    write reaches, from the set of that item. Format 11 had `REACHES[<item id>]` where one write
+    reached one read for several items; format 12 has a set for each item instead.
+  - The id is `definitions:<item>#<hash>`: the item as in its `data` id, and 16 hex digits of 64-bit
+    FNV-1a of the ids of the writes, sorted, each followed by a newline. The same writes of the same
+    item give the same id in every run and with any `-j` (tested). Two sets with the same id (not
+    seen; 64 bits) are told apart across all programs of the unit, as the sets of a GLOBAL item come
+    from every program that reads it: the later one, in the order of the programs and the reads,
+    hashes a salt first.
+  - An upper layer does not keep the vertices of a changed unit: it deletes all of them and writes
+    the unit again (`delete.jsonl`, `apply.sql`). The set ids follow the statement ids, which are
+    numbered by position in their paragraph (`<paragraph>#n`):
+    - an edit that keeps the statements where they are (a literal changed) keeps every set id;
+    - a statement added or removed renumbers the later statements of its paragraph, so every set
+      with a write among them gets a new id; the sets whose writes are all before it keep theirs
+      (both tested, with `--jobs 1` and `--jobs 4`).
+  - A query for the writes that reach a read, in Cypher and in the SQL of ArcadeDB:
+
+    ```cypher
+    MATCH (w:Statement)-[:DEFINES_INTO]->(d:Definitions)-[:REACHES]->(r:Statement {id: 'statement:PAYROLL//MAIN#5'})
+    RETURN w.id, d.item
+    ```
+
+    ```sql
+    SELECT expand(in('REACHES').in('DEFINES_INTO')) FROM Statement WHERE id = 'statement:PAYROLL//MAIN#5'
+    ```
+
+    and the reads that a write reaches: `out('DEFINES_INTO').out('REACHES')`. The `item` of each set
+    is `in('REACHES').item`, from the read.
+- `OVERLAPS` joins two items whose storage overlaps when neither contains the other: an item and the
+  one it REDEFINES, and a level 66 item and the outermost items it RENAMES. Their parts overlap too.
+- A level 66 item has the id of its record, `data:P/REC.ALIAS`, as COBOL qualifies it, and is
+  defined by the program: it is no part of the record.
+- Where an item is in its record, as `cobaltite layout` shows it, from the same analysis:
+  - `offset`: the bytes from the start of its level 01 or 77 item; for an item in a table, of its
+    first occurrence;
+  - `length`: the bytes of one occurrence (`occurs` tells how many there may be);
+  - `offset_varies: true` where an OCCURS DEPENDING ON before the item moves it (the `~` of
+    `layout`); the offset is then that for the most occurrences;
+  - `assumed: ["layout"]` where rules which are only assumed decide it (the `!` of `layout`);
+  - where it cannot be told (the `?` of `layout`, such as in a record with a missing copybook),
+    neither is written, and `unknown` has `layout` ([Unknown](#unknown)).
+  An item and the one it REDEFINES have the same offset.
+
+## Between programs
+
+The edges between programs depend on more than one program, so they are not in the unit of either.
+They are in the links unit. That unit is computed anew on every run, from the interface summary of each
+program (see [Units](units.md#units-keys-and-the-manifest)).
+
+- **CALL:**
+  - `CALLS` goes from the CALL statement to the program called, with `static` (true for a literal
+    target) and `via` (`call`, `link`, `xctl`, `start`);
+  - `PASSES` goes from each actual argument to the formal parameter of the same place in the USING of
+    the program or ENTRY called, with `order` (from 1), `passing` (`reference`, `content`, `value`,
+    `commarea`) and `statement` (the id of the CALL);
+  - BY REFERENCE arguments and COMMAREA are passed both ways: the return edge has `back: true`;
+  - where a statement is in several CALLS edges, or a pair of items in several PASSES edges, the id
+    has it in brackets: `PASSES[<statement id>#<order>]`;
+  - a program called that no unit has is a `Program` with `found: false`; the CALLS edge is left
+    out and the statement has `unknown`: `not-found`;
+  - a name which more than one program enters (two programs of one PROGRAM-ID in the files of the
+    project, [Names of programs](#names-of-programs), or an ENTRY name of more than one) gets a CALLS edge to each, with
+    `ambiguous: true`, and PASSES to the USING of each: which one the run unit loads depends on how
+    it is built and loaded, which the source does not tell.
+- **Files:**
+  - each `FileDescription` is `ASSIGNED_TO` a `File` by its external name;
+  - two programs that assign the same name share the `File` vertex;
+  - an ASSIGN to a data item, whose value is known only when the program runs, is
+    [unknown](#unknown).
+- **SQL:**
+  - `READS` and `WRITES` go from the EXEC SQL statement to the tables, and to the columns where the
+    statement names them;
+  - a literal SQL string in PREPARE or EXECUTE IMMEDIATE is read as the SQL of an EXEC SQL
+    statement: its tables and columns get `READS` and `WRITES` from that statement, and it is not
+    [unknown](#unknown); a text in a host variable or an expression stays `sql-dynamic`;
+  - a `*` select list reads the table, not its columns;
+  - host variables are listed in `host`, and are also joined by `USES` (`read` for input, `write` for
+    output); `into` lists those written (INTO, VALUES, SET) and `from` those read;
+  - an unqualified column of a statement with several tables has no Column edge (it is not guessed
+    which table it belongs to); its Table edges remain.
+- **CICS:**
+  - LINK and XCTL with COMMAREA are `CALLS` (`via`), and `PASSES` from the COMMAREA item to the
+    DFHCOMMAREA of the program called, both ways (`back: true`);
+  - PUT, DELETE and MOVE (the target) of a CONTAINER are `WRITES`, and GET and MOVE (the source)
+    are `READS` of the `Container` (`channel/name` from the literals);
+  - RETURN TRANSID and START are `STARTS` of the `Transaction`;
+  - `RUNS` joins a transaction to its program, where the project's `[cics.transactions]` table names
+    it (in the links unit; a program it names that is in no unit is a `Program` with
+    `found: false`; a PROGRAM-ID of programs in more than one file gets a `RUNS` to each, with
+    `ambiguous: true`).
+
+### IBM MQ
+
+A CALL of the MQI is shown as such: its statement has `mqi`, and it `CALLS` a `Routine` of kind
+`mq`, not a missing program. Where the page of the call gives its parameters, each argument is used
+as the parameter's direction says.
+
+- A COBOL program calls IBM MQ with a plain `CALL 'MQxxx'` and the copybooks of IBM MQ (CMQV and
+  the others), with no precompiler (IBM MQ 9.4 q023750_, q023730_). The call is known by its literal
+  name, or by the one name a data item can hold.
+- The calls known are those whose own page of IBM MQ 9.4.x was read (the children of "Function
+  calls", q101640_): MQBACK, MQBEGIN, MQBUFMH, MQCB, MQCLOSE, MQCMIT, MQCONN, MQCONNX, MQCRTMH,
+  MQDISC, MQGET, MQINQ, MQMHBUF, MQOPEN, MQPUT, MQPUT1, MQSET, MQSUB. Other names are calls of
+  programs as before, MQCTL, MQDLTMH, MQDLTMP, MQINQMP, MQSETMP, MQSTAT and MQSUBRQ too: their
+  pages are read now ([evidence.md](../../evidence/cics-mq.md#ibm-mq-calls)), but the export does not use
+  them yet.
+- Parameters, from the COBOL invocation and the `Type: ... - input` line of each parameter of
+  the page of the call; every call ends with CompCode and Reason (output), left out here:
+
+  | Call | Page | Parameters (direction) |
+  |---|---|---|
+  | MQBACK | 9.4 q101690_ | Hconn (input) |
+  | MQBEGIN | 9.4 q101700_ | Hconn (input), BeginOptions (input/output) |
+  | MQBUFMH | 9.4 q101710_ | Hconn, Hmsg, BufMsgHOpts (input), MsgDesc (input/output), BufferLength (input), Buffer (input/output), DataLength (output) |
+  | MQCB | 9.4 q101720_ | Hconn, Operation, CallbackDesc, Hobj, MsgDesc, GetMsgOpts (input) |
+  | MQCLOSE | 9.4 q101740_ | Hconn (input), Hobj (input/output), Options (input) |
+  | MQCMIT | 9.4 q101750_ | Hconn (input) |
+  | MQCONN | 9.4 q101760_ | QMgrName (input), Hconn (output) |
+  | MQCONNX | 9.4 q101770_ | QMgrName (input), ConnectOpts (input/output), Hconn (output) |
+  | MQCRTMH | 9.4 q101780_ | Hconn, CrtMsgHOpts (input), Hmsg (output) |
+  | MQDISC | 9.4 q101800_ | Hconn (input/output) |
+  | MQGET | 9.4 q101830_ | Hconn, Hobj (input), MsgDesc, GetMsgOpts (input/output), BufferLength (input), Buffer, DataLength (output) |
+  | MQINQ | 9.4 q101840_ | Hconn, Hobj, SelectorCount, Selectors, IntAttrCount (input), IntAttrs (output), CharAttrLength (input), CharAttrs (output) |
+  | MQMHBUF | 9.4 q101860_ | Hconn, Hmsg, MsgHBufOpts, Name (input), MsgDesc (input/output), BufferLength (input), Buffer, DataLength (output) |
+  | MQOPEN | 9.4 q101870_ | Hconn (input), ObjDesc (input/output), Options (input), Hobj (output) |
+  | MQPUT | 9.4 q101880_ | Hconn, Hobj (input), MsgDesc, PutMsgOpts (input/output), BufferLength, Buffer (input) |
+  | MQPUT1 | 9.4 q101890_ | Hconn (input), ObjDesc, MsgDesc, PutMsgOpts (input/output), BufferLength, Buffer (input) |
+  | MQSET | 9.4 q101900_ | Hconn, Hobj, SelectorCount, Selectors, IntAttrCount, IntAttrs, CharAttrLength, CharAttrs (input) |
+  | MQSUB | 9.4 q101930_ | Hconn (input), SubDesc, Hobj (input/output), Hsub (output) |
+
+- For each call, a `USES` edge of an argument passed by reference has `access` from the direction
+  (input `read`, output `write`, input/output `update`) and `mq_parameters`, the names of the
+  parameters. `REACHES` follows them: the handle that MQOPEN may set reaches the MQCLOSE that reads
+  it, and the CompCode of an earlier call does not reach MQCLOSE, which only writes it. A call may
+  still fail and leave an output as it was, so it ends no earlier write.
+- With fewer or more arguments than parameters, or one OMITTED, the statement has
+  `unknown: ["mq-arguments"]` and its arguments stay `update`.
+- Queue names are data: the item passed as the object descriptor (MQOD) holds the name, and
+  `REACHES` shows the MOVE that gave it a value. The fields of MQOD are not yet told apart: the
+  argument passed as ObjDesc is used as a whole (input/output). ObjectName is PIC X(48) at bytes
+  12-59 by the COBOL declaration (q098100_), input except on an MQOPEN of a model queue
+  (q098105_); this is recorded in the call table, not yet used.
+- A program of the project with the name of a call is the target of `CALLS`, as for the other
+  routines. Only `CALLS` changes: each unit is analysed without the rest of the project, so the
+  statement still has `mqi`, and `USES` and `REACHES` still follow the directions of the MQI.
+
+## Unknown
+
+What the analysis cannot know is said so, never guessed.
+
+- A vertex whose target or object is not known has `unknown`, a list of reasons; on a `Statement`,
+  except `assign` which is on the `FileDescription`:
+  - `call-target`: CALL of a data item;
+  - `assign`: ASSIGN to a data item;
+  - `sql-dynamic`: PREPARE or EXECUTE IMMEDIATE whose text is a host variable, an expression or not
+    understood (a literal string is analyzed as static SQL);
+  - `cics-dynamic`: PROGRAM, CHANNEL, CONTAINER or TRANSID names that are data items;
+  - `alter`: ALTER of a procedure that is not known;
+  - `not-found`: a CALL whose program is not in the project;
+  - `mq-arguments`: a CALL of IBM MQ whose arguments are not as the parameters of its page.
+  The edges that would have been made are left out, except for `mq-arguments`: its arguments keep
+  the `USES` (`update`) and `REACHES` of any CALL BY REFERENCE.
+- A `DataItem` whose place in its record cannot be told has `unknown: ["layout"]` and no `offset`
+  or `length`.
+- A called program that is in no unit is a `Program` with `found: false`, unless it is a routine of
+  the run-time system (`Routine`).
+- A program whose analysis failed has `analysed: false` and the reason in the manifest. Its vertices
+  are only those which parsing gave; it has no `FLOWS_TO`, `USES` or `REACHES` edges.
+- A copybook that was not found has `found: false`.
+
+- [Units, keys and the manifest](units.md#units-keys-and-the-manifest)
+- [The upper layer](units.md#the-upper-layer)
+- [Control level](units.md#control-level)
+- [Summary level](units.md#summary-level)
+- [Drill down to one program](units.md#drill-down-to-one-program)
+- [Importing into ArcadeDB](arcadedb.md#importing-into-arcadedb)
+- [For the indexing tool: a complete example](arcadedb.md#for-the-indexing-tool-a-complete-example)
+- [Compression and speed](speed.md#compression-and-speed)
+- [Tests](speed.md#tests)
+- [What it is built from](speed.md#what-it-is-built-from)

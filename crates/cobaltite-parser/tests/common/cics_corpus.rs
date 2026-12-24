@@ -1,5 +1,5 @@
 //! A made up corpus of EXEC CICS programs of several kinds, for validating the lint rules of
-//! `lint.cics` (docs/lint.md): handling with HANDLE CONDITION and IGNORE CONDITION, RESP and
+//! `lint.cics` (docs/using/lint.md): handling with HANDLE CONDITION and IGNORE CONDITION, RESP and
 //! RESP2, NOHANDLE, a command before or after the handling, PUSH and POP HANDLE, a link with a
 //! COMMAREA which fits and one which does not.
 //!

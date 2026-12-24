@@ -2,7 +2,7 @@
 # zones, AT TIME ZONE and EXTRACT of the time zone fields (SQL Language Reference 23, "Datetime
 # and Interval Data Types", 2-18 to 2-21; "Datetime Expressions"; "TIMESTAMP Literals", 2-67;
 # PL/SQL Language Reference 23, ch. 3). The values are those measured on Oracle Database Free
-# 23.26.4 in a new session, whose SESSIONTIMEZONE and DBTIMEZONE are +00:00 (docs/evidence.md,
+# 23.26.4 in a new session, whose SESSIONTIMEZONE and DBTIMEZONE are +00:00 (docs/evidence/plsql.md,
 # "PL/SQL: time zones on Oracle Database Free 23.26").
 
 [[case]]
@@ -288,26 +288,26 @@ message = ["ORA-06550: line 1, column 48:", "PLS-00166: bad format for date, tim
 
 [[case]]
 name = "a TIMESTAMP literal with a time zone region is refused: it needs the time zone file"
-manual = "measured on Oracle Free 23.26.4: the regions are those of timezlrg_46.dat of the database; docs/evidence.md plsql-time-zones"
+manual = "measured on Oracle Free 23.26.4: the regions are those of timezlrg_46.dat of the database; docs/evidence/plsql.md plsql-time-zones"
 block = "DECLARE z TIMESTAMP WITH TIME ZONE; BEGIN z := TIMESTAMP '2024-03-10 01:30:00 US/Eastern'; END;"
 refused = "time zone region"
 
 [[case]]
 name = "FROM_TZ, TZ_OFFSET and AT TIME ZONE of a region are refused: they need the time zone file"
-manual = "measured on Oracle Free 23.26.4: US/Eastern is -05:00 in winter and -04:00 in summer, from timezlrg_46.dat; docs/evidence.md plsql-time-zones"
+manual = "measured on Oracle Free 23.26.4: US/Eastern is -05:00 in winter and -04:00 in summer, from timezlrg_46.dat; docs/evidence/plsql.md plsql-time-zones"
 block = "DECLARE z TIMESTAMP WITH TIME ZONE; BEGIN z := FROM_TZ(TIMESTAMP '2024-03-10 01:30:00', 'US/Eastern'); END;"
 refused = "time zone region"
 
 [[case]]
 name = "AT TIME ZONE of a region is refused"
-manual = "measured on Oracle Free 23.26.4: '2024-07-10 03:30:00 US/Eastern' is EDT, -04:00, from timezlrg_46.dat; docs/evidence.md plsql-time-zones"
+manual = "measured on Oracle Free 23.26.4: '2024-07-10 03:30:00 US/Eastern' is EDT, -04:00, from timezlrg_46.dat; docs/evidence/plsql.md plsql-time-zones"
 block = "BEGIN :1 := TIMESTAMP '2024-01-01 00:00:00 +00:00' AT TIME ZONE 'Europe/Paris'; END;"
 binds = [{ type = "text" }]
 refused = "time zone region"
 
 [[case]]
 name = "TZ_OFFSET of a region is refused"
-manual = "measured on Oracle Free 23.26.4: TZ_OFFSET('US/Eastern') is -05:00 in a new session (2026-12-21), from timezlrg_46.dat; docs/evidence.md plsql-time-zones"
+manual = "measured on Oracle Free 23.26.4: TZ_OFFSET('US/Eastern') is -05:00 in a new session (2026-12-21), from timezlrg_46.dat; docs/evidence/plsql.md plsql-time-zones"
 block = "BEGIN :1 := TZ_OFFSET('US/Eastern'); END;"
 binds = [{ type = "text" }]
 refused = "time zone region"
@@ -468,7 +468,7 @@ message = ["ORA-06550: line 1, column 96:", "PLS-00382: expression is of wrong t
 
 [[case]]
 name = "with a database, the block reads SESSIONTIMEZONE and DBTIMEZONE from it"
-manual = "measured on Oracle Free 23.26.4: a new session has SESSIONTIMEZONE and DBTIMEZONE +00:00; docs/evidence.md plsql-time-zones"
+manual = "measured on Oracle Free 23.26.4: a new session has SESSIONTIMEZONE and DBTIMEZONE +00:00; docs/evidence/plsql.md plsql-time-zones"
 database = true
 block = "DECLARE l TIMESTAMP WITH LOCAL TIME ZONE := TIMESTAMP '2024-03-10 01:30:00 +01:00'; BEGIN :1 := SESSIONTIMEZONE || '|' || DBTIMEZONE || '|' || l; END;"
 binds = [{ type = "text" }]

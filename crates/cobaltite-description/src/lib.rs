@@ -515,7 +515,7 @@ pub struct Database {
 
 /// The values of the session functions of the interpreter of PL/SQL, `[database.session]` of
 /// `[database]`: USER, UID, and SYS_CONTEXT('USERENV', parameter) for each parameter of `userenv`
-/// (input.md, "The interpreter of PL/SQL").
+/// (docs/using/input/interpreters.md, "The interpreter of PL/SQL").
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SessionValues {
     /// USER, the name of the session user; SYS_CONTEXT('USERENV', 'SESSION_USER') is the same
@@ -544,7 +544,7 @@ pub enum Plsql {
 /// The major versions of Oracle which the interpreter of PL/SQL is for: 19, 21, 23 and 26, whose
 /// messages are in the 19c and 21c tabs of the error help pages and the measured 26ai (Oracle AI
 /// Database 26ai is release 23.26, of major version 23; 23 and 26 have the texts of 26ai), and
-/// whose PL/SQL is in the Language Reference of each (docs/evidence.md#plsql-versions). Releases
+/// whose PL/SQL is in the Language Reference of each (docs/evidence/plsql.md#plsql-versions). Releases
 /// 20c and before 19 are refused: their texts are not known.
 pub const INTERPRETED: &[u16] = &[19, 21, 23, 26];
 

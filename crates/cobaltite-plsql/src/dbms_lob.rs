@@ -1,7 +1,7 @@
 //! DBMS_LOB: the subprograms of the package of the PL/SQL Packages and Types Reference 23 ("PTR"),
 //! chapter DBMS_LOB, which work on the internal LOBs of a block: temporary BLOBs, CLOBs and
 //! NCLOBs. What the pages leave open was measured on Oracle AI Database 26ai Free 23.26.4; the
-//! cases are in crates/cobaltite-plsql/tests/cases/dbms_lob.toml (docs/evidence.md, "PL/SQL:
+//! cases are in crates/cobaltite-plsql/tests/cases/dbms_lob.toml (docs/evidence/plsql.md, "PL/SQL:
 //! DBMS_LOB on Oracle Database Free 23.26").
 
 use super::*;

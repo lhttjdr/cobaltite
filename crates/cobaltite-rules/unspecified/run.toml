@@ -71,7 +71,7 @@ name = "unspecified.run.arithmetic-rm"
 class = "unknown"
 scope = "RM"
 what = "how many decimals a quotient keeps and how an intermediate result beyond them is cut, for RM/COBOL (run.arithmetic)"
-searched = "RM-run.toml, arithmetic: LRM pp. 200-205, 292 and UG p. 448 tell 30 digits for statements other than COMPUTE and 36 guaranteed, not the decimals of a quotient; the manuals of 7.5, 8.0 and 9 too (evidence.md#rm-run-rules)"
+searched = "RM-run.toml, arithmetic: LRM pp. 200-205, 292 and UG p. 448 tell 30 digits for statements other than COMPUTE and 36 guaranteed, not the decimals of a quotient; the manuals of 7.5, 8.0 and 9 too (docs/evidence/README.md#rm-run-rules)"
 values = ["limited", "limited-31", "os-vs", "exact", "40-digits"]
 
 [URR042]
@@ -79,5 +79,5 @@ name = "unspecified.run.program-names-rm"
 class = "unknown"
 scope = "RM"
 what = "whether the case of the letters counts when CALL and CANCEL match the name of a program, for RM/COBOL (run.program-names)"
-searched = "RM-run.toml, program-names: UG p. 240 says CALL matches the name, LRM p. 21 gives a program-name which is a word in upper case, neither tells the case of a literal; the manuals of 7.5, 8.0 and 9 too (evidence.md#rm-run-rules)"
+searched = "RM-run.toml, program-names: UG p. 240 says CALL matches the name, LRM p. 21 gives a program-name which is a word in upper case, neither tells the case of a literal; the manuals of 7.5, 8.0 and 9 too (docs/evidence/README.md#rm-run-rules)"
 values = ["any-case", "same-case", "ibm-compat", "ibm-long-upper", "ibm-long-mixed", "lower-case"]

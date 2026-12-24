@@ -79,7 +79,7 @@ gives = [{ value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }, { v
 
 [[case]]
 name = "a negative INTERVAL DAY TO SECOND from a subtraction"
-manual = "SQL LR 23, Table 2-5; on its own, as Oracle Free 23.26.4 fails a later Y / 7 after it (docs/evidence.md)"
+manual = "SQL LR 23, Table 2-5; on its own, as Oracle Free 23.26.4 fails a later Y / 7 after it (docs/evidence/plsql.md)"
 block = "DECLARE S INTERVAL DAY TO SECOND := INTERVAL '4 5:12:10' DAY TO SECOND; BEGIN :1 := CASE WHEN S - INTERVAL '5' DAY = INTERVAL '0 0:0:0' DAY TO SECOND - INTERVAL '0 18:47:50' DAY TO SECOND THEN 1 ELSE 0 END; END;"
 binds = [{ type = "number" }]
 gives = [{ value = "1" }]
@@ -273,21 +273,21 @@ gives = [{ value = "1" }, { value = "1" }, { value = "1" }]
 
 [[case]]
 name = "a month added into the days 1582-10-05 to 1582-10-14 is refused"
-manual = "measured on Oracle Free 23.26.4: 1582-09-10 + 1 month is 1582-10-10 with the Julian day 2299166 (docs/evidence.md)"
+manual = "measured on Oracle Free 23.26.4: 1582-09-10 + 1 month is 1582-10-10 with the Julian day 2299166 (docs/evidence/plsql.md)"
 block = "BEGIN :1 := CASE WHEN DATE '1582-09-10' + INTERVAL '1' MONTH IS NULL THEN 1 ELSE 0 END; END;"
 binds = [{ type = "number" }]
 refused = "months added into the days 1582-10-05 to 1582-10-14"
 
 [[case]]
 name = "years before Christ are refused, as Oracle is not the same with itself about them"
-manual = "measured on Oracle Free 23.26.4: DATE '-0001-01-01' + 365 is 0001-01-01, but DATE '0001-01-01' - 365 is -0001-01-02 (docs/evidence.md)"
+manual = "measured on Oracle Free 23.26.4: DATE '-0001-01-01' + 365 is 0001-01-01, but DATE '0001-01-01' - 365 is -0001-01-02 (docs/evidence/plsql.md)"
 block = "BEGIN :1 := CASE WHEN DATE '-0001-01-01' IS NULL THEN 1 ELSE 0 END; END;"
 binds = [{ type = "number" }]
 refused = "dates before Christ"
 
 [[case]]
 name = "arithmetic before 0001-01-01 is refused"
-manual = "measured on Oracle Free 23.26.4 (docs/evidence.md)"
+manual = "measured on Oracle Free 23.26.4 (docs/evidence/plsql.md)"
 block = "BEGIN :1 := CASE WHEN DATE '0001-01-01' - 1 IS NULL THEN 1 ELSE 0 END; END;"
 binds = [{ type = "number" }]
 refused = "dates before Christ"

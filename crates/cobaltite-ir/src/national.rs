@@ -53,7 +53,7 @@ impl Lowerer<'_> {
 
     /// Refuses `what` for all but IBM. The dialects whose manuals tell what national items are, but by
     /// an option or a platform which the rules of Cobaltite do not have, are refused with that option and
-    /// its page; those which have no national items say so (docs/compatibility.md, "National and DBCS
+    /// its page; those which have no national items say so (docs/dialects/compatibility/execution.md, "National and DBCS
     /// items of other dialects"). They come first, as their rules for executing programs may be borrowed.
     pub fn needs_national(&self, what: &str, node: &Tree) -> Result<()> {
         let syntax = self.program.settings.rules.syntax.as_deref().unwrap_or_default();
@@ -65,7 +65,7 @@ impl Lowerer<'_> {
         }
         let why = match () {
             _ if self.rules.is_exact() => "cobc 3.2 has not finished them".to_string(),
-            // See "National and DBCS items of Micro Focus" in docs/compatibility.md.
+            // See "National and DBCS items of Micro Focus" in docs/dialects/compatibility/national-dbcs.md.
             _ if self.is_micro_focus() => "the manuals of Micro Focus do not tell how they are displayed, compared or converted from other \
                  classes, and their bytes depend on the code page of the locale and the byte order of the machine"
                 .to_string(),
@@ -79,7 +79,7 @@ impl Lowerer<'_> {
     /// but the runtime has none of their three forms, nor their moves, comparisons and functions. Micro Focus: they come
     /// with Visual COBOL and Enterprise Developer 6.0, level MF"21" (PICTURE, HRLHLHPDF40G; directive MF, HRCDRHCDIR4E),
     /// and are refused below it as not in that version; from it the rules of their pages (UTF-8 data, GUID-ED574236) are
-    /// not executed yet (docs/compatibility.md, "National and DBCS items of Micro Focus"; evidence.md#mf-pic-u).
+    /// not executed yet (docs/dialects/compatibility/national-dbcs.md, "National and DBCS items of Micro Focus"; docs/evidence/micro-focus.md#mf-pic-u).
     pub(crate) fn utf8_refused(&self) -> String {
         match self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() {
             Some("IBM") => "they are in UTF-8, CCSID 1208 (Enterprise COBOL 6.4 Language Reference, pp. 7-8), but are not \
@@ -658,7 +658,7 @@ fn own_order<T>(node: &Tree) -> Result<T> {
 
 /// Why national and DBCS items and literals of the dialect whose syntax is `syntax` (`FUJITSU`, `ISO:1985`, ...) are
 /// refused, if its manuals tell what they are: by an option or a platform which the rules of Cobaltite do not have, or
-/// because it has none (docs/compatibility.md, "National and DBCS items of other dialects"). `None` for IBM, Micro Focus,
+/// because it has none (docs/dialects/compatibility/execution.md, "National and DBCS items of other dialects"). `None` for IBM, Micro Focus,
 /// GnuCOBOL and the dialects whose manuals were not read for them.
 pub(crate) fn other_dialect_national(syntax: &str) -> Option<String> {
     let mut parts = syntax.split(':');

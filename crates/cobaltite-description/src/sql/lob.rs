@@ -672,7 +672,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let (to_handle, to) = self.changed(s, dst, "LOAD")?;
                 // No conversion of characters (13-14); it stops at the end of the file. Into a CLOB or an
                 // NCLOB the bytes are AL16UTF16, pairs of bytes, big-endian, as the database took them
-                // (measured; see input.md), and a byte left over is dropped.
+                // (measured; see docs/using/input/README.md), and a byte left over is dropped.
                 let bytes: Vec<u8> = content.iter().skip((from_at - 1) as usize).take(amount as usize).copied().collect();
                 let to_kind = self.session.locators[&to_handle].kind;
                 let units: Vec<u32> = if to_kind == HandleKind::Blob {

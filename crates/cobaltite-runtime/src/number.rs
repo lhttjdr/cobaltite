@@ -606,7 +606,7 @@ impl Number {
     }
 
     /// [GC] A MOVE from this zoned number to another, `to`, as cobc 3.2 does it with all values of `-std` (measured
-    /// 2026-12-23, docs/compatibility.md "MOVE of DISPLAY numbers which are not digits"), also where the characters
+    /// 2026-12-23, docs/dialects/compatibility/execution.md "MOVE of DISPLAY numbers which are not digits"), also where the characters
     /// are not digits. Both are [`moves_characters`](Number::moves_characters).
     /// - Of the same description: the bytes, as they are.
     /// - Otherwise the characters of the digits, aligned by the point, with `0` where there are none, and a space or

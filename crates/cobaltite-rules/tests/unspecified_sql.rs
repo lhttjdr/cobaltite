@@ -31,7 +31,7 @@ fn sql_points_and_their_scopes() {
     // RETURNING of no row: no place reaches it (Oracle Database Free 23ai, docs/unspecified-behaviour.md).
     assert!(registry().retired.contains_key("USQ013"));
     for p in sql_points() {
-        assert!(p.searched.contains("evidence.md, points of EXEC SQL"), "{}: {}", p.code, p.searched);
+        assert!(p.searched.contains("docs/evidence/sql.md, points of EXEC SQL"), "{}: {}", p.code, p.searched);
         let measurable = p.allowed_sources() == ["oracle-free"];
         assert_eq!(measurable, p.scope == "ORACLE", "{}", p.code);
     }

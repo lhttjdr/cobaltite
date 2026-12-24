@@ -1,6 +1,6 @@
 ---
 name: manual-researcher
-description: Finds what vendor manuals and standards say about a COBOL feature, with page IDs, in reference/ and online mirrors, and records unsuccessful searches in docs/evidence.md. Use before implementing or refusing any feature, directive or value.
+description: Finds what vendor manuals and standards say about a COBOL feature, with page IDs, in reference/ and online mirrors, and records unsuccessful searches in docs/evidence/README.md. Use before implementing or refusing any feature, directive or value.
 tools: Read, Grep, Glob, Bash, WebFetch, WebSearch, Edit, Write
 ---
 
@@ -18,7 +18,7 @@ You find the evidence for Cobaltite's behaviour. Manuals are the only evidence; 
 
 - If a manual is silent or unclear, keep searching other manuals and versions before concluding. Refuse only after that.
 - Every finding: manual title, version, page ID (or GUID / map ID), and the quoted sentence or syntax.
-- Unsuccessful searches go to `docs/evidence.md` (and `docs/zh/evidence.md`, `docs/ja/evidence.md`): folders, mirrors and URLs tried, what they answered, and the date. Follow the existing format.
+- Unsuccessful searches go to `docs/evidence/README.md` (and `docs/zh/evidence/README.md`, `docs/ja/evidence/README.md`): folders, mirrors and URLs tried, what they answered, and the date. Follow the existing format.
 - Never include the user's name or e-mail in web requests.
 
 ## Report

@@ -1,0 +1,587 @@
+# Search records
+
+English · [简体中文](../zh/evidence/README.md) · [日本語](../ja/evidence/README.md)
+
+Where manuals and pages were searched for, and what each place answered.
+
+Related: [compatibility](../dialects/compatibility/README.md) · [compatibility-notes](../dialects/compatibility-notes/README.md) · [todo](../todo.md) · [all docs](../README.md)
+
+Where the docs say that a page or a manual is not to be had, this file keeps the record of where it was looked for: the folders, mirrors and URLs tried, what they answered, and when. The conclusions are in [compatibility.md](../dialects/compatibility/README.md) and [compatibility-notes.md](../dialects/compatibility-notes/README.md); each section here is linked from the paragraph it belongs to.
+
+- [Search records: Micro Focus](micro-focus.md)
+
+<a id="hitachi-functions"></a>
+
+## Hitachi: 標準仕様編 and the names of functions
+
+"COBOL2002 言語 標準仕様編" was not found, and no manual names a function besides those listed. Conclusion: [compatibility.md](../dialects/compatibility/execution.md#executing-programs), the functions of `HITACHI`.
+
+Searched for 標準仕様編 (2026-12-17):
+
+- PDFs of 3021-3-604 (editions -00 to -70), 3020-3-D44 (editions A0 to Z0 and 10 to 60) and 4010-1J-804 (-10 to -30) on itpfdoc.hitachi.co.jp, none there.
+- The pages of the ユーザーズガイド (3020-3-D62) and 使用の手引 (3000-3-D08, 3021-3-602-30 and -40) on functions.
+- NDL Search, which has only "COBOL2002解説", and CiNii Books, which has nothing.
+
+Searched again for the names of functions (2026-12-18):
+
+- 使用の手引 手引編 3021-3-602-50.
+- The HTML manuals on itpfdoc.hitachi.co.jp, 使用の手引 操作編 (3021-3-603-40), 操作ガイド (3021-3-601-60) and Cosminexus連携機能ガイド (3021-3-606-50), all their pages.
+- HTML editions of 3021-3-604 (-00 to -80) and 3020-3-D44, none there.
+- The page of Hitachi on the ISO standards (`function_iso.html`), which names only `TRIM` of 2014.
+- They name no function besides these.
+
+Searched once more (2026-12-18):
+
+- The earlier editions of 拡張仕様編 here (3020-3-D45-Q0, for 01-02 to 03-05, and 3021-3-605-40 and -50) and 使用の手引 3021-3-602-30, all their text: no other name (`NCHARPOS` in 25.5.5 is a data item).
+
+<a id="hitachi-opentp1"></a>
+
+## Hitachi: the CALL interface of OpenTP1
+
+**Found on 2026-12-21.** The COBOL reference of OpenTP1 Version 7 and its protocol manual for TCP/IP describe every call; nothing needed was missing. Conclusion: [input.md](../using/input/README.md#opentp1).
+
+- `reference/hitachi/` had no OpenTP1 manual, only the COBOL2002 language and user's guides.
+- OpenTP1 Version 7 プログラム作成リファレンス COBOL言語編, 3000-3-D55-A0 (April 2024, TP1/Server Base 07-60): HTML pages PCBL0001 to PCBL0216 under https://itpfdoc.hitachi.co.jp/manuals/3000/30003D55A0/, PDF `A03D55A0.PDF` there, saved locally as `reference/hitachi/3000-3-d55-a0.pdf` (SHA-256 89d458db0a52a0ea8df45f7d03876f7cf85890433d18dbd2b3209e0b562c58d5).
+- Earlier editions on the same site: 3000-3-D55-90 (July 2023, `30003D5590/A03D5590.PDF`), 3000-3-D55-50 (`30003D5550/c3D5550.PDF`), and the English 3000-3-D55-30(E) of 2010 (`30003D5530e/PCBL0001.HTM`). The latest Japanese edition is cited.
+- The COBOL reference sends the formats of `CBLDCMCF` `SEND`, `REPLY`, `SENDRECV`, `SENDSYNC`, `RECVSYNC` and `RESEND` to the protocol manuals (PCBL0088). Found: OpenTP1 Version 7 プロトコル TP1/NET/TCP/IP編, 3000-3-D70-50 (April 2024), HTML TCPI0001 to TCPI0217 under https://itpfdoc.hitachi.co.jp/manuals/3000/30003D7050/, PDF `A03D7050.PDF`, saved locally as `reference/hitachi/3000-3-d70-50.pdf` (SHA-256 e5f56a08144f69a45bd916540ef7e9ebae1494683a53612d17628472c954cbec). An AIX edition is `30003D7020/c3D7020.PDF`.
+- Not fetched, as only programs of those protocols need them: the protocol manuals for OSI TP and the other protocols, and OpenTP1 システム定義, which has the syntax of the user service definition (the description will name the program of each service instead).
+
+<a id="invalid-zoned-search-terms"></a>
+
+## IBM and Micro Focus: numbers whose characters are not digits
+
+The search terms with which the web was searched on 2026-12-17 for what IBM and Micro Focus do with such numbers. What was found: [compatibility.md](../dialects/compatibility/execution.md#numbers-whose-characters-are-not-digits).
+
+- "Enterprise COBOL zoned decimal invalid zone ignored arithmetic PACK S0C7 only digit nibble"
+- "Micro Focus COBOL NOCHECKNUM invalid numeric data zoned decimal behavior spaces treated as zero"
+- "Enterprise COBOL ZONEDATA option zone bits ignored PACK instruction invalid zone migration V4 V5"
+- "z/Architecture Principles of Operation PACK zone fields ignored not checked for valid codes"
+- "Micro Focus COBOL incompatible data numeric display item non-numeric characters result undefined 163"
+- "Visual COBOL CHECKNUM directive invalid numeric data default behavior without CHECKNUM spaces in PIC 9 field"
+- "F run-time switch CHECKNUM intermediate code invalid numeric data 163 rocketsoftware"
+- "Micro Focus COBOL native code numeric display invalid data zone ignored arithmetic gnt space x"20" treated as zero without SPZERO"
+- "Enterprise COBOL zoned decimal X'40' space arithmetic S0C7 or not zone ignored ADD MOVE PIC 9 spaces data exception"
+
+<a id="ibm-rest-of-area"></a>
+
+## IBM: the rest of the record area after READ
+
+No IBM manual or support page says what the bytes of the record area hold after `READ` gives a record shorter than the area. Every one that speaks calls them undefined, from OS/VS COBOL of 1983 to Enterprise COBOL 6.4, so `run.files.rest-of-area = "undefined"` stays. Searched on 2026-12-22 (T0107).
+
+Decision: programs which use these bytes stay refused. The user decided so on 2026-12-22, after the wider search and the check of the 14 NIST programs below, none of which lets the bytes decide a PASS or FAIL.
+
+- ANSI X3.23-1985, READ general rule 13 (p. VII-47).
+- ISO/IEC FCD 1989:2001, B.2 item 39 (p. 701), and ISO/IEC CD 1.2 1989:20xx (2009), A.2 item 42 (p. 728): explicitly undefined.
+
+What the manuals say (the same sentence in each Language Reference, under READ):
+
+| Manual | Page | Text |
+| --- | --- | --- |
+| IBM VS COBOL for OS/VS, GC26-3857-3 (1983) | p. 148 | "only those data items within the range of the current record are replaced; data items stored beyond that range are undefined" |
+| COBOL for VSE/ESA 1.1 Language Reference, SC26-8073-02 | p. 295 | the same |
+| COBOL for OS/390 & VM 2.2 Language Reference, SC26-9046-04 | p. 344 | the same |
+| Enterprise COBOL 3.2, SC27-1408-01; 3.4, SC27-1408-03; 4.1, SC23-8528-00; 4.2, SC23-8528-01 | pp. 351, 402, 415, 424 | the same ("Multiple record processing") |
+| Enterprise COBOL 5.2, 6.1, 6.2, 6.3 | pp. 404, 359, 379, 401 | the same, and "When a shorter record is read, the content of the remaining record area is undefined" |
+| Enterprise COBOL 6.4, SC27-8713-03 | p. 426 | the same, with the example whose last 10 bytes are "?": "The "?" characters are undefined characters in input area" |
+| Enterprise COBOL 6.4, SC27-8713-03 | p. 429, "READ statement notes" | "the portion of the record area that is to the right of the last valid character read is undefined"; after an unsuccessful READ "the contents of the associated record area ... are undefined" |
+| COBOL/400 V3R0M5 Reference; ILE COBOL 7.3 Language Reference, SC09-2539-09 | pp. 328, 384 | the same as OS/VS COBOL |
+
+Other IBM texts that agree:
+
+- Enterprise COBOL 6.4 Programming Guide, SC27-8714-03, "VLR" (p. 423): the same sentence; with VLR(STANDARD) a program "can add code to test for FS=04 to avoid accessing undefined data in a record".
+- The same guide, "Optimizing buffer and device space" (p. 10): unless the file is EXTERNAL, in SAME RECORD AREA or compiled with AWO, "the data in the record area is not guaranteed to be accessible by the program (storage undefined)".
+- Enterprise COBOL 6.4 Migration Guide, GC27-8715-03, "Variable length records - wrong length READ" (p. 204): quotes the 1985 standard ("the portion of the record area which is to the right of the last valid character read is undefined") and says VS COBOL II, COBOL/370 and COBOL for MVS & VM implemented this logic (status 04) unless certain APAR fixes were installed.
+- Technote swg21242182, "ABEND0C4 When MOVING Fixed Area from FD After READ of Variable-Length Record" (Enterprise COBOL 3.4 to 4.2, COBOL for OS/390 & VM, COBOL for VSE/ESA): only the abstract is public; the rest needs an IBM login.
+- Technote swg21515326, "Excess CPU Usage When Using READ ... INTO on Variable-Block (VB) QSAM Files": `READ ... INTO` moves the record read "from the file buffer to the work area. Then the remainder of the work area is padded with blanks". This is the INTO item, not the record area, and agrees with what Cobaltite does.
+- Line-sequential files are the one exception, with spaces ("Reading records from line-sequential files", Programming Guide 6.4, chapter 11; already in the rules).
+
+Searched without result:
+
+- `reference/ibm`: all Language References and Programming Guides (4.2 to 6.4), the 6.4 Migration Guide, COBOL/400 and ILE COBOL: only "undefined".
+- publibfp.dhe.ibm.com: `igy3lr10.pdf` (3.2), `igy3lr30.pdf` (3.4), `igy3lr40.pdf` (4.1), `igylr205.pdf`, `igypg205.pdf`, `igymg202.pdf` (COBOL for OS/390 & VM 2.2), all fetched (HTTP 200); public.dhe.ibm.com `s390/zos/vse/pdf3/manuals/sc268073.pdf` and `sc268072.pdf` (COBOL for VSE/ESA): only "undefined"; the guides say nothing of the rest of the area.
+- bitsavers (mirrorservice.org) `pdf/ibm/370/OS_VS/cobol/`: GC26-3857-3 fetched; the folder has no VS COBOL II or COBOL for MVS & VM manual. `pdf/ibm/370/DOS_VS/cobol/` lists only DOS/VS COBOL books.
+- VS COBOL II Application Programming Language Reference (GC26-4047) and COBOL for MVS & VM Language Reference (SC26-4769): not found on IBM servers or bitsavers; SC26-4769-04 exists only as a Scribd upload, which a program cannot fetch.
+- IBM Support: APAR PH17873 (variable-length sort records in SAME RECORD AREA, shifted by 4 bytes) is about a defect, not the rest of the area. The "COBOL for OS/390 & VM documentation library" page gave the PDF links above.
+- Wayback Machine: `web.archive.org/web/2012/http://www-01.ibm.com/support/docview.wss?uid=swg21242182` and the `www-1` host answered 404; the `www.ibm.com` one redirects to the IBM login page; the CDX search answered "Temporarily Offline".
+- Web searches: "VS COBOL II" "Application Programming Language Reference" GC26-4047; "COBOL for MVS & VM" "Language Reference" SC26-4769; IBM Enterprise COBOL READ variable-length record shorter remaining bytes record area technote.
+
+### Wider search (T0129)
+
+Nothing outside the COBOL manuals defines these bytes either. The standard lists them as explicitly undefined, not implementor-defined, so IBM need not document them; QSAM and VSAM only move the record or point at it in the buffer; and none of the 14 CCVS85 programs which touch these bytes lets them decide a PASS or FAIL. `run.files.rest-of-area = "undefined"` stays (decision above). Searched on 2026-12-22 (T0129), in English, Japanese, German, French and Chinese.
+
+The standard:
+
+- ANSI X3.23-1985 (FIPS PUB 21-2), Sequential I-O, READ, general rule 13 (p. VII-47): "the portion of the record area which is to the right of the last valid character read is undefined" (the scan reads "to be right").
+- The same standard, "Undefined Language Element List", item (14) (p. XVII-97): "The contents of any data items which lie beyond the range of the current data record are undefined at the completion of the execution of the READ statement." It points to READ general rule 6 (p. VII-45: several record descriptions share one area), not to rule 13; no item of the 1985 list cites rule 13. Section 1.6 (p. I-9): a program which allows such a situation "may nevertheless be a conforming program, although the resultant execution is not defined by Standard COBOL".
+- ISO/IEC FCD 1989:2001, 14.10.29 READ, general rule 13 (p. 504), and B.2 "Undefined language element list", item 39 (p. 701), which cites general rule 13 directly. It is not in B.1, the implementor-defined list, which an implementor must document.
+- ISO/IEC 1989:20xx CD 1.2 (2009, the draft of 2014), 14.9.29 READ, general rule 13 (p. 535), and A.2, item 42 (p. 728), which cites general rule 13 directly; not in A.1. Clause 3.4 (p. 7): "the resultant execution is not defined by standard COBOL".
+- ISO/IEC 1989:2014 and 2023: only the samples (contents) are here; the published texts are sold by ISO.
+
+CCVS85 itself: none of the 14 programs which use these bytes under the IBM rules lets them decide a PASS or FAIL. Each use is in an information test, a copy which is never compared, a move to a shorter item, or a `REWRITE` whose test takes either status. Checked on 2026-12-22 in `../koopa/testsuite/cobol85`; the numbers are lines of the `.CBL` files.
+
+| Program | Do the bytes decide PASS/FAIL? | Lines |
+| --- | --- | --- |
+| SQ107A | No: information test. `IF SQ-VS7-RECNO` only chooses the remark "MAXIMUM RECORD SIZE WRITTEN" or "NO DEFINITE CONCLUSION POSSIBLE" | section 637–703; IF 649, 669, 691 |
+| SQ218A | No: the same information section (`SQ-VS6-RECNO`). Section 0001 looks only at the first 120 bytes of short records (489–496) | 628–694; IF 640, 660, 682 |
+| SQ219A | No: the same | 631–697; IF 643, 663, 685 |
+| SQ220A | No: the same (`SQ-VS7-RECNO`) | 649–715; IF 661, 681, 703 |
+| SQ221A | No: the same | 646–712; IF 658, 678, 700 |
+| SQ222A | No: the same | 630–696; IF 642, 662, 684 |
+| SQ223A | No: the same | 640–706; IF 652, 672, 694 |
+| SQ224A | No: copied only. After each READ, `MOVE SQ-VS7R1-FIRST TO VAR-RECORD-18-2048` copies all 2048 characters. The test compares only `RECORD-LENGTH` with the count (490); the copy is overwritten by `READ ... INTO` (504) and never compared | 484–493, 504 |
+| IX105A | No: information tests. After the short records KEY00010, KEY00100 and KEY00071, `IF REC-NUMBER-1B/2B/3B` only sets COMPUTED-A and SHORT-SW, remark "INFO ONLY-SEE PROGRAM"; SHORT-SW only chooses texts (579–581, 717–721, 860–864). The PASS tests read long records (574, 712, 802, 855) | 536–552, 676–692, 819–835 |
+| RL106A | No: information tests. After the short records 10, 5, 6 and 2, `IF REC-NUMBER-4B/5B/6B` only sets COMPUTED-A to "FIXED LENGTH RECORDS". The PASS tests read the long records 7 and 12 (755, 804) | 570–587, 660–691, 769–791 |
+| IX217A | No: copied only. `MOVE IX-VS1R1-F-G-240 TO FILE-RECORD-INFO (1)` after the short records 26–50 (200 characters) puts bytes 201–240 into ALTERNATE-KEY2 and fillers; the test compares only `XRECORD-NUMBER` (662, 672) | 655–675 |
+| IX121A | No: written only. After five READs of records of 240 characters, `REWRITE IX-VS2R1-F-G-280` writes 280, of which 241–280 were never set. The test passes on status 00 or 44 (743–746), and nothing reads the file again | 734–756 |
+| RL207A | No: moves to a shorter item. Records 1–10 have 120 characters (RL206A 407–418), and `MOVE RL-FD1R1-F-G-140 TO FILE-RECORD-INFO-P1-120 (1)` uses only those. The longer moves (701, 747, 793, 856, 919) read records at least as long; 948–1062 are not reached (947 jumps to CCVS-EXIT). Runs since the MOVE rule of [compatibility.md](../dialects/compatibility/README.md) | 444, 521, 657 |
+| RL209A | No: a move to a shorter item. Records 1–250 have 120 characters; the test compares `XRECORD-NUMBER` (448). Runs since the MOVE rule | 438 |
+
+So 12 programs stay refused, and RL207A and RL209A run.
+
+Why SQ224A uses the rest of the area: it describes its record by one item of the largest size, `SQ-VS7R1-FIRST PIC X(2048)` (line 74), and reads by moving that whole item to its working copy, the mirror of the write at line 437. A `MOVE` takes all characters of its sending item, so for the first record, of 18 characters, it takes 2030 bytes which READ did not give.
+
+What the information tests ask: whether the implementation writes the whole record area when a short record is written. SQ107A says so in its section ("THIS SECTION CHECKS IF THE ENTIRE RECORD AREA IS WRITTEN ON THE MASS STORAGE DEVICE WHEN A SHORT RECORD IS WRITTEN"); RL106A prints "FIXED LENGTH RECORDS" and IX105A "LONG RECORD CREATED" when the bytes are there. Either outcome is accepted.
+
+- The CCVS85 User Guide, Version 2.0 (1986, NTIS PB89151310, 161 pages): the National Technical Reports Library gives only the abstract, no full text.
+
+The data management under COBOL (z/OS DFSMS):
+
+- z/OS 2.1 DFSMS Using Data Sets, SC23-6855-02, chapter 21, "Queued Access Method" (p. 348): "Move Mode. The system moves the record from a system input buffer to your work area"; "Locate Mode. The system does not move the record. Instead, the access method macro places the address of the next input or output buffer in register 1." On p. 352: "the record address returned from the most recent GET macro remains valid until you issue the next GET". Nothing on the bytes after a short record.
+- z/OS 2.1 DFSMS Macro Instructions for Data Sets, SC23-6852-01, GENCB--RPL, AREA (p. 46): "a work area to and from which VSAM moves a data record" (OPTCD=MVE), or, with OPTCD=LOC, "the address of a data record within the I/O buffer". Nothing on the rest of the work area.
+- Which mode COBOL uses: COBOL for OS/390 & VM 2.2 Programming Guide, SC26-9049-05 (p. 12), and Enterprise COBOL 4.2 Programming Guide (p. 13): "The APPLY-WRITE ONLY clause can cause input files to use a record area rather than process the data in the buffer." The 6.4 guide (p. 10, quoted above) says the same, and its SYSADATA symbol record has a "Locate mode" flag (Table 139, p. 935). So an input file is normally processed in the buffer. That the bytes after a short record are whatever the buffer holds there is our inference from the 6.4 guide's "storage undefined"; no manual says it, and no document describes the bytes.
+- Enterprise COBOL 6.4 Performance Tuning Guide, SC27-9202-02 ("AWO", p. 16; "Using QSAM files", p. 57; "QSAM buffers"): speed and buffer location only.
+- Enterprise COBOL 6.4 Programming Guide, "File-definition (FD) storage" (p. 592): FD storage "is allocated and available in its last-used state" on every program invocation. This is about invocations, not READ.
+
+Language Environment:
+
+- Enterprise COBOL 6.4 Programming Guide, "Location of data areas" (p. 41): for RENT programs the DATA option and the HEAP runtime option decide where FD record areas are allocated; location only.
+- The LE STORAGE runtime option (z/OS LE Programming Reference, `ceea500/clstora.htm`, found by search; ibm.com/docs answers 403 to curl) sets heap storage when it is allocated or freed. Migration Guide 6.4 says it cannot initialise WORKING-STORAGE in some cases (spanned files). Neither text speaks of READ.
+
+The same IBM manuals in other languages (IBM Docs 6.4, `rlpsreada.html` and `rlpsreade.html`, read with WebFetch; the PDFs `ibm.com/docs/{ja,de,fr,zh}/SS6SG3_6.4.0/pdf/lrmvs.pdf` answer 403):
+
+- Japanese: "短いレコードが読み取られると、残りのレコード域の内容は未定義になります。" The Japanese PDFs say the same: Enterprise COBOL 6.1 言語解説書, SC43-3031-04 (publibfp `c4330314.pdf`), pp. 450, 451 and 454; Enterprise COBOL 3.1 言語解説書, SC88-9117-00 (`c8891170.pdf`), p. 372: "この範囲を超えて格納されているデータ項目は定義されていません。"
+- German: "Datenelemente, die außerhalb dieses Bereichs gespeichert sind, sind nicht definiert."; "Das "?" Zeichen sind nicht definierte Zeichen im Eingabebereich."; READ notes: "der Teil des Satzbereichs, der sich rechts vom letzten gültigen gelesenen Zeichen befindet, nicht definiert".
+- French: "la partie de la zone d'enregistrement située à droite du dernier caractère valide lu n'est pas définie."; "Le "?" sont des caractères non définis dans la zone de saisie."
+- Chinese: "读取较短的记录时，未定义其余记录区域的内容。"; "如果读取的当前记录的长度小于 file-name-1的记录描述条目指定的最小大小，那么未定义上次读取的有效字符右边的记录区域部分。"
+
+APARs and other IBM pages (all about defects or other subjects):
+
+- APAR PI95094 (Enterprise COBOL 6.2, 2018): "Extraneous garbage characters are seen in the output after a READ INTO of a variable length file" when the INTO item is longer than the largest record: a compiler defect in the INTO padding, fixed; not the record area.
+- APARs PH08300 and PH19230 (6.2, 6.3): a variable-length sort record in SAME RECORD AREA shifted by 4 bytes; PH60896 (6.4): RETURN of a varying sort file gives unexpected characters. Defects.
+- APAR PI63286 (V5): references beyond a PIC X(1) linkage item; not files.
+- IBM Ideas COBOLVUE-I-60: V5.1 gives status 04 for wrong-length reads; a compatibility switch was delivered in the September 2014 PTF of 5.1.1. Nothing on the content.
+- COBOL Set for AIX Programming Guide, SC26-8423-03, and the Japanese COBOL for AIX 3.1 Programming Guide, SC88-5744-00: nothing.
+
+Forums, only as leads:
+
+- IBM-MAIN (listserv.ua.edu): the archive search needs a login.
+- Broadcom knowledge article 53830 (Easytrieve, not IBM COBOL): buffers are not cleared, so a short record shows bytes of an earlier one. Another vendor's product: no evidence for IBM COBOL.
+- tek-tips and community.ibm.com threads found by the searches: no IBM document cited.
+
+Web searches: DFSMS Using Data Sets QSAM GET move mode locate mode "work area" variable-length record; Enterprise COBOL 言語解説書 READ ステートメント 短いレコード 残りのレコード域 未定義; "Mehrere Sätze verarbeiten" OR "Satzbereich" READ Enterprise COBOL "nicht definiert"; ibm.com/docs cobol-zos 6.4 "Multiple record processing" "undefined characters in input area"; IBM-MAIN COBOL READ variable length record short record "record area" garbage locate mode buffer; Language Environment STORAGE heap_alloc_value COBOL FD record area; "COBOL for AIX" OR "COBOL for Linux on x86" Language Reference READ "remaining record area"; "VS COBOL II" "Application Programming Guide" SC26-4045 (not found); CCVS85 "NO DEFINITE CONCLUSION POSSIBLE" user guide.
+
+Downloaded to `reference/ibm/` (to be registered in the README and SHA256SUMS): `zos-2.1-dfsms-using-data-sets-sc23-6855-02.pdf` (publibfp `dgt3d402.pdf`), `zos-2.1-dfsms-macro-instructions-for-data-sets-sc23-6852-01.pdf` (publibz `dgt3d501.pdf`), `enterprise-cobol-6.1-language-reference-ja-sc43-3031-04.pdf`, `enterprise-cobol-3.1-language-reference-ja-sc88-9117-00.pdf`, `enterprise-cobol-6.4-performance-tuning-guide-sc27-9202-02.pdf` (`igy6tg40.pdf`), and `support/apar-PI95094.html`, `apar-PH19230.html`, `apar-PH08300.html`, `apar-PH60896.html`.
+
+<a id="xml-json-registry"></a>
+
+## XML and JSON: points of the registry
+
+The XML pages of IBM do not tell which decimal point `XML GENERATE` writes with `DECIMAL-POINT IS COMMA`, so numbers with decimals stay refused (`UXJ010`). Conclusion: [unspecified-behaviour.md](../unspecified-behaviour.md#registered-points).
+
+Searched (2026-12-24):
+
+- Language Reference of Enterprise COBOL 6.4 (`reference/ibm/enterprise-cobol-6.4-language-reference.pdf`): `XML GENERATE`, with "Operation of XML GENERATE" (pp. 479-488), does not name the clause. `JSON GENERATE` says that the decimal point is a period "regardless of whether the DECIMAL-POINT IS COMMA clause is specified".
+- Programming Guide of Enterprise COBOL 6.4: chapter 38, "Producing XML output" (pp. 663-676), names neither the clause nor a decimal comma.
+
+The other points of the area rest on the searches already recorded: [the four open points of XML](micro-focus.md#mf-xml-four-points) and the sections "XML and JSON", "JSON of Micro Focus" and "XML of Micro Focus" of [compatibility.md](../dialects/compatibility/execution.md#xml-and-json).
+
+- [Search records: Pro*COBOL, OpenESQL, COBSQL and T-SQL](sql.md)
+- [Search records: PL/SQL](plsql.md)
+- [Search records: CICS, IMS and IBM MQ](cics-mq.md)
+
+<a id="nist-suite-and-copybooks-licence"></a>
+## Licences: the NIST COBOL 85 test suite and the built-in copybooks
+
+Searched on 2026-12-22 (ledger T0111). This is a record of what the sources say, not legal advice.
+
+**The NIST COBOL 85 test suite (CCVS85, `newcob.val`) is not a work of the US Government, and no licence for it was found.** NIST names the National Computing Centre (UK) as its author, the programs themselves print "COPY - NOT FOR DISTRIBUTION", and nobody who distributes it states terms. So no program of the suite is in the repository. The tests read `NC215A.CBL` and `SQ101M.CBL` from the suite at test time, as GnuCOBOL and GCC do (`nist_programs_match_java` in `crates/cobaltite-cobol/tests/golden.rs`); `crates/cobaltite-cobol/tests/licence.rs` checks that none is in the test data.
+
+- NIST, "COBOL Test Suites", `http://www.itl.nist.gov/div897/ctg/cobol_form.htm` (Wayback captures from 1997-06-16 to 2023-05-31): "The COBOL85 test suite is a product of the National Computing Centre, UK." The page gives no licence and no copyright statement. In 1997 it asked for a name, e-mail address and organisation before the download. From 1999 to 2023 it linked `newcob.val.Z` (4417 KB, 5/27/99) directly. On 2026-12-22 the page and `suites/newcob.val.Z` redirect to `https://www.nist.gov/itl`.
+- 17 U.S.C. 101 and 105 (law.cornell.edu): "Copyright protection under this title is not available for any work of the United States Government". Such a work is one "prepared by an officer or employee of the United States Government as part of that person's official duties". The National Computing Centre was neither.
+- NIST, "Copyright, Fair Use, and Licensing Statements for SRD, Data, Software, and Technical Series Publications" (updated 2026-11-05): "The software developed by NIST employees is not subject to copyright protection within the United States"; "Some works published by NIST may have been written by third parties and may be subject to copyright protection."
+- NTIS record PB89151310, "COBOL 85 Compiler Validation System (CCVS 85) User Guide (Version 2.0)", 1986: the corporate authors are the National Computing Centre Ltd., Manchester, and the Office of Software Development and Information Technology, Falls Church (GSA). The suite itself was sold on tape as PB89-151260. The record gives no terms.
+- The suite as GnuCOBOL mirrors it (`https://gnucobol.sourceforge.io/files/newcob.val.tar.gz`, `newcob.val` of 2016-04-22, header "CCVS85 VERSION 4.0 01 OCT 1992"):
+  - The heading lines of the programs say "CCVS85 4.2 COPY - NOT FOR DISTRIBUTION" (three FILLERs of `CCVS-H-2A`), "FOR OFFICIAL USE ONLY" and "COPYRIGHT 1985" (some say "COPYRIGHT 1985,1986"). `NC215A.CBL` (lines 146 to 171) and `SQ101M.CBL` (lines 357 to 380) have the same lines.
+  - The communication and debug programs say "CCVS74 NCC COPY, NOT FOR DISTRIBUTION.".
+  - No line names a holder of the copyright, and none gives a licence.
+- GnuCOBOL 3.2 does not ship the suite. `tests/cobol85/README` and `Makefile.am` download it from `URL_NEWCOB_Z = https://www.itl.nist.gov/div897/ctg/suites/newcob.val.Z` or `URL_NEWCOB_TAR_GZ = https://gnucobol.sourceforge.io/files/newcob.val.tar.gz`. The source package `gnucobol3` 3.2-4 of Debian (sources.debian.org) also has no `newcob.val` in `tests/cobol85`.
+- GCC mailing lists:
+  - Tim Josling, 2003-05-06, gcc list: "While they have given permission to use the suite freely, it is not public domain, nor copyright FSF." Geoff Keating's answer: "It would depend on the exact license."
+  - James K. Lowden, 2025-02-04, gcc-patches, "Re: The COBOL front end, in 8 notes + toplevel patch": "The code has neither license nor copyright notice." He also says that the CCVS user guide bears "Copyright 1993 The National Computing Centre Limited All rights reserved" and that "CCVS funding came from the US government".
+  - Richard Biener, quoted by Simon Sobisch, 2025-04-07: a harness "plus a contrib/download_cobol_nist script that downloads the NIST file". In other words, download at test time, not a copy in the tree.
+- Koopa (`../koopa`, the BSD licence of 2009). `README.md` says: "a COBOL85 test suite by the National Computing Centre, UK ... The licensing is unclear, but the code is offered publicly at the above site." `testsuite/cobol85/README.txt` says: "I am unsure of the license, but it seems to be in the public domain." Cobaltite's NIST tests read the suite from this folder at test time.
+- NIST VPL notice of 1997-10-17 (`vpl/newvplnotice.htm`, Wayback): "All ITL developed conformance testing material is available without charge. Anyone may freely use this material to conduct their own testing." This covers material that ITL itself developed, so it does not cover CCVS85, which NIST names as a product of the NCC.
+- Who holds the rights now is not known. The commercial part of the National Computing Centre became NCC Group in 1999. The rest went into administration, and a new company took the name The National Computing Centre Limited (Companies House 04225835) and bought its assets. No source says who holds the copyright of CCVS85.
+
+Not found:
+
+- A licence, a permission or a public-domain statement from NIST, NTIS, the National Computing Centre or its successors. The CCVS85 User Guide itself (NTIS PB89151310) was not available online; a web search for it found nothing.
+- The pages around `cobol_form.htm` on the Wayback Machine (`vpl/intro.htm`, `vpl/language.htm`, `vpl/vplnotic.htm`) say nothing about the terms of the COBOL suite. `language.htm` only says that a copy "can be downloaded".
+
+**Of the 43 built-in copybooks, 6 are Cobaltite's own text, 1 is under the Apache License 2.0, and 36 reproduce declarations which the vendors print. For those 36 no licence was found.** The header of each file says where it comes from (`crates/cobaltite-copybooks/builtin`).
+
+- Own text, written from facts. The manual has the names; the order and values were worked out from other pages:
+  - `cics/DFHAID.cpy` and `cics/DFHBMSCA.cpy`: names from CICS TS; values from the 3270 Data Stream Programmer's Reference.
+  - `le/CEEIGZCT.cpy` and `le/IGZIGZCT.cpy`: condition tokens computed from the numbers in Language Environment Run-Time Messages (SA22-7566) and the format in the Programming Guide (SA22-7561).
+  - `mfunit/mfunit.cpy` and `mfunit/mfunit_prototypes.cpy`: written after the Visual COBOL 11.0 pages named in their headers.
+  - Nothing found stands in the way of publishing these six under the licence of the project (BSD-3-Clause). But their names come from the lists of IBM (CICS, Language Environment) and the Micro Focus pages; only the values and the order were worked out. So where they stand is part of the same open legal question as the copied declarations below.
+- Apache License 2.0: `mq/CMQV.cpy`, the values of `mq-mqi-nodejs` (`lib/mqidefs_*.js`, "Copyright (c) IBM Corporation 1993,2026").
+  - The terms are met: a copy of the licence (`builtin/mq/LICENSE-APACHE`), the copyright line, and the statement "Changed: turned into COBOL, and without the constants for PCF".
+  - The repository has no `NOTICE` file (GitHub API, 2026-12-22), so section 4(d) does not apply.
+  - The crate's `license` field says `BSD-3-Clause AND Apache-2.0` because of this file (`crates/cobaltite-copybooks/tests/licence.rs` checks it).
+- Reproduced from a vendor's printed declaration ("As in …", "Written after figure …"):
+  - `oracle/` (5): figures 8-2 and 8-3 of the Pro\*COBOL Developer's Guide. Its front matter (Programmer's Guide 23) says: "Except as expressly permitted in your license agreement or allowed by law, you may not use, copy, reproduce, translate, broadcast, modify, license, transmit, distribute, exhibit, perform, publish, or display any part, in any form, or by any means."
+  - `db2/` (2): "The included SQLCA" and "The included SQLDA" of the Db2 for z/OS SQL Reference.
+  - `hirdb/` (5): appendices A.2, B.2 and E.2 of the HiRDB Version 10 UAP Development Guide.
+  - `openesql/SQLCA.cpy`: page HRDBRHESQL15 of Visual COBOL 11.0.
+  - `dialog-character/` (2): section 10.1.1.4 of the Dialog System manual of Net Express 3.0.
+  - `dialog/DS-CNTRL.MF`: the data items of Micro Focus's own `ds-cntrl.mf` (Dialog System 2), as expanded in a student's listing posted to a COBOL newsgroup (`reference/README.md`, `ds-cntrl-listing.html`). The file has the same names, pictures, values and order as that listing; the comment lines are Cobaltite's.
+  - `mq/` (14, all but `CMQV.cpy`): the COBOL declarations of MQDLH, MQGMO, MQMD, MQOD, MQPMO, MQTM and MQTMC2 in the IBM MQ Application Programming Reference.
+  - `xopen/` (6): TPINTRO and TXINTRO of the X/Open XATMI and TX specifications.
+  - None of the manuals whose terms were read grants a right to copy or redistribute its declarations (see below). Whether record layouts that a program must match for interoperability can be protected at all is a legal question; the manuals do not answer it, and this search cannot.
+
+Not found:
+
+- A licence or permission for the declarations printed by Oracle, IBM, Hitachi, Micro Focus (Rocket Software) or The Open Group. The terms that were read:
+  - Oracle: the front matter of the Pro\*COBOL Programmer's Guide 23 (quoted above) and of the Pro\*COBOL Supplement 1.8 (A42524-1): "provided under a license agreement containing restrictions on use and disclosure and is also protected by copyright law".
+  - IBM: CICS TS 5.3 Application Programming Reference SC34-7402-00 has "© Copyright IBM Corporation 1989, 2015. US Government Users Restricted Rights - Use, duplication or disclosure restricted by GSA ADP Schedule Contract with IBM Corp.", and no permission to reproduce.
+  - Micro Focus: the Net Express 3.0 pages in `reference/micro-focus/net-express-3.0` say: "Copyright © 1998 Micro Focus Limited. All rights reserved."
+  - Not read for their terms: the HiRDB UAP Development Guide and the X/Open specifications. Neither is in `reference/`.
+
+<a id="characters-across-the-end-of-an-area"></a>
+
+## Characters across the end of an area, characters of unknown bytes, and UTF-16 in the columns
+
+Checked on 2026-12-22 (ledger T0169). No manual tells in which area the compiler takes a character which stands across the end of an area of fixed or variable format, or what a column is in UTF-16. So a program with such a line is not executed ([input.md](../using/input/README.md#the-encoding-of-the-source)).
+
+- **Micro Focus: silent** on a character across 6|7, 7|8 or 72|73, on characters of unknown length there, and on the columns of a UTF-16 source. What the pages do say:
+  - A DBCS character is two bytes, two character positions: "250 single-byte or 125 double-byte characters" (Server Express 4.0 SP2 `lhintr.htm`; Visual COBOL 11.0 Variable Format `ErOIdWdzdhiEX9h8JCbgXw`); "All Double Byte Character Set (DBCS) symbols are two bytes (two characters) long" (COBCH1008, `kqb1742953214043`).
+  - "It is the programmer's responsibility to ensure that the two halves of a DBCS code do not get separated", for data and literals (Server Express 4.0 SP2 `lhdbcs01.htm`, `lhedbc01.htm`; Enterprise Developer 2.1 `HRLHLHDBCS01S011`, `HRLHLHDBCS01S015`; Visual COBOL and Enterprise Developer 3.0 to 11.0 in Japanese, `HRLHLHDBCS01S015`).
+  - DBCS and N literals "cannot be continued across lines" (Enterprise Developer 2.1 `HRLHLHDBCS01S013`, `HRLHLHDBCS01S012`; Server Express 4.0 SP2 `lhdbcs01.htm`).
+  - COBCH0570 (`qfg1742953180060`): "You do not have sufficient space in area B for SO/SI characters to be inserted for the DBCS items": area B is counted in bytes up to column 72; nothing on a character crossing it.
+  - COBCH1001 (`soh1742953213426`): a character in column 7 which the compiler cannot interpret is treated as a space. That is about a whole character, not half of one, and is not taken to accept a crossing.
+  - Editor only: "You cannot split DBCS characters across margin boundaries" (Object COBOL 4.1 and Server Express 2.0 `prnals.htm`; Server Express 4.0 SP2 Japanese `classic/prnals.htm`).
+  - `SOURCE-ENCODING` takes `UTF16` (`GUID-8D8BB85B`, Visual COBOL 3.0 to 11.0) and says nothing of columns. The only measure of a Unicode source line is "256 bytes of source when represented in UTF8 encoding", for free format (Visual COBOL 11.0 and 12.0 Free Format, `XXEVosWDQ2d60fSqs5d3mw`, `qEqyn_rdUHZxTI1S~ofKyA`).
+- **IBM: a DBCS string may not run onto the next line**, which covers column 72, where the program text of a line ends; no page tells what the compiler does with a character split there (Enterprise COBOL 6.4 Language Reference, SC27-8713-03):
+  - p. 12: "Words formed with DBCS characters cannot be continued across lines."
+  - p. 48: "The embedding of DBCS characters in a comment line must be done on a line-by-line basis. Words containing those characters cannot be continued to a following line."
+  - p. 58: DBCS user-defined words, DBCS literals and literals containing DBCS characters cannot be continued.
+  - p. 117: "When a comment-entry that is contained on multiple lines uses DBCS characters, shift-out and shift-in characters must be paired on a line."
+  - Programming Guide 6.4 and 4.2: only splitting of data ("Avoid operations that might split a multibyte character"), nothing on source columns.
+- **GnuCOBOL, measured** (cobc 3.2, MSYS2 build, `-std=default`, `mf` and `ibm`, EUC-JP, テ = X'A5C6'):
+  - X'A5' in column 72 and X'C6' in 73, after `DISPLAY 'C'`: "'?' is not defined", nothing compiled.
+  - The same inside a literal whose quote follows: "continuation character expected".
+  - The same inside a literal which goes on in a continuation line: compiled, the literal keeps X'A5' alone (output `a5 59 5a` before `YZ`); in Shift_JIS, あ = X'82A0' in columns 72 and 73, the same with X'82' (measured 2026-12-22, ledger T0177).
+  - X'A5' in column 6 and X'C6' in 7: "invalid indicator '?' at column 7".
+  - The same character at 72 and 73 of a comment line (`*` in column 7): compiled and run.
+  - Variable format (`-fformat=variable`): three EUC katakana of half width (six bytes) and `*` make a comment line; in Shift_JIS (three bytes) the line is program text.
+- **Unknown bytes.** A character decoded from the source whose bytes cannot be told again: U+FFFD for bytes which were no character, a character of JIS X 0212 in EUC-JP (three bytes; encoding_rs decodes them and never encodes them), or one which sequences of different lengths stand for. Where the columns are bytes, the area of the text after it is not known.
+- **Searched without a result** (2026-12-22; the first round, then a wider round of ledger T0169):
+  - Local `reference/micro-focus/`, all 43927 `.html` and 9193 `.htm` pages: DBCS, double-byte, multi-byte or UTF near column 72, 73, 7 or 8, margin R or area B; split, straddle or cross with column or margin; in Japanese 2 バイト, DBCS, 全角 or 日本語 near 72 桁, 7 桁目, カラム, 列 or 領域 B. Only the editor note and the line lengths above.
+  - Server Express 4.0 SP2 (local copy of `https://www.amc.rocketsoftware.co.jp/manuals/SE40SP2/`): English `lhintr.htm`, `lhdbcs01.htm`, `lhedbc01.htm`, `lhglos01.htm`; Japanese `classic/` (895 pages from CP932): `atdbcs.htm`, `atedbc.htm`, `prnals.htm`, `emsynt.htm` (messages 0004, 0570, 0717, 0718, 1001, 1008, 1048), `cyadir.htm` (DBCS, DBCSSOSI, DBCHECK, NCHAR, SOURCEFORMAT). Nothing on a split character.
+  - Visual COBOL 10.0 to 12.0 and Enterprise Developer 12.0 in English: the source format pages (`VRvo1vP6nBgcvQF_SDO65A`, `hDrIghe8eoQbbYdkD352SA`, `Z51KXvriH2AzFlWb1sNDDg`, `D6XoYVyaifhU7kvFj5Ke4Q`, `Ktk3TfS4OK2hff5Kl6M0Iw`, `ErOIdWdzdhiEX9h8JCbgXw`, `XXEVosWDQ2d60fSqs5d3mw`), continuation of lines (`T7mCy8tjreKqZeLecgKgUg`), the glossary, UTF-8 literals (`embiVkXp2eYHNBn35gOp7w`).
+  - Enterprise Developer 2.1 in English, the 16 pages `HRLHLHDBCS01*`; Visual COBOL and Enterprise Developer 3.0 to 11.0 in Japanese: `HRLHLHDBCS01*`, `GUID-8D8BB85B`, `GUID-12D27CD2`, the directive pages with 7 桁 or 72 列 (`HRCDRHCDIR0X`, `HRCDRHCDIR2S`, `HRCDRHCDIR9J`), `HRLHLHINTR01U904`; Visual COBOL 11.0 Japanese pages with both DBCS and 分割.
+  - Visual COBOL and Enterprise Developer 12.0 messages (`https://docs-be.rocketsoftware.com/api/bundle/vcedmessages_rg_120/page/<id>.html`): all 1939 COBCH titles and the other titles for split, column, half, encoding and UTF; fetched COBCH0004, 0010, 0570, 0706, 0717, 0797, 1001, 1008 and 1048. None is about a character split by a column. COBCH0570, 1001 and 1008 are saved to `reference/micro-focus/t0169/`.
+  - Net Express 4.0 `atdbcs.htm` from the Wayback Machine (`https://web.archive.org/web/20041119164413id_/http://supportline.microfocus.com:80/documentation/books/nx40/atdbcs.htm`): the same text as `lhdbcs01.htm`. Net Express 3.1 `atdbcs.htm` and `atedbc.htm` on microfocus.com: 404.
+  - Visual COBOL 9.0 "Specifying character encoding" (`GUID-B456C3FA`): 444 on microfocus.com, 404 on the Wayback Machine and amc.
+  - Web: "Visual COBOL SOURCE-ENCODING directive UTF16 source fixed format columns", "Micro Focus COBOL DBCS character column 72 split fixed format source", "docs.rocketsoftware.com Visual COBOL 12.0 SOURCE-ENCODING UTF16": only the pages above and a community thread.
+  - IBM 6.4 Language Reference for DBCS with column 72, split, across and Area B: only the rules above; Programming Guides 6.4 and 4.2.
+- **What this means for Cobaltite.** `ProgramArea::problems` (crates/cobaltite-cobol) notes such lines; `run`, `ir`, `compile` and `java` do not execute them, other commands warn.
+  - Each dialect's message names its own evidence: for MF the silence of the pages above (HRLHLHDBCS01S015, `lhdbcs01.htm`, COBCH0570), for IBM SC27-8713-03 pp. 12, 48, 58 and 117, the measurement of cobc for GC alone (GnuCOBOL is evidence for GC only).
+  - Where Cobaltite counts columns by its own convention (two for a character of full width: ILE, ACU, RM, FUJITSU, HITACHI, TANDEM, ISO), the pages above are about bytes of DBCS codes and do not apply; the refusal rests on that convention. MF, IBM and GC count bytes of UTF-8 too ([utf8-source-columns](#utf8-source-columns)).
+  - Not refused: a whole line of comment by `*` in column 1 of Micro Focus (GUID-66D06BD6); column 72 of a comment line; U+3000 across column 72 (blank on both sides) where no literal is open there (none left open by the line, not a continuation line); a character of unknown bytes followed only by blanks which ends before the last area ends however many bytes it has.
+  - In a block of EXEC SQL in FIXED, Pro\*COBOL's own refusal (oracle.rs) is the only message.
+  - Tests: `characters_across_the_end_of_an_area`, `characters_across_in_copybooks_and_warnings`, `pro_cobol_refuses_a_character_across_an_area_once`, `characters_of_unknown_bytes_in_the_areas`, `fixed_format_in_utf_16` (apps/cobaltite-cli/tests/input.rs).
+
+<a id="utf8-source-columns"></a>
+
+## The columns of a source in UTF-8 for MF, IBM and GC
+
+Researched on 2026-12-22 (ledger T0172), built in T0175. With a source in UTF-8, MF, IBM and GC count the columns of fixed and variable format in bytes of UTF-8, not in characters and not in display widths. A character of UTF-8 whose bytes cross 6|7, 7|8 or 72|73 is then split, as a DBCS code can be, and is refused ([input.md](../using/input/README.md#the-encoding-of-the-source)).
+
+- **Micro Focus: indirect** (◐). No page gives the unit of a fixed-format column of a UTF-8 source. Every page which gives a unit for a source line gives bytes, one of them for UTF-8 explicitly. With the glossary this is the grade of evidence on which bytes were taken for Shift_JIS and EUC ([euc-halfwidth-kana-columns](micro-focus.md#euc-halfwidth-kana-columns)).
+  - Visual COBOL 11.0 (`XXEVosWDQ2d60fSqs5d3mw`) and 12.0 (`qEqyn_rdUHZxTI1S~ofKyA`) in English, Free Format: "There is no fixed right margin, though for practical purposes this implementation restricts the maximum length of a source line to 256 bytes of source when represented in UTF8 encoding." The same in Japanese in all 18 local copies of `HRLHLHINTR01U008`, Visual COBOL and Enterprise Developer 3.0 to 11.0.
+  - Server Express 4.0 SP2 (`lhintr.htm`) and Enterprise Developer 2.1 (`HRLHLHINTR01U008`): "250 single-byte or 125 double-byte characters", with no sentence on UTF-8. UTF-8 sources are not documented before 3.0 (SE 4.0 SP2, SE 5.1, NX 5.1 WS1 have UTF-8 only in XML samples and `lhares01.htm`).
+  - Variable Format (Visual COBOL 11.0 `ErOIdWdzdhiEX9h8JCbgXw`, 12.0 `OBGYGeKWSP4ZyaeXvNcpBQ`): "250 single-byte or 125 double-byte characters".
+  - Glossary of Visual COBOL 12.0 (`UlZubuEfG3a7MzmmzMWEYg`): "column: A character position within a print line or a screen line"; "character position: The amount of physical storage required to store a single standard data format character described as USAGE IS DISPLAY".
+  - Fixed Format (`_TBm1Hdg69jDh9cV7lKJOA`): "up to a maximum of 80 columns", no unit.
+  - `SOURCE-ENCODING` (Visual COBOL 11.0 Japanese `GUID-8D8BB85B`; 12.0 English `eY4vVVGe4sV0CftO_viVtA`, saved to `reference/micro-focus/t0172/`): ANSI, OEM, UTF8, UTF16, UTF16P, and a byte order mark overrides it; nothing on columns. COBOL for Visual Studio Code (`GUID-07A6E876`, saved): "When utf8bom is set, the Compiler will recognise the file encoding as UTF8."
+  - The nearest rule for a split character is for DBCS: the programmer keeps the two bytes of a DBCS code together (`HRLHLHDBCS01S015`); nothing on a split sequence of UTF-8.
+- **IBM: direct** for its UTF-8 compiler.
+  - Enterprise COBOL for z/OS has no UTF-8 source: "ccsid must be an integer that represents a valid CCSID for an EBCDIC code page" (Programming Guide 6.4, SC27-8714-03, CODEPAGE, p. 353).
+  - COBOL for Linux on x86 1.2 compiles in the code page of the locale: "The code page that is used for compilation is based on the locale setting at compile time" (Programming Guide, SC28-3118-01, p. 201), and Table 20 lists the code page utf-8 (p. 205).
+  - Its Language Reference (SC28-3117-01) defines "column: A byte position within a print line or within a reference format line" (glossary, p. 648), as Enterprise COBOL does (SC27-8713-03, p. 809). Words formed with multibyte characters cannot be continued (p. 12); a literal with multibyte characters cannot be continued (pp. 35 and 48).
+  - Context only, an editor: IBM LPEX `useSourceColumns` counts Unicode characters by default and bytes for DBCS/MBCS source encodings "to better emulate the editing of host files" (saved to `reference/ibm/t0172/`).
+- **GnuCOBOL, measured** (cobc 3.2.0, MSYS2 ucrt64; `-std=default`, `mf` and `ibm` alike; fixed unless noted; sources in UTF-8 without a byte order mark):
+
+| Case | By characters | By bytes | cobc 3.2 |
+| --- | --- | --- | --- |
+| `DISPLAY 'éééééé'`, then `'B'` in characters 68 to 70 | shows `B` | `'B'` in 74 to 76, ignored | `éééééé` only |
+| the same with `'eeeeee'` | shows `B` | shows `B` | `eeeeeeB` |
+| `DISPLAY 'ああ'` and `'B'` in characters 68 to 70 | fine | `'B` from 72 on: open literal | "continuation character expected" |
+| eight あ, `'B'` in characters 60 to 62 (columns 68 to 70 for Koopa, bytes 76 to 78) | shows `B` | ignored | `B` not shown |
+| `12345あ` (bytes 6 to 8) | indicator a space | indicator X'81' | "invalid indicator at column 7" |
+| `12345é` (bytes 6 and 7) | indicator a space | indicator X'A9' | "invalid indicator at column 7" |
+| `123456é` (bytes 7 and 8) | indicator é | indicator X'C3' | "invalid indicator at column 7" |
+| a literal to column 71, é in bytes 72 and 73, continued with `'YZ'` | ends in é | ends in X'C3' | compiles; output ends `c3 59 5a`, a lone lead byte |
+| the same with あ in bytes 72 to 74 | ends in あ | ends in X'E3' | compiles; output ends `e3 59 5a` |
+| `*` comment line with é across 72 | comment | comment | compiles |
+| `-fformat=variable`, six é and `'B'` in characters 246 to 248 | shows `B` | past 250, ignored | `éééééé` only |
+
+- **Decision** (PM, 2026-12-22): bytes of UTF-8 for MF, IBM and GC; a character split at 6|7, 7|8 or 72|73 is refused, for GC too, although cobc keeps the lone byte at 72|73: Cobaltite executes no broken bytes. MF stays ◐. Pro\*COBOL keeps its refusal of any character of UTF-8 which is not ASCII from 11.1 on.
+- **Searched without a result** (2026-12-22):
+  - Local `reference/micro-focus/`: Visual COBOL 11.0 Japanese, all pages with UTF-8 and 桁, カラム, 列位置, 文字位置, 72, ソース行 or ソース プログラム: only literals, directives, SQL, `HRCDRHCDIR0X` ($SET by column 72, no unit) and `GUID-03D75585` (UTF-8 literals). Visual COBOL 11.0 and 12.0 in English: "right margin", `SOURCE-ENCODING`, "UTF-8 source": only the pages above. `SOURCE-ENCODING` is not in the local copies of Enterprise Developer 2.1 to 3.0 or Visual COBOL 2.0, 3.0 and 5.0 (partial mirrors).
+  - docs.rocketsoftware.com (map `kqSEc7PNreRDjTSXypD2pg`, Visual COBOL 12.0 for Eclipse on Windows): `SOURCE-ENCODING`, `RUNTIME-ENCODING` (`u0hIaEMU1nBpGX6YmomW3A`), Unicode Support (`dFfHA2nJK4vtE80sl2838g`), cobutf8 (`zUfW~ByOd16aGFjVldmQPg`), COBOL and character encoding (`nM6RujG6IaVkbN5jmUBHKA`), UNIX and Windows character encoding (`Dj5kZykmzhZniJbLUh9saQ`, `K0LZTqpwRuHNAfI1Ls6iZw`): all found, all silent on source columns.
+  - docs-be.rocketsoftware.com bundle `visualcobol_dg4_80_html`: UTF-8 Data (`GUID-ED574236`, data items only); "Specifying character encoding" (`GUID-B456C3FA`): 404 in bundles 80, 90 and 100, and on cabs.microfocus.com.
+  - microfocus.com/documentation/visual-cobol/ VC22, VC23, VC24, VC30 and VC40 `GUID-8D8BB85B`: redirected to an opentext.com 404; no Wayback Machine snapshot.
+  - Web searches for UTF-8 source, fixed format, column 72 and bytes in Visual COBOL, in Japanese for 固定形式 72 桁 バイト 全角, for editor margins with double-byte characters, and for COBOL for Linux on x86 UTF-8 columns: nothing beyond the pages above.
+  - IBM Enterprise COBOL 6.4 Programming Guide (local PDF): UTF-8 with source, column or compile, ASCII with source or compile, "source ... EBCDIC": only CODEPAGE, p. 353. ibm.com/docs `SS7FZ2_1.2.0` PDFs: curl got 403, read by a web fetch and saved to `reference/ibm/`.
+- **Tests**: `utf8_columns_count_bytes`, `utf8_characters_across_an_area_are_refused`, `pro_cobol_utf8_non_ascii_still_refused_once` (apps/cobaltite-cli/tests/input.rs), `columns_are_bytes_of_utf8_where_the_dialect_counts_bytes` (apps/cobaltite-cli/tests/format.rs), `definitions_after_utf8_characters_are_at_the_name` (apps/cobaltite-lsp/tests/server.rs), `github_30_full_width_characters` (crates/cobaltite-parser/tests/issues.rs), `source_columns_count_bytes_of_utf_8` (crates/cobaltite-cobol).
+
+<a id="variable-format-column-250"></a>
+
+## The end of a line of variable format; IBM literals with multibyte characters
+
+Researched on 2026-12-22 (ledger T0177). The program text of variable format ends at column 250, counted in bytes as the other columns ([utf8-source-columns](#utf8-source-columns)). GnuCOBOL ignores the text after it; Micro Focus gives only the limit, so text after it is refused there; IBM has no variable format. Separately, IBM lets no literal with multibyte characters be continued.
+
+- **Micro Focus: the limit, nothing more.**
+  - "The only difference from fixed format is that the B area has no fixed right margin, though for practical purposes this implementation restricts the maximum length of a source line to 250 single-byte or 125 double-byte characters" (Enterprise Developer 2.1, `HRLHLHINTR01U999`; the same in the Japanese copies of Enterprise Developer 2.1 to 11.0; Visual COBOL 11.0 `ErOIdWdzdhiEX9h8JCbgXw`, 12.0 `OBGYGeKWSP4ZyaeXvNcpBQ`).
+  - No page found tells what the compiler does with text after column 250: cut, error or read on.
+- **IBM: no variable format.** Its reference format is fixed (area B to column 72) or extended (area B to column 252), chosen by `SRCFORMAT` (COBOL for Linux on x86 1.2, SC28-3117-01, p. 45). Cobaltite's VARIABLE is the format of Micro Focus; the extended format is not supported, so text after column 250 is refused in the dialect IBM.
+- **IBM: continued literals.** "The following items cannot be continued: Multibyte user-defined words; DBCS literals; Alphanumeric literals containing multibyte characters; National literals containing multibyte characters", while literals in hexadecimal notation may be (SC28-3117-01, p. 48; national literals also p. 35). Enterprise COBOL 6.4 says the same of DBCS characters (SC27-8713-03, p. 58).
+- **Micro Focus: continued DBCS literals.** An N literal "can not be split over two lines" (`HRLHLHDBCS01S012`), a DBCS literal "cannot be continued across lines" (`HRLHLHDBCS01S013`; Enterprise Developer 2.1; Japanese pages of Visual COBOL 3.0 to 11.0 the same: 「N 定数を複数行にわたって続けることはできない」, 「複数行にわたって DBCS 定数を記述することはできない」). A mixed literal may be continued: "A mixed literal cannot be continued across lines. This restriction has been removed" (`HRLHLHDBCS01S015`). Refused accordingly; a blank line between does not end a literal (IBM: "A blank line can be anywhere in a program", SC28-3117-01, p. 51).
+- **GnuCOBOL, measured** (cobc 3.2.0, MSYS2 ucrt64; `-fformat=variable`; sources in UTF-8 unless noted):
+
+| Case | cobc 3.2 |
+| --- | --- |
+| `DISPLAY 'A'` and `'B'` in columns 248 to 250 (a line of 250 bytes) | shows `AB` |
+| the same with `'B'` in columns 251 to 253 | shows `A`: ignored; the same with `-std=mf` and `-std=ibm` |
+| `'B'` in columns 249 to 251 | "continuation character expected": the literal ends open at 250 |
+| `X` in column 250 | "'X' cannot be used here": column 250 is program text |
+| あ in bytes 250 to 252 | "... is not defined" for the byte X'E3': the first byte stays |
+| a literal to column 249, é in bytes 250 and 251, continued with `'YZ'` | compiles; output ends `c3 59 5a` (also `-std=mf`, `ibm`) |
+| the same in Shift_JIS with あ (X'82A0') | compiles; output ends `82 59 5a` |
+| a comment line (`*` in column 7) with text after column 250 | compiles |
+
+- **Decision**: GC ignores the text after column 250, as cobc does; MF, IBM and the other dialects refuse non-blank text there in lines which are not comment lines; a character across column 250 is refused for all, for GC because cobc keeps broken bytes. Pro\*COBOL keeps its own message (IRECLEN). In the dialect IBM a continuation line which goes on with a literal holding a character of more than one byte in the encoding is refused.
+- **Searched without a result** (2026-12-22):
+  - Local `reference/micro-focus/` (Enterprise Developer 2.1 to 12.0, Visual COBOL 2.0 to 12.0, English and Japanese): "250 single-byte", 「最長 250」: only `HRLHLHINTR01U999` and `HRLHLHINTR01U008`; "too long", "exceed": only messages of COBSQL (CSQL-F-046, command line), OpenESQL (COBDB0101, COBDB0119) and a sample program, none on source lines.
+- **Tests**: `variable_format_ends_at_column_250`, `ibm_literals_with_multibyte_characters_are_not_continued`, `characters_of_unknown_bytes_in_variable_format`, `utf8_characters_across_an_area_are_refused` (apps/cobaltite-cli/tests/input.rs).
+
+
+<a id="not-on-size-error-alone"></a>
+## NOT ON SIZE ERROR without ON SIZE ERROR (2026-12-22, T0220)
+
+Whether NOT ON SIZE ERROR alone leaves the targets unchanged differs by dialect: ISO1985, IBM and GnuCOBOL keep them; Micro Focus (except COMP-5 and COMP-X targets) and RM/COBOL treat it as no phrase. The rule is `run.not-on-size-error-alone`. For IBM, which T0220 first read as truncation, see [below](#not-on-size-error-alone-ibm).
+
+- ANSI X3.23-1985 (FIPS PUB 21-2) 6.4.2, VI-68: "If the ON SIZE ERROR phrase is not specified and a size error condition exists ... the values of the affected resultant identifiers are undefined. ... the NOT ON SIZE ERROR phrase, if specified, is ignored." VI-67: with ON SIZE ERROR "the values of the affected resultant identifiers remain unchanged". IV-37 lists "SIZE ERROR or NOT ON SIZE ERROR phrase" as conditional phrases.
+- ISO/IEC FCD 1989:2001 (COBOL 2002 draft), Annex D.1 item 17, p. 824: "If a SIZE ERROR phrase is not specified and a NOT SIZE ERROR phrase is specified, checking for the size error condition is done. Justification: In the previous COBOL standard, the rules ... were not clear. ... Most implementors interpreted the rules to have size error checking done when NOT SIZE ERROR was specified and SIZE ERROR was not." 14.8.4 rules 1-2 (p. 407) then keep the targets; rule 3b skips the NOT phrase; FLAG-85 g) (p. 52) flags such statements.
+- ISO/IEC 1989:20xx CD 1.2 (2009, COBOL 2014 draft) 14.7.4, pp. 430-431: only "specified" and "not specified" (EC-SIZE); rule 3b and FLAG-85 NOT SIZE are gone. Not needed for the dialects here.
+- NIST NC170A MPY-TEST-F2-23 (ANSI reference "V1-67 6.4.2"): MULTIPLY 999999 BY 999999 GIVING 2-digit targets with NOT ON SIZE ERROR alone expects the targets 0 (their value before; truncation gives 01) and the phrase not taken. The same in NC106A, NC171A to NC173A, NC175A to NC177A, NC202A, NC253A: these ten fail with "no-phrase".
+- Micro Focus Visual COBOL 11.0 Language Reference: "ON SIZE ERROR Phrase Not Specified" (yaGIFm~isanvDJYFRzN45g): undefined, "the NOT ON SIZE phrase, if specified, is ignored"; "ON SIZE ERROR Phrase Specified" (X~izEPBZ_fizqEGvwTzZCw): "If a size error condition occurs, any NOT ON SIZE ERROR phrase is ignored whether or not an ON SIZE ERROR phrase is specified"; V6~82dbDQqwsEQvtWxh6_A and KzS1vKYA3GXq1GkgcvzoqQ add nothing. The same text in Object COBOL 4.1 lrpdf6.htm 10.1.5.2.1-2 (s026, s027), Net Express 3.0 and Mainframe Express 3.0.
+- Micro Focus exception, "COMPUTATIONAL-X and COMPUTATIONAL-5 Formats" (gor1gbCfj_mv7KpGDb7mTQ; lhclan.htm s043 of Server Express 4.0 SP2): "When either clause is present, only arithmetic results falling within this range, that is, not causing a size error, are stored."
+- IBM Enterprise COBOL 6.4 Language Reference (SC27-8713-03), SIZE ERROR phrases, pp. 296-297: without ON SIZE ERROR "truncation rules apply"; nothing for NOT alone with a size error. Programming Guide 6.4 p. 34 the same; COBOL for OS/390 & VM 2.2, COBOL/VSE 1.1 and COBOL for Linux x86 1.2 are silent. ILE COBOL (IBM i 7.3, SC09-2539-09) p. 252 has the ANSI wording. This sentence covers statements with no SIZE ERROR phrase: with NOT ON SIZE ERROR alone IBM keeps the targets (NISTIR 5510 2.7.1, [below](#not-on-size-error-alone-ibm)).
+- RM/COBOL Language Reference Manual, second edition (version 12), p. 202: undefined, "the NOT SIZE ERROR phrase, if specified, is ignored".
+- GnuCOBOL 3.2, measured: MULTIPLY 999999 BY 999999 GIVING T PIC 99 and ADD 999999 TO U PIC 99, each with NOT ON SIZE ERROR alone, keep 00 and skip the phrase; without the phrase 01 and 99. The same with `-std=default`, `cobol85`, `cobol2002`, `cobol2014`, `ibm`, `mf` and `rm`.
+- **Searched without more:** the Visual COBOL 11.0 pages of ADD, COMPUTE, DIVIDE, MULTIPLY and SUBTRACT (they link to the phrase pages); the local Visual COBOL 12.0 and Enterprise Developer 12.0 books; cyadir of Server Express 4.0 SP2 (Japanese); the Enterprise COBOL 6.4 Migration Guide; docs.rocketsoftware.com maps kqSEc7PNreRDjTSXypD2pg, nB056o8QN_tlVXpGJ0JQxA and zDdr5T1zcWtSWe2Dz9ygsA (404).
+
+<a id="convspace-utf8"></a>
+
+## CONVSPACE and NODBSPACE with U+3000 in a source in UTF-8
+
+Researched on 2026-12-22 (ledger T0218). No page tells how many single-byte spaces CONVSPACE makes of U+3000 in a source in UTF-8, where it has three bytes and so three columns ([utf8-source-columns](#utf8-source-columns)). Cobaltite keeps it there, where `NODBSPACE` and `CONVSPACE` would convert it, and refuses it where the number of spaces matters (sequence number or indicator area, a literal, before other text of the line); in a DBCS code it stays two spaces.
+
+- CONVSPACE "converts double-byte space characters in COBOL source files to single-byte spaces on input" and "only has an effect when the DBSPACE Compiler directive is off": no number, no encoding.
+  - Visual COBOL 8.0 and 11.0 (Japanese, `HRCDRHCDIR26`, local); cyadir of Object COBOL 4.1, Server Express 2.0, 4.0 SP2 and 5.1 (local); Enterprise Developer 12.0 English (`flt1742953116941_1`, docs-be.rocketsoftware.com, fetched 2026-12-22): the same text.
+- DBSPACE: with `NODBSPACE` "the double-byte space character was two ASCII space characters (x"2020")". That is two bytes for the two of a DBCS code; nothing on UTF-8.
+  - Visual COBOL 11.0 Japanese `HRCDRHCDIR2J` (local); Enterprise Developer 12.0 English `scz1742953135728_1` (fetched 2026-12-22).
+- `SOURCE-ENCODING` (Visual COBOL 12.0, `eY4vVVGe4sV0CftO_viVtA`, `reference/micro-focus/t0172/`): encodings only, nothing on double-byte spaces.
+- The two pages of Enterprise Developer 12.0 are saved to `reference/micro-focus/t0218/`.
+- Searched without a result: "UTF" in the pages above (only the character set of the HTML, and UTF-16 for national data in cyadir of Server Express 4.0 SP2).
+- Not taken: three spaces, one for each byte as x"2020" has. That would keep the columns, but no page says it; with two the rest of the line would move one column to the left of the areas.
+- Tests: `double_byte_spaces_of_the_source` (crates/cobaltite-interp/tests/micro_focus.rs).
+
+<a id="not-on-size-error-alone-ibm"></a>
+
+## IBM: NOT ON SIZE ERROR alone at a size error, third-party sources and errata (2026-12-22, T0225)
+
+The evidence supports "keep" for IBM Enterprise COBOL: IBM's own COBOL/370 was certified against CCVS85 4.2, whose NC170A and nine other programs expect the targets unchanged, with no nonconformities. No IBM text says this in words; the Language Reference only says "truncation" when "the ON SIZE ERROR phrase is not specified". This adds to the record of [NOT ON SIZE ERROR without ON SIZE ERROR](#not-on-size-error-alone) (T0220).
+
+- **ANSI X3.23b-1993 = ISO 1989:1985/Amd 2:1994**, the correction amendment which IBM claims (FIPS PUB 21-4B, `reference/iso/fips-21-4b-ansi-x3.23b-1993.pdf`). Its changes to section VI do not touch 6.4.2 (VI-67, VI-68). It adds only B-28 item 45 and B-35 item 8, "Size error condition without ON SIZE ERROR phrase": "If a size error condition occurs and an ON SIZE ERROR phrase has not been specified, the program will continue and the value of any affected resultant identifier is undefined." The justification is about transfer of control and does not name NOT ON SIZE ERROR. So the amendment does not settle NOT alone; FCD 1989:2001 D.1 item 17 still calls the rules "not clear".
+- **NIST Validated Products List 1994 No. 4** (NISTIR 5510, October 1994) and **1995 No. 4** (NISTIR 5731), `reference/iso/nistir-*.pdf`:
+  - 2.5: the current COBOL suite is "COBOL 85 (CCVS85) 4.2 PB93-504918".
+  - 2.4: a certificate can be extended without retesting only if "no new version of the validation system has been officially released during the interim period".
+  - 2.7.1, "Language processors with certificates – no nonconformities", page 2-8 of both: "IBM SAA AD/CYCLE COBOL/370 Version 1 Release 1", High subset, NIST-94/1081 and NIST-94/1082 (1994), NIST-94/1923 (expiry 6/1/96).
+  - NC170A of CCVS85 4.2 ("COBOL 85 VERSION 4.2, Apr 1993"), MPY-TEST-F2-23: MULTIPLY 999999 BY 999999 GIVING a PIC 99 target with NOT ON SIZE ERROR alone must leave it 0; truncation gives 01. NC is the nucleus, which every subset tests.
+  - So COBOL/370, the ancestor of Enterprise COBOL, kept the targets. The VSRs (with the test details) were not found online, so the version used is inferred from the dates and rule 2.4.
+- **NISTIR 5103** (VPL 1993 No. 1): COBOL/370 V1R1 NIST-93/1021 and 93/1022, High, no "Yes" under NONCONFORMITIES; the suite then listed is CCVS85 3.1, so it does not show the NOT-alone tests.
+- **IBM Language References, every edition here, have the same sentence**: "If the ON SIZE ERROR phrase is not specified and a size error condition occurs, truncation rules apply and the value of the affected resultant identifier is computed." COBOL/VSE 1.1 (SC26-8073-02), COBOL for OS/390 & VM 2.2 (SC26-9046-04), Enterprise COBOL 3.2, 3.4, 4.1, 4.2, 5.2, 6.1, 6.2, 6.3 and 6.4 (pp. 296-297), COBOL for Linux x86 1.2, and Enterprise COBOL 6.5 online (`SS6SG3_6.5/lr/ref/rlpdssiz.html`, fetched 2026-12-22). None has a sentence for NOT alone with a size error.
+- **Hints in the same books which point to checking:** the imperative-statement list counts ADD, COMPUTE, DIVIDE, MULTIPLY and SUBTRACT as imperative only "Without the ON SIZE ERROR or the NOT ON SIZE ERROR phrase" (6.4 LR); Table 32 speaks of "a SIZE ERROR clause"; Appendix H claims ISO 1989:1985 with AMD1 and AMD2, "All required modules are supported at the highest level".
+- **IBM i (not z/OS):** COBOL/400 V3R0M5 Reference p. 189: without ON SIZE ERROR "the value of the affected resultant identifier is unpredictable"; ILE COBOL 7.3 p. 252 has the ANSI wording. COBOL/400 V2R2 (NIST-92/2071) and V3R1 (NIST-94/2121) are also listed, Intermediate, without nonconformities.
+- **Searched without result:**
+  - local `reference/ibm`: Enterprise COBOL 6.4 Programming Guide (p. 34 "If you do not specify the ON SIZE ERROR phrase, the assignment is carried out with truncation"; "Handling errors in arithmetic operations" names ON SIZE ERROR only), 6.2 and 4.2 Programming Guides, 6.4 Migration Guide and COBOL for OS/390 & VM 2.2 Migration Guide (only the DIVIDE and MULTIPLY intermediate-result change), 6.4 Performance Tuning Guide, FLAGSTD categories (6.4 PG Table 125: no category for NOT SIZE), OS/VS COBOL 2.4 (no NOT phrases), the Japanese 3.1 and 6.1 LRs (pdftotext loses the Japanese text);
+  - COBOL/VSE Migration Guide GC26-8070-00 (public.dhe.ibm.com): DIVIDE and MULTIPLY intermediate results only;
+  - IBM COBOL for MVS & VM Release 2 announcement (public.dhe.ibm.com `cobolwpl.txt`): "meets the specifications of ... FIPS Publication 21-3", nothing on SIZE ERROR;
+  - `reference/ibm/support` APARs and the web for APARs (PH47833, PH48674, PH49828: ON SIZE ERROR not executed for 19-digit binary/packed results; none on NOT ON SIZE ERROR alone);
+  - VS COBOL II Language Reference GC26-4047: not on bitsavers (`pdf/IndexByDate.txt`), not found by web search; COBOL/370 Language Reference: not found;
+  - NISTIR 5693 (VPL 1995 No. 3): 404 at nvlpubs; the VSRs NIST-94/1081, 1082, 1923: not found (NTIS, DTIC, web);
+  - web searches (2026-12-22, 7): IBM docs, IBM-MAIN, ibmmainframes, tutorials (mainframestechhelp, ibmmainframer, datafield.dev, srinimf): none states what IBM does with NOT alone at a size error;
+  - ibm.com/docs API (`/docs/api/v1/content/...`): 403 to curl; the page was read with a fetch tool instead.
+
+## IBM, GnuCOBOL and Micro Focus: directives audited without result (T0200, 2026-12-22)
+
+The audit T0200 of the refused IBM, GnuCOBOL and OpenESQL directives found no page for these; they stay refused.
+
+- `CBL` and `PROCESS` statements of Micro Focus: a grep of `reference/micro-focus/**/*.htm*` for "CBL 文", "PROCESS 文", "CBL/PROCESS" and "PROCESS statement" found only entries of the contents (`mf-toc.html`) of Enterprise Developer 5.0 to 11.0, none about directives of Micro Focus. A web search found only the IBM PROCESS (CBL) pages and the Micro Focus `$SET` page (HHBUCHCOMP08).
+- `>>TURN`, `>>PROPAGATE`, `>>CALL-CONVENTION`, `LEAP-SECOND` for Micro Focus: no hit in the pages of Visual COBOL 8.0 and 11.0 (Japanese) or in `toc.tsv`.
+- The Db2 SQL processing options of IBM `SQL('...')` (`APOSTSQL`, `DATE`, `DEC`, `STDSQL`, `CONNECT`, ...): no Db2 for z/OS manual is in `reference/`; none was fetched in that read-only task.
+
+## NULL as an argument of CALL, and SQLROWIDGET in the default context (T0023, 2026-12-23)
+
+GnuCOBOL takes `NULL` as an argument of `CALL`, except with `-std=cobol85` and `xopen`, and passes a null address for it; RM/COBOL allows it without telling what it passes; the manuals of Micro Focus, IBM, Fujitsu, Hitachi, ANSI 1985 and ISO allow it nowhere in the format which Cobaltite has. Pro\*COBOL's `NULL` for the default context of `SQLROWIDGET` is that null address, and its guide gives 0 `BY VALUE` for compilers without it ([compatibility.md](../dialects/compatibility/README.md#null-as-an-argument-of-call), [input.md](../using/input/sql.md#sqlrowidget)).
+
+- Pro\*COBOL Programmer's Guide 10.2, 4-26 and 4-27 (the same in 26ai, 4.8.1): "To use the default context, pass the figurative constant NULL as the first parameter in the call to SQLROWIDGET", and "If your compiler does not allow using the figurative constant NULL in a CALL statement, you can declare a variable with picture S9(9) COMP VALUE 0 and use that with the BY VALUE clause": what the routine gets is a null address.
+- Micro Focus, HRLHLHPDF804 (the CALL statement) of Visual COBOL and Enterprise Developer 4.0 to 11.0 (Japanese, `reference/micro-focus/*/HRLHLHPDF804.html`): "literal-3, literal-4 および literal-5 は、表意定数であってはならない", the literals of BY REFERENCE, BY CONTENT and BY VALUE in the syntax diagram (GUID-53ED6D97 of 11.0). Enterprise Developer 2.1 and Server Express 6.0 (English): "Literal-1, literal-2, and literal-3 cannot be a figurative constant". The same page: OMITTED "is equivalent to passing a null address", "identical to BY VALUE 0".
+- Micro Focus, HRLHLHCLANU014F004 (figurative constants) of Visual COBOL 11.0: NULL and NULLS are figurative constants, for pointers which hold no address.
+- IBM Enterprise COBOL for z/OS 6.4 Language Reference, CALL statement, pp. 318 to 322: BY REFERENCE takes no literal; literal-2 of BY CONTENT "A figurative constant (except ALL literal or NULL/NULLS)"; literal-3 of BY VALUE a numeric literal, ZERO, one character or a single-byte figurative constant (SPACE, QUOTE, HIGH-VALUE, LOW-VALUE). COBOL for Linux on x86 1.2 Language Reference (SC28-3117-01): the same.
+- Fujitsu NetCOBOL 12.2 Language Reference (B1WD-3477-04ENZ0), 6.4.6: BY REFERENCE and BY VALUE take identifiers; literal-2 of BY CONTENT "must be a nonnumeric literal, hexadecimal nonnumeric literal, or national nonnumeric literal".
+- ISO/IEC 1989 CD 1.2 (2009), 8.4.2.10.2: NULL "may be used only as a sending operand in an INITIALIZE or a SET statement; as an argument in a program-prototype format CALL statement, a function-prototype format function activation, or a method invocation; or in a pointer-or-object-reference relation condition". There it "references a data item of category data-pointer that contains the null address" (8.4.2.10.3).
+- GnuCOBOL 3.2, measured with cobc on 2026-12-23: `CALL 'CALLEE' USING NULL R`, `BY REFERENCE NULL`, `BY CONTENT NULL` and `NULLS`, with `-std=default`, `mf`, `ibm`, `cobol2014` and `rm`: the called program finds `ADDRESS OF` its parameter NULL. `BY VALUE NULL` makes C with `*(NULL)` which gcc refuses ("invalid use of void expression"), except with `-std=rm`. The GnuCOBOL manual shows `call "CBL_GC_HOSTED" using null "argc"`.
+- Hitachi COBOL2002 言語 拡張仕様編 of 04-70 (3021-3-605-60), 16.3.2 (CALL with BY VALUE), syntax rule 3: a constant BY VALUE is an alphanumeric or numeric constant or ZERO; no NULL. Corrected by T0024 (2026-12-23): 25.4.5 of the same book allows NULL as the constant BY VALUE, and 25.1.4 (e) as well; only BY REFERENCE and BY CONTENT take none ([hitachi-call-constants](#hitachi-call-constants)).
+- RM/COBOL Language Reference Manual, second edition (version 12): NULL "may only be used in VALUE clauses associated with a pointer data item, in relation conditions involving another pointer item, in the USING phrase of the CALL statement, ..." (p. 26); a literal without a phrase is passed BY CONTENT (p. 282); the format of CALL has BY REFERENCE and BY CONTENT, no BY VALUE, and OMITTED operands "have a null address" (p. 281); "A pointer is a 24-byte structure that includes address, offset, and length fields", implementation-dependent (p. 145). What a NULL passed BY CONTENT holds in those 24 bytes is not told, so it is not supported.
+- IBM Enterprise COBOL for z/OS 6.4 Programming Guide, "Testing for OMITTED arguments", p. 567: "you can test whether an argument was passed as OMITTED by comparing the address of the corresponding parameter to NULL"; the Language Reference only says "Indicates that no argument is passed".
+- ANSI X3.23-1985, 4.2.2.2.3 (IV-10): the figurative constants are ZERO, SPACE, HIGH-VALUE, LOW-VALUE, QUOTE and ALL literal (and symbolic characters); there is no NULL.
+- GnuCOBOL 3.2, more runs of the same program with cobc on 2026-12-23: `-std=mvs`, `gcos`, `cobol2002`, `bs2000`, `acu`, `realia` and `mf-strict`: the null address (`NONE ABCD`, for `acu` and `realia` with `DISPLAY ... UPON SYSOUT`, as their `DISPLAY` opens the terminal). `-std=cobol85` and `xopen`: "'NULL' is not defined, but is a reserved word in another dialect". `-std=ibm-strict`: `USING NULL R` passes the null address, `BY CONTENT NULL` is "syntax error, unexpected Identifier, expecting CONTENT or REFERENCE or VALUE", as IBM's page has it; Cobaltite has no rules for `ibm-strict`.
+- `compile --dialect gc` refused `01 MY-ROWID SQL-ROWID.` ("not supported: 01 MY-ROWID SQL-ROWID."): with GnuCOBOL each item without a VALUE gets a first value, and the handles of Pro\*COBOL, which are pointer items, went to the clearing with SPACE or ZERO, which a pointer cannot take, instead of starting null as pointers do. A defect of Cobaltite, fixed in crates/cobaltite-ir/src/lower.rs (`is_sql_handle`); the guide gives these items no VALUE (G 10.2, 4-12, E-7).
+
+<a id="characters-written-as-another"></a>
+
+## Characters whose code decodes to another one: ¥, ‾, − and the ISO-2022-JP half-width katakana (T0313, 2026-12-23)
+
+Cobaltite writes no code for a character whose code from the encoder decodes to another character: ¥ (U+00A5), ‾ (U+203E) and − (U+2212) in Shift_JIS and EUC-JP, − and the katakana of half width in ISO-2022-JP ([input.md](../using/input/README.md#characters-written-as-another)). No COBOL manual speaks of these characters; the encoding standards do.
+
+- WHATWG Encoding Standard, version of 2026-12-21 (`reference/whatwg/encoding-standard.html`), 12.3.2 "Shift_JIS encoder": "If codePoint is U+00A5 (¥), then return byte 0x5C. If codePoint is U+203E (‾), then return byte 0x7E. … If codePoint is U+2212 (−), then set it to U+FF0D (－)." 12.1.2 "EUC-JP encoder" has the same three steps. The decoders (12.1.1, 12.3.1) return an ASCII byte as its code point, so X'5C' is U+005C and X'7E' U+007E; X'817C' and X'A1DD' are U+FF0D (index jis0208).
+- The same standard, 12.2.2 "ISO-2022-JP encoder": ¥ and ‾ are X'5C' and X'7E' of the Roman state (JIS X 0201), which its decoder reads back as ¥ and ‾; − is set to U+FF0D there too, and a katakana of half width (U+FF61 to U+FF9F) to the code point of index ISO-2022-JP katakana, a katakana of full width of JIS X 0208 (ｱ to ア, U+30A2), as the state has no JIS X 0201 katakana.
+- Microsoft CP932 to Unicode table 2.01 of 1998-04-15 (unicode.org `Public/MAPPINGS/VENDORS/MICSFT/WINDOWS/CP932.TXT`, `reference/unicode/vendors/CP932.TXT`): 0x5C is U+005C, 0x7E U+007E, 0x817C U+FF0D; U+00A5, U+203E and U+2212 are in no row.
+- The Java runtime already had the codes of its decoder only (`Cobol.codesOf`, used by `bytesIn` and the names of the class library), so it refused the three while `encode_with` of cobaltite-core wrote X'5C', X'7E' and X'817C' (found by T0311). Core was changed; the bytes of Rust and Java now agree.
+- Not used: the obsolete JIS X 0208 Shift_JIS table of unicode.org (`OBSOLETE/EASTASIA/JIS/SHIFTJIS.TXT`), which reads X'5C' as ¥ (JIS X 0201 Roman), as Cobaltite decodes Shift_JIS by the WHATWG standard, the mapping of CP932; a code is written only where the decoder Cobaltite uses gives the character back.
+
+<a id="ibm-6-5-manuals"></a>
+## IBM Enterprise COBOL 6.5: the manuals and what changed from 6.4 (T0013, 2026-12-23)
+
+Of Enterprise COBOL for z/OS 6.5 (2025), `reference/ibm/` now has the Migration Guide in English (GC27-8715-04, 31 May 2026 update) and the Language Reference in Japanese (© 1991, 2025), both from the Wayback Machine. The English Language Reference (SC27-8713-04) could not be had by a program. The reserved words are the same as in 6.4; three context-sensitive words were added.
+
+- **Where the files came from.** `publibfp.dhe.ibm.com/epubs/pdf/igy6lr50.pdf`, `igy6mg50.pdf` and `igy6pg50.pdf` answer 404 (the names of 6.4 were `igy6lr40` and so on). `www.ibm.com/docs/en/SS6SG3_6.5/pdf/lrmvs.pdf`, `mg.pdf`, `pgmvs.pdf`, `download/cobolv6r5_en.zip` and `Local_build_files/pdfversion.html` answer curl with an "IBM notice" page (HTTP 403). The IBM Support page "Enterprise COBOL for z/OS documentation library" (`ibm.com/support/pages/node/611415`) lists these addresses and SC27-8713-04 for the Language Reference.
+- **Wayback Machine, 2026-12-23.** It has `docs/en/SS6SG3_6.5/pdf/mg.pdf` (2026-06-07), `pgmvs.pdf`, `msg.pdf` and `Ent_COBOL_zos_6_5_LPS.pdf`, and of `docs/ja/SS6SG3_6.5/pdf/` the files `lrmvs.pdf` (2026-06-08), `mg.pdf`, `pgmvs.pdf`, `cg.pdf`, `perfguide.pdf` and `msg.pdf`. It has no English `lrmvs.pdf`, under `SS6SG3_6.5` or `SS6SG3_6.5.0`, nor the zip of the documentation. The Japanese `mg.pdf` under 6.5 is the Migration Guide of 6.4 (GC27-8715-03, 2022) and was not kept. The Programming Guide was not fetched.
+- **The summaries of changes stop at 6.4.** The "Summary of changes" of the 6.5 Migration Guide (pp. xvi-xvii) and of the 6.5 Language Reference online (`SS6SG3_6.5/lr/rlsummvs.html`, read with a web fetch) list 6.4 and its PTFs only. What 6.5 added is on the page "What's new in Enterprise COBOL for z/OS 6.5 and COBOL 6.5 with PTFs installed" (`SS6SG3_6.5/new/sum.html`, read with a web fetch).
+
+What 6.5 added to the language, with the pages of the Japanese Language Reference (2025):
+
+- `TYPEDEF` and `TYPE` clauses, user-defined types (p. 65; `TYPEDEF` p. 242, `TYPE` pp. 243-244). `TYPEDEF ... STRONG` and pointers restricted to a type came with PTF PH73209 (September 2026) and are only online.
+- Qualification from the highest level down with `::`, as in `Move space to A::B::C` (pp. 49-50, 69-76), also of index names, as in `Set mytab2::idx1 to 7` (p. 79).
+- `OPTIONAL` after `BY REFERENCE` in `PROCEDURE DIVISION USING` (pp. 267, 269) and the omitted-argument condition `data-name-1 IS [NOT] OMITTED` (p. 291).
+- `COUNT BYTES identifier-11` in `JSON GENERATE` (pp. 379, 383).
+- Two optional arguments of `FUNCTION ULENGTH` (pp. 669-670).
+- VSAMDB files, JSON documents in VSAM (pp. 142-146 and the statements of files).
+- Only online, PTFs after the Japanese edition: the directives `PUSH` and `POP` (PH73031), `MOVE` and comparisons of UTF-8 with numeric items (PH69556).
+- Compiler options, not syntax: `ARCH(15)`, `ARCH(10)` removed, `ARCH(11)` the default; the same for `TUNE` (Migration Guide p. 187); `SMARTBIN(NAMES|NONAMES)`; `ADATA(EMBEDDED|SEPARATE)` (PH70635); `TERM(SOURCELINE)` (PH72005). `cjbuild` no longer prefixes "LIB" to a DLL written to a data set (Migration Guide p. 189).
+
+Reserved words, 6.4 against 6.5:
+
+- **The table of reserved words did not change.** The 61 potential reserved words and the 52 standard-only words of the 6.4 Language Reference (SC27-8713-03, Table 83, pp. 761-778) are the same as on the 6.5 page "Reserved words" (read with a web fetch). In the Japanese 6.5 Language Reference (pp. 773-787) the rows read have the same columns; the 49 rows whose word was printed in a font that pdftotext does not read without the CMap are as many as the words of 6.4 it lacks.
+- **`TYPEDEF` stays a potential reserved word** in 6.5, though 6.5 has the clause: Japanese Language Reference p. 786, the page online, and the Migration Guide, where `TYPEDEF` and `::` are RFD, "reserved for future development" (Appendix B, pp. 295 and 298). `TYPE`, `OPTIONAL` and `OMITTED` were reserved in 6.4 already. `STRONG` is not in the table.
+- **Context-sensitive words.** 6.4 (Table 84, p. 779) has 18. The Japanese 6.5 edition (p. 788) adds `IGNORING` (`JSON PARSE`); the page online adds `CODEPAGE` (`ENCODING` phrase) and `STRONG` (`TYPEDEF` clause) too. `CODEPAGE` and `IGNORING` are in the syntax of the 6.4 edition already, without being listed.
+
+Searched without a result: the English 6.5 Language Reference at the addresses above and in the Wayback Machine under the locales en, de, zh, es, it, ko, pt-br and zh-tw (for fr the archive was offline).
+
+<a id="national-items-of-other-dialects"></a>
+
+## Other dialects: national, DBCS and PIC U items (T0042, 2026-12-23)
+
+The manuals of NetCOBOL, COBOL2002, ILE COBOL, ACUCOBOL-GT, RM/COBOL, the ISO drafts and Enterprise COBOL 6.4 answer which encoding national, DBCS and `PIC U` items take; the conclusions are in [compatibility.md](../dialects/compatibility/execution.md#national-and-dbcs-items-of-other-dialects). Two points stay unclear.
+
+- **Read in `reference/`, with an answer.**
+  - NetCOBOL: Language Reference 12.2 (B1WD-3477-04ENZ0), 1.2.3.4, 1.2.4, 4.2.3.4, 5.4.4, 5.4.9 and 6.3.4; User's Guide V13.0 Windows (B1WD-3698-01Z0), 6.2.3, 6.2.4, 6.3, A.3.14, A.3.36, A.3.42 and M.4.1.
+  - COBOL2002: 言語 拡張仕様編 04-70 (3021-3-605-60), 1.2, 1.2.1, table 1-1, 1.6.4, 1.6.5, 24.3.5 and 25.5.1; 使用の手引 手引編 (3021-3-602-50), chapter 27.
+  - ILE COBOL Language Reference 7.3 (SC09-2539-09), pp. 7–11, 34, 180, 186 and 240.
+  - ACUCOBOL-GT 8.1.3 Reference Manual (p. 5-52) and Appendices (B-10, B-11, H-44, H-107); release notes of extend 9.0 to 10.2 (ECN-4363 of 10.1).
+  - RM/COBOL 12 Language Reference (pp. 124, 140) and User's Guide (p. 374).
+  - ISO/IEC FCD 1989:2001 and CD 1.2 of 2009, 8.1.1.
+  - Enterprise COBOL 6.4 Language Reference, pp. 7–8, and Programming Guide, CODEPAGE, pp. 353–354; for the refusal of `PIC U` (T0333) the Language Reference, pp. 176 (4 bytes a character), 195 (`DYNAMIC LENGTH`) and 207 (`BYTE-LENGTH`).
+  - ANSI X3.23-1985 (FIPS PUB 21-2), 5.9.4, p. VI-29: five categories of data, none national (T0333).
+- **Downloaded.** NetCOBOL V12.2 User's Guide Linux(64), J2UL-2305-03Z0, from resources.global.fujitsu (200, a PDF), for the default of `ENCODE` on Linux; saved as `reference/fujitsu/j2ul-2305-03z0.pdf`. The same file at software.fujitsu.com and www.fujitsu.com/jp answered with a Vercel security checkpoint page instead of the PDF, and the Wayback Machine had no capture (`2024id_`).
+- **Searched without a result.**
+  - ACUCOBOL-GT: the 8.1.3 Reference Manual and Appendices for "national", "PIC N", "DBCS", "double-byte", "UTF-16": no national item. extend-acucobol 9.2.5 pages at www.microfocus.com (BKRFRFDATAS043, BKUSUSCOMPUS2.2.10) redirected and then answered "Access Denied"; a web search found no page of docs.rocketsoftware.com on national items of ACUCOBOL-GT.
+  - RM/COBOL 12: Language Reference and User's Guide for "national", "PIC N", "unicode", "UTF-16": only the terminal DBCS of TERM-ATTR.
+  - COBOL2002: the national space without `-UniObjGen` and without `-JPN,V3JPNSpace` is given only by the example in 24.3.5, under an option that also names `-CompatiV3`; 1.2.1 and table 1-1 give it only for `-UniObjGen`. The encoding of `PIC N` in the EUC environment of AIX is not given (25.5.1 lists only functions). The 標準仕様編 is not in `reference/` (see [Hitachi: 標準仕様編](#hitachi-functions) above).
+  - Hitachi and Fujitsu: no `PIC U` in any of their manuals in `reference/`.
+
+<a id="hitachi-call-constants"></a>
+
+## Hitachi COBOL2002: constants as arguments of CALL (T0024, 2026-12-23)
+
+The CALL statement of the 標準仕様編 (10.8.4) is still not to be had, but 25.4.5 of the 拡張仕様編 says which constants CALL takes: `BY CONTENT` and `BY VALUE`, not `BY REFERENCE`, and `NULL` only `BY VALUE`. The earlier reading, constants only `BY VALUE` and no `NULL` (16.3.2), was wrong. Conclusion: [compatibility.md](../dialects/compatibility/README.md#constants-as-arguments-of-call-in-cobol2002).
+
+- **Found.**
+  - 言語 拡張仕様編 of 04-70 (3021-3-605-60), 25.4.5 "CALL 文の引数指定の拡張", p. 502: `定数3` under `BY CONTENT`, `定数4` under `BY VALUE` in the format; syntax rule 1 "定数 3，定数 4 は，英数字定数，小数点のない 9 けた以内の数字定数，浮動小数点数字定数，および表意定数 ZERO でなければならない。ただし，定数 4 には表意定数 NULL も指定できる"; general rule 3: `定数3` is received `[BY REFERENCE]`, "(a) 英数字定数：指定した定数と同じ長さの項目 (b) 数字定数／表意定数 ZERO：4 バイトの 2 進項目 (c) 浮動小数点定数：USAGE COMP-2 の項目". It refers to "標準仕様編 10.8.4 CALL 文".
+  - The same text in 25.4.5 of 3021-3-605-40 (p. 426) and -50 (p. 503), 26.4.5 of 3020-3-D45-Q0 (2017; PDF and HTML page GD450550 with figure ZU352700.GIF) and 24.4.5 of 3020-3-D45-J0 (2013; HTML page GD450532, the same figure redrawn).
+  - 25.1.4 表意定数（POINTER 項目）, general rule 1 (e): NULL can be written as "CALL 文，INVOKE 文の BY VALUE に指定する定数" (04-70 p. 484; 26.1.4 of -Q0, GD450535; 24.1.4 of -J0, GD450517).
+  - 使用の手引 手引編 3021-3-602-50, 17.1.3 (2) "CALL 文での定数指定の引数", pp. 345-346, the same in -30 and -40: "数字定数，および ZERO は 4 バイトの 2 進形式", "浮動小数点数字定数は，倍精度浮動小数点形式", "AIX(32)，Linux(x86)の場合，NULL はポインタ（4 バイト 2 進形式）", "AIX(64)，Linux(x64)の場合，NULL はポインタ（8 バイト 2 進形式）"; table 17-1 says which receiving items each constant may have, `NULL` index, address and pointer items. It speaks of `BY VALUE` only and names no Windows size for `NULL`.
+  - The other pages of 3020-3-D45-Q0 which name 10.8.4 add only: floating-point items in USING (6.8.2 (3)), items of 19 to 38 digits (21.9.5, 21.11.2), dynamic-length items (22.6.2), OLE objects (18.4 (2)), program names (26.1.6), `NULL` (26.1.4) and constants with leading underscores under `-UscoreStart` (26.4.6). 使用の手引 cites 10.8.4 (3) only for exceptions in CALL.
+- **Searched without a result**, for 10.8.4 itself:
+  - `reference/hitachi/` (the seven COBOL2002 PDFs), all text, for "10.8.4": only the references above.
+  - Web searches, 2026-12-23: "COBOL2002 言語 標準仕様編 CALL文 10.8.4", "site:itpfdoc.hitachi.co.jp COBOL2002 CALL文 BY CONTENT 定数", "\"標準仕様編\" COBOL2002 日立 CALL文 PDF", "日立 COBOL85 言語 マニュアル CALL文 itpfdoc", "itpfdoc.hitachi.co.jp manuals link cobol_CDRM": only editions of the 拡張仕様編, 使用の手引 and ユーザーズガイド.
+  - https://itpfdoc.hitachi.co.jp/manuals/link/cobol_CDRM3203A0/, the files of a CD-ROM: only `WUSERS2/c3D4290.PDF` (使用の手引 手引編 3000-3-D42-90, 2011, UNIX; its text layer has no usable Japanese) is known; the folder answers 302 to a listing which answers 401. Guessed names (`WUSERS1`, `WUSERS3`, `WLANG`, `WSTD`, `WEXT`, `WGRAM`, `WREF` and others, with `c3D40`…`c3D45` + `90`): 404. Wayback CDX for `itpfdoc.hitachi.co.jp/manuals/link/`: only that PDF and `WUSERS2.epub` under `cobol_CDRM3203A0`.
+  - PDFs of 3000-3-D40, D41, D43 and D44 (editions 10 to 90 and A0 to M0) under https://itpfdoc.hitachi.co.jp/manuals/3000/: 404.
+  - The searches of 2026-12-17 and -18 for 標準仕様編 ([hitachi-functions](#hitachi-functions)) were not repeated.
+- **Downloaded.** `reference/hitachi/3020-3-d45-j0/` and `3020-3-d45-q0/`: the HTML pages above with their figures and the contents page GD450001.
+- **What this means for Cobaltite.** Done in T0339: `calls.numeric-literals = "hitachi"` takes constants `BY CONTENT` and refuses them `BY REFERENCE`, and `calls.null-arguments = "pointer-by-value"` takes `NULL` only `BY VALUE`, with 25.4.5 as the reason ([compatibility.md](../dialects/compatibility/README.md#constants-as-arguments-of-call-in-cobol2002)). Table 17-1 was then read from the rendered pages 345-346 of 3021-3-602-50, as its text layer has no Japanese.
+
+<a id="ibm-numcheck-arith-extend-gnucobol-callfh-remove"></a>
+
+## IBM NUMCHECK with ABD and ARITH(EXTEND) floating point, GnuCOBOL CALLFH and REMOVE (T0047, 2026-12-23)
+
+`NUMCHECK` with `ABD` stays refused, for binary and for zoned or packed items; floating point with `ARITH(EXTEND)` is executed only where the manual makes it that of `ARITH(COMPAT)`. For GnuCOBOL, `CALLFH` alone and `CALLFH"EXTFH"` are accepted, other handlers and `REMOVE` stay refused ([compatibility.md](../dialects/compatibility/options.md#options-in-the-source)).
+
+- **NUMCHECK, what is told.** Programming Guide of 6.4 (SC27-8714-03), "NUMCHECK", pp. 388-392: checks of "sending data items", before the data is used in each statement; ZON, PAC, BIN (code "similar to ON SIZE ERROR", not COMP-5), ALPHNUM, LAX, MSG and ABD; checks found invalid at compile time give "a compile-time error-level message" and "the check is removed regardless of whether MSG or ABD is in effect"; "There may be fewer messages at higher OPT levels" (p. 389). "Checking for incompatible data", pp. 53-54: the class test also checks signs against NUMPROC.
+- **NUMCHECK, Migration Guide of 6.4 (GC27-8715-03).** p. xl (changes of 6.3): "invalid data found at compile time will produce a compile-time error message and the check will be removed"; p. 172, the same; PH08642 on p. xli (redundant checks removed, some done at compile time), PH11667 (BIN with TRUNC(BIN)). The IGZ message of the abend is not named.
+- **NUMCHECK, not told.** Whether a subscript, a reference modifier, an operand of DISPLAY or of a comparison, the object of OCCURS DEPENDING ON, PERFORM TIMES or VARYING, SET or GO TO DEPENDING ON is a "sending data item"; which checks the compiler finds at compile time and removes. Searched: the Programming Guides of 6.4 and 6.2 (SC27-8714-01), the Language Reference of 6.4 (no NUMCHECK), the Migration Guides of 6.4 and 6.5 (GC27-8715-04), the Performance Tuning Guide of 6.4 (SC27-9202-02, p. 22: "IS NUMERIC class tests ... whenever a numeric data item is used as a sender").
+- **ARITH(EXTEND), what is told.** Programming Guide of 6.4, pp. 794-800, "Intermediate results and arithmetic precision" and "Floating-point data and intermediate results": in extended mode single precision "if all receivers and operands are COMP-1 data items and the expression contains no multiplication or exponentiation operations", long precision if they are COMP-1 or COMP-2 with at least one COMP-2 and no such operations, "in all other cases, extended precision"; in compatibility mode single precision on the same condition and long precision otherwise. So those two cases are computed alike with either option, which Cobaltite executes.
+- **ARITH(EXTEND), not told.** How many hexadecimal digits each extended-precision operation keeps and how it rounds to them; how many digits a fixed-point receiver gets ("Conversions and precision" has 9 for COMP-1 and 18 for COMP-2 only); the results of the floating-point functions in extended precision. Searched as above; the Principles of Operation (SA22-7832-13) describes the instructions, not which ones the compiler uses.
+- **GnuCOBOL CALLFH, measured with cobc 3.2** (Windows MSYS2 build): `cobc -C` with `$SET CALLFH`, `CALLFH"EXTFH"`, `CALLFH(EXTFH)`, `CALL-FH "EXTFH"` and `>>SET CALLFH"EXTFH"` generates no `cob_extfh_*` call, as without it, and so does `-fcallfh=EXTFH`; `CALLFH"MYFH"` and `CALLFH"extfh"` call that program for each OPEN, WRITE, READ and CLOSE (`cob_extfh_open (MYFH, …)`), and linking fails without it. `NOCALLFH` does not undo an earlier handler. The GnuCOBOL 3.2 manual has only "-fcallfh=name specifies name to be used for I/O as external provided EXTFH interface module"; the test suite (`run_file.at`) compiles with `-fcallfh=EXTFH` "back to our own EXTFH entry point" and with a C handler `TSTFH`.
+- **GnuCOBOL REMOVE, measured with cobc 3.2.** Any `$SET REMOVE` ("TITLE", (TITLE), a word which is not reserved; `-std=default`, `mf`, `ibm`) ends cobc with status 127 and no message on Windows, and with "unknown (signal)" and a floating point exception on Linux (EC2 build). The manual does not describe REMOVE (only `-fno-reserved=word`); `syn_misc.at` calls the form valid, in a test whose compile fails for other lines.
+
+## Separators of literals: spaces around `&`, the other vendors (T0321, 2026-12-23)
+
+- **Micro Focus, current pages.** Concatenation Expressions (HRLHLHCLANU014F006, Enterprise Developer 2.1 to 11.0) has no word on spaces. Separators (HRLHLHCLANU904) lists what may follow a closing delimiter and come before an opening one; `&` is not among them.
+- **Micro Focus, older pages.** The Language Reference of COBOL for UNIX, reprinted for MPE/iX 5.0 (`reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/language-reference-6.htm`, issue of April 1994), "Definition of the Concatenation Operator": "&", which must be immediately preceded and followed by the separator space. `lrclan` of Net Express 3.0 and `lhclan` of Mainframe Express 3.0 copy the current page, without a rule on spaces.
+- **Other vendors.** ISO/IEC FCD 1989:2001 8.7.3 (p. 120); NetCOBOL V11.1 Language Reference 1.2.1 (p. 3); RM/COBOL 12 Language Reference Manual, Separators (p. 6, 7), where `&` is no separator.
+- **Separators and operators of the other dialects.** ACUCOBOL-GT 8.1.3 Reference Manual 2.1.4 (p. 2-8, 2-9), p. 6-6; RM/COBOL 12, p. 6, 7, 205; NetCOBOL V11.1, p. 2, 3, 242; ILE COBOL 7.3 (SC09-2539-09), p. 40, 228; NonStop COBOL 862332-003, p. 58, 274; IBM Enterprise COBOL 6.4, p. 50, 267.
+- **Hitachi.** The COBOL2002 manuals in `reference/hitachi/` (3021-3-605 extensions, 3021-3-602 user's guide, 3000-3-D55, 3000-3-D70, 3020-3-D45) say nothing of separators but for options of VOS3 compatibility (`-V3RecEased,QuoteCheck`). The extensions volume refers the standard syntax to "COBOL2002 言語 標準仕様編"; its related manuals are 3021-3-600 to 3021-3-609 (the titles do not come out of the PDF), and 3021-3-604, the one of 600 to 605 not online, is taken to be that volume. On itpfdoc.hitachi.co.jp (2026-12-23) the HTML of 3021-3-600 (`3021360010`), 3021-3-601 (`3021360110`), 3021-3-603 (`3021360310`) and 3021-3-605 (`3021360560`) answer, but `manuals/3021/30213604NN/INDEX.HTM` for NN = 00 to 99 and `H03604NN.PDF` for NN = 00 to 60 give 404; the Wayback Machine CDX did not answer. The preface of 3021-3-605-60 (はじめに, `GD450002.HTM`) says that COBOL2002 "supports the main functions of the COBOL2002 standard (ISO/IEC 1989:2002)", and the higher level of ISO 85 with the COBOL85 options. So Hitachi is reported by ISO 2002 8.3.2 and 8.7, as the PM decided: an unknown rule is not accepted.
+
+<a id="rm-run-rules"></a>
+## RM/COBOL: the rules for executing programs (T0040, 2026-12-24)
+
+Six rules which every program needs are settled from the manuals of RM/COBOL 12; the other 22 are not told, and only what depends on one of them is refused ([RM-run.toml](../../crates/cobaltite-rules/rules/RM-run.toml)).
+
+- **Settled** (Language Reference Manual, second edition, "LRM"; User's Guide, second edition, "UG"):
+  - `run.division-by-zero = "undefined"`: a division by zero "always causes a size error condition", and without SIZE ERROR the targets "are undefined" (LRM p. 202).
+  - `run.invalid-zoned = "error"`, and so `run.zoned-moves = "by-value"`: "No checking is done ... results are undefined" (LRM p. 203, Incompatible Data).
+  - `run.return-code = "s9(4)-binary"`: RETURN-CODE is `PICTURE S9999 COMP-4` (LRM p. 21); index data items hold occurrence numbers, as RM/COBOL "treats index data items as if they contained occurrence numbers" (LRM p. 407), in four bytes (UG p. 168).
+  - `run.data-without-value = "spaces"`: the fill character, a space by default, is in the items of WORKING-STORAGE without a VALUE (the F Option, UG p. 205; FILL-CHARACTER, UG p. 367). EXTERNAL records are such items, so they are refused, as the rule has them as LOW-VALUES.
+  - `run.length-digits = "as-needed"`: LENGTH OF "may be used wherever an integer literal may be used" (LRM p. 17; p. 149).
+- **Not told**, so refused where needed:
+  - `run.arithmetic`: 30 digits for the composite of operands but in COMPUTE (LRM pp. 201, 292), and "The maximum guaranteed precision for mathematical calculations is 36 decimal digits", 18 for exponentiation (UG p. 448). How many decimals a quotient keeps, and how a longer intermediate result is cut, is not told. An expression which only adds, subtracts and multiplies, with at most 30 digits in each result, is computed exactly by every value of the rule and runs; division, exponentiation and longer results are refused.
+  - `run.comp-5`: COMP-5 is BINARY with the bytes of the machine (LRM pp. 143-144); none of the values fits. `run.program-names`: CALL finds a program whose name "matches" (UG p. 240), and the case is not told, while a program-name which is a word has its value in upper case (LRM p. 21). `run.accept`, `run.display-numbers`, `run.pointers`, the five `run.files.*` rules every file depends on, and the rules RM/COBOL has nothing for (functions, Debug, Report Writer, table SORT): see RM-run.toml.
+- **Searched without an answer** for arithmetic: the Language Reference Manuals of 7.5, 8.0 and 9 and the User's Guides of 7.5, 8.0 and 9 in `reference/rm-cobol/` (the same 36 digits, UG of 7.5 and 8.0; "Arithmetic Statements" without intermediate results), the supplements of 11 and 12.07 to 12.14 and the readme of 10.01 (on arithmetic only a correction of Table 20, p. 204, and the fix 1066808 of SIZE ERROR for binary items with fewer bytes than their picture). The remark of DIVIDE that with more than 19 digits in the quotient and the dividend "the accuracy of the REMAINDER data item may be greater than that obtainable by the use of a COMPUTE statement" (LRM p. 316; 7.5 and 8.0 too) suggests a limit of COMPUTE but does not tell it.
+- **Tests**: `run_rules_from_the_manuals` and `run_rules_not_told` (cobaltite-rules, `tests/rm_cobol.rs`); `programs_run_with_the_rules_of_rm_ug448`, `arithmetic_not_told_lrm_p201`, `incompatible_data_lrm_p203`, `bytes_of_index_data_items_lrm_p145`, `return_code_lrm_p21`, `refused_where_a_rule_is_not_told`, `files_not_told` (cobaltite-interp, `tests/rm_cobol.rs`).

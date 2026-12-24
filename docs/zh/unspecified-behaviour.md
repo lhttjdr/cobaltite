@@ -4,9 +4,9 @@
 
 - 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 218 个点（`URR` 7、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 26、`UCI` 43、`UDI` 1、`UMQ` 1；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
 - 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
-- 先查找。只有按 [evidence.md](evidence.md) 的步骤查完并记录之后，一个条目才能进入登记表。
+- 先查找。只有按 [evidence.md](evidence/README.md) 的步骤查完并记录之后，一个条目才能进入登记表。
 
-相关：[evidence](evidence.md) · [json](json.md) · [lint](lint.md) · [semantic rules](semantic-rules.md)
+相关：[evidence](evidence/README.md) · [json](using/json.md) · [lint](using/lint.md) · [semantic rules](execution/semantic-rules.md)
 
 ## 三个级别
 
@@ -77,7 +77,7 @@ name = "unspecified.cics.read-update-twice"
 class = "unknown"
 scope = "CICS"              # a dialect (MF, IBM, GC, ...) or a subsystem (CICS, SQL, MQ, ...)
 what = "READ UPDATE of a record which the task has read for update already"
-searched = "evidence.md#cics-read-update-twice"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: READ (dfhp4_read)"
 values = ["invreq", "same-record"]
 
 [UCI031.unguaranteed]
@@ -96,7 +96,7 @@ test = "crates/cobaltite-interp/tests/sql/cases.rs::..."
 ```
 
 - `values`：提出询问的位置可以接受的值。该位置用自己的解析函数读取值，与运行时规则使用 `choice` 相同。
-- `searched` 指向 [evidence.md](evidence.md) 中的查找记录。
+- `searched` 指向 [evidence.md](evidence/README.md) 中的查找记录。
 - 代码永不复用。不再需要的点（例如找到了手册）移到 `retired` 列表并写明原因。
 
 ### 解析器
@@ -401,7 +401,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UXJ027` | `unspecified.markup.json-text-after-value-mf` | unknown | MF | refuse |
 | `UXJ028` | `unspecified.markup.xml-undeclared-prefix-mf` | unknown | MF | refuse |
 
-- `UCI001` 至 `UCI052`（CICS，台账 T0368）：没有级别能接受它们，因为 CICS 没有允许的实测来源，也没有记录的选择。每一点的调查记录在 [evidence.md](evidence.md#cics-and-dli-points-no-manual-settles)。
+- `UCI001` 至 `UCI052`（CICS，台账 T0368）：没有级别能接受它们，因为 CICS 没有允许的实测来源，也没有记录的选择。每一点的调查记录在 [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles)。
   - 运行时发现的点不使用程序的策略来判定，所有级别下结果都是同样的拒绝；降低（lowering）时发现的点（`UCI051`、`UCI052`）使用程序的策略。
   - 使用 `--unspecified unguaranteed`（或 `measured`）时 CICS 的点仍然拒绝：运行时发现的点给出 `refuse` 级别的文本，降低时发现的点说明请求了该级别但没有记录的选择（或没有可实测的来源），两者都以 “no level accepts it” 结尾（`cics_points_are_refused_at_every_level`）。
   - 清单中不属于点的代码在 `cics.toml` 和 `dli.toml` 中作为已退役记录，并写明理由。DL/I 没有点。
@@ -417,7 +417,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 按实测执行：`BEFORE TIME` 以秒为单位，与 `TIMEOUT` 相同（`USC007`）；`UPDATE` 加 `SIZE`（`USC009`）；无符号整数的 `SECURE`、`NO ECHO`、`UPPER`、`LOWER`（`USC010`）；每个带 `BELL` 的条目响一次，只有一个字段的被 ACCEPT 屏幕中该字段响两次（`USC011`、`USC012`）；`ACCEPT` 中 `BLANK SCREEN` 清屏，`BLANK LINE` 和 `ERASE` 不起作用（`USC014`）；数字中的 Backspace 和 Delete 在末尾补 0（`USC027`）；Left 和 Right 在两端循环（`USC028`、`USC029`）。
   - 已实测但尚未执行，所以仍拒绝：`ACCEPT OMITTED`（`USC006`）、`BLANK WHEN ZERO` 加 `UPDATE`（`USC008`）、输入数字编辑项（`USC013`）、含空格的数字中的 Backspace 和 Delete（`USC027`）。`USC001` 和 `USC002` 只在项原先不是数字时仍拒绝，这种情况没有实测。
   - 测试：`crates/cobaltite-interp/tests/screens_gnucobol.rs` 中的 `measured_points_of_gnucobol_usc`。
-- `UXJ001` 至 `UXJ028`：XML 和 JSON 中 IBM 和 Micro Focus 的手册页没有写到的地方（检索记录见 [compatibility.md](compatibility.md#xml-和-json) 和 [evidence.md](evidence.md#mf-xml-four-points)）。没有哪个级别接受它们，因为这些语句没有可取的值。
+- `UXJ001` 至 `UXJ028`：XML 和 JSON 中 IBM 和 Micro Focus 的手册页没有写到的地方（检索记录见 [compatibility.md](dialects/compatibility/execution.md#xml-和-json) 和 [evidence.md](evidence/micro-focus.md#mf-xml-four-points)）。没有哪个级别接受它们，因为这些语句没有可取的值。
   - 同一处在 IBM 和 Micro Focus 下都会遇到时，每个方言各有一个点，因为查过的手册页不同。
   - 程序运行时才遇到的点在降级（lowering）时就已决定，并随语句一起保存，因此编译后的程序以解释器的文本拒绝。Java 本来就拒绝所有 XML 和 JSON 语句。
   - `UXJ007` 和 `UXJ026` 已退役：其他方言尚未调查；Micro Focus 的 `JSON GENERATE` 中 `SUPPRESS` 什么也不剩时，写出的内容因版本而异（GUID-EA039140），属于规则文件的事。
@@ -429,7 +429,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - 文本保持原处的文本，登记表的文本加在括号里。
 - Rust 与 Java 的判定相同。`cobaltite-ir` 把源文件的策略给 `USQ` 各点的级别放进每条语句（`Sql::unspecified`），`cobaltite-description`（解释器和编译后的程序）与 `CobolSql.java` 用它询问登记表。
 - 范围：18 个 `SQL`（由预编译器或 SQLLIB 决定，没有实测来源），3 个 `ORACLE`（由数据库回答，可在 Oracle Database Free 上实测），4 个 `MF`（OpenESQL），1 个 `IBM`（Db2）。
-- 检索记录见 [evidence.md](evidence.md) 的“Pro\*COBOL：手册未规定的 EXEC SQL 各点”一节。
+- 检索记录见 [evidence.md](evidence/README.md) 的“Pro\*COBOL：手册未规定的 EXEC SQL 各点”一节。
 
 还要在 Oracle Database Free 上实测的项目。每个点要先有 `values`，其所在处要先有取用这些值的代码。
 
@@ -469,7 +469,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - 运行中的拒绝以 `end: "error"` 结束，`failure` 中加上 `"id"`。
 - 文本输出中，每个通知在最后、程序输出之后，作为标准错误上的一行。
 - `run.rules.assumed` 保留到运行时规则迁移到登记表为止。
-- `cobaltite_cli::unspecified` 写出诊断和列表，[json.md](json.md) 说明它们。诊断的 ID 是点的代码，与 lint 相同，所以 `cobaltite_semantics::ids` 不列出它们。
+- `cobaltite_cli::unspecified` 写出诊断和列表，[json.md](using/json.md) 说明它们。诊断的 ID 是点的代码，与 lint 相同，所以 `cobaltite_semantics::ids` 不列出它们。
 - `run` 文档总是带 `unspecified` 列表，没有到达任何点时为 `[]`。目前只有解释器填写它：在 `test --java` 和 `test --compiled` 下，拒绝从失败文本得到 `error.id`，但还不列出接受的点。
 
 ## 测试

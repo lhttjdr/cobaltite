@@ -1,4 +1,4 @@
-//! `cobaltite format` (docs/formatter.md): what it refuses, and the checks every result has to
+//! `cobaltite format` (docs/using/formatter.md): what it refuses, and the checks every result has to
 //! pass, the same tree (but for layout) and the same result when formatted again.
 //!
 //! The cobol85 test suite (CCVS85, by NIST) is taken from the Java project, found via
@@ -257,7 +257,7 @@ fn two_code_characters_changed_by_the_result_are_refused() {
 }
 
 /// What cannot be parsed, and what the parser did not understand, is not formatted
-/// (docs/formatter.md, "Guarantees").
+/// (docs/using/formatter.md, "Guarantees").
 #[test]
 fn what_is_not_understood_is_refused() {
     let parser = fixed();
@@ -524,8 +524,8 @@ fn formats_in(dialect: Option<&str>, encoding: &str, input: &str, expected: &str
 ///   (HRLHLHINTR01U999);
 /// - IBM: a column is "a byte position within a print line or within a reference format line"
 ///   (Enterprise COBOL 6.4 Language Reference, SC27-8713-03, glossary, p. 809);
-/// - GnuCOBOL: cobc 3.2 measured (docs/evidence.md, euc-halfwidth-kana-columns);
-/// - Pro*COBOL: bytes with any dialect, the user's decision of 2026-12-22 (evidence.md,
+/// - GnuCOBOL: cobc 3.2 measured (docs/evidence/micro-focus.md, euc-halfwidth-kana-columns);
+/// - Pro*COBOL: bytes with any dialect, the user's decision of 2026-12-22 (docs/evidence/sql.md,
 ///   procobol-multibyte-columns): ILE with Pro*COBOL counts bytes, ILE alone does not.
 ///
 /// Without a dialect, and with ILE alone, the columns are those of Koopa, one for a katakana of
@@ -541,7 +541,7 @@ fn columns_are_bytes_of_euc_half_width_katakana_where_the_dialect_counts_bytes()
     formats_in(Some("ILE"), "EUC-JP", &from_8, &at_12);
 }
 
-/// The same in UTF-8, whose bytes are the columns of MF, IBM and GC too (evidence.md,
+/// The same in UTF-8, whose bytes are the columns of MF, IBM and GC too (docs/evidence/README.md,
 /// utf8-source-columns): é has two bytes, so the sequence area holds three, and a literal of 24 é is
 /// 48 bytes, after which "x" no longer fits before column 73.
 /// - Micro Focus, on indirect evidence: "256 bytes of source when represented in UTF8 encoding"

@@ -5,8 +5,8 @@
       * the bytes of the source, which Oracle takes as JA16EUC
       * (Database Globalization Support Guide 19, GUID-50BE1BB8), and
       * no page tells what becomes of them then
-      * (docs/evidence.md#procobol-sql-text-not-nls), so it is
-      * refused, also in Java (T0301).
+      * (docs/evidence/sql.md#procobol-sql-text-not-nls), so it
+      * is refused, also in Java (T0301).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.

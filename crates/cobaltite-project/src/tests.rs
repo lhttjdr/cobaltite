@@ -546,7 +546,7 @@ fn copybook_extensions_set_or_not() {
     assert_eq!(update(&text, &c).unwrap(), "[copybooks]\npaths = []\n");
 }
 
-/// `[lint]` and the lint of an exception (docs/lint.md, Settings): those of the exception come
+/// `[lint]` and the lint of an exception (docs/using/lint.md, Settings): those of the exception come
 /// after, so that they win; which IDs are rules is for the linter.
 #[test]
 fn lint_for_some_files() {
@@ -606,7 +606,7 @@ fn updates_of_lint() {
     assert_eq!(update(&changed, &Config::parse(text).unwrap()).unwrap(), text);
 }
 
-/// The options of the rules of the linter: `[lint]` and an exception (docs/lint.md, Settings).
+/// The options of the rules of the linter: `[lint]` and an exception (docs/using/lint.md, Settings).
 #[test]
 fn lint_options_for_some_files() {
     let text = "[lint]\noptions = { \"lint.size.paragraph\" = { max-lines = 60 } }\n\

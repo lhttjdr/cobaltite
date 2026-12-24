@@ -1156,7 +1156,7 @@ final class CobolDatabase {
             charsets.put(current, charset);
             // A database of the character set of NLS_LANG keeps the bytes of the texts as they are (GUID-372A5104), and the driver
             // sends those of an oracle.sql.CHAR in the set of the database as they are, and gives those of a column by getBytes, but
-            // only where it is measured to do so (`DRIVER_KEEPS`, docs/evidence.md#jdbc-bytes). At another database of that set,
+            // only where it is measured to do so (`DRIVER_KEEPS`, docs/evidence/sql.md#jdbc-bytes). At another database of that set,
             // such as one in JA16SJIS, the texts go as characters, and CobolSql refuses those whose bytes would change; CHAR and VARCHAR2
             // columns of queries come as their bytes from the server (`Raw`).
             if (clientSet != null && charset != null && clientSet.equalsIgnoreCase(charset) && DRIVER_KEEPS.contains(CobolSql.asciiUpper(charset))) {
@@ -2789,7 +2789,7 @@ final class CobolDatabase {
     /**
      * The connections to a database of the character set of NLS_LANG whose bytes the JDBC driver converts (not in `DRIVER_KEEPS`, so
      * JA16SJIS): the server gives the stored bytes of their CHAR and VARCHAR2 columns (`Raw`), which no way of the driver gives
-     * (T0334, docs/evidence.md#jdbc-stored-bytes-ja16sjis).
+     * (T0334, docs/evidence/sql.md#jdbc-stored-bytes-ja16sjis).
      */
     private static final Map<Connection, Boolean> RAW_ROUTE = new java.util.WeakHashMap<>();
 
@@ -3314,7 +3314,7 @@ final class CobolDatabase {
 
     /**
      * Whether the rows come from a connection to a database of the character set of NLS_LANG (`BYTES_KEPT`), whose texts of CHAR data
-     * come as their bytes (`Value.chars`): `getBytes` gives them as the database has them (measured, docs/evidence.md#jdbc-bytes).
+     * come as their bytes (`Value.chars`): `getBytes` gives them as the database has them (measured, docs/evidence/sql.md#jdbc-bytes).
      */
     private static boolean keptBytes(ResultSet rows) throws SQLException {
         Statement s = rows.getStatement();

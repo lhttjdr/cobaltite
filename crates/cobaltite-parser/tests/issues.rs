@@ -1301,7 +1301,7 @@ fn github_30_full_width_characters() {
             false => assert_eq!(warnings, Vec::<String>::new(), "{line:?}"),
         }
     }
-    // MF, IBM and GC count bytes of UTF-8 (evidence.md, utf8-source-columns; Visual COBOL 12.0
+    // MF, IBM and GC count bytes of UTF-8 (docs/evidence/README.md, utf8-source-columns; Visual COBOL 12.0
     // qEqyn_rdUHZxTI1S~ofKyA, IBM SC28-3117-01, p. 648, cobc 3.2 measured): U+3000 has three, so the
     // first in columns 1 to 3 is in the sequence area, and four of them reach column 12, the third across
     // the end of column 7. `*` after one and three spaces is in column 7, a comment.

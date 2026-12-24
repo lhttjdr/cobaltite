@@ -1,6 +1,6 @@
 //! The functions of SQL which need the session: USER, UID, SYS_CONTEXT and SYS_GUID (SQL Language
 //! Reference 23, chapter 7, "USER", "UID", "SYS_CONTEXT", "SYS_GUID"; measured on Oracle Database
-//! Free 23.26.4; docs/evidence.md#plsql-session-functions).
+//! Free 23.26.4; docs/evidence/plsql.md#plsql-session-functions).
 
 use crate::ast::{Expr, ExprKind, Name};
 use super::Machine;

@@ -9,7 +9,7 @@ You integrate a batch of branch tips into main for Cobaltite. Read AGENTS.md fir
 ## Procedure
 
 1. Make a temporary worktree from main (`git worktree add ../koopa-rs-merge-<date> main -b merge-<date>`) and merge the given commits one after another (`git merge --no-edit <sha>`). Resolve conflicts by understanding both sides; if a resolution is not obvious, stop and report.
-2. Check before testing: `Cargo.lock` changed together with any `Cargo.toml`; changed docs have their zh/ja counterparts; support changes updated the version tables in `docs/compatibility.md` (en/zh/ja).
+2. Check before testing: `Cargo.lock` changed together with any `Cargo.toml`; changed docs have their zh/ja counterparts; support changes updated the version tables in `docs/dialects/compatibility/README.md` (en/zh/ja).
 3. Run the full merge test on EC2 in one command: `ec2.sh merge-<date> "$(cat C:/Users/lhttjdr/.cobaltite/ec2/full-merge4.sh)"`. It does everything; run no separate oracle or mq steps:
    - workspace check, all unit test binaries and doctests;
    - golden full, NIST Java and NIST compile (release);

@@ -232,20 +232,20 @@ pub enum Fault {
 /// [GC] run.zoned-moves: a MOVE by the characters (`zoned_moves_by_characters`) to an item which shares bytes with the
 /// source (`zoned_overlap_refused`), where cobc 3.2 gives zeros or bytes of the source, also with digits. The Java translation throws the same text.
 pub const ZONED_OVERLAP: &str = "not supported: a MOVE of a numeric item of USAGE DISPLAY by its characters to an item which \
-shares bytes with it: cobc 3.2 gives zeros or bytes of the source then (run.zoned-moves, docs/compatibility.md)";
+shares bytes with it: cobc 3.2 gives zeros or bytes of the source then (run.zoned-moves, docs/dialects/compatibility/README.md)";
 
 /// [GC] run.zoned-moves: a sign which is not valid made valid in the source of a MOVE with more than one target, from a
 /// place with subscripts, reference modification or OCCURS DEPENDING ON, which an earlier target can change: cobc 3.2
 /// then does not make it valid where the source was (measured 2026-12-23 with MOVE ZS(I) TO I A4).
 pub const ZONED_MOVED_SOURCE: &str = "not supported: a MOVE of a numeric item of USAGE DISPLAY whose sign is not valid, to \
 more than one item, from a place with subscripts, reference modification or OCCURS DEPENDING ON: cobc 3.2 does not make the \
-sign valid where the source was then (run.zoned-moves, docs/compatibility.md)";
+sign valid where the source was then (run.zoned-moves, docs/dialects/compatibility/README.md)";
 
 /// What [`Fault::ZonedMove`] says for a target of the kind `what`; the Java translation throws the same text.
 pub fn zoned_move_text(what: &str) -> String {
     format!(
         "not supported: a MOVE of a numeric item of USAGE DISPLAY whose characters are not all digits to {what}: cobc 3.2 \
-         moves the characters then, by rules which are not followed (run.zoned-moves, docs/compatibility.md)"
+         moves the characters then, by rules which are not followed (run.zoned-moves, docs/dialects/compatibility/README.md)"
     )
 }
 

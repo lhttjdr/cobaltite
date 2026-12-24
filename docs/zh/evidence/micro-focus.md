@@ -1,0 +1,814 @@
+# 查找记录：Micro Focus
+
+[English](../../evidence/micro-focus.md) · 简体中文 · [日本語](../../ja/evidence/micro-focus.md)
+
+本文是英文版 [`docs/evidence/micro-focus.md`](../../evidence/micro-focus.md) 的翻译，以英文版为准。
+
+属于 [查找记录](README.md)。相关：[文档目录](../README.md#文档目录)
+
+<a id="mf-pointer-dereferencing"></a>
+
+## Micro Focus：Pointer Dereferencing（10.0）
+
+**2026-12-20 已找到。** docs.rocketsoftware.com 上 Visual COBOL 10.0 的英文 Language Reference（map zDdr5T1zcWtSWe2Dz9ygsA）以新的 ID 收录了这些页面，已保存在 `reference/micro-focus/visual-cobol-10.0-en/`：
+
+- Pointer Dereferencing，la9sNSuv1cVrJ577_SFSKA；
+- Pointer Examples，SxqxYvQ3NfNo9YB4zwNvCw；
+- USAGE，orn0QZ4XgkL2ETAB_kfGIw，含 `POINTER [TO] typedef-name-1`。
+
+下面按 GUID 的搜索记录保持原样。
+
+该页面 Pointer Dereferencing（Visual COBOL 10.0 的 GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57）及其示例（GUID-306D5973-D080-423C-BF41-DB8904EA732E）当时没有找到（2026-12-17）。docs.rocketsoftware.com 后来加入的 11.0 和 12.0 英文页面有同样的页面：Pointer Dereferencing（WoWFAJ7zUmUivFsBpzWUHQ，6fVuN8Enwj7ZJXsKAYELdw）和 Pointer Examples（TXACSCyXTfcHj4Y~n1B~~A，qqNOPpe~Z704NBM_GMmKGw），于 2026-12-18 读取；10.0 的页面仍然找不到。结论：[compatibility-notes.md](../dialects/compatibility-notes/diagrams.md#micro-focus-diagrams)。
+
+- `reference/micro-focus/` 的 55 个文件夹里都没有，Visual COBOL 和 Enterprise Developer 10.0、11.0 整个日文帮助的目录（`toc.tsv`）里也没有。
+- amc 的 VC100、VC110、ED100、ED110 返回 404。
+- microfocus.com（www、不带 www 和 origin-www，路径 vc100、vc110、ed100）返回 404 或 444，自动抓取返回 403。
+- 10252761.microfocus.com 已无法解析。
+- Wayback Machine 对 39 个 URL 都没有存档。
+- docs.rocketsoftware.com 在 2026-12-17 没有该页面。
+- archive.today 要求验证码，未尝试。
+
+<a id="mf-reserved-words-13-15"></a>
+
+## Micro Focus：级别 13 至 15 的保留字表
+
+找不到 Net Express 6.0 SP1、5.1 WrapPack 5、Studio Enterprise Edition 6.0 或 Visual COBOL R1 的表。结论：[compatibility-notes.md，注 5](../dialects/compatibility-notes/strict-mode.md#note-5)。
+
+2026-12-17 查找过：
+
+- microfocus.com：`documentation/` 下的 `net-express/nx60`、`nx60sp1`、`nx60sp2`、`nx51ws02` 至 `nx51ws06`、`server-express/sx51`、`sx51ws05`、`sx60`、`sx60sp1`、`studio-enterprise-edition/see60`、`visual-cobol/vcr1`、`vcr2`、`reuze/51`、`60`、`60sv` 的 `lhares01.htm` 都返回 404。
+- Wayback Machine：`supportline.microfocus.com/documentation/books/` 下的 `nx51ws02` 至 `nx51ws06`、`nx60`、`nx60sp1`、`nx60sp2`、`sx51ws02`、`sx51ws05`、`sx60`、`sx60sp1`、`se60`、`see60`、`studio60`、`vcr1` 至 `vcr3`、`vc20` 至 `vc22`、`ed20`、`ed21`、`mx31` 至 `mx40` 的 `lhares01.htm` 和 `HRLHLHARES01.html` 都没有，其他页面都在的 infocenter `com.microfocus.eclipse.infocenter.studee60ux` 中也没有。
+- amc：只有 `ED21`、`ED22`、`ED22U1`、`ED22U2` 和 `ED23`。
+
+2026-12-18 又查了以下各处，都没有找到：
+
+- docs.rocketsoftware.com 上 7.0 至 12.0 共 44 本书的「Resolving conflicts between reserved keywords and data item names」主题，它们给出指南的列表（Visual COBOL 的书）或者没有列表（Enterprise Developer 的书）。
+- docs.rocketsoftware.com 没有 7.0 以前的书（其 map 列表），9.0 以后也没有日文的书。
+- amc 对 `VC20` 至 `VC23`、`VC22U1`、`VC22U2`、`VCR3`、`VCR4`、`VC2010`、`VC2010R4`、`VC110U1`、`NX60SP1`、`NE60SP1`、`SX60SP1`、`SEE60SP1` 以及 `VC120`、`VC12`、`ED120`、`ED12` 返回 404。
+- 在 Wayback Machine 中，microfocus.com/documentation 下的保留字页面只有 Net Express 3.0 和 3.1 以及 Server Express 1.0 和 2.0 的。`supportline.microfocus.com/documentation/books/nx60/` 没有 `lhares01`（其 `lha` 页面只有 `lhacha01`）；`nx60sp1`、`sx60`、`sx60sp1`、`nx51ws05` 和 `sx51ws05` 完全没有 `lh` 页面。
+- Studio Enterprise Edition 6.0 SP1 和 SP2 的帮助文件（`SEWin60SP1.chm` 等）在 5 MiB 处被截断，在语言参考之前。
+- 6.0 SP1 中 `MF` 指令（其 HRCDRHCDIR4E）的级别只到 12。
+- microfocus.com 把文档页面转到 opentext.com。
+
+<a id="mf-reserved-words-server-express"></a>
+
+## Micro Focus：Server Express 4.0 和 5.1 的保留字表
+
+不带服务包的 Server Express 4.0 和 5.1 在这里没有表（2026-12-17）。结论：[compatibility-notes.md，注 5](../dialects/compatibility-notes/strict-mode.md#note-5)。
+
+- Wayback Machine 在 supportline 和 microfocus.com 上都没有 `sx40`、`sx40sp1`、`sx51` 或 `sx51ws02` 的 `lrares.htm` 或 `lhares01.htm`。
+- amc 上，`SE40SP0`、`SE40GA`、`SE51WS2`、`SE60`、`SE60SP1`、`NE50`、`NE51`、`NE60`、`NX60`、`SEE60`、`VCR1` 到 `VCR4` 和 `ED20` 下的 `lhares01.htm`，`SE40`、`SE51`、`SE60` 的 `books/` 下的同名文件，以及 `SE60`、`VCR1`、`ED20` 的 `html/` 下的 `HRLHLHARES01.html` 都返回 404。
+- 只有 `SE40`（4.0 SP1）、`SE50` 和 `SE51` 有，即注 5 中说的那些表。
+
+<a id="mf-reserved-words-10-11"></a>
+
+## Micro Focus：10.0 和 11.0 当年的英文保留字表
+
+没有找到 10.0 或 11.0 当年的英文表（2026-12-18）。结论：[compatibility-notes.md，注 5](../dialects/compatibility-notes/strict-mode.md#note-5)。
+
+- Wayback Machine 中 microfocus.com 的 `vc100` 没有保留字表的页面，`vc110` 和 `ed110` 什么都没有。
+- 10.0 的帮助文件在 5 MiB 处被截断，在语言参考之前。
+- docs.rocketsoftware.com 只有空页面，其 API 也没有更早的版本。
+
+<a id="mf-functions-level-9"></a>
+
+## Micro Focus：级别 9 的内部函数
+
+找到 HP 为 MPE/iX 5.0 重印的语言参考之前查过的来源（2026-12-17）。结论：[compatibility.md](../dialects/compatibility/execution.md#执行程序)。
+
+- 这里的手册（Server Express 4.0 SP2、Object COBOL 4.1、DG/UX 版 COBOL 4.0.5 的变更说明，其中 V3.1 和 V3.2 的部分没有提到函数，只指向这两个版本的 Getting Started）。
+- amc.rocketsoftware.co.jp 的手册，以及 Wayback Machine 中该网站的全部内容（没有早于 Net Express 4.0 和 Server Express 2.2 的）。
+- archive.org，其中“Micro Focus COBOL for DOS, Windows and OS/2”（1993）只能借阅，不提供文本。
+- Microsoft COBOL 4.5 和 5.0 的磁盘。
+- dos-help.soulsphere.org 上 Microsoft COBOL 5.0 的帮助，它是级别 8。
+- bitsavers，没有 Micro Focus 的文件夹。
+
+<a id="mf-functions-13-15"></a>
+
+## Micro Focus：级别 13 到 15 的内部函数
+
+没有找到级别 13 到 15（Net Express 5.1 WrapPack 2 到 6.0 SP1、Visual COBOL R1）的内部函数列表（2026-12-20）。结论：[compatibility.md](../dialects/compatibility/execution.md#执行程序)，这些级别仍按级别 12 和 16 都有的 56 个函数处理。
+
+找到的内容，在 `reference/micro-focus/studio-enterprise-edition-6.0-sp1-unix/`：
+
+- Studio Enterprise Edition 6.0 SP1 for UNIX 的帮助（`SEUX60SP1.chm`），被 Wayback Machine 截断在 13,365,040 字节中的 5 MiB 处。
+- 它的函数表（`HRLHLHPDF795`）、前面的页（`790` 到 `794`）、目录和索引在截断中失去了文本。
+- 它有 23 个函数页完整：`HRLHLHPDF701`（ABS）到 `70N`（INTEGER-PART），代码和名称与 Enterprise Developer 2.1 相同。
+- 它的目录列出 56 个函数页，`HRLHLHPDF701` 到 `71K`，与 Enterprise Developer 2.1 相同。
+- 它的 MF、MFLEVEL 页（`HRCDRHCDIR4E`）只列出级别 1 到 12，默认 `MF"12"`，所以这本书没有说它属于级别 13 及以上。
+
+因此那里没有与这 56 个函数相矛盾的内容，但它不是一个列表。
+
+查过但没有找到：
+
+- Wayback Machine，`supportline.microfocus.com/documentation/books/nx60/`：31 个地址，语言参考只有 `lhpdf790.htm` 和这里已有的页；没有 `lhpdf795.htm`。
+- Wayback Machine，`…/books/nx51ws02/`：5 个地址，没有语言参考；`nx60sp1`、`nx51ws05`：没有。
+- Wayback Machine，`www.microfocus.com/documentation/net-express/`：5.1 WrapPack 1 之后只有 `nx51ws02`（数据库连接器）、`update14` 和 `update16`（索引页）。
+- Wayback Machine，`www.microfocus.com/documentation/visual-cobol/`：`vcob2010`、`vcob2010_r3`、`vcob2010_r4` 是索引页；R2 的页面链接到 supportline 上作为 Eclipse jar 的 Visual COBOL 1.0 帮助，没有被存档。
+- Wayback Machine，`documentation.microfocus.com/help/topic/com.microfocus.eclipse.infocenter.`：`visualcobol.vs`（Visual COBOL for Visual Studio 2.2，有 `HRLHLHPDF795`）、`studee60ux`（Studio Enterprise Edition 6.0：函数页只有 `HRLHLHPDF709`，CURRENT-DATE，已在 `studio-enterprise-edition-6.0-unix/` 中；没有函数表）、`vc2010eo.redirect`（指向 Studio Enterprise Edition 6.0 SP2 WS2 的页面）。
+- Wayback Machine，`www.microfocus.com/documentation/studio-enterprise-edition/`：6.0 SP1 WS1、SP2 WS1 和 SP2 WrapPack 2 HF11 的 CHM 都在 5 MiB 处截断，丢失了同样的页；6.0 SP2 的在 1 MiB 处截断。
+- docs-be.rocketsoftware.com：Micro Focus 的书只从 Net Express 5.1 WrapPack 1 和 Server Express 5.1 WrapPack 2 开始；试过的更晚的 Net Express 和 Visual COBOL R1 的 bundle 返回 404。
+- amc.rocketsoftware.co.jp/manuals/：`NE60`、`NE51WP2`、`NE51WS2`、`NX51WS2`、`NX51WS02`、`NX51WS01`、`NE51WS1`、`NE51WS01`、`NX60`、`NX60Y`、`NX60SP1`、`VCR1`、`VC10R1` 返回 404；`NE50`、`NE51` 返回 403。
+- archive.org 搜索“Net Express”、“Visual COBOL”、“Server Express”：没有这些版本的手册。
+- 这里的 Cumulative Changes from Net Express to Visual COBOL for Visual Studio（10.0）从 Visual COBOL 2.0 开始。
+- 搜索引擎（Bing、DuckDuckGo、Brave）搜索 `lhpdf795`：没有结果，或要求验证码。
+
+<a id="mf-xml-extensions"></a>
+
+## Micro Focus：XML 扩展的副本
+
+没有资料给出 `lixmlall.cpy`、`lixmlrpl.cpy` 和 `lixmldef.cpy` 的文本或 xmlif 的入口点。结论：[compatibility.md](../dialects/compatibility/execution.md#xml-和-json)。
+
+2026-12-17 搜索过：
+
+- 本地手册。
+- 网络（"lixmlrpl.cpy" "XML EXPORT FILE" REPLACE CALL；PREXML numeric data trailing spaces）。
+- extend ACUCOBOL-GT 9.2.5 的页面 "COPY Files Simplify Coding"（拒绝程序访问）。
+- RM/COBOL 的指南。
+
+2026-12-23 再次搜索，仍没有文本：
+
+- 在 `reference/` 中搜索 `lixmlall`、`lixmlrpl`、`lixmldef`、`xmlif` 和 `==XML`：Visual COBOL 11.0（ja）有 49 个页面提到这些副本；只有 GUID-889B3758 给出文本，即 `lixmldef.cpy` 的数据项 `XML-data-group`，没有 `REPLACE`。RM/COBOL 指南 12.20 列出了副本文件（lixmlall、lixmldef、lixmldsp、lixmlrpl），但没有其文本。
+- 网络：Bing（"lixmlrpl.cpy" REPLACE；"lixmldef.cpy" XML-data-group）没有找到相关内容；GitHub 代码搜索需要登录；microfocus.com 上 extend 的文档会重定向（301）。
+
+<a id="mf-xml-four-points"></a>
+
+## Micro Focus：XML 的四个未决点
+
+没有资料能解决 Micro Focus 的 `XML PARSE` 和 `XML GENERATE` 的四个未决点（原生代码中 `XMLSS` 的引用；`hex.` 元素中字母的大小写；空元素；接收项不是 national 时的声明，以及以 `xml` 开头的名字）。结论：[compatibility.md](../dialects/compatibility/execution.md#micro-focus-的-xml)。
+
+这四点在网上搜索过（2026-12-17）：
+
+- `Micro Focus XMLPARSE XMLSS native code entity reference "ATTRIBUTE-CHARACTER" OR "CONTENT-CHARACTERS" "&amp;" event` 和 `Visual COBOL XMLSS native "XMLPARSE" "COMPAT" "XMLSS" difference entity reference content characters Micro Focus documentation` 只找到 Micro Focus 的 PL/I 页面、IBM 的页面，以及又一次 GUID-958A71F1：microfocus.com 上 Visual COBOL 6.0 的英文页（这里返回 403）和 amc.rocketsoftware.co.jp 上 Enterprise Developer 5.0 的页面，后者说引用在 `XMLSS` 加托管 COBOL 时与文本合并。搜索的摘要说的是 `XMLSS` 或 JVM，但页面写的是 `XMLSS` 并且 JVM（Visual COBOL 11.0）或托管 COBOL（Enterprise Developer 5.0）。
+- `Visual COBOL "XML GENERATE" "hex." element name hexadecimal uppercase lowercase invalid character` 找到 Visual COBOL 5.0 的 HRLHLHPDFC0G 和 IBM 的页面。
+- `Micro Focus Visual COBOL "XML GENERATE" empty element spaces "XML-DECLARATION" alphanumeric receiver encoding` 找到 Rocket 社区的一个帖子（`reference/micro-focus/web/rocket-community-407.html`，Micro Focus 的 KB 33370），讲的是值为空格的数据项生成含一个空格的元素，而不是什么都没有的元素；还找到 Visual COBOL 4.0 的“XML considerations”（GUID-FC9A4AF5），讲的是 XML Extensions，不是这一语法。
+- `Rocket Software Visual COBOL XML GENERATE element name beginning "xml" underscore prefix community knowledge base` 和 `Micro Focus "XML GENERATE" "WITH ATTRIBUTES" all subordinate items attributes element self-closing "/>" Visual COBOL` 没有找到 Micro Focus 的内容。
+
+2026-12-17 又查了一次，同样没有答案：
+
+- Enterprise Developer 和 Visual COBOL 2.1、2.2、2.2 Update 1、2.2 Update 2 和 2.3 的同样页面（amc.rocketsoftware.co.jp 上的 ED21 到 ED23，`reference/micro-focus` 中也有），文字与 3.0 到 11.0 相同，没有 `GUID-958A71F1` 页面。
+- Net Express 5.1 WS1 和 6.0、Server Express 5.1 和 6.0，Wayback Machine 中只有少数页面，没有 `XML GENERATE` 或 `XML PARSE` 的。
+- 网上的 `"XML GENERATE" Micro Focus "hex." element output example community` 和 `Micro Focus COBOL "XML PARSE" XMLSS "&amp;" entity reference CONTENT-CHARACTERS native knowledge base` 只找到上述页面、IBM 的页面（APAR PM71757，关于结束标记中的 `hex.`，只涉及 IBM）以及不是 Micro Focus 的指南。
+- microfocus.com 上 Enterprise Developer 7.0 的页面拒绝这样的客户端（444）；这里读的是它的日文版。
+
+<a id="mf-copy-formats-icons"></a>
+
+## Micro Focus：COPY 格式 2 至 4 的方言图标
+
+没有找到格式 2 至 4 的 `COPY` 的框或图标。结论：[compatibility.md](../dialects/compatibility/options.md#源程序中的选项)。
+
+除这里的手册以外还查过的（2026-12-17）：
+
+- 网上，检索词 "Micro Focus COPY statement PREFIXING Hitachi format 2 dialect icon" 和 "Micro Focus COBOL COPY DISJOINING JOINING Fujitsu syntax directive"。
+- microfocus.com 上找到的页面由脚本填充，下载时什么也不显示。
+- Wayback Machine 当时离线。
+
+<a id="mf-directives-13-15"></a>
+
+## Micro Focus：级别 13 至 15 的指令列表
+
+没有找到级别 13 至 15（Net Express 5.1 WS2 至 6.0 SP1、Visual COBOL R1）的指令列表。结论：[compatibility.md](../dialects/compatibility/options.md#源程序中的选项)。
+
+在 Wayback Machine 中（其 CDX，2026-12-17）：
+
+- `sx50` 和 `sx40sp2` 有 `cy…` 页面，但没有 `cyadir.htm`。
+- `sx40` 和 `sx60` 只有目录（`cytocc.htm`，以及 `sx40` 的 `cypubb.htm`）。
+- `nx31`、`nx40`、`nx51`、`nx60` 和 `sx40sp1` 都没有。
+- supportline.microfocus.com 的 `nx50` 和 `sx51` 回答 "Temporarily Offline"。
+
+<a id="mf-oo-invoke-on-exception"></a>
+
+## Micro Focus：INVOKE 的 ON EXCEPTION
+
+查过的 Micro Focus 的全部格式中都没有 `INVOKE` 的 `ON EXCEPTION`。结论：[compatibility.md](../dialects/compatibility/oo-micro-focus.md#micro-focus-的面向对象-cobol)。
+
+- Object COBOL 4.1 和 Net Express 3.x、4.0 的图，以及 Net Express 5.0 的书都得不到。
+
+<a id="mf-oo-nilobject-storingobjects"></a>
+
+## Micro Focus：NilObject 的 storingObjects
+
+没有页面说明 NilObject（clnill0b）的 `storingObjects` 返回什么（2026-12-17）。结论：[compatibility.md](../dialects/compatibility/oo-micro-focus.md#micro-focus-的面向对象-cobol)。
+
+- Server Express 2.0 有同样的页面。
+- 这里其他的书在类页面以外没有提到这个方法。
+- 网上检索和 Wayback Machine（2026-12-17）没有找到别的副本。
+
+<a id="mf-oo-filename"></a>
+
+## Micro Focus：其他版本中 Filename 的页面
+
+其他版本的 Filename 页面没有说明更多内容。结论：[compatibility.md](../dialects/compatibility/oo-micro-focus.md#micro-focus-的面向对象-cobol)。
+
+- Server Express 2.0 的页面相同，但没有 `withLengthValue` 和 `withName` 的那两页。
+- Server Express 2.2（books/clflnm*）、5.0 和 5.1 的页面在 amc 网站上（www.amc.rocketsoftware.co.jp/manuals/SE22、SE50、SE51），逐字相同。
+
+<a id="mf-oo-dictionary-order"></a>
+
+## Micro Focus：Dictionary 的条目顺序
+
+没有页面说明 Dictionary 的条目顺序。结论：[compatibility.md](../dialects/compatibility/oo-micro-focus.md#micro-focus-的面向对象-cobol)。
+
+为找到顺序或不依赖顺序的用法而查过的：
+
+- Server Express 2.0、4.0 SP2、5.0 和 5.1 中该类的页面（cldict00、cldict03、cldict0c、cldict0e、cldict0k、cldict0m、cldict0n、cldict11、clcoll0i 和 clvalu00 逐字相同）。
+- 面向对象编程指南中的 "Collection Frameworks" 和集合教程（opfwcl、opcolu），其中的三账户字典发送 `do`，没有说明顺序。
+
+<a id="mf-ms-web-search"></a>
+
+## Micro Focus：指令 MS
+
+关于没有 `UPDATE` 的数值字段、`FROM` 和 `TO` 同时使用、`BACK` 和 `FORE`，或改变 `COMP-0` 的东西，都没有找到。结论：[compatibility.md](../dialects/compatibility/options.md#源程序中的选项)，指令 `MS`。
+
+2026-12-17 在网上查过：
+
+- `Micro Focus "MS" directive ACCEPT numeric field without UPDATE spaces initial display "Microsoft COBOL"`（Visual COBOL 2.3 至 6.0 的 HRLHLHDMSO01U909、Reuze 6.0 的 lhdmso01、Mainframe Express 2.5 的 atamso，用词都相同）。
+- `Micro Focus ACCEPTREFRESH screen section field FROM and TO "USING" ACCEPT directive`（2.3 至 4.0 的 HRCDRHCDIR10 和 Reuze 的 rhcdir10，只有 `USING` 和 `TO`）。
+- `COBOL "DISPLAY" "WITH BACK" "FORE" color Microsoft COBOL OR "Micro Focus" screen BACK FORE phrase`（只有 `BACKGROUND-COLOR` 和 `FOREGROUND-COLOR`，属于 Micro Focus、ACUCOBOL-GT 和 isCOBOL）。
+- `Micro Focus "COMP-0" "S9(5)" OR "S9(4)" "Microsoft COBOL" USAGE two-byte signed binary MS directive`（3.0 至 9.0 的 HRLHLHDMSO01U906，`S9(4)`）。
+- 没有改变什么。
+
+<a id="mf-noans85-iso2002"></a>
+
+## Micro Focus：NOANS85 和 ISO2002 的文件状态
+
+没有页面描述 `NOANS85` 和 `ISO2002` 给出的文件状态。结论：[compatibility.md](../dialects/compatibility/options.md#源程序中的选项)。
+
+2026-12-17 又查了一次，没有更多发现：
+
+- Server Express 4.0 SP2（fhscod、emfsta、fhfsta）、1.0 和 2.0 以及 Object COBOL 4.1 的状态表，其中 ANSI'74 一列在 14 以及从 30 起是空的。
+- Net Express 5.0 中关于 VS COBOL II 的一章（lhdvsc01），只列出了代码。
+- 网上（microfocus.com、Rocket 社区），检索 `NOANS85` 搭配 "ANSI'74" 和 "file status"，以及 `ISO2002` 搭配 `RETURNING` 和 "file status"。
+
+<a id="mf-refused-directives-web"></a>
+
+## Micro Focus：因书里说得不够而拒绝的指令
+
+2026-12-17 在网上检索了 `COBFSTATCONV`、`HOSTFD`、`INDD`、`OUTDD`、`BS2000`、`SWITCH-TYPE"3"`、`ARITHMETIC"OSVS"`、`PERFORM-TYPE"MVS"`、`RTNCODE-TYPE` 和 `DPC-IN-DATA`。找到的内容和结论：[compatibility.md](../dialects/compatibility/options.md#源程序中的选项)。
+
+查找的地方：
+
+- Rocket 的日文手册，amc.rocketsoftware.co.jp（Visual COBOL 和 Enterprise Developer 11.0，也包括文件处理和消息的书）。
+- microfocus.com 上的旧手册（REUZE Developer 6.0d；检索找到的 Visual COBOL 2.3 至 9.0 页面，其服务器拒绝程序；Object COBOL 4.2 和 4.1.30，现在回答 404，Wayback Machine 也没有）。
+- Rocket 社区（community.rocketsoftware.com，旧的 Micro Focus 知识库在那里），和 Micro Focus 的社区。
+
+检索的词：
+
+- 每个指令搭配 "Micro Focus" 和 "directive"。
+- `hoststat`、`CONVERTSTATUS`、"record area allocated at OPEN"。
+- `INDD` 搭配 `ACCEPT`、`SYSIN` 和 "end of file"。
+- `SWITCH-TYPE` 搭配 `BS2000`、`TSW` 和 `USW`。
+- `ARITHMETIC"OSVS"` 搭配 "intermediate results"。
+
+<a id="mf-old-manuals-download"></a>
+
+## Micro Focus：旧手册下载的结束，及其中的运行时规则
+
+[tools/mf-manuals](../../../tools/mf-manuals/README.md) 的下载已经结束：Wayback Machine 里这些书再没有别的内容。下载来的书对尚不清楚的运行时规则（[semantic-rules.md](../execution/semantic-rules.md#运行时规则)）没有新的说明；只有一个版本的一个数字不同。检查于 2026-12-21。
+
+下载情况，按 `tools/mf-manuals/cdx.txt`（2026-12-15 的 CDX 列表）对 `jobs.sh` 的全部 23 本书，以及按 `list-ed21.tsv` 和 `list-see60ux.tsv` 核对：
+
+- 列出的文件都在 `reference/micro-focus/` 中，只缺 20 个。
+- 2026-12-21 按每个快照和前缀重新请求了 22 个。Mainframe Express 3.0 的 `lhdebu01.htm` 和 `lhdebu06.htm`（Debug Module）取到了。其余 20 个存档回答 404，或给出别的页面代替文件：Object COBOL 4.1 的 16 张图（`lrclan06.gif` 至 `lrclan27.gif`、`lrfrnt01.gif`、`lrpdf301.gif` 至 `lrpdf306.gif`），以及 Net Express 5.0、Server Express 4.0 SP2 和 5.0、Mainframe Express 3.0 的 `lhpdf60t.htm`。
+- 目录里有、但 `cdx.txt` 没有列出的页面（例如 Server Express 4.0 SP2 的 304 个 `lh` 页面，其英文语言参考改从 amc 的镜像取得），在这些前缀下存档里没有。
+
+检索的书，即 `MF-run.toml` 的头部尚未列出的：Mainframe Express 2.5 SP1 和 3.0，Server Express 2.0.11 SP1 和 4.0，Object COBOL Developer Suite 4.1.40 和 4.2，英文的 Server Express 4.0 SP1，英文的 Enterprise Developer 2.1 的其余部分（头部列出的只到 HRLHLHPDF401），Net Express 5.0 WrapPack 3 和 5.1 WrapPack 1。其中所写：
+
+- 被包含程序中的 `SORT-RETURN`：这个特殊寄存器只写了 S9(4) COMP，放入 16 结束排序（Mainframe Express 3.0 的 `lhclan`、`lhpdfc04`、`lhpdfa01`，其他书相同）；只有 `LINAGE-COUNTER`、`LINE-COUNTER` 和 `PAGE-COUNTER` 写明在有 GLOBAL 子句时是全局名。
+- 声明（`USE`）：与以前检索过的书规则相同（Mainframe Express 3.0 的 `lhpdfc0c`，2.5 SP1 的 `lrpdfc`，Enterprise Developer 2.1 的 `HRLHLHPDFC0C`）；没有写已关闭的文件。
+- 符号不分离的项目的 `DISPLAY`：同样的格式 1 一般规则 1（"converted to USAGE DISPLAY with separate sign"，Mainframe Express 2.5 SP1 的 `lrpdf8`）；没有显示 `COMP-3`、`SIGN LEADING` 或 `COMP-X` 的例子。
+- 浮点：表达式按浮点求值时 "all truncation of intermediate results ceases"，且 "Floating-point results are, by their nature, inexact and may vary across platforms by a small degree"（Mainframe Express 3.0 的 `lhpdf603`，Server Express 2.0.11 SP1 和 Object COBOL Developer Suite 4.1.40 的 `lrpdf6`）；没有精度。
+- 除以零："the results of division by zero when no ON SIZE ERROR phrase is specified are unpredictable"，`CHECKDIV` 与以前的书相同（Mainframe Express 3.0 的 `lrpdf6`，Server Express 2.0.11 SP1 和 Object COBOL Developer Suite 4.1.40 的 `cyadir`）。
+- 行顺序文件：`REWRITE` 和运行时开关 N、T 与以前相同（Mainframe Express 2.5 SP1 的 `lrpdfb`，Enterprise Developer 2.1 的 `HRLHLHPDFB05`）；RM/COBOL 的页面要求记录长度相同（Mainframe Express 3.0 的 `lhdrmf01`，`HRLHLHDRMF01U921`）。没有写比记录长的行，也没有写前面没有 NUL 的控制字符。
+- 递归：仍是两段不一致的文字（Server Express 2.0.11 SP1 的 `lrpdfx`："The RECURSIVE clause is also implied for a program in which the Local-Storage Section is specified"；Object COBOL Developer Suite 4.1.40 的 `lrpdf3`："The COBOL system allows recursion in programs if and only if a Local-Storage Section appears in the program"）。
+- 级别 13 至 15 的内部函数：这些书都不属于这些级别；这里的 Net Express 6.0 页面（`lhpdf790`）没有列表（见[上文](#mf-functions-13-15)）。
+
+不同的数字：Server Express 2.0.11 SP1 的 `lrpdf6.htm` 写 `ARITHMETIC"MF"` "evaluates each intermediate result using an internal floating-point register of 38 decimal digits"；这里这句话的其他 24 个副本（Net Express 4.0 至 5.1 WrapPack 1，Server Express 2.2 SP1 至 5.1 WrapPack 2，Mainframe Express 3.0，Enterprise Developer 2.1 的 `HRLHLPDF603S005`，Visual COBOL 11.0 和 12.0）都写 40。
+
+## Micro Focus：Enterprise Developer 2.1 至 2.3 的英文图与托管 COBOL 参考图
+
+2026-12-21 为级别 16 至 18 的严格模式规格所做的检索（docs/todo.md，"Strict mode"）。
+
+- **2.1 的英文语言参考**（`reference/micro-focus/enterprise-developer-2.1-en`，2013 年存档的 documentation.microfocus.com infocenter）。
+  - 本地图像中与 3.0 字节相同的：`HRLHLHCLAN20IMG`、`HRLHLHCLAN24IMG`、`HRLHLHCLAN26IMG`、`HRLHLHPDF308IMG`、`HRLHLHPDF309IMG`、`HRLHLHPDF333IMG`、`HRLHLHPDF509IMG`；与 5.0 字节相同的：`HRLHLHPDF212IMG`、`HRLHLHPDF325IMG`、`HRLHLHPDF421IMG`、`HRLHLHPDFX14IMG`、`HRLHLHPDFX16IMG`、`HRLHLHPDFX17IMG`。
+  - 2.1 的 `HRLHLHPDF310IMG` 画的是 `literal-5`，而 2.1 至 2.3 的日文 `lrpdf310` 是 `整数-5`。
+  - 其页面引用、但第一次下载时缺少的图，现存于 `reference/micro-focus/enterprise-developer-2.1-en`，取自 Wayback Machine（`http://web.archive.org/web/<ts>id_/http://documentation.microfocus.com/help/topic/com.microfocus.eclipse.infocenter.enterprisedeveloper.eclipsewin/<image>`）：`DELEGATEID2010IMG-low.png`（20130614080535）、`VALUETYPEID2010IMG-low.png`（20130614092427）、`GUID-429DB6B2-…-low.png`（20130614095032）、`GUID-A39F9673-…-low.png`（20130614103640）、`GUID-BAE7479C-…-low.png`（20130614105518），均与 3.0 字节相同；`INTERFACEID2010IMG-low.png`（20130614063048）与 5.0 字节相同。
+  - 无存档（CDX 查询，2026-12-21）：`ENUMID2010IMG`（有记录，但存档返回 "not archived"）、`OPERATORIDEXT2010IMG`、GUID-56C6A560、GUID-7E83ECBD、GUID-924AD690、GUID-C49355E8、GUID-CAD90412、GUID-08D4E27F、GUID-451A097C、GUID-BA83AAC3、`HRLHLHPDF323IMG`、`HRLHLHDEBU04IMG`、`HRLHLHOOXT01IMG`、`HRLHLHPDFC49IMG`、`HRLHLHDRMF01IMG`、`02`、`07`、`08`、`HRLHLHPDF605IMG`、`607`、`804`、`805`、`821`、`822`、`922`、`HRLHLHPDFB06IMG`、`B09`、`B10`、`HRLHLHPDFC11IMG`、`C14`、`C48`、`C55`、`ITERATORID2010IMG`。
+- **2.2 至 2.3 是由 2.1 推断的。** 依据英文页面写上 2.1 的规格同时也写上 2.2 至 2.3（"2.1 有的，2.2 至 2.3 保留"）。这是推断，不是读到的：
+  - 没有找到 2.2 至 2.3 的英文页面；
+  - 2.2 至 2.3 的日文图落后于英文图（2.2 Update 2 的 `lrpdf603` 仍然没有画 OPTIONAL）。
+- **2.1 至 2.3 的日文托管 COBOL 参考**：`https://www.amc.rocketsoftware.co.jp/manuals/{ED21,ED22,ED22U1,ED22U2,ED23}/html/<page>`，存于 `reference/micro-focus/enterprise-developer-{2.1,2.2,2.2-u1,2.2-u2,2.3}-ja/GUID-*`，即 85 个 JVM 族（`flag: none`）的页面，2026-12-22 按图像的 SHA-256 与 Visual COBOL 3.0 的页面（`…/manuals/VC30/Eclipse/<page>`）比较。下面各组按族计数，一个族可以同时在两组里（部分版本字节不同，其他版本没有页面），所以 67 + 17 + 29 大于 85。
+  - 67 个族在五个版本的部分或全部中引用与 3.0 字节相同的图；这些规格写上这些版本。
+  - 17 个族在 2.1 至 2.2 Update 2 中的图字节不同；2.3 与 3.0 字节相同。UNSTRING（GUID-09861D8F，2.2 Update 1 和 2）和语句列表（GUID-37768407）画的是同样的语法，所以由 3.0 的规格写上这些版本；其余 15 个转写为 `@2.1-2.2U2`（STRING 为 `@2.2U1-2.2U2`）。
+  - 这些图缺少、但 Visual COBOL for Visual Studio 10.0 的 Cumulative Changes 标明更早出现的内容，写成 3.0 规格的 `known:` 行：构造函数、委托、迭代器和索引器的方法签名以及 CONSTANT 随 2.2 Update 1 出现（第 79 页）；命名参数随 2.2（第 84 页）；方法的 SYNC 随 2010 R4（第 95 页）。构造函数的访问修饰符和 STATIC 见于 2.1 的其他页面（HRLHLHPDFX06、GUID-AD6B1202）。
+  - 六个族（GUID-123C80FB、129A6E5F、7FC564F6、81641E74、C13D0E12、DFCD0020：集合的字面量键、INVALID KEY 和结束标记；没有头部的构造函数语句；没有类型的级别 78 字段）的其他较新语法没有更早的日期：这些族放在 `PARTIAL_OPEN` 中，直到语法为级别 16 和 17 加上标记。
+  - 29 个族在部分版本中没有页面，或页面画的是别的图。INSPECT、STRING 和 UNSTRING（2.2 Update 1 之前没有页面）写 `before: accepted`，因为它们是 2.1 语言参考的语句。ASSEMBLY-ATTRIBUTES 依据英文 2.1 的 HRLHLHPDF212 的文字写上 2.1 和 2.2。方法签名（从 2.2 Update 1 起，第 79 页）和 ATTRIBUTE-ID（从 2.3 起，第 71 页）写 `before: flagged`。
+  - 2.1 至 2.3 的表达式页面（GUID-CF8F85BD）只画 expression、一元、二元、方法调用和下标表达式、literal 和 identifier；3.0 的 14 种表达式没有画。10 种写 `before: accepted`：对象属性、连接、object-view 和 type of identifier 依据英文 2.1 语言参考（HRLHLHCLANU045F008、014F006、045F010、045F013）；TABLE OF、SIZE OF、INSTANCE OF 和括号依据 2.1 托管页面中的示例；RUN（2.2，第 84 页）和 METHOD（2.1，第 88 页）依据 Cumulative Changes。4 种写 `before: flagged`，因为 2.1 没有页面出现它们：CONTAINS、用方括号的引用修改，以及 NEW 和链式构造函数的属性初始化（PROP）。
+- **托管页面不在 Wayback Machine 上**（2026-12-22）。
+  - `documentation.microfocus.com/help/topic/com.microfocus.eclipse.infocenter.enterprisedeveloper.eclipsewin/GUID-` 的 CDX（前缀，2012 至 2025 年共 16075 个存档）中没有 JVM 族的 42 个页面或 85 个图像中的任何一个。
+  - 按它们的 ID 在整个 `help/topic/` 上过滤的查询返回 503（"Temporarily Offline"）。
+  - 因此没有 2.x 的英文图能为它们定日期；能定日期的是日文图和 Cumulative Changes。
+- **TRY：CATCH 从哪个级别起可以省略标识符**（2026-12-22）。从级别 16 起；级别 12 至 15 必须写。
+  - 级别 12：Net Express 5.0 的 `lhpdfc0h.htm`（`reference/micro-focus/net-express-5.0`，Wayback 20061018190417）对每个 `CATCH` 的 `identifier-1` 有语法规则和一般规则，没有省略它的规则；其图 `lhpdfc0h.gif` 无存档（`2006`、`2007` 返回 404）。Server Express 5.0 和 5.1 的日文 `lrpdfc0h.gif` 画的是 `{ CATCH 一意名-1 無条件文-2 } ...`，与 2.1 至 2.3 的日文图字节相同。
+  - 级别 16：英文 2.1 的 `HRLHLHPDFC0H`（Wayback 20130310212748）引用 3.0 的图 `GUID-56C6A560-…-low.png`，并增加一般规则 "If identifier-1 is omitted, it is equivalent to specifying the special register EXCEPTION-OBJECT"；该图无存档（`20130310212748`、`2013`、`2014` 返回 404）。2.1 的托管 COBOL 参考（`GUID-A29D74AC`）把 `CATCH` 和 `FINALLY` 画在方括号里。
+  - 级别 12 的测试所依据的 Net Express 5.0 保留字表（`lhares01`）只把 `TRY` 和 `CATCH` 列为字，不画语法，因此与此不矛盾。
+  - 级别 13 至 15：未找到页面；沿用级别 12 的规则。
+- **2.x 缺少的语言参考图族**（T0102，2026-12-22）。这 55 个图族现在都写上了 2.1、有自己的 2.x 规格，或写了 `before:`。
+  - 用 SHA-256 比较 `https://www.amc.rocketsoftware.co.jp/manuals/{ED21,ED22,ED22U1,ED22U2,ED23}/html/<page>` 的图与 VC30 的图；289 个文件存放在 `reference/micro-focus/enterprise-developer-<v>-ja`（`sources.tsv`），另有 ED23 的 RM/COBOL 12 版一章的三个页面（GUID-B364669E、GUID-C343BC7C、GUID-728852C4）。
+  - 2.1 至 2.3 的页面引用的 15 个图族的图与 3.0 字节相同（JVM 的 DISPLAY、ACCEPT、EXIT、GOBACK、SORT、MOVE 语句、局部声明、类型说明符、方法名、DECLARE、集合的 CREATE 和 RESET，以及 RM/COBOL 2.0 版一章的 ASSIGN、ORGANIZATION 和 STOP RUN）；BKUIUIWNSYS003F003 的三幅图从 2.2 Update 1 起。
+  - 重画且语法不同的，因此写成 `@2.1-…` 规格：类及其头部、JVM 参考的 SET、方法头部（GUID-8A2449BE，2.1 至 2.2 Update 2 以及 2.3）、RM/COBOL 2.0 版一章的 ACCEPT、DISPLAY、符号和 USAGE，以及 HRLHLHPDF60B 和 60C 的比较条件，2.1 至 2.3 用 60D 的图画出它们（lhpdf605.gif、HRLHLHPDF605IMG-low.gif）。
+  - 3.0 的副本：2.x 规格提到的 85 张图，从 `https://www.amc.rocketsoftware.co.jp/manuals/ED30/Eclipse/<file>` 下载（2026-12-22），存入 `reference/micro-focus/enterprise-developer-3.0-ja`（`sources.tsv`）；其中 ED23 也有的 83 张与 ED23 的副本字节相同（GUID-8A2449BE 也与 VC30 相同），所以称“与 3.0 字节相同”的规格都有存档的副本为据。ED30 中没有（404）：HRLHLHDRMF04IMG，只属于 RM/COBOL 2.0 版一章的图。
+  - 用 2.1 页面的正文核对与 3.0 字节相同的 15 张图：11 张一致；4 张只有一部分只靠图，因为 amc 在 2.x 的包中提供 3.0 的字节：DISPLAY 的 literal 和 WITH NO ADVANCING（GUID-0740A5E1）、EXIT 的 CYCLE（GUID-331BF2A9）、方法的 constraints-paragraph（GUID-2D5E9319）、MOVE 发送的 literal（GUID-CC6330AE）；各规格在 `#` 行中注明。
+  - 由《Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0》定年（`reference/micro-focus/visual-cobol-12.0-eclux-en`；PDF 位于 `docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/…vvc120.pdf`，`api/…/resource/` 的 URL 返回 JSON 元数据）：U 函数随 2.2 Update 2（第 84 页），XML GENERATE 的 NAME、TYPE、SUPPRESS 随 2.2 Update 2（第 84 页），字段上的 CONSTANT 随 2.2 Update 1（第 88 页），ATTACH 和 DETACH 随 2.2（第 92 页），`$REGION` 以及 DBCS、KANJI、JAPANESE 字类测试随 2.3 Update 1（第 75、76 页），DECLARE 随 2.0（第 101 页）。
+  - `JAPANESE` 比这份清单说的更早：NCHAR 一章在 COBOL 3.2（级别 10；HP 为 MPE/iX 5.0 印行的 Additional Topics 的 additional-topics-49.htm，`reference/micro-focus/cobol-for-unix-hp-mpeix-5.0`）、Net Express 5.0（`lhedbc0u.htm`）和英文 2.1（HRLHLHEDBC0U）中就有这个类测试，所以语法从级别 10 起有它；“new and updated”也涵盖它（T0239）。
+  - amc 在 2.x 的文件包中提供 3.0 的文件：该版本没有页面引用的图（ED22U1 和 ED22U2 的 GUID-19C46888 与 GUID-BEFE7D3F，ED22U2 中带 EQUAL 和 EQUALS 的 GUID-DAF10DD2，ED23 的 GUID-C858519F），以及 2.x 页面画的是旧图、却以 3.0 名字提供的图。因此只靠 2.1 英文页面引用的文件名来定年的图不采用：`STOP ITERATOR`、`INSPECT` 的书写形式 5、`ITERATOR-ID` 和 `XML PARSE` 按英文 2.1 的正文转写（HRLHLHPDFC06、HRLHLHPDF90C、2.1 至 2.2 Update 1 的日文 HRLHLHPDFX14、HRLHLHPDFC0F）。
+  - 在 amc 的 ED21 至 ED23 上读过：HRLHLHDBCS0ZU903（“DBCS and KANJI class tests are not supported”）、HRLHLHPDFC06、HRLHLHPDF809、HRLHLHPDF90C、HRLHLHPDFX14、HRLHLHPDFC0F、HRLHLHPDF60B、60C 和 60D、HRLHLHDRMF01 及 HRLHLHDRMF01U901 至 U935、GUID-09EFFEEC、GUID-4ED9B3DC（语句列表，ED21 至 ED22U2 没有 ATTACH 和 DETACH）、BKUIUIWNSYS003F003。
+  - 返回 404：五个版本中的 HRLHLHDRMF01U901、902、905、910、925 至 935；ED23 中的 U906 和 U907；ED21 中的 BKUIUIWNSYS003F003；ED23 之前的 GUID-E7356F19；ED22U2 之前的 GUID-FF194F09；五个版本中的 GUID-9D3EA245（`$REGION`）；五个版本中的图 GUID-501EA7C4、AA225442、AB420206、CEC56D88、30277FCB、E8D2C1D1、63DF25DD 和 5654E958；ED23 之前的 C858519F、4D853FB7、B06EF9E6、EE1CD0E2、120E9C49、1CDEB574 和 279929B9。
+  - 12.0 与 10.0 的 Cumulative Changes 没有给出日期的：INSPECT 的 TRAILING、布尔 COMPUTE、STOP ITERATOR、XML PARSE 的各短语、ACCEPT FROM ENVIRONMENT（书写形式 6）、ALLOCATE、FREE、JSON GENERATE，以及 RM/COBOL 一章的 CODE-SET、RECORD DELIMITER 和 CONTROL 子句。
+- **amc 上留下的 2.1 到 2.3 英文图片**（T0103，2026-12-22）。ED21 到 ED23 站点在日文页面旁还保留着英文版的图片；其中 63 个已存档（`reference/README.md` 中 T0103 的两行）。
+  - 断代规则：该版本有可读页面点名的图片（`reference/micro-focus/enterprise-developer-2.1-en` 的英文 2.1，以及日文站点上留下的英文页面，如 2.2 Update 2 的 GUID-FF194F09）可以为其语法断代。只有某版本站点上有、却没有该版本可读页面点名的图片，不把级别提前：保持较晚的界限（PM 决定，T0103）。
+  - 由可读页面断代：`PERFORM` 书写形式 3 的 KEY 和 VALUE（2.2 Update 2 的 GUID-FF194F09 点名 GUID-4FAFD785）；不带 SEPARATE 的 TRAILING（2.3 的 HRLHLHDRMF01U908 点名 GUID-120E9C49）；BINARY(n)、COMP-4(n)、COMP-5(n)（2.3 的 HRLHLHDRMF01U909 点名 GUID-19C46888）；2.1 中的 USAGE BIT（GUID-BA7A2ACD，由英文 2.1 的 HRLHLHPDF40Q 点名）。
+  - 英文 2.1 中没有的：>=、<=、EQUALS 和 EXCEEDS 之前的 NOT（HRLHLHPDF605IMG 和运算符表 HRLHLHPDF616IMG 到 623IMG）；`CHAIN` 的 ON EXCEPTION 和 ON OVERFLOW（HRLHLHPDF812IMG）；`INVOKE` 中可省略的 OF 和 IS（HRLHLHPDF922IMG）；DATE-AND-TIME 和 DAY-AND-TIME（HRLHLHPDF802IMG）。
+  - 只在站点上（因此不用于提前断代）：GUID-2C833D31 首见于 ED22U1；`READ` 的图片 HRLHLHPDFB06IMG、B09、B10 在 ED22U2 重画；HRLHLHPDFC11IMG、C14、GUID-924AD690、CAD90412、C7FFE7AA、HRLHLHPDF804IMG 到 822IMG 在 ED23 上是 4.0 的字节。
+  - 返回 404：GUID-4FAFD785 在 ED21、ED22、ED22U1、ED30；GUID-FF194F09 在 ED21 到 ED22U1；GUID-70A5E06D 在 ED23；HRLHLHPDF810IMG-low.png 在 ED21 到 ED23；GUID-53ED6D97、0A73140E、2A637728 和 5A2A8882（`.png`）在 ED21 到 ED23；GUID-C343BC7C 和 GUID-B06EF9E6 在 ED21 和 ED22U2；HRLHLHDRMF04IMG 在 ED23；ED30/html/*（3.0 在 ED30/Eclipse 下）。
+  - Wayback Machine：没有 GUID-70A5E06D（availability API）和 HRLHLHPDF810IMG（CDX 为空）的存档，2026-12-22。
+  - NX 到 VC for VS 10.0 的 Cumulative Changes 没有给出以下内容的日期：`PERFORM` 中的 KEY 和 VALUE、DATE-AND-TIME、POSITION、EQUALS、`SET` 中的 ADDRESS OF、行顺序文件的 RECORD DELIMITER。
+
+<a id="mfunit-failed-test-cases"></a>
+## Micro Focus：MFUnit 失败的测试用例的报告
+
+**2026-12-22 再次查找，没有结果**（台账 T0027）：`mfurun` 的文本报告和 JUnit 报告如何表示失败的测试用例，以及 `MFU-FAIL-RETURN-CODE` 的值。结论在 [mfunit.md](../execution/mfunit.md#查找过的资料)。
+
+- docs.rocketsoftware.com 对每个页面 URL 都返回同一个查看器外壳。它的搜索（`POST /api/khub/clustered-search`）和主题内容（`GET /api/khub/maps/<map>/topics/<topic>/content`）返回正文。
+- “Fail message”：Visual COBOL 和 Enterprise Developer 7.0 至 12.0 英文版和日文版的 “Example - text file results”（GUID-F0EE10E3）。Enterprise Developer 12.0 for Visual Studio 的页面列出四个测试用例，三个通过、一个出错，出错的下面有 `Fail message count : 000000000`；没有失败的。
+- “Completed / Failed”：没有 MFUnit 页面，只有 Rocket 其他产品的页面。
+- “MFU-FAIL-RETURN-CODE”：7.0 至 12.0 的 “Test Output Examples”（GUID-82AD0B05），使用它但没有给出值。
+- “\"Overall Result\" Failed”：又是 GUID-F0EE10E3，以及日文版 Visual COBOL 7.0 至 9.0 和 Enterprise Developer 7.0 至 9.0 for Visual Studio 的 “例 - MFUnit テストの実行”（Jenkins）。该页显示的是 `mfurun` 的控制台而不是报告：`Completed test case : MFUTASCI - Failed`、`Generating junit xml : TEST-MFUTASCI.xml`（夹具和测试用例同名，所以看不出文件按哪个命名）以及带 `Overall Result : Failed` 的汇总。没有下载：它解决不了任何未决点。
+- 元数据（`MFU-MD-`）：“Examples of using Metadata”（GUID-15EA3CE8）和 “Using Dynamic Metadata”（GUID-2C988499），日文版已在 `reference/` 中。它们给出字段名和作用，但没有给出 PICTURE，所以 `mfunit.cpy` 仍然无法声明它们。
+
+<a id="euc-halfwidth-kana-columns"></a>
+
+## Micro Focus 与 Pro\*COBOL：列中的 EUC 半角片假名
+
+2026-12-22 查证（账本 T0154）。Micro Focus 按字节计算源代码行的列：其手册说，Shift-JIS 半角片假名在 EUC 中变成两个字节，会使源代码移位，从而无法编译。Pro\*COBOL 方面，Oracle 没有页面给出输入行的单位：在那里按 `--encoding` 的字节计数是用户 2026-12-22 的决定，依据是 T0139 的间接证据（见[上文](sql.md#procobol-multibyte-columns)）。两者都按字节计数时，EUC 半角片假名算两列，两种计数不再把一个字符放进不同的区域。建议：取消 T0123 的拒绝，按字节计数。
+
+- **Micro Focus：页面原文。**
+  - FLAGEUC，消息 1092："Source code contains SHIFT-JIS Katakana characters which will not compile on the target machine due to codes expanding to two bytes and moving source code." 消息 1090："Alphanumeric literals contain 8-bit Shift-JIS Hankaku Katakana characters which will expand into 16-bit codes on EUC."（Visual COBOL 8.0 for Eclipse on Windows，`HRCDRHCDIRCH`；Visual COBOL 8.0 与 11.0 日文版同一页面 ID：「これらの文字は、2 バイトに拡張されてソース コードが変更されるため、ターゲット マシン上でコンパイルされません」）。Messages Reference 12.0：COBCH1090、COBCH1091、COBCH1092（`nlk1742953220937`、`rmb1742953221009`、`oan1742953221084`；只有标题）。
+  - 可变格式："this implementation restricts the maximum length of a source line to 250 single-byte or 125 double-byte characters"（Enterprise Developer 2.1，`HRLHLHINTR01U999`；Visual COBOL 11.0 日文版同一 ID：「1 バイト文字では最長 250 文字まで、2 バイト文字では最長 125 文字まで」；Object COBOL 4.1 `lrintr.htm`；Server Express 5.1 日文版 `lhintr.htm`）。上限是 250 字节。
+  - 自由格式：UTF-8 源代码行的最大长度为源代码的 256 字节（Visual COBOL 11.0 日文版，`HRLHLHINTR01U008`）。
+  - 术语表：列是 "A character position within a print line"，字符位置是 "the amount of physical storage required to store a single standard data format character described as USAGE IS DISPLAY"（Object COBOL 4.1 `lrglos.htm`；Visual COBOL 11.0 日文版 `HRLHLHGLOS01`，列位置与文字位置）。术语表说的是打印行；同一单位也适用于源代码行的列，这是推断。
+  - 混合字面量：程序员须保证 DBCS 代码的两个字节不被拆开（Visual COBOL 11.0 日文版 `HRLHLHDBCS01S015`：「プログラマーは DBCS コードの 2 つのバイトが分割されないようにする責任がある」）。
+  - EUC 半角片假名是"混合双字节字符"，不能用于 ALPHABET IS（Visual COBOL 11.0 日文版 `HRLHLHEDBC0I`）。
+  - Object COBOL 4.1 Programmer's Guide 第 7 章（`prnals.htm`）：工具中的编辑与光标移动 "are by byte and not by character"，编辑器中 "You cannot split DBCS characters across margin boundaries"。
+- **Pro\*COBOL。** Bug 1885390（9.2.0 修正），11.1（E05740-04）与 10.1 的日文 README：「SQL文に日本語半角かな文字を使用する場合に、SQLの長さが最大のリテラルより長いと、そのSQL文を保持する充填文字についてPro*COBOLで正しい長さが生成されませんでした」。说的是生成的 FILLER 的长度（以字节计），不是输入列。其余见 [Pro\*COBOL：列中的多字节字符](sql.md#procobol-multibyte-columns)。
+- **IBM，仅作背景。** "column: A byte position within a print line or within a reference format line. ... A column holds one single-byte character."（Enterprise COBOL for z/OS 6.4 Language Reference，SC27-8713-03，术语表）。
+- **查过但无结果。**
+  - Visual COBOL 11.0 日文版（本地，全部页面）：半角カ、EUC、72/73 与バイト、桁、カラム、列。只有上述页面，以及 `$SET` 指令须在第 72 列以内结束（`HRCDRHCDIR0X`），未给单位。
+  - Server Express 4.0 SP1 至 5.1、Net Express 5.0 至 5.1、Mainframe Express 3.0（英文，本地）：katakana；只有 Language Reference 的 DBCS 页面（`lhedbc0i`、`lhedbc0u`）和类库方法（asDBKatakana、asSBKatakana）。
+  - Server Express 2.2、4.0 SP1、5.0、5.1 与 Net Express 5.0 日文版（本地，从 Shift_JIS 解码）：半角カ与 EUC 只出现在 5.0 与 5.1 的 `lhedbc01.htm`（ALPHABET：EUC 中半角片假名「シフト・コードと組み合わせて2バイトで使用される」，以及 NCHAR 示例）；5.1 的源代码格式页（`lhintr.htm`）用カラム，可变格式上限同上。没有关于 EUC 列的内容。
+  - Pro\*COBOL for Windows Getting Started 9.2 与 1.8.77 日文版（J06341-01，https://docs.oracle.com/cd/F25597_01/document/oracle9i/920/windows/J06341-01.pdf，存于 `reference/oracle/t0154/`）：没有列、字节、EUC 或假名的内容。
+  - 网络搜索，2026-12-22："Pro*COBOL 半角カナ EUC 72桁 バイト プリコンパイル"、"Micro Focus COBOL EUC 半角カタカナ ソース 桁 ずれ 2バイト 固定形式"、"\"Pro*COBOL\" \"1885390\""：只有 Oracle 指南及富士通、日立、NEC 的手册，与问题无关。
+- **保存的页面（不提交）。** `reference/micro-focus/t0154/vc80-en-HRCDRHCDIRCH.html`（https://docs-be.rocketsoftware.com/api/bundle/visualcobol_dg4_80_html/page/HRCDRHCDIRCH.html）、`reference/micro-focus/t0154/msg12-*.json`（https://docs-be.rocketsoftware.com/api/bundle/vcedmessages_rg_120/page/<page>）、`reference/oracle/t0154/J06341-01.pdf`。
+- **对 Cobaltite 的意义。**
+  - Shift_JIS 或 EUC 源代码（`--encoding`）中，固定格式的区域（7、8 至 11、12 至 72、73 至 80）按该编码的字节计算，Micro Focus 的读取与（按上述决定）Pro\*COBOL 块相同。两种计数不一致时的拒绝可以取消。
+  - 测试应写明 `HRCDRHCDIRCH` 与 `HRLHLHINTR01U999`：一行 EUC，其半角片假名把文字推过第 72 字节（作为第 73 至 80 列被忽略）；同一行用 Shift_JIS 时仍在 B 区。
+- **其他方言（台账 T0157，2026-12-22）。** Cobaltite 现在对 MF、IBM 和 GC，以及凡是 Pro\*COBOL 读取源程序的地方按字节计数；其他方言保持 Koopa 的列。
+  - IBM：上面的术语表在 SC27-8713-03 第 809 页；现把它作为 IBM 方言的规则，不只是背景。
+  - GnuCOBOL：cobc 3.2（MSYS2 版），`-std=default`、`mf` 和 `ibm`，固定格式的一行 `MOVE 'ｱｱｱｱｱｱ' TO K` 后接 `DISPLAY 'A' 'B'`，其 `'B'` 在 Shift_JIS 中位于第 68 到 70 列：Shift_JIS 显示 `AB`，同一行用 EUC-JP（每个片假名 X'8EB1'）显示 `A`，即 `'B'` 按字节落入第 73 到 80 列。
+  - 富士通 NetCOBOL 12.2 Language Reference（B1WD-3477-04ENZ0）参考格式（1.5）：区域按 “character position” 划分，没有说明源程序行按字节（只对数据而言：“The number of character positions is equal to the number of bytes”，USAGE 子句，5.4.17）。不作为源程序的依据。
+  - ACUCOBOL-GT 8.1.3 Reference Manual：标识区为第 73 到 80 列；没有关于多字节字符所占列的说明。
+  - 尚未查找：ILE、RM/COBOL、日立 COBOL2002、NonStop、ISO 标准。在找到页面之前保持 Koopa 的列。
+  - 测试：`fixed_format_columns_count_bytes_of_the_encoding`、`pro_cobol_columns_of_euc_and_shift_jis`（apps/cobaltite-cli/tests/input.rs），`columns_count_bytes_by_dialect`（crates/cobaltite-grammars）。
+
+<a id="mf-tab-stops-in-bytes"></a>
+
+## Micro Focus：多字节字符后的制表位
+
+研究于 2026-12-22（台账 T0215）。`SOURCETABSTOP` 的制表位按行的列计数，而 Micro Focus 的列是源程序的字节，所以制表符前一个两字节的字符占到制表位为止的两列。没有页面直接就制表符这样说：证据是间接的（◐），与列本身的证据同一等级。IBM 和 GC 也按字节计项目的制表符长度。
+
+- **Micro Focus：页面所说的。**
+  - `SOURCETABSTOP`：“Sets the tab stop boundary in effect. When the Tab key is pressed, the cursor advances n spaces to position itself on the next specified tab position”；“Setting NO-SOURCETABSTOP stops spaces being inserted when a tab is encountered”（Visual COBOL 8.0 for Eclipse on Windows，`HRCDRHCDIRCE`，保存在 `reference/micro-focus/t0215/`；8.0 和 11.0 的日文版，同一 ID）。它没有给出制表位的单位。
+  - 制表符在划分区域之前展开：Upgrading to Visual COBOL for Visual Studio 10.0 第 15 页（GUID-66D06BD6），IDE 的制表符可能把代码放进第 1 到 7 列。
+  - 固定格式和可变格式的列是字节：FLAGEUC 的消息 1092（`HRCDRHCDIRCH`）和 `HRLHLHINTR01U999`（[euc-halfwidth-kana-columns](#euc-halfwidth-kana-columns)）。
+  - 所以制表位是行的一列，即一个字节。若改按字符计，制表位就和它们用来划分区域的列不在同一个尺度上。
+- **IBM。** 没有页面说明源程序中的制表符如何读：Enterprise COBOL 6.4（SC27-8713-03、SC27-8714-03）和 COBOL for Linux on x86 1.2（SC28-3117-01、SC28-3118-01）只在代码页表中出现“horizontal tabulation”。项目的制表符长度和制表位（Koopa 的）按 IBM 的列计，即“a byte position”（SC27-8713-03，第 809 页）。
+- **GnuCOBOL，实测**（cobc 3.2，MSYS2 ucrt64，`-std=default`、`mf` 和 `ibm` 相同）：固定格式的一行，`DISPLAY` 一个字面量、40 个空格、一个制表符和 `"B"`。按字符计，制表符停在 64，`"B"` 会显示；按字节计停在 72，`"B"` 在第 73 到 75 列。
+
+| 字面量 | 编码 | 制表符前的字节 | 制表符前的字符 | cobc 3.2 |
+| --- | --- | --- | --- | --- |
+| `"あ"` | UTF-8 | 64 | 62 | `"B"` 被忽略 |
+| `"ああ"` | Shift_JIS | 65 | 63 | `"B"` 被忽略 |
+| `"a"` | ASCII | 62 | 62 | 显示 `aB` |
+
+- **搜索无结果。**
+  - 本地 `reference/micro-focus/`，在 Server Express 4.0 SP2、Object COBOL 4.1、Net Express 5.1 WS1 以及英文 Visual COBOL 11.0 和 12.0 中搜索 “tab stop”、“tab position” 和 “tab character”：只有行顺序文件（运行时开关 T，`fhdire.htm`）、编辑器（`utedit.htm`）、把制表符转成空格的 RM/COBOL 迁移说明（`cgrmci.htm`）和 CSQL-I-049（COBSQL 只支持 `SOURCETABSTOP"8"`）。没有关于 DBCS 字符后制表符的内容。
+  - 更早的手册没有这个指令（Net Express 3.0 到 4.0、Server Express 2.0 和 4.0 SP2、Object COBOL 4.1）。
+- **Cobaltite 的做法。** `tokens::with_tab_stops`（crates/cobaltite-core）按给定的每个字符的列数计制表位；`SourceCharacters`（crates/cobaltite-cobol）给出 `--encoding` 的字节。IBM 和 GC 的制表符来自项目，由 `ProgramArea` 按字节计。测试：`tab_stops_count_bytes_of_the_encoding`（apps/cobaltite-cli/tests/input.rs），`tab_stops_count_the_columns_of_the_characters_hrcdrhcdirce`（crates/cobaltite-core）。
+
+<a id="micro-focus-include-column"></a>
+
+## Micro Focus：++INCLUDE 的列
+
+**2026-12-22 查找。** 语言参考把 `++INCLUDE` 放在第 8 列；指令 `PANVALET` 的页面说在 A 区或 B 区。Cobaltite 采用语句的语法规则即第 8 列，拒绝注释行中或程序文本行首的其他列的 `++INCLUDE`。结论：[compatibility.md](../dialects/compatibility/README.md)，`LIBRARIAN` 和 `PANVALET`。
+
+- 第 8 列，“必须大写”：The ++INCLUDE Statement，Enterprise Developer 2.1（英文）和 Visual COBOL 11.0（日文）的 HRLHLHCOMP0I；Object COBOL 4.1、Net Express 3.0 和 4.0、Mainframe Express 2.5 SP1 的 `lrcomp`。
+- A 区或 B 区：PANVALET，Visual COBOL 11.0（日文）的 HRCDRHCDIR93；Object COBOL 4.1 的 `cyadir`。
+- 最新的 Visual COBOL 12.0（英文）仍然矛盾：The ++INCLUDE Statement，HETE0En8QamYlmViTKEfDA，“must begin in column 8”；PANVALET，J4cMXaAKOg3eOwXUuYa1dg，“starting in Area A or Area B”。Server Express 4.0 SP2（日文）同样分歧：`classic/lrcomp.htm` 18.4.2 为第 8 列，`cyadir.htm` 的 PANVALET 为 A 区或 B 区。
+- `-INC` 在两类页面上一致：第 1 列（E9Gub0QV2IfurLXDqffFSw；LIBRARIAN，aDdDKFRpe93Kz7gBpzY9Rg）。PANVALET-INCLUDES-IN-COMMENTS（V0IyTIgAqQoj6LDYUYb8ZQ）没有说列。
+- `reference/micro-focus/` 中任何版本都没有判定哪一方的页面。“Area A or Area B”的说法只出现在 PANVALET 指令页面（Object COBOL 4.1、Server Express 1.0 至 2.2 SP1、Visual COBOL 12.0），从不出现在语言参考中。因此注释行中或程序文本行首的其他列的 `++INCLUDE` 被拒绝，消息列出两个页面 ID。
+- `PANVALET"1"` 忽略该语句，“that is, no error message is generated”（J4cMXaAKOg3eOwXUuYa1dg）：注释行中其他列的 `++INCLUDE` 不给消息，因为两种读法的结果都是什么也不做；程序文本中仍被拒绝，因为解析在那里中断。
+- 自由格式：两个页面都没有说 `++INCLUDE` 在自由格式中写在哪里（第 8 列和 A 区、B 区都是固定格式的用语），因此自由格式中任何列的 `++INCLUDE` 都被拒绝。
+- 查找无结果（2026-12-22）：Enterprise Developer 12.0 的“About Panvalet”“About Librarian”页面（Mainframe Access 的安装，没有列的规则）；Wayback Machine 的 CDX API 和 Visual COBOL 6.0 页面 HRCDRHCDIR93 的快照都返回 503。
+
+**TRUNCINC 只能在第一行之前。** `TRUNCINC` 是“$SET: Initial”，之后的 `$SET` 中的 `TRUNCINC` 和 `NOTRUNCINC` 被 Cobaltite 拒绝。
+
+- Visual COBOL 12.0，TRUNCINC，BRiMJM_KwBhc0QKOTiep9A：“$SET: Initial”，取值 8 到 255，默认 `TRUNCINC"10"`。
+- Visual COBOL 12.0，Key to Compiler Directives，lEF4ca4sYyeWktZC6C4gow：“Initial”的意思是“only allowed on a $SET statement before the first line of COBOL code”。
+- Visual COBOL 11.0（日文）HRCDRHCDIRCC：“$SET： 最初の行”，即 Initial 的译文。Server Express 4.0 SP2 没有 TRUNCINC（那里由 `TRUNCCOPY` 涵盖 `++INCLUDE` 的名称）。
+
+<a id="micro-focus-command-line-linkage-with-charsetebcdic"></a>
+
+## Micro Focus：CHARSET"EBCDIC" 下的 COMMAND-LINE-LINKAGE
+
+**2026-12-22 检索。** 没有页面说明 `COMMAND-LINE-LINKAGE` 交给主程序的命令行在 `CHARSET"EBCDIC"` 下是否转换为 EBCDIC。Cobaltite 在程序开始前拒绝这种情况，`run` 和编译后的程序相同；没有参数时程序照常运行。结论见 [compatibility.md](../dialects/compatibility/README.md) 的 `CHARSET"EBCDIC"`。
+
+- COMMAND-LINE-LINKAGE，Visual COBOL 11.0（日文）的 GUID-5C6BEF2F：只有参数（长度和文本），没有提到 EBCDIC 或 CHARSET。
+- 可调参数 `command_line_linkage`，Visual COBOL 3.0 至 11.0 和 Enterprise Developer 5.0 至 11.0（日文，都在 `reference/micro-focus/`）的 HRRTRHRTCF05：没有提到 EBCDIC。
+- CHARSET，Visual COBOL 11.0 的 HRCDRHCDIR1T：只说接收或返回字母数字数据的库例程在 EBCDIC 下不工作，因为这些数据必须是 ASCII；没有提到命令行。
+- Server Express 2.0 的 Programmer's Guide to Writing Programs 8.11（`prnals`）：DISPLAY、ACCEPT 和交给系统的名字会转换；没有提到命令行。
+- `ACCEPT … FROM COMMAND-LINE` 在 `CHARSET"EBCDIC"` 下同样被拒绝（它是 `ACCEPT` 的扩展，8.11.2 说对 EBCDIC 数据不支持）。
+
+<a id="mf-dollar-column"></a>
+
+## Micro Focus：指令行中 `$` 的列
+
+**2026-12-22 查找（台账 T0182）。** 找到的所有 Micro Focus 页面都把 `$SET`、`$IF`、`$ELSE`、`$END` 和 `$DISPLAY` 的 `$` 放在固定格式（以及可变格式）的第 7 列、自由格式的第 1 列；没有页面说明编译器如何处理其他位置的 `$`。Cobaltite 对 MF 拒绝这样的行；对 GC 则在固定格式和可变格式中与 cobc 3.2 一样读取。自由格式中缩进的行仍不是指令，这与 Koopa 的测试（其自由格式 `Directives.stage` 中的 `-[ $display ...]`）以及 `EXEC SQL` 块中 PL/SQL 的 `$` 行一致；在这类块之外，所有方言都拒绝它。结论见 [input.md](../using/input/README.md#micro-focus-的指令)。
+
+- `$SET`：“the $ character must be in column 7”（HHBUCHCOMP08，日文版 Visual COBOL 8.0、11.0 和 Enterprise Developer 2.3）；固定格式下“place the $SET statement in column 7 on the first line of the program”（COBSQL，Visual COBOL 12.0 的 vpw1742952351254）。
+- 条件编译：“a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source”（Enterprise Developer 2.1 的 HRLHLHCOMP0J；Visual COBOL 11.0 的 dWJcfTu5q8~Ds0KaT3rEyw；Visual COBOL 12.0 的 AKAY0qIL~GWOgN13Eu~kiQ；Net Express 5.1 WP1 和 Server Express 5.1 WP2 的 `lhcomp0j`；Net Express 3.0 和 Object COBOL 4.1 的 `lrcomp`，后者只有 IF、ELSE 和 END）。
+- 自由格式：第 1 列是指示区，`$` 在那里表示“special line (for example, directive, conditional compilation)”（Free Format，Visual COBOL 12.0 的 qEqyn_rdUHZxTI1S~ofKyA）。缩进的 `$` 不在任何列表中。
+- 可变格式：各区与固定格式相同（Visual COBOL 12.0 的 OBGYGeKWSP4ZyaeXvNcpBQ）。
+- 未提及：Object COBOL 4.1 的 `cyadir`（`$SET` 中的指令“must not exceed column 72”，对 `$` 只字未提）；SOURCETABSTOP（HRCDRHCDIRCE）只展开制表符，因此默认值 8 时，`$` 之前的制表符使它落在第 9 列。
+- GnuCOBOL，cobc 3.2 用 `-std=default` 和 `-std=mf` 实测：`$` 在第 8 列或第 12 列、在制表符之后、在自由格式中缩进的 `$SET`、`$IF`/`$ELSE`/`$END` 和 `$DISPLAY` 都被接受并执行（第 12 列的 `$SET CONSTANT` 使 `$IF ... DEFINED` 成立；`$DISPLAY` 输出了其文本）；同一行其他文本之后的 `$DISPLAY` 报“invalid symbol '$'”。
+- 在 `EXEC SQL` 块内，无论用哪个预编译器，缩进的 `$` 行都不拒绝：对 Micro Focus，自由格式中第 1 列不是 `*`、`/`、`D` 或 `$` 的行是“normal source line”（qEqyn_rdUHZxTI1S~ofKyA），因此它是交给 SQL 预处理器的语句文本；cobc 3.2 不编译 `EXEC SQL`（语法错误，实测；它还把其中 PL/SQL 的 `$IF` 报为“invalid IF directive”），因此 GnuCOBOL 的预编译器先处理该块。在这类块之外读入 GC 缩进的指令仍未解决（todo.md）。
+- 顺带发现：第 1 到 6 列有序号的 `$IF` 没有开启分支，两个分支都被编译；指令前填充到制表位的制表符使行尾又被当作程序正文读取。两者均已修正，测试为 `mf_dollar_column`。
+
+<a id="mf-comp5-value-storage"></a>
+
+## Micro Focus：COMP-5 和 COMP-X 上超出 PICTURE 的 VALUE
+
+**查找于 2026-12-22（台账 T0191、T0192）。** COMP-5 和 COMP-X 上的 VALUE 受存储限制，而不是 PICTURE：`PIC 9(4) COMP-5 VALUE H"8AE9"` 是 35561。COMP、BINARY、COMP-3 和 DISPLAY 保持 PICTURE 的限制。结论：[semantic-rules.md](../execution/semantic-rules.md)（`comp-5 = "wraps"`）。
+
+- `reference/micro-focus/enterprise-developer-2.1-en/` 和 `enterprise-developer-11.0-ja/`：HRLHLHCLANU943（存储限制 COMP-5 和 COMP-X，“not affected by the TRUNC, COMP, and ALIGN Compiler directives”；H 值是按机器字节序排列的数）、HRLHLHCLANU014F002（H"nn" 数值字面量）、HRLHLHPDF40R（VALUE 在“the range of values indicated by the PICTURE clause or the USAGE clause”之内，不得截掉非零数字）。
+- `visual-cobol-11.0-en/`：x8Z6XLzodKj7q_Fs5M9XZQ（VALUE 子句，同一规则）。oeQ~lmEDunT01ly3h64sHA（另一方言的格式规则）和 tGuHT1MntqOzDg9S7O22DA（Report Section 的 VALUE）只说“PICTURE clause”；NwOth74Esi1T1AIdlMUCvg 是 ACUCOBOL 的 USAGE 页，不是 MF 原生。
+- `visual-cobol-11.0-ja/`：HRCDRHCDIR73（TRUNC 只提到 COMP、BINARY 和 COMP-4）和 HRCDRHCDIR20（COMP-5"2"）。
+- COMP-X 上 VALUE 超过 9 的个数的示例：`server-express-4.0-sp2/uiadis.htm`（`pic 9(2) comp-x value 126`）、`uisckb.htm`（`pic 99 comp-x value 255`），`object-cobol-4.1/` 中相同。Visual COBOL 和 Enterprise Developer 的目录中没有这样的示例，任何目录中都没有带 H VALUE 的 COMP-5 示例。
+- 编译器消息（`vcedmessages-12.0-en/`、VC 3.0–11.0 ja 的 COBCH*.html、SE 4.0 SP2 的错误页）：没有关于 VALUE 超出 PICTURE 的消息。
+
+<a id="mf-dbcs-strictness"></a>
+
+## Micro Focus DBCS"3"：PIC N 的 VALUE、向字母数字项的 MOVE、比较
+
+**2026-12-22 查找（台账 T0190、T0193）。** 在指令 `DBCS` 下，手册禁止以带引号的字面量作为 DBCS 项的 `VALUE`，也禁止 DBCS 项与字母数字项比较，两者仍然拒绝。对于把 DBCS 项移到更长的字母数字项，各页面互相矛盾；只有 `NODBSPACE` 时 DBCS 空格就是两个单字节空格，这时用 x"20" 填充。结论见 [compatibility.md](../dialects/compatibility/national-dbcs.md#micro-focus-的国家字符和-dbcs-数据项)。
+
+- `VALUE`：“if the category of the item is DBCS the literal in the VALUE clause must be of category DBCS”（VALUE Clause (DBCS)，HRLHLHDBCS0X；Visual COBOL 11.0 英文版 6Tlwicy59myjFRX_0OWDvA；Mainframe Express 3.0 `lhdbcs0x.htm`）。
+- 带引号的字面量：“A nonnumeric literal is of category alphanumeric, not DBCS, regardless of whether it includes DBCS characters”（Mixed Literals，HRLHLHDBCS01S015；Visual COBOL 11.0 英文版 FuJ~ooc9Kph9kw~JYp22Bw；Server Express 4.0 SP2 `lhdbcs01.htm`）。
+- 带引号的 NCHAR 字面量只在指令 `NCHAR` 下存在（`lhedbc01.htm`，ChaNz~ntN~q7s4oGmJTnsw），而“NCHAR および DBCS は、相互排他的な指令です”（HRCDRHCDIR4J）。
+- MOVE (DBCS)，HRLHLHDBCS16（Visual COBOL 11.0 英文版 jSj7xr8gYPnWsUpxtWCAAA，12.0 版 6UlFPq15~cAD0ZgL729Pbw）：数据项“can be mixed freely”，“truncated or padded on the right with DBCS spaces”。
+- Mixed Data Items，40QTXoFe5w1Rp8oV1~mJeQ：含 DBCS 字符的字母数字项中“Each space character is represented by the SBCS code for space”。
+- 一般 MOVE，coCjRdkXPXzYULBDaoBD8g（Visual COBOL 12.0 的 Dia~MFEhXJ0FD4eLtnMpHQ；Server Express 4.0 SP2 `lhpdfa02.htm`；Object COBOL 4.1 `lrpdfa.htm`）：“If either the sending or receiving item is a DBCS (USAGE DISPLAY-1) item, then both must be DBCS items”。
+- DBSPACE，HRCDRHCDIR2J：`NODBSPACE` 时双字节空格是两个 ASCII 空格 x"2020"；`MF"7"` 以上默认 `DBSPACE`。因此前两个页面在 `NODBSPACE` 下一致，在 `DBSPACE` 下不一致。
+- 关系条件：“Each operand must be either a group item or of class DBCS”（HRLHLHDBCS0ZU902，BhBiya9FNlxj9YI324stIA）；“Only the figurative constant SPACE(S) can be a DBCS literal”（HRLHLHDBCS01U777）。`DBSPACE"MIXED"` 只涉及与 `SPACE` 的比较。
+- 内容相同、未改变的版本：Object COBOL 4.1、Net Express 3.0 至 5.1 WP1、Server Express 1.0 至 5.1 WP2（包括日文版 5.0 和 5.1）、Mainframe Express 2.5 SP1 和 3.0、Enterprise Developer 2.1、日文版 Visual COBOL 3.0 至 11.0、英文版 11.0 和 12.0；Wayback Machine 上的 Net Express 3.1 `atdbcs.htm`（快照 20210622004630）。
+- 消息：COBCH0281 “Illegal use of DBCS field” 和 COBCH0215（Visual COBOL 12.0 消息）没有增加规则。
+- **未找到：** 半个 DBCS 空格（奇数个字节）用什么填充，因此仍然拒绝；关于这种 MOVE 的知识库文章或论坛帖子（2026-12-22 的网络搜索，amc.rocketsoftware.co.jp、microfocus.com、community）；NCHAR MOVE 的转换表。
+
+<a id="native-floating-point-default"></a>
+## Micro Focus：HOSTARITHMETIC、NATIVE-FLOATING-POINT 及其默认值
+
+**2026-12-22 查找（台账 T0195、T0196）。** 两个指令都被接受：它们的页面要求的都是 `run` 已经做到的。NATIVE-FLOATING-POINT 的默认值是 NONATIVE-FLOATING-POINT；说法不同的 Server Express 日文页面是翻译疏漏。
+
+- HOSTARITHMETIC：Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR8C（日文）与 Server Express 4.0 SP2 的 cyadir（日文）文字相同：默认 NOHOSTARITHMETIC，“$SET: 可能”作用于整个程序，没有 ON SIZE ERROR 时对 DISPLAY、COMP-3、COMP-6 目标截去高位十进制数字，以及排除的四种情况。语言参考说没有 ON SIZE ERROR 时结果未定义（Visual COBOL 11.0 的 yaGIFm~isanvDJYFRzN45g），有它时目标不变（X~izEPBZ_fizqEGvwTzZCw）。
+  - 2026-12-22（T0211）起它设定 `run.size-error-decimal`，它排除的情况会结束程序：见[下文](#mf-size-error-without-phrase)。
+- NATIVE-FLOATING-POINT 的效果：“NATIVE-FLOATING-POINT を設定すると、MAINFRAME_FLOATING_POINT 環境変数の設定に関係なく、IEEE 形式の浮動小数点データ項目が使用されます”（Enterprise Developer 11.0 的 HCOMCMFLTPS002）；“この環境変数の設定は、NATIVE-FLOATING-POINT 指令によってオーバーライドできます”（HCOMCMFLTPS007）；Server Express 5.1 WrapPack 2 的 chflpt.htm 英文相同。
+- 它的默认值有两种说法：
+  - NONATIVE-FLOATING-POINT：Visual COBOL 4.0、6.0、8.0、11.0 和 Enterprise Developer 3.0 的 HRCDRHCDIRBD（日文，amc.rocketsoftware.co.jp）；Visual COBOL 8.0 英文（`visualcobol_dg4_80_html`）。
+  - NATIVE-FLOATING-POINT：Server Express 4.0 SP2、5.0、5.1 的 cyadir（日文，amc）。
+- 起决定作用的第三方：docs-be.rocketsoftware.com 上同一版本的英文原文，Server Express 5.1 WrapPack 2（`serverexpress_dg_51wrappack2_html`）和 Net Express 5.1 WrapPack 1（`netexpress_ug_51wrappack1_html`）的 rhcdirbd.htm，都写 “Default: NONATIVE-FLOATING-POINT”。所以 Server Express 日文页面漏掉了 “NO”；没有找到勘误。用 docs.rocketsoftware.com 的搜索 API（“NATIVE-FLOATING-POINT”）找到，它也列出 Enterprise Developer 和 Visual COBOL 7.0 到 10.0 各包中的该页。
+- 未能访问：Wayback Machine（CDX 和 availability API 都是 “Temporarily Offline”）；DuckDuckGo 和 Bing 对脚本没有返回结果。
+- 已保存到 `reference/micro-focus/`：`server-express-5.1-wp2/rhcdirbd.htm`、`server-express-5.1-wp2/chflpt.htm`、`net-express-5.1-wp1/rhcdirbd.htm`、`visual-cobol-8.0-en/HRCDRHCDIRBD.html`、`server-express-{5.0,5.1}-ja/cyadir.htm`、`visual-cobol-{4.0,6.0}-ja/HRCDRHCDIRBD.html`、`enterprise-developer-3.0-ja/HRCDRHCDIRBD.html`。
+
+<a id="mf-size-error-without-phrase"></a>
+## Micro Focus：没有 ON SIZE ERROR 的长度溢出后存放的值
+
+**2026-12-22 检索（台账 T0209、T0211）。** 除了 HOSTARITHMETIC 的十进制目标、TRUNC 的二进制目标，以及字节以内的 NOTRUNC 二进制项、COMP-X 和 COMP-5，值都是未定义的；其他情况下运行会结束程序（[semantic-rules.md](../execution/semantic-rules.md#micro-focus)）。
+
+- `reference/micro-focus/`：Net Express 3.0、3.1、4.0 和 5.1 WrapPack 1，Mainframe Express 2.5 SP1 和 3.0，Enterprise Developer 2.1（英文）和 3.0 到 11.0（日文），Visual COBOL 8.0 和 11.0（日文）以及 11.0（英文）的语言参考中长度溢出的页面都说 “undefined”（yaGIFm~isanvDJYFRzN45g，HRLHLHPDF60TU902；Net Express 3.0 的 lrpdf6 10.1.5.2.1）。
+- 截断表（e_tGrNvvqQi1SuyfwFUsHw，HRLHLHCLANU940）：Net Express 3.0 到 4.0、Mainframe Express 2.5 SP1 和 Enterprise Developer 2.1 到 2.3（日文，HRLHLHCLAN01）对 NOTRUNC 的 “ADD 250” 给出 7；Net Express 5.0 起、Mainframe Express 3.0、Enterprise Developer 2.1（英文）和 3.0 到 11.0（日文）以及 Visual COBOL 11.0 给出 “undefined results”。以后来的手册为准。
+- TRUNC：HRCDRHCDIR73 和 Server Express 4.0 SP2 的 cyadir：不带参数的 TRUNC 按十进制截断到图形；TRUNC"ANSI" 下没有 ON SIZE ERROR 的算术语句结果不可预测。
+- COMP-X 和 COMP-5：gor1gbCfj_mv7KpGDb7mTQ（HRLHLHCLANU943）：受存储限制，9 的个数只在有 ON SIZE ERROR 或 NOT ON SIZE ERROR 时决定长度溢出。
+- HOSTARITHMETIC 在 DISPLAY、COMP-3、COMP-6、浮点、`**`、函数和 31 位之外的情况：除了 HRCDRHCDIR8C 和 Server Express 4.0 SP2 的 cyadir 没有别的。
+- **没有找到：** 浮点溢出后的值（各版本的语言参考、Object COBOL 4.1 和 Server Express 2.0 的消息、cyadir）；COMP 指令溢出时做什么，只说了 “defined (but nonstandard)”（Object COBOL 4.1 的 cyadir，Visual COBOL 11.0 的 HRCDRHCDIR1Z）。
+- 其他方言：Enterprise COBOL 6.4 语言参考 SIZE ERROR phrases（第 296 页）：“truncation rules apply”；RM/COBOL 12 语言参考第 202 页：“The values of resultant identifiers for which a size error condition exists are undefined”；cobc 3.2 `-std=default` 于 2026-12-22 实测（GC-run.toml）。
+- 不需要上网：参考文件夹里已有英文的 Visual COBOL 11.0（docs.rocketsoftware.com 的 map OVpiPhSQG8bK1nXYQiBpzg）。
+
+## Micro Focus NCHAR：MOVE 的单字节到双字节对照表
+
+**2026-12-22 查找（台账 T0207；更早有 T0190）。** 任何版本的手册都没有从字母数字数据项向 NCHAR 数据项 `MOVE` 时所用的“对应的双字节字符”对照表（HRLHLHEDBC0Y）；只给出了空格（HRCDRHCDIR4J）以及编辑和表意常量的值（lhedbc01.htm、HRLHLHEDBC0N）。因此这种 `MOVE` 传送 DBCS 字符和空格，遇到其他单字节字符时使程序停止；`NCHAR"2"` 被接受。
+
+
+- reference/micro-focus/visual-cobol-11.0-ja HRLHLHEDBC01..11, HRCDRHCDIR4J/2J/4S/8A/8V/2B; visual-cobol-12.0-en NCHAR chapter (toc-*.tsv, Q8RXrxa5yNKHQxz9qmk9Ng, NNUmctJq0hwcAD5_DVBjig, WeaAU78zqJdU3YG9caeVuA); net-express-5.1-wp1 and server-express-5.1-wp2 lhedbc01*.htm, lhedbc0n.htm, lhedbc0y.htm; server-express-5.0-ja lhedbc01.htm; object-cobol-4.1 cyadir.htm, prnals.htm; cobol-4.0.5-dgux changes.html; SE 4.0 SP2 cyswit.htm (Z switch: DBCS space → x"2020" on input only): conversion described, no table.
+- net-express-5.0-ja PDFs (lrpubb.pdf etc.): pdftotext gives undecoded UTF-16 text, not searchable; the HTML of SE 5.0 ja has the same chapter.
+- Wayback: microfocus.com/documentation/net-express/nx31books/atedbc.htm (capture 2025-09-10, text © 1996) and atexam.htm: same chapter, no table. CDX of amc.rocketsoftware.co.jp/manuals/ at 2026-12-22 14:40: "Internet Archive services are temporarily offline". amc.rocketsoftware.co.jp/manuals/ index: HTTP 403. microfocus.com nx31books pages: 404.
+- Rocket white papers: amc.rocketsoftware.co.jp/pdf/products/COBOL/whitepaper/visualcobol/white_paper_059.pdf (MFWP05-2012-00MFC, Unicode) and white_paper_074.pdf (MFWPV3-2402-00MFB, UTF-8 Linux): DBCS space depends on the run-time locale; no table.
+- Web searches 2026-12-22 (6): "Micro Focus COBOL NCHAR 1バイト文字 対応する 2バイト文字 変換 半角 全角 MOVE PIC N"; "\"NCHAR\" Micro Focus COBOL \"single-byte characters\" \"converted into the equivalent double-byte characters\" table"; "site:amc.rocketsoftware.co.jp NCHAR 全角 半角 変換 MOVE"; "Micro Focus COBOL 日本語 NCHAR\"2\" NCHAR\"1\" 違い 全角空白 PIC N 転記"; "マイクロフォーカス COBOL 英数字項目 から 日本語項目 転記 …"; "マイクロフォーカス COBOL FAQ 技術情報 PIC N 英数字 MOVE 半角カナ 全角 変換 NCHAR"; "community.rocketsoftware.com NCHAR PIC N MOVE PIC X …": only copies of the same MF pages, Fujitsu/Hitachi/IBM manuals (other vendors, not evidence for MF), opensource COBOL PR (not evidence). No KB article, Qiita or blog gives the MF table.
+- Errata found: Shift-JIS "/" for NCHAR-EDITED printed x"851E" in every edition (invalid pair); EUC x"A1BF" corresponds to Shift-JIS x"815E".
+- Searched again 2026-12-22 (ledger T0212), before the run-time form of the `MOVE`:
+  - The Japanese "classic" books of Server Express 4.0 SP2 on amc.rocketsoftware.co.jp (`SE40SP2/classic/`): `atedbc.htm` (2 バイト文字支援機能の Micro Focus 拡張), `atdbcs.htm`, `atexam.htm` (examples, none with NCHAR), `prnals.htm` (各国語対応, DBCS support), `prcblr.htm` (library routines: CBL_NLS_*, case conversion, no SBCS to DBCS routine). The same chapter in `SE22/books/atedbc.htm` and `SE40/atedbc.htm`; the English `SE40SP2/lhedbc0y.htm`, `SE50/` and `SE51/lhedbc0y.htm` have the text of the local copies. No table.
+  - The class library of Server Express 4.0 SP2: "asDoubleByte" of CharacterArray and of DBCSCharacterArray (`clchar1p.htm`, `cldbar3b.htm`), "asSingleByte", "asDBKatakana" (`clchar1s.htm`, `clchar1o.htm`): each page has an empty "Purpose". The 1996 sources of Personal COBOL 1.1 (`reference/micro-focus/personal-cobol-1.1`) have no `dbcsarry.cbl`.
+  - Local `reference/micro-focus` (all editions, en and ja): "equivalent double-byte", "double-byte equivalent", "DBCS equivalent", full-width, zenkaku and hankaku: only HRLHLHEDBC0Y, HRLHLHEDBC0V and their older copies; in VC 11.0 ja the pages with 全角 or 半角 (HRCDRHCDIRCH, HRLHLHDBCS0ZU902/903, HRLHLHEDBC0I/0N/0T/0U/0Y) give no table. Object COBOL 4.1 `uiadis.htm`, `uiadcf.htm` (ADIS), `prcblr.htm`: none.
+  - amc.rocketsoftware.co.jp/manuals/ roots of Net Express: `NE40`, `NE50`, `NE51` answer 403 (no file name found), `NE30`, `NE31` 404. Wayback CDX: "Temporarily Offline" again. Web search engines did not answer an automated client.
+- Found on the way (for the other NCHAR rules, decided in T0212):
+  - Literals: Net Express 5.1 WP1 (`lhedbc01.htm` "NCHAR Literals", "Figurative Constants") makes a quoted literal of DBCS characters only, and ZERO, HIGH-VALUE, LOW-VALUE and QUOTE (with Shift JIS and EUC values; SE 5.0 ja footnotes: SPACE affected by DBSPACE, QUOTE by APOST), NCHAR literals. Visual COBOL 11.0 ja `HRLHLHEDBC01S010` sends the literals of the NCHAR chapter to the DBCS chapter: `HRLHLHDBCS01S015` (a literal with DBCS characters is alphanumeric) and `HRLHLHDBCS01U777` (only SPACE is a DBCS literal). Refused where the two differ.
+  - IS JAPANESE: Net Express 5.1 WP1 `lhedbc0u.htm`: "valid single-byte Katakana or double-byte characters, or ... all spaces"; Visual COBOL 11.0 ja `HRLHLHEDBC0U`: double-byte Japanese characters or half-width katakana, no spaces. Which pairs are "valid" is in neither.
+  - ACCEPT format 1 (`HRLHLHEDBC0V`): no conversion, and for NCHAR-EDITED no validation or justification; the padding of a shorter line is not told.
+
+<a id="mf-directive-audit-2026-12-22"></a>
+
+## Micro Focus：再次复查指令的拒绝（2026-12-22）
+
+复查 T0198 和 T0199 把 Micro Focus 每个被拒绝的指令与其页面逐一对照；其结论在 T0204 中实现（[compatibility.md](../dialects/compatibility/README.md)，“再次复查的拒绝”）。以下是搜索过的地方及其答案。
+
+- Visual COBOL 12.0 的 CHECKDIV，Z6vC1BSsRIsd7rmAXRBZ4A（docs.rocketsoftware.com，map kqSEc7PNreRDjTSXypD2pg；2026-12-22 获取，现存于 `reference/micro-focus/visual-cobol-12.0-en/`）：使用 CHECKDIV、`"ANSI"` 或 `"ISO2002"` 时除以零“以未定义的结果继续”；使用 NOCHECKDIV 时“行为未定义”；`"ILZERO"` 只用于“编译为 JVM COBOL 代码时”；`$SET: Initial`。
+- CURRENCY-SIGN：Visual COBOL 11.0 的 HRCDRHCDIR2B 禁止“有效的 PICTURE 子句符号”，但没有列出；这里采用 CURRENCY SIGN 子句的列表，即 Visual COBOL 11.0（英文）SPECIAL-NAMES 的 UzGKIpm87v9hkZzljl_NVA，其中随方言而定的部分（`C`、`L`、`R`、小写）这里拒绝。
+- BS2000：HRCDRHCDIR1K 没有说改变什么；Server Express 4.0 SP2 和 Net Express 5.0 的 lhdsni01（“Siemens BS2000 COBOL Syntax Support”）列出了语法，其余参见 Siemens 的手册。
+- DBCHECK：HRCDRHCDIR2H，“$SET: 最初の行”，英文为 “Initial”（Visual COBOL 12.0 的 lEF4ca4sYyeWktZC6C4gow）。
+- 搜索而没有结果：
+  - 在 `reference/micro-focus` 中除日文以外的所有目录里找 COMP 指令（`"UNPACKED"`、`"PACKED"`）的英文说明：没有，所以 `COMP"UNPACKED"` 仍然拒绝（没有说明其数字和符号的字节），`COMP"PACKED"` 只按日文页面（HRCDRHCDIR1Z：每字节两位数字，有符号时带符号半字节）接受有符号的数据项（无符号数据项没有符号半字节；T0205）；
+  - 在 Server Express 4.0 SP2、Net Express 5.0、Enterprise Developer 2.1（英文）和 Visual COBOL 11.0（英文和日文）中找“打印文件”（FDCLEAR"3"）的定义：没有，只有 ADV（HRCDRHCDIR7J）和 FILETYPE（HRCDRHCDIR37）用到这个词；
+  - Server Express 4.0 SP2 的 cyadir 中的 SEQUENTIAL"ANSI"：除“符合 ANSI 的记录顺序文件”外没有更多；
+  - 地址为 8 字节时 LITVAL-SIZE（HRCDRHCDIR47）和系统区（HRLHLHPDF804）哪个优先：两个页面都没有说，所以此时拒绝 LITVAL-SIZE。
+
+## Micro Focus：不带值的 COMP、NOKEYCHECK、SWITCH-TYPE"2" 和 STICKY-LINKAGE"2"（T0216，2026-12-22）
+
+各页面的回答，以及其余部分在哪里查找过；结论见 [compatibility.md](../dialects/compatibility/README.md) 的“运行时指令，第二批”。
+
+- COMP，Visual COBOL 11.0 的 HRCDRHCDIR1Z（8.0 相同）：不带值时，二进制 COMP 项目的代码“在数值溢出时以非 ANSI 的方式动作”，只应在不会溢出或需要“已定义（但非标准）”的动作时使用。Object COBOL 4.1 的 cyadir 措辞相同（为 T0209 查找过）。两者都没有说明动作本身，因此二进制项目的溢出被拒绝。
+- 为什么“把 COMP 项目当作 COMP-X 处理”不能定义这种动作：
+  - HRCDRHCDIR1Z 和 Object COBOL 4.1 的 cyadir 说，对“涉及 COMP 数据项目的某些语句”，通过把它们当作 COMP-X 来生成紧凑的代码。两者都没有指出是哪些语句。
+  - 一个超出 PICTURE 但没有超出存储的数，COMP-X 会完整保留（HRLHLHCLANU943），ANSI 则会截断。某条语句得到哪一种，没有写明。
+  - 两个页面都没有说 COMP-X 处理就是溢出时“已定义（但非标准）”的动作，也没有说超出存储时会怎样。
+- 为什么 MOVE 和其他存储也被拒绝，而不只是算术：
+  - Object COBOL 4.1 的 prwrit（性能调优指南）说 COMP “不生成检查数值溢出的代码”，并“改变对 USAGE COMP 数据项目的算术的动作”。
+  - 指令页面说的是“涉及 COMP 数据项目的语句”，包括 MOVE、ACCEPT 和 INITIALIZE。prwrit 提到的是算术，但没有说其他语句不变。
+  - 因此，向二进制项目存入放不下的数时一律拒绝。放得下的数照不带该指令时存储，因为两种读法在这一点上一致。
+- 为什么 COMP-4 和 BINARY 也算 COMP 项目：Visual COBOL 11.0 的 HRLHLHPDF40Q（USAGE 子句）说 USAGE IS BINARY 和 USAGE IS COMPUTATIONAL-4 都“与 USAGE IS COMPUTATIONAL 等价”。COMP-5 和 COMP-X 不受 COMP 影响（HRLHLHCLANU943）。
+- 由运行时系统而不是程序代码完成的存储保持原样：EXEC SQL 的宿主变量（由 SQL 库转换）和屏幕 ACCEPT。页面说的是编译器生成的代码。
+- KEYCHECK：
+  - Visual COBOL 11.0 的 HRCDRHCDIR3Z 和 Server Express 4.0 SP2 的 cyadir：带 NOKEYCHECK 时 OPEN 不检查键，指名不匹配的键的输入输出得到 3/9。
+  - Server Express 4.0 SP2 的 mgfile：KEYCHECK 关闭时，文件处理程序仍检查程序的键是文件的键的子集，因此程序可以只指名部分备用键。
+  - Server Express 4.0 SP2 的 lhpdf209：键必须与创建文件时相同，“在某些环境中可以配置”。
+  - 都没有说明不指名键的输入输出对键不匹配的文件做什么，因此拒绝那个 OPEN。
+- SWITCH-TYPE：
+  - Visual COBOL 11.0 的 HRCDRHCDIR6V：“2”在运行单元内共享开关，但“A 结束后再调用 B，A 所做的更改会丢失”。
+  - Visual COBOL 11.0 以及 Enterprise Developer 3.0 至 11.0 的 HRLHLHPDF60J（开关状态条件）：带“2”时，可以在运行单元的任何元素中测试该条件。
+  - 两者都没有说明丢失的更改之后剩下什么，因此拒绝读取。
+- STICKY-LINKAGE，Visual COBOL 11.0 的 HRCDRHCDIR6S：“2”有完整说明和示例，示例即测试。
+
+<a id="dbspace-mixed"></a>
+
+## Micro Focus：DBSPACE"MIXED"（T0228，2026-12-22）
+
+2026-12-22 调查（台账 T0228）。只有 HRCDRHCDIR2J 定义了 `DBSPACE"MIXED"`：在 IF、EVALUATE 和 PERFORM UNTIL 中，数据项与 SPACE、或长度不同的两个数据项的等于或不等于比较；与 `CHARSET(EBCDIC)` 同用时未定义。Cobaltite 执行这些比较；其他比较在页面规则会改变结果时于运行时拒绝。结论：[compatibility.md](../dialects/compatibility/national-dbcs.md#micro-focus-的国家字符和-dbcs-数据项)。
+
+- HRCDRHCDIR2J（Visual COBOL 11.0 日文）：三条规则（PIC G/N 按每两个字节；字母数字项含两种空格，DBCS 空格不必对齐但须在项内；较长项的其余部分），IF、EVALUATE、PERFORM UNTIL 三种语句，以及 EBCDIC 时未定义。指令整体的说明把 SPACE 定为系统的 DBCS 空格，`MIXED` 作为 `DBSPACE` 的一种形式也是如此。
+- HRLHLHDBCS01S008（ED 2.1 英文，ED 10.0 和 11.0 日文）：DBCS 空格取决于 DBCS 和 DBSPACE；没有提到 MIXED。
+- DG/UX 的 COBOL 4.0.5 `changes.html`：默认为 NCHAR(2) DBSPACE；没有提到 MIXED。
+- `reference/` 中没有其他页面提到 `DBSPACE"MIXED"`；没有页面说明作为依赖设置 DBSPACE 的指令是否保留 MIXED。
+- 网络：docs.rocketsoftware.com 的英文页面只由脚本生成（HTML 中没有正文）；microfocus.com 会重定向。没有找到更多内容。
+
+## Micro Focus：RWHARDPAGE 和写在后面的 Initial 指令（T0217，2026-12-22）
+
+`RWHARDPAGE` 在其页面明确之处执行；写在后面的 Initial 指令被拒绝。读过的页面（Visual COBOL 11.0 日文版，amc.rocketsoftware.co.jp）：
+
+- HRCDRHCDIR5T（`RWHARDPAGE`）：「最後の項目がページ上に印刷された後、報告書作成機能制御モジュールに、通常の複数の空白行の代わりにフォーム フィードを実行させます。これにより、用紙の位置が、次のページの印刷に備えて整えられます。」默认 `NORWHARDPAGE`；“$SET: 最初の行”；有关于 `CODE IS` 的说明。第一句没有任何条件，所以满页之后也写换页符；第二句说明目的是下一页。
+- HRCDRHCDIR6Y（`TERMPAGE`，默认）：「レポート ファイルの最後のページの残り部分を、1 ページの最大行数に達するまで空白行で埋めます。」两者不冲突：`RWHARDPAGE` 代替的是为下一页准备纸张的空行，`TERMPAGE` 讲的是文件的最后一页，它没有下一页。两者都执行：页与页之间写换页符，最后填空行。（T0217 的第一版拒绝了这两种情况；预审要求重读页面。）
+- HRCDRHCDIR0X（コンパイラ指令の読み方）：“最初の行”只允许把指令写在 COBOL 代码第一行之前的 `$SET` 中。
+- 写“初期”的 10 个页面：1F 1G 1M 1U 2F 2P 3M 5H 5I 7Z；拒绝信息引用每个页面自己的原话。
+- 扫描同一手册 337 个 `HRCDRHCDIR*.html` 页面的 `$SET` 行：125 个写“最初の行”，10 个写“初期”，共 135 个指令名（options.rs 的 `INITIAL` 表）。
+- 留下：HRCDRHCDIR2S（`DIRECTIVES-IN-COMMENTS`，改变源程序的读法；已由 T0226 完成，见 [Micro Focus：DIRECTIVES-IN-COMMENTS](#micro-focusdirectives-in-commentst02262026-12-22)）、HRCDRHCDIR64（`SPZERO`：没有列出涉及哪些操作；“$SET: 任意”；已由 T0227 完成，见 [Micro Focus：SPZERO](#mf-spzero)）、HRCDRHCDIR2J（`DBSPACE"MIXED"`：与 `SPACE` 的新比较，`CHARSET(EBCDIC)` 时未定义；已由 T0228 完成，见 [Micro Focus：DBSPACE"MIXED"](#dbspace-mixed)）。
+
+## Micro Focus：DIRECTIVES-IN-COMMENTS（T0226，2026-12-22）
+
+该指令有效时，第 7 列为星号的注释行中作为第一个内容的 `$SET` 会被处理；其他含 `$SET` 的注释行没有页面提到，因此拒绝。上文 T0217 留下的 HRCDRHCDIR2S 一项由此解决。
+
+- Visual COBOL 8.0 和 11.0（日文）HRCDRHCDIR2S：默认 NODIRECTIVES-IN-COMMENTS，阶段为语法检查，“$SET: 任意”；`$SET` 是行中第一个内容时，即使该行是注释行（第 7 列为星号）也会处理。
+- Object COBOL 4.1 的 `cyadir`（英文）：同样内容的英文，"processed even if the line is a comment line (asterisk in column 7)"；Server Express 1.0 到 5.1 的 `cyadir` 以及 Object COBOL Developer Suite 4.1.40 和 4.2 都有该页；Server Express 4.0 SP2 的内容相同。
+- Visual COBOL 11.0 的 HHBUCHCOMP08：普通 `$SET` 行的 `$` 必须在第 7 列；没有提到注释行。
+- Net Express 3.1 和 4.0 的 `dbxdbi`：只有使用该指令时，XDB SQL Option 预处理器才读取注释中的 `$$XDB`；这里不支持 XDB，因此与此无关。
+- Visual COBOL 9.0（英文，UNIX）GUID-D6A9BC2F（MFUPP）：该指令可以让 MF 以外的方言看不到 `$SET` 行；没有页面以外的规则。
+- 搜索过但没有找到：关于 `/` 注释行、自由格式（第 1 列为 `*` 或 `/` 的注释行）、以及该指令下注释行中的 `$IF`/`$DISPLAY` 的页面。前两者拒绝；后者仍为注释，因为页面只提到 `$SET`。
+
+<a id="mf-spzero"></a>
+
+## Micro Focus：SPZERO（T0227，2026-12-22）
+
+`SPZERO` 使在它之下编译的语句在使用 `USAGE DISPLAY` 数字项的值时（算术、数值比较、MOVE 到数字项）把其中的空格当作零；字节本身仍是空格，所以 `DISPLAY` 和 `STRING` 显示空格。没有手册列出涉及的操作，也没有讲其他用法或同一运行单元中设置不同的程序；关于数字中夹杂的空格，两种措辞不一致（Server Express 2.0.11 到 5.1 只说全是空格；其他版本，包括更新的版本，说任何空格）。检索日期 2026-12-22。
+
+- Visual COBOL 8.0 for Eclipse（Windows）英文版 `HRCDRHCDIR64`（docs-be.rocketsoftware.com，`visualcobol_dg4_80_html`），7.0（`visualcobol_dg2_70_html`）文字相同："Causes space characters in numeric data items of USAGE DISPLAY to be treated as zeros." "SPZERO is deprecated, and provided for backward compatibility only; use SIGN-FIXUP instead." "This directive can adversely affect the performance of generated code." 默认 NOSPZERO，阶段 Both，$SET Any。"With NOSPZERO, space characters in numeric data items give unpredictable results." "For JVM COBOL, SPZERO combined with either HOST-NUMMOVE or HOST-NUMCOMPARE is an invalid combination of directives, and is rejected during compilation. For native COBOL, the combination is permitted." 保存为 `reference/micro-focus/t0227/vc80-en-HRCDRHCDIR64.json`。
+- 日文版相同：Visual COBOL 3.0、6.0、10.0、11.0 和 Enterprise Developer 11.0 的 `HRCDRHCDIR64`（amc.rocketsoftware.co.jp，`/manuals/{VC30,VC60,VC100,VC110,ED110}/Eclipse/`）：「USAGE DISPLAY の数値データ項目内にある空白文字をゼロとして扱われるようにします。」；Enterprise Developer 2.2、2.3（`/manuals/{ED22,ED23}/html/`）：「USAGE DISPLAY の数字データ項目の空白文字を 0 として扱う。」
+- Server Express 5.0（`sx50/rhcdir64.htm`，Wayback 2006-11-03）、Net Express 5.0 和 5.0 WebSync 3（`nx50/`、`nx50ws03/rhcdir64.htm`，Wayback 2006-10-18、2007-12-02；"deprecated in Net Express 5.0 onwards"）、Reuze Developer 6.0（`reuze/60d/rhcdir64.htm`，"The .NET framework does not support SPZERO or SIGN-FIXUP"）：与上面英文句子相同；阶段 Both，$SET Any。
+- Object COBOL 4.1、Object COBOL Developer Suite 4.1.40 和 4.2、Server Express 1.0 和 2.0（`reference/micro-focus/*/cyadir.htm`）：同一句；OC 4.1 和 OCDS 4.2 的阶段为 "Both (16-bit COBOL system) Generate (32-bit COBOL systems)"，SE 1.0 为 "Generate"。OC 4.1 的图例："$SET: Shows whether you can put the directive on a $SET statement in your source program; "Initial" in this entry means it is only allowed on a $SET statement before the first line of COBOL code."
+- Server Express 2.0.11 SP1 和 2.2 SP1 英文版（`cyadir.htm`）措辞不同："If a numeric data item of USAGE DISPLAY consists of all space characters, causes the space characters to be treated as zeros." 日文 Server Express 4.0 SP2、5.0、5.1（`cyadir.htm`）是它的译文：「USAGE DISPLAY の数字データ項目がすべて空白文字である場合に、その空白文字が 0 として扱われるようにします。」英文 Server Express 5.0 及以后的手册又回到一般的说法。
+- Server Express 4.0 SP2 `cyswit.htm`（运行时开关 F）：无法修改含无效数字数据的代码时可用的指令之一是 SPZERO；Visual COBOL 8.0 和 11.0 `HRRTRHRTSW0E` 相同：「SPZERO - USAGE DISPLAY の数字データ項目内にある空白文字をゼロとして扱われるようにします。この指令は非推奨です (SIGN-FIXUP を推奨)。」
+- Micro Focus COBOL for UNIX 用户指南第 15 章，HP MPE/iX 5.0 转印版（`reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/user-guide-15.htm`），"Initialization"，对全是空格的 Working-Storage 项做算术："Usage DISPLAY: If run-time checking for compatible data is enabled, a run-time error 163 "Illegal character in numeric field" occurs. The results are unpredictable for code run with run-time checking disabled, unless the SPZERO directive has been used." "Any other usage: Results are unpredictable."
+- DG/UX 的 COBOL 4.0.5 和 Object COBOL 4.1.10，`changes.html`：RM 曾经设置 SPZERO，"to allow emulation of RM/COBOL's behavior when comparing uninitialized numeric items with zero. Under RM/COBOL this comparison will be true, but under the Micro Focus COBOL system, with the SPZERO directive not set, this comparison in generated code will be false." SPZERO "would cause numeric items containing alphanumeric values not to have their most significant half-byte validated in comparison operations in generated code"；RM 的这一设置 "has been overridden"。Server Express 4.0 SP2 `cgrmsc.htm`：RM 设置 NOTRUNC、OLDINDEX、NOOPTIONAL-FILE、RETRYLOCK、ALIGN"2" 和 SEQUENTIAL"LINE"（没有 SPZERO）；NORM 复位为 "NOSPZERO, TRUNC"ANSI", …"。
+- Rocket 社区 "The content of the field is spaces when using the SPZERO directive"（旧 KB 3871，2013）："The SPZERO directive treats spaces or undefined numeric data items as zeroes, 'internally'. This allows the data item to be used in IF statements, MOVEs and calculations. Perform a literal move to the data item to be able to STRING and DISPLAY the zeroes." 保存为 `reference/micro-focus/t0227/rocket-community-22024-kb3871.html`。
+- Visual COBOL 11.0 `GUID-BF6AE898`（NUMPROC）：NUMPROC"ACOS" 加 SPZERO 是严重错误 COBCH1266（这里 NUMPROC 已被拒绝）。取代 SPZERO 的 `HRCDRHCDIR98`（SIGN-FIXUP）只与 HOST-NUMMOVE、HOST-NUMCOMPARE 一起作用于 MOVE 和比较；阶段 Syntax check，$SET 最初の行。
+- Visual COBOL 11.0 的方言页（`HRCDRHCDIRB0` 到 `BC`、`GUID-890698BF`）和 Server Express 4.0 SP2 `cyadir.htm`：所有 DIALECT 都设置 NOSPZERO。
+- 未找到：本地 `reference/micro-focus` 的其他目录（Personal COBOL 1.1、Level II COBOL、Mainframe Express、Net Express 3.0 到 6.0、Visual COBOL 3.0 到 11.0 的语言参考，其中有 "Incompatible Data" `HRLHLHDPF60RU033` 和 RM 一章 `BKCGCGRMCIS002F*`）；`www.microfocus.com/documentation/{server-express/sx40,sx51,sx51ws02,sx20books,net-express/nx31books,nx40,nx50,nx51ws01}/…`（404）；Wayback CDX 中 `supportline.microfocus.com/documentation/books/*` 的 `cyadir`/`rhcdir64`（只有 `nx50`、`nx50ws03`、`sx50`、`oc41books`、`ocds4140`、`ocds42`、`sx2011sp1`、`sx20books`、`sx22sp1` 的快照；没有 `sx40`、`sx40sp2`、`sx51`、`nx40`）；网络搜索 "Micro Focus SPZERO compiler directive "space characters" numeric USAGE DISPLAY treated as zeros"、"SPZERO deprecated directive site:docs.rocketsoftware.com"、""SPZERO" Micro Focus community spaces numeric field comparison MOVE COMP-3"：没有页面列出涉及的语句，没有说明数字中夹杂的空格或单独符号位置上的空格会怎样，没有提到压缩十进制项，也没有提到同一运行单元中设置不同的程序。
+
+<a id="mf-cobol-32j"></a>
+
+## Micro Focus：Solaris 版 COBOL 3.2 和 3.2J（T0238，2026-12-23）
+
+找到的内容见 [dialect-versions.md](../dialects/dialect-versions.md#cobol-32-and-32j)。这里记录在哪里找过。3.2 的手册是其他厂商印刷的英文版；日文版 3.2J 的东西一样也没找到。
+
+找到：
+
+- typewritten.org，`Manual/Sun/thirdparty/MicroFocus/COBOL_3.2/`：Solaris 2.3 SPARC 版 Micro Focus COBOL V3.2.20 的盘上说明（`main.1`、`changes.1`、`dun.1`、`early.1`、`earlfeat.1`、`file.1`、`osx.1`、`signals.1`）。保存在 `reference/micro-focus/cobol-3.2-sun/`。
+- typewritten.org，`Manual/DG/unbundled/DG:UX/MicroFocus_COBOL_3.2.20/`：DG/UX 版的同样说明，加上 Toolbox 的（`tbx_*`）和 `coopanim`。保存在 `reference/micro-focus/cobol-3.2.20-dgux/`。
+- 3kranger.com，HP 为 MPE/iX 5.0 的重印本。五本书已整本取到 `reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/`；之前这里只有其中一些页面：
+  - Language Reference，`BB243390047.15064`，87 页，Issue 14 April 1994；
+  - Language Reference - Additional Topics，`BB243390048.15065`，71 页；
+  - User Guide，`BB243390049.15066`，73 页；
+  - Getting Started，`BB243390050.15067`，52 页；
+  - Compatibility Guide，`BB243390051.15068`，106 页。
+  - 附近的编号（`BB243390044` 至 `46`、`52` 至 `54`）返回 404。其中没有 COBOL System Reference。
+- Wayback Machine，`www.microfocus.co.jp/broch.txt`（1999-02-21 的快照）：Micro Focus 日本的产品目录索取表。上面列有“Micro Focus COBOL V3.1J for UNIX”、“V3.1J for Windows NT”、“V5.0J for Windows 32bit”等，但没有 3.2J。
+
+搜索无结果：
+
+- 英文和日文的网页搜索："Micro Focus COBOL" "3.2J" Solaris；マイクロフォーカス COBOL 3.2J；"COBOL V3.2J" OR "COBOL 3.2J"；"MF COBOL" 3.2 日本語 Solaris；"Sun日本語COBOL"；Micro Focus "COBOL System Reference" 1993/1994。都没有给出 3.2J 的手册或产品页。找到的有“MF COBOL for AIX V4.1J”（IBM 日本的公告，其页面现在跳转到 IBM 日本首页）和 support.nec-lavie.jp 上的“Micro Focus COBOL V3.1J（Windows 95/NT）”，后者返回 403，Wayback Machine 中也没有。
+- `microfocus.co.jp` 到 2003 年的 Wayback CDX：产品页只有 2002 年的（`parev41j.asp`、`parev50j.asp`、`parev61j.asp`、`servex.asp`），手册只有 Net Express 的（`/manuals/NE`、`/manuals/NE40`）。
+- `www.microfocus.co.jp/support/manuals.asp`：该域名现已停放。`www.amc.rocketsoftware.co.jp/manuals/` 作为目录列表返回 403。
+- typewritten.org，`Manual/Sun/`：`thirdparty/MicroFocus/` 下只有 `COBOL_3.2`。DG/UX 的 `MicroFocus_COBOL_3.1.39` 和 `4.0.5` 目录此前已知。
+- `reference/micro-focus/object-cobol-4.1/cyadir.htm`：NCHAR 和 JAPANESE，默认 NONCHAR。这是级别 10 最接近的指令参考，但属于国际版产品。
+
+3.2 的手册对版本 `MF:3.2` 未定下的地方（T0240，2026-12-23）：
+
+- 附录 D 的第十一栏在 HP 的重印本中没有栏名（`language-reference-81.htm` 至 `-83.htm`）。它唯一的值 `ER` 按图例“MFER Word reserved as part of Early Release syntax”理解。
+- `TYPEDEF`（附录 D 中为 `ER`）和 `INVOKED`（`MFER`）按 `changes.1` 的说法处理：在 MF(10) 保留，以及在 MFOO 下保留。发行说明说的是实际发布版本保留的词。
+- 文件名映射（`dd_`、`COBDATA`）：`changes.1` 指向没有找到的 COBOL System Reference，重印本的 User Guide（73 页）没有描述。运行时 `MF:3.2` 按其级别 10 处理，即 Object COBOL 4.1 的做法。
+
+<a id="mf-directive-files"></a>
+
+## Micro Focus：指令文件（T0247，2026-12-23）
+
+`cobol.dir`、`$COBDIR/etc/cobopt` 以及 `DIRECTIVES` 和 `USE` 指定的文件，按源程序的编码（`--encoding`）读取，例如 Shift_JIS 或 EUC-JP。不属于该编码字符的字节是错误，绝不替换为 U+FFFD。测试：`crates/cobaltite-rules/src/directives.rs` 中的 `files_in_the_encoding_of_the_sources`。
+
+- 手册称这种文件为“标准 ASCII 文本文件”（Server Express 4.0 SP2 日文版 cycobc 10.2.6.2.3），没有提到其他字符集。其中的字面量（`CONSTANT`，GUID-57C303C9）和注释可以含有日文字符，日文系统的编译器按系统的字符集读取它们，与读取源程序相同。
+- UTF-8 的字节顺序标记不去掉：没有页面说编译器会去掉它，此时第一个指令无法理解。
+
+单引号中的指令文件名（如 `USE'name'`）被拒绝：查过的页面都没有让指令参数使用单引号，错误信息会列出这些页面。测试：`names_of_files_in_single_quotes_hrcdrhcdir0x`。
+
+- Visual COBOL 11.0 的 HRCDRHCDIR0X：参数用双引号括起，或用括号代替。
+- Visual COBOL 8.0 的 HHBUCHCOMP0A 和 Enterprise Developer 2.3 的 HHBUCHCOMP08：双引号或括号；在 UNIX 命令行上还可用 `=`。
+- Server Express 4.0 SP2 的 cycomp 和 cycobc：`"parameter"`、`=parameter` 和 `(parameter)`。其中的单引号是 shell 中括住 `-C` 文本和 `COBOPT` 的引号，已由 `options_of_cob` 测试。
+- 已查：在所有 `reference/micro-focus/**/*.htm*` 中搜索指令名后跟单引号参数的写法；只匹配到页面中的 JavaScript。
+- Object COBOL 4.1、Server Express 2.0 和 2.2 SP1 的 cyadir：“Parameters for directives are shown in quotation marks (" "), although you can use parentheses instead”；在 UNIX 上还可用 `=`。这里没有页面说指令的“quotation marks”可以是单引号。
+- 编译器是否把单引号当作其他指令参数的引号（如 `OOCTRL'-W'`），后来已调查（T0254）：没有任何页面这样说，这样的指令被拒绝；见 [Micro Focus：指令参数的引号](#mf-directive-quotes)。
+
+所选级别的编译器拒绝的 `cobol.dir` 指令，在 Enterprise Developer 2.1 到 2.3（16 到 18 级）和 Server Express 4.0 SP2 被跳过，并给出提示 `PRT002`；在其他所有级别都被拒绝。这里的“拒绝”指该级别的手册中没有的指令。测试：`crates/cobaltite-rules/tests/mf_directives.rs` 和 `crates/cobaltite-semantics/tests/options.rs` 中的 `rejected_directive_of_cobol_dir_hhbuchcomp09`，`directives.rs` 中的 `directives_of_cobol_dir_itself_hhbuchcomp09`。
+
+- Server Express 4.0 SP2（日文版 cycobc 10.2.6.2.1）和 Enterprise Developer 2.1、2.2、2.2 Update 1 和 2 以及 2.3（日文版 HHBUCHCOMP09，在 amc.rocketsoftware.co.jp 的 `/manuals/ED21/html/` 等路径下；2.3 原已在 `reference/` 中，其余于 2026-12-23 下载）：编译器拒绝的 `cobol.dir` 指令被跳过，编译继续；命令行上的指令或命令行指定的指令文件中的指令被拒绝时，编译终止。
+- Visual COBOL 3.0 至 11.0，以及 Enterprise Developer 3.0、4.0、6.0、8.0、10.0 和 11.0（日文版 HHBUCHCOMP09，2026-12-23 从 amc.rocketsoftware.co.jp 下载到 `reference/`）：命令行或指令文件中的指令被编译器拒绝时，编译终止；`cobol.dir` 没有例外。
+- 未找到：Net Express 5.1 至 6.0 的该页面（`NX51` 返回 404，这里的 Net Express 5.1 WS1 和 6.0 手册中没有这句话）。这里的 Enterprise Developer 10.0 至 12.0 英文页面只在 COBSQL 中提到被拒绝的指令（CSQL-I-006）。所以 12 级的其他产品（Net Express 4.0 到 5.1、Server Express 4.0 SP1 和 5.0，以及写作 `MF:12` 时）、11 级及以下和 13 到 15 级仍然拒绝。
+- 什么算“拒绝”：所选级别的手册中没有的指令（`options.rs` 的 `missing_at_level`：12 级按 cyadir，16 到 18 级按 Enterprise Developer 2.1 到 2.3 的列表 HRCDRHCDIR0W，NATIONAL、COMMANDLINELINKAGE 和 EBCCOLSEQ 按变更列表）。该级别的编译器不认识它，所以拒绝它。
+- 仍然拒绝的：编译器接受而 Cobaltite 不执行的指令；错误的值（如 `ALPHASTART"2"`），因为这里对值的检查依据的是较新级别的页面，不是各级别的页面；这里任何列表中都没有的名字，因为这里没有各级别全部指令名的完整列表；`cobol.dir` 所指定文件中的指令，因为页面只说到 `cobol.dir` 本身。
+- 位置：`Directives::cobol_dir`（`directives.rs`）标出第一行外部指令中哪些在 `cobol.dir` 本身；`Settings::apply_cobol_dir` 和 `passes_over_rejected_in_cobol_dir`（`options.rs`）跳过它们；语义分析在第一个程序上给出提示 `PRT002`（`lint.portability.cobol-dir-rejected`，[lint.md](../using/lint.md)）。
+
+<a id="mf-directive-quotes"></a>
+
+## Micro Focus：指令参数的引号（T0254、T0255，2026-12-23）
+
+指令的参数用双引号 `"…"` 或括号 `(…)` 括起；用单引号括起（如 `OOCTRL'-W'`）时在任何地方都被拒绝：`$SET`、`cobol.dir`、指令文件以及 `cob` 的 `-C`（`$COBDIR/etc/cobopt`、`COBOPT`）。`=parameter` 的写法只在 `cob` 的选项中接受，`cob` 把它变成括号。APOST 和 QUOTE 不改变这一点。测试：`parameters_in_apostrophes_hrcdrhcdir0x`（`mf_directives.rs`），`equals_in_options_of_cob_cycomp` 和 `names_of_files_in_single_quotes_hrcdrhcdir0x`（`directives.rs`）。
+
+- Visual COBOL 12.0（lEF4ca4sYyeWktZC6C4gow）和 11.0 的 HRCDRHCDIR0X：“Parameters for directives are shown in quotation marks (" "), although you can use parentheses instead unless otherwise stated.” 同样的话也在 Visual COBOL 8.0（日文版）的 HRCDRHCDIR0X、Server Express 4.0 SP2（日文版）以及 Object COBOL 4.1 和 Server Express 1.0 到 2.2 的 cyadir 中。Server Express 的手册还说在 UNIX 上可以用 `=` 代替。
+- Visual COBOL 8.0 以及 Enterprise Developer 2.3 和 3.0（日文版）的 HHBUCHCOMP08（`$SET`）：只有 `"parameter"` 或 `(parameter)`；“parameter の前に等号 (=) を付けることはできません”；含空格的参数需要双引号（二重引用符）。
+- Server Express 4.0 SP2（日文版）cycomp 的 6.5.1：在 `cob` 的命令行上可写 `"parameter"`、`=parameter` 和 `(parameter)`；`cob` 把 `=` 映射为括号（“cob は等号 … を、かっこを使用する形式 … にマップします”），如 `cob -C assign=external -C flag=ans85 pi.cbl`。在 `$SET` 或指令文件中不能用带 `=` 的写法，只能用双引号或括号。
+- Visual COBOL 8.0（日文版）的 BKCYCYCOBCUSCO，即 `cob` 选项的语法：选项的整个参数可以用单引号或双引号括起，命令行、`cobopt` 和 `COBOPT` 同样对待它们。这些是括住 `-C` 文本的引号，由 `options_of_cob`（`directives.rs`）处理。没有页面说 `cob` 是否去掉文本内部的单引号（如 `-C "OOCTRL'-W'"`），所以不以此为依据，这样的指令在这里也被拒绝。
+- Enterprise Developer 2.3（日文版）的 HHBUCHCOMP0A：指令文件和 `cobol.dir`（HHBUCHCOMP09）使用指令的语法；没有说到单引号。
+- APOST（HRCDRHCDIR19）和 QUOTE 改变的是表意常量 QUOTE 和字面量的界定符，不是指令的语法（HRCDRHCDIR0X）。
+- 查过但没有结果：microfocus.com 上的 HRCDRHCDIR0W 和 0X（403）；amc.rocketsoftware.co.jp 的 `VC23` 和 `ED23` 路径（404）；Rocket 社区的帖子 914，其中单引号只括住整个选项，从未写作 `NAME'value'`；网络搜索。
+
+<a id="two-code-characters"></a>
+
+## Micro Focus 和 IBM：名字、REPLACING 和字面量中有两个编码的同一字符（T0281，2026-12-23）
+
+在 Shift_JIS 中有两个编码的字符，如 ≒ 的 X'8790'（NEC 13 区）和 X'81E0'（JIS X 0208），或 纊 的 X'ED40'（NEC 选定 IBM 扩展）和 X'FA5C'（IBM 扩展），算作两个不同的字符。这适用于用户定义字、COPY REPLACING 和 REPLACE 的匹配，以及编译时字母数字和 DBCS 字面量的比较。手册比较的是表示，不是字符。没有页面直接提到这两个编码。国家字面量的结果未知，因为手册没有说用哪张表转换。
+
+- Micro Focus 用户定义字（HRLHLHDBCS01S007，Enterprise Developer 2.1 英文版、Visual COBOL 和 Enterprise Developer 3.0 至 11.0 日文版；Server Express 5.1 WrapPack 2 的 `lhdbcs01`）：“Where a character exists in both the DBCS and SBCS character sets, its DBCS and SBCS representations will not be regarded as equivalent.” 因此字由其表示决定，DBCS 中一个字符有两个编码时也一样。
+- Micro Focus REPLACING 和 REPLACE（Enterprise Developer 2.1 的 HRLHLHCOMP02 和 HRLHLHCOMP03）：文本“if, and only if, the ordered sequence of text-words ... is equal, character for character”时匹配。大小写只对 “the COBOL character set” 折叠，不对 DBCS 字母（HRLHLHCOMP02：“each lower-case letter is equivalent to the corresponding upper-case letter as specified for the COBOL character set”）。
+- Micro Focus DBCS 和 NCHAR 比较条件（HRLHLHDBCS0ZU902 和 HRLHLHEDBC0T）：“the collating sequence used is based on the numeric values of the bit patterns representing the characters, interpreted as if they were binary numbers”；“No conversion, editing, or de-editing is done”。
+- Micro Focus 字母数字比较（HRLHLHPDF60C）：按 “a specified collating sequence of characters”，除非 PROGRAM COLLATING SEQUENCE 指定其他序列，否则为本机序列。
+- Micro Focus 国家字面量（HRLHLHCLANU014F003）：运行时的值 “results from converting the compile-time value of the literal to its runtime equivalent”。没有说用哪张表，所以 X'8790' 和 X'81E0' 是否得到相同的 UTF-16 没有说明。SOURCE-ENCODING（GUID-8D8BB85B）和 RUNTIME-ENCODING（GUID-12D27CD2）也没有说。
+- IBM Enterprise COBOL 6.4 Language Reference：DBCS 用户定义字 “DBCS-encoded uppercase and lowercase letters are not equivalent”（第 12 页）；“DBCS comparisons ... The comparison is based on the binary collating sequence of the hexadecimal values of the DBCS characters”（第 277 页）；REPLACE “equal, character for character”（第 702 页）。源程序是 EBCDIC，CCSID 见 Programming Guide 6.4 的表 47（CODEPAGE，第 354 页），其中不出现 Shift_JIS 的这种编码对。
+- IBM COBOL for Linux on x86 1.2：DBCS 比较按二进制，除非 COLLSEQ(LOCALE)（Language Reference “DBCS comparisons”，第 250 页）；编译时的 locale 决定源程序的代码页，如 IBM-943（Programming Guide 第 10 章，第 199 至 202 页）。COLLSEQ(LOCALE) 时按 locale 的顺序，这里没有页面说明这对编码的顺序。
+- GnuCOBOL 3.2（`cobc -std=default`、`mf` 和 `ibm`，2026-12-23 运行；只作为 GnuCOBOL 的证据）：X'8790' 和 X'81E0' 的 `'≒'` 比较不相等；用一个编码写的 REPLACE 和 COPY REPLACING 不匹配另一个编码；只有编码不同的数据名是两个名字。
+
+查过但没有结果：
+
+- `reference/micro-focus/**/*.htm*`（所有版本，日文和英文）中的 外字、機種依存、NEC 選定、IBM 拡張、同一の文字、Windows-31J、MS932、CP932、IBM-943 和 SJIS：只有 USAGE 页面（機種依存性）和把副本保存为 SJIS 的工具（MDCLGEN，GUID-9F3D1A75）。
+- Visual COBOL 11.0 的指令 NCHAR（HRCDRHCDIR4J）、JAPANESE（HRCDRHCDIR8V）、DBCS（HRCDRHCDIR2I）和 DBCHECK（HRCDRHCDIR2H）：DBCHECK 检查 DBCS 字面量是否只含有效的 16 位字符；都没有说到两个编码。
+- “Shift-JIS 文字エンコード”（GUID-5DA8A03E，在 JVM COBOL 的部署之下；amc.rocketsoftware.co.jp 的 ED110、VC80、VC100 和 VC110 是同一页面；保存在 `reference/micro-focus/t0281/`）：各平台 “may support different Shift-JIS character sets”；没有说相等。它在 microfocus.com 的地址（`10252761.microfocus.com/documentation/cobol/30pu12/`）无法解析。
+- “サポートされている国別コード”（HHDATHCONF03，amc.rocketsoftware.co.jp 的 VC110 和 VC30）：运行时 EBCDIC 与 ASCII 转换的 MFCODESET 表，与编译器无关。
+- Net Express 5.0 的日文 PDF（`reference/micro-focus/net-express-5.0-ja`）：pdftotext 得不到可读的日文，所以没有搜索。
+- Enterprise COBOL 6.1 的日文 Language Reference（SC43-3031-04）：pdftotext 也得不到可读的日文。
+- 两次网络搜索（日文和英文），关于 Micro Focus 与 NEC 或 IBM 扩展字符：只有 IBM 关于 IBM-943 和 IBM-932 的页面和关于 Shift_JIS 的一般页面。
+
+<a id="mf-backspace-replace-mode"></a>
+
+## Micro Focus：ACCEPT 字段替换模式下的 Backspace（T0309，2026-12-23）
+
+在 Micro Focus（Adis）中，替换（覆盖）模式下的 Backspace 把光标后退一个字符，并在那里放入从恢复缓冲区弹出的字符：被覆盖的字符回来，最后被覆盖的最先回来。它既不是 `ACCEPT` 开始时字段在该位置的值，也不是提示字符。缓冲区为空，或该字符在字段中无效时，放入空格，数字字段中放入零。这是默认行为；ADISCTRL 设置 "Auto-restore during backspace in replacement editing mode" 的选项 2 改为空格。
+
+- **Backspace Character。** "Moves the cursor to the unprotected character position logically preceding the current one, pushes the character there into the retype buffer and replaces it with one popped from the restore buffer. When in insert mode, removal is achieved by moving the remaining characters in the field along one position and popping a character from the overflow buffer to occupy the gap at the end." 以及 "In either case, if the relevant buffer is empty or the next character is not valid for the field, a space or zero (according to type of field) is used."（Server Express 4.0 SP2，"Configuring Your Keyboard"，Standard Adis Key Functions，`uikeyc.htm`；Visual COBOL 11.0 和 8.0 的日文版 BKCICIADISS043 的 機能 14：文字のバックスペース 相同：「その文字を再入力用のバッファーにプッシュし、復元用のバッファーから取得した文字に置き換えます」。）
+- **还有什么会填入恢复缓冲区。** Delete Character "Pushes the character currently under the cursor into the restore buffer"（数字字段除外）；Clear to End of Field 和 Clear Field 压入它们清除的字符；Clear Screen 清空恢复缓冲区和重新输入缓冲区（同一页）。插入把字符挤出末尾时，该字符进入溢出缓冲区（Insert Single Character，同一页）。
+- **设置。** "Auto-restore during backspace in replacement editing mode. Specify the action of the Backspace key in free-format fields, when in replacement editing mode"：1 "Auto-restore is enabled. Previously overtyped characters are restored, as characters are deleted. This is the default."；2 "Auto-restore is disabled. Deleted characters are replaced by spaces."（Server Express 4.0 SP2，"Configuring Enhanced ACCEPT and DISPLAY"，`uiadcf.htm`；Object COBOL 4.1 的 `uiadcf.htm` 相同；日文为 Visual COBOL 11.0 和 8.0 的 BKCICIADCFS023 中的 置換編集モードでのバックスペース中の自動復元。）
+- **数字。** PIC 9(5) 中为 00000：输入 1、2、4 得到 12400，再按 Backspace 得到 12000（Server Express 4.0 SP2，"Adis"，`uiadis.htm`）。同一页："Data entry of simple numeric and numeric-edited fields with no zero suppression is similar to that for alphanumeric fields"，T0320 据此认为 Backspace 和清除功能在这些字段中与文本中相同。
+- **没有说明的。** 只有该设置说明覆盖输入会把旧字符压入恢复缓冲区；缓冲区能容纳多少字符；移到另一个字段时是否清空（只提到 Clear Screen）。Retype Character "Pops a character from the restore buffer"，而 Backspace 压入的是重新输入缓冲区；Visual COBOL 11.0 的措辞相同（復元用のバッファー），因此仍不明确。
+- **其他厂商，仅作参考。**
+  - RM/COBOL 12 User's Guide，p. 213（字段编辑键）和 p. 382（TERM-INPUT，BACKSPACE）：破坏性退格，描述中不区分替换模式和插入模式；删除光标左边的字符，其余字符左移，在右端放入提示字符（没有 PROMPT 时为空格）。
+  - 日立 COBOL2002 使用の手引 手引編（3021-3-602-50），12.2.2 キーの機能，p. 256：BackSpace 「現在カーソルが位置づけられているカラムの入力を取り消し，カーソルが左に 1 カラム移動します」，没有说明该处留下什么；3021-3-602-30 和 -40 的列表相同。
+  - GnuCOBOL：在 [tools/screens](../../../tools/screens/README.md) 中用 cobc 3.2 实测，见 [compatibility.md](../dialects/compatibility/screens.md#gnucobol-的屏幕)；这里没有重新实测。
+- **搜索无结果。**
+  - `reference/micro-focus/**`（所有版本，英文和日文）中搜索 "replacement mode"、"replace mode"、"overtype"、"insert mode"、"auto-restore"、"restore buffer"、"retype buffer"、置換編集、自動復元、復元バッファ、再入力バッファ：只有上述页面；这里的 Visual COBOL 10.0 和 11.0 英文页面不包括 Adis 各书；Net Express 3.0 和 3.1 的 `fhdfed.htm` 以及 Server Express 5.0 的 `rhsqst13.htm`、`rhsqus03.htm` 讲的是编辑器和 SQL 工具。
+  - Visual COBOL 11.0 日文版的 BKCICIADCFS023 原本不在 `reference/` 中；从 https://www.amc.rocketsoftware.co.jp/manuals/VC110/Eclipse/BKCICIADCFS023.html 获取（200，与 8.0 的副本字节相同）。
+  - `reference/` 中的 ACUCOBOL-GT 8.1.3 Reference Manual、九个富士通 PDF 和其他日立 PDF：没有 Backspace。
+- **对 Cobaltite 的意义。** T0320 之前，`run` 在 `--dialect MF` 下放回 `ACCEPT` 开始时字段在该位置的字符，在 Delete 或清除之后、在用光标键移到的位置覆盖输入之后以及插入模式下与 Adis 不同。T0320 起它按上文保留恢复缓冲区和溢出缓冲区；页面未说明之处采用的解读和拒绝的情形见 [compatibility.md](../dialects/compatibility/screens.md#micro-focus-的屏幕)。
+
+<a id="acu-window-characters"></a>
+
+## Micro Focus：ACUCOBOL-GT 窗口语法的字符与颜色（T0034，2026-12-23）
+
+ACUCOBOL-GT 的手册说明了 `DISPLAY WINDOW` 的颜色如何作用于窗口中的语句，但没有说明 `BOXED`、`DISPLAY LINE`、`DISPLAY BOX` 和 `SHADOW` 用哪些字符画：这些交给终端和 ACUCOBOL-GT 运行时的设置，而 Micro Focus 没有这些设置。这些字符仍然拒绝（[compatibility.md](../dialects/compatibility/screens.md#micro-focus-的屏幕)）。
+
+- **Micro Focus。** "the line-drawing set of the terminal" 或 "equivalent ASCII characters"（Visual COBOL 11.0 的 BKUIUIWNSYS003F001 到 F003；Server Express 4.0 SP2 的 uiwnsy）。没有说明阴影的样子，也没有说明窗口的颜色对之后语句的作用。
+- **字符，ACUCOBOL-GT 8.1.3 Reference Manual。**
+  - BOXED："The terminal's line drawing set is used to draw the box. If the terminal does not have a line drawing set, hyphens and vertical bar characters are used."（DISPLAY WINDOW，BOXED Phrase 2，第 6-148 页）。没有提到角。
+  - DISPLAY LINE 和 DISPLAY BOX："drawn using the best mode available on the display device"，并使用 "the appropriate intersection character"（General Rules 1 和 2，第 6-155、6-158 页）。
+  - ACCEPT FROM SCREEN 把线段作为代码 X"01" 到 X"11" 返回；其技术说明用 INSPECT 把它们转换为 " -|+++++++++|-|- "（第 6-95、6-96 页）。这是给程序的示例，不是运行时画出的字符。
+- **字符，ACUCOBOL-GT 8.1.3 Appendices。** DOS_BOX_CHARS 给出 Windows 控制台运行时的 13 种线段，未设置 CODE_SYSTEM 时默认是 196 179 218 191 192 217 193 195 194 180 197 223 220（H-58、H-59）；V23_GRAPHICS_CHARACTERS 是旧 UNIX 运行时的代码（H-184）。没有 UNIX 终端的列表。
+- **阴影。** "The way the shadow is displayed is determined by the SHADOW-STYLE setting of the SCREEN option in your runtime configuration file"（SHADOW Phrase，第 6-151 页）。SCREEN 选项在 User's Guide 的 4.4.2 节（Appendices，H-137），而 Wayback Machine 中的 8.1.3 书籍里没有它。W$PALETTE 只说颜色 1、8、9 和 16 "affect the rendering of window shadows"（Appendices，I-336）。
+- **颜色。**
+  - DISPLAY WINDOW 的 COLOR："These colors are used whenever the window is erased and as default colors for future ACCEPT and DISPLAY statements"；未给出的颜色继承当前窗口的颜色（COLOR Phrase 1 和 2，第 6-148、6-149 页）。
+  - HIGH、LOW 和 STANDARD "set the default intensity for any future ACCEPT/DISPLAY statements made to this window"（第 6-149 页）。
+  - REVERSED "exchanges the window's foreground and background colors. This will affect every ACCEPT and DISPLAY statement in the new window"（第 6-148 页）。这种语句中给出的颜色或 REVERSE-VIDEO 会怎样，没有说明。
+  - 通用屏幕选项的 COLOR Phrase：未给出的颜色取 "the corresponding default for the current subwindow"（规则 3，第 6-26 页）；其表中背景白色为 256（第 6-25 页），而 Micro Focus 的页面为 25（BKUIUIWNSYS003F003，Server Express 4.0 SP2 的 uiwnsy 也是）。
+  - WINDOW_INTENSITY 默认为 1，使运行时采用 DISPLAY WINDOW 中 COLOR 的亮度（Appendices，H-198）；Micro Focus 没有这样的设置，其页面说 COLOR 的属性 "actioned"。
+- **结论（T0330，2026-12-23）。** 按这些页面执行：窗口的颜色和亮度用于清除窗口，并作为其中语句的默认值，窗口中的窗口继承它们；REVERSED 交换窗口中每条语句的颜色，语句自己给出的也交换（"every ... statement"）。拒绝：带 REVERSED 的窗口中的 REVERSE-VIDEO 和任何亮度，以及 WITH COLOR 中的反显、下划线、闪烁和白色背景（25 或 256）。见 [compatibility.md](../dialects/compatibility/screens.md#micro-focus-的屏幕)。
+  - 为什么适用 ACUCOBOL-GT 的规则：Micro Focus 把这一语法称为 ACUCOBOL 的语法（"Your COBOL system provides some support for ACUCOBOL windowing syntax"，Server Express 4.0 SP2 的 uiwnsy；Visual COBOL 11.0 的书 "ACUCOBOL-GT window syntax"，BKUIUIWNSY）。Micro Focus 的页面说法不同时以它为准：WITH COLOR 中的 0 是默认运行时系统属性，即黑底白字（BKUIUIWNSYS003F003；Server Express 4.0 SP2 的 uidatt），而不是当前窗口的颜色（第 6-26 页，规则 3）。
+- **搜索但没有结果。**
+  - ACUCOBOL-GT 8.1.3 User Interface Programming（Book 2）：只有图形控件（BAR、FRAME、边框样式），没有文本模式窗口的字符。
+  - `reference/acucobol/` 中 extend 9.0 到 10.2 的发行说明：BOXED 只涉及输入字段（9.2.3 的 ECN-4274；9.2.1）。
+  - Wayback Machine 中 `supportline.microfocus.com/documentation/books/acu/813/` 的列表：PDF 只有 Reference Manual、Appendices 和 User Interface Programming。
+- **已下载。** `reference/acucobol/acucobol-gt-8.1.3-appendices.pdf`。
+
+<a id="mf-pic-u"></a>
+
+## Micro Focus：PIC U、UTF-8 数据项和 U 函数（T0346，2026-12-23）
+
+Micro Focus 从 Visual COBOL 和 Enterprise Developer 6.0（级别 `MF"21"`）起在原生 COBOL 中有字类 UTF-8 的 `PIC U` 数据项；作用于英数字 UTF-8 文本的 U 函数更早，从 2.2 Update 2（级别 18）起。所以语法对 `PIC U` 的 `MF>=21` 是对的，而 T0333 的拒绝（“只有 IBM”）对 Micro Focus 6.0 及以后是错的：那里它是一个尚待实现的功能，依据下列页面。COBOL Server 2.3J（级别 18）没有 `PIC U`，但有 U 函数。
+
+- **各版本的起点**（amc 上的日文手册 `VC<v>/Eclipse/`，以及 `reference/micro-focus/visual-cobol-<v>-ja/`）：
+
+| 功能 | 最早版本 | 页面 |
+| --- | --- | --- |
+| `ULENGTH`、`UPOS`、`USUBSTR`、`USUPPLEMENTARY`、`UVALID`、`UWIDTH`，参数为字母或英数字的 UTF-8 文本 | ED 2.2 Update 2（2.1、2.2、2.2 Update 1：404）；2.3 中有 | GUID-B1074B5A（ULENGTH）及同类页面：“argument-1 must be alphabetic or alphanumeric, and must contain valid UTF-8 encoded characters” |
+| `PIC U`、`BYTE-LENGTH`、`U"…"`、`UX"…"`、`GROUP-USAGE UTF-8`、MOVE、比较、VALUE | 6.0（5.0 都没有） | 6.0 的新功能（GUID-60E2DD1E）：“IBM の Enterprise COBOL バージョン 6.3 で導入された PIC U データ型がネイティブ COBOL でサポートされるようになりました” |
+| U 函数也接受国家字符（UTF-16）和 UTF-8 参数 | 6.0 | GUID-60E2DD1E；11.0 的 ULENGTH |
+| `DYNAMIC LENGTH`（PIC X 或 PIC U）、JVM COBOL 中的 `PIC U` | 7.0 | 7.0 的新功能（GUID-08188A1C）；GUID-281996F7 |
+| 指令 `DISPLAY-PICU"ANSI"`/`"UTF8"` | 8.0（6.0 和 7.0 没有该页，也不在指令列表 HRCDRHCDIR0W 中） | 8.0 的新功能（GUID-44E3F22D）；GUID-D7ABC936 |
+| 级别 21 = 6.0，22 = 8.0，23 = 10.0 | | 指令 MF，11.0 的 HRCDRHCDIR4E |
+
+- **规则**（未注明时为 11.0；6.0 到 10.0 的同一页面也有这些段落）：
+  - 存储：“各文字に必要な記憶域のバイト数は 4 バイトです”，所以 `PIC U(4)` 占 16 字节；未用的字节填 x'20'，截断发生在字符边界（UTF-8 データ，6.0 和 11.0 的 GUID-ED574236）。`PIC U(n)` 的 LENGTH 总是 n，尽管存储是 4*n 字节（LENGTH，HRLHLHPDF70O）。
+  - `PIC U BYTE-LENGTH n`：恰好 n 字节，用 UTF-8 空格填充或截断；只能有一个 U；不能和 DYNAMIC LENGTH 一起用；字符数在 [ceil(n/4), n] 之间（PICTURE，HRLHLHPDF40G；GUID-ED574236）。`GROUP-USAGE UTF-8` 组中只能有 BYTE-LENGTH 数据项；该组按其字节长度当作 `PIC U BYTE-LENGTH` 处理（GROUP-USAGE，HRLHLHPDF40V）。
+  - USAGE：只能是 UTF-8，省略时隐含；允许的表意常量和其他子句有列表（HRLHLHPDF40G，符号 U）。
+  - VALUE：UTF-8 常量、英数字常量（转换为 UTF-8）或表意常量；固定字符长度时字符数、BYTE-LENGTH 时字节数不得超出（VALUE，HRLHLHPDF40R）。
+  - 常量 `U"…"`/`U'…'`，可用 `\uhhhh` 和 `\U00hhhhhh` 转义（不含 D800–DFFF），`UX"…"` 检查是否为有效 UTF-8；字类 UTF-8 的常量只用于原生 COBOL（UTF-8 定数，GUID-03D75585）。表意常量：SPACE 为 UX'20'，HIGH-VALUE 为 UX'F48FBFBF'，LOW-VALUE 为 UX'00'（表意定数値，HRLHLHCLANU014F004）。
+  - MOVE：非 UTF-8 的发送项先转换为 UTF-8；UTF-8 到 UTF-8 不转换；截断时不拆开字符是“プログラマーの責任”（MOVE，HRLHLHPDFA02）。概述页说 UTF-8 数据项只能移到国家字符或 UTF-8 数据项，只接收字母、英数字、国家字符或 UTF-8（GUID-ED574236）。
+  - 比较：另一操作数先转换为 UTF-8，短的用 UTF-8 空格补齐，按字符的十六进制值比较，PROGRAM COLLATING SEQUENCE 不起作用（比較条件，HRLHLHPDF60C）。
+  - 接受 UTF-8 的函数：BIT-OF、BYTE-LENGTH、DISPLAY-OF、HEX-OF、LENGTH、LOWER-CASE、NATIONAL-OF（默认 CCSID 1208）、TRIM、UPPER-CASE 和 6 个 U 函数（GUID-ED574236；HRLHLHPDF70E、HRLHLHPDF70S、HRLHLHPDF70Z、HRLHLHPDF71H）。UNSTRING 接受 USAGE UTF-8（HRLHLHPDFC0B）。
+  - `DISPLAY-PICU`：`ANSI`（默认）在显示前把 `PIC U` 数据项转换为代码页 1252，`UTF8` 直接显示；UTF-8 代码页或 UNIX 上 UTF-8 的 LANG 应设 `UTF8`；9.0 起加了“Enterprise Server 環境では DISPLAY-PICU"UTF8" を設定しないでください”（8.0 和 9.0 的 GUID-D7ABC936）。
+- **不明确之处，留给实现的任务。**
+  - 保留字表给 `BYTE-LENGTH` 的级别是 22（8.0），但 6.0 的 PICTURE 页已有 BYTE-LENGTH 短语（[dialect-versions.md](../dialects/dialect-versions.md)）。
+  - UNIX 上非 UTF-8 区域设置（如生产环境的 Shift_JIS）下 `DISPLAY-PICU"ANSI"` 显示什么：页面只提到代码页 1252。
+  - UTF-8 到英数字的 MOVE，需要把 HRLHLHPDFA02 的 MOVE 表和概述 GUID-ED574236 对照阅读。
+- **已下载**到 `reference/micro-focus/t0346/`：6.0 和 11.0 的 UTF-8 データ，8.0 和 9.0 的 DISPLAY-PICU，6.0、7.0、8.0 的新功能，7.0 和 8.0 的指令列表，ED 2.2 Update 2 的 ULENGTH。
+- **搜索无结果。**
+  - amc 上的 DISPLAY-PICU（GUID-D7ABC936）：`VC60`、`VC70`、`ED60` 和 `VC120` 返回 404；`VC120` 的 UTF-8 データ（GUID-ED574236）404（amc 没有 12.0）。
+  - `ED21`、`ED22`、`ED22U1`（`html/`）的 ULENGTH（GUID-B1074B5A）404；Visual COBOL 2.2 Update 2 的新功能（GUID-AD5D0C55）没有提到 U 函数。
+  - `reference/` 中 Visual COBOL 3.0 到 5.0 和 Enterprise Developer 2.1 到 5.0 的语言参考没有 PIC U、USAGE UTF-8 或 BYTE-LENGTH。
+- **应当固定这些结论的测试**（由实现或拒绝的任务添加）：每个测试写明其页面，至少 HRLHLHPDF40G、GUID-ED574236、GUID-03D75585、HRLHLHPDF40R、HRLHLHPDFA02、HRLHLHPDF60C、HRLHLHPDF40V、HRLHLHPDF70O、GUID-D7ABC936 和 HRCDRHCDIR4E（`MF"21"` 以下拒绝 PIC U，从它起接受）；U 函数从级别 18 起用 GUID-B1074B5A。

@@ -12,7 +12,7 @@ You work on Pro*COBOL support: `cobaltite-plsql`, `cobaltite-plsql-base`, `cobal
 - SQL grammar comes from the Oracle SQL Language Reference; Pro*COBOL behaviour from the Pro*COBOL Programmer's Guide. Each conclusion has a test naming the page.
 - Oracle tests: `tools/oracle-test.sh`, `tools/oracle-db.sh`, `COBALTITE_ORACLE` (see those scripts for the container setup on EC2).
 - The Java runtime implements the same rules in pure Java; cross-check tests keep them equal.
-- Update the Pro*COBOL version table in `docs/compatibility.md` (en/zh/ja) with any support change.
+- Update the Pro*COBOL version table in `docs/dialects/compatibility/README.md` (en/zh/ja) with any support change.
 
 ## Building and testing: EC2 only
 

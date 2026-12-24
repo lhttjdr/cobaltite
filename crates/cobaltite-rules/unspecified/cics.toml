@@ -6,7 +6,7 @@
 # (docs/unspecified-behaviour.md, "Allowed measurement sources"), and none has a recorded choice.
 # The places which run (cobaltite-description) decide without the policy of the program for that
 # reason; crates/cobaltite-rules/tests/unspecified_cics.rs keeps it so. The search of each point is
-# in docs/evidence.md, "CICS and DL/I: points no manual settles". The API reference is that of CICS
+# in docs/evidence/cics-mq.md, "CICS and DL/I: points no manual settles". The API reference is that of CICS
 # TS 5.3 (SC34-7402-00); CICS/MVS 2.1.2 (SC33-0512-1, SC33-0514-2, 1991) where it is silent.
 
 [UCI001]
@@ -14,301 +14,301 @@ name = "unspecified.cics.bms-character-in-column-72"
 class = "unknown"
 scope = "CICS"
 what = "a character of more than one byte of a BMS macro in columns 71 and 72, where column 72 marks a continuation"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: DFHMDF (dfhp473), the BMS messages of Enterprise Developer (BMSCH); SC33-0512-1 (1991) has no characters of more than one byte in macros"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: DFHMDF (dfhp473), the BMS messages of Enterprise Developer (BMSCH); SC33-0512-1 (1991) has no characters of more than one byte in macros"
 
 [UCI002]
 name = "unspecified.cics.bms-initial-cut-in-a-character"
 class = "unknown"
 scope = "CICS"
 what = "LENGTH of DFHMDF which cuts a character of INITIAL of more than one byte in two"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: BMSCH1083W of Enterprise Developer, which cuts INITIAL to LENGTH; DFHMDF (dfhp473)"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: BMSCH1083W of Enterprise Developer, which cuts INITIAL to LENGTH; DFHMDF (dfhp473)"
 
 [UCI003]
 name = "unspecified.cics.utf16-odd-length"
 class = "unknown"
 scope = "CICS"
 what = "the conversion of container data of UTF-16 with an odd number of bytes"
-searched = "evidence.md#cics-the-conversion-of-containers: dfhp3_dcprep, GET CONTAINER (dfhp4_getcontainer), the Internet Guide 5.3 (SC34-7416-00) Table 27"
+searched = "docs/evidence/cics-mq.md#cics-the-conversion-of-containers: dfhp3_dcprep, GET CONTAINER (dfhp4_getcontainer), the Internet Guide 5.3 (SC34-7416-00) Table 27"
 
 [UCI004]
 name = "unspecified.cics.utf16-byte-order-mark"
 class = "unknown"
 scope = "CICS"
 what = "the conversion of container data of CCSID 1200, 1201 or 1202 which starts with a byte order mark"
-searched = "evidence.md#cics-the-conversion-of-containers: dfhp3_dcprep, IBM's CCSID 1200 (encoding scheme 7200), the Unicode Standard 15.0 D96 and D98, which do not agree"
+searched = "docs/evidence/cics-mq.md#cics-the-conversion-of-containers: dfhp3_dcprep, IBM's CCSID 1200 (encoding scheme 7200), the Unicode Standard 15.0 D96 and D98, which do not agree"
 
 [UCI005]
 name = "unspecified.cics.put-container-datatype-and-fromccsid-without-channel"
 class = "unknown"
 scope = "CICS"
 what = "PUT CONTAINER with DATATYPE and FROMCCSID and without a channel, which INVREQ RESP2 1 and 2 both name"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: PUT CONTAINER (dfhp4_putcontainer), INVREQ"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: PUT CONTAINER (dfhp4_putcontainer), INVREQ"
 
 [UCI006]
 name = "unspecified.cics.noconvert-with-ccsid-to-convert-into"
 class = "unknown"
 scope = "CICS"
 what = "GET CONTAINER with CONVERTST(NOCONVERT) and a CCSID or code page to convert into"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: GET CONTAINER (dfhp4_getcontainer), CONVERTST"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: GET CONTAINER (dfhp4_getcontainer), CONVERTST"
 
 [UCI007]
 name = "unspecified.cics.get-container-two-conditions"
 class = "unknown"
 scope = "CICS"
 what = "GET CONTAINER which raises a condition when a condition of the code page with RESP2 3 is due as well"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: GET CONTAINER (dfhp4_getcontainer), CCSIDERR and CODEPAGEERR"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: GET CONTAINER (dfhp4_getcontainer), CCSIDERR and CODEPAGEERR"
 
 [UCI009]
 name = "unspecified.cics.byteoffset-and-lengerr"
 class = "unknown"
 scope = "CICS"
 what = "GET CONTAINER INTO with BYTEOFFSET, when more bytes are left after the offset than INTO or FLENGTH has room for"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: GET CONTAINER (dfhp4_getcontainer), BYTEOFFSET, LENGERR"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: GET CONTAINER (dfhp4_getcontainer), BYTEOFFSET, LENGERR"
 
 [UCI010]
 name = "unspecified.cics.condition-default-action"
 class = "unknown"
 scope = "CICS"
 what = "a condition which nothing handles and whose default action or abend code no page gives"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: the conditions of each command (SC34-7402-00), the abend codes AEIx, AEXx, AEYx of SC33-0514-2 (1991) p. 232"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: the conditions of each command (SC34-7402-00), the abend codes AEIx, AEXx, AEYx of SC33-0514-2 (1991) p. 232"
 
 [UCI013]
 name = "unspecified.cics.document-symbol-without-value"
 class = "unknown"
 scope = "CICS"
 what = "DOCUMENT CREATE or INSERT with SYMBOL of a symbol which has no value"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: DOCUMENT CREATE (dfhp4_documentcreate), DOCUMENT INSERT (dfhp4_documentinsert)"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: DOCUMENT CREATE (dfhp4_documentcreate), DOCUMENT INSERT (dfhp4_documentinsert)"
 
 [UCI014]
 name = "unspecified.cics.document-bookmark-top"
 class = "unknown"
 scope = "CICS"
 what = "DOCUMENT INSERT with BOOKMARK('TOP'), the name of the bookmark which CICS has"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: DOCUMENT INSERT (dfhp4_documentinsert), AT and TO"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: DOCUMENT INSERT (dfhp4_documentinsert), AT and TO"
 
 [UCI015]
 name = "unspecified.cics.document-bookmark-twice"
 class = "unknown"
 scope = "CICS"
 what = "inserting, with a template or another document, a bookmark which the document has already"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: DOCUMENT INSERT (dfhp4_documentinsert), DUPREC"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: DOCUMENT INSERT (dfhp4_documentinsert), DUPREC"
 
 [UCI016]
 name = "unspecified.cics.document-overlay-of-bookmarks"
 class = "unknown"
 scope = "CICS"
 what = "DOCUMENT INSERT with AT and TO over bookmarks"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: DOCUMENT INSERT (dfhp4_documentinsert), TO"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: DOCUMENT INSERT (dfhp4_documentinsert), TO"
 
 [UCI017]
 name = "unspecified.cics.templaterr-offset"
 class = "unknown"
 scope = "CICS"
 what = "a template command which is not valid, whose offset is RESP2 of TEMPLATERR"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: DOCUMENT CREATE (dfhp4_documentcreate), TEMPLATERR"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: DOCUMENT CREATE (dfhp4_documentcreate), TEMPLATERR"
 
 [UCI018]
 name = "unspecified.cics.symbol-list-without-equals-sign"
 class = "unknown"
 scope = "CICS"
 what = "a symbol list with a definition which has no equals sign"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: DOCUMENT SET (dfhp4_documentset), SYMBOLLIST"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: DOCUMENT SET (dfhp4_documentset), SYMBOLLIST"
 
 [UCI019]
 name = "unspecified.cics.symbolerr-offset"
 class = "unknown"
 scope = "CICS"
 what = "a symbol list with a name which is not valid, whose offset is RESP2 of SYMBOLERR"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: DOCUMENT SET (dfhp4_documentset), SYMBOLERR"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: DOCUMENT SET (dfhp4_documentset), SYMBOLERR"
 
 [UCI020]
 name = "unspecified.cics.eib-field-in-started-task"
 class = "unknown"
 scope = "CICS"
 what = "a field of the EIB other than EIBDATE and EIBTIME, which the description does not give, in a task which START started"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: the fields of the EIB (dfhp4_eib), START (dfhp4_start); SC33-0512-1 (1991) Appendix A"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: the fields of the EIB (dfhp4_eib), START (dfhp4_start); SC33-0512-1 (1991) Appendix A"
 
 [UCI021]
 name = "unspecified.cics.eib-field-not-known"
 class = "unknown"
 scope = "CICS"
 what = "a field of the EIB for conversations and sessions (EIBATT, EIBCOMPL, EIBCONF, EIBEOC, EIBERR, EIBERRCD, EIBFMH, EIBFREE, EIBNODAT, EIBRECV, EIBRLDBK, EIBSIG, EIBSYNC, EIBSYNRB)"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: the fields of the EIB (dfhp4_eib); SC33-0512-1 (1991) Appendix A"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: the fields of the EIB (dfhp4_eib); SC33-0512-1 (1991) Appendix A"
 
 [UCI022]
 name = "unspecified.cics.spool-class"
 class = "unknown"
 scope = "CICS"
 what = "SPOOLOPEN OUTPUT with a CLASS of characters other than upper-case letters and digits"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: SPOOLOPEN OUTPUT (dfhp4_spoolopenoutput), CLASS"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: SPOOLOPEN OUTPUT (dfhp4_spoolopenoutput), CLASS"
 
 [UCI023]
 name = "unspecified.cics.spool-second-report"
 class = "unknown"
 scope = "CICS"
 what = "SPOOLOPEN OUTPUT while another report of the task is open"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: SPOOLOPEN OUTPUT (dfhp4_spoolopenoutput), SPOLBUSY"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: SPOOLOPEN OUTPUT (dfhp4_spoolopenoutput), SPOLBUSY"
 
 [UCI029]
 name = "unspecified.cics.token-of-another-file"
 class = "unknown"
 scope = "CICS"
 what = "REWRITE, DELETE or UNLOCK with the TOKEN of a record of another file"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: REWRITE, DELETE, UNLOCK (dfhp4_rewrite, dfhp4_delete, dfhp4_unlock), INVREQ 47; SC33-0512-1 (1991) has no TOKEN"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: REWRITE, DELETE, UNLOCK (dfhp4_rewrite, dfhp4_delete, dfhp4_unlock), INVREQ 47; SC33-0512-1 (1991) has no TOKEN"
 
 [UCI030]
 name = "unspecified.cics.browse-token-not-named"
 class = "unknown"
 scope = "CICS"
 what = "REWRITE, DELETE or UNLOCK of a file while a TOKEN of READNEXT or READPREV, which it does not name, is valid"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: READNEXT, READPREV, UNLOCK, DELETE (dfhp4_readnext, dfhp4_readprev, dfhp4_unlock, dfhp4_delete)"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: READNEXT, READPREV, UNLOCK, DELETE (dfhp4_readnext, dfhp4_readprev, dfhp4_unlock, dfhp4_delete)"
 
 [UCI031]
 name = "unspecified.cics.read-update-twice"
 class = "unknown"
 scope = "CICS"
 what = "READ UPDATE with TOKEN of a record which the task has read for update already"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: READ (dfhp4_read), INVREQ 28; SC33-0512-1 (1991) pp. 84 and 99 give INVREQ for a second READ UPDATE, but have no TOKEN"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: READ (dfhp4_read), INVREQ 28; SC33-0512-1 (1991) pp. 84 and 99 give INVREQ for a second READ UPDATE, but have no TOKEN"
 
 [UCI032]
 name = "unspecified.cics.write-relative-record-there"
 class = "unknown"
 scope = "CICS"
 what = "WRITE to a relative record number which has a record"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: WRITE (dfhp4_write), DUPREC 150, which speaks of keys; SC33-0512-1 (1991) p. 99, the same"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: WRITE (dfhp4_write), DUPREC 150, which speaks of keys; SC33-0512-1 (1991) p. 99, the same"
 
 [UCI033]
 name = "unspecified.cics.rewrite-esds-length"
 class = "unknown"
 scope = "CICS"
 what = "REWRITE of a record of an entry-sequenced file with another length"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: REWRITE (dfhp4_rewrite), dfhp3mk; SC33-0512-1 (1991) pp. 81-82 say the length can never be altered, and name no condition"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: REWRITE (dfhp4_rewrite), dfhp3mk; SC33-0512-1 (1991) pp. 81-82 say the length can never be altered, and name no condition"
 
 [UCI034]
 name = "unspecified.cics.browse-update-twice"
 class = "unknown"
 scope = "CICS"
 what = "READNEXT or READPREV UPDATE of a record which the task has read for update already"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: READNEXT, READPREV (dfhp4_readnext, dfhp4_readprev); SC33-0512-1 (1991) has no browse for update"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: READNEXT, READPREV (dfhp4_readnext, dfhp4_readprev); SC33-0512-1 (1991) has no browse for update"
 
 [UCI035]
 name = "unspecified.cics.retrieve-in-task-started-with-channel"
 class = "unknown"
 scope = "CICS"
 what = "RETRIEVE in a task which START started with a channel"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: RETRIEVE (dfhp4_retrieve), START CHANNEL (dfhp4_startchannel)"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: RETRIEVE (dfhp4_retrieve), START CHANNEL (dfhp4_startchannel)"
 
 [UCI036]
 name = "unspecified.cics.startcode-in-task-started-with-channel"
 class = "unknown"
 scope = "CICS"
 what = "ASSIGN STARTCODE in a task which START started with a channel"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: ASSIGN (dfhp4_assign), STARTCODE"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: ASSIGN (dfhp4_assign), STARTCODE"
 
 [UCI037]
 name = "unspecified.cics.multipart-form"
 class = "unknown"
 scope = "CICS"
 what = "WEB READ FORMFIELD of a form of multipart/form-data"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: WEB READ FORMFIELD (dfhp4_webreadformfield)"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: WEB READ FORMFIELD (dfhp4_webreadformfield)"
 
 [UCI039]
 name = "unspecified.cics.http-header-twice"
 class = "unknown"
 scope = "CICS"
 what = "WEB READ HTTPHEADER of a header which the request has more than once"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: WEB READ HTTPHEADER (dfhp4_webreadhttpheader)"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: WEB READ HTTPHEADER (dfhp4_webreadhttpheader)"
 
 [UCI040]
 name = "unspecified.cics.user-protocol-extract"
 class = "unknown"
 scope = "CICS"
 what = "WEB EXTRACT with SCHEME, HOST, HOSTTYPE, PORTNUMBER or QUERYSTRING of a message of the USER protocol"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: WEB EXTRACT (dfhp4_webextract), INVREQ 3"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: WEB EXTRACT (dfhp4_webextract), INVREQ 3"
 
 [UCI041]
 name = "unspecified.cics.url-not-ascii"
 class = "unknown"
 scope = "CICS"
 what = "WEB PARSE URL of bytes which are not ASCII"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: WEB PARSE URL (dfhp4_webparseurl), RFC 3986 section 2"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: WEB PARSE URL (dfhp4_webparseurl), RFC 3986 section 2"
 
 [UCI042]
 name = "unspecified.cics.url-fragment"
 class = "unknown"
 scope = "CICS"
 what = "WEB PARSE URL of a URL with a fragment"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: WEB PARSE URL (dfhp4_webparseurl)"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: WEB PARSE URL (dfhp4_webparseurl)"
 
 [UCI043]
 name = "unspecified.cics.url-without-path"
 class = "unknown"
 scope = "CICS"
 what = "WEB PARSE URL of a URL without a path"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: WEB PARSE URL (dfhp4_webparseurl), PATH"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: WEB PARSE URL (dfhp4_webparseurl), PATH"
 
 [UCI044]
 name = "unspecified.cics.mediatype-without-content-type"
 class = "unknown"
 scope = "CICS"
 what = "MEDIATYPE of a request without a Content-Type header"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: WEB RECEIVE (dfhp4_webreceiveserver), WEB EXTRACT (dfhp4_webextract), MEDIATYPE"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: WEB RECEIVE (dfhp4_webreceiveserver), WEB EXTRACT (dfhp4_webextract), MEDIATYPE"
 
 [UCI045]
 name = "unspecified.cics.user-protocol-send"
 class = "unknown"
 scope = "CICS"
 what = "WEB SEND with STATUSCODE, STATUSTEXT, STATUSLEN, LENGTH, MEDIATYPE, CLOSESTATUS, CLOSE or NOCLOSE for a message of the USER protocol"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: WEB SEND (dfhp4_websendserver)"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: WEB SEND (dfhp4_websendserver)"
 
 [UCI046]
 name = "unspecified.cics.send-without-chunking-during-chunks"
 class = "unknown"
 scope = "CICS"
 what = "WEB SEND without CHUNKING during a chunked response"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: WEB SEND (dfhp4_websendserver), CHUNKING"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: WEB SEND (dfhp4_websendserver), CHUNKING"
 
 [UCI047]
 name = "unspecified.cics.chunkend-without-chunk"
 class = "unknown"
 scope = "CICS"
 what = "WEB SEND CHUNKING(CHUNKEND) without a chunk before it"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: WEB SEND (dfhp4_websendserver), CHUNKEND"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: WEB SEND (dfhp4_websendserver), CHUNKEND"
 
 [UCI048]
 name = "unspecified.cics.mediatype-not-ascii"
 class = "unknown"
 scope = "CICS"
 what = "WEB SEND with a MEDIATYPE of bytes which are not ASCII"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: WEB SEND (dfhp4_websendserver), MEDIATYPE, RFC 6838 section 4.2"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: WEB SEND (dfhp4_websendserver), MEDIATYPE, RFC 6838 section 4.2"
 
 [UCI049]
 name = "unspecified.cics.trailing-header"
 class = "unknown"
 scope = "CICS"
 what = "WEB WRITE HTTPHEADER after the response was sent, which would be a trailing header"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: WEB WRITE HTTPHEADER (dfhp4_webwritehttpheader), the headers which are not allowed as trailers"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: WEB WRITE HTTPHEADER (dfhp4_webwritehttpheader), the headers which are not allowed as trailers"
 
 [UCI050]
 name = "unspecified.cics.header-after-eventual"
 class = "unknown"
 scope = "CICS"
 what = "WEB WRITE HTTPHEADER after WEB SEND ACTION(EVENTUAL)"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: WEB WRITE HTTPHEADER (dfhp4_webwritehttpheader), WEB SEND ACTION (dfhp4_websendserver)"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: WEB WRITE HTTPHEADER (dfhp4_webwritehttpheader), WEB SEND ACTION (dfhp4_websendserver)"
 
 [UCI051]
 name = "unspecified.cics.commarea-and-channel"
 class = "unknown"
 scope = "CICS"
 what = "LINK, XCTL, RETURN or START with both COMMAREA and CHANNEL"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: LINK, XCTL, RETURN, START CHANNEL (dfhp4_link, dfhp4_xctl, dfhp4_return, dfhp4_startchannel)"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: LINK, XCTL, RETURN, START CHANNEL (dfhp4_link, dfhp4_xctl, dfhp4_return, dfhp4_startchannel)"
 
 [UCI052]
 name = "unspecified.cics.item-in-record-of-eib-address"
 class = "unknown"
 scope = "CICS"
 what = "an item of a record which has the address of the EIB, whose place in the EIB is not known"
-searched = "evidence.md#cics-and-dli-points-no-manual-settles: ADDRESS EIB (dfhp4_address), the fields of the EIB (dfhp4_eib)"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: ADDRESS EIB (dfhp4_address), the fields of the EIB (dfhp4_eib)"
 
 [retired]
 UCI008 = "proposed by the inventory (T0356), GET CONTAINER SET when Cobaltite has no room for the copy: a limit of Cobaltite, not a point (T0368)"

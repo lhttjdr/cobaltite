@@ -1,5 +1,5 @@
 //! `cobaltite analyze`: the graph of the programs of a project, control flow and data flow, as
-//! JSON lines for a graph database (docs/graph-export.md).
+//! JSON lines for a graph database (docs/ai/graph-export/README.md).
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs::File;
@@ -347,7 +347,7 @@ fn node_id<'a>(line: & 'a str, prefix: &str) -> Option<&'a str> {
 }
 
 /// The key of a unit; `shared` are its programs whose ids have `@<unit>` because another unit has
-/// a program of that id too (docs/graph-export.md#ids). Without them the key is what it was before
+/// a program of that id too (docs/ai/graph-export/README.md#ids). Without them the key is what it was before
 /// ids could have `@<unit>`.
 fn key_of(job: &IndexJob, read: &ReadInputs, tool: &str, kept: &Path, shared: &[String]) -> Option<String> {
     index_cache::key_of(job, read, tool, kept).map(|k| {
@@ -979,7 +979,7 @@ fn not_found_by_unit(not_found: &[String], states: &[UnitState]) -> BTreeMap<Str
 }
 
 fn schema_sql() -> String {
-    let mut s = String::from("-- The types and the indexes of the graph of `cobaltite analyze` (docs/graph-export.md).\n");
+    let mut s = String::from("-- The types and the indexes of the graph of `cobaltite analyze` (docs/ai/graph-export/README.md).\n");
     for t in VERTEX_TYPES {
         s.push_str(&format!("CREATE VERTEX TYPE {t} IF NOT EXISTS;\n"));
         s.push_str(&format!("CREATE PROPERTY {t}.id IF NOT EXISTS STRING;\n"));
@@ -1019,7 +1019,7 @@ struct Names {
 
 /// The names of the programs of each program file, kept in `<kept>/names.json` between runs, so
 /// that a drill (`--program`) and `run --coverage --project` parse only the files whose key changed
-/// for the `@<unit>` of the ids (docs/graph-export.md, "Drill down to one program"). A file is
+/// for the `@<unit>` of the ids (docs/ai/graph-export/units.md, "Drill down to one program"). A file is
 /// known by its unit; a unit no longer in the project is dropped when the cache is written.
 struct NameCache {
     path: PathBuf,
@@ -1509,7 +1509,7 @@ fn apply_sql_block(lines: &[u8]) -> Vec<u8> {
 fn write_apply_sql(path: &Path, deletes: &[Value], upsert_path: &Path, threads: Option<usize>) -> Result<(), String> {
     let mut w = BufWriter::with_capacity(1 << 20, create(path).map_err(|e| e.to_string())?);
     let mut out = |s: &str| w.write_all(s.as_bytes()).map_err(|e| e.to_string());
-    out("-- Apply the upper layer: first delete.jsonl, then upsert.jsonl (docs/graph-export.md).\nBEGIN;\n")?;
+    out("-- Apply the upper layer: first delete.jsonl, then upsert.jsonl (docs/ai/graph-export/README.md).\nBEGIN;\n")?;
     for d in deletes {
         if let Some(unit) = d["unit"].as_str() {
             for t in UNIT_TYPES {
@@ -1667,7 +1667,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
     if !missing.is_empty() {
         return Err("internal error: units not analyzed".into());
     }
-    // Programs of one id in more than one unit (docs/graph-export.md#ids). A unit whose ids do not
+    // Programs of one id in more than one unit (docs/ai/graph-export/README.md#ids). A unit whose ids do not
     // have `@<unit>` as the project now asks is analyzed again: one analyzed above without it, and
     // one reused from the base where a second program of its id was added or the other removed,
     // which so becomes changed.
@@ -1994,7 +1994,7 @@ mod name_cache_test {
 
     /// A file edited after its parse began is not kept in the name cache: its key, computed from
     /// the file as it is now, would stand for the new PROGRAM-ID with the old names, and later
-    /// drills would give ids other than those of the full graph (docs/graph-export.md, "Drill down
+    /// drills would give ids other than those of the full graph (docs/ai/graph-export/units.md, "Drill down
     /// to one program"). The same file left alone is kept.
     #[test]
     fn a_file_edited_during_the_parse_is_not_kept() {

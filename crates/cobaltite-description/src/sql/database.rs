@@ -1248,7 +1248,7 @@ mod tests {
         assert_eq!(names, ["N", "M"]);
     }
 
-    /// `[database]`, which cannot be there with answers (input.md, "A database for Pro*COBOL").
+    /// `[database]`, which cannot be there with answers (docs/using/input/databases.md, "A database for Pro*COBOL").
     #[test]
     fn a_description_with_a_database() {
         let read = |t: &str| crate::Description::parse(&format!("format = 1\n{t}"), "in.toml", std::path::Path::new(""));
@@ -1349,7 +1349,7 @@ mod tests {
     }
 
     /// `[database.session]`: the values of USER, UID and SYS_CONTEXT('USERENV', parameter) for
-    /// the interpreter of PL/SQL without a database (input.md, "The interpreter of PL/SQL").
+    /// the interpreter of PL/SQL without a database (docs/using/input/interpreters.md, "The interpreter of PL/SQL").
     /// Oracle Database is connected to in the character set of NLS_LANG, as OCI is for Pro*COBOL
     /// (Globalization Support Guide 19, GUID-372A5104), but in UTF-8 for the interpreter of
     /// PL/SQL, which has characters; and without NLS_LANG, or with one which is not supported.

@@ -1,5 +1,5 @@
 //! Where the time of one cycle of the AI edit loop goes, phase by phase, in one process
-//! (`docs/ai-loop.md`, "Is reparsing the bottleneck?"; `tools/ai-loop/measure.py` runs it):
+//! (`docs/ai/ai-loop.md`, "Is reparsing the bottleneck?"; `tools/ai-loop/measure.py` runs it):
 //!
 //! `loop_phases ROOT [--files N] [--threads T] [--rounds R] [--graph-once] [--no-graph]`
 //!

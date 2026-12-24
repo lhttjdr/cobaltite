@@ -226,19 +226,19 @@ const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
     ("calldemo-charf", "with the database", "not supported in Java: a host table of CHARF"),
     // A host table which a block only reads: the JDBC driver cannot give its elements back.
     ("calldemo", "with the database", "not supported in Java: what the block leaves in the host table of the bind variable 1"),
-    // Host tables of locators of LOBs are not in the Java runtime yet (docs/java.md).
+    // Host tables of locators of LOBs are not in the Java runtime yet (docs/translation/java.md).
     ("lobtab", "with the database", "host tables of locators of LOBs"),
-    // NCHAR and NVARCHAR2 in DESCRIBE OUTPUT: JDBC gives no size in bytes for OCTET_LENGTH (docs/java.md).
+    // NCHAR and NVARCHAR2 in DESCRIBE OUTPUT: JDBC gives no size in bytes for OCTET_LENGTH (docs/translation/java.md).
     ("ansinat", "with the database", "whose OCTET_LENGTH in bytes"),
     // CALL "SQLROWIDGET" after DELETE: OCI gives the ROWID of the last row deleted (OCI_ATTR_ROWID); the JDBC
-    // driver gives no key for DELETE (docs/java.md, "A database through JDBC").
+    // driver gives no key for DELETE (docs/translation/java.md, "A database through JDBC").
     ("rowidget-delete", "with the database", "as the JDBC driver gives the ROWID only after INSERT ... VALUES and UPDATE"),
     // The default runtime context of CALL "SQLROWIDGET", 0 BY VALUE or a null address (G 10.2, 4-27):
     // `CobolSql.sqllib` is not told how an argument is passed yet.
     ("rowidget-default", "translated", "CALL \"SQLROWIDGET\" with the runtime context BY VALUE"),
     // At a database of the set of NLS_LANG, ODPI-C gives the bytes of a CLOB, the JDBC driver only its characters
     // (getString, and LOB READ): U+FFFD, which TO_CLOB made of X'FF', is refused (GUID-372A5104,
-    // docs/evidence.md#jdbc-bytes).
+    // docs/evidence/sql.md#jdbc-bytes).
     ("samecharset-clob", "with the database", "so that the bytes are not known"),
     ("samecharset-lobread", "with the database", "so that the bytes are not known"),
     // The same for the elements of a PL/SQL table which a block gives back: OCI gives their bytes, the JDBC
@@ -256,7 +256,7 @@ const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
 /// (crates/cobaltite-java/src/CobolDatabase.java), with the Oracle JDBC driver of [`jdbc::OJDBC_URL`]: each
 /// does `<name>.out` with the database, and with the answers of `<name>.toml`, or without it is
 /// refused with them. Where the JDBC driver does otherwise than ODPI-C, what Java does with the
-/// database is `<name>.jdbc.out` (docs/java.md, "A database through JDBC"): the message of an error,
+/// database is `<name>.jdbc.out` (docs/translation/java.md, "A database through JDBC"): the message of an error,
 /// which JDBC writes "ORA-n: text\n\nhttps://..." where ODPI-C has "ORA-n: text\nHelp: https://...",
 /// and the column of an error on the first line of a block of PL/SQL, which JDBC executes within one of
 /// its own (`CobolDatabase.wrapped`). And what it asks of the database is what `run` asks of it through
@@ -713,7 +713,7 @@ fn samples_of_the_guide() {
     fs::remove_dir_all(&work).unwrap();
 }
 
-/// `lint.sql.host-length` with the database of `--input` (docs/lint.md): the character host
+/// `lint.sql.host-length` with the database of `--input` (docs/using/lint.md): the character host
 /// variables of SELECT ... INTO are compared with CHAR_LENGTH of the VARCHAR2 and CHAR columns of
 /// ALL_TAB_COLUMNS; a wrong password is a mistake of the environment, exit code 3.
 #[test]

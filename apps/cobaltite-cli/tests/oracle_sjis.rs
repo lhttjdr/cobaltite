@@ -21,7 +21,7 @@
 //!   X'81E0' too, as for an NVARCHAR2 (`held-8790`, T0323). A message whose X'8790' comes
 //!   after the 70 bytes of SQLERRMC is not refused in Java (`glm-long`).
 //! - Text of statements, static (from the source in Shift_JIS) and dynamic: X'8790' is sent and
-//!   kept; two codes of one character in one text are refused (docs/input.md, "The same
+//!   kept; two codes of one character in one text are refused (docs/using/input/sqlca.md, "The same
 //!   character set as the database"). Java refuses a text with such a code (`codesKept`).
 //! - A block of PL/SQL gets the bytes of its host variables; Java refuses them, as it sends them
 //!   as characters, naming the first which would change, as `run` does with the interpreter of
@@ -150,7 +150,7 @@ fn args(name: &str) -> Vec<String> {
 /// character goes back to (X'8790', X'ED40'), and a character of more than one code in a column,
 /// a message (SQLERRMC, SQLGLM) or the name of a column (`CobolSql.charactersOfTheDatabase`). So
 /// each program does what `run` does or is refused (`<name>.java.out`), with orai18n.jar and
-/// without it alike (but `second-logon`), as no oracle.sql.CHAR of JA16SJIS is made (docs/java.md, "A database
+/// without it alike (but `second-logon`), as no oracle.sql.CHAR of JA16SJIS is made (docs/translation/java.md, "A database
 /// through JDBC").
 
 /// The program `name` translated to Java and compiled by javac into `folder`: the class with main.

@@ -470,7 +470,7 @@ fn what_the_description_needs() {
 
 /// EXEC DLI hands over the I/O area of ISRT, REPL, DLET and LOAD (FROM) and gets that of the GET
 /// commands (INTO): the ISRT, GU, GN and GNP commands of "EXEC DLI commands" in IMS Application
-/// Programming APIs, as docs/dli.md cites it (no copy with a version and pages is in reference/,
+/// Programming APIs, as docs/execution/dli.md cites it (no copy with a version and pages is in reference/,
 /// and ibm.com/docs answers 403 to a download). So passing bytes which a shorter record left
 /// undefined ("READ statement notes" of the Enterprise COBOL 6.4 Language Reference) with FROM is
 /// the error where the command takes them, and INTO defines the bytes which GU puts there.

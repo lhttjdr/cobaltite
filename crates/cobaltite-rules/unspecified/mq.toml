@@ -7,5 +7,5 @@ name = "unspecified.mq.mqlong-byte-order"
 class = "unknown"
 scope = "MQ"
 what = "an MQLONG field of an MQI structure where the program declares no binary item of its size"
-searched = "evidence.md, IBM MQ: structures and the Encoding field (ledger T0150): no page states the byte order the MQI takes from COBOL"
+searched = "docs/evidence/cics-mq.md, IBM MQ: structures and the Encoding field (ledger T0150): no page states the byte order the MQI takes from COBOL"
 values = ["machine", "big-endian"]

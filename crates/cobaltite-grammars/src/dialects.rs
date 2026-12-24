@@ -673,7 +673,7 @@ pub const DIALECTS: &[Dialect] = &[
 
 /// Each version of Micro Focus: the table of reserved words which it takes, in `words/mf`, and
 /// what it is. The levels are in [`cobaltite_rules::MICRO_FOCUS_PRODUCTS`]; the products of
-/// one level whose tables do not agree are versions apart (docs/dialect-versions.md). Levels 1
+/// one level whose tables do not agree are versions apart (docs/dialects/dialect-versions.md). Levels 1
 /// to 9 take the table of Appendix D of the Language Reference of Micro Focus COBOL for UNIX, as HP
 /// printed it for MPE/iX 5.0 (pp. 81 to 83, `MPE5.0`), whose column MF gives the level of MF(1) to
 /// MF(10) at which each word is reserved; it agrees with that of Object COBOL 4.1 on these levels
@@ -732,7 +732,7 @@ const MF_VERSIONS: &[(&str, &str, &str)] = &[
     ("8.0", "8.0", "Visual COBOL and Enterprise Developer 8.0"),
     ("9.0", "9.0", "Visual COBOL and Enterprise Developer 9.0"),
     // The tables of 10.0 to 12.0 are the English ones of docs.rocketsoftware.com, not the Japanese ones of
-    // amc, which for 10.0 and 11.0 are the file of 8.0 (see docs/compatibility-notes.md#note-5). 10.0 adds
+    // amc, which for 10.0 and 11.0 are the file of 8.0 (see docs/dialects/compatibility-notes/strict-mode.md#note-5). 10.0 adds
     // VALIDATING at 16, CONSTANT, LOC and UTF-8 at 21, BOOL and BYTE-LENGTH at 22 and CODEPAGE at 23, as its
     // release notes tell ("a new default level (MF"23") of reserved words", 666134), and has no FIXED;
     // 11.0 adds CONDITION-VALUE and IGNORING at 24 (its release notes: the IGNORING phrase of JSON PARSE,
@@ -1166,10 +1166,10 @@ impl Dialect {
     ///   (Enterprise COBOL 6.4 Language Reference, SC27-8713-03, glossary, p. 809; COBOL for Linux on x86
     ///   1.2, SC28-3117-01, p. 648, whose source may be in UTF-8, SC28-3118-01, pp. 201 and 205);
     /// - GnuCOBOL: cobc 3.2 measured with -std=default, mf and ibm, in Shift_JIS, EUC and UTF-8;
-    /// - Pro*COBOL: the user's decision of 2026-12-22 (evidence.md, procobol-multibyte-columns).
+    /// - Pro*COBOL: the user's decision of 2026-12-22 (docs/evidence/sql.md, procobol-multibyte-columns).
     ///
     /// The other dialects keep the columns of Koopa (two for a character of full width), as their
-    /// manuals were not found to say (evidence.md, euc-halfwidth-kana-columns).
+    /// manuals were not found to say (docs/evidence/micro-focus.md, euc-halfwidth-kana-columns).
     pub fn counts_bytes(&self) -> bool {
         matches!(self.name, "MF" | "IBM" | "GC") || self.pro_cobol.is_some()
     }
@@ -3991,7 +3991,7 @@ mod tests {
     /// The dialects whose columns are bytes of the encoding of the source: Micro Focus (HRCDRHCDIRCH,
     /// HRLHLHINTR01U999), IBM (SC27-8713-03, p. 809), GnuCOBOL (cobc 3.2, measured) and any with
     /// Pro*COBOL (the user's decision of 2026-12-22). The others keep the columns of Koopa, as their
-    /// manuals were not found to say (evidence.md, euc-halfwidth-kana-columns).
+    /// manuals were not found to say (docs/evidence/micro-focus.md, euc-halfwidth-kana-columns).
     #[test]
     fn columns_count_bytes_by_dialect() {
         let counts = |name: &str| Dialect::from_name(name).unwrap().counts_bytes();

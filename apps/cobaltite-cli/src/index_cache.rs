@@ -216,7 +216,7 @@ mod tests {
     use super::*;
 
     /// A file changed after the time before its parse is not kept: the key computed after the
-    /// parse would pair its new bytes with what was found in the old ones (docs/graph-export.md,
+    /// parse would pair its new bytes with what was found in the old ones (docs/ai/graph-export/units.md,
     /// "Drill down to one program"). A file not changed since is kept; a copybook read, and one
     /// looked for which was made since, count too.
     #[test]

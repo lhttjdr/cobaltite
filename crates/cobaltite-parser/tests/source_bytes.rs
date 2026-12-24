@@ -3,7 +3,7 @@
 //! X'ED40' (NEC-selected IBM extension) and X'FA5C' (IBM extension). Decoding makes one character
 //! of each pair, so the parse keeps the code of each by its place (`ParseResults::source_bytes`), and
 //! the tokens find theirs by their ranges, through continued literals, copybooks and COPY REPLACING
-//! (T0273 S1; two codes are two characters for Micro Focus and IBM, T0281, docs/evidence.md
+//! (T0273 S1; two codes are two characters for Micro Focus and IBM, T0281, docs/evidence/micro-focus.md
 //! "two-code-characters": HRLHLHDBCS01S007 of Visual COBOL, SOURCE-ENCODING GUID-8D8BB85B).
 
 use std::path::PathBuf;

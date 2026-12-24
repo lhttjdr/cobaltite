@@ -2,7 +2,7 @@
 # formats of ROUND and TRUNC of dates (SQL Language Reference 23, ch. 7), in the character sets
 # of Oracle AI Database 26ai Free 23.26.4: AL32UTF8 for the database, AL16UTF16 for NCHAR and
 # NVARCHAR2. The manual tells the functions, not the case of each character nor a part of a
-# character; those are measured (docs/evidence.md, "PL/SQL: characters other than ASCII").
+# character; those are measured (docs/evidence/plsql.md, "PL/SQL: characters other than ASCII").
 
 [[case]]
 name = "UPPER, LOWER and INITCAP of characters other than ASCII, one character for one"

@@ -4,7 +4,7 @@
 //! Decoding loses them: in Shift_JIS (CP932) ≒ is X'8790' (NEC row 13) and X'81E0' (JIS X 0208), 纊
 //! X'ED40' (NEC-selected IBM extension) and X'FA5C' (IBM extension), and both of each are one
 //! character of Unicode. For Micro Focus and IBM the two codes are two characters (T0281,
-//! docs/evidence.md#two-code-characters): a literal keeps the code of the source, and REPLACING and
+//! docs/evidence/micro-focus.md#two-code-characters): a literal keeps the code of the source, and REPLACING and
 //! names compare codes. So the reader records the code of every such character by its place, which
 //! the tokens keep through continuation, COPY and REPLACING ([`crate::data::Token::ranges`]).
 

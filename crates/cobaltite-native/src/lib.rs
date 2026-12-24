@@ -2,7 +2,7 @@
 //! `cobaltite-llvm`. The program owns its data and its flow of control, and calls these
 //! functions for what statements do. They do it with the same functions of
 //! `cobaltite-runtime` as the interpreter, so that compiled programs do exactly what
-//! `cobaltite run` does. docs/native.md describes the interface.
+//! `cobaltite run` does. docs/translation/native.md describes the interface.
 //!
 //! Every function takes the context which [`cbl_start`] made. Items are given as a pointer to
 //! their bytes, their length, and the index of their description in [`Meta::kinds`]. Numbers

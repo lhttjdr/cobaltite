@@ -14,7 +14,7 @@ sh tools/mf-manuals/jobs.sh
 
 The download of `jobs.sh` ended on 2026-12-21: every file which `cdx.txt`, `list-ed21.tsv` and
 `list-see60ux.tsv` list is in `reference/micro-focus/`, but for 20 which the Wayback Machine does not
-have ([docs/evidence.md](../../docs/evidence.md#mf-old-manuals-download)).
+have ([docs/evidence/README.md](../../docs/evidence/micro-focus.md#mf-old-manuals-download)).
 
 - `book.js <folder> <cdx> <prefix>...` fetches one book: the pages `lr*.htm` or `lh*.htm`, `cyadir.htm` and
   their pictures, found under the prefixes in `cdx.txt`. It then fetches the pictures which the pages use

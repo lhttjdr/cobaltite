@@ -1,4 +1,4 @@
-//! The database for the rules of the linter which need one (docs/lint.md, lint.sql.host-length):
+//! The database for the rules of the linter which need one (docs/using/lint.md, lint.sql.host-length):
 //! the `[database]` of the description of the input (`--input`), whose CONNECT is with the
 //! environment variables COBALTITE_DATABASE_USER and COBALTITE_DATABASE_PASSWORD.
 

@@ -198,7 +198,7 @@ fn key_check_hrcdrhcdir3z() {
 /// COMP without a value (HRCDRHCDIR1Z) with NOT ON SIZE ERROR alone on a binary item: the number which does not fit is
 /// refused as with ON SIZE ERROR or without a phrase, and the phrase is not taken. Without the directive Micro Focus
 /// treats the statement as one without a phrase, "the NOT ON SIZE phrase, if specified, is ignored"
-/// (yaGIFm~isanvDJYFRzN45g; docs/evidence.md#not-on-size-error-alone, T0211). What fits takes the phrase.
+/// (yaGIFm~isanvDJYFRzN45g; docs/evidence/README.md#not-on-size-error-alone, T0211). What fits takes the phrase.
 #[test]
 fn comp_without_value_not_on_size_error_alone_hrcdrhcdir1z() {
     let data = "01 B PIC 99 COMP VALUE 13.";

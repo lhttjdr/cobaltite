@@ -244,7 +244,7 @@ pub fn lowered_into(o: &Options, sink: &mut Sink) -> Result<Lowered, ExitCode> {
 pub fn lowered_with(o: &Options, coverage: bool, sink: &mut Sink) -> Result<Lowered, ExitCode> {
     let mut reader = Reader::new(o, CodeTarget::Native)?;
     let files = inputs(o, 0)?;
-    // Coverage has the ids of `analyze`, `@<unit>` included (docs/graph-export.md, "Names of
+    // Coverage has the ids of `analyze`, `@<unit>` included (docs/ai/graph-export/README.md, "Names of
     // programs"), which only the whole project tells.
     let shared_ids = match (&o.project, coverage) {
         (Some(folder), true) => crate::coverage::SharedIds::of_project(folder).map_err(|e| {
@@ -270,7 +270,7 @@ pub fn lowered_with(o: &Options, coverage: bool, sink: &mut Sink) -> Result<Lowe
         let model = cobaltite_semantics::analyze(&tree, cobaltite_semantics::Options { rules: rules.clone(), hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, source_bytes, encoding: Some(encoding), ..Default::default() });
         let lowering = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8, coverage });
         // The points of behaviour no manual settles which lowering accepted, as warnings of the file
-        // (docs/json.md, "Behaviour no manual settles").
+        // (docs/using/json.md, "Behaviour no manual settles").
         for (notice, _) in cobaltite_rules::unspecified::take_reached() {
             let line = format!("{}: warning: {}", file.display(), notice.text);
             sink.made(&line, false, |p| cobaltite_cli::unspecified::noticed(&notice, p.file(file)));
@@ -309,7 +309,7 @@ pub fn lowered_with(o: &Options, coverage: bool, sink: &mut Sink) -> Result<Lowe
 }
 
 /// The points of behaviour no manual settles which the policy accepted when the programs of `file` were
-/// lowered: a warning of kind `unspecified` each, once for the file (docs/json.md, "Behaviour no manual
+/// lowered: a warning of kind `unspecified` each, once for the file (docs/using/json.md, "Behaviour no manual
 /// settles").
 fn accepted_points(programs: &[Program], file: &Path, sink: &mut Sink) {
     use cobaltite_rules::unspecified::Decision;
@@ -534,7 +534,7 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
 /// The points of behaviour no manual settles which a run reached, with the program and the position.
 type Reached = cobaltite_rules::unspecified::Notices<(usize, Position)>;
 
-/// The document of `run --json` (docs/json.md). Without `ran` nothing was executed, as a source
+/// The document of `run --json` (docs/using/json.md). Without `ran` nothing was executed, as a source
 /// has mistakes.
 fn run_document(o: &Options, sink: Sink, ran: Option<(&Lowered, &Result<i32, Failure>, &Reached)>, described: Option<&Described>, written: &[u8], written_errors: &[u8]) -> Result<ExitCode, ExitCode> {
     let Sink::Json(paths, diagnostics) = sink else { unreachable!("run_document is only for --json") };
@@ -580,7 +580,7 @@ fn run_document(o: &Options, sink: Sink, ran: Option<(&Lowered, &Result<i32, Fai
     Ok(ExitCode::from(exit))
 }
 
-/// What the EXEC SQL statements which were executed ended with, for `run --json` (docs/json.md):
+/// What the EXEC SQL statements which were executed ended with, for `run --json` (docs/using/json.md):
 /// how many ended with each SQLCODE and SQLSTATE, as the program got them, and the last one with
 /// an error, SQLCODE below 0. `null` if none was executed.
 fn sql_summary(all: &Lowered, paths: &json::Paths, d: &Described) -> serde_json::Value {

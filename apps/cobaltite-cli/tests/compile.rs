@@ -60,7 +60,7 @@ fn shown(o: &Output) -> String {
 }
 
 /// On UNIX, the first name in `<name>.disk`, hexadecimal bytes on each line, which no file in `folder` has: the names
-/// of files go to the system as the bytes of the program (docs/input.md, "The encoding of the source").
+/// of files go to the system as the bytes of the program (docs/using/input/README.md, "The encoding of the source").
 fn names_on_disk(name: &str, folder: &Path) -> Option<String> {
     let text = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.disk"))).ok()?;
     if !cfg!(unix) {
@@ -441,7 +441,7 @@ fn what_is_not_supported_is_reported() {
 /// Pro*COBOL: a block of PL/SQL which gives back NULL for a host variable without an indicator
 /// ends with ORA-01405 (G 14-30), and the manual does not tell what its other host variables get
 /// then. The interpreter marks them as not known; a compiled program, which cannot, refuses the
-/// block (input.md, "A block of PL/SQL, or CALL, which gives back NULL").
+/// block (docs/using/input/sql.md, "A block of PL/SQL, or CALL, which gives back NULL").
 #[test]
 fn a_block_which_gives_back_null_without_an_indicator_and_more() {
     let options = match native::options() {

@@ -1,4 +1,4 @@
-//! `--json`: the machine-readable output of check and run (docs/json.md). The positions and the
+//! `--json`: the machine-readable output of check and run (docs/using/json.md). The positions and the
 //! exit codes are what other tools rely on.
 
 mod native;
@@ -35,7 +35,7 @@ fn run(folder: &Path, args: &[&str]) -> (Value, String, Option<i32>) {
     let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(folder).args(args).output().unwrap();
     let text = String::from_utf8(out.stdout).unwrap();
     let document: Value = serde_json::from_str(&text).unwrap_or_else(|e| panic!("{e}: {text}"));
-    // Every diagnostic has one of the IDs (docs/json.md, "IDs").
+    // Every diagnostic has one of the IDs (docs/using/json.md, "IDs").
     for d in document["diagnostics"].as_array().unwrap() {
         let id = d["id"].as_str().unwrap_or_default();
         assert!(ids::ALL.iter().any(|(i, _)| *i == id) || cobaltite_semantics::remarks::ALL.contains(&id) || cobaltite_lint::rule(id).is_some(), "{d}");
@@ -129,7 +129,7 @@ fn a_file_which_is_not_there() {
     assert_eq!((out.status.code(), out.stdout.is_empty()), (Some(3), true));
 }
 
-/// A remark is an info with the ID of its lint rule (docs/lint.md), and does not fail.
+/// A remark is an info with the ID of its lint rule (docs/using/lint.md), and does not fail.
 #[test]
 fn a_remark_has_its_rule() {
     let program = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       PROCEDURE DIVISION.\n           STOP RUN.\n       P1.\n           DISPLAY 'X'.\n";
@@ -229,7 +229,7 @@ fn test_cases_of_each_outcome() {
                  entry MFU-TC-PREFIX & \"Asserts\".\ncall MFU-ASSERT-FAIL-Z using\n  by reference z\"Condition 6 has failed.\"\ngoback.\n\
                  entry MFU-TC-PREFIX & \"Errs\".\ndisplay \"before\" upon syserr\ncall \"NoSuchProgram\"\ngoback.";
     let f = Folder::new("suite", &[("suite.cbl", &suite(cases))]);
-    // A report of a test case which failed is refused (docs/mfunit.md), so without one.
+    // A report of a test case which failed is refused (docs/execution/mfunit.md), so without one.
     let (document, errors, code) = run(&f.0, &["test", "--json", "-report:noprintfile", "suite.cbl"]);
     assert_eq!((errors.as_str(), code), ("", Some(1)), "{document}");
     assert_eq!((&document["version"], &document["command"], &document["files"], &document["exit"]), (&json!(1), &json!("test"), &json!(["suite.cbl"]), &json!(1)));
@@ -294,7 +294,7 @@ fn test_cases_compiled_and_in_java() {
     }
 }
 
-/// `lint --json` (docs/lint.md, Output): the document of check with "command": "lint"; a finding
+/// `lint --json` (docs/using/lint.md, Output): the document of check with "command": "lint"; a finding
 /// of a rule is of kind `lint`, its ID the rule, its position as `check --json` gives it.
 #[test]
 fn lint_document() {
@@ -348,12 +348,12 @@ fn lint_document_with_copy() {
     assert_eq!(document["summary"], json!({ "errors": count("error"), "warnings": count("warning"), "infos": count("info") }));
 }
 
-/// The table of IDs in docs/json.md, and in zh and ja, is that of the code, in the same order.
+/// The table of IDs in docs/using/json.md, and in zh and ja, is that of the code, in the same order.
 #[test]
 fn ids_in_the_docs() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let expected: Vec<&str> = ids::ALL.iter().map(|(id, _)| *id).collect();
-    for (doc, heading) in [("docs/json.md", "## IDs"), ("docs/zh/json.md", "## ID"), ("docs/ja/json.md", "## ID")] {
+    for (doc, heading) in [("docs/using/json.md", "## IDs"), ("docs/zh/using/json.md", "## ID"), ("docs/ja/using/json.md", "## ID")] {
         let text = std::fs::read_to_string(root.join(doc)).unwrap().replace("\r\n", "\n");
         let start = text.find(&format!("\n{heading}\n")).unwrap_or_else(|| panic!("{doc}: no {heading}"));
         let section = &text[start + 1..];
@@ -411,7 +411,7 @@ PROCEDURE DIVISION.
 }
 
 /// A lowering error (run.program.not-executable) in a copybook has the COPY chain too, as the
-/// errors of the statements and of check do (docs/json.md, Positions).
+/// errors of the statements and of check do (docs/using/json.md, Positions).
 #[test]
 fn a_lowering_error_in_a_copybook() {
     let program = "       IDENTIFICATION DIVISION.

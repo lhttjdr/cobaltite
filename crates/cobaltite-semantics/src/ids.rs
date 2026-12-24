@@ -1,13 +1,13 @@
-//! The IDs of the diagnostics of `check`, `run` and `test` (docs/json.md, "IDs"): `<tool>.<group>.<name>`,
+//! The IDs of the diagnostics of `check`, `run` and `test` (docs/using/json.md, "IDs"): `<tool>.<group>.<name>`,
 //! lowercase, with `-` in names. Tools match diagnostics by them, so an ID is kept once given, and one
 //! which goes away is not used again. The linter has `lint.*`; these do not overlap.
 //!
-//! [`ALL`] is the table, in the order of docs/json.md; tests keep it, the code and the docs equal.
+//! [`ALL`] is the table, in the order of docs/using/json.md; tests keep it, the code and the docs equal.
 
 macro_rules! ids {
     ($($name:ident = $id:literal, $what:literal;)*) => {
         $(#[doc = $what] pub const $name: &str = $id;)*
-        /// Each ID with what it is about, as docs/json.md has it.
+        /// Each ID with what it is about, as docs/using/json.md has it.
         pub const ALL: &[(&str, &str)] = &[$(($id, $what)),*];
     };
 }
@@ -149,7 +149,7 @@ ids! {
 mod tests {
     use super::ALL;
 
-    /// Unique, of the form `<tool>.<group>.<name>`, and each used by the code (docs/json.md, "IDs").
+    /// Unique, of the form `<tool>.<group>.<name>`, and each used by the code (docs/using/json.md, "IDs").
     #[test]
     fn ids_are_unique_well_formed_and_used() {
         let mut seen = std::collections::HashSet::new();

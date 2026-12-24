@@ -3,7 +3,7 @@
 # which goes away moves to [retired] with the reason.
 #
 # The three places the inventory (T0356) proposed are no points (T0368); the search is in
-# docs/evidence.md, "CICS and DL/I: points no manual settles".
+# docs/evidence/cics-mq.md, "CICS and DL/I: points no manual settles".
 
 [retired]
 UDL001 = "proposed by the inventory (T0356), the code of the abend after a status of EXEC DLI under CICS: CICS/MVS 2.1.2 Messages and Codes (SC33-0514-2, 1991) p. 263 gives it, DH and the status; that HANDLE ABEND gets it is not implemented yet (T0368)"

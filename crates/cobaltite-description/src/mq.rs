@@ -5,7 +5,7 @@
 //!
 //! What it does with each call rests on the page of the call in the IBM MQ 9.4.x reference (the
 //! parameters and their direction, as `cobaltite_graph::mq::CALLS` has them) and on the pages of
-//! the structures (docs/evidence.md, "IBM MQ: structures and the Encoding field"). What those do
+//! the structures (docs/evidence/cics-mq.md, "IBM MQ: structures and the Encoding field"). What those do
 //! not settle is refused, naming the page, and the call is not made.
 //!
 //! - Integers which are parameters themselves (Hconn, Options, CompCode, ...) are read and set by
@@ -15,7 +15,7 @@
 //!   field is read in the order of the binary item the program declares at its place (BINARY
 //!   most significant byte first, COMP-5 in the order of the machine; none there is refused) and
 //!   given to the C client as MQLONG of the machine. No page states the byte order the MQI takes
-//!   from COBOL (docs/evidence.md, IBM MQ structures). Only versions whose
+//!   from COBOL (docs/evidence/cics-mq.md, IBM MQ structures). Only versions whose
 //!   fields are all characters and integers are taken, where the C declaration has the same
 //!   fields in the same order at the same offsets; a version with a pointer is refused.
 //! - The client is the C client of the queue manager's version (9.4.5.1, tools/mq-qm.sh), loaded
@@ -76,7 +76,7 @@ pub struct MqCall {
 const NOT_YET: &str = "the mode \"ibm-mq\" does not make this call yet";
 
 /// The calls of the MQI: those of `cobaltite_graph::mq::CALLS` with as many parameters, and the
-/// seven whose pages T0149 read without the COBOL details (docs/evidence.md, "IBM MQ: the pages
+/// seven whose pages T0149 read without the COBOL details (docs/evidence/cics-mq.md, "IBM MQ: the pages
 /// of the MQI calls").
 pub const CALLS: [MqCall; 25] = [
     MqCall { name: "MQBACK", page: "IBM MQ 9.4 q101690_", parameters: 3, refused: None },
@@ -345,7 +345,7 @@ fn check_encoding(c: &[u8], what: &str) -> Result<(), String> {
 /// which it asks MQGET to convert: refused if it is not a CCSID but MQCCSI_Q_MGR (0, the initial
 /// value) or another special value (MQCCSI_EMBEDDED -1, MQCCSI_INHERIT -2, MQCCSI_APPL -3,
 /// MQCCSI_AS_PUBLISHED -4). With them the C client takes a CCSID of its own, from its environment;
-/// the page which says how was not reachable (docs/evidence.md, "IBM MQ: the CCSID of the C
+/// the page which says how was not reachable (docs/evidence/cics-mq.md, "IBM MQ: the CCSID of the C
 /// client"), and the program's characters, in the encoding of its source, could be labelled with
 /// another CCSID without anything telling it.
 fn check_ccsid(c: &[u8], what: &str) -> Result<(), String> {

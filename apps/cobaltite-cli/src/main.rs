@@ -68,12 +68,12 @@ Commands:
                                    copybooks or unsupported syntax.
   lint <source>...                 Report what check reports, and what is legal
                                    but doubtful, each with the ID of its rule
-                                   (docs/lint.md). --rule <id>=<severity> sets
+                                   (docs/using/lint.md). --rule <id>=<severity> sets
                                    one to error, warning, info or off; comments
                                    cobaltite-lint: allow ... turn rules off in
                                    the sources. --list-rules lists the rules.
   format <source>...               Lay out the sources, without changing what
-                                   they say (docs/formatter.md). Files which
+                                   they say (docs/using/formatter.md). Files which
                                    cannot be parsed, or whose text the parser
                                    did not understand, are left as they are.
                                    With --project, each file is read with the
@@ -118,15 +118,15 @@ Commands:
                                    --java it translates the suite to Java and
                                    runs each test case in a JVM of its own.
                                    With --json the outcome is one JSON
-                                   document (docs/json.md).
-                                   See docs/mfunit.md.
+                                   document (docs/using/json.md).
+                                   See docs/execution/mfunit.md.
   compile <source>... -o <program>
                                    Compile programs to a native program, with
                                    clang of LLVM, which is found as --clang or
                                    COBALTITE_CLANG tell, or on the PATH. It
                                    does what run does, with less: whatever is
                                    not supported yet is reported, and nothing
-                                   is written then. See docs/native.md.
+                                   is written then. See docs/translation/native.md.
   mcs --config <file.toml>         Exchange messages between programs which run at
                                    the same time. mcs send and mcs receive are
                                    terminals for it; mcs help tells more.
@@ -142,7 +142,7 @@ Commands:
                                    or COBALTITE_COVERAGE: text, LCOV, JaCoCo
                                    XML, Cobertura and HTML; jacoco maps the
                                    JaCoCo report of the Java translation to
-                                   the COBOL. See docs/coverage.md.
+                                   the COBOL. See docs/execution/coverage.md.
   java <source>... [-o <folder>]   Translate programs to Java which is meant to
                                    be read and maintained. Writes a class for
                                    each, and the classes which they need, such
@@ -188,7 +188,7 @@ Commands:
                                    source in units, all in graph.ndjson,
                                    schema.sql and manifest.json. With --base
                                    <manifest> only what differs from that base.
-                                   See docs/graph-export.md.
+                                   See docs/ai/graph-export/README.md.
   analyze --base <manifest> -o <folder> [--whole-callers] [--apply-sql]
                                    Write an upper layer: changes.json,
                                    delete.jsonl, upsert.jsonl, manifest.json
@@ -303,7 +303,7 @@ Options for all commands:
                                    words, as far as known. For check these are
                                    problems.
   --json                           For check, lint, run and test: the outcome as one JSON
-                                   document on standard output (docs/json.md).
+                                   document on standard output (docs/using/json.md).
   --unspecified <level>|<key>=<level>
                                    What to do where no manual settles what a
                                    program does: refuse (the default), measured
@@ -360,7 +360,7 @@ Options for run, sql and lint:
                                    files, parameters, date and time, what SQL
                                    gives, and what programs do which are not
                                    there. What it does not tell is an error when
-                                   it is needed. See docs/input.md. Repeatable
+                                   it is needed. See docs/using/input/README.md. Repeatable
                                    for sql, which needs at least one.
                                    For lint, where [database] connect is for
                                    lint.sql.host-length, with COBALTITE_DATABASE_USER
@@ -378,7 +378,7 @@ Options for run, sql and lint:
                                    destinations there are for this run only. With
                                    --input this can be in that file, which can
                                    also have the messages. See
-                                   docs/communication.md.
+                                   docs/execution/communication.md.
   --started-by <names>             With --mcs: the queue with the message which
                                    the program was started for, such as
                                    ORDERS/EAST, for a CD with INITIAL.
@@ -394,7 +394,7 @@ Options for run, sql and lint:
                                    session of its name.
                                    For compile: put the counts into the program,
                                    which COBALTITE_COVERAGE makes write them.
-                                   See docs/coverage.md.
+                                   See docs/execution/coverage.md.
   --all                            For sql: also print every SQL statement which
                                    was executed, with the values of its host
                                    variables. For detect: everything which
@@ -514,7 +514,7 @@ struct Options {
     emit_llvm: bool,
     /// For compile: the level of optimization of clang, as `--optimize 0` (-O0). 2 if not given.
     optimize: Option<String>,
-    /// For check, lint, run and test: the output as JSON (docs/json.md).
+    /// For check, lint, run and test: the output as JSON (docs/using/json.md).
     json: bool,
     args: Vec<String>,
 }
@@ -1555,7 +1555,7 @@ fn semantic_of(o: &Options, paths: &json::Paths, reading: &mut reading::Reading,
     };
     let model = cobaltite_semantics::analyze(tree, read.semantics);
     // The points of behaviour no manual settles which the analysis accepted: warnings of the file
-    // (docs/json.md, "Behaviour no manual settles").
+    // (docs/using/json.md, "Behaviour no manual settles").
     let noticed = cobaltite_rules::unspecified::take_reached();
     if matches!(show, Show::Problems) {
         for (notice, _) in &noticed {

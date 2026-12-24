@@ -1,4 +1,4 @@
-//! `cobaltite lint` with files and FILE STATUS (docs/lint.md, the group of `lint.file`).
+//! `cobaltite lint` with files and FILE STATUS (docs/using/lint.md, the group of `lint.file`).
 
 use std::path::{Path, PathBuf};
 use std::process::Command;

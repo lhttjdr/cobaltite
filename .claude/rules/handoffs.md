@@ -5,7 +5,7 @@ When work passes between agents (PM → specialist, specialist → PM, session �
 ## Send
 
 - Only what the receiver needs to act: goal, task id, worktree, starting files, facts already established (with page IDs), what is ruled out, definition of done.
-- Point, do not paste: give paths (`tasks/T0007-….md`, `docs/input.md#…`, `file.rs:120`) and commit ids instead of their content. The receiver reads what it needs.
+- Point, do not paste: give paths (`tasks/T0007-….md`, `docs/using/input/README.md#…`, `file.rs:120`) and commit ids instead of their content. The receiver reads what it needs.
 - No transcripts, no full logs, no long tool output, no history of how a fact was found. State the fact and where it is recorded.
 - No content of other tasks unless this task depends on it; then one line and the path.
 
@@ -27,7 +27,7 @@ Details: tasks/T0007-….md (log, Result)
 
 - Details belong in the ledger task file (Log, Result), written as you go; the message points there.
 - Test output: the counts and the failing test names with the one or two lines that matter, never the whole log.
-- Research: the conclusion and the page IDs; the search record goes to `docs/evidence.md`.
+- Research: the conclusion and the page IDs; the search record goes to `docs/evidence/README.md`.
 
 ## Relay (PM)
 

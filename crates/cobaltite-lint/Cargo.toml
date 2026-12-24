@@ -3,7 +3,7 @@ name = "cobaltite-lint"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "The linter of Cobaltite: rules with stable IDs, their severities, and suppression by comments (docs/lint.md)"
+description = "The linter of Cobaltite: rules with stable IDs, their severities, and suppression by comments (docs/using/lint.md)"
 
 [dependencies]
 cobaltite-core = { path = "../cobaltite-core" }

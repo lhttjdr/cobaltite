@@ -2,7 +2,7 @@
 # ch. 13, "FORALL Statement"; ch. 14, "FORALL Statement", 14-105 to 14-107). The cases need the
 # table of `setup`: the interpreter runs them with Oracle Database (cobaltite-description, the
 # feature `oracle`), as Oracle Database itself does. Values are those of Oracle AI Database 26ai
-# Free 23.26.4 (docs/evidence.md).
+# Free 23.26.4 (docs/evidence/plsql.md).
 
 setup = [
   "DROP TABLE IF EXISTS PLSQL_FA",

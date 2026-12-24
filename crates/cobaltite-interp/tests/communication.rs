@@ -1,6 +1,6 @@
 //! Programs with the communication module. No compiler which is available
 //! executes it, so what is expected here is what the standard says, and what
-//! docs/communication.md tells of the rest.
+//! docs/execution/communication.md tells of the rest.
 
 use std::path::Path;
 

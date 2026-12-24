@@ -5,7 +5,7 @@
       * are (Database Globalization Support Guide 19, GUID-372A5104):
       * FETCH INTO an ANSI descriptor and GET DESCRIPTOR DATA give
       * them as they are, in Java by getBytes of the JDBC driver
-      * (docs/evidence.md#jdbc-bytes).
+      * (docs/evidence/sql.md#jdbc-bytes).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.

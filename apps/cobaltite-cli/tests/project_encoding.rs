@@ -1,5 +1,5 @@
 //! Copybooks in an encoding of their own, which an `[[override]]` of a `cobaltite.toml` gives them by their
-//! own paths (docs/input.md, "The encoding of the source"), and `--encoding` against the encoding of a project.
+//! own paths (docs/using/input/README.md, "The encoding of the source"), and `--encoding` against the encoding of a project.
 //!
 //! Micro Focus reads the files of a compilation in one SOURCE-ENCODING, which only a byte order mark of a file
 //! overrides (GUID-8D8BB85B of Visual COBOL 11.0); no manual tells of a copybook in another encoding than its
@@ -343,7 +343,7 @@ fn currency_string_counts_bytes_of_its_file_hrlhlhpdf205_guid_8d8bb85b() {
 
 /// A program file with the byte order mark of UTF-8 in a project in Shift_JIS is a program in UTF-8 (SOURCE-ENCODING
 /// is overridden by the mark, GUID-8D8BB85B of Visual COBOL 11.0) also when it is translated to Java: its literals
-/// are bytes of UTF-8, the six of 漢字, as `run` gives them (docs/input.md, "Byte order mark").
+/// are bytes of UTF-8, the six of 漢字, as `run` gives them (docs/using/input/README.md, "Byte order mark").
 #[test]
 fn program_with_a_byte_order_mark_in_java_guid_8d8bb85b() {
     if Command::new("javac").arg("-version").output().is_err() {

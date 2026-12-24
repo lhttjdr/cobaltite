@@ -1,0 +1,815 @@
+# Search records: Micro Focus
+
+English · [简体中文](../zh/evidence/micro-focus.md) · [日本語](../ja/evidence/micro-focus.md)
+
+Part of [Search records](README.md). Related: [all docs](../README.md)
+
+<a id="mf-pointer-dereferencing"></a>
+
+## Micro Focus: Pointer Dereferencing (10.0)
+
+**Found on 2026-12-20.** The English Language Reference of Visual COBOL 10.0 on docs.rocketsoftware.com (map zDdr5T1zcWtSWe2Dz9ygsA) has the pages under new IDs. They are saved in `reference/micro-focus/visual-cobol-10.0-en/`:
+
+- Pointer Dereferencing, la9sNSuv1cVrJ577_SFSKA;
+- Pointer Examples, SxqxYvQ3NfNo9YB4zwNvCw;
+- USAGE, orn0QZ4XgkL2ETAB_kfGIw, with `POINTER [TO] typedef-name-1`.
+
+The search below, of the GUID IDs, is kept as it was.
+
+The page Pointer Dereferencing (GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57 of Visual COBOL 10.0) and its examples (GUID-306D5973-D080-423C-BF41-DB8904EA732E) were not found (2026-12-17). The English pages of 11.0 and 12.0, which docs.rocketsoftware.com added later, have the same pages: Pointer Dereferencing (WoWFAJ7zUmUivFsBpzWUHQ, 6fVuN8Enwj7ZJXsKAYELdw) and Pointer Examples (TXACSCyXTfcHj4Y~n1B~~A, qqNOPpe~Z704NBM_GMmKGw), read on 2026-12-18; those of 10.0 are still not to be had. Conclusion: [compatibility-notes.md](../dialects/compatibility-notes/diagrams.md#micro-focus-diagrams).
+
+- Not in any of the 55 folders of `reference/micro-focus/`, nor in the tables of contents of the whole Japanese help of Visual COBOL and Enterprise Developer 10.0 and 11.0 (`toc.tsv`).
+- amc under VC100, VC110, ED100 and ED110 answers 404.
+- microfocus.com (www, without www and origin-www, the paths vc100, vc110 and ed100) answers 404 or 444, and 403 for automated fetches.
+- 10252761.microfocus.com no longer resolves.
+- The Wayback Machine has no capture of 39 URLs.
+- docs.rocketsoftware.com had no such page on 2026-12-17.
+- archive.today asks for a captcha and was not tried.
+
+<a id="mf-reserved-words-13-15"></a>
+
+## Micro Focus: tables of reserved words of levels 13 to 15
+
+No table of Net Express 6.0 SP1, 5.1 WrapPack 5, Studio Enterprise Edition 6.0 or Visual COBOL R1 was found. Conclusion: [docs/dialects/compatibility-notes/strict-mode.md, note 5](../dialects/compatibility-notes/strict-mode.md#note-5).
+
+Looked for on 2026-12-17:
+
+- microfocus.com: `documentation/` with `net-express/nx60`, `nx60sp1`, `nx60sp2`, `nx51ws02` to `nx51ws06`, `server-express/sx51`, `sx51ws05`, `sx60`, `sx60sp1`, `studio-enterprise-edition/see60`, `visual-cobol/vcr1`, `vcr2`, `reuze/51`, `60`, `60sv` and `lhares01.htm` answer 404.
+- Wayback Machine: nothing under `supportline.microfocus.com/documentation/books/` `nx51ws02` to `nx51ws06`, `nx60`, `nx60sp1`, `nx60sp2`, `sx51ws02`, `sx51ws05`, `sx60`, `sx60sp1`, `se60`, `see60`, `studio60`, `vcr1` to `vcr3`, `vc20` to `vc22`, `ed20`, `ed21`, `mx31` to `mx40`, `lhares01.htm` and `HRLHLHARES01.html`, nor in the infocenter `com.microfocus.eclipse.infocenter.studee60ux`, whose other pages are there.
+- amc: `ED21`, `ED22`, `ED22U1`, `ED22U2` and `ED23` only.
+
+Checked again on 2026-12-18, with nothing found:
+
+- The topics "Resolving conflicts between reserved keywords and data item names" of the 44 books of 7.0 to 12.0 on docs.rocketsoftware.com give the list of the guides (the books of Visual COBOL) or none (those of Enterprise Developer).
+- docs.rocketsoftware.com has no book before 7.0 (its list of maps), and none in Japanese after 9.0.
+- amc answers 404 for `VC20` to `VC23`, `VC22U1`, `VC22U2`, `VCR3`, `VCR4`, `VC2010`, `VC2010R4`, `VC110U1`, `NX60SP1`, `NE60SP1`, `SX60SP1`, `SEE60SP1`, and for `VC120`, `VC12`, `ED120` and `ED12`.
+- In the Wayback Machine the pages of reserved words under microfocus.com/documentation are only those of Net Express 3.0 and 3.1 and Server Express 1.0 and 2.0. `supportline.microfocus.com/documentation/books/nx60/` has no `lhares01` (of its `lha` pages only `lhacha01`); `nx60sp1`, `sx60`, `sx60sp1`, `nx51ws05` and `sx51ws05` have no `lh` page at all.
+- The help files of Studio Enterprise Edition 6.0 SP1 and SP2 (`SEWin60SP1.chm` and the others) are cut at 5 MiB, before the Language Reference.
+- The `MF` directive of 6.0 SP1 (HRCDRHCDIR4E in it) has levels only up to 12.
+- microfocus.com sends its pages of documentation to opentext.com.
+
+<a id="mf-reserved-words-server-express"></a>
+
+## Micro Focus: tables of reserved words of Server Express 4.0 and 5.1
+
+Server Express 4.0 without a service pack and 5.1 have no table here (2026-12-17). Conclusion: [docs/dialects/compatibility-notes/strict-mode.md, note 5](../dialects/compatibility-notes/strict-mode.md#note-5).
+
+- The Wayback Machine has no `lrares.htm` or `lhares01.htm` of `sx40`, `sx40sp1`, `sx51` or `sx51ws02`, on supportline or on microfocus.com.
+- On amc, `lhares01.htm` answers 404 under `SE40SP0`, `SE40GA`, `SE51WS2`, `SE60`, `SE60SP1`, `NE50`, `NE51`, `NE60`, `NX60`, `SEE60`, `VCR1` to `VCR4` and `ED20`, and under `books/` of `SE40`, `SE51` and `SE60`; and `HRLHLHARES01.html` under `html/` of `SE60`, `VCR1` and `ED20`.
+- Only `SE40` (4.0 SP1), `SE50` and `SE51` answer, with the tables named in note 5.
+
+<a id="mf-reserved-words-10-11"></a>
+
+## Micro Focus: English tables of reserved words of 10.0 and 11.0 from their own year
+
+No English table of 10.0 or 11.0 from their own year was found (2026-12-18). Conclusion: [docs/dialects/compatibility-notes/strict-mode.md, note 5](../dialects/compatibility-notes/strict-mode.md#note-5).
+
+- In the Wayback Machine `vc100` of microfocus.com has no page of the reserved words tables, and `vc110` and `ed110` nothing.
+- The help files of 10.0 are cut at 5 MiB, before the Language Reference.
+- docs.rocketsoftware.com has only empty pages; its API shows no earlier edition.
+
+<a id="mf-functions-level-9"></a>
+
+## Micro Focus: intrinsic functions of level 9
+
+Searched before the Language Reference which HP reprinted for MPE/iX 5.0 was found (2026-12-17). Conclusion: [compatibility.md](../dialects/compatibility/execution.md#executing-programs).
+
+- The books here (Server Express 4.0
+  SP2, Object COBOL 4.1, the change notes of COBOL 4.0.5 for DG/UX, whose sections of V3.1 and V3.2 name no function and
+  send to the Getting Started books of those versions).
+- The manuals on amc.rocketsoftware.co.jp and all of that site in
+  the Wayback Machine (nothing older than Net Express 4.0 and Server Express 2.2).
+- archive.org, where "Micro Focus COBOL for
+  DOS, Windows and OS/2" (1993) can only be borrowed and its text is not given.
+- The disks of Microsoft COBOL 4.5 and 5.0.
+- The help of Microsoft COBOL 5.0 on dos-help.soulsphere.org, which is level 8.
+- bitsavers, which has no Micro Focus folder.
+
+<a id="mf-functions-13-15"></a>
+
+## Micro Focus: intrinsic functions of levels 13 to 15
+
+No list of the intrinsic functions of levels 13 to 15 (Net Express 5.1 WrapPack 2 to 6.0 SP1, Visual COBOL R1) was found (2026-12-20). Conclusion: [compatibility.md](../dialects/compatibility/execution.md#executing-programs), where these levels keep the 56 of levels 12 and 16.
+
+What was found, in `reference/micro-focus/studio-enterprise-edition-6.0-sp1-unix/`:
+
+- The help of Studio Enterprise Edition 6.0 SP1 for UNIX (`SEUX60SP1.chm`), cut by the Wayback Machine at 5 MiB of 13,365,040 bytes.
+- Its function table (`HRLHLHPDF795`), the pages before it (`790` to `794`), its contents and its index lost their text in the cut.
+- 23 of its function pages are whole, `HRLHLHPDF701` (ABS) to `70N` (INTEGER-PART), with the codes and names of Enterprise Developer 2.1.
+- Its directory names 56 function pages, `HRLHLHPDF701` to `71K`, as Enterprise Developer 2.1 does.
+- Its page of MF, MFLEVEL (`HRCDRHCDIR4E`) lists levels 1 to 12 only, with the default `MF"12"`, so the book does not say that it is of a level from 13 on.
+
+So nothing there contradicts the 56, but it is not a list.
+
+Searched and not found:
+
+- Wayback Machine, `supportline.microfocus.com/documentation/books/nx60/`: 31 addresses, of the Language Reference only `lhpdf790.htm` and pages already here; no `lhpdf795.htm`.
+- Wayback Machine, `…/books/nx51ws02/`: 5 addresses, none of the Language Reference; `nx60sp1`, `nx51ws05`: none.
+- Wayback Machine, `www.microfocus.com/documentation/net-express/`: after 5.1 WrapPack 1 only `nx51ws02` (database connectors), `update14` and `update16` (index pages).
+- Wayback Machine, `www.microfocus.com/documentation/visual-cobol/`: `vcob2010`, `vcob2010_r3`, `vcob2010_r4` are index pages; the R2 page links the help of Visual COBOL 1.0 as an Eclipse jar on supportline, which was not captured.
+- Wayback Machine, `documentation.microfocus.com/help/topic/com.microfocus.eclipse.infocenter.`: the sets `visualcobol.vs` (Visual COBOL for Visual Studio 2.2, which has `HRLHLHPDF795`), `studee60ux` (Studio Enterprise Edition 6.0: of the function pages only `HRLHLHPDF709`, CURRENT-DATE, already in `studio-enterprise-edition-6.0-unix/`; no function table), `vc2010eo.redirect` (a page which points to Studio Enterprise Edition 6.0 SP2 WS2).
+- Wayback Machine, `www.microfocus.com/documentation/studio-enterprise-edition/`: the CHMs of 6.0 SP1 WS1, SP2 WS1 and SP2 WrapPack 2 HF11 are cut at 5 MiB and lost the same pages; that of 6.0 SP2 is cut at 1 MiB.
+- docs-be.rocketsoftware.com: Micro Focus books only from Net Express 5.1 WrapPack 1 and Server Express 5.1 WrapPack 2 on; the bundles tried for later Net Express and Visual COBOL R1 answer 404.
+- amc.rocketsoftware.co.jp/manuals/: `NE60`, `NE51WP2`, `NE51WS2`, `NX51WS2`, `NX51WS02`, `NX51WS01`, `NE51WS1`, `NE51WS01`, `NX60`, `NX60Y`, `NX60SP1`, `VCR1`, `VC10R1` answer 404; `NE50`, `NE51` 403.
+- archive.org search: "Net Express", "Visual COBOL", "Server Express": no manual of these versions.
+- The Cumulative Changes from Net Express to Visual COBOL for Visual Studio (10.0, here) start with Visual COBOL 2.0.
+- Search engines (Bing, DuckDuckGo, Brave) for `lhpdf795`: no result, or a captcha.
+
+<a id="mf-xml-extensions"></a>
+
+## Micro Focus: the copybooks of the XML Extensions
+
+Nothing gives the text of `lixmlall.cpy`, `lixmlrpl.cpy` and `lixmldef.cpy` or the entry points of xmlif. Conclusion: [compatibility.md](../dialects/compatibility/execution.md#xml-and-json).
+
+Searched on 2026-12-17:
+
+- The local manuals.
+- The web ("lixmlrpl.cpy" "XML EXPORT FILE" REPLACE CALL; PREXML numeric data trailing spaces).
+- The page "COPY Files Simplify Coding" of extend ACUCOBOL-GT 9.2.5 (refused to programs).
+- The RM/COBOL guide.
+
+Searched again on 2026-12-23, without the text:
+
+- `reference/` for `lixmlall`, `lixmlrpl`, `lixmldef`, `xmlif` and `==XML`: 49 pages of Visual COBOL 11.0 (ja) name the copybooks; only GUID-889B3758 gives text, the item `XML-data-group` of `lixmldef.cpy`, no `REPLACE`. The RM/COBOL guide 12.20 names the copy files (lixmlall, lixmldef, lixmldsp, lixmlrpl) without their text.
+- The web: Bing ("lixmlrpl.cpy" REPLACE; "lixmldef.cpy" XML-data-group) found nothing about them; GitHub code search needs a login; the extend documentation at microfocus.com redirects (301).
+
+<a id="mf-xml-four-points"></a>
+
+## Micro Focus: the four open points of XML
+
+Nothing settles the four open points of `XML PARSE` and `XML GENERATE` of Micro Focus (references with `XMLSS` in native code; the case of the letters of `hex.` elements; an empty element; the declaration for a receiver which is not national, and names which start with `xml`). Conclusion: [compatibility.md](../dialects/compatibility/execution.md#xml-of-micro-focus).
+
+The four points were searched for on the web (2026-12-17):
+
+- `Micro Focus XMLPARSE XMLSS native code entity reference "ATTRIBUTE-CHARACTER" OR "CONTENT-CHARACTERS" "&amp;" event` and `Visual COBOL XMLSS native "XMLPARSE" "COMPAT" "XMLSS" difference entity reference content characters Micro Focus documentation` found only pages of PL/I of Micro Focus, pages of IBM and GUID-958A71F1 again: in English for Visual COBOL 6.0 at microfocus.com (403 here) and for Enterprise Developer 5.0 at amc.rocketsoftware.co.jp, where references are joined with `XMLSS` and managed COBOL; a summary of the search said `XMLSS` or the JVM, but the pages say `XMLSS` and the JVM (Visual COBOL 11.0) or managed COBOL (Enterprise Developer 5.0).
+- `Visual COBOL "XML GENERATE" "hex." element name hexadecimal uppercase lowercase invalid character` found HRLHLHPDFC0G of Visual COBOL 5.0 and IBM.
+- `Micro Focus Visual COBOL "XML GENERATE" empty element spaces "XML-DECLARATION" alphanumeric receiver encoding` found a thread of the Rocket community (`reference/micro-focus/web/rocket-community-407.html`, KB 33370 of Micro Focus), on an item of spaces, which gives an element with one space, not on an element with nothing in it, and "XML considerations" of Visual COBOL 4.0 (GUID-FC9A4AF5), which is about the XML Extensions and not this syntax.
+- `Rocket Software Visual COBOL XML GENERATE element name beginning "xml" underscore prefix community knowledge base` and `Micro Focus "XML GENERATE" "WITH ATTRIBUTES" all subordinate items attributes element self-closing "/>" Visual COBOL` found nothing of Micro Focus.
+
+Searched again on 2026-12-17, also without an answer:
+
+- The same pages of Enterprise Developer and Visual COBOL 2.1, 2.2, 2.2 Update 1, 2.2 Update 2 and 2.3 (ED21 to ED23 on amc.rocketsoftware.co.jp, also under `reference/micro-focus`), which have the words of 3.0 to 11.0, with no page `GUID-958A71F1`.
+- Net Express 5.1 WS1 and 6.0 and Server Express 5.1 and 6.0, of which only a few pages are in the Wayback Machine and none of `XML GENERATE` or `XML PARSE`.
+- On the web `"XML GENERATE" Micro Focus "hex." element output example community` and `Micro Focus COBOL "XML PARSE" XMLSS "&amp;" entity reference CONTENT-CHARACTERS native knowledge base`, which found the pages above, IBM (APAR PM71757 on `hex.` in end tags, of IBM only) and guides which are not of Micro Focus.
+- The page of Enterprise Developer 7.0 at microfocus.com refuses clients like this one (444); its Japanese copy here was read.
+
+<a id="mf-copy-formats-icons"></a>
+
+## Micro Focus: dialect icons of formats 2 to 4 of COPY
+
+No box or icon of formats 2 to 4 of `COPY` was found. Conclusion: [compatibility.md](../dialects/compatibility/options.md#options-in-the-source).
+
+Searched besides the manuals here (2026-12-17):
+
+- The web, for "Micro Focus COPY statement PREFIXING Hitachi format 2 dialect icon" and "Micro Focus COBOL COPY DISJOINING JOINING Fujitsu syntax directive".
+- The pages of microfocus.com which it found are filled in by scripts and show nothing when downloaded.
+- The Wayback Machine was offline.
+
+<a id="mf-directives-13-15"></a>
+
+## Micro Focus: lists of the directives of levels 13 to 15
+
+No list of the directives of levels 13 to 15 (Net Express 5.1 WS2 to 6.0 SP1, Visual COBOL R1) was found. Conclusion: [compatibility.md](../dialects/compatibility/options.md#options-in-the-source).
+
+In the Wayback Machine (its CDX, 2026-12-17):
+
+- `sx50` and `sx40sp2` have pages `cy…` but no `cyadir.htm`.
+- `sx40` and `sx60` only the contents (`cytocc.htm`, and `cypubb.htm` of `sx40`).
+- `nx31`, `nx40`, `nx51`, `nx60` and `sx40sp1` none.
+- For `nx50` and `sx51` of supportline.microfocus.com it answered "Temporarily Offline".
+
+<a id="mf-oo-invoke-on-exception"></a>
+
+## Micro Focus: ON EXCEPTION of INVOKE
+
+`ON EXCEPTION` of `INVOKE` is in none of the formats of Micro Focus which were checked. Conclusion: [compatibility.md](../dialects/compatibility/oo-micro-focus.md#object-oriented-cobol-of-micro-focus).
+
+- The images of Object COBOL 4.1 and Net Express 3.x and 4.0 and the books of Net Express 5.0 could not be had.
+
+<a id="mf-oo-nilobject-storingobjects"></a>
+
+## Micro Focus: storingObjects of the NilObject
+
+No page tells what `storingObjects` (clnill0b) gives back for the NilObject (2026-12-17). Conclusion: [compatibility.md](../dialects/compatibility/oo-micro-focus.md#object-oriented-cobol-of-micro-focus).
+
+- Server Express 2.0 has the same page.
+- The other books here do not name the method outside the class pages.
+- A web search and the Wayback Machine (2026-12-17) found no other copy.
+
+<a id="mf-oo-filename"></a>
+
+## Micro Focus: the pages of Filename in other versions
+
+The pages of Filename tell no more in other versions. Conclusion: [compatibility.md](../dialects/compatibility/oo-micro-focus.md#object-oriented-cobol-of-micro-focus).
+
+- Server Express 2.0 has the same pages but those of `withLengthValue` and `withName`.
+- Server Express 2.2 (books/clflnm*), 5.0 and 5.1, whose pages are on the site of amc (www.amc.rocketsoftware.co.jp/manuals/SE22, SE50, SE51), have the same pages word for word.
+
+<a id="mf-oo-dictionary-order"></a>
+
+## Micro Focus: the order of the entries of a Dictionary
+
+No page tells an order of the entries of a Dictionary. Conclusion: [compatibility.md](../dialects/compatibility/oo-micro-focus.md#object-oriented-cobol-of-micro-focus).
+
+Checked for an order or for a use which does not depend on one:
+
+- the pages of the class in Server Express 2.0, 4.0 SP2, 5.0 and 5.1 (cldict00, cldict03, cldict0c, cldict0e, cldict0k, cldict0m, cldict0n, cldict11, clcoll0i and clvalu00 are the same word for word);
+- "Collection Frameworks" and the collections tutorial of the Object-Oriented Programming guide (opfwcl, opcolu), whose dictionary of three accounts sends `do` and tells no order.
+
+<a id="mf-ms-web-search"></a>
+
+## Micro Focus: the directive MS
+
+Nothing was found on a numeric field without `UPDATE`, on `FROM` and `TO` together, on `BACK` and `FORE`, or that changes `COMP-0`. Conclusion: [compatibility.md](../dialects/compatibility/options.md#options-in-the-source), the directive `MS`.
+
+Searched on the web (2026-12-17):
+
+- `Micro Focus "MS" directive ACCEPT numeric field without UPDATE spaces initial display "Microsoft COBOL"` (HRLHLHDMSO01U909 of Visual COBOL 2.3 to 6.0, lhdmso01 of Reuze 6.0 and atamso of Mainframe Express 2.5, all with the same words).
+- `Micro Focus ACCEPTREFRESH screen section field FROM and TO "USING" ACCEPT directive` (HRCDRHCDIR10 of 2.3 to 4.0 and rhcdir10 of Reuze, with `USING` and `TO` only).
+- `COBOL "DISPLAY" "WITH BACK" "FORE" color Microsoft COBOL OR "Micro Focus" screen BACK FORE phrase` (only `BACKGROUND-COLOR` and `FOREGROUND-COLOR`, of Micro Focus, ACUCOBOL-GT and isCOBOL).
+- `Micro Focus "COMP-0" "S9(5)" OR "S9(4)" "Microsoft COBOL" USAGE two-byte signed binary MS directive` (HRLHLHDMSO01U906 of 3.0 to 9.0, `S9(4)`).
+- Nothing changed.
+
+<a id="mf-noans85-iso2002"></a>
+
+## Micro Focus: the file statuses of NOANS85 and ISO2002
+
+No page describes the file statuses which `NOANS85` and `ISO2002` give. Conclusion: [compatibility.md](../dialects/compatibility/options.md#options-in-the-source).
+
+Checked again on 2026-12-17, with nothing more found:
+
+- The status tables of Server Express 4.0 SP2 (fhscod, emfsta, fhfsta), 1.0 and 2.0 and of Object COBOL 4.1, whose column for ANSI'74 is empty for 14 and from 30 on.
+- The chapter on VS COBOL II of Net Express 5.0 (lhdvsc01), which only names the codes.
+- The web (microfocus.com, the Rocket community), searched for `NOANS85` with "ANSI'74" and "file status", and for `ISO2002` with `RETURNING` and "file status".
+
+<a id="mf-refused-directives-web"></a>
+
+## Micro Focus: directives refused because the books do not tell enough
+
+Searched on the web on 2026-12-17 for `COBFSTATCONV`, `HOSTFD`, `INDD`, `OUTDD`, `BS2000`, `SWITCH-TYPE"3"`, `ARITHMETIC"OSVS"`, `PERFORM-TYPE"MVS"`, `RTNCODE-TYPE` and `DPC-IN-DATA`. What was found, and the conclusions: [compatibility.md](../dialects/compatibility/options.md#options-in-the-source).
+
+Where:
+
+- The Japanese manuals of Rocket at amc.rocketsoftware.co.jp (Visual COBOL and Enterprise Developer 11.0, also the books on file handling and the messages).
+- The old manuals at microfocus.com (REUZE Developer 6.0d; the pages of Visual COBOL 2.3 to 9.0 which the searches found, whose server refuses programs; Object COBOL 4.2 and 4.1.30, which answer 404 now and which the Wayback Machine does not have).
+- The Rocket community (community.rocketsoftware.com, where the old knowledge base of Micro Focus is), and the community of Micro Focus.
+
+The words searched:
+
+- Each directive with "Micro Focus" and "directive".
+- `hoststat`, `CONVERTSTATUS`, "record area allocated at OPEN".
+- `INDD` with `ACCEPT`, `SYSIN` and "end of file".
+- `SWITCH-TYPE` with `BS2000`, `TSW` and `USW`.
+- `ARITHMETIC"OSVS"` with "intermediate results".
+
+<a id="mf-old-manuals-download"></a>
+
+## Micro Focus: the end of the download of the old manuals, and the run-time rules in them
+
+The download of [tools/mf-manuals](../../tools/mf-manuals/README.md) has ended: the Wayback Machine has nothing more of these books. The books which it brought tell nothing new on the run-time rules which are not known ([semantic-rules.md](../execution/semantic-rules.md#run-time-rules)); one version differs in a number. Checked on 2026-12-21.
+
+The download, measured against `tools/mf-manuals/cdx.txt` (the CDX listing of 2026-12-15) for all 23 books of `jobs.sh`, and against `list-ed21.tsv` and `list-see60ux.tsv`:
+
+- Every file listed is in `reference/micro-focus/`, but for 20.
+- 22 were asked for again on 2026-12-21, under every capture and prefix. `lhdebu01.htm` and `lhdebu06.htm` of Mainframe Express 3.0 (the Debug Module) came. For the other 20 the archive answered 404, or a page in place of the file: the 16 pictures of Object COBOL 4.1 (`lrclan06.gif` to `lrclan27.gif`, `lrfrnt01.gif`, `lrpdf301.gif` to `lrpdf306.gif`), and `lhpdf60t.htm` of Net Express 5.0, Server Express 4.0 SP2 and 5.0 and Mainframe Express 3.0.
+- The pages of a table of contents which `cdx.txt` does not list (for example 304 of the `lh` pages of Server Express 4.0 SP2, whose English Language Reference came from the mirror of amc instead) are not in the archive under these prefixes.
+
+The books searched, which the header of `MF-run.toml` did not name yet: Mainframe Express 2.5 SP1 and 3.0, Server Express 2.0.11 SP1 and 4.0, Object COBOL Developer Suite 4.1.40 and 4.2, the English Server Express 4.0 SP1, the rest of Enterprise Developer 2.1 in English (the header names it up to HRLHLHPDF401), Net Express 5.0 WrapPack 3 and 5.1 WrapPack 1. What they tell:
+
+- `SORT-RETURN` in a contained program: the special register is told only as S9(4) COMP, with 16 to end the sort (`lhclan`, `lhpdfc04`, `lhpdfa01` of Mainframe Express 3.0, the same in the others); only `LINAGE-COUNTER`, `LINE-COUNTER` and `PAGE-COUNTER` are told to be global names, with a GLOBAL clause.
+- Declaratives (`USE`): the same rules as in the books searched before (`lhpdfc0c` of Mainframe Express 3.0, `lrpdfc` of 2.5 SP1, `HRLHLHPDFC0C` of Enterprise Developer 2.1); nothing on files which are closed.
+- `DISPLAY` of items with a sign which is not separate: the same general rule 1 of format 1 ("converted to USAGE DISPLAY with separate sign", `lrpdf8` of Mainframe Express 2.5 SP1); no example of `COMP-3`, `SIGN LEADING` or `COMP-X` shown.
+- Floating point: "all truncation of intermediate results ceases" when an expression is evaluated in floating point, and "Floating-point results are, by their nature, inexact and may vary across platforms by a small degree" (`lhpdf603` of Mainframe Express 3.0, `lrpdf6` of Server Express 2.0.11 SP1 and of Object COBOL Developer Suite 4.1.40); no precision.
+- Division by zero: "the results of division by zero when no ON SIZE ERROR phrase is specified are unpredictable", and `CHECKDIV` as in the books before (`lrpdf6` of Mainframe Express 3.0, `cyadir` of Server Express 2.0.11 SP1 and Object COBOL Developer Suite 4.1.40).
+- Line sequential files: `REWRITE` and the run-time switches N and T as before (`lrpdfb` of Mainframe Express 2.5 SP1, `HRLHLHPDFB05` of Enterprise Developer 2.1); the RM/COBOL page asks for a record of the same length (`lhdrmf01` of Mainframe Express 3.0, `HRLHLHDRMF01U921`). Nothing on a line longer than the record or a control character without a NUL.
+- Recursion: the same two texts which do not agree (`lrpdfx` of Server Express 2.0.11 SP1, "The RECURSIVE clause is also implied for a program in which the Local-Storage Section is specified"; `lrpdf3` of Object COBOL Developer Suite 4.1.40, "The COBOL system allows recursion in programs if and only if a Local-Storage Section appears in the program").
+- Intrinsic functions of levels 13 to 15: none of these books is of those levels; the pages of Net Express 6.0 here (`lhpdf790`) have no list either (see [above](#mf-functions-13-15)).
+
+The number which differs: `ARITHMETIC"MF"` "evaluates each intermediate result using an internal floating-point register of 38 decimal digits" in `lrpdf6.htm` of Server Express 2.0.11 SP1; the 24 other copies of the sentence here (Net Express 4.0 to 5.1 WrapPack 1, Server Express 2.2 SP1 to 5.1 WrapPack 2, Mainframe Express 3.0, Enterprise Developer 2.1 `HRLHLPDF603S005`, Visual COBOL 11.0 and 12.0) say 40.
+
+## Micro Focus: the English and managed pictures of Enterprise Developer 2.1 to 2.3
+
+Searched on 2026-12-21 for the strict-mode specs of levels 16 to 18 (docs/todo.md, "Strict mode").
+
+- **The English Language Reference of 2.1** (`reference/micro-focus/enterprise-developer-2.1-en`, the infocenter of documentation.microfocus.com captured in 2013).
+  - Its images here with the bytes of 3.0: `HRLHLHCLAN20IMG`, `HRLHLHCLAN24IMG`, `HRLHLHCLAN26IMG`, `HRLHLHPDF308IMG`, `HRLHLHPDF309IMG`, `HRLHLHPDF333IMG`, `HRLHLHPDF509IMG`; with the bytes of 5.0: `HRLHLHPDF212IMG`, `HRLHLHPDF325IMG`, `HRLHLHPDF421IMG`, `HRLHLHPDFX14IMG`, `HRLHLHPDFX16IMG`, `HRLHLHPDFX17IMG`.
+  - `HRLHLHPDF310IMG` of 2.1 draws `literal-5` where the Japanese `lrpdf310` of 2.1 to 2.3 has `整数-5`.
+  - Images which its pages name but which the first download lacked, now in `reference/micro-focus/enterprise-developer-2.1-en` from the Wayback Machine (`http://web.archive.org/web/<ts>id_/http://documentation.microfocus.com/help/topic/com.microfocus.eclipse.infocenter.enterprisedeveloper.eclipsewin/<image>`): `DELEGATEID2010IMG-low.png` (20130614080535), `VALUETYPEID2010IMG-low.png` (20130614092427), `GUID-429DB6B2-…-low.png` (20130614095032), `GUID-A39F9673-…-low.png` (20130614103640), `GUID-BAE7479C-…-low.png` (20130614105518), all with the bytes of 3.0, and `INTERFACEID2010IMG-low.png` (20130614063048), with the bytes of 5.0.
+  - No capture (CDX query, 2026-12-21): `ENUMID2010IMG` (listed, but the archive serves "not archived"), `OPERATORIDEXT2010IMG`, GUID-56C6A560, GUID-7E83ECBD, GUID-924AD690, GUID-C49355E8, GUID-CAD90412, GUID-08D4E27F, GUID-451A097C, GUID-BA83AAC3, `HRLHLHPDF323IMG`, `HRLHLHDEBU04IMG`, `HRLHLHOOXT01IMG`, `HRLHLHPDFC49IMG`, `HRLHLHDRMF01IMG`, `02`, `07`, `08`, `HRLHLHPDF605IMG`, `607`, `804`, `805`, `821`, `822`, `922`, `HRLHLHPDFB06IMG`, `B09`, `B10`, `HRLHLHPDFC11IMG`, `C14`, `C48`, `C55`, `ITERATORID2010IMG`.
+- **2.2 to 2.3 are inferred from 2.1.** Specs which name 2.1 by the English pages name 2.2 to 2.3 as well ("what 2.1 has, 2.2 to 2.3 keep"). This is an inference, not a reading:
+  - no English pages of 2.2 to 2.3 were found;
+  - the Japanese pictures of 2.2 to 2.3 lag the English ones (`lrpdf603` of 2.2 Update 2 still draws no OPTIONAL).
+- **The managed COBOL reference of 2.1 to 2.3 in Japanese**: `https://www.amc.rocketsoftware.co.jp/manuals/{ED21,ED22,ED22U1,ED22U2,ED23}/html/<page>`, stored in `reference/micro-focus/enterprise-developer-{2.1,2.2,2.2-u1,2.2-u2,2.3}-ja/GUID-*`, the pages of the 85 JVM families (`flag: none`), compared on 2026-12-22 by the SHA-256 of their images with the pages of Visual COBOL 3.0 (`…/manuals/VC30/Eclipse/<page>`). The groups below count families, and one family can be in two of them (other bytes in some versions, no page in others), so 67 + 17 + 29 is more than 85.
+  - 67 families reference the image of 3.0 with the same bytes in some or all of the five versions; those specs name them.
+  - 17 have an image with other bytes in 2.1 to 2.2 Update 2; 2.3 has the bytes of 3.0. UNSTRING (GUID-09861D8F, 2.2 Update 1 and 2) and the list of statements (GUID-37768407) draw the same syntax, so the spec of 3.0 names them; the other 15 are transcribed as `@2.1-2.2U2` (STRING as `@2.2U1-2.2U2`).
+  - What these pictures lack but the Cumulative Changes of Visual COBOL for Visual Studio 10.0 date earlier is a `known:` line of the spec of 3.0: the method signature of constructors, delegates, iterators and indexers, and CONSTANT, came with 2.2 Update 1 (p. 79); named parameters with 2.2 (p. 84); SYNC for methods with 2010 R4 (p. 95). Access modifiers and STATIC of constructors are on other pages of 2.1 (HRLHLHPDFX06, GUID-AD6B1202).
+  - The other later syntax of six families (GUID-123C80FB, 129A6E5F, 7FC564F6, 81641E74, C13D0E12, DFCD0020: collections with a literal key, INVALID KEY and the end markers; statements of a constructor without a header; a level 78 field without a type) has no earlier date: these families are in `PARTIAL_OPEN` until the grammar marks it for levels 16 and 17.
+  - 29 have no page in some versions, or a page which draws other images. INSPECT, STRING and UNSTRING (no page before 2.2 Update 1) say `before: accepted`, as statements of the Language Reference of 2.1. ASSEMBLY-ATTRIBUTES names 2.1 and 2.2 by the text of HRLHLHPDF212 of the English 2.1. The method signature (from 2.2 Update 1, p. 79) and ATTRIBUTE-ID (from 2.3, p. 71) say `before: flagged`.
+  - The page of expressions (GUID-CF8F85BD) of 2.1 to 2.3 draws only expression, unary, binary, method invocation and subscript expressions, literal and identifier; 14 expressions of 3.0 are not drawn. 10 say `before: accepted`: object property, concatenation, object-view and type of identifier by the English Language Reference of 2.1 (HRLHLHCLANU045F008, 014F006, 045F010, 045F013); TABLE OF, SIZE OF, INSTANCE OF and parentheses by examples on the managed pages of 2.1; RUN (2.2, p. 84) and METHOD (2.1, p. 88) by the Cumulative Changes. 4 say `before: flagged`, as no page of 2.1 shows them: CONTAINS, reference modification with square brackets, and the property initializers (PROP) of NEW and of a chained constructor.
+- **The managed pages are not on the Wayback Machine** (2026-12-22).
+  - The CDX of `documentation.microfocus.com/help/topic/com.microfocus.eclipse.infocenter.enterprisedeveloper.eclipsewin/GUID-` (prefix, 16075 captures from 2012 to 2025) has none of the 42 pages or the 85 images of the JVM families.
+  - A query filtered by their IDs over all of `help/topic/` answered 503 ("Temporarily Offline").
+  - So no English picture of 2.x dates them; the Japanese pictures and the Cumulative Changes do.
+- **TRY: from which level CATCH may leave out its identifier** (2026-12-22). From level 16; levels 12 to 15 need it.
+  - Level 12: `lhpdfc0h.htm` of Net Express 5.0 (`reference/micro-focus/net-express-5.0`, Wayback 20061018190417) has syntax and general rules for `identifier-1` of each `CATCH` and no rule for leaving it out; its image `lhpdfc0h.gif` has no capture (`2006`, `2007` answer 404). The Japanese `lrpdfc0h.gif` of Server Express 5.0 and 5.1 draws `{ CATCH 一意名-1 無条件文-2 } ...`, with the bytes of the Japanese pictures of 2.1 to 2.3.
+  - Level 16: `HRLHLHPDFC0H` of the English 2.1 (Wayback 20130310212748) references `GUID-56C6A560-…-low.png`, the image of 3.0, and adds the general rule "If identifier-1 is omitted, it is equivalent to specifying the special register EXCEPTION-OBJECT"; the image has no capture (`20130310212748`, `2013`, `2014` answer 404). The managed COBOL reference of 2.1 (`GUID-A29D74AC`) draws `CATCH` and `FINALLY` in brackets.
+  - The reserved words table of Net Express 5.0 (`lhares01`), on which the test of level 12 rests, lists `TRY` and `CATCH` as words; it draws no syntax, so it does not contradict this.
+  - Levels 13 to 15: no page found; they keep the rule of 12.
+- **The Language Reference families which 2.x lacked** (T0102, 2026-12-22). Each of the 55 now names 2.1, has a spec of its own for 2.x, or says `before:`.
+  - Compared by the SHA-256 of the pictures of `https://www.amc.rocketsoftware.co.jp/manuals/{ED21,ED22,ED22U1,ED22U2,ED23}/html/<page>` with those of VC30; 289 files stored under `reference/micro-focus/enterprise-developer-<v>-ja` (`sources.tsv`), and three pages of the chapter for RM/COBOL version 12 of ED23 (GUID-B364669E, GUID-C343BC7C, GUID-728852C4).
+  - The pictures of 15 families, which a page of 2.1 to 2.3 references, have the bytes of 3.0 (the JVM statements DISPLAY, ACCEPT, EXIT, GOBACK, SORT, MOVE, the local declaration, the type specifier, the method name, DECLARE, CREATE and RESET of a collection, and ASSIGN, ORGANIZATION and STOP RUN of the chapter for RM/COBOL version 2.0); the three pictures of BKUIUIWNSYS003F003 from 2.2 Update 1.
+  - Drawn again with other syntax, so specs `@2.1-…`: the class and its header, SET of the JVM reference, the method header (GUID-8A2449BE, 2.1 to 2.2 Update 2 and 2.3), ACCEPT, DISPLAY, the sign and USAGE of the chapter for RM/COBOL version 2.0, and the relation conditions of HRLHLHPDF60B and 60C, which 2.1 to 2.3 draw with the picture of 60D (lhpdf605.gif, HRLHLHPDF605IMG-low.gif).
+  - The copies of 3.0: 85 pictures which the specs of 2.x name were fetched from `https://www.amc.rocketsoftware.co.jp/manuals/ED30/Eclipse/<file>` (2026-12-22) and stored in `reference/micro-focus/enterprise-developer-3.0-ja` (`sources.tsv`); the 83 which ED23 also has have the bytes of its copy (GUID-8A2449BE also those of VC30), so the specs which say "the bytes of 3.0" rest on a stored copy. Not found in ED30 (404): HRLHLHDRMF04IMG, a picture of the chapter for RM/COBOL version 2.0 only.
+  - The text of the pages of 2.1 checked against the 15 pictures with the bytes of 3.0: it agrees with 11; for four only a part rests on the picture, as amc serves the bytes of 3.0 in its 2.x bundles: literal and WITH NO ADVANCING of DISPLAY (GUID-0740A5E1), CYCLE of EXIT (GUID-331BF2A9), constraints-paragraph of the method (GUID-2D5E9319), the literal sent by MOVE (GUID-CC6330AE); each spec says so in a `#` line.
+  - Dated by "Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0" (`reference/micro-focus/visual-cobol-12.0-eclux-en`; the PDF is at `docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/…vvc120.pdf`, the `api/…/resource/` URL answers JSON metadata): the U functions with 2.2 Update 2 (p. 84), NAME, TYPE and SUPPRESS of XML GENERATE with 2.2 Update 2 (p. 84), CONSTANT on a field with 2.2 Update 1 (p. 88), ATTACH and DETACH with 2.2 (p. 92), `$REGION` and the DBCS, KANJI and JAPANESE class tests with 2.3 Update 1 (pp. 75 and 76), DECLARE with 2.0 (p. 101).
+  - `JAPANESE` is older than that list says: the NCHAR chapter has the class test in COBOL 3.2, level 10 (additional-topics-49.htm of the Additional Topics as HP printed them for MPE/iX 5.0, `reference/micro-focus/cobol-for-unix-hp-mpeix-5.0`), Net Express 5.0 (`lhedbc0u.htm`) and the English 2.1 (HRLHLHEDBC0U), so the grammar has it from level 10; "new and updated" covers it (T0239).
+  - amc serves files of 3.0 in its bundles of 2.x: pictures which no page of that version names (GUID-19C46888 and GUID-BEFE7D3F in ED22U1 and ED22U2, GUID-DAF10DD2 in ED22U2 with EQUAL and EQUALS, GUID-C858519F in ED23), and pictures of the 3.0 names where the page of 2.x draws an older one. So a picture dated only by a file name which the English pages of 2.1 reference is not used: `STOP ITERATOR`, format 5 of `INSPECT`, `ITERATOR-ID` and `XML PARSE` are transcribed from the text of the English 2.1 (HRLHLHPDFC06, HRLHLHPDF90C, the Japanese HRLHLHPDFX14 of 2.1 to 2.2 Update 1, HRLHLHPDFC0F).
+  - Read on amc, ED21 to ED23: HRLHLHDBCS0ZU903 ("DBCS and KANJI class tests are not supported"), HRLHLHPDFC06, HRLHLHPDF809, HRLHLHPDF90C, HRLHLHPDFX14, HRLHLHPDFC0F, HRLHLHPDF60B, 60C and 60D, HRLHLHDRMF01 and HRLHLHDRMF01U901 to U935, GUID-09EFFEEC, GUID-4ED9B3DC (the list of statements, no ATTACH or DETACH in ED21 to ED22U2), BKUIUIWNSYS003F003.
+  - Answered 404: HRLHLHDRMF01U901, 902, 905, 910, 925 to 935 in all five; U906 and U907 in ED23; BKUIUIWNSYS003F003 in ED21; GUID-E7356F19 before ED23; GUID-FF194F09 before ED22U2; GUID-9D3EA245 (`$REGION`) in all five; the pictures GUID-501EA7C4, AA225442, AB420206, CEC56D88, 30277FCB, E8D2C1D1, 63DF25DD and 5654E958 in all five; C858519F, 4D853FB7, B06EF9E6, EE1CD0E2, 120E9C49, 1CDEB574 and 279929B9 before ED23.
+  - The Cumulative Changes of 12.0 and of 10.0 give no date for: TRAILING of INSPECT, boolean COMPUTE, STOP ITERATOR, the phrases of XML PARSE, ACCEPT FROM ENVIRONMENT (format 6), ALLOCATE, FREE, JSON GENERATE, and CODE-SET, RECORD DELIMITER and the CONTROL clause of the chapter for RM/COBOL.
+- **The English pictures of 2.1 to 2.3 left on amc** (T0103, 2026-12-22). The sites ED21 to ED23 keep pictures of the English build beside the Japanese pages; 63 of them are stored (`reference/README.md`, the two rows of T0103).
+  - Dating rule: a picture which a readable page of that version names (the English 2.1 in `reference/micro-focus/enterprise-developer-2.1-en`, English pages left on the Japanese sites such as GUID-FF194F09 of 2.2 Update 2) dates its syntax. A picture which only the site of a version holds, with no readable page of that version naming it, does not move a level earlier: the later bound stays (PM decision, T0103).
+  - Dated by a readable page: format 3 of PERFORM with KEY and VALUE (GUID-FF194F09 of 2.2 Update 2 names GUID-4FAFD785); TRAILING without SEPARATE (HRLHLHDRMF01U908 of 2.3 names GUID-120E9C49); BINARY(n), COMP-4(n), COMP-5(n) (HRLHLHDRMF01U909 of 2.3 names GUID-19C46888); USAGE BIT in 2.1 (GUID-BA7A2ACD, named by HRLHLHPDF40Q of the English 2.1).
+  - Not in the English 2.1: NOT before >=, <=, EQUALS and EXCEEDS (HRLHLHPDF605IMG and the operator table HRLHLHPDF616IMG to 623IMG); ON EXCEPTION and ON OVERFLOW of CHAIN (HRLHLHPDF812IMG); OF and IS optional in INVOKE (HRLHLHPDF922IMG); DATE-AND-TIME and DAY-AND-TIME (HRLHLHPDF802IMG).
+  - Only on the sites (so not used to date earlier): GUID-2C833D31 first on ED22U1; the READ pictures HRLHLHPDFB06IMG, B09, B10 drawn again on ED22U2; HRLHLHPDFC11IMG, C14, GUID-924AD690, CAD90412, C7FFE7AA, HRLHLHPDF804IMG to 822IMG with the bytes of 4.0 on ED23.
+  - Answered 404: GUID-4FAFD785 on ED21, ED22, ED22U1, ED30; GUID-FF194F09 on ED21 to ED22U1; GUID-70A5E06D on ED23; HRLHLHPDF810IMG-low.png on ED21 to ED23; GUID-53ED6D97, 0A73140E, 2A637728 and 5A2A8882 (`.png`) on ED21 to ED23; GUID-C343BC7C and GUID-B06EF9E6 on ED21 and ED22U2; HRLHLHDRMF04IMG on ED23; ED30/html/* (3.0 is under ED30/Eclipse).
+  - Wayback Machine: no capture of GUID-70A5E06D (availability API) or HRLHLHPDF810IMG (CDX empty), 2026-12-22.
+  - The Cumulative Changes from NX to VC for VS 10.0 give no date for KEY and VALUE in PERFORM, DATE-AND-TIME, POSITION, EQUALS, ADDRESS OF in SET, or RECORD DELIMITER of line sequential files.
+
+<a id="mfunit-failed-test-cases"></a>
+## Micro Focus: the reports of a failed MFUnit test case
+
+**Searched again on 2026-12-22 without result** (ledger T0027): how the text report and the JUnit report of `mfurun` show a test case which failed, and the value of `MFU-FAIL-RETURN-CODE`. The conclusion is in [mfunit.md](../execution/mfunit.md#what-was-looked-for).
+
+- docs.rocketsoftware.com answers every page URL with the same shell of its viewer. Its search (`POST /api/khub/clustered-search`) and the content of a topic (`GET /api/khub/maps/<map>/topics/<topic>/content`) answer with the text.
+- "Fail message": "Example - text file results" (GUID-F0EE10E3) of Visual COBOL and Enterprise Developer 7.0 to 12.0, English and Japanese. The page of Enterprise Developer 12.0 for Visual Studio shows four test cases, three passed and one errored, with `Fail message count : 000000000` under the errored one; none failed.
+- "Completed / Failed": no MFUnit page, only pages of other Rocket products.
+- "MFU-FAIL-RETURN-CODE": "Test Output Examples" (GUID-82AD0B05) of 7.0 to 12.0, which uses it without its value.
+- "\"Overall Result\" Failed": GUID-F0EE10E3 again, and "例 - MFUnit テストの実行" of the Japanese Visual COBOL 7.0 to 9.0 and Enterprise Developer 7.0 to 9.0 for Visual Studio (Jenkins). That page shows the console of `mfurun`, not a report: `Completed test case : MFUTASCI - Failed`, `Generating junit xml : TEST-MFUTASCI.xml` (fixture and test case have the same name, so it does not tell which the file is named after), and the summary with `Overall Result : Failed`. It was not downloaded: it decides none of the open points.
+- Metadata (`MFU-MD-`): "Examples of using Metadata" (GUID-15EA3CE8) and "Using Dynamic Metadata" (GUID-2C988499), in `reference/` in Japanese already. They name the fields and what they do, but not their pictures, so `mfunit.cpy` still cannot declare them.
+
+<a id="euc-halfwidth-kana-columns"></a>
+
+## Micro Focus and Pro\*COBOL: EUC half-width katakana in the columns
+
+Checked on 2026-12-22 (ledger T0154). Micro Focus counts the columns of a source line in bytes: its manuals say that a Shift-JIS half-width katakana, which becomes two bytes in EUC, moves the source code so that it no longer compiles. For Pro\*COBOL no Oracle page gives the unit of input lines: counting bytes of `--encoding` there is the user's decision of 2026-12-22, resting on the indirect evidence of T0139 (see [above](sql.md#procobol-multibyte-columns)). With both counting bytes, an EUC half-width katakana counts as two columns, and the two counts no longer put a character in different areas. Recommendation: drop the refusal of T0123 and count bytes.
+
+- **Micro Focus: what the pages say.**
+  - FLAGEUC, message 1092: "Source code contains SHIFT-JIS Katakana characters which will not compile on the target machine due to codes expanding to two bytes and moving source code." Message 1090: "Alphanumeric literals contain 8-bit Shift-JIS Hankaku Katakana characters which will expand into 16-bit codes on EUC." (Visual COBOL 8.0 for Eclipse on Windows, `HRCDRHCDIRCH`; the Japanese of Visual COBOL 8.0 and 11.0, same page ID: 「これらの文字は、2 バイトに拡張されてソース コードが変更されるため、ターゲット マシン上でコンパイルされません」). Messages Reference 12.0: COBCH1090, COBCH1091 and COBCH1092 (`nlk1742953220937`, `rmb1742953221009`, `oan1742953221084`; titles only).
+  - Variable format: "this implementation restricts the maximum length of a source line to 250 single-byte or 125 double-byte characters" (Enterprise Developer 2.1, `HRLHLHINTR01U999`; Visual COBOL 11.0 Japanese, same ID: 「1 バイト文字では最長 250 文字まで、2 バイト文字では最長 125 文字まで」; Object COBOL 4.1 `lrintr.htm`; Server Express 5.1 Japanese `lhintr.htm`). The limit is 250 bytes.
+  - Free format: the maximum length of a source line in UTF-8 is 256 bytes of source (Visual COBOL 11.0 Japanese, `HRLHLHINTR01U008`).
+  - Glossary: a column is "A character position within a print line", and a character position "the amount of physical storage required to store a single standard data format character described as USAGE IS DISPLAY" (Object COBOL 4.1 `lrglos.htm`; Visual COBOL 11.0 Japanese `HRLHLHGLOS01`, 列位置 and 文字位置). The glossary speaks of a print line; that the same unit holds for the columns of a source line is an inference.
+  - Mixed literals: the programmer must keep the two bytes of a DBCS code from being split (Visual COBOL 11.0 Japanese `HRLHLHDBCS01S015`: 「プログラマーは DBCS コードの 2 つのバイトが分割されないようにする責任がある」).
+  - EUC half-width katakana is a "hybrid double-byte character" and cannot be used in ALPHABET IS (Visual COBOL 11.0 Japanese `HRLHLHEDBC0I`).
+  - Object COBOL 4.1 Programmer's Guide, chapter 7 (`prnals.htm`): editing and cursor movement in the tools "are by byte and not by character", and in the Editor "You cannot split DBCS characters across margin boundaries".
+- **Pro\*COBOL.** Bug 1885390 (fixed in 9.2.0), Japanese README of 11.1 (E05740-04) and 10.1: 「SQL文に日本語半角かな文字を使用する場合に、SQLの長さが最大のリテラルより長いと、そのSQL文を保持する充填文字についてPro*COBOLで正しい長さが生成されませんでした」. It is about the length of the generated FILLER (a length in bytes), not about input columns. The rest is in [Pro\*COBOL: multibyte characters in the columns](sql.md#procobol-multibyte-columns).
+- **IBM, context only.** "column: A byte position within a print line or within a reference format line. ... A column holds one single-byte character." (Enterprise COBOL for z/OS 6.4 Language Reference, SC27-8713-03, glossary).
+- **Searched without a result.**
+  - Visual COBOL 11.0 Japanese (local, all pages): 半角カ, EUC, 72/73 with バイト, 桁, カラム, 列. Only the pages above, and the rule that a `$SET` directive must end by column 72 (`HRCDRHCDIR0X`), with no unit.
+  - Server Express 4.0 SP1 to 5.1, Net Express 5.0 to 5.1, Mainframe Express 3.0 (English, local): katakana; only the DBCS pages of the Language Reference (`lhedbc0i`, `lhedbc0u`) and class library methods (asDBKatakana, asSBKatakana).
+  - Server Express 2.2, 4.0 SP1, 5.0 and 5.1 and Net Express 5.0 in Japanese (local, decoded from Shift_JIS): 半角カ and EUC are only in `lhedbc01.htm` of 5.0 and 5.1 (ALPHABET: in EUC half-width katakana 「シフト・コードと組み合わせて2バイトで使用される」, and the NCHAR examples); the source format page of 5.1 (`lhintr.htm`) says カラム and gives the variable format limit as above. Nothing on EUC columns.
+  - Pro\*COBOL for Windows Getting Started 9.2 and 1.8.77, Japanese (J06341-01, https://docs.oracle.com/cd/F25597_01/document/oracle9i/920/windows/J06341-01.pdf, saved to `reference/oracle/t0154/`): nothing on columns, bytes, EUC or kana.
+  - Web searches, 2026-12-22: "Pro*COBOL 半角カナ EUC 72桁 バイト プリコンパイル", "Micro Focus COBOL EUC 半角カタカナ ソース 桁 ずれ 2バイト 固定形式", "\"Pro*COBOL\" \"1885390\"": only Oracle guides, Fujitsu, Hitachi and NEC manuals, nothing on the question.
+- **Pages saved (not committed).** `reference/micro-focus/t0154/vc80-en-HRCDRHCDIRCH.html` (https://docs-be.rocketsoftware.com/api/bundle/visualcobol_dg4_80_html/page/HRCDRHCDIRCH.html), `reference/micro-focus/t0154/msg12-*.json` (https://docs-be.rocketsoftware.com/api/bundle/vcedmessages_rg_120/page/<page>), `reference/oracle/t0154/J06341-01.pdf`.
+- **What this means for Cobaltite.**
+  - In a Shift_JIS or EUC source (`--encoding`), the areas of fixed format (7, 8 to 11, 12 to 72, 73 to 80) are counted in bytes of the encoding, for the Micro Focus reading and, by the decision above, for Pro\*COBOL blocks alike. The refusal where the two counts differ can go.
+  - Tests should name `HRCDRHCDIRCH` and `HRLHLHINTR01U999`: an EUC line whose half-width katakana pushes text past byte 72 (ignored as columns 73 to 80), and the same line in Shift_JIS, where it stays in area B.
+- **Other dialects (ledger T0157, 2026-12-22).** Cobaltite now counts bytes for MF, IBM and GC, and wherever Pro\*COBOL reads the source; the other dialects keep the columns of Koopa.
+  - IBM: the glossary above is on p. 809 of SC27-8713-03; it is taken as the rule for the dialect IBM, not only as context.
+  - GnuCOBOL: cobc 3.2 (MSYS2 build), `-std=default`, `mf` and `ibm`, a fixed-format line `MOVE 'ｱｱｱｱｱｱ' TO K` with `DISPLAY 'A' 'B'` whose `'B'` is in columns 68 to 70 in Shift_JIS: Shift_JIS displays `AB`, the same line in EUC-JP (each katakana X'8EB1') displays `A`, so `'B'` fell into columns 73 to 80 by bytes.
+  - Fujitsu NetCOBOL 12.2 Language Reference (B1WD-3477-04ENZ0), reference format (1.5): areas by "character position", with no statement of bytes for source lines (only for data: "The number of character positions is equal to the number of bytes", USAGE clause, 5.4.17). Not taken as evidence for the source.
+  - ACUCOBOL-GT 8.1.3 Reference Manual: the identification area is columns 73 to 80; nothing on multibyte characters in the columns.
+  - Not searched yet: ILE, RM/COBOL, Hitachi COBOL2002, NonStop, the ISO standards. They keep the columns of Koopa until a page is found.
+  - Tests: `fixed_format_columns_count_bytes_of_the_encoding`, `pro_cobol_columns_of_euc_and_shift_jis` (apps/cobaltite-cli/tests/input.rs), `columns_count_bytes_by_dialect` (crates/cobaltite-grammars).
+
+<a id="mf-tab-stops-in-bytes"></a>
+
+## Micro Focus: tab stops after multibyte characters
+
+Researched on 2026-12-22 (ledger T0215). The stops of `SOURCETABSTOP` are counted in the columns of the line, which for Micro Focus are bytes of the source, so a character of two bytes before a tab takes two of the columns up to its stop. No page says this of tabs outright: the evidence is indirect (◐), the same grade as that of the columns themselves. IBM and GC count the tab length of the project in bytes as well.
+
+- **Micro Focus: what the pages say.**
+  - `SOURCETABSTOP`: "Sets the tab stop boundary in effect. When the Tab key is pressed, the cursor advances n spaces to position itself on the next specified tab position"; "Setting NO-SOURCETABSTOP stops spaces being inserted when a tab is encountered" (Visual COBOL 8.0 for Eclipse on Windows, `HRCDRHCDIRCE`, saved to `reference/micro-focus/t0215/`; the Japanese of 8.0 and 11.0, same ID). It gives no unit of a tab position.
+  - The tabs are expanded before the areas are told: Upgrading to Visual COBOL for Visual Studio 10.0, p. 15 (GUID-66D06BD6), where a tab of the IDE can put code into columns 1 to 7.
+  - The columns of fixed and variable format are bytes: FLAGEUC, message 1092 (`HRCDRHCDIRCH`), and `HRLHLHINTR01U999` ([euc-halfwidth-kana-columns](#euc-halfwidth-kana-columns)).
+  - So a tab position is a column of the line, a byte. Counting characters instead would put the stops on another scale than the columns which they divide into areas.
+- **IBM.** No page tells how a tab in the source is read: Enterprise COBOL 6.4 (SC27-8713-03, SC27-8714-03) and COBOL for Linux on x86 1.2 (SC28-3117-01, SC28-3118-01) have "horizontal tabulation" only in tables of code pages. The tab length and tab stops of the project (those of Koopa) count in IBM's columns, "a byte position" (SC27-8713-03, p. 809).
+- **GnuCOBOL, measured** (cobc 3.2, MSYS2 ucrt64, `-std=default`, `mf` and `ibm` alike): a fixed-format line `DISPLAY` with a literal, 40 spaces, a tab and `"B"`. Counted in characters the tab would stop at 64 and `"B"` would be shown; in bytes it stops at 72 and `"B"` is in columns 73 to 75.
+
+| Literal | Encoding | Bytes before the tab | Characters before the tab | cobc 3.2 |
+| --- | --- | --- | --- | --- |
+| `"あ"` | UTF-8 | 64 | 62 | `"B"` ignored |
+| `"ああ"` | Shift_JIS | 65 | 63 | `"B"` ignored |
+| `"a"` | ASCII | 62 | 62 | shows `aB` |
+
+- **Searched without a result.**
+  - Local `reference/micro-focus/`, "tab stop", "tab position" and "tab character" in Server Express 4.0 SP2, Object COBOL 4.1, Net Express 5.1 WS1 and Visual COBOL 11.0 and 12.0 in English: only line sequential files (the T run-time switch, `fhdire.htm`), the editor (`utedit.htm`), the RM/COBOL migration note to convert tabs to spaces (`cgrmci.htm`) and CSQL-I-049 (COBSQL supports only `SOURCETABSTOP"8"`). Nothing on a tab after a DBCS character.
+  - The older manuals do not have the directive (Net Express 3.0 to 4.0, Server Express 2.0 and 4.0 SP2, Object COBOL 4.1).
+- **What Cobaltite does.** `tokens::with_tab_stops` (crates/cobaltite-core) counts the stops in the columns of each character which it is given; `SourceCharacters` (crates/cobaltite-cobol) gives bytes of `--encoding`. IBM and GC have their tabs from the project, counted in bytes by `ProgramArea`. Tests: `tab_stops_count_bytes_of_the_encoding` (apps/cobaltite-cli/tests/input.rs), `tab_stops_count_the_columns_of_the_characters_hrcdrhcdirce` (crates/cobaltite-core).
+
+<a id="micro-focus-include-column"></a>
+
+## Micro Focus: the column of ++INCLUDE
+
+**Searched on 2026-12-22.** The Language References put `++INCLUDE` in column 8; the pages of the directive `PANVALET` put it in area A or B. Cobaltite takes column 8, the syntax rule of the statement, and refuses `++INCLUDE` in another column, of a comment line or first on a line of program text. Conclusion: [compatibility.md](../dialects/compatibility/README.md), `LIBRARIAN` and `PANVALET`.
+
+- Column 8, "must be in upper case": The ++INCLUDE Statement, HRLHLHCOMP0I of Enterprise Developer 2.1 (English) and Visual COBOL 11.0 (Japanese); `lrcomp` of Object COBOL 4.1, Net Express 3.0 and 4.0, and Mainframe Express 2.5 SP1.
+- Area A or B: PANVALET, HRCDRHCDIR93 of Visual COBOL 11.0 (Japanese); `cyadir` of Object COBOL 4.1.
+- Visual COBOL 12.0 (English), the latest, keeps the conflict: The ++INCLUDE Statement, HETE0En8QamYlmViTKEfDA, "must begin in column 8"; PANVALET, J4cMXaAKOg3eOwXUuYa1dg, "starting in Area A or Area B". Server Express 4.0 SP2 (Japanese) splits the same way: `classic/lrcomp.htm` 18.4.2 column 8, `cyadir.htm` PANVALET area A or B.
+- `-INC` is the same on both kinds of page: column 1 (E9Gub0QV2IfurLXDqffFSw; LIBRARIAN, aDdDKFRpe93Kz7gBpzY9Rg). PANVALET-INCLUDES-IN-COMMENTS (V0IyTIgAqQoj6LDYUYb8ZQ) names no column.
+- No page of any version in `reference/micro-focus/` takes one side against the other. The "Area A or Area B" wording is only on the PANVALET directive pages (Object COBOL 4.1, Server Express 1.0 to 2.2 SP1, Visual COBOL 12.0), never in a Language Reference. So `++INCLUDE` in another column, of a comment line or first on a line of program text, is refused with both page IDs.
+- With `PANVALET"1"`, which ignores the statement "that is, no error message is generated" (J4cMXaAKOg3eOwXUuYa1dg), a comment line in another column stays silent, as either reading ends as nothing; in program text it is still refused, as the parse stops at it.
+- Free format: neither page says where `++INCLUDE` stands there (column 8 and area A or B are terms of fixed format), so it is refused in free format in any column.
+- Searched without a result (2026-12-22): the Enterprise Developer 12.0 pages "About Panvalet" and "About Librarian" (Mainframe Access installation, no column rule); the Wayback Machine, whose CDX API and capture of the Visual COBOL 6.0 page HRCDRHCDIR93 answered 503.
+
+**TRUNCINC only before the first line.** `TRUNCINC` is "$SET: Initial", and Cobaltite refuses it, and `NOTRUNCINC`, in a later `$SET`.
+
+- Visual COBOL 12.0, TRUNCINC, BRiMJM_KwBhc0QKOTiep9A: "$SET: Initial", a value from 8 to 255, default `TRUNCINC"10"`.
+- Visual COBOL 12.0, Key to Compiler Directives, lEF4ca4sYyeWktZC6C4gow: "Initial" means "only allowed on a $SET statement before the first line of COBOL code".
+- Visual COBOL 11.0 (Japanese), HRCDRHCDIRCC: "$SET： 最初の行", the translation of Initial. Server Express 4.0 SP2 has no TRUNCINC (`TRUNCCOPY` covered the names of `++INCLUDE` there).
+
+<a id="micro-focus-command-line-linkage-with-charsetebcdic"></a>
+
+## Micro Focus: COMMAND-LINE-LINKAGE with CHARSET"EBCDIC"
+
+**Searched on 2026-12-22.** No page tells whether the command line which `COMMAND-LINE-LINKAGE` gives the main program is converted to EBCDIC with `CHARSET"EBCDIC"`. Cobaltite refuses that before the program starts, in `run` and compiled programs; without a parameter the program runs. Conclusion: [compatibility.md](../dialects/compatibility/README.md), `CHARSET"EBCDIC"`.
+
+- COMMAND-LINE-LINKAGE, GUID-5C6BEF2F of Visual COBOL 11.0 (Japanese): the parameter (a length and the text), nothing on EBCDIC or CHARSET.
+- The tunable `command_line_linkage`, HRRTRHRTCF05 of Visual COBOL 3.0 to 11.0 and Enterprise Developer 5.0 to 11.0 (Japanese, all in `reference/micro-focus/`): nothing on EBCDIC.
+- CHARSET, HRCDRHCDIR1T of Visual COBOL 11.0: only that library routines which take or give alphanumeric data do not work with EBCDIC, as that data has to be ASCII; nothing on the command line.
+- 8.11 of the Programmer's Guide to Writing Programs of Server Express 2.0 (`prnals`): converted for DISPLAY, ACCEPT and names given to the system; the command line is not named.
+- `ACCEPT … FROM COMMAND-LINE` is refused with `CHARSET"EBCDIC"` too (an extension of `ACCEPT`, which 8.11.2 says is not supported with EBCDIC data).
+
+<a id="mf-dollar-column"></a>
+
+## Micro Focus: the column of the `$` of a directive line
+
+**Searched on 2026-12-22 (ledger T0182).** Every Micro Focus page found puts the `$` of `$SET`, `$IF`, `$ELSE`, `$END` and `$DISPLAY` in column 7 in fixed (and variable) format and in column 1 in free format; none says what the compiler does with a `$` elsewhere. Cobaltite refuses such a line for MF; for GC it reads it in fixed and variable format, as cobc 3.2 does. An indented line of free format stays no directive, as in the tests of Koopa (`-[ $display ...]` in its free `Directives.stage`) and for the `$` lines of PL/SQL in a block of `EXEC SQL`, and outside such a block it is refused for every dialect. Conclusion: [input.md](../using/input/README.md#directives-of-micro-focus).
+
+- `$SET`: "the $ character must be in column 7" (HHBUCHCOMP08, Visual COBOL 8.0 and 11.0 and Enterprise Developer 2.3 in Japanese); "place the $SET statement in column 7 on the first line of the program" for fixed format (COBSQL, vpw1742952351254 of Visual COBOL 12.0).
+- Conditional compilation: "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source" (HRLHLHCOMP0J of Enterprise Developer 2.1; dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0; AKAY0qIL~GWOgN13Eu~kiQ of Visual COBOL 12.0; `lhcomp0j` of Net Express 5.1 WP1 and Server Express 5.1 WP2; `lrcomp` of Net Express 3.0 and of Object COBOL 4.1, the latter with IF, ELSE and END only).
+- Free format: column 1 is the indicator area, and `$` there marks a "special line (for example, directive, conditional compilation)" (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0). An indented `$` is in no list.
+- Variable format: the areas of fixed format (OBGYGeKWSP4ZyaeXvNcpBQ of Visual COBOL 12.0).
+- Silent: `cyadir` of Object COBOL 4.1 (directives in `$SET` "must not exceed column 72", nothing on the `$`); SOURCETABSTOP (HRCDRHCDIRCE), which only expands tabs, so a tab before the `$` gives column 9 with the default 8.
+- GnuCOBOL, cobc 3.2 measured with `-std=default` and `-std=mf`: `$SET`, `$IF`/`$ELSE`/`$END` and `$DISPLAY` with the `$` in column 8 or 12, after a tab, and indented in free format are all taken and done (`$SET CONSTANT` in column 12 made `$IF ... DEFINED` hold; `$DISPLAY` printed its text); a `$DISPLAY` after other text on the line is "invalid symbol '$'".
+- Inside a block of `EXEC SQL` an indented `$` line is not refused, whatever the precompiler: for Micro Focus a free-format line without `*`, `/`, `D` or `$` in column 1 is a "normal source line" (qEqyn_rdUHZxTI1S~ofKyA), so it is text of the statement for the SQL preprocessor; cobc 3.2 compiles no `EXEC SQL` (a syntax error, measured; it also calls the `$IF` of PL/SQL there an "invalid IF directive"), so a precompiler of GnuCOBOL takes the block first. Reading indented directives of GC outside such blocks is open (todo.md).
+- Found on the way: a `$IF` after a sequence number in columns 1 to 6 did not open a branch, so both branches were compiled; and a tab padded to its stop before a directive left the end of the line to be read again as program text. Both are fixed, tests in `mf_dollar_column`.
+
+<a id="mf-comp5-value-storage"></a>
+
+## Micro Focus: VALUE above the picture on COMP-5 and COMP-X
+
+**Searched on 2026-12-22 (ledger T0191, T0192).** A VALUE on COMP-5 and COMP-X is limited by the storage, not the picture: `PIC 9(4) COMP-5 VALUE H"8AE9"` is 35561. COMP, BINARY, COMP-3 and DISPLAY keep the picture limit. Conclusion: [semantic-rules.md](../execution/semantic-rules.md) (`comp-5 = "wraps"`).
+
+- `reference/micro-focus/enterprise-developer-2.1-en/` and `enterprise-developer-11.0-ja/`: HRLHLHCLANU943 (the storage limits COMP-5 and COMP-X, "not affected by the TRUNC, COMP, and ALIGN Compiler directives"; an H value is a number laid out in machine order), HRLHLHCLANU014F002 (H"nn" numeric literals), HRLHLHPDF40R (VALUE within "the range of values indicated by the PICTURE clause or the USAGE clause", no truncation of non-zero digits).
+- `visual-cobol-11.0-en/`: x8Z6XLzodKj7q_Fs5M9XZQ (VALUE clause, same rule). oeQ~lmEDunT01ly3h64sHA (format rules of another dialect) and tGuHT1MntqOzDg9S7O22DA (Report Section VALUE) say only "PICTURE clause"; NwOth74Esi1T1AIdlMUCvg is the ACUCOBOL USAGE page, not MF native.
+- `visual-cobol-11.0-ja/`: HRCDRHCDIR73 (TRUNC names only COMP, BINARY and COMP-4) and HRCDRHCDIR20 (COMP-5"2").
+- Examples with a VALUE above the 9s on COMP-X: `server-express-4.0-sp2/uiadis.htm` (`pic 9(2) comp-x value 126`), `uisckb.htm` (`pic 99 comp-x value 255`), the same in `object-cobol-4.1/`. No such example in the Visual COBOL or Enterprise Developer folders, and no COMP-5 example with an H VALUE in any folder.
+- Compiler messages (`vcedmessages-12.0-en/`, COBCH*.html of VC 3.0–11.0 ja, SE 4.0 SP2 error pages): no message on a VALUE above the picture.
+
+<a id="mf-dbcs-strictness"></a>
+
+## Micro Focus DBCS"3": PIC N VALUE, MOVE to an alphanumeric item, comparisons
+
+**Searched on 2026-12-22 (ledger T0190, T0193).** Under the directive `DBCS` the manuals forbid a quoted literal as the `VALUE` of a DBCS item and a comparison of a DBCS item with an alphanumeric one; both stay refused. On a DBCS item moved to a longer alphanumeric item they contradict each other, except with `NODBSPACE`, where a DBCS space is two single-byte spaces: then it is padded with x"20". Conclusion: [compatibility.md](../dialects/compatibility/national-dbcs.md#national-and-dbcs-items-of-micro-focus).
+
+- `VALUE`: "if the category of the item is DBCS the literal in the VALUE clause must be of category DBCS" (VALUE Clause (DBCS), HRLHLHDBCS0X; Visual COBOL 11.0 en 6Tlwicy59myjFRX_0OWDvA; Mainframe Express 3.0 `lhdbcs0x.htm`).
+- Quoted literals: "A nonnumeric literal is of category alphanumeric, not DBCS, regardless of whether it includes DBCS characters" (Mixed Literals, HRLHLHDBCS01S015; Visual COBOL 11.0 en FuJ~ooc9Kph9kw~JYp22Bw; Server Express 4.0 SP2 `lhdbcs01.htm`).
+- Quoted NCHAR literals exist only with the directive `NCHAR` (`lhedbc01.htm`, ChaNz~ntN~q7s4oGmJTnsw), and "NCHAR and DBCS are mutually exclusive" (HRCDRHCDIR4J).
+- MOVE (DBCS), HRLHLHDBCS16 (Visual COBOL 11.0 en jSj7xr8gYPnWsUpxtWCAAA, 12.0 6UlFPq15~cAD0ZgL729Pbw): items "can be mixed freely", "truncated or padded on the right with DBCS spaces".
+- Mixed Data Items, 40QTXoFe5w1Rp8oV1~mJeQ: in an alphanumeric item with DBCS characters "Each space character is represented by the SBCS code for space".
+- General MOVE, coCjRdkXPXzYULBDaoBD8g (Visual COBOL 12.0 Dia~MFEhXJ0FD4eLtnMpHQ; Server Express 4.0 SP2 `lhpdfa02.htm`; Object COBOL 4.1 `lrpdfa.htm`): "If either the sending or receiving item is a DBCS (USAGE DISPLAY-1) item, then both must be DBCS items".
+- DBSPACE, HRCDRHCDIR2J: with `NODBSPACE` the double-byte space is two ASCII spaces, x"2020"; `DBSPACE` is the default above `MF"7"`. So the first two pages agree with `NODBSPACE` and not with `DBSPACE`.
+- Relation conditions: "Each operand must be either a group item or of class DBCS" (HRLHLHDBCS0ZU902, BhBiya9FNlxj9YI324stIA); "Only the figurative constant SPACE(S) can be a DBCS literal" (HRLHLHDBCS01U777). `DBSPACE"MIXED"` only concerns comparisons with `SPACE`.
+- The same texts, unchanged: Object COBOL 4.1, Net Express 3.0 to 5.1 WP1, Server Express 1.0 to 5.1 WP2 (also the Japanese 5.0 and 5.1), Mainframe Express 2.5 SP1 and 3.0, Enterprise Developer 2.1, Visual COBOL 3.0 to 11.0 in Japanese, 11.0 and 12.0 in English; Net Express 3.1 `atdbcs.htm` from the Wayback Machine (capture 20210622004630).
+- Messages: COBCH0281 "Illegal use of DBCS field" and COBCH0215 (Visual COBOL 12.0 messages) add no rule.
+- **Not found:** what fills half a DBCS space (an odd number of bytes), so that stays refused; any knowledge base article or forum thread on this MOVE (web searches of 2026-12-22, amc.rocketsoftware.co.jp, microfocus.com, community); the conversion table of the NCHAR MOVE.
+
+<a id="native-floating-point-default"></a>
+## Micro Focus: HOSTARITHMETIC, NATIVE-FLOATING-POINT and its default
+
+**Searched on 2026-12-22 (ledger T0195, T0196).** Both directives are accepted: their pages ask for nothing which `run` does not do. The default of NATIVE-FLOATING-POINT is NONATIVE-FLOATING-POINT; the Japanese pages of Server Express which say otherwise are a slip of the translation.
+
+- HOSTARITHMETIC: HRCDRHCDIR8C of Visual COBOL 8.0 and 11.0 (Japanese) and cyadir of Server Express 4.0 SP2 (Japanese) have the same text: default NOHOSTARITHMETIC, "$SET: 可能" for the whole program, high-order decimal digits cut for DISPLAY, COMP-3 and COMP-6 targets without ON SIZE ERROR, and the four cases left out. The Language Reference leaves the result undefined without ON SIZE ERROR (yaGIFm~isanvDJYFRzN45g of Visual COBOL 11.0) and keeps the target with it (X~izEPBZ_fizqEGvwTzZCw).
+  - Since 2026-12-22 (T0211) it sets `run.size-error-decimal`, and the cases it leaves out end the program: see [below](#mf-size-error-without-phrase).
+- NATIVE-FLOATING-POINT, its effect: "NATIVE-FLOATING-POINT を設定すると、MAINFRAME_FLOATING_POINT 環境変数の設定に関係なく、IEEE 形式の浮動小数点データ項目が使用されます" (HCOMCMFLTPS002 of Enterprise Developer 11.0); "この環境変数の設定は、NATIVE-FLOATING-POINT 指令によってオーバーライドできます" (HCOMCMFLTPS007); the same in English in chflpt.htm of Server Express 5.1 WrapPack 2.
+- Its default, two answers:
+  - NONATIVE-FLOATING-POINT: HRCDRHCDIRBD of Visual COBOL 4.0, 6.0, 8.0 and 11.0 and Enterprise Developer 3.0 (Japanese, amc.rocketsoftware.co.jp); Visual COBOL 8.0 in English (`visualcobol_dg4_80_html`).
+  - NATIVE-FLOATING-POINT: cyadir of Server Express 4.0 SP2, 5.0 and 5.1 (Japanese, amc).
+- The third party which decides: the English originals of the same releases on docs-be.rocketsoftware.com, rhcdirbd.htm of Server Express 5.1 WrapPack 2 (`serverexpress_dg_51wrappack2_html`) and of Net Express 5.1 WrapPack 1 (`netexpress_ug_51wrappack1_html`), both "Default: NONATIVE-FLOATING-POINT". So the Japanese Server Express pages dropped the "NO"; no erratum was found. Found with the search API of docs.rocketsoftware.com ("NATIVE-FLOATING-POINT"), which also lists the page in Enterprise Developer and Visual COBOL 7.0 to 10.0 bundles.
+- Not reached: the Wayback Machine ("Temporarily Offline" for the CDX and the availability API); DuckDuckGo and Bing gave no results to a script.
+- Saved in `reference/micro-focus/`: `server-express-5.1-wp2/rhcdirbd.htm`, `server-express-5.1-wp2/chflpt.htm`, `net-express-5.1-wp1/rhcdirbd.htm`, `visual-cobol-8.0-en/HRCDRHCDIRBD.html`, `server-express-{5.0,5.1}-ja/cyadir.htm`, `visual-cobol-{4.0,6.0}-ja/HRCDRHCDIRBD.html`, `enterprise-developer-3.0-ja/HRCDRHCDIRBD.html`.
+
+<a id="mf-size-error-without-phrase"></a>
+## Micro Focus: the stored value after a size error without ON SIZE ERROR
+
+**Searched on 2026-12-22 (ledger T0209, T0211).** The value is undefined except for HOSTARITHMETIC decimal targets, TRUNC binary targets, and NOTRUNC binary items, COMP-X and COMP-5 within their bytes; the run ends the program in the other cases ([semantic-rules.md](../execution/semantic-rules.md#micro-focus)).
+
+- `reference/micro-focus/`: the size error pages of the Language References of Net Express 3.0, 3.1, 4.0 and 5.1 WrapPack 1, Mainframe Express 2.5 SP1 and 3.0, Enterprise Developer 2.1 (English) and 3.0 to 11.0 (Japanese), Visual COBOL 8.0 and 11.0 (Japanese) and 11.0 (English): all say "undefined" (yaGIFm~isanvDJYFRzN45g, HRLHLHPDF60TU902; lrpdf6 10.1.5.2.1 of Net Express 3.0).
+- The truncation table (e_tGrNvvqQi1SuyfwFUsHw, HRLHLHCLANU940): Net Express 3.0 to 4.0, Mainframe Express 2.5 SP1 and Enterprise Developer 2.1 to 2.3 (Japanese, HRLHLHCLAN01) give 7 for NOTRUNC "ADD 250"; Net Express 5.0 on, Mainframe Express 3.0, Enterprise Developer 2.1 (English) and 3.0 to 11.0 (Japanese), and Visual COBOL 11.0 give "undefined results". The later manuals win.
+- TRUNC: HRCDRHCDIR73 and cyadir of Server Express 4.0 SP2: plain TRUNC cuts to the picture in decimal; with TRUNC"ANSI" an arithmetic statement without ON SIZE ERROR has an unpredictable result.
+- COMP-X and COMP-5: gor1gbCfj_mv7KpGDb7mTQ (HRLHLHCLANU943): limited by the storage, the 9s decide the size error only with ON SIZE ERROR or NOT ON SIZE ERROR.
+- HOSTARITHMETIC outside DISPLAY, COMP-3 and COMP-6, floating point, `**`, functions and 31 digits: nothing beyond HRCDRHCDIR8C and cyadir of Server Express 4.0 SP2.
+- **Not found:** the value after a floating-point overflow (the Language Reference of every version, the messages of Object COBOL 4.1 and Server Express 2.0, cyadir); what the COMP directive does on overflow, which is only "defined (but nonstandard)" (cyadir of Object COBOL 4.1, HRCDRHCDIR1Z of Visual COBOL 11.0).
+- Other dialects: Enterprise COBOL 6.4 Language Reference, SIZE ERROR phrases (page 296): "truncation rules apply"; RM/COBOL 12 Language Reference, page 202: "The values of resultant identifiers for which a size error condition exists are undefined"; cobc 3.2 `-std=default` measured on 2026-12-22 (GC-run.toml).
+- The web was not needed: the reference folders already hold Visual COBOL 11.0 in English (docs.rocketsoftware.com map OVpiPhSQG8bK1nXYQiBpzg).
+
+## Micro Focus NCHAR: the SBCS to DBCS table of MOVE
+
+**Searched 2026-12-22 (ledger T0207; earlier T0190).** No manual of any edition has the table of "equivalent double-byte characters" which `MOVE` from an alphanumeric item to an NCHAR item uses (HRLHLHEDBC0Y); only spaces (HRCDRHCDIR4J) and the editing and figurative values (lhedbc01.htm, HRLHLHEDBC0N) are given. So that `MOVE` moves DBCS characters and spaces, and stops the program at any other character of one byte; `NCHAR"2"` is accepted.
+
+- reference/micro-focus/visual-cobol-11.0-ja HRLHLHEDBC01..11, HRCDRHCDIR4J/2J/4S/8A/8V/2B; visual-cobol-12.0-en NCHAR chapter (toc-*.tsv, Q8RXrxa5yNKHQxz9qmk9Ng, NNUmctJq0hwcAD5_DVBjig, WeaAU78zqJdU3YG9caeVuA); net-express-5.1-wp1 and server-express-5.1-wp2 lhedbc01*.htm, lhedbc0n.htm, lhedbc0y.htm; server-express-5.0-ja lhedbc01.htm; object-cobol-4.1 cyadir.htm, prnals.htm; cobol-4.0.5-dgux changes.html; SE 4.0 SP2 cyswit.htm (Z switch: DBCS space → x"2020" on input only): conversion described, no table.
+- net-express-5.0-ja PDFs (lrpubb.pdf etc.): pdftotext gives undecoded UTF-16 text, not searchable; the HTML of SE 5.0 ja has the same chapter.
+- Wayback: microfocus.com/documentation/net-express/nx31books/atedbc.htm (capture 2025-09-10, text © 1996) and atexam.htm: same chapter, no table. CDX of amc.rocketsoftware.co.jp/manuals/ at 2026-12-22 14:40: "Internet Archive services are temporarily offline". amc.rocketsoftware.co.jp/manuals/ index: HTTP 403. microfocus.com nx31books pages: 404.
+- Rocket white papers: amc.rocketsoftware.co.jp/pdf/products/COBOL/whitepaper/visualcobol/white_paper_059.pdf (MFWP05-2012-00MFC, Unicode) and white_paper_074.pdf (MFWPV3-2402-00MFB, UTF-8 Linux): DBCS space depends on the run-time locale; no table.
+- Web searches 2026-12-22 (6): "Micro Focus COBOL NCHAR 1バイト文字 対応する 2バイト文字 変換 半角 全角 MOVE PIC N"; "\"NCHAR\" Micro Focus COBOL \"single-byte characters\" \"converted into the equivalent double-byte characters\" table"; "site:amc.rocketsoftware.co.jp NCHAR 全角 半角 変換 MOVE"; "Micro Focus COBOL 日本語 NCHAR\"2\" NCHAR\"1\" 違い 全角空白 PIC N 転記"; "マイクロフォーカス COBOL 英数字項目 から 日本語項目 転記 …"; "マイクロフォーカス COBOL FAQ 技術情報 PIC N 英数字 MOVE 半角カナ 全角 変換 NCHAR"; "community.rocketsoftware.com NCHAR PIC N MOVE PIC X …": only copies of the same MF pages, Fujitsu/Hitachi/IBM manuals (other vendors, not evidence for MF), opensource COBOL PR (not evidence). No KB article, Qiita or blog gives the MF table.
+- Errata found: Shift-JIS "/" for NCHAR-EDITED printed x"851E" in every edition (invalid pair); EUC x"A1BF" corresponds to Shift-JIS x"815E".
+- Searched again 2026-12-22 (ledger T0212), before the run-time form of the `MOVE`:
+  - The Japanese "classic" books of Server Express 4.0 SP2 on amc.rocketsoftware.co.jp (`SE40SP2/classic/`): `atedbc.htm` (2 バイト文字支援機能の Micro Focus 拡張), `atdbcs.htm`, `atexam.htm` (examples, none with NCHAR), `prnals.htm` (各国語対応, DBCS support), `prcblr.htm` (library routines: CBL_NLS_*, case conversion, no SBCS to DBCS routine). The same chapter in `SE22/books/atedbc.htm` and `SE40/atedbc.htm`; the English `SE40SP2/lhedbc0y.htm`, `SE50/` and `SE51/lhedbc0y.htm` have the text of the local copies. No table.
+  - The class library of Server Express 4.0 SP2: "asDoubleByte" of CharacterArray and of DBCSCharacterArray (`clchar1p.htm`, `cldbar3b.htm`), "asSingleByte", "asDBKatakana" (`clchar1s.htm`, `clchar1o.htm`): each page has an empty "Purpose". The 1996 sources of Personal COBOL 1.1 (`reference/micro-focus/personal-cobol-1.1`) have no `dbcsarry.cbl`.
+  - Local `reference/micro-focus` (all editions, en and ja): "equivalent double-byte", "double-byte equivalent", "DBCS equivalent", full-width, zenkaku and hankaku: only HRLHLHEDBC0Y, HRLHLHEDBC0V and their older copies; in VC 11.0 ja the pages with 全角 or 半角 (HRCDRHCDIRCH, HRLHLHDBCS0ZU902/903, HRLHLHEDBC0I/0N/0T/0U/0Y) give no table. Object COBOL 4.1 `uiadis.htm`, `uiadcf.htm` (ADIS), `prcblr.htm`: none.
+  - amc.rocketsoftware.co.jp/manuals/ roots of Net Express: `NE40`, `NE50`, `NE51` answer 403 (no file name found), `NE30`, `NE31` 404. Wayback CDX: "Temporarily Offline" again. Web search engines did not answer an automated client.
+- Found on the way (for the other NCHAR rules, decided in T0212):
+  - Literals: Net Express 5.1 WP1 (`lhedbc01.htm` "NCHAR Literals", "Figurative Constants") makes a quoted literal of DBCS characters only, and ZERO, HIGH-VALUE, LOW-VALUE and QUOTE (with Shift JIS and EUC values; SE 5.0 ja footnotes: SPACE affected by DBSPACE, QUOTE by APOST), NCHAR literals. Visual COBOL 11.0 ja `HRLHLHEDBC01S010` sends the literals of the NCHAR chapter to the DBCS chapter: `HRLHLHDBCS01S015` (a literal with DBCS characters is alphanumeric) and `HRLHLHDBCS01U777` (only SPACE is a DBCS literal). Refused where the two differ.
+  - IS JAPANESE: Net Express 5.1 WP1 `lhedbc0u.htm`: "valid single-byte Katakana or double-byte characters, or ... all spaces"; Visual COBOL 11.0 ja `HRLHLHEDBC0U`: double-byte Japanese characters or half-width katakana, no spaces. Which pairs are "valid" is in neither.
+  - ACCEPT format 1 (`HRLHLHEDBC0V`): no conversion, and for NCHAR-EDITED no validation or justification; the padding of a shorter line is not told.
+
+<a id="mf-directive-audit-2026-12-22"></a>
+
+## Micro Focus: the refusals of directives audited again (2026-12-22)
+
+The audits T0198 and T0199 checked each refused directive of Micro Focus against its page; what they found was taken in T0204 ([compatibility.md](../dialects/compatibility/README.md), "Refusals audited again"). This is what was searched and what it answered.
+
+- CHECKDIV of Visual COBOL 12.0, Z6vC1BSsRIsd7rmAXRBZ4A (docs.rocketsoftware.com, map kqSEc7PNreRDjTSXypD2pg; fetched 2026-12-22, now in `reference/micro-focus/visual-cobol-12.0-en/`): with CHECKDIV, `"ANSI"` or `"ISO2002"` a division by zero "continues with an undefined result"; with NOCHECKDIV "the behavior is undefined"; `"ILZERO"` only "when compiling for JVM COBOL code"; `$SET: Initial`.
+- CURRENCY-SIGN: HRCDRHCDIR2B of Visual COBOL 11.0 forbids "a valid PICTURE clause symbol" without listing them; the list taken is that of the CURRENCY SIGN clause, SPECIAL-NAMES, UzGKIpm87v9hkZzljl_NVA of Visual COBOL 11.0 (English), whose dialect-dependent parts (`C`, `L`, `R`, lower case) are refused here.
+- BS2000: HRCDRHCDIR1K is silent on what changes; lhdsni01 of Server Express 4.0 SP2 and Net Express 5.0 ("Siemens BS2000 COBOL Syntax Support") lists the syntax and refers to the manual of Siemens for the rest.
+- DBCHECK: HRCDRHCDIR2H, "$SET: 最初の行", which is "Initial" in English (lEF4ca4sYyeWktZC6C4gow of Visual COBOL 12.0).
+- Searched without result:
+  - the English text of the COMP directive (`"UNPACKED"`, `"PACKED"`) in all folders of `reference/micro-focus` but the Japanese ones: none, so `COMP"UNPACKED"` stays refused (the bytes of its digits and sign are not told) and `COMP"PACKED"` is taken from the Japanese page alone (HRCDRHCDIR1Z: two digits a byte, a sign nibble if signed), for signed items only (an unsigned item has no sign nibble; T0205);
+  - a definition of "print file" (FDCLEAR"3") in Server Express 4.0 SP2, Net Express 5.0, Enterprise Developer 2.1 (English) and Visual COBOL 11.0 (English and Japanese): none, only ADV (HRCDRHCDIR7J) and FILETYPE (HRCDRHCDIR37) use the term;
+  - SEQUENTIAL"ANSI" in cyadir of Server Express 4.0 SP2: nothing more than "ANSI-conforming record sequential";
+  - which of LITVAL-SIZE (HRCDRHCDIR47) and the system area (HRLHLHPDF804) counts with addresses of 8 bytes: neither page tells, so LITVAL-SIZE is refused then.
+
+## Micro Focus: COMP without a value, NOKEYCHECK, SWITCH-TYPE"2" and STICKY-LINKAGE"2" (T0216, 2026-12-22)
+
+What each page answers, and where the rest was looked for; the conclusions are in [compatibility.md](../dialects/compatibility/README.md), "Run-time directives, second batch".
+
+- COMP, HRCDRHCDIR1Z of Visual COBOL 11.0 (the same in 8.0): without a value the code for binary COMP items "behaves in a way which is not that of ANSI in the case of numeric overflow", to be used only where no overflow happens or a "defined (but nonstandard)" behaviour is wanted. cyadir of Object COBOL 4.1 has the same words (searched for T0209). Neither states the behaviour, so an overflow of a binary item is refused.
+- Why "treating COMP items as COMP-X" does not define it:
+  - HRCDRHCDIR1Z and cyadir of Object COBOL 4.1 say the compact code comes "for some statements involving COMP data items" by treating them as COMP-X. Neither names the statements.
+  - A number above the picture which fits the storage is kept whole by COMP-X (HRLHLHCLANU943) and cut by ANSI. Which of the two a given statement gives is not stated.
+  - Neither page says the COMP-X treatment is the "defined (but nonstandard)" behaviour on overflow, nor what happens past the storage.
+- Why MOVE and the other stores are refused too, not only arithmetic:
+  - prwrit of Object COBOL 4.1 (a guide on tuning) says COMP "prevents code checking for numeric overflow" and "changes the behavior of arithmetic on data items defined as USAGE COMP".
+  - The directive pages speak of "statements involving COMP data items", which includes MOVE, ACCEPT and INITIALIZE. prwrit names arithmetic, but it does not say that other statements are unchanged.
+  - So every store into a binary item is refused if the number does not fit. One that fits is stored as without the directive, as both readings agree there.
+- Why COMP-4 and BINARY count as COMP items: HRLHLHPDF40Q (USAGE clause) of Visual COBOL 11.0 says USAGE IS BINARY and USAGE IS COMPUTATIONAL-4 are each "equivalent to USAGE IS COMPUTATIONAL". COMP-5 and COMP-X are not affected by COMP (HRLHLHCLANU943).
+- Stores which the run-time system makes and not the code of the program are left as they are: EXEC SQL host variables (converted by the SQL library) and screen ACCEPT. The pages speak of the code which the compiler produces.
+- KEYCHECK:
+  - HRCDRHCDIR3Z of Visual COBOL 11.0 and cyadir of Server Express 4.0 SP2: with NOKEYCHECK the keys are not checked at OPEN, and I/O which names a key that does not match gets 3/9.
+  - mgfile of Server Express 4.0 SP2: with KEYCHECK off the file handler still checks that the keys of the program are a subset of those of the file, so a program may name only some of the alternate keys.
+  - lhpdf209 of Server Express 4.0 SP2: the keys have to be those with which the file was created, "configurable in some environments".
+  - None tells what I/O which names no key does with a file whose keys do not match, so that OPEN is refused.
+- SWITCH-TYPE:
+  - HRCDRHCDIR6V of Visual COBOL 11.0: "2" shares the switches in the run unit, but "if A ends before B is called, what A changed is lost".
+  - HRLHLHPDF60J (switch-status condition) of Visual COBOL 11.0, and of Enterprise Developer 3.0 to 11.0: with "2" the condition can be tested in any element of the run unit.
+  - Neither tells what is left of a lost change, so reading it is refused.
+- STICKY-LINKAGE, HRCDRHCDIR6S of Visual COBOL 11.0: "2" is told in full, with an example, which is the test.
+
+<a id="dbspace-mixed"></a>
+
+## Micro Focus: DBSPACE"MIXED" (T0228, 2026-12-22)
+
+Researched on 2026-12-22 (ledger T0228). Only HRCDRHCDIR2J defines `DBSPACE"MIXED"`: comparisons for equal or not equal in IF, EVALUATE and PERFORM UNTIL of a data item with SPACE, or of two data items of different lengths; undefined with `CHARSET(EBCDIC)`. Cobaltite executes these and refuses at run time any other comparison where the rules of the page would change the result. Conclusion: [compatibility.md](../dialects/compatibility/national-dbcs.md#national-and-dbcs-items-of-micro-focus).
+
+- HRCDRHCDIR2J (Visual COBOL 11.0 ja): the three rules (PIC G/N by pairs; alphanumeric with both spaces, DBCS spaces not aligned but within the item; the rest of the longer item), the statements IF, EVALUATE, PERFORM UNTIL, and EBCDIC undefined. Its description of the directive as a whole makes SPACE the system's DBCS space, which `MIXED` as a form of `DBSPACE` shares.
+- HRLHLHDBCS01S008 (ED 2.1 en, ED 10.0 and 11.0 ja): the DBCS space depends on DBCS and DBSPACE; nothing on MIXED.
+- COBOL 4.0.5 for DG/UX `changes.html`: NCHAR(2) DBSPACE as defaults; nothing on MIXED.
+- No other page in `reference/` names `DBSPACE"MIXED"`; none tells whether a directive which sets DBSPACE as its dependency keeps MIXED.
+- Web: the English page on docs.rocketsoftware.com is served only by script (the HTML has no text); microfocus.com redirects. Nothing more found.
+
+## Micro Focus: RWHARDPAGE and late Initial directives (T0217, 2026-12-22)
+
+`RWHARDPAGE` is carried out where its page is clear; late Initial directives are refused. Pages read (Visual COBOL 11.0, Japanese, amc.rocketsoftware.co.jp):
+
+- HRCDRHCDIR5T (`RWHARDPAGE`): 「最後の項目がページ上に印刷された後、報告書作成機能制御モジュールに、通常の複数の空白行の代わりにフォーム フィードを実行させます。これにより、用紙の位置が、次のページの印刷に備えて整えられます。」 Default `NORWHARDPAGE`; "$SET: 最初の行"; a note on `CODE IS`. The first sentence sets no condition, so a full page gets the form feed too; the second gives its purpose, the next page.
+- HRCDRHCDIR6Y (`TERMPAGE`, the default): 「レポート ファイルの最後のページの残り部分を、1 ページの最大行数に達するまで空白行で埋めます。」 They do not conflict: `RWHARDPAGE` replaces the empty lines that ready the paper for a next page, `TERMPAGE` speaks of the last page of the file, which has no next page. Both are carried out: a form feed between pages, empty lines at the end. (The first version of T0217 refused both cases; the pre-review asked to read the pages again.)
+- HRCDRHCDIR0X (コンパイラ指令の読み方): "最初の行" allows the directive only in a `$SET` before the first line of COBOL code.
+- The 10 pages with "初期": 1F 1G 1M 1U 2F 2P 3M 5H 5I 7Z; the refusal quotes the word of each page.
+- Scan of the 337 `HRCDRHCDIR*.html` pages of the same manual for the `$SET` line: 125 give "最初の行" and 10 "初期", 135 directive names in all (the table `INITIAL` in options.rs).
+- Left: HRCDRHCDIR2S (`DIRECTIVES-IN-COMMENTS`, a change to reading the source; done by T0226, see [Micro Focus: DIRECTIVES-IN-COMMENTS](#micro-focus-directives-in-comments-t0226-2026-12-22)), HRCDRHCDIR64 (`SPZERO`: no list of the operations it covers; "$SET: 任意"; done by T0227, see [Micro Focus: SPZERO](#mf-spzero)), HRCDRHCDIR2J (`DBSPACE"MIXED"`: new comparisons with `SPACE`, undefined with `CHARSET(EBCDIC)`; done by T0228, see [Micro Focus: DBSPACE"MIXED"](#dbspace-mixed)).
+
+## Micro Focus: DIRECTIVES-IN-COMMENTS (T0226, 2026-12-22)
+
+The `$SET` first in a comment line with an asterisk in column 7 is processed while the directive holds; other comment lines with `$SET` are refused, as no page names them. This settles the HRCDRHCDIR2S item left by T0217 above.
+
+- Visual COBOL 8.0 and 11.0 (ja), HRCDRHCDIR2S: default NODIRECTIVES-IN-COMMENTS, phase syntax check, "$SET: 任意"; `$SET` is processed in a comment line "(7 桁目にアスタリスクがある場合)" when it is the first thing on the line.
+- Object COBOL 4.1 `cyadir` (en): the same text in English, "processed even if the line is a comment line (asterisk in column 7)"; Server Express 1.0 to 5.1 `cyadir` and Object COBOL Developer Suite 4.1.40 and 4.2 have the page; the text of Server Express 4.0 SP2 is the same.
+- HHBUCHCOMP08 of Visual COBOL 11.0: the `$` of an ordinary `$SET` line must be in column 7; it says nothing of comment lines.
+- Net Express 3.1 and 4.0 `dbxdbi`: `$$XDB` in comments is picked up by the XDB SQL Option preprocessor only with this directive; XDB is not supported here, so nothing follows from it.
+- Visual COBOL 9.0 (en, UNIX) GUID-D6A9BC2F (MFUPP): the directive can hide `$SET` lines from dialects other than MF; no rule beyond the page.
+- Searched and not found: any page on a `/` comment line, on free format (comment lines with `*` or `/` in column 1), or on `$IF`/`$DISPLAY` in comment lines with this directive. The first two are refused; the last stay comments, as the page names only `$SET`.
+
+<a id="mf-spzero"></a>
+
+## Micro Focus: SPZERO (T0227, 2026-12-22)
+
+`SPZERO` makes a statement compiled under it take space characters in a numeric item of `USAGE DISPLAY` as zeros when it uses the item's value (arithmetic, numeric comparison, MOVE to a numeric item); the bytes stay spaces, so `DISPLAY` and `STRING` show spaces. No manual lists the operations, speaks of other usages or of programs with different settings in one run unit, and two wordings differ on spaces among digits (all spaces only in Server Express 2.0.11 to 5.1; any space in the others, the later ones included). Searched on 2026-12-22.
+
+- Visual COBOL 8.0 for Eclipse (Windows), in English, `HRCDRHCDIR64` (docs-be.rocketsoftware.com, `visualcobol_dg4_80_html`), and Visual COBOL 7.0 (`visualcobol_dg2_70_html`, the same text): "Causes space characters in numeric data items of USAGE DISPLAY to be treated as zeros." "SPZERO is deprecated, and provided for backward compatibility only; use SIGN-FIXUP instead." "This directive can adversely affect the performance of generated code." Default NOSPZERO, Phase Both, $SET Any. "With NOSPZERO, space characters in numeric data items give unpredictable results." "For JVM COBOL, SPZERO combined with either HOST-NUMMOVE or HOST-NUMCOMPARE is an invalid combination of directives, and is rejected during compilation. For native COBOL, the combination is permitted." Saved as `reference/micro-focus/t0227/vc80-en-HRCDRHCDIR64.json`.
+- The same in Japanese, `HRCDRHCDIR64` of Visual COBOL 3.0, 6.0, 10.0, 11.0 and Enterprise Developer 11.0 (amc.rocketsoftware.co.jp, `/manuals/{VC30,VC60,VC100,VC110,ED110}/Eclipse/`): 「USAGE DISPLAY の数値データ項目内にある空白文字をゼロとして扱われるようにします。」; Enterprise Developer 2.2 and 2.3 (`/manuals/{ED22,ED23}/html/`): 「USAGE DISPLAY の数字データ項目の空白文字を 0 として扱う。」
+- Server Express 5.0 (`sx50/rhcdir64.htm`, Wayback 2006-11-03), Net Express 5.0 and 5.0 WebSync 3 (`nx50/`, `nx50ws03/rhcdir64.htm`, Wayback 2006-10-18, 2007-12-02; "deprecated in Net Express 5.0 onwards"), Reuze Developer 6.0 (`reuze/60d/rhcdir64.htm`, "The .NET framework does not support SPZERO or SIGN-FIXUP"): the English sentence above; Phase Both, $SET Any.
+- Object COBOL 4.1, Object COBOL Developer Suite 4.1.40 and 4.2, Server Express 1.0 and 2.0 (`reference/micro-focus/*/cyadir.htm`): the same sentence; Phase "Both (16-bit COBOL system) Generate (32-bit COBOL systems)" in OC 4.1 and OCDS 4.2, "Generate" in SE 1.0. The OC 4.1 legend: "$SET: Shows whether you can put the directive on a $SET statement in your source program; "Initial" in this entry means it is only allowed on a $SET statement before the first line of COBOL code."
+- Other wording in Server Express 2.0.11 SP1 and 2.2 SP1 (`cyadir.htm`, English): "If a numeric data item of USAGE DISPLAY consists of all space characters, causes the space characters to be treated as zeros." The Japanese Server Express 4.0 SP2, 5.0 and 5.1 (`cyadir.htm`) translate this: 「USAGE DISPLAY の数字データ項目がすべて空白文字である場合に、その空白文字が 0 として扱われるようにします。」 The English Server Express 5.0 page and every later manual have the general sentence again.
+- Server Express 4.0 SP2 `cyswit.htm` (run-time switch F): SPZERO is one of the directives to use when the code with invalid numeric data cannot be changed, as in Visual COBOL 8.0 and 11.0 `HRRTRHRTSW0E`: 「SPZERO - USAGE DISPLAY の数字データ項目内にある空白文字をゼロとして扱われるようにします。この指令は非推奨です (SIGN-FIXUP を推奨)。」
+- Micro Focus COBOL for UNIX, User Guide chapter 15, reprinted for HP MPE/iX 5.0 (`reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/user-guide-15.htm`), "Initialization": arithmetic on a Working-Storage item of spaces: "Usage DISPLAY: If run-time checking for compatible data is enabled, a run-time error 163 "Illegal character in numeric field" occurs. The results are unpredictable for code run with run-time checking disabled, unless the SPZERO directive has been used." "Any other usage: Results are unpredictable."
+- COBOL 4.0.5 and Object COBOL 4.1.10 for DG/UX, `changes.html`: RM once set SPZERO "to allow emulation of RM/COBOL's behavior when comparing uninitialized numeric items with zero. Under RM/COBOL this comparison will be true, but under the Micro Focus COBOL system, with the SPZERO directive not set, this comparison in generated code will be false." SPZERO "would cause numeric items containing alphanumeric values not to have their most significant half-byte validated in comparison operations in generated code"; that setting by RM "has been overridden". Server Express 4.0 SP2 `cgrmsc.htm`: RM sets NOTRUNC, OLDINDEX, NOOPTIONAL-FILE, RETRYLOCK, ALIGN"2" and SEQUENTIAL"LINE" (no SPZERO); NORM resets "to NOSPZERO, TRUNC"ANSI", …".
+- Rocket community, "The content of the field is spaces when using the SPZERO directive" (old KB 3871, 2013): "The SPZERO directive treats spaces or undefined numeric data items as zeroes, 'internally'. This allows the data item to be used in IF statements, MOVEs and calculations. Perform a literal move to the data item to be able to STRING and DISPLAY the zeroes." Saved as `reference/micro-focus/t0227/rocket-community-22024-kb3871.html`.
+- Visual COBOL 11.0 `GUID-BF6AE898` (NUMPROC): NUMPROC"ACOS" with SPZERO is a severe error COBCH1266 (NUMPROC is refused here already). `HRCDRHCDIR98` (SIGN-FIXUP), which replaces SPZERO, covers MOVE and comparisons only with HOST-NUMMOVE and HOST-NUMCOMPARE; Phase Syntax check, $SET first line.
+- The dialect pages of Visual COBOL 11.0 (`HRCDRHCDIRB0` to `BC`, `GUID-890698BF`) and Server Express 4.0 SP2 `cyadir.htm` set NOSPZERO for every DIALECT.
+- Searched without result: every other local `reference/micro-focus` folder (Personal COBOL 1.1, Level II COBOL, Mainframe Express, Net Express 3.0 to 6.0, the Language References of Visual COBOL 3.0 to 11.0, among them "Incompatible Data" `HRLHLHDPF60RU033` and the RM chapter `BKCGCGRMCIS002F*`); `www.microfocus.com/documentation/{server-express/sx40,sx51,sx51ws02,sx20books,net-express/nx31books,nx40,nx50,nx51ws01}/…` (404); Wayback CDX for `supportline.microfocus.com/documentation/books/*` `cyadir`/`rhcdir64` (captures only of `nx50`, `nx50ws03`, `sx50`, `oc41books`, `ocds4140`, `ocds42`, `sx2011sp1`, `sx20books`, `sx22sp1`; none of `sx40`, `sx40sp2`, `sx51`, `nx40`); web searches "Micro Focus SPZERO compiler directive "space characters" numeric USAGE DISPLAY treated as zeros", "SPZERO deprecated directive site:docs.rocketsoftware.com", ""SPZERO" Micro Focus community spaces numeric field comparison MOVE COMP-3": no page lists the statements, says what a space among digits or a space in a separate sign position gives, speaks of packed items, or of programs with different settings in one run unit.
+
+<a id="mf-cobol-32j"></a>
+
+## Micro Focus: COBOL 3.2 and 3.2J for Solaris (T0238, 2026-12-23)
+
+What was found is in [dialect-versions.md](../dialects/dialect-versions.md#cobol-32-and-32j). This is where it was looked for. The manuals of 3.2 are English ones that other vendors printed; nothing of the Japanese edition 3.2J was found.
+
+Found:
+
+- typewritten.org, `Manual/Sun/thirdparty/MicroFocus/COBOL_3.2/`: the on-disk notes of Micro Focus COBOL V3.2.20 for Solaris 2.3 on SPARC (`main.1`, `changes.1`, `dun.1`, `early.1`, `earlfeat.1`, `file.1`, `osx.1`, `signals.1`). Kept in `reference/micro-focus/cobol-3.2-sun/`.
+- typewritten.org, `Manual/DG/unbundled/DG:UX/MicroFocus_COBOL_3.2.20/`: the same notes for DG/UX, with those of the Toolbox (`tbx_*`) and `coopanim`. Kept in `reference/micro-focus/cobol-3.2.20-dgux/`.
+- 3kranger.com, HP's reprint for MPE/iX 5.0. Five books were fetched whole into `reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/`; before, only some pages were here:
+  - Language Reference, `BB243390047.15064`, 87 pages, Issue 14 April 1994;
+  - Language Reference - Additional Topics, `BB243390048.15065`, 71 pages;
+  - User Guide, `BB243390049.15066`, 73 pages;
+  - Getting Started, `BB243390050.15067`, 52 pages;
+  - Compatibility Guide, `BB243390051.15068`, 106 pages.
+  - The numbers around them (`BB243390044` to `46` and `52` to `54`) answer 404. There is no COBOL System Reference among them.
+- Wayback Machine, `www.microfocus.co.jp/broch.txt` (capture 1999-02-21): the catalogue request form of Micro Focus Japan. It lists "Micro Focus COBOL V3.1J for UNIX", "V3.1J for Windows NT", "V5.0J for Windows 32bit" and others, but no 3.2J.
+
+Searched without result:
+
+- Web searches, in English and Japanese: "Micro Focus COBOL" "3.2J" Solaris; マイクロフォーカス COBOL 3.2J; "COBOL V3.2J" OR "COBOL 3.2J"; "MF COBOL" 3.2 日本語 Solaris; "Sun日本語COBOL"; Micro Focus "COBOL System Reference" 1993/1994. None of them gave a manual or a product page of 3.2J. They found "MF COBOL for AIX V4.1J" (an IBM Japan announcement, whose page now redirects to the IBM Japan home page) and "Micro Focus COBOL V3.1J (Windows 95/NT)" on support.nec-lavie.jp, which answers 403 and is not in the Wayback Machine.
+- Wayback CDX of `microfocus.co.jp` up to 2003: product pages only from 2002 (`parev41j.asp`, `parev50j.asp`, `parev61j.asp`, `servex.asp`), manuals only of Net Express (`/manuals/NE`, `/manuals/NE40`).
+- `www.microfocus.co.jp/support/manuals.asp`: the domain is now parked. `www.amc.rocketsoftware.co.jp/manuals/` answers 403, as a directory listing.
+- typewritten.org, `Manual/Sun/`: under `thirdparty/MicroFocus/` there is only `COBOL_3.2`. The DG/UX folders `MicroFocus_COBOL_3.1.39` and `4.0.5` were already known.
+- `reference/micro-focus/object-cobol-4.1/cyadir.htm`: NCHAR and JAPANESE with their default NONCHAR. This is the nearest directive reference of level 10, but of the international product.
+
+What the pages of 3.2 leave open for the version `MF:3.2` (T0240, 2026-12-23):
+
+- The eleventh column of Appendix D has no heading in HP's reprint (`language-reference-81.htm` to `-83.htm`). Its only value, `ER`, is read by the key "MFER Word reserved as part of Early Release syntax".
+- `TYPEDEF` (`ER` in Appendix D) and `INVOKED` (`MFER`) are taken as `changes.1` gives them: at MF(10), and with MFOO. The notes say what the shipped release reserves.
+- The mapping of file names (`dd_`, `COBDATA`): `changes.1` refers to the COBOL System Reference, which was not found, and the User Guide of the reprint (73 pages) does not describe it. In the run `MF:3.2` goes by its level, 10, which is the procedure of Object COBOL 4.1.
+
+<a id="mf-directive-files"></a>
+
+## Micro Focus: files of directives (T0247, 2026-12-23)
+
+`cobol.dir`, `$COBDIR/etc/cobopt` and the files which `DIRECTIVES` and `USE` name are read in the encoding of the sources (`--encoding`), such as Shift_JIS or EUC-JP. Bytes which are no characters of it are an error, never U+FFFD. Test `files_in_the_encoding_of_the_sources` in `crates/cobaltite-rules/src/directives.rs`.
+
+- The manuals call such a file a "standard ASCII text file" (10.2.6.2.3 of cycobc, Server Express 4.0 SP2 in Japanese) and say nothing of other code sets. Its literals (`CONSTANT`, GUID-57C303C9) and comments can have Japanese characters, which the compiler of a Japanese system reads in the code set of the system, as it reads the sources.
+- A byte order mark of UTF-8 is not taken away: no page tells that the compiler does so, and the first directive is then not understood.
+
+The name of a file of directives in single quotes, as `USE'name'`, is refused: no page searched takes single quotes for a parameter of a directive, and the message names the pages. Test `names_of_files_in_single_quotes_hrcdrhcdir0x`.
+
+- HRCDRHCDIR0X of Visual COBOL 11.0: a parameter is in double quotes, or in parentheses in their place.
+- HHBUCHCOMP0A of Visual COBOL 8.0 and HHBUCHCOMP08 of Enterprise Developer 2.3: double quotes or parentheses; on the command line of UNIX also `=`.
+- cycomp and cycobc of Server Express 4.0 SP2: `"parameter"`, `=parameter` and `(parameter)`. Their single quotes are those of the shell around the text of `-C` and around `COBOPT`, which `options_of_cob` already tests.
+- Searched: every `reference/micro-focus/**/*.htm*` for a directive name followed by a parameter in single quotes; only JavaScript of the pages matched.
+- cyadir of Object COBOL 4.1, Server Express 2.0 and 2.2 SP1: "Parameters for directives are shown in quotation marks (" "), although you can use parentheses instead"; on UNIX also `=`. No page here says that "quotation marks" may be apostrophes for a directive.
+- Whether the compiler takes apostrophes as quotes for the parameters of other directives, as `OOCTRL'-W'`, was searched afterwards (T0254): it does not, by any page, and such a directive is refused; see [Micro Focus: quotes of the parameters of directives](#mf-directive-quotes).
+
+A directive of `cobol.dir` which the compiler of the level rejects is passed over at Enterprise Developer 2.1 to 2.3 (levels 16 to 18) and Server Express 4.0 SP2, with the remark `PRT002`; at every other level it is refused. A rejection here is a directive which the books of the level do not have. Tests `rejected_directive_of_cobol_dir_hhbuchcomp09` in `crates/cobaltite-rules/tests/mf_directives.rs` and in `crates/cobaltite-semantics/tests/options.rs`, `directives_of_cobol_dir_itself_hhbuchcomp09` in `directives.rs`.
+
+- Server Express 4.0 SP2 (10.2.6.2.1 of cycobc, Japanese) and Enterprise Developer 2.1, 2.2, 2.2 Update 1 and 2, and 2.3 (HHBUCHCOMP09, Japanese, under `/manuals/ED21/html/` and so on at amc.rocketsoftware.co.jp; 2.3 was already in `reference/`, the others fetched on 2026-12-23): a directive of `cobol.dir` which the compiler rejects is passed over and compilation goes on; one of the command line, or of a file of directives named there, ends it.
+- Visual COBOL 3.0 to 11.0 and Enterprise Developer 3.0, 4.0, 6.0, 8.0, 10.0 and 11.0 (HHBUCHCOMP09, Japanese, fetched from amc.rocketsoftware.co.jp on 2026-12-23 into `reference/`): a directive of the command line or of a file of directives which the compiler rejects ends compilation; `cobol.dir` has no exception.
+- Not found: the page of Net Express 5.1 to 6.0 (`NX51` answers 404, and the books of Net Express 5.1 WS1 and 6.0 here have no such sentence). English pages of Enterprise Developer 10.0 to 12.0 here mention rejected directives only for COBSQL (CSQL-I-006). So the other products of level 12 (Net Express 4.0 to 5.1, Server Express 4.0 SP1 and 5.0, given as `MF:12` too), levels up to 11 and levels 13 to 15 keep the refusal.
+- What counts as a rejection: a directive which the books of the chosen level do not have (`missing_at_level` in `options.rs`: cyadir for level 12, the lists HRCDRHCDIR0W of Enterprise Developer 2.1 to 2.3 for 16 to 18, and the lists of changes for NATIONAL, COMMANDLINELINKAGE and EBCCOLSEQ). The compiler of that level does not know it, so it rejects it.
+- What stays refused: a directive which the compiler takes and Cobaltite does not do; a wrong value, as `ALPHASTART"2"`, as the checks of values here follow the pages of later levels, not those of each level; a name in no list here, as no complete list of the names of every level is here; a directive of a file which `cobol.dir` names, as the pages speak only of `cobol.dir` itself.
+- Where: `Directives::cobol_dir` (`directives.rs`) marks which directives of the first outside line are in `cobol.dir` itself; `Settings::apply_cobol_dir` and `passes_over_rejected_in_cobol_dir` (`options.rs`) pass them over; the semantics gives the remark `PRT002` (`lint.portability.cobol-dir-rejected`, [lint.md](../using/lint.md)) on the first program.
+
+<a id="mf-directive-quotes"></a>
+
+## Micro Focus: quotes of the parameters of directives (T0254, T0255, 2026-12-23)
+
+A parameter of a directive is in quotation marks `"…"` or parentheses `(…)`; in apostrophes, as `OOCTRL'-W'`, it is refused everywhere: in `$SET`, in `cobol.dir`, in a file of directives and in `-C` of `cob` (`$COBDIR/etc/cobopt`, `COBOPT`). The form `=parameter` is taken only from the options of `cob`, which make it parentheses. APOST and QUOTE do not change this. Tests `parameters_in_apostrophes_hrcdrhcdir0x` (`mf_directives.rs`), `equals_in_options_of_cob_cycomp` and `names_of_files_in_single_quotes_hrcdrhcdir0x` (`directives.rs`).
+
+- Visual COBOL 12.0 (lEF4ca4sYyeWktZC6C4gow) and HRCDRHCDIR0X of 11.0: "Parameters for directives are shown in quotation marks (" "), although you can use parentheses instead unless otherwise stated." The same text is in HRCDRHCDIR0X of Visual COBOL 8.0 (Japanese), in cyadir of Server Express 4.0 SP2 (Japanese) and of Object COBOL 4.1 and Server Express 1.0 to 2.2. The books of Server Express add that on UNIX `=` can be used in their place.
+- HHBUCHCOMP08 (`$SET`) of Visual COBOL 8.0 and of Enterprise Developer 2.3 and 3.0 (Japanese): only `"parameter"` or `(parameter)`; "parameter の前に等号 (=) を付けることはできません"; a parameter with spaces needs double quotes (二重引用符).
+- 6.5.1 of cycomp, Server Express 4.0 SP2 (Japanese): on the command line of `cob` the forms are `"parameter"`, `=parameter` and `(parameter)`; `cob` maps `=` to parentheses ("cob は等号 … を、かっこを使用する形式 … にマップします"), as in `cob -C assign=external -C flag=ans85 pi.cbl`. In `$SET` or a file of directives the form with `=` cannot be used, only double quotes or parentheses.
+- BKCYCYCOBCUSCO of Visual COBOL 8.0 (Japanese), the syntax of the options of `cob`: a whole parameter of an option may be in single or double quotes, and the command line, `cobopt` and `COBOPT` treat them alike. These are the quotes around the text of `-C`, which `options_of_cob` (`directives.rs`) takes. No page says whether `cob` takes away apostrophes inside that text, as in `-C "OOCTRL'-W'"`, so nothing rests on it, and such a directive is refused there too.
+- HHBUCHCOMP0A of Enterprise Developer 2.3 (Japanese): files of directives, and `cobol.dir` (HHBUCHCOMP09), have the syntax of directives; it says nothing of apostrophes.
+- APOST (HRCDRHCDIR19) and QUOTE change the figurative constant QUOTE and the delimiters of literals, not the syntax of directives (HRCDRHCDIR0X).
+- Searched without result: HRCDRHCDIR0W and 0X on microfocus.com (403); the paths `VC23` and `ED23` at amc.rocketsoftware.co.jp (404); post 914 of the Rocket community, which has single quotes only around a whole option, never as `NAME'value'`; a web search.
+
+<a id="two-code-characters"></a>
+
+## Micro Focus and IBM: one character with two codes in names, REPLACING and literals (T0281, 2026-12-23)
+
+A character with two codes in Shift_JIS, such as ≒ at X'8790' (NEC row 13) and X'81E0' (JIS X 0208), or 纊 at X'ED40' (NEC-selected IBM extension) and X'FA5C' (IBM extension), counts as two different characters. This holds in user-defined words, in the matching of COPY REPLACING and REPLACE, and in compile-time comparisons of alphanumeric and DBCS literals. The manuals compare representations, not characters. No page names the two codes themselves. For national literals the result is not known, because the manuals do not say which table converts them.
+
+- User-defined words, Micro Focus (HRLHLHDBCS01S007, Enterprise Developer 2.1 in English and Visual COBOL and Enterprise Developer 3.0 to 11.0 in Japanese; `lhdbcs01` of Server Express 5.1 WrapPack 2): "Where a character exists in both the DBCS and SBCS character sets, its DBCS and SBCS representations will not be regarded as equivalent." The word is thus its representation, as in the case of one character with two codes in DBCS.
+- REPLACING and REPLACE, Micro Focus (HRLHLHCOMP02 and HRLHLHCOMP03, Enterprise Developer 2.1): text matches "if, and only if, the ordered sequence of text-words ... is equal, character for character". Case is folded only for "the COBOL character set", not for DBCS letters (HRLHLHCOMP02: "each lower-case letter is equivalent to the corresponding upper-case letter as specified for the COBOL character set").
+- DBCS and NCHAR relation conditions, Micro Focus (HRLHLHDBCS0ZU902 and HRLHLHEDBC0T): "the collating sequence used is based on the numeric values of the bit patterns representing the characters, interpreted as if they were binary numbers"; "No conversion, editing, or de-editing is done".
+- Alphanumeric comparisons, Micro Focus (HRLHLHPDF60C): by "a specified collating sequence of characters", the native one unless PROGRAM COLLATING SEQUENCE names another.
+- National literals, Micro Focus (HRLHLHCLANU014F003): the run-time value "results from converting the compile-time value of the literal to its runtime equivalent". The table is not named, so whether X'8790' and X'81E0' give the same UTF-16 is not stated. SOURCE-ENCODING (GUID-8D8BB85B) and RUNTIME-ENCODING (GUID-12D27CD2) do not name it either.
+- IBM Enterprise COBOL 6.4 Language Reference: DBCS user-defined words, "DBCS-encoded uppercase and lowercase letters are not equivalent" (page 12); "DBCS comparisons ... The comparison is based on the binary collating sequence of the hexadecimal values of the DBCS characters" (page 277); REPLACE, "equal, character for character" (page 702). Source is EBCDIC with the CCSIDs of table 47 of the Programming Guide 6.4 (CODEPAGE, page 354), where the Shift_JIS pair does not arise.
+- IBM COBOL for Linux on x86 1.2: DBCS comparisons are binary unless COLLSEQ(LOCALE) (Language Reference, "DBCS comparisons", page 250); the compile-time locale gives the code page of the source, such as IBM-943 (Programming Guide, chapter 10, pages 199 to 202). With COLLSEQ(LOCALE) the order is the locale's, which no page here describes for this pair.
+- GnuCOBOL 3.2 (`cobc -std=default`, `mf` and `ibm`, run on 2026-12-23; evidence for GnuCOBOL only): `'≒'` at X'8790' and at X'81E0' compare unequal; REPLACE and COPY REPLACING with one code do not match the other; data-names that differ only in the code are two names.
+
+Searched without result:
+
+- `reference/micro-focus/**/*.htm*` (all versions, Japanese and English) for 外字, 機種依存, NEC 選定, IBM 拡張, 同一の文字, Windows-31J, MS932, CP932, IBM-943 and SJIS: only USAGE pages (機種依存性) and tools that save copybooks as SJIS (MDCLGEN, GUID-9F3D1A75).
+- The directives NCHAR (HRCDRHCDIR4J), JAPANESE (HRCDRHCDIR8V), DBCS (HRCDRHCDIR2I) and DBCHECK (HRCDRHCDIR2H) of Visual COBOL 11.0: DBCHECK checks that a DBCS literal has valid 16-bit characters; none speaks of two codes.
+- "Shift-JIS 文字エンコード" (GUID-5DA8A03E, under the deployment of JVM COBOL; ED110, VC80, VC100 and VC110 at amc.rocketsoftware.co.jp give the same page; saved in `reference/micro-focus/t0281/`): platforms "may support different Shift-JIS character sets"; nothing on equality. The microfocus.com address of it (`10252761.microfocus.com/documentation/cobol/30pu12/`) does not resolve.
+- "サポートされている国別コード" (HHDATHCONF03, VC110 and VC30 at amc.rocketsoftware.co.jp): MFCODESET tables for EBCDIC and ASCII conversion at run time, not the compiler.
+- The Japanese PDFs of Net Express 5.0 (`reference/micro-focus/net-express-5.0-ja`): pdftotext gives no readable Japanese, so they were not searched.
+- The Japanese Language Reference of Enterprise COBOL 6.1 (SC43-3031-04): pdftotext gives no readable Japanese either.
+- Two web searches (Japanese and English) for Micro Focus and NEC or IBM extended characters: only IBM's pages on IBM-943 and IBM-932 and general pages on Shift_JIS.
+
+<a id="mf-backspace-replace-mode"></a>
+
+## Micro Focus: Backspace in replace mode of an ACCEPT field (T0309, 2026-12-23)
+
+In Micro Focus (Adis), Backspace in replace (overtype) mode moves the cursor back one character and puts there a character popped from the restore buffer: the characters which were typed over come back, the last one typed over first. It is not the value which the field had at that position when the `ACCEPT` began, and not the prompt character. An empty buffer, or a character not valid in the field, gives a space, or a zero in a numeric field. This is the default; option 2 of the ADISCTRL setting "Auto-restore during backspace in replacement editing mode" gives spaces instead.
+
+- **Backspace Character.** "Moves the cursor to the unprotected character position logically preceding the current one, pushes the character there into the retype buffer and replaces it with one popped from the restore buffer. When in insert mode, removal is achieved by moving the remaining characters in the field along one position and popping a character from the overflow buffer to occupy the gap at the end." and "In either case, if the relevant buffer is empty or the next character is not valid for the field, a space or zero (according to type of field) is used." (Server Express 4.0 SP2, "Configuring Your Keyboard", Standard Adis Key Functions, `uikeyc.htm`; the same in Japanese as 機能 14：文字のバックスペース in Visual COBOL 11.0 and 8.0, BKCICIADISS043, 「その文字を再入力用のバッファーにプッシュし、復元用のバッファーから取得した文字に置き換えます」.)
+- **What else fills the restore buffer.** Delete Character "Pushes the character currently under the cursor into the restore buffer" (not in numeric fields); Clear to End of Field and Clear Field push the characters they clear; Clear Screen empties the restore and retype buffers (same page). An insert which pushes a character off the end puts it in the overflow buffer (Insert Single Character, same page).
+- **The setting.** "Auto-restore during backspace in replacement editing mode. Specify the action of the Backspace key in free-format fields, when in replacement editing mode": 1 "Auto-restore is enabled. Previously overtyped characters are restored, as characters are deleted. This is the default."; 2 "Auto-restore is disabled. Deleted characters are replaced by spaces." (Server Express 4.0 SP2, "Configuring Enhanced ACCEPT and DISPLAY", `uiadcf.htm`; the same in Object COBOL 4.1 `uiadcf.htm`; in Japanese 置換編集モードでのバックスペース中の自動復元 in Visual COBOL 11.0 and 8.0, BKCICIADCFS023.)
+- **A number.** PIC 9(5) holding 00000: typing 1, 2, 4 gives 12400, then Backspace 12000 (Server Express 4.0 SP2, "Adis", `uiadis.htm`). The same page: "Data entry of simple numeric and numeric-edited fields with no zero suppression is similar to that for alphanumeric fields", which T0320 takes to mean that Backspace and the clears work in them as in texts.
+- **Not said.** Only the setting says that typing over pushes the old character into the restore buffer; how many characters the buffers hold; whether moving to another field empties them (only Clear Screen is named). Retype Character "Pops a character from the restore buffer", although Backspace pushes into the retype buffer; Visual COBOL 11.0 has the same wording (復元用のバッファー), so this stays unclear.
+- **Other vendors, as context only.**
+  - RM/COBOL 12 User's Guide, p. 213 (field editing keys) and p. 382 (TERM-INPUT, BACKSPACE): a destructive backspace, described without regard to replacement or insertion mode, which deletes the character left of the cursor, moves the rest left and puts the prompt character (a space without PROMPT) at the right end.
+  - Hitachi COBOL2002 使用の手引 手引編 (3021-3-602-50), 12.2.2 キーの機能, p. 256: BackSpace 「現在カーソルが位置づけられているカラムの入力を取り消し，カーソルが左に 1 カラム移動します」, without saying what is left there; 3021-3-602-30 and -40 have the same list.
+  - GnuCOBOL: measured with cobc 3.2 in [tools/screens](../../tools/screens/README.md), as in [compatibility.md](../dialects/compatibility/screens.md#the-screen-of-gnucobol); not measured again here.
+- **Searched without a result.**
+  - `reference/micro-focus/**` (all editions, en and ja) for "replacement mode", "replace mode", "overtype", "insert mode", "auto-restore", "restore buffer", "retype buffer", 置換編集, 自動復元, 復元バッファ, 再入力バッファ: only the pages above; the English pages of Visual COBOL 10.0 and 11.0 here do not include the Adis books; Net Express 3.0 and 3.1 `fhdfed.htm` and Server Express 5.0 `rhsqst13.htm`, `rhsqus03.htm` are about editors and SQL tools.
+  - Visual COBOL 11.0 ja BKCICIADCFS023 was not in `reference/`; fetched from https://www.amc.rocketsoftware.co.jp/manuals/VC110/Eclipse/BKCICIADCFS023.html (200, the same bytes as the 8.0 copy).
+  - ACUCOBOL-GT 8.1.3 Reference Manual, the nine Fujitsu PDFs and the other Hitachi PDFs in `reference/`: no Backspace.
+- **What this means for Cobaltite.** Until T0320, `run` with `--dialect MF` put back the character which the field had at that position when the `ACCEPT` began, which differed after Delete or a clear, after typing over at places reached with cursor keys, and in insert mode. Since T0320 it keeps the restore and overflow buffers as above; the readings taken where the pages are silent, and what is refused, are in [compatibility.md](../dialects/compatibility/screens.md#the-screen-of-micro-focus).
+
+<a id="acu-window-characters"></a>
+
+## Micro Focus: the characters and colours of the window syntax of ACUCOBOL-GT (T0034, 2026-12-23)
+
+The manuals of ACUCOBOL-GT tell how the colours of `DISPLAY WINDOW` count for the statements in the window, but not which characters draw `BOXED`, `DISPLAY LINE`, `DISPLAY BOX` and `SHADOW`: those are left to the terminal and to settings of the ACUCOBOL-GT run-time system, which Micro Focus does not have. The characters stay refused ([compatibility.md](../dialects/compatibility/screens.md#the-screen-of-micro-focus)).
+
+- **Micro Focus.** "the line-drawing set of the terminal" or "equivalent ASCII characters" (BKUIUIWNSYS003F001 to F003 of Visual COBOL 11.0; uiwnsy of Server Express 4.0 SP2). Nothing on the look of a shadow, nor on what the colours of a window do to later statements.
+- **Characters, ACUCOBOL-GT 8.1.3 Reference Manual.**
+  - BOXED: "The terminal's line drawing set is used to draw the box. If the terminal does not have a line drawing set, hyphens and vertical bar characters are used." (DISPLAY WINDOW, BOXED Phrase 2, p. 6-148). Corners are not named.
+  - DISPLAY LINE and DISPLAY BOX: "drawn using the best mode available on the display device", with "the appropriate intersection character" (General Rules 1 and 2, pp. 6-155, 6-158).
+  - ACCEPT FROM SCREEN returns the segments as the codes X"01" to X"11"; its technical note converts them with INSPECT to " -|+++++++++|-|- " (pp. 6-95, 6-96). That is an example for the program, not what the run-time system draws.
+- **Characters, ACUCOBOL-GT 8.1.3 Appendices.** DOS_BOX_CHARS gives the 13 segments of the Windows console run-time system, by default 196 179 218 191 192 217 193 195 194 180 197 223 220 when CODE_SYSTEM is not set (H-58, H-59); V23_GRAPHICS_CHARACTERS the codes of old UNIX run-time systems (H-184). No list for the terminals of UNIX.
+- **Shadow.** "The way the shadow is displayed is determined by the SHADOW-STYLE setting of the SCREEN option in your runtime configuration file" (SHADOW Phrase, p. 6-151). The SCREEN option is in section 4.4.2 of the User's Guide (Appendices, H-137), which is not among the 8.1.3 books in the Wayback Machine. W$PALETTE says only that colours 1, 8, 9 and 16 "affect the rendering of window shadows" (Appendices, I-336).
+- **Colours.**
+  - COLOR of DISPLAY WINDOW: "These colors are used whenever the window is erased and as default colors for future ACCEPT and DISPLAY statements"; a colour not given is inherited from the current window (COLOR Phrase 1 and 2, pp. 6-148, 6-149).
+  - HIGH, LOW and STANDARD "set the default intensity for any future ACCEPT/DISPLAY statements made to this window" (p. 6-149).
+  - REVERSED "exchanges the window's foreground and background colors. This will affect every ACCEPT and DISPLAY statement in the new window" (p. 6-148). What happens to a colour or REVERSE-VIDEO given in such a statement is not said.
+  - COLOR Phrase of the common screen options: a colour not given is "the corresponding default for the current subwindow" (rule 3, p. 6-26); its table has white 256 for the background (p. 6-25), where the page of Micro Focus has 25 (BKUIUIWNSYS003F003, also uiwnsy of Server Express 4.0 SP2).
+  - WINDOW_INTENSITY, by default 1, makes the runtime use the intensity of COLOR in DISPLAY WINDOW (Appendices, H-198); Micro Focus has no such setting, and its page says the attributes of COLOR are "actioned".
+- **Decided (T0330, 2026-12-23).** Executed as these pages say: the colours and the intensity of a window are those of its erasing and the defaults of its statements, inherited by a window in it; REVERSED exchanges the colours of every statement in the window, those it gives too ("every ... statement"). Refused: REVERSE-VIDEO and any intensity in a reversed window, and in WITH COLOR reverse video, underline, blink and a white background (25 or 256). See [compatibility.md](../dialects/compatibility/screens.md#the-screen-of-micro-focus).
+  - Why the rules of ACUCOBOL-GT apply: Micro Focus calls the syntax that of ACUCOBOL ("Your COBOL system provides some support for ACUCOBOL windowing syntax", uiwnsy of Server Express 4.0 SP2; the book "ACUCOBOL-GT window syntax", BKUIUIWNSY of Visual COBOL 11.0). Where the pages of Micro Focus say otherwise, they win: 0 in WITH COLOR is the default run-time system attribute, white on black (BKUIUIWNSYS003F003; uidatt of Server Express 4.0 SP2), not the colour of the current window (p. 6-26, rule 3).
+- **Searched without a result.**
+  - ACUCOBOL-GT 8.1.3 User Interface Programming (Book 2): graphical controls only (BAR, FRAME, border styles), no characters of windows in text mode.
+  - The extend release notes 9.0 to 10.2 in `reference/acucobol/`: BOXED only for entry fields (ECN-4274 of 9.2.3; 9.2.1).
+  - The Wayback Machine list of `supportline.microfocus.com/documentation/books/acu/813/`: as PDFs only the Reference Manual, the Appendices and User Interface Programming.
+- **Downloaded.** `reference/acucobol/acucobol-gt-8.1.3-appendices.pdf`.
+
+<a id="mf-pic-u"></a>
+
+## Micro Focus: PIC U, UTF-8 items and the U functions (T0346, 2026-12-23)
+
+Micro Focus has `PIC U` items of class UTF-8 in native COBOL from Visual COBOL and Enterprise Developer 6.0 on, which is level `MF"21"`; the U functions on alphanumeric UTF-8 text are older, from 2.2 Update 2 (level 18). So the grammar's `MF>=21` for `PIC U` is right, and the refusal of T0333 ("IBM only") is wrong for Micro Focus 6.0 and later: there it is a feature still to implement, with these pages. COBOL Server 2.3J (level 18) has no `PIC U`, but has the U functions.
+
+- **When, by version** (Japanese manuals on amc, `VC<v>/Eclipse/`, and `reference/micro-focus/visual-cobol-<v>-ja/`):
+
+| Feature | First version | Page |
+| --- | --- | --- |
+| `ULENGTH`, `UPOS`, `USUBSTR`, `USUPPLEMENTARY`, `UVALID`, `UWIDTH` on alphabetic or alphanumeric arguments of UTF-8 text | ED 2.2 Update 2 (2.1, 2.2, 2.2 Update 1: 404); in 2.3 | GUID-B1074B5A (ULENGTH) and siblings: "argument-1 must be alphabetic or alphanumeric, and must contain valid UTF-8 encoded characters" |
+| `PIC U`, `BYTE-LENGTH`, `U"…"`, `UX"…"`, `GROUP-USAGE UTF-8`, MOVE, comparison, VALUE | 6.0 (5.0 has none of them) | What's New of 6.0 (GUID-60E2DD1E): "IBM の Enterprise COBOL バージョン 6.3 で導入された PIC U データ型がネイティブ COBOL でサポートされるようになりました" |
+| U functions also on national (UTF-16) and UTF-8 arguments | 6.0 | GUID-60E2DD1E; ULENGTH of 11.0 |
+| `DYNAMIC LENGTH` (PIC X or PIC U), `PIC U` in JVM COBOL | 7.0 | What's New of 7.0 (GUID-08188A1C); GUID-281996F7 |
+| Directive `DISPLAY-PICU"ANSI"`/`"UTF8"` | 8.0 (no page and not in the list HRCDRHCDIR0W of 6.0 and 7.0) | What's New of 8.0 (GUID-44E3F22D); GUID-D7ABC936 |
+| Level 21 = 6.0, 22 = 8.0, 23 = 10.0 | | directive MF, HRCDRHCDIR4E of 11.0 |
+
+- **Rules** (11.0 unless named; the same pages of 6.0 to 10.0 have these sections too):
+  - Storage: "各文字に必要な記憶域のバイト数は 4 バイトです", so `PIC U(4)` takes 16 bytes; unused bytes are padded with x'20', truncation happens on a character boundary (UTF-8 データ, GUID-ED574236 of 6.0 and 11.0). LENGTH of `PIC U(n)` is always n, though the storage is 4*n bytes (LENGTH, HRLHLHPDF70O).
+  - `PIC U BYTE-LENGTH n`: exactly n bytes, padded with UTF-8 blanks or truncated; only one U; not with DYNAMIC LENGTH; the number of characters lies in [ceil(n/4), n] (PICTURE, HRLHLHPDF40G; GUID-ED574236). In a `GROUP-USAGE UTF-8` group only BYTE-LENGTH items; the group is treated as `PIC U BYTE-LENGTH` of its byte length (GROUP-USAGE, HRLHLHPDF40V).
+  - USAGE: only UTF-8, implied when omitted; the allowed figurative constants and other clauses are listed (HRLHLHPDF40G, symbol U).
+  - VALUE: a UTF-8 literal, an alphanumeric literal (converted to UTF-8) or a figurative constant; for fixed character length the characters, for BYTE-LENGTH the bytes must fit (VALUE, HRLHLHPDF40R).
+  - Literals `U"…"`/`U'…'` with `\uhhhh` and `\U00hhhhhh` escapes (not D800–DFFF), `UX"…"` checked as valid UTF-8; class UTF-8 literals are native COBOL only (UTF-8 定数, GUID-03D75585). Figurative constants: SPACE UX'20', HIGH-VALUE UX'F48FBFBF', LOW-VALUE UX'00' (表意定数値, HRLHLHCLANU014F004).
+  - MOVE: a non-UTF-8 sender is converted to UTF-8 first; UTF-8 to UTF-8 is not converted; not splitting a character on truncation is "プログラマーの責任" (MOVE, HRLHLHPDFA02). The overview says a UTF-8 item moves only to national or UTF-8 items and receives alphabetic, alphanumeric, national or UTF-8 (GUID-ED574236).
+  - Comparison: the other operand is converted to UTF-8, the shorter is padded with UTF-8 blanks, characters compare by their hexadecimal value, PROGRAM COLLATING SEQUENCE has no effect (比較条件, HRLHLHPDF60C).
+  - Functions taking UTF-8: BIT-OF, BYTE-LENGTH, DISPLAY-OF, HEX-OF, LENGTH, LOWER-CASE, NATIONAL-OF (default CCSID 1208), TRIM, UPPER-CASE and the six U functions (GUID-ED574236; HRLHLHPDF70E, HRLHLHPDF70S, HRLHLHPDF70Z, HRLHLHPDF71H). UNSTRING takes USAGE UTF-8 (HRLHLHPDFC0B).
+  - `DISPLAY-PICU`: `ANSI` (default) converts `PIC U` items to code page 1252 before they are shown, `UTF8` shows them directly; set `UTF8` for a UTF-8 code page or a UTF-8 LANG on UNIX; 9.0 on adds "Enterprise Server 環境では DISPLAY-PICU"UTF8" を設定しないでください" (GUID-D7ABC936 of 8.0 and 9.0).
+- **Unclear, for the implementing task.**
+  - The reserved word table gives `BYTE-LENGTH` level 22 (8.0), but the PICTURE page of 6.0 already has the BYTE-LENGTH phrase ([dialect-versions.md](../dialects/dialect-versions.md)).
+  - What `DISPLAY-PICU"ANSI"` shows on UNIX in a locale other than UTF-8 (Shift_JIS, as in production): the page names only code page 1252.
+  - The MOVE table of HRLHLHPDFA02 and the overview GUID-ED574236 must be read side by side for UTF-8 to alphanumeric.
+- **Downloaded** to `reference/micro-focus/t0346/`: UTF-8 データ of 6.0 and 11.0, DISPLAY-PICU of 8.0 and 9.0, What's New of 6.0, 7.0 and 8.0, the directive lists of 7.0 and 8.0, ULENGTH of ED 2.2 Update 2.
+- **Searched without a result.**
+  - DISPLAY-PICU (GUID-D7ABC936) on amc: `VC60`, `VC70`, `ED60` and `VC120` answer 404; UTF-8 データ (GUID-ED574236) of `VC120` 404 (amc has no 12.0).
+  - ULENGTH (GUID-B1074B5A) of `ED21`, `ED22` and `ED22U1` (`html/`) 404; the What's New of Visual COBOL 2.2 Update 2 (GUID-AD5D0C55) does not name the U functions.
+  - No PIC U, USAGE UTF-8 or BYTE-LENGTH in the Language References of Visual COBOL 3.0 to 5.0 and Enterprise Developer 2.1 to 5.0 in `reference/`.
+- **Tests that should pin this** (by the implementing or refusing task): each test names its page, at least HRLHLHPDF40G, GUID-ED574236, GUID-03D75585, HRLHLHPDF40R, HRLHLHPDFA02, HRLHLHPDF60C, HRLHLHPDF40V, HRLHLHPDF70O, GUID-D7ABC936 and HRCDRHCDIR4E (PIC U rejected below `MF"21"`, accepted from it); GUID-B1074B5A for the U functions from level 18.

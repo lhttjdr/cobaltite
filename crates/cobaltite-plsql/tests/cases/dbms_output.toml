@@ -1,5 +1,5 @@
 # DBMS_OUTPUT, by the PL/SQL Packages and Types Reference 23 ("PTR"), chapter DBMS_OUTPUT, and as
-# Oracle Database Free 23.26 does it (docs/evidence.md, "PL/SQL: DBMS_OUTPUT on Oracle Database
+# Oracle Database Free 23.26 does it (docs/evidence/plsql.md, "PL/SQL: DBMS_OUTPUT on Oracle Database
 # Free 23.26"). Its buffer is of the session, and the check against Oracle runs all cases in one:
 # so each case which runs begins with DISABLE, which purges it, and ENABLE. That a new session has
 # it disabled, and that it stays from block to block, tests/sessions.rs shows.

@@ -3,7 +3,7 @@ name = "cobaltite-graph"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "The graph of a COBOL program, control flow and data flow, as JSON lines for a graph database (docs/graph-export.md)."
+description = "The graph of a COBOL program, control flow and data flow, as JSON lines for a graph database (docs/ai/graph-export/README.md)."
 
 [dependencies]
 cobaltite-copybooks = { path = "../cobaltite-copybooks" }

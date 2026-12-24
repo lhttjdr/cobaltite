@@ -17,7 +17,7 @@
 #
 # Variables:
 #   COBALTITE_ORACLE_IMAGE  the image; by default Oracle AI Database 26ai Free 23.26.4, which the
-#                           cases of tests and docs/evidence.md were measured with
+#                           cases of tests and docs/evidence/README.md were measured with
 #   COBALTITE_ORACLE_KEEP   when sourced: the container cobaltite-oracle, which stays, rather than
 #                           one which is removed when the shell ends
 #   COBALTITE_ORACLE_PORT   the port on this machine, 1521
@@ -35,7 +35,7 @@
 #   (under the Universal Permissive License 1.0), taken from GitHub at the commit $images_commit;
 #   nothing of it goes into the repository;
 # - with the RPM of Oracle AI Database 26ai Free 23.26.4 from download.oracle.com (under the Oracle
-#   Free Use Terms and Conditions), the release whose mappings tests and docs/evidence.md have;
+#   Free Use Terms and Conditions), the release whose mappings tests and docs/evidence/README.md have;
 # - its createDB.sh makes the database with ORACLE_CHARACTERSET at the first start of the
 #   container.
 #

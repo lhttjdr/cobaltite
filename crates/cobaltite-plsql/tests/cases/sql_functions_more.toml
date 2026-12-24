@@ -1,7 +1,7 @@
 # More SQL functions in expressions of PL/SQL (LR 23, ch. 2, "SQL Functions in PL/SQL Expressions";
 # SQL Language Reference 23, ch. 7): REMAINDER, BITAND, REVERSE, ASCIISTR, UNISTR, the byte and
 # character length and position functions, and the regular expression functions. Values are those
-# of Oracle AI Database 26ai Free 23.26.4 (docs/evidence.md).
+# of Oracle AI Database 26ai Free 23.26.4 (docs/evidence/plsql.md).
 
 [[case]]
 name = "REMAINDER: the nearest multiple, the sign of the remainder"

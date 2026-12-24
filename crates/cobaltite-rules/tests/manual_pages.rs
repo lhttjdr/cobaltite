@@ -1,5 +1,6 @@
-//! The pages of the manuals which the docs cite (docs/*.md in English, Chinese and Japanese, but
-//! the search record evidence.md, the open items of todo.md and the generated syntax-diagrams.md)
+//! The pages of the manuals which the docs cite (the Markdown files under docs/ in English, Chinese and
+//! Japanese, and the translations of the README, but the search records in docs/evidence/, the open items of
+//! todo.md and the generated syntax-diagrams.md with its pages)
 //! are each named by a test or by the code: what they tell is pinned there. A page which only says
 //! where something comes from, with nothing which a test can show, is in `manual_pages_exempt.tsv`,
 //! with the reason; so is one still to be pinned ("pending:").
@@ -27,8 +28,14 @@ use std::path::{Path, PathBuf};
 
 const EXEMPT: &str = "manual_pages_exempt.tsv";
 
-/// The docs which are not checked: a search record, open items, and pages made from the specs.
-const NOT_CITING: [&str; 3] = ["evidence.md", "todo.md", "syntax-diagrams.md"];
+/// The docs which are not checked: open items, and pages made from the specs.
+const NOT_CITING: [&str; 2] = ["todo.md", "syntax-diagrams.md"];
+
+/// The folders under docs/ which are not checked: the search records, and the pages made from the specs.
+const NOT_CITING_FOLDERS: [&str; 2] = ["evidence", "syntax-diagrams"];
+
+/// The translations of the README, at the root of the repository.
+const README_TRANSLATIONS: [&str; 2] = ["README.zh.md", "README.ja.md"];
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -94,17 +101,25 @@ fn exempt() -> BTreeMap<String, String> {
     out
 }
 
-/// The docs which cite pages: the Markdown files of docs/, docs/zh and docs/ja, but [`NOT_CITING`].
+/// The docs which cite pages: the Markdown files under docs/ (the chapter folders, docs/zh and docs/ja), but
+/// [`NOT_CITING`] and [`NOT_CITING_FOLDERS`], and [`README_TRANSLATIONS`].
 fn citing_docs() -> Vec<PathBuf> {
-    let mut out = Vec::new();
-    for folder in ["docs", "docs/zh", "docs/ja"] {
-        for entry in fs::read_dir(root().join(folder)).unwrap().flatten() {
+    fn below(folder: &Path, out: &mut Vec<PathBuf>) {
+        for entry in fs::read_dir(folder).unwrap().flatten() {
+            let path = entry.path();
             let name = entry.file_name().to_string_lossy().into_owned();
-            if name.ends_with(".md") && !NOT_CITING.contains(&name.as_str()) {
-                out.push(entry.path());
+            if path.is_dir() {
+                if !NOT_CITING_FOLDERS.contains(&name.as_str()) {
+                    below(&path, out);
+                }
+            } else if name.ends_with(".md") && !NOT_CITING.contains(&name.as_str()) {
+                out.push(path);
             }
         }
     }
+    let mut out = Vec::new();
+    below(&root().join("docs"), &mut out);
+    out.extend(README_TRANSLATIONS.iter().map(|r| root().join(r)));
     out.sort();
     out
 }
@@ -112,7 +127,7 @@ fn citing_docs() -> Vec<PathBuf> {
 #[test]
 fn cited_pages_are_tested() {
     let docs = citing_docs();
-    assert!(docs.iter().any(|d| d.ends_with("compatibility.md")) && docs.iter().any(|d| d.ends_with("input.md")), "{docs:?}");
+    assert!(docs.iter().any(|d| d.ends_with("dialects/compatibility/README.md")) && docs.iter().any(|d| d.ends_with("using/input/README.md")), "{docs:?}");
     let cited: BTreeSet<String> = docs.iter().flat_map(|d| ids(&fs::read_to_string(d).unwrap())).collect();
     let mut named = BTreeSet::new();
     ids_below(&root().join("crates"), &mut named);

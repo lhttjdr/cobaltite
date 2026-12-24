@@ -1744,7 +1744,7 @@ fn is_for_file(family: Family, s: &Setting) -> bool {
 /// command line of `cob` also after `=`, which `cob` makes parentheses (`directives_of_cob`); no page takes apostrophes
 /// for it, and APOST and QUOTE change only literals, not directives. The apostrophes which the pages of `cob` show are
 /// those around the whole text of an option (BKCYCYCOBCUSCO of Visual COBOL 8.0); whether `cob` takes away those
-/// within it, no page tells (docs/evidence.md#mf-directive-quotes).
+/// within it, no page tells (docs/evidence/micro-focus.md#mf-directive-quotes).
 const APOSTROPHES: &str = "as a parameter of a directive is in quotation marks or parentheses, and no page takes apostrophes for it \
     (HRCDRHCDIR0X of Visual COBOL 11.0; HHBUCHCOMP08 of Visual COBOL 8.0 and Enterprise Developer 2.3; 6.5.1 of cycomp, Server Express 4.0 SP2)";
 
@@ -2079,11 +2079,11 @@ fn numcheck_ends(arguments: &[String]) -> (bool, bool) {
 /// pp. 388-392), but no page tells whether a subscript, an operand of DISPLAY or of a comparison is such an item,
 /// and checks which the compiler finds at compile time are removed, "regardless of whether NUMCHECK(MSG) or
 /// NUMCHECK(ABD) is in effect" (Migration Guide of 6.4, GC27-8715-03, pp. xl, 172), which ones the manuals do
-/// not tell. The search is in docs/evidence.md.
+/// not tell. The search is in docs/evidence/README.md.
 const NUMCHECK_BINARY: &str = "as the manual does not tell which uses of binary items it checks: \"sending data items\", but not \
                                whether a subscript or an operand of DISPLAY or of a comparison is one, nor which checks the compiler \
                                removes as it finds them at compile time, with MSG or ABD (Enterprise COBOL 6.4 Programming Guide, \
-                               SC27-8714-03, pp. 388-392; Migration Guide, GC27-8715-03, pp. xl, 172; see docs/evidence.md)";
+                               SC27-8714-03, pp. 388-392; Migration Guide, GC27-8715-03, pp. xl, 172; see docs/evidence/README.md)";
 
 /// Why NUMCHECK with ABD for zoned or packed numbers is refused. Such a number which is not valid ends the
 /// program here too (`run.invalid-zoned = "error"` of IBM), but where its value is read, which is not where
@@ -2095,7 +2095,7 @@ const NUMCHECK_ZONED: &str = "as a zoned or packed number which is not valid end
                               not where NUMCHECK checks it: before each statement for each sending item, with ALPHNUM and \
                               LAX as the Enterprise COBOL 6.4 Programming Guide tells (SC27-8714-03, pp. 388-390), and the \
                               manuals do not tell which checks the compiler removes as it finds them at compile time, with MSG \
-                              or ABD (Migration Guide, GC27-8715-03, pp. xl, 172; see docs/evidence.md)";
+                              or ABD (Migration Guide, GC27-8715-03, pp. xl, 172; see docs/evidence/README.md)";
 
 /// [IBM] CURRENCY(literal) ("CURRENCY" in the Programming Guide of 6.4, SC27-8714-03, p. 358): "a valid COBOL
 /// alphanumeric literal (optionally a hexadecimal literal) that represents a single character", delimited "with
@@ -2793,7 +2793,7 @@ fn only(s: &Setting, known: &[&str]) -> Effect {
     if words.all(is_known) { Effect::None } else { Refused("") }
 }
 
-/// Found out with cobc 3.2, see docs/compatibility.md: it takes any name, and those which it
+/// Found out with cobc 3.2, see docs/dialects/compatibility/README.md: it takes any name, and those which it
 /// does not know have no effect, such as TRUNC. Hyphens in a name do not matter.
 fn gnucobol(s: &Setting, rules: &Rules) -> Effect {
     let measured = |all: &[(&'static str, &'static str)]| Effect::Rules(all.to_vec(), Evidence::Measured);
@@ -2828,7 +2828,7 @@ fn gnucobol(s: &Setting, rules: &Rules) -> Effect {
 /// the GnuCOBOL 3.2 manual does not describe it (only -fno-reserved=word).
 const GNUCOBOL_REMOVE: &str = "with which cobc 3.2 does not compile anything: it aborts (status 127 on Windows, a floating point exception on Linux), \
                                also for a word which is not reserved, and the GnuCOBOL 3.2 manual does not describe it \
-                               (it has -fno-reserved=word); see docs/evidence.md";
+                               (it has -fno-reserved=word); see docs/evidence/README.md";
 /// Why CALLFH with the name of a handler is refused for GnuCOBOL (see `gnucobol`).
 const GNUCOBOL_CALLFH: &str = "with a handler other than EXTFH, as files are handled here, not by a program which each file \
                                statement calls with an FCD3 (measured with cobc 3.2; the GnuCOBOL 3.2 manual tells only \
@@ -3128,11 +3128,11 @@ const RM_ANSI_SETS: &str = r#"COMP-6"1" SEQUENTIAL"RECORD" NOTRUNC OLDINDEX NOOP
 /// file, 9/013 (fhmisc), and 00 for 04, 05 and 07 (emfsta of Server Express 2.0); HRLHLHASTA02 and the
 /// column of emfsta leave out 14 and 35 to 49. The same in fhscod, emfsta and fhfsta of Server Express
 /// 4.0 SP2. What else NOANS85 changes is not described either: ALPHABETIC, the order of PERFORM and moves to groups of
-/// variable length (HRCDRHCDIR18). See compatibility.md for what was searched.
+/// variable length (HRCDRHCDIR18). See docs/dialects/compatibility/README.md for what was searched.
 const ANS74: &str = "as the manuals give the file statuses of ANSI'74 for few of the conditions which have others in ANSI'85";
 
 /// ISO2002 with any level (HRCDRHCDIR3V of Visual COBOL 8.0 and 11.0; cyadir of Server Express 4.0 SP2
-/// has no more). See compatibility.md for what was searched.
+/// has no more). See docs/dialects/compatibility/README.md for what was searched.
 const ISO2002: &str = "as its page names behaviours which it does not describe, as that of RETURNING of PROCEDURE DIVISION and CALL, \
     and the values which it adds to the file statuses";
 
@@ -3345,7 +3345,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // HRCDRHCDIR1Q: only with COPYLBR, as .lbr libraries are not read here.
         ("NOCANCELLBR", None) => Effect::None,
         // HRCDRHCDIR2N: READ gets 9/068 for a record which another program locked, which never happens here, as
-        // the locks of others are not seen (see compatibility.md).
+        // the locks of others are not seen (see docs/dialects/compatibility/README.md).
         ("NODETECTLOCK", None) => Effect::None,
         // HRCDRHCDIR26: CONVSPACE, the default, turns the double-byte spaces of the source into single-byte ones
         // with NODBSPACE, and NOCONVSPACE keeps them; the source is read so (`Characters` of cobaltite-cobol).
@@ -3653,7 +3653,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("OLDINDEX", _) if is_plain => rule("storage.index", "2"),
         ("NOOLDINDEX", _) if is_plain => rule("storage.index", "4"),
         // HRCDRHCDIR5P: READ waits until another program has given up the lock, which `cobaltite run`
-        // does not see, see docs/compatibility.md.
+        // does not see, see docs/dialects/compatibility/README.md.
         ("RETRYLOCK" | "NORETRYLOCK", _) if is_plain => Effect::None,
         // HRCDRHCDIR1F, HRCDRHCDIR7C, HRCDRHCDIR36: the locks which other programs see, as above. HRCDRHCDIR7D: writes
         // past the buffers of the system, which only a crash shows.
@@ -3939,11 +3939,11 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // is called only when the variable is set), or since then the program which CONVERTSTATUS of the
         // file handler names, hoststat for the statuses of IBM, which no manual lists (BKFHFHFSTAS007 and
         // HRFLRHEXFH0V of Enterprise Developer 11.0, fhfsta of REUZE Developer 6.0d; searched on the web
-        // on 2026-12-17, see compatibility.md).
+        // on 2026-12-17, see docs/dialects/compatibility/README.md).
         ("COBFSTATCONV", _) if is_plain => Refused("as the module which the environment variable COBFSTATCONV names is not called"),
         // The record area of a file is there only while the file is open, and using it else "may"
         // give COBRT203 or COBRT114 (HRCDRHCDIR8S), whose pages (HRERRHRERR4D, 2B) name it only as one of
-        // their possible causes (searched on the web on 2026-12-17, see compatibility.md).
+        // their possible causes (searched on the web on 2026-12-17, see docs/dialects/compatibility/README.md).
         ("HOSTFD", _) if is_plain => Refused("as the record area of a file is there only while the file is open, which is not followed here"),
         // ACCEPT and DISPLAY become READ and WRITE of a file (HRCDRHCDIR3O, HRCDRHCDIR4Z, and
         // cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1, which add the code of the characters; Object
@@ -4040,7 +4040,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // NONATIVE-FLOATING-POINT in all English pages (Server Express 5.1 WrapPack 2, Net Express 5.1 WrapPack 1, Visual
         // COBOL 8.0) and in the Japanese ones of Visual COBOL and Enterprise Developer; the Japanese cyadir of Server
         // Express 4.0 SP2, 5.0 and 5.1 says NATIVE-FLOATING-POINT, which the English original of 5.1 does not
-        // (docs/evidence.md).
+        // (docs/evidence/README.md).
         ("NATIVEFLOATINGPOINT", _) if is_plain => Effect::NativeFloats(true),
         ("NONATIVEFLOATINGPOINT", _) if is_plain => Effect::NativeFloats(false),
         // HRCDRHCDIR8C (Visual COBOL 8.0 and 11.0; cyadir of Server Express 4.0 SP2, the same): without ON SIZE ERROR
@@ -4071,7 +4071,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("SHAREOUTDD" | "NOSHAREOUTDD" | "OLDSTRMIX" | "NOOLDSTRMIX", None) => Effect::None,
         // The internal ones which cannot be in the source (HRCDRHCDIR78 to 7A, 48). The files of directives of USE,
         // DIRECTIVES and DIR (HRCDRHCDIR74, 2R) are read in their place by `Directives::expand`, in the folder of
-        // the project and in COBDIR (docs/input.md); they come here only where no folder is known.
+        // the project and in COBDIR (docs/using/input/README.md); they come here only where no folder is known.
         ("WB" | "WB2" | "WB3" | "LNKALIGN", _) => Refused("as its page does not let it be set in the source"),
         ("USE" | "DIRECTIVES" | "DIR", _) => Refused("as no folder is known here in which to look for its file of directives (HRCDRHCDIR74, 2R)"),
         // Files.
@@ -4466,7 +4466,7 @@ mod tests {
         assert_eq!(micro_focus_dialect_name("rocket"), "MF");
         assert_eq!(micro_focus_dialect_name("entcobol"), "ENTCOBOL");
         // The dialects of the mainframe compilers are all refused for other directives which they set
-        // (COBFSTATCONV, HOSTFD, INDD and OUTDD; see compatibility.md); BS2000 too, whose size is not decided.
+        // (COBFSTATCONV, HOSTFD, INDD and OUTDD; see docs/dialects/compatibility/README.md); BS2000 too, whose size is not decided.
         for dialect in ["OSVS", "DOSVS", "VSC21", "VSC22", "VSC23", "VSC24", "COBOL370", "COBOL371", "COBOL372", "MVS", "OS390", "ENTCOBOL", "BS2000"] {
             let all = refusals(Dialect::MicroFocus, Line::Set(format!("DIALECT\"{dialect}\"")), Place::BeforeAll);
             assert!(!all.is_empty(), "{dialect}");
@@ -5183,7 +5183,7 @@ mod tests {
     }
 
     /// The directives in the source which change what a program does and stay refused, each with why; what was
-    /// searched for each is in compatibility.md ("Options in the source").
+    /// searched for each is in docs/dialects/compatibility/options.md ("Options in the source").
     #[test]
     fn micro_focus_directives_which_stay_refused() {
         let refused = |text: &str| refusals(Dialect::MicroFocus, Line::Set(text.into()), Place::BeforeAll);
@@ -5350,7 +5350,7 @@ mod tests {
     /// A dialect is taken only when every directive of its page is (HRCDRHCDIR2P): these are all the
     /// directives which keep each refused, set one after the other as the page has them (HRCDRHCDIRB0 to BC,
     /// GUID-890698BF for DOSVS; cyadir of Server Express 2.0 for SAA1 and SAA2). Why each is refused is in
-    /// compatibility.md. ACU, ANS85 and MF have none.
+    /// docs/dialects/compatibility/README.md. ACU, ANS85 and MF have none.
     #[test]
     fn micro_focus_dialects_and_what_keeps_them_refused() {
         let mainframe = ["COBFSTATCONV", "HOSTFD", "INDD\"SYSIN 80 R\"", "OUTDD\"SYSOUT 121 R\""];
@@ -5495,7 +5495,7 @@ mod tests {
         assert_eq!(refusals(Dialect::MicroFocus, Line::Set("NOODOOSVS".into()), Place::BeforeAll), [""; 0]);
     }
 
-    /// The directives whose pages compatibility.md cites: what each does here, or why it is refused.
+    /// The directives whose pages docs/dialects/compatibility/README.md cites: what each does here, or why it is refused.
     #[test]
     fn micro_focus_directive_pages() {
         let mf = |line: &str| refusals(Dialect::MicroFocus, Line::Set(line.into()), Place::BeforeAll);

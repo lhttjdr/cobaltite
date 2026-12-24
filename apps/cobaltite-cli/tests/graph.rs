@@ -1,4 +1,4 @@
-//! `cobaltite analyze`: the graph export of docs/graph-export.md. Each project in `tests/graph/`
+//! `cobaltite analyze`: the graph export of docs/ai/graph-export/README.md. Each project in `tests/graph/`
 //! has `expected.jsonl`, the lines of `graph.ndjson`, sorted. With COBALTITE_WRITE_GRAPH=1 the
 //! test writes them, to be read before they are kept.
 
@@ -113,7 +113,7 @@ fn manifest() {
     assert_eq!(manifest["analyzed"], serde_json::json!(["src/main.cbl"]));
     assert_eq!(manifest["graph"]["file"], "graph.ndjson.gz");
     assert!(unit["read"]["folders"].is_array() && unit["summary"].is_array() && unit["not_found"].is_array());
-    // The binary unit file (docs/graph-export.md, "Unit files"): gzip of CGU1, then its lines with a
+    // The binary unit file (docs/ai/graph-export/units.md, "Unit files"): gzip of CGU1, then its lines with a
     // string table; graph.ndjson holds them as text, so the ids are written once in the unit file.
     let gzip = std::fs::read(out.join("units/src/main.cbl.cgu.gz")).unwrap();
     let mut binary = Vec::new();
@@ -307,7 +307,7 @@ fn definitions_sets() {
 }
 
 /// The set ids with another `-j`, and in an upper layer after a statement is added
-/// (docs/graph-export.md, Data flow; T0156/T0166 review). The base and the upper layer have the
+/// (docs/ai/graph-export/README.md, Data flow; T0156/T0166 review). The base and the upper layer have the
 /// same Definitions lines with `--jobs 1` and `--jobs 4`. Adding one statement in the middle of
 /// `sets.cbl` changes that unit only: the sets whose writes are before the new statement keep
 /// their ids; those whose writes are after it get new ids, as statement ids are numbered by
@@ -351,7 +351,7 @@ fn definitions_ids_with_any_jobs_and_after_an_edit() {
 }
 
 /// The `text` of a statement is the source as written, each gap one space
-/// (docs/graph-export.md, Vertices). `names.cbl`, fixed format: names with hyphens and digits
+/// (docs/ai/graph-export/README.md, Vertices). `names.cbl`, fixed format: names with hyphens and digits
 /// (`G-1`, `A-1B`), signed numeric literals, a reference modification written against its name, a
 /// statement over three lines with a comment line between (its sequence number and indicator are
 /// a gap too), a continued word, a continued literal and a floating continued literal (one piece,
@@ -612,7 +612,7 @@ fn arcadedb_imports_the_base() {
         values(&db, "SELECT expand(in('CONTAINS')) FROM Statement WHERE id = 'statement:MAIN/FIRST-SECTION/STEP-TWO#2'", "id"),
         ["paragraph:MAIN/FIRST-SECTION/STEP-TWO"]
     );
-    // The two hops of format 12 (docs/graph-export.md, Data flow): the writes that reach a read,
+    // The two hops of format 12 (docs/ai/graph-export/README.md, Data flow): the writes that reach a read,
     // and the reads that a write reaches, through the Definitions vertex.
     assert_eq!(
         values(&db, "SELECT expand(in('REACHES').in('DEFINES_INTO')) FROM Statement WHERE id = 'statement:MAIN/FIRST-SECTION/STEP-TWO#2'", "id"),
@@ -1655,7 +1655,7 @@ fn line_id(v: &serde_json::Value) -> String {
 }
 
 /// Two programs of one PROGRAM-ID in two files of a project: each has `@<unit>` after its name,
-/// and so do all ids under it (docs/graph-export.md#ids); a program that is unique keeps its id;
+/// and so do all ids under it (docs/ai/graph-export/README.md#ids); a program that is unique keeps its id;
 /// two of one name in one file stay `T` and `T~2`, and only `T`, which another file has, gets
 /// `@<unit>`. A CALL and a CICS transaction of the name go to both, `ambiguous`.
 #[test]
@@ -1740,7 +1740,7 @@ fn duplicate_program_ids_get_the_unit() {
 /// `analyze --base`: adding a second program of an id that one unit had alone changes that unit
 /// (its ids get `@<unit>`), and removing it changes it back; a unit that keeps its `@<unit>` is
 /// reused. Each upper layer has the keys and program ids of a base written anew from the same
-/// files (docs/graph-export.md#ids, "Units, keys and the manifest").
+/// files (docs/ai/graph-export/units.md, "Units, keys and the manifest").
 #[test]
 fn incremental_duplicate_program_id_added_and_removed() {
     let root = copy_of("incremental", "inc-dup");
@@ -1813,7 +1813,7 @@ fn incremental_duplicate_program_id_added_and_removed() {
 }
 
 /// The names of the programs of the other files, which decide the `@<unit>` of a drill's ids, come
-/// from `.cobaltite-analyze/names.json` while the key of a file is unchanged (docs/graph-export.md,
+/// from `.cobaltite-analyze/names.json` while the key of a file is unchanged (docs/ai/graph-export/units.md,
 /// "Drill down to one program"): an unchanged project writes nothing and takes the kept names (a
 /// name put into the cache by hand is used); a changed file is parsed again and gets the new run;
 /// a file which takes the PROGRAM-ID of another gives both `@<unit>`, as the full graph does; a
@@ -1915,7 +1915,7 @@ fn program_drill_of_a_duplicate_id() {
 }
 
 /// `run --coverage --project`: the ids of coverage are those of the graph, `@<unit>` included, for
-/// the program, a nested one, its paragraphs and statements (docs/graph-export.md, "Names of
+/// the program, a nested one, its paragraphs and statements (docs/ai/graph-export/README.md, "Names of
 /// programs"); without the second file they are plain. Every id of the coverage file is a vertex
 /// of the graph.
 #[test]
@@ -1995,7 +1995,7 @@ fn project_of(test: &str, files: &[(&str, &str)]) -> PathBuf {
 
 /// `--program PAY` of `x.cbl`, which also has `UTIL`, which `y.cbl` has too: the drill writes
 /// `program:UTIL@src/x.cbl`, as the full graph does, though it makes the graph of `x.cbl` alone
-/// (docs/graph-export.md, "Drill down to one program").
+/// (docs/ai/graph-export/units.md, "Drill down to one program").
 #[test]
 fn program_drill_ids_are_those_of_the_full_graph() {
     let util = "IDENTIFICATION DIVISION.\nPROGRAM-ID. UTIL.\nPROCEDURE DIVISION.\n    GOBACK.\nEND PROGRAM UTIL.\n";
@@ -2015,7 +2015,7 @@ fn program_drill_ids_are_those_of_the_full_graph() {
     }
 }
 
-/// `@` in a name is `%40` (docs/graph-export.md, "Names of programs"): a literal PROGRAM-ID
+/// `@` in a name is `%40` (docs/ai/graph-export/README.md, "Names of programs"): a literal PROGRAM-ID
 /// "P@X.CBL" cannot be taken for `P` of a unit `X.CBL`, which a project with a second `P` in
 /// `X.CBL` would write as `P@X.CBL`.
 #[test]
@@ -2034,7 +2034,7 @@ fn at_in_a_name_is_escaped() {
 }
 
 /// A CALL of an ENTRY name which two programs have goes to both, each `ambiguous: true`, with the
-/// PASSES of each (docs/graph-export.md, "Between programs"); a CALL of a name which one program
+/// PASSES of each (docs/ai/graph-export/README.md, "Between programs"); a CALL of a name which one program
 /// enters is not ambiguous.
 #[test]
 fn call_of_an_entry_of_two_programs_is_ambiguous() {
@@ -2063,7 +2063,7 @@ fn call_of_an_entry_of_two_programs_is_ambiguous() {
 }
 
 /// Coverage of a file with two top-level programs of one PROGRAM-ID has `P` and `P~2`, the ids of
-/// the graph (docs/graph-export.md, "Names of programs"); with a third `P` in another file, `P@<unit>`
+/// the graph (docs/ai/graph-export/README.md, "Names of programs"); with a third `P` in another file, `P@<unit>`
 /// and `P~2`.
 #[test]
 fn coverage_ids_with_a_repeated_name_in_one_file() {

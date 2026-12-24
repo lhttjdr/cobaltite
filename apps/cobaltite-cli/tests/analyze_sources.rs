@@ -1,7 +1,7 @@
 //! `cobaltite analyze` on the kinds of programs which the tests of the interpreter and of the Java
 //! run time build with `format!` from fragments. `tools/analyze-test-sources.sh` collects all of those
-//! programs and analyzes them (docs/ai-loop.md, "The programs of the tests"); what it found is pinned
-//! here: the names of programs in ids (docs/graph-export.md, "Ids"), which coverage uses as well.
+//! programs and analyzes them (docs/ai/ai-loop.md, "The programs of the tests"); what it found is pinned
+//! here: the names of programs in ids (docs/ai/graph-export/README.md, "Ids"), which coverage uses as well.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -200,7 +200,7 @@ fn overload_ids_do_not_depend_on_the_others_enterprise_cobol_6_4_p112() {
 /// Two methods with one signature, which the compilers do not take ("Method names defined for a class
 /// must have unique signatures", Enterprise COBOL 6.4 Language Reference, p. 112), and two programs
 /// with one PROGRAM-ID in one source file: the second is `~2`. (Two such programs in two files are
-/// told apart by their path, docs/graph-export.md.)
+/// told apart by their path, docs/ai/graph-export/README.md.)
 #[test]
 fn same_names_in_one_file_get_a_number_enterprise_cobol_6_4_p112() {
     let one = show("01 I PIC S9(9) BINARY.", "I", "int");
@@ -231,7 +231,7 @@ fn indexer_property_and_iterator_have_names_guid_de841ef9() {
     }
 }
 
-/// The ids of the coverage file of `run` are those of the graph (docs/coverage.md, "The file"): a
+/// The ids of the coverage file of `run` are those of the graph (docs/execution/coverage.md, "The file"): a
 /// client and the class of overloads, run with coverage and analyzed, have the same program, procedure
 /// and statement ids. Coverage took the names of the IR before: all overloads `SHOW`, and the
 /// CLASS-OBJECT of Micro Focus `FACTORY`.

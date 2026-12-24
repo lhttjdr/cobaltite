@@ -1,6 +1,6 @@
 # The platform the batch is made for: UNIX, where lines of LINE SEQUENTIAL files end with x"0A" and a
 # x"0D" before it is data (BKFHFHORGSS005), so data/*.dat stays LF in every checkout (.gitattributes);
-# without a platform such files are neither read nor written (docs/semantic-rules.md).
+# without a platform such files are neither read nor written (docs/execution/semantic-rules.md).
 format = 1
 name = "harbor-orders"
 extends = ["MF"]

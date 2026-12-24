@@ -21,11 +21,11 @@ Manuals are the specification. Behaviour that no document states is refused, but
 1. Search other manuals of the vendor, other versions, release notes, the old manuals in `reference/micro-focus/`.
 2. Then the web: docs.rocketsoftware.com, amc.rocketsoftware.co.jp, the Wayback Machine, vendor knowledge bases.
 3. Download pages found into `reference/` (with a README row and SHA256SUMS line).
-4. Record every place searched, and what it answered, in `docs/evidence.md`.
+4. Record every place searched, and what it answered, in `docs/evidence/README.md`.
 5. Only then refuse, with a message that says what was looked up. Do not ask the user to choose between refusing and accepting before the search is done.
 
 ## Where to find things
 
 - Micro Focus native OO class library (SE 4.0 SP2, `cl*.htm`): `https://www.amc.rocketsoftware.co.jp/manuals/SE40SP2/<page>`, fetchable with curl. supportline times out; microfocus.com gives 403.
-- Japanese Visual COBOL manuals at amc.rocketsoftware.co.jp (contents: `mf-toc.html`); URLs in `docs/dialect-versions.md`. Take facts, not text.
+- Japanese Visual COBOL manuals at amc.rocketsoftware.co.jp (contents: `mf-toc.html`); URLs in `docs/dialects/dialect-versions.md`. Take facts, not text.
 - Real Micro Focus programs: the 45 of abrignoli/COBSOFT in X-COBOL (Zenodo 7968845). They test coverage, not correctness.

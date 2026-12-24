@@ -1,5 +1,5 @@
 //! Compiles the intermediate representation of `cobaltite-ir` to LLVM IR, as text, which clang
-//! makes into a native program with the runtime of `cobaltite-native`. docs/native.md tells how.
+//! makes into a native program with the runtime of `cobaltite-native`. docs/translation/native.md tells how.
 //!
 //! The program has its data as global arrays, as the intermediate representation lays them
 //! out, and its flow of control as the blocks of each of its programs. For what statements do it

@@ -140,7 +140,7 @@ final class CobolDescription {
     /**
      * `Value`: what is put into an item. `chars` are the bytes of a text of CHAR data which the database gave in the character set
      * of NLS_LANG, as they are (Rust's `Value::Chars`): a database of that set keeps the bytes (Database Globalization Support Guide
-     * 19, GUID-372A5104), and the JDBC driver gives them by `getBytes` (docs/evidence.md#jdbc-bytes). They are not the bytes of a
+     * 19, GUID-372A5104), and the JDBC driver gives them by `getBytes` (docs/evidence/sql.md#jdbc-bytes). They are not the bytes of a
      * RAW, which are `bytes`.
      */
     static final class Value {
@@ -851,7 +851,7 @@ final class CobolDescription {
         switch (key) {
             case "name" -> self.name = text(key, item);
             // How a program in Java always finds its files, by the names which ASSIGN gives, as without a description
-            // (docs/input.md, other-files): so the only value, as `Description::entry` takes it.
+            // (docs/using/input/README.md, other-files): so the only value, as `Description::entry` takes it.
             case "other-files" -> {
                 if (!"environment".equals(item instanceof String s ? s : null)) {
                     throw problem("other-files must be \"environment\"", item);
@@ -1005,7 +1005,7 @@ final class CobolDescription {
                     self.parameters.add(parameter(t));
                 }
             }
-            // IBM MQ (docs/communication.md, "IBM MQ: the mode \"ibm-mq\""): cobaltite run and compiled programs pass the calls to
+            // IBM MQ (docs/execution/communication.md, "IBM MQ: the mode \"ibm-mq\""): cobaltite run and compiled programs pass the calls to
             // the C client of IBM MQ; Java stays pure Java, without a client of its own, so it makes none.
             case "mq" -> throw problem("mq is not taken by a program translated to Java: the calls of IBM MQ (CALL 'MQCONN' and the others) are made "
                     + "only by cobaltite run and by compiled programs, through the C client of IBM MQ, and Java has no client of IBM MQ; nothing was executed", item);
