@@ -207,3 +207,50 @@ fn check_errors_name_the_copybook_and_line() {
     assert_eq!((p["file"].as_str(), p["line"].as_i64(), p["column"].as_i64()), (Some("SA.cpy"), Some(2), Some(17)), "{document}");
     assert_eq!(p["copy"], serde_json::json!([{ "file": "SEM.cbl", "line": 7, "column": 12 }]), "{document}");
 }
+
+/// Errors told at the operand they are about, not where the statement or the object starts (T0410): the second
+/// operand of a range in a WHEN of EVALUATE (each operand of a range is compared with the subject, HRLHLHPDF903; the
+/// DBCS comparison is refused by HRLHLHDBCS0ZU902), the object of a partial expression, an alphanumeric item in
+/// parentheses as an operand (HRLHLHPDF60A, HRLHLPDF603), and the receiver of STRING (HRLHLHPDFC07). Nothing is
+/// executed.
+#[test]
+fn operand_errors_are_told_at_the_operand_hrlhlhpdf903() {
+    let f = Folder::new(
+        "operands",
+        &[
+            ("r.toml", rules()),
+            (
+                "OPS.cbl",
+                lines(&[
+                    "       IDENTIFICATION DIVISION.",
+                    "       PROGRAM-ID. T.",
+                    "       DATA DIVISION.",
+                    "       WORKING-STORAGE SECTION.",
+                    "       01 N PIC N(2).",
+                    "       01 X PIC X(4).",
+                    "       01 K PIC 9(4).",
+                    "       PROCEDURE DIVISION.",
+                    "           DISPLAY \"STARTED\"",
+                    "           EVALUATE N",
+                    "              WHEN N\"@\"",
+                    "                 THRU X DISPLAY \"R\"",
+                    "           END-EVALUATE",
+                    "           EVALUATE N",
+                    "              WHEN = N OR",
+                    "                 X DISPLAY \"A\"",
+                    "           END-EVALUATE",
+                    "           IF X = \"AB\" AND (X) = \"AB\" DISPLAY \"Q\" END-IF",
+                    "           STRING X DELIMITED BY SIZE INTO K",
+                    "           STOP RUN.",
+                ]),
+            ),
+        ],
+    );
+    let (out, err, code) = f.run(&["run", "--dialect", "MF", "--rules", "r.toml", "--encoding", "Shift_JIS", "OPS.cbl"]);
+    assert_ne!(code, Some(0), "{err}");
+    assert!(out.is_empty(), "nothing is executed: {}", String::from_utf8_lossy(&out));
+    let told = |what: &str| -> Vec<&str> { err.lines().filter(|l| l.contains(what)).map(|l| l.split(": ").next().unwrap()).collect() };
+    assert_eq!(told(DBCS), ["OPS.cbl:12:23", "OPS.cbl:16:18"], "{err}");
+    assert_eq!(told("(X) is an arithmetic expression"), ["OPS.cbl:18:28"], "{err}");
+    assert_eq!(told("K cannot be the target of STRING: "), ["OPS.cbl:19:44"], "{err}");
+}

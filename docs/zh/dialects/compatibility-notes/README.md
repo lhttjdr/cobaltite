@@ -71,7 +71,9 @@
 
 ## 注 22：`STRING` 送入数字项，以及关系条件中括号里的数据项（B4）
 
-两者都仍然拒绝。2026-12-19 查了 `reference/micro-focus` 下全部 86 个文件夹，英文和日文，按文字也按页面 ID，并看了每个方言图标（alt 文字、GIF 文件 `dialov.gif`，或注释 `<!--DIAL TYPE=OV-->`）。`STRING` 的规则在每个版本都一样：identifier-3 "must represent an elementary alphanumeric data item without editing symbols or the JUSTIFIED clause"（一意名-3は、基本英数字データ項目とする。編集記号またはJUSTIFIED句を伴っていてはならない），没有图标。接收项上仅有的图标是：`[ANS85]`，不可部分引用；`[MF]` 或 `[MF][OS390]`，可部分引用；`[ENT][MF]`，动态长度项（ED 和 VC 7.0 起，日文）；`[Rocket][Enterprise COBOL for z/OS]`，三者一致时可为 NATIONAL 或 UTF-8（VC 11.0 和 12.0，英文）。关系条件只有 "A nonnumeric literal can be enclosed in parentheses"（文字定数はかっこで囲むことができる），总在 OS/VS COBOL 和 VS COBOL II 之下，从不在 `[MF]` 下。括号里的标识符是算术表达式，其操作数须为数字（HRLHLPDF603）；括号只用于下标、函数参数、部分引用、算术表达式和条件（HRLHLHCLANU904）。
+两者默认仍被拒绝。没有页面说明编译器如何处理这样的程序（其消息的严重度取决于指令，HRERRHSERR01），因此它们是[登记表](../../unspecified-behaviour.md)中的点 `UDT001` 和 `UDT002`，`unguaranteed` 接受它们。ISO、IBM 和 GnuCOBOL 接受 USAGE DISPLAY 的数字项目作为 `STRING` 的接收项，GnuCOBOL 把括号中的项目按没有括号的方式比较（[证据](../../evidence/README.md#mf-syntax-rule-violations-t0412)）。
+
+2026-12-19 查了 `reference/micro-focus` 下全部 86 个文件夹，英文和日文，按文字也按页面 ID，并看了每个方言图标（alt 文字、GIF 文件 `dialov.gif`，或注释 `<!--DIAL TYPE=OV-->`）。`STRING` 的规则在每个版本都一样：identifier-3 "must represent an elementary alphanumeric data item without editing symbols or the JUSTIFIED clause"（一意名-3は、基本英数字データ項目とする。編集記号またはJUSTIFIED句を伴っていてはならない），没有图标。接收项上仅有的图标是：`[ANS85]`，不可部分引用；`[MF]` 或 `[MF][OS390]`，可部分引用；`[ENT][MF]`，动态长度项（ED 和 VC 7.0 起，日文）；`[Rocket][Enterprise COBOL for z/OS]`，三者一致时可为 NATIONAL 或 UTF-8（VC 11.0 和 12.0，英文）。关系条件只有 "A nonnumeric literal can be enclosed in parentheses"（文字定数はかっこで囲むことができる），总在 OS/VS COBOL 和 VS COBOL II 之下，从不在 `[MF]` 下。括号里的标识符是算术表达式，其操作数须为数字（HRLHLPDF603）；括号只用于下标、函数参数、部分引用、算术表达式和条件（HRLHLHCLANU904）。
 
 | 文件夹 | `STRING` 的规则 | 关系条件 | 括号中常量上的图标 |
 |---|---|---|---|

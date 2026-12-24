@@ -108,6 +108,9 @@ pub(crate) struct Lowerer<'a> {
     /// [MF] The warning of the point UDI007 (the default of DBCS of 2.1 to 4.0, `Settings::dbcs_level`) where the
     /// policy accepted it and a DBCS item or literal needed the level.
     pub(crate) dbcs_notice: std::cell::RefCell<Option<cobaltite_rules::unspecified::Notice>>,
+    /// The warnings of the other points of the registry which the policy accepted while the program was lowered
+    /// (docs/unspecified-behaviour.md), as UDT001 and UDT002.
+    pub(crate) notices: std::cell::RefCell<Vec<cobaltite_rules::unspecified::Notice>>,
     pub parameters: Vec<ItemId>,
     /// Those which are BY VALUE.
     pub by_value: Vec<ItemId>,
@@ -403,6 +406,7 @@ fn program<'a>(
         codes_of: Default::default(),
         mixed_defined: Cell::new(false),
         dbcs_notice: std::cell::RefCell::new(None),
+        notices: Default::default(),
         parameters: Vec::new(),
         by_value: Vec::new(),
         returning: None,
@@ -846,10 +850,27 @@ impl<'a> Lowerer<'a> {
         }
     }
 
+    /// Asks the registry at the point `code` (docs/unspecified-behaviour.md) with the policy of the program: the value
+    /// it accepts, whose warning is kept for the program, or `place` with what the registry adds to a refusal.
+    pub(crate) fn decide(&self, code: &str, place: &str) -> std::result::Result<&'static str, String> {
+        use cobaltite_rules::unspecified::{registry, Decision};
+        match registry().decide(code, &self.program.settings.rules.unspecified) {
+            Decision::Accept { value, notice } => {
+                let mut notices = self.notices.borrow_mut();
+                if !notices.iter().any(|n| n.code == notice.code) {
+                    notices.push(notice);
+                }
+                Ok(value)
+            }
+            Decision::Refuse(refusal) => Err(refusal.with(place)),
+        }
+    }
+
     /// The points of rules without a value which the policy accepted, with their warnings.
     pub(crate) fn unspecified_notices(&self) -> Vec<cobaltite_rules::unspecified::Notice> {
         let mut notices = self.unknown.notices.clone();
         notices.extend(self.dbcs_notice.borrow().clone());
+        notices.extend(self.notices.borrow().iter().cloned());
         notices
     }
 

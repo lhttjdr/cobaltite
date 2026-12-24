@@ -246,6 +246,98 @@ fn string() {
     refused("01 N PIC 9V9.\n01 T PIC X.", "STRING N DELIMITED BY SIZE INTO T.", "N has to be an integer");
 }
 
+/// The receiver of STRING by the rules of each dialect (`string_receiver` of cobaltite-ir). ISO 1985 asks only for
+/// USAGE DISPLAY, neither edited nor JUSTIFIED (ANSI X3.23-1985 6.25.3, VI-131, syntax rules 2 and 4), ISO 2002 the
+/// same with NATIONAL (ISO/IEC FCD 1989:2001 14.10.39.2), and IBM the same (Enterprise COBOL 4.2 Language Reference,
+/// STRING statement, p. 462), so a number of USAGE DISPLAY gets the characters as they are, as from alphanumeric to
+/// alphanumeric without space filling (general rule 4a): what is not written keeps its bytes, its sign too. cobc 3.2
+/// gives the same with every -std: 1234000000, and -1201 for "12" into PIC S9(4) VALUE -1 (measured 2026-12-25).
+/// Micro Focus requires an elementary alphanumeric item (HRLHLHPDFC07); edited, JUSTIFIED and binary receivers are
+/// refused in every dialect, each with its page, and dialects whose manuals were not looked up say so.
+#[test]
+fn string_into_a_number_by_dialect_vi_131_hrlhlhpdfc07() {
+    use cobaltite_semantics::Dialect;
+    let at = |dialect: Dialect, syntax: Option<&str>, data: &str, procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\n\
+             PROCEDURE DIVISION.\n{procedure}\n"
+        );
+        let mut rules = (*readable(cobaltite_semantics::Rules::of(dialect))).clone();
+        if let Some(syntax) = syntax {
+            rules.syntax = Some(syntax.to_string());
+        }
+        lowered_with(&source, rules.into())
+    };
+    let data = "01 K PIC 9(010) VALUE 0.\n01 S PIC S9(4) VALUE -1.";
+    let procedure = "STRING '12' '34' DELIMITED BY SIZE INTO K DISPLAY K STRING '12' DELIMITED BY SIZE INTO S DISPLAY S.";
+    for (dialect, syntax) in [(Dialect::Iso1985, None), (Dialect::Iso1985, Some("ISO:2002")), (Dialect::Ibm, None), (Dialect::GnuCobol, None)] {
+        let mut out = Vec::new();
+        run(&at(dialect, syntax, data, procedure).unwrap(), &mut out, &mut Vec::new()).unwrap();
+        assert_eq!(String::from_utf8(out).unwrap(), "1234000000\n-1201\n", "{dialect:?} {syntax:?}");
+    }
+    let iso2002 = "(ISO/IEC FCD 1989:2001 14.10.39.2, syntax rules 1 and 4)";
+    let pages = [
+        (Dialect::Iso1985, None, "(ANSI X3.23-1985 6.25.3, VI-131, syntax rules 2 and 4)"),
+        (Dialect::Iso1985, Some("ISO:2002"), iso2002),
+        (Dialect::GnuCobol, None, iso2002),
+        (Dialect::Ibm, None, "(Enterprise COBOL 4.2 Language Reference, STRING statement, p. 462)"),
+        (Dialect::MicroFocus, None, "elementary alphanumeric data item without editing symbols or the JUSTIFIED clause (HRLHLHPDFC07)"),
+        // The rules of IBM, for the run, with the syntax of Fujitsu, whose manuals were not looked up for this.
+        (Dialect::Ibm, Some("FUJITSU"), "looked up only in the manuals of Micro Focus, ISO, IBM and GnuCOBOL"),
+    ];
+    for (dialect, syntax, page) in pages {
+        for receiver in ["01 E PIC Z(5)9.", "01 E PIC X(6) JUSTIFIED RIGHT.", "01 E PIC 9(4) COMP."] {
+            let errors = at(dialect, syntax, receiver, "STRING '12' DELIMITED BY SIZE INTO E.").map(|_| ()).unwrap_err();
+            assert!(errors.iter().any(|e| e.contains("E cannot be the target of STRING: ") && e.contains(page)), "{dialect:?} {syntax:?} {receiver}: {errors:?}");
+        }
+    }
+    let errors = at(Dialect::MicroFocus, None, data, procedure).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("K cannot be the target of STRING: ") && e.contains("(HRLHLHPDFC07)")), "{errors:?}");
+}
+
+/// An identifier in parentheses as an operand of a relation is an arithmetic expression, whose identifiers must be
+/// numeric (ANSI X3.23-1985 6.2.1, VI-51, and 6.3.1.1, VI-54; ISO/IEC FCD 1989:2001 8.8.1 and 8.8.4.1.1.1; Enterprise
+/// COBOL 4.2 Language Reference, "Arithmetic expressions", p. 270): an alphanumeric one is refused with the page of the
+/// dialect, and dialects whose manuals were not looked up say so. cobc 3.2 takes it with every -std and compares as
+/// without the parentheses (measured 2026-12-25 with -std=default, mf, ibm and cobol85): for GnuCOBOL the measurement
+/// is the evidence, so the GC dialect does the same. A numeric one in parentheses is compared in every dialect.
+#[test]
+fn alphanumeric_item_in_parentheses_by_dialect_vi_51() {
+    use cobaltite_semantics::Dialect;
+    let at = |dialect: Dialect, syntax: Option<&str>, procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R.\n 05 A PIC X VALUE 'A'.\n 05 B PIC X VALUE 'B'.\n\
+             01 N PIC 99 VALUE 12.\n01 X PIC X(4) VALUE 'AB'.\n01 Y PIC X(2) VALUE 'AB'.\n01 Z PIC X(2) VALUE '12'.\nPROCEDURE DIVISION.\n{procedure}\n"
+        );
+        let mut rules = (*readable(cobaltite_semantics::Rules::of(dialect))).clone();
+        if let Some(syntax) = syntax {
+            rules.syntax = Some(syntax.to_string());
+        }
+        lowered_with(&source, rules.into())
+    };
+    let runs = |dialect: Dialect, syntax: Option<&str>, procedure: &str, expected: &str| {
+        let mut out = Vec::new();
+        run(&at(dialect, syntax, procedure).unwrap(), &mut out, &mut Vec::new()).unwrap();
+        assert_eq!(String::from_utf8(out).unwrap(), expected, "{dialect:?} {syntax:?}");
+    };
+    let pages = [
+        (Dialect::Iso1985, None, "(ANSI X3.23-1985 6.2.1, VI-51; the operands of a relation condition, 6.3.1.1, VI-54)"),
+        (Dialect::Iso1985, Some("ISO:2002"), "(ISO/IEC FCD 1989:2001 8.8.1; the operands of a relation condition, 8.8.4.1.1.1)"),
+        (Dialect::Ibm, None, "(Enterprise COBOL 4.2 Language Reference, \"Arithmetic expressions\", p. 270)"),
+        (Dialect::Ibm, Some("FUJITSU"), "looked up only in the manuals of Micro Focus, ISO, IBM and GnuCOBOL"),
+    ];
+    for (dialect, syntax, page) in pages {
+        let errors = at(dialect, syntax, "DISPLAY 'STARTED' IF (A OF R) NOT = (B OF R) DISPLAY 'NE' END-IF.").map(|_| ()).unwrap_err();
+        let expected = "(A OF R) is an arithmetic expression, as an operand in parentheses is one, and A OF R is not numeric: ";
+        assert!(errors.iter().any(|e| e.contains(expected) && e.contains(page)), "{dialect:?} {syntax:?}: {errors:?}");
+        runs(dialect, syntax, "IF (N) = 12 DISPLAY 'EQ' END-IF.", "EQ\n");
+    }
+    let measured = "IF (A OF R) NOT = (B OF R) DISPLAY 'NE' END-IF IF (A OF R) < (B OF R) DISPLAY 'LT' END-IF \
+                    IF (X) = (Y) DISPLAY 'EQ-PAD' ELSE DISPLAY 'NE-PAD' END-IF IF (X) = 'AB' DISPLAY 'EQ-LIT' END-IF \
+                    IF (Z) = N DISPLAY 'EQ-NUM' ELSE DISPLAY 'NE-NUM' END-IF IF (Z) = 12 DISPLAY 'EQ-12' ELSE DISPLAY 'NE-12' END-IF.";
+    runs(Dialect::GnuCobol, None, measured, "NE\nLT\nEQ-PAD\nEQ-LIT\nEQ-NUM\nEQ-12\n");
+}
+
 #[test]
 fn unstring() {
     let over = "ON OVERFLOW DISPLAY 'OVER' NOT ON OVERFLOW DISPLAY 'FINE' END-UNSTRING DISPLAY A '|' B '|' D C P K";

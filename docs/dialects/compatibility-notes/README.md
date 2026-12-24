@@ -84,7 +84,9 @@ item under `ACUSYNC` or `DIALECT"ACU"` (GUID-363C40C7). Tests: `micro_focus_sync
 
 ## Note 22: `STRING` into a numeric item, and items in parentheses in a relation (B4)
 
-Both stay refused. All 86 folders under `reference/micro-focus` were checked on 2026-12-19, English and Japanese, by
+Both stay refused by default. No page tells what the compiler does with such a program (the severity of its messages depends on directives, HRERRHSERR01), so they are the points `UDT001` and `UDT002` of [the registry](../../unspecified-behaviour.md#registered-points), which `unguaranteed` accepts. ISO, IBM and GnuCOBOL take a number of USAGE DISPLAY as the receiver of `STRING`, and GnuCOBOL compares an item in parentheses as without them ([evidence](../../evidence/README.md#mf-syntax-rule-violations-t0412)).
+
+All 86 folders under `reference/micro-focus` were checked on 2026-12-19, English and Japanese, by
 the text and the page IDs, with every dialect icon (as alt text, as the GIF, `dialov.gif`, or as the comment
 `<!--DIAL TYPE=OV-->`). The rule for `STRING` is the same in every version: identifier-3 "must represent an
 elementary alphanumeric data item without editing symbols or the JUSTIFIED clause" (一意名-3は、基本英数字データ項目とする。

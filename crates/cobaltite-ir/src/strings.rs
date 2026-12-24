@@ -484,7 +484,7 @@ impl Lowerer<'_> {
         }
         // Those which are still without their delimiter.
         let (mut items, mut waiting) = (Vec::new(), Vec::new());
-        let (mut into, mut pointer) = (None, None);
+        let (mut into, mut pointer, mut receiver) = (None, None, None);
         let mut phrase = String::new();
         for p in parts(s) {
             match p {
@@ -496,7 +496,10 @@ impl Lowerer<'_> {
                 },
                 Part::Node(n) if matches!(n.name(), Some("onOverflow" | "notOnOverflow" | "end")) => {}
                 Part::Node(n) => match phrase.as_str() {
-                    "INTO" => into = Some(self.changed(&n)?),
+                    "INTO" => {
+                        into = Some(self.changed(&n)?);
+                        receiver = Some(n.clone());
+                    }
                     "POINTER" => pointer = Some(self.integer_item(&n)?),
                     "DELIMITED" if !waiting.is_empty() => {
                         let delimiter = self.text_with_dbcs(&n)?;
@@ -511,10 +514,19 @@ impl Lowerer<'_> {
             }
         }
         items.extend(waiting.into_iter().map(|i| (i, None)));
-        let Some(into) = into else { return unsupported(s) };
-        // Neither edited nor JUSTIFIED.
-        if !matches!(&*into.kind, Kind::Text | Kind::National | Kind::Dbcs(Some(_), cobaltite_runtime::DbcsForm::Left, _)) {
-            return error(s, format!("{} cannot be the target of STRING", into.name));
+        let (Some(into), Some(receiver)) = (into, receiver) else { return unsupported(s) };
+        let syntax = self.program.settings.rules.syntax.as_deref().unwrap_or_default();
+        if let Err(why) = string_receiver(syntax, &into.kind) {
+            let place = format!("{} cannot be the target of STRING: {why}", into.name);
+            // [MF] A number of USAGE DISPLAY there is the point UDT002: no page tells what the compiler does with the
+            // program, as the books of messages give no severity (HRERRHSERR01) and none names it. `unguaranteed`
+            // moves the characters as ISO and IBM do.
+            if !(syntax.split(':').next() == Some("MF") && is_display_number(&into.kind)) {
+                return error(&receiver, place);
+            }
+            if let Err(text) = self.decide("UDT002", &place) {
+                return error(&receiver, text);
+            }
         }
         let space = dbcs_space(&into.kind);
         self.check_dbcs_text(space, items.iter_mut().flat_map(|(i, d)| std::iter::once(i).chain(d.iter_mut())), s, "HRLHLHDBCS19")?;
@@ -795,6 +807,43 @@ fn dbcs_space(kind: &Kind) -> Option<[u8; 2]> {
         Kind::Dbcs(space, ..) => *space,
         _ => None,
     }
+}
+
+/// Whether STRING can put its characters into an item of this kind in the dialect of `syntax`, or the rule
+/// which forbids it. Each dialect has its own:
+///
+/// - [MF] identifier-3 "must represent an elementary alphanumeric data item without editing symbols or the
+///   JUSTIFIED clause" (HRLHLHPDFC07 of Enterprise Developer 2.1 to 2.3, rule 3 of the ja page; NE 3.0
+///   lrpdfc.htm; VC 12.0 hTLo1dF188xJCHq_aJW34Q). No version or icon allows a number.
+/// - [ISO] COBOL 85 asks only for USAGE DISPLAY, neither edited nor JUSTIFIED (ANSI X3.23-1985 6.25.3, VI-131,
+///   syntax rules 2 and 4); 2002 adds NATIONAL (ISO/IEC FCD 1989:2001 14.10.39.2, syntax rules 1 and 4; CD 1.2
+///   2009 14.9.39.2). The characters are moved as from alphanumeric to alphanumeric, without space filling
+///   (general rule 4a), so into a number its bytes.
+/// - [IBM] All identifiers but the pointer DISPLAY, DISPLAY-1 or NATIONAL; identifier-3 not numeric-edited,
+///   alphanumeric-edited, national-edited or external floating point, and not JUSTIFIED (Enterprise COBOL 4.2
+///   Language Reference, STRING statement, p. 462).
+/// - [GC] cobc 3.2 takes a number of USAGE DISPLAY with every -std and puts the bytes there: "12" "34" into
+///   PIC 9(010) VALUE 0 gives 1234000000. It also takes edited, JUSTIFIED and binary items, into which it puts the
+///   bytes as well, left-justified (measured 2026-12-25); these are refused by the rules of ISO 2002, which no page
+///   of GnuCOBOL overrides.
+fn string_receiver(syntax: &str, kind: &Kind) -> std::result::Result<(), String> {
+    if matches!(kind, Kind::Text | Kind::National | Kind::Dbcs(Some(_), cobaltite_runtime::DbcsForm::Left, _)) {
+        return Ok(());
+    }
+    let (family, version) = syntax.split_once(':').unwrap_or((syntax, ""));
+    match family {
+        "ISO" | "IBM" | "GC" if is_display_number(kind) => Ok(()),
+        "MF" => Err("identifier-3 must be an elementary alphanumeric data item without editing symbols or the JUSTIFIED clause (HRLHLHPDFC07)".into()),
+        "ISO" if version == "1985" => Err("identifier-3 must be of USAGE DISPLAY, and neither edited nor JUSTIFIED (ANSI X3.23-1985 6.25.3, VI-131, syntax rules 2 and 4)".into()),
+        "ISO" | "GC" => Err("identifier-3 must be of USAGE DISPLAY or NATIONAL, and neither edited nor JUSTIFIED (ISO/IEC FCD 1989:2001 14.10.39.2, syntax rules 1 and 4)".into()),
+        "IBM" => Err("identifier-3 must be of usage DISPLAY, DISPLAY-1 or NATIONAL, neither edited nor external floating point, and not JUSTIFIED (Enterprise COBOL 4.2 Language Reference, STRING statement, p. 462)".into()),
+        _ => Err("Cobaltite takes there only an alphanumeric, national or DBCS item which is not JUSTIFIED, as the rules for other receivers were looked up only in the manuals of Micro Focus, ISO, IBM and GnuCOBOL".into()),
+    }
+}
+
+/// A number of USAGE DISPLAY or NATIONAL, whose bytes are characters.
+fn is_display_number(kind: &Kind) -> bool {
+    matches!(kind, Kind::Number(n) if matches!(n.repr, Repr::Zoned(_) | Repr::National(_)))
 }
 
 fn is_signed(kind: &Kind) -> bool {
