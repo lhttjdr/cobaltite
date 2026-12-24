@@ -242,9 +242,8 @@ Micro Focus の各バージョンは自分の製品の予約語の表を使い�
   - 2.3 Update 1 以降、`cobol.dir` の指令をコンパイラが拒否するとコンパイルが止まります。3.0 以降と同じです（HHBUCHCOMP09）。2.3 以前はそれを除いて続けます。
   - 2.1 から 4.0 の `DBCS` のページはすべてのプラットフォームで `NODBCS` とし、5.0 からは Windows で `DBCS"3"`、UNIX で `NODBCS` です（HRCDRHCDIR2I）。unspecified-behaviour.md の `UDI007` を参照。
 - 2.1 から 2.3 Update 2 のいくつかの指令は、2.3 のページが違うのに、まだ 11.0 のページに従っています（すべて `tools/mf-manuals/ja-23-directive-changes.tsv` にあります。探した記録は [evidence](../evidence/micro-focus.md#mf-amc-ja-editions)）：
-  - 既定値：2.3 までの `NOPRESERVECASE`、2.3 Update 2 までの `NOFASTINIT`、2.3 Update 1 までの `SOURCE-ENCODING"OEM"`。
+  - 既定値：2.2 から 2.3 の `NOPRESERVECASE`、2.3 Update 2 までの `NOFASTINIT`、2.3 Update 1 までの `SOURCE-ENCODING"OEM"`。
   - 後から加わったのに `MF:2.3` で受け付ける値：`NO-SOURCETABSTOP`、`SIGN` の方言とモードの値、`RECMODE"RMCOBOL"`、`DIALECT"ACU"`、`NOPRINT-EXT`（2.3 Update 1）、`COMP"opt"`（2.3 Update 2）、`CHECKDIV"ACOS"` と `"ISO2002"`（4.0）。
-  - `$SET DBSPACE` は 2.3 まではどこにでも書け、2.3 Update 1 からは先頭だけです。Cobaltite は遅いものをすべてのレベルで拒否します。
   - `DIALECT` の設定は 11.0 のものです。2.1 から 2.3 Update 2 が方言を `COB370` と呼ぶか `COBOL370` と呼ぶかは、ページどうしが食い違っていて不明です。
 - レベル 19 から 22：
   - 3.0、4.0、5.0 の表は同じですが、Enterprise Developer 3.0 の表には `JSON`、`END-JSON`、`ALLOCATE`、`FREE` がありません。そのページにはこれらの文（`JSON GENERATE`、`ALLOCATE`）があるので、不完全とみなします。
@@ -264,7 +263,7 @@ Visual COBOL と Enterprise Developer 2.1 から 11.0 の日本語マニュア�
 
 - ページ ID はどの版でも同じなので、11.0 のページを 2.3 やその Update でも同じ名前で引けます。
 - 形は三つです。2.1 から 2.3 Update 1 はマニュアルごとに `html/` フォルダー一つ（2.3 と 2.3 Update 1 には Visual Studio 版の `html2/` もある）、2.3 Update 2 からは IDE ごとのフォルダー（`Eclipse/`、`VS2012/` …、`VS2022/`）です。
-- Cobaltite は Eclipse 版を引用します。Visual Studio 版も同じページを載せ、文が違うところは Eclipse が JVM と書くところを .NET（ILGEN）としているもので、ネイティブコードの規則は変わりません。
+- Cobaltite は Eclipse 版を引用します。Visual Studio 版も同じページを載せ、文が違うところは多くが Eclipse の JVM を .NET（ILGEN）とする部分です。これらのページは 1 ページずつは読んでいません。
 - 2.1 から 11.0 の間に 351 の指令ページのうち 346 が変わり、多くは 2.3 Update 1（訳し直し）、5.0、6.0 です。読んだのは 2.3 とその Update のページだけで、その規則は上記のとおりです。
 - NCHAR 項目への `MOVE` が使う 2 バイト文字の表も、X"2020" の展開以外の `NCHAR"1"` の規則も、どの版にもありません（[national-dbcs.md](compatibility/national-dbcs.md)）。
 

@@ -531,7 +531,7 @@ Wayback Machine で（その CDX、2026-12-17）：
   - amc.rocketsoftware.co.jp/manuals/ roots of Net Express: `NE40`, `NE50`, `NE51` answer 403 (no file name found), `NE30`, `NE31` 404. Wayback CDX: "Temporarily Offline" again. Web search engines did not answer an automated client.
 - 2026-12-24 に再調査（台帳 T0385）。索引 `manuals.asp` からすべての日本語版を調べました（[amc の日本語版](#mf-amc-ja-editions)）。表はやはりなく、`NCHAR"1"` も X"2020" についての一文しかありません：
   - Enterprise Developer 2.1、2.2、2.2 Update 1 と 2、2.3、2.3 Update 1、2.3 Update 2、Visual COBOL 2.3 Update 2：HRLHLHEDBC01 の章は 1 ページで、その `MOVE` の節に表はありません。2.1 ～ 2.3 のローカルコピーと 3.0 ～ 11.0 のローカルコピー（各版 21 ページの HRLHLHEDBC*）が 16 進値を示すのは表意定数と編集文字だけです（x"8140"、x"824F"、x"851E"、x"A1A1"、x"A1BF"、x"A3B0"、2.x ではさらに x"0000"、x"818D"、x"A1ED"、x"FFFF"）。「対応する2バイト」は 3 回出てきます（`MOVE` G1、NCHAR-EDITED への `MOVE`、`ACCEPT` 4 と 5）。「変換表」「対応表」「変換テーブル」はありません。
-  - 3.0 ～ 11.0 の各 IDE 版の HRCDRHCDIR4J、HRLHLHEDBC0Y、HRLHLHEDBC0V、HRCDRHCDIR2J（51 のルート：Eclipse とすべての Visual Studio フォルダー、200 ページ）：同じ版の Eclipse と Visual Studio のページは同じ文です。版の間で変わるのは言い回し、改行、見出しだけです（HRCDRHCDIR4J：3.0 ～ 4.0、5.0 ～ 11.0。HRLHLHEDBC0Y：3.0、4.0、5.0、6.0 ～ 11.0。HRLHLHEDBC0V：3.0 ～ 4.0、5.0、6.0 ～ 11.0。HRCDRHCDIR2J：3.0 ～ 4.0、5.0 ～ 6.0、7.0 ～ 11.0）。
+  - 3.0 ～ 11.0 の各 IDE 版の HRCDRHCDIR4J、HRLHLHEDBC0Y、HRLHLHEDBC0V、HRCDRHCDIR2J（51 のルート：Eclipse とすべての Visual Studio フォルダー、各 4 ページ、計 204 ページ）：同じ版の Eclipse と Visual Studio のページは同じ文です。版の間で変わるのは言い回し、改行、見出しだけです（HRCDRHCDIR4J：3.0 ～ 4.0、5.0 ～ 11.0。HRLHLHEDBC0Y：3.0、4.0、5.0、6.0 ～ 11.0。HRLHLHEDBC0V：3.0 ～ 4.0、5.0、6.0 ～ 11.0。HRCDRHCDIR2J：3.0 ～ 4.0、5.0 ～ 6.0、7.0 ～ 11.0）。
   - 日本語版 Net Express 5.1 のヘルプ（`NX51Help.zip`、CHM 142 ファイルを逆コンパイル）、日本語版 Server Express 2.0 のマニュアル（`manuals/SE/books`）、日本語版 Net Express の PDF（`NE/books` の Additional Topics、`NE40` の `bklr`）、Server Express 5.0J の PDF：表も、`NCHAR"1"` のほかの規則もありません。
   - 途中で見つけたもの：2.1 ～ 2.3 Update 2 の日本語版 HRLHLHEDBC01 は、`VALUE` のない NCHAR 項目の初期値を半角の空白としています（「字類がNCHARのデータ項目の初期値は半角の空白」）。3.0 からこの文はなくなり、それと違うことを言うページもありません。Cobaltite はすでにすべての版でそうしています（テスト `nchar2_initial_value_sbcs_spaces`）。
   - 保存したもの：`reference/micro-focus/visual-cobol-2.3-ja/` の 14 ページ（T0385 の README 行）。
@@ -886,13 +886,11 @@ Visual Studio 版の内容は Eclipse 版と同じで、マネージコード向
 
 2.3 の指令の文は、いくつかの既定値と値で 11.0 と違い、Cobaltite はまだ版ごとに従っていません（T0395、2026-12-24 と 25 日）。行は `tools/mf-manuals/ja-23-directive-changes.tsv` にあります（30 行：ページ、欄、2.1 ～ 2.3、2.3 Update 1、2.3 Update 2、それ以降、Cobaltite の動作、2.3 に従っているか）。
 
-- `$SET`：345 の HRCDRH ページで変わるのは DBSPACE だけで、2.1 ～ 2.3 は「任意」、2.3 Update 1 からは「初期」です（HRCDRHCDIR2J）。ARITHMETIC が「不可」なのは 2.2 と 2.2 Update 1 だけです。Cobaltite は遅い DBSPACE をすべてのレベルで拒否します。
 - Cobaltite が採っていない 2.3 の既定値：NOPRESERVECASE（HRCDRHCDIRC9、2.2 ～ 2.3。DIALECT"ENTCOBOL" では PRESERVECASE）、NOFASTINIT（GUID-4ADDAE29、2.3 ～ 2.3 Update 2。3.0 から FASTINIT）、SOURCE-ENCODING"OEM"（GUID-8D8BB85B、2.1 ～ 2.3 Update 1。2.3 Update 2 から "ANSI"）。コマンド行の SOURCETABSTOP"8" と SIGN"ASCII" には従っています。
 - `MF:2.3` で受け付けるが、そのページにない値：NO-SOURCETABSTOP（HRCDRHCDIRCE、2.3 Update 1 から）、SIGN の方言とモードの値（HRCDRHCDIR61、2.3 Update 1 から）、COMP"opt"（HRCDRHCDIR1Z、2.3 Update 2 から）、RECMODE"RMCOBOL"（HRCDRHCDIR5H、2.3 Update 1 から）、CHECKDIV"ACOS" と "ISO2002"（HRCDRHCDIR1U、4.0 から）、DIALECT"ACU"（HRCDRHCDIR2P、2.3 Update 1 から）、NOPRINT-EXT（HRCDRHCDIR58、2.3 Update 1 から）。
 - INDD（HRCDRHCDIR3O）と USE（HRCDRHCDIR74）は 2.3 Update 2 で書き方が増えます。Cobaltite はどちらもすべての書き方で拒否します。
 - DIALECT の設定（HRCDRHCDIRB0 ～ HRCDRHCDIRBC）は 11.0 のものです。2.1 ～ 2.3 Update 2 では違います（OPT のない ALIGN、DIALECT"MF" に FASTINIT がない、3.0 より前の ANS85 に TRUNCCALLNAME"8" がない、RECMODE と PERFORM-TYPE の名前 COB370、4.0 までの COMS85）。
 - 不明：2.1 ～ 2.3 Update 2 の DIALECT のページは COBOL370 と書き、HRCDRHCDIRB3 は DIALECT"COB370"、"COB371"、"COB372" と書きます（3.0 から COBOL370 ～ 372）。調べて見つからなかったもの：`reference/micro-focus/enterprise-developer-2.1-en`（指令のページがない）、microfocus.com の英語版 Visual COBOL と Enterprise Developer 2.3（404 へリダイレクト、既出の記録どおり）。
-- CHECKREFMOD（GUID-874F9C72）：2.3 では制限なし、2.3 Update 1 と 2 はマネージコードのみ、11.0 は JVM のみ。Cobaltite はすべてのレベルで「JVM only」として拒否します。拒否は残します（検査が失敗したときの動作を書いたページがない）が、2.3 については理由が正しくありません。
 - 2026-12-24 と 25 日に取得（すべて 200）：`ED21`、`ED22`、`ED22U1`、`ED22U2`、`ED23`（`html/`。2.1 と 2.2 は英語の文を返す）の GUID-8D8BB85B、`ED23/html/` の GUID 指令ページ 45、`ED110/Eclipse/` の 78、`ED30`、`ED40`、`ED50`（`Eclipse/`）の GUID-4ADDAE29。README 行とスクリプト（`reference/micro-focus/other-books/t0395/`）は T0395 のものです。
 - 調べていないもの：3.0 ～ 10.0 の GUID 指令ページ（FASTINIT を除く）、Visual Studio 版、指令のマニュアル以外のページ。
 
@@ -900,4 +898,4 @@ Visual Studio 版の内容は Eclipse 版と同じで、マネージコード向
 
 - 2.1 ～ 4.0 の HRCDRHCDIR2I（`VC23U2/Eclipse/` を含む）：既定値は NODBCS で、プラットフォームの区別はありません。5.0 から：Windows では DBCS"3"、UNIX では NODBCS。
 - HRCDRHCDIR2P と HRCDRHCDIRB7：既定の方言 DIALECT"MF" は DBCS"3" を設定します。
-- したがって DBCS も NODBCS もない `MF:2.1` ～ `MF:4.0`（と `MF:16` ～ `MF:19`）のプログラムは既定では拒否します。`unguaranteed` では警告付きで DBCS"3" を採ります。テスト `micro_focus_dbcs_levels`（`options.rs`）と `dbcs_default_of_2_3_hrcdrhcdir2i`（`micro_focus_dbcs.rs`）。
+- したがって DBCS も NODBCS もない `MF:2.1` ～ `MF:4.0`（と `MF:16` ～ `MF:19`）で DBCS の項目や定数を使うプログラムは既定では拒否します（`UDI007`）。`unguaranteed` では警告付きで DBCS"3" を採ります。テスト `micro_focus_dbcs_levels`（`options.rs`）と `dbcs_default_of_2_3_hrcdrhcdir2i`（`micro_focus_dbcs.rs`）。

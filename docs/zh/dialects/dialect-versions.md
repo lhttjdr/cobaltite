@@ -242,9 +242,8 @@ Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`，2026
   - 从 2.3 Update 1 起，`cobol.dir` 中被编译器拒绝的指令会终止编译，与 3.0 以后相同（HHBUCHCOMP09）；2.3 及以前忽略它继续。
   - 2.1 至 4.0 的 `DBCS` 页面在所有平台上给出 `NODBCS`；5.0 起 Windows 为 `DBCS"3"`、UNIX 为 `NODBCS`（HRCDRHCDIR2I）。参见 unspecified-behaviour.md 的 `UDI007`。
 - 2.1 到 2.3 Update 2 的一些指令仍按 11.0 的页面处理，尽管 2.3 的页面不同（全部列在 `tools/mf-manuals/ja-23-directive-changes.tsv`；查找记录见 [evidence](../evidence/micro-focus.md#mf-amc-ja-editions)）：
-  - 默认值：到 2.3 为止的 `NOPRESERVECASE`、到 2.3 Update 2 为止的 `NOFASTINIT`、到 2.3 Update 1 为止的 `SOURCE-ENCODING"OEM"`；
+  - 默认值：2.2 到 2.3 的 `NOPRESERVECASE`、到 2.3 Update 2 为止的 `NOFASTINIT`、到 2.3 Update 1 为止的 `SOURCE-ENCODING"OEM"`；
   - 后来才有、但 `MF:2.3` 也接受的取值：`NO-SOURCETABSTOP`、`SIGN` 的方言值和模式值、`RECMODE"RMCOBOL"`、`DIALECT"ACU"` 和 `NOPRINT-EXT`（2.3 Update 1），`COMP"opt"`（2.3 Update 2），`CHECKDIV"ACOS"` 和 `"ISO2002"`（4.0）；
-  - `$SET DBSPACE` 到 2.3 为止可以写在任何位置，从 2.3 Update 1 起只能在开头；Cobaltite 在所有级别都拒绝靠后的写法；
   - `DIALECT` 的设定组取自 11.0；2.1 到 2.3 Update 2 把方言叫作 `COB370` 还是 `COBOL370` 不清楚，因为它们的页面互相矛盾。
 - 级别 19 至 22：
   - 3.0、4.0 和 5.0 的表相同，但 Enterprise Developer 3.0 的表没有 `JSON`、`END-JSON`、`ALLOCATE` 和 `FREE`，尽管其页面有这些语句（`JSON GENERATE`、`ALLOCATE`），所以视为不完整。
@@ -264,7 +263,7 @@ Visual COBOL 和 Enterprise Developer 2.1 到 11.0 的日文手册来自一个�
 
 - 同一页面在各版本中 ID 相同，所以 11.0 的页面可以按同名在 2.3 或其 Update 中查到。
 - 三种布局：2.1 到 2.3 Update 1 每本手册一个 `html/` 目录（2.3 和 2.3 Update 1 另有 Visual Studio 手册 `html2/`）；2.3 Update 2 起按 IDE 分目录（`Eclipse/`、`VS2012/` …、`VS2022/`）。
-- Cobaltite 引用 Eclipse 手册。Visual Studio 手册列出相同的页面；文字不同之处是 Eclipse 写 JVM 的地方写成 .NET（ILGEN），不改变原生代码的规则。
+- Cobaltite 引用 Eclipse 手册。Visual Studio 手册列出相同的页面；文字不同之处大多是 Eclipse 写 JVM 的地方写成 .NET（ILGEN）；这些页面没有逐页细读。
 - 2.1 到 11.0 之间，351 个指令页面中有 346 个改动过，多数在 2.3 Update 1（重新翻译）、5.0 和 6.0。只细读了 2.3 及其 Update 的页面；其规则见上。
 - 任何版本都没有向 NCHAR 数据项 `MOVE` 时所用的双字节字符对照表，也没有 `NCHAR"1"` 除展开 X"2020" 以外的规则（[national-dbcs.md](compatibility/national-dbcs.md)）。
 

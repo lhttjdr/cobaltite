@@ -240,9 +240,8 @@ How the tables differ:
   - From 2.3 Update 1 on, a directive of `cobol.dir` which the compiler rejects stops compilation, as from 3.0 on (HHBUCHCOMP09); 2.3 and before go on without it.
   - The page of `DBCS` of 2.1 to 4.0 gives `NODBCS` on every platform; from 5.0 on `DBCS"3"` on Windows and `NODBCS` on UNIX (HRCDRHCDIR2I). See `UDI007` in unspecified-behaviour.md.
 - Some directives of 2.1 to 2.3 Update 2 still go by the pages of 11.0, though the pages of 2.3 differ (all in `tools/mf-manuals/ja-23-directive-changes.tsv`; search record in [evidence](../evidence/micro-focus.md#mf-amc-ja-editions)):
-  - defaults: `NOPRESERVECASE` up to 2.3, `NOFASTINIT` up to 2.3 Update 2, `SOURCE-ENCODING"OEM"` up to 2.3 Update 1;
+  - defaults: `NOPRESERVECASE` from 2.2 to 2.3, `NOFASTINIT` up to 2.3 Update 2, `SOURCE-ENCODING"OEM"` up to 2.3 Update 1;
   - values which came later but are taken at `MF:2.3`: `NO-SOURCETABSTOP`, the dialect and mode values of `SIGN`, `RECMODE"RMCOBOL"`, `DIALECT"ACU"` and `NOPRINT-EXT` (2.3 Update 1), `COMP"opt"` (2.3 Update 2), `CHECKDIV"ACOS"` and `"ISO2002"` (4.0);
-  - `$SET DBSPACE` is allowed anywhere up to 2.3 and only at the start from 2.3 Update 1; Cobaltite refuses it late at every level;
   - the sets of `DIALECT` are those of 11.0; whether 2.1 to 2.3 Update 2 call the dialect `COB370` or `COBOL370` is unclear, as their pages disagree.
 - Levels 19 to 22:
   - 3.0, 4.0 and 5.0 have the same table, but for that of Enterprise Developer 3.0, which has no `JSON`, `END-JSON`, `ALLOCATE` and `FREE`, though its pages have the statements (`JSON GENERATE`, `ALLOCATE`): it is taken as incomplete.
@@ -262,7 +261,7 @@ The Japanese books of Visual COBOL and Enterprise Developer 2.1 to 11.0 come fro
 
 - A page has the same ID in every edition, so a page of 11.0 can be looked up in 2.3 or its Updates by the same name.
 - Three layouts: one `html/` folder a book for 2.1 to 2.3 Update 1 (2.3 and 2.3 Update 1 add `html2/`, the Visual Studio book); a folder per IDE from 2.3 Update 2 on (`Eclipse/`, `VS2012/` …, `VS2022/`).
-- Cobaltite cites the Eclipse books. The Visual Studio books list the same pages; where their text differs, it is about .NET (ILGEN) where Eclipse says JVM, which does not change a rule of native code.
+- Cobaltite cites the Eclipse books. The Visual Studio books list the same pages; where their text differs, it is mostly about .NET (ILGEN) where Eclipse says JVM; those pages were not read page by page.
 - The directive pages change in 346 of 351 pages between 2.1 and 11.0, most at 2.3 Update 1 (a new translation), 5.0 and 6.0. Only those of 2.3 and its Updates were read; their rules are above.
 - No edition has the table of the double-byte characters which `MOVE` to an NCHAR item uses, nor a rule of `NCHAR"1"` other than the expansion of X"2020" ([national-dbcs.md](compatibility/national-dbcs.md)).
 

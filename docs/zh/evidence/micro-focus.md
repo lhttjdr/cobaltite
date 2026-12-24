@@ -530,7 +530,7 @@
   - amc.rocketsoftware.co.jp/manuals/ roots of Net Express: `NE40`, `NE50`, `NE51` answer 403 (no file name found), `NE30`, `NE31` 404. Wayback CDX: "Temporarily Offline" again. Web search engines did not answer an automated client.
 - 2026-12-24 再次查找（台账 T0385），通过索引 `manuals.asp` 查了所有日文版（[amc 上的日文版](#mf-amc-ja-editions)）。仍然没有对照表，`NCHAR"1"` 仍然只有关于 X"2020" 的那一句：
   - Enterprise Developer 2.1、2.2、2.2 Update 1 和 2、2.3、2.3 Update 1、2.3 Update 2 以及 Visual COBOL 2.3 Update 2：HRLHLHEDBC01 一章是一个页面，其中 `MOVE` 一节没有对照表。2.1 到 2.3 的本地副本和 3.0 到 11.0 的本地副本（每版 21 个 HRLHLHEDBC* 页面）只给出表意常量和编辑字符的十六进制值（x"8140"、x"824F"、x"851E"、x"A1A1"、x"A1BF"、x"A3B0"；2.x 还有 x"0000"、x"818D"、x"A1ED"、x"FFFF"）。“対応する2バイト” 出现三次（`MOVE` G1、向 NCHAR-EDITED 的 `MOVE`、`ACCEPT` 4 和 5）；没有 “変換表”“対応表” 或 “変換テーブル”。
-  - 3.0 到 11.0 每个 IDE 手册的 HRCDRHCDIR4J、HRLHLHEDBC0Y、HRLHLHEDBC0V 和 HRCDRHCDIR2J（51 个根目录：Eclipse 和各个 Visual Studio 目录，共 200 页）：同一版本的 Eclipse 页面和 Visual Studio 页面文字相同。版本之间只改了措辞、换行和标题（HRCDRHCDIR4J：3.0 到 4.0、5.0 到 11.0；HRLHLHEDBC0Y：3.0、4.0、5.0、6.0 到 11.0；HRLHLHEDBC0V：3.0 到 4.0、5.0、6.0 到 11.0；HRCDRHCDIR2J：3.0 到 4.0、5.0 到 6.0、7.0 到 11.0）。
+  - 3.0 到 11.0 每个 IDE 手册的 HRCDRHCDIR4J、HRLHLHEDBC0Y、HRLHLHEDBC0V 和 HRCDRHCDIR2J（51 个根目录：Eclipse 和各个 Visual Studio 目录，每个 4 页，共 204 页）：同一版本的 Eclipse 页面和 Visual Studio 页面文字相同。版本之间只改了措辞、换行和标题（HRCDRHCDIR4J：3.0 到 4.0、5.0 到 11.0；HRLHLHEDBC0Y：3.0、4.0、5.0、6.0 到 11.0；HRLHLHEDBC0V：3.0 到 4.0、5.0、6.0 到 11.0；HRCDRHCDIR2J：3.0 到 4.0、5.0 到 6.0、7.0 到 11.0）。
   - 日文版 Net Express 5.1 的帮助（`NX51Help.zip`，反编译了 142 个 CHM 文件）、日文版 Server Express 2.0 手册（`manuals/SE/books`）、日文版 Net Express 的 PDF（`NE/books` 的 Additional Topics；`NE40` 的 `bklr`）、Server Express 5.0J 的 PDF：没有对照表，也没有 `NCHAR"1"` 的其他规则。
   - 顺带发现：2.1 到 2.3 Update 2 的日文版 HRLHLHEDBC01 说，没有 `VALUE` 的 NCHAR 数据项初值为半角空格（「字類がNCHARのデータ項目の初期値は半角の空白」）；3.0 起这句话没有了，后来的页面也没有相反的说法。Cobaltite 在所有版本都已如此（测试 `nchar2_initial_value_sbcs_spaces`）。
   - 已保存：`reference/micro-focus/visual-cobol-2.3-ja/` 中的 14 个页面（T0385 的 README 行）。
@@ -885,13 +885,11 @@ Visual Studio 手册与 Eclipse 手册内容相同，只是面向托管代码；
 
 2.3 的指令文字在少数默认值和取值上与 11.0 不同，Cobaltite 还没有按版本区分（T0395，2026-12-24 和 25 日）。各行见 `tools/mf-manuals/ja-23-directive-changes.tsv`（30 行：页面、字段、2.1 到 2.3、2.3 Update 1、2.3 Update 2、之后、Cobaltite 的做法、是否符合 2.3）。
 
-- `$SET`：345 个 HRCDRH 页面中只有 DBSPACE 改动，2.1 到 2.3 为 “任意”，2.3 Update 1 起为 “初期”（HRCDRHCDIR2J）。ARITHMETIC 只在 2.2 和 2.2 Update 1 写 “不可”。Cobaltite 在所有级别都拒绝靠后的 DBSPACE。
 - Cobaltite 没有采用的 2.3 默认值：NOPRESERVECASE（HRCDRHCDIRC9，2.2 到 2.3；DIALECT"ENTCOBOL" 时为 PRESERVECASE）、NOFASTINIT（GUID-4ADDAE29，2.3 到 2.3 Update 2；3.0 起为 FASTINIT）、SOURCE-ENCODING"OEM"（GUID-8D8BB85B，2.1 到 2.3 Update 1；2.3 Update 2 起为 "ANSI"）。命令行上的 SOURCETABSTOP"8" 和 SIGN"ASCII" 已符合。
 - `MF:2.3` 接受但其页面没有的取值：NO-SOURCETABSTOP（HRCDRHCDIRCE，2.3 Update 1 起）、SIGN 的方言值和模式值（HRCDRHCDIR61，2.3 Update 1 起）、COMP"opt"（HRCDRHCDIR1Z，2.3 Update 2 起）、RECMODE"RMCOBOL"（HRCDRHCDIR5H，2.3 Update 1 起）、CHECKDIV"ACOS" 和 "ISO2002"（HRCDRHCDIR1U，4.0 起）、DIALECT"ACU"（HRCDRHCDIR2P，2.3 Update 1 起）、NOPRINT-EXT（HRCDRHCDIR58，2.3 Update 1 起）。
 - INDD（HRCDRHCDIR3O）和 USE（HRCDRHCDIR74）在 2.3 Update 2 增加了写法；Cobaltite 对两者的所有写法都拒绝。
 - DIALECT 的设定组（HRCDRHCDIRB0 到 HRCDRHCDIRBC）取自 11.0；2.1 到 2.3 Update 2 的不同（ALIGN 不带 OPT、DIALECT"MF" 中没有 FASTINIT、3.0 之前 ANS85 中没有 TRUNCCALLNAME"8"、RECMODE 和 PERFORM-TYPE 用 COB370 这个名字、COMS85 到 4.0 为止）。
 - 不清楚：2.1 到 2.3 Update 2 的 DIALECT 页面写 COBOL370，而 HRCDRHCDIRB3 写 DIALECT"COB370"、"COB371" 和 "COB372"（3.0 起为 COBOL370 到 372）。查过但没有结果：`reference/micro-focus/enterprise-developer-2.1-en`（没有指令页面）；microfocus.com 上的英文版 Visual COBOL 和 Enterprise Developer 2.3（重定向到 404，此前已记录）。
-- CHECKREFMOD（GUID-874F9C72）：2.3 没有限制，2.3 Update 1 和 2 只用于托管代码，11.0 只用于 JVM。Cobaltite 在所有级别以 “JVM only” 拒绝它；拒绝保留（没有页面说明检查失败时怎样），但对 2.3 来说理由不对。
 - 2026-12-24 和 25 日下载（全部 200）：`ED21`、`ED22`、`ED22U1`、`ED22U2` 和 `ED23`（`html/`；2.1 和 2.2 返回英文文字）的 GUID-8D8BB85B；`ED23/html/` 的 45 个 GUID 指令页面；`ED110/Eclipse/` 的 78 个；`ED30`、`ED40` 和 `ED50`（`Eclipse/`）的 GUID-4ADDAE29。README 行和脚本（`reference/micro-focus/other-books/t0395/`）属于 T0395。
 - 未查：3.0 到 10.0 中除 FASTINIT 外的 GUID 指令页面；Visual Studio 手册；指令手册以外的页面。
 
@@ -899,4 +897,4 @@ Visual Studio 手册与 Eclipse 手册内容相同，只是面向托管代码；
 
 - 2.1 到 4.0 的 HRCDRHCDIR2I（包括 `VC23U2/Eclipse/`）：默认 NODBCS，不分平台。5.0 起：Windows 上 DBCS"3"，UNIX 上 NODBCS。
 - HRCDRHCDIR2P 和 HRCDRHCDIRB7：默认方言 DIALECT"MF" 设定 DBCS"3"。
-- 所以没有 DBCS 或 NODBCS 时，`MF:2.1` 到 `MF:4.0`（以及 `MF:16` 到 `MF:19`）的程序默认被拒绝；`unguaranteed` 取 DBCS"3" 并给出警告。测试 `micro_focus_dbcs_levels`（`options.rs`）和 `dbcs_default_of_2_3_hrcdrhcdir2i`（`micro_focus_dbcs.rs`）。
+- 所以没有 DBCS 或 NODBCS 时，`MF:2.1` 到 `MF:4.0`（以及 `MF:16` 到 `MF:19`）中使用 DBCS 数据项或文字的程序默认被拒绝（`UDI007`）；`unguaranteed` 取 DBCS"3" 并给出警告。测试 `micro_focus_dbcs_levels`（`options.rs`）和 `dbcs_default_of_2_3_hrcdrhcdir2i`（`micro_focus_dbcs.rs`）。
