@@ -256,3 +256,37 @@ fn currency_string_beyond_ascii_is_refused_in_a_picture_hrlhlhpdf205() {
     cobaltite_core::util::set_thread_source_encoding(None).unwrap();
     assert!(e.iter().any(|e| e.contains("whose currency string \"\u{2252}\" has characters not in ASCII, in which numbers are edited here")), "{e:?}");
 }
+
+/// [MF] The CURRENCY SIGN clause can be repeated (HRLHLHPDF205): the first one takes the place of the default `$` of
+/// CURRENCY-SIGN (HRCDRHCDIR2B), the next ones add their symbols, also after a first one of `$`.
+#[test]
+fn repeated_clauses_after_the_default_sign_hrlhlhpdf205() {
+    let names = "CURRENCY SIGN IS \"$\"\n    CURRENCY SIGN IS \"F\"";
+    assert_eq!(shown(names, "$$9", Dialect::MicroFocus), "[ $5]\n");
+    assert_eq!(shown(names, "FF9", Dialect::MicroFocus), "[ F5]\n");
+    let names = "CURRENCY SIGN IS \"F\"\n    CURRENCY SIGN IS \"$\"";
+    assert_eq!(shown(names, "$$9", Dialect::MicroFocus), "[ $5]\n");
+    assert_eq!(shown(names, "FF9", Dialect::MicroFocus), "[ F5]\n");
+}
+
+/// [MF] CURRENCY-SIGN"92" in a source in Shift_JIS, where the byte X'5C' is shown as a yen sign: the picture
+/// with that byte is edited with it (HRCDRHCDIR2B), and `$` is then no currency symbol.
+#[test]
+fn currency_sign_92_in_shift_jis_hrcdrhcdir2b() {
+    let program = |picture: &str| {
+        let text = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 E PIC {picture}.\n\
+             PROCEDURE DIVISION.\nMOVE 5 TO E\nDISPLAY \"[\" E \"]\"\nSTOP RUN."
+        );
+        "      $SET CURRENCY-SIGN\"92\"\n".to_string() + &text.lines().map(|l| format!("       {l}\n")).collect::<String>()
+    };
+    cobaltite_core::util::set_thread_source_encoding(Some("Shift_JIS")).unwrap();
+    let yen = lowered_in(&program("\\\\\\9"), Dialect::MicroFocus, "Shift_JIS");
+    let dollar = lowered_in(&program("$$$9"), Dialect::MicroFocus, "Shift_JIS").map(|_| ());
+    cobaltite_core::util::set_thread_source_encoding(None).unwrap();
+    let mut out = Vec::new();
+    run(&yen.unwrap(), &mut out, &mut Vec::new()).unwrap();
+    assert_eq!(out, b"[  \x5C5]\n");
+    let errors = dollar.unwrap_err();
+    assert!(errors.iter().any(|e| e == r#"the length of E is not known: unsupported symbol $ in picture $$$9, which is no currency symbol with CURRENCY-SIGN"92", that is \ alone (HRCDRHCDIR2B)"#), "{errors:?}");
+}

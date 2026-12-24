@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.5
 actual_min: 19
 progress: 100
-state: review
+state: ready-to-merge
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0407-diag-line-after-copy
 branch: t0407-diag-line-after-copy
 depends: none
@@ -32,6 +32,8 @@ On a real MF 2.3J program (many COPY members, Shift_JIS), the refusal 'a DBCS it
 - 2026-12-25 01:53 runtime-engineer: probes on EC2 (scratch programs, not committed): positions in copybooks, REPLACING, nesting, SJIS, EXEC SQL INCLUDE are right; defect found: an error of a relation inside a combined condition (PERFORM VARYING ... UNTIL IX-U1 > 9 / OR N = X) is told at the start of the whole condition (Reader::simple passes the condition node), which matches the user report. Second finding: sticky line endings miscount a CRLF file with a lone LF line (core, Koopa behaviour; noted, not changed). Claims: crates/cobaltite-ir/src/conditions.rs, apps/cobaltite-cli/tests/copy_positions.rs (new). progress 50 (cause found, fix written; test pending).
 - 2026-12-25 02:02 runtime-engineer: fix in Reader::simple (error position = subject of the relation, or object of an abbreviated one); new test apps/cobaltite-cli/tests/copy_positions.rs fails without the fix (PV.cpy:2:52 instead of 3:23, MAIN 15:52, 19:15, 22:15) and passes with it; EC2: check --workspace --tests 0 warnings; -p cobaltite-ir -p cobaltite-interp 46 binaries ok, 0 failed; cli copy_positions 2/2, json 20/20. Commit 3b9568633. progress 100.
 
+- 2026-12-25 02:12 reviewer: PASS (3b9568633, read-only). Fix correct: written = relationSubject node or, for abbreviated and EVALUATE-abbreviated objects, the object node; only errors at the whole-condition position move, errors already at a subnode keep theirs; self.node still goes to compared_with_literals, so has_size_error etc. are unchanged; no message text changed. Class/sign/LIKE/condition-name already use their own node in flatten; NOT before the subject -> told at the subject; parentheses -> inner simple() has its own written. Tests: 4 of the 8 positions (PV 3:23, MAIN 16:23, 20:15, 22:27) fail without the fix; --json COPY chain checked; nothing executes. Nits: (1) map_err on `e.position == whole` is indirect; giving the relation node to errors directly would be clearer (equal in effect now). (2) Same class left: EVALUATE WHEN errors at the start of the WHEN object (`selection`), `unsupported(self.node)` at condition start; EVALUATE-abbreviated subject loses its DBCS flag (`subject.map(|s| (s, false))`, pre-existing). (3) `has` in check_errors_name_the_copybook_and_line accepts only `/` separators (fine on EC2 Linux); that test names no page (position pin, no manual rule).
+
 ## Result
 
 Commit 3b9568633 (branch t0407-diag-line-after-copy). Cause: `Reader::simple` (crates/cobaltite-ir/src/conditions.rs) gave a comparison the node of the whole condition, so a refused relation on the second line of an UNTIL/IF was told at the condition start (the user case: PERFORM VARYING ... UNTIL IX-U1 > 9 / OR ...). Now the subject of the relation, or the object of an abbreviated one. COPY mapping itself was right in all probes (copybook file and line, REPLACING, nesting, SJIS comments and id area, EXEC SQL INCLUDE, $IF, no final newline, continuation). Test: apps/cobaltite-cli/tests/copy_positions.rs (run, check, --json with COPY chain). Docs: none (no JSON field or documented behaviour changed). Open: sticky line endings miscount mixed CRLF/LF files (Notes for others). Not covered: cobaltite-java has its own error positions (not checked).
@@ -39,3 +41,4 @@ Commit 3b9568633 (branch t0407-diag-line-after-copy). Cause: `Reader::simple` (c
 ## Notes for others
 - PM: a CRLF source with one lone-LF line is counted one line short after that line (probe: error told at 13 for a statement at 14). Cause: sticky line endings of LineSplitter (crates/cobaltite-core/src/sources/line_endings.rs, `are_sticky`, Koopa behaviour): after the first CRLF a lone LF is no line ending, so two lines become one token (it may also merge a comment line with the next line; not verified). Not changed here (core, Koopa cross-checks, golden full); suggest a task: what MF/cobc take as a line end, and whether to make LF always end a line.
 - 2026-12-25 02:03 pm: verified 3b9568633; review dispatched. Line-ending defect -> T0411.
+- 2026-12-25 02:06 pm: review pass; ready-to-merge (batch 243). Nit 2 (EVALUATE WHEN positions, unsupported(self.node), lost DBCS flag of an EVALUATE-abbreviated subject) -> T0410.

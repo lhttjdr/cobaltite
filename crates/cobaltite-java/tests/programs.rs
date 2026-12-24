@@ -493,6 +493,9 @@ fn what_is_refused() {
     refused("01 T.\n 05 E PIC X OCCURS 3.", "SORT E ASCENDING.", "not supported in Java: SORT");
     refused("01 N PIC 9(4).", "MOVE SORT-RETURN TO N.", "not supported in Java: SORT-RETURN");
     refused("01 X PIC X(5).", "STRING 'A' X INTO X.", "STRING into X, which is also one of the items it uses");
+    // IBM takes a number of usage DISPLAY there (Enterprise COBOL 4.2 Language Reference, STRING statement, p. 462),
+    // whose characters Java does not keep.
+    refused("01 K PIC 9(10) VALUE 0.", "STRING '12' '34' DELIMITED BY SIZE INTO K.", "not supported in Java: STRING into K, which is a number");
     refused("01 X PIC X(5).\n01 N PIC 9(12).", "STRING 'A' INTO X POINTER N.", "the POINTER N");
     refused("01 X PIC X(5).\n01 N PIC 9.", "STRING 'A' INTO X(N:).", "a part of X here, as its length is not known");
     refused("01 X PIC X(5).", "DISPLAY FUNCTION TRIM(X)(1:2).", "a part of what a function gives");
