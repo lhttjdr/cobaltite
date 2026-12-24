@@ -1257,3 +1257,28 @@ fn dbspace_later_set_convspace_hhbuchcomp08() {
         assert_eq!(at_level(program, syntax), Ok(bytes(&[wide, b"A  B\n", wide])), "{syntax}");
     }
 }
+
+/// NCHAR-EDITED with B under a later `$SET NODBSPACE` (HHBUCHCOMP08): B puts in the DBCS space of the code set
+/// (HRLHLHEDBC0N), and with NODBSPACE that space is x"2020" (HRCDRHCDIR2J); which of them B then puts in, no page tells.
+/// NCHAR"2" sets DBSPACE, so the statements before the $SET edit with x"8140"; the first statement after it which uses
+/// the item is refused, and the program does not run at all (nothing is shown). T0403.
+#[test]
+fn dbspace_later_set_nchar_edited_b_refused_hhbuchcomp08() {
+    let program = |later: &str| {
+        format!(
+            "      $SET NCHAR\"2\"\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n\
+             \x20      01 E PIC NBN.\n       PROCEDURE DIVISION.\n           DISPLAY \"BEFORE\"\n           MOVE N\"日本\" TO E\n\
+             \x20          DISPLAY E \"|\"\n{later}           DISPLAY E \"|\"\n           STOP RUN.\n"
+        )
+    };
+    let edited = bytes(&[&NICHI, &SPACE, &HON, b"|\n"]);
+    for syntax in DBSPACE_ANYWHERE {
+        // Without the later $SET it runs, with the DBCS space of DBSPACE.
+        assert_eq!(at_level(&program(""), syntax), Ok(bytes(&[b"BEFORE\n", &edited, &edited])), "{syntax}");
+        // With it, refused at the statement after it, before anything runs.
+        let shown = at_level(&program("      $SET NODBSPACE\n"), syntax);
+        let e = shown.expect_err(syntax);
+        let why = "E is NCHAR-EDITED with B and NODBSPACE: B puts in the DBCS space x\"8140\" of the code set (HRLHLHEDBC0N), and with NODBSPACE the DBCS space is x\"2020\" (HRCDRHCDIR2J); which of them B puts in, no page tells";
+        assert!(e.iter().any(|e| e.contains(why)), "{syntax}: {e:?}");
+    }
+}
