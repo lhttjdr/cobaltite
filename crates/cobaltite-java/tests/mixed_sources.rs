@@ -11,15 +11,17 @@ mod common;
 use cobaltite_semantics::Dialect;
 use common::{interpreted_lowered, java_displayed, model_with};
 
-/// A source with its dialect, and the encoding it is read in; `None` for UTF-8.
+/// A source with its dialect, rules in place of those of the dialect if it has some, and the encoding it is read in;
+/// `None` for UTF-8.
 struct Source {
     text: String,
     dialect: Dialect,
     encoding: Option<&'static str>,
+    rules: Option<cobaltite_semantics::Rules>,
 }
 
 fn source(dialect: Dialect, encoding: Option<&'static str>, text: &str) -> Source {
-    Source { text: text.to_string(), dialect, encoding }
+    Source { text: text.to_string(), dialect, encoding, rules: None }
 }
 
 /// What `f` gives with the source encoding of the thread `encoding`, as when the source was read.
@@ -30,9 +32,15 @@ fn in_encoding<T>(encoding: Option<&str>, f: impl FnOnce() -> T) -> T {
     }
 }
 
-/// The model of each source, by its dialect, read in its encoding.
+/// The model of each source, by its dialect or rules, read in its encoding.
 fn models(sources: &[Source]) -> Vec<cobaltite_semantics::Model> {
-    let options = |s: &Source| cobaltite_semantics::Options { encoding: s.encoding.map(str::to_string), ..cobaltite_semantics::Options::of(s.dialect) };
+    let options = |s: &Source| {
+        let options = cobaltite_semantics::Options { encoding: s.encoding.map(str::to_string), ..cobaltite_semantics::Options::of(s.dialect) };
+        match &s.rules {
+            Some(rules) => cobaltite_semantics::Options { rules: rules.clone().into(), ..options },
+            None => options,
+        }
+    };
     sources.iter().map(|s| in_encoding(s.encoding, || model_with(&s.text, options(s)))).collect()
 }
 
@@ -79,7 +87,9 @@ fn length_of_binary(name: &str, call: &str) -> String {
 
 /// Each source by its dialect: a binary item of 2 digits has 1 byte for Micro Focus (NOIBMCOMP, the default:
 /// `storage.binary` of MF.toml) and 2 for IBM (a halfword), in the programs of one run. IBM calls Micro Focus here:
-/// the other way the interpreter refuses the call, as the system area of a program of IBM has no known size there.
+/// the other way the interpreter refuses the call, as the system area of a program of IBM has no known size there. The
+/// interpreter executes each program by the rules of its own `ir::Program`; only `run.invalid-zoned` and `run.zoned-moves`
+/// come from the first program of the run (cobaltite-interp lib.rs:252-253).
 #[test]
 fn each_source_by_its_dialect() {
     let sources = [
@@ -143,7 +153,8 @@ fn the_run_moves_numbers_by_the_program_it_starts_with() {
 }
 
 /// A program which runs that start with programs of different rules for the whole run can reach is refused:
-/// what it does depends on where the run started.
+/// what it does depends on where the run started, as the interpreter takes those rules from the first program of the
+/// run (cobaltite-interp lib.rs:252-253).
 #[test]
 fn a_program_of_runs_with_different_rules_is_refused() {
     let calls = |name: &str| program(name, "", "CALL \"SUB\"\nSTOP RUN.");
@@ -163,4 +174,50 @@ fn a_program_of_runs_with_different_rules_is_refused() {
         source(Dialect::MicroFocus, None, &program("SUB", "", "DISPLAY \"SUB\"\nGOBACK.")),
     ];
     assert_eq!(check("same-run-rules", &same), "SUB\n");
+}
+
+/// Programs which no program translated with them starts, as one with parameters which nobody calls: a program not
+/// translated with them starts their runs, whose rules are not known, so they keep their own, and one which calls
+/// another with other rules for the whole run is refused, as no run can have both (cobaltite-interp lib.rs:252-253).
+#[test]
+fn programs_started_from_elsewhere_need_the_same_rules_of_the_run() {
+    let called = || program("B", "", "DISPLAY \"B\"\nGOBACK.");
+    let caller = "IDENTIFICATION DIVISION.\nPROGRAM-ID. A.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P PIC X.\nPROCEDURE DIVISION USING P.\n\
+                  CALL \"B\"\nGOBACK.\n";
+    let sources = [source(Dialect::MicroFocus, None, &called()), source(Dialect::GnuCobol, None, caller)];
+    let text = "not supported in Java: A, whose runs start with a program which is not translated with it, can call B, which is \
+                translated by other run.invalid-zoned and run.zoned-moves: a run has those of the program it starts with, as the \
+                interpreter does, so that the two cannot be in one run";
+    assert_eq!(translated(&sources).err().unwrap(), [text]);
+    // With the same ones they are translated.
+    assert!(translated(&[source(Dialect::GnuCobol, None, &called()), source(Dialect::GnuCobol, None, caller)]).is_ok());
+}
+
+/// [MF] A class which a program invokes runs in the runs of that program: it is translated by the rules of the run
+/// (cobaltite-interp lib.rs:252-253), here without the check of `run.zoned-moves = "by-characters"` which its own
+/// rules have, as the program which invokes it moves zoned numbers by their value.
+#[test]
+fn a_class_which_is_invoked_has_the_rules_of_the_run() {
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Zoned IS CLASS \"zoned\".\n\
+                PROCEDURE DIVISION.\n    INVOKE Zoned \"show\"\n    STOP RUN.\n";
+    let class = format!(
+        "CLASS-ID. Zoned INHERITS FROM Base.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Zoned IS CLASS \"zoned\"\n    Base IS CLASS \"base\".\n\
+         CLASS-OBJECT.\nOBJECT-STORAGE SECTION.\n{CALLED}\nMETHOD-ID. \"show\".\nPROCEDURE DIVISION.\n    MOVE \"12\" TO R\n    MOVE N TO X\n\
+         DISPLAY X\n    EXIT METHOD.\nEND METHOD \"show\".\nEND CLASS-OBJECT.\nEND CLASS Zoned.\n"
+    );
+    let mut by_characters = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    by_characters.run.zoned_moves = Some(cobaltite_rules::ZonedMoves::ByCharacters);
+    let sources = [
+        source(Dialect::MicroFocus, None, main),
+        Source { rules: Some(by_characters), ..source(Dialect::MicroFocus, None, &class) },
+    ];
+    let classes = translated(&sources).unwrap_or_else(|e| panic!("{e:?}"));
+    assert!(classes.iter().all(|c| !c.source.contains("(run.zoned-moves)")));
+    assert_eq!(check("invoked-class", &sources), "12\n");
+    // A run which moves them by their characters has the check.
+    let by_characters_run = [
+        Source { rules: sources[1].rules.clone(), ..source(Dialect::MicroFocus, None, main) },
+        Source { rules: sources[1].rules.clone(), ..source(Dialect::MicroFocus, None, &class) },
+    ];
+    assert!(translated(&by_characters_run).unwrap().iter().any(|c| c.source.contains("(run.zoned-moves)")));
 }

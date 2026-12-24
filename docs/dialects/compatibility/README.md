@@ -779,7 +779,9 @@ as with `cobaltite run` (T0372, [how](../../translation/java.md#programs-and-cal
 
 - each program follows the dialect and rules of its own file, and its literals have the bytes of the encoding of its own file;
 - `run.invalid-zoned` and `run.zoned-moves` hold for the whole run, and are those of the program it starts with, as in the interpreter;
-- a program which can be reached from two programs that start runs, whose `run.invalid-zoned` or `run.zoned-moves` differ, is refused: what it does would depend on where the run started.
+- a program which can be reached from two programs that start runs, whose `run.invalid-zoned` or `run.zoned-moves` differ, is refused: what it does would depend on where the run started;
+- a class which a program invokes is in the runs of that program (Micro Focus OO COBOL: any class, as an object reference can be of any);
+- programs which no program translated with them starts (one with parameters which nobody calls) keep their own `run.invalid-zoned` and `run.zoned-moves`; one which calls another with other ones is refused, as no run can have both.
 - Tests: `crates/cobaltite-java/tests/mixed_sources.rs`, against the interpreter; `settings_of_the_project` of `apps/cobaltite-cli/tests/terminal.rs`.
 
 For Micro Focus these are also:

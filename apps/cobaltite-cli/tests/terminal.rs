@@ -207,6 +207,17 @@ fn settings_of_the_project() {
     assert_eq!(out.status.code(), Some(0), "{out:?}");
     assert!(std::fs::read_to_string(f.0.join("mixed/Sub.java")).unwrap().contains("\\223\\372"));
     assert!(std::fs::read_to_string(f.0.join("mixed/Main.java")).unwrap().contains("COPY"));
+    // Two encodings other than UTF-8: GBK for the project, whose 中 is X'D6D0', and Shift_JIS for SUB; the literals
+    // of each have the bytes of its own.
+    let gbk = String::from_utf8_lossy(config).replace("dialect = \"gc\"\n", "dialect = \"gc\"\nencoding = \"GBK\"\n");
+    std::fs::write(f.0.join("cobaltite.toml"), gbk).unwrap();
+    let wide = program("WIDE", "", "DISPLAY \"\u{4E2D}\".\nCALL \"SUB\".\nSTOP RUN.");
+    let wide: Vec<u8> = wide.chars().flat_map(|c| if c.is_ascii() { vec![c as u8] } else { vec![0xD6, 0xD0] }).collect();
+    std::fs::write(f.0.join("WIDE.cbl"), wide).unwrap();
+    let out = f.run(&["java", "--project", ".", "-o", "two", "WIDE.cbl", "sub/SUB.cbl"]);
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    assert!(std::fs::read_to_string(f.0.join("two/Wide.java")).unwrap().contains("\\326\\320"));
+    assert!(std::fs::read_to_string(f.0.join("two/Sub.java")).unwrap().contains("\\223\\372"));
     std::fs::write(f.0.join("sub/SUB.cbl"), program("SUB", "", "DISPLAY \"SUB\".\nGOBACK.")).unwrap();
     std::fs::write(f.0.join("cobaltite.toml"), "[source]\nformat = \"free\"\ndialect = \"gc\"\n[copybooks]\npaths = [\"copy\"]\nextensions = [\"inc\"]\n").unwrap();
     let out = f.run(&["java", "--project", ".", "-o", "java", "MAIN.cbl", "sub/SUB.cbl"]);

@@ -588,7 +588,9 @@ Enterprise Developer 9.0 的同一页面相同，10.0 和 11.0 没有这个页�
 
 - 每个程序遵循它自己文件的方言和规则，它的字面量具有它自己文件的编码中的字节；
 - `run.invalid-zoned` 和 `run.zoned-moves` 对整个运行单元有效，与解释器相同，取运行开始时那个程序的规则；
-- 能从两个开始运行、而 `run.invalid-zoned` 或 `run.zoned-moves` 不同的程序到达的程序会被拒绝：它做什么将取决于运行从哪里开始。
+- 能从两个开始运行、而 `run.invalid-zoned` 或 `run.zoned-moves` 不同的程序到达的程序会被拒绝：它做什么将取决于运行从哪里开始；
+- 程序 INVOKE 的类属于该程序的运行（Micro Focus OO COBOL：任何类都算，因为对象引用可以指向任何类）；
+- 没有一起翻译的程序开始其运行的程序（例如带参数而无人调用的程序）保留自己的 `run.invalid-zoned` 和 `run.zoned-moves`；其中调用另一个规则不同的程序的会被拒绝，因为没有一个运行能同时有两者。
 - 测试：与解释器比较的 `crates/cobaltite-java/tests/mixed_sources.rs`；`apps/cobaltite-cli/tests/terminal.rs` 的 `settings_of_the_project`。
 
 | | 状态 |

@@ -576,6 +576,10 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
     an area (`areas.rs`) and the check before a MOVE of a zoned number (`zoned_move_guard`) follow them;
   - where two of those programs differ in them, the called program is refused, as its Java code cannot know where
     the run started;
+  - a class which a program invokes counts as reached by it, with its methods: any class, as the object of a reference,
+    a callback or the class library can be of any;
+  - programs which no program translated with them starts keep their own rules, as the program which starts their runs
+    is not known; one which reaches another with other ones is refused, as no run can have both;
   - tests: `crates/cobaltite-java/tests/mixed_sources.rs`, which runs each case with the interpreter and in Java.
 - **CALL:** a called class has one object, `program`, as it keeps its data
   between calls. Parameters are its fields: the caller sets them, calls `run()`,

@@ -589,6 +589,8 @@ Enterprise Developer 9.0 の同じページも同じで、10.0 と 11.0 には�
 - 各プログラムは自分のファイルの方言と規則に従い、そのリテラルは自分のファイルのエンコーディングのバイトを持ちます。
 - `run.invalid-zoned` と `run.zoned-moves` は実行単位全体に効き、インタプリターと同じく、実行を始めるプログラムのものです。
 - 実行を始める 2 つのプログラムで `run.invalid-zoned` または `run.zoned-moves` が違い、その両方から届くプログラムは拒否します。何をするかが実行の始まりによって変わるためです。
+- プログラムが INVOKE するクラスは、そのプログラムの実行に属します（Micro Focus OO COBOL：オブジェクト参照はどのクラスも指せるため、すべてのクラス）。
+- 一緒に翻訳したプログラムのどれからも実行が始まらないプログラム（パラメータを持ち、だれにも呼ばれないものなど）は自分の `run.invalid-zoned` と `run.zoned-moves` を保ちます。それと違う規則のプログラムを呼ぶものは拒否します。1 つの実行が両方を持つことはできないためです。
 - テスト：インタプリターと比べる `crates/cobaltite-java/tests/mixed_sources.rs`、`apps/cobaltite-cli/tests/terminal.rs` の `settings_of_the_project`。
 
 Micro Focus では次のものも含みます：
