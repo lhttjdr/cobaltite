@@ -7,9 +7,9 @@ size: S
 estimate_h: 0.5
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0430-idxformat-external-followups
+branch: t0430-idxformat-external-followups
 depends: [T0416]
 claims: []
 ---
@@ -27,3 +27,4 @@ After T0416 merges: an EXTERNAL indexed file declared in program A without IDXFO
 ## Result
 
 ## Notes for others
+- 2026-12-25 05:03 pm: dispatched (user: medium too, code first). Box is down; each start needs user approval via the PM. When only tests are left write "waiting for box" in the Log and report.

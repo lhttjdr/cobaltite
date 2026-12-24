@@ -7,9 +7,9 @@ size: M
 estimate_h: 2.0
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0426-mf-omitted-instance-of
+branch: t0426-mf-omitted-instance-of
 depends: T0418, T0423
 claims: crates/cobaltite-ir/src/conditions.rs
 ---
@@ -27,3 +27,4 @@ T0418 refuses IS OMITTED (HRLHLHPDF60L, ISO FCD 2001 8.8.4.1.7) and INSTANCE OF 
 ## Result
 
 ## Notes for others
+- 2026-12-25 05:03 pm: dispatched (user: medium too, code first). Box is down; each start needs user approval via the PM. When only tests are left write "waiting for box" in the Log and report.

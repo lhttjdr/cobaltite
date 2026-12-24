@@ -7,9 +7,9 @@ size: S
 estimate_h: 0.5
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0429-line-endings-followups
+branch: t0429-line-endings-followups
 depends: [T0411]
 claims: []
 ---
@@ -29,3 +29,4 @@ After T0411 merges: add an export test of the line-endings decision (refused fil
 ## Notes for others
 
 - 2026-12-25: from T0411 re-review 2 (tasks/T0411-mixed-line-endings.md Log 04:34): GUI parse request (backend lib.rs:557), cmd_parse, query, batch never decide line endings; LSP Text::new uses the thread-local of its own thread; Session::parse_file swallows directives errors with unwrap_or_default when testing for TERMINAL.
+- 2026-12-25 05:03 pm: dispatched (user: medium too, code first). Box is down; each start needs user approval via the PM. When only tests are left write "waiting for box" in the Log and report.

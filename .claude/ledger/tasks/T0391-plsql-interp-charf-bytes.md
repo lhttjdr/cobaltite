@@ -7,9 +7,9 @@ size: S
 estimate_h: 1.5
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0391-plsql-interp-charf-bytes
+branch: t0391-plsql-interp-charf-bytes
 depends: T0387
 claims: crates/cobaltite-plsql/src/run.rs and its tests
 ---
@@ -27,3 +27,4 @@ T0387 binds CHARF host tables and scalars in PL/SQL blocks as CHAR(n), n = item 
 ## Result
 
 ## Notes for others
+- 2026-12-25 05:03 pm: dispatched (user: medium too, code first). Box is down; each start needs user approval via the PM. When only tests are left write "waiting for box" in the Log and report.

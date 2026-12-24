@@ -7,9 +7,9 @@ size: S
 estimate_h: 1.0
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0425-lsp-gui-storage-unchecked
+branch: t0425-lsp-gui-storage-unchecked
 depends: T0415
 claims: apps/cobaltite-lsp/src/analysis.rs, apps/cobaltite-gui/src/inspector.ts
 ---
@@ -27,3 +27,4 @@ After T0415, the CLI refuses layouts at versions not in cobaltite_rules::STORAGE
 ## Result
 
 ## Notes for others
+- 2026-12-25 05:03 pm: dispatched (user: medium too, code first). Box is down; each start needs user approval via the PM. When only tests are left write "waiting for box" in the Log and report.

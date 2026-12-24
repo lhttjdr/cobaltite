@@ -7,11 +7,11 @@ size: XS
 estimate_h: 0.2
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0432-zh-ja-broken-anchor
+branch: t0432-zh-ja-broken-anchor
 depends: []
-claims: [docs/zh/**, docs/ja/**]
+claims: [the 4 zh/ja pages with #points-of-exec-sql links only]
 ---
 
 ## Brief
@@ -27,3 +27,4 @@ split.mjs --check shows 4 broken links to #points-of-exec-sql in zh/ja pages (pr
 ## Result
 
 ## Notes for others
+- 2026-12-25 05:03 pm: dispatched (user: medium too, code first). Box is down; each start needs user approval via the PM. When only tests are left write "waiting for box" in the Log and report.
