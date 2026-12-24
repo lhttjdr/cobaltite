@@ -82,7 +82,7 @@
 | --- | --- | --- |
 | ISO | 2014 年の規格の草案とその変更一覧。`-std=cobol85`、`2002`、`2014` を指定した GnuCOBOL 3.2 | 2023：公開された新機能の一覧だけで、予約語はありません |
 | IBM | Enterprise COBOL の言語リファレンス 4.2、5.2、6.1 から 6.4、および 6.4 の移行ガイド | 5.1 は変更一覧だけによります。PTF が追加したものは、そのバージョンの最初からあるものとして数えます |
-| Micro Focus | Object COBOL 4.1、Net Express 3.0、3.1、4.0、5.0、5.1 WrapPack 1、Server Express 2.0、4.0 SP2、Enterprise Developer 2.1 から 2.3、Visual COBOL と Enterprise Developer 3.0 から 11.0 の予約語と文脈依存語の表。それぞれ `MFLEVEL` のレベル付き。リリースノート | レベル 1 から 9（HP MPE/iX 5.0 の COBOL 3.2 の表を除く）と 13 から 15（追加された語を除く）の製品の表 |
+| Micro Focus | Object COBOL 4.1、Net Express 3.0、3.1、4.0、5.0、5.1 WrapPack 1、Server Express 2.0、4.0 SP2、Enterprise Developer 2.1 から 2.3、Enterprise Developer 2.3 Update 1、Visual COBOL と Enterprise Developer 2.3 Update 2 と 3.0 から 11.0（日本語版は索引 `manuals.asp` から。[下記](#japanese-manuals-of-micro-focus)）の予約語と文脈依存語の表。それぞれ `MFLEVEL` のレベル付き。リリースノート | レベル 1 から 9（HP MPE/iX 5.0 の COBOL 3.2 の表を除く）と 13 から 15（追加された語を除く）の製品の表 |
 | ACUCOBOL-GT | Reference Manual 8.1.3 | 別の本にある関数と予約語。`-std=acu` を指定した GnuCOBOL 3.2 はいくつかの語を知っていますが、それは証拠になりません |
 | RM/COBOL | Language Reference Manual 12 とその補遺 12.14 | なし。バージョン 2.0 用のオプションだけが名前にする語も予約されています |
 | Fujitsu | NetCOBOL V10.2 と V10.5 の COBOL文法書（B1WD-1361-03Z0、-06Z0）、V11.0 から V12.2 の Language Reference（B1WD-3304-01ENZ0 から -05ENZ0、B1WD-3477-01ENZ0 から -04ENZ0）、Linux 用 V12 と Windows 用 V13 のリリースノート | 一覧としての V10.4 の予約語と、V13 が追加したもの（あれば） |
@@ -236,11 +236,16 @@ Micro Focus の各バージョンは自分の製品の予約語の表を使い�
   - サービスパックなしの Server Express 4.0 と 5.1 にはここでは表がありません：Wayback Machine には `sx40`、`sx40sp1`、`sx51`、`sx51ws02` の表がありません（2026-12-17）。
 - レベル 16 から 18：2.1、2.2、2.2 Update 1 の表は同じです。2.2 Update 2 と 2.3 は主な表が同じで、その文脈依存語の表は `ATTRIBUTE` の代わりに `ELEMENT`、`NAME`、`NONNUMERIC` を持つので、`NAME` はもう予約されません。これらのレベルは `MF15` までで、`MF15` が `OBJECT-REFERENCE` を加えます。
 - 2.3 Update 1 と 2：主な表（`ED23U1` と `VC23U2` の HRLHLHARES01U005、両者は同じ）は 3.0 の表から 3.0 がレベル 19 で予約する `ALLOCATE`、`FREE`、`JSON`、`END-JSON` を除いたもので、文脈依存語の表は 2.3 と同じです。そのため 18 までは 3.0 の表を使います。2.3 と違い、13 で `JOINING`、14 で `BIT`、`BOOLEAN`、`GROUP-USAGE`、17 で `DATE-AND-TIME`、18 で `ATTRIBUTE` を予約し、`TRANSACTION` は予約しません。
-- 2.3 Update 1 と 2 は指令も 2.3 と違います（amc の `ED23`、`ED23U1`、`VC23U2` のページ。`ED23U2` はありません）：
+- 2.3 Update 1 と 2 は指令も 2.3 と違います（amc の `ED23`、`ED23U1`、`VC23U2` のページ。`ED23U2/html/` は 404 で、この版は IDE ごとのフォルダーです）：
   - `DBSPACE"MIXED"` は 2.3 Update 1 からです（HRCDRHCDIR2J）。`MF:2.3` 以前では拒否します。
   - `NATIONAL`、`COMMAND-LINE-LINKAGE`、`EBC-COL-SEQ` は 2.3 Update 2 からです（その指令一覧 HRCDRHCDIR0W）。
   - 2.3 Update 1 以降、`cobol.dir` の指令をコンパイラが拒否するとコンパイルが止まります。3.0 以降と同じです（HHBUCHCOMP09）。2.3 以前はそれを除いて続けます。
   - 2.1 から 4.0 の `DBCS` のページはすべてのプラットフォームで `NODBCS` とし、5.0 からは Windows で `DBCS"3"`、UNIX で `NODBCS` です（HRCDRHCDIR2I）。unspecified-behaviour.md の `UDI007` を参照。
+- 2.1 から 2.3 Update 2 のいくつかの指令は、2.3 のページが違うのに、まだ 11.0 のページに従っています（すべて `tools/mf-manuals/ja-23-directive-changes.tsv` にあります。探した記録は [evidence](../evidence/micro-focus.md#mf-amc-ja-editions)）：
+  - 既定値：2.3 までの `NOPRESERVECASE`、2.3 Update 2 までの `NOFASTINIT`、2.3 Update 1 までの `SOURCE-ENCODING"OEM"`。
+  - 後から加わったのに `MF:2.3` で受け付ける値：`NO-SOURCETABSTOP`、`SIGN` の方言とモードの値、`RECMODE"RMCOBOL"`、`DIALECT"ACU"`、`NOPRINT-EXT`（2.3 Update 1）、`COMP"opt"`（2.3 Update 2）、`CHECKDIV"ACOS"` と `"ISO2002"`（4.0）。
+  - `$SET DBSPACE` は 2.3 まではどこにでも書け、2.3 Update 1 からは先頭だけです。Cobaltite は遅いものをすべてのレベルで拒否します。
+  - `DIALECT` の設定は 11.0 のものです。2.1 から 2.3 Update 2 が方言を `COB370` と呼ぶか `COBOL370` と呼ぶかは、ページどうしが食い違っていて不明です。
 - レベル 19 から 22：
   - 3.0、4.0、5.0 の表は同じですが、Enterprise Developer 3.0 の表には `JSON`、`END-JSON`、`ALLOCATE`、`FREE` がありません。そのページにはこれらの文（`JSON GENERATE`、`ALLOCATE`）があるので、不完全とみなします。
   - 6.0 と 7.0 の表は同じで、8.0 は `POINTER-32` を加えます。
@@ -250,6 +255,18 @@ Micro Focus の各バージョンは自分の製品の予約語の表を使い�
   - 11.0 は `CONDITION-VALUE` と `IGNORING`（24）を加えます。
   - 12.0 の表は 11.0 と同じです。
 - 3.0 からの表は、その製品が予約していなかったレベルに語をさかのぼらせています：3.0 は `JOINING`、`DISJOINING`、`PREFIXING`、`SUFFIXING` にレベル 13、`BIT`、`BOOLEAN`、`GROUP-USAGE` に 14、XML の語に 16、`DATE-AND-TIME` と `DAY-AND-TIME` に 17、`ATTRIBUTE` に 18 を与えています。そのため 11.0 では `MF"13"` が `JOINING` を予約し、`MF:2.3` は決して予約しません。
+
+<a id="japanese-manuals-of-micro-focus"></a>
+
+#### Micro Focus の日本語マニュアル
+
+Visual COBOL と Enterprise Developer 2.1 から 11.0 の日本語マニュアルは、一つの索引から取っています：`https://www.amc.rocketsoftware.co.jp/support/manuals.asp`（2026-12-24 から使用）。2.3 Update 1 と 2 があるのはここだけです。探した記録と各版の範囲は [evidence](../evidence/micro-focus.md#mf-amc-ja-editions) にあります。
+
+- ページ ID はどの版でも同じなので、11.0 のページを 2.3 やその Update でも同じ名前で引けます。
+- 形は三つです。2.1 から 2.3 Update 1 はマニュアルごとに `html/` フォルダー一つ（2.3 と 2.3 Update 1 には Visual Studio 版の `html2/` もある）、2.3 Update 2 からは IDE ごとのフォルダー（`Eclipse/`、`VS2012/` …、`VS2022/`）です。
+- Cobaltite は Eclipse 版を引用します。Visual Studio 版も同じページを載せ、文が違うところは Eclipse が JVM と書くところを .NET（ILGEN）としているもので、ネイティブコードの規則は変わりません。
+- 2.1 から 11.0 の間に 351 の指令ページのうち 346 が変わり、多くは 2.3 Update 1（訳し直し）、5.0、6.0 です。読んだのは 2.3 とその Update のページだけで、その規則は上記のとおりです。
+- NCHAR 項目への `MOVE` が使う 2 バイト文字の表も、X"2020" の展開以外の `NCHAR"1"` の規則も、どの版にもありません（[national-dbcs.md](compatibility/national-dbcs.md)）。
 
 #### 文脈依存語
 
@@ -322,7 +339,7 @@ REUZE Developer 6.0d の表（microfocus.com の `lhares01.htm`、2026-12-17）�
 
 - Wayback Machine：`supportline.microfocus.com/documentation/books/` の `nx51ws02` から `nx51ws06`、`nx60`、`nx60sp1`、`nx60sp2`、`sx51ws02`、`sx51ws05`、`sx60`、`sx60sp1`、`se60`、`see60`、`studio60`、`vcr1` から `vcr3`、`vc20` から `vc22`、`ed20`、`ed21`、`mx31` から `mx40` の `lhares01.htm` と `HRLHLHARES01.html`
 - Studio Enterprise Edition 6.0 のほかのページがある infocenter `com.microfocus.eclipse.infocenter.studee60ux`
-- amc：`ED21`、`ED22`、`ED22U1`、`ED22U2`、`ED23` だけで、`ED24`、`VC20` から `VC22`、`VCR3`、`NX60`、`SX60` はありません
+- amc：`ED21`、`ED22`、`ED22U1`、`ED22U2`、`ED23` だけで、`ED24`、`VC20` から `VC22`、`VCR3`、`NX60`、`SX60` はありません。索引 `manuals.asp`（2026-12-24）で増えるのは 2.3 の Update（`ED23U1`、`ED23U2`、`VC23U2`）だけで、どれもレベル 18 です。
 
 テスト：`crates/cobaltite-parser/tests/dialects.rs` の `micro_focus_versions_of_reserved_words`、`micro_focus_levels_within_a_version`、`micro_focus_object_orientation_directive`、`micro_focus_3_2_changes_1_and_mpe_appendix_d`、`levels_of_micro_focus`。
 

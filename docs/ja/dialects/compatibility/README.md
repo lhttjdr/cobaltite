@@ -55,8 +55,8 @@
 | | Enterprise Developer 2.1、Visual COBOL と Enterprise Developer 2.2（`MF:2.1`、`MF:2.2`、`MF:16`） | 予約語、マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 2.1（英語、426 ページ、および日本語）と 2.2（日本語）の言語リファレンス：[reference](../../../../reference/README.md) を参照 |
 | | 2.2 Update 1（`MF:2.2U1`、`MF:17`） | 予約語 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス、予約語と `MFLEVEL`（日本語）：[reference](../../../../reference/README.md) を参照 |
 | | 2.2 Update 2 と 2.3（`MF:2.2U2`、`MF:2.3`） | 予約語 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス、予約語と `MFLEVEL`（日本語）：[reference](../../../../reference/README.md) を参照 |
-| | 2.3 Update 1（`MF:2.3U1`） | 予約語、違いのある指令 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 予約語、`MFLEVEL` と指令のページ（日本語、amc `ED23U1`）。reference/ にマニュアル全体はありません（[dialect-versions.md](../dialect-versions.md)） |
-| | 2.3 Update 2（`MF:2.3U2`、`MF:18`） | 予約語、違いのある指令 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 予約語、`MFLEVEL` と指令のページ（日本語、amc `VC23U2`）。reference/ にマニュアル全体はありません（[dialect-versions.md](../dialect-versions.md)） |
+| | 2.3 Update 1（`MF:2.3U1`） | 予約語、違いのある指令 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンスとコンパイラ指令（日本語、amc `ED23U1`、索引 `manuals.asp` から）、その Visual Studio 版の違うページ：[reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) を参照 |
+| | 2.3 Update 2（`MF:2.3U2`、`MF:18`） | 予約語、違いのある指令 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer と Visual COBOL の言語リファレンスとコンパイラ指令（日本語、amc `ED23U2` と `VC23U2`、Eclipse 版）、Visual Studio 2015 版の違うページ：[reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) を参照 |
 | | 3.0 と 4.0（`MF:3.0`、`MF:4.0`、`MF:19`） | マニュアル ⁷、予約語 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../../../reference/README.md) を参照 |
 | | 5.0（`MF:5.0`、`MF:20`） | マニュアル ⁷、予約語 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../../../reference/README.md) を参照 |
 | | 6.0 と 7.0（`MF:6.0`、`MF:7.0`、`MF:21`） | マニュアル ⁷、予約語 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../../../reference/README.md) を参照 |
@@ -103,6 +103,11 @@
 各方言の転記した構文図を、マニュアルの部ごとに、ページ、版、仕様、厳格モードが確かめることとともに一覧にしています：[syntax-diagrams.md](../syntax-diagrams.md)。
 
 Micro Focus では、文法はここにある言語リファレンスに従います。3.0 から 11.0 はすべての構文図を文法と突き合わせ、テスト `diagrams_of_micro_focus` が確かめる仕様に書き写しました。3.0 より前は「一部」のままです：言語リファレンスは一部しかなく、構文図もすべて画像で、まだ書き写していません。どの本があるか、何が足りないか、各構文図が何を変えたか：[compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)。
+
+2.1 から 11.0 の日本語マニュアルは amc の索引 `manuals.asp` から取り、Cobaltite はその Eclipse 版を引用します（[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus)）。
+
+- Visual Studio 版も同じページを載せています。文が違うページ（多くは Eclipse が JVM と書くところを .NET（ILGEN）とするもの）は、各版の最新 IDE の分を `reference/` に置いています。
+- 2.1 から 2.3 Update 2 の指令は、`DBSPACE"MIXED"`、`NATIONAL`、`COMMAND-LINE-LINKAGE`、`EBC-COL-SEQ`、`cobol.dir`、`DBCS` の既定値ではそれぞれのページに従います。いくつかの既定値と値（`PRESERVECASE`、`FASTINIT`、`SOURCE-ENCODING`、2.3 の `SIGN`、`RECMODE`、`COMP`、`SOURCETABSTOP`、`DIALECT` の値）はまだ 11.0 に従っています（[一覧](../../evidence/micro-focus.md#mf-amc-ja-editions)）。
 
 IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）の構文図も同じ方法で書き写し、テスト `diagrams_of_ibm` が照合します。書き写したもの：300 のうち 298（99.3%、2026-12-18）、九つの部すべてと付録。残る 2 は `no-rule` です。`NUMVAL` と `NUMVAL-F` の引数、assignment-name、ファイルの環境変数の内容は実行時ライブラリーと照合します。方法と、文法がそこから取り入れたものは [compatibility-notes.md](../compatibility-notes/diagrams.md#ibm-diagrams) を参照してください。
 

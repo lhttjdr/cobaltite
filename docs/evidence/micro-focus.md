@@ -529,6 +529,12 @@ Researched on 2026-12-22 (ledger T0215). The stops of `SOURCETABSTOP` are counte
   - The class library of Server Express 4.0 SP2: "asDoubleByte" of CharacterArray and of DBCSCharacterArray (`clchar1p.htm`, `cldbar3b.htm`), "asSingleByte", "asDBKatakana" (`clchar1s.htm`, `clchar1o.htm`): each page has an empty "Purpose". The 1996 sources of Personal COBOL 1.1 (`reference/micro-focus/personal-cobol-1.1`) have no `dbcsarry.cbl`.
   - Local `reference/micro-focus` (all editions, en and ja): "equivalent double-byte", "double-byte equivalent", "DBCS equivalent", full-width, zenkaku and hankaku: only HRLHLHEDBC0Y, HRLHLHEDBC0V and their older copies; in VC 11.0 ja the pages with 全角 or 半角 (HRCDRHCDIRCH, HRLHLHDBCS0ZU902/903, HRLHLHEDBC0I/0N/0T/0U/0Y) give no table. Object COBOL 4.1 `uiadis.htm`, `uiadcf.htm` (ADIS), `prcblr.htm`: none.
   - amc.rocketsoftware.co.jp/manuals/ roots of Net Express: `NE40`, `NE50`, `NE51` answer 403 (no file name found), `NE30`, `NE31` 404. Wayback CDX: "Temporarily Offline" again. Web search engines did not answer an automated client.
+- Searched again 2026-12-24 (ledger T0385), in every Japanese edition, through the index `manuals.asp` ([the Japanese editions on amc](#mf-amc-ja-editions)). Still no table, and `NCHAR"1"` still has only the sentence on X"2020":
+  - Enterprise Developer 2.1, 2.2, 2.2 Update 1 and 2, 2.3, 2.3 Update 1, 2.3 Update 2 and Visual COBOL 2.3 Update 2: the chapter HRLHLHEDBC01 is one page; its section on `MOVE` has no table. The local copies of 2.1 to 2.3 and those of 3.0 to 11.0 (21 pages HRLHLHEDBC* each) give hexadecimal values only for the figurative and editing characters (x"8140", x"824F", x"851E", x"A1A1", x"A1BF", x"A3B0"; in 2.x also x"0000", x"818D", x"A1ED", x"FFFF"). "対応する2バイト" is there three times (`MOVE` G1, `MOVE` to NCHAR-EDITED, `ACCEPT` 4 and 5); 変換表, 対応表 and 変換テーブル are not.
+  - The pages HRCDRHCDIR4J, HRLHLHEDBC0Y, HRLHLHEDBC0V and HRCDRHCDIR2J of each IDE book of 3.0 to 11.0 (51 roots: Eclipse and every Visual Studio folder, 200 pages): the Eclipse and Visual Studio pages of one edition have the same text. Between editions only wording, line breaks and titles change (HRCDRHCDIR4J: 3.0 to 4.0 and 5.0 to 11.0; HRLHLHEDBC0Y: 3.0, 4.0, 5.0, 6.0 to 11.0; HRLHLHEDBC0V: 3.0 to 4.0, 5.0, 6.0 to 11.0; HRCDRHCDIR2J: 3.0 to 4.0, 5.0 to 6.0, 7.0 to 11.0).
+  - Net Express 5.1 in Japanese, its help (`NX51Help.zip`, 142 CHM files decompiled); the Japanese books of Server Express 2.0 (`manuals/SE/books`); the Japanese PDFs of Net Express (`NE/books`, Additional Topics; `NE40`, `bklr`); the PDFs of Server Express 5.0J: no table, no other rule of `NCHAR"1"`.
+  - Found on the way: the Japanese HRLHLHEDBC01 of 2.1 to 2.3 Update 2 says that an NCHAR item without `VALUE` starts with half-width spaces (「字類がNCHARのデータ項目の初期値は半角の空白」); the sentence is gone from 3.0 on, and no later page says otherwise. Cobaltite already does so at every version (test `nchar2_initial_value_sbcs_spaces`).
+  - Stored: 14 pages in `reference/micro-focus/visual-cobol-2.3-ja/` (README row of T0385).
 - Found on the way (for the other NCHAR rules, decided in T0212):
   - Literals: Net Express 5.1 WP1 (`lhedbc01.htm` "NCHAR Literals", "Figurative Constants") makes a quoted literal of DBCS characters only, and ZERO, HIGH-VALUE, LOW-VALUE and QUOTE (with Shift JIS and EUC values; SE 5.0 ja footnotes: SPACE affected by DBSPACE, QUOTE by APOST), NCHAR literals. Visual COBOL 11.0 ja `HRLHLHEDBC01S010` sends the literals of the NCHAR chapter to the DBCS chapter: `HRLHLHDBCS01S015` (a literal with DBCS characters is alphanumeric) and `HRLHLHDBCS01U777` (only SPACE is a DBCS literal). Refused where the two differ, but up to level 18 accepted (below).
     - Searched again 2026-12-24 (T0390): the Japanese HRLHLHEDBC01 of Enterprise Developer 2.1, 2.2, 2.2 Update 1, 2.2 Update 2, 2.3, 2.3 Update 1, 2.3 Update 2 and Visual COBOL 2.3 Update 2 still has "NCHAR 定数" (s012) to "表意定数の値" (s016); it is gone from the Japanese ED and VC 3.0. English manuals with "NCHAR Literals": MF COBOL 3.2 for HP MPE/iX (additional-topics-46), Server Express 4.0 SP2 and Net Express 5.0 `lhedbc01.htm`. The English ED 2.1 has already moved `HRLHLHEDBC01S010` "Literals" under `HRLHLHDBCS01` and defines no NCHAR literal. Decision: up to level 18 the explicit Japanese text is followed; from 3.0 refused.
@@ -653,7 +659,7 @@ Searched without result:
 
 - Web searches, in English and Japanese: "Micro Focus COBOL" "3.2J" Solaris; マイクロフォーカス COBOL 3.2J; "COBOL V3.2J" OR "COBOL 3.2J"; "MF COBOL" 3.2 日本語 Solaris; "Sun日本語COBOL"; Micro Focus "COBOL System Reference" 1993/1994. None of them gave a manual or a product page of 3.2J. They found "MF COBOL for AIX V4.1J" (an IBM Japan announcement, whose page now redirects to the IBM Japan home page) and "Micro Focus COBOL V3.1J (Windows 95/NT)" on support.nec-lavie.jp, which answers 403 and is not in the Wayback Machine.
 - Wayback CDX of `microfocus.co.jp` up to 2003: product pages only from 2002 (`parev41j.asp`, `parev50j.asp`, `parev61j.asp`, `servex.asp`), manuals only of Net Express (`/manuals/NE`, `/manuals/NE40`).
-- `www.microfocus.co.jp/support/manuals.asp`: the domain is now parked. `www.amc.rocketsoftware.co.jp/manuals/` answers 403, as a directory listing.
+- `www.microfocus.co.jp/support/manuals.asp`: the domain is now parked. `www.amc.rocketsoftware.co.jp/manuals/` answers 403, as a directory listing. The index moved to `www.amc.rocketsoftware.co.jp/support/manuals.asp` (found 2026-12-24); it lists Visual COBOL and Enterprise Developer 2.1 to 11.0 and Net Express and Server Express, but nothing of 3.2J ([the Japanese editions on amc](#mf-amc-ja-editions)).
 - typewritten.org, `Manual/Sun/`: under `thirdparty/MicroFocus/` there is only `COBOL_3.2`. The DG/UX folders `MicroFocus_COBOL_3.1.39` and `4.0.5` were already known.
 - `reference/micro-focus/object-cobol-4.1/cyadir.htm`: NCHAR and JAPANESE with their default NONCHAR. This is the nearest directive reference of level 10, but of the international product.
 
@@ -681,9 +687,10 @@ The name of a file of directives in single quotes, as `USE'name'`, is refused: n
 - cyadir of Object COBOL 4.1, Server Express 2.0 and 2.2 SP1: "Parameters for directives are shown in quotation marks (" "), although you can use parentheses instead"; on UNIX also `=`. No page here says that "quotation marks" may be apostrophes for a directive.
 - Whether the compiler takes apostrophes as quotes for the parameters of other directives, as `OOCTRL'-W'`, was searched afterwards (T0254): it does not, by any page, and such a directive is refused; see [Micro Focus: quotes of the parameters of directives](#mf-directive-quotes).
 
-A directive of `cobol.dir` which the compiler of the level rejects is passed over at Enterprise Developer 2.1 to 2.3 (levels 16 to 18) and Server Express 4.0 SP2, with the remark `PRT002`; at every other level it is refused. A rejection here is a directive which the books of the level do not have. Tests `rejected_directive_of_cobol_dir_hhbuchcomp09` in `crates/cobaltite-rules/tests/mf_directives.rs` and in `crates/cobaltite-semantics/tests/options.rs`, `directives_of_cobol_dir_itself_hhbuchcomp09` in `directives.rs`.
+A directive of `cobol.dir` which the compiler of the level rejects is passed over at Enterprise Developer 2.1 to 2.3 before 2.3 Update 1 (`MF:2.1` to `MF:2.3`, `MF:16` and `MF:17`) and Server Express 4.0 SP2, with the remark `PRT002`; at 2.3 Update 1 and 2 (`MF:2.3U1`, `MF:2.3U2`, `MF:18`) and every other level it is refused. A rejection here is a directive which the books of the level do not have. Tests `rejected_directive_of_cobol_dir_hhbuchcomp09` in `crates/cobaltite-rules/tests/mf_directives.rs` and in `crates/cobaltite-semantics/tests/options.rs`, `directives_of_cobol_dir_itself_hhbuchcomp09` in `directives.rs`.
 
 - Server Express 4.0 SP2 (10.2.6.2.1 of cycobc, Japanese) and Enterprise Developer 2.1, 2.2, 2.2 Update 1 and 2, and 2.3 (HHBUCHCOMP09, Japanese, under `/manuals/ED21/html/` and so on at amc.rocketsoftware.co.jp; 2.3 was already in `reference/`, the others fetched on 2026-12-23): a directive of `cobol.dir` which the compiler rejects is passed over and compilation goes on; one of the command line, or of a file of directives named there, ends it.
+- Enterprise Developer 2.3 Update 1 (`ED23U1/html/`) and Visual COBOL 2.3 Update 2 (`VC23U2/Eclipse/`) (HHBUCHCOMP09, Japanese, fetched 2026-12-24 by T0389 into `reference/micro-focus/visual-cobol-2.3-ja/`): the text of 3.0, with no exception for `cobol.dir`. So the exception ends with 2.3; plain `MF:18` stands for 2.3 Update 2 and ends compilation too.
 - Visual COBOL 3.0 to 11.0 and Enterprise Developer 3.0, 4.0, 6.0, 8.0, 10.0 and 11.0 (HHBUCHCOMP09, Japanese, fetched from amc.rocketsoftware.co.jp on 2026-12-23 into `reference/`): a directive of the command line or of a file of directives which the compiler rejects ends compilation; `cobol.dir` has no exception.
 - Not found: the page of Net Express 5.1 to 6.0 (`NX51` answers 404, and the books of Net Express 5.1 WS1 and 6.0 here have no such sentence). English pages of Enterprise Developer 10.0 to 12.0 here mention rejected directives only for COBSQL (CSQL-I-006). So the other products of level 12 (Net Express 4.0 to 5.1, Server Express 4.0 SP1 and 5.0, given as `MF:12` too), levels up to 11 and levels 13 to 15 keep the refusal.
 - What counts as a rejection: a directive which the books of the chosen level do not have (`missing_at_level` in `options.rs`: cyadir for level 12, the lists HRCDRHCDIR0W of Enterprise Developer 2.1 to 2.3 for 16 to 18, and the lists of changes for NATIONAL, COMMANDLINELINKAGE and EBCCOLSEQ). The compiler of that level does not know it, so it rejects it.
@@ -814,3 +821,83 @@ Micro Focus has `PIC U` items of class UTF-8 in native COBOL from Visual COBOL a
   - ULENGTH (GUID-B1074B5A) of `ED21`, `ED22` and `ED22U1` (`html/`) 404; the What's New of Visual COBOL 2.2 Update 2 (GUID-AD5D0C55) does not name the U functions.
   - No PIC U, USAGE UTF-8 or BYTE-LENGTH in the Language References of Visual COBOL 3.0 to 5.0 and Enterprise Developer 2.1 to 5.0 in `reference/`.
 - **Tests that should pin this** (by the implementing or refusing task): each test names its page, at least HRLHLHPDF40G, GUID-ED574236, GUID-03D75585, HRLHLHPDF40R, HRLHLHPDFA02, HRLHLHPDF60C, HRLHLHPDF40V, HRLHLHPDF70O, GUID-D7ABC936 and HRCDRHCDIR4E (PIC U rejected below `MF"21"`, accepted from it); GUID-B1074B5A for the U functions from level 18.
+
+<a id="mf-amc-ja-editions"></a>
+
+## Micro Focus: the Japanese editions on amc, 2.3 and its Updates (T0385, T0386, T0389, T0395, 2026-12-24 and 25)
+
+One index lists the Japanese HTML manuals of every edition of Visual COBOL and Enterprise Developer: `https://www.amc.rocketsoftware.co.jp/support/manuals.asp`. No search had used it before 2026-12-24; it led to 2.3 Update 1 and 2, which `reference/` did not have. The index as fetched is `reference/micro-focus/other-books/t0386/manuals.asp.html`.
+
+- It links Enterprise Developer `ED21` to `ED110` (2.1, 2.2, 2.2 Update 1 and 2, 2.3, 2.3 Update 1 and 2, 3.0 to 11.0), Visual COBOL `VC23U2` and `VC30` to `VC110`, and the Japanese books of Net Express 4.0 to 5.1 and Server Express 2.0 to 5.1. Nothing of 3.2J.
+- A page has the same ID in every edition: the pages of 2.3 and its Updates are named as those of 11.0 (HRCDRHCDIR2J, HHBUCHCOMP09 and so on), so a page cited of one edition can be looked up in another.
+- The Language Reference starts at GUID-D84DDFBC (2.3 Update 1 on) or HRLHLHPREF; the compiler directives are the pages `HRCDRH…` of the contents.
+
+The folders under `https://www.amc.rocketsoftware.co.jp/manuals/` have three layouts:
+
+| Editions | Folder of a book | Visual Studio book |
+| --- | --- | --- |
+| 2.1, 2.2, 2.2 Update 1 and 2 | `ED21/html/` and so on | none |
+| 2.3, 2.3 Update 1 | `ED23/html/`, `ED23U1/html/` | `html2/` |
+| 2.3 Update 2 | `ED23U2/Eclipse/`, `VC23U2/Eclipse/` (`ED23U2/html/` answers 404) | `VS2012/`, `VS2013/`, `VS2015/` |
+| 3.0 | `ED30/Eclipse/`, `VC30/Eclipse/` | `VS2012/`, `VS2013/`, `VS2015/`, `VS2017/` |
+| 4.0 | `…/Eclipse/` | `VS2013/`, `VS2015/`, `VS2017/` |
+| 5.0 to 7.0 | `…/Eclipse/` | `VS2017/`, `VS2019/` |
+| 8.0 | `…/Eclipse/` | `VS2017/`, `VS2019/`, `VS2022/` |
+| 9.0 to 11.0 | `…/Eclipse/` | `VS2022/` |
+
+What each edition has (T0386, 2026-12-24; Enterprise Developer, and Visual COBOL where it is a separate book). The pages are now in `reference/micro-focus/*-ja/` (README rows of T0386); the comparison of the directive pages is `tools/mf-manuals/ja-editions-directives.tsv`, that of the pictures of the specs `crates/cobaltite-parser/tests/diagrams/mf-ja-editions-differs.tsv`.
+
+| Edition | Language Reference pages | Directive pages | Directive pages changed from the previous edition (syntax / wording only) |
+| --- | --- | --- | --- |
+| 2.1 | 418 | 341 | – |
+| 2.2 | 418 | 344 | 6 / 8 |
+| 2.2 Update 1 | 410 | 344 | 21 / 2 |
+| 2.2 Update 2 | 433 | 342 | 39 / 4 |
+| 2.3 | 433 | 344 | 33 / 1 |
+| 2.3 Update 1 | 456 | 344 | 81 / 250 |
+| 2.3 Update 2 (ED; VC) | 457; 464 | 344; 342 | 62 / 42; VC against ED: 15 differ |
+| 3.0 | 888 | 343 (VC 341) | 25 / 44 |
+| 4.0 | 890 | 343 (VC 339) | 27 / 4 |
+| 5.0 | 908 | 341 (VC 337) | 201 / 133 |
+| 6.0 | 920 | 341 (VC 337) | 55 / 71 |
+| 7.0 | 924 | 341 (VC 337) | 6 / 6 |
+| 8.0 | 936 | 341 (VC 337) | 7 / 1 |
+| 9.0 | 951 | 341 (VC 337) | 7 / 8 |
+| 10.0 | 936 | 341 (VC 337) | 10 / 8 |
+| 11.0 | 936 | 341 (VC 337) | 2 / 0 |
+
+- 346 of the 351 directive pages change somewhere between 2.1 and 11.0; the big steps are 2.3 to 2.3 Update 1 (a new translation), 4.0 to 5.0 and 5.0 to 6.0. The changes were found by hash and word set; only those of 2.3 and its Updates were read (below).
+- Not compared: the books other than the Language Reference and the directives (but the pages the specs cite), and the index entries of Net Express and Server Express, which T0385 searched for NCHAR.
+
+The Visual Studio books say the same as the Eclipse books, but for managed code; Cobaltite cites the Eclipse books.
+
+- From 2.3 Update 2 on their contents list the same pages as Eclipse (one more in 2.3 Update 2).
+- 4 (2.3 `html2/`) to 122 (9.0) pages an edition differ in text, mostly ILGEN or .NET where Eclipse says JVMGEN or JVM (for example HRLHLHARES01U005, HRCDRHCDIR0H). Those pages, of the newest IDE of each edition, are in `reference/micro-focus/*-<ide>-ja/`.
+- Their pictures have the bytes of the Eclipse ones, but nine of 3.0 and five of 4.0 (`HRLHLHPDF306IMG`, `901`, `902`, `C19`, `C20` and others), which the Eclipse pages of those versions draw as `lrpdf…`.
+- Not compared by bytes: the older Visual Studio folders (VS2012, VS2013 and VS2015 of 2.3 Update 2 to 4.0, VS2017 of 5.0 to 8.0, VS2019 of 8.0); their page lists equal Eclipse.
+
+The directive pages of 2.3, 2.3 Update 1 and 2.3 Update 2 differ in a few rules, which `MF:2.3`, `MF:2.3U1` and `MF:2.3U2` follow (T0389, 2026-12-24). Method: the 349 pages linked from HRCDRHCDIR0W of `ED23/html/`, `ED23U1/html/` and `VC23U2/Eclipse/`, compared by their syntax, default and `$SET` fields; wording and IL-only changes left out. The pages that settle a rule are in `reference/micro-focus/visual-cobol-2.3-ja/`.
+
+- `DBSPACE"MIXED"` first in 2.3 Update 1 (HRCDRHCDIR2J of `ED23` against `ED23U1`); tests `micro_focus_dbspace_mixed_from_2_3_update_1_hrcdrhcdir2j` (`options.rs`) and `dbspace_mixed_from_2_3_update_1_hrcdrhcdir2j` (`micro_focus_dbcs.rs`).
+- `NATIONAL`, `COMMAND-LINE-LINKAGE` and `EBC-COL-SEQ` first in 2.3 Update 2 (HRCDRHCDIR0W of `VC23U2`; not in `ED23` and `ED23U1`).
+- A rejected directive of `cobol.dir` stops compilation from 2.3 Update 1 on (HHBUCHCOMP09, [above](#mf-directive-files)).
+- Level 18 for both Updates (HRCDRHCDIR4E of `ED23U1` and `VC23U2`); their reserved words are those of HRLHLHARES01U005 of `ED23U1` and `VC23U2` (the same page).
+- The other differences were read by T0395 (next paragraph).
+
+The text of the directives of 2.3 differs from 11.0 in a few defaults and values, which Cobaltite does not yet follow by version (T0395, 2026-12-24 and 25). The rows are in `tools/mf-manuals/ja-23-directive-changes.tsv` (30 rows: page, field, 2.1 to 2.3, 2.3 Update 1, 2.3 Update 2, later, what Cobaltite does, whether it follows 2.3).
+
+- `$SET`: of 345 HRCDRH pages only DBSPACE changes, 任意 (anywhere) in 2.1 to 2.3 and 初期 (initial) from 2.3 Update 1 (HRCDRHCDIR2J). ARITHMETIC says 不可 in 2.2 and 2.2 Update 1 only. Cobaltite refuses a late DBSPACE at every level.
+- Defaults of 2.3 that Cobaltite does not assume: NOPRESERVECASE (HRCDRHCDIRC9, 2.2 to 2.3; PRESERVECASE with DIALECT"ENTCOBOL"), NOFASTINIT (GUID-4ADDAE29, 2.3 to 2.3 Update 2; FASTINIT from 3.0), SOURCE-ENCODING"OEM" (GUID-8D8BB85B, 2.1 to 2.3 Update 1; "ANSI" from 2.3 Update 2). SOURCETABSTOP"8" on the command line and SIGN"ASCII" are followed.
+- Values accepted at `MF:2.3` that its pages do not have: NO-SOURCETABSTOP (HRCDRHCDIRCE, from 2.3 Update 1), the dialect and mode values of SIGN (HRCDRHCDIR61, from 2.3 Update 1), COMP"opt" (HRCDRHCDIR1Z, from 2.3 Update 2), RECMODE"RMCOBOL" (HRCDRHCDIR5H, from 2.3 Update 1), CHECKDIV"ACOS" and "ISO2002" (HRCDRHCDIR1U, from 4.0), DIALECT"ACU" (HRCDRHCDIR2P, from 2.3 Update 1), NOPRINT-EXT (HRCDRHCDIR58, from 2.3 Update 1).
+- INDD (HRCDRHCDIR3O) and USE (HRCDRHCDIR74) gain forms in 2.3 Update 2; Cobaltite refuses both in every form.
+- The sets of DIALECT (HRCDRHCDIRB0 to HRCDRHCDIRBC) are taken from 11.0; in 2.1 to 2.3 Update 2 they differ (ALIGN without OPT, no FASTINIT in DIALECT"MF", no TRUNCCALLNAME"8" in ANS85 before 3.0, the names COB370 for RECMODE and PERFORM-TYPE, COMS85 up to 4.0).
+- Unclear: in 2.1 to 2.3 Update 2 the DIALECT page names COBOL370, while HRCDRHCDIRB3 names DIALECT"COB370", "COB371" and "COB372" (COBOL370 to 372 from 3.0). Searched without a result: `reference/micro-focus/enterprise-developer-2.1-en` (no directive pages); the English Visual COBOL and Enterprise Developer 2.3 on microfocus.com (redirect to 404, as recorded before).
+- CHECKREFMOD (GUID-874F9C72): no restriction in 2.3, managed code only in 2.3 Update 1 and 2, JVM only in 11.0. Cobaltite refuses it at every level with "JVM only"; the refusal stays (no page tells what a failed check does), but the reason is wrong for 2.3.
+- Fetched 2026-12-24 and 25 (all 200): GUID-8D8BB85B of `ED21`, `ED22`, `ED22U1`, `ED22U2` and `ED23` (`html/`; 2.1 and 2.2 serve the English text); 45 GUID directive pages of `ED23/html/`; 78 of `ED110/Eclipse/`; GUID-4ADDAE29 of `ED30`, `ED40` and `ED50` (`Eclipse/`). README rows and scripts (`reference/micro-focus/other-books/t0395/`) of T0395.
+- Not checked: the GUID directive pages of 3.0 to 10.0 but FASTINIT; the Visual Studio books; pages outside the directive book.
+
+The default of `DBCS` in 2.1 to 4.0 is unclear, and is the registered point `UDI007` (T0389; [unspecified-behaviour.md](../unspecified-behaviour.md)).
+
+- HRCDRHCDIR2I of 2.1 to 4.0 (`VC23U2/Eclipse/` among them): default NODBCS, with no platform. From 5.0 on: DBCS"3" on Windows, NODBCS on UNIX.
+- HRCDRHCDIR2P and HRCDRHCDIRB7: DIALECT"MF", the default dialect, sets DBCS"3".
+- So without DBCS or NODBCS a program of `MF:2.1` to `MF:4.0` (and `MF:16` to `MF:19`) is refused by default; `unguaranteed` takes DBCS"3" with a warning. Tests `micro_focus_dbcs_levels` (`options.rs`) and `dbcs_default_of_2_3_hrcdrhcdir2i` (`micro_focus_dbcs.rs`).

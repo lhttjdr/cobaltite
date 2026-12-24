@@ -82,7 +82,7 @@
 | --- | --- | --- |
 | ISO | 2014 年标准的草案及其变更列表；GnuCOBOL 3.2 的 `-std=cobol85`、`2002`、`2014` | 2023：只有已发布的新特性列表，没有保留字 |
 | IBM | Enterprise COBOL 语言参考 4.2、5.2、6.1 到 6.4，以及 6.4 的迁移指南 | 5.1 只有变更列表。PTF 增加的内容视为从其版本开始时就有 |
-| Micro Focus | Object COBOL 4.1、Net Express 3.0、3.1、4.0、5.0 和 5.1 WrapPack 1、Server Express 2.0 和 4.0 SP2、Enterprise Developer 2.1 到 2.3，以及 Visual COBOL 和 Enterprise Developer 3.0 到 11.0 的保留字表和上下文相关词表，带有每个词的 `MFLEVEL` 级别；发行说明 | 级别 1 到 9（HP MPE/iX 5.0 的 COBOL 3.2 的表除外）和 13 到 15（它们新增的词除外）的产品的表 |
+| Micro Focus | Object COBOL 4.1、Net Express 3.0、3.1、4.0、5.0 和 5.1 WrapPack 1、Server Express 2.0 和 4.0 SP2、Enterprise Developer 2.1 到 2.3、Enterprise Developer 2.3 Update 1，以及 Visual COBOL 和 Enterprise Developer 2.3 Update 2 和 3.0 到 11.0（日文版通过索引 `manuals.asp` 获得，[见下](#japanese-manuals-of-micro-focus)）的保留字表和上下文相关词表，带有每个词的 `MFLEVEL` 级别；发行说明 | 级别 1 到 9（HP MPE/iX 5.0 的 COBOL 3.2 的表除外）和 13 到 15（它们新增的词除外）的产品的表 |
 | ACUCOBOL-GT | Reference Manual 8.1.3 | 函数和保留字，它们在另一本书中；GnuCOBOL 3.2 的 `-std=acu` 知道其中一些词，但那不是证据 |
 | RM/COBOL | Language Reference Manual 12 及其补充 12.14 | 无；即使只有 2.0 版本的选项才使其成为名字，它的词也是保留的 |
 | Fujitsu | NetCOBOL V10.2 和 V10.5 的 COBOL文法書（B1WD-1361-03Z0、-06Z0），V11.0 到 V12.2 的 Language Reference（B1WD-3304-01ENZ0 到 -05ENZ0，B1WD-3477-01ENZ0 到 -04ENZ0），Linux 版 V12 和 Windows 版 V13 的发行说明 | V10.4 的保留字列表，以及 V13 新增的保留字（如果有的话） |
@@ -236,11 +236,16 @@ Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`，2026
   - 不带服务包的 Server Express 4.0 和 5.1 在这里没有表：Wayback Machine 没有 `sx40`、`sx40sp1`、`sx51` 和 `sx51ws02` 的表（2026-12-17）。
 - 级别 16 至 18：2.1、2.2 和 2.2 Update 1 的表相同；2.2 Update 2 和 2.3 的主表相同，其上下文相关词表用 `ELEMENT`、`NAME` 和 `NONNUMERIC` 代替了 `ATTRIBUTE`，所以 `NAME` 不再保留。它们的级别到 `MF15` 为止，`MF15` 增加了 `OBJECT-REFERENCE`。
 - 2.3 Update 1 和 2：它们的主表（`ED23U1` 和 `VC23U2` 的 HRLHLHARES01U005，两者相同）是 3.0 的表去掉 3.0 在 19 保留的 `ALLOCATE`、`FREE`、`JSON` 和 `END-JSON`，上下文相关词表与 2.3 相同；所以到 18 为止它们采用 3.0 的表。与 2.3 不同，它们在 13 保留 `JOINING`，在 14 保留 `BIT`、`BOOLEAN` 和 `GROUP-USAGE`，在 17 保留 `DATE-AND-TIME`，在 18 保留 `ATTRIBUTE`，不保留 `TRANSACTION`。
-- 2.3 Update 1 和 2 的指令也与 2.3 不同（amc 上 `ED23`、`ED23U1` 和 `VC23U2` 的页面；没有 `ED23U2`）：
+- 2.3 Update 1 和 2 的指令也与 2.3 不同（amc 上 `ED23`、`ED23U1` 和 `VC23U2` 的页面；`ED23U2/html/` 返回 404，因为该版本按 IDE 分目录）：
   - `DBSPACE"MIXED"` 从 2.3 Update 1 起才有（HRCDRHCDIR2J）；`MF:2.3` 及以前拒绝。
   - `NATIONAL`、`COMMAND-LINE-LINKAGE` 和 `EBC-COL-SEQ` 从 2.3 Update 2 起才有（其指令列表 HRCDRHCDIR0W）。
   - 从 2.3 Update 1 起，`cobol.dir` 中被编译器拒绝的指令会终止编译，与 3.0 以后相同（HHBUCHCOMP09）；2.3 及以前忽略它继续。
   - 2.1 至 4.0 的 `DBCS` 页面在所有平台上给出 `NODBCS`；5.0 起 Windows 为 `DBCS"3"`、UNIX 为 `NODBCS`（HRCDRHCDIR2I）。参见 unspecified-behaviour.md 的 `UDI007`。
+- 2.1 到 2.3 Update 2 的一些指令仍按 11.0 的页面处理，尽管 2.3 的页面不同（全部列在 `tools/mf-manuals/ja-23-directive-changes.tsv`；查找记录见 [evidence](../evidence/micro-focus.md#mf-amc-ja-editions)）：
+  - 默认值：到 2.3 为止的 `NOPRESERVECASE`、到 2.3 Update 2 为止的 `NOFASTINIT`、到 2.3 Update 1 为止的 `SOURCE-ENCODING"OEM"`；
+  - 后来才有、但 `MF:2.3` 也接受的取值：`NO-SOURCETABSTOP`、`SIGN` 的方言值和模式值、`RECMODE"RMCOBOL"`、`DIALECT"ACU"` 和 `NOPRINT-EXT`（2.3 Update 1），`COMP"opt"`（2.3 Update 2），`CHECKDIV"ACOS"` 和 `"ISO2002"`（4.0）；
+  - `$SET DBSPACE` 到 2.3 为止可以写在任何位置，从 2.3 Update 1 起只能在开头；Cobaltite 在所有级别都拒绝靠后的写法；
+  - `DIALECT` 的设定组取自 11.0；2.1 到 2.3 Update 2 把方言叫作 `COB370` 还是 `COBOL370` 不清楚，因为它们的页面互相矛盾。
 - 级别 19 至 22：
   - 3.0、4.0 和 5.0 的表相同，但 Enterprise Developer 3.0 的表没有 `JSON`、`END-JSON`、`ALLOCATE` 和 `FREE`，尽管其页面有这些语句（`JSON GENERATE`、`ALLOCATE`），所以视为不完整。
   - 6.0 和 7.0 的表相同；8.0 增加 `POINTER-32`。
@@ -250,6 +255,18 @@ Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`，2026
   - 11.0 增加 `CONDITION-VALUE` 和 `IGNORING`（24）；
   - 12.0 的表与 11.0 相同。
 - 3.0 起的表把一些词追溯到其产品并未保留它们的级别：3.0 给 `JOINING`、`DISJOINING`、`PREFIXING` 和 `SUFFIXING` 级别 13，`BIT`、`BOOLEAN` 和 `GROUP-USAGE` 14，XML 的词 16，`DATE-AND-TIME` 和 `DAY-AND-TIME` 17，`ATTRIBUTE` 18；所以在 11.0 下 `MF"13"` 保留 `JOINING`，而 `MF:2.3` 从不保留。
+
+<a id="japanese-manuals-of-micro-focus"></a>
+
+#### Micro Focus 的日文手册
+
+Visual COBOL 和 Enterprise Developer 2.1 到 11.0 的日文手册来自一个索引：`https://www.amc.rocketsoftware.co.jp/support/manuals.asp`（2026-12-24 起使用）。只有它有 2.3 Update 1 和 2。查找记录和各版本的覆盖情况见 [evidence](../evidence/micro-focus.md#mf-amc-ja-editions)。
+
+- 同一页面在各版本中 ID 相同，所以 11.0 的页面可以按同名在 2.3 或其 Update 中查到。
+- 三种布局：2.1 到 2.3 Update 1 每本手册一个 `html/` 目录（2.3 和 2.3 Update 1 另有 Visual Studio 手册 `html2/`）；2.3 Update 2 起按 IDE 分目录（`Eclipse/`、`VS2012/` …、`VS2022/`）。
+- Cobaltite 引用 Eclipse 手册。Visual Studio 手册列出相同的页面；文字不同之处是 Eclipse 写 JVM 的地方写成 .NET（ILGEN），不改变原生代码的规则。
+- 2.1 到 11.0 之间，351 个指令页面中有 346 个改动过，多数在 2.3 Update 1（重新翻译）、5.0 和 6.0。只细读了 2.3 及其 Update 的页面；其规则见上。
+- 任何版本都没有向 NCHAR 数据项 `MOVE` 时所用的双字节字符对照表，也没有 `NCHAR"1"` 除展开 X"2020" 以外的规则（[national-dbcs.md](compatibility/national-dbcs.md)）。
 
 #### 上下文相关词
 
@@ -322,7 +339,7 @@ REUZE Developer 6.0d 的表（microfocus.com 上的 `lhares01.htm`，2026-12-17�
 
 - Wayback Machine：`supportline.microfocus.com/documentation/books/` 下的 `nx51ws02` 至 `nx51ws06`、`nx60`、`nx60sp1`、`nx60sp2`、`sx51ws02`、`sx51ws05`、`sx60`、`sx60sp1`、`se60`、`see60`、`studio60`、`vcr1` 至 `vcr3`、`vc20` 至 `vc22`、`ed20`、`ed21`、`mx31` 至 `mx40` 的 `lhares01.htm` 和 `HRLHLHARES01.html` 页面；
 - 有 Studio Enterprise Edition 6.0 其他页面的 infocenter `com.microfocus.eclipse.infocenter.studee60ux`；
-- amc：只有 `ED21`、`ED22`、`ED22U1`、`ED22U2` 和 `ED23`，没有 `ED24`、`VC20` 至 `VC22`、`VCR3`、`NX60` 和 `SX60`。
+- amc：只有 `ED21`、`ED22`、`ED22U1`、`ED22U2` 和 `ED23`，没有 `ED24`、`VC20` 至 `VC22`、`VCR3`、`NX60` 和 `SX60`。索引 `manuals.asp`（2026-12-24）只多出 2.3 的 Update（`ED23U1`、`ED23U2`、`VC23U2`），它们是级别 18。
 
 测试：`crates/cobaltite-parser/tests/dialects.rs` 中的 `micro_focus_versions_of_reserved_words`、`micro_focus_levels_within_a_version`、`micro_focus_object_orientation_directive`、`micro_focus_3_2_changes_1_and_mpe_appendix_d` 和 `levels_of_micro_focus`。
 

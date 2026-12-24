@@ -55,8 +55,8 @@
 | | Enterprise Developer 2.1、Visual COBOL 和 Enterprise Developer 2.2（`MF:2.1`、`MF:2.2`、`MF:16`） | 保留字、手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 2.1（英文，426 页；以及日文）和 2.2（日文）的语言参考：参见 [reference](../../../../reference/README.md) |
 | | 2.2 Update 1（`MF:2.2U1`、`MF:17`） | 保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考、保留字和 `MFLEVEL`（日文）：参见 [reference](../../../../reference/README.md) |
 | | 2.2 Update 2 和 2.3（`MF:2.2U2`、`MF:2.3`） | 保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考、保留字和 `MFLEVEL`（日文）：参见 [reference](../../../../reference/README.md) |
-| | 2.3 Update 1（`MF:2.3U1`） | 保留字、有差异的指令 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 保留字、`MFLEVEL` 和指令页面（日文，amc `ED23U1`）；reference/ 中没有整本手册（[dialect-versions.md](../dialect-versions.md)） |
-| | 2.3 Update 2（`MF:2.3U2`、`MF:18`） | 保留字、有差异的指令 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 保留字、`MFLEVEL` 和指令页面（日文，amc `VC23U2`）；reference/ 中没有整本手册（[dialect-versions.md](../dialect-versions.md)） |
+| | 2.3 Update 1（`MF:2.3U1`） | 保留字、有差异的指令 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考和编译器指令（日文，amc `ED23U1`，通过索引 `manuals.asp` 找到），以及其 Visual Studio 手册中不同的页面：参见 [reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) |
+| | 2.3 Update 2（`MF:2.3U2`、`MF:18`） | 保留字、有差异的指令 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 和 Visual COBOL 的语言参考和编译器指令（日文，amc `ED23U2` 和 `VC23U2`，Eclipse 版），以及 Visual Studio 2015 手册中不同的页面：参见 [reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) |
 | | 3.0 和 4.0（`MF:3.0`、`MF:4.0`、`MF:19`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../../../reference/README.md) |
 | | 5.0（`MF:5.0`、`MF:20`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../../../reference/README.md) |
 | | 6.0 和 7.0（`MF:6.0`、`MF:7.0`、`MF:21`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../../../reference/README.md) |
@@ -103,6 +103,11 @@
 各方言已转写的语法图，按其手册的各部分列出每张图的页、版本、规格以及严格模式检查的内容：[syntax-diagrams.md](../syntax-diagrams.md)。
 
 对 Micro Focus，语法依据这里有的语言参考：3.0 到 11.0 的全部语法图都已与语法对照，并写成由测试 `diagrams_of_micro_focus` 检查的规格；3.0 之前仍是“部分”：它们的语言参考只有一部分，而且语法图都只是图片，还没有转写。哪些书有或没有、各语法图改变了什么：[compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)。
+
+2.1 到 11.0 的日文手册来自 amc 的索引 `manuals.asp`，Cobaltite 引用其中的 Eclipse 手册（[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus)）。
+
+- Visual Studio 手册列出相同的页面；文字不同的页面（多是 Eclipse 写 JVM 的地方写成 .NET（ILGEN））按各版本最新的 IDE 放在 `reference/` 中。
+- 2.1 到 2.3 Update 2 的指令在 `DBSPACE"MIXED"`、`NATIONAL`、`COMMAND-LINE-LINKAGE`、`EBC-COL-SEQ`、`cobol.dir` 和 `DBCS` 的默认值上按各自的页面处理。一些默认值和取值（`PRESERVECASE`、`FASTINIT`、`SOURCE-ENCODING`，以及 2.3 中 `SIGN`、`RECMODE`、`COMP`、`SOURCETABSTOP` 和 `DIALECT` 的取值）仍按 11.0（[列表](../../evidence/micro-focus.md#mf-amc-ja-editions)）。
 
 IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语法图以同样的方式转写，由测试 `diagrams_of_ibm` 检查。已转写：300 个中的 298 个（99.3%，2026-12-18），全部九个部分及附录；剩下的 2 个属于 `no-rule`。`NUMVAL` 和 `NUMVAL-F` 的实参、assignment-name 以及文件环境变量的内容对照运行时检查。方法以及语法从中得到的内容见 [compatibility-notes.md](../compatibility-notes/diagrams.md#ibm-diagrams)。
 

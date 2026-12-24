@@ -63,8 +63,8 @@ text which the grammar does not know is skipped and reported. How old each versi
 | | Enterprise Developer 2.1, Visual COBOL and Enterprise Developer 2.2 (`MF:2.1`, `MF:2.2`, `MF:16`) | reserved words, manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References of Enterprise Developer 2.1 (in English, 426 pages, and in Japanese) and 2.2 (in Japanese): see [reference](../../../reference/README.md) |
 | | 2.2 Update 1 (`MF:2.2U1`, `MF:17`) | reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, the reserved words and `MFLEVEL` (in Japanese): see [reference](../../../reference/README.md) |
 | | 2.2 Update 2 and 2.3 (`MF:2.2U2`, `MF:2.3`) | reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, the reserved words and `MFLEVEL` (in Japanese): see [reference](../../../reference/README.md) |
-| | 2.3 Update 1 (`MF:2.3U1`) | reserved words, directives that differ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the reserved words, `MFLEVEL` and the pages of the directives (in Japanese, amc `ED23U1`); not the whole manual in reference/ ([dialect-versions.md](../dialect-versions.md)) |
-| | 2.3 Update 2 (`MF:2.3U2`, `MF:18`) | reserved words, directives that differ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the reserved words, `MFLEVEL` and the pages of the directives (in Japanese, amc `VC23U2`); not the whole manual in reference/ ([dialect-versions.md](../dialect-versions.md)) |
+| | 2.3 Update 1 (`MF:2.3U1`) | reserved words, directives that differ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference and the compiler directives (in Japanese, amc `ED23U1`, found through the index `manuals.asp`), with the pages of its Visual Studio book which differ: see [reference](../../../reference/README.md), [dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) |
+| | 2.3 Update 2 (`MF:2.3U2`, `MF:18`) | reserved words, directives that differ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References and the compiler directives of Enterprise Developer and Visual COBOL (in Japanese, amc `ED23U2` and `VC23U2`, for Eclipse), with the pages of the Visual Studio 2015 books which differ: see [reference](../../../reference/README.md), [dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) |
 | | 3.0 and 4.0 (`MF:3.0`, `MF:4.0`, `MF:19`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../../../reference/README.md) |
 | | 5.0 (`MF:5.0`, `MF:20`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../../../reference/README.md) |
 | | 6.0 and 7.0 (`MF:6.0`, `MF:7.0`, `MF:21`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../../../reference/README.md) |
@@ -119,6 +119,11 @@ with the grammar and transcribed into specs which the test `diagrams_of_micro_fo
 stays "in part": their Language References are here in part, and their diagrams are images only, none
 transcribed yet. Which books are here or missing, and what each diagram changed:
 [compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams).
+
+The Japanese books of 2.1 to 11.0 come from the index `manuals.asp` of amc, and Cobaltite cites their Eclipse books ([dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus)).
+
+- The Visual Studio books list the same pages; the pages whose text differs, mostly .NET (ILGEN) where Eclipse says JVM, are in `reference/` for the newest IDE of each edition.
+- The directives of 2.1 to 2.3 Update 2 follow their own pages where they differ in `DBSPACE"MIXED"`, `NATIONAL`, `COMMAND-LINE-LINKAGE`, `EBC-COL-SEQ`, `cobol.dir` and the default of `DBCS`. Some defaults and values (`PRESERVECASE`, `FASTINIT`, `SOURCE-ENCODING`, the values of 2.3 of `SIGN`, `RECMODE`, `COMP`, `SOURCETABSTOP` and `DIALECT`) still go by 11.0 ([list](../../evidence/micro-focus.md#mf-amc-ja-editions)).
 
 The syntax diagrams of the Language References of IBM Enterprise COBOL for z/OS (4.2, 5.2 and 6.1 to 6.4) are transcribed the same way and checked by the test `diagrams_of_ibm`. Transcribed: 298 of 300 (99.3%, 2026-12-18), all nine parts and the appendixes; the 2 left are `no-rule`. The arguments of `NUMVAL` and `NUMVAL-F`, the assignment-names and the contents of the environment variables of files are checked against the run time. How, and what the grammar took from them: [compatibility-notes.md](../compatibility-notes/diagrams.md#ibm-diagrams).
 
