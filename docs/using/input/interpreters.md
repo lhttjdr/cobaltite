@@ -377,13 +377,33 @@ the block gives back as many elements as the PL/SQL table has after it.
   of the grammar of a block (SQL.kg: `plsqlHostParameter`, and the INTO targets of `comparand` and
   of SELECT).
 - The elements are those which the database binds (Pro\*COBOL Programmer's Guide 10.2, 6-11, Table
-  6-1): NUMBER for a numeric host table, CHAR(2000) for a PIC X one (CHARF) and VARCHAR2(8000) for
-  PICX=VARCHAR2 or EXEC SQL VAR VARCHAR2. The database now gets a CHARF element as a CHAR of its
-  bytes (19c, 6.6 GUID-F737A34F; T0387); the interpreter does not model that yet (ledger T0391), so
-  a shorter value which a block gives a CHARF element is still refused there after the block.
-  - A CHAR element keeps the length of the value which OCI gave it, and of a copy from another
+  6-1): NUMBER for a numeric host table, a CHAR of the bytes of the element for a PIC X one (CHARF;
+  19c, 4.1.2.2 GUID-C6E97CC3, 6.6 GUID-F737A34F; T0387, T0391), CHAR(2000) for the other texts which
+  go as CHAR (EXEC SQL VAR such as STRING), and VARCHAR2(8000) for PICX=VARCHAR2 or EXEC SQL VAR
+  VARCHAR2. A CHARF host variable outside a table is a CHAR of its bytes in a block too.
+  - A CHARF element or variable has the value which came, with the trailing blanks of the item;
+    what the block gives it is padded to the bytes, and compared blank-padded (measured: for a
+    PIC X(4), LENGTH(:T(1)) of "AB  " is 4, and 4 after :T(2) := 'ZZ' and after :C := 'Q').
+  - A longer value is VALUE_ERROR, which a handler of the block takes; one which ends the block is
+    `USQ051`, as with the database ([unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql)).
+  - The interpreter counts the bytes of a CHAR in AL32UTF8 (without `connect` it stands for a
+    database in AL32UTF8). Where NLS_LANG or the database of `connect` is in another character set,
+    a block which may give such a variable or element a value is refused before it runs; a block
+    which only reads them runs.
+    - NLS_LANG and the database in different sets: by `USQ051` at the default level, and by the
+      interpreter at `measured`, as the larger CHAR which Oracle gives PL/SQL then is in no manual.
+    - NLS_LANG and the database in one set other than AL32UTF8 (JA16SJIS for both): by the
+      interpreter at every level, as it does not count the bytes of that set (not yet,
+      [todo](../../todo.md)). Test: `a_charf_given_a_value_with_the_interpreter_at_this_database_t0391`
+      (tests/oracle_sjis.rs, both cases).
+  - A CHAR(2000) element keeps the length of the value which OCI gave it, and of a copy from another
     element of the same table; an assignment of any other value pads it to 2000 characters
     (measured: LENGTH(:T(3)) of "C" is 1; :T(2) := 'ZZ' gives 2000 characters).
+  - Tests: `charf_host_variables_by_the_interpreter_guid_c6e97cc3` (cobaltite-interp),
+    `a_charf_bind_is_a_char_of_its_bytes_guid_c6e97cc3` and
+    `a_charf_host_table_is_a_table_of_char_of_its_bytes_guid_f737a34f` (cobaltite-plsql),
+    `the_interpreter_binds_a_charf_as_the_database_does_guid_c6e97cc3` (tests/oracle.rs, with the
+    database).
   - Reading an element outside 1 to n is NO_DATA_FOUND. Writing one is ORA-06513 when the block
     gives the tables back, and no bind variable is given back then (measured).
   - The database path (OCI) also gives ORA-01405 when an element after the first is padded to 2000

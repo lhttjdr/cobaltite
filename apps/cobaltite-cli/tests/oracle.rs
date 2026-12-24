@@ -1436,13 +1436,20 @@ impl Usq051 {
     /// `run` of the program with NLS_LANG `nls_lang` (none: in the character set of the database) and
     /// the level `level` of `--unspecified`.
     fn run(&self, nls_lang: Option<&str>, level: Option<&str>) -> Output {
+        self.run_with(nls_lang, level, false)
+    }
+
+    /// [`Usq051::run`], with `plsql = "interpreter"` if `interpreter`: the interpreter of PL/SQL
+    /// executes the blocks beside the database (T0391).
+    fn run_with(&self, nls_lang: Option<&str>, level: Option<&str>, interpreter: bool) -> Output {
         let source = self.source.replace('@', if nls_lang.is_some_and(|n| n.ends_with("JA16SJIS")) { self.apart.1 } else { self.apart.0 });
         assert!(source.lines().all(|l| l.len() <= 72), "{source}");
         let program = self.work.join("usq051.cbl");
         fs::write(&program, source).unwrap();
         let input = self.work.join("database.toml");
         let environment = nls_lang.map_or(String::new(), |n| format!("environment = {{ NLS_LANG = \"{n}\" }}\n"));
-        fs::write(&input, format!("format = 1\n{environment}[database]\nkind = \"oracle:23\"\nconnect = \"{}\"\n", self.at)).unwrap();
+        let plsql = if interpreter { "plsql = \"interpreter\"\n" } else { "" };
+        fs::write(&input, format!("format = 1\n{environment}[database]\nkind = \"oracle:23\"\nconnect = \"{}\"\n{plsql}", self.at)).unwrap();
         let mut c = cobaltite();
         c.args(["run", "--dialect", "ibm", "--sql", "oracle"]);
         if let Some(level) = level {
@@ -1514,6 +1521,110 @@ fn a_longer_value_by_call_usq051() {
         ("", "|| NULL"),
     );
     p.check(&format!("ONE{:>9} [Q   ]\n", 0), &format!("ONELONG{:>9} [Q   ]\n", -6502), &format!("ONELONG{:>9} [ABCD]\n", 0));
+}
+
+/// The interpreter of PL/SQL beside the database (`plsql = "interpreter"`) binds a CHARF host
+/// variable and an element of a CHARF host table in a block as the database path does, a CHAR of
+/// the bytes of the item (Pro*COBOL Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3, 6.6
+/// GUID-F737A34F; T0387, T0391), and does what Oracle Database Free does with it: the value as it
+/// came, a shorter one which the block gives padded, compared blank-padded, and a longer one
+/// VALUE_ERROR at the assignment, which a handler of the block takes (case D, measured on Oracle
+/// Database Free 23.26.4 2026-12-25 for an element too, whose ORA-06502 ending a block says "host bind array too small", ledger T0387-afcm.out). A
+/// longer one which ends the block is USQ051 in both alike (6.1.3.2 GUID-EDB24807): refused after
+/// the block by default, its SQLCODE with `measured`; with NLS_LANG in JA16SJIS refused before the
+/// block by default, and with `measured`, where the database cuts it, the interpreter refuses, as
+/// the size which Oracle gives PL/SQL then is in no manual (OCI Programmer's Guide 19c,
+/// GUID-2A4C92CD).
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn the_interpreter_binds_a_charf_as_the_database_does_guid_c6e97cc3() {
+    let out = |o: &Output| (String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned());
+    let lengths = ["01 L1 PIC 9 VALUE 0.", "01 L2 PIC 9 VALUE 0.", "01 L3 PIC 9 VALUE 0."];
+    let p = Usq051::new(
+        "t0391s",
+        &lengths,
+        &[
+            "EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+            "MOVE \"AB\" TO NM ELEM(1). MOVE \"CD\" TO ELEM(2).",
+            "EXEC SQL EXECUTE BEGIN :L1 := LENGTH(:NM); :NM := 'Q';",
+            "  :L2 := LENGTH(:NM);",
+            "  :L3 := CASE WHEN :NM = 'Q' THEN 1 ELSE 0 END;",
+            "  @ END;",
+            "END-EXEC.",
+            "MOVE SQLCODE TO SHOWN.",
+            "DISPLAY \"A\" SHOWN \" [\" NM \"] \" L1 L2 L3.",
+            "EXEC SQL EXECUTE BEGIN :ELEM(2) := 'Z';",
+            "  :L1 := LENGTH(:ELEM(2)); :L2 := LENGTH(:ELEM(1));",
+            "  @ END;",
+            "END-EXEC.",
+            "MOVE SQLCODE TO SHOWN.",
+            "DISPLAY \"B\" SHOWN \" [\" ELEM(1) \"][\" ELEM(2) \"] \" L1 L2.",
+            "MOVE 0 TO L1.",
+            "EXEC SQL EXECUTE BEGIN BEGIN :NM := 'ABCDEF';",
+            "  EXCEPTION WHEN VALUE_ERROR THEN :L1 := 9; END;",
+            "  @ END;",
+            "END-EXEC.",
+            "MOVE SQLCODE TO SHOWN.",
+            "DISPLAY \"C\" SHOWN \" [\" NM \"] \" L1.",
+            "MOVE 0 TO L1.",
+            "EXEC SQL EXECUTE BEGIN BEGIN :ELEM(1) := 'ABCDEF';",
+            "  EXCEPTION WHEN VALUE_ERROR THEN :L1 := 9; END;",
+            "  @ END;",
+            "END-EXEC.",
+            "MOVE SQLCODE TO SHOWN.",
+            "DISPLAY \"D\" SHOWN \" [\" ELEM(1) \"] \" L1.",
+            "EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+            "STOP RUN.",
+        ],
+        ("NULL; NULL; NULL;", "NULL; NULL; NULL; NULL;"),
+    );
+    let expected = format!("A{:>9} [Q   ] 441\nB{:>9} [AB  ][Z   ] 44\nC{:>9} [Q   ] 9\nD{:>9} [AB  ] 9\n", 0, 0, 0, 0);
+    for interpreter in [false, true] {
+        let o = p.run_with(None, None, interpreter);
+        assert_eq!(out(&o).0, expected, "interpreter {interpreter}: {}", shown(&o));
+        assert_eq!(o.status.code(), Some(0), "interpreter {interpreter}: {}", shown(&o));
+    }
+    let q = Usq051::new(
+        "t0391l",
+        &[],
+        &[
+            "EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+            "MOVE \"AB\" TO NM ELEM(1). MOVE \"CD\" TO ELEM(2).",
+            "EXEC SQL EXECUTE BEGIN :NM := 'ABCDEF';",
+            "  @ END; END-EXEC.",
+            "MOVE SQLCODE TO SHOWN. DISPLAY \"ONELONG\" SHOWN \" [\" NM \"]\".",
+            "EXEC SQL EXECUTE BEGIN :ELEM(1) := 'ABCDEF';",
+            "  @ END;",
+            "END-EXEC.",
+            "MOVE SQLCODE TO SHOWN.",
+            "DISPLAY \"LONG\" SHOWN \" [\" ELEM(1) \"][\" ELEM(2) \"]\".",
+            "EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+            "STOP RUN.",
+        ],
+        ("NULL; NULL; NULL;", "NULL; NULL; NULL; NULL;"),
+    );
+    let point = "USQ051 unspecified.sql.block-charf-longer, unknown: ";
+    let japanese = Some("JAPANESE_JAPAN.JA16SJIS");
+    for interpreter in [false, true] {
+        let refused = q.run_with(None, None, interpreter);
+        let (o, e) = out(&refused);
+        assert_eq!(o, "", "interpreter {interpreter}: {}", shown(&refused));
+        assert!(e.contains("ended with ORA-06502 of a buffer or host bind array too small") && e.contains(point), "interpreter {interpreter}: {}", shown(&refused));
+        let measured = q.run_with(None, Some("USQ051=measured"), interpreter);
+        let (o, _) = out(&measured);
+        assert_eq!(o, format!("ONELONG{:>9} [AB  ]\nLONG{:>9} [AB  ][CD  ]\n", -6502, -6502), "interpreter {interpreter}: {}", shown(&measured));
+        let refused = q.run_with(japanese, None, interpreter);
+        let (o, e) = out(&refused);
+        assert_eq!(o, "", "interpreter {interpreter}: {}", shown(&refused));
+        assert!(e.contains("with NLS_LANG in another character set than the database") && e.contains(point), "interpreter {interpreter}: {}", shown(&refused));
+    }
+    let cut = q.run_with(japanese, Some("USQ051=measured"), false);
+    assert_eq!(out(&cut).0, format!("ONELONG{:>9} [ABCD]\nLONG{:>9} [ABCD][CD  ]\n", 0, 0), "{}", shown(&cut));
+    let refused = q.run_with(japanese, Some("USQ051=measured"), true);
+    let (o, e) = out(&refused);
+    assert_eq!(o, "", "{}", shown(&refused));
+    assert!(e.contains("not supported yet in PL/SQL: a CHARF host variable or host table which the block may give a value, with NLS_LANG in JA16SJIS"), "{}", shown(&refused));
+    assert_ne!(refused.status.code(), Some(0), "{}", shown(&refused));
 }
 
 /// USQ051 at a block of dynamic SQL with CHARF host variables (`executed_call` of EXECUTE ... USING;

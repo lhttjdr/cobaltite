@@ -236,6 +236,12 @@ table of compatibility.md which are not ✔ (◐, note ¹⁷):
 43. The text which is only shown of the bytes of a host variable that go to a database as they are differs:
     Rust shows X'4182' as `A\u{FFFD}` (`decode_shown`), Java as `A` (`decode`). What is sent is the same; only the
     log or the description shows it differently. Make the two show the same (T0342 notes, T0352).
+44. The PL/SQL interpreter counts the bytes of a CHAR (and VARCHAR2) in AL32UTF8. With NLS_LANG and the database of
+    `connect` in one other set (JA16SJIS for both, the production setup), a block which may give a CHARF host
+    variable or table element a value is refused at every level, as the interpreter cannot give it the CHAR of the
+    bytes in that set which Oracle gives it (Pro\*COBOL Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3; T0391). Count
+    the bytes of texts in the set of the database, then lift the refusal (`charf_given_unsized` of
+    sql/interpreted.rs; test `a_charf_given_a_value_with_the_interpreter_at_this_database_t0391`).
 
 Programs with `PREPROCESS(cobsql)` of Micro Focus run as Pro\*COBOL, except what is refused. The directive is read and its options are
 checked ([compatibility.md](dialects/compatibility/README.md#cobsql-of-micro-focus)); to be done, each with a test that names its

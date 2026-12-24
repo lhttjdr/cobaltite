@@ -676,6 +676,58 @@ impl Interpreted {
         self
     }
 
+    /// The character sets of NLS_LANG and of the database, as names of Oracle: without NLS_LANG
+    /// AL32UTF8, and without `connect` the interpreter stands for a database in AL32UTF8, as it
+    /// counts the bytes of texts in UTF-8.
+    fn charsets(&self) -> (&'static str, String) {
+        let client = self.client.0.map_or("AL32UTF8", |c| c.name());
+        let database = self.inner.as_ref().and_then(|inner| inner.charset()).unwrap_or_else(|| "AL32UTF8".into());
+        (client, database)
+    }
+
+    /// A block (or CALL) `text` which may give a value to one of its CHARF binds (`charf[i]` for
+    /// the bind i; `given_values` of to_database.rs), where NLS_LANG or the database is not in
+    /// AL32UTF8: refused before it runs. The interpreter binds a CHARF host variable or element of
+    /// a host table as a CHAR of the bytes of the item, as the database path does (Pro*COBOL
+    /// Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3, 6.6 GUID-F737A34F; T0387), but counts the
+    /// bytes of a CHAR in UTF-8 (AL32UTF8), which are not those of the item in another set.
+    /// - NLS_LANG in the set of the database, not AL32UTF8 (JA16SJIS at a database in JA16SJIS):
+    ///   Oracle gives PL/SQL the CHAR of the bytes in that set, which the interpreter does not
+    ///   count: refused at every level, as USQ051 does not refuse it before
+    ///   ([`Database::charsets_differ`] is false, as for Oracle).
+    /// - NLS_LANG in another set than the database: Oracle Database Free 23.26.4 gives PL/SQL a
+    ///   larger CHAR (12 bytes for a PIC X(4) with NLS_LANG in JA16SJIS or US7ASCII at a database
+    ///   in AL32UTF8, 8 with NLS_LANG in AL32UTF8 or US7ASCII at one in JA16SJIS; ledger
+    ///   T0384-afc.out, T0387-afcm.out), which no manual tells (OCI Programmer's Guide 19c,
+    ///   GUID-2A4C92CD), and cuts a longer value when it comes back. By default USQ051 refuses the
+    ///   block before (to_database.rs, `usq051_before`), so this is the place of `measured`.
+    /// A block which only reads such a bind runs: its value is as it came (`LENGTH(:C)` of "AB  "
+    /// is 4 in each of the measured cases).
+    fn charf_given_unsized(&self, text: &str, charf: &[bool]) -> database::Answered<()> {
+        let (client, database) = self.charsets();
+        if client == "AL32UTF8" && database.eq_ignore_ascii_case("AL32UTF8") {
+            return Ok(());
+        }
+        let given = super::to_database::given_values(text);
+        if !charf.iter().enumerate().any(|(i, c)| *c && given.get(i).copied().unwrap_or(true)) {
+            return Ok(());
+        }
+        if database.eq_ignore_ascii_case(client) {
+            return Err(database::Failed::Refused(format!(
+                "not supported yet in PL/SQL: a CHARF host variable or host table which the block may give a value, with NLS_LANG and the \
+                 database in {client}: Oracle gives PL/SQL a CHAR of the bytes of the item in {client} (Pro*COBOL Programmer's Guide 19c, \
+                 4.1.2.2 GUID-C6E97CC3), and the interpreter counts the bytes of a CHAR in AL32UTF8, not in {client} (T0391)"
+            )));
+        }
+        Err(database::Failed::Refused(format!(
+            "not supported yet in PL/SQL: a CHARF host variable or host table which the block may give a value, with NLS_LANG in {client} \
+             and a database in {database}: the interpreter counts the bytes of a CHAR in AL32UTF8, which are not those of the item in \
+             another character set, and where NLS_LANG is not the character set of the database Oracle Database Free 23.26.4 gives \
+             PL/SQL a larger CHAR (12 bytes for a PIC X(4) from JA16SJIS to AL32UTF8) and cuts a longer value to the bytes when it \
+             comes back (USQ051), a size which no manual tells (OCI Programmer's Guide 19c, GUID-2A4C92CD; T0391)"
+        )))
+    }
+
     fn inner(&mut self) -> database::Answered<&mut Box<dyn Database>> {
         // Without connect the answers have the other statements (`to_the_database`).
         self.inner.as_mut().ok_or_else(|| database::Failed::Refused(WITHOUT_CONNECT.into()))
@@ -876,6 +928,10 @@ impl Database for Interpreted {
     fn execute_answered(&mut self, text: &Chars, binds: &mut [database::Bind], answers: &mut dyn Sql) -> database::Answered<u64> {
         let p = self.client;
         let text = p.text(text)?;
+        if super::is_plsql_block(&text) || matches!(stored_statement(&text), Some(Stored::Call)) {
+            let charf: Vec<bool> = binds.iter().map(|b| matches!(b.kind, BindKind::Char(_))).collect();
+            self.charf_given_unsized(&text, &charf)?;
+        }
         let mut local: Vec<Bind> = binds.iter().map(|b| p.bind_in(b)).collect::<database::Answered<_>>()?;
         let done = self.run_answered(&text, &mut local, answers).map_err(|f| p.failed_out(f));
         for (b, l) in binds.iter_mut().zip(local) {
@@ -898,6 +954,15 @@ impl Database for Interpreted {
         }
         let p = self.client;
         let text = p.text(text)?;
+        let charf: Vec<bool> = binds
+            .iter()
+            .map(|b| match b {
+                Bound::One(b) => matches!(b.kind, BindKind::Char(_)),
+                Bound::Table { kind, .. } => matches!(kind, TableKind::Charf(_)),
+                Bound::Cursor(_) => false,
+            })
+            .collect();
+        self.charf_given_unsized(&text, &charf)?;
         let mut given = Vec::new();
         for b in binds.iter() {
             given.push(match b {
@@ -905,7 +970,9 @@ impl Database for Interpreted {
                 Bound::Table { kind, elements } => cobaltite_plsql::BlockBind::Table {
                     kind: match kind {
                         TableKind::Number => cobaltite_plsql::TableKind::Number,
-                        TableKind::Char | TableKind::Charf(_) => cobaltite_plsql::TableKind::Char,
+                        // A CHAR of the bytes of the element (T0387, T0391).
+                        TableKind::Charf(n) => cobaltite_plsql::TableKind::Charf(*n),
+                        TableKind::Char => cobaltite_plsql::TableKind::Char,
                         TableKind::Varchar2 => cobaltite_plsql::TableKind::Varchar2,
                     },
                     elements: elements.iter().map(|e| e.as_ref().map(|c| p.text(c)).transpose()).collect::<database::Answered<_>>()?,
@@ -1025,6 +1092,16 @@ impl Database for Interpreted {
 
     fn charset(&self) -> Option<String> {
         self.inner.as_ref().and_then(|inner| inner.charset())
+    }
+
+    /// NLS_LANG is not the character set of the database of `connect`, or without it of the
+    /// database in AL32UTF8 which the interpreter stands for (it counts the bytes of texts in
+    /// UTF-8), so that USQ051 is refused before a block as for Oracle (T0391). NLS_LANG and the
+    /// database in one other set are the same, as for Oracle; the interpreter refuses what it
+    /// cannot count there itself (`charf_given_unsized`).
+    fn charsets_differ(&self) -> bool {
+        let (client, database) = self.charsets();
+        !database.eq_ignore_ascii_case(client)
     }
 
     /// A CLOB is written and read through the connection in UTF-8.

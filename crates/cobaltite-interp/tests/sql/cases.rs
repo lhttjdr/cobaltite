@@ -1321,10 +1321,15 @@ fn blocks_of_pl_sql_by_the_interpreter() {
     let old = OracleOptions { release: 1202, ..Default::default() };
     let (out, result, _) = outcome_with(INTERPRETER, &source(block), Some(old));
     assert_eq!((out.as_str(), result), ("abc  +0008+0000000000\n", Ok(0)));
-    // A text longer than its host variable is refused, as from an answer
-    // (`blocks_which_give_back_a_text_too_long`); one which fits is not.
-    let (_, result, _) = run("", "MOVE 0 TO I. SQL{EXECUTE BEGIN :NAME:I := 'abcdef'; END;}. DISPLAY NAME I.");
+    // A text longer than its host variable of PICX=VARCHAR2 (a VARCHAR2 for the block) is refused,
+    // as from an answer (`blocks_which_give_back_a_text_too_long`); one which fits is not. With
+    // PICX=CHARF, the default, the block has a CHAR of the bytes of the item, which takes no
+    // longer text: ORA-06502, USQ051 (`charf_host_variables_by_the_interpreter_guid_c6e97cc3`).
+    let varchar2 = || Some(OracleOptions { picx: cobaltite_rules::oracle::Picx::Varchar2, ..Default::default() });
+    let (_, result, _) = outcome_with(INTERPRETER, &source("MOVE 0 TO I. SQL{EXECUTE BEGIN :NAME:I := 'abcdef'; END;}. DISPLAY NAME I."), varchar2());
     assert!(result.as_ref().is_err_and(|e| e.contains(TOO_LONG_FROM_A_BLOCK)), "{result:?}");
+    let (out, result, _) = outcome_with(INTERPRETER, &source("MOVE 0 TO I. SQL{EXECUTE BEGIN :NAME:I := 'abcde'; END;}. DISPLAY NAME I."), varchar2());
+    assert_eq!((out.as_str(), result), ("abcde+0000\n", Ok(0)));
     let (out, result, _) = run("", "MOVE 0 TO I. SQL{EXECUTE BEGIN :NAME:I := 'abcde'; END;}. DISPLAY NAME I.");
     assert_eq!((out.as_str(), result), ("abcde+0000\n", Ok(0)));
     // Its statements of SQL get the answers of the description, found by their text with the
@@ -1582,7 +1587,8 @@ fn host_tables_in_blocks_by_the_interpreter() {
         let (out, result, _) = outcome_for(&format!("{toml}{INTERPRETER}"), &source(procedure), true);
         (out, result)
     };
-    // CHARF (PIC X) is CHAR(2000) of the database, and a value which OCI bound keeps the length
+    // CHARF (PIC X) is a CHAR of the bytes of the element (19c, 4.1.2.2 GUID-C6E97CC3, 6.6
+    // GUID-F737A34F; T0387, T0391), and a value which OCI bound keeps the length
     // it has: an element goes with its trailing blanks (PICX=CHARF, 14-25), so LENGTH(:1(3)) of
     // "c  " is 3 (T0352).
     let block = "MOVE 'a' TO NAMES(1) MOVE 'b' TO NAMES(2) MOVE 'c' TO NAMES(3).
@@ -1637,6 +1643,70 @@ fn host_tables_in_blocks_by_the_interpreter() {
     let options = OracleOptions { picx: cobaltite_rules::oracle::Picx::Varchar2, ..Default::default() };
     let (out, result, _) = outcome_with(INTERPRETER, &source(varchar), Some(options));
     assert_eq!((out.as_str(), result), ("ZZ +0002\n", Ok(0)));
+}
+
+/// Pro*COBOL with `plsql = "interpreter"`: a CHARF host variable (PIC X with PICX=CHARF, the
+/// default) and an element of a CHARF host table are a CHAR of the bytes of the item in a block,
+/// as the database path binds them ("Oracle reads the number of bytes specified for the input host
+/// variable", Pro*COBOL Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3; a table of them "can only be
+/// mapped to PL/SQL tables of type CHAR", 6.6 GUID-F737A34F; T0387, T0391), and as Oracle Database
+/// Free 23.26.4 has them (ledger T0384-afc.out): the value as it came, with its blanks; a shorter
+/// value which the block gives padded to the bytes; compared blank-padded. A longer one is
+/// ORA-06502, which is USQ051 (6.1.3.2 GUID-EDB24807): refused by default, the SQLCODE of the
+/// database with `measured`; a handler of the block takes it. With NLS_LANG in another set than
+/// AL32UTF8, in which the interpreter counts bytes, USQ051 refuses a block which may give such a
+/// bind a value before it runs by default, and the interpreter at `measured`, as the cut which
+/// Oracle makes then needs the size it gives PL/SQL; a block which only reads such a bind runs.
+#[test]
+fn charf_host_variables_by_the_interpreter_guid_c6e97cc3() {
+    const INTERPRETER: &str = "[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n";
+    let run = |toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_for(&format!("{toml}{INTERPRETER}"), &source(procedure), true);
+        (out, result)
+    };
+    // NAME is PIC X(5), NAMES PIC X(3) OCCURS 3.
+    let lengths = "MOVE 'ab' TO NAME. SQL{EXECUTE BEGIN :N := LENGTH(:NAME); :NAME := 'q'; :I := LENGTH(:NAME); END;}. DISPLAY NAME N I.";
+    assert_eq!(run("", lengths), ("q    +0005+0005\n".to_string(), Ok(0)));
+    let compared = "MOVE 'ab' TO NAME. SQL{EXECUTE BEGIN :N := CASE WHEN :NAME = 'ab' THEN 1 ELSE 0 END; END;}. DISPLAY N.";
+    assert_eq!(run("", compared), ("+0001\n".to_string(), Ok(0)));
+    let table = "MOVE 'a' TO NAMES(1) MOVE 'b' TO NAMES(2) MOVE 'c' TO NAMES(3).
+        SQL{EXECUTE BEGIN :NAMES(2) := 'z'; :N := LENGTH(:NAMES(2)); END;}.
+        DISPLAY NAMES(1) NAMES(2) NAMES(3) N.";
+    assert_eq!(run("", table), ("a  z  c  +0003\n".to_string(), Ok(0)));
+    let handled = "MOVE 'ab' TO NAME. MOVE 0 TO N. SQL{EXECUTE BEGIN :NAME := 'abcdef'; EXCEPTION WHEN VALUE_ERROR THEN :N := 9; END;}. DISPLAY NAME N SQLCODE.";
+    assert_eq!(run("", handled), ("ab   +0009+0000000000\n".to_string(), Ok(0)));
+    // A longer value: USQ051 after the block by default, its SQLCODE with `measured`.
+    let point = "USQ051 unspecified.sql.block-charf-longer";
+    let longer = "MOVE 'ab' TO NAME. SQL{EXECUTE BEGIN :NAME := 'abcdef'; END;}. DISPLAY NAME SQLCODE.";
+    let (out, result) = run("", longer);
+    assert_eq!(out, "");
+    assert!(result.as_ref().is_err_and(|e| e.contains("ended with ORA-06502 of a buffer or host bind array too small") && e.contains(point)), "{result:?}");
+    let (out, result) = with_unspecified("USQ051=measured", || run("", longer));
+    assert_eq!((out.as_str(), result), ("ab   -0000006502\n", Ok(0)));
+    let element = "MOVE 'a' TO NAMES(1). SQL{EXECUTE BEGIN :NAMES(1) := 'abcd'; END;}. DISPLAY NAMES(1) SQLCODE.";
+    let (out, result) = run("", element);
+    assert_eq!(out, "");
+    assert!(result.as_ref().is_err_and(|e| e.contains("ended with ORA-06502 of a buffer or host bind array too small") && e.contains(point)), "{result:?}");
+    let (out, result) = with_unspecified("USQ051=measured", || run("", element));
+    assert_eq!((out.as_str(), result), ("a  -0000006502\n", Ok(0)));
+    // NLS_LANG in JA16SJIS: USQ051 before the block by default, the interpreter with `measured`,
+    // for a variable, a table and CALL; a block which only reads them runs.
+    let japanese = "environment = { NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }\n";
+    let before = "with NLS_LANG in another character set than the database";
+    let not_sized = "not supported yet in PL/SQL: a CHARF host variable or host table which the block may give a value, with NLS_LANG in JA16SJIS";
+    let given = "DISPLAY 'BEFORE'. SQL{EXECUTE BEGIN :NAME := 'q'; END;}. DISPLAY NAME.";
+    let given_table = "DISPLAY 'BEFORE'. SQL{EXECUTE BEGIN :NAMES(1) := 'q'; END;}. DISPLAY NAMES(1).";
+    let call = "MOVE \"CREATE OR REPLACE PROCEDURE CBL_GIVES(X OUT CHAR) IS BEGIN X := 'q'; END;\" TO Q. SQL{EXECUTE IMMEDIATE :Q}. DISPLAY 'BEFORE'. SQL{CALL CBL_GIVES(:NAME)}. DISPLAY NAME.";
+    for procedure in [given, given_table, call] {
+        let (out, result) = run(japanese, procedure);
+        assert_eq!(out, "BEFORE\n", "{procedure}");
+        assert!(result.as_ref().is_err_and(|e| e.contains(before) && e.contains(point)), "{procedure}: {result:?}");
+        let (out, result) = with_unspecified("USQ051=measured", || run(japanese, procedure));
+        assert_eq!(out, "BEFORE\n", "{procedure}");
+        assert!(result.as_ref().is_err_and(|e| e.contains(not_sized)), "{procedure}: {result:?}");
+    }
+    let read = "MOVE 'ab' TO NAME. MOVE 'a' TO NAMES(1). SQL{EXECUTE BEGIN :N := LENGTH(:NAME); :I := LENGTH(:NAMES(1)); END;}. DISPLAY N I.";
+    assert_eq!(run(japanese, read), ("+0005+0003\n".to_string(), Ok(0)));
 }
 
 /// Pro*COBOL: a block of PL/SQL which gives back NULL, `{ null = true }` in `sets`. With an
@@ -5990,7 +6060,10 @@ fn dynamic_text_with_its_codes_by_the_interpreter_guid_372a5104() {
     let interpreter = format!("{japanese}other-sql = {{ sqlcode = 0 }}\n[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n");
     let block = [&b"BEGIN :A := '"[..], b"\x87\x90", b"'; END;"].concat();
     let program = format!("MOVE {} TO Q. SQL{{PREPARE S FROM :Q}}. SQL{{EXECUTE S USING :NAME}}. IF NAME = X'81E0202020' DISPLAY 'X81E0' END-IF.", hex(&block));
-    let (out, result, _) = outcome_for(&interpreter, &source(&program), true);
+    // PICX=VARCHAR2: a CHARF NAME, which the block gives a value with NLS_LANG in JA16SJIS, is
+    // USQ051 (`charf_host_variables_by_the_interpreter_guid_c6e97cc3`, T0391).
+    let varchar2 = Some(OracleOptions { picx: cobaltite_rules::oracle::Picx::Varchar2, ..Default::default() });
+    let (out, result, _) = outcome_with(&interpreter, &source(&program), varchar2);
     assert_eq!((out.as_str(), result), ("X81E0\n", Ok(0)));
 }
 
@@ -6755,18 +6828,22 @@ fn texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104() {
     };
     let japanese = format!("environment = {{ NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\", NLS_NCHAR = \"AL16UTF16\" }}\n{INTERPRETER}");
     let ascii = format!("environment = {{ NLS_LANG = false, NLS_NCHAR = \"AL16UTF16\" }}\n{INTERPRETER}");
+    // PICX=VARCHAR2: NAME is a VARCHAR2 for the block. A CHARF one which the block gives a value
+    // with NLS_LANG in another set than AL32UTF8 is USQ051, refused before the block
+    // (`charf_host_variables_by_the_interpreter_guid_c6e97cc3`, T0391).
+    let varchar2 = || Some(OracleOptions { picx: cobaltite_rules::oracle::Picx::Varchar2, ..Default::default() });
     let text = "SQL{EXECUTE BEGIN :NAME := '\u{E9}\u{101}'; END;}. IF NAME = X'6581482020' DISPLAY 'TEXT X658148' END-IF.";
     let value = "SQL{EXECUTE BEGIN :NAME := :K; END;}. IF NAME = X'6581482020' DISPLAY 'VALUE X658148' END-IF.";
     // The text of the statement, from a source in UTF-8, is refused before it is sent, as
     // Pro*COBOL sends the bytes of the source, which neither set has (T0301, GUID-50BE1BB8; see
     // `static_text_not_converted_to_nls_lang_guid_e8eed541_guid_302cbdbc_guid_50be1bb8`).
     for (toml, set) in [(&japanese, "JA16SJIS"), (&ascii, "US7ASCII")] {
-        let (_, result, _) = outcome_for(toml, &program(text), true);
+        let (_, result, _) = outcome_with(toml, &program(text), varchar2());
         assert!(result.as_ref().is_err_and(|e| e.contains(&format!("as its text has the character \u{E9} (U+00E9) from the source, which is in UTF-8, and NLS_LANG has {set}"))), "{result:?}");
     }
-    let (out, result, _) = outcome_for(&japanese, &program(value), true);
+    let (out, result, _) = outcome_with(&japanese, &program(value), varchar2());
     assert_eq!((out.as_str(), result), ("VALUE X658148\n", Ok(0)));
-    let (_, result, _) = outcome_for(&ascii, &program(value), true);
+    let (_, result, _) = outcome_with(&ascii, &program(value), varchar2());
     assert!(result.as_ref().is_err_and(|e| e.contains("the character \u{E9} (U+00E9) in a value of the interpreter of PL/SQL, which the character set of NLS_LANG does not have")), "{result:?}");
     // The PIC N value is an NVARCHAR2 for the block, as for Oracle (14.8.5): LENGTHB counts the
     // two bytes of each character of AL16UTF16, ASCIISTR sees ā, and what the block gives back to
@@ -6775,7 +6852,7 @@ fn texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104() {
         SQL{EXECUTE BEGIN :NAME := SUBSTR(ASCIISTR(:K), 6, 5); :K := UNISTR('\\3042\\00E9'); END;}. DISPLAY NAME. \
         IF K = N'\u{3042}\u{E9}' DISPLAY 'BACK' END-IF.";
     for toml in [&japanese, &ascii] {
-        let (out, result, _) = outcome_for(toml, &program(national), true);
+        let (out, result, _) = outcome_with(toml, &program(national), varchar2());
         assert_eq!((out.as_str(), result), ("4    \n\\0101\nBACK\n", Ok(0)));
     }
 }

@@ -10473,13 +10473,18 @@ pub enum BlockBind {
 }
 
 /// The type of the elements of a host table (Pro*COBOL Programmer's Guide 10.2, 6-11, Table
-/// 6-1): NUMBER, CHARF (a PIC X, which is CHAR(2000) of the database) or VARCHAR2 (PICX=VARCHAR2
-/// or EXEC SQL VAR VARCHAR2, VARCHAR2(8000) of the database), as the database path binds them
-/// (cobaltite-description src/sql/oracle.rs).
+/// 6-1), as the database path binds them (cobaltite-description src/sql/oracle.rs): NUMBER;
+/// CHARF, a PIC X with PICX=CHARF, as a CHAR of the bytes of its element ("Oracle reads the number
+/// of bytes specified for the input host variable", Pro*COBOL Programmer's Guide 19c, 4.1.2.2
+/// GUID-C6E97CC3; "this can only be mapped to PL/SQL tables of type CHAR", 6.6 GUID-F737A34F;
+/// T0387, T0391); CHAR(2000) for the other texts which go as CHAR, of EXEC SQL VAR such as STRING
+/// or CHARZ; or VARCHAR2 (PICX=VARCHAR2 or EXEC SQL VAR VARCHAR2, VARCHAR2(8000) of the database).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TableKind {
     Number,
     Char,
+    /// A CHAR of this many bytes, those of the element.
+    Charf(u32),
     Varchar2,
 }
 
@@ -10856,11 +10861,13 @@ pub fn drop_object(text: &str, session: &mut Session, options: &Options) -> Answ
     }
 }
 
-/// The element type of a host table of this kind, as the database binds it: NUMBER, CHAR(2000)
-/// or VARCHAR2(8000) (`OracleType` of cobaltite-description src/sql/oracle.rs).
+/// The element type of a host table of this kind, as the database binds it: NUMBER, CHAR of the
+/// bytes of the element for CHARF, CHAR(2000) or VARCHAR2(8000) (cobaltite-description
+/// src/sql/oracle.rs, `bind_char_array_bytes` and `OracleType`).
 fn table_element(kind: TableKind) -> Type {
     match kind {
         TableKind::Number => Type::Number { precision: None, scale: None },
+        TableKind::Charf(n) => Type::Char { size: n.max(1), chars: false },
         TableKind::Char => Type::Char { size: 2000, chars: false },
         TableKind::Varchar2 => Type::Varchar2 { size: 8000, chars: false },
     }
@@ -10914,9 +10921,11 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
                     (Some(t), TableKind::Number) => Value::Number(Number::parse(t.trim()).ok_or_else(|| {
                         Failed::Refused(format!("the value {t} of the element {} of the host table :{name} is no NUMBER", i + 1))
                     })?),
-                    // A CHARF host table is bound as CHAR(2000), but OCI gives the characters of
-                    // each element with their own length: LENGTH(:1(3)) of "C" is 1 (measured).
-                    (Some(t), TableKind::Char) if !t.is_empty() => Value::Char(t.clone()),
+                    // A CHAR element has the characters which OCI gives it, with their own length
+                    // (measured: LENGTH(:1(3)) of "C" in a CHAR(2000) table is 1); one of CHARF
+                    // has the bytes of the host element, with its trailing blanks (ledger
+                    // T0384-afc.out: LENGTH(:T(1)) of "AB  " is 4).
+                    (Some(t), TableKind::Char | TableKind::Charf(_)) if !t.is_empty() => Value::Char(t.clone()),
                     (Some(t), TableKind::Varchar2) if !t.is_empty() => Value::Text(t.clone()),
                     (Some(_), _) => Value::Null,
                 };
@@ -10988,6 +10997,17 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
             return Err(Failed::Refused(format!(
                 "not supported yet in PL/SQL: a locator of a LOB as the bind variable :{name} of a block: the interpreter keeps the LOBs which the block makes (DBMS_LOB.CREATETEMPORARY), not the LOB of a Pro*COBOL locator (Pro*COBOL Programmer's Guide 10.2, 13-5 to 13-8)"
             )));
+        } else if let BindKind::Char(n) = b.kind {
+            // A CHARF host variable (a PIC X with PICX=CHARF) is a CHAR of its bytes, as the
+            // database path binds it (Pro*COBOL Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3;
+            // cobaltite-description sql/oracle.rs, `bind_char_bytes`; T0387, T0391). Its value is
+            // as it came, with the trailing blanks of the item; a value which the block gives it
+            // is padded to the bytes, and a longer one is ORA-06502 "character string buffer too
+            // small" (measured on Oracle Database Free 23.26.4, ledger T0384-afc.out and
+            // T0387-afcm.out: LENGTH(:C) after :C := 'Q' is 4 for a PIC X(4), :C := 'ABCDEF' that
+            // error), which is USQ051 for the program (cobaltite-description to_database.rs).
+            let value = b.value.clone().map_or(Value::Null, |t| if t.is_empty() { Value::Null } else { Value::Char(t) });
+            (Type::Char { size: n.max(1), chars: false }, value)
         } else if b.kind == BindKind::National {
             // An NVARCHAR2, of a PIC N host variable (Pro*COBOL Developer's Guide 26, 14.8.5), of
             // 8191 characters, as the database path binds it (cobaltite-description sql/oracle.rs).

@@ -589,7 +589,7 @@ with dynamic SQL Method 2, `ARRAYLEN ... EXECUTE`, and the array binds of the da
 the interpreter and with the database.
 
 - **The types of the elements** are those of the binds before T0387, which binds a CHARF element as a
-  CHAR of its bytes (19c, 6.6 GUID-F737A34F; the interpreter follows in T0391): NUMBER for a numeric
+  CHAR of its bytes (19c, 6.6 GUID-F737A34F; the interpreter too since T0391): NUMBER for a numeric
   host table, CHAR(2000) for a PIC X (CHARF) one (Pro\*COBOL Programmer's Guide 10.2, 6-11, Table 6-1), VARCHAR2(8000) for
   PICX=VARCHAR2. A CHAR element keeps the length of the value which OCI gave it (`LENGTH(:1(3))` of
   "C" is 1) and of a copy from another element of the same table; an assignment of any other value

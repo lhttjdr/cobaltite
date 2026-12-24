@@ -143,8 +143,14 @@ PROXY_USER = false        # false は NULL
 ブロックに渡すホスト表（Pro\*COBOL Programmer's Guide 10.2、6-10 から 6-13）は `INDEX BY BINARY_INTEGER` の PL/SQL 表です：ホスト表の 1 から n 番目の要素がその PL/SQL 表の 1 から n 番目の要素で、ブロックは実行後の PL/SQL 表と同じ数の要素を返します。
 
 - ブロックは `:T(i)` を要素として読み書きし、ブロック内の SQL 文でも（値として、または `SELECT ... INTO` の対象として）使えます。`:T` だけなら表全体です（Pro\*COBOL はサブプログラムの表にバインドします）。インタープリターはブロックの `:T(i)` を受け付け、文法（SQL.kg：`plsqlHostParameter`、`comparand` と SELECT の INTO の対象）も受け付けます。
-- 要素の型はデータベースがバインドするものと同じです（Pro\*COBOL Programmer's Guide 10.2、6-11、Table 6-1）：数値のホスト表は NUMBER、PIC X のホスト表（CHARF）は CHAR(2000)、PICX=VARCHAR2 または EXEC SQL VAR VARCHAR2 は VARCHAR2(8000) です。データベースは今では CHARF の要素をそのバイト数の CHAR として受け取ります（19c、6.6 GUID-F737A34F、T0387）。インタプリタはまだそうモデル化していないので（台帳 T0391）、ブロックが CHARF の要素に与える短い値はそこではまだブロックの後で拒否されます。
-  - CHAR の要素は OCI が渡した値の長さ、および同じ表の別の要素からコピーした長さを保ちます。それ以外の値を代入すると 2000 文字に空白で埋めます（実測：長さ 1 の "C" に `LENGTH(:T(3))` は 1、`:T(2) := 'ZZ'` は 2000 文字）。
+- 要素の型はデータベースがバインドするものと同じです（Pro\*COBOL Programmer's Guide 10.2、6-11、Table 6-1）：数値のホスト表は NUMBER、PIC X のホスト表（CHARF）は要素のバイト数の CHAR（19c、4.1.2.2 GUID-C6E97CC3、6.6 GUID-F737A34F、T0387、T0391）、CHAR として送るほかのテキスト（EXEC SQL VAR の STRING など）は CHAR(2000)、PICX=VARCHAR2 または EXEC SQL VAR VARCHAR2 は VARCHAR2(8000) です。表の外の CHARF ホスト変数も、ブロックではそのバイト数の CHAR です。
+  - CHARF の要素や変数の値は渡されたままで、データ項目の末尾の空白を持ちます。ブロックが与えた値はバイト数まで空白で埋め、比較は空白埋めの意味規則で行います（実測：PIC X(4) で "AB  " の `LENGTH(:T(1))` は 4、`:T(2) := 'ZZ'` と `:C := 'Q'` の後も 4）。
+  - それより長い値は VALUE_ERROR で、ブロックの例外ハンドラが捕捉します。ブロックを終わらせたものは、データベースと同じく `USQ051` です（[未規定の動作](../../unspecified-behaviour.md#exec-sql-の点)）。
+  - インタプリタは CHAR のバイト数を AL32UTF8 で数えます（`connect` がないときは AL32UTF8 のデータベースの代わりです）。NLS_LANG または `connect` のデータベースがほかの文字セットのとき、そのような変数や要素にブロックが値を与えうるなら、実行前に拒否します。読むだけのブロックは実行します。
+    - NLS_LANG とデータベースの文字セットが異なるとき：既定のレベルでは `USQ051` が、`measured` ではインタプリタが拒否します。そのとき Oracle が PL/SQL に与える大きい CHAR はどのマニュアルにもないからです。
+    - NLS_LANG とデータベースが AL32UTF8 以外の同じ文字セットのとき（どちらも JA16SJIS）：どのレベルでもインタプリタが拒否します。その文字セットでバイト数を数えないからです（まだ、[todo](../../../todo.md)）。テスト：`a_charf_given_a_value_with_the_interpreter_at_this_database_t0391`（tests/oracle_sjis.rs、両方の場合）。
+  - CHAR(2000) の要素は OCI が渡した値の長さ、および同じ表の別の要素からコピーした長さを保ちます。それ以外の値を代入すると 2000 文字に空白で埋めます（実測：長さ 1 の "C" に `LENGTH(:T(3))` は 1、`:T(2) := 'ZZ'` は 2000 文字）。
+  - テスト：`charf_host_variables_by_the_interpreter_guid_c6e97cc3`（cobaltite-interp）、`a_charf_bind_is_a_char_of_its_bytes_guid_c6e97cc3` と `a_charf_host_table_is_a_table_of_char_of_its_bytes_guid_f737a34f`（cobaltite-plsql）、`the_interpreter_binds_a_charf_as_the_database_does_guid_c6e97cc3`（tests/oracle.rs、データベースあり）。
   - 1 から n の範囲外の要素を読むと NO_DATA_FOUND です。書くと、ブロックがホスト表を返すときに ORA-06513 になり、そのときはどのバインド変数も返しません（実測）。
   - データベースの経路（OCI）では、先頭以外の要素が 2000 文字に埋められ先頭がそうでないとき ORA-01405 にもなります。マニュアルに書かれていない動きで、インタープリターは PL/SQL の意味のままにします（[evidence.md](../../evidence/plsql.md#plsql-host-tables)、todo.md の項目 40 に未決）。
 - ブロックの外のホスト表の文（SELECT INTO、FETCH、INSERT、UPDATE、DELETE、MERGE）は前と同じです：`connect` があればデータベース、なければ入力の記述の答えです。`connect` があれば、インタープリターがブロックを、データベースがこれらの文を実行します。
