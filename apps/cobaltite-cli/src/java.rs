@@ -59,6 +59,11 @@ pub fn translated(o: &Options, unit_test: bool) -> Result<Vec<cobaltite_java::Cl
             Some(source) => sources.push((file, source)),
             None => code = 1,
         }
+        // The points no manual settles which the policy accepted while the lines were read, as a tab in a line
+        // of EXEC SQL (cobaltite_rules::oracle::TAB_IN_SQL_LINE): a warning each, as `run` gives them.
+        for (notice, _) in cobaltite_rules::unspecified::take_reached() {
+            eprintln!("{}: warning: {}", file.display(), notice.text);
+        }
     }
     if code != 0 {
         return Err((ExitCode::from(code), false));

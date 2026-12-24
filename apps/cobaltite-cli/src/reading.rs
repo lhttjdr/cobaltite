@@ -151,6 +151,8 @@ impl Reading {
                 if let Some(why) = settings.refused.first() {
                     return Err(io(why.clone()));
                 }
+                // --unspecified, for the points met while the lines are read (Dialect::with_unspecified).
+                settings.unspecified_command = o.unspecified_arguments.clone();
                 tell_encoding(project, Path::new(&*full));
                 // FORMAT=VARIABLE of them may give the format (Project::imply_format).
                 project.imply_format(Path::new(&*full), &mut settings);

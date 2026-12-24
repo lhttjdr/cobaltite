@@ -273,6 +273,8 @@ impl Project {
             custom_columns: c.columns.clone(),
             refused: Vec::new(),
             unspecified: self.unspecified_for(path),
+            // A project has no command line; its caller adds --unspecified.
+            unspecified_command: Vec::new(),
         };
         // The tab length which is set, told apart from the default.
         let mut tab_length = c.source.tab_length;
@@ -469,14 +471,23 @@ pub fn rules_of(settings: &ParserSettings) -> Result<std::sync::Arc<cobaltite_ru
     let mut rules = rules_cached(settings)?;
     // The policy for behaviour no manual settles goes with the rules (docs/unspecified-behaviour.md), for every
     // caller alike: the command line, the language server and the desktop application.
-    if !settings.unspecified.is_empty() {
-        let mut policy = cobaltite_rules::unspecified::Policy::default();
-        for (key, level) in &settings.unspecified {
-            policy.set(key, level).map_err(|e| format!("[unspecified]: {key} = {level}: {e}"))?;
-        }
-        std::sync::Arc::make_mut(&mut rules).unspecified = policy;
+    if !settings.unspecified.is_empty() || !settings.unspecified_command.is_empty() {
+        std::sync::Arc::make_mut(&mut rules).unspecified = policy_of(settings)?;
     }
     Ok(rules)
+}
+
+/// The policy for behaviour no manual settles of the settings: [`ParserSettings::unspecified`] in the layer
+/// of the project, and [`ParserSettings::unspecified_command`] in that of the command line, which wins.
+pub fn policy_of(settings: &ParserSettings) -> Result<cobaltite_rules::unspecified::Policy, String> {
+    let mut policy = cobaltite_rules::unspecified::Policy::default();
+    for (key, level) in &settings.unspecified {
+        policy.set(key, level).map_err(|e| format!("[unspecified]: {key} = {level}: {e}"))?;
+    }
+    for argument in &settings.unspecified_command {
+        policy.take(argument).map_err(|e| format!("--unspecified {argument}: {e}"))?;
+    }
+    Ok(policy)
 }
 
 fn rules_cached(settings: &ParserSettings) -> Result<std::sync::Arc<cobaltite_rules::Rules>, String> {

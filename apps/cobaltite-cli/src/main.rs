@@ -486,6 +486,9 @@ struct Options {
     list_rules: bool,
     /// Those of --unspecified, after those of the project (docs/unspecified-behaviour.md).
     unspecified: cobaltite_rules::unspecified::Policy,
+    /// The arguments of --unspecified as they were given, which a project takes for the points met while
+    /// the lines are read (ParserSettings::unspecified_command).
+    unspecified_arguments: Vec<String>,
     /// For export and find: where the index is kept between runs, and whether it is.
     index: Option<PathBuf>,
     no_cache: bool,
@@ -573,6 +576,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         lint_rules: Vec::new(),
         list_rules: false,
         unspecified: Default::default(),
+        unspecified_arguments: Vec::new(),
         index: None,
         no_cache: false,
         jobs: None,
@@ -765,6 +769,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--unspecified" => {
                 let v = value(&mut i, a)?;
                 o.unspecified.take(&v).map_err(|e| format!("--unspecified {v}: {e}"))?;
+                o.unspecified_arguments.push(v);
             }
             "--json" => o.json = true,
             "--clang" => o.clang = Some(PathBuf::from(value(&mut i, a)?)),
@@ -904,6 +909,9 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     // The policy for behaviour no manual settles goes with the rules to every place which asks
     // (cobaltite_rules::unspecified); with --project the rules of each file have that of the project.
     o.rules = with_unspecified(o.rules.clone(), &o);
+    // And to the points met while the lines are read (Dialect::with_unspecified); with --project the
+    // session gives each file that of the project and of --unspecified (ParserSettings::unspecified_command).
+    o.syntax = o.syntax.with_unspecified(&o.rules.unspecified);
     Ok(o)
 }
 
@@ -1655,7 +1663,10 @@ fn cmd_format(o: &Options) -> ExitCode {
         let formatted = match (&mut project, &parser) {
             (Some((project, session)), _) => {
                 let full = run::full_name(file);
-                let settings = project.settings_for(Path::new(&*full));
+                let mut settings = project.settings_for(Path::new(&*full));
+                // As run and check read it (Dialect::with_unspecified); format takes no --unspecified, so this
+                // is empty, and as it executes nothing it refuses no point either.
+                settings.unspecified_command = o.unspecified_arguments.clone();
                 reading::tell_encoding(project, Path::new(&*full));
                 match session.formatting(&full, &settings) {
                     Ok(f) => {
