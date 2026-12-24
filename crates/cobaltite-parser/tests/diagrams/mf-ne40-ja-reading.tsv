@@ -1,5 +1,6 @@
 # Net Express 4.0 J Language Reference (reference/micro-focus/net-express-4.0-ja/bklr.pdf, 741 pages, 2002), every syntax picture of the body (pages 1 to 600) read by eye against the 4.0 specs (T0440, 2026-12-25)
-# One row per family of mf/*.ebnf: 678 families, 333 same, 48 differs, 297 absent; and 2 rows ne-only.
+# One row per family of mf/*.ebnf: 678 families, 334 same, 47 differs, 297 absent; and 2 rows ne-only.
+# A reading record only: no test reads this file yet; T0441 wires it into the specs and VERSIONS.
 # Spec compared: the file of the family that names 4.0; else the one naming 3.0 (both level 19); a family whose files start later (from 5.0 to 12.0) or end earlier is compared with its newest file, and its note says "the spec starts at X" where NE 4.0 nevertheless draws it.
 # Method: the pictures are raster strips 1 pixel high; the strips of each page were grouped into bands, rendered at 2.6 times and read by eye beside the spec body. The text of the PDF is extractable and served for headings and to search for keywords.
 # Typed formats: some formats are typed text, not pictures (CLASS-ID p126, FACTORY p128, OBJECT p129, INTERFACE-ID p131, FUNCTION-ID p132, ENVIRONMENT DIVISION p135, INPUT-OUTPUT SECTION p155, ANY LENGTH p192, THREAD-LOCAL p234, OMITTED condition p303, >>directive p583, DEFINED p586, >>IF p587, XML PARSE p563, some functions); their underlines are not visible, so key words and optional words cannot be told apart there.
@@ -8,9 +9,10 @@
 # The book has no chapters for the report writer, debugging, segmentation, DBCS, XML syntax extension, RM/COBOL, Microsoft, Data General, Siemens or ACUCOBOL (Appendix A p601 points to the Additional Topics book), and no managed (JVM, .NET) syntax: those families are absent.
 # Verdicts:
 #   same      the picture draws the syntax of the spec: no difference seen in words, brackets, alternatives or dialect boxes (a box around a whole format is noted, not counted)
-#   differs   the picture draws other syntax; the note says what (slips of the picture are noted as such)
+#   differs   the picture draws other syntax; the note says what
 #   absent    no picture of the family in the body; the note says why
 #   ne-only   a format of NE 4.0 J with no family
+# Slips: a misspelt keyword (ROLLBLACK, FORM for FROM) counts as same and is noted; a wrong operand or choice (condition-1 for condition-name-1, integer-1 for literal-1, a choice drawn twice) counts as differs and is noted as a probable slip.
 # family	NE4.0 page	verdict	note
 BKUIUIWNSY01IMG	-	absent	dialect syntax (ACUCOBOL-GT): not in this book; Appendix A (p601) points to the Additional Topics book for it
 BKUIUIWNSY02IMG	-	absent	dialect syntax (ACUCOBOL-GT): not in this book; Appendix A (p601) points to the Additional Topics book for it
@@ -331,7 +333,7 @@ HRLHLHPDF205IMG	p.155	same	6.3.1 FILE-CONTROL paragraph, FILE-CONTROL boxed MF
 HRLHLHPDF206IMG	p.156	differs	6.3.2 file control entry format 1 (record sequential): SHARING WITH { ALL OTHER | NO OTHER | READ ONLY }, READ ONLY not in the spec; the rest as in the spec
 HRLHLHPDF208IMG	p.158	differs	6.3.2 file control entry format 3 (relative): SHARING WITH adds READ ONLY
 HRLHLHPDF210IMG	p.160	same	6.3.2 file control entry format 5 (sort-merge)
-HRLHLHPDF211IMG	p.168	differs	6.3.3 I-O-CONTROL: SAME AREA takes file-name-3 [ file-name-4 ] ..., so one file is enough (the spec needs { file-name-4 } ...); the rest as in the spec
+HRLHLHPDF211IMG	p.168	same	6.3.3 I-O-CONTROL: SAME AREA file-name-3 { file-name-4 } ... as in the spec (the brace before file-name-4 is the same glyph as the one before file-name-5)
 HRLHLHPDF212IMG	-	absent	CONSTRAINTS paragraph (generics): not in this book
 HRLHLHPDF301IMG	p.183	same	8.1 file description entry format 1 (record sequential)
 HRLHLHPDF302IMG	p.184	same	8.1 file description entry format 2 (line sequential), boxed MF XOPEN
