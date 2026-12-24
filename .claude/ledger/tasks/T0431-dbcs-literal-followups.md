@@ -7,11 +7,11 @@ size: S
 estimate_h: 0.5
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0431-dbcs-literal-length
+branch: t0431-dbcs-literal-length
 depends: [T0428]
-claims: []
+claims: [crates/cobaltite-interp intrinsic LENGTH/BYTE-LENGTH, crates/cobaltite-semantics DBCS literal operand flag]
 ---
 
 ## Brief
@@ -27,3 +27,4 @@ After T0428 merges: test FUNCTION LENGTH and BYTE-LENGTH of a quoted DBCS-only l
 ## Result
 
 ## Notes for others
+- 2026-12-25 07:21 pm: dispatched code-first from origin/main 36c1ae5ff.
