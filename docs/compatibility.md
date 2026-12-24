@@ -5544,7 +5544,7 @@ For Micro Focus these are also:
 | | State |
 | --- | --- |
 | `MOVE`, `INITIALIZE`, `SET`, arithmetic with `ROUNDED` and `ON SIZE ERROR` | ◐ exponents only as integer literals from 1 to 100, for IBM also from -100 to -1, and any in floating point. For GnuCOBOL any exponent, for Micro Focus any integer. For Micro Focus a size error without `ON SIZE ERROR` whose value is undefined ends the program, as in `run` ([semantic-rules.md](semantic-rules.md#micro-focus)) |
-| `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `STOP RUN`, `DISPLAY`, `SEARCH` | ✔ |
+| `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `STOP RUN`, `STOP` with a literal, `DISPLAY`, `SEARCH` | ✔ |
 | `PROGRAM COLLATING SEQUENCE`, `COLLATING SEQUENCE` of `SORT` and `MERGE` | ✔ for comparisons of characters, keys, `MAX`, `MIN`, `ORD-MAX`, `ORD-MIN`, and `ORD` and `CHAR` where the rules of the dialect say so |
 | `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items, tables, pictures with `P`; `COMP-6` (two digits in each byte, no sign) and items with a digit in each byte (`COMP-2` with `COMP2"DECIMAL"`) | ✔ not `ROUNDED` into an edited item with `P` |
 | `COMP-1`, `COMP-2` | ◐ for IBM, also with floating-point literals, no division in fixed point together with a function in floating point and `ON SIZE ERROR`; with `ARITH(EXTEND)` only where it computes as `ARITH(COMPAT)` (SC27-8714-03, p. 800) |
@@ -5565,10 +5565,11 @@ For Micro Focus these are also:
 | `INDEXED` and `RELATIVE` files | ✔ the same files as with `cobaltite run`; `READ PREVIOUS` and `UNLOCK` for GnuCOBOL |
 | `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ✔ |
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
+| `RECORD CONTAINS` with another length than the records have | ✔ as with `cobaltite run`: the record area is as long as the clause, and where all records have its length, `WRITE` of a shorter one gives the file the rest of the area. Not for `SORT` files, which are refused with it |
 | Declaratives for errors of files: `USE AFTER ERROR` | ◐ the same as with `cobaltite run`, also `USE GLOBAL` ones of a program around the one of the file. That one is needed again before it has come to its end is only found while it was performed after an error, not while a `PERFORM` executes it |
 | `ALTER` | ✔ as with `cobaltite run`, also in independent segments, which it renews where the rules say so |
 | Reports: `INITIATE`, `GENERATE`, `TERMINATE`, `SUPPRESS`, `USE BEFORE REPORTING` | ✔ as with `cobaltite run`, for GnuCOBOL, IBM by COBOL 85, and Micro Focus |
-| `CLASS`, `SORT` for tables, `SORT-RETURN`, `RECORD CONTAINS` with another length than the records have, the communication module, `SIGN"EBCDIC"` and `CHARSET"EBCDIC"` of Micro Focus | ✘ |
+| `CLASS`, `SORT` for tables, `SORT-RETURN`, `RECORD CONTAINS` with another length than the records have in a `SORT` file, the communication module, `SIGN"EBCDIC"` and `CHARSET"EBCDIC"` of Micro Focus | ✘ |
 | Switches | ✔ at first as `cobaltite java --switches` tells, which all programs have together in the class `CobolSwitches` |
 | `LINAGE`, `LINAGE-COUNTER`, `WRITE` with `END-OF-PAGE` | ✔ the same pages as with `cobaltite run`, but not `LINAGE-COUNTER` of a file of a program around this one |
 | `EXTERNAL` data and files | ✔ all programs share them, as with `cobaltite run`. A program which describes an `EXTERNAL` record longer than a program before it fails when it is first called, also if it does not use the record (T0317). An `EXTERNAL` file has to have the same description, `FILE STATUS` or not, and `ADVANCING` or not in all programs which are translated together |

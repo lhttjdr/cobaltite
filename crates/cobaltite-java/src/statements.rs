@@ -288,7 +288,7 @@ impl<'a> Translator<'a> {
             "cancelStatement" => self.cancel(s)?,
             "gobackStatement" if upper(s) != "GOBACK" => return self.give_back(s, true),
             "gobackStatement" if self.is_called() => return Ok(self.go_back()),
-            "stopStatement" if matches!(self.operations(s).first(), Some(Operation::Pause { .. })) => return self.no("STOP with a literal"),
+            "stopStatement" if self.pauses(s) => self.pause(s)?,
             "stopStatement" | "gobackStatement" => return Ok(self.end_run()),
             "execSQLStatement" => self.exec_sql(s)?,
             // It only tells how the precompiler works, as in cobaltite-ir.
@@ -391,6 +391,20 @@ impl<'a> Translator<'a> {
             }
             _ => self.no("the name of an environment variable which is no literal or alphanumeric item"),
         }
+    }
+
+    /// Whether a STOP statement is one with a literal, which goes on after the operator, unlike STOP RUN.
+    pub(crate) fn pauses(&self, s: &Rc<Tree>) -> bool {
+        matches!(self.operations(s).first(), Some(Operation::Pause { .. }))
+    }
+
+    /// STOP with a literal: the text for the operator, who lets the program go on with a line, as
+    /// `pause` of the interpreter has it (`Cobol.pause`).
+    fn pause(&mut self, s: &Rc<Tree>) -> Result<()> {
+        let [Operation::Pause { text }] = self.operations(s)[..] else { return unsupported(s) };
+        let text = self.displayed(text)?;
+        self.method.line(format!("Cobol.pause({text});"));
+        Ok(())
     }
 
     fn display(&mut self, s: &Rc<Tree>) -> Result<()> {

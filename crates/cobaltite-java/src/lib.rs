@@ -328,6 +328,8 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
             let what = match () {
                 // Only reports are printed to it, which has no records.
                 _ if f.has_reports => continue,
+                // The area of the others keeps what is after a shorter record: `has_longer_area`.
+                _ if !f.is_for_sort => continue,
                 _ if lengths.clone().max() != Some(f.record.size) => "RECORD CONTAINS with more characters than in the records of",
                 _ if !lengths.clone().all(is_whole) => "records with fewer characters than RECORD CONTAINS has in",
                 _ => continue,

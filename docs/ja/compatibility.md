@@ -3761,7 +3761,7 @@ Micro Focus では次のものも含みます：
 | | 状態 |
 | --- | --- |
 | `MOVE`、`INITIALIZE`、`SET`、`ROUNDED` と `ON SIZE ERROR` を伴う算術 | ◐ 指数は 1 から 100 の整数定数だけ、IBM では -100 から -1 も、また浮動小数点では任意。GnuCOBOL では任意の指数、Micro Focus では任意の整数。Micro Focus で値が未定義になる `ON SIZE ERROR` なしのサイズエラーは、`run` と同じくプログラムを終えます（[semantic-rules.md](semantic-rules.md#micro-focus)） |
-| `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`STOP RUN`、`DISPLAY`、`SEARCH` | ✔ |
+| `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`STOP RUN`、リテラル付きの `STOP`、`DISPLAY`、`SEARCH` | ✔ |
 | `PROGRAM COLLATING SEQUENCE`、`SORT` と `MERGE` の `COLLATING SEQUENCE` | ✔ 文字の比較、キー、`MAX`、`MIN`、`ORD-MAX`、`ORD-MIN`、方言の規則が求める場合は `ORD` と `CHAR` にも |
 | `DISPLAY`、`COMP`、`COMP-3`、`COMP-5`、編集項目、表、`P` を含む PICTURE。`COMP-6`（1 バイトに 2 桁、符号なし）と 1 バイトに 1 桁の項目（`COMP2"DECIMAL"` の `COMP-2`） | ✔ `P` を含む編集項目への `ROUNDED` は除く |
 | `COMP-1`、`COMP-2` | ◐ IBM について、浮動小数点定数も。浮動小数点の関数と `ON SIZE ERROR` と一緒の固定小数点の除算は不可。`ARITH(EXTEND)` では `ARITH(COMPAT)` と同じく計算する場合のみ（SC27-8714-03、800 ページ） |
@@ -3782,10 +3782,11 @@ Micro Focus では次のものも含みます：
 | `INDEXED` と `RELATIVE` ファイル | ✔ `cobaltite run` と同じファイル；GnuCOBOL について `READ PREVIOUS` と `UNLOCK` |
 | ファイルの `SORT` と `MERGE`、`RELEASE`、`RETURN` | ✔ |
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
+| レコードと異なる長さの `RECORD CONTAINS` | ✔ `cobaltite run` と同じ：レコード領域は句の長さになり、すべてのレコードがその長さのとき、短いレコードの `WRITE` は領域の残りもファイルに書きます。`SORT` ファイルは除き、これがあると拒否します |
 | ファイルのエラーの宣言部分：`USE AFTER ERROR` | ◐ `cobaltite run` と同じ。ファイルを持つプログラムを囲むプログラムの `USE GLOBAL` のものも。宣言部分が終わりに達する前に再び必要になることは、エラーの後に実行されている間にだけ見つかり、`PERFORM` が実行している間には見つからない |
 | `ALTER` | ✔ `cobaltite run` と同じ。独立セグメントでも同じで、規則の定めるところで新しくします |
 | 報告書：`INITIATE`、`GENERATE`、`TERMINATE`、`SUPPRESS`、`USE BEFORE REPORTING` | ✔ `cobaltite run` と同じ。GnuCOBOL、COBOL 85 による IBM、Micro Focus |
-| `CLASS`、表の `SORT`、`SORT-RETURN`、レコードと異なる長さの `RECORD CONTAINS`、通信モジュール、Micro Focus の `SIGN"EBCDIC"` と `CHARSET"EBCDIC"` | ✘ |
+| `CLASS`、表の `SORT`、`SORT-RETURN`、`SORT` ファイルでレコードと異なる長さの `RECORD CONTAINS`、通信モジュール、Micro Focus の `SIGN"EBCDIC"` と `CHARSET"EBCDIC"` | ✘ |
 | スイッチ | ✔ 初期値は `cobaltite java --switches` が与え、すべてのプログラムがクラス `CobolSwitches` のスイッチを共有する |
 | `LINAGE`、`LINAGE-COUNTER`、`END-OF-PAGE` 付きの `WRITE` | ✔ ページは `cobaltite run` と同じ。ただし外側のプログラムのファイルの `LINAGE-COUNTER` は不可 |
 | `EXTERNAL` のデータとファイル | ✔ `cobaltite run` と同じく、すべてのプログラムが共有する。`EXTERNAL` レコードを前のプログラムより長く記述したプログラムは、そのレコードを使わなくても、最初に呼ばれたときに失敗する（T0317）。一緒に翻訳するすべてのプログラムで、`EXTERNAL` ファイルの記述、`FILE STATUS` の有無、`ADVANCING` の有無が同じでなければならない |

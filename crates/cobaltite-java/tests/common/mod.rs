@@ -542,6 +542,24 @@ fn run_in_java_from(what: &str, groups: &[Vec<String>], files_there: &[(&str, &[
     }
     let no_java = "Java is needed for this test: javac and java have to be on the PATH";
     let names = classes.iter().map(|c| &c.name);
+    // Without the runtime classes which the test leaves out, as `cobaltite java` writes only those which
+    // the classes need (`cobaltite_java::runtime`): see [`java_run_without`].
+    let without = WITHOUT.with(|w| w.borrow().clone());
+    let kept = folder.join("runtime");
+    let runtime = if without.is_empty() {
+        runtime
+    } else {
+        std::fs::create_dir_all(&kept).unwrap();
+        for entry in std::fs::read_dir(runtime).unwrap() {
+            let path = entry.unwrap().path();
+            let name = path.file_name().unwrap().to_string_lossy().into_owned();
+            let class = name.split(['.', '$']).next().unwrap_or_default().to_string();
+            if name.ends_with(".class") && !without.contains(&class) {
+                std::fs::copy(&path, kept.join(&name)).unwrap();
+            }
+        }
+        kept.as_path()
+    };
     let classpath = std::env::join_paths([folder.as_os_str(), runtime.as_os_str()]).unwrap();
     let ran = Command::new("java").args(["-Xss64m"]).args(JAVA_FLAGS).args(["-cp"]).arg(&classpath).arg("Runner").args(names).envs(env.iter().copied()).envs(MORE_ENV.with(|e| e.borrow().clone())).current_dir(&folder).output().expect(no_java);
     let failures = String::from_utf8_lossy(&ran.stderr).into_owned();
@@ -565,6 +583,23 @@ pub fn java_failures(what: &str, groups: &[Vec<String>], dialect: Dialect) -> St
 #[allow(dead_code, reason = "Not all tests need it.")]
 pub fn java_run_with(what: &str, groups: &[Vec<String>], dialect: Dialect, env: &[(&str, &str)]) -> (bool, String) {
     let ran = run_in_java(what, groups, &[], dialect, INPUT, env);
+    let _ = std::fs::remove_dir_all(&ran.folder);
+    (ran.ended, ran.failures)
+}
+
+thread_local! {
+    /// The classes of the runtime which the Java programs of this thread run without, see [`java_run_without`].
+    static WITHOUT: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// As [`java_run_with`], with the runtime classes `without` left out of the class path: as `cobaltite java`
+/// writes only the runtime classes which the classes need, CobolDescription only with EXEC SQL.
+#[allow(dead_code, reason = "Not all tests need it.")]
+pub fn java_run_without(what: &str, groups: &[Vec<String>], dialect: Dialect, env: &[(&str, &str)], without: &[&str]) -> (bool, String) {
+    WITHOUT.with(|w| *w.borrow_mut() = without.iter().map(|s| s.to_string()).collect());
+    let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run_in_java(what, groups, &[], dialect, INPUT, env)));
+    WITHOUT.with(|w| w.borrow_mut().clear());
+    let ran = ran.unwrap_or_else(|e| std::panic::resume_unwind(e));
     let _ = std::fs::remove_dir_all(&ran.folder);
     (ran.ended, ran.failures)
 }

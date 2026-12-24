@@ -299,6 +299,20 @@ fn files_with_headers() {
     check_groups_by("mf-headed", &[group], &[("plain.dat", b"no header here\n")], Dialect::MicroFocus);
 }
 
+/// RECORD CONTAINS with more characters than the records: with RECMODE"F" the file has records of one
+/// length, that of the clause (run.files.record-contains = "fixed", HRCDRHCDIR5H, HRLHLHPDF40J), and WRITE
+/// of a shorter record gives it what the record area has after the record.
+#[test]
+fn record_contains_more_than_the_records_hrcdrhcdir5h_hrlhlhpdf40j() {
+    let select = "SELECT F ASSIGN TO '@/f.dat' ORGANIZATION SEQUENTIAL FILE STATUS FS.";
+    let files = "FD F RECORD CONTAINS 6 CHARACTERS.\n01 R PIC X(4).\n01 Q PIC X(2).";
+    let data = "01 FS PIC XX.\n01 W PIC X(8).";
+    let procedure = "OPEN OUTPUT F. WRITE R FROM 'abcd'. MOVE 'yz' TO Q. WRITE Q. DISPLAY FS. CLOSE F.\n\
+                     OPEN INPUT F. READ F INTO W. DISPLAY FS ' ' R '|' W '|'. READ F. DISPLAY FS ' ' Q R '|'. CLOSE F. STOP RUN.";
+    let group = vec![with_files("CONTAINS", select, files, data, procedure)];
+    check_groups_by("mf-record-contains", &[group], &[], Dialect::MicroFocus);
+}
+
 /// LINE SEQUENTIAL as Micro Focus has it (run.files.line-sequential = "micro-focus"): a NUL
 /// before each control character, tabs to the next column after a multiple of 8, and REWRITE
 /// of a line which is as long on disk.

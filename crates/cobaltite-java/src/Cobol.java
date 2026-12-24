@@ -157,6 +157,30 @@ final class Cobol {
         System.out.write('\n');
     }
 
+    /**
+     * STOP with a literal: the text is displayed, and the operator lets the program go on with a line, which is
+     * not kept; at the end of the input it goes on at once, as `pause` of the interpreter does. With a description
+     * of the input only its `accept = "standard-input"` gives an operator, and one which Java takes has no
+     * `accept` (it refuses the key when it reads it), so the program goes on at once then. CobolDescription is
+     * only there with EXEC SQL, so it is found by its name; without it a description is not read, and STOP with
+     * a literal is refused rather than going on without knowing its `accept`.
+     */
+    static void pause(String text) {
+        outPrintln(text);
+        if (System.getProperty("cobaltite.input") != null || System.getenv("COBALTITE_INPUT") != null) {
+            try {
+                Class.forName("CobolDescription").getDeclaredMethod("description").invoke(null);
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                throw e.getCause() instanceof RuntimeException r ? r : new IllegalStateException(e.getCause());
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("not supported: STOP with a literal with a description of the input, which only a program with EXEC SQL reads in Java");
+            }
+            System.out.flush();
+            return;
+        }
+        typedLine();
+    }
+
     /** DISPLAY UPON SYSERR of a text, as [`outPrint`]. */
     static void errPrint(String text) {
         System.err.write(bytesOfChars(text), 0, text.length());

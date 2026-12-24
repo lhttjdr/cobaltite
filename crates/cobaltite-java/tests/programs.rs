@@ -502,12 +502,44 @@ fn what_is_refused() {
     for exponent in ["N", "-N"] {
         refused("01 N PIC 9 VALUE 2.", &format!("COMPUTE N = N ** {exponent}."), "not supported in Java: an exponent which is not an integer literal from 1 to 100");
     }
-    let edited = "01 E PIC ZZ9 VALUE '  7'.\n01 F PIC Z9.\n01 N PIC 999.\n01 S PIC S99 VALUE 12.";
-    refused(edited, "STOP 'A'. DISPLAY N.", "not supported in Java: STOP with a literal");
 
     // Everything which is not supported is found at once.
     refused(N, "COMPUTE B = FUNCTION ORD(X). STRING 'A' X INTO X.", "STRING into X");
     refused(N, "COMPUTE B = FUNCTION ORD(X). STRING 'A' X INTO X.", "FUNCTION ORD of something");
+}
+
+/// STOP with a literal shows it and waits for a line of the standard input, which is not kept; at the end of the
+/// input the program goes on at once. As `stop_with_a_literal` of the interpreter's tests, whose line for each
+/// STOP the input of the tests gives here, also the one with a carriage return, and ACCEPT gets the next one.
+#[test]
+fn stop_with_a_literal() {
+    let procedure = "DISPLAY 'a' NO ADVANCING STOP 'HELLO' STOP 7 STOP -1.5 STOP ZERO STOP QUOTE ACCEPT X DISPLAY X STOP 'END' DISPLAY 'z'. STOP RUN.";
+    for (i, dialect) in [Dialect::GnuCobol, Dialect::Ibm].into_iter().enumerate() {
+        check_groups_by(&format!("stop-literal-{i}"), &[vec![source("STOPS", "01 X PIC X(3).", procedure)]], &[], dialect);
+    }
+    // It goes on after the operator, so a GO TO after it is reached, as in OBNC1M of NIST.
+    let procedure = "A. STOP 'GO ON'. DISPLAY 'a'. GO TO C. B. DISPLAY 'b'. C. DISPLAY 'c'. STOP 'AGAIN'. D. DISPLAY 'd'. STOP RUN.";
+    check_groups_by("stop-literal-go-to", &[vec![source("STOPG", "01 X PIC X(3).", procedure)]], &[], Dialect::GnuCobol);
+    // With a description of the input only its `accept = "standard-input"` gives an operator, a key which Java
+    // refuses when it reads the description; so with one which Java takes the program goes on at once.
+    let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("stop-descriptions-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let (empty, accept) = (folder.join("empty.toml"), folder.join("accept.toml"));
+    std::fs::write(&empty, "format = 1\n").unwrap();
+    std::fs::write(&accept, "format = 1\naccept = \"standard-input\"\n").unwrap();
+    let group = [vec![source("STOPD", "01 X PIC X(3).", "STOP 'HELLO'. DISPLAY 'z'. STOP RUN.")]];
+    let run = |what: &str, path: &std::path::Path, without: &[&str]| {
+        common::java_run_without(what, &group, Dialect::GnuCobol, &[("COBALTITE_INPUT", &path.display().to_string())], without)
+    };
+    let (ended, failures) = run("stop-literal-empty", &empty, &[]);
+    assert!(ended && failures.is_empty(), "{failures}");
+    let (_, failures) = run("stop-literal-accept", &accept, &[]);
+    assert!(failures.contains("accept is not taken by a program translated to Java"), "{failures}");
+    // Java reads a description only with EXEC SQL (CobolDescription is not written without it), so there STOP
+    // with a literal is refused at run time rather than going on without knowing its `accept`.
+    let (_, failures) = run("stop-literal-no-sql", &empty, &["CobolDescription"]);
+    assert!(failures.contains("not supported: STOP with a literal with a description of the input"), "{failures}");
+    let _ = std::fs::remove_dir_all(&folder);
 }
 
 /// COPY is still in the tree after preprocessing.

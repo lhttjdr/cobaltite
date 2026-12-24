@@ -317,6 +317,8 @@ impl Translator<'_> {
         let of = |phrase: &str| body(s, phrase).map_or(Flow::default(), |b| self.flow(unit, &statements(&b)));
         let stops = Flow { stops: true, ..Flow::default() };
         match s.name().unwrap_or_default() {
+            // STOP with a literal goes on after the operator.
+            "stopStatement" if self.pauses(s) => Flow::default(),
             "stopStatement" | "gobackStatement" => stops,
             "exitStatement" if upper(s) == "EXIT PROGRAM" && self.is_called() => stops,
             "exitStatement" if upper(s) == "EXIT METHOD" => stops,
@@ -390,7 +392,7 @@ impl Translator<'_> {
         let has_jumps = !all_named(&u.node, &["goToStatement", "exitStatement"]).is_empty();
         !has_jumps
             && !u.node.has_child("paragraph")
-            && last.is_some_and(|s| matches!(s.name(), Some("stopStatement" | "gobackStatement")))
+            && last.is_some_and(|s| matches!(s.name(), Some("stopStatement" | "gobackStatement")) && !self.pauses(&s))
     }
 
     /// The units which the program itself goes through from its start.

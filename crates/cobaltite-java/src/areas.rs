@@ -153,7 +153,7 @@ impl Translator<'_> {
                 // The area is declared before the first one.
                 all.sort_unstable();
                 self.add_area(first.expect("a file with records"), all, size);
-            } else if records.len() > 1 || is_shared || records.iter().any(is_shorter) || (tracks && !records.is_empty()) || !with_numbers.is_empty() || (file.external.is_some() && !records.is_empty()) {
+            } else if records.len() > 1 || is_shared || records.iter().any(is_shorter) || ((tracks || self.has_longer_area(n)) && !records.is_empty()) || !with_numbers.is_empty() || (file.external.is_some() && !records.is_empty()) {
                 self.add_area(f.records[0], records, file.record.size);
             }
             let mut numbers = HashSet::new();
@@ -583,6 +583,15 @@ impl Translator<'_> {
         for (start, _) in &places {
             let mut bytes = vec![b' '; size];
             self.starting(first, *start, &mut bytes[..end])?;
+            // After the first record of a file whose area is longer than a record: the storage
+            // of the interpreter, which WRITE of a shorter record gives to the file
+            // (`has_longer_area`).
+            let file = self.program.files.iter().position(|f| f.records.contains(&first));
+            if let (Some(a), true) = (start, file.is_some_and(|f| self.has_longer_area(f)) && end < size) {
+                if let Some(there) = self.ir.memory.get(a + end..a + size) {
+                    bytes[end..].copy_from_slice(there);
+                }
+            }
             all.push(characters(&bytes));
         }
         let mut more = String::new();
