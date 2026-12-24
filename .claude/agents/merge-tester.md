@@ -38,7 +38,7 @@ The shared ledger is `C:/Users/lhttjdr/Workspace/koopa-rs/.claude/ledger/` (abso
 - Change only paths in your `claims`. A path claimed by another running task: do not edit it; write the need under "Notes for others" and set `state: blocked`.
 - Never edit other task files or `board.md`.
 - At the end fill in "Result" and `commits` and set `state: review` or `blocked`. Your final message is the short summary of `.claude/rules/handoffs.md` (task id, state, done, commits, tests, docs, time, open, needs, path of the task file), not the full log.
-- Before using EC2, register in `ec2.md` under "In use"; remove your line when finished; terminate the box only if "In use" is then empty and no cargo runs.
+- Before using EC2, register in `ec2.md` under "In use"; remove your line when finished; never run `box.sh up`, `down` or `destroy`: starting and stopping the box is the PM's job.
 - No task id in the brief: ask the PM for one in your final message, and do the work only if it is read-only.
 
 ## Handoffs

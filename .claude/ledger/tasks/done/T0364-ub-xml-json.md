@@ -5,17 +5,17 @@ owner: runtime-engineer
 priority: medium
 size: S
 estimate_h: 2.0
-actual_min: 18
-progress: 75
+actual_min: 26
+progress: 100
 started: 2026-12-24 07:00
-finished:
-state: blocked
+finished: 2026-12-24 09:35
+state: merged
 worktree: ../koopa-rs-t0364-ub-xml-json
 branch: t0364-ub-xml-json
 depends: T0359
 claims: see item 6 of the split list in tasks/T0356-unspecified-behaviour-policy.md (Result)
-commits: []
-updated: 2026-12-24 07:18
+commits: [be37628ab]
+updated: 2026-12-24 09:35
 ---
 
 ## Brief
@@ -28,6 +28,7 @@ Every entry: test naming the manual pages searched; Rust/Java/native equal; docs
 
 ## Time
 - 2026-12-24 07:00 → 07:18 runtime-engineer (18 min)
+- 2026-12-24 09:27 → 09:35 runtime-engineer (8 min)
 
 ## Log
 
@@ -44,16 +45,22 @@ Every entry: test naming the manual pages searched; Rust/Java/native equal; docs
   5. `cargo test --locked -p cobaltite-java --test unspecified -p cobaltite-cli --bin cobaltite unspecified 2>&1 | grep -E "test result|FAILED|panicked|error:|overflow|signal"`; then `rm -rf ~/standard-85/w/t0364-ub-xml-json/target/tmp`
   Risky cases to watch in unspecified_markup: UXJ014/019 (index item in SUPPRESS EVERY), UXJ015/020 (explicit + generic SUPPRESS), UXJ012/018 (FILLER group), UXJ022 (non-ASCII literal).
 
+- 2026-12-24 09:35 runtime-engineer: box tests. cargo check --workspace --tests: 0 warnings. Unspecified.java regenerated (+78 lines); cobaltite-java --test unspecified 2/2. cobaltite-rules unspecified+manual_pages 14+3 ok; cobaltite-interp markup 20/20, micro_focus 167 (4 ignored), unspecified_markup 2/2; cobaltite-cli --test compile 14/14 (no Skipped, incl. markup-unspecified-mf); --lib runtime/ir/description/llvm 37/0/2/130 ok. target/tmp deleted. Committed be37628ab. progress 100% (all steps done).
+
 ## Result
 
-Not committed yet (rule: no untested commit). Uncommitted in the worktree:
+Committed be37628ab in t0364-ub-xml-json (tests: 09:35 log line):
 - code: crates/cobaltite-ir/src/markup.rs, crates/cobaltite-description/src/markup.rs, crates/cobaltite-runtime/src/markup.rs (`Unsettled`), crates/cobaltite-llvm/src/emit/markup.rs (copies it), crates/cobaltite-rules/unspecified/markup.toml (26 points, 2 retired);
 - tests: crates/cobaltite-interp/tests/unspecified_markup.rs (every point x 5 policies; cases cover the area), apps/cobaltite-cli/tests/compile/markup-unspecified-mf.{cbl,args,shows} (native = run at UXJ=unguaranteed);
 - docs: unspecified-behaviour.md table rows + notes, compatibility.md "XML and JSON" paragraph, evidence.md#xml-json-registry, all en/zh/ja; unspecified-inventory.tsv UXJ rows (28).
-- Left for the box: crates/cobaltite-java/src/Unspecified.java must be regenerated (step 2) and committed with the rest.
+- crates/cobaltite-java/src/Unspecified.java regenerated and committed.
 Open: lowering refusals still reach JSON as kind `problem`/`run.program.not-executable`, not kind `unspecified` with id = code: the IR error has no code field (syntax.rs, cli run.rs; shared by every area task: PM to assign). Run-time refusals have no `failure.id` yet (same). UXJ026 (versioned MF behaviour) needs a rule-file task. The "Inventory" summary table in unspecified-behaviour.md (T0356 snapshot: UXJ 16 rows) was left as it was.
 
 ## Notes for others
 - 2026-12-24 06:59 pm: dispatched from main 525ce317d, code-only until the next box (user: start the box only when every task is blocked).
 - 2026-12-24 07:18 runtime-engineer → PM: (1) shared need for all UB area tasks: an IR error carrying the point code so lowering refusals become diagnostics of kind `unspecified` (crates/cobaltite-ir/src/syntax.rs Error, apps/cobaltite-cli/src/run.rs:286), and `failure.id` for run-time refusals; not in my claims. (2) Merge note: every area task adds rows to the same table in docs/unspecified-behaviour.md (en/zh/ja) and regenerates crates/cobaltite-java/src/Unspecified.java; resolve by regenerating after the merge. (3) T0364 touched crates/cobaltite-runtime/src/markup.rs and crates/cobaltite-llvm/src/emit/markup.rs besides the two listed files (needed to carry run-time decisions to native).
 - 2026-12-24 07:19 pm: ready for box (uncommitted). Shared JSON gap (IR error code field, runtime failure.id) split to T0373; UXJ026 rule split to T0374.
+- 2026-12-24 09:27 pm: box i-02654fcefdec8f109 up (user approved 09:24); re-dispatched to test and commit.
+- 2026-12-24 09:36 pm: verified be37628ab; review dispatched.
+- 2026-12-24 09:38 pm: review pass -> ready-to-merge. Summary row "UXJ | 16" in docs/unspecified-behaviour.md to be fixed in the batch-merge regeneration step. Pre-existing doubt (XML PARSE refusal mid-document after events ran) -> T0378.
+- 2026-12-24 10:56 pm: merged in batch 237 (main fb30b8096, pushed).

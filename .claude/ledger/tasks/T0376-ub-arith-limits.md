@@ -27,3 +27,4 @@ Split from T0360 (tasks/T0360-ub-run-rules.md, Result part C). Reads of precisio
 ## Result
 
 ## Notes for others
+- 2026-12-24 10:53 pm: brief addition (lesson of 2026-12-24 round): every registered point needs a test that drives a program to its refusing place and pins the code (point()/unspecified_text), at the default and a non-default level, test name/comment citing the manual page; an unreachable place is not a point (retire the code). Self-check this before reporting; reviewers reject otherwise.

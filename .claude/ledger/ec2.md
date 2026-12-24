@@ -6,6 +6,9 @@ your line is gone and `box.sh run 'pgrep -x cargo'` prints nothing. Lines older 
 stale: check with `pgrep` before trusting them.
 
 ## In use
+- 2026-12-24 10:27 T0358 java-engineer (worktree t0358-java-sjis-block-tables): java sql tests, cli oracle_sjis
+
+
 
 
 
@@ -61,6 +64,8 @@ stale: check with `pgrep` before trusting them.
 
 
 ## Log
+- 2026-12-24 10:35 T0029 java-engineer used ~15 min (review fixes: check, cobaltite-java, NIST Java OBNC1M; green, 36b0186ba; tmp and release removed; box left up: others in use)
+- 2026-12-24 10:15 T0029 java-engineer used ~25 min (check, cobaltite-java, manual_pages, NIST Java OBNC1M; green, cb3849072; target/tmp and target/release removed; box left up: others in use)
 - 2026-12-24 05:51 merge-236 (batch 236: T0359 defd5ed47) used ~8 min (green: no conflicts; check 0 warnings incl. cli --features oracle and mq --tests, 244 binaries 3155/0, golden full 3/3, NIST Java GC 385 IBM 382 ISO 384 same, compiled 392/403/403, oracle 46+13+10+6, mq 13+8; GUI tsc not run: no TS mirror of ParserSettings; main fast-forwarded and pushed; merge-236 dirs removed; box left up: T0357 in use)
 - 2026-12-24 05:40 merge-235 rerun (batch 235: T0040 2630474fb, T0029 5475b23ba+82687bd82, T0356 2f65b93b1, T0353 6d4a6680f) used ~15 min (green: conflicts sql.rs union (T0352/T0029/T0353 tests), compatibility.md en/zh/ja took T0353 text; check 0 warnings incl. cli --features oracle and mq --tests, 241 binaries 3131/0, golden full 3/3, NIST Java GC 385 IBM 382 ISO 384 same, compiled 392/403/403, oracle 46+13+10+6, mq 13+8; main fast-forwarded and pushed; merge-235 dirs removed; box left up: T0359 in use)
 - 2026-12-24 05:26 merge-235 (batch 235: T0040 2630474fb, T0029 5475b23ba, T0356 2f65b93b1; T0353 left out, state review) used ~12 min (RED: unit_test::test_suites_do_the_same_compiled_and_in_java fails, Java errored suite now runs like the interpreter (exit 1) but the test expects refusal 42, from T0029 8cc6c350b/5475b23ba; rest green: check 0 warnings incl. oracle+mq features, 241 binaries 3129/1, golden full 3/3, NIST Java 384/382/385 same, compiled 392/403/403, oracle 46+13+10+6, mq 13+8; main untouched; worktree koopa-rs-merge-235 + EC2 dir kept for the rerun, tmp removed; box left up)
@@ -532,3 +537,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-24 04:34 pm: PM keepalive SSH sessions stopped (user: an unused box must not be kept up); the 7-minute idle check stays in force.
 - 2026-12-24 06:10 pm: note: T0357 oracle_sjis and merge-236 Oracle suites ran on the same databases at once (both passed, but table names can collide). From now on every Oracle run, also in task worktrees, goes through `flock /tmp/cobaltite-oracle.lock` (as tools/oracle-test.sh does); briefs say so.
 - 2026-12-24 06:15 pm: box i-039ce285bac492085 stopped itself when idle (~06:13); cleaned up with box.sh down. Up 03:52-06:13, ~2.35 h, ~$4.9. Today total ~$5.4 (incl. 00:03 box ~$0.5).
+- 2026-12-24 09:25 pm: box up i-02654fcefdec8f109 (user approved 09:24) for 10-task test + batch + T0354 live test.

@@ -36,7 +36,7 @@ The user's explicit requests always come first. When priorities conflict and the
 
 - Split work into tasks that one agent can finish and test alone, each in its own worktree: `git worktree add ../koopa-rs-<task> -b <task> main`. Give the worktree path in the brief.
 - A brief is all the agent knows: goal, worktree, files to start from, the evidence already found (page IDs), what is ruled out, what "done" means (tests naming the manual page, docs in three languages, compatibility table, no new warnings, committed, not red). It contains the essentials only, with paths instead of pasted content (`.claude/rules/handoffs.md`): no transcripts, logs or other tasks' details.
-- Order: research → implementation → docs → review. Unrelated tasks run in parallel. Two tasks that edit the same files do not.
+- Order: research → implementation → docs → review. Start the review as soon as the code is committed and its related tests pass, while other EC2 runs go on; do not wait for a batch. Briefs for code name the self-check of `.claude/rules/testing.md` ("Before reporting"). Unrelated tasks run in parallel. Two tasks that edit the same files do not.
 - Starting the EC2 box needs the user's approval: ask before a round that needs tests, and say in the brief when the start is approved.
 - Builds and tests go through the single EC2 Spot box only (`C:/Users/lhttjdr/.cobaltite/ec2`). Make sure the box is terminated when the work of a round is finished (`box.sh status`, `box.sh down` if no cargo runs).
 

@@ -5,15 +5,16 @@ owner: runtime-engineer
 priority: medium
 size: M
 estimate_h: 1.5
-actual_min: 21
-progress: 90
+actual_min: 45
+progress: 100
 started: 2026-12-24 07:00
-state: blocked
+state: merged
 worktree: ../koopa-rs-t0360-ub-run-rules
 branch: t0360-ub-run-rules
 depends: T0359, T0040
+commits: 11d8ddec1 be472ec1f
 claims: see item 2 of the split list in tasks/T0356-unspecified-behaviour-policy.md (Result)
-updated: 2026-12-24 07:21
+updated: 2026-12-24 09:52
 ---
 
 ## Brief
@@ -26,6 +27,8 @@ Every entry: test naming the manual pages searched; Rust/Java/native equal; docs
 
 ## Time
 - 2026-12-24 07:00 → 07:21 runtime-engineer (21 min)
+- 2026-12-24 09:27 → 09:46 runtime-engineer (18 min)
+- 2026-12-24 09:46 → 09:52 runtime-engineer (6 min, review fixes)
 
 ## Log
 
@@ -50,17 +53,20 @@ Every entry: test naming the manual pages searched; Rust/Java/native equal; docs
   Risks on the first run:
   - PROBE39 with URR014=unguaranteed is asserted as Fails("...started\n") (a WRITE after CLOSE, with no declarative). Adjust it to the real end if that differs.
   - The JSON `position.file` of the warning is asserted as "S.cbl".
+- 2026-12-24 09:28 runtime-engineer: box up (user approval 09:24); waited for /var/lib/tools (fresh setup) until 09:37.
+- 2026-12-24 09:45 runtime-engineer: EC2 (worktree t0360-ub-run-rules): `cargo check --locked --workspace --tests` 0 warnings; Unspecified.java regenerated (+18 lines) and copied back; java --test unspecified 2/2; -p cobaltite-rules 11 binaries 152/0 (unspecified, files, rm_cobol, manual_pages among them); -p cobaltite-ir no tests; interp micro_focus_probes 78/0, micro_focus 167/0 (4 ignored), rm_cobol 2/0, gnucobol 27/0; cli --test unspecified 3/3, --lib unspecified 5/5. No fixes needed (PROBE39 and S.cbl assertions held). Pre-existing bin-only warning: FILE_TIME_LAG unused (cli index_cache.rs, not touched). Committed 11d8ddec1; target/tmp removed. progress 100% = part A, the scope of T0360 (B/C/D are T0375/T0376/T0377).
 
+- 2026-12-24 09:52 runtime-engineer: review fixes (coordinator): (1) cobaltite java warns of accepted points as run does (java.rs, test java_warns_of_accepted_run_time_points_hrlhlhclanu020, docs list java); (2) SELDOM_NEEDED keeps closed_files_have_modes, finds_files_before_modes, precision, program_names (doc bullet updated; removal is T0375); (3) test URR040=measured refused (NotMeasured). EC2: check --workspace --tests 0 warnings; rules 152/0; interp probes 78, micro_focus 167 (4 ign), rm_cobol 2, gnucobol 27; cli --test unspecified 4/4; java --test unspecified 2/2. Committed be472ec1f; target/tmp removed.
 ## Result
 
-Slice A is written but not compiled and not committed: there was no box, and the brief forbids committing untested code. 16 files changed in the worktree:
+Part A committed as 11d8ddec1 plus review fixes be472ec1f (branch t0360-ub-run-rules), tested green on EC2 (Log 09:45). 17 files:
 - crates/cobaltite-rules/{src/run.rs, src/lib.rs, unspecified/run.toml, rules/RM-run.toml (header comment), tests/unspecified.rs, tests/files.rs, tests/rm_cobol.rs}
 - crates/cobaltite-ir/src/{lower.rs, lib.rs}
 - apps/cobaltite-cli/{src/run.rs, tests/unspecified.rs}
 - crates/cobaltite-interp/tests/micro_focus_probes.rs
 - docs/{,zh/,ja/}unspecified-behaviour.md, docs/unspecified-inventory.tsv
 
-Still to come from EC2: crates/cobaltite-java/src/Unspecified.java (generated).
+Plus crates/cobaltite-java/src/Unspecified.java (regenerated, 6 points).
 
 Not done: B, C, D (see Notes, split proposal). compatibility.md is unchanged: the default behaviour is the same, and only opt-in levels were added for 4 points.
 
@@ -78,3 +84,8 @@ Not done: B, C, D (see Notes, split proposal). compatibility.md is unchanged: th
   - ISO1985 (URR039, `run = "open"` over ~50 keys) would refuse almost every ISO program by default. Needs the user to confirm this is intended.
 - 2026-12-24 07:21 runtime-engineer → PM: the status line of docs/unspecified-behaviour.md (shared) and the inventory counts (490 → 493 rows, URR 39 → 42) are left to you, as they are not my rows.
 - 2026-12-24 07:21 pm: part A ready for box (uncommitted). T0360 scope = part A. B/C/D split to T0375/T0376/T0377; D waits for the user (blast radius: refuses every MF program with files, CALL or COMP-5).
+- 2026-12-24 09:27 pm: box i-02654fcefdec8f109 up (user approved 09:24); re-dispatched to test and commit.
+- 2026-12-24 09:45 pm: verified 11d8ddec1; review dispatched. Pre-existing bin-only warning FILE_TIME_LAG (index_cache.rs) noted for batch.
+- 2026-12-24 09:47 pm: review approve w/ should-fix: java command gives no warning for accepted points; restore 4 rules to SELDOM_NEEDED; URR040=measured test. Sent back. Nit: every program gets all accepted notices (dedup per file ok).
+- 2026-12-24 09:52 pm: fixes be472ec1f verified -> ready-to-merge.
+- 2026-12-24 10:56 pm: merged in batch 237 (main fb30b8096, pushed).
