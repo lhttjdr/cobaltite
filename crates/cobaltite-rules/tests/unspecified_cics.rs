@@ -57,7 +57,7 @@ const POINTS: &[(&str, &str)] = &[
 const RETIRED: &[&str] = &["UCI008", "UCI011", "UCI012", "UCI024", "UCI025", "UCI026", "UCI027", "UCI028", "UCI038", "UDL001", "UDL002", "UDL003"];
 
 /// The registry has these points of CICS and none of DL/I, each of the scope CICS and the class unknown, with
-/// its search record in docs/evidence/README.md and the page searched; and the retired codes.
+/// its search record in docs/evidence/cics-mq.md and the page searched; and the retired codes.
 #[test]
 fn points_of_cics_and_dli_are_these() {
     let all = registry();
@@ -66,7 +66,9 @@ fn points_of_cics_and_dli_are_these() {
     for (code, page) in POINTS {
         let p = all.point(code).unwrap();
         assert_eq!((p.scope.as_str(), p.class), ("CICS", Class::Unknown), "{code}");
-        assert!(p.searched.starts_with("docs/evidence/cics-mq.md#cics-"), "{code}: {}", p.searched);
+        let (doc, anchor) = p.searched.split_once('#').unwrap_or((p.searched.as_str(), ""));
+        assert_eq!(doc, "docs/evidence/cics-mq.md", "{code}: {}", p.searched);
+        assert!(anchor.starts_with("cics-"), "{code}: {}", p.searched);
         assert!(p.searched.contains(page), "{code}: {} does not name {page}", p.searched);
     }
     for code in RETIRED {

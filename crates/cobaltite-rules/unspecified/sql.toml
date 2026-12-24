@@ -5,7 +5,7 @@
 # Scope SQL: what the precompiler or SQLLIB decides, which Oracle Database Free cannot show (it has
 # no Pro*COBOL). Scope ORACLE: what the database answers, which it can measure (the measurements
 # still to make are listed in docs/unspecified-behaviour.md, "Points of EXEC SQL"). MF: OpenESQL of
-# Micro Focus. IBM: Db2. The search is in docs/evidence/README.md, "Pro*COBOL: points of EXEC SQL no manual
+# Micro Focus. IBM: Db2. The search is in docs/evidence/sql.md, "Pro*COBOL: points of EXEC SQL no manual
 # settles". Codes are those of docs/unspecified-inventory.tsv; rows which are the same point as
 # another, or no point, have no code here (the inventory says which).
 

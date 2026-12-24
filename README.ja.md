@@ -10,7 +10,7 @@ COBOL プログラムを読み、分析し、実行し、変換します。コ�
 
 ## 文書
 
-すべての文書は、この文書の最後の[文書の目次](docs/ja/README.md#文書の目次)に章ごとに挙げてあります。英語版の目次は [docs/README.md](docs/README.md) です。
+すべての文書は [docs/ja/README.md](docs/ja/README.md) に章ごとに挙げてあります：Cobaltite の使い方、AI エージェントとインデクサ向けの出力、実行、翻訳、方言、根拠。英語版の目次は [docs/README.md](docs/README.md) です。
 
 ## 機能
 
@@ -295,8 +295,6 @@ COBALTITE_GOLDEN=full cargo test --release     # the whole COBOL 85 test suite
 そのテストスイートのプログラムも実行され、そのテストの結果が表と比較されます：[nist.rs](apps/cobaltite-cli/tests/nist.rs) と [まだ動かないもの](docs/todo.md#the-cobol-85-test-suite)を参照してください。
 
 多くのテストは結果を Java 版と比較するため、そのソースが必要です：このフォルダの隣の `koopa` フォルダ、または `KOOPA_JAVA` が指すフォルダに置いてください。Java の結果が欠陥だった箇所では、期待する結果を修正してあります。Koopa の文法のテストは `testdata/koopa` にあります。
-
-- [文書の目次](docs/ja/README.md)
 
 ## ライセンス
 

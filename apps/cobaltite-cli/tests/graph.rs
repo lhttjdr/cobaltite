@@ -1740,7 +1740,7 @@ fn duplicate_program_ids_get_the_unit() {
 /// `analyze --base`: adding a second program of an id that one unit had alone changes that unit
 /// (its ids get `@<unit>`), and removing it changes it back; a unit that keeps its `@<unit>` is
 /// reused. Each upper layer has the keys and program ids of a base written anew from the same
-/// files (docs/ai/graph-export/README.md#ids, "Units, keys and the manifest").
+/// files (docs/ai/graph-export/units.md, "Units, keys and the manifest").
 #[test]
 fn incremental_duplicate_program_id_added_and_removed() {
     let root = copy_of("incremental", "inc-dup");

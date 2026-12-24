@@ -346,7 +346,7 @@ fn what_is_no_value() {
 /// At those levels it is passed over with a remark, and nothing else: a directive of a file which `cobol.dir` names,
 /// a value which the pages of later levels do not take, a name in no list here, and what Cobaltite does not do stay
 /// refused; so does the same directive at the other levels, and of the other products of level 12, of which no page
-/// tells (docs/evidence/README.md, "Micro Focus: files of directives").
+/// tells (docs/evidence/micro-focus.md, "Micro Focus: files of directives").
 #[test]
 fn rejected_directive_of_cobol_dir_hhbuchcomp09() {
     use cobaltite_rules::directives::Directives;

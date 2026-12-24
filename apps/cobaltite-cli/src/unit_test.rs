@@ -10,7 +10,7 @@
 //! JUnit report, and the name of a JUnit report without -junit-packname. These were looked for in
 //! the pages of Visual COBOL and Enterprise Developer 5.0 to 11.0 (Japanese), in the tutorials
 //! CBVCEL00_1100_NAUT and CBVCEL00_1100_01_JVUT, and in the English pages of 7.0 to 12.0 on
-//! docs.rocketsoftware.com (docs/evidence/README.md, "the reports of a failed MFUnit test case").
+//! docs.rocketsoftware.com (docs/evidence/micro-focus.md, "the reports of a failed MFUnit test case").
 //!
 //! With `--coverage` or `COBALTITE_COVERAGE` each test case is counted in a session of its name
 //! (docs/execution/coverage.md, "Unit tests"), which is Cobaltite's own.

@@ -10,7 +10,7 @@
 
 ## 文档
 
-全部文档按章节列在本文末尾的[文档目录](docs/zh/README.md#文档目录)中，英文版目录见 [docs/README.md](docs/README.md)。
+全部文档按章节列在 [docs/zh/README.md](docs/zh/README.md) 中：使用 Cobaltite、面向 AI 代理和索引器的输出、执行、翻译、方言和证据。英文版目录见 [docs/README.md](docs/README.md)。
 
 ## 功能
 
@@ -295,8 +295,6 @@ COBALTITE_GOLDEN=full cargo test --release     # the whole COBOL 85 test suite
 该测试套件中的程序也会被执行，其测试结果与表格做比较：参见 [nist.rs](apps/cobaltite-cli/tests/nist.rs)，以及[尚未通过的部分](docs/todo.md#the-cobol-85-test-suite)。
 
 许多测试将结果与 Java 版本做比较，需要其源代码：放在与本仓库相邻的 `koopa` 文件夹中，或放在 `KOOPA_JAVA` 指定的文件夹中。凡 Java 的结果属于缺陷之处，期望结果已作更正。Koopa 的文法测试在 `testdata/koopa` 中。
-
-- [文档目录](docs/zh/README.md)
 
 ## 许可证
 

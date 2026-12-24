@@ -4,11 +4,11 @@ versions: 2.1-4.0
 image: 3.0 | lrpdf510
 image: 4.0 | lrpdf510
 check: control | as in 5.0 to 11.0, with fewer words and the colours as integers (HRLHLHPDF509 of 3.0)
-known: GRID | refused | the run time does not support it: the page gives it no meaning of its own here, and that of its clause is not done (docs/dialects/compatibility-notes/README.md, CONTROL)
-known: LEFTLINE | refused | the run time does not support it: the page gives it no meaning of its own here, and that of its clause is not done (docs/dialects/compatibility-notes/README.md, CONTROL)
-known: OVERLINE | refused | the run time does not support it: the page gives it no meaning of its own here, and that of its clause is not done (docs/dialects/compatibility-notes/README.md, CONTROL)
-known: PROTECT | refused | the run time does not support it: the page gives it no meaning of its own here, and that of its clause is not done (docs/dialects/compatibility-notes/README.md, CONTROL)
-known: BLANK | refused | BLANK alone: the BLANK clause has LINE or SCREEN (HRLHLHPDF505), and the page does not tell what BLANK alone does (docs/dialects/compatibility-notes/README.md, CONTROL)
+known: GRID | refused | the run time does not support it: the page gives it no meaning of its own here, and that of its clause is not done (docs/dialects/compatibility-notes/diagrams.md, CONTROL)
+known: LEFTLINE | refused | the run time does not support it: the page gives it no meaning of its own here, and that of its clause is not done (docs/dialects/compatibility-notes/diagrams.md, CONTROL)
+known: OVERLINE | refused | the run time does not support it: the page gives it no meaning of its own here, and that of its clause is not done (docs/dialects/compatibility-notes/diagrams.md, CONTROL)
+known: PROTECT | refused | the run time does not support it: the page gives it no meaning of its own here, and that of its clause is not done (docs/dialects/compatibility-notes/diagrams.md, CONTROL)
+known: BLANK | refused | BLANK alone: the BLANK clause has LINE or SCREEN (HRLHLHPDF505), and the page does not tell what BLANK alone does (docs/dialects/compatibility-notes/diagrams.md, CONTROL)
 ---
 [ [ NO ] { { BELL | BEEP } | BLINK | HIGHLIGHT | LOWLIGHT | GRID | LEFTLINE | OVERLINE | REVERSE-VIDEO | UNDERLINE
   | { FOREGROUND-COLOR | FOREGROUND-COLOUR } [ IS ] integer-3

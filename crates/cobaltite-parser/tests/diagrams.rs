@@ -169,7 +169,7 @@ const MICRO_FOCUS: Book = Book {
     // transcribes a picture which draws other syntax; the rest waits (docs/todo.md). The JVM
     // COBOL reference of 2.x (the managed COBOL reference, www.amc.rocketsoftware.co.jp/manuals/
     // ED21 to ED23) is checked the same way: each of its 85 families names the 2.x versions whose
-    // page draws it, has a spec `@2.1-2.2U2` or the like, or says `before:` (docs/evidence/README.md).
+    // page draws it, has a spec `@2.1-2.2U2` or the like, or says `before:` (docs/evidence/micro-focus.md).
     partial: &["2.1", "2.2", "2.2U1", "2.2U2", "2.3"],
     coverage: MF_COVERAGE,
     strict: MF_STRICT,
@@ -214,7 +214,7 @@ const FUJITSU: Book = Book {
 
 /// The Language Reference Manual of RM/COBOL 12, second edition, in `reference/rm-cobol`. The
 /// supplement of 12.14 and the XML Extensions User's Guide of 12.20 there have no syntax diagram
-/// (docs/dialects/compatibility-notes/README.md), so their versions are not in the specs.
+/// (docs/dialects/compatibility-notes/diagrams.md, RM/COBOL), so their versions are not in the specs.
 const RM_COBOL: Book = Book {
     title: "RM/COBOL",
     dir: "rm",
@@ -253,7 +253,7 @@ const HITACHI: Book = Book {
 
 /// The Reference Manual of ACUCOBOL-GT 8.1.3 in `reference/acucobol`. The dialect `ACU` of the
 /// grammar has no versions; the release notes of extend 9.0 to 10.2 change none of the formats
-/// of the manual (docs/dialects/compatibility-notes/README.md), so each is of 8.1.3 to 10.2.
+/// of the manual (docs/dialects/compatibility-notes/diagrams.md, ACUCOBOL-GT), so each is of 8.1.3 to 10.2.
 const ACUCOBOL: Book = Book {
     title: "ACUCOBOL-GT",
     dir: "acucobol",
