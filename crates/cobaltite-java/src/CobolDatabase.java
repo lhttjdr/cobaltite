@@ -132,26 +132,41 @@ final class CobolDatabase {
         /** Number, Char or Varchar2. */
         final String kind;
         List<String> elements;
+        /** For each element of a host table of texts, the bytes of its host variable where they are not ASCII (`Bind.sent`), else null. */
+        final List<byte[]> sent;
+        /**
+         * For each element of a host table of texts which a block gave back, the bytes which the database has, null for NULL, where
+         * the block gave them as bytes (`wrapped`, "TextTable"); else null, and `elements` has the characters.
+         */
+        List<byte[]> got;
         final String cursor;
 
-        private Bound(String is, Bind one, String kind, List<String> elements, String cursor) {
+        private Bound(String is, Bind one, String kind, List<String> elements, List<byte[]> sent, String cursor) {
             this.is = is;
             this.one = one;
             this.kind = kind;
             this.elements = elements;
+            this.sent = sent;
             this.cursor = cursor;
         }
 
         static Bound one(Bind b) {
-            return new Bound("One", b, null, null, null);
+            return new Bound("One", b, null, null, null, null);
         }
 
-        static Bound table(String kind, List<String> elements) {
-            return new Bound("Table", null, kind, elements, null);
+        /** A host table of `kind` with its elements as `column` has them: the texts and the bytes of each (`Bind.sent`). */
+        static Bound table(String kind, List<Bind> column) {
+            List<String> elements = new ArrayList<>();
+            List<byte[]> sent = new ArrayList<>();
+            for (Bind b : column) {
+                elements.add(b.value);
+                sent.add(b.sent);
+            }
+            return new Bound("Table", null, kind, elements, sent, null);
         }
 
         static Bound cursor(String name) {
-            return new Bound("Cursor", null, null, null, name);
+            return new Bound("Cursor", null, null, null, null, name);
         }
     }
 
@@ -1259,8 +1274,12 @@ final class CobolDatabase {
                 List<String> kinds = new ArrayList<>();
                 for (Bound b : binds) {
                     // CHARF ("Char") goes into a block as a text, with its blanks, as ODPI-C binds it there (`oracle::bound`).
-                    // A cursor variable at a connection of RAW_ROUTE becomes a cursor of DBMS_SQL in the block (`dbmsConverted`, T0357).
-                    kinds.add(b.is.equals("Cursor") && rawRoute() ? "Cursor" : !b.is.equals("One") ? "Kept" : b.one.kind.equals("Char") ? "Text" : b.one.kind);
+                    // A cursor variable at a connection of RAW_ROUTE becomes a cursor of DBMS_SQL in the block (`dbmsConverted`, T0357),
+                    // and a host table of VARCHAR2 a local table whose texts go in and out as hexadecimal characters (T0358).
+                    boolean table = b.is.equals("Table");
+                    kinds.add(b.is.equals("Cursor") && rawRoute() ? "Cursor"
+                            : table && b.kind.equals("Varchar2") && rawRoute() ? "TextTable"
+                            : !b.is.equals("One") ? "Kept" : b.one.kind.equals("Char") ? "Text" : b.one.kind);
                 }
                 Wrapped w = wrapped(text, kinds, rawRoute());
                 sent = w.text();
@@ -1279,10 +1298,18 @@ final class CobolDatabase {
                         throw Failed.refused(charsOnly("the bind variable " + (i + 1) + " of CALL, which gives back a text", "CALL binds the variables"
                                 + " of the routine as they are, so that no function can be put round them, as in a block (CobolDatabase.wrapped)"));
                     }
-                    if (!b.is.equals("One") && !b.is.equals("Cursor") && !b.kind.equals("Number")) {
-                        throw Failed.refused(charsOnly("the host table of the bind variable " + (i + 1) + ", whose elements a block gives back",
-                                "the driver gives the elements of a PL/SQL table only as characters (getPlsqlIndexTable)"));
+                    if (b.is.equals("Table") && !b.kind.equals("Number") && !isBlock(text)) {
+                        throw Failed.refused(charsOnly("the host table of the bind variable " + (i + 1) + " of CALL, whose elements it gives back",
+                                "the driver gives the elements of a PL/SQL table only as characters (getPlsqlIndexTable), and CALL binds the"
+                                        + " variables of the routine as they are, so that no function can be put round them, as in a block (CobolDatabase.wrapped)"));
                     }
+                }
+            }
+            // The hexadecimal characters of the bytes of the elements of each host table of the kind "TextTable" (`wrapped`).
+            Map<Integer, String[]> hexIn = new java.util.HashMap<>();
+            for (Slot slot : plan) {
+                if (slot.how().equals("TableIn")) {
+                    hexIn.put(slot.k(), tableHex(binds.get(slot.k() - 1), slot.k(), clientSet));
                 }
             }
             CallableStatement statement;
@@ -1307,6 +1334,17 @@ final class CobolDatabase {
                         case "CursorNumber" -> statement.registerOutParameter(at, Types.NUMERIC);
                         case "CursorTypes" -> statement.registerOutParameter(at, Types.VARCHAR);
                         case "CursorRows" -> statement.registerOutParameter(at, Types.REF_CURSOR);
+                        // A host table of "TextTable": the hexadecimal characters of the bytes of its elements, in and out (`wrapped`).
+                        case "TableIn" -> {
+                            String[] hex = hexIn.get(slot.k());
+                            oracle(statement, "setPlsqlIndexTable", new Class<?>[] {int.class, Object.class, int.class, int.class, int.class, int.class},
+                                    at, hex, hex.length, hex.length, Types.VARCHAR, TABLE_HEX_MOST);
+                        }
+                        case "TableOut" -> {
+                            int n = b.elements.size();
+                            oracle(statement, "registerIndexTableOutParameter", new Class<?>[] {int.class, int.class, int.class, int.class},
+                                    at, n, Types.VARCHAR, TABLE_HEX_MOST);
+                        }
                         case "InOut" -> {
                             bind(statement, at, b.one, heldLobs, true);
                             if (!isLocator(b.one.kind)) {
@@ -1354,7 +1392,19 @@ final class CobolDatabase {
                     Slot slot = plan.get(p);
                     Bound b = binds.get(slot.k() - 1);
                     switch (slot.how()) {
-                        case "In" -> {
+                        case "In", "TableIn" -> {
+                        }
+                        case "TableOut" -> {
+                            // The bytes which PL/SQL has (`wrapped`); a text only tells NULL from a value (`Bound.got`).
+                            List<String> elements = new ArrayList<>();
+                            List<byte[]> bytes = new ArrayList<>();
+                            for (Object e : (Object[]) oracle(statement, "getPlsqlIndexTable", new Class<?>[] {int.class}, at)) {
+                                byte[] one = e == null ? null : java.util.HexFormat.of().parseHex(e.toString());
+                                elements.add(one == null ? null : "");
+                                bytes.add(one);
+                            }
+                            b.elements = elements;
+                            b.got = bytes;
                         }
                         // A cursor variable of `dbmsConverted`: a cursor of DBMS_SQL and its types, or else a REF CURSOR, in this order.
                         case "CursorNumber" -> dbmsNumber = statement.getBigDecimal(at);
@@ -1431,8 +1481,10 @@ final class CobolDatabase {
                 }
                 for (CobolDescription.Pair<String, ResultSet> o : opened) {
                     Open was = cursors.put(o.first, new Open(current, statement, o.second, List.of(), null, true, null));
-                    if (was != null && was.statement != statement) {
-                        quietly(was);
+                    // Its rows go; its statement only where no other cursor variable, of the same earlier block, still has it
+                    // (`forget`, as `close` does, T0358).
+                    if (was != null) {
+                        forget(was);
                     }
                     kept = true;
                 }
@@ -2385,6 +2437,18 @@ final class CobolDatabase {
                     j += 1;
                 }
                 int k = Integer.parseInt(text.substring(i + 1, j));
+                if (kinds.get(k - 1).equals("TextTable")) {
+                    int next = j;
+                    while (next < text.length() && Character.isWhitespace(text.charAt(next))) {
+                        next += 1;
+                    }
+                    if (next >= text.length() || text.charAt(next) != '(' && text.charAt(next) != '.') {
+                        throw Failed.refused("not supported in Java: the host table of the bind variable " + k + " in a block of PL/SQL other than"
+                                + " by its elements, :" + k + "(i), or its methods, :" + k + ".COUNT, at a database of the character set of NLS_LANG"
+                                + " whose bytes the JDBC driver converts, where the block has it as a local table of its own, so that its texts can"
+                                + " go in and out as bytes (T0358), which is not of the type of a parameter of a routine");
+                    }
+                }
                 if (kinds.get(k - 1).equals("Kept")) {
                     if (!keptNames.add(k)) {
                         throw Failed.refused("not supported in Java: a block of PL/SQL with a host table or a cursor variable more than once, which the JDBC driver cannot bind (ORA-17041)");
@@ -2403,8 +2467,33 @@ final class CobolDatabase {
         StringBuilder out = new StringBuilder("DECLARE ");
         List<Slot> slots = new ArrayList<>();
         StringBuilder back = new StringBuilder();
+        // The statements after BEGIN, before the block, and their bind variables (`TableIn`).
+        StringBuilder first = new StringBuilder();
+        List<Slot> firstSlots = new ArrayList<>();
+        if (kinds.contains("TextTable")) {
+            // A text of TEXT_TABLE characters, as ODPI-C binds the elements (`oracle::execute_block`, OracleType::Varchar2(8000), of
+            // characters), and a hexadecimal text of the most bytes of a VARCHAR2 of PL/SQL.
+            out.append("TYPE COBALTITE_TT IS TABLE OF VARCHAR2(").append(TEXT_TABLE).append(" CHAR) INDEX BY BINARY_INTEGER; ")
+                    .append("TYPE COBALTITE_HT IS TABLE OF VARCHAR2(").append(TABLE_HEX_MOST).append(") INDEX BY BINARY_INTEGER; COBALTITE_HI PLS_INTEGER; ");
+        }
         for (int k = 1; k <= kinds.size(); k++) {
             String kind = kinds.get(k - 1);
+            if (kind.equals("TextTable")) {
+                // A host table of texts at a connection of RAW_ROUTE: a local table, whose elements come from the bytes of a table of their
+                // hexadecimal characters, `:h<k>`, and go back into one, `:g<k>`, as each other in the same places; the hexadecimal
+                // characters are ASCII, which the driver converts as they are (T0358).
+                String local = letter + "" + k;
+                String hex = "COBALTITE_H" + k;
+                out.append(local).append(" COBALTITE_TT; ").append(hex).append(" COBALTITE_HT; ");
+                first.append(hex).append(" := :h").append(k).append("; COBALTITE_HI := ").append(hex).append(".FIRST; WHILE COBALTITE_HI IS NOT NULL LOOP ")
+                        .append(local).append("(COBALTITE_HI) := UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW(").append(hex).append("(COBALTITE_HI))); COBALTITE_HI := ")
+                        .append(hex).append(".NEXT(COBALTITE_HI); END LOOP; ");
+                firstSlots.add(new Slot(k, "TableIn"));
+                back.append(' ').append(hex).append(".DELETE; COBALTITE_HI := ").append(local).append(".FIRST; WHILE COBALTITE_HI IS NOT NULL LOOP ")
+                        .append(hex).append("(COBALTITE_HI) := RAWTOHEX(UTL_RAW.CAST_TO_RAW(").append(local).append("(COBALTITE_HI))); COBALTITE_HI := ")
+                        .append(local).append(".NEXT(COBALTITE_HI); END LOOP; :g").append(k).append(" := ").append(hex).append(';');
+                continue;
+            }
             if (kind.equals("Cursor")) {
                 // A cursor variable at a connection of RAW_ROUTE: a local REF CURSOR, made a cursor of DBMS_SQL after the block (`dbmsConverted`).
                 out.append(letter).append(k).append(" SYS_REFCURSOR; ");
@@ -2428,13 +2517,16 @@ final class CobolDatabase {
                 back.append(" :o").append(k).append(" := ").append(raw && isText(kind) ? "UTL_RAW.CAST_TO_RAW(" + letter + k + ")" : letter + "" + k).append(';');
             }
         }
-        out.append("BEGIN ");
+        out.append("BEGIN ").append(first);
         int prefix = out.length();
         out.append(body);
+        slots.addAll(firstSlots);
         slots.addAll(kept);
         for (int k = 1; k <= kinds.size(); k++) {
             String kind = kinds.get(k - 1);
-            if (kind.equals("Cursor")) {
+            if (kind.equals("TextTable")) {
+                slots.add(new Slot(k, "TableOut"));
+            } else if (kind.equals("Cursor")) {
                 slots.add(new Slot(k, "CursorNumber"));
                 slots.add(new Slot(k, "CursorTypes"));
                 slots.add(new Slot(k, "CursorRows"));
@@ -2487,6 +2579,13 @@ final class CobolDatabase {
      */
     private static boolean withLong(Connection c, String text, List<Boolean> locators) throws SQLException {
         if (!rawRouted(c) || locators.contains(Boolean.TRUE)) {
+            return false;
+        }
+        // A query with plsql_declarations: `openedByDbms` opens it in a block of the runtime's own, whose ORA-06512 lines `withoutBlockLines`
+        // does not tell from those of its functions, which name no unit either (T0358). It keeps the way of `raw`, which refuses it where it
+        // has CHAR data, and `cell` a LONG which is not NULL.
+        List<CobolSql.WordAt> words = CobolSql.wordsAt(withoutComments(text)).first;
+        if (words.size() > 1 && words.get(0).word().equals("WITH") && (words.get(1).word().equals("FUNCTION") || words.get(1).word().equals("PROCEDURE"))) {
             return false;
         }
         boolean any = false;
@@ -2545,7 +2644,8 @@ final class CobolDatabase {
      * The next row of `d`, as `row` gives those of a ResultSet; null where there is none. A LONG into PIC N is refused where there is
      * a row, as in `row` and in oracle.rs (`nationalRefused`); with no row the FETCH finds nothing, as there. A LONG whose
      * actual_length (COLUMN_VALUE, GUID-4BD2A96C) is above the 32767 bytes of its definition, or whose column_error is ORA-01406, is
-     * refused before any of its bytes are taken.
+     * refused before any of its bytes are taken; a LONG of 40000 bytes gave ORA-01406 with an actual_length of 32767 (measured with
+     * Oracle Free 23.26.4, `longbig-4182`), so the message then says "more than 32767" (T0358).
      */
     private static List<CobolDescription.Cell> dbmsRow(Dbms d, List<Boolean> nationals) throws SQLException, Failed {
         if (d.done) {
@@ -2597,7 +2697,7 @@ final class CobolDatabase {
                     BigDecimal error = s.getBigDecimal(first[j] + 1);
                     BigDecimal actual = s.getBigDecimal(first[j] + 2);
                     if (error != null && error.intValue() == 1406 || actual != null && actual.compareTo(BigDecimal.valueOf(DBMS_TEXT_MOST)) > 0) {
-                        throw Failed.refused(charsOnly("a LONG column " + (j + 1) + " of " + (actual == null ? "more than " + DBMS_TEXT_MOST : actual.toPlainString())
+                        throw Failed.refused(charsOnly("a LONG column " + (j + 1) + " of " + (actual == null || actual.compareTo(BigDecimal.valueOf(DBMS_TEXT_MOST)) <= 0 ? "more than " + DBMS_TEXT_MOST : actual.toPlainString())
                                 + " bytes", "the runtime reads a LONG through DBMS_SQL as a VARCHAR2 of PL/SQL, of at most " + DBMS_TEXT_MOST + " bytes (PL/SQL"
                                 + " Packages and Types Reference 19, DBMS_SQL, COLUMN_VALUE, GUID-4BD2A96C), as COLUMN_VALUE_LONG lost bytes when it was"
                                 + " measured (T0357)"));
@@ -2716,6 +2816,49 @@ final class CobolDatabase {
 
     /** The most bytes which UTL_RAW.CAST_TO_RAW gives in SQL: a RAW has at most 2000 (ORA-06502 above, measured in T0334). */
     private static final int RAW_MOST = 2000;
+
+    /** The characters of an element of a host table of texts in a block, as oracle.rs binds it (OracleType::Varchar2(8000), of characters). */
+    static final int TEXT_TABLE = 8000;
+
+    /**
+     * The most hexadecimal characters of an element of "TextTable" (`wrapped`): of a VARCHAR2 of PL/SQL, of at most 32767 bytes (PL/SQL
+     * Language Reference 19, "VARCHAR2 Data Type"), two for each byte, so 16383 bytes of a text.
+     */
+    static final int TABLE_HEX_MOST = 32766;
+
+    /**
+     * The hexadecimal characters of the bytes of each element of the host table `b` of a block (`wrapped`, "TextTable"), null for NULL:
+     * those of its host variable (`Bound.sent`), or for a text without them, as one of ASCII, its characters in `set`, the bytes which
+     * OCI sends for them where NLS_LANG has that set (GUID-372A5104). Refused before the block runs: more than the 16383 bytes of
+     * `TABLE_HEX_MOST`. Such a text was read from bytes of `set` (CobolSql `chars`), so that it has its characters; one which it has
+     * not is an internal error.
+     */
+    static String[] tableHex(Bound b, int place, String set) throws Failed {
+        String[] out = new String[b.elements.size()];
+        for (int j = 0; j < out.length; j++) {
+            String value = b.elements.get(j);
+            if (value == null) {
+                continue;
+            }
+            byte[] bytes = b.sent == null ? null : b.sent.get(j);
+            if (bytes == null) {
+                try {
+                    bytes = CobolSql.Charset.of(set).encode(value);
+                } catch (CobolDescription.Why w) {
+                    // Not reached: an element without the bytes of its host variable is a text read from bytes of `set`.
+                    throw new IllegalStateException("internal error: the element " + (j + 1) + " of the host table of the bind variable " + place
+                            + " has a character which " + set + " does not have (" + w.getMessage() + ")", w);
+                }
+            }
+            if (bytes.length * 2 > TABLE_HEX_MOST) {
+                throw Failed.refused("not supported in Java: the element " + (j + 1) + " of the host table of the bind variable " + place
+                        + " has " + bytes.length + " bytes, more than the " + TABLE_HEX_MOST / 2 + " which go into the block as hexadecimal"
+                        + " characters in a VARCHAR2 of PL/SQL (T0358)");
+            }
+            out[j] = java.util.HexFormat.of().withUpperCase().formatHex(bytes);
+        }
+        return out;
+    }
 
     /** The bytes which one DUMP takes: its text, three characters a byte, stays below the 3996 at which Oracle cuts it (T0334). */
     private static final int DUMP_PIECE = 1000;
@@ -3247,13 +3390,14 @@ final class CobolDatabase {
                     } else if (CHAR_DATA.contains(type) && rawRouted(rows.getStatement().getConnection())) {
                         // Not wrapped by `raw` nor read by a cursor of DBMS_SQL (`Dbms`, T0357): a LONG, which neither
                         // UTL_RAW.CAST_TO_RAW nor DUMP takes (SQL Language Reference 19, Data Types, "LONG Data Type": no LONG in
-                        // functions), of a scrollable cursor, into a locator or beside a column of another type than `DBMS_TYPES`; or a
-                        // column of a cursor variable beside such a column. A NULL loses nothing.
+                        // functions), of a scrollable cursor or a query with plsql_declarations (`withLong`), into a locator or beside
+                        // a column of another type than `DBMS_TYPES`; or a column of a cursor variable beside such a column. A NULL
+                        // loses nothing.
                         String t = rows.getString(at);
                         if (t != null) {
                             throw Failed.refused(type.equals("LONG")
-                                    ? charsOnly("the LONG column " + i + " of a scrollable cursor, or of a query with a locator or a column of another type than"
-                                            + " CHAR, VARCHAR2, LONG and NUMBER", "a LONG is in no function of SQL, such as UTL_RAW.CAST_TO_RAW and DUMP (SQL Language"
+                                    ? charsOnly("the LONG column " + i + " of a scrollable cursor, of a query with functions or procedures of its WITH,"
+                                            + " or of a query with a locator or a column of another type than CHAR, VARCHAR2, LONG and NUMBER", "a LONG is in no function of SQL, such as UTL_RAW.CAST_TO_RAW and DUMP (SQL Language"
                                             + " Reference 19, Data Types, LONG Data Type), and the runtime reads it through DBMS_SQL only where the query has no other"
                                             + " columns and is not scrollable (PL/SQL Packages and Types Reference 19, DBMS_SQL, TO_CURSOR_NUMBER, GUID-C105E213)")
                                     : charsOnly("the column " + i + " of a cursor variable, of the type " + type + ", beside a column of another type than CHAR,"
@@ -3840,21 +3984,32 @@ final class CobolDatabase {
      * `e` without the lines of ORA-06512 which an error gets in a block of the runtime's own (`openedByDbms`, `dbmsRow`): those of
      * SYS.DBMS_SQL and of the anonymous block, which names no unit ("at "SYS.DBMS_SQL", line ...", "at line 1", in English or
      * another language of the session): OCI runs the query itself, and its message has no such lines (T0357). The lines of a stored
-     * unit which the query calls, such as a function, stay, as OCI gives them too (`dbms-error-4182`).
+     * unit which the query calls, such as a function, stay, as OCI gives them too (`dbms-error-4182`). Those lines go from the
+     * innermost call out, so the runtime's are the last: the lines without a unit at the end, then those of SYS.DBMS_SQL before them;
+     * a line without a unit before these, of a function of the WITH of a query of a cursor variable which the program's block opened
+     * by dynamic SQL, stays (T0358). `openedByDbms` takes no query with such functions (`withLong`).
      */
     static SQLException withoutBlockLines(SQLException e) {
         String message = e.getMessage();
         if (message == null || !message.contains("ORA-06512:")) {
             return e;
         }
-        StringBuilder kept = new StringBuilder();
-        for (String line : message.split("\n", -1)) {
-            boolean ours = line.startsWith("ORA-06512:") && (line.contains("\"SYS.DBMS_SQL\"") || line.indexOf('"') < 0);
-            if (!ours) {
-                kept.append(kept.length() == 0 ? "" : "\n").append(line);
-            }
+        List<String> lines = new ArrayList<>(List.of(message.split("\n", -1)));
+        // The last line of ORA-06512; after it the help of the message, such as a link to the page of the error.
+        int last = lines.size() - 1;
+        while (last >= 0 && !lines.get(last).startsWith("ORA-06512:")) {
+            last--;
         }
-        return new SQLException(kept.toString(), e.getSQLState(), e.getErrorCode(), e);
+        int end = last;
+        while (end >= 0 && lines.get(end).startsWith("ORA-06512:") && lines.get(end).indexOf('"') < 0) {
+            end--;
+        }
+        while (end >= 0 && lines.get(end).startsWith("ORA-06512:") && lines.get(end).contains("\"SYS.DBMS_SQL\"")) {
+            end--;
+        }
+        List<String> kept = new ArrayList<>(lines.subList(0, end + 1));
+        kept.addAll(lines.subList(last + 1, lines.size()));
+        return new SQLException(String.join("\n", kept), e.getSQLState(), e.getErrorCode(), e);
     }
 
     /** `failed`: an error of the database, ORA-, or one of the driver, which is not of the database. */
@@ -4017,9 +4172,12 @@ final class CobolDatabase {
                     case "One" -> all.add(binds(List.of(b.one)).get(0));
                     case "Cursor" -> all.add(List.of("cursor", b.cursor));
                     default -> {
+                        // An element with the bytes of its host variable as those bytes, as `binds` (T0358).
                         List<Object> elements = new ArrayList<>();
-                        for (String e : b.elements) {
-                            elements.add(chars(e));
+                        for (int j = 0; j < b.elements.size(); j++) {
+                            String e = b.elements.get(j);
+                            byte[] sent = b.sent == null ? null : b.sent.get(j);
+                            elements.add(sent != null && e != null ? List.of("bytes", hex(sent)) : chars(e));
                         }
                         all.add(List.of(b.kind, elements));
                     }

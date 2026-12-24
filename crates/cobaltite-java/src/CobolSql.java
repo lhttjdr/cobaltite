@@ -6868,6 +6868,19 @@ final class CobolSql {
                     }
                 }
             }
+            if (block && blockRows != null && sendsSomeBytes() && !exact() && kindsGiven == null) {
+                // At a database in JA16SJIS a host table of VARCHAR2 goes into a block as the bytes of its elements, in hexadecimal
+                // characters (CobolDatabase.wrapped, "TextTable", T0358).
+                for (int i = 0; i < hosts.size() && i < columns.size(); i++) {
+                    if (hosts.get(i).occurs != null && kinds.get(i).equals("Varchar2")) {
+                        for (CobolDatabase.Bind b : columns.get(i)) {
+                            if (b.sent != null) {
+                                asBytes.add(b.value);
+                            }
+                        }
+                    }
+                }
+            }
             asTheyAre(asBytes);
             codesKept(s, textCodes);
             db.codes(textCodes);
@@ -7070,7 +7083,7 @@ final class CobolSql {
                                 } else if (variables.containsKey(hosts.get(p).name)) {
                                     given.add(CobolDatabase.Bound.cursor(variables.get(hosts.get(p).name)));
                                 } else if (hosts.get(p).occurs != null) {
-                                    given.add(CobolDatabase.Bound.table(kinds.get(p), elementsOf(columns.get(p))));
+                                    given.add(CobolDatabase.Bound.table(kinds.get(p), columns.get(p)));
                                 } else {
                                     given.add(CobolDatabase.Bound.one(binds.get(p).copy()));
                                 }
@@ -7153,7 +7166,7 @@ final class CobolSql {
                             List<Integer> places = new ArrayList<>(b.second);
                             List<CobolDatabase.Bound> given = new ArrayList<>();
                             for (int i : b.second) {
-                                given.add(hosts.get(i).occurs != null ? CobolDatabase.Bound.table(kinds.get(i), elementsOf(columns.get(i))) : CobolDatabase.Bound.one(binds.get(i).copy()));
+                                given.add(hosts.get(i).occurs != null ? CobolDatabase.Bound.table(kinds.get(i), columns.get(i)) : CobolDatabase.Bound.one(binds.get(i).copy()));
                             }
                             db.executeBlock(t, given);
                             tableTexts(places, given, hosts);
@@ -7408,14 +7421,6 @@ final class CobolSql {
             return out;
         }
 
-        private static List<String> elementsOf(List<CobolDatabase.Bind> column) {
-            List<String> out = new ArrayList<>();
-            for (CobolDatabase.Bind b : column) {
-                out.add(b.value);
-            }
-            return out;
-        }
-
         private static List<List<CobolDescription.Cell>> oneCell(CobolDatabase.Bind b) {
             CobolDescription.Cell c = b.value == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(valueOf(b));
             List<List<CobolDescription.Cell>> rows = new ArrayList<>();
@@ -7509,7 +7514,8 @@ final class CobolSql {
         /**
          * Refuses, where the connection keeps the bytes of texts (`exact`), an element of a host table of characters which a block gave
          * back and whose bytes are not known: the JDBC driver gives the elements of a PL/SQL table as characters (getPlsqlIndexTable),
-         * while Oracle gives the bytes which the database has (GUID-372A5104). Elsewhere `setHost` refuses them (`fetchedText`).
+         * while Oracle gives the bytes which the database has (GUID-372A5104). Elsewhere `setHost` refuses them (`fetchedText`). Not
+         * a table whose bytes the block gave (`Bound.got`, at a database in JA16SJIS, T0358).
          */
         void tableTexts(List<Integer> places, List<CobolDatabase.Bound> given, List<Host> hosts) {
             if (!exact()) {
@@ -7518,7 +7524,7 @@ final class CobolSql {
             for (int k = 0; k < places.size(); k++) {
                 Integer p = places.get(k);
                 CobolDatabase.Bound b = given.get(k);
-                if (p == null || !b.is.equals("Table") || b.kind.equals("Number")) {
+                if (p == null || !b.is.equals("Table") || b.kind.equals("Number") || b.got != null) {
                     continue;
                 }
                 for (int j = 0; j < b.elements.size(); j++) {
@@ -7546,7 +7552,9 @@ final class CobolSql {
                     default -> {
                         for (int j = 0; j < b.elements.size(); j++) {
                             String e = b.elements.get(j);
-                            out.add(new CobolDescription.Pair<>(itemNameAt(host, j + 1), e == null ? null : valueOf(e, b.kind.equals("Number"))));
+                            // The bytes which the database has, where the block gave them (`Bound.got`), as `valueOf` of a `Bind`.
+                            CobolDescription.Value v = e == null ? null : b.got != null ? CobolDescription.Value.chars(b.got.get(j)) : valueOf(e, b.kind.equals("Number"));
+                            out.add(new CobolDescription.Pair<>(itemNameAt(host, j + 1), v));
                         }
                     }
                 }
