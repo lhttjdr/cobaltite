@@ -193,7 +193,6 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ006` | `unspecified.sql.bfile-opened-twice` | unknown | ORACLE | refuse |
 | `USQ007` | `unspecified.sql.lob-opened-twice` | unknown | ORACLE | refuse |
 | `USQ008` | `unspecified.sql.bfile-not-opened` | unknown | ORACLE | refuse |
-| `USQ013` | `unspecified.sql.returning-no-row` | unknown | SQL | refuse |
 | `USQ017` | `unspecified.sql.ora-01405-text` | unknown | SQL | refuse |
 | `USQ027` | `unspecified.sql.returning-into-descriptor` | unknown | SQL | refuse |
 | `USQ028` | `unspecified.sql.oraca-text-not-parsed` | unknown | SQL | refuse |
@@ -219,11 +218,11 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL の点
 
-EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 27 か所を `USQ001` から `USQ047` として登録しました（台帳 T0362）。既定では拒否します。どれもまだ `values` を持たないので、受け入れるレベルはありません。
+EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 26 か所を `USQ001` から `USQ047` までの点として登録しました（台帳 T0362）。`USQ013` は廃止しました。既定では拒否します。どれもまだ `values` を持たないので、受け入れるレベルはありません。
 
 - テキストはその場所のテキストのままで、登録簿のテキストを括弧に入れて足します。
 - Rust と Java は同じように判定します。`cobaltite-ir` がソースファイルのポリシーが `USQ` の各点に与えるレベルを各文に入れ（`Sql::unspecified`）、`cobaltite-description`（インタープリターとコンパイルしたプログラム）と `CobolSql.java` がそれで登録簿に問い合わせます。
-- 範囲：`SQL` が 19（プリコンパイラーまたは SQLLIB が決めるもので、測定元なし）、`ORACLE` が 3（データベースが答えるもので、Oracle Database Free で測定できる）、`MF` が 4（OpenESQL）、`IBM` が 1（Db2）。
+- 範囲：`SQL` が 18（プリコンパイラーまたは SQLLIB が決めるもので、測定元なし）、`ORACLE` が 3（データベースが答えるもので、Oracle Database Free で測定できる）、`MF` が 4（OpenESQL）、`IBM` が 1（Db2）。
 - 検索の記録は [evidence.md](evidence.md) の「Pro\*COBOL：マニュアルが決めていない EXEC SQL の点」にあります。
 
 Oracle Database Free でまだ測定すべきもの。どの点も先に `values` を、その場所はそれを受け取るコードを必要とします。
@@ -234,9 +233,15 @@ Oracle Database Free でまだ測定すべきもの。どの点も先に `values
 | `USQ007` | 開いている内部 LOB をもう一度 OPEN する：エラーになるか、どのエラーか |
 | `USQ008` | 開いていない BFILE の READ、LOAD FROM FILE または DESCRIBE：どのエラーか、どの値か |
 
+`USQ013`（行のない RETURNING ... INTO）は廃止しました。Cobaltite が受け付ける文はどれもそこに達しません（2026-12-24 に Oracle Database Free 23ai で実測、台帳 T0362）。
+
+- 行のない UPDATE と DELETE は NOT FOUND で終わり、こちらが先に来る。
+- エラーなしで行を返さないのは MERGE だけで（`SQL%ROWCOUNT` は 0、INTO の後の変数は変わらない）、文法はまだ MERGE の RETURNING を受け付けない。その箇所はいま Cobaltite の欠陥として報告し、MERGE ... RETURNING には新しいコードが要る。
+- INSERT ... SELECT は RETURNING を取らない（ORA-03049）。INSERT ... VALUES は常にその行を返す。
+
 一覧のうちコードのない行：
 
-- 別の点と同じもの：`USQ009` から `USQ011`（データベース上の `USQ001` から `USQ003`）、`USQ040`（`USQ039`）、`USQ042`（`USQ038`）。
+- 別の点と同じもの：`USQ009` から `USQ011`（データベース上の `USQ001` から `USQ003`）、`USQ040`（`USQ039`）、`USQ042`（`USQ038`）、`USQ018` から `USQ020`（`USQ017`：リリース 21、22 から 25、8.0.5 より前の ORA-01405 のテキストで、リリース 20 のものと同じ箇所で拒否される）。
 - 点ではないもの。足りないもの（ソースのエンコーディングや入力の記述）を利用者が与えられるか、前の値が分からないため：`USQ016`、`USQ021` から `USQ023`、`USQ036`、`USQ045`。
 - 点ではないもの。Cobaltite の制限のため：`USQ024`（Cobaltite は文字で送受信する）、`USQ026`（クライアントのコードページの設定がまだない）。`USQ025` は拒否ではなくラベル、`USQ049` は 2026-12-22 の利用者の決定です。
 - まだ移していないもの：`USQ014` と `USQ015`（CALL "SQLROWIDGET" は CALL で、ポリシーを運ばない）、`USQ012`（文を知らないデコーダー）、`USQ048`（オプション COMP5。オプションを読むときに拒否する）、`USQ050`（COBSQL。`cobaltite-semantics` にある）。

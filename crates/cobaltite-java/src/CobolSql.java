@@ -4313,7 +4313,11 @@ final class CobolSql {
          * no level accepts them; one which got a value before its place can take it is refused with a defect of Cobaltite.
          */
         String refusedAt(String code, String place) {
-            Unspecified.Decision d = Unspecified.decide(code, program.statement.unspecified.getOrDefault(code, "refuse"));
+            String level = program.statement.unspecified.getOrDefault(code, "refuse");
+            if (!level.equals("refuse") && !level.equals("measured") && !level.equals("unguaranteed")) {
+                return place + " (" + code + ": the statement carries the level \"" + level + "\", which is not a level of the policy, which is a defect of Cobaltite)";
+            }
+            Unspecified.Decision d = Unspecified.decide(code, level);
             if (d.accepted) {
                 return place + " (" + code + ": the value " + d.value + " cannot be taken here yet, which is a defect of Cobaltite)";
             }
@@ -6947,7 +6951,8 @@ final class CobolSql {
                                     return ofDatabase(rows, new ArrayList<>(), ending);
                                 }
                                 if (r.rows().isEmpty()) {
-                                    throw wrong(refusedAt("USQ013", "not supported with a database yet: RETURNING which returned no row, of which the Guide does not tell what happens (5-7, 8-7): " + text));
+                                    // No row without NOT FOUND: only MERGE does that (USQ013 retired), whose RETURNING the grammar does not take.
+                                    throw wrong("RETURNING returned no row and the statement did not end with NOT FOUND, which only MERGE does, whose RETURNING Cobaltite does not take: a defect of Cobaltite: " + text);
                                 }
                                 throw wrong(RETURNING_ROWS + ": " + text);
                             }

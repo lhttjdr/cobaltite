@@ -193,7 +193,6 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ006` | `unspecified.sql.bfile-opened-twice` | unknown | ORACLE | refuse |
 | `USQ007` | `unspecified.sql.lob-opened-twice` | unknown | ORACLE | refuse |
 | `USQ008` | `unspecified.sql.bfile-not-opened` | unknown | ORACLE | refuse |
-| `USQ013` | `unspecified.sql.returning-no-row` | unknown | SQL | refuse |
 | `USQ017` | `unspecified.sql.ora-01405-text` | unknown | SQL | refuse |
 | `USQ027` | `unspecified.sql.returning-into-descriptor` | unknown | SQL | refuse |
 | `USQ028` | `unspecified.sql.oraca-text-not-parsed` | unknown | SQL | refuse |
@@ -219,11 +218,11 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL 的点
 
-EXEC SQL 中因手册未写明或称结果未定义而拒绝的 27 处，登记为 `USQ001` 到 `USQ047`（台账 T0362）。默认拒绝；目前没有任何级别能接受它们，因为都还没有 `values`。
+EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记为 `USQ001` 到 `USQ047` 之间的点（台账 T0362）；`USQ013` 已退役。默认拒绝；目前没有任何级别能接受它们，因为都还没有 `values`。
 
 - 文本保持原处的文本，登记表的文本加在括号里。
 - Rust 与 Java 的判定相同。`cobaltite-ir` 把源文件的策略给 `USQ` 各点的级别放进每条语句（`Sql::unspecified`），`cobaltite-description`（解释器和编译后的程序）与 `CobolSql.java` 用它询问登记表。
-- 范围：19 个 `SQL`（由预编译器或 SQLLIB 决定，没有实测来源），3 个 `ORACLE`（由数据库回答，可在 Oracle Database Free 上实测），4 个 `MF`（OpenESQL），1 个 `IBM`（Db2）。
+- 范围：18 个 `SQL`（由预编译器或 SQLLIB 决定，没有实测来源），3 个 `ORACLE`（由数据库回答，可在 Oracle Database Free 上实测），4 个 `MF`（OpenESQL），1 个 `IBM`（Db2）。
 - 检索记录见 [evidence.md](evidence.md) 的“Pro\*COBOL：手册未规定的 EXEC SQL 各点”一节。
 
 还要在 Oracle Database Free 上实测的项目。每个点要先有 `values`，其所在处要先有取用这些值的代码。
@@ -234,9 +233,15 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 27 处，登记�
 | `USQ007` | 对已打开的内部 LOB 再次 OPEN：是否报错、报哪个错 |
 | `USQ008` | 对未打开的 BFILE 执行 READ、LOAD FROM FILE 或 DESCRIBE：报哪个错，或得到什么值 |
 
+`USQ013`（零行的 RETURNING ... INTO）已退役：Cobaltite 接受的语句都到不了它（2026-12-24 在 Oracle Database Free 23ai 上实测，台账 T0362）。
+
+- 零行的 UPDATE 和 DELETE 以 NOT FOUND 结束，先于这一点。
+- 只有 MERGE 返回零行而不报错（`SQL%ROWCOUNT` 为 0，INTO 后的变量不变），而语法还不接受 MERGE 的 RETURNING。该处现在报告 Cobaltite 的缺陷；MERGE ... RETURNING 将需要新的代码。
+- INSERT ... SELECT 不接受 RETURNING（ORA-03049）；INSERT ... VALUES 总是返回它的那一行。
+
 清单中没有代码的行：
 
-- 与另一点相同：`USQ009` 到 `USQ011`（数据库上的 `USQ001` 到 `USQ003`）、`USQ040`（`USQ039`）、`USQ042`（`USQ038`）。
+- 与另一点相同：`USQ009` 到 `USQ011`（数据库上的 `USQ001` 到 `USQ003`）、`USQ040`（`USQ039`）、`USQ042`（`USQ038`）、`USQ018` 到 `USQ020`（`USQ017`：版本 21、22 到 25 和 8.0.5 之前的 ORA-01405 文本，与版本 20 的在同一处拒绝）。
 - 不是点，因为用户可以提供所缺的信息（源编码或输入的描述），或是之前已有值不明：`USQ016`、`USQ021` 到 `USQ023`、`USQ036`、`USQ045`。
 - 不是点，因为是 Cobaltite 的限制：`USQ024`（Cobaltite 收发的是字符）、`USQ026`（还没有客户端代码页的设置）；`USQ025` 是标签而不是拒绝；`USQ049` 是用户 2026-12-22 的决定。
 - 尚未迁移：`USQ014` 和 `USQ015`（CALL "SQLROWIDGET" 是 CALL，不携带策略）、`USQ012`（不知道语句的解码器）、`USQ048`（选项 COMP5，在读取选项时拒绝）、`USQ050`（COBSQL，在 `cobaltite-semantics` 中）。

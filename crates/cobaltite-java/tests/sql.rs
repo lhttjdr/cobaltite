@@ -230,6 +230,25 @@ fn gen_sqlca_is_refused_in_java_guid_f3afccf2() {
     }
 }
 
+/// The classes which go with a program of EXEC SQL (`CobolSql`, `CobolDescription`, `CobolDatabase`,
+/// `Unspecified`) are names which neither a program nor an item takes, as `Cobol` is not: a program
+/// called so gets another class, the program runs and does in Java what it does in the interpreter.
+#[test]
+fn runtime_classes_of_sql_are_reserved_in_java() {
+    let toml = answer("DELETE FROM T", "sqlcode = 0");
+    for (id, class) in [("UNSPECIFIED", "Unspecified"), ("COBOL-SQL", "CobolSql"), ("COBOL-DESCRIPTION", "CobolDescription"), ("COBOL-DATABASE", "CobolDatabase")] {
+        let data = format!("01 {id}. 05 {id}-E PIC X.");
+        let text = source(&format!("MOVE \"A\" TO {id}-E. SQL{{DELETE FROM T}}. DISPLAY {id}.")).replace("PROGRAM-ID. P.", &format!("PROGRAM-ID. {id}.")).replace("01 C PIC", &format!("{data}\n01 C PIC"));
+        let model = model_with(&text, None);
+        let options = cobaltite_java::Options { utf8: true, files: vec!["source0.cbl".into()], ..Default::default() };
+        let classes = cobaltite_java::translate(&[&model], options).unwrap_or_else(|e| panic!("{id}: {:?}", e.iter().map(|e| &e.text).collect::<Vec<_>>()));
+        assert!(classes.iter().all(|c| c.name != class), "{id}: {:?}", classes.iter().map(|c| &c.name).collect::<Vec<_>>());
+        assert!(classes.iter().all(|c| !c.source.contains(&format!("class {class} "))), "{id}");
+        let (out, end, _) = ran(&[model], true, Some(&description(&toml)));
+        assert_eq!((out.as_str(), end), ("A\n", Ok(0)), "{id}");
+    }
+}
+
 /// Every test of [`NOT_YET`] is one of the interpreter.
 #[test]
 fn not_yet_are_tests() {

@@ -3189,7 +3189,7 @@ Micro Focus はネイティブ COBOL で、Visual COBOL と Enterprise Developer
 
 ## Pro\*COBOL：マニュアルが決めていない EXEC SQL の点（T0362、2026-12-24）
 
-`crates/cobaltite-rules/unspecified/sql.toml` の `USQ001` から `USQ047` の 27 点は、T0362 より前からページを引いて拒否していたものです。T0362 はそれを登録簿に移しました。T0362 が自分で確かめたことと、確かめ直さずに引き継いだことを分けて記します。
+`crates/cobaltite-rules/unspecified/sql.toml` の `USQ001` から `USQ047` の 27 点は、T0362 より前からページを引いて拒否していたものです。T0362 はそれを登録簿に移し、どの箇所も達しない `USQ013` を廃止しました（unspecified-behaviour.md）。T0362 が自分で確かめたことと、確かめ直さずに引き継いだことを分けて記します。
 
 - **T0362 が読んで確かめた** Pro\*COBOL Programmer's Guide 26（G44201-03）：
   - 13.4.14 OPEN：同時に開ける LOB は 32 まで。BFILE を READ WRITE で開くこと、READ ONLY のあと書くことはエラー。開いている LOB や BFILE をもう一度 OPEN することは書かれていない（`USQ006`、`USQ007`）。

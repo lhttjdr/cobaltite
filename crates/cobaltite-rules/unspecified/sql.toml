@@ -65,18 +65,11 @@ scope = "ORACLE"
 what = "a LOB statement which reads a BFILE that its locator did not open"
 searched = "Pro*COBOL Programmer's Guide 10.2, 13-14, 13-16; evidence.md, points of EXEC SQL"
 
-[USQ013]
-name = "unspecified.sql.returning-no-row"
-class = "unknown"
-scope = "SQL"
-what = "INSERT, UPDATE or DELETE with RETURNING ... INTO for which the database returned no row"
-searched = "Pro*COBOL Programmer's Guide 10.2, 5-7, 8-7; 26, 5.3.3; evidence.md, points of EXEC SQL"
-
 [USQ017]
 name = "unspecified.sql.ora-01405-text"
 class = "unknown"
 scope = "SQL"
-what = "the text of ORA-01405 in SQLERRM for a release of Pro*COBOL before 8.0.5 or from 20 to 23"
+what = "the text of ORA-01405 in SQLERRM for a release of Pro*COBOL before 8.0.5 or from 20 to 25"
 searched = "Oracle Database Error Messages 8.0.5 to 21 and the error help of 21c and 26ai, which disagree for 21 and are missing for 20 and 23; evidence.md, points of EXEC SQL"
 
 [USQ027]
@@ -197,3 +190,6 @@ class = "unknown"
 scope = "MF"
 what = "a group host variable with a table in a group in it, under GEN-HV-FROM-GROUP"
 searched = "the page of GEN-HV-FROM-GROUP, Visual COBOL 11.0; evidence.md, points of EXEC SQL"
+
+[retired]
+USQ013 = "RETURNING ... INTO of no row: no place reaches it, as UPDATE and DELETE of no row end with NOT FOUND first, INSERT ... SELECT takes no RETURNING (ORA-03049) and INSERT ... VALUES returns its row; only MERGE returns no row without an error on Oracle Database Free 23ai, whose RETURNING the grammar does not take (T0362, 2026-12-24)"

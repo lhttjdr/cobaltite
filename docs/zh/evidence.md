@@ -3188,7 +3188,7 @@ Micro Focus 从 Visual COBOL 和 Enterprise Developer 6.0（级别 `MF"21"`）�
 
 ## Pro\*COBOL：手册未规定的 EXEC SQL 各点（T0362，2026-12-24）
 
-`crates/cobaltite-rules/unspecified/sql.toml` 中 `USQ001` 到 `USQ047` 的 27 个点，都是 T0362 之前就有的拒绝，各自引用了页码。T0362 把它们移到登记表。下面把 T0362 自己核对的内容和沿用而未重新核对的内容分开记录。
+`crates/cobaltite-rules/unspecified/sql.toml` 中 `USQ001` 到 `USQ047` 的 27 个点，都是 T0362 之前就有的拒绝，各自引用了页码。T0362 把它们移到登记表，并让没有任何位置能到达的 `USQ013` 退役（见 unspecified-behaviour.md）。下面把 T0362 自己核对的内容和沿用而未重新核对的内容分开记录。
 
 - **T0362 阅读核对**的 Pro\*COBOL Programmer's Guide 26（G44201-03）：
   - 13.4.14 OPEN：最多同时打开 32 个 LOB；以 READ WRITE 打开 BFILE、READ ONLY 后写入都是错误；没有说再次 OPEN 已打开的 LOB 或 BFILE 会怎样（`USQ006`、`USQ007`）。

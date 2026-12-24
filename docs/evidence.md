@@ -3207,7 +3207,7 @@ Six rules which every program needs are settled from the manuals of RM/COBOL 12;
 
 ## Pro\*COBOL: points of EXEC SQL no manual settles (T0362, 2026-12-24)
 
-The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.toml` are refusals that existed before T0362, each with its page. T0362 moved them onto the registry. What T0362 itself checked, and what it carried over unchecked, are kept apart below.
+The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.toml` are refusals that existed before T0362, each with its page. T0362 moved them onto the registry, and retired `USQ013`, which no place reaches (unspecified-behaviour.md). What T0362 itself checked, and what it carried over unchecked, are kept apart below.
 
 - **Checked in T0362, by reading** the Pro\*COBOL Programmer's Guide 26 (G44201-03):
   - 13.4.14 OPEN: at most 32 LOBs open; READ WRITE of a BFILE and WRITE after READ ONLY are errors; nothing on OPEN of a LOB or BFILE that is open already (`USQ006`, `USQ007`).

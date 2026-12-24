@@ -1209,25 +1209,25 @@ fn short(text: &str) -> String {
 /// The decision at the point `code` of behaviour no manual settles (docs/unspecified-behaviour.md,
 /// `unspecified/sql.toml` of cobaltite-rules), at the level which `levels` give it: those of
 /// [`Sql::unspecified`], which cobaltite-ir resolved from the policy of the source file of the
-/// statement. `refusedAt` of `CobolSql.java` decides alike.
-fn decide_at(code: &str, levels: &[(String, String)]) -> Decision<'static> {
+/// statement. `refusedAt` of `CobolSql.java` decides alike. A level there which the policy does not
+/// take is a defect of Cobaltite (cobaltite-ir writes only levels which it resolved), and the place
+/// is refused with it.
+fn decide_at(code: &str, levels: &[(String, String)]) -> Result<Decision<'static>, String> {
     let mut policy = Policy::default();
     if let Some((_, level)) = levels.iter().find(|(c, _)| c == code) {
-        // cobaltite-ir wrote the level from a policy which `cobaltite.toml` or the command line
-        // gave and which was checked then.
-        policy.take(&format!("{code}={level}")).expect("a level which cobaltite-ir resolved");
+        policy.take(&format!("{code}={level}")).map_err(|_| format!("{code}: the statement carries the level \"{level}\", which is not a level of the policy, which is a defect of Cobaltite"))?;
     }
-    registry().decide(code, &policy)
+    Ok(registry().decide(code, &policy))
 }
 
 /// [`decide_at`] with the levels of `s`.
-fn decide<P>(code: &str, s: &Sql<P>) -> Decision<'static> {
+fn decide<P>(code: &str, s: &Sql<P>) -> Result<Decision<'static>, String> {
     decide_at(code, &s.unspecified)
 }
 
 impl<M: Memory> Executing<'_, '_, M> {
     /// [`decide_at`] with the levels of the statement which is executed.
-    fn decide(&self, code: &str) -> Decision<'static> {
+    fn decide(&self, code: &str) -> Result<Decision<'static>, String> {
         decide_at(code, &self.unspecified)
     }
 }
@@ -1236,10 +1236,11 @@ impl<M: Memory> Executing<'_, '_, M> {
 /// registry adds: its code, class, the search and how the user could accept it. The points of
 /// EXEC SQL have no values yet (`values` in `unspecified/sql.toml`), so no level accepts them;
 /// a point which got one before its place can take it is refused with a defect of Cobaltite.
-fn refused_at(decision: Decision, place: String) -> String {
+fn refused_at(decision: Result<Decision, String>, place: String) -> String {
     match decision {
-        Decision::Refuse(r) => r.with(&place),
-        Decision::Accept { notice, .. } => format!("{place} ({}: the value {} cannot be taken here yet, which is a defect of Cobaltite)", notice.code, notice.value),
+        Err(defect) => format!("{place} ({defect})"),
+        Ok(Decision::Refuse(r)) => r.with(&place),
+        Ok(Decision::Accept { notice, .. }) => format!("{place} ({}: the value {} cannot be taken here yet, which is a defect of Cobaltite)", notice.code, notice.value),
     }
 }
 
@@ -6256,6 +6257,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A level which a statement carries and the policy does not know is refused at its place as a
+    /// defect of Cobaltite, not a panic (docs/unspecified-behaviour.md); a known one is taken.
+    #[test]
+    fn unknown_level_of_a_statement_is_a_defect() {
+        let text = refused_at(decide_at("USQ030", &[("USQ030".into(), "often".into())]), "not supported: X".into());
+        assert_eq!(text, "not supported: X (USQ030: the statement carries the level \"often\", which is not a level of the policy, which is a defect of Cobaltite)");
+        assert!(matches!(decide_at("USQ030", &[("USQ030".into(), "unguaranteed".into())]), Ok(Decision::Refuse(_))));
+    }
 
     /// What the database gives as the bytes of NLS_LANG (Pro*COBOL Programmer's Guide 12.2, 4-33)
     /// goes into a host variable of characters strictly (T0271 S2b): bytes which are no character,

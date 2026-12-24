@@ -1661,7 +1661,7 @@ fn blocks_which_give_back_null() {
     assert_eq!((out.as_str(), result), ("-0000001405 22002\n", Ok(0)));
     let (_, result, _) = run(&toml, &format!("{bare} DISPLAY N."));
     let why = result.unwrap_err();
-    assert!(why.contains("ORA-01405, which the manual does not tell (Pro*COBOL Programmer's Guide 10.2, 14-30)"), "{why}");
+    assert!(why.contains("ORA-01405, which the manual does not tell (Pro*COBOL Programmer's Guide 10.2, 14-30)") && why.contains(&unspecified_text("USQ034", None)), "{why}");
     // A block of dynamic SQL gives it back through USING (9-22).
     let dynamic = "MOVE 'BEGIN :A := NULL; END;' TO Q MOVE 0 TO I. SQL{PREPARE S FROM :Q}. SQL{EXECUTE S USING :NAME:I}. DISPLAY I SQLCODE.";
     let (out, result, _) = run(&format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("BEGIN :A := NULL; END;", "sqlcode = 0\nsets = { A = { null = true } }")), dynamic);
@@ -2086,6 +2086,10 @@ fn null_without_indicator() {
     assert!(why(2000).contains("there is no Error Messages manual of 20"), "{}", why(2000));
     assert!(why(2300).contains("there is no Error Messages manual of 23"), "{}", why(2300));
     assert!(why(108).contains("the oldest Error Messages manual here is that of 8.0.5"), "{}", why(108));
+    // The same point for every release whose text is not known (inventory rows USQ017 to USQ020).
+    for release in [2000, 2300, 2500, 108] {
+        assert!(why(release).ends_with(&unspecified_text("USQ017", None)), "{}", why(release));
+    }
     // Without SQLERRM in the program the release does not matter.
     let plain = "SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLCODE.";
     assert_eq!(at(2100, plain), ("-0000001405\n".to_string(), Ok(0)));
@@ -2991,6 +2995,16 @@ SQL{CLOSE EMPCURSOR}.
     let (out, result, _) = outcome_with(&sjis, &program(&named), Some(OracleOptions::default()));
     assert_eq!(result, Ok(0), "{out}");
     assert!(out.contains("+0002\nSJIS NAME\n"), "{out}");
+    // Points no manual settles (docs/unspecified-behaviour.md): a name longer than its buffer
+    // (11-9, USQ030), and bind variables other than SQLDNUM (11-5, 11-6, USQ031).
+    let short_buffer = procedure.replace("    MOVE 10 TO BNDDH-MAX-VNAMEL(J)\n", "    MOVE 3 TO BNDDH-MAX-VNAMEL(J)\n");
+    assert_ne!(short_buffer, procedure);
+    let failed = outcome_with(toml, &program(&short_buffer), Some(OracleOptions::default())).1.unwrap_err();
+    assert!(failed.contains("the manual does not tell what DESCRIBE puts there when the name is longer") && failed.contains(&unspecified_text("USQ030", None)), "{failed}");
+    let other_count = procedure.replace("MOVE SQLDFND IN BNDDSC TO SQLDNUM IN BNDDSC.", "MOVE 2 TO SQLDNUM IN BNDDSC.");
+    assert_ne!(other_count, procedure);
+    let failed = outcome_with(toml, &program(&other_count), Some(OracleOptions::default())).1.unwrap_err();
+    assert!(failed.contains("has 1 bind variables, but SQLDNUM is 2") && failed.contains(&unspecified_text("USQ031", None)), "{failed}");
 }
 
 /// EXECUTE ... USING DESCRIPTOR of Oracle dynamic SQL Method 4 (G 11-17, 11-29, 11-30): a statement
@@ -3856,6 +3870,55 @@ fn ansi_types_of_bytes() {
     assert_eq!((out.as_str(), result), ("C108\n", Ok(0)));
 }
 
+/// The points of ANSI dynamic SQL which no manual settles (docs/unspecified-behaviour.md,
+/// `unspecified/sql.toml`), refused at their places with the code of the point, in the interpreter
+/// and in Java alike. Pro*COBOL Programmer's Guide 10.2: 10-11 (USQ037, VALUE outside 1 to COUNT),
+/// 10-12 and 10-19 (USQ038, RETURNED_LENGTH of a fixed-length character type, by GET DESCRIPTOR and
+/// by REF RETURNED_LENGTH of a FETCH), Table 10-1 on 10-3 (USQ039, ANSI type codes with no COBOL
+/// datatype, for a host variable and for one of EXEC SQL VAR), 10-18 (USQ041, bind variables other
+/// than COUNT), 10-15 (USQ043, DESCRIBE INPUT of a statement with RETURNING ... INTO).
+#[test]
+fn ansi_points_no_manual_settles() {
+    let data = "01 SQLCA. 05 SQLCODE PIC S9(9) COMP.
+        01 DYN PIC X(60) VALUE \"UPDATE T SET A = :A\".
+        01 T2 PIC S9(9) COMP VALUE 2. 01 T96 PIC S9(9) COMP VALUE 96. 01 L6 PIC S9(9) COMP VALUE 6.
+        01 VC PIC X(6) VALUE \"ABC\". 01 VS PIC X(6) VALUE \"ABC\". EXEC SQL VAR VS IS STRING(6) END-EXEC.
+        01 VO PIC X(6). 01 RL PIC S9(4) COMP.";
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let refused = |options: &[&str], toml: &str, procedure: &str, place: &str, code: &str| {
+        let given: Vec<String> = options.iter().map(|s| s.to_string()).collect();
+        let (out, result, _) = outcome_with(toml, &program(procedure), Some(OracleOptions::of(&[&given]).unwrap()));
+        let failed = result.expect_err(&out);
+        assert!(failed.contains(place) && failed.contains(&unspecified_text(code, None)), "{code}: {failed}");
+    };
+    let ansi = ["DYNAMIC=ANSI"];
+    let other = "other-sql = { sqlcode = 0 }";
+    let set = "SQL{ALLOCATE DESCRIPTOR 'in'}. SQL{PREPARE s FROM :DYN}.";
+    refused(&ansi, other, &format!("{set} SQL{{SET DESCRIPTOR 'in' COUNT = 1}}. SQL{{SET DESCRIPTOR 'in' VALUE 2 TYPE = :T96}}."), "as the manual does not tell what happens when it is not from 1 to COUNT", "USQ037");
+    refused(&ansi, other, &format!("{set} SQL{{SET DESCRIPTOR 'in' COUNT = 2}}. SQL{{EXECUTE s USING DESCRIPTOR 'in'}}."), "has 1 bind variables, but the descriptor", "USQ041");
+    let typed = ["DYNAMIC=ANSI", "TYPE_CODE=ANSI"];
+    let numeric = "the manual does not say which COBOL datatype the ANSI type 2 of Table 10-1 on page 10-3 is for";
+    for host in ["VC", "VS"] {
+        let procedure = format!("{set} SQL{{SET DESCRIPTOR 'in' COUNT = 1}}. SQL{{SET DESCRIPTOR 'in' VALUE 1 TYPE = :T2, LENGTH = :L6, REF DATA = :{host}}}. SQL{{EXECUTE s USING DESCRIPTOR 'in'}}.");
+        refused(&typed, other, &procedure, numeric, "USQ039");
+    }
+    let returning = "MOVE 'INSERT INTO T VALUES (:A) RETURNING B INTO :B' TO DYN.";
+    refused(&ansi, other, &format!("{returning} {set} SQL{{DESCRIBE INPUT s USING DESCRIPTOR 'in'}}."), "which has RETURNING ... INTO: the manual does not say whether its bind variables are those of the input descriptor", "USQ043");
+    // CHARACTER (96) is a fixed-length character type, whose RETURNED_LENGTH is undefined.
+    let query = "other-sql = { sqlcode = 0 }\n[[sql]]\nstatement = 'SELECT X FROM T'\nrows = [['abc']]\n";
+    let fetch = |more: &str, after: &str| {
+        format!("MOVE 'SELECT X FROM T' TO DYN. SQL{{ALLOCATE DESCRIPTOR 'out'}}. SQL{{PREPARE s FROM :DYN}}. SQL{{DECLARE c CURSOR FOR s}}.
+        SQL{{OPEN c}}. SQL{{SET DESCRIPTOR 'out' COUNT = 1}}. SQL{{SET DESCRIPTOR 'out' VALUE 1 TYPE = :T96, LENGTH = :L6, REF DATA = :VO{more}}}.
+        SQL{{FETCH c INTO DESCRIPTOR 'out'}}. {after}")
+    };
+    let undefined = "as it is undefined for fixed-length character types, and not told for others";
+    refused(&ansi, query, &fetch("", "SQL{GET DESCRIPTOR 'out' VALUE 1 :RL = RETURNED_LENGTH}."), undefined, "USQ038");
+    refused(&ansi, query, &fetch(", REF RETURNED_LENGTH = :RL", ""), undefined, "USQ038");
+}
+
 /// ANSI dynamic SQL of Pro*COBOL as Sample Program 12 does it, with DYNAMIC=ANSI only (Pro*COBOL
 /// Programmer's Guide 10.2, 10-22 to 10-25; the same in the guides of 8.1.5 to 26): TYPE 1, VARCHAR2,
 /// for a PIC X(80), whatever MODE is, as "you must set the type to be the external type of your host
@@ -4146,6 +4209,9 @@ fn lob_points_no_manual_settles(run: &dyn Fn(&str, &str) -> (String, Result<i32,
     refused(clob, &format!("{first} SQL{{LOB WRITE FIRST :AMT FROM :BUF WITH LENGTH :LEN INTO :A-CLOB}}."), "USQ001", None);
     refused(clob, &format!("{select} {piece} SQL{{LOB WRITE NEXT :AMT FROM :BUF WITH LENGTH :LEN INTO :A-CLOB}}."), "USQ002", None);
     refused(clob, &format!("{first} SQL{{LOB WRITE NEXT :AMT FROM :BUF WITH LENGTH :LEN INTO :A-CLOB AT :OFF}}."), "USQ003", None);
+    // 13-11: DISABLE BUFFERING does not flush what was written through the buffers (USQ005).
+    let buffered = format!("{select} SQL{{LOB ENABLE BUFFERING :A-CLOB}}. MOVE 'ABC' TO BUF. MOVE 3 TO AMT. SQL{{LOB WRITE APPEND :AMT FROM :BUF INTO :A-CLOB}}. SQL{{LOB DISABLE BUFFERING :A-CLOB}}.");
+    refused(clob, &buffered, "USQ005", None);
 }
 
 /// Pro*COBOL: CALL "SQLGLM" gives the full message of the last error (G 8-9, 8-10), and

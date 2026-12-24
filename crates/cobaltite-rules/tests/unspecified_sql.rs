@@ -15,7 +15,7 @@ fn policy(argument: &str) -> Policy {
     p
 }
 
-/// The 27 points, with their scopes: SQL for what the precompiler or SQLLIB decides, ORACLE for what
+/// The 26 points, with their scopes: SQL for what the precompiler or SQLLIB decides, ORACLE for what
 /// the database answers, MF for OpenESQL of Micro Focus, IBM for Db2. Only the three of ORACLE can be
 /// measured, on Oracle Database Free (Pro*COBOL Programmer's Guide 10.2, 13-14, 13-16: LOB OPEN of a
 /// LOB or BFILE open already, a BFILE read without OPEN).
@@ -23,11 +23,13 @@ fn policy(argument: &str) -> Policy {
 fn sql_points_and_their_scopes() {
     let codes: Vec<(&str, &str)> = sql_points().iter().map(|p| (p.code.as_str(), p.scope.as_str())).collect();
     let of = |scope: &str| codes.iter().filter(|(_, s)| *s == scope).map(|(c, _)| *c).collect::<Vec<_>>();
-    assert_eq!(codes.len(), 27);
+    assert_eq!(codes.len(), 26);
     assert_eq!(of("ORACLE"), ["USQ006", "USQ007", "USQ008"]);
     assert_eq!(of("MF"), ["USQ033", "USQ044", "USQ046", "USQ047"]);
     assert_eq!(of("IBM"), ["USQ029"]);
-    assert_eq!(of("SQL").len(), 19);
+    assert_eq!(of("SQL").len(), 18);
+    // RETURNING of no row: no place reaches it (Oracle Database Free 23ai, docs/unspecified-behaviour.md).
+    assert!(registry().retired.contains_key("USQ013"));
     for p in sql_points() {
         assert!(p.searched.contains("evidence.md, points of EXEC SQL"), "{}: {}", p.code, p.searched);
         let measurable = p.allowed_sources() == ["oracle-free"];
