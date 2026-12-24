@@ -6,8 +6,8 @@ your line is gone and `box.sh run 'pgrep -x cargo'` prints nothing. Lines older 
 stale: check with `pgrep` before trusting them.
 
 ## In use
-- T0408 grammar-engineer since 2026-12-25 02:40: rules oracle+unspecified, cli input, java unspecified, golden full; own target w/t0408-sql-tab-point
-- T0411 runtime-engineer since 2026-12-25 02:04: core line endings, golden full, semantics/interp
+- T0419 runtime-engineer since 2026-12-25 03:40: check, cobol/grammars/parser/rules/cli copybooks tests; own target w/t0419-mf-cobcpy
+- T0413 runtime-engineer since 2026-12-25 02:34: rules unspecified, interp micro_focus, java micro_focus+unspecified, cli unspecified+compile; own target w/t0413-float-uar001
 
 
 
@@ -68,6 +68,8 @@ stale: check with `pgrep` before trusting them.
 
 
 ## Log
+- 2026-12-25 02:49 T0410 runtime-engineer used ~5 min (review fixes ad796c346: check 0 warnings, interp 3 binaries, rules unspecified+manual_pages, cli 2, java 2 green; target/tmp removed; box left up)
+- 2026-12-25 02:38 T0410 runtime-engineer used ~16 min (check 0 warnings; ir, interp programs 71 + micro_focus 167 + micro_focus_dbcs 44, rules unspecified 19 + manual_pages 3, cli copy_positions 3 + json 20 + unspecified 4, java unspecified 2 + programs 34; Unspecified.java regenerated; 181de7a7b; target/tmp removed; box left up)
 - 2026-12-25 02:15 T0409 runtime-engineer used ~10 min (audit probes: cobaltite debug build of main 6fc7a3406 in own w/t0409-audit, probe runs only, no cargo test; w/t0409-audit removed; box left up for the PM)
 - 2026-12-25 02:15 T0400 runtime-engineer used ~4 min (review fix: rules, interp micro_focus_values+micro_focus, manual_pages, check 0 warnings; target/tmp removed; box left up)
 - 2026-12-25 02:08 T0400 runtime-engineer used ~10 min (rules, interp micro_focus*, java micro_focus, backend, manual_pages, workspace check 0 warnings; target/tmp removed; box left up for the PM)

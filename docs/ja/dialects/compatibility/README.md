@@ -19,7 +19,7 @@
 
 ## 方言とバージョン
 
-お使いのコンパイラとそのバージョンを探してください。表に**名前**がある場合、厳格モードはそのバージョンの規則に従います。`--dialect IBM:6.2` のように指定し、バージョンを省くと最新のものになります。方言の他のバージョンはすべて同じ規則になり、その規則は表で出典があるバージョンから来ています。レコードレイアウトはバージョンに依存しません。一覧にないバージョン向けのプログラムも同じように構文解析され、文法が知らないテキストは読み飛ばされて報告されます。各バージョンがどれほど古いかは [dialect-history.md](../dialect-history.md) でわかります。
+お使いのコンパイラとそのバージョンを探してください。表に**名前**がある場合、厳格モードはそのバージョンの規則に従います。`--dialect IBM:6.2` のように指定し、バージョンを省くと最新のものになります。方言の他のバージョンはすべて同じ規則になり、その規則は表で出典があるバージョンから来ています。バージョンがその方言の記憶域の規則を使うのは、その規則が成り立つとわかっているバージョンだけです：`MF:2.1` から `MF:2.3U2`、`MF:11.0`、`MF:12.0`、`IBM:6.4`、`FUJITSU:10.2`（[dialect-versions.md](../dialect-versions.md)）。`--dialect MF:2.3U2` や `cobaltite.toml` の `dialect = "MF:2.3U2"` がこれにあたります。それ以外のバージョンでは `layout` と `run` が `--rules` を求め、レイアウトは ◐ です。一覧にないバージョン向けのプログラムも同じように構文解析され、文法が知らないテキストは読み飛ばされて報告されます。各バージョンがどれほど古いかは [dialect-history.md](../dialect-history.md) でわかります。
 
 - **構文の出典**：その構文についての知識がどこから来ているか。そのバージョンを調べていない場合は*なし*。
 - **厳格モード**：方言にない構文についての警告。
@@ -32,7 +32,7 @@
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **IBM** | | | | | | | |
 | Enterprise COBOL for z/OS | 3.x、4.1 | なし | ◐ | ◐ | ◐ | – | ◐ [3.2](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr10.pdf)（SC27-1408-01）、[3.4](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr30.pdf)（SC27-1408-03）、[4.1](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr40.pdf)（SC23-8528-00）の言語解説書。3.1 と 3.3 のもの、プログラミング ガイドはなし |
-| `IBM` | 4.2（`IBM:4.2`） | マニュアル | ✔ | ✔ | ✔ | – | ✔ [言語解説書](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr50.pdf) |
+| `IBM` | 4.2（`IBM:4.2`） | マニュアル | ✔ | ✔ | ◐ | – | ✔ [言語解説書](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr50.pdf) |
 | | 5.1（`IBM:5.1`） | 変更点の一覧 | ✔ | ✔ | ◐ | – | ✘、[6.4 の移行ガイド](https://publibfp.dhe.ibm.com/epubs/pdf/igy6mg40.pdf)のみ |
 | | 5.2、6.1、6.2、6.3（`IBM:5.2` ...） | 予約語、変更点の一覧 ¹ | ✔ | ✔ | ◐ | – | ✔ [5.2](https://publibfp.dhe.ibm.com/epubs/pdf/igy5lr20.pdf)、[6.1](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr10.pdf)、[6.2](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr20.pdf)、[6.3](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr30.pdf) |
 | | 6.4（`IBM:6.4`） | マニュアルの一部；変更点の一覧 ¹ | ✔ | ✔ | ✔ | – | ✔ [言語解説書](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr40.pdf) |
@@ -44,25 +44,25 @@
 | **Micro Focus** | | | | | | | |
 | Micro Focus COBOL | レベル 1 から 9（`MF:1` から `MF:9`）² | 予約語、マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ LEVEL II COBOL の言語リファレンス（レベル 1、1984 年と 1985 年）、HP MPE/iX 5.0 版 COBOL for UNIX（COBOL 3.2、1994 年 4 月の Issue 14、その予約語がレベル 1 から 9 を与える）の言語リファレンスと、その Additional Topics、User Guide、Getting Started、Compatibility Guide、Solaris 2.3 版と DG/UX 版 COBOL 3.2.20 のリリースノート（[dialect-versions.md](../dialect-versions.md#cobol-32-and-32j)）：[reference](../../../../reference/README.md) を参照 |
 | `MF` | COBOL 3.2 と 3.2J（`MF:3.2`） | 予約語、マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ HP が MPE/iX 5.0 向けに再版した 3.2 の言語リファレンス（1994 年 4 月の Issue 14）と Solaris 2.3 版 3.2.20 のリリースノート。3.2J のマニュアルはなし（[dialect-versions.md](../dialect-versions.md#mf-3-2-version)） |
-| | Object COBOL 4.1（`MF:OC4.1`、`MF:10`） | マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ Object COBOL 4.1、4.1.20 の言語リファレンスとほかの本：[reference](../../../../reference/README.md) を参照 |
-| | Net Express 3.0（`MF:NE3.0`） | マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 言語リファレンス：[reference](../../../../reference/README.md) を参照 |
-| | Net Express 3.1、Server Express 2.0、2.2 SP1（`MF:NE3.1`、`MF:SX2.0`、`MF:SX2.2`、`MF:11`） | マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 言語リファレンスと、Server Express 1.0、2.0 のほかの本：[reference](../../../../reference/README.md) を参照 |
-| | Net Express 4.0（`MF:NE4.0`） | マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 言語リファレンス：[reference](../../../../reference/README.md) を参照 |
-| | Server Express 4.0 SP1（`MF:SX4.0SP1`） | マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス、英語と日本語：[reference](../../../../reference/README.md) を参照 |
-| | Server Express 4.0 SP2（`MF:SX4.0SP2`） | マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 言語リファレンス（日本語）、Server Express 4.0、5.0、5.1 の言語リファレンスの一部のページ：[reference](../../../../reference/README.md) を参照 |
-| | Net Express 5.0、5.1、Server Express 5.0（`MF:NE5.0`、`MF:SX5.0`、`MF:NE5.1`、`MF:12`） | マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 5.0 の言語リファレンス、5.0 WrapPack 3 の言語リファレンスの一部のページ、5.1 WrapPack 1 の予約語、Server Express 5.0 と 5.1 の言語リファレンス（日本語）、Net Express 5.1 WrapPack 1 と Server Express 5.1 WrapPack 2 の言語リファレンス（英語）：[reference](../../../../reference/README.md) を参照 |
+| | Object COBOL 4.1（`MF:OC4.1`、`MF:10`） | マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ Object COBOL 4.1、4.1.20 の言語リファレンスとほかの本：[reference](../../../../reference/README.md) を参照 |
+| | Net Express 3.0（`MF:NE3.0`） | マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 言語リファレンス：[reference](../../../../reference/README.md) を参照 |
+| | Net Express 3.1、Server Express 2.0、2.2 SP1（`MF:NE3.1`、`MF:SX2.0`、`MF:SX2.2`、`MF:11`） | マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 言語リファレンスと、Server Express 1.0、2.0 のほかの本：[reference](../../../../reference/README.md) を参照 |
+| | Net Express 4.0（`MF:NE4.0`） | マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 言語リファレンス：[reference](../../../../reference/README.md) を参照 |
+| | Server Express 4.0 SP1（`MF:SX4.0SP1`） | マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 言語リファレンス、英語と日本語：[reference](../../../../reference/README.md) を参照 |
+| | Server Express 4.0 SP2（`MF:SX4.0SP2`） | マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 言語リファレンス（日本語）、Server Express 4.0、5.0、5.1 の言語リファレンスの一部のページ：[reference](../../../../reference/README.md) を参照 |
+| | Net Express 5.0、5.1、Server Express 5.0（`MF:NE5.0`、`MF:SX5.0`、`MF:NE5.1`、`MF:12`） | マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 5.0 の言語リファレンス、5.0 WrapPack 3 の言語リファレンスの一部のページ、5.1 WrapPack 1 の予約語、Server Express 5.0 と 5.1 の言語リファレンス（日本語）、Net Express 5.1 WrapPack 1 と Server Express 5.1 WrapPack 2 の言語リファレンス（英語）：[reference](../../../../reference/README.md) を参照 |
 | | Net Express 5.1 WrapPack 2 から 6.0 SP1、Visual COBOL R1（`MF:13` から `MF:15`） | 各レベルで追加された予約語、マニュアル（一部）³ | ◐ ⁴ | ◐ ⁵ | ◐ ⁶ | – | ◐ Net Express 6.0、Server Express 6.0、Studio Enterprise Edition 6.0 の言語リファレンスの一部のページ：[reference](../../../../reference/README.md) を参照 |
-| | Enterprise Developer 2.1、Visual COBOL と Enterprise Developer 2.2（`MF:2.1`、`MF:2.2`、`MF:16`） | 予約語、指令の既定値、マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 2.1（英語、426 ページ、および日本語）と 2.2（日本語）の言語リファレンス：[reference](../../../../reference/README.md) を参照 |
-| | 2.2 Update 1（`MF:2.2U1`、`MF:17`） | 予約語、指令の既定値 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス、予約語と `MFLEVEL`（日本語）：[reference](../../../../reference/README.md) を参照 |
-| | 2.2 Update 2 と 2.3（`MF:2.2U2`、`MF:2.3`） | 予約語、指令の既定値 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス、予約語と `MFLEVEL`（日本語）：[reference](../../../../reference/README.md) を参照 |
-| | 2.3 Update 1（`MF:2.3U1`） | 予約語、違いのある指令と構文図 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンスとコンパイラ指令（日本語、amc `ED23U1`、索引 `manuals.asp` から）、その Visual Studio 版の違うページ：[reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) を参照 |
-| | 2.3 Update 2（`MF:2.3U2`、`MF:18`） | 予約語、違いのある指令と構文図 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer と Visual COBOL の言語リファレンスとコンパイラ指令（日本語、amc `ED23U2` と `VC23U2`、Eclipse 版）、Visual Studio 2015 版の違うページ：[reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) を参照 |
-| | 3.0 と 4.0（`MF:3.0`、`MF:4.0`、`MF:19`） | マニュアル ⁷、予約語 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../../../reference/README.md) を参照 |
-| | 5.0（`MF:5.0`、`MF:20`） | マニュアル ⁷、予約語 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../../../reference/README.md) を参照 |
-| | 6.0 と 7.0（`MF:6.0`、`MF:7.0`、`MF:21`） | マニュアル ⁷、予約語 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../../../reference/README.md) を参照 |
-| | 8.0（`MF:8.0`） | マニュアル ⁷、予約語 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) の言語リファレンス（日本語）：[reference](../../../../reference/README.md) を参照 |
-| | 9.0（`MF:9.0`、`MF:22`） | マニュアル ⁷、予約語 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../../../reference/README.md) を参照 |
-| | 10.0（`MF:10.0`、`MF:23`） | マニュアル ⁷、予約語 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）、英語版の一部のページ（Qualification、Pointer Dereferencing、USAGE、OCCURS）、予約語（英語）：[reference](../../../../reference/README.md) を参照 |
+| | Enterprise Developer 2.1、Visual COBOL と Enterprise Developer 2.2（`MF:2.1`、`MF:2.2`、`MF:16`） | 予約語、指令の既定値、DIALECT の設定、マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 2.1（英語、426 ページ、および日本語）と 2.2（日本語）の言語リファレンス：[reference](../../../../reference/README.md) を参照 |
+| | 2.2 Update 1（`MF:2.2U1`、`MF:17`） | 予約語、指令の既定値、DIALECT の設定 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス、予約語と `MFLEVEL`（日本語）：[reference](../../../../reference/README.md) を参照 |
+| | 2.2 Update 2 と 2.3（`MF:2.2U2`、`MF:2.3`） | 予約語、指令の既定値、DIALECT の設定 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス、予約語と `MFLEVEL`（日本語）：[reference](../../../../reference/README.md) を参照 |
+| | 2.3 Update 1（`MF:2.3U1`） | 予約語、違いのある指令と構文図、DIALECT の設定 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンスとコンパイラ指令（日本語、amc `ED23U1`、索引 `manuals.asp` から）、その Visual Studio 版の違うページ：[reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) を参照 |
+| | 2.3 Update 2（`MF:2.3U2`、`MF:18`） | 予約語、違いのある指令と構文図、DIALECT の設定 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer と Visual COBOL の言語リファレンスとコンパイラ指令（日本語、amc `ED23U2` と `VC23U2`、Eclipse 版）、Visual Studio 2015 版の違うページ：[reference](../../../../reference/README.md)、[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus) を参照 |
+| | 3.0 と 4.0（`MF:3.0`、`MF:4.0`、`MF:19`） | マニュアル ⁷、予約語、DIALECT の設定 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../../../reference/README.md) を参照 |
+| | 5.0（`MF:5.0`、`MF:20`） | マニュアル ⁷、予約語、DIALECT の設定 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../../../reference/README.md) を参照 |
+| | 6.0 と 7.0（`MF:6.0`、`MF:7.0`、`MF:21`） | マニュアル ⁷、予約語 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../../../reference/README.md) を参照 |
+| | 8.0（`MF:8.0`） | マニュアル ⁷、予約語 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) の言語リファレンス（日本語）：[reference](../../../../reference/README.md) を参照 |
+| | 9.0（`MF:9.0`、`MF:22`） | マニュアル ⁷、予約語 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../../../reference/README.md) を参照 |
+| | 10.0（`MF:10.0`、`MF:23`） | マニュアル ⁷、予約語 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ✔ 言語リファレンス（日本語）、英語版の一部のページ（Qualification、Pointer Dereferencing、USAGE、OCCURS）、予約語（英語）：[reference](../../../../reference/README.md) を参照 |
 | | 11.0（`MF:11.0`） | マニュアル ⁷、予約語 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）、予約語（英語）：[reference](../../../../reference/README.md) を参照 |
 | | 12.0（`MF:12.0`、`MF:24`。`MF`） | マニュアル ⁷、11.0 の予約語 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（英語）：[reference](../../../../reference/README.md) を参照。[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | マニュアルの一部 ³ | ◐ | ✘ | ✘ | – | ✘ |
@@ -107,7 +107,7 @@ Micro Focus では、文法はここにある言語リファレンスに従い�
 2.1 から 11.0 の日本語マニュアルは amc の索引 `manuals.asp` から取り、Cobaltite はその Eclipse 版を引用します（[dialect-versions.md](../dialect-versions.md#japanese-manuals-of-micro-focus)）。
 
 - Visual Studio 版も同じページを載せています。文が違うページ（多くは Eclipse が JVM と書くところを .NET（ILGEN）とするもの）は、各版の最新 IDE の分を `reference/` に置いています。
-- 2.1 から 2.3 Update 2 の指令は、`DBSPACE"MIXED"`、`NATIONAL`、`COMMAND-LINE-LINKAGE`、`EBC-COL-SEQ`、`cobol.dir`、`DBCS`・`PRESERVECASE`・`FASTINIT`・`SOURCE-ENCODING` の既定値、`ARITHMETIC` の `$SET`、`CHECKREFMOD` を拒否する理由ではそれぞれのページに従います。2.3 より後に加わった値（`SIGN`、`RECMODE`、`COMP`、`SOURCETABSTOP`、`DIALECT`、`CHECKDIV`、`PRINT-EXT` の値と 11.0 のパラメータ `ROCKET`）は、その製品より前では拒否します（T0400）。2.3 の名前 `RECMODE"COB370"` と `DIALECT` の設定はまだ 11.0 に従っています（[一覧](../../evidence/micro-focus.md#mf-amc-ja-editions)）。
+- 2.1 から 2.3 Update 2 の指令は、`DBSPACE"MIXED"`、`NATIONAL`、`COMMAND-LINE-LINKAGE`、`EBC-COL-SEQ`、`cobol.dir`、`DBCS`・`PRESERVECASE`・`FASTINIT`・`SOURCE-ENCODING` の既定値、`ARITHMETIC` の `$SET`、`CHECKREFMOD` を拒否する理由ではそれぞれのページに従います。2.3 より後に加わった値（`SIGN`、`RECMODE`、`COMP`、`SOURCETABSTOP`、`DIALECT`、`CHECKDIV`、`PRINT-EXT` の値と 11.0 のパラメータ `ROCKET`）は、その製品より前では拒否します（T0400）。`DIALECT` が設定する内容と、`DIALECT`・`RECMODE`・`PERFORM-TYPE` の名前 `COB370` は、2.1 から 5.0 まで各製品のページに従います（T0401）（[一覧](../../evidence/micro-focus.md#mf-amc-ja-editions)）。`COMP5-BYTE-ORDER` は 2.1 ～ 2.2 Update 2 でだけ受け付けます（HRCDRHCDIRCD）。レベル 16 より前の `DIALECT"MF"` と `DIALECT"ANS85"` は拒否します。cyadir の一覧が 2.1 のものと違い、それに従っていないためです（T0401、[dialect-versions.md](../dialect-versions.md)）。
 
 IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）の構文図も同じ方法で書き写し、テスト `diagrams_of_ibm` が照合します。書き写したもの：300 のうち 298（99.3%、2026-12-18）、九つの部すべてと付録。残る 2 は `no-rule` です。`NUMVAL` と `NUMVAL-F` の引数、assignment-name、ファイルの環境変数の内容は実行時ライブラリーと照合します。方法と、文法がそこから取り入れたものは [compatibility-notes.md](../compatibility-notes/diagrams.md#ibm-diagrams) を参照してください。
 
@@ -140,7 +140,7 @@ IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）
 
 ⁵ 各バージョンは自分の製品の予約語の表を使い（`words/mf`）、`MF"n"` はそのレベルまでの語を選びます（HRCDRHCDIR4E）。レベル 1 から 9 は HP MPE/iX 5.0 版 COBOL for UNIX の言語リファレンスの付録 D の表を使います。この表は各語のレベルを示しています。3.2 はこの表に、そのリリースノート（`changes.1`）が加え、外す語を反映して使います。10.0 から 12.0 はその言語リファレンスの英語の表を使います。amc の 10.0 と 11.0 の表は 8.0 のものだからです。◐：調べたどのマニュアルとアーカイブにも自分の表が見つからないため、レベル 13 から 15 は Net Express 5.0 の表に、ガイド「Upgrading to Visual COBOL」が 14 と 15 で追加されたとする語を加えて使います。詳細：[compatibility-notes.md](../compatibility-notes/strict-mode.md#note-5)。
 
-⁶ `THREAD-POINTER` はアドレスと同じ長さです。`FUNCTION-POINTER`、`EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`SEMAPHORE-POINTER` を持つ項目は、大きさを示すマニュアルがないため拒否します。◐：レベル 1 から 9 と 13 から 15 には自分の言語リファレンスがないため、最も近いバージョンのレイアウトを使います。3.2 の言語リファレンスはレイアウトについてまだ照合していません。詳細：[compatibility-notes.md](../compatibility-notes/README.md#note-6)。
+⁶ `THREAD-POINTER` はアドレスと同じ長さです。`FUNCTION-POINTER`、`EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`SEMAPHORE-POINTER` を持つ項目は、大きさを示すマニュアルがないため拒否します。◐：レベル 1 から 9 と 13 から 15 には自分の言語リファレンスがないため、最も近いバージョンのレイアウトを使います。3.2 の言語リファレンスはレイアウトについてまだ照合していません。2.1 から 2.3 Update 2、11.0、12.0 以外のレベルも ◐ です：記憶域のページを MF.toml と照合していないため、`layout` と `run` は `--rules` を求めます（[dialect-versions.md](../dialect-versions.md)）。詳細：[compatibility-notes.md](../compatibility-notes/README.md#note-6)。
 
 ⁷ 3.0 から 11.0 の言語リファレンスの構文図はすべて文法と照合済みです（2026-12-17、[compatibility-notes.md](../compatibility-notes/diagrams.md#micro-focus-diagrams)を参照）。ただし手に入らない 10 枚を除きます（Enterprise Developer 5.0 の 6 枚、Visual COBOL 8.0 の 1 枚、画像でない 3 枚）。
 

@@ -347,3 +347,15 @@ Retrospective 2026-12-25 00:40 (batches 239, 240):
 | T0405 | research | 1.0 | 13 | 0.22 | already researched in T0189; only new pointers |
 | T0406 | research | 1.0 | 17 | 0.28 | clear MF pages |
 Retro: research and small rules tasks keep landing at 0.2-0.3; halve S research to 0.5 h. Mistake: PM stopped the box between an agent's EC2 steps (rule fixed in pm.md). Median |factor-1| of last 10 ~0.7 (no improvement: estimates still too high).
+
+### Batch 243 (2026-12-25, main be5c393f4)
+
+| Task | Size | Est h | Actual min | Factor | Note |
+| --- | --- | --- | --- | --- | --- |
+| T0400 | M | 2.0 | 19 | 0.16 | one review return (SIGN"ROCKET") |
+| T0407 | S | 1.5 | 19 | 0.21 | |
+| T0410 | M | 2.5 | 38 | 0.25 | code collision fix |
+| T0414 | S | 1.0 | 22 | 0.37 | two review returns |
+| T0417 | S | 1.0 | 10 | 0.17 | |
+
+Retro: runtime S/M fixes keep coming in at 0.15–0.4; T0408 left the batch red because a registry addition did not update the registry count test — briefs adding a point must name tests/unspecified_<scope>.rs. Batch merge itself 40 min (one red rerun).

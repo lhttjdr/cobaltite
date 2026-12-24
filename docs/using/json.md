@@ -105,6 +105,7 @@ not by the text.
 | `check.preprocessing.problem` | a problem of the preprocessor, such as a missing copybook |
 | `check.encoding.bytes` | bytes of a source, copybook or member which are no character of its encoding |
 | `check.dialect.strict` | syntax which the dialect does not have (--strict) |
+| `check.dialect.storage-unchecked` | a version of the dialect at which its storage rules are not known to hold; check goes on with them |
 | `check.names.undefined` | a name which is not defined |
 | `check.names.no-procedure` | a section or paragraph which is not there |
 | `check.names.ambiguous` | a name with several definitions |
