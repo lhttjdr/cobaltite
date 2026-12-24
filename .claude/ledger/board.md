@@ -1,4 +1,4 @@
-# Board (updated 2026-12-24 22:48)
+# Board (updated 2026-12-25 00:08)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,17 +8,24 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 203/206 merged, 3 active, 0 blocked | 99% of 310.4 h | 118.2 | 4.0 h | see 进度 | 0 without estimate |
-| Medium priority | 62/87 merged, 0 active, 3 blocked | 60% of 139.0 h | 34.0 | 55.6 h | see 进度 | 6 without estimate |
-| Low priority | 18/57 merged, 0 active, 8 blocked | 37% of 62.6 h | 7.7 | 39.2 h | see 进度 | 29 without estimate |
+| High priority | 208/218 merged, 3 active, 1 blocked | 96% of 334.6 h | 122.1 | 12.7 h | see 进度 | 0 without estimate |
+| Medium priority | 62/91 merged, 0 active, 3 blocked | 56% of 148.0 h | 34.0 | 64.6 h | see 进度 | 6 without estimate |
+| Low priority | 18/58 merged, 0 active, 8 blocked | 37% of 63.1 h | 7.7 | 39.7 h | see 进度 | 29 without estimate |
 
 ## Tasks
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T0343](tasks/T0343-docs-split-run.md) | Docs phase 2: run tools/docs-split in a quiet window, fix tests, add the table-of-contents test | docs-writer | high | running | 0% | T0127 |
-| [T0383](tasks/T0383-oracle-sjis-parallel.md) | oracle_sjis: run the per-program loop of two_codes_of_one_character_in_ja16sjis in parallel | procobol-engineer | high | running | 0% | T0358 (also edits apps/cobaltite-cli/tests/oracle_sjis.rs) |
-| [T0384](tasks/T0384-run-charf-block-refuse-before.md) | run: refuse a CHARF host table in a PL/SQL block before the block runs (now after, sql.rs:4226) | procobol-engineer | high | running | 0% | T0358 (merged in batch 238; adds blocktable-charf) |
+| [T0387](tasks/T0387-charf-bind-host-bytes.md) | Pro*COBOL run: bind a CHARF PIC X host table/variable in a PL/SQL block as CHAR of the item's bytes (not CHAR(2000)); over-long block values = unspecified point (refuse / measured) | procobol-engineer | high | running | 55% | T0384 research (merged with this batch or cited from its branch a9ab80704) |
+| [T0390](tasks/T0390-nchar-quoted-literal-by-version.md) | MF NCHAR: quoted DBCS literal is an NCHAR literal up to 2.3 U2 (version difference) | runtime-engineer | high | running | 100% | none (docs text after T0343: put it under "Docs to apply" in Result) |
+| [T0395](tasks/T0395-mf-directives-23-text.md) | MF directives: read 2.3 / 2.3U1 / 2.3U2 text changes of cited pages (first part) | manual-researcher | high | ready-to-merge | 100% | T0386 (branched from it) |
+| [T0389](tasks/T0389-mf-23-update-versions.md) | MF versions 2.3U1 and 2.3U2 (MF:2.3U1, MF:2.3U2) with what differs: DBSPACE\"MIXED\" only from 2.3 U1; NODBCS default in 2.3 | runtime-engineer | high | blocked | 90% |  |
+| [T0388](tasks/T0388-docs-t0384-t0385.md) | Docs: evidence and dialect notes from T0384 (CHARF bind in PL/SQL blocks) and T0385 (Japanese MF editions: NCHAR table, NCHAR\"1\", DBSPACE\"MIXED\" from 2.3 U1, 2.3 NODBCS default) | docs-writer | high | planned | 0% | batch 240 (T0387, T0389, T0390 edit the same evidence and compatibility files) |
+| [T0392](tasks/T0392-mf-23-updates-diagram-versions.md) | MF diagrams: 2.3U1/2.3U2 as versions, settle their differs rows | grammar-engineer | high | planned | 0% | T0389, T0386 merged |
+| [T0398](tasks/T0398-mf-23-set-and-reasons.md) | MF 2.3: DBSPACE $SET placement by version, refusal reasons by version | runtime-engineer | high | planned | 0% | T0389, T0395 merged |
+| [T0399](tasks/T0399-mf-23-defaults.md) | MF 2.3: directive defaults by version (PRESERVECASE, FASTINIT, SOURCE-ENCODING) | runtime-engineer | high | planned | 0% | T0398 (same file) |
+| [T0400](tasks/T0400-mf-23-values.md) | MF 2.3: directive values by version (refuse values the 2.3 pages lack) | runtime-engineer | high | planned | 0% | T0399 (same file) |
+| [T0401](tasks/T0401-mf-23-dialect-sets.md) | MF 2.x: DIALECT directive sets by version; COB370 vs COBOL370 as unspecified point | runtime-engineer | high | planned | 0% | T0400 (same file) |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0023](tasks/done/T0023-calls-null-argument.md) | CALL ... USING NULL without BY VALUE: which dialects, what is passed | procobol-engineer | high | merged | 100% |  |
@@ -88,7 +95,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-24 22:48)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-25 00:08)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -211,6 +218,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0337](tasks/done/T0337-java-ja16sjis-raw-fetch.md) | Java at non-keeping charsets: fetch CHAR bytes exactly via server-side UTL_RAW.CAST_TO_RAW (query wrapping, DUMP pieces > 2000 bytes) | procobol-engineer | high | merged | 100% | T0334, T0332 |
 | [T0338](tasks/done/T0338-graph-duplicate-program-ids.md) | Graph export: two programs with one PROGRAM-ID in a project get program:NAME@path ids, as graph-export.md#ids says (today they collide) | runtime-engineer | high | merged | 100% | T0002 |
 | [T0342](tasks/done/T0342-host-text-trailing-blanks.md) | Pro*COBOL host_text: strip trailing blanks before decoding (PICX=VARCHAR2, 14-25), so a character cut before padding (X'82A08220..') becomes exact | procobol-engineer | high | merged | 100% | T0335, T0337 |
+| [T0343](tasks/done/T0343-docs-split-run.md) | Docs phase 2: run tools/docs-split in a quiet window, fix tests, add the table-of-contents test | docs-writer | high | merged | 100% | T0127 |
 | [T0344](tasks/done/T0344-java-refcursor-date-text.md) | Java: DATE and BINARY_* from a cursor variable into character hosts differ silently from Rust (no defines on ref cursors) — refuse or define | java-engineer | high | merged | 100% | T0332, T0337 |
 | [T0346](tasks/done/T0346-mf-pic-u-research.md) | Micro Focus PIC U: what the MF manuals say (grammar accepts it for MF>=21, DISPLAY-PICU directive), versus T0333's IBM-only refusal | manual-researcher | high | merged | 100% |  |
 | [T0348](tasks/done/T0348-drill-name-scan-time.md) | analyze --program: measure the cost of the project-wide name scan (T0338) and keep drill fast (cache names per file hash) | runtime-engineer | high | merged | 100% | T0338 |
@@ -226,6 +234,10 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0359](tasks/done/T0359-ub-registry.md) | UB module: module, registry, resolver, config, check/run JSON, generated Unspecified.java | runtime-engineer | high | merged | 100% | T0356 |
 | [T0373](tasks/done/T0373-ub-diagnostic-codes.md) | UB module: refusals carry their point code into check/run JSON (IR error code field, runtime failure.id) | runtime-engineer | high | merged | 100% | T0359 |
 | [T0382](tasks/done/T0382-merge-test-faster.md) | Merge test faster: measure where full-merge3.sh spends its time and cut the serial tail | general-purpose | high | merged | 100% | batch 237 finished (needs its timings and a free box) |
+| [T0383](tasks/done/T0383-oracle-sjis-parallel.md) | oracle_sjis: run the per-program loop of two_codes_of_one_character_in_ja16sjis in parallel | procobol-engineer | high | merged | 100% | T0358 (also edits apps/cobaltite-cli/tests/oracle_sjis.rs) |
+| [T0384](tasks/done/T0384-run-charf-block-refuse-before.md) | run: refuse a CHARF host table in a PL/SQL block before the block runs (now after, sql.rs:4226) | manual-researcher | high | merged | 100% | T0358 (merged in batch 238; adds blocktable-charf) |
+| [T0385](tasks/done/T0385-mf-23j-manuals-nchar.md) | Research: the Japanese 2.3J-11.0 manuals on amc.rocketsoftware.co.jp/support/manuals.asp (index never used): NCHAR table of MOVE, NCHAR\"1\", and what 2.3J states | manual-researcher | high | merged | 100% |  |
+| [T0386](tasks/done/T0386-mf-ja-editions-coverage.md) | Audit: every Japanese MF edition on amc.rocketsoftware.co.jp/support/manuals.asp against reference/ and against what the diagrams, directives and rules cite | manual-researcher | high | merged | 100% |  |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |
@@ -253,6 +265,10 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0378](tasks/T0378-xml-parse-refusal-partial.md) | XML PARSE: refusal partway through a document after events already ran | runtime-engineer | medium | planned | 0% | T0364 |
 | [T0379](tasks/T0379-ub-objects-rest.md) | UB: inventory and migrate the remaining ~140 'no page tells' OO refusals | runtime-engineer | medium | planned | 0% | T0363 |
 | [T0380](tasks/T0380-ub-sql-rest.md) | UB SQL follow-up: measure USQ006/007/008 on Oracle Free; move USQ012/014/015/048/050; inventory siblings | procobol-engineer | medium | planned | 0% | T0362 |
+| [T0391](tasks/T0391-plsql-interp-charf-bytes.md) | PL/SQL interpreter: model CHARF host binds in blocks as CHAR(item bytes), like T0387 | procobol-engineer | medium | planned | 0% | T0387 |
+| [T0393](tasks/T0393-mf-ja-30-50-diagram-claims.md) | MF diagrams: 3.0-5.0 claims that do not hold (about 45 rows) | grammar-engineer | medium | planned | 0% | T0386 merged; after T0392 (same files) |
+| [T0394](tasks/T0394-mf-ja-2x-diagram-rows.md) | MF diagrams: 2.x rows (XMLS01/02/09/13, GUID-09861D8F) and noted rows review | grammar-engineer | medium | planned | 0% | after T0393 (same files) |
+| [T0396](tasks/T0396-mf-directives-rest-text.md) | MF directives: read text changes of the remaining cited pages (4.0->5.0, 5.0->6.0) | manual-researcher | medium | planned | 0% | T0395 |
 | [T0013](tasks/done/T0013-ibm-6-5.md) | Enterprise COBOL 6.5 manuals | manual-researcher | medium | merged | 100% |  |
 | [T0017](tasks/done/T0017-fujitsu-literal-separator.md) | Separator required between a literal and the next word (.5E) | grammar-engineer | medium | merged | 100% |  |
 | [T0027](tasks/done/T0027-mfunit-extras.md) | MF Unit Testing Framework: reports of failed cases, metadata, data-driven, coverage | runtime-engineer | medium | merged | 100% |  |
@@ -359,6 +375,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0355](tasks/T0355-mq-mock-code.md) | MQ mock mode: the 12 calls by the IBM MQ 9.4 pages (code part of T0345) | runtime-engineer | low | planned | 0% | T0345 |
 | [T0374](tasks/T0374-mf-xml-version-rule.md) | MF XML/JSON behaviour that differs by version (GUID-EA039140): a rule, not a UB point (was UXJ026) | runtime-engineer | low | planned | 0% | T0364 |
 | [T0381](tasks/T0381-gc-screens-measured-rest.md) | GC screens: run the remaining measured cases (ACCEPT OMITTED, numeric-edited typing, BLANK WHEN ZERO+UPDATE, Backspace/Delete without UPDATE) | runtime-engineer | low | planned | 0% | T0365 |
+| [T0397](tasks/T0397-mf-vs-books-decision.md) | MF Visual Studio books: .NET-only text, decide if relevant | manual-researcher | low | planned | 0% | T0386 merged |
 | [T0002](tasks/done/T0002-analyze-format-fragments.md) | analyze: try the programs that tests build with format! | runtime-engineer | low | merged | 100% |  |
 | [T0024](tasks/done/T0024-calls-hitachi-channel.md) | Calls: Hitachi CALL constants research (25.4.5); implementation in T0339, ASSIGN CHANNEL in T0340 | manual-researcher | low | merged | 100% |  |
 | [T0042](tasks/done/T0042-national-other-dialects.md) | National, DBCS and PIC U items for dialects other than IBM/GC/MF | manual-researcher | low | merged | 100% |  |

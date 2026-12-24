@@ -7,6 +7,10 @@ stale: check with `pgrep` before trusting them.
 
 ## In use
 
+- T0387 procobol-engineer since 2026-12-24 23:45: check, rules/description tests, oracle tests (flock)
+
+
+
 
 
 
@@ -63,6 +67,14 @@ stale: check with `pgrep` before trusting them.
 
 
 ## Log
+- 2026-12-25 00:06 merge-239 (batch 239: T0343 2076c731b, T0383 af1d92829, T0384 a9ab80704, T0385 9005e1ca7, T0386 f7cdffc7c) used ~17 min (green: conflicts reference/SHA256SUMS twice, kept both tails (T0386 replaced 22 sources.tsv hashes on purpose), README union auto-merged; split.mjs --check 0 broken; full-merge4 with WRITE_OVERVIEW 757 s (oracle lock wait 478 s behind T0387): check 0 warnings incl. oracle and mq features, 250 binaries 3215/0, golden full 3/3, NIST Java IBM 384 GC 387 ISO 386, compiled 392/403/403, oracle 47+13+10+6, mq 13+8; overview CRLF-only, no commit; main 6fed997bb pushed; worktrees and w/merge-239, w/t0343-*, w/t0383-* removed; merge-warm kept (tmp removed); box left up for the PM)
+- 2026-12-24 23:58 T0390 runtime-engineer used ~2 min (micro_focus_dbcs 41/41, manual_pages 3/3; e222d197b; target/tmp removed; box left up)
+- 2026-12-24 23:56 T0390 runtime-engineer used ~4 min (review fix: check 0 warnings; micro_focus_dbcs 41/41, micro_focus 167/0, national 28/28, -p cobaltite-ir green; 6c5576c8c; target/tmp removed; box left up)
+- 2026-12-24 23:55 T0389 runtime-engineer used ~12 min (check 0 warnings; rules+grammars+parser+ir, interp subsets, semantics options, java unspecified green but docs_list_the_points_of_the_registry, which needs the docs row after T0343; target/tmp removed; box left up)
+- 2026-12-24 23:48 T0390 runtime-engineer used ~6 min (check --workspace --tests 0 warnings; interp micro_focus_dbcs 41/41, micro_focus 167/0 (4 ignored), national 28/28; -p cobaltite-ir green; manual_pages 3/3; 4cfffd65b; target/tmp removed; box left up)
+- 2026-12-24 23:16 T0383 procobol-engineer used ~4 min (review fix af1d92829; check 0 warnings; oracle_sjis 6/6 twice, 45 s and 43 s; target/tmp removed; box left up for the PM)
+- 2026-12-24 23:15 T0343 docs-writer used ~13 min (overview regen identical; docs tests green; check 0 warnings; full workspace 251 binaries 3217/0; a2b47c659; target/tmp and release removed; box left up: T0383 in use)
+- 2026-12-24 23:08 T0383 procobol-engineer used ~6 min (check with oracle feature 0 warnings; oracle_sjis 6/6, the parallel test 72 s, down from 410-560 s; 9d8551080; target/tmp removed; box left up for the PM)
 - 2026-12-24 13:54 merge-238 (batch 238: T0029 44d617db8, T0358 5e6d724aa) used ~12 min (green, no conflicts; full-merge4 592 s warm: check 0 warnings incl. oracle and mq features, 249 binaries 3212/0, golden full 3/3, NIST Java IBM 384 GC 387 ISO 386 (up from 382/385/384), compiled 392/403/403, oracle 47+13+10+6, mq 13+8; main e97aa4423 pushed; w/merge-238, w/t0029-*, w/t0358-* removed, merge-warm tmp removed, merge-warm kept; box left up for the PM)
 - 2026-12-24 13:41 T0358 java-engineer used ~14 min (check workspace + oracle features 0 new warnings, cobaltite-java sql 176/176, oracle_sjis 6/6 with 68 programs; green, 5e6d724aa; target/tmp removed; box left up for the PM)
 - 2026-12-24 13:29 T0382 general-purpose used ~54 min on m6a (old merge flow cold 951 s; full-merge4 cold 748 s, warm with core touched 1050 s incl. ~440 s Oracle lock wait (T0358); all green same counts; w/t0382-merge-speed removed; w/merge-warm kept (8.7 GB) for the next batch; box left up: T0358 in use)
@@ -546,3 +558,7 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-24 11:28 pm: user chose AMI + Spot in another AZ; create-image ami-04b006adf088a90b1 from i-02654fcefdec8f109 (stopped).
 - 2026-12-24 12:35 pm: AMI ami-04b006adf088a90b1 ready 12:28; launched i-07551972fe8713faa m6a.32xlarge Spot (persistent, stop) in ap-northeast-1c from it, no user-data; tools, Oracle containers, worktrees present; 3-hour limit at 15:29. box.sh id now new instance; old i-02654fcefdec8f109 parked (id.parked-*), its persistent request still open (may start itself; idle check stops it). Note: /var/lib/tools is a file.
 - 2026-12-24 13:55 pm: batch 238 pushed (e97aa4423); box stopped (box.sh down). Up 12:29-13:55 (~1.4 h, ~$2.1). Day total ~$10.7.
+- 2026-12-24 23:02 pm: box i-07551972fe8713faa up (user approved 23:00) for T0383, T0343 (+ research measurements). Oracle ready.
+- 2026-12-24 23:31 pm: box idle-stopped at 23:27 (idle check); restart needs approval.
+- 2026-12-24 23:35 pm: user: restart box once T0389/T0390 code is ready (batch the tests).
+- 2026-12-24 23:42 pm: box up (user: restart once T0389/T0390 ready) for T0343, T0387, T0389, T0390, batch 239.
