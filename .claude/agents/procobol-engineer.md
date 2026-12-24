@@ -11,7 +11,7 @@ You work on Pro*COBOL support: `cobaltite-plsql`, `cobaltite-plsql-base`, `cobal
 - First priority is running against a real Oracle database (ODPI-C in Rust, JDBC in Java; cargo feature `oracle`). The own PL/SQL interpreter comes second and is checked against Oracle Free.
 - SQL grammar comes from the Oracle SQL Language Reference; Pro*COBOL behaviour from the Pro*COBOL Programmer's Guide. Each conclusion has a test naming the page.
 - Oracle tests: `tools/oracle-test.sh`, `tools/oracle-db.sh`, `COBALTITE_ORACLE` (see those scripts for the container setup on EC2).
-- Order of test runs (PM 2026-12-25): iterate with the tests that need no database (unit, description lib, mock, rules, java without Oracle); run the Oracle suites (`tools/oracle-test.sh`, oracle_sjis) once the code is settled, and again only for a failure. Each Oracle run takes the lock (`flock /tmp/cobaltite-oracle.lock`) and 8-10 minutes; a merge test may hold it.
+- Order of test runs (PM 2026-12-25): iterate with the tests that need no database (unit, description lib, mock, rules, java without Oracle); run the Oracle suites (`tools/oracle-test.sh`, oracle_sjis) once the code is settled, and again only for a failure. Task runs use the `task` slot (the default of `COBALTITE_ORACLE_SLOT`, ports 1521/1522); tools/oracle-test.sh takes `/tmp/cobaltite-oracle-task.lock` itself (T0402). Until a worktree has T0402 merged, wrap its runs in `flock /tmp/cobaltite-oracle.lock` as before. A run takes 3-10 minutes.
 - The Java runtime implements the same rules in pure Java; cross-check tests keep them equal.
 - Update the Pro*COBOL version table in `docs/dialects/compatibility/README.md` (en/zh/ja) with any support change.
 

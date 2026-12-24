@@ -28,3 +28,7 @@ Source: T0395 Result (tasks/T0395-mf-directives-23-text.md, test names per area)
 ## Result
 
 ## Notes for others
+- 2026-12-25 00:45 pm: from T0398: also ARITHMETIC "$SET: 不可" on the 2.2/2.2U1 pages (area A row left out of T0398).
+- 2026-12-25 00:49 pm: from T0388: remove GUID-4ADDAE29 (FASTINIT) from manual_pages_exempt.tsv when its test is added; docs (evidence/micro-focus.md #mf-amc-ja-editions, dialect-versions.md) list these defaults as gaps: update them.
+- 2026-12-25 00:55 pm: from T0398: register the 2.3 CHECKREFMOD reason (the 2.3 page does not say what a failed check does) as an unspecified point (policy), instead of the plain refusal.
+- 2026-12-25 00:56 pm: from T0398 review nits: fix the "no page tells" comments at options.rs:1584 and in the doc comment of micro_focus_dbspace_set_anywhere_until_2_3_hrcdrhcdir2j; add the pages searched (three cyadir, HHBUCHCOMP08, HRCDRHCDIR0D 3.0-10.0) to docs/evidence/micro-focus.md.

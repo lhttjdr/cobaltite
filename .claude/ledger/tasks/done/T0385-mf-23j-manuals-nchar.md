@@ -82,3 +82,5 @@ Scope extension, all Japanese editions 2.1J–11.0J (2026-12-24 23:13):
 - 2026-12-24 23:28 pm: correction: HRLHLHEDBC01 of ja 2.1–2.3 U2 defines quoted NCHAR literals ("NCHAR 定数"), dropped from 3.0; T0385 did not cover that rule. Follow-up T0390.
 - 2026-12-24 23:49 pm: batch 239 dispatched to merge-tester.
 - 2026-12-25 00:07 pm: merged in batch 239 (main 6fed997bb, pushed).
+
+- 2026-12-25 pm: correction: the Result section above holds MQ text pasted from T0345 by mistake; the T0385 findings are in its Log and in docs/evidence/micro-focus.md#mf-amc-ja-editions (T0388).

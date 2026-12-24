@@ -28,3 +28,4 @@ Source: T0386 Result (tasks/T0386-mf-ja-editions-coverage.md, "Proposed split"),
 ## Result
 
 ## Notes for others
+- 2026-12-25 00:45 pm: from T0398: CHECKREFMOD "JVM only" for 3.0-10.0 rests on the 11.0 page only; check those pages.
