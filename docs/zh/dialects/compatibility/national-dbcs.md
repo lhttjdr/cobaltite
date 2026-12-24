@@ -94,7 +94,11 @@ Micro Focus 的 UTF-8 数据项（`PIC U`、`U"…"`、`UX"…"`）在每个级�
 - 由于 MF 不再禁止，DBCS 字面量可以作为 `CALL` 和 `CANCEL` 中的程序名（HRLHLHDBCS12、HRLHLHDBCS13）以及 `ASSIGN` 中的文件名（HRLHLHDBCS0Q）：名字就是其字符，与由这些字符组成的字母数字字面量相同；DBCS 类数据项中的名字被拒绝，因为页面没有说明其末尾的 DBCS 空格是否属于名字。
 - `JUSTIFIED` 的 DBCS 数据项从右边填充，从左边截断（HRLHLHDBCS0S）。
 - 带 `B` 的 `PIC G` 是 DBCS 编辑数据项，每个 `B` 插入一个 DBCS 空格（HRLHLHDBCS0T）；这种数据项不能是 `JUSTIFIED`，也不能是 `STRING` 或 `UNSTRING` 的接收项；`B` 与 `N` 一起时被拒绝，因为页面只有 `G` 和 `B`。
-- `LENGTH` 和 `BYTE-LENGTH` 接受 DBCS 字面量（HRLHLHDBCS01S014）和 DBCS 数据项，以字节计，与国家字符以外任何类的数据项相同（HRLHLHPDF70O）；IBM 的 `LENGTH` 不接受 DBCS 数据项（其 6.4 Language Reference 第 583 页）。
+- DBCS 数据项的 `LENGTH` 按字符计数，因为 "the length of the data item for all purposes is the number of" 其 `G` 和 `B`（Net Express 5.1 WP1 的 lhdbcs01.htm，HRLHLHDBCS01S010）；AMC 白皮书 074（MFWPV3-2402-00MFB）也按字符计算这类数据项。`BYTE-LENGTH` 给出 DBCS 数据项和字面量的字节数（HRLHLHDBCS01S014）。测试 `lengths`；查找记录见[证据](../../evidence/README.md#length-nchar-t0443)。
+  - DBCS 字面量的 `LENGTH` 是点 `UNC020`，默认拒绝：`LENGTH` 的 Returned Values 只提到 "alphanumeric literal" 和 "national literal"（HRLHLHPDF70O）。`unguaranteed` 按字符计数（[unspecified-behaviour.md](../../unspecified-behaviour.md)）。测试 `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
+  - COBOL 3.2（`MF:3.2`）在此拒绝 DBCS 数据项或字面量："For MF only: It must not be DBCS"（Language Reference，Issue 14，language-reference-48.htm）。测试 `length_dbcs_refused_mf32_language_reference_48`。
+  - IBM 的 `LENGTH` 不接受 DBCS 数据项（其 6.4 Language Reference 第 583 页）。
+  - Java 拒绝 DBCS 数据项；字面量只在 `unguaranteed` 下以折叠好的数到达 Java。测试 `dbcs_length_unc020_hrlhlhpdf70o`（cobaltite-java）。
 - 其他函数不接受 DBCS 字面量，因为其页面没有说明它们按一个字节还是两个字节取字符，而 `REVERSE` 和 `UPPER-CASE` 必须知道这一点（测试见 `micro_focus_dbcs.rs`）。
 
 指令 `NCHAR"2"`（以及不带值的 `NCHAR` 和 `JAPANESE`）自 2026-12-22 起被接受。从字母数字数据项到 NCHAR 数据项的 `MOVE` 也会执行：只有遇到空格以外的单字节字符时才使程序停止，因为任何版本的手册都没有“对应的双字节字符”对照表（[evidence.md](../../evidence/README.md)）。
@@ -121,6 +125,7 @@ Micro Focus 的 UTF-8 数据项（`PIC U`、`U"…"`、`UX"…"`）在每个级�
 - 只转换被传送的部分：被截掉的部分不检查。DBCS 字符的首字节后面没有能结束它的字节时，程序也停止。EUC 中的半角片假名（x"8E" 加一个字节）和三字节字符（x"8F" 加两个字节）同样使程序停止，消息给出它们的长度；`MOVE CORRESPONDING` 对每一对作同样的检查。
 - NCHAR-EDITED 对 `B` 放入 X"8140"/X"A1A1"，对 `0` 放入 X"824F"/X"A3B0"，在 EUC 中对 `/` 放入 X"A1BF"（HRLHLHEDBC0N）。拒绝：Shift JIS 中的 `/`，各版本都印为 x"851E"，这不是 Shift JIS 的字符；带 `NODBSPACE` 的 `B`，它可能是 X"8140" 也可能是 x"2020"（HRCDRHCDIR2J）。
 - 本机程序用同一个运行时传送。Java 拒绝 NCHAR 类数据项，因为它没有 DBCS 数据项。
+- NCHAR 数据项的 `FUNCTION LENGTH` 在所有级别都按字符计数，`PIC N(3)` 或 `PIC NBN` 为 3：每个 `N`、`B`、`/` 或 `0` 是 "one 2-byte character position"，而 "except where otherwise stated, the length of the data item for all purposes is the number of" 它们（Net Express 5.1 WP1 的 lhedbc01.htm；HRLHLHEDBC01；COBOL 3.2 additional-topics-45）；AMC 白皮书 074 也按字符计算这类数据项。`BYTE-LENGTH` 给出字节数。测试 `nchar_item_length_characters_lhedbc01_white_paper_074`。
 - 比较按字节进行，两个 NCHAR 操作数中较短的用 DBCS 空格填充；长度不同的组数据项被拒绝，因为页面只对 DBCS 操作数填充（HRLHLHEDBC0T）。`STRING`、`UNSTRING` 和 `INSPECT` 拒绝混合操作数（HRLHLHEDBC0X、HRLHLHEDBC10、HRLHLHEDBC11）。
 
 在 `NCHAR` 下，只含 DBCS 字符的带引号字面量到级别 15（Visual COBOL 之前的产品）为止是 NCHAR 字面量，从 Visual COBOL 2.1（级别 16）起是字母数字的。白皮书称旧的解释是“在 Visual COBOL 中修正的缺陷”；Cobaltite 在凡是可以写 NCHAR 字面量的地方按级别依照它。
@@ -129,8 +134,8 @@ Micro Focus 的 UTF-8 数据项（`PIC U`、`U"…"`、`UX"…"`）在每个级�
 - 到级别 15：作为 NCHAR 数据项的 `VALUE`，用 DBCS 空格填充，不能比数据项长（MF COBOL 3.2、Server Express 4.0 SP2、Net Express 5.0 与 5.1 WP1 的 “NCHAR Literals”）；与 NCHAR 数据项比较（HRLHLHEDBC0T）；传送给 `JUSTIFIED` 的 NCHAR 数据项（HRLHLHEDBC0Y S2）；带它的 `ALL` 就是带 NCHAR 字面量的 `ALL`。
 - 到级别 15 仍拒绝：与字母数字数据项比较，和 `N"..."` 一样。白皮书只给出 DBCS 填充的一个例子，不是规则，而 HRLHLHEDBC0T 只对 DBCS 操作数填充。
 - 到级别 15，只有当关系条件的某个操作数就是这种字面量时，拒绝信息才提到白皮书；只有 `N"..."` 时不提。例如 `A-WK = N"あいう" OR "日本"` 中第一个关系被拒绝，不带此说明。测试 `nchar2_quoted_dbcs_literal_note_by_operand_white_paper_6_1_2`。
-- 从 2.1 起 `FUNCTION LENGTH` 给出其字节数，Shift JIS 下 `"日本"` 为 4，与字母数字字面量相同（HRLHLHPDF70O）。不用 `NCHAR` 时它在所有级别都是字母数字字面量，同样为 4。测试 `nchar2_quoted_dbcs_literal_length_white_paper_6_1_2`。
-  - 到级别 15 在 `NCHAR` 下它是 NCHAR 字面量，没有页面说明其 `LENGTH`（未决，T0443）。NCHAR 一章说 "All DBCS literals can be used wherever nonnumeric literals can be used, subject to rules and exceptions given in the appropriate places in this chapter"（Net Express 5.1 WP1 lhedbc01.htm，"Category of NCHAR Literals"），但 `LENGTH` 的 Returned Values 只提到 "alphanumeric literal" 和 "national literal"（同书 lhpdf70o.htm）。
+- 从 2.1 起 `FUNCTION LENGTH` 给出其字节数，Shift JIS 下 `"日本"` 为 4，与字母数字字面量相同（HRLHLHPDF70O）。不用 `NCHAR` 时它在所有级别都是混合字面量，"of category alphanumeric"（lhedbc01.htm），按字节计，`"あいうえお"` 为 10，与 AMC 白皮书 074 相同。测试 `nchar2_quoted_dbcs_literal_length_white_paper_6_1_2`。
+  - 到级别 15 在 `NCHAR` 下它是 NCHAR 字面量，没有页面说明其 `LENGTH`：与 `N"..."` 一样是点 `UNC020`，默认拒绝。NCHAR 一章说 "All DBCS literals can be used wherever nonnumeric literals can be used, subject to rules and exceptions given in the appropriate places in this chapter"（Net Express 5.1 WP1 lhedbc01.htm，"Category of NCHAR Literals"），但 `LENGTH` 的 Returned Values 只提到 "alphanumeric literal" 和 "national literal"（同书 lhpdf70o.htm；2.1 起的 HRLHLHPDF70O 措辞相同）。测试 `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
   - `BYTE-LENGTH` 从级别 21 起才有（GUID-60E2DD1E），此时该字面量是字母数字的，同样为 4；更低级别作为该级别没有的函数被拒绝。
 - `"日" & "本"` 这样的连接表达式在任何级别都不是 NCHAR 字面量，其中带引号的部分也不是：与字母数字数据项比较时照常执行（lhedbc01.htm "NCHAR Literals"；HRLHLHCLANU014F006）。测试 `nchar2_quoted_dbcs_literal_note_by_operand_white_paper_6_1_2`。
 - 到级别 15 也拒绝：在 `STRING`、`UNSTRING` 和 `INSPECT` 中与字母数字操作数混用，因为只要有一个是 NCHAR，所有操作数都是（HRLHLHEDBC0X、HRLHLHEDBC10、HRLHLHEDBC11）；从 2.1 起可以执行。
