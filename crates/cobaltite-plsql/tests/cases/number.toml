@@ -1,6 +1,6 @@
 # NUMBER and its arithmetic (SQL Language Reference 23, "NUMBER Data Type", 2-12; LR 23, ch. 3,
 # "Arithmetic Operators"; ch. 4, "NUMBER Data Types"). Values are those of Oracle AI Database 26ai
-# Free 23.26.4 unless `oracle = false` says the case is by the manual (docs/evidence.md).
+# Free 23.26.4 unless `oracle = false` says the case is by the manual (docs/evidence/plsql.md).
 
 [[case]]
 name = "division rounds the 40th digit to the nearest, half away from zero"

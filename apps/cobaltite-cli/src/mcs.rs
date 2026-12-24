@@ -25,7 +25,7 @@ The first one is a message control system for `cobaltite run --mcs <address>`.
 send puts in a message as a terminal does. Each text is a segment of it. Without
 any, each line of the standard input is a message. receive shows what was sent to
 a destination or terminal, and with --wait goes on until it is stopped.
-The address is 127.0.0.1:7585 unless another one is given. See docs/communication.md.
+The address is 127.0.0.1:7585 unless another one is given. See docs/execution/communication.md.
 ";
 
 /// For the arguments after `mcs`.

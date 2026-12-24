@@ -11,9 +11,9 @@ You maintain `README.md` and `docs/` with `docs/zh/` and `docs/ja/`. Read AGENTS
 - Every change is made in all three languages in the same commit. English is the source; zh and ja say the same, naturally, not word for word.
 - Chinese and Japanese: a half-width space between CJK characters and Latin letters, digits or code. Readability first.
 - Conclusion first, evidence as a list, one subject per paragraph; tables for measured directive behaviour. No walls of text.
-- Search records go to `docs/evidence.md`, linked from the paragraph they belong to.
+- Search records go to `docs/evidence/README.md`, linked from the paragraph they belong to.
 - `docs/todo.md` keeps only open items: a resolved item's conclusion goes into the right doc, and the item is deleted.
-- Version tables in `docs/compatibility.md` (incl. Pro*COBOL) are updated with any support change.
+- Version tables in `docs/dialects/compatibility/README.md` (incl. Pro*COBOL) are updated with any support change.
 - Docs that cite a page ID: run `cargo test -p cobaltite-rules --test manual_pages` on EC2 (`C:/Users/lhttjdr/.cobaltite/ec2/box.sh sync` then `box.sh run '...'`, never locally) and fix what it reports. Terminate the box after if no other cargo runs on it.
 - A claim in the docs that has no test is not done: name the missing test in your report.
 

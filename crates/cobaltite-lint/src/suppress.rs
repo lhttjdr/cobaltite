@@ -1,4 +1,4 @@
-//! Suppression by comments (docs/lint.md, "Suppression in the source"): `cobaltite-lint:` and one of
+//! Suppression by comments (docs/using/lint.md, "Suppression in the source"): `cobaltite-lint:` and one of
 //! `allow`, `allow-next`, `allow-paragraph` and `allow-file`, with the IDs of the rules. They are
 //! ordinary comments, which every compiler ignores.
 

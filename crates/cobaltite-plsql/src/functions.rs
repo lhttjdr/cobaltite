@@ -1011,7 +1011,7 @@ impl Machine<'_> {
 
 /// The result of a function of `math` as a value: a result of 1.0 x 10^126 or more is
 /// ORA-01426, numeric overflow (SQL Language Reference 23, "NUMBER Data Type", 2-12; Oracle
-/// Database Free 23.26.4 gives a corrupted value in PL/SQL, docs/evidence.md, "A result of
+/// Database Free 23.26.4 gives a corrupted value in PL/SQL, docs/evidence/plsql.md, "A result of
 /// 1.0 x 10^126 or more"), and what else is ORA-06502.
 fn math_value(r: Result<Number, Arithmetic>, at: Pos) -> Done<Value> {
     match r {
@@ -1728,7 +1728,7 @@ fn ceil_or_floor(n: &Number, up: bool, at: Pos) -> Done<Number> {
 }
 
 // The functions of dates (SQL Language Reference 23, ch. 7), measured on Oracle Database Free
-// 23.26 where the pages are silent (docs/evidence.md, "PL/SQL: functions of dates").
+// 23.26 where the pages are silent (docs/evidence/plsql.md, "PL/SQL: functions of dates").
 
 const SECONDS_PER_DAY: i64 = 86_400;
 

@@ -2,7 +2,7 @@
 //! in `.toml` files which do not depend on the language of an implementation. The interpreter runs
 //! them (tests/cases.rs), Oracle Database runs them as well (cobaltite-description, the feature
 //! `oracle`), which keeps them true, and a second implementation can run them too. The format is
-//! in docs/input.md, "Cases of PL/SQL".
+//! in docs/using/input/interpreters.md, "Cases of PL/SQL".
 //!
 //! ```toml
 //! [[case]]
@@ -23,7 +23,7 @@
 //! - `refused`: what the interpreter refuses, which a part of its message is; Oracle Database does
 //!   not run these cases.
 //! - `oracle = false`: a case which the manual tells, and which Oracle Database Free 23.26.4 does
-//!   otherwise (docs/evidence.md); Oracle Database does not run it.
+//!   otherwise (docs/evidence/plsql.md); Oracle Database does not run it.
 //! - `database = true`: a case whose SQL needs a database, with the tables which the statements
 //!   `setup` of the file make and `cleanup` drops; the interpreter runs it with Oracle Database.
 
@@ -40,7 +40,7 @@ pub struct Case {
     pub binds: Vec<Bind>,
     pub expect: Expect,
     /// `oracle = false`: the case is by the manual, which Oracle Database Free 23.26.4 does
-    /// not do (docs/evidence.md); Oracle does not run it.
+    /// not do (docs/evidence/plsql.md); Oracle does not run it.
     pub oracle: bool,
     /// `database = true`: its SQL needs the tables of `setup`, which only a database has; the
     /// interpreter runs it with Oracle Database, as Oracle Database itself does.

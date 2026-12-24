@@ -494,7 +494,7 @@ pub enum Certainty {
     Unsure,
     /// The program can be compiled, but has something which does not do
     /// anything, or may not do what it seems to: a lint, whose ID in [`Issue::id`]
-    /// is one of [`remarks::ALL`] (docs/lint.md).
+    /// is one of [`remarks::ALL`] (docs/using/lint.md).
     Remark,
 }
 
@@ -504,7 +504,7 @@ impl Certainty {
     }
 }
 
-/// The IDs of the rules of the remarks, which the linter can turn off or make errors (docs/lint.md,
+/// The IDs of the rules of the remarks, which the linter can turn off or make errors (docs/using/lint.md,
 /// "The rules of check's remarks"). An ID is never changed nor used again.
 pub mod remarks {
     /// A paragraph, section or statement which no path reaches.

@@ -1,6 +1,6 @@
 //! UTL_RAW, by the PL/SQL Packages and Types Reference 23 ("PTR"), chapter UTL_RAW, and as Oracle
 //! Database Free 23.26.4 does where the manual is silent or says otherwise (measured; see
-//! docs/evidence.md, "PL/SQL: UTL_RAW on Oracle Database Free 23.26").
+//! docs/evidence/plsql.md, "PL/SQL: UTL_RAW on Oracle Database Free 23.26").
 //!
 //! A RAW is its hexadecimal characters in upper case in [`Value::Text`], of an even length: the
 //! representation which `Type::Raw` and the binds of the database already use.

@@ -1,4 +1,4 @@
-//! The machine-readable output of `check`, `run` and `test` (`--json`), see docs/json.md.
+//! The machine-readable output of `check`, `run` and `test` (`--json`), see docs/using/json.md.
 //!
 //! Positions and names are written as in the CFG/DFD export, so that a tool can join them:
 //! `file` relative to the project (or the current folder), with `/`; `line` and `column` from 1, in
@@ -90,7 +90,7 @@ impl Paths {
         json!({ "file": self.name(&source.to_string_lossy()), "copy": [] })
     }
 
-    /// Where a finding of the linter is (docs/lint.md, Output): the place the linter keeps, written as
+    /// Where a finding of the linter is (docs/using/lint.md, Output): the place the linter keeps, written as
     /// `node` writes a position. Without one, only the file.
     pub fn place(&self, source: &Path, place: Option<&cobaltite_lint::Place>) -> Value {
         let Some(p) = place else { return self.file(source) };

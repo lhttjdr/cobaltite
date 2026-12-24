@@ -1,6 +1,6 @@
 //! How `check` and `lint` read a file: by the options of the command line, or with `--project`
-//! by the settings of the project for that file (docs/project.md), and the settings of the linter
-//! for it (docs/lint.md).
+//! by the settings of the project for that file (docs/using/gui-features.md), and the settings of the linter
+//! for it (docs/using/lint.md).
 
 use std::path::Path;
 use std::sync::Arc;
@@ -38,7 +38,7 @@ pub struct Read {
 pub struct Failed(pub String, pub u8);
 
 /// The grammars which all threads of `check` or `lint` share, built once for the command
-/// (docs/performance.md): those of the options, or with `--project` those of the settings of the
+/// (docs/execution/performance.md): those of the options, or with `--project` those of the settings of the
 /// project for the first file, with the project. A thread builds grammars of its own only for a
 /// file whose settings ask for other grammars (another grammar folder or other word rules).
 pub enum Shared {
@@ -216,7 +216,7 @@ mod tests {
     }
 
     /// `check` and `lint` build the grammars once for all their threads, with `--project` too,
-    /// where they were built for the options and again in each thread (T0146, docs/performance.md
+    /// where they were built for the options and again in each thread (T0146, docs/execution/performance.md
     /// "Memory at real size").
     #[test]
     fn threads_share_the_grammars_built_once() {

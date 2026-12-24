@@ -89,7 +89,7 @@ impl fmt::Display for Level {
 }
 
 /// The sources on which values may be measured, each for its own scopes only. The compilers and
-/// run-time systems of IBM, Micro Focus, Fujitsu and Hitachi are never one (docs/evidence.md).
+/// run-time systems of IBM, Micro Focus, Fujitsu and Hitachi are never one (docs/evidence/README.md).
 pub const SOURCES: &[(&str, &str, &[&str])] = &[
     ("cobc", "GnuCOBOL cobc", &["GC"]),
     ("oracle-free", "Oracle Database Free", &["ORACLE", "PLSQL"]),
@@ -425,7 +425,7 @@ fn point(code: &str, area: &str, table: &Table) -> Result<Point, String> {
             let source = get(m, "source", "measured")?;
             match SOURCES.iter().find(|s| s.0 == source) {
                 None => return Err(format!("measured: no source {source}")),
-                // Never a source outside its scopes: GnuCOBOL is no evidence for Micro Focus (docs/evidence.md).
+                // Never a source outside its scopes: GnuCOBOL is no evidence for Micro Focus (docs/evidence/README.md).
                 Some((_, _, scopes)) if !scopes.contains(&scope.as_str()) => return Err(format!("measured: {source} is no source for {scope}")),
                 Some(_) => {}
             }

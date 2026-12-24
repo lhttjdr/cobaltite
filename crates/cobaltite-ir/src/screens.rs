@@ -659,7 +659,7 @@ impl<'a> Lowerer<'a> {
 
     fn can_type(&self, place: &Place, node: &Rc<Tree>) -> Result<()> {
         // NCHAR: ACCEPT formats 4 and 5 turn the characters of one byte typed into an item of class NCHAR into "their
-        // double-byte equivalent" (HRLHLHEDBC0V), whose table no manual of any edition has (docs/evidence.md).
+        // double-byte equivalent" (HRLHLHEDBC0V), whose table no manual of any edition has (docs/evidence/README.md).
         if matches!(&*place.kind, Kind::Dbcs(Some(_), _, Some(_))) {
             let text = format!(
                 "not supported: ACCEPT for {} on the screen, which is of class NCHAR: characters of one byte typed into it are converted \

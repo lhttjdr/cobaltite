@@ -1,5 +1,5 @@
 //! The points of CICS and DL/I in the registry of behaviour no manual settles (docs/unspecified-behaviour.md,
-//! `unspecified/cics.toml`, `unspecified/dli.toml`; the search in docs/evidence.md, "CICS and DL/I: points no
+//! `unspecified/cics.toml`, `unspecified/dli.toml`; the search in docs/evidence/cics-mq.md, "CICS and DL/I: points no
 //! manual settles"). The places which ask for them are pinned by `crates/cobaltite-interp/tests/cics.rs`.
 
 use cobaltite_rules::unspecified::{registry, Class, Decision, Level, Policy, Why};
@@ -57,7 +57,7 @@ const POINTS: &[(&str, &str)] = &[
 const RETIRED: &[&str] = &["UCI008", "UCI011", "UCI012", "UCI024", "UCI025", "UCI026", "UCI027", "UCI028", "UCI038", "UDL001", "UDL002", "UDL003"];
 
 /// The registry has these points of CICS and none of DL/I, each of the scope CICS and the class unknown, with
-/// its search record in docs/evidence.md and the page searched; and the retired codes.
+/// its search record in docs/evidence/README.md and the page searched; and the retired codes.
 #[test]
 fn points_of_cics_and_dli_are_these() {
     let all = registry();
@@ -66,7 +66,7 @@ fn points_of_cics_and_dli_are_these() {
     for (code, page) in POINTS {
         let p = all.point(code).unwrap();
         assert_eq!((p.scope.as_str(), p.class), ("CICS", Class::Unknown), "{code}");
-        assert!(p.searched.starts_with("evidence.md#cics-"), "{code}: {}", p.searched);
+        assert!(p.searched.starts_with("docs/evidence/cics-mq.md#cics-"), "{code}: {}", p.searched);
         assert!(p.searched.contains(page), "{code}: {} does not name {page}", p.searched);
     }
     for code in RETIRED {

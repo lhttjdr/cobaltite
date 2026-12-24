@@ -1,4 +1,4 @@
-//! The binary unit file of `cobaltite analyze` (docs/graph-export.md, "Unit files").
+//! The binary unit file of `cobaltite analyze` (docs/ai/graph-export/units.md, "Unit files").
 //!
 //! A unit is its JSON lines. Each line is cut into tokens: a JSON string value, a number, or the
 //! text between them with its keys (`,"line":`). The file holds, for each line, the number of its

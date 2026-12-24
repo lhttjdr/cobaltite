@@ -173,7 +173,7 @@ fn fnv1a(text: &str) -> u64 {
 
 /// Two programs of the NIST suite, through the whole chain, against the output of the Java
 /// implementation (tools/golden-cobol, stage `all`, FIXED). The suite has no licence and its
-/// programs say "NOT FOR DISTRIBUTION" (docs/evidence.md#nist-suite-and-copybooks-licence), so
+/// programs say "NOT FOR DISTRIBUTION" (docs/evidence/README.md#nist-suite-and-copybooks-licence), so
 /// neither the programs nor the outputs, which hold their text, are in the repository: the
 /// programs are read from the suite, and the outputs are kept as their hash and length.
 #[test]

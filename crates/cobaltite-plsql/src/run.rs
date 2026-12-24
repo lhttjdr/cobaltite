@@ -6369,7 +6369,7 @@ impl<'a> Checker<'_, '_, 'a> {
 fn outside(e: crate::datetime::Outside, at: Pos) -> Stop {
     match e {
         crate::datetime::Outside::Year => raised(1841, "ORA-01841: (full) year must be between -4713 and +9999, and not be 0", at),
-        crate::datetime::Outside::BeforeChrist => not_yet("dates before Christ, about which Oracle Database Free 23.26 is not the same with itself, and which no page explains (SQL Language Reference 12.2 to 26, Using Julian Days and Table 2-4, give only the range from 4712 BC and the astronomical years of the Julian days; docs/evidence.md)"),
+        crate::datetime::Outside::BeforeChrist => not_yet("dates before Christ, about which Oracle Database Free 23.26 is not the same with itself, and which no page explains (SQL Language Reference 12.2 to 26, Using Julian Days and Table 2-4, give only the range from 4712 BC and the astronomical years of the Julian days; docs/evidence/plsql.md)"),
     }
 }
 
@@ -6625,7 +6625,7 @@ fn datetime_arithmetic(op: Binary, x: &Value, y: &Value, at: Pos) -> Option<Done
                 let move_months = |d: DateTime| {
                     d.plus_months(m).map_err(|e| match e {
                         crate::datetime::Months::NotInMonth => raised(1839, "ORA-01839: date not valid for month specified", at),
-                        crate::datetime::Months::Gap => not_yet("months added into the days 1582-10-05 to 1582-10-14, which Oracle keeps as they are with the Julian day of other days (docs/evidence.md)"),
+                        crate::datetime::Months::Gap => not_yet("months added into the days 1582-10-05 to 1582-10-14, which Oracle keeps as they are with the Julian day of other days (docs/evidence/plsql.md)"),
                     })
                 };
                 let stamp = match (x, y) {
@@ -7678,7 +7678,7 @@ impl Machine<'_> {
 
     /// The value of a session function: USER, UID, SYS_GUID, or SYS_CONTEXT(namespace, attribute
     /// [, length]) (SQL Language Reference 23, chapter 7; measured on Oracle Database Free
-    /// 23.26.4; docs/evidence.md#plsql-session-functions). The values come from
+    /// 23.26.4; docs/evidence/plsql.md#plsql-session-functions). The values come from
     /// [`Sql::session`]: the database, or `[database.session]` of the description of the input.
     fn session_value(&mut self, f: session::Function, args: &[Expr], at: Pos) -> Done<Value> {
         match f {
@@ -10446,7 +10446,7 @@ fn ora_06550(errors: &[Compiled]) -> Failed {
 /// gives them: the last line of each is `Help:` with the address of the page of its first error,
 /// which no manual tells, and which ERROR_MESSAGE_DETAILS = OFF does not take away (it takes away
 /// only the details of the values, Database Reference 26, "ERROR_MESSAGE_DETAILS"); see
-/// docs/evidence.md, "The Help line of the errors of Oracle 26". The errors of
+/// docs/evidence/plsql.md, "The Help line of the errors of Oracle 26". The errors of
 /// RAISE_APPLICATION_ERROR, -20000 to -20999, have no such line (measured). Release 23 has the
 /// texts of 26: the Error Help pages of 26ai are those of 23ai, which has none of its own
 /// (reference/oracle/database-error-help). Other releases have other texts (ORA-06502 is
@@ -10494,13 +10494,13 @@ pub fn run_block(text: &str, binds: &mut [BlockBind], sql: &mut dyn Sql, session
 
 /// Whether an error has the `Help:` line of Oracle Database 23 and 26. Releases 19 and 21 do not
 /// have it: the messages of Database Error Messages 19 and 21, and of the error help pages of 21c
-/// and 19c, have none (docs/evidence.md#plsql-versions).
+/// and 19c, have none (docs/evidence/plsql.md#plsql-versions).
 fn has_help_line(version: &str) -> bool {
     matches!(version, "23" | "26")
 }
 
 /// The releases whose errors have older texts than those of 26ai: 19 and 21, from the 19c and
-/// 21c tabs of the error help pages (docs/evidence.md#plsql-versions).
+/// 21c tabs of the error help pages (docs/evidence/plsql.md#plsql-versions).
 fn has_old_messages(version: &str) -> bool {
     matches!(version, "19" | "21")
 }

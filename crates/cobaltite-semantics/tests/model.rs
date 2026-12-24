@@ -702,7 +702,7 @@ fn methods() {
 /// units after it, so its paragraph is one of the program of that statement (Programmer's Guide,
 /// G 8-15, 8-17): a name in SQL which is no paragraph of this program is not looked up here, one
 /// which is, is. Without Pro*COBOL both are. The paragraphs are known by name once for each program,
-/// not searched for each name in SQL (T0159, docs/performance.md "Language server: latency per edit").
+/// not searched for each name in SQL (T0159, docs/execution/performance.md "Language server: latency per edit").
 #[test]
 fn whenever_labels_of_pro_cobol() {
     let source = program(

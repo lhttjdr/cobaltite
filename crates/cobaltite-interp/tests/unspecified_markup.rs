@@ -83,7 +83,7 @@ fn case(code: &'static str, dialect: Dialect, data: &'static str, procedure: &'s
 /// One case for each point of the area, with the pages its entry names.
 fn cases() -> Vec<Case> {
     vec![
-        // GUID-958A71F1, HRLHLHPDFC0F, HRLHLHCLANU020 of Visual COBOL; evidence.md, the four open points of XML.
+        // GUID-958A71F1, HRLHLHPDFC0F, HRLHLHCLANU020 of Visual COBOL; docs/evidence/README.md, the four open points of XML.
         case("UXJ001", MF, GRP, "M. MOVE '<a>&amp;</a>' TO D\nXML PARSE D PROCESSING PROCEDURE P\nGOBACK.\nP. EXIT.", "a document with &"),
         // GUID-EA039140 (JSON GENERATE and its Appendix B), HRLHLHPDFC0G.
         case("UXJ002", MF, TABLE, "JSON GENERATE D FROM T", "E without occurrences"),

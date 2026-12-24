@@ -264,7 +264,7 @@ fn moves_and_comparisons() {
 /// What the documentation shows has to work.
 #[test]
 fn example_in_the_documentation() {
-    let text = include_str!("../../../docs/semantic-rules.md").replace("\r\n", "\n");
+    let text = include_str!("../../../docs/execution/semantic-rules.md").replace("\r\n", "\n");
     let f = Folder::new("documentation");
     let mut names = Vec::new();
     let blocks = text.split("```toml\n").skip(1).map(|b| b.split("```").next().unwrap());

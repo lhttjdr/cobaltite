@@ -38,7 +38,7 @@ pub fn is_same_variable(a: &str, b: &str) -> bool {
 }
 
 /// Why a variable which the description of the input does not have cannot be asked for, with how to
-/// write one which is not set (docs/input.md, `environment`).
+/// write one which is not set (docs/using/input/README.md, `environment`).
 pub fn not_described(name: &str) -> String {
     format!(
         "the description of the input does not tell what the environment variable {name} is: give its text in \

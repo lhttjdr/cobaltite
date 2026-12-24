@@ -16,7 +16,7 @@ const POINTS: &[&str] = &[
 ];
 
 /// Pages of the manuals of Micro Focus and ACUCOBOL-GT, or a search record, one of which each point names.
-const PAGES: &[&str] = &["HRLHLHPDF", "HRLHLHDMSO", "HRLHLHEDBC", "BKUIUIWNSYS", "BKCICIADISS", "GUID-", "uiwnsy", "uikeyc", "evidence.md"];
+const PAGES: &[&str] = &["HRLHLHPDF", "HRLHLHDMSO", "HRLHLHEDBC", "BKUIUIWNSYS", "BKCICIADISS", "GUID-", "uiwnsy", "uikeyc", "docs/evidence/README.md"];
 
 #[test]
 fn screen_points_are_those_of_the_list() {

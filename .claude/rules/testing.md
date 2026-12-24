@@ -7,7 +7,7 @@ Tests are the external design (外部設計): they pin every conclusion so nothi
 - Every feature, behaviour change, refusal and value, in the same commit as the code and docs. The test name or comment names the manual page ID it rests on.
 - Each directive and each of its values, whether executed or refused.
 - Every refusal where it happens: a test drives a program to the refusing place and checks its message (and code, for a registered unspecified point, at the default and at a non-default level). A registry or table test alone does not count. A place no program can reach is not a refusal: remove it, or make it an internal error with a comment, and retire its code.
-- Every ✔ in `docs/compatibility.md`. A claim only in the docs is not done.
+- Every ✔ in `docs/dialects/compatibility/README.md`. A claim only in the docs is not done.
 - No one-off checks by eye: write them as specs or cases that run with `cargo test`.
 - Docs that cite a page ID: run `cargo test -p cobaltite-rules --test manual_pages`; `cited_pages_are_tested` fails if no test names the page.
 

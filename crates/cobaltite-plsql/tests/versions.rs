@@ -1,6 +1,6 @@
 //! The interpreter of PL/SQL for Oracle Database 19, 21, 23 and 26: the texts of the errors and
 //! the features of PL/SQL which came after Oracle Database 19. The texts of 19 and 21 are those of
-//! the 19c and 21c tabs of the error help pages (docs/evidence.md, "PL/SQL: the messages of the
+//! the 19c and 21c tabs of the error help pages (docs/evidence/plsql.md, "PL/SQL: the messages of the
 //! other releases"); the texts of 23 and 26 are those of 26ai, measured on Oracle AI Database 26ai
 //! Free 23.26.4. The extended iterators of FOR and the OTHERS selector of a qualified expression
 //! came with Oracle Database 21c (PL/SQL Language Reference 21, 1.1.1, 1.1.2 and 5.2.2; 19, FOR

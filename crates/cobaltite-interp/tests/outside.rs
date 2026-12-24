@@ -104,7 +104,7 @@ fn variables() {
     both(&format!("{set}."), "EXC\n");
     both(&format!("DISPLAY 'QQ' UPON ENVIRONMENT-NAME {set} {VARIABLE}."), "OK \nOK aa      \n");
     fails(Dialect::MicroFocus, "DISPLAY 'OTHER' UPON ENVIRONMENT-NAME ACCEPT X FROM ENVIRONMENT-VALUE.", "does not tell what the environment variable OTHER is");
-    // The message tells how to write one which is not set (docs/input.md, `environment`).
+    // The message tells how to write one which is not set (docs/using/input/README.md, `environment`).
     fails(Dialect::MicroFocus, "DISPLAY 'OTHER' UPON ENVIRONMENT-NAME ACCEPT X FROM ENVIRONMENT-VALUE.", "or `false` for one which is not set, as `environment = { \"OTHER\" = false }`");
 }
 

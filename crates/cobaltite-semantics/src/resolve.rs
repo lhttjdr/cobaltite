@@ -103,7 +103,7 @@ struct Resolver<'a> {
     /// The items by their node.
     entries: HashMap<*const Tree, ItemId>,
     /// The names of the paragraphs and sections of the program, to tell whether a name in an SQL
-    /// statement is one of them without going through all of them for each name (docs/performance.md,
+    /// statement is one of them without going through all of them for each name (docs/execution/performance.md,
     /// "Language server: latency per edit").
     procedure_names: HashSet<&'a str>,
     /// The TYPEDEF whose description we are in.
@@ -1238,7 +1238,7 @@ impl Resolver<'_> {
     /// of one character, as X'8790' and X'81E0' of ≒ or X'ED40' and X'FA5C' of 纊 in Shift_JIS, are
     /// two characters, and so names with them are two names (HRLHLHDBCS01S007 of Visual COBOL: "its
     /// DBCS and SBCS representations will not be regarded as equivalent"; T0281,
-    /// docs/evidence.md "two-code-characters"). Where a code is not known, the text decides
+    /// docs/evidence/micro-focus.md "two-code-characters"). Where a code is not known, the text decides
     /// ([`cobaltite_core::sources::SourceBytes::same_codes`]).
     fn written_alike(&self, node: &Tree, t: &Target) -> bool {
         if self.codes.is_empty() {

@@ -87,10 +87,10 @@ pub fn column_rule(tab_length: i32, tab_stops: TabStops, bytes: bool) -> ColumnR
 /// half-width katakana of Shift_JIS, two bytes in EUC, "moves source code" (FLAGEUC, message 1092, Visual
 /// COBOL 8.0, HRCDRHCDIRCH), a line of variable format has "250 single-byte or 125 double-byte characters"
 /// (HRLHLHINTR01U999), and a column is a character position, the storage of one character of USAGE
-/// DISPLAY (glossary, HRLHLHGLOS01, UlZubuEfG3a7MzmmzMWEYg); evidence.md, euc-halfwidth-kana-columns. In
+/// DISPLAY (glossary, HRLHLHGLOS01, UlZubuEfG3a7MzmmzMWEYg); docs/evidence/micro-focus.md, euc-halfwidth-kana-columns. In
 /// UTF-8 too, on indirect evidence: its only measure of a line of a Unicode source is "256 bytes of source
 /// when represented in UTF8 encoding" (free format, Visual COBOL 12.0, qEqyn_rdUHZxTI1S~ofKyA;
-/// HRLHLHINTR01U008 from 3.0); evidence.md, utf8-source-columns. IBM: a column is "a byte position within a
+/// HRLHLHINTR01U008 from 3.0); docs/evidence/README.md, utf8-source-columns. IBM: a column is "a byte position within a
 /// print line or within a reference format line" (Enterprise COBOL 6.4 Language Reference, SC27-8713-03,
 /// glossary, p. 809), and so in COBOL for Linux on x86 1.2, which compiles a source in the code page of the
 /// locale, UTF-8 among them (SC28-3117-01, p. 648; SC28-3118-01, pp. 201 and 205). cobc 3.2 of GnuCOBOL with
@@ -230,7 +230,7 @@ impl LastFile {
 /// lengths stand for) keeps [`char_width_in_columns`], so that the line can still be read; a program
 /// with it before the end of the last area of the line is not executed
 /// ([`crate::sources::ProgramArea::problems`]), and neither is one with it in a literal, or any line of
-/// Pro*COBOL with it (input.md, the encoding of the source).
+/// Pro*COBOL with it (docs/using/input/README.md, the encoding of the source).
 pub fn source_columns(c: char, encoding: Option<&str>) -> i32 {
     match encoding {
         Some(_) if !c.is_ascii() => match cobaltite_core::util::encoded_length(c, encoding) {

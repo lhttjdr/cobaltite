@@ -1,4 +1,4 @@
-//! The corpus of docs/formatter.md, "Validation on MF and Pro*COBOL code": generated Pro*COBOL
+//! The corpus of docs/using/formatter.md, "Validation on MF and Pro*COBOL code": generated Pro*COBOL
 //! programs and copybooks (`parse_speed write-corpus`), the Pro*COBOL samples of `tests/oracle`,
 //! the MF samples of the parser tests, and the programs inside the Rust string literals of the
 //! interp and Java tests.
@@ -634,7 +634,7 @@ fn a_small_corpus() {
 }
 
 /// The whole corpus: the numbers of every row and variant must be those of the table in
-/// docs/formatter.md. Ignored by default; run it with
+/// docs/using/formatter.md. Ignored by default; run it with
 /// `cargo test -p cobaltite-cli --test format_corpus -- --ignored --nocapture`.
 #[test]
 #[ignore]

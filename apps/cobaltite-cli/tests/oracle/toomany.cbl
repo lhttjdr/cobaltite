@@ -3,8 +3,8 @@
       * Pro*COBOL with a database: SELECT INTO host tables which finds
       * more rows than they have is SQL-02112 (Pro*COBOL Programmer's
       * Guide 23, 7-5; SELECT_ERROR, 14-40). What SQLERRD(3) has then no
-      * manual tells, so this program does not look at it (input.md;
-      * oracle-refused/select-too-many). The same with toomany.toml.
+      * manual tells (docs/using/input/databases.md), so this program
+      * ignores it (oracle-refused/select-too-many); also toomany.toml.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.

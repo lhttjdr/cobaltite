@@ -1,5 +1,5 @@
 # DBMS_LOB on temporary internal LOBs (PL/SQL Packages and Types Reference 23, DBMS_LOB; measured
-# on Oracle AI Database 26ai Free 23.26.4, docs/evidence.md "PL/SQL: DBMS_LOB on Oracle Database
+# on Oracle AI Database 26ai Free 23.26.4, docs/evidence/plsql.md "PL/SQL: DBMS_LOB on Oracle Database
 # Free 23.26"). The values are those of Oracle Database Free.
 
 [[case]]

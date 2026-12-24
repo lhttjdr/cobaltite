@@ -54,7 +54,7 @@ struct Book {
     /// The program has `LABEL RECORDS` in its FD, as FLAG"ANS74" wants it.
     label: bool,
     /// Each diagram which the first version does not have says by `before:` what the levels
-    /// before it do with its syntax, as strict mode goes by level (docs/compatibility-notes.md,
+    /// before it do with its syntax, as strict mode goes by level (docs/dialects/compatibility-notes/strict-mode.md,
     /// note 4).
     by_level: bool,
     /// Versions of the book whose pictures are read against the specs of a later version (each
@@ -96,7 +96,7 @@ struct Coverage {
 const NOT_IMAGES: &[&str] = &["blankbtn", "about:", "javascript:"];
 
 /// The coverage of the diagrams of Micro Focus 3.0 to 12.0 by the grammar, which note 7 of the
-/// version table in docs/compatibility.md gives, in all three languages, with the mark of each
+/// version table in docs/dialects/compatibility/README.md gives, in all three languages, with the mark of each
 /// version (✔ where it has no gap and no image is missing). A change here changes that note too.
 const MF_COVERAGE: &[(&str, Coverage)] = &[
     ("3.0", coverage(586, 2, 4578, 84, 15, 1)),
@@ -132,7 +132,7 @@ struct Strict {
 }
 
 /// The strict mode of the levels of Micro Focus 3.0 to 12.0, which note 4 of the version table in
-/// docs/compatibility.md gives, in all three languages, with the Strict mode mark of each version
+/// docs/dialects/compatibility/README.md gives, in all three languages, with the Strict mode mark of each version
 /// (✔ where its level has no gap). A change here changes that note too. The checks of `FLAG` are not
 /// counted: they are of the dialects of `FLAG`, not of the level.
 const MF_STRICT: &[(&str, Strict)] = &[
@@ -155,7 +155,7 @@ const MICRO_FOCUS: Book = Book {
     versions: VERSIONS,
     flags: FLAGS,
     // The diagrams of Enterprise Developer 11.0: 544 of its Language Reference and 84 of the JVM
-    // COBOL reference (docs/compatibility.md); the 7 images of Visual COBOL 12.0 whose name 11.0
+    // COBOL reference (docs/dialects/compatibility/README.md); the 7 images of Visual COBOL 12.0 whose name 11.0
     // does not have, and the 18 of the English pages of 11.0 and 12.0 which the Japanese pages of
     // 11.0 do not have, and format 2 of MOVE of the JVM COBOL reference of 12.0 (lists/b12).
     all: 654,
@@ -169,7 +169,7 @@ const MICRO_FOCUS: Book = Book {
     // transcribes a picture which draws other syntax; the rest waits (docs/todo.md). The JVM
     // COBOL reference of 2.x (the managed COBOL reference, www.amc.rocketsoftware.co.jp/manuals/
     // ED21 to ED23) is checked the same way: each of its 85 families names the 2.x versions whose
-    // page draws it, has a spec `@2.1-2.2U2` or the like, or says `before:` (docs/evidence.md).
+    // page draws it, has a spec `@2.1-2.2U2` or the like, or says `before:` (docs/evidence/README.md).
     partial: &["2.1", "2.2", "2.2U1", "2.2U2", "2.3"],
     coverage: MF_COVERAGE,
     strict: MF_STRICT,
@@ -195,7 +195,7 @@ const IBM: Book = Book {
 
 /// The Language References of NetCOBOL in `reference/fujitsu`: COBOL文法書 of V10.2 and V10.5
 /// (B1WD-1361-03Z0, -06Z0), Language Reference of V11.0, V11.1 (B1WD-3304-01ENZ0, -05ENZ0) and
-/// V12.2 (B1WD-3477-04ENZ0). V10.5 has the reserved words of V10.2 (docs/dialect-versions.md).
+/// V12.2 (B1WD-3477-04ENZ0). V10.5 has the reserved words of V10.2 (docs/dialects/dialect-versions.md).
 const FUJITSU: Book = Book {
     title: "Fujitsu NetCOBOL",
     dir: "fujitsu",
@@ -214,7 +214,7 @@ const FUJITSU: Book = Book {
 
 /// The Language Reference Manual of RM/COBOL 12, second edition, in `reference/rm-cobol`. The
 /// supplement of 12.14 and the XML Extensions User's Guide of 12.20 there have no syntax diagram
-/// (docs/compatibility-notes.md), so their versions are not in the specs.
+/// (docs/dialects/compatibility-notes/README.md), so their versions are not in the specs.
 const RM_COBOL: Book = Book {
     title: "RM/COBOL",
     dir: "rm",
@@ -253,7 +253,7 @@ const HITACHI: Book = Book {
 
 /// The Reference Manual of ACUCOBOL-GT 8.1.3 in `reference/acucobol`. The dialect `ACU` of the
 /// grammar has no versions; the release notes of extend 9.0 to 10.2 change none of the formats
-/// of the manual (docs/compatibility-notes.md), so each is of 8.1.3 to 10.2.
+/// of the manual (docs/dialects/compatibility-notes/README.md), so each is of 8.1.3 to 10.2.
 const ACUCOBOL: Book = Book {
     title: "ACUCOBOL-GT",
     dir: "acucobol",
@@ -2228,13 +2228,13 @@ fn check(book: &'static Book) {
     }
     if !book.strict.is_empty() && strict != book.strict {
         failures.push(format!(
-            "the strict mode of {} is now {strict:#?}, not that which note 4 of docs/compatibility.md gives: change the note and the Strict mode marks there (en, zh, ja) and the pinned numbers",
+            "the strict mode of {} is now {strict:#?}, not that which note 4 of docs/dialects/compatibility/README.md gives: change the note and the Strict mode marks there (en, zh, ja) and the pinned numbers",
             book.title
         ));
     }
     if !book.coverage.is_empty() && coverage != book.coverage {
         failures.push(format!(
-            "the coverage of {} is now {coverage:#?}, not that which note 7 of docs/compatibility.md gives: change the note and its marks there (en, zh, ja) and the pinned numbers",
+            "the coverage of {} is now {coverage:#?}, not that which note 7 of docs/dialects/compatibility/README.md gives: change the note and its marks there (en, zh, ja) and the pinned numbers",
             book.title
         ));
     }
@@ -2272,7 +2272,7 @@ fn sentences_cover_each_part() {
 
 
 // ---------------------------------------------------------------------------------------------
-// The overview of the diagrams in docs (docs/syntax-diagrams.md, and its Chinese and Japanese
+// The overview of the diagrams in docs (docs/dialects/syntax-diagrams.md, and its Chinese and Japanese
 // copies), made from the lists and the specs. `COBALTITE_WRITE_OVERVIEW=1` writes the three
 // files; without it the test fails when they are not what the lists and specs give.
 
@@ -2357,22 +2357,22 @@ enum Lang {
 impl Lang {
     fn file(self) -> &'static str {
         match self {
-            Lang::En => "docs/syntax-diagrams.md",
-            Lang::Zh => "docs/zh/syntax-diagrams.md",
-            Lang::Ja => "docs/ja/syntax-diagrams.md",
+            Lang::En => "docs/dialects/syntax-diagrams.md",
+            Lang::Zh => "docs/zh/dialects/syntax-diagrams.md",
+            Lang::Ja => "docs/ja/dialects/syntax-diagrams.md",
         }
     }
     /// The folder of the pages of the dialects.
     fn dir(self) -> &'static str {
         match self {
-            Lang::En => "docs/syntax-diagrams",
-            Lang::Zh => "docs/zh/syntax-diagrams",
-            Lang::Ja => "docs/ja/syntax-diagrams",
+            Lang::En => "docs/dialects/syntax-diagrams",
+            Lang::Zh => "docs/zh/dialects/syntax-diagrams",
+            Lang::Ja => "docs/ja/dialects/syntax-diagrams",
         }
     }
     /// From a page of a dialect to the root of the repository.
     fn up(self) -> &'static str {
-        if self == Lang::En { "../../" } else { "../../../" }
+        if self == Lang::En { "../../../" } else { "../../../../" }
     }
     fn t(self, en: &'static str, zh: &'static str, ja: &'static str) -> &'static str {
         match self {
@@ -2529,6 +2529,12 @@ fn overview(lang: Lang) -> Vec<(String, String)> {
         Lang::Zh => "这里各语言参考的每张语法图都转写成一个规格，测试据此造句：拥有该图的各版本的级别都必须接受这些句子，其他级别和 `FLAG` 必须报告它们没有的语法。\n\n".to_string(),
         Lang::Ja => "ここにある言語リファレンスの構文図は、それぞれ一つの仕様に書き写してあり、テストはそこから文を作ります。その図を持つ版の各レベルはそれを受け付け、ほかのレベルと `FLAG` は持たない構文を報告しなければなりません。\n\n".to_string(),
     });
+    // The Related line every doc opens with (checked by cobaltite-rules --test docs_contents).
+    main.push_str(t(
+        "Related: [compatibility](compatibility/README.md) · [compatibility-notes](compatibility-notes/README.md) · [dialect-versions](dialect-versions.md) · [all docs](../README.md)\n\n",
+        "相关：[compatibility](compatibility/README.md) · [compatibility-notes](compatibility-notes/README.md) · [dialect-versions](dialect-versions.md) · [文档目录](../README.md#文档目录)\n\n",
+        "関連：[compatibility](compatibility/README.md) · [compatibility-notes](compatibility-notes/README.md) · [dialect-versions](dialect-versions.md) · [文書の目次](../README.md#文書の目次)\n\n",
+    ));
     main.push_str(&format!(
         "| {} | {} | {} | {} |\n| --- | --- | --- | --- |\n",
         t("Dialect", "方言", "方言"),
@@ -2612,9 +2618,9 @@ fn overview(lang: Lang) -> Vec<(String, String)> {
     }
     main.push('\n');
     main.push_str(&match lang {
-        Lang::En => "Transcribed counts the diagrams of the newest version which have a specification, of all which are syntax; the pages of the dialects add the older versions. The format of the specifications is in the [README of the diagrams](../crates/cobaltite-parser/tests/diagrams/README.md); what strict mode does with them, in [compatibility-notes.md](compatibility-notes.md#note-4).\n\n".to_string(),
-        Lang::Zh => "“已转写”是最新版本中有规格的语法图数，占全部语法图的比例；各方言的页面还列出旧版本。规格的格式见[语法图的 README](../../crates/cobaltite-parser/tests/diagrams/README.md)；严格模式如何使用它们，见 [compatibility-notes.md](compatibility-notes.md#note-4)。\n\n".to_string(),
-        Lang::Ja => "「転記済み」は、構文である最新版の図のうち仕様を持つものの数です。各方言のページには古い版もあります。仕様の形式は[構文図の README](../../crates/cobaltite-parser/tests/diagrams/README.md)に、厳格モードでの使い方は [compatibility-notes.md](compatibility-notes.md#note-4) にあります。\n\n".to_string(),
+        Lang::En => "Transcribed counts the diagrams of the newest version which have a specification, of all which are syntax; the pages of the dialects add the older versions. The format of the specifications is in the [README of the diagrams](../../crates/cobaltite-parser/tests/diagrams/README.md); what strict mode does with them, in [compatibility-notes.md](compatibility-notes/strict-mode.md#note-4).\n\n".to_string(),
+        Lang::Zh => "“已转写”是最新版本中有规格的语法图数，占全部语法图的比例；各方言的页面还列出旧版本。规格的格式见[语法图的 README](../../../crates/cobaltite-parser/tests/diagrams/README.md)；严格模式如何使用它们，见 [compatibility-notes.md](compatibility-notes/strict-mode.md#note-4)。\n\n".to_string(),
+        Lang::Ja => "「転記済み」は、構文である最新版の図のうち仕様を持つものの数です。各方言のページには古い版もあります。仕様の形式は[構文図の README](../../../crates/cobaltite-parser/tests/diagrams/README.md)に、厳格モードでの使い方は [compatibility-notes.md](compatibility-notes/strict-mode.md#note-4) にあります。\n\n".to_string(),
     });
     main.push_str(&format!("{} {regenerate}.\n", t("Made by the test `syntax_diagram_overview_is_current` of `crates/cobaltite-parser/tests/diagrams.rs`; do not edit it by hand:", "由 `crates/cobaltite-parser/tests/diagrams.rs` 的测试 `syntax_diagram_overview_is_current` 生成，请勿手工编辑：", "`crates/cobaltite-parser/tests/diagrams.rs` のテスト `syntax_diagram_overview_is_current` が作ります。手で編集しないでください：")));
     pages.push((lang.file().to_string(), main));

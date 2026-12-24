@@ -60,7 +60,7 @@ pub struct Config {
     pub source_format_given: bool,
 }
 
-/// `[lint]`: the severities of rules of the linter, by ID, and their options (docs/lint.md). Which
+/// `[lint]`: the severities of rules of the linter, by ID, and their options (docs/using/lint.md). Which
 /// IDs and options are rules the linter knows, not this crate: `cobaltite check` and `lint` refuse a
 /// file with one which is not.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]

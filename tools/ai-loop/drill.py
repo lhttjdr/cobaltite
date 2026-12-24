@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The rehearsal of the AI loop for COBOL (docs/ai-loop.md): Harbor Books, the sample project
+"""The rehearsal of the AI loop for COBOL (docs/ai/ai-loop.md): Harbor Books, the sample project
 which gen.py writes, through one round of an AI changing code. Each phase changes the project
 (a program, a copybook, a deleted program, an added program, a mistake and its fix), then runs
 the tools as the loop does:
@@ -74,7 +74,7 @@ def sources(project):
 
 
 def check_position(pos, project, issues, where):
-    """A position of the JSON output (docs/json.md): file relative, line and column from 1, and
+    """A position of the JSON output (docs/using/json.md): file relative, line and column from 1, and
     copy: a list, with the COPY statements when the file is a copybook."""
     if not isinstance(pos, dict):
         issues.append(f"{where}: no position")
@@ -100,7 +100,7 @@ def check_position(pos, project, issues, where):
     return copy
 
 
-# Those which the JSON format gives without a position (docs/json.md): info only.
+# Those which the JSON format gives without a position (docs/using/json.md): info only.
 NO_POSITION = {"run.rules.assumed", "run.input.unused"}
 
 
@@ -415,7 +415,7 @@ JSON_KINDS = {"syntax", "dialect", "preprocessing", "problem", "uncertain", "rem
 
 
 def position_problems(pos, where, allow_null=False):
-    """A position of docs/json.md, Positions: file, line and column (both when there is a place in
+    """A position of docs/using/json.md, Positions: file, line and column (both when there is a place in
     the file) and copy; when there is no place, file and copy only."""
     if pos is None:
         return [] if allow_null else [f"{where}: position is null"]
@@ -440,7 +440,7 @@ def position_problems(pos, where, allow_null=False):
 
 
 def diagnostic_problems(d, project):
-    """One diagnostic of docs/json.md, Diagnostics."""
+    """One diagnostic of docs/using/json.md, Diagnostics."""
     problems = []
     if not isinstance(d, dict):
         return ["a diagnostic is not an object"]
@@ -454,7 +454,7 @@ def diagnostic_problems(d, project):
     if kind not in JSON_KINDS:
         problems.append(f"{where}: kind {kind!r}")
     if kind in ("lint", "remark"):
-        # The short code of the rule, with its name, group and source (docs/json.md, Diagnostics).
+        # The short code of the rule, with its name, group and source (docs/using/json.md, Diagnostics).
         if not (isinstance(i, str) and CODE_PATTERN.match(i)):
             problems.append(f"{where}: id is not the code of a rule")
         for k in ("name", "group", "source"):
@@ -476,7 +476,7 @@ def diagnostic_problems(d, project):
 
 
 def json_problems(command, doc, project):
-    """Whether a document of --json can be parsed and has the fields which docs/json.md gives it:
+    """Whether a document of --json can be parsed and has the fields which docs/using/json.md gives it:
     check, lint, run or test."""
     if not isinstance(doc, dict):
         return ["not a JSON object"]
@@ -720,7 +720,7 @@ def counts_of(cov):
 
 
 def step_compiled(rn, project, phase, clang, native_lib):
-    """compile --coverage, then the program with the input and COBALTITE_COVERAGE (docs/coverage.md,
+    """compile --coverage, then the program with the input and COBALTITE_COVERAGE (docs/execution/coverage.md,
     Compiled programs): what it writes is compared with what run --coverage wrote for the phase."""
     if not clang or not native_lib or not Path(native_lib).exists():
         return {"skipped": f"no clang ({clang}) or no runtime library ({native_lib})"}
@@ -752,7 +752,7 @@ def step_compiled(rn, project, phase, clang, native_lib):
 
 def step_java_coverage(rn, project, phase, jacoco):
     """test --java of each suite with the agent of JaCoCo, which dumps the classes that ran
-    (classdumpdir), and the report of JaCoCo's command line on those classes (docs/coverage.md,
+    (classdumpdir), and the report of JaCoCo's command line on those classes (docs/execution/coverage.md,
     Java). A suite at a time: the suites share the names of the runtime's classes."""
     if not jacoco:
         return {"skipped": "no --jacoco folder with org.jacoco.agent-*-runtime.jar and org.jacoco.cli-*-nodeps.jar"}
@@ -835,7 +835,7 @@ def layout_rows(text):
 
 
 def step_layout(rn, project, phase, analyze_full):
-    """DataItem `offset` and `length` in the graph (format 7, docs/graph-export.md) against `cobaltite
+    """DataItem `offset` and `length` in the graph (format 7, docs/ai/graph-export/README.md) against `cobaltite
     layout`: the same bytes for every item, `~` for offset_varies, `!` for assumed layout, `?` for
     an item whose place is not known. Layout reads the sources as the project says; it has no --project."""
     full_dir = rn.out / f"analyze-{phase}"
@@ -908,7 +908,7 @@ def drop_files_section(text):
 
 def compare_jacoco(mapped, cov, java_sources):
     """The statements, procedures and branches which `cobaltite coverage jacoco` mapped to COBOL against
-    those of `run --coverage` (docs/coverage.md, Java): JaCoCo tells whether, so a count of run is
+    those of `run --coverage` (docs/execution/coverage.md, Java): JaCoCo tells whether, so a count of run is
     compared as 1 if it is more than 0. What is in the mapped file must be in the run's with the same
     count; what the run has and the mapped file not must have no Java code of its own in the generated
     Java, or its own place is in COBOL_LINES. Branches which are not known are left out by design."""
@@ -971,7 +971,7 @@ def step_java_batch(rn, project, phase, jacoco, run_step):
     """The batch in Java: `cobaltite java --classes` translates the programs which are not test suites,
     the program runs with the input description (without [files]) and the agent of JaCoCo, and
     `cobaltite coverage jacoco` maps JaCoCo's report back to the COBOL lines; the counts are compared
-    with those which `run --coverage` wrote for the same program and input (docs/coverage.md, Java)."""
+    with those which `run --coverage` wrote for the same program and input (docs/execution/coverage.md, Java)."""
     if not jacoco:
         return {"skipped": "no --jacoco folder with org.jacoco.agent-*-runtime.jar and org.jacoco.cli-*-nodeps.jar"}
     agent, cli = jacoco
@@ -1064,7 +1064,7 @@ def reaching(v):
 
 
 def summary_keeps(v, verbs):
-    """Whether a line of the full graph is one of the summary level (docs/graph-export.md): the
+    """Whether a line of the full graph is one of the summary level (docs/ai/graph-export/README.md): the
     programs, routines, copybooks, files, file descriptions, tables, columns, containers,
     transactions, sections, paragraphs and CALL and EXEC CICS statements, with CONTAINS, COPIES,
     DEFINES to file descriptions, ASSIGNED_TO, STARTS, CALLS and RUNS."""
@@ -1084,7 +1084,7 @@ def summary_keeps(v, verbs):
 
 def literal_dynamic_sql(full_dir):
     """A literal SQL string in EXECUTE IMMEDIATE or PREPARE is read as the SQL of an EXEC SQL
-    statement (format 9, docs/graph-export.md, Between programs, SQL): its tables and columns have
+    statement (format 9, docs/ai/graph-export/README.md, Between programs, SQL): its tables and columns have
     READS and WRITES edges from the statement, and it is not `unknown: ["sql-dynamic"]`."""
     lines, _ = read_graph(full_dir)
     vertices, edges = {}, {}
@@ -1115,7 +1115,7 @@ PROGRAM_DRILLS = [("ORD001", "src/batch/ORD001.cbl"), ("TESTMATH", "src/tests/TE
 
 
 def step_program_drill(rn, project, phase, full_dir):
-    """analyze --program <name>: the full graph of one program's unit (docs/graph-export.md, Drill
+    """analyze --program <name>: the full graph of one program's unit (docs/ai/graph-export/units.md, Drill
     down to one program) against the full graph. The lines of the unit are the full graph's own, with
     the shared vertices it uses and the links made within it (CALLS to a program of the same unit or
     to a Routine of the run-time system, with the Routine), and no vertex or edge of another unit.
@@ -1191,7 +1191,7 @@ def step_program_drill(rn, project, phase, full_dir):
 
 
 def step_levels(rn, project, phase, full_dir):
-    """--level control and --level summary against the full graph (docs/graph-export.md), and the
+    """--level control and --level summary against the full graph (docs/ai/graph-export/README.md), and the
     literal SQL of EXECUTE IMMEDIATE. Control is the full graph without the reaching definitions
     (Definitions, DEFINES_INTO, REACHES); summary is the full graph cut down to the interface and
     the skeleton of the programs (summary_keeps)."""

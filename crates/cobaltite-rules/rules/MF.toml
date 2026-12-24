@@ -86,7 +86,7 @@ assign-to-items = true
 [types]
 compute-addresses = false
 # TYPEDEF, and USAGE with the name of a type, as HRLHLHPDF40P and HRLHLHPDF40Q of Visual COBOL 11.0
-# have them. They are not what GnuCOBOL does: see docs/typedef.md.
+# have them. They are not what GnuCOBOL does: see docs/dialects/typedef.md.
 micro-focus = true
 # HRLHLHPDF40R, the rules of format 3 of VALUE: all operators alike, from left
 # to right, in 64 bits; AND, OR, EXCLUSIVE OR and NOT on each bit; below zero

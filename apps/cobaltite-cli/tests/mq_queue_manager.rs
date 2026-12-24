@@ -1,10 +1,10 @@
 //! The setup for tests against a real IBM MQ queue manager: `tools/mq-qm.sh`, which starts
 //! IBM MQ Advanced for Developers 9.4.5.1 in a container, and `tools/mq-test.sh`, which runs
-//! this file with it (docs/communication.md, "IBM MQ against a real queue manager").
+//! this file with it (docs/execution/communication.md, "IBM MQ against a real queue manager").
 //!
 //! Everything the setup takes from IBM is under one licence, L-HYGL-6STWD6 (IBM MQ Advanced for
 //! Developers (Non-Warranted) 9.4 - 10/2024), and nothing of it is in the repository. The search
-//! for the licence is in docs/evidence.md, "IBM MQ: the licence of IBM MQ Advanced for
+//! for the licence is in docs/evidence/cics-mq.md, "IBM MQ: the licence of IBM MQ Advanced for
 //! Developers".
 //!
 //! The refusals of the script run everywhere with bash and start nothing. The tests which need
@@ -71,7 +71,7 @@ fn mq_qm_refuses_without_the_licence_l_hygl_6stwd6() {
 
 /// L-HYGL-6STWD6 covers the images 9.4.2 to 9.4.5 only; 9.4.0 and 9.4.1 are under L-CLXQ-ADXTK3,
 /// and from 10.0.1 the image collects usage data under L-GWLM-M6WVZU (README of
-/// ibm-messaging/mq-container by branch, docs/evidence.md#ibm-mq-developers-licence). So any image
+/// ibm-messaging/mq-container by branch, docs/evidence/cics-mq.md#ibm-mq-developers-licence). So any image
 /// but the pinned one is refused, also the same tag without the digest.
 #[test]
 fn mq_qm_refuses_every_image_but_the_pinned_one() {

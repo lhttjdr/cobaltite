@@ -4,9 +4,9 @@ When the manuals, after a full search, do not settle what a program does, one mo
 
 - Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 218 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 26, `UCI` 43, `UDI` 1, `UMQ` 1; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
-- The search comes first. An item enters the registry only after the steps of [evidence.md](evidence.md) are done and recorded there.
+- The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
-Related: [evidence](evidence.md) · [json](json.md) · [lint](lint.md) · [semantic rules](semantic-rules.md)
+Related: [evidence](evidence/README.md) · [json](using/json.md) · [lint](using/lint.md) · [semantic rules](execution/semantic-rules.md)
 
 ## The three levels
 
@@ -77,7 +77,7 @@ name = "unspecified.cics.read-update-twice"
 class = "unknown"
 scope = "CICS"              # a dialect (MF, IBM, GC, ...) or a subsystem (CICS, SQL, MQ, ...)
 what = "READ UPDATE of a record which the task has read for update already"
-searched = "evidence.md#cics-read-update-twice"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: READ (dfhp4_read)"
 values = ["invreq", "same-record"]
 
 [UCI031.unguaranteed]
@@ -96,7 +96,7 @@ test = "crates/cobaltite-interp/tests/sql/cases.rs::..."
 ```
 
 - `values`: what the place that asks can take. The place reads the value with its own parser, as run rules do with `choice`.
-- `searched` points to the search record in [evidence.md](evidence.md).
+- `searched` points to the search record in [evidence.md](evidence/README.md).
 - A code is never reused. A point that goes away, for example because a manual was found, moves to a `retired` list with the reason.
 
 ### The resolver
@@ -401,7 +401,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UXJ027` | `unspecified.markup.json-text-after-value-mf` | unknown | MF | refuse |
 | `UXJ028` | `unspecified.markup.xml-undeclared-prefix-mf` | unknown | MF | refuse |
 
-- `UCI001` to `UCI052` (CICS, ledger T0368): no level accepts them, as no source may be measured for CICS and none has a recorded choice. The search of each is in [evidence.md](evidence.md#cics-and-dli-points-no-manual-settles).
+- `UCI001` to `UCI052` (CICS, ledger T0368): no level accepts them, as no source may be measured for CICS and none has a recorded choice. The search of each is in [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles).
   - The places found while running decide without the policy of the program, which gives the same refusal at every level; those found when lowering (`UCI051`, `UCI052`) use it.
   - With `--unspecified unguaranteed` (or `measured`) a CICS point still refuses: a place found while running gives the text of level `refuse`, one found when lowering says that the level was asked but no choice is recorded (or no source may be measured), and both end with "no level accepts it" (`cics_points_are_refused_at_every_level`).
   - Codes of the inventory which are no points are retired in `cics.toml` and `dli.toml`, with the reason. DL/I has no point.
@@ -417,7 +417,7 @@ The points in the registry now, with the levels that can accept them. A test kee
   - Executed as measured: `BEFORE TIME` in seconds, as `TIMEOUT` (`USC007`); `UPDATE` with `SIZE` (`USC009`); `SECURE`, `NO ECHO`, `UPPER` and `LOWER` with unsigned integers (`USC010`); one ring for each entry with `BELL`, two for the field of an accepted screen with one field (`USC011`, `USC012`); in `ACCEPT`, `BLANK SCREEN` clears and `BLANK LINE` and `ERASE` do nothing (`USC014`); Backspace and Delete in a number pull in a 0 (`USC027`); Left and Right at the ends go round (`USC028`, `USC029`).
   - Measured, not yet executed, so still refused: `ACCEPT OMITTED` (`USC006`), `BLANK WHEN ZERO` with `UPDATE` (`USC008`), numeric-edited items typed into (`USC013`), Backspace and Delete in a number with spaces in it (`USC027`). `USC001` and `USC002` stay refused only where an item held no number before, which was not measured.
   - Test: `measured_points_of_gnucobol_usc` in `crates/cobaltite-interp/tests/screens_gnucobol.rs`.
-- `UXJ001` to `UXJ028`: XML and JSON, where the pages of IBM and Micro Focus are silent (searches in [compatibility.md](compatibility.md#xml-and-json) and [evidence.md](evidence.md#mf-xml-four-points)). No level accepts them, as none has a value the statements could take.
+- `UXJ001` to `UXJ028`: XML and JSON, where the pages of IBM and Micro Focus are silent (searches in [compatibility.md](dialects/compatibility/execution.md#xml-and-json) and [evidence.md](evidence/micro-focus.md#mf-xml-four-points)). No level accepts them, as none has a value the statements could take.
   - Where a place is reached for IBM and for Micro Focus, each dialect has a point of its own, as the pages searched differ.
   - The points met while a program runs are decided when it is lowered and go with the statement, so a compiled program refuses them with the text of the interpreter. Java refuses the statements for XML and JSON altogether.
   - `UXJ007` and `UXJ026` are retired: other dialects are not researched yet, and `SUPPRESS` which leaves nothing in `JSON GENERATE` of Micro Focus differs by version (GUID-EA039140), which is for the rule files.
@@ -429,7 +429,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 - The texts stay those of the place; the registry adds its text in brackets.
 - Rust and Java decide alike. `cobaltite-ir` puts the levels which the policy of the source file gives the `USQ` points into each statement (`Sql::unspecified`). `cobaltite-description` (interpreter and compiled programs) and `CobolSql.java` ask the registry with them.
 - Scopes: 18 `SQL` (the precompiler or SQLLIB decides, no source), 3 `ORACLE` (the database answers, measurable on Oracle Database Free), 4 `MF` (OpenESQL), 1 `IBM` (Db2).
-- The search is in [evidence.md](evidence.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
+- The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
 
 Measurements still to make on Oracle Database Free. Each point first needs its `values`, and its place the code which takes them.
 
@@ -469,7 +469,7 @@ Points reach the JSON of `check`, `run` and `test` by one path.
 - A refusal while running ends with `end: "error"`, and `failure` gets `"id"`.
 - In text output a notice is one line on standard error at the end, after what the program wrote.
 - `run.rules.assumed` stays until the run-time rules move onto the registry.
-- `cobaltite_cli::unspecified` writes the diagnostic and the list, and [json.md](json.md) describes them. The ID of the diagnostic is the code of the point, as for lint, so `cobaltite_semantics::ids` does not list them.
+- `cobaltite_cli::unspecified` writes the diagnostic and the list, and [json.md](using/json.md) describes them. The ID of the diagnostic is the code of the point, as for lint, so `cobaltite_semantics::ids` does not list them.
 - The document of `run` always has the list `unspecified`, `[]` when no point was reached. Only the interpreter fills it so far: under `test --java` and `test --compiled` a refusal gets its `error.id` from the failure text, but accepted points are not listed yet.
 
 ## Tests

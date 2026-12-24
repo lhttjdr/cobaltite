@@ -1,6 +1,6 @@
 //! IBM MQ: the mode "ibm-mq" of `[mq]` in the description of the input, with which `cobaltite run`
 //! passes `CALL 'MQCONN'` and the other calls of the MQI to a real queue manager through the C
-//! client of IBM MQ (docs/communication.md, "IBM MQ: the mode \"ibm-mq\"").
+//! client of IBM MQ (docs/execution/communication.md, "IBM MQ: the mode \"ibm-mq\"").
 //!
 //! The refusals run everywhere. The program against the queue manager needs the feature `mq` and
 //! the queue manager of tools/mq-qm.sh, and is ignored without them; tools/mq-test.sh runs it

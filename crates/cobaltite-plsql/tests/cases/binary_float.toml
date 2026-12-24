@@ -130,13 +130,13 @@ message = ["ORA-01426: numeric overflow", "ORA-06512: at line 1", "..."]
 
 [[case]]
 name = "an infinity into a NUMBER is refused: Oracle makes a NUMBER which it shows as ~"
-manual = "SQL Language Reference 23, ch. 2, NUMBER Data Type; measured (docs/evidence.md)"
+manual = "SQL Language Reference 23, ch. 2, NUMBER Data Type; measured (docs/evidence/plsql.md)"
 block = "DECLARE N NUMBER; BEGIN N := BINARY_DOUBLE_INFINITY; END;"
 refused = "makes a NUMBER it shows as ~"
 
 [[case]]
 name = "1e300d into a NUMBER is refused: Oracle makes a NUMBER which it shows as ~"
-manual = "SQL Language Reference 23, ch. 2, NUMBER Data Type; measured (docs/evidence.md)"
+manual = "SQL Language Reference 23, ch. 2, NUMBER Data Type; measured (docs/evidence/plsql.md)"
 block = "DECLARE N NUMBER; BEGIN N := 1e300d; END;"
 refused = "makes a NUMBER it shows as ~"
 

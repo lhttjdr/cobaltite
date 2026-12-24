@@ -1,0 +1,173 @@
+# PL/SQL と T-SQL のインタープリター
+
+[English](../../../using/input/interpreters.md) · [简体中文](../../../zh/using/input/interpreters.md) · 日本語
+
+この文書は英語版 [`docs/using/input/interpreters.md`](../../../using/input/interpreters.md) の翻訳です。正式なのは英語版です。
+
+[プログラムの入力の記述](README.md) の一部です。関連：[文書の目次](../../README.md#文書の目次)
+
+## PL/SQL インタープリター
+
+PL/SQL は Oracle が自らの手続き型 SQL（procedural SQL）に付けた固有名で、一般名ではありません。下記の `plsql = "interpreter"` は Oracle の PL/SQL だけを対象にします。SQL 標準の手続き型言語は SQL/PSM（ISO/IEC 9075-4）で、ほかのデータベースはそれぞれ違う名前を使います：
+
+- PostgreSQL：PL/pgSQL（ほかに PL/Python、PL/Perl、PL/Tcl など、総称 PL/*）；
+- SQL Server と Sybase：T-SQL（ストアド プロシージャーは言語の一部）；
+- Db2：SQL PL；MySQL と MariaDB：ストアド プログラム（stored programs / stored routines）、SQL/PSM 風；
+- Informix：SPL（SQL/PSM も対応）；Teradata：SPL；SAP HANA：SQLScript；Snowflake：Snowflake Scripting；BigQuery：GoogleSQL scripting。
+
+`plsql = "interpreter"` なら、データベースの代わりに Cobaltite 自身のインタープリター（crates/cobaltite-plsql）が PL/SQL のブロックを実行します：
+
+```toml
+[database]
+kind = "oracle:23"
+plsql = "interpreter"
+```
+
+- インタープリターを使うのはこのときだけです。`[database]` がないとき、または `plsql` がほかの値のときは、ブロックもほかの文と同じように扱います（`connect` があればデータベース、なければ答え）。
+- `connect` があればほかの文はデータベースへ行き、なければファイルの答えが返します。
+- インタープリターのバージョンは `kind` によるもので、Pro\*COBOL のリリースにはよりません。19、21、23、26 に対応します。19 と 21 の文面はそれぞれの Error Help のページと Database Error Messages から取り、23 と 26 の文面は Oracle AI Database 26ai Free（23.26.4）で測りました（[evidence.md](../../evidence/plsql.md#plsql-versions)）。`kind` にバージョンがないとき、またはほかのバージョンのときは、対応するバージョンを示して拒否します。19 では、21c で入った `FOR` の拡張イテレーターと限定式の `OTHERS` を拒否します。
+- ブロック内の静的 SQL も同じく、データベースか答えに渡します（下記）。
+- ストアド プロシージャー、関数、パッケージ（Pro\*COBOL 6-16 の CREATE [OR REPLACE] PROCEDURE、
+  FUNCTION、PACKAGE、PACKAGE BODY と DROP）は接続のセッションに保存し、ブロックがそれらを呼び、
+  SQL の CALL も実行します。それらの中の SQL 文はブロックと同じように実行し、オーバーロードは
+  引数の型で選びます（[evidence.md](../../evidence/plsql.md#plsql-stored)、
+  [evidence.md](../../evidence/plsql.md#plsql-overloads)）。NOCOPY、AUTHID、OR REPLACE と EDITIONABLE 以外の
+  CREATE の句は拒否します。
+- DBMS_LOB はデータベースや回答なしでブロックの内部の LOB を扱います：CLOB、BLOB、NCLOB の変数、一時 LOB（CREATETEMPORARY と FREETEMPORARY）、CLOB や NCLOB へのテキストの代入、OPEN、CLOSE、ISOPEN、GETLENGTH、READ、WRITE、WRITEAPPEND、APPEND、ERASE、TRIM、SUBSTR、INSTR、COPY、COMPARE（[evidence.md](../../evidence/plsql.md#plsql-dbms-lob)）。ブロックのバインド変数が LOB のロケータなら拒否します。その LOB は入力記述かデータベースのものだからです。
+- タイムゾーン：TIMESTAMP WITH TIME ZONE と TIMESTAMP WITH LOCAL TIME ZONE の変数とオフセットの付いたリテラル、SESSIONTIMEZONE、DBTIMEZONE、CURRENT_TIMESTAMP、LOCALTIMESTAMP、SYSTIMESTAMP、FROM_TZ、SYS_EXTRACT_UTC、TZ_OFFSET、AT TIME ZONE、AT LOCAL、および TIMEZONE_HOUR、TIMEZONE_MINUTE、TIMEZONE_REGION、TIMEZONE_ABBR の EXTRACT（[evidence.md](../../evidence/plsql.md#plsql-time-zones)）。ブロックのテキストにタイムゾーンの語があるとき、インタプリタはデータベースからセッションとデータベースのタイムゾーンを読みます。データベースがなければどちらも `+00:00` です。オフセットが必要な場所ではタイムゾーンの地域名（Europe/Paris、US/Eastern）を拒否します。データベースのタイムゾーンファイルが必要だからです。
+- まだしていないことと、マニュアルが書いていないことは `not supported yet` で拒否し、推測しません（[evidence.md](../../evidence/plsql.md#plsql-number-arithmetic)）。
+- エラーのメッセージは `kind` のリリースの文面です。19 と 21 には `Help:` 行がなく、23 と 26 にはあります（[evidence.md](../../evidence/plsql.md#plsql-versions)）。
+- テスト：`blocks_of_pl_sql_by_the_interpreter`（crates/cobaltite-interp/tests/sql）、apps/cobaltite-cli/tests/oracle/plsql（答えとインタープリターで、またデータベースで実行）。
+
+ブロック内の静的 SQL（SELECT INTO、WITH 句付きのものも含む。INSERT、UPDATE、DELETE、MERGE、COMMIT、ROLLBACK、SAVEPOINT、LOCK TABLE、SET TRANSACTION）は、`connect` があればデータベースが実行します。なければ入力の記述の答えに渡し、答えのない文は拒否します。
+
+- データベースがあるときは、Oracle と同じくブロックのコンパイル時にデータベースが各文を解析します：列でない PL/SQL の名前はバインド変数になり（LR 23、付録 B）、SQL のコンパイルのエラー（ORA-00904、ORA-00942、ORA-00932 や、構文エラーの ORA-00936、ORA-00907、ORA-00923、ORA-03047、ORA-03049 など）は Oracle の行、列、メッセージで返します。ORA-00979 と ORA-00937 は Oracle と同じく実行時に発生します。どのページにもないその他のコンパイルのエラーは拒否します（[evidence.md](../../evidence/plsql.md#plsql-static-sql)）。
+- 答えを使うときは、ブロック内の文の文面（バインド変数はホスト変数の名前で書く）と `with` で答えを探します。問合せは `rows` を受け取り、INSERT、UPDATE、DELETE、MERGE には `row-count` が必要です。RETURNING INTO のある INSERT、UPDATE、DELETE は `rows`（返した値）と `row-count` を受け取ります。エラーは `sqlcode` と `message`（SQLERRM が返す）で書きます。文中の PL/SQL の変数はそのバインド変数で、`with` で名前により照合します（同じ名前の表の列は答えのテキストに書きます）：
+  ```toml
+  [[sql]]
+  statement = "SELECT S INTO :NAME FROM T WHERE K = :N"
+  with = { N = 2 }
+  rows = [["two"]]
+  ```
+
+- `columns` 付きの答え（下記の `DESCRIBE OUTPUT` と同じ）は、データベースがないときの SQL の問合せの列も示します：表（`SELECT * FROM T`）、明示カーソル、カーソル FOR ループの暗黙レコードの `%ROWTYPE` はそこからフィールドを得ます。そのような答えがないと `%ROWTYPE` は理由付きで拒否します。
+- SELECT INTO は行がなければ NO_DATA_FOUND を、二行以上なら最初の行をターゲットに入れてから TOO_MANY_ROWS を発生させます。SQL%ROWCOUNT、SQL%FOUND、SQL%NOTFOUND、SQL%ISOPEN は Oracle と同じです。列とターゲットの数が違うときは、ターゲットの後ろのトークン（FROM、WHERE、またはセミコロン）の位置に ORA-00947 か ORA-00913 が出ます。
+- WITH 句付きの SELECT INTO は問合せで、WITH 句の中の PL/SQL の変数もほかの場所と同じくバインド変数です。LOCK TABLE と SET TRANSACTION は行を変えません：SQL%ROWCOUNT は 0、SQL%FOUND は FALSE で、答えを使うときも `row-count` は要りません。ブロックのコンパイル時にデータベースがこの二つの文を解析し、SET TRANSACTION がトランザクションの最初の文でなければデータベースは ORA-01453 を返します（[evidence.md](../../evidence/plsql.md#plsql-static-sql)）。
+- BULK COLLECT INTO コレクション（LR 23 第 13 章「BULK COLLECT Clause」）：問合せのすべての行が各コレクションの要素を置き換えます（連想配列は持っていた添字を失い、null のネストした表や varray は初期化されます）。行がないときは例外を発生させず、コレクションは空で not found になります。SQL%ROWCOUNT は行数です。列は代入と同じように要素の型に変換されます（数値は VARCHAR2 へ、数のテキストは NUMBER へ）。ホスト表 `:T` を丸ごと使うときも、ほかのコレクションと同じく対象になります。VARCHAR2 で索引付けした連想配列はターゲットの位置に PLS-00657、続けて ORA-03056 と Statement ignored を返します。コレクションでない対象は拒否します（[evidence.md](../../evidence/plsql.md#plsql-static-sql)）。
+- INSERT、UPDATE、DELETE の RETURNING ... INTO（LR 23 第 14 章「RETURNING INTO Clause」）：値は代入と同じように変換されて変数、レコード、ホスト変数に入ります。行がないときはターゲットは元の値のままで SQL%ROWCOUNT は 0 です。二行以上は TOO_MANY_ROWS（ORA-01422、「DML Returning: Too many rows」付き）です：最初の行がターゲットに入り、文の変更は失敗した PL/SQL の文と同じく取り消され、SQL%ROWCOUNT は UPDATE と DELETE で 2（三行でも同じ）、MERGE で 0 です（動的 MERGE。RETURNING INTO のある静的 MERGE は拒否します）。データベースは `RETURNING expr INTO :placeholders` を受け取り、値を返します。宣言されていないターゲットはターゲットの位置に PLS-00201、定数は PLS-00403 で、どちらも ORA-03057 が付きます。RETURNING の式よりターゲットが少ないか多いときは、文の後ろのセミコロンの位置に ORA-00947 か ORA-00913 が付き、レコードのフィールド数も同じです。レコードがほかのターゲットと一緒にあると（BULK COLLECT INTO のレコードのコレクションも同じ）、DML 文の位置に PLS-00494、最初のターゲットの位置に ORA-03057 で、値の数より先に調べます。レコードの前に誤ったターゲットがあるとそのエラーだけです。数値、テキスト、日付以外の型のターゲットは拒否します（[evidence.md](../../evidence/plsql.md#plsql-static-sql)）。
+- RETURNING ... BULK COLLECT INTO コレクション（LR 23 第 13 章「BULK COLLECT Clause」、第 14 章「RETURNING INTO Clause」）。静的 DML、FORALL、`EXECUTE IMMEDIATE ... RETURNING BULK COLLECT INTO` で使えます。規則：
+  - 各コレクションはすべての行の値を要素の型に変換して受け取り、全体が置き換わります。二行以上はエラーではなく、行がないときはコレクションが空で SQL%ROWCOUNT は 0 です。
+  - FORALL ではすべての反復の行がまとめて入り、ある反復が失敗してもそれより前の反復の行は入ります。
+  - 要素の型：数値、テキスト、DATE、RAW、BOOLEAN。
+  - VARRAY の LIMIT より多い行は ORA-22165 です。VARRAY は入る要素を保ち、文（FORALL ではその反復）は取り消され、SQL%ROWCOUNT にはその行も入ります。
+  - コンパイル時：スカラーかレコードのターゲットは PLS-00497、VARCHAR2 をキーとする連想配列は PLS-00657、宣言されていないターゲットは PLS-00201、定数は PLS-00308 と PLS-00403 です。静的 DML ではどれにも ORA-03057 が付きます。
+  - ターゲットが少なすぎるか多すぎるときは、セミコロンの位置に ORA-00947 か ORA-00913 です。
+  - 詳しくは [evidence.md](../../evidence/plsql.md#plsql-static-sql)。
+- FORALL（LR 23 第 13 章「FORALL Statement」）：INSERT、UPDATE、DELETE、MERGE が各添字について実行されます。反復変数は DML 文の中でコレクションの添字 `a(i)` としてだけ使え、配列としてバインドされます（ほかの場所ではその位置に PLS-00430、文の位置に PLS-00435。まったくないときは PLS-00435 だけ）。範囲は `low .. high`、コレクションの `INDICES OF` [BETWEEN]、PLS_INTEGER のコレクションの `VALUES OF` です。SQL%ROWCOUNT はすべての反復の行数です。エラーが起きると止まり、それまでの反復の行は残り、後の反復は実行されません。SQL%BULK_ROWCOUNT(i) は最後の FORALL の添字 i の反復の行数です（その範囲外は ORA-06532、FORALL の前は ORA-06531）。
+  - `SAVE EXCEPTIONS` は各反復のエラーを保存して続けます。エラーが一つでもあると、反復の後で ORA-24381 "error(s) in array DML" を発生させます。SQL%BULK_EXCEPTIONS.COUNT はその数、SQL%BULK_EXCEPTIONS(i).ERROR_INDEX は 1 から数えた反復の番号（INDICES OF でも同じ）、`.ERROR_CODE` は正の ORA エラーコードです。NULL の添字は ORA-06502、1 から COUNT の外の添字は ORA-06532、FORALL より前はどちらも ORA-06531 です。
+  - 下界が上界より大きい範囲は何もしません：SQL%ROWCOUNT、SQL%BULK_ROWCOUNT、SQL%BULK_EXCEPTIONS はそのままです。空のコレクションの `VALUES OF` は反復せず、SQL%ROWCOUNT は 0、SQL%FOUND は FALSE、SQL%BULK_ROWCOUNT と SQL%BULK_EXCEPTIONS は空です。
+  - INDICES OF と VALUES OF（LR 23 第 14 章「FORALL Statement」、14-106 と 14-107）：各エラーの後にはキーワード INDICES または VALUES の位置に `PL/SQL: Statement ignored` が付き、DML 文は検査されません。宣言されていない名前はその位置で PLS-00201、コレクションでない変数や VARCHAR2 で索引付けした連想配列はその位置で PLS-00668 です。VALUES OF はどの要素の VARRAY も受けず（その型の VARRAY の位置で PLS-00707）、要素が PLS_INTEGER、BINARY_INTEGER またはその副型でないコレクションも受けません（その型の TABLE の位置で PLS-00667）。
+  - コレクションにない要素（キーがない、削除された要素、末尾を超える、VARRAY の添字 0、初期化されていないコレクション）は、コレクションの種類を問わず、その反復の位置で ORA-22160 "element at index [i] does not exist" です：SQL%ROWCOUNT はそれまでの反復の行数です。`VALUES OF` の NULL の値も同じくその反復の位置で ORA-22160 "element at index [null] does not exist" です。`SAVE EXCEPTIONS` はどちらもほかのエラーと同じく保存します。
+  - FORALL の中のスカラーまたはレコードへの RETURNING INTO：最初の反復は一行を返せますが、後の反復は返せません。後の反復が行を返すと（最初の反復に行がなくても）TOO_MANY_ROWS で、その変更は取り消され、ターゲットは最初の反復が入れた値のままです。このとき SQL%ROWCOUNT は UPDATE と DELETE で 1、INSERT と MERGE で 0 加わります。SAVE EXCEPTIONS 付きでは、そのような反復はそれぞれコード 1422 で保存されます。
+  - FORALL を止めたエラーの後、その反復と後の反復の SQL%BULK_ROWCOUNT は 0 です（[evidence.md](../../evidence/plsql.md#plsql-static-sql)）。
+- UPDATE と DELETE の WHERE CURRENT OF（LR 23 第 14 章「UPDATE Statement Extensions」「DELETE Statement Extension」、第 7 章 7-53「SELECT FOR UPDATE and FOR UPDATE Cursors」）：カーソルは FOR UPDATE で宣言した明示カーソルでなければならず、文は最後の FETCH が取った行を変更します。もう一度 FETCH しなくても、COMMIT や ROLLBACK の後でも同じ行です。FETCH の前、または行を取らなかった FETCH の後は ORA-01410、開いていないか閉じたカーソルは ORA-01001 です。FOR UPDATE のないカーソルは PLS-00404、宣言されていないものは PLS-00201、カーソル変数は PLS-00413 で、どれも名前の位置に ORA-03058 と SQL Statement ignored が付きます。データベースがあるときはカーソル問合せが ROWID をもう一列選び、文は `ROWID = :placeholder` になり、答えを使うときはカーソル問合せがその列を返し、UPDATE や DELETE の答えは書かれたとおりの文です。保存サブプログラムも同じ経路です（[evidence.md](../../evidence/plsql.md#plsql-static-sql)）。
+- 静的 SQL は DATE、TIMESTAMP、RAW、ROWID、BOOLEAN の変数と列を受け付けます（LR 23 第 4 章）：SELECT INTO、BULK COLLECT、RETURNING INTO はそれらをその型の変数に入れ（DATE と TIMESTAMP はデータベースの既定の書式、RAW は十六進の文字で 2n を超えると ORA-06502 "raw variable length too long"、ROWID はその文字、BOOLEAN）、RAW、DATE、BOOLEAN の変数は SQL の中でその型としてバインドされます。答えを使うときは値のテキストが同じように入り、保存サブプログラムも同じです（[evidence.md](../../evidence/plsql.md#plsql-static-sql)）。
+- ブロックのテキストのバインド変数は 8191 文字（32764 バイト）を持ちます：その `LENGTH(:1)` は 8191、SELECT INTO で列や ROWID を書き込み、`WHERE ROWID = :1` は ORA-01410、`WHERE DUMMY = :1` は ORA-01722、空白で 8191 文字にした日付のテキストを DATE 変数に入れるとその日付と等しくなります（[evidence.md](../../evidence/plsql.md#plsql-static-sql)）。
+- NCHAR と NVARCHAR2 の変数（国家文字セット AL16UTF16、長さは文字数）と、式の中の SOUNDEX、COMPOSE、DECOMPOSE、NCHR、CAST（SQL Language Reference 23 第 7 章、表 7-1、61 ページ）。CAST は `CAST(expr AS type)` で、PL/SQL では型に長さ、精度、スケールを書けません。受け付ける変換、結果の文字セット、エラーは [evidence.md](../../evidence/plsql.md#plsql-national-functions) にあります。
+- NLS_UPPER、NLS_LOWER、NLS_INITCAP、NLSSORT（BINARY と BINARY_CI）、NLS_CHARSET_NAME、NLS_CHARSET_ID、NLS_CHARSET_DECL_LEN、日時と間隔の EXTRACT（SQL Language Reference 23 第 7 章）。Oracle にない NLS_SORT は ORA-06502、NLSSORT の言語のソートは拒否します（[evidence.md](../../evidence/plsql.md#plsql-nls-functions)）。
+- 関数の ASCII 以外の文字：UPPER、LOWER、INITCAP は Oracle の大小の表を使います（コードポイントごと、AL32UTF8 と AL16UTF16 別。データベースの文字セットは文字が長くなる変換を行いません）。ASCII はバイト数か UTF-16 単位の数、127 を超える CHR はその数のバイトを AL32UTF8 で並べたもの（文字の途中で終わるときは ORA-29275）、文字の途中で切れる SUBSTRB はそのバイトに空白を入れ（NCHAR や NVARCHAR2 では 2 バイトの単位を丸ごと取り）、NEXT_DAY は曜日を LOWER の大小で読み、ASCII 以外の文字を含む日付の ROUND・TRUNC の書式は ORA-01821 です（[evidence.md](../../evidence/plsql.md#plsql-other-characters)）。
+- 静的 SQL は INTERVAL YEAR TO MONTH と DAY TO SECOND、NCHAR と NVARCHAR2、UROWID、CLOB と NCLOB の列と変数、および文の中のレコードのフィールド `r.f` とコレクションの要素 `c(i)` を受け付けます（[evidence.md](../../evidence/plsql.md#plsql-static-sql)、`tests/cases/static_types.toml`）：
+  - INTERVAL 列は SELECT INTO、BULK COLLECT、FETCH で INTERVAL 変数、%ROWTYPE フィールド、コレクションの要素に入り、WHERE の INTERVAL 変数はそのテキストとしてバインドされます。INTERVAL 列を VARCHAR2 に入れると既定の書式（`+01-02`、`+03 04:05:06.700000`）になります。%ROWTYPE フィールドは列の精度を持ち、超える値は ORA-01873 です。
+  - NCHAR または NVARCHAR2 列の %ROWTYPE フィールドは NCHAR または NVARCHAR2 で、長さは文字数です。これらのフィールドは互いに互換で、CHAR や VARCHAR2 のフィールドとは互換ではありません（PLS-00382）。
+  - SELECT INTO のテキスト変数は UROWID、CLOB、NCLOB の列から Oracle と同じく変換して受け取ります（UROWID は rowid の文字、CLOB と NCLOB はテキスト）。UROWID、CLOB、NCLOB の列に短すぎるテキストは詳細のない ORA-06502 で、テキストや ROWID の列とは違います。
+  - SQL 文の中のレコード全体や連想配列はその名前の位置に PLS-00382、ブロックのネスト表や varray はその名前の位置に PLS-00642 で、どちらも SQL Statement ignored を付けません。コンパイルは続きます。
+- ROWID は独自の型です：ROWID と VARCHAR2 は互いに代入できますが、ROWID と RAW はできません（代入では PLS-00382）。SELECT INTO でレコードや変数に合わない列（ROWID を RAW へ、RAW や NUMBER を ROWID へ、DATE を NUMBER へ）は、その列の位置に ORA-00932 です。DATE の列は TIMESTAMP のフィールドに午前 0 時として入ります（Oracle Free 23.26.4 で実測。[evidence.md](../../evidence/plsql.md#plsql-records)）。
+- まだ拒否するもの：数値、テキスト、DATE、TIMESTAMP、RAW、ROWID、BOOLEAN、INTERVAL YEAR TO MONTH、INTERVAL DAY TO SECOND、UROWID、CLOB、NCLOB 以外の型の列や変数、レコードで数値、テキスト、DATE、TIMESTAMP、RAW、ROWID、BOOLEAN、NCHAR、NVARCHAR2、INTERVAL 以外の型の列、数値やテキストを BOOLEAN のフィールドに入れること、BLOB 列（実測：RAW に入れるとバイト、VARCHAR2 に入れるとバイトを文字にしたもの）、UROWID 変数（実測：有効な rowid だけを受け付け、そうでなければ ORA-01410）、ORA-00904・ORA-00932・PLS-00382・PLS-00642 とターゲット数以外のコンパイルのエラー。
+
+カーソルと動的 SQL はインタープリターで扱われます（LR 23 の第 7 章 "PL/SQL Cursors"、第 8 章 "PL/SQL Dynamic SQL"、第 13 章 "BULK COLLECT Clause"、第 14 章の "Explicit Cursor Declaration and Definition"、"OPEN Statement"、"OPEN FOR Statement"、"FETCH Statement"、"CLOSE Statement"、"Named Cursor Attribute"、"EXECUTE IMMEDIATE Statement"、"Cursor FOR LOOP Statement"）：
+
+- 明示カーソル：パラメータと既定値付きの DECLARE、OPEN（位置引数と名前付き引数）、FETCH（`FETCH c BULK COLLECT INTO collections [LIMIT n]` を含む）、CLOSE、`%ISOPEN`、`%FOUND`、`%NOTFOUND`、`%ROWCOUNT`、`FOR r IN c` ループ。`FOR r IN (SELECT ...)` やカーソルに対する FOR ループは暗黙レコードの列を記述します。
+- カーソル変数：弱い `REF CURSOR` 型、`SYS_REFCURSOR`、強い `REF CURSOR RETURN rowtype`；静的問合せまたは動的文字列 `[USING ...]` の `OPEN cv FOR`、同じ属性、代入（カーソルは共有されます）、再オープン。強いカーソルでは、静的な `OPEN FOR` 問合せの列数と代入可能性が RETURN レコードのフィールドと一致する必要があり（PLS-00382）、動的な `OPEN FOR` は PLS-00455 です。RETURN 型がレコードでないか宣言されていないときは PLS-00362 か PLS-00201 です。弱いカーソル変数はどのカーソル型にも代入でき、強いカーソルは同じ型にだけ代入できます（代入 PLS-00382、引数 PLS-00306、RETURN で PLS-00382）。カーソル変数の FOR ループは強いカーソルの行型、または明示的な反復型（レコードかスカラー）を使います。型のない弱いカーソル変数は PLS-00859、ループの後もカーソル変数は開いたままで、ROWTYPE_MISMATCH（ORA-06504）は例外ハンドラーで捕捉されません（実測）。
+- BULK COLLECT：`FETCH` でコレクションに各列の値を入れ、要素を置き換えます。`LIMIT n` は 0 より大きい数で、不正な LIMIT は PLS-00438、BULK なしは PLS-00439、実行時の 0 や負の数は ORA-06502、NULL の変数は ORA-06500 です。`%ROWCOUNT` は取得した行数、`%FOUND` は LIMIT 行取得で真、カーソルが先に終了したときや LIMIT なしでは偽です。スカラーのターゲットは PLS-00497、VARCHAR2 キーの連想配列は PLS-00657 です。`EXECUTE IMMEDIATE ... BULK COLLECT INTO` も使えます。BULK COLLECT や INTO 付きの静的な `OPEN FOR` 問合せは、Oracle が SQL 構文エラー（ORA-03049）で拒否するため拒否します。
+- 動的 SQL：`INTO`、`USING [IN | OUT | IN OUT]`、`RETURNING INTO`、`BULK COLLECT INTO` 付きの `EXECUTE IMMEDIATE`、動的 PL/SQL ブロック、動的文字列の `OPEN cv FOR`。`INTO` のない `SELECT` は実行されません。同じプレースホルダ名は SQL 文では別々のバインド、PL/SQL ブロックでは一つのバインドです。引数の不足・過剰は ORA-01008・ORA-01006、OUT 位置の IN バインドと IN 位置の OUT バインドは ORA-06536・ORA-06537、`INTO` や `OPEN FOR` の文字列で OUT・IN OUT を使うと PLS-00254 です。複数行を返す動的 DML の `RETURNING INTO` は最初の行をターゲットに入れてから TOO_MANY_ROWS を起こし、捕捉したときの SQLERRM は DML Returning のメッセージです。SQL%ROWCOUNT は UPDATE と DELETE で 2、MERGE で 0 です。
+- データベースがあるときは、カーソルは `Sql::open`・`fetch`・`close`・`describe`・`execute_returning` を通じてデータベースの実際のカーソルを使います。ないときは入力の記述の答えが問合せの行を返し、動的 SQL は文の文面とプレースホルダで一致します。
+- レコードのコレクションへの BULK COLLECT：`SELECT ... BULK COLLECT INTO`、`FETCH ... BULK COLLECT INTO ... [LIMIT n]`、`EXECUTE IMMEDIATE ... BULK COLLECT INTO ... [USING ...]` は各行をコレクションの一つのレコードにし、フィールドは位置の順に対応します。
+  - コンパイルのエラー：列がフィールドより少ないか多いと、SELECT は ORA-00913 か ORA-00947、明示カーソルまたは強いカーソル変数の FETCH は PLS-00394。レコードのコレクションがほかのターゲットと一緒にあると、SELECT は PLS-00494、FETCH と EXECUTE IMMEDIATE は PLS-00597。明示カーソルの列の型が合わない FETCH は PLS-00386 です。
+  - 実行時のエラー：動的文字列で開いた弱いカーソル変数と EXECUTE IMMEDIATE は、列が少ないと ORA-01007、多いと ORA-00932。varray の上限を超える行は ORA-22165。長すぎる値は ORA-06502「Bulk Bind: Truncated Bind」、精度を超える数は ORA-06502「Bulk bind: Error in define」です。
+  - 拒否するもの：レコードまたはコレクションのフィールド、BOOLEAN との間の変換、変換できない値（[evidence.md](../../evidence/plsql.md#plsql-cursors)、`tests/cases/bulk_records.toml`）。
+- まだ拒否するもの：USING・BULK COLLECT・INTO 付きの静的な OPEN FOR 問合せ（Oracle の SQL パーサーは ORA-03049 で拒否します）。
+- テスト：`crates/cobaltite-plsql/tests/cases/cursors.toml`（Oracle Database Free 23.26.4 と照合）、`cursors_and_dynamic_sql_by_the_interpreter`（crates/cobaltite-interp/tests/sql）。
+
+レコードと %ROWTYPE（LR 23 第 5 章 "Using %ROWTYPE"、第 6 章 "PL/SQL Collections and Records"、第 14 章 "%ROWTYPE Attribute"、"Record Variable Declaration"）：RECORD 型とコレクションは第 6 章のとおりです。表またはビューの `T%ROWTYPE`、明示カーソルの `c%ROWTYPE`、強い REF CURSOR の `v%ROWTYPE` はレコードで、フィールドの名前と型は列（NUMBER、VARCHAR2、CHAR、DATE、TIMESTAMP、RAW、ROWID、BOOLEAN。NCHAR と NVARCHAR2 は長さを文字数で持ち、INTERVAL YEAR TO MONTH と INTERVAL DAY TO SECOND は年または日と小数秒の精度を持ちます）と同じです。弱い REF CURSOR と SYS_REFCURSOR は行型を持ちません（変数の位置に PLS-00320 で、コンパイルを終わらせます）。データベースがないときは `SELECT * FROM T` とカーソルの問合せの列を `columns` 付きの答えから取ります（上記）。なければ %ROWTYPE は理由付きで拒否します。二つの %ROWTYPE レコードとカーソル FOR ループのレコードは、フィールドの種類と順序が同じなら互換で、同じフィールドの種類の RECORD 型とも互換です。二つの TYPE RECORD 型は互換ではありません。SELECT INTO、RETURNING INTO、FETCH INTO、EXECUTE IMMEDIATE INTO は行を位置の順にレコードのフィールドに入れ、代入と同じく変換します：列がフィールドより少ないと ORA-00913（INTO リストの後のトークンの位置）、多いと ORA-00947。レコードがほかのターゲットと一緒にあると、SELECT INTO は PLS-00494 と ORA-03056、FETCH は PLS-00597。明示カーソルまたは強いカーソル変数の列が違うと PLS-00394 です。ない表は表名の位置に PLS-00201 です（[evidence.md](../../evidence/plsql.md#plsql-records)、`tests/cases/rowtype.toml`）。
+
+ブロックの RAW 値（SQL Language Reference 23 の HEXTORAW と RAWTOHEX、PTR 23 の UTL_RAW の章）：
+
+- 式の中の HEXTORAW と RAWTOHEX、UTL_RAW（SYS.UTL_RAW とも）の関数と定数 BIG_ENDIAN、LITTLE_ENDIAN、MACHINE_ENDIAN：ビット、バイト、比較、連結、変換、複製、上書き、範囲の関数、テキスト・BINARY_INTEGER・NUMBER・BINARY_FLOAT・BINARY_DOUBLE との変換、AL32UTF8・UTF8・WE8ISO8859P1・US7ASCII の間の CONVERT。パッケージ内のエラーには Oracle が返す SYS.UTL_RAW の行が付きます（[evidence.md](../../evidence/plsql.md#plsql-utl-raw)）。
+- 拒否するもの：UTF-8（CAST_TO_VARCHAR2）や AL16UTF16（CAST_TO_NVARCHAR2）として妥当でないバイト、NaN と無限大、その他の文字セット。
+- テスト：crates/cobaltite-plsql/tests/cases/utl_raw.toml（Oracle Database Free 23.26.4 と照合）。
+
+ブロックの BINARY_FLOAT と BINARY_DOUBLE（LR 23 第 3 章、SQL Language Reference 23 第 2 章と第 7 章）：
+
+- 型、SIMPLE_FLOAT と SIMPLE_DOUBLE、リテラル `1.5f` と `2d`、BINARY_FLOAT_NAN や BINARY_DOUBLE_INFINITY などの定数。
+- NaN と無限大を含む IEEE の算術と比較、IS [NOT] NAN と IS [NOT] INFINITE。
+- NUMBER、PLS_INTEGER、テキストとの Oracle のテキスト形式（`1.5E+000`）での変換、TO_BINARY_FLOAT、TO_BINARY_DOUBLE、NANVL、TO_CHAR、TO_NUMBER、DATE に日数を足すこと。
+- 静的 SQL でのこの二つの型の変数と列。
+- 拒否するもの：無限大か 1.0E+126 以上の値を NUMBER に入れること（Oracle は `~` と表示される NUMBER にする）、この二つの型のほかの SQL 関数、CAST、その列の BULK COLLECT（[evidence.md](../../evidence/plsql.md#plsql-binary-float)）。
+- テスト：crates/cobaltite-plsql/tests/cases/binary_float.toml（Oracle Database Free 23.26.4 と照合）。
+
+セッション関数 USER、UID、SYS_CONTEXT、SYS_GUID（SQL Language Reference 23 第 7 章）は、`connect` があればデータベースから、なければ `[database.session]` から値を取ります：
+
+```toml
+[database]
+kind = "oracle:23"
+plsql = "interpreter"
+
+[database.session]
+user = "COBALTITE"        # USER と SYS_CONTEXT('USERENV', 'SESSION_USER')
+uid = 136                 # UID と SYS_CONTEXT('USERENV', 'SESSION_USERID')
+
+[database.session.userenv]
+CURRENT_SCHEMA = "APP"    # SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA')
+PROXY_USER = false        # false は NULL
+```
+
+- `user` はテキスト、`uid` は 32 ビットの整数です。`userenv` には、プログラムが問い合わせる USERENV のパラメータごとにテキスト、または NULL を表す `false` を書きます。名前は大文字でも小文字でもよく、一度だけです。
+- `userenv` の名前が USERENV のパラメータでない（SQL Language Reference 23、SYS_CONTEXT、Table 18。Oracle Database Free 23.26.4 が受け付けるもの）と、ファイルを読む時点でエラーです：その呼出しは ORA-02003 になるからです。
+- ほかの値から導くのは二つだけで、マニュアルが同じだと述べるものです：SESSION_USER は `user`、SESSION_USERID は `uid` の数字です（Table 18 の “the session user (the user who logged on)”、つまり USER と UID が指すユーザー）。`userenv` に書けばそちらが優先します。
+- データベースがないとき、理由付きで拒否するもの：SYS_GUID（データベースだけが生成します）、USERENV 以外の名前空間、ファイルにない値。
+- `[database.session]` を `connect` と一緒に書くと、ファイルを読む時点でエラーです（そのときはデータベースが答えます）。`plsql = "interpreter"` がない場合も同じです。
+- データベースの有無にかかわらずインタープリター自身が行うこと：パラメータでない名前の ORA-02003、長さの変換（ORA-01722 と Oracle の詳細行）、NULL の引数や 1 から 4096 の外の長さで NULL、長さが残すバイト数、コンパイルエラー（PLS-00306、PLS-00221、PLS-00321、PLS-00382）（[evidence.md](../../evidence/plsql.md#plsql-session-functions)）。
+- Java のランタイムは同じキーで `[database.session]` を読み、同じものを同じメッセージで拒否します。PL/SQL インタープリターはまだありません（todo.md 項目 39）。
+- テスト：crates/cobaltite-plsql/tests/cases/session.toml（Oracle Database Free 23.26.4 と照合。`database = true` のケースはデータベースにつないだインタープリターでも実行）、`session_functions_by_the_interpreter`（crates/cobaltite-interp/tests/sql）、`session_values_of_the_description`（crates/cobaltite-description）、`database_and_its_session_read_the_same_in_rust_and_java`（crates/cobaltite-java/tests/descriptions.rs）。
+
+ブロックに渡すホスト表（Pro\*COBOL Programmer's Guide 10.2、6-10 から 6-13）は `INDEX BY BINARY_INTEGER` の PL/SQL 表です：ホスト表の 1 から n 番目の要素がその PL/SQL 表の 1 から n 番目の要素で、ブロックは実行後の PL/SQL 表と同じ数の要素を返します。
+
+- ブロックは `:T(i)` を要素として読み書きし、ブロック内の SQL 文でも（値として、または `SELECT ... INTO` の対象として）使えます。`:T` だけなら表全体です（Pro\*COBOL はサブプログラムの表にバインドします）。インタープリターはブロックの `:T(i)` を受け付け、文法（SQL.kg：`plsqlHostParameter`、`comparand` と SELECT の INTO の対象）も受け付けます。
+- 要素の型はデータベースがバインドするものと同じです（Pro\*COBOL Programmer's Guide 10.2、6-11、Table 6-1）：数値のホスト表は NUMBER、PIC X のホスト表（CHARF）は CHAR(2000)、PICX=VARCHAR2 または EXEC SQL VAR VARCHAR2 は VARCHAR2(8000) です。
+  - CHAR の要素は OCI が渡した値の長さ、および同じ表の別の要素からコピーした長さを保ちます。それ以外の値を代入すると 2000 文字に空白で埋めます（実測：長さ 1 の "C" に `LENGTH(:T(3))` は 1、`:T(2) := 'ZZ'` は 2000 文字）。
+  - 1 から n の範囲外の要素を読むと NO_DATA_FOUND です。書くと、ブロックがホスト表を返すときに ORA-06513 になり、そのときはどのバインド変数も返しません（実測）。
+  - データベースの経路（OCI）では、先頭以外の要素が 2000 文字に埋められ先頭がそうでないとき ORA-01405 にもなります。マニュアルに書かれていない動きで、インタープリターは PL/SQL の意味のままにします（[evidence.md](../../evidence/plsql.md#plsql-host-tables)、todo.md の項目 40 に未決）。
+- ブロックの外のホスト表の文（SELECT INTO、FETCH、INSERT、UPDATE、DELETE、MERGE）は前と同じです：`connect` があればデータベース、なければ入力の記述の答えです。`connect` があれば、インタープリターがブロックを、データベースがこれらの文を実行します。
+- テスト：`host_tables_in_blocks_by_the_interpreter`（crates/cobaltite-interp/tests/sql）、`host_tables_in_blocks`（crates/cobaltite-parser/tests/plsql.rs、文法）、apps/cobaltite-cli/tests/oracle/hosttab（答え、データベース、データベースとインタープリターで実行）。
+
+インタープリターのケース（Oracle Database も同じものを実行します）は `crates/cobaltite-plsql/tests/cases/*.toml` にあり、二つ目の実装も実行できます。各 `[[case]]` が持つのは：
+
+| キー | 意味 |
+|---|---|
+| `name`、`manual` | 何を示すか、マニュアルのリリースとページ |
+| `block` | ブロックの本文。バインド変数 `:1`、`:2` …… は最初に現れる順 |
+| `binds` | バインド変数ごとに一つ、その順：`type = "number"`、`"text"`、`"date"`（`YYYY-MM-DD HH:MI:SS`）、`"boolean"`（`TRUE`、`FALSE`）、`"raw"`（十六進の文字）のいずれか、`value` はテキスト、NULL なら省く |
+| `gives` | ブロックの後のバインド変数の値：`{ value = "..." }`、NULL は `{}` |
+| `error`、`message` | ORA 番号とメッセージの各行。`...` で終わる行は行頭、最後の行 `...` はその後に任意の行があることを表す |
+| `refused` | `not supported yet` メッセージの一部。Oracle Database は実行しない |
+| `oracle = false` | マニュアルが決めていて Oracle Database Free 23.26.4 が違う動きをするケース。Oracle Database は実行しない |
+| `database = true` | SQL にデータベースが要るケース。インタープリターは Oracle Database と一緒に実行し、ファイル先頭の `setup` と `cleanup` の文がその表を作り、削除する |
+
+## T-SQL インタープリター
+
+調査済みで、今は実装を予定していません。ユーザーが 2026-12-22 に実装を見送り、下の設計は着手するときのために残しています。OpenESQL のプログラムが `CALL` か `EXECSP` で呼ぶ SQL Server のストアド プロシージャのための T-SQL インタープリターです（iaq1742951816041、gmc1742952483983）。PL/SQL インタープリターを手本に、独自の crate に置く想定です。調査、範囲、版、テスト、拒否するものは [evidence.md](../../evidence/sql.md#tsql) にあります。
+
+- `[database] tsql = "database" | "interpreter" | "mock"`（名前は提案）。Pro\*COBOL の `plsql` と同じです。`"interpreter"` には `kind = "sqlserver:2017"`、`"sqlserver:2019"`、`"sqlserver:2022"`、`"sqlserver:2025"` のどれかが要ります。Microsoft Learn の Transact-SQL リファレンスの版であり、Visual COBOL 12.0 の OpenESQL がテストされた版です（txg1742951277566）。
+- インタープリターはプロシージャの本体を実行します。変数、IF と WHILE、RETURN、他のプロシージャの EXECUTE、TRY...CATCH、RAISERROR、THROW、PRINT、その版の組み込み関数です。本体の SQL 文は、一時テーブルも含めて、`connect` があればデータベースに、なければ回答に渡します。自前の SQL エンジンはありません。
+- プロシージャがプログラムに返すのは、戻り状態（`:R = CALL`）、出力パラメーター、結果セット（CALL のカーソル、`GET NEXT RESULT SET`）、メッセージです。SQL Server の規則に従います。PRINT は SQLSTATE 01000、重大度 11 以上の RAISERROR は 42000 です（OpenESQL の規則で SQLCODE 1 と -10000、fne1742952527671）。これらの SQLSTATE は 2017 と 2019 の SQL Server Native Client のページによるもので、2022 と 2025 については推論です。
+- 最初から拒否するもの：NULL の RETURN（その警告の SQLSTATE を示すページがない）、カーソルの出力パラメーター、カーソルとして呼んだプロシージャの出力ホスト変数、THROW とインタープリター自身が起こすエラーの SQLSTATE、データベースなしでのテキストの比較（バイナリの照合順序を除く）。

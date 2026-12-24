@@ -1,7 +1,7 @@
 format = 1
 # Only the statements of SQL outside the blocks have answers: the interpreter of PL/SQL, of
 # plsql = "interpreter" without connect, executes the blocks and does what Oracle Database Free
-# does with them (input.md, "The interpreter of PL/SQL").
+# does with them (docs/using/input/interpreters.md, "The interpreter of PL/SQL").
 other-sql = { sqlcode = 0 }
 
 [[sql]]

@@ -1,6 +1,6 @@
 # The functions of dates of SQL in expressions (SQL Language Reference 23, ch. 7: ADD_MONTHS,
 # LAST_DAY, MONTHS_BETWEEN, NEXT_DAY, "ROUND and TRUNC Date Functions"), as Oracle Database Free
-# 23.26 gives them (docs/evidence.md, "PL/SQL: functions of SQL in expressions"). The dates come
+# 23.26 gives them (docs/evidence/plsql.md, "PL/SQL: functions of SQL in expressions"). The dates come
 # back through TO_CHAR with the time.
 
 [[case]]

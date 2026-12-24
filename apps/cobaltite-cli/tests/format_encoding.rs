@@ -1,5 +1,5 @@
 //! `cobaltite format` and the encoding of the reader of the process: in a test binary of its own,
-//! as it sets the encoding of the whole process (docs/formatter.md, encodings and widths).
+//! as it sets the encoding of the whole process (docs/using/formatter.md, encodings and widths).
 
 use cobaltite_cli::format::format_bytes;
 use cobaltite_core::util::{set_source_encoding, set_thread_source_encoding, source_encoding, thread_source_encoding};

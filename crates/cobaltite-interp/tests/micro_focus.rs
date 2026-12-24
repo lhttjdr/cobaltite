@@ -314,7 +314,7 @@ fn comp_x_comp_5_capacity_gor1gbcfj() {
 }
 
 /// A floating-point target whose number does not fit: no page tells the value (searched in the Language Reference of
-/// every version, the messages of Object COBOL 4.1 and Server Express 2.0, and cyadir; docs/evidence.md). Computing
+/// every version, the messages of Object COBOL 4.1 and Server Express 2.0, and cyadir; docs/evidence/README.md). Computing
 /// with COMP-1 and COMP-2 is refused for Micro Focus before that, as its conversions are not known.
 #[test]
 fn float_arithmetic_refused_before_size_errors() {
@@ -1778,7 +1778,7 @@ fn json_of_micro_focus() {
         at_run(table, &format!("MOVE '{json}' TO D\nJSON PARSE D INTO T"), expected);
     }
     at_run(table, "MOVE '{\"T\":{}}' TO D\nJSON PARSE D INTO T SUPPRESS A", "no name for A, which SUPPRESS has");
-    // National items: see "National and DBCS items of Micro Focus" in docs/compatibility.md;
+    // National items: see "National and DBCS items of Micro Focus" in docs/dialects/compatibility/national-dbcs.md;
     // their byte order, UNICODE"PORTABLE" (HRCDRHCDIR8B, HHNLCHUNIC03), so changes nothing.
     refused("01 N PIC N(2) USAGE NATIONAL.", "DISPLAY N", "the manuals of Micro Focus do not tell how they are displayed");
 }
@@ -3120,7 +3120,7 @@ fn tab_stops() {
 /// (x"2020")" (HRCDRHCDIR2J; cyadir of Server Express 2.0): here in Shift_JIS, where it is x"8140". On
 /// input: in a literal as anywhere else. DBSPACE is the default above MF"7", and can be anywhere
 /// (HRCDRHCDIR2J). In a source in UTF-8 U+3000 has three bytes, and no page tells how many single-byte
-/// spaces it becomes: refused where it would be converted (T0218, evidence.md convspace-utf8; the same
+/// spaces it becomes: refused where it would be converted (T0218, docs/evidence/README.md convspace-utf8; the same
 /// text in Enterprise Developer 12.0, flt1742953116941_1 and scz1742953135728_1).
 #[test]
 fn double_byte_spaces_of_the_source() {
@@ -3281,7 +3281,7 @@ fn sequential_advancing() {
     assert_eq!(content, b"AB\n");
 }
 
-/// Directive pages which compatibility.md cites. SPZERO is no default (HRCDRHCDIR64): without it spaces in a
+/// Directive pages which docs/dialects/compatibility/README.md cites. SPZERO is no default (HRCDRHCDIR64): without it spaces in a
 /// numeric item end the program as other wrong characters do; with it see the `spzero_*` tests.
 /// PROGID-COMMENT (HRCDRHCDIR94): a comment entry after the program name is taken with it (the
 /// parser reports it without, see `flags_of_micro_focus_on_comment_after_program_name`). XOPEN (HRCDRHCDIR7E) and UNICODE"PORTABLE" (HRCDRHCDIR8B) are executed; DG
@@ -4256,7 +4256,7 @@ fn assign_to_dynamic() {
 
 /// STRING (HRLHLHPDFC07): identifier-3 "must represent an elementary alphanumeric data item without
 /// editing symbols or the JUSTIFIED clause". No version under reference/micro-focus and no icon allows
-/// a numeric receiving item, nor does a directive (compatibility-notes.md, Note 22), so it is refused,
+/// a numeric receiving item, nor does a directive (docs/dialects/compatibility-notes/README.md, Note 22), so it is refused,
 /// with OSVS and VSC2 too.
 #[test]
 fn string_into_a_number_is_refused() {

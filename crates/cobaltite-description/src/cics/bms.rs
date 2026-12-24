@@ -4,7 +4,7 @@
 //! Enterprise Developer 11.0 has no page with the operands of the macros, only the messages
 //! of its loader (CASXB) and compiler (BMSCH, BMSCM), so what they mean is from the CICS TS
 //! pages of IBM: DFHMSD (dfhp47j), DFHMDI (dfhp47g), DFHMDF (dfhp473), "Writing BMS macros"
-//! (dfhp3cf) and "Building the output screen" (dfhp3c3). See docs/cics.md.
+//! (dfhp3cf) and "Building the output screen" (dfhp3c3). See docs/execution/cics.md.
 
 use super::exec::{decide, unsettled_text};
 
@@ -124,7 +124,7 @@ pub mod bits {
 }
 
 /// The characters of the 64 attribute bytes, by their six bits, as a 3270 has them in EBCDIC;
-/// a program has them in ASCII, as the other characters (docs/cics.md). `\0` for those which
+/// a program has them in ASCII, as the other characters (docs/execution/cics.md). `\0` for those which
 /// are not in ASCII (cent sign, not sign, broken bar).
 const ATTRIBUTES: &[u8; 64] = b" ABCDEFGHI\0.<(+|&JKLMNOPQR!$*);\0-/STUVWXYZ\0,%_>?0123456789:#@'=\"";
 

@@ -117,7 +117,7 @@ impl Taken {
 /// Why a program ends which uses undefined bytes.
 pub fn text(name: &str, file: &str) -> String {
     format!(
-        "{name} is used, but READ left it undefined, as the record of {file} was shorter (\"READ statement notes\" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence.md#ibm-rest-of-area)"
+        "{name} is used, but READ left it undefined, as the record of {file} was shorter (\"READ statement notes\" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)"
     )
 }
 

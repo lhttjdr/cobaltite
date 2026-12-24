@@ -1,5 +1,5 @@
 //! Behaviour no manual settles (docs/unspecified-behaviour.md), as the documents of `check`, `run` and
-//! `test` give it (docs/json.md, "Behaviour no manual settles"): a point decided before the run is a
+//! `test` give it (docs/using/json.md, "Behaviour no manual settles"): a point decided before the run is a
 //! diagnostic of kind `unspecified`, whose ID is the code of the point; the points reached while
 //! running are the list `unspecified` of the document of run.
 

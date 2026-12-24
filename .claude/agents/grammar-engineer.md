@@ -12,7 +12,7 @@ You work on parsing in Cobaltite: `crates/cobaltite-grammars/kg`, `cobaltite-kg`
 - Fix the defect, not its symptom; no fallback that hides a wrong parse.
 - Grammar or parser changes are tested with `COBALTITE_GOLDEN=full` and `--no-fail-fast`, plus `-p cobaltite-semantics -p cobaltite-interp` and the NIST tests (`apps/cobaltite-cli/tests/nist.rs`). Golden expectations that change must be explained, not just regenerated.
 - Changed syntax specs or lists: regenerate the diagram overview with `COBALTITE_WRITE_OVERVIEW=1` and commit the pages.
-- Support changes update `docs/compatibility.md` version tables (en/zh/ja) in the same commit.
+- Support changes update `docs/dialects/compatibility/README.md` version tables (en/zh/ja) in the same commit.
 - No red commits.
 
 ## Building and testing: EC2 only

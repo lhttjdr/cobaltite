@@ -116,7 +116,7 @@ impl SourceCharacters {
     /// space character was two ASCII space characters (x"2020")" (HRCDRHCDIR2J): two bytes for the two of a
     /// DBCS code. In UTF-8 U+3000 has three bytes, and so three columns; neither page, in Visual COBOL 8.0
     /// and 11.0, Enterprise Developer 12.0 or cyadir of Object COBOL 4.1 and Server Express 2.0 and 4.0 SP2,
-    /// nor any other found, tells how many single-byte spaces it becomes there (evidence.md,
+    /// nor any other found, tells how many single-byte spaces it becomes there (docs/evidence/README.md,
     /// convspace-utf8). The space stays as it is, and [`crate::sources::ProgramArea`] refuses it where the
     /// number matters, once the areas of the line are known.
     fn mark_kept_spaces(characters: Characters, in_utf8: bool, read: Data) -> Data {

@@ -1277,7 +1277,7 @@ fn blocks_of_pl_sql() {
 /// Pro*COBOL with `plsql = "interpreter"` of `[database]`: the interpreter of PL/SQL executes the
 /// blocks, as Oracle AI Database 26ai Free does them (apps/cobaltite-cli/tests/oracle/plsql.cbl),
 /// of the version of `kind`, not of the release of Pro*COBOL; without `connect` the answers have
-/// the other statements (input.md, "The interpreter of PL/SQL"). Without it, a block is answered
+/// the other statements (docs/using/input/interpreters.md, "The interpreter of PL/SQL"). Without it, a block is answered
 /// as any statement, by the description.
 #[test]
 fn blocks_of_pl_sql_by_the_interpreter() {
@@ -1291,7 +1291,7 @@ fn blocks_of_pl_sql_by_the_interpreter() {
     let (out, result, _) = run("", error);
     assert_eq!((out.as_str(), result), ("-0000006502\nORA-06502: PL/SQL: value or conversion error\nORA-06512: at line 1\nHelp\n", Ok(0)));
     // Releases 19 and 21: the texts of their error help pages, without the Help line; a feature of
-    // 21c is refused for 19 (evidence.md, "PL/SQL: the releases 19, 21, 23 and 26").
+    // 21c is refused for 19 (docs/evidence/plsql.md, "PL/SQL: the releases 19, 21, 23 and 26").
     for version in ["19", "21"] {
         let toml = format!("[database]\nkind = \"oracle:{version}\"\nplsql = \"interpreter\"\n");
         let (out, result, _) = outcome_for(&toml, &source(error), true);
@@ -1328,7 +1328,7 @@ fn blocks_of_pl_sql_by_the_interpreter() {
     let (out, result, _) = run("", "MOVE 0 TO I. SQL{EXECUTE BEGIN :NAME:I := 'abcde'; END;}. DISPLAY NAME I.");
     assert_eq!((out.as_str(), result), ("abcde+0000\n", Ok(0)));
     // Its statements of SQL get the answers of the description, found by their text with the
-    // names of the host variables, and by their values (input.md, "The interpreter of PL/SQL").
+    // names of the host variables, and by their values (docs/using/input/interpreters.md, "The interpreter of PL/SQL").
     let select = "MOVE 2 TO N. SQL{EXECUTE BEGIN SELECT S INTO :NAME FROM T WHERE K = :N; :N := SQL%ROWCOUNT; END;}. DISPLAY NAME N SQLCODE.";
     let toml = answer("SELECT S INTO :NAME FROM T WHERE K = :N", "with = { N = 2 }\nrows = [['two']]");
     let (out, result, _) = run(&toml, select);
@@ -1410,7 +1410,7 @@ fn blocks_of_pl_sql_by_the_interpreter() {
 
 /// Pro*COBOL with `plsql = "interpreter"` and `[database.session]` of the description of the
 /// input, without a database: USER, UID and SYS_CONTEXT('USERENV', parameter) have the values
-/// there, and SYS_GUID and what it does not give are refused (input.md, "The interpreter of
+/// there, and SYS_GUID and what it does not give are refused (docs/using/input/interpreters.md, "The interpreter of
 /// PL/SQL"; SQL Language Reference 23, chapter 7; measured on Oracle Database Free 23.26.4).
 #[test]
 fn session_functions_by_the_interpreter() {
@@ -1482,7 +1482,7 @@ fn session_functions_by_the_interpreter() {
 
 /// Pro*COBOL with `plsql = "interpreter"` without a database: the statements of SQL of a block
 /// with cursors or dynamic SQL go to the answers of the description of the input, found by their
-/// text as the block has it and by the values of their placeholders (input.md, "The interpreter
+/// text as the block has it and by the values of their placeholders (docs/using/input/interpreters.md, "The interpreter
 /// of PL/SQL").
 #[test]
 fn cursors_and_dynamic_sql_by_the_interpreter() {
@@ -1537,7 +1537,7 @@ fn cursors_and_dynamic_sql_by_the_interpreter() {
 
 /// Pro*COBOL with `plsql = "interpreter"` without a database: %ROWTYPE of a table and of a
 /// cursor from the answers of the description of the input, which give their columns (`columns`,
-/// input.md, "The interpreter of PL/SQL"), and SELECT INTO and FETCH into the record.
+/// docs/using/input/interpreters.md, "The interpreter of PL/SQL"), and SELECT INTO and FETCH into the record.
 #[test]
 fn rowtype_by_the_interpreter_with_answers() {
     const INTERPRETER: &str = "[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n";
@@ -5802,7 +5802,7 @@ fn boolean_of_pro_cobol() {
 }
 
 /// `[database]` of the description: with `connect` an Oracle Database executes the statements of
-/// Pro*COBOL, which needs the cargo feature `oracle` (input.md, "A database for Pro*COBOL"); and
+/// Pro*COBOL, which needs the cargo feature `oracle` (docs/using/input/databases.md, "A database for Pro*COBOL"); and
 /// only them. Without `connect` the answers stand for it, and a statement without one is refused.
 #[test]
 fn a_database_for_pro_cobol() {
@@ -6407,7 +6407,7 @@ fn statement_bytes_with_a_host_name_not_in_nls_lang_8_16_8_22() {
 ///   support source code written with Unicode" (Pro*COBOL Programmer's Guide 19, 4.9,
 ///   GUID-E8EED541);
 /// - with another set which is not that of the source, of which no page tells what happens
-///   (docs/evidence.md#procobol-sql-text-not-nls), US7ASCII too;
+///   (docs/evidence/sql.md#procobol-sql-text-not-nls), US7ASCII too;
 /// - without NLS_LANG in the description, as the set is not known.
 ///
 /// It runs with JA16SJIS(TILDE) for Shift_JIS and JA16EUC(TILDE) for EUC-JP, and ASCII text runs
@@ -6427,7 +6427,7 @@ fn static_text_not_converted_to_nls_lang_guid_e8eed541_guid_302cbdbc_guid_50be1b
     let sent = || ("SENT\n".to_string(), Ok(0));
     let with_answer = |set: &str| format!("{}{}", nls(set), answer(insert, "sqlcode = 0"));
     let unicode = "Pro*COBOL does not support source code written with Unicode, and with UTF8 the source has to have only ASCII (Pro*COBOL Programmer's Guide 19, 4.9, GUID-E8EED541)";
-    let other = "Pro*COBOL does not convert the text, but sends the bytes of the source, which Oracle takes as those of NLS_LANG (Database Globalization Support Guide 19, GUID-50BE1BB8), and no page tells what becomes of characters other than ASCII then (docs/evidence.md, procobol-sql-text-not-nls)";
+    let other = "Pro*COBOL does not convert the text, but sends the bytes of the source, which Oracle takes as those of NLS_LANG (Database Globalization Support Guide 19, GUID-50BE1BB8), and no page tells what becomes of characters other than ASCII then (docs/evidence/sql.md, procobol-sql-text-not-nls)";
     let refused_as = |(_, result): (String, Result<i32, String>), why: &str, has: &str| {
         let error = result.unwrap_err();
         assert!(error.starts_with(&format!("not supported: {insert}, as its text has the character \u{3042} (U+3042) from the source, which is in {has}: ")), "{error}");
@@ -6744,7 +6744,7 @@ fn host_text_in_the_character_set_of_the_client() {
 /// nls.rs, "ONE_WAY_SJIS"), or refused where the set refuses it, as US7ASCII does. Here the value
 /// of PIC N goes as a national text, an NVARCHAR2 with all its characters (Pro*COBOL Developer's
 /// Guide 26, 14.8.5), and what the block gives back to the PIC X host variable goes in that set
-/// (input.md, "The same character set as the database"). A static text from the source with such
+/// (docs/using/input/sqlca.md, "The same character set as the database"). A static text from the source with such
 /// a character is refused before (T0301).
 #[test]
 fn texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104() {

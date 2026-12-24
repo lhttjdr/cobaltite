@@ -47,7 +47,7 @@ pub struct Started {
 /// What a program is to be run with, as chosen for it.
 #[derive(Default, Deserialize)]
 pub struct RunOptions {
-    /// The description of what it gets, see docs/input.md.
+    /// The description of what it gets, see docs/using/input/README.md.
     input: Option<String>,
     /// What it is called with. Not together with a description, which has them.
     arguments: Vec<String>,

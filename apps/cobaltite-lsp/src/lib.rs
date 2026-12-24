@@ -514,7 +514,7 @@ mod tests {
     use super::*;
 
     /// T0160: the wait after a change is as long as the last analysis of the
-    /// document took, between 50 and 250 ms (docs/performance.md, "Language
+    /// document took, between 50 and 250 ms (docs/execution/performance.md, "Language
     /// server: the wait before an analysis").
     #[test]
     fn wait_after_a_change_follows_the_last_analysis() {

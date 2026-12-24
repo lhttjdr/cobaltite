@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts ArcadeDB in a container for the tests of `cobaltite analyze` (docs/graph-export.md), and
+# Starts ArcadeDB in a container for the tests of `cobaltite analyze` (docs/ai/graph-export/README.md), and
 # waits until it is ready.
 #
 #   bash tools/arcadedb.sh           the container cobaltite-arcadedb, which stays; prints the

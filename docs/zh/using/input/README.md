@@ -1,0 +1,444 @@
+# 描述程序的输入
+
+本文是英文版 [`docs/using/input/README.md`](../../../using/input/README.md) 的翻译，以英文版为准；译自提交 `5bec3e5e`。
+
+为 `cobaltite run` 描述程序输入的文件（`ACCEPT`、文件、参数、日期、不存在的程序），以及 `EXEC SQL` 如何执行：Pro*COBOL 的规则、真实的 Oracle 数据库、PL/SQL 解释器、OpenESQL、查找动态 SQL 和 Micro Focus 的指令。
+
+相关：[precompilers](../../execution/precompilers.md) · [cics](../../execution/cics.md) · [dli](../../execution/dli.md) · [communication](../../execution/communication.md) · [文档目录](../../README.md#文档目录)
+
+`cobaltite run --input case.toml PROG.cbl` 按一个文件的描述执行程序：`ACCEPT` 得到什么、文件在哪里、程序以什么参数被调用、日期和时间、各开关的初始状态，以及不存在的程序会做什么。
+
+![程序从外部得到的内容](../../../using/input/input-model.svg)
+
+程序从外部使用的每一样东西，都由描述中的一个键来回答。其中有些可以由描述改为交给真实的对象（计算机本身、磁盘上的文件、Oracle 数据库），或交给 Cobaltite 的替身（PL/SQL 解释器、`cobaltite-mcs` 的队列）；给出的源码中已有的程序则直接执行。
+
+**文件中没有说明的内容，一旦程序需要它就是错误。** 不会臆造任何东西。如果应当发生别的情况，文件必须如下所述明确写出。
+
+```toml
+format = 1                            # has to be there
+name = "a customer with one order"    # for reports; else the path of this file
+
+accept = ["4711", "Y"]                # one for each ACCEPT
+now = 2024-12-31T08:30:00+01:00       # stays the same while the program runs
+switches = "101"                      # UPSI-0 and UPSI-2 are on
+debugging = false                     # no USE FOR DEBUGGING
+
+[files]                               # by the name after ASSIGN, from the folder of this file
+CUSTIN = "data/customers.dat"
+REPORT = "out/report.txt"
+
+[[parameters]]                        # in the order of PROCEDURE DIVISION USING
+name = "LK-REQUEST"
+rest = "initialized"
+[parameters.values]
+LK-FUNCTION = "READ"
+"LK-KEY OF LK-CUSTOMER" = 4711
+"LK-PRICE(2)" = -12.50
+
+[[calls]]                             # of a program which is not there
+program = "GETRATE"
+return-code = 0
+[calls.sets]
+WS-RATE = 1.0825
+```
+
+键 `format` 是格式的版本，与[规则文件](../../execution/semantic-rules.md)中的相同。任何未知的键都是错误。程序结束后，会报告文件中有但未被用到的内容，因为那可能是写错了。
+
+| 键 | 没有它时 | 可以写什么 |
+| --- | --- | --- |
+| `accept` | `ACCEPT` 是错误 | 文本的列表，或 `"standard-input"`；此时带字面量的 `STOP` 也从中读取一行 |
+| `keys` | 屏幕上的 `ACCEPT` 需要终端 | 文本的列表，屏幕上的每个 `ACCEPT` 一个，见[下文](#按键) |
+| `arguments` | 使用命令行是错误 | 文本的列表，用于从 `ARGUMENT-VALUE`、`ARGUMENT-NUMBER` 和 `COMMAND-LINE` 进行的 `ACCEPT` |
+| `environment` | 读取环境变量是错误，除非程序已设置了它 | 一个表，给出每个变量的文本，或对不存在的变量给出 `false`：`environment = { HOME = "/home/me", DEBUG = false }` |
+| `now` | 读取日期或时间是错误 | 带有与格林尼治时差的日期和时间，或 `"computer"` |
+| `tick` | 时间保持不变 | 程序每次读取日期或时间时经过多少秒，用于靠此等待的程序；仅当 `now` 是日期和时间时可用 |
+| `switches` | 测试开关是错误，除非程序已设置了它 | 一个文本，从 `UPSI-0` 或 `SWITCH-0` 起每个开关一个 0 或 1；其后的开关为关 |
+| `debugging` | 一旦可能执行带 `USE FOR DEBUGGING` 的节就是错误 | `true` 或 `false`：是否执行，相当于 GnuCOBOL 的 `COB_SET_DEBUG` 和 IBM 的运行时选项 `DEBUG` |
+| `files` | 打开不在其中的文件是错误 | 各文件的路径 |
+| `other-files` | | `"environment"`：不在 `files` 中的文件按没有描述时的方式查找 |
+| `parm` | | 作业控制中 `PARM` 的文本。程序得到两个字节的长度，然后是文本 |
+| `parameters` | 使用参数是错误；对 `cobaltite sql`，其中的内容未知 | 见下文；不能与 `parm` 同时使用 |
+| `calls` | 调用不存在的程序是错误，带 `ON EXCEPTION` 也是 | 见下文 |
+| `communication` | 带 `CD` 的程序需要 `--mcs` | 见下文 |
+| `sql` | 执行 SQL 是错误 | 见下文 |
+| `other-sql` | 在 `sql` 中没有答复的 SQL 是错误 | 见下文 |
+| `error-maps` | OpenESQL 的 `ERRORMAP` 是错误 | 错误映射，见下文「OpenESQL」 |
+| `bfiles` | 打开或读取 Pro\*COBOL 的 BFILE 是错误 | BFILE 的文件，见下文「Pro\*COBOL 的 LOB」 |
+| `not-found` | 100；`--sql oracle` 时为 END_OF_FETCH 的值：1403，MODE=ANSI 时为 100 | 没有行（剩余）时的 `SQLCODE`；见下文 Pro\*COBOL 的选项（Pro\*COBOL Programmer's Guide 10.2，14-14） |
+
+程序读取的环境变量不在 `environment` 中时，运行停止；未设置的变量写作 `false`：`environment = { "SEC-ENV" = false }`。消息中也这样说明。
+
+程序写的文件会被写出。除屏幕外，`DISPLAY` 不受描述影响。
+
+## 源程序的编码
+
+`--encoding Shift_JIS`（或项目的 `encoding`，或 `COBALTITE_ENCODING`）给出读取源程序和副本文件所用的编码，默认是 UTF-8。
+
+- 未知的编码被拒绝，绝不当作 UTF-8 读取：`--encoding` 报 "Unknown encoding"，`COBALTITE_ENCODING` 报 "Unknown encoding in COBALTITE_ENCODING"，都在读取任何文件之前（退出码 2）。
+- 在语言服务器中，不属于任何项目的文件和没有 `cobaltite.toml` 的项目因这样的 `COBALTITE_ENCODING` 拒绝其文件，只报告一次；有 `cobaltite.toml` 的项目则报告它，代替编码不同的警告（[自有编码的副本文件](#copybook-encodings)）。
+- 字母数字字面量的字节就是它在源程序中的字节，在 VALUE、MOVE 和比较中也是如此；`DISPLAY` 和文件按原样输出数据项的字节，不做转换。
+- N 和 G 字面量以及 Micro Focus 的 `PIC N` 不受此影响。
+- Pro*COBOL 宿主变量的文本则使用 NLS_LANG 的字符集，见 [Pro*COBOL 的 SQLCA 与回答](sqlca.md#procobol-的-sqlca-与回答)。
+- Micro Focus 的 `SOURCE-ENCODING` 和 `RUNTIME-ENCODING` 见 [compatibility.md](../../dialects/compatibility/README.md)。
+
+对于方言 MF、IBM 和 GC，以及凡是 Pro\*COBOL 读取源程序的地方，固定格式和可变格式的列按源程序编码的字节计数，UTF-8 也一样。因此半角片假名在 Shift_JIS 中占一列，在 EUC 中占两列，Shift_JIS 的 § 占两列，UTF-8 的 é 占两列、あ 占三列（[evidence.md](../../evidence/micro-focus.md#euc-halfwidth-kana-columns)、[evidence.md](../../evidence/README.md#utf8-source-columns)）：
+
+- Micro Focus：FLAGEUC 的消息 1092，Shift_JIS 的半角片假名在 EUC 中扩展为两个字节，使源代码移位（Visual COBOL 8.0，HRCDRHCDIRCH）；可变格式的一行有“250 single-byte or 125 double-byte characters”（HRLHLHINTR01U999）。
+- IBM：列是“a byte position within a print line or within a reference format line”（Enterprise COBOL 6.4 Language Reference，SC27-8713-03，术语表，第 809 页）。
+- GnuCOBOL：cobc 3.2 按字节计数，实测了 `-std=default`、`mf`、`ibm`、`cobol85`、`cobol2002`、`cobol2014`、`rm`、`mvs`、`bs2000`、`xopen`、`ibm-strict`、`mf-strict` 和 `rm-strict`，可变格式（`-fformat=variable`）也一样。
+- Pro\*COBOL：按字节，这是用户于 2026-12-22 的决定（见 [COMP5 与 FORMAT](procobol-options.md#comp5-与-format)）。
+- `COPY` 的副本文件和 `EXEC SQL INCLUDE` 的成员与程序本身一样计数。可变格式也一样，它的第 1 到 6 列和第 7 列与固定格式一样是序号和指示符。
+- UTF-8（自 2026-12-22 起）：MF、IBM 和 GC 也按它的字节计数，而不是按字符，也不是按 Koopa 的宽度（[evidence.md](../../evidence/README.md#utf8-source-columns)）：
+  - Micro Focus，依据是间接的（◐）：没有页面给出 UTF-8 源程序中固定格式列的单位。它对 Unicode 源程序行唯一的度量是自由格式的“256 bytes of source when represented in UTF8 encoding”（Visual COBOL 12.0，`qEqyn_rdUHZxTI1S~ofKyA`；3.0 起的 `HRLHLHINTR01U008`），术语表把列定义为存放一个 USAGE DISPLAY 字符所需的存储（`UlZubuEfG3a7MzmmzMWEYg`）。
+  - IBM：COBOL for Linux on x86 1.2 按区域设置（locale）的代码页编译，其中包括 UTF-8（SC28-3118-01，第 201 和 205 页），列是“a byte position”（SC28-3117-01，第 648 页）。Enterprise COBOL for z/OS 只读取 EBCDIC 源程序（SC27-8714-03，第 353 页）。
+  - GnuCOBOL：cobc 3.2 在 `-std=default`、`mf` 和 `ibm` 下，固定格式和可变格式都按 UTF-8 的字节计数（实测）。
+  - Pro\*COBOL 从 11.1 起仍然拒绝 UTF-8 中任何非 ASCII 的字符，这样的行只给出它的消息（测试 `pro_cobol_utf8_non_ascii_still_refused_once`）。
+  - 测试：`utf8_columns_count_bytes`、`utf8_characters_across_an_area_are_refused`（apps/cobaltite-cli/tests/input.rs），`source_columns_count_bytes_of_utf_8`（crates/cobaltite-cobol），`github_30_full_width_characters`（crates/cobaltite-parser/tests/issues.rs）。
+- 制表符按这些字节计到它的制表位，所以制表符前一个两字节的字符占到制表位为止的两列（[evidence.md](../../evidence/micro-focus.md#mf-tab-stops-in-bytes)）：
+  - Micro Focus，依据间接证据（◐）：`SOURCETABSTOP` 把制表符填充到“下一个指定的制表位”（HRCDRHCDIRCE），制表符在划分区域之前展开（GUID-66D06BD6），而列是字节（HRCDRHCDIRCH）。
+  - IBM：没有页面说明制表符如何读；项目的制表符长度和制表位按它的列计，即字节。
+  - GnuCOBOL：cobc 3.2 在 `-std=default`、`mf` 和 `ibm` 下，把制表符停在按 UTF-8 和 Shift_JIS 字节计的 8 的倍数处（实测）。
+  - 测试：`tab_stops_count_bytes_of_the_encoding`（apps/cobaltite-cli/tests/input.rs），`tab_stops_count_the_columns_of_the_characters_hrcdrhcdirce`（crates/cobaltite-core）。
+- 其他方言（ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO）在任何编码下都保持 Koopa 的列：半角字符一列，全角字符两列。没有找到这些方言的手册对此有说明。
+- 格式化程序（`cobaltite format`）按同样的列计数（docs/using/formatter.md，编码与宽度）。语言服务器不需要读取器的列：它拿到的位置在行内按字符计数（测试 `definitions_after_euc_half_width_katakana_are_at_the_name` 和 `definitions_after_utf8_characters_are_at_the_name`，apps/cobaltite-lsp/tests/server.rs）。
+- 测试：`fixed_format_columns_count_bytes_of_the_encoding`、`byte_columns_in_copybooks_includes_and_variable_format` 和 `pro_cobol_columns_of_euc_and_shift_jis`（apps/cobaltite-cli/tests/input.rs），`source_columns_count_bytes_of_the_encoding`（crates/cobaltite-cobol），`columns_count_bytes_by_dialect`（crates/cobaltite-grammars）。
+
+固定格式或可变格式的一行中，有文本不知道属于哪个区时，程序不执行；只读取程序的命令改为给出警告（[evidence.md](../../evidence/README.md#characters-across-the-end-of-an-area)）：
+
+- 空格和制表符以外的字符跨过一个区的末尾：固定格式中第 6、7 或 72 列之后，可变格式中第 6、7 或 250 列之后（注释行中为第 6 或 7 列之后），TANDEM 中第 1 列之后。固定格式的 Pro\*COBOL 块中的行改用 Pro\*COBOL 的规则（[块中的区边界](procobol-options.md#procobol-block-area-ends)）。测试 `characters_across_the_end_of_an_area`、`characters_across_in_copybooks_and_warnings`、`variable_format_ends_at_column_250`。
+  - 列按字节计数时（MF、IBM 和 GC，以及 Pro\*COBOL），没有找到说明编译器把这样被分开的字符归入哪个区的页面。Micro Focus 从 Object COBOL 4.1 查到 Visual COBOL 12.0，只说明程序员要保证 DBCS 代码的两半不被分开（HRLHLHDBCS01S015；Server Express 4.0 SP2，`lhdbcs01.htm`），以及 B 区按字节到第 72 列为止（COBCH0570，`qfg1742953180060`）；Enterprise COBOL 不允许 DBCS 的字、字面量和注释延续到下一行（SC27-8713-03，第 12、48、58 和 117 页）；对 GC，cobc 3.2 在 `-std=default`、`mf` 和 `ibm` 下，第 6 或 7 列之后拒绝这样的行（“invalid indicator”），第 72 列之后保留该字符的前几个字节，这些字节不是字符：在字面量之外是未定义的字，在续写的字面量中被编译进去（实测，EUC-JP 和 Shift_JIS 与 UTF-8 相同）。
+  - 在 MF、IBM 和 GC 中，这样被分开的 UTF-8 字符同样被拒绝（测试 `utf8_characters_across_an_area_are_refused`）。Micro Focus 对被分开的 UTF-8 字节序列没有规定；IBM COBOL for Linux on x86 不允许含多字节字符的字和字面量延续到下一行（SC28-3117-01，第 12 和 48 页）；cobc 3.2 在第 6 或 7 列之后报“invalid indicator”，在第 72 列（可变格式中为第 250 列）之后保留该字符的前几个字节，它们不再构成字符（实测）。Cobaltite 不执行这样的字节。
+  - 其他情况（ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO）下，这种字符的列数是 Cobaltite 自己的约定，全角字符两列，这些方言的手册没有给出。拒绝依据的是这个约定，而不是上面的页面。
+  - 不拒绝：注释行（第 7 列为 `*` 或 `/`）中第 72 列的末尾，因为其文本全是注释；Micro Focus 第 1 列为 `*` 或控制字符的整行注释（GUID-66D06BD6）；跨过第 72 列的全角空格（U+3000），它两边都是空白，前提是那里没有未结束的字面量：该行没有留下未闭合的字面量，也不是续行。字面量一直取到第 72 列，所以字面量中跨过该列的空格会被拒绝。调试行（`D`）在 WITH DEBUGGING MODE 下是程序文本，照常检查。
+  - 在 FIXED 的 EXEC SQL 块中，Pro\*COBOL 用自己的消息拒绝这样的字符（[COMP5 与 FORMAT](procobol-options.md#comp5-与-format)），只给出这一条消息（测试 `pro_cobol_refuses_a_character_across_an_area_once`）。
+- 列按字节计数时，第 72 列末尾之前（可变格式中为第 250 列；注释行中为第 7 列）出现字节数未知的字符：表示不是该编码字符的字节的 U+FFFD（UTF-8 也一样），EUC-JP 中 JIS X 0212 的字符（三个字节，无法编码回去），或由长度不同的字节序列表示的字符。其后只有空白、且无论有几个字节都在该列之前结束时，照常接受。测试 `characters_of_unknown_bytes_in_the_areas`、`characters_of_unknown_bytes_in_variable_format`。
+- 列按字节计数时，UTF-16（`--encoding UTF-16LE`、`UTF-16BE`）的固定格式和可变格式：一个字符有两个或四个字节，没有手册说明那里的列是什么。Micro Focus 可以读取这样的源程序（`SOURCE-ENCODING"UTF16"`，GUID-8D8BB85B），该页对列没有说明。它对 Unicode 源程序行唯一的度量是自由格式的 256 个 UTF-8 字节（Visual COBOL 12.0，`qEqyn_rdUHZxTI1S~ofKyA`）。自由格式可以执行。测试 `fixed_format_in_utf_16`。
+
+可变格式的程序文本在第 250 列结束，按上述的列计数；其后的文本不是程序文本（[evidence.md](../../evidence/README.md#variable-format-column-250)）：
+
+- GC：忽略，与 cobc 3.2 相同（用 `-fformat=variable` 和 `-std=default`、`mf`、`ibm` 实测：第 248 到 250 列的 `'B'` 被显示，第 251 到 253 列的不显示）。
+- MF：拒绝。Micro Focus 把可变格式的一行限制为 "250 single-byte or 125 double-byte characters"（HRLHLHINTR01U999；Visual COBOL 12.0，`OBGYGeKWSP4ZyaeXvNcpBQ`），没有找到说明编译器如何处理其后文本的页面。
+- IBM：拒绝。IBM 没有可变格式：其扩展源格式的 B 区到第 252 列结束（COBOL for Linux on x86 1.2，SC28-3117-01，第 45 页，`SRCFORMAT`），是另一种格式，Cobaltite 不支持。`PROCESS` 或 `CBL` 语句中的 `SRCFORMAT` 被拒绝：它只能交给 cob2、写在 COBOPT 或配置文件中（SC28-3118-01，第 284 页）。
+- 其他方言：拒绝，因为它们的页面没有给出这种行的长度。Pro\*COBOL 改为给出自己的消息（IRECLEN，见 [COMP5 与 FORMAT](procobol-options.md#comp5-与-format)）。
+- 不拒绝：第 250 列之后的空白，以及注释行（第 7 列为 `*` 或 `/`）。制表符按其到达的列计数，副本文件与程序相同；自由格式没有这样的结尾。
+- 测试 `variable_format_ends_at_column_250`（apps/cobaltite-cli/tests/input.rs）。
+
+在 IBM 方言中，含多字节字符（在源程序编码中多于一个字节的字符）的字面量不能续写：续写这种字面量的续行被拒绝，无论该字符在换行之前还是之后。
+
+- "The following items cannot be continued: ... Alphanumeric literals containing multibyte characters; National literals containing multibyte characters"（COBOL for Linux on x86 1.2，SC28-3117-01，第 48 页）。Enterprise COBOL 6.4 对 DBCS 字符说法相同（SC27-8713-03，第 58 页）。
+- 十六进制表示的字面量可以续写；它们不含这样的字符。
+- DBCS 字面量（`G"`）同样不能续写（第 48 页）；中间的空白行或注释行不算结束（空白行可以出现在任何位置，SC28-3117-01，第 51 页）。
+- Micro Focus 续写混合字面量，即含 DBCS 字符的字母数字字面量："A mixed literal cannot be continued across lines. This restriction has been removed"（HRLHLHDBCS01S015）。它拒绝续写 N 字面量，其 "can not be split over two lines"（HRLHLHDBCS01S012），以及 DBCS 字面量（`G"`），其 "cannot be continued across lines"（HRLHLHDBCS01S013；到 Visual COBOL 11.0 的日文页面相同）。
+- GC 全部续写；cobc 3.2 也是如此（实测，[evidence.md](../../evidence/README.md#utf8-source-columns)）。
+- 测试 `ibm_literals_with_multibyte_characters_are_not_continued`（apps/cobaltite-cli/tests/input.rs）。
+
+不是该编码字符的字节，在读入的地方都会报告：源程序、copybook（COPY）、`-INC` 或 `++INCLUDE` 的成员，以及 EXEC SQL INCLUDE 的成员。读入时像 Koopa 一样用一个 U+FFFD 代替它们，所以解析结果和原始语法树不变。
+
+- 消息在其 U+FFFD 的位置（与解析器其他消息相同的行和列）给出字节和编码：`` BOOK.cpy:1:29: bytes X'8A' are no character of UTF-8, the encoding of the sources (--encoding, or `encoding` of the project) ``。
+- 解析和 `check` 给出警告。执行时（`run`、`compile` 以及其他所有执行），程序文本中的字节（A 区和 B 区、字面量、PICTURE、名字、不是注释的 copybook 文本）使程序被拒绝，什么也不执行。注释行、行内注释（`*>`）、注释项、序号区或标识区中的字节不会改变运行的内容：它们仍只是警告，其文本以 "; in a comment, which does not change what runs" 结尾。旧代码的注释常有乱码。所有方言都一样。
+- `--json` 给它的 ID 是 `check.encoding.bytes`（[json.md](../json.md)），并给出 `in`：`comment` 或 `program`；`analyze` 把它列在 manifest 中该单元的 `bad_bytes` 下（[graph-export.md](../../ai/graph-export/README.md)）。每个文件不论被复制多少次只报告一次。
+- `cobaltite format` 拒绝这样的文件，并给出第一处字节和所在行。
+- 语法文件（`.kg`）不论源程序的编码如何都是 UTF-8：不是 UTF-8 字符的字节是一个指明该文件的错误。
+- 语言服务器把打开的文档的文本（编辑器以自己的编码解码）与以项目编码读取的磁盘文件比较，不一致时警告（测试 `editor_text_against_the_file_in_the_encoding_of_the_project`，apps/cobaltite-lsp/tests/server.rs）：
+  - 文本相同：磁盘上不是该编码字符的字节，在其 U+FFFD 处以十六进制给出；
+  - 以另一种编码（UTF-8、Shift_JIS、EUC-JP、GBK、Big5、EUC-KR、windows-1252、UTF-16LE）解码字节得到该文本：编辑器以该编码读文件，而 `check`、`run` 和它的 copybook 以项目编码读；警告在第一处不同的行；
+  - 文本中没有这样的字节可以解释的 U+FFFD，例如编辑器放入的或键入的。
+- 测试：`crates/cobaltite-parser/tests/bad_bytes.rs`（把 Shift_JIS 当作 UTF-8 读、把 EUC-JP 当作 Shift_JIS 读、copybook、-INC 和 EXEC SQL INCLUDE），`apps/cobaltite-cli/tests/bad_bytes.rs`（`check --json`、`run --json`、`analyze`），`shift_jis_stays_shift_jis`（apps/cobaltite-cli/tests/format.rs）。
+
+以下情况会被拒绝，因为这时源程序的字节无法得知：
+
+- 字面量中有不是该编码字符的字节，例如没有 `--encoding` 时把 Shift_JIS 文件当作 UTF-8 读取；
+- 该编码中有不止一种字节序列表示的字符，而源程序中它的码位无法得知（见下一段）。
+- Pro\*COBOL 的 `WHENEVER ... DO CALL` 的名字也一样，它像 CALL 的字面量那样以源程序的字节传递：ｱ 在 Shift_JIS 中是 X'B1'，不是 UTF-8 的字节（测试 `whenever_do_call_in_the_encoding_of_the_source`）；
+- Pro\*COBOL 语句的文本也一样，但只限于数据库原样保存其字节的情况（[与数据库相同的字符集](sqlca.md#与数据库相同的字符集)）。
+
+源程序编码中有不止一种码位的字符，在字面量中保持源程序中的码位。Shift_JIS 中 ≒ 是 X'8790'（NEC 第 13 区）和 X'81E0'（JIS X 0208），纊 是 X'ED40'（NEC 选定 IBM 扩展）和 X'FA5C'（IBM 扩展）；解码后每对都成为同一个字符。
+
+- 对 Micro Focus 来说两个码位是两个字符：DBCS 字符按字节比较（HRLHLHDBCS0ZU902、HRLHLHDBCS01S007），RUNTIME-ENCODING 与源程序编码相同时字面量不转换（SOURCE-ENCODING GUID-8D8BB85B、RUNTIME-ENCODING GUID-12D27CD2）。因此 X'8790' 的 `MOVE '≒'` 不等于 X'81E0' 的字面量。
+- 读取器按位置记录每个这样的字符的码位，源程序和每个 copybook 都记录；字面量取自身 token 的码位，跨续行字面量、COPY 和 COPY REPLACING 都成立。一个字面量可以同时有两种码位。
+- 解释器中适用于 VALUE、88 值、MOVE、比较、DISPLAY、WRITE FROM、`ALL` 和 78 常量中的字母数字字面量。编译后的程序和 Java 从 IR 取得相同的字节，显示和写出的也相同；EXEC SQL 文本尚未覆盖（T0273）。
+- `analyze` 的图能区分两种码位：`Statement` 的文本中有编码回去得不到的码位时带 `bytes`，即源程序中文本的十六进制（[graph-export.md](../../ai/graph-export/README.md#有两种码位的字符)）。
+- 拒绝：不是从文件读取的文本（例如语言服务器从编辑器得到的文本）；字面量所在节点中某字符出现在多处且码位不同、无法得知字面量是哪一个（例如名字中有 X'ED40' 的 纊、字面量中有 X'FA5C' 的 78 常量）；含有这种字符的国家字面量（`N"…"`），因为其运行时的值来自一个没有任何页面指明表的转换（HRLHLHCLANU014F003）。
+- 测试：`crates/cobaltite-interp/tests/two_code_literals.rs`；编译后：`apps/cobaltite-cli/tests/compile/two-codes-mf.cbl`，字节见 `two-codes-mf.bytes`；Java：`crates/cobaltite-java/tests/two_code_literals.rs`。
+
+<a id="characters-written-as-another"></a>
+
+Cobaltite 把字符写成源文件编码的字节时，只用解码后能回到同一字符的代码：编码器给出的代码解码后变成另一个字符的，不给代码并拒绝，消息中的编码名照原样给出（`sjis` 仍是 `sjis`）。
+
+- Shift_JIS 和 EUC-JP：¥（U+00A5）、‾（U+203E）和 −（U+2212）。
+- ISO-2022-JP：− 和 63 个半角片假名 U+FF61 至 U+FF9F。其编码器把它们写成 JIS X 0208 的全角片假名（ｱ 写成 ア，解码为 U+30A2；12.2.2 "ISO-2022-JP encoder"，index ISO-2022-JP katakana）。
+
+- 适用于描述文件中的文本（CICS 输入、`cics.assign` 等）、类库给出的名字，以及 cobaltite-core 的 `encode_with` 编码的其他一切；`encoded_length` 和 `encoder_bytes` 对它们也不给代码。
+- WHATWG Encoding Standard 的编码器把 ¥ 写成 X'5C'，‾ 写成 X'7E'，− 写成 －（U+FF0D）的代码 X'817C' 和 X'A1DD'（12.1.2 "EUC-JP encoder"、12.3.2 "Shift_JIS encoder"，2026-12-21 版）。
+- 其解码器把这些代码读成 `\`、`~` 和 －，与 CP932 的映射相同（unicode.org MICSFT/WINDOWS/CP932.TXT，0x5C、0x7E、0x817C），所以这些字节会变回别的字符。
+- Java 运行时同样拒绝（`Cobol.bytesIn`、类库给出的名字），因为它的代码来自它的解码器。
+- `\`、`~` 和 － 本身照旧写出。ISO-2022-JP 中 ¥ 和 ‾ 有自己的代码（JIS X 0201 罗马字），解码后回到它们；Shift_JIS 和 EUC-JP 有半角片假名（ｱ 是 X'B1' 和 X'8EB1'）。
+- 测试：`characters_written_as_another_are_not_encoded_whatwg_12_3_2_and_12_2_2`（crates/cobaltite-core）、`cics_texts_with_characters_written_as_another_are_refused_whatwg_12_3_2`（crates/cobaltite-interp/tests/cics_names_in_source_encoding.rs）、`class_names_in_the_encoding_of_the_source_clbase06` 检查 Java 中的编码名（crates/cobaltite-java/tests/names_in_source_encoding.rs）。调查记录：[evidence.md](../../evidence/README.md#characters-written-as-another)。
+
+同一程序的源文件编码不同时，`cobaltite java` 会拒绝，因为它把所有源文件的字面量按同一种编码转换。
+
+由字面量给出的名字，是该字面量在源文件编码中的字符，与源文件中写的程序名相同。用 `--encoding Shift_JIS` 读入的源文件中，`ENTRY "日本語"` 就是入口点 日本語。
+
+- 适用于 ENTRY（HRLHLHPDF902）、EXTERNAL 数据、METHOD-ID（HRLHLHOOXT07）、CLASS-CONTROL 中类的文件、类的 Java 名、EXEC CICS 的 MAP，以及 MAPNAME 生成的名字（HRCDRHCDIR8X）。
+- CALL 或 CANCEL 中的国家字面量同样按源文件编码传递。
+- 入口点名字 127 字节的上限（HRPGRHPROG03）按源文件编码的字节计数：60 个汉字在 Shift_JIS 中是 120 字节，在 UTF-8 中是 180 字节。
+- 使用 `CHARSET"EBCDIC"` 时，名字是 EBCDIC 字面量对应的 ASCII 字符，与 CALL 的处理相同（HRCDRHCDIR1T）。ASCII 以外的字节被拒绝：没有页面说明它们在名字中是什么字符（查阅了 HRCDRHCDIR1T 和 Server Express 2.0 的 prnals 8.11）。
+- 使用 MAPNAME 时拒绝：PROGRAM-ID、ENTRY、CALL 和 CANCEL 中含 ASCII 以外字符且超过 8 字节的名字。MAPNAME 保留“前八个字符”，没有页面说明双字节字符算一个还是两个（Visual COBOL 11.0 的 HRCDRHCDIR8X；Object COBOL 4.1 和 Server Express 2.0 到 5.0 的 cyadir）。8 字节以内的名字两种算法结果相同。
+- 源文件不是 UTF-8 时，国家字面量（`N"…"`）是它的字符；降级时不再因内部错误而中止。
+- 降级（lowering）时拒绝：含有不是该编码字符的字节的名字，如十六进制字面量可能给出的：`ENTRY X"81FD": bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read`。
+- 测试文件 `crates/cobaltite-interp/tests/names_in_source_encoding.rs`（Shift_JIS 和 EUC-JP）。
+
+`cobaltite run` 在运行时也按源文件编码读取程序给出的名字，因此 `CALL "日本語"`，或 N 中存有 日本語 时的 `CALL N`，都能找到程序 日本語。
+
+- 适用于 CALL 和 CANCEL（程序或入口点）、INVOKE（方法）、ASSIGN 中文件的名字、环境变量的名字和值、"respondsTo"、"implements" 以及 Callback 和 SortedCollection 的方法所取的名字，以及 ENABLE 和 DISABLE 的 KEY。
+- 在 UNIX 上，文件名按程序的字节原样交给文件系统：Shift_JIS 的 `ASSIGN "データ.txt"` 打开名字为 X'8366815B835E2E747874' 的文件，而不是 UTF-8 的名字。在 Windows 上文件系统得到的是字符。字节仍会被检查：不是该编码字符的字节会被拒绝。
+- 程序在环境变量中设置的路径（Micro Focus 的文件名映射会读取它，BKFHFHNAMEU002）也一样。来自运行环境的路径与名字的其余部分按字节拼接。
+- 在 UNIX 上，环境变量的名字和值也是字节：`DISPLAY "dd_日本" UPON ENVIRONMENT-NAME`、ACCEPT FROM ENVIRONMENT，以及文件名映射查找的变量（`dd_` 加元素、COBDATA、MFEXTMAP、COBDIR）都使用程序的字节。COBDATA 的各个文件夹（HRENRHENVV01）按这些字节探测，mfextmap.dat（BKFHFHNAMES016、BKFHFHNAMES017）也按这些字节读取，其内容同样是字节。在 Windows 上名字是 UTF-8，因此那里的 mfextmap.dat 按 UTF-8 匹配。
+- 分隔符、`$`、运行时配置中的引号和转义字符（`filename_quote_char`、`filename_escape_char`）以及忽略大小写的字母，只在该编码的字符开头处识别：Shift_JIS 字符的第二个字节，例如 表 的 X'5C' 或 タ 的 X'5E'，都不算。
+- 在语句执行任何操作之前拒绝：含有不是该编码字符的字节的名字，例如 Shift_JIS 中的 `CALL X"81FD"`：`not supported: the name of the program: bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read`。消息中会指出数据项（`the name of the program in N`），以及环境变量和文件。
+- 编译后的程序（`cobaltite compile`）以同样方式读取，并以同样的消息拒绝同样的名字：源文件的编码写入程序中。测试用例为 `apps/cobaltite-cli/tests/compile` 中的 `names-shift-jis-mf`（以字面量和数据项对日文 PROGRAM-ID 和 ENTRY 的 CALL 与 CANCEL，ASSIGN 中的文件）和 `names-shift-jis-oo-mf`（日文 METHOD-ID 的 INVOKE，类的文件）。
+- [通信模块](../../execution/communication.md)中 CD 区域里的名字（SYMBOLIC QUEUE、SUB-QUEUE-1 到 3、SOURCE、TERMINAL、DESTINATION）也按该编码读取，因为它们是 12 个字符位置的项（Server Express 4.0 SP2 的 atcomm）。不是该编码字符的字节在语句询问消息控制系统之前即被拒绝：`not supported: the SYMBOLIC QUEUE of INQ: bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read`。放入其中的名字（`--started-by`、`--started-by-terminal` 以及收到的消息的名字）按该编码写入；在该编码下 12 个字节容纳不下的名字，或含有该编码没有的字符的名字，会被拒绝，而不是截断。编译后的程序相同（测试用例 `mcs-names-shift-jis` 和 `mcs-names-euc-jp`）；测试文件 `crates/cobaltite-interp/tests/communication_names_in_source_encoding.rs`。
+- 尚未支持：`cobaltite java`。
+- 测试文件 `crates/cobaltite-interp/tests/run_time_names_in_source_encoding.rs`（Shift_JIS 和 EUC-JP）。
+
+<a id="copybook-encodings"></a>
+
+**有自己编码的 copybook。** `cobaltite.toml` 中带 `encoding` 的 `[[override]]` 也按 copybook 和成员（COPY、`-INC`、`++INCLUDE`、EXEC SQL INCLUDE）自己的路径适用，而不只适用于它列出的程序。这样的成员用它自己的编码读取，列也按该编码的字节计数。
+
+- 匹配该路径的最后一个 `[[override]]` 生效。没有匹配的成员与以前一样，用复制它的程序的编码读取。
+- 与程序编码相同、只是名称不同（`sjis` 和 `Shift_JIS`）的成员不算有自己的编码。
+- 不是该成员编码字符的字节按上文报告，并写明该编码。
+- 执行时（`run`、`compile`、`java`），若这样的成员在程序文本中有 ASCII 以外的字符，程序被拒绝。Cobaltite 会把它的字面量转换成程序的编码，但没有编译器这样做。Micro Focus 用一个 `SOURCE-ENCODING` 读取一次编译的所有文件，只有文件的字节顺序标记能覆盖它（GUID-8D8BB85B，Visual COBOL 11.0），没有手册提到编码不同的 copybook。注释不算。解析和 `check` 给出警告。
+- 没有 `cobaltite.toml` 时，项目的编码只是从程序推测的，因此改用 `COBALTITE_ENCODING`。有 `cobaltite.toml` 时保留它给文件的编码；`COBALTITE_ENCODING` 不同时在标准错误输出上警告一次。`--encoding` 与 `--project` 一起使用时仍被拒绝。
+- 测试：`copybooks_in_encodings_of_their_own_guid_8d8bb85b`、`names_of_the_same_encoding` 和 `a_detected_project_gives_no_encoding`（crates/cobaltite-project）；`shift_jis_copybook_under_a_utf8_program_guid_8d8bb85b`、`utf8_copybook_under_a_shift_jis_program_guid_8d8bb85b`、`the_same_encoding_by_another_label` 和 `cobaltite_encoding_and_the_encoding_of_the_project`（apps/cobaltite-cli/tests/project_encoding.rs）。
+
+<a id="byte-order-mark"></a>
+
+**UTF-8 的字节顺序标记使其文件成为 UTF-8。** 以字节 X'EFBBBF' 开头的程序、copybook 或成员用 UTF-8 读取，不管项目的编码、`--encoding` 或 `[[override]]` 怎么说。它的列按 UTF-8 的字节计数。Micro Focus 的 `SOURCE-ENCODING` "can be overridden if the source file includes a Unicode byte order mark (BOM) for UTF-8, UTF-16"（GUID-8D8BB85B，Visual COBOL 11.0；`eY4vVVGe4sV0CftO_viVtA`，12.0）。
+
+- 带标记的程序文件是 UTF-8 程序：`check`、`run`、`compile` 和 `java` 都按 UTF-8 读取和运行它，它的字面量是 UTF-8，与 `SOURCE-ENCODING"UTF8"` 相同。
+- 标记只对它自己的文件有效。没有标记的 copybook 仍用源的编码读取。
+- 文件与其程序这样不一致时，执行时该文件程序文本中 ASCII 以外的字符被拒绝，与带 `[[override]]` 的 copybook（见上）一样；没有手册说明这样的字面量是什么。无标记程序下带标记的 copybook、带标记程序文件下无标记的 copybook 都是如此。注释不算；解析和 `check` 给出警告。请两者都加标记，或都不加。
+- 源本来就是 UTF-8 时，标记不改变任何东西。
+- 不是 UTF-8 字符的字节报告为 "no character of UTF-8, the encoding of the file by its byte order mark"。
+- `cobaltite format` 用 UTF-8 读写这样的文件，并保留标记。
+- 语言服务器与编辑器一样读取该文件，因此不报告差异。它还会在文档第一行报告与 `cobaltite.toml` 给文件的编码不同的 `COBALTITE_ENCODING`，与命令行在标准错误输出上报告的一样；带标记的文件，消息会说明标记。
+- 以 UTF-16 字节顺序标记（小端 X'FFFE'，大端 X'FEFF'）开头的文件被拒绝，并写明该标记；但若它本来就用该 UTF-16 读取（`--encoding` 或 `encoding`），则标记不进入文本。Micro Focus 会用 UTF-16 读取它；用其他编码读取会把并非文本的字节当成文本。
+- 测试：`byte_order_mark_makes_a_file_utf8_guid_8d8bb85b` 和 `byte_order_mark_of_utf16_guid_8d8bb85b`（crates/cobaltite-core）；`copybook_with_a_byte_order_mark_is_utf8_guid_8d8bb85b`、`bad_bytes_of_a_copybook_with_a_byte_order_mark_guid_8d8bb85b` 和 `program_with_a_byte_order_mark_is_utf8_guid_8d8bb85b`（crates/cobaltite-parser/tests/source_bytes.rs）；`copybook_with_a_byte_order_mark_under_a_shift_jis_program_guid_8d8bb85b`、`program_with_a_byte_order_mark_guid_8d8bb85b` 和 `byte_order_mark_of_utf16_is_refused_guid_8d8bb85b`（apps/cobaltite-cli/tests/project_encoding.rs）；`a_byte_order_mark_keeps_utf8_under_shift_jis_guid_8d8bb85b`（apps/cobaltite-cli/tests/format.rs）；`byte_order_mark_of_utf8_in_a_shift_jis_project_guid_8d8bb85b`（apps/cobaltite-lsp/tests/server.rs）和 `cobaltite_encoding_against_the_project`（apps/cobaltite-lsp/tests/environment.rs）。
+
+## 按键
+
+`keys` 给出屏幕上每个 `ACCEPT` 所键入的内容；`--dialect MF` [支持屏幕](../../dialects/compatibility/screens.md#micro-focus-的屏幕)，`--dialect GC` [也支持](../../dialects/compatibility/screens.md#gnucobol-的屏幕)：
+
+```toml
+keys = ["4711{Tab}Smith{Enter}", "{F3}"]
+```
+
+字符按原样键入。`{{}` 表示一个左花括号，其他的有 `{Enter}`、`{Tab}`、`{BackTab}`、`{Left}`、`{Right}`、`{Up}`、`{Down}`、`{Home}`、`{End}`、`{Backspace}`、`{Delete}`、`{Insert}`、`{ClearField}`、`{ClearToEnd}`、`{Undo}`、`{Esc}`、`{PgUp}`、`{PgDn}` 以及 `{F1}` 到 `{F12}`。如果 `ACCEPT` 在全部键入之前就结束，或者不结束，都是错误。
+
+此时屏幕有 25 行、每行 80 列。在每个 `ACCEPT` 处和结束时，屏幕的当前内容以文本形式写到标准输出。其中不含颜色。使用 `keys = []` 可以执行只显示内容的程序。
+
+## 值
+
+数据项的命名与 COBOL 中相同：`A`、`"A OF B"`、`"A(1, 2)"`。如果多于一个单词，TOML 需要引号。数字项需要数字，其他所有数据项需要文本。文本像 `MOVE` 那样在其后补空格。编辑数据项按原样得到其字符。
+
+值必须放得下：如果会丢失字符或数字位，就是错误。`{ hex = "000C" }` 为任何数据项按原样给出字节，且字节数必须与该数据项的字节数完全相同。
+
+使用 Micro Focus 的 `CHARSET"EBCDIC"` 时，文本和数字和所有数据一样以 EBCDIC 放入；含 ASCII 以外字符的文本在运行开始前被拒绝（[兼容性](../../dialects/compatibility/README.md)，`CHARSET"EBCDIC"`）。
+
+<a id="texts-of-the-description"></a>
+描述中的这些文本以其字符在程序源码编码（`--encoding`）中的字节放入程序数据，与其字面量相同。RUNTIME-ENCODING 是源码编码时，Micro Focus 不转换字面量（GUID-12D27CD2，SOURCE-ENCODING GUID-8D8BB85B），程序从外部得到的内容也是该编码。
+
+- 因此在 `--encoding Shift_JIS` 或 `EUC-JP` 下，`accept = ['日本語']` 填满 `PIC X(6)`，并等于字面量 `"日本語"`；在 UTF-8 中它是 9 字节。
+- 这适用于 `ACCEPT` 的值（HRLHLHPDF801）、`parm`（其长度按这些字节计算，读取描述时也一样：11000 个汉字在 Shift_JIS 中放得下，虽然在 UTF-8 中是 33000 字节）、`parameters` 的值、`calls` 设置和返回的内容（CALL，HRLHLHPDF902，以及 EXEC CICS 的 `LINK`）和 `environment`（ENVIRONMENT-VALUE，HRLHLHPDF80D）。`cics` 的文本见 [cics.md](../../execution/cics.md#值与字符)。
+- 编码中没有代码（한）或有多个代码（∪ 在 Shift_JIS 中是 X'81BE' 和 X'879B'）的字符，在程序得到它之前被拒绝并指出该字符：`not supported: "∪" for the value 1 for ACCEPT has '∪', for which Shift_JIS, the encoding in which the source of the program is read, has no code, or more than one`。`parm` 和 `parameters` 在程序开始前被拒绝。
+- `{ hex = "..." }` 保持原样。ASCII 在任何源码编码中字节都相同。
+- 编译后的程序也一样。Java 对 `parm` 和 `parameters` 的值也一样（`CobolSql.textBytes`，相同的拒绝和消息，见 [java.md](../../translation/java.md)）；它拒绝 `accept` 和 `calls`。
+- `arguments`（ACCEPT FROM ARGUMENT-VALUE 和 COMMAND-LINE）也一样放入；不能放入的在程序开始前被拒绝。`cobaltite run` 自身命令行的参数保持系统给出的样子。
+- `communication` 的消息（`text` 和 `segments`）在建立消息控制系统时也一样放入：`日本語ソ表` 在 Shift_JIS 中是 10 字节。
+- `ims` 的文本也一样：`records` 的段（DL/I 把它们交给 I/O 区域，并把其键与程序给出的键按字节比较）以及 `messages`。它们的长度按这些字节计数：`"表01日本語"` 在 Shift_JIS 中是 10 字节的段，在 UTF-8 中是 14 字节。依据与这些文本相同，是关于 `PIC X` 数据编码的 GUID-12D27CD2，I/O 区域就是这样的数据；它没有谈及 DL/I 本身，`reference/` 中也没有 IMS 的手册。
+- 在屏幕上为 `ACCEPT` 输入的按键也一样（`keys`，以及在终端上输入的内容）：`'日本{Enter}'` 填满 `PIC X(4)`。Left、Right、Backspace 和 Delete 按该编码的完整字符移动，也包括 Shift_JIS 中第二个字节是 ASCII 反斜杠的 表（X'955C'）。不留下字符的一部分：改写时的 Backspace 恢复被改写的全部内容，插入时被挤出末尾的字符整个丢弃。描述中的按键若含该编码没有代码或有多个代码的字符，则被拒绝并指出该字符（`` not supported: "∪" for value 1 of `keys` has '∪', ... ``）；在终端上输入的这种字符会响铃且不被接受。
+- 测试 `description_texts_*`（crates/cobaltite-interp/tests/description_texts_in_source_encoding.rs），编译用例 `description-texts-shift-jis-mf`、`description-parameters-euc-jp-mf`、`description-texts-refused-mf`、`description-arguments-refused-mf`、`description-parm-long-shift-jis-mf`、`description-messages-shift-jis` 和 `cics-web-texts-shift-jis-mf`（apps/cobaltite-cli/tests/compile）；`ims` 和 `keys` 的测试为 `ims_texts_*` 和 `screen_keys_*`（crates/cobaltite-interp/tests/dli_and_screen_texts_in_source_encoding.rs）、`texts_in_the_encoding_of_the_source_guid_12d27cd2`（crates/cobaltite-runtime/src/screen.rs），以及编译用例 `dli-texts-shift-jis-mf`、`screens-keys-shift-jis-mf`、`screens-keys-cut-shift-jis-mf` 和 `screens-keys-refused-mf`；`communication` 另有 `description-messages-refused-shift-jis`。
+
+## 参数
+
+每个参数有参数的名字，以及表示全部内容的 `value` 或表示其中各数据项的 `values`。如果这些不是全部内容，`rest` 说明其余部分的内容：`"spaces"`、`"low-values"`、`"initialized"`（数字为零，其他为空格），或 `"unknown"`。没有它就是错误。末尾的参数可以省略；此时调用程序时不带这些参数，`cobaltite sql` 除外（见下文）。
+
+`"unknown"` 的内容只能作为字符继续传送；传送到的目标此时也是未知的。只要操作的结果不取决于未知的内容，以下操作可以这样传送：
+
+- 字符到非 JUSTIFIED 字符的 MOVE。
+- 把字符 STRING 到字符中。目标中没有放入内容的地方保留其未知部分。带 `DELIMITED BY` 时，分隔符的位置必须是已知的：不看未知的内容就能找到它，例如它在未知部分之前。
+- 字符的 UNSTRING。每一段在哪里结束同样必须已知，所以带 `DELIMITED BY` 时，分隔符必须在未知部分之前找到；不带时各段与字段一样长。一段把未知的内容传入字符字段；传入数字字段会结束程序。`DELIMITER IN`、`COUNT IN`、`POINTER` 和 `TALLYING` 是已知的。
+- 字符的 INSPECT。BEFORE 和 AFTER 划出的区域必须已知。TALLYING 只有在无论未知内容是什么，找到的都相同时才计数：它不能需要比较未知的字符，所以在未知部分之前停下的 `FOR LEADING` 和 `FOR CHARACTERS` 可以计数，越过未知部分的 `FOR ALL` 则不行。REPLACING 在同样的情况下替换，替换进去的内容随后是已知的；如果每个短语都是 `CHARACTERS` 或单个字符的 `ALL`，每个字符按它自身替换，因此已知的字符被替换，未知的仍然未知。CONVERTING 也是这样。
+- 在 MOVE 或 STRING 中，对一个字符项使用的函数 UPPER-CASE、LOWER-CASE、REVERSE 和 TRIM，且其结果没有引用修改。TRIM 要求其第一个（LEADING）或最后一个（TRAILING）或两者的非空格字符是已知的。
+
+对它的其他任何使用都会以指出该参数的错误结束程序：比较、算术、DISPLAY、对国家字符或数字做上述操作、未知的分隔符、POINTER 或模式、其他函数、对不在本次运行中的程序的调用，或文件语句。它可以放入动态 SQL 语句的文本中，该语句此时只部分已知（见下文）。编译后的程序没有它。
+
+如果程序在 `USING` 之后有 `COMMAREA`，它也以同样方式描述。对于带 `EXEC CICS` 的程序，它改为写在 `cics.commarea` 中。
+
+## CICS
+
+表 `cics` 给出 `EXEC CICS` 所提供的内容：文件、队列、来自终端的内容等。见 [cics.md](../../execution/cics.md)。
+
+## IMS
+
+表 `ims` 给出 DL/I 提供给 `EXEC DLI`、`CALL 'CBLTDLI'` 和 `CALL 'AIBTDLI'` 的内容：PCB、数据库及其段和记录，以及输入消息。见 [dli.md](../../execution/dli.md)。PCB 就是程序的参数，所以这样的描述没有 `parameters` 或 `parm`。
+
+## OpenTP1
+
+程序用 `CALL` 调用的日立 OpenTP1 服务还不执行，目前只认识它的拷贝簿。在实现之前，每次调用可以像调用不存在的程序那样回答（[调用](#调用)），把状态码写在 `sets` 里。下面是手册所说的内容，供实现使用；查找记录见 [evidence.md](../../evidence/README.md#hitachi-opentp1)。
+
+手册（日文，itpfdoc.hitachi.co.jp；页面 ID 是 HTML 页面的文件名）：
+
+- OpenTP1 Version 7 プログラム作成リファレンス COBOL言語編，3000-3-D55-A0，2024 年 4 月（PCBL….HTM）。
+- OpenTP1 Version 7 プロトコル TP1/NET/TCP/IP編，3000-3-D70-50，2024 年 4 月（TCPI….HTM），前者把消息调用的格式指向这里。
+
+调用的形式：
+
+- **用 `CALL`。**"OpenTP1のライブラリにある関数に対応したCOBOL-UAP作成用プログラムをCALL文で呼び出します"（PCBL0027）。
+- **程序。**CBLDCADM、CBLDCADT、CBLDCDAM、CBLDCDMB、CBLDCIST、CBLDCJNL、CBLDCJUP、CBLDCLCK、CBLDCLOG、CBLDCMCF、CBLDCPRF、CBLDCRAP、CBLDCRPC、CBLDCRSV、CBLDCRTS、CBLDCTAM、CBLDCTRN、CBLDCUTO（PCBL0032 至 PCBL0147）和 CBLDCXAT（PCBL0190）。
+- **请求码。**第一个参数的第一个项，`PIC X(8)`，说明请求什么，如 `'CALL    '` 或 `'BEGIN   '`（PCBL0114、PCBL0139）。
+- **状态码。**下一个项，`PIC X(5)`，得到五位数字："COBOL言語のステータスコードは5けたの数字列で，USING句で指定する最初の一意名に含まれます"（PCBL0027）。`00000` 表示成功，是每个请求码的表的第一行，如"00000 正常に終了しました。"（PCBL0114；另见 PCBL0139、PCBL0043、PCBL0083）。
+- **例外。**CBLDCDAM 的请求码是 `'DCDAMSVC'`，功能（如 `'READ'`）在第二个参数里（PCBL0043）；CBLDCDMB 的是 `'DCDAMINT'`，功能（如 `'OPEN'`、`'BSEK'`）同样在其后（PCBL0049、PCBL0055）。TAM 的码是四个字符，其后是状态码（PCBL0134）。
+
+状态码，每页有自己的列表：
+
+| 服务 | 码 | 页面 |
+| --- | --- | --- |
+| RPC | 003nn：00301 值错误，00302 未 `OPEN`，00307 未按时应答，… | PCBL0114、PCBL0124 |
+| 事务 | 009nn | PCBL0139、PCBL0140 |
+| 锁 | 004nn | PCBL0069 |
+| 消息日志 | 019nn | PCBL0073 |
+| DAM | 016nn | PCBL0043 |
+| TAM | 017nn | PCBL0134 |
+| MCF | 71nnn、72nnn | PCBL0083、TCPI0073 |
+
+服务和程序：
+
+- **RPC。**`CBLDCRPC('CALL    ')` 传递服务组、服务名、输入及其长度、应答区及其长度。数据名 C 是形态：0 同步，2 异步，1 无应答，4 链式，不作为事务时加 32（PCBL0114）。
+- **服务程序。**它以 `PROCEDURE DIVISION USING` 的四个项得到输入、输入长度、应答和应答长度，并设置应答及其长度。它没有状态码："ステータスコードはありません。OpenTP1でもステータスコードを参照しません。"（PCBL0030）。
+- **服务名。**"サービス名は，サービスプログラムのプログラムIDに対応させます"，在用户服务定义中指定（PCBL0030、PCBL0011）。所以源文件中的服务程序可以执行，描述须说明服务名对应哪个程序。
+- **主程序。**SUP 调用 `CBLDCRPC('OPEN    ')`、`CBLDCADM('COMPLETE')` 和 `CBLDCRPC('CLOSE   ')`。SPP 调用 `OPEN`、`CBLDCRSV('MAINLOOP')` 和 `CLOSE`。MHP 还调用 `CBLDCMCF('OPEN    ')`、`('MAINLOOP')` 和 `('CLOSE   ')`。它们以 `STOP RUN` 结束，而不是 `EXIT PROGRAM`（PCBL0029）。
+- **服务程序不能调用的。**`OPEN`、`COMPLETE`、`MAINLOOP`、`CLOSE` 以及 `CBLDCMCF('RECEIVE ')`（PCBL0030）。
+- **消息。**`SEND`、`REPLY`、`SENDRECV`、`SENDSYNC`、`RECVSYNC` 和 `RESEND` 的格式在协议手册里："形式については，マニュアル「OpenTP1 プロトコル」の該当するプロトコル編を参照してください"（PCBL0088）。TCP/IP 的是 TCPI0068 至 TCPI0086。
+- **XATMI 和 TX。**X/Open 的 COBOL 调用：`TPCALL` 等使用 TPSVCDEF、TPTYPE 和 TPSTATUS（PCBL0163、PCBL0168），TX 调用使用 TX-RETURN-STATUS，其值为 TX-OK 0、TX-ROLLBACK -2 等（PCBL0179）。
+- **DML。**MCF 也可以通过带 OpenTP1 子句的通信节（`FOR … STORAGE`、`JOURNAL`、`PROGRAM`、`COMMAND`、`MAP NAME`、`SYNCHRONOUS MODE` 等）和语句 `RECEIVE`、`SEND`、`DISABLE`、`COMMIT`、`ROLLBACK [WITH STOPPING]` 使用，仅限 TP1/Server Base（PCBL0149）。说它不是标准的通信模块是我们的推断，因为 PCBL0149 没有把两者比较：ANSI X3.23-1985 的 CD 项（XIV-2 至 XIV-4，Communication Description Entry，格式 1 至 3）没有这些子句，该模块也没有 `COMMIT` 和 `ROLLBACK`。
+
+## 调用
+
+给定源程序中的程序会被执行。对其他程序的每个条目对应它的一次调用，按文件中的顺序。使用 `repeat = true` 时，它适用于从那时起的所有调用。
+
+`sets` 包含调用方程序的数据项，或外层程序的 `GLOBAL` 数据项。它们必须在调用方 `BY REFERENCE` 传递的内容之中。不在 `sets` 中的内容保持其值。`return-code` 放入 `RETURN-CODE`；没有它时为 0，与不设置它的程序相同。如果 `CALL` 带有指定数据项的 `RETURNING`，则 `returning` 给出该数据项的值，并且没有 `return-code`，因为此时不设置 `RETURN-CODE`。使用 `missing = true` 时程序无法被调用，与 `ON EXCEPTION` 的情形相同。
+
+## 消息
+
+对于使用[通信模块](../../execution/communication.md)的程序，给出程序启动前已存在的消息：
+
+```toml
+[communication]
+configuration = "mcs.toml"            # the queues, terminals and destinations
+started-by-queue = ["ORDERS", "EAST"] # only for a CD with INITIAL; or started-by-terminal
+
+[[communication.messages]]
+queue = ["ORDERS", "EAST"]            # all names of the queue; or terminal = "T1" for a CD FOR I-O
+source = "T1"                         # the terminal which it is from; not known without it
+text = "ONE ORDER"
+times = 3                             # three of them; one without it
+
+[[communication.messages]]
+queue = ["ORDERS", "EAST"]
+segments = ["A MESSAGE ", "WITH TWO SEGMENTS"]
+ends-group = true
+```
+
+这需要 `now`，因为消息带有到达时的日期和时间。发往已禁用的队列或来自已禁用终端的消息，在程序启用它时到达。程序结束后会报告程序未接收的内容，以及发往没有文件或队列的目的地的内容。
+
+- [SQL](sql.md)
+
+## 查找动态 SQL
+
+桌面应用程序在 **Data** 下的 **Execute to find SQL…** 中做同样的事，并在其图中显示表。鼠标指针停在通往这样找到的表的连线上时，会显示输入、找到它所依据的每条语句的文本（未知的部分写作 `…`），以及它是否只是从已知部分找到的。API 中它们是 `DataTransfer` 的 `inputs`、`texts` 和 `partial`。在命令行上，`cobaltite sql --input a.toml --input b.toml PROG.cbl` 为每个描述执行一次程序，并打印程序拼出的语句及其表：
+
+```
+PROGRAM PROG
+  PROG.cbl:21:5: EXECUTE IMMEDIATE :TXT
+      DELETE FROM CUST2023
+          with a.toml
+      DELETE FROM CUST2024
+          with b.toml
+  PROG.cbl:28:5: PREPARE S1 FROM :TXT
+      was not executed
+  Tables, as the program itself tells:
+      MAIN reads CONFIG
+      CLEAR writes SQL which is not known
+  Tables, only known from these inputs:
+      CLEAR writes CUST2023, with a.toml
+      CLEAR writes CUST2024, with b.toml
+```
+
+前一组表总是成立。后一组只是这些输入所导致的结果：其他输入可能导致其他 SQL，所以未知的部分仍标为未知。程序显示的内容不会列出。程序写的文件会被写出，并供下一个输入使用。
+
+如果某个描述缺少内容，程序就在那里以错误结束。到那时为止找到的内容仍会打印，退出状态为 3。这往往正是编写描述的方法：错误会说明下一步需要什么。使用 `--all` 时，还会按执行顺序打印每个 SQL 语句，以及其宿主变量的值。
+
+描述中没有的参数对 `cobaltite sql` 也存在，就像它对整个参数写了 `rest = "unknown"` 一样。文本部分来自这种字节的动态语句，在打印时每个未知的部分写作 `…`，其表由其余部分找出，例如 `CLEAR writes CUST2023, from part of the text, with a.toml`。其余部分不做任何猜测：语句做什么是未知的，因此它放入 SQLCA 或宿主变量中的内容也是未知的，使用这些内容（如 WHENEVER 所做的那样）会结束程序。这种语句的游标不能打开，也不能被描述。全部来自这种字节的语句是未知的 SQL。
+
+在 Pro*COBOL 的 PL/SQL 块（`EXEC SQL EXECUTE BEGIN ... END; END-EXEC`）中，`EXECUTE IMMEDIATE` 的表也属于程序本身表明的表，只要其文本是以下之一：字面量；宿主变量，带有程序可能放进去的文本，与 `EXEC SQL EXECUTE IMMEDIATE :TXT` 相同；或者块中的一个变量，它只在声明中或用 `:=` 得到字面量，且别处不出现，例如在 `INTO` 之后或作为实参。其他文本，例如用 `||` 拼成的，是未知的 SQL。
+
+这样的块会解析其结构（PL/SQL Language Reference 23，第 13 章）。解析 PL/SQL 只为此用途：它不会被执行，其错误也不会报告。
+
+- 解析的有：声明（带值的变量和常量、游标、过程和函数，以及原样保留的 TYPE、SUBTYPE 和 PRAGMA）、语句（`:=`、IF、CASE、LOOP、WHILE 和 FOR、EXIT 和 CONTINUE、嵌套块、调用、OPEN、FETCH 和 CLOSE、带 INTO、USING 和 RETURNING 的 `EXECUTE IMMEDIATE`、RETURN、RAISE、GOTO、NULL、标签以及 SQL 语句）和异常处理程序。
+- 表达式不解析：只知道其中的宿主变量、括号以及括号里的查询。
+
+块对其宿主变量的作用：
+
+- 块只读取的宿主变量，例如在条件中或查询的 WHERE 中，在块之后保持不变。
+- 块可能改变的宿主变量，例如 `:=` 或 `INTO` 的目标、实参（过程可以改变它）、USING 的绑定或游标变量，在块之后是未知的，直到程序再往里放别的东西；存储过程的任何宿主变量也是如此。
+
+结构无法理解的块按以前的方式处理：只知道其中的 SQL 语句和宿主变量，每个宿主变量都可能被改变。这样的块例如：条件中有 CASE 表达式、某条语句不属于上述任何一种且含有其中的关键字，或者某条不在此列表中且自身包含语句的 PL/SQL 语句。
+
+对于 Pro*COBOL（`--sql oracle`），其后用 `@` 指名数据库链接的表或过程，例如 `SCOTT.EMP@REMOTE.EXAMPLE.COM`，显示为 `SCOTT.EMP through the database link REMOTE.EXAMPLE.COM`。对于其他数据库，`@` 是名字的一部分。
+对 Pro*COBOL，`AT` 和数据库名写在答案所对应的语句前面：`AT REMOTE DELETE FROM T1` 需要 `statement = "AT REMOTE DELETE ..."`，因为 `DELETE ...` 的答案是给默认数据库的。用 `AT :DB-NAME` 时写成 `"AT :DB-NAME DELETE ..."`，再用 `with = { DB-NAME = "ORACLE1" }` 区分不同的数据库。游标的 `OPEN` 带有其 `DECLARE` 的 `AT`；`PREPARE`、`EXECUTE` 和 `DESCRIBE` 带有其语句的 `DECLARE STATEMENT` 的 `AT`。`COMMIT` 和 `ROLLBACK` 只关闭同一数据库上的游标。表显示为 `EMP at the database REMOTE`。
+
+对 Pro*COBOL，这在一个仿照实际做法写的批处理程序上试过：固定格式，有 ORACA 和 WHENEVER，方法 1、2、3 的语句用 STRING 由操作员输入拼成（测试 `pro_cobol_dynamic_sql_of_a_batch_program`）；也在 Guide 中这些方法的示例程序上试过（G 9-7 至 9-17），它们都有 `EXEC ORACLE OPTION (ORACA=YES)`。示例程序的结果相同；描述中给出 Oracle 的错误时，它们像测试中的程序一样显示 ORACA 中的文本、文件和行号。
+
+## Micro Focus 的指令
+
+不读 Micro Focus IDE 的项目文件（`.cblproj`、`.mfproj`），也不读其项目属性中的设置，例如其中的 `DIALECT`。这类设置所表达的内容，写成 Micro Focus 的指令：每条指令是 `$SET` 之后的文本，写在 `cobaltite.toml` 或命令行中。它们只用于方言 `mf`。
+
+```toml
+[source]
+dialect = "mf"
+directives = ['DIALECT"OSVS"', 'USE"proj"']
+```
+
+```
+cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
+```
+
+`DIRECTIVES"file"`、`DIR"file"` 和 `USE"file"` 在其所在之处读入一个指令文件。文件先在项目文件夹中找（命令行时为当前文件夹），再到环境变量 `COBDIR` 的文件夹中找；名字没有扩展名时先试 `.dir`。不知道文件夹时，例如没有外部指令而把分析作为库调用时，它们会被拒绝（HRCDRHCDIR74、HRCDRHCDIR2R；cobaltite-rules 中的测试 `micro_focus_rest_of_the_list`）。
+
+指令按 Micro Focus 手册（Visual COBOL 8.0 的 GUID-BC811861）的顺序生效，后面的覆盖前面的：
+
+1. `cobol.dir`：先在当前文件夹中找，再到 `COBDIR` 下的 `etc` 中找；给出 `NOCOBOLDIR` 时不读。
+2. `$COBDIR/etc/cobopt` 中的 `-C` 选项，然后是环境变量 `COBOPT` 中的。手册注明这两项仅适用于 UNIX，所以只在规则的 `platform` 为 `"unix"` 时读取，与运行 Cobaltite 的机器无关；没有 `platform` 时，两者中任何一个存在都是错误。
+3. `cobaltite.toml` 的指令和命令行的指令。
+4. 源程序中的 `$SET`。
+
+**指令文件的读取方式。** `cobol.dir`、`$COBDIR/etc/cobopt` 以及 `USE` 和 `DIRECTIVES` 的文件按源程序的编码（`--encoding`）读取，例如 Shift_JIS 或 EUC-JP。详见 [evidence.md](../../evidence/micro-focus.md#mf-directive-files)。
+
+- 不属于该编码字符的字节是错误，错误信息给出文件名；绝不读成 U+FFFD。
+- 单引号中的文件名（如 `USE'name'`）被拒绝：查过的页面都把参数放在双引号或括号中（HRCDRHCDIR0X），没有一个接受单引号。
+- 其他用单引号括起的参数（如 `OOCTRL'-W'`）也被拒绝：在 `$SET`、指令文件以及 `cob` 的 `-C` 文本内部都一样；括住整个 `-C` 文本的引号可以接受。`cobopt` 或 `COBOPT` 中的 `-C name=value` 按 `name(value)` 读取，与 `cob` 的映射相同（Server Express 4.0 SP2 cycomp 的 6.5.1）。详情：[evidence.md](../../evidence/micro-focus.md#mf-directive-quotes)。
+- 所选级别的手册中没有的 `cobol.dir` 指令，在 Enterprise Developer 2.1 到 2.3（`MF:2.1` 到 `MF:2.3`，16 到 18 级）和 Server Express 4.0 SP2（`MF:SX4.0SP2`）被跳过并给出提示 `PRT002`：这些编译器跳过它继续编译（HHBUCHCOMP09；cycobc 的 10.2.6.2.1）。在其他级别被拒绝；从 3.0 起编译器会终止编译（3.0 至 11.0 的 HHBUCHCOMP09）。错误的值以及 `cobol.dir` 所指定文件中的指令在所有级别都被拒绝。
+- 测试：`files_in_the_encoding_of_the_sources`、`names_of_files_in_single_quotes_hrcdrhcdir0x`、`equals_in_options_of_cob_cycomp` 和 `directives_of_cobol_dir_itself_hhbuchcomp09`（`directives.rs`），`rejected_directive_of_cobol_dir_hhbuchcomp09` 和 `parameters_in_apostrophes_hrcdrhcdir0x`（`mf_directives.rs`），`rejected_directive_of_cobol_dir_hhbuchcomp09`（cobaltite-semantics），`cobol_dir_by_the_encoding_hhbuchcomp09`（cobaltite-project）。
+
+**`$` 的位置。** Micro Focus 的 `$SET`、`$IF`、`$ELSE`、`$END` 或 `$DISPLAY` 行，在固定格式和可变格式中 `$` 位于第 7 列，在自由格式中位于第 1 列。方言为 `mf` 时，`$` 在其他位置的这类行被拒绝：含有它的程序不执行，分析时给出警告。详见 [evidence.md](../../evidence/micro-focus.md#mf-dollar-column)。
+
+- 第 7 列：“the $ character must be in column 7”（Visual COBOL 11.0 的 HHBUCHCOMP08）；“a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source”（Conditional Compilation，Enterprise Developer 2.1 的 HRLHLHCOMP0J，Visual COBOL 11.0 的 dWJcfTu5q8~Ds0KaT3rEyw）。可变格式的各区与固定格式相同（Visual COBOL 12.0 的 OBGYGeKWSP4ZyaeXvNcpBQ）。
+- 自由格式中为第 1 列，即指示区，`$` 在那里表示“special line (for example, directive, conditional compilation)”（Free Format，Visual COBOL 12.0 的 qEqyn_rdUHZxTI1S~ofKyA）。
+- 拒绝：`$` 在第 8 列或更右，包括制表符之后（`SOURCETABSTOP"8"` 时为第 9 列），以及自由格式中缩进的 `$`，无论在源程序还是副本中。没有任何页面说明编译器如何处理这样的行。
+- 接受：第 7 列的 `$` 之前，第 1 到 6 列有序号。
+- GnuCOBOL（`gc`）与 cobc 3.2 一样（实测），在固定格式和可变格式中也接受更靠右的 `$`；不指定方言时同样这样读。
+- 自由格式中缩进的行不是指令，这与 Koopa 的测试一致，`EXEC SQL` 块中 PL/SQL 的 `$` 行也是这样。在这类块之外，所有方言都拒绝它，绝不会不声不响地丢弃：cobc 3.2 把它当作指令（实测），而 Micro Focus 没有页面说明其编译器如何处理。
+- 列的规则只有一条，即 cobaltite-rules 的 `cobsql::dollar_column`，读取器、解析前查找 `PREPROCESS(cobsql)` 的步骤和语义分析都用它。测试 `mf_dollar_column`（cobaltite-parser）。
+- 解析前的查找按源码编码（`--encoding` 或项目的编码）读取指令行。不是该编码字符的字节，以及被固定格式第 72 列切成两半的字符，被拒绝并指出行和列，不会读成 U+FFFD（HHBUCHCOMP08；测试 `cobsql_pre_scan_in_shift_jis_and_euc_jp_hhbuchcomp08`，cobaltite-rules）。

@@ -399,7 +399,7 @@ fn layout(toks: &[(NTok, bool)], nls: &Nls) -> Converted<Layout> {
 
 /// TO_CHAR(number) with a format model (Table 2-16, p. 84 to 92). `explicit_nls` is whether the
 /// call gave 'nlsparam', which removes the blanks before the number (measured on Oracle Database
-/// Free 23.26.4, docs/evidence.md).
+/// Free 23.26.4, docs/evidence/plsql.md).
 pub fn format_number(n: &Number, fmt: &str, nls: &Nls, explicit_nls: bool) -> Converted<String> {
     let toks = number_tokens(fmt)?;
     let fmt_len = fmt.chars().count();
@@ -519,7 +519,7 @@ fn format_plain(n: &Number, toks: &[(NTok, bool)], fmt_len: usize, nls: &Nls, ex
     // not: with 'nlsparam' (measured: TO_CHAR(12, '9999', 'NLS_NUMERIC_CHARACTERS=''.,''') is
     // '12'), nor with L and no 'nlsparam', where the number is put at the right of a field ten
     // characters wider (measured: TO_CHAR(1234.5, 'L9999.99') is ten blanks and '$1234.50',
-    // while with 'NLS_CURRENCY=''$''' it is '$1234.50'; docs/evidence.md).
+    // while with 'NLS_CURRENCY=''$''' it is '$1234.50'; docs/evidence/plsql.md).
     let suppress_leading = fm || explicit_nls || has_local;
     // B: the blank for the sign goes too (measured: TO_CHAR(0.5, 'B90.99') is '  0.50', six characters).
     let suppress_sign = suppress_leading || has_b;

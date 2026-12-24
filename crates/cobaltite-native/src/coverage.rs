@@ -1,7 +1,7 @@
 //! Coverage of compiled programs: `cobaltite compile --coverage` puts the counts of `Operation::Count`
 //! into the code, which calls [`cbl_count`](crate::cbl_count); at the end of the run, if
 //! `COBALTITE_COVERAGE` is set, the runtime writes them in the same JSON file as `cobaltite run
-//! --coverage`, and adds them to it, as docs/coverage.md tells.
+//! --coverage`, and adds them to it, as docs/execution/coverage.md tells.
 //!
 //! The `Meta` of the program has, for each program, its record with the marker `"@COUNT:<probe>@"` for
 //! each count; the counts are put in where the markers are.

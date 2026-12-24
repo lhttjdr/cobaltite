@@ -3,7 +3,7 @@
 //! `NC2154.2`, the name of a suite program such as `NC211A`, or a comment naming one such as
 //! `# Errors in NC211`. Copied suite text without any of these marks is not found by this test.
 //! The suite has no licence and its programs say "NOT FOR DISTRIBUTION"
-//! (docs/evidence.md#nist-suite-and-copybooks-licence); tests that need its programs read them
+//! (docs/evidence/README.md#nist-suite-and-copybooks-licence); tests that need its programs read them
 //! from the suite folder at test time (apps/cobaltite-cli/tests/nist.rs).
 
 use std::path::{Path, PathBuf};
@@ -52,7 +52,7 @@ fn marks_suite_text(line: &str) -> bool {
         || comment.split_whitespace().any(|w| is_suite_name(w, false))
 }
 
-/// docs/evidence.md#nist-suite-and-copybooks-licence: no line under test/ marks suite text
+/// docs/evidence/README.md#nist-suite-and-copybooks-licence: no line under test/ marks suite text
 /// (README.md names the suite, which is no text of it).
 #[test]
 fn testdata_koopa_holds_no_ccvs85_text() {

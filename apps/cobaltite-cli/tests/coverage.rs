@@ -1,5 +1,5 @@
 //! `cobaltite run --coverage[=<file>]`: the file of counts, with the ids and positions of the JSON
-//! output and the CFG/DFD export (docs/graph-export.md, "Ids" and "Positions"), and the counts of
+//! output and the CFG/DFD export (docs/ai/graph-export/README.md, "Ids" and "Positions"), and the counts of
 //! several runs added up, as the agent of JaCoCo does with `append=true`.
 
 use std::process::{Command, Stdio};

@@ -1862,7 +1862,7 @@ fn lengths_by_record_contains() {
     // INTO takes what was read, though the rest is still in the area. For IBM the rest is
     // undefined, and Q cannot be used.
     let gnucobol = ("defgh    | abc      |abcgh| ", "0\u{5}00defgh0\u{3}00abc");
-    let undefined = "defgh    | Q is used, but READ left it undefined, as the record of F was shorter (\"READ statement notes\" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence.md#ibm-rest-of-area)";
+    let undefined = "defgh    | Q is used, but READ left it undefined, as the record of F was shorter (\"READ statement notes\" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)";
     let varying = (undefined, "0\u{9}00defgh0\u{7}00abc");
     check("", "RECORD 5.\n01 R PIC X(3).\n01 Q PIC X(5).", two, gnucobol, ("defgh    | abcgh    |abcgh| ", "defghabcgh"));
     check("", "RECORD 3 TO 5.\n01 R PIC X(3).\n01 Q PIC X(5).", two, gnucobol, varying);

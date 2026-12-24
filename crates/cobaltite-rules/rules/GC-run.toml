@@ -1,5 +1,5 @@
 # How GnuCOBOL executes programs. Found out with cobc 3.2 and -std=default, see
-# docs/compatibility.md.
+# docs/dialects/compatibility/README.md.
 format = 1
 name = "GC-run"
 
@@ -29,7 +29,7 @@ independent-segments = "as-left"
 invalid-zoned = "low-four-bits"
 # A MOVE from a numeric item of USAGE DISPLAY to another one moves the characters, aligned by the point,
 # also where they are not digits: measured with cobc 3.2 and all values of -std (2026-12-23); the rules are in
-# docs/compatibility.md, "MOVE of DISPLAY numbers which are not digits".
+# docs/dialects/compatibility/execution.md, "MOVE of DISPLAY numbers which are not digits".
 zoned-moves = "by-characters"
 length-digits = "as-needed"
 floating-point = "binary"

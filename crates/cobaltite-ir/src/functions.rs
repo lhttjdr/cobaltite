@@ -144,7 +144,7 @@ const OF_MF: &[(u8, &[&str])] = &[
     // for UNIX (SEUX60SP1.chm) is cut in the Wayback Machine before its table (HRLHLHPDF795); its
     // directory names 56 function pages with the codes of ED21, the 23 still whole (ABS to
     // INTEGER-PART) with their names, and its MFLEVEL page (HRCDRHCDIR4E) goes up to 12 (search record
-    // in docs/evidence.md, mf-functions-13-15). With the same functions before and after them, they
+    // in docs/evidence/micro-focus.md, mf-functions-13-15). With the same functions before and after them, they
     // are taken to have these too; one which came after level 12 is refused there as not known
     // (`mf_without_book`), not as one which they do not have.
     (11, &["DATE-TO-YYYYMMDD", "DAY-TO-YYYYDDD", "YEAR-TO-YYYY"]),
@@ -152,7 +152,7 @@ const OF_MF: &[(u8, &[&str])] = &[
     // alphanumeric arguments of UTF-8 text, "argument-1 must be alphabetic or alphanumeric, and must contain valid
     // UTF-8 encoded characters" (ULENGTH, GUID-B1074B5A, and its siblings of ED22U2; the page of ED21, ED22 and
     // ED22U1 answers 404). The table HRLHLHPDF795 of those books does not list them, but their pages are there; 6.0
-    // (21) adds national and UTF-8 arguments (GUID-60E2DD1E). Search record: docs/evidence.md, mf-pic-u.
+    // (21) adds national and UTF-8 arguments (GUID-60E2DD1E). Search record: docs/evidence/micro-focus.md, mf-pic-u.
     (18, &["ULENGTH", "UPOS", "USUBSTR", "USUPPLEMENTARY", "UVALID", "UWIDTH"]),
     // 6.0 and 7.0; BOOLEAN-OF-INTEGER and INTEGER-OF-BOOLEAN have pages (HRLHLHPDF910, 911) but
     // no line in the table. TEST-DATE-YYYYMMDD and TEST-DAY-YYYYDDD came with 7.0.

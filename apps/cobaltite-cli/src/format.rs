@@ -1,4 +1,4 @@
-//! `cobaltite format`: the layout of a source file, which changes nothing else (docs/formatter.md).
+//! `cobaltite format`: the layout of a source file, which changes nothing else (docs/using/formatter.md).
 //!
 //! The file is parsed without preprocessing, so the tree has only its own text: what COPY brings
 //! in and what REPLACE makes are not in it. What the parser did not understand is refused. The
@@ -978,7 +978,7 @@ fn lay_out_sentence(
             continue;
         }
         if let Some(&ee) = exec_ranges.get(&i) {
-            // An EXEC block: its own rules (docs/formatter.md). The EXEC line starts at the
+            // An EXEC block: its own rules (docs/using/formatter.md). The EXEC line starts at the
             // statement's column, the lines between move by the same amount, and END-EXEC
             // alone on its line is aligned with EXEC. Nothing inside changes. If it would not
             // fit in fixed format, every line stays at its column.

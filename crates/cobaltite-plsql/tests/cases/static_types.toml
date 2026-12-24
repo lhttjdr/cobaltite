@@ -3,7 +3,7 @@
 # LOBs, and collections and records in SQL (PL/SQL Language Reference 23, ch. 7,
 # "Description of Static SQL"; SQL Language Reference 23, ch. 2, "Data Types").
 # What no page tells was measured on Oracle AI Database 26ai Free 23.26.4
-# (2026-12-21; docs/evidence.md, "Static SQL of other types").
+# (2026-12-21; docs/evidence/plsql.md, "Static SQL of other types").
 
 setup = [
   "DROP TABLE IF EXISTS PLSQL_TYPES",

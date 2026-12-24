@@ -1,5 +1,5 @@
-//! The names of programs in their ids (docs/graph-export.md, "Ids"), which the coverage file of `run`
-//! uses as well (docs/coverage.md, "The file").
+//! The names of programs in their ids (docs/ai/graph-export/README.md, "Ids"), which the coverage file of `run`
+//! uses as well (docs/execution/coverage.md, "The file").
 
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -16,7 +16,7 @@ use crate::source_words;
 /// source file, are `NAME~n`, the n-th of that name, from 2. Methods have their signature in their name,
 /// so this is only for methods with the same signature, which the compilers do not accept, and for
 /// programs with one PROGRAM-ID in one file. Programs with one PROGRAM-ID in two files are told apart
-/// otherwise (docs/graph-export.md).
+/// otherwise (docs/ai/graph-export/README.md).
 pub fn program_ids(model: &Model) -> Vec<String> {
     let mut ids: Vec<String> = Vec::with_capacity(model.programs.len());
     let mut seen: HashMap<(Option<usize>, String), usize> = HashMap::new();

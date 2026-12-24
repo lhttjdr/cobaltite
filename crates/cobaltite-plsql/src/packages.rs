@@ -1,6 +1,6 @@
 //! The packages which Oracle supplies, as far as blocks use them: DBMS_OUTPUT and DBMS_RANDOM,
 //! by the PL/SQL Packages and Types Reference 23 ("PTR"), and by what Oracle Database Free 23.26
-//! does where the manual is silent or says otherwise (docs/evidence.md, "PL/SQL: DBMS_OUTPUT on
+//! does where the manual is silent or says otherwise (docs/evidence/plsql.md, "PL/SQL: DBMS_OUTPUT on
 //! Oracle Database Free 23.26", "PL/SQL: DBMS_RANDOM on Oracle Database Free 23.26").
 //!
 //! Their state is of the session, not of the block: what one block puts, a later one gets, and

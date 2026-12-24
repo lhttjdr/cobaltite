@@ -1,5 +1,5 @@
 # CAST in expressions of PL/SQL (SQL Language Reference 23, ch. 7, CAST, Table 7-1 on p. 61).
-# Values are those of Oracle AI Database 26ai Free 23.26.4 (docs/evidence.md).
+# Values are those of Oracle AI Database 26ai Free 23.26.4 (docs/evidence/plsql.md).
 
 [[case]]
 name = "CAST between numbers, texts and booleans"

@@ -1,4 +1,4 @@
-//! The linter (docs/lint.md): what is legal COBOL but doubtful, each under a rule with a stable ID,
+//! The linter (docs/using/lint.md): what is legal COBOL but doubtful, each under a rule with a stable ID,
 //! a default severity and its basis. The settings change the severities; comments in the source turn
 //! rules off for a line, the next line, a paragraph or a file ([`Suppressions`]). What `check` finds
 //! wrong, and what Cobaltite cannot decide, is no lint: it has no rule and cannot be turned off.
@@ -95,7 +95,7 @@ pub struct DbColumn {
     pub data_length: u64,
 }
 
-/// What the rules which need the database ask it (docs/lint.md, lint.sql.host-length): the columns of a
+/// What the rules which need the database ask it (docs/using/lint.md, lint.sql.host-length): the columns of a
 /// table, in the order of the table. A rule gets one only when a database is there.
 pub trait Schema {
     fn columns(&mut self, table: &str) -> Result<Vec<DbColumn>, String>;
@@ -115,7 +115,7 @@ pub struct RuleOption {
 pub struct Rule {
     /// The name, `lint.<group>.<name>`: never changed nor used again.
     pub id: &'static str,
-    /// The short code: the three letters of its group and three digits, as `SQL001` (docs/lint.md,
+    /// The short code: the three letters of its group and three digits, as `SQL001` (docs/using/lint.md,
     /// Rules). Never changed nor used again; that of a retired rule stays with it.
     pub code: &'static str,
     /// Where the rule comes from: one of [`SOURCES`].
@@ -153,7 +153,7 @@ pub const GROUPS: &[(&str, &str)] = &[
 /// itself (`lint`: its suppression comments).
 pub const SOURCES: &[&str] = &["ISO", "MF", "IBM", "CICS", "Oracle", "check", "style", "lint"];
 
-/// All rules, in the order of docs/lint.md.
+/// All rules, in the order of docs/using/lint.md.
 pub const RULES: &[Rule] = &[
     Rule { id: remarks::NEVER_EXECUTED, code: "FLW001", source: "check", default: Severity::Warning, what: "a paragraph, section or statement which no path reaches", basis: CHECK, options: &[] },
     Rule { id: remarks::NEVER_USED, code: "DAT001", source: "check", default: Severity::Warning, what: "a value given to an item and never used after", basis: CHECK, options: &[] },
@@ -185,10 +185,10 @@ pub const RULES: &[Rule] = &[
     Rule { id: PARAGRAPH, code: "SIZ002", source: "style", default: Severity::Warning, what: "a paragraph longer than max-lines lines", basis: "style", options: &[RuleOption { name: "max-lines", what: "the most lines of a paragraph", default: Value::Int(100), min: Some(1) }] },
     Rule { id: UNCHECKED, code: "SQL005", source: "style", default: Severity::Warning, what: "embedded SQL with no WHENEVER SQLERROR in effect and no test of SQLCODE or SQLSTATE after it", basis: "style: the error is not handled; WHENEVER in the Pro*COBOL Programmer's Guide 10.2, 8-15", options: &[] },
     Rule { id: HOST_LENGTH, code: "SQL006", source: "Oracle", default: Severity::Warning, what: "a host variable shorter than the column which it gets", basis: "Pro*COBOL Programmer's Guide 10.2, 4-19 (text cut to its host variable); needs the database", options: &[] },
-    Rule { id: GO_TO_OUT_OF_RANGE, code: "FLW005", source: "MF", default: Severity::Warning, what: "a GO TO from inside the range of an active PERFORM to outside it", basis: "style; which PERFORM returns differs by compiler and setting: HRCDRHCDIR6T (PERFORM-TYPE), docs/compatibility.md", options: &[] },
+    Rule { id: GO_TO_OUT_OF_RANGE, code: "FLW005", source: "MF", default: Severity::Warning, what: "a GO TO from inside the range of an active PERFORM to outside it", basis: "style; which PERFORM returns differs by compiler and setting: HRCDRHCDIR6T (PERFORM-TYPE), docs/dialects/compatibility/README.md", options: &[] },
     Rule { id: COPY_REPLACING_CLASH, code: "CPY001", source: "style", default: Severity::Warning, what: "a name which COPY ... REPLACING makes the same as another name of the program", basis: "style: two names are the same", options: &[] },
-    Rule { id: UNUSED_ALLOW, code: "MET001", source: "lint", default: Severity::Warning, what: "a suppression comment which turns off nothing", basis: "docs/lint.md", options: &[] },
-    Rule { id: BAD_ALLOW, code: "MET002", source: "lint", default: Severity::Error, what: "a suppression comment which names no rule, or is not one of the forms", basis: "docs/lint.md", options: &[] },
+    Rule { id: UNUSED_ALLOW, code: "MET001", source: "lint", default: Severity::Warning, what: "a suppression comment which turns off nothing", basis: "docs/using/lint.md", options: &[] },
+    Rule { id: BAD_ALLOW, code: "MET002", source: "lint", default: Severity::Error, what: "a suppression comment which names no rule, or is not one of the forms", basis: "docs/using/lint.md", options: &[] },
     Rule { id: RESP_UNCHECKED, code: "CIC002", source: "CICS", default: Severity::Warning, what: "an EXEC CICS command with no RESP, RESP2 or NOHANDLE, in a program with no HANDLE CONDITION or IGNORE CONDITION", basis: "CICS/MVS Version 2.1.2 Application Programmer's Reference (SC33-0512-1, 1991), Chapter 1.5, pp. 42-44: without RESP, NOHANDLE or HANDLE CONDITION the standard action of most conditions ends the task; style: the condition is not handled", options: &[] },
     Rule { id: RESP2_WITHOUT_RESP, code: "CIC003", source: "CICS", default: Severity::Warning, what: "an EXEC CICS command with RESP2 and no RESP", basis: "CICS Transaction Server for z/OS, RESP and RESP2 options: RESP2 can be given only with RESP; style: the command is wrong", options: &[] },
     Rule { id: STATUS_UNCHECKED, code: "FIL001", source: "ISO", default: Severity::Warning, what: "an input-output statement of a file with FILE STATUS, which no reachable statement tests the status after before the next input-output statement on the file", basis: "ISO/IEC FCD 1989:2001 (COBOL 2002), 9.1.13 and 12.3.4.7: the I-O status of CLOSE, DELETE, OPEN, READ, REWRITE, START, UNLOCK and WRITE is in the FILE STATUS item; style: the status is not tested", options: &[] },
@@ -328,7 +328,7 @@ pub struct Copy {
 }
 
 /// Where a finding is: the file, or copybook, the line and column, where it ends and the COPY
-/// statements it came through (docs/lint.md, JSON output, and docs/json.md, Positions).
+/// statements it came through (docs/using/lint.md, JSON output, and docs/using/json.md, Positions).
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Place {
     /// The resource of the position: the copybook, or the file itself.
@@ -390,14 +390,14 @@ pub fn remarks(model: &Model, settings: &Settings, suppressions: &mut Suppressio
     found.filter_map(|(rule, text, place)| finding(rule, text, place, settings, suppressions)).collect()
 }
 
-/// What the rules which look at the syntax tree find in it (docs/lint.md, First rules), with the
+/// What the rules which look at the syntax tree find in it (docs/using/lint.md, First rules), with the
 /// severities of the settings, less those which are off or which a comment turns off.
 pub fn syntax(tree: &Rc<Tree>, settings: &Settings, suppressions: &mut Suppressions) -> Vec<Finding> {
     let found = rules::find(tree, settings).into_iter();
     found.filter_map(|(rule, node, text)| finding(rule, text, Place::of_node(&node), settings, suppressions)).collect()
 }
 
-/// What the rules which look at the model find in it (docs/lint.md), with the severities of the
+/// What the rules which look at the model find in it (docs/using/lint.md), with the severities of the
 /// settings, less those which are off or which a comment turns off. Without a database.
 pub fn model_rules(model: &Model, settings: &Settings, suppressions: &mut Suppressions) -> Vec<Finding> {
     model_rules_with_schema(model, settings, suppressions, None).unwrap_or_default()

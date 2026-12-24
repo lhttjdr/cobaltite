@@ -423,7 +423,7 @@ const ED_UNSUPPORTED: &[&str] = &[
 ];
 
 /// Options which are executed here for IBM as the API reference of CICS has them, but which the page of the command in
-/// Enterprise Developer 11.0 does not list (docs/cics.md), with that page: refused for Micro Focus in [`Lowerer::cics`].
+/// Enterprise Developer 11.0 does not list (docs/execution/cics.md), with that page: refused for Micro Focus in [`Lowerer::cics`].
 fn unlisted_by_enterprise_developer(command: CicsCommand, option: &str) -> Option<&'static str> {
     match (command, option) {
         (CicsCommand::Deq, "UOW") => Some("HRRHCAPIAD0K"),

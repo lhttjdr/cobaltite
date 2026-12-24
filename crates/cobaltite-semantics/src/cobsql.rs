@@ -86,7 +86,7 @@ pub(crate) fn refuse(model: &mut Model, tree: &Rc<Tree>, directives: &Directives
                 once(clause, &format!("a constant in a VALUE clause {PRO_COBOL_8}"), "usv1742952511467");
             }
         }
-        // As the page does not tell which constants it means (docs/evidence.md, mf-cobsql), the definitions of
+        // As the page does not tell which constants it means (docs/evidence/sql.md, mf-cobsql), the definitions of
         // constants (level 78) are refused too, outside copybooks: for either reading.
         if let Some(c) = p.constants.iter().find(|c| !c.by_directive && !copied(&c.node)) {
             once(&c.node, &format!("a constant of level 78 {PRO_COBOL_8}, as \"constants in a Value clause\" may mean it"), "usv1742952511467");

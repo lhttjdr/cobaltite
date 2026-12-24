@@ -440,7 +440,7 @@ impl CobolParser {
     /// `<folder>/<program>/<format>[-<dialect>]/<hash>.cbl`, `<program>` being the name of this
     /// process without the suffix which cargo gives test programs. The tests build most of their
     /// programs with `format!` from fragments; `tools/analyze-test-sources.sh` collects them this
-    /// way and runs `cobaltite analyze` on them (docs/ai-loop.md). Nothing is written without the
+    /// way and runs `cobaltite analyze` on them (docs/ai/ai-loop.md). Nothing is written without the
     /// variable, and a text which cannot be written is left out.
     ///
     /// Text from a file (`file`) is not written: the file is there already. Gives the path written, if it was.
@@ -805,7 +805,7 @@ fn find_token_at(data: &[Data], best: &Position) -> Option<TokenRef> {
 mod tests {
     use super::*;
 
-    /// `COBALTITE_DUMP_SOURCES` (tools/analyze-test-sources.sh, docs/ai-loop.md): a text parsed without a
+    /// `COBALTITE_DUMP_SOURCES` (tools/analyze-test-sources.sh, docs/ai/ai-loop.md): a text parsed without a
     /// file goes to `<folder>/<program>/<format>[-<dialect>]/<hash>.cbl`, once for the same text.
     #[test]
     fn texts_are_dumped_by_format_and_dialect() {

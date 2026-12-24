@@ -58,7 +58,7 @@ COBALTITE_GOLDEN=full cargo test --locked --release   # the whole COBOL 85 suite
   manual and the page ID it comes from. Docs alone are not done.
 - Manuals are the evidence. If a manual is silent or unclear, search other
   manuals and versions first. Record what was searched in
-  [docs/evidence.md](docs/evidence.md). Refuse only after that.
+  [docs/evidence/README.md](docs/evidence/README.md). Refuse only after that.
 - Never compare behaviour with vendor compilers (IBM, Micro Focus, Fujitsu,
   Hitachi). GnuCOBOL, with any `-std`, is fine. Large open-source COBOL projects
   with their own tests are good oracles too.
@@ -80,9 +80,9 @@ COBALTITE_GOLDEN=full cargo test --locked --release   # the whole COBOL 85 suite
 - In Chinese and Japanese text, put a half-width space between CJK characters and
   Latin letters, digits or code.
 - Put the conclusion first, then the evidence as a list, one subject per
-  paragraph. No walls of text. Search records go in `docs/evidence.md`.
+  paragraph. No walls of text. Search records go in `docs/evidence/README.md`.
 - When support changes, update the version tables in
-  [docs/compatibility.md](docs/compatibility.md) (all three languages) in the same
+  [docs/dialects/compatibility/README.md](docs/dialects/compatibility/README.md) (all three languages) in the same
   commit.
 - [docs/todo.md](docs/todo.md) holds only open items. When an item is resolved,
   move its conclusion into the docs and delete it from the todo list.

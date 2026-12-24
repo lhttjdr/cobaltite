@@ -1,4 +1,4 @@
-//! COBALTITE_ENCODING against the encoding which a `cobaltite.toml` gives a file (docs/input.md, "Copybooks in an
+//! COBALTITE_ENCODING against the encoding which a `cobaltite.toml` gives a file (docs/using/input/README.md, "Copybooks in an
 //! encoding of their own"). A test binary of its own: the variable is of the process, which other tests share.
 
 use std::path::Path;

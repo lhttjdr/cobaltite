@@ -1,0 +1,380 @@
+# グラフ出力：制御フローとデータフローの JSON lines（形式 13）
+
+`cobaltite analyze` が書く JSON lines です。各プログラムの制御フローとデータフローをグラフ データベース向けに出力します。
+
+関連：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文書の目次](../../README.md#文書の目次)
+
+状態：形式 13（2026-12-23：形式 12 で、クラスのファクトリ、オブジェクト、`CLASS-OBJECT`、メソッドに固有の ID を付けたもの。[ID](#id) を参照。形式 12 は 2026-12-22：IBM MQ の呼び出しを加えた形式 11 で、`REACHES` を共有の `Definitions` 頂点経由にしたもの。[データフロー](#データフロー)を参照）、2026-12-21 実装（サイズと速度は[圧縮と速度](speed.md#圧縮と速度)を参照）。各部分はその出力をテストが固定している（[テスト](speed.md#テスト)を参照）。
+
+`cobaltite analyze` は、プロジェクトの各プログラムについて文単位の制御フローグラフとデータフローを出力し、プログラム同士をつなぐ呼び出し・ファイル・表・CICS データも出力する。出力は型付きの頂点と型付きの辺からなるグラフで、1 行に 1 つの JSON オブジェクトを書く。グラフデータベース向けである。ArcadeDB に合わせて設計しており、下層は ArcadeDB の Neo4j インポーターが読める形式である。
+
+- [コマンド](#コマンド)
+- [層](#層)
+- [行の形式](#行の形式)
+- [ID](#id)
+- [位置](#位置)
+- [頂点](#頂点)
+- [辺](#辺)
+- [制御フロー](#制御フロー)
+- [データフロー](#データフロー)
+- [プログラム間](#プログラム間)
+- [不明](#不明)
+- [単位、キー、マニフェスト](units.md#単位キーマニフェスト)
+- [上層](units.md#上層)
+- [制御レベル](units.md#制御レベル)
+- [要約レベル](units.md#要約レベル)
+- [1 本のプログラムへのドリルダウン](units.md#1-本のプログラムへのドリルダウン)
+- [ArcadeDB への取り込み](arcadedb.md#arcadedb-への取り込み)
+- [圧縮と速度](speed.md#圧縮と速度)
+- [テスト](speed.md#テスト)
+- [既存の解析との関係](speed.md#既存の解析との関係)
+
+## コマンド
+
+```
+cobaltite analyze --project <dir> -o <base> [--level full|summary] [--compress gzip|none]
+cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whole-callers] [--apply-sql]
+```
+
+- `--project <dir>`：プロジェクトとその設定 `cobaltite.toml`。`export`、`find` と同じく、ソース、方言、形式、エンコーディング、copybook のパス、SQL プリコンパイラ、CICS を含む。
+- `-o <dir>`：出力フォルダ。毎回書き直し、元の内容は消える。
+- `--base <manifest>`：上層、つまりその下層との差分を出力する。この指定がなければ下層、つまりプロジェクト全体を出力する。
+- `--whole-callers`：上層で、他のプログラムとの辺が変わったプログラムを単位ごと丸ごと出力する。索引ツールがプログラム単位でしか置き換えられない場合に使う。
+- `-j, --jobs <n>`：同時に解析するファイルの数。1 ファイルに 1 スレッド（既定は CPU ごとに 1 つ、最大 12。各スレッドが約 128 MB の構文解析結果を持つので、利用可能なメモリの半分かつ 1.5 GB 以内）。`check` と同じく、数が違っても出力は同じである。
+- `--compress gzip|none`：既定は `gzip`：`graph.ndjson.gz` と `upsert.jsonl.gz` が gzip である（8 MB ごとのメンバーをスレッドで圧縮するので、`-j` がいくつでもバイト列は同じ）。ArcadeDB 26.12.1 の `IMPORT DATABASE` は `.gz` を取り込めるが、`.zst` は読めない。`none` は普通の `graph.ndjson` と `upsert.jsonl` を書く。
+- `--level full|control|summary`：既定は `full`、グラフ全体。`control` はデータの到達定義（`Definitions` 頂点と `DEFINES_INTO`、`REACHES` の辺）を除いたグラフ全体である（[制御レベル](units.md#制御レベル)）。`summary` はプログラム、ルーチン、copybook、ファイル、ファイル記述、表、列、コンテナ、トランザクション、節、段落、CALL と EXEC CICS の文だけを書き、プログラムと節・段落の間の CONTAINS、COPIES、ファイル記述への DEFINES、ASSIGNED_TO、STARTS、CALLS、RUNS を書く：ほかの文、基本ブロック、データ項目、`Definitions`、DEFINES_INTO、REACHES、USES、PASSES はない（[要約レベル](units.md#要約レベル)）。レベルはマニフェストに記され、下層は同じレベルでしか使えない。
+- `--apply-sql`（`--base` とともに）：`delete.jsonl` と `upsert.jsonl` のための ArcadeDB スクリプト `apply.sql` も書く。この指定がなければ書かない。
+- `--program <name>`：1 本のプログラムだけの下層を書く。そのソースファイルの単位を `full` レベルで書く（[1 本のプログラムへのドリルダウン](units.md#1-本のプログラムへのドリルダウン)）。
+- `--stats`：グラフの行数とバイト数を頂点と辺の型ごとに、大きい順に表示する。
+- `--units-plain`：単位のファイルをバイナリの `.cgu.gz` ではなく普通の `.jsonl` で書く（デバッグ用）。
+
+出力を書けたときの終了コードは 0 である。解析できなかったプログラムがあっても同じで、それらは理由とともにマニフェストに載る（[不明](#不明)を参照）。
+
+## 層
+
+索引ツールはグラフを層で持つ：
+
+- **下層**：プロジェクト全体。`analyze -o <base>` で作り、1 回だけ取り込む。
+- **上層**：ある下層との差分だけを持つ。`analyze --base` で作る。前回の実行との差分ではなく、各上層は指定した下層から測る。上層は捨てて、同じ下層から作り直してよい。
+
+ID は両方の層で同じなので、上層は下層の頂点と辺を ID で置き換える。
+
+## 行の形式
+
+各行は 1 つの JSON オブジェクトで、Neo4j の APOC エクスポート（`apoc.export.json.all`）の形式に従う。ArcadeDB の Neo4j インポーターはこの形式を読む（ArcadeDB マニュアル 26.11.1、§7.5 "Neo4j Importer" と §7.5.12 "Importing a Neo4j database"）。
+
+頂点：
+
+```json
+{"type":"node","id":"paragraph:PAYROLL//MAIN","labels":["Paragraph"],"properties":{"unit":"src/payroll.cbl","name":"MAIN","file":"src/payroll.cbl","line":12,"column":8,"end_line":20,"end_column":30}}
+```
+
+辺：
+
+```json
+{"type":"relationship","id":"e0a1b2c3d4e5f6a7","label":"PERFORMS","start":{"id":"statement:PAYROLL//MAIN#3","labels":["Statement"]},"end":{"id":"paragraph:PAYROLL//CALC","labels":["Paragraph"]},"properties":{"id":"statement:PAYROLL//MAIN#3 PERFORMS paragraph:PAYROLL//CALC","unit":"src/payroll.cbl","thru":"paragraph:PAYROLL//CALC-END"}}
+```
+
+規則：
+
+- 頂点のラベルは 1 つで、その型を表す。
+- キーは APOC の順に書く：まず `type`、次に `id`、そのあと残りのキー。ArcadeDB の `IMPORT DATABASE` は、ファイルに `"type":"node","id":"` という文字列があるときだけ Neo4j のエクスポートとして扱う（ArcadeDB 26.12.1 で試した）。そのため、キーをアルファベット順に並べると取り込めない。
+- 頂点の APOC の `id` はこちらの ID である。インポーターはこれで辺を頂点につなぎ、頂点のプロパティ `id` に入れる。そのため頂点の `properties` には `id` を書かない（書くとインポーターが `_id` に名前を変える）。
+- 辺の APOC の `id` は短いローカルなキーにすぎない：`e` とファイル内でのその辺の番号（`e1`、`e2`……）で、書く順に数える。こちらの辺 ID はプロパティ `id` にあり、インポーターは辺のプロパティをそのまま保つ。（単位ファイルでは辺 ID の FNV-1a ハッシュを 16 桁の 16 進数で持つ。[単位ファイル](units.md#単位ファイル)を参照。）インポーターのレコード ID（RID）は内部のものなので使わない。
+- 値が空のプロパティ（空のリスト、空文字列、false。ただし `found` と `analysed` は false も書く）は書かない。
+- プロパティは平らで、文字列・数・真偽値・文字列のリストに限る。APOC のエクスポートには map がないので、位置はいくつかのプロパティに分けて書く（[位置](#位置)）。
+- 値が空のプロパティは省く：空のリスト、空文字列、`null`、および `found` と `analysed` 以外の `false`（COPY 文のない位置には `copy` が付かない）。
+- 1 つのファイルでは、すべての頂点がすべての辺より前に来る。APOC のエクスポートと同じである。
+- プログラムの頂点と辺はどれもプロパティ `unit`（属する単位）を持つ（[単位](units.md#単位キーマニフェスト)）。プログラム間で共有する頂点（ファイル、表、列、copybook、コンテナ）は `"unit":"shared"` である。
+
+## ID
+
+ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける。たとえば入れ子のプログラム `program:A/B` と節 `section:A/B` を区別できる。名前は COBOL が比べるとおり大文字で書く。
+
+| kind | 名前 | 例 |
+|---|---|---|
+| `program` | PROGRAM-ID。入れ子のプログラムは `OUTER/INNER`。クラス、メソッド、重なる名前は[プログラムの名前](#プログラムの名前)を参照 | `program:PAYROLL`、`program:SHOWS/OBJECT/show(V:S9(9):BINARY)` |
+| `section` | `PROG/SECTION` | `section:PAYROLL/MAIN-SECTION` |
+| `paragraph` | `PROG/SECTION/PARA`。どの節にも属さない段落は節名を空にして `PROG//PARA` | `paragraph:PAYROLL//MAIN` |
+| `statement` | `<段落名>#<n>`：段落の n 番目の文（1 から数え、入れ子の文も本文の順に数える） | `statement:PAYROLL//MAIN#3` |
+| `block` | `block:` の後に最初の文の ID。文のない段落の入口は `#0` | `block:PAYROLL//MAIN#3` |
+| `data` | `PROG/` と修飾名。いちばん外側から `.` でつなぐ。FILLER は `FILLER~n`（その集団の n 番目、1 から） | `data:PAYROLL/EMP-REC.EMP-NAME` |
+| `fd` | `PROG/` と SELECT のファイル名 | `fd:PAYROLL/EMP-FILE` |
+| `file` | ASSIGN の外部名（プログラムの書いたとおり） | `file:EMPFILE` |
+| `table` | SQL の書いた表名。スキーマが書いてあれば付ける | `table:HR.EMPLOYEE` |
+| `column` | 表と列 | `column:HR.EMPLOYEE.SALARY` |
+| `copybook` | copybook のパス。プロジェクトからの相対パス | `copybook:copy/emprec.cpy` |
+| `container` | チャネルとコンテナ。CICS のリテラルから取る | `container:PAYCHAN/RATES` |
+| `transaction` | CICS のトランザクション ID | `transaction:PAY1` |
+| `definitions` | データ項目の `data` ID での名前、`#`、集合の書き込みのハッシュの 16 桁の 16 進数（[データフロー](#データフロー)） | `definitions:PAYROLL/EMP-REC.EMP-NAME#3ea514e648d761b4` |
+
+文の ID：
+
+- 手続き部の最初の段落より前の文は、名前が空の段落に属する：`PROG//#1`。
+- 宣言部分（declaratives）の節の文も、ほかの文と同じく段落名にその節を含む。
+- ほかの段落が変わっても文の ID は変わらない。段落の中の変更で動くのは、その段落でそれより後の文の ID だけである。
+
+辺の ID は `<from id> <LABEL> <to id>` と書く。同じラベルの辺が 2 本、同じ 2 つの頂点を結ぶときは、ラベルの後に辺の case を付ける：`block:P//A#1 FLOWS_TO[false] block:P//B#1`。
+
+### プログラムの名前
+
+ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを大文字にしたもので、前にそれを含むプログラムの名前が付く。そのような名前がないプログラムや同じ名前のプログラムは、次のように名付ける。`run` のカバレッジも同じ名前を使う（[coverage.md](../../execution/coverage.md#ファイル)）。
+
+- クラスのファクトリ、オブジェクト、クラス オブジェクト（Micro Focus の `CLASS-OBJECT`、Object COBOL 4.1 の lrooxt 17.4）は `FACTORY`、`OBJECT`、`CLASS-OBJECT`。Micro Focus のインデクサーは `INDEXER`。何も名前を与えないプログラムは種類で名付ける（`PROGRAM`、`METHOD`、`PROPERTY`、`ITERATOR`）ので、`/` で終わる ID はない。
+- メソッドは名前とシグネチャ：USING のパラメーターの型をそれぞれ `[V:|O:]<picture>[:<usage>][[n]]`（BY VALUE、BY OUTPUT。集団項目は `G<バイト数>`）と書く。例：`show(V:S9(9):BINARY,V:X)`。RETURNING は含まない。Enterprise COBOL のシグネチャと同じである（6.4 Language Reference、"Method signature" p. 111、"Method overloading" p. 112）。そのため、オーバーロードを追加、削除、移動しても他の ID は変わらない。
+- リテラルで書いたメソッド名は大文字小文字をそのまま保つ。Enterprise COBOL は「大文字小文字を区別して」処理する（p. 111）。Micro Focus が呼び出すメソッド名を小文字にするのは OOCTRL(+F) のときだけで、Java のためである（HRLHLHOOXT01）。
+- 名前の中の `%`、`/`、`~`、`,`、`@` は `%25`、`%2F`、`%7E`、`%2C`、`%40` と書く。そのため `@<unit>` の `@` が名前の一部になることはない：リテラルの `PROGRAM-ID. "P@X.CBL".` は `P%40X.CBL` で、単位 `X.CBL` の `P` ではない。
+- 1 つのソース ファイルの中で、同じプログラムの中または最上位で前と同じ名前のプログラムは `NAME~n`（その名前の n 番目、2 から）。これは PROGRAM-ID が同じ最上位のプログラム 2 本か、シグネチャが同じメソッド 2 つ（Enterprise COBOL は受け付けない、p. 112）のときだけ起きる。
+- 1 つのプロジェクトの 2 つのファイルで PROGRAM-ID が同じ 2 本のプログラムには、次のように `@<unit>` を付ける。
+
+プロジェクトの別々のファイルに同じ id のプログラムが 2 つあるときは、単位（ファイルのパス）で区別する：`program:PAYROLL@src/old/payroll.cbl`。ほかのファイルにないプログラムは id がそのまま。
+
+- 対象：ほかのプログラムの中になく、プロジェクトの別のファイルにも同じ id があるプログラム。そのすべてに `@<unit>` を付け、元の id のまま残るものはない。そのため、どのファイルが先にあったかで id は変わらない。
+- 位置：いちばん外側のプログラムの名前の後で、その下のすべての id に付く：`paragraph:PAYROLL@src/old/payroll.cbl//MAIN`、`data:PAYROLL@src/old/payroll.cbl/EMP-REC`、`program:PAYROLL@src/old/payroll.cbl/INNER`、シグネチャ付きのメソッドは `program:SHOWS@src/shows.cbl/OBJECT/show(V:X)`。各頂点の `unit` がそのパスなので、`@` と単位を取り除けば付かない id になる。
+- `~n` との関係：1 つのファイルの同名の 2 つのプログラムは `NAME` と `NAME~2`（上記）で、`@<unit>` はほかのファイルがあるときだけ付く。`src/t.cbl` に `T` が 2 つ、`src/t2.cbl` に 1 つあれば、id は `T@src/t.cbl`、`T~2`、`T@src/t2.cbl` になる：`~n` はファイルの中で数え、`@<unit>` はファイルを区別する。
+- マニフェストの `programs` はこれらの id で載せる。このようなプログラムの要約には `plain`（`@<unit>` のない id）がある。
+- その名前の CALL と、それを書いた CICS トランザクションは、そのそれぞれにつながり、`ambiguous` を持つ（[プログラム間](#プログラム間)）。
+- 同じ id の 2 つ目のプログラムを加えると、1 つ目の単位が変わる：その id に `@<unit>` が付く（[上層](units.md#上層)）。それを削除すると、残った方は元に戻る。
+- このような名前の `analyze --program NAME` はエラーになり、単位を挙げる。`--program NAME@<unit>` で 1 つを選ぶ（[1 本のプログラムへのドリルダウン](units.md#1-本のプログラムへのドリルダウン)）。
+- `run --coverage --project <dir>` も同じ id を書く（[coverage.md](../../execution/coverage.md#ファイル)）。
+
+## 位置
+
+ソースから来た頂点は次のプロパティを持つ：
+
+| プロパティ | 意味 |
+|---|---|
+| `file` | テキストのあるファイル。プロジェクトのルートからの相対パスで、`/` で区切る。copybook の中のテキストならその copybook |
+| `line`、`column` | 最初の文字。どちらも 1 から数える。column は物理行での文字の桁（固定形式の 8 桁目は 8）で、バイトではなく文字で数える |
+| `end_line`、`end_column` | 最後の文字（含む）。ないときは書かない |
+| `copy` | そのテキストを持ち込んだ COPY 文の連鎖。いちばん外側が先で、各要素はその COPY 文の `file:line:column`。copybook から来たのでないテキストは `[]` |
+
+`check`、`run`、`test` の JSON とカバレッジの出力も同じ書き方を使う。そちらではオブジェクトとして書く（`{"file":..., "line":..., ..., "copy":[{"file":...,"line":...,"column":...}]}`）。プロパティを平らにするのはここだけである。
+
+## 頂点
+
+| 型 | 何か | `id`、`unit`、位置のほかのプロパティ |
+|---|---|---|
+| `Program` | プログラム（入れ子のものも含む） | `name`、`source`（そのファイル）、`dialect`、`entries`（ENTRY 名）、`using`（仮引数の ID、順に）、`analysed`（解析に失敗したら false） |
+| `Section` | 手続き部の節 | `name`、`declarative` |
+| `Paragraph` | 段落 | `name` |
+| `Statement` | 文 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` など）、`text`（書かれたとおりのソース、200 文字まで、トークンの順に作る：トークンの間に続く空白、改行、注釈は空白 1 つ、間に何もないトークンはつなげたまま（`G-1`、`A-1B (3:2)`）、継続された語やリテラルは 1 つにまとめ、COPY REPLACING や REPLACE の置き換え後のテキストは置き換えた位置に置く（`(TAG)-WEEK` は `PAYROLL-WEEK`））、`ends`（STOP RUN、GOBACK、EXIT PROGRAM のとき `stop-run`、`goback`、`exit-program`）、`mqi`（IBM MQ の CALL：`MQOPEN` など。[IBM MQ](#ibm-mq)）、`bytes`（`text` のある文字のソースでのコードがテキストから分からないとき。[二つのコードを持つ文字](#二つのコードを持つ文字)） |
+| `BasicBlock` | 続けて実行される文の並び | `statements`（その文の ID、順に） |
+| `DataItem` | データ記述項 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` など）、`picture`、`usage`（`display`、`binary`、`packed`、`national` など）、`occurs`（最大回数）、`occurs_depending`、`redefines`（ID）、`offset`、`length`、`offset_varies`（[データフロー](#データフロー)） |
+| `Definitions` | データ項目の、その読み取りに届く書き込みの集合（[データフロー](#データフロー)） | `item`（データ項目の ID）。位置はない |
+| `FileDescription` | プログラムのファイル（SELECT と FD） | `name`、`organization`（ないときは `sequential`）、`access`（ないときは `sequential`）、`assign`（書いたとおり）、`sort` |
+| `File` | 外部ファイル。プログラム間で共有 | `name` |
+| `Table` | SQL の表またはビュー | `name`、`schema` |
+| `Column` | 表の列 | `name` |
+| `Copybook` | COPY 文が指す copybook | `path`（プロジェクトからの相対パス。cobaltite に付属するものは `<builtin>/...`）、`found`、`builtin`。見つからなかったものは書かれたとおりの `name` と `library` も持つ |
+| `Routine` | CALL が指す実行時のルーチン：Micro Focus Unit Testing Framework、DL/I、Pro*COBOL のルーチン、IBM MQ の呼び出し | `name`、`kind`（`unit-test`、`dli`、`oracle`、`mq`）、`mq` では `page`（IBM MQ リファレンスのページ） |
+| `Container` | CICS のコンテナ | `channel`、`name` |
+| `Transaction` | CICS のトランザクション | `name` |
+
+### 二つのコードを持つ文字
+
+`Statement` の `text` に、テキストをエンコードして得られるコードとは別のコードをソースで持つ文字があるとき、`bytes` を持つ。ファイルのエンコーディングで書いたテキストを、ソースのコードのまま 16 進（1 バイトに大文字 2 桁）で表したもの。そのような文字がなければ `bytes` はなく、ほかのプログラムの行は以前と同じである。
+
+- Shift_JIS では ≒ が X'8790'（NEC 13 区）と X'81E0'（JIS X 0208）、纊 が X'ED40'（NEC 選定 IBM 拡張）と X'FA5C'（IBM 拡張）で、デコードするとそれぞれ一つの文字になる。Micro Focus では二つのコードは二つの文字である（HRLHLHDBCS0ZU902。[input.md](../../using/input/README.md#ソースのエンコーディング)）。
+- エンコードして得られるコードは WHATWG Encoding Standard のもの：≒ は X'81E0'、纊 は X'FA5C'。X'81E0' の `MOVE '≒' TO A` には `bytes` がなく、X'8790' のものには `bytes` `4D4F5645202787902720544F2041` がある。
+- `bytes` は `text` と同じ文字（200 文字まで）を表し、間は空白 1 つ（X'20'）。一つのリテラルが両方のコードを持つこともある。copybook から来た文は copybook のコードを持つ。
+- そのような文字のコードが分からないときも `bytes` はない：トークンの残りと別のエンコーディングのファイルの文字、読み込みで自分のバイトが見えなかった文字。ID と名前はテキストのまま。
+- 単位のキーはそのファイルのバイトのハッシュなので（[単位、キー、マニフェスト](units.md#単位キーマニフェスト)）、コードだけを変えても単位は変わる。変えていない単位のキーと行はそのまま。
+
+## 辺
+
+| ラベル | 始点 | 終点 | プロパティ | 単位 |
+|---|---|---|---|---|
+| `CONTAINS` | Program、Section、Paragraph | Section、Paragraph、Statement、入れ子の Program | `order` | プログラム |
+| `HAS_BLOCK` | Paragraph。段落にない文は Section か Program | BasicBlock | | プログラム |
+| `FLOWS_TO` | BasicBlock | BasicBlock | `case`（[制御フロー](#制御フロー)） | プログラム |
+| `PERFORMS` | Statement（PERFORM、SORT、MERGE、XML PARSE、WHENEVER ... DO PERFORM のある EXEC SQL） | Paragraph または Section | `thru`（ID）、`loop`（`once`、`times`、`until`、`varying`）、`test`（`before`、`after`。`once` にはない） | プログラム |
+| `DEFINES` | Program | DataItem（01、77、66 レベル）、FileDescription | | プログラム |
+| `HAS_RECORD` | FileDescription | DataItem | | プログラム |
+| `HAS_PART` | DataItem | DataItem | `order` | プログラム |
+| `REDEFINES` | DataItem | DataItem | | プログラム |
+| `OVERLAPS` | DataItem | DataItem | | プログラム |
+| `USES` | Statement | DataItem | `access`（`read`、`write`、`update`、`length`、`any`）、`implicit`、`mq_parameters`（[IBM MQ](#ibm-mq)） | プログラム |
+| `DEFINES_INTO` | Statement（書き込み） | Definitions | | プログラム |
+| `REACHES` | Definitions | Statement（読み取り） | | プログラム |
+| `READS`、`WRITES` | Statement | FileDescription、Table、Column、Container | `host`（ホスト変数の ID）、`into`、`from` | プログラム |
+| `ASSIGNED_TO` | FileDescription | File | | プログラム |
+| `COPIES` | Program | Copybook | COPY 文の位置（`file`、`line`、`column`。copybook の中なら `copy` も） | プログラム |
+| `CALLS` | Statement | Program、Routine | `static`（呼び先がリテラルなら true）、`via`（`call`、`link`、`xctl`、`start`） | links |
+| `PASSES` | DataItem | DataItem | `order`、`passing`（`reference`、`content`、`value`、`commarea`）、`statement`（CALL の ID） | links |
+| `STARTS` | Statement | Transaction | | プログラム |
+| `RUNS` | Transaction | Program | | links |
+
+## 制御フロー
+
+`FLOWS_TO` の辺はそれぞれ `case` を持つ：
+
+| case | どこで |
+|---|---|
+| `next` | 本文で次のブロック、または分岐のある文の後のブロック |
+| `true`、`false` | IF |
+| `when:<n>`、`when:other` | EVALUATE の n 番目の WHEN（1 から）。SEARCH の WHEN |
+| `at-end`、`not-at-end` | READ、RETURN、SEARCH |
+| `invalid-key`、`not-invalid-key` | READ、WRITE、REWRITE、DELETE、START |
+| `size-error`、`not-size-error` | 算術文 |
+| `overflow`、`not-overflow` | STRING、UNSTRING、CALL ON OVERFLOW |
+| `exception`、`not-exception` | CALL、ACCEPT、DISPLAY、XML、JSON、INVOKE |
+| `eop`、`not-eop` | WRITE AT END-OF-PAGE |
+| `escape`、`not-escape` | ACCEPT ON ESCAPE |
+| `no-data`、`with-data` | RECEIVE |
+| `catch`、`finally` | TRY |
+| `go-to` | GO TO |
+| `go-to:<n>`、`go-to:other` | GO TO DEPENDING ON の n 番目の手続き名（1 から）。値が範囲外なら `other` |
+| `altered` | ALTER で変わりうる GO TO。いずれかの ALTER が設定する飛び先ごとに 1 本 |
+| `perform` | PERFORM から、実行される手続きの最初のブロックへ |
+| `return` | 実行される手続きの最後のブロックから、PERFORM の後のブロックへ |
+| `loop`、`loop-exit` | PERFORM TIMES、UNTIL、VARYING の判定。ループへ戻る辺と、ループから出る辺 |
+| `sqlerror`、`sqlwarning`、`notfound` | EXEC SQL。そのとき有効な WHENEVER による |
+| `cics:<condition>` | EXEC CICS。HANDLE CONDITION または RESP による |
+| `declarative` | 文から、その文のために実行されうる USE 手続きへ |
+
+`FLOWS_TO` の出る辺がないブロックは、実行単位かプログラムを終える。その最後の文は `ends` を持つ。
+
+辺の作り方：
+
+- case は、制御フローの解析が各つながりを作るときに記録したもの（`cobaltite_semantics::flow::Case`）である。エクスポートはテキストから推測しない。
+- ブロックが始まるのは、複数の辺が来る文、`next` 以外の辺の行き先、複数の辺が出る文の次、そして各段落である。
+- 文のない段落はそれだけでブロック `block:P/S/PARA#0` になり、`statements` は空である。文のない節は `block:P/S/#0`。
+- 文のない WHEN は次の WHEN の文を共有する。WHEN ごとに 1 本の辺があり、`when:1` と `when:2` のようになる。末尾の文のない WHEN、文のない WHEN OTHER、WHEN OTHER がない場合は、EVALUATE の後へ進む。
+- ある句とその NOT 句（ON SIZE ERROR と NOT ON SIZE ERROR など）を両方持つ文には `next` の辺がない。どちらかが必ず実行される。
+- PERFORM：PERFORM から手続きへ入る辺は `perform`。最後の手続き（THRU）の終わりに達する各ブロックから PERFORM の後へ戻る辺は `return`。TIMES、UNTIL、VARYING があるときは判定へ戻り、`loop` で手続きへ再び入り、`loop-exit` で出る。判定が先のときは、PERFORM 自身にも `loop-exit` の辺がある。
+- ループのあるインライン PERFORM は `loop` で文に入り、`loop-exit` で出る。最後の文は `next` で PERFORM に戻る。
+- 手続きの終わりは次の手続きへも進む（`next`）。PERFORM されないときの流れである。
+- EXEC SQL は、手続きを実行する（DO PERFORM）ときも WHENEVER の case を保つ。
+- EXEC CICS：HANDLE CONDITION、AID、ABEND を設定するコマンドから、そのラベルへ。case は書かれたとおりの `cics:<条件>`（`cics:NOTFND`。HANDLE ABEND LABEL は `cics:ABEND`）。CICS が実際に飛ぶのは後のいずれかのコマンドであり、この辺はそれを表す。
+- `declarative`：OPEN、CLOSE、READ、WRITE、REWRITE、DELETE、START、UNLOCK から、そのプログラムの USE AFTER ERROR の節へ。節が文のいずれかのファイルを指すとき、またはモード（INPUT、OUTPUT、I-O、EXTEND）を指し、プログラムの OPEN がそのモードでいずれかのファイルを開くときに限る。節の終わりは `return` で文の後へ戻る。外側のプログラムの宣言部分（GLOBAL）、USE FOR DEBUGGING、USE BEFORE REPORTING にはまだ辺がない。
+
+## データフロー
+
+- `USES` は各文を、その文が読み書きする各データ項目につなぐ。使用の解析が見つけたもの（`Program::uses`）である：
+  - 書かれる項目：MOVE（CORRESPONDING も含め、項目ごとに 1 本）、COMPUTE などの算術文、INITIALIZE（それが指す項目）、READ INTO、RETURN INTO、ACCEPT、STRING と UNSTRING の受け側、SET、CALL BY REFERENCE の実引数（`update`：呼ばれたプログラムが読み書きするかもしれない。ただし IBM MQ の呼び出しがパラメーターの方向を示すときはそれに従う。[IBM MQ](#ibm-mq)）。
+  - WRITE FROM と REWRITE FROM は FROM の項目を読み、レコードを書く。
+  - `length`：項目の長さだけを使う。`any`：そのアドレスを使う、またはファイルのキーである。
+  - 暗黙の使用（FILE STATUS、SQLCODE と SQLCA、CRT STATUS、ファイルのキー）は `implicit: true` を持つ。
+  - 1 つの文が 1 つの項目を 2 通りに使うときは、それぞれに辺がある：`USES[read]` と `USES[write]`。
+- 書き込みが読み取りに届くとは、ある項目を書く文が、制御フローのある経路上で、その項目を読む文の前の最後の書き込みでありうることをいう。名前ではなく記憶域で数える：集団項目の書き込みは、その中の項目を読む文に届く。ある項目の書き込みは、それを REDEFINES する項目や重なる項目（66 レベルの RENAMES を含む）を読む文に届く。「ありうる」を表し、少なくとも 1 つの経路で成り立つ。
+  - 経路は `FLOWS_TO` のもので、PERFORM、その戻り、宣言部分を含む。
+  - 前の書き込みを終わらせるのは、その記憶域全体に必ず値を与える書き込みだけである：MOVE、INITIALIZE、SET、ON SIZE ERROR のない算術文で、前の項目と同じかそれを含む項目を書き、表の要素でも部分参照の一部でもないもの。`EXEC SQL` 文も、暗黙に書く項目（SQLCODE と SQLCA）の前の書き込みを終わらせる。READ INTO と ACCEPT は失敗して項目を変えないことがある。STRING と UNSTRING は全体に届かないことがある。CALL は書かないかもしれない。
+- 形式 12 からは、読み取りに届く書き込みはその集合である `Definitions` 頂点を通る：`書き込み -DEFINES_INTO-> Definitions -REACHES-> 読み取り`。同じ項目を同じ書き込みが届く読み取りはこの頂点を共有するので、グラフは書き込みと読み取りの組ごとの辺の代わりに、各集合を一度だけ持つ。
+  - ある書き込みがある項目についてある読み取りに届くのは、`item` がその項目で、その読み取りへ `REACHES` を持つ `Definitions` 頂点へ、その書き込みが `DEFINES_INTO` を持つときであり、そのときに限る。失われるものはない：2 つの辺を結ぶと、形式 11 の `REACHES` の辺が三つ組ごとに得られる（どのテストプロジェクト、NIST の NC のプログラム、[圧縮と速度](speed.md#圧縮と速度)の生成プログラムでもテストした）。
+  - `item` は頂点にある：読まれる項目である。読み取りは、読む項目のうち書き込みが届くものごとに、その項目の集合から `REACHES` を 1 本持つ。形式 11 は 1 つの書き込みが 1 つの読み取りに複数の項目で届くとき `REACHES[<項目の ID>]` を書いたが、形式 12 では項目ごとに集合がある。
+  - ID は `definitions:<項目>#<ハッシュ>`：項目は `data` ID のとおりで、ハッシュは書き込みの ID を並べ替え、それぞれの後に改行を付けたものの 64 ビット FNV-1a を 16 桁の 16 進数にしたもの。同じ項目の同じ書き込みは、どの実行でもどの `-j` でも同じ ID になる（テストあり）。2 つの集合の ID が同じとき（例はない。64 ビット）は、単位のすべてのプログラムにわたって区別する。GLOBAL 項目の集合は、それを読むすべてのプログラムから来るため：プログラムと読み取りの順で後のものが、先にソルトをハッシュする。
+  - 上層は変わった単位の頂点を残さない：その単位の頂点をすべて削除し、単位を書き直す（`delete.jsonl`、`apply.sql`）。集合の ID は文の ID に従い、文の ID は段落の中の位置で番号が付く（`<段落>#n`）：
+    - 文の位置を変えない編集（リテラルの変更）では、すべての集合の ID が変わらない；
+    - 文を 1 つ追加または削除すると、同じ段落のそれより後の文の番号が変わるので、その中に書き込みを持つ集合はすべて新しい ID になる。書き込みがすべてそれより前にある集合は ID が変わらない（どちらもテストあり。`--jobs 1` と `--jobs 4`）。
+  - 読み取りに届く書き込みの問い合わせ、Cypher と ArcadeDB の SQL で：
+
+    ```cypher
+    MATCH (w:Statement)-[:DEFINES_INTO]->(d:Definitions)-[:REACHES]->(r:Statement {id: 'statement:PAYROLL//MAIN#5'})
+    RETURN w.id, d.item
+    ```
+
+    ```sql
+    SELECT expand(in('REACHES').in('DEFINES_INTO')) FROM Statement WHERE id = 'statement:PAYROLL//MAIN#5'
+    ```
+
+    書き込みが届く読み取りは `out('DEFINES_INTO').out('REACHES')`。各集合の `item` は読み取りから `in('REACHES').item`。
+- `OVERLAPS` は、記憶域が重なるがどちらも他方を含まない 2 つの項目をつなぐ：ある項目とそれが REDEFINES する項目、66 レベルの項目とそれが RENAMES する一番外側の各項目。それらの部分も重なる。
+- 66 レベルの項目の ID は、COBOL の修飾と同じくレコード名を含む `data:P/REC.ALIAS` である。プログラムが定義し（DEFINES）、レコードの部分ではない。
+- 項目のレコード内の位置。`cobaltite layout` が示すものと同じで、同じ解析から取る：
+  - `offset`：属する 01 または 77 レベルの項目の先頭からのバイト数。表の中の項目は最初の出現の位置
+  - `length`：1 回の出現のバイト数（何回まで出現しうるかは `occurs`）
+  - `offset_varies: true`：前にある OCCURS DEPENDING ON で位置が動く（`layout` の `~`）。このとき位置は出現回数が最大のときのもの
+  - `assumed: ["layout"]`：仮定にすぎない規則で決まる（`layout` の `!`）
+  - 分からないとき（`layout` の `?`。見つからない copybook を含むレコードなど）は、どちらも書かず、`unknown` に `layout` を入れる（[不明](#不明)）
+  ある項目と、それが REDEFINES する項目の位置は同じである。
+
+## プログラム間
+
+プログラム間の辺は複数のプログラムに依存するので、どちらのプログラムの単位にも入れず、links 単位に入れる。この単位は毎回、各プログラムのインタフェース要約から作り直す（[単位](units.md#単位キーマニフェスト)を参照）。
+
+- **CALL：**
+  - `CALLS` は CALL 文から呼ばれるプログラムへ向かう。`static`（字面の呼び先なら true）と `via`（`call`、`link`、`xctl`、`start`）を持つ。
+  - `PASSES` は各実引数から、呼ばれるプログラムまたは ENTRY の USING の同じ位置の仮引数へ向かう。`order`（1 から）、`passing`（`reference`、`content`、`value`、`commarea`）、`statement`（CALL の ID）を持つ。
+  - BY REFERENCE の実引数と COMMAREA は双方向に渡る。返りの辺は `back: true` を持つ。
+  - 1 つの文が複数の CALLS 辺に、または 1 組の項目が複数の PASSES 辺に現れるとき、ID は角括弧で区別する：`PASSES[<文の ID>#<order>]`。
+  - どの単位にもない呼び先は `found: false` の `Program` になり、CALLS 辺は出さず、その文は `unknown` に `not-found` を持つ。
+  - 複数のプログラムがその名前で入れるとき（プロジェクトの複数のファイルにある同じ PROGRAM-ID のプログラム、[プログラムの名前](#プログラムの名前) を参照、または複数のプログラムの同じ ENTRY 名）は、そのそれぞれへの CALLS 辺に `ambiguous: true` を付け、それぞれの USING への PASSES も書く：実行単位がどれをロードするかはビルドとロードの方法により、ソースからはわからない。
+- **ファイル：**
+  - 各 `FileDescription` は外部名で `File` に `ASSIGNED_TO` する。
+  - 同じ名前を ASSIGN する 2 つのプログラムは、その `File` 頂点を共有する。
+  - データ項目への ASSIGN は、値が実行時までわからないので[不明](#不明)とする。
+- **SQL：**
+  - `READS` と `WRITES` は EXEC SQL 文から表へ向かい、文が列を名指すときは列へも向かう。
+  - PREPARE や EXECUTE IMMEDIATE のリテラル SQL 文字列は EXEC SQL 文の SQL として読む：その文から表と列へ `READS` と `WRITES` があり、[不明](#不明)にならない。ホスト変数や式のテキストは `sql-dynamic` のままである。
+  - 選択リストが `*` のときは、列ではなく表を読むとする。
+  - ホスト変数は `host` に並べ、`USES` でもつなぐ（入力は `read`、出力は `write`）。書かれるもの（INTO、VALUES、SET）は `into`、読まれるものは `from` に並べる。
+  - 複数の表がある文の限定のない列には Column の辺を出さない（どの表の列か推測しない）。Table の辺は残る。
+- **CICS：**
+  - COMMAREA 付きの LINK と XCTL は `CALLS`（`via` で区別）で、COMMAREA の項目から呼ばれるプログラムの DFHCOMMAREA への `PASSES` を両方向に持つ（`back: true`）。
+  - PUT、DELETE、MOVE の移す先は `Container` への `WRITES`、GET と MOVE の移す元は `READS` である（`channel/name` は字面から）。
+  - RETURN TRANSID と START は `Transaction` への `STARTS` である。
+  - プロジェクトの `[cics.transactions]` 表がトランザクションのプログラムを書いていれば、`RUNS` でトランザクションをそのプログラムにつなぐ（links 単位。表にあるがどの単位にもないプログラムは `found: false` の `Program`。複数のファイルにある PROGRAM-ID には、そのそれぞれへ `ambiguous: true` の `RUNS`）。
+
+### IBM MQ
+
+MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持ち、見つからないプログラムではなく kind が `mq` の `Routine` を `CALLS` する。呼び出しのページがパラメーターを示していれば、各実引数はそのパラメーターの方向どおりに使われる。
+
+- COBOL プログラムは、普通の `CALL 'MQxxx'` と IBM MQ の copybook（CMQV など）で IBM MQ を呼ぶ。プリコンパイラーはない（IBM MQ 9.4 q023750_、q023730_）。呼び出しはリテラルの名前で、またはデータ項目が取りうるただ 1 つの名前で分かる。
+- 分かる呼び出しは、IBM MQ 9.4.x のそれ自身のページを読んだもの（「Function calls」q101640_ の子ページ）：MQBACK、MQBEGIN、MQBUFMH、MQCB、MQCLOSE、MQCMIT、MQCONN、MQCONNX、MQCRTMH、MQDISC、MQGET、MQINQ、MQMHBUF、MQOPEN、MQPUT、MQPUT1、MQSET、MQSUB。ほかの名前はこれまでどおりプログラムの呼び出しであり、MQCTL、MQDLTMH、MQDLTMP、MQINQMP、MQSETMP、MQSTAT、MQSUBRQ も同じ：それらのページは読んである（[evidence.md](../../evidence/cics-mq.md#ibm-mq-calls)）が、エクスポートはまだ使っていない。
+- パラメーター。呼び出しのページの COBOL での呼び出し形式と各パラメーターの `Type: ... - input` の行から。どの呼び出しも CompCode と Reason（output）で終わるので、ここでは省く：
+
+  | 呼び出し | ページ | パラメーター（方向） |
+  |---|---|---|
+  | MQBACK | 9.4 q101690_ | Hconn（input） |
+  | MQBEGIN | 9.4 q101700_ | Hconn（input）、BeginOptions（input/output） |
+  | MQBUFMH | 9.4 q101710_ | Hconn、Hmsg、BufMsgHOpts（input）、MsgDesc（input/output）、BufferLength（input）、Buffer（input/output）、DataLength（output） |
+  | MQCB | 9.4 q101720_ | Hconn、Operation、CallbackDesc、Hobj、MsgDesc、GetMsgOpts（input） |
+  | MQCLOSE | 9.4 q101740_ | Hconn（input）、Hobj（input/output）、Options（input） |
+  | MQCMIT | 9.4 q101750_ | Hconn（input） |
+  | MQCONN | 9.4 q101760_ | QMgrName（input）、Hconn（output） |
+  | MQCONNX | 9.4 q101770_ | QMgrName（input）、ConnectOpts（input/output）、Hconn（output） |
+  | MQCRTMH | 9.4 q101780_ | Hconn、CrtMsgHOpts（input）、Hmsg（output） |
+  | MQDISC | 9.4 q101800_ | Hconn（input/output） |
+  | MQGET | 9.4 q101830_ | Hconn、Hobj（input）、MsgDesc、GetMsgOpts（input/output）、BufferLength（input）、Buffer、DataLength（output） |
+  | MQINQ | 9.4 q101840_ | Hconn、Hobj、SelectorCount、Selectors、IntAttrCount（input）、IntAttrs（output）、CharAttrLength（input）、CharAttrs（output） |
+  | MQMHBUF | 9.4 q101860_ | Hconn、Hmsg、MsgHBufOpts、Name（input）、MsgDesc（input/output）、BufferLength（input）、Buffer、DataLength（output） |
+  | MQOPEN | 9.4 q101870_ | Hconn（input）、ObjDesc（input/output）、Options（input）、Hobj（output） |
+  | MQPUT | 9.4 q101880_ | Hconn、Hobj（input）、MsgDesc、PutMsgOpts（input/output）、BufferLength、Buffer（input） |
+  | MQPUT1 | 9.4 q101890_ | Hconn（input）、ObjDesc、MsgDesc、PutMsgOpts（input/output）、BufferLength、Buffer（input） |
+  | MQSET | 9.4 q101900_ | Hconn、Hobj、SelectorCount、Selectors、IntAttrCount、IntAttrs、CharAttrLength、CharAttrs（input） |
+  | MQSUB | 9.4 q101930_ | Hconn（input）、SubDesc、Hobj（input/output）、Hsub（output） |
+
+- どの呼び出しでも、参照渡しの実引数の `USES` 辺は方向から `access` を持ち（input は `read`、output は `write`、input/output は `update`）、パラメーター名の `mq_parameters` を持つ。`REACHES` もそれに従う：MQOPEN が設定しうるハンドルはそれを読む MQCLOSE に届き、前の呼び出しの CompCode は MQCLOSE に届かない（MQCLOSE は書くだけ）。呼び出しは失敗して出力を元のままにすることがあるので、前の書き込みを終わらせない。
+- 実引数がパラメーターより多いか少ないか、OMITTED があれば、文は `unknown: ["mq-arguments"]` を持ち、実引数は `update` のままである。
+- キュー名はデータである：オブジェクト記述子（MQOD）として渡す項目がキュー名を持ち、`REACHES` はそれに値を与えた MOVE を示す。MQOD のフィールドはまだ区別しない：ObjDesc として渡す実引数は全体として使う（input/output）。COBOL の宣言（q098100_）から ObjectName は 12-59 バイト目の PIC X(48) で、モデルキューの MQOPEN を除き input である（q098105_）。これは呼び出しの表に記録してあるが、まだ使っていない。
+- 呼び出しと同じ名前のプロジェクトのプログラムは、ほかのルーチンと同じく `CALLS` の行き先になる。変わるのは `CALLS` だけである：各単位はプロジェクトのほかの部分を見ずに解析するので、文は `mqi` を持ったままで、`USES` と `REACHES` も MQI の方向に従う。
+
+## 不明
+
+解析でわからないことはそうと書き、推測しない。
+
+- 呼び先や対象がわからない頂点は `unknown`（理由のリスト）を持つ。`Statement` のものと、`FileDescription` の `assign` がある：
+  - `call-target`：データ項目の CALL
+  - `assign`：データ項目への ASSIGN（`FileDescription`）
+  - `sql-dynamic`：PREPARE または EXECUTE IMMEDIATE のテキストがホスト変数、式、または理解できないもの（リテラル文字列は静的な SQL として解析する）
+  - `cics-dynamic`：PROGRAM、CHANNEL、CONTAINER、TRANSID の名前がデータ項目
+  - `alter`：知られていない手続きへの ALTER
+  - `not-found`：呼ばれるプログラムがプロジェクトにない CALL
+  - `mq-arguments`：実引数がページのパラメーターと合わない IBM MQ の CALL
+  作られるはずだった辺は出力しない。ただし `mq-arguments` は例外で、その実引数は普通の CALL BY REFERENCE の `USES`（`update`）と `REACHES` を保つ。
+- どの単位にもない呼び先のプログラムは `found: false` の `Program` である。ただし実行時のルーチン（`Routine`）は除く。
+- 解析に失敗したプログラムは `analysed: false` を持ち、理由はマニフェストに載る。構文解析で得た頂点だけを持ち、`FLOWS_TO`、`USES`、`REACHES` の辺はない。
+- 見つからなかった copybook は `found: false` を持つ。
+- レコード内の位置が分からない `DataItem` は `unknown: ["layout"]` を持ち、`offset` と `length` を持たない。
+
+- [単位、キー、マニフェスト](units.md#単位キーマニフェスト)
+- [上層](units.md#上層)
+- [制御レベル](units.md#制御レベル)
+- [要約レベル](units.md#要約レベル)
+- [1 本のプログラムへのドリルダウン](units.md#1-本のプログラムへのドリルダウン)
+- [ArcadeDB への取り込み](arcadedb.md#arcadedb-への取り込み)
+- [索引ツール：完全な例](arcadedb.md#索引ツール完全な例)
+- [圧縮と速度](speed.md#圧縮と速度)
+- [テスト](speed.md#テスト)
+- [既存の解析との関係](speed.md#既存の解析との関係)

@@ -1173,7 +1173,7 @@ pub enum Probe {
     /// The start of the section or paragraph with this index into [`Program::procedures`].
     Procedure(usize),
     /// An edge of a branch (C1): of the statement with this index, which case it is, as the CFG
-    /// export names it (docs/graph-export.md, "Control flow"): `true`, `false`, `when:<n>`,
+    /// export names it (docs/ai/graph-export/README.md, "Control flow"): `true`, `false`, `when:<n>`,
     /// `when:other`, `at-end`, `not-at-end`, `invalid-key`, `size-error`, `exception`, `loop`,
     /// `loop-exit`, `go-to:<n>`, `go-to:other` and others, and where the phrase or WHEN is.
     Branch { statement: usize, case: String, position: Position },

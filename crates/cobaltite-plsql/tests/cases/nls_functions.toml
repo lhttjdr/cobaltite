@@ -86,7 +86,7 @@ message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1
 
 [[case]]
 name = "NLSSORT with a linguistic sort is refused"
-manual = "SQL Language Reference 23, ch. 7, NLSSORT; docs/evidence.md"
+manual = "SQL Language Reference 23, ch. 7, NLSSORT; docs/evidence/plsql.md"
 block = "BEGIN :1 := NLSSORT('abc', 'NLS_SORT=GENERIC_M'); END;"
 binds = [{ type = "text" }]
 refused = "NLSSORT with the linguistic sort GENERIC_M"

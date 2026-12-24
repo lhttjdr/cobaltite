@@ -147,6 +147,18 @@
           ]
         },
         {
+          "to": "dialects/compatibility/screens.md",
+          "title": {
+            "en": "The screens of Micro Focus and GnuCOBOL",
+            "zh": "Micro Focus 和 GnuCOBOL 的屏幕",
+            "ja": "Micro Focus と GnuCOBOL の画面"
+          },
+          "claims": [
+            "The screen of Micro Focus",
+            "The screen of GnuCOBOL"
+          ]
+        },
+        {
           "to": "dialects/compatibility/national-dbcs.md",
           "claims": [
             "National and DBCS items of Micro Focus"

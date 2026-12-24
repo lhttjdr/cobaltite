@@ -1,6 +1,6 @@
 #!/bin/bash
 # Runs `cobaltite analyze` on the programs which the tests of the interpreter and of the Java
-# run time parse, most of them built with format! from fragments (docs/ai-loop.md, "The programs
+# run time parse, most of them built with format! from fragments (docs/ai/ai-loop.md, "The programs
 # of the tests").
 #
 #   tools/analyze-test-sources.sh [<folder>]     # from the root of the repository
