@@ -129,10 +129,10 @@ Micro Focus の UTF-8 項目（`PIC U`、`U"…"`、`UX"…"`）は、どのレ�
 - レベル 15 まで：NCHAR 項目の `VALUE` になり、DBCS の空白で埋め、項目より長くはできません（MF COBOL 3.2、Server Express 4.0 SP2、Net Express 5.0 と 5.1 WP1 の「NCHAR Literals」）。NCHAR 項目と比較でき（HRLHLHEDBC0T）、`JUSTIFIED` の NCHAR 項目に転記できます（HRLHLHEDBC0Y S2）。これを伴う `ALL` は NCHAR 定数を伴う `ALL` です。
 - レベル 15 までも拒否：英数字項目との比較。`N"..."` と同じです。ホワイトペーパーは DBCS の空白で埋める例を 1 つ示すだけで規則ではなく、HRLHLHEDBC0T は DBCS の作用対象しか埋めません。
 - レベル 15 までの拒否でホワイトペーパーに触れるのは、関係条件の作用対象がこの定数であるときだけで、`N"..."` だけのときは触れません。`A-WK = N"あいう" OR "日本"` では最初の関係がこの注記なしで拒否されます。テスト `nchar2_quoted_dbcs_literal_note_by_operand_white_paper_6_1_2`。
-- `FUNCTION LENGTH` はどのレベルでもそのバイト数を返します。Shift JIS の `"日本"` は 4 で、`N"日本"` と同じです。テスト `nchar2_quoted_dbcs_literal_length_white_paper_6_1_2`。
-  - レベル 15 までは NCHAR 定数で、"can be used wherever nonnumeric literals can be used" です（Net Express 5.1 WP1 lhedbc01.htm、"Category of NCHAR Literals"）。LENGTH は非数字定数を英数字文字位置で数えます（同じ本の lhpdf70o.htm）。
-  - 2.1 からは英数字定数です（HRLHLHPDF70O）。
+- 2.1 からの `FUNCTION LENGTH` はそのバイト数を返します。Shift JIS の `"日本"` は 4 で、英数字定数と同じです（HRLHLHPDF70O）。`NCHAR` なしではどのレベルでも英数字定数で、同じく 4 です。テスト `nchar2_quoted_dbcs_literal_length_white_paper_6_1_2`。
+  - レベル 15 までの `NCHAR` のもとでは NCHAR 定数で、その `LENGTH` を述べるページはありません（未決、T0443）。NCHAR の章は "All DBCS literals can be used wherever nonnumeric literals can be used, subject to rules and exceptions given in the appropriate places in this chapter" と述べます（Net Express 5.1 WP1 lhedbc01.htm、"Category of NCHAR Literals"）が、`LENGTH` の Returned Values が挙げるのは "alphanumeric literal" と "national literal" だけです（同じ本の lhpdf70o.htm）。
   - `BYTE-LENGTH` はレベル 21 からの関数で（GUID-60E2DD1E）、そこではこの定数は英数字なので同じく 4 です。それより前のレベルでは、そのレベルにない関数として拒否されます。
+- `"日" & "本"` のような連結式はどのレベルでも NCHAR 定数ではなく、その引用符付きの部分も同じです。英数字項目との比較はそのまま実行されます（lhedbc01.htm "NCHAR Literals"、HRLHLHCLANU014F006）。テスト `nchar2_quoted_dbcs_literal_note_by_operand_white_paper_6_1_2`。
 - レベル 15 までは、英数字の作用対象と混ぜた `STRING`、`UNSTRING`、`INSPECT` も拒否します。1 つが NCHAR ならすべてが NCHAR だからです（HRLHLHEDBC0X、HRLHLHEDBC10、HRLHLHEDBC11）。2.1 からは実行します。
 - 英数字項目に転記するとバイトはそのままで、半角空白で埋めます。すべてのレベルで同じです（HRLHLHEDBC0Y G2）。NCHAR 字類でない項目のレベル 88 の値としては、すべてのレベルで英数字です（Net Express 5.1 WP1 lhedbc0s.htm「Condition-name」、2.3 Update 2 の日本語版 HRLHLHEDBC01）。
 - レベル 16 から：英数字なので、NCHAR 項目の `VALUE`、NCHAR 項目との比較、`JUSTIFIED` の NCHAR 項目への送り出し側としては拒否します。同じ節の No. 1 がこの場合を示しています：`PIC G(10) VALUE "あいう"` の定数は英数字になり、項目の字類と矛盾します。2.1 から 2.3 Update 2 の日本語版 HRLHLHEDBC01 はまだ NCHAR 定数としていますが（「NCHAR 定数」、s012、s013）、後のホワイトペーパーがこれを正しています。3.0 からは DBCS の章も同じことを述べます（HRLHLHEDBC01S010、HRLHLHDBCS01S015）。

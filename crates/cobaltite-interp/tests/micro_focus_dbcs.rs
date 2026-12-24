@@ -926,12 +926,11 @@ fn nchar2_quoted_dbcs_literal_white_paper_6_1_2() {
 }
 
 /// LENGTH and BYTE-LENGTH of a quoted literal of DBCS characters only (AMC white paper "Visual COBOL
-/// アプリケーション互換性ガイド", 6.1 item 2). Up to level 15, with NCHAR, it is an NCHAR literal, which "can be used wherever
-/// nonnumeric literals can be used" (Net Express 5.1 WP1 lhedbc01.htm "Category of NCHAR Literals"), and LENGTH gives
-/// the length of a nonnumeric literal in alphanumeric character positions, bytes (lhpdf70o.htm of the same book): 4 for
-/// two characters, as for N"日本". From 2.1 it is an alphanumeric literal, also 4 (HRLHLHPDF70O). BYTE-LENGTH is not a
-/// function of the levels up to 12 and not known for 13 to 15 (it came with 6.0, level 21, GUID-60E2DD1E); from there
-/// the literal is alphanumeric.
+/// アプリケーション互換性ガイド", 6.1 item 2). From 2.1 it is an alphanumeric literal, whose length LENGTH gives in
+/// alphanumeric character positions, bytes (HRLHLHPDF70O): 4 for two characters. Without NCHAR it is an alphanumeric
+/// literal at every level (HRLHLHDBCS01S015), also at 5.1 WP1 (lhpdf70o.htm). Up to level 15 with NCHAR it is an NCHAR
+/// literal, whose LENGTH no page states (T0443): not pinned here. BYTE-LENGTH is not a function of the levels up to 12
+/// and not known for 13 to 15 (it came with 6.0, level 21, GUID-60E2DD1E); from there the literal is alphanumeric.
 #[test]
 fn nchar2_quoted_dbcs_literal_length_white_paper_6_1_2() {
     let win = Some(Platform::Windows);
@@ -946,11 +945,10 @@ fn nchar2_quoted_dbcs_literal_length_white_paper_6_1_2() {
         assert!(e.iter().any(|e| e.contains(expected)), "{syntax}: {expected}: {e:?}");
     };
     let data = "01 L PIC 99.";
-    let lengths = "    MOVE FUNCTION LENGTH(\"日本\") TO L\n    DISPLAY L\n    MOVE FUNCTION LENGTH(N\"日本\") TO L\n    DISPLAY L\n\
-                   \x20   IF FUNCTION LENGTH(\"日本\") = 4 DISPLAY \"EQ\" END-IF";
+    let lengths = "    MOVE FUNCTION LENGTH(\"日本\") TO L\n    DISPLAY L\n    IF FUNCTION LENGTH(\"日本\") = 4 DISPLAY \"EQ\" END-IF";
     let program = source("NCHAR\"2\"", "", data, lengths);
-    for syntax in [Some("MF:NE5.1"), Some("MF:SX4.0SP2"), Some("MF:3.2"), Some("MF:15"), Some("MF:2.1"), Some("MF:3.0"), None] {
-        assert_eq!(run_at(syntax, &program), b"04\n04\nEQ\n", "{syntax:?}");
+    for syntax in [Some("MF:2.1"), Some("MF:3.0"), None] {
+        assert_eq!(run_at(syntax, &program), b"04\nEQ\n", "{syntax:?}");
     }
     // Without NCHAR it is alphanumeric at every level (HRLHLHDBCS01S015).
     let alphanumeric = source("", "", data, "    MOVE FUNCTION LENGTH(\"日本\") TO L\n    DISPLAY L");
@@ -976,6 +974,16 @@ fn nchar2_quoted_dbcs_literal_note_by_operand_white_paper_6_1_2() {
     };
     assert!(!first("N\"あいう\" OR \"日本\"").contains("6.1 item 2"));
     assert!(first("\"日本\" OR N\"あいう\"").contains("6.1 item 2"));
+    // A concatenation expression is no NCHAR literal, nor is a quoted part of one (Net Express 5.1 WP1 lhedbc01.htm "NCHAR
+    // Literals"; HRLHLHCLANU014F006): `"日" & "本"` is alphanumeric, so compared with the alphanumeric item it runs, with
+    // neither refusal nor note, up to level 15 as from 2.1.
+    let joined = source("NCHAR\"2\"", "", "01 A-WK PIC X(08).", "    MOVE X\"93FA967B\" TO A-WK\n    IF A-WK = \"日\" & \"本\" DISPLAY \"T\" END-IF");
+    for syntax in ["MF:NE5.1", "MF:2.1"] {
+        let programs = lowered_with(&joined, win, Some(SJIS), false, Some(syntax)).unwrap_or_else(|e| panic!("{syntax}: {e:?}"));
+        let mut out = Vec::new();
+        run(&programs, &mut out, &mut Vec::new()).unwrap();
+        assert_eq!(out, b"T\n", "{syntax}");
+    }
 }
 
 /// NCHAR"2": NCHAR to NCHAR and to alphanumeric moves the bytes unchanged, NCHAR receivers padded with DBCS spaces,
