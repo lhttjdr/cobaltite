@@ -499,6 +499,12 @@ fn tokens() {
     };
     point(fails("CICS{READ FILE('CUST') INTO(REC) RIDFLD('01') TOKEN(T1)}. CICS{READ FILE('CUST') INTO(REC) RIDFLD('01') TOKEN(T2)}.",
         "not supported: READ UPDATE of a record which the task has read for update already"), "UCI031");
+    // TOKEN of a record of another file (dfhp4_rewrite: INVREQ 47 only for a token which matches none in use).
+    let two = format!("{FILE}[[cics.files]]\nname = 'ORD'\nkey = {{ start = 1, length = 2 }}\nrecord-length = 5\nrecords = ['01xxx']\n");
+    let text = "CICS{READ FILE('CUST') INTO(REC) RIDFLD('01') UPDATE TOKEN(T1)}. CICS{REWRITE FILE('ORD') FROM(REC) TOKEN(T1)}.";
+    let error = outcome(&two, &program("P", &data, "", text)).1.unwrap_err();
+    assert!(error.contains("not supported: TOKEN of a record of another file"), "{error}");
+    point(error, "UCI029");
     refused("CICS{DELETE FILE('CUST') RIDFLD(K) TOKEN(R)}.", "not supported: EXEC CICS DELETE with both TOKEN and RIDFLD");
 }
 
@@ -1170,6 +1176,9 @@ fn documents() {
     point(fails("CICS{DOCUMENT CREATE DOCTOKEN(DT) TEXT('ab') LENGTH(2)}. CICS{DOCUMENT INSERT DOCTOKEN(DT) BOOKMARK('M1')}.
         CICS{DOCUMENT INSERT DOCTOKEN(DT) TEXT('cd') LENGTH(2)}. CICS{DOCUMENT INSERT DOCTOKEN(DT) BOOKMARK('M2')}.
         CICS{DOCUMENT INSERT DOCTOKEN(DT) TEXT('x') LENGTH(1) AT('TOP') TO('M2')}.", "not supported: an overlay of bookmarks"), "UCI016");
+    // A bookmark which the document has already, inserted with what FROMDOC copies (dfhp4_documentinsert says DUPREC only for BOOKMARK).
+    point(fails("CICS{DOCUMENT CREATE DOCTOKEN(DT)}. CICS{DOCUMENT INSERT DOCTOKEN(DT) BOOKMARK('M1')}. CICS{DOCUMENT CREATE DOCTOKEN(D2) FROMDOC(DT)}.
+        CICS{DOCUMENT INSERT DOCTOKEN(DT) FROMDOC(D2)}.", "not supported: inserting the bookmark M1 which the document has already"), "UCI015");
 }
 
 /// CICS web support, for CICS as an HTTP server, with the request in `cics.web`: WEB EXTRACT, READ,
@@ -1487,6 +1496,29 @@ fn started_tasks() {
     let late = program("P", DATA, "", "CICS{START TRANSID('CU09') TIME(090000)}.");
     let error = outcome("[cics]\n[cics.transactions]\nCU09 = 'Q'", &format!("{late}END PROGRAM P.\n{q}END PROGRAM Q.\n")).1.unwrap_err();
     assert!(error.contains("needs `now` for the time of"), "{error}");
+}
+
+/// Points which no manual settles in a task which START started and in the EIB (docs/unspecified-behaviour.md):
+/// RETRIEVE (dfhp4_retrieve, UCI035) and ASSIGN STARTCODE (dfhp4_assign, UCI036) in a task which START started with a
+/// channel, a field of the EIB which the description does not give in such a task (dfhp4_eib, UCI020), and a field
+/// of the EIB for conversations and sessions anywhere (dfhp4_eib, UCI021). No level accepts them.
+#[test]
+fn points_of_started_tasks_and_the_eib_dfhp4_retrieve_dfhp4_assign_dfhp4_eib() {
+    let main = program("P", DATA, "", "CICS{PUT CONTAINER('D') CHANNEL('S') FROM('d')}. CICS{START TRANSID('CU11') CHANNEL('S')}. CICS{RETURN}.");
+    let started = |procedure: &str| {
+        let s = program("S", DATA, "", procedure);
+        outcome("[cics]\n[cics.transactions]\nCU11 = 'S'", &format!("{main}END PROGRAM P.\n{s}END PROGRAM S.\n")).1.unwrap_err()
+    };
+    let error = started("CICS{RETRIEVE INTO(REC)}. CICS{RETURN}.");
+    assert!(error.contains("in a task which START started with a channel, as the API reference does not say what it gets"), "{error}");
+    point(error, "UCI035");
+    let error = started("CICS{ASSIGN STARTCODE(K)}. CICS{RETURN}.");
+    assert!(error.contains("as the API reference does not say what STARTCODE has then"), "{error}");
+    point(error, "UCI036");
+    let error = started("DISPLAY EIBSYNC. CICS{RETURN}.");
+    assert!(error.contains("not supported: S uses EIBSYNC, which is not known in a task which START started"), "{error}");
+    point(error, "UCI020");
+    point(fails("[cics]", "DISPLAY EIBSYNC. CICS{RETURN}.", "not supported: EIBSYNC, as it is not known what it has here"), "UCI021");
 }
 
 /// CANCEL of a START by its REQID, "as if the START was never issued", and NOTFND when "the

@@ -231,6 +231,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 - `UCI001` から `UCI052`（CICS、台帳 T0368）：受け入れるレベルはありません。CICS には許可された実測元がなく、記録された選択もないためです。各点の調査記録は [evidence.md](evidence.md#cics-and-dli-points-no-manual-settles) にあります。
   - 実行中に見つかる点はプログラムのポリシーを使わずに判定し、どのレベルでも同じ拒否になります。lowering 時に見つかる点（`UCI051`、`UCI052`）はプログラムのポリシーを使います。
+  - `--unspecified unguaranteed`（または `measured`）を指定しても CICS の点は拒否されます。実行中に見つかる点は `refuse` レベルのテキストを、lowering 時に見つかる点はそのレベルが求められたが記録された選択がない（または実測してよい情報源がない）ことを示し、どちらも「no level accepts it」で終わります（`cics_points_are_refused_at_every_level`）。
   - 一覧のうち点ではないコードは、理由とともに `cics.toml` と `dli.toml` で退役扱いにしています。DL/I に点はありません。
 - `UDI006`：Visual COBOL の HRCDRHCDIR2J がその動作を未定義としています。受け入れるレベルはありません。
 - `UMQ001`：IBM MQ の開発者向けキュー・マネージャーは認められた測定元ですが、まだ何も測っていないので、`measured` でも拒否します。

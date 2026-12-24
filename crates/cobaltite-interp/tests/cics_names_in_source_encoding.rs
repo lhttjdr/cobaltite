@@ -114,9 +114,12 @@ fn cics_names_url_and_media_type_which_are_not_ascii_dfhp4_webparseurl() {
         let url = program("MAIN", "01 U PIC X(12) VALUE \"http://日/\".", "    CICS{WEB PARSE URL(U) URLLENGTH(12)}.");
         let error = outcome("", &url, encoding).1.unwrap_err();
         assert!(error.contains(&format!("not supported: a URL with the bytes X'{hex}', which are not ASCII")), "{encoding}: {error}");
+        // Points which no manual settles (UCI041, UCI048; docs/unspecified-behaviour.md): no level accepts them.
+        assert!(error.contains(" (UCI041 unspecified.cics.") && error.contains("; no level accepts it)"), "{encoding}: {error}");
         let send = program("MAIN", "01 MT PIC X(56) VALUE \"text/日\".", "    CICS{WEB SEND FROM(\"x\") FROMLENGTH(1) MEDIATYPE(MT)}.");
         let error = outcome(web, &send, encoding).1.unwrap_err();
         assert!(error.contains(&format!("not supported: a MEDIATYPE with the bytes X'{hex}', which are not ASCII")), "{encoding}: {error}");
+        assert!(error.contains(" (UCI048 unspecified.cics.") && error.contains("; no level accepts it)"), "{encoding}: {error}");
     }
 }
 

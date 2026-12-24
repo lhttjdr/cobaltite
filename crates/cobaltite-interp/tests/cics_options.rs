@@ -170,6 +170,17 @@ fn eib_through_own_records_apr_pages_38_39() {
     refused(MF, &[], &aliased, "not supported: PE-X, which has the address of the EIB from ADDRESS EIB, or is part of what has it or redefines it");
 }
 
+/// An item in a record which gets the address of the EIB with ADDRESS EIB (dfhp4_address), where it is in the
+/// record is not known (after an item with DYNAMIC LENGTH): which fields of the EIB it reads cannot be told, a point
+/// which no manual settles (UCI052, docs/unspecified-behaviour.md), which no level accepts.
+#[test]
+fn item_not_placed_in_a_record_of_the_eib_dfhp4_address() {
+    let source = program("", "01 PE POINTER.", "01 MY-EIB.\n05 D PIC X DYNAMIC LENGTH.\n05 MY-TRNID PIC X(4).", "", "CICS{ADDRESS EIB(ADDRESS OF MY-EIB)}.\nDISPLAY MY-TRNID.\nCICS{RETURN}.");
+    let errors = lowered(IBM, &[], &source).map(|p| p[0].to_string()).unwrap_err();
+    let error = errors.iter().find(|e| e.contains("not supported: MY-TRNID, in a record which has the address of the EIB, as where it is in the record is not known"));
+    assert!(error.is_some_and(|e| e.contains(" (UCI052 unspecified.cics.") && e.contains("; no level accepts it)")), "{errors:?}");
+}
+
 /// NOCICSECM, the default (HRCDRHCDIR9K), after CICSECM(LINKAGE=NO): LINKAGE again.
 #[test]
 fn nocicsecm_after_linkage_no_hrcdrhcdir9k() {
