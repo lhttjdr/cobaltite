@@ -894,7 +894,10 @@ Visual Studio 手册与 Eclipse 手册内容相同，只是面向托管代码；
 - 2026-12-24 和 25 日下载（全部 200）：`ED21`、`ED22`、`ED22U1`、`ED22U2` 和 `ED23`（`html/`；2.1 和 2.2 返回英文文字）的 GUID-8D8BB85B；`ED23/html/` 的 45 个 GUID 指令页面；`ED110/Eclipse/` 的 78 个；`ED30`、`ED40` 和 `ED50`（`Eclipse/`）的 GUID-4ADDAE29。README 行和脚本（`reference/micro-focus/other-books/t0395/`）属于 T0395。
 - 未查：3.0 到 10.0 中除 FASTINIT 外的 GUID 指令页面；Visual Studio 手册；指令手册以外的页面。
 - 2026-12-25 下载（T0399，全部 200）：`ED21`、`ED22`、`ED22U1` 和 `ED22U2`（`html/`；2.1 和 2.2 为英文）的 GUID-4ADDAE29：四者默认值都是 NOFASTINIT。
-- 级别 16 之前的 FASTINIT：`reference/micro-focus` 中 Enterprise Developer 和 Visual COBOL 以外的手册都没有提到它（用 grep 查过：Object COBOL 4.1、Server Express 1.0 到 6.0、Net Express 3.0 到 6.0、Mainframe Express 2.0 到 3.0、COBOL 3.2 和 4.0、Personal COBOL 1.1、Level II COBOL）。因此它们的 INITIALIZE 按各自的语言参考，与 NOFASTINIT 相同。
+- 级别 16 之前的 FASTINIT：按 NOFASTINIT 处理。
+  - 到级别 12 为止，指令手册（Object COBOL 4.1 以及 Server Express 1.0、2.0、2.2 SP1 和 4.0 SP2 的 `cyadir`）没有 FASTINIT，而 INITIALIZE 不影响基本 FILLER 数据项（Object COBOL 4.1 的语言参考，`lrpdf9.htm`）。
+  - 级别 13 到 15：这里没有它们的指令列表，所以与其他指令一样，取级别 12 和 16 都有的；级别 16 为 NOFASTINIT。
+  - 不能只靠 grep 判断：这里的一些旧手册是 grep 读不了的 PDF。
 
 DBSPACE 可以出现在哪些 `$SET` 中、CHECKREFMOD 为什么被拒绝，都按各产品的页面（T0398，2026-12-25）。
 

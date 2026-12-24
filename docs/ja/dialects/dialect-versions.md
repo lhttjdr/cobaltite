@@ -245,7 +245,7 @@ Micro Focus の各バージョンは自分の製品の予約語の表を使い�
   - 2.1 から 4.0 の `DBCS` のページはすべてのプラットフォームで `NODBCS` とし、5.0 からは Windows で `DBCS"3"`、UNIX で `NODBCS` です（HRCDRHCDIR2I）。unspecified-behaviour.md の `UDI007` を参照。
 - 2.1 から 2.3 Update 2 の既定値は、それぞれのページに従います（T0399。テストは `options.rs` と cobaltite-interp の `micro_focus_defaults.rs`）：
   - 2.3 までは `NOPRESERVECASE`、2.3 Update 1 からは `PRESERVECASE`（HRCDRHCDIRC9）。`DIALECT"ENTCOBOL"` による `PRESERVECASE` は起こりません。ここではその方言を拒否するためです。
-  - 2.3 Update 2 までは `NOFASTINIT`、3.0 からは `FASTINIT`（GUID-4ADDAE29）。レベル 16 より前は `FASTINIT` のあるマニュアルがないので、`INITIALIZE` は言語リファレンスのとおりです。
+  - 2.3 Update 2 までは `NOFASTINIT`、3.0 からは `FASTINIT`（GUID-4ADDAE29）。レベル 16 より前は `NOFASTINIT` として扱います（レベル 12 までは cyadir に `FASTINIT` がなく、レベル 13 ～ 15 は 12 と 16 の両方にあるもの。evidence/micro-focus.md を参照）。
   - 2.3 Update 1 までは `SOURCE-ENCODING"OEM"`、2.3 Update 2 からは `"ANSI"`（GUID-8D8BB85B）。
   - 2.2 と 2.2 Update 1 では `ARITHMETIC` をどの `$SET` にも書けません（「$SET: 不可」、HRCDRHCDIR1A）。
 - 2.1 から 2.3 Update 2 のいくつかの指令は、2.3 のページが違うのに、まだ 11.0 のページに従っています（すべて `tools/mf-manuals/ja-23-directive-changes.tsv` にあります。探した記録は [evidence](../evidence/micro-focus.md#mf-amc-ja-editions)）：

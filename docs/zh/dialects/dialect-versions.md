@@ -245,7 +245,7 @@ Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`，2026
   - 2.1 至 4.0 的 `DBCS` 页面在所有平台上给出 `NODBCS`；5.0 起 Windows 为 `DBCS"3"`、UNIX 为 `NODBCS`（HRCDRHCDIR2I）。参见 unspecified-behaviour.md 的 `UDI007`。
 - 2.1 到 2.3 Update 2 的默认值按它们自己的页面（T0399；测试在 `options.rs` 和 cobaltite-interp 的 `micro_focus_defaults.rs`）：
   - 到 2.3 为止为 `NOPRESERVECASE`，2.3 Update 1 起为 `PRESERVECASE`（HRCDRHCDIRC9）；`DIALECT"ENTCOBOL"` 带来的 `PRESERVECASE` 不会出现，因为这里拒绝该方言；
-  - 到 2.3 Update 2 为止为 `NOFASTINIT`，3.0 起为 `FASTINIT`（GUID-4ADDAE29）；级别 16 之前没有手册提到 `FASTINIT`，所以 `INITIALIZE` 按语言参考；
+  - 到 2.3 Update 2 为止为 `NOFASTINIT`，3.0 起为 `FASTINIT`（GUID-4ADDAE29）；级别 16 之前按 `NOFASTINIT`（到级别 12 为止 cyadir 中没有 `FASTINIT`，级别 13 到 15 取 12 和 16 都有的；见 evidence/micro-focus.md）；
   - 到 2.3 Update 1 为止为 `SOURCE-ENCODING"OEM"`，2.3 Update 2 起为 `"ANSI"`（GUID-8D8BB85B）；
   - 2.2 和 2.2 Update 1 中 `ARITHMETIC` 不能写在任何 `$SET` 中（"$SET: 不可"，HRCDRHCDIR1A）。
 - 2.1 到 2.3 Update 2 的一些指令仍按 11.0 的页面处理，尽管 2.3 的页面不同（全部列在 `tools/mf-manuals/ja-23-directive-changes.tsv`；查找记录见 [evidence](../evidence/micro-focus.md#mf-amc-ja-editions)）：

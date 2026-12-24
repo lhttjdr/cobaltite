@@ -588,9 +588,10 @@ fn nopreservecase_by_default(rules: &Rules) -> bool {
 
 /// [MF] Whether NOFASTINIT is the default: "省略値： NOFASTINIT" on the page of FASTINIT (GUID-4ADDAE29) of Enterprise
 /// Developer 2.1, 2.2, 2.2 Update 1, 2.2 Update 2, 2.3, 2.3 Update 1 and 2.3 Update 2, "FASTINIT" from 3.0 (GUID-4ADDAE29
-/// of ED30, ED40, ED50 and ED110). No book of the levels before 16 here names FASTINIT (Object COBOL 4.1, Server
-/// Express 1.0 to 6.0, Net Express 3.0 to 6.0, Mainframe Express 2.0 to 3.0 and the older ones in reference/micro-focus),
-/// so their INITIALIZE is the one of their Language Reference, as with NOFASTINIT.
+/// of ED30, ED40, ED50 and ED110). Up to level 12 the books of the directives (cyadir of Object COBOL 4.1 and Server
+/// Express 1.0, 2.0, 2.2 SP1 and 4.0 SP2) have no FASTINIT, and INITIALIZE leaves elementary FILLER items as they are
+/// (the Language Reference of Object COBOL 4.1, lrpdf9.htm): as NOFASTINIT. Levels 13 to 15, whose directive lists are
+/// not here, take what levels 12 and 16 both have (as in missing_at_level): NOFASTINIT.
 fn nofastinit_by_default(rules: &Rules) -> bool {
     level_of_micro_focus(rules).is_some_and(|l| l <= 18)
 }

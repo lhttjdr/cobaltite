@@ -895,7 +895,10 @@ Visual Studio 版の内容は Eclipse 版と同じで、マネージコード向
 - 2026-12-24 と 25 日に取得（すべて 200）：`ED21`、`ED22`、`ED22U1`、`ED22U2`、`ED23`（`html/`。2.1 と 2.2 は英語の文を返す）の GUID-8D8BB85B、`ED23/html/` の GUID 指令ページ 45、`ED110/Eclipse/` の 78、`ED30`、`ED40`、`ED50`（`Eclipse/`）の GUID-4ADDAE29。README 行とスクリプト（`reference/micro-focus/other-books/t0395/`）は T0395 のものです。
 - 調べていないもの：3.0 ～ 10.0 の GUID 指令ページ（FASTINIT を除く）、Visual Studio 版、指令のマニュアル以外のページ。
 - 2026-12-25 に取得（T0399、すべて 200）：`ED21`、`ED22`、`ED22U1`、`ED22U2`（`html/`。2.1 と 2.2 は英語）の GUID-4ADDAE29。4 つとも既定値は NOFASTINIT です。
-- レベル 16 より前の FASTINIT：`reference/micro-focus` のうち Enterprise Developer と Visual COBOL 以外のマニュアルには出てきません（grep で調査：Object COBOL 4.1、Server Express 1.0 ～ 6.0、Net Express 3.0 ～ 6.0、Mainframe Express 2.0 ～ 3.0、COBOL 3.2 と 4.0、Personal COBOL 1.1、Level II COBOL）。したがってその INITIALIZE はそれぞれの言語リファレンスのとおりで、NOFASTINIT と同じです。
+- レベル 16 より前の FASTINIT：NOFASTINIT として扱います。
+  - レベル 12 までは指令のマニュアル（Object COBOL 4.1 と Server Express 1.0、2.0、2.2 SP1、4.0 SP2 の `cyadir`）に FASTINIT がなく、INITIALIZE は基本 FILLER 項目に影響しません（Object COBOL 4.1 の言語リファレンス、`lrpdf9.htm`）。
+  - レベル 13 ～ 15：その指令一覧はここにないので、ほかの指令と同じく、レベル 12 と 16 の両方にあるものを採ります。レベル 16 は NOFASTINIT です。
+  - grep だけでは決められません：ここにある古いマニュアルの一部は grep で読めない PDF です。
 
 DBSPACE をどの `$SET` に書けるか、CHECKREFMOD をなぜ拒否するかは、製品ごとのページに従います（T0398、2026-12-25）。
 

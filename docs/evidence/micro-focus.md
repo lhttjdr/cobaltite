@@ -895,7 +895,10 @@ The text of the directives of 2.3 differs from 11.0 in a few defaults and values
 - Fetched 2026-12-24 and 25 (all 200): GUID-8D8BB85B of `ED21`, `ED22`, `ED22U1`, `ED22U2` and `ED23` (`html/`; 2.1 and 2.2 serve the English text); 45 GUID directive pages of `ED23/html/`; 78 of `ED110/Eclipse/`; GUID-4ADDAE29 of `ED30`, `ED40` and `ED50` (`Eclipse/`). README rows and scripts (`reference/micro-focus/other-books/t0395/`) of T0395.
 - Not checked: the GUID directive pages of 3.0 to 10.0 but FASTINIT; the Visual Studio books; pages outside the directive book.
 - Fetched 2026-12-25 (T0399, all 200): GUID-4ADDAE29 of `ED21`, `ED22`, `ED22U1` and `ED22U2` (`html/`; 2.1 and 2.2 in English): default NOFASTINIT in all four.
-- FASTINIT before level 16: no book in `reference/micro-focus` outside Enterprise Developer and Visual COBOL names it (searched with grep: Object COBOL 4.1, Server Express 1.0 to 6.0, Net Express 3.0 to 6.0, Mainframe Express 2.0 to 3.0, COBOL 3.2 and 4.0, Personal COBOL 1.1, Level II COBOL). So their INITIALIZE is that of their Language Reference, as with NOFASTINIT.
+- FASTINIT before level 16: taken as NOFASTINIT.
+  - Up to level 12 the books of the directives (`cyadir` of Object COBOL 4.1 and Server Express 1.0, 2.0, 2.2 SP1 and 4.0 SP2) have no FASTINIT, and INITIALIZE does not affect elementary FILLER items (the Language Reference of Object COBOL 4.1, `lrpdf9.htm`).
+  - Levels 13 to 15: no list of their directives is here, so they take what levels 12 and 16 both have, as for the other directives; level 16 gives NOFASTINIT.
+  - Not settled by grep alone: some old books here are PDFs which grep does not read.
 
 Where DBSPACE may be in `$SET` and why CHECKREFMOD is refused follow the page of each product (T0398, 2026-12-25).
 

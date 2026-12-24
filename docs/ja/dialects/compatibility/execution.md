@@ -223,7 +223,7 @@ Micro Focus での、ポインタを含む `INITIALIZE`：
 
 - 既定で有効な指令 `INITPTR` によりポインタを `NULL` に設定します。`NOINITPTR` ではそのまま残します。
 - `INITIALIZE ... REPLACING DATA-POINTER BY` または `PROGRAM-POINTER BY` と項目を指定すると、その種類の各ポインタを、`SET` と同じようにその項目に設定します。
-- 指令 `FASTINIT`（3.0 からは既定で有効。2.3 Update 2 までは既定が NOFASTINIT、レベル 16 より前にはこの指令がない。テスト `fastinit_default_from_3_0_guid_4addae29`）では、集団項目の各表で、項目が設定される前に、最初の要素がその `FILLER` 項目とポインタを他の要素に与えます；`OCCURS DEPENDING ON` を持つ表の後、および可変長の項目の中では行いません。`NOFASTINIT` ではそれらをそのまま残します。
+- 指令 `FASTINIT`（3.0 からは既定で有効。2.3 Update 2 までは既定が NOFASTINIT。レベル 16 より前は NOFASTINIT として扱う：レベル 12 までは FASTINIT がなく（cyadir）、INITIALIZE は FILLER を変えない（Object COBOL 4.1 の lrpdf9.htm）、レベル 13 ～ 15 は 12 と 16 の両方にあるものを採る。テスト `fastinit_default_from_3_0_guid_4addae29`）では、集団項目の各表で、項目が設定される前に、最初の要素がその `FILLER` 項目とポインタを他の要素に与えます；`OCCURS DEPENDING ON` を持つ表の後、および可変長の項目の中では行いません。`NOFASTINIT` ではそれらをそのまま残します。
 - `FASTINIT` が何をするかについては、ここにあるマニュアルには HRLHLHPDF90B のその一文しかありません：その指令のページ（Enterprise Developer 2.1 ～ 5.0 と 11.0 の GUID-4ADDAE29）は、通常の `INITIALIZE` が変えない内容を未定義にすると言い、既定値を示すだけなので、上の場合は引き続き拒否されます。
 - `REPLACING OBJECT-REFERENCE` は、オブジェクト参照が IBM についてしか実行されないため拒否され、`REPLACING FUNCTION-POINTER` はすべてについて拒否されます。IBM と GnuCOBOL についてのポインタの種類も同様に拒否されます。
 

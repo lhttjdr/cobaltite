@@ -243,7 +243,7 @@ How the tables differ:
   - The page of `DBCS` of 2.1 to 4.0 gives `NODBCS` on every platform; from 5.0 on `DBCS"3"` on Windows and `NODBCS` on UNIX (HRCDRHCDIR2I). See `UDI007` in unspecified-behaviour.md.
 - The defaults of 2.1 to 2.3 Update 2 follow their own pages (T0399; tests in `options.rs` and `micro_focus_defaults.rs` of cobaltite-interp):
   - `NOPRESERVECASE` up to 2.3, `PRESERVECASE` from 2.3 Update 1 (HRCDRHCDIRC9); the `PRESERVECASE` of `DIALECT"ENTCOBOL"` does not arise, as that dialect is refused here;
-  - `NOFASTINIT` up to 2.3 Update 2, `FASTINIT` from 3.0 (GUID-4ADDAE29); before level 16 no book has `FASTINIT`, so `INITIALIZE` is that of the Language Reference;
+  - `NOFASTINIT` up to 2.3 Update 2, `FASTINIT` from 3.0 (GUID-4ADDAE29); before level 16 as `NOFASTINIT` (no `FASTINIT` in cyadir up to level 12, levels 13 to 15 as 12 and 16; evidence/micro-focus.md);
   - `SOURCE-ENCODING"OEM"` up to 2.3 Update 1, `"ANSI"` from 2.3 Update 2 (GUID-8D8BB85B);
   - `ARITHMETIC` in no `$SET` in 2.2 and 2.2 Update 1 ("$SET: 不可", HRCDRHCDIR1A).
 - Some directives of 2.1 to 2.3 Update 2 still go by the pages of 11.0, though the pages of 2.3 differ (all in `tools/mf-manuals/ja-23-directive-changes.tsv`; search record in [evidence](../evidence/micro-focus.md#mf-amc-ja-editions)):

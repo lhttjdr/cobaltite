@@ -368,7 +368,7 @@ For Micro Focus, `INITIALIZE` with pointers:
   `NOINITPTR` it leaves them as they are.
 - `INITIALIZE ... REPLACING DATA-POINTER BY` or `PROGRAM-POINTER BY` an item sets
   each pointer of that kind to it, as `SET` would.
-- With the directive `FASTINIT`, which is on by default from 3.0 on (NOFASTINIT up to 2.3 Update 2, and no such directive before level 16; test `fastinit_default_from_3_0_guid_4addae29`), in each table
+- With the directive `FASTINIT`, which is on by default from 3.0 on (NOFASTINIT up to 2.3 Update 2; before level 16 as NOFASTINIT: no FASTINIT up to level 12, cyadir, and FILLER left alone by INITIALIZE, lrpdf9.htm of Object COBOL 4.1; levels 13 to 15 as 12 and 16; test `fastinit_default_from_3_0_guid_4addae29`), in each table
   of groups the first element gives its `FILLER` items and pointers to the other elements before the items are set;
   not after a table with `OCCURS DEPENDING ON`, nor in an item of variable length. `NOFASTINIT` leaves them.
 - Of what `FASTINIT` does the manuals here have only that sentence of HRLHLHPDF90B: its own page (GUID-4ADDAE29 of Enterprise Developer 2.1 to 5.0 and 11.0) says only that it makes undefined what a normal `INITIALIZE` would not change, and gives the default, so the cases above stay refused.
