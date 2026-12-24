@@ -293,6 +293,11 @@ Options for all commands:
                                    default: ISO:1985, :2002, :2014, :2023,
                                    IBM:4.2 to IBM:6.4, MF:1 to MF:22 (the
                                    levels of MFLEVEL) and FUJITSU:10.2 to :13.
+                                   A version has the storage rules of its
+                                   dialect only where its storage pages were
+                                   read (MF:2.1 to MF:2.3U2, MF:11.0,
+                                   MF:12.0, IBM:6.4, FUJITSU:10.2); others
+                                   need --rules, and check warns.
                                    The command dialects lists them.
   --rules <names>                  Rules to use instead of those of the
                                    dialect, separated by commas: rule files
@@ -741,7 +746,16 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                     "ISO:1985" => Some(cobaltite_semantics::Dialect::Iso1985),
                     "RM" => Some(cobaltite_semantics::Dialect::Rm),
                     other if other.ends_with("64") => return Err(format!("Unknown dialect: {v}.")),
-                    _ => None,
+                    // A version, as MF:2.3U2, has the storage rules of its dialect only where they are known to hold
+                    // there (cobaltite_rules::STORAGE_CHECKED: the pages were read); Rules::with_syntax then gives what
+                    // differs at that version. Any other version, and ISO after 1985, has none: --rules gives them.
+                    _ if !cobaltite_rules::storage_checked(&o.syntax.full_name()) => None,
+                    _ => match o.syntax.name {
+                        "IBM" => Some(cobaltite_semantics::Dialect::Ibm),
+                        "MF" => Some(cobaltite_semantics::Dialect::MicroFocus),
+                        "FUJITSU" => Some(cobaltite_semantics::Dialect::Fujitsu),
+                        _ => None,
+                    },
                 };
             }
             "--input" => o.inputs.push(PathBuf::from(value(&mut i, a)?)),
@@ -817,10 +831,11 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     }
     o.storage_known = storage.is_some();
     o.rules = Rules::of(storage.unwrap_or(match o.syntax.name {
-        // The nearest: these have COMP-X and the like. A level of Micro Focus, as MF:12, has
-        // its storage rules, though which of them that level had is not known.
+        // The nearest: these have COMP-X and the like. A version of Micro Focus or Fujitsu whose storage pages
+        // were not read (cobaltite_rules::STORAGE_CHECKED) has the built-in rules of its dialect for check, which
+        // warns (unchecked_storage), as layout and run refuse it.
         "ACU" | "MF" => cobaltite_semantics::Dialect::MicroFocus,
-        "RM" => cobaltite_semantics::Dialect::Rm,
+        "FUJITSU" => cobaltite_semantics::Dialect::Fujitsu,
         _ => cobaltite_semantics::Dialect::Ibm,
     }));
     o.extends = vec![o.rules.name.clone()];
@@ -1375,9 +1390,23 @@ enum Show {
     Lint,
 }
 
+/// Why the rules of `--dialect` are not there, and what gives them: a dialect without storage rules of its own,
+/// as ISO:2002, ILE or ACU, takes those of --rules; none are made up for it.
+fn storage_unknown(o: &Options) -> String {
+    cobaltite_rules::storage_unknown(&o.syntax.full_title(), &o.syntax.full_name(), "--rules")
+}
+
+/// Why the storage rules of `--dialect` are not known at its version, where it is a version of a dialect with built-in
+/// ones (MF:12, IBM:6.2): check warns and goes on with those (T0415). None for other dialects, which have no versions
+/// of storage rules to check, and with --rules.
+fn unchecked_storage(o: &Options) -> Option<String> {
+    let versioned = o.syntax.version.is_some() && matches!(o.syntax.name, "MF" | "IBM" | "FUJITSU");
+    (o.project.is_none() && !o.storage_known && versioned).then(|| storage_unknown(o))
+}
+
 fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
     if show == Show::Layout && o.project.is_none() && !o.storage_known {
-        eprintln!("The storage rules of {} are not known.", o.syntax.title);
+        eprintln!("{}", storage_unknown(o));
         return ExitCode::from(2);
     }
     let files = match inputs(o, 0) {
@@ -1565,6 +1594,15 @@ fn semantic_of(o: &Options, paths: &json::Paths, reading: &mut reading::Reading,
     // The points of behaviour no manual settles which the analysis accepted: warnings of the file
     // (docs/using/json.md, "Behaviour no manual settles").
     let noticed = cobaltite_rules::unspecified::take_reached();
+    // Storage rules which are not known to hold at the version of the dialect: told once a file (T0415).
+    if let Some(why) = read.storage.as_deref().filter(|_| matches!(show, Show::Problems)) {
+        let text = cobaltite_rules::storage_unchecked(why);
+        if o.json {
+            found.diagnostics.push(json::diagnostic("warning", "uncertain", ids::DIALECT_STORAGE, &text, paths.file(file)));
+        } else {
+            found.errors.push_str(&format!("{}: warning: {text}\n", file.display()));
+        }
+    }
     if matches!(show, Show::Problems) {
         for (notice, _) in &noticed {
             if o.json {
@@ -1807,7 +1845,7 @@ fn cmd_dialects(o: &Options) -> ExitCode {
 
 fn cmd_rules(o: &Options) -> ExitCode {
     if !o.storage_known {
-        eprintln!("The rules of {} are not known.", o.syntax.title);
+        eprintln!("{}", storage_unknown(o));
         return ExitCode::from(2);
     }
     let widths = |of: fn((&String, &Known)) -> usize| o.rules.known.iter().map(of).max().unwrap_or_default();

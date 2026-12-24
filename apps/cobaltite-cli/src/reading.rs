@@ -32,6 +32,8 @@ pub struct Read {
     pub strict: bool,
     pub semantics: cobaltite_semantics::Options,
     pub lint: Settings,
+    /// Why the storage rules are not known at its version, where they are not (T0415): check warns and goes on.
+    pub storage: Option<String>,
 }
 
 /// What went wrong, told, and the exit code.
@@ -142,7 +144,7 @@ impl Reading {
                     encoding: Some(convert::program_encoding(file, &ParserSettings { encoding: cobaltite_core::util::source_encoding().unwrap_or_default(), ..Default::default() }).map_err(|e| io(e.message))?),
                 };
                 let lint = crate::lint::settings(&[], &[], &[], &o.lint_rules).map_err(|e| Failed(e, 2))?;
-                Ok(Read { results, syntax: o.syntax, strict: o.strict, semantics, lint })
+                Ok(Read { results, syntax: o.syntax, strict: o.strict, semantics, lint, storage: crate::unchecked_storage(o) })
             }
             Reading::Project(project, session, _) => {
                 let full = crate::run::full_name(file);
@@ -178,7 +180,8 @@ impl Reading {
                     encoding: Some(convert::program_encoding(Path::new(&*full), &settings).map_err(wrong)?),
                 };
                 let lint = crate::lint::settings(&project.lint_sources_for(Path::new(&*full)), &project.lint_for(Path::new(&*full)), &project.lint_options_for(Path::new(&*full)), &o.lint_rules).map_err(|e| Failed(e, 2))?;
-                Ok(Read { results, syntax: checking.syntax, strict: settings.strict, semantics, lint })
+                let storage = cobaltite_project::storage_unknown(&settings);
+                Ok(Read { results, syntax: checking.syntax, strict: settings.strict, semantics, lint, storage })
             }
         }
     }

@@ -119,7 +119,7 @@ impl Reader<'_> {
         };
         let Some(folder) = &o.project else {
             if !o.storage_known {
-                return Err(wrong(format!("The storage rules of {} are not known.", o.syntax.title)));
+                return Err(wrong(crate::storage_unknown(o)));
             }
             return Ok(Reader::Options(o, executing_parser(o, target).map_err(wrong)?));
         };
@@ -163,6 +163,11 @@ impl Reader<'_> {
                 let mut settings = project.settings_with(Path::new(&*full), &o.precompiler_options);
                 // --unspecified, for the points met while the lines are read (Dialect::with_unspecified).
                 settings.unspecified_command = o.unspecified_arguments.clone();
+                // A version whose storage rules are not known, as --dialect MF:12 (T0415): nothing is read or run.
+                if let Some(why) = cobaltite_project::storage_unknown(&settings) {
+                    complain(&format!("{}: {why}", file.display()));
+                    return Err(ExitCode::from(2));
+                }
                 crate::reading::tell_encoding(project, Path::new(&*full));
                 if let Some(why) = settings.refused.first() {
                     complain(&format!("{}: {why}", file.display()));
