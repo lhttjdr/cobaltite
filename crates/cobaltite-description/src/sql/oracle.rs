@@ -1475,7 +1475,7 @@ mod in_the_character_set_of_nls_lang {
 
     /// How OCI binds a CHAR, as a CHARF `PIC X` goes (`BindKind::Char`; Pro*COBOL Programmer's
     /// Guide 10.2, 4-23, 14-25), into a block of PL/SQL and into SQL, measured on Oracle Database
-    /// Free 23.26.4 (T0352, todo 45): in a block it compares blank-padded and keeps the length it is
+    /// Free 23.26.4 (T0352): in a block it compares blank-padded and keeps the length it is
     /// bound with, as the CHAR(2000) of a host table did before T0387 (tests/oracle `hosttab`); a text which the
     /// block gives it is padded to the size of the bind, so neither a CHAR of the size of the host
     /// variable nor a larger one gives back the length of the text, which the guide gives the

@@ -23,7 +23,7 @@ the references is executed yet; the sample programs of the Pro*COBOL Programmer'
 for Pro\*COBOL").
 
 1. The 76 sources of the Personal COBOL 1.1 class library (`reference/micro-focus/personal-cobol-1.1`): compile and
-   execute them as Micro Focus OO programs with `run`, with the expected results in tests. Today they are only cited as
+   execute them as Micro Focus OO programs with `run`, with the expected results in tests (T0452). Today they are only cited as
    evidence. Their `$SET` lines (MFOO, LINKCOUNT(n), NOSMALLDD, LOCALCOUNT(n)) are taken with `--dialect MF:OC4.1` (any level up to 12), not at the last level.
    - 2026-12-21: all 76 parse with `check --dialect MF:OC4.1 --preprocess` (and `MF`); guibase.cbl, superclass of 35 GUI classes, was the last: a method with neither DATA DIVISION nor WORKING-STORAGE SECTION header (now taken at levels 10, 20, 21; test `micro_focus_method_without_data_headers`). horiscrl and vertscrl inherit scrollbr, which is not in the folder.
 
@@ -231,16 +231,16 @@ table of compatibility.md which are not ✔ (◐, note ¹⁷):
     U+FFFD with the first blank (measured, T0335). The refusal stays because the text of a statement of dynamic
     SQL is read with its blanks and trimmed afterwards (`partial_text`), and it is not known whether Pro\*COBOL
     takes the blanks off such a text. Settle that, then read each text so that the decoder knows whether its
-    blanks are sent.
+    blanks are sent (T0453).
 44. The text which is only shown of the bytes of a host variable that go to a database as they are differs:
     Rust shows X'4182' as `A\u{FFFD}` (`decode_shown`), Java as `A` (`decode`). What is sent is the same; only the
-    log or the description shows it differently. Make the two show the same (T0342 notes, T0352).
+    log or the description shows it differently. Make the two show the same (T0454; T0342 notes, T0352).
 45. The PL/SQL interpreter counts the bytes of a CHAR (and VARCHAR2) in AL32UTF8. With NLS_LANG and the database of
     `connect` in one other set (JA16SJIS for both, the production setup), a block which may give a CHARF host
     variable or table element a value is refused at every level, as the interpreter cannot give it the CHAR of the
     bytes in that set which Oracle gives it (Pro\*COBOL Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3; T0391). Count
     the bytes of texts in the set of the database, then lift the refusal (`charf_given_unsized` of
-    sql/interpreted.rs; test `a_charf_given_a_value_with_the_interpreter_at_this_database_t0391`).
+    sql/interpreted.rs; test `a_charf_given_a_value_with_the_interpreter_at_this_database_t0391`) (T0455).
 
 Programs with `PREPROCESS(cobsql)` of Micro Focus run as Pro\*COBOL, except what is refused. The directive is read and its options are
 checked ([compatibility.md](dialects/compatibility/README.md#cobsql-of-micro-focus)); to be done, each with a test that names its
@@ -248,7 +248,7 @@ page:
 
 - The LSP and the desktop application choose Pro\*COBOL from the file as it is saved (`Project::settings_for` reads
   it), not from the text in the editor: a `$SET P(cobsql)` added or removed and not saved yet changes nothing until
-  it is saved. Give `settings_for` the text of the editor where there is one. Test `cobsql_of_unsaved_text`.
+  it is saved. Give `settings_for` the text of the editor where there is one. Test `cobsql_of_unsaved_text` (T0456).
 - CSTOP (kzt1742952534548), refused now: allow it once a test shows that every path rolls back at an abnormal end
   (Rust with ODPI-C, Java with JDBC, the description), or do it as an explicit rollback. Oracle rolls back the
   transaction of a failed program (Pro\*COBOL 26ai, 3.5) (T0447).
@@ -314,7 +314,7 @@ Open:
 - In free format an indented `$SET`, `$IF`, `$ELSE`, `$END`, `$DISPLAY` (and the other words) is refused outside
   blocks of `EXEC SQL`, although cobc 3.2 runs it as a directive (measured, `-std=default` and `mf`; evidence.md,
   mf-dollar-column). Reading it needs the directive parser to take indented lines only outside those blocks, where a
-  `$` line of PL/SQL may stand (Koopa's free `Directives.stage` keeps them no directives). Test `mf_dollar_column`.
+  `$` line of PL/SQL may stand (Koopa's free `Directives.stage` keeps them no directives). Test `mf_dollar_column` (T0457).
 
 ## STRING receivers of GnuCOBOL
 
@@ -324,7 +324,7 @@ Open:
   ISO 2002 14.10.39.2 rules 1 and 4; for GnuCOBOL the measurement is the evidence, so they could become rules of the GC
   dialect, with the interpreter, Java and compiled programs writing the bytes as cobc does. Test
   `string_into_a_number_by_dialect_vi_131_hrlhlhpdfc07` (cobaltite-interp, `tests/programs.rs`) pins the refusal;
-  evidence: [evidence](evidence/README.md#mf-syntax-rule-violations-t0412).
+  evidence: [evidence](evidence/README.md#mf-syntax-rule-violations-t0412) (T0458).
 
 ## Record layouts of GnuCOBOL
 
@@ -372,14 +372,14 @@ A currency symbol in lower case in a picture (`CURRENCY SIGN IS "f"` with `PIC f
 
 - Hitachi COBOL2002: the receiving items which table 17-1 of the 使用の手引 手引編 (17.1.3 (2)) allows for each
   constant `BY VALUE` are not checked, as `BY VALUE` is not executed for Hitachi (no `run.by-value`). The
-  cells are in [compatibility.md](dialects/compatibility/README.md#constants-as-arguments-of-call-in-cobol2002).
+  cells are in [compatibility.md](dialects/compatibility/README.md#constants-as-arguments-of-call-in-cobol2002) (T0459).
 - A container which a program puts into its own current channel (`PUT CONTAINER` without
   `CHANNEL`, or with a name from `ASSIGN CHANNEL`) is compared with no program, as only its
-  callers know the name of that channel ([cics.md](execution/cics.md#storage-and-channels)).
+  callers know the name of that channel ([cics.md](execution/cics.md#storage-and-channels)) (T0460).
 - When a container is followed through a program, only that program's own `PUT`, `MOVE`
   and `DELETE CONTAINER` count as changing it. A program which it links to first with the
   same channel, and which puts the container again, is not looked at, so the container can
-  be compared with the size it had before.
+  be compared with the size it had before (T0460).
 
 ## Running programs in the desktop application
 
@@ -514,17 +514,17 @@ refused with an error. Still missing, with what is probably needed most first:
     - `--debugging` (the DB programs): Java has no switch for `USE FOR DEBUGGING`, whose sections are left out. The
       IR puts the calls of the sections inside the statements (`End::Debug` after `Condition::Debugging`), which the
       translation, by statements, does not have places for yet (T0371).
-    - `--input`: the CM programs, whose communication module Java refuses anyway, and DB205A.
+    - `--input`: the CM programs, whose communication module Java refuses anyway, and DB205A (T0461).
   - A program without `EXEC SQL` or parameters does not read the description of the input
     (`COBALTITE_INPUT`), so it neither uses nor refuses what it has: `CALL` of a program which is not given
     goes on as without one (`calls.rs`, where the interpreter looks in the description and ends the run if
     nothing there tells of the program), and its keys which Java refuses (`accept`, `calls`, …) are not
     refused. Only STOP with a literal reads it there (T0029). Needs main to read the description whenever
-    one is given, and `CobolDescription` in every run.
+    one is given, and `CobolDescription` in every run (T0461).
   - STOP with a literal in a program translated separately from the one which starts the run waits for a line
     of the standard input also with a description of the input: only main of the programs translated together
-    reads it (`Cobol.describedRun`, procedures.rs). Same fix as the item above.
-  - NC214M shows the time of day; `tests/nist.rs` compares its line with `HHMMSSFF FORMAT` without the digits.
+    reads it (`Cobol.describedRun`, procedures.rs). Same fix as the item above (T0461).
+  - NC214M shows the time of day; `tests/nist.rs` compares its line with `HHMMSSFF FORMAT` without the digits (T0461).
   - Numbers without a `VALUE` whose bytes at the start are not a number are in a `Cobol.Area` where
     they may be used before they are set (`assigned.rs`; T0030). After a `PERFORM` only what may be unset
     before it counts, and numbers which are only used by their values are fields anyway; of the
@@ -551,7 +551,7 @@ refused with an error. Still missing, with what is probably needed most first:
 - The file handler configuration file of Micro Focus (EXTFH, `extfh.cfg`) is read by `run` and compiled programs
   (dialects/compatibility/execution.md, "The file handler configuration of Micro Focus"), but not by the translated
   Java: it needs the same reading in the Java runtime, or a refusal when one is there, after finding whether JVM COBOL
-  reads it (T0416).
+  reads it (T0461; found by T0416).
 
 ## Before publishing
 
@@ -575,7 +575,7 @@ refused with an error. Still missing, with what is probably needed most first:
 
 ## Separators of literals
 
-What strict mode checks between literals is in [Note 23](dialects/compatibility-notes/README.md#note-23-what-may-not-follow-a-numeric-literal). Still open (T0321):
+What strict mode checks between literals is in [Note 23](dialects/compatibility-notes/README.md#note-23-what-may-not-follow-a-numeric-literal). Still open (T0462; left by T0321 and T0341):
 
 - Literals of COPY, REPLACE and compiler directives take either decimal point, where `DECIMAL-POINT IS COMMA` does not apply (ISO/IEC 1989:2002 12.2.6, note to general rule 14): they should take the period only.
 - A minus sign right after a closing quote is a concatenation operator for cobc 3.2 (`'A'-'B'` is `AB`); the grammar has no such operator, so `GC` takes `DISPLAY 'A'-1` as two literals, which cobc refuses.
@@ -599,24 +599,24 @@ they are used before the items are laid out, as in a `PICTURE` (other expression
 `ADDRESS` in it, as the Japanese page names "アドレス名" among what is prefixed and no page we have explains it
 (HRLHLHCOMP02 of Visual COBOL 8.0 and 11.0, Enterprise Developer 3.0 to 11.0; not in Net Express 3.0 to 4.0, Server
 Express 2.0 or Object COBOL 4.1; the standard part of Hitachi, whose syntax it is, is not here); the English page of Visual
-COBOL 7.0, from the Wayback Machine, says "address name" and does not explain it either.
+COBOL 7.0, from the Wayback Machine, says "address name" and does not explain it either (T0463).
 
 No manual we have tells of these, which are accepted because programs have them: `INVOKED AS` in a call
 prototype (the copybook which uses it, of 1994, calls it an early release feature that may go away), an `ELSE` or `WHEN OTHER` without statements, a prototype or method with data but without the
-header of its section. `THEN` for `THAN` is accepted, too: message COBCH0676 of Micro Focus is about that. GnuCOBOL refuses it.
+header of its section. `THEN` for `THAN` is accepted, too: message COBCH0676 of Micro Focus is about that. GnuCOBOL refuses it. `INVOKED AS` is T0450, the others T0463.
 
 The XML Extensions of Micro Focus (GUID-94C902E2) wait for the text of `lixmlall.cpy`, `lixmlrpl.cpy` and
 `lixmldef.cpy` or for another manual which tells what its statements do as syntax; see compatibility.md for what
-was searched.
+was searched (T0449).
 
-Gaps of the grammar against the syntax diagrams of Micro Focus 3.0 to 8.0 (compatibility.md, note 7; plain `known: … accepted` lines of the specs, pinned by `MF_COVERAGE` of `crates/cobaltite-parser/tests/diagrams.rs`). Each version stays ◐ there until its gaps are gone (8.0 for its missing image):
+Gaps of the grammar against the syntax diagrams of Micro Focus 3.0 to 8.0 (compatibility.md, note 7; plain `known: … accepted` lines of the specs, pinned by `MF_COVERAGE` of `crates/cobaltite-parser/tests/diagrams.rs`). Each version stays ◐ there until its gaps are gone (8.0 for its missing image) (T0464):
 
 - `STRING` without `DELIMITED` and `REWRITE … FROM` a literal of the managed COBOL reference of 3.0 (GUID-F9CE37EA, GUID-7FC564F6): strict mode cannot tell managed code from native; 3.0 and 4.0.
 - A working-storage entry with neither the header of the data division nor that of its section (GUID-CDE1F36E, HRLHLHPDF330IMG@5.0-7.0): taken only after the header of the division; 5.0 to 7.0.
 
-The BASIS mechanism of Micro Focus (`PREPROCESS(BASIS)`, HRLHLHCOMP0C to 0F): refused (compatibility.md, `LIBRARIAN` and `PANVALET`). To do it, the parser would read the file which `BASIS` names in place of the edit control file, leave out the lines which `DELETE` names and insert the lines after `INSERT`, by the sequence numbers in columns 1 to 6, and keep each line's own file and line for the messages. Open: how a text-name of `BASIS` finds its file (the page says only that it is a file name, in upper case).
+The BASIS mechanism of Micro Focus (`PREPROCESS(BASIS)`, HRLHLHCOMP0C to 0F): refused (compatibility.md, `LIBRARIAN` and `PANVALET`). To do it, the parser would read the file which `BASIS` names in place of the edit control file, leave out the lines which `DELETE` names and insert the lines after `INSERT`, by the sequence numbers in columns 1 to 6, and keep each line's own file and line for the messages. Open: how a text-name of `BASIS` finds its file (the page says only that it is a file name, in upper case) (T0464).
 
-Gaps of strict mode against the syntax diagrams of Micro Focus 3.0 to 12.0 (compatibility.md, note 4; plain `known: … flagged` lines of the specs at the levels 19 to 22 and `MF`, pinned by `MF_STRICT` of `crates/cobaltite-parser/tests/diagrams.rs`). The level takes syntax which no page of its versions has; each version stays ◐ there until its level has none (gaps of 2026-12-22: 77 at level 19, 73 at 20, 45 at 21, 37 at 22, 9 at `MF`):
+Gaps of strict mode against the syntax diagrams of Micro Focus 3.0 to 12.0 (compatibility.md, note 4; plain `known: … flagged` lines of the specs at the levels 19 to 22 and `MF`, pinned by `MF_STRICT` of `crates/cobaltite-parser/tests/diagrams.rs`). The level takes syntax which no page of its versions has; each version stays ◐ there until its level has none (gaps of 2026-12-22: 77 at level 19, 73 at 20, 45 at 21, 37 at 22, 9 at `MF`) (T0464):
 
 - Managed syntax which only the JVM COBOL reference of 12.0 draws, taken at levels 19 to 22: level-78 and property entries, `TYPE TO` (GUID-BAE7479C), `NULLABLE`, `ITERATOR-ID`, `AS IF`, an expression after `SIZE`, the method and procedure division headers with `AS`, the attribute clause and `BY OUTPUT` left out (GUID-133F7EF0, GUID-718D1097, GUID-C37C8AC1, GUID-CCCCC604, GUID-9DC35258, GUID-0B8BD1F7, GUID-39FA2022, GUID-E8D2C1D1, GUID-A39F9673); and `PERFORM … UNTIL EXIT` and `PERFORM USING` of the JVM reference of 9.0, taken at levels 19 to 21 (GUID-1C3D56C7, GUID-77BEC52C, GUID-4FAFD785).
 - `INSPECT … BEFORE x OR y`, which 7.0 draws first (HRLHLHPDF917IMG to 920IMG), taken at levels 19 and 20.
@@ -625,7 +625,7 @@ Gaps of strict mode against the syntax diagrams of Micro Focus 3.0 to 12.0 (comp
 - What 5.0 draws first, taken at level 19: `COMPUTE … EQUALS` and the order of the size error phrases (lrpdf816), `EXHIBIT` without `NAMED` or `CHANGED` (lrpdf907), a boolean subject of `EVALUATE` (lrpdf903), a mnemonic-name in `ENTRY` (lrpdf901), `GOBACK GIVING ADDRESS` without `OF` (lrpdf912), `SUPPRESS` identifier-8 without `WHEN` (the rule is on HRLHLHPDFC0G of 5.0 on); and `STATIC` or `VOLATILE` in a file description, which no page of 3.0 gives (lrpdf301).
 - Each needs a mark of the grammar by level, or a page found which gives the syntax at that level; then the line becomes `flagged (sourced)` or goes, and `MF_STRICT` and note 4 change.
 
-The cells of Micro Focus in the version table of compatibility.md which are not ✔:
+The cells of Micro Focus in the version table of compatibility.md which are not ✔ (T0464):
 
 - Strict mode (◐ before 3.0, note ⁴; for 3.0 to 12.0 the gaps above): the diagrams of 3.0 to 12.0 check each level. Before 3.0
   the Language References here are in part and their diagrams are images only (list and counts of
@@ -685,7 +685,7 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    - R. Rules of execution which the manuals leave unknown. Since 2026-12-24 none is needed by every program, so
      programs of `--dialect RM` run, and what depends on one of these is refused with its name
      ([compatibility.md](dialects/compatibility/execution.md#executing-programs), [evidence.md](evidence/README.md#rm-run-rules), pages in
-     `crates/cobaltite-rules/rules/RM-run.toml`). Open, each to let more run:
+     `crates/cobaltite-rules/rules/RM-run.toml`). Open, each to let more run (T0465):
      - `run.arithmetic`: a value for RM/COBOL, which guarantees 36 digits and 18 for exponentiation (UG p. 448)
        but tells neither the decimals of a quotient nor how longer intermediate results are cut (LRM pp. 200–205,
        292, 316). Until then division, `**` and results of more than 30 digits are refused. With it, a size error
@@ -737,9 +737,9 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 National items are executed only for IBM. What the other dialects do with them, and which code page DBCS items and `PIC U` of IBM take, is found ([compatibility.md](dialects/compatibility/execution.md#national-and-dbcs-items-of-other-dialects), T0042), and the refusals name each dialect's option or say that it has none (T0333). Still open:
 
 - `PIC U` of IBM, always UTF-8 (CCSID 1208), is refused with its pages: the runtime has none of its three forms (`PIC U(n)`, `BYTE-LENGTH`, `DYNAMIC LENGTH`; Language Reference 6.4, pp. 176, 195, 207), nor their moves, comparisons and functions. Executing them is a task of its own, for the interpreter, native code and Java together (T0336).
-- The national space of COBOL2002 without `-UniObjGen` is told only by an example (拡張仕様編 04-70, 24.3.5), and the encoding of `PIC N` in its EUC environment by no page.
+- The national space of COBOL2002 without `-UniObjGen` is told only by an example (拡張仕様編 04-70, 24.3.5), and the encoding of `PIC N` in its EUC environment by no page (T0466).
 
-`DYNAMIC LENGTH` items, of `PIC X` and `PIC U` alike, and the groups which hold them are refused in every dialect with their pages (Enterprise COBOL 6.4 Language Reference, pp. 177, 195–196; GUID-281996F7 of Visual COBOL 7.0 to 12.0; Hitachi COBOL2002 3021-3-605-60, 22.5.1, p. 435; ISO/IEC 1989:2014, 13.18.19; T0347). Executing them is still open, for the interpreter, native code and Java together:
+`DYNAMIC LENGTH` items, of `PIC X` and `PIC U` alike, and the groups which hold them are refused in every dialect with their pages (Enterprise COBOL 6.4 Language Reference, pp. 177, 195–196; GUID-281996F7 of Visual COBOL 7.0 to 12.0; Hitachi COBOL2002 3021-3-605-60, 22.5.1, p. 435; ISO/IEC 1989:2014, 13.18.19; T0347). Executing them is still open, for the interpreter, native code and Java together (T0466):
 
 - storage which grows as the item is given more, up to `LIMIT`, with truncation at a character boundary (pp. 195–196);
 - moves and comparisons, which dynamic-length groups do not allow with other groups (p. 177);
@@ -757,7 +757,7 @@ says that `SQLERRD(1)` and `SQLERRD(2)` each contain the rows of a static scroll
 "Determining the number of rows in the result table for a static scrollable cursor" in the Application Programming and
 SQL Guide that "together [they] form a double-word value", `SQLERRD(1)` being the high-order word. A program which
 looks at it then is stopped.
-The answers in a [description](using/input/sql.md#sql) cannot depend on what is in host variables.
+The answers in a [description](using/input/sql.md#sql) cannot depend on what is in host variables (T0467).
 
 Of `EXEC CICS`, [cics.md](execution/cics.md#commands) has what is refused: of entry-sequenced files, `SYNCPOINT ROLLBACK` of a
 new record, and `REWRITE` with another length, as the API reference does not say what then. With `RRN`, `WRITE` to a number which has a record is refused,
@@ -773,7 +773,7 @@ refused here ([cics.md](execution/cics.md#enterprise-developer-of-micro-focus)),
 `SET` of `SEND MAP` (item 3 above), and the conversion of
 the data of containers to another CCSID (which needs the conversions of z/OS in the description; code pages, `CONVERTST(NOCONVERT)` and the UTF-16 CCSIDs 1200, 1201 and 1202 are executed, [cics.md](execution/cics.md#conversion-of-containers)). Each needs what CICS
 does with it from the API reference, and what it needs from the description. The labels of its pages are in
-`reference/micro-focus/other-books/cics-support.tsv` (git-ignored, made from the `COBEC*.html` pages).
+`reference/micro-focus/other-books/cics-support.tsv` (git-ignored, made from the `COBEC*.html` pages) (T0467).
 
 Of [object-oriented COBOL](dialects/compatibility/execution.md#object-oriented-cobol-of-ibm), only classes written in COBOL are executed, for IBM. A Java class, `NEW` with `USING` and
 JNI would need a JVM. Translating classes to Java, where they would become Java classes, is not done yet, nor are recursive
@@ -793,13 +793,13 @@ For IBM, bytes of the rest of the record area which a program called puts there 
 them is refused though they are defined: those after the end of an argument `BY REFERENCE`, which it can reach up to
 the end of the record, and those of `GLOBAL`, `EXTERNAL` or addressed records which a statement of it changes in ways
 which are not followed. Open: following what a program called changes there, in the interpreter, Java and compiled
-programs alike.
+programs alike (T0468).
 
 For GnuCOBOL a `MOVE` of a numeric item of `USAGE DISPLAY` whose characters are not digits is refused to numeric
 edited, packed, national and DBCS items, with `P` in a picture, to an item over the source, and with a sign which is
 not valid from a subscripted source to more than one item. Java refuses more: such characters to a zoned item or an item of
 characters, and a negative zero to a signed zoned item. cobc 3.2 moves the characters there by rules which
-are not followed yet, see "MOVE of DISPLAY numbers which are not digits" in [compatibility.md](dialects/compatibility/README.md).
+are not followed yet, see "MOVE of DISPLAY numbers which are not digits" in [compatibility.md](dialects/compatibility/README.md) (T0469).
 
 Rules which differ between compilers go into `crates/cobaltite-rules/src/run.rs`. What
 GnuCOBOL does is found out by running cobc, never by reading the source of
@@ -834,12 +834,12 @@ Decided 2026-12-21: these are to be done; they are drawn in grey in [architectur
 - OpenESQL: `EXEC SQL` against databases through ODBC (SQL Server, PostgreSQL, Db2 and others), as OpenESQL of Micro Focus does. Today only with the answers of a description (T0144).
 - An interpreter of SQL PL, the procedural language of Db2: compound statements, handlers, cursors, dynamic SQL, with the SQLCODE and SQLSTATE of Db2; its own crate, not a mode of the PL/SQL interpreter (input.md). After the Db2 path (T0067).
 - An interpreter of T-SQL, for the procedures of SQL Server which COBOL programs call through OpenESQL (variables, IF and WHILE, TRY/CATCH, functions, temporary tables), only as far as programs need it (input.md). After the ODBC path.
-- DL/I under CICS: a status of `EXEC DLI` which the program does not get ends the task with the abend DH and the status (CICS/MVS 2.1.2 Messages and Codes, SC33-0514-2, 1991, p. 263), which `HANDLE ABEND` would get; today it is refused, naming the code, as the abend does not reach the machinery of CICS in the interpreter and in compiled programs (`exec_dli` of cobaltite-description, `cbl_dli` of cobaltite-native). T0368.
+- DL/I under CICS: a status of `EXEC DLI` which the program does not get ends the task with the abend DH and the status (CICS/MVS 2.1.2 Messages and Codes, SC33-0514-2, 1991, p. 263), which `HANDLE ABEND` would get; today it is refused, naming the code, as the abend does not reach the machinery of CICS in the interpreter and in compiled programs (`exec_dli` of cobaltite-description, `cbl_dli` of cobaltite-native). T0470 (from T0368).
 - IMS TM: message queues (`GU`, `GN`, `ISRT`, `CHNG`, `PURG` on the I/O PCB and alternate PCBs) and MFS formats, beside DL/I of IMS DB, which is executed (T0064).
 - IBM MQ, the steps still open: answered by a description (`[mq]` in mode "mock", T0355), and tests which run the same programs with it and with the mode "ibm-mq"; Cobaltite's own MQI after the IBM MQ manuals, checked against the real queue manager (T0117); MQCNO version 2 to 5 and MQOD and MQPMO version 2 and later, which have pointers. Done: the CFG/DFD export of 18 calls ([graph-export.md](ai/graph-export/README.md#ibm-mq); open there: MQCTL, MQDLTMH, MQDLTMP, MQINQMP, MQSETMP, MQSTAT, MQSUBRQ, MQCB_FUNCTION and the fields of MQOD in the data flow, [evidence.md](evidence/cics-mq.md#ibm-mq-calls)), and the mode "ibm-mq", which passes 12 calls to a real queue manager from `cobaltite run` and from compiled programs alike, refuses the others with their pages, and which Java refuses ([communication.md](execution/communication.md#ibm-mq-the-mode-ibm-mq)). A modern broker only as a transport later.
-- `CBL XOPTS(...)` without the option `CICS` says that the program has no CICS commands (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 86); a program with `EXEC CICS` and such a card is executed all the same, as nothing checks which commands the translator was told to take ([translator options](execution/cics.md#translator-options)).
-- `EXEC CICS` and `EXEC DLI` under `CHARSET"EBCDIC"`, which `DIALECT"ENTCOBOL"` sets: a part of EXEC CICS runs in EBCDIC, and the IBM dialect runs in ASCII ([cics.md](execution/cics.md#charsetebcdic)). The rest needs the data of the description (COMMAREA, files, queues, inputs) and the output converted, BMS and terminals a 3270 stream in EBCDIC, and DL/I its segments, SSAs and PCB status converted.
-- OpenTP1 of Hitachi, a transaction monitor as CICS is: its services called by `CALL` (RPC, transactions, MCF messages, DAM and TAM files, and XATMI and TX of X/Open), answered by a description. Today only its copybooks are known (`opentp1_copybooks` in crates/cobaltite-backend/tests/project.rs). High priority (user, 2026-12-21). Also its DML under `--dialect HITACHI` (`HITACHI-run.toml`):
+- `CBL XOPTS(...)` without the option `CICS` says that the program has no CICS commands (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 86); a program with `EXEC CICS` and such a card is executed all the same, as nothing checks which commands the translator was told to take ([translator options](execution/cics.md#translator-options)) (T0470).
+- `EXEC CICS` and `EXEC DLI` under `CHARSET"EBCDIC"`, which `DIALECT"ENTCOBOL"` sets: a part of EXEC CICS runs in EBCDIC, and the IBM dialect runs in ASCII ([cics.md](execution/cics.md#charsetebcdic)). The rest needs the data of the description (COMMAREA, files, queues, inputs) and the output converted, BMS and terminals a 3270 stream in EBCDIC, and DL/I its segments, SSAs and PCB status converted (T0470).
+- OpenTP1 of Hitachi, a transaction monitor as CICS is: its services called by `CALL` (RPC, transactions, MCF messages, DAM and TAM files, and XATMI and TX of X/Open), answered by a description. Today only its copybooks are known (`opentp1_copybooks` in crates/cobaltite-backend/tests/project.rs). High priority (user, 2026-12-21; T0470). Also its DML under `--dialect HITACHI` (`HITACHI-run.toml`):
   - `CD`, `SEND`, `RECEIVE`, `ENABLE` and `DISABLE`, the data communication function, which COBOL2002 only parses and whose meaning OpenTP1 defines (3021-3-605-60, chapter 8);
   - `COMMIT` and `ROLLBACK`, which OpenTP1 adds to them as its DML, only with TP1/Server Base (3000-3-D55-A0, chapter 3).
 
