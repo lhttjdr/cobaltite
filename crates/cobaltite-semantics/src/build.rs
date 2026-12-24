@@ -249,6 +249,10 @@ fn pictures(settings: &Settings) -> PictureSettings {
     // (HRCDRHCDIR2B of Enterprise Developer 2.3); the default of the others, which also takes `\` and `¥`, is not
     // from a page of Micro Focus.
     let by_default = if family == "MF" { vec!['$'] } else { default.currency.clone() };
+    let currency_rule = (family == "MF").then(|| match settings.currency {
+        None => "which is no currency symbol without CURRENCY-SIGN, whose default is \"36\", that is $ (HRCDRHCDIR2B)".to_string(),
+        Some(c) => format!("which is no currency symbol with CURRENCY-SIGN\"{}\", that is {c} alone (HRCDRHCDIR2B)", c as u32),
+    });
     PictureSettings {
         currency: settings.currency.map_or(by_default, |c| vec![c]),
         numeric_sign,
@@ -257,6 +261,7 @@ fn pictures(settings: &Settings) -> PictureSettings {
         // For IBM currency symbols are case sensitive (the CURRENCY SIGN clause, p. 129 of the Language Reference of
         // Enterprise COBOL 6.4); see `PictureSettings::currency_case_sensitive`.
         currency_case_sensitive: family == "IBM",
+        currency_rule,
         ..default
     }
 }
@@ -503,6 +508,7 @@ impl Program {
         if !std::mem::replace(&mut self.currency_by_clause, true) && self.pictures.currency == by_default.currency {
             self.pictures.currency.clear();
             self.pictures.currency_strings.retain(|s| !by_default.currency_strings.contains(s));
+            self.pictures.currency_rule = None;
         }
         // For IBM "D" and "d" are different currency symbols (p. 129-130), and pictures are read here in
         // upper case.

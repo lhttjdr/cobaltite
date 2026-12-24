@@ -288,5 +288,5 @@ fn currency_sign_92_in_shift_jis_hrcdrhcdir2b() {
     run(&yen.unwrap(), &mut out, &mut Vec::new()).unwrap();
     assert_eq!(out, b"[  \x5C5]\n");
     let errors = dollar.unwrap_err();
-    assert!(errors.iter().any(|e| e == "the length of E is not known: unsupported symbol $ in picture $$$9"), "{errors:?}");
+    assert!(errors.iter().any(|e| e == r#"the length of E is not known: unsupported symbol $ in picture $$$9, which is no currency symbol with CURRENCY-SIGN"92", that is \ alone (HRCDRHCDIR2B)"#), "{errors:?}");
 }
