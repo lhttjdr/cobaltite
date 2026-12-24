@@ -685,6 +685,7 @@ Not told, and not checked: which constants can be passed `BY REFERENCE`, and poi
 | For which compiler the sources were written | `detect`, [how](../dialect-versions.md#how-detect-decides) | ✘ |
 | Strict mode | `--strict` | ✔ |
 | `COPY`, `REPLACE`, `EXEC SQL INCLUDE` | `--preprocess` | ✔ |
+| COBCPY and COPYPATH, in the order of each version, see [sources.md](sources.md#cobcpy-and-copypath) | `--cobcpy`, `cobcpy` in `[copybooks]`, `COPYPATH` | ✔ Micro Focus (HHBUCHCOMP0D, HRCDRHCDIRCQ) and GnuCOBOL (cobc 3.2); not read for the others, as their compilers do not read it |
 | Variables for conditional compilation | `-D` | ✘ |
 | Built-in copybooks | `--preprocess`, `--sql` | ✔ |
 | Record layouts | `layout` | ✔ |
@@ -780,8 +781,11 @@ For Micro Focus these are also:
   is the storage of its argument, also when the section uses that by its own name or gets the same record twice.
 - Recursive programs are translated as well.
 - `COMP-1` and `COMP-2` of Micro Focus are
-  translated as far as `cobaltite run` executes them: moved, shown with an exponent and in groups, while computing and
-  comparing with them is refused by both.
+  translated as far as `cobaltite run` executes them: moved, shown with an exponent and in groups. Computing and
+  comparing with them is refused by both by default (point `UAR001`); with `--unspecified UAR001=unguaranteed` both compute
+  them in the register of 40 digits and round a floating-point receiver to the nearest number (`floating_items_unguaranteed_uar001_hrlhlpdf603s005`
+  of `crates/cobaltite-java/tests/micro_focus.rs`). Not yet: `java` gives no warning for the point, as it translates all sources in
+  one call which does not give back what the lowering accepted (the same for `UDI007`); `run` and `compile` give it.
 - Under the directive `NCHAR`, items of class NCHAR (`PIC N`, `USAGE NCHAR` or `JAPANESE`) are refused, as the Java runtime has no
   DBCS items; `cobaltite run` executes them (HRLHLHEDBC0O, HRLHLHEDBC0Y). Without it, items in `USAGE NCHAR` or `JAPANESE` in a group used as a whole are its bytes, as `cobaltite run` refuses all else with them.
 

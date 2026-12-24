@@ -2,10 +2,11 @@
 
 use std::collections::VecDeque;
 use std::fmt;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use cobaltite_cobol::sources::{locate_sql_include_file, locate_sql_include_in_order, ReplacementData, Replacing, ReplacingPhrase};
-use cobaltite_cobol::{locate_in_order, CobolProject, CopybookPaths, Copybooks, Extensions, FirstFolder, NameCase, ParserKind, StandardCobolProject};
+use cobaltite_cobol::{locate_in_order, CobolProject, CopybookPaths, Copybooks, Extensions, FirstFolder, Later, NameCase, ParserKind, StandardCobolProject};
 use cobaltite_core::sources::{ListSource, Source};
 use cobaltite_core::{Data, Position, Token};
 
@@ -29,7 +30,7 @@ fn extensions_in_order() {
     let paths = [lib.clone()];
     let list = |l: &[&str]| l.iter().map(|e| e.to_string()).collect::<Vec<_>>();
     let (windows, unix) = (Extensions::Only(list(&["CBL", "CPY"]), NameCase::Ignored), Extensions::Only(list(&["", "cbl", "cpy"]), NameCase::Exact));
-    let locate = |name: &str, e: &Extensions| locate_in_order(name, None, Some(&prog), FirstFolder::OfSource, None, &paths, e);
+    let locate = |name: &str, e: &Extensions| locate_in_order(name, None, Some(&prog), FirstFolder::OfSource, None, &paths, e, &Later::default());
     assert_eq!(locate("BOTH", &windows), Ok(Some(lib.join("BOTH.cbl"))));
     assert_eq!(locate("BARE", &windows), Ok(Some(lib.join("BARE.cpy"))));
     assert_eq!(locate("BARE", &unix), Ok(Some(lib.join("BARE"))));
@@ -48,7 +49,7 @@ fn extensions_in_order() {
 
     // EXEC SQL INCLUDE: the folder of the program first, then the copybook folders; Pro*COBOL
     // its default extension first in all of them, then any.
-    let include = |name: &str, e: &Extensions| locate_sql_include_in_order(name, Some(&prog), FirstFolder::OfSource, None, Some(&paths), e);
+    let include = |name: &str, e: &Extensions| locate_sql_include_in_order(name, Some(&prog), FirstFolder::OfSource, None, Some(&paths), e, &Later::default());
     let pro_cobol = Extensions::First(list(&["cob"]));
     assert_eq!(include("INC", &Extensions::Any), Ok(Some(src.join("INC.cpy"))));
     assert_eq!(include("INC", &pro_cobol), Ok(Some(lib.join("INC.cob"))));
@@ -83,7 +84,7 @@ fn first_folder() {
     let prog = src.join("PROG.cbl");
     let paths = [lib.clone()];
     let cpy = Extensions::Only(vec!["CPY".to_string()], NameCase::Ignored);
-    let locate = |name: &str, first: FirstFolder, e: &Extensions| locate_in_order(name, None, Some(&prog), first, Some(&work), &paths, e);
+    let locate = |name: &str, first: FirstFolder, e: &Extensions| locate_in_order(name, None, Some(&prog), first, Some(&work), &paths, e, &Later::default());
     for e in [&Extensions::Any, &cpy] {
         assert_eq!(locate("X", FirstFolder::OfSource, e), Ok(Some(src.join("X.cpy"))));
         assert_eq!(locate("X", FirstFolder::Working, e), Ok(Some(work.join("X.cpy"))));
@@ -95,7 +96,7 @@ fn first_folder() {
         assert_eq!(locate("NONE", FirstFolder::OnlyWorking, e), Ok(None));
     }
     let include = |name: &str, first: FirstFolder| {
-        locate_sql_include_in_order(name, Some(&prog), first, Some(&work), Some(&paths), &Extensions::First(vec!["cob".to_string()]))
+        locate_sql_include_in_order(name, Some(&prog), first, Some(&work), Some(&paths), &Extensions::First(vec!["cob".to_string()]), &Later::default())
     };
     assert_eq!(include("X", FirstFolder::Working), Ok(Some(work.join("X.cpy"))));
     assert_eq!(include("X", FirstFolder::OfSource), Ok(Some(src.join("X.cpy"))));
@@ -221,4 +222,18 @@ fn replacing_applies_in_band_instructions() {
         out.push(d.as_token().unwrap().text().to_string());
     }
     assert_eq!(out, vec!["A", "X", ",", "B", "X", "A"]);
+}
+
+/// What reading a source takes is recorded for the caches of the index: the folder of a program named
+/// without one is the current folder, `.` (HHBUCHCOMP0D, T0417), and the folders of COBCPY are listed,
+/// also one which is not there, where a copybook can come (see `cobaltite_core::inputs`).
+#[test]
+fn folders_looked_in_are_recorded() {
+    let later = Later { folders: vec![PathBuf::from("no-such-cobcpy-folder")], ..Later::default() };
+    let (found, read) = cobaltite_core::inputs::recorded(|| {
+        locate_in_order("NO-SUCH-COPYBOOK", None, Some(Path::new("MAIN.cbl")), FirstFolder::OfSource, None, &[], &Extensions::Any, &later)
+    });
+    assert_eq!(found, Ok(None));
+    assert!(read.folders.contains(Path::new(".")), "{:?}", read.folders);
+    assert!(read.folders.iter().any(|f| f.ends_with("no-such-cobcpy-folder")), "{:?}", read.folders);
 }

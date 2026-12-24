@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 226 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 28, `UCI` 43, `UDI` 3, `UDT` 4, `UMQ` 1; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
+- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 227 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 28, `UCI` 43, `UDI` 3, `UDT` 4, `UMQ` 1, `UAR` 1; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -182,6 +182,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 
 | Code | Name | Class | Scope | Levels |
 |---|---|---|---|---|
+| `UAR001` | `unspecified.arithmetic.floating-items-mf` | unknown | MF | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -551,10 +552,10 @@ The three must do the same at every level.
 
 ## Inventory
 
-[unspecified-inventory.tsv](unspecified-inventory.tsv) has 520 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
+[unspecified-inventory.tsv](unspecified-inventory.tsv) has 526 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
 
-- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 30 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365).
-- Classes are first guesses: 43 `undefined`, 7 `unspecified`, 470 `unknown`.
+- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 36 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408).
+- Classes are first guesses: 43 `undefined`, 7 `unspecified`, 476 `unknown`.
 - Codes are proposals. The registry task merges places that are one point, such as the same check in the interpreter and in compiled programs.
 
 | Prefix | Rows | Classes | Measured source |
@@ -565,12 +566,12 @@ The three must do the same at every level.
 | `UNC` | 18 | 1 undefined, 17 unknown | none |
 | `UFI` | 14 | 6 undefined, 8 unknown | none |
 | `UCA` | 16 | 1 undefined, 1 unspecified, 14 unknown | none |
-| `UCB` | 5 | 5 unknown | none |
+| `UCB` | 10 | 10 unknown | none |
 | `UDI` | 58 | 5 undefined, 53 unknown | none |
 | `USC` | 46 (12 found by T0365) | 46 unknown | 14 GnuCOBOL |
 | `UXJ` | 28 | 28 unknown | none |
 | `UOO` | 133 | 14 undefined, 119 unknown | none |
-| `USQ` | 50 | 4 undefined, 46 unknown | 47 perhaps Oracle Free, where the database answers |
+| `USQ` | 51 | 4 undefined, 47 unknown | 47 perhaps Oracle Free, where the database answers |
 | `UMQ` | 3 | 3 unknown | IBM MQ developer queue manager |
 | `UCI` | 52 | 52 unknown | none |
 | `UDL` | 3 | 3 unknown | none |

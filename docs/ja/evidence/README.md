@@ -624,6 +624,7 @@ NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO の草案、Ente
   - NOT の後：`A = 1 OR NOT F-ON AND = 3`、`A = 1 OR F-ON AND NOT = 3`、`A = 1 OR F-ON AND NOT 3`（`NOT A = 3` として）。
   - 括弧の中 `A = 1 OR (F-ON AND = 3)`、および WHEN の中 `EVALUATE A WHEN = 1 OR F-ON AND = 3`。
   - スイッチ状態の後：`A = 1 OR S-ON AND = 3`、`A = 1 OR S-ON OR 3`。
+  - `UDT044` が単独で取る条件名の後：`A = 3 OR = F-ON AND = 4`、`A = 1 OR = F-ON AND = 4`、`A = 1 OR = F-ON AND 4`、`A = 1 OR = S-ON AND = 4`（-std=default、mf、cobol85）。`measured` は両方の点を受け付ける。
 - **テスト**：`abbreviation_after_a_condition_name_is_refused_hrlhlhpdf60q_vi_61`、`abbreviation_after_a_condition_name_of_gnucobol_udt045`（cobaltite-interp、`tests/programs.rs`）。
 
 <a id="mf-syntax-rule-violations-t0412"></a>

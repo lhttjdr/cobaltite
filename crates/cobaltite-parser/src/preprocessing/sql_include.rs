@@ -240,10 +240,11 @@ impl SqlInclude {
         let file = self.current_file();
         let extensions = self.dialect.map_or_else(Default::default, |d| d.sql_include_extensions());
         let first = self.dialect.map_or_else(Default::default, |d| d.sql_include_first_folder());
+        let later = self.dialect.map_or_else(Default::default, |d| d.sql_include_later(self.project.cobcpy()));
         let working = self.project.working_folder();
         let levels = include_levels(self.project.sql_include_folders(), working.as_deref());
         let paths = search_paths(&levels, self.project.copybook_paths(), false);
-        let include_file = match locate_sql_include_in_order(&text_name, file.as_deref(), first, working.as_deref(), paths.as_deref(), &extensions) {
+        let include_file = match locate_sql_include_in_order(&text_name, file.as_deref(), first, working.as_deref(), paths.as_deref(), &extensions, &later) {
             Ok(found) => found,
             Err(why) => {
                 self.problems.push(format!("EXEC SQL INCLUDE {text_name}: {why}"));
@@ -262,7 +263,7 @@ impl SqlInclude {
             let highest: Vec<Vec<PathBuf>> = levels.iter().rev().find(|l| !l.is_empty()).cloned().into_iter().collect();
             let readings = [("added, the higher level first", search_paths(&levels, copybooks, true)), ("replaced by the highest level", search_paths(&highest, copybooks, false))];
             for (reading, other) in readings {
-                let also = locate_sql_include_in_order(&text_name, file.as_deref(), first, working.as_deref(), other.as_deref(), &extensions);
+                let also = locate_sql_include_in_order(&text_name, file.as_deref(), first, working.as_deref(), other.as_deref(), &extensions, &later);
                 let shown = |found: &Option<PathBuf>| found.as_ref().map_or_else(|| "not found".to_string(), |f| format!("{}", f.display()));
                 let differs = match &also {
                     Ok(also) if *also == include_file => None,
@@ -285,7 +286,7 @@ impl SqlInclude {
                 return None;
             }
             let paths = paths.as_deref();
-            let beside = locate_sql_include_in_order(&text_name, file.as_deref(), FirstFolder::OfSource, None, paths, &extensions).ok()??;
+            let beside = locate_sql_include_in_order(&text_name, file.as_deref(), FirstFolder::OfSource, None, paths, &extensions, &Default::default()).ok()??;
             if beside.parent() != file.as_deref().and_then(std::path::Path::parent) {
                 return None;
             }

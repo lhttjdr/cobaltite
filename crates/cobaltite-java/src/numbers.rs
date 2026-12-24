@@ -185,10 +185,11 @@ pub(crate) fn is_native(n: &Number) -> bool {
     matches!(n.repr, Repr::Native { .. } | Repr::Integer { .. })
 }
 
-/// The `double` or `float` for a number, if it is not too large.
-pub(crate) fn floating_constant(n: Decimal, kind: Floating) -> Option<String> {
+/// The `double` or `float` for a number, if it is not too large; `rounded`: at the nearest one, as
+/// `Floating::put_nearest` has it, otherwise as `Floating::put`.
+pub(crate) fn floating_constant(n: Decimal, kind: Floating, rounded: bool) -> Option<String> {
     let mut bytes = vec![0; if kind == Floating::Short { 4 } else { 8 }];
-    kind.put(&mut bytes, &n.into()).ok()?;
+    if rounded { kind.put_nearest(&mut bytes, &n.into()).ok()? } else { kind.put(&mut bytes, &n.into()).ok()? };
     Format::Floating(kind).constant(&bytes)
 }
 
@@ -615,8 +616,9 @@ impl Translator<'_> {
         Ok(Some(n))
     }
 
-    /// What a COMP-1 or COMP-2 item gets.
-    pub fn floating(&mut self, e: &Expression, to: &Place) -> Result<String> {
+    /// What a COMP-1 or COMP-2 item gets; `rounded`: at the nearest number, as a receiver of arithmetic of Micro
+    /// Focus (`Floating::put_nearest`).
+    pub fn floating(&mut self, e: &Expression, to: &Place, rounded: bool) -> Result<String> {
         let kind = floating_of(to).expect("is in floating point");
         if let Expression::Item(p) = e {
             if let Some(from) = floating_of(p) {
@@ -627,7 +629,7 @@ impl Translator<'_> {
         }
         let n = self.number(e)?;
         if let Some(n) = n.literal {
-            return match floating_constant(n, kind) {
+            return match floating_constant(n, kind, rounded) {
                 Some(code) => Ok(code),
                 None => self.no(format!("a number which is too large for {}", to.name)),
             };
@@ -636,7 +638,13 @@ impl Translator<'_> {
             return Ok(n.code);
         }
         let n = if n.kind == Type::Big { n.code } else { n.big() };
-        Ok(format!("Cobol.{}({n})", if kind == Floating::Short { "toFloat" } else { "toDouble" }))
+        let method = match (kind, rounded) {
+            (Floating::Short, false) => "toFloat",
+            (_, false) => "toDouble",
+            (Floating::Short, true) => "nearestFloat",
+            (_, true) => "nearestDouble",
+        };
+        Ok(format!("Cobol.{method}({n})"))
     }
 
     /// A number to store with so many decimals.
@@ -845,7 +853,7 @@ impl Translator<'_> {
         }
         let target = self.path(to)?;
         if floating_of(to).is_some() {
-            return Ok(assigned(&target, &self.floating(e, to)?));
+            return Ok(assigned(&target, &self.floating(e, to, rounded)?));
         }
         if number_of(to).is_none() {
             let decimals = self.program.items[description_of(self.program, to.item.expect("an edited item"))].picture.as_ref().map_or(0, |p| p.scale);

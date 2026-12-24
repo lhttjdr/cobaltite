@@ -5,12 +5,12 @@ owner: runtime-engineer
 priority: high
 size: S
 estimate_h: 1.5
-actual_min: 40
-progress: 40
+actual_min: 79
+progress: 100
 state: running
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0411-mixed-line-endings
 branch: t0411-mixed-line-endings
-commits: 8db49f882
+commits: 8db49f882 3a8b1fccf
 depends: none
 claims: crates/cobaltite-core/src/sources/line_endings.rs and its tests; positions consumers only if needed (state them in the Log first)
 ---
@@ -22,7 +22,8 @@ Found by T0407 (tasks/T0407-diag-line-after-copy.md, "Notes for others"): core k
 ## Time
 
 - 2026-12-25 02:04 → 02:34 (30 min) runtime-engineer
-- 2026-12-25 02:44 → (open) runtime-engineer (review fixes)
+- 2026-12-25 02:44 → 03:23 (39 min) runtime-engineer (review fixes)
+- 2026-12-25 03:24 → (open) runtime-engineer (PM decision: MF follows GUID-69AC447D)
 - 2026-12-25 02:32 → 02:42 (10 min) reviewer
 
 ## Log
@@ -36,7 +37,16 @@ Found by T0407 (tasks/T0407-diag-line-after-copy.md, "Notes for others"): core k
 
 - 2026-12-25 02:42 review (reviewer) of 8db49f882: MUST-FIX. (1) Regression: apps/cobaltite-lsp/src/encoding.rs:56 places bad bytes with text.offset_at(b.line, b.column), b.line from read_source_file_checked (util.rs now: a lone CR is no line end), but apps/cobaltite-lsp/src/text.rs:16 still ends a line at a lone CR, so after a lone CR the editor warning lands one line off (they agreed before this commit). Same mapping in analysis.rs:63/202 for parser places (pre-existing for CRLF-first files, but the docs now claim "the line an editor shows"). LSP needs parser lines (LF, CR LF) for offset_at and LSP lines (CR too, LSP spec) for position(); add an LSP test; -p cobaltite-lsp was not run. (2) Evidence is an inference, not a source-format page: fhfile 15.2.1 says line sequential files let a program read source or text files, and that files created by this COBOL system on UNIX are readable on Windows; fhcnfg 6.3.1 L2 and fhmisc 12.2.2 are run-time file-handler terminator switches and do not say a CR before LF is dropped on UNIX. evidence/README admits no compiler page says it, but input README (en/zh/ja), the line_endings.rs module doc and the test docs present these pages as backing ("So a lone CR ends no line"). The web/KB step of evidence.md (docs.rocketsoftware.com, Rocket KB, Wayback) is not recorded. Unless a compiler page turns up, mixed endings and lone CR are unspecified for non-GC dialects: design.md wants the unspecified policy (refuse by default, unguaranteed), GnuCOBOL measured only for GC dialects. Consistent CRLF-only or LF-only files are unaffected either way. (3) Docs: the LSP difference is only in Result, not in docs. Nits: copybook test only default dialect (T0417); char_indexes/place_bad_bytes ignore COBALTITE_LINE_ENDINGS; a lone CR silently comments out code with no warning; CR-only files are now one line. OK: Koopa goldens and tokens_match_java untouched (explicit defaults, are_sticky true); bad-byte test changes correct; GUI tuple list type-checks; old cobaltite.toml unaffected (update() writes only diffs); en/zh/ja match, CJK spacing ok; cli tests go through check, run and --json.
 
+- 2026-12-25 02:50 search (review item 2): docs.rocketsoftware.com clustered-search API (line ending/terminator/CR LF/source format/x"0A" on ED and VC 2.3-11.0), amc.rocketsoftware.co.jp (ja ED 2.3U1 BKUSUSCOMPS033), Rocket KB, Wayback (Net Express 3.0 uoimpt.htm "Convert UNIX Text file to PC"). Only compiler page: GUID-69AC447D SOURCEFORMAT"TERMINAL" ("line ends when a carriage-return or new-line is found"), a format cobaltite does not read; file-handler pages (fhcnfg L2, fhmisc, fhfile) are about line sequential files, not source. No page settles FIXED/VARIABLE/FREE. Record: docs/evidence/README.md#the-line-endings-of-a-source-t0411-2026-12-25 (en/zh/ja).
+- 2026-12-25 02:55 design (policy 12-24, PM): new point USR001 unspecified.source.mixed-line-endings (scope SOURCE, area USR, crates/cobaltite-rules/unspecified/source.toml); all-CRLF or all-LF sources unaffected; mixed or lone CR in non-GC dialects refused by default at the first other ending / lone CR; unguaranteed = LF and CR LF end lines, a lone CR none (the GnuCOBOL 3.2 measurement), WARN; GC follows the measurement as a rule. Detection in core (line_endings::mixed_in, source_endings; CharCodes.endings set by read_source_file_checked), decision in new crates/cobaltite-ir/src/line_endings.rs, called by cli check (main.rs semantic_of) and run.rs lowering (nothing executes on refusal). Warning check.source.lone-cr (semantics ids) when a lone CR has text after it. Extra paths beyond claims, needed by the review: rules unspecified.rs + source.toml, ir line_endings.rs + lib.rs, cli main.rs/run.rs, semantics ids.rs, lsp text.rs/encoding.rs, java Unspecified.java (generated), docs unspecified-behaviour/json/input/evidence (en/zh/ja).
+- 2026-12-25 03:00 LSP (review item 1): Text keeps parser lines (source_endings) for offset_at; position()/line() keep LSP lines (lone CR ends a line there); encoding.rs places bad bytes by parser line start. Test places_of_the_parser_after_a_lone_cr_and_mixed_endings. Bad-byte placing (core util place_bad_bytes, parser bad_bytes char_indexes) now follows COBALTITE_LINE_ENDINGS via source_endings.
+- 2026-12-25 03:10 EC2: cargo check --workspace --tests 0 warnings (after fixing a moved `decoded` in util.rs); Unspecified.java regenerated (3 rows USR001).
+
+- 2026-12-25 03:22 EC2 (3a8b1fccf): check --workspace --tests 0 warnings; -p core,parser,lsp,backend,ir,java all ok (java unspecified 2/2 after regenerating Unspecified.java); cli line_endings 5/5, json 20/20, bad_bytes 4/4, unspecified 4/4; rules all ok (unspecified, manual_pages); semantics+interp all ok; golden full: cobol85 510/510, cobol85_pp 459/459, koopa 1+1, 0 differ. Fixed on the way: ir used decide() without noted(), so check missed the USR001 warning under unguaranteed; run --json of a refused file has end "not-run", output "".
+
 ## Result
+
+Review fixes in 3a8b1fccf: no compiler page settles which bytes end a source line (search: docs/evidence/README.md#the-line-endings-of-a-source-t0411-2026-12-25), so a source with both CR LF and LF, or a lone CR, is the unspecified point USR001 (scope SOURCE, crates/cobaltite-rules/unspecified/source.toml) in every dialect but GC. It is refused by default at the first other ending, and nothing runs. With unguaranteed, LF and CR LF end lines and a lone CR ends none, with a warning; GC follows the cobc 3.2 measurement as its rule. Files whose lines all end alike are unaffected. The warning check.source.lone-cr marks a lone CR with text after it. LSP offset_at counts parser lines, while position() keeps LSP lines. Bad-byte places follow COBALTITE_LINE_ENDINGS. Docs en/zh/ja: using/input#line-endings (LSP behaviour too), unspecified-behaviour, json, evidence. Tests: cli line_endings 5 (refused default+MF, unguaranteed default+MF, GC, copybook, bad bytes), lsp places_of_the_parser_after_a_lone_cr_and_mixed_endings, core mixed_endings_and_lone_cr_are_found_usr001, backend mixed_line_endings_usr001.
 
 Commit 8db49f882 (branch t0411-mixed-line-endings). COBOL source lines end at each LF, after a CR or not; a lone CR ends none (cobol_source = CR LF, LF; not sticky for COBOL source via are_sticky_in_source; LineSplitter::for_source/for_file). Koopa sources (grammar tokens, LineSplitter::new) keep CR LF, CR, LF sticky as in Java. Bad-byte places count lines the same way. [parser] defaults "13-10,10", sticky false; GUI option "CRLF, LF". Evidence: ISO FCD 1989:2001 6 rule 1c; SE 4.0 SP2 classic/fhcnfg.htm 6.3.1 L2, OC 4.1 fhmisc.htm 12.2.2, classic/fhfile.htm 15.2.1; GnuCOBOL 3.2 measured. Tests: apps/cobaltite-cli/tests/line_endings.rs (check, run, --json, default and MF; copybook), core line_endings + reading_checked, parser char_indexes, backend mixed_line_endings_fhcnfg_l2. Docs: using/input/README.md#line-endings, evidence/README.md (en/zh/ja). Not covered: the language server counts a lone CR as a line end (LSP spec), so for a file with a lone CR its lines can differ from the parser; grammars::tokens::cobol_tokens (Koopa-parity pipeline) still uses Koopa endings.
 
@@ -44,3 +54,6 @@ Commit 8db49f882 (branch t0411-mixed-line-endings). COBOL source lines end at ea
 - PM: --dialect MF does not find a copybook next to the program when the program is given by a relative path from its own folder (`cd d; cobaltite run --preprocess --dialect MF MAIN.cbl` -> "Missing copybook MIXC"; with the absolute path it is found; GC finds it relatively). Probed 2026-12-25 on EC2 at 8db49f882; not in T0411 claims. Suggest a task.
 - 2026-12-25 02:34 pm: verified 8db49f882 (17 files incl. gui projectsettings.ts, api types); review dispatched; copybook bug -> T0417.
 - 2026-12-25 02:43 pm: review must-fix sent back: LSP offset_at, evidence search, registered point for mixed/lone-CR sources in non-GC dialects (policy 12-24), docs.
+- 2026-12-25 03:23 runtime-engineer: conflict risk with T0413: both add points to docs/{,zh/,ja/}unspecified-behaviour.md (table rows, status count; T0411 adds USR001 and area USR, count 221 at 6fc7a3406's base) and to the generated crates/cobaltite-java/src/Unspecified.java; at merge regenerate it with COBALTITE_WRITE_UNSPECIFIED=1 and fix the count.
+- 2026-12-25 03:23 runtime-engineer: caveat for PM: GUID-69AC447D says SOURCEFORMAT"TERMINAL" ends a line at a CR too; the unguaranteed reading of USR001 follows the GnuCOBOL measurement (lone CR ends no line), as the review instructed. The MF copybook-by-relative-path test waits for T0417.
+- 2026-12-25 03:24 pm: fixes 8db49f882, 3a8b1fccf received. Decision: MF follows GUID-69AC447D (TERMINAL: CR ends a line, specified; other MF formats at unguaranteed: lone CR ends a line, WARN names the page); merge main; then review.

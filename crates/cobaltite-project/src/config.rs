@@ -215,6 +215,11 @@ pub struct Copybooks {
     pub expand: bool,
     /// Folders, searched in this order (after that of the program).
     pub paths: Vec<String>,
+    /// The folders of COBCPY, in their order, relative ones of the project folder; `""` is the
+    /// project folder itself, the current one of the compiler. Micro Focus and GnuCOBOL look in
+    /// them after `paths`; the environment variable is not read.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub cobcpy: Vec<String>,
     /// The extensions of copybooks; not set for [`cobaltite_api::DEFAULT_COPYBOOK_EXTENSIONS`].
     /// Only a list which is set is that of `-ext` of GnuCOBOL, which it tries first.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -235,6 +240,7 @@ impl Default for Copybooks {
         Copybooks {
             expand: true,
             paths: Vec::new(),
+            cobcpy: Vec::new(),
             extensions: None,
             extra_word_characters: String::new(),
         }

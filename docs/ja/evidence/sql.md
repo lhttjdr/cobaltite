@@ -618,3 +618,17 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
   - ODPI-C はすべての CHAR のバインドに OCI_ATTR_MAXDATA_SIZE を設定する（`dpiStmt__bind`）。OCI のマニュアルは PL/SQL にはそうしないよう勧めている。生の OCI で設定してもしなくても大きさは同じ。
   - Oracle はブロックのカーソルをセッションの間で共有する。より大きなバインドで解析された子カーソルはその大きさを保ち（V$SQL_BIND_METADATA：以前の CHAR(2000) のバインドの子は MAX_LENGTH 4000、新しいテキストでは 4）、小さくバインドした表は短い値でも ORA-06502「host bind array too small」になる。別の文字セットのセッションも同じ（`a_charf_table_in_a_block_is_bound_by_its_bytes_guid_f737a34f`）。
   - CHAR のバインドに与えた値の末尾にある JA16SJIS の第 1 バイトだけのものは捨てられる（tests/oracle-sjis `blocktable-charf`、`block-4182`）。
+
+<a id="procobol-browser-search-t0424"></a>
+
+## Pro\*COBOL：EXEC SQL のタブとホスト表の CHAR バインド、ブラウザによる再検索（T0424、2026-12-25）
+
+ブラウザでの検索で、未収録のガイドが 1 つ見つかりました。Oracle8 8.0.3 の Pro\*COBOL ガイドです。これも 2 つの点については何も書いていません。どちらの結論も変わりません。SQL テキスト中のタブは拒否し（[上記](#procobol-areas-tabs-host-whenever)）、ブロック中の CHAR バインドの大きさは `USQ051` です（上の「PL/SQL ブロックの CHARF、USQ051」）。ブラウザの使い方：[micro-focus.md](micro-focus.md#mf-browser-search-t0424)。
+
+- **新しい資料**：Programmer's Guide to the Oracle Pro\*COBOL Precompiler, Release 8.0, A54659-01（8.0.3）、UMBC のミラーの Wayback の写しから（`reference/oracle/pro-cobol-8.0.3-programmers-guide/`。はしがき、5 章、付録 C と E はアーカイブにありません）。
+  - "Coding Area"（ch04）："You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)"。FORMAT=TERMINAL では "columns 1 through 6 are omitted, making column 7 the left-most column"。タブについては何もありません。
+  - "Using Host Tables"（ch06）："By default, when binding such a host table, Pro\*COBOL use its declared dimension"。表 6-1 は CHARF を CHAR の PL/SQL 表にだけ対応させます。"PL/SQL does not raise an exception when a truncated string value is assigned to a host variable"。8.0.5 から 26ai と同じで、バインドの長さはありません。
+  - ch03：マルチバイト NLS 変数の CHARF の入力は "is stripped of any trailing double-byte spaces"（PIC N のことで、この点とは別です）。
+- **検索語**（q3、12、DuckDuckGo と Yahoo! JAPAN）："Pro\*COBOL tab character in EXEC SQL source"、"Pro\*COBOL precompiler tab expansion column"、"\"Pro\*COBOL\" tab stop source format TERMINAL ANSI"、"Pro\*COBOL タブ文字 EXEC SQL プリコンパイル"、"Pro\*COBOL 制表符 EXEC SQL 预编译"、"site:docs.oracle.com Pro\*COBOL tab character"、"procob tab character PCB-S error"、"Pro\*COBOL CHARF host table PL/SQL block bind length"、"Pro\*COBOL host table PL/SQL table CHAR ORA-06502 \"host bind array too small\""、"Pro\*COBOL PIC X host array PL/SQL table CHAR VARCHAR2 binding length"、"site:docs.oracle.com \"host bind array too small\""、"Pro\*COBOL ホスト表 PL/SQL 表 CHAR バインド 長さ"。
+- **見つかったもの**：収録済みのガイド（8.0.5 A58232、9.2 A96109、11.2、12.1、18、19c、21c、23ai とその日本語版）、docs.oracle.com/cd/F25597_01 の 8.1.5（A62771-1）、9.0.1（J04180-01）、9.2（J06298-01）の日本語 PDF（英語版を収録済みの本の翻訳）、9.2 と 8.0.3 の Pro\*COBOL メッセージ（PCB、収録済み）、21c の "Running the Oracle Precompilers"（zzpre）、NEC の「COBOL SQL アクセス プログラミングの手引」（ほかのベンダー）、ORA-06502 "host bind array too small" についてのフォーラムの投稿（Stack Overflow、Experts Exchange、orafaq、Tek-Tips。証拠になりません）。タブの数え方も、PL/SQL でのホスト表の CHAR バインドの長さも、どれにも書かれていません。
+- **AMC FAQ**（Micro Focus 側）：CB05007、SX03009、VC05001 は Oracle の実行時ライブラリ（`rtsora`、`ORASQL8`）の読み込みについてで、タブやバインドとは関係ありません。

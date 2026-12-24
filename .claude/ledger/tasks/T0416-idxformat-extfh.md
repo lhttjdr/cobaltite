@@ -7,9 +7,9 @@ size: M
 estimate_h: 2.0
 actual_min: 0
 progress: 0
-state: planned
-worktree: 
-branch: 
+state: running
+worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0416-idxformat-extfh
+branch: t0416-idxformat-extfh
 depends: T0401 (options.rs)
 claims: crates/cobaltite-rules/src/options.rs (IDXFORMAT), file handler config reading, tests, docs (en/zh/ja), reference/ pages
 ---
@@ -27,3 +27,4 @@ claims: crates/cobaltite-rules/src/options.rs (IDXFORMAT), file handler config r
 ## Result
 
 ## Notes for others
+- 2026-12-25 03:13 pm: dispatched from T0401 tip b68e4de7b. T0403 follows from this tip (options.rs).

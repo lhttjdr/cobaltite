@@ -70,6 +70,29 @@ impl Floating {
         Ok(())
     }
 
+    /// The same, but at the nearest binary number, an even one where two are as near, as for a receiver of an
+    /// arithmetic statement of Micro Focus with ARITHMETIC"MF": "the result of a floating-point operation is always
+    /// rounded" (HRLHLHDPF60R; point UAR001 of docs/unspecified-behaviour.md). Those of the mainframe are as [`Floating::put`].
+    pub fn put_nearest(self, bytes: &mut [u8], number: &Exact) -> Result<(), Fault> {
+        if self.is_hexadecimal() {
+            return self.put(bytes, number);
+        }
+        let (value, scale) = number.parts();
+        // Parsing a decimal rounds it to the nearest one, an even one where two are as near.
+        let text = format!("{value}e{}", -i64::from(scale));
+        match self {
+            Floating::Short => match text.parse::<f32>() {
+                Ok(v) if v.is_finite() => bytes.copy_from_slice(&v.to_le_bytes()),
+                _ => return Err(Fault::OutOfRange),
+            },
+            _ => match text.parse::<f64>() {
+                Ok(v) if v.is_finite() => bytes.copy_from_slice(&v.to_le_bytes()),
+                _ => return Err(Fault::OutOfRange),
+            },
+        }
+        Ok(())
+    }
+
     /// As Micro Focus has it: like `PIC -.9(8)E-99` and `PIC -.9(18)E-99`.
     pub(crate) fn display_with_exponent(self, bytes: &[u8]) -> Result<String, Fault> {
         let digits = if matches!(self, Floating::Short | Floating::HexadecimalShort) { 8 } else { 18 };
@@ -235,6 +258,28 @@ mod tests {
         short.put(&mut bytes, &Decimal::parse("99999999.9").unwrap().into()).unwrap();
         assert_eq!(short.display(&bytes).unwrap(), " .10000000E 09");
         assert_eq!(short.put(&mut bytes, &Exact::new(big_power(76), 0)), Err(Fault::OutOfRange));
+    }
+
+    /// A receiver of arithmetic of Micro Focus gets the nearest number, an even one at a tie, as "the result of a
+    /// floating-point operation is always rounded" (HRLHLHDPF60R, point UAR001); `put` gives the next toward zero.
+    #[test]
+    fn nearest_for_micro_focus_hrlhlhdpf60r() {
+        let long = |n: &Exact, nearest: bool| {
+            let mut bytes = [0; 8];
+            if nearest { Floating::Long.put_nearest(&mut bytes, n) } else { Floating::Long.put(&mut bytes, n) }.unwrap();
+            u64::from_le_bytes(bytes)
+        };
+        // 0.1 of a COMP-2 times 3, in 40 digits.
+        let product = Exact::new("2999999999999999750199819459339778404683".parse().unwrap(), 40);
+        assert_eq!((long(&product, true), long(&product, false)), (0x3FD3333333333333, 0x3FD3333333333332));
+        let tie = Exact::new(9007199254740995i64.into(), 0);
+        assert_eq!((long(&tie, true), long(&tie, false)), (0x4340000000000002, 0x4340000000000001));
+        assert_eq!(long(&Exact::new((-15).into(), 1), true), (-1.5f64).to_bits());
+        let mut bytes = [0; 4];
+        Floating::Short.put_nearest(&mut bytes, &Decimal::parse("0.1").unwrap().into()).unwrap();
+        assert_eq!(u32::from_le_bytes(bytes), 0x3DCCCCCD);
+        assert_eq!(Floating::Short.put_nearest(&mut bytes, &Exact::new(big_power(39), 0)), Err(Fault::OutOfRange));
+        assert_eq!(Floating::Long.put_nearest(&mut [0; 8], &Exact::new(big_power(309), 0)), Err(Fault::OutOfRange));
     }
 
     #[test]

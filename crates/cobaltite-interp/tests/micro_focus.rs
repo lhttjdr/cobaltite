@@ -221,7 +221,8 @@ fn host_arithmetic_hrcdrhcdir8c() {
 /// no size error the statement is executed.
 #[test]
 fn host_arithmetic_uncovered_hrcdrhcdir8c() {
-    // Floating point is not here: computing with COMP-1 and COMP-2 is refused for Micro Focus in any case.
+    // Floating point is not here: computing with COMP-1 and COMP-2 is refused for Micro Focus by default (UAR001), and
+    // `floating_items_unguaranteed_limits_uar001_hrcdrhcdir8r_hrlhlhdpf60r_hrlhlhclanu038_hrcdrhcdir8c` has it with HOSTARITHMETIC.
     let data = "01 D PIC 9(3) VALUE 999.\n01 L PIC 9(32) VALUE 1.";
     let execute = |procedure: &str| shown(lowered_as(&fixed("HOSTARITHMETIC", data, procedure), SourceFormat::FIXED, None));
     let undefined = format!("{UNDEFINED}after which the value of the target is undefined, as HOSTARITHMETIC cuts its high-order digits \
@@ -4734,4 +4735,205 @@ fn evaluate_when_data_name_compares_for_equality_hrlhlhpdf903() {
                      EVALUATE S WHEN A DISPLAY 'A' WHEN B DISPLAY 'B' END-EVALUATE\n\
                      STOP RUN.";
     assert_eq!(shown(lowered(data, procedure)), "A\nsame as A\nA and M\nB\n");
+}
+
+/// A program in fixed format (see [`fixed`]), lowered with the levels of `--unspecified` in `levels`.
+fn lowered_under(levels: &[&str], options: &str, data: &str, procedure: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    lowered_source_under(levels, &fixed(options, data, procedure))
+}
+
+/// `source` in fixed format, lowered with the levels of `--unspecified` in `levels`.
+fn lowered_source_under(levels: &[&str], source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+    let results = parser.parse_string(&source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+    for level in levels {
+        rules.unspecified.take(level).unwrap();
+    }
+    let rules = std::sync::Arc::new(rules);
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.clone(), ..Options::of(Dialect::MicroFocus) });
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+}
+
+const UAR001_DATA: &str = "01 F COMP-2 VALUE 0.1.\n01 G COMP-1 VALUE 1.5.\n01 D COMP-2.\n01 N PIC 9(3)V9(4).\n01 I PIC 9.";
+
+/// UAR001 (docs/unspecified-behaviour.md): COMP-1 and COMP-2 in arithmetic and comparisons with ARITHMETIC"MF". Every
+/// intermediate result is in a register of 40 decimal digits (HRLHLPDF603S005), and the items are IEEE single and double
+/// format (HRLHLHCLANU941), but no page tells which digits an item gives the register or how a result is stored into one
+/// ("Floating-point results are, by their nature, inexact", HRLHLPDF603S005; HRLHLPDF603 of ED 2.3). So it is refused by
+/// default, with the code and what can accept it, before anything runs; `measured` has no source for Micro Focus.
+#[test]
+fn floating_items_refused_by_default_uar001_hrlhlpdf603s005() {
+    let place = "not supported: computing with G, as it is not known how Micro Focus converts COMP-1 and COMP-2 (UAR001 \
+                 unspecified.arithmetic.floating-items-mf, unknown: how COMP-1 and COMP-2 items take part in arithmetic and comparisons";
+    let accepts = "--unspecified UAR001=<level> accepts it with unguaranteed)";
+    for procedure in ["    DISPLAY 'NOT HERE'. COMPUTE N = G * 3.", "    DISPLAY 'NOT HERE'. IF G > 1 DISPLAY 'X' END-IF.", "    DISPLAY 'NOT HERE'. ADD 1 TO G."] {
+        for levels in [&[][..], &["refuse"][..], &["UAR001=measured"][..]] {
+            let errors = lowered_under(levels, "", UAR001_DATA, procedure).unwrap_err();
+            let error = errors.iter().find(|e| e.contains("UAR001")).unwrap_or_else(|| panic!("{errors:?}"));
+            assert!(error.starts_with(place) && error.ends_with(accepts), "{levels:?}: {error}");
+            let measured = "; measured was asked, but no source may be measured for MF;";
+            assert_eq!(error.contains(measured), levels == ["UAR001=measured"], "{error}");
+        }
+    }
+}
+
+/// UAR001 at `unguaranteed`: the register of 40 digits of ARITHMETIC"MF" (HRLHLPDF603S005), which a COMP-1 or COMP-2 item
+/// enters with its exact binary value cut to 40 digits; a COMP-1 or COMP-2 receiver gets the nearest binary number, as "the
+/// result of a floating-point operation is always rounded" (HRLHLHDPF60R), also without ROUNDED; DISPLAY as with -.9(8)E-99 and -.9(18)E-99 (HRLHLHPDF402). Fixed-point receivers are cut
+/// without ROUNDED (NOFP-ROUNDING, HRCDRHCDIR8R). The program gets one warning with the code. Not IEEE arithmetic: 0.1 in
+/// a COMP-2 (0.09999999999999999167...) times 3 is 0.2999999999999999750... in the register, and its nearest double
+/// 0.29999999999999998889... (0.299999999999999989 in 18 digits), where IEEE multiplication gives 0.30000000000000004.
+#[test]
+fn floating_items_unguaranteed_uar001_hrlhlpdf603s005() {
+    let procedure = "    COMPUTE N = G * 3 + 0.25 DISPLAY N.\n    IF G > 1.4 DISPLAY 'GT' END-IF.\n    IF F < 0.1 DISPLAY 'LT'.\n    \
+                     ADD 1 TO G DISPLAY G.\n    COMPUTE D = F * 3 DISPLAY D.\n    COMPUTE D = 1 / 4 DISPLAY D.\n    \
+                     COMPUTE I = G * 3 DISPLAY I.\n    EVALUATE G WHEN 2.5 DISPLAY 'TWO AND A HALF' END-EVALUATE.";
+    let expected = "0047500\nGT\nLT\n .25000000E 01\n .299999999999999989E 00\n .250000000000000000E 00\n7\nTWO AND A HALF\n";
+    for levels in [&["unguaranteed"][..], &["UAR001=unguaranteed"][..], &["UAR=unguaranteed"][..]] {
+        let programs = lowered_under(levels, "", UAR001_DATA, procedure).unwrap();
+        let notices: Vec<&str> = programs[0].unspecified_notices.iter().filter(|n| n.code == "UAR001").map(|n| n.text.as_str()).collect();
+        assert_eq!(notices.len(), 1, "{notices:?}");
+        assert!(notices[0].starts_with("UAR001 unspecified.arithmetic.floating-items-mf, unknown: ") && notices[0].contains(": 40-digits is used, which no manual guarantees (the register of 40 decimal digits"), "{}", notices[0]);
+        assert_eq!(shown(Ok(programs)), expected, "{levels:?}");
+    }
+    // Without such an item there is no warning.
+    let programs = lowered_under(&["unguaranteed"], "", UAR001_DATA, "    MOVE G TO N DISPLAY N.").unwrap();
+    assert!(programs[0].unspecified_notices.iter().all(|n| n.code != "UAR001"));
+}
+
+/// UAR001 at `unguaranteed` with what the pages tell besides its register: FP-ROUNDING but "ISO2002" rounds the receivers
+/// if a sending item is in floating point (HRCDRHCDIR8R), so a fixed-point one is rounded; a floating-point one is rounded in
+/// any case, ROUNDED being documentary (HRLHLHDPF60R; HRLHLHPDF60S of ED 2.1). A function with a COMP-2 argument is COMP-2
+/// (HRLHLHCLANU038), which the register does not give it, so it is refused. HOSTARITHMETIC does not cut with a floating-point
+/// source (HRCDRHCDIR8C).
+#[test]
+fn floating_items_unguaranteed_limits_uar001_hrcdrhcdir8r_hrlhlhdpf60r_hrlhlhclanu038_hrcdrhcdir8c() {
+    let at = |options: &str, procedure: &str| match lowered_under(&["UAR001=unguaranteed"], options, UAR001_DATA, procedure) {
+        Ok(programs) => shown(Ok(programs)),
+        Err(errors) => errors.join("\n"),
+    };
+    assert_eq!(at("", "    COMPUTE I = G DISPLAY I."), "1\n");
+    assert_eq!(at("FP-ROUNDING\"VSC2\"", "    COMPUTE I = G DISPLAY I."), "2\n");
+    assert_eq!(at("FP-ROUNDING\"ISO2002\"", "    COMPUTE I = G DISPLAY I."), "1\n");
+    // "OSVS" keeps the first rule: a floating-point sending item rounds the receivers.
+    assert_eq!(at("FP-ROUNDING\"OSVS\"", "    COMPUTE I = G DISPLAY I."), "2\n");
+    // "OSVS" keeps the first rule, a floating-point sending item rounds the receivers.
+    assert_eq!(at("FP-ROUNDING\"OSVS\"", "    COMPUTE I = G DISPLAY I."), "2\n");
+    // A floating-point receiver is rounded in any case (HRLHLHDPF60R), and ROUNDED is documentary.
+    assert_eq!(at("FP-ROUNDING\"VSC2\"", "    COMPUTE D = G DISPLAY D."), " .150000000000000000E 01\n");
+    assert_eq!(at("", "    COMPUTE D ROUNDED = F * 3 DISPLAY D."), " .299999999999999989E 00\n");
+    // HOSTARITHMETIC cuts only "when no source item is in floating point" (HRCDRHCDIR8C): otherwise the size error is undefined.
+    let host = at("HOSTARITHMETIC", "    COMPUTE N = G + 999 DISPLAY 'NOT HERE'.");
+    assert!(host.contains("as HOSTARITHMETIC cuts its high-order digits only without floating point") && !host.contains("NOT HERE"), "{host}");
+    let function = "not supported: a function of MAX with a COMP-1 or COMP-2 argument: such a function is COMP-2 if an argument is COMP-2 and it is not defined to return an integer (HRLHLHCLANU038)";
+    assert!(at("", "    DISPLAY 'NOT HERE'. COMPUTE N = FUNCTION MAX(F 1).").contains(function));
+    assert!(at("", "    DISPLAY 'NOT HERE'. COMPUTE N = FUNCTION MAX(1 G + 1).").contains(function));
+}
+
+/// FP-ROUNDING (HRCDRHCDIR8R), its second rule: if one of the receivers is in floating point, all are rounded, with every
+/// value but "ISO2002" and "OSVS". The example of the page, `compute numeric-field floating-field = 7.7 + 1` with a PIC 999
+/// and a COMP-1, gives 9 with "VSC2" and "COBOL370", 8 with NOFP-ROUNDING, "ISO2002" and "OSVS". The COMP-1 receiver with
+/// ARITHMETIC"MF" is point UAR001, so this is at `unguaranteed`; ADD CORRESPONDING rounds all pairs alike.
+#[test]
+fn floating_receiver_rounds_all_receivers_uar001_hrcdrhcdir8r() {
+    let data = "01 NF PIC 999.\n01 FF COMP-1.\n01 S.\n    05 P PIC 9V9 VALUE 7.7.\n    05 C PIC 9 VALUE 1.\n\
+                01 R.\n    05 P PIC 999 VALUE 1.\n    05 C COMP-1 VALUE 0.";
+    let procedure = "    COMPUTE NF FF = 7.7 + 1 DISPLAY NF.\n    ADD CORRESPONDING S TO R DISPLAY P OF R.";
+    let at = |options: &str| match lowered_under(&["UAR001=unguaranteed"], options, data, procedure) {
+        Ok(programs) => shown(Ok(programs)),
+        Err(errors) => errors.join("\n"),
+    };
+    for options in ["FP-ROUNDING\"VSC2\"", "FP-ROUNDING\"COBOL370\"", "FP-ROUNDING\"ENTCOBOL\"", "FP-ROUNDING\"MVS\"", "FP-ROUNDING\"OS390\""] {
+        assert_eq!(at(options), "009\n009\n", "{options}");
+    }
+    for options in ["", "NOFP-ROUNDING", "FP-ROUNDING\"ISO2002\"", "FP-ROUNDING\"OSVS\""] {
+        assert_eq!(at(options), "008\n008\n", "{options}");
+    }
+    // Without a floating-point receiver nor sending item nothing is rounded.
+    let fixed_only = lowered_under(&[], "FP-ROUNDING\"VSC2\"", data, "    COMPUTE NF = 7.7 + 1 DISPLAY NF.");
+    assert_eq!(shown(fixed_only), "008\n");
+}
+
+/// FP-ROUNDING (HRCDRHCDIR8R) with ARITHMETIC"OSVS": Micro Focus stops cutting intermediate results where an expression
+/// has floating point (HRLHLPDF603S005), which is refused before anything runs whatever FP-ROUNDING says, for a literal as
+/// for a COMP-1 item (not point UAR001 there); without floating point FP-ROUNDING changes nothing.
+#[test]
+fn rounding_after_floating_point_with_os_vs_arithmetic_hrcdrhcdir8r() {
+    let data = "01 N PIC 999.\n01 G COMP-1 VALUE 1.5E0.";
+    let lowered = |set: &str, procedure: &str| lowered_as(&fixed(&format!("ARITHMETIC\"OSVS\" {set}"), data, procedure), SourceFormat::FIXED, None);
+    let literal = "not supported: a floating-point literal with ARITHMETIC\"OSVS\", which Micro Focus computes in floating point (HRLHLPDF603S005)";
+    let expression = "not supported: floating point in an expression with the ARITHMETIC of the mainframe, where Micro Focus stops cutting intermediate results";
+    for set in ["NOFP-ROUNDING", "FP-ROUNDING\"ISO2002\"", "FP-ROUNDING\"VSC2\"", "FP-ROUNDING\"OSVS\""] {
+        for (procedure, why) in [("COMPUTE N = +7.6E0", expression), ("COMPUTE N = 7.66 * 1.0E0", literal), ("COMPUTE N = G", expression)] {
+            let e = lowered(set, &format!("    DISPLAY 'NOT HERE' {procedure}")).unwrap_err();
+            assert!(e.iter().any(|e| e.contains(why)), "{set} {procedure}: {e:?}");
+        }
+        assert_eq!(shown(lowered(set, "    COMPUTE N = 7.7 + 1 DISPLAY N")), "008\n", "{set}");
+    }
+}
+
+/// UAR001 does not reach where an integer is required: COMP-1 and COMP-2 items "cannot be used where integer data items are
+/// required unless explicitly allowed by the rules for a specific COBOL verb" (HRLHLHCLANU941). So PERFORM TIMES, GO TO
+/// DEPENDING, SET UP BY of an index and of a pointer, DISPLAY UPON ARGUMENT-NUMBER, WRITE ADVANCING, the counts of EXEC
+/// CICS, SET of a COMP-1 item UP BY and the integer arguments of functions (CHAR, the days of FORMATTED-DATE) refuse such an
+/// item at every level, before anything runs. Other places outside arithmetic and comparisons (PERFORM VARYING, of such an
+/// item or from it; the seconds of FORMATTED-TIME, which need not be whole) are not chosen by the point either: refused
+/// by it by default, and at `unguaranteed` too.
+#[test]
+fn floating_items_where_an_integer_is_required_uar001_hrlhlhclanu941() {
+    let data = format!("{UAR001_DATA}\n01 T.\n    05 E PIC X OCCURS 3 INDEXED BY X1.\n01 PT POINTER.");
+    let integer = "not supported: G here, as a COMP-1 or COMP-2 item cannot be used where an integer is required (HRLHLHCLANU941)";
+    let write = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    \
+                 SELECT PR ASSIGN TO 'pr.txt'.\nDATA DIVISION.\nFILE SECTION.\nFD PR.\n01 L PIC X(4).\nWORKING-STORAGE SECTION.\n\
+                 01 G COMP-1 VALUE 1.5.\nPROCEDURE DIVISION.\n    DISPLAY 'NOT HERE'. WRITE L AFTER ADVANCING G LINES.\n    STOP RUN.";
+    let write: String = write.lines().map(|l| format!("       {l}\n")).collect();
+    for levels in [&[][..], &["UAR001=unguaranteed"][..]] {
+        for procedure in [
+            "    DISPLAY 'NOT HERE'. PERFORM G TIMES DISPLAY 'X' END-PERFORM.",
+            "    DISPLAY 'NOT HERE'. GO TO P1 DEPENDING ON G.\nP1.\n    DISPLAY 'P1'.",
+            "    DISPLAY 'NOT HERE'. SET X1 UP BY G.",
+            "    DISPLAY 'NOT HERE'. SET PT UP BY G.",
+            "    DISPLAY 'NOT HERE'. DISPLAY G UPON ARGUMENT-NUMBER.",
+            "    DISPLAY 'NOT HERE'. EXEC CICS DELAY INTERVAL(G) END-EXEC.",
+            "    DISPLAY 'NOT HERE'. SET G UP BY 1.",
+            "    DISPLAY 'NOT HERE'.\n    DISPLAY FUNCTION CHAR(G).",
+            "    DISPLAY 'NOT HERE'.\n    DISPLAY FUNCTION FORMATTED-DATE('YYYYMMDD' G).",
+        ] {
+            let errors = lowered_under(levels, "", &data, procedure).unwrap_err();
+            assert!(errors.iter().any(|e| e.contains(integer)), "{levels:?} {procedure}: {errors:?}");
+        }
+        let errors = lowered_source_under(levels, &write).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(integer)), "{levels:?} WRITE: {errors:?}");
+    }
+    let point = "not supported: G here, as it is not known how Micro Focus converts COMP-1 and COMP-2 (UAR001";
+    let only = "not supported: G here, as it is not known how Micro Focus converts COMP-1 and COMP-2, and point UAR001 covers them \
+                only in arithmetic expressions, arithmetic statements and comparisons";
+    for procedure in [
+        "    DISPLAY 'NOT HERE'.\n    PERFORM VARYING N FROM G BY 1 UNTIL N > 3 END-PERFORM.",
+        "    DISPLAY 'NOT HERE'.\n    PERFORM VARYING G FROM 1 BY 1 UNTIL G > 3 END-PERFORM.",
+        "    DISPLAY 'NOT HERE'.\n    DISPLAY FUNCTION FORMATTED-TIME('hhmmss' G).",
+    ] {
+        let errors = lowered_under(&[], "", &data, procedure).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(point)), "{procedure}: {errors:?}");
+        let errors = lowered_under(&["UAR001=unguaranteed"], "", &data, procedure).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(only)), "{procedure}: {errors:?}");
+    }
+}
+
+/// UAR001 for the receivers of ADD CORRESPONDING (HRLHLPDF603S005): a COMP-1 receiver is refused by default before anything
+/// runs, and at `unguaranteed` gets the sum of the register, rounded to the nearest number (HRLHLHDPF60R), with the warning.
+#[test]
+fn floating_corresponding_receivers_uar001_hrlhlpdf603s005() {
+    let data = "01 S.\n    05 C PIC 9V9 VALUE 1.5.\n01 R.\n    05 C COMP-1 VALUE 0.";
+    let procedure = "    DISPLAY 'NOT HERE'.\n    ADD CORRESPONDING S TO R DISPLAY C OF R.\n    ADD CORRESPONDING S TO R DISPLAY C OF R.";
+    let refused = "not supported: computing with C, as it is not known how Micro Focus converts COMP-1 and COMP-2 (UAR001";
+    for levels in [&[][..], &["refuse"][..]] {
+        let errors = lowered_under(levels, "", data, procedure).unwrap_err();
+        assert!(errors.iter().any(|e| e.starts_with(refused)), "{levels:?}: {errors:?}");
+    }
+    let programs = lowered_under(&["UAR001=unguaranteed"], "", data, procedure).unwrap();
+    assert!(programs[0].unspecified_notices.iter().any(|n| n.code == "UAR001"));
+    assert_eq!(shown(Ok(programs)), "NOT HERE\n .15000000E 01\n .30000000E 01\n");
 }

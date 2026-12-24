@@ -167,6 +167,9 @@ pub struct Settings {
     /// FP-ROUNDING of Micro Focus, but with "ISO2002": all receivers of an arithmetic statement are
     /// rounded if one of the sending items is in floating point (HRCDRHCDIR8R).
     pub rounds_after_floating: bool,
+    /// FP-ROUNDING of Micro Focus, but with "ISO2002" and "OSVS": all receivers of an arithmetic statement are
+    /// rounded if one of them is in floating point (HRCDRHCDIR8R).
+    pub rounds_with_floating_receiver: bool,
     /// TRUNCCALLNAME of Micro Focus: the names which CALL and CANCEL call are cut to so many
     /// characters (HRCDRHCDIR99).
     pub call_names_cut: Option<usize>,
@@ -580,6 +583,12 @@ fn product_before(rules: &Rules, first: &str) -> bool {
     rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")).is_some_and(|version| crate::micro_focus_product_before(version, first))
 }
 
+/// [MF] Whether COPYPATH has no effect for native code: before 2.3 Update 2 its page says that it is for .NET in Visual
+/// Studio and "無効" otherwise (HRCDRHCDIRCQ of 2.1 to 2.3 Update 1). `MF` alone is the latest.
+fn copy_path_without_effect(rules: &Rules) -> bool {
+    rules.mf_level().is_some_and(|level| level < 18) || product_before(rules, "2.3U2")
+}
+
 /// [MF] Whether DBSPACE and NODBSPACE may be in any $SET: "$SET: Any" in cyadir of Object COBOL 4.1 (level 10) and
 /// Server Express 2.2 SP1 (level 11), "$SET 任意の行" in that of Server Express 4.0 SP2 (level 12), "$SET: 任意" on the
 /// page of DBSPACE of 2.1, 2.2, 2.2 Update 1, 2.2 Update 2 and 2.3, "初期" from 2.3 Update 1 (HRCDRHCDIR2J of each).
@@ -888,7 +897,8 @@ enum Effect {
     Currency(Option<char>),
     DbcsForN(bool),
     ZeroLengthFalse(bool),
-    RoundsAfterFloating(bool),
+    /// FP-ROUNDING: `sending` sets `rounds_after_floating`, `receiving` `rounds_with_floating_receiver`.
+    RoundsAfterFloating { sending: bool, receiving: bool },
     CallNamesCut(Option<usize>),
     CommaInSubscripts(bool),
     /// For XML, for JSON.
@@ -1119,6 +1129,7 @@ impl Settings {
             flag_cd: None,
             zero_length_false: false,
             rounds_after_floating: false,
+            rounds_with_floating_receiver: false,
             call_names_cut: None,
             comma_in_subscripts: false,
             comma_in_xml: true,
@@ -1543,7 +1554,10 @@ impl Settings {
             Effect::Currency(sign) => self.currency = sign,
             Effect::DbcsForN(is_dbcs) => self.n_is_dbcs = Some(is_dbcs),
             Effect::ZeroLengthFalse(is_false) => self.zero_length_false = is_false,
-            Effect::RoundsAfterFloating(rounds) => self.rounds_after_floating = rounds,
+            Effect::RoundsAfterFloating { sending, receiving } => {
+                self.rounds_after_floating = sending;
+                self.rounds_with_floating_receiver = receiving;
+            }
             Effect::CallNamesCut(length) => self.call_names_cut = length,
             Effect::CommaInSubscripts(is_point) => self.comma_in_subscripts = is_point,
             Effect::CommaInData(xml, json) => (self.comma_in_xml, self.comma_in_json) = (xml, json),
@@ -3655,7 +3669,7 @@ const ODOOSVS: &str = "as no manual tells which changes of the object of OCCURS 
 /// 8.0 (HRCDRHCDIR0W). Here and below without the hyphens, as the lists there do not agree on them.
 const MF_WITHOUT_EFFECT: &[&str] = &[
     "ALIGN", "ANIM", "BELL", "BOUND", "BOUNDOPT", "BRIEF", "CHANGEMESSAGE", "CHECK", "CHECKNUM", "COBIDY", "COLLECTION", "CONFIRM",
-    "COPYLBR", "COPYLIST", "COPYLISTCOMMENT", "COPYPATH", "DATAMAP", "DATE", "ECHO", "ECHOALL", "ERRFORMAT", "ERRLIST", "ERRQ",
+    "COPYLBR", "COPYLIST", "COPYLISTCOMMENT", "DATAMAP", "DATE", "ECHO", "ECHOALL", "ERRFORMAT", "ERRLIST", "ERRQ",
     "FLAGEUC", "FLAGMIG", "FLAGQ", "FLAGSINEDIT", "FOLDCOPYNAME", "FORM", "GNT", "HIDEMESSAGE", "IDYSRCPATH", "IMPLICITSCOPE",
     "INFORETURN", "INT", "LINECOUNT", "LINKCHECK", "LIST", "LISTPATH", "LISTWIDTH", "LITLINK", "LW", "MAXERROR", "MOVELENCHECK", "OBJ", "OPT",
     "PPLITLINK", "PREPLIST", "PRINT", "PROFILE", "QUERY", "RAWLIST", "RDFPATH", "RECURSECHECK", "REENTRANT", "REF", "REFNO", "REPOSITORY",
@@ -4232,12 +4246,13 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("RTNCODESIZE", Some("4")) => rule("run.return-code", "\"s9(9)-comp-5\""),
         ("RTNCODESIZE", Some("8")) if level_of_micro_focus(given).is_some_and(|l| l <= 15) => Refused(RETURN_CODE_8_BEFORE_16),
         ("RTNCODESIZE", Some("8")) => rule("run.return-code", "\"s9(18)-comp-5\""),
-        // HRCDRHCDIR8R: with these all receivers are rounded where a sending item is in floating
-        // point, and also where a receiver is, but with OSVS. Receivers in floating point are refused
-        // for Micro Focus, see `can_compute_with` in cobaltite-ir, so the values do the same here.
-        ("FPROUNDING", Some("COBOL370" | "ENTCOBOL" | "MVS" | "OS390" | "OSVS" | "VSC2")) => Effect::RoundsAfterFloating(true),
-        ("FPROUNDING", Some("ISO2002")) => Effect::RoundsAfterFloating(false),
-        ("NOFPROUNDING", _) if is_plain => Effect::RoundsAfterFloating(false),
+        // HRCDRHCDIR8R: with these all receivers are rounded where a sending item is in floating point, and also where a
+        // receiver is, but with OSVS ("compute numeric-field floating-field = 7.7 + 1" gives 9 with VSC2, 8 with OSVS).
+        // A COMP-1 or COMP-2 item with ARITHMETIC"MF" is point UAR001, see `can_compute_with` in cobaltite-ir.
+        ("FPROUNDING", Some("COBOL370" | "ENTCOBOL" | "MVS" | "OS390" | "VSC2")) => Effect::RoundsAfterFloating { sending: true, receiving: true },
+        ("FPROUNDING", Some("OSVS")) => Effect::RoundsAfterFloating { sending: true, receiving: false },
+        ("FPROUNDING", Some("ISO2002")) => Effect::RoundsAfterFloating { sending: false, receiving: false },
+        ("NOFPROUNDING", _) if is_plain => Effect::RoundsAfterFloating { sending: false, receiving: false },
         // HRCDRHCDIR9A: the names of copybooks are cut to so many characters, which the parser does,
         // see `copy_names` in cobaltite-grammars.
         ("TRUNCCOPY", Some(length)) => match length.parse::<u8>() {
@@ -4253,6 +4268,23 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // 10 characters, which the parser does, see `copy_extensions` in cobaltite-grammars.
         ("COPYEXT", Some(list)) if list.split(',').count() <= 25 && list.split(',').all(|e| e.trim().len() <= 10) => Effect::None,
         ("COPYEXT", Some(_)) => Refused("as it lists up to 25 extensions of up to 10 characters (HRCDRHCDIR27)"),
+        // HRCDRHCDIRCQ: the folders which the compiler looks in for copybooks in place of those of COBCPY, parted by
+        // semicolons, which the parser does (`Dialect::copy_later` in cobaltite-grammars); "$SET: なし". An
+        // environment variable cannot be its parameter, the page says, though it writes its default as
+        // COPYPATH($COBCPY): what the compiler does with another, the page does not tell. Nor what an empty folder
+        // in the list is. COPYPATH($COBCPY) itself, the default each edition writes, is the folders of COBCPY. Before
+        // 2.3 Update 2 the directive is for .NET and "無効" for native code (HRCDRHCDIRCQ of 2.1 to 2.3 Update 1), so
+        // neither is refused there.
+        ("COPYPATH", Some(list)) if list == "$COBCPY" || copy_path_without_effect(given) => {
+            Effect::OnlyOutside("in the source, as its page does not let it be in $SET (HRCDRHCDIRCQ: \"$SET: なし\")")
+        }
+        ("COPYPATH", Some(list)) if list.contains('$') => {
+            Refused("with an environment variable other than its default COPYPATH($COBCPY), as its page says that one cannot be its parameter, and does not tell what the compiler does with one (HRCDRHCDIRCQ)")
+        }
+        ("COPYPATH", Some(list)) if list.split(';').any(|f| f.trim().trim_matches(['"', '\'']).is_empty()) => {
+            Refused("with an empty folder in its list, as its page does not tell what one is (HRCDRHCDIRCQ)")
+        }
+        ("COPYPATH", Some(_)) | ("NOCOPYPATH", None) => Effect::OnlyOutside("in the source, as its page does not let it be in $SET (HRCDRHCDIRCQ: \"$SET: なし\")"),
         ("DPCINSUBSCRIPT", _) if is_plain => Effect::CommaInSubscripts(true),
         ("NODPCINSUBSCRIPT", _) if is_plain => Effect::CommaInSubscripts(false),
         // The grammars take its words away, see WordDirectives in cobaltite-grammars.

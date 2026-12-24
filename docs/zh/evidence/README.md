@@ -624,6 +624,7 @@ NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO 草案和 Enterp
   - NOT 之后：`A = 1 OR NOT F-ON AND = 3`、`A = 1 OR F-ON AND NOT = 3`、`A = 1 OR F-ON AND NOT 3`（即 `NOT A = 3`）；
   - 括号中 `A = 1 OR (F-ON AND = 3)`，以及 WHEN 中 `EVALUATE A WHEN = 1 OR F-ON AND = 3`；
   - 开关状态之后：`A = 1 OR S-ON AND = 3`、`A = 1 OR S-ON OR 3`。
+  - `UDT044` 单独取的条件名之后：`A = 3 OR = F-ON AND = 4`、`A = 1 OR = F-ON AND = 4`、`A = 1 OR = F-ON AND 4`、`A = 1 OR = S-ON AND = 4`（-std=default、mf、cobol85）；`measured` 同时接受两个点。
 - **测试**：`abbreviation_after_a_condition_name_is_refused_hrlhlhpdf60q_vi_61`、`abbreviation_after_a_condition_name_of_gnucobol_udt045`（cobaltite-interp，`tests/programs.rs`）。
 
 <a id="mf-syntax-rule-violations-t0412"></a>

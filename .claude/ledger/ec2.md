@@ -6,8 +6,8 @@ your line is gone and `box.sh run 'pgrep -x cargo'` prints nothing. Lines older 
 stale: check with `pgrep` before trusting them.
 
 ## In use
-- T0419 runtime-engineer since 2026-12-25 03:40: check, cobol/grammars/parser/rules/cli copybooks tests; own target w/t0419-mf-cobcpy
-- T0413 runtime-engineer since 2026-12-25 02:34: rules unspecified, interp micro_focus, java micro_focus+unspecified, cli unspecified+compile; own target w/t0413-float-uar001
+- T0416 runtime-engineer since 2026-12-25 04:10: check, rules/runtime/ir/interp tests, cli compile; own target w/t0416-idxformat-extfh
+- T0411 runtime-engineer since 2026-12-25 03:24: merge main, check, core/parser/lsp/ir/cli/rules/java tests, golden full; own target w/t0411-mixed-line-endings
 
 
 
@@ -68,6 +68,8 @@ stale: check with `pgrep` before trusting them.
 
 
 ## Log
+- 2026-12-25 03:21 T0415 runtime-engineer used ~2 min (round 3: check 0 warnings, cli rules 5/5 + json 20/20, manual_pages 3/3; 957783c1f; target/tmp removed; box left up for the PM)
+- 2026-12-25 03:10 T0408 grammar-engineer used ~5 min (red fix f00d9c708: check 0 warnings, rules all, cli input; target/tmp removed; box left up)
 - 2026-12-25 02:49 T0410 runtime-engineer used ~5 min (review fixes ad796c346: check 0 warnings, interp 3 binaries, rules unspecified+manual_pages, cli 2, java 2 green; target/tmp removed; box left up)
 - 2026-12-25 02:38 T0410 runtime-engineer used ~16 min (check 0 warnings; ir, interp programs 71 + micro_focus 167 + micro_focus_dbcs 44, rules unspecified 19 + manual_pages 3, cli copy_positions 3 + json 20 + unspecified 4, java unspecified 2 + programs 34; Unspecified.java regenerated; 181de7a7b; target/tmp removed; box left up)
 - 2026-12-25 02:15 T0409 runtime-engineer used ~10 min (audit probes: cobaltite debug build of main 6fc7a3406 in own w/t0409-audit, probe runs only, no cargo test; w/t0409-audit removed; box left up for the PM)

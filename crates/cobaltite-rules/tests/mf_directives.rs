@@ -291,7 +291,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIRCN", "ILNATIVERESOURCE", Whole, &["ILNATIVERESOURCE", r#"ILNATIVERESOURCE"X""#], &["NOILNATIVERESOURCE"]),
     ("HRCDRHCDIRCO", "ILMANIFEST", Whole, &["ILMANIFEST", r#"ILMANIFEST"1""#], &["NOILMANIFEST"]),
     ("HRCDRHCDIRCP", "ILDOC", Whole, &["ILDOC", r#"ILDOC"1""#], &["NOILDOC"]),
-    ("HRCDRHCDIRCQ", "COPYPATH", Accepted, &[], &["COPYPATH", "NOCOPYPATH", "COPYPATH($COBCPY)"]),
+    ("HRCDRHCDIRCQ", "COPYPATH", Partly, &["COPYPATH($CPY)", r#"COPYPATH"$COPYDIR""#, r#"COPYPATH"cpy;;/u/copy""#, r#"COPYPATH";cpy""#], &["NOCOPYPATH", "COPYPATH($COBCPY)", r#"COPYPATH"cpy;/u/copy""#, r#"COPYPATH"cpy;'/u/my copy'""#]),
     ("HRCDRHCDIRCR", "DOTNET", Whole, &["DOTNET"], &["NODOTNET"]),
     ("HRCDRHCDIRCT", "HOSTCONTZERO", Accepted, &[], &["HOSTCONTZERO", "NOHOSTCONTZERO"]),
     ("HRCDRHCDIRCU", "PPLITLINK", Accepted, &[], &["PPLITLINK", "NOPPLITLINK"]),
@@ -301,7 +301,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
 /// without the value it needs: refused, without a reason.
 #[rustfmt::skip]
 const NOT_VALUES: &[&str] = &[
-    "ARITHMETIC", "ASSIGN", "CHARSET", "COMP-5", "COMP-6", "CONSTANT", "COPYEXT", "CURRENCY-SIGN", "DATACOMPRESS", "DEFAULTBYTE", "DIALECT", r#"FDCLEAR"0""#, "FILETYPE", "FLAG", "FLAGAS", "FLAGSTD", "FOLD-CALL-NAME", "INTDATE", "KEYCOMPRESS", "LITVAL-SIZE", "NATIVE", "OOCTRL", "OSEXT", "PERFORM-TYPE", r#"PERFORM-TYPE"PERFORM""#, "PRINT-EXT", "RECMODE", "REPORT-LINE", "RTNCODE-SIZE", "SEQUENTIAL", "SIGN", "STICKY-LINKAGE", "SWITCH-TYPE", "NOSWITCH-TYPE", r#"TRUNC"BINARY""#, "SYSPUNCH", "PROTOTYPE", r#"MFSYNC"1""#, "NSYMBOL", r#"NSYMBOL"DISPLAY-1""#, "UNICODE", r#"UNICODE"UTF-16""#, "FP-ROUNDING", "REMAINDER", "TRUNCCALLNAME", "TRUNCCOPY", "AMODE", "DATA", "TRUNCINC", "SOURCETABSTOP",
+    "ARITHMETIC", "ASSIGN", "CHARSET", "COMP-5", "COMP-6", "CONSTANT", "COPYEXT", "COPYPATH", "CURRENCY-SIGN", "DATACOMPRESS", "DEFAULTBYTE", "DIALECT", r#"FDCLEAR"0""#, "FILETYPE", "FLAG", "FLAGAS", "FLAGSTD", "FOLD-CALL-NAME", "INTDATE", "KEYCOMPRESS", "LITVAL-SIZE", "NATIVE", "OOCTRL", "OSEXT", "PERFORM-TYPE", r#"PERFORM-TYPE"PERFORM""#, "PRINT-EXT", "RECMODE", "REPORT-LINE", "RTNCODE-SIZE", "SEQUENTIAL", "SIGN", "STICKY-LINKAGE", "SWITCH-TYPE", "NOSWITCH-TYPE", r#"TRUNC"BINARY""#, "SYSPUNCH", "PROTOTYPE", r#"MFSYNC"1""#, "NSYMBOL", r#"NSYMBOL"DISPLAY-1""#, "UNICODE", r#"UNICODE"UTF-16""#, "FP-ROUNDING", "REMAINDER", "TRUNCCALLNAME", "TRUNCCOPY", "AMODE", "DATA", "TRUNCINC", "SOURCETABSTOP",
 ];
 
 fn apply(form: &str) -> Vec<String> {
@@ -312,7 +312,7 @@ fn apply(form: &str) -> Vec<String> {
 fn each_directive_of_the_list() {
     assert_eq!(DIRECTIVES.len(), 277);
     let count = |v: Verdict| DIRECTIVES.iter().filter(|d| d.2 == v).count();
-    assert_eq!([count(Whole), count(Partly), count(Accepted)], [65, 32, 180]);
+    assert_eq!([count(Whole), count(Partly), count(Accepted)], [65, 33, 179]);
     for &(page, name, verdict, refused, accepted) in DIRECTIVES {
         assert!(page.starts_with("HRCDRHCDIR") || page.starts_with("GUID-"), "{name}: {page}");
         assert_eq!(verdict == Accepted, refused.is_empty(), "{name} ({page})");

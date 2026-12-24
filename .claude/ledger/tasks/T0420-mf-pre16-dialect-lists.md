@@ -27,3 +27,4 @@ After T0401, DIALECT"MF"/"ANS85" are refused at MF levels below 16 because their
 ## Result
 
 ## Notes for others
+- 2026-12-25 pm: also check PERFORM-TYPE ENTCOBOL/VSC2 values at level 12 and below (from T0401 report).

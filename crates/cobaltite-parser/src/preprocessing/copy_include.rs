@@ -416,8 +416,9 @@ impl CopyInclude {
         let explicit = self.project.explicit_copybook_extensions().to_vec();
         let extensions = dialect.library_include_extensions(&name, &explicit);
         let file = self.current_file();
+        let later = dialect.copy_later(self.project.cobcpy());
         let first = dialect.copy_first_folder();
-        let found = match self.project.locate_copybook_in_order(&name, None, file.as_deref(), first, &extensions) {
+        let found = match self.project.locate_copybook_in_order(&name, None, file.as_deref(), first, &extensions, &later) {
             Ok(Some(found)) => found,
             Ok(None) => {
                 let hint = self.next_to_the_program(&name, None, file.as_deref(), first, &extensions).unwrap_or_default();
@@ -488,7 +489,7 @@ impl CopyInclude {
         if first == FirstFolder::OfSource {
             return None;
         }
-        let beside = self.project.locate_copybook_in_order(text_name, library_name, file, FirstFolder::OfSource, extensions).ok()??;
+        let beside = self.project.locate_copybook_in_order(text_name, library_name, file, FirstFolder::OfSource, extensions, &Default::default()).ok()??;
         if beside.parent() != file.and_then(Path::parent) {
             return None;
         }
@@ -545,6 +546,8 @@ impl CopyInclude {
         let file = self.current_file();
         // The folder of the main source or the current one, by the dialect.
         let first = self.dialect.map_or_else(Default::default, |d| d.copy_first_folder());
+        // COBCPY, or COPYPATH in its place, and where the copybook paths come, by the dialect and its version.
+        let later = self.dialect.map_or_else(Default::default, |d| d.copy_later(self.project.cobcpy()));
         // IBM: the folders of the library from its environment variable, or its literal.
         let in_library = match &library_name {
             Some(library) if self.dialect.is_some_and(|d| d.copy_library_from_environment()) => {
@@ -560,7 +563,7 @@ impl CopyInclude {
         };
         let locate = |library: Option<&str>| match (&in_library, library) {
             (Some(folders), Some(_)) => locate_in_library(&lookup_name, file.as_deref(), folders, &extensions),
-            _ => self.project.locate_copybook_in_order(&lookup_name, library, file.as_deref(), first, &extensions),
+            _ => self.project.locate_copybook_in_order(&lookup_name, library, file.as_deref(), first, &extensions, &later),
         };
         let mut found = locate(lookup_library.as_deref());
         if matches!(found, Ok(None)) && self.ignores_missing_libraries {

@@ -14,7 +14,7 @@ use cobaltite_semantics::{not_understood, text_of, Model};
 
 use crate::convert::Retained;
 use crate::semantics::place;
-use crate::session::{copybook_paths, syntax_of};
+use crate::session::{cobcpy, copybook_paths, syntax_of};
 
 fn visit(node: &Rc<Tree>, f: &mut dyn FnMut(&Rc<Tree>)) {
     f(node);
@@ -160,6 +160,7 @@ pub(crate) fn copies(retained: &Retained, settings: &ParserSettings) -> Result<V
     let paths = copybook_paths(settings);
     let dialect = (!settings.preprocessing).then(|| syntax_of(settings)).transpose()?;
     let first = dialect.as_ref().map_or(FirstFolder::OfSource, |d| d.copy_first_folder());
+    let later = dialect.as_ref().map_or_else(Default::default, |d| d.copy_later(&cobcpy(settings)));
     let from_environment = dialect.as_ref().is_some_and(|d| d.copy_library_from_environment());
     let working = match &*settings.directives_folder {
         "" => std::env::current_dir().ok(),
@@ -193,7 +194,7 @@ pub(crate) fn copies(retained: &Retained, settings: &ParserSettings) -> Result<V
                     Some(l) if from_environment => {
                         library_folders(l, working.as_deref()).and_then(|f| locate_in_library(&lookup_name, source, &f, &extensions)).ok().flatten()
                     }
-                    _ => locate_in_order(&lookup_name, lookup_library.as_deref(), source, first, working.as_deref(), &paths, &extensions).ok().flatten(),
+                    _ => locate_in_order(&lookup_name, lookup_library.as_deref(), source, first, working.as_deref(), &paths, &extensions, &later).ok().flatten(),
                 },
             };
             out.push(CopyEntry {

@@ -774,7 +774,10 @@ impl Reader<'_, '_> {
             // `A = C` or `A = 1 OR = C` of a condition-name C: the object of a relation, which it cannot be.
             Some(Item::Named(c, at, switch)) if stated => {
                 let form = Form { switch, subject: written.is_some(), opened, evaluated: self.evaluated, abbreviated };
-                self.lowerer.condition_name_as_object(c, &at, form)
+                let c = self.lowerer.condition_name_as_object(c, &at, form)?;
+                // [GC] Taken alone (UDT044), it is a complete simple condition too, as `F-ON` in `A = 1 OR = F-ON AND = 4`.
+                self.ended = Some(at);
+                Ok(c)
             }
             Some(Item::Named(c, at, _)) => {
                 self.ended = Some(at);
@@ -950,7 +953,7 @@ fn compared_as_is(lowerer: &Lowerer, (a, a_dbcs): (Value, bool), relation: Relat
         return error(node, "two figurative constants cannot be compared");
     }
     if (is_number(&a) || is_zero(&a)) && (is_number(&b) || is_zero(&b)) {
-        let (mut a, mut b) = (number_of(rules, a, node)?, number_of(rules, b, node)?);
+        let (mut a, mut b) = (number_of(rules, lowerer, a, node)?, number_of(rules, lowerer, b, node)?);
         // A floating-point literal or external floating-point item makes the comparison one in extended precision
         // ("Arithmetic expressions in nonarithmetic statements", Programming Guide of 6.4, SC27-8714-03, p. 801);
         // COMP-1 and COMP-2 items are refused by `number_of` already.

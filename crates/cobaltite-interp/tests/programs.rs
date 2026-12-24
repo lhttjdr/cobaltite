@@ -750,6 +750,7 @@ fn abbreviation_after_a_condition_name_of_gnucobol_udt045() {
         ("IF A = 1 OR F-ON AND NOT 3 DISPLAY 'T7' ELSE DISPLAY 'F7' END-IF", "3", "F-ON"),
         ("IF A = 1 OR F-ON OR > 3 DISPLAY 'T8' ELSE DISPLAY 'F8' END-IF", "3", "F-ON"),
         ("IF A = 1 OR S-ON AND = 3 DISPLAY 'T9' ELSE DISPLAY 'F9' END-IF", "3", "S-ON"),
+        ("IF A = 1 OR S-ON OR 3 DISPLAY 'TA' ELSE DISPLAY 'FA' END-IF", "3", "S-ON"),
     ];
     for (procedure, object, name) in forms {
         let errors = at(&[], &format!("{procedure}.")).map(|_| ()).unwrap_err();
@@ -768,14 +769,28 @@ fn abbreviation_after_a_condition_name_of_gnucobol_udt045() {
         // As cobc 3.2 printed (A = 3, then A = 4).
         assert_eq!(
             shown(&programs, vec![]),
-            "STARTED T1 T2 F3 T4 F5 T6 F7 T8 F9 F1 T2 F3 F4 T5 F6 T7 T8 F9 ",
+            "STARTED T1 T2 F3 T4 F5 T6 F7 T8 F9 TA F1 T2 F3 F4 T5 F6 T7 T8 F9 FA ",
             "{levels:?}"
         );
         assert_eq!(
             shown(&programs, vec![false, true]),
-            "STARTED T1 T2 F3 T4 F5 T6 F7 T8 T9 F1 T2 F3 F4 T5 F6 T7 T8 F9 ",
+            "STARTED T1 T2 F3 T4 F5 T6 F7 T8 T9 TA F1 T2 F3 F4 T5 F6 T7 T8 F9 TA ",
             "{levels:?}"
         );
+    }
+    // After a condition-name which UDT044 takes alone (`A = 1 OR = F-ON`) the insertion ends too: the relation after it asks
+    // UDT045, and only measured, which takes both, runs it as cobc 3.2 printed (carried; measured 2026-12-25).
+    let both = "IF A = 1 OR = F-ON AND = 4 DISPLAY 'TB' ELSE DISPLAY 'FB' END-IF IF A = 1 OR = S-ON AND = 4 DISPLAY 'TC' ELSE DISPLAY 'FC' END-IF";
+    let errors = at(&["UDT044=measured"], &format!("{both}.")).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.starts_with(&place("4", "F-ON"))), "{errors:?}");
+    assert!(errors.iter().any(|e| e.starts_with(&place("4", "S-ON"))), "{errors:?}");
+    for levels in [&["UDT044=measured", "UDT045=measured"][..], &["measured"]] {
+        let programs = at(levels, &format!("{both} MOVE 4 TO A {both}.")).unwrap();
+        let notices: Vec<&str> = programs.iter().flat_map(|p| &p.unspecified_notices).map(|n| n.code.as_str()).filter(|c| c.starts_with("UDT")).collect();
+        assert_eq!(notices.len(), 2, "{notices:?}");
+        assert!(notices.contains(&"UDT044") && notices.contains(&"UDT045"), "{notices:?}");
+        assert_eq!(shown(&programs, vec![]), "STARTED FB FC TB FC ", "{levels:?}");
+        assert_eq!(shown(&programs, vec![false, true]), "STARTED FB FC TB TC ", "{levels:?}");
     }
 }
 

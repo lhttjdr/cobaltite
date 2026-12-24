@@ -289,3 +289,20 @@ fn hitachi_and_fujitsu_refuse_the_communication_module() {
         assert!(!errors.is_empty() && errors.iter().all(|e| e == no), "{}: {errors:?}", d.name());
     }
 }
+
+/// [MF] Up to level 12 SEND reaches its ADVANCING, where a COMP-1 item "cannot be used where integer data items are
+/// required" (HRLHLHCLANU941): refused at every level of UAR001 (docs/unspecified-behaviour.md), before anything runs.
+#[test]
+fn micro_focus_advancing_by_floating_item_uar001_hrlhlhclanu941() {
+    let text = program(OUT, "DISPLAY 'NOT HERE'. SEND O FROM X WITH EMI AFTER ADVANCING G LINES.").replace("01 N PIC 9(5).\n", "01 N PIC 9(5).\n01 G COMP-1.\n");
+    let integer = "not supported: G here, as a COMP-1 or COMP-2 item cannot be used where an integer is required (HRLHLHCLANU941)";
+    for level in [None, Some("UAR001=unguaranteed")] {
+        let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+        rules.syntax = Some("MF:12".to_string());
+        if let Some(level) = level {
+            rules.unspecified.take(level).unwrap();
+        }
+        let errors = lowered_with(&text, cobaltite_semantics::Options { rules: rules.into(), ..Default::default() }).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(integer)), "{level:?}: {errors:?}");
+    }
+}

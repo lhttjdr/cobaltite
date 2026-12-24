@@ -517,6 +517,7 @@ Enterprise Developer 9.0 の同じページも同じで、10.0 と 11.0 には�
 | ソースがどのコンパイラ向けに書かれたか | `detect`、[判定方法](../dialect-versions.md#detect-の判定方法) | ✘ |
 | 厳格モード | `--strict` | ✔ |
 | `COPY`、`REPLACE`、`EXEC SQL INCLUDE` | `--preprocess` | ✔ |
+| COBCPY と COPYPATH、各バージョンの順序で。[sources.md](sources.md#cobcpy-と-copypath) を参照 | `--cobcpy`、`[copybooks]` の `cobcpy`、`COPYPATH` | ✔ Micro Focus（HHBUCHCOMP0D、HRCDRHCDIRCQ）と GnuCOBOL（cobc 3.2）。ほかの方言では読まない（そのコンパイラが読まないため） |
 | 条件付きコンパイルの変数 | `-D` | ✘ |
 | 内蔵の登録集 | `--preprocess`、`--sql` | ✔ |
 | レコードレイアウト | `layout` | ✔ |
@@ -587,7 +588,7 @@ Micro Focus では次のものも含みます：
 - そのファイル（ヘッダー付きの長さの異なるレコードと `LINE SEQUENTIAL`）。
 - レベル 78 の定数、`TYPEDEF`、`FDCLEAR`、`DECLARE`、パラメータ付きの節、ポインタも変換します。節の `BY REFERENCE` のパラメータは引数の記憶域そのものです。節がその引数を名前でも使う場合や、同じレコードを二度受け取る場合も同じです。
 - 再帰的なプログラムも変換します。
-- Micro Focus の `COMP-1` と `COMP-2` は、`cobaltite run` が実行する範囲で変換します：転記、指数付きの表示、集団項目の中での使用です。それらによる計算と比較はどちらも拒否します。
+- Micro Focus の `COMP-1` と `COMP-2` は、`cobaltite run` が実行する範囲で変換します：転記、指数付きの表示、集団項目の中での使用です。それらによる計算と比較は既定ではどちらも拒否します（点 `UAR001`）。`--unspecified UAR001=unguaranteed` ではどちらも 40 桁のレジスタで計算し、浮動小数点の受取り側を最も近い数に丸めます（`crates/cobaltite-java/tests/micro_focus.rs` の `floating_items_unguaranteed_uar001_hrlhlpdf603s005`）。まだ：`java` はこの点の警告を出しません。すべてのソースを一度の呼び出しで変換し、その呼び出しが下位変換で受け入れた点を返さないためです（`UDI007` も同じ）。`run` と `compile` は出します。
 - 指令 `NCHAR` のもとでは、NCHAR 字類の項目（`PIC N`、`USAGE NCHAR`、`JAPANESE`）は、Java のランタイムに DBCS 項目がないので拒否します。`cobaltite run` はそれらを実行します（HRLHLHEDBC0O、HRLHLHEDBC0Y）。指令がなければ、全体として使われる集団項目の中の `USAGE NCHAR` または `JAPANESE` の項目は、その集団項目のバイトです。`cobaltite run` がそれらのほかの使い方をすべて拒否するためです。
 
 | | 状態 |

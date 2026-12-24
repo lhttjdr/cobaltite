@@ -241,6 +241,10 @@ Options for all commands:
                                    Environment and OpenTP1 which are not found
                                    are replaced by built-in ones.
   -I, --copybook-path <folder>     Where to look for copybooks (repeatable).
+  --cobcpy <folders>               The value of COBCPY, folders parted as in PATH
+                                   (repeatable): Micro Focus and GnuCOBOL look
+                                   in them after the copybook paths. COBCPY of
+                                   the environment is not read.
   --sql <precompiler>              The SQL precompiler of the sources: none (the
                                    default), oracle, db2, hirdb or openesql, as
                                    `sql` in a cobaltite.toml. Its SQLCA and the
@@ -529,7 +533,7 @@ struct Options {
 
 /// The options which a project has settings for.
 const READING: &[&str] = &[
-    "--format", "--free-format", "--variable-format", "--fixed-format", "--preprocess", "-I", "--copybook-path", "--sql", "--dialog-system",
+    "--format", "--free-format", "--variable-format", "--fixed-format", "--preprocess", "-I", "--copybook-path", "--cobcpy", "--sql", "--dialog-system",
     "--transaction", "-D", "--define", "--tab-length", "-tab-length", "--tab-stops", "-tab-stops", "--encoding",
     "--word-length", "--grammars", "--dialect", "--rules", "--strict", "--directives",
 ];
@@ -628,6 +632,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--fixed-format" => o.config.format = SourceFormat::FIXED,
             "--preprocess" => o.config.preprocessing = true,
             "-I" | "--copybook-path" => o.config.copybook_paths.push(PathBuf::from(value(&mut i, a)?)),
+            // As COBCPY would be: folders parted by the separator of PATH, an empty one the current folder.
+            "--cobcpy" => o.config.cobcpy.extend(std::env::split_paths(&value(&mut i, a)?)),
             "--sql" => {
                 let given = value(&mut i, a)?.to_lowercase();
                 // A version of Pro*COBOL after the name: oracle:8.0.5.

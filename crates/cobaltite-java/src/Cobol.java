@@ -2374,6 +2374,20 @@ final class Cobol {
         return (float) finite((float) valid(value));
     }
 
+    /**
+     * The nearest double, an even one where two are as near: a receiver of arithmetic of Micro Focus, whose result
+     * "is always rounded" (HRLHLHDPF60R), as Floating::put_nearest of cobaltite-runtime has it.
+     */
+    static double nearestDouble(BigDecimal value) {
+        // Parsing a decimal rounds it so.
+        return finite(Double.parseDouble(value.toString()));
+    }
+
+    /** The same for a float, rounded once. */
+    static float nearestFloat(BigDecimal value) {
+        return (float) finite(Float.parseFloat(value.toString()));
+    }
+
     static boolean fitsDouble(BigDecimal value) {
         return Double.isFinite(nearestToZero(value));
     }

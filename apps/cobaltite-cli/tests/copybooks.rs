@@ -307,3 +307,150 @@ fn next_to_a_program_named_without_its_folder() {
     assert_eq!(ran(&d, &project, Path::new("PATHS.cbl")), Ok("INPATH".to_string()));
     assert_eq!(ran(&f.0, &project, Path::new("d/MAIN.cbl")), Ok("BESIDE".to_string()));
 }
+
+/// COBCPY, given with `--cobcpy` or `cobcpy` in `[copybooks]` of a project (the environment is not
+/// read), COPYPATH, and where the folder of the program, the copybook paths and COBCPY come.
+///
+/// - Micro Focus from 4.0 on: the folder of the library or of the main source program, the copybook
+///   paths, then the folders of COBCPY in their order (指定順) (HHBUCHCOMP0D of Visual COBOL 4.0 to
+///   11.0); 2.1 to 3.0 the copybook paths first (HHBUCHCOMP0D of Enterprise Developer 2.1 to 3.0,
+///   Visual COBOL 2.3 Update 2 and 3.0); before 2.1 only the folder and COBCPY (6.6.1 of the Compiler
+///   chapter of Server Express 4.0 SP2; the same in the AMC FAQ SX03005 of Server Express: COBCPY when the
+///   library or the default one does not have it, its folders in order), so the copybook paths against
+///   COBCPY are not known. The library is not a folder under those of COBCPY (table 6-1 there).
+/// - COPYPATH in place of COBCPY from 2.3 Update 2 on, "無効" before; not in $SET; no environment
+///   variable and no empty folder; NOCOPYPATH does not tell whether COBCPY counts again (HRCDRHCDIRCQ).
+/// - COPYSEARCH"RM" not in COBCPY, "RM-EXPANDED" in it (GUID-FBE3DF53).
+/// - GnuCOBOL: the current folder, -I, then COBCPY, the library a folder under them too (cobc 3.2.0,
+///   2026-12-25). IBM does not read COBCPY.
+#[test]
+fn cobcpy_copypath_and_the_order_hhbuchcomp0d() {
+    let program = |copy: &str| {
+        format!(
+            "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. MAIN.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       COPY {copy}.\n       PROCEDURE DIVISION.\n           DISPLAY C-ITEM.\n           STOP RUN.\n"
+        )
+    };
+    let item = |tag: &str| format!("       01 C-ITEM PIC X(4) VALUE \"{tag}\".\n");
+    let mut files: Vec<(String, String)> = Vec::new();
+    for (name, copy) in [("SI", "SI"), ("IC", "IC"), ("CC", "CC"), ("C2", "C2"), ("O1", "O1"), ("RT", "RT"), ("LM", "LM OF L"), ("LX", "LX OF L")] {
+        files.push((format!("d/P{name}.cbl"), program(copy)));
+    }
+    for (folder, names) in [("d", &["SI"][..]), ("inc", &["SI", "IC"]), ("c1", &["IC", "CC", "O1", "LM"]), ("c2", &["CC", "C2"]), (".", &["RT"]), ("c1/L", &["LX"])] {
+        for name in names {
+            let tag = if folder == "c1/L" { "c1L" } else if folder == "." { "root" } else { folder };
+            files.push((format!("{folder}/{name}.cpy"), item(tag)));
+        }
+    }
+    let files: Vec<(&str, &str)> = files.iter().map(|(n, t)| (n.as_str(), t.as_str())).collect();
+    let f = Folder::new("cobcpy", &files);
+    let at = |p: &str| f.0.join(p).to_str().unwrap().to_string();
+    let (inc, c1, c2) = (at("inc"), at("c1"), at("c2"));
+    let ran = |options: &[&str], name: &str| {
+        let file = f.0.join("d").join(format!("P{name}.cbl"));
+        let (out, messages, code) = run_in(&f.0, &[&["run", "--preprocess"], options].concat(), &file);
+        if code == Some(0) && !messages.contains("opybook") && !messages.contains("not supported") { Ok(out.trim().to_string()) } else { Err(format!("{code:?} {out} {messages}")) }
+    };
+    let ok = |tag: &str| Ok::<String, String>(tag.to_string());
+    let both = std::env::join_paths([&c1, &c2]).unwrap();
+    let both = both.to_str().unwrap();
+    // Micro Focus, the latest: the folder of the program, -I, COBCPY in its order; one value parted as PATH is.
+    for mf in [&["--dialect", "MF"][..], &["--dialect", "MF:4.0", "--rules", "MF"]] {
+        let given = [mf, &["-I", &inc, "--cobcpy", both]].concat();
+        assert_eq!(ran(&given, "SI"), ok("d"), "{mf:?}");
+        assert_eq!(ran(&given, "IC"), ok("inc"), "{mf:?}");
+        assert_eq!(ran(&given, "CC"), ok("c1"), "{mf:?}");
+        assert_eq!(ran(&given, "C2"), ok("c2"), "{mf:?}");
+        // The library is no folder under COBCPY.
+        assert_eq!(ran(&given, "LM"), ok("c1"), "{mf:?}");
+    }
+    // Twice, each one folder, in the order given.
+    assert_eq!(ran(&["--dialect", "MF", "--cobcpy", &c2, "--cobcpy", &c1], "CC"), ok("c2"));
+    // Without --cobcpy no COBCPY.
+    assert!(ran(&["--dialect", "MF", "-I", &inc], "C2").unwrap_err().contains("Missing copybook C2"));
+    // 2.1 to 3.0: the copybook paths before the folder of the program.
+    for version in ["MF:2.1", "MF:2.3U2", "MF:18", "MF:3.0"] {
+        let given = ["--dialect", version, "--rules", "MF", "-I", &inc, "--cobcpy", both];
+        assert_eq!(ran(&given, "SI"), ok("inc"), "{version}");
+        assert_eq!(ran(&given, "IC"), ok("inc"), "{version}");
+        assert_eq!(ran(&given, "CC"), ok("c1"), "{version}");
+    }
+    // Before 2.1: the copybook paths against COBCPY are not known, unless only one has the copybook.
+    let old = ["--dialect", "MF:SX4.0SP2", "--rules", "MF", "-I", &inc, "--cobcpy", both];
+    assert_eq!(ran(&old, "SI"), ok("d"));
+    assert_eq!(ran(&old, "C2"), ok("c2"));
+    let why = ran(&old, "IC").unwrap_err();
+    assert!(why.contains("COPY IC: not supported:") && why.contains("Server Express 4.0 SP2"), "{why}");
+    // COPYPATH in place of COBCPY, from 2.3 Update 2 on.
+    let copypath = format!("COPYPATH\"{c2}\"");
+    for version in ["MF", "MF:2.3U2"] {
+        let given = ["--dialect", version, "--rules", "MF", "--cobcpy", &c1, "--directives", &copypath];
+        assert_eq!(ran(&given, "CC"), ok("c2"), "{version}");
+        assert!(ran(&given, "O1").unwrap_err().contains("Missing copybook O1"), "{version}");
+    }
+    let two = format!("COPYPATH\"{c2};{c1}\"");
+    assert_eq!(ran(&["--dialect", "MF", "--directives", &two], "O1"), ok("c1"));
+    // Up to 2.3 Update 1 it does nothing for native code: COBCPY counts.
+    assert_eq!(ran(&["--dialect", "MF:2.3U1", "--rules", "MF", "--cobcpy", &c1, "--directives", &copypath], "CC"), ok("c1"));
+    // NOCOPYPATH: COBCPY again, or no folder; taken where both give the same file.
+    let no = ["--dialect", "MF", "--cobcpy", &c1, "--directives", "NOCOPYPATH"];
+    assert_eq!(ran(&no, "SI"), ok("d"));
+    let why = ran(&no, "O1").unwrap_err();
+    assert!(why.contains("COPY O1: not supported:") && why.contains("NOCOPYPATH") && why.contains("HRCDRHCDIRCQ"), "{why}");
+    assert!(ran(&["--dialect", "MF", "--directives", "NOCOPYPATH"], "O1").unwrap_err().contains("Missing copybook O1"));
+    // COPYPATH($COBCPY), the default each edition writes: the folders of COBCPY, as without it.
+    for version in ["MF", "MF:2.3U2"] {
+        let given = ["--dialect", version, "--rules", "MF", "--cobcpy", &c1, "--directives", "COPYPATH($COBCPY)"];
+        assert_eq!(ran(&given, "CC"), ok("c1"), "{version}");
+        assert_eq!(ran(&given, "O1"), ok("c1"), "{version}");
+    }
+    // Up to 2.3 Update 1, where it does nothing for native code, nothing of it is refused either.
+    let empty = format!("COPYPATH\"{c2};;{c2}\"");
+    for directives in ["COPYPATH\"$X\"", empty.as_str()] {
+        assert_eq!(ran(&["--dialect", "MF:2.3U1", "--rules", "MF", "--cobcpy", &c1, "--directives", directives], "CC"), ok("c1"), "{directives}");
+    }
+    // What COPYPATH does not take: refused before anything runs.
+    for (directives, reason) in [("COPYPATH\"$CPY\"", "environment variable"), ("COPYPATH($CPY)", "environment variable"), (&*format!("COPYPATH\"{c1};;{c2}\""), "empty folder")] {
+        let (out, messages, code) = run_in(&f.0, &["run", "--preprocess", "--dialect", "MF", "--directives", directives], &f.0.join("d/PSI.cbl"));
+        assert!(code != Some(0) && out.is_empty() && messages.contains(reason) && messages.contains("HRCDRHCDIRCQ"), "{directives}: {code:?} {out} {messages}");
+    }
+    f.write("d/SET.cbl", &format!("      $SET COPYPATH\"{c1}\"\n{}", program("SI")));
+    let (out, messages, code) = run_in(&f.0, &["run", "--preprocess", "--dialect", "MF"], &f.0.join("d/SET.cbl"));
+    assert!(code != Some(0) && out.is_empty() && messages.contains("COPYPATH") && messages.contains("$SET"), "{code:?} {out} {messages}");
+    // COPYSEARCH"RM": only the current folder, not COBCPY; "RM-EXPANDED" also COBCPY, after the current folder.
+    let why = ran(&["--dialect", "MF", "--cobcpy", both, "--directives", "COPYSEARCH\"RM\""], "C2").unwrap_err();
+    assert!(why.contains("Missing copybook C2"), "{why}");
+    let expanded = ["--dialect", "MF", "-I", &inc, "--cobcpy", both, "--directives", "COPYSEARCH\"RM-EXPANDED\""];
+    assert_eq!(ran(&expanded, "C2"), ok("c2"));
+    assert_eq!(ran(&expanded, "RT"), ok("root"));
+    let why = ran(&expanded, "IC").unwrap_err();
+    assert!(why.contains("COPY IC: not supported:") && why.contains("GUID-FBE3DF53"), "{why}");
+    // GnuCOBOL: the current folder, -I, COBCPY; the library under the folders of COBCPY too.
+    let gc = ["--dialect", "GC", "-I", &inc, "--cobcpy", both];
+    assert_eq!(ran(&gc, "IC"), ok("inc"));
+    assert_eq!(ran(&gc, "CC"), ok("c1"));
+    assert_eq!(ran(&gc, "C2"), ok("c2"));
+    assert_eq!(ran(&gc, "RT"), ok("root"));
+    assert_eq!(ran(&gc, "LX"), ok("c1L"));
+    // EXEC SQL INCLUDE of OpenESQL "is the same as the COBOL COPY" (HRDBRHESQL0J).
+    f.write("d/SQL.cbl", &program("C2").replace("COPY C2.", "EXEC SQL INCLUDE C2 END-EXEC."));
+    let (out, messages, code) = run_in(&f.0, &["run", "--preprocess", "--dialect", "MF", "--sql", "openesql", "--cobcpy", both], &f.0.join("d/SQL.cbl"));
+    assert!(code == Some(0) && out.trim() == "c2", "{code:?} {out} {messages}");
+    f.write("d/SQLSI.cbl", &program("SI").replace("COPY SI.", "EXEC SQL INCLUDE SI END-EXEC."));
+    for (version, tag) in [("MF", "d"), ("MF:2.3U2", "inc")] {
+        let (out, messages, code) = run_in(&f.0, &["run", "--preprocess", "--dialect", version, "--rules", "MF", "--sql", "openesql", "-I", &inc], &f.0.join("d/SQLSI.cbl"));
+        assert!(code == Some(0) && out.trim() == tag, "{version}: {code:?} {out} {messages}");
+    }
+    // IBM does not read COBCPY.
+    assert!(ran(&["--dialect", "IBM", "--cobcpy", both], "C2").unwrap_err().contains("Missing copybook C2"));
+    // A project: relative to its folder, "" the folder itself, after the copybook paths.
+    f.write("cobaltite.toml", "[project]\nname = \"cobcpy\"\nsources = [\"d\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\n\n[copybooks]\nexpand = true\npaths = [\"inc\"]\ncobcpy = [\"c1\", \"\"]\n");
+    let project = |name: &str| {
+        let (out, messages, code) = run_in(&f.0.join("d"), &["run", "--project", f.0.to_str().unwrap()], Path::new(&format!("P{name}.cbl")));
+        if code == Some(0) && !messages.contains("opybook") { Ok(out.trim().to_string()) } else { Err(format!("{code:?} {out} {messages}")) }
+    };
+    assert_eq!(project("SI"), ok("d"));
+    assert_eq!(project("IC"), ok("inc"));
+    assert_eq!(project("CC"), ok("c1"));
+    assert_eq!(project("RT"), ok("root"));
+    assert!(project("C2").unwrap_err().contains("Missing copybook C2"));
+}
