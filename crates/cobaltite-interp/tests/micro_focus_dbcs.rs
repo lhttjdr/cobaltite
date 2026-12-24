@@ -723,6 +723,9 @@ fn nchar2_value_by_version_hrlhlhedbc01_s012() {
             refused_at(syntax, &value(joined), "a concatenation expression joins alphanumeric or national operands (HRLHLHCLANU014F006)");
         }
     }
+    // A constant-name stands for the literal of its VALUE (GUID-286A88B5); whose form is not traced, so refused.
+    let constant = program("NCHAR\"2\"", "78 K VALUE \"日本\".\n01 N PIC N(2) VALUE K.");
+    refused_at("MF:2.3", &constant, "not supported: K as the VALUE of N, which is of class NCHAR and needs an NCHAR literal (HRLHLHEDBC0P): a constant-name stands for the literal of its VALUE (GUID-286A88B5), which is not traced here");
     // A symbolic character is no NCHAR literal, with its own message (not that of QUOTE).
     let symbolic = source("NCHAR\"2\"", "CONFIGURATION SECTION.\nSPECIAL-NAMES.\n    SYMBOLIC CHARACTERS SQ IS 40.", "01 N PIC N(2) VALUE SQ.", "    DISPLAY N");
     for syntax in ["MF:2.3", "MF:12.0"] {
