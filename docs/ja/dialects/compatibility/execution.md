@@ -301,7 +301,8 @@ Micro Focus での、ポインタを含む `INITIALIZE`：
 - XML 拡張（Visual COBOL 11.0 の書籍 "XML Extensions"、GUID-94C902E2。RM/COBOL と ACUCOBOL-GT のものと同じ）：それらを使うプログラムは、見つからないコピーブックで止まります。
   - `XML INITIALIZE`、`XML EXPORT FILE`、`XML IMPORT TEXT`、`XML TRANSFORM FILE` などの文はコンパイラの構文ではありません。WORKING-STORAGE にコピーするコピーブック `lixmlall.cpy` が、`REPLACE` によってそれらをライブラリ xmlif の呼び出しに変えます（GUID-A1EA9089、GUID-5C5BE432。RM/COBOL XML Extensions User's Guide 12.20 の "source text replacement"、`reference/rm-cobol/rm-cobol-12.20-xml-extensions.pdf`）。
   - どちらの書籍も `lixmlall.cpy` と `lixmlrpl.cpy` のテキストを示さず、`lixmldef.cpy` は項目 `XML-data-group`（GUID-889B3758）だけで、xmlif の入口も示しておらず、読み書きする文書は指令 XMLGEN が作るモデル ファイルに従いますが、その形式は書かれていません（GUID-8813ACAB、GUID-F39B1215）。
-  - 探した記録：[evidence.md](../../evidence/micro-focus.md#mf-xml-extensions)。
+  - 全文があるのは小さい二つのコピーブックだけで、中身は呼び出しではなく XML 文なので役に立ちません：`lixmltrm.cpy` は `XML-Status` を表示し、`Display-Status` を実行し、`XML TERMINATE` を実行してから、もう一度 `Display-Status` を実行します（GUID-4119B965）。`lixmldsp.cpy` は段落 `Display-Status` で、`XML-IsSuccess` が偽のとき `XML-NoMore` になるまで `XML GET STATUS-TEXT` と `Display XML-StatusText` を繰り返します（GUID-AAA1CAEE）。
+  - 探した記録：[evidence.md](../../evidence/micro-focus.md#mf-xml-extensions)、および [README.md](../../evidence/README.md) の T0449 の節。
 - GnuCOBOL について：属性としての `COMP` と `COMP-3` の項目（cobc はそのバイトをそのまま書き出す）、`COMP-1` と `COMP-2`、および有効でない数値。また、`TYPE` `ATTRIBUTE` または `CONTENT` と一緒に `WHEN` を伴う `SUPPRESS`：これがあると cobc 3.2 はディスクがいっぱいになるまで書き続けることがあります。
 
 ページが何も書いていないことによる拒否は、「マニュアルが定めない動作」の登録簿の点です：`UXJ001` から `UXJ028`（[unspecified-behaviour.md](../../unspecified-behaviour.md#登録済みの点)）。

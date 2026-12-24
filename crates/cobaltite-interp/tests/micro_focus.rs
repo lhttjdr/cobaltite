@@ -3068,7 +3068,8 @@ fn prexml_names_are_kept_for_the_preprocessor() {
 /// decimal points, escaped characters, declarations or the encoding, which the status of a WRITE
 /// would need exact. The XML Extensions (GUID-94C902E2) are no syntax of the compiler but a
 /// copybook which turns them into calls of the library xmlif by REPLACE (GUID-A1EA9089,
-/// GUID-5C5BE432); neither the copybooks (of lixmldef.cpy only its item XML-data-group, GUID-889B3758) nor the
+/// GUID-5C5BE432); neither the copybooks (of lixmldef.cpy only its item XML-data-group, GUID-889B3758; only
+/// lixmltrm.cpy and lixmldsp.cpy in full, GUID-4119B965, GUID-AAA1CAEE, which hold XML statements, not the CALLs) nor the
 /// model files of XMLGEN are told (GUID-8813ACAB, GUID-F39B1215), so a program with them stops at the copybook,
 /// which is not found.
 #[test]

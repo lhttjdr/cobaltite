@@ -301,7 +301,8 @@ Micro Focus 的 `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER` 和 
 - XML 扩展（Visual COBOL 11.0 的书 "XML Extensions"，GUID-94C902E2，与 RM/COBOL 和 ACUCOBOL-GT 的相同）：含有它们的程序会停在找不到的副本上。
   - `XML INITIALIZE`、`XML EXPORT FILE`、`XML IMPORT TEXT`、`XML TRANSFORM FILE` 等语句不是编译器的语法。复制到 WORKING-STORAGE 中的副本 `lixmlall.cpy` 用 `REPLACE` 把它们变成对库 xmlif 的调用（GUID-A1EA9089、GUID-5C5BE432；RM/COBOL XML Extensions User's Guide 12.20 中的 "source text replacement"，`reference/rm-cobol/rm-cobol-12.20-xml-extensions.pdf`）。
   - 两本书都没有给出 `lixmlall.cpy` 和 `lixmlrpl.cpy` 的文本，`lixmldef.cpy` 只给出了数据项 `XML-data-group`（GUID-889B3758），也没有给出 xmlif 的入口点，而它们读写的文档遵循指令 XMLGEN 生成的模型文件，其格式没有说明（GUID-8813ACAB、GUID-F39B1215）。
-  - 查找记录：[evidence.md](../../evidence/micro-focus.md#mf-xml-extensions)。
+  - 只有两个较小的副本给出了全文，但它们含的是 XML 语句而不是调用，所以帮不上忙：`lixmltrm.cpy` 显示 `XML-Status`，执行 `Display-Status`，运行 `XML TERMINATE`，再执行一次（GUID-4119B965）；`lixmldsp.cpy` 是段 `Display-Status`，在 `XML-IsSuccess` 为假时重复 `XML GET STATUS-TEXT` 和 `Display XML-StatusText`，直到 `XML-NoMore`（GUID-AAA1CAEE）。
+  - 查找记录：[evidence.md](../../evidence/micro-focus.md#mf-xml-extensions)，以及 [README.md](../../evidence/README.md) 中 T0449 一节。
 - 对 GnuCOBOL：作为属性的 `COMP` 和 `COMP-3` 数据项（cobc 会按原样写出其字节）、`COMP-1` 和 `COMP-2`，以及无效的数字。还有 `SUPPRESS` 中 `WHEN` 与 `TYPE` `ATTRIBUTE` 或 `CONTENT` 一起使用的情况：此时 cobc 3.2 可能一直写到磁盘写满。
 
 依据的手册页什么也没写的拒绝，是“手册未规定的行为”登记表中的点：`UXJ001` 至 `UXJ028`（[unspecified-behaviour.md](../../unspecified-behaviour.md#已登记的点)）。
